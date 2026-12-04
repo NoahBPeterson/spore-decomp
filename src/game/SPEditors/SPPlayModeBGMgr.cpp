@@ -32,41 +32,7 @@ using SP::cIGonzagoSubsystem;
 using SP::cGonzagoSubsystem;
 
 // ---- items of slice s0062e7e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct IWindow {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v20();
-virtual void v21();
-virtual void v22();
-virtual void v23();
-virtual void v24();
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-virtual void v29();
-  virtual void v30();
-  virtual void SetFlag(int flag, bool value);          // +0x7c
-  virtual void SetCaption(const wchar_t* text);        // +0x80
-};
+using EA::UTFWin::IWindow;
 struct cSPPlayModeUI {
   IWindow* FindPlayModeUIWindow(uint32_t id);
   void SetUIGroupVisible(uint32_t group, bool visible);
@@ -176,16 +142,6 @@ struct RefCountVBase {
     virtual int Release();
     int mRefCount;
     RefCountVBase() : mRefCount(0) {}
-};
-struct UIWindow {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
-    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
-    virtual bool v0A();
-    virtual void v0B(); virtual void v0C(); virtual void v0D(); virtual void v0E(); virtual void v0F();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
-    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v1A(); virtual void v1B(); virtual void v1C(); virtual void v1D(); virtual void v1E();
-    virtual void SetVisible(bool visible, bool animate);
 };
 struct Effect {
     int f0045b210();
@@ -523,7 +479,7 @@ void cSPPlayModeBGMgr::UpdateBGCountText()
     text.Load(0x7518573e, 0x47ed777, L"*BG Page Count*");
     gPageInfo->page = mPageCount + 1;
     gPageInfo->pageCount = mCurrentPage + 1;
-    w->SetCaption(text.c_str());
+    w->SetText(text.c_str());
   }
 }
 
@@ -584,9 +540,9 @@ void SP::cSPPlayModeBGMgr::ShowBGThumbnails()
         ++i;
     } while (i < 4);
     for (i = mBackGroundInfo.size(); i < 4; ++i) {
-        UIWindow* w = (UIWindow*)mUI->FindPlayModeUIWindow(ids[i]);
+        IWindow* w = mUI->FindPlayModeUIWindow(ids[i]);
         if (w)
-            w->SetVisible(true, false);
+            w->SetFlag(1, false);
     }
 }
 

@@ -113,7 +113,7 @@ struct PieWindowMgr {
 };
 
 // EA/UTFWin/IWindow.h omits the 67 IWindow virtual slots (only declared on concrete Window.h).
-class PieWindow : public EA::UTFWin::IWindow {
+class PieWindow : public EA::COM::IUnknown32 {
 public:
     virtual PieWindow* GetParent();                                     // slot 4  (+0x10)
     virtual PieWindowMgr* GetManager();                                 // slot 5  (+0x14)

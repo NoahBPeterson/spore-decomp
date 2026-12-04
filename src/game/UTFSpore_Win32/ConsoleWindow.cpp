@@ -68,61 +68,13 @@ StyleManager* GetStyleManager(bool create);                                // 0x
 }  // namespace Text
 }  // namespace EA
 
-// EA/UTFWin/IWindow.h omits virtual slots beyond IUnknown32; mirror the retail IWindow vtable here.
-struct IWindowInterface : public EA::UTFWin::IWindow {
+// The real IWindow plus the one non-virtual call this file makes on it.
+// The scrollbar interface's vtable +0x10 call as the original decompilation reads it (an unidentified query slot).
+struct ScrollbarQueryInterface : public EA::COM::IUnknown32 {
   virtual void QuerySlot10(void*);                                         // slot 4 (+0x10)
-  virtual EA::UTFWin::IWindowMgr* GetManager();                            // slot 5 (+0x14)
-  virtual void v06();
-  virtual void v07();
-  virtual void v08();
-  virtual void v09();
-  virtual void v10();
-  virtual void v11();
-  virtual void v12();
-  virtual const EA::RectT<float>& GetArea();                               // slot 13 (+0x34)
-  virtual void v14();
-  virtual void v15();
-  virtual void v16();
-  virtual void v17();
-  virtual void v18();
-  virtual void v19();
-  virtual void v20();
-  virtual void v21();
-  virtual void v22();
-  virtual void v23();
-  virtual void SetArea(const EA::RectT<float>&);                           // slot 24 (+0x60)
-  virtual void v25();
-  virtual void v26();
-  virtual void v27();
-  virtual void v28();
-  virtual void v29();
-  virtual void v30();
-  virtual void SetFlag(uint32_t flag, bool value);                         // slot 31 (+0x7c)
-  virtual void v32();
-  virtual void v33();
-  virtual void v34();
-  virtual void v35();
-  virtual void Invalidate();                                               // slot 36 (+0x90)
-  virtual void v37();
-  virtual void v38();
-  virtual void v39();
-  virtual void v40();
-  virtual void v41();
-  virtual void v42();
-  virtual void v43();
-  virtual void SetFill(EA::UTFWin::IDrawable*);                            // slot 44 (+0xb0)
-  virtual void v45();
-  virtual void v46();
-  virtual void v47();
-  virtual void v48();
-  virtual void v49();
-  virtual void v50();
-  virtual void v51();
-  virtual void v52();
-  virtual void v53();
-  virtual bool ChildAdd(EA::UTFWin::IWindow*);                             // slot 54 (+0xd8)
-  virtual void ChildRemove(EA::UTFWin::IWindow*);                          // slot 55 (+0xdc)
-  virtual void ChildDelete(EA::UTFWin::IWindow*);                          // slot 56 (+0xe0)
+};
+
+struct IWindowInterface : public EA::UTFWin::IWindow {
   void WindowSetFlag(uint32_t flag, bool value);                           // 0x00961760 Window::SetFlag
 };
 
@@ -420,7 +372,7 @@ void ConsoleWindow::UpdateScrollbarPos()
   query.flags = 0;
 
   if (mgr != 0) {
-    IWindowInterface* sbWin = static_cast<IWindowInterface*>(mScrollbar.mpObject->AsIWindow());
+    ScrollbarQueryInterface* sbWin = static_cast<ScrollbarQueryInterface*>(static_cast<void*>(mScrollbar.mpObject->AsIWindow()));
     sbWin->QuerySlot10(&query.outWidth);
   }
 

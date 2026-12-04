@@ -2,6 +2,7 @@
 // Object file: Spui/SPUIAnimation.obj.  Uses canonical headers under src/game/include.
 // Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Point2DT.h"
 #include "game/types.h"
 #include "cSPUIAnimator.h"
 #include "cSPUIAnimationSequence.h"
@@ -28,15 +29,6 @@
 
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2f;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4f;
-
-// EA's point value constructs its two components in place for by-value arguments.
-namespace EA {
-template <class T> struct Point2DT {
-    T x, y;
-    Point2DT(T px, T py) : x(px), y(py) {}
-    Point2DT(const Point2DT& other) : x(other.x), y(other.y) {}
-};
-}
 
 inline cSPVector4::cSPVector4(const cSPVector4& other) {
     x = other.x; y = other.y; z = other.z; w = other.w;

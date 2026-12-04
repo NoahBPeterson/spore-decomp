@@ -175,8 +175,8 @@ class WinXHTML : public EA::UTFWin::CustomWindow /* +0x0 */, public EA::XHTML::D
   virtual EA::UTFWin::IWindow * GetChild(unsigned int, bool);            // slot 60, 0x00962580, inherited from EA::UTFWin::Window
   virtual void * GetChildAs(unsigned int, EA::COM::InterfaceId, bool);   // slot 61, 0x009625b0, inherited from EA::UTFWin::Window
   virtual bool IsChild(EA::UTFWin::IWindow *);                           // slot 62, 0x0095fad0, inherited from EA::UTFWin::Window
-  virtual bool HasFocus(int) const;                                      // slot 63, 0x0095fb20, inherited from EA::UTFWin::Window
-  virtual bool HasCapture(int) const;                                    // slot 64, 0x0095fb60, inherited from EA::UTFWin::Window
+  virtual int HasFocus(int) const;                                       // slot 63, 0x0095fb20, inherited from EA::UTFWin::Window
+  virtual int HasCapture(int) const;                                     // slot 64, 0x0095fb60, inherited from EA::UTFWin::Window
   virtual void AddProc(EA::UTFWin::IWinProc *);                          // slot 65, 0x00961fc0, inherited from EA::UTFWin::Window
   virtual void RemoveProc(EA::UTFWin::IWinProc *);                       // slot 66, 0x00961a30, inherited from EA::UTFWin::Window
   virtual EA::UTFWin::IWinProc * NextProc(EA::UTFWin::IWinProc *);       // slot 67, 0x009613a0, inherited from EA::UTFWin::Window

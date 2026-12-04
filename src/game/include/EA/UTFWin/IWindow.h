@@ -5,14 +5,100 @@
 #include "game/types.h"
 #include "game/typedefs.h"
 #include "EA/COM/IUnknown32.h"
+#include "EA/COM/InterfaceId.h"
+#include "EA/RectT.h"
+#include "EA/Point2DT.h"
+
+namespace EA { namespace UTFWin { class IDrawable; class IRenderer; class IShader; class IWinProc; class IWindowMgr; class Message; class WindowIterator; } }
 
 namespace EA {
 namespace UTFWin {
 
-// dev size 0x4 -> retail size 0x4 (re-laid from the PDB, unverified in retail)
+// dev size 0x4 -> retail size 0x4 (an interface: the vptr only)
+// The vtable has 71 slots (the last at +0x118).  Slot names, order and signatures are EA::UTFWin::Window.h's (generated from the
+// dev build's types), whose per-slot comments give the retail function that Window's vtable holds; slot offset = 4 * slot.
+// Verified against retail bytes: the slots below are byte-exact overrides in UTFSpore_Win32/Window.cpp (rows in
+// UTFSpore_Win32/Window/manifest.txt), each at the retail address Window.h lists for that slot: GetParent 4 (0x0095f9d0),
+// SetState 22 (0x0095fd60), SetText 32 (0x00961f20), SetRenderer 34 (0x00960050), SetFillColor 43 (0x0095fa60),
+// SetFill 44 (0x00960f20), SetUserData 46 (0x00962530), WindowToScreen 48 (0x00960100), ScreenToWindow 49 (0x00960180),
+// ChildBegin 51 (0x00961260), ChildEnd 52 (0x00961270), ChildLocate 53 (0x009601e0), ChildDeleteAll 57 (0x00960280),
+// GetChild 60 (0x00962580), GetChildAs 61 (0x009625b0), IsChild 62 (0x0095fad0), HasFocus 63 (0x0095fb20),
+// HasCapture 64 (0x0095fb60), RemoveProc 66 (0x00961a30), NextProc 67 (0x009613a0), Resend 68 (0x009602c0).
+// Every other slot (4..70 not listed) is UNVERIFIED here: its name and signature come from Window.h only.  The two
+// ScreenToWindow overloads are laid out in reverse declaration order (slot 49 returns the point, slot 50 takes an out
+// parameter), as Window.h's slot numbers and addresses 0x00960180 / 0x00961150 record.
 #pragma pack(push, 4)
 class IWindow : public EA::COM::IUnknown32 /* +0x0 */ {
  public:
+  // slots 0..3 (AddRef, Release, ~IWindow, AsInterface) are IUnknown32's
+  virtual EA::UTFWin::IWindow * GetParent();                             // slot 4, +0x10
+  virtual EA::UTFWin::IWindowMgr * GetManager();                         // slot 5, +0x14
+  virtual unsigned int GetInstanceId();                                  // slot 6, +0x18
+  virtual unsigned int GetId();                                          // slot 7, +0x1c
+  virtual unsigned int GetCommandId();                                   // slot 8, +0x20
+  virtual unsigned int GetCursor();                                      // slot 9, +0x24
+  virtual unsigned int GetFlags();                                       // slot 10, +0x28
+  virtual int GetState();                                                // slot 11, +0x2c
+  virtual unsigned int GetShadeColor();                                  // slot 12, +0x30
+  virtual EA::RectT<float> const & GetArea();                            // slot 13, +0x34
+  virtual EA::RectT<float> const & GetPhysicalArea();                    // slot 14, +0x38
+  virtual wchar_t const * GetText();                                     // slot 15, +0x3c
+  virtual unsigned int GetTextStyle();                                   // slot 16, +0x40
+  virtual wchar_t const * GetComment();                                  // slot 17, +0x44
+  virtual EA::UTFWin::IRenderer * GetRenderer();                         // slot 18, +0x48
+  virtual EA::UTFWin::IShader * GetShader();                             // slot 19, +0x4c
+  virtual void SetId(unsigned int);                                      // slot 20, +0x50
+  virtual void SetCommandId(unsigned int);                               // slot 21, +0x54
+  virtual void SetState(int);                                            // slot 22, +0x58
+  virtual void SetShadeColor(unsigned int);                              // slot 23, +0x5c
+  virtual void SetArea(EA::RectT<float> const &);                        // slot 24, +0x60
+  virtual void SetPosition(float, float);                                // slot 25, +0x64
+  virtual void SetSize(float, float);                                    // slot 26, +0x68
+  virtual void SetPhysicalArea(EA::RectT<float> const &);                // slot 27, +0x6c
+  virtual void SetPhysicalPosition(float, float);                        // slot 28, +0x70
+  virtual void SetPhysicalSize(float, float);                            // slot 29, +0x74
+  virtual void SetCursor(unsigned int);                                  // slot 30, +0x78
+  virtual void SetFlag(unsigned int, bool);                              // slot 31, +0x7c
+  virtual void SetText(wchar_t const *);                                 // slot 32, +0x80
+  virtual void SetTextStyle(unsigned int);                               // slot 33, +0x84
+  virtual void SetRenderer(EA::UTFWin::IRenderer *);                     // slot 34, +0x88
+  virtual void SetShader(EA::UTFWin::IShader *);                         // slot 35, +0x8c
+  virtual void Invalidate();                                             // slot 36, +0x90
+  virtual void InvalidateLayout();                                       // slot 37, +0x94
+  virtual void InvalidateTransform();                                    // slot 38, +0x98
+  virtual void BeginFading();                                            // slot 39, +0x9c
+  virtual void EndFading();                                              // slot 40, +0xa0
+  virtual unsigned int GetFillColor();                                   // slot 41, +0xa4
+  virtual EA::UTFWin::IDrawable * GetFill();                             // slot 42, +0xa8
+  virtual void SetFillColor(unsigned int);                               // slot 43, +0xac
+  virtual void SetFill(EA::UTFWin::IDrawable *);                         // slot 44, +0xb0
+  virtual EA::COM::IUnknown32 * GetUserData(unsigned int);               // slot 45, +0xb4
+  virtual void SetUserData(unsigned int, EA::COM::IUnknown32 *);         // slot 46, +0xb8
+  virtual bool IsPointInWindow(EA::Point2DT<float>);                     // slot 47, +0xbc
+  virtual EA::Point2DT<float> WindowToScreen(EA::Point2DT<float>);       // slot 48, +0xc0
+  virtual bool ScreenToWindow(EA::Point2DT<float>, EA::Point2DT<float> &); // slot 50, +0xc8 (VC lays the overloads of one name out in reverse declaration order)
+  virtual EA::Point2DT<float> ScreenToWindow(EA::Point2DT<float>);       // slot 49, +0xc4
+  virtual EA::UTFWin::WindowIterator ChildBegin();                       // slot 51, +0xcc
+  virtual EA::UTFWin::WindowIterator ChildEnd();                         // slot 52, +0xd0
+  virtual EA::UTFWin::WindowIterator ChildLocate(EA::UTFWin::IWindow *); // slot 53, +0xd4
+  virtual bool ChildAdd(EA::UTFWin::IWindow *);                          // slot 54, +0xd8
+  virtual void ChildRemove(EA::UTFWin::IWindow *);                       // slot 55, +0xdc
+  virtual void ChildDelete(EA::UTFWin::IWindow *);                       // slot 56, +0xe0
+  virtual void ChildDeleteAll();                                         // slot 57, +0xe4
+  virtual void ChildToFront(EA::UTFWin::IWindow *);                      // slot 58, +0xe8
+  virtual void ChildToBack(EA::UTFWin::IWindow *);                       // slot 59, +0xec
+  virtual EA::UTFWin::IWindow * GetChild(unsigned int, bool);            // slot 60, +0xf0
+  virtual void * GetChildAs(unsigned int, EA::COM::InterfaceId, bool);   // slot 61, +0xf4
+  virtual bool IsChild(EA::UTFWin::IWindow *);                           // slot 62, +0xf8
+  virtual int HasFocus(int) const;                                       // slot 63, +0xfc
+  virtual int HasCapture(int) const;                                     // slot 64, +0x100
+  virtual void AddProc(EA::UTFWin::IWinProc *);                          // slot 65, +0x104
+  virtual void RemoveProc(EA::UTFWin::IWinProc *);                       // slot 66, +0x108
+  virtual EA::UTFWin::IWinProc * NextProc(EA::UTFWin::IWinProc *);       // slot 67, +0x10c
+  virtual bool Resend(EA::UTFWin::Message const &);                      // slot 68, +0x110
+  virtual bool Notify(EA::UTFWin::Message const &);                      // slot 69, +0x114
+  virtual char const * DebugGetClassName() const;                        // slot 70, +0x118
+
   ~IWindow();                                                            // dev only
   IWindow();                                                             // dev only
 

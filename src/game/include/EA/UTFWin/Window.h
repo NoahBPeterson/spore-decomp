@@ -108,8 +108,8 @@ class Window : public EA::UTFWin::ISerializable /* +0x0 */, public EA::UTFWin::I
   virtual EA::UTFWin::IWindow * GetChild(unsigned int, bool);            // slot 60, 0x00962580
   virtual void * GetChildAs(unsigned int, EA::COM::InterfaceId, bool);   // slot 61, 0x009625b0
   virtual bool IsChild(EA::UTFWin::IWindow *);                           // slot 62, 0x0095fad0
-  virtual bool HasFocus(int) const;                                      // slot 63, 0x0095fb20
-  virtual bool HasCapture(int) const;                                    // slot 64, 0x0095fb60
+  virtual int HasFocus(int) const;                                       // slot 63, 0x0095fb20
+  virtual int HasCapture(int) const;                                     // slot 64, 0x0095fb60
   virtual void AddProc(EA::UTFWin::IWinProc *);                          // slot 65, 0x00961fc0
   virtual void RemoveProc(EA::UTFWin::IWinProc *);                       // slot 66, 0x00961a30
   virtual EA::UTFWin::IWinProc * NextProc(EA::UTFWin::IWinProc *);       // slot 67, 0x009613a0

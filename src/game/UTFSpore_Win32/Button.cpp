@@ -14,6 +14,7 @@
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/ISerializable.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/WindowIterator.h"
 #include "EA/UTFWin/MultiHeapObject.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/Transform.h"
@@ -108,57 +109,7 @@ struct DrawableInterface {
 };
 
 // Retail IWindow virtual slots (EA/UTFWin/IWindow.h omits the 67 IWindow slots).
-struct WindowInterface : public IWindow {
-  virtual IWindow* GetParent();                             // slot 4  (+0x10)
-  virtual WindowMgr* GetManager();                          // slot 5  (+0x14)
-  virtual unsigned int GetInstanceId();                     // slot 6  (+0x18)
-  virtual unsigned int GetId();                             // slot 7  (+0x1c)
-  virtual unsigned int GetCommandId();                      // slot 8  (+0x20)
-  virtual unsigned int GetCursor();                         // slot 9  (+0x24)
-  virtual unsigned int GetFlags();                          // slot 10 (+0x28)
-  virtual int GetState();                                   // slot 11 (+0x2c)
-  virtual unsigned int GetShadeColor();                     // slot 12 (+0x30)
-  virtual const RectT<float>& GetArea();                    // slot 13 (+0x34)
-  virtual const RectT<float>& GetPhysicalArea();            // slot 14 (+0x38)
-  virtual const wchar_t* GetText();                         // slot 15 (+0x3c)
-  virtual unsigned int GetTextStyle();                      // slot 16 (+0x40)
-  virtual const wchar_t* GetComment();                      // slot 17 (+0x44)
-  virtual void* GetRenderer();                              // slot 18 (+0x48)
-  virtual void* GetShader();                                // slot 19 (+0x4c)
-  virtual void SetId(unsigned int);                         // slot 20 (+0x50)
-  virtual void SetCommandId(unsigned int);                  // slot 21 (+0x54)
-  virtual void SetState(int);                               // slot 22 (+0x58)
-  virtual void SetShadeColor(unsigned int);                 // slot 23 (+0x5c)
-  virtual void SetArea(const RectT<float>&);                // slot 24 (+0x60)
-  virtual void SetPosition(float, float);                   // slot 25 (+0x64)
-  virtual void SetSize(float, float);                       // slot 26 (+0x68)
-  virtual void SetPhysicalArea(const RectT<float>&);        // slot 27 (+0x6c)
-  virtual void SetPhysicalPosition(float, float);           // slot 28 (+0x70)
-  virtual void SetPhysicalSize(float, float);               // slot 29 (+0x74)
-  virtual void SetCursor(unsigned int);                     // slot 30 (+0x78)
-  virtual void SetFlag(unsigned int, bool);                 // slot 31 (+0x7c)
-  virtual void SetText(const wchar_t*);                     // slot 32 (+0x80)
-  virtual void SetTextStyle(unsigned int);                  // slot 33 (+0x84)
-  virtual void SetRenderer(void*);                          // slot 34 (+0x88)
-  virtual void SetShader(void*);                            // slot 35 (+0x8c)
-  virtual void Invalidate();                                // slot 36 (+0x90)
-  virtual void InvalidateLayout();                          // slot 37 (+0x94)
-  virtual void InvalidateTransform();                       // slot 38 (+0x98)
-  virtual void BeginFading();                               // slot 39 (+0x9c)
-  virtual void EndFading();                                 // slot 40 (+0xa0)
-  virtual unsigned int GetFillColor();                      // slot 41 (+0xa4)
-  virtual DrawableInterface* GetFill();                     // slot 42 (+0xa8)
-  virtual void SetFillColor(unsigned int);                  // slot 43 (+0xac)
-  virtual void SetFill(DrawableInterface*);                 // slot 44 (+0xb0)
-  virtual void* GetUserData(unsigned int);                  // slot 45 (+0xb4)
-  virtual void SetUserData(unsigned int, void*);            // slot 46 (+0xb8)
-  virtual void IsPointInWindow();                           // slot 47 (+0xbc)
-  virtual void WindowToScreen();                            // slot 48 (+0xc0)
-  virtual void ScreenToWindow();                            // slot 49 (+0xc4)
-  virtual void ScreenToWindow2();                           // slot 50 (+0xc8)
-  virtual void** ChildBegin(void** outIter);                // slot 51 (+0xcc)
-  virtual void** ChildEnd(void** outIter);                  // slot 52 (+0xd0)
-};
+typedef EA::UTFWin::IWindow WindowInterface;
 
 // Primary vtable interface of retail Window / WinButton (+0x00).
 struct WindowPrimaryInterface : public ISerializable {
@@ -611,7 +562,7 @@ bool WinButton::OnRebuild(RenderContext* rc)
                 unsigned int glyphCount = mTypesetter.LayoutParagraph(
                     mText.mpBegin, mText.length(), left, top, right, bottom, style, mLineLayout, 0x14);
                 Draw2D& draw2d = rc->Begin2D(0);
-                bool colorLocalized = GetManager()->ColorLocalized();
+                bool colorLocalized = static_cast<EA::UTFWin::WindowMgr*>(static_cast<void*>(GetManager()))->ColorLocalized();
                 mDropShadow.DrawTextGlyphs(draw2d, mLineLayout.mGlyphArray.mpBegin,
                                            mLineLayout.mGlyphLayoutInfoArray.mpBegin, glyphCount,
                                            mCurrentCaptionColor, *mText.mpBegin, colorLocalized);
@@ -926,13 +877,10 @@ void WinButton::UpdateState()
 
     if (mpWinParent != 0 && mButtonType == kBtnTypeRadio &&
         (mState & kBtnStateFlagSelected) != 0 && mGroupId != 0) {
-        void* iter;
-        mpWinParent->ChildBegin(&iter);
-        void* endStorage;
-        void** endPtr = mpWinParent->ChildEnd(&endStorage);
-        while (iter != *endPtr) {
+        EA::UTFWin::WindowIterator iter = mpWinParent->ChildBegin();
+        while (iter.mpNode != mpWinParent->ChildEnd().mpNode) {
             WindowInterface* childWin = reinterpret_cast<WindowInterface*>(
-                reinterpret_cast<char*>(iter) + gWindowNodeOffset);
+                reinterpret_cast<char*>(iter.mpNode) + gWindowNodeOffset);
             if (childWin != 0) {
                 IWinButton* sibling = reinterpret_cast<IWinButton*>(
                     childWin->AsInterface(static_cast<EA::COM::InterfaceId>(0x8ed27e7a)));
@@ -943,8 +891,7 @@ void WinButton::UpdateState()
                     }
                 }
             }
-            iter = reinterpret_cast<eastl::intrusive_list_node*>(iter)->mpNext;
-            endPtr = mpWinParent->ChildEnd(&endStorage);
+            iter.mpNode = iter.mpNode->mpNext;
         }
     }
 
