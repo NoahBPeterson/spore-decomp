@@ -75,6 +75,7 @@ unsigned SplitDirectory(const wchar_t* pPath, wchar_t* pOut, unsigned int a, uns
 
 namespace File {
 bool Exists(const wchar_t* pPath);                                                       // 0x00931fa0
+uint64_t GetTime(const wchar_t* pPath, int nType);                                       // 0x00932130
 }  // namespace File
 
 // Local declaration for EA::IO::FilePath (no header in src/game/include)
@@ -210,6 +211,7 @@ struct RBTree {
 
     void Find(RBNode** ppOut, const Key* pKey);                            // 0x00a21dc0
     void EraseRecord(void* pArg, RBNode* pNode);                           // 0x008d7200
+    void EraseRecordIter(RBNode** ppOut, RBNodeIter it);                   // 0x008d7200
     void InsertValue(RBNode** ppOut, const void* pValue, const void* pKey);// 0x008d7220
     RBNodeIter DoInsertValueImpl(RBNode* pPosition, const void* pKey, bool bLeft); // 0x008d6e20
     RBNodeIter Erase(RBNodeIter it);                                       // 0x008d6d20
@@ -301,6 +303,10 @@ struct DdfDatabase : public DdfDatabaseBase, public DdfRefCountBase {
     }
 };
 
+struct KeyVector_008d7a70 {
+    void push_back(const Key& key); // 0x004e19a0
+};
+
 class DatabaseDirectoryFiles : public DdfDatabase {
 public:
     DatabaseDirectoryFiles(const wchar_t* pLocation, EA::Allocator::ICoreAllocator* pAllocator = 0); // 0x008d7400
@@ -328,7 +334,7 @@ public:
     bool AddFileRecord(const Key& key, const wchar_t* pFileName, int nHighTime, int nLowTime, int* pOutProc); // 0x008d77a0
     int  AddFileRecord(const wchar_t* pFileName, int64_t nWriteTime, int nFlags);                    // 0x008d77a0
     int  UpdateAllRecordData(int nFlags);                                                            // 0x008d7960
-    int  UpdateRecordData(const Key& key, int nFileTime, int nFlags);                                // 0x008d7a70
+    int  UpdateRecordData(const wchar_t* pFileName, KeyVector_008d7a70* pKeys, int nFlags);          // 0x008d7a70
     bool OpenRecord(const Key& key, int nArg2, uint32_t nArg3, int nArg4, void** ppFileRef, int nArg6); // 0x008d7cb0
 
     struct RecordMapOps {
@@ -1416,25 +1422,79 @@ int DatabaseDirectoryFiles::UpdateAllRecordData(int nFlags)
 
 // @ 0x008d7a70
 namespace EA { namespace ResourceMan {
-int DatabaseDirectoryFiles::UpdateRecordData(const Key& key, int nFileTime, int nFlags)
+int DatabaseDirectoryFiles::UpdateRecordData(const wchar_t* pFileName, KeyVector_008d7a70* pKeys, int nFlags)
 {
-    wchar_t directory[260];
-    directory[0] = 0;
-
-    (void)nFileTime;
-    (void)nFlags;
-
-    Key localKey = key;
-    if (_wcsicmp(directory, L"DDFMap") == 0)
-        return 0;
-    if (_wcsicmp(directory, L"DDFList") == 0)
-        return 0;
-
     int nResult = 0;
-    mMutex.Lock(kTimeoutNone);
-    RBNode* pNode = RBTreeFindNode(&mRecordDataMap, localKey);
-    mMutex.Unlock();
-    (void)pNode;
+
+    EA::IO::FilePath filePath(pFileName);
+    const wchar_t* pExt = filePath.GetExtension();
+
+    Key key;
+    wchar_t directory[260];
+    filePath.GetDirectory(directory, 0x100);
+
+    if (_wcsicmp(directory, L"DDFMap") != 0 &&
+        _wcsicmp(directory, L"DDFList") != 0 &&
+        OpenRecord(directory, const_cast<wchar_t*>(pExt), const_cast<wchar_t*>(pFileName), reinterpret_cast<RecordOpenResult*>(&key)))
+    {
+        mMutex.Lock(kTimeoutNone);
+
+        RBNode* found;
+        mRecordDataMap.Find(&found, &key);
+        RBNode* pNode = found;
+        bool bFound = (pNode != &mRecordDataMap.mAnchor);
+
+        wchar_t fullPath[260];
+        EA::IO::ConcatenatePathComponents(fullPath, msDirectory.mpBegin, pFileName);
+        bool bExists = EA::IO::File::Exists(fullPath);
+
+        if (nFlags & 1)
+        {
+            if (bFound)
+            {
+                DDFRecordListData* pValue = &static_cast<KeyRBNode*>(pNode)->mValue.mValue;
+                if (pValue->mRecords.mpNext == &pValue->mRecords)
+                {
+                    mRecordDataMap.EraseRecordIter(&found, RBNodeIter(pNode));
+                }
+            }
+        }
+        else
+        {
+            if (bExists)
+            {
+                uint64_t nTime = EA::IO::File::GetTime(fullPath, 2);
+                if ((nFlags & 2) && !bFound)
+                {
+                    DoCreateNode(&key, pFileName, static_cast<uint32_t>(nTime), static_cast<uint32_t>(nTime >> 32), 0);
+                    if (mpManager != 0)
+                    {
+                        typedef void (__thiscall* NotifyFn)(Manager*, const Key*, const wchar_t*);
+                        NotifyFn* vtbl = *static_cast<NotifyFn**>(static_cast<void*>(mpManager));
+                        vtbl[0x80 / 4](mpManager, &key, pFileName);
+                    }
+                }
+                else
+                {
+                    uint64_t nOldTime = static_cast<KeyRBNode*>(pNode)->mValue.mValue.mFileTime;
+                    if (nOldTime != nTime)
+                    {
+                        static_cast<KeyRBNode*>(pNode)->mValue.mValue.mnTimeHigh = static_cast<uint32_t>(nTime);
+                        static_cast<KeyRBNode*>(pNode)->mValue.mValue.mnTimeLow  = static_cast<uint32_t>(nTime >> 32);
+                        nResult = 1;
+                        if (pKeys != 0)
+                            pKeys->push_back(key);
+                    }
+                }
+            }
+            ++nResult;
+            if (pKeys != 0)
+                pKeys->push_back(key);
+        }
+
+        mMutex.Unlock();
+    }
+
     return nResult;
 }
 }}  // namespace EA::ResourceMan

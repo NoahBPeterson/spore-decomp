@@ -891,18 +891,22 @@ bool ButtonDrawableStandard::GetSourceRect(uint32_t stateFlags, float* outRect)
 bool ButtonDrawableRadio::GetSourceRect(uint32_t stateFlags, float* outRect)
 {
     if (mFields.mpImage != 0) {
-        uint32_t cell = 0;
-        uint32_t selectedOffset = (stateFlags & 8) ? 3u : 0u;
+        int cell = 0;
         switch (stateFlags & 7) {
         case 0:
-        case 1: cell = selectedOffset; break;
-        case 2: cell = selectedOffset + 1; break;
-        case 3: cell = selectedOffset + 2; break;
+        case 1: cell = (((uint8_t)stateFlags & 8) != 0) ? 3 : 0; break;
+        case 2: cell = ((((uint8_t)stateFlags & 8) != 0) ? 3 : 0) + 1; break;
+        case 3: cell = ((((uint8_t)stateFlags & 8) != 0) ? 3 : 0) + 2; break;
         }
-        outRect[0] = (float)cell * kSixth;
-        outRect[1] = 0.0f;
-        outRect[2] = (float)(cell + 1) * kSixth;
-        outRect[3] = kOne;
+        EA::RectT<float> rc;
+        rc.mLeft = (float)cell;
+        rc.mTop = 0.0f;
+        rc.mRight = (float)(cell + 1);
+        rc.mBottom = 1.0f;
+        outRect[0] = rc.mLeft / 6.0f;
+        outRect[1] = rc.mTop;
+        outRect[2] = rc.mRight / 6.0f;
+        outRect[3] = rc.mBottom;
         return true;
     }
     return false;

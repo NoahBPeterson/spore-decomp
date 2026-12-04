@@ -22,7 +22,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
-extern wchar_t gEmptyString16[];
+extern wchar_t gEmptyString16[];                                                 // 0x01667bac
 extern char gEmptyString[];                                                      // 0x01667bac
 extern wchar_t gFeedWhitespace[];                                                // 0x013f3ae0
 extern const wchar_t* gAttrRel;                                                  // 0x013f396c  L"rel"
@@ -635,26 +635,35 @@ void SP::Feed::HandshakeParserRetail::EndElementHandler(void* userData, const wc
 
 // @ 0x00546630 ??0FeedDescription@Feed@SP@@QAE@XZ
 namespace SP { namespace Feed {
+namespace {
+struct EmptyAllocTag {
+    EmptyAllocTag() {}
+};
+
+template <typename T>
+struct EmptyStringOps : public eastl::basic_string<T> {
+    void InitEmpty(T* pEmpty, const EmptyAllocTag& = EmptyAllocTag())
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        mpBegin = pEmpty;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+};
+}  // namespace
+
 FeedDescription::FeedDescription()
 {
-    mAuthor.mpBegin = gEmptyString16;
-    mAuthor.mpEnd = gEmptyString16;
-    mAuthor.mpCapacity = gEmptyString16 + 1;
+    static_cast<EmptyStringOps<wchar_t>*>(&mAuthor)->InitEmpty(gEmptyString16);
     mnAuthorID = ~0ULL;
-    mTitle.mpBegin = gEmptyString16;
-    mTitle.mpEnd = gEmptyString16;
-    mTitle.mpCapacity = gEmptyString16 + 1;
-    mSubtitle.mpBegin = gEmptyString16;
-    mSubtitle.mpEnd = gEmptyString16;
-    mSubtitle.mpCapacity = gEmptyString16 + 1;
+    static_cast<EmptyStringOps<wchar_t>*>(&mTitle)->InitEmpty(gEmptyString16);
+    static_cast<EmptyStringOps<wchar_t>*>(&mSubtitle)->InitEmpty(gEmptyString16);
     mUpdated = 0;
     mnSubCount = ~0u;
-    mLinkURL.mpBegin = gEmptyString;
-    mLinkURL.mpEnd = gEmptyString;
-    mLinkURL.mpCapacity = gEmptyString + 1;
-    mID.mpBegin = gEmptyString;
-    mID.mpEnd = gEmptyString;
-    mID.mpCapacity = gEmptyString + 1;
+    static_cast<EmptyStringOps<char>*>(&mLinkURL)->InitEmpty(gEmptyString);
+    static_cast<EmptyStringOps<char>*>(&mID)->InitEmpty(gEmptyString);
     mnIDHash = 0;
     mFeedType = kFeedTypeUnset;
 }

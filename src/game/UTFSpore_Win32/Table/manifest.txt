@@ -28,3 +28,6 @@
 ../src/game/UTFSpore_Win32/Table.cpp  ?PickContent@Table@Layout@XHTML@EA@@QAEDPAVPickingContext@234@PAUPickResult@234@@Z  008f0550  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?MeasureCell@TableCell@Layout@XHTML@EA@@QAEXPAVSizingContext@234@PAVStyleState@Style@34@@Z  008f13f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?resize@TableColumnVector@Layout@XHTML@EA@@QAEXI@Z  008f18c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Table.cpp  ?BorderDrawGradients@Layout@XHTML@EA@@YGXPAVRenderingContext@123@PAM1PAHME@Z  008e9fe0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Table.cpp  ?Draw@Border@Layout@XHTML@EA@@QAEXAAVRenderingContext@234@PBV?$RectT@M@4@E@Z  008ea290  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Table.cpp  ?LayoutRows@Table@Layout@XHTML@EA@@QAEXPAVStackingContext@234@PAVStyleState@Style@34@@Z  008f0740  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

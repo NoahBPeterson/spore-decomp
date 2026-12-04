@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-008e5670 131 XmlParser::Fn8e5670 text-buffer shift; complete (second memmove destination was 0x22c too high - fixed); three memcpy call sites are not tail-merged and register allocation differs; difftest PASS (345 valid, 100% coverage)

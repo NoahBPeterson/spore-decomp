@@ -5,6 +5,7 @@
 #include <math.h>
 #include <new>
 #include <stddef.h>
+#include <string.h>
 #include "game/types.h"
 #include "EA/Allocator/StackAllocator.h"
 #include "EA/COM/IUnknown32.h"
@@ -192,6 +193,14 @@ class Border {
 public:
     void Compute(const Style::StyleState* style, float reference);                                 // 0x008e9e30
     void Draw(RenderingContext& rc, const EA::RectT<float>* pRect, unsigned char flags);           // 0x008ea290
+    void DrawSolidEdges(RenderingContext& rc, const EA::RectT<float>& outer,
+                        const EA::RectT<float>& inner, const int* colors, unsigned int mask);      // 0x008e9a10
+    void DrawDashedEdges(RenderingContext& rc, const EA::RectT<float>& outer,
+                         const EA::RectT<float>& inner, const int* colors, unsigned int mask,
+                         float step);                                                              // 0x008e9b10
+    void DrawGradients(RenderingContext& rc, const EA::RectT<float>& outer,
+                       const EA::RectT<float>& inner, const int* colors, const float* offsets,
+                       unsigned int mask);                                                         // 0x008e9fe0
 
     int mBorderColor[4];       // +0x00
     int mBorderStyle[4];       // +0x10
@@ -244,8 +253,8 @@ public:
     void FillRect(float x0, float y0, float x1, float y1);                                     // 0x008ee7b0
     void GetParagraphStyle(Style::ParagraphStyle* pOut);                                       // 0x008ee770
     void SetParagraphStyle(const Style::ParagraphStyle& ps);                                   // 0x008ee740
-    void DrawQuad(const float* p0, uint32_t v0, const float* p1, uint32_t v1,
-                  const float* p2, uint32_t v2, const float* p3, uint32_t v3);                 // 0x008eebb0
+    void DrawQuad(const EA::Point2DT<float>& p0, uint32_t v0, const EA::Point2DT<float>& p1, uint32_t v1,
+                  const EA::Point2DT<float>& p2, uint32_t v2, const EA::Point2DT<float>& p3, uint32_t v3); // 0x008eebb0
     void DrawImage(float l, float t, float r, float b, void* pImage);                          // 0x008eec80
     void SetContextRectRelative(FloatRectArg rect);                                            // 0x008eedb0
     void SetContextRectRelative(float l, float t, float r, float b);                           // 0x008eedb0
@@ -481,7 +490,7 @@ struct GenericIterator {
 };
 
 // External helpers (retail addresses noted in comments).
-void __cdecl ComputeBorderGradient(int color, float factor, uint32_t* out, int count);                           // 0x008e9900
+void __cdecl ComputeBorderGradient(int color, const float* factor, uint32_t* out, int count);                     // 0x008e9900
 void __stdcall BorderDrawSolidEdges(RenderingContext* ctx, float* a, float* b, int* c, unsigned char flags);     // 0x008e9a10
 void __stdcall BorderDrawDashedEdges(RenderingContext* ctx, float* a, float* b, int* c, unsigned char flags,
                                      float step);                                                                // 0x008e9b10
@@ -533,6 +542,27 @@ static inline Item* ItemFromNode(eastl::intrusive_list_node* pNode)
 static inline bool IsHeapAllocated(const void* p)
 {
     return p != 0 && static_cast<const int*>(p)[-1] != 0;
+}
+
+static inline const float& MinFloat(const float& a, const float& b)
+{
+    return (b < a) ? b : a;
+}
+
+static inline void CopyRect(EA::RectT<float>& dst, const EA::RectT<float>& src)
+{
+    dst.mLeft = src.mLeft;
+    dst.mTop = src.mTop;
+    dst.mRight = src.mRight;
+    dst.mBottom = src.mBottom;
+}
+
+static inline void InflateRect(EA::RectT<float>& r, const float& l, const float& t, const float& rd, const float& b)
+{
+    r.mLeft -= l;
+    r.mTop -= t;
+    r.mRight += rd;
+    r.mBottom += b;
 }
 
 const float kHalf = 0.5f;             // 0x01471064
@@ -767,70 +797,76 @@ void Border::Compute(const EA::XHTML::Style::StyleState* style, float reference)
 namespace EA { namespace XHTML { namespace Layout {
 void __stdcall BorderDrawGradients(RenderingContext* ctx, float* a, float* b, int* c, float x, unsigned char flags)
 {
-    float pts[8];
     __declspec(align(8)) uint32_t grad[4];
     int last = 0;
 
     ctx->SetColor(-1);
 
     if (flags & 8) {
-        ComputeBorderGradient(c[0], x, grad, 4);
-        pts[6] = a[3];
-        pts[7] = a[0];
-        pts[4] = b[3];
+        ComputeBorderGradient(c[0], *(const float* const*)&x, grad, 4);
+        uint32_t c0 = grad[0];
+        float a3 = a[3];
+        float a0;
+        if ((uintptr_t)b & 0x100)
+            a0 = a[0];
+        else if ((uintptr_t)b & 0x200)
+            a0 = a[0];
+        else if ((uintptr_t)b & 0x400)
+            a0 = a[0];
+        else if ((uintptr_t)b & 0x800)
+            a0 = a[0];
+        else if ((uintptr_t)b & 0x1000)
+            a0 = a[0];
+        else if ((uintptr_t)b & 0x2000)
+            a0 = a[0];
+        else if ((uintptr_t)b & 0x4000)
+            a0 = a[0];
+        else
+            a0 = a[0];
+        float b3 = b[3];
         last = c[0];
-        pts[5] = b[0];
-        pts[2] = b[1];
-        pts[0] = a[1];
-        pts[3] = pts[5];
-        pts[1] = pts[7];
-        ctx->DrawQuad(&pts[1], grad[0], &pts[3], grad[1],
-                      &pts[5], grad[1], &pts[7], grad[0]);
+        _ReadBarrier();
+        ctx->DrawQuad(EA::Point2DT<float>(a0, a[1]), c0,
+                      EA::Point2DT<float>(b[0], b[1]), grad[1],
+                      EA::Point2DT<float>(b[0], b3), grad[1],
+                      EA::Point2DT<float>(a0, a3), c0);
     }
     if (flags & 1) {
         if (last != c[1] || last == 0)
-            ComputeBorderGradient(c[1], x, grad, 4);
+            ComputeBorderGradient(c[1], *(const float* const*)&x, grad, 4);
         last = c[1];
-        pts[1] = b[0];
-        pts[3] = b[2];
-        pts[2] = b[1];
-        pts[5] = a[2];
-        pts[7] = a[0];
-        pts[6] = a[1];
-        pts[4] = pts[6];
-        pts[0] = pts[2];
-        ctx->DrawQuad(&pts[7], grad[0], &pts[5], grad[0],
-                      &pts[3], grad[1], &pts[1], grad[1]);
+        ctx->DrawQuad(EA::Point2DT<float>(a[0], a[1]), grad[0],
+                      EA::Point2DT<float>(a[2], a[1]), grad[0],
+                      EA::Point2DT<float>(b[2], b[1]), grad[1],
+                      EA::Point2DT<float>(b[0], b[1]), grad[1]);
     }
     if (flags & 2) {
         if (last != c[2] || last == 0)
-            ComputeBorderGradient(c[2], x, grad, 4);
+            ComputeBorderGradient(c[2], *(const float* const*)&x, grad, 4);
         last = c[2];
-        pts[0] = b[3];
-        pts[7] = b[2];
-        pts[2] = a[3];
-        pts[5] = a[2];
-        pts[4] = a[1];
-        pts[6] = b[1];
-        pts[3] = pts[5];
-        pts[1] = pts[7];
-        ctx->DrawQuad(&pts[7], grad[2], &pts[5], grad[3],
-                      &pts[3], grad[3], &pts[1], grad[2]);
+        uint32_t c3 = grad[3];
+        float b2;
+        if (c3 & 0x100)
+            b2 = b[2];
+        else if (c3 & 0x200)
+            b2 = b[2];
+        else if (c3 & 0x400)
+            b2 = b[2];
+        else
+            b2 = b[2];
+        ctx->DrawQuad(EA::Point2DT<float>(b2, b[1]), grad[2],
+                      EA::Point2DT<float>(a[2], a[1]), c3,
+                      EA::Point2DT<float>(a[2], a[3]), c3,
+                      EA::Point2DT<float>(b2, b[3]), grad[2]);
     }
     if (flags & 4) {
         if (last != c[3] || last == 0)
-            ComputeBorderGradient(c[3], x, grad, 4);
+            ComputeBorderGradient(c[3], *(const float* const*)&x, grad, 4);
         last = c[3];
-        pts[3] = b[2];
-        pts[1] = a[2];
-        pts[5] = b[0];
-        pts[4] = b[3];
-        pts[6] = a[3];
-        pts[7] = a[0];
-        pts[2] = pts[4];
-        pts[0] = pts[6];
-        ctx->DrawQuad(&pts[7], grad[3], &pts[5], grad[2],
-                      &pts[3], grad[2], &pts[1], grad[3]);
+        ctx->DrawQuad(EA::Point2DT<float>(a[0], a[3]), grad[3],
+                      EA::Point2DT<float>(b[0], b[3]), grad[2],
+                      EA::Point2DT<float>(b[2], b[3]), grad[2],
+                      EA::Point2DT<float>(a[2], a[3]), grad[3]);
     }
 }
 }}}  // namespace EA::XHTML::Layout
@@ -839,122 +875,114 @@ void __stdcall BorderDrawGradients(RenderingContext* ctx, float* a, float* b, in
 void Border::Draw(RenderingContext& rc, const EA::RectT<float>* pRect, unsigned char flags)
 {
     // Per-phrase edge mask: a phrase only draws the edges it is selected for.
-    volatile unsigned short edgeFlags[9] = {0};
+    unsigned short edgeFlags[9];
+    memset(edgeFlags, 0, sizeof(edgeFlags));
     edgeFlags[mBorderStyle[0]] |= 8;
     edgeFlags[mBorderStyle[2]] |= 2;
     edgeFlags[mBorderStyle[1]] |= 1;
     edgeFlags[mBorderStyle[3]] |= 4;
 
-    float borderLeft = mBorderWidth[0];
-    float borderRight = mBorderWidth[2];
-    float borderTop = mBorderWidth[1];
-    float borderBottom = mBorderWidth[3];
+    float bw[4];
+    bw[0] = mBorderWidth[0];
+    bw[1] = mBorderWidth[1];
+    bw[2] = mBorderWidth[2];
+    bw[3] = mBorderWidth[3];
     if (flags & 8)
-        borderLeft = 0.0f;
+        bw[0] = 0.0f;
     if (flags & 2)
-        borderRight = 0.0f;
+        bw[2] = 0.0f;
     if (flags & 1)
-        borderTop = 0.0f;
+        bw[1] = 0.0f;
     if (flags & 4)
-        borderBottom = 0.0f;
+        bw[3] = 0.0f;
 
-    if (!((borderLeft != 0.0f && mBorderStyle[0] != 0) ||
-          (borderRight != 0.0f && mBorderStyle[2] != 0) ||
-          (borderTop != 0.0f && mBorderStyle[1] != 0) ||
-          (borderBottom != 0.0f && mBorderStyle[3] != 0)))
+    if (!((bw[0] != 0.0f && mBorderStyle[0] != 0) ||
+          (bw[2] != 0.0f && mBorderStyle[2] != 0) ||
+          (bw[1] != 0.0f && mBorderStyle[1] != 0) ||
+          (bw[3] != 0.0f && mBorderStyle[3] != 0)))
         return;
 
-    const EA::RectT<float>& rect = *pRect;
-    const float width = rect.mRight - rect.mLeft;
-    const float height = rect.mBottom - rect.mTop;
-
-    if (borderLeft + borderRight > width) {
-        const float half = EA::XHTML::Layout::FloorFloat(width * EA::XHTML::Layout::kHalf);
-        if (borderLeft > half)
-            borderLeft = half;
-        borderRight = width - borderLeft;
+    const float width = pRect->mRight - pRect->mLeft;
+    if (bw[0] + bw[2] > width) {
+        const float half = static_cast<float>(floor(static_cast<double>(width * EA::XHTML::Layout::kHalf)));
+        bw[0] = EA::XHTML::Layout::MinFloat(bw[0], half);
+        bw[2] = width - bw[0];
     }
-    if (borderTop + borderBottom > height) {
-        const float half = EA::XHTML::Layout::FloorFloat(height * EA::XHTML::Layout::kHalf);
-        if (borderTop > half)
-            borderTop = half;
-        borderBottom = height - borderTop;
+    const float height = pRect->mBottom - pRect->mTop;
+    if (bw[1] + bw[3] > height) {
+        const float half = static_cast<float>(floor(static_cast<double>(height * EA::XHTML::Layout::kHalf)));
+        bw[1] = EA::XHTML::Layout::MinFloat(bw[1], half);
+        bw[3] = height - bw[1];
     }
 
     // Outer rect and the rect inset by the resolved border widths.
-    float a[4];
-    float b[4];
-    a[0] = rect.mLeft;
-    a[1] = rect.mTop;
-    a[2] = rect.mRight;
-    a[3] = rect.mBottom;
+    EA::RectT<float> a;
+    EA::XHTML::Layout::CopyRect(a, *pRect);
+    EA::RectT<float> b;
+    EA::XHTML::Layout::CopyRect(b, a);
+    EA::XHTML::Layout::InflateRect(b, -bw[0], -bw[1], -bw[2], -bw[3]);
 
-    b[0] = rect.mLeft + borderLeft;
-    b[1] = rect.mTop + borderTop;
-    b[2] = rect.mRight - borderRight;
-    b[3] = rect.mBottom - borderBottom;
-
-    if (edgeFlags[3] != 0)
-        EA::XHTML::Layout::BorderDrawSolidEdges(&rc, a, b, mBorderColor, static_cast<unsigned char>(edgeFlags[3]));
-    if (edgeFlags[1] != 0)
-        EA::XHTML::Layout::BorderDrawDashedEdges(&rc, a, b, mBorderColor, static_cast<unsigned char>(edgeFlags[1]), 1.0f);
-    if (edgeFlags[2] != 0)
-        EA::XHTML::Layout::BorderDrawDashedEdges(&rc, a, b, mBorderColor, static_cast<unsigned char>(edgeFlags[2]), EA::XHTML::Layout::kThree);
+    if (unsigned short f3 = edgeFlags[3])
+        DrawSolidEdges(rc, a, b, mBorderColor, f3);
+    if (unsigned short f1 = edgeFlags[1])
+        DrawDashedEdges(rc, a, b, mBorderColor, f1, 1.0f);
+    if (unsigned short f2 = edgeFlags[2])
+        DrawDashedEdges(rc, a, b, mBorderColor, f2, EA::XHTML::Layout::kThree);
 
     // One-third-inset edge bands, drawn from the outer rect inwards and from
     // the inner rect outwards.
-    if (edgeFlags[4] != 0) {
-        const float f1 = EA::XHTML::Layout::RoundFloat(borderLeft * EA::XHTML::Layout::kOneThird);
-        const float f2 = EA::XHTML::Layout::RoundFloat(borderTop * EA::XHTML::Layout::kOneThird);
-        const float f3 = EA::XHTML::Layout::RoundFloat(borderRight * EA::XHTML::Layout::kOneThird);
-        const float f4 = EA::XHTML::Layout::RoundFloat(borderBottom * EA::XHTML::Layout::kOneThird);
-        float outerIn[4];
-        float innerOut[4];
-        outerIn[0] = a[0] + f1;
-        outerIn[1] = a[1] + f2;
-        outerIn[2] = a[2] - f3;
-        outerIn[3] = a[3] - f4;
-        innerOut[0] = b[0] - f1;
-        innerOut[1] = b[1] - f2;
-        innerOut[2] = b[2] + f3;
-        innerOut[3] = b[3] + f4;
-        EA::XHTML::Layout::BorderDrawSolidEdges(&rc, a, outerIn, mBorderColor, static_cast<unsigned char>(edgeFlags[4]));
-        EA::XHTML::Layout::BorderDrawSolidEdges(&rc, innerOut, b, mBorderColor, static_cast<unsigned char>(edgeFlags[4]));
+    if (unsigned short f4 = edgeFlags[4]) {
+        float v[4];
+        v[0] = static_cast<float>(floor(static_cast<double>(bw[0] * EA::XHTML::Layout::kOneThird + EA::XHTML::Layout::kHalf)));
+        v[1] = static_cast<float>(floor(static_cast<double>(bw[1] * EA::XHTML::Layout::kOneThird + EA::XHTML::Layout::kHalf)));
+        v[2] = static_cast<float>(floor(static_cast<double>(bw[2] * EA::XHTML::Layout::kOneThird + EA::XHTML::Layout::kHalf)));
+        v[3] = static_cast<float>(floor(static_cast<double>(bw[3] * EA::XHTML::Layout::kOneThird + EA::XHTML::Layout::kHalf)));
+        EA::RectT<float> innerOut;
+        EA::XHTML::Layout::CopyRect(innerOut, b);
+        EA::XHTML::Layout::InflateRect(innerOut, v[0], v[1], v[2], v[3]);
+        EA::RectT<float> outerIn;
+        EA::XHTML::Layout::CopyRect(outerIn, a);
+        EA::XHTML::Layout::InflateRect(outerIn, -v[0], -v[1], -v[2], -v[3]);
+        DrawSolidEdges(rc, a, outerIn, mBorderColor, f4);
+        DrawSolidEdges(rc, innerOut, b, mBorderColor, f4);
     }
 
     // Corner banks: two 4-colour ramps swept in opposite directions.
-    const float colsNeg[4] = {EA::XHTML::Layout::kNegPointTwo, EA::XHTML::Layout::kNegPointOne,
-                              EA::XHTML::Layout::kPointOne, EA::XHTML::Layout::kPointTwo};
-    const float colsPos[4] = {EA::XHTML::Layout::kPointTwo, EA::XHTML::Layout::kPointOne,
-                              EA::XHTML::Layout::kNegPointOne, EA::XHTML::Layout::kNegPointTwo};
     if (edgeFlags[5] != 0 || edgeFlags[6] != 0) {
-        const float h1 = EA::XHTML::Layout::FloorFloat(borderLeft * EA::XHTML::Layout::kHalf);
-        const float h2 = EA::XHTML::Layout::FloorFloat(borderTop * EA::XHTML::Layout::kHalf);
-        const float h3 = EA::XHTML::Layout::FloorFloat(borderRight * EA::XHTML::Layout::kHalf);
-        const float h4 = EA::XHTML::Layout::FloorFloat(borderBottom * EA::XHTML::Layout::kHalf);
-        float outerIn[4];
-        float innerOut[4];
-        outerIn[0] = a[0] + h1;
-        outerIn[1] = a[1] + h2;
-        outerIn[2] = a[2] - h3;
-        outerIn[3] = a[3] - h4;
-        innerOut[0] = b[0] - h1;
-        innerOut[1] = b[1] - h2;
-        innerOut[2] = b[2] + h3;
-        innerOut[3] = b[3] + h4;
-        if (edgeFlags[5] != 0) {
-            EA::XHTML::Layout::BorderDrawGradientRamp(&rc, a, outerIn, mBorderColor, colsNeg, static_cast<unsigned char>(edgeFlags[5]));
-            EA::XHTML::Layout::BorderDrawGradientRamp(&rc, innerOut, b, mBorderColor, colsPos, static_cast<unsigned char>(edgeFlags[5]));
+        const float colsNeg[4] = {-0.2f, -0.1f,
+                                  0.1f, 0.2f};
+        const float colsPos[4] = {0.2f, 0.1f,
+                                  -0.1f, -0.2f};
+        float h[4];
+        h[0] = static_cast<float>(floor(static_cast<double>(bw[0] * EA::XHTML::Layout::kHalf)));
+        h[1] = static_cast<float>(floor(static_cast<double>(bw[1] * EA::XHTML::Layout::kHalf)));
+        h[2] = static_cast<float>(floor(static_cast<double>(bw[2] * EA::XHTML::Layout::kHalf)));
+        h[3] = static_cast<float>(floor(static_cast<double>(bw[3] * EA::XHTML::Layout::kHalf)));
+        EA::RectT<float> innerOut;
+        EA::XHTML::Layout::CopyRect(innerOut, b);
+        EA::XHTML::Layout::InflateRect(innerOut, h[0], h[1], h[2], h[3]);
+        EA::RectT<float> outerIn;
+        EA::XHTML::Layout::CopyRect(outerIn, a);
+        EA::XHTML::Layout::InflateRect(outerIn, -h[0], -h[1], -h[2], -h[3]);
+        if (unsigned short f5 = edgeFlags[5]) {
+            DrawGradients(rc, a, outerIn, mBorderColor, colsNeg, f5);
+            DrawGradients(rc, innerOut, b, mBorderColor, colsPos, f5);
         }
-        if (edgeFlags[6] != 0) {
-            EA::XHTML::Layout::BorderDrawGradientRamp(&rc, a, outerIn, mBorderColor, colsPos, static_cast<unsigned char>(edgeFlags[6]));
-            EA::XHTML::Layout::BorderDrawGradientRamp(&rc, innerOut, b, mBorderColor, colsNeg, static_cast<unsigned char>(edgeFlags[6]));
+        if (unsigned short f6 = edgeFlags[6]) {
+            DrawGradients(rc, a, outerIn, mBorderColor, colsPos, f6);
+            DrawGradients(rc, innerOut, b, mBorderColor, colsNeg, f6);
         }
     }
-    if (edgeFlags[7] != 0)
-        EA::XHTML::Layout::BorderDrawGradientRamp(&rc, a, b, mBorderColor, colsNeg, static_cast<unsigned char>(edgeFlags[7]));
-    if (edgeFlags[8] != 0)
-        EA::XHTML::Layout::BorderDrawGradientRamp(&rc, a, b, mBorderColor, colsPos, static_cast<unsigned char>(edgeFlags[8]));
+    if (unsigned short f7 = edgeFlags[7]) {
+        const float colsNeg[4] = {-0.2f, -0.1f,
+                                  0.1f, 0.2f};
+        DrawGradients(rc, a, b, mBorderColor, colsNeg, f7);
+    }
+    if (unsigned short f8 = edgeFlags[8]) {
+        const float colsPos[4] = {0.2f, 0.1f,
+                                  -0.1f, -0.2f};
+        DrawGradients(rc, a, b, mBorderColor, colsPos, f8);
+    }
 }
 
 // @ 0x008ea9d0
@@ -1391,36 +1419,78 @@ void ContainerItem::LayoutChildrenOfType8(StackingContext& ctx, EA::XHTML::Style
     }
 }
 
+#pragma function(floor)
+
+static inline float Distribute(float& extra, float& sum, float weight)
+{
+    if (sum > 0.0f && extra > 0.0f) {
+        float a = static_cast<float>(floor(static_cast<double>(((extra * weight + sum) - 1.0f) / sum)));
+        extra = extra - a;
+        sum = sum - weight;
+        return a;
+    }
+    return 0.0f;
+}
+
+static inline float DistributeCol(float& extra, float& sum, float weight)
+{
+    if (sum > 0.0f && extra > 0.0f) {
+        float a = static_cast<float>(floor(static_cast<double>(((extra * weight + sum) - 1.0f) / sum)));
+        sum = sum - weight;
+        extra = extra - a;
+        return a;
+    }
+    return 0.0f;
+}
+
+static inline EA::RectT<float>& AssignRect(EA::RectT<float>& dst, const EA::RectT<float>& src)
+{
+    dst.mLeft = src.mLeft;
+    dst.mTop = src.mTop;
+    dst.mRight = src.mRight;
+    dst.mBottom = src.mBottom;
+    return dst;
+}
+
+
+struct ItemIter {
+    Item* mpNode;
+    explicit ItemIter(Item* p) : mpNode(p) {}
+    bool operator!=(const ItemIter& o) const { return mpNode != o.mpNode; }
+    Item* operator->() const { return mpNode; }
+    ItemIter& operator++() { mpNode = static_cast<Item*>(mpNode->mpNext); return *this; }
+};
+static inline ItemIter BeginItems(eastl::intrusive_list<Item>& lst) { return ItemIter(static_cast<Item*>(lst.mAnchor.mpNext)); }
+static inline ItemIter EndItems(eastl::intrusive_list<Item>& lst) { return ItemIter(static_cast<Item*>(&lst.mAnchor)); }
+
 // @ 0x008f0740
 void Table::LayoutRows(StackingContext* ctx, EA::XHTML::Style::StyleState* style)
 {
+    float add1 = 0.0f, add2 = 0.0f;
     float width = mContentRect.mRight - mContentRect.mLeft;
     uint32_t rowCount = static_cast<uint32_t>(mRows.mpEnd - mRows.mpBegin);
 
     // Every column starts at its minimum width.
-    for (int i = 0; i < mColCount; ++i)
-        mCols.mpBegin[i].mWidth = mCols.mpBegin[i].mMinWidth;
+    for (int i = 0; i < mColCount; ++i) {
+        TableColumn* c = &mCols.mpBegin[i];
+        c->mWidth = c->mMinWidth;
+    }
 
     // Distribute extra width to columns (percent columns first by percentage).
     if (width > mMinWidth) {
+        float flex;
         float extra = width - mMinWidth;
-        float flex = mMaxWidth - mMinWidth;
+        flex = mMaxWidth - mMinWidth;
         for (int i = 0; i < mColCount; ++i) {
             TableColumn* c = &mCols.mpBegin[i];
             float pct = c->mPercentWidth;
             if (pct > 0.0f) {
-                c->mWidth = EA::XHTML::Layout::RoundFloat((width - static_cast<float>(mColCount + 1) * mColSpacing) * pct);
+                float availW = width - static_cast<float>(mColCount + 1) * mColSpacing;
+                c->mWidth = static_cast<float>(floor(static_cast<double>(availW * pct + 0.5f)));
             } else {
                 float range = c->mMaxWidth - c->mMinWidth;
-                float add;
-                if (flex > 0.0f && extra > 0.0f) {
-                    add = EA::XHTML::Layout::FloorFloat(((range * extra + flex) - 1.0f) / flex);
-                    extra = extra - add;
-                    flex = flex - range;
-                } else {
-                    add = 0.0f;
-                }
-                c->mWidth = c->mWidth + add;
+                add1 = DistributeCol(extra, flex, range);
+                c->mWidth = c->mWidth + add1;
             }
         }
     }
@@ -1445,13 +1515,13 @@ void Table::LayoutRows(StackingContext* ctx, EA::XHTML::Style::StyleState* style
             cell->mOuterRect.mRight = last->mWidth + last->mXPos;
             cell->mOuterRect.mTop = 0.0f;
             cell->mOuterRect.mBottom = 0.0f;
-            cell->mBorderRect = cell->mOuterRect;
-            cell->mPaddingRect = cell->mBorderRect;
+            AssignRect(cell->mBorderRect, cell->mOuterRect);
+            AssignRect(cell->mPaddingRect, cell->mBorderRect);
             cell->mPaddingRect.mLeft = cell->mBorderWidth.mLeft + cell->mPaddingRect.mLeft;
             cell->mPaddingRect.mRight = cell->mPaddingRect.mRight - cell->mBorderWidth.mRight;
             cell->mPaddingRect.mTop = cell->mBorderWidth.mTop + cell->mPaddingRect.mTop;
             cell->mPaddingRect.mBottom = cell->mPaddingRect.mBottom - cell->mBorderWidth.mBottom;
-            cell->mContentRect = cell->mPaddingRect;
+            AssignRect(cell->mContentRect, cell->mPaddingRect);
             cell->mContentRect.mLeft = cell->mPadding.mLeft + cell->mContentRect.mLeft;
             cell->mContentRect.mRight = cell->mContentRect.mRight - cell->mPadding.mRight;
             cell->mContentRect.mTop = cell->mPadding.mTop + cell->mContentRect.mTop;
@@ -1460,9 +1530,7 @@ void Table::LayoutRows(StackingContext* ctx, EA::XHTML::Style::StyleState* style
     }
 
     // Lay out child items that are row groups / rows.
-    for (Item* it = EA::XHTML::Layout::ItemFromNode(mChildItems.mAnchor.mpNext);
-         it != EA::XHTML::Layout::ItemFromNode(&mChildItems.mAnchor);
-         it = EA::XHTML::Layout::ItemFromNode(it->mpNext)) {
+    for (ItemIter it = BeginItems(mChildItems); it != EndItems(mChildItems); ++it) {
         if (it->mItemType == 8)
             it->LayoutFlow(*ctx, *style);
         else if (it->mItemType == 9)
@@ -1478,26 +1546,19 @@ void Table::LayoutRows(StackingContext* ctx, EA::XHTML::Style::StyleState* style
             if (cell->mRowSpan == 1) {
                 row->mHeight = EA::XHTML::Layout::MaxFloat(row->mHeight, cellH);
             } else {
-                int first = cell->mRowPos;
-                int end = cell->mRowSpan + first;
+                float spacing = static_cast<float>(cell->mRowSpan - 1) * mRowSpacing;
                 float sum = 0.0f;
-                for (int i = first; i < end; ++i)
+                for (int i = cell->mRowPos; i < cell->mRowPos + cell->mRowSpan; ++i)
                     sum += mRows.mpBegin[i]->mHeight;
-                float avail = cellH - static_cast<float>(cell->mRowSpan - 1) * mRowSpacing;
+                float avail = cellH - spacing;
                 if (sum < avail) {
                     float extra = avail - sum;
-                    for (int i = cell->mRowPos; i < end; ++i) {
+                    float runSum = sum;
+                    for (int i = cell->mRowPos; i < cell->mRowPos + cell->mRowSpan; ++i) {
                         TableRow* sr = mRows.mpBegin[i];
                         float h = sr->mHeight;
-                        float add;
-                        if (sum > 0.0f && extra > 0.0f) {
-                            add = EA::XHTML::Layout::FloorFloat(((extra * h + sum) - 1.0f) / sum);
-                            extra = extra - add;
-                            sum = sum - h;
-                        } else {
-                            add = 0.0f;
-                        }
-                        sr->mHeight = h + add;
+                        add2 = Distribute(extra, runSum, sr->mHeight);
+                        sr->mHeight = h + add2;
                     }
                 }
             }
@@ -1512,19 +1573,13 @@ void Table::LayoutRows(StackingContext* ctx, EA::XHTML::Style::StyleState* style
     // Explicit height (not auto) distributes leftover height over the rows.
     if (style->mBoxHeight.mUnits != 10 && style->mBoxHeight.mValue != 0.0f) {
         float extra = (mContentRect.mBottom - mContentRect.mTop) - total;
-        float sum = total - static_cast<float>(rowCount + 1) * mRowSpacing;
+        uint32_t rc1 = rowCount + 1;
+        float rcF = static_cast<float>(rc1);
+        float rowSp = rcF * mRowSpacing;
+        float sum = total - rowSp;
         for (TableRow** r = mRows.mpBegin; r != mRows.mpEnd; ++r) {
             TableRow* row = *r;
-            float h = row->mHeight;
-            float add;
-            if (sum > 0.0f && extra > 0.0f) {
-                add = EA::XHTML::Layout::FloorFloat(((extra * h + sum) - 1.0f) / sum);
-                extra = extra - add;
-                sum = sum - h;
-            } else {
-                add = 0.0f;
-            }
-            row->mHeight = row->mHeight + add;
+            row->mHeight = row->mHeight + Distribute(extra, sum, row->mHeight);
         }
     }
 
@@ -1545,20 +1600,23 @@ void Table::LayoutRows(StackingContext* ctx, EA::XHTML::Style::StyleState* style
             TableCell* cell = *cp;
             TableRow* row = *r;
             uint32_t endRow = static_cast<uint32_t>(cell->mRowPos + cell->mRowSpan);
-            float contentH = cell->mContentRect.mBottom - cell->mContentRect.mTop;
-            float top = row->mTop;
+            const EA::RectT<float>& cr = cell->mContentRect;
+            float contentH = cr.mBottom - cr.mTop;
             if (endRow > rowCount)
                 endRow = rowCount;
             TableRow* lastRow = mRows.mpBegin[endRow - 1];
+            float top = row->mTop;
+            const EA::RectT<float>& borderRect = cell->mBorderRect;
             cell->mBorderRect.mTop = top;
             cell->mOuterRect.mTop = top;
-            cell->mPaddingRect.mTop = cell->mBorderWidth.mTop + cell->mBorderRect.mTop;
+            cell->mPaddingRect.mTop = cell->mBorderWidth.mTop + borderRect.mTop;
             cell->mContentRect.mTop = cell->mPadding.mTop + cell->mPaddingRect.mTop;
-            cell->mBorderRect.mBottom = lastRow->mBottom;
-            cell->mOuterRect.mBottom = lastRow->mBottom;
-            cell->mPaddingRect.mBottom = cell->mBorderRect.mBottom - cell->mBorderWidth.mBottom;
+            float bot = lastRow->mBottom;
+            cell->mBorderRect.mBottom = bot;
+            cell->mOuterRect.mBottom = bot;
+            cell->mPaddingRect.mBottom = bot - cell->mBorderWidth.mBottom;
             cell->mContentRect.mBottom = cell->mPaddingRect.mBottom - cell->mPadding.mBottom;
-            cell->mPickRect = cell->mContentRect;
+            AssignRect(cell->mPickRect, cell->mContentRect);
             switch (cell->mVAlign) {
             case 0:
             case 5:
@@ -1566,16 +1624,19 @@ void Table::LayoutRows(StackingContext* ctx, EA::XHTML::Style::StyleState* style
                 cell->mContentRect.mTop = cell->mContentRect.mBottom - contentH;
                 break;
             case 3:
-                cell->mContentRect.mTop = EA::XHTML::Layout::FloorFloat(((cell->mContentRect.mBottom - cell->mContentRect.mTop) - contentH) * 0.5f) + cell->mContentRect.mTop;
+                cell->mContentRect.mTop = static_cast<float>(floor(static_cast<double>(((cell->mContentRect.mBottom - cell->mContentRect.mTop) - contentH) * 0.5f))) + cell->mContentRect.mTop;
                 break;
             case 9:
-                cell->mContentRect.mTop = EA::XHTML::Layout::RoundFloat(((cell->mContentRect.mBottom - cell->mContentRect.mTop) - contentH) * cell->mValignPct) + cell->mContentRect.mTop;
+                cell->mContentRect.mTop = static_cast<float>(floor(static_cast<double>(((cell->mContentRect.mBottom - cell->mContentRect.mTop) - contentH) * cell->mValignPct + 0.5f))) + cell->mContentRect.mTop;
                 break;
             }
-            cell->mContentRect.mBottom = contentH + cell->mContentRect.mTop;
+            float finalTop = cell->mContentRect.mTop;
+            cell->mContentRect.mBottom = contentH + finalTop;
         }
     }
 }
+
+#pragma intrinsic(floor)
 
 // @ 0x008f1120
 Table* Table::Construct(Page* pPage, EA::XHTML::DOM::Element* pElement)

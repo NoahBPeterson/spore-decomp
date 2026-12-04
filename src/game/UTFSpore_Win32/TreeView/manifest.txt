@@ -33,3 +33,5 @@
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?DrawTreeLines@WinTreeView@UTFWinControls@EA@@QAEXPAVRenderContext@UTFWin@3@PAVTreeNode@23@PBV?$RectT@M@3@@Z  009906b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?CreateScrollbar@WinTreeView@UTFWinControls@EA@@QAEXH@Z  00990ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TreeView.cpp  ??1WinTreeView@UTFWinControls@EA@@UAE@XZ  00991df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TreeView.cpp  ?CalculateVisibleArea@WinTreeView@UTFWinControls@EA@@QAEXXZ  0098fbe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TreeView.cpp  ?OnRebuild@WinTreeView@UTFWinControls@EA@@QAE_NPAVRenderContext@UTFWin@3@@Z  00990a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
