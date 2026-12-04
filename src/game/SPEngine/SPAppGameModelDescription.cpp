@@ -44,7 +44,7 @@ void* operator new(size_t size, const char* pName, int a, int b, const char* fil
 void  operator delete(void* p, const char* pName, int a, int b, const char* file, int line);
 void  operator delete(void* p);                                                       // 0x00f47380
 void  operator delete[](void* p);
-void  EADelete(void* p);                                                              // 0x00f47380
+void  EADelete(void* p) throw();                                                              // 0x00f47380
 void* EANew(int size, const char* name, int a, int b, int c, int d);                  // 0x00f473a0
 
 static float g_1485720 = 1.0f;
@@ -218,6 +218,19 @@ struct EAString16 {
             EADelete(mBegin);
     }
 };
+struct EAString16A {
+    wchar_t* mBegin; wchar_t* mEnd; wchar_t* mCapacity; int mAlloc;
+    ~EAString16A() {
+        if (mCapacity - mBegin > 1)
+            DoFree(mBegin);
+    }
+    const wchar_t* c_str() const { return mBegin; }
+    void DoFree(wchar_t* p) {
+        if (p)
+            EADelete(p);
+    }
+};
+EAString16A EAConvertToString16A(const char* in, int len);   // 0x0093c5a0
 struct NameKey { unsigned int a, b, c; };
 struct Vec3 { float x, y, z; };
 
@@ -957,16 +970,15 @@ void SP::cTransform::RotateZ(float angle)
 // @ 0x007d1cc0
 void cGameModelNameCommand::Execute(cArguments& args)
 {
-    eastl::string16 s = EA::ConvertToString16(args.MainArguments(1)[0], -1);
-    EA::ResourceKey key;
-    EA::SPKeyFromName(&key, s.c_str(), 0, 0);
+    const char* const* name = args.MainArguments(1);
+    NameKey key = {0, 0, 0};
+    SPKeyFromName(&key, EAConvertToString16A(name[0], -1).c_str(), 0, 0);
     mState->mDesc.mInstanceID = key.a;
     mState->mDesc.mGroupID = key.c;
     const char* const* msg = args.OptionArguments("message", 1);
     if (msg) {
-        eastl::string16 s2 = EA::ConvertToString16(msg[0], -1);
-        EA::ResourceKey key2;
-        EA::SPKeyFromName(&key2, s2.c_str(), 0, 0);
+        NameKey key2 = {0, 0, 0};
+        SPKeyFromName(&key2, EAConvertToString16A(msg[0], -1).c_str(), 0, 0);
         mState->mDesc.field88 = key2.a;
         mState->mDesc.mFlags |= 4;
     }
@@ -982,9 +994,9 @@ void cGameModelNameCommand::Execute(cArguments& args)
 // @ 0x007d1e40
 void cGameModelWorldCommand::Execute(cArguments& args)
 {
-    eastl::string16 s = EA::ConvertToString16(args.MainArguments(1)[0], -1);
-    EA::ResourceKey key = {0, 0, 0};
-    EA::SPKeyFromName(&key, s.c_str(), 0, 0);
+    const char* const* a = args.MainArguments(1);
+    NameKey key = {0, 0, 0};
+    SPKeyFromName(&key, EAConvertToString16A(a[0], -1).c_str(), 0, 0);
     mState->mDesc.mWorldID = key.a;
 }
 
@@ -1051,16 +1063,26 @@ cGameModelEffectCommandView_7d2490::~cGameModelEffectCommandView_7d2490()
 {
 }
 
+struct SplitCtrl68 { char d[0x68]; };
+struct OutPtr { void* p; OutPtr() {} };
+void* __cdecl VecAssignSplitOut(void* out, void* a, void* b, void* c, OutPtr d); // 0x007d0dd0
+struct VecM {
+    SplitCtrl68* mpBegin; SplitCtrl68* mpEnd; SplitCtrl68* mpCapacity; void* mAlloc1; void* mAlloc2;
+    VecM(unsigned n, const void* alloc); // 0x007d1c60
+    ~VecM(); // 0x007a41a0
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const void* get_alloc() const { return &mAlloc1; }
+};
+struct Vec20C : VecM {
+    Vec20C(const Vec20C& src);
+};
 // @ 0x007d2580
-Vec20* Vec20::CopySplitControllerVector(const Vec20* src)
+Vec20C::Vec20C(const Vec20C& src)
+    : VecM(src.size(), src.get_alloc())
 {
-    ((VecOps*)this)->InitSplit(
-        (unsigned)(((SplitCtrl*)src->mpEnd - (SplitCtrl*)src->mpBegin)),
-        (void*)&src->mAlloc1);
-    void* tmp = 0;
-    VecAssignSplit(&tmp, src->mpBegin, src->mpEnd, mpBegin, (void*)src);
-    mpEnd = tmp;
-    return this;
+    OutPtr tmp;
+    VecAssignSplitOut(&tmp.p, src.mpBegin, src.mpEnd, mpBegin, tmp);
+    mpEnd = (SplitCtrl68*)tmp.p;
 }
 
 struct GameModelEffect_7d2670 {
