@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/AutoRefCount.h"
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorManipulationObject.h"
@@ -180,29 +181,6 @@ cSPQuaternion_s005b_1e30 QuaternionFromMatrix33(const cSPMatrix3_s005b_1e30& m, 
 }
 namespace EA {
 template <typename T>
-class AutoRefCount_s005b_1e30 {
- public:
-  T* mpObject;
-  AutoRefCount_s005b_1e30() : mpObject(0) {}
-  AutoRefCount_s005b_1e30(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-  AutoRefCount_s005b_1e30(const AutoRefCount_s005b_1e30& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-  ~AutoRefCount_s005b_1e30() { if (mpObject) mpObject->Release(); }
-  AutoRefCount_s005b_1e30& operator=(T* pObject) {
-    if (pObject != mpObject) {
-      T* const pTemp = mpObject;
-      if (pObject) pObject->AddRef();
-      mpObject = pObject;
-      if (pTemp) pTemp->Release();
-    }
-    return *this;
-  }
-  AutoRefCount_s005b_1e30& operator=(const AutoRefCount_s005b_1e30& x) { return operator=(x.mpObject); }
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
-};
-}
-namespace EA {
-template <typename T>
 class RefCountVTemplate_s005b_1e30 {
  public:
   RefCountVTemplate_s005b_1e30() : mRefCount(0) {}
@@ -267,12 +245,12 @@ class cSPEditorManipulationObject_s005b_1e30 {
 namespace SP {
 class cSPEditorManipulationPinning : public cSPEditorManipulationObject_s005b_1e30, public EA::RefCountVTemplate_s005b_1e30<int> {
  public:
-  EA::AutoRefCount_s005b_1e30<cSPEditorBlock_s005b_1e30> mBlock;                  // +0x1c
-  EA::AutoRefCount_s005b_1e30<cSPEditorBlock_s005b_1e30> mBumpedBlock;            // +0x20
+  EA::AutoRefCount<cSPEditorBlock_s005b_1e30> mBlock;                  // +0x1c
+  EA::AutoRefCount<cSPEditorBlock_s005b_1e30> mBumpedBlock;            // +0x20
   cSPEditorBlock_s005b_1e30* mOriginalParent;                          // +0x24
-  eastl::sp_vector<EA::AutoRefCount_s005b_1e30<cSPEditorBlock_s005b_1e30> > mPileList;   // +0x28
+  eastl::sp_vector<EA::AutoRefCount<cSPEditorBlock_s005b_1e30> > mPileList;   // +0x28
   cSPVector3_s005b_1e30 mMouseOffset;                                  // +0x3c
-  EA::AutoRefCount_s005b_1e30<cSPEditorSkinManager_s005b_1e30> mSkin;             // +0x48
+  EA::AutoRefCount<cSPEditorSkinManager_s005b_1e30> mSkin;             // +0x48
   bool mUseOffset;                                          // +0x4c
   cSPVector3_s005b_1e30 mMouseOffset2D;                                // +0x50
   cSPVector3_s005b_1e30 mMouseOffset3D;                                // +0x5c
@@ -302,8 +280,8 @@ class cSPEditorManipulationPinning : public cSPEditorManipulationObject_s005b_1e
   cSPEditorManipulationPinning();
   ~cSPEditorManipulationPinning();
   bool OnMouseUp(int button, float x, float y, int modifiers);
-  void Init(const EA::AutoRefCount_s005b_1e30<cSPEditorBlock_s005b_1e30>& block, cSPVector3_s005b_1e30 mouseOffset,
-            EA::AutoRefCount_s005b_1e30<cSPEditorSkinManager_s005b_1e30> skin, bool manipulateCursor);
+  void Init(const EA::AutoRefCount<cSPEditorBlock_s005b_1e30>& block, cSPVector3_s005b_1e30 mouseOffset,
+            EA::AutoRefCount<cSPEditorSkinManager_s005b_1e30> skin, bool manipulateCursor);
   bool DoOnMouseDown(int button, float x, float y, int modifiers);
   void Update(float dt);
 };
@@ -360,36 +338,6 @@ extern const cSPVector3_s005b_2d90 kEditorUpAxis;       // 0x015e9a70
 extern const cSPVector3_s005b_2d90 kZeroVector;         // 0x015e9a24
 extern const cSPMatrix3_s005b_2d90 kIdentityMatrix3;    // 0x015e9ba0
 namespace EA {
-template <typename T>
-class AutoRefCount_s005b_2d90 {
- public:
-  T* mpObject;
-  AutoRefCount_s005b_2d90() : mpObject(0) {}
-  AutoRefCount_s005b_2d90(T* p) : mpObject(p) {
-    if (mpObject)
-      mpObject->AddRef();
-  }
-  AutoRefCount_s005b_2d90(const AutoRefCount_s005b_2d90& x) : mpObject(x.mpObject) {
-    if (mpObject)
-      mpObject->AddRef();
-  }
-  ~AutoRefCount_s005b_2d90() {
-    if (mpObject)
-      mpObject->Release();
-  }
-  AutoRefCount_s005b_2d90& operator=(T* p);  // 0x004b09b0 (cSPEditorBlock instance)
-  operator T*() const { return mpObject; }
-  T* operator->() const { return mpObject; }
-  void Reset() {
-    if (mpObject) {
-      T* const p = mpObject;
-      mpObject = 0;
-      p->Release();
-    }
-  }
-};
-}
-namespace EA {
 namespace Swarm {
 struct cTransform_s005b_2d90 {
   uint16_t mFlags;        // +0x00
@@ -445,7 +393,7 @@ namespace SP {
 class cSPEditorBlock_s005b_2d90;
 }
 namespace SP {
-typedef eastl::vector_s005b_2d90<EA::AutoRefCount_s005b_2d90<cSPEditorBlock_s005b_2d90> > PileList;
+typedef eastl::vector_s005b_2d90<EA::AutoRefCount<cSPEditorBlock_s005b_2d90> > PileList;
 }
 namespace SP {
 class cSPEditorModel_s005b_2d90 {
@@ -594,7 +542,7 @@ bool MoveBlockAndPile(cSPEditorBlock_s005b_2d90* block, cSPVector3_s005b_2d90 po
 namespace SP {
 namespace EditorUtils {
 int GetOrientToSurfaces(cSPEditorBlock_s005b_2d90* block, cSPVector3_s005b_2d90 origin, cSPVector3_s005b_2d90 direction,
-                        EA::AutoRefCount_s005b_2d90<cSPEditorSkinManager_s005b_2d90> skin, cSPVector3_s005b_2d90& hitPoint,
+                        EA::AutoRefCount<cSPEditorSkinManager_s005b_2d90> skin, cSPVector3_s005b_2d90& hitPoint,
                         cSPVector3_s005b_2d90& hitNormal, PileList& pileList);                                 // 0x00499410
 }
 }
@@ -617,7 +565,7 @@ void RecordBlockAndPileHistory(cSPEditorBlock_s005b_2d90* block, PileList& pileL
 namespace SP {
 namespace EditorUtils {
 bool MoveBlockOrientToSurfaces(cSPEditorBlock_s005b_2d90* block, PileList& pileList, cSPVector3_s005b_2d90 origin,
-                               cSPVector3_s005b_2d90 direction, EA::AutoRefCount_s005b_2d90<cSPEditorSkinManager_s005b_2d90> skin,
+                               cSPVector3_s005b_2d90 direction, EA::AutoRefCount<cSPEditorSkinManager_s005b_2d90> skin,
                                cSPVector3_s005b_2d90& stackingPosition, cSPVector3_s005b_2d90* pickNormal, bool animate,
                                bool b);                                                            // 0x0049a2a0
 }
@@ -745,11 +693,11 @@ class cSPEditorManipulationPinning_s005b_2d90 {
   void* mRefCountVtbl;                                // +0x14
   int mRefCount;                                      // +0x18
   cSPEditorBlock_s005b_2d90* mBlock;                             // +0x1c (AutoRefCount)
-  EA::AutoRefCount_s005b_2d90<cSPEditorBlock_s005b_2d90> mBumpedBlock;      // +0x20
+  EA::AutoRefCount<cSPEditorBlock_s005b_2d90> mBumpedBlock;      // +0x20
   cSPEditorBlock_s005b_2d90* mOriginalParent;                    // +0x24
   PileList mPileList;                                 // +0x28
   cSPVector3_s005b_2d90 mMouseOffset;                            // +0x3c
-  EA::AutoRefCount_s005b_2d90<cSPEditorSkinManager_s005b_2d90> mSkin;       // +0x48
+  EA::AutoRefCount<cSPEditorSkinManager_s005b_2d90> mSkin;       // +0x48
   bool mUseOffset;                                    // +0x4c
   cSPVector3_s005b_2d90 mMouseOffset2D;                          // +0x50
   cSPVector3_s005b_2d90 mMouseOffset3D;                          // +0x5c
@@ -819,16 +767,16 @@ bool cSPEditorManipulationPinning::OnMouseUp(int button, float x, float y, int m
   if (mChangedObject) {
     if (mOriginalParent) {
       if (mBlock.mpObject->mParent) {
-        EA::AutoRefCount_s005b_1e30<cSPEditorAnimatedEventInfo_s005b_1e30> info(new ("Editor", 0, 0, 0, 0) cSPEditorAnimatedEventInfo_s005b_1e30());
+        EA::AutoRefCount<cSPEditorAnimatedEventInfo_s005b_1e30> info(new ("Editor", 0, 0, 0, 0) cSPEditorAnimatedEventInfo_s005b_1e30());
         info->MessageSend(0xda95baa5, mBlock.mpObject, mBlock.mpObject == 0 ? 0 : mBlock.mpObject->mEditorModel, 0, 0,
                           0.0f, 0, -1, 1.0f);
       } else {
-        EA::AutoRefCount_s005b_1e30<cSPEditorAnimatedEventInfo_s005b_1e30> info(new ("Editor", 0, 0, 0, 0) cSPEditorAnimatedEventInfo_s005b_1e30());
+        EA::AutoRefCount<cSPEditorAnimatedEventInfo_s005b_1e30> info(new ("Editor", 0, 0, 0, 0) cSPEditorAnimatedEventInfo_s005b_1e30());
         info->MessageSend(0x0428e920, mBlock.mpObject, mBlock.mpObject == 0 ? 0 : mBlock.mpObject->mEditorModel, 0, 0,
                           0.0f, 0, -1, 1.0f);
       }
     } else if (mBlock.mpObject->mParent) {
-      EA::AutoRefCount_s005b_1e30<cSPEditorAnimatedEventInfo_s005b_1e30> info(new ("Editor", 0, 0, 0, 0) cSPEditorAnimatedEventInfo_s005b_1e30());
+      EA::AutoRefCount<cSPEditorAnimatedEventInfo_s005b_1e30> info(new ("Editor", 0, 0, 0, 0) cSPEditorAnimatedEventInfo_s005b_1e30());
       info->MessageSend(0x8e04ce1a, mBlock.mpObject, mBlock.mpObject == 0 ? 0 : mBlock.mpObject->mEditorModel, 0, 0,
                         0.0f, 0, -1, 1.0f);
     }
@@ -847,7 +795,7 @@ bool cSPEditorManipulationPinning::OnMouseUp(int button, float x, float y, int m
 
 // @ 0x005b2180
 namespace SP {
-void cSPEditorManipulationPinning::Init(const EA::AutoRefCount_s005b_1e30<cSPEditorBlock_s005b_1e30>& block, cSPVector3_s005b_1e30 mouseOffset, EA::AutoRefCount_s005b_1e30<cSPEditorSkinManager_s005b_1e30> skin, bool manipulateCursor)
+void cSPEditorManipulationPinning::Init(const EA::AutoRefCount<cSPEditorBlock_s005b_1e30>& block, cSPVector3_s005b_1e30 mouseOffset, EA::AutoRefCount<cSPEditorSkinManager_s005b_1e30> skin, bool manipulateCursor)
 {
   mManipulateCursor = manipulateCursor;
   mBlock = block.mpObject;
@@ -981,7 +929,7 @@ bool cSPEditorManipulationPinning::DoOnMouseDown(int button, float x, float y, i
   mDistanceAlongOffset = 0.0f;
   mPileList.erase(mPileList.mpBegin, mPileList.mpEnd);
   BuildPileList(mBlock.mpObject, &mPileList, 0);
-  EA::AutoRefCount_s005b_1e30<cSPEditorBlock_s005b_1e30>* end = mPileList.mpEnd;
+  EA::AutoRefCount<cSPEditorBlock_s005b_1e30>* end = mPileList.mpEnd;
   mPileList.erase(eastl::remove(mPileList.mpBegin, end, mBlock), end);
   RemoveSymmetricPartners(mBlock.mpObject, &mPileList);
   if (!model->IsUsingSymmetry())
@@ -1109,8 +1057,8 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
     if (mBlock->mpParent) {
       cSPVector3_s005b_2d90 physicsPickPoint = mBlock->mPosition;
       cSPVector3_s005b_2d90 physicsPickNormal = pickNormal;
-      eastl::vector_s005b_2d90<EA::AutoRefCount_s005b_2d90<cSPEditorBlock_s005b_2d90> > pickList;
-      pickList.push_back(EA::AutoRefCount_s005b_2d90<cSPEditorBlock_s005b_2d90>(mBlock->mpParent));
+      eastl::vector_s005b_2d90<EA::AutoRefCount<cSPEditorBlock_s005b_2d90> > pickList;
+      pickList.push_back(EA::AutoRefCount<cSPEditorBlock_s005b_2d90>(mBlock->mpParent));
       int physicsTriangleIndex;
       bool hitHull;
       int pickLevel = 2;
