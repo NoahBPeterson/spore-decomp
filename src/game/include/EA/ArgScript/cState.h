@@ -12,7 +12,7 @@ namespace ArgScript {
 #pragma pack(push, 4)
 struct cState {
  public:
-  cState(unsigned int);                                                  // dev only
+  cState(unsigned int id) : mStateID(id) {}                              // dev only
 
  public:  // data (retail offsets)
   unsigned int mStateID;                                       // 0x000 relaid

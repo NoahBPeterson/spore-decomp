@@ -1,0 +1,17 @@
+{
+  "EA::UTFWin::Message": {
+    "decl_overrides": [
+      {
+        "decl": "Message()",
+        "replace": "Message() {}",
+        "evidence": "retail constructs local EA::UTFWin::Message objects inline with no constructor call"
+      },
+      {
+        "decl": "Message(unsigned int)",
+        "replace": "Message(unsigned int t) : mType(t) {}",
+        "evidence": "retail 0x009618e0 (WindowLayout::EndFading) constructs Message(0xf) inline by storing 0xf at [msg + 0x08] (mType) with no constructor call"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout (0x1c bytes)"
+  }
+}

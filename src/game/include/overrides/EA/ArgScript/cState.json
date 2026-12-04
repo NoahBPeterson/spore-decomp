@@ -1,0 +1,12 @@
+{
+  "EA::ArgScript::cState": {
+    "decl_overrides": [
+      {
+        "decl": "cState(unsigned int)",
+        "replace": "cState(unsigned int id) : mStateID(id) {}",
+        "evidence": "retail 0x00847490 (EA::ArgScript::cParser::cParser) inlines cState(id) as a single dword store to [this + 4] with no constructor call"
+      }
+    ],
+    "evidence": "declaration override only; layout is the PDB layout (0x4 bytes)"
+  }
+}

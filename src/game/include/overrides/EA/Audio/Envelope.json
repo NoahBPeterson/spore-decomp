@@ -1,0 +1,12 @@
+{
+  "EA::Audio::Envelope": {
+    "decl_overrides": [
+      {
+        "decl": "Envelope()",
+        "replace": "Envelope() { mbStarted = false; mDecayStart = 0.0f; mReleaseStart = 0.0f; mEnvelope[0] = 0.0f; mEnvelope[1] = 0.0f; mEnvelope[2] = 0.0f; mEnvelope[3] = 0.0f; mEnvelope[4] = 0.0f; mEnvelope[5] = 0.0f; mSustainLevel = 1.0f; mLevel = 0.0f; mPhase = kPhaseNone; }",
+        "evidence": "retail 0x00a1fbb0 (AudioSound::AudioSound) inlines Envelope() directly into mVolumeEnvelope (+0x374) and mPitchEnvelope (+0x3a8) with no constructor call, storing mbStarted=false, mDecayStart=0, mReleaseStart=0, mEnvelope[0..5]=0, mSustainLevel=1.0f, mLevel=0, mPhase=kPhaseNone"
+      }
+    ],
+    "evidence": "declaration override only; layout is the PDB layout (0x34 bytes)"
+  }
+}

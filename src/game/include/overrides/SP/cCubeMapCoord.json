@@ -1,0 +1,12 @@
+{
+  "SP::cCubeMapCoord": {
+    "decl_overrides": [
+      {
+        "decl": "cCubeMapCoord()",
+        "replace": "cCubeMapCoord() {}",
+        "evidence": "retail image has no cCubeMapCoord::cCubeMapCoord() function; byte-exact 0x00f927c0 and 0x00f92c20 (SPTerrainMapSet.cpp, which previously carried a local inline definition at line 49) and retail 0x00f6fa00/0x00f6fc50/0x00f6fe50/0x00f73260/0x00f73760/0x00f8e6c0 (SPTerrainMap.cpp) construct stack SP::cCubeMapCoord objects with no constructor call"
+      }
+    ],
+    "evidence": "declaration override only; layout is the PDB layout (0xc bytes)"
+  }
+}

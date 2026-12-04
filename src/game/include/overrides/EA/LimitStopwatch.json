@@ -1,0 +1,17 @@
+{
+  "EA::LimitStopwatch": {
+    "decl_overrides": [
+      {
+        "decl": "LimitStopwatch(int, unsigned int, bool)",
+        "replace": "LimitStopwatch(int units, unsigned int limit, bool startImmediately) : Stopwatch(units, false) { SetTimeLimit(limit, startImmediately); }",
+        "evidence": "retail 0x005248a0 (nSPSkinner::cPaintSystem::ParticleTickJobCallback, /Od /Ob1) constructs a local LimitStopwatch by calling EA::Stopwatch::Stopwatch(units, false) (0x0093a560) followed by EA::LimitStopwatch::SetTimeLimit(limit, startImmediately) (0x0093a480) with no LimitStopwatch constructor call"
+      },
+      {
+        "decl": "~LimitStopwatch()",
+        "replace": "~LimitStopwatch() {}",
+        "evidence": "retail 0x005248a0 emits no destructor call or EH unwind for its local LimitStopwatch (base EA::Stopwatch::~Stopwatch() is already empty inline)"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout (0x20 bytes)"
+  }
+}

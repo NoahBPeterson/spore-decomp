@@ -13,9 +13,9 @@ namespace EA {
 class LimitStopwatch : public EA::Stopwatch /* +0x0 */ {
  public:
   void SetTimeLimit(unsigned int, bool);                                 // 0x0093a480
-  LimitStopwatch(int, unsigned int, bool);                               // dev only
+  LimitStopwatch(int units, unsigned int limit, bool startImmediately) : Stopwatch(units, false) { SetTimeLimit(limit, startImmediately); } // dev only
   bool IsTimeUp();                                                       // dev only
-  ~LimitStopwatch();                                                     // dev only
+  ~LimitStopwatch() {}                                                   // dev only
   __int64 GetTimeRemaining();                                            // dev only
   float GetTimeRemainingFloat();                                         // dev only
 

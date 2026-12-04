@@ -112,7 +112,7 @@ class IWinTextEdit : public EA::COM::IUnknown32 /* +0x0 */ {
   // vtable retail address unknown ((retail vtable not located)): 62 retail slots, 62 dev slots
   virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from EA::UTFWinControls::WinTextEdit)
   virtual int Release();                                                 // slot 1, (no retail slot), pure (name from EA::UTFWinControls::WinTextEdit)
-  virtual ~IWinTextEdit();                                               // slot 2, (no retail slot), dtor body dev only
+  virtual ~IWinTextEdit() {}                                             // slot 2, (no retail slot), dtor body dev only
   virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 3, (no retail slot), pure (name from EA::UTFWinControls::WinTextEdit)
   virtual EA::UTFWin::IWindow * AsIWindow();                             // slot 4, (no retail slot), pure (name from EA::UTFWinControls::WinTextEdit)
   virtual unsigned int GetTextStyle();                                   // slot 5, (no retail slot), pure (name from EA::UTFWinControls::WinTextEdit)
@@ -173,7 +173,7 @@ class IWinTextEdit : public EA::COM::IUnknown32 /* +0x0 */ {
   virtual void SetScrollbarEnabled(EA::UTFWinControls::IWinTextEdit::tScrollbar, EA::UTFWinControls::IWinTextEdit::tScrollbarEnabled); // slot 60, (no retail slot), pure (name from EA::UTFWinControls::WinTextEdit)
   virtual bool IsScrollbarVisible(EA::UTFWinControls::IWinTextEdit::tScrollbar) const; // slot 61, (no retail slot), pure (name from EA::UTFWinControls::WinTextEdit)
 
-  IWinTextEdit();                                                        // dev only
+  IWinTextEdit() {}                                                      // dev only
 
  public:  // data (retail offsets)
 };
