@@ -23,7 +23,8 @@ What counts, outside comments and string literals (each is one point):
            types (`C_00a8c440`, `il2c_vc0`), tidy64's `VObject` and calls of placeholder virtuals (`->Unk_0C()`, lift2il's `->s12()`), address-suffixed stand-in classes
            (`cExpression_s0083_d3d0`).
   locals   machine variable names: lift2il's `t1001`, `v_l16`, `edx_unused`; Ghidra's `param_1`, `local_10`,
-           `iVar1`, `uStack_8`, `in_ECX`, `extraout_EAX`, `unaff_ESI`.
+           `iVar1`, `uStack_8`, `in_ECX`, `extraout_EAX`, `unaff_ESI`; and the same respelled by number (`arg2`,
+           `nTmp4`, `fVal1`, `stk14`, `int2`): a name has to say what the value is.
   protos   functions declared without parameter types: `void FUN_00abcdef(...);`.
   caselits `case` labels written as a bare number (`case 4:`, `case 0x5d68776:`, `case (int)0x80000003:`), which the
            original almost always spelled as an enum value or a named constant (an event type, a hash ID, a message
@@ -75,7 +76,12 @@ CATEGORIES = {
     "locals": [re.compile(r"\bt1\d{3}\b"), re.compile(r"\bv_l\d+\w*"), re.compile(r"\bedx_unused\b"),
                re.compile(r"\bparam_\d+\b"), re.compile(r"\blocal_[0-9a-f]+\b"),
                re.compile(r"\b(?:[a-z]{1,3})Var\d+\b"), re.compile(r"\b[a-z]{0,3}Stack_?[0-9a-f]+\b"),
-               re.compile(r"\b(?:in|extraout|unaff)_[A-Z]\w*")],
+               re.compile(r"\b(?:in|extraout|unaff)_[A-Z]\w*"),
+               # the same names respelled so the patterns above miss them (seen in #956, #958, #960, #962): an
+               # argument, temporary, value, variable or stack slot by number says no more than param_2 or iVar3
+               re.compile(r"\b(?:arg|param|var|tmp|temp|val|stk|loc)\d+\b"),
+               re.compile(r"\b[a-z]{1,4}(?:Tmp|Val|Var|Arg|Loc|Stk|Stack)\d+\b"),
+               re.compile(r"\b(?:int|uint|char|bool|float|ptr)(?!8\b|16\b|32\b|64\b)\d+\b")],
     "protos": [re.compile(r"\b[A-Za-z_]\w*\s*\(\s*\.\.\.\s*\)\s*;")],
     # a numeric literal, after an optional C cast and minus sign
     "caselits": [re.compile(r"\bcase\s+(?:\(\s*(?:unsigned\s+|signed\s+)?\w+\s*\)\s*)?-?\s*"
