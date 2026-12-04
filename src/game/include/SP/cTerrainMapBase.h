@@ -31,7 +31,6 @@ class cTerrainMapBase : public EA::RefCountTemplate<int> /* +0x0 */ {
   virtual ~cTerrainMapBase();                                            // slot 0, (no retail slot), dtor body dev only
   virtual unsigned char * GetDataPtr();                                  // slot 1, (no retail slot), pure (name from SP::cTerrainMap<unsigned int>)
 
-  int Release() { int n = mRefCount; mRefCount = n - 1; if (n - 1 == 0) { mRefCount = 1; delete this; } return n - 1; } // retail inlines the release
   unsigned int GetFaceSize() const;                                      // dev only
   void IncModCount();                                                    // dev only
   cTerrainMapBase();                                                     // dev only
