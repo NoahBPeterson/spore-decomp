@@ -16,6 +16,7 @@ extern "C" char g_14a4748[];
 extern "C" char g_14a477c[];
 
 #include "game/types.h"
+#include "hkVector4.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
@@ -35,10 +36,9 @@ extern void* g_hkMemoryInstance;                 // 0x016e4178
 #ifdef _WIN32
 #endif
 typedef uint16_t hkContactPointId_s010d_cd40;
-class hkVector4_s010d_cd40 { public: float x, y, z, w; };
 class hkContactPoint_s010d_cd40 { public:
-    hkVector4_s010d_cd40 m_position;
-    hkVector4_s010d_cd40 m_separatingNormal;   // w = distance
+    hkVector4 m_position;
+    hkVector4 m_separatingNormal;   // w = distance
     void setFlipped(const hkContactPoint_s010d_cd40& other);
 };
 struct hkProcessCdPoint_s010d_cd40 { hkContactPoint_s010d_cd40 m_contact; uint32_t m_extra[4]; };   // 0x30 bytes
@@ -53,7 +53,7 @@ struct hkProcessCollisionOutput_s010d_cd40 {
     uint32_t* m_potentialContacts;             // +0x3040 (0x1008 bytes copied by the backup)
 };
     struct ContactPoint { uint8_t m_dimA, m_dimB; hkContactPointId_s010d_cd40 m_id; uint32_t m_allVerts; } m_contactPoints[4];
-    hkVector4_s010d_cd40 m_separatingNormal;              // +0x20  (w = -1 when invalid)
+    hkVector4 m_separatingNormal;              // +0x20  (w = -1 when invalid)
 };
 struct hkProcessCollisionOutputBackup {
     hkProcessCdPoint_s010d_cd40* m_firstFreeContactPoint;     // +0
