@@ -1,0 +1,98 @@
+# Wine, the two MSVC toolchains and the open-source library sources, as the byte-match check needs them; shared by its
+# checking job and its parallel object builds (byte-match.yml). Every piece comes from a cache warm-caches.yml fills on
+# main (pull_request_target runs may read caches but not write them).
+name: Byte-match toolchain
+description: Install wine and set up the compilers and open-source library sources from the warmed caches
+runs:
+  using: composite
+  steps:
+    # The installed wine, msitools and xvfb, as an archive of the files of the packages apt adds (tools/ci/wine_root.sh).
+    # Unpacking it takes seconds where apt took about 50. If it is missing or its wine does not run, apt installs as
+    # before.
+    - name: Restore the installed wine
+      id: wineroot
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/wine-root
+        key: wine-root-noble-v1
+
+    - name: Unpack the installed wine
+      id: unpack
+      if: steps.wineroot.outputs.cache-hit == 'true'
+      shell: bash
+      run: sh tools/ci/wine_root.sh restore ~/wine-root && echo "ok=true" >> "$GITHUB_OUTPUT" || true
+
+    # Without the archive: the downloaded .deb files are cached too. apt still unpacks and configures, but skips the
+    # ~300 MB of downloads.
+    - name: Restore the cached wine packages
+      if: steps.unpack.outputs.ok != 'true'
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/apt-archives
+        key: apt-noble-winehq-v1
+
+    - name: Install wine (WineHQ stable, 32-bit), msitools
+      if: steps.unpack.outputs.ok != 'true'
+      shell: bash
+      run: |
+        mkdir -p ~/apt-archives/partial
+        sudo dpkg --add-architecture i386
+        sudo mkdir -pm755 /etc/apt/keyrings
+        sudo wget -qO /etc/apt/keyrings/winehq-archive.key https://dl.winehq.org/wine-builds/winehq.key
+        sudo wget -qNP /etc/apt/sources.list.d/ https://dl.winehq.org/wine-builds/ubuntu/dists/noble/winehq-noble.sources
+        if sh tools/ci/apt_update.sh; then
+          sudo NEEDRESTART_SUSPEND=1 DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            -o Dir::Cache::Archives="$HOME/apt-archives" winehq-stable msitools xvfb >/dev/null
+        else
+          sh tools/ci/install_cached_debs.sh "$HOME/apt-archives"
+        fi
+        sudo chmod -R a+rX ~/apt-archives
+
+    - name: Start a virtual display for wine
+      shell: bash
+      run: |
+        echo "WINE_VERSION=$(wine --version)" >> "$GITHUB_ENV"
+        Xvfb :99 -screen 0 1024x768x16 >/dev/null 2>&1 &
+        echo "DISPLAY=:99" >> "$GITHUB_ENV"
+
+    - name: Cache installers
+      uses: actions/cache@v4
+      with:
+        path: work/toolchain/downloads
+        key: msvc-installers-7800d037-50dc6cca
+
+    # The extracted compilers and the wine prefix: setup_toolchain.sh skips what exists and still checks every file's
+    # SHA-256 against tools/ci/toolchain.sha256. A wine prefix belongs to one wine version.
+    - name: Restore the extracted toolchains and wine prefix
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          work/toolchain/vc9sp1
+          work/toolchain/vc71tk
+          work/toolchain/wineprefix
+        key: toolchains-${{ env.WINE_VERSION }}-${{ hashFiles('tools/ci/toolchain.sha256', 'tools/ci/setup_toolchain.sh', 'tools/ci/is_unpack.py') }}
+
+    - name: Build and verify the toolchains
+      shell: bash
+      run: timeout 20m sh tools/ci/setup_toolchain.sh
+
+    # jpeg-6a, libpng, zlib, OpenSSL 0.9.8g and EA's EAWebKit 1.21 support packages (~19 MB): rows matched against
+    # upstream library code compile them from work/ (git-ignored; THIRD_PARTY.md)
+    - name: Restore the open-source library downloads
+      uses: actions/cache/restore@v4
+      with:
+        path: work/toolchain/downloads/oss
+        key: oss-sources-v1
+
+    - name: Unpack and configure the open-source library sources
+      shell: bash
+      run: timeout 10m sh tools/ci/setup_oss.sh
+
+    # c2force's patched compiler (tools/c2force/c2force.py setup: a copy of VC/bin with c2.dll patched, and the
+    # observer-effect check), which gate.py needs for c2force-equivalent rows and otherwise builds in about 7 minutes.
+    # setup reuses a restored one only when its stamp matches the current c2force sources.
+    - name: Restore the c2force compiler
+      uses: actions/cache/restore@v4
+      with:
+        path: work/toolchain/vc9sp1-force-*
+        key: c2force-${{ env.WINE_VERSION }}-${{ hashFiles('tools/c2force/**', 'tools/ci/toolchain.sha256') }}

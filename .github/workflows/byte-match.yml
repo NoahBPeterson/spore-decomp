@@ -31,17 +31,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  byte-match:
-    name: Compile with MSVC and compare against retail fingerprints
+  # Which manifests the change can affect, and whether there are enough of them to compile in slices. A change to a
+  # widely included header reaches thousands of objects, which one runner compiled for over an hour (twice: the
+  # byte-match compile and the unmatched check's base and head builds); the prebuild jobs split that work.
+  plan:
+    name: Plan the byte-match check
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 10
+    outputs:
+      base: ${{ steps.refs.outputs.base }}
+      shard: ${{ steps.affected.outputs.shard }}
     steps:
       # the base branch's current tip, not pull_request.base.sha: that stays at the commit the pull request was opened
-      # (or last pushed) against, so a rerun after main moved would test against an old main with old tools
+      # (or last pushed) against, so a rerun after main moved would test against an old main with old tools. Every
+      # job of the run checks out the commit this one found, so all of them build the same base. A manual run
+      # (workflow_dispatch) uses the tools of the branch it was started on.
       - name: Check out the base branch (tools and workflow come from here)
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.ref || github.event.repository.default_branch }}
+          ref: ${{ github.event.merge_group.base_sha || (github.event_name == 'workflow_dispatch' && github.sha) || github.event.pull_request.base.ref || github.event.repository.default_branch }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -60,52 +68,134 @@ jobs:
           fi
           echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      # The installed wine, msitools and xvfb, as an archive of the files of the packages apt adds
-      # (tools/ci/wine_root.sh, made by warm-caches.yml on main: pull_request_target runs may read caches but not write
-      # them). Unpacking it takes seconds where apt took about 50. If it is missing or its wine does not run, apt
-      # installs as before.
-      - name: Restore the installed wine
-        id: wineroot
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/wine-root
-          key: wine-root-noble-v1
+      - name: Python packages
+        run: python3 -m pip install --quiet --break-system-packages pefile capstone
 
-      - name: Unpack the installed wine
-        id: unpack
-        if: steps.wineroot.outputs.cache-hit == 'true'
-        run: sh tools/ci/wine_root.sh restore ~/wine-root && echo "ok=true" >> "$GITHUB_OUTPUT" || true
-
-      # Without the archive: the downloaded .deb files are cached too (warm-caches.yml). apt still unpacks and
-      # configures, but skips the ~300 MB of downloads.
-      - name: Restore the cached wine packages
-        if: steps.unpack.outputs.ok != 'true'
-        id: aptcache
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/apt-archives
-          key: apt-noble-winehq-v1
-
-      - name: Install wine (WineHQ stable, 32-bit), msitools
-        if: steps.unpack.outputs.ok != 'true'
+      - name: Find the manifests the change can affect
+        id: affected
         run: |
-          mkdir -p ~/apt-archives/partial
-          sudo dpkg --add-architecture i386
-          sudo mkdir -pm755 /etc/apt/keyrings
-          sudo wget -qO /etc/apt/keyrings/winehq-archive.key https://dl.winehq.org/wine-builds/winehq.key
-          sudo wget -qNP /etc/apt/sources.list.d/ https://dl.winehq.org/wine-builds/ubuntu/dists/noble/winehq-noble.sources
-          if sh tools/ci/apt_update.sh; then
-            sudo NEEDRESTART_SUSPEND=1 DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-              -o Dir::Cache::Archives="$HOME/apt-archives" winehq-stable msitools xvfb >/dev/null
+          python3 tools/ci/pr_files.py "${{ steps.refs.outputs.base }}" "${{ steps.refs.outputs.head }}" --changed-out "$RUNNER_TEMP/changed.txt" --maintainer || true
+          python3 tools/ci/affected.py --from-file "$RUNNER_TEMP/changed.txt" > "$RUNNER_TEMP/manifests.txt"
+          n=$(wc -l < "$RUNNER_TEMP/manifests.txt")
+          echo "$n affected manifests"
+          if [ "$n" -ge 20 ]; then echo "shard=true" >> "$GITHUB_OUTPUT"; else echo "shard=false" >> "$GITHUB_OUTPUT"; fi
+
+  # One slice each of the objects the checking job needs: gate.py --prebuild compiles every 8th (source, flags) pair,
+  # unmatched_check.py --shard every 8th file at the base and at the pull request. Nothing here decides the result:
+  # the checking job reuses these objects (run_all.compile_one checks each one's command and input hashes) and
+  # compiles whatever is missing itself.
+  prebuild:
+    name: Compile slice ${{ matrix.shard }} of 8
+    needs: plan
+    if: needs.plan.outputs.shard == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - name: Check out the base branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.base }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch the pull request's commits
+        id: refs
+        env:
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
+          MG_HEAD: ${{ github.event.merge_group.head_sha }}
+        run: |
+          if [ -n "$MG_HEAD" ]; then
+            git fetch -q origin "$MG_HEAD"
+            echo "head=$MG_HEAD" >> "$GITHUB_OUTPUT"
           else
-            sh tools/ci/install_cached_debs.sh "$HOME/apt-archives"
+            git fetch -q origin "+refs/pull/$PR/head:refs/remotes/pr/head"
+            echo "head=refs/remotes/pr/head" >> "$GITHUB_OUTPUT"
           fi
-          sudo chmod -R a+rX ~/apt-archives
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Python packages
+        run: python3 -m pip install --quiet --break-system-packages pefile capstone
+
+      - name: Take the pull request's contribution files
+        id: affected
         run: |
-          python3 -m pip install --quiet --break-system-packages pefile capstone
-          echo "WINE_VERSION=$(wine --version)" >> "$GITHUB_ENV"
+          python3 tools/ci/pr_files.py "${{ steps.refs.outputs.base }}" "${{ steps.refs.outputs.head }}" --changed-out "$RUNNER_TEMP/changed.txt" --maintainer || true
+          python3 tools/ci/affected.py --from-file "$RUNNER_TEMP/changed.txt" > "$RUNNER_TEMP/manifests.txt"
+          unm=$(grep -cE '^(src/game|match/slices|match/include)/.*\.(c|cc|cpp|h|hpp|inl)$' "$RUNNER_TEMP/changed.txt" || true)
+          echo "unmatched=$unm" >> "$GITHUB_OUTPUT"
+
+      - name: Wine, the compilers and the open-source library sources
+        uses: ./.github/actions/toolchain
+
+      - name: Compile this slice of the affected manifests
+        run: |
+          [ -s "$RUNNER_TEMP/manifests.txt" ] || exit 0
+          python3 tools/ci/gate.py $(cat "$RUNNER_TEMP/manifests.txt") --prebuild ${{ matrix.shard }}/8 --jobs 4 || true
+
+      # as the checking job's unmatched step does: the pull request's files as a commit, built into the same
+      # --obj-dir, so the absolute paths in the compile commands are the ones the checking job uses
+      - name: Compile this slice of the unmatched check's files
+        if: steps.affected.outputs.unmatched != '0'
+        run: |
+          export GIT_INDEX_FILE="$RUNNER_TEMP/umc.index"
+          git read-tree HEAD && git add -A -- src/game match
+          head=$(git -c user.name=ci -c user.email=ci@localhost commit-tree "$(git write-tree)" -p HEAD -m "pull request files")
+          unset GIT_INDEX_FILE
+          python3 tools/contrib/unmatched_check.py --base "${{ steps.refs.outputs.base }}" --head "$head" \
+            --image /nonexistent --retail-data tools/ci/operands.jsonl --jobs 4 --shard ${{ matrix.shard }}/8 \
+            --obj-dir work/ci/umc > /dev/null || true
+
+      - name: Hand the objects to the checking job
+        uses: actions/upload-artifact@v4
+        with:
+          name: prebuilt-${{ github.run_id }}-${{ matrix.shard }}
+          path: |
+            work/ci/obj
+            work/ci/umc/base
+            work/ci/umc/head
+          if-no-files-found: ignore
+          # objects of src/game sources are named ".._src_game_....obj" (run_all.obj_path of a match/-relative path)
+          include-hidden-files: true
+          retention-days: 1
+          compression-level: 1
+
+  byte-match:
+    name: Compile with MSVC and compare against retail fingerprints
+    needs: [plan, prebuild]
+    # also when the prebuild jobs were skipped (a small change) or one of them failed: this job decides the result
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      # the commit the plan job found (the base branch's tip; see there), or, without it, the base branch's tip
+      - name: Check out the base branch (tools and workflow come from here)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.base || github.event.merge_group.base_sha || (github.event_name == 'workflow_dispatch' && github.sha) || github.event.pull_request.base.ref || github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch the pull request's commits
+        id: refs
+        env:
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
+          MG_HEAD: ${{ github.event.merge_group.head_sha }}
+        run: |
+          if [ -n "$MG_HEAD" ]; then
+            git fetch -q origin "$MG_HEAD"
+            echo "head=$MG_HEAD" >> "$GITHUB_OUTPUT"
+          else
+            git fetch -q origin "+refs/pull/$PR/head:refs/remotes/pr/head"
+            echo "head=refs/remotes/pr/head" >> "$GITHUB_OUTPUT"
+          fi
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Python packages
+        run: python3 -m pip install --quiet --break-system-packages pefile capstone
 
 
       - name: List the functions that match on the base branch
@@ -168,65 +258,21 @@ jobs:
           # the compilers are needed for either check
           if [ "$(wc -l < "$RUNNER_TEMP/manifests.txt")" != "0" ] || [ "$unm" != "0" ]; then echo "tools=1" >> "$GITHUB_OUTPUT"; else echo "tools=0" >> "$GITHUB_OUTPUT"; fi
 
-      - name: Start a virtual display for wine
+      - name: Wine, the compilers and the open-source library sources
         if: steps.affected.outputs.tools == '1'
-        run: |
-          Xvfb :99 -screen 0 1024x768x16 >/dev/null 2>&1 &
-          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+        uses: ./.github/actions/toolchain
 
-      - name: Cache installers
-        if: steps.affected.outputs.tools == '1'
-        uses: actions/cache@v4
+      # A change that reaches many files was compiled in slices by the prebuild jobs (below): their objects go where
+      # the compiles below look, and run_all reuses each one whose command and inputs hash the same, so only what a
+      # slice failed to build is compiled here. Every check below runs as before, on the whole change.
+      - name: Take the objects the prebuild jobs compiled
+        if: steps.affected.outputs.tools == '1' && needs.plan.outputs.shard == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
         with:
-          path: work/toolchain/downloads
-          key: msvc-installers-7800d037-50dc6cca
-
-      # The extracted compilers and the wine prefix, from warm-caches.yml: setup_toolchain.sh skips what exists and still
-      # checks every file's SHA-256 against tools/ci/toolchain.sha256. A wine prefix belongs to one wine version.
-      - name: Restore the extracted toolchains and wine prefix
-        id: tccache
-        if: steps.affected.outputs.tools == '1'
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            work/toolchain/vc9sp1
-            work/toolchain/vc71tk
-            work/toolchain/wineprefix
-          key: toolchains-${{ env.WINE_VERSION }}-${{ hashFiles('tools/ci/toolchain.sha256', 'tools/ci/setup_toolchain.sh', 'tools/ci/is_unpack.py') }}
-
-      - name: Build and verify the toolchains
-        if: steps.affected.outputs.tools == '1'
-        timeout-minutes: 20
-        run: sh tools/ci/setup_toolchain.sh
-
-      # jpeg-6a, libpng, zlib, OpenSSL 0.9.8g and EA's EAWebKit 1.21 support packages (~19 MB, from warm-caches.yml):
-      # rows matched against upstream library code compile them from work/ (git-ignored; THIRD_PARTY.md)
-      - name: Restore the open-source library downloads
-        if: steps.affected.outputs.tools == '1'
-        uses: actions/cache/restore@v4
-        with:
-          path: work/toolchain/downloads/oss
-          key: oss-sources-v1
-
-      - name: Unpack and configure the open-source library sources
-        if: steps.affected.outputs.tools == '1'
-        timeout-minutes: 10
-        run: sh tools/ci/setup_oss.sh
-
-      # Compiled objects carry <obj>.deps.json (tools/matching/run_all.py: the compile command and a hash of every file
-      # cl read), so a restored object is reused only when all of its inputs are byte-identical; anything else is
-      # rebuilt. A pull request's runs restore its own last objects, then the merge queue's; a label change or a fix
-      # push then rebuilds only what changed. Only the workflow's own tools (from the base branch) write objects: the
-      # pull request's code is compiled, never run. Merge-queue runs (code entering main) save the shared set.
-      - name: Restore compiled objects
-        if: steps.affected.outputs.tools == '1'
-        uses: actions/cache/restore@v4
-        with:
-          path: work/ci/obj
-          key: objs-${{ github.event.pull_request.number || inputs.pr || 'main' }}-${{ github.run_id }}
-          restore-keys: |
-            objs-${{ github.event.pull_request.number || inputs.pr || 'main' }}-
-            objs-main-
+          pattern: prebuilt-${{ github.run_id }}-*
+          path: work/ci
+          merge-multiple: true
 
       - name: Compile the affected manifests and check each function's bytes
         if: steps.affected.outputs.count != '0'
@@ -234,32 +280,13 @@ jobs:
           python3 tools/ci/gate.py $(cat "$RUNNER_TEMP/manifests.txt") --keep "$RUNNER_TEMP/keep.txt" \
             --may-drop "$RUNNER_TEMP/may_drop.txt" --jobs 4 --json byte-match.json --summary "$GITHUB_STEP_SUMMARY"
 
-      - name: Save compiled objects
-        if: always() && steps.affected.outputs.count != '0' && hashFiles('work/ci/obj/*.deps.json') != ''
-        uses: actions/cache/save@v4
-        with:
-          path: work/ci/obj
-          key: objs-${{ github.event.pull_request.number || inputs.pr || 'main' }}-${{ github.run_id }}
-
       # Functions that do not match yet: none may move away from retail (PR #882 broke 40 such functions and every
       # check passed). tools/contrib/unmatched_check.py (#929) builds each one the change reaches at the base and
       # with the pull request's files, and flags one that now uses a member offset, constant or target neither the
       # base nor retail uses, stops using one retail uses, calls a name with no known address, or no longer builds.
       # Retail's side comes from the fingerprints and tools/ci/operands.jsonl (no game needed).
       # `unmatched-further-ok`: a maintainer read why a change is flagged and accepts it.
-      # The check builds every file it reaches twice; a widely included header reaches thousands. Its objects are
-      # cached (pull_request_target saves caches on main, so every pull request reads them): the base build is the
-      # same main for every pull request, and run_all reuses an object whose command and inputs hash the same.
-      - name: Restore the unmatched check's objects
-        if: steps.affected.outputs.unmatched != '0'
-        uses: actions/cache/restore@v4
-        with:
-          path: work/ci/umc
-          key: umc-${{ github.event.pull_request.number || inputs.pr || 'main' }}-${{ github.run_id }}
-          restore-keys: |
-            umc-${{ github.event.pull_request.number || inputs.pr || 'main' }}-
-            umc-
-
+      # The check builds every file it reaches twice; for a widely included header the prebuild jobs built them.
       - name: Unmatched functions do not move away from retail
         if: steps.affected.outputs.unmatched != '0'
         env:
@@ -287,13 +314,6 @@ jobs:
             echo "adds unmatched-further-ok."
           fi
           exit $rc
-
-      - name: Save the unmatched check's objects
-        if: always() && steps.affected.outputs.unmatched != '0' && hashFiles('work/ci/umc/*/*.deps.json') != ''
-        uses: actions/cache/save@v4
-        with:
-          path: work/ci/umc
-          key: umc-${{ github.event.pull_request.number || inputs.pr || 'main' }}-${{ github.run_id }}
 
       - name: Nothing to compile
         if: steps.affected.outputs.count == '0'
