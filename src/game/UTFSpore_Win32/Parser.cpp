@@ -222,6 +222,7 @@ struct cString8 : public basic_string<char, allocator> {
     int  find_last_of(const char* p, unsigned pos) const;            // 0x0091bec0
     void erase(unsigned position, unsigned n);                       // 0x0061e200
     void clearContents();                                            // 0x00478930
+    void resize(unsigned n);                                         // 0x00478930
     void InsertRange(char* pDst, const char* first, const char* last);
     cString8& insert(unsigned pos, const cString8& s);               // 0x00842760
     unsigned size() const { return static_cast<unsigned>(mpEnd - mpBegin); }
@@ -640,7 +641,7 @@ struct StringNode : public PairSS {
 
 bool String8Equal(const string8_s0084_5370& a, const cFlatString8& b);               // 0x00554fb0
 
-struct StringInsertResult { StringNode* mpNode; void** mpBucketPtr; };
+struct HashBoolTag { bool value; HashBoolTag() : value(false) {} };
 
 struct CmdIter {
     CommandNode* mpNode;
@@ -702,6 +703,13 @@ struct StrIter {
     bool operator!=(const StrIter& o) const { return mpNode != o.mpNode; }
 };
 
+struct StrIterPod {
+    StringNode* mpNode;
+    StringNode** mpBucketPtr;
+};
+
+struct StringInsertResult { StrIterPod first; bool second; };
+
 struct StringMap {
     uint32_t mFunctors;           // +0x00
     StringNode** mpBucketArray;   // +0x04
@@ -712,10 +720,12 @@ struct StringMap {
 
     cFlatString8& operator[](const cString8& key);                                   // 0x00845370
     StrIter find(const cString8& key) const;                                         // 0x007e2ea0
-    StrIter findStr(const cString8& key) const;                                      // 0x00842790
+    __declspec(noalias) StrIter findStr(const cString8& key) const;                  // 0x00842790
+    StrIterPod findStrPod(const cString8& key) const;                                // 0x00842790
     StrIter erase(StrIter pos);                                                      // 0x008455c0
     int erase(const string8_s0084_5370& key);                                        // 0x008454e0
-    StringInsertResult insert(const PairSS* value, void* rehash);                    // 0x008439b0
+    __declspec(noalias) StringInsertResult DoInsertValue(const PairSS* value, HashBoolTag tag); // 0x008439b0
+    StringInsertResult insert(const PairSS& value) { return DoInsertValue(&value, HashBoolTag()); }
 
     StrIter end()
     {
@@ -1851,8 +1861,8 @@ const char* cParser::Variable(const char* pName) const
 // @ 0x00843650
 void cParser::SubstituteVariables(cString8* pLine, int bFlag)
 {
+    unsigned total = static_cast<unsigned>(pLine->mpEnd - pLine->mpBegin);
     char* pText = pLine->mpBegin;
-    unsigned total = static_cast<unsigned>(pLine->mpEnd - pText);
     if (total == 0)
         return;
 
@@ -1865,70 +1875,82 @@ void cParser::SubstituteVariables(cString8* pLine, int bFlag)
         return;
 
     if (total > 0x7ff) {
-        cError err("buffer overflow");
-        ThrowException(&err, &gThrowInfo);
+        char errBuf[16];
+        ConstructError(errBuf, "buffer overflow");
+        ThrowException(errBuf, &gThrowInfo);
     }
 
     char buf[2048];
     ByteCopy(buf, pText, total + 1);
-    pLine->clearContents();
+    pLine->resize(0);
 
     unsigned idx = 0;
     while (idx < total) {
-        pLine->append(buf + idx, buf + idx + (start - idx));
+        const char* pChunk = buf + idx;
+        pLine->append(pChunk, pChunk + (start - idx));
         if (start == total)
             return;
 
-        unsigned j = start + 1;
-        bool bBrace = buf[j] == '{';
+        ++start;
+        bool bBrace = buf[start] == '{';
         if (bBrace)
-            ++j;
-        if (j >= total) {
-            cError err("missing variable name");
-            ThrowException(&err, &gThrowInfo);
+            ++start;
+        if (start >= total) {
+            char errBuf[16];
+            ConstructError(errBuf, "missing variable name");
+            ThrowException(errBuf, &gThrowInfo);
         }
-        char ch = buf[j];
-        if (!(isalpha(ch) || isdigit(ch) || ch == '_' || ch == ':') ||
-            isdigit(buf[j])) {
-            cError err("bad variable name");
-            ThrowException(&err, &gThrowInfo);
-        }
-        unsigned k = j + 1;
-        while (k < total) {
-            char d = buf[k];
-            if (!(isalpha(d) || isdigit(d) || d == '_' || d == ':'))
-                break;
-            ++k;
-        }
-        if (bBrace && (k >= total || buf[k] != '}')) {
-            cError err("missing '}'");
-            ThrowException(&err, &gThrowInfo);
-        }
+        unsigned char ch = static_cast<unsigned char>(buf[start]);
+        if ((isalpha(ch) || isdigit(ch) || ch == '_' || ch == ':') &&
+            !isdigit(static_cast<unsigned char>(buf[start]))) {
+            unsigned k = start + 1;
+            while (k < total) {
+                unsigned char d = static_cast<unsigned char>(buf[k]);
+                if (!(isalpha(d) || isdigit(d) || d == '_' || d == ':'))
+                    break;
+                ++k;
+            }
+            if (bBrace && (k >= total || buf[k] != '}')) {
+                char errBuf[16];
+                ConstructError(errBuf, "missing '}'");
+                ThrowException(errBuf, &gThrowInfo);
+            }
 
-        char saved = buf[k];
-        buf[k] = 0;
-        const char* pValue = Variable(buf + j);
-        if (pValue == 0) {
-            cError err("Unknown variable: '%s'", buf + j);
-            ThrowException(&err, &gThrowInfo);
+            char saved = buf[k];
+            buf[k] = 0;
+            const char* pValue = Variable(buf + start);
+            if (pValue != 0) {
+                buf[k] = saved;
+
+                if (!bBrace && static_cast<unsigned char>(bFlag) != 0)
+                    pLine->append("\"", "\"" + 1);
+                pLine->append(pValue, pValue + strlen(pValue));
+                if (!bBrace) {
+                    if (static_cast<unsigned char>(bFlag) != 0)
+                        pLine->append("\"", "\"" + 1);
+                } else if ((k & 0x100) != 0) {
+                    ++k;
+                } else {
+                    ++k;
+                }
+
+                char* pNext = buf + k;
+                while (pNext != buf + total && *pNext != '$')
+                    ++pNext;
+                start = static_cast<unsigned>(pNext - buf);
+                if (k >= total)
+                    return;
+                idx = k;
+            } else {
+                char errBuf[16];
+                ConstructError(errBuf, "Unknown variable: '%s'", buf + start);
+                ThrowException(errBuf, &gThrowInfo);
+            }
+        } else {
+            char errBuf[16];
+            ConstructError(errBuf, "bad variable name");
+            ThrowException(errBuf, &gThrowInfo);
         }
-        buf[k] = saved;
-
-        if (!bBrace && bFlag != 0)
-            pLine->append(gEmptyStrAlt, gEmptyStrAlt + 1);
-        pLine->append(pValue, pValue + CharStrlenBase(pValue));
-        if (bBrace)
-            k = k + 1;
-        else if (bFlag != 0)
-            pLine->append(gEmptyStr, gEmptyStr + 1);
-
-        char* pNext = buf + k;
-        while (pNext != buf + total && *pNext != '$')
-            ++pNext;
-        start = static_cast<unsigned>(pNext - buf);
-        if (k >= total)
-            return;
-        idx = k;
     }
 }
 
@@ -2460,17 +2482,30 @@ void cParser::StartMetaBlock(cIMetaCommand* c, const char* endTok)
     mMetaCommandStack.push_back(EA::ArgScript::cMetaEntry(c, endTok));
 }
 
-// @ 0x00845370
 namespace EA { namespace ArgScript {
+__declspec(noinline) PairSS::PairSS(const cString8& k, const cString8& v)
+{
+    mKey.assign(k.mpBegin, k.mpEnd);
+    mValue.assign(v.mpBegin, v.mpEnd);
+}
+
+// @ 0x00845370
 cFlatString8& StringMap::operator[](const cString8& key)
 {
-    StrIter it = find(key);
-    if (it != end())
-        return it.mpNode->mValue;
+    struct Helper {
+        static __forceinline cFlatString8& DoInsert(StringMap& m, const PairSS& v)
+        {
+            StringInsertResult res = m.DoInsertValue(&v, HashBoolTag());
+            return res.first.mpNode->mValue;
+        }
+    };
+    {
+        StrIter it = findStr(key);
+        if (it != end())
+            return it.mpNode->mValue;
+    }
     cString8 def;
-    PairSS pair(key, def);
-    StringInsertResult res = insert(&pair, 0);
-    return res.mpNode->mValue;
+    return Helper::DoInsert(*this, PairSS(key, def));
 }
 }}  // namespace EA::ArgScript
 

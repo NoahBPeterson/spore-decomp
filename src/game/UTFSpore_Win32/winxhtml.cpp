@@ -1087,67 +1087,77 @@ void EA::UTFWinExtras::WinXHTML::SetScrollbarDrawable(EA::UTFWinExtras::WinXHTML
 void EA::UTFWinExtras::WinXHTML::UpdateScrollbars()
 {
     WinXHTMLRetail* state = RetailView(this);
-    EA::RectT<float> saved = state->mVisibleArea;
+    EA::RectT<float> saved;
+    saved.mLeft = state->mVisibleArea.mLeft;
+    saved.mTop = state->mVisibleArea.mTop;
+    saved.mRight = state->mVisibleArea.mRight;
+    saved.mBottom = state->mVisibleArea.mBottom;
     CalculateVisibleArea();
     if (state->mVisibleArea.mLeft != saved.mLeft || state->mVisibleArea.mTop != saved.mTop
         || state->mVisibleArea.mRight != saved.mRight || state->mVisibleArea.mBottom != saved.mBottom) {
-        state->mPage.SetViewportSize(state->mVisibleArea.mRight - state->mVisibleArea.mLeft,
-                                     state->mVisibleArea.mBottom - state->mVisibleArea.mTop);
+        const EA::RectT<float>& vis = state->mVisibleArea;
+        state->mPage.SetViewportSize(vis.mRight - vis.mLeft,
+                                     vis.mBottom - vis.mTop);
     }
 
-    saved = state->mVisibleArea;
+    saved.mLeft = state->mVisibleArea.mLeft;
+    saved.mTop = state->mVisibleArea.mTop;
+    saved.mRight = state->mVisibleArea.mRight;
+    saved.mBottom = state->mVisibleArea.mBottom;
+    const EA::RectT<float>& vis = state->mVisibleArea;
     bool showVert = (state->mScrollbars[1].mEnabled == kScrollbarAlways)
         || (state->mScrollbars[1].mEnabled == kScrollbarAsNeeded
-            && static_cast<float>(state->mPage.PageHeight()) > state->mVisibleArea.mBottom - state->mVisibleArea.mTop);
-    if (state->mScrollbars[1].mScrollbar)
-        AsWindow(state->mScrollbars[1].mScrollbar->AsIWindow())->SetFlag(kWinFlagVisible, showVert);
+            && static_cast<float>(state->mPage.PageHeight()) > vis.mBottom - vis.mTop);
+    if (EA::UTFWinControls::IWinScrollbar* sb = state->mScrollbars[1].mScrollbar)
+        AsWindow(sb->AsIWindow())->SetFlag(kWinFlagVisible, showVert);
 
     CalculateVisibleArea();
     if (state->mVisibleArea.mLeft != saved.mLeft || state->mVisibleArea.mTop != saved.mTop
         || state->mVisibleArea.mRight != saved.mRight || state->mVisibleArea.mBottom != saved.mBottom) {
-        state->mPage.SetViewportSize(state->mVisibleArea.mRight - state->mVisibleArea.mLeft,
-                                     state->mVisibleArea.mBottom - state->mVisibleArea.mTop);
+        const EA::RectT<float>& vis = state->mVisibleArea;
+        state->mPage.SetViewportSize(vis.mRight - vis.mLeft,
+                                     vis.mBottom - vis.mTop);
     }
 
     bool showHoriz = (state->mScrollbars[0].mEnabled == kScrollbarAlways)
         || (state->mScrollbars[0].mEnabled == kScrollbarAsNeeded
             && static_cast<float>(state->mPage.PageWidth()) > state->mVisibleArea.mRight - state->mVisibleArea.mLeft);
-    if (state->mScrollbars[0].mScrollbar)
-        AsWindow(state->mScrollbars[0].mScrollbar->AsIWindow())->SetFlag(kWinFlagVisible, showHoriz);
+    if (EA::UTFWinControls::IWinScrollbar* sb = state->mScrollbars[0].mScrollbar)
+        AsWindow(sb->AsIWindow())->SetFlag(kWinFlagVisible, showHoriz);
 
     CalculateVisibleArea();
-    if (state->mScrollbars[1].mScrollbar) {
+    if (EA::UTFWinControls::IWinScrollbar* sb = state->mScrollbars[1].mScrollbar) {
         EA::RectT<float> sbRect;
+        const EA::RectT<float>& area = state->mArea;
         sbRect.mLeft = (state->mArea.mRight - state->mArea.mLeft) - state->mScrollbars[1].mPreferredWidth;
         sbRect.mTop = 0.0f;
-        sbRect.mRight = state->mArea.mRight - state->mArea.mLeft;
-        sbRect.mBottom = state->mArea.mBottom - state->mArea.mTop;
+        sbRect.mRight = area.mRight - area.mLeft;
+        sbRect.mBottom = area.mBottom - area.mTop;
         if (showHoriz)
             sbRect.mBottom -= state->mScrollbars[0].mPreferredHeight;
-        EA::UTFWinControls::IWinScrollbar* sb = state->mScrollbars[1].mScrollbar;
         AsWindow(sb->AsIWindow())->SetArea(&sbRect);
-        sb->SetMaximumValue(state->mPage.PageHeight(), true);
-        sb->SetVisibleRange(static_cast<int>(state->mVisibleArea.mBottom - state->mVisibleArea.mTop), true);
-        sb->SetIncrementDelta(16);
-        if (!AsWindow(sb->AsIWindow())->HasCapture(1))
-            sb->SetValue(static_cast<int>(state->mScrollPosY), false);
+        state->mScrollbars[1].mScrollbar->SetMaximumValue(static_cast<int>(static_cast<float>(state->mPage.PageHeight())), true);
+        state->mScrollbars[1].mScrollbar->SetVisibleRange(static_cast<int>(state->mVisibleArea.mBottom - state->mVisibleArea.mTop), true);
+        state->mScrollbars[1].mScrollbar->SetIncrementDelta(16);
+        if (!AsWindow(state->mScrollbars[1].mScrollbar->AsIWindow())->HasCapture(1))
+            state->mScrollbars[1].mScrollbar->SetValue(static_cast<int>(state->mScrollPosY), false);
     }
 
-    if (state->mScrollbars[0].mScrollbar) {
+    if (EA::UTFWinControls::IWinScrollbar* sb = state->mScrollbars[0].mScrollbar) {
         EA::RectT<float> sbRect;
+        const EA::RectT<float>& area = state->mArea;
         sbRect.mLeft = 0.0f;
         sbRect.mTop = (state->mArea.mBottom - state->mArea.mTop) - state->mScrollbars[0].mPreferredHeight;
-        sbRect.mRight = state->mArea.mRight - state->mArea.mLeft;
-        sbRect.mBottom = state->mArea.mBottom - state->mArea.mTop;
+        sbRect.mRight = area.mRight - area.mLeft;
+        sbRect.mBottom = area.mBottom - area.mTop;
         if (showVert)
             sbRect.mRight -= state->mScrollbars[1].mPreferredWidth;
-        EA::UTFWinControls::IWinScrollbar* sb = state->mScrollbars[0].mScrollbar;
         AsWindow(sb->AsIWindow())->SetArea(&sbRect);
-        sb->SetMaximumValue(state->mPage.PageWidth(), true);
-        sb->SetVisibleRange(static_cast<int>(state->mVisibleArea.mRight - state->mVisibleArea.mLeft), true);
-        sb->SetIncrementDelta(16);
-        if (!AsWindow(sb->AsIWindow())->HasCapture(1))
-            sb->SetValue(static_cast<int>(state->mScrollPosX), false);
+        state->mScrollbars[0].mScrollbar->SetMaximumValue(static_cast<int>(static_cast<float>(state->mPage.PageWidth())), true);
+        state->mScrollbars[0].mScrollbar->SetVisibleRange(static_cast<int>(state->mVisibleArea.mRight - state->mVisibleArea.mLeft), true);
+        state->mScrollbars[0].mScrollbar->SetIncrementDelta(16);
+        if (!AsWindow(state->mScrollbars[0].mScrollbar->AsIWindow())->HasCapture(1))
+            state->mScrollbars[0].mScrollbar->SetValue(static_cast<int>(state->mScrollPosX), false);
     }
 }
 

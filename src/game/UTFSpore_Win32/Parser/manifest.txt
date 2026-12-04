@@ -72,3 +72,5 @@
 ../src/game/UTFSpore_Win32/Parser.cpp  ?Shutdown@cParser@ArgScript@EA@@UAE_NXZ  00846db0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?ParseBegin@cParser@ArgScript@EA@@UAEXXZ  00846f10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ??AcStrHashMap@ArgScript@EA@@QAEPAXPBUcString8@eastl@@@Z  00847060  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?SubstituteVariables@cParser@ArgScript@EA@@QAEXPAUcString8@eastl@@H@Z  00843650  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ??AStringMap@ArgScript@EA@@QAEAAUcFlatString8@12@ABUcString8@eastl@@@Z  00845370  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

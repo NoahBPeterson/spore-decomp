@@ -4,7 +4,6 @@
 0098bd80  178   WinTextEdit::TrimUndoList: values agree; the diff is register assignment (ebx/ebp) plus the load-then-compare vs compare-with-memory idiom for the deque iterator
 0098bea0  178   WinTextEdit::TrimRedoList: same as TrimUndoList
 0098c110  781   WinTextEdit::WinTextEdit ctor: correct field-for-field; the original keeps ebx/edi live across the whole 840-byte body instead of reloading
-0098c5a0  587   WinTextEdit::Replace: complete; the undo-record construction and the two min() materialisations are far more compact in the original (shared string assign, shared scratch temps, `sub esp,0x20` frame)
 
 # equivalence run (tools/difftest/equiv.py, default inputs) for the non-byte-exact functions:
 #   0098b940 FAIL  5/5 mismatch on eax: original 0x00000008, ours 0x026803c8. ours returns the

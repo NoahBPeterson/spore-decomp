@@ -4,3 +4,4 @@
 ../src/game/Swarm/ParticlesDescription.cpp  ?Elem1C_ctor_range_off14@@YA?AUElem1CIter_b0@@U1@0PAUElem1C@@@Z  00a993b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleLifeCommand@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa43c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleMapRepelCommand@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa4b60  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleEmitCommand@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa3f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

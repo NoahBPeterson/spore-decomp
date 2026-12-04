@@ -316,13 +316,16 @@ GaitPath* __cdecl DestroyGaitPathRangeAdvance(GaitPath* src, GaitPath* end, Gait
 __declspec(noinline) GaitPath* CopyGaitPaths(GaitPath* first, GaitPath* last, GaitPath* result);    // 0x009e0cd0
 GaitPath* CopyBackGaitPaths(GaitPath* first, GaitPath* last, GaitPath* result);  // 0x009e0d30
 void EntryConstructN(GaitKeyEntry* dst, unsigned n, const GaitKeyEntry* src, int extra);  // 0x009e4170
-void EntryAssignRange(GaitKeyEntry* first, GaitKeyEntry* last, GaitKeyEntry* result);     // 0x009e41e0
+GaitKeyEntry* EntryAssignRange(GaitKeyEntry* first, GaitKeyEntry* last, GaitKeyEntry* result);     // 0x009e41e0
 GaitKeyEntry* EntryCopy(GaitKeyEntry* first, GaitKeyEntry* last, GaitKeyEntry* result);   // 0x009e4260
 GaitKeyEntry* EntryCopyBackward(GaitKeyEntry* first, GaitKeyEntry* last, GaitKeyEntry* result);  // 0x009e42d0
 GaitKeyEntry* DestroyRangeEntries(GaitKeyEntry* first, GaitKeyEntry* last, GaitKeyEntry* result);  // 0x009e07d0
 
 void WriteStepLengthBinary(GaitStaticTable* table, char* dst);  // 0x009dc760
 void WriteGaitKeysBinary(GaitStaticTable* table, void* dst);    // 0x009dd780
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 
 // Spline tangent/hermite slot (16 bytes)
 struct GaitPathSlot {
@@ -332,7 +335,9 @@ struct GaitPathSlot {
   bool d;
   short e;
   int reserved;
-  GaitPathSlot() : a(0.0f), b(0.0f), c(false), d(false), e(0) {}
+  __forceinline void zero() { a = 0.0f; b = 0.0f; c = false; d = false; e = 0; }
+  __forceinline void zero_tail() { b = 0.0f; c = false; d = false; e = 0; }
+  __forceinline void zero_bcd() { b = 0.0f; c = false; d = false; }
 };
 
 struct GaitKeyIdBase {
@@ -347,8 +352,19 @@ struct GaitPosKey : GaitKeyIdBase {
   float y;
   float z;
   GaitPathSlot s[3];
-  __forceinline GaitPosKey() : x(0.0f), y(0.0f), z(0.0f), s() {}
-  GaitPosKey(int i, float px, float py, float pz) : x(px), y(py), z(pz) { id = i; }
+  __forceinline GaitPosKey() : x(0.0f), y(0.0f), z(0.0f) {
+    s[0].a = 0.0f;
+    s[0].e = 0;
+    s[1].a = 0.0f;
+    s[0].zero_bcd();
+    s[1].zero_tail();
+    _ReadWriteBarrier();
+    s[2].zero();
+  }
+  GaitPosKey(int i, float px, float py, float pz) : x(px), y(py), z(pz) {
+    for (int k = 0; k < 3; ++k) s[k].zero();
+    id = i;
+  }
   GaitPosKey(const GaitPosKey& o);  // 0x009dbe30
   GaitPosKey& operator=(const GaitPosKey& o);  // 0x009dbfd0
 };
@@ -361,8 +377,19 @@ struct GaitRotKey : GaitKeyIdBase {
   float c;
   float d;
   GaitPathSlot s[4];
-  __forceinline GaitRotKey() : a(g_Eps), b(g_Eps), c(g_Eps), d(g_OneMinusEps), s() {}
-  GaitRotKey(int i, float pa, float pb, float pc, float pd) : a(pa), b(pb), c(pc), d(pd) { id = i; }
+  __forceinline GaitRotKey() : a(1e-6f), b(1e-6f), c(1e-6f), d(0.999999f) {
+    s[0].a = 0.0f;
+    s[1].a = 0.0f;
+    s[0].zero_tail();
+    s[1].zero_tail();
+    _ReadWriteBarrier();
+    s[2].zero();
+    s[3].zero();
+  }
+  GaitRotKey(int i, float pa, float pb, float pc, float pd) : a(pa), b(pb), c(pc), d(pd) {
+    for (int k = 0; k < 4; ++k) s[k].zero();
+    id = i;
+  }
   GaitRotKey(const GaitRotKey& o);  // 0x009dbe80
   GaitRotKey& operator=(const GaitRotKey& o);  // 0x009dc050
 };
@@ -377,6 +404,7 @@ struct GaitBndData {
   short c2;
   int reserved;
   GaitBndData() : x(0.0f), y(0.0f), z(0.0f), c0(false), c1(false), c2(0) {}
+  GaitBndData(int) {}
   GaitBndData(float xv) : x(xv), y(0.0f), z(0.0f), c0(false), c1(false), c2(0) {}
 };
 
@@ -384,7 +412,7 @@ struct GaitBndData {
 struct GaitBndKey : GaitKeyIdBase {
   virtual void f0();
   GaitBndData d;
-  __forceinline GaitBndKey() : d(g_Half) {}
+  __forceinline GaitBndKey() : d(0) { d.y = 0.0f; d.z = 0.0f; d.c0 = false; d.c1 = false; d.c2 = 0; d.x = 0.5f; }
   GaitBndKey(int i, float px) : d(px) { id = i; }
   GaitBndKey(const GaitBndKey& o);  // 0x009dbed0
 };
@@ -782,16 +810,23 @@ struct AnimB {
   ~AnimB();                 // 0x009dfc90
 };
 
+struct GaitFootInit : GaitFoot {
+  __forceinline GaitFootInit() {
+    trigger = 0.0f;
+    dutyFactor = 0.5f;
+    index = 0;
+  }
+};
+
 namespace Anim {
 
 // Retail cGaitCommandState (0x1c8, vtable 0x01447cc8)
-struct gcmdd : GaitBndKey {
-  virtual void notify();            // vfptr +0x00, GaitBndKey data +0x04..+0x1b
+struct __declspec(novtable) gcmdd : GaitBndKey {
   GaitRotKey b;                     // +0x1c
   GaitPosKey a;                     // +0x74
   GaitParsePathState path;          // +0xb8
   GaitPath gait;                    // +0xd0
-  GaitFoot item;                    // +0x110
+  GaitFootInit item;                // +0x110
   GaitKeyData inner;                // +0x11c
   float f1bc;                       // +0x1bc
   bool f1c0;                        // +0x1c0
@@ -801,8 +836,6 @@ struct gcmdd : GaitBndKey {
 };
 
 }  // namespace Anim
-
-void Anim::gcmdd::notify() {}
 
 // Parser state holder shared by gait ArgScript block commands
 struct GaitParserHolder {
@@ -2129,12 +2162,9 @@ void __stdcall BuildGaits(GaitStaticTable* t)
 
 // @ 0x009e3580
 Anim::gcmdd::gcmdd()
-    : GaitBndKey(), b(), a(), path(), gait(),
-      inner(), f1bc(g_ChannelGain), f1c0(true), f1c4(0.0f)
+    : GaitBndKey(), b(), a(), path(), gait(), item(),
+      inner(), f1bc(0.8f), f1c0(true), f1c4(0.0f)
 {
-    item.trigger = 0.0f;
-    item.dutyFactor = g_Half;
-    item.index = 0;
 }
 
 // @ 0x009e3740
@@ -2224,13 +2254,39 @@ void GaitKeyData::Blend(const GaitKeyData* a, float t, const GaitKeyData* b)
     if (!(f0 & 0x1000000))   p[25] = (b->p[25] - a->p[25]) * t + a->p[25];
 }
 
+struct LocalGaitPathVec {
+  GaitPath* mpBegin;
+  GaitPath* mpEnd;
+  GaitPath* mpCapacity;
+  int mAlloc[2];
+  __forceinline LocalGaitPathVec() {}
+  __forceinline ~LocalGaitPathVec() {
+    GaitPath* begin = mpBegin;
+    ((GaitVec<GaitPath>*)this)->DestroyRange(begin, mpEnd);
+    if (begin && ((int*)begin)[-1] != 0)
+      operator delete[](begin);
+  }
+};
+
+struct LocalGaitKey {
+  int f0;
+  float f4;
+  int f8;
+  GaitVec<GaitFoot> items;
+  LocalGaitPathVec gaits;
+  float p[26];
+  bool flag;
+  __forceinline LocalGaitKey() : items(UninitTag()) { ::new ((void*)this) GaitKeyData(); }
+  __forceinline operator const GaitKeyData&() const { return *(const GaitKeyData*)this; }
+};
+
 // @ 0x009e3cf0
 GaitChannel::GaitChannel()
     : gain(g_ChannelGain), on(true), in()
 {
-    gain = g_ChannelGain;
-    on = true;
-    GaitKeyData def;
+    ChannelHead head;
+    *(ChannelHead*)this = head;
+    LocalGaitKey def;
     in = def;
     tail.gain = 0.0f;
     tail.a = 0;
@@ -2240,11 +2296,12 @@ GaitChannel::GaitChannel()
 // @ 0x009e3de0
 void GaitChannel::Reset()
 {
-    gain = g_ChannelGain;
-    on = true;
-    GaitKeyData def;
+    ChannelHead head;
+    *(ChannelHead*)this = head;
+    LocalGaitKey def;
     in = def;
     tail.gain = 0.0f;
+    _ReadWriteBarrier();
     if (tail.a != 0) tail.a = 0;
     if (tail.b != 0) tail.b = 0;
 }
@@ -2345,7 +2402,7 @@ void EntryConstructN(GaitKeyEntry* dst, unsigned n, const GaitKeyEntry* src, int
 }
 
 // @ 0x009e41e0
-void EntryAssignRange(GaitKeyEntry* first, GaitKeyEntry* last, GaitKeyEntry* dst)
+GaitKeyEntry* EntryAssignRange(GaitKeyEntry* first, GaitKeyEntry* last, GaitKeyEntry* dst)
 {
     for (; first != last; first++, dst++) {
         if (dst) {
@@ -2357,6 +2414,7 @@ void EntryAssignRange(GaitKeyEntry* first, GaitKeyEntry* last, GaitKeyEntry* dst
             }
         }
     }
+    return dst;
 }
 
 // @ 0x009e4260
@@ -2404,50 +2462,49 @@ GaitKeyData::GaitKeyData(int index, int count)
 // @ 0x009e4450
 void GaitTable::Sample(float t, int lane, bool first, unsigned mask)
 {
-    if (!first && mStaticData[0][lane] != 0) {
-        CurveOut out;
-        out.v = g_ChannelGain;
-        out.exact = true;
-        ((StepLengthCurve*)mStaticData[0][lane])->Eval(t, &out);
-        channels[lane].gain = out.v;
-        channels[lane].on = out.exact;
+    if (!first) {
+        StepLengthCurve* curve = (StepLengthCurve*)mStaticData[0][lane];
+        if (curve != 0) {
+            CurveOut* __restrict dst = (CurveOut*)&channels[lane].gain;
+            CurveOut out;
+            out.v = g_ChannelGain;
+            out.exact = true;
+            curve->Eval(t, &out);
+            *dst = out;
+        }
     }
 
-    if (mNumGroups <= 0) return;
-
-    GaitStaticTable** pp = &mStaticData[0][lane];
     int k = 0;
-    do {
-        GaitChannel* ch = channels + lane + 4 * k;
-        GaitStaticTable* node = *pp;
-        if (node != 0) {
-            if ((ch->in.f0 & 0x4000000) == 0) {
-                ch->tail.gain = node->arr.Lookup(t, &ch->tail.a);
-            }
-            if (g_useGaitPaths != 0 && ch->ValidBlocks()) {
-                inner.Blend(ch->tail.a, ch->tail.gain, ch->tail.b);
-                if (ch->tail.gain == g_Zero || ch->tail.gain == g_One) {
-                    inner.flag = true;
-                } else {
-                    inner.flag = false;
+    if (mNumGroups > 0) {
+        GaitStaticTable** pp = &mStaticData[0][lane];
+        do {
+            GaitChannel* ch = channels + lane + 4 * k;
+            GaitStaticTable* node = *pp;
+            if (node != 0) {
+                if ((ch->in.f0 & 0x4000000) == 0) {
+                    ch->tail.gain = node->arr.Lookup(t, &ch->tail.a);
                 }
-            } else {
-                node->arr.Sample(t, &inner);
+                if (g_useGaitPaths != 0 && ch->ValidBlocks()) {
+                    inner.Blend(ch->tail.a, ch->tail.gain, ch->tail.b);
+                    inner.flag = (ch->tail.gain == g_Zero || ch->tail.gain == g_One) ? true : false;
+                } else {
+                    node->arr.Sample(t, &inner);
+                }
+                if (mask != 0) {
+                    ch->in.CopyMasked(&inner, mask);
+                    ch->in.AssignItemsF(&inner, mask);
+                    if (g_useGaitPaths != 0) ch->in.AssignGaitsF(&inner, mask);
+                } else {
+                    ch->in.Assign(&inner);
+                    ch->in.AssignItems(&inner);
+                    if (g_useGaitPaths != 0) ch->in.AssignGaits(&inner);
+                }
+                ch->in.f0 = mask;
             }
-            if (mask != 0) {
-                ch->in.CopyMasked(&inner, mask);
-                ch->in.AssignItemsF(&inner, mask);
-                if (g_useGaitPaths != 0) ch->in.AssignGaitsF(&inner, mask);
-            } else {
-                ch->in.Assign(&inner);
-                ch->in.AssignItems(&inner);
-                if (g_useGaitPaths != 0) ch->in.AssignGaits(&inner);
-            }
-            ch->in.f0 = mask;
-        }
-        pp += 4;
-        k++;
-    } while (k < mNumGroups);
+            pp += 4;
+            ++k;
+        } while (k < mNumGroups);
+    }
 }
 
 // @ 0x009e4600
@@ -2490,8 +2547,8 @@ void GaitEntryVec::realloc_insert(GaitKeyEntry* pos, const GaitKeyEntry& value)
         }
         EntryCopyBackward(pos, e - 1, e);
         pos->key = val->key;
-        GaitKeyData* dst = &pos->in;
         const GaitKeyData* src = &val->in;
+        GaitKeyData* dst = &pos->in;
         if (dst != src) {
             dst->Assign(src);
             dst->AssignItems(src);
@@ -2502,25 +2559,23 @@ void GaitEntryVec::realloc_insert(GaitKeyEntry* pos, const GaitKeyEntry& value)
     }
 
     int old = e - b;
-    int ncap;
-    if (old == 0) {
-        ncap = 1;
-    } else {
-        ncap = old * 2;
-    }
+    int ncap = old ? (old * 2) : 1;
     GaitKeyEntry* buf;
-    if (ncap == 0) {
-        buf = 0;
-    } else {
+    if (ncap != 0) {
         buf = (GaitKeyEntry*)EAAllocate(ncap * sizeof(GaitKeyEntry), "Anim/gait/untagged", 0, 0, &g_allocatorTag, 0xd1);
+    } else {
+        buf = 0;
     }
-    GaitKeyEntry* p = EntryCopy(b, pos, buf);
-    DestroyRangeEntries(b, pos, buf);
+    GaitKeyEntry* oldB = b;
+    GaitKeyEntry* p = EntryAssignRange(oldB, pos, buf);
+    DestroyRangeEntries(oldB, pos, buf);
     if (p) {
         new (p) GaitKeyEntry(value);
     }
-    GaitKeyEntry* q = EntryCopy(pos, e, p + 1);
-    DestroyRangeEntries(pos, e, p + 1);
+    GaitKeyEntry* p2 = p + 1;
+    GaitKeyEntry* oldE = e;
+    GaitKeyEntry* q = EntryAssignRange(pos, oldE, p2);
+    DestroyRangeEntries(pos, oldE, p2);
     if (b && ((int*)b)[-1]) operator delete[](b);
     b = buf;
     e = q;

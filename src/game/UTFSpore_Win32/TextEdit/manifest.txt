@@ -55,3 +55,5 @@
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?HitTest@WinTextEdit@UTFWinControls@EA@@QAEHPAUParagraph@23@PAM_N@Z  0098cfd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?Pick@WinTextEdit@UTFWinControls@EA@@QAEHMM_N@Z  0098d320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?SetTextStyle@WinTextEdit@UTFWinControls@EA@@UAEXI@Z  0098e690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?ReplaceText@TextEditIface@UTFWinControls@EA@@QAE_NIIPB_WI_N@Z  0098c5a0  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?GetCursorPoint@WinTextEdit@UTFWinControls@EA@@QAE?AUPoint2@23@H@Z  0098e3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

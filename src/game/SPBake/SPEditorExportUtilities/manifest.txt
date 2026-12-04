@@ -47,3 +47,4 @@
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?ExportBakedModelToXMF@EditorUtils@SP@@YAXPAVcSPEditorModel@2@PB_WPAVKey@ResourceMan@EA@@@Z  00466690  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?ComputeEditorModelOffset@@YAPAUVec3Copy@@PAU1@PAVcSPEditorModel@SP@@H@Z  0046b8e0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?ComputeBoundsHeightSlice@@YAPAUVec2Copy@@PAU1@PAUcSPBoundingBox@@H1HM@Z  00470bd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?ExportToXMFAndBlocks@EditorUtils@SP@@YA_NPAVcSPEditorModel@2@PAUcRetailSkinPart@@PB_W@Z  004629e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

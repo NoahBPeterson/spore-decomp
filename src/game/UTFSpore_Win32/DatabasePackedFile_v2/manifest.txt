@@ -19,3 +19,4 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?WriteEmptyHeader@DatabasePackedFile@@QAE_NXZ  006bc8e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?Open@DatabasePackedFile@@QAE_NIH_N@Z  006bc4d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?CompressData@DatabasePackedFile@@QAE_NPAXIPAPAXPAIPAG@Z  006bd150  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ??1DatabasePackedFile@@UAE@XZ  006bd300  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -506,6 +506,7 @@ struct FixedVecU32 {
             EastlFree(mpBegin);
     }
     void Resize(int count);                                                          // 0x0089cb60
+    void DoInsertValue(uint32_t* pos, const uint32_t& value);                        // 0x00899480
     void push_back(const uint32_t& value)
     {
         if (mpEnd < mpCapacity) {
@@ -1740,20 +1741,67 @@ void RetailAudioSound::SetPropertyInternalImpl(uint32_t key, float value, bool d
     }
 }
 
+struct ConnectIter {
+    PrimHashNode* node;
+    PrimHashNode** bucket;
+    ConnectIter() {}
+    ConnectIter(PrimHashNode* n, PrimHashNode** b) : node(n), bucket(b) {}
+    explicit ConnectIter(PrimHashNode** b) : node(*b), bucket(b) {}
+    ConnectIter(const ConnectIter& o) : node(o.node), bucket(o.bucket) {}
+};
+
+struct ConnectPrimRef {
+    IRetailAudioPrimitive* p;
+    ConnectPrimRef(IRetailAudioPrimitive* q) : p(q) { if (p) p->AddRef(); }
+    ConnectPrimRef(const ConnectPrimRef& o) : p(o.p) { if (p) p->AddRef(); }
+    ~ConnectPrimRef() { if (p) p->Release(); }
+};
+
+struct ConnectPrimPair {
+    uint32_t key;
+    ConnectPrimRef value;
+    ConnectPrimPair(uint32_t k, const ConnectPrimRef& v) : key(k), value(v) {}
+};
+
+struct ConnectInsertRes {
+    ConnectIter it;
+    bool inserted;
+};
+
+struct ConnectTrueTag {};
+
+struct ConnectPrimMap : FixedHashPrim {
+    ConnectInsertRes DoInsertValue(const ConnectPrimPair& pair, ConnectTrueTag tag); // 0x00a136f0
+};
+
+struct RetailConnectAggregate : IRetailAudioPrimitive, IRetailPrimitiveAggregate {
+    using IRetailAudioPrimitive::AddRef;
+    using IRetailAudioPrimitive::Release;
+    RetailConnectAggregate(RetailAudioSound* owner);        // 0x00a17100
+    void BindAggregate(IRetailAudioPrimitive* sysPrim);     // 0x00a16a90
+    static void* operator new(size_t size);                 // 0x00a17090
+    static void  operator delete(void* ptr);
+    uint8_t mStorage[0x6c - 8];
+};
+
 // @ 0x00a1df20
 bool IRetailAudioMixable::DispatchConnectPrimitive(uint32_t key, IRetailAudioPrimitive* prim)
 {
-    RetailAudioSound* sound = static_cast<RetailAudioSound*>(this);
-    HashTableIter it = sound->mPrimitivesMap.find(key);
-    if (it.node != sound->mPrimitivesMap.mpBuckets[sound->mPrimitivesMap.mnBuckets]) {
-        IRetailAudioPrimitive* existing = ((PrimHashNode*)it.node)->prim;
-        if (existing != 0) {
-            IRetailPrimitiveAggregate* agg = (IRetailPrimitiveAggregate*)existing->AsInterface(0x4e73a43a);
-            if (agg != 0 && existing->GetOwner() == sound) {
-                agg->AddPrimitive(prim);
-                return true;
-            }
+    __assume(this != 0);
+    ConnectPrimMap* map = (ConnectPrimMap*)((char*)this + 0x334);
+    PrimHashNode* node;
+    {
+        HashTableIter it;
+        map->findOut(&it, key);
+        node = (PrimHashNode*)it.node;
+    }
+    if (node == ConnectIter((PrimHashNode**)(map->mpBuckets + map->mnBuckets)).node) {
+        ConnectPrimRef ref(prim);
+        {
+            ConnectPrimPair pair(key, ref);
+            map->DoInsertValue(pair, ConnectTrueTag());
         }
+        return true;
     }
 
     IRetailAudioSystem* sys = GetAudioSystemAT();
@@ -1761,26 +1809,25 @@ bool IRetailAudioMixable::DispatchConnectPrimitive(uint32_t key, IRetailAudioPri
     if (sysPrim == 0)
         return false;
 
-    if (it.node != sound->mPrimitivesMap.mpBuckets[sound->mPrimitivesMap.mnBuckets]) {
-        IRetailAudioPrimitive* old = ((PrimHashNode*)it.node)->prim;
-        if (old != 0) {
-            IRetailPrimitiveAggregate* agg = (IRetailPrimitiveAggregate*)old->AsInterface(0x4e73a43a);
-            if (agg != 0 && old->GetOwner() == sound) {
-                agg->AddPrimitive(prim);
-                return true;
-            }
+    IRetailAudioPrimitive* existing = node->prim;
+    if (existing != 0) {
+        IRetailPrimitiveAggregate* agg = (IRetailPrimitiveAggregate*)existing->AsInterface(0x4e73a43a);
+        if (agg != 0 && existing->GetOwner() == static_cast<RetailAudioSound*>(this)) {
+            agg->AddPrimitive(prim);
+            return true;
         }
     }
 
-    void* mem = AllocPrimitiveObject(0x6c);
-    RetailAggregatePrimitive* obj = mem ? (RetailAggregatePrimitive*)ConstructPrimitiveObject(mem, sound) : 0;
-    if (obj != 0)
-        obj->AddRef();
-    BindPrimitiveAggregate(sysPrim, obj);
-    obj->mpAggregate->AddPrimitive(obj);
+    AudioAutoRef<RetailConnectAggregate> objRef;
+    objRef = new RetailConnectAggregate(static_cast<RetailAudioSound*>(this));
+    RetailConnectAggregate* obj = objRef.p;
+    __assume(obj != 0);
+    obj->BindAggregate(sysPrim);
+    IRetailPrimitiveAggregate* aggIface = static_cast<IRetailPrimitiveAggregate*>(obj);
+    aggIface->AddPrimitive(existing);
+    aggIface->AddPrimitive(prim);
     obj->Init();
     obj->Register(true);
-    PrimHashNode* node = (PrimHashNode*)it.node;
     IRetailAudioPrimitive* old = node->prim;
     if (obj != old) {
         obj->AddRef();
@@ -1788,7 +1835,6 @@ bool IRetailAudioMixable::DispatchConnectPrimitive(uint32_t key, IRetailAudioPri
         if (old != 0)
             old->Release();
     }
-    obj->Release();
     return true;
 }
 
@@ -1815,32 +1861,71 @@ void IRetailAudioMixable::DispatchDisconnectPrimitive(uint32_t key, IRetailAudio
     }
 }
 
+struct RetailRoutePrimitive : IRetailAudioPrimitive {
+    RetailRoutePrimitive(RetailAudioSound* owner);          // 0x00a17100
+    void SetKey(uint32_t key);                              // 0x00fccdd0
+    void SetLevel(float value);                             // 0x00a16fd0
+    static void* operator new(size_t size);                 // 0x00a17090
+    static void  operator delete(void* ptr);
+    uint8_t mStorage[0x1c - 4];
+};
+
+struct RouteIter {
+    PrimHashNode* node;
+    PrimHashNode** bucket;
+    RouteIter() {}
+    RouteIter(PrimHashNode* n, PrimHashNode** b) : node(n), bucket(b) {}
+    explicit RouteIter(PrimHashNode** b) : node(*b), bucket(b) {}
+    RouteIter(const RouteIter& o) : node(o.node), bucket(o.bucket) {}
+};
+
+struct RouteFalseTag {};
+
+struct RouteInsertRes {
+    RouteIter it;
+    bool inserted;
+};
+
+struct RouteSampleMap : FixedHashLarge {
+    RouteInsertRes DoInsertValue(const HashNodePair& pair, RouteFalseTag tag);   // 0x00a26ce0
+};
+
 // @ 0x00a1e1d0
 void RetailAudioSound::RouteImpl(uint32_t targetKey, uint32_t sourceKey, IRetailAudioPrimitive* prim)
 {
-    HashTableIter it = mSampleMap.find(sourceKey);
+    __assume(this != 0);
+    RouteSampleMap* map = static_cast<RouteSampleMap*>(&mSampleMap);
     IRetailAudioPrimitive* slot = 0;
-    if (it.node == mSampleMap.mpBuckets[mSampleMap.mnBuckets]) {
-        void* alloc = AllocPrimitiveObject(0x1c);
-        IRetailAudioPrimitive* obj = alloc ? (IRetailAudioPrimitive*)ConstructPrimitiveObject(alloc, this) : 0;
-        SetPrimitiveKey(obj, sourceKey);
+    PrimHashNode* node;
+    {
+        HashTableIter it;
+        map->findOut(&it, sourceKey);
+        node = (PrimHashNode*)it.node;
+    }
+    if (node == RouteIter((PrimHashNode**)(map->mpBuckets + map->mnBuckets)).node) {
+        RetailRoutePrimitive* obj = new RetailRoutePrimitive(this);
+        obj->SetKey(sourceKey);
         float val = 1.0f;
         IRetailAudioMixable* mixable = this;
         if (!mixable->MixGetProperty(sourceKey, &val))
-            mixable->MixGetProperty(sourceKey, &val);
-        SetPrimitiveCurveGain(obj, val);
+            mixable->MixGetProperty(targetKey, &val);
+        obj->SetLevel(val);
         obj->AddRef();
-        HashNodePair pair;
-        pair.key = sourceKey;
-        pair.pValue = obj;
-        mSampleMap.insert(&pair, 0, 0);
+        {
+            HashNodePair pair;
+            pair.key = sourceKey;
+            pair.pValue = obj;
+            RouteFalseTag tag;
+            *reinterpret_cast<unsigned char*>(&tag) = 0;
+            map->DoInsertValue(pair, tag);
+        }
         slot = obj;
     } else {
-        slot = ((PrimHashNode*)it.node)->prim;
+        slot = node->prim;
     }
 
     if (prim != 0) {
-        SetPrimitiveModSource(prim, slot);
+        static_cast<RetailResponsePrimitive*>(prim)->SetModSource(slot);
         prim->Init();
         slot = prim;
     }
@@ -2454,6 +2539,8 @@ RetailAudioSound::RetailAudioSound()
     mConfiguration.AddRef();
 }
 
+static inline uint32_t CurveKeyId(uint32_t x) { return x; }
+
 // @ 0x00a20060
 bool RetailAudioSound::ConfigureSound()
 {
@@ -2463,14 +2550,12 @@ bool RetailAudioSound::ConfigureSound()
         return false;
     RetailConfigAggregate* cfg = &mConfiguration;
     mSampleId = mSoundId;
-    cfg->GetPropertyAsUint32(0x51997db2, &mType);
+    mConfiguration.GetPropertyAsUint32(0x51997db2, &mType);
     cfg->GetPropertyAsUint32(0xd9ec19d6, &mPriorityMode);
-    bool loopFlag = false;
-    if (cfg->GetPropertyAsBool(0xfd9003a3, &loopFlag))
-        mbLooping = loopFlag;
+    cfg->GetPropertyAsBool(0xfd9003a3, (bool*)&mbLooping);
     if (cfg->GetPropertyAsFloat(0xb1f42539, &mDuration))
         mFlags |= 0x400;
-    bool flag = false;
+    bool flag;
     if (cfg->GetPropertyAsBool(0xd1daef42, &flag) && flag)
         mFlags |= 0x1000;
     if (cfg->GetPropertyAsBool(0x6257eb2a, &flag) && flag)
@@ -2493,32 +2578,31 @@ bool RetailAudioSound::ConfigureSound()
     CreatePrimitive(0x6eb7a717);
     CreatePrimitive(0x9d554d95);
     CreatePrimitive(0xc57f4567);
-    bool is3dFlag = false;
+    bool is3dFlag;
     if (cfg->GetPropertyAsBool(0x12d2a4d4, &is3dFlag)) {
         if (is3dFlag)
             mPositionFlags |= 8;
         else
             mPositionFlags &= 0xf7;
     }
-    bool pauseOnLow = false;
-    if (cfg->GetPropertyAsBool(0x6dd08218, &pauseOnLow))
-        mbPauseOnLowGain = pauseOnLow;
-    bool directFlag = false;
-    if (cfg->GetPropertyAsBool(0xba134192, &directFlag))
-        mbDirect = directFlag;
+    cfg->GetPropertyAsBool(0x6dd08218, (bool*)&mbPauseOnLowGain);
+    cfg->GetPropertyAsBool(0xba134192, (bool*)&mbDirect);
     cfg->GetPropertyAsUint32(0xbaf7f4f9, &mPolyphonyCap);
     cfg->GetPropertyAsKeyInstance(0x07f28acc, &mPolyphonyMode);
     cfg->GetPropertyAsUint32(0xed1f36d5, &mPosHandle);
     cfg->GetPropertyAsUint32(0x6610c2bd, &mEmitterType);
     cfg->GetPropertyAsFloat(0xc742ceb8, &mAttenuatedGain);
+    int cnt;
+    float* data;
     {
-        uint32_t listCount = 0;
-        void* listArr = 0;
+        uint32_t listCount;
+        void* listArr;
         if (cfg->GetPropertyAsKeyArray(0x701ed91e, &listCount, &listArr)) {
             Playlist* old = mpPlaylist;
             if (old) {
                 mpPlaylist = 0;
-                int refCount = --old->mRefCount;
+                int refCount = old->mRefCount - 1;
+                old->mRefCount = old->mRefCount - 1;
                 if (refCount == 0) {
                     old->mRefCount = 1;
                     delete old;
@@ -2529,44 +2613,46 @@ bool RetailAudioSound::ConfigureSound()
             cfg->GetPropertyAsKeyInstance(0x701ed91e, &mSampleId);
         }
     }
-    static uint32_t kCurveKeyA = 0x0f70317c;
-    static uint32_t kCurveKeyB = 0x09d0b38e;
+    static uint32_t kCurveKeyA = CurveKeyId(0x0f70317c);
+    static uint32_t kCurveKeyB = CurveKeyId(0x09d0b38e);
     EA::Audio::IConfiguration* rawCfg = (EA::Audio::IConfiguration*)cfg;
     mAtmosphericResponse.InitFromConfiguration(rawCfg, kCurveKeyA);
     mAtmosphericHiPassResponse.InitFromConfiguration(rawCfg, kCurveKeyB);
     mWetLevelResponse.InitFromConfiguration(rawCfg, 0x173c2710);
-    {
-        int cnt;
-        float* data;
-        if (cfg->GetPropertyAsFloatArray(0x9bfc37ac, &cnt, &data)) {
-            mFlags |= 0x4000;
-            mDopplerResponse.SetResponseCurveData(data, cnt >> 1);
-        }
+    if (cfg->GetPropertyAsFloatArray(0x9bfc37ac, &cnt, &data)) {
+        mFlags |= 0x4000;
+        mDopplerResponse.SetResponseCurveData(data, cnt >> 1);
     }
     if (mpPlaylist) {
         if (mpPlaylist->Count())
             mSampleId = mpPlaylist->Choose();
     }
     {
-        uint32_t count = 0;
-        void* arr = 0;
-        if (cfg->GetPropertyAsKeyArray(0x7cb81a35, &count, &arr) && count) {
-            uint32_t* raw = (uint32_t*)arr;
+        uint32_t count;
+        struct KeyEntry { uint32_t id, b, c; };
+        KeyEntry* arr;
+        if (cfg->GetPropertyAsKeyArray(0x7cb81a35, &count, (void**)&arr) && count) {
+            FixedVecU32* groups = &mGroups;
             while (count) {
                 --count;
-                uint32_t id = raw[0];
-                raw += 3;
+                uint32_t id = arr->id;
+                uint32_t tmp = id;
+                ++arr;
                 sys->SubscribeToGroup(id, this);
-                mGroups.push_back(id);
+                if (groups->mpEnd < groups->mpCapacity) {
+                    new (groups->mpEnd++) uint32_t(id);
+                } else {
+                    groups->DoInsertValue(groups->mpEnd, tmp);
+                }
             }
         }
     }
     {
-        uint32_t count = 0;
-        uint32_t* arr = 0;
-        if (cfg->GetPropertyAsUint32Array(0xa095ea05, &count, &arr)) {
-            mRoutedGroupIds.Resize(count);
-            MemCopyBytes(mRoutedGroupIds.mpBegin, arr, count * 4);
+        uint32_t uCount;
+        uint32_t* uArr;
+        if (cfg->GetPropertyAsUint32Array(0xa095ea05, &uCount, &uArr)) {
+            mRoutedGroupIds.Resize(uCount);
+            MemCopyBytes(mRoutedGroupIds.mpBegin, uArr, uCount * 4);
             cfg->GetPropertyAsUint32(0xa25a9f30, &mAtmosphericPropertyId);
             mGainResponse.InitFromConfiguration(rawCfg, 0x9b3918c4);
             RetailFxPrimitive* fx = new RetailFxPrimitive(this);
@@ -2576,9 +2662,9 @@ bool RetailAudioSound::ConfigureSound()
                 mpAtmosphericPrimitive = fx;
                 if (old) old->Release();
             }
-            fx->SetLevel(1.0f);
-            while (count--) {
-                uint32_t id = *arr++;
+            static_cast<RetailFxPrimitive*>((IRetailAudioPrimitive*)mpAtmosphericPrimitive)->SetLevel(1.0f);
+            while (uCount--) {
+                uint32_t id = *uArr++;
                 IRetailAudioMixable* group = GetAudioSystemAT()->LookupGroupMixable(id);
                 if (group)
                     group->MixConnectPrimitive(mAtmosphericPropertyId, mpAtmosphericPrimitive);
