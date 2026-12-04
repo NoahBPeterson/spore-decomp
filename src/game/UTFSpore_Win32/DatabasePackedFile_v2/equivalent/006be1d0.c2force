@@ -1,0 +1,6 @@
+# 0x006be1d0: c2's choices that make cl 15.00 build retail's bytes from DatabasePackedFile_v2.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?ReadIndex@DatabasePackedFile@@QAE_NXZ t283 ecx
+scratch ?ReadIndex@DatabasePackedFile@@QAE_NXZ t284 eax
+scratch ?ReadIndex@DatabasePackedFile@@QAE_NXZ t281 eax
+scratch ?ReadIndex@DatabasePackedFile@@QAE_NXZ t279 eax

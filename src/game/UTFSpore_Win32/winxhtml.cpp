@@ -130,7 +130,8 @@ struct WindowIface {
     virtual int GetId();                                        // 0x20
     virtual int GetCursor();                                    // 0x24
     virtual uint32_t GetFlags();                                // 0x28
-    VSLOT4 VSLOT1
+    VSLOT4
+    virtual const wchar_t* GetText();                           // 0x3c
     virtual int GetTextStyle();                                 // 0x40
     VSLOT2 VSLOT1
     virtual void SetId(uint32_t id);                            // 0x50
@@ -181,7 +182,9 @@ struct ComboBoxIface : public EA::COM::IUnknown32 {
     VSLOT2
     virtual void SetComboBoxFlag(uint32_t flag, bool value);                      // 0x1c
     virtual void AddValue(const wchar_t* value);                                  // 0x20
-    VSLOT8 VSLOT1
+    VSLOT4 VSLOT2 VSLOT1
+    virtual int GetCurrentSelection();                            // 0x40
+    VSLOT1
     virtual void SetColor(int index, uint32_t color);                             // 0x48
     VSLOT4 VSLOT1
     virtual void SetScrollbarDrawable(EA::UTFWinControls::IScrollbarDrawable* d); // 0x60
@@ -273,8 +276,8 @@ struct DomNodeList {
         Iter& operator++() { mpNode = static_cast<DomNode*>(mpNode->mpNext); return *this; }
         bool operator!=(const Iter& other) const { return mpNode != other.mpNode; }
     };
-    Iter begin() { return Iter(static_cast<DomNode*>(mAnchor.mpNext)); }
-    Iter end() { return Iter(static_cast<DomNode*>(&mAnchor)); }
+    __forceinline Iter begin() { return Iter(static_cast<DomNode*>(mAnchor.mpNext)); }
+    __forceinline Iter end() { return Iter(static_cast<DomNode*>(&mAnchor)); }
 };
 struct DomElement : DomNode {
     uint32_t mNodeType;                                                           // 0x0c
@@ -445,7 +448,11 @@ typedef char offset_check_EventMap[(offsetof(WinXHTMLWindowEventMap, mpEventList
 // StyleState view for SetFormControlStyle (no StyleState header exists).
 struct XHTMLStyleStateView {
     uint32_t mHeader[3];
-    uint32_t mTextStyleData[1];                                                   // +0x0c
+    uint32_t mTextStyleData[0x280 / 4];                                           // +0x0c
+    uint32_t mForegroundColor;                                                    // +0x28c
+    uint32_t mColorPad[0x2c / 4];                                                 // +0x290
+    uint32_t mBackgroundColor;                                                    // +0x2bc
+    uint32_t mFillColor;                                                          // +0x2c0
 };
 
 static inline WinXHTMLRetail* RetailView(EA::UTFWinExtras::WinXHTML* self) {
@@ -821,7 +828,6 @@ void EA::UTFWinExtras::WinXHTML::DestroyFormControl(EA::XHTML::DOM::FormControl*
 // @ 0x009937a0
 void EA::UTFWinExtras::WinXHTML::SetFormControlStyle(EA::XHTML::DOM::FormControl* formControl, EA::XHTML::Style::StyleState& styleState)
 {
-    WinXHTMLRetail* state = RetailView(this);
     DomFormControl* fc = AsFormControl(formControl);
     EA::COM::IUnknown32* ctl = fc->mpControlObj;
     if (!ctl)
@@ -829,31 +835,28 @@ void EA::UTFWinExtras::WinXHTML::SetFormControlStyle(EA::XHTML::DOM::FormControl
     WindowIface* win = static_cast<WindowIface*>(ctl->AsInterface(ToIID(kIWindowIID)));
     if (!win)
         return;
+    XHTMLStyleStateView* ss = static_cast<XHTMLStyleStateView*>(static_cast<void*>(&styleState));
     TextStyleManager* mgr = Text_GetStyleManager(1);
     if (mgr) {
-        XHTMLStyleStateView* ss = static_cast<XHTMLStyleStateView*>(static_cast<void*>(&styleState));
         unsigned int key = mgr->AddStyle(-2, ss->mTextStyleData);
         win->SetTextStyle(key);
         EA::UTFWinControls::IWinGrid* grid = static_cast<EA::UTFWinControls::IWinGrid*>(win->AsInterface(kIWinGridIID));
         if (grid)
             grid->SetDefaultTextStyle(key);
     }
-    uint32_t fgColor = state->mPage.mSelectableCount;
-    uint32_t bgColor = state->mPage.mSelectionStart;
-    uint32_t fillColor = state->mPage.mSelectionEnd;
     EA::UTFWinControls::IWinButton* btn = static_cast<EA::UTFWinControls::IWinButton*>(win->AsInterface(kIWinButtonIID));
     if (btn) {
-        btn->SetButtonCaptionColor(0, fgColor);
+        btn->SetButtonCaptionColor(0, ss->mForegroundColor);
     } else {
         ComboBoxIface* combo = static_cast<ComboBoxIface*>(win->AsInterface(kIWinComboBoxIID));
         if (combo) {
-            combo->SetColor(0, fgColor);
-            combo->SetColor(1, bgColor);
+            combo->SetColor(0, ss->mForegroundColor);
+            combo->SetColor(1, ss->mBackgroundColor);
         } else {
             EA::UTFWinControls::IWinGrid* grid = static_cast<EA::UTFWinControls::IWinGrid*>(win->AsInterface(kIWinGridIID));
             if (grid) {
-                grid->SetDefaultTextColor(fgColor, 0);
-                grid->SetDefaultTextColor(bgColor, 1);
+                grid->SetDefaultTextColor(ss->mForegroundColor, 0);
+                grid->SetDefaultTextColor(ss->mBackgroundColor, 1);
                 grid->SetDefaultTextWrapping(false);
             }
         }
@@ -862,11 +865,11 @@ void EA::UTFWinExtras::WinXHTML::SetFormControlStyle(EA::XHTML::DOM::FormControl
     if (fill) {
         RetailFrameDrawable* frame = static_cast<RetailFrameDrawable*>(fill->AsInterface(ToIID(kFrameDrawableIID)));
         if (frame) {
-            frame->mFillColor = fillColor;
+            frame->mFillColor = ss->mFillColor;
             return;
         }
     }
-    win->SetFillColor(fillColor);
+    win->SetFillColor(ss->mFillColor);
 }
 
 // @ 0x00993b70
@@ -1619,13 +1622,66 @@ void EA::UTFWinExtras::WinXHTML::SetFormControlValue(EA::XHTML::DOM::FormControl
 void EA::UTFWinExtras::WinXHTML::GetFormControlValue(EA::XHTML::DOM::FormControl* formControl, eastl::basic_string<wchar_t, eastl::allocator>& out)
 {
     DomFormControl* fc = AsFormControl(formControl);
-    if (!fc || !fc->mpControlObj)
+    EA::COM::IUnknown32* pCtrl = fc->mpControlObj;
+    if (!pCtrl)
         return;
-    void* win = fc->mpControlObj->AsInterface(ToIID(kIWindowIID));
+    WindowIface* win = static_cast<WindowIface*>(pCtrl->AsInterface(ToIID(kIWindowIID)));
     if (!win)
         return;
-    (void)out;
-    // incomplete
+
+    if (!out.empty()) {
+        *out.mpBegin = 0;
+        out.mpEnd = out.mpBegin;
+    }
+
+    int type = fc->mElementType;
+    if (type == kDomElementInput) {
+        const wchar_t* pType = fc->GetAttrValue(gAttrType);
+        if (_wcsicmp(pType, gValCheckbox) == 0 || _wcsicmp(pType, gValRadio) == 0) {
+            EA::UTFWinControls::IWinButton* pButton = static_cast<EA::UTFWinControls::IWinButton*>(win->AsInterface(ToIID(kIWinButtonIID)));
+            const wchar_t* pValue = fc->GetAttrValue(gAttrValue);
+            bool selected = (pButton->GetButtonState() & 4) != 0;
+            if (selected && pValue != 0)
+                out.assign(pValue);
+            return;
+        }
+    } else if (type == kDomElementSelect) {
+        int selIndex = -1;
+        ComboBoxIface* pCombo = static_cast<ComboBoxIface*>(win->AsInterface(ToIID(kIWinComboBoxIID)));
+        if (pCombo) {
+            selIndex = pCombo->GetCurrentSelection();
+        } else {
+            EA::UTFWinControls::IWinGrid* pGrid = static_cast<EA::UTFWinControls::IWinGrid*>(win->AsInterface(ToIID(kIWinGridIID)));
+            if (pGrid) {
+                int col, row;
+                if (pGrid->GetSelection(col, row))
+                    selIndex = row;
+            }
+        }
+        if (selIndex != -1) {
+            int nRow = 0;
+            for (DomNodeList::Iter it = fc->mChildNodes.begin(); it != fc->mChildNodes.end(); ++it) {
+                DomNode* pNode = it.mpNode;
+                if (pNode->Type() == kDomNodeTypeElement && static_cast<DomElement*>(pNode)->mElementType == kDomElementOption) {
+                    if (nRow == selIndex) {
+                        const wchar_t* pOptValue = static_cast<DomElement*>(pNode)->GetAttrValue(gAttrValue);
+                        if (pOptValue)
+                            out.assign(pOptValue);
+                        else
+                            pNode->GetTextContent(*static_cast<WString16*>(static_cast<void*>(&out)));
+                        return;
+                    }
+                    ++nRow;
+                }
+            }
+        }
+    }
+
+    const wchar_t* pText = win->GetText();
+    const wchar_t* pEnd = pText;
+    while (*pEnd)
+        ++pEnd;
+    out.assign(pText, pText + (size_t)(pEnd - pText));
 }
 
 // @ 0x009960b0

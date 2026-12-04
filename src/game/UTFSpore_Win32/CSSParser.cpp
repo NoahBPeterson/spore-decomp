@@ -315,6 +315,14 @@ class SelectorList {
     }
 };
 
+#pragma pointers_to_members(full_generality, virtual_inheritance)
+class StyleState;
+struct _StyleStatePMFAnchor { void (StyleState::*m)(Length); };
+typedef char _StyleStatePMFCheck[sizeof(void (StyleState::*)(Length)) == 16 ? 1 : -1];
+class Property;
+template <class T>
+Property* CreatePropertyFunc(cStackAllocator* pAllocator, void (StyleState::*pSetter)(T), T arg);
+
 class StyleState {
  public:
     void SetFontFamilies(const wchar_t** names, int count);                   // 0x008f26b0
@@ -390,10 +398,15 @@ class Property {
  public:
     void* mpVtable;             // +0x00
     Property* mpNext;           // +0x04
-    PropertySetter mSetter;     // +0x08
-    int mAdj;                   // +0x0c
-    int mVBaseOff;              // +0x10
-    int mVDispOff;              // +0x14
+    union {
+        void (StyleState::*mpFnFontFamilies)(const wchar_t**, int);
+        struct {
+            PropertySetter mSetter;     // +0x08
+            int mAdj;                   // +0x0c
+            int mVBaseOff;              // +0x10
+            int mVDispOff;              // +0x14
+        };
+    };
 };
 
 class PropertyList {
@@ -459,6 +472,14 @@ struct PropFunc_UintEdge : public Property {
 };
 
 struct PropFunc_FontFamily : public Property {
+    PropFunc_FontFamily(void (StyleState::*fn)(const wchar_t**, int))
+    {
+        mpFnFontFamilies = fn;
+        mpNext = 0;
+        mpVtable = gFontFamilyVtable;
+        mCount = 0;
+    }
+
     wchar_t* mNames[8];         // +0x18
     int mCount;                 // +0x38
 
@@ -474,9 +495,6 @@ struct PropCtx {
     PropCtx(void* fn, int adj, int vbase, int vdisp)
         : mpFn(fn), mAdj(adj), mVBaseOff(vbase), mVDispOff(vdisp) {}
 };
-
-template <class T>
-Property* CreatePropertyFunc(cStackAllocator* pAllocator, void (StyleState::*pSetter)(T), T arg);
 
 Property* CreatePropertyFunc_0(cStackAllocator* pool, void* setter, int adj,
                                int vbase, int vdisp);                         // 0x008f2550
@@ -510,19 +528,26 @@ struct CSSTokenReader {
     bool    CopyWideLine(const wchar_t* src, wchar_t* dst, unsigned int maxLen); // 0x008f2d10
     wchar_t NextChar();                                                       // 0x008f2fe0
     bool    MatchChar(unsigned int c);                                        // 0x008f3000
+    template <class T> bool MatchChar(T c);                                   // 0x008f3000
     bool    MatchAscii(const char* s);                                        // 0x008f3480
+    template <int> bool MatchAscii(const char* s);                            // 0x008f3480
     bool    MatchWide(const wchar_t* s);                                      // 0x008f34d0
     int     SkipToSemicolonOrBrace();                                         // 0x008f35d0
-    int     SkipUntilWide(const wchar_t* pred);                               // 0x008f3640
+    template <class Pred>
+    int     SkipToSemicolonOrBrace(const Pred& pred);                         // 0x008f35d0
+    bool    SkipUntilWide(const wchar_t* pred);                               // 0x008f3640
     void    SkipLine();                                                       // 0x008f36c0
-    int     SkipUntilAscii(const char* pred);                                 // 0x008f3710
+    __declspec(noinline) bool SkipUntilAscii(const char* pred);               // 0x008f3710
     char    SkipWhitespace();                                                 // 0x008f3830
     __declspec(noinline) void* Init(wchar_t* s);                              // 0x008f38b0
     char    MatchCharPush(int c);                                             // 0x008f39e0
     char    MatchDigitPush(int);                                              // 0x008f3a10
     void    MatchDigitsPush(int);                                             // 0x008f3a40
+    char    MatchDigitPushPred(const Once&);                                  // 0x008f3a10
+    void    MatchDigitsPushPred(const Once&);                                 // 0x008f3a40
     __declspec(noinline) char MatchEscape();                                  // 0x008f3a80
-    int     MatchString(int c);                                               // 0x008f3d20
+    char    MatchIdent();                                                     // 0x008f3c40
+    template <class T> char MatchString(T c);                                 // 0x008f3d20
 };
 
 class CSSParser {
@@ -536,7 +561,7 @@ class CSSParser {
                                      void* setter, int adj, int vbase, int vdisp); // 0x008f31f0
     bool     SetEdgePropertiesUint(Property** list, unsigned int* values, int mode,
                                    void* setter, int adj, int vbase, int vdisp); // 0x008f32d0
-    __declspec(noinline) void Advance();                                      // 0x008f3d90
+    __declspec(noinline) bool Advance();                                      // 0x008f3d90
     __declspec(noinline) char SkipSpace();                                    // 0x008f4290
     __declspec(noinline) void SkipDeclaration();                              // 0x008f42d0
     void     SkipBlock();                                                     // 0x008f4320
@@ -696,23 +721,26 @@ void PropFunc_Int::ApplyVirtual(char* pTarget)
 // @ 0x008f25f0
 Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp, int arg)
 {
-    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x20 < 0) {
-        if (!pool->AllocateNewBlockBool(0x20))
-            return 0;
+    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x20 >= 0 || pool->AllocateNewBlockBool(0x20)) {
+        PropFunc_Int* node = static_cast<PropFunc_Int*>(static_cast<void*>(pool->mpCurrentObjectBegin));
+        pool->mpCurrentObjectBegin = pool->mpCurrentObjectBegin + 0x20;
+        pool->mpCurrentObjectEnd = pool->mpCurrentObjectBegin;
+        if (node != 0) {
+            node->mpNext = 0;
+            node->mpVtable = gPropFuncURLVtable;
+            _ReadWriteBarrier();
+            node->mSetter.mpRaw = setter;
+            _ReadWriteBarrier();
+            node->mAdj = adj;
+            _ReadWriteBarrier();
+            node->mVBaseOff = vbase;
+            _ReadWriteBarrier();
+            node->mVDispOff = vdisp;
+            node->mValue = arg;
+            return node;
+        }
     }
-    PropFunc_Int* node = static_cast<PropFunc_Int*>(static_cast<void*>(pool->mpCurrentObjectBegin));
-    pool->mpCurrentObjectBegin = pool->mpCurrentObjectBegin + 0x20;
-    pool->mpCurrentObjectEnd = pool->mpCurrentObjectBegin;
-    if (!node)
-        return 0;
-    node->mpNext = 0;
-    node->mpVtable = gPropFuncURLVtable;
-    node->mSetter.mpRaw = setter;
-    node->mAdj = adj;
-    node->mVBaseOff = vbase;
-    node->mVDispOff = vdisp;
-    node->mValue = arg;
-    return node;
+    return 0;
 }
 
 // @ 0x008f2660
@@ -1318,27 +1346,32 @@ int CSSTokenReader::SkipToSemicolonOrBrace()
 }
 
 // @ 0x008f3640
-int CSSTokenReader::SkipUntilWide(const wchar_t* pred)
+bool CSSTokenReader::SkipUntilWide(const wchar_t* pred)
 {
-    for (;;) {
-        if (MatchWide(pred)) return 1;
-        wchar_t* p = mpScanPos;
-        wchar_t* e = mpScanEnd;
-        if (e <= p) return 0;
-        if (*p == L'\r') {
-            wchar_t* q = p + 1;
-            mpScanPos = q;
-            if (q < e && *q == L'\n') mpScanPos = p + 2;
-            mCurrentLine = mCurrentLine + 1;
+    bool done = false;
+    do {
+        if (MatchWide(pred))
+            return true;
+        if (mpScanPos < mpScanEnd && *mpScanPos == L'\r') {
+            ++mpScanPos;
+            if (mpScanPos < mpScanEnd && *mpScanPos == L'\n')
+                ++mpScanPos;
+            ++mCurrentLine;
             mpLineBegin = mpScanPos;
-        } else if (*p == L'\n') {
-            mCurrentLine = mCurrentLine + 1;
-            mpScanPos = p + 1;
-            mpLineBegin = p + 1;
+        } else if (mpScanPos < mpScanEnd && *mpScanPos == L'\n') {
+            wchar_t* p = mpScanPos;
+            p = p + 1;
+            ++mCurrentLine;
+            mpScanPos = p;
+            _ReadWriteBarrier();
+            mpLineBegin = p;
+        } else if (mpScanPos < mpScanEnd) {
+            ++mpScanPos;
         } else {
-            mpScanPos = p + 1;
+            return false;
         }
-    }
+    } while (!done);
+    return false;
 }
 
 // @ 0x008f36c0
@@ -1366,27 +1399,32 @@ void CSSTokenReader::SkipLine()
 }
 
 // @ 0x008f3710
-int CSSTokenReader::SkipUntilAscii(const char* pred)
+bool CSSTokenReader::SkipUntilAscii(const char* pred)
 {
-    for (;;) {
-        if (MatchAscii(pred)) return 1;
-        wchar_t* p = mpScanPos;
-        wchar_t* e = mpScanEnd;
-        if (e <= p) return 0;
-        if (*p == L'\r') {
-            wchar_t* q = p + 1;
-            mpScanPos = q;
-            if (q < e && *q == L'\n') mpScanPos = p + 2;
-            mCurrentLine = mCurrentLine + 1;
+    bool done = false;
+    do {
+        if (MatchAscii(pred))
+            return true;
+        if (mpScanPos < mpScanEnd && *mpScanPos == L'\r') {
+            ++mpScanPos;
+            if (mpScanPos < mpScanEnd && *mpScanPos == L'\n')
+                ++mpScanPos;
+            ++mCurrentLine;
             mpLineBegin = mpScanPos;
-        } else if (*p == L'\n') {
-            mCurrentLine = mCurrentLine + 1;
-            mpScanPos = p + 1;
-            mpLineBegin = p + 1;
+        } else if (mpScanPos < mpScanEnd && *mpScanPos == L'\n') {
+            wchar_t* p = mpScanPos;
+            p = p + 1;
+            ++mCurrentLine;
+            mpScanPos = p;
+            _ReadWriteBarrier();
+            mpLineBegin = p;
+        } else if (mpScanPos < mpScanEnd) {
+            ++mpScanPos;
         } else {
-            mpScanPos = p + 1;
+            return false;
         }
-    }
+    } while (!done);
+    return false;
 }
 
 // @ 0x008f3790
@@ -1401,26 +1439,22 @@ char CSSTokenReader::SkipWhitespace()
 {
     char any = 0;
     for (;;) {
-        wchar_t* p = mpScanPos;
-        wchar_t* e = mpScanEnd;
-        if (e <= p) return any;
-        if (*p == L'\r') {
-            wchar_t* q = p + 1;
-            mpScanPos = q;
-            if (q < e && *q == L'\n') mpScanPos = p + 2;
-            mCurrentLine = mCurrentLine + 1;
+        if (mpScanPos < mpScanEnd && *mpScanPos == L'\r') {
+            mpScanPos += 1;
+            if (mpScanPos < mpScanEnd && *mpScanPos == L'\n')
+                mpScanPos += 1;
+            mCurrentLine += 1;
             mpLineBegin = mpScanPos;
-            any = 1;
-        } else if (*p == L'\n') {
-            mCurrentLine = mCurrentLine + 1;
-            mpScanPos = p + 1;
-            mpLineBegin = p + 1;
-            any = 1;
+        } else if (mpScanPos < mpScanEnd && *mpScanPos == L'\n') {
+            mpScanPos += 1;
+            mCurrentLine += 1;
+            mpLineBegin = mpScanPos;
+        } else if (mpScanPos < mpScanEnd && iswctype(*mpScanPos, 8)) {
+            mpScanPos += 1;
         } else {
-            if (iswctype(*p, 8) == 0) return any;
-            mpScanPos = p + 1;
-            any = 1;
+            return any;
         }
+        any = 1;
     }
 }
 
@@ -1558,7 +1592,8 @@ int PeekToken(CSSParser* self, int unused)
 }
 
 // @ 0x008f3d20
-int CSSTokenReader::MatchString(int c)
+template <class T>
+char CSSTokenReader::MatchString(T c)
 {
     mMatchText.Empty();
     wchar_t term = static_cast<wchar_t>(c);
@@ -1577,11 +1612,184 @@ int CSSTokenReader::MatchString(int c)
 }
 
 // @ 0x008f3d90
-void CSSParser::Advance()
+bool CSSParser::Advance()
 {
-    volatile int& token = mToken;
-    token = token;
-    OpaqueAdvance(this);
+    static Once digitPred;
+    if (mReader.mpScanPos >= mReader.mpScanEnd) {
+        mToken = 0;
+        return false;
+    }
+    if (mReader.SkipWhitespace()
+        || (mReader.MatchAscii<0>("//") && (mReader.SkipLine(), true))
+        || (mReader.MatchAscii<0>("/*") && (mReader.SkipUntilAscii("*/"), true)))
+    {
+        for (;;) {
+            if (mReader.SkipWhitespace())
+                continue;
+            if (mReader.MatchAscii<0>("//")) {
+                mReader.SkipLine();
+                continue;
+            }
+            if (mReader.MatchAscii<0>("/*")) {
+                mReader.SkipUntilAscii("*/");
+                continue;
+            }
+            break;
+        }
+        mToken = TokenWS;
+        return true;
+    }
+
+    mReader.mMatchText.Empty();
+    mTokenPos = mReader.mpScanPos;
+    mTokenLine = mReader.mCurrentLine;
+    mTokenLineStart = mReader.mpLineBegin;
+
+    if (mReader.MatchIdent()) {
+        mToken = TokenIdent;
+        return true;
+    }
+    if (mReader.MatchCharPush(L'-') || mReader.MatchDigitPushPred(digitPred)) {
+        mReader.MatchDigitsPushPred(digitPred);
+        if (mReader.MatchCharPush(L'.'))
+            mReader.MatchDigitsPushPred(digitPred);
+        mToken = TokenNumber;
+        return true;
+    }
+    if (mReader.MatchChar(L'"')) {
+        if (mReader.MatchString(L'"')) {
+            mToken = TokenString;
+            return true;
+        }
+        ErrorCode(0x23b0001);
+        mToken = 1;
+    }
+    if (mReader.MatchChar(L'\'')) {
+        if (mReader.MatchString(L'\'')) {
+            mToken = TokenString;
+            return true;
+        }
+        ErrorCode(0x23b0001);
+        mToken = 1;
+    }
+
+    unsigned int ch = mReader.NextChar();
+    if (iswctype(ch, 0x157) != 0) {
+        switch (static_cast<wchar_t>(ch)) {
+        case L'#':
+            mToken = TokenPound;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L'@':
+            mToken = TokenAt;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L'!':
+            mToken = 8;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L':':
+            mToken = TokenColon;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L';':
+            mToken = TokenSemicolon;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L'(':
+            mToken = TokenOpenParen;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L')':
+            mToken = 0xc;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L'{':
+            mToken = 0xd;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L'}':
+            mToken = 0xe;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L'[':
+            mToken = TokenOpenBracket;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L']':
+            mToken = TokenCloseBracket;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L'.':
+            mReader.mMatchText.push_back(ch);
+            if (mReader.MatchDigitPushPred(digitPred)) {
+                mReader.MatchDigitsPushPred(digitPred);
+                mToken = TokenNumber;
+                return true;
+            }
+            mToken = TokenDot;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L',':
+            mToken = TokenComma;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L'+':
+            mReader.mMatchText.push_back(ch);
+            if (mReader.MatchDigitPushPred(digitPred)) {
+                mReader.MatchDigitsPushPred(digitPred);
+                if (mReader.MatchCharPush(L'.'))
+                    mReader.MatchDigitsPushPred(digitPred);
+                mToken = TokenNumber;
+                return true;
+            }
+            mToken = 0x14;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L'*':
+            mToken = TokenStar;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L'/':
+            mToken = 0x17;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L'%':
+            mToken = TokenPercent;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L'>':
+            mToken = 0x15;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L'=':
+            mToken = TokenEquals;
+            mReader.mMatchText.push_back(ch);
+            return true;
+        case L'~':
+            if (mReader.MatchCharPush(L'=')) {
+                mToken = TokenIncludes;
+                mReader.mMatchText.push_back(ch);
+                return true;
+            }
+            break;
+        case L'|':
+            if (mReader.MatchCharPush(L'=')) {
+                mToken = TokenDashMatch;
+                mReader.mMatchText.push_back(ch);
+                return true;
+            }
+            break;
+        }
+
+        ErrorCode(0x23b0000);
+        mReader.mMatchText.push_back(ch);
+        return true;
+    }
+
+    ErrorCode(0x23b0000);
+    mToken = 1;
+    return false;
 }
 
 // @ 0x008f4290
@@ -1601,10 +1809,16 @@ char CSSParser::SkipSpace()
 // @ 0x008f42d0
 void CSSParser::SkipDeclaration()
 {
-    if ((gTokFlag & 1) == 0) gTokFlag = gTokFlag | 1;
-    mReader.SkipToSemicolonOrBrace();
-    wchar_t* p = mReader.mpScanPos;
-    if (p < mReader.mpScanEnd && *p == L';') mReader.mpScanPos = p + 1;
+    static Once pred;
+    CSSTokenReader* r = &mReader;
+    r->SkipToSemicolonOrBrace(pred);
+    wchar_t* p = r->mpScanPos;
+    _ReadWriteBarrier();
+    if (p < r->mpScanEnd) {
+        wchar_t c = L';';
+        _ReadWriteBarrier();
+        if (c == *p) r->mpScanPos = p + 1;
+    }
     SkipSpace();
 }
 
@@ -1650,95 +1864,105 @@ char CSSParser::MatchIdent(const wchar_t* str)
     return 1;
 }
 
+static __forceinline bool MatchReaderChar(CSSTokenReader* r, wchar_t c)
+{
+    wchar_t* p = r->mpScanPos;
+    if (p < r->mpScanEnd && c == *p) {
+        r->mpScanPos = p + 1;
+        return true;
+    }
+    return false;
+}
+
 // @ 0x008f43f0
 bool CSSParser::MatchURL()
 {
     SkipSpace();
-    if (mToken != TokenIdent)
-        return false;
-    if (wcscmp(L"url", mReader.mMatchText.mpBegin) != 0)
-        return false;
-
-    Advance();
-    SkipSpace();
-    if (mToken != TokenOpenParen)
-        return false;
-
-    mReader.SkipWhitespace();
-
-    wchar_t quote = 0;
-    if (mReader.mpScanPos < mReader.mpScanEnd && *mReader.mpScanPos == L'"') {
-        quote = L'"';
-        mReader.mpScanPos += 1;
-    } else if (mReader.mpScanPos < mReader.mpScanEnd && *mReader.mpScanPos == L'\'') {
-        quote = L'\'';
-        mReader.mpScanPos += 1;
-    }
-
-    mReader.mMatchText.Empty();
-
-    if (quote == 0) {
-        while (mReader.mpScanPos < mReader.mpScanEnd) {
-            if (*mReader.mpScanPos == L')') {
-                mReader.mpScanPos += 1;
-                break;
-            }
-            if (!mReader.MatchEscape()) {
-                if (mReader.mpScanPos >= mReader.mpScanEnd || iswctype(*mReader.mpScanPos, 0x157) == 0) {
-                    ErrorCode(0x23b0000);
-                    break;
-                }
-                mReader.mMatchText.push_back(*mReader.mpScanPos);
-                mReader.mpScanPos += 1;
-            }
-        }
-        mReader.mMatchText.trim();
-    } else {
-        while (mReader.mpScanPos < mReader.mpScanEnd) {
-            if (*mReader.mpScanPos == quote) {
-                mReader.mpScanPos += 1;
-                break;
-            }
-            if (!mReader.MatchEscape()) {
-                if (mReader.mpScanPos >= mReader.mpScanEnd || iswctype(*mReader.mpScanPos, 0x157) == 0) {
-                    ErrorCode(0x23b0000);
-                    break;
-                }
-                mReader.mMatchText.push_back(*mReader.mpScanPos);
-                mReader.mpScanPos += 1;
-            }
-        }
-
+    if (mToken == TokenIdent && wcscmp(L"url", mReader.mMatchText.mpBegin) == 0) {
+        Advance();
         SkipSpace();
-        if (mReader.mpScanPos < mReader.mpScanEnd && *mReader.mpScanPos == L')')
-            mReader.mpScanPos += 1;
-        else
-            ErrorCode(0x23b0004);
-    }
+        if (mToken == TokenOpenParen) {
+            CSSTokenReader* r = &mReader;
+            wchar_t quote = 0;
+            r->SkipWhitespace();
 
-    mTokenValue.swap(mReader.mMatchText);
-    Advance();
-    return true;
+            if (MatchReaderChar(r, L'"')) {
+                quote = L'"';
+            } else {
+                wchar_t* const* pLineBegin = &r->mpLineBegin;
+                if (r->mpScanPos < pLineBegin[-1] && L'\'' == *r->mpScanPos) {
+                    quote = L'\'';
+                    r->mpScanPos += 1;
+                }
+            }
+
+            mReader.mMatchText.Empty();
+
+            if (quote != 0) {
+                if (r->mpScanPos < r->mpScanEnd) {
+                    _ReadWriteBarrier();
+                    for (;;) {
+                        if (r->mpScanPos < r->mpScanEnd && quote == *r->mpScanPos) {
+                            r->mpScanPos += 1;
+                            break;
+                        }
+                        bool esc = r->MatchEscape() != 0;
+                        _ReadWriteBarrier();
+                        if (!esc) {
+                            if (r->mpScanPos >= r->mpScanEnd || iswctype(*r->mpScanPos, 0x157) == 0) {
+                                ErrorCode(0x23b0000);
+                                break;
+                            }
+                            r->mMatchText.push_back(*r->mpScanPos);
+                            r->mpScanPos += 1;
+                        }
+                        if (r->mpScanPos >= r->mpScanEnd)
+                            break;
+                    }
+                }
+
+                SkipSpace();
+                if (!MatchReaderChar(r, L')'))
+                    ErrorCode(0x23b0004);
+            } else {
+                _ReadWriteBarrier();
+                while (r->mpScanPos < r->mpScanEnd) {
+                    if (r->mpScanPos < r->mpScanEnd && L')' == *r->mpScanPos) {
+                        r->mpScanPos += 1;
+                        break;
+                    }
+                    bool esc = r->MatchEscape() != 0;
+                    _ReadWriteBarrier();
+                    if (!esc) {
+                        if (r->mpScanPos >= r->mpScanEnd || iswctype(*r->mpScanPos, 0x157) == 0) {
+                            ErrorCode(0x23b0000);
+                            break;
+                        }
+                        r->mMatchText.push_back(*r->mpScanPos);
+                        r->mpScanPos += 1;
+                    }
+                }
+                mReader.mMatchText.trim();
+            }
+
+            mTokenValue.swap(mReader.mMatchText);
+            Advance();
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x008f4600
 bool CSSParser::ParseFontFamily(PropertyList* pList)
 {
-    cStackAllocator* a = mAllocator;
     int count = 0;
-    PropFunc_FontFamily* prop = static_cast<PropFunc_FontFamily*>(a->AllocateBytes(0x40));
-    if (prop != 0) {
-        prop->mSetter.mpRaw = static_cast<void*>(StyleState_SetBackgroundImage);
-        prop->mAdj = 0;
-        prop->mVBaseOff = 0;
-        prop->mpVtable = gFontFamilyVtable;
-        prop->mpNext = 0;
-        prop->mVDispOff = 0;
-        prop->mCount = 0;
-    }
+    PropFunc_FontFamily* prop = new (mAllocator) PropFunc_FontFamily(&StyleState::SetFontFamilies);
 
     for (;;) {
-        if (mToken == TokenIdent || mToken == TokenString) {
+        if (mToken == TokenIdent) {
+            mTokenValue.swap(mReader.mMatchText);
+        } else if (mToken == TokenString) {
             mTokenValue.swap(mReader.mMatchText);
         } else {
             break;
@@ -1930,31 +2154,7 @@ bool CSSParser::ParseSimpleSelector(SelectorList* pList)
 bool CSSParser::ParseBoxHeight(PropertyList* pList)
 {
     Length value(0.0f, Unit_Auto);
-    bool bAuto = false;
-    if (mToken == TokenIdent) {
-        const wchar_t* pAuto = L"auto";
-        const wchar_t* pText = mReader.mMatchText.mpBegin;
-        bool bMismatch = false;
-        wchar_t c;
-        do {
-            c = *pAuto;
-            if (c != *pText) {
-                bMismatch = true;
-                break;
-            }
-            if (c == 0)
-                break;
-            c = pAuto[1];
-            if (c != pText[1]) {
-                bMismatch = true;
-                break;
-            }
-            pAuto += 2;
-            pText += 2;
-        } while (c != 0);
-        bAuto = !bMismatch;
-    }
-    if (bAuto) {
+    if (mToken == TokenIdent && wcscmp(L"auto", mReader.mMatchText.mpBegin) == 0) {
         Advance();
     } else if (!MatchLength(&value)) {
         return false;

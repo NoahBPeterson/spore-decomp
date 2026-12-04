@@ -1,3 +1,8 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Assign@Rec44@@QAEPAU1@PBU1@@Z  009dbfd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Assign@Rec58@@QAEPAU1@PBU1@@Z  009dc050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ??4?$GaitVec@UGaitPosKey@@@@QAEAAU0@ABU0@@Z  009dfda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ??4?$GaitVec@UGaitBndKey@@@@QAEAAU0@ABU0@@Z  009dffe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?AddGait@GaitBlockCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  009e0d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?Build@StepLengthArray@@QAEXPBUBinaryGaitHeader@@@Z  009e1760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ??0GaitKeyEntry@@QAE@ABU0@@Z  009e4120  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

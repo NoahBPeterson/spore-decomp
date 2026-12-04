@@ -28,3 +28,5 @@
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?CalcBendBlendFactor@RetailDynamicsFoot@@QAEMPAURetailGaitParams@@M@Z  009cf740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?MedianFoot@@YAPAURetailDynamicsFoot@@PAU1@00@Z  009ceb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?CalcDeltaRootPosition@RetailDynamicsFoot@@QAEPAV?$Vector4Template@M$0A@@fpu@math@rw@@PAV2345@PAXV2345@@Z  009cfa90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?SmoothStep5@@YAMMMMMM@Z  009cdbe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?A4d0@Anim@@QAEXM@Z  009db4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

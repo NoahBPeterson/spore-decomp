@@ -5,3 +5,5 @@
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?DtorD@SimVec12@@QAEPAXH@Z  00f8fbd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?DtorJ@GmeListV3@@QAEPAXH@Z  00f8fc30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?Resize08@EastlVec@@QAEXI@Z  00f8fd40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?TestEffect@CubeOwner@@QAEMPBM@Z  00f70660  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?QueryA@CCubeQuery@@QAEMPBV?$Vector4Template@M$0A@@fpu@math@rw@@@Z  00f708d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

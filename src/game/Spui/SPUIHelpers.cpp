@@ -642,6 +642,11 @@ struct CbProc {
     char Invoke(void* a, void* b);
 };
 
+struct Mat4 {
+    void Scale(const float* v);                                     // 0x0095ea30
+    void Translate(const float* v);                                 // 0x0095e890
+};
+
 struct Xform {
     void* vt0;                                                      // +0x00
     void* vt1;                                                      // +0x04
@@ -652,6 +657,7 @@ struct Xform {
     float mScaleY;                                                  // +0x18
     F4    mRotation;                                                // +0x1c..+0x28
 
+    void ApplyWindowRotation(void* a, void* b);
     void Update(void* a, void* b);
 };
 
@@ -1620,27 +1626,32 @@ IWin* CreateDefaultTextWindow(IWin* parent)
     WinTextObj* txt = mem ? mem->UI_WinText_WinText() : 0;
     cButtonWin* btn = txt ? &txt->mText : 0;
     IWin* esi = btn->ToWindow();
-    if (esi == 0) return esi;
-    esi->SetCommandID(0);
-    esi->SetControlID(0);
-    Vec4 r;
-    r.x = 0; r.y = 0;
-    r.z = kDefaultWindowSize; r.w = kDefaultWindowSize;
-    esi->SetArea(&r);
-    esi->SetShadeColor(-1);
-    esi->SetFillColor(0xffffff);
-    esi->SetFlag(1, 1);
-    esi->SetFlag(0x10, 0);
-    esi->SetFlag(2, 1);
-    if (parent != 0) {
-        Vec4* a = parent->GetRealArea();
+    if (esi != 0) {
+        esi->SetCommandID(0);
+        esi->SetControlID(0);
+        Vec4 r;
         r.x = 0; r.y = 0;
-        r.z = a->z - a->x;
-        r.w = a->w - a->y;
+        r.z = kDefaultWindowSize; r.w = kDefaultWindowSize;
         esi->SetArea(&r);
-        parent->AddWindow(esi);
+        esi->SetShadeColor(-1);
+        esi->SetFillColor(0xffffff);
+        esi->SetFlag(1, 1);
+        esi->SetFlag(0x10, 0);
+        esi->SetFlag(2, 1);
+        if (parent != 0) {
+            Vec4* a = parent->GetRealArea();
+            float x0 = a->x;
+            float y0 = a->y;
+            float x1 = a->z;
+            float y1 = a->w;
+            r.x = 0; r.y = 0;
+            r.z = x1 - x0;
+            r.w = y1 - y0;
+            esi->SetArea(&r);
+            parent->AddWindow(esi);
+        }
+        esi->Invalidate();
     }
-    esi->Invalidate();
     return esi;
 }
 
@@ -2135,13 +2146,12 @@ void CreateImageFromKeyIds(unsigned type, unsigned group, unsigned instance, voi
 // @ 0x00807880
 IWin* CreateImageWindow(const Key* key, float x, float y, IWin* parent)
 {
-    Key reqKey;
     IWin* win = 0;
     void* imgRaw = 0;
-    reqKey.mInstance = key->mInstance;
-    reqKey.mType = 0x2f7d0004u;
-    reqKey.mGroup = key->mGroup;
-    CreateImageFromResource(&reqKey, &imgRaw, 0, 0xffffffff, 0xffffffff);
+    {
+        Key reqKey(key->mInstance, 0x2f7d0004u, key->mGroup);
+        CreateImageFromResource(&reqKey, &imgRaw, 0, 0xffffffff, 0xffffffff);
+    }
     if (imgRaw != 0) {
         void* alloc = GetUIAllocator();
         ImgDrawObj* mem = static_cast<ImgDrawObj*>(AllocUIObject(0x50, 4, "UI/ImageDrawable", alloc));
@@ -2152,19 +2162,19 @@ IWin* CreateImageWindow(const Key* key, float x, float y, IWin* parent)
                 d->mDrawable.SetImage(static_cast<Image*>(imgRaw));
                 void* wa = GetUIAllocator();
                 WindowObj* wm = static_cast<WindowObj*>(AllocUIObject(0x20c, 4, "UI/Window", wa));
-                if (wm != 0) {
-                    WindowObj* o = wm->UI_Window_Window();
-                    if (o != 0) win = &o->mWin;
-                }
+                WindowObj* o;
+                win = (wm != 0 && (o = wm->UI_Window_Window()) != 0) ? &o->mWin : 0;
                 if (win != 0) {
                     win->SetCommandID(0);
                     win->SetControlID(0);
                     ImageMetrics* metrics = static_cast<ImageMetrics*>(imgRaw);
+                    int b = metrics->mHeight;
+                    int a = metrics->mWidth;
                     Vec4 area;
                     area.x = 0.0f;
                     area.y = 0.0f;
-                    area.z = metrics->mWidth;
-                    area.w = metrics->mHeight;
+                    area.z = static_cast<float>(a);
+                    area.w = static_cast<float>(b);
                     win->SetArea(&area);
                     win->SetLocation(x, y);
                     win->SetShadeColor(-1);
@@ -2334,23 +2344,23 @@ char __stdcall InvalidateWindowAndTransform(IWin* w)
 }
 
 // @ 0x00807f50
-void __fastcall ApplyWindowRotation(Xform* self, int dummy, void* a, void* b)
+void Xform::ApplyWindowRotation(void* a, void* b)
 {
     (void)a;
     int count = 0;
     unsigned mode = 0;
-    if (AbsF(self->mRotation.x) > 1.1920929e-07f) { count = 1; }
-    if (AbsF(self->mRotation.y) > 1.1920929e-07f) { count++; mode = 1; }
-    if (AbsF(self->mRotation.z) > 1.1920929e-07f) { count++; mode = 2; }
+    if (AbsF(mRotation.x) > 1.1920929e-07f) { count = 1; }
+    if (AbsF(mRotation.y) > 1.1920929e-07f) { count++; mode = 1; }
+    if (AbsF(mRotation.z) > 1.1920929e-07f) { count++; mode = 2; }
     if (count > 1) mode = 3;
     if (count != 0) {
         switch (mode) {
-        case 0: Mat4RotateX(b, 0, self->mRotation.w); return;
-        case 1: Mat4RotateY(b, 0, self->mRotation.w); return;
-        case 2: Mat4RotateZ(b, 0, self->mRotation.w); return;
+        case 0: Mat4RotateX(b, 0, mRotation.w); return;
+        case 1: Mat4RotateY(b, 0, mRotation.w); return;
+        case 2: Mat4RotateZ(b, 0, mRotation.w); return;
         case 3: {
-            float v[3] = { self->mRotation.x, self->mRotation.y, self->mRotation.z };
-            Mat4RotateAxisAngle(b, 0, v, self->mRotation.w * 0.017453292f);
+            float v[3] = { mRotation.x, mRotation.y, mRotation.z };
+            Mat4RotateAxisAngle(b, 0, v, mRotation.w * 0.017453292f);
         }
         }
     }
@@ -2361,15 +2371,15 @@ void Xform::Update(void* a, void* b)
 {
     if (mScaleX != 1.0f || mScaleY != 1.0f) {
         float v[3] = { mScaleX, mScaleY, 1.0f };
-        Mat4Scale(b, 0, v);
+        static_cast<Mat4*>(b)->Scale(v);
     }
     if (mRotation.x != kIdentityQuat.x || mRotation.y != kIdentityQuat.y ||
         mRotation.z != kIdentityQuat.z || mRotation.w != kIdentityQuat.w) {
-        ApplyWindowRotation(this, 0, a, b);
+        ApplyWindowRotation(a, b);
     }
     if (mOffsetX != 0.0f || mOffsetY != 0.0f) {
         float v[3] = { mOffsetX, mOffsetY, 1.0f };
-        Mat4Translate(b, 0, v);
+        static_cast<Mat4*>(b)->Translate(v);
     }
 }
 
@@ -2558,7 +2568,7 @@ void ShutdownAlloc()
 }
 
 // @ 0x008087f0
-void ComputeBoundingScreenRect(float* out, IWin* w, char useChildren)
+__declspec(noinline) void ComputeBoundingScreenRect(float* out, IWin* w, char useChildren)
 {
     if (useChildren != 0) {
         float r[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
@@ -2569,12 +2579,15 @@ void ComputeBoundingScreenRect(float* out, IWin* w, char useChildren)
         out[3] = r[3];
     } else {
         Vec4* p = w->GetArea();
-        float a0 = p->x, a1 = p->y, a2 = p->z, a3 = p->w;
+        float a[4];
+        a[0] = p->x;
+        a[1] = p->y;
+        a[2] = p->z;
+        a[3] = p->w;
         Pt q0;
-        w->ToScreen(&q0, Pt());
-        Pt in(a2 - a0, a3 - a1);
+        w->ToScreen(&q0, Pt(0.0f, 0.0f));
         Pt q1;
-        w->ToScreen(&q1, in);
+        w->ToScreen(&q1, Pt(a[2] - a[0], a[3] - a[1]));
         out[0] = q0.x;
         out[1] = q0.y;
         out[2] = q1.x;
@@ -2973,6 +2986,7 @@ float cPropLayout::MeasureOverflow()
     unsigned count = mKids.mpEnd - mKids.mpBegin;
     if (0 < count) {
         do {
+            _ReadWriteBarrier();
             IWin* w = mKids.mpBegin[i];
             if (w) {
                 w->AddRef();
@@ -2982,23 +2996,24 @@ float cPropLayout::MeasureOverflow()
                     GetWindowArea(&area, w);
                     int sid = w->GetStyleId();
                     cPropStyle* st = GetStyleManager(1)->GetStyle(sid, 0);
-                    if (st->mMode == 2) {
-                        st->mMode = 0;
-                        RectF tr;
-                        t->Measure(&tr, 0, 1);
-                        st->mMode = 2;
-                        float tw = tr.r - tr.l;
-                        float aw = area.r - area.l;
-                        if (!(aw >= tw)) {
-                            float f = (tw - aw) + 8.0f;
-                            if (best < f) best = f;
-                        }
+                    if (st->mMode != 2) {
+                        w->Release();
+                        continue;
+                    }
+                    st->mMode = 0;
+                    RectF tr;
+                    t->Measure(&tr, 0, 1);
+                    st->mMode = 2;
+                    float tw = tr.r - tr.l;
+                    float aw = area.r - area.l;
+                    if (!(aw >= tw)) {
+                        float f = (tw - aw) + 8.0f;
+                        if (best < f) best = f;
                     }
                 }
                 w->Release();
             }
-            i++;
-        } while (i < static_cast<unsigned>(mKids.mpEnd - mKids.mpBegin));
+        } while (++i < static_cast<unsigned>(mKids.mpEnd - mKids.mpBegin));
     }
     return best;
 }
@@ -3131,61 +3146,67 @@ SFV::SFV()
 // @ 0x0082a140
 bool SFV::Create(int a, bool b, unsigned c)
 {
+    cSPUILayout* layout = mLayout;
     Key key;
     key.mInstance = a;
     key.mType = 0x510a95b;
     key.mGroup = 0x40464100;
-    if (!mLayout->Init(key, true, 0)) return b;
+    if (layout->Init(key, true, 0)) {
+        m10 = LayoutFindObjT1(mLayout, 0x4ab5e60, false);
+        m14 = LayoutFindObjT1(mLayout, 0x4ab5e50, true);
+        m18 = LayoutFindObjT1(mLayout, 0x580a910, true);
+        m1c = LayoutFindObjT1(mLayout, 0x4ab5e70, true);
+        m20 = m1c.mpObject ? static_cast<ScrollBar*>(m1c.mpObject->m3(0x2ef0c885)) : 0;
 
-    m10 = LayoutFindObjT1(mLayout, 0x4ab5e60, false);
-    m14 = LayoutFindObjT1(mLayout, 0x4ab5e50, true);
-    m18 = LayoutFindObjT1(mLayout, 0x580a910, true);
-    m1c = LayoutFindObjT1(mLayout, 0x4ab5e70, true);
-    m20 = m1c.mpObject ? static_cast<ScrollBar*>(m1c.mpObject->m3(0x2ef0c885)) : 0;
+        if (!m10.mpObject || !m14.mpObject || !m18.mpObject || !m1c.mpObject || !m20.mpObject) {
+            mLayout->Shutdown(true);
+        } else {
+            m20.mpObject->m9(0, 0);
 
-    if (!m10.mpObject || !m14.mpObject || !m18.mpObject || !m1c.mpObject || !m20.mpObject) {
-        mLayout->Shutdown(true);
-        return b;
+            Rect* p14 = m14.mpObject->m14();
+            Rect client;
+            client.left = p14->left;
+            client.top = p14->top;
+            client.right = p14->right;
+            client.bottom = p14->bottom;
+
+            Rect* p1c_ptr = m1c.mpObject->m14();
+            Rect r1c;
+            r1c.left = p1c_ptr->left;
+            r1c.top = p1c_ptr->top;
+            r1c.right = p1c_ptr->right;
+            r1c.bottom = p1c_ptr->bottom;
+
+            Rect view;
+            view.left = 0.0f;
+            view.top = 0.0f;
+            view.right = client.right - client.left;
+            view.bottom = client.bottom - client.top;
+            m18.mpObject->m27(&view);
+
+            m28 = client.left;
+            m2c = client.top;
+
+            Rect* p10 = m10.mpObject->m14();
+            m34 = (p10->bottom - p10->top) - client.bottom;
+            p10 = m10.mpObject->m14();
+            m30 = (p10->right - p10->left) - r1c.right;
+            m38 = r1c.left - client.right;
+            m3c = 0;
+            m40 = 0;
+
+            m10.mpObject->m43(0);
+            m14.mpObject->m43(0);
+            m18.mpObject->m43(0);
+
+            mLayout->SetParentWin(0, false, 0x5b598fa);
+            m44 = b ? 0xc1 : 0x80;
+            m10.mpObject->m65(this);
+            m24 = reinterpret_cast<ScrollHost*>(c);
+            return true;
+        }
     }
-
-    m20.mpObject->m9(0, 0);
-
-    Rect* p14 = m14.mpObject->m14();
-    Rect client;
-    client.left = p14->left;
-    client.top = p14->top;
-    client.right = p14->right;
-    client.bottom = p14->bottom;
-
-    Rect view;
-    view.left = 0.0f;
-    view.top = 0.0f;
-    view.right = client.right - client.left;
-    view.bottom = client.bottom - client.top;
-    m18.mpObject->m27(&view);
-
-    Rect* p1c = m1c.mpObject->m14();
-
-    m28 = client.left;
-    m2c = client.top;
-
-    Rect* p10 = m10.mpObject->m14();
-    m34 = (p10->bottom - p10->top) - client.bottom;
-    p10 = m10.mpObject->m14();
-    m30 = (p10->right - p10->left) - p1c->right;
-    m38 = p1c->left - client.right;
-    m3c = 0;
-    m40 = 0;
-
-    m10.mpObject->m43(0);
-    m14.mpObject->m43(0);
-    m18.mpObject->m43(0);
-
-    mLayout->SetParentWin(0, false, 0x5b598fa);
-    m44 = b ? 0xc1 : 0x80;
-    m10.mpObject->m65(this);
-    m24 = reinterpret_cast<ScrollHost*>(c);
-    return true;
+    return b;
 }
 
 // 0x0082a450: not byte-exact; the byte-exact version is the lifted one in match/slices/s0082a450/s0082a450.cpp

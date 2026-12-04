@@ -14,3 +14,10 @@
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?ToVector4@@YAPAMPAMI@Z  00f885f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?ToVector3@@YAPAMPAMI@Z  00f885b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?Convolve@?$cTerrainMap@M@SP@@QAEXHHHPAMPBMH@Z  00f87d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?GetFaceValue@cFaceMapper@@QAEMPBV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00f6ebe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?GetFloat@cTerrainEffectMapNormal@@QAEMPBM@Z  00f6edc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?Normal@cTerrainEffectMapNormal@@QAE?AV?$Vector3Template@M$0A@@fpu@math@rw@@PBM@Z  00f6efc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?Test16@CubeOwner@@QAEMPBM@Z  00f70250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?QueryC@CCubeQuery@@QAEMPBV?$Vector4Template@M$0A@@fpu@math@rw@@@Z  00f70fa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?DirToTerrainColor@CCubeQuery@@QAEPAV?$Vector4Template@M$0A@@fpu@math@rw@@PAV2345@PBV2345@@Z  00f713e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?SetSize@CubeMapBuffer@@QAEXHH@Z  00f921d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

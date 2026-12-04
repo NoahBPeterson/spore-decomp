@@ -4,3 +4,4 @@
 ../src/game/UTFSpore_Win32/Window.cpp  ?SetSize@WindowAreaLayout@@QAEXMM@Z  0095ff20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?SetPhysicalPosition@WindowAreaLayout@@QAEXMM@Z  0095ff70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?SetPhysicalSize@WindowAreaLayout@@QAEXMM@Z  0095ffd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?OnRebuild@WindowLayout@@UAE_NAAVRenderContext@UTFWin@EA@@@Z  00960310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

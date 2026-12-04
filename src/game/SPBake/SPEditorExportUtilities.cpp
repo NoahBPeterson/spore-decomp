@@ -840,6 +840,7 @@ struct MeshDataRefVec {
 bool FindVertexElements(SP::cMeshData* mesh, int numUsages, int* elementIndices, const int* usages,
                         int a4, const int* componentCounts, int a6); // 0x0071ded0
 
+struct cMeshGroupRefVec;
 namespace {
 
 struct cBlockGeomExporter {
@@ -850,9 +851,12 @@ struct cBlockGeomExporter {
     ExportVector<Vec4F> mBoneWeights;              // +0x50
     ExportVector<SP::tMDUByte4> mBoneIndices;      // +0x64
 
+    cBlockGeomExporter();                          // 0x00464580
+    ~cBlockGeomExporter();                         // 0x00464680
     void BuildBoundingBoxGeometry(cRetailEditorBlock* block); // 0x004655e0
     void Export(nSPSkinner::cExportHelper& helper, cRetailEditorBlock* block,
                 EA::RectT<float>& uvRect, unsigned int id, bool flag); // 0x00464bb0
+    void ExportBakedMeshes(nSPSkinner::cExportHelper* helper, const cMeshGroupRefVec& models); // 0x00466e20
 };
 
 }  // anonymous namespace
@@ -1227,6 +1231,7 @@ struct cMeshGroupRefVec {
     void push_back(const cMeshGroupRef& r);        // 0x0041ef20
     int size() const { return (int)(mpEnd - mpBegin); }
     cMeshGroupObj*& operator[](int i) { return mpBegin[i]; }
+    cMeshGroupObj** end() const { cMeshGroupObj** e = mpEnd; return e; }
 };
 bool DumpZPR(cMeshGroupRefVec models, rw::graphics::Raster* tex, const wchar_t* name); // 0x0046f2a0
 
@@ -1383,7 +1388,7 @@ inline void CopyColorArray(cSPColorRGB* d, const cSPColorRGB* s, int n)
 // ---- Non-manifest helper declarations ----
 struct cMaterialInfoObj {
     uint32_t mBase[3];
-    char kind;                                     // +0x0c
+    unsigned char kind;                            // +0x0c
     char mAlign[3];
     float f10, f14, f18, f1c;
     cMaterialInfoObj();                            // 0x00432cf0
@@ -1498,8 +1503,42 @@ cBoundQueryService* GetBoundQueryService();        // 0x00401010
 // Function implementations (VA order)
 // =========================================================================
 
+union MaterialGroupID {
+    unsigned int mValue;
+    struct {
+        unsigned int mIndex : 8;
+        unsigned int mGroup : 8;
+        unsigned int mType : 8;
+        unsigned int mUnused : 6;
+        unsigned int mKind : 2;
+    };
+};
+__forceinline unsigned int MakeMaterialGroupID(int type, int group)
+{
+    MaterialGroupID id;
+    id.mValue = 0;
+    id.mKind = 1;
+    id.mType = type;
+    id.mGroup = group;
+    return id.mValue;
+}
+struct cVariantGetInt : public EA::Variant {
+    int* GetInt();                                 // 0x0041e990
+};
+static __forceinline void ReadIntProp(SP::cPropertyList* pList, uint32_t propId, int& outLevel)
+{
+    ScratchSlots<1>();
+    if (pList) {
+        const EA::Variant* prop;
+        if (pList->GetProperty(propId, &prop)) {
+            if (prop->mTypeId == EA::Variant::kTypeInt32)
+                outLevel = *((cVariantGetInt*)prop)->GetInt();
+        }
+    }
+}
+
 // @ 0x004604f0
-void BuildCreatureMaterialInfo(cPtrList* out, unsigned id, int tex0, int tex1, int unused, char skipLookup)
+void BuildCreatureMaterialInfo(cPtrList* out, unsigned id, int tex0, int tex1, int unused, bool skipLookup)
 {
     (void)unused;
     cMaterialInfoObj* mi = new ("Editor", 0, 0, 0, 0) cMaterialInfoObj();
@@ -1514,45 +1553,49 @@ void BuildCreatureMaterialInfo(cPtrList* out, unsigned id, int tex0, int tex1, i
     } else {
         int level = 2;
         if (!skipLookup) {
-            cPropListRef list;
-            if (GetPropertyManagerRetail()->GetPropertyList(0x4529f96f, 0x40626200, list.Reset())) {
-                const EA::Variant* prop = 0;
-                if (list.mp && list->GetProperty(0x4c6ba3c, &prop) && prop->mTypeId == EA::Variant::kTypeInt32)
-                    level = Variant_GetInt((EA::Variant*)prop);
+            unsigned int propKey = 0x4529f96f;
+            unsigned int group = MakeMaterialGroupID(0x62, 0x62);
+            cPropListRef pList;
+            if (GetPropertyManagerRetail()->GetPropertyList(propKey, group, &pList.AsOutParam())) {
+                ReadIntProp(pList, 0x4c6ba3c, level);
             }
         }
-        mi->kind = (level >= 2) ? 7 : 6;
+        if (level >= 2)
+            mi->kind = 7;
+        else
+            mi->kind = 6;
     }
     out->PushBack(mi);
     int flag = tex0 != 0;
     if (mi->kind == 4) {
-        cShaderResObj* sr = new ("Editor", 0, 0, 0, 0) cShaderResObj();
-        int r2 = GetTexResMgr()->GetResource(0x552a5077, 0, 0);
-        sr->InsertResource(0, tex0);
-        sr->SetSlotU0(0, 3); sr->SetSlotU1(0, 2); sr->SetSlotV0(0, 2); sr->SetSlotV1(0, flag);
-        sr->InsertResource(1, tex1);
-        sr->SetSlotU0(1, 3); sr->SetSlotU1(1, 2); sr->SetSlotV0(1, 2); sr->SetSlotV1(1, flag);
-        sr->InsertResource(2, r2);
-        sr->SetSlotU0(2, 3); sr->SetSlotU1(2, 2); sr->SetSlotV0(2, 2); sr->SetSlotV1(2, flag);
-        out->PushBack(sr);
+        cShaderResObj* shaderRes = new ("Editor", 0, 0, 0, 0) cShaderResObj();
+        int tex2 = GetTexResMgr()->GetResource(0x552a5077, 0, 0);
+        shaderRes->InsertResource(0, tex0);
+        shaderRes->SetSlotU0(0, 3); shaderRes->SetSlotU1(0, 2); shaderRes->SetSlotV0(0, 2); shaderRes->SetSlotV1(0, flag);
+        shaderRes->InsertResource(1, tex1);
+        shaderRes->SetSlotU0(1, 3); shaderRes->SetSlotU1(1, 2); shaderRes->SetSlotV0(1, 2); shaderRes->SetSlotV1(1, flag);
+        shaderRes->InsertResource(2, tex2);
+        shaderRes->SetSlotU0(2, 3); shaderRes->SetSlotU1(2, 2); shaderRes->SetSlotV0(2, 2); shaderRes->SetSlotV1(2, flag);
+        out->PushBack(shaderRes);
     } else if (mi->kind == 7 || mi->kind == 5) {
-        cShaderResObj* sr = new ("Editor", 0, 0, 0, 0) cShaderResObj();
-        sr->InsertResource(0, tex0);
-        sr->SetSlotU0(0, 1); sr->SetSlotU1(0, 2); sr->SetSlotV0(0, 2); sr->SetSlotV1(0, flag);
-        sr->InsertResource(1, tex1);
-        sr->SetSlotU0(1, 3); sr->SetSlotU1(1, 2); sr->SetSlotV0(1, 2); sr->SetSlotV1(1, flag);
-        out->PushBack(sr);
+        cShaderResObj* shaderRes = new ("Editor", 0, 0, 0, 0) cShaderResObj();
+        shaderRes->InsertResource(0, tex0);
+        shaderRes->SetSlotU0(0, 1); shaderRes->SetSlotU1(0, 2); shaderRes->SetSlotV0(0, 2); shaderRes->SetSlotV1(0, flag);
+        shaderRes->InsertResource(1, tex1);
+        shaderRes->SetSlotU0(1, 3); shaderRes->SetSlotU1(1, 2); shaderRes->SetSlotV0(1, 2); shaderRes->SetSlotV1(1, flag);
+        out->PushBack(shaderRes);
     } else if (mi->kind == 6) {
-        cShaderResObj* sr = new ("Editor", 0, 0, 0, 0) cShaderResObj();
-        sr->InsertResource(0, tex0);
-        sr->SetSlotU0(0, 1); sr->SetSlotU1(0, 2); sr->SetSlotV0(0, 2); sr->SetSlotV1(0, flag);
-        out->PushBack(sr);
+        cShaderResObj* shaderRes = new ("Editor", 0, 0, 0, 0) cShaderResObj();
+        shaderRes->InsertResource(0, tex0);
+        shaderRes->SetSlotU0(0, 1); shaderRes->SetSlotU1(0, 2); shaderRes->SetSlotV0(0, 2); shaderRes->SetSlotV1(0, flag);
+        out->PushBack(shaderRes);
     }
     if (id == 0x2b978c46) {
         out->PushBack(new ("Editor", 0, 0, 0, 0) cShaderData218());
     } else if (id == 0x3d97a8e4) {
         out->PushBack(new ("Editor", 0, 0, 0, 0) cShaderData238());
     }
+    ScratchSlots<12>();
 }
 
 // @ 0x00460a80
@@ -1969,6 +2012,83 @@ void cBlockGeomExporter::BuildBoundingBoxGeometry(cRetailEditorBlock* block)
     }
 }
 
+struct cTransformInit : public cSPTransform {
+    cTransformInit();                              // 0x00409930
+};
+struct cResourceRef {
+    IObject* mp;
+    cResourceRef() : mp(0) {}
+    ~cResourceRef() { if (mp) mp->Release(); }
+    cResourceRef& Reset();                         // 0x0041d870
+    operator void**() { return (void**)&mp; }
+};
+EA::ResourceMan::Key* DefaultModelKey();           // 0x006bb640
+struct cVariantKeyAs : public EA::Variant {
+    EA::ResourceMan::Key* AsKey();                 // 0x00446ff0
+};
+inline EA::ResourceMan::Key* ModelKeyOf(const EA::Variant* p)
+{
+    if (p->mTypeId == 0x20 || p->mTypeId == 0x10)
+        return ((cVariantKeyAs*)p)->AsKey();
+    return DefaultModelKey();
+}
+struct cBakedModelInst {                           // 0xa0 bytes
+    void* vt;
+    int mRefCount;
+    char pad8[0xa0 - 8];
+    cBakedModelInst();                             // 0x007400f0
+    int AddRef() { return mRefCount++ + 1; }
+    void Release();                                // 0x00453540
+    void SetFlags(bool a, bool b);                 // 0x0073a800
+    void ConstructFromGameModelResource(IObject* res); // 0x00742db0
+};
+struct cBakedModelRoot {                           // 0x100 bytes
+    void* vt;
+    int mnRefCount;
+    char pad8[0x100 - 8];
+    cBakedModelRoot();                             // 0x00740e90
+    int AddRef() { return mnRefCount++ + 1; }
+    void Release();                                // 0x00453540
+    void Init(IObject* res);                       // 0x00742b30
+    void SetInstance(cBakedModelInst* inst);       // 0x0073ab40
+    void Collect(cSPTransform* xf, cMeshGroupRefVec* out); // 0x00743270
+};
+inline void PrepareBakedMesh(cMeshGroupObj* m) { PrepareModel((SP::cMeshData*)m); }
+template <class T>
+struct cModelIntrusivePtr {
+    T* mpObject;
+    cModelIntrusivePtr(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~cModelIntrusivePtr() { if (mpObject) mpObject->Release(); }
+    operator T*() const { T* p = mpObject; return p; }
+};
+struct cTexIdPair { int lo; int hi; };
+struct cTexIdMgrRetail {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b(); virtual void v1c(); virtual void v1d();
+    virtual void v1e(); virtual void v1f(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v2a(); virtual void v2b(); virtual void v2c();
+    virtual void GetBakeInfoId(cTexIdPair* out);   // +0xb4
+    virtual void GetNormalId(cTexIdPair* out);     // +0xb8
+    virtual void GetDiffuseId(cTexIdPair* out);    // +0xbc
+};
+cTexIdMgrRetail* GetTexIdMgrRetail();              // 0x0067dd40
+struct cTexLookupRetail {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6();
+    virtual SP::cTextureInstance* GetTexture(int lo, int hi); // +0x1c
+};
+cTexLookupRetail* GetTexLookupRetail();            // 0x0067dda0
+void SaveTga7b2380(const char* name, rw::graphics::Raster* data); // 0x007b2380
+inline rw::graphics::Raster* GetTexRaster(SP::cTextureInstance* t)
+{
+    if (!(t->mFlags & 1)) GetTextureManagerRetail()->StallUntilLoaded(t);
+    return t->mRaster;
+}
+
 // @ 0x00466690
 namespace SP { namespace EditorUtils {
 void ExportBakedModelToXMF(SP::cSPEditorModel* model, const wchar_t* dir, EA::ResourceMan::Key* key)
@@ -1978,18 +2098,53 @@ void ExportBakedModelToXMF(SP::cSPEditorModel* model, const wchar_t* dir, EA::Re
     EasyWString fullPath(CtorSprintf(), L"%ls/%ls", dir, nameTmp);
 
     nSPSkinner::cExportHelper helperObj;
+    cBlockGeomExporter accumA;
     helperObj.InitStaticMesh(fullPath.c_str());
     helperObj.ExportDummyStaticSkeleton();
 
-    cPropListRef props;
-    if (GetPropertyManagerRetail()->GetPropertyList(key->mInstance, key->mGroup, props.Reset())) {
-        const EA::Variant* prop = 0;
-        if (props->GetProperty(0xf9efbb, &prop)) {
-            EA::ResourceMan::Key* resKey = prop->GetKey();
-            void* resPtr = 0;
-            if (GetResourceManagerRetail()->GetResource(resKey, &resPtr, 0, 0, 0, 0)) {
+    cPropListRef propsX;
+    if (GetPropertyManagerRetail()->GetPropertyList(key->mInstance, key->mGroup, (ScratchSlots<3>(), propsX.Reset()))) {
+        unsigned int propIdOld = 0xf9efbb;
+        const EA::Variant* propOld = 0;
+        if (propsX->GetProperty(propIdOld, &propOld)) {
+            EA::ResourceMan::Key* resKeyY = ModelKeyOf(propOld);
+            cResourceRef resC;
+            if (GetResourceManagerRetail()->GetResource(resKeyY, resC.Reset(), 0, 0, 0, 0)) {
+                cTransformInit xfD;
+                cMeshGroupRefVec modelsC((AllocTag()));
+                IObject* rA = resC.mp;
+
+                cModelIntrusivePtr<cBakedModelRoot> rootTmp(new ("Graphics", 0, 0, 0, 0) cBakedModelRoot());
+                cModelIntrusivePtr<cBakedModelInst> instC(new ("Graphics", 0, 0, 0, 0) cBakedModelInst());
+                rootTmp.mpObject->Init(rA);
+                instC.mpObject->SetFlags(false, false);
+                instC.mpObject->ConstructFromGameModelResource(rA);
+                rootTmp.mpObject->SetInstance(instC);
+                rootTmp.mpObject->Collect(&xfD, &modelsC);
+                for (cMeshGroupObj** itObj = modelsC.mpBegin; itObj != modelsC.end(); ++itObj)
+                    PrepareBakedMesh(*itObj);
+
                 helperObj.ExportMeshBegin(1, false);
+                accumA.ExportBakedMeshes(&helperObj, modelsC);
                 helperObj.ExportMeshEnd();
+
+                cTexIdPair diffuseIdCur; diffuseIdCur.lo = -1; diffuseIdCur.hi = -1;
+                cTexIdPair normalId2;  normalId2.lo = -1;  normalId2.hi = -1;
+                cTexIdPair bakeNew;    bakeNew.lo = -1;    bakeNew.hi = -1;
+                GetTexIdMgrRetail()->GetDiffuseId(&diffuseIdCur);
+                SP::cTextureInstance* tex = GetTexLookupRetail()->GetTexture(diffuseIdCur.lo, diffuseIdCur.hi);
+                GetTexIdMgrRetail()->GetNormalId(&normalId2);
+                SP::cTextureInstance* imgTmp = GetTexLookupRetail()->GetTexture(normalId2.lo, normalId2.hi);
+                GetTexIdMgrRetail()->GetBakeInfoId(&bakeNew);
+                SP::cTextureInstance* bakeTmp = GetTexLookupRetail()->GetTexture(bakeNew.lo, bakeNew.hi);
+
+                EasyString8 diffuseNameD(CtorSprintf(), "%ls/%ls_Diffuse.tga", dir, nameTmp);
+                SaveTga7b2380(diffuseNameD.c_str(), GetTexRaster(tex));
+                EasyString8 normalName2(CtorSprintf(), "%ls/%ls_NormalMap.tga", dir, nameTmp);
+                SaveTga7b2380(normalName2.c_str(), GetTexRaster(imgTmp));
+                EasyString8 bakeNameX(CtorSprintf(), "%ls/%ls_BakeInfoMap.tga", dir, nameTmp);
+                SaveTga7b2380(bakeNameX.c_str(), GetTexRaster(bakeTmp));
+                ScratchSlots<18>();
             }
         }
     }
@@ -2353,30 +2508,56 @@ bool BlockOrAncestorHasFlag(cRetailEditorBlock* b)
         return BlockOrAncestorHasFlag(b->GetParent());
 }
 
+inline float& V3At(Vec3F& v, int i) { return (&v.x)[i]; }
+inline const float& V3At(const Vec3F& v, int i) { return (&v.x)[i]; }
+struct BitsetView {
+    uint32_t mWord[2];
+    bool test(unsigned i) const
+    {
+        uint32_t w;
+        bool r;
+        if (i < 60) {
+            w = mWord[i >> 5];
+            r = (w & (1u << (i % 32))) != 0;
+        } else {
+            r = false;
+        }
+        return r;
+    }
+};
+Vec3Expr operator*(const cSPVector3& a, const float& s); // 0x0041dca0
+Vec3F& operator+=(Vec3F& a, const Vec3Expr& b);           // 0x0041ddb0
+Vec3Expr operator/(const cSPVector3& a, const float& s); // 0x00453880
+Vec3Expr operator-(const Vec3Copy& a);                   // 0x00422020
+
 // @ 0x0046b8e0
 Vec3Copy* ComputeEditorModelOffset(Vec3Copy* out, SP::cSPEditorModel* model, int flags)
 {
     float vSum = kFloatZero;
-    Vec3Copy sumC(kZeroVec3);
+    cSPVector3 sumC(*(const cSPVector3*)&kZeroVec3);
     float best = kFloatMax;
     float lowZ = kFloatMax;
     bool useAlt = false;
     float bottom2 = lowZ;
-    for (unsigned int i = 0, num = model->GetBlockCount(); i < num; i++) {
+    for (int i = 0, num = (int)model->GetBlockCount(); i < num; i++) {
         cRetailEditorBlock* block = (cRetailEditorBlock*)model->GetBlock(i);
         if (BlockOrAncestorHasFlag(block)) {
             cSPBoundingBox bb = block->GetBBox(0, true, false);
-            bool isD = block->mFlags.test(7);
-            bool isE = block->mFlags.test(8);
-            bool f23 = block->mFlags.test(0x23);
-            bool hasAlt = block->mFlags.test(0x2d);
-            useAlt = useAlt || hasAlt;
+            bool isD = ((const BitsetView*)&block->mFlags)->test(7);
+            bool isE = ((const BitsetView*)&block->mFlags)->test(8);
+            bool f0 = ((const BitsetView*)&block->mFlags)->test(0);
+            bool f23 = ((const BitsetView*)&block->mFlags)->test(0x23);
+            bool a = ((const BitsetView*)&block->mFlags)->test(0x2d);
+            useAlt = useAlt || a;
             bool add = false;
             if (flags & 0x10) {
-                if (isD && best > block->mPosition.y) {
-                    best = block->mPosition.y;
-                    sumC = block->mPosition;
-                    vSum = kFloatOne;
+                if (isD) {
+                    float y = block->mPosition[1];
+                    if (best > y) {
+                        best = y;
+                        sumC = *(const cSPVector3*)&block->mPosition;
+                        vSum = kFloatOne;
+                    }
                 }
             } else if (flags & 0x20) {
                 if (isD || isE || f23)
@@ -2385,36 +2566,41 @@ Vec3Copy* ComputeEditorModelOffset(Vec3Copy* out, SP::cSPEditorModel* model, int
                 add = true;
             }
             if (add) {
-                float v = AbsFloat(bb.mMax.x - bb.mMin.x) * AbsFloat(bb.mMax.y - bb.mMin.y) * AbsFloat(bb.mMax.z - bb.mMin.z);
+                float sx = AbsFloat(V3At(bb.mMax, 0) - V3At(bb.mMin, 0));
+                float ly = AbsFloat(V3At(bb.mMax, 1) - V3At(bb.mMin, 1));
+                float lz = AbsFloat(V3At(bb.mMax, 2) - V3At(bb.mMin, 2));
+                ScratchSlots<8>();
+                float v = sx * ly * lz;
                 vSum += v;
-                Vec3Copy c(bb.Center());
-                Vec3Copy scaled;
-                Vec3_AddAssign(&sumC, Vec3_Scale(&scaled, &c, &v));
+                sumC += bb.Center() * v;
             }
-            if (lowZ > bb.mMin.z)
-                lowZ = bb.mMin.z;
-            if (hasAlt && bottom2 > bb.mMin.z)
-                bottom2 = bb.mMin.z;
+            if (lowZ > V3At(bb.mMin, 2))
+                lowZ = V3At(bb.mMin, 2);
+            if (a) {
+                if (bottom2 > V3At(bb.mMin, 2))
+                    bottom2 = V3At(bb.mMin, 2);
+            }
         }
     }
     Vec3Copy result(kZeroVec3);
     if (vSum > kFloatZero) {
-        Vec3Copy center, off;
-        Vec3_Div(&center, &sumC, &vSum);
-        Vec3_Negate(&off, &center);
-        float lift = -(useAlt ? bottom2 : lowZ);
+        Vec3Copy center(sumC / vSum);
+        Vec3Copy off(-center);
+        float lift = useAlt ? -bottom2 : -lowZ;
         if ((flags & 1) && kFloatZero >= lift)
-            result.z += lift;
+            result[2] += lift;
         if (flags & 2)
-            result.x += off.x;
+            result[0] += off[0];
         if (flags & 4)
-            result.y += off.y;
+            result[1] += off[1];
         if (flags & 8)
-            result.z += off.z;
+            result[2] += off[2];
         if (flags & 0x10)
             result = off;
     }
-    *out = result;
+    out->x = result.x;
+    out->y = result.y;
+    out->z = result.z;
     return out;
 }
 
@@ -3050,6 +3236,14 @@ void ExportModelTriangles(FILE* file, cMeshGroupRefVec models, int unused, const
 }
 
 // @ 0x00470bd0
+struct cBoundRange {
+    cSPBoundingBox* mp;
+    int mCount;
+    float mBest;
+};
+
+static inline float& Vec3Idx(cSPVector3& v, int i) { return (&v.x)[i]; }
+
 Vec2Copy* ComputeBoundsHeightSlice(Vec2Copy* out, cSPBoundingBox* a, int na, cSPBoundingBox* b, int nb, float z)
 {
     if (a == 0 || b == 0) {
@@ -3057,27 +3251,52 @@ Vec2Copy* ComputeBoundsHeightSlice(Vec2Copy* out, cSPBoundingBox* a, int na, cSP
         out->y = kDefaultBoundY;
         return out;
     }
+    Vec2Copy result;
+    result.x = kDefaultBoundX;
+    result.y = kDefaultBoundY;
     float eps = kBoundEpsilon;
-    float bestA = kFloatZero;
-    for (int i = 0; i < na; i++) {
-        if (a[i].mMax.z > kFloatZero) {
-            Vec4Box v(a[i].mMax.x, a[i].mMax.y, -a[i].mMin.x, -a[i].mMin.y);
-            float m = MaxVec4Component(&v);
-            if (z - eps >= a[i].mMin.z && a[i].mMax.z >= z + eps && m > bestA)
-                bestA = m;
+
+    {
+        cBoundRange ra;
+        ra.mp = a;
+        ra.mCount = na;
+        ra.mBest = kFloatZero;
+        for (int i = 0; i < ra.mCount; i++) {
+            if (Vec3Idx(ra.mp[i].mMax, 2) > kFloatZero) {
+                float d;
+                {
+                    Vec4Box v(Vec3Idx(ra.mp[i].mMax, 0), Vec3Idx(ra.mp[i].mMax, 1), -Vec3Idx(ra.mp[i].mMin, 0), -Vec3Idx(ra.mp[i].mMin, 1));
+                    ScratchSlots<2>();
+                    d = MaxVec4Component(&v);
+                }
+                if (z - eps >= Vec3Idx(ra.mp[i].mMin, 2) && Vec3Idx(ra.mp[i].mMax, 2) >= z + eps && d > ra.mBest)
+                    ra.mBest = d;
+            }
         }
+        result[0] = ra.mBest;
     }
-    float bestB = kFloatZero;
-    for (int j = 0; j < nb; j++) {
-        if (b[j].mMax.z > kFloatZero) {
-            Vec4Box v(b[j].mMax.x, b[j].mMax.y, -b[j].mMin.x, -b[j].mMin.y);
-            float m = MaxVec4Component(&v);
-            if (b[j].mMax.z >= z && m > bestB)
-                bestB = m;
+
+    {
+        cBoundRange rb;
+        rb.mp = b;
+        rb.mCount = nb;
+        rb.mBest = kFloatZero;
+        for (int j = 0; j < rb.mCount; j++) {
+            if (Vec3Idx(rb.mp[j].mMax, 2) > kFloatZero) {
+                float d;
+                {
+                    Vec4Box v(Vec3Idx(rb.mp[j].mMax, 0), Vec3Idx(rb.mp[j].mMax, 1), -Vec3Idx(rb.mp[j].mMin, 0), -Vec3Idx(rb.mp[j].mMin, 1));
+                    ScratchSlots<2>();
+                    d = MaxVec4Component(&v);
+                }
+                if (Vec3Idx(b[j].mMax, 2) >= z && d > rb.mBest)
+                    rb.mBest = d;
+            }
         }
+        result[1] = rb.mBest;
     }
-    out->x = bestA;
-    out->y = bestB;
+    out->x = result.x;
+    out->y = result.y;
     return out;
 }
 

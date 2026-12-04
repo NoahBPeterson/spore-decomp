@@ -7,6 +7,7 @@
 #include <string.h>
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/COM/IUnknown32.h"
+#include "EA/UTFWin/Draw2D.h"
 #include "EA/UTFWin/IDrawable.h"
 #include "EA/UTFWin/IRenderer.h"
 #include "EA/UTFWin/ISerializable.h"
@@ -16,6 +17,7 @@
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/IWindowMgr.h"
 #include "EA/UTFWin/Message.h"
+#include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/SerItem.h"
 #include "EA/UTFWin/SerPropertyInfo.h"
 #include "EA/UTFWin/Transform.h"
@@ -63,6 +65,12 @@ static const EA::COM::InterfaceId kIID_IHitTestable  = static_cast<EA::COM::Inte
 
 namespace EA {
 namespace UTFWin {
+struct DrawParams {
+  int mState;
+  unsigned int mUnused;
+  unsigned int mFillColor;
+  unsigned int mShadeColor;
+};
 class WindowIterator {
  public:
   explicit WindowIterator(eastl::intrusive_list_node* node) : mpNode(node) {}
@@ -147,11 +155,21 @@ struct ChildCacheTable {
   ChildCacheNode** mpBucketArray;                 // +0x04
   unsigned int mnBucketCount;                     // +0x08
   unsigned int mnElementCount;                    // +0x0c
-  float mfMaxLoadFactor;                          // +0x10
-  float mfGrowthFactor;                           // +0x14
-  unsigned int mnNextResize;                      // +0x18
-  EA::Allocator::ICoreAllocator* mpAllocator;     // +0x1c
-  unsigned int mAllocFlags;                       // +0x20
+  union {
+    eastl::prime_rehash_policy mRehashPolicy;
+    struct {
+      float mfMaxLoadFactor;                          // +0x10
+      float mfGrowthFactor;                           // +0x14
+      unsigned int mnNextResize;                      // +0x18
+    };
+  };
+  union {
+    EA::Allocator::EASTLCoreAllocator mAllocator;
+    struct {
+      EA::Allocator::ICoreAllocator* mpAllocator;     // +0x1c
+      unsigned int mAllocFlags;                       // +0x20
+    };
+  };
 
   ChildCacheNode* CloneNode(const ChildCacheNode* src);                                  // 0x00961680
   ChildCacheTable* CopyFrom(const ChildCacheTable* src);                                 // 0x00961b40
@@ -264,7 +282,15 @@ struct WindowLayout : public EA::UTFWin::ISerializable,   // +0x00
   volatile long mRefCount;                                // +0x28
   unsigned int mFlags;                                    // +0x2c
   unsigned char mStateBits0;                              // +0x30
-  unsigned char mStateBits1;                              // +0x31
+  union {
+    unsigned char mStateBits1;                            // +0x31
+    struct {
+      unsigned char mStateBits1_0 : 1;
+      unsigned char mStateBits1_1 : 1;
+      unsigned char mStateBits1_2 : 1;
+      bool mbDrawableRequiresHitTest : 1;
+    };
+  };
   unsigned char mStateBits2;                              // +0x32
   unsigned char mStateBits3;                              // +0x33
   EA::UTFWin::WindowMgr* mpWinMgr;                        // +0x34
@@ -302,7 +328,7 @@ struct WindowLayout : public EA::UTFWin::ISerializable,   // +0x00
   virtual bool Init();                                    // slot 6
   virtual bool Shutdown();                                // 0x00961e80
   virtual bool DoMessage();                               // 0x00960410
-  virtual bool OnRebuild();                               // 0x00960310
+  virtual bool OnRebuild(EA::UTFWin::RenderContext& rc);  // 0x00960310
 
   // IWindow virtual overrides (secondary base at +0x04)
   virtual IRetailWindow* GetParent();                     // 0x0095f9d0
@@ -793,9 +819,32 @@ bool WindowLayout::Notify(EA::UTFWin::Message const& msg)
 }
 
 // @ 0x00960310
-bool WindowLayout::OnRebuild()
+bool WindowLayout::OnRebuild(EA::UTFWin::RenderContext& rc)
 {
-  return false;
+  if ((mFillColor & 0xff000000u) != 0) {
+    EA::UTFWin::Draw2D& draw2d = rc.Begin2D(0);
+    draw2d.SetColor(mFillColor);
+    draw2d.Fill(0.0f, 0.0f,
+                mPhysicalArea.mRight - mPhysicalArea.mLeft,
+                mPhysicalArea.mBottom - mPhysicalArea.mTop);
+  }
+  EA::UTFWin::IDrawable* drawable = mpFillDrawable;
+  if (drawable != 0) {
+    EA::RectT<float> rect = {
+      0.0f,
+      0.0f,
+      mPhysicalArea.mRight - mPhysicalArea.mLeft,
+      mPhysicalArea.mBottom - mPhysicalArea.mTop
+    };
+    EA::UTFWin::DrawParams params = {
+      mState,
+      0,
+      mFillColor,
+      mShadeColor
+    };
+    drawable->CreateRenderables(rc, rect, params);
+  }
+  return true;
 }
 
 // @ 0x00960410
@@ -930,6 +979,7 @@ bool WindowLayout::GetClipArea(EA::RectT<float>& out)
 void WindowLayout::SetFill(EA::UTFWin::IDrawable* drawable)
 {
   if (drawable != mpFillDrawable) {
+    _ReadWriteBarrier();
     EA::UTFWin::IDrawable* old = mpFillDrawable;
     if (drawable != old) {
       if (drawable != 0)
@@ -938,16 +988,16 @@ void WindowLayout::SetFill(EA::UTFWin::IDrawable* drawable)
       if (old != 0)
         old->Release();
     }
-    void* hitTestable = 0;
+    unsigned int hitTestable = 0;
     if (mpFillDrawable != 0)
-      hitTestable = mpFillDrawable->AsInterface(kIID_IHitTestable);
-    unsigned char bit = static_cast<unsigned char>((((hitTestable != 0) ? 8 : 0) ^ mStateBits1) & 8);
-    mStateBits1 ^= bit;
+      mpFillDrawable->QueryAttribute(kIID_IHitTestable, hitTestable);
+    mbDrawableRequiresHitTest = (hitTestable != 0);
     if (mpWinMgr != 0) {
-      EA::UTFWin::Message msg(EA::UTFWin::Message::kTypeStateChange);
-      msg.mArgs[0] = 4;
-      EA::UTFWin::IWindow* self = static_cast<IRetailWindow*>(this);
-      mpWinMgr->SendMsg(self, self, msg, false);
+      _ReadWriteBarrier();
+      WindowStateChangeMessage msg(4);
+      mpWinMgr->SendMsg(static_cast<IRetailWindow*>(this),
+                        static_cast<IRetailWindow*>(this),
+                        reinterpret_cast<EA::UTFWin::Message&>(msg), false);
     }
   }
 }
@@ -1147,28 +1197,30 @@ void WindowLayout::SerUpdate()
 {
   mInvLocalXform = mLocalXform;
   mInvLocalXform.Invert();
-  void* hitTestable = 0;
+  unsigned int hitTestable = 0;
   if (mpFillDrawable != 0)
-    hitTestable = mpFillDrawable->AsInterface(kIID_IHitTestable);
-  unsigned char bit = static_cast<unsigned char>((((hitTestable != 0) ? 8 : 0) ^ mStateBits1) & 8);
-  mStateBits1 ^= bit;
+    mpFillDrawable->QueryAttribute(kIID_IHitTestable, hitTestable);
+  mbDrawableRequiresHitTest = (hitTestable != 0);
   EA::UTFWin::WindowMgr* mgr = mpWinMgr;
-  if (mgr == 0) {
-    mPhysicalArea = mArea;
-    return;
-  }
-  if ((mFlags & 1) != 0 && static_cast<IRetailWindow*>(this)->GetManager() != 0) {
-    InvalidateRecursive();
+  if (mgr != 0) {
+    if ((mFlags & 1) != 0 && static_cast<IRetailWindow*>(this)->GetManager() != 0) {
+      InvalidateRecursive();
+    } else {
+      static_cast<IRetailWindow*>(this)->Invalidate();
+    }
+    mgr->InvalidateWindowCachedRenderState(AsCanonicalWindow());
+    mgr->InvalidateWindowCachedTransforms(AsCanonicalWindow());
+    mgr->InvalidateDisplayListOrdering();
+    static_cast<IRetailWindow*>(this)->InvalidateLayout();
+    WindowStateChangeMessage msg(static_cast<unsigned int>(-1));
+    EA::UTFWin::IWindow* self = static_cast<IRetailWindow*>(this);
+    mpWinMgr->SendMsg(self, self, reinterpret_cast<EA::UTFWin::Message&>(msg), false);
   } else {
-    static_cast<IRetailWindow*>(this)->Invalidate();
+    mPhysicalArea.mLeft = mArea.mLeft;
+    mPhysicalArea.mTop = mArea.mTop;
+    mPhysicalArea.mRight = mArea.mRight;
+    mPhysicalArea.mBottom = mArea.mBottom;
   }
-  mgr->InvalidateWindowCachedRenderState(AsCanonicalWindow());
-  mgr->InvalidateWindowCachedTransforms(AsCanonicalWindow());
-  mgr->InvalidateDisplayListOrdering();
-  static_cast<IRetailWindow*>(this)->InvalidateLayout();
-  EA::UTFWin::Message msg(EA::UTFWin::Message::kTypeStateChange);
-  EA::UTFWin::IWindow* self = static_cast<IRetailWindow*>(this);
-  mgr->SendMsg(self, self, msg, false);
 }
 
 // @ 0x00961680
@@ -1387,16 +1439,15 @@ ChildCacheTable* ChildCacheTable::CopyFrom(const ChildCacheTable* src)
   mFunctors = src->mFunctors;
   mnBucketCount = src->mnBucketCount;
   mnElementCount = src->mnElementCount;
-  mfMaxLoadFactor = src->mfMaxLoadFactor;
-  mfGrowthFactor = src->mfGrowthFactor;
-  mnNextResize = src->mnNextResize;
-  mpAllocator = src->mpAllocator;
-  mAllocFlags = src->mAllocFlags;
+  mRehashPolicy = src->mRehashPolicy;
+  mAllocator = src->mAllocator;
   if (mnElementCount != 0) {
-    unsigned int byteSize = mnBucketCount * sizeof(ChildCacheNode*);
+    unsigned int n = mnBucketCount;
+    unsigned int byteSize = n * sizeof(ChildCacheNode*);
     ChildCacheNode** buckets = static_cast<ChildCacheNode**>(
         mpAllocator->Alloc(byteSize + sizeof(ChildCacheNode*), 0, mAllocFlags));
-    buckets[mnBucketCount] = &sEndBucketSentinel;
+    memset(buckets, 0, byteSize);
+    buckets[n] = reinterpret_cast<ChildCacheNode*>(-1);
     mpBucketArray = buckets;
     for (unsigned int idx = 0; idx < src->mnBucketCount; idx++) {
       ChildCacheNode** slot = &mpBucketArray[idx];

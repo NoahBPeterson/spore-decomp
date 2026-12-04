@@ -134,6 +134,19 @@ void GetMaxFontMetrics(void* fonts, float* ascent, float* descent);             
 }  // namespace Text
 }  // namespace EA
 
+struct FontSelectionTree {
+    uint32_t mCompare;
+    void*    mpSentinel;
+    void*    mpBegin;
+    void*    mpRoot;
+    uint32_t mCount;
+    uint32_t mUnused[51];
+    FontSelectionTree();                                                                                       // 0x0089a570
+    void DoNukeSubtree(void* root);                                                                            // 0x0088fda0
+    ~FontSelectionTree() { DoNukeSubtree(mpRoot); }
+};
+typedef char sizeof_check_FontSelectionTree[(sizeof(FontSelectionTree) == 0xe0) ? 1 : -1];
+
 struct FontSetScratch {
     uint32_t mStorage[8];
     FontSetScratch();
@@ -261,7 +274,7 @@ struct ScrollbarSizeQueryMsg {
 
 struct WindowMgrIface {
     VSLOT4
-    virtual void SendMsg(void* dst, void* src, void* msg, int flags);                                          // 0x10
+    virtual bool SendMsg(void* dst, void* src, const void* msg, bool flags);                                   // 0x10
     VSLOT16
     virtual void* GetFocus(int context);                                                                       // 0x54
     virtual void SetFocus(int context, void* win);                                                             // 0x58
@@ -284,12 +297,13 @@ struct WindowIface {
     virtual void SetFlag(uint32_t flag, bool value);                                                           // 0x7c
     virtual void SetText(const wchar_t* text);                                                                 // 0x80
     virtual void SetTextStyle(uint32_t styleId);                                                               // 0x84
+    void SetBaseStyle(uint32_t id);                                                                            // 0x0095fa40
     VSLOT2
     virtual void Invalidate();                                                                                 // 0x90
     VSLOT16 VSLOT1
-    virtual bool ChildAdd(WindowIface* child);                                                                 // 0xd8
-    virtual void ChildRemove(WindowIface* child);                                                              // 0xdc
-    virtual void ChildDelete(WindowIface* child);                                                              // 0xe0
+    virtual bool ChildAdd(void* child);                                                                        // 0xd8
+    virtual void ChildRemove(void* child);                                                                     // 0xdc
+    virtual void ChildDelete(void* child);                                                                     // 0xe0
     VSLOT4 VSLOT2
     virtual bool HasFocus(int context);                                                                        // 0xfc
     virtual bool HasCapture(int context);                                                                      // 0x100
@@ -377,10 +391,20 @@ struct UIntVector {
     uint32_t* mpCap;                                                                                           // +0x08
     uint32_t mAllocator;                                                                                       // +0x0c
     void DoInsertValue(uint32_t* pos, const uint32_t& v);                                                      // 0x004558a0
+    uint32_t* erase(uint32_t* first, uint32_t* last) {
+        VectorClear(first, last, (void*)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() {
+        erase(mpBegin, mpEnd);
+    }
+    unsigned size() const { return static_cast<unsigned>(mpEnd - mpBegin); }
     void push_back(uint32_t v) {
         if (mpEnd < mpCap) {
-            *mpEnd = v;
-            ++mpEnd;
+            uint32_t* p = mpEnd++;
+            if (p)
+                *p = v;
         } else {
             DoInsertValue(mpEnd, v);
         }
@@ -436,11 +460,13 @@ struct TextStyleOps {
     void Ctor();                                                                                               // 0x008941d0
 };
 
+struct RetailWindowV0 {
+    virtual void _windowV0();                                                                                  // +0x000 (vptr)
+};
+
 // Retail EA::UTFWin::Window base (0x20c bytes vs dev header 0x1f8).
 // Polymorphic so MSVC places RetailWindowBase at +0x000 ahead of TextEditIface at +0x20c.
-struct RetailWindowBase {
-    virtual void _windowV0();                                                                                  // +0x000 (vptr)
-    void* mpWindowVtbl;                                                                                        // +0x004
+struct RetailWindowBase : public RetailWindowV0, public WindowIface {
     uint32_t mWindowNode[8];                                                                                   // +0x008
     int mRefCount;                                                                                             // +0x028
     uint32_t mFlags;                                                                                           // +0x02c
@@ -468,8 +494,8 @@ struct RetailWindowBase {
     uint32_t mUserData[8];                                                                                     // +0x1ec
 
     WindowOps* AsWindowOps() { return static_cast<WindowOps*>(static_cast<void*>(this)); }
-    WindowIface* AsWindowIface() { return static_cast<WindowIface*>(static_cast<void*>(&mpWindowVtbl)); }
-    WindowOps* AsIWindowOps() { return static_cast<WindowOps*>(static_cast<void*>(&mpWindowVtbl)); }
+    WindowIface* AsWindowIface() { __assume(this != 0); return static_cast<WindowIface*>(this); }
+    WindowOps* AsIWindowOps() { return static_cast<WindowOps*>(static_cast<void*>(AsWindowIface())); }
     unsigned TextLength() const { return mText.size(); }
 };
 typedef char sizeof_check_RetailWindowBase[(sizeof(RetailWindowBase) == 0x20c) ? 1 : -1];
@@ -593,8 +619,7 @@ public:
     TextEditIface* AsEditIface() { return static_cast<TextEditIface*>(this); }
 
     EA::Text::Typesetter* GetTypesetter();                                                                     // 0x0095fba0
-    void SetBaseStyle(uint32_t id);                                                                            // 0x0095fa40
-    int DoMessageBase(void* msg);                                                                              // 0x00950bb0
+    bool DoMessageBase(void* msg);                                                                              // 0x00950bb0
     void InitDequeStorage(int capacity);                                                                       // 0x0098b830
 
     void SendErrorMessage(uint32_t errorCode);                                                                 // 0x00989240
@@ -606,7 +631,7 @@ public:
     bool ValidateChange();                                                                                     // 0x00989a90
     bool OnMouseWheel(int, int, int, int delta);                                                               // 0x00989d70
     bool OnKeyChar(int unused, unsigned key);                                                                  // 0x00989ec0
-    int DoMessage(void* msg);                                                                                  // 0x00989fe0
+    bool DoMessage(void* msg);                                                                                  // 0x00989fe0
     void CreateScrollbar(int idx);                                                                             // 0x0098a090
     void GetLineRange(unsigned idx, int* outBegin, int* outLen);                                               // 0x0098a270
     __declspec(noinline) unsigned SnapIndex(unsigned pos, int* out);                                           // 0x0098a430
@@ -621,7 +646,7 @@ public:
     void SelectWordAt(unsigned pos);                                                                           // 0x0098ab40
     bool OnKeyDown(int context, int key, unsigned mods);                                                       // 0x0098ad40
     const Paragraph* FindParagraphByTextIndex(unsigned idx);                                                   // 0x0098b910
-    int GetVAlignmentOffset();                                                                                 // 0x0098b940
+    float GetVAlignmentOffset();                                                                               // 0x0098b940
     void ApplyUndoRedo(TextUndoAction* a);                                                                     // 0x0098bc80
     void ApplyRedoUndo(TextUndoAction* a);                                                                     // 0x0098bd00
     void TrimUndoList(unsigned n);                                                                             // 0x0098bd80
@@ -961,9 +986,8 @@ bool EA::UTFWinControls::WinTextEdit::ValidateChange()
 // @ 0x00989b00
 void EA::UTFWinControls::TextEditIface::SetCursorAndAnchorImpl(unsigned cursorPos, unsigned anchorPos)
 {
-    unsigned len = Owner()->TextLength();
-    unsigned u1 = MinVal(cursorPos, len);
-    unsigned u2 = MinVal(anchorPos, len);
+    unsigned u1 = MinVal(cursorPos, Owner()->TextLength());
+    unsigned u2 = MinVal(anchorPos, Owner()->TextLength());
     if (u1 != mCursorIndex || u2 != mAnchorIndex) {
         mDirtyFlags |= 3;
         mCursorIndex = u1;
@@ -1063,28 +1087,32 @@ bool EA::UTFWinControls::WinTextEdit::OnKeyChar(int, unsigned key)
 }
 
 // @ 0x00989fe0
-int EA::UTFWinControls::WinTextEdit::DoMessage(void* msg)
+bool EA::UTFWinControls::WinTextEdit::DoMessage(void* msg)
 {
     TextMsg* m = static_cast<TextMsg*>(msg);
     if (m->type != 0x8ef0c8dd)
         return DoMessageBase(msg);
-    float x = mScrollbars[0].scrollbar ? static_cast<float>(mScrollbars[0].scrollbar->GetValue()) : 0.0f;
-    float y = mScrollbars[1].scrollbar ? static_cast<float>(mScrollbars[1].scrollbar->GetValue()) : 0.0f;
-    if (x != mScrollX || y != mScrollY) {
-        mScrollX = x;
-        mScrollY = y;
-        AsWindowIface()->Invalidate();
+    Point2 pt;
+    pt.x = mScrollbars[0].scrollbar ? static_cast<float>(mScrollbars[0].scrollbar->GetValue()) : 0.0f;
+    pt.y = mScrollbars[1].scrollbar ? static_cast<float>(mScrollbars[1].scrollbar->GetValue()) : 0.0f;
+    if (pt.x != mScrollX || pt.y != mScrollY) {
+        WindowIface* __restrict win = AsWindowIface();
+        mScrollX = pt.x;
+        mScrollY = pt.y;
+        win->Invalidate();
     }
-    return 1;
+    return true;
 }
 
 // @ 0x0098a090
 void EA::UTFWinControls::WinTextEdit::CreateScrollbar(int idx)
 {
     ScrollbarSlot* s = &mScrollbars[idx];
+    EA::UTFWinControls::IWinScrollbar* sb = s->scrollbar;
     if (s->enabled == 0) {
-        if (s->scrollbar) {
-            AsWindowIface()->ChildDelete(ToWindowIface(s->scrollbar->AsIWindow()));
+        if (sb) {
+            WindowIface* win = AsWindowIface();
+            win->ChildDelete(sb->AsIWindow());
             if (s->scrollbar) {
                 EA::UTFWinControls::IWinScrollbar* old = s->scrollbar;
                 s->scrollbar = 0;
@@ -1094,14 +1122,18 @@ void EA::UTFWinControls::WinTextEdit::CreateScrollbar(int idx)
         return;
     }
 
-    if (s->scrollbar == 0) {
+    if (sb == 0) {
         void* mem = AllocAligned(0x2d0, 8, "UTFWin/WinTextEdit/Scrollbar", GetDefaultAllocator());
-        EA::UTFWinControls::IWinScrollbar* ni = 0;
+        EA::UTFWinControls::IWinScrollbar* ni;
         if (mem) {
             void* ws = static_cast<RetailWinScrollbar*>(mem)->Construct();
             if (ws)
                 ni = static_cast<EA::UTFWinControls::IWinScrollbar*>(
                     static_cast<void*>(static_cast<RetailWindowBase*>(ws) + 1));
+            else
+                ni = 0;
+        } else {
+            ni = 0;
         }
         EA::UTFWinControls::IWinScrollbar* old = s->scrollbar;
         if (ni != old) {
@@ -1112,17 +1144,26 @@ void EA::UTFWinControls::WinTextEdit::CreateScrollbar(int idx)
                 old->Release();
         }
         ToWindowIface(s->scrollbar->AsIWindow())->SetFlag(0x200, true);
-        s->scrollbar->SetOrientation(idx == 1 ? 2 : 1);
-        AsWindowIface()->ChildAdd(ToWindowIface(s->scrollbar->AsIWindow()));
+        if (idx == 1)
+            s->scrollbar->SetOrientation(2);
+        else
+            s->scrollbar->SetOrientation(1);
+        WindowIface* win = AsWindowIface();
+        win->ChildAdd(s->scrollbar->AsIWindow());
         ToWindowIface(s->scrollbar->AsIWindow())->SetCursor(0x1002);
+        sb = s->scrollbar;
     }
 
-    if (s->drawable == 0) {
-        void* mem = AllocAligned(0x2c, 4, "UTFWin/WinTextEdit/ScrollbarDrawable", GetDefaultAllocator());
-        EA::UTFWin::IDrawable* d = mem
-            ? static_cast<EA::UTFWin::IDrawable*>(static_cast<RetailScrollbarDrawable*>(mem)->Construct())
-            : 0;
-        s->scrollbar->SetDrawable(d);
+    if (sb != 0) {
+        EA::UTFWin::IDrawable* d = static_cast<EA::UTFWin::IDrawable*>(static_cast<void*>(s->drawable));
+        if (d == 0) {
+            void* mem = AllocAligned(0x2c, 4, "UTFWin/WinTextEdit/ScrollbarDrawable", GetDefaultAllocator());
+            d = mem
+                ? static_cast<EA::UTFWin::IDrawable*>(static_cast<RetailScrollbarDrawable*>(mem)->Construct())
+                : 0;
+            sb = s->scrollbar;
+        }
+        sb->SetDrawable(d);
     }
 
     s->prefWidth = 20.0f;
@@ -1132,11 +1173,9 @@ void EA::UTFWinControls::WinTextEdit::CreateScrollbar(int idx)
     rec.type = 0x16;
     rec.mFlags = 0;
     rec.mpPreferredSize = &s->prefWidth;
-    WindowIface* win = AsWindowIface();
-    if (win->GetManager()) {
-        WindowMgrIface* mgr = win->GetManager();
-        WindowIface* sbWin = ToWindowIface(s->scrollbar->AsIWindow());
-        mgr->SendMsg(sbWin, sbWin, &rec.mDst, 0);
+    if (AsWindowIface()->GetManager()) {
+        EA::UTFWinControls::IWinScrollbar* sb = s->scrollbar;
+        AsWindowIface()->GetManager()->SendMsg(sb->AsIWindow(), sb->AsIWindow(), &rec, false);
     }
 }
 
@@ -1204,20 +1243,22 @@ unsigned EA::UTFWinControls::WinTextEdit::SnapIndex(unsigned pos, int* out)
 unsigned EA::UTFWinControls::WinTextEdit::FindWordEnd(unsigned pos)
 {
     bool was = false;
-    const wchar_t* p = &mText.mpBegin[pos];
-    for (; p < mText.mpEnd; pos++, p++) {
-        bool w = iswctype(*p, 8) != 0;
+    unsigned n = TextLength();
+    for (; pos < n; pos++) {
+        const wchar_t& ch = mText.mpBegin[pos];
+        bool w = iswctype(ch, 8) != 0;
         if (!w && was)
             break;
         was = w;
     }
-    const wchar_t* text = mText.mpBegin;
     EA::Text::TextRun run;
-    run.length = GetTextLength();
+    const wchar_t* text = mText.mpBegin;
+    uint32_t len = GetTextLength();
     run.text = text;
+    run.length = len;
     EA::Text::CharBreakIter it;
-    it.mBreakState = 0;
     it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
+    it.mBreakState = 0;
     it.SetPosition(pos);
     it.GetNextCharBreak();
     return it.GetPrevCharBreak();
@@ -1226,20 +1267,30 @@ unsigned EA::UTFWinControls::WinTextEdit::FindWordEnd(unsigned pos)
 // @ 0x0098a570
 unsigned EA::UTFWinControls::WinTextEdit::FindWordStartPrev(unsigned pos)
 {
+    EA::Text::TextRun run;
+    EA::Text::CharBreakIter it;
     bool word = true;
-    while (pos != 0) {
+    while (pos > 0) {
         pos--;
-        bool w = iswctype(mText.mpBegin[pos], 8) != 0;
+        const wchar_t& ch = mText.mpBegin[pos];
+        bool w = iswctype(ch, 8) != 0;
         if (w && !word) {
-            pos++;
-            break;
+            const wchar_t* text = mText.mpBegin;
+            uint32_t len = GetTextLength();
+            run.text = text;
+            run.length = len;
+            it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
+            it.mBreakState = 0;
+            it.SetPosition(pos + 1);
+            it.GetNextCharBreak();
+            return it.GetPrevCharBreak();
         }
         word = w;
     }
-    EA::Text::TextRun run;
-    run.text = mText.mpBegin;
-    run.length = GetTextLength();
-    EA::Text::CharBreakIter it;
+    const wchar_t* text = mText.mpBegin;
+    uint32_t len = GetTextLength();
+    run.text = text;
+    run.length = len;
     it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
     it.mBreakState = 0;
     it.SetPosition(pos);
@@ -1275,20 +1326,30 @@ unsigned EA::UTFWinControls::WinTextEdit::FindNonWordEnd(unsigned pos)
 // @ 0x0098a730
 unsigned EA::UTFWinControls::WinTextEdit::FindNonWordStartPrev(unsigned pos)
 {
+    EA::Text::TextRun run;
+    EA::Text::CharBreakIter it;
     bool word = true;
-    while (pos != 0) {
+    while (pos > 0) {
         pos--;
-        bool w = iswctype(mText.mpBegin[pos], 8) != 0;
+        const wchar_t& ch = mText.mpBegin[pos];
+        bool w = iswctype(ch, 8) != 0;
         if (!w && word) {
-            pos++;
-            break;
+            const wchar_t* text = mText.mpBegin;
+            uint32_t len = GetTextLength();
+            run.text = text;
+            run.length = len;
+            it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
+            it.mBreakState = 0;
+            it.SetPosition(pos + 1);
+            it.GetNextCharBreak();
+            return it.GetPrevCharBreak();
         }
         word = w;
     }
-    EA::Text::TextRun run;
-    run.text = mText.mpBegin;
-    run.length = GetTextLength();
-    EA::Text::CharBreakIter it;
+    const wchar_t* text = mText.mpBegin;
+    uint32_t len = GetTextLength();
+    run.text = text;
+    run.length = len;
     it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
     it.mBreakState = 0;
     it.SetPosition(pos);
@@ -1756,7 +1817,7 @@ const EA::UTFWinControls::Paragraph* EA::UTFWinControls::WinTextEdit::FindParagr
 }
 
 // @ 0x0098b940
-int EA::UTFWinControls::WinTextEdit::GetVAlignmentOffset()
+float EA::UTFWinControls::WinTextEdit::GetVAlignmentOffset()
 {
     const float base = mScrollY;
     const Paragraph* first = UpperBoundByY(mParagraphs.mpBegin, mParagraphs.mpEnd, base);
@@ -1774,11 +1835,11 @@ int EA::UTFWinControls::WinTextEdit::GetVAlignmentOffset()
     if (acc <= (mVisibleArea.mBottom - mVisibleArea.mTop) ||
         (static_cast<unsigned>(last - first) == 1 && (first - 1)->mTextLines == 1)) {
         if (mValignMode == 1)
-            return static_cast<unsigned>(((mVisibleArea.mBottom - mVisibleArea.mTop) - acc) * 0.5f);
+            return ((mVisibleArea.mBottom - mVisibleArea.mTop) - acc) * 0.5f;
         if (mValignMode == 2)
-            return static_cast<unsigned>((mVisibleArea.mBottom - mVisibleArea.mTop) - acc);
+            return (mVisibleArea.mBottom - mVisibleArea.mTop) - acc;
     }
-    return static_cast<unsigned>(acc);
+    return acc;
 }
 
 // @ 0x0098bab0
@@ -1963,29 +2024,47 @@ void EA::UTFWinControls::WinTextEdit::TrimRedoList(unsigned n)
 // @ 0x0098bfc0
 void EA::UTFWinControls::ParagraphVector::insert(Paragraph* pos, const Paragraph& value)
 {
-    if (pos != mpEnd) {
+    if (mpEnd != mpCap) {
         const Paragraph* v = &value;
-        if (pos <= v && v < mpEnd)
+        if (v >= pos && v < mpEnd)
             ++v;
-        if (mpEnd != 0)
-            mpEnd[0] = mpEnd[-1];
+        Paragraph* end = mpEnd;
+        const Paragraph* prev = mpEnd - 1;
+        if (end != 0) {
+            end->mTextIndex = prev->mTextIndex;
+            end->mTextLength = prev->mTextLength;
+            end->mTextLines = prev->mTextLines;
+            end->mExtentX = prev->mExtentX;
+            end->mExtentY = prev->mExtentY;
+            end->mYPos = prev->mYPos;
+        }
         ParagraphCopyBackward(pos, mpEnd - 1, mpEnd);
-        *pos = *v;
+        pos->mTextIndex = v->mTextIndex;
+        pos->mTextLength = v->mTextLength;
+        pos->mTextLines = v->mTextLines;
+        pos->mExtentX = v->mExtentX;
+        pos->mExtentY = v->mExtentY;
+        pos->mYPos = v->mYPos;
         ++mpEnd;
         return;
     }
 
-    int count = static_cast<int>(mpEnd - mpBegin);
-    int cap = (count == 0) ? 1 : (count * 2);
-    if (cap == 0)
-        cap = 1;
-    Paragraph* mem = static_cast<Paragraph*>(operator_new(
+    unsigned count = static_cast<unsigned>(mpEnd - mpBegin);
+    unsigned cap = (count > 0) ? (count * 2) : 1;
+    Paragraph* mem = cap ? static_cast<Paragraph*>(operator_new(
         cap * sizeof(Paragraph), "EASTL", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1));
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)) : 0;
     Paragraph* p = ParagraphMoveUninitialized(mpBegin, pos, mem);
-    if (p != 0)
-        *p = value;
-    Paragraph* e = ParagraphMoveUninitialized(pos, mpEnd, p + 1);
+    if (p != 0) {
+        p->mTextIndex = value.mTextIndex;
+        p->mTextLength = value.mTextLength;
+        p->mTextLines = value.mTextLines;
+        p->mExtentX = value.mExtentX;
+        p->mExtentY = value.mExtentY;
+        p->mYPos = value.mYPos;
+    }
+    Paragraph* oldEnd = mpEnd;
+    Paragraph* e = ParagraphMoveUninitialized(pos, oldEnd, p + 1);
     Paragraph* old = mpBegin;
     if (old != 0 && *(static_cast<int*>(static_cast<void*>(old)) - 1) != 0)
         operator_delete__(old);
@@ -2312,8 +2391,7 @@ bool EA::UTFWinControls::WinTextEdit::Init()
 // @ 0x0098cd00
 void EA::UTFWinControls::WinTextEdit::SetParagraphCache(const Paragraph* p)
 {
-    VectorClear(mLineBreaks.mpBegin, mLineBreaks.mpEnd, 0);
-    mLineBreaks.mpEnd = mLineBreaks.mpBegin;
+    mLineBreaks.clear();
 
     Paragraph* para = const_cast<Paragraph*>(p);
     para->mExtentX = 0.0f;
@@ -2323,53 +2401,54 @@ void EA::UTFWinControls::WinTextEdit::SetParagraphCache(const Paragraph* p)
     ts->Reset(true);
     ts->SetDefaultTextStyle(&mActualStyle);
     ts->AddTextRun(mText.mpBegin + para->mTextIndex, para->mTextLength);
-    ts->SetLayoutSpace((mVisibleArea.mRight - mVisibleArea.mLeft) - (mCaretRect.mRight - mCaretRect.mLeft),
-                       mVisibleArea.mLeft, 0.0f);
+    float w = mVisibleArea.mRight - mVisibleArea.mLeft;
+    float cw = mCaretRect.mRight - mCaretRect.mLeft;
+    ts->SetLayoutSpace(w - cw, ReloadVal(mVisibleArea.mLeft), 0.0f);
 
     uint32_t offset = 0;
     if (ts->GetLineState() != EA::Text::Typesetter::kLineStateComplete) {
         do {
             ts->FinalizeLine();
             EA::Text::LineLayout& layout = ts->GetLineLayout();
-            uint32_t len = static_cast<uint32_t>(layout.mCharArray.mpEnd - layout.mCharArray.mpBegin);
+            int len = SseTruncToInt(static_cast<float>(
+                static_cast<uint32_t>(layout.mCharArray.mpEnd - layout.mCharArray.mpBegin)));
             para->mExtentY = static_cast<float>(mLineHeight) + para->mExtentY;
-            if (layout.mLineMetrics.mfVisibleSpace > para->mExtentX)
-                para->mExtentX = layout.mLineMetrics.mfVisibleSpace;
+            para->mExtentX = MaxVal(para->mExtentX, layout.mLineMetrics.mfVisibleSpace);
             mLineBreaks.push_back(offset);
-            offset += len;
+            offset += static_cast<uint32_t>(len);
             ts->NextLine(false);
         } while (ts->GetLineState() != EA::Text::Typesetter::kLineStateComplete);
     }
     mValignMode = offset;
-    para->mTextLines = static_cast<int>(mLineBreaks.mpEnd - mLineBreaks.mpBegin);
+    para->mTextLines = static_cast<int>(mLineBreaks.size());
 }
 
 // @ 0x0098ceb0
 EA::Text::LineLayout* EA::UTFWinControls::WinTextEdit::LayoutLine(
     const Paragraph* p, uint32_t line, uint32_t* outOffset, uint32_t* outChars)
 {
-    VectorClear(mLineBreaks.mpBegin, mLineBreaks.mpEnd, 0);
-    mLineBreaks.mpEnd = mLineBreaks.mpBegin;
+    mLineBreaks.clear();
 
     EA::Text::Typesetter* ts = GetTypesetter();
     ts->Reset(true);
     ts->SetDefaultTextStyle(&mActualStyle);
     ts->AddTextRun(mText.mpBegin + p->mTextIndex, p->mTextLength);
-    ts->SetLayoutSpace((mVisibleArea.mRight - mVisibleArea.mLeft) - (mCaretRect.mRight - mCaretRect.mLeft),
-                       mVisibleArea.mLeft, 0.0f);
+    float w = mVisibleArea.mRight - mVisibleArea.mLeft;
+    float cw = mCaretRect.mRight - mCaretRect.mLeft;
+    ts->SetLayoutSpace(w - cw, ReloadVal(mVisibleArea.mLeft), 0.0f);
 
     *outOffset = 0;
     EA::Text::LineLayout* layout = &ts->GetLineLayout();
-    EA::Text::Typesetter::LineState state = ts->GetLineState();
-    while (state != EA::Text::Typesetter::kLineStateComplete) {
-        ts->FinalizeLine();
-        *outChars = static_cast<uint32_t>(layout->mCharArray.mpEnd - layout->mCharArray.mpBegin);
-        if (static_cast<int>(line) <= 0)
-            break;
-        *outOffset += *outChars;
-        ts->NextLine(false);
-        --line;
-        state = ts->GetLineState();
+    if (ts->GetLineState() != EA::Text::Typesetter::kLineStateComplete) {
+        do {
+            ts->FinalizeLine();
+            *outChars = static_cast<uint32_t>(layout->mCharArray.mpEnd - layout->mCharArray.mpBegin);
+            if (static_cast<int>(line) <= 0)
+                break;
+            *outOffset += *outChars;
+            ts->NextLine(false);
+            --line;
+        } while (ts->GetLineState() != EA::Text::Typesetter::kLineStateComplete);
     }
     return &ts->GetLineLayout();
 }
@@ -2377,18 +2456,18 @@ EA::Text::LineLayout* EA::UTFWinControls::WinTextEdit::LayoutLine(
 // @ 0x0098cfd0
 int EA::UTFWinControls::WinTextEdit::HitTest(Paragraph* p, float* pt, bool clamp)
 {
-    int line = static_cast<int>(Floor(static_cast<double>(pt[1] / static_cast<float>(mLineHeight))));
     uint32_t outOffset, outChars;
-    EA::Text::LineLayout* layout = LayoutLine(p, static_cast<uint32_t>(line), &outOffset, &outChars);
+    EA::Text::LineLayout* layout = LayoutLine(
+        p, static_cast<uint32_t>(Floor(static_cast<double>(pt[1] / static_cast<float>(mLineHeight)))), &outOffset, &outChars);
 
     if (pt[0] < 0.0f) {
-        if (!clamp)
-            return -1;
-        return static_cast<int>(SnapIndex(outOffset, 0));
+        if (clamp)
+            return static_cast<int>(SnapIndex(outOffset, 0));
+        return -1;
     }
     uint32_t idx = outOffset;
     if (outChars > 0) {
-        EA::Text::GlyphSide side = EA::Text::kGlyphSideBefore;
+        EA::Text::GlyphSide side;
         idx += layout->GetTextPositionFromDisplayPosition(
             pt[0], pt[1], false, EA::Text::kPickTypeInsertion, side, EA::Text::kDirectionLTR);
     }
@@ -2470,32 +2549,30 @@ int EA::UTFWinControls::WinTextEdit::Pick(float x, float y, bool clamp)
     if (mDirtyFlags & 4)
         RecalculateLineBreaks();
     x += mScrollX;
-    float yy = (mScrollY - static_cast<float>(GetVAlignmentOffset())) + y;
-    if (yy < 0.0f)
+    y += mScrollY - GetVAlignmentOffset();
+    if (y < 0.0f)
         return clamp ? 0 : -1;
-    if (yy < mTextExtentY) {
-        const Paragraph* p = UpperBoundY(mParagraphs.mpBegin, mParagraphs.mpEnd, yy, YPosComparator()) - 1;
-        SetParagraphCache(p);
-        float pt[2];
-        pt[0] = x;
-        pt[1] = yy;
-        return HitTest(const_cast<Paragraph*>(p), pt, clamp) + static_cast<int>(p->mTextIndex);
-    }
-    if (clamp)
-        return static_cast<int>(TextLength());
-    return -1;
+    if (y >= mTextExtentY)
+        return clamp ? static_cast<int>(TextLength()) : -1;
+    float pt[2];
+    pt[0] = y;
+    const Paragraph* p = UpperBoundY(mParagraphs.mpBegin, mParagraphs.mpEnd, pt[0], YPosComparator()) - 1;
+    SetParagraphCache(p);
+    pt[0] = x;
+    pt[1] = y;
+    return HitTest(const_cast<Paragraph*>(p), pt, clamp) + static_cast<int>(p->mTextIndex);
 }
 
 // @ 0x0098d420
 bool EA::UTFWinControls::WinTextEdit::OnMouseDown(float x, float y, uint32_t, uint8_t extend)
 {
-    bool dbl = (((mTextEditFlags << 25) & 0x80000000u) != 0 && !(mTextEditFlags & 1));
+    bool dbl = (static_cast<bool>((mTextEditFlags >> 6) & 1) || (_ReadWriteBarrier(), !(mTextEditFlags & 1)));
     int idx = Pick(x, y, true);
     if (!dbl)
         return true;
     if (mDoubleClickTimer.mnStartTime != 0) {
         uint64_t elapsed = mDoubleClickTimer.GetElapsedTime();
-        dbl = static_cast<double>(mDoubleClickInterval) > static_cast<double>(elapsed);
+        dbl = static_cast<double>(elapsed) < static_cast<double>(mDoubleClickInterval);
     } else {
         dbl = false;
     }
@@ -2506,7 +2583,7 @@ bool EA::UTFWinControls::WinTextEdit::OnMouseDown(float x, float y, uint32_t, ui
         SelectWordAt(static_cast<uint32_t>(idx));
         return true;
     }
-    IWinTextEdit::SetCursorIndex(static_cast<uint32_t>(idx), (extend & 1) != 0);
+    AsIWinTextEdit()->SetCursorIndex(static_cast<uint32_t>(idx), static_cast<bool>(extend & 1));
     WindowIface* win = AsWindowIface();
     WindowMgrIface* mgr = win->GetManager();
     mgr->SetFocus(1, win);
@@ -2684,22 +2761,25 @@ void EA::UTFWinControls::WinTextEdit::SetTextStyle(uint32_t id)
     EA::Text::TextStyleMgr* sm = EA::Text::GetStyleManager(true);
     if (sm) {
         const EA::Text::TextStyle* style = sm->GetStyle(mTextStyle, 0);
-        EA::Text::TextStyle fallback;
-        mActualStyle = style ? *style : fallback;
+        EA::Text::TextStyle& actual = mActualStyle;
+        if (style)
+            actual = *style;
+        else
+            actual = EA::Text::TextStyle();
         EA::Text::FontServerVtbl* fs = EA::Text::GetFontServer(true);
         if (fs) {
-            FontSetScratch fonts;
-            if (fs->GetFonts(&mActualStyle, &fonts, 0xffffffffu, 0xffff, 0xffffffffu, 1)) {
-                float a = 0.0f, b = 0.0f;
-                EA::Text::GetMaxFontMetrics(&fonts, &a, &b);
-                float h = a - b;
-                mLineHeight = static_cast<int>(h);
+            FontSelectionTree fonts;
+            if (fs->GetFonts(&actual, &fonts, 0xffffffffu, 0xffff, 0xffffffffu, 1)) {
+                float fTop = 0.0f;
+                float fBottom = 0.0f;
+                EA::Text::GetMaxFontMetrics(&fonts, &fTop, &fBottom);
+                mLineHeight = SseTruncToInt(fTop - fBottom);
             }
         }
     }
     if (mInited)
-        AsWindowIface()->Invalidate();
-    if ((mTextEditFlags >> 7) & 1)
+        Invalidate();
+    if (((unsigned char)(mTextEditFlags >> 7) & 1) != 0)
         mActualStyle.mPasswordMode = EA::Text::kPMPassword;
 }
 

@@ -1,0 +1,4 @@
+# 0x00a1d830: c2's choices that make cl 15.00 build retail's bytes from AudioSound.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?DispatchSetProperty@IRetailAudioMixable@@QAEXIM_N@Z t204 eax
+order ?DispatchSetProperty@IRetailAudioMixable@@QAEXIM_N@Z 4 10 < 9

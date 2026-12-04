@@ -61,3 +61,14 @@
 ../src/game/UTFSpore_Win32/Parser.cpp  ?Execute@cEndCommand@ArgScript@EA@@UAEXPAVcArguments@23@@Z  00842910  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?PushNamespace@cParser@ArgScript@EA@@UAEXPBD@Z  00845260  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?UnregisterCommand@cParser@ArgScript@EA@@UAE_NPBD@Z  008460f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?CommandLookup@cParser@ArgScript@EA@@QAEPAUcIMetaCommand@23@PBD@Z  00843920  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?DoInsertValue@cPtrVector@eastl@@QAEXPAPAXABQAX@Z  00843ab0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?Parse@cIfCommand@?A0x29db6e58@@UAE_NABUcString8@eastl@@@Z  00843ff0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?ParseCommand@cParser@ArgScript@EA@@UAEXPBD@Z  008440d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?erase@CommandMap@ArgScript@EA@@QAE?AUCmdIter@23@U423@@Z  00845460  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?erase@StringMap@ArgScript@EA@@QAE?AUStrIter@23@U423@@Z  008455c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?ExecuteBody@cSetECommandBody@ArgScript@EA@@QAEXPAVcArguments@23@@Z  008466b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?DefineMacroLine@cParser@ArgScript@EA@@QAEXPBD0@Z  00846b00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?Shutdown@cParser@ArgScript@EA@@UAE_NXZ  00846db0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?ParseBegin@cParser@ArgScript@EA@@UAEXXZ  00846f10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ??AcStrHashMap@ArgScript@EA@@QAEPAXPBUcString8@eastl@@@Z  00847060  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

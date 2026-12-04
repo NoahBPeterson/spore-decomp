@@ -1,0 +1,6 @@
+# 0x009e0d90: c2's choices that make cl 15.00 build retail's bytes from gait_record.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?AddGait@GaitBlockCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z t519 ebx
+reg ?AddGait@GaitBlockCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z t565 ebx
+order ?AddGait@GaitBlockCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z 9 11 < 10
+order ?AddGait@GaitBlockCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z 17 11 < 10
