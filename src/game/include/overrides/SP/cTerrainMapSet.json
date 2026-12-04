@@ -1,0 +1,12 @@
+{
+  "SP::cTerrainMapSet": {
+    "retype": [
+      {
+        "name": "mMaps",
+        "desc": "arr:11:4:struct:SP::cTerrainMapRef",
+        "size": 44
+      }
+    ],
+    "evidence": "retail cTerrainMapSet handles its 11 map slots as bare pointers: the constructor 0x00f92a50 (c2force-equivalent row) stores 0 into +0x8..+0x30 right after the vtable and mRefCount, with no per-element constructor, and the destructor 0x00f92b10 (byte-exact) releases each slot in a counted loop with the release inlined (count down, reset to 1, scalar-deleting destructor), as Shutdown 0x00f92b90 and RegisterMap 0x00f92be0 do. A real EA::AutoRefCount member array would move the constructor's stores and call the out-of-line RefCountTemplate<int>::Release"
+  }
+}
