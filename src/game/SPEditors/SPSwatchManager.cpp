@@ -84,16 +84,6 @@ class IUnknown32_s005e_f440 {
 }
 }
 namespace EA {
-namespace ResourceMan {
-struct Key_s005e_f440 {
-  unsigned int mInstance, mType, mGroup;
-  Key_s005e_f440() : mInstance(0), mType(0), mGroup(0) {}
-  Key_s005e_f440(unsigned int instance, unsigned int type, unsigned int group)
-      : mInstance(instance), mType(type), mGroup(group) {}
-};  // namespace ResourceMan
-}
-}
-namespace EA {
 namespace UTFWin {
 class IWinProc_s005e_f440;
 }
@@ -129,20 +119,19 @@ class IWinProc_s005e_f440 : public COM::IUnknown32_s005e_f440 {
 }
 }
 using EA::AutoRefCount_s005e_f440;
-using EA::ResourceMan::Key_s005e_f440;
 using EA::UTFWin::IWindow_s005e_f440;
 using EA::UTFWin::IWinProc_s005e_f440;
 using EA::UTFWin::Message_s005e_f440;
 namespace SP {
 class cSPSwatch_s005e_f440 : public IWinProc_s005e_f440 {
  public:
-  void Init(const Key_s005e_f440& key, IWindow_s005e_f440* window, int a, int b, int c, int d, int e);  // 0x005f4f80
+  void Init(const EA::ResourceMan::Key& key, IWindow_s005e_f440* window, int a, int b, int c, int d, int e);  // 0x005f4f80
   void SetBackground(uint32_t id);       // 0x005f2270
   void SetShowName(bool show);           // 0x005f2260
   void SetPlannerMode(bool on);          // 0x005f21c0
   void SetImage(uint32_t id, bool on);   // 0x005f2d00
   PV(4) PV(5) PV(6) PV(7)
-  virtual void SetModelKey(const Key_s005e_f440* key);  // +0x24 0x005f4080
+  virtual void SetModelKey(const EA::ResourceMan::Key* key);  // +0x24 0x005f4080
   PV(10)
   virtual void SetRotatable(bool on);    // +0x2c
   PV(12) PV(13)
