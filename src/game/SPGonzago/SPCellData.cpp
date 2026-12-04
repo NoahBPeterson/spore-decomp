@@ -27,30 +27,30 @@ extern "C" char g_14834c4[];
 extern "C" char g_15a5dd4[];
 extern "C" char g_15a5dd8[];
 extern "C" char g_15a5dfc[];
-extern "C" char g_16ad3a4[];
+extern "C" char DT_LOOK_TABLE[];  // 0x016ad3a4
 extern "C" char g_16ad4b0[];
-extern "C" char g_16ad560[];
-extern "C" char g_16ad58c[];
-extern "C" char g_16ad5b8[];
-extern "C" char g_16ad66c[];
-extern "C" char g_16b0a54[];
-extern "C" char g_16b0b04[];
-extern "C" char g_16b0b30[];
-extern "C" char g_16b0c10[];
+extern "C" char DT_LOOK_TABLE_ENTRY_FOOD[];  // 0x016ad560
+extern "C" char DT_LOOK_TABLE_ENTRY_RIGHT[];  // 0x016ad58c
+extern "C" char DT_LOOK_TABLE_ENTRY_FORWARD[];  // 0x016ad5b8
+extern "C" char DT_BACKGROUNDMAP_ENTRY[];  // 0x016ad66c
+extern "C" char DT_LOOT_TABLE_ENTRY_CELL[];  // 0x016b0a54
+extern "C" char DT_LOOK_TABLE_ENTRY_FLEE_TARGET[];  // 0x016b0b04
+extern "C" char DT_LOOK_TABLE_ENTRY_OBJECT[];  // 0x016b0b30
+extern "C" char DT_LOOK_TABLE_ENTRY_DESTINATION[];  // 0x016b0c10
 extern "C" char DT_RANDOM_CREATURE_ENTRY_LOCAL[];  // 0x016b0c4c
-extern "C" char g_16b0c78[];
+extern "C" char DT_LOOK_TABLE_ENTRY_PREDATOR[];  // 0x016b0c78
 extern "C" char g_16b0cfc[];
-extern "C" char g_16b0dac[];
+extern "C" char DT_LOOK_TABLE_ENTRY_UP[];  // 0x016b0dac
 extern "C" char g_16b0e18[];
-extern "C" char g_16b0e44[];
+extern "C" char DT_LOOK_TABLE_ENTRY_LEFT[];  // 0x016b0e44
 extern "C" char g_16b0e7c[];
 extern "C" char DT_LOOT_TABLE_ENTRY_NOTHING[];  // 0x016b0ea8
-extern "C" char g_16b0f10[];
+extern "C" char DT_LOOK_TABLE_ENTRY_PURSUE_TARGET[];  // 0x016b0f10
 extern "C" char DT_LOOT_TABLE_ENTRY_TABLE[];  // 0x016b0f8c
 extern "C" char DT_RANDOM_CREATURE_ENTRY_POLLINATED[];  // 0x016b0fb8
-extern "C" char g_16b0fe8[];
+extern "C" char DT_LOOK_ALGORITHM_ENTRY_NPC[];  // 0x016b0fe8
 extern "C" char g_16b1020[];
-extern "C" char g_16b10d0[];
+extern "C" char DT_LOOK_ALGORITHM_ENTRY_PLAYER[];  // 0x016b10d0
 
 #include "game/types.h"
 
@@ -200,10 +200,10 @@ void  operator_delete__(void* p);                       // 0x00f47380
 void* ZoneObject_operator_new(unsigned size, const char* name, int a, int b, int c, int d); // 0x00926020
 void  FUN_00e4b910(const wchar_t* s);                   // 0x00e4b910
 void  FUN_00e82280();                                   // 0x00e82280
-void  FUN_00e823a0(void* a, void* b);                   // 0x00e823a0
+namespace SP { void ResourceGetFromHandle(void* a, void* b); } // 0x00e823a0
 void* FUN_00e82420(void* a, void* b);                   // 0x00e82420
 void* FUN_00e4cad0(const wchar_t* s, int n);            // 0x00e4cad0
-void  FUN_00e84e40(const char* fmt, ...);               // 0x00e84e40
+namespace SP { void CellLog(const char* fmt, ...); }     // 0x00e84e40
 void  FUN_00e85a60(unsigned n, int a, void* b, int c, int d, int e); // 0x00e85a60
 void  SP_SetCachingType(int a, void* b);                // 0x006ac040
 void  FUN_00e4d1d0(float* in, float* out);              // 0x00e4d1d0 (defined later in this file)
@@ -289,7 +289,7 @@ void SP_LoadAdvectMap(void* key, void* p2)
     k.mType = 0x4805684;
     k.mInstance = (unsigned)key;
     if (!((ResMgr_e4cc50*)EA_ResourceMan_GetManager())->GetResource(&k, p2, 0, 0, 0, 0)) {
-        FUN_00e84e40("invalid advection map (key:%X) using empty.advect instead", key);
+        SP::CellLog("invalid advection map (key:%X) using empty.advect instead", key);
         ResKey_e4cc50 empty;
         empty.mInstance = 0xc7ee8594;
         empty.mType = 0x4805684;
@@ -365,13 +365,13 @@ void FUN_00e4ce20()
 // @ 0x00e4ce40
 void FUN_00e4ce40(void* a)
 {
-    FUN_00e823a0(*(void**)g_15a758c, a);
+    SP::ResourceGetFromHandle(*(void**)g_15a758c, a);
 }
 
 // @ 0x00e4ce60
 void FUN_00e4ce60(void* a)
 {
-    FUN_00e823a0(*(void**)g_15a774c, a);
+    SP::ResourceGetFromHandle(*(void**)g_15a774c, a);
 }
 
 // @ 0x00e4ce80
@@ -679,13 +679,13 @@ void FUN_00e4d6c0(void* a, void* b, int base)
 }
 
 // @ 0x00e4d840
-extern "C" wchar_t g_1667bac[];         // 0x01667bac eastl empty-string16 sentinel
+namespace eastl { extern wchar_t gEmptyString16[]; }  // 0x01667bac empty-string16 sentinel
 struct WStr_e4d840 {                    // eastl::string16
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     int      mAllocator;
-    WStr_e4d840() : mpBegin(g_1667bac), mpEnd(g_1667bac), mpCapacity(g_1667bac + 1) {}
+    WStr_e4d840() : mpBegin(eastl::gEmptyString16), mpEnd(eastl::gEmptyString16), mpCapacity(eastl::gEmptyString16 + 1) {}
     ~WStr_e4d840() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator_delete__(mpBegin); }
 };
 WStr_e4d840* WStr_Format_e4d840(WStr_e4d840* out, const wchar_t* fmt, ...);   // 0x0041e050
@@ -938,7 +938,7 @@ void __declspec(noinline) InitPropTable_15a7948()
     p[1].mHash = SP::sHash("cell");
     p[1].mOffset = 0;
     p[1].mPad1c = 4;
-    p[1].mValue1 = SP::PropValF((const void*)g_16b0a54);
+    p[1].mValue1 = SP::PropValF((const void*)DT_LOOT_TABLE_ENTRY_CELL);
     p[1].mValue2 = SP::PropValF(4);
 
     p[2].mPad00 = 0;
@@ -1967,7 +1967,7 @@ void InitPropTable_15a68b4(void)
     g_15a68b4[0].hash = SP_sHash((const char*)g_1435f20);
     g_15a68b4[0].f04 = 0;
     g_15a68b4[0].f08 = 4;
-    g_15a68b4[0].f0c = PropValI((int)g_16b0dac);
+    g_15a68b4[0].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_UP);
     g_15a68b4[0].f10 = PropValI(4);
     g_15a68b4[0].f14 = 0;
     g_15a68b4[0].f18 = PropValI(0);
@@ -1978,7 +1978,7 @@ void InitPropTable_15a68b4(void)
     g_15a68b4[1].hash = SP_sHash((const char*)g_145511c);
     g_15a68b4[1].f04 = 0;
     g_15a68b4[1].f08 = 4;
-    g_15a68b4[1].f0c = PropValI((int)g_16ad5b8);
+    g_15a68b4[1].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_FORWARD);
     g_15a68b4[1].f10 = PropValI(4);
     g_15a68b4[1].f14 = 0;
     g_15a68b4[1].f18 = PropValI(0);
@@ -1989,7 +1989,7 @@ void InitPropTable_15a68b4(void)
     g_15a68b4[2].hash = SP_sHash((const char*)g_142ed24);
     g_15a68b4[2].f04 = 0;
     g_15a68b4[2].f08 = 4;
-    g_15a68b4[2].f0c = PropValI((int)g_16b0e44);
+    g_15a68b4[2].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_LEFT);
     g_15a68b4[2].f10 = PropValI(4);
     g_15a68b4[2].f14 = 0;
     g_15a68b4[2].f18 = PropValI(0);
@@ -2000,7 +2000,7 @@ void InitPropTable_15a68b4(void)
     g_15a68b4[3].hash = SP_sHash((const char*)g_142ed14);
     g_15a68b4[3].f04 = 0;
     g_15a68b4[3].f08 = 4;
-    g_15a68b4[3].f0c = PropValI((int)g_16ad58c);
+    g_15a68b4[3].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_RIGHT);
     g_15a68b4[3].f10 = PropValI(4);
     g_15a68b4[3].f14 = 0;
     g_15a68b4[3].f18 = PropValI(0);
@@ -2011,7 +2011,7 @@ void InitPropTable_15a68b4(void)
     g_15a68b4[4].hash = SP_sHash((const char*)g_148345c);
     g_15a68b4[4].f04 = 0;
     g_15a68b4[4].f08 = 4;
-    g_15a68b4[4].f0c = PropValI((int)g_16b0f10);
+    g_15a68b4[4].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_PURSUE_TARGET);
     g_15a68b4[4].f10 = PropValI(4);
     g_15a68b4[4].f14 = 0;
     g_15a68b4[4].f18 = PropValI(0);
@@ -2022,7 +2022,7 @@ void InitPropTable_15a68b4(void)
     g_15a68b4[5].hash = SP_sHash((const char*)g_1483450);
     g_15a68b4[5].f04 = 0;
     g_15a68b4[5].f08 = 4;
-    g_15a68b4[5].f0c = PropValI((int)g_16b0b04);
+    g_15a68b4[5].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_FLEE_TARGET);
     g_15a68b4[5].f10 = PropValI(4);
     g_15a68b4[5].f14 = 0;
     g_15a68b4[5].f18 = PropValI(0);
@@ -2033,7 +2033,7 @@ void InitPropTable_15a68b4(void)
     g_15a68b4[6].hash = SP_sHash((const char*)g_145a568);
     g_15a68b4[6].f04 = 0;
     g_15a68b4[6].f08 = 4;
-    g_15a68b4[6].f0c = PropValI((int)g_16b0b30);
+    g_15a68b4[6].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_OBJECT);
     g_15a68b4[6].f10 = PropValI(4);
     g_15a68b4[6].f14 = 0;
     g_15a68b4[6].f18 = PropValI(0);
@@ -2044,7 +2044,7 @@ void InitPropTable_15a68b4(void)
     g_15a68b4[7].hash = SP_sHash((const char*)&DAT_01483154);
     g_15a68b4[7].f04 = 0;
     g_15a68b4[7].f08 = 4;
-    g_15a68b4[7].f0c = PropValI((int)g_16ad560);
+    g_15a68b4[7].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_FOOD);
     g_15a68b4[7].f10 = PropValI(4);
     g_15a68b4[7].f14 = 0;
     g_15a68b4[7].f18 = PropValI(0);
@@ -2055,7 +2055,7 @@ void InitPropTable_15a68b4(void)
     g_15a68b4[8].hash = SP_sHash((const char*)g_1483444);
     g_15a68b4[8].f04 = 0;
     g_15a68b4[8].f08 = 4;
-    g_15a68b4[8].f0c = PropValI((int)g_16b0c78);
+    g_15a68b4[8].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_PREDATOR);
     g_15a68b4[8].f10 = PropValI(4);
     g_15a68b4[8].f14 = 0;
     g_15a68b4[8].f18 = PropValI(0);
@@ -2088,7 +2088,7 @@ void InitPropTable_15a68b4(void)
     g_15a68b4[11].hash = SP_sHash((const char*)g_1482758);
     g_15a68b4[11].f04 = 0;
     g_15a68b4[11].f08 = 4;
-    g_15a68b4[11].f0c = PropValI((int)g_16b0c10);
+    g_15a68b4[11].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_DESTINATION);
     g_15a68b4[11].f10 = PropValI(4);
     g_15a68b4[11].f14 = 0;
     g_15a68b4[11].f18 = PropValI(0);
@@ -2299,7 +2299,7 @@ void InitPropTable_16b25ec(void)
     g_16b25ec[2].f04 = 0xc;
     g_16b25ec[2].f08 = 0;
     g_16b25ec[2].f0c = PropValI(3);
-    g_16b25ec[2].f10 = PropValI((int)g_16ad3a4);
+    g_16b25ec[2].f10 = PropValI((int)DT_LOOK_TABLE);
     g_16b25ec[2].f14 = 1;
     g_16b25ec[2].f18 = PropValI(0);
     g_16b25ec[2].f1c = 0;
@@ -2346,7 +2346,7 @@ void InitPropTable_16b1e1c(void)
     g_16b1e1c[2].f04 = 8;
     g_16b1e1c[2].f08 = 0;
     g_16b1e1c[2].f0c = PropValI(3);
-    g_16b1e1c[2].f10 = PropValI((int)g_16ad3a4);
+    g_16b1e1c[2].f10 = PropValI((int)DT_LOOK_TABLE);
     g_16b1e1c[2].f14 = 1;
     g_16b1e1c[2].f18 = PropValI(0);
     g_16b1e1c[2].f1c = 0;
@@ -2393,7 +2393,7 @@ void InitPropTable_16b2d6c(void)
     g_16b2d6c[2].f04 = 0x10;
     g_16b2d6c[2].f08 = 0;
     g_16b2d6c[2].f0c = PropValI(3);
-    g_16b2d6c[2].f10 = PropValI((int)g_16ad3a4);
+    g_16b2d6c[2].f10 = PropValI((int)DT_LOOK_TABLE);
     g_16b2d6c[2].f14 = 1;
     g_16b2d6c[2].f18 = PropValI(0);
     g_16b2d6c[2].f1c = 0;
@@ -2428,7 +2428,7 @@ void InitPropTable_15a63dc(void)
     g_15a63dc[1].hash = SP_sHash((const char*)g_145a51c);
     g_15a63dc[1].f04 = 0;
     g_15a63dc[1].f08 = 4;
-    g_15a63dc[1].f0c = PropValI((int)g_16b0fe8);
+    g_15a63dc[1].f0c = PropValI((int)DT_LOOK_ALGORITHM_ENTRY_NPC);
     g_15a63dc[1].f10 = PropValI(4);
     g_15a63dc[1].f14 = 0;
     g_15a63dc[1].f18 = PropValI(0);
@@ -2439,7 +2439,7 @@ void InitPropTable_15a63dc(void)
     g_15a63dc[2].hash = SP_sHash((const char*)g_1453710);
     g_15a63dc[2].f04 = 0;
     g_15a63dc[2].f08 = 4;
-    g_15a63dc[2].f0c = PropValI((int)g_16b10d0);
+    g_15a63dc[2].f0c = PropValI((int)DT_LOOK_ALGORITHM_ENTRY_PLAYER);
     g_15a63dc[2].f10 = PropValI(4);
     g_15a63dc[2].f14 = 0;
     g_15a63dc[2].f18 = PropValI(0);
@@ -2500,7 +2500,7 @@ void InitPropTable_15a674c(void)
     g_15a674c[0].name  = SP_sHash("color");
     g_15a674c[0].type  = 4;
     g_15a674c[0].unk08 = 0;
-    g_15a674c[0].val0  = PropValI((int)g_16ad66c);
+    g_15a674c[0].val0  = PropValI((int)DT_BACKGROUNDMAP_ENTRY);
     g_15a674c[0].val1  = PropValI(4);
     g_15a674c[0].index = 0;
     g_15a674c[0].defVal = PropValI(0);
