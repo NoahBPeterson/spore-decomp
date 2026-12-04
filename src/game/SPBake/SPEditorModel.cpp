@@ -71,26 +71,11 @@ struct Vector3T {                               // rw::math::fpu::Vector3Templat
     float& operator[](int i) { return (&x)[i]; }
     const float& operator[](int i) const { return (&x)[i]; }
 };
-struct Matrix33T {                              // rw::math::fpu::Matrix33Template<float,0>
-    Vector3T xAxis, yAxis, zAxis;
-};
-struct cSPMatrix3_s004a_d550 : Matrix33T {};
 struct cSPVector3_s004a_d550 : Vector3T {
     cSPVector3_s004a_d550() {}
     cSPVector3_s004a_d550(const Vector3T& v) : Vector3T(v) {}
 };
 Vector3T& operator*=(Vector3T& v, const float& s);           // 0x41dba0
-struct cSPTransform_s004a_d550 {
-    uint16_t mFlags;
-    uint16_t mModificationCount;
-    cSPVector3_s004a_d550 mTranslation;
-    float mScale;
-    cSPMatrix3_s004a_d550 mRotation;
-    cSPTransform_s004a_d550();                                          // 0x409930
-    void SetTranslation(const cSPVector3_s004a_d550& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
-    void SetRotation(const cSPMatrix3_s004a_d550& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
-    void SetScale(float s) { mScale = s; mModificationCount++; }
-};
 struct cSPBoundingBox_s004a_d550 {
     cSPVector3_s004a_d550 mMin, mMax;
     cSPBoundingBox_s004a_d550& operator=(const cSPBoundingBox_s004a_d550& b) { mMax = b.mMax; mMin = b.mMin; return *this; }
@@ -98,7 +83,7 @@ struct cSPBoundingBox_s004a_d550 {
     cSPBoundingBox_s004a_d550(const cSPBoundingBox_s004a_d550& b);                 // 0x511140
     void Reset();                                            // 0x409c00
     void Add(const cSPBoundingBox_s004a_d550& b);                       // 0x43f050
-    void Transform(const cSPTransform_s004a_d550& t);                   // 0x409dd0
+    void Transform(const cSPTransform& t);                   // 0x409dd0
 };
 struct cSPColorRGB_s004a_d550 {
     float r, g, b;
@@ -210,7 +195,7 @@ struct cSPEditorBlock_s004a_d550 {
     char pad0[0x48 - 4];
     cSPVector3_s004a_d550 mPosition;                       // +0x48
     char pad1[0x60 - 0x54];
-    cSPMatrix3_s004a_d550 mOrientation;                    // +0x60
+    cSPMatrix3 mOrientation;                    // +0x60
     char pad2[0x1d8 - 0x84];
     float mUniformScale;                        // +0x1d8
     char pad3[0x33c - 0x1dc];
