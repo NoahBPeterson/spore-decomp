@@ -66,16 +66,6 @@ namespace SP {
 using eastl::bitset;
 }
 namespace SP {
-struct cSPVector3 {
-    float x, y, z;
-    cSPVector3() {}
-    cSPVector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    cSPVector3(const cSPVector3& v) { x = v.x; y = v.y; z = v.z; }
-    float& operator[](int i) { return (&x)[i]; }
-    const float& operator[](int i) const { return (&x)[i]; }
-};
-}
-namespace SP {
 struct Key3 { int a, b, c; };
 }
 namespace SP {

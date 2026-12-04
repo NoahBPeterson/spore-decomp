@@ -8,8 +8,8 @@
       },
       {
         "decl": "cSPVector3()",
-        "replace": "cSPVector3() {}",
-        "evidence": "retail inlines it as nothing: 0x00f931f0 (SPTerrainResourceManager GetVector) stores 0.5f into x, y, z of a stack cSPVector3 with no constructor call and no zeroing"
+        "replace": "cSPVector3() {}  float & operator[](int i) { return (&x)[i]; }  float const & operator[](int i) const { return (&x)[i]; }",
+        "evidence": "retail inlines it as nothing: 0x00f931f0 (SPTerrainResourceManager GetVector) stores 0.5f into x, y, z of a stack cSPVector3 with no constructor call and no zeroing. operator[] is inline (x)[i]: copies in byte-exact files (SPBake/_at_00440000.cpp, SPBake/SPSkinPaintFloodDescription.cpp, SPGonzago/SPCellGame.cpp) define it that way"
       }
     ],
     "evidence": "declaration overrides only; layout is the PDB layout"

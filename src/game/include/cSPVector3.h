@@ -18,7 +18,7 @@ struct cSPVector3 : public rw::math::fpu::Vector3Template<float,0> /* +0x0 */ {
   cSPVector3(cSPVector3 const &);                                        // dev only
   cSPVector3(float px, float py, float pz) { x = px; y = py; z = pz; }   // dev only
   cSPVector3 & operator=(rw::math::fpu::Vector3Template<float, 0> const &); // dev only
-  cSPVector3() {}                                                        // dev only
+  cSPVector3() {}  float & operator[](int i) { return (&x)[i]; }  float const & operator[](int i) const { return (&x)[i]; }                                                        // dev only
 
  public:  // data (retail offsets)
 };
