@@ -41,7 +41,7 @@ struct cSPTransform {
   };
   void BackTransformPoint(cSPVector3 &) const;                           // 0x004ff6d0
   cSPTransform & operator=(cSPTransform const &);                        // 0x00537dc0
-  void PostTransformBy(cSPTransform const &);                            // 0x00a7d770
+  void PostTransformBy(cSPTransform const &);                            // dev only (0x00a7d770 is read as Invert, unresolved)
   cSPMatrix3 const & Rotation() const;                                   // dev only
   float Scale() const;                                                   // dev only
   cSPVector3 const & Translation() const;                                // dev only
