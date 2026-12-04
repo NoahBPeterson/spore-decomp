@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "hkVector4.h"
 #include <math.h>
 
 // ---- items of slice s010b0b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -14,13 +15,13 @@ class hkBool_s010b_0b50 { public:
 };
 class hkMatrix3_s010b_0b50 {
 public:
-    hkVector4_s010b_0b50 m_col0;
-    hkVector4_s010b_0b50 m_col1;
-    hkVector4_s010b_0b50 m_col2;
+    hkVector4 m_col0;
+    hkVector4 m_col1;
+    hkVector4 m_col2;
     HK_FORCE_INLINE hkReal& operator()(int row, int col) { return (&m_col0)[col](row); }
     HK_FORCE_INLINE const hkReal& operator()(int row, int col) const { return (&m_col0)[col](row); }
     HK_FORCE_INLINE void setZero() {
-        hkVector4_s010b_0b50 zero; zero.setZero4();
+        hkVector4 zero; zero.setZero4();
         m_col0 = zero;
         m_col1 = zero;
         m_col2 = zero;
@@ -52,15 +53,15 @@ public:
     }
 };
 class hkVelocityAccumulator { public:
-    hkVector4_s010b_0b50 m_pad00[3];
-    hkVector4_s010b_0b50 m_invMasses;          // +0x30: inverse inertia (xyz), inverse mass (w)
+    hkVector4 m_pad00[3];
+    hkVector4 m_invMasses;          // +0x30: inverse inertia (xyz), inverse mass (w)
 };
 struct hkp1Lin2AngJacobian {
-    hkVector4_s010b_0b50 m_linear0;            // +0x00
-    hkVector4_s010b_0b50 m_angular[2];         // +0x10, +0x20
+    hkVector4 m_linear0;            // +0x00
+    hkVector4 m_angular[2];         // +0x10, +0x20
 };
 struct hkp2AngJacobian {
-    hkVector4_s010b_0b50 m_angular[2];         // +0x00, +0x10
+    hkVector4 m_angular[2];         // +0x00, +0x10
 };
 struct hkPoweredChainConstraintMatrices {
     hkMatrix6 m_m0;
@@ -82,14 +83,14 @@ struct hkPoweredChainCfm {
 extern "C" void hkPoweredChain_ComputeConstraintMatrixLuDecomposition_ForOneRow(
     hkBool_s010b_0b50 notLastRow, hkPoweredChainConstraintMatrices* matrices, hkPoweredChainMotorInfo* motorInfo,
     hkMatrix6* prevOffDiagonal, hkMatrix6** prevOffDiagonalPtr);
-static HK_FORCE_INLINE hkReal angularDot(const hkVector4_s010b_0b50& a, const hkVector4_s010b_0b50& b, const hkVector4_s010b_0b50& invMasses)
+static HK_FORCE_INLINE hkReal angularDot(const hkVector4& a, const hkVector4& b, const hkVector4& invMasses)
 {
     hkReal pz = a.z * b.z;
     hkReal px = (a.x * b.x) * invMasses.x;
     return ((pz * invMasses.z) + (a.y * b.y) * invMasses.y) + px;
 }
-static HK_FORCE_INLINE hkReal angularDot2(const hkVector4_s010b_0b50& aA, const hkVector4_s010b_0b50& bA, const hkVector4_s010b_0b50& aB,
-                                          const hkVector4_s010b_0b50& bB, const hkVector4_s010b_0b50& invA, const hkVector4_s010b_0b50& invB)
+static HK_FORCE_INLINE hkReal angularDot2(const hkVector4& aA, const hkVector4& bA, const hkVector4& aB,
+                                          const hkVector4& bB, const hkVector4& invA, const hkVector4& invB)
 {
     hkReal pAz = aA.z * bA.z;
     hkReal pBx = aB.x * bB.x;
@@ -102,7 +103,7 @@ static HK_FORCE_INLINE hkReal angularDot2(const hkVector4_s010b_0b50& aA, const 
     return ((qBz + pAz * invA.z) + sy) + sx;
 }
 static HK_FORCE_INLINE hkReal linearDot2(const hkp1Lin2AngJacobian& a, const hkp1Lin2AngJacobian& b,
-                                         const hkVector4_s010b_0b50& invA, const hkVector4_s010b_0b50& invB)
+                                         const hkVector4& invA, const hkVector4& invB)
 {
     hkReal lz = a.m_linear0.z * b.m_linear0.z;
     hkReal pAx = a.m_angular[0].x * b.m_angular[0].x;
@@ -127,7 +128,7 @@ static HK_FORCE_INLINE hkReal linearDot2(const hkp1Lin2AngJacobian& a, const hkp
     return (((lz * wB + lAz) + az) + sy) + sx;
 }
 static HK_FORCE_INLINE hkReal linearCoupling(const hkp1Lin2AngJacobian& a, const hkp1Lin2AngJacobian& b,
-                                             const hkVector4_s010b_0b50& inv)
+                                             const hkVector4& inv)
 {
     hkReal lz = a.m_linear0.z * b.m_linear0.z;
     hkReal px = a.m_angular[1].x * b.m_angular[0].x;
@@ -294,9 +295,9 @@ __forceinline void BackRow(int row, float v, float* A, float* B, const float* m,
 // ---- items of slice s010b3b20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class hkMatrix3_s010b_3b20 {
 public:
-    hkVector4_s010b_3b20 m_col0;
-    hkVector4_s010b_3b20 m_col1;
-    hkVector4_s010b_3b20 m_col2;
+    hkVector4 m_col0;
+    hkVector4 m_col1;
+    hkVector4 m_col2;
 };
 class hkMatrix6_s010b_3b20 {
 public:
@@ -304,21 +305,21 @@ public:
 };
 class hkVector8 {
 public:
-    hkVector4_s010b_3b20 m_lin;
-    hkVector4_s010b_3b20 m_ang;
+    hkVector4 m_lin;
+    hkVector4 m_ang;
 };
 class hkVelocityAccumulator_s010b_3b20 { public:
-    hkVector4_s010b_3b20 m_header;     // +0x00
-    hkVector4_s010b_3b20 m_linearVel;  // +0x10
-    hkVector4_s010b_3b20 m_angularVel; // +0x20
-    hkVector4_s010b_3b20 m_invMasses;  // +0x30 (xyz: angular inverse inertia, w: inverse mass)
+    hkVector4 m_header;     // +0x00
+    hkVector4 m_linearVel;  // +0x10
+    hkVector4 m_angularVel; // +0x20
+    hkVector4 m_invMasses;  // +0x30 (xyz: angular inverse inertia, w: inverse mass)
 };
 struct hkp1Lin2AngJacobian_s010b_3b20 {
-    hkVector4_s010b_3b20 m_linear0;
-    hkVector4_s010b_3b20 m_angular[2];
+    hkVector4 m_linear0;
+    hkVector4 m_angular[2];
 };
 struct hkp2AngJacobian_s010b_3b20 {
-    hkVector4_s010b_3b20 m_angular[2];
+    hkVector4 m_angular[2];
 };
 struct hkPoweredChainConstraintMatrices_s010b_3b20 {
     hkMatrix6_s010b_3b20 m_m0;
@@ -450,45 +451,44 @@ static HK_FORCE_INLINE void applyAngularImpulse(hkVelocityAccumulator_s010b_3b20
 // ---- items of slice s010b3b20 end
 
 // ---- items of slice s010b48b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class hkVector4_s010b_48b0 { public: float x, y, z, w; };
 struct hkSolverInfo_s010b_48b0
 {
     float m_one;                                  // +0x00
     float m_tau;                                  // +0x04
     float m_damping;                              // +0x08
     float m_frictionTau;                          // +0x0c
-    hkVector4_s010b_48b0 m_globalAccelerationPerSubStep;     // +0x10
-    hkVector4_s010b_48b0 m_globalAccelerationPerStep;        // +0x20
-    hkVector4_s010b_48b0 m_integrateVelocityFactor;          // +0x30
-    hkVector4_s010b_48b0 m_invIntegrateVelocityFactor;       // +0x40
+    hkVector4 m_globalAccelerationPerSubStep;     // +0x10
+    hkVector4 m_globalAccelerationPerStep;        // +0x20
+    hkVector4 m_integrateVelocityFactor;          // +0x30
+    hkVector4 m_invIntegrateVelocityFactor;       // +0x40
     char m_rest[0x140 - 0x50];
 };
 class hkVelocityAccumulator_s010b_48b0
 { public:
     uint8_t m_type;                               // +0x00
     char m_pad01[0xf];
-    hkVector4_s010b_48b0 m_linearVel;                        // +0x10
-    hkVector4_s010b_48b0 m_angularVel;                       // +0x20
-    hkVector4_s010b_48b0 m_invMasses;                        // +0x30  xyz: inverse inertia (core space), w: inverse mass
-    hkVector4_s010b_48b0 m_sumLinearVel;                     // +0x40  scratch0
-    hkVector4_s010b_48b0 m_sumAngularVel;                    // +0x50  scratch1
+    hkVector4 m_linearVel;                        // +0x10
+    hkVector4 m_angularVel;                       // +0x20
+    hkVector4 m_invMasses;                        // +0x30  xyz: inverse inertia (core space), w: inverse mass
+    hkVector4 m_sumLinearVel;                     // +0x40  scratch0
+    hkVector4 m_sumAngularVel;                    // +0x50  scratch1
     char m_scratch23[0x20];                       // +0x60
 };
 struct hkJacobianElement;
 struct hk1Lin2AngJacobian
 {
-    hkVector4_s010b_48b0 m_linear0;
-    hkVector4_s010b_48b0 m_angular[2];
+    hkVector4 m_linear0;
+    hkVector4 m_angular[2];
     hkJacobianElement* next(int n);               // 0x010aa040 (out of line)
 };
 struct hk2AngJacobian
 {
-    hkVector4_s010b_48b0 m_angular[2];
+    hkVector4 m_angular[2];
 };
 struct hk2Lin2AngJacobian
 {
-    hkVector4_s010b_48b0 m_linear[2];
-    hkVector4_s010b_48b0 m_angular[2];
+    hkVector4 m_linear[2];
+    hkVector4 m_angular[2];
     hkJacobianElement* next(int n);               // 0x010b1d00 (out of line)
 };
 struct hkJacobianSchema                           // common 4-byte head of every schema
@@ -1512,18 +1512,18 @@ header:
 
         case SCHEMA_SET_MASS:
         {
-            const hkVector4_s010b_48b0* m = (const hkVector4_s010b_48b0*)jac;
+            const hkVector4* m = (const hkVector4*)jac;
             a->m_invMasses = m[0];
             b->m_invMasses = m[1];
-            jac += 2 * sizeof(hkVector4_s010b_48b0);
+            jac += 2 * sizeof(hkVector4);
             s += ((hkJacobianSchema*)s)->m_size;
             break;
         }
 
         case SCHEMA_ADD_VELOCITY:
         {
-            const hkVector4_s010b_48b0& dv = *(const hkVector4_s010b_48b0*)jac;
-            jac += sizeof(hkVector4_s010b_48b0);
+            const hkVector4& dv = *(const hkVector4*)jac;
+            jac += sizeof(hkVector4);
             const float f = info.m_integrateVelocityFactor.x * 0.0f;
             const float fx = f * dv.x, fy = f * dv.y, fz = f * dv.z, fw = f * dv.w;
             a->m_linearVel.x += dv.x;
