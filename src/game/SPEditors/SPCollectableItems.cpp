@@ -389,10 +389,7 @@ struct ResourceKey {
 };
 }
 namespace SP {
-class cSPUILayout {
-public:
-    void* FindWindowByID(int id, int b);   // 0x008105b0
-};
+
 }
 namespace SP {
 namespace EA {
