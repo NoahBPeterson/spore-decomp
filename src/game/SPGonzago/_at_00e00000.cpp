@@ -232,10 +232,8 @@ struct cU32Vector {
 struct cPaletteGrid {
     u8 pad00[4];
     void* mWin4;            // +0x04
-    void* mWin8;            // +0x08
-    u32 mKey0C;             // +0x0c
-    u32 mKey10;             // +0x10
-    u32 mKey14;             // +0x14
+    EA::UTFWin::IWindow* mWin8; // +0x08
+    EA::ResourceMan::Key mKey0C; // +0x0c
     cRefVector mPages;      // +0x18
     u8 pad24[0x0c];
     cU32Vector mSel;        // +0x30
@@ -273,7 +271,7 @@ struct cPaletteGrid {
     bool AddPages(u32 count); // 0x00e0a680
 };
 void*  __cdecl FUN_00f473a0(u32 size, const char* name, u32 a, u32 b, u32 c, u32 d);
-void*  __cdecl FUN_00807600(const wchar_t* name, void** out, int flag);
+void*  __cdecl FUN_00807600(const wchar_t* name, EA::UTFWin::IWindow** out, int flag);
 void   __cdecl FUN_008076f0(void* p);
 void   __cdecl FUN_00571db0(u32 h, u32 a0, u32 a1, u32 a2, u32 a3);
 // ---- items of slice s00e0a4c0 end
@@ -439,7 +437,7 @@ bool cGrid::HandleMessage(uint32_t id, void* msgPtr)
 }
 
 // @ 0x00e0a4c0
-bool __fastcall FUN_00e0a4c0(cPaletteGrid* ecx_this, void* edx, IWin* win, Float3* key)
+bool __fastcall FUN_00e0a4c0(cPaletteGrid* ecx_this, void* edx, IWin* win, const EA::ResourceMan::Key* key)
 {
     bool ok = false;
     if (win != 0) {
@@ -458,14 +456,13 @@ bool __fastcall FUN_00e0a4c0(cPaletteGrid* ecx_this, void* edx, IWin* win, Float
                 old4->v04();
         }
         if (ecx_this->mWin4 != 0 && ecx_this->mWin8 != 0) {
-            u32* k = (u32*)key;
-            win->vD8(ecx_this->mWin4);
+                    win->vD8(ecx_this->mWin4);
             IWin* w4 = (IWin*)ecx_this->mWin4;
             w4->v6C(win->v38());
             w4->v70(0.0f, 0.0f);
-            ecx_this->mKey0C = k[0];
-            ecx_this->mKey10 = k[1];
-            ecx_this->mKey14 = k[2];
+            ecx_this->mKey0C.mInstance = key->mInstance;
+            ecx_this->mKey0C.mType = key->mType;
+            ecx_this->mKey0C.mGroup = key->mGroup;
             ecx_this->FUN_00e09d10();
             ok = true;
         }
@@ -530,21 +527,20 @@ bool cPaletteGrid::AddPages(u32 count)
                 pages.DoInsert(pages.mEnd, (void**)&local);
             }
         }
-        if (!layout->Init(*(const EA::ResourceMan::Key*)&mKey0C, false, 0x5b598fa))
+        if (!layout->Init(mKey0C, false, 0x5b598fa))
             return false;
-        layout->SetParentWin((EA::UTFWin::IWindow*)mWin8, true, 0x5b598fa);
+        layout->SetParentWin(mWin8, true, 0x5b598fa);
     }
     return true;
 }
 
 // @ 0x00e0a780
-bool __fastcall FUN_00e0a780(cPaletteGrid* ecx_this, void* edx, Float3* key, u32 count)
+bool __fastcall FUN_00e0a780(cPaletteGrid* ecx_this, void* edx, const EA::ResourceMan::Key* key, u32 count)
 {
     bool ok = false;
-    u32* k = (u32*)key;
-    ecx_this->mKey0C = k[0];
-    ecx_this->mKey10 = k[1];
-    ecx_this->mKey14 = k[2];
+    ecx_this->mKey0C.mInstance = key->mInstance;
+    ecx_this->mKey0C.mType = key->mType;
+    ecx_this->mKey0C.mGroup = key->mGroup;
     {
         cRefVector& pages = ecx_this->mPages;
         pages.erase(pages.mBegin, pages.mEnd);
@@ -572,13 +568,12 @@ bool __fastcall FUN_00e0a800(cPaletteGrid* ecx_this, void* edx, u32 val)
 }
 
 // @ 0x00e0a870
-bool __fastcall FUN_00e0a870(cPaletteGrid* ecx_this, void* edx, Float3* key, u32 count, int* array)
+bool __fastcall FUN_00e0a870(cPaletteGrid* ecx_this, void* edx, const EA::ResourceMan::Key* key, u32 count, int* array)
 {
     bool ok = false;
-    u32* k = (u32*)key;
-    ecx_this->mKey0C = k[0];
-    ecx_this->mKey10 = k[1];
-    ecx_this->mKey14 = k[2];
+    ecx_this->mKey0C.mInstance = key->mInstance;
+    ecx_this->mKey0C.mType = key->mType;
+    ecx_this->mKey0C.mGroup = key->mGroup;
     int even = 0;
     int odd = 0;
     u32 i = 0;

@@ -170,7 +170,7 @@ public:
     cSPEditorComplexityMeter_s005a_6e60();  // 0x005a6e60 (SP::cSPEditorComplexityMeter::cSPEditorComplexityMeter_s005a_6e60)
     virtual ~cSPEditorComplexityMeter_s005a_6e60();  // 0x005a6e60 (SP::cSPEditorComplexityMeter::cSPEditorComplexityMeter_s005a_6e60)
 
-    void Init(void* parentWin, void* src);          // va 005a6fc0 0x005a6fc0
+    void Init(EA::UTFWin::IWindow* parentWin, void* src);          // va 005a6fc0 0x005a6fc0
     void Update(int delta);                         // va 005a7220
     void SetComplexityPercent(float value);         // va 005a7410
     bool SetValueTextForRollover(void* unused, int* evt);  // va 005a74d0
@@ -230,7 +230,7 @@ SP::cSPEditorComplexityMeter_s005a_6e60::~cSPEditorComplexityMeter_s005a_6e60()
 }
 
 // @ 0x005a6fc0
-void SP::cSPEditorComplexityMeter_s005a_6e60::Init(void* parentWin, void* src)
+void SP::cSPEditorComplexityMeter_s005a_6e60::Init(EA::UTFWin::IWindow* parentWin, void* src)
 {
     // mOriginalComplexityMeterArea.mTop = src (intrusive pointer, count at +0x04)
     if ((void*)f20 != src) {
@@ -262,7 +262,7 @@ void SP::cSPEditorComplexityMeter_s005a_6e60::Init(void* parentWin, void* src)
     key.mType = 0x0510a95b;
     key.mGroup = 0x40464100;
     ((cSPUILayout*)f10)->Init(key, true, 0x5b598fa);
-    ((cSPUILayout*)f10)->SetParentWin((EA::UTFWin::IWindow*)parentWin, true, 0x5b598fa);
+    ((cSPUILayout*)f10)->SetParentWin(parentWin, true, 0x5b598fa);
 
     IWindow_s005a_6e60* w1 = (IWindow_s005a_6e60*)((cSPUILayout*)f10)->FindWindowByID(0x330c1ca5, 1);
     if (w1 != f1c) {

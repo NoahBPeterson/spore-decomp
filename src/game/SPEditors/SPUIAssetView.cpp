@@ -307,7 +307,7 @@ extern void** g_15fa01c;
 struct ResourceKey {
   uint32_t a, b, c;
 };
-extern ResourceKey g_key_1526560;
+extern EA::ResourceMan::Key g_key_1526560;
 struct ILayoutObj {
   virtual void a0(); virtual void a1(); virtual void a2(); virtual void* a3();
   virtual void a4(); virtual void a5(); virtual void a6(); virtual void a7();
@@ -1536,7 +1536,7 @@ void SporepediaVecSetSize(int n)
             void** slot = (void**)((char*)g_sporeVec.begin + i * 4);
             AssignLayout(slot, obj);
             void* el = *(void**)((char*)g_sporeVec.begin + i * 4);
-            ((cSPUILayout*)el)->Init(*(const EA::ResourceMan::Key*)&g_key_1526560, false, 0x5b598fa);
+            ((cSPUILayout*)el)->Init(g_key_1526560, false, 0x5b598fa);
         } while (++i < n);
     }
 }
@@ -1547,7 +1547,7 @@ void SiblingWin::FUN_0065af90(bool active, int)
   m17 = active;
   ResourceKey k;
   v3c(&k);
-  if (k.a == g_key_1526560.a && k.b == g_key_1526560.b && k.c == g_key_1526560.c && active) {
+  if (k.a == g_key_1526560.mInstance && k.b == g_key_1526560.mType && k.c == g_key_1526560.mGroup && active) {
     if ((int)(((int*)g_15fa01c - (int*)g_15fa018)) <= (int)g_15f9f40_s0065_af90)
       FUN_0065aed0((int)g_15f9f40_s0065_af90 + 1);
     ILayoutObj* pNew = (ILayoutObj*)g_15fa018[g_15f9f40_s0065_af90];
