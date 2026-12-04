@@ -24,6 +24,7 @@ extern "C" char g_1579db4[];
 extern "C" char g_1579df0[];
 extern "C" char g_1579e2c[];
 
+#include "EA/ResourceMan/Key.h"
 #include "game/types.h"
 #include <intrin.h>
 #include <stdarg.h>
@@ -991,12 +992,7 @@ extern float      kRockyRadius;                  // 0x01579ea8
 extern float      kGasGiantRadius;               // 0x01579eac
 struct VObj174;
 struct cMWModel;
-struct ResourceKey_s00c8_6aa0;
-struct ResourceKey_s00c8_6aa0 {
-    uint32_t mInstanceID;
-    uint32_t mTypeID;
-    uint32_t mGroupID;
-};
+struct EA::ResourceMan::Key;
 struct VObj174 {
     virtual void        AddRef();   // 0x00
     virtual void        Release();  // 0x04
@@ -1022,7 +1018,7 @@ struct VObj174 {
     virtual void        v054();
     virtual void        v058();
     virtual void        v05c();
-    virtual void        v060(const ResourceKey_s00c8_6aa0* pKey);
+    virtual void        v060(const EA::ResourceMan::Key* pKey);
     virtual void        v064();
     virtual void        v068();
     virtual void        v06c();
