@@ -70,7 +70,10 @@ public:
 };
 
 struct FontMetrics {
-    float mfSize;                    // +0x00
+    union {
+        float mfSize;                    // +0x00
+        int   mnSizeBits;
+    };
     int   mPitch;                    // +0x04
     float mfHAdvanceXMax;            // +0x08
     float mfVAdvanceYMax;            // +0x0c
@@ -307,13 +310,22 @@ static __forceinline FontSelection& GetFontSelection(LayoutSettings& settings)
     return *reinterpret_cast<FontSelection*>(settings.mFontSelection);
 }
 
+inline LayoutSettings::~LayoutSettings() { GetFontSelection(*this).~FontSelection(); }
+
+struct FontServerVtbl {
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual Font* GetFont(const TextStyle*, FontSelection&, uint32_t, wchar_t, Script, bool);
+};
 static __forceinline Font* CallFontServerGetFont(FontServer* pFontServer, const TextStyle* pTextStyle,
                                                  FontSelection& fontSelection, uint32_t maxCount,
                                                  uint32_t a4, uint32_t a5, uint32_t a6)
 {
-    typedef Font* (__thiscall* GetFontFn)(FontServer*, const TextStyle*, FontSelection&, uint32_t, uint32_t, uint32_t, uint32_t);
-    void** vtbl = *reinterpret_cast<void***>(pFontServer);
-    return reinterpret_cast<GetFontFn>(vtbl[6])(pFontServer, pTextStyle, fontSelection, maxCount, a4, a5, a6);
+    return reinterpret_cast<FontServerVtbl*>(pFontServer)->GetFont(pTextStyle, fontSelection, maxCount, (wchar_t)a4, (Script)a5, a6 != 0);
 }
 
 // @ 0x0088f420
@@ -1056,26 +1068,25 @@ float Layout::GetTextLayoutMetrics(int a1, int a2, const TextStyle* pStyle, Layo
 float Layout::GetMaxBaseline(const TextStyle* pStyle)
 {
     float fMax = 0.0f;
-    FontMetrics metrics;
     LayoutSettings settings;
     LayoutSettings* pCur = &mLayoutSettings;
 
     if (pStyle)
     {
-        FontServer* pServer = static_cast<FontServer*>(EA_Text_GetFontServer(1));
         FontSelection& sel = GetFontSelection(settings);
+        pCur = &settings;
+        FontServer* pServer = static_cast<FontServer*>(EA_Text_GetFontServer(1));
         sel.clear();
         CallFontServerGetFont(pServer, pStyle, sel, kScriptDefault, 1, 0xffffffff, 1);
-        pCur = &settings;
     }
 
-    FontSelection& curSel = GetFontSelection(*pCur);
-    for (FontSelection::Node* p = curSel.begin(); p != curSel.end(); p = RBTreeIncrement(p))
+    for (FontSelection::Node* p = GetFontSelection(*pCur).begin(); p != GetFontSelection(*pCur).end(); p = RBTreeIncrement(p))
     {
         Font* pFont = p->mpFont;
         if (pFont)
         {
-            metrics.mfSize = 0.0f;
+            FontMetrics metrics;
+            metrics.mnSizeBits = 0;
             pFont->GetFontMetrics(metrics);
             fMax = Max(fMax, metrics.mfBaseline);
         }
@@ -1087,26 +1098,25 @@ float Layout::GetMaxBaseline(const TextStyle* pStyle)
 float Layout::GetMinDescent(const TextStyle* pStyle)
 {
     float fMin = 0.0f;
-    FontMetrics metrics;
     LayoutSettings settings;
     LayoutSettings* pCur = &mLayoutSettings;
 
     if (pStyle)
     {
-        FontServer* pServer = static_cast<FontServer*>(EA_Text_GetFontServer(1));
         FontSelection& sel = GetFontSelection(settings);
+        pCur = &settings;
+        FontServer* pServer = static_cast<FontServer*>(EA_Text_GetFontServer(1));
         sel.clear();
         CallFontServerGetFont(pServer, pStyle, sel, kScriptDefault, 1, 0xffffffff, 1);
-        pCur = &settings;
     }
 
-    FontSelection& curSel = GetFontSelection(*pCur);
-    for (FontSelection::Node* p = curSel.begin(); p != curSel.end(); p = RBTreeIncrement(p))
+    for (FontSelection::Node* p = GetFontSelection(*pCur).begin(); p != GetFontSelection(*pCur).end(); p = RBTreeIncrement(p))
     {
         Font* pFont = p->mpFont;
         if (pFont)
         {
-            metrics.mfSize = 0.0f;
+            FontMetrics metrics;
+            metrics.mnSizeBits = 0;
             pFont->GetFontMetrics(metrics);
             fMin = Min(fMin, (float)iat_floor((double)metrics.mfDescent));
         }
