@@ -38,8 +38,6 @@
 
 using EA::ResourceMan::Key;
 
-inline EA::COM::IRefCount::~IRefCount() {}
-inline EA::COM::IUnknown32::~IUnknown32() {}
 inline EA::UTFWin::IWinProc::~IWinProc() {}
 
 // Retail runtime externs and helpers (addresses in comments)
