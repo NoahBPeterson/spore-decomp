@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "hkVector4.h"
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorManipulationObject.h"
 
@@ -134,16 +135,15 @@ struct Mat3 {                       // 3x3 float matrix, by-value copies go thro
     Mat3(const Mat3& o) { Assign(o); }
     void Assign(const Mat3& o);     // @ 0x0041cb40
 };
-struct hkVector4_s005b_ccc0 { float x, y, z, w; };
 class hkMotionState { public: char pad[0x40]; Vec3 pos; };                 // position at +0x40
 struct hkRigidBody_s005b_ccc0 {
     char pad[0x1c];
     char collidable[0x3c];          // +0x1c
     hkMotionState* mpMotion;        // +0x58
-    void setPosition(const hkVector4_s005b_ccc0& p);   // @ 0x01087820
+    void setPosition(const hkVector4& p);   // @ 0x01087820
 };
 struct hkLinearCastInput_s005b_ccc0 {          // at +0x90 of the frame
-    hkVector4_s005b_ccc0 to;
+    hkVector4 to;
     float maxExtraPenetration;
     float startPointTolerance;
 };
@@ -411,7 +411,7 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
         T.x = origin.x + cx;
         T.y = origin.y + cy;
         T.z = origin.z + cz;
-        hkVector4_s005b_ccc0 hp;
+        hkVector4 hp;
         hp.x = T.x; hp.y = T.y; hp.z = T.z; hp.w = 0.0f;
         body->setPosition(hp);
 
