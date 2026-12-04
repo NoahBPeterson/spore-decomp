@@ -33,16 +33,7 @@ struct IWindow {
     virtual void      s61(); virtual void s62(); virtual void s63(); virtual void s64();
     virtual void      SetReloadCallback(void*); virtual void AttachProc(void*);
 };
-struct cSPUILayout_s0066_1d10 {
-    virtual void s0(); virtual void s1(); virtual int Release();
-    void Shutdown(bool);                                   // 0x00811ad0
-    IWindow* FindWindowByID(uint32_t, bool);               // 0x008105b0
-    void Init(const uint32_t* area, int a, uint32_t key);  // 0x008120d0
-    void SetParentWin(void* win, int a, uint32_t key);     // 0x008121b0
-    void SetReloadCallback(void* fn, void* self);          // 0x00810090
-    cSPUILayout_s0066_1d10* Construct();                              // 0x00810000
-    char pad[0x18 - 4];
-};
+
 struct ObjX { float* FUN_006665e0(void* out); float FUN_00c37480(); };
 void __cdecl EA_RemoveHandler(void* h, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // 0x00571db0
 void  __cdecl SPUIHelpers_UpdateMouseFocus(int b);                                       // 0x00804f50
@@ -76,7 +67,7 @@ struct FeedList {
     int       m14;                 // +0x14
     int       m18;                 // +0x18
     float     m1c;                 // +0x1c
-    cSPUILayout_s0066_1d10* mLayout20;        // +0x20
+    cSPUILayout* mLayout20;        // +0x20
     IWindow*  m24;                 // +0x24
     IWindow*  m28;                 // +0x28
     char      pad2c[8];
@@ -87,7 +78,7 @@ struct FeedList {
     Obj50*    m50;                 // +0x50
     void*     m54;                 // +0x54
     uint32_t  m58, m5c, m60;       // +0x58
-    union { uint32_t m64; cSPUILayout_s0066_1d10* mLayout64; };  // +0x64
+    union { uint32_t m64; cSPUILayout* mLayout64; };  // +0x64
     IWindow*  m68;                 // +0x68
     IWindow*  m6c;                 // +0x6c
     IWindow*  m70;                 // +0x70
@@ -279,7 +270,7 @@ void FeedList::FUN_006628d0()
 {
     if (mLayout20) {
         mLayout20->Shutdown(true);
-        cSPUILayout_s0066_1d10* p = mLayout20;
+        cSPUILayout* p = mLayout20;
         if (p) { mLayout20 = 0; p->Release(); }
     }
     if (m54) {
