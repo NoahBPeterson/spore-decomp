@@ -8,6 +8,7 @@ extern "C" char g_14a1b90[];
 extern "C" char g_14a1c08[];
 
 #include "game/types.h"
+#include "hkVector4.h"
 #include <math.h>
 #include <new>
 #include <intrin.h>
@@ -46,7 +47,7 @@ extern const float hk_zero;                                    // 0x01485378
 // ---- items of slice s01095320 end
 
 // ---- items of slice s010960e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class hkMatrix3_s0109_60e0 { public: hkVector4_s0109_60e0 m_col0, m_col1, m_col2; };   // 0x30 bytes
+class hkMatrix3_s0109_60e0 { public: hkVector4 m_col0, m_col1, m_col2; };   // 0x30 bytes
 class hkQuaternion_s0109_60e0
 {
 public:
@@ -59,7 +60,7 @@ class hkRotation_s0109_60e0 : public hkMatrix3_s0109_60e0
 public:
 	void set(const hkQuaternion_s0109_60e0& q);                             // 0x010824A0
 };
-__forceinline void setRotatedDir(hkVector4_s0109_60e0& d, const hkRotation_s0109_60e0& r, const hkVector4_s0109_60e0& v)
+__forceinline void setRotatedDir(hkVector4& d, const hkRotation_s0109_60e0& r, const hkVector4& v)
 {
 	const float vx = v.x, vy = v.y, vz = v.z;
 	d.x = (vz * r.m_col2.x + vy * r.m_col1.x) + vx * r.m_col0.x;
@@ -75,20 +76,11 @@ typedef int32_t  hkInt32;
 
 // ---- items of slice s01098e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class hkTransform_s0109_8e50;
-class hkVector4_s0109_8e50
-{ public:
-    float x, y, z, w;
-    void setMul(const hkVector4_s0109_8e50& a, const hkVector4_s0109_8e50& b);               // quaternion product (0x01082210)
-    void normalize();                                                  // 0x010821a0
-    void setRotatedDir(const hkTransform_s0109_8e50& t, const hkVector4_s0109_8e50& v);      // inline in the binary
-    void setRotatedInverseDir(const hkTransform_s0109_8e50& t, const hkVector4_s0109_8e50& v);
-    void setTransformedPos(const hkTransform_s0109_8e50& t, const hkVector4_s0109_8e50& p);  // 0x01081360
-};
 class hkTransform_s0109_8e50
 { public:
-    hkVector4_s0109_8e50 m_rotation[3];      // +0x00..0x2f
-    hkVector4_s0109_8e50 m_translation;      // +0x30
-    void setRotation(const hkVector4_s0109_8e50& q);                              // hkRotation::set 0x010824a0
+    hkVector4 m_rotation[3];      // +0x00..0x2f
+    hkVector4 m_translation;      // +0x30
+    void setRotation(const hkVector4& q);                              // hkRotation::set 0x010824a0
 };
 class hkConstraintQueryIn_s0109_8e50
 { public:
@@ -99,7 +91,7 @@ class hkConstraintQueryIn_s0109_8e50
     hkInt32 m_source;                       // +0x44
 };
 void hkBeginConstraints(const hkConstraintQueryIn_s0109_8e50& in, void* out, int a, int b);   // 0x010aa080
-void hkAddConstraint(const hkVector4_s0109_8e50& pivotA, const hkVector4_s0109_8e50& pivotB,
+void hkAddConstraint(const hkVector4& pivotA, const hkVector4& pivotB,
                      const hkConstraintQueryIn_s0109_8e50& in, void* out);                    // 0x010ab2d0
 class hkBallAndSocketConstraintData
 {
@@ -107,8 +99,8 @@ public:
     virtual void v00();                                                          // 0
     virtual void v04();                                                          // 1
     virtual void buildJacobian(const hkConstraintQueryIn_s0109_8e50& in, void* out);        // 0x01099330
-    hkVector4_s0109_8e50 m_pivotA;   // +0x10
-    hkVector4_s0109_8e50 m_pivotB;   // +0x20
+    hkVector4 m_pivotA;   // +0x10
+    hkVector4 m_pivotB;   // +0x20
 };
 // ---- items of slice s01098e50 end
 
@@ -133,7 +125,7 @@ void hkBallAndSocketConstraintData::buildJacobian(const hkConstraintQueryIn_s010
     const hkTransform_s0109_8e50* transformA = in.m_bodyA;
     const hkTransform_s0109_8e50* transformB = in.m_bodyB;
 
-    hkVector4_s0109_8e50 pivotAWorld;
+    hkVector4 pivotAWorld;
     pivotAWorld.x = m_pivotA.x * transformA->m_rotation[0].x
                   + m_pivotA.y * transformA->m_rotation[1].x
                   + m_pivotA.z * transformA->m_rotation[2].x + transformA->m_translation.x;
@@ -145,7 +137,7 @@ void hkBallAndSocketConstraintData::buildJacobian(const hkConstraintQueryIn_s010
                   + m_pivotA.z * transformA->m_rotation[2].z + transformA->m_translation.z;
     pivotAWorld.w = 0.0f;
 
-    hkVector4_s0109_8e50 pivotBWorld;
+    hkVector4 pivotBWorld;
     pivotBWorld.x = m_pivotB.x * transformB->m_rotation[0].x
                   + m_pivotB.y * transformB->m_rotation[1].x
                   + m_pivotB.z * transformB->m_rotation[2].x + transformB->m_translation.x;
