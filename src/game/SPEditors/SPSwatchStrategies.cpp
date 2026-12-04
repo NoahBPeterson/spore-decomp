@@ -174,17 +174,7 @@ class IWinProc {
 };
 }
 namespace SW {
-class cSPUILayout {
- public:
-  PV(0)
-  virtual int AddRef();
-  virtual int Release();
-  cSPUILayout();  // 0x00810000
-  IWindow* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0
-  bool Init(const Key* key, bool b, uint32_t id);  // 0x008120d0
-  void SetParentWin(IWindow* parent, bool b, uint32_t id);  // 0x008121b0
-  char pad[0x18 - 4];
-};
+
 }
 namespace SW {
 class Property {
