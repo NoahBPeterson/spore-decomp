@@ -5974,25 +5974,25 @@ void __cdecl FUN_00c06630(P* base, P* first, P* last, P key)
 // @ 0x00c066a0
 void* __cdecl FUN_00c066a0(char* c, P* value, float f, uint8_t b1, uint8_t b2)
 {
-    int local_8 = 0, local_4 = 0;
-    char local_14[12];
-    int iVar2 = *(int*)(c + 0x18);
-    if (iVar2 + 0x14 == *(int*)(c + 0x20)) {
-        local_8 = 0; local_4 = 0;
-        ((Pool*)c)->Alloc(local_14);
+    int stk8 = 0, stk4 = 0;
+    char stk14[12];
+    int int2 = *(int*)(c + 0x18);
+    if (int2 + 0x14 == *(int*)(c + 0x20)) {
+        stk8 = 0; stk4 = 0;
+        ((Pool*)c)->Alloc(stk14);
     } else {
-        *(int*)(c + 0x18) = iVar2 + 0x14;
-        if (iVar2 != 0) { *(int*)(iVar2 + 0xc) = 0; *(int*)(iVar2 + 0x10) = 0; }
+        *(int*)(c + 0x18) = int2 + 0x14;
+        if (int2 != 0) { *(int*)(int2 + 0xc) = 0; *(int*)(int2 + 0x10) = 0; }
     }
-    iVar2 = *(int*)(c + 0x18);
-    if (iVar2 == *(int*)(c + 0x1c)) iVar2 = *(int*)(*(int*)(c + 0x24) - 4) + 0xa0;
-    void* old = *(void**)(iVar2 - 8);
+    int2 = *(int*)(c + 0x18);
+    if (int2 == *(int*)(c + 0x1c)) int2 = *(int*)(*(int*)(c + 0x24) - 4) + 0xa0;
+    void* old = *(void**)(int2 - 8);
     if (value != old) {
         if (value) ((VObj*)value)->v0();
-        *(void**)(iVar2 - 8) = value;
+        *(void**)(int2 - 8) = value;
         if (old) ((VObj*)old)->v1();
     }
-    char* r = (char*)(iVar2 - 0x14);
+    char* r = (char*)(int2 - 0x14);
     *(float*)r = f;
     r[4] = b1;
     r[5] = b2;
@@ -6002,15 +6002,15 @@ void* __cdecl FUN_00c066a0(char* c, P* value, float f, uint8_t b1, uint8_t b2)
 // @ 0x00c06750
 void* __cdecl FUN_00c06750(char* c, P value, float f, uint8_t b1, uint8_t b2)
 {
-    int local_8 = 0, local_4 = 0;
-    char local_14[12];
-    int iVar2 = *(int*)(c + 0x18);
-    if (iVar2 + 0x14 == *(int*)(c + 0x20)) {
-        local_8 = 0; local_4 = 0;
-        ((Pool*)c)->Alloc(local_14);
+    int stk8 = 0, stk4 = 0;
+    char stk14[12];
+    int int2 = *(int*)(c + 0x18);
+    if (int2 + 0x14 == *(int*)(c + 0x20)) {
+        stk8 = 0; stk4 = 0;
+        ((Pool*)c)->Alloc(stk14);
     } else {
-        *(int*)(c + 0x18) = iVar2 + 0x14;
-        if (iVar2 != 0) { *(int*)(iVar2 + 0xc) = 0; *(int*)(iVar2 + 0x10) = 0; }
+        *(int*)(c + 0x18) = int2 + 0x14;
+        if (int2 != 0) { *(int*)(int2 + 0xc) = 0; *(int*)(int2 + 0x10) = 0; }
     }
     int at = *(int*)(c + 0x18);
     int end = *(int*)(c + 0x1c);
@@ -6713,7 +6713,7 @@ void cGameData_s00c0_80b0::RemoveOwner()
 }
 
 // @ 0x00c09410
-void CCM_s00c0_9410::FUN_00c09410(int param_2)
+void CCM_s00c0_9410::FUN_00c09410(int arg2)
 {
 	char* self = (char*)this;
 	if (*(int*)(*(int*)(self + 0xb4c)) == 0)
@@ -6722,82 +6722,82 @@ void CCM_s00c0_9410::FUN_00c09410(int param_2)
 	void* nounMgr = FUN_00b3d300();
 	int* avatar = (int*)((M*)nounMgr)->FUN_00b1fdb0();
 
-	int bVar6 = 0;
-	int bVar7 = 0;
-	int* piVar18 = 0;
-	char cVar8 = 0;
+	int flag6 = 0;
+	int flag7 = 0;
+	int* pInt18 = 0;
+	char chr8 = 0;
 
 	if (*(char*)(self + 0xb5e) == 0 && avatar != 0)
 	{
-		float fVar20 = FUN_00d38a30(1, this);
-		float fVar21 = FUN_00d38a30(2, this);
-		float fVar22 = ((M*)this)->FUN_00c0e4f0() * fVar21;
-		float fVar23 = ((M*)this)->FUN_00c0c010();
-		void* piVar1 = self + 0xc0;
-		float cosVal = (float)cos(fVar23 * 0.008726646f);
+		float flt20 = FUN_00d38a30(1, this);
+		float flt21 = FUN_00d38a30(2, this);
+		float flt22 = ((M*)this)->FUN_00c0e4f0() * flt21;
+		float flt23 = ((M*)this)->FUN_00c0c010();
+		void* pInt1 = self + 0xc0;
+		float cosVal = (float)cos(flt23 * 0.008726646f);
 
 		float outv[4];
-		vv1(piVar1, 0x5c, outv);
-		float* pfVar12 = (float*)vp0(piVar1, 0x2c);
-		float fThis74 = vf0(piVar1, 0x74);
-		piVar18 = (int*)(int)fThis74;
+		vv1(pInt1, 0x5c, outv);
+		float* pFlt12 = (float*)vp0(pInt1, 0x2c);
+		float fThis74 = vf0(pInt1, 0x74);
+		pInt18 = (int*)(int)fThis74;
 
-		float* pfVar13 = (float*)vp0((char*)avatar + 0xc0, 0x2c);
-		float fDx = pfVar13[0] - pfVar12[0];
-		float fDy = pfVar13[1] - pfVar12[1];
-		float fDz = pfVar13[2] - pfVar12[2];
+		float* pFlt13 = (float*)vp0((char*)avatar + 0xc0, 0x2c);
+		float fDx = pFlt13[0] - pFlt12[0];
+		float fDy = pFlt13[1] - pFlt12[1];
+		float fDz = pFlt13[2] - pFlt12[2];
 		float fLen = FUN_00c02690(&fDx);
 		float fAv74 = vf0((char*)avatar + 0xc0, 0x74);
 
 		float fGap = fLen - (fAv74 + fThis74);
-		float fStack_10 = 0.0f;
+		float stackF10 = 0.0f;
 		if (0.0f <= fGap)
-			fStack_10 = fGap;
+			stackF10 = fGap;
 
 		float fDot = outv[0] * fDx + outv[1] * fDy + outv[2] * fDz;
 
-		cVar8 = ((M*)avatar)->FUN_00c0c130();
-		if (cVar8 != 0 || fVar22 < fStack_10 || fDot < cosVal)
-			cVar8 = 0;
+		chr8 = ((M*)avatar)->FUN_00c0c130();
+		if (chr8 != 0 || flt22 < stackF10 || fDot < cosVal)
+			chr8 = 0;
 		else
-			cVar8 = 1;
+			chr8 = 1;
 
-		char cVar9 = ((M*)this)->FUN_00c0d560(avatar, fVar20, fStack_10);
+		char chr9 = ((M*)this)->FUN_00c0d560(avatar, flt20, stackF10);
 
-		if (cVar8 == 0 && cVar9 == 0)
+		if (chr8 == 0 && chr9 == 0)
 		{
-			cVar8 = (char)vi0(piVar1, 0x58);
-			if (cVar8 == 0 && (cVar8 = (char)vi0(self, 0xd0)) == 0 &&
-				(cVar8 = ((M*)avatar)->FUN_00c0c130()) != 0)
+			chr8 = (char)vi0(pInt1, 0x58);
+			if (chr8 == 0 && (chr8 = (char)vi0(self, 0xd0)) == 0 &&
+				(chr8 = ((M*)avatar)->FUN_00c0c130()) != 0)
 			{
-				float fVar2 = (float)avatar[0x400];
+				float flt2 = (float)avatar[0x400];
 				float fB = ((M*)this)->FUN_00c0c040();
-				int bVar5;
-				if (fVar2 <= 1.5258789e-05f || (fB * fVar20 + fVar2) <= fStack_10)
-					bVar5 = 0;
+				int flag5;
+				if (flt2 <= 1.5258789e-05f || (fB * flt20 + flt2) <= stackF10)
+					flag5 = 0;
 				else
-					bVar5 = 1;
-				int bVar4;
-				if (fVar22 < fStack_10 || fDot < cosVal)
-					bVar4 = 0;
+					flag5 = 1;
+				int flag4;
+				if (flt22 < stackF10 || fDot < cosVal)
+					flag4 = 0;
 				else
-					bVar4 = 1;
-				int iVar14 = ((M*)avatar)->FUN_00c0c140();
-				if ((bVar5 || bVar4) && iVar14 != -1)
+					flag4 = 1;
+				int int14 = ((M*)avatar)->FUN_00c0c140();
+				if ((flag5 || flag4) && int14 != -1)
 				{
-					iVar14 = (int)vp1(avatar, 0xb4, (void*)iVar14);
-					if (iVar14 != 0 &&
-						(bVar5 || (bVar4 && fStack_10 < *(float*)(iVar14 + 0xa8))))
+					int14 = (int)vp1(avatar, 0xb4, (void*)int14);
+					if (int14 != 0 &&
+						(flag5 || (flag4 && stackF10 < *(float*)(int14 + 0xa8))))
 					{
-						bVar7 = 1;
-						piVar18 = avatar;
-						bVar6 = 0;
-						if (bVar4)
+						flag7 = 1;
+						pInt18 = avatar;
+						flag6 = 0;
+						if (flag4)
 						{
 							int t = ((*(unsigned*)((char*)avatar + 0xb58)) >> 9) & 1;
-							float fBound = ((M*)(void*)iVar14)->FUN_004d3d70(t);
-							if (fStack_10 < fBound)
-								bVar6 = 1;
+							float fBound = ((M*)(void*)int14)->FUN_004d3d70(t);
+							if (stackF10 < fBound)
+								flag6 = 1;
 						}
 					}
 				}
@@ -6808,22 +6808,22 @@ void CCM_s00c0_9410::FUN_00c09410(int param_2)
 			char* cnt = self + 0x1034;
 			if (*(int*)(self + 0x103c) != *(int*)(self + 0x104c))
 			{
-				int iVar14 = (int)((M*)cnt)->FUN_00c05e80();
-				if (*(int*)(iVar14 + 0x10) == (int)avatar)
+				int int14 = (int)((M*)cnt)->FUN_00c05e80();
+				if (*(int*)(int14 + 0x10) == (int)avatar)
 					((M*)cnt)->FUN_00c05ea0();
 			}
 			void* vEnd = *(void**)(self + 0x1128);
-			void* uVar16 = FUN_00c04820(*(void**)(self + 0x1124), vEnd,
+			void* uint16 = FUN_00c04820(*(void**)(self + 0x1124), vEnd,
 										 (void*)FUN_00c02790, vEnd);
-			((M*)(self + 0x1124))->FUN_00c06bf0(uVar16);
-			void* res67 = FUN_00c06750(cnt, avatar, fStack_10, cVar8, 0);
+			((M*)(self + 0x1124))->FUN_00c06bf0(uint16);
+			void* res67 = FUN_00c06750(cnt, avatar, stackF10, chr8, 0);
 			((M*)(self + 0x1124))->FUN_00c072f0(&res67);
 			FUN_00c07320(*(void**)(self + 0x1124), *(void**)(self + 0x1128),
-						 (void*)param_2);
-			bVar6 = 1;
+						 (void*)arg2);
+			flag6 = 1;
 			((M*)(void*)(*(int*)(self + 0xb4c) + 8))->FUN_00bc97f0(0x4000000, 0,
 																	0x40a00000f, avatar);
-			piVar18 = avatar;
+			pInt18 = avatar;
 		}
 	}
 
@@ -6831,19 +6831,19 @@ void CCM_s00c0_9410::FUN_00c09410(int param_2)
 	if (avatar != 0)
 	{
 		void* creature = (void*)(*(int*)(self + 0xb4c) + 8);
-		int iVar14 = ((M*)creature)->FUN_00bc96a0(0x4000000, 0);
-		if (iVar14 == 0)
+		int int14 = ((M*)creature)->FUN_00bc96a0(0x4000000, 0);
+		if (int14 == 0)
 			*(char*)(self + 0xfb9) = 1;
-		if (bVar6)
+		if (flag6)
 		{
-			if (piVar18 != 0 && ((M*)piVar18)->FUN_00c0c130() != 0)
-				((M*)creature)->FUN_00bc97f0(0, 8, 0x41200000f, piVar18);
+			if (pInt18 != 0 && ((M*)pInt18)->FUN_00c0c130() != 0)
+				((M*)creature)->FUN_00bc97f0(0, 8, 0x41200000f, pInt18);
 			*(int*)(self + 0x101c) = 1;
 		}
-		else if (bVar7)
+		else if (flag7)
 		{
-			if (piVar18 != 0 && ((M*)piVar18)->FUN_00c0c130() != 0)
-				((M*)creature)->FUN_00bc97f0(0x100, 0, 0x41200000f, piVar18);
+			if (pInt18 != 0 && ((M*)pInt18)->FUN_00c0c130() != 0)
+				((M*)creature)->FUN_00bc97f0(0x100, 0, 0x41200000f, pInt18);
 			*(int*)(self + 0x101c) = 2;
 		}
 		else
@@ -6854,32 +6854,32 @@ void CCM_s00c0_9410::FUN_00c09410(int param_2)
 
 	// LAB_00c098a5
 	{
-		int iVar14 = *(int*)(self + 0xeac);
-		unsigned uVar19 = ((unsigned)*(int*)(self + 0xb58) >> 8 & 1)
+		int int14 = *(int*)(self + 0xeac);
+		unsigned uint19 = ((unsigned)*(int*)(self + 0xb58) >> 8 & 1)
 			| ((((*(unsigned*)(self + 0x110) & 0x100) != 0x100) ? 0xffffe000u : 0u) + 0x2000u)
 			| *(unsigned*)(*(int*)(self + 0xb4c) + 0x5fc);
-		if (iVar14 == 0)
-			uVar19 |= 0x40000u;
-		else if (iVar14 == 1)
-			uVar19 |= 0x80000u;
-		else if (iVar14 == 2)
-			uVar19 |= 0x100000u;
+		if (int14 == 0)
+			uint19 |= 0x40000u;
+		else if (int14 == 1)
+			uint19 |= 0x80000u;
+		else if (int14 == 2)
+			uint19 |= 0x100000u;
 
 		void* agentOrderMgr = *(void**)(self + 0xb48);
 		int slot1 = (int)((M*)agentOrderMgr)->FUN_00bca0c0(1, 1, 0, 0);
 		int slot2 = (int)((M*)agentOrderMgr)->FUN_00bca0c0(2, 1, 0, 0);
 		void* creature = (void*)(*(int*)(self + 0xb4c) + 8);
-		void* uVar16 = ((M*)creature)->FUN_00bc9980((float)param_2);
+		void* uint16 = ((M*)creature)->FUN_00bc9980((float)arg2);
 		void* gtMgr = FUN_00b3d380();
-		long long uVar25 = ((M*)gtMgr)->FUN_00b316c0();
-		double dTime = (double)(uVar25 & 0x7fffffffffffffffLL) * 0.0010000000474974513;
-		int* puVar3 = *(int**)(self + 0xb4c);
-		FUN_00d995f0((float)param_2, dTime, (void*)puVar3[0], self,
-					 (void*)(puVar3 + 0x74), (void*)puVar3[0x17a],
-					 (void*)(uVar19
+		long long uint25 = ((M*)gtMgr)->FUN_00b316c0();
+		double dTime = (double)(uint25 & 0x7fffffffffffffffLL) * 0.0010000000474974513;
+		int* pUint3 = *(int**)(self + 0xb4c);
+		FUN_00d995f0((float)arg2, dTime, (void*)pUint3[0], self,
+					 (void*)(pUint3 + 0x74), (void*)pUint3[0x17a],
+					 (void*)(uint19
 							 | (slot1 != -1 ? 0x2000000u : 0u)
 							 | (slot2 != -1 ? 0x4000000u : 0u)),
-					 uVar16);
+					 uint16);
 	}
 }
 
@@ -6887,17 +6887,17 @@ void CCM_s00c0_9410::FUN_00c09410(int param_2)
 extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, int flagB)
 {
 	char* p2 = (char*)profile;
-	int* piVar4 = (int*)FUN_0067cb40();
-	int* piVar12 = (int*)(p2 + 0x504);
-	vv2(piVar4, 0x58, piVar12, (void*)1);
+	int* pInt4 = (int*)FUN_0067cb40();
+	int* pInt12 = (int*)(p2 + 0x504);
+	vv2(pInt4, 0x58, pInt12, (void*)1);
 
 	int useFallback = 1;
 	if (flagB != 0)
 	{
-		int* p = (int*)((M*)FUN_00b3d480())->FUN_00ad20e0(profile, (void*)piVar12);
+		int* p = (int*)((M*)FUN_00b3d480())->FUN_00ad20e0(profile, (void*)pInt12);
 		if (p != 0 && vp0(p, 0x20) == (void*)0x18eb45e)
 		{
-			piVar4 = p;
+			pInt4 = p;
 			useFallback = 0;
 		}
 	}
@@ -6906,56 +6906,56 @@ extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, in
 		void* nounMgr = FUN_00b3d300();
 		int* p = (int*)((M*)nounMgr)->FUN_00b20c60(0x18eb45e);
 		if (p == 0)
-			piVar4 = 0;
+			pInt4 = 0;
 		else
-			piVar4 = (int*)vp1(p, 0xc, (void*)0xd0036e08);
+			pInt4 = (int*)vp1(p, 0xc, (void*)0xd0036e08);
 	}
 
-	*(int*)((char*)piVar4 + 0xb34) = (int)piVar12;
-	if (*(int*)((char*)piVar4 + 0x1674) != 0)
-		((M*)(void*)*(int*)((char*)piVar4 + 0x1674))->FUN_00c6b440(piVar4);
+	*(int*)((char*)pInt4 + 0xb34) = (int)pInt12;
+	if (*(int*)((char*)pInt4 + 0x1674) != 0)
+		((M*)(void*)*(int*)((char*)pInt4 + 0x1674))->FUN_00c6b440(pInt4);
 	{
-		int* piVar13 = (int*)*(int*)((char*)piVar4 + 0x1674);
-		if (piVar12 != piVar13)
+		int* pInt13 = (int*)*(int*)((char*)pInt4 + 0x1674);
+		if (pInt12 != pInt13)
 		{
-			if (piVar12 != 0)
-				vv0(piVar12, 0);
-			*(int*)((char*)piVar4 + 0x1674) = (int)piVar12;
-			if (piVar13 != 0)
-				vv0(piVar13, 4);
+			if (pInt12 != 0)
+				vv0(pInt12, 0);
+			*(int*)((char*)pInt4 + 0x1674) = (int)pInt12;
+			if (pInt13 != 0)
+				vv0(pInt13, 4);
 		}
 	}
 
-	int iVar7 = (int)((M*)FUN_00401090())->FUN_004df420();
-	if (piVar12 != 0)
+	int int7 = (int)((M*)FUN_00401090())->FUN_004df420();
+	if (pInt12 != 0)
 	{
-		void* uVar8;
-		if (profile == (int*)iVar7)
-			uVar8 = ((M*)FUN_00401090())->FUN_004e01b0();
+		void* uint8;
+		if (profile == (int*)int7)
+			uint8 = ((M*)FUN_00401090())->FUN_004e01b0();
 		else
-			uVar8 = ((M*)FUN_00401090())->FUN_004e0050(*(int*)(p2 + 0x58c),
+			uint8 = ((M*)FUN_00401090())->FUN_004e0050(*(int*)(p2 + 0x58c),
 													   *(int*)(p2 + 0x5f4));
-		((M*)piVar4)->FUN_00c0c180(uVar8);
+		((M*)pInt4)->FUN_00c0c180(uint8);
 	}
 	if (flagA != 0)
 	{
-		((M*)FUN_00b3d300())->FUN_00b1fd50(piVar4);
+		((M*)FUN_00b3d300())->FUN_00b1fd50(pInt4);
 		void* setting = FUN_00401090();
-		if (profile != (int*)iVar7)
+		if (profile != (int*)int7)
 			((M*)setting)->FUN_004df3e0(profile);
 	}
 
-	char cVar3 = ((M*)piVar4)->FUN_00c037c0(profile, (void*)flagA, 0);
-	if (cVar3 == 0)
+	char chr3 = ((M*)pInt4)->FUN_00c037c0(profile, (void*)flagA, 0);
+	if (chr3 == 0)
 	{
-		((M*)FUN_00b3d300())->FUN_00b225d0(piVar4);
+		((M*)FUN_00b3d300())->FUN_00b225d0(pInt4);
 		return 0;
 	}
 
-	cVar3 = ((M*)piVar4)->FUN_00c0c0e0();
-	if (cVar3 != 0)
+	chr3 = ((M*)pInt4)->FUN_00c0c0e0();
+	if (chr3 != 0)
 	{
-		*(float*)((char*)piVar4 + 0x2a8) = g_015d96b8;
+		*(float*)((char*)pInt4 + 0x2a8) = g_015d96b8;
 		int gm = (int)FUN_00b5b800();
 		int key = 0;
 		if (gm == 0x1654c01)
@@ -6970,69 +6970,69 @@ extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, in
 	}
 
 	// LAB_00c09b8c
-	((M*)piVar4)->FUN_00c0d9b0();
-	if (piVar12 != 0)
+	((M*)pInt4)->FUN_00c0d9b0();
+	if (pInt12 != 0)
 	{
-		int iVar14 = (int)((M*)piVar4)->FUN_00c0c1a0();
-		if (iVar14 == 0)
+		int int14 = (int)((M*)pInt4)->FUN_00c0c1a0();
+		if (int14 == 0)
 		{
-			int* q = *(int**)((char*)piVar4 + 0xb20);
-			iVar14 = (int)FUN_00c02710((*(float*)((char*)q + 0x5b0)
+			int* q = *(int**)((char*)pInt4 + 0xb20);
+			int14 = (int)FUN_00c02710((*(float*)((char*)q + 0x5b0)
 										+ *(float*)((char*)q + 0x56c)) * 0.1f);
 		}
 		else
 		{
-			iVar14 = *(int*)(iVar14 + 0x330);
+			int14 = *(int*)(int14 + 0x330);
 		}
-		*(int*)((char*)piVar4 + 0xb88) = iVar14;
+		*(int*)((char*)pInt4 + 0xb88) = int14;
 
-		int* pv = piVar4;
-		vv0(piVar4, 0);
-		int* puVar10 = *(int**)(p2 + 0x548);
-		int* piVar13;
-		if (puVar10 < *(int**)(p2 + 0x54c))
+		int* pv = pInt4;
+		vv0(pInt4, 0);
+		int* pUint10 = *(int**)(p2 + 0x548);
+		int* pInt13;
+		if (pUint10 < *(int**)(p2 + 0x54c))
 		{
-			*(int**)(p2 + 0x548) = puVar10 + 1;
-			piVar13 = piVar4;
-			if (puVar10 != 0)
+			*(int**)(p2 + 0x548) = pUint10 + 1;
+			pInt13 = pInt4;
+			if (pUint10 != 0)
 			{
-				*puVar10 = (int)piVar4;
-				vv0(piVar4, 0);
+				*pUint10 = (int)pInt4;
+				vv0(pInt4, 0);
 			}
 		}
 		else
 		{
-			FUN_00aea5d0(puVar10, &pv);
-			piVar13 = pv;
+			FUN_00aea5d0(pUint10, &pv);
+			pInt13 = pv;
 		}
-		if (piVar13 != 0)
-			vv0(piVar13, 4);
+		if (pInt13 != 0)
+			vv0(pInt13, 4);
 	}
 
 	if (flagA == 0)
 	{
-		vv1((char*)piVar4 + 0x5a8, 0x2c, (void*)1);
-		float fVar1 = *(float*)((char*)piVar4 + 0x5e0);
-		float fVar14 = FUN_00572a10(g_01687a54, g_01687a58);
-		((M*)((char*)piVar4 + 0x5a8))->FUN_00f924e0(fVar14 * fVar1);
-		if (piVar12 != 0 && *(int*)(p2 + 0x660) != 1 &&
+		vv1((char*)pInt4 + 0x5a8, 0x2c, (void*)1);
+		float flt1 = *(float*)((char*)pInt4 + 0x5e0);
+		float flt14 = FUN_00572a10(g_01687a54, g_01687a58);
+		((M*)((char*)pInt4 + 0x5a8))->FUN_00f924e0(flt14 * flt1);
+		if (pInt12 != 0 && *(int*)(p2 + 0x660) != 1 &&
 			(int)FUN_00b5b800() != 0x1654c10)
 		{
-			int uVar8 = (int)((M*)piVar4)->FUN_00c0c1a0();
-			float fVar14b = FUN_00c033d0((void*)uVar8);
-			int iVar9;
+			int uint8 = (int)((M*)pInt4)->FUN_00c0c1a0();
+			float fVar14b = FUN_00c033d0((void*)uint8);
+			int int9;
 			if (*(int*)(p2 + 0x5f8) < 1 || *(char*)(p2 + 0x588) != 0)
 			{
-				iVar9 = 0;
+				int9 = 0;
 			}
 			else
 			{
-				float fStack_2c = (float)*(int*)(p2 + 0x5f8) * fVar14b;
-				iVar9 = (int)fStack_2c;
-				if ((float)iVar9 < fStack_2c)
-					iVar9 = iVar9 + 1;
+				float stackF2c = (float)*(int*)(p2 + 0x5f8) * fVar14b;
+				int9 = (int)stackF2c;
+				if ((float)int9 < stackF2c)
+					int9 = int9 + 1;
 			}
-			if (0 < iVar9)
+			if (0 < int9)
 			{
 				int iVar7b = 0;
 				for (int* it = *(int**)(p2 + 0x544); it != *(int**)(p2 + 0x548); ++it)
@@ -7040,16 +7040,16 @@ extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, in
 					if (*it != 0 && (*(unsigned char*)(*it + 0xb58) & 1) != 0)
 						iVar7b = iVar7b + 1;
 				}
-				*(int*)((char*)piVar4 + 0xb58) |= (unsigned)(iVar7b < iVar9);
+				*(int*)((char*)pInt4 + 0xb58) |= (unsigned)(iVar7b < int9);
 			}
 		}
 	}
 	else
 	{
-		vv1((char*)piVar4 + 0x5a8, 0x2c, 0);
+		vv1((char*)pInt4 + 0x5a8, 0x2c, 0);
 	}
 
-	vv1((char*)piVar4 + 0xc0, 0x38, (void*)a1);
+	vv1((char*)pInt4 + 0xc0, 0x38, (void*)a1);
 
 	float fAngle = g_01571278 * g_01471064;
 	float s1 = (float)sin(fAngle);
@@ -7082,35 +7082,35 @@ extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, in
 	q[2] = r2;
 	q[3] = r3;
 
-	float fStack_24 = f44;
+	float stackF24 = f44;
 	float w[4];
-	void* puVar10 = FUN_0059aed0(q, (void*)a1, w);
+	void* pUint10 = FUN_0059aed0(q, (void*)a1, w);
 
-	float uStack_3c = ((float*)puVar10)[0];
-	float uStack_38 = ((float*)puVar10)[1];
-	float uStack_34 = ((float*)puVar10)[2];
+	float stackU3c = ((float*)pUint10)[0];
+	float stackU38 = ((float*)pUint10)[1];
+	float stackU34 = ((float*)pUint10)[2];
 	void* planetModel = FUN_00b3d350();
-	float auStack_20[6];
-	((M*)planetModel)->FUN_00b7f250(auStack_20, (void*)a1, &uStack_3c);
-	vv1((char*)piVar4 + 0xc0, 0x3c, auStack_20);
+	float stackAu20[6];
+	((M*)planetModel)->FUN_00b7f250(stackAu20, (void*)a1, &stackU3c);
+	vv1((char*)pInt4 + 0xc0, 0x3c, stackAu20);
 
-	((M*)piVar4)->FUN_00c0fb80(a1, (int)&fStack_24);
-	((M*)piVar4)->FUN_00c0bbe0();
-	((M*)piVar4)->FUN_00c042e0();
-	vv0(piVar4, 0x54);
-	*(int*)((char*)piVar4 + 0x2b0) = 0;
+	((M*)pInt4)->FUN_00c0fb80(a1, (int)&stackF24);
+	((M*)pInt4)->FUN_00c0bbe0();
+	((M*)pInt4)->FUN_00c042e0();
+	vv0(pInt4, 0x54);
+	*(int*)((char*)pInt4 + 0x2b0) = 0;
 	void* behaviorMgr = FUN_00b3d260();
-	vv1(behaviorMgr, 0x38, (char*)piVar4 + 0x58);
+	vv1(behaviorMgr, 0x38, (char*)pInt4 + 0x58);
 
 	if (flagA != 0)
 	{
-		*(char*)((char*)piVar4 + 0xbd) = 0;
-		int iVar = *(int*)((char*)piVar4 + 0xb54);
+		*(char*)((char*)pInt4 + 0xbd) = 0;
+		int iVar = *(int*)((char*)pInt4 + 0xb54);
 		if (iVar != 0)
 			*(int*)(iVar + 0x54) = 2;
 	}
-	FUN_00c035f0(piVar4);
-	return piVar4;
+	FUN_00c035f0(pInt4);
+	return pInt4;
 }
 
 // @ 0x00c0b000
@@ -7962,22 +7962,22 @@ int __thiscall C_s00c0_bd70::RelationIndex(int idx, char b)
 float __thiscall CCB_s00c0_ce80::ce80(int index, int flag)
 {
     if (index == 0) return 0.0f;
-    int iVar2 = ((F_ce30*)this)->f(index, flag);
+    int int2 = ((F_ce30*)this)->f(index, flag);
     void* gm = SP_GetCurrentGameMode();
-    float local_4;
+    float stk4;
     if (gm == (void*)0x1654c10) {   // needs the dword at 0x1654c10 (DAT_01654c10)
-        void* r = FUN_00c03260(this, iVar2);
-        local_4 = ((F_f31500*)r)->f();
+        void* r = FUN_00c03260(this, int2);
+        stk4 = ((F_f31500*)r)->f();
     } else {
-        local_4 = GF(0x15d9650 + iVar2 * 4);
+        stk4 = GF(0x15d9650 + int2 * 4);
     }
     if ((*(char(__thiscall*)(void*))((*(void***)((char*)this + 0xc0))[0x58 / 4]))((char*)this + 0xc0)) {
-        float p = local_4;
-        if (iVar2 + 1U < 6) p = GF(0x15d9654 + iVar2 * 4);
-        else if (iVar2 != 0) p = GF(0x15d964c + iVar2 * 4);
-        return fabsf(local_4 - p) * GF(0x1471064) + local_4;
+        float p = stk4;
+        if (int2 + 1U < 6) p = GF(0x15d9654 + int2 * 4);
+        else if (int2 != 0) p = GF(0x15d964c + int2 * 4);
+        return fabsf(stk4 - p) * GF(0x1471064) + stk4;
     }
-    return local_4;
+    return stk4;
 }
 
 // @ 0x00c0cf50
@@ -8015,44 +8015,44 @@ void __thiscall CCB_s00c0_ce80::cff0(int param)
 int __thiscall CCB::d050(float param)
 {
     int idx = 3;
-    int iVar1 = 0;
+    int int1 = 0;
     do {
-        if (iVar1 != 1) {
+        if (int1 != 1) {
             float f;
             if (*(char*)((char*)this + 0xbb0) != 0)
                 f = ce80(2, 1) + GF((int)g_150c900);
             else
-                f = ce80(iVar1, 0);
+                f = ce80(int1, 0);
             if (f >= param) {
-                idx = iVar1;
+                idx = int1;
                 break;
             }
         }
-        ++iVar1;
-    } while (iVar1 < 4);
+        ++int1;
+    } while (int1 < 4);
     return idx;
 }
 
 // @ 0x00c0d0c0
-void __thiscall CCB_s00c0_ce80::d0c0(uint32_t param_2, char param_3)
+void __thiscall CCB_s00c0_ce80::d0c0(uint32_t arg2, char arg3)
 {
-    bool bVar3;
-    if (param_2 < 8) {
-        uint32_t bit = 1u << (param_2 & 0x1f);
-        bVar3 = (G32((char*)this + 0xfa4) & bit) != 0;
-        if (param_3 == 0) G32((char*)this + 0xfa4) &= ~bit;
+    bool flag3;
+    if (arg2 < 8) {
+        uint32_t bit = 1u << (arg2 & 0x1f);
+        flag3 = (G32((char*)this + 0xfa4) & bit) != 0;
+        if (arg3 == 0) G32((char*)this + 0xfa4) &= ~bit;
         else G32((char*)this + 0xfa4) |= bit;
-    } else bVar3 = false;
-    if (param_3 == bVar3) return;
-    int iVar1 = (param_3 == 0 || bVar3) ? -1 : 1;
+    } else flag3 = false;
+    if (arg3 == flag3) return;
+    int int1 = (arg3 == 0 || flag3) ? -1 : 1;
     int* pfa0 = (int*)((char*)this + 0xfa0);
-    switch (param_2) {
-    case 0: *pfa0 += iVar1; break;
-    case 1: case 2: case 3: *pfa0 -= iVar1; break;
-    case 4: iVar1 = -iVar1 * 2; *pfa0 += iVar1; break;
-    case 5: *pfa0 += (*(int*)((char*)*(void**)((char*)this + 0xb20) + 0x5d0)) * iVar1; break;
-    case 6: iVar1 = -iVar1 * 4; *pfa0 += iVar1; break;
-    case 7: *pfa0 += iVar1 * 2; break;
+    switch (arg2) {
+    case 0: *pfa0 += int1; break;
+    case 1: case 2: case 3: *pfa0 -= int1; break;
+    case 4: int1 = -int1 * 2; *pfa0 += int1; break;
+    case 5: *pfa0 += (*(int*)((char*)*(void**)((char*)this + 0xb20) + 0x5d0)) * int1; break;
+    case 6: int1 = -int1 * 4; *pfa0 += int1; break;
+    case 7: *pfa0 += int1 * 2; break;
     }
     float v;
     if (*(char*)((char*)this + 0xbb0) == 0) v = ce80(G32((char*)this + 0xf98), 0);
@@ -8068,13 +8068,13 @@ void __thiscall CCB_s00c0_ce80::d1e0(int param)
 }
 
 // @ 0x00c0d200
-void __thiscall CCB_s00c0_ce80::d200(int param_2, int param_3)
+void __thiscall CCB_s00c0_ce80::d200(int arg2, int arg3)
 {
     if (*(int*)((char*)this + 0xb54) != 0) {
-        void* eax = *(void**)((char*)param_2 + 0xb54);
+        void* eax = *(void**)((char*)arg2 + 0xb54);
         if (eax != 0) {
             void* ths = *(void**)((char*)this + 0xb54);
-            if (param_3 != -1) ((F_a062a0*)ths)->f((int)eax, param_3);
+            if (arg3 != -1) ((F_a062a0*)ths)->f((int)eax, arg3);
             else ((F_a06250*)ths)->f((int)eax);
         }
     }
@@ -8085,11 +8085,11 @@ void __thiscall CCB_s00c0_ce80::d240()
 {
     void* p = *(void**)((char*)this + 0xb54);
     if (p != 0) {
-        float local_14 = *(float*)((char*)p + 0x3c) * GF(0x1473c70);
+        float stk14 = *(float*)((char*)p + 0x3c) * GF(0x1473c70);
         float r = (*(float(__thiscall*)(void*))((*(void***)((char*)this + 0xc0))[0x74 / 4]))((char*)this + 0xc0);
         float af[2]; af[0] = r;
-        float* pf = &local_14;
-        if (local_14 <= r) pf = af;
+        float* pf = &stk14;
+        if (stk14 <= r) pf = af;
         float neg = -(*pf);
         *(uint32_t*)((char*)p + 0x154) = 1;
         void* q = *(void**)((char*)this + 0xb54);
@@ -8107,13 +8107,13 @@ void __thiscall CCB_s00c0_ce80::d240()
 }
 
 // @ 0x00c0d310
-float* __thiscall CCB_s00c0_ce80::d310(float* param_2, int param_3)
+float* __thiscall CCB_s00c0_ce80::d310(float* arg2, int arg3)
 {
     float* pu = (float*)(*(void*(__thiscall*)(void*))((*(void***)((char*)this + 0x8c))[0x2c / 4]))((char*)this + 0x8c);
-    param_2[0] = pu[0];
-    param_2[1] = pu[1];
-    param_2[2] = pu[2];
-    return param_2;
+    arg2[0] = pu[0];
+    arg2[1] = pu[1];
+    arg2[2] = pu[2];
+    return arg2;
 }
 
 // Bounded retail views: the bundle container is the creature's +0x34 base,
@@ -8171,17 +8171,17 @@ void CreatureBundleOwnerView::OnAddItem(CreatureBundleView* bundle)
 }
 
 // @ 0x00c0d3a0
-void __cdecl FUN_00c0d3a0(int param_1)
+void __cdecl FUN_00c0d3a0(int arg1)
 {
-    if (*(void**)(param_1 + 0xb4c) != 0 && **(int**)(param_1 + 0xb4c) != 0) {
+    if (*(void**)(arg1 + 0xb4c) != 0 && **(int**)(arg1 + 0xb4c) != 0) {
         if (FUN_00b3d230() != 0) {
             if (SP_GameTimeManager() != 0) {
                 void* g = SP_GameTimeManager();
                 unsigned long long u = (unsigned long long)((F_b316c0*)g)->f();
-                void* pu = *(void**)(param_1 + 0xb4c);
+                void* pu = *(void**)(arg1 + 0xb4c);
                 double d = 0.0;
                 if ((long long)u < 0) d = (double)(long long)u; else d = (double)u;
-                FUN_00bc86e0(d * 0.001f, pu, (void*)param_1, (char*)pu + 0x1d0,
+                FUN_00bc86e0(d * 0.001f, pu, (void*)arg1, (char*)pu + 0x1d0,
                              *(int*)((char*)pu + 0x5e8), *(int*)((char*)pu + 0x5fc));
             }
         }
@@ -8246,7 +8246,7 @@ bool __thiscall CCB_s00c0_ce80::d560(int other, float scale, float dist)
 }
 
 // @ 0x00c0d660
-void __thiscall CCB_s00c0_ce80::d660(float* param_2)
+void __thiscall CCB_s00c0_ce80::d660(float* arg2)
 {
     int* pi = ((F_d9030*)*(void**)((char*)this + 0xb20))->f(*(void**)((char*)this + 0xb54));
     if (pi[0] == pi[1]) {
@@ -8258,40 +8258,40 @@ void __thiscall CCB_s00c0_ce80::d660(float* param_2)
         float* p1 = (float*)(*(void*(__thiscall*)(void*))((*(void***)self)[0x2c / 4]))(self);
         float inv = 1.0f / sqrtf(p1[0] * p1[0] + p1[1] * p1[1] + p1[2] * p1[2] + GF(0x13ec4b8));
         float* p2 = (float*)(*(void*(__thiscall*)(void*))((*(void***)self)[0x2c / 4]))(self);
-        param_2[0] = p2[0] + (p1[0] * inv) * fv + fwd[0] * GF(0x13ec4b0);
-        param_2[1] = p2[1] + (p1[1] * inv) * fv + fwd[1] * GF(0x13ec4b0);
-        param_2[2] = p2[2] + (p1[2] * inv) * fv + fwd[2] * GF(0x13ec4b0);
+        arg2[0] = p2[0] + (p1[0] * inv) * fv + fwd[0] * GF(0x13ec4b0);
+        arg2[1] = p2[1] + (p1[1] * inv) * fv + fwd[1] * GF(0x13ec4b0);
+        arg2[2] = p2[2] + (p1[2] * inv) * fv + fwd[2] * GF(0x13ec4b0);
     } else {
-        int iVar9 = *(int*)(*(int*)((char*)this + 0xb54) + 0x17c);
+        int int9 = *(int*)(*(int*)((char*)this + 0xb54) + 0x17c);
         int* pu = ((F_d9030*)*(void**)((char*)this + 0xb20))->f(*(void**)((char*)this + 0xb54));
-        int iVar10 = *(int*)(*(int*)((char*)this + 0xb54) + 0x17c);
-        float local_c[3];
-        float* pf = FUN_0099c1a0(local_c, (void*)(iVar10 + 0x3c),
-                                  (void*)(*(int*)(*pu) * 0x2bc + *(int*)(iVar10 + 0x2e4) + 0x10));
-        param_2[0] = pf[0] + GF(iVar9 + 0x18);
-        param_2[1] = pf[1] + GF(iVar9 + 0x1c);
-        param_2[2] = pf[2] + GF(iVar9 + 0x20);
+        int int10 = *(int*)(*(int*)((char*)this + 0xb54) + 0x17c);
+        float stkc[3];
+        float* pf = FUN_0099c1a0(stkc, (void*)(int10 + 0x3c),
+                                  (void*)(*(int*)(*pu) * 0x2bc + *(int*)(int10 + 0x2e4) + 0x10));
+        arg2[0] = pf[0] + GF(int9 + 0x18);
+        arg2[1] = pf[1] + GF(int9 + 0x1c);
+        arg2[2] = pf[2] + GF(int9 + 0x20);
     }
 }
 
 // @ 0x00c0d860
-void __thiscall CCB_s00c0_ce80::d860(float* param_2)
+void __thiscall CCB_s00c0_ce80::d860(float* arg2)
 {
     float* pf = ((F_a048a0*)(*(void**)((char*)this + 0xb54)))->f();
     float f1 = pf[0], f2 = pf[1], f3 = pf[2];
     float inv = 1.0f / sqrtf(f1 * f1 + f2 * f2 + f3 * f3 + GF(0x13ec4b8));
-    char* iVar8 = (char*)(*(void*(__thiscall*)(void*))((*(void***)((char*)this + 0xc0))[0x68 / 4]))((char*)this + 0xc0);
-    float f9 = GF(iVar8 + 0x14) + GF(0x13ec480);
-    param_2[0] = pf[0] + (f1 * inv) * f9;
-    param_2[1] = pf[1] + (f2 * inv) * f9;
-    param_2[2] = pf[2] + (f3 * inv) * f9;
+    char* int8 = (char*)(*(void*(__thiscall*)(void*))((*(void***)((char*)this + 0xc0))[0x68 / 4]))((char*)this + 0xc0);
+    float f9 = GF(int8 + 0x14) + GF(0x13ec480);
+    arg2[0] = pf[0] + (f1 * inv) * f9;
+    arg2[1] = pf[1] + (f2 * inv) * f9;
+    arg2[2] = pf[2] + (f3 * inv) * f9;
 }
 
 // @ 0x00c0d950
-void __thiscall CCB_s00c0_ce80::d950(char param_2)
+void __thiscall CCB_s00c0_ce80::d950(char arg2)
 {
-    *(uint8_t*)((char*)this + 0xb65) = (uint8_t)param_2;
-    *(uint8_t*)((char*)*(void**)((char*)this + 0xb54) + 0x84) = (uint8_t)param_2;
+    *(uint8_t*)((char*)this + 0xb65) = (uint8_t)arg2;
+    *(uint8_t*)((char*)*(void**)((char*)this + 0xb54) + 0x84) = (uint8_t)arg2;
 }
 
 // @ 0x00c0d970
@@ -8301,10 +8301,10 @@ struct IdentityColorTarget {
     IdentityColorRGB color;   // +0x74
     float alpha;              // +0x80
 };
-void __thiscall CCB_s00c0_ce80::d970(float* param_2)
+void __thiscall CCB_s00c0_ce80::d970(float* arg2)
 {
     IdentityColorTarget* t = *(IdentityColorTarget**)((char*)this + 0xb54);
-    t->color = *(IdentityColorRGB*)param_2;
+    t->color = *(IdentityColorRGB*)arg2;
     t = *(IdentityColorTarget**)((char*)this + 0xb54);
     t->alpha = 1.0f;
 }
@@ -8318,14 +8318,14 @@ void __thiscall CCB_s00c0_ce80::d9b0()
     float x = GF((char*)b + 0x554) * f;
     float y = GF((char*)b + 0x558) * f;
     float z = GF((char*)b + 0x55c);
-    float fVar4 = x * -0.5f;
-    float fVar5 = y * -0.5f;
-    float fVar2 = z * f;
+    float flt4 = x * -0.5f;
+    float flt5 = y * -0.5f;
+    float flt2 = z * f;
     void* self = (char*)this + 0xc0;
     float r = (*(float(__thiscall*)(void*))((*(void***)self)[0x34 / 4]))(self);
     float vec[6];
-    vec[0] = fVar4; vec[1] = fVar5; vec[2] = 0.0f;
-    vec[3] = -fVar4; vec[4] = -fVar5; vec[5] = fVar2;
+    vec[0] = flt4; vec[1] = flt5; vec[2] = 0.0f;
+    vec[3] = -flt4; vec[4] = -flt5; vec[5] = flt2;
     (*(void(__thiscall*)(void*, float*, float))((*(void***)self)[0x64 / 4]))(self, vec, 1.0f);
     G32((char*)self + 0x50) |= 0x20;
     GF((char*)this + 0x124) = r;
@@ -8363,33 +8363,33 @@ int __thiscall CCB_s00c0_ce80::db60()
 }
 
 // @ 0x00c0db80
-float __cdecl FUN_00c0db80(float param_1, int param_2)
+float __cdecl FUN_00c0db80(float arg1, int arg2)
 {
     void* a = FUN_00b3d320(SP_GetCurrentGameMode());
     void* t = ((F_b1daf0*)a)->f();
-    float local_c = GF(0x13ec4d0);
-    float local_4 = GF(0x1486114);
-    float local_10 = GF(0x1488874);
-    float fVar7 = local_4;
+    float stkc = GF(0x13ec4d0);
+    float stk4 = GF(0x1486114);
+    float stk10 = GF(0x1488874);
+    float flt7 = stk4;
     if (t != 0) {
         void* h = 0;
         if (((F_terrain*)t)->q(0x7422b3b, &h) && *(short*)((char*)h + 0x12) == 0xd)
-            local_c = *((F_41ea70*)h)->f();
+            stkc = *((F_41ea70*)h)->f();
         h = 0;
         if (((F_terrain*)t)->q(0x760c17c, &h) && *(short*)((char*)h + 0x12) == 0xd) {
-            local_4 = *((F_41ea70*)h)->f();
-            fVar7 = local_4;
+            stk4 = *((F_41ea70*)h)->f();
+            flt7 = stk4;
         }
         h = 0;
         if (((F_terrain*)t)->q(0x760c181, &h) && *(short*)((char*)h + 0x12) == 0xd)
-            local_10 = *((F_41ea70*)h)->f();
+            stk10 = *((F_41ea70*)h)->f();
     }
-    float fVar8 = local_10 * param_1 * fVar7 * local_c + GF(param_2 + 0xe58);
-    float* pf5 = (float*)(param_2 + 0xe58);
-    float* pf6 = (float*)(param_2 + 0xe5c);
-    *pf5 = fVar8;
-    if (fVar8 > *pf6) *pf5 = *pf6;
-    return param_1 - fVar7 * param_1;
+    float flt8 = stk10 * arg1 * flt7 * stkc + GF(arg2 + 0xe58);
+    float* pf5 = (float*)(arg2 + 0xe58);
+    float* pf6 = (float*)(arg2 + 0xe5c);
+    *pf5 = flt8;
+    if (flt8 > *pf6) *pf5 = *pf6;
+    return arg1 - flt7 * arg1;
 }
 
 struct CreatureModePropertyManager {
@@ -8421,40 +8421,40 @@ float __cdecl FUN_00c0dcb0(float size)
 }
 
 // @ 0x00c0dd40
-void __thiscall CCB_s00c0_ce80::dd40(float* param_2)
+void __thiscall CCB_s00c0_ce80::dd40(float* arg2)
 {
-    ((F_c88670*)this)->f(param_2);
+    ((F_c88670*)this)->f(arg2);
     char* eax = *(char**)((char*)this + 0xa94);
     if (eax != 0) {
-        *(int*)(eax + 4) = *(int*)param_2;
-        *(int*)(eax + 8) = *(int*)((char*)param_2 + 4);
-        *(int*)(eax + 0xc) = *(int*)((char*)param_2 + 8);
+        *(int*)(eax + 4) = *(int*)arg2;
+        *(int*)(eax + 8) = *(int*)((char*)arg2 + 4);
+        *(int*)(eax + 0xc) = *(int*)((char*)arg2 + 8);
     }
 }
 
 // @ 0x00c0dd70
-void __thiscall CCB_s00c0_ce80::dd70(float* param_2, float param_3)
+void __thiscall CCB_s00c0_ce80::dd70(float* arg2, float arg3)
 {
     char* p = *(char**)((char*)this + 0xb54);
     if (p != 0) {
-        *(int*)(p + 0x44) = *(int*)param_2;
-        *(int*)(p + 0x48) = *(int*)((char*)param_2 + 4);
-        *(int*)(p + 0x4c) = *(int*)((char*)param_2 + 8);
+        *(int*)(p + 0x44) = *(int*)arg2;
+        *(int*)(p + 0x48) = *(int*)((char*)arg2 + 4);
+        *(int*)(p + 0x4c) = *(int*)((char*)arg2 + 8);
         char* q = *(char**)((char*)this + 0xb54);
-        *(float*)(q + 0x40) = param_3;
+        *(float*)(q + 0x40) = arg3;
     }
 }
 
 // @ 0x00c0ddb0
-void __thiscall CCM_s00c0_ddb0::ddb0(float* param_2)
+void __thiscall CCM_s00c0_ddb0::ddb0(float* arg2)
 {
-    ((F_58*)this)->f(param_2);
+    ((F_58*)this)->f(arg2);
     char* p = *(char**)((char*)this + 0xa94);
     if (p != 0) {
-        *(int*)(p + 0x10) = *(int*)((char*)param_2 + 4);
-        GF(p + 0x14) = -param_2[0];
-        *(int*)(p + 0x18) = *(int*)((char*)param_2 + 0xc);
-        GF(p + 0x1c) = -param_2[2];
+        *(int*)(p + 0x10) = *(int*)((char*)arg2 + 4);
+        GF(p + 0x14) = -arg2[0];
+        *(int*)(p + 0x18) = *(int*)((char*)arg2 + 0xc);
+        GF(p + 0x1c) = -arg2[2];
     }
 }
 
@@ -8482,15 +8482,15 @@ void* __thiscall CCM_s00c0_ddb0::dfd0(int param)
 }
 
 // @ 0x00c0e000
-char __thiscall CCM_s00c0_ddb0::e000(int param_2, int param_3)
+char __thiscall CCM_s00c0_ddb0::e000(int arg2, int arg3)
 {
     char ok = 0;
     CCMInner* p = mpInner_b54;
     if (p != 0) {
         F_cab60* t = (F_cab60*)p->mpTable_17c;
-        char* r = (char*)t->f(param_2);
-        if (r != 0 && param_3 != -1) {
-            *(int*)(r + 8) = param_3;
+        char* r = (char*)t->f(arg2);
+        if (r != 0 && arg3 != -1) {
+            *(int*)(r + 8) = arg3;
             ok = 1;
         }
     }
@@ -8501,21 +8501,21 @@ char __thiscall CCM_s00c0_ddb0::e000(int param_2, int param_3)
 void* __thiscall CCM::e040()
 {
     char* c = *(char**)((char*)this + 0xb54);
-    uint32_t local_4 = 0;
+    uint32_t stk4 = 0;
     if (c != 0) {
         void* vt = *(void**)c;
         ((void(__thiscall*)(void*, void*, int, int, int))(*(void**)((char*)vt + 0x58)))(
-            c, &local_4, 0, 0, 0);
+            c, &stk4, 0, 0, 0);
     }
-    return (void*)local_4;
+    return (void*)stk4;
 }
 
 // @ 0x00c0e070
-bool __thiscall CCM_s00c0_ddb0::e070(int param_2)
+bool __thiscall CCM_s00c0_ddb0::e070(int arg2)
 {    char* c = *(char**)((char*)this + 0xb54);
     if (c != 0 && *(int*)(c + 0x184) != 0) {
         _ReadWriteBarrier();
-        char* r = (char*)FUN_009ff6f0(*(void**)(c + 0x184), (void*)param_2);
+        char* r = (char*)FUN_009ff6f0(*(void**)(c + 0x184), (void*)arg2);
         if (r != 0) return *(int*)(r + 0xc0) != 0;
         return 0;
     }
@@ -8523,36 +8523,36 @@ bool __thiscall CCM_s00c0_ddb0::e070(int param_2)
 }
 
 // @ 0x00c0e0c0
-bool __thiscall CCM::e0c0(int param_2)
+bool __thiscall CCM::e0c0(int arg2)
 {
     char* c = *(char**)((char*)this + 0xb54);
     if (c == 0) return 0;
-    uint32_t local_4 = 0;
+    uint32_t stk4 = 0;
     void* vt = *(void**)c;
     ((void(__thiscall*)(void*, void*, int, int, int))(*(void**)((char*)vt + 0x58)))(
-        c, &local_4, 0, 0, 0);
-    if ((int)local_4 == param_2) return 1;
-    if (!((F_a02b40*)c)->f(param_2)) return 0;
+        c, &stk4, 0, 0, 0);
+    if ((int)stk4 == arg2) return 1;
+    if (!((F_a02b40*)c)->f(arg2)) return 0;
     return 1;
 }
 
 // @ 0x00c0e120
-char __thiscall CCM_s00c0_ddb0::e120(int param_2)
+char __thiscall CCM_s00c0_ddb0::e120(int arg2)
 {
     char* p = *(char**)(*(char**)((char*)this + 0xb54) + 0x184);
     for (int i = 0; i < 0x10; ++i) {
         int v = ((int*)(p + 0xf4c))[i];
-        if (v != -1 && *(int*)(v * 0xf0 + (int)p + 0xe0) == param_2) return 1;
+        if (v != -1 && *(int*)(v * 0xf0 + (int)p + 0xe0) == arg2) return 1;
     }
     return 0;
 }
 
 // @ 0x00c0e170
-char __thiscall CCM_s00c0_ddb0::e170(int param_2)
+char __thiscall CCM_s00c0_ddb0::e170(int arg2)
 {
     char* pi = *(char**)((char*)this + 0xb54);
     if (pi == 0) return 1;
-    if (param_2 == 0) {
+    if (arg2 == 0) {
         char* r = (char*)FUN_009ff6f0(*(void**)(pi + 0x184), *(void**)((char*)this + 0xe88));
         if (r != 0) {
             if (*(int*)(r + 0xc0) == 0) return 0;
@@ -8568,8 +8568,8 @@ char __thiscall CCM_s00c0_ddb0::e170(int param_2)
         (*(void(__thiscall**)(void*, void*, int, int, int))(*(void**)((char*)vt + 0x58)))(
             pi, &local, 0, 0, 0);
         if (local != 0) {
-            if (param_2 != (int)local) {
-                return ((F_a02b40*)pi)->f(param_2) == 0;
+            if (arg2 != (int)local) {
+                return ((F_a02b40*)pi)->f(arg2) == 0;
             }
             if (((F_a04940*)pi)->f(0)) return 1;
             if (((F_a02b20*)pi)->f(0)) return 1;
@@ -8583,16 +8583,16 @@ char __thiscall CCM_s00c0_ddb0::e170(int param_2)
 }
 
 // @ 0x00c0e2c0
-char __thiscall CCM_s00c0_ddb0::e2c0(int param_2)
+char __thiscall CCM_s00c0_ddb0::e2c0(int arg2)
 {
     char* c = *(char**)((char*)this + 0xb54);
     if (c == 0 || *(int*)(c + 0x184) == 0) return 1;
-    char* r = (char*)FUN_009ff6f0(*(void**)(c + 0x184), (void*)param_2);
+    char* r = (char*)FUN_009ff6f0(*(void**)(c + 0x184), (void*)arg2);
     if (r == 0) return 1;
     if (*(int*)(r + 0xc0) == 0) return 0;
-    if (((F_a04940*)c)->f(param_2)) return 1;
-    if (((F_a02b20*)c)->f(param_2)) return 1;
-    if (((F_a04990*)c)->f(param_2)) {
+    if (((F_a04940*)c)->f(arg2)) return 1;
+    if (((F_a02b20*)c)->f(arg2)) return 1;
+    if (((F_a04990*)c)->f(arg2)) {
         if (((F_a049f0*)c)->f(*(int*)((char*)this + 0xe88)) >= 1.0f) return 1;
     }
     return 0;
@@ -8602,26 +8602,26 @@ char __thiscall CCM_s00c0_ddb0::e2c0(int param_2)
 void* __thiscall CCM::e370()
 {
     char* c = *(char**)((char*)this + 0xb54);
-    uint32_t local_4 = 0;
+    uint32_t stk4 = 0;
     if (c != 0) {
         void* vt = *(void**)c;
         ((void(__thiscall*)(void*, int, int, void*, int))(*(void**)((char*)vt + 0x58)))(
-            c, 0, 0, &local_4, 0);
+            c, 0, 0, &stk4, 0);
     }
-    return (void*)local_4;
+    return (void*)stk4;
 }
 
 // @ 0x00c0e3a0
 float __thiscall CCM_s00c0_ddb0::e3a0()
 {
     char* c = *(char**)((char*)this + 0xb54);
-    float local_4 = 0.0f;
+    float stk4 = 0.0f;
     if (c != 0) {
         void* vt = *(void**)c;
         ((void(__thiscall*)(void*, void*, void*, int, int))(*(void**)((char*)vt + 0x58)))(
-            c, 0, &local_4, 0, 0);
+            c, 0, &stk4, 0, 0);
     }
-    return local_4;
+    return stk4;
 }
 
 // @ 0x00c0e3d0
@@ -8629,14 +8629,14 @@ char __thiscall CCM_s00c0_ddb0::e3d0()
 {
     char* c = *(char**)((char*)this + 0xa94);
     if (c == 0) return 1;
-    uint32_t local_4 = 0;
+    uint32_t stk4 = 0;
     void* vt = *(void**)c;
     ((void(__thiscall*)(void*, void*, int, int, int))(*(void**)((char*)vt + 0x58)))(
-        c, &local_4, 0, 0, 0);
-    if (local_4 != 0) {
+        c, &stk4, 0, 0, 0);
+    if (stk4 != 0) {
         void* lm = FUN_0067cb20();
         char* r = (char*)((void*(__thiscall*)(void*, uint32_t))(*(void**)((char*)*(void**)lm + 0x40)))(
-            lm, local_4);
+            lm, stk4);
         if (r != 0) return *(char*)(r + 0x1d);
     }
     return 1;
@@ -8647,14 +8647,14 @@ char __thiscall CCM_s00c0_ddb0::e420()
 {
     void* lm = FUN_0067cb20();
     char* c = *(char**)((char*)this + 0xb54);
-    uint32_t local_4 = 0;
+    uint32_t stk4 = 0;
     if (c != 0) {
         void* vt = *(void**)c;
         ((void(__thiscall*)(void*, void*, int, int, int))(*(void**)((char*)vt + 0x58)))(
-            c, &local_4, 0, 0, 0);
+            c, &stk4, 0, 0, 0);
     }
     char* r = (char*)((void*(__thiscall*)(void*, uint32_t))(*(void**)((char*)*(void**)lm + 0x40)))(
-        lm, local_4);
+        lm, stk4);
     return (r != 0 && *(char*)(r + 0x1c) != 0) ? 1 : 0;
 }
 
@@ -8707,25 +8707,25 @@ void* __thiscall CCM_s00c0_ddb0::e580()
 }
 
 // @ 0x00c0e5f0
-void __thiscall CCM_s00c0_ddb0::e5f0(float param_2)
+void __thiscall CCM_s00c0_ddb0::e5f0(float arg2)
 {
     char* p = *(char**)((char*)this + 0xa94);
     if (p != 0) {
-        GF(p + 0x3c) = param_2;
+        GF(p + 0x3c) = arg2;
         SP_GetCurrentGameMode();
     }
-    if (param_2 != GF((char*)this + 0x64)) {
-        GF((char*)this + 0x64) = param_2;
-        GF((char*)this + 0x7c) = param_2;
+    if (arg2 != GF((char*)this + 0x64)) {
+        GF((char*)this + 0x64) = arg2;
+        GF((char*)this + 0x7c) = arg2;
         ((F_d9b0*)((char*)this - 0xc0))->f();
     }
 }
 
 // @ 0x00c0e640
-void __thiscall CCM_s00c0_ddb0::e640(int param_2)
+void __thiscall CCM_s00c0_ddb0::e640(int arg2)
 {
     char* p = *(char**)((char*)this + 0xb54);
-    if (p != 0) *(int*)(p + 0x170) = param_2;
+    if (p != 0) *(int*)(p + 0x170) = arg2;
 }
 
 // @ 0x00c0e660
@@ -8738,11 +8738,11 @@ int __thiscall CCM::e660()
 }
 
 // @ 0x00c0e680
-int __thiscall CCM_s00c0_ddb0::e680(int param_2)
+int __thiscall CCM_s00c0_ddb0::e680(int arg2)
 {
-    if (param_2 == -1) return 0;
+    if (arg2 == -1) return 0;
     char* b = *(char**)((char*)this + 0xb20);
-    return *(int*)(*(int*)(b + 0x6d4) + param_2 * 4);
+    return *(int*)(*(int*)(b + 0x6d4) + arg2 * 4);
 }
 
 // @ 0x00c0e6a0
@@ -8758,11 +8758,11 @@ int __thiscall CCM_s00c0_ddb0::e6a0()
     void* a = (*(void*(__thiscall**)(void*, int))(*(void**)((char*)gd + 0x4c)))(gd, 1);
     void* b = (*(void*(__thiscall**)(void*, void*))(*(void**)((char*)pi + 0x4c)))(pi, a);
     void* rm = FUN_00b3d2c0(b);
-    int iVar8 = ((F_d00a70*)rm)->f();
+    int int8 = ((F_d00a70*)rm)->f();
     char c1 = (*(char(__thiscall**)(void*))((*(void***)this)[0xd4 / 4]))(this);
-    if (iVar8 == 1) { if (c1 == 0) return 3; }
-    else if (iVar8 == 2) { if (c1 == 0) return 2; }
-    else if (iVar8 == 3 && c1 == 0) return 1;
+    if (int8 == 1) { if (c1 == 0) return 3; }
+    else if (int8 == 2) { if (c1 == 0) return 2; }
+    else if (int8 == 3 && c1 == 0) return 1;
     return u;
 }
 
@@ -8770,8 +8770,8 @@ void* __cdecl FUN_00ac8960(void*);           // 0x00ac8960
 struct F_c04790 { int __thiscall f(); };      // 0x00c04790
 
 // @ 0x00c0e8d0
-char __thiscall CCM_s00c0_ddb0::e8d0(int param_2, int param_3) {
-    char* p2 = (char*)param_2;
+char __thiscall CCM_s00c0_ddb0::e8d0(int arg2, int arg3) {
+    char* p2 = (char*)arg2;
     if ((G32((char*)this + 0xb20) == G32(p2 + 0xb20) && SP_GetCurrentGameMode() != (void*)0x1654c10)
         || (((G32((char*)this + 0xb58) >> 8) & 1) != 0
             && (((G32(p2 + 0xb58) >> 8) & 1) != 0 || ((G32(p2 + 0xb58) >> 9) & 1) != 0)))
@@ -8780,7 +8780,7 @@ char __thiscall CCM_s00c0_ddb0::e8d0(int param_2, int param_3) {
         if (((G32((char*)this + 0xb58) >> 9) & 1) != 0 && ((G32(p2 + 0xb58) >> 8) & 1) != 0)
             return 1;
     } else {
-        char c1 = (*(char(__thiscall**)(void*, int))((*(void***)this)[0xd0 / 4]))(this, param_3);
+        char c1 = (*(char(__thiscall**)(void*, int))((*(void***)this)[0xd0 / 4]))(this, arg3);
         if (c1 != 0 && ((G32(p2 + 0xb58) >> 8) & 1) != 0) return 1;
     }
     char* ebx = (char*)FUN_00b3d4c0();
@@ -8789,7 +8789,7 @@ char __thiscall CCM_s00c0_ddb0::e8d0(int param_2, int param_3) {
         if (SP_GetCurrentGameMode() == (void*)0x1654c10
             && ((G32(p2 + 0xb58) >> 9) & 1) == 0
             && ((G32((char*)this + 0xb58) >> 9) & 1) == 0) {
-            char* s = (char*)FUN_00ac8960((void*)param_2);
+            char* s = (char*)FUN_00ac8960((void*)arg2);
             char* d = (char*)FUN_00ac8960((void*)this);
             if (s == 0 || d == 0) return 0;
             int x = ((F_c04790*)s)->f();
@@ -8797,28 +8797,28 @@ char __thiscall CCM_s00c0_ddb0::e8d0(int param_2, int param_3) {
             if (x != y || y == 1) return 0;
             return 1;
         }
-        switch (param_3) {
+        switch (arg3) {
         case 3:
-            if (((F_ba3f90*)ebx)->f((void*)((char*)this + 0xb28), (CB*)this, (unsigned int)param_2) == 3) return 1;
+            if (((F_ba3f90*)ebx)->f((void*)((char*)this + 0xb28), (CB*)this, (unsigned int)arg2) == 3) return 1;
             /* fallthrough */
         case 4:
-            if (((F_ba3f90*)ebx)->f((void*)((char*)this + 0xb28), (CB*)this, (unsigned int)param_2) == 4) return 1;
+            if (((F_ba3f90*)ebx)->f((void*)((char*)this + 0xb28), (CB*)this, (unsigned int)arg2) == 4) return 1;
             /* fallthrough */
         case 6:
-            return ((F_ba3f90*)ebx)->f((void*)((char*)this + 0xb28), (CB*)this, (unsigned int)param_2) == 6;
+            return ((F_ba3f90*)ebx)->f((void*)((char*)this + 0xb28), (CB*)this, (unsigned int)arg2) == 6;
         default:
             return 0;
         }
     }
-    switch (param_3) {
+    switch (arg3) {
     case 3:
-        if (((F_ba3f90*)ebx)->f((void*)(p2 + 0xb28), (CB*)this, (unsigned int)param_2) == 3) return 1;
+        if (((F_ba3f90*)ebx)->f((void*)(p2 + 0xb28), (CB*)this, (unsigned int)arg2) == 3) return 1;
         /* fallthrough */
     case 4:
-        if (((F_ba3f90*)ebx)->f((void*)(p2 + 0xb28), (CB*)this, (unsigned int)param_2) == 4) return 1;
+        if (((F_ba3f90*)ebx)->f((void*)(p2 + 0xb28), (CB*)this, (unsigned int)arg2) == 4) return 1;
         /* fallthrough */
     case 6:
-        return ((F_ba3f90*)ebx)->f((void*)(p2 + 0xb28), (CB*)this, (unsigned int)param_2) == 6;
+        return ((F_ba3f90*)ebx)->f((void*)(p2 + 0xb28), (CB*)this, (unsigned int)arg2) == 6;
     default:
         return 0;
     }
@@ -9251,10 +9251,10 @@ void* __thiscall CAN::fa70(uint32_t mask, uint32_t* pIndex)
 }
 
 // @ 0x00c0fae0
-void __thiscall CAN::fae0(int param_2)
+void __thiscall CAN::fae0(int arg2)
 {
-    if (param_2 == 0) return;
-    AnimBinding* b = (AnimBinding*)param_2;
+    if (arg2 == 0) return;
+    AnimBinding* b = (AnimBinding*)arg2;
     int v = b->handle;
     if (v != 0) {
         void* c = this->animCtx;
@@ -9274,10 +9274,10 @@ void __thiscall CAN::fae0(int param_2)
 }
 
 // @ 0x00c0fb40
-void __thiscall CAN::fb40(int param_2)
+void __thiscall CAN::fb40(int arg2)
 {
-    if (param_2 == 0) return;
-    AnimBinding* b = (AnimBinding*)param_2;
+    if (arg2 == 0) return;
+    AnimBinding* b = (AnimBinding*)arg2;
     int v = b->handle;
     if (v == 0) return;
     void* c = this->animCtx;
@@ -9329,16 +9329,16 @@ void __cdecl WriteCreatureStateRecords(SP::cIObjectDatabaseOStream* output,
 }
 
 // @ 0x00c0fc10
-char __cdecl FUN_00c0fc10(int param_1, int* param_2)
+char __cdecl FUN_00c0fc10(int arg1, int* arg2)
 {
-    AnimBinding* p = (AnimBinding*)param_2[0];
-    AnimBinding* end = (AnimBinding*)param_2[1];
+    AnimBinding* p = (AnimBinding*)arg2[0];
+    AnimBinding* end = (AnimBinding*)arg2[1];
     while (p != end) {
         if (p != 0) {
             void* q = p->target;
             void (__thiscall *fn)(void*, int) =
                 (void (__thiscall *)(void*, int))(*(int**)q)[0x1c / 4];
-            fn(q, param_1);
+            fn(q, arg1);
         }
         ++p;
     }
@@ -9431,10 +9431,10 @@ struct Bits88Set_s00c0_fcf0 {
 };
 
 // @ 0x00c0fcf0
-int* __cdecl FUN_00c0fcf0(int* piface, int param_2)
+int* __cdecl FUN_00c0fcf0(int* piface, int arg2)
 {
     SerIface_s00c0_fda0* iface = (SerIface_s00c0_fda0*)piface;
-    Bits88Set_s00c0_fcf0& bits = *(Bits88Set_s00c0_fcf0*)param_2;
+    Bits88Set_s00c0_fcf0& bits = *(Bits88Set_s00c0_fcf0*)arg2;
     int count;
     void* st = iface->GetSer()->GetStream();
     FUN_0093a780(st, &count, 1, 0);
@@ -9467,10 +9467,10 @@ static inline void WriteU32_s00c0_fda0(void* s, uint32_t v)
 }
 
 // @ 0x00c0fda0
-int* __cdecl FUN_00c0fda0(int* piface, int param_2)
+int* __cdecl FUN_00c0fda0(int* piface, int arg2)
 {
     SerIface_s00c0_fda0* iface = (SerIface_s00c0_fda0*)piface;
-    const Bits88_s00c0_fda0& bits = *(const Bits88_s00c0_fda0*)param_2;
+    const Bits88_s00c0_fda0& bits = *(const Bits88_s00c0_fda0*)arg2;
     WriteU32_s00c0_fda0(iface->GetSer()->GetStream(), 0x58);
     for (int i = 0; i < 0x58; ++i) {
         bool t = bits.test(i);
@@ -9543,25 +9543,25 @@ struct AnimBindingRec_s00c0_ffc0 {   // 0x24-byte binding record
 };
 
 // @ 0x00c0ffc0
-void* __cdecl FUN_00c0ffc0(int param_1, int param_2, int* param_3)
+void* __cdecl FUN_00c0ffc0(int arg1, int arg2, int* arg3)
 {
-    if (param_2 != param_1) {
-        AnimBindingRec_s00c0_ffc0* dest = (AnimBindingRec_s00c0_ffc0*)param_3;
+    if (arg2 != arg1) {
+        AnimBindingRec_s00c0_ffc0* dest = (AnimBindingRec_s00c0_ffc0*)arg3;
         do {
-            param_2 -= 0x24;
+            arg2 -= 0x24;
             --dest;
-            *dest = *(AnimBindingRec_s00c0_ffc0*)param_2;
-        } while (param_2 != param_1);
+            *dest = *(AnimBindingRec_s00c0_ffc0*)arg2;
+        } while (arg2 != arg1);
         return dest;
     }
-    return param_3;
+    return arg3;
 }
 
 // @ 0x00c10050
-void __cdecl FUN_00c10050(uint32_t param_1, int param_2, int param_3, int param_4, char param_5)
+void __cdecl FUN_00c10050(uint32_t arg1, int arg2, int arg3, int arg4, char arg5)
 {
-    if (param_3 == 0) return;
-    AnimFbcObj* a = (AnimFbcObj*)((AnimParamObj*)param_3)->sub;
+    if (arg3 == 0) return;
+    AnimFbcObj* a = (AnimFbcObj*)((AnimParamObj*)arg3)->sub;
     if (a == 0) return;
     Anim2c0Obj* b = (Anim2c0Obj*)a->sub;
     if (b == 0) return;
@@ -9572,59 +9572,59 @@ void __cdecl FUN_00c10050(uint32_t param_1, int param_2, int param_3, int param_
     if (finder == 0) ctx = 0;
     else ctx = (CAN*)((int (__thiscall *)(void*, int))(*(int**)finder)[0xc / 4])(finder, 0xce9f6639);
 
-    uint32_t local_40[16];
-    local_40[0] = 0; local_40[1] = 1;
-    local_40[2] = 0; local_40[3] = 2;
-    local_40[4] = 0; local_40[5] = 3;
-    local_40[6] = 0; local_40[7] = 4;
-    uint32_t uVar7 = 0;
-    if (param_1 != 0xffffffff) {
-        uint32_t uVar4 = param_1;
+    uint32_t stk40[16];
+    stk40[0] = 0; stk40[1] = 1;
+    stk40[2] = 0; stk40[3] = 2;
+    stk40[4] = 0; stk40[5] = 3;
+    stk40[6] = 0; stk40[7] = 4;
+    uint32_t uint7 = 0;
+    if (arg1 != 0xffffffff) {
+        uint32_t uint4 = arg1;
         do {
-            local_40[uVar7 * 2] = uVar4 & 0xff;
-            ++uVar7;
-            if (uVar7 >= 4) break;
-            uint32_t t = uVar4 >> 8;
-            uVar4 = uVar4 >> 8;
+            stk40[uint7 * 2] = uint4 & 0xff;
+            ++uint7;
+            if (uint7 >= 4) break;
+            uint32_t t = uint4 >> 8;
+            uint4 = uint4 >> 8;
             if ((char)t == -1) break;
         } while (1);
     }
-    uint32_t uVar6 = 0;
-    int* piVar3 = (int*)FUN_009ff6f0((void*)param_3, (void*)param_4);
-    if (piVar3 != 0 && *piVar3 != 0) {
-        int iVar5 = *(int*)(*piVar3 + 8);
-        if (iVar5 != 0 && uVar7 != 0) {
-            if (*(uint32_t*)(iVar5 + 0x18) < 2) {
-                if (*(int*)(iVar5 + 0x14) == 2) {
+    uint32_t uint6 = 0;
+    int* pInt3 = (int*)FUN_009ff6f0((void*)arg3, (void*)arg4);
+    if (pInt3 != 0 && *pInt3 != 0) {
+        int int5 = *(int*)(*pInt3 + 8);
+        if (int5 != 0 && uint7 != 0) {
+            if (*(uint32_t*)(int5 + 0x18) < 2) {
+                if (*(int*)(int5 + 0x14) == 2) {
                     CANCtx* cc = (CANCtx*)ctx->animCtx;
                     int remap = (int)cc->remapTable;
                     int arr = *(int*)(remap + 0x2e4);
-                    AnimSlotSrc* elem = (AnimSlotSrc*)*(void**)(arr + local_40[0] * 700);
-                    if (0.0f < elem->weight) uVar6 = 1;
+                    AnimSlotSrc* elem = (AnimSlotSrc*)*(void**)(arr + stk40[0] * 700);
+                    if (0.0f < elem->weight) uint6 = 1;
                 } else {
-                    uVar6 = 0;
+                    uint6 = 0;
                 }
             } else {
                 void* c2 = ctx->animCtx;
                 char* extra = 0;
                 uint32_t rr = ((uint32_t (__thiscall *)(void*, int, uint32_t*, uint32_t, void*))
-                               (*(int**)c2)[0x68 / 4])(c2, param_4, local_40, uVar7, &extra);
-                if (rr < *(uint32_t*)(*(int*)(*piVar3 + 8) + 0x14)) uVar6 = rr;
+                               (*(int**)c2)[0x68 / 4])(c2, arg4, stk40, uint7, &extra);
+                if (rr < *(uint32_t*)(*(int*)(*pInt3 + 8) + 0x14)) uint6 = rr;
             }
         }
     }
     void* c3 = ctx->animCtx;
-    ((void (__thiscall *)(void*, int, uint32_t))(*(int**)c3)[0x3c / 4])(c3, param_4, uVar6);
-    if (param_5 == 0 && param_2 != -1) {
-        uint32_t val = (uint32_t)param_2;
+    ((void (__thiscall *)(void*, int, uint32_t))(*(int**)c3)[0x3c / 4])(c3, arg4, uint6);
+    if (arg5 == 0 && arg2 != -1) {
+        uint32_t val = (uint32_t)arg2;
         for (int i = 0; i < 4; ++i) {
             uint32_t local = 0;
             char* e = ((F_f9b0*)ctx)->f((int)(val & 0xff), &local);
             if (e != 0 && *(int*)(e + 4) != 0) {
-                local_40[6] = local;
-                local_40[7] = (uint32_t)param_4;
-                local_40[8] = 0;
-                ((AnimPlayCtx*)ctx->playCtx)->Play(5, 0, (void*)ctx, GF(0x146a32c), &local_40[6], 0);
+                stk40[6] = local;
+                stk40[7] = (uint32_t)arg4;
+                stk40[8] = 0;
+                ((AnimPlayCtx*)ctx->playCtx)->Play(5, 0, (void*)ctx, GF(0x146a32c), &stk40[6], 0);
             }
             uint32_t t = val >> 8;
             val = val >> 8;
@@ -9646,67 +9646,67 @@ void __cdecl FUN_00c10230(int a1, int a2, int a3, int a4)
 }
 
 // @ 0x00c10250
-void __cdecl FUN_00c10250(int param_1, int param_2, uint32_t param_3, int param_4)
+void __cdecl FUN_00c10250(int arg1, int arg2, uint32_t arg3, int arg4)
 {
-    CAN* self = (CAN*)param_1;
-    if (*(int*)(param_4 + 0x24) != 0) {
+    CAN* self = (CAN*)arg1;
+    if (*(int*)(arg4 + 0x24) != 0) {
         uint32_t u = 0xffffffff;
-        char* p = (char*)self->fa70(*(uint32_t*)(param_4 + 0x24), 0);
+        char* p = (char*)self->fa70(*(uint32_t*)(arg4 + 0x24), 0);
         if (p != 0) u = *(uint32_t*)p;
-        if (u != param_3 && u != 0xffffffff) param_3 = u;
+        if (u != arg3 && u != 0xffffffff) arg3 = u;
     }
-    char* c = *(char**)(param_1 + 0xb54);
-    int iVar1 = *(int*)(c + 0x17c);
-    uint32_t cnt = (uint32_t)((*(int*)(iVar1 + 0x2e8) - *(int*)(iVar1 + 0x2e4)) / 700);
-    if (cnt <= param_3) param_3 = 0xffffffff;
+    char* c = *(char**)(arg1 + 0xb54);
+    int int1 = *(int*)(c + 0x17c);
+    uint32_t cnt = (uint32_t)((*(int*)(int1 + 0x2e8) - *(int*)(int1 + 0x2e4)) / 700);
+    if (cnt <= arg3) arg3 = 0xffffffff;
     uint32_t u2 = 0xffffffff;
-    if (*(int*)(param_4 + 0x20) != 0) {
-        char* p2 = (char*)self->fa70(*(uint32_t*)(param_4 + 0x20), 0);
+    if (*(int*)(arg4 + 0x20) != 0) {
+        char* p2 = (char*)self->fa70(*(uint32_t*)(arg4 + 0x20), 0);
         if (p2 != 0 && *(uint32_t*)p2 != 0xffffffff) u2 = *(uint32_t*)p2 | 0xffffff00;
     }
-    param_3 |= 0xffffff00;
-    char* c2 = *(char**)(param_1 + 0xb54);
+    arg3 |= 0xffffff00;
+    char* c2 = *(char**)(arg1 + 0xb54);
     void* vt = *(void**)c2;
-    (*(void(__thiscall**)(void*, int, void*))((char*)vt + 0x48))(c2, param_2, (void*)FUN_00c10230);
-    (*(void(__thiscall**)(void*, int, uint32_t, uint32_t))((char*)vt + 0x4c))(c2, param_2, param_3, u2);
+    (*(void(__thiscall**)(void*, int, void*))((char*)vt + 0x48))(c2, arg2, (void*)FUN_00c10230);
+    (*(void(__thiscall**)(void*, int, uint32_t, uint32_t))((char*)vt + 0x4c))(c2, arg2, arg3, u2);
 }
 
 // @ 0x00c10330
-void __cdecl FUN_00c10330(int param_1, int param_2, int param_3, uint32_t param_4, int param_5, uint32_t param_6)
+void __cdecl FUN_00c10330(int arg1, int arg2, int arg3, uint32_t arg4, int arg5, uint32_t arg6)
 {
-    uint32_t uVar8 = 0xffffffff;
-    uint32_t local_4 = 4;
-    uint32_t* pu = &local_4;
-    if (param_4 < 5) pu = &param_4;
-    uint32_t uVar5 = 0;
+    uint32_t uint8 = 0xffffffff;
+    uint32_t stk4 = 4;
+    uint32_t* pu = &stk4;
+    if (arg4 < 5) pu = &arg4;
+    uint32_t uint5 = 0;
     if (*pu != 0) {
-        char bVar6 = 0;
+        char flag6 = 0;
         do {
-            int iVar1 = (int)(uVar5 * 4);
-            char bVar2 = bVar6 & 0x1f;
-            char bVar3 = bVar6 & 0x1f;
-            ++uVar5;
-            bVar6 = (char)(bVar6 + 8);
-            uVar8 = ((uint32_t)*(uint8_t*)(param_3 + iVar1) << bVar3) | (~(0xffu << bVar2) & uVar8);
-        } while (uVar5 < *pu);
+            int int1 = (int)(uint5 * 4);
+            char flag2 = flag6 & 0x1f;
+            char flag3 = flag6 & 0x1f;
+            ++uint5;
+            flag6 = (char)(flag6 + 8);
+            uint8 = ((uint32_t)*(uint8_t*)(arg3 + int1) << flag3) | (~(0xffu << flag2) & uint8);
+        } while (uint5 < *pu);
     }
-    uint32_t uVar7 = 0xffffffff;
-    uVar5 = 0;
-    if (param_6 != 0) {
-        char bVar6 = 0;
+    uint32_t uint7 = 0xffffffff;
+    uint5 = 0;
+    if (arg6 != 0) {
+        char flag6 = 0;
         do {
-            int iVar1 = (int)(uVar5 * 4);
-            char bVar2 = bVar6 & 0x1f;
-            char bVar3 = bVar6 & 0x1f;
-            ++uVar5;
-            bVar6 = (char)(bVar6 + 8);
-            uVar7 = ((uint32_t)*(uint8_t*)(param_5 + iVar1) << bVar3) | (~(0xffu << bVar2) & uVar7);
-        } while (uVar5 < param_6);
+            int int1 = (int)(uint5 * 4);
+            char flag2 = flag6 & 0x1f;
+            char flag3 = flag6 & 0x1f;
+            ++uint5;
+            flag6 = (char)(flag6 + 8);
+            uint7 = ((uint32_t)*(uint8_t*)(arg5 + int1) << flag3) | (~(0xffu << flag2) & uint7);
+        } while (uint5 < arg6);
     }
-    char* c = *(char**)(param_1 + 0xb54);
+    char* c = *(char**)(arg1 + 0xb54);
     void* vt = *(void**)c;
-    (*(void(__thiscall**)(void*, int, void*))((char*)vt + 0x48))(c, param_2, (void*)FUN_00c10230);
-    (*(void(__thiscall**)(void*, int, uint32_t, uint32_t))((char*)vt + 0x4c))(c, param_2, uVar8, uVar7);
+    (*(void(__thiscall**)(void*, int, void*))((char*)vt + 0x48))(c, arg2, (void*)FUN_00c10230);
+    (*(void(__thiscall**)(void*, int, uint32_t, uint32_t))((char*)vt + 0x4c))(c, arg2, uint8, uint7);
 }
 
 // @ 0x00c103f0
@@ -9721,31 +9721,31 @@ void __cdecl FUN_00c103f0(void)
     }
     int* pm = (int*)FUN_0067de30();
     intptr_t base = (intptr_t)G32(0x168d900);
-    uint32_t uVar5 = 0;
-    int iVar3 = 0;
+    uint32_t uint5 = 0;
+    int int3 = 0;
     do {
-        if (G32(0x1572008 + uVar5) != 0) {
-            int* piVar1 = *(int**)(base + iVar3);
-            int* puVar4 = (int*)(base + iVar3);
-            if (piVar1 != 0) {
-                *puVar4 = 0;
-                (*(void(__thiscall**)(void*))((*(void***)piVar1)[1]))((void*)piVar1);
+        if (G32(0x1572008 + uint5) != 0) {
+            int* pInt1 = *(int**)(base + int3);
+            int* pUint4 = (int*)(base + int3);
+            if (pInt1 != 0) {
+                *pUint4 = 0;
+                (*(void(__thiscall**)(void*))((*(void***)pInt1)[1]))((void*)pInt1);
             }
             (*(void(__thiscall**)(void*, int, int, void*))((char*)*(void**)pm + 0x2c))(
-                pm, (int)G32(0x1572008 + uVar5), (int)G32(0x157200c + uVar5), puVar4);
+                pm, (int)G32(0x1572008 + uint5), (int)G32(0x157200c + uint5), pUint4);
         }
-        uVar5 += 8;
-        iVar3 += 4;
-    } while (uVar5 < 0x38);
+        uint5 += 8;
+        int3 += 4;
+    } while (uint5 < 0x38);
     intptr_t base2 = (intptr_t)G32(0x168d900);
-    int* piVar1 = *(int**)(base2 + 0x1c);
-    int* puVar4 = (int*)(base2 + 0x1c);
-    if (piVar1 != 0) {
-        *puVar4 = 0;
-        (*(void(__thiscall**)(void*))((*(void***)piVar1)[1]))((void*)piVar1);
+    int* pInt1 = *(int**)(base2 + 0x1c);
+    int* pUint4 = (int*)(base2 + 0x1c);
+    if (pInt1 != 0) {
+        *pUint4 = 0;
+        (*(void(__thiscall**)(void*))((*(void***)pInt1)[1]))((void*)pInt1);
     }
     (*(void(__thiscall**)(void*, uint32_t, uint32_t, void*))((char*)*(void**)pm + 0x2c))(
-        pm, 0x3bd27948u, 0x623d3400u, puVar4);
+        pm, 0x3bd27948u, 0x623d3400u, pUint4);
 }
 
 // @ 0x00c104d0
@@ -11524,7 +11524,7 @@ float cSPCreatureBase_s00c1_5310::FUN_00c15970()
 // @ 0x00c159c0
 u8 cSPCreatureBase_s00c1_5310::FUN_00c159c0(u32 a2, u32 a3, u8 a4)
 {
-  u8 cVar1 = 0;
+  u8 chr1 = 0;
   if ((u32)((this->mNeighborEnd_e44 - this->mNeighborBegin_e40) / 0x24) <= a3)
     return 0;
   tEntry* pEntry = (tEntry*)(this->mNeighborBegin_e40 + a3 * 0x24);
@@ -11541,17 +11541,17 @@ u8 cSPCreatureBase_s00c1_5310::FUN_00c159c0(u32 a2, u32 a3, u8 a4)
     u8 doAssign = (pObj == 0) ? 1 : (a4 == 0);
     if (doAssign) {
       FUN_00c70110((void*)a2);
-      cVar1 = 1;
+      chr1 = 1;
     }
   }
   {
     tEntry* pe = (tEntry*)(this->mNeighborBegin_e40 + a3 * 0x24);
     u32 v = pe->mId_00;
     if (v == 0xffffffff)
-      return cVar1;
-    if (cVar1 != 0) {
-      cVar1 = (u8)FUN_00c11f50(this, v, 0, a2, a2);
-      if (cVar1 != 0) {
+      return chr1;
+    if (chr1 != 0) {
+      chr1 = (u8)FUN_00c11f50(this, v, 0, a2, a2);
+      if (chr1 != 0) {
         u32 pGrasp = FUN_00c0dfb0_();
         void* pAnimWorld = this->mpAnimWorld_b54;
         u32* pArr = *(u32**)((u8*)pAnimWorld + 0x17c);
@@ -11794,20 +11794,20 @@ float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2)
       f3 = *FUN_0041ea70(prop3);
   }
 
-  float local_10 = 100.0f;
+  float stk10 = 100.0f;
   float v = f3 * a2;                    // xmm0
   float prod = v * f2 * f1;             // xmm4
   if (prod > self->mWaveF_e58)
     f1 = ((1.0f / f1) / f2) * self->mWaveF_e58;
   float clamp = f1;                     // xmm0 holds the clamp here
   float waveArg = clamp * f2 * f1;
-  (void)local_10;
+  (void)stk10;
   self->FUN_00c15dc0(waveArg);
   return a2 - f1;
 }
 
 // @ 0x00c16340
-double FUN_00c16340(float param_1, TerrainObj* param_2)
+double FUN_00c16340(float arg1, TerrainObj* arg2)
 {
     GameModeObj* p = FUN_00b3d320_s00c1_6340()->Fn1(FUN_00b5b800_s00c1_6340(), 1);
     float f = 100.0f;
@@ -11817,12 +11817,12 @@ double FUN_00c16340(float param_1, TerrainObj* param_2)
             f = *out->GetFloat();
         }
     }
-    float v = param_1;
-    if (f * param_1 > param_2->f_e58) {
-        v = param_2->f_e58 / f;
+    float v = arg1;
+    if (f * arg1 > arg2->f_e58) {
+        v = arg2->f_e58 / f;
     }
-    param_2->ApplyWave(v * f);
-    return (double)param_1 - (double)v;
+    arg2->ApplyWave(v * f);
+    return (double)arg1 - (double)v;
 }
 
 // @ 0x00c17350
@@ -13295,8 +13295,8 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1c080(u32 a, Vec3_s00c1_bad0* pPos, Vec3
     goal.mf58    = 0.0f;
     goal.mf60    = f2;                     // +0x60
     goal.mf64    = _BigFloat;              // +0x64
-    goal.mf68    = 4.0f;                   // +0x68 literal (local_10)
-    goal.mf6c    = _DivOneFifty;           // +0x6c (local_c)
+    goal.mf68    = 4.0f;                   // +0x68 literal (stk10)
+    goal.mf6c    = _DivOneFifty;           // +0x6c (stkc)
     goal.mb5c    = 0;
     goal.mf30    = 0.0f;
     goal.mpNext  = 0;
