@@ -4,8 +4,6 @@
 
 #include "game/types.h"
 #include <math.h>
-#include "rw/math/vpu/Quaternion.h"
-using rw::math::vpu::Quaternion;
 
 // ---- items of slice s00432f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Settings { uint32_t pad[15]; int* flags; bool Has(int i) { return flags[i] != 0; } };
@@ -27,11 +25,6 @@ struct ResourceKey {
     uint32_t groupID;      // +0x8
     ResourceKey() : instanceID(0), typeID(0), groupID(0) {}
 };
-struct Matrix3 {
-    float m[9];
-    Matrix3& SetRotation(const Quaternion& q);   // 0x0041CB40
-};
-Matrix3 operator*(const Matrix3& a, const Matrix3& b);   // 0x0041DE20
 namespace EA {
 template <typename T>
 class RefCountTemplate_s005a_8d20 {

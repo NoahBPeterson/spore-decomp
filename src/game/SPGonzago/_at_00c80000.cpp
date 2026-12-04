@@ -452,7 +452,6 @@ struct cSPVector3_s00c8_8e30 {
 };
 struct Quat { float x, y, z, w; };
 struct BBox { Vec3 mn; Vec3 mx; };
-struct Matrix3 { float m[9]; };
 extern cSPVector3_s00c8_8e30 g_vec1695294;   // 0x01695294
 extern cSPVector3_s00c8_8e30 g_vec16952a0;   // 0x016952a0
 void*         FUN_0059aed0(void* out, void* key, void* owner);  // 0x0059aed0
