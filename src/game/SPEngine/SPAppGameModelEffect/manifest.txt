@@ -12,3 +12,4 @@
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ??0cSplitInstance@@QAE@HABUcSwarmTransform@@H@Z  007d4a40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ?HandleIntParam@cGameModelEffect@@QAE_NHPAXH@Z  007d4b60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ?CopyBackwardsTransforms@@YAPAUcSplitControllerElem@@PBU1@0PAU1@@Z  007d5520  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?HandleNotify@cGameModelEffect@@QAEDHPAX@Z  007d4c60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

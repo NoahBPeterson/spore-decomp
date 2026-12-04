@@ -665,60 +665,61 @@ bool cGameModelEffect::HandleIntParam(int kind, void* pa, int n)
     return changed;
 }
 
+struct AutoRefOps { void Assign(IUnknown32* p); };  // 0x00b5f950
+
 // @ 0x007d4c60
 char cGameModelEffect::HandleNotify(int kind, void* pa)
 {
     int* a = (int*)pa;
     char changed = 0;
-    if (kind == 1) {
+    switch (kind) {
+    case 1:
         if (mGameModel.mpObject) {
-            // Retail SP::cMWModel has 64-bit mGroups (+0x44..+0x4b), shifting mPropertyList to +0x90.
-            cMWModel* model = mGameModel.mpObject;
-            AutoRefCount<cPropertyList>* propSlot = (AutoRefCount<cPropertyList>*)((char*)model + 0x90);
-            cPropertyList* nextProp = (cPropertyList*)pa;
-            if (nextProp != propSlot->mpObject) {
-                cPropertyList* oldProp = propSlot->mpObject;
-                if (nextProp) ((IUnknown32*)nextProp)->AddRef();
-                propSlot->mpObject = nextProp;
-                if (oldProp) ((IUnknown32*)oldProp)->Release();
-            }
+            ((AutoRefOps*)&mGameModel.mpObject->mAttachment)->Assign((IUnknown32*)pa);
             changed = 1;
         }
-    } else if (kind == 3) {
+        break;
+    case 3: {
         int n = a[3];
-        int i;
-        for (i = 0; i < n; ++i) {
-            if (*(int*)((char*)a + 0x18 + i * 0x10) == (int)mDesc->mKeyByte)
-                break;
-        }
-        if (i < n) {
-            int lo = *(int*)((char*)a + (i + 1) * 0x10);
-            int hi = *(int*)((char*)a + (i + 1) * 0x10 + 4);
-            if ((lo & hi) != -1) {
-                bool oldVisible = mIsVisible;
-                if (oldVisible)
-                    ((void (__thiscall*)(cGameModelEffect*, int))(*(void***)this)[0xc / 4])(this, 1);
-                cMWModel* p = mGameModel.mpObject;
-                if (p) {
-                    mGameModel.mpObject = 0;
-                    ReleaseMWModel(p);
+        for (int i = 0; i < n; ++i) {
+            if (a[6 + i * 4] == (int)mDesc->mKeyByte) {
+                    uint64_t id = *(const uint64_t*)(a + (i + 1) * 4);
+                    if (id != ~0ULL) {
+                        bool oldVisible = mActive;
+                        if (oldVisible)
+                            ((void (__thiscall*)(cGameModelEffect*, int))(*(void***)this)[0xc / 4])(this, 1);
+                        cMWModel* m = mGameModel.mpObject;
+                        if (m) {
+                            mGameModel.mpObject = 0;
+                            ReleaseMWModel(m);
+                        }
+                        mGameModelInstanceID = (unsigned)id;
+                        mGameModelGroupID = (unsigned)(id >> 32);
+                        if (oldVisible)
+                            ((void (__thiscall*)(cGameModelEffect*, int))(*(void***)this)[8 / 4])(this, 1);
+                    }
+                    return 1;
                 }
-                mGameModelInstanceID = (unsigned)lo;
-                mGameModelGroupID = (unsigned)hi;
-                if (oldVisible)
-                    ((void (__thiscall*)(cGameModelEffect*, int))(*(void***)this)[8 / 4])(this, 1);
-            }
         }
         return 1;
-    } else if (kind == 6 && mDesc->mWorldID == 0) {
-        cIModelWorld* r = ((cIModelWorld* (__thiscall*)(void*, int))(*(void***)a)[0xc / 4])(a, 0);
-        if (r) mGameModelWorld = r;
+    }
+    case 6:
+        if (mDesc->mWorldID == 0) {
+            cIModelWorld* r = ((cIModelWorld* (__thiscall*)(void*, int))(*(void***)a)[0xc / 4])(a, 0);
+            if (r) mGameModelWorld = r;
+        }
+        break;
     }
     unsigned cnt = (unsigned)(mSplitControllers.mpEnd - mSplitControllers.mpBegin);
-    for (unsigned i = 0; i < cnt; ++i) {
-        GmeIComponent* c = mSplitControllers.mpBegin[i].mComponent;
-        char r = ((char (__thiscall*)(GmeIComponent*, int, void*))(*(void***)c)[0x24 / 4])(c, kind, pa);
-        if (r || changed) changed = 1;
+    if (cnt > 0) {
+        unsigned off = 0;
+        unsigned left = cnt;
+        do {
+            GmeIComponent* c = ((cSplitController*)((char*)mSplitControllers.mpBegin + off))->mComponent;
+            char r = ((char (__thiscall*)(GmeIComponent*, int, void*))(*(void***)c)[0x24 / 4])(c, kind, pa);
+            changed = (r || changed) ? 1 : 0;
+            off += 0x40;
+        } while (--left);
     }
     return changed;
 }
