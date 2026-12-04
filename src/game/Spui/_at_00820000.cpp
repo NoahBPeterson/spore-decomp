@@ -6,6 +6,7 @@
 extern "C" char g_13ebacc[];
 extern "C" char g_13f6b3c[];
 
+#include "EA/ResourceMan/Key.h"
 #include "game/types.h"
 #include "SP/cString.h"
 #include "EA/Stopwatch.h"
@@ -803,13 +804,12 @@ struct Handler {
   void Func2(ObjT1* a, ObjT1* b, ObjT1* c, uint32_t d);
   void Reset();
 };
-struct Key_s0082_9bc0 { int mId; uint32_t mType; uint32_t mGroup; };
 struct SPUILayout : ObjT2 {
   uint32_t mRefCount;          // +0x04
   uint32_t mResourceKey[3];    // +0x08
   void* mpObjectCollection;    // +0x14
   SPUILayout();                               // 0x00810000
-  bool Init(const Key_s0082_9bc0* key, bool a, int b);
+  bool Init(const EA::ResourceMan::Key* key, bool a, int b);
   ObjT1* FindWindowByID(unsigned id, bool a);
   bool SetParentWin(ObjT1* parent, bool a, unsigned id);
   void Shutdown(int a);
