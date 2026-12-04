@@ -39,7 +39,7 @@ class fixed_vector<EA::AutoRefCount<U>, N, bOverflow, OA> {
   void* mpPoolBegin;   // +0x10
   uint32_t mUnknown14; // +0x14, never written by the constructor (as in the primary template)
   char mBuffer[sizeof(T) * N];  // +0x18, raw storage for the elements
-  T* GetBuffer() { return reinterpret_cast<T*>(mBuffer); }
+  T* GetBuffer() { void* pRaw = mBuffer; return static_cast<T*>(pRaw); }
   uint32_t size() const { return mpEnd - mpBegin; }
   bool empty() const;
 };

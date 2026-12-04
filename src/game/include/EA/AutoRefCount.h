@@ -1,5 +1,6 @@
 // EA::AutoRefCount<T>: a smart pointer to a reference-counted object (one pointer, layout = dev).
-// Members are the union of what the byte-exact copies in src/game need (see overrides/EA/AutoRefCount.json).
+// Members are the ones byte-exact functions in src/game use, each with a retail anchor in overrides/EA/AutoRefCount.json.
+// mpObject stays public: byte-exact functions (e.g. 0x00823a00, 0x008d94a0) read and write it directly.
 #ifndef GAME_EA_AUTOREFCOUNT_H
 #define GAME_EA_AUTOREFCOUNT_H
 namespace EA {
@@ -38,14 +39,6 @@ public:
       pTemp->Release();
     }
     return &mpObject;
-  }
-  void** AsPPVoidParam() {
-    if (mpObject) {
-      T* const pTemp = mpObject;
-      mpObject = 0;
-      pTemp->Release();
-    }
-    return static_cast<void**>(static_cast<void*>(&mpObject));
   }
   void Reset() {
     if (mpObject) {
