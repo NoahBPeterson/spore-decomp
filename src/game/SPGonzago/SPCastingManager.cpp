@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "hkVector4.h"
 #include <string.h>
 #include <intrin.h>
 #include "SP/cResourceBase.h"
@@ -172,11 +173,7 @@ struct bitset {
         return false;
     }
 };
-struct __declspec(align(16)) hkVector4_s0044_8fa0 {
-    float x, y, z, w;
-    hkVector4_s0044_8fa0(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
-};
-class hkRigidBody_s0044_8fa0 { public: void setPosition(const hkVector4_s0044_8fa0& p); };      // 0x01087820
+class hkRigidBody_s0044_8fa0 { public: void setPosition(const hkVector4& p); };      // 0x01087820
 struct XformRec {
     uint16_t flags; uint16_t version; Vector3 pos;
 };
