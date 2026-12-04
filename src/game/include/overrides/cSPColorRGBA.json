@@ -1,0 +1,12 @@
+{
+  "cSPColorRGBA": {
+    "decl_overrides": [
+      {
+        "decl": "cSPColorRGBA(float, float, float, float)",
+        "replace": "cSPColorRGBA(float r, float g, float b, float a) { x = r; y = g; z = b; w = a; }",
+        "evidence": "retail inlines it as four float stores: 0x007bbf80 (SPGraphicsThumbnailManager, DilateStart) builds a stack temporary colour with movss stores to +0/+4/+8/+0xc and copies it into a filter's clear colour, with no constructor call"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

@@ -13,14 +13,16 @@ namespace rw {
 namespace math {
 namespace vpu {
 
-// dev size 0x10 -> retail size 0x10 (re-laid from the PDB, unverified in retail)
+// dev size 0x10 -> retail size 0x10 (override)
+// evidence: override applied: declaration overrides only; layout is the PDB layout
+// evidence: declaration Vector3() -> Vector3() {}: retail calls no Vector3 constructor: in 0x0072c270 the stack cAABBox4's two vectors are written only by the box's own zeroing (eight dword stores) and the movaps stores of their values; the class holds one __m128 and the constructor leaves it unset
 #pragma pack(push, 8)
 class Vector3 {
  public:
   enum {
     IsAligned = 1,
   };
-  Vector3();                                                             // dev only
+  Vector3() {}                                                           // dev only
   Vector3(__m128 const &);                                               // dev only
   rw::math::vpu::Vector3 & operator=(rw::math::vpu::Vector3 const &);    // dev only
   void Set(float, float, float);                                         // dev only

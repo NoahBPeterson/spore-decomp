@@ -5,12 +5,17 @@
 #include "game/types.h"
 #include "game/typedefs.h"
 #include "EA/AutoRefCount.h"
+#include "EA/COM/IRefCount.h"
 
 namespace EA { namespace COM { class IRefCount; } }
 
 namespace SP {
 
-// dev size 0x10 -> retail size 0x10 (re-laid from the PDB, unverified in retail)
+// dev size 0x10 -> retail size 0x10 (override)
+// evidence: override applied: declaration overrides only; layout is the PDB layout. The destructor and operator= call the owner's AddRef and Release, so the header includes EA/COM/IRefCount.h by hand: the generator only forward-declares the pointee of an AutoRefCount member and has no key for an extra include, so a regenerate drops that line until it learns one
+// evidence: declaration cEltArrayRef() -> cEltArrayRef() : mNumElts(0), mData(0), mEltSize(4), mEltStride(4) { mDataRC.mpObject = 0; }: retail inlines it as five stores: 0x0072c270 (SPGraphicsMeshRenderware, MakeKDTree) builds a stack array ref with 0 at +0 and +4, word 4 at +8 and +0xa and 0 at +0xc, with no constructor call
+// evidence: declaration ~cEltArrayRef() -> ~cEltArrayRef() { if (mDataRC.mpObject) mDataRC.mpObject->Release(); }: retail inlines it: 0x0072c270 releases the stack array ref's owner at +0xc through its slot 1 (Release) at scope end when it is set, with no destructor call
+// evidence: declaration SP::cEltArrayRef & operator=(SP::cEltArrayRef const &) -> SP::cEltArrayRef & operator=(SP::cEltArrayRef const & other) { mNumElts = other.mNumElts; mData = other.mData; mEltSize = other.mEltSize; mEltStride = other.mEltStride; if (other.mDataRC.mpObject != mDataRC.mpObject) { EA::COM::IRefCount * old = mDataRC.mpObject; if (other.mDataRC.mpObject) other.mDataRC.mpObject->AddRef(); mDataRC.mpObject = other.mDataRC.mpObject; if (old) old->Release(); } return *this; }: retail inlines it: 0x0072c270 copies +0, +4 and the words at +8 and +0xa from the source array ref and, when the source owner at +0xc is set, takes a reference through its slot 0 (AddRef) and stores it, with no call (the release of the old owner folds away there: the target was just constructed with none)
 #pragma pack(push, 8)
 struct cEltArrayRef {
  public:
@@ -19,11 +24,11 @@ struct cEltArrayRef {
   int size() const;                                                      // dev only
   bool null() const;                                                     // dev only
   unsigned char * data();                                                // dev only
-  cEltArrayRef();                                                        // dev only
+  cEltArrayRef() : mNumElts(0), mData(0), mEltSize(4), mEltStride(4) { mDataRC.mpObject = 0; } // dev only
   cEltArrayRef(SP::cEltArrayRef const &);                                // dev only
   cEltArrayRef(int, void *, int, int, EA::COM::IRefCount *, bool);       // dev only
-  ~cEltArrayRef();                                                       // dev only
-  SP::cEltArrayRef & operator=(SP::cEltArrayRef const &);                // dev only
+  ~cEltArrayRef() { if (mDataRC.mpObject) mDataRC.mpObject->Release(); } // dev only
+  SP::cEltArrayRef & operator=(SP::cEltArrayRef const & other) { mNumElts = other.mNumElts; mData = other.mData; mEltSize = other.mEltSize; mEltStride = other.mEltStride; if (other.mDataRC.mpObject != mDataRC.mpObject) { EA::COM::IRefCount * old = mDataRC.mpObject; if (other.mDataRC.mpObject) other.mDataRC.mpObject->AddRef(); mDataRC.mpObject = other.mDataRC.mpObject; if (old) old->Release(); } return *this; } // dev only
   int elt_size() const;                                                  // dev only
   unsigned char const * data() const;                                    // dev only
   SP::cEltArrayRef & MakeReadOnly();                                     // dev only

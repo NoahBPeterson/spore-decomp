@@ -9,13 +9,16 @@
 
 namespace SP {
 
-// dev size 0x10 -> retail size 0x10 (re-laid from the PDB, unverified in retail)
+// dev size 0x10 -> retail size 0x10 (override)
+// evidence: override applied: declaration overrides only; layout is the PDB layout
+// evidence: declaration cCellInfo() -> cCellInfo() { mObjects.mNode = eastl::ListNodeBase(); mObjects.mNode.mpNext = &mObjects.mNode; mObjects.mNode.mpPrev = &mObjects.mNode; mOctantFlags = 0; }: retail inlines it: 0x00703360 (SPGraphicsHierGrid, CellMap::Index) zeroes the list anchor of a stack cell info (+0, +4), links it to itself and stores byte 0 at +0xc, with no constructor call (the zeroing is the anchor's value-initialisation in the list constructor; eastl/list.h here has no constructor)
+// evidence: declaration ~cCellInfo() -> ~cCellInfo() { eastl::ListNodeBase * p = mObjects.mNode.mpNext; while (p != &mObjects.mNode) { eastl::ListNodeBase * next = p->mpNext; operator delete(p); p = next; } }: retail inlines it as the list teardown: 0x00703360 walks the list of a stack cell info from the anchor's next pointer and frees each node through 0xf47380 until it is back at the anchor, with no destructor call
 #pragma pack(push, 8)
 struct cCellInfo {
  public:
-  ~cCellInfo();                                                          // dev only
+  ~cCellInfo() { eastl::ListNodeBase * p = mObjects.mNode.mpNext; while (p != &mObjects.mNode) { eastl::ListNodeBase * next = p->mpNext; operator delete(p); p = next; } } // dev only
   bool IsLeaf();                                                         // dev only
-  cCellInfo();                                                           // dev only
+  cCellInfo() { mObjects.mNode = eastl::ListNodeBase(); mObjects.mNode.mpNext = &mObjects.mNode; mObjects.mNode.mpPrev = &mObjects.mNode; mOctantFlags = 0; } // dev only
   cCellInfo(SP::cCellInfo const &);                                      // dev only
 
  public:  // data (retail offsets)

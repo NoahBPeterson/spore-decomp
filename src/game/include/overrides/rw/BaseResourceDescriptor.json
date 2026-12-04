@@ -1,0 +1,17 @@
+{
+  "rw::BaseResourceDescriptor": {
+    "decl_overrides": [
+      {
+        "decl": "BaseResourceDescriptor()",
+        "replace": "BaseResourceDescriptor() : m_size(0), m_alignment(1) {}",
+        "evidence": "retail 0x006c0fa0 is this constructor (`mov eax, ecx; mov [eax], 0; mov [eax+4], 1; ret`); 0x0075b190 (SPGraphicsMultiBlender, GetResourceDescriptor) passes it with the destructor 0x00c2e4e0 to the eh vector constructor iterator for a stack BaseResourceDescriptors<4>"
+      },
+      {
+        "decl": "~BaseResourceDescriptor()",
+        "replace": "~BaseResourceDescriptor() {}",
+        "evidence": "retail 0x00c2e4e0 is a lone `ret`: 0x0075b190 and 0x0075b2c0 pass it to the eh vector constructor and destructor iterators for the four descriptors, the pattern a user-declared empty destructor gives"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout. The address notes of the constructor (0x006c0fa0) and the destructor (0x00c2e4e0) are set by hand: on 2026-12-03 symbols/lib_names.txt named 0x006c0fa0 the library constructor (??0BaseResourceDescriptor@rw@@QAE@XZ), but symbols/pdb_names.json, which the generator reads, had no entry for it and named 0x00c2e4e0, a `ret` that folded empty functions share, EA::Audio::Eapd::sys_gui, so until a maintainer maps the dev constructor and destructor there a regenerate writes dev only on both"
+  }
+}

@@ -13,7 +13,9 @@ namespace rw {
 namespace math {
 namespace vpu {
 
-// dev size 0x10 -> retail size 0x10 (re-laid from the PDB, unverified in retail)
+// dev size 0x10 -> retail size 0x10 (override)
+// evidence: override applied: declaration overrides only; layout is the PDB layout
+// evidence: declaration rw::math::vpu::Vector4 & operator=(__m128 const &) -> rw::math::vpu::Vector4 & operator=(__m128 const & v) { mV = v; return *this; }: retail inlines it as one movaps store: 0x0070d2c0 (SPGraphicsLightingManager) writes its zero vector into the member at +0x280 with no call
 #pragma pack(push, 8)
 class Vector4 {
  public:
@@ -23,7 +25,7 @@ class Vector4 {
   void Set(float, float, float, float);                                  // dev only
   Vector4();                                                             // dev only
   Vector4(rw::math::vpu::Vector4 const &);                               // dev only
-  rw::math::vpu::Vector4 & operator=(__m128 const &);                    // dev only
+  rw::math::vpu::Vector4 & operator=(__m128 const & v) { mV = v; return *this; } // dev only
   operator __m128 &();                                                   // dev only
   operator __m128 const &() const;                                       // dev only
   rw::math::vpu::VecFloatRef<0> const X() const;                         // dev only

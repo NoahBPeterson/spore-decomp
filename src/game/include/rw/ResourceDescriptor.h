@@ -8,11 +8,13 @@
 
 namespace rw {
 
-// dev size 0x20 -> retail size 0x20 (re-laid from the PDB, unverified in retail)
+// dev size 0x20 -> retail size 0x20 (override)
+// evidence: override applied: declaration overrides only; layout is the PDB layout
+// evidence: declaration ~ResourceDescriptor() -> ~ResourceDescriptor() {}: retail inlines it: 0x0075b190 and 0x0075b2c0 (SPGraphicsMultiBlender) destroy a stack ResourceDescriptor by calling the eh vector destructor iterator on its four base descriptors with 0x00c2e4e0, with no ResourceDescriptor destructor call
 #pragma pack(push, 8)
 class ResourceDescriptor : public rw::BaseResourceDescriptors<4> /* +0x0 */ {
  public:
-  ~ResourceDescriptor();                                                 // dev only
+  ~ResourceDescriptor() {}                                               // dev only
   ResourceDescriptor(unsigned int, unsigned int);                        // dev only
   rw::BaseResourceDescriptorType<0> const & GetMemoryResourceDescriptor() const; // dev only
   unsigned int GetSize() const;                                          // dev only

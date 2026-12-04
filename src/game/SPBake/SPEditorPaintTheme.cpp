@@ -844,8 +844,6 @@ struct DeletablePtrRange {
     void DestroyRange(DeletablePtr* first, DeletablePtr* last);
 };
 
-inline cSPColorRGB::cSPColorRGB() {}
-
 // @ 0x004b24c0
 SP::cSPEditorPaintThemeRetail::cSPEditorPaintThemeRetail()
     : mHeader()

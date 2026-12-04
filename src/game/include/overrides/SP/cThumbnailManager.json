@@ -1,0 +1,12 @@
+{
+  "SP::cThumbnailManager": {
+    "decl_overrides": [
+      {
+        "decl": "void InitPostProcessEffect(unsigned int, SP::cThumbnailManager::cFilterChainJob *, bool, bool)",
+        "replace": "void InitPostProcessEffect(unsigned int, SP::cThumbnailManager::cFilterChainJob *, bool, bool, cSPVector2, float)",
+        "evidence": "retail 0x007ba350 is a thiscall member that returns with `ret 0x1c`: seven dwords of arguments, the dev four (type, filter chain, enable, alt) and then a two-float vector and a float; its caller 0x007bf300 passes 6, the chain, 1, 1 and, in the 12 bytes after them, the vector's two floats from 0x1635640 and 0x1635644, and 0.0f. The slice s007ba350, which reproduces the body, names the two `Vector2 blurOffset, float blurStrength`"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}
