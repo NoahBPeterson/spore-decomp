@@ -1,0 +1,5 @@
+# 0x008ffb40: c2's choices that make cl 15.00 build retail's bytes from ResourceProvider.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FinishRequest@ResourceProvider@@QAEXPAUResourceRequest@@H@Z stage edx
+scratch ?FinishRequest@ResourceProvider@@QAEXPAUResourceRequest@@H@Z t529 eax
+order ?FinishRequest@ResourceProvider@@QAEXPAUResourceRequest@@H@Z 0 9 < 8
