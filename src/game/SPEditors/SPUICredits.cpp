@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPUICredits.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/ResourceMan/Key.h"
 #include "game/types.h"
 #include "SP/cSPUICredits.h"
 #include "EA/LimitStopwatch.h"
@@ -20,17 +21,6 @@
 #define PV(n) virtual void _pv##n();
 #define PV10(n) PV(n##0) PV(n##1) PV(n##2) PV(n##3) PV(n##4) PV(n##5) PV(n##6) PV(n##7) PV(n##8) PV(n##9)
 void operator delete[](void* p);
-namespace EA {
-namespace ResourceMan {
-struct Key_s005f_e1d0 {
-  uint32_t instanceID;
-  uint32_t typeID;
-  uint32_t groupID;
-  Key_s005f_e1d0() : instanceID(0), typeID(0), groupID(0) {}
-  Key_s005f_e1d0(uint32_t i, uint32_t t, uint32_t g) : instanceID(i), typeID(t), groupID(g) {}
-};  // namespace ResourceMan
-}
-}
 namespace EA {
 template <typename T>
 class AutoRefCount_s005f_e1d0 {
@@ -61,7 +51,6 @@ class AutoRefCount_s005f_e1d0 {
   operator T*() const { return mpObject; }
 };
 }
-using EA::ResourceMan::Key_s005f_e1d0;
 namespace eastl {
 extern wchar_t gEmptyString16[2];
 }
@@ -141,7 +130,7 @@ namespace SP {
 cPropertyManager_s005f_e1d0* PropertyManager();  // 0x0067de30
 }
 namespace SP {
-bool GetPropertyAsKey(cPropertyList_s005f_e1d0* list, uint32_t id, Key_s005f_e1d0* pOut);                  // 0x006a1250
+bool GetPropertyAsKey(cPropertyList_s005f_e1d0* list, uint32_t id, EA::ResourceMan::Key* pOut);                  // 0x006a1250
 }
 namespace SP {
 bool GetPropertyAsText(cPropertyList_s005f_e1d0* list, uint32_t id, cString_s005f_e1d0* pOut);             // 0x006a1360
@@ -168,8 +157,8 @@ class cSPUICredits_s005f_e1d0 {
   eastl::string16_s005f_e1d0 mReturnString;                           // +0x0c
   uint32_t mScrollSpeed;                                   // +0x1c
   uint32_t mPropertyID;                                    // +0x20
-  Key_s005f_e1d0 mBackgroundKey;                                      // +0x24
-  Key_s005f_e1d0 mMusicKey;                                           // +0x30
+  EA::ResourceMan::Key mBackgroundKey;                                      // +0x24
+  EA::ResourceMan::Key mMusicKey;                                           // +0x30
   cString_s005f_e1d0 mTitle;                                          // +0x3c
   uint32_t mLineSpacing;                                   // +0x50
   uint32_t mFadeTime;                                      // +0x54
