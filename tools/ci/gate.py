@@ -12,8 +12,12 @@ A row listed in --known (VA per line, default tools/ci/known_failures.txt: rows 
 fingerprint check existed but that fail it) is reported without failing the check.  --keep FILE (VAs) requires each of
 those functions to still be a manifest row somewhere: a pull request may not drop a match.
 
+--prebuild I/N only compiles every N-th of the objects (starting at I) into work/ci/obj and exits: CI's parallel jobs
+build slices that the checking run then reuses (run_all.compile_one reuses an object whose command and inputs hash the
+same).
+
 usage: gate.py MANIFEST... [--fingerprints tools/ci/fingerprints.jsonl] [--known FILE] [--keep FILE] [--jobs 4]
-               [--json out.json] [--summary out.md]
+               [--json out.json] [--summary out.md] [--prebuild I/N]
 exit 0 iff every row passes (or is known) and nothing in --keep went missing
 """
 import argparse, glob, gzip, json, os, re, sys, time
@@ -74,6 +78,7 @@ def main():
                     " their source; dropping them is allowed (no goto lands, so such a function stays non-matching)")
     ap.add_argument("--json")
     ap.add_argument("--summary")
+    ap.add_argument("--prebuild", metavar="I/N", help="compile only slice I of N of the objects, then exit")
     a = ap.parse_args()
     known = {int(l.split()[0], 16) for l in open(a.known) if l.strip() and not l.startswith("#")} \
         if a.known and os.path.exists(a.known) else set()
@@ -97,6 +102,14 @@ def main():
                if os.path.basename(rowfile[(src, va)]) == "manifest.txt" and "/match/synth/" not in rowfile[(src, va)]]
     misnamed = T.row_names(written, fps)
     keys = sorted(k for k, why in refused.items() if not why)
+    if a.prebuild:
+        i, n = (int(x) for x in a.prebuild.split("/"))
+        keys = keys[i::n]
+        t0 = time.time()
+        with ThreadPoolExecutor(a.jobs) as ex:
+            built = sum(obj is not None for _k, obj, _l in ex.map(R.compile_one, keys))
+        print("prebuild %s: %d of %d objects compiled in %.0f s" % (a.prebuild, built, len(keys), time.time() - t0))
+        return 0
     objs = {}
     # progress on stderr, flushed, so a long compile shows in the Actions log while it runs (stdout is the result)
     t0, step = time.time(), max(1, min(50, len(keys) // 20))

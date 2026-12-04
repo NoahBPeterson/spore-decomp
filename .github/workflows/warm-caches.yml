@@ -1,5 +1,5 @@
-# Fills the caches the byte-match check restores: the WineHQ .deb files, the extracted compilers + wine prefix, and the
-# open-source library downloads (tools/ci/setup_oss.sh).
+# Fills the caches the byte-match check restores: the WineHQ .deb files, the extracted compilers + wine prefix, the
+# open-source library downloads (tools/ci/setup_oss.sh) and c2force's patched compiler (tools/c2force/c2force.py setup).
 # pull_request_target runs may read caches but not write them ("token has no writable scopes"), so this runs on main:
 # on demand, weekly (GitHub drops a cache unused for 7 days), and when the setup scripts change. Keys must match
 # byte-match.yml.
@@ -19,6 +19,8 @@ on:
       - tools/ci/is_unpack.py
       - tools/ci/setup_oss.sh
       - tools/ci/wine_root.sh
+      - tools/c2force/**
+      - .github/actions/toolchain/action.yml
 
 permissions:
   contents: read
@@ -131,6 +133,29 @@ jobs:
         with:
           path: work/toolchain/downloads/oss
           key: oss-sources-v1
+
+      - name: Look up the c2force compiler
+        id: c2fcache
+        uses: actions/cache/restore@v4
+        with:
+          path: work/toolchain/vc9sp1-force-*
+          key: c2force-${{ env.WINE_VERSION }}-${{ hashFiles('tools/c2force/**', 'tools/ci/toolchain.sha256') }}
+          lookup-only: true
+
+      # the key must match .github/actions/toolchain/action.yml
+      - name: Build c2force's patched compiler
+        if: steps.c2fcache.outputs.cache-hit != 'true'
+        timeout-minutes: 20
+        run: |
+          python3 -m pip install --quiet --break-system-packages pefile capstone
+          python3 tools/c2force/c2force.py setup
+
+      - name: Save the c2force compiler
+        if: steps.c2fcache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: work/toolchain/vc9sp1-force-*
+          key: c2force-${{ env.WINE_VERSION }}-${{ hashFiles('tools/c2force/**', 'tools/ci/toolchain.sha256') }}
 
       - name: Save the extracted toolchains and wine prefix
         if: steps.tccache.outputs.cache-hit != 'true'

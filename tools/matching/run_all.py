@@ -126,6 +126,31 @@ def _file_hash(path):
     return h
 
 
+_dir_memo = {}         # directory -> {lower-case name: name on disk}
+
+
+def _real_case(p):
+    """p with each component spelled as on disk. cl prints a header as its #include spelled it (`windows.h` for the
+    SDK's Windows.h); wine finds it whatever the case, and so does macOS, but on Linux the spelled path does not
+    exist, so its hash failed and no object that includes a system header was ever reused (<obj>.deps.json)."""
+    if os.path.exists(p):
+        return p
+    cur = os.sep
+    for part in p.split(os.sep)[1:]:
+        if not part:
+            continue
+        if cur not in _dir_memo:
+            try:
+                _dir_memo[cur] = {n.lower(): n for n in os.listdir(cur)}
+            except OSError:
+                return p
+        name = _dir_memo[cur].get(part.lower())
+        if name is None:
+            return p
+        cur = os.path.join(cur, name)
+    return cur
+
+
 def _unixpath(p):
     """A path cl printed (Z:\\... under wine) as this machine's path."""
     p = p.strip()
@@ -133,7 +158,7 @@ def _unixpath(p):
         return os.path.normpath(p)
     if p[:2].upper() == "Z:":
         p = p[2:]
-    return os.path.normpath(p.replace("\\", "/"))
+    return _real_case(os.path.normpath(p.replace("\\", "/")))
 
 
 def _deps_key(args, files):

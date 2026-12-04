@@ -1474,6 +1474,8 @@ def main(argv=None):
     ap.add_argument("--obj-dir", help="keep the compiled objects here (base/ and head/) for the next run, which "
                     "rebuilds only what changed (CI caches it); the trees are built in DIR/tree")
     ap.add_argument("--fail", action="store_true", help="exit 1 when a function is flagged (CI)")
+    ap.add_argument("--shard", metavar="I/N", help="build only every N-th of the selected files (starting at I): CI's "
+                    "parallel jobs build slices into --obj-dir, which the checking run then reuses")
     ap.add_argument("--make-retail-data", metavar="OUT", help="maintainers: write the --retail-data file from the "
                     "image and exit")
     a = ap.parse_args(argv)
@@ -1498,6 +1500,9 @@ def main(argv=None):
     if a.only:
         only = {os.path.relpath(os.path.abspath(p), a.repo).replace(os.sep, "/") for p in a.only}
         files = [f for f in files if f in only]
+    if a.shard:
+        i, n = (int(x) for x in a.shard.split("/"))
+        files = files[i::n]
     log("%d changed paths, %d source files to build" % (len(changed), len(files)))
     sizes = load_sizes(a.repo, a.head_sha)
     # --obj-dir: the trees are built at one fixed path beside it, so the compile commands (absolute paths) repeat
