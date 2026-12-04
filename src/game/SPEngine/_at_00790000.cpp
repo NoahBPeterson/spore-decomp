@@ -738,9 +738,9 @@ struct PtrFixedVec64 {
 // ---- items of slice s0079e950 end
 
 // @ 0x007965c0
-int *__fastcall FUN_007965c0(int *param_1)
+int *__fastcall FUN_007965c0(int *arg1)
 {
-    float *p = (float *)param_1;
+    float *p = (float *)arg1;
     int i;
     for (i = 0; i < 32; ++i) {
         p[i] = 0.0f;
@@ -751,20 +751,20 @@ int *__fastcall FUN_007965c0(int *param_1)
     p[16] = 1.0f;
     p[21] = 1.0f;
     p[26] = 1.0f;
-    param_1[0x20] = 0;
-    param_1[0x21] = 0;
-    param_1[0x22] = 0xc2e4e0;
-    param_1[0x23] = 0;
-    param_1[0x24] = 0;
-    *(char *)(param_1 + 0x25) = 0;
-    return param_1;
+    arg1[0x20] = 0;
+    arg1[0x21] = 0;
+    arg1[0x22] = 0xc2e4e0;
+    arg1[0x23] = 0;
+    arg1[0x24] = 0;
+    *(char *)(arg1 + 0x25) = 0;
+    return arg1;
 }
 
 // @ 0x00796650
-void FUN_00796650(StubHandle *param_1)
+void FUN_00796650(StubHandle *arg1)
 {
-    if (param_1 != 0) {
-        DAT_01634370 = param_1->Method(&DAT_01634374);
+    if (arg1 != 0) {
+        DAT_01634370 = arg1->Method(&DAT_01634374);
         return;
     }
     DAT_01634370 = 0;
@@ -772,40 +772,40 @@ void FUN_00796650(StubHandle *param_1)
 }
 
 // @ 0x00796680
-void FUN_00796680(int param_1, int param_2, int param_3)
+void FUN_00796680(int arg1, int arg2, int arg3)
 {
-    DAT_01634378 = param_1;
-    DAT_0163437c = param_2;
-    DAT_01634380 = param_3;
+    DAT_01634378 = arg1;
+    DAT_0163437c = arg2;
+    DAT_01634380 = arg3;
     return;
 }
 
 // @ 0x007966a0
-void __fastcall FUN_007966a0(int param_1)
+void __fastcall FUN_007966a0(int arg1)
 {
     float *pDst;
-    int iVar1;
+    int nTmp1;
 
-    iVar1 = *(int *)(*(int *)(param_1 + 0xc) + 0xc);
-    pDst = *(float **)(*(int *)(param_1 + 8));
-    operator_new__(pDst, 0, iVar1 * 0x30);
-    if (0 < iVar1) {
+    nTmp1 = *(int *)(*(int *)(arg1 + 0xc) + 0xc);
+    pDst = *(float **)(*(int *)(arg1 + 8));
+    operator_new__(pDst, 0, nTmp1 * 0x30);
+    if (0 < nTmp1) {
         do {
             pDst[0] = 1.0f;
             pDst[5] = 1.0f;
             pDst[10] = 1.0f;
             pDst = pDst + 12;
-            iVar1 = iVar1 - 1;
-        } while (iVar1 != 0);
+            nTmp1 = nTmp1 - 1;
+        } while (nTmp1 != 0);
     }
     return;
 }
 
 // @ 0x007966f0
-void FUN_007966f0(int param_1)
+void FUN_007966f0(int arg1)
 {
-    float s = *(float *)(param_1 + 0x10);
-    float *m = (float *)param_1;
+    float s = *(float *)(arg1 + 0x10);
+    float *m = (float *)arg1;
     DAT_016342f0[0] = m[5] * s;
     DAT_016342f0[4] = m[8] * s;
     DAT_016342f0[8] = m[11] * s;
@@ -826,10 +826,10 @@ void FUN_007966f0(int param_1)
 }
 
 // @ 0x00796800
-void FUN_00796800(int param_1)
+void FUN_00796800(int arg1)
 {
-    float s = *(float *)(param_1 + 0x10);
-    float *m = (float *)param_1;
+    float s = *(float *)(arg1 + 0x10);
+    float *m = (float *)arg1;
     DAT_01634330[0] = m[5] * s;
     DAT_01634330[4] = m[8] * s;
     DAT_01634330[8] = m[11] * s;
@@ -2669,29 +2669,29 @@ LAB_00798c60:
 }
 
 // @ 0x00798d30
-void FUN_00798d30(int param_1, int *param_2)
+void FUN_00798d30(int arg1, int *arg2)
 {
-    int iVar1;
-    char *puVar2;
+    int nTmp1;
+    char *pTmp2;
 
-    if (param_1 == 0) {
-        param_1 = param_2[2];
+    if (arg1 == 0) {
+        arg1 = arg2[2];
     }
-    puVar2 = (char *)0x0;
+    pTmp2 = (char *)0x0;
     if (DAT_01634384 != 0) {
-        puVar2 = (char *)DAT_01634330;
+        pTmp2 = (char *)DAT_01634330;
     }
-    iVar1 = *param_2;
+    nTmp1 = *arg2;
     if (DAT_01634370 == 0) {
-        if (*(int *)(iVar1 + 0x10) == 0x30) {
+        if (*(int *)(nTmp1 + 0x10) == 0x30) {
             FUN_00796ed0();
         } else {
-            FUN_00796910((int *)param_2[4], (int *)param_2[3], iVar1, param_1,
-                         DAT_016342f0, puVar2);
+            FUN_00796910((int *)arg2[4], (int *)arg2[3], nTmp1, arg1,
+                         DAT_016342f0, pTmp2);
         }
     } else {
-        FUN_00797a20((int *)param_2[4], (int *)param_2[3], iVar1, param_1,
-                     DAT_016342f0, puVar2, DAT_01634370, DAT_01634374);
+        FUN_00797a20((int *)arg2[4], (int *)arg2[3], nTmp1, arg1,
+                     DAT_016342f0, pTmp2, DAT_01634370, DAT_01634374);
     }
     DAT_01634384 = 0;
     DAT_01634370 = 0;
@@ -2721,44 +2721,44 @@ void FUN_00798d30(int param_1, int *param_2)
 // @ 0x007990e0
 void Mgr::Notify(int param)
 {
-    VObj **puVar1;
+    VObj **pTmp1;
 
-    puVar1 = *(VObj ***)((char *)this + 0xc);
-    if (puVar1 != *(VObj ***)((char *)this + 0x10)) {
+    pTmp1 = *(VObj ***)((char *)this + 0xc);
+    if (pTmp1 != *(VObj ***)((char *)this + 0x10)) {
         do {
-            (*puVar1)->f1(param);
-            puVar1 = puVar1 + 1;
-        } while (puVar1 != *(VObj ***)((char *)this + 0x10));
+            (*pTmp1)->f1(param);
+            pTmp1 = pTmp1 + 1;
+        } while (pTmp1 != *(VObj ***)((char *)this + 0x10));
     }
     return;
 }
 
 // @ 0x00799320
-void FUN_00799320(float *param_1, float *param_2)
+void FUN_00799320(float *arg1, float *arg2)
 {
-    float fVar5 = (float)(1.0 / sqrt(((double)param_2[0] * param_2[0] + (double)param_2[1] * param_2[1]) +
-                                     ((double)param_2[2] * param_2[2] + (double)param_2[3] * param_2[3])));
-    *param_1 = param_2[0] * fVar5;
-    param_1[1] = param_2[1] * fVar5;
-    param_1[2] = fVar5 * param_2[2];
-    param_1[3] = fVar5 * param_2[3];
+    float nTmp5 = (float)(1.0 / sqrt(((double)arg2[0] * arg2[0] + (double)arg2[1] * arg2[1]) +
+                                     ((double)arg2[2] * arg2[2] + (double)arg2[3] * arg2[3])));
+    *arg1 = arg2[0] * nTmp5;
+    arg1[1] = arg2[1] * nTmp5;
+    arg1[2] = nTmp5 * arg2[2];
+    arg1[3] = nTmp5 * arg2[3];
     return;
 }
 
 // @ 0x007997f0
-VCtor *VCtor::c0(int *param_2)
+VCtor *VCtor::c0(int *arg2)
 {
-    int *param_1 = (int *)this;
-    param_1[0] = (int)&V_13ebc60;
-    param_1[1] = 0;
-    param_1[2] = 4;
-    *(float *)(param_1 + 3) = *(float *)param_2;
-    *(float *)(param_1 + 4) = *(float *)(param_2 + 1);
-    *(float *)(param_1 + 5) = *(float *)(param_2 + 2);
-    *(float *)(param_1 + 6) = *(float *)(param_2 + 3);
+    int *arg1 = (int *)this;
+    arg1[0] = (int)&V_13ebc60;
+    arg1[1] = 0;
+    arg1[2] = 4;
+    *(float *)(arg1 + 3) = *(float *)arg2;
+    *(float *)(arg1 + 4) = *(float *)(arg2 + 1);
+    *(float *)(arg1 + 5) = *(float *)(arg2 + 2);
+    *(float *)(arg1 + 6) = *(float *)(arg2 + 3);
     _ReadWriteBarrier();
-    param_1[0] = (int)&V_140f558;
-    param_1[7] = 1;
+    arg1[0] = (int)&V_140f558;
+    arg1[7] = 1;
     return this;
 }
 
@@ -2773,126 +2773,126 @@ AllocThing* AllocThing::alloc(size_t count, int)
 }
 
 // @ 0x007998a0
-long double PlaneQ::IntersectRay(float *param_2, float *param_3)
+long double PlaneQ::IntersectRay(float *arg2, float *arg3)
 {
     return ((long double)d -
-            ((long double)x * (long double)*param_2 +
-            ((long double)y * (long double)param_2[1] + (long double)z * (long double)param_2[2]))) /
-            ((long double)z * (long double)(param_3[2] - param_2[2]) +
-            ((long double)y * (long double)(param_3[1] - param_2[1]) +
-            (long double)x * (long double)(*param_3 - *param_2)));
+            ((long double)x * (long double)*arg2 +
+            ((long double)y * (long double)arg2[1] + (long double)z * (long double)arg2[2]))) /
+            ((long double)z * (long double)(arg3[2] - arg2[2]) +
+            ((long double)y * (long double)(arg3[1] - arg2[1]) +
+            (long double)x * (long double)(*arg3 - *arg2)));
 }
 
 // @ 0x00799940
-VCtor *VCtor::c1(int *param_2)
+VCtor *VCtor::c1(int *arg2)
 {
-    int *param_1 = (int *)this;
-    param_1[0] = (int)&V_13ebc60;
-    param_1[1] = 0;
-    param_1[2] = 4;
-    *(float *)(param_1 + 3) = *(float *)param_2;
-    *(float *)(param_1 + 4) = *(float *)(param_2 + 1);
-    *(float *)(param_1 + 5) = *(float *)(param_2 + 2);
-    *(float *)(param_1 + 6) = *(float *)(param_2 + 3);
-    *(float *)(param_1 + 7) = *(float *)(param_2 + 4);
-    *(float *)(param_1 + 8) = *(float *)(param_2 + 5);
-    *(float *)(param_1 + 9) = *(float *)(param_2 + 6);
+    int *arg1 = (int *)this;
+    arg1[0] = (int)&V_13ebc60;
+    arg1[1] = 0;
+    arg1[2] = 4;
+    *(float *)(arg1 + 3) = *(float *)arg2;
+    *(float *)(arg1 + 4) = *(float *)(arg2 + 1);
+    *(float *)(arg1 + 5) = *(float *)(arg2 + 2);
+    *(float *)(arg1 + 6) = *(float *)(arg2 + 3);
+    *(float *)(arg1 + 7) = *(float *)(arg2 + 4);
+    *(float *)(arg1 + 8) = *(float *)(arg2 + 5);
+    *(float *)(arg1 + 9) = *(float *)(arg2 + 6);
     _ReadWriteBarrier();
-    param_1[0] = (int)&V_140f560;
-    param_1[10] = 1;
+    arg1[0] = (int)&V_140f560;
+    arg1[10] = 1;
     return this;
 }
 
 // @ 0x007999a0
-long double CylinderQ::Intersect(float *param_2, float *param_3)
+long double CylinderQ::Intersect(float *arg2, float *arg3)
 {
-    float fVar7 = *param_2 - ox;
-    float fVar8 = param_2[1] - oy;
-    float fVar9 = param_2[2] - oz;
-    float fVar10 = *param_3 - ox;
-    float fVar11 = param_3[1] - oy;
-    float fVar12 = param_3[2] - oz;
-    float fVar5 = (dz * fVar9 + dy * fVar8) + dx * fVar7;
-    float fVar6 = (dz * fVar12 + dy * fVar11) + dx * fVar10;
-    float fVar1 = (fVar9 - dz * fVar5);
-    float fVar2 = (fVar8 - dy * fVar5);
-    float fVar3 = (fVar7 - dx * fVar5);
-    double dVar1 = ABS(sqrt((double)fVar3 * fVar3 + (double)fVar2 * fVar2 + (double)fVar1 * fVar1) -
+    float nTmp7 = *arg2 - ox;
+    float pTmp8 = arg2[1] - oy;
+    float nTmp9 = arg2[2] - oz;
+    float nTmp10 = *arg3 - ox;
+    float pTmp11 = arg3[1] - oy;
+    float nTmp12 = arg3[2] - oz;
+    float pTmp5 = (dz * nTmp9 + dy * pTmp8) + dx * nTmp7;
+    float pTmp6 = (dz * nTmp12 + dy * pTmp11) + dx * nTmp10;
+    float pTmp1 = (nTmp9 - dz * pTmp5);
+    float nTmp2 = (pTmp8 - dy * pTmp5);
+    float nTmp3 = (nTmp7 - dx * pTmp5);
+    double nTmp1 = ABS(sqrt((double)nTmp3 * nTmp3 + (double)nTmp2 * nTmp2 + (double)pTmp1 * pTmp1) -
                        sqrt((double)radiusSq));
-    float fVar4 = (fVar12 - dz * fVar6);
-    float fVar13 = (fVar11 - dy * fVar6);
-    float fVar14 = (fVar10 - fVar6 * dx);
-    return (long double)dVar1 /
-           (ABS(sqrt((double)fVar4 * fVar4 + (double)fVar13 * fVar13 + (double)fVar14 * fVar14) -
-                sqrt((double)radiusSq)) + (double)dVar1);
+    float nTmp4 = (nTmp12 - dz * pTmp6);
+    float nTmp13 = (pTmp11 - dy * pTmp6);
+    float pTmp14 = (nTmp10 - pTmp6 * dx);
+    return (long double)nTmp1 /
+           (ABS(sqrt((double)nTmp4 * nTmp4 + (double)nTmp13 * nTmp13 + (double)pTmp14 * pTmp14) -
+                sqrt((double)radiusSq)) + (double)nTmp1);
 }
 
 // @ 0x00799b00
-VCtor *VCtor::c2(int *param_2)
+VCtor *VCtor::c2(int *arg2)
 {
-    int *param_1 = (int *)this;
-    param_1[0] = (int)&V_13ebc60;
-    param_1[1] = 0;
-    param_1[2] = 4;
-    *(float *)(param_1 + 3) = *(float *)param_2;
-    *(float *)(param_1 + 4) = *(float *)(param_2 + 1);
-    *(float *)(param_1 + 5) = *(float *)(param_2 + 2);
-    *(float *)(param_1 + 6) = *(float *)(param_2 + 3);
+    int *arg1 = (int *)this;
+    arg1[0] = (int)&V_13ebc60;
+    arg1[1] = 0;
+    arg1[2] = 4;
+    *(float *)(arg1 + 3) = *(float *)arg2;
+    *(float *)(arg1 + 4) = *(float *)(arg2 + 1);
+    *(float *)(arg1 + 5) = *(float *)(arg2 + 2);
+    *(float *)(arg1 + 6) = *(float *)(arg2 + 3);
     _ReadWriteBarrier();
-    param_1[0] = (int)&V_140f568;
-    param_1[7] = 1;
+    arg1[0] = (int)&V_140f568;
+    arg1[7] = 1;
     return this;
 }
 
 // @ 0x00799b50
-long double RayQ::IntersectRay(float *param_2, float *param_3)
+long double RayQ::IntersectRay(float *arg2, float *arg3)
 {
-    float fVar11 = param_3[2] - param_2[2];
-    float fVar9 = *param_3 - *param_2;
-    float fVar10 = param_3[1] - param_2[1];
-    float fVar6 = param_2[2] - oz;
-    float fVar7 = *param_2 - ox;
-    float fVar8 = param_2[1] - oy;
-    long double fVar5 = (long double)1 / sqrt((long double)((long double)fVar10 * fVar10 +
-                          ((long double)fVar9 * fVar9 + (long double)fVar11 * fVar11)));
-    long double fVar1 = (long double)(((fVar6 * fVar11 + fVar7 * fVar9) + fVar8 * fVar10) * (float)fVar5);
-    return (-fVar1 - sqrt(fVar1 * fVar1 -
-                         (((long double)fVar7 * fVar7 + ((long double)fVar8 * fVar8 +
-                         (long double)fVar6 * fVar6)) - (long double)radiusSq))) * fVar5;
+    float pTmp11 = arg3[2] - arg2[2];
+    float pTmp9 = *arg3 - *arg2;
+    float pTmp10 = arg3[1] - arg2[1];
+    float pTmp6 = arg2[2] - oz;
+    float nTmp7 = *arg2 - ox;
+    float nTmp8 = arg2[1] - oy;
+    long double nTmp5 = (long double)1 / sqrt((long double)((long double)pTmp10 * pTmp10 +
+                          ((long double)pTmp9 * pTmp9 + (long double)pTmp11 * pTmp11)));
+    long double nTmp1 = (long double)(((pTmp6 * pTmp11 + nTmp7 * pTmp9) + nTmp8 * pTmp10) * (float)nTmp5);
+    return (-nTmp1 - sqrt(nTmp1 * nTmp1 -
+                         (((long double)nTmp7 * nTmp7 + ((long double)nTmp8 * nTmp8 +
+                         (long double)pTmp6 * pTmp6)) - (long double)radiusSq))) * nTmp5;
 }
 
 // @ 0x00799c30
-VCtor *VCtor::c3(int *param_2)
+VCtor *VCtor::c3(int *arg2)
 {
-    int *param_1 = (int *)this;
-    param_1[0] = (int)&V_13ebc60;
-    param_1[1] = 0;
-    param_1[2] = 4;
-    *(float *)(param_1 + 3) = *(float *)param_2;
-    *(float *)(param_1 + 4) = *(float *)(param_2 + 1);
-    *(float *)(param_1 + 5) = *(float *)(param_2 + 2);
-    *(float *)(param_1 + 6) = *(float *)(param_2 + 3);
+    int *arg1 = (int *)this;
+    arg1[0] = (int)&V_13ebc60;
+    arg1[1] = 0;
+    arg1[2] = 4;
+    *(float *)(arg1 + 3) = *(float *)arg2;
+    *(float *)(arg1 + 4) = *(float *)(arg2 + 1);
+    *(float *)(arg1 + 5) = *(float *)(arg2 + 2);
+    *(float *)(arg1 + 6) = *(float *)(arg2 + 3);
     _ReadWriteBarrier();
-    param_1[0] = (int)&V_140f570;
+    arg1[0] = (int)&V_140f570;
     return this;
 }
 
 // @ 0x00799c70
-VCtor *VCtor::c4(int *param_2)
+VCtor *VCtor::c4(int *arg2)
 {
-    int *param_1 = (int *)this;
-    param_1[0] = (int)&V_13ebc60;
-    param_1[1] = 0;
-    param_1[2] = 4;
-    *(float *)(param_1 + 3) = *(float *)param_2;
-    *(float *)(param_1 + 4) = *(float *)(param_2 + 1);
-    *(float *)(param_1 + 5) = *(float *)(param_2 + 2);
-    *(float *)(param_1 + 6) = *(float *)(param_2 + 3);
-    *(float *)(param_1 + 7) = *(float *)(param_2 + 4);
-    *(float *)(param_1 + 8) = *(float *)(param_2 + 5);
-    *(float *)(param_1 + 9) = *(float *)(param_2 + 6);
+    int *arg1 = (int *)this;
+    arg1[0] = (int)&V_13ebc60;
+    arg1[1] = 0;
+    arg1[2] = 4;
+    *(float *)(arg1 + 3) = *(float *)arg2;
+    *(float *)(arg1 + 4) = *(float *)(arg2 + 1);
+    *(float *)(arg1 + 5) = *(float *)(arg2 + 2);
+    *(float *)(arg1 + 6) = *(float *)(arg2 + 3);
+    *(float *)(arg1 + 7) = *(float *)(arg2 + 4);
+    *(float *)(arg1 + 8) = *(float *)(arg2 + 5);
+    *(float *)(arg1 + 9) = *(float *)(arg2 + 6);
     _ReadWriteBarrier();
-    param_1[0] = (int)&V_140f578;
+    arg1[0] = (int)&V_140f578;
     return this;
 }
 
