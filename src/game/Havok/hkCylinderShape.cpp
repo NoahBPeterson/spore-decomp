@@ -7,6 +7,7 @@ extern "C" char g_14a3c54[];
 extern "C" char g_14a43a4[];
 
 #include "game/types.h"
+#include "hkVector4.h"
 #include <intrin.h>
 #include <string.h>
 #include <math.h>
@@ -19,22 +20,18 @@ extern "C" char g_14a43a4[];
 extern float g_hkSupportScale;       // 0x015ba2d0  scale applied to the supporting-vertex angle
 extern float g_hkAngleStep;          // 0x015ba2d4  (2*pi / 16, the 16-fold angle step)
 extern float g_hkFpuRoundingValue;   // 0x015ba2d8  initialised by the ctor below
-struct hkVector4_s010c_90a0
-{
-    float x, y, z, w;
-};
 struct hkCdVertex
 {
     float x, y, z, w;
 };
 struct hkAabb_s010c_90a0
 {
-    hkVector4_s010c_90a0 m_min;   // +0x00
-    hkVector4_s010c_90a0 m_max;   // +0x10
+    hkVector4 m_min;   // +0x00
+    hkVector4 m_max;   // +0x10
 };
 struct hkSphere_s010c_90a0
 {
-    hkVector4_s010c_90a0 m_pos;
+    hkVector4 m_pos;
 };
 struct hkTransform_s010c_90a0
 {
@@ -51,10 +48,10 @@ struct hkCylinderShape
     virtual void v06();                                                             // slot 6  0x010c0fc0
     virtual void v07();                                                             // slot 7  0x010c9000
     virtual const hkSphere_s010c_90a0* getCollisionSpheres(hkSphere_s010c_90a0* spheres) const;           // slot 8
-    virtual void getSupportingVertex(const hkVector4_s010c_90a0& direction, hkCdVertex& vertex) const;  // slot 9
+    virtual void getSupportingVertex(const hkVector4& direction, hkCdVertex& vertex) const;  // slot 9
     virtual void convertVertexIdsToVertices(const unsigned short* ids, int numIds,
                                             hkCdVertex* vertices) const;            // slot 10
-    virtual void getFirstVertex(hkVector4_s010c_90a0& vertex) const;                           // slot 11
+    virtual void getFirstVertex(hkVector4& vertex) const;                           // slot 11
 
     uint16_t m_memSizeAndFlags;   // +0x04
     uint16_t m_referenceCount;    // +0x06
@@ -62,15 +59,15 @@ struct hkCylinderShape
     float    m_radius;            // +0x0c
     float    m_cylRadius;         // +0x10
     uint32_t m_pad14[3];          // +0x14
-    hkVector4_s010c_90a0 m_vertexA;          // +0x20
-    hkVector4_s010c_90a0 m_vertexB;          // +0x30
-    hkVector4_s010c_90a0 m_perpendicular1;   // +0x40
-    hkVector4_s010c_90a0 m_perpendicular2;   // +0x50
+    hkVector4 m_vertexA;          // +0x20
+    hkVector4 m_vertexB;          // +0x30
+    hkVector4 m_perpendicular1;   // +0x40
+    hkVector4 m_perpendicular2;   // +0x50
 };
 // ---- items of slice s010c90a0 end
 
 // @ 0x010c90a0
-void hkCylinderShape::getSupportingVertex(const hkVector4_s010c_90a0& direction, hkCdVertex& vertex) const
+void hkCylinderShape::getSupportingVertex(const hkVector4& direction, hkCdVertex& vertex) const
 {
     float d1 = m_perpendicular1.x * direction.x
              + (m_perpendicular1.y * direction.y + m_perpendicular1.z * direction.z);
@@ -126,7 +123,7 @@ void hkCylinderShape::getSupportingVertex(const hkVector4_s010c_90a0& direction,
     if ((b >> 6 & 1) == 0) c = -c;
     if ((b >> 5 & 1) == 0) s = -s;
 
-    const hkVector4_s010c_90a0& base = (b & 0x80) ? m_vertexA : m_vertexB;
+    const hkVector4& base = (b & 0x80) ? m_vertexA : m_vertexB;
     float r = m_cylRadius;
     vertex.x = (c * m_perpendicular2.x + s * m_perpendicular1.x) * r + base.x;
     vertex.y = (c * m_perpendicular2.y + s * m_perpendicular1.y) * r + base.y;
@@ -157,7 +154,7 @@ void hkCylinderShape::convertVertexIdsToVertices(const unsigned short* ids, int 
         if ((b >> 6 & 1) == 0) c = -c;
         if ((b >> 5 & 1) == 0) s = -s;
 
-        const hkVector4_s010c_90a0& base = (b & 0x80) ? m_vertexA : m_vertexB;
+        const hkVector4& base = (b & 0x80) ? m_vertexA : m_vertexB;
         float r = m_cylRadius;
         vertices->x = (c * m_perpendicular2.x + s * m_perpendicular1.x) * r + base.x;
         vertices->y = (c * m_perpendicular2.y + s * m_perpendicular1.y) * r + base.y;
