@@ -226,10 +226,10 @@ struct IOwnerRef {                                   // the object at +0x90: Add
     virtual void AddRef();
     virtual void Release();
 };
-struct cSPColorRGBA_s0066_9430 {
+struct FeedItemColor {
     float r, g, b, a;
-    cSPColorRGBA_s0066_9430() {}
-    cSPColorRGBA_s0066_9430(const cSPColorRGBA_s0066_9430& c) : r(c.r), g(c.g), b(c.b), a(c.a) {}
+    FeedItemColor() {}
+    FeedItemColor(const FeedItemColor& c) : r(c.r), g(c.g), b(c.b), a(c.a) {}
 };
 struct FillBuf {
   int a0, a1, a2, a3, a4, a5, m18;
@@ -294,10 +294,10 @@ struct FeedItem {
     float      mOriginalHeight;                        // +0xc8
     float      mTargetHeight;                          // +0xcc
     float      mActualHeight;                          // +0xd0
-    cSPColorRGBA_s0066_9430 mTargetBackgroundColor;    // +0xd4
-    cSPColorRGBA_s0066_9430 mActualBackgroundColor;    // +0xe4
-    cSPColorRGBA_s0066_9430 mTargetTextColor;          // +0xf4
-    cSPColorRGBA_s0066_9430 mActualTextColor;          // +0x104
+    FeedItemColor mTargetBackgroundColor;    // +0xd4
+    FeedItemColor mActualBackgroundColor;    // +0xe4
+    FeedItemColor mTargetTextColor;          // +0xf4
+    FeedItemColor mActualTextColor;          // +0x104
     MessageSubscription mSubscription;                 // +0x114
     uint32_t   mWebpageID;                             // +0x128
     uint32_t   mSporeGuideStringTable;                 // +0x12c
@@ -432,12 +432,12 @@ struct cSPUILayout_s0066_9430 {
 };
 struct cAssetBrowser { char pad[0x18]; void* mpProps; };
 cAssetBrowser* __cdecl AssetBrowser_s0066_9430();               // 0x00401030
-cSPColorRGBA_s0066_9430* __cdecl GetColorProperty(cSPColorRGBA_s0066_9430* out, void* props, unsigned id, cSPColorRGBA_s0066_9430 def);  // 0x00666b20
+FeedItemColor* __cdecl GetColorProperty(FeedItemColor* out, void* props, unsigned id, FeedItemColor def);  // 0x00666b20
 void __cdecl GetFloatProperty(void* props, unsigned id, float* out);                                    // 0x0040cf10
 void __cdecl SetWindowAlpha(IWin* w, float a);                                                          // 0x00804fc0
 void __cdecl SetWindowImage(IWin* w, const void* key, int index);                                       // 0x00807bb0
-extern const cSPColorRGBA_s0066_9430 kColorDefaultA;            // 0x01527678
-extern const cSPColorRGBA_s0066_9430 kColorDefaultB;            // 0x015275e8
+extern const FeedItemColor kColorDefaultA;            // 0x01527678
+extern const FeedItemColor kColorDefaultB;            // 0x015275e8
 struct cString {
     char pad[0x14];
     cString();                                                      // 0x006b5060
@@ -501,10 +501,10 @@ struct FeedItem_s0066_9430 {
     float   mHeightC8;                  // +0xc8
     float   mHeightCC;                  // +0xcc
     char    padd0[4];
-    cSPColorRGBA_s0066_9430 mColorD4;              // +0xd4
-    cSPColorRGBA_s0066_9430 mColorE4;              // +0xe4
-    cSPColorRGBA_s0066_9430 mColorF4;              // +0xf4
-    cSPColorRGBA_s0066_9430 mColor104;             // +0x104
+    FeedItemColor mColorD4;              // +0xd4
+    FeedItemColor mColorE4;              // +0xe4
+    FeedItemColor mColorF4;              // +0xf4
+    FeedItemColor mColor104;             // +0x104
     char    pad114[0x1c];
     int     mCount;                     // +0x130
     char    pad134[8];
@@ -884,12 +884,12 @@ void FeedItem::FUN_00666cb0()
     float tmp[4] = { g2[0], g2[1], g2[2], g2[3] };
     void* br = SP_AssetBrowser();
     void* r = FUN_00666b20(tmp, *(void**)((char*)br + 0x18), h1);
-    mTargetBackgroundColor = *(cSPColorRGBA_s0066_9430*)r;
+    mTargetBackgroundColor = *(FeedItemColor*)r;
 
     float tmp2[4] = { g3[0], g3[1], g3[2], g3[3] };
     void* br2 = SP_AssetBrowser();
     void* r2 = FUN_00666b20(tmp2, *(void**)((char*)br2 + 0x18), h2);
-    mTargetTextColor = *(cSPColorRGBA_s0066_9430*)r2;
+    mTargetTextColor = *(FeedItemColor*)r2;
 }
 
 // @ 0x006673a0
@@ -1539,7 +1539,7 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
     AssignWin(&self->mWinRoot, self->mLayout->FindWindowByID(0xf3c6dc19, 1));
 
     if (AssetBrowser_s0066_9430() && AssetBrowser_s0066_9430()->mpProps) {
-        cSPColorRGBA_s0066_9430 buf;
+        FeedItemColor buf;
         unsigned id2;
         if (self->mType == 0xb) {
             self->mColorD4 = *GetColorProperty(&buf, AssetBrowser_s0066_9430()->mpProps, 0x139ac029, kColorDefaultA);
