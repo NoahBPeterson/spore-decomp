@@ -1,0 +1,32 @@
+{
+  "hkTransform": {
+    "decl_overrides": [
+      {
+        "decl": "hkTransform()",
+        "replace": "hkTransform() {}",
+        "evidence": "empty inline constructor in the copies (hkContinuousSimulation.cpp, _at_01100000.cpp)"
+      },
+      {
+        "decl": "hkVector4 const & getTranslation() const",
+        "replace": "hkVector4 const & getTranslation() const { return m_translation; }",
+        "evidence": "inline accessor, no retail function"
+      },
+      {
+        "decl": "void setTranslation(hkVector4 const &)",
+        "replace": "void setTranslation(hkVector4 const &t) { m_translation = t; }",
+        "evidence": "inline, no retail function"
+      }
+    ],
+    "extra_methods": [
+      {
+        "decl": "void setMul(hkTransform const &, hkTransform const &)",
+        "evidence": "out-of-line 0x01080ef0 (?setMul@hkTransform@@QAEXABV1@0@Z), declared in 9 copies (hkBoxMotion.cpp s0109_4510)"
+      },
+      {
+        "decl": "void setMulInverseMul(hkTransform const &, hkTransform const &)",
+        "evidence": "out-of-line 0x010810f0 (symbols/havok_names.txt), declared in 7 copies (_at_01110000.cpp)"
+      }
+    ],
+    "evidence": "layout unchanged: m_rotation (three 16-byte columns) at 0x00, m_translation at 0x30, size 0x40, as in every byte-exact Havok copy (hkBoxMotion.cpp s0109_4510). setRotation(hkQuaternion) is hkRotation::set 0x010824a0."
+  }
+}

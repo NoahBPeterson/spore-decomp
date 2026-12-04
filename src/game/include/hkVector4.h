@@ -6,44 +6,61 @@
 #include "game/typedefs.h"
 
 class hkBool; class hkQuaternion; struct hkQuadReal;
+class hkRotation; class hkTransform;
 
+// Havok's scalar type.  Other headers spell it float; the typedef is the same type.
+typedef float hkReal;
 
 // dev size 0x10 -> retail size 0x10 (all 4 members exact-backed)
 // evidence: view s010dcd40 is the evidence: 4 of 4 shared members agree with the re-laid offsets, 2 byte-exact users, shifts [0], declared size 0x10
 // evidence: view s010eb310 agrees (4 shared)
 // evidence: view s01102fc0 agrees (4 shared)
 // evidence: view s010df100 agrees (4 shared)
+// retail: 16-byte aligned (the byte-exact Havok copies that contain one at +0x10/+0x30 declare __declspec(align(16))).
+// The members below with a body are the ones the byte-exact copies write inline; the ones with an address in the
+// comment are out-of-line functions retail calls (symbols/havok_names.txt, symbols/slices/s010813d0.txt).
 #pragma pack(push, 8)
-class hkVector4 {
+class __declspec(align(16)) hkVector4 {
  public:
-  hkVector4();                                                           // dev only
-  void operator=(hkVector4 const &);                                     // dev only
-  hkVector4(float, float, float, float);                                 // dev only
-  void set(float, float, float, float);                                  // dev only
+  hkVector4() {}
+  hkVector4(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
+  void set(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
   hkQuadReal & getQuad();                                                // dev only
-  float & operator()(int);                                               // dev only
-  float const & operator()(int) const;                                   // dev only
-  hkVector4(hkVector4 const &);                                          // dev only
-  void setAll(float);                                                    // dev only
-  void setZero4();                                                       // dev only
-  void setAdd4(hkVector4 const &, hkVector4 const &);                    // dev only
-  void setSub4(hkVector4 const &, hkVector4 const &);                    // dev only
+  float & operator()(int i) { return (&x)[i]; }
+  float const & operator()(int i) const { return (&x)[i]; }
+  void setAll(float a) { x = y = z = w = a; }
+  void setZero4() { x = 0.0f; y = 0.0f; z = 0.0f; w = 0.0f; }
+  void setAdd4(hkVector4 const &a, hkVector4 const &b) { x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; w = a.w + b.w; }
+  void setSub4(hkVector4 const &a, hkVector4 const &b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
   void setMul4(hkVector4 const &, hkVector4 const &);                    // dev only
-  void mul4(float);                                                      // dev only
+  void mul4(float s) { x = x * s; y = y * s; z = z * s; w = w * s; }
   void addMul4(float, hkVector4 const &);                                // dev only
   void addMul4(hkVector4 const &, hkVector4 const &);                    // dev only
-  void setAddMul4(hkVector4 const &, hkVector4 const &, float);          // dev only
+  void setAddMul4(hkVector4 const &a, hkVector4 const &b, float r) { x = b.x * r + a.x; y = b.y * r + a.y; z = b.z * r + a.z; w = b.w * r + a.w; }
   void setAddMul4(hkVector4 const &, hkVector4 const &, hkVector4 const &); // dev only
-  void setCross(hkVector4 const &, hkVector4 const &);                   // dev only
-  void setInterpolate4(hkVector4 const &, hkVector4 const &, float);     // dev only
-  float dot3(hkVector4 const &) const;                                   // dev only
-  float lengthSquared3() const;                                          // dev only
+  void setCross(hkVector4 const &a, hkVector4 const &b)
+  {
+    const float nx = a.y * b.z - a.z * b.y;
+    const float ny = a.z * b.x - a.x * b.z;
+    const float nz = a.x * b.y - a.y * b.x;
+    w = 0.0f;
+    x = nx;
+    y = ny;
+    z = nz;
+  }
+  void setInterpolate4(hkVector4 const &a, hkVector4 const &b, float t)
+  {
+    const float s = 1.0f - t;
+    x = s * a.x + t * b.x; y = s * a.y + t * b.y; z = s * a.z + t * b.z; w = s * a.w + t * b.w;
+  }
+  float dot3(hkVector4 const &a) const { return x * a.x + y * a.y + z * a.z; }
+  float lengthSquared3() const { return x * x + y * y + z * z; }
   void setBroadcast(hkVector4 const &, int);                             // dev only
   static hkVector4 const & getZero();                                    // dev only
   float lengthInverse3() const;                                          // dev only
   void normalize3();                                                     // dev only
   void setRotatedDir(hkQuaternion const &, hkVector4 const &);           // dev only
-  void add4(hkVector4 const &);                                          // dev only
+  void add4(hkVector4 const &a) { x += a.x; y += a.y; z += a.z; w += a.w; }
   void sub4(hkVector4 const &);                                          // dev only
   void setMul4(float, hkVector4 const &);                                // dev only
   void setAll3(float);                                                   // dev only
@@ -52,6 +69,13 @@ class hkVector4 {
   float length3() const;                                                 // dev only
   float normalizeWithLength3();                                          // dev only
   hkBool equals3(hkVector4 const &, float) const;                        // dev only
+  void setNeg4(hkVector4 const &a) { x = -a.x; y = -a.y; z = -a.z; w = -a.w; }
+  void addTranslation(hkVector4 const &t) { x = x + t.x; y = y + t.y; z = z + t.z; w = t.w; }
+  hkBool isNormalized3(float) const;                                     // 0x010812f0
+  void setTransformedPos(hkTransform const &, hkVector4 const &);        // 0x01081360
+  void setTransformedInversePos(hkTransform const &, hkVector4 const &); // 0x010813d0
+  void setRotatedInverseDir(hkRotation const &, hkVector4 const &);      // 0x01081440
+  void setRotatedDir(hkRotation const &, hkVector4 const &);             // 0x010814a0
 
  public:  // data (retail offsets)
   float x;                                                     // 0x000 exact:s010dcd40

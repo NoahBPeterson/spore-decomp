@@ -6,12 +6,15 @@
 #include "game/typedefs.h"
 #include "hkMatrix3.h"
 
+class hkQuaternion;
+
 
 // dev size 0x30 -> retail size 0x30 (re-laid from the PDB, unverified in retail)
 #pragma pack(push, 8)
 class hkRotation : public hkMatrix3 /* +0x0 */ {
  public:
-  hkRotation();                                                          // dev only
+  hkRotation() {}
+  void set(hkQuaternion const &);                                        // 0x010824a0
 
  public:  // data (retail offsets)
 };
