@@ -147,14 +147,16 @@ struct HashTable {
 
     HashTable() {}
     HashTable(EA::Allocator::ICoreAllocator* a)
-        : mUnk0(0), mpBucketArray(gEmptyBuckets), mnBucketCount(1), mnElementCount(0),
-          mpAllocator(a), mpName(0)
     {
-        // Matches HTBase: mfMaxLoad=1.0f, mfGrowth=2.0f, mnNextResize=0.
-        uint32* pPolicy = reinterpret_cast<uint32*>(&mRehash);
-        pPolicy[0] = 0x3f800000u;
-        pPolicy[1] = 0x40000000u;
-        pPolicy[2] = 0;
+        float* pPolicy = reinterpret_cast<float*>(&mRehash);
+        pPolicy[0] = 1.0f;
+        pPolicy[1] = 2.0f;
+        mpAllocator = a;
+        mpName = 0;
+        mnBucketCount = 1;
+        mpBucketArray = gEmptyBuckets;
+        mnElementCount = 0;
+        mRehash.mExtra = 0;
     }
 
     ~HashTable()
@@ -199,19 +201,20 @@ struct KeyFilterVtable {
 };
 
 struct ChangeSet {
-    uint32                         mUnk0;       // +0x00
+    char                           mUnk0;       // +0x00
     RbNode                         mAnchor;     // +0x04
     uint32                         mnSize;      // +0x14
     EA::Allocator::ICoreAllocator* mpAllocator; // +0x18
     const char*                    mpName;      // +0x1c
 
     ChangeSet(EA::Allocator::ICoreAllocator* a)
-        : mUnk0(0), mnSize(0), mpAllocator(a), mpName(0)
+        : mUnk0(0), mAnchor(), mpAllocator(a), mpName(0)
     {
         mAnchor.mpNodeRight = &mAnchor;
         mAnchor.mpNodeLeft = &mAnchor;
         mAnchor.mpNodeParent = 0;
         *reinterpret_cast<char*>(&mAnchor.mnColor) = 0;
+        mnSize = 0;
     }
 
     ~ChangeSet() { DoFreeNodes(mAnchor.mpNodeParent); }
@@ -436,7 +439,7 @@ struct ManagerImpl : ZBase1 {
     EA::Thread::Mutex              mNameMutex;          // +0x118
     EA::Thread::Mutex              mMutex;              // +0x148
 
-    ManagerImpl(EA::Allocator::ICoreAllocator* alloc);  // 0x008e20c0
+    ManagerImpl(EA::Allocator::ICoreAllocator* alloc) throw();  // 0x008e20c0
     ~ManagerImpl();                                     // 0x008e1f10
 
     char RegisterCompressorRaw(int a, int b, int c, int d); // 0x008de230
@@ -1441,7 +1444,7 @@ ManagerImpl::~ManagerImpl()
 }
 
 // @ 0x008e20c0
-ManagerImpl::ManagerImpl(EA::Allocator::ICoreAllocator* alloc)
+ManagerImpl::ManagerImpl(EA::Allocator::ICoreAllocator* alloc) throw()
     : mbInitialized(false),
       mpAllocator(alloc ? alloc : static_cast<EA::Allocator::ICoreAllocator*>(EA_Allocator_GetDefaultAllocator())),
       mFunctionInfoSet(mpAllocator),
@@ -1456,5 +1459,5 @@ ManagerImpl::ManagerImpl(EA::Allocator::ICoreAllocator* alloc)
       mNameMutex(0, true),
       mMutex(0, true)
 {
-    vt = vtbl_Manager;
+
 }
