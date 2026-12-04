@@ -13,12 +13,7 @@ extern char cl_a[], cl_b[], cl_c[], cl_d[];
 #include <intrin.h>
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class cSPUILayout_s007f_fc70 { public:
-  void* Ctor();                                   // 0x00810000
-  void* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-  bool  Init(const wchar_t* name, int group, int b, unsigned id);   // 0x00812160
-  void  SetVisibility(bool v);                    // 0x00810590
-};
+
 extern char ca_a[], ca_b[], ca_c[];
 extern char cl_a[], cl_b[], cl_c[], cl_d[];
 struct cSPUIPropertyLayoutBase { void BaseDtor(); };
@@ -40,7 +35,7 @@ void C_8011f0::Dtor()
 // @ 0x00801210
 void* C_801210::Thunk()
 {
-  return ((cSPUILayout_s007f_fc70*)((char*)this - 0x6c))
+  return ((cSPUILayout*)((char*)this - 0x6c))
       ->FindWindowByID(*(uint32_t*)((char*)this - 0x30), true);
 }
 

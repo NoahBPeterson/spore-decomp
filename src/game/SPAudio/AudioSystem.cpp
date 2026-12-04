@@ -4479,10 +4479,7 @@ struct cVec3 {
     float z;                       // 0x08
 };
 struct cSPUIWindow;
-struct cSPUILayout_s00e2_2860 {
-    u8           mPad0000[0x18];
-    cSPUIWindow* FindWindowByID(int windowID, int recurse);   // 0x008105b0
-};
+
 struct cSPUIAnimator_s00e2_2860 {
     void Update();                 // 0x007f63b0
 };
@@ -4507,14 +4504,14 @@ struct cSPUIPosse {
     u8            mPad0064[0x6c - 0x64];
     int           mField6c;                // 0x6c
     cVec3         mRect70;                 // 0x70
-    cSPUILayout_s00e2_2860   mLayout7c;               // 0x7c
+    cSPUILayout   mLayout7c;               // 0x7c
     u8            mPad0094[0xa4 - 0x94];
     cAudioEntry*  mpAudioBeginA4;          // 0xa4
     cAudioEntry*  mpAudioEndA8;            // 0xa8
     u8            mPad00ac[0xd4 - 0xac];
     cPossePart*   mpPartD4;                // 0xd4
     u8            mPad00d8[0x1bc - 0xd8];
-    cSPUILayout_s00e2_2860   mLayout1bc;              // 0x1bc
+    cSPUILayout   mLayout1bc;              // 0x1bc
     u8            mFlag1d4;                // 0x1d4
     u8            mPad01d5[0x1d8 - 0x1d5];
     float         mField1d8;               // 0x1d8

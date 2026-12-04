@@ -9,6 +9,9 @@
 #include "SP/cSPEditorNaming.h"
 #include "cSPUIAnimator.h"
 #include "cSPUILayout.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/UTFWin/IWindow.h"
+extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
 #include "SP/cString.h"
 using SP::cString;
 
@@ -1080,14 +1083,7 @@ struct cSPEditorNamingBase {
     void Init();                           // 0x005bfd40
     void ctor();                           // 0x005bfff0
 };
-struct cSPUILayout_s00ed_af10 {
-    bool Init(void* key, int a, int b);              // 0x008120d0
-    bool SetParentWin(void* parent, int a, int b);   // 0x008121b0
-    void SetVisibility(int on);                      // 0x00810590
-    void Shutdown(int a);                            // 0x00811ad0
-    void* FindWindowByID(int id, int b);             // 0x008105b0
-};
-struct cConnectionDialog { cConnectionDialog* ctor(); }; // 0x00810000
+
 struct cSPGuardMgr {
     int  FUN_00f066c0(int* a, void* b);              // 0x00f066c0
     void FUN_00f03ff0(int a, void* b, int c);        // 0x00f03ff0
@@ -1186,7 +1182,7 @@ virtual void v29();
 struct ActsBarView_00edbd30 {
     uint32_t pad00[8 / 4];
     uint32_t mHandler[4 / 4];           // +0x08 IHandler base
-    cSPUILayout_s00ed_af10* mpLayout;      // +0x0c
+    cSPUILayout* mpLayout;      // +0x0c
     Window_00edbd30* mpWindow;  // +0x10
     uint32_t pad14[4 / 4];
     MsgServer_00edbd30* mpServer; // +0x18
@@ -3713,7 +3709,7 @@ bool cScenarioEditModeScriptActsBarUI::FUN_00edbac0(void* parent)
     char* dlg = 0;
     void* buf = operator_new(0x18, (const char*)0x013f6b3c, 0, 0, 0, 0);
     if (buf)
-        dlg = (char*)((cConnectionDialog*)buf)->ctor();
+        dlg = (char*)new (buf) cSPUILayout();
     char* old = *(char**)(s + 0xc);
     if (dlg != old) {
         if (dlg)
@@ -3722,7 +3718,7 @@ bool cScenarioEditModeScriptActsBarUI::FUN_00edbac0(void* parent)
         if (old)
             (*(FnV)(*(void**)(*(char**)old + 8)))(old);
     }
-    if (!((cSPUILayout_s00ed_af10*)*(void**)(s + 0xc))->Init((void*)0x015ac580, 0, 0x5b598fa))
+    if (!((cSPUILayout*)*(void**)(s + 0xc))->Init(g_15ac580, false, 0x5b598fa))
         return false;
     char* old2 = *(char**)(s + 0x10);
     if (parent != old2) {
@@ -3732,9 +3728,9 @@ bool cScenarioEditModeScriptActsBarUI::FUN_00edbac0(void* parent)
         if (old2)
             (*(FnV)(*(void**)(*(char**)old2 + 4)))(old2);
     }
-    ((cSPUILayout_s00ed_af10*)*(void**)(s + 0xc))->SetParentWin(*(void**)(s + 0x10), 1, 0x5b598fa);
-    ((cSPUILayout_s00ed_af10*)*(void**)(s + 0xc))->SetVisibility(0);
-    char* w = (char*)((cSPUILayout_s00ed_af10*)*(void**)(s + 0xc))->FindWindowByID(0x743b980, 1);
+    ((cSPUILayout*)*(void**)(s + 0xc))->SetParentWin(*(EA::UTFWin::IWindow**)(s + 0x10), true, 0x5b598fa);
+    ((cSPUILayout*)*(void**)(s + 0xc))->SetVisibility(0);
+    char* w = (char*)((cSPUILayout*)*(void**)(s + 0xc))->FindWindowByID(0x743b980, 1);
     char* old3 = *(char**)(s + 0x14);
     if (w != old3) {
         if (w)
@@ -3754,7 +3750,7 @@ bool cScenarioEditModeScriptActsBarUI::FUN_00edbac0(void* parent)
     float h = r2[3] - r2[1];
     float wd = x2 - x0;
     (*(FnII)(*(void**)(*(char**)q + 0x74)))(q, *(int*)&wd, *(int*)&h);
-    void* found = ((cSPUILayout_s00ed_af10*)*(void**)(s + 0xc))->FindWindowByID(0x7c3fbfe, 1);
+    void* found = ((cSPUILayout*)*(void**)(s + 0xc))->FindWindowByID(0x7c3fbfe, 1);
     if (found) {
         void* obj = operator_new(0x44, (const char*)0x013f6b3c, 0, 0, 0, 0);
         if (obj)
@@ -3763,7 +3759,7 @@ bool cScenarioEditModeScriptActsBarUI::FUN_00edbac0(void* parent)
             obj = 0;
         ((cSPDialogHolder*)(s + 0x4c))->FUN_00f47630(obj);
         char* slot = *(char**)(s + 0x4c);
-        void* f2w = ((cSPUILayout_s00ed_af10*)*(void**)(s + 0xc))->FindWindowByID(0x7c3fbfe, 1);
+        void* f2w = ((cSPUILayout*)*(void**)(s + 0xc))->FindWindowByID(0x7c3fbfe, 1);
         (*(FnI)(*(void**)(*(char**)slot + 0x10)))(slot, (int)f2w);
     }
     return true;
@@ -3784,7 +3780,7 @@ void cScenarioEditModeScriptActsBarUI::dtor()
                                    *(void**)(s + 0x24), *(void**)(s + 0x28));
     }
     if (*(void**)(s + 0xc))
-        ((cSPUILayout_s00ed_af10*)*(void**)(s + 0xc))->Shutdown(1);
+        ((cSPUILayout*)*(void**)(s + 0xc))->Shutdown(1);
     char* p = *(char**)(s + 0x10);
     if (p) {
         *(void**)(s + 0x10) = 0;

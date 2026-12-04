@@ -288,13 +288,7 @@ public:
     virtual void v08();
     virtual void* Cast(uint32_t typeID); // +0x0c
 };
-class cSPUILayout_s00d1_afe0 {
-public:
-    uint8_t mData[0x18];
-    void Construct();                                          // 0x00810000
-    void Destroy();                                            // 0x00811fe0
-    IObject* FindWindowByID(uint32_t controlID, bool recursive); // 0x008105b0
-};
+
 class cSpatialPart {
 public:
     VS4(a)
@@ -451,7 +445,7 @@ public:
     uint32_t mFieldD4;                     // +0xd4
     uint32_t mFieldD8;                     // +0xd8
     uint32_t mFieldDC;                     // +0xdc
-    cSPUILayout_s00d1_afe0 mLayout;                   // +0xe0
+    cSPUILayout mLayout;                   // +0xe0
     uint32_t mTransitionHandle;            // +0x104
     uint32_t mTransition108;               // +0x108
     uint32_t mTransition10c;               // +0x10c

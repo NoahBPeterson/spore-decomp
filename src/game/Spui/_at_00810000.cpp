@@ -375,16 +375,10 @@ struct MatEffect {
     MatEffect* ctor816860();
     void  dtor816910();
 };
-class cSPUILayout_s0081_5dd0 { public:
-    char pad_00[0x0c];
-    void* FindWindowByID(u32 id, int arg);     // 0x8105b0
-    void  Init(u32 a, int b, int c, const wchar_t* s); // 0x812160
-    void  Shutdown(int arg);                   // 0x811ad0
-};
+
 struct CalloutMessageBox {
     char        pad_00[0x0c];
-    cSPUILayout_s0081_5dd0 layout;    // +0x0c
-    char        pad_18[0x24 - 0x18];
+    cSPUILayout layout;    // +0x0c
     int         mEnterBtn; // +0x24
     int         mEscBtn;   // +0x28
     u8          b2c;       // +0x2c
@@ -429,13 +423,7 @@ struct EString {
     EString& operator=(const EString&);
     void     Load(u32, u32, const wchar_t*);
 };
-class cSPUILayout_s0081_6d40 { public:
-    char  pad_00[0x0c];
-    void* FindWindowByID(u32 id, int arg);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-    void  Shutdown(int arg);  // 0x00811ad0 (cSPUILayout::Shutdown)
-    void  Init(u32 a, int b, int c, const wchar_t* s);  // 0x00812160 (cSPUILayout::Init)
-    ~cSPUILayout_s0081_6d40();
-};
+
 struct MsgBoxB {
     char  pad_00[0x10];
     void* mLayout;     // +0x10
@@ -953,7 +941,7 @@ void MsgBoxB::teardown()
         if (mW1) { void* old = mW1; mW1 = 0; Vv0(old, 0x04); }
         if (mW2) { void* old = mW2; mW2 = 0; Vv0(old, 0x04); }
         if (mW3) { void* old = mW3; mW3 = 0; Vv0(old, 0x04); }
-        ((cSPUILayout_s0081_6d40*)mLayout)->Shutdown(1);
+        ((cSPUILayout*)mLayout)->Shutdown(1);
         if (mLayout) { void* q = mLayout; mLayout = 0; Vv0(q, 0x08); }
     }
     if (mHandler) {
@@ -989,12 +977,12 @@ __declspec(noinline) void cSPUIMovieRecordUI::setVisible(int on)
 // @ 0x00817720
 void MsgBoxD::rebind()
 {
-    void* w = ((cSPUILayout_s0081_6d40*)mLayout)->FindWindowByID(0xffffffff, 1);
+    void* w = ((cSPUILayout*)mLayout)->FindWindowByID(0xffffffff, 1);
     BindWin(&mW1, w, 0);
     if (mW1) Vv1(mW1, 0x104, (int)this);
-    w = ((cSPUILayout_s0081_6d40*)mLayout)->FindWindowByID(0x62ef978, 1);
+    w = ((cSPUILayout*)mLayout)->FindWindowByID(0x62ef978, 1);
     BindWin(&mW2, w, 0);
-    w = ((cSPUILayout_s0081_6d40*)mLayout)->FindWindowByID(0x642d110, 1);
+    w = ((cSPUILayout*)mLayout)->FindWindowByID(0x642d110, 1);
     BindWin(&mW3, w, 0);
 }
 

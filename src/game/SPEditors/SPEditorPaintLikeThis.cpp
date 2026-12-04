@@ -268,18 +268,7 @@ class AutoHandler_s005c_0c00 {
 }
 using EA::UTFWin::IWindow_s005c_0c00;
 using EA::UTFWin::IWinProc_s005c_0c00;
-class cSPUILayout_s005c_0c00 {
- public:
-  PV(0)
-  virtual int AddRef();
-  virtual int Release();
-  cSPUILayout_s005c_0c00();
-  IWindow_s005c_0c00* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-  bool Init(const EA::ResourceMan::Key_s005c_0c00& key, bool b, uint32_t id);  // 0x008120d0 (cSPUILayout::Init)
-  void SetParentWin(IWindow_s005c_0c00* parent, bool b, uint32_t id);  // 0x008121b0 (cSPUILayout::SetParentWin)
-  void Shutdown(bool b);  // 0x00811ad0 (cSPUILayout::Shutdown)
-  char pad[0x18 - 4];
-};
+
 class cSPUITooltipWinProc_s005c_0c00 : public IWinProc_s005c_0c00 {
  public:
   cSPUITooltipWinProc_s005c_0c00(const wchar_t* name, uint32_t id, const wchar_t* text, float* pos, uint32_t a, const wchar_t* b, uint32_t c);  // 0x00835e30
@@ -418,8 +407,8 @@ class cSPPaletteItemUIOneClickPaint_s005c_0c00 : public cSPPaletteItemUISelectab
   unsigned int mPaintGroupId;                        // +0x2c
   EA::AutoRefCount_s005c_0c00<IWindow_s005c_0c00> mWinThumbnail;           // +0x30
   EA::AutoRefCount_s005c_0c00<IWindow_s005c_0c00> mWinNewItem;             // +0x34
-  EA::AutoRefCount_s005c_0c00<cSPUILayout_s005c_0c00> mSelectedLayout;     // +0x38
-  EA::AutoRefCount_s005c_0c00<cSPUILayout_s005c_0c00> mRolloverLayout;     // +0x3c
+  EA::AutoRefCount_s005c_0c00<cSPUILayout> mSelectedLayout;     // +0x38
+  EA::AutoRefCount_s005c_0c00<cSPUILayout> mRolloverLayout;     // +0x3c
   EA::AutoRefCount_s005c_0c00<IWindow_s005c_0c00> mWinBase;                // +0x40
   EA::Messaging::AutoHandler_s005c_0c00 mAutoHandler;           // +0x44
   bool mLocked;                                      // +0x58
@@ -446,7 +435,7 @@ struct ModelChosenMessage {
 namespace SP {
 class cSPEditorPaintLikeThis_s005c_0c00 : public cSPPaletteItemUIOneClickPaint_s005c_0c00, public cSPUIAssetBrowserCallback_s005c_0c00 {
  public:
-  EA::AutoRefCount_s005c_0c00<cSPUILayout_s005c_0c00> mLayout;                          // +0x7c
+  EA::AutoRefCount_s005c_0c00<cSPUILayout> mLayout;                          // +0x7c
   bool mReadyForMessages;                                         // +0x80
   bool mModelChosen;                                              // +0x81
   unsigned int mModelType;                                        // +0x84

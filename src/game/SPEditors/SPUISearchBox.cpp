@@ -14,6 +14,8 @@ extern "C" char g_1400ea4[];
 #include "game/types.h"
 #include "SP/cSPUISearchBox.h"
 #include "cSPUILayout.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/UTFWin/IWindow.h"
 #include <intrin.h>
 
 // ---- stubs for the retail functions and data this object file calls but does not own ----
@@ -34,13 +36,7 @@ enum {
 };
 struct BigInt { int lo; int hi; };
 void QueryPerformanceCounter(BigInt* out);
-struct cSPUILayout_s0067_1840 {
-  void Shutdown(int a);  // 0x00811ad0 (cSPUILayout::Shutdown)
-  bool Init(void* arr, int a, unsigned key);  // 0x008120d0 (cSPUILayout::Init)
-  void SetParentWin(void* w, int a, unsigned key);  // 0x008121b0 (cSPUILayout::SetParentWin)
-  void SetReloadCallback(void* cb, void* self);  // 0x00810090 (cSPUILayout::SetReloadCallback)
-  void* FindWindowByID(unsigned id, int rec);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-};
+
 void* WindowManager();
 void* AssetBrowser(); // 0x00401030
 struct Stopwatch { void Init(int a, int b); long long GetElapsedTime(); void Restart(); };
@@ -147,21 +143,21 @@ static void __declspec(noinline) ReloadCallback_s0067_1840(void* selfArg, void* 
     }
     return;
   }
-  void* w = ((cSPUILayout_s0067_1840*)self->mLayout)->FindWindowByID( 0x149371c4, 1);
+  void* w = ((cSPUILayout*)self->mLayout)->FindWindowByID( 0x149371c4, 1);
   if (w != self->mWinRoot) {
     if (w) AddRefObj(w);
     void* old = self->mWinRoot;
     self->mWinRoot = w;
     ReleaseObj(old);
   }
-  w = ((cSPUILayout_s0067_1840*)self->mLayout)->FindWindowByID( 0xd4935a8f, 1);
+  w = ((cSPUILayout*)self->mLayout)->FindWindowByID( 0xd4935a8f, 1);
   if (w != self->mWinSearchBox) {
     if (w) AddRefObj(w);
     void* old = self->mWinSearchBox;
     self->mWinSearchBox = w;
     ReleaseObj(old);
   }
-  w = ((cSPUILayout_s0067_1840*)self->mLayout)->FindWindowByID( 0xb4935a77, 1);
+  w = ((cSPUILayout*)self->mLayout)->FindWindowByID( 0xb4935a77, 1);
   if (w) ((FnV2ii)((VObj*)w)->vt[0x7c / 4])(w, 1, 0);
   if (self->mWinRoot) {
     ((FnV1)((VObj*)self->mWinRoot)->vt[0x104 / 4])(self);
@@ -193,11 +189,11 @@ void cSPUISearchBox::SetParentWindow(void* w)
     this->mLayout = obj;
     if (oldL) ((FnV1)((VObj*)oldL)->vt[2])(oldL);
   }
-  int arr[3];
-  arr[0] = (int)0xdecdb609; arr[1] = (int)0x510a95b; arr[2] = (int)g_1528cf0;
-  ((cSPUILayout_s0067_1840*)this->mLayout)->Init(arr, 1, 0x5b598fa);
-  ((cSPUILayout_s0067_1840*)this->mLayout)->SetParentWin(this->mWinParent, 1, 0x5b598fa);
-  ((cSPUILayout_s0067_1840*)this->mLayout)->SetReloadCallback((void*)0x671ca0, this);
+  EA::ResourceMan::Key key;
+  key.mInstance = 0xdecdb609; key.mType = 0x510a95b; key.mGroup = g_1528cf0;
+  ((cSPUILayout*)this->mLayout)->Init(key, true, 0x5b598fa);
+  ((cSPUILayout*)this->mLayout)->SetParentWin((EA::UTFWin::IWindow*)this->mWinParent, true, 0x5b598fa);
+  ((cSPUILayout*)this->mLayout)->SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))0x671ca0, this);
   ReloadCallback_s0067_1840(this, this->mLayout, 1);   // retail: push 1; push layout; push self; call 0x00671CA0
   if (*(int*)((char*)this + 0x28) == 1) {
     unsigned long long t = __rdtsc();
@@ -326,7 +322,7 @@ bool cSPUISearchBox::DoMessage(int unused, int* msg)
         while (*s) ++s;
         if (s != (unsigned short*)((FnV0)((VObj*)mWinSearchBox)->vt[0x3c / 4])(mWinSearchBox)) got = 1;
       }
-      void* w = ((cSPUILayout_s0067_1840*)mLayout)->FindWindowByID( 0xb4935a77, 1);
+      void* w = ((cSPUILayout*)mLayout)->FindWindowByID( 0xb4935a77, 1);
       if (w) ((FnV2ii)((VObj*)w)->vt[0x7c / 4])(w, 1, got);
     }
     return true;

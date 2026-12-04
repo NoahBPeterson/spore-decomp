@@ -7,6 +7,7 @@ extern "C" char g_13ebacc[];
 extern "C" char g_13f6b3c[];
 
 #include "game/types.h"
+#include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/Stopwatch.h"
 #include "EA/Variant.h"
@@ -153,19 +154,7 @@ struct WinProcBase {
   virtual bool func24h();  // +0x24
 };
 typedef UIObj IWindow;
-class cSPUILayout_s0082_7bf0 { public:
-  cSPUILayout_s0082_7bf0();                              // 0x00810000
-  ~cSPUILayout_s0082_7bf0();                             // 0x00811fe0
-  void Shutdown(int);                         // 0x00811ad0 (callee pops)
-  bool IsVisible() const;                     // 0x00810070
-  bool Init(const Key* k, bool b, unsigned u);   // 0x008120d0
-  void* FindWindowByID(int id, int flag);     // 0x008105b0 __thiscall (callee pops)
-  struct ObjVec { UIObj** mpBegin; UIObj** mpEnd; };
-  ObjVec* GetObjects();                       // 0x008100c0
-  void* mpVtbl;               // +0x0
-  int mRefCount;              // +0x4
-  void* mpObject;             // +0x8
-};
+
 extern void (*g_TimerFunc)(unsigned __int64*);   // 0x013cc2b8 (QueryPerformanceCounter)
 struct Stopwatch {
   unsigned mStartLo;          // +0x0
@@ -219,8 +208,7 @@ virtual int rc3();
   int mRefCount;              // +0x8
 };
 struct CPL : WinProcBase, RefCountBase {
-  cSPUILayout_s0082_7bf0 mLayout;        // +0xc
-  char pad18[0xc];            // +0x18 .. +0x23
+  cSPUILayout mLayout;        // +0xc
   int mKey24;                 // +0x24
   int mKey28;                 // +0x28
   ElemVec mProperties;        // +0x2c

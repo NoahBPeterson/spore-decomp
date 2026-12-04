@@ -131,13 +131,7 @@ struct AudioAT {
     virtual void a4(); virtual void a5(); virtual void a6(); virtual void a7();
     virtual void* Slot20();                           // 0x20
 };
-struct cSPUILayout_s0066_3be0 {
-    virtual void s0();
-    virtual void s1();
-    virtual int  Release();                           // 0x08
-    void Shutdown(bool);                              // 0x00811ad0
-    char pad[0x18 - 4];
-};
+
 struct WindowManager {
     virtual void w00(); virtual void w01(); virtual void w02(); virtual void w03();
     virtual void w04(int a, void* b, void* c, int d); // 0x10
@@ -175,7 +169,7 @@ struct cSPUIFeedListCategory : IHandlerRC_s0066_3e50, IWinProc_s0066_3e50 {
     float     m58;            // +0x58
     float     m5c;            // +0x5c
     void*     m60;            // +0x60
-    cSPUILayout_s0066_3be0* m64;         // +0x64
+    cSPUILayout* m64;         // +0x64
     char      pad68[4];
     void*     m6c;            // +0x6c
     IWindow*  m70;            // +0x70
@@ -534,14 +528,14 @@ void cSPUIFeedListCategory::FUN_00663e50()
     if (md4) {
         ((D4Obj*)md4)->FUN_00829d30();
         void* p = md4;
-        if (p) { md4 = 0; ((cSPUILayout_s0066_3be0*)p)->Release(); }
+        if (p) { md4 = 0; ((cSPUILayout*)p)->Release(); }
     }
     if (m70) {
         m70->AttachProc(static_cast<IWinProc_s0066_3e50*>(this));
     }
     if (m64) {
         m64->Shutdown(true);
-        cSPUILayout_s0066_3be0* p = m64;
+        cSPUILayout* p = m64;
         if (p) { m64 = 0; p->Release(); }
     }
     if (mbc) {
