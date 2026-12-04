@@ -6,6 +6,8 @@
 #include <intrin.h>
 #include "SP/cSPUIAssetView.h"
 #include "cSPUILayout.h"
+#include "EA/ResourceMan/Key.h"
+#include <new>
 #include "SP/cPropertyList.h"
 #include <math.h>
 using SP::cPropertyList;
@@ -154,9 +156,7 @@ struct Outer { char pad[0x10]; ISub sub; };
 
 // ---- items of slice s00657ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00657930(void*, int);           // 0x00657930
-struct cSPUILayout_s0065_7ad0 {
-    void SetReloadCallback(void* fn, void* self);   // 0x00810090 (thiscall)
-};
+
 void FUN_00657e20(void* obj, int arg);              // 0x00657e20 (cdecl)
 struct AssetView {
     void SetWindowArea(char animate);   // 0x00657ad0
@@ -189,7 +189,6 @@ extern "C" void  __cdecl FUN_008082f0(void* w, float a, float b);
 extern "C" void  __cdecl FUN_00808190(void* w, float a, float b);
 extern "C" int   __cdecl FUN_00552300(int a);
 extern "C" void* __cdecl EASTL_Alloc(uint32_t size, const char* name, int a, int b, const char* file, int line);
-extern "C" void* __fastcall cConnectionDialog_ctor(void* self);
 extern int g_sporeMax;   // 0x15f9f40
 inline void  vc0_s0065_a070(void* p, int o) { (*(void(__thiscall**)(void*))((char*)*(void**)p + o))(p); }
 inline void  vc1_s0065_a070(void* p, int o, int a) { (*(void(__thiscall**)(void*, int))((char*)*(void**)p + o))(p, a); }
@@ -216,14 +215,7 @@ inline void AssignLayout(void** slot, void* p) {
         if (old) vc0_s0065_a070(old, 8);
     }
 }
-class cSPUILayout_s0065_a070 { public:
-    void* vf0;
-    void* vf1;
-    void* vf2;
-    void* FindWindowByID(int id, int flag);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-    void  Init(const void* key, int a, int id);  // 0x008120d0 (cSPUILayout::Init)
-    void  Shutdown(int flag);  // 0x00811ad0 (cSPUILayout::Shutdown)
-};
+
 extern cPropertyList* g_pAppProperties;                // 0x15fd918
 struct G {
     void FUN_00834930(int a);
@@ -245,7 +237,7 @@ struct cSPUIAssetView_s0065_a070 {
     char  f17;                         // 0x17
     void* mAnimator;                   // 0x18
     void* p1c;                         // 0x1c
-    cSPUILayout_s0065_a070* mLayout;              // 0x20
+    cSPUILayout* mLayout;              // 0x20
     void* mWinRoot;                    // 0x24
     void* mWinShine;                   // 0x28
     void* mWinSelection;               // 0x2c
@@ -873,7 +865,7 @@ void AssetView::OnDetach()
     char* s = (char*)this;
     void* layout = *(void**)(s + 0x20);
     if (layout)
-        ((cSPUILayout_s0065_7ad0*)layout)->SetReloadCallback(0, 0);
+        ((cSPUILayout*)layout)->SetReloadCallback(0, 0);
     (*(void(__thiscall**)(void*))((char*)*(void**)s + 0x44))(s);
 }
 
@@ -1540,11 +1532,11 @@ void SporepediaVecSetSize(int n)
         int i = cur;
         do {
             void* p = EASTL_Alloc(0x18, "Sporepedia", 0, 0, 0, 0);
-            void* obj = p ? cConnectionDialog_ctor(p) : 0;
+            void* obj = p ? new (p) cSPUILayout() : 0;
             void** slot = (void**)((char*)g_sporeVec.begin + i * 4);
             AssignLayout(slot, obj);
             void* el = *(void**)((char*)g_sporeVec.begin + i * 4);
-            ((cSPUILayout_s0065_a070*)el)->Init((const void*)&g_key_1526560, 0, 0x5b598fa);
+            ((cSPUILayout*)el)->Init(*(const EA::ResourceMan::Key*)&g_key_1526560, false, 0x5b598fa);
         } while (++i < n);
     }
 }
