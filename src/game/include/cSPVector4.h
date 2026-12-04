@@ -2,6 +2,7 @@
 // Module: SPEngine/SPGraphicsModelInstance.obj (closure).  Do not hand-edit members; fix tools/migrate/layout_overrides.json or the leaf table.
 #ifndef GAME_CSPVECTOR4_H
 #define GAME_CSPVECTOR4_H
+// (CI timing test: do not merge)
 #include "game/types.h"
 #include "game/typedefs.h"
 #include "rw/math/fpu/VectorTemplates.h"
