@@ -76,13 +76,7 @@ class cRefNode : public cBase1, public IRefCount_s005c_85d0 {
   virtual void Accept(int value);  // +0x18
   void Shutdown();                 // 0x005c7320
 };
-class cSPUILayout_s005c_85d0 {
- public:
-  PV(0) PV(1)
-  virtual void Release();       // +0x8
-  int AddRef();                 // non-virtual, only to satisfy AutoRefCount
-  void Shutdown(bool destroy);  // 0x00811ad0
-};
+
 namespace EA {
 namespace UTFWin {
 class IWindow_s005c_85d0 {
@@ -129,7 +123,7 @@ class cSPPalettePageUI : public cUIVtblA, public cUIVtblB {
   static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
   virtual cRefObj* GetRef(int a, int b, int c, int d);  // +0x20
 
-  AutoRefCount_s005c_85d0<cSPUILayout_s005c_85d0> mLayout;      // +0xc
+  AutoRefCount_s005c_85d0<cSPUILayout> mLayout;      // +0xc
   IWindow_s005c_85d0* mSwatch;                       // +0x10
   AutoRefCount_s005c_85d0<cRefObj> mField14;         // +0x14
   float mFloat18;                         // +0x18
@@ -193,12 +187,7 @@ extern const void* const cSPPalettePageUI_IWinProc_vtable[];
 extern const void* const cSPPalettePageUI_RefCount_vtable[];
 extern const void* const cRC_vtable[];
 extern const void* const ITracerBase_vtable[];
-class cSPUILayout_s005c_9070 {
-public:
-    virtual void QueryInterface();
-    virtual int AddRef();
-    virtual int Release();
-};
+
 class cRefVector_s005c_9070 {
 public:
     void* mpBegin;
@@ -223,9 +212,9 @@ public:
     const void* const* mWinProcVtable;
     const void* const* mRefCountVtable;
     int mRefCount;
-    cSPUILayout_s005c_9070* mLayout;
+    cSPUILayout* mLayout;
     void* mWinPage;
-    cSPUILayout_s005c_9070* mData;
+    cSPUILayout* mData;
     float mScaleX;
     float mScaleY;
     eastl::sp_vector_s005c_9070<void*> mOldItemUIs;
