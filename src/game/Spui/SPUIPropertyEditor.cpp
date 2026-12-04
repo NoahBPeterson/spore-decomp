@@ -1023,8 +1023,6 @@ void SP::cPropertyUI::ModifyVec3(EA::UTFWin::IWindow* window, bool bArray)
   ReloadPropResource();
 }
 
-inline cSPVector4::cSPVector4() {}
-inline cSPColorRGB::cSPColorRGB() {}
 inline cSPColorRGBA::cSPColorRGBA() {}
 
 // @ 0x0081fd70
