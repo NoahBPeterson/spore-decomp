@@ -364,6 +364,9 @@ namespace nSPCreatureAnim {
 uint32_t GetEventDataAs32Bits(int eventType, void* dataPtr, int isFloat, int flag,
                               creature_instance_data* creature, uint32_t index,
                               float defaultValue, void* evalCtx);           // 0x009a5860
+uint32_t GetEventDataAs32Bits(int eventType, void* dataPtr, int isFloat, int flag,
+                              creature_instance_data* creature, uint32_t index,
+                              uint32_t defaultValue, void* evalCtx);        // 0x009a5860
 float    GetEventDataAsFloat(int eventType, void* dataPtr, int flag,
                              creature_instance_data* creature, uint32_t index,
                              float defaultValue, void* evalCtx);            // 0x009a59a0
@@ -383,7 +386,7 @@ bool     ComputeEventLocationState(char randomize, uint32_t eventType, uint32_t 
 
 nSPCreatureAnim::creature_effect* AllocateCreatureEffect(
     nSPCreatureAnim::creature_instance_data* creature, uint32_t key, int a, int b); // 0x009cb300
-void RefreshEffectWorldState(nSPCreatureAnim::creature_effect* effect);             // 0x009c8900
+void __fastcall RefreshEffectWorldState(nSPCreatureAnim::creature_effect* effect);  // 0x009c8900
 void AssignCreatureRef(EA::AutoRefCount<nSPCreatureAnim::creature_instance_data>& ref,
                        nSPCreatureAnim::creature_instance_data* object);            // 0x0099cab0
 void HitCreatureBody(nSPCreatureAnim::creature_instance_data* creature, uint32_t bodyId,
@@ -409,9 +412,23 @@ void  OutletFloat(void* atom, float f);                                         
 void  OutletSymbol(void* atom, EA::Audio::Eapd::t_symbol name);                     // 0x00a49590
 SymbolManager* GetSymbolManager();                                                  // 0x00a67cc0
 
+// Retail layout view for nSPCreatureAnim::creature_instance_data fields shifted
+// relative to the dev-PDB header (EventCondition4CC at +0x2a8, Effects at +0x17a0).
+struct RetailCreatureInstanceView {
+    uint8_t       mHead[0x2a8];
+    unsigned long mEventCondition4CC;  // +0x2a8 retail (dev +0x220)
+    uint8_t       mMid[0x17a0 - 0x2ac];
+    EapdHashTable mEffects;            // +0x17a0 retail (dev +0x2fc4)
+};
+
 static inline EapdHashTable* GetCreatureEffectsTable(nSPCreatureAnim::creature_instance_data* creature)
 {
-    return reinterpret_cast<EapdHashTable*>(creature->Effects);
+    return &reinterpret_cast<RetailCreatureInstanceView*>(creature)->mEffects;
+}
+
+static inline unsigned long GetCreatureEventCondition4CC(const nSPCreatureAnim::creature_instance_data* creature)
+{
+    return reinterpret_cast<const RetailCreatureInstanceView*>(creature)->mEventCondition4CC;
 }
 
 // @ 0x009a6dd0
@@ -871,6 +888,16 @@ void DispatchCreatureEvent(void* manager, nSPCreatureAnim::creature_instance_dat
     }
 }
 
+static inline uint32_t FloatAsBits(float f)
+{
+    return *reinterpret_cast<uint32_t*>(&f);
+}
+
+static inline float BitsAsFloat(uint32_t u)
+{
+    return *reinterpret_cast<float*>(&u);
+}
+
 // @ 0x009a7d90
 void ProcessEventList(creature_event_data* eventData, int count, void* manager,
                       nSPCreatureAnim::creature_instance_data* owner, int bodyFlags, int boneFilter,
@@ -878,50 +905,54 @@ void ProcessEventList(creature_event_data* eventData, int count, void* manager,
                       int skipFlag, uint32_t eventMask, float currentTime, void* evalCtx)
 {
     bool matchedCondition = false;
-    for (int remaining = count; remaining > 0; --remaining, ++eventData) {
-        if (skipFlag != 0 && (eventData->mEventType & 8) != 0)
-            continue;
-        if ((eventData->mEventType & 0x1000000) != 0 &&
-            CheckCreatureCondition(owner->static_data.get(), eventData->mCondArgA, eventData->mCondArgB) == 0)
-            continue;
+    if (static_cast<uint32_t>(count) > 0) {
+        uint32_t remaining = static_cast<uint32_t>(count);
+        do {
+            if (skipFlag == 0 || (eventData->mEventType & 8) == 0) {
+                if ((eventData->mEventType & 0x1000000) == 0 ||
+                    CheckCreatureCondition(owner->static_data.get(), eventData->mCondArgA, eventData->mCondArgB) != 0) {
+                    uint32_t remainingBits = eventData->mEventType;
+                    uint32_t packedType = 0;
+                    uint32_t mask = 0x20007;
+                    uint32_t outBit = 1;
+                    while (remainingBits != 0 && mask != 0) {
+                        uint32_t nextMask = (mask - 1) & mask;
+                        uint32_t bit = nextMask ^ mask;
+                        packedType |= ((bit & remainingBits) != 0) ? outBit : 0;
+                        remainingBits &= ~bit;
+                        outBit <<= 1;
+                        mask = nextMask;
+                    }
 
-        uint32_t remainingBits = eventData->mEventType;
-        uint8_t packedType = 0;
-        uint8_t outBit = 1;
-        uint32_t mask = 0x20007;
-        while (remainingBits != 0 && mask != 0) {
-            uint32_t nextMask = (mask - 1) & mask;
-            uint32_t bit = nextMask ^ mask;
-            if ((bit & remainingBits) != 0)
-                packedType |= outBit;
-            remainingBits &= ~bit;
-            outBit <<= 1;
-            mask = nextMask;
-        }
-
-        if (currentTime < eventData->mEventTime || (eventMask & (1u << (packedType & 0x1f))) != 0) {
-            uint32_t condId = eventData->mConditionId;
-            if (condId != 0) {
-                if (condId == owner->EventCondition4CC) {
-                    matchedCondition = true;
-                } else if (condId != 0xffffffff || owner->EventCondition4CC == 0 || matchedCondition) {
-                    continue;
+                    if (currentTime < eventData->mEventTime || (eventMask & (1u << packedType)) != 0) {
+                        bool condOk = true;
+                        uint32_t condId = eventData->mConditionId;
+                        if (condId != 0) {
+                            if (condId == GetCreatureEventCondition4CC(owner)) {
+                                matchedCondition = true;
+                            } else if (condId != 0xffffffff || GetCreatureEventCondition4CC(owner) == 0 || matchedCondition) {
+                                condOk = false;
+                            }
+                        }
+                        if (condOk) {
+                            bool probOk = true;
+                            if ((eventData->mEventType & 0x2000000) != 0) {
+                                uint32_t probBits = nSPCreatureAnim::GetEventDataAs32Bits(
+                                    eventData->mEventType, &eventData->mField4c, 1, 0, owner, 0,
+                                    FloatAsBits(1.0f), evalCtx);
+                                if (gCreatureEventRandom.GenerateDouble() > BitsAsFloat(probBits))
+                                    probOk = false;
+                            }
+                            if (probOk) {
+                                DispatchCreatureEvent(manager, owner, bodyFlags, boneFilter, trackSlot,
+                                                      contextIndex, effectKey, eventData, evalCtx);
+                            }
+                        }
+                    }
                 }
             }
-            if ((eventData->mEventType & 0x2000000) != 0) {
-                union {
-                    uint32_t bits;
-                    float    value;
-                } probability;
-                probability.bits = nSPCreatureAnim::GetEventDataAs32Bits(
-                    eventData->mEventType, &eventData->mField4c, 1, 0, owner, 0, 1.0f, evalCtx);
-                double roll = gCreatureEventRandom.GenerateDouble();
-                if (probability.value < roll)
-                    continue;
-            }
-            DispatchCreatureEvent(manager, owner, bodyFlags, boneFilter, trackSlot,
-                                  contextIndex, effectKey, eventData, evalCtx);
-        }
+            ++eventData;
+        } while (--remaining != 0);
     }
 }
 
@@ -965,19 +996,35 @@ void EvaluateAnimEvents(void* manager, nSPCreatureAnim::creature_instance_data* 
     }
 }
 
+// Retail layout view for nSPCreatureAnim::creature_effect (0xac bytes vs dev 0xb8;
+// local_rot is a 0x10-byte quaternion in retail, placing EventTypeAndFlags at +0x34).
+struct RetailCreatureEffectView {
+    unsigned long        key;               // +0x00
+    unsigned long        id;                // +0x04
+    unsigned long        bidx;              // +0x08
+    checkerlib::vector_3 local_pos;         // +0x0c
+    float                local_rot[4];      // +0x18
+    bool                 allow_dupes;       // +0x28
+    bool                 scale_with_creature; // +0x29
+    float                scale;             // +0x2c
+    bool                 event_info_valid;  // +0x30
+    unsigned long        EventTypeAndFlags; // +0x34 retail (dev +0x40)
+};
+
 // @ 0x009a80e0
 void RefreshCreatureEffects(CreatureEffectContext* ctx)
 {
     if (ctx->mpCreature != 0) {
+        uint32_t key = ctx->mEffectKey;
+        HashRange range = GetCreatureEffectsTable(ctx->mpCreature)->equal_range(key);
         EapdHashTable* table = GetCreatureEffectsTable(ctx->mpCreature);
-        HashRange range = table->equal_range(ctx->mEffectKey);
-        HashIter it = range.first;
-        if (it.mpNode != table->mpBucketArray[table->mnBucketCount]) {
+        if (range.first.mpNode != table->mpBucketArray[table->mnBucketCount]) {
+            HashIter it = range.first;
             HashNode* lastNode = range.second.mpNode;
             for (; it.mpNode != lastNode; ++it) {
                 nSPCreatureAnim::creature_effect* effect =
                     static_cast<nSPCreatureAnim::creature_effect*>(it.mpNode->mValue);
-                if ((effect->EventTypeAndFlags & 0x800020) == 0)
+                if ((reinterpret_cast<RetailCreatureEffectView*>(effect)->EventTypeAndFlags & 0x800020) == 0)
                     RefreshEffectWorldState(effect);
             }
         }
