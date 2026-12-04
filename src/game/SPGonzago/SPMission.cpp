@@ -1270,22 +1270,14 @@ struct cVec {
 };
 static inline void AppendBanner(cVec<EA::AutoRefCount<cGameData> >& entries, cGameData* object)
 {
-    // The temporary is released by hand after the insert (retail reloads it from the stack slot), so it is a bare
-    // pointer in the layout of EA::AutoRefCount rather than a destructing object.
-    struct { cGameData* mpObject; } value;
-    value.mpObject = object;
-    if (object)
-        object->AddRef();
+    EA::AutoRefCount<cGameData> value(object);
     if (entries.mpEnd < entries.mpCapacity) {
         EA::AutoRefCount<cGameData>* slot = entries.mpEnd++;
         if (slot)
             new (slot) EA::AutoRefCount<cGameData>(object);
     } else {
-        entries.DoInsertValue(entries.mpEnd, *static_cast<EA::AutoRefCount<cGameData>*>(static_cast<void*>(&value)));
-        object = value.mpObject;
+        entries.DoInsertValue(entries.mpEnd, value);
     }
-    if (object)
-        object->Release();
 }
 struct cPlanet_s00c4_a850 {
     char     mPad000[0x13c];                                // +0x000

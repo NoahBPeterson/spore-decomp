@@ -463,9 +463,9 @@ struct FixedRuleVector : public RuleVec {
 struct ResourceTableOps : public eastl::fixed_vector<EA::AutoRefCount<EA::COM::IUnknown32>, 127, true> {
     void InitInPlace()
     {
-        mpPoolBegin = mBuffer;
-        mpEnd = mBuffer;
-        mpBegin = mBuffer;
+        mpPoolBegin = GetBuffer();
+        mpEnd = GetBuffer();
+        mpBegin = GetBuffer();
         mpCapacity = mpBegin + 127;
     }
     void Grow(EA::AutoRefCount<EA::COM::IUnknown32>* pEnd, EA::COM::IUnknown32** pOut);  // 0x00962210
