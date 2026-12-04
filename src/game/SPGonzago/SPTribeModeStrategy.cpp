@@ -9,6 +9,7 @@ extern "C" char g_14774c4[];
 extern "C" char g_1667bac[];
 extern "C" char g_1667bae[];
 
+#include "EA/ResourceMan/Key.h"
 #include "game/types.h"
 #include "SP/cString.h"
 #include "SP/cCommunity.h"
@@ -3649,14 +3650,9 @@ extern "C" cAimSource*  GetAimSource();     // 0x00b3d240
 extern "C" unsigned char g_0157f174[];
 extern "C" unsigned char g_0157f184[];
 namespace Simulator {
-struct ResourceKey_s00cd_6980 {
-    uint32_t instanceID;
-    uint32_t typeID;
-    uint32_t groupID;
-};
 }
 namespace Simulator {
-extern ResourceKey_s00cd_6980 g_hintKeys[3];                            // 0x0157f138 (12 bytes each)
+extern EA::ResourceMan::Key g_hintKeys[3];                            // 0x0157f138 (12 bytes each)
 }
 namespace Simulator {
 extern const float g_hintOffset;                             // 0x013eb1bc
@@ -3704,7 +3700,7 @@ struct cMissionMgr_s00cd6980 {
 }
 namespace Simulator {
 struct cHintManager_s00cd6980 {
-    void __thiscall ShowHint(ResourceKey_s00cd_6980 key, void* handler, int a,
+    void __thiscall ShowHint(EA::ResourceMan::Key key, void* handler, int a,
                              float x, float y, float z, int b, int c); // 0x0067aaf0
 };
 }
