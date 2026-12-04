@@ -23,6 +23,20 @@
 #include "rw/core/arena/Arena.h"
 #include "rw/core/arena/ArenaExportedObject.h"
 
+inline rw::Resource::Resource(void* const& p) {
+    for (int i = 0; i < 4; ++i) m_baseResources[i] = 0;
+    m_baseResources[0] = p;
+}
+inline rw::BaseResourceDescriptor::BaseResourceDescriptor(unsigned int sz, unsigned int align)
+    : m_size(sz), m_alignment(align) {}
+inline rw::ResourceDescriptor::ResourceDescriptor(rw::BaseResourceDescriptorType<0> const& mem) {
+    m_baseResourceDescriptors[0] = mem;
+}
+inline rw::core::arena::ArenaExportedObject::ArenaExportedObject()
+    : typeId(0), ptr(0), resource(0), resourceDescriptor(static_cast<const rw::BaseResourceDescriptorType<0>&>(rw::BaseResourceDescriptor(0, 1))) {}
+inline rw::core::arena::ArenaExportedObject::~ArenaExportedObject() {}
+
+
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma intrinsic(_InterlockedIncrement)
@@ -94,7 +108,7 @@ extern "C" char     GetPropertyAsFloatArray(void* obj, int key, int* count, floa
 extern "C" char     GetPropertyAsIntArray(void* obj, int key, int* count, void** out);    // 0x006a07d0
 extern "C" void*    MakeKDTreeFromMesh(void* a, int b, int c, int d, void* e);            // 0x0072d5a0
 extern "C" void*    CreateKDTreeForeign(void* a, void* b);                                // 0x00762250
-extern "C" unsigned RegisterKDTreeAsset(void* a, void* b, void* c, int d,
+unsigned RegisterKDTreeAsset(void* a, void* b, void* c, int d,
                                         void* e, int f, const char* g);                   // 0x006c24b0
 extern "C" char     SetCachingType(int a, void* b);                                       // 0x006ac040
 extern "C" void     __stdcall eh_vec_ctor_kd(void* p, unsigned sz, int n, void* ctor, void* dtor); // 0x011e0b85
@@ -117,8 +131,8 @@ bool RegisterResourceKey(const Key* k, void* res);                              
 bool GetRwModelAsGameMeshesNoCache(void* obj);                                       // 0x00757d20
 void* CreateCPUBlendModel(void* obj);                                                // 0x00759280
 bool TryGetUIntProperty(cPropertyList* list, uint32_t propId, int* out);             // 0x00410370
-float* VariantGetFloat(Variant* v);                                                  // 0x0041ea70
-void** GetPropertyListOutPtr(cPropertyList** p);                                     // 0x0041d870
+struct VariantFloatView { float* GetFloat(); // 0x0041ea70
+};
 
 bool CreateModelInstanceFromKey(const Key* k, cModelInstance** out, uint32_t flags); // 0x00754960
 bool RegisterModelResource(void* self, uint32_t id, uint32_t instance);              // 0x00754310
@@ -296,7 +310,8 @@ struct PropertyListPtr {
     cPropertyList* mpObject;
     PropertyListPtr() : mpObject(0) {}
     ~PropertyListPtr() { if (mpObject) mpObject->Release(); }
-    cPropertyList** Out() { return (cPropertyList**)GetPropertyListOutPtr(&mpObject); }
+    cPropertyList** OutImpl(); // 0x0041d870
+    cPropertyList** Out() { return OutImpl(); }
     cPropertyList** AsPointer() {
         if (mpObject) {
             cPropertyList* const pTemp = mpObject;
@@ -425,8 +440,7 @@ struct OwnedVec {
     void push_back(const RcPtr& p);         // 0x004e0e80
 };
 
-struct VecAbility : SimpleAbility {
-    OwnedVec mVec;
+struct VecAbility : SimpleAbility, OwnedVec {
     static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
 };
 
@@ -434,13 +448,15 @@ struct Item8 { uint32_t a, b; };
 struct ItemVec {
     Item8* mpBegin; Item8* mpEnd; Item8* mpCap; EastlAllocTag a;
     int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline Item8& operator[](unsigned i) { StackPadN<2>(); return mpBegin[i]; }
 };
 
 struct ItemVecVec {
     ItemVec* mpBegin; ItemVec* mpEnd; ItemVec* mpCap; EastlAllocTag a;
     ItemVecVec(const EmptyTag&); // 0x00540470
     ~ItemVecVec();               // 0x00432de0
-    int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline ItemVec& operator[](unsigned i) { return mpBegin[i]; }
+    __forceinline int size() const { StackPadN<2>(); return (int)(mpEnd - mpBegin); }
 };
 
 struct HandleRef { uint32_t v; };
@@ -449,11 +465,13 @@ struct HandleVec {
     HandleVec(const EmptyTag& = EmptyTag()); // 0x00540470
     ~HandleVec();                            // 0x0041eb80
     void push_back(const Item8& v);          // 0x0041ef20
-    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-    HandleRef& back() { return mpBegin[size() - 1]; }
+    __forceinline unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    __forceinline HandleRef& operator[](unsigned i) { return mpBegin[i]; }
+    __forceinline HandleRef& back() { unsigned n = size(); HandleRef& r = (*this)[n - 1]; return r; }
 };
 
 void RegisterHandle(HandleRef h, uint32_t id); // 0x00756280
+static __forceinline void CallRegisterHandle(HandleRef& r, uint32_t id) { HandleRef copy = r; RegisterHandle(copy, id); }
 struct AbilityBuilder {
     void Collect(uint32_t instanceID, ItemVecVec& out); // 0x007a0ee0
 };
@@ -523,6 +541,8 @@ struct CountedRecord {
 struct KDTreeForeign {
     virtual void kv0();
     virtual void kv1();
+    char mPad[0x48];
+    KDTreeForeign(void* desc, int flag); // 0x00762250
 };
 
 class ModelSlotHelper {
@@ -568,7 +588,9 @@ struct ModelResourcePtr {
     explicit ModelResourcePtr(ModelResource* q) : p(q) { if (p) p->rc++; }
     ~ModelResourcePtr() {
         if (p) {
-            if (--p->rc == 0) {
+            int n = p->rc;
+            p->rc = n + -1;
+            if (n + -1 == 0) {
                 p->rc = 1;
                 p->Destroy(1);
             }
@@ -585,10 +607,8 @@ struct ModelPreloadState {
 };
 
 struct CreateModelInstanceJob {
-    Key mKey;       // +0x00..+0x0b
-    uint32_t m0c;
-    uint32_t m10;
-    uint32_t m14;
+    uint32_t m00, m04, m08;
+    Key mKey;       // +0x0c..+0x17
     uint32_t m18;
     void* mProvider; // +0x1c
     void* mLoaded;   // +0x20
@@ -1350,38 +1370,42 @@ void BuildMaterials(MaterialList* pList, uint32_t instanceID, GroupKey baseKey)
     }
 }
 
+
+static __forceinline void ReadRadiusProp(PropertyListPtr& pProps, uint32_t propId, float& radius) {
+    cPropertyList* pList = pProps.mpObject;
+    const Variant* pValue;
+    if (pList && pList->GetProperty(propId, &pValue) && pValue->mTypeId == 0xd)
+        radius = *((VariantFloatView*)pValue)->GetFloat();
+}
+
 // @ 0x00430900
 void BuildAbility(void* pOut, uint32_t instanceID, uint32_t propInstance, uint32_t propGroup, uint32_t p5, uint32_t p6, uint32_t p7, uint32_t p8)
 {
-    float radius = 25.0f;
+    float rad = 25.0f;
     PropertyListPtr pProps;
     if (PropManager::GetImpl()->GetPropertyList(propInstance, propGroup, pProps.Out())) {
-        cPropertyList* pList = pProps.mpObject;
-        Variant* pValue;
-        if (pList && pList->GetProperty(0xf9efb9, &pValue) && pValue->mTypeId == Variant::kTypeFloat)
-            radius = *VariantGetFloat(pValue);
+        ReadRadiusProp(pProps, 0xf9efb9, rad);
     }
-    float r = radius - radius / 5.0f;
-    HandleVec refs((EmptyTag()));
-    float data[4];
-    data[0] = 0.0f;
-    data[1] = 2.0f;
-    data[2] = 1.2f * r;
-    data[3] = r * r;
+    float total = rad - rad / 5.0f;
+    HandleVec handleVec((EmptyTag()));
+    float list[4];
+    list[0] = 0.0f;
+    list[1] = 2.0f;
+    list[2] = 1.2f * total;
+    list[3] = total * total;
     VecAbility* pAbility = new ("App", 0, 0, 0, 0) VecAbility;
-    {
-        RcPtr rc(CreateRcObject(0, 1, data, 4));
-        pAbility->mVec.push_back(rc);
-    }
-    ItemVecVec items((EmptyTag()));
-    ((AbilityBuilder*)pAbility)->Collect(instanceID, items);
-    for (unsigned i = 0, n = (unsigned)items.size(); i < n; ++i) {
-        for (unsigned j = 0, m = (unsigned)items.mpBegin[i].size(); j < m; ++j) {
-            refs.push_back(items.mpBegin[i].mpBegin[j]);
-            RegisterHandle(refs.back(), 0x407dfddb);
+    pAbility->push_back(RcPtr(CreateRcObject(0, 1, list, 4)));
+    ItemVecVec arr((EmptyTag()));
+    ((AbilityBuilder*)pAbility)->Collect(instanceID, arr);
+    unsigned outer, nItems, j, itemVec;
+    for (outer = 0, nItems = (unsigned)arr.size(); outer < nItems; ++outer) {
+        for (j = 0, itemVec = (unsigned)arr[outer].size(); j < itemVec; ++j) {
+            handleVec.push_back(arr[outer][j]);
+            CallRegisterHandle(handleVec.back(), 0x407dfddb);
         }
     }
-    FinishBuild(pOut, &refs, propInstance, p5, p6, 0, 0, 0, 0, p8, 0, p7);
+    FinishBuild(pOut, &handleVec, propInstance, p5, p6, 0, 0, 0, 0, p8, 0, p7);
+    StackPadN<4>();
 }
 
 // @ 0x00430c20
@@ -1484,22 +1508,18 @@ void ReleaseCountedObject(CountedRecord* rec)
 // @ 0x00753fe0
 void BuildKDTreeResource(void** dst, void* src)
 {
-    char local[0x44];
-    eh_vec_ctor_kd(local + 0x18, 8, 4, (void*)BaseResourceDescriptor_ctor, (void*)ReadText_dtor);
+    ArenaExportedObject local;
 
-    if (MakeKDTreeFromMesh(src, 0, 0, 0x10, local) != 0) {
-        void* mem = operator new(0x4c, "Graphics", 0, 0, 0, 0);
-        KDTreeForeign* kd = mem ? (KDTreeForeign*)CreateKDTreeForeign(mem, local) : 0;
-        if (kd != 0)
-            ((IRefCount*)kd)->AddRef();
+    if (MakeKDTreeFromMesh(src, 0, 0, 0x10, &local) != 0) {
+        struct KDRef {
+            KDTreeForeign* p;
+            KDRef(KDTreeForeign* q) : p(q) { if (p) ((IRefCount*)p)->AddRef(); }
+            ~KDRef() { if (p) ((IRefCount*)p)->Release(); }
+        } kd(new ("Graphics", 0, 0, 0, 0) KDTreeForeign(&local, 0));
 
-        RegisterKDTreeAsset(dst, kd, local, 1, local, 1, "RenderAsset/KDTree");
+        RegisterKDTreeAsset(dst, kd.p, &local, 1, &local, 1, "RenderAsset/KDTree");
         SetCachingType(2, *dst);
-        if (kd != 0)
-            ((IRefCount*)kd)->Release();
     }
-
-    eh_vec_dtor_kd(local + 0x18, 8, 4, (void*)ReadText_dtor);
 }
 
 // @ 0x00754110
@@ -1694,17 +1714,16 @@ bool UnregisterModelById(uint32_t id, uint32_t instance)
 // @ 0x00754770
 bool CreateModelInstanceJob::CreateJob(void* out)
 {
-    if (mProvider && !mLoaded) {
+    void* provider = mProvider;
+    if (provider && !mLoaded) {
         AutoRef* r = (AutoRef*)&mLoaded;
         r->reset();
-        vc1(mProvider, 0x14, (int)&mLoaded);
+        vc1(provider, 0x14, (int)&mLoaded);
     }
     if (!mLoaded) return false;
     ModelResourcePtr res(new ("Graphics", 0, 0, 0, 0) ModelResource());
-    bool ok;
     if (mKey.mType == 0xe6bce5) {
         res.p->Attach(mLoaded);
-        ok = BuildPartModelJob(out, res.p);
     } else if (mKey.mType == 0x2f4e681b) {
         void* obj = mLoaded;
         if (!(m18 & 1) && GetRwModelAsGameMeshesNoCache(obj)) {
@@ -1715,16 +1734,14 @@ bool CreateModelInstanceJob::CreateJob(void* out)
             SetCachingType(2, obj);
             SetCachingType(4, x);
             res.p->Attach(x);
-            ok = BuildPartModelJob(out, res.p);
         } else {
             SetCachingType(4, obj);
             if (!res.p->Load(obj)) return false;
-            ok = BuildPartModelJob(out, res.p);
         }
     } else {
         return false;
     }
-    return ok;
+    return BuildPartModelJob(out, res.p);
 }
 
 // @ 0x00754960
