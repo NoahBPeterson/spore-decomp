@@ -12,6 +12,8 @@
 #include "SP/cSPEditorComplexityMeter.h"
 #include "SP/cSPEditorEconomy.h"
 #include "cSPUILayout.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/UTFWin/IWindow.h"
 #include "cSPVerbIconRollover.h"
 #include "SP/cString.h"
 
@@ -94,19 +96,7 @@ public:
     PV(0)                                          // 0x00
     virtual void SetPercent(float pct);            // 0x04
 };
-class cSPUILayout_s005a_6e60 {
-public:
-    PV(0)                                          // 0x00
-    virtual void AddRef();                         // 0x04
-    virtual void Release();                        // 0x08
-    bool Init(const void* key, bool a, int b);     // @ 0x008120d0
-    bool SetParentWin(void* parent, bool a, int b);// @ 0x008121b0
-    void* FindWindowByID(int id, int a);           // @ 0x008105b0
-};
-class cConnectionDialog : public cSPUILayout_s005a_6e60 {
-public:
-    cConnectionDialog* ctor();                     // @ 0x00810000 (returns this)
-};
+
 class cSPVerbIconRollover_s005a_6e60 {
 public:
     virtual void AddRef();                         // 0x00
@@ -236,7 +226,7 @@ SP::cSPEditorComplexityMeter_s005a_6e60::~cSPEditorComplexityMeter_s005a_6e60()
     if (f14 != 0)
         f14->Release();
     if (f10 != 0)
-        ((cSPUILayout_s005a_6e60*)f10)->Release();
+        ((cSPUILayout*)f10)->Release();
 }
 
 // @ 0x005a6fc0
@@ -255,29 +245,26 @@ void SP::cSPEditorComplexityMeter_s005a_6e60::Init(void* parentWin, void* src)
         }
     }
 
-    cConnectionDialog* dlg = (cConnectionDialog*)operator new(0x18, "Editor", 0, 0, 0, 0);
-    if (dlg != 0)
-        dlg = dlg->ctor();
-    cSPUILayout_s005a_6e60* layout = dlg;
+    cSPUILayout* layout = new ("Editor", 0, 0, 0, 0) cSPUILayout();
 
     // mWinComplexityMeter.mpObject = layout
-    if (layout != (cSPUILayout_s005a_6e60*)f10) {
+    if (layout != (cSPUILayout*)f10) {
         if (layout != 0)
             layout->AddRef();
-        cSPUILayout_s005a_6e60* old = (cSPUILayout_s005a_6e60*)f10;
+        cSPUILayout* old = (cSPUILayout*)f10;
         f10 = layout;
         if (old != 0)
             old->Release();
     }
 
-    struct Key { uint32_t a, b, c; } key;
-    key.a = 0x2793d3e9;
-    key.b = 0x0510a95b;
-    key.c = 0x40464100;
-    ((cSPUILayout_s005a_6e60*)f10)->Init(&key, true, 0x5b598fa);
-    ((cSPUILayout_s005a_6e60*)f10)->SetParentWin(parentWin, true, 0x5b598fa);
+    EA::ResourceMan::Key key;
+    key.mInstance = 0x2793d3e9;
+    key.mType = 0x0510a95b;
+    key.mGroup = 0x40464100;
+    ((cSPUILayout*)f10)->Init(key, true, 0x5b598fa);
+    ((cSPUILayout*)f10)->SetParentWin((EA::UTFWin::IWindow*)parentWin, true, 0x5b598fa);
 
-    IWindow_s005a_6e60* w1 = (IWindow_s005a_6e60*)((cSPUILayout_s005a_6e60*)f10)->FindWindowByID(0x330c1ca5, 1);
+    IWindow_s005a_6e60* w1 = (IWindow_s005a_6e60*)((cSPUILayout*)f10)->FindWindowByID(0x330c1ca5, 1);
     if (w1 != f1c) {
         if (w1 != 0)
             w1->AddRef();
@@ -289,7 +276,7 @@ void SP::cSPEditorComplexityMeter_s005a_6e60::Init(void* parentWin, void* src)
     if (f1c != 0)
         f1c->SetVisible(1, 1);
 
-    IWindow_s005a_6e60* w2 = (IWindow_s005a_6e60*)((cSPUILayout_s005a_6e60*)f10)->FindWindowByID(0x530c12d0, 1);
+    IWindow_s005a_6e60* w2 = (IWindow_s005a_6e60*)((cSPUILayout*)f10)->FindWindowByID(0x530c12d0, 1);
     if (w2 != f14) {
         if (w2 != 0)
             w2->AddRef();
@@ -299,7 +286,7 @@ void SP::cSPEditorComplexityMeter_s005a_6e60::Init(void* parentWin, void* src)
             old->Release();
     }
 
-    IWindow_s005a_6e60* w3 = (IWindow_s005a_6e60*)((cSPUILayout_s005a_6e60*)f10)->FindWindowByID(0x5bad010, 1);
+    IWindow_s005a_6e60* w3 = (IWindow_s005a_6e60*)((cSPUILayout*)f10)->FindWindowByID(0x5bad010, 1);
     if (w3 != f18) {
         if (w3 != 0)
             w3->AddRef();
