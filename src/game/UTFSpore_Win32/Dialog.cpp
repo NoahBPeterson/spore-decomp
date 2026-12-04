@@ -47,6 +47,14 @@ struct RectF {
     float Height() const { return y2 - y1; }
 };
 
+struct Point2F {
+    float x;
+    float y;
+    Point2F() {}
+    Point2F(float x_, float y_) : x(x_), y(y_) {}
+    Point2F(const Point2F& other) : x(other.x), y(other.y) {}
+};
+
 struct Vec2 {
     float x, y;
     Vec2() {}
@@ -100,6 +108,12 @@ struct IDialogWindowMgr {
     virtual void  SetCapture2(int, IDialogWindow*);   // +0x5c
 };
 
+struct IDialogWindowMgrCursor {
+    PV(0); PV(1); PV(2); PV(3); PV(4); PV(5); PV(6); PV(7);
+    PV(8); PV(9); PV(10); PV(11); PV(12); PV(13); PV(14);
+    virtual Point2F GetCursorLocation();              // +0x3c
+};
+
 struct WindowIterator {
     void* mpNode;  // +0x00
     void* mpNode2; // +0x04
@@ -129,7 +143,7 @@ struct IDialogWindow {
     virtual int  Invalidate();                        // +0x90  slot 36
     PV(37); PV(38); PV(39); PV(40); PV(41); PV(42); PV(43); PV(44); PV(45); PV(46); PV(47);
     PV(48);
-    virtual void DrawPoint(const RectF* pRect);       // +0xc4  slot 49
+    virtual Point2F ScreenToWindowPt(Point2F pt);     // +0xc4  slot 49
     PV(50);
     virtual WindowIterator ChildBegin();              // +0xcc  slot 51
     virtual WindowIterator ChildEnd();                // +0xd0  slot 52
@@ -141,6 +155,11 @@ struct IDialogWindow {
     virtual void UpdateWindow(void* local);           // +0x114 slot 69
 
     void WinSetFlag(uint32_t flag, int value);        // 0x00961760
+};
+
+struct DialogParentWindow {
+    void* mPrimaryVtbl;
+    IDialogWindow mIWindow;
 };
 
 // Local IDrawable view: EA/UTFWin/IDrawable.h declares IStdDrawable slots 4-7 instead of IDrawable's.
@@ -201,6 +220,7 @@ namespace UTFWinControls {
 
 using UTFWin::Batch2D;
 using UTFWin::DialogMessage;
+using UTFWin::DialogParentWindow;
 using UTFWin::DialogRenderContext;
 using UTFWin::ICompContainer;
 using UTFWin::IDialogDrawable;
@@ -382,8 +402,8 @@ public:
     void*            mNodeVtable;          // +0x08
     void*            mHeapVtable;          // +0x0c
     uint32_t         mWindowState[9];      // +0x10..+0x33
-    IDialogWindowMgr* mpWinMgr;            // +0x34
-    IDialogWindow*   mpWinParent;          // +0x38
+    IDialogWindowMgr*   mpWinMgr;          // +0x34
+    DialogParentWindow* mpWinParent;       // +0x38
     uint32_t         mChildList[17];       // +0x3c..+0x7f
     void*            mpOwner;              // +0x80
     void*            mpAltOwner;           // +0x84
@@ -732,148 +752,133 @@ void* DialogState::GetValue()
 }
 
 // @ 0x0096bdd0
-bool WinDialog::OnMouseMove(float, float b, float c)
+bool WinDialog::OnMouseMove(float a, float b, float c)
 {
-    IDialogWindow* pSelf = static_cast<IDialogWindow*>(this);
-    if (mpWinMgr->GetCapture2(1) == pSelf) {
+    if (mpWinMgr->GetCapture2(1) == static_cast<IDialogWindow*>(this)) {
         EA::RectF rect = mArea;
-        float pt[2];
-        mpWinMgr->GetCapture(pt);
-        mpWinParent->DrawPoint(&rect);
+        EA::Point2F pt = mpWinParent->mIWindow.ScreenToWindowPt(
+            reinterpret_cast<UTFWin::IDialogWindowMgrCursor*>(mpWinMgr)->GetCursorLocation());
 
-        float w = mArea.Width();
-        float h = mArea.Height();
         switch (mnSelectedComponent) {
-        case 0:
-            rect.x1 = pt[0] - mnCursorOffsetX;
-            rect.y1 = pt[1] - mnCursorOffsetY;
+        case kComponentClient:
+        case kComponentTitle: {
+            float w = mArea.Width();
+            float h = mArea.Height();
+            rect.x1 = pt.x - mnCursorOffsetX;
+            rect.y1 = pt.y - mnCursorOffsetY;
             rect.x2 = w + rect.x1;
             rect.y2 = h + rect.y1;
             break;
-        case 1: {
+        }
+        case kComponentLeft: {
             float right = rect.x2;
-            float l = pt[0] - mnCursorOffsetX;
+            float l = pt.x - mnCursorOffsetX;
             rect.x1 = l;
-            if (mfMaxH > right - l) rect.x1 = right - mfMaxH;
+            if (mfMinW > right - l)
+                rect.x1 = right - mfMinW;
             if (right - rect.x1 > mfMaxW)
                 rect.x1 = right - mfMaxW;
             break;
         }
-        case 2: {
-            float right = mnCursorOffsetX + pt[0];
-            rect.x2 = right;
-            if (mfMaxH > right - rect.x1)
-                rect.x2 = rect.x1 + mfMaxH;
+        case kComponentRight: {
+            rect.x2 = mnCursorOffsetX + pt.x;
+            if (mfMinW > rect.x2 - rect.x1)
+                rect.x2 = rect.x1 + mfMinW;
             if (rect.x2 - rect.x1 > mfMaxW)
                 rect.x2 = rect.x1 + mfMaxW;
             break;
         }
-        case 3: {
+        case kComponentTop: {
             float bottom = rect.y2;
-            float t = pt[1] - mnCursorOffsetY;
+            float t = pt.y - mnCursorOffsetY;
             rect.y1 = t;
-            if (mfMinH > bottom - t) rect.y1 = bottom - mfMinH;
-            if (bottom - rect.y1 > mfMinW)
-                rect.y1 = bottom - mfMinW;
+            if (mfMinH > bottom - t)
+                rect.y1 = bottom - mfMinH;
+            if (bottom - rect.y1 > mfMaxH)
+                rect.y1 = bottom - mfMaxH;
             break;
         }
-        case 4: {
-            float bottom = mnCursorOffsetY + pt[1];
-            rect.y2 = bottom;
-            if (mfMinH > bottom - rect.y1)
+        case kComponentBottom: {
+            rect.y2 = mnCursorOffsetY + pt.y;
+            if (mfMinH > rect.y2 - rect.y1)
                 rect.y2 = rect.y1 + mfMinH;
-            if (rect.y2 - rect.y1 > mfMinW)
-                rect.y2 = rect.y1 + mfMinW;
+            if (rect.y2 - rect.y1 > mfMaxH)
+                rect.y2 = rect.y1 + mfMaxH;
             break;
         }
-        case 5: {
+        case kComponentTopLeft: {
             float right = rect.x2;
-            float bottom = rect.y2;
-            float l = pt[0] - mnCursorOffsetX;
-            float t = pt[1] - mnCursorOffsetY;
-            rect.x1 = l;
-            if (mfMaxH > right - l) rect.x1 = right - mfMaxH;
-            rect.y1 = t;
-            if (mfMinH > bottom - t) rect.y1 = bottom - mfMinH;
-            if (right - rect.x1 > mfMaxW) {
-                rect.x1 = right - mfMaxW;
-                if (bottom - rect.y1 > mfMinW)
-                    rect.y1 = bottom - mfMinW;
-            }
-            break;
-        }
-        case 6: {
-            float right = mnCursorOffsetX + pt[0];
-            float t = pt[1] - mnCursorOffsetY;
-            rect.x2 = right;
-            rect.y1 = t;
-            if (mfMaxH > right - rect.x1)
-                rect.x2 = rect.x1 + mfMaxH;
-            if (mfMinH > rect.y2 - t)
+            rect.x1 = pt.x - mnCursorOffsetX;
+            rect.y1 = pt.y - mnCursorOffsetY;
+            if (mfMinW > right - rect.x1)
+                rect.x1 = right - mfMinW;
+            if (mfMinH > rect.y2 - rect.y1)
                 rect.y1 = rect.y2 - mfMinH;
-            if (rect.x2 - rect.x1 > mfMaxW) {
-                rect.x2 = rect.x1 + mfMaxW;
-                if (rect.y2 - rect.y1 > mfMinW)
-                    rect.y1 = rect.y2 - mfMinW;
-            }
-            break;
-        }
-        case 7: {
-            float right = rect.x2;
-            float bottom = mnCursorOffsetY + pt[1];
-            float l = pt[0] - mnCursorOffsetX;
-            rect.x1 = l;
-            rect.y2 = bottom;
-            if (mfMaxH > right - l) rect.x1 = right - mfMaxH;
-            if (mfMinH > bottom - rect.y1)
-                rect.y2 = rect.y1 + mfMinH;
-            if (right - rect.x1 <= mfMaxW) {
-                if (bottom - rect.y1 > mfMinW)
-                    rect.y2 = rect.y1 + mfMinW;
-            } else {
+            if (right - rect.x1 > mfMaxW)
                 rect.x1 = right - mfMaxW;
-                if (bottom - rect.y1 > mfMinW)
-                    rect.y2 = rect.y1 + mfMinW;
-            }
+            if (rect.y2 - rect.y1 > mfMaxH)
+                rect.y1 = rect.y2 - mfMaxH;
             break;
         }
-        case 8: {
-            float right = mnCursorOffsetX + pt[0];
-            float bottom = mnCursorOffsetY + pt[1];
-            rect.x2 = right;
-            rect.y2 = bottom;
-            if (mfMaxH > right - rect.x1)
-                rect.x2 = rect.x1 + mfMaxH;
-            if (mfMinH > bottom - rect.y1)
+        case kComponentTopRight: {
+            rect.x2 = mnCursorOffsetX + pt.x;
+            rect.y1 = pt.y - mnCursorOffsetY;
+            if (mfMinW > rect.x2 - rect.x1)
+                rect.x2 = rect.x1 + mfMinW;
+            if (mfMinH > rect.y2 - rect.y1)
+                rect.y1 = rect.y2 - mfMinH;
+            if (rect.x2 - rect.x1 > mfMaxW)
+                rect.x2 = rect.x1 + mfMaxW;
+            if (rect.y2 - rect.y1 > mfMaxH)
+                rect.y1 = rect.y2 - mfMaxH;
+            break;
+        }
+        case kComponentBottomLeft: {
+            float right = rect.x2;
+            rect.x1 = pt.x - mnCursorOffsetX;
+            rect.y2 = mnCursorOffsetY + pt.y;
+            if (mfMinW > right - rect.x1)
+                rect.x1 = right - mfMinW;
+            if (mfMinH > rect.y2 - rect.y1)
+                rect.y2 = rect.y1 + mfMinH;
+            if (right - rect.x1 > mfMaxW)
+                rect.x1 = right - mfMaxW;
+            if (rect.y2 - rect.y1 > mfMaxH)
+                rect.y2 = rect.y1 + mfMaxH;
+            break;
+        }
+        case kComponentBottomRight: {
+            rect.x2 = mnCursorOffsetX + pt.x;
+            rect.y2 = mnCursorOffsetY + pt.y;
+            if (mfMinW > rect.x2 - rect.x1)
+                rect.x2 = rect.x1 + mfMinW;
+            if (mfMinH > rect.y2 - rect.y1)
                 rect.y2 = rect.y1 + mfMinH;
             if (rect.x2 - rect.x1 > mfMaxW)
                 rect.x2 = rect.x1 + mfMaxW;
-            if (rect.y2 - rect.y1 > mfMinW)
-                rect.y2 = rect.y1 + mfMinW;
+            if (rect.y2 - rect.y1 > mfMaxH)
+                rect.y2 = rect.y1 + mfMaxH;
             break;
         }
-        case 9:
         default:
             break;
         }
-        pSelf->SetArea(rect);
+        static_cast<IDialogWindow*>(this)->SetArea(rect);
     } else {
-        int r = GetComponentAt(c, b);
-        int cmd;
+        int r = GetComponentAt(a, b);
         switch (r) {
-        case 2:
-        case 3: cmd = 0x1009; break;
         case 4:
-        case 5: cmd = 0x1008; break;
+        case 5: static_cast<IDialogWindow*>(this)->SetCursor(0x1008); break;
+        case 2:
+        case 3: static_cast<IDialogWindow*>(this)->SetCursor(0x1009); break;
         case 6:
-        case 9: cmd = 0x100a; break;
+        case 9: static_cast<IDialogWindow*>(this)->SetCursor(0x100a); break;
         case 7:
-        case 8: cmd = 0x100b; break;
-        default: cmd = 0x1002; break;
+        case 8: static_cast<IDialogWindow*>(this)->SetCursor(0x100b); break;
+        default: static_cast<IDialogWindow*>(this)->SetCursor(0x1002); break;
         }
-        pSelf->SetCursor(cmd);
     }
-    pSelf->Invalidate();
+    static_cast<IDialogWindow*>(this)->Invalidate();
     return true;
 }
 
