@@ -8,6 +8,8 @@
 #include "SP/cTribeTool.h"
 #include <intrin.h>
 #include "cSPUILayout.h"
+#include "EA/ResourceMan/Key.h"
+extern "C" EA::ResourceMan::Key g_1529058;  // 0x01529058
 #include <string.h>
 #include "EA/ArgScript/cArguments.h"
 #include "SP/cString.h"
@@ -22,14 +24,7 @@ typedef void* (__thiscall *FnV0)(void*);
 typedef void* (__thiscall *FnV0i)(void*, int);
 void AddRefObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[0])(p); }
 void ReleaseObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[1])(p); }
-struct cSPUILayout_s0067_1840 {
-  void Shutdown(int a);  // 0x00811ad0 (cSPUILayout::Shutdown)
-  bool Init(void* arr, int a, unsigned key);  // 0x008120d0 (cSPUILayout::Init)
-  void SetParentWin(void* w, int a, unsigned key);  // 0x008121b0 (cSPUILayout::SetParentWin)
-  void SetReloadCallback(void* cb, void* self);  // 0x00810090 (cSPUILayout::SetReloadCallback)
-  void* FindWindowByID(unsigned id, int rec);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-  void Dtor();   // 0x00811fe0 (equiv t3)
-};
+
 struct EString {
   void Assign(unsigned short* s);   // 0x005c3d90 (equiv t3)
   void Assign(unsigned short* a, unsigned short* b);   // 0x00672750
@@ -40,7 +35,6 @@ struct EString {
 void FUN_00996280(int a, int b, int c, int d);
 bool FUN_009979f0(void* a, unsigned key);
 struct FrameSet { void Ctor(int a); void Dtor(); void* GetFrame(void* key); void Clear(); void Release(); };
-void CenterWindowInRect(void* obj);   // 0x00810000 (equiv t2)
 void operator_delete_(void* p);
 void SetScrollbarDrawable(void* frame, int a, void* drawable);
 void FUN_00992dc0(int a, int b);
@@ -379,14 +373,12 @@ bool GuidePage::Init(void* a)
     mFrame = fr;
     ReleaseObj(old);
   }
-  char layout[0x18];
-  CenterWindowInRect(layout);
-  if (!mFrame) { ((cSPUILayout_s0067_1840*)layout)->Dtor(); return false; }
-  if (!((cSPUILayout_s0067_1840*)layout)->Init((void*)0x1529058, 0, 0x5b598fa)) {
-    ((cSPUILayout_s0067_1840*)layout)->Dtor();
+  cSPUILayout layout;
+  if (!mFrame)
     return false;
-  }
-  void* w = ((cSPUILayout_s0067_1840*)layout)->FindWindowByID( 0x4ab5e70, 1);
+  if (!layout.Init(g_1529058, false, 0x5b598fa))
+    return false;
+  void* w = layout.FindWindowByID(0x4ab5e70, true);
   if (w) {
     void* p2 = (void*)((FnV0i)((VObj*)w)->vt[3])(w, 0x2ef0c885);
     if (p2) {
@@ -398,7 +390,6 @@ bool GuidePage::Init(void* a)
       }
     }
   }
-  ((cSPUILayout_s0067_1840*)layout)->Dtor();
   return true;
 }
 
