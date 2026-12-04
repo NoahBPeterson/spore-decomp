@@ -456,7 +456,7 @@ bool __fastcall FUN_00e0a4c0(cPaletteGrid* ecx_this, void* edx, IWin* win, const
                 old4->v04();
         }
         if (ecx_this->mWin4 != 0 && ecx_this->mWin8 != 0) {
-                    win->vD8(ecx_this->mWin4);
+            win->vD8(ecx_this->mWin4);
             IWin* w4 = (IWin*)ecx_this->mWin4;
             w4->v6C(win->v38());
             w4->v70(0.0f, 0.0f);
