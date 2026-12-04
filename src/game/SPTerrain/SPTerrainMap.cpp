@@ -455,7 +455,7 @@ static __forceinline void DirToCubeInto(SP::cCubeMapCoord& r, const Vec3f& v)
     } else {
         r.mU = (y / x + 1.0f) * 0.5f;
         r.mV = (z / ax + 1.0f) * 0.5f;
-        r.mFace = (x < 0.0f) ? 3 : 2;
+        r.mFace = (x >= 0.0f) ? 2 : 3;
     }
 }
 
@@ -581,6 +581,7 @@ public:
 
     float GetFloat(const cCubeMapCoord* uv);                        // 0x00f8d620 / 0x00f88650
     const float* GetVector3(Vec3f* out, const cCubeMapCoord* uv);   // 0x00f88eb0
+    Vec4f* GetVector4(Vec4f* out, const cCubeMapCoord* uv);        // 0x00f89e50
     void GetVector4(float* out, const cCubeMapCoord* uv);           // 0x00f89e50
 
     MapData mMapData;        // +0x10
@@ -939,13 +940,18 @@ struct CubeMapVec {
     uint8_t* mpEnd;      // +0x14
     uint8_t* mpCap;      // +0x18
     void DoInsertValues(uint8_t* pos, unsigned n, const uint8_t* v);  // 0x00f8f330
+    uint8_t* erase(uint8_t* first, uint8_t* last)
+    {
+        eastl_fill(first, last, ByteDiff(mpEnd, last));
+        mpEnd += first - last;
+        return first;
+    }
     void Fit(unsigned sz, const uint8_t* fill)
     {
-        if (static_cast<unsigned>(mpEnd - mpBegin) < sz) {
+        if (sz > static_cast<unsigned>(mpEnd - mpBegin)) {
             DoInsertValues(mpEnd, sz - static_cast<unsigned>(mpEnd - mpBegin), fill);
         } else {
-            eastl_fill(mpBegin + sz, mpEnd, 0);
-            mpEnd = mpBegin + sz;
+            erase(mpBegin + sz, mpEnd);
         }
     }
 };
@@ -956,65 +962,99 @@ struct CubeMapBuffer : public cTerrainMapBase {
     void SetSize(int size, int fill); // 0x00f921d0
 };
 
+static __forceinline void VecPtrToCubeGe(const Vec3f* pDir, SP::cCubeMapCoord* r)
+{
+    Vec3f d;
+    d.x = pDir->x;
+    d.y = pDir->y;
+    d.z = pDir->z;
+    float fx = fabsf(d.x);
+    float fy = fabsf(d.y);
+    float fz = fabsf(d.z);
+    if (fz >= fx && fz >= fy) {
+        r->mU = (d.x / d.z + 1.0f) * 0.5f;
+        r->mV = (d.y / fz + 1.0f) * 0.5f;
+        r->mFace = (d.z >= 0.0f) ? 0 : 1;
+    } else if (fy >= fx) {
+        r->mU = (d.z / d.y + 1.0f) * 0.5f;
+        r->mV = (d.x / fy + 1.0f) * 0.5f;
+        r->mFace = (d.y >= 0.0f) ? 4 : 5;
+    } else {
+        r->mU = (d.y / d.x + 1.0f) * 0.5f;
+        r->mV = (d.z / fx + 1.0f) * 0.5f;
+        r->mFace = (d.x >= 0.0f) ? 2 : 3;
+    }
+}
+
 // @ 0x00f6ebe0
 float cFaceMapper::GetFaceValue(const Vec3f* pDir)
 {
     cTerrainMap<uint16_t>* pMap = MapAsU16(mpTerrain, SP::kMapNormalizedHeight);
-    if (pMap != 0) {
-        Vec3f d = *pDir;
-        float fx = fabsf(d.x);
-        float fy = fabsf(d.y);
-        float fz = fabsf(d.z);
-        cCubeMapCoord uv;
-        if (fx <= fz && fy <= fz) {
-            uv.mU = (d.x / d.z + 1.0f) * 0.5f;
-            uv.mV = (d.y / fz + 1.0f) * 0.5f;
-            uv.mFace = (d.z >= 0.0f) ? 0 : 1;
-            return pMap->GetFloat(&uv);
-        }
-        if (fy >= fx) {
-            uv.mU = (d.z / d.y + 1.0f) * 0.5f;
-            uv.mV = (d.x / fy + 1.0f) * 0.5f;
-            uv.mFace = (d.y >= 0.0f) ? 4 : 5;
-            return pMap->GetFloat(&uv);
-        }
-        uv.mU = (d.y / d.x + 1.0f) * 0.5f;
-        uv.mV = (d.z / fx + 1.0f) * 0.5f;
-        uv.mFace = (d.x < 0.0f) ? 3 : 2;
-        return pMap->GetFloat(&uv);
+    cCubeMapCoord uv;
+    return (pMap != 0) ? (VecPtrToCubeGe(pDir, &uv), pMap->GetFloat(&uv)) : 0.0f;
+}
+
+static __forceinline void DirPtrToCubeGe(const float* dir, SP::cCubeMapCoord* r)
+{
+    Vec3f v;
+    v.x = dir[0];
+    v.y = dir[1];
+    v.z = dir[2];
+    float x = v.x;
+    float y = v.y;
+    float z = v.z;
+    float ax = fabsf(x);
+    float ay = fabsf(y);
+    float az = fabsf(z);
+    if (az >= ax && az >= ay) {
+        r->mU = (x / z + 1.0f) * 0.5f;
+        r->mV = (y / az + 1.0f) * 0.5f;
+        r->mFace = (z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        r->mU = (z / y + 1.0f) * 0.5f;
+        r->mV = (x / ay + 1.0f) * 0.5f;
+        r->mFace = (y >= 0.0f) ? 4 : 5;
+    } else {
+        r->mU = (y / x + 1.0f) * 0.5f;
+        r->mV = (z / ax + 1.0f) * 0.5f;
+        r->mFace = (x >= 0.0f) ? 2 : 3;
     }
-    return 0.0f;
 }
 
 // @ 0x00f6edc0
 float cTerrainEffectMapNormal::GetFloat(const float* dir)
 {
     cTerrainMap<uint32_t>* map = MapAsU32(mpMapSet, SP::kMapNormalizedNormal);
-    if (map == 0)
-        return 0.0f;
-
     cCubeMapCoord r;
-    DirPtrToCube(dir, &r);
-    return map->GetFloat(&r);
+    return (map != 0) ? (DirPtrToCubeGe(dir, &r), map->GetFloat(&r)) : 0.0f;
 }
 
 // @ 0x00f6efc0
 Vec3f cTerrainEffectMapNormal::Normal(const float* dir)
 {
+    const float* src;
     cTerrainMap<uint32_t>* map = MapAsU32(mpMapSet, SP::kMapNormalizedNormal);
-    if (map == 0)
-        return gDefaultNormal;
-
-    cCubeMapCoord r;
-    DirPtrToCube(dir, &r);
 
     Vec3f tmp;
-    const float* p = map->GetVector3(&tmp, &r);
     Vec3f res;
-    res.x = p[0];
-    res.y = p[1];
-    res.z = p[2];
-    return res;
+    if (map != 0) {
+        cCubeMapCoord r;
+        DirPtrToCubeGe(dir, &r);
+
+        const float* p = map->GetVector3(&tmp, &r);
+        res.x = p[0];
+        res.y = p[1];
+        res.z = p[2];
+        src = &res.x;
+    } else {
+        src = &gDefaultNormal.x;
+    }
+
+    Vec3f out;
+    out.x = src[0];
+    out.y = src[1];
+    out.z = src[2];
+    return out;
 }
 
 // @ 0x00f6f1b0
@@ -1207,18 +1247,24 @@ float CubeOwner::Slope16(const float* p)
 float CubeOwner::Test16(const float* p)
 {
     cTerrainMap<uint16_t>* height = MapAsU16(mpMapSet, SP::kMapNormalizedHeight);
-    if (height == NULL)
-        return 0.0f;
+    if (height != NULL) {
+        _ReadWriteBarrier();
+        cTerrainMapSet* set = mpMapSet;
+        float f1 = set->mMaxHeight;
+        _ReadWriteBarrier();
+        float hi = set->mWaterHeight * set->mMaxHeight;
 
-    float maxHeight = mpMapSet->mMaxHeight;
-    float hi = mpMapSet->mWaterHeight * maxHeight;
+        cCubeMapCoord uv;
+        DirPtrToCube(p, &uv);
 
-    cCubeMapCoord uv;
-    DirPtrToCube(p, &uv);
-
-    float r = height->GetFloat(&uv);
-    if (hi > r * maxHeight)
-        return 1.0f;
+        float r = height->GetFloat(&uv);
+        float res;
+        if (hi > r * f1)
+            res = 1.0f;
+        else
+            res = 0.0f;
+        return res;
+    }
     return 0.0f;
 }
 
@@ -1247,19 +1293,23 @@ float CubeOwner::TestEffect(const float* p)
 
     cTerrainMap<uint16_t>* height = MapAsU16(mpMapSet, SP::kMapNormalizedHeight);
     if (height != NULL) {
-        float thr = (mpMapSet->mBeachHeight + mpMapSet->mWaterHeight) * mpMapSet->mMaxHeight;
+        cTerrainMapSet* set = mpMapSet;
+        volatile float maxHeight = set->mMaxHeight;
+        float thr = static_cast<float>((static_cast<double>(set->mBeachHeight) + set->mWaterHeight) * set->mMaxHeight);
         float r = height->GetFloat(&uv);
-        if (r * mpMapSet->mMaxHeight <= thr)
+        if (r * maxHeight <= thr)
             return 0.0f;
     }
 
     IEffect* obj = LookupTerrainEffect(0x107ae878);
     if (obj != NULL) {
         obj->AddRef();
-        float result = obj->EvalAt(p);
+        if (obj->EvalAt(p) == 0.0f) {
+            obj->Release();
+            return 0.0f;
+        }
         obj->Release();
-        if (result != 0.0f)
-            return 1.0f;
+        return 1.0f;
     }
     return 0.0f;
 }
@@ -1272,28 +1322,33 @@ float CCubeQuery::QueryA(const Vec4f* dir)
 
     cCubeImage* control = MapAsCubeImage(mpMapSet, SP::kMapControl);
     if (control != NULL) {
-        float s = control->SampleBilinear(&uv);
+        cCubeMapCoord uv2;
+        DirPtrToCube(&dir->x, &uv2);
+        float s = control->SampleBilinear(&uv2);
         float t = mpAtlas->SampleFloat(s);
-        if (t > kEffectThreshold)
+        if (t < kEffectThreshold)
             return 0.0f;
     }
 
     cTerrainMap<uint16_t>* height = MapAsU16(mpMapSet, SP::kMapNormalizedHeight);
     if (height != NULL) {
-        float maxHeight = mpMapSet->mMaxHeight;
-        float threshold = (mpMapSet->mBeachHeight + mpMapSet->mWaterHeight) * maxHeight;
+        cTerrainMapSet* set = mpMapSet;
+        volatile float maxHeight = set->mMaxHeight;
+        float threshold = static_cast<float>((static_cast<double>(set->mBeachHeight) + set->mWaterHeight) * set->mMaxHeight);
         float terrain = height->GetFloat(&uv);
-        if (terrain * maxHeight >= threshold)
+        if (terrain * maxHeight <= threshold)
             return 0.0f;
     }
 
     IEffect* eff = LookupTerrainEffect(0x107ae878);
     if (eff != NULL) {
         eff->AddRef();
-        float r = eff->EvalAt(&dir->x);
+        if (eff->EvalAt(&dir->x) == 0.0f) {
+            eff->Release();
+            return 0.0f;
+        }
         eff->Release();
-        if (r != 0.0f)
-            return 1.0f;
+        return 1.0f;
     }
     return 0.0f;
 }
@@ -1349,13 +1404,14 @@ float CCubeQuery::QueryC(const Vec4f* dir)
     cTerrainMap<uint16_t>* height = MapAsU16(mpMapSet, SP::kMapNormalizedHeight);
     cTerrainMap<uint32_t>* normal = MapAsU32(mpMapSet, SP::kMapNormalizedNormal);
     if (height != NULL && normal != NULL) {
-        float maxHeight = mpMapSet->mMaxHeight;
-        float hi = mpMapSet->mMinCliffGradient;
-        float lo = (mpMapSet->mBeachHeight + mpMapSet->mWaterHeight) * maxHeight;
-        float a = height->GetFloat(&uv);
-        if (hi <= a * maxHeight)
+        cTerrainMapSet* m = mpMapSet;
+        volatile float maxHeight = m->mMaxHeight;
+        float lo = (m->mBeachHeight + m->mWaterHeight) * m->mMaxHeight;
+        float hi = m->mMinCliffGradient;
+        float a = normal->GetFloat(&uv);
+        if (a * maxHeight >= hi)
             return 0.0f;
-        float b = normal->GetFloat(&uv);
+        float b = height->GetFloat(&uv);
         if (b * maxHeight <= lo)
             return 0.0f;
     }
@@ -1363,10 +1419,12 @@ float CCubeQuery::QueryC(const Vec4f* dir)
     IEffect* eff = LookupTerrainEffect(0x107ae878);
     if (eff != NULL) {
         eff->AddRef();
-        float r = eff->EvalAt(&dir->x);
+        if (eff->EvalAt(&dir->x) == 0.0f) {
+            eff->Release();
+            return 0.0f;
+        }
         eff->Release();
-        if (r != 0.0f)
-            return 1.0f;
+        return 1.0f;
     }
     return 0.0f;
 }
@@ -1386,11 +1444,15 @@ Vec4f* CCubeQuery::DirToTerrainColor(Vec4f* out, const Vec4f* dir)
     cCubeMapCoord uv;
     DirPtrToCube(&dir->x, &uv);
 
-    float rgba[4];
-    colorMap->GetVector4(rgba, &uv);
-    out->x = rgba[0];
-    out->y = rgba[1];
-    out->z = rgba[2];
+    Vec4f rgba;
+    Vec4f* c = colorMap->GetVector4(&rgba, &uv);
+    float r = c->x;
+    float g = c->y;
+    float b = c->z;
+    _ReadWriteBarrier();
+    out->x = r;
+    out->y = g;
+    out->z = b;
     out->w = 1.0f;
     return out;
 }
@@ -2500,7 +2562,6 @@ template <> void cTerrainMap<unsigned int>::BlendMapEdges()
 void CubeMapBuffer::SetSize(int size, int fill)
 {
     mFaceSize = size;
-    uint8_t fillByte = static_cast<uint8_t>(fill);
     mData.Fit(0, 0);
-    mData.Fit(static_cast<unsigned>(size * size * 6), &fillByte);
+    mData.Fit(static_cast<unsigned>(size * size * 6), reinterpret_cast<const uint8_t*>(&fill));
 }

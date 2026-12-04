@@ -1,0 +1,9 @@
+# 0x008ccbb0: c2's choices that make cl 15.00 build retail's bytes from t2ktt.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?SetScale_T2KTTClass@@YAXPAUT2KTTClass@@HH@Z t375 ecx
+scratch ?SetScale_T2KTTClass@@YAXPAUT2KTTClass@@HH@Z t347 edx
+scratch ?SetScale_T2KTTClass@@YAXPAUT2KTTClass@@HH@Z t658 eax
+scratch ?SetScale_T2KTTClass@@YAXPAUT2KTTClass@@HH@Z t657 eax
+scratch ?SetScale_T2KTTClass@@YAXPAUT2KTTClass@@HH@Z t696 ecx
+order ?SetScale_T2KTTClass@@YAXPAUT2KTTClass@@HH@Z 8 3 < 2
+order ?SetScale_T2KTTClass@@YAXPAUT2KTTClass@@HH@Z 20 10 < 13 < 11 < 8 < 9 < 12

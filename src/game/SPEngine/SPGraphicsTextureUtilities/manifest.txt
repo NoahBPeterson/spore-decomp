@@ -10,6 +10,7 @@
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?CopyEndpointRange@@YAXPAUEndpoint@@0PBU1@@Z  007af620  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?FillEndpointRange@@YAXPAUEndpoint@@IPBU1@@Z  007af670  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?StepDown@cRowJobData@@QAE_NPAUCJob@@@Z  007afae0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?RunJob@DxtJobData@@QAE_NPAUCJob@@@Z  007afe10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?RefUninitCopy@@YA?AURefIt@@U1@00@Z  007b0040  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ??0C00d0@@QAE@XZ  007b00d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ??0BakeSprites@@QAE@XZ  007b00f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -29,3 +30,5 @@
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?resize@C20@@QAEXH@Z  007b1040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?Init@Span@@QAEPAV1@HHHHH@Z  007ae920  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ??0cTexturePreload@SP@@QAE@H@Z  007b07e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?MoveEndpointRange@@YAPAUEndpoint@@PAU1@00@Z  007af5d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?CopyBackwardEndpointRange@@YAPAUEndpoint@@PAU1@00@Z  007af6d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

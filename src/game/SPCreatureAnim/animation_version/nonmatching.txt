@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
-009a8170 52 complete FUN_009a8170; bit-combine/select helper (acc |= -(bit&mask) & ((a-1&a)^a)); used by ConvertEvent_v9_v10; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv PASS 400/400; not byte-exact (register allocation: bit/temp swap ebx/esi)
+009a8170 52 complete DepositBits; bit-combine/select helper (acc |= -(bit&mask) & ((a-1&a)^a)); used by ConvertEvent_v9_v10; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv PASS 400/400; not byte-exact (register allocation: bit/temp swap ebx/esi)
 009a8290 510 complete nSPCreatureAnim::converters::ConvertEvent_v9_v10; re-packs bitfields across 3 sub-events and fixes flags; calls operator_new__(dst,0,0x60); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv UNSUPPORTED 0/400 (all inputs fault: the operator_new__ placement-init callee is not faithfully reproduced); not byte-exact

@@ -22,7 +22,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
-extern wchar_t gEmptyString16[];
+extern wchar_t gEmptyString16[];                                                 // 0x01667bac
 extern char gEmptyString[];                                                      // 0x01667bac
 extern wchar_t gFeedWhitespace[];                                                // 0x013f3ae0
 extern const wchar_t* gAttrRel;                                                  // 0x013f396c  L"rel"
@@ -633,28 +633,37 @@ void SP::Feed::HandshakeParserRetail::EndElementHandler(void* userData, const wc
     }
 }
 
-// @ 0x00546630
+// @ 0x00546630 ??0FeedDescription@Feed@SP@@QAE@XZ
 namespace SP { namespace Feed {
+namespace {
+struct EmptyAllocTag {
+    EmptyAllocTag() {}
+};
+
+template <typename T>
+struct EmptyStringOps : public eastl::basic_string<T> {
+    void InitEmpty(T* pEmpty, const EmptyAllocTag& = EmptyAllocTag())
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        mpBegin = pEmpty;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+};
+}  // namespace
+
 FeedDescription::FeedDescription()
 {
-    mAuthor.mpBegin = gEmptyString16;
-    mAuthor.mpEnd = gEmptyString16;
-    mAuthor.mpCapacity = gEmptyString16 + 1;
+    static_cast<EmptyStringOps<wchar_t>*>(&mAuthor)->InitEmpty(gEmptyString16);
     mnAuthorID = ~0ULL;
-    mTitle.mpBegin = gEmptyString16;
-    mTitle.mpEnd = gEmptyString16;
-    mTitle.mpCapacity = gEmptyString16 + 1;
-    mSubtitle.mpBegin = gEmptyString16;
-    mSubtitle.mpEnd = gEmptyString16;
-    mSubtitle.mpCapacity = gEmptyString16 + 1;
+    static_cast<EmptyStringOps<wchar_t>*>(&mTitle)->InitEmpty(gEmptyString16);
+    static_cast<EmptyStringOps<wchar_t>*>(&mSubtitle)->InitEmpty(gEmptyString16);
     mUpdated = 0;
     mnSubCount = ~0u;
-    mLinkURL.mpBegin = gEmptyString;
-    mLinkURL.mpEnd = gEmptyString;
-    mLinkURL.mpCapacity = gEmptyString + 1;
-    mID.mpBegin = gEmptyString;
-    mID.mpEnd = gEmptyString;
-    mID.mpCapacity = gEmptyString + 1;
+    static_cast<EmptyStringOps<char>*>(&mLinkURL)->InitEmpty(gEmptyString);
+    static_cast<EmptyStringOps<char>*>(&mID)->InitEmpty(gEmptyString);
     mnIDHash = 0;
     mFeedType = kFeedTypeUnset;
 }
@@ -728,40 +737,67 @@ FeedVectorOps<SP::Feed::FeedDescription, sp_vector_allocator>::EraseRange(
 }
 }  // namespace eastl
 
-// @ 0x00548b10
 namespace eastl {
+
+template<int N> inline void ScratchSlots8b10() { unsigned int s[N]; }
+
+template <typename T>
+inline T* copy_backward_impl(T* first, T* last, T* resultEnd) {
+    while (last != first)
+        *--resultEnd = *--last;
+    return resultEnd;
+}
+
+template <typename T>
+inline T* copy_backward(T* first, T* last, T* resultEnd) {
+    const bool t38 = false, n12 = false, n21 = false;
+    return copy_backward_impl(first, last, resultEnd);
+}
+
+static inline size_type GetNewCapacity8b10(size_type currentCapacity) {
+    return (currentCapacity > 0) ? (2 * currentCapacity) : 1;
+}
+
+static inline SP::Feed::FeedDescription* DoAllocate8b10(void* pAllocator, size_type n) {
+    return n ? static_cast<SP::Feed::FeedDescription*>(EASTL_Allocate(pAllocator, n * sizeof(SP::Feed::FeedDescription), 8, 0)) : 0;
+}
+
+static inline void Deallocate8b10(SP::Feed::FeedDescription* p) {
+    if (static_cast<const unsigned int*>(static_cast<const void*>(p))[-1])
+        delete[] static_cast<char*>(static_cast<void*>(p));
+}
+
+static inline void DoFree8b10(SP::Feed::FeedDescription* p, size_type n) {
+    (void)n;
+    if (p)
+        Deallocate8b10(p);
+}
+
+// @ 0x00548b10
 template <> void
 FeedVectorOps<SP::Feed::FeedDescription, sp_vector_allocator>::DoInsertValue(
     SP::Feed::FeedDescription* position, const SP::Feed::FeedDescription& value)
 {
-    if (mpEnd == mpCapacity) {
-        size_type oldSize = mpEnd - mpBegin;
-        size_type newCap = oldSize == 0 ? 1 : oldSize * 2;
-        SP::Feed::FeedDescription* newBuf = newCap == 0
-            ? 0
-            : static_cast<SP::Feed::FeedDescription*>(EASTL_Allocate(&mAllocatorSlot, newCap * sizeof(SP::Feed::FeedDescription), 8, 0));
-        SP::Feed::FeedDescription* splitPos = SP::Feed::RelocateFeedDescriptions(mpBegin, position, newBuf);
-        if (splitPos)
-            ::new (splitPos) SP::Feed::FeedDescription(value);
-        SP::Feed::FeedDescription* newEnd = SP::Feed::RelocateFeedDescriptions(position, mpEnd, splitPos + 1);
-        if (mpBegin && SP::Feed::HasHeapAllocationHeader(mpBegin))
-            EA_Free(mpBegin);
-        mpBegin = newBuf;
-        mpEnd = newEnd;
-        mpCapacity = newBuf + newCap;
-    } else {
-        const SP::Feed::FeedDescription* src = &value;
-        if (position <= src && src < mpEnd)
-            src = src + 1;
-        if (mpEnd)
-            ::new (mpEnd) SP::Feed::FeedDescription(*(mpEnd - 1));
-        SP::Feed::FeedDescription* cur = mpEnd - 1;
-        while (cur != position) {
-            --cur;
-            *(cur + 1) = *cur;
-        }
-        *position = *src;
+    if (mpEnd != mpCapacity) {
+        const SP::Feed::FeedDescription* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new (mpEnd) SP::Feed::FeedDescription(*(mpEnd - 1));
+        eastl::copy_backward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
         ++mpEnd;
+    } else {
+        const size_type nPrevSize = static_cast<size_type>(mpEnd - mpBegin);
+        const size_type nNewSize = GetNewCapacity8b10(nPrevSize);
+        SP::Feed::FeedDescription* const pNewData = DoAllocate8b10(&mAllocatorSlot, nNewSize);
+        SP::Feed::FeedDescription* pNewEnd = SP::Feed::RelocateFeedDescriptions(mpBegin, position, pNewData);
+        ::new (pNewEnd) SP::Feed::FeedDescription(value);
+        pNewEnd = SP::Feed::RelocateFeedDescriptions(position, mpEnd, ++pNewEnd);
+        ScratchSlots8b10<21>();
+        DoFree8b10(mpBegin, static_cast<size_type>(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 }  // namespace eastl

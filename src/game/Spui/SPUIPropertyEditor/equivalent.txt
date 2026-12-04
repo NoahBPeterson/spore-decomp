@@ -1,3 +1,5 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/Spui/SPUIPropertyEditor.cpp  ??0PropertyUIInit@@QAE@XZ  00820cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?FindPropertyUIWindow@PUI@@QAEPAPAXPAPAXH@Z  0081df10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ?AddKey@cPropertyUI@SP@@QAEIIPB_WPAVIWindow@UTFWin@EA@@@Z  00826290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z  00823e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

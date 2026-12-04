@@ -2,3 +2,4 @@
 ../src/game/UTFSpore_Win32/Parser.cpp  ?RegisterCommand@cParser@ArgScript@EA@@UAEXPBDPAVcICommand@23@@Z  00846000  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?PopNamespace@cParser_s0084_1370@ArgScript@EA@@UAEXXZ  00841c90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?erase@StringMap@ArgScript@EA@@QAEHABUstring8_s0084_5370@23@@Z  008454e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?insert@cHashTable@eastl@@QAE?AUcHashInsertResult@2@PBUcString8@2@PAUcRehashLocal@2@@Z  008439b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

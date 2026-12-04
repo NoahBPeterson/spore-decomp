@@ -85,8 +85,15 @@ RLChunk* __cdecl AllocRenderableListChunk()
     return p;
 }
 
+namespace EA { namespace UTFWin { namespace HeapsInternal {
+// a static object whose destructor frees the pooled display-list entries and renderable-list chunks at exit
+struct UTFWinHeapCleanup {
+    ~UTFWinHeapCleanup();
+};
+} } }
+
 // @ 0x00956f30
-void __cdecl FUN_00956f30()
+EA::UTFWin::HeapsInternal::UTFWinHeapCleanup::~UTFWinHeapCleanup()
 {    struct Iter {
         DLNode* mpNode;
         __forceinline Iter(DLNode* p) : mpNode(p) {}

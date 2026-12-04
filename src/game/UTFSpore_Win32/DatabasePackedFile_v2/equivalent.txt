@@ -1,2 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?ReadFileSpan@DatabasePackedFile@@QAE_NIIII@Z  006bca90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?Construct@DatabasePackedFile@@QAEPAXPB_WPAVICoreAllocator@Allocator@EA@@@Z  006bdc50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?ReadIndex@DatabasePackedFile@@QAE_NXZ  006be1d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

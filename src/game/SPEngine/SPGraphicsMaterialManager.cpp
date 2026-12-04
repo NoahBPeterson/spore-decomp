@@ -389,10 +389,10 @@ struct HashNodeA { uint8_t mHead[4]; RC3c* mpRef; HashNodeA* mpNext; };
 struct HashNodeB { uint8_t mHead[4]; RC3b* mpRef; HashNodeB* mpNext; };
 
 struct MutexView {
-    int Lock(const void* params);
-    int Unlock();
-    void Construct(int a, int b);
-    void Destroy();
+    int Lock(const void* params);                               // 0x009221b0
+    int Unlock();                                               // 0x00922270
+    void Construct(int a, int b);                               // 0x009222a0 (EA::Thread::Mutex::Mutex)
+    void Destroy();                                             // 0x00922130 (EA::Thread::Mutex::~Mutex)
 };
 struct MutexGuard {
     MutexView* m;
@@ -620,7 +620,7 @@ struct ArenaHolder { uint8_t mHead[0x18]; Arena* mpArena; };
 struct AutoList {
     AutoList();
     virtual void AddRef();
-    void Add(ResourceRef* r);
+    void Add(ResourceRef* r);                                   // 0x00714050
 };
 
 struct MatMap {
@@ -703,7 +703,9 @@ struct FreeNodeStr {
     FreeNodeStr* mpNext;
 };
 
-struct StopwatchView { void Construct(int a, int b); };
+struct StopwatchView {
+    void Construct(int a, int b);                               // 0x0093a560 (EA::Stopwatch::Stopwatch)
+};
 struct HashTable {
     uint32_t mHead;
     void** mpBuckets;

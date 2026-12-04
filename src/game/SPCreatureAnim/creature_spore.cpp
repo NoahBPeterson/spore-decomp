@@ -427,7 +427,7 @@ struct Elem28 {
 static const char* const kEastlAllocatorFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
-void* __fastcall BodyDefaultConstruct(void* self);                                               // 0x009b3cd0
+RetailBodyStaticData* __fastcall BodyDefaultConstruct(RetailBodyStaticData* self);                                               // 0x009b3cd0
 void BodyCopyConstruct(RetailBodyStaticData* dst, const RetailBodyStaticData* src);              // 0x009b3e40
 void BodyFillN(RetailBodyStaticData* dst, unsigned long n, const RetailBodyStaticData* value);   // 0x009c0a70
 RetailBodyStaticData* BodyCopyRange(const RetailBodyStaticData* first, const RetailBodyStaticData* last,
@@ -449,6 +449,10 @@ struct BodyStaticVec {
   uint32_t mAlloc[2];
 
   void insert(RetailBodyStaticData* position, unsigned long n, const RetailBodyStaticData& value);  // 0x009caee0
+  void erase(RetailBodyStaticData* first, RetailBodyStaticData* last) {
+    BodyMoveBackward(last, last, first);
+    mpEnd -= last - first;
+  }
   void resize(unsigned long n);                                                                     // 0x009cb840
 };
 
@@ -1071,10 +1075,25 @@ void Elem28ConstructRange(Elem28* first, Elem28* last, const Elem28* src)
 // @ 0x009c89d0
 void Elem28FillN(Elem28* dst, ulong n, const Elem28* src)
 {
-    while (n--) {
-        if (dst)
-            *dst = *src;
-        ++dst;
+    struct Sub3 {
+        float x, y, z;
+        Sub3(const Sub3& o) { x = o.x; y = o.y; z = o.z; }
+    };
+    struct Sub4 {
+        float x, y, z, w;
+        Sub4(const Sub4& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
+    };
+    struct FillRec {
+        uint32_t key;
+        uint32_t idx;
+        float scale;
+        Sub3 pos;
+        Sub4 rot;
+    };
+    FillRec* p = (FillRec*)dst;
+    const FillRec* s = (const FillRec*)src;
+    for (; n > 0; --n, ++p) {
+        new ((void*)p) FillRec(*s);
     }
 }
 
@@ -1934,13 +1953,12 @@ void BodyStaticVec::resize(unsigned long n)
 {
     if (n > (unsigned long)(mpEnd - mpBegin)) {
         RetailBodyStaticData defaultElem;
-        BodyDefaultConstruct(&defaultElem);
-        insert(mpEnd, n - (mpEnd - mpBegin), defaultElem);
+        RetailBodyStaticData* pElem = BodyDefaultConstruct(&defaultElem);
+        _ReadWriteBarrier();
+        insert(mpEnd, n - (unsigned long)(mpEnd - mpBegin), *pElem);
         return;
     }
-    RetailBodyStaticData* p = mpBegin + n;
-    BodyMoveBackward(mpEnd, mpEnd, p);
-    mpEnd -= mpEnd - p;
+    erase(mpBegin + n, mpEnd);
 }
 }  // namespace nSPCreatureAnim
 

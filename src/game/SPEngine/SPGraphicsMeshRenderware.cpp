@@ -5,6 +5,7 @@
 #include "game/typedefs.h"
 #include <intrin.h>
 #include <math.h>
+#include <new>
 #include <string.h>
 #include <xmmintrin.h>
 
@@ -62,7 +63,7 @@ void operator delete(void* p, const char* pName, int flags, unsigned dbg, const 
 
 extern "C" void __cdecl ConstructRange48(void* buf, int n, void* scratch, int count); // @ 0x0042f0a0
 extern "C" void* __cdecl AllocElementBuffer(int size);                          // @ 0x00720010
-extern "C" void __cdecl MemCopy(void* dst, const void* src, unsigned size);     // @ 0x00f46b30
+extern "C" void __cdecl MemCopy(void* dst, const void* src, unsigned size);     // @ 0x011e0744
 extern "C" void __cdecl CallSlot0(void* obj);
 extern "C" void __cdecl ReleaseObject(void* p);                                 // @ 0x00761170
 extern "C" void __cdecl CompiledStateBegin(void* cs, void* unused);             // @ 0x011fd7b0
@@ -110,6 +111,15 @@ struct RefPtr {
     ~RefPtr() { if (mpObject) mpObject->Release(); }
     RefPtr& operator=(const RefPtr& x) {
         T* const pObject = x.mpObject;
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    RefPtr& operator=(T* pObject) {
         if (pObject != mpObject) {
             T* const pTemp = mpObject;
             if (pObject) pObject->AddRef();
@@ -250,7 +260,7 @@ struct VertexDescription {
     int elementsHash;
     VertexElement elements[1];                                  // +0x18
     void Finalize();                                            // @ 0x011f3220
-    void Refresh();
+    void Refresh();                                             // @ 0x011f2bc0
 };
 
 struct BuildState {
@@ -286,62 +296,125 @@ struct ShaderMap { ShaderMapEntry* mpBegin; ShaderMapEntry* mpEnd; };
 struct DrawStats { int mVerts; int mBatches; };
 
 struct VertexBuffer {
-    VertexDescription* mpDesc;
-    void* mpD3dVB;
-    void* mpBase;
-    uint32_t mNumVertices;
-    uint32_t mUsage;
-    uint32_t mPad14;
-    void* m_disposableBuffer;
-    void Unlock();
+    VertexDescription* mpDesc;                                  // +0x00
+    void* mpD3dVB;                                              // +0x04
+    uint32_t mBaseVertex;                                       // +0x08
+    uint32_t mNumVertices;                                      // +0x0c
+    uint32_t mUsage;                                            // +0x10
+    uint32_t mPad14;                                            // +0x14
+    void* m_disposableBuffer;                                   // +0x18
+    void* Lock(int flags, int offset, int size);                // @ 0x011f3620
+    void Unlock();                                              // @ 0x011f36a0
 };
 struct VertexBufferLock {
     void* mpData;
     VertexBuffer* mpBuffer;
-    void GetElementStream(struct VertexStream* s, int idx);
+    void GetElementStream(struct VertexStream* s, int idx);    // @ 0x011f9ae0
 };
 struct VertexStream { void* mpData; uint32_t mStride; };
 
 struct IndexBuffer {
-    uint32_t mPad0[3];
-    uint32_t mNumIndices;
-    bool Lock(int flags, struct IndexLock* out);
-    void Unlock(struct IndexLock* il);
+    uint32_t mPad0[2];                                          // +0x00
+    uint32_t mNumIndices;                                       // +0x08
+    bool Lock(int flags, struct IndexLock* out);                // @ 0x011f4f20
+    void Unlock(struct IndexLock* il);                          // @ 0x011f4fd0
 };
 struct IndexLock { void* mpData; };
 
-enum { kIndexFormat16 = 0, kIndexFormat32 = 1 };
+extern const char kIndexFormat32[8];                                            // @ 0x015d07b8
+extern const char kIndexFormat16[8];                                            // @ 0x015d07b0
 struct RwMesh {
-    void SetVertexBuffer(int idx, VertexBuffer* vb);
-    void SetIndexBuffer(IndexBuffer* ib);
-    void SetIndexCount(uint32_t count);
+    void SetVertexBuffer(int idx, VertexBuffer* vb);            // @ 0x011f9670
+    void SetIndexBuffer(IndexBuffer* ib);                       // @ 0x011f96e0
+    void SetIndexCount(uint32_t count);                         // @ 0x011f96b0
+};
+// A texture: its count sits after the vtable and is changed atomically; the last Release deletes it through
+// the virtual destructor (slot 0).
+struct TextureObject {
+    virtual ~TextureObject();
+    volatile long mRefCount;                                    // +0x04
+    void AddRef() { _InterlockedIncrement(&mRefCount); }
+    void Release() {
+        if (_InterlockedDecrement(&mRefCount) == 0) {
+            _InterlockedExchange(&mRefCount, 1);
+            delete this;
+        }
+    }
 };
 struct TexturePtr {
-    IRefObject* mpObject;
+    TextureObject* mpObject;
     TexturePtr() : mpObject(0) {}
     TexturePtr(const TexturePtr& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~TexturePtr() { if (mpObject) mpObject->Release(); }
 };
+// The output vectors of 0x0072b630. Retail folds the grow path of every vector of pointers into one function.
+struct PointerVectorBase {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    uint32_t mAllocator;
+    void DoInsertValue(void** position, void* const& value);   // @ 0x006ec4a0
+};
+template <typename T>
+struct PointerVector : PointerVectorBase {
+    void push_back(T* value) {
+        if (mpEnd < mpCapacity) {
+            void** p = mpEnd++;
+            if (p)
+                *p = value;
+        } else {
+            void* v = value;
+            DoInsertValue(mpEnd, v);
+        }
+    }
+};
+struct TexturePtrVector {
+    TexturePtr* mpBegin;
+    TexturePtr* mpEnd;
+    TexturePtr* mpCapacity;
+    uint32_t mAllocator;
+    unsigned size() const { return static_cast<unsigned>(mpEnd - mpBegin); }
+    TexturePtr& operator[](unsigned i) { return mpBegin[i]; }
+    void DoInsertValue(TexturePtr* position, const TexturePtr& value); // @ 0x00424430
+    void push_back(const TexturePtr& value) {
+        if (mpEnd < mpCapacity) {
+            TexturePtr* p = mpEnd++;
+            if (p)
+                ::new(p) TexturePtr(value);
+        } else {
+            DoInsertValue(mpEnd, value);
+        }
+    }
+};
 
-int __cdecl FindElement(SourceMesh* mesh, int sem, int idx, int type, int cls);
-VertexDescription* __cdecl CreateVertexDescriptor(int count);
-void __cdecl DestroyVertexDescriptor(VertexDescription* vd);
-BuildState* __cdecl CreateVertexBuffer(int flags, int a);
-VertexBuffer* __cdecl CreateVertexBuffer(VertexDescription* desc, int nVerts, int a, int b);
-VertexBuffer* __cdecl LockVertexBuffer(VertexBuffer* vb, VertexBufferLock& lock);
-void __cdecl CopyElement(VertexStream* dst, const DataAccessor* src, int count);
-void __cdecl CopyElementIndexed(VertexStream* dst, const DataAccessor* src, const DataAccessor* idx, int count);
-IndexBuffer* __cdecl CreateIndexBuffer(int fmt, int a, int count, int b, int prim, int c);
-RwMesh* __cdecl CreateMesh(int count);
-void* __cdecl CreateCompiledState(BuildState* bs);
-void __cdecl DestroyBuildState(BuildState* bs);
-void __cdecl SetShaderData(EmbeddedState* state);
-bool __cdecl VertexDescriptorAreEqual(VertexDescription* a, VertexDescription* b);
-void __cdecl SetVertexDescriptor(VertexDescription* vd);
-extern VertexDescription* gActiveVertexDesc;
+int __cdecl FindElement(SourceMesh* mesh, int sem, int idx, int type, int cls);  // @ 0x0071ddc0
+VertexDescription* __cdecl CreateVertexDescriptor(int count);                    // @ 0x00761650
+void __cdecl DestroyVertexDescriptor(VertexDescription* vd);                    // @ 0x00761130
+BuildState* __cdecl CreateVertexBuffer(int flags, int a);                       // @ 0x007616f0
+VertexBuffer* __cdecl CreateVertexBuffer(VertexDescription* desc, int nVerts, int a, int b); // @ 0x00762b70
+inline VertexBuffer* LockVertexBuffer(VertexBuffer* vb, VertexBufferLock& lock)
+{
+    uint8_t stride = vb->mpDesc->stride;
+    void* p = vb->Lock(2, stride * vb->mBaseVertex, stride * vb->mNumVertices);
+    if (!p)
+        return 0;
+    lock.mpData = p;
+    lock.mpBuffer = vb;
+    return vb;
+}
+void __cdecl CopyElement(VertexStream* dst, const DataAccessor* src, int count); // @ 0x007296e0
+void __cdecl CopyElementIndexed(VertexStream* dst, const DataAccessor* src, const DataAccessor* idx, int count); // @ 0x00729760
+IndexBuffer* __cdecl CreateIndexBuffer(const char* fmt, int a, int count, int b, int prim, int c); // @ 0x00762c60
+RwMesh* __cdecl CreateMesh(int count);                                          // @ 0x00761840
+void* __cdecl CreateCompiledState(BuildState* bs);                              // @ 0x007617a0
+void __cdecl DestroyBuildState(BuildState* bs);                                 // @ 0x00761150
+void __cdecl SetShaderData(EmbeddedState* state);                               // @ 0x00777b50
+bool __cdecl VertexDescriptorAreEqual(VertexDescription* a, VertexDescription* b); // @ 0x011f2e70
+void __cdecl SetVertexDescriptor(VertexDescription* vd);                        // @ 0x007611a0
+extern VertexDescription* gActiveVertexDesc;                                    // @ 0x016f65a0
 
-template <typename T> void AddOutput(SmallVector<T>* vec, T val) { if (vec) vec->push_back(val); }
-inline void PushOutput(SmallVector<RwMesh*>* vec, RwMesh* m) { if (vec) vec->push_back(m); }
+template <typename T> void AddOutput(PointerVector<T>* vec, T* val) { if (vec) vec->push_back(val); }
+inline void PushOutput(PointerVector<RwMesh>* vec, RwMesh* m) { if (vec) vec->push_back(m); }
 
 // Types for 0x00729820..0x0072a8c0 (KD/BSP tree builder)
 struct KdBuildNode {
@@ -364,28 +437,28 @@ struct BspNodeBase {
 };
 
 struct ChartNode {
-    int mIndex;                                                 // +0x00
-    char mPad4[0x1c];
+    char mPad0[8];                                              // +0x00
+    float mSlotLo[3];                                           // +0x08
+    float mSlotHi[3];                                           // +0x14
     int mA20;                                                   // +0x20
     int mA24;                                                   // +0x24
-    ChartNode* mpA;                                             // +0x28
-    ChartNode* mpB;                                             // +0x2c
-    int* mSlotLo;                                               // +0x30
-    int* mSlotHi;                                               // +0x34
+    int mIndex;                                                 // +0x28
+    ChartNode* mpA;                                             // +0x2c
+    ChartNode* mpB;                                             // +0x30
 };
 struct OutRec {
-    int mNode;
-    int mIndex;
-    int mValA;
-    int mValB;
-    int mMarkA;
-    int mMarkB;
-    int mLoA;
-    int mLoB;
+    int mNode;                                                  // +0x00
+    int mIndex;                                                 // +0x04
+    int mLoA;                                                   // +0x08
+    int mLoB;                                                   // +0x0c
+    int mMarkA;                                                 // +0x10
+    int mMarkB;                                                 // +0x14
+    float mValA;                                                // +0x18
+    float mValB;                                                // +0x1c
 };
 struct OutBuf {
-    int mCount;
-    void* mpRec;
+    void* mpRec;                                                // +0x00
+    unsigned mCount;                                            // +0x04
 };
 struct WalkFrame {
     int mParent;
@@ -407,8 +480,8 @@ struct VBi {
     int m_numVertices;
     int mPad10[2];
     void* m_disposableBuffer;
-    void* Lock(int flags, int offset, int size);
-    void Unlock();
+    void* Lock(int flags, int offset, int size);                // @ 0x011f3620
+    void Unlock();                                              // @ 0x011f36a0
 };
 struct LockHandle { void* mpPtr; void* mpPad1; void* mpPad2; };
 struct IBuf {
@@ -421,20 +494,38 @@ struct IBuf {
 };
 
 struct MeshStream {
-    int nCount;
-    const float* mpVerts;
-    uint16_t mFormat;
-    uint16_t mStride;
-    struct RefObj* mpOwner;
+    int nCount;                                                 // +0x00
+    const float* mpVerts;                                       // +0x04
+    uint16_t mFormat;                                           // +0x08
+    uint16_t mStride;                                           // +0x0a
+    IRefObject* mpOwner;                                        // +0x0c
 };
-struct StreamRecord { MeshStream entry; };
-struct MeshModel { void* mpStreams; };
-struct RefObj {
-    void AddRef();
-    void Release();
+struct StreamRecord {
+    int mSemantic;                                              // +0x00
+    int mSemanticIndex;                                         // +0x04
+    int mDataType;                                              // +0x08
+    int mClass;                                                 // +0x0c
+    MeshStream entry;                                           // +0x10
+};
+struct MeshModel {
+    uint32_t mRefCountHeader[2];                                // +0x00
+    StreamRecord* mpStreams;                                    // +0x08
 };
 struct Box6 { float mn[3]; float mx[3]; };
-void __cdecl ExpandPoint(Box6& box, const float* pt);
+static inline void ExpandPoint(Box6& box, const float* pt)
+{
+    if (box.mn[0] > box.mx[0]) {
+        memcpy(box.mn, pt, sizeof(box.mn));
+        memcpy(box.mx, pt, sizeof(box.mx));
+    } else {
+        if (box.mn[0] > pt[0]) box.mn[0] = pt[0];
+        else if (pt[0] > box.mx[0]) box.mx[0] = pt[0];
+        if (box.mn[1] > pt[1]) box.mn[1] = pt[1];
+        else if (pt[1] > box.mx[1]) box.mx[1] = pt[1];
+        if (box.mn[2] > pt[2]) box.mn[2] = pt[2];
+        else if (pt[2] > box.mx[2]) box.mx[2] = pt[2];
+    }
+}
 
 struct Box { float mn[3]; float mx[3]; };
 struct SplitNode {
@@ -465,18 +556,21 @@ inline float SurfaceArea(const Box& b) {
 }
 
 struct BspNode {
-    Box mBox;
-    int mFirst;
-    unsigned mCount;
-    int mAxis;
-    int mLevel;
-    BspNode* mpLeft;
-    BspNode* mpRight;
-    BspNode* Init(BspNode* parent, float* box, int first, int count);
+    BspNode* mpOwner;                                           // +0x00
+    int mLevel;                                                 // +0x04
+    Box mBox;                                                   // +0x08
+    int mFirst;                                                 // +0x20
+    unsigned mCount;                                            // +0x24
+    int mAxis;                                                  // +0x28
+    BspNode* mpLeft;                                            // +0x2c
+    BspNode* mpRight;                                           // +0x30
+    BspNode* Init(BspNode* parent, float* box, int first, int count); // @ 0x00729820
     int Build(Box* const* items, unsigned* idx, unsigned n, int depth); // @ 0x0072a8c0
 };
-struct NodeAllocator { void* Malloc(); };
-extern NodeAllocator gNodeAllocator;
+struct NodeAllocator {
+    void* Malloc();                                             // @ 0x004fde40
+};
+extern NodeAllocator gNodeAllocator;                                            // @ 0x0162b1e0
 
 struct SpanIter {
     int count;
@@ -679,50 +773,142 @@ struct GmeElem20 { uint32_t mKind, mSection, mStart, mEnd, mIndex; };
 struct GmePair16 { uint16_t lo, hi; };
 struct GmeU32Vec {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap;
-    void Insert(uint32_t* pos, unsigned n, uint32_t val);
+    uint32_t mAllocator[2];
+    GmeU32Vec() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    void Insert(uint32_t* pos, unsigned n, const uint32_t& val);  // @ 0x0071e870
 };
-struct GmeSection {
-    uint32_t mGroupId;
-    GmeVBView mIB;
-    GmeU32Vec mV;
+struct GmeSection {                                             // 0x8c bytes
+    GmeVBView mIB;                                              // +0x00
+    uint32_t mGroupId;                                          // +0x10
+    GmeU32Vec mV;                                               // +0x14
+    uint32_t mPad28[(0x8c - 0x28) / 4];                         // +0x28
 };
 struct GmeElemVec {
     GmeElem32* mpBegin; GmeElem32* mpEnd; GmeElem32* mpCap;
-    void Resize(int n);
-    void PushBack(const GmeElem32& e);
+    uint32_t mAllocator[2];
+    GmeElemVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    void Resize(int n);                                         // @ 0x00475260
+    void PushBack(const GmeElem32& e);                          // @ 0x0041f7d0
 };
 struct GmeSectionVec {
     GmeSection* mpBegin; GmeSection* mpEnd; GmeSection* mpCap;
-    void PushDefault();
+    uint32_t mAllocator[2];
+    GmeSectionVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    void PushDefault();                                         // @ 0x00475430
 };
-struct GmeModel {
-    GmeElemVec mElems;
-    GmeSectionVec mSections;
-    SmallVector<GmeElem20> mRanges;
-    void AddRef();
-    void Release();
+struct GmeRangeVec {
+    GmeElem20* mpBegin; GmeElem20* mpEnd; GmeElem20* mpCap;
+    uint32_t mAllocator[2];
+    GmeRangeVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    void DoInsertValue(GmeElem20* pos, const GmeElem20& v);    // @ 0x00428900
+    void push_back(const GmeElem20& v) {
+        if (mpEnd < mpCap) {
+            GmeElem20* p = mpEnd++;
+            if (p)
+                *p = v;
+        } else {
+            DoInsertValue(mpEnd, v);
+        }
+    }
 };
-struct GmeRes {
-    SmallVector<uint32_t> mIds;
-    void AddRef();
-    void Release();
-    GmeVBView GetView();
+struct GmeIdVec {
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap;
+    uint32_t mAllocator[2];
+    GmeIdVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    void DoInsertValue(uint32_t* pos, const uint32_t& v);      // @ 0x004558a0
+    void push_back(const uint32_t& v) {
+        if (mpEnd < mpCap) {
+            uint32_t* p = mpEnd++;
+            if (p)
+                *p = v;
+        } else {
+            DoInsertValue(mpEnd, v);
+        }
+    }
 };
-struct GmeMatList { void Remove(IRefObject* obj); void AddRef(); void Release(); };
-struct GmeVertexHdr { uint32_t mStream; int mCount; };
-struct GmeVertexGroup { uint32_t mId; GmeVertexHdr* mHdr; };
-struct GmeMeshSrc { uint32_t mHandle; int mPrim; };
+// The models' and the resource's reference count: a vtable, then a count changed atomically.
+struct GmeRefCount {
+    virtual ~GmeRefCount() {}
+    volatile long mRef;                                         // +0x04
+    GmeRefCount() { _InterlockedExchange(&mRef, 0); }
+};
+struct GmeModel : GmeRefCount {                                 // 0x58 bytes
+    GmeElemVec mElems;                                          // +0x08
+    GmeSectionVec mSections;                                    // +0x1c
+    GmeRangeVec mRanges;                                        // +0x30
+    GmeU32Vec mSpare;                                           // +0x44
+    void AddRef() { _InterlockedExchangeAdd(&mRef, 1); }
+    void Release() {
+        if (_InterlockedDecrement(&mRef) == 0) {
+            _InterlockedExchange(&mRef, 1);
+            delete this;
+        }
+    }
+};
+struct GmeModelPtrVec {
+    RefPtr<GmeModel>* mpBegin; RefPtr<GmeModel>* mpEnd; RefPtr<GmeModel>* mpCap;
+    void DoInsertValue(RefPtr<GmeModel>* pos, const RefPtr<GmeModel>& v); // @ 0x00424430
+    void push_back(const RefPtr<GmeModel>& v) {
+        if (mpEnd < mpCap) {
+            RefPtr<GmeModel>* p = mpEnd++;
+            if (p)
+                ::new(p) RefPtr<GmeModel>(v);
+        } else {
+            DoInsertValue(mpEnd, v);
+        }
+    }
+};
+struct GmeRes : IRefObject, GmeRefCount {                       // 0x24 bytes
+    GmeIdVec mIds;                                              // +0x0c
+    uint32_t mField20;                                          // +0x20
+    GmeRes() : mField20(0) {}
+    int AddRef() { return _InterlockedIncrement(&mRef); }
+    int Release();
+    GmeVBView GetView();                                        // @ 0x004728e0
+};
+struct GmeMatList : IRefObject {
+    uint32_t mPad04[2];
+    uint32_t* mpBegin;                                          // +0x0c
+    uint32_t* mpEnd;                                            // +0x10
+    void Remove(IRefObject* old);                               // @ 0x00714050
+};
+struct GmeVertexHdr {
+    uint8_t mPad0[0xc];
+    uint16_t mCount;                                            // +0x0c
+    uint8_t mPad0e;
+    uint8_t mStream;                                            // +0x0f
+};
+struct GmeVertexGroup {
+    GmeVertexHdr* mHdr;                                         // +0x00
+    uint32_t mPad04[2];
+    uint32_t mId;                                               // +0x0c
+};
+struct GmeMeshSrc {
+    uint32_t mPad0[2];
+    uint32_t mHandle;                                           // +0x08
+    uint32_t mPad0c[2];
+    int mPrim;                                                  // +0x14
+};
 struct GmeBatchItem {
-    GmeMeshSrc* mSrc;
-    GmeVertexGroup* mGroup;
-    uint32_t mStart;
-    uint32_t mCount;
+    uint32_t mPad0[2];
+    GmeMeshSrc* mSrc;                                           // +0x08
+    uint32_t mPad0c[2];
+    uint32_t mStart;                                            // +0x14
+    uint32_t mCount;                                            // +0x18
+    uint32_t mPad1c[2];
+    GmeVertexGroup* mGroup;                                     // +0x24
 };
 struct FixedBoolVec {
     char* mpBegin; char* mpEnd; char* mpCap;
-    char mInline[64];
-    FixedBoolVec(int n, char val);
-    ~FixedBoolVec();
+    uint32_t mAllocator;
+    char* mpFixed;                                              // +0x10
+    uint32_t mPad14;
+    char mBuffer[16];
+    FixedBoolVec(int n, const char& value);                     // @ 0x0072c1e0
+    ~FixedBoolVec() {
+        if (mpBegin && mpBegin != mpFixed)
+            EA_FreeNoThrow(mpBegin);
+    }
 };
 
 // -----------------------------------------------------------------------------
@@ -1091,11 +1277,10 @@ void ComputeMeshBounds(MeshModel* model, Box6* box, float* radius)
     if (idx < 0)
         return;
 
-    StreamRecord* rec = (StreamRecord*)((char*)model->mpStreams + (idx << 5));
-    MeshStream* entry = &rec->entry;
+    MeshStream* entry = &model->mpStreams[idx].entry;
     int count = entry->nCount;
     uint16_t stride = entry->mStride;
-    RefObj* obj = entry->mpOwner;
+    IRefObject* obj = entry->mpOwner;
     const float* v = entry->mpVerts;
 
     if (obj != 0)
@@ -1611,13 +1796,13 @@ void SP::cTriToRegionMap::AddRegion(int triBegin, int triEnd, int regionId)
 void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void* pMeshes, void* pMaterials, void* pTexturesOut, void* pVertexBuffers, void* pVertexDescs, void* pIndexBuffers, void* pSemanticIndex)
 {
     SourceMesh* mesh = (SourceMesh*)pMesh;
-    SmallVector<TexturePtr>* textures = (SmallVector<TexturePtr>*)pTextures;
-    SmallVector<RwMesh*>* outMeshes = (SmallVector<RwMesh*>*)pMeshes;
-    SmallVector<Material*>* outMaterials = (SmallVector<Material*>*)pMaterials;
-    SmallVector<TexturePtr>* outTextures = (SmallVector<TexturePtr>*)pTexturesOut;
-    SmallVector<VertexBuffer*>* outVertexBuffers = (SmallVector<VertexBuffer*>*)pVertexBuffers;
-    SmallVector<VertexDescription*>* outVertexDescs = (SmallVector<VertexDescription*>*)pVertexDescs;
-    SmallVector<IndexBuffer*>* outIndexBuffers = (SmallVector<IndexBuffer*>*)pIndexBuffers;
+    TexturePtrVector* textures = (TexturePtrVector*)pTextures;
+    PointerVector<RwMesh>* outMeshes = (PointerVector<RwMesh>*)pMeshes;
+    PointerVector<Material>* outMaterials = (PointerVector<Material>*)pMaterials;
+    TexturePtrVector* outTextures = (TexturePtrVector*)pTexturesOut;
+    PointerVector<VertexBuffer>* outVertexBuffers = (PointerVector<VertexBuffer>*)pVertexBuffers;
+    PointerVector<VertexDescription>* outVertexDescs = (PointerVector<VertexDescription>*)pVertexDescs;
+    PointerVector<IndexBuffer>* outIndexBuffers = (PointerVector<IndexBuffer>*)pIndexBuffers;
     int semanticIndex = (int)pSemanticIndex;
 
     DataAccessor materialIds;
@@ -1971,7 +2156,7 @@ rw::collision::TriangleKDTreeProcedural* MakeKDTree(eastl::vector<cMeshData*, ea
 }  // namespace SP
 
 // @ 0x0072d6a0
-void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, SmallVector<RefPtr<GmeModel> >* out, void* dev)
+void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, GmeModelPtrVec* out, void* dev)
 {
     char zero = 0;
     FixedBoolVec done(n, zero);
@@ -2086,7 +2271,7 @@ void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, SmallVect
             CollectMaterials(pRes.mpObject->mIds.mpBegin, (int)(pRes.mpObject->mIds.mpEnd - pRes.mpObject->mIds.mpBegin), &mat);
             if (mat.mpObject) {
                 mat.mpObject->Remove(last->mView.mVB.mpObject);
-                last->mView.mVB = (IRefObject*)mat.mpObject;
+                last->mView.mVB = mat.mpObject;
             }
             out->push_back(pModel);
         }

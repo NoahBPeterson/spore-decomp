@@ -16,6 +16,9 @@
 
 typedef EA::UTFWinExtras::cXHTMLFrameSet::JobEntry JobEntry;
 
+inline JobEntry::JobEntry(EA::UTFWinExtras::WinXHTML* target, bool wasReload)
+    : mpTarget(target), mbWasReload(wasReload) {}
+
 static const EA::COM::InterfaceId kIID_Document     = (EA::COM::InterfaceId)0x02b29464;
 static const EA::COM::InterfaceId kIID_WinXHTML     = (EA::COM::InterfaceId)0x04d044f3;
 static const EA::COM::InterfaceId kIID_FrameWinProc = (EA::COM::InterfaceId)0xcf3df10b;
@@ -71,7 +74,7 @@ struct IResourceProvider {
     virtual void Slot00();
     virtual void RequestResource(JobEntry* outJob, const wchar_t* uri,
                                  void (*callback)(void), XHTMLFrameSet* context,
-                                 int priority, int reload);              // slot 1 (+0x04)
+                                 int priority, bool reload);              // slot 1 (+0x04)
     virtual void CancelRequest(uint32_t jobId);                          // slot 2 (+0x08)
 };
 
@@ -215,6 +218,12 @@ struct JobDequeIter {
 
     JobDequeIter& __thiscall operator+=(int n);                                                       // 0x009964c0
     void __thiscall move_backward(JobDequeIter* first, JobDequeIter* last, JobDequeIter* out);        // 0x00996b40
+    void SetNode(JobEntry** pNode)
+    {
+        mpCurrentArrayPtr = pNode;
+        mpBegin = *pNode;
+        mpEnd = mpBegin + 16;
+    }
     void __thiscall move_forward(JobDequeIter* tmp, JobDequeIter* next, JobDequeIter* end, JobDequeIter* out); // 0x00996ad0
 };
 
@@ -229,6 +238,29 @@ public:
     void Clear();                                                    // 0x00996460
     void DoInit(uint32_t count);                                     // 0x009966b0
     void DoPushBack(const RawJobEntry* entry);                       // 0x009968f0
+    void push_back(const JobEntry& entry)
+    {
+        JobEntry* p = mItEnd.mpCurrent;
+        if (p + 1 != mItEnd.mpEnd) {
+            mItEnd.mpCurrent = p + 1;
+            if (p)
+                *p = entry;
+        } else {
+            DoPushBack((const RawJobEntry*)&entry);
+        }
+    }
+    JobEntry& back()
+    {
+        JobDequeIter tmp(mItEnd);
+        if (tmp.mpCurrent == tmp.mpBegin) {
+            --tmp.mpCurrentArrayPtr;
+            tmp.mpBegin = *tmp.mpCurrentArrayPtr;
+            tmp.mpEnd = tmp.mpBegin + 16;
+            tmp.mpCurrent = tmp.mpEnd;
+        }
+        --tmp.mpCurrent;
+        return *tmp.mpCurrent;
+    }
     JobDequeIter* __thiscall erase(JobDequeIter* out, JobDequeIter pos); // 0x00996f10
     void Zero()
     {
@@ -298,12 +330,20 @@ public:
     void SetCursors(uint32_t normalDef, uint32_t normalLink, uint32_t loadDef, uint32_t loadLink); // 0x00996280
     bool DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message* msg);           // 0x00996410
     EA::UTFWinExtras::WinXHTML* GetFrame(const wchar_t* name);                             // 0x00996d40
+    FrameMapEntry* FindFrame(uint32_t hash, FrameMapEntry* end)
+    {
+        uint32_t key = hash;
+        FrameMapEntry* it = LowerBoundFrameMap(mFrameMap.mpBegin, end, &key, mFrameMap.mCompare);
+        if (it == end || hash < it->key || it == it + 1)
+            it = end;
+        return it;
+    }
     bool Reset();                                                                          // 0x00997140
     EA::UTFWinExtras::WinXHTML* GetJobInfo(uint32_t jobId, bool* outWasReload);            // 0x00997210
     void LoadRequestCallback(ResourceJobInfo* job);                                        // 0x009972a0
     bool AddFrame(EA::UTFWinExtras::WinXHTML* win, const wchar_t* name);                   // 0x00997350
     WindowOps* ReplaceWithXHTML(WindowOps* src);                                           // 0x009973e0
-    bool HandleLocationChange(EA::UTFWin::IWindow* window, const wchar_t* uri, const wchar_t* frameName, int reload); // 0x00997730
+    bool HandleLocationChange(EA::UTFWin::IWindow* window, const wchar_t* uri, const wchar_t* frameName, bool reload); // 0x00997730
     bool Attach(WindowOps* root, uint32_t id);                                             // 0x009979f0
 };
 
@@ -396,24 +436,18 @@ JobDequeIter& __thiscall JobDequeIter::operator+=(int n)
 void __thiscall JobDeque::DoInit(uint32_t n)
 {
     uint32_t nCount = (n >> 4) + 1;
-    uint32_t cnt = eastl_max(nCount + 2, (uint32_t)8);
-    mnPtrArraySize = cnt;
-    JobEntry** pool = (JobEntry**)EASTL_NEW(cnt * sizeof(JobEntry*));
-    JobEntry** p0 = pool + ((cnt - nCount) >> 1);
+    mnPtrArraySize = eastl_max(nCount + 2, (uint32_t)8);
+    uint32_t bytes = mnPtrArraySize * sizeof(JobEntry*);
+    JobEntry** pool = (JobEntry**)EASTL_NEW(bytes);
+    JobEntry** p0 = pool + ((mnPtrArraySize - nCount) >> 1);
     JobEntry** p1 = p0 + nCount;
     mpPtrArray = pool;
     for (JobEntry** p = p0; p < p1; p++)
         *p = (JobEntry*)EASTL_NEW(16 * sizeof(JobEntry));
-    mItBegin.mpCurrentArrayPtr = p0;
-    JobEntry* firstBlock = *p0;
-    mItBegin.mpBegin = firstBlock;
-    mItBegin.mpEnd = firstBlock + 16;
-    mItBegin.mpCurrent = firstBlock;
-    mItEnd.mpCurrentArrayPtr = p1 - 1;
-    JobEntry* lastBlock = *(p1 - 1);
-    mItEnd.mpBegin = lastBlock;
-    mItEnd.mpEnd = lastBlock + 16;
-    mItEnd.mpCurrent = lastBlock + (n & 0xf);
+    mItBegin.SetNode(p0);
+    mItBegin.mpCurrent = mItBegin.mpBegin;
+    mItEnd.SetNode(p1 - 1);
+    mItEnd.mpCurrent = mItEnd.mpBegin + (n & 0xf);
 }
 
 // @ 0x009968a0
@@ -477,24 +511,20 @@ void __thiscall FrameMapVector::DoInsertValue(FrameMapEntry* pos, FrameMapEntry*
             v = v + 1;
         if (e != 0)
             *e = e[-1];
-        FrameMapEntry* cur = mpEnd;
+        FrameMapEntry* src = mpEnd - 1;
         FrameMapEntry* dst = mpEnd;
-        while ((cur = cur - 1) != pos) {
-            dst[-1] = cur[-1];
-            dst--;
+        while (src != pos) {
+            --src;
+            --dst;
+            *dst = *src;
         }
         *pos = *v;
         mpEnd++;
         return;
     }
-    int count = (int)(e - mpBegin);
+    unsigned count = (unsigned)(e - mpBegin);
     FrameMapEntry* nb;
-    int newCap;
-    if (count == 0) {
-        newCap = 1;
-    } else {
-        newCap = count * 2;
-    }
+    unsigned newCap = (count > 0) ? (count * 2) : 1;
     if (newCap != 0)
         nb = (FrameMapEntry*)EASTL_NEW(newCap * sizeof(FrameMapEntry));
     else
@@ -726,38 +756,41 @@ WindowOps* XHTMLFrameSet::ReplaceWithXHTML(WindowOps* src)
     winIface->SetFillColor(src->GetFillColor());
     winIface->SetId(src->GetId());
     winIface->SetCommandId(src->GetCommandId());
-    static const struct { uint32_t mask; int shift; } bits[] = {
-        {1, 0}, {2, 1}, {8, 3}, {0x10, 4}, {0x800, 0xb}, {0x400, 0xa},
-        {0x40, 6}, {4, 2}, {0x80, 7}, {0x200, 9}
-    };
-    for (int i = 0; i < 10; i++) {
-        uint32_t f = src->GetFlags();
-        winIface->SetFlag(bits[i].mask, ((f >> bits[i].shift) & 1) != 0);
-    }
+    winIface->SetFlag(1, (src->GetFlags() & 1) != 0);
+    winIface->SetFlag(2, ((src->GetFlags() >> 1) & 1) != 0);
+    winIface->SetFlag(8, ((src->GetFlags() >> 3) & 1) != 0);
+    winIface->SetFlag(0x10, ((src->GetFlags() >> 4) & 1) != 0);
+    winIface->SetFlag(0x800, ((src->GetFlags() >> 11) & 1) != 0);
+    winIface->SetFlag(0x400, ((src->GetFlags() >> 10) & 1) != 0);
+    winIface->SetFlag(0x40, ((src->GetFlags() >> 6) & 1) != 0);
+    winIface->SetFlag(4, ((src->GetFlags() >> 2) & 1) != 0);
+    winIface->SetFlag(0x80, ((src->GetFlags() >> 7) & 1) != 0);
+    winIface->SetFlag(0x200, ((src->GetFlags() >> 9) & 1) != 0);
     const wchar_t* name = src->GetText();
     AddFrame(win, name);
 
     for (EA::COM::IUnknown32* proc = src->NextProc(0); proc; proc = src->NextProc(proc)) {
-        EA::UTFWin::IWinProc* frameProc = (EA::UTFWin::IWinProc*)proc->AsInterface(kIID_FrameWinProc);
-        if (frameProc) {
-            winIface->AddProc(frameProc);
+        if (proc->AsInterface(kIID_FrameWinProc)) {
+            winIface->AddProc((EA::UTFWin::IWinProc*)proc);
             break;
         }
     }
 
-    int itEnd, itBeg;
-    int* pe = src->ChildEnd(&itEnd);
-    int* pb = src->ChildBegin(&itBeg);
-    while (*pb != *pe) {
-        int tmp;
-        int* q = src->ChildBegin(&tmp);
-        EA::UTFWin::IWindow* child = (EA::UTFWin::IWindow*)(*q + g_listNodeOffset);
-        child->AddRef();
-        src->ChildRemove(child);
-        winIface->ChildAdd(child);
-        child->Release();
-        pe = src->ChildEnd(&itEnd);
-        pb = src->ChildBegin(&itBeg);
+    {
+        int itEnd, itBeg;
+        int* pe = src->ChildEnd(&itEnd);
+        int* pb = src->ChildBegin(&itBeg);
+        while (*pb != *pe) {
+            int tmp;
+            int* q = src->ChildBegin(&tmp);
+            EA::UTFWin::IWindow* child = (EA::UTFWin::IWindow*)(*q + g_listNodeOffset);
+            child->AddRef();
+            src->ChildRemove(child);
+            winIface->ChildAdd(child);
+            child->Release();
+            pe = src->ChildEnd(&itEnd);
+            pb = src->ChildBegin(&itBeg);
+        }
     }
 
     WindowOps* parent = src->GetParent();
@@ -769,7 +802,7 @@ WindowOps* XHTMLFrameSet::ReplaceWithXHTML(WindowOps* src)
 }
 
 // @ 0x00997730
-bool XHTMLFrameSet::HandleLocationChange(EA::UTFWin::IWindow* window, const wchar_t* uri, const wchar_t* frameName, int reload)
+bool XHTMLFrameSet::HandleLocationChange(EA::UTFWin::IWindow* window, const wchar_t* uri, const wchar_t* frameName, bool reload)
 {
     EA::UTFWinExtras::WinXHTML* win;
     if (window != 0)
@@ -777,13 +810,10 @@ bool XHTMLFrameSet::HandleLocationChange(EA::UTFWin::IWindow* window, const wcha
     else
         win = 0;
     if (frameName != 0) {
-        uint32_t h = FNV1_String16(frameName, 0x811c9dc5, 0);
+        uint32_t hash = FNV1_String16(frameName, 0x811c9dc5, 0);
         FrameMapEntry* end = mFrameMap.mpEnd;
-        FrameMapEntry* it = LowerBoundFrameMap(mFrameMap.mpBegin, end, &h, mFrameMap.mCompare);
-        if (it == end || h < it->key)
-            it = end;
-        else if (it == it + 1)
-            it = end;
+        FrameMapEntry* it = FindFrame(hash, end);
+        _ReadWriteBarrier();
         if (it != end)
             win = it->window;
     }
@@ -795,34 +825,22 @@ bool XHTMLFrameSet::HandleLocationChange(EA::UTFWin::IWindow* window, const wcha
     ctrl->SetLinkCursor(mLoadingLinkCursor);
     ctrl->CancelLoad();
     {
-        JobEntry* cur = mJobQueue.mItBegin.mpCurrent;
-        JobEntry* end = mJobQueue.mItEnd.mpCurrent;
-        JobEntry* segEnd = mJobQueue.mItBegin.mpEnd;
-        JobEntry** arr = mJobQueue.mItBegin.mpCurrentArrayPtr;
-        while (cur != end) {
-            if (cur->mpTarget == win)
-                prov->CancelRequest(cur->mnJobID);
-            cur++;
-            if (cur == segEnd) {
-                cur = arr[1];
-                arr++;
-                segEnd = cur + 16;
+        JobDequeIter end = mJobQueue.mItEnd;
+        JobDequeIter it = mJobQueue.mItBegin;
+        while (it.mpCurrent != end.mpCurrent) {
+            if (it.mpCurrent->mpTarget == win)
+                prov->CancelRequest(it.mpCurrent->mnJobID);
+            it.mpCurrent++;
+            if (it.mpCurrent == it.mpEnd) {
+                it.mpCurrent = it.mpCurrentArrayPtr[1];
+                it.mpCurrentArrayPtr++;
+                it.mpEnd = it.mpCurrent + 16;
             }
         }
     }
-    JobEntry je(win, reload != 0);
-    JobEntry* back = mJobQueue.mItEnd.mpCurrent;
-    if (back + 1 != mJobQueue.mItEnd.mpEnd) {
-        mJobQueue.mItEnd.mpCurrent = back + 1;
-        if (back != 0)
-            *back = je;
-    } else {
-        mJobQueue.DoPushBack((const RawJobEntry*)&je);
-    }
-    JobEntry* cur = mJobQueue.mItEnd.mpCurrent;
-    if (cur == mJobQueue.mItEnd.mpBegin)
-        cur = mJobQueue.mItEnd.mpCurrentArrayPtr[-1] + 16;
-    prov->RequestResource(cur - 1, uri, LoadRequestCallbackThunk, this, 0, reload);
+    JobEntry je(win, reload);
+    mJobQueue.push_back(je);
+    prov->RequestResource(&mJobQueue.back(), uri, LoadRequestCallbackThunk, this, 0, reload);
     return true;
 }
 

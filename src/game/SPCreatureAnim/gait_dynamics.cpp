@@ -1081,7 +1081,8 @@ struct GaitWaypointVec {
 Elem*              CopyPhaseGroupRange(Elem* a, Elem* b, Elem* c);                                  // 0x009d9ce0
 GaitFootEntry*     CopyGaitFootRange(GaitFootEntry* a, GaitFootEntry* b, GaitFootEntry* c);         // 0x009cecb0
 GaitWaypointEntry* CopyGaitWaypointRange(GaitWaypointEntry* a, GaitWaypointEntry* b, GaitWaypointEntry* c); // 0x009d41b0
-void               SortGaitFeet(GaitFootEntry* first, GaitFootEntry* last, int cmp);                // 0x009d7b20
+struct GaitFootCmp { u8 v; GaitFootCmp() : v(0) {} };
+void               SortGaitFeet(GaitFootEntry* first, GaitFootEntry* last, GaitFootCmp cmp);         // 0x009d7b20
 
 struct Anim {
     uint32_t        mHeader[4];     // +0x00
@@ -1918,25 +1919,23 @@ static float EvalBiasCurve(float a, float b)
     return res;
 }
 
+static inline float ClampFloat(float x, float lo, float hi)
+{
+    float v = (x > lo) ? x : lo;
+    return (v > hi) ? hi : v;
+}
+
 // @ 0x009cdbe0
 float __cdecl SmoothStep5(float value, float inMin, float inMax, float outMin, float outMax)
 {
     float inRange  = inMax - inMin;
     float outRange = outMax - outMin;
-    if (value <= inMin) value = inMin;
-    if (value > inMax)  value = inMax;
+    value = ClampFloat(value, inMin, inMax);
     float t = fabsf((value - inMin) / inRange);
     float res = outMin;
     if (t > fabsf(outRange * 1e-06f))
         res = (((((t * 6.0f - 15.0f) * t + 10.0f) * t) * t) * t) * outRange + outMin;
-    if (outRange > 0.0f) {
-        if (!(res > outMin)) res = outMin;
-        if (res > outMax)    res = outMax;
-    } else {
-        if (!(res > outMax)) res = outMax;
-        if (res > outMin)    res = outMin;
-    }
-    return res;
+    return (outRange > 0.0f) ? ClampFloat(res, outMin, outMax) : ClampFloat(res, outMax, outMin);
 }
 
 // @ 0x009cdce0
@@ -3328,11 +3327,11 @@ void Anim::A1d0()
 // @ 0x009db4d0
 void Anim::A4d0(float f)
 {
-    SortGaitFeet(mFeet.mpBegin, mFeet.mpEnd, 0);
+    SortGaitFeet(mFeet.mpBegin, mFeet.mpEnd, GaitFootCmp());
     Elem* e = A330();
     int n = static_cast<int>(mFeet.mpEnd - mFeet.mpBegin);
-    U32Vec* sv = &e->mIndices;
     for (int i = 0; i < n; ++i) {
+        U32Vec* sv = &e->mIndices;
         u32* p = sv->mpEnd;
         u32 val = static_cast<u32>(i);
         if (p < sv->mpCap) {

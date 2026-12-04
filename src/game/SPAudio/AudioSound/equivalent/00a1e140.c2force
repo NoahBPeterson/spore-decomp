@@ -1,0 +1,4 @@
+# 0x00a1e140: c2's choices that make cl 15.00 build retail's bytes from AudioSound.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?DispatchDisconnectPrimitive@IRetailAudioMixable@@QAEXIPAUIRetailAudioPrimitive@@@Z local7 ebx
+scratch ?DispatchDisconnectPrimitive@IRetailAudioMixable@@QAEXIPAUIRetailAudioPrimitive@@@Z t244 edx

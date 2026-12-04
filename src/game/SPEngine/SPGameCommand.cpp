@@ -155,15 +155,26 @@ struct WStr {
     void MakeLower();
     void AssignCStr(const wch* s);
     void Format(const wch* fmt, ...);
-    void Resize(unsigned n);
-    void push_back(unsigned c);
+    void Resize(unsigned n);                    // 0x00429520
+    void push_back(unsigned c);                 // 0x004f6510
+    // eastl::basic_string::find(c, 0): the index of the first c, or npos (0xffffffff)
+    __forceinline u32 find(wch c) const {
+        if (0u < (u32)(mpEnd - mpBegin)) {
+            const wch* p = mpBegin;
+            while (p != mpEnd && *p != c)
+                ++p;
+            if (p != mpEnd)
+                return p - mpBegin;
+        }
+        return 0xffffffffu;
+    }
 
     WStr() {
         mpBegin = gEmptyWStr;
         mpEnd = gEmptyWStr;
         mpEndCap = (wch*)((char*)gEmptyWStr + 2);
     }
-    WStr(const wchar_t* s);
+    WStr(const wchar_t* s);                     // 0x0056e2d0
     WStr(const WStr& x) {
         mpBegin = 0; mpEnd = 0; mpEndCap = 0;
         RangeInit(x.mpBegin, x.mpEnd);
@@ -192,10 +203,10 @@ struct VariantView {
     u16 mTypeId;
 
     void Assign(const void* src);
-    void Destruct(int b);
+    void Destruct(int b);                       // 0x0093db80
     void Init(int a, int b, int c, int d, int e);
     VariantView& operator=(unsigned v);
-    void CtorFromValue(unsigned v);
+    void CtorFromValue(unsigned v);             // 0x00689e80
 };
 struct VariantL : VariantView {
     VariantL() { mFlags = 0; mTypeId = 0; }
@@ -537,9 +548,9 @@ struct IParamSet {
 class StringCmdGeneratorData : public IRefCounted {
 public:
     uint32_t mBase[8];
-    StringCmdGeneratorData();
+    StringCmdGeneratorData();                   // 0x0068af10
     void* operator new(unsigned s) { return EAAllocate(s, "App/cStringCommandGenerator", 0, 0, 0, 0); }
-    void ProcessToken(WStr* a, WStr* b);
+    void ProcessToken(WStr* a, WStr* b);        // 0x0068a320 (stdcall in retail; the two pushed arguments match)
     bool ConvertCommandToString(int pCmd, IParamSet* pSet, WStr* out);
 };
 struct ICommandServerVt {
@@ -604,7 +615,7 @@ public:
     bool UnregisterCommand(uint32 id);
     void EnumerateCommands(UintVec& out);
 };
-CommandServerImpl* gpCommandServer;
+CommandServerImpl* gpCommandServer;   // 0x015ff660
 
 struct GenOwner {
     uint8 mHead[0x38];
@@ -920,35 +931,27 @@ extern "C" WStr* FUN_0068a2e0()
     return &s;
 }
 
+// eastl CharStrlen on the quote literal, whose first character is not 0
+static __forceinline int QuoteLength(const wch* s)
+{
+    const wch* p = s;
+    do {
+        ++p;
+    } while (*p != 0);
+    return p - s;
+}
+
 // @ 0x0068a320
 extern "C" void __stdcall ConvertStringToArgumentString(WStr* src, WStr* dst)
 {
     if (dst != src)
         dst->Assign(src->mpBegin, src->mpEnd);
 
-    const wch* begin = src->mpBegin;
-    const wch* end = src->mpEnd;
-    bool needQuote = true;
-
-    if (begin != end) {
-        const wch* p = begin;
-        while (p != end && *p != 1)
-            ++p;
-        if (p == begin) {
-            const wch* q = begin;
-            while (q != end && *q != 9)
-                ++q;
-            if (q != end)
-                needQuote = false;
-        }
-    }
-
-    if (needQuote) {
+    // Quoted unless the string starts with 0x01 and holds no tab.
+    if (src->find(1) != 0 || src->find(9) != 0xffffffffu) {
         const wch* lit = gLiteral1403308;
-        const wch* le = lit;
-        do { le += 1; } while (*le != 0);
-        dst->Insert(dst->mpBegin, lit, le);
-        dst->Append(lit, le);
+        dst->Insert(dst->mpBegin, lit, lit + QuoteLength(lit));
+        dst->Append(lit, lit + QuoteLength(lit));
     }
 }
 

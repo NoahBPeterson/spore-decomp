@@ -26,8 +26,7 @@
 #include "EA/AutoRefCount.h"
 #include "SP/cLocalLightInfo.h"
 #include "SP/cMaterialManager.h"
-#include "rw/math/vpu/Vector2.h"
-using rw::math::vpu::Vector2;
+#include "cSPVector2.h"
 using SP::cLocalLightInfo;
 using SP::cLightingConfig;
 #pragma intrinsic(_InterlockedExchange)
@@ -1058,7 +1057,7 @@ inline const EA::ResourceMan::Key& AsKey(EA::Variant* p)
 
 namespace SP {
 bool GetPropertyAsColorRGB(const cPropertyList* list, uint32_t key, cSPColorRGB* out);             // 0x006A11B0
-bool GetPropertyAsVector2(const cPropertyList* list, uint32_t key, Vector2* out);                  // 0x006A10C0
+bool GetPropertyAsVector2(const cPropertyList* list, uint32_t key, cSPVector2* out);               // 0x006A10C0
 bool GetPropertyAsVector4(const cPropertyList* list, uint32_t key, cSPVector4* out);               // 0x006A1160
 bool GetPropertyArrayVector3(const cPropertyList* list, uint32_t key, int* count, cSPVector3** out);// 0x006A0990
 bool GetPropertyArrayColorRGB(const cPropertyList* list, uint32_t key, int* count, cSPColorRGB** out);// 0x006A0A70
@@ -1151,8 +1150,8 @@ public:
     float mSunInvRange;                              // +0x118
     float mNightStart;                               // +0x11c
     float mNightInvRange;                            // +0x120
-    Vector2 mCelThreshold;                           // +0x124
-    Vector2 mCelRange;                               // +0x12c
+    cSPVector2 mCelThreshold;                        // +0x124
+    cSPVector2 mCelRange;                            // +0x12c
     bool mTerrainLightEnabled;                       // +0x134
     float mTerrainLightStrength;                     // +0x138
     float mTerrainLightSize;                         // +0x13c
@@ -1493,6 +1492,7 @@ void* __cdecl PropertyManager(void);        // 0x0067de30
 typedef SP::cRetailLightingConfig LConfig;
 struct LConfigVec_s0070_de90 {
     LConfig* mpBegin; LConfig* mpEnd; LConfig* mpCap;
+    uint32_t mAllocator[2];
     void DoInsertValues(LConfig* pos, unsigned n, const LConfig& v); // 0x70d080
     LConfig* Erase(LConfig* first, LConfig* last);                   // 0x70ce80
     void push_back(const LConfig& v);                                // 0x70dd50
@@ -1547,8 +1547,9 @@ struct WorldObj {
     void* mpConfig;         // +0x10  selected cLightingConfig
     void ApplyConfig();     // 0x007094c0
 };
-struct WorldTree {
-    WorldNode* mpRoot;      // +0x00  anchor node; its address is the end sentinel
+struct WorldTree {           // the tree's anchor node; its address is the end sentinel
+    WorldNode* mpRightmost; // +0x00
+    WorldNode* mpLeftmost;  // +0x04  begin()
 };
 WorldNode* __cdecl RBTreeIncrement(WorldNode* node);   // 0x00921580
 struct PropValue {
@@ -1617,7 +1618,13 @@ extern float kSHBand3Scale;         // 0x0140ebb8
 extern float kSHInvFourPi;          // 0x0153ae10
 extern int   gHemiZHInitFlags;      // 0x01633e68
 extern float gHemiZH0, gHemiZH1, gHemiZH2, gHemiZH3, gHemiZH4, gHemiZH5, gHemiZH6; // 0x01633e4c..0x01633e64
-extern float kConeZHC0, kConeZHC1, kConeZHC2, kConeZHC3, kConeZHC4, kConeZHC5, kConeZHC6; // 0x016340e0..
+extern float kConeZHC0;             // 0x016340e0
+extern float kConeZHC1;             // 0x016341d8
+extern float kConeZHC2;             // 0x01634090
+extern float kConeZHC3;             // 0x01634068
+extern float kConeZHC4;             // 0x016340d8
+extern float kConeZHC5;             // 0x01634108
+extern float kConeZHC6;             // 0x016340a0
 #pragma intrinsic(_InterlockedExchangeAdd)
 // ---- items of slice s00782860 end
 
@@ -3052,10 +3059,13 @@ void cLightingWorld_s0070_8100::DestroyLightingInfo(void* infoPtr)
 {
     if (infoPtr == reinterpret_cast<char*>(this) + 0x420)
         return;
+    struct LightingInfoLink {
+        LightingInfoLink* mpNext;
+        LightingInfoLink* mpPrev;
+    };
     struct LightingInfoNode {
         void* mShaderData;
-        LightingInfoNode* mNext;
-        LightingInfoNode* mPrev;
+        LightingInfoLink mLink;
         char mData[0x14];
         int mReserved20;
         int mLocalCacheIdx;
@@ -3070,10 +3080,12 @@ void cLightingWorld_s0070_8100::DestroyLightingInfo(void* infoPtr)
         node->mLocalCacheIdx = -1;
     }
     node->mReserved20 = -1;
-    node->mPrev->mNext = node->mNext;
-    node->mNext->mPrev = node->mPrev;
-    node->mNext = 0;
-    node->mPrev = 0;
+    LightingInfoLink* next = node->mLink.mpNext;
+    LightingInfoLink* prev = node->mLink.mpPrev;
+    prev->mpNext = next;
+    next->mpPrev = prev;
+    node->mLink.mpNext = 0;
+    node->mLink.mpPrev = 0;
     LightFreeVec* freeList = reinterpret_cast<LightFreeVec*>(reinterpret_cast<char*>(this) + 0x478);
     void** end = freeList->mpEnd;
     if (end < freeList->mpCapacity) {
@@ -4266,7 +4278,7 @@ char __fastcall cLightingManager_HandleMessage(LightingMsgTarget* self, int, int
         if (found != 0)
         {
             WorldNode* head = (WorldNode*)&self->mWorlds;
-            for (WorldNode* node = self->mWorlds.mpRoot; node != head; node = RBTreeIncrement(node))
+            for (WorldNode* node = self->mWorlds.mpLeftmost; node != head; node = RBTreeIncrement(node))
             {
                 WorldObj* world = (WorldObj*)node->mpWorld;
                 if (world->mpConfig != 0 && world->mpConfig == (void*)found)
@@ -4280,13 +4292,11 @@ char __fastcall cLightingManager_HandleMessage(LightingMsgTarget* self, int, int
 // @ 0x0070e060
 void LConfigVec_Resize(LConfigVec_s0070_de90* self, unsigned n)
 {
-    unsigned sz = (unsigned)((self->mpEnd - self->mpBegin) / 0x144);
+    unsigned sz = (unsigned)(self->mpEnd - self->mpBegin);
     if (n > sz)
     {
         LConfig tmp;
-        LConfig_Default(&tmp);
-        self->DoInsertValues(self->mpEnd, n - sz, tmp);
-        tmp.~LConfig();
+        self->DoInsertValues(self->mpEnd, n - (unsigned)(self->mpEnd - self->mpBegin), tmp);
     }
     else
     {

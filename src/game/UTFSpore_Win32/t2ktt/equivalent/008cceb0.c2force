@@ -1,0 +1,6 @@
+# 0x008cceb0: c2's choices that make cl 15.00 build retail's bytes from t2ktt.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?GridOutline_T2KTTClass@@YAXPAUT2KTTClass@@PAUGlyphClass@@@Z xs ecx
+reg ?GridOutline_T2KTTClass@@YAXPAUT2KTTClass@@PAUGlyphClass@@@Z t472#1 edx
+reg ?GridOutline_T2KTTClass@@YAXPAUT2KTTClass@@PAUGlyphClass@@@Z t491 edx
+swap ?GridOutline_T2KTTClass@@YAXPAUT2KTTClass@@PAUGlyphClass@@@Z 282

@@ -46,7 +46,6 @@ struct cTerrainMapU16 : SP::cTerrainMapBase {
 inline cSPVector2::cSPVector2() {}
 
 namespace SP {
-inline cCubeMapCoord::cCubeMapCoord() {}
 class cHeightRanges {
  public:
     int     mCounts[6];                                                // +0x00

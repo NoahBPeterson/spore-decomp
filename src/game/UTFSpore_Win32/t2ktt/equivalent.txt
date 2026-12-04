@@ -1,0 +1,3 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/UTFSpore_Win32/t2ktt.cpp  ?SetScale_T2KTTClass@@YAXPAUT2KTTClass@@HH@Z  008ccbb0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/t2ktt.cpp  ?GridOutline_T2KTTClass@@YAXPAUT2KTTClass@@PAUGlyphClass@@@Z  008cceb0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

@@ -15,6 +15,7 @@ extern "C" char g_13ef094[];
 #include <new>
 #include <xmmintrin.h>
 #include <stdlib.h>
+#include <stddef.h>
 #include "SP/cDirectPropertyList.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/GlobalState.h"
@@ -36,7 +37,7 @@ using SP::cModel_X16F_C4F;
 using SP::cTextRenderer;
 using SP::cViewer;
 
-extern "C" void* SP_CursorManager();
+extern "C" void* SP_CursorManager();  // 0x0067dd50
 
 // ---- items of slice s006e6100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Inner {
@@ -651,12 +652,6 @@ struct Vector3 {
     Vector3 operator-() const { return Vector3(-x, -y, -z); }
 };
 struct DispatchData { void* p0; void* p1; void* p2; };
-static inline int Arena_GetNumExportedObjects(Arena* a) {
-    return ((int (__thiscall*)(Arena*))0x011e23a0)(a);
-}
-static inline void Arena_GetExportedObjectByIndex(Arena* a, int index, void* out) {
-    ((void (__thiscall*)(Arena*, int, void*))0x011e28e0)(a, index, out);
-}
 struct ExportedObject {
     int   mType;   // +0x00
     void* mpData;  // +0x04
@@ -964,8 +959,8 @@ struct Effects890 {
     char mReserved190[0x1b0 - 0x190];
     int m1b0, m1b4;
     char mReserved1b8[0x204 - 0x1b8];
-    cTextRenderer mText;         // +0x204
-    char mReserved208[0x24c - 0x218];
+    cTextRenderer mText;         // +0x204 (retail 0x20 bytes; SP/cTextRenderer.h says 0x2c)
+    char mReservedAfterText[0x24c - 0x204 - sizeof(cTextRenderer)]; // m24c stays at +0x24c whatever the header's size
     SubObj* m24c;
     SubObj* m250;
     SubObj* m254;
@@ -977,6 +972,8 @@ struct Effects890 {
 
     bool Shutdown();
 };
+typedef char Effects890SubObjOffset[(offsetof(Effects890, m24c) == 0x24c) ? 1 : -1];
+typedef char Effects890FlagOffset[(offsetof(Effects890, m369) == 0x369) ? 1 : -1];
 extern unsigned g_softStateDirty_s006f_0890;     // 0x016f9528
 void __cdecl SetBlendMode(int mode);  // 0x011f1340
 struct D3DCaps { char mReserved0[0xc4]; unsigned c4; char mReserved2[4]; unsigned cc; };
@@ -1718,7 +1715,7 @@ struct EffectsRenderer {
     void*      mList;                                               // +0x1ac
     char mReserved1b0[0x258 - 0x1b0];
     cFrustumCull mFrustum;                                          // +0x258
-    char mReserved25c[0x364 - 0x259];
+    char mReservedAfterFrustum[0x364 - 0x258 - sizeof(cFrustumCull)]; // mMaterial stays at +0x364 whatever the header's size
     int   mMaterial;                                                // +0x364
     char mReserved368[4];
     int   mCounter36c;                                              // +0x36c
@@ -1726,6 +1723,8 @@ struct EffectsRenderer {
 
     int ReleaseAndDrawModelBuffer();                                // 0x006eae40
 };
+typedef char EffectsRendererMaterialOffset[(offsetof(EffectsRenderer, mMaterial) == 0x364) ? 1 : -1];
+typedef char EffectsRendererCounterOffset[(offsetof(EffectsRenderer, mCounter370) == 0x370) ? 1 : -1];
 static inline Vector4 GetRow(const ModelInstance& m, int i) { return m.mRow[i]; }
 static inline const float& Max(const float& a, const float& b) { return (a < b) ? b : a; }
 struct Box3 { V3 mMin, mMax; };
@@ -5215,14 +5214,14 @@ void cEffectsModel::UpdateFromResource(int* res)
     } else {
         // arena exported-object path (tag 0x2f4e681b)
         Arena* arena = (Arena*)obj[0x18 / 4];
-        int n = Arena_GetNumExportedObjects(arena);
+        int n = arena->GetNumExportedObjects();
         const float f = 3.402823466e38f;
         mBoxMin = Vector3(f, f, f);
         mBoxMax = Vector3(-f, -f, -f);
         AddResourceRef((IRefCounted*)obj);
         for (int i = 0; i < n; ++i) {
             ExportedObject out;
-            Arena_GetExportedObjectByIndex(arena, i, &out);
+            arena->GetExportedObjectByIndex(i, (rw::core::arena::ArenaExportedObject*)&out);
             if (out.mType == 0x2001a) {
                 float* d = (float*)out.mpData;
                 void* mm = SP_MaterialManager();

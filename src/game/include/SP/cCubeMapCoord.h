@@ -11,7 +11,7 @@ namespace SP {
 #pragma pack(push, 4)
 struct cCubeMapCoord {
  public:
-  cCubeMapCoord();                                                       // dev only
+  cCubeMapCoord() {}                                                     // dev only
   cCubeMapCoord(int, float, float);                                      // dev only
   bool operator==(SP::cCubeMapCoord const &);                            // dev only
 

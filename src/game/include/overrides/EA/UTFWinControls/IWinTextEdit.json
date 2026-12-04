@@ -1,0 +1,17 @@
+{
+  "EA::UTFWinControls::IWinTextEdit": {
+    "decl_overrides": [
+      {
+        "decl": "virtual ~IWinTextEdit()",
+        "replace": "virtual ~IWinTextEdit() {}",
+        "evidence": "retail 0x0098c110 (WinTextEdit::WinTextEdit) constructs/unwinds base IWinTextEdit inline with no out-of-line destructor call"
+      },
+      {
+        "decl": "IWinTextEdit()",
+        "replace": "IWinTextEdit() {}",
+        "evidence": "retail 0x0098c110 (WinTextEdit::WinTextEdit) constructs base IWinTextEdit inline by writing the vtable pointer with no constructor call"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout (0x4 bytes)"
+  }
+}

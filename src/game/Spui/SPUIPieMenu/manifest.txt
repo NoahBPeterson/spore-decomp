@@ -25,3 +25,6 @@
 ../src/game/Spui/SPUIPieMenu.cpp  ?InitByName@cSPUIPieMenu@@QAEXPB_W0PAX111@Z  00817e20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?UninitializedCopyPieItems@@YAPAUcPieMenuItemInfo@@PAU1@00@Z  00819e00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?DoMessage@PieMenuItemWinProc@@QAE_NPAVPieWindow@@PAUPieMessage@@@Z  00817d70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Spui/SPUIPieMenu.cpp  ?DisjoinPieItems@@YG_NPBUcPieMenuItemInfo@@PAU1@MM@Z  00818500  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Spui/SPUIPieMenu.cpp  ?SetIcon@cSPUIPieMenuItem@@QAEXPAVPieWindow@@@Z  00818000  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Spui/SPUIPieMenu.cpp  ?Update@cSPUIPieMenuItem@@QAEXXZ  008189a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

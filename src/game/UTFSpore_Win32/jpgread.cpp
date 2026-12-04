@@ -3,6 +3,7 @@
 // and the open/info/read/write/close entry points over the bundled libjpeg.
 
 #include "game/types.h"
+#include <setjmp.h>
 #ifndef NULL
 #define NULL 0
 #endif
@@ -87,13 +88,13 @@ struct GINFO
 struct jpeg_error_mgr
 {
     void (*error_exit)(void* cinfo);
-    u8   opaque[0x3c];
+    u8   opaque[0x80];
 };
 
 struct jpeg_extended_error_mgr
 {
-    void (*error_exit)(void* cinfo);
-    u8   opaque[0xc0];
+    jpeg_error_mgr pub;
+    jmp_buf        setjmp_buffer;
 };
 
 struct jpeg_memory_mgr
@@ -115,7 +116,8 @@ struct jpeg_decompress_struct
     u32              image_height;          // +0x01c
     int              num_components;        // +0x020
     int              jpeg_color_space;      // +0x024
-    u8               options[0x48];         // +0x028
+    int              out_color_space;       // +0x028
+    u8               options[0x44];         // +0x02c
     int              output_width;          // +0x070
     u32              output_height;         // +0x074
     int              out_color_components;  // +0x078
@@ -391,25 +393,92 @@ GINFO* __stdcall JPG_info(GINSTANCE* gx, int framenum)
     return result;
 }
 
+enum JpegColorSpace
+{
+    kJcsGrayscale = 1,
+    kJcsRgb       = 2,
+    kJcsYCbCr     = 3,
+    kJcsCmyk      = 4,
+    kJcsYcck      = 5,
+};
+
+static __declspec(noinline) void InvertCmykPixel_00863b10(const u8* src, u8* dst)
+{
+    unsigned int k = 255 - src[3];
+    unsigned int c = (255 - src[0]) + k;
+    if (c > 254) c = 255;
+    unsigned int m = (255 - src[1]) + k;
+    if (m > 254) m = 255;
+    unsigned int y = (255 - src[2]) + k;
+    if (y > 254) y = 255;
+    dst[0] = static_cast<u8>(255 - c);
+    dst[1] = static_cast<u8>(255 - m);
+    dst[2] = static_cast<u8>(255 - y);
+}
+
+static __declspec(noinline) void JpgConvertDecodedRow_00863b70(u8* dst, const u8* src, int width, int pixfmt, int flag)
+{
+    if (flag != 0) {
+        const u8* s = src + 2;
+        for (int i = 0; i < width; i++, s += 4) {
+            dst[i * 4 + 3] = s[-2];
+            dst[i * 4 + 2] = s[-1];
+            dst[i * 4 + 1] = s[0];
+            dst[i * 4 + 0] = s[1];
+        }
+        return;
+    }
+    switch (pixfmt) {
+    case kJcsGrayscale:
+        strncpy(static_cast<char*>(static_cast<void*>(dst)), static_cast<const char*>(static_cast<const void*>(src)), static_cast<unsigned int>(width));
+        break;
+    case kJcsCmyk: {
+        u8 tmp[4];
+        u8* p = dst + 2;
+        while (width > 0) {
+            InvertCmykPixel_00863b10(src, tmp);
+            p[1] = 0xff;
+            p[0] = tmp[0];
+            p[-1] = tmp[1];
+            p[-2] = tmp[2];
+            p += 4;
+            src += 4;
+            width--;
+        }
+        break;
+    }
+    default:
+        if (width > 0) {
+            const u8* s = src + 2;
+            u8* d = dst + 2;
+            do {
+                d[1] = 0xff;
+                d[0] = s[-2];
+                d[-1] = s[-1];
+                d[-2] = s[0];
+                s += 3;
+                d += 4;
+            } while (--width != 0);
+        }
+        break;
+    }
+}
+
 // @ 0x00864330
 int __stdcall JPG_read(GINSTANCE* gx, const GINFO* ginfo, u8* dst, int stride)
 {
     jpeg_decompress_struct cinfo;
-    jpeg_error_mgr errmgr;
-    u8             jmpbuf[0x40];
+    jpeg_extended_error_mgr errmgr;
     u8**           row;
-    int            pixfmt = 0;
     int            flag;
     int            width;
-    int            components;
-    int            rows;
     int            y;
     int            ok = 1;
 
     cinfo.err = lib_jpeg::jpeg_std_error(&errmgr);
-    errmgr.error_exit = &JpgErrorExit;
+    errmgr.pub.error_exit = &JpgErrorExit;
 
-    if (setjmp3(jmpbuf, 0) != 0) {
+    if (setjmp(errmgr.setjmp_buffer) != 0) {
         lib_jpeg::jpeg_destroy(&cinfo);
         return 0;
     }
@@ -421,20 +490,20 @@ int __stdcall JPG_read(GINSTANCE* gx, const GINFO* ginfo, u8* dst, int stride)
     gJpgHasArgbMarker = 0;
     lib_jpeg::jpeg_read_header(&cinfo, 1);
     flag = gJpgHasArgbMarker;
-    if (cinfo.jpeg_color_space == 3)
-        pixfmt = 2;
-    else if (cinfo.jpeg_color_space == 5)
-        pixfmt = 4;
+    if (cinfo.jpeg_color_space == kJcsYCbCr)
+        cinfo.out_color_space = kJcsRgb;
+    else if (cinfo.jpeg_color_space == kJcsYcck)
+        cinfo.out_color_space = kJcsCmyk;
     lib_jpeg::jpeg_start_decompress(&cinfo);
+    int row_stride = cinfo.output_width * cinfo.output_components;
     width = cinfo.output_width;
-    components = cinfo.output_components;
-    rows = static_cast<int>(cinfo.output_height);
-    row = cinfo.mem->alloc_sarray(&cinfo, 1, static_cast<u32>(width * components), 1);
-    for (y = 0; y < rows; y++) {
+    row = cinfo.mem->alloc_sarray(&cinfo, 1, static_cast<u32>(row_stride), 1);
+    for (y = 0; y < static_cast<int>(cinfo.output_height); y++) {
         lib_jpeg::jpeg_read_scanlines(&cinfo, row, 1);
-        if (y < ginfo->height)
-            JpgConvertDecodedRow(dst, *row, width, pixfmt, flag);
-        dst += stride;
+        if (y < ginfo->height) {
+            JpgConvertDecodedRow_00863b70(dst, *row, width, cinfo.out_color_space, flag);
+            dst += stride;
+        }
     }
     lib_jpeg::jpeg_finish_decompress(&cinfo);
     lib_jpeg::jpeg_destroy(&cinfo);
@@ -572,7 +641,7 @@ int __stdcall JPG_write(GINSTANCE* gx, const GINFO* ginfo, u8* src, int stride)
         }
     }
 
-    errmgr.error_exit = &JpgErrorExit;
+    errmgr.pub.error_exit = &JpgErrorExit;
     cinfo.err = lib_jpeg::jpeg_std_error(&errmgr);
     if (setjmp3(jmpbuf, 0) == 0) {
         lib_jpeg::jpeg_create_compress(&cinfo);

@@ -24,6 +24,7 @@
 
 // Retail vtables relocated here (kept as named externs where explicit vtable stores are needed).
 extern "C" char vtbl_IUnknown32[];                   // 0x013eb938
+extern "C" char vtbl_IWinButton[];                    // 0x01440fe8
 extern "C" char vtbl_ButtonDrawable_IButtonDrawable[]; // 0x01441058
 extern "C" char vtbl_ButtonDrawable_ISerializable[]; // 0x01441070
 extern "C" char vtbl_ButtonDrawable_IDrawable[];     // 0x01441088
@@ -35,6 +36,7 @@ extern "C" char vtbl_WinButton_ISerializable[];      // 0x01441240
 extern const float kQuarter;                         // 0x013eb8a0 (0.25f)
 extern const float kSixth;                           // 0x01440f84 (1/6)
 extern const float kOne;                             // 0x01485720 (1.0f)
+extern int gWindowNodeOffset;                        // 0x01440aec
 
 // UTFWin heap allocation helpers (retail MultiHeapObject pool).
 extern "C" void* __cdecl GetDefaultWinAllocator();                                             // 0x009512c0
@@ -503,10 +505,31 @@ unsigned int WinButton::GetButtonCaptionColor(unsigned int index) const
 // @ 0x00964040
 void WinButton::SelectCaptionColor()
 {
-    uint32_t winFlags = GetFlags();
-    uint32_t stateFlags = mChildList.mpNext ? 1 : 0;  // partial stub
-    (void)winFlags;
-    (void)stateFlags;
+    bool enabled = (GetFlags() & 2) != 0;
+    uint32_t state = mState;
+    bool depressed = (state & kBtnStateFlagDepressed) != 0;
+    bool selected = (state & kBtnStateFlagSelected) != 0;
+    bool highlighted = (state & kBtnStateFlagHighlighted) != 0;
+    bool active = (state & kBtnStateFlagActive) != 0;
+
+    if (!enabled && mCaptionColors[kBtnCaptionColorDisabled] != 0) {
+        mCurrentCaptionColor = mCaptionColors[kBtnCaptionColorDisabled];
+    } else if (selected && depressed && mCaptionColors[kBtnCaptionColorSelectedDepressed] != 0) {
+        mCurrentCaptionColor = mCaptionColors[kBtnCaptionColorSelectedDepressed];
+    } else if (selected && highlighted && mCaptionColors[kBtnCaptionColorSelectedHighlighted] != 0) {
+        mCurrentCaptionColor = mCaptionColors[kBtnCaptionColorSelectedHighlighted];
+    } else if (selected && mCaptionColors[kBtnCaptionColorSelected] != 0) {
+        mCurrentCaptionColor = mCaptionColors[kBtnCaptionColorSelected];
+    } else if (depressed && mCaptionColors[kBtnCaptionColorDepressed] != 0) {
+        mCurrentCaptionColor = mCaptionColors[kBtnCaptionColorDepressed];
+    } else if (highlighted && mCaptionColors[kBtnCaptionColorHighlighted] != 0) {
+        mCurrentCaptionColor = mCaptionColors[kBtnCaptionColorHighlighted];
+    } else if (active && mCaptionColors[kBtnCaptionColorActive] != 0) {
+        mCurrentCaptionColor = mCaptionColors[kBtnCaptionColorActive];
+    } else if (enabled && mCaptionColors[kBtnCaptionColorEnabled] != 0) {
+        mCurrentCaptionColor = mCaptionColors[kBtnCaptionColorEnabled];
+    }
+    Invalidate();
 }
 
 // @ 0x009643c0
@@ -868,18 +891,22 @@ bool ButtonDrawableStandard::GetSourceRect(uint32_t stateFlags, float* outRect)
 bool ButtonDrawableRadio::GetSourceRect(uint32_t stateFlags, float* outRect)
 {
     if (mFields.mpImage != 0) {
-        uint32_t cell = 0;
-        uint32_t selectedOffset = (stateFlags & 8) ? 3u : 0u;
+        int cell = 0;
         switch (stateFlags & 7) {
         case 0:
-        case 1: cell = selectedOffset; break;
-        case 2: cell = selectedOffset + 1; break;
-        case 3: cell = selectedOffset + 2; break;
+        case 1: cell = (((uint8_t)stateFlags & 8) != 0) ? 3 : 0; break;
+        case 2: cell = ((((uint8_t)stateFlags & 8) != 0) ? 3 : 0) + 1; break;
+        case 3: cell = ((((uint8_t)stateFlags & 8) != 0) ? 3 : 0) + 2; break;
         }
-        outRect[0] = (float)cell * kSixth;
-        outRect[1] = 0.0f;
-        outRect[2] = (float)(cell + 1) * kSixth;
-        outRect[3] = kOne;
+        EA::RectT<float> rc;
+        rc.mLeft = (float)cell;
+        rc.mTop = 0.0f;
+        rc.mRight = (float)(cell + 1);
+        rc.mBottom = 1.0f;
+        outRect[0] = rc.mLeft / 6.0f;
+        outRect[1] = rc.mTop;
+        outRect[2] = rc.mRight / 6.0f;
+        outRect[3] = rc.mBottom;
         return true;
     }
     return false;
@@ -897,16 +924,15 @@ void WinButton::UpdateState()
     Refresh();
     SelectCaptionColor();
 
-    WindowBase* parent = mpWinParent;
-    if (parent != 0 && mButtonType == kBtnTypeRadio &&
+    if (mpWinParent != 0 && mButtonType == kBtnTypeRadio &&
         (mState & kBtnStateFlagSelected) != 0 && mGroupId != 0) {
         void* iter;
-        parent->ChildBegin(&iter);
+        mpWinParent->ChildBegin(&iter);
         void* endStorage;
-        void** endPtr = parent->ChildEnd(&endStorage);
+        void** endPtr = mpWinParent->ChildEnd(&endStorage);
         while (iter != *endPtr) {
-            eastl::intrusive_list_node* node = reinterpret_cast<eastl::intrusive_list_node*>(iter);
-            WindowInterface* childWin = reinterpret_cast<WindowInterface*>(reinterpret_cast<char*>(node) - 4);
+            WindowInterface* childWin = reinterpret_cast<WindowInterface*>(
+                reinterpret_cast<char*>(iter) + gWindowNodeOffset);
             if (childWin != 0) {
                 IWinButton* sibling = reinterpret_cast<IWinButton*>(
                     childWin->AsInterface(static_cast<EA::COM::InterfaceId>(0x8ed27e7a)));
@@ -917,8 +943,8 @@ void WinButton::UpdateState()
                     }
                 }
             }
-            iter = node->mpNext;
-            endPtr = parent->ChildEnd(&endStorage);
+            iter = reinterpret_cast<eastl::intrusive_list_node*>(iter)->mpNext;
+            endPtr = mpWinParent->ChildEnd(&endStorage);
         }
     }
 
@@ -1000,7 +1026,10 @@ ButtonDrawablePod* BasicFactory_ButtonDrawableRadio::CreateInstance(uint32_t, vo
 WinButton* WinButton::Construct()
 {
     ConstructWindow();
-    SetWinButtonVtables(this);
+    reinterpret_cast<void* volatile*>(this)[0x20c / 4] = vtbl_IWinButton;
+    reinterpret_cast<void**>(this)[0] = vtbl_WinButton_ISerializable;
+    *reinterpret_cast<void**>(static_cast<EA::UTFWin::WindowInterface*>(this)) = vtbl_WinButton_IWindow;
+    reinterpret_cast<void**>(this)[0x20c / 4] = vtbl_WinButton_IWinButton;
     mButtonType = kBtnTypeStandard;
     mAlignment = kBtnAlignmentLeft;
     mbNeedsUpdate = false;
@@ -1021,17 +1050,22 @@ WinButton* WinButton::Construct()
     mCaptionBorder[3] = 1.0f;
     mCaptionOffset[0] = 1.0f;
     mCaptionOffset[1] = 1.0f;
-    new (&mTypesetter) Typesetter(0);
-    new (&mLineLayout) LineLayout(0);
-    mDropShadow.mSize = 0;
-    mDropShadow.mStrength = 2;
-    mDropShadow.mQuality = 3;
-    mDropShadow.mSizeX = 0.0f;
-    mDropShadow.mSizeY = 0.0f;
-    mDropShadow.mOffsetX = 0.0f;
-    mDropShadow.mOffsetY = 0.0f;
-    mDropShadow.mColor = 0;
-    mDropShadow.SetStrength(2);
+    Typesetter* ts = &mTypesetter;
+    __assume(ts != 0);
+    new (ts) Typesetter(0);
+    LineLayout* ll = &mLineLayout;
+    __assume(ll != 0);
+    new (ll) LineLayout(0);
+    EA::UTFWin::cDropShadowDescriptor* ds = &mDropShadow;
+    ds->mSize = 0;
+    ds->mStrength = 2;
+    ds->mQuality = 3;
+    ds->mSizeX = 0.0f;
+    ds->mSizeY = 0.0f;
+    ds->mOffsetX = 0.0f;
+    ds->mOffsetY = 0.0f;
+    ds->mColor = 0;
+    ds->SetStrength(2);
     for (unsigned int i = 0; i < kBtnCaptionColorCount; ++i)
         mCaptionColors[i] = 0;
     mState |= (mFlags >> 1) & 1;

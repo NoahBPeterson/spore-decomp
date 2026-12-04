@@ -380,9 +380,16 @@ int F_e9e0::f(char* a, int b, int c)
     return 0;
 }
 struct F_eb60 { int f(int* key); };
+struct CRCBuffer {          // eastl::vector<char>
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    void* mpAllocator;
+    void resize(unsigned n);    // 0x004c0410
+};
 struct F_ec20 {
     void* mFields[0x15];
-    char* mpCRCBuffer;      // +0x54
+    CRCBuffer mCRCBuffer;   // +0x54
     bool f(struct StreamIO* io, unsigned index, unsigned* outCRC);
 };
 CComSer* cCOMSerializer_Ctor(CComSer* self, void* param);          // 0x0069f840
@@ -1182,22 +1189,18 @@ RBNode* Tree::CopyA(RBNode* pNode, RBNode* pParent)
 // @ 0x0069ec20
 bool F_ec20::f(StreamIO* io, unsigned index, unsigned* outCRC)
 {
-    if (index > 0xf4240)
-        return false;
-    RawStream* raw = io->GetRaw();
-    raw->SetPosition(0, 0);
-    typedef void (__thiscall *ResizeFn)(void*, int);
-    ((ResizeFn)0x004c0410)(&mpCRCBuffer, index + 1);
-    raw = io->GetRaw();
-    int r = raw->ReadBytes(mpCRCBuffer, index);
-    bool ok = r != 0;
-    if (ok) {
-        char* buf = mpCRCBuffer;
-        buf[index] = 0;
-        *outCRC = HashCRC32(buf, index, 0xffffffffu, 1);
+    bool ok = false;
+    if (index <= 0xf4240) {
+        // keep the caller's stream position and give it back at the end
+        int pos = io->GetRaw()->GetPosition(0);
+        mCRCBuffer.resize(index + 1);
+        if (io->GetRaw()->ReadBytes(mCRCBuffer.mpBegin, index)) {
+            mCRCBuffer.mpBegin[index] = 0;
+            *outCRC = HashCRC32(mCRCBuffer.mpBegin, index, 0xffffffffu, 1);
+            ok = true;
+        }
+        io->GetRaw()->SetPosition(pos, 0);
     }
-    raw = io->GetRaw();
-    raw->SetPosition(0, 0);
     return ok;
 }
 

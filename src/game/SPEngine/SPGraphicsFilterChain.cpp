@@ -21,7 +21,7 @@ using SP::cViewer;
 #pragma intrinsic(_ReadWriteBarrier)
 
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
-extern "C" void  __cdecl operator_delete_(void* p) throw();
+extern "C" void  __cdecl operator_delete_(void* p) throw();  // 0x00f47380
 extern "C" void  __cdecl FreeBlock(void* p) throw();              // 0x00f47380
 extern "C" void  __cdecl EASTL_deallocate_(void* p);              // 0x00f47380
 extern "C" int   __cdecl ReportCleanup();                         // 0x0067dcc0
@@ -189,7 +189,7 @@ struct FilterElem {
     uint8_t* mBufBegin; // +0x10
     uint8_t* mBufEnd;   // +0x14
     uint8_t* mBufCap;   // +0x18
-    uint32_t mTail[4];  // +0x1c
+    uint32_t mTail[3];  // +0x1c (sizeof 0x28)
 };
 
 struct FilterOp {
@@ -254,7 +254,21 @@ struct SlotHash {
     int32_t* FindOrInsert(uint16_t* key);           // 0x006f65d0
     void ReleaseBuckets(void* array, int n);        // 0x00693230
     HtIter* FindU16(HtIter* out, const unsigned* key); // 0x00892970
+};
+
+// The hash keyed by a 64-bit render key: same header as SlotHash, but its nodes link at +0x10, so it frees them
+// through its own function (retail 0x007611f0, not SlotHash's 0x00693230).
+struct KeyHash {
+    int mUnused00;
+    HtNode** mArray;   // +0x04 (+0x30 in cScreenFilter)
+    int32_t mCount;    // +0x08 (+0x34 in cScreenFilter)
+    int32_t mField18;  // +0x0c (+0x38 in cScreenFilter)
+    int mLoadFactor;
+    int mMaxLoad;
+
+    HtNode* EndNode() const { return mArray[mCount]; }
     HtIter* FindKey64(HtIter* out, const void* key);   // 0x00a7bf40
+    void ReleaseBuckets(void* array, int n);           // 0x007611f0
 };
 
 struct TexRef {
@@ -289,8 +303,7 @@ struct cRttMgr {
 struct cSvc1 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6();
-    virtual void Reset();                                                           // +0x1c
-    virtual uint16_t* GetViewportInfo();                                            // +0x1c (cRenderSystem)
+    virtual uint16_t* GetViewportInfo();                                            // +0x1c
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void v40(); virtual void v44(); virtual void v48();
@@ -317,12 +330,14 @@ struct cScreenFilter {
     SlotHash mHash;             // +0x0c (0x18 bytes: +0x0c..+0x23)
     int mHashExtra0;            // +0x24
     int mHashExtra1;            // +0x28
-    SlotHash mByKey;            // +0x2c (0x18 bytes: +0x2c..+0x43)
+    KeyHash mByKey;             // +0x2c (0x18 bytes: +0x2c..+0x43)
     int mByKeyExtra0;           // +0x44
     int mByKeyExtra1;           // +0x48
-    RectVec mRects;             // +0x4c
-    RKey* mKeys;                // +0x58 (in mRects allocator tail / shared)
-    int mKeysTail;              // +0x5c
+    union {
+        RectVec mRects;         // +0x4c: the camera textures' render-target IDs
+        RKey* mKeys;            // +0x4c: the same IDs read as render-target keys
+    };
+    int mRectsAlloc[2];         // +0x58
     ByteVec mFlags;             // +0x60
     int mFlagsTail0;            // +0x6c
     int mFlagsTail1;            // +0x70
@@ -402,7 +417,7 @@ struct cFilterChain {
     float GetTimeOfDayNormalized();                                // 0x006f4580
     float GetCameraMotion();                                       // 0x006f46f0
     float GetCameraHeight();                                       // 0x006f4930
-    void Submit(u64 mode, int a, int b, int c, const void* keys, int nKeys, int d, short e); // 0x006f54a0
+    void Submit(u64 mode, int srcLo, int srcHi, int c, const void* keys, int nKeys, int d, short e); // 0x006f54a0
     void SetupState(EmbeddedState* st, int n, Vec4 v);             // 0x006f4b90
     bool Init();                                                   // 0x006f69c0
     void W6f6c30(FilterTables* t, FilterOp* op, int p3, int p4, int p5, int p6, int p7); // 0x006f6c30
@@ -453,7 +468,8 @@ typedef void  (__thiscall *FnViewerCtor)(cViewer*);
 typedef void  (__thiscall *FnViewerInit)(cViewer*, int);
 static inline cViewer* AllocAndInitViewer() {
     cViewer* v = (cViewer*)operator new(sizeof(cViewer), "Graphics", 0, 0, 0, 0);
-    ((FnViewerCtor)0x007c3f70)(v);
+    if (v)
+        ((FnViewerCtor)0x007c3f70)(v);
     ((FnViewerInit)0x007c4dd0)(v, 0);
     return v;
 }
@@ -636,8 +652,7 @@ float cFilterChain::GetCameraHeight() {
 }
 
 // @ 0x006f54a0
-void cFilterChain::Submit(u64 mode, int a, int b, int c, const void* keys, int nKeys, int d, short e) {
-    (void)b;
+void cFilterChain::Submit(u64 mode, int srcLo, int srcHi, int c, const void* keys, int nKeys, int d, short e) {
     cViewer* viewer = (cViewer*)d;
     const RKey* table = (const RKey*)keys;
     cScreenFilter* filter = mFilters.mpBegin[(short)e];
@@ -698,10 +713,8 @@ void cFilterChain::Submit(u64 mode, int a, int b, int c, const void* keys, int n
     void* mgr = MaterialManager();
     EmbeddedState* st = MatCall28(mgr, (int)mode);
 
-    unsigned a3 = (unsigned)(mode & 0xffffffff);
-    unsigned a4 = (unsigned)(mode >> 32);
-    unsigned long long key64 = mode;
-    if ((a3 | a4) == 0) {
+    unsigned long long key64 = ((unsigned long long)(unsigned)srcHi << 32) | (unsigned)srcLo;
+    if ((srcLo | srcHi) == 0) {
         if (st->m_hardStateDirty & 1) {
             RKey key;
             key.lo = key.hi = 0xffffffff;
@@ -718,7 +731,7 @@ void cFilterChain::Submit(u64 mode, int a, int b, int c, const void* keys, int n
         }
     } else if (key64 - 2 < 4) {
         if (st->m_hardStateDirty & 1) {
-            int n = (unsigned short)a3 - 2;
+            int n = (unsigned short)srcLo - 2;
             RasterDim* r = (RasterDim*)QCall50(mp168, n, 0);
             RKey key2;
             key2.lo = key2.hi = 0xffffffff;
@@ -729,7 +742,7 @@ void cFilterChain::Submit(u64 mode, int a, int b, int c, const void* keys, int n
             }
         }
     } else {
-        unsigned kk = (unsigned short)a3;
+        unsigned kk = (unsigned short)srcLo;
         HtIter itBuf;
         HtIter* it = filter->mHash.FindU16(&itBuf, &kk);
         HtNode* node = it->mpNode;
@@ -809,7 +822,7 @@ cScreenFilter::cScreenFilter() {
     mHash.mLoadFactor = 0x3f800000;
     mHash.mMaxLoad = 0x40000000;
     mHashExtra0 = 0;
-    mByKey.mArray = (SlotNode**)g_EmptyBuckets;
+    mByKey.mArray = (HtNode**)g_EmptyBuckets;
     mByKey.mCount = 1;
     mByKey.mField18 = 0;
     mByKey.mLoadFactor = 0x3f800000;
@@ -860,7 +873,7 @@ bool cFilterChain::Init() {
         filter->mKindSeenWord = 0;
         mFilters.push_back(filter);
     }
-    GetSvc1()->Reset();
+    GetSvc1()->GetViewportInfo();   // retail calls slot +0x1c here and ignores the result
     mColor = Vec3(255.0f, 255.0f, 255.0f);
     mAlpha = 255.0f;
     mp164 = GetSvc2();
@@ -872,7 +885,7 @@ bool cFilterChain::Init() {
         mFlags[i] = 0;
         mVals[i] = 0.0f;
     }
-    GetMessageServer()->Register(&mRefCount, 0x44edd9c);
+    GetMessageServer()->Register(&vtbl1, 0x44edd9c);   // the listener base at +4, as retail
     return true;
 }
 

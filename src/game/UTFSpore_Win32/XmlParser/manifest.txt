@@ -7,3 +7,7 @@
 ../src/game/UTFSpore_Win32/XmlParser.cpp  ?ReportError@XmlParser@DOM@XHTML@EA@@QAEHPAXPB_W@Z  008e5730  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlParser.cpp  ?SkippedEntityHandler@XmlParser@DOM@XHTML@EA@@SAXPAV1234@HI@Z  008e5e50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlParser.cpp  ?RecordContextChars@XmlParser@DOM@XHTML@EA@@QAEXPAFH@Z  008e5600  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/XmlParser.cpp  ?FlushText@XmlParser@DOM@XHTML@EA@@QAEXD@Z  008e59a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/XmlParser.cpp  ?ExternalEntityRefHandler@XmlParser@DOM@XHTML@EA@@SAHPAX0PBD1H@Z  008e5a70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/XmlParser.cpp  ?StartElementHandler@XmlParser@DOM@XHTML@EA@@SAXPAV1234@PB_WPAPB_W@Z  008e5b90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/XmlParser.cpp  ?GetErrorContext@XmlParser@DOM@XHTML@EA@@QAEPA_WXZ  008e5670  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

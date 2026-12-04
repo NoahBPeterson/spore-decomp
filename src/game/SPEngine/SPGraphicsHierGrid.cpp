@@ -64,9 +64,13 @@ struct HashIterator {
     unsigned char mFlag;
 };
 
+// EASTL's insert passes a true_type tag (unique keys) by value: an empty object, which retail spills into the dead
+// `key` argument slot of 0x00703360 before pushing it.
+struct UniqueKeys {};
+
 struct CellMap : public CellHashMap {
     HashIterator* Find(HashIterator* out, const unsigned* key) const;                     // 0x00a3b2c0
-    CellNode* Insert(HashIterator* out, CellNode* node, bool growFlag);                   // 0x00702ea0
+    CellNode* Insert(HashIterator* out, const value_type& value, UniqueKeys unique);       // 0x00702ea0
     HashIterator* Erase(HashIterator* out, CellNode* node, CellNode** bucket);            // 0x007028e0
     void* CloneEntry(CellNode* src);                                                      // 0x00702980
     void CopyConstruct(const CellMap& src);                                               // 0x00702a10
@@ -97,6 +101,7 @@ struct GridVector : public eastl::vector<SP::cGrid, eastl::sp_vector_allocator> 
     SP::cGrid* Erase(SP::cGrid* first, SP::cGrid* last);                                  // 0x00703da0
     void Insert(SP::cGrid* pos, unsigned n, const SP::cGrid* value);                      // 0x00703df0
     void Destroy(SP::cGrid* first, SP::cGrid* last);                                      // 0x007035a0
+    void Resize(unsigned n);                                                              // 0x00704140
 };
 
 struct SlotRecord {
@@ -274,6 +279,15 @@ inline SlotDeque* AsSlotDeque(unsigned char* bytes)
 
 }  // namespace
 
+// SP/cCellInfo.h declares this copy constructor with no body. Retail inlines it (0x00703360): the object list is
+// copied by the list's copy constructor 0x00701170 (ObjListWrapper::CopyFrom, a helper of this file, since
+// eastl/list.h has no constructors), then the octant flags. The body needs that helper, so it is defined here.
+inline SP::cCellInfo::cCellInfo(const SP::cCellInfo& other)
+{
+    static_cast<ObjListWrapper*>(&mObjects)->CopyFrom(static_cast<const ObjListWrapper&>(other.mObjects));
+    mOctantFlags = other.mOctantFlags;
+}
+
 void __stdcall GridDestroyCount(SP::cGrid* first, SP::cGrid* last);                         // 0x007035a0
 SP::cGrid* __cdecl GridCopyForward(SP::cGrid* first, SP::cGrid* last, SP::cGrid* dst);    // 0x00703620
 SP::cGrid* __cdecl GridAssignBackward(SP::cGrid* first, SP::cGrid* last, SP::cGrid* dstEnd); // 0x00703690
@@ -281,7 +295,7 @@ void __cdecl GridAssignFill(SP::cGrid* first, SP::cGrid* last, const SP::cGrid* 
 SP::cGrid* __cdecl GridUninitCopy(SP::cGrid** out, SP::cGrid* first, SP::cGrid* last, const SP::cGrid* dst); // 0x007030a0
 void __cdecl GridFillN(SP::cGrid* dst, unsigned n, const SP::cGrid* value);               // 0x00703160
 SP::cGrid* __cdecl GridCopyConstructRange(SP::cGrid* first, SP::cGrid* last, SP::cGrid* dst); // 0x00703210
-void __cdecl GridFillCount(unsigned n, SP::cGrid* dst, const SP::cGrid* value);
+void __cdecl GridFillCount(unsigned n, SP::cGrid* dst, const SP::cGrid* value);          // 0x00703160
 SP::cGrid* __cdecl GridDestroyRange(SP::cGrid* first, SP::cGrid* last, SP::cGrid* ended); // 0x007032e0
 
 // @ 0x00700b70
@@ -479,7 +493,7 @@ __declspec(noinline) void __thiscall ObjListWrapper::CopyFrom(const ObjListWrapp
 }
 
 // @ 0x007011d0
-bool SP::cHierGrid::CullCellList(SP::cFrustumCull& frustum, unsigned int cellID, unsigned int clipFlags, int level)
+bool SP::cHierGrid::CullCellList(SP::cFrustumCull& frustum, unsigned int clipFlags, unsigned int cellID, int level)
 {
     SP::cGrid* grid = mGrids.mpBegin + level;
     unsigned flags = clipFlags;
@@ -541,7 +555,7 @@ bool SP::cHierGrid::CullCellList(SP::cFrustumCull& frustum, unsigned int cellID,
                 unsigned bit = 1;
                 for (int i = 0; i < 8; i++, bit <<= 1) {
                     if (bit & childFlags) {
-                        if (!CullCellList(frustum, static_cast<unsigned>(childIDs[i]), flags, level + 1))
+                        if (!CullCellList(frustum, flags, static_cast<unsigned>(childIDs[i]), level + 1))
                             ci->mOctantFlags &= static_cast<unsigned char>(~(1 << i));
                     }
                 }
@@ -566,7 +580,7 @@ bool SP::cHierGrid::CullCellList(SP::cFrustumCull& frustum, unsigned int cellID,
     for (int i = 0; i < 8; i++, bit <<= 1) {
         if ((static_cast<unsigned>(childMask) & bit) == 0)
             continue;
-        if (CullCellList(frustum, static_cast<unsigned>(childIDs[i]), flags, level + 1))
+        if (CullCellList(frustum, flags, static_cast<unsigned>(childIDs[i]), level + 1))
             bits |= static_cast<unsigned char>(1 << i);
     }
     return bits != 0;
@@ -1232,16 +1246,8 @@ SP::cCellInfo* __thiscall CellMap::Index(unsigned* key)
         return &it.mpNode->mValue.second;
 
     SP::cCellInfo info;
-    struct {
-        unsigned mKey;
-        SP::cCellInfo mInfo;
-        CellNode* mpNext;
-    } node;
-    node.mKey = *key;
-    reinterpret_cast<ObjListWrapper*>(&node.mInfo.mObjects)->CopyFrom(
-        *reinterpret_cast<ObjListWrapper*>(&info.mObjects));
-    node.mInfo.mOctantFlags = info.mOctantFlags;
-    Insert(&it, reinterpret_cast<CellNode*>(&node), false);
+    value_type value = { *key, info };
+    Insert(&it, value, UniqueKeys());
     return &it.mpNode->mValue.second;
 }
 
@@ -1496,10 +1502,9 @@ bool SP::cHierGrid::Shutdown()
 }
 
 // @ 0x00704140
-static void ResizeHierGrid(SP::cHierGrid& hierGrid, unsigned n)
+void __thiscall GridVector::Resize(unsigned n)
 {
-    GridVector* grids = static_cast<GridVector*>(&hierGrid.mGrids);
-    unsigned have = static_cast<unsigned>(grids->mpEnd - grids->mpBegin);
+    unsigned have = static_cast<unsigned>(mpEnd - mpBegin);
     if (n > have) {
         SP::cGrid value;
         value.mCellSize = 0.0f;
@@ -1511,10 +1516,9 @@ static void ResizeHierGrid(SP::cHierGrid& hierGrid, unsigned n)
         value.mCentreOrigin.z = 0.0f;
         value.mMask = 0;
         value.mChildMask = 0;
-        grids->Insert(grids->mpEnd, n - have, &value);
-        AsGridAccess(&value)->Destroy();
+        Insert(mpEnd, n - have, &value);
     } else {
-        grids->Erase(grids->mpBegin + n, grids->mpEnd);
+        Erase(mpBegin + n, mpEnd);
     }
 }
 
@@ -1531,7 +1535,7 @@ bool SP::cHierGrid::Init(const cSPVector3& origin, float size, int maxLevel, int
     mNumObjects = 0;
     mTopLevel = 1000;
     mLeafLevel = 0;
-    ResizeHierGrid(*this, static_cast<unsigned>(mMaxLevel + 1));
+    static_cast<GridVector*>(&mGrids)->Resize(static_cast<unsigned>(mMaxLevel + 1));
     for (int i = 0; i <= mMaxLevel; i++) {
         float cells = static_cast<float>(1 << (i & 0x1f));
         float cs = mSize / cells;

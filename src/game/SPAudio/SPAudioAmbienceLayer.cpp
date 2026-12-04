@@ -76,8 +76,15 @@ struct IAmbienceAggregate {
     virtual void AddPrimitive(IAmbiencePrimitive* prim);   // +0x10
 };
 
-struct PrimitiveAggregateObj : IAmbiencePrimitive {
-    IAmbienceAggregate* mpAggregate;                       // +0x04
+void* __cdecl AllocPrimitiveAggregate(int size);
+struct PrimitiveAggregateObj : IAmbiencePrimitive, IAmbienceAggregate {
+    uint8_t mPadding[0x64];
+    int AddRef();
+    int Release();
+    static void* operator new(unsigned int size) { return AllocPrimitiveAggregate(size); }
+    static void  operator delete(void* ptr) { EastlFree(ptr); }
+    PrimitiveAggregateObj(void* owner);
+    void SetId(uint32_t key);
 };
 
 struct IAmbienceConfig {
@@ -98,7 +105,7 @@ struct IAmbienceConfig {
     virtual bool GetKey(uint32_t key, uint32_t* out);      // +0x38
     virtual void Slot0F();                                 // +0x3c
     virtual const char* GetString(uint32_t key);           // +0x40
-    virtual bool GetData(uint32_t key, void** outData, int* outCount);       // +0x44
+    virtual bool GetData(uint32_t key, int* outCount, void** outData);       // +0x44
     virtual bool GetKeyArray(uint32_t key, uint32_t* outCount, uint32_t** outArr); // +0x48
 };
 
@@ -204,13 +211,13 @@ struct AmbienceTagVector {
     void DoInsertValue(AmbienceTag** pos, AmbienceTag** value); // 0x00a35610
 };
 
+struct AmbVec3 {
+    float x, y, z;
+};
+
 struct LerpVector3 {
-    float mTargetX;                                        // +0x00
-    float mTargetY;                                        // +0x04
-    float mTargetZ;                                        // +0x08
-    float mCurrentX;                                       // +0x0c
-    float mCurrentY;                                       // +0x10
-    float mCurrentZ;                                       // +0x14
+    AmbVec3 mTarget;                                       // +0x00
+    AmbVec3 mCurrent;                                      // +0x0c
     float mSpeed;                                          // +0x18
 
     void SetDesired(const float* pos, float dt);           // 0x00a350d0
@@ -222,6 +229,11 @@ struct AmbRefPair {
     IAmbiencePrimitive* second;
 
     AmbRefPair() : first(0), second(0) {}
+    AmbRefPair(uint32_t k, IAmbiencePrimitive* p) : first(k), second(p)
+    {
+        if (second)
+            second->AddRef();
+    }
     AmbRefPair(const AmbRefPair& other) : first(other.first), second(other.second)
     {
         if (second)
@@ -229,7 +241,7 @@ struct AmbRefPair {
     }
     ~AmbRefPair()
     {
-        IAmbiencePrimitive* ref = second;
+        IAmbiencePrimitive* ref = *(IAmbiencePrimitive* volatile*)&second;
         if (ref)
             ref->Release();
     }
@@ -419,21 +431,21 @@ AmbAutoRefPair* __cdecl CopyAmbRefPairs(AmbAutoRefPair* first, AmbAutoRefPair* l
 // @ 0x00a350d0
 void LerpVector3::SetDesired(const float* pos, float dt)
 {
-    mTargetX = pos[0];
-    mTargetY = pos[1];
-    mTargetZ = pos[2];
-    float dy = mTargetY - mCurrentY;
-    float dz = mTargetZ - mCurrentZ;
-    float dx = mTargetX - mCurrentX;
+    mTarget.x = pos[0];
+    mTarget.y = pos[1];
+    mTarget.z = pos[2];
+    float dy = mTarget.y - mCurrent.y;
+    float dz = mTarget.z - mCurrent.z;
+    float dx = mTarget.x - mCurrent.x;
     float distSq = dy * dy + (dz * dz + dx * dx);
     float dist = (float)sqrt((double)distSq);
     if (dt != 0.0f && 1e-06f <= dist) {
         mSpeed = dist / dt;
         return;
     }
-    mCurrentX = pos[0];
-    mCurrentY = pos[1];
-    mCurrentZ = pos[2];
+    mCurrent.x = pos[0];
+    mCurrent.y = pos[1];
+    mCurrent.z = pos[2];
 }
 
 // @ 0x00a35150
@@ -532,22 +544,22 @@ void cAmbienceLayer::CalculateWeightedAveragePosition()
 // @ 0x00a35420
 void LerpVector3::Update(float dt)
 {
-    float targetX = mTargetX;
-    if (mCurrentX == targetX && mCurrentY == mTargetY && mCurrentZ == mTargetZ)
+    float targetX = mTarget.x;
+    if (mCurrent.x == targetX && mCurrent.y == mTarget.y && mCurrent.z == mTarget.z)
         return;
 
-    float dx = targetX - mCurrentX;
-    float dy = mTargetY - mCurrentY;
-    float dz = mTargetZ - mCurrentZ;
+    float dx = targetX - mCurrent.x;
+    float dy = mTarget.y - mCurrent.y;
+    float dz = mTarget.z - mCurrent.z;
     float lenSq = dy * dy + (dz * dz + dx * dx);
     float invLen = (float)(1.0 / sqrt((double)lenSq));
-    float dist = (float)sqrt((double)((dy * dy + dz * dz) + (targetX - mCurrentX) * (targetX - mCurrentX)));
+    float dist = (float)sqrt((double)((dy * dy + dz * dz) + (targetX - mCurrent.x) * (targetX - mCurrent.x)));
     float step = mSpeed * dt;
     if (dist < step)
         step = dist;
-    mCurrentX += (invLen * dx) * step;
-    mCurrentY += (invLen * dy) * step;
-    mCurrentZ += (invLen * dz) * step;
+    mCurrent.x += (invLen * dx) * step;
+    mCurrent.y += (invLen * dy) * step;
+    mCurrent.z += (invLen * dz) * step;
 }
 
 // @ 0x00a35570
@@ -742,12 +754,12 @@ cAmbienceLayer* cAmbienceLayer::Construct()
     mTags.mpCapacity = 0;
     mTagId = 0;
 
-    mPositionLerp.mTargetX = kZeroX;
-    mPositionLerp.mTargetY = kZeroY;
-    mPositionLerp.mTargetZ = kZeroZ;
-    mPositionLerp.mCurrentX = kZeroX;
-    mPositionLerp.mCurrentY = kZeroY;
-    mPositionLerp.mCurrentZ = kZeroZ;
+    mPositionLerp.mTarget.x = kZeroX;
+    mPositionLerp.mTarget.y = kZeroY;
+    mPositionLerp.mTarget.z = kZeroZ;
+    mPositionLerp.mCurrent.x = kZeroX;
+    mPositionLerp.mCurrent.y = kZeroY;
+    mPositionLerp.mCurrent.z = kZeroZ;
     mPositionLerp.mSpeed = 0.0f;
     mThreshold = 1e-12f;
     mSoundNameId = 0;
@@ -821,14 +833,7 @@ void cAmbienceLayer::EndUpdate()
 {
     CalculateWeightedAveragePosition();
 
-    bool active;
-    if (mTags.mpBegin == mTags.mpEnd)
-        active = false;
-    else if (!mbEnabled)
-        active = false;
-    else
-        active = !mbMuted;
-
+    bool active = (mTags.mpBegin != mTags.mpEnd) && mbEnabled && !mbMuted;
     bool shouldPlay = (mSoundNameId != 0) && active;
 
     if (mbPlaying && !shouldPlay) {
@@ -843,26 +848,29 @@ void cAmbienceLayer::EndUpdate()
 
     if (active) {
         if (mbEmpty) {
-            mPositionLerp.mCurrentX = mPositionLerp.mTargetX;
-            mPositionLerp.mCurrentY = mPositionLerp.mTargetY;
-            mPositionLerp.mCurrentZ = mPositionLerp.mTargetZ;
+            AmbVec3 t;
+            t.x = mPositionLerp.mTarget.x;
+            t.y = mPositionLerp.mTarget.y;
+            t.z = mPositionLerp.mTarget.z;
+            mPositionLerp.mCurrent = t;
         }
-        float x = mPositionLerp.mCurrentX;
-        float y = mPositionLerp.mCurrentY;
-        float z = mPositionLerp.mCurrentZ;
+        AmbVec3 pos;
+        pos.x = mPositionLerp.mCurrent.x;
+        pos.y = mPositionLerp.mCurrent.y;
+        pos.z = mPositionLerp.mCurrent.z;
         SetProperty(mPropIdDensity, mDensity);
-        SetProperty(mPropIdX, x);
-        SetProperty(mPropIdY, y);
-        SetProperty(mPropIdZ, z);
+        SetProperty(mPropIdX, pos.x);
+        SetProperty(mPropIdY, pos.y);
+        SetProperty(mPropIdZ, pos.z);
         if (mbPlaying) {
-            SetSoundPosition3(mVoiceHandle, x, y, z);
+            SetSoundPosition3(mVoiceHandle, pos.x, pos.y, pos.z);
             return;
         }
         if (shouldPlay) {
             IAudioSystemAT* sys = GetAudioSystemAT();
             uint32_t handle = sys ? sys->CreateSoundHandle() : 0;
             mVoiceHandle = handle;
-            Start3dSoundByName(mSoundNameId, handle, x, y, z);
+            Start3dSoundByName(mSoundNameId, handle, pos.x, pos.y, pos.z);
             mbPlaying = true;
             return;
         }
@@ -908,126 +916,168 @@ bool cAmbienceLayer::Shutdown()
     return true;
 }
 
+template <typename T>
+struct AmbScopedRef {
+    T* mpObject;
+    AmbScopedRef() : mpObject(0) {}
+    AmbScopedRef(T* ptr) : mpObject(ptr)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~AmbScopedRef()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    AmbScopedRef& operator=(T* ptr)
+    {
+        T* old = mpObject;
+        if (ptr != old) {
+            if (ptr)
+                ptr->AddRef();
+            mpObject = ptr;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+};
+
 // @ 0x00a36070
 void cAmbienceLayer::ConnectPrimitive(uint32_t key, IAmbiencePrimitive* primitive)
 {
     int count = mPrimitives.mpEnd - mPrimitives.mpBegin;
-    AmbRefPair* found = 0;
+    AmbRefPairVec* vec = &mPrimitives;
     for (int i = 0; i < count; ++i) {
-        AmbRefPair* entry = &mPrimitives.mpBegin[i];
+        AmbRefPair* entry = &vec->mpBegin[i];
         if (entry->first == key) {
-            found = entry;
-            break;
-        }
-    }
-    if (!found) {
-        if (primitive)
-            primitive->AddRef();
-        AmbRefPair pair;
-        pair.first = key;
-        pair.second = primitive;
-        if (primitive)
-            primitive->AddRef();
-        mPrimitives.PushBack(&pair);
-        if (primitive)
-            primitive->Release();
-        return;
-    }
+            IAmbiencePrimitive* existing = entry->second;
+            if (existing) {
+                IAmbienceAggregate* agg = (IAmbienceAggregate*)existing->AsInterface(0x4e73a43a);
+                if (agg && existing->GetOwner() == this) {
+                    agg->AddPrimitive(primitive);
+                    return;
+                }
+            }
 
-    IAmbiencePrimitive* existing = found->second;
-    if (existing) {
-        IAmbienceAggregate* agg = (IAmbienceAggregate*)existing->AsInterface(0x4e73a43a);
-        if (agg && existing->GetOwner() == this) {
-            agg->AddPrimitive(primitive);
+            AmbScopedRef<PrimitiveAggregateObj> aggPrim;
+            aggPrim = new PrimitiveAggregateObj(this);
+            aggPrim->SetId(key);
+            aggPrim->Init();
+            IAmbienceAggregate* aggIface = aggPrim;
+            aggIface->AddPrimitive(existing);
+            aggIface->AddPrimitive(primitive);
+            IAmbiencePrimitive* newPrim = (IAmbiencePrimitive*)aggPrim;
+            IAmbiencePrimitive* old = entry->second;
+            if (newPrim != old) {
+                if (newPrim)
+                    newPrim->AddRef();
+                entry->second = newPrim;
+                if (old)
+                    old->Release();
+            }
             return;
         }
     }
 
-    void* mem = AllocPrimitiveAggregate(0x6c);
-    PrimitiveAggregateObj* created = mem
-        ? (PrimitiveAggregateObj*)ConstructPrimitiveAggregate(mem, 0, this)
-        : 0;
-    PrimitiveAggregateObj* aggPrim = 0;
-    if (created) {
-        created->AddRef();
-        aggPrim = created;
-    }
-    SetPrimitiveAggregateKey(aggPrim, 0, key);
-    aggPrim->Init();
-    IAmbienceAggregate* aggIface = aggPrim->mpAggregate;
-    aggIface->AddPrimitive(existing);
-    aggIface->AddPrimitive(primitive);
-    IAmbiencePrimitive* old = found->second;
-    if (aggPrim != old) {
-        aggPrim->AddRef();
-        found->second = aggPrim;
-        if (old)
-            old->Release();
-    }
-    aggPrim->Release();
+    AmbScopedRef<IAmbiencePrimitive> primRef(primitive);
+    AmbRefPair pair(key, primRef);
+    vec->PushBack(&pair);
 }
+
+struct ResponsePrimitive : IAmbiencePrimitive {
+    uint8_t mStorage[0x38c - 4];
+
+    static void* operator new(size_t size) { return AllocResponsePrimitive(static_cast<int>(size)); }
+    static void  operator delete(void* ptr) { EastlFree(ptr); }
+
+    ResponsePrimitive(cAmbienceLayer* owner);               // 0x00a37160
+    void SetCurve(void* data, int count);                  // 0x00a171c0
+    void SetSource(IAmbiencePrimitive* src);               // 0x00a37080
+};
+
+template <class T>
+struct AmbienceAutoRef {
+    T* mpObject;
+    AmbienceAutoRef() : mpObject(0) {}
+    ~AmbienceAutoRef()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    T** OutPtr()
+    {
+        if (mpObject) {
+            T* old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+    AmbienceAutoRef& operator=(T* next)
+    {
+        T* old = mpObject;
+        if (next != old) {
+            if (next)
+                next->AddRef();
+            mpObject = next;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
 
 // @ 0x00a36250
 bool cAmbienceLayer::ConfigurePrimitives()
 {
-    uint32_t count = 0;
-    uint32_t* array = 0;
+    uint32_t count;
+    uint32_t* array;
     if (!mpConfig->GetKeyArray(0x3da0a727, &count, &array))
         return false;
-    if (count == 0)
-        return true;
 
-    while (count >= 2) {
-        uint32_t targetKey = array[0];
-        uint32_t sourceKey = array[1];
-        array += 2;
+    while (count != 0) {
+        if (count < 2)
+            return false;
         count -= 2;
+        uint32_t targetKey = *array++;
+        uint32_t sourceKey = *array++;
         uint32_t curveKey = 0;
+        if (targetKey == 0 || sourceKey == 0)
+            return false;
         if (count != 0) {
-            curveKey = array[0];
-            ++array;
+            curveKey = *array++;
             --count;
-            if (count != 0 && array[0] == 0) {
+            if (count != 0 && *array == 0) {
                 ++array;
                 --count;
             }
         }
-        if (targetKey == 0 || sourceKey == 0)
-            return false;
 
-        IAmbiencePrimitive* responsePrim = 0;
+        AmbienceAutoRef<ResponsePrimitive> responsePrim;
         if (curveKey != 0) {
-            void* curveData = 0;
-            int curveCount = 0;
-            if (mpConfig->GetData(curveKey, &curveData, &curveCount)) {
-                void* mem = AllocResponsePrimitive(0x38c);
-                IAmbiencePrimitive* created = mem
-                    ? (IAmbiencePrimitive*)ConstructResponsePrimitive(mem, 0, this)
-                    : 0;
-                if (created) {
-                    created->AddRef();
-                    responsePrim = created;
-                }
-                SetResponsePrimitiveCurve(responsePrim, 0, curveData, curveCount >> 1);
+            int curveCount;
+            void* curveData;
+            if (mpConfig->GetData(curveKey, &curveCount, &curveData)) {
+                responsePrim = new ResponsePrimitive(this);
+                responsePrim->SetCurve(curveData, curveCount >> 1);
             }
         }
-        IAudioSystemAT* sys = GetAudioSystemAT();
-        IAmbiencePrimitive* sourcePrim = 0;
-        if (sys->GetPrimitive(sourceKey, &sourcePrim)) {
+
+        AmbienceAutoRef<IAmbiencePrimitive> sourcePrim;
+        if (GetAudioSystemAT()->GetPrimitive(sourceKey, sourcePrim.OutPtr())) {
             if (responsePrim) {
-                SetResponsePrimitiveSource(responsePrim, 0, sourcePrim);
+                responsePrim->SetSource(sourcePrim);
                 responsePrim->Init();
-                if (responsePrim != sourcePrim) {
-                    responsePrim->AddRef();
-                    sourcePrim = responsePrim;
-                }
+                sourcePrim = static_cast<IAmbiencePrimitive*>(responsePrim);
             }
             ConnectPrimitive(targetKey, sourcePrim);
         }
-        if (sourcePrim)
-            sourcePrim->Release();
-        if (responsePrim)
-            responsePrim->Release();
     }
     return true;
 }

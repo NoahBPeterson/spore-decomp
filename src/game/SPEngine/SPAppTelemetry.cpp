@@ -18,8 +18,8 @@
 
 extern const wchar_t g_TelemetryDatName[];           // 0x0141428c  L"telemetry.dat"
 extern const wchar_t g_TelemetrySessionFmt[];        // 0x014142a8  session format
-extern void* const g_vtbl_MessageBasicRC5_base;      // 0x013eb90c
-extern void* const g_vtbl_MessageBasicRC5;           // 0x013eb844
+extern void* const g_vtbl_MessageBasicRC5_base[];    // 0x013eb90c
+extern void* const g_vtbl_MessageBasicRC5[];         // 0x013eb844
 
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags,
                      const char* file, int line);    // 0x00f473a0
@@ -48,7 +48,6 @@ void ReadTriple(IStream* stream, void* dst, int count, int flags);        // 0x0
 namespace SP {
 void WstrFormat(eastl::string16* s, const wchar_t* fmt, ...);  // 0x004e0850
 const wchar_t* GetBasePath();                                 // 0x00688cf0
-void VectorReserveAndInit(void* vec, int n, const void* tag); // 0x007eb000
 }
 
 // Helper for 0x0093bd50 (MemoryStream(const char* pName) ctor/init)
@@ -99,6 +98,7 @@ struct TelemetryDataVecCopyView {
   float* mpCapacity;
   const char* mpName;
   uint32_t mFlags;
+  void ReserveAndInit(int n, const void* tag);  // 0x007eb000
   TelemetryDataVecCopyView(const TelemetryDataVecCopyView& x);  // 0x007eb360
 };
 
@@ -124,9 +124,13 @@ struct TelemetryItemList {
   TelemetryItemListNode* mpNext;  // +0x0
   TelemetryItemListNode* mpPrev;  // +0x4
   uint32_t mnSize;                // +0x8
-  TelemetryItemList();
-  TelemetryItemList(const TelemetryItemList& x);
-  ~TelemetryItemList();
+  TelemetryItemList() {
+    mpNext = (TelemetryItemListNode*)this;
+    mpPrev = (TelemetryItemListNode*)this;
+  }
+  TelemetryItemList(const TelemetryItemList& x);  // 0x007eb870 (TelemetryItemListCopyView)
+  // eastl::list's destructor: DoClear (FreeNodes), which retail inlines in erase and calls elsewhere
+  ~TelemetryItemList() { FreeNodes(); }
   __declspec(noinline) TelemetryItemListNode* AllocNode(const cTelemetryItem& value);  // 0x007eb720
   struct iterator { TelemetryItemListNode* mpNode; };
   void CopyRange(TelemetryItemListNode* dst, iterator first, iterator last, TelemetryListAllocator allocator);  // 0x007eb7d0
@@ -181,7 +185,7 @@ struct TelemetryItemMap {
   uint32_t erase(const uint32_t& key);                               // 0x007eb9e0
   void find(TelemetryItemMapFindResult* out, const uint32_t* key);   // 0x00db4780
   void insert(TelemetryItemMapInsertResult* out, const uint32_t* key, const void* value);  // 0x007ebaa0
-  TelemetryItemList* operator[](const uint32_t& key);                // 0x007ebfd0
+  __declspec(noinline) TelemetryItemList* operator[](const uint32_t& key);  // 0x007ebfd0
 };  // size 0x20
 
 extern TelemetryItemMapNode* gEmptyBucketArray;  // 0x0154df28
@@ -568,7 +572,7 @@ struct CRYPTO_EX_DATA_FUNCS {
 extern "C" {
   void ERR_put_error(int lib, int func, int reason, const char* file, int line);  // 0x01180d50
   void* CRYPTO_malloc(int num, const char* file, int line);                       // 0x01183410
-  void* CRYPTO_realloc(void* p, int num, const char* file, int line);             // 0x011834a0
+  void* CRYPTO_realloc(void* p, int num, const char* file, int line);             // 0x01183490
   void* CRYPTO_realloc_clean(void* p, int old, int num, const char* file, int line);
   void CRYPTO_free(void* addr);                                                   // 0x011835c0
   void CRYPTO_lock(int mode, int type, const char* file, int line);
@@ -779,7 +783,7 @@ bool SP::cTelemetry::Write(SP::cIObjectDatabaseOStream& writer) const
 SP::TelemetryDataVecCopyView::TelemetryDataVecCopyView(const TelemetryDataVecCopyView& x)
 {
   int n = x.mpEnd - x.mpBegin;
-  SP::VectorReserveAndInit(this, n, &x.mpName);
+  ReserveAndInit(n, &x.mpName);
   float* s = x.mpBegin;
   float* d = mpBegin;
   while (s != x.mpEnd) {
@@ -859,26 +863,37 @@ void SP::IntVecBase::DoInsertValues(int* position, uint32_t n, const int& value)
   mpCapacity = pNewData + nNewCapacity;
 }
 
+// The dump path: eastl::string16(const wchar_t*), whose constructor and destructor eastl/string.h (hand-maintained)
+// does not give a body. Retail builds it in place (RangeInitialize) and frees it after the stream is destroyed.
+struct TelemetryDumpPath : eastl::string16 {
+  explicit TelemetryDumpPath(const wchar_t* p) {
+    mpBegin = 0;
+    mpEnd = 0;
+    mpCapacity = 0;
+    RangeInitialize(p);
+  }
+  ~TelemetryDumpPath() {
+    if (mpCapacity - mpBegin > 1 && mpBegin)
+      SP::TelemetryFreeThrow(mpBegin);
+  }
+  void RangeInitialize(const wchar_t* p);  // 0x00579a90 eastl::basic_string<wchar_t>::RangeInitialize
+};
+
 // @ 0x007eb600
 void SP::cTelemetry::FileDump()
 {
   if (!mbFileDump) return;
-  eastl::string16 path;
-  path.mpBegin = 0;
-  path.mpEnd = 0;
-  path.mpCapacity = 0;
-  path.assign(GetBasePath());
+  TelemetryDumpPath path(GetBasePath());
   WstrFormat(&path, g_TelemetrySessionFmt, mSession);
   WstrFormat(&path, g_TelemetryDatName);
   EA::IO::FileStream fs(path.mpBegin);
   if (fs.Open(3, 4, 1, 0)) {
     fs.SetPosition(0, EA::IO::kPositionTypeEnd);
-    uint32_t nSize = mpStream.mpObject->GetSize();
-    fs.Write(mpStream.mpObject->GetData(), nSize);
+    EA::IO::MemoryStream* pStream = mpStream.mpObject;
+    uint32_t nSize = pStream->GetSize();
+    fs.Write(pStream->GetData(), nSize);
     fs.Close();
   }
-  if (path.mpBegin && ((int)((char*)path.mpCapacity - (char*)path.mpBegin) & ~1) > 2)
-    operator delete(path.mpBegin);
 }
 
 // @ 0x007eb720
@@ -1023,7 +1038,7 @@ void SP::cTelemetry::PrepareFlush(EA::IO::MemoryStream* stream, unsigned int id)
 }
 
 // @ 0x007ebce0
-void SP::cTelemetry::Flush(unsigned int id)
+__declspec(noinline) void SP::cTelemetry::Flush(unsigned int id)
 {
   if (id == 0xffffffff || id < 7) {
     EA::IO::MemoryStream* pNew =
@@ -1041,10 +1056,10 @@ void SP::cTelemetry::Flush(unsigned int id)
     PrepareFlush(mpStream.mpObject, id);
     FileDump();
     SP::MessageBasicRC<5> msg;
-    *(void**)&msg.mRefCount = 0;
-    *(void**)&msg = g_vtbl_MessageBasicRC5_base;
-    msg.mRefCount.mValue = 0;
-    *(void**)&msg = g_vtbl_MessageBasicRC5;
+    msg.mId = 0;
+    *(void* const**)&msg = g_vtbl_MessageBasicRC5_base;
+    msg.mRefCount.SetValue(0);
+    *(void* const**)&msg = g_vtbl_MessageBasicRC5;
     msg.mRCFlags = 0;
     EA::Messaging::GetServer()->MessageSend(0x46d05ee, &msg, 0);
     if (mpStream.mpObject) {
@@ -1088,7 +1103,7 @@ bool SP::cTelemetry::Shutdown()
   return true;
 }
 
-// @ 0x007ebfd0
+// @ 0x007ebfd0 ??ATelemetryItemMap@SP@@QAEPAUTelemetryItemList@1@ABI@Z
 SP::TelemetryItemList* SP::TelemetryItemMap::operator[](const uint32_t& key)
 {
   TelemetryItemMapFindResult found;
@@ -1113,7 +1128,7 @@ SP::cTelemetryCtorView::cTelemetryCtorView()
 // @ 0x007ec160
 SP::cTelemetryItem* SP::cTelemetry::AddStat(unsigned int key, unsigned int value)
 {
-  if (0x2800 < GetItemCount() * 0x20) Flush(0xffffffff);
+  if (0x2800 < GetItemCount() * 0x20) Flush(key);
   TelemetryItemList* pList = (*(TelemetryItemMap*)&mStats)[key];
   cTelemetryItem item;
   item.mSystemTime.Set((EA::DateTime::TimeFrame)2);
@@ -1132,12 +1147,12 @@ SP::cTelemetryItem* SP::cTelemetry::AddStat(unsigned int key, unsigned int value
 // @ 0x007ec220
 bool SP::cTelemetry::Read(SP::cIObjectDatabaseIStream& reader)
 {
+  uint32_t magic;  // 0x45a9b42, as Write puts it first; not checked
+  EA::IO::ReadInt32(DbGetStream(&reader), &magic, 1, 0);
   uint32_t version = 0xc;
-  EA::IO::ReadInt32(DbGetStream(&reader), &version, 1, 0);
-  uint32_t v = DbGetVersion(&reader);
-  if (v < 0x1c0012)
+  if (DbGetVersion(&reader) < 0x1c0012)
     version = 9;
-  else if (v < 0x1c0013)
+  else if (DbGetVersion(&reader) < 0x1c0013)
     version = 0xf;
 
   TelemetryItemMap* stats = (TelemetryItemMap*)&mStats;
@@ -1154,14 +1169,13 @@ bool SP::cTelemetry::Read(SP::cIObjectDatabaseIStream& reader)
         item.mData.mpEnd = 0;
         item.mData.mpCapacity = 0;
         TelemetryItemListNode* pNew = pList->AllocNode(item);
-        pNew->mpNext = pList->mpNext;
-        pNew->mpPrev = (TelemetryItemListNode*)pList;
-        pList->mpNext->mpPrev = pNew;
-        pList->mpNext = pNew;
-        ++pList->mnSize;
+        pNew->mpNext = (TelemetryItemListNode*)pList;
+        pNew->mpPrev = pList->mpPrev;
+        pList->mpPrev->mpNext = pNew;
+        pList->mpPrev = pNew;
         if (item.mData.mpBegin && ((uint32_t*)item.mData.mpBegin)[-1])
           operator delete(item.mData.mpBegin);
-        TelemetryItemListNode* pItem = pList->mpNext;
+        TelemetryItemListNode* pItem = pList->mpPrev;
         EA::IO::ReadInt32(DbGetStream(&reader), &pItem->mValue.mType, 1, 0);
         int64_t time = 0;
         EA::IO::ReadTriple(DbGetStream(&reader), &time, 1, 0);
@@ -1178,8 +1192,7 @@ bool SP::cTelemetry::Read(SP::cIObjectDatabaseIStream& reader)
           pItem->mValue.mData.mpEnd = begin + nData;
         }
         DbReadBytes(&reader, begin, (int)(nData * 4));
-        v = DbGetVersion(&reader);
-        if (v < 0x230002 && key >= 7 && key <= 0xb) {
+        if (DbGetVersion(&reader) < 0x230002 && key >= 7 && key <= 0xb) {
           SP::tData* e2 = pItem->mValue.mData.mpEnd;
           uint32_t want = nData + 1;
           uint32_t have2 = (uint32_t)(e2 - pItem->mValue.mData.mpBegin);
@@ -1220,6 +1233,7 @@ SSL_CTX* SSL_CTX_new(SSL_METHOD* meth)
   }
   if (SSL_get_ex_data_X509_STORE_CTX_idx() < 0) {
     ERR_put_error(0x14, 0xa9, 0x10d, 0, 0);
+    ERR_put_error(0x14, 0xa9, 0x41, 0, 0);  // the err: label's malloc-failure error follows
     return 0;
   }
   SSL_CTX* ret = (SSL_CTX*)CRYPTO_malloc(sizeof(SSL_CTX), ".\\ssl\\ssl_lib.c", 0x56b);
@@ -1238,7 +1252,7 @@ SSL_CTX* SSL_CTX_new(SSL_METHOD* meth)
   ret->new_session_cb = 0;
   ret->remove_session_cb = 0;
   ret->get_session_cb = 0;
-  ret->e8 = 0;
+  ret->verify_mode = 0;
   memset(&ret->stats, 0, sizeof(ret->stats));
   ret->references = 1;
   ret->default_verify_callback = 0;
@@ -1251,6 +1265,7 @@ SSL_CTX* SSL_CTX_new(SSL_METHOD* meth)
   ret->max_send_fragment = 0;
   ret->client_CA = 0;
   ret->references_tail = 0;
+  ret->e8 = 0;
   ret->cert = ssl_cert_new();
   if (ret->cert == 0) {
     ERR_put_error(0x14, 0xa9, 0x41, 0, 0);

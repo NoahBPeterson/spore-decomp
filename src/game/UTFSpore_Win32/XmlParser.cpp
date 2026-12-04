@@ -28,7 +28,7 @@ public:
     virtual void Slot2();
     virtual void Slot3();
     virtual void Slot4();
-    virtual void* LoadEntity(int context, void** outEntity); // slot 5 (+0x14)
+    virtual void* LoadEntity(int context, int* outLength); // slot 5 (+0x14)
 };
 
 }  // namespace Resource
@@ -69,7 +69,7 @@ typedef void (*XML_CharacterDataHandler)(EA::XHTML::DOM::XmlParser* userData, wc
 typedef void (*XML_CommentHandler)(void* userData, const wchar_t* data);
 typedef void (*XML_DefaultHandler)(void* userData, short* s, int len);
 typedef void (*XML_CdataSectionHandler)(void);
-typedef bool (*XML_ExternalEntityRefHandler)(void* parser, void* context, const char* base, const char* systemId, int publicId);
+typedef int (*XML_ExternalEntityRefHandler)(void* parser, void* context, const char* base, const char* systemId, int publicId);
 typedef void (*XML_SkippedEntityHandler)(EA::XHTML::DOM::XmlParser* userData, int entityName, unsigned int isParamEntity);
 
 extern "C" void  operator_delete__(void* p);
@@ -132,7 +132,7 @@ public:
     void     ReInitParser();                                                    // 0x008e5fb0
     int      Parse(EA::IO::IStream* stream);                                    // 0x008e60a0
 
-    static bool ExternalEntityRefHandler(void* top, void* entity, const char* base, const char* sysid, int ctx); // 0x008e5a70
+    static int ExternalEntityRefHandler(void* top, void* entity, const char* base, const char* sysid, int ctx); // 0x008e5a70
     static void StartElementHandler(XmlParser* parser, const wchar_t* name, const wchar_t** attrs); // 0x008e5b90
     static void EndElementHandler(XmlParser* parser);                           // 0x008e5c50
     static void CharacterDataHandler(XmlParser* parser, wchar_t* data, int count); // 0x008e5e20
@@ -161,6 +161,7 @@ void XmlParser::RecordContextChars(short* p, int n)
     }
 }
 
+#pragma function(memcpy)
 // @ 0x008e5670
 __declspec(noinline) wchar_t* XmlParser::GetErrorContext()
 {
@@ -168,11 +169,12 @@ __declspec(noinline) wchar_t* XmlParser::GetErrorContext()
         int idx = mLineIndex - 0x40;
         if (idx >= 0) {
             memcpy(mLineBuffer, mLineBuffer + idx, 0x80);
+            mLineIndex = 0x40;
         } else {
             memcpy(mLineBuffer - idx, mLineBuffer, idx * 2 + 0x80);
             memcpy(mLineBuffer, mLineBuffer + idx + 0x100, idx * -2);
+            mLineIndex = 0x40;
         }
-        mLineIndex = 0x40;
     } else if (static_cast<unsigned int>(mLineIndex) > 0x40) {
         memcpy(mLineBuffer, mLineBuffer + mLineIndex - 0x40, 0x80);
         mLineIndex = 0x40;
@@ -180,6 +182,7 @@ __declspec(noinline) wchar_t* XmlParser::GetErrorContext()
     mLineBuffer[mLineIndex] = 0;
     return mLineBuffer;
 }
+#pragma intrinsic(memcpy)
 
 // @ 0x008e5730
 int XmlParser::ReportError(void* parser, const wchar_t* uri)
@@ -234,7 +237,7 @@ __declspec(noinline) void XmlParser::FlushText(char trimTrailing)
 {
     if (mpCurrentElement == 0)
         return;
-    if (mTextBuffer.mpEnd - mTextBuffer.mpBegin == 0)
+    if (static_cast<unsigned int>(mTextBuffer.mpEnd - mTextBuffer.mpBegin) <= 0)
         return;
     _ReadWriteBarrier();
     unsigned int n = static_cast<unsigned int>(mTextBuffer.mpEnd - mTextBuffer.mpBegin);
@@ -273,47 +276,49 @@ int XmlParser::Parse(const char* s, int len, unsigned char isFinal)
 }
 
 // @ 0x008e5a70
-bool XmlParser::ExternalEntityRefHandler(void* top, void* entity, const char* base, const char* sysid, int ctx)
+int XmlParser::ExternalEntityRefHandler(void* top, void* entity, const char* base, const char* sysid, int ctx)
 {
     XmlParser* self = *static_cast<XmlParser**>(top);
     Document* doc = self->mpDocument;
     if (self->mpCurrentElement != 0) {
-        unsigned int n = static_cast<unsigned int>(self->mTextBuffer.mpEnd - self->mTextBuffer.mpBegin);
-        if (n != 0) {
-            Text* text = doc->CreateText(self->mTextBuffer.mpBegin, n, true);
-            self->mpCurrentElement->AppendChild(text);
-        }
-        if (self->mTextBuffer.mpBegin != self->mTextBuffer.mpEnd) {
-            *self->mTextBuffer.mpBegin = 0;
-            self->mTextBuffer.mpEnd = self->mTextBuffer.mpBegin;
+        if (static_cast<unsigned int>(self->mTextBuffer.mpEnd - self->mTextBuffer.mpBegin) > 0) {
+            _ReadWriteBarrier();
+            unsigned int n = static_cast<unsigned int>(self->mTextBuffer.mpEnd - self->mTextBuffer.mpBegin);
+            if (n != 0) {
+                Text* text = doc->CreateText(self->mTextBuffer.mpBegin, n, true);
+                self->mpCurrentElement->AppendChild(text);
+            }
+            if (self->mTextBuffer.mpBegin != self->mTextBuffer.mpEnd) {
+                *self->mTextBuffer.mpBegin = 0;
+                self->mTextBuffer.mpEnd = self->mTextBuffer.mpBegin;
+            }
         }
     }
-    if (ctx == 0) {
-        self->mbInWhitespace = 0;
-        return false;
+    if (ctx != 0) {
+        Resource::IResourceProvider* provider = doc->mpResourceProvider;
+        if (provider == 0)
+            return 1;
+        void* stream = provider->LoadEntity(ctx, &ctx);
+        if (stream != 0) {
+            int rc = 0;
+            void* parser = XML_ExternalEntityParserCreate(top, entity, 0);
+            if (parser != 0) {
+                XML_SetElementHandler(parser, 0, 0);
+                XML_SetCharacterDataHandler(parser, 0);
+                XML_SetCommentHandler(parser, 0);
+                XML_SetCdataSectionHandler(parser, 0, 0);
+                XML_SetUserData(parser, self);
+                XML_SetParamEntityParsing(parser, 2);
+                if (XML_Parse(parser, static_cast<const char*>(stream), ctx, 1) == 0)
+                    rc = XML_GetErrorCode(parser);
+                XML_ParserFree(parser);
+            }
+            return rc == 0;
+        }
+        return 1;
     }
-    Resource::IResourceProvider* provider = doc->mpResourceProvider;
-    if (provider == 0)
-        return true;
-    void* stream = provider->LoadEntity(ctx, &entity);
-    if (stream == 0)
-        return true;
-
-    void* parser = XML_ExternalEntityParserCreate(top, entity, 0);
-    if (parser == 0)
-        return true;
-
-    XML_SetElementHandler(parser, 0, 0);
-    XML_SetCharacterDataHandler(parser, 0);
-    XML_SetCommentHandler(parser, 0);
-    XML_SetCdataSectionHandler(parser, 0, 0);
-    XML_SetUserData(parser, self);
-    XML_SetParamEntityParsing(parser, 2);
-    int rc = 0;
-    if (XML_Parse(parser, static_cast<const char*>(stream), static_cast<int>(base - static_cast<const char*>(0)), 1) == 0)
-        rc = XML_GetErrorCode(parser);
-    XML_ParserFree(parser);
-    return rc == 0;
+    self->mbInWhitespace = 0;
+    return 0;
 }
 
 // @ 0x008e5b90
@@ -321,7 +326,8 @@ void XmlParser::StartElementHandler(XmlParser* parser, const wchar_t* name, cons
 {
     Document* doc = parser->mpDocument;
     if (parser->mpCurrentElement != 0) {
-        if (parser->mTextBuffer.mpEnd - parser->mTextBuffer.mpBegin != 0) {
+        if (static_cast<unsigned int>(parser->mTextBuffer.mpEnd - parser->mTextBuffer.mpBegin) > 0) {
+            _ReadWriteBarrier();
             unsigned int n = static_cast<unsigned int>(parser->mTextBuffer.mpEnd - parser->mTextBuffer.mpBegin);
             if (n != 0) {
                 Text* text = doc->CreateText(parser->mTextBuffer.mpBegin, n, true);

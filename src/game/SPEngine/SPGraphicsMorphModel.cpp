@@ -71,8 +71,14 @@ struct At6Guard {
   ~At6Guard() { RCRelease(v.p); }
 };
 
+struct MeshPtrVector {
+  void** mpBegin;
+  void** mpEnd;
+};
+
 struct MorphBuilder {
   uint32_t mReserved[8];  // +0x00
+  MeshPtrVector mMeshes;  // +0x20  the vector SearchDescriptorVector searches
   bool Build(void* arg, void** out);  // 0x007582b0
 };
 
@@ -336,7 +342,7 @@ struct MorphWeightList {
   WeightObj** mEnd;       // +0x24
   int Sum();                                            // 0x00759e80
   bool CopyTo(RCArray* out);                            // 0x0075a4e0
-  void Iterate();
+  void Iterate();                                      // 0x00759100
   void* F59ff0(void* a, void* b);                       // 0x00759ff0
   bool Bounds(unsigned* bounds, unsigned* flag);        // 0x0075a420
 };
@@ -504,7 +510,7 @@ bool MorphBuilder::Build(void* arg, void** out)
   g.v.c = 0;
   g.v.d = -1;
   g.v.e = 0;
-  if (!SearchDescriptorVector(&g.v, mReserved, arg))
+  if (!SearchDescriptorVector(&g.v, &mMeshes, arg))
     return false;
   void* p = EAAlloc(0x28, "Graphics", 0, 0, 0, 0);
   if (p)

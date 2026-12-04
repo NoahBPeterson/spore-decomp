@@ -47,3 +47,15 @@
 ../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?DoFreeNodes@AssetIdSetFreeTable@Pollen@SP@@QAEXPAPAU?$hash_node@_K@eastl@@I@Z  005687d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?CopyWStrings@@YAPAV?$basic_string@_WVallocator@eastl@@@eastl@@PBV12@0PAV12@@Z  0084ab40  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?AsInterface@cAssetMetadata@Pollen@SP@@UAEPAXW4InterfaceId@COM@EA@@@Z  00550740  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?CreateResource@cAssetMetadataResourceFactory@Pollen@SP@@UAE_NPAVRecord@ResourceMan@EA@@PAPAVResource@56@PAXI@Z  0054b6f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?WriteResource@cAssetMetadataResourceFactory@Pollen@SP@@UAE_NPAVResource@ResourceMan@EA@@PAVRecord@56@PAXI@Z  0054b7b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?ReadResource@cAssetMetadataResourceFactory@Pollen@SP@@UAE_NPAVRecord@ResourceMan@EA@@PAVResource@56@PAXI@Z  0054c780  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?PurgeAssetById@PollinatorAssetDirectory@Pollen@SP@@QAE_N_K_N@Z  0054ed50  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?FlushMappings@PollinatorAssetDirectory@Pollen@SP@@QAE_NXZ  0054f1a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?PurgeRecord@PollinatorAssetDirectory@Pollen@SP@@QAE_NABVKey@ResourceMan@EA@@@Z  00550210  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?PurgePendingAssets@PollinatorAssetDirectory@Pollen@SP@@QAEXXZ  005502b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?ParseTagString@PollinatorAssetMetadata@Pollen@SP@@QAE_NPB_W@Z  00550bd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?SetMetadataFromEntry@PollinatorAssetMetadata@Pollen@SP@@QAE_NABVKey@ResourceMan@EA@@PBUPollenAtomEntry@23@ABV?$PollenString@D@23@@Z  00550da0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?Erase@LocalKeyMapInsertTable@Pollen@SP@@QAEIAB_K@Z  00552af0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?Erase@ServerIdMapTable@Pollen@SP@@QAEIABVKey@ResourceMan@EA@@@Z  005531b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?Erase@AssetIdSetFindTable@Pollen@SP@@QAEIAB_K@Z  00553620  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

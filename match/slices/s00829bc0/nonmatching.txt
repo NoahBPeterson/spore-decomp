@@ -4,7 +4,6 @@
 0082ab00 11  complete translation; parameter register allocation differs (a in ecx vs eax)
 0082ab40 134 complete translation; retail's TableLookup is __stdcall (callee pops both args, ret 8), so the source now declares it __stdcall: saved replay identical, fresh gate PASS 397/400 valid, 100%. The inlined wide-string compare schedule still differs (chk diff 134; 131 orig vs 136 ours).
 0082a040 regalloc: complete translation; cl issues the four operator-new zero pushes before the vptr/member stores where retail interleaves them; a member-init list removes the EH frame but still groups the pushes and c2 refuses the derived order (esp anti-dependencies)
-0082a140 frame: complete translation; local frame is 0x2c vs the retail 0x3c and the rect-temp copy schedule differs
 0082a500 839 complete translation; retail 16-byte-aligns the frame and builds the rect corners with unary-negation xorps/movss pairs; cl emits movdqa copies and different stack offsets
 0082a8a0 273 complete translation; register allocation differs (retail this=ebp, msg=esi with edi shrink-wrapped into case 9; cl picks this=esi, msg=edi), shifting the case-9 schedule [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 eax]
 0082abd0 190 complete translation; allocator register allocation differs (retail spills `this` via push ecx and restores it on every return, so entry ecx survives; cl keeps `this` in esi, so equiv reports a benign ecx-clobber FAIL under the standard ABI)

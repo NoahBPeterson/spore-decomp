@@ -1,8 +1,6 @@
 # va diff reason
 007eb430 413 eastl::vector<int>::DoInsertValues - codegen differs (move/fill loops, register schedule)
-007eb600 274 SP::cTelemetry::FileDump: complete source, telemetry path build (WString16 RangeInitialize/GetBasePath/WstrFormat) plus FileStream open/setpos/write/close against annotated EA::IO callees; SEH frame and inline schedule differs; equiv WEAK 21.7% cov (316 valid) [/O2 /MD /Gy /EHsc /TP /arch:SSE2]
 007eb820 63 eastl::vector<int>::resize - tail erase call shape differs; equiv: PASS (1049 valid inputs)
-007eb9e0 145 eastl hashtable::erase - inlined list dtor/loop differs
 007ebba0 278 SP::cTelemetry::PrepareFlush: complete source, bucket walk plus per-item WriteUint64(system time) / WriteUint32(key, type, element count) serialization then erase()/DoFreeNodes(); loop schedule differs; equiv WEAK 50.4% cov (362 valid) [/O2 /MD /Gy /EHsc /TP /arch:SSE2]
 007ebce0 254 SP::cTelemetry::Flush: complete source, MemoryStream alloc/Init/AutoRefCount swap/SetOption, PrepareFlush + FileDump, MessageBasicRC5 server dispatch, release plus msg dtor; EH/register schedule differs; equiv PASS 99.1% cov (324 valid) [/O2 /MD /Gy /EHsc /TP /arch:SSE2]
 007ebfd0 189 eastl hashtable operator[] - find/insert inlining differs; equiv: PASS (514 valid inputs)

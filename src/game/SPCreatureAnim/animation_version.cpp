@@ -24,7 +24,8 @@ namespace converters {
 }
 
 // @ 0x009a8170
-uint32_t FUN_009a8170(uint32_t mask, uint32_t bits)
+// the bits of `bits`, lowest first, placed at the set bits of `mask` (a software pdep)
+uint32_t DepositBits(uint32_t mask, uint32_t bits)
 {
     uint32_t result = 0;
     uint32_t inBit = 1;
@@ -107,7 +108,7 @@ void nSPCreatureAnim::converters::ConvertEvent_v9_v10(uint32_t* src, uint32_t* d
     } else {
         dst[0xb] = src[5];
         uint32_t extracted = BitDeposit(0x6000, *src);
-        *dst = FUN_009a8170(0x300, extracted) | dstFlags;
+        *dst = DepositBits(0x300, extracted) | dstFlags;
     }
     if ((*src & 0xc0) == 0) {
         *dst = *dst | 0x20;

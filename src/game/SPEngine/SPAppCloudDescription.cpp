@@ -76,7 +76,9 @@ extern "C" void  StringMapFind(void** out, void* key);          // 0x00b20930
 void __cdecl InitSphereRadius(float radius);                    // 0x006e9910
 void __cdecl SymmetrizeBounds(void* v);                         // 0x00a93c60
 
-struct Vec3Helper { void Set(float a, float b, float c); };     // 0x00a9a1c0
+struct Vec3Helper {
+  void Set(float a, float b, float c);  // 0x00a9a1c0
+};
 
 #define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
 typedef float (__thiscall *FN_FLOAT)(void* self, const char* s);

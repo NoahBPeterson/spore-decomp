@@ -29,6 +29,8 @@ extern const float kRatio015;                   // 0x0140a094  (0.15f, kHoleRati
 
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 #pragma intrinsic(_InterlockedExchange)
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 extern "C" void __cdecl EAFree(void* p);        // 0x00f47380
 
@@ -234,10 +236,21 @@ struct cPackedFileManager {
     virtual bool AttachDatabase(int attach, DatabasePackedFile* db, int flag); // +0x50 (slot 20)
 };
 
+struct AllocTag {
+    AllocTag() {}
+};
+
 struct IndexReadBuffer {
-    void* mpReserved;     // 0x00
-    void* mpData;         // 0x04
-    void Read(uint32 size, char* outFlag);                          // 0x00686430
+    void* mpBegin;        // 0x00
+    void* mpEnd;          // 0x04
+    void* mpCapacity;     // 0x08
+    uint32 mAllocator[2]; // 0x0c
+
+    __declspec(noalias) IndexReadBuffer(uint32 size, const AllocTag& tag); // 0x00686430
+    ~IndexReadBuffer() {
+        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+            EAFree(mpBegin);
+    }
 };
 
 #pragma pack(push, 4)
@@ -462,48 +475,53 @@ char DatabasePackedFile::AttachToManager(char attach, cPackedFileManager* mgr, c
 // @ 0x006bc4d0
 bool DatabasePackedFile::Open(uint32 desiredAccess, int createDisposition, bool bAutoOpen)
 {
-    if (bAutoOpen != 0) {
+    bool ok = false;
+    if (bAutoOpen) {
         mnAutoOpenAccessFlags = desiredAccess;
         return true;
     }
-    if (!mbInitialized || mnAccessFlags != 0) {
-        mnAccessFlags = 0;
-        return false;
-    }
-    mnAccessFlags = ((desiredAccess & 2) != 0) ? 3 : 1;
-    if (createDisposition == 6)
-        createDisposition = ((desiredAccess & 2) != 0) ? 4 : 3;
+    if (mbInitialized && mnAccessFlags == 0) {
+        uint32 writeFlag = desiredAccess & 2;
+        mnAccessFlags = (writeFlag == 0) ? 1 : 3;
+        if (writeFlag) {
+            if (createDisposition == 6)
+                createDisposition = 4;
+        } else {
+            if (createDisposition == 6)
+                createDisposition = 3;
+        }
 
-    mFile.SetPath(mFilePath.mpBegin);
-    if (!mFile.Open(mnAccessFlags, createDisposition, 1, 2)) {
-        mnAccessFlags = 0;
-        return false;
-    }
-
-    bool ok = true;
-    if (mFile.GetSize() == 0) {
-        if ((mnAccessFlags & 2) == 0)
-            ok = false;
-        else
-            ok = WriteEmptyHeaderV();
-    }
-    if (ok) {
-        ok = ReadHeaderV();
-        if (!ok) {
-            mpIndex->Clear();
-            if (mbEnableWriteOnCorruptFiles != 0 && (mnAccessFlags & 2) != 0) {
-                ok = WriteEmptyHeaderV();
-                if (ok) {
-                    RebuildHoleTableV();
-                    mbIndexDirty = true;
+        mFile.SetPath(mFilePath.mpBegin);
+        if (mFile.Open(mnAccessFlags, createDisposition, 1, 2)) {
+            bool bProceed = true;
+            if (mFile.GetSize() == 0) {
+                if ((mnAccessFlags & 2) != 0) {
+                    ok = WriteEmptyHeaderV();
+                    bProceed = ok;
+                } else {
+                    ok = false;
+                    bProceed = false;
                 }
             }
+            if (bProceed) {
+                ok = ReadHeaderV();
+                if (!ok) {
+                    mpIndex->Clear();
+                    if (mbEnableWriteOnCorruptFiles != 0 && (mnAccessFlags & 2) != 0) {
+                        ok = WriteEmptyHeaderV();
+                        if (ok) {
+                            RebuildHoleTableV();
+                            mbIndexDirty = true;
+                        }
+                    }
+                }
+            }
+            if (!ok)
+                mFile.Close();
         }
     }
-    if (!ok) {
-        mFile.Close();
+    if (!ok)
         mnAccessFlags = 0;
-    }
     return ok;
 }
 
@@ -826,9 +844,10 @@ void DatabasePackedFile::RebuildHoleTable()
 // @ 0x006bd150
 bool DatabasePackedFile::CompressData(void* src, uint32 n, void** ppMem, uint32* pSize, uint16* pFlags)
 {
+    bool result = false;
     bool bWasNull = (*ppMem == 0);
-    EA::CompressionRefpack refpack;
-    if (n - 1 < 39999999) {
+    if (n > 0 && n <= 39999999) {
+        EA::CompressionRefpack refpack;
         *pFlags = 0xffff;
         uint32 r = refpack.CompressData(src, n, 0, 0, 1);
         if (bWasNull && r != 0) {
@@ -853,15 +872,15 @@ bool DatabasePackedFile::CompressData(void* src, uint32 n, void** ppMem, uint32*
         void* mem = mpAllocator->Alloc(n, "Resource/PackedRecord", 0);
         *ppMem = mem;
         memcpy(mem, src, n);
-        return true;
-    }
-    if (*pSize < n) {
+        result = true;
+    } else if (*pSize >= n) {
+        *pSize = n;
+        memcpy(*ppMem, src, n);
+        result = true;
+    } else {
         *pSize = 0;
-        return false;
     }
-    *pSize = n;
-    memcpy(*ppMem, src, n);
-    return true;
+    return result;
 }
 
 // @ 0x006bd300
@@ -1145,74 +1164,196 @@ bool DatabasePackedFile::CloseRecord(PFRecordV2* rec)
 }
 
 // @ 0x006bdc50
-void* DatabasePackedFile::Construct(const wchar_t* path, ICoreAllocator* alloc)
-{
-    mpVtblSecondary = kVtblDbpfRefCount;
-    SetPrimaryVtbl(kVtblDbpfBasePrimary);
-    mpVtblSecondary = kVtblDbpfBaseSecondary;
-    _InterlockedExchange(&mnRefCount, 0);
-    SetPrimaryVtbl(kVtblDbpfPrimary);
-    mpVtblSecondary = kVtblDbpfSecondary;
+namespace {
+struct WString16Ctor {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    void*    mpAllocator;
 
-    mbInitialized = false;
-    if (alloc == 0)
-        mpAllocator = ICoreAllocator::GetDefaultAllocator();
-    else
-        mpAllocator = alloc;
-    mnAccessFlags = 0;
-    mnAutoOpenAccessFlags = 0;
-    mbEnableReadOnCorruptFiles = false;
-    mbEnableWriteOnCorruptFiles = true;
+    WString16Ctor() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16End) {}
+    ~WString16Ctor() {
+        int nChars = mpCapacity - mpBegin;
+        if (nChars > 1 && mpBegin != 0)
+            EAFree(mpBegin);
+    }
+    void assign(const wchar_t* first, const wchar_t* last); // 0x00423650
+};
 
-    mFilePath.mpBegin = gEmptyString16;
-    mFilePath.mpEnd = gEmptyString16;
-    mFilePath.mpCapacity = gEmptyString16End;
+struct FileStreamV2Ctor {
+    char mData[0x434];
+    FileStreamV2Ctor(const void* params); // 0x00929220
+    ~FileStreamV2Ctor();                   // 0x00929450
+    void AddRef();                         // 0x00928e10
+};
 
-    mFile.Construct(0);
-    new (&mIndexMutex) EA::Thread::Mutex(0, true);
-    new (&mReadWriteMutex) EA::Thread::Mutex(0, true);
+struct PFHoleTableV2Ctor {
+    int mField0;
+    char mStorage[0x24];
+    PFHoleTableV2Ctor();  // 0x006bf5a0
+    ~PFHoleTableV2Ctor(); // 0x006bef60
+};
 
-    mpIndex = 0;
-    mbIndexDirty = false;
-    mnUserMajor = 0;
-    mnUserMinor = 0;
-    mbCompressionEnabled = true;
-    mfCompressRatio = kRatio095;
+struct RecMapCtor {
+    uint32          mCompare;
+    RecNode*        mRight;
+    RecNode*        mLeft;
+    RecNode*        mParent;
+    uint8           mColor;
+    uint32          mnSize;
+    ICoreAllocator* mpAlloc;
+    uint32          mnFlags;
 
-    mOpenRecords.mLeft = 0;
-    mOpenRecords.mParent = 0;
-    mOpenRecords.mColor = 0;
-    mOpenRecords.mpAlloc = mpAllocator;
-    mOpenRecords.mnFlags = 0;
-    mOpenRecords.mRight = mOpenRecords.Anchor();
-    mOpenRecords.mLeft = mOpenRecords.Anchor();
-    mOpenRecords.mParent = 0;
-    mOpenRecords.mColor = 0;
-    mOpenRecords.mnSize = 0;
-
-    memset(&mHeaderInfo[0], 0, sizeof(mHeaderInfo));
-
-    mbHeaderDirty = false;
-    mnHoleFlags = 0x12;
-    mfHoleRatio = kRatio015;
-
-    mHoleTable0.Init();
-    mHoleTable1.Init();
-
-    mbHoleTableDirty = false;
-    mbFlag5a1 = false;
-    mpManager = 0;
-
-    mFile.AddRef();
-
-    if (path != 0 && mnAccessFlags == 0) {
-        const wchar_t* end = path;
-        while (*end)
-            ++end;
-        mFilePath.assign(path, end);
+    RecNode* Anchor()
+    {
+        union {
+            RecNode** field;
+            RecNode* node;
+        } u;
+        u.field = &mRight;
+        return u.node;
     }
 
-    return this;
+    RecMapCtor(ICoreAllocator* alloc)
+    {
+        mLeft = 0;
+        RecNode* a = Anchor();
+        a->mParent = 0;
+        *(int*)&a->mnColor = 0;
+        mpAlloc = alloc;
+        mnFlags = 0;
+        _ReadWriteBarrier();
+        a->mRight = a;
+        mLeft = a;
+        mParent = 0;
+        mColor = 0;
+        mnSize = 0;
+    }
+    ~RecMapCtor() {
+        DoFreeNodes(mParent);
+    }
+    void DoFreeNodes(RecNode* root); // 0x008de4f0
+};
+
+struct DbpfRefCountBaseCtor {
+    void* mpVtblPrimary;
+    void* mpVtblSecondary;
+    long  mnRefCount;
+};
+
+struct DbpfBaseCtor : public DbpfRefCountBaseCtor {
+    DbpfBaseCtor() {
+        mpVtblPrimary = kVtblDbpfBasePrimary;
+        mpVtblSecondary = kVtblDbpfBaseSecondary;
+        _ReadWriteBarrier();
+        volatile long* pRef = &mnRefCount;
+        _InterlockedExchange(pRef, 0);
+    }
+    ~DbpfBaseCtor() {
+        mpVtblSecondary = kVtblDbpfDtorSecondary;
+        mpVtblPrimary = kVtblDbpfDtorPrimary;
+    }
+};
+
+struct HeaderInfoCtor {
+    uint32 mData[12];
+    HeaderInfoCtor(float& outRatio15) {
+        memset(this, 0, sizeof(*this));
+        outRatio15 = kRatio015;
+    }
+};
+
+#pragma pack(push, 4)
+struct DbpfCtorView : public DbpfBaseCtor {
+    struct VtblInit {
+        VtblInit(DbpfCtorView* self) {
+            *(void* volatile*)&self->mpVtblPrimary = kVtblDbpfPrimary;
+            *(void* volatile*)&self->mpVtblSecondary = kVtblDbpfSecondary;
+        }
+    };
+
+    bool    mbInitialized;
+    ICoreAllocator* mpAllocator;
+    uint32  mnAccessFlags;
+    uint32  mnAutoOpenAccessFlags;
+    bool    mbEnableReadOnCorruptFiles;
+    bool    mbEnableWriteOnCorruptFiles;
+    WString16Ctor mFilePath;
+    FileStreamV2Ctor mFile;
+    uint32  mnFileStartingOffset;
+    void*   mpCurrentStream;
+    void*   mpDataBuffer;
+    uint32  mnBufferSize;
+    uint32  mnBufferOffset;
+    EA::Thread::Mutex mIndexMutex;
+    EA::Thread::Mutex mReadWriteMutex;
+    PFIndexV2* mpIndex;
+    bool    mbIndexDirty;
+    uint32  mnUserMajor;
+    uint32  mnUserMinor;
+    bool    mbCompressionEnabled;
+    float   mfCompressRatio;
+    RecMapCtor mOpenRecords;
+    HeaderInfoCtor mHeaderInfo;
+    bool    mbHeaderDirty;
+    uint32  mnHoleFlags;
+    float   mfHoleRatio;
+    uint32  mReserved54c;
+    PFHoleTableV2Ctor mHoleTable0;
+    PFHoleTableV2Ctor mHoleTable1;
+    bool    mbHoleTableDirty;
+    bool    mbFlag5a1;
+    cPackedFileManager* mpManager;
+
+    static ICoreAllocator* SelectAlloc(ICoreAllocator* alloc) {
+        return alloc == 0 ? ICoreAllocator::GetDefaultAllocator() : alloc;
+    }
+
+    __forceinline DbpfCtorView(const wchar_t* path, ICoreAllocator* alloc)
+        : DbpfBaseCtor(),
+          mbInitialized((VtblInit(this), false)),
+          mpAllocator(SelectAlloc(alloc)),
+          mnAccessFlags(0),
+          mnAutoOpenAccessFlags(0),
+          mbEnableReadOnCorruptFiles(false),
+          mbEnableWriteOnCorruptFiles(true),
+          mFilePath(),
+          mFile(0),
+          mIndexMutex(0, true),
+          mReadWriteMutex(0, true),
+          mpIndex((mfCompressRatio = kRatio095, (PFIndexV2*)0)),
+          mbIndexDirty(false),
+          mnUserMajor(0),
+          mnUserMinor(0),
+          mbCompressionEnabled(true),
+          mOpenRecords(mpAllocator),
+          mHeaderInfo(mfHoleRatio),
+          mbHeaderDirty(false),
+          mnHoleFlags(0x12),
+          mHoleTable0(),
+          mHoleTable1(),
+          mbHoleTableDirty(false),
+          mbFlag5a1(false),
+          mpManager(0)
+    {
+        mFile.AddRef();
+
+        if (path != 0 && mnAccessFlags == 0) {
+            const wchar_t* end = path;
+            while (*end)
+                ++end;
+            mFilePath.assign(path, path + (end - path));
+        }
+    }
+};
+#pragma pack(pop)
+}  // namespace
+
+void* DatabasePackedFile::Construct(const wchar_t* path, ICoreAllocator* alloc)
+{
+    __assume(this != 0);
+    *(void* volatile*)&mpVtblSecondary = kVtblDbpfRefCount;
+    return new (this) DbpfCtorView(path, alloc);
 }
 
 // @ 0x006bde30
@@ -1340,41 +1481,36 @@ bool DatabasePackedFile::OpenRecord(Key* key, PFRecordV2** ppRecord, uint32 desi
 // @ 0x006be1d0
 bool DatabasePackedFile::ReadIndex()
 {
-    if (IndexImageSize() == 0) {
+    bool result = false;
+    if (IndexImageSize() != 0) {
+        if (mFile.SetPosition(IndexReadOffset(), IndexReadSize(), 0)) {
+            IndexReadBuffer buffer(IndexBufferSize(), AllocTag());
+
+            if (mFile.Read(buffer.mpBegin, IndexBufferSize()) != 0) {
+                if (mpIndex == 0)
+                    mpIndex = CreateIndexV(3);
+                if (mpIndex != 0) {
+                    result = mpIndex->ReadFromMemory(buffer.mpBegin, IndexBufferSize(),
+                                                     IndexImageSize(), 1);
+                }
+                bool committed = ValidateIndexV();
+                if (!committed && !mbEnableReadOnCorruptFiles)
+                    result = false;
+                else if (result) {
+                    RebuildHoleTableV();
+                    mbIndexDirty = false;
+                    result = true;
+                }
+            }
+        }
+    } else {
+        result = true;
         if (mpIndex == 0)
             mpIndex = CreateIndexV(3);
         if (mpIndex->GetSize() == 0)
             RebuildHoleTableV();
-        return true;
     }
 
-    bool result = false;
-    if (!mFile.SetPosition(IndexReadOffset(), IndexReadSize(), 0))
-        return false;
-
-    IndexReadBuffer buffer;
-    char flag = 0;
-    buffer.Read(IndexBufferSize(), &flag);
-
-    if (mFile.Read(buffer.mpData, IndexBufferSize()) != 0) {
-        if (mpIndex == 0)
-            mpIndex = CreateIndexV(3);
-        if (mpIndex != 0) {
-            result = mpIndex->ReadFromMemory(buffer.mpData, IndexBufferSize(),
-                                             IndexImageSize(), 1);
-        }
-        bool committed = ValidateIndexV();
-        if (!committed && !mbEnableReadOnCorruptFiles)
-            result = false;
-        else if (result) {
-            RebuildHoleTableV();
-            mbIndexDirty = false;
-            result = true;
-        }
-    }
-
-    if (buffer.mpData != 0)
-        ::operator delete(buffer.mpData);
     return result;
 }
 

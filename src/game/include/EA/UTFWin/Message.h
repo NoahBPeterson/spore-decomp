@@ -77,8 +77,8 @@ class Message {
     kValueTypeFloat32 = 1,
     kValueTypeString = 2,
   };
-  Message();                                                             // dev only
-  Message(unsigned int);                                                 // dev only
+  Message() {}                                                           // dev only
+  Message(unsigned int t) : mType(t) {}                                  // dev only
 
  public:  // data (retail offsets)
   EA::UTFWin::IWindow* mSrc;                                   // 0x000 relaid

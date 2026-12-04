@@ -1,0 +1,5 @@
+# 0x008f43f0: c2's choices that make cl 15.00 build retail's bytes from CSSParser.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?MatchURL@CSSParser@Style@XHTML@EA@@QAE_NXZ t256 eax
+scratch ?MatchURL@CSSParser@Style@XHTML@EA@@QAE_NXZ t192 eax
+scratch ?MatchURL@CSSParser@Style@XHTML@EA@@QAE_NXZ t241 edx

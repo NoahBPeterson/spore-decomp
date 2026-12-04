@@ -7,3 +7,4 @@
 ../src/game/UTFSpore_Win32/StdDrawable.cpp  ?GetNaturalSize@StdDrawable@@QAE_NPAMHH@Z  009883f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/StdDrawable.cpp  ??0StdDrawable@@QAE@XZ  00988420  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/StdDrawable.cpp  ?init_StdDrawablePropInfo@@YAXXZ  01300c50  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/StdDrawable.cpp  ?HitTest@StdDrawable@@QAE_NABV?$RectT@M@EA@@PBHH@Z  009880e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
