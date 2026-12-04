@@ -3981,14 +3981,14 @@ struct CB_s00c0_53b0 {
     uint8_t  pad1[0x1000 - 0xb5c];
     float    mField1000;                 // +0x1000
 
-    void func74h(int param_2, int param_3);     // 0x00c053b0
+    void func74h(int arg2, int arg3);     // 0x00c053b0
     void func58h(float dt);                     // 0x00c05810
-    void func5a8h(int param_2);                 // 0x00c05a80
+    void func5a8h(int arg2);                 // 0x00c05a80
     float func5bf0();                           // 0x00c05bf0
-    char func5d40(int param_2);                 // 0x00c05d40
+    char func5d40(int arg2);                 // 0x00c05d40
     void func6500();                            // 0x00c06500
-    float GetRankThunk(int param_2);            // 0x00c06320
-    void  RankForward(int param_2);             // 0x00c06340
+    float GetRankThunk(int arg2);            // 0x00c06320
+    void  RankForward(int arg2);             // 0x00c06340
 };
 // ---- items of slice s00c053b0 end
 
@@ -4619,7 +4619,7 @@ static inline void* vp1(void* p, int off, void* a) { return (*(VP1*)(*(char**)p 
 static inline void  vv2(void* p, int off, void* a, void* b) { (*(VF2*)(*(char**)p + off))(p, a, b); }
 struct CCM_s00c0_9410
 {
-	void FUN_00c09410(int param_2);
+	void FUN_00c09410(int arg2);
 };
 // ---- items of slice s00c09410 end
 
