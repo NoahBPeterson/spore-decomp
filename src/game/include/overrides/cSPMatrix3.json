@@ -7,6 +7,6 @@
         "evidence": "retail inlines trivial copy constructor in SPEditorExportUtilities (0x00471ec0)"
       }
     ],
-    "evidence": "declaration overrides only (plus cSPMatrix3() address 0x00402ab0); layout is the PDB layout"
+    "evidence": "declaration overrides only (plus cSPMatrix3() address 0x00402ab0); layout is the PDB layout (0x24: three cSPVector3 rows xAxis, yAxis, zAxis; no vtable), confirmed by 134 'Matrix3' and 57 'cSPMatrix3' stand-in copies, all 0x24 bytes of nine floats. The copy constructor is the out-of-line Matrix33Template copy at 0x0041cb40 in 57+18 copies (objects built /Od) and inlined in /O2 objects such as SPEditorExportUtilities 0x00471ec0; the inline definition in the header covers both. Conflict: three other copies place SetRotation(Quaternion) at 0x0041cb40, which is the same function as the copy constructor, so that placement is not used. operator*(cSPVector3, cSPMatrix3) is 0x0041daf0 and operator*(cSPMatrix3, cSPMatrix3) 0x0041de20, free functions."
   }
 }

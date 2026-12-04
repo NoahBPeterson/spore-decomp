@@ -46,20 +46,20 @@ struct cSPTransform {
   float Scale() const;                                                   // dev only
   cSPVector3 const & Translation() const;                                // dev only
   cSPTransform();                                                        // 0x00409930
-  cSPTransform(cSPTransform const &);                                    // dev only
+  cSPTransform(cSPTransform const &);                                    // 0x00538000 (0x0040ce80 in other objects)
   void SetRotation(cSPMatrix3 const & r) { mRotation = r; mFlags |= kHasRotation; mModificationCount++; } // dev only
   void SetTranslation(cSPVector3 const & p) { mTranslation = p; mFlags |= kHasTranslation; mModificationCount++; } // dev only
   void SetScale(float s) { mScale = s; mModificationCount++; }           // dev only
-  void TransformPoint(cSPVector3 &) const;                               // dev only
+  void TransformPoint(cSPVector3 &) const;                               // 0x0044d4f0
   void MakeIdentity();                                                   // dev only
-  void PreTransformBy(cSPTransform const &);                             // dev only
+  void PreTransformBy(cSPTransform const &);                             // 0x00537f40
   void PreRotateX(float);                                                // dev only
   void PreRotateZ(float);                                                // dev only
   void PostTranslateBy(cSPVector3 const &);                              // dev only
-  void TransformVector(cSPVector3 &) const;                              // dev only
+  void TransformVector(cSPVector3 &) const;                              // 0x0049d640
   void TransformDirection(cSPVector3 &) const;                           // dev only
-  void Invert();                                                         // dev only
-  void PreRotateY(float);                                                // dev only
+  void Invert();                                                         // 0x0040efa0
+  void PreRotateY(float);                                                // 0x004099b0
   void PreTranslateBy(cSPVector3 const &);                               // dev only
   bool HasRotation() const;                                              // dev only
   void PreRotate(float, float, float);                                   // dev only
@@ -79,11 +79,11 @@ struct cSPTransform {
   void PostRotateAxis(cSPVector3 const &, float);                        // dev only
   void PostRotateFromTo(cSPVector3 const &, cSPVector3 const &);         // dev only
   cSPMatrix4 ConvertToMatrix4() const;                                   // dev only
-  void PreRotateAxis(cSPVector3 const &, float);                         // dev only
+  void PreRotateAxis(cSPVector3 const &, float);                         // 0x006baba0
   void PreRotateFromTo(cSPVector3 const &, cSPVector3 const &);          // dev only
   unsigned short ModificationCount();                                    // dev only
   bool IsIdentity() const;                                               // dev only
-  void PreScaleBy(float);                                                // dev only
+  void PreScaleBy(float);                                                // 0x00409b30
   void PostScaleBy(float);                                               // dev only
   void ClearRotation();                                                  // dev only
   void ClearTranslation();                                               // dev only
