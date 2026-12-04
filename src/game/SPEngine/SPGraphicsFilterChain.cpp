@@ -51,8 +51,10 @@ extern float g_MotionFalloff; // 0x013ef580 (0.02f)
 extern float g_MotionBias;    // 0x013f56a4 (1.15f)
 extern float g_MotionMin;     // 0x013ef74c (0.15f)
 extern char  g_EmptyBuckets[]; // 0x0154df28
+extern char  g_013ef094;       // 0x013ef094
+extern char  g_0140b778;       // 0x0140b778
+extern char  g_014188c0;       // 0x014188c0
 
-namespace {
 
 typedef unsigned long long u64;
 
@@ -76,6 +78,53 @@ struct Vec4 {
     Vec4(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
     Vec4(const Vec4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
 };
+
+struct FilterElem {
+    uint8_t  mFlags;    // +0x00
+    uint8_t  mDest;     // +0x01
+    uint8_t  mReserved02[6];
+    uint32_t mSourceLo; // +0x08
+    uint32_t mSourceHi; // +0x0c
+    uint8_t* mBufBegin; // +0x10
+    uint8_t* mBufEnd;   // +0x14
+    uint8_t* mBufCap;   // +0x18
+    uint32_t mTail[3];  // +0x1c (sizeof 0x28)
+};
+
+struct FilterOp {
+    int mHeader[4];
+    const unsigned char* s; // +0x10
+};
+
+struct FilterTables {
+    int mHeader0[10];
+    float* floats;    // +0x28
+    int mHeader1[4];
+    Vec3* vec3s;      // +0x3c
+    int mHeader2[4];
+    Vec2* vec2s;      // +0x50
+    int mHeader3[4];
+    u64* keys;        // +0x64
+};
+
+struct FilterDesc {
+    FilterElem* mBegin;      // +0x00
+    FilterElem* mEnd;        // +0x04
+    FilterElem* mCap;        // +0x08
+    uint32_t mVec0Alloc[2];  // +0x0c
+    int32_t* mScaleTable;    // +0x14
+    uint32_t mVec1Rest[4];   // +0x18
+    float* mStrengthTable;   // +0x28
+    uint32_t mVec2Rest[4];   // +0x2c
+    uint8_t mVec3Data[20];   // +0x3c
+    uint8_t mVec4Data[20];   // +0x50
+    int32_t* mTextureTable;  // +0x64
+    uint32_t mVec5Rest[4];   // +0x68
+
+    void Destroy(); // 0x006f66d0
+};
+
+namespace {
 
 struct PairInt {
     int a;
@@ -181,49 +230,10 @@ struct TexIndexBlock {
     uint8_t mIdx6;
 };
 
-struct FilterElem {
-    uint8_t  mFlags;    // +0x00
-    uint8_t  mDest;     // +0x01
-    uint8_t  mReserved02[6];
-    uint32_t mSourceLo; // +0x08
-    uint32_t mSourceHi; // +0x0c
-    uint8_t* mBufBegin; // +0x10
-    uint8_t* mBufEnd;   // +0x14
-    uint8_t* mBufCap;   // +0x18
-    uint32_t mTail[3];  // +0x1c (sizeof 0x28)
-};
-
-struct FilterOp {
-    int mHeader[4];
-    const unsigned char* s; // +0x10
-};
-
-struct FilterTables {
-    int mHeader0[10];
-    float* floats;    // +0x28
-    int mHeader1[4];
-    Vec3* vec3s;      // +0x3c
-    int mHeader2[4];
-    Vec2* vec2s;      // +0x50
-    int mHeader3[4];
-    u64* keys;        // +0x64
-};
-
-struct FilterDesc {
-    FilterElem* mBegin;      // +0x00
-    FilterElem* mEnd;        // +0x04
-    FilterElem* mCap;        // +0x08
-    uint32_t mVec0Alloc[2];  // +0x0c
-    int32_t* mScaleTable;    // +0x14
-    uint32_t mVec1Rest[4];   // +0x18
-    float* mStrengthTable;   // +0x28
-    uint32_t mVec2Rest[4];   // +0x2c
-    uint8_t mVec3Data[20];   // +0x3c
-    uint8_t mVec4Data[20];   // +0x50
-    int32_t* mTextureTable;  // +0x64
-    uint32_t mVec5Rest[4];   // +0x68
-
-    void Destroy(); // 0x006f66d0
+struct RtTarget {
+    void* mVtbl;             // +0x00
+    void* volatile mRefVtbl; // +0x04
+    int mCount;              // +0x08
 };
 
 struct SlotNode {
@@ -354,103 +364,10 @@ struct cScreenFilter {
     cScreenFilter();            // 0x006f5ed0
     bool AddCameraTexture(unsigned short w, unsigned short h, int* pIndex); // 0x006f6830
     void RemoveCameraTextures();                                            // 0x006f6910
-    void Apply(int a, int b, int c, void* d);                               // 0x006f5260
+    void Apply(int a, int b, uint8_t c, void* d);                               // 0x006f5260
     void Resolve(uint32_t a, int b);                                        // 0x006f8260
     void ClearResources();                                                  // 0x006f8190
     bool CreateScreenFilterInternal(FilterDesc* d);                         // 0x006f87f0
-};
-
-struct ScreenFilterPtrVec {
-    cScreenFilter** mpBegin;
-    cScreenFilter** mpEnd;
-    cScreenFilter** mpCap;
-    void DoInsertValue(cScreenFilter** pos, cScreenFilter* const& v); // 0x006ec4a0
-    void push_back(cScreenFilter* const& v) {
-        if (mpEnd < mpCap) { cScreenFilter** e = mpEnd++; if (e) *e = v; }
-        else DoInsertValue(mpEnd, v);
-    }
-};
-
-struct cFilterChain {
-    void* vtbl0;                   // +0x000
-    void* vtbl1;                   // +0x004
-    void* vtbl2;                   // +0x008
-    int32_t mRefCount;             // +0x00c
-    cShaderDataCustom mCustomSD;   // +0x010 (0x100 bytes)
-    Vec3 mColor;                   // +0x110
-    float mAlpha;                  // +0x11c
-    FilterDesc* mDescBegin;        // +0x120
-    FilterDesc* mDescEnd;          // +0x124
-    FilterDesc* mDescCap;          // +0x128
-    int mDescAlloc[2];             // +0x12c
-    uint8_t m134;                  // +0x134
-    uint8_t mAlign135[3];          // +0x135
-    ScreenFilterPtrVec mFilters;   // +0x138 (+0x138 mpBegin, +0x13c mpEnd, +0x140 mpCap)
-    int mFiltersAlloc[2];          // +0x144
-    float m14c, m150, m154, m158, m15c, m160; // +0x14c..+0x160
-    void* mp164;                   // +0x164
-    void* mp168;                   // +0x168
-    int m16c;                      // +0x16c
-    float mf170;                   // +0x170
-    cViewer* mViewers[4];          // +0x174 (+0x17c is mViewers[2])
-    uint8_t m184;                  // +0x184
-    uint8_t mAlign185[3];          // +0x185
-    float m188, m18c, m190;        // +0x188..+0x190
-    float mPrevCamPos[3];          // +0x194..+0x19c
-    float mPrevCamMotion;          // +0x1a0
-    uint8_t m1a4;                  // +0x1a4
-    uint8_t mAlign1a5[3];          // +0x1a5
-    float m1a8, m1ac, m1b0;        // +0x1a8..+0x1b0
-    int32_t mIndex[2];             // +0x1b4
-    uint8_t mFlags[12];            // +0x1bc
-    float mVals[12];               // +0x1c8
-    uint8_t mLoaded;               // +0x1f8
-    uint8_t mAlign1f9[3];          // +0x1f9
-    uint8_t* mBitsBegin;           // +0x1fc
-    uint8_t* mBitsEnd;             // +0x200
-    uint8_t* mBitsCap;             // +0x204
-    int mBitsAlloc[2];             // +0x208
-    uint16_t* mArrBegin;           // +0x210
-    uint16_t* mArrEnd;             // +0x214
-    uint16_t* mArrCap;             // +0x218
-    int mArrAlloc[2];              // +0x21c
-    int32_t m224;                  // +0x224
-
-    void SetShConst(int idx, float a, float b, float c, float d); // 0x0077ca20 on &mCustomSD
-    float GetTimeOfDayNormalized();                                // 0x006f4580
-    float GetCameraMotion();                                       // 0x006f46f0
-    float GetCameraHeight();                                       // 0x006f4930
-    void Submit(u64 mode, int srcLo, int srcHi, int c, const void* keys, int nKeys, int d, short e); // 0x006f54a0
-    void SetupState(EmbeddedState* st, int n, Vec4 v);             // 0x006f4b90
-    bool Init();                                                   // 0x006f69c0
-    void W6f6c30(FilterTables* t, FilterOp* op, int p3, int p4, int p5, int p6, int p7); // 0x006f6c30
-    void W6f6f40(FilterTables* t, FilterOp* op, int p3, int p4, int p5, int p6, int p7); // 0x006f6f40
-    void W6f71f0(FilterTables* t, FilterOp* op, int p3, int p4, int p5, int p6, int p7); // 0x006f71f0
-    void Wrapper8c(FilterTables* t, FilterOp* op, int a, int b, int c, int d, int e);   // 0x006f7430
-    void Wrapper200(FilterTables* t, FilterOp* op, int a, int b, int c, int d, int e);  // 0x006f7680
-    void Dispatch(FilterTables* t, FilterOp* op, int a, int b, int c, int d, int e);    // 0x006f79a0
-    void ApplyStrengthFilter(FilterTables* t, FilterOp* op, int a, int b, int c, int d, short e); // 0x006f7f70
-    void ApplyFilters(FilterDesc* d, uint16_t count, int* p4, int p5);                  // 0x006f8380
-    void RemoveAt(int idx);                                                             // 0x006f9020
-    bool AddFilterChain(int a, int b);                                                  // 0x006f9250
-    void Shutdown();                                                                    // 0x006f9cf0
-    void Notify3(int a, int* out, unsigned short c);                                    // 0x006f9e20
-
-    void Op0(void* d, void* e, int a, int b, int c, int viewer, int p5);  // 0x006f6c30
-    void Op1(void* d, void* e, int a, int b, int c, int viewer, int p5);  // 0x006f5f80
-    void Op2(void* d, void* e, int a, int b, int c, int viewer, int p5);  // 0x006f6f40
-    void Op3(void* d, void* e, int a, int b, int c, int viewer, int p5);  // 0x006f71f0
-    void Op4(void* d, void* e, int a, int b, int c, int viewer, int p5);  // 0x006f6060
-    void Op5(void* d, void* e, int a, int b, int c, int viewer, int p5);  // 0x006f60f0
-    void Op6(void* d, void* e, int a, int b, int c, int viewer, int p5);  // 0x006f6180
-    void Op7(void* d, void* e, int a, int b, int c, int viewer, int p5);  // 0x006f6270
-    void Op8(void* d, void* e, int a, int b, int c, int viewer, int p5);  // 0x006f7430
-    void Op12(void* d, void* e, int a, int b, int c, int viewer, int p5); // 0x006f6430
-    void Op13(void* d, void* e, int a, int b, int c, int viewer, int p5); // 0x006f7680
-    void Op15(void* d, void* e, int a, int b, int c, int viewer, int p5); // 0x006f6500
-    void Op16(void* d, void* e, int a, int b, int c, int viewer, int p5); // 0x006f79a0
-    void Op17(void* d, void* e, int a, int b, int c, int viewer, int p5); // 0x006f7f70
-    void OpBig(int a0, int a1, int a, int b, int c, int a5, int a6, int viewer, int p5); // 0x006f54a0
 };
 
 typedef void* (__thiscall *FnRes18)(void*, unsigned, unsigned);
@@ -476,6 +393,7 @@ static inline cViewer* AllocAndInitViewer() {
     ((FnViewerInit)0x007c4dd0)(v, 0);
     return v;
 }
+struct FrustumShim { void SetViewShift(float a, float b); }; // 0x007c4ad0
 typedef void  (__thiscall *FnViewerFrustum)(cViewer*, float, float);
 
 static inline void** vtbl(void* p) { return *(void***)p; }
@@ -559,13 +477,107 @@ static inline void MgrCall34(void* mgr, void* t) {
     ((FnMgr34)vtbl(mgr)[0x34 / 4])(mgr, t);
 }
 
+} // namespace
+
+struct ScreenFilterPtrVec {
+    cScreenFilter** mpBegin;
+    cScreenFilter** mpEnd;
+    cScreenFilter** mpCap;
+    void DoInsertValue(cScreenFilter** pos, cScreenFilter* const& v); // 0x006ec4a0
+    void push_back(cScreenFilter* const& v) {
+        if (mpEnd < mpCap) { cScreenFilter** e = mpEnd++; if (e) *e = v; }
+        else DoInsertValue(mpEnd, v);
+    }
+};
+
+struct cFilterChain {
+    void* vtbl0;                   // +0x000
+    void* vtbl1;                   // +0x004
+    void* vtbl2;                   // +0x008
+    int32_t mRefCount;             // +0x00c
+    cShaderDataCustom mCustomSD;   // +0x010 (0x100 bytes)
+    Vec3 mColor;                   // +0x110
+    float mAlpha;                  // +0x11c
+    FilterDesc* mDescBegin;        // +0x120
+    FilterDesc* mDescEnd;          // +0x124
+    FilterDesc* mDescCap;          // +0x128
+    int mDescAlloc[2];             // +0x12c
+    uint8_t m134;                  // +0x134
+    uint8_t mAlign135[3];          // +0x135
+    ScreenFilterPtrVec mFilters;   // +0x138 (+0x138 mpBegin, +0x13c mpEnd, +0x140 mpCap)
+    int mFiltersAlloc[2];          // +0x144
+    float m14c, m150, m154, m158, m15c, m160; // +0x14c..+0x160
+    void* mp164;                   // +0x164
+    void* mp168;                   // +0x168
+    int m16c;                      // +0x16c
+    float mf170;                   // +0x170
+    cViewer* mViewers[4];          // +0x174 (+0x17c is mViewers[2])
+    uint8_t m184;                  // +0x184
+    uint8_t mAlign185[3];          // +0x185
+    float m188, m18c, m190;        // +0x188..+0x190
+    float mPrevCamPos[3];          // +0x194..+0x19c
+    float mPrevCamMotion;          // +0x1a0
+    uint8_t m1a4;                  // +0x1a4
+    uint8_t mAlign1a5[3];          // +0x1a5
+    float m1a8, m1ac, m1b0;        // +0x1a8..+0x1b0
+    int32_t mIndex[2];             // +0x1b4
+    uint8_t mFlags[12];            // +0x1bc
+    float mVals[12];               // +0x1c8
+    uint8_t mLoaded;               // +0x1f8
+    uint8_t mAlign1f9[3];          // +0x1f9
+    uint8_t* mBitsBegin;           // +0x1fc
+    uint8_t* mBitsEnd;             // +0x200
+    uint8_t* mBitsCap;             // +0x204
+    int mBitsAlloc[2];             // +0x208
+    uint16_t* mArrBegin;           // +0x210
+    uint16_t* mArrEnd;             // +0x214
+    uint16_t* mArrCap;             // +0x218
+    int mArrAlloc[2];              // +0x21c
+    int32_t m224;                  // +0x224
+
+    void SetShConst(int idx, float a, float b, float c, float d); // 0x0077ca20 on &mCustomSD
+    float GetTimeOfDayNormalized();                                // 0x006f4580
+    float GetCameraMotion();                                       // 0x006f46f0
+    float GetCameraHeight();                                       // 0x006f4930
+    void Submit(u64 mode, int srcLo, int srcHi, int c, const void* keys, int nKeys, int d, short e); // 0x006f54a0
+    void SetupState(EmbeddedState* st, int n, Vec4 v);             // 0x006f4b90
+    bool Init();                                                   // 0x006f69c0
+    void W6f6c30(FilterTables* t, FilterOp* op, int p3, int p4, int p5, int p6, int p7); // 0x006f6c30
+    void W6f6f40(FilterTables* t, FilterOp* op, int p3, int p4, int p5, int p6, int p7); // 0x006f6f40
+    void W6f71f0(FilterTables* t, FilterOp* op, int p3, int p4, int p5, int p6, int p7); // 0x006f71f0
+    void Wrapper8c(FilterTables* t, FilterOp* op, int a, int b, int c, int d, int e);   // 0x006f7430
+    void Wrapper200(FilterTables* t, FilterOp* op, int a, int b, int c, int d, int e);  // 0x006f7680
+    void Dispatch(FilterTables* t, FilterOp* op, int a, int b, int c, int d, int e);    // 0x006f79a0
+    void ApplyStrengthFilter(FilterTables* t, FilterOp* op, int a, int b, int c, int d, short e); // 0x006f7f70
+    void ApplyFilters(FilterDesc* d, uint16_t count, int* p4, int p5);                  // 0x006f8380
+    void RemoveAt(int idx);                                                             // 0x006f9020
+    void AddFilterChain(int a, int* b);                                                 // 0x006f9250
+    void Shutdown();                                                                    // 0x006f9cf0
+    void Notify3(int a, int* out, unsigned short c);                                    // 0x006f9e20
+
+    void Op0(void* d, void* e, int a, int b, uint8_t c, int viewer, int p5);  // 0x006f6c30
+    void Op1(void* d, void* e, int a, int b, uint8_t c, int viewer, int p5);  // 0x006f5f80
+    void Op2(void* d, void* e, int a, int b, uint8_t c, int viewer, int p5);  // 0x006f6f40
+    void Op3(void* d, void* e, int a, int b, uint8_t c, int viewer, int p5);  // 0x006f71f0
+    void Op4(void* d, void* e, int a, int b, uint8_t c, int viewer, int p5);  // 0x006f6060
+    void Op5(void* d, void* e, int a, int b, uint8_t c, int viewer, int p5);  // 0x006f60f0
+    void Op6(void* d, void* e, int a, int b, uint8_t c, int viewer, int p5);  // 0x006f6180
+    void Op7(void* d, void* e, int a, int b, uint8_t c, int viewer, int p5);  // 0x006f6270
+    void Op8(void* d, void* e, int a, int b, uint8_t c, int viewer, int p5);  // 0x006f7430
+    void Op12(void* d, void* e, int a, int b, uint8_t c, int viewer, int p5); // 0x006f6430
+    void Op13(void* d, void* e, int a, int b, uint8_t c, int viewer, int p5); // 0x006f7680
+    void Op15(void* d, void* e, int a, int b, uint8_t c, int viewer, int p5); // 0x006f6500
+    void Op16(void* d, void* e, int a, int b, uint8_t c, int viewer, int p5); // 0x006f79a0
+    void Op17(void* d, void* e, int a, int b, uint8_t c, int viewer, int p5); // 0x006f7f70
+    void OpBig(int a0, int a1, int a, int b, uint8_t c, int a5, int a6, int viewer, int p5); // 0x006f54a0
+};
+
 static __forceinline void SetSizeConst(cFilterChain* self, float w, float h) {
     float iw = 1.0f / w;
     float ih = 1.0f / h;
     self->mCustomSD.SetCustomParam(2, w, h, iw, ih);
 }
 
-} // namespace
 
 static long AddRefObj_006f43e0(void* p) {
     return _InterlockedIncrement((volatile long*)((char*)p + 8));
@@ -1121,10 +1133,7 @@ void cScreenFilter::ClearResources() {
 
 // @ 0x006f8380
 void cFilterChain::ApplyFilters(FilterDesc* d, uint16_t count, int* p4, int p5) {
-    if (count == 0) return;
-    int last = (int)count - 1;
-    cViewer* viewer = mViewers[2];
-    for (int i = 0; i < (int)count; ++i) {
+    for (uint16_t i = 0; i < count; ++i) {
         FilterElem* e = &d->mBegin[i];
         uint8_t dest = e->mDest;
         int srcLo = (int)e->mSourceLo;
@@ -1132,39 +1141,38 @@ void cFilterChain::ApplyFilters(FilterDesc* d, uint16_t count, int* p4, int p5) 
         if (m134) {
             mFilters.mpBegin[(int)(int16_t)p5]->Apply(srcLo, srcHi, dest, p4);
         }
-        viewer->Copy(*(cViewer**)p4, false, false);
-        ((FnViewerFrustum)0x007c4ad0)(viewer, 0.0f, 0.0f);
-        if (i < last) {
+        mViewers[2]->Copy(*(cViewer**)p4, false, false);
+        ((FrustumShim*)mViewers[2])->SetViewShift(0.0f, 0.0f);
+        if (i < (int)count - 1) {
             FilterElem* nxt = &d->mBegin[i + 1];
             if (nxt->mFlags == 0x11) {
                 cScreenFilter* f = mFilters.mpBegin[(int)(int16_t)p5];
-                if (!(0.0f < f->mStrength) && f->mField04 == 0) {
+                if (f->mStrength <= 0.0f && f->mField04 == 0) {
                     dest = nxt->mDest;
                 }
             }
         }
-        int viewerInt = (int)viewer;
         switch (e->mFlags) {
-        case 0:  Op0(d, e, srcLo, srcHi, dest, viewerInt, p5); break;
-        case 1:  Op1(d, e, srcLo, srcHi, dest, viewerInt, p5); break;
-        case 2:  Op2(d, e, srcLo, srcHi, dest, viewerInt, p5); break;
-        case 3:  Op3(d, e, srcLo, srcHi, dest, viewerInt, p5); break;
-        case 4:  Op4(d, e, srcLo, srcHi, dest, viewerInt, p5); break;
-        case 5:  Op5(d, e, srcLo, srcHi, dest, viewerInt, p5); break;
-        case 6:  Op6(d, e, srcLo, srcHi, dest, viewerInt, p5); break;
-        case 7:  Op7(d, e, srcLo, srcHi, dest, viewerInt, p5); break;
-        case 8:  OpBig(0x78, 0, srcLo, srcHi, dest, 0, 0, viewerInt, p5); break;
-        case 9:  OpBig(0x82, 0, srcLo, srcHi, dest, 0, 0, viewerInt, p5); break;
-        case 10: Op8(d, e, srcLo, srcHi, dest, viewerInt, p5); break;
-        case 12: Op12(d, e, srcLo, srcHi, dest, viewerInt, p5); break;
-        case 13: Op13(d, e, srcLo, srcHi, dest, viewerInt, p5); break;
-        case 14: OpBig(0xd2, 0, srcLo, srcHi, dest, 0, 0, viewerInt, p5); break;
-        case 15: Op15(d, e, srcLo, srcHi, dest, viewerInt, p5); break;
-        case 16: Op16(d, e, srcLo, srcHi, dest, viewerInt, p5); break;
+        case 0:  Op0(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
+        case 1:  Op1(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
+        case 2:  Op2(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
+        case 3:  Op3(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
+        case 4:  Op4(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
+        case 5:  Op5(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
+        case 6:  Op6(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
+        case 7:  Op7(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
+        case 8:  OpBig(0x78, 0, srcLo, srcHi, dest, 0, 0, (int)mViewers[2], p5); break;
+        case 9:  OpBig(0x82, 0, srcLo, srcHi, dest, 0, 0, (int)mViewers[2], p5); break;
+        case 10: Op8(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
+        case 12: Op12(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
+        case 13: Op13(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
+        case 14: OpBig(0xd2, 0, srcLo, srcHi, dest, 0, 0, (int)mViewers[2], p5); break;
+        case 15: Op15(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
+        case 16: Op16(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5); break;
         case 17: {
             cScreenFilter* f = mFilters.mpBegin[(int)(int16_t)p5];
-            if (0.0f < f->mStrength)
-                Op17(d, e, srcLo, srcHi, dest, viewerInt, p5);
+            if (f->mStrength > 0.0f)
+                Op17(d, e, srcLo, srcHi, dest, (int)mViewers[2], p5);
             break;
         }
         default: break;
@@ -1322,92 +1330,104 @@ bool cScreenFilter::CreateScreenFilterInternal(FilterDesc* d) {
 
 // @ 0x006f9020
 void cFilterChain::RemoveAt(int idx) {
-    int n = (int)(mDescEnd - mDescBegin) + 0xc;
-    if (idx == n) {
-        int slot = (int)(int16_t)mArrEnd[-1];
+    if (idx == (int)(mDescEnd - mDescBegin) + 0xc) {
+        uint16_t slotU = mArrEnd[-1];
+        int slot = (int)(int16_t)slotU;
         cScreenFilter* f = mFilters.mpBegin[slot];
         mIndex[slot] = -1;
         f->RemoveCameraTextures();
-        f->mHash.ReleaseBuckets(f->mHash.mArray, f->mHash.mCount);
-        f->mHash.mField18 = 0;
+        SlotHash* h = &f->mHash;
+        h->ReleaseBuckets(h->mArray, h->mCount);
+        h->mField18 = 0;
         if (mDescBegin != mDescEnd) {
+            _ReadWriteBarrier();
             mDescEnd -= 1;
+            _ReadWriteBarrier();
             mDescEnd->Destroy();
             mBitsEnd -= 1;
             mArrEnd -= 1;
         }
         m184 = 0;
-        void* p = operator new(0xc, "Graphics", 0, 0, 0, 0);
-        void* obj = 0;
+        RtTarget* p = (RtTarget*)operator new(0xc, "Graphics", 0, 0, 0, 0);
+        RtTarget* obj = 0;
         if (p != 0) {
-            ((int*)p)[2] = 0;
-            ((int*)p)[1] = 0x13ef094;
-            ((int*)p)[0] = 0x140b778;
-            ((int*)p)[1] = 0x14188c0;
+            p->mCount = 0;
+            p->mRefVtbl = (void*)&g_013ef094;
+            p->mVtbl = (void*)&g_0140b778;
+            p->mRefVtbl = (void*)&g_014188c0;
             obj = p;
         }
         GetSvc1()->AttachRenderTarget(obj, 0, 0);
         cScreenFilter* f2 = mFilters.mpBegin[slot];
-        if (0.0f < f2->mStrength) f2->mStrength = 0.0f;
+        float st = f2->mStrength;
+        if (st > 0.0f) f2->mStrength = 0.0f;
         while (mBitsBegin != mBitsEnd && mBitsEnd[-1] == 0) {
+            _ReadWriteBarrier();
             mDescEnd -= 1;
+            _ReadWriteBarrier();
             mDescEnd->Destroy();
             mBitsEnd -= 1;
             mArrEnd -= 1;
         }
-        if (mDescBegin != mDescEnd) {
-            int i = (int)(mDescEnd - mDescBegin) - 1;
+        FilterDesc* b = mDescBegin;
+        if (b != mDescEnd) {
+            _ReadWriteBarrier();
+            int i = (int)(mDescEnd - b) - 1;
             for (; i >= 0; --i) {
-                if (mArrBegin[i] == (uint16_t)slot) {
-                    mFilters.mpBegin[slot]->CreateScreenFilterInternal(&mDescBegin[i]);
+                uint16_t k = mArrBegin[i];
+                if (k == slotU) {
+                    mFilters.mpBegin[(int16_t)k]->CreateScreenFilterInternal(&mDescBegin[i]);
                     mIndex[slot] = i;
                 }
             }
         }
     } else {
+        _ReadWriteBarrier();
         uint32_t s = (uint32_t)(idx - 0xd);
         if (s < (uint32_t)(mDescEnd - mDescBegin) && s < (uint32_t)(mBitsEnd - mBitsBegin)) {
+            _ReadWriteBarrier();
             mBitsBegin[s] = 0;
         }
     }
 }
 
 // @ 0x006f9250
-bool cFilterChain::AddFilterChain(int a, int b) {
+void cFilterChain::AddFilterChain(int a, int* b) {
     mLoaded = 0;
-    int count = (int)(mDescEnd - mDescBegin);
-    int n = count - 1;
-    bool flagA = false;
+    int n = (int)(mDescEnd - mDescBegin) - 1;
+    short idxA = -1;
     bool flagB = false;
-    int idxA = -1;
-    int idxB = -1;
+    short idxB = -1;
+    bool flagA = false;
     for (int i = n; i >= 0; --i) {
-        if (mArrBegin[i] == 1 && mBitsBegin[i] == 1) {
+        if (flagB && flagA) break;
+        if (!flagA && mArrBegin[i] == 1 && mBitsBegin[i] == 1) {
             flagA = true;
-            idxA = i;
-        } else if (mArrBegin[i] == 0 && mBitsBegin[i] == 1) {
+            idxA = (short)i;
+        } else if (!flagB && mArrBegin[i] == 0 && mBitsBegin[i] == 1) {
             flagB = true;
-            idxB = i;
+            idxB = (short)i;
         }
     }
     if (flagA && flagB) {
+        _ReadWriteBarrier();
         FilterDesc* eA = &mDescBegin[idxB];
         FilterDesc* eB = &mDescBegin[idxA];
-        int cB = (int)(eB->mEnd - eB->mBegin);
-        eB->mBegin[cB - 1].mDest = 0x41;
-        ApplyFilters(eA, (uint16_t)(eA->mEnd - eA->mBegin), &b, 0);
-        ApplyFilters(eB, (uint16_t)cB, &b, 1);
+        uint16_t cA = (uint16_t)(eA->mEnd - eA->mBegin);
+        eA->mBegin[cA - 1].mDest = 0x41;
+        ApplyFilters(eA, cA, b, 0);
+        ApplyFilters(eB, (uint16_t)(eB->mEnd - eB->mBegin), b, 1);
     } else if (flagA) {
+        _ReadWriteBarrier();
         FilterDesc* eB = &mDescBegin[idxA];
-        int cB = (int)(eB->mEnd - eB->mBegin);
-        ApplyFilters(eB, (uint16_t)cB, &a, 1);
+        ApplyFilters(eB, (uint16_t)(eB->mEnd - eB->mBegin), b, 1);
     } else if (flagB) {
+        _ReadWriteBarrier();
         FilterDesc* eA = &mDescBegin[idxB];
-        int cA = (int)(eA->mEnd - eA->mBegin);
+        uint16_t cA = (uint16_t)(eA->mEnd - eA->mBegin);
         eA->mBegin[cA - 1].mDest = 1;
-        ApplyFilters(eA, (uint16_t)cA, &b, 0);
+        ApplyFilters(eA, cA, b, 0);
     }
-    return false;
 }
 
 // 0x006f9cf0: not byte-exact; the byte-exact version is the lifted one in match/slices/s006f9cf0/s006f9cf0.cpp

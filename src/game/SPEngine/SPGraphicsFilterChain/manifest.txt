@@ -1,7 +1,8 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?AddCameraTexture@cScreenFilter@?A0xcd2e7768@@QAE_NGGPAH@Z  006f6830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?Wrapper8c@cFilterChain@?A0xcd2e7768@@QAEXPAUFilterTables@2@PAUFilterOp@2@HHHHH@Z  006f7430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?Wrapper200@cFilterChain@?A0xcd2e7768@@QAEXPAUFilterTables@2@PAUFilterOp@2@HHHHH@Z  006f7680  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?ApplyStrengthFilter@cFilterChain@?A0xcd2e7768@@QAEXPAUFilterTables@2@PAUFilterOp@2@HHHHF@Z  006f7f70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?Wrapper8c@cFilterChain@@QAEXPAUFilterTables@@PAUFilterOp@@HHHHH@Z  006f7430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?Wrapper200@cFilterChain@@QAEXPAUFilterTables@@PAUFilterOp@@HHHHH@Z  006f7680  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?ApplyStrengthFilter@cFilterChain@@QAEXPAUFilterTables@@PAUFilterOp@@HHHHF@Z  006f7f70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?CopyRefPtrRange@@YAPAPAXPAPAX00@Z  006f43e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?ClearResources@cScreenFilter@?A0x6b0cb82d@@QAEXXZ  006f8190  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?ApplyFilters@cFilterChain@@QAEXPAUFilterDesc@@GPAHH@Z  006f8380  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
