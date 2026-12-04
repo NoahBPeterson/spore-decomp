@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "hkVector4.h"
 #include "ShapeKeyList.h"
 #include <math.h>
 #include <emmintrin.h>
@@ -112,10 +113,9 @@ public:
     operator unsigned char() const { return m_bool; }
     unsigned char m_bool;
 };
-class hkVector4_s0110_2fc0 { public: float x, y, z, w; };
 class hkTransform_s0110_2fc0 { public:
-    hkVector4_s0110_2fc0 m_rot[3];
-    hkVector4_s0110_2fc0 m_trans;
+    hkVector4 m_rot[3];
+    hkVector4 m_trans;
     void setMulInverseMul(const hkTransform_s0110_2fc0& a, const hkTransform_s0110_2fc0& b);   // this = inverse(a) * b
     void setInverse(const hkTransform_s0110_2fc0& t);
 };
@@ -131,14 +131,14 @@ class hkCdBody_s0110_2fc0 { public:
 class hkMoppCode_s0110_2fc0 : public hkReferencedObject_s0110_2fc0 { public:
     uint32_t m_pad0;                          // +8
     uint32_t m_pad1;                          // +0xc
-    hkVector4_s0110_2fc0 m_offset;                       // +0x10: xyz = offset, w = scale (CodeInfo::getScale)
+    hkVector4 m_offset;                       // +0x10: xyz = offset, w = scale (CodeInfo::getScale)
     uint8_t* m_data;                          // +0x20 (hkArray<hkUint8>::m_data)
     int m_dataSize;
     int m_dataCapacityAndFlags;
 };
 struct hkShapeRayCastInput_s0110_2fc0 {                  // 40 bytes
-    hkVector4_s0110_2fc0 m_from;                         // +0
-    hkVector4_s0110_2fc0 m_to;                           // +0x10
+    hkVector4 m_from;                         // +0
+    hkVector4 m_to;                           // +0x10
     uint32_t m_filterInfo;                    // +0x20
     uint32_t m_userData;                      // +0x24
 };
@@ -160,7 +160,7 @@ struct hkMoppLongRayVirtualMachine_s0110_2fc0 {
     const hkShapeCollection* m_shapeCollection; // +0x64
     hkBool_s0110_2fc0 queryLongRay(const hkShapeCollection* collection, const hkMoppCode_s0110_2fc0* code, const hkShapeRayCastInput_s0110_2fc0& input, hkShapeRayCastOutput& output);
     void   queryLongRay(const hkShapeCollection* collection, const hkMoppCode_s0110_2fc0* code, const hkShapeRayCastInput_s0110_2fc0& input, const hkCdBody_s0110_2fc0& body, hkRayHitCollector& collector);
-    void   queryRay(const hkVector4_s0110_2fc0* zeroVec, const uint8_t* moppData, const float* fromTo);   // FUN_01102010 (thiscall) 0x01102010
+    void   queryRay(const hkVector4* zeroVec, const uint8_t* moppData, const float* fromTo);   // FUN_01102010 (thiscall) 0x01102010
 };
 static const float HK_MOPP_RANGE_SCALE = 1.52587890625e-05f;
 
@@ -544,7 +544,7 @@ hkBool_s0110_2fc0 hkMoppLongRayVirtualMachine_s0110_2fc0::queryLongRay(const hkS
     fromTo[7] = fromTo[7] * s;
     m_rayInput = input;                                     // 10 dwords
     m_hit.m_bool = 0;
-    queryRay((const hkVector4_s0110_2fc0*)zeroBits, code->m_data, fromTo);
+    queryRay((const hkVector4*)zeroBits, code->m_data, fromTo);
     return m_hit;
 }
 
@@ -577,5 +577,5 @@ void hkMoppLongRayVirtualMachine_s0110_2fc0::queryLongRay(const hkShapeCollectio
     fromTo[7] = fromTo[7] * s;
     m_rayInput = input;
     m_hit.m_bool = 0;
-    queryRay((const hkVector4_s0110_2fc0*)zeroBits, code->m_data, fromTo);
+    queryRay((const hkVector4*)zeroBits, code->m_data, fromTo);
 }

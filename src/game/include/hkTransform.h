@@ -11,14 +11,17 @@ class hkQuaternion;
 
 
 // dev size 0x40 -> retail size 0x40 (re-laid from the PDB, unverified in retail)
+// retail: three 16-byte rotation columns, then the 16-byte translation (every byte-exact Havok copy lays it out so)
 #pragma pack(push, 8)
 class hkTransform {
  public:
-  hkVector4 const & getTranslation() const;                              // dev only
-  void setTranslation(hkVector4 const &);                                // dev only
-  void setRotation(hkQuaternion const &);                                // dev only
+  hkTransform() {}
+  hkVector4 const & getTranslation() const { return m_translation; }
+  void setTranslation(hkVector4 const &t) { m_translation = t; }
+  void setRotation(hkQuaternion const &q) { m_rotation.set(q); }         // inline: forwards to hkRotation::set 0x010824a0
   void setIdentity();                                                    // dev only
-  hkTransform();                                                         // dev only
+  void setMul(hkTransform const &, hkTransform const &);                 // 0x01080ef0
+  void setMulInverseMul(hkTransform const &, hkTransform const &);       // 0x010810f0
 
  public:  // data (retail offsets)
   hkRotation m_rotation;                                       // 0x000 relaid

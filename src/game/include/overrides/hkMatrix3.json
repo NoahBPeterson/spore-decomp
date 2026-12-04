@@ -1,0 +1,12 @@
+{
+  "hkMatrix3": {
+    "decl_overrides": [
+      {
+        "decl": "hkMatrix3()",
+        "replace": "hkMatrix3() {}",
+        "evidence": "the Havok copies (hkMatrix3_s0109_60e0 etc.) have no constructor call; retail leaves the columns unconstructed"
+      }
+    ],
+    "evidence": "layout unchanged (three hkVector4 columns, 0x30 bytes)"
+  }
+}

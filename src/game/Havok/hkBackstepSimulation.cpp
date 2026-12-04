@@ -8,6 +8,7 @@ extern "C" char g_14a1b90[];
 extern "C" char g_14a1c08[];
 
 #include "game/types.h"
+#include "hkVector4.h"
 #include <math.h>
 #include <new>
 #include <intrin.h>
@@ -44,7 +45,7 @@ extern const float hk_zero;                                    // 0x01485378
 // ---- items of slice s010960e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef int16_t hkInt16;
 typedef uint16_t hkUint16;
-class hkMatrix3_s0109_60e0 { public: hkVector4_s0109_60e0 m_col0, m_col1, m_col2; };   // 0x30 bytes
+class hkMatrix3_s0109_60e0 { public: hkVector4 m_col0, m_col1, m_col2; };   // 0x30 bytes
 class hkQuaternion_s0109_60e0
 {
 public:
@@ -57,7 +58,7 @@ class hkRotation_s0109_60e0 : public hkMatrix3_s0109_60e0
 public:
 	void set(const hkQuaternion_s0109_60e0& q);                             // 0x010824A0
 };
-__forceinline void setRotatedDir(hkVector4_s0109_60e0& d, const hkRotation_s0109_60e0& r, const hkVector4_s0109_60e0& v)
+__forceinline void setRotatedDir(hkVector4& d, const hkRotation_s0109_60e0& r, const hkVector4& v)
 {
 	const float vx = v.x, vy = v.y, vz = v.z;
 	d.x = (vz * r.m_col2.x + vy * r.m_col1.x) + vx * r.m_col0.x;
@@ -73,22 +74,13 @@ typedef int32_t  hkInt32;
 
 // ---- items of slice s01098e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class hkTransform_s0109_8e50;
-class hkVector4_s0109_8e50
-{ public:
-    float x, y, z, w;
-    void setMul(const hkVector4_s0109_8e50& a, const hkVector4_s0109_8e50& b);               // quaternion product (0x01082210)
-    void normalize();                                                  // 0x010821a0
-    void setRotatedDir(const hkTransform_s0109_8e50& t, const hkVector4_s0109_8e50& v);      // inline in the binary
-    void setRotatedInverseDir(const hkTransform_s0109_8e50& t, const hkVector4_s0109_8e50& v);
-    void setTransformedPos(const hkTransform_s0109_8e50& t, const hkVector4_s0109_8e50& p);  // 0x01081360
-};
 class hkTransform_s0109_8e50
 { public:
-    hkVector4_s0109_8e50 m_rotation[3];      // +0x00..0x2f
-    hkVector4_s0109_8e50 m_translation;      // +0x30
-    void setRotation(const hkVector4_s0109_8e50& q);                              // hkRotation::set 0x010824a0
+    hkVector4 m_rotation[3];      // +0x00..0x2f
+    hkVector4 m_translation;      // +0x30
+    void setRotation(const hkVector4& q);                              // hkRotation::set 0x010824a0
 };
-typedef hkVector4_s0109_8e50 hkQuaternion_s0109_8e50;
+typedef hkVector4 hkQuaternion_s0109_8e50;
 class hkReferencedObject_s0109_8e50
 {
 public:
@@ -99,17 +91,17 @@ public:
 };
 class hkSweptTransform_s0109_8e50
 { public:
-    hkVector4_s0109_8e50 m_centerOfMass0;      // +0x00
-    hkVector4_s0109_8e50 m_centerOfMass1;      // +0x10
+    hkVector4 m_centerOfMass0;      // +0x00
+    hkVector4 m_centerOfMass1;      // +0x10
     hkQuaternion_s0109_8e50 m_rotation0;       // +0x20
     hkQuaternion_s0109_8e50 m_rotation1;       // +0x30
-    hkVector4_s0109_8e50 m_centerOfMassLocal;  // +0x40
+    hkVector4 m_centerOfMassLocal;  // +0x40
 };
 class hkMotionState_s0109_8e50
 { public:
     hkTransform_s0109_8e50     m_transform;          // +0x00
     hkSweptTransform_s0109_8e50 m_sweptTransform;    // +0x40
-    hkVector4_s0109_8e50       m_deltaAngle;         // +0x90
+    hkVector4       m_deltaAngle;         // +0x90
     float           m_objectRadius;       // +0xa0
     float           m_maxLinearVelocity;  // +0xa4
     float           m_maxAngularVelocity; // +0xa8
@@ -169,8 +161,8 @@ class hkWorld_s0109_8e50
     float     m_solverInfo184;                 // +0x184
     float     m_solverInfo188;                 // +0x188
     char      m_pad18c[0x190 - 0x18c];
-    hkVector4_s0109_8e50 m_gravitySolver;                 // +0x190
-    hkVector4_s0109_8e50 m_gravitySolverFrame;            // +0x1a0
+    hkVector4 m_gravitySolver;                 // +0x190
+    hkVector4 m_gravitySolverFrame;            // +0x1a0
     char      m_pad1b0[0x1d4 - 0x1b0];
     float     m_solverDamping;                 // +0x1d4
     char      m_pad1d8[0x1dc - 0x1d8];

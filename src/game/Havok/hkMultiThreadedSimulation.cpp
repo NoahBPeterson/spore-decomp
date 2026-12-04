@@ -8,6 +8,7 @@ extern "C" char g_14a1b90[];
 extern "C" char g_14a1c08[];
 
 #include "game/types.h"
+#include "hkVector4.h"
 #include <math.h>
 #include <new>
 #include <intrin.h>
@@ -40,12 +41,6 @@ extern const float hk_zero;                                    // 0x01485378
 
 // ---- items of slice s01092e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
-class __declspec(align(16)) hkVector4_s0109_2e10
-{
-public:
-	float x, y, z, w;
-	__forceinline void addTranslation(const hkVector4_s0109_2e10& t) { x = x + t.x; y = y + t.y; z = z + t.z; w = t.w; }
-};
 class __declspec(align(16)) hkQuaternion_s0109_2e10
 {
 public:
@@ -54,27 +49,16 @@ public:
 // ---- items of slice s01092e10 end
 
 // ---- items of slice s01094510 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class __declspec(align(16)) hkVector4_s0109_4510
-{
-public:
-	float x, y, z, w;
-	float& operator[](int i) { return (&x)[i]; }
-	const float& operator[](int i) const { return (&x)[i]; }
-
-	void setTransformedPos(const class hkTransform_s0109_4510& t, const hkVector4_s0109_4510& v);          // 0x01081360
-	void setTransformedInversePos(const class hkTransform_s0109_4510& t, const hkVector4_s0109_4510& v);   // 0x010813d0
-	void setRotatedDir(const struct hkRotation_s0109_4510& r, const hkVector4_s0109_4510& v);               // 0x010814a0
-};
 class hkMatrix3_s0109_4510
 {
 public:
-	hkVector4_s0109_4510 m_col[3];
+	hkVector4 m_col[3];
 };
 class hkRotation_s0109_4510 : public hkMatrix3_s0109_4510 {};
 class hkTransform_s0109_4510
 { public:
 	hkRotation_s0109_4510 m_rotation;     // +0x00
-	hkVector4_s0109_4510 m_translation;   // +0x30
+	hkVector4 m_translation;   // +0x30
 	void setMul(const hkTransform_s0109_4510& a, const hkTransform_s0109_4510& b);   // 0x01080ef0
 };
 // ---- items of slice s01094510 end
@@ -86,13 +70,7 @@ class hkTransform_s0109_4510
 // ---- items of slice s01095320 end
 
 // ---- items of slice s010960e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class __declspec(align(16)) hkVector4_s0109_60e0
-{
-public:
-	float x, y, z, w;
-	__forceinline void addTranslation(const hkVector4_s0109_60e0& t) { x = x + t.x; y = y + t.y; z = z + t.z; w = t.w; }
-};
-class hkMatrix3_s0109_60e0 { public: hkVector4_s0109_60e0 m_col0, m_col1, m_col2; };   // 0x30 bytes
+class hkMatrix3_s0109_60e0 { public: hkVector4 m_col0, m_col1, m_col2; };   // 0x30 bytes
 class hkQuaternion_s0109_60e0
 {
 public:
@@ -105,7 +83,7 @@ class hkRotation_s0109_60e0 : public hkMatrix3_s0109_60e0
 public:
 	void set(const hkQuaternion_s0109_60e0& q);                             // 0x010824A0
 };
-__forceinline void setRotatedDir(hkVector4_s0109_60e0& d, const hkRotation_s0109_60e0& r, const hkVector4_s0109_60e0& v)
+__forceinline void setRotatedDir(hkVector4& d, const hkRotation_s0109_60e0& r, const hkVector4& v)
 {
 	const float vx = v.x, vy = v.y, vz = v.z;
 	d.x = (vz * r.m_col2.x + vy * r.m_col1.x) + vx * r.m_col0.x;

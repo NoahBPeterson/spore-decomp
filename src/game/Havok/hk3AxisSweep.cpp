@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "hkVector4.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern uint32_t g_hkThreadMemoryTls;                    // 0x016e4174
@@ -139,32 +140,11 @@ struct hkLocalBuffer
 	T* begin() { return m_p; }
 	T* m_p;
 };
-__declspec(align(16)) struct hkVector4_s010f_add0
-{
-	hkReal x, y, z, w;
-	__forceinline void setAdd4(const hkVector4_s010f_add0& a, const hkVector4_s010f_add0& b) { x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; w = a.w + b.w; }
-	__forceinline void mul4(const hkVector4_s010f_add0& a) { x *= a.x; y *= a.y; z *= a.z; w *= a.w; }
-	__forceinline void setMin4(const hkVector4_s010f_add0& a, const hkVector4_s010f_add0& b)
-	{
-		x = (a.x < b.x) ? a.x : b.x;
-		y = (a.y < b.y) ? a.y : b.y;
-		z = (a.z < b.z) ? a.z : b.z;
-		w = (a.w < b.w) ? a.w : b.w;
-	}
-	__forceinline void setMax4(const hkVector4_s010f_add0& a, const hkVector4_s010f_add0& b)
-	{
-		x = (a.x > b.x) ? a.x : b.x;
-		y = (a.y > b.y) ? a.y : b.y;
-		z = (a.z > b.z) ? a.z : b.z;
-		w = (a.w > b.w) ? a.w : b.w;
-	}
-	__forceinline void setZero4() { x = 0.0f; y = 0.0f; z = 0.0f; w = 0.0f; }
-};
 class hkAabb_s010f_add0
 {
 public:
-	hkVector4_s010f_add0 m_min;
-	hkVector4_s010f_add0 m_max;
+	hkVector4 m_min;
+	hkVector4 m_max;
 };
 class hkBool_s010f_add0
 {
@@ -244,9 +224,9 @@ public:
 	                               hkArray_s010f_add0<hkBroadPhaseHandlePair>& newPairs);
 	void queryBatchAabbSub(hkUint32* bitField, hkArray_s010f_add0<hkBroadPhaseHandlePair>& pairsOut, hkBool_s010f_add0 addPairs) const;   // 0x010f9ac0
 
-	hkVector4_s010f_add0 m_offsetLow;              // +0x10
-	hkVector4_s010f_add0 m_offsetHigh;             // +0x20
-	hkVector4_s010f_add0 m_scale;                  // +0x30
+	hkVector4 m_offsetLow;              // +0x10
+	hkVector4 m_offsetHigh;             // +0x20
+	hkVector4 m_scale;                  // +0x30
 	hkArray_s010f_add0<hkBpNode> m_nodes;          // +0x40
 	hkBpAxis m_axis[3];                 // +0x4c
 	int m_numMarkers;                   // +0x70
@@ -264,10 +244,6 @@ static __forceinline void hkToggleBit(hkUint32* bitField, int index)
 // ---- items of slice s010fd4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned __int64 __rdtsc();
 #pragma intrinsic(__rdtsc)
-class __declspec(align(16)) hkVector4_s010f_d4c0 {
-public:
-    hkReal x, y, z, w;
-};
 // ---- items of slice s010fd4c0 end
 
 // ---- items of slice s010fdf80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -275,12 +251,6 @@ typedef unsigned char  hkUchar;
 typedef unsigned short hkUint16_s010f_df80;
 typedef unsigned int   hkUint32_s010f_df80;
 class hkRotation_s010f_df80 { public: float col0[4]; float col1[4]; float col2[4]; };
-class __declspec(align(16)) hkVector4_s010f_df80
-{
-public:
-    float x, y, z, w;
-    void setRotatedDir(const hkRotation_s010f_df80& r, const hkVector4_s010f_df80& v);   // 0x010814a0 (out of line)
-};
 class hkTransform_s010f_df80 { public: float col0[4]; float col1[4]; float col2[4]; float trans[4]; };   // 0x40 bytes
 class hkMemory_s010f_df80
 {
@@ -328,7 +298,7 @@ virtual void s6();
 virtual void s7();
 virtual void s8();
 virtual void s9();
-    virtual void getSupportingVertices(const hkUint16_s010f_df80* ids, int numIds, hkVector4_s010f_df80* out) const;
+    virtual void getSupportingVertices(const hkUint16_s010f_df80* ids, int numIds, hkVector4* out) const;
     hkUint32_s010f_df80 m_userData;    // +0x8
     float    m_radius;      // +0xc (hkConvexShape::m_radius)
 };
@@ -401,7 +371,7 @@ struct hkProcessCdPoint_s010f_df80 { hkUint32_s010f_df80 m_data[12]; };   // 0x3
     {
         int blocks = ((n - 4) >> 2) + 1;
         i = blocks * 4;
-        hkVector4_s010f_df80* p = v;
+        hkVector4* p = v;
         do {
             HK_XFORM_ONE(p[0]) HK_XFORM_ONE(p[1]) HK_XFORM_ONE(p[2]) HK_XFORM_ONE(p[3])
             p += 4;
@@ -410,7 +380,7 @@ struct hkProcessCdPoint_s010f_df80 { hkUint32_s010f_df80 m_data[12]; };   // 0x3
     for (; i < n; ++i)
         HK_XFORM_ONE(v[i])
 }
-static __forceinline void getPoints(const hkAgent3ProcessInput_s010f_df80* in, hkUchar* manifold, hkVector4_s010f_df80* verts, const hkVector4_s010f_df80* sepNormal)
+static __forceinline void getPoints(const hkAgent3ProcessInput_s010f_df80* in, hkUchar* manifold, hkVector4* verts, const hkVector4* sepNormal)
 {
     const hkCdBody_s010f_df80* bodyA = in->m_bodyA;
     const hkCdBody_s010f_df80* bodyB = in->m_bodyB;
@@ -433,7 +403,7 @@ static __forceinline void getPoints(const hkAgent3ProcessInput_s010f_df80* in, h
 // ---- items of slice s010ff9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short hkUint16_s010f_f9e0;
 typedef unsigned int   hkUint32_s010f_f9e0;
-class __declspec(align(16)) hkVector4_s010f_f9e0 { public: float x, y, z, w; };
+class __declspec(align(16)) hkVector4 { public: float x, y, z, w; };
 class hkTransform_s010f_f9e0 { public: float col0[4]; float col1[4]; float col2[4]; float trans[4]; };   // 0x40 bytes
 class hkShape_s010f_f9e0
 { public:
@@ -448,7 +418,7 @@ virtual void s6();
 virtual void s7();
 virtual void s8();
 virtual void s9();
-    virtual void getSupportingVertices(const hkUint16_s010f_f9e0* ids, int numIds, hkVector4_s010f_f9e0* out) const;
+    virtual void getSupportingVertices(const hkUint16_s010f_f9e0* ids, int numIds, hkVector4* out) const;
     float m_pad[2]; float m_radius;     // radius at +0xc (vptr, +4, +8, +0xc)
 };
 class hkCdBody_s010f_f9e0
@@ -510,7 +480,7 @@ struct hkProcessCdPoint_s010f_f9e0 { hkUint32_s010f_f9e0 m_data[12]; };   // 0x3
     {
         int blocks = ((n - 4) >> 2) + 1;
         i = blocks * 4;
-        hkVector4_s010f_f9e0* p = v;
+        hkVector4* p = v;
         do {
             HK_XFORM_ONE(p[0]) HK_XFORM_ONE(p[1]) HK_XFORM_ONE(p[2]) HK_XFORM_ONE(p[3])
             p += 4;
@@ -519,7 +489,7 @@ struct hkProcessCdPoint_s010f_f9e0 { hkUint32_s010f_f9e0 m_data[12]; };   // 0x3
     for (; i < n; ++i)
         HK_XFORM_ONE(v[i])
 }
-static __forceinline void getPoints_s010f_f9e0(const hkAgent3ProcessInput_s010f_f9e0* in, hkUchar* manifold, hkVector4_s010f_f9e0* verts, const hkVector4_s010f_f9e0* sepNormal)
+static __forceinline void getPoints_s010f_f9e0(const hkAgent3ProcessInput_s010f_f9e0* in, hkUchar* manifold, hkVector4* verts, const hkVector4* sepNormal)
 {
     const hkCdBody_s010f_f9e0* bodyA = in->m_bodyA;
     const hkCdBody_s010f_f9e0* bodyB = in->m_bodyB;

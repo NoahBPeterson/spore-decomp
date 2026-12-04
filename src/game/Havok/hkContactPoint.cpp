@@ -16,6 +16,7 @@ extern "C" char g_14a4748[];
 extern "C" char g_14a477c[];
 
 #include "game/types.h"
+#include "hkVector4.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
@@ -38,15 +39,14 @@ extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
 extern unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
 extern const char hkMonitorTimerEndTag[];           // 0x0149cc34 ("Et")
 extern const char hkTtMultiSphereTri[];             // 0x014a4570 ("TtMultiSphereTri")
-class __declspec(align(16)) hkVector4_s010c_fcf0 { public: float x, y, z, w; };
-class hkContactPoint_s010c_fcf0 { public: hkVector4_s010c_fcf0 m_position; hkVector4_s010c_fcf0 m_separatingNormal;
-    void FUN_010d0040(const hkVector4_s010c_fcf0& normal, float w);   // w = distance
+class hkContactPoint_s010c_fcf0 { public: hkVector4 m_position; hkVector4 m_separatingNormal;
+    void FUN_010d0040(const hkVector4& normal, float w);   // w = distance
     void setFlipped(const hkContactPoint_s010c_fcf0& other); };       // 0x010cecf0
 extern void* g_hkMemoryInstance;                 // 0x016e4178
 // ---- items of slice s010cfcf0 end
 
 // @ 0x010d0040
-void hkContactPoint_s010c_fcf0::FUN_010d0040(const hkVector4_s010c_fcf0& normal, float w)
+void hkContactPoint_s010c_fcf0::FUN_010d0040(const hkVector4& normal, float w)
 {
     m_separatingNormal.x = normal.x;
     m_separatingNormal.y = normal.y;

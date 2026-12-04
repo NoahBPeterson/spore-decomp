@@ -8,6 +8,7 @@ extern "C" char g_14a1b90[];
 extern "C" char g_14a1c08[];
 
 #include "game/types.h"
+#include "hkVector4.h"
 #include <math.h>
 #include <new>
 #include <intrin.h>
@@ -39,12 +40,6 @@ extern const float hk_zero;                                    // 0x01485378
 
 // ---- items of slice s01092e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
-class __declspec(align(16)) hkVector4_s0109_2e10
-{
-public:
-	float x, y, z, w;
-	__forceinline void addTranslation(const hkVector4_s0109_2e10& t) { x = x + t.x; y = y + t.y; z = z + t.z; w = t.w; }
-};
 class __declspec(align(16)) hkQuaternion_s0109_2e10
 {
 public:
@@ -53,27 +48,16 @@ public:
 // ---- items of slice s01092e10 end
 
 // ---- items of slice s01094510 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class __declspec(align(16)) hkVector4_s0109_4510
-{
-public:
-	float x, y, z, w;
-	float& operator[](int i) { return (&x)[i]; }
-	const float& operator[](int i) const { return (&x)[i]; }
-
-	void setTransformedPos(const class hkTransform_s0109_4510& t, const hkVector4_s0109_4510& v);          // 0x01081360
-	void setTransformedInversePos(const class hkTransform_s0109_4510& t, const hkVector4_s0109_4510& v);   // 0x010813d0
-	void setRotatedDir(const struct hkRotation_s0109_4510& r, const hkVector4_s0109_4510& v);               // 0x010814a0
-};
 class hkMatrix3_s0109_4510
 {
 public:
-	hkVector4_s0109_4510 m_col[3];
+	hkVector4 m_col[3];
 };
 class hkRotation_s0109_4510 : public hkMatrix3_s0109_4510 {};
 class hkTransform_s0109_4510
 { public:
 	hkRotation_s0109_4510 m_rotation;     // +0x00
-	hkVector4_s0109_4510 m_translation;   // +0x30
+	hkVector4 m_translation;   // +0x30
 	void setMul(const hkTransform_s0109_4510& a, const hkTransform_s0109_4510& b);   // 0x01080ef0
 };
 // ---- items of slice s01094510 end
@@ -88,13 +72,7 @@ class hkTransform_s0109_4510
 typedef int16_t hkInt16;
 typedef uint16_t hkUint16;
 typedef uint32_t hkUint32;
-class __declspec(align(16)) hkVector4_s0109_60e0
-{
-public:
-	float x, y, z, w;
-	__forceinline void addTranslation(const hkVector4_s0109_60e0& t) { x = x + t.x; y = y + t.y; z = z + t.z; w = t.w; }
-};
-class hkMatrix3_s0109_60e0 { public: hkVector4_s0109_60e0 m_col0, m_col1, m_col2; };   // 0x30 bytes
+class hkMatrix3_s0109_60e0 { public: hkVector4 m_col0, m_col1, m_col2; };   // 0x30 bytes
 class hkQuaternion_s0109_60e0
 {
 public:
@@ -107,7 +85,7 @@ class hkRotation_s0109_60e0 : public hkMatrix3_s0109_60e0
 public:
 	void set(const hkQuaternion_s0109_60e0& q);                             // 0x010824A0
 };
-__forceinline void setRotatedDir(hkVector4_s0109_60e0& d, const hkRotation_s0109_60e0& r, const hkVector4_s0109_60e0& v)
+__forceinline void setRotatedDir(hkVector4& d, const hkRotation_s0109_60e0& r, const hkVector4& v)
 {
 	const float vx = v.x, vy = v.y, vz = v.z;
 	d.x = (vz * r.m_col2.x + vy * r.m_col1.x) + vx * r.m_col0.x;
@@ -125,22 +103,13 @@ typedef int32_t  hkInt32;
 extern const char hkMonitorTimerEndTag[];             // 0x0149cc34 (end-of-timer marker)
 extern "C" void FUN_01099670(void* pair, void* input, void* output);
 class hkTransform_s0109_8e50;
-class hkVector4_s0109_8e50
-{ public:
-    float x, y, z, w;
-    void setMul(const hkVector4_s0109_8e50& a, const hkVector4_s0109_8e50& b);               // quaternion product (0x01082210)
-    void normalize();                                                  // 0x010821a0
-    void setRotatedDir(const hkTransform_s0109_8e50& t, const hkVector4_s0109_8e50& v);      // inline in the binary
-    void setRotatedInverseDir(const hkTransform_s0109_8e50& t, const hkVector4_s0109_8e50& v);
-    void setTransformedPos(const hkTransform_s0109_8e50& t, const hkVector4_s0109_8e50& p);  // 0x01081360
-};
 class hkTransform_s0109_8e50
 { public:
-    hkVector4_s0109_8e50 m_rotation[3];      // +0x00..0x2f
-    hkVector4_s0109_8e50 m_translation;      // +0x30
-    void setRotation(const hkVector4_s0109_8e50& q);                              // hkRotation::set 0x010824a0
+    hkVector4 m_rotation[3];      // +0x00..0x2f
+    hkVector4 m_translation;      // +0x30
+    void setRotation(const hkVector4& q);                              // hkRotation::set 0x010824a0
 };
-typedef hkVector4_s0109_8e50 hkQuaternion_s0109_8e50;
+typedef hkVector4 hkQuaternion_s0109_8e50;
 extern hkUint32 g_hkMonitorStreamCurrentTls;          // 0x016e42a4
 extern hkUint32 g_hkMonitorStreamEndTls;              // 0x016e42a8
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long index, void* value);
@@ -174,17 +143,17 @@ public:
 };
 class hkSweptTransform_s0109_8e50
 { public:
-    hkVector4_s0109_8e50 m_centerOfMass0;      // +0x00
-    hkVector4_s0109_8e50 m_centerOfMass1;      // +0x10
+    hkVector4 m_centerOfMass0;      // +0x00
+    hkVector4 m_centerOfMass1;      // +0x10
     hkQuaternion_s0109_8e50 m_rotation0;       // +0x20
     hkQuaternion_s0109_8e50 m_rotation1;       // +0x30
-    hkVector4_s0109_8e50 m_centerOfMassLocal;  // +0x40
+    hkVector4 m_centerOfMassLocal;  // +0x40
 };
 class hkMotionState_s0109_8e50
 { public:
     hkTransform_s0109_8e50     m_transform;          // +0x00
     hkSweptTransform_s0109_8e50 m_sweptTransform;    // +0x40
-    hkVector4_s0109_8e50       m_deltaAngle;         // +0x90
+    hkVector4       m_deltaAngle;         // +0x90
     float           m_objectRadius;       // +0xa0
     float           m_maxLinearVelocity;  // +0xa4
     float           m_maxAngularVelocity; // +0xa8
@@ -237,8 +206,8 @@ class hkWorld_s0109_8e50
     float     m_solverInfo184;                 // +0x184
     float     m_solverInfo188;                 // +0x188
     char      m_pad18c[0x190 - 0x18c];
-    hkVector4_s0109_8e50 m_gravitySolver;                 // +0x190
-    hkVector4_s0109_8e50 m_gravitySolverFrame;            // +0x1a0
+    hkVector4 m_gravitySolver;                 // +0x190
+    hkVector4 m_gravitySolverFrame;            // +0x1a0
     char      m_pad1b0[0x1d4 - 0x1b0];
     float     m_solverDamping;                 // +0x1d4
     char      m_pad1d8[0x1dc - 0x1d8];

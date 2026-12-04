@@ -11,7 +11,7 @@
 #pragma pack(push, 8)
 class hkMatrix3 {
  public:
-  hkMatrix3();                                                           // dev only
+  hkMatrix3() {}
   void setCols(hkVector4 const &, hkVector4 const &, hkVector4 const &); // dev only
   hkMatrix3(hkMatrix3 const &);                                          // dev only
   hkVector4 & getColumn(int);                                            // dev only

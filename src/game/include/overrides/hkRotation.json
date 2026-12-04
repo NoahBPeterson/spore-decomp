@@ -1,0 +1,18 @@
+{
+  "hkRotation": {
+    "decl_overrides": [
+      {
+        "decl": "hkRotation()",
+        "replace": "hkRotation() {}",
+        "evidence": "empty inline constructor in the copies"
+      }
+    ],
+    "extra_methods": [
+      {
+        "decl": "void set(hkQuaternion const &)",
+        "evidence": "out-of-line 0x010824a0 (?set@hkRotation@@QAEXABVhkQuaternion@@@Z in symbols/havok_names.txt), declared in hkBoxMotion.cpp s0109_8200 and 8 more copies"
+      }
+    ],
+    "evidence": "layout unchanged (hkMatrix3 base, 0x30 bytes)"
+  }
+}

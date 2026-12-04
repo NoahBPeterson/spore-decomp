@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "hkVector4.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern bool  g_defaultBool;    // 0x015d9c70
@@ -2171,14 +2172,6 @@ extern const float kTorqueScale;        // 0x0167eb84
 extern const float kAabbMargin;                 // 0x01485720
 #pragma warning(disable: 4100)
 typedef float hkReal;
-class __declspec(align(16)) hkVector4_s00b4_ed50 {
-public:
-    hkReal x, y, z, w;
-    hkVector4_s00b4_ed50() {}
-    hkVector4_s00b4_ed50(hkReal _x, hkReal _y, hkReal _z, hkReal _w) : x(_x), y(_y), z(_z), w(_w) {}
-    hkVector4_s00b4_ed50(const hkVector4_s00b4_ed50& v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
-    void operator=(const hkVector4_s00b4_ed50& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
-};
 class hkBool_s00b4_ed50 {
 public:
     hkBool_s00b4_ed50() {}
@@ -2188,11 +2181,11 @@ private:
     char m_bool;
 };
 static __forceinline hkReal hkSqrtInverse(hkReal r) { return (hkReal)(1.0f / sqrt(r)); }
-static __forceinline double LengthXYZ(const hkVector4_s00b4_ed50& v)
+static __forceinline double LengthXYZ(const hkVector4& v)
 {
     return sqrt((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z);
 }
-static __forceinline double LengthXZY(const hkVector4_s00b4_ed50& v)
+static __forceinline double LengthXZY(const hkVector4& v)
 {
     return sqrt((double)v.x * v.x + (double)v.z * v.z + (double)v.y * v.y);
 }
@@ -2227,27 +2220,27 @@ virtual void s20();
 virtual void s21();
 virtual void s22();
 virtual void s23();
-    virtual void applyLinearImpulse(const hkVector4_s00b4_ed50& imp);       // slot 24 (+0x60)
+    virtual void applyLinearImpulse(const hkVector4& imp);       // slot 24 (+0x60)
     virtual void s25();
-    virtual void applyAngularImpulse(const hkVector4_s00b4_ed50& imp);      // slot 26 (+0x68)
+    virtual void applyAngularImpulse(const hkVector4& imp);      // slot 26 (+0x68)
 
     // (hkVector4 members would pad the vptr out to 16 bytes, so address them by offset)
-    const hkVector4_s00b4_ed50* position() const { return (const hkVector4_s00b4_ed50*)((const char*)this + 0x40); }
-    const hkVector4_s00b4_ed50* velocity() const { return (const hkVector4_s00b4_ed50*)((const char*)this + 0x60); }   // xyz used
+    const hkVector4* position() const { return (const hkVector4*)((const char*)this + 0x40); }
+    const hkVector4* velocity() const { return (const hkVector4*)((const char*)this + 0x60); }   // xyz used
 
     float getMass() const;          // 0x01088270
 };
 struct Owner {
     char pad00[0xa0];
-    hkVector4_s00b4_ed50 m_pending;            // +0xa0  accumulated change (impulse / mass)
+    hkVector4 m_pending;            // +0xa0  accumulated change (impulse / mass)
     float m_invScale;               // +0xb0
     char padb4[0xc8 - 0xb4];
     bool m_flagC8;                  // +0xc8
     char padc9[3];
     int m_intCC;                    // +0xcc
 
-    const hkVector4_s00b4_ed50* GetPending();                  // 0x00aef400 (returns this + 0xa0)
-    void AddImpulse(const hkVector4_s00b4_ed50* v);            // 0x00aef570
+    const hkVector4* GetPending();                  // 0x00aef400 (returns this + 0xa0)
+    void AddImpulse(const hkVector4* v);            // 0x00aef570
 };
 class hkEntity_s00b4_ed50 {
 public:
@@ -2306,11 +2299,11 @@ struct GoalState { char pad[0x5c]; int m_value; };
 struct GoalHolder { GoalState* FUN_00c41ec0(); };       // 0x00c41ec0
 struct Sim_s00b4_ed50 { char pad[0x26]; bool b26; };
 Sim_s00b4_ed50* __cdecl GetSim_s00b4_ed50();                                  // 0x00b3d310
-struct Planet_s00b4_ed50 { float GetRadiusAt(const hkVector4_s00b4_ed50* p); };   // 0x00b7ef70
+struct Planet_s00b4_ed50 { float GetRadiusAt(const hkVector4* p); };   // 0x00b7ef70
 Planet_s00b4_ed50* __cdecl GetPlanetModel_s00b4_ed50();                       // 0x00b3d350
-bool __cdecl FUN_00b4ec70(hkVector4_s00b4_ed50* out, float a, float b, float c, const hkVector4_s00b4_ed50* dir, float d);
-const hkVector4_s00b4_ed50* __cdecl FUN_00b658c0(hkVector4_s00b4_ed50* out, hkEntity_s00b4_ed50* e);   // 0x00b658c0
-const hkVector4_s00b4_ed50* __cdecl FUN_00b65950(hkVector4_s00b4_ed50* out, hkEntity_s00b4_ed50* e);   // 0x00b65950
+bool __cdecl FUN_00b4ec70(hkVector4* out, float a, float b, float c, const hkVector4* dir, float d);
+const hkVector4* __cdecl FUN_00b658c0(hkVector4* out, hkEntity_s00b4_ed50* e);   // 0x00b658c0
+const hkVector4* __cdecl FUN_00b65950(hkVector4* out, hkEntity_s00b4_ed50* e);   // 0x00b65950
 class hkMemoryManager {
 public:
 virtual void s0();
@@ -2329,8 +2322,8 @@ public:
     void* m_array;                              // +0x84
     char pad88[4];
     void* m_broadphase;                         // +0x8c
-    void addAabb(const hkVector4_s00b4_ed50* aabb);        // 0x01083ff0
-    void touch(const hkVector4_s00b4_ed50* a, const hkVector4_s00b4_ed50* b);   // 0x01083ff1 (never called)
+    void addAabb(const hkVector4* aabb);        // 0x01083ff0
+    void touch(const hkVector4* a, const hkVector4* b);   // 0x01083ff1 (never called)
     void removeEntity(char* flag, void* obj);   // 0x01083110
 };
 class hkRefObject {
@@ -2369,9 +2362,9 @@ public:
     unsigned short mRefCount;                   // +0x06
     unsigned int mFlags;                        // +0x08
     float mScale;                               // +0x0c
-    hkVector4_s00b4_ed50 mA;                               // +0x10
-    hkVector4_s00b4_ed50 mB;                               // +0x20
-    hkPerpVectors(const hkVector4_s00b4_ed50& a, const hkVector4_s00b4_ed50& b, float scale);   // 0x010c2730
+    hkVector4 mA;                               // +0x10
+    hkVector4 mB;                               // +0x20
+    hkPerpVectors(const hkVector4& a, const hkVector4& b, float scale);   // 0x010c2730
 };
 struct Mat50 {
     float m0;                                   // +0x00
@@ -7108,11 +7101,11 @@ bool __cdecl FUN_00b4ed50(float dt, Loco_s00b4_ed50* obj, GoalHolder* goal, hkEn
     bool result = false;
     Owner* owner = (Owner*)ent->getProperty(4).p;
     if (ent->isActive() && (GetSim_s00b4_ed50()->b26 || obj->FUN_00c887c0() < kRestThreshold)) {
-        hkVector4_s00b4_ed50 a;            // property-3 value, correction vector, then the radial/tangent split
-        hkVector4_s00b4_ed50 b;            // box centre scratch, then the impulse
-        hkVector4_s00b4_ed50 c;            // radial direction, then the tangential part / torque
+        hkVector4 a;            // property-3 value, correction vector, then the radial/tangent split
+        hkVector4 b;            // box centre scratch, then the impulse
+        hkVector4 c;            // radial direction, then the tangential part / torque
         *(int*)&a.x = ent->getProperty(3).i;
-        const hkVector4_s00b4_ed50* pos = ent->m_motion->position();
+        const hkVector4* pos = ent->m_motion->position();
         Bounds* bounds = obj->GetBounds();
 
         // radial direction of the position
@@ -7135,7 +7128,7 @@ bool __cdecl FUN_00b4ed50(float dt, Loco_s00b4_ed50* obj, GoalHolder* goal, hkEn
             b.y = (ab->v[4] + ab->v[1]) * 0.5f;
             radial = (float)(LengthXZY(b) - centre);
         } else {
-            const hkVector4_s00b4_ed50* v = ent->m_motion->velocity();
+            const hkVector4* v = ent->m_motion->velocity();
             radial = (float)LengthXYZ(*v);
         }
 
@@ -7158,7 +7151,7 @@ bool __cdecl FUN_00b4ed50(float dt, Loco_s00b4_ed50* obj, GoalHolder* goal, hkEn
             bool noGoal = goal && goal->FUN_00c41ec0()->m_value == 0;
             float wTerm, wScale;
             if (gUseTangential && !noGoal) {
-                const hkVector4_s00b4_ed50* u = owner->GetPending();
+                const hkVector4* u = owner->GetPending();
                 float d = (u->x * c.x + u->z * c.z) + u->y * c.y;
                 a.x = d * c.x;
                 a.y = c.y * d;
@@ -7183,7 +7176,7 @@ bool __cdecl FUN_00b4ed50(float dt, Loco_s00b4_ed50* obj, GoalHolder* goal, hkEn
                 wScale = s2;
             } else {
                 float mass = ent->m_motion->getMass();
-                const hkVector4_s00b4_ed50* u = owner->GetPending();
+                const hkVector4* u = owner->GetPending();
                 float s = -((mass * kForceScaleA) * dt);
                 b.x = u->x * s + b.x;
                 b.y = u->y * s + b.y;
@@ -7198,15 +7191,15 @@ bool __cdecl FUN_00b4ed50(float dt, Loco_s00b4_ed50* obj, GoalHolder* goal, hkEn
 
         // no owner proxy: push the rigid motion directly
         float mass = ent->m_motion->getMass();
-        hkVector4_s00b4_ed50 tmp;
-        const hkVector4_s00b4_ed50* r = FUN_00b658c0(&tmp, ent);
+        hkVector4 tmp;
+        const hkVector4* r = FUN_00b658c0(&tmp, ent);
         float s = -((mass * kForceScaleA) * dt);
         b.x = r->x * s + b.x;
         b.y = r->y * s + b.y;
         b.z = r->z * s + b.z;
         b.w = r->w * s + b.w;
         mass = ent->m_motion->getMass();
-        const hkVector4_s00b4_ed50* r2 = FUN_00b65950(&tmp, ent);
+        const hkVector4* r2 = FUN_00b65950(&tmp, ent);
         float s3 = -((mass * kTorqueScale) * dt);
         c.x = s3 * r2->x;
         c.y = r2->y * s3;
@@ -7281,8 +7274,8 @@ hkPerpVectors* __cdecl FUN_00b4f470(const Vector3_s00b4_ed50* v)
 
     hkPerpVectors* obj = (hkPerpVectors*)gMemoryManager->allocate(0x30, 0x24);
     obj->mSizeAndFlags = 0x30;
-    hkVector4_s00b4_ed50 a(tx, ty, tz, 0.0f);
-    hkVector4_s00b4_ed50 b(sx, sy, sz, 0.0f);
+    hkVector4 a(tx, ty, tz, 0.0f);
+    hkVector4 b(sx, sy, sz, 0.0f);
     new (obj) hkPerpVectors(a, b, w);
     return obj;
 }
@@ -7332,7 +7325,7 @@ void __cdecl FUN_00b4f6d0(Loco_s00b4_ed50* loco, hkRefObject* ent)
         return;
     if (loco) {
         Aabb box;
-        hkVector4_s00b4_ed50 lo, hi;
+        hkVector4 lo, hi;
         loco->GetAabb(&box);
         const float margin = kAabbMargin;
         box.v[0] = box.v[0] - margin;
@@ -7341,8 +7334,8 @@ void __cdecl FUN_00b4f6d0(Loco_s00b4_ed50* loco, hkRefObject* ent)
         box.v[3] = box.v[3] + margin;
         box.v[4] = box.v[4] + margin;
         box.v[5] = box.v[5] + margin;
-        lo = hkVector4_s00b4_ed50(box.v[0], box.v[1], box.v[2], 0.0f);
-        hi = hkVector4_s00b4_ed50(box.v[3], box.v[4], box.v[5], 0.0f);
+        lo = hkVector4(box.v[0], box.v[1], box.v[2], 0.0f);
+        hi = hkVector4(box.v[3], box.v[4], box.v[5], 0.0f);
         ent->mWorld->addAabb(&lo);
     }
     char flag;
@@ -7365,7 +7358,7 @@ void __cdecl FUN_00b4f7f0()
         return;
     gRegistered_167ecd4->removeReference();
     if (gRegistered_167ecd4) {
-        __declspec(align(16)) hkVector4_s00b4_ed50 scratch;
+        __declspec(align(16)) hkVector4 scratch;
         gRegistered_167ecd4->mWorld->removeEntity(((char*)&scratch) + 15, gRegistered_167ecd4);
     }
     gRegistered_167ecd4 = 0;

@@ -1,0 +1,99 @@
+{
+  "hkVector4": {
+    "decl_overrides": [
+      {
+        "decl": "hkVector4()",
+        "replace": "hkVector4() {}",
+        "evidence": "every Havok copy declares an empty inline default constructor (hkKeyframedRigidMotion.cpp s0109_60e0, hkContinuousSimulation.cpp s010f_d4c0)"
+      },
+      {
+        "decl": "hkVector4(float, float, float, float)",
+        "replace": "hkVector4(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }",
+        "evidence": "inline four-float constructor in SPEditorManipulationUtilities.cpp s0045_3250 and the Havok slices; retail has no function for it"
+      },
+      {
+        "decl": "void set(float, float, float, float)",
+        "replace": "void set(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }",
+        "evidence": "inline in hkQuaternionOps.cpp s0109_8200 and SPEditorManipulationUtilities.cpp copies"
+      },
+      {
+        "decl": "float & operator()(int)",
+        "replace": "float & operator()(int i) { return (&x)[i]; }",
+        "evidence": "inline in SPEditorManipulationUtilities.cpp s0048_d010 / s0048_dcd0 (byte-exact setInterpolate4 callers)"
+      },
+      {
+        "decl": "float const & operator()(int) const",
+        "replace": "float const & operator()(int i) const { return (&x)[i]; }",
+        "evidence": "same copies"
+      },
+      {
+        "decl": "void setZero4()",
+        "replace": "void setZero4() { x = 0.0f; y = 0.0f; z = 0.0f; w = 0.0f; }",
+        "evidence": "inline stores of four zeros in the Havok copies"
+      },
+      {
+        "decl": "void setAdd4(hkVector4 const &, hkVector4 const &)",
+        "replace": "void setAdd4(hkVector4 const &a, hkVector4 const &b) { x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; w = a.w + b.w; }",
+        "evidence": "inline in hk3AxisSweep.cpp s010f_add0 and _at_01110000.cpp copies"
+      },
+      {
+        "decl": "void setSub4(hkVector4 const &, hkVector4 const &)",
+        "replace": "void setSub4(hkVector4 const &a, hkVector4 const &b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }",
+        "evidence": "inline in hkCollideTriangleUtil.cpp and _at_01100000.cpp copies"
+      },
+      {
+        "decl": "void mul4(float)",
+        "replace": "void mul4(float s) { x = x * s; y = y * s; z = z * s; w = w * s; }",
+        "evidence": "inline in _at_01110000.cpp and _at_01100000.cpp copies"
+      },
+      {
+        "decl": "void setAddMul4(hkVector4 const &, hkVector4 const &, float)",
+        "replace": "void setAddMul4(hkVector4 const &a, hkVector4 const &b, float r) { x = b.x * r + a.x; y = b.y * r + a.y; z = b.z * r + a.z; w = b.w * r + a.w; }",
+        "evidence": "inline in _at_01100000.cpp s0110_fe20"
+      },
+      {
+        "decl": "void setCross(hkVector4 const &, hkVector4 const &)",
+        "replace": "void setCross(hkVector4 const &a, hkVector4 const &b) { const float nx = a.y * b.z - a.z * b.y; const float ny = a.z * b.x - a.x * b.z; const float nz = a.x * b.y - a.y * b.x; w = 0.0f; x = nx; y = ny; z = nz; }",
+        "evidence": "inline in _at_01110000.cpp s0111_7840 / s0111_87d0 / s0111_8f50 / s0111_b170: products into temporaries, w stored first"
+      },
+      {
+        "decl": "void setInterpolate4(hkVector4 const &, hkVector4 const &, float)",
+        "replace": "void setInterpolate4(hkVector4 const &a, hkVector4 const &b, float t) { const float s = 1.0f - t; x = s * a.x + t * b.x; y = s * a.y + t * b.y; z = s * a.z + t * b.z; w = s * a.w + t * b.w; }",
+        "evidence": "inline in SPEditorManipulationUtilities.cpp s0048_d010 / s0048_dcd0 and _at_01100000.cpp"
+      },
+      {
+        "decl": "float dot3(hkVector4 const &) const",
+        "replace": "float dot3(hkVector4 const &a) const { return x * a.x + y * a.y + z * a.z; }",
+        "evidence": "inline in _at_01110000.cpp and _at_01100000.cpp copies"
+      },
+      {
+        "decl": "float lengthSquared3() const",
+        "replace": "float lengthSquared3() const { return x * x + y * y + z * z; }",
+        "evidence": "same copies"
+      }
+    ],
+    "extra_methods": [
+      {
+        "decl": "hkBool isNormalized3(float) const",
+        "evidence": "out-of-line 0x010812f0 (symbols/havok_names.txt), declared in hkVelocityConstraintMotor.cpp / hkHingeConstraintData.cpp"
+      },
+      {
+        "decl": "void setTransformedPos(hkTransform const &, hkVector4 const &)",
+        "evidence": "out-of-line 0x01081360, declared in 9 copies"
+      },
+      {
+        "decl": "void setTransformedInversePos(hkTransform const &, hkVector4 const &)",
+        "evidence": "out-of-line 0x010813d0 (symbols/slices/s010813d0.txt), declared in 9 copies"
+      },
+      {
+        "decl": "void setRotatedInverseDir(hkRotation const &, hkVector4 const &)",
+        "evidence": "out-of-line 0x01081440 (symbols/slices/s010813d0.txt), hkVelocityConstraintMotor.cpp s0108_eb30"
+      },
+      {
+        "decl": "void setRotatedDir(hkRotation const &, hkVector4 const &)",
+        "evidence": "out-of-line 0x010814a0 (symbols/slices/s010813d0.txt), declared in 9 copies"
+      }
+    ],
+    "evidence": "layout unchanged (4 floats at 0x00..0x0c, no vtable, so no slot order). No class alignment: __declspec(align(16)) was tried and shifted member offsets in hkCylinderShape.cpp (0x010c90a0, 0x010c9360) and hkMoppLongRayVirtualMachine.cpp (0x01102fc0, 0x01103140) away from retail, while every byte-exact function in the aligned copies (hkContactPoint 0x010d0040, hkContinuousSimulation 0x010f03a0, _at_00b50000, SPEditorSpine) matches without it. Inline members: the byte-exact Havok slices cited per entry."
+  }
+}
