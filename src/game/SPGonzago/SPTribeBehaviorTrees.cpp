@@ -7229,24 +7229,24 @@ F10 __cdecl FUN_00da9600(void* p)
 // @ 0x00da9800
 F10 __cdecl FUN_00da9800(void* p)
 {
-  F10 fVal11 = (F10)FUN_00c0b9c0(p);
-  if (fVal11 < (F10)1.5258789e-05f) return 0.0f;
-  fVal11 = (F10)FUN_00bfc490((char*)p + 0x5a8);
-  if (fVal11 * (F10)100.0f >= (F10)*(float*)0x01687a14) return 0.0f;
+  F10 fVar11 = (F10)FUN_00c0b9c0(p);
+  if (fVar11 < (F10)1.5258789e-05f) return 0.0f;
+  fVar11 = (F10)FUN_00bfc490((char*)p + 0x5a8);
+  if (fVar11 * (F10)100.0f >= (F10)*(float*)0x01687a14) return 0.0f;
 
-  int nVal7 = (int)FUN_00c22f50(p);
-  float* pFloats8 = ((TFV)(*(void***)(nVal7 + 0x120))[0x2c / 4])((void*)(nVal7 + 0x120));
-  float* pFloats9 = ((TFV)(*(void***)((char*)p + 0xc0))[0x2c / 4])((char*)p + 0xc0);
-  float fVal1 = *pFloats9;
-  float fVal2 = *pFloats8;
-  float fVal3 = pFloats9[1];
-  float fVal4 = pFloats8[1];
-  float fVal5 = pFloats9[2];
-  float fVal6 = pFloats8[2];
-  int* pObj10 = (int*)FUN_00c22f50(p);
-  F10 fVal13 = (F10)((TFF)(*(void***)pObj10)[0x60 / 4])((void*)pObj10);
-  if (((fVal5 - fVal6) * (fVal5 - fVal6) + (fVal1 - fVal2) * (fVal1 - fVal2)) +
-      (fVal3 - fVal4) * (fVal3 - fVal4) < fVal13 * fVal13) {
+  int iVar7 = (int)FUN_00c22f50(p);
+  float* pfVar8 = ((TFV)(*(void***)(iVar7 + 0x120))[0x2c / 4])((void*)(iVar7 + 0x120));
+  float* pfVar9 = ((TFV)(*(void***)((char*)p + 0xc0))[0x2c / 4])((char*)p + 0xc0);
+  float fVar1 = *pfVar9;
+  float fVar2 = *pfVar8;
+  float fVar3 = pfVar9[1];
+  float fVar4 = pfVar8[1];
+  float fVar5 = pfVar9[2];
+  float fVar6 = pfVar8[2];
+  int* piVar10 = (int*)FUN_00c22f50(p);
+  F10 fVar13 = (F10)((TFF)(*(void***)piVar10)[0x60 / 4])((void*)piVar10);
+  if (((fVar5 - fVar6) * (fVar5 - fVar6) + (fVar1 - fVar2) * (fVar1 - fVar2)) +
+      (fVar3 - fVar4) * (fVar3 - fVar4) < fVar13 * fVar13) {
     return 1.0f;
   }
   return 0.0f;
@@ -7255,12 +7255,12 @@ F10 __cdecl FUN_00da9800(void* p)
 // @ 0x00da9900
 F10 __cdecl FUN_00da9900(void* p)
 {
-  float fLocal4 = 0.0f;
-  LayoutMgr* mgr = (LayoutMgr*)FUN_00af13b0(p, 2, &fLocal4);
+  float fStack_4 = 0.0f;
+  LayoutMgr* mgr = (LayoutMgr*)FUN_00af13b0(p, 2, &fStack_4);
   if (mgr->LookupB() == 0) return 0.0f;
   void* tribe = ((cSPCreatureCitizen*)p)->GetTribe();
-  F10 fVal2 = (F10)FUN_00da82f0(tribe, 0x4611758);
-  if (fVal2 < (F10)fLocal4) return 1.0f;
+  F10 fVar2 = (F10)FUN_00da82f0(tribe, 0x4611758);
+  if (fVar2 < (F10)fStack_4) return 1.0f;
   return 0.0f;
 }
 
@@ -7371,31 +7371,31 @@ F10 __cdecl FUN_00da9ca0(int* p)
 {
   if (*(int*)(p[0x2d3] + 0x1d8) == 0x5218bb3) return 0.0f;
 
-  void* uVal8 = FUN_00bc96a0((void*)(p[0x2d3] + 8), 0, 0x80);
-  int nVal9 = (int)FUN_00d999d0(uVal8);
-  if (nVal9 != 0 && *(char*)(nVal9 + 0xb5e) == 0) {
-    int i0 = *(int*)(nVal9 + 0xc0);
-    float* pFloats10 = ((TFV)(*(void***)i0)[0x2c / 4])((void*)i0);
+  void* uVar8 = FUN_00bc96a0((void*)(p[0x2d3] + 8), 0, 0x80);
+  int iVar9 = (int)FUN_00d999d0(uVar8);
+  if (iVar9 != 0 && *(char*)(iVar9 + 0xb5e) == 0) {
+    int i0 = *(int*)(iVar9 + 0xc0);
+    float* pfVar10 = ((TFV)(*(void***)i0)[0x2c / 4])((void*)i0);
     int p30 = p[0x30];
-    float* pFloats11 = ((TFV)(*(void***)p30)[0x2c / 4])((void*)p30);
-    float fVal1 = *pFloats11;
-    float fVal2 = *pFloats10;
-    float fVal3 = pFloats11[1];
-    float fVal4 = pFloats10[1];
-    float fVal5 = pFloats11[2];
-    float fVal6 = pFloats10[2];
-    F10 fVal12 = (F10)((TFF)(*(void***)i0)[0x74 / 4])((void*)i0);
-    F10 fVal13 = (F10)((TFF)(*(void***)p30)[0x74 / 4])((void*)p30);
-    float dist = (float)fVal12;
+    float* pfVar11 = ((TFV)(*(void***)p30)[0x2c / 4])((void*)p30);
+    float fVar1 = *pfVar11;
+    float fVar2 = *pfVar10;
+    float fVar3 = pfVar11[1];
+    float fVar4 = pfVar10[1];
+    float fVar5 = pfVar11[2];
+    float fVar6 = pfVar10[2];
+    F10 fVar12 = (F10)((TFF)(*(void***)i0)[0x74 / 4])((void*)i0);
+    F10 fVar13 = (F10)((TFF)(*(void***)p30)[0x74 / 4])((void*)p30);
+    float dist = (float)fVar12;
     F10 d = (F10)(
         (float)sqrtf(
-            ((fVal5 - fVal6) * (fVal5 - fVal6) + (fVal3 - fVal4) * (fVal3 - fVal4)) +
-            (fVal1 - fVal2) * (fVal1 - fVal2)) -
-        (fVal13 + (float)dist));
-    char bVal7 = (char)FUN_00c0d560((void*)nVal9, 1.0f, (float)d);
-    if (bVal7 == 0) {
-      bVal7 = ((TFCI)(*(void***)p)[0xc0 / 4])(p, nVal9, 1.0f, (float)d);
-      if (bVal7 == 0) return 0.0f;
+            ((fVar5 - fVar6) * (fVar5 - fVar6) + (fVar3 - fVar4) * (fVar3 - fVar4)) +
+            (fVar1 - fVar2) * (fVar1 - fVar2)) -
+        (fVar13 + (float)dist));
+    char cVar7 = (char)FUN_00c0d560((void*)iVar9, 1.0f, (float)d);
+    if (cVar7 == 0) {
+      cVar7 = ((TFCI)(*(void***)p)[0xc0 / 4])(p, iVar9, 1.0f, (float)d);
+      if (cVar7 == 0) return 0.0f;
     }
     return 1.0f;
   }
@@ -7403,40 +7403,40 @@ F10 __cdecl FUN_00da9ca0(int* p)
 }
 
 // @ 0x00da9db0
-F10 __cdecl FUN_00da9db0(int* p, double arg2, u32 arg3, u32, u32, int in20)
+F10 __cdecl FUN_00da9db0(int* p, double param_2, u32 param_3, u32, u32, int in20)
 {
   char cVarA = (*(char(__thiscall**)(void*))(*(void***)p[0x30] + 0x48 / 4))((void*)p[0x30]);
-  if ((cVarA == 0) && ((arg3 & 0x300) != 0)) return 0.0f;
+  if ((cVarA == 0) && ((param_3 & 0x300) != 0)) return 0.0f;
   if (*(int*)(in20 + 0xd) == -1) return 0.0f;
-  u32 uVal3 = *(int*)(in20 + 0x2d) + 1;
-  if (uVal3 >= 6) return 0.0f;
+  u32 uVar3 = *(int*)(in20 + 0x2d) + 1;
+  if (uVar3 >= 6) return 0.0f;
 
-  int nVal5 = p[0x2d3];
-  int nVal4 = uVal3 * 0xac;
-  double dVal1 = *(double*)(nVal4 + 0x1f0 + nVal5);
+  int iVar5 = p[0x2d3];
+  int iVar4 = uVar3 * 0xac;
+  double dVar1 = *(double*)(iVar4 + 0x1f0 + iVar5);
   char cVarB = (*(char(__thiscall**)(void*))(*(void***)p[0x30] + 0x58 / 4))((void*)p[0x30]);
   if (cVarB != 0 &&
-      !(*(int*)(nVal4 + 0x1e0 + nVal5) == *(int*)(p[0x2d3] + 0x1d0) && 10.0 < arg2 - dVal1)) {
+      !(*(int*)(iVar4 + 0x1e0 + iVar5) == *(int*)(p[0x2d3] + 0x1d0) && 10.0 < param_2 - dVar1)) {
     return 0.0f;
   }
 
   FUN_00b3d2c0();
   int iVarBase = ((TFI)(*(void***)p)[0x4c / 4])((void*)p);
-  int* pObj6 = (int*)FUN_00c420d0();
-  int* pObj10 = (int*)*pObj6;
-  pObj6 = (int*)pObj6[1];
-  if (pObj10 != pObj6) {
+  int* piVar6 = (int*)FUN_00c420d0();
+  int* piVar10 = (int*)*piVar6;
+  piVar6 = (int*)piVar6[1];
+  if (piVar10 != piVar6) {
     do {
-      int* pObj7;
-      if ((void*)*pObj10 != 0 &&
-          (pObj7 = (int*)((TFVU)(*(void***)(void*)*pObj10)[0xb8 / 4])((void*)*pObj10, 0x4f176642),
-           pObj7 != 0) &&
-          ((nVal4 = ((TFI)(*(void***)pObj7)[0x4c / 4])((void*)pObj7), nVal4 == iVarBase) ||
-           (nVal4 = FUN_00d00a70((void*)iVarBase, (void*)nVal4, 1), 2 < nVal4))) {
-        int iVar4b = (int)FUN_00bc96a0((void*)(pObj7[0x2d3] + 8), 0, 0x80);
+      int* piVar7;
+      if ((void*)*piVar10 != 0 &&
+          (piVar7 = (int*)((TFVU)(*(void***)(void*)*piVar10)[0xb8 / 4])((void*)*piVar10, 0x4f176642),
+           piVar7 != 0) &&
+          ((iVar4 = ((TFI)(*(void***)piVar7)[0x4c / 4])((void*)piVar7), iVar4 == iVarBase) ||
+           (iVar4 = FUN_00d00a70((void*)iVarBase, (void*)iVar4, 1), 2 < iVar4))) {
+        int iVar4b = (int)FUN_00bc96a0((void*)(piVar7[0x2d3] + 8), 0, 0x80);
         if (iVar4b != 0) {
-          void* uVal8 = FUN_00d999d0((void*)iVar4b);
-          int* piVar7b = (int*)FUN_00d994c0(uVal8);
+          void* uVar8 = FUN_00d999d0((void*)iVar4b);
+          int* piVar7b = (int*)FUN_00d994c0(uVar8);
           if (piVar7b == 0 ||
               ((TFI)(*(void***)piVar7b)[0x4c / 4])((void*)piVar7b) != iVarBase) {
             FUN_00bc97f0(0, 0x80, *(void**)(iVar4b + 8), *(void**)(iVar4b + 0x2c));
@@ -7444,41 +7444,41 @@ F10 __cdecl FUN_00da9db0(int* p, double arg2, u32 arg3, u32, u32, int in20)
           }
         }
       }
-      pObj10 = pObj10 + 1;
-      if (pObj10 == pObj6) return 0.0f;
+      piVar10 = piVar10 + 1;
+      if (piVar10 == piVar6) return 0.0f;
     } while (1);
   }
   return 0.0f;
 }
 
 // @ 0x00da9f40
-F10 __cdecl FUN_00da9f40(int* p, u32, u32, u32 arg4)
+F10 __cdecl FUN_00da9f40(int* p, u32, u32, u32 param_4)
 {
     void* pLoco = (char*)p + 0xc0;
-    if (!(*(char(__thiscall**)(void*))(*(void***)pLoco + 0x48 / 4))(pLoco) && (arg4 & 0x300) != 0)
+    if (!(*(char(__thiscall**)(void*))(*(void***)pLoco + 0x48 / 4))(pLoco) && (param_4 & 0x300) != 0)
         return 0.0f;
 
     SP::cRelationshipMgr* rm = SP::FUN_00b3d2c0_s00da_dce0();
-    int nVal2 = ((TFI)(*(void***)p)[0x4c / 4])((void*)p);
+    int iVar2 = ((TFI)(*(void***)p)[0x4c / 4])((void*)p);
     int** ppList = (int**)((PosObj*)pLoco)->FUN_00c420d0();
-    int* pObj8 = ppList[0];
-    int* pObj9 = ppList[1];
-    if (pObj8 == pObj9)
+    int* piVar8 = ppList[0];
+    int* piVar9 = ppList[1];
+    if (piVar8 == piVar9)
         return 0.0f;
     do {
-        if (*pObj8 != 0) {
-            int* pObj4 = (int*)((TFVU)(*(void***)(void*)*pObj8)[0xb8 / 4])((void*)*pObj8, 0x4f176642);
-            if (pObj4 != 0) {
-                int iRel = ((TFI)(*(void***)pObj4)[0x4c / 4])((void*)pObj4);
-                if (iRel == nVal2 || rm->FUN_00d00a70((u32)nVal2, (u32)iRel, 1) >= 3) {
-                    int nVal5 = (int)((AnimCtl*)(pObj4[0x2d3] + 8))->PlayIdleAnimation(0, 0x80);
-                    if (nVal5 != 0) {
-                        void* uVal6 = FUN_00d999d0((void*)nVal5);
-                        int* pObj7 = (int*)FUN_00d994c0(uVal6);
-                        if (!(pObj7 != 0 && ((TFI)(*(void***)pObj7)[0x4c / 4])((void*)pObj7) == nVal2)) {
-                            nVal5 = (int)((AnimCtl*)(pObj4[0x2d3] + 8))->PlayIdleAnimation(0, 0x80);
-                            if (nVal5 != 0) {
-                                ((AnimCtl*)(p[0x2d3] + 8))->FUN_00bc97f0(0, 0x80, *(float*)(nVal5 + 8), *(int*)(nVal5 + 0x2c));
+        if (*piVar8 != 0) {
+            int* piVar4 = (int*)((TFVU)(*(void***)(void*)*piVar8)[0xb8 / 4])((void*)*piVar8, 0x4f176642);
+            if (piVar4 != 0) {
+                int iRel = ((TFI)(*(void***)piVar4)[0x4c / 4])((void*)piVar4);
+                if (iRel == iVar2 || rm->FUN_00d00a70((u32)iVar2, (u32)iRel, 1) >= 3) {
+                    int iVar5 = (int)((AnimCtl*)(piVar4[0x2d3] + 8))->PlayIdleAnimation(0, 0x80);
+                    if (iVar5 != 0) {
+                        void* uVar6 = FUN_00d999d0((void*)iVar5);
+                        int* piVar7 = (int*)FUN_00d994c0(uVar6);
+                        if (!(piVar7 != 0 && ((TFI)(*(void***)piVar7)[0x4c / 4])((void*)piVar7) == iVar2)) {
+                            iVar5 = (int)((AnimCtl*)(piVar4[0x2d3] + 8))->PlayIdleAnimation(0, 0x80);
+                            if (iVar5 != 0) {
+                                ((AnimCtl*)(p[0x2d3] + 8))->FUN_00bc97f0(0, 0x80, *(float*)(iVar5 + 8), *(int*)(iVar5 + 0x2c));
                                 return 0.0f;
                             }
                         }
@@ -7486,37 +7486,37 @@ F10 __cdecl FUN_00da9f40(int* p, u32, u32, u32 arg4)
                 }
             }
         }
-    } while (++pObj8 != pObj9);
+    } while (++piVar8 != piVar9);
     return 0.0f;
 }
 
 // @ 0x00daa070
-F10 __cdecl FUN_00daa070(void* p, u32, u32, u32 arg4)
+F10 __cdecl FUN_00daa070(void* p, u32, u32, u32 param_4)
 {
-  if ((arg4 & 2) == 0) return 0.0f;
+  if ((param_4 & 2) == 0) return 0.0f;
 
-  int* pObj8 = (int*)FUN_00c22f50(p);
-  int nVal9 = ((TFI)(*(void***)pObj8)[0xac / 4])((void*)pObj8);
+  int* piVar8 = (int*)FUN_00c22f50(p);
+  int iVar9 = ((TFI)(*(void***)piVar8)[0xac / 4])((void*)piVar8);
 
-  int q0 = *(int*)(nVal9 + 0x34);
-  float* pFloats10 = ((TFV)(*(void***)q0)[0x2c / 4])((void*)(nVal9 + 0x34));
+  int q0 = *(int*)(iVar9 + 0x34);
+  float* pfVar10 = ((TFV)(*(void***)q0)[0x2c / 4])((void*)(iVar9 + 0x34));
   int p0 = *(int*)((char*)p + 0xc0);
-  float* pFloats11 = ((TFV)(*(void***)p0)[0x2c / 4])((char*)p + 0xc0);
-  float fVal2 = *pFloats11;
-  float fVal3 = *pFloats10;
-  float fVal4 = pFloats11[1];
-  float fVal5 = pFloats10[1];
-  float fVal6 = pFloats11[2];
-  float fVal7 = pFloats10[2];
-  F10 fVal12 = (F10)((TFF)(*(void***)q0)[0x70 / 4])((void*)(nVal9 + 0x34));
-  F10 fVal13 = (F10)((TFF)(*(void***)p0)[0x70 / 4])((char*)p + 0xc0);
-  float diff = (float)((float)fVal12 - (float)fVal13);
-  if (diff * diff < ((fVal6 - fVal7) * (fVal6 - fVal7) + (fVal4 - fVal5) * (fVal4 - fVal5)) +
-                        (fVal2 - fVal3) * (fVal2 - fVal3)) {
+  float* pfVar11 = ((TFV)(*(void***)p0)[0x2c / 4])((char*)p + 0xc0);
+  float fVar2 = *pfVar11;
+  float fVar3 = *pfVar10;
+  float fVar4 = pfVar11[1];
+  float fVar5 = pfVar10[1];
+  float fVar6 = pfVar11[2];
+  float fVar7 = pfVar10[2];
+  F10 fVar12 = (F10)((TFF)(*(void***)q0)[0x70 / 4])((void*)(iVar9 + 0x34));
+  F10 fVar13 = (F10)((TFF)(*(void***)p0)[0x70 / 4])((char*)p + 0xc0);
+  float diff = (float)((float)fVar12 - (float)fVar13);
+  if (diff * diff < ((fVar6 - fVar7) * (fVar6 - fVar7) + (fVar4 - fVar5) * (fVar4 - fVar5)) +
+                        (fVar2 - fVar3) * (fVar2 - fVar3)) {
     FUN_00c238b0(p);
   }
-  u32* pData1 = (u32*)(*(int*)((char*)p + 0xb4c) + 0x5fc);
-  *pData1 = *pData1 & 0xffffff7f;
+  u32* puVar1 = (u32*)(*(int*)((char*)p + 0xb4c) + 0x5fc);
+  *puVar1 = *puVar1 & 0xffffff7f;
   return 0.0f;
 }
 
@@ -7568,74 +7568,74 @@ LAB_00daa278:
 }
 
 // @ 0x00daa2f0
-F10 __cdecl FUN_00daa2f0(int arg1, u32, u32, u32, void* stim, u8* outflag)
+F10 __cdecl FUN_00daa2f0(int param_1, u32, u32, u32, void* stim, u8* outflag)
 {
-  int nVal8 = (int)FUN_010407c0();
-  if (*(char*)(nVal8 + 0x4c) == 0) return 0.0f;
+  int iVar8 = (int)FUN_010407c0();
+  if (*(char*)(iVar8 + 0x4c) == 0) return 0.0f;
 
-  nVal8 = (int)FUN_00ffbe50();
-  if (nVal8 == 0) return 0.0f;
-  void* pChar9 = FUN_00ffbe50();
-  nVal8 = (int)FUN_00a1ad60(pChar9);
-  if (nVal8 == 0) return 0.0f;
-  char bVal7 = (char)FUN_00c38990((void*)nVal8, 1);
-  if (bVal7 != 0) return 0.0f;
+  iVar8 = (int)FUN_00ffbe50();
+  if (iVar8 == 0) return 0.0f;
+  void* pcVar9 = FUN_00ffbe50();
+  iVar8 = (int)FUN_00a1ad60(pcVar9);
+  if (iVar8 == 0) return 0.0f;
+  char cVar7 = (char)FUN_00c38990((void*)iVar8, 1);
+  if (cVar7 != 0) return 0.0f;
 
-  int q0 = *(int*)(nVal8 + 0x34);
-  float* pFloats10 = ((TFV)(*(void***)q0)[0x2c / 4])((void*)(nVal8 + 0x34));
-  int p0 = *(int*)(arg1 + 0xc0);
-  float* pFloats11 = ((TFV)(*(void***)p0)[0x2c / 4])((void*)(arg1 + 0xc0));
-  float fVal1 = *pFloats11;
-  float fVal2 = *pFloats10;
-  float fVal3 = pFloats11[1];
-  float fVal4 = pFloats10[1];
-  float fVal5 = pFloats11[2];
-  float fVal6 = pFloats10[2];
-  int nVal12 = (int)FUN_010407c0();
-  float r = *(float*)(nVal12 + 0x44);
-  if (((fVal5 - fVal6) * (fVal5 - fVal6) + (fVal3 - fVal4) * (fVal3 - fVal4)) +
-      (fVal1 - fVal2) * (fVal1 - fVal2) >= r * r) {
+  int q0 = *(int*)(iVar8 + 0x34);
+  float* pfVar10 = ((TFV)(*(void***)q0)[0x2c / 4])((void*)(iVar8 + 0x34));
+  int p0 = *(int*)(param_1 + 0xc0);
+  float* pfVar11 = ((TFV)(*(void***)p0)[0x2c / 4])((void*)(param_1 + 0xc0));
+  float fVar1 = *pfVar11;
+  float fVar2 = *pfVar10;
+  float fVar3 = pfVar11[1];
+  float fVar4 = pfVar10[1];
+  float fVar5 = pfVar11[2];
+  float fVar6 = pfVar10[2];
+  int iVar12 = (int)FUN_010407c0();
+  float r = *(float*)(iVar12 + 0x44);
+  if (((fVar5 - fVar6) * (fVar5 - fVar6) + (fVar3 - fVar4) * (fVar3 - fVar4)) +
+      (fVar1 - fVar2) * (fVar1 - fVar2) >= r * r) {
     return 0.0f;
   }
   if (stim != 0) {
     FUN_00d997e0(stim);
   }
   *outflag = 1;
-  *(int*)((char*)stim + 0x4) = nVal8 + 0x508;
-  nVal8 = (int)FUN_010407c0();
-  *(void**)((char*)stim + 0xc) = (void*)(int)*(float*)(nVal8 + 0x44);
+  *(int*)((char*)stim + 0x4) = iVar8 + 0x508;
+  iVar8 = (int)FUN_010407c0();
+  *(void**)((char*)stim + 0xc) = (void*)(int)*(float*)(iVar8 + 0x44);
   return 1.0f;
 }
 
 // @ 0x00daa420
-F10 __cdecl FUN_00daa420(int arg1, u32, u32, u32, void* stim, u8* outflag, int in20)
+F10 __cdecl FUN_00daa420(int param_1, u32, u32, u32, void* stim, u8* outflag, int in20)
 {
   if (stim != 0) {
     FUN_00d997e0(stim);
   }
   *outflag = 1;
-  void* uVal6 = FUN_00d99420((void*)(*(int*)(arg1 + 0xb4c) + 0x1d0), *(u32*)(in20 + 0x2d));
-  FUN_00d996e0(uVal6, stim);
-  float fVal5 = (float)(int)*(void**)((char*)stim + 0xc);
+  void* uVar6 = FUN_00d99420((void*)(*(int*)(param_1 + 0xb4c) + 0x1d0), *(u32*)(in20 + 0x2d));
+  FUN_00d996e0(uVar6, stim);
+  float fVar5 = (float)(int)*(void**)((char*)stim + 0xc);
   if ((int)*(void**)((char*)stim + 0xc) < 0) {
-    fVal5 = fVal5 + 4.2949673e+09f;
+    fVar5 = fVar5 + 4.2949673e+09f;
   }
-  int* pObj4 = *(int**)((char*)stim + 0x4);
-  int nVal7;
-  if (pObj4 == 0) {
-    nVal7 = 0;
+  int* piVar4 = *(int**)((char*)stim + 0x4);
+  int iVar7;
+  if (piVar4 == 0) {
+    iVar7 = 0;
   } else {
-    nVal7 = (*(int(__thiscall**)(void*, u32))(*(void***)pObj4 + 0x5c / 4))(pObj4, 0xb033b403);
+    iVar7 = (*(int(__thiscall**)(void*, u32))(*(void***)piVar4 + 0x5c / 4))(piVar4, 0xb033b403);
   }
-  int q0 = *(int*)(nVal7 + 0x34);
-  float* pFloats8 = ((TFV)(*(void***)q0)[0x2c / 4])((void*)(nVal7 + 0x34));
-  float fVal1 = *pFloats8;
-  float fVal2 = pFloats8[1];
-  float fVal3 = pFloats8[2];
-  int p0 = *(int*)(arg1 + 0xc0);
-  pFloats8 = ((TFV)(*(void***)p0)[0x2c / 4])((void*)(arg1 + 0xc0));
-  if (((pFloats8[2] - fVal3) * (pFloats8[2] - fVal3) + (pFloats8[1] - fVal2) * (pFloats8[1] - fVal2)) +
-      (*pFloats8 - fVal1) * (*pFloats8 - fVal1) < (fVal5 * 0.5f) * (fVal5 * 0.5f)) {
+  int q0 = *(int*)(iVar7 + 0x34);
+  float* pfVar8 = ((TFV)(*(void***)q0)[0x2c / 4])((void*)(iVar7 + 0x34));
+  float fVar1 = *pfVar8;
+  float fVar2 = pfVar8[1];
+  float fVar3 = pfVar8[2];
+  int p0 = *(int*)(param_1 + 0xc0);
+  pfVar8 = ((TFV)(*(void***)p0)[0x2c / 4])((void*)(param_1 + 0xc0));
+  if (((pfVar8[2] - fVar3) * (pfVar8[2] - fVar3) + (pfVar8[1] - fVar2) * (pfVar8[1] - fVar2)) +
+      (*pfVar8 - fVar1) * (*pfVar8 - fVar1) < (fVar5 * 0.5f) * (fVar5 * 0.5f)) {
     return 1.0f;
   }
   return 0.0f;
@@ -7646,16 +7646,16 @@ float __cdecl FUN_00daa530(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t,
 {
     if (stim != 0) stim->GetAny();
     *out = 1;
-    void* uVal6 = FUN_00d99420(&c->mpB4C->mOwner1d0, in20->m2d);
-    FUN_00d996e0(uVal6, stim);
-    float fVal5 = (float)stim->mF18;
+    void* uVar6 = FUN_00d99420(&c->mpB4C->mOwner1d0, in20->m2d);
+    FUN_00d996e0(uVar6, stim);
+    float fVar5 = (float)stim->mF18;
 
     Has34* pObj;
-    Has5C* pObj4 = (Has5C*)stim->mTarget;
-    if (pObj4 == 0) {
+    Has5C* piVar4 = (Has5C*)stim->mTarget;
+    if (piVar4 == 0) {
         pObj = 0;
     } else {
-        pObj = (Has34*)pObj4->v5c(0xb033b403);
+        pObj = (Has34*)piVar4->v5c(0xb033b403);
     }
 
     Vec3* pt = pObj->m34.v2c();
@@ -7668,68 +7668,68 @@ float __cdecl FUN_00daa530(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t,
     float dy = pm->y - ty;
     float dz = pm->z - tz;
 
-    if (dz * dz + dy * dy + dx * dx < fVal5 * fVal5) return 1.0f;
+    if (dz * dz + dy * dy + dx * dx < fVar5 * fVar5) return 1.0f;
     return 0.0f;
 }
 
 // @ 0x00daa640
 float __cdecl FUN_00daa640(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t, behavior_stimuli_s00da_a530* stim, uint8_t* out)
 {
-    void* pData2 = c->mC0.FUN_00c420d0();
-    HasB8** pObj5 = (HasB8**)(*(void**)pData2);
-    HasB8** pObj1 = (HasB8**)(*((void**)pData2 + 1));
+    void* puVar2 = c->mC0.FUN_00c420d0();
+    HasB8** piVar5 = (HasB8**)(*(void**)puVar2);
+    HasB8** piVar1 = (HasB8**)(*((void**)puVar2 + 1));
     for (;;) {
-        if (pObj5 == pObj1) return 0.0f;
-        if (*pObj5 != 0) {
-            Creature_s00da_a530* nVal3 = (*pObj5)->v_b8(0xce9f6639);
-            if (nVal3 != 0) {
-                Creature_s00da_a530* nVal4 = (Creature_s00da_a530*)FUN_00d99500(nVal3);
-                if (nVal4 != 0) {
-                    if ((nVal4->mpB4C->mFlags5fc & 0x800000) != 0) {
+        if (piVar5 == piVar1) return 0.0f;
+        if (*piVar5 != 0) {
+            Creature_s00da_a530* iVar3 = (*piVar5)->v_b8(0xce9f6639);
+            if (iVar3 != 0) {
+                Creature_s00da_a530* iVar4 = (Creature_s00da_a530*)FUN_00d99500(iVar3);
+                if (iVar4 != 0) {
+                    if ((iVar4->mpB4C->mFlags5fc & 0x800000) != 0) {
                         if (stim != 0) stim->GetAny();
-                        void* pTarget = &nVal4->mCombat;
+                        void* pTarget = &iVar4->mCombat;
                         stim->mTarget = pTarget;
                         *out = 1;
                         return 1.0f;
                     }
                 } else {
-                    nVal3 = (Creature_s00da_a530*)FUN_00d994c0(nVal3);
-                    if (nVal3 != 0 && c->mIdB20 != nVal3->mIdB20 &&
-                        nVal3->mpB4C->mStimuli.Play(0x1000, 0) != 0) {
+                    iVar3 = (Creature_s00da_a530*)FUN_00d994c0(iVar3);
+                    if (iVar3 != 0 && c->mIdB20 != iVar3->mIdB20 &&
+                        iVar3->mpB4C->mStimuli.Play(0x1000, 0) != 0) {
                         if (stim != 0) stim->GetAny();
-                        stim->mTarget = &nVal3->mCombat;
+                        stim->mTarget = &iVar3->mCombat;
                         *out = 1;
                         return 1.0f;
                     }
                 }
             }
         }
-        pObj5++;
+        piVar5++;
     }
 }
 
 // @ 0x00daa740
 float __cdecl FUN_00daa740(Creature_s00da_a530* c)
 {
-    AnimPlayRes_s00da_a530* nVal4 = c->mpB4C->mStimuli.Play(0x2000000, 0);
-    void* uVal5 = FUN_00d999d0(nVal4);
-    Creature_s00da_a530* nVal6 = (Creature_s00da_a530*)FUN_00d994c0(uVal5);
-    if (nVal6 != 0 && nVal6 != c) {
-        int32_t nVal2 = (int32_t)c->mpB4C->mKey1d8;
-        int32_t nVal3 = (int32_t)nVal6->mpB4C->mKey1d8;
-        if (((nVal2 != 0x461300f && nVal2 != 0x4623e0c) ||
-             (nVal3 != 0x461300f && nVal3 != 0x4623e0c)) &&
-            (nVal2 != 0x4611758 || nVal3 != 0x4611758)) {
-            float fVal9  = nVal4->mF0c.f;
-            float fVal1  = nVal4->mF18.f;
-            float fVal10 = nVal4->mF10.f;
-            float fVal11 = nVal4->mF14.f;
-            Vec3* pFloats7 = c->mC0.v2c();
-            fVal9  -= pFloats7->x;
-            fVal10 -= pFloats7->y;
-            fVal11 -= pFloats7->z;
-            fVal1 = c->mC0.v74() + fVal1;
-            if ((fVal11 * fVal11 + fVal10 * fVal10) + fVal9 * fVal9 < fVal1 * fVal1)
+    AnimPlayRes_s00da_a530* iVar4 = c->mpB4C->mStimuli.Play(0x2000000, 0);
+    void* uVar5 = FUN_00d999d0(iVar4);
+    Creature_s00da_a530* iVar6 = (Creature_s00da_a530*)FUN_00d994c0(uVar5);
+    if (iVar6 != 0 && iVar6 != c) {
+        int32_t iVar2 = (int32_t)c->mpB4C->mKey1d8;
+        int32_t iVar3 = (int32_t)iVar6->mpB4C->mKey1d8;
+        if (((iVar2 != 0x461300f && iVar2 != 0x4623e0c) ||
+             (iVar3 != 0x461300f && iVar3 != 0x4623e0c)) &&
+            (iVar2 != 0x4611758 || iVar3 != 0x4611758)) {
+            float fVar9  = iVar4->mF0c.f;
+            float fVar1  = iVar4->mF18.f;
+            float fVar10 = iVar4->mF10.f;
+            float fVar11 = iVar4->mF14.f;
+            Vec3* pfVar7 = c->mC0.v2c();
+            fVar9  -= pfVar7->x;
+            fVar10 -= pfVar7->y;
+            fVar11 -= pfVar7->z;
+            fVar1 = c->mC0.v74() + fVar1;
+            if ((fVar11 * fVar11 + fVar10 * fVar10) + fVar9 * fVar9 < fVar1 * fVar1)
                 return 1.0f;
         }
     }
@@ -7740,50 +7740,50 @@ float __cdecl FUN_00daa740(Creature_s00da_a530* c)
 // @ 0x00daa8c0
 float __cdecl FUN_00daa9b0(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t, behavior_stimuli_s00da_a530* stim, uint8_t* out)
 {
-    AnimPlayRes_s00da_a530* nVal4 = c->mpB4C->mStimuli.Play(0, 0x80000);
-    float uVal1 = nVal4->mF08.f;
-    ResObj* pObj5 = (ResObj*)FUN_00d99a10(nVal4);
-    if (pObj5 != 0) pObj5->v60();
+    AnimPlayRes_s00da_a530* iVar4 = c->mpB4C->mStimuli.Play(0, 0x80000);
+    float uVar1 = iVar4->mF08.f;
+    ResObj* piVar5 = (ResObj*)FUN_00d99a10(iVar4);
+    if (piVar5 != 0) piVar5->v60();
     c->mpB4C->mStimuli.ClearAll(0, 0x80000);
-    if (pObj5 == 0) return 0.0f;
+    if (piVar5 == 0) return 0.0f;
 
     if (stim != 0) stim->GetAny();
     *out = 1;
     stim->mF18 = 0x2cc62c6;
     {
-        ObjC* pObj6 = (ObjC*)pObj5->v0c();
-        if (pObj6 != 0) {
-            if (pObj6->v20() == (void*)0x18eb45e && pObj6->FUN_00c0c0e0() != 0)
+        ObjC* piVar6 = (ObjC*)piVar5->v0c();
+        if (piVar6 != 0) {
+            if (piVar6->v20() == (void*)0x18eb45e && piVar6->FUN_00c0c0e0() != 0)
                 stim->mF18 = 0x65e6623;
         }
     }
     stim->mF1c = (void*)3;
     stim->mF20 = 0x33;
 
-    PosObj* pObj7 = (PosObj*)pObj5->v08();
-    Vec3* pData8 = pObj7->v2c();
-    stim->mF0c = pData8->x;
-    stim->mF10 = pData8->y;
-    stim->mF14 = pData8->z;
+    PosObj* piVar7 = (PosObj*)piVar5->v08();
+    Vec3* puVar8 = piVar7->v2c();
+    stim->mF0c = puVar8->x;
+    stim->mF10 = puVar8->y;
+    stim->mF14 = puVar8->z;
 
-    void* pObj9 = c->GetTribe()->v90();
-    Creature_s00da_a530** ppc = (Creature_s00da_a530**)(*(void**)pObj9);
-    Creature_s00da_a530** ppEnd = (Creature_s00da_a530**)(*((void**)pObj9 + 1));
+    void* piVar9 = c->GetTribe()->v90();
+    Creature_s00da_a530** ppc = (Creature_s00da_a530**)(*(void**)piVar9);
+    Creature_s00da_a530** ppEnd = (Creature_s00da_a530**)(*((void**)piVar9 + 1));
     for (; ppc != ppEnd; ppc++) {
-        Creature_s00da_a530* pChar2 = *ppc;
-        if (pChar2 != c) {
-            Vec3* pFloats10 = pChar2->mC0.v2c();
-            float fVal12 = pFloats10->x - stim->mF0c;
-            float fVal13 = pFloats10->y - stim->mF10;
-            float fVal14 = pFloats10->z - stim->mF14;
-            if (fVal12 * fVal12 + fVal13 * fVal13 + fVal14 * fVal14 < 400.0f &&
-                (pChar2->mpB4C->mFlags1cc & 0x80000) == 0) {
-                void* uVal11 = pObj5->v0c();
-                c->mpB4C->mStimuli.PlayWith(0, 0x80000, uVal1, uVal11);
+        Creature_s00da_a530* pcVar2 = *ppc;
+        if (pcVar2 != c) {
+            Vec3* pfVar10 = pcVar2->mC0.v2c();
+            float fVar12 = pfVar10->x - stim->mF0c;
+            float fVar13 = pfVar10->y - stim->mF10;
+            float fVar14 = pfVar10->z - stim->mF14;
+            if (fVar12 * fVar12 + fVar13 * fVar13 + fVar14 * fVar14 < 400.0f &&
+                (pcVar2->mpB4C->mFlags1cc & 0x80000) == 0) {
+                void* uVar11 = piVar5->v0c();
+                c->mpB4C->mStimuli.PlayWith(0, 0x80000, uVar1, uVar11);
             }
         }
     }
-    pObj5->v64();
+    piVar5->v64();
     return 1.0f;
 }
 
@@ -7806,10 +7806,10 @@ uint8_t __cdecl FUN_00daac00(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_
     int32_t lVal10Lo = (int32_t)out->mVal10;
     int32_t lVal10Hi = (int32_t)(out->mVal10 >> 32);
     out->mFlag08 = 1;
-    int32_t* pData9 = (int32_t*)c->mpB4C->FirstPending();
+    int32_t* puVar9 = (int32_t*)c->mpB4C->FirstPending();
     long long r = 0;
-    if (pData9 != 0) r = FUN_00da6090((uint32_t)*pData9);
-    if (pData9 == 0 || r != out->mVal10) {
+    if (puVar9 != 0) r = FUN_00da6090((uint32_t)*puVar9);
+    if (puVar9 == 0 || r != out->mVal10) {
         c->mpB4C->mStimuli.ClearAll(lVal10Lo, lVal10Hi);
     } else {
         c->mpB4C->PopFront();
@@ -7823,22 +7823,22 @@ uint8_t __cdecl FUN_00daac00(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_
 uint32_t __fastcall FUN_00daad10(SelObj* p)
 {
     float local = g_f147c218;
-    void** pObj1 = p->mpEnd;
-    void** pObj5 = p->mpBegin;
-    for (; pObj5 != pObj1; pObj5++) {
-        SelObj0* pObj2 = (SelObj0*)*pObj5;
-        Vec3* pFloats4 = pObj2->v2c();
-        float dx = p->mX - pFloats4->x;
-        float dy = p->mY - pFloats4->y;
-        float dz = p->mZ - pFloats4->z;
+    void** piVar1 = p->mpEnd;
+    void** piVar5 = p->mpBegin;
+    for (; piVar5 != piVar1; piVar5++) {
+        SelObj0* piVar2 = (SelObj0*)*piVar5;
+        Vec3* pfVar4 = piVar2->v2c();
+        float dx = p->mX - pfVar4->x;
+        float dy = p->mY - pfVar4->y;
+        float dz = p->mZ - pfVar4->z;
         float d2 = (dz * dz + dy * dy) + dx * dx;
         if (d2 < local) {
-            SelObj0* pObj3 = (SelObj0*)p->mpBest;
+            SelObj0* piVar3 = (SelObj0*)p->mpBest;
             local = d2;
-            if (pObj2 != pObj3) {
-                pObj2->mbc();
-                p->mpBest = pObj2;
-                if (pObj3 != 0) pObj3->mc0();
+            if (piVar2 != piVar3) {
+                piVar2->mbc();
+                p->mpBest = piVar2;
+                if (piVar3 != 0) piVar3->mc0();
             }
         }
     }
@@ -7849,11 +7849,11 @@ uint32_t __fastcall FUN_00daad10(SelObj* p)
 bool __cdecl FUN_00daadf0(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t, uint32_t, StateF0* out)
 {    out->m00 = 0;
     out->m04 = 0.0f;
-    Tribe* pObj1 = c->GetTribe();
-    float fVal4 = pObj1->v60();
+    Tribe* piVar1 = c->GetTribe();
+    float fVar4 = piVar1->v60();
     c->mpB4C->mStimuli.ClearAll(0x200000, 0);
-    Vec3* pFloats2 = pObj1->mObj120.v2c();
-    Vec3* pFloats3 = c->mC0.v2c();
+    Vec3* pfVar2 = piVar1->mObj120.v2c();
+    Vec3* pfVar3 = c->mC0.v2c();
     struct V3 {
         float x, y, z;
         V3 operator-(const V3& o) const {
@@ -7865,16 +7865,16 @@ bool __cdecl FUN_00daadf0(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t, 
         }
         float LenSq() const { return z * z + (x * x + y * y); }
     };
-    V3 d = *(const V3*)pFloats3 - *(const V3*)pFloats2;
-    int res = (d.LenSq() < fVal4 * fVal4) ? 1 : 0;
+    V3 d = *(const V3*)pfVar3 - *(const V3*)pfVar2;
+    int res = (d.LenSq() < fVar4 * fVar4) ? 1 : 0;
     out->mFlag08 = (uint8_t)res;
     return true;}
 
 // @ 0x00daaec0
 bool __cdecl FUN_00daaec0(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t, uint32_t, StateEC* out)
 {    if ((char)out->pObj->e2c() == 0 && (char)out->pObj->FUN_00c38990(1) == 0) {
-        Vec3* pFloats2 = out->pObj->m34.v2c();
-        Vec3* pFloats3 = c->mC0.v2c();
+        Vec3* pfVar2 = out->pObj->m34.v2c();
+        Vec3* pfVar3 = c->mC0.v2c();
         struct V3 {
             float x, y, z;
             V3 operator-(const V3& o) const {
@@ -7886,7 +7886,7 @@ bool __cdecl FUN_00daaec0(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t, 
             }
             float LenSq() const { return z * z + (x * x + y * y); }
         };
-        V3 d = *(const V3*)pFloats3 - *(const V3*)pFloats2;
+        V3 d = *(const V3*)pfVar3 - *(const V3*)pfVar2;
         return d.LenSq() < out->mRadius2;
     }
     return false;}
@@ -7895,15 +7895,15 @@ bool __cdecl FUN_00daaec0(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t, 
 uint8_t __cdecl FUN_00daaf60(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, State60* out)
 {
     out->m04 = 0.0f;
-    double fVal1 = ((RandomLCG*)0x1601760)->RandomDoubleUniform();
-    double fVal2 = 1.0;
-    if (fVal1 < 1.0 && (fVal2 = fVal1, fVal1 < 0.0)) {
+    double fVar1 = ((RandomLCG*)0x1601760)->RandomDoubleUniform();
+    double fVar2 = 1.0;
+    if (fVar1 < 1.0 && (fVar2 = fVar1, fVar1 < 0.0)) {
         out->m00 = 0;
         out->m08 = 0.0;
         return 1;
     }
     out->m00 = 0;
-    out->m08 = (float)fVal2;
+    out->m08 = (float)fVar2;
     return 1;
 }
 
@@ -8005,17 +8005,17 @@ bool FUN_00dabc30(Citizen* c)
 }
 
 // @ 0x00dabd10
-bool FUN_00dabd10(IteratorB9* arg1, Citizen* arg2)
+bool FUN_00dabd10(IteratorB9* param_1, Citizen* param_2)
 {
-    if (arg1->FUN_00bc9b50()) return false;
+    if (param_1->FUN_00bc9b50()) return false;
 
-    Citizen* other = arg1->FUN_00bc9b10();
-    if (other->GetTribe() != arg2->GetTribe()) return false;
+    Citizen* other = param_1->FUN_00bc9b10();
+    if (other->GetTribe() != param_2->GetTribe()) return false;
 
     float r = other->GetTribe()->FUN_v60();
     float rr = r + r;
 
-    const Vec3* a = arg2->mLoco.GetPosition();
+    const Vec3* a = param_2->mLoco.GetPosition();
     const Vec3* b = other->mLoco.GetPosition();
     float dx = b->x - a->x;
     float dy = b->y - a->y;
@@ -9580,9 +9580,9 @@ uint8_t __cdecl FUN_00daf2e0(CC* self, int a1, int a2, int a3, int a4, StateFlee
 
     switch (a5->mMode) {
     case 0: {
-        int nVal2 = ((StimuliMgr_s00da_e980*)((char*)self->mpB4C + 8))->PlayIdleAnimation(0, 0x8000);
+        int iVar2 = ((StimuliMgr_s00da_e980*)((char*)self->mpB4C + 8))->PlayIdleAnimation(0, 0x8000);
         int id;
-        if (nVal2 != 0 && *(int*)(nVal2 + 0xc) == 0x5f0abb4) {
+        if (iVar2 != 0 && *(int*)(iVar2 + 0xc) == 0x5f0abb4) {
             id = 0x5f0abb4;
         } else if (a4 == 1) {
             id = (int)RAND_1601760->Next(3) + 0x2481dc8;
@@ -9598,18 +9598,18 @@ uint8_t __cdecl FUN_00daf2e0(CC* self, int a1, int a2, int a3, int a4, StateFlee
             float ang = self->mC0.Slot29f() + radius;
             MakeRandomWorldPosition(&wpos, tribe->m120.Slot11(), radius, ang);
         } else {
-            Vec3* pFloats4 = self->mC0.Slot11();
-            Vec3* pFloats5 = tribe->m120.Slot11();
+            Vec3* pfVar4 = self->mC0.Slot11();
+            Vec3* pfVar5 = tribe->m120.Slot11();
             Vec3 dir;
-            dir.x = pFloats4->x - pFloats5->x;
-            dir.y = pFloats4->y - pFloats5->y;
-            dir.z = pFloats4->z - pFloats5->z;
+            dir.x = pfVar4->x - pfVar5->x;
+            dir.y = pfVar4->y - pfVar5->y;
+            dir.z = pfVar4->z - pfVar5->z;
             Vec3 nrm;
             normalized_safe(&nrm, &dir);
 
             float ang = RandomFloatRange(-1.4f, 1.4f);
             Vec3 axis;
-            normalized_safe(&axis, pFloats4);
+            normalized_safe(&axis, pfVar4);
 
             float s = (float)sin((double)ang * 0.5);
             float c = (float)cos((double)ang * 0.5);
@@ -9625,9 +9625,9 @@ uint8_t __cdecl FUN_00daf2e0(CC* self, int a1, int a2, int a3, int a4, StateFlee
             (void)axis;
 
             Vec3 dirpos;
-            dirpos.x = pFloats4->x + rot.x * radius;
-            dirpos.y = pFloats4->y + rot.y * radius;
-            dirpos.z = pFloats4->z + rot.z * radius;
+            dirpos.x = pfVar4->x + rot.x * radius;
+            dirpos.y = pfVar4->y + rot.y * radius;
+            dirpos.z = pfVar4->z + rot.z * radius;
             DirectionToSurfacePosition(&wpos, &dirpos);
         }
         self->MoveToPointAtSpeed(3, &wpos, 1.0f, g_1470f1c);
@@ -12196,17 +12196,17 @@ float __cdecl FUN_00db6130(void* citizen_, void* a2, void* a3, void* a4, char* s
 float __cdecl FUN_00db65a0(void* citizen_, void* a2, void* a3, u32 nFlags, char* stimuli_, u8* flag_)
 {
     char* citizen = (char*)citizen_;
-    u8    bVal4;
+    u8    cVar4;
     u32   fBit5 = (nFlags >> 5) & 1;
     u32   evt;
 
     if (*(char*)(citizen + 0xf90) == 0 || (nFlags & 0x400) != 0)
         return 0.0f;
 
-    bVal4 = (u8)((ObjV*)citizen_)->FUN_00c0b770();
+    cVar4 = (u8)((ObjV*)citizen_)->FUN_00c0b770();
 
     // A citizen that is already ordered around skips the probability roll entirely.
-    if (fBit5 == 0 && bVal4 == 1)
+    if (fBit5 == 0 && cVar4 == 1)
     {
         void* mgr  = FUN_00bc9b00_s00db_5e80();
         int   node = ((ObjV*)mgr)->FUN_00bca620(0x55241ec, (void*)(u8 (__cdecl*)(cSPCreatureCitizen*, cSPCreatureCitizen*))FUN_00da7140, citizen_);
@@ -12228,7 +12228,7 @@ float __cdecl FUN_00db65a0(void* citizen_, void* a2, void* a3, u32 nFlags, char*
             return 0.0f;
     }
 
-    if (bVal4 == 0)
+    if (cVar4 == 0)
         evt = 0x7dcc4e7e;
     else
         evt = (fBit5 != 0 ? 0xb546d379u : 0u) + 0x5523ddcu;
