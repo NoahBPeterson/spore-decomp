@@ -326,6 +326,16 @@ struct GmeRefCount {
     int mRefCount;
 };
 
+struct cParticleBBox {
+    Vec3 mMin;
+    Vec3 mMax;
+    void Set(float a, float b, float c);                            // 0x00a9a1c0
+    void SetSymmetric(float s);                                     // 0x006e9910
+    void ExpandToMin();                                             // helper slot
+    void SetToPoint(const Vec3& v) { mMin = v; mMax = v; }
+    inline void Inflate(const Vec3& e, float s);
+};
+
 struct cParticlesDescription : GmeRefCount {
     uint32_t         mFlags;                // +0x008
     uint32_t         mFlags2;               // +0x00c
@@ -334,9 +344,17 @@ struct cParticlesDescription : GmeRefCount {
     float            mPreroll;              // +0x018
     Vec2             mEmitDelay;            // +0x01c
     Vec2             mTrigger;              // +0x024
-    float            mDir[6];               // +0x02c
-    float            mSpeedMin;             // +0x044
-    float            mSpeedMax;             // +0x048
+    union {
+        float            mDir[6];               // +0x02c
+        cParticleBBox    mDirBox;               // +0x02c
+    };
+    union {
+        struct {
+            float            mSpeedMin;             // +0x044
+            float            mSpeedMax;             // +0x048
+        };
+        Vec2             mSpeed;                // +0x044
+    };
     float            mShape[6];             // +0x04c
     float            mRingThickness;        // +0x064
     SimpleVectorF    mRateCurve;            // +0x068
@@ -531,14 +549,6 @@ struct cEastlString {
     void assign(const char* begin, const char* end);                // 0x00454cb0
 };
 
-struct cParticleBBox {
-    Vec3 mMin;
-    Vec3 mMax;
-    void Set(float a, float b, float c);                            // 0x00a9a1c0
-    void SetSymmetric(float s);                                     // 0x006e9910
-    void ExpandToMin();                                             // helper slot
-};
-
 struct cVec3AssignHelper {
     Vec3 mVec;
     void From(const Vec3& v);                                       // 0x00a93c60
@@ -571,9 +581,6 @@ struct cParticleCommandBase : EA::ArgScript::cCommandT<EA::Swarm::cParticleParse
 };
 
 struct cParticleSourceCommand : cParticleCommandBase {
-    virtual void Execute(EA::ArgScript::cArguments& args);
-};
-struct cParticleEmitCommand : cParticleCommandBase {
     virtual void Execute(EA::ArgScript::cArguments& args);
 };
 struct cParticleRandomWalkCommand : cParticleCommandBase {
@@ -636,6 +643,13 @@ struct cParticlePhysicsCommand : cParticleCommandBase {
 
 }  // namespace
 
+struct cParticleEmitCommand : EA::ArgScript::cCommandT<EA::Swarm::cParticleParseState> {
+    EA::ArgScript::cArgScriptParser* Parser() const
+    {
+        return EA::ArgScript::RetailParser(mParser);
+    }
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
 struct cParticleLifeCommand : EA::ArgScript::cCommandT<EA::Swarm::cParticleParseState> {
     EA::ArgScript::cArgScriptParser* Parser() const
     {
@@ -654,6 +668,28 @@ struct cParticleMapRepelCommand : EA::ArgScript::cCommandT<EA::Swarm::cParticleP
 struct Elem1C {
     float w[7];
 };
+
+static float kBoxSentinel = 3.402823466e+38f;       // 0x015655c0
+
+inline void EA::Swarm::cParticleBBox::Inflate(const Vec3& e, float s)
+{
+    if (mMin.x != s && mMin.x != -s) {
+        float lx = mMin.x;
+        _ReadWriteBarrier();
+        mMin.x = lx - e.x;
+        mMin.y -= e.y;
+        mMin.z -= e.z;
+        float mx = mMax.x;
+        _ReadWriteBarrier();
+        mMax.x = mx + e.x;
+        float my = mMax.y;
+        _ReadWriteBarrier();
+        mMax.y = my + e.y;
+        float mz = mMax.z;
+        _ReadWriteBarrier();
+        mMax.z = mz + e.z;
+    }
+}
 
 extern float gSentinel_15653e0;                     // 0x015653e0
 
@@ -1203,66 +1239,59 @@ void cParticleSourceCommand::Execute(EA::ArgScript::cArguments& args)
         desc.mFlags |= 0x4000000u;
 }
 
+}  // namespace
+
+static inline Vec2 MakeEmitRange(float v, float w)
+{
+    Vec2 r;
+    r.x = v - w;
+    r.y = v + w;
+    return r;
+}
+
 // @ 0x00aa3f30
 void cParticleEmitCommand::Execute(EA::ArgScript::cArguments& args)
 {
     args.MainArguments(0);
 
-    cParticlesDescription& desc = mState->mDesc;
     int n;
     const char* const* a = args.OptionArguments("speed", &n, 1, 0x7fffffff);
     if (a != 0) {
+        float v = 0.0f;
         float w = 0.0f;
-        float v = Parser()->ParseFloat(a[0]);
+        v = mParser->ParseFloat(a[0]);
         if (n > 1)
-            w = Parser()->ParseFloat(a[1]);
-        desc.mSpeedMin = v - w;
-        desc.mSpeedMax = v + w;
+            w = mParser->ParseFloat(a[1]);
+        mState->mDesc.mSpeed = MakeEmitRange(v, w);
     }
 
     a = args.OptionArguments("dir", &n, 1, 2);
     if (a != 0) {
-        Vec3 d;
-        Parser()->ParseVector3(&d.x, a[0]);
+        Vec3 d = mParser->ParseVector3(a[0]);
         Vec3 e;
         e.x = gShapeDefault[0];
         e.y = gShapeDefault[1];
         e.z = gShapeDefault[2];
-        if (n > 1) {
-            float parsed[3];
-            float* res = Parser()->ParseVector3(parsed, a[1]);
-            e.x = res[0];
-            e.y = res[1];
-            e.z = res[2];
-        }
+        if (n > 1)
+            e = mParser->ParseVector3(a[1]);
 
         float len = 1.0f / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z + 1e-8f);
-        float nx = d.x * len;
-        float ny = d.y * len;
-        float nz = d.z * len;
-        desc.mDir[0] = nx;
-        desc.mDir[1] = ny;
-        desc.mDir[2] = nz;
-        desc.mDir[3] = nx;
-        desc.mDir[4] = ny;
-        desc.mDir[5] = nz;
-
-        if (desc.mDir[0] != FLT_MAX && desc.mDir[0] != -FLT_MAX) {
-            desc.mDir[0] -= e.x;
-            desc.mDir[1] -= e.y;
-            desc.mDir[2] -= e.z;
-            desc.mDir[3] += e.x;
-            desc.mDir[4] += e.y;
-            desc.mDir[5] += e.z;
-        }
+        Vec3 norm;
+        norm.x = d.x * len;
+        norm.y = d.y * len;
+        norm.z = d.z * len;
+        float s = kBoxSentinel;
+        mState->mDesc.mDirBox.SetToPoint(norm);
+        mState->mDesc.mDirBox.Inflate(e, s);
     }
 
     if (args.HasFlag("base"))
-        desc.mFlags |= 0x8u;
+        mState->mDesc.mFlags |= 0x8u;
     if (args.HasFlag("scaleExisting"))
-        desc.mFlags |= 0x2000000u;
+        mState->mDesc.mFlags |= 0x2000000u;
 }
 
+namespace {
 static inline Vec2 MakeRange(float v, float w)
 {
     Vec2 r;

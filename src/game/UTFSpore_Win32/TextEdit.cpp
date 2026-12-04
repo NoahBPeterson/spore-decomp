@@ -192,6 +192,22 @@ namespace eastl {
 template <typename T>
 inline const T& max_alt(const T& a, const T& b) { return (a < b) ? b : a; }
 
+template <typename ForwardIterator, typename T, typename Compare>
+ForwardIterator upper_bound(ForwardIterator first, ForwardIterator last, const T& value, Compare compare) {
+    int d = (int)(last - first);
+    while (d > 0) {
+        ForwardIterator i = first;
+        int d2 = d >> 1;
+        i += d2;
+        if (!compare(value, *i)) {
+            first = ++i;
+            d -= d2 + 1;
+        } else
+            d = d2;
+    }
+    return first;
+}
+
 struct DequePtrIter : public DequeIterator<void*, void**, void*&, 64> {
     void SetSubarray(void*** pArrayPtr) {
         mpCurrentArrayPtr = pArrayPtr;
@@ -221,14 +237,15 @@ struct DequePtrBase : public DequeBase<void*, allocator, 64> {
         return v;
     }
 
-    __forceinline void PushFront(void* v) {
+    template <typename T>
+    __forceinline void PushFront(T* const& v) {
         if (mItBegin.mpCurrent != mItBegin.mpBegin) {
             void** p = mItBegin.mpCurrent - 1;
             mItBegin.mpCurrent = p;
             if (p)
                 *p = v;
         } else {
-            PushFrontSlow(v);
+            PushFrontSlow(reinterpret_cast<void* const&>(v));
         }
     }
 };
@@ -351,7 +368,11 @@ struct Paragraph {
     float mYPos;                                                                                               // +0x14
 };
 
-struct YPosComparator {};
+struct YPosComparator {
+    char dummy;
+    YPosComparator() : dummy(0) {}
+    bool operator()(float y, const Paragraph& p) const { return y < p.mYPos; }
+};
 struct TextIndexComparator {
     char dummy;
     bool operator()(unsigned i, const Paragraph& p) const { return i < p.mTextIndex; }
@@ -373,6 +394,9 @@ template <class T> inline T ReloadVal(const T& v) { return *static_cast<const vo
 struct Point2 {
     float x;
     float y;
+    Point2() {}
+    Point2(float px, float py) : x(px), y(py) {}
+    Point2(const Point2& other) : x(other.x), y(other.y) {}
 };
 
 struct ParagraphVector {
@@ -588,7 +612,7 @@ public:
     void SetScrollbarDrawableImpl(int idx, EA::COM::IUnknown32* drawable);                                     // 0x0098acb0
     void SetScrollbarEnabledImpl(int idx, int enabled);                                                        // 0x0098ad10
     int GetTextImpl(WTextBuffer* out, unsigned idx, unsigned n);                                               // 0x0098bbd0
-    int ReplaceText(const wchar_t* src, unsigned start, unsigned count, unsigned len, bool undoable);          // 0x0098c5a0
+    bool ReplaceText(unsigned start, unsigned count, const wchar_t* src, unsigned len, bool undoable);         // 0x0098c5a0
     void SetUndoHistorySizeImpl(unsigned n);                                                                   // 0x0098c860
     bool UndoEdit();                                                                                           // 0x0098c880
     bool RedoEdit();                                                                                           // 0x0098c9d0
@@ -1906,10 +1930,14 @@ int EA::UTFWinControls::TextEditIface::GetTextImpl(WTextBuffer* out, unsigned id
 // @ 0x0098bc20
 EA::UTFWinControls::TextUndoAction* EA::UTFWinControls::TextUndoAction::scalar_deleting_destructor(unsigned flags)
 {
-    if (mNewText.mpCapacity - mNewText.mpBegin > 1 && mNewText.mpBegin != 0)
-        operator_delete__(mNewText.mpBegin);
-    if (mOldText.mpCapacity - mOldText.mpBegin > 1 && mOldText.mpBegin != 0)
-        operator_delete__(mOldText.mpBegin);
+    uint32_t* oB = reinterpret_cast<uint32_t*>(&mNewText);
+    uint32_t* nB = reinterpret_cast<uint32_t*>(&mOldText);
+    int ocnt = static_cast<int>(oB[2] - oB[0]) & 0xfffffffe;
+    if (ocnt > 2 && oB[0] != 0)
+        operator_delete__(reinterpret_cast<void*>(oB[0]));
+    int ncnt = static_cast<int>(nB[2] - nB[0]) & 0xfffffffe;
+    if (ncnt > 2 && nB[0] != 0)
+        operator_delete__(reinterpret_cast<void*>(nB[0]));
     if (flags & 1)
         operator_delete__(this);
     return this;
@@ -2212,60 +2240,85 @@ void EA::UTFWinControls::WinTextEdit::Shutdown()
 }
 
 // @ 0x0098c5a0
-int EA::UTFWinControls::TextEditIface::ReplaceText(const wchar_t* src, unsigned start, unsigned count, unsigned len, bool undoable)
+#define WIN_SELF(p) static_cast<WinTextEdit*>(static_cast<void*>(static_cast<RetailWindowBase*>(static_cast<void*>(p)) - 1))
+#define WIN_IWIN(p) static_cast<WindowIface*>(static_cast<void*>(reinterpret_cast<RetailWindowV0*>(static_cast<RetailWindowBase*>(static_cast<void*>(p)) - 1) + 1))
+bool EA::UTFWinControls::TextEditIface::ReplaceText(unsigned start, unsigned count, const wchar_t* src, unsigned len, bool undoable)
 {
-    WinTextEdit* self = Owner();
-    unsigned curLen = self->TextLength();
+    unsigned curLen = WIN_SELF(this)->TextLength();
     const unsigned& idx = (curLen < start) ? curLen : start;
     unsigned avail = curLen - idx;
     const unsigned& cnt = (avail < count) ? avail : count;
     if (cnt == 0 && len == 0)
-        return 0;
+        return false;
 
     unsigned newLen = (curLen - cnt) + len;
     if (newLen > curLen && newLen > mMaxTextLength) {
-        self->SendErrorMessage(3);
-        return 0;
+        WIN_SELF(this)->SendErrorMessage(3);
+        return false;
     }
 
-    TextUndoAction* u = static_cast<TextUndoAction*>(
-        operator_new(sizeof(TextUndoAction), "UTFWin/WinTextEdit/UndoAction", 0, 0, 0, 0));
-    if (u != 0) {
-        u->mOldText.mpBegin = g_EmptyString16;
-        u->mOldText.mpEnd = g_EmptyString16;
-        u->mOldText.mpCapacity = g_EmptyString16 + 1;
-        u->mNewText.mpBegin = g_EmptyString16;
-        u->mNewText.mpEnd = g_EmptyString16;
-        u->mNewText.mpCapacity = g_EmptyString16 + 1;
+    void* pRaw = operator_new(sizeof(TextUndoAction), "UTFWin/WinTextEdit/UndoAction", 0, 0, 0, 0);
+    TextUndoAction* u;
+    if (pRaw != 0) {
+        TextUndoAction* tmp = static_cast<TextUndoAction*>(pRaw);
+        tmp->mOldText.mpBegin = g_EmptyString16;
+        tmp->mOldText.mpEnd = g_EmptyString16;
+        tmp->mOldText.mpCapacity = g_EmptyString16 + 1;
+        tmp->mNewText.mpBegin = g_EmptyString16;
+        tmp->mNewText.mpEnd = g_EmptyString16;
+        tmp->mNewText.mpCapacity = g_EmptyString16 + 1;
+        u = tmp;
+    } else {
+        u = 0;
     }
     u->mIndex = idx;
-    const wchar_t* tb = self->mText.mpBegin;
-    u->mOldText.assign(tb + idx, tb + idx + cnt);
+    const wchar_t* tb = WIN_SELF(this)->mText.mpBegin + idx;
+    u->mOldText.assign(tb, tb + cnt);
     u->mNewText.assign(src, src + len);
     u->mOldCursorIndex = mCursorIndex;
     u->mOldAnchorIndex = mAnchorIndex;
-    u->mNewCursorIndex = (idx + cnt <= mCursorIndex) ? (mCursorIndex - cnt + len) : (idx + len);
-    u->mNewAnchorIndex = (idx + cnt <= mAnchorIndex) ? (mAnchorIndex - cnt + len) : (idx + len);
+    if (mCursorIndex >= idx + cnt)
+        u->mNewCursorIndex = (mCursorIndex - cnt) + len;
+    else if (mCursorIndex >= idx)
+        u->mNewCursorIndex = idx + len;
+    else
+        u->mNewCursorIndex = mCursorIndex;
+    if (mAnchorIndex >= idx + cnt)
+        u->mNewAnchorIndex = (mAnchorIndex - cnt) + len;
+    else if (mAnchorIndex >= idx)
+        u->mNewAnchorIndex = len + idx;
+    else
+        u->mNewAnchorIndex = mAnchorIndex;
+    WinTextEdit* self = WIN_SELF(this);
     self->ApplyRedoUndo(u);
     if (mUpdateSuspendCount == 0 && !self->ValidateChange()) {
         self->ApplyUndoRedo(u);
         u->scalar_deleting_destructor(1);
-        return 0;
+        return false;
     }
-    if (!mInited || mUndoHistorySize == 0) {
+    if (!mInited || mUndoHistorySize <= 0) {
         u->scalar_deleting_destructor(1);
     } else {
         self->TrimRedoList(0);
-        void* pAction = u;
-        mUndoList.PushFrontSlow(pAction);
+        mUndoList.PushFront(u);
         self->TrimUndoList(mUndoHistorySize);
-        if (undoable)
+        if (undoable) {
+            TextMsg msg;
+            msg.type = 0x9b1552d8;
+            uint32_t msgSrc = WIN_SELF(this)->mCommandId;
+            msg.src = msgSrc ? msgSrc : WIN_SELF(this)->mControlId;
+            msg.length = SseTruncToInt(static_cast<float>(WIN_SELF(this)->TextLength()));
+            msg.text = WIN_SELF(this)->mText.mpBegin;
+            WIN_IWIN(this)->Notify(&msg);
             self->NotifyTextChanged();
+        }
     }
     mDirtyFlags |= 7;
-    OwnerWindow()->Invalidate();
-    return 1;
+    WIN_IWIN(this)->Invalidate();
+    return true;
 }
+#undef WIN_IWIN
+#undef WIN_SELF
 
 // @ 0x0098c860
 void EA::UTFWinControls::TextEditIface::SetUndoHistorySizeImpl(unsigned n)
@@ -2699,53 +2752,54 @@ void EA::UTFWinControls::WinTextEdit::UpdateScrollbars()
 // @ 0x0098e3a0
 EA::UTFWinControls::Point2 EA::UTFWinControls::WinTextEdit::GetCursorPoint(int index)
 {
-    float baseline = static_cast<float>(GetVAlignmentOffset());
     EA::Text::Typesetter* ts = GetTypesetter();
+    EA::Text::TextStyleMgr* sm = EA::Text::GetStyleManager(true);
     Point2 result;
     result.x = 0.0f;
     result.y = 0.0f;
-    EA::Text::TextStyleMgr* sm = EA::Text::GetStyleManager(true);
     if (sm && sm->GetStyle(mTextStyle, 0)) {
         if (mDirtyFlags & 4)
             RecalculateLineBreaks();
-        const Paragraph* pBegin = mParagraphs.mpBegin;
         const Paragraph* pEnd = mParagraphs.mpEnd;
         float top = mScrollY;
+        YPosComparator cmp1;
+        YPosComparator cmp2;
         float bottom = (mVisibleArea.mBottom - mVisibleArea.mTop) + top;
-        const Paragraph* last = UpperBoundY(pBegin, pEnd, bottom, YPosComparator());
-        const Paragraph* p = UpperBoundY(pBegin, pEnd, top, YPosComparator()) - 1;
+        const Paragraph* pBegin = mParagraphs.mpBegin;
+        const Paragraph* last = eastl::upper_bound(pBegin, pEnd, bottom, cmp1);
+        const Paragraph* p = eastl::upper_bound(pBegin, pEnd, top, cmp2) - 1;
         for (; p != last; ++p) {
             ts->Reset(true);
             ts->SetDefaultTextStyle(&mActualStyle);
             ts->AddTextRun(mText.mpBegin + p->mTextIndex, p->mTextLength);
             EA::Text::LineLayout& layout = ts->GetLineLayout();
+            float y = GetVAlignmentOffset() + ((p->mYPos + mVisibleArea.mTop) - mScrollY);
             float x = mVisibleArea.mLeft - mScrollX;
-            float y = (p->mYPos + mVisibleArea.mTop) - mScrollY + baseline;
-            int charBase = 0;
             result.x = x;
+            int charBase = 0;
             result.y = y;
             while (ts->GetLineState() != EA::Text::Typesetter::kLineStateComplete) {
+                result.x = x;
                 result.y = y;
                 ts->SetLayoutSpace((mVisibleArea.mRight - mVisibleArea.mLeft) - (mCaretRect.mRight - mCaretRect.mLeft), x, y);
                 ts->FinalizeLine();
-                int lineChars = static_cast<int>(static_cast<float>(
+                int lineChars = SseTruncToInt(static_cast<float>(
                     static_cast<uint32_t>(layout.mCharArray.mpEnd - layout.mCharArray.mpBegin)));
-                if (charBase <= index && index <= charBase + lineChars) {
+                if (index >= charBase && index <= charBase + lineChars) {
+                    float rx = x;
                     if (lineChars > 0) {
                         float cx = layout.GetDisplayPositionFromTextPosition(
                             static_cast<unsigned>(index - charBase), EA::Text::kGlyphSideBefore, EA::Text::kDirectionLTR);
                         float zero = 0.0f;
-                        x = MaxVal(zero, cx);
+                        rx = MaxVal(zero, cx);
                     }
-                    Point2 r;
-                    r.x = x;
-                    r.y = y;
-                    return r;
+                    return Point2(rx, y);
                 }
                 y = static_cast<float>(mLineHeight) + y;
                 charBase += lineChars;
+                WinTextEdit* __restrict pThis = this;
                 ts->SetLayoutSpace((mVisibleArea.mRight - mVisibleArea.mLeft) - (mCaretRect.mRight - mCaretRect.mLeft),
-                                   mVisibleArea.mLeft, y);
+                                   pThis->mVisibleArea.mLeft, y);
                 ts->NextLine(false);
             }
         }

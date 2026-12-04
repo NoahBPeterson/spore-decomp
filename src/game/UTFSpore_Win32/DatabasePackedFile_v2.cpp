@@ -63,7 +63,7 @@ struct FileStreamV2 {
     void Construct(const void* params);                             // 0x00929220
     void AddRef();                                                  // 0x00928e10
     void Close();                                                   // 0x00929290
-    void Destroy();                                                 // 0x00929450
+    ~FileStreamV2();                                                // 0x00929450
     bool Open(uint32 access, int disposition, int sharing, int hints); // 0x00929470
     bool SetSize(int lo, int hi);                                   // 0x009297a0
     bool SetPosition(int lo, int hi, int origin);                   // 0x00929900
@@ -77,7 +77,7 @@ struct PFHoleTableV2 {
     int mField0;
     char mStorage[0x24];
 
-    void Destroy();                                                 // 0x006bef60
+    ~PFHoleTableV2();                                               // 0x006bef60
     void Reset(uint32 lo, uint32 hi);                               // 0x006bef70
     void Init();                                                    // 0x006bf5a0
     int64_t Allocate(uint32 lo, uint32 hi);                         // 0x006bfc50
@@ -175,6 +175,7 @@ struct RecMap {
         u.field = &mRight;
         return u.node;
     }
+    ~RecMap() { DoFreeNodes(mParent); }
     RecNode** Find(RecNode** out, const Key* key);                  // 0x00a21dc0
     void Insert(void* access, OpenRecordPair* pair);                // 0x008da3a0
     void DoFreeNodes(RecNode* root);                                // 0x008de4f0
@@ -186,6 +187,11 @@ struct WString16 {
     wchar_t* mpCapacity;  // 0x08
     void*    mpAllocator; // 0x0c
 
+    ~WString16() {
+        int nChars = mpCapacity - mpBegin;
+        if (nChars > 1 && mpBegin != 0)
+            EAFree(mpBegin);
+    }
     void assign(const wchar_t* first, const wchar_t* last);
 };
 
@@ -253,16 +259,31 @@ struct IndexReadBuffer {
     }
 };
 
+struct DbpfBase0 {
+    virtual ~DbpfBase0() {}
+};
+
+struct DbpfBase1 {
+    virtual void Sec0() {}
+    virtual void Sec1() {}
+    virtual void Sec2() {}
+    virtual void Sec3() {}
+};
+
+struct DbpfBase : public DbpfBase0, public DbpfBase1 {
+    virtual ~DbpfBase() {}
+};
+
 #pragma pack(push, 4)
-struct DatabasePackedFile {
-    virtual void Slot00();                                          // +0x00 (slot 0)
+struct DatabasePackedFile : public DbpfBase {
+    virtual ~DatabasePackedFile();                                  // +0x00 (slot 0)
     virtual void Slot01();                                          // +0x04 (slot 1)
     virtual void Slot02();                                          // +0x08 (slot 2)
     virtual void Slot03();                                          // +0x0c (slot 3)
     virtual void Slot04();                                          // +0x10 (slot 4)
     virtual void Slot05();                                          // +0x14 (slot 5)
     virtual void Slot06();                                          // +0x18 (slot 6)
-    virtual char CloseDb(int flush);                                // +0x1c (slot 7)
+    virtual char CloseDb();                                         // +0x1c (slot 7)
     virtual void Slot08();                                          // +0x20 (slot 8)
     virtual bool FlushDb();                                         // +0x24 (slot 9)
     virtual void Slot10();                                          // +0x28 (slot 10)
@@ -291,7 +312,6 @@ struct DatabasePackedFile {
     virtual void MakeIndexModifiableV();                            // +0x84 (slot 33)
     virtual void RebuildHoleTableV();                               // +0x88 (slot 34)
 
-    void*   mpVtblSecondary;          // 0x004
     long    mnRefCount;               // 0x008
     bool    mbInitialized;            // 0x00c
     ICoreAllocator* mpAllocator;      // 0x010
@@ -365,8 +385,18 @@ struct DatabasePackedFile {
     bool WriteIndex();                                              // 0x006bcea0
     void RebuildHoleTable();                                        // 0x006bd070
 
+    void Dispose()
+    {
+        if (mbInitialized) {
+            if (mnAccessFlags != 0)
+                CloseDb();
+            DestroyIndexV(mpIndex);
+            mpIndex = 0;
+            mbInitialized = false;
+        }
+    }
+
     bool CompressData(void* src, uint32 n, void** ppMem, uint32* pSize, uint16* pFlags); // 0x006bd150
-    void Destroy();                                                 // 0x006bd300
     char Close(char flush);                                         // 0x006bd430
     int  CountOpenRecords(Key* key);                                // 0x006bd4d0
     bool CompressIfSmaller(void* src, int size, void** ppMem, uint32* pSize, uint16* pFlags); // 0x006bd580
@@ -884,36 +914,9 @@ bool DatabasePackedFile::CompressData(void* src, uint32 n, void** ppMem, uint32*
 }
 
 // @ 0x006bd300
-void DatabasePackedFile::Destroy()
+DatabasePackedFile::~DatabasePackedFile()
 {
-    SetPrimaryVtbl(kVtblDbpfPrimary);
-    mpVtblSecondary = kVtblDbpfSecondary;
-
-    if (mbInitialized) {
-        if (mnAccessFlags != 0)
-            CloseDb(1);
-        DestroyIndexV(mpIndex);
-        mpIndex = 0;
-        mbInitialized = false;
-    }
-
-    mHoleTable1.Destroy();
-    mHoleTable0.Destroy();
-
-    mOpenRecords.DoFreeNodes(mOpenRecords.mParent);
-
-    mReadWriteMutex.~Mutex();
-    mIndexMutex.~Mutex();
-    mFile.Destroy();
-
-    // The string16 teardown measures the allocated span (capacity - begin) and
-    // frees the buffer unless it is the two-byte empty-string sentinel.
-    int nChars = mFilePath.mpCapacity - mFilePath.mpBegin;
-    if (nChars > 1 && mFilePath.mpBegin != 0)
-        EAFree(mFilePath.mpBegin);
-
-    mpVtblSecondary = kVtblDbpfDtorSecondary;
-    SetPrimaryVtbl(kVtblDbpfDtorPrimary);
+    Dispose();
 }
 
 // 0x006bd430: not byte-exact; the byte-exact version is the lifted one in match/slices/s006bd430/s006bd430.cpp
@@ -1352,7 +1355,7 @@ struct DbpfCtorView : public DbpfBaseCtor {
 void* DatabasePackedFile::Construct(const wchar_t* path, ICoreAllocator* alloc)
 {
     __assume(this != 0);
-    *(void* volatile*)&mpVtblSecondary = kVtblDbpfRefCount;
+    *(void* volatile*)&static_cast<DbpfRefCountBaseCtor*>(static_cast<void*>(this))->mpVtblSecondary = kVtblDbpfRefCount;
     return new (this) DbpfCtorView(path, alloc);
 }
 

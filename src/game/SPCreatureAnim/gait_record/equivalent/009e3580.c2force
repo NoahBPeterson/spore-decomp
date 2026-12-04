@@ -1,0 +1,5 @@
+# 0x009e3580: c2's choices that make cl 15.00 build retail's bytes from gait_record.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ??0gcmdd@Anim@@QAE@XZ t443 ecx
+scratch ??0gcmdd@Anim@@QAE@XZ t441 eax
+order ??0gcmdd@Anim@@QAE@XZ 0 6 < 8 < 9 < 10 < 11 < 18 < 17 < 22

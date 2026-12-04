@@ -52,3 +52,4 @@
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?CreatePropertyFunc_URL@Style@XHTML@EA@@YAPAVProperty@123@PAVcStackAllocator@Allocator@3@PAXHHHH@Z  008f25f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?SkipDeclaration@CSSParser@Style@XHTML@EA@@QAEXXZ  008f42d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseBoxHeight@CSSParser@Style@XHTML@EA@@QAE_NPAVPropertyList@234@@Z  008f7f20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?SkipBlock@CSSParser@Style@XHTML@EA@@QAEXXZ  008f4320  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

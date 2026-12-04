@@ -536,6 +536,7 @@ struct CSSTokenReader {
     template <class Pred>
     int     SkipToSemicolonOrBrace(const Pred& pred);                         // 0x008f35d0
     bool    SkipUntilWide(const wchar_t* pred);                               // 0x008f3640
+    template <int> bool SkipUntilWide(const wchar_t* pred);                 // 0x008f3640
     void    SkipLine();                                                       // 0x008f36c0
     __declspec(noinline) bool SkipUntilAscii(const char* pred);               // 0x008f3710
     char    SkipWhitespace();                                                 // 0x008f3830
@@ -1825,9 +1826,15 @@ void CSSParser::SkipDeclaration()
 // @ 0x008f4320
 void CSSParser::SkipBlock()
 {
-    mReader.SkipUntilWide(L"}");
-    wchar_t* p = mReader.mpScanPos;
-    if (p < mReader.mpScanEnd && *p == L'}') mReader.mpScanPos = p + 1;
+    CSSTokenReader* r = &mReader;
+    r->SkipUntilWide<0>(L"}");
+    wchar_t* p = r->mpScanPos;
+    _ReadWriteBarrier();
+    if (p < r->mpScanEnd) {
+        wchar_t c = L'}';
+        _ReadWriteBarrier();
+        if (c == *p) r->mpScanPos = p + 1;
+    }
     SkipSpace();
     Advance();
 }
@@ -2323,28 +2330,44 @@ bool CSSParser::ParseProperty(PropertyList* pList)
     return true;
 }
 
+struct ImportURLVector : public eastl::fixed_vector<const wchar_t*, 8, 1> {
+    void DoInsertValue(const wchar_t** pos, const wchar_t* const& val);       // 0x00899480
+    __forceinline bool TryFastPushBack(const wchar_t* val)
+    {
+        if (mpEnd < mpCapacity) {
+            const wchar_t** p = mpEnd;
+            mpEnd = p + 1;
+            if (p) *p = val;
+            return true;
+        }
+        return false;
+    }
+};
+
 // @ 0x008f9220
 bool CSSParser::Parse(Stylesheet* pSheet)
 {
     if (mToken == 0)
         Advance();
     SkipSpace();
-    for (;;) {
-        if (mToken == 0) {
-            ClearStylesheet(pSheet);
-            return true;
-        }
-        if (mToken == 1)
+    while (int tok = mToken) {
+        if (tok == 1)
             return false;
-        if (mToken == TokenAt) {
+        if (tok == TokenAt) {
             mTokenValue.swap(mReader.mMatchText);
             Advance();
             if (mToken != TokenIdent || wcscmp(L"import", mReader.mMatchText.mpBegin) != 0) {
                 ErrorCode(0x23b0024);
                 if ((gTokFlag & 1) == 0) gTokFlag = gTokFlag | 1;
-                mReader.SkipToSemicolonOrBrace();
-                if (mReader.mpScanPos < mReader.mpScanEnd && *mReader.mpScanPos == L';')
-                    mReader.mpScanPos += 1;
+                CSSTokenReader* r = &mReader;
+                r->SkipToSemicolonOrBrace(gTokStart[0]);
+                wchar_t* p = r->mpScanPos;
+                _ReadWriteBarrier();
+                if (p < r->mpScanEnd) {
+                    wchar_t c = L';';
+                    _ReadWriteBarrier();
+                    if (c == *p) r->mpScanPos = p + 1;
+                }
                 while (mToken == TokenWS) {
                     mTokenValue.Empty();
                     Advance();
@@ -2363,47 +2386,71 @@ bool CSSParser::Parse(Stylesheet* pSheet)
                     mTokenValue.swap(mReader.mMatchText);
                     Advance();
                 }
-                const wchar_t* v = TokenValue();
+                const wchar_t* vReg = TokenValue();
+                const wchar_t* v = vReg;
                 while (mToken == TokenWS) {
                     mTokenValue.Empty();
                     Advance();
                 }
+                bool needInsert = false;
+                const wchar_t** insertPos = 0;
                 if (mToken == TokenSemicolon) {
                     mTokenValue.swap(mReader.mMatchText);
                     Advance();
                     SkipSpace();
-                    if (pSheet->mImportURLs.mpEnd < pSheet->mImportURLs.mpCapacity) {
-                        const wchar_t** p = pSheet->mImportURLs.mpEnd;
-                        pSheet->mImportURLs.mpEnd = p + 1;
-                        if (p) *p = v;
+                    ImportURLVector& urls = static_cast<ImportURLVector&>(pSheet->mImportURLs);
+                    insertPos = urls.mpEnd;
+                    if (insertPos < urls.mpCapacity) {
+                        urls.mpEnd = insertPos + 1;
+                        if (insertPos) *insertPos = vReg;
                     } else {
-                        InsertImportURL(pSheet, 0, pSheet->mImportURLs.mpEnd, &v);
+                        needInsert = true;
                     }
                 } else {
                     ErrorCode(0x23b000b);
                     if ((gTokFlag & 1) == 0) gTokFlag = gTokFlag | 1;
-                    mReader.SkipToSemicolonOrBrace();
-                    if (mReader.mpScanPos < mReader.mpScanEnd && *mReader.mpScanPos == L';')
-                        mReader.mpScanPos += 1;
+                    CSSTokenReader* r = &mReader;
+                    r->SkipToSemicolonOrBrace(gTokStart[0]);
+                    wchar_t* p = r->mpScanPos;
+                    _ReadWriteBarrier();
+                    if (p < r->mpScanEnd) {
+                        wchar_t c = L';';
+                        _ReadWriteBarrier();
+                        if (c == *p) r->mpScanPos = p + 1;
+                    }
                     SkipSpace();
                 }
+                if (needInsert)
+                    static_cast<ImportURLVector&>(pSheet->mImportURLs).DoInsertValue(insertPos, v);
             }
         } else {
             void* pSel = ParseSelectorList(pSheet);
             if (pSel == 0) {
                 ErrorCode(0x23b000a);
-                mReader.SkipUntilWide(L"}");
-                if (mReader.mpScanPos < mReader.mpScanEnd && *mReader.mpScanPos == L'}')
-                    mReader.mpScanPos += 1;
+                CSSTokenReader* r = &mReader;
+                r->SkipUntilWide<0>(L"}");
+                wchar_t* p = r->mpScanPos;
+                _ReadWriteBarrier();
+                if (p < r->mpScanEnd) {
+                    wchar_t c = L'}';
+                    _ReadWriteBarrier();
+                    if (c == *p) r->mpScanPos = p + 1;
+                }
                 while (mToken == TokenWS) {
                     mTokenValue.Empty();
                     Advance();
                 }
                 Advance();
             } else if (!ParsePropertyCollection(pSel)) {
-                mReader.SkipUntilWide(L"}");
-                if (mReader.mpScanPos < mReader.mpScanEnd && *mReader.mpScanPos == L'}')
-                    mReader.mpScanPos += 1;
+                CSSTokenReader* r = &mReader;
+                r->SkipUntilWide<0>(L"}");
+                wchar_t* p = r->mpScanPos;
+                _ReadWriteBarrier();
+                if (p < r->mpScanEnd) {
+                    wchar_t c = L'}';
+                    _ReadWriteBarrier();
+                    if (c == *p) r->mpScanPos = p + 1;
+                }
                 while (mToken == TokenWS) {
                     mTokenValue.Empty();
                     Advance();
@@ -2417,6 +2464,8 @@ bool CSSParser::Parse(Stylesheet* pSheet)
             }
         }
     }
+    ClearStylesheet(pSheet);
+    return true;
 }
 
 }  // namespace Style

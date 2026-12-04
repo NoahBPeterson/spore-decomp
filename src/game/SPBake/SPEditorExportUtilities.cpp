@@ -284,13 +284,17 @@ struct ExportVector {
     T* mpEnd;
     T* mpCapacity;
     uint32_t mAllocator[2];
+    template <class U> ExportVector& operator=(const U& x);
     T* erase(T* first, T* last);
     void resize(unsigned int n);
     void resize(unsigned int n, const T& value);
     void reserve(unsigned int n);
     void push_back(const T& value);
     void clear() { erase(this->mpBegin, this->mpEnd); }
+    bool empty() const;                            // 0x00526430
     unsigned int size() const { return (unsigned int)(this->mpEnd - this->mpBegin); }
+    T* begin() { return this->mpBegin; }
+    T* end() { return this->mpEnd; }
     T& operator[](unsigned int i) { return *(this->mpBegin + i); }
 };
 
@@ -458,13 +462,23 @@ struct cMWModelRef {
     operator cRetailMWModel*() const { return mpObject; }
 };
 
+struct cMatrix43;
 struct cModelManagerRetail {
 #define MM_PAD4(n) virtual void mm##n##a(); virtual void mm##n##b(); virtual void mm##n##c(); virtual void mm##n##d();
     MM_PAD4(0) MM_PAD4(1) MM_PAD4(2) MM_PAD4(3) MM_PAD4(4) MM_PAD4(5)
-    MM_PAD4(6) MM_PAD4(7) MM_PAD4(8) MM_PAD4(9) MM_PAD4(10) MM_PAD4(11)
-    MM_PAD4(12) MM_PAD4(13) MM_PAD4(14)
+    MM_PAD4(6) MM_PAD4(7)
+    virtual void mm8a();
+    virtual int GetBoneCount(uint32_t id);                               // +0x84
+    virtual void GetBoneMatrices(uint32_t id, cMatrix43* out, int flags); // +0x88
+    virtual void GetBindMatrices(uint32_t id, cMatrix43* out);           // +0x8c
+    virtual void v90();
+    virtual void GetBoneParents(uint32_t id, int* out);                  // +0x94
+    virtual void mm9c();
+    virtual void mm9d();
+    MM_PAD4(10) MM_PAD4(11) MM_PAD4(12) MM_PAD4(13) MM_PAD4(14)
     virtual void mm60();
     virtual bool GetMeshes(uint32_t modelId, struct MeshDataRefVec& meshes); // slot 61 (+0xf4)
+    virtual bool GetModelInfo(uint32_t id, ExportVector<uint32_t>* models, cSPTransform* xf); // slot 62 (+0xf8)
 #undef MM_PAD4
 };
 
@@ -611,6 +625,7 @@ struct cRetailEditorBlock {
     cPartModelInfo* GetPartModel(int index);       // 0x0043c270
     uint32_t GetPropertyValue(uint32_t id);        // 0x00435c20
     cSPBoundingBox GetBBox(int type, bool a, bool b); // 0x0044ae00
+    void InitNonDeformAnimations();                // 0x00448b10
 
     cBlockResource* GetResource() { return mpResource; }
     cRetailMWModel* GetModel() { return mpModel; }
@@ -628,11 +643,18 @@ struct cRetailEditorBlock {
 struct cRetailSkinPart {
     uint32_t mBase[2];                             // +0x00
     cSkinDataRetail* mpSkinData;                   // +0x08
-    uint32_t mSkinFields[(0xc0 - 0x0c) / 4];       // +0x0c..+0xbf
+    uint32_t mSkinPreMesh[(0x34 - 0x0c) / 4];      // +0x0c..+0x33
+    nSPSkinner::cMesh* mpSkinMesh;                 // +0x34
+    uint32_t mSkinPostMesh[(0x68 - 0x38) / 4];     // +0x38..+0x67
+    eastl::vector<cSPTransform, sp_vector_allocator> mBindPose; // +0x68
+    eastl::vector<nSPSkinner::cVertexWeights, sp_vector_allocator> mSkinWeights; // +0x7c
+    eastl::vector<EA::RectT<float>, sp_vector_allocator> mUVRects; // +0x90
+    uint32_t mSkinPostUV[(0xc0 - 0xa4) / 4];       // +0xa4..+0xbf
     cRetailEditorBlock** mpBlocks;                 // +0xc0
     uint32_t mDrawFields[(0xfc - 0xc4) / 4];       // +0xc4..+0xfb
     SP::cTextureInstance* mpTexture;               // +0xfc
     cSkinDataRetail* GetSkinData() { return mpSkinData; }
+    nSPSkinner::cMesh* GetSkinMesh() { return mpSkinMesh; }
     SP::cTextureInstance* GetTexture() { return mpTexture; }
 };
 
@@ -1446,31 +1468,37 @@ struct cMatrix43 { float m[4][3]; };
 void Matrix43ToMatrix4(const cMatrix43* src, cSPMatrix4* dst); // 0x00732eb0
 cSPMatrix4 Matrix4Mul(const cSPMatrix4& a, const cSPMatrix4& b); // 0x0045daa0
 struct cColladaExport {
-    EasyWString mName;
-    ExportVector<Vec3F> mPositions;
-    ExportVector<Vec3F> mNormals;
-    ExportVector<Vec2Copy> mUVs;
-    ExportVector<Vec3F> mTangents;
-    ExportVector<Vec3F> mBinormals;
-    ExportVector<uint32_t> mPosIndices;
-    ExportVector<uint32_t> mNormalIndices;
-    ExportVector<uint32_t> mUVIndices;
-    ExportVector<Vec4F> mBoneWeights;
+    EasyWString mName;                             // +0x00
+    ExportVector<Vec3F> mPositions;                // +0x10
+    ExportVector<Vec3F> mNormals;                  // +0x24
+    ExportVector<Vec2Copy> mUVs;                   // +0x38
+    ExportVector<Vec3F> mTangents;                 // +0x4c
+    ExportVector<Vec3F> mBinormals;                // +0x60
     struct BoneIdx4 { uint16_t b[4]; };
-    ExportVector<BoneIdx4> mBoneIndices;
-    ExportVector<int> mBoneParents;
-    ExportVector<const char*> mBoneNames;
-    ExportVector<cSPMatrix4> mBindMatrices;
-    ExportVector<cSPMatrix4> mBoneMatrices;
-    void SetRootBoneCount(int n);
-    void Finalize0();
-    void Finalize1();
-    void Write(EA::IO::FileStream* s);
+    ExportVector<BoneIdx4> mBoneIndices;           // +0x74
+    ExportVector<Vec4F> mBoneWeights;              // +0x88
+    ExportVector<uint32_t> mPosIndices;            // +0x9c
+    ExportVector<uint32_t> mNormalIndices;         // +0xb0
+    ExportVector<uint32_t> mUVIndices;             // +0xc4
+    ExportVector<const char*> mBoneNames;          // +0xd8
+    ExportVector<int> mBoneParents;                // +0xec
+    ExportVector<cSPMatrix4> mBindMatrices;        // +0x100
+    char mPad114[0x14];                            // +0x114
+    ExportVector<cSPMatrix4> mBoneMatrices;        // +0x128
+    char mPad13c[0x14];                            // +0x13c
+    cColladaExport();                              // 0x0045b7c0
+    ~cColladaExport();                             // 0x0045b9a0
+    void SetRootBoneCount(int n);                  // 0x0045bc20
+    void Finalize0();                              // 0x0045c0f0
+    void Finalize1();                              // 0x0045bc80
+    bool Write(EA::IO::FileStream* s);             // 0x0045c350
 };
 struct cBakedModel : public SP::cMeshData {
-    cBakedModel(uint32_t key);
+    cBakedModel(uint32_t key);                     // 0x0040f070
+    void AddRef() { _InterlockedIncrement((long*)&mRefCount); }
+    void Release();                                // 0x00404f90
 };
-void ApplyModelTransform(const cSPTransform* xf, cBakedModel* m);
+void ApplyModelTransform(const cSPTransform* xf, cBakedModel* m); // 0x00734d00
 void PrepareModel(SP::cMeshData* m);               // 0x00733ed0
 void CreateClustersAndEdges(SP::cMeshData* m, int flag); // 0x00735470
 SP::cEltArrayRef* FindStream(SP::cMeshData* m, int a, int b, int c, int d); // 0x0071de40
@@ -1478,7 +1506,7 @@ int  FindFormatEntry(SP::cMeshData* m, int section, int elts); // 0x0071e040
 bool FindMeshStreams(SP::cMeshData* model, int meshIndex, int count, int* semantics, int* usageIndex,
                      int* formats, int* outIdx);   // 0x0071e110
 void FindPrimitives(SP::cMeshData* m, eastl::vector<int, sp_vector_allocator>* out, int section, int type, int aux); // 0x0071ee10
-int  FindVertexStream(SP::cMeshData* m, int usage, int a, int b, int c);
+int  FindVertexStream(SP::cMeshData* m, int usage, int a, int b, int c); // 0x0071ddc0
 struct cSpriteRaster {
     uint32_t mHeader[3];
     uint16_t mWidth;                               // +0x0c
@@ -1774,44 +1802,344 @@ void RegisterCreatureModels(int a, unsigned int flags, int c, int d, int e)
     CreatePlaceholderTextures(a, y.raw, x.raw, c, d, e);
 }
 
+struct cUVPair {
+    float x, y;
+    float& operator[](int idx) { return (&x)[idx]; }
+};
+inline int EltSize(const SP::cEltArrayRef* a) { return a->mNumElts; }
+inline float RectWidth(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+inline float RectHeight(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
+struct cNormalVec3 : public Vec3F {
+    cNormalVec3() {}
+    cNormalVec3(const cNormalVec3& o) { x = o.x; y = o.y; z = o.z; }
+};
+cNormalVec3 Vec3_Cross(const cNormalVec3& a, const cNormalVec3& b); // 0x0044e460
+inline cNormalVec3& EltVec3(SP::cEltArrayRef* a, int i) { return *(cNormalVec3*)(a->mData + a->mEltStride * i); }
+inline uint32_t IndexAt(const SP::cIndexArrayRef* ib, int t) {
+    return *(uint32_t*)(ib->mData + ib->mEltStride * t) & kIndexMask[ib->mEltSize];
+}
+inline uint8_t* RowBytePtr(const SP::cEltArrayRef& a, int v) { return (uint8_t*)(a.mData + a.mEltStride * v); }
+inline uint16_t* RowU16Ptr(const SP::cEltArrayRef& a, int v) { return (uint16_t*)(a.mData + a.mEltStride * v); }
+struct Float4 { float v[4]; float& operator[](int k) { return v[k]; } };
+inline Float4& EltFloats(const SP::cEltArrayRef& a, int v) { return *(Float4*)(a.mData + a.mEltStride * v); }
+struct cMat3Init : public Mat3F {
+    cMat3Init();                                   // 0x00402ab0
+    cNormalVec3& operator[](int i) { return ((cNormalVec3*)&xAxis)[i]; }
+};
+struct cMat4Init : public cSPMatrix4 {
+    cMat4Init();                                   // 0x00402ab0
+    cMat4Init& operator=(const cSPMatrix4& o) { *(cSPMatrix4*)this = o; return *this; }
+};
+cSPMatrix4 Matrix4MulExport(const cSPMatrix4& a, const cSPMatrix4& b); // 0x0045daa0
+struct cTransformExport : public cSPTransform {
+    cTransformExport();                            // 0x00409930
+    cMat4Init ToMatrix4() const;                   // 0x006b9440
+    void SetScale(float s) { mScale = s; mModificationCount++; }
+    void SetRotation(const cSPMatrix3& r) { mRotation = r; mFlags |= 2; mModificationCount++; }
+    void SetTranslation(const cSPVector3& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
+};
+struct cU32Val { uint32_t v; operator uint32_t() const { return v; } };
+struct cModelIdVec : public ExportVector<uint32_t> {
+    const cU32Val& operator[](unsigned int i) const { return *(const cU32Val*)(this->mpBegin + i); }
+    cModelIdVec(const AllocTag& a);                // 0x00540470
+    ~cModelIdVec();                                // 0x0041eb80
+};
+struct cBakedModelRef {
+    cBakedModel* mpObject;
+    cBakedModelRef(cBakedModel* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~cBakedModelRef() { if (mpObject) mpObject->Release(); }
+    cBakedModel* get() const { return mpObject; }
+};
+struct cFixedVecMatrix43 {
+    cMatrix43* mpBegin;
+    cMatrix43* mpEnd;
+    cMatrix43* mpCapacity;
+    int mAllocator[3];
+    cMatrix43 mBuffer[64];
+    explicit cFixedVecMatrix43(unsigned int n);    // 0x0041d510
+    void DoFree();                                 // 0x00428130
+    ~cFixedVecMatrix43() { for (cMatrix43* p = mpBegin; p < mpEnd; ++p) {} DoFree(); }
+    cMatrix43& operator[](int n) { return mpBegin[n]; }
+};
+struct cFixedVecInt {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int mAllocator[3];
+    int mBuffer[64];
+    explicit cFixedVecInt(unsigned int n);         // 0x0041d0c0
+    ~cFixedVecInt();                               // 0x004209b0
+    int& operator[](int n) { return mpBegin[n]; }
+};
+
 // @ 0x004629e0
 namespace SP { namespace EditorUtils {
 bool ExportToXMFAndBlocks(SP::cSPEditorModel* model, cRetailSkinPart* data, const wchar_t* dir)
 {
-    if (!model || !data || !data->mpSkinData || !dir)
+    if (!model || !data || !data->GetSkinData() || !dir)
         return false;
-    cSkinBoneEntry* bones = data->mpSkinData->mBones.mpBegin;
-    int nBones = bones ? (int)data->mpSkinData->mBones.size() : 0;
-    if (nBones <= 0 || !bones)
+    cSkinBoneEntry* q = data->GetSkinData()->mBones.mpBegin;
+    int nBones = 0;
+    if (q)
+        nBones = (int)data->GetSkinData()->mBones.size();
+    if (nBones <= 0 || !q)
         return false;
 
-    wchar_t name[260];
-    EA::IO::SplitPath(model->GetCleanFileName(), 0, 0, name, 0, 4);
-    EasyWString path(CtorSprintf(), L"%ls/%ls.dae", dir, name);
+    wchar_t str[260];
+    EA::IO::SplitPath(model->GetCleanFileName(), 0, 0, str, 0, 4);
+    EasyWString vec(CtorSprintf(), L"%ls/%ls.dae", dir, str);
 
+    nSPSkinner::cExportHelper flg;
+    cBlockGeomExporter mat;
     cColladaExport dae;
-    dae.mName.assign(name);
-    dae.mBoneParents.resize(nBones);
-    dae.mBoneNames.resize(nBones);
-    for (int k = 0; k < nBones; k++) {
-        dae.mBoneParents[k] = bones[k].mParent;
-        dae.mBoneNames[k] = kBoneTypeNames[bones[k].mType];
+    ScratchSlots<4>();
+
+    dae.mName.assign(str);
+
+    // skin mesh
+    dae.mPositions = data->GetSkinMesh()->mVertices;
+    dae.mNormals = data->GetSkinMesh()->mNormals;
+    dae.mUVs = data->GetSkinMesh()->mTextureCoordinates;
+    for (unsigned int k = 0, n = dae.mUVs.size(); k < n; k++)
+        dae.mUVs[k][1] = 1.0f - dae.mUVs[k][1];
+
+    dae.mTangents.resize(data->GetSkinMesh()->mTangents_TC.size());
+    ScratchSlots<5>();
+    dae.mBinormals.resize(data->GetSkinMesh()->mTangents_TC.size());
+    ScratchSlots<5>();
+    for (unsigned int k = 0, n = data->GetSkinMesh()->mTangents_TC.size(); k < n; k++) {
+        dae.mTangents[k] = data->GetSkinMesh()->mTangents_TC[k].first;
+        dae.mBinormals[k] = data->GetSkinMesh()->mTangents_TC[k].second;
     }
-    if (nBones > 0 && bones[0].mParent == -1) {
+
+    dae.mPosIndices = data->GetSkinMesh()->mVertexIndices_TV;
+    dae.mNormalIndices = data->GetSkinMesh()->mNormalIndices_TV;
+    dae.mUVIndices = data->GetSkinMesh()->mTextureIndices_TV;
+
+    // skin weights
+    dae.mBoneWeights.resize(data->mSkinWeights.size());
+    ScratchSlots<6>();
+    dae.mBoneIndices.resize(data->mSkinWeights.size());
+    ScratchSlots<4>();
+    nSPSkinner::cVertexWeights* p = data->mSkinWeights.mpBegin;
+    for (unsigned int k = 0, n = data->mSkinWeights.size(); k < n; k++) {
+        dae.mBoneIndices[k].b[0] = p[k].mBones[0];
+        dae.mBoneIndices[k].b[1] = p[k].mBones[1];
+        dae.mBoneIndices[k].b[2] = p[k].mBones[2];
+        dae.mBoneIndices[k].b[3] = p[k].mBones[3];
+        dae.mBoneWeights[k] = p[k].mWeights;
+    }
+
+    // skeleton
+    dae.mBoneParents.resize(nBones);
+    ScratchSlots<2>();
+    dae.mBoneNames.resize(nBones);
+    ScratchSlots<2>();
+    for (int k = 0; k < nBones; k++) {
+        dae.mBoneParents[k] = q[k].mParent;
+        dae.mBoneNames[k] = kBoneTypeNames[q[k].mType];
+    }
+
+    dae.mBindMatrices.clear();
+    ScratchSlots<2>();
+    for (unsigned int k = 0; k < data->mBindPose.size(); k++) {
+        dae.mBindMatrices.push_back(((cTransformExport*)&data->mBindPose[k])->ToMatrix4());
+        ScratchSlots<2>();
+        dae.mBoneMatrices.push_back(((cTransformExport*)&data->mBindPose[k])->ToMatrix4());
+    }
+    dae.mBindMatrices.reserve(nBones);
+    dae.mBoneMatrices.reserve(nBones);
+    ScratchSlots<38>();
+
+    if (nBones > 0 && q[0].mParent == -1) {
         int nRoot = 0;
-        while (nRoot < nBones && bones[nRoot].mType == 5)
+        while (nRoot < nBones && q[nRoot].mType == 5)
             nRoot++;
         if (nRoot > 1)
             dae.SetRootBoneCount(nRoot / 2);
     }
+
+    // rigid block models
+    for (int i = 0; i < nBones; i++) {
+        if (q[i].mPartIndex > 0) {
+            cRetailEditorBlock* v0 = data->mpBlocks[i];
+            cModelManagerRetail* mgr = v0->GetModelManager();
+            uint32_t z = v0->GetModelId();
+            bool bSkinned = false;
+            int s1 = dae.mPositions.size();
+            int b0;
+            int id;
+            id = dae.mNormals.size();
+            b0 = dae.mUVs.size();
+            int m = dae.mBoneParents.size();
+
+            v0->InitNonDeformAnimations();
+            cModelIdVec m2((AllocTag()));
+            cTransformExport xf;
+
+            if (mgr->GetModelInfo(z, &m2, &xf) && !m2.empty()) {
+                int c0;
+                int baked;
+                uint32_t unusedM5 = m2[0];
+                ScratchSlots<1>();
+                cBakedModelRef bones(new ("Editor", 0, 0, 0, 0) cBakedModel(unusedM5));
+                ApplyModelTransform(&xf, bones.get());
+                PrepareModel(bones.get());
+
+                baked = 0;
+                c0 = 0;
+                int f = 0;
+                int unusedM1 = -1;
+                int p = -1;
+                int usages = -1;
+                int n = -1;
+                int s0 = -1;
+                int dst = -1;
+                int mat[4];
+                mat[0] = 1;
+                mat[1] = 2;
+                mat[2] = 8;
+                mat[3] = 3;
+                int arr[4];
+                arr[0] = 3;
+                arr[1] = 3;
+                arr[2] = 2;
+                arr[3] = 3;
+                int num[4];
+                (void)baked; (void)unusedM5; (void)f; (void)unusedM1; (void)p;
+                (void)usages; (void)n; (void)s0; (void)dst;
+
+                if (FindVertexElements(bones.get(), 4, num, mat, 0, arr, 0)) {
+                    SP::cEltArrayRef* idx;
+                    SP::cEltArrayRef* tmp = &bones.get()->mEltArrays[num[0]].mArray;
+                    SP::cEltArrayRef* pos = &bones.get()->mEltArrays[num[1]].mArray;
+                    idx = &bones.get()->mEltArrays[num[2]].mArray;
+                    SP::cEltArrayRef* vec = &bones.get()->mEltArrays[num[3]].mArray;
+
+                    cMat3Init frame;
+                    cUVPair unusedM3;
+                    for (int v = 0; v < EltSize(tmp); v++) {
+                        dae.mPositions.push_back(*(Vec3F*)(tmp->mData + tmp->mEltStride * v));
+                        ScratchSlots<2>();
+
+                        unusedM3 = *(cUVPair*)(idx->mData + idx->mEltStride * v);
+                        if (unusedM3[1] <= 0.0f)
+                            unusedM3[1] += 1.0f;
+                        unusedM3[0] *= RectWidth(data->mUVRects[i]);
+                        unusedM3[1] *= RectHeight(data->mUVRects[i]);
+                        unusedM3[0] += data->mUVRects[i].mLeft;
+                        unusedM3[1] += data->mUVRects[i].mTop;
+                        unusedM3[1] = 1.0f - unusedM3[1];
+                        dae.mUVs.push_back(*(Vec2Copy*)&unusedM3);
+                        ScratchSlots<2>();
+
+                        frame[1] = EltVec3(pos, v);
+                        frame[2] = EltVec3(vec, v);
+                        frame[0] = Vec3_Cross(EltVec3(pos, v), EltVec3(vec, v));
+                        Mat3_Orthonormalize(&frame);
+                        dae.mNormals.push_back(frame[1]);
+                        dae.mTangents.push_back(frame[2]);
+                        dae.mBinormals.push_back(frame[0]);
+                        ScratchSlots<6>();
+                    }
+
+                    int blendIdx = FindVertexStream(bones.get(), 9, -1, 0, 0xe);
+                    int blendWgt = FindVertexStream(bones.get(), 10, -1, 0, 0xe);
+                    if (blendIdx >= 0 && blendWgt >= 0 && mgr->GetBoneCount(z) > 1) {
+                        SP::cMDElementArray* b4 = &bones.get()->mEltArrays[blendIdx];
+                        SP::cMDElementArray* res = &bones.get()->mEltArrays[blendWgt];
+                        Vec4F wgtStream;
+                        wgtStream.x = 1.0f;
+                        wgtStream.y = 0.0f;
+                        wgtStream.z = 0.0f;
+                        wgtStream.w = 0.0f;
+                        cColladaExport::BoneIdx4 b2;
+                        b2.b[0] = (uint16_t)i;
+                        b2.b[1] = (uint16_t)i;
+                        b2.b[2] = (uint16_t)i;
+                        b2.b[3] = (uint16_t)i;
+                        int b = res->mType;
+                        for (int v = 0; v < EltSize(tmp); v++) {
+                            for (int k = 0; k < b; k++) {
+                                if (b4->mType == 7) {
+                                    b2.b[k] = (uint16_t)((int)RowBytePtr(b4->mArray, v)[k] / 3 + m);
+                                } else {
+                                    b2.b[k] = (uint16_t)((int)RowU16Ptr(b4->mArray, v)[k] / 3 + m);
+                                }
+                                (&wgtStream.x)[k] = EltFloats(res->mArray, v)[k];
+                            }
+                            dae.mBoneIndices.push_back(b2);
+                            dae.mBoneWeights.push_back(wgtStream);
+                            ScratchSlots<4>();
+                        }
+                        bSkinned = true;
+                    } else {
+                        cColladaExport::BoneIdx4 c0;
+                        c0.b[0] = (uint16_t)i;
+                        c0.b[1] = (uint16_t)i;
+                        c0.b[2] = (uint16_t)i;
+                        c0.b[3] = (uint16_t)i;
+                        Vec4F d0;
+                        d0.x = 1.0f;
+                        d0.y = 0.0f;
+                        d0.z = 0.0f;
+                        d0.w = 0.0f;
+                        dae.mBoneIndices.resize(dae.mBoneIndices.size() + EltSize(tmp), c0);
+                        ScratchSlots<2>();
+                        dae.mBoneWeights.resize(dae.mBoneWeights.size() + EltSize(tmp), d0);
+                        ScratchSlots<2>();
+                    }
+
+                    SP::cIndexArrayRef* ib = &bones.get()->mSections[0].mVertIndices;
+                    for (int t = 0; t < EltSize(ib); t++) {
+                        dae.mPosIndices.push_back(IndexAt(ib, t) + s1);
+                        dae.mNormalIndices.push_back(IndexAt(ib, t) + id);
+                        dae.mUVIndices.push_back(IndexAt(ib, t) + b0);
+                        ScratchSlots<7>();
+                    }
+                }
+            }
+
+            if (bSkinned) {
+                cTransformExport tan;
+                tan.SetScale(((cRetailCreatureBlock*)q)[i].mScale);
+                tan.SetRotation(((cRetailCreatureBlock*)q)[i].mRotation);
+                tan.SetTranslation(((cRetailCreatureBlock*)q)[i].mTranslation);
+
+                int nModelBones = mgr->GetBoneCount(z);
+                __declspec(align(4)) cFixedVecMatrix43 p(nModelBones);
+                __declspec(align(4)) cFixedVecMatrix43 bindMats(nModelBones);
+                cFixedVecInt r(nModelBones);
+                mgr->GetBoneMatrices(z, p.mpBegin, 0);
+                mgr->GetBindMatrices(z, bindMats.mpBegin);
+                mgr->GetBoneParents(z, r.mpBegin);
+
+                cMat4Init src;
+                cMat4Init helperB;
+                ScratchSlots<6>();
+                for (int j = 0; j < nModelBones; j++) {
+                    Matrix43ToMatrix4(&p[j], &src);
+                    Matrix43ToMatrix4(&bindMats[j], &helperB);
+                    helperB = Matrix4MulExport(Matrix4MulExport(src, helperB), xf.ToMatrix4());
+                    src = Matrix4MulExport(src, xf.ToMatrix4());
+                    dae.mBindMatrices.push_back(src);
+                    dae.mBoneMatrices.push_back(helperB);
+                    dae.mBoneParents.push_back(r[j] != -1 ? r[j] + m : i);
+                    ScratchSlots<6>();
+                }
+            }
+        }
+    }
+
     dae.mBoneNames.resize(dae.mBindMatrices.size(), "internal");
+    ScratchSlots<1>();
     dae.Finalize0();
     dae.Finalize1();
 
-    EA::IO::FileStream stream(path.c_str());
-    stream.Open(2, 2, 1, 0);
-    dae.Write(&stream);
-    stream.Close();
+    EA::IO::FileStream buf(vec.c_str());
+    buf.Open(2, 2, 1, 0);
+    dae.Write(&buf);
+    buf.Close();
     return true;
 }
 }}

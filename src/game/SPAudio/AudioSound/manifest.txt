@@ -33,3 +33,4 @@
 ../src/game/SPAudio/AudioSound.cpp  ?UpdatePropertiesFromPrimitivesImpl@RetailAudioSound@@QAEX_N@Z  00a1cf60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?CommitAllPropertiesImpl@RetailAudioSound@@QAEXXZ  00a1d080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ??1RetailAudioSound@@UAE@XZ  00a1f4d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?RouteImpl@RetailAudioSound@@QAEXIIPAUIRetailAudioPrimitive@@@Z  00a1e1d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
