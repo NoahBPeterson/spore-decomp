@@ -1269,15 +1269,27 @@ Empty16::Empty16()
     self->a = 0; self->b = 0; self->c = 0; self->d = 0;
 }
 
-// @ 0x007aa660
-extern "C" void __fastcall ReleaseJobSlotGroup(JobSlotGroup* self, int dummy)
-{
-    (void)dummy;
-    Release(self->mSlot3);
-    Release(self->mSlot2);
-    if (self->mSlot1) ReleaseJobRef(self->mSlot1);
-    ReleaseAt10(self->mSlot0);
-}
+struct IRefObj { virtual void AddRef(); virtual void Release(); };
+struct VtMember { IRefObj* p; ~VtMember() { if (p) p->Release(); } };
+struct JobRefTarget { int ReleaseRef(); }; // 0x00690120
+struct JobRefMember { void* p; ~JobRefMember() { if (p) ((JobRefTarget*)p)->ReleaseRef(); } };
+struct AtomObj { char pad[0x10]; volatile long rc; };
+struct AtomMember {
+    AtomObj* p;
+    ~AtomMember() {
+        if (p) {
+            volatile long* rc = &p->rc;
+            _InterlockedDecrement(rc);
+            if (_InterlockedExchangeAdd(rc, 0) < 1)
+                _InterlockedIncrement(rc);
+            else
+                _InterlockedExchangeAdd(rc, 0);
+        }
+    }
+};
+struct JobSlotGroupObj { AtomMember m0; JobRefMember m1; VtMember m2; VtMember m3; ~JobSlotGroupObj(); };
+// @ 0x007aa660 ??1JobSlotGroupObj@@QAE@XZ
+JobSlotGroupObj::~JobSlotGroupObj() {}
 
 struct IntHashIter { void* node; void** bucket;
     IntHashIter(void* n, void** b) : node(n), bucket(b) {} };
