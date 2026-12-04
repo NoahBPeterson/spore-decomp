@@ -499,6 +499,8 @@ struct MeshStream {
     uint16_t mFormat;                                           // +0x08
     uint16_t mStride;                                           // +0x0a
     IRefObject* mpOwner;                                        // +0x0c
+    MeshStream(const MeshStream& x) : nCount(x.nCount), mpVerts(x.mpVerts), mFormat(x.mFormat), mStride(x.mStride), mpOwner(x.mpOwner) { if (mpOwner) mpOwner->AddRef(); }
+    ~MeshStream() { if (mpOwner) mpOwner->Release(); }
 };
 struct StreamRecord {
     int mSemantic;                                              // +0x00
@@ -1120,7 +1122,7 @@ double ComputeSplitCost(float* boxA, int nodePtr)
 // @ 0x00729990
 void __cdecl WriteKdTreeNodes(int root, OutBuf* buf)
 {
-    if (buf->mCount == 0)
+    if (buf->mCount <= 0)
         return;
 
     enum { kSlots = 32 };
@@ -1129,59 +1131,51 @@ void __cdecl WriteKdTreeNodes(int root, OutBuf* buf)
     win[0].mFlag = 0;
     win[0].mpDesc = (ChartNode*)root;
 
-    WalkFrame* sp = &win[1];
-    unsigned pending = 1;
-    int offset = 0;
+    unsigned sp = 1;
     int i = 0;
 
     do {
-        --sp;
-        int node = sp->mParent;
-        int flag = sp->mFlag;
-        ChartNode* desc = sp->mpDesc;
-        --pending;
+        WalkFrame f = win[--sp];
+        int node = f.mParent;
+        int flag = f.mFlag;
+        ChartNode* desc = f.mpDesc;
 
         if (i != 0)
             ((int*)buf->mpRec)[3 + (flag + node * 4) * 2] = i;
 
-        OutRec* out = (OutRec*)((char*)buf->mpRec + offset);
+        OutRec* out = (OutRec*)((char*)buf->mpRec + i * 0x20);
         out->mNode = node;
         int idx = desc->mIndex;
         out->mIndex = idx;
         out->mValA = desc->mpA->mSlotHi[idx];
         out->mValB = desc->mpB->mSlotLo[idx];
 
-        ChartNode* eB = desc->mpB;
-        if (eB->mpA == 0) {
-            out->mMarkA = eB->mA24;
-            out->mMarkB = eB->mA20;
+        if (desc->mpB->mpA == 0) {
+            out->mMarkA = desc->mpB->mA24;
+            out->mMarkB = desc->mpB->mA20;
         } else {
-            sp->mpDesc = eB;
-            sp->mParent = i;
-            sp->mFlag = 1;
-            ++pending;
+            win[sp].mParent = i;
+            win[sp].mFlag = 1;
+            win[sp].mpDesc = desc->mpB;
             ++sp;
             out->mMarkA = -1;
             out->mMarkB = -1;
         }
 
-        ChartNode* eA = desc->mpA;
-        if (eA->mpA == 0) {
-            out->mLoA = eA->mA24;
-            out->mLoB = eA->mA20;
+        if (desc->mpA->mpA == 0) {
+            out->mLoA = desc->mpA->mA24;
+            out->mLoB = desc->mpA->mA20;
         } else {
-            sp->mpDesc = eA;
-            sp->mParent = i;
-            sp->mFlag = 0;
-            ++pending;
+            win[sp].mParent = i;
+            win[sp].mFlag = 0;
+            win[sp].mpDesc = desc->mpA;
             ++sp;
             out->mLoA = -1;
             out->mLoB = -1;
         }
 
-        offset += 0x20;
         ++i;
-    } while (pending != 0);
+    } while (sp > 0);
 }
 
 // @ 0x00729ad0
@@ -1277,27 +1271,17 @@ void ComputeMeshBounds(MeshModel* model, Box6* box, float* radius)
     if (idx < 0)
         return;
 
-    MeshStream* entry = &model->mpStreams[idx].entry;
-    int count = entry->nCount;
-    uint16_t stride = entry->mStride;
-    IRefObject* obj = entry->mpOwner;
-    const float* v = entry->mpVerts;
-
-    if (obj != 0)
-        obj->AddRef();
+    MeshStream entry = model->mpStreams[idx].entry;
 
     float len2 = 0.0f;
-    if (count > 0) {
-        const float* p = v + 1;
-        do {
-            if (box != 0)
-                ExpandPoint(*box, p - 1);
-            float d = (p[-1] * p[-1] + p[1] * p[1]) + p[0] * p[0];
-            if (len2 < d)
-                len2 = d;
-            p = (const float*)((const char*)p + stride);
-            --count;
-        } while (count != 0);
+    for (int i = 0; i < entry.nCount; ++i) {
+        const float* p = (const float*)((const char*)entry.mpVerts + i * entry.mStride);
+        if (box != 0)
+            ExpandPoint(*box, p);
+        float z = p[2]; float y = p[1]; float x = p[0];
+        float d = (x * x + z * z) + y * y;
+        if (len2 < d)
+            len2 = d;
     }
 
     if (radius != 0) {
@@ -1306,9 +1290,6 @@ void ComputeMeshBounds(MeshModel* model, Box6* box, float* radius)
         const float* q = (s > *radius) ? &len2 : radius;
         *radius = *q;
     }
-
-    if (obj != 0)
-        obj->Release();
 }
 
 // @ 0x00729de0
