@@ -256,14 +256,6 @@ class RefCountVTemplate_s005b_fb90 {
 };
 }
 namespace EA {
-namespace ResourceMan {
-struct Key_s005b_fb90 {
-  unsigned int mInstance, mType, mGroup;
-  Key_s005b_fb90(unsigned int i, unsigned int t, unsigned int g) : mInstance(i), mType(t), mGroup(g) {}
-};
-}
-}
-namespace EA {
 namespace UTFWin {
 class IWinProc_s005b_fb90;
 }
@@ -369,7 +361,7 @@ class cSPUILayout_s005b_fb90 {
   virtual int Release();
   cSPUILayout_s005b_fb90();
   IWindow_s005b_fb90* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-  bool Init(const EA::ResourceMan::Key_s005b_fb90& key, bool b, uint32_t id);  // 0x008120d0 (cSPUILayout::Init)
+  bool Init(const EA::ResourceMan::Key& key, bool b, uint32_t id);  // 0x008120d0 (cSPUILayout::Init)
   void SetParentWin(IWindow_s005b_fb90* parent, bool b, uint32_t id);  // 0x008121b0 (cSPUILayout::SetParentWin)
   void Shutdown(bool b);  // 0x00811ad0 (cSPUILayout::Shutdown)
   char pad[0x18 - 4];
@@ -647,7 +639,7 @@ namespace SP {
 void cSPEditorNaming_s005b_fb90::Init(cISPEditorNameProvider_s005b_fb90* provider, IWindow_s005b_fb90* parent, uint32_t layoutID, bool allowNameEdit, unsigned int nameType)
 {
   mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout_s005b_fb90();
-  mLayout->Init(EA::ResourceMan::Key_s005b_fb90(layoutID, 0x510a95b, 0x40464100), true, 0x5b598fa);
+  mLayout->Init(EA::ResourceMan::Key(layoutID, 0x510a95b, 0x40464100), true, 0x5b598fa);
   mLayout->SetParentWin(parent, true, 0x5b598fa);
   mAllowNameEdit = allowNameEdit;
   mNameType = allowNameEdit ? nameType : 0;
