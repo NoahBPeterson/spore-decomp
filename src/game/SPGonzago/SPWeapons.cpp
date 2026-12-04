@@ -389,34 +389,23 @@ public:
 public:
     void FUN_00cb5620(u32);   // 0x00cb5620
 };
-class cGameData_s00cb_5620 {
-public:
-    u8    mPad000[0x2c];      // 0x000
-    void* mpSub2c;            // 0x02c
-    u8    mPad030[0x04];      // 0x030
-    u8    mSub34[0xa6];       // 0x034
-    u8    mB_da;              // 0x0da
-    u8    mPad0db[0x41];      // 0x0db
-    u8    mSub11c[0x18];      // 0x11c
-    void* mp134;              // 0x134
-    void* mp138;              // 0x138
-    u8    mPad13c[0x20];      // 0x13c
-    f32   mF15c;              // 0x15c
-    u8    mPad160[0x10];      // 0x160
-    f32   mF170;              // 0x170
-    u8    mPad174[0x04];      // 0x174
-    s64   mQ64;               // 0x178 (quotient + sign)
-    u8    mPad180[0x60];      // 0x180
-    void* mp1e0;              // 0x1e0
-public:
-    void FUN_00cb5670();                          // 0x00cb5670 RemoveOwner
-    void FUN_00cb56f0(void*, s32, f32, f32);      // 0x00cb56f0
+struct cBeamSpatialPart {
+    u8    mPad[0xa6];
+    void  FUN_00c8b2e0();                             // 0x00c8b2e0
+};
+struct cBeamInteractionPart {
+    u8    mPad[0x18];
+    void  FUN_00ac0450();                             // 0x00ac0450
 };
 class cDefaultBeamProjectile {
 public:
     u8    mPad000[0x2c];      // 0x000
     void* mpSub2c;            // 0x02c
-    u8    mPad030[0x104];     // 0x030
+    u8    mPad030[0x04];      // 0x030
+    cBeamSpatialPart mSpatial;    // 0x034
+    u8    mFlagDa;            // 0x0da
+    u8    mPad0db[0x41];      // 0x0db
+    cBeamInteractionPart mInteraction; // 0x11c
     void* mpOwner;            // 0x134
     void* mpTarget;           // 0x138
     f32   mCurX;              // 0x13c
@@ -430,8 +419,7 @@ public:
     u8    mPad16c[0x04];      // 0x16c
     f32   mF170;              // 0x170
     u8    mPad174[0x04];      // 0x174
-    s32   mQ178;              // 0x178
-    s32   mR17c;              // 0x17c
+    s64   mQ178;              // 0x178
     f32   mF180;              // 0x180
     f32   mF184;              // 0x184
     f32   mF188;              // 0x188
@@ -452,6 +440,8 @@ public:
     void FUN_00cb5930(f32*);          // 0x00cb5930 UpdateTargetPosition
     u32  FUN_00cb5980();              // 0x00cb5980
     u32  FUN_00cb5b70();              // 0x00cb5b70 IsHittingPlayer
+    void FUN_00cb5670();              // 0x00cb5670 RemoveOwner
+    void FUN_00cb56f0(void*, s32, f32, f32);      // 0x00cb56f0
 };
 class cDefaultAoEArea {
 public:
@@ -3634,21 +3624,21 @@ void cCommunity::FUN_00cb5620(u32 a1)
 }
 
 // @ 0x00cb5670
-void cGameData_s00cb_5620::FUN_00cb5670()
+void cDefaultBeamProjectile::FUN_00cb5670()
 {
-    void* p = mp134;
+    void* p = mpOwner;
     if (p != 0) {
-        mp134 = 0;
+        mpOwner = 0;
         ((void (__thiscall*)(void*))VT(p)[8 / 4])(p);
     }
-    p = mp1e0;
+    p = mpHit;
     if (p != 0) {
-        mp1e0 = 0;
+        mpHit = 0;
         ((void (__thiscall*)(void*))VT(p)[4 / 4])(p);
     }
-    p = mp138;
+    p = mpTarget;
     if (p != 0) {
-        mp138 = 0;
+        mpTarget = 0;
         ((void (__thiscall*)(void*))VT(p)[0x64 / 4])(p);
     }
     p = mpSub2c;
@@ -3656,26 +3646,26 @@ void cGameData_s00cb_5620::FUN_00cb5670()
         mpSub2c = 0;
         ((void (__thiscall*)(void*))VT(p)[4 / 4])(p);
     }
-    MOPS((u8*)this + 0x34)->FUN_00c8b2e0();
-    MOPS((u8*)this + 0x11c)->FUN_00ac0450();
+    mSpatial.FUN_00c8b2e0();
+    mInteraction.FUN_00ac0450();
 }
 
 // @ 0x00cb56f0
-void cGameData_s00cb_5620::FUN_00cb56f0(void* a1, s32 a2, f32 a3, f32 a4)
+void cDefaultBeamProjectile::FUN_00cb56f0(void* a1, s32 a2, f32 a3, f32 a4)
 {
-    void* old = mp134;
+    void* old = mpOwner;
     if (a1 != old) {
         if (a1 != 0)
             ((void (__thiscall*)(void*))VT(a1)[4 / 4])(a1);
-        mp134 = a1;
+        mpOwner = a1;
         if (old != 0)
             ((void (__thiscall*)(void*))VT(old)[8 / 4])(old);
     }
     if (a2 != 0)
-        mQ64 = 1000 / a2;
+        mQ178 = 1000 / a2;
     mF170 = a3;
     mF15c = a4;
-    mB_da = 0;
+    mFlagDa = 0;
 }
 
 // @ 0x00cb5770
