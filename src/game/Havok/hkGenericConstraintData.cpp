@@ -8,6 +8,7 @@ extern "C" char g_14a1808[];
 extern "C" char g_14a181c[];
 
 #include "game/types.h"
+#include "hkVector4.h"
 #include <stddef.h>
 #include <math.h>
 #include <new>
@@ -39,7 +40,6 @@ class hkArray_s0108_8960 { public:
         m_capacityAndFlags = (int)(((unsigned)m_capacityAndFlags & 0xc0000000u) | 0x80000000u);
     }
 };
-class hkVector4_s0108_8960 { public: float x, y, z, w; };
 class hkReferencedObject_s0108_8960 { public:
     uint16_t m_memSizeAndFlags;
     uint16_t m_referenceCount;
@@ -67,7 +67,7 @@ class hkBool_s0108_8960 { public: uint8_t b; };
 struct hkConstraintInfo { int m_maxSizeOfJacobians, m_sizeOfJacobians, m_sizeOfSchemas, m_numSolverResults; };
 class hkGenericConstraintDataScheme { public:
     hkConstraintInfo m_info;                 // +0x00
-    hkArray_s0108_8960<hkVector4_s0108_8960> m_data;               // +0x10
+    hkArray_s0108_8960<hkVector4> m_data;               // +0x10
     hkArray_s0108_8960<int> m_commands;                 // +0x1c
     void* m_modifiers[3];                    // +0x28
     void* m_motors[3];                       // +0x34
