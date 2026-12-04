@@ -15,11 +15,11 @@ extern void FormatFloat(double v, char* dst, unsigned size, const wchar_t* fmt);
 #include <new>
 #include <intrin.h>
 #include "cSPUILayout.h"
+#include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/RenderContext.h"
 using EA::Variant;
 
 // ---- items of slice s00827bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Key { unsigned int a, b, c; };
 struct RectF { float x0, y0, x1, y1; };
 struct Pt { float x, y; Pt() {} Pt(const Pt& o) : x(o.x), y(o.y) {} };
 struct Rect2 { Pt a, b; };
@@ -212,19 +212,7 @@ struct WinProcBase {
 WinMgr* WindowManager();                         // 0x0067caa0
 Rect2* FUN_00808370(Rect2* out, UIObj* w, int flag);   // 0x00808370 (cdecl)
 typedef UIObj IWindow;
-class cSPUILayout_s0082_7bf0 { public:
-  cSPUILayout_s0082_7bf0();                              // 0x00810000
-  ~cSPUILayout_s0082_7bf0();                             // 0x00811fe0
-  void Shutdown(int);                         // 0x00811ad0 (callee pops)
-  bool IsVisible() const;                     // 0x00810070
-  bool Init(const Key* k, bool b, unsigned u);   // 0x008120d0
-  void* FindWindowByID(int id, int flag);     // 0x008105b0 __thiscall (callee pops)
-  struct ObjVec { UIObj** mpBegin; UIObj** mpEnd; };
-  ObjVec* GetObjects();                       // 0x008100c0
-  void* mpVtbl;               // +0x0
-  int mRefCount;              // +0x4
-  void* mpObject;             // +0x8
-};
+
 extern void (*g_TimerFunc)(unsigned __int64*);   // 0x013cc2b8 (QueryPerformanceCounter)
 extern float g_PropDefaultValue;                 // 0x015d1168 (default "value" variant)
 struct Stopwatch {
@@ -296,8 +284,7 @@ virtual int rc3();
   int mRefCount;              // +0x8
 };
 struct CPL : WinProcBase, RefCountBase {
-  cSPUILayout_s0082_7bf0 mLayout;        // +0xc
-  char pad18[0xc];            // +0x18 .. +0x23
+  cSPUILayout mLayout;        // +0xc
   int mKey24;                 // +0x24
   int mKey28;                 // +0x28
   ElemVec mProperties;        // +0x2c
@@ -529,15 +516,15 @@ bool CPL::Init()
 {
   if (!mbInitialized) {
     mTime = 1.0e30f;
-    Key k = {(unsigned)mKey24, 0x510a95b, (unsigned)mKey28};
-    mbInitialized = mLayout.Init(&k, false, 0x5b598fa);
+    EA::ResourceMan::Key k((unsigned)mKey24, 0x510a95b, (unsigned)mKey28);
+    mbInitialized = mLayout.Init(k, false, 0x5b598fa);
     if (mbInitialized) {
       IWindow* w = (IWindow*)mLayout.FindWindowByID(mRootWinId, 1);
       if (!w) {
-        cSPUILayout_s0082_7bf0::ObjVec* objs = mLayout.GetObjects();
-        int n = (int)(objs->mpEnd - objs->mpBegin);
+        const eastl::vector<EA::COM::IUnknown32*, eastl::sp_vector_allocator>& objs = mLayout.GetObjects();
+        int n = (int)objs.size();
         for (int i = 0; i < n; ++i) {
-          IWindow* c = (IWindow*)objs->mpBegin[i]->Cast(0xeeee8218);
+          IWindow* c = (IWindow*)objs.mpBegin[i]->AsInterface((EA::COM::InterfaceId)0xeeee8218);
           if (c) {
             mRootWinId = c->GetId();
             w = c;
