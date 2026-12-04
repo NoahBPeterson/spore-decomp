@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_154df80[];
+extern "C" char sCoreAlloc[];  // 0x0154df80
 
 #include "game/types.h"
 #include <windows.h>
@@ -54,7 +54,7 @@ void* GetDefaultAllocatorX()
             g_0154df8c = 0;
             g_0154df90 = 0;
         }
-        g_01668eac = (void*)g_154df80;
+        g_01668eac = (void*)sCoreAlloc;
     }
     return g_01668eac;
 }

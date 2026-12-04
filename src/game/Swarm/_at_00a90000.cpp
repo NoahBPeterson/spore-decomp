@@ -1500,7 +1500,7 @@ extern "C" bool FUN_00a79f60(void* a1, float dt, void* a3, const float* a4, cons
 typedef unsigned int uint32;
 struct cMetaParticle;
 struct cMetaParticlesEffect_s00a9_dc00;
-extern uint32 g_1679034;   // 0x01679034  timestep flag mask A
+extern uint32 kTimestepFlags;   // 0x01679034  timestep flag mask A
 extern uint32 g_1679038;   // 0x01679038  timestep flag mask B
 struct cMetaParticle {
     char pad[0x28];
@@ -4061,7 +4061,7 @@ bool cMetaParticlesEffect_s00a9_dc00::UpdateParticle(cMetaParticle* p, float dt)
 
     // Cheap integrator while the description has no active timestep flags and the step is short.
     if ((*(uint32*)(desc + 0xc) & g_1679038) == 0 &&
-        (*(uint32*)(desc + 8) & g_1679034) == 0 &&
+        (*(uint32*)(desc + 8) & kTimestepFlags) == 0 &&
         !(*(float*)(desc + 0x168) * dt > 0.05f))
         return UpdateParticleCheap(p, dt);
     return UpdateParticleFull(p, dt);

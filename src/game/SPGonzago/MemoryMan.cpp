@@ -645,7 +645,7 @@ struct cOnlineTab {
 };
 extern "C" __declspec(dllimport) int __stdcall HeapFree(void*, unsigned long, void*);
 extern char __cdecl cdecl_f935ad0(void*);
-extern char* g_16c8b40;
+extern char* gpSharedData;  // 0x016c8b40
 // ---- items of slice s00f46560 end
 
 // @ 0x005fe4b0
@@ -1181,15 +1181,15 @@ namespace EA {
 namespace Allocator {
 void ShutdownSharedAllocator()
 {
-    char* p = g_16c8b40;
+    char* p = gpSharedData;
     if (p) {
         char ok = cdecl_f935ad0(p);
-        p = g_16c8b40;
+        p = gpSharedData;
         if (ok && p) {
             ((Method*)(p + 0x18))->M();
             HeapFree(GetProcessHeap(), 0, p);
         }
-        g_16c8b40 = 0;
+        gpSharedData = 0;
     }
 }
 }

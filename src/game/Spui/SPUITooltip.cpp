@@ -19,7 +19,7 @@ extern float g_164f46c;          // 0x164f46c
 extern float g_164f47c;          // 0x164f47c
 extern float g_13fdcf4;          // 0x13fdcf4
 extern float g_13fdcf8;          // 0x13fdcf8
-extern char  g_1548560;          // 0x1548560
+extern char  sTooltipProperties;          // 0x01548560
 extern "C" float FUN_00805080(void);   // SPUIHelpers::GetElapsedSeconds
 extern "C" void  FUN_00805ea0(void);   // SPUIHelpers::GetMainWindowArea
 extern "C" void  FUN_006237d0(void);   // eastl copy_impl
@@ -37,7 +37,7 @@ extern float g_164f46c;          // 0x164f46c
 extern float g_164f47c;          // 0x164f47c
 extern float g_13fdcf4;          // 0x13fdcf4
 extern float g_13fdcf8;          // 0x13fdcf8
-extern char  g_1548560;          // 0x1548560
+extern char  sTooltipProperties;          // 0x01548560
 extern "C" float FUN_00805080(void);   // SPUIHelpers::GetElapsedSeconds
 extern "C" void  FUN_00805ea0(void);   // SPUIHelpers::GetMainWindowArea
 extern "C" void  FUN_006237d0(void);   // eastl copy_impl
@@ -355,7 +355,7 @@ bool TooltipManager::LoadProps()
     if (void* p = props) { props = 0; ((VFv)VT(p)[4 / 4])(p); }
     char c = ((PropListSource*)pm)->GetPropertyList(0x5c770db7, &props);
     if (c)
-        ((void (__thiscall*)(void*, void*))FUN_006237d0)(&g_1548560, props);
+        ((void (__thiscall*)(void*, void*))FUN_006237d0)(&sTooltipProperties, props);
     return true;
 }
 

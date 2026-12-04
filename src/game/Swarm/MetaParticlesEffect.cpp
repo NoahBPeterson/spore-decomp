@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1679034[];
+extern "C" char kTimestepFlags[];  // 0x01679034
 
 #include "../include/game/types.h"
 #include <intrin.h>
@@ -13,11 +13,11 @@ struct TwoInts { int a, b; };
 // ---- items of slice s01300280 end
 
 // @ 0x0130fcc0
-void init_1679034()
+void InitTimestepFlags()
 {
     TwoInts s;
     s.b = 0;
     _ReadWriteBarrier();
     s.a = 0x2903000;
-    *(TwoInts*)g_1679034 = s;
+    *(TwoInts*)kTimestepFlags = s;
 }
