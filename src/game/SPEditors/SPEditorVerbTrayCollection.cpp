@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPEditorVerbTrayCollection.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/ResourceMan/Key.h"
 #include "game/types.h"
 #include "SP/cSPEditorVerbTrayCollection.h"
 #include "eastl/allocator.h"
@@ -19,23 +20,18 @@ struct rbtree_node_base_s005e_8470 {
   char mColor;
 };
 }
-namespace EA {
-namespace ResourceMan {
-struct Key_s005e_8470 { uint32_t instance, type, group; };
-}
-}
 namespace SP {
 class cSPVerbTrayCollection_s005e_8470 {
  public:
-  void InitTrays(EA::ResourceMan::Key_s005e_8470 key, int a, int b);  // 0x00605f90
-  void FUN_00605980(int a, EA::ResourceMan::Key_s005e_8470 key, int b, int c, int d);
+  void InitTrays(EA::ResourceMan::Key key, int a, int b);  // 0x00605f90
+  void FUN_00605980(int a, EA::ResourceMan::Key key, int b, int c, int d);
 };
 }
 namespace SP {
 class cSPEditorVerbTrayCollection_s005e_8470 : public cSPVerbTrayCollection_s005e_8470 {
  public:
-  void Init(EA::ResourceMan::Key_s005e_8470 key, int a, int b);
-  void FUN_005e8940(int a, EA::ResourceMan::Key_s005e_8470 key, int b, int c, int d);
+  void Init(EA::ResourceMan::Key key, int a, int b);
+  void FUN_005e8940(int a, EA::ResourceMan::Key key, int b, int c, int d);
   void LayoutCollection();  // 0x005e89f0 (SP::cSPEditorVerbTrayCollection::LayoutCollection)
   char pad00[0x28];
   char mCompare[4];                   // +0x28 (mWindowsToVerbTrays)
@@ -51,12 +47,12 @@ class cSPEditorVerbTrayCollection_s005e_8470 : public cSPVerbTrayCollection_s005
 
 // @ 0x005e8940
 namespace SP {
-void cSPEditorVerbTrayCollection_s005e_8470::FUN_005e8940(int a, EA::ResourceMan::Key_s005e_8470 key, int b, int c, int d)
+void cSPEditorVerbTrayCollection_s005e_8470::FUN_005e8940(int a, EA::ResourceMan::Key key, int b, int c, int d)
 { FUN_00605980(a, key, b, c, d); }
 }  // namespace SP
 
 // @ 0x005e8980
 namespace SP {
-void cSPEditorVerbTrayCollection_s005e_8470::Init(EA::ResourceMan::Key_s005e_8470 key, int a, int b)
+void cSPEditorVerbTrayCollection_s005e_8470::Init(EA::ResourceMan::Key key, int a, int b)
 { InitTrays(key, a, b); }
 }  // namespace SP

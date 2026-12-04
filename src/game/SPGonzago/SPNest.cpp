@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPNest.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/ResourceMan/Key.h"
 #include "game/types.h"
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1471ba0[];
@@ -870,14 +871,6 @@ struct Base00_s00c6_a270 : Base00a_s00c6_a270, Base00b_s00c6_a270 {
     char pad08[0x34 - 8];
     Base00_s00c6_a270();  // 0x00b18660
 };
-struct ResourceKey_s00c6_a270 {
-    unsigned int mInstanceID;
-    unsigned int mTypeID;
-    unsigned int mGroupID;
-
-    ResourceKey_s00c6_a270(unsigned int instance, unsigned int type, unsigned int group)
-        : mInstanceID(instance), mTypeID(type), mGroupID(group) {}
-};
 struct Base34_s00c6_a270 {
     virtual void v00();
     char pad38[0x88 - 0x38];
@@ -885,7 +878,7 @@ struct Base34_s00c6_a270 {
     char pad8c[0xa5 - 0x8c];
     bool ma5;              // +0xa5
     char pada6[0xc4 - 0xa6];
-    ResourceKey_s00c6_a270 mKey;  // +0xc4
+    EA::ResourceMan::Key mKey;  // +0xc4
     char padd0[0x108 - 0xd0];
     Base34_s00c6_a270();  // 0x00c89630 (leaves mKey to the derived class)
 };
@@ -1246,7 +1239,7 @@ Object_s00c6_a270::Object_s00c6_a270()
 : m1e8(0), m1ec(true), m1f0(10000), m220(1.0f)
 {
     m88 = 5;
-    mKey = ResourceKey_s00c6_a270(0xa76cd528, 0, 0);
+    mKey = EA::ResourceMan::Key(0xa76cd528, 0, 0);
     ma5 = false;
 }
 

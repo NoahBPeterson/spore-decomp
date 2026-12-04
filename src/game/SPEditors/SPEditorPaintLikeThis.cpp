@@ -37,14 +37,6 @@
 // ---- items of slice s005bfb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
 namespace EA {
-namespace ResourceMan {
-struct Key_s005b_fb90 {
-  unsigned int mInstance, mType, mGroup;
-  Key_s005b_fb90(unsigned int i, unsigned int t, unsigned int g) : mInstance(i), mType(t), mGroup(g) {}
-};
-}
-}
-namespace EA {
 namespace UTFWin {
 class IWinProc_s005b_fb90;
 }
@@ -89,17 +81,17 @@ class IWinProc_s005b_fb90 {
 using EA::UTFWin::IWindow_s005b_fb90;
 namespace SP {
 namespace SPUIHelpers {
-void SetWindowImage(IWindow_s005b_fb90* window, const EA::ResourceMan::Key_s005b_fb90* key, int flags);
+void SetWindowImage(IWindow_s005b_fb90* window, const EA::ResourceMan::Key* key, int flags);
 }
 }
 namespace SP {
 class cSPEditorPaintLikeThis_s005b_fb90 {
  public:
   char pad00[0x94];
-  EA::ResourceMan::Key_s005b_fb90 mDefaultKey;  // +0x94
+  EA::ResourceMan::Key mDefaultKey;  // +0x94
   char padA0[0xb4 - 0xa0];
   IWindow_s005b_fb90* mWinRoot;                 // +0xb4
-  void SetImage(EA::ResourceMan::Key_s005b_fb90 key);  // 0x005c0ba0 (SP::cSPEditorPaintLikeThis::SetImage)
+  void SetImage(EA::ResourceMan::Key key);  // 0x005c0ba0 (SP::cSPEditorPaintLikeThis::SetImage)
 };
 }
 // ---- items of slice s005bfb90 end
@@ -534,7 +526,7 @@ struct cPaintMessage : public BehaviorMessage {
 
 // @ 0x005c0ba0
 namespace SP {
-void cSPEditorPaintLikeThis_s005b_fb90::SetImage(EA::ResourceMan::Key_s005b_fb90 key)
+void cSPEditorPaintLikeThis_s005b_fb90::SetImage(EA::ResourceMan::Key key)
 {
   key.mType = 0x2f7d0004;
   if (key.mInstance == 0)

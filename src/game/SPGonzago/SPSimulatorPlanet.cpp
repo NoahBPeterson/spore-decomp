@@ -1666,8 +1666,7 @@ struct Vector3 {
     bool operator!=(const Vector3& v) const { return x != v.x || y != v.y || z != v.z; }
 };
 extern const Vector3 kZeroVector;                                  // 0x016db418
-struct ResourceKey_s00ff_6a50 { uint32_t instanceID, typeID, groupID; };
-extern const ResourceKey_s00ff_6a50 kPlayerColorKey;                          // 0x01572b54
+extern const EA::ResourceMan::Key kPlayerColorKey;                          // 0x01572b54
 struct string16 {
     char16* mpBegin;
     char16* mpEnd;
@@ -1731,7 +1730,7 @@ struct cOrnamentData {                   // 0x34
     Quaternion mOrientation;             // +0c
     float mHealthPoints;                 // +1c
     int mDamageState;                    // +20
-    ResourceKey_s00ff_6a50 mModelKey;               // +24
+    EA::ResourceMan::Key mModelKey;               // +24
     uint32_t mClassId;                   // +30
 };
 struct cVehicleData {                    // 0x14
@@ -1767,13 +1766,13 @@ struct cCityData {
     void RestoreCityWalls(int size, int planetType);            // 0x00ff1da0
 };
 struct cCivData {
-    sp_vector<ResourceKey_s00ff_6a50> mModelKeys;   // +00
+    sp_vector<EA::ResourceMan::Key> mModelKeys;   // +00
     int GetPoliticalID();                // 0x00ff0420
     int GetColorID();                    // 0x006c0200
     float GetWealth();                   // 0x00fd9410
     const sp_vector<cVehicleData*>& GetVehicles();  // 0x00830a50
     const sp_vector<cCityData*>& GetCities();       // 0x005c65e0
-    const ResourceKey_s00ff_6a50& GetResourceKey(const cBuildingData* data);  // 0x00ff0cd0
+    const EA::ResourceMan::Key& GetResourceKey(const cBuildingData* data);  // 0x00ff0cd0
     void LoadModelKeys(void* dst);       // 0x00ff3540
     void DefaultModelKeys(void* dst);    // 0x00ff3190
 };
@@ -1816,7 +1815,7 @@ virtual void _v84();
 virtual void _v88();
 virtual void _v8c();
     virtual void _v90();
-    virtual void SetModelKey(const ResourceKey_s00ff_6a50& key);        // 94
+    virtual void SetModelKey(const EA::ResourceMan::Key& key);        // 94
 };
 class cGameData {
 public:
@@ -1962,7 +1961,7 @@ public:
     uint32_t pad38[(0x5d0 - 0x38) / 4];
     uint32_t mBehavior;                                      // +5d0
 
-    void Init(int locomotion, int purpose, ResourceKey_s00ff_6a50 key);  // 0x00ca6630
+    void Init(int locomotion, int purpose, EA::ResourceMan::Key key);  // 0x00ca6630
     void SetVehicleData(cVehicleData* data);                 // 0x00a110b0
     void SetCivData(cCivData* data);                         // 0x00c9eae0
     void SetJustEyeCandy(bool b);                            // 0x00c9ecb0
@@ -1979,12 +1978,12 @@ struct cCivilization_s00ff_6a50 {
 
     void Init(int politicalID, bool isPlayer, int colorID, int a);  // 0x00bf8170
     void SetWealth(float w, int a);      // 0x00befd80
-    void SetColor(const ResourceKey_s00ff_6a50* key);                   // 0x00bef8f0
+    void SetColor(const EA::ResourceMan::Key* key);                   // 0x00bef8f0
     void SetTribeData(void* data);       // 0x00bebdd0
     void AddCity(cCity_s00ff_6a50* city);           // 0x00bf4370
     const sp_vector<cCity_s00ff_6a50*>* GetCities();  // 0x00bef6c0
     void AddVehicle(cVehicle* v);        // 0x00bf5630
-    const ResourceKey_s00ff_6a50& GetModelTypeKey(uint32_t id);         // 0x00bf9770
+    const EA::ResourceMan::Key& GetModelTypeKey(uint32_t id);         // 0x00bf9770
 };
 struct cGameNounManager_s00ff_6a50 {
     cCivilization_s00ff_6a50* GetCivilization(int politicalID);         // 0x00b25f40
@@ -2039,7 +2038,7 @@ IBehaviorManager* BehaviorManager();                         // 0x00b3d260
 int GetPlayerEmpireID();                                     // 0x01021090
 cPlanet* GetActivePlanet_s00ff_6a50();                                  // 0x01021260
 cLocaleManager* LocaleManager();                             // 0x004010a0
-const ResourceKey_s00ff_6a50* GetColorKey(int colorID);                 // 0x00b6f0c0
+const EA::ResourceMan::Key* GetColorKey(int colorID);                 // 0x00b6f0c0
 cCity_s00ff_6a50* CreateCity(const Vector3* pos, const char16* name);   // 0x00bd9d70
 void GetCityLimits(int maxSize, int* a, int* b, int* c, int* d, int* e);  // 0x00ff5330
 int GetTurretCount(int maxSize);                             // 0x00ff53f0
@@ -2651,7 +2650,7 @@ void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
     if (civilization == 0)
         return;
 
-    uint32_t instance = civ->mModelKeys.mpBegin->instanceID;
+    uint32_t instance = civ->mModelKeys.mpBegin->mInstance;
     if (instance != 0 && instance != 0xffffffff)
         civ->LoadModelKeys(&civilization->mModelKeys);
     else
@@ -2746,7 +2745,7 @@ void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
                     cOrnamentData* od = &data->mOrnaments[j];
                     cOrnament* ornament = (cOrnament*)NounManager_s00ff_6a50()->CreateNoun(od->mClassId);
                     if (ornament) {
-                        ornament->SetModel(0x2ae5ba7, civ->GetPoliticalID(), od->mModelKey.instanceID);
+                        ornament->SetModel(0x2ae5ba7, civ->GetPoliticalID(), od->mModelKey.mInstance);
                         ornament->mSpatial.SetPosition(od->mPosition);
                         ornament->mSpatial.SetOrientation(od->mOrientation);
                         city->AddOrnament(ornament);

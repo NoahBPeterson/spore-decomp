@@ -17,12 +17,6 @@
 // ---- items of slice s005dbd20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cSPColorRGB_s005d_bd20 { float r, g, b; };
 struct cSPColorRGBA_s005d_bd20 { float r, g, b, a; };
-namespace EA {
-namespace ResourceMan {
-struct Key_s005d_bd20 { uint32_t mInstance, mType, mGroup; };
-}
-}
-using EA::ResourceMan::Key_s005d_bd20;
 namespace App {
 class Property {
 public:
@@ -53,7 +47,7 @@ namespace SP {
 bool GetPropertyAsColorRGBA(App::PropertyList* pList, uint32_t propertyID, cSPColorRGBA_s005d_bd20* pValue);   // 0x006A1200
 }
 namespace SP {
-bool GetPropertyAsKey(App::PropertyList* pList, uint32_t propertyID, Key_s005d_bd20* pValue);                 // 0x006A1250
+bool GetPropertyAsKey(App::PropertyList* pList, uint32_t propertyID, EA::ResourceMan::Key* pValue);                 // 0x006A1250
 }
 namespace SP {
 inline bool GetPropertyAsFloat(App::PropertyList* pList, uint32_t propertyID, float& value)
@@ -81,13 +75,13 @@ public:
     cSPColorRGBA_s005d_bd20 mVertebraTorsoSelectedColor; // +0x30
     cSPColorRGBA_s005d_bd20 mVertebraHighlightColor;     // +0x40
     cSPColorRGBA_s005d_bd20 mVertebraUnselectedColor;    // +0x50
-    Key_s005d_bd20 mRotationBallHandleTuningKey;         // +0x60
-    Key_s005d_bd20 mDeformHandleTuningKey;               // +0x6c
-    Key_s005d_bd20 mBallConnectorHandleTuningKey;        // +0x78
-    Key_s005d_bd20 mUnknownKey84;                        // +0x84
-    Key_s005d_bd20 mRotationRingHandleTuningKey;         // +0x90
-    Key_s005d_bd20 mUnknownKey9C;                        // +0x9c
-    Key_s005d_bd20 mUnknownKeyA8;                        // +0xa8
+    EA::ResourceMan::Key mRotationBallHandleTuningKey;         // +0x60
+    EA::ResourceMan::Key mDeformHandleTuningKey;               // +0x6c
+    EA::ResourceMan::Key mBallConnectorHandleTuningKey;        // +0x78
+    EA::ResourceMan::Key mUnknownKey84;                        // +0x84
+    EA::ResourceMan::Key mRotationRingHandleTuningKey;         // +0x90
+    EA::ResourceMan::Key mUnknownKey9C;                        // +0x9c
+    EA::ResourceMan::Key mUnknownKeyA8;                        // +0xa8
     float mVertebraFadeTime;                  // +0xb4
 };
 }

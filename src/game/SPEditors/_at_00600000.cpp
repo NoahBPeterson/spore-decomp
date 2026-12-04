@@ -608,15 +608,10 @@ class cString_s0060_a720 {
   char pad[0x14];
 };
 }
-struct ResourceKey_s0060_a720 {
-  uint32_t instanceID;
-  uint32_t typeID;
-  uint32_t groupID;
-};
 class cSPUILayout_s0060_a720 {
  public:
   cSPUILayout_s0060_a720();                                                        // 0x00810000
-  bool Init(const ResourceKey_s0060_a720* pKey, int, uint32_t);                   // 0x008120d0
+  bool Init(const EA::ResourceMan::Key* pKey, int, uint32_t);                   // 0x008120d0
   UTFWin::IWindow* FindWindowByID(uint32_t controlID, int bRecursive);  // 0x008105b0
   void Shutdown(int);                                                   // 0x00811ad0
   ~cSPUILayout_s0060_a720();                                                       // 0x00811fe0
@@ -846,15 +841,10 @@ class IMessageServer_s0060_b730 {
 namespace SP {
 IMessageServer_s0060_b730* MessageServer_s0060_b730();           // 0x0067dcc0
 }
-struct ResourceKey_s0060_b730 {
-  uint32_t instanceID;
-  uint32_t typeID;
-  uint32_t groupID;
-};
 class cSPUILayout_s0060_b730 {
  public:
   cSPUILayout_s0060_b730();                                                        // 0x00810000
-  bool Init(const ResourceKey_s0060_b730* pKey, int, uint32_t);                   // 0x008120d0
+  bool Init(const EA::ResourceMan::Key* pKey, int, uint32_t);                   // 0x008120d0
   UTFWin::IWindow* FindWindowByID(uint32_t controlID, int bRecursive);  // 0x008105b0
   void Shutdown(int);                                                   // 0x00811ad0
   ~cSPUILayout_s0060_b730();                                                       // 0x00811fe0
@@ -1254,10 +1244,10 @@ EA::Thread::AutoFutex::~AutoFutex()
 namespace UI {
 bool cDBCheckDialog::Init()
 {
-  ResourceKey_s0060_a720 key;
-  key.instanceID = 0x4b0ac091;
-  key.typeID = 0x510a95b;
-  key.groupID = 0x40464100;
+  EA::ResourceMan::Key key;
+  key.mInstance = 0x4b0ac091;
+  key.mType = 0x510a95b;
+  key.mGroup = 0x40464100;
   if (mLayout.Init(&key, 1, 0x5b598f7)) {
     UTFWin::IWindow* const pWindow = mLayout.FindWindowByID(0x431e538, 1);
     if (pWindow) {
@@ -1408,10 +1398,10 @@ bool DBCheck::HandleMessage(uint32_t messageID, void* pData)
 namespace UI {
 bool cInsertDiscDialog::Init()
 {
-  ResourceKey_s0060_a720 key;
-  key.instanceID = 0x5b9f6852;
-  key.typeID = 0x510a95b;
-  key.groupID = 0x40464100;
+  EA::ResourceMan::Key key;
+  key.mInstance = 0x5b9f6852;
+  key.mType = 0x510a95b;
+  key.mGroup = 0x40464100;
   if (mLayout.Init(&key, 1, 0x5b598f7)) {
     UTFWin::IWindow* const pText = mLayout.FindWindowByID(0x7f869a8, 1);
     if (pText) SPUIHelpers::AutoSizeWindowForText(pText, 1, 0);

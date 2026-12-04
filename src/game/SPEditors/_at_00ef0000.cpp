@@ -1402,7 +1402,6 @@ extern const uint32_t kViewMessages[3];                           // 0x0148b43c
 extern uint8_t g_allocTag13f6b3c;                       // 0x013f6b3c
 extern uint32_t g_dw15ace34;                            // 0x015ace34
 extern const uint32_t g_textGroups[];                   // 0x0148b39c
-struct Key_s00ef_5dd0 { uint32_t instanceID, typeID, groupID; };
 template <class T> struct ARef {
     T* mp;
     __forceinline ARef& operator=(T* p)
@@ -1500,7 +1499,7 @@ virtual void vec();
 };
 class cSPUILayout_s00ef_5dd0 { public:
     IWindow_s00ef_5dd0* FindWindowByID(uint32_t id, int recursive);           // 0x008105b0
-    bool Init(const Key_s00ef_5dd0& key, bool a, uint32_t b);                 // 0x008120d0
+    bool Init(const EA::ResourceMan::Key& key, bool a, uint32_t b);                 // 0x008120d0
     bool SetParentWin(IWindow_s00ef_5dd0* parent, bool a, uint32_t b);        // 0x008121b0
     void SetReloadCallback(void (*cb)(void*, void*, bool), void* ctx);  // 0x00810090
 };
@@ -1511,7 +1510,7 @@ virtual void a08();
 virtual void a0c();
 virtual void a10();
     virtual void a14();
-    virtual Key_s00ef_5dd0 GetImageKey();                          // +0x18
+    virtual EA::ResourceMan::Key GetImageKey();                          // +0x18
 virtual void a1c();
 virtual void a20();
 virtual void a24();
@@ -1521,7 +1520,7 @@ virtual void a30();
 virtual void a34();
 virtual void a38();
 virtual void a3c();
-    virtual const Key_s00ef_5dd0* GetKey();                        // +0x40
+    virtual const EA::ResourceMan::Key* GetKey();                        // +0x40
 virtual void a44();
 virtual void a48();
 virtual void a4c();
@@ -1556,7 +1555,7 @@ struct cAssetData_s00ef_5dd0 : IAssetData_s00ef_5dd0, IObject_s00ef_5dd0 {
 };
 struct cAssetMetadata_s00ef_5dd0 : IRefCounted {
     uint32_t pad04[5];
-    Key_s00ef_5dd0* GetAssetKeyPtr();                              // 0x005507a0: &this->mAssetKey (+0x18)
+    EA::ResourceMan::Key* GetAssetKeyPtr();                              // 0x005507a0: &this->mAssetKey (+0x18)
 };
 struct cAssetSummary : IRefCounted {                    // type 0xe742574a
     uint32_t pad04[0x19];
@@ -1566,7 +1565,7 @@ struct IResourceManager {
 virtual void v00();
 virtual void v04();
 virtual void v08();
-    virtual bool GetResource(const Key_s00ef_5dd0* key, IResource** out, int a, int b, int c, int d);   // +0x0c
+    virtual bool GetResource(const EA::ResourceMan::Key* key, IResource** out, int a, int b, int c, int d);   // +0x0c
 };
 namespace EA {
 namespace ResourceMan {
@@ -1680,8 +1679,8 @@ struct cSPEditorVerbIconTray_s00ef_5dd0 {
     void SetCaption(const wchar_t* text);   // 0x00ef5da0
 };
 extern cSPEditorVerbIconTray_s00ef_5dd0* gAdventureTray;                     // 0x015ee298
-int __cdecl AdventurePointsFor(const Key_s00ef_5dd0* k);                     // 0x00eed8c0
-int __cdecl IsAssetUnlocked(const Key_s00ef_5dd0* k);                        // 0x00552300
+int __cdecl AdventurePointsFor(const EA::ResourceMan::Key* k);                     // 0x00eed8c0
+int __cdecl IsAssetUnlocked(const EA::ResourceMan::Key* k);                        // 0x00552300
 struct PrimaryBase { virtual void p00(); };
 struct Primary : PrimaryBase, IMessageListener {                  // the large asset view proper
     void ClearSelection();                                        // 0x00ef5dd0
@@ -5573,10 +5572,10 @@ void cLargeAssetView::ClearSelection()
                 (*(void (__thiscall**)(void*))((char*)*(void**)pOld + 8))(pOld);
         }
 
-        Key_s00ef_5dd0 k;
-        k.instanceID = 0x6c0fbd13;
-        k.typeID = 0x0510a95b;
-        k.groupID = g_dw15ace34;
+        EA::ResourceMan::Key k;
+        k.mInstance = 0x6c0fbd13;
+        k.mType = 0x0510a95b;
+        k.mGroup = g_dw15ace34;
         ((cSPUILayout_s00ef_5dd0*)mp30)->Init(k, true, 0x5b598fa);
 
         void* pEmbed = &mEmbed;
@@ -5936,15 +5935,15 @@ bool AssetView::SetAsset(IRefCounted* a1, cAssetData_s00ef_5dd0* asset, uint32_t
     if (mAsset) {
         data = (cAssetData_s00ef_5dd0*)mAsset->Cast(0x13d55dc8);
         if (data) {
-            const Key_s00ef_5dd0* k = mAsset->GetKey();
+            const EA::ResourceMan::Key* k = mAsset->GetKey();
             ARef<IResource> ref;
             ref.mp = 0;
             IResourceManager* mgr = EA::ResourceMan::GetManager();
             ref.Reset();
-            Key_s00ef_5dd0 key;
-            key.instanceID = k->instanceID;
-            key.typeID = 0x30bdee3;
-            key.groupID = k->groupID;
+            EA::ResourceMan::Key key;
+            key.mInstance = k->mInstance;
+            key.mType = 0x30bdee3;
+            key.mGroup = k->mGroup;
             if (mgr->GetResource(&key, &ref.mp, 0, 0, 0, 0)) {
                 cAssetMetadata_s00ef_5dd0* md = ref ? (cAssetMetadata_s00ef_5dd0*)ref->Cast(0x30bdee3) : 0;
                 mMetadata = md;
@@ -6019,9 +6018,9 @@ bool AssetView::SetAsset(IRefCounted* a1, cAssetData_s00ef_5dd0* asset, uint32_t
     }
 
     if (mMetadata) {
-        const Key_s00ef_5dd0* k = mMetadata->GetAssetKeyPtr();
-        mKeyLo = k->instanceID;
-        mKeyHi = k->typeID;
+        const EA::ResourceMan::Key* k = mMetadata->GetAssetKeyPtr();
+        mKeyLo = k->mInstance;
+        mKeyHi = k->mType;
     }
 
     if (mWinHide)
@@ -6059,11 +6058,11 @@ bool AssetView::SetAsset(IRefCounted* a1, cAssetData_s00ef_5dd0* asset, uint32_t
                 if (mSummary) {
                     int v = *(int*)((char*)(cAssetSummary*)mSummary + off);
                     if (v == 1 || v == 0) {
-                        Key_s00ef_5dd0 img = mAsset->GetImageKey();
-                        Key_s00ef_5dd0 k2;
-                        k2.instanceID = img.instanceID;
-                        k2.typeID = img.typeID;
-                        k2.groupID = (img.groupID & 0xffffff00) | ((i + 1) & 0xff);
+                        EA::ResourceMan::Key img = mAsset->GetImageKey();
+                        EA::ResourceMan::Key k2;
+                        k2.mInstance = img.mInstance;
+                        k2.mType = img.mType;
+                        k2.mGroup = (img.mGroup & 0xffffff00) | ((i + 1) & 0xff);
                         if (!EA::ResourceMan::GetManager()->GetResource(&k2, 0, 0, 0, 0, 0)) {
                             AssetQueue_s00ef_5dd0()->GetAssetFeedEx(mKeyLo, mKeyHi);
                             mFlag9f = 1;

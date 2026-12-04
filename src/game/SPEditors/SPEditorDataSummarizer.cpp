@@ -239,14 +239,6 @@ struct DeclareParam_s0055_80e0 {
 };
 }
 }
-struct ResourceKey_s0055_80e0 {
-    uint32_t mInstanceID;
-    uint32_t mTypeID;
-    uint32_t mGroupID;
-    ResourceKey_s0055_80e0() : mInstanceID(0), mTypeID(0), mGroupID(0) {}
-    ResourceKey_s0055_80e0(uint32_t instance, uint32_t type, uint32_t group)
-        : mInstanceID(instance), mTypeID(type), mGroupID(group) {}
-};
 namespace EA {
 namespace IO {
 struct IStream_s0055_80e0;
@@ -257,7 +249,7 @@ struct IPFRecord {
     virtual int AddRef();
     virtual int Release();
     virtual void v3();
-    virtual ResourceKey_s0055_80e0& GetKey();
+    virtual EA::ResourceMan::Key& GetKey();
     virtual void v5();
     virtual EA::IO::IStream_s0055_80e0* GetStream();
 };
@@ -298,7 +290,7 @@ struct DatabasePackedFile_s0055_80e0 {
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
     virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
     virtual void v0c();
-    virtual bool OpenRecord(const ResourceKey_s0055_80e0& key, IPFRecord** ppRecord, int accessFlags, int a, int b, int c);  // 0x008da3d0 (DatabasePackedFile::OpenRecord)
+    virtual bool OpenRecord(const EA::ResourceMan::Key& key, IPFRecord** ppRecord, int accessFlags, int a, int b, int c);  // 0x008da3d0 (DatabasePackedFile::OpenRecord)
     virtual void v0e();
     virtual bool CloseRecord(IPFRecord* pRecord);  // 0x008d9a10 (DatabasePackedFile::CloseRecord)
 };
@@ -307,13 +299,13 @@ namespace SP {
 }
 struct IResourceManager {
     virtual void v00(); virtual void v01(); virtual void v02();
-    virtual bool GetResource(const ResourceKey_s0055_80e0& key, SP::ResourceObject** ppResource, int a, int b, int c, int d);
+    virtual bool GetResource(const EA::ResourceMan::Key& key, SP::ResourceObject** ppResource, int a, int b, int c, int d);
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
     virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
     virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
     virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
     virtual void v14(); virtual void v15();
-    virtual DatabasePackedFile_s0055_80e0* FindDatabase(const ResourceKey_s0055_80e0& key);
+    virtual DatabasePackedFile_s0055_80e0* FindDatabase(const EA::ResourceMan::Key& key);
 };
 namespace EA {
 namespace ResourceMan {
@@ -329,10 +321,10 @@ struct ResourceObject {
 namespace SP {
 struct cResourceBase_s0055_80e0 : public ResourceObject {
     int mnRefCount;
-    ResourceKey_s0055_80e0 mKey;
+    EA::ResourceMan::Key mKey;
     cResourceBase_s0055_80e0();
     void* AsInterface(uint32_t iid);  // 0x006abe20 (SP::cResourceBase::AsInterface)
-    void SetResourceKey(const ResourceKey_s0055_80e0& key) { mKey = key; }
+    void SetResourceKey(const EA::ResourceMan::Key& key) { mKey = key; }
 };
 }
 namespace SP {
@@ -386,7 +378,7 @@ using namespace FunctionalMatch;
 namespace SP {
 class cContentValidationSummarizer_s0055_80e0 {
 public:
-    bool ExtractParameters(const ResourceKey_s0055_80e0& key, eastl::vector_s0055_80e0<DeclareParam_s0055_80e0, eastl::sp_vector_allocator_s0055_80e0>& params);
+    bool ExtractParameters(const EA::ResourceMan::Key& key, eastl::vector_s0055_80e0<DeclareParam_s0055_80e0, eastl::sp_vector_allocator_s0055_80e0>& params);
 };
 }
 
@@ -513,7 +505,7 @@ uint32_t cContentValidationSummarizer::GetResType(int arg)
 
 // @ 0x005582a0
 namespace SP {
-bool cContentValidationSummarizer_s0055_80e0::ExtractParameters(const ResourceKey_s0055_80e0& key, eastl::vector_s0055_80e0<DeclareParam_s0055_80e0, eastl::sp_vector_allocator_s0055_80e0>& params)
+bool cContentValidationSummarizer_s0055_80e0::ExtractParameters(const EA::ResourceMan::Key& key, eastl::vector_s0055_80e0<DeclareParam_s0055_80e0, eastl::sp_vector_allocator_s0055_80e0>& params)
 {
     IntrusivePtr<cSummaryData> spSummary;
     IResourceManager* pResMngr = EA::ResourceMan::GetManager();
@@ -530,8 +522,8 @@ bool cContentValidationSummarizer_s0055_80e0::ExtractParameters(const ResourceKe
     bool isCellModel = FUN_004f3d60(categoryHash, kCategoryCell);
 
     if (creatureModel) {
-        ResourceKey_s0055_80e0 summaryKey = pCreation->mKey;
-        summaryKey.mTypeID = 0x30bdee3;
+        EA::ResourceMan::Key summaryKey = pCreation->mKey;
+        summaryKey.mType = 0x30bdee3;
         ResourceObjectPtr pSummaryResource(0);
         if (EA::ResourceMan::GetManager()->GetResource(summaryKey, pSummaryResource.AsPPTypeParam(), 0, 0, 0, 0)) {
             cSummaryRecord* pRecord = resource_cast<cSummaryRecord>(pSummaryResource);

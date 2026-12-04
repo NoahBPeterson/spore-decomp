@@ -588,7 +588,6 @@ extern "C" char  __cdecl CreateTempFile(wchar_t* name, int a, const wchar_t* fmt
 typedef unsigned int   uint32;
 typedef unsigned short uint16;
 extern "C" char  __cdecl IO_File_Remove_s008d_c1a0(const wchar_t* path);                // 0x931fd0
-struct Key_s008d_c1a0 { uint32 mInstance; uint32 mType; uint32 mGroup; };   // 0xc
 struct IAllocator {
     virtual void a0();                          // +0x00
     virtual void a1();                          // +0x04
@@ -713,8 +712,8 @@ struct PFRecordRead {
     char  ReadSpan(void* dst, unsigned pos, unsigned len); // 0x8dc3f0
     void* GetBuffer();                           // 0x8dc5e0
     void  IStreamDestroy();                      // 0x8dca00
-    PFRecordRead(const PFRecordRead& src, const Key_s008d_c1a0& key, DatabasePackedFile_s008d_c1a0* parent); // 0x8dcc80
-    PFRecordRead(const PFRecordInfo& info, const Key_s008d_c1a0& key, DatabasePackedFile_s008d_c1a0* parent); // 0x8dcdc0
+    PFRecordRead(const PFRecordRead& src, const EA::ResourceMan::Key& key, DatabasePackedFile_s008d_c1a0* parent); // 0x8dcc80
+    PFRecordRead(const PFRecordInfo& info, const EA::ResourceMan::Key& key, DatabasePackedFile_s008d_c1a0* parent); // 0x8dcdc0
     void* operator new(unsigned n, void* p) { return p; }
     void* Destroy(unsigned flags);               // 0x8dcd70
 };
@@ -725,7 +724,7 @@ struct PFRecordWrite {
     char  WriteRecordToParent(void* data, unsigned size);  // 0x8dc890
     void  IStreamDestroy();                      // 0x8dcbf0
     bool  IStreamAddRef();                       // 0x8dcc50
-    PFRecordWrite(unsigned access, unsigned size, const Key_s008d_c1a0& key, DatabasePackedFile_s008d_c1a0* parent); // 0x8dcea0
+    PFRecordWrite(unsigned access, unsigned size, const EA::ResourceMan::Key& key, DatabasePackedFile_s008d_c1a0* parent); // 0x8dcea0
 };
 struct PFRecordReadIstream {
     unsigned   GetAccessFlags();                 // 0x8dc370

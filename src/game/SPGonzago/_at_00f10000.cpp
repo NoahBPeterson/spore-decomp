@@ -1118,7 +1118,6 @@ struct Variant_s00f1_6580
     void Set(int type, int flags, const void* data, int elemSize, int count);  // EA::Variant::Set 0x0093dd80
 };  // namespace EA
 }
-struct ResourceKey_s00f1_6580 { uint32_t mInstance, mType, mGroup; };
 struct Property
 {
     uint32_t       pad_00[0x12 / 4];
@@ -1172,8 +1171,8 @@ Achievements::Controller* AchievementsController();                // 0x00675250
 namespace SP {
 class cPollinator_s00f1_6580
 { public:
-    void UpdateProperty2(uint32_t id, const ResourceKey_s00f1_6580* key, EA::Variant_s00f1_6580* v);                 // 0x0060d920
-    void UpdatePropertyInt(uint32_t id, const ResourceKey_s00f1_6580* key, uint32_t a, uint32_t b);       // 0x0060e600
+    void UpdateProperty2(uint32_t id, const EA::ResourceMan::Key* key, EA::Variant_s00f1_6580* v);                 // 0x0060d920
+    void UpdatePropertyInt(uint32_t id, const EA::ResourceMan::Key* key, uint32_t a, uint32_t b);       // 0x0060e600
 };
 }
 namespace SP {
@@ -1252,7 +1251,7 @@ struct cScenarioData                      // g_ScenarioManager->+0x74 (name gues
 {
     uint32_t pad_000[0x10 / 4];
     struct cScenarioResource* mpResource;      // +0x10
-    const ResourceKey_s00f1_6580* GetKey();               // 0x00f3bcb0 (return &mpResource->+0x130)
+    const EA::ResourceMan::Key* GetKey();               // 0x00f3bcb0 (return &mpResource->+0x130)
 };
 struct cScenarioResource { uint32_t pad_000[2]; uint32_t mHeader[1]; };   // +0x08 passed below
 struct cScenarioManager { uint32_t pad_000[0x74 / 4]; cScenarioData* mpData; };
@@ -1261,8 +1260,8 @@ void RecordPlayedAdventure(App::PropertyList* list_s00f1_6580, const uint32_t* h
 int  FindFirstGE(int points);                                                  // 0x00eec540
 int  AddToIntProperty(App::PropertyList* list_s00f1_6580, uint32_t id, int delta);        // 0x005bf470
 void SaveCollectableItems(App::PropertyList* list_s00f1_6580, Simulator::cCollectableItems* items);    // 0x005bf610
-bool SaveEditorPropertyList(const ResourceKey_s00f1_6580* key, App::PropertyList* list_s00f1_6580, int flags, void* db);  // 0x005bf120
-void GetAdventureName(const ResourceKey_s00f1_6580* key, eastl::string16_s00f1_6580* out);           // 0x00eed920
+bool SaveEditorPropertyList(const EA::ResourceMan::Key* key, App::PropertyList* list_s00f1_6580, int flags, void* db);  // 0x005bf120
+void GetAdventureName(const EA::ResourceMan::Key* key, eastl::string16_s00f1_6580* out);           // 0x00eed920
 inline int GetIntProperty(App::PropertyList* list_s00f1_6580, uint32_t id)
 {
     int value = 0;
@@ -5436,7 +5435,7 @@ void cScenarioResultsRecorder::RecordResults(bool finished)
                                 : eastl::intrusive_ptr<Simulator::cCollectableItems>()).get();
     SaveCollectableItems(mpPlayerProps, items);
 
-    const ResourceKey_s00f1_6580* key = g_ScenarioManager->mpData->GetKey();
+    const EA::ResourceMan::Key* key = g_ScenarioManager->mpData->GetKey();
     SaveEditorPropertyList(key, mpPlayerProps, 0, 0);
     SP::GetPollinator()->UpdatePropertyInt(0xd9d7edf2, key, (uint32_t)stats.data(), stats.size());
 

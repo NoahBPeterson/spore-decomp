@@ -15,6 +15,7 @@ extern "C" char g_147ffe0[];
 extern "C" char g_147ffd0[];
 extern "C" char g_147ffc8[];
 
+#include "EA/ResourceMan/Key.h"
 #include "game/types.h"
 #include "SP/cGameData.h"
 #include "SP/cSPMission.h"
@@ -2350,9 +2351,6 @@ virtual void s44();
     virtual void s48();
     virtual void SetValue(int index, uint32_t value);               // 0x4c
 };
-struct ResourceKey_s00e1_6a70 {
-    uint32_t instanceID, typeID, groupID;
-};
 class cMissionLog {
 public:
     void  GetTitle(string16* out);        // 0x00f1b9b0
@@ -2404,8 +2402,8 @@ virtual void v24();
 virtual void v28(int on);
 virtual void v2c(int on);
 };
-void FillIconResource(ResourceKey_s00e1_6a70* out, int icon);                      // 0x00edcac0
-void SetWindowImageResource(IWindow_s00e1_6a70* w, ResourceKey_s00e1_6a70* key, int flags);   // 0x00807cb0
+void FillIconResource(EA::ResourceMan::Key* out, int icon);                      // 0x00edcac0
+void SetWindowImageResource(IWindow_s00e1_6a70* w, EA::ResourceMan::Key* key, int flags);   // 0x00807cb0
 class cMissionPanel : public cUIPanelVtbl {
 public:
     uint8_t   pad04[0x10 - 0x04];  // +0x04 .. +0x0f
@@ -4255,7 +4253,7 @@ void cMissionPanel::FUN_00e16a70(bool bSkipList)
                     iconWin->SetFlag(1, notNew);
                     iconWin->SetFlag(0x10, !noPlayers);
                     if (notNew) {
-                        ResourceKey_s00e1_6a70 key;
+                        EA::ResourceMan::Key key;
                         FillIconResource(&key, log->GetEntryIcon(i));
                         SetWindowImageResource(iconWin, &key, 0);
                     }

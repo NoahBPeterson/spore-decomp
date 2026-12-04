@@ -17,6 +17,8 @@ extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memc
 #include <wchar.h>
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
+#include "EA/ResourceMan/Key.h"
+using EA::ResourceMan::Key;
 #pragma intrinsic(_InterlockedExchange)
 
 // ---- items of slice s00999110 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -26,7 +28,6 @@ extern "C" void  operator_delete(void*) throw();   // 0x00f47380
 extern "C" void* operator_new(unsigned int, const char*, int, int, const char*, int);   // 0x00f473a0
 #define VF(o, off, sig) ((sig)(*(void***)(o))[(off) / 4])
 extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memcpy thunk, returns dst
-struct Key { uint mInstance; uint mType; uint mGroup; };
 namespace EA { namespace Allocator {
 class StackAllocator_s0092_8b00 {
 public:
@@ -65,7 +66,6 @@ struct ResourceBase {
   Key mKey;                  // +0x08
   ResourceBase() {
     _InterlockedExchange(&mRefCount, 0);
-    mKey.mInstance = 0; mKey.mType = 0; mKey.mGroup = 0;
   }
 };
 struct IntrusiveNode {

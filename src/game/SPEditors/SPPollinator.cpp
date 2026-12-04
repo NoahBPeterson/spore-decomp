@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPPollinator.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/ResourceMan/Key.h"
 #include "game/types.h"
 #include "EA/Internet/HTTPMultipartRelatedPostBodyStream.h"
 #include "EA/Messaging/IHandler.h"
@@ -745,7 +746,6 @@ struct cPollinator_s0061_08a0 {
 // ---- items of slice s00612270 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned __int64 u64;
 void __cdecl operator delete[](void* p);  // 0x00f47380
-struct ResourceKey_s0061_2270 { uint32_t a, b, c; };
 struct ITx {
     virtual int v0();
     virtual int AddRef();
@@ -803,7 +803,7 @@ namespace Pollen {
 class cAssetDirectory_s0061_2270 { public:
     void Flush();  // 0x0054efb0
     u64 GetLastRefreshTime(uint32_t key);                         // 0x0054e9a0 (ret 4, edx:eax)
-    bool GetServerId(const ResourceKey_s0061_2270* pKey, u64* pId, bool b);  // 0x0054e530 (ret 0xc)
+    bool GetServerId(const EA::ResourceMan::Key* pKey, u64* pId, bool b);  // 0x0054e530 (ret 0xc)
 };  // namespace Pollen
 }
 }
@@ -861,9 +861,9 @@ inline void CVec::push_back(const Constraint_s0061_2270& v) {
 }
 namespace SP {
 struct KeyVec {
-    ResourceKey_s0061_2270* mpBegin;
-    ResourceKey_s0061_2270* mpEnd;
-    ResourceKey_s0061_2270* mpCapacity;
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
     KeyVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~KeyVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
     size_t size() const { return (size_t)(mpEnd - mpBegin); }
@@ -1353,9 +1353,6 @@ namespace Thread {
 void ThreadSleep(const ThreadTime& t);                           // 0x00921df0
 }
 }
-struct ResourceKey_s0061_1860 {
-    uint32_t instanceID, typeID, groupID;
-};
 struct cIntVariant : EA::Variant_s0061_1860 {
     cIntVariant() { mFlags = 2; mTypeId = 9; }
     cIntVariant& operator=(const EA::Variant_s0061_1860& x) { EA::Variant_s0061_1860::operator=(x); return *this; }
@@ -1423,14 +1420,14 @@ struct KeySetInsertResult { void* node; bool second; };
 }
 namespace SP {
 struct KeySet {
-    KeySetInsertResult insert(const ResourceKey_s0061_1860& key);           // 0x0060ebc0
+    KeySetInsertResult insert(const EA::ResourceMan::Key& key);           // 0x0060ebc0
 };
 }
 namespace SP {
 struct cUploadRequest {
-    ResourceKey_s0061_1860 mKey;
+    EA::ResourceMan::Key mKey;
     bool mbA, mbB;
-    cUploadRequest(const ResourceKey_s0061_1860& key, bool a, bool b);      // 0x0060ccc0
+    cUploadRequest(const EA::ResourceMan::Key& key, bool a, bool b);      // 0x0060ccc0
 };
 }
 namespace SP {
@@ -1473,7 +1470,7 @@ namespace Pollen {
 struct cSnapshotUploadTransaction_s0061_1860 : cITransaction_s0061_1860 {                              // 0x54 bytes
     uint32_t mData[0x54 / 4];
     static void* operator new(size_t n);                         // 0x00615a90
-    cSnapshotUploadTransaction_s0061_1860(const ResourceKey_s0061_1860& key, const char* a, const char* b, const char* c, const char* d);  // 0x00619250
+    cSnapshotUploadTransaction_s0061_1860(const EA::ResourceMan::Key& key, const char* a, const char* b, const char* c, const char* d);  // 0x00619250
 };
 }
 }
@@ -1492,7 +1489,7 @@ struct cYouTubeVideoUploadTransaction_s0061_1860 : cITransaction_s0061_1860 {   
     uint32_t mData[0x74 / 4];
     static void* operator new(size_t n);                         // 0x00615b20
     cYouTubeVideoUploadTransaction_s0061_1860(const char* a, const char* b, const char* c, const char* d,
-                                   const char* e, ResourceKey_s0061_1860 key, uint32_t f);  // 0x00619390
+                                   const char* e, EA::ResourceMan::Key key, uint32_t f);  // 0x00619390
 };
 }
 }
@@ -1601,7 +1598,7 @@ struct cPollinator_s0061_1860 {
     void SetEnabledState(uint32_t state);                        // 0x0060cec0
     void HandleTransactionResult(void* pResult);                 // 0x006111c0
     void CancelTransactions(uint32_t id);                        // 0x00611170
-    void HandlePollinateRequest(const ResourceKey_s0061_1860& key, bool a, bool b);  // 0x0060ee90
+    void HandlePollinateRequest(const EA::ResourceMan::Key& key, bool a, bool b);  // 0x0060ee90
     void ProcessTransactionQueue();                              // 0x00610140
     bool HandleMessage(uint32_t messageID, void* pMessage);  // 0x00611860 (SP::cPollinator::HandleMessage)
 };
@@ -1611,7 +1608,7 @@ struct cAssetIDMessage { uint32_t mLow, mHigh; };
 }
 namespace SP {
 struct cSnapshotUploadMessage {
-    ResourceKey_s0061_1860 mKey;
+    EA::ResourceMan::Key mKey;
     eastl::string mA, mB, mC, mD;                                // +0x0c, +0x1c, +0x2c, +0x3c
 };
 }
@@ -1624,7 +1621,7 @@ struct cYouTubeAuthMessage {
 namespace SP {
 struct cYouTubeUploadMessage {
     eastl::string mA, mB, mC, mD, mE;                            // +0x00 .. +0x40
-    ResourceKey_s0061_1860 mKey;                                            // +0x50
+    EA::ResourceMan::Key mKey;                                            // +0x50
     uint32_t mF;                                                 // +0x5c
 };
 }
@@ -2616,7 +2613,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
         if (mbPollinationEnabled && !mbShutdownInProgress) {
             bool bA = messageID == 0x73e46f6;
             bool bB = messageID == 0x611a3f72;
-            ResourceKey_s0061_1860 key = *(ResourceKey_s0061_1860*)pMessage;
+            EA::ResourceMan::Key key = *(EA::ResourceMan::Key*)pMessage;
             if (mPollinateRequests.insert(key).second) {
                 if (mnNextAssetID == 0xffffffffffffffffULL)
                     mUploadQueue.push_back(cUploadRequest(key, bA, bB));

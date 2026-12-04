@@ -95,10 +95,6 @@ class RefCountVTemplate_s005b_fb90 {
 
 namespace EA {
 namespace ResourceMan {
-struct Key_s005b_fb90 {
-  unsigned int mInstance, mType, mGroup;
-  Key_s005b_fb90(unsigned int i, unsigned int t, unsigned int g) : mInstance(i), mType(t), mGroup(g) {}
-};
 }  // namespace ResourceMan
 }  // namespace EA
 
@@ -219,7 +215,7 @@ class cSPUILayout_s005b_fb90 {
   virtual int Release();
   cSPUILayout_s005b_fb90();
   IWindow_s005b_fb90* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-  bool Init(const EA::ResourceMan::Key_s005b_fb90& key, bool b, uint32_t id);  // 0x008120d0 (cSPUILayout::Init)
+  bool Init(const EA::ResourceMan::Key& key, bool b, uint32_t id);  // 0x008120d0 (cSPUILayout::Init)
   void SetParentWin(IWindow_s005b_fb90* parent, bool b, uint32_t id);  // 0x008121b0 (cSPUILayout::SetParentWin)
   void Shutdown(bool b);  // 0x00811ad0 (cSPUILayout::Shutdown)
   char pad[0x18 - 4];
@@ -288,7 +284,7 @@ void cSPEditorPageControls_s005b_fb90::Init(IWindow_s005b_fb90* parent, cSPPalet
 {
   if (parent && categoryUI) {
     mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout_s005b_fb90();
-    mLayout->Init(EA::ResourceMan::Key_s005b_fb90(kLayoutKeyInstance, kLayoutKeyType, kLayoutKeyGroup), true, kLayoutParentID);
+    mLayout->Init(EA::ResourceMan::Key(kLayoutKeyInstance, kLayoutKeyType, kLayoutKeyGroup), true, kLayoutParentID);
     mLayout->SetParentWin(parent, true, kLayoutParentID);
     mWinRoot = mLayout->FindWindowByID(kWinRootID, true);
     if (mWinRoot)

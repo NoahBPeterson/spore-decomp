@@ -257,17 +257,10 @@ class IUnknown32_s005c_6340 {
 }
 namespace EA {
 namespace ResourceMan {
-struct Key_s005c_6340 {
-  unsigned int mInstance, mType, mGroup;
-};
-}
-}
-namespace EA {
-namespace ResourceMan {
 class IResourceFilter {
  public:
   virtual ~IResourceFilter() {}
-  virtual bool IsValid(const Key_s005c_6340& key);
+  virtual bool IsValid(const EA::ResourceMan::Key& key);
 };
 }
 }
@@ -277,7 +270,7 @@ class StandardFileFilter : public IResourceFilter {
  public:
   StandardFileFilter(uint32_t instanceID, uint32_t groupID, uint32_t typeID, uint32_t subtypeID)
       : mInstanceID(instanceID), mGroupID(groupID), mTypeID(typeID), mSubtypeID(subtypeID) {}
-  virtual bool IsValid(const Key_s005c_6340& key);
+  virtual bool IsValid(const EA::ResourceMan::Key& key);
   uint32_t mInstanceID;
   uint32_t mGroupID;
   uint32_t mTypeID;
@@ -286,7 +279,6 @@ class StandardFileFilter : public IResourceFilter {
 }
 }
 using EA::AutoRefCount_s005c_6340;
-using EA::ResourceMan::Key_s005c_6340;
 namespace eastl {
 template <typename T, int kAllocatorWords = 2>
 class sp_vector {
@@ -314,7 +306,7 @@ namespace ResourceMan {
 class IResourceManager {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
-  virtual int GetResourceKeyList(eastl::sp_vector<Key_s005c_6340>* keys, IResourceFilter* filter, int flags);  // +0x38
+  virtual int GetResourceKeyList(eastl::sp_vector<EA::ResourceMan::Key>* keys, IResourceFilter* filter, int flags);  // +0x38
 };
 }
 }
@@ -366,9 +358,9 @@ class cSPPalette_s005c_6340 : public EA::RefCountVTemplate_s005c_6340<int>, publ
 
   virtual int AddRef();
   virtual int Release();
-  bool Init(const Key_s005c_6340& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID,
+  bool Init(const EA::ResourceMan::Key& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID,
             unsigned int optionalImageGroupID, int startupCategory, eModelType_s005c_6340 modelType);
-  void LoadDefinitionPart(const Key_s005c_6340& key);  // 0x005c6010
+  void LoadDefinitionPart(const EA::ResourceMan::Key& key);  // 0x005c6010
 };
 }
 namespace SP {
@@ -507,7 +499,7 @@ void cSPPalette_s005c_53c0::AddCategory(cSPPaletteCategory_s005c_53c0* cat)
 
 // @ 0x005c6340
 namespace SP {
-bool cSPPalette_s005c_6340::Init(const Key_s005c_6340& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID, unsigned int optionalImageGroupID, int startupCategory, eModelType_s005c_6340 modelType)
+bool cSPPalette_s005c_6340::Init(const EA::ResourceMan::Key& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID, unsigned int optionalImageGroupID, int startupCategory, eModelType_s005c_6340 modelType)
 {
   mParam3c = param3c;
   AutoRefCount_s005c_6340<cPropertyList_s005c_6340> list;
@@ -525,13 +517,13 @@ bool cSPPalette_s005c_6340::Init(const Key_s005c_6340& key, unsigned int param3c
     mStartupCategory = startupCategory;
     mModelType = modelType;
     EA::ResourceMan::IResourceManager* rm = ResourceManager();
-    eastl::sp_vector<Key_s005c_6340> keys;
+    eastl::sp_vector<EA::ResourceMan::Key> keys;
     EA::ResourceMan::StandardFileFilter filter(0xffffffff, (uint8_t)key.mInstance | 0x406b6b00, 0xb1b104,
                                                0xffffffff);
     rm->GetResourceKeyList(&keys, &filter, 0);
-    Key_s005c_6340* const end = keys.end();
-    for (Key_s005c_6340* it = keys.begin(); it != end; ++it) {
-      Key_s005c_6340 partKey = *it;
+    EA::ResourceMan::Key* const end = keys.end();
+    for (EA::ResourceMan::Key* it = keys.begin(); it != end; ++it) {
+      EA::ResourceMan::Key partKey = *it;
       LoadDefinitionPart(partKey);
     }
     return true;

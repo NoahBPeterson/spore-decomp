@@ -87,13 +87,6 @@ class IUnknown32_s005c_6340 {
 }
 }
 namespace EA {
-namespace ResourceMan {
-struct Key_s005c_6340 {
-  unsigned int mInstance, mType, mGroup;
-};
-}
-}
-namespace EA {
 struct RectT_s005c_6340 {
   float left, top, right, bottom;
   RectT_s005c_6340(const RectT_s005c_6340& r) : left(r.left), top(r.top), right(r.right), bottom(r.bottom) {}
@@ -182,7 +175,6 @@ class IMessageServer {
 }
 }
 using EA::AutoRefCount_s005c_6340;
-using EA::ResourceMan::Key_s005c_6340;
 using EA::UTFWin::IWindow_s005c_6340;
 using EA::UTFWin::IWinProc_s005c_6340;
 using EA::UTFWin::Message_s005c_6340;
@@ -244,9 +236,9 @@ class cSPPalette_s005c_6340 : public EA::RefCountVTemplate_s005c_6340<int>, publ
 
   virtual int AddRef();
   virtual int Release();
-  bool Init(const Key_s005c_6340& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID,
+  bool Init(const EA::ResourceMan::Key& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID,
             unsigned int optionalImageGroupID, int startupCategory, eModelType_s005c_6340 modelType);
-  void LoadDefinitionPart(const Key_s005c_6340& key);  // 0x005c6010
+  void LoadDefinitionPart(const EA::ResourceMan::Key& key);  // 0x005c6010
 };
 }
 namespace SP {
@@ -258,20 +250,20 @@ class cSPPaletteItem_s005c_6340 : public EA::RefCountVTemplate_s005c_6340<int>, 
     kBakedModel = 0x674ab27,
     kSwatch = 0x2c7c0887,
   };
-  Key_s005c_6340 mItemKey;          // +0xc
-  Key_s005c_6340 mThumbnailKey;     // +0x18
+  EA::ResourceMan::Key mItemKey;          // +0xc
+  EA::ResourceMan::Key mThumbnailKey;     // +0x18
   eItemType mItemType;   // +0x24
   int mPriority;         // +0x28
-  Key_s005c_6340 mSwatchKey;        // +0x2c
+  EA::ResourceMan::Key mSwatchKey;        // +0x2c
   uint32_t mSwatchColor; // +0x38
-  Key_s005c_6340 mSwatchKey2;       // +0x3c
+  EA::ResourceMan::Key mSwatchKey2;       // +0x3c
   int mIndex;            // +0x48
   bool mbHidden;         // +0x4c
   AutoRefCount_s005c_6340<EA::COM::IUnknown32_s005c_6340> mpData;  // +0x50
 
   virtual int AddRef();
   virtual int Release();
-  bool Init(const Key_s005c_6340& key, int index, uint32_t thumbnailGroup);  // 0x005c6810 (SP::cSPPaletteItem::Init)
+  bool Init(const EA::ResourceMan::Key& key, int index, uint32_t thumbnailGroup);  // 0x005c6810 (SP::cSPPaletteItem::Init)
   void Shutdown();  // 0x005c6710 (SP::cSPPaletteItem::Shutdown)
 };
 }
@@ -388,7 +380,7 @@ class cSPPaletteItemUISelectable_s005c_6340 : public cSPPaletteItemUI_s005c_6340
 namespace SP {
 class cSPEditorVehicleAbilities {
  public:
-  cSPEditorVehicleAbilities(Key_s005c_6340 key, uint32_t modelType, uint32_t layoutID, int a, bool b);  // 0x0059f030
+  cSPEditorVehicleAbilities(EA::ResourceMan::Key key, uint32_t modelType, uint32_t layoutID, int a, bool b);  // 0x0059f030
   virtual ~cSPEditorVehicleAbilities();
   virtual int AddRef();
   virtual int Release();
