@@ -72,7 +72,6 @@ inline size_t WStrlen(const wchar_t* p) {
 
 namespace EA {
 namespace COM {
-inline IUnknown32::~IUnknown32() {}
 }  // namespace COM
 namespace Trace {
 inline ILogFilter::ILogFilter() {}

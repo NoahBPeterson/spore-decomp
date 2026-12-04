@@ -17,7 +17,7 @@ class IRefCount {
   // vtable retail address unknown ((retail vtable not located)): 3 retail slots, 3 dev slots
   virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from SP::cEltArrayT<int>)
   virtual int Release();                                                 // slot 1, (no retail slot), pure (name from SP::cEltArrayT<int>)
-  virtual ~IRefCount();                                                  // slot 2, (no retail slot), dtor body dev only
+  virtual ~IRefCount() {}                                                // slot 2, (no retail slot), dtor body dev only
 
   IRefCount() {}                                                         // dev only
   IRefCount(EA::COM::IRefCount const &);                                 // dev only

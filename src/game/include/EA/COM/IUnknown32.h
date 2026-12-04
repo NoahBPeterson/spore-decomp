@@ -19,7 +19,7 @@ class IUnknown32 : public EA::COM::IRefCount /* +0x0 */ {
   // vtable retail address unknown ((retail vtable not located)): 4 retail slots, 4 dev slots
   virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from EA::ResourceMan::Resource)
   virtual int Release();                                                 // slot 1, (no retail slot), pure (name from EA::ResourceMan::Resource)
-  virtual ~IUnknown32();                                                 // slot 2, (no retail slot), dtor body dev only
+  virtual ~IUnknown32() {}                                               // slot 2, (no retail slot), dtor body dev only
   virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 3, (no retail slot), pure (name from EA::UTFWin::Texture)
 
   IUnknown32() {}                                                        // dev only

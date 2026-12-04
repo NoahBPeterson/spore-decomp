@@ -5,6 +5,11 @@
         "decl": "IUnknown32()",
         "replace": "IUnknown32() {}",
         "evidence": "the base chain of SP::cPropertyList is constructed inline in its byte-exact constructors (0x6a1b90, 0x6a1c40, 0x6a1ca0, s006a11b0): the IRefCount/IUnknown32 constructors contribute nothing but their vptr store (merged into the final one) and no retail function exists for them"
+      },
+      {
+        "decl": "virtual ~IUnknown32()",
+        "replace": "virtual ~IUnknown32() {}",
+        "evidence": "the destructor body is empty and inline: the stand-in IUnknown32 copies in 0x005c1d70 and 0x00604890 declare ~IUnknown32() {} and are byte-exact. This does not by itself show retail has a virtual destructor in slot 2; no retail vtable slot 2 is cited"
       }
     ],
     "evidence": "declaration overrides only; layout is the PDB layout"

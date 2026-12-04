@@ -358,7 +358,6 @@ cMessageServer* MessageServer();                        // 0x0067dcc0
 typedef SP::cString cLocalizedString;
 
 // These native interface destructors only finish their base lifetime.
-inline EA::COM::IRefCount::~IRefCount() {}
 inline EA::Messaging::IHandler::~IHandler() {}
 inline EA::Messaging::AutoHandler::AutoHandler()
     : mpServer(0), mpHandler(0), mpIdArray(0), mnIdArrayCount(0), mnPriority(0) {}

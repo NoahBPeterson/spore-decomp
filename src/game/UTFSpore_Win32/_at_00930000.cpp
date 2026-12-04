@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/COM/IUnknown32.h"
 #include "EA/IO/FileStream.h"
 #include <windows.h>
 #include <stdio.h>
@@ -649,13 +650,6 @@ namespace EA {
 namespace StdC {
 double   Strtod(const wchar_t* p);                                     // 0x00622f20 (wcstod wrapper)
 }
-}
-namespace EA {
-class IUnknown32 {
-public:
-    virtual int AddRef() = 0;
-    virtual int Release() = 0;
-};
 }
 namespace EA {
 struct Variant_s0093_e5f0 {
@@ -2015,21 +2009,21 @@ bool VariantDefaultTypeProc(int op, Variant_s0093_e5f0* pThis, Variant_s0093_e5f
             if (flags & Variant_s0093_e5f0::kfRawPointer) {
                 if (pThis->mTypeId == Variant_s0093_e5f0::kTypeIUnknown32 && pThis->mPointer.mpData) {
                     if (flags & Variant_s0093_e5f0::kfPointerPtr) {
-                        IUnknown32* pUnknown = *(IUnknown32**)pThis->mPointer.mpData;
+                        EA::COM::IUnknown32* pUnknown = *(EA::COM::IUnknown32**)pThis->mPointer.mpData;
                         if (pUnknown) {
                             pUnknown->Release();
                             pThis->mPointer.mpData = 0;
                         }
                     } else {
-                        ((IUnknown32*)pThis->mPointer.mpData)->Release();
+                        ((EA::COM::IUnknown32*)pThis->mPointer.mpData)->Release();
                         pThis->mPointer.mpData = 0;
                     }
                 }
             } else if (flags & Variant_s0093_e5f0::kfCArray) {
                 switch (pThis->mTypeId) {
                     case Variant_s0093_e5f0::kTypeIUnknown32: {
-                        IUnknown32** pp = (IUnknown32**)pThis->mPointer.mpData;
-                        for (IUnknown32** ppEnd = pp + pThis->mPointer.mElementCount; pp < ppEnd; ++pp) {
+                        EA::COM::IUnknown32** pp = (EA::COM::IUnknown32**)pThis->mPointer.mpData;
+                        for (EA::COM::IUnknown32** ppEnd = pp + pThis->mPointer.mElementCount; pp < ppEnd; ++pp) {
                             if (*pp)
                                 (*pp)->Release();
                         }
@@ -2112,9 +2106,9 @@ bool VariantDefaultTypeProc(int op, Variant_s0093_e5f0* pThis, Variant_s0093_e5f
                 pThis->mPointer.mpData = pSource->mpData;
 
                 if (pSource->mpData && pThis->mTypeId == Variant_s0093_e5f0::kTypeIUnknown32) {
-                    IUnknown32** ppUnknown = (IUnknown32**)&pThis->mPointer.mpData;
+                    EA::COM::IUnknown32** ppUnknown = (EA::COM::IUnknown32**)&pThis->mPointer.mpData;
                     if (pThis->mFlags & Variant_s0093_e5f0::kfPointerPtr) {
-                        ppUnknown = (IUnknown32**)pThis->mPointer.mpData;
+                        ppUnknown = (EA::COM::IUnknown32**)pThis->mPointer.mpData;
                         if (!ppUnknown)
                             return true;
                     }
@@ -2133,8 +2127,8 @@ bool VariantDefaultTypeProc(int op, Variant_s0093_e5f0* pThis, Variant_s0093_e5f
                     switch (pThis->mTypeId) {
                         case Variant_s0093_e5f0::kTypeIUnknown32: {
                             memcpy(pThis->mPointer.mpData, pSource->mpData, size);
-                            IUnknown32** pp = (IUnknown32**)pThis->mPointer.mpData;
-                            for (IUnknown32** ppEnd = pp + pSource->mElementCount; pp < ppEnd; ++pp) {
+                            EA::COM::IUnknown32** pp = (EA::COM::IUnknown32**)pThis->mPointer.mpData;
+                            for (EA::COM::IUnknown32** ppEnd = pp + pSource->mElementCount; pp < ppEnd; ++pp) {
                                 if (*pp)
                                     (*pp)->AddRef();
                             }

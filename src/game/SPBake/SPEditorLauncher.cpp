@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/COM/IUnknown32.h"
 #include <math.h>
 
 // ---- items of slice s00432f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -78,15 +79,6 @@ public:
     T* operator->() const { return mpObject; }
     operator T*() const { return mpObject; }
 };
-}
-namespace EA {
-namespace COM {
-class IUnknown32_s005a_8d20 {
-public:
-    virtual int AddRef() = 0;
-    virtual int Release() = 0;
-};
-}
 }
 namespace EA {
 namespace Messaging {
@@ -448,7 +440,7 @@ public:
     uint32_t                     m88;                      // +0x88
     uint32_t                     m8c;                      // +0x8c
     uint32_t                     mCallerID;                // +0x90
-    EA::AutoRefCount_s005a_8d20<EA::COM::IUnknown32_s005a_8d20> mCallerData;     // +0x94
+    EA::AutoRefCount_s005a_8d20<EA::COM::IUnknown32> mCallerData;     // +0x94
     EA::AutoRefCount_s005a_8d20<EA::Messaging::IMessageRC_s005a_8d20> mpReturnMessage;   // +0x98
 };
 }
@@ -466,7 +458,7 @@ bool Launch(cEditorLaunchData_s005a_8d20* pData);
 namespace SP {
 namespace Editor {
 bool Launch(uint32_t config, const ResourceKey& modelKey, uint32_t callerID,
-            EA::COM::IUnknown32_s005a_8d20* pCallerData, eastl::bitset<128> validationLevel, bool canSwitchEditor);
+            EA::COM::IUnknown32* pCallerData, eastl::bitset<128> validationLevel, bool canSwitchEditor);
 }
 }
 class cMessageServer {
@@ -675,7 +667,7 @@ bool SP::Editor::Launch(SP::Editor::cEditorLaunchData_s005a_8d20* pData)
 }
 
 // @ 0x005a94d0
-bool SP::Editor::Launch(uint32_t config, const ResourceKey& modelKey, uint32_t callerID, EA::COM::IUnknown32_s005a_8d20* pCallerData, eastl::bitset<128> validationLevel, bool canSwitchEditor)
+bool SP::Editor::Launch(uint32_t config, const ResourceKey& modelKey, uint32_t callerID, EA::COM::IUnknown32* pCallerData, eastl::bitset<128> validationLevel, bool canSwitchEditor)
 {
     EA::AutoRefCount_s005a_8d20<SP::Editor::cEditorLaunchData_s005a_8d20> data(new ("App", 0, 0, 0, 0) SP::Editor::cEditorLaunchData_s005a_8d20());
     data->mCallingAppModeID = SP::Editor::App()->GetModeID();

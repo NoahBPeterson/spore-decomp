@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/COM/IUnknown32.h"
 #include "SP/cSPEditorSellBackDetachedRollover.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cSPEditorSellBackRollover.h"
@@ -24,18 +25,8 @@
 #define PV(n) virtual void pv##n();
 namespace EA {
 namespace UTFWin {
-class IUnknown32 {
+class IWindow_s005c_bfd0 : public EA::COM::IUnknown32 {
  public:
-  virtual int AddRef();   // +0
-  virtual int Release();  // +4
-};
-}
-}
-namespace EA {
-namespace UTFWin {
-class IWindow_s005c_bfd0 : public IUnknown32 {
- public:
-  PV(2) PV(3)
   virtual void* GetLayout();                    // +0x10
   PV(5) PV(6) PV(7) PV(8) PV(9)
   virtual int GetFlag();                        // +0x28
