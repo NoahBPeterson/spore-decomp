@@ -19,7 +19,7 @@ struct LayoutSettings {
  public:
   EA::Text::LayoutSettings & operator=(EA::Text::LayoutSettings const &); // 0x0089d300
   ~LayoutSettings();                                                     // dev only
-  LayoutSettings();                                                      // dev only
+  LayoutSettings();                                                      // 0x0089b010
   LayoutSettings(EA::Text::LayoutSettings const &);                      // dev only
 
  public:  // data (retail offsets)

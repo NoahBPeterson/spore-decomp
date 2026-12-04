@@ -1,0 +1,12 @@
+{
+  "SP::cMWModel": {
+    "retype": [
+      {
+        "name": "mGroups",
+        "type": "arr:8:1:prim:uchar",
+        "size": 8
+      }
+    ],
+    "evidence": "retail widens mGroups from eastl::bitset<32> (4 bytes) to eastl::bitset<64> (8 bytes), shifting mColor from +0x48 to +0x4c, mAlpha from +0x54 to +0x58, mAttachment from +0x60 to +0x64, and sizeof(cMWModel) from 0x90 to 0x94 (verified by SPAppGameModelEffect.cpp 0x007d4c60 byte-exact reading mColor at +0x4c and mAlpha at +0x58)"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "SP::cAppStateManager": {
+    "vtable_insert": [
+      {
+        "before_dev_slot": 9,
+        "count": 1,
+        "evidence": "retail vtable 0x01413628 inserts 0x007e27d0 at slot 9 (+0x24) before SwitchToState (0x007e3b40, slot 10 +0x28), shifting dev slots 9..15 to retail slots 10..16 (matching symbols/pdb_names.json for SwitchToState 0x007e3b40 through ResetToDefaultState 0x007e1640)"
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "virtual void slot_9()",
+        "replace": "virtual bool slot_9(unsigned int)",
+        "evidence": "retail vtable 0x01413628 slot 9 = 0x007e27d0 (takes one unsigned int arg, ret 4, returns bool in al)"
+      }
+    ],
+    "evidence": "vtable only: matches retail SP::cAppStateManager primary vtable 0x01413628 (17 slots, 0..16)"
+  }
+}

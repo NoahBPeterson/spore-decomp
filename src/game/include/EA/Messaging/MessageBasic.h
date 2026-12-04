@@ -16,6 +16,7 @@ class MessageBasic {
   };
   Data mData[N];
   unsigned int mId;
+  MessageBasic() : mId(0) {}
 };
 #pragma pack(pop)
 }}  // namespace EA::Messaging

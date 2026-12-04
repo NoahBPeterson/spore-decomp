@@ -103,14 +103,14 @@ class cAppStateManager : public SP::cIAppStateManager /* +0x0 */, public EA::Mes
   virtual void Update();                                                 // slot 6, 0x007e5c40
   virtual bool LoadConfigFile(wchar_t const *, EA::AppCommandLine &, bool); // slot 8, 0x007e20a0
   virtual bool LoadConfigFile(unsigned int, unsigned int, EA::AppCommandLine &, bool); // slot 7, 0x007e22c0
-  virtual bool SwitchToState(unsigned int);                              // slot 9, 0x007e27d0
-  virtual unsigned int CurrentState() const;                             // slot 10, 0x007e3b40
-  virtual eastl::vector<unsigned int, eastl::sp_vector_allocator> const & PreviousStates() const; // slot 11, 0x00e31100
-  virtual bool StateOccurredPreviously(unsigned int) const;              // slot 12, 0x00ad27f0
-  virtual unsigned int StateIDFromName(char const *) const;              // slot 13, 0x007e1710
-  virtual char const * CurrentStateName() const;                         // slot 14, 0x007e3030
-  virtual void ResetToDefaultState();                                    // slot 15, 0x007e2450
-  virtual void slot_16();                                                // slot 16, 0x007e1640, UNNAMED retail SP::cAppStateManager::ResetToDefaultState
+  virtual bool slot_9(unsigned int);                                     // slot 9, 0x007e27d0
+  virtual bool SwitchToState(unsigned int);                              // slot 10, 0x007e3b40
+  virtual unsigned int CurrentState() const;                             // slot 11, 0x00e31100
+  virtual eastl::vector<unsigned int, eastl::sp_vector_allocator> const & PreviousStates() const; // slot 12, 0x00ad27f0
+  virtual bool StateOccurredPreviously(unsigned int) const;              // slot 13, 0x007e1710
+  virtual unsigned int StateIDFromName(char const *) const;              // slot 14, 0x007e3030
+  virtual char const * CurrentStateName() const;                         // slot 15, 0x007e2450
+  virtual void ResetToDefaultState();                                    // slot 16, 0x007e1640
 
   // vtable retail address unknown ({for `EA::Messaging::IHandlerRC'} (retail vtable not located)): 4 retail slots, 4 dev slots
   // virtual ~cAppStateManager();                                         // slot 0, (no retail slot) (declared above)

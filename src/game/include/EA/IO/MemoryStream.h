@@ -47,6 +47,7 @@ class MemoryStream : public EA::IO::IStream /* +0x0 */ {
   virtual bool Flush();                                                  // slot 13, (no retail slot)
   virtual bool Write(void const *, unsigned int);                        // slot 14, (no retail slot)
 
+  MemoryStream(char const *);                                            // 0x0093bd50
   bool SetData(void *, unsigned int, bool, bool, EA::Allocator::ICoreAllocator *); // 0x0093be30
   MemoryStream(void *, unsigned int, bool, bool, EA::Allocator::ICoreAllocator *); // 0x0093c2c0
   void * GetData() const;                                                // dev only

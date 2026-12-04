@@ -1,0 +1,12 @@
+{
+  "EA::IO::MemoryStream": {
+    "extra_methods": [
+      {
+        "decl": "MemoryStream(char const *)",
+        "va": "0093bd50",
+        "evidence": "retail 0x0093bd50 is the single-arg MemoryStream(const char* pName) constructor called in SPAppTelemetry.cpp (0x007ebce0, byte-exact), SPResourceCache.cpp, DatabasePackedFileRecord.cpp, httppostbodystream.cpp, and defined in EAStreamMemory.cpp"
+      }
+    ],
+    "evidence": "extra_methods only; layout is the PDB layout (sizeof == 0x24)"
+  }
+}

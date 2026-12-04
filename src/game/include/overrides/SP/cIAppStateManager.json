@@ -1,0 +1,20 @@
+{
+  "SP::cIAppStateManager": {
+    "vtable_insert_unlocated": true,
+    "vtable_insert": [
+      {
+        "before_dev_slot": 9,
+        "count": 1,
+        "evidence": "retail SP::cAppStateManager vtable 0x01413628 has 17 slots (16 in dev), inserting 0x007e27d0 at slot 9 (+0x24) before SwitchToState (0x007e3b40, slot 10 +0x28), shifting dev slots 9..15 to retail slots 10..16 (CurrentState 0x00e31100 at +0x2c, PreviousStates 0x00ad27f0 at +0x30, StateOccurredPreviously 0x007e1710 at +0x34, StateIDFromName 0x007e3030 at +0x38, CurrentStateName 0x007e2450 at +0x3c, ResetToDefaultState 0x007e1640 at +0x40; verified by SPAppStateManager.cpp 0x007e34f0 byte-exact calling SwitchToState at slot 10 +0x28)"
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "virtual void slot_9()",
+        "replace": "virtual bool slot_9(unsigned int)",
+        "evidence": "retail vtable 0x01413628 slot 9 = 0x007e27d0 (takes one unsigned int arg, ret 4, returns bool in al)"
+      }
+    ],
+    "evidence": "vtable only: matches retail SP::cAppStateManager primary vtable 0x01413628 (17 slots, 0..16)"
+  }
+}
