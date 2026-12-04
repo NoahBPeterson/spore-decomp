@@ -916,11 +916,7 @@ public:
     virtual void SetPosition(float fX, float fY);
     virtual void SetScale(float fScale);
 };
-class cSPUILayout_s00e2_f6e0 {
-public:
-    void Init(const wchar_t* pName, uint32_t a, int b, uint32_t c);  // 0x00812160 (cSPUILayout::Init)
-    IWindow_s00e2_f6e0* FindWindowByID(uint32_t nId, int bFind);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-};
+
 class cMessageServer {
 public:
     virtual void v00();
@@ -952,7 +948,7 @@ public:
     void Init();
     void ApplyFrame(int* pData);
 
-    cSPUILayout_s00e2_f6e0* mpLayout;              // 0x00
+    cSPUILayout* mpLayout;              // 0x00
     IWindow_s00e2_f6e0* mpParentWin;               // 0x04
     uint8_t mPad08[0x08];               // 0x08
     IWindow_s00e2_f6e0* mpTextWindow;              // 0x10
