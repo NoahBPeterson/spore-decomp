@@ -1531,7 +1531,9 @@ class cGameDataBase {
 public:
     Vtbl* mpVtbl00;                // +0x000
     Vtbl* mpVtbl04;                // +0x004
-    uint32_t mPad08[11];           // +0x008..+0x033
+    uint32_t mPad08[9];            // +0x008..+0x02b
+    IVtblObject* mpGameDataOwner;  // +0x02c
+    uint32_t mPoliticalID;         // +0x030
     void Construct();              // 0x00b18660
     void Destroy();                // 0x00b184c0
 };
@@ -1541,6 +1543,7 @@ public:
     uint32_t mPad04[52];           // +0x004..+0xd3
     void Construct();              // 0x00c43860
     void Destroy();                // 0x00c432e0
+    void Shutdown();               // 0x00c43f90
     void FUN_00c421b0(void* locomotion);   // 0x00c421b0
 };
 class cSpatialBody {
@@ -1588,6 +1591,7 @@ public:
     uint32_t mPad04[49];           // +0x004..+0xc7
     void Construct();              // 0x00bfd4e0
     void Destroy();                // 0x00bfcd00
+    void ReleaseSlots();           // 0x00bfc720
 };
 class cInteractionBody {
 public:
@@ -1612,6 +1616,7 @@ public:
     void* FUN_00cb84f0();                                      // ctor
     void FUN_00cb86a0();                                       // dtor
     void FUN_00cb8760(const Vector3* pos, IVtblObject* target);
+    void FUN_00cb5580();                                       // 0x00cb5580 RemoveOwner
 };
 class cDefaultBeamProjectile_s00cb_7e50 {
 public:
@@ -3561,51 +3566,33 @@ bool cLocomotionObjDC::HasLiveTargetDC()
     return false;
 }
 
-struct SimSlots5580 {                    // subobject view at +0x518
-    void ReleaseSlots();                 // 0x00bfc720 ?ReleaseSlots@Sim@@QAEXXZ
-};
-struct cGameData_s00cb_5580 {            // view of the 0x00cb5580 class (teardown)
-    char pad0[0x2c];
-    RefCounted* mpOwner2c;               // +0x2c
-    char pad30[0x34 - 0x30];
-    Simulator::cLocomotiveObject_s00cb_b020 mLoco;   // +0x34 (Shutdown / SetLocomotion)
-    char pad504[0x518 - 0x504];
-    SimSlots5580 mSlots;                 // +0x518 (ReleaseSlots)
-    char pad51c[0x5e0 - 0x51c];
-    RefCounted* mp5e0;                   // +0x5e0
-    RefCounted* mp5e4;                   // +0x5e4
-    char pad5e8[0x608 - 0x5e8];
-    void* mpNoun608;                     // +0x608
-    void Teardown5580();                 // 0x00cb5580
-};
-
 // @ 0x00cb5580
-void cGameData_s00cb_5580::Teardown5580()
+void cSpaceDefenseMissile::FUN_00cb5580()
 {
-    RefCounted* p = mp5e0;
-    if (p != 0) {
-        mp5e0 = 0;
-        p->r08();
+    cSPSpaceToolData_s00cb_7e50* tool = mpTool;
+    if (tool != 0) {
+        mpTool = 0;
+        ((VfnV)tool->mpVtbl->mSlots[kVt08])(tool);
     }
-    RefCounted* q = mp5e4;
-    if (q != 0) {
-        mp5e4 = 0;
-        q->r64();
+    IVtblObject* target = mpTarget;
+    if (target != 0) {
+        mpTarget = 0;
+        ((VfnV)target->mpVtbl->mSlots[kVt64])(target);
     }
-    RefCounted* r = mpOwner2c;
-    if (r != 0) {
-        mpOwner2c = 0;
-        r->r04();
+    IVtblObject* owner = mBase.mpGameDataOwner;
+    if (owner != 0) {
+        mBase.mpGameDataOwner = 0;
+        ((VfnV)owner->mpVtbl->mSlots[kVt04])(owner);
     }
-    mSlots.ReleaseSlots();
-    mLoco.m_c43f90();
-    mLoco.m_c421b0(0);
-    if (mpNoun608 != 0) {
-        ((Obj_s00cb_a050*)SP_NounManager())->m_b225d0(mpNoun608);
-        RefCounted* n = (RefCounted*)mpNoun608;
-        if (n != 0) {
-            mpNoun608 = 0;
-            n->r04();
+    mCombatant.ReleaseSlots();
+    mLoco.Shutdown();
+    mLoco.FUN_00c421b0(0);
+    if (mpHitSphere != 0) {
+        ((Obj_s00cb_a050*)SP_NounManager())->m_b225d0(mpHitSphere);
+        cInteractableObject* hit = mpHitSphere;
+        if (hit != 0) {
+            mpHitSphere = 0;
+            ((VfnV)hit->mpVtbl->mSlots[kVt04])(hit);
         }
     }
 }
