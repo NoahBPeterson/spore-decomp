@@ -20,7 +20,7 @@ class cIAppStateManager : public EA::COM::IUnknown32 /* +0x0 */ {
   enum {
     kIID = 12490561,
   };
-  // vtable retail address unknown ((retail vtable not located)): 16 retail slots, 16 dev slots
+  // vtable retail address unknown ((retail vtable not located)): 17 retail slots, 16 dev slots
   virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from SP::cAppStateManager)
   virtual int Release();                                                 // slot 1, (no retail slot), pure (name from SP::cAppStateManager)
   virtual ~cIAppStateManager();                                          // slot 2, (no retail slot), dtor body dev only
@@ -30,13 +30,14 @@ class cIAppStateManager : public EA::COM::IUnknown32 /* +0x0 */ {
   virtual void Update();                                                 // slot 6, (no retail slot), pure (name from SP::cAppStateManager)
   virtual bool LoadConfigFile(wchar_t const *, EA::AppCommandLine &, bool); // slot 8, (no retail slot), pure (name from SP::cAppStateManager)
   virtual bool LoadConfigFile(unsigned int, unsigned int, EA::AppCommandLine &, bool); // slot 7, (no retail slot), pure (name from SP::cAppStateManager)
-  virtual bool SwitchToState(unsigned int);                              // slot 9, (no retail slot), pure (name from SP::cAppStateManager)
-  virtual unsigned int CurrentState() const;                             // slot 10, (no retail slot), pure (name from SP::cAppStateManager)
-  virtual eastl::vector<unsigned int, eastl::sp_vector_allocator> const & PreviousStates() const; // slot 11, (no retail slot), pure (name from SP::cAppStateManager)
-  virtual bool StateOccurredPreviously(unsigned int) const;              // slot 12, (no retail slot), pure (name from SP::cAppStateManager)
-  virtual unsigned int StateIDFromName(char const *) const;              // slot 13, (no retail slot), pure (name from SP::cAppStateManager)
-  virtual char const * CurrentStateName() const;                         // slot 14, (no retail slot), pure (name from SP::cAppStateManager)
-  virtual void ResetToDefaultState();                                    // slot 15, (no retail slot), pure (name from SP::cAppStateManager)
+  virtual bool slot_9(unsigned int);                                     // slot 9, (no retail slot), retail SP::cAppStateManager 0x007e27d0
+  virtual bool SwitchToState(unsigned int);                              // slot 10, (no retail slot), pure (name from SP::cAppStateManager)
+  virtual unsigned int CurrentState() const;                             // slot 11, (no retail slot), pure (name from SP::cAppStateManager)
+  virtual eastl::vector<unsigned int, eastl::sp_vector_allocator> const & PreviousStates() const; // slot 12, (no retail slot), pure (name from SP::cAppStateManager)
+  virtual bool StateOccurredPreviously(unsigned int) const;              // slot 13, (no retail slot), pure (name from SP::cAppStateManager)
+  virtual unsigned int StateIDFromName(char const *) const;              // slot 14, (no retail slot), pure (name from SP::cAppStateManager)
+  virtual char const * CurrentStateName() const;                         // slot 15, (no retail slot), pure (name from SP::cAppStateManager)
+  virtual void ResetToDefaultState();                                    // slot 16, (no retail slot), pure (name from SP::cAppStateManager)
 
   cIAppStateManager();                                                   // dev only
 

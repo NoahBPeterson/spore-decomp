@@ -7,6 +7,11 @@
 namespace SP {
 template <class T>
 struct cEltArrayRefT : public SP::cEltArrayRef {
+  cEltArrayRefT() : SP::cEltArrayRef() {}
+  cEltArrayRefT(int n, void* data, int size, EA::COM::IRefCount* rc, bool b)
+      : SP::cEltArrayRef(n, data, size, rc, b) {}
+  cEltArrayRefT(int n, void* data, int size, int stride, EA::COM::IRefCount* rc, bool b)
+      : SP::cEltArrayRef(n, data, size, stride, rc, b) {}
 };
 }  // namespace SP
 #endif

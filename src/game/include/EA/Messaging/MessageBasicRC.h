@@ -31,6 +31,7 @@ template <int N>
 class MessageBasicRC : public EA::Messaging::MessageBasicRC<N> {
  public:
   unsigned int mRCFlags;
+  MessageBasicRC() : mRCFlags(0) {}
 };
 #pragma pack(pop)
 }  // namespace SP

@@ -64,22 +64,22 @@ struct cMWModel : public SP::cMWObject /* +0x0 */ {
   cMWModel(SP::cIModelWorld *);                                          // dev only, protected
 
  public:  // data (retail offsets)
-  unsigned char mGroups[0x4] /* eastl::bitset<32>: no hand template for eastl::bitset */; // 0x044 relaid
-  cSPColorRGB mColor;                                          // 0x048 relaid
-  float mAlpha;                                                // 0x054 relaid
-  unsigned char mHighlightType;                                // 0x058 relaid
-  unsigned char mCustomPickLevel;                              // 0x059 relaid
-  unsigned int mID;                                            // 0x05c relaid
-  EA::AutoRefCount<EA::COM::IUnknown32> mAttachment;           // 0x060 relaid
-  unsigned short mModificationCount;                           // 0x064 relaid
-  float mBoundingRadius;                                       // 0x068 relaid
-  cSPBoundingBox mBoundingBox;                                 // 0x06c relaid
-  float mCameraLOD;                                            // 0x084 relaid
-  float mFrustumLOD;                                           // 0x088 relaid
-  EA::AutoRefCount<SP::cPropertyList> mPropertyList;           // 0x08c relaid
+  unsigned char mGroups[0x8] /* eastl::bitset<64>: retail widens mGroups from 4 to 8 bytes */; // 0x044 retail
+  cSPColorRGB mColor;                                          // 0x04c retail
+  float mAlpha;                                                // 0x058 retail
+  unsigned char mHighlightType;                                // 0x05c retail
+  unsigned char mCustomPickLevel;                              // 0x05d retail
+  unsigned int mID;                                            // 0x060 retail
+  EA::AutoRefCount<EA::COM::IUnknown32> mAttachment;           // 0x064 retail
+  unsigned short mModificationCount;                           // 0x068 retail
+  float mBoundingRadius;                                       // 0x06c retail
+  cSPBoundingBox mBoundingBox;                                 // 0x070 retail
+  float mCameraLOD;                                            // 0x088 retail
+  float mFrustumLOD;                                           // 0x08c retail
+  EA::AutoRefCount<SP::cPropertyList> mPropertyList;           // 0x090 retail
 };
 #pragma pack(pop)
-// sizeof(cMWModel) expected 0x90 (unverified)
+// sizeof(cMWModel) expected 0x94 (retail)
 
 }  // namespace SP
 
