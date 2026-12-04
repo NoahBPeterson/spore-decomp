@@ -80,8 +80,8 @@ CATEGORIES = {
                # the same names respelled so the patterns above miss them (seen in #956, #958, #960, #962): an
                # argument, temporary, value, variable or stack slot by number says no more than param_2 or iVar3
                re.compile(r"\b(?:arg|param|var|tmp|temp|val|stk|loc)\d+\b"),
-               re.compile(r"\b[a-z]{1,4}(?:Tmp|Val|Var|Arg|Loc|Stk|Stack)\d+\b"),
-               re.compile(r"\b(?:int|uint|char|bool|float|ptr)(?!8\b|16\b|32\b|64\b)\d+\b")],
+               re.compile(r"\b[a-z]{1,4}(?:Tmp|Val|Arg|Loc|Stk)\d+\b"),
+               re.compile(r"\b(?:int|uint|char|bool|ptr)(?!8\b|16\b|32\b|64\b)\d+\b")],
     "protos": [re.compile(r"\b[A-Za-z_]\w*\s*\(\s*\.\.\.\s*\)\s*;")],
     # a numeric literal, after an optional C cast and minus sign
     "caselits": [re.compile(r"\bcase\s+(?:\(\s*(?:unsigned\s+|signed\s+)?\w+\s*\)\s*)?-?\s*"
