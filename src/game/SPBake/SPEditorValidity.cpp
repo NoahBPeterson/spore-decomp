@@ -310,10 +310,6 @@ struct cPropManager {
     virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyListPtr& pDst);   // +0x2c
     virtual bool GetGlobalPropertyList(uint32_t instanceID, PropertyListPtr& pDst);               // +0x30
 };
-struct ResourceKey_s004e_be20 {
-    uint32_t instanceID, typeID, groupID;
-    ResourceKey_s004e_be20() : instanceID(0), typeID(0), groupID(0) {}
-};
 struct WString16 {                         // eastl::basic_string<wchar_t>
     uint32_t mData[4];
     void push_back(wchar_t c);             // 0x004f6510
@@ -356,7 +352,7 @@ namespace SP {
 bool GetPropertyAsIntArray(PropertyList* p, uint32_t id, uint32_t* count, int** out);  // 0x006a07d0
 }
 namespace SP {
-bool GetPropertyAsKey(PropertyList* p, uint32_t id, ResourceKey_s004e_be20* out);                 // 0x006a1250
+bool GetPropertyAsKey(PropertyList* p, uint32_t id, EA::ResourceMan::Key* out);                 // 0x006a1250
 }
 namespace SP {
 extern cDirectPropertyList* sAppProperties;                                            // 0x015fd918
@@ -997,16 +993,6 @@ template<int N> struct bitset {
     }
 };
 typedef bitset<128> ValidityBits_s004f_3de0;
-namespace EA {
-namespace ResourceMan {
-struct Key_s004f_3de0 {
-    uint32_t instanceID;   // +0
-    uint32_t typeID;       // +4
-    uint32_t groupID;      // +8
-    Key_s004f_3de0() : instanceID(0), typeID(0), groupID(0) {}
-};
-}
-}
 template<class T> struct AutoRefCount_s004f_3de0 {
     T* mpObject;
     AutoRefCount_s004f_3de0() : mpObject(0) {}
@@ -1037,12 +1023,12 @@ struct cPropertyManager_s004f_3de0 {
 };
 }
 namespace SP {
-bool GetPropertyAsKey(const cPropertyList_s004f_3de0* pList, uint32_t propID, EA::ResourceMan::Key_s004f_3de0* pKey);  // @ 0x6a1250
+bool GetPropertyAsKey(const cPropertyList_s004f_3de0* pList, uint32_t propID, EA::ResourceMan::Key* pKey);  // @ 0x6a1250
 }
 namespace SP {
 struct cEditorModel_s004f_3de0 {
     uint32_t pad0[2];
-    EA::ResourceMan::Key_s004f_3de0 mKey;                               // +0x08
+    EA::ResourceMan::Key mKey;                               // +0x08
     uint32_t pad1;
     uint32_t mModelType;                                     // +0x18
     uint32_t GetModelType() const { return mModelType; }
@@ -1283,16 +1269,7 @@ void  __cdecl EASTL_allocator_deallocate(void* p);                              
 template <int N> inline void ScratchSlots_s004f_6630() { uint32_t s[N]; }
 namespace EA {
 namespace ResourceMan {
-struct Key_s004f_6630 {
-    uint32_t mInstance;
-    uint32_t mType;
-    uint32_t mGroup;
-};
-}
-}
-namespace EA {
-namespace ResourceMan {
-inline bool operator<(const Key_s004f_6630& a, const Key_s004f_6630& b)
+inline bool operator<(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b)
 {
     if (a.mInstance != b.mInstance) return a.mInstance < b.mInstance;
     if (a.mGroup != b.mGroup) return a.mGroup < b.mGroup;
@@ -1302,13 +1279,12 @@ inline bool operator<(const Key_s004f_6630& a, const Key_s004f_6630& b)
 }
 namespace EA {
 namespace ResourceMan {
-inline bool operator==(const Key_s004f_6630& a, const Key_s004f_6630& b)
+inline bool operator==(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b)
 {
     return (a.mInstance == b.mInstance) && (a.mType == b.mType) && (a.mGroup == b.mGroup);
 }
 }
 }
-using EA::ResourceMan::Key_s004f_6630;
 struct Elem16_s004f_6630 { uint32_t mData[4]; };
 struct Elem16Vector {
     Elem16_s004f_6630* mpBegin;
@@ -2030,13 +2006,13 @@ void InitializeValidityData()
             uint32_t configID = GetConfigFromModelType(kEditorModelTypes[typeIdx]);
             PropertyListPtr pEditorConfig;
             if (PropertyManager()->GetPropertyList(configID, kGroupEditorConfigs, pEditorConfig.ResetInline())) {
-                ResourceKey_s004e_be20 legalPartsKey;
+                EA::ResourceMan::Key legalPartsKey;
                 if (::SP::GetPropertyAsKey(pEditorConfig.get(), 0xf5cbe065, &legalPartsKey))
-                    ReadKeysFromFile(legalPartsKey.instanceID, sLegalParts[legalPartsKey.instanceID]);
+                    ReadKeysFromFile(legalPartsKey.mInstance, sLegalParts[legalPartsKey.mInstance]);
                 ScratchSlots_s004e_be20<17>();
-                ResourceKey_s004e_be20 legalPaintsKey;
+                EA::ResourceMan::Key legalPaintsKey;
                 if (::SP::GetPropertyAsKey(pEditorConfig.get(), 0x7a926123, &legalPaintsKey))
-                    ReadKeysFromFile(legalPaintsKey.instanceID, sLegalPaints[legalPaintsKey.instanceID]);
+                    ReadKeysFromFile(legalPaintsKey.mInstance, sLegalPaints[legalPaintsKey.mInstance]);
                 ScratchSlots_s004e_be20<17>();
                 CheckAppProperties();
             }
@@ -2045,24 +2021,24 @@ void InitializeValidityData()
         uint32_t cfgID = 0xe46c381e;
         PropertyListPtr pList;
         if (PropertyManager()->GetPropertyList(cfgID, kGroupEditorConfigs, pList.ResetInline())) {
-            ResourceKey_s004e_be20 legalPartsKey;
+            EA::ResourceMan::Key legalPartsKey;
             if (::SP::GetPropertyAsKey(pList.get(), 0xf5cbe065, &legalPartsKey))
-                ReadKeysFromFile(legalPartsKey.instanceID, sLegalParts[legalPartsKey.instanceID]);
+                ReadKeysFromFile(legalPartsKey.mInstance, sLegalParts[legalPartsKey.mInstance]);
             ScratchSlots_s004e_be20<17>();
-            ResourceKey_s004e_be20 legalPaintsKey;
+            EA::ResourceMan::Key legalPaintsKey;
             if (::SP::GetPropertyAsKey(pList.get(), 0x7a926123, &legalPaintsKey))
-                ReadKeysFromFile(legalPaintsKey.instanceID, sLegalPaints[legalPaintsKey.instanceID]);
+                ReadKeysFromFile(legalPaintsKey.mInstance, sLegalPaints[legalPaintsKey.mInstance]);
             ScratchSlots_s004e_be20<17>();
         }
         cfgID = 0xef18a560;
         if (PropertyManager()->GetPropertyList(cfgID, kGroupEditorConfigs, pList.ResetInline())) {
-            ResourceKey_s004e_be20 legalPartsKey;
+            EA::ResourceMan::Key legalPartsKey;
             if (::SP::GetPropertyAsKey(pList.get(), 0xf5cbe065, &legalPartsKey))
-                ReadKeysFromFile(legalPartsKey.instanceID, sLegalParts[legalPartsKey.instanceID]);
+                ReadKeysFromFile(legalPartsKey.mInstance, sLegalParts[legalPartsKey.mInstance]);
             ScratchSlots_s004e_be20<18>();
-            ResourceKey_s004e_be20 legalPaintsKey;
+            EA::ResourceMan::Key legalPaintsKey;
             if (::SP::GetPropertyAsKey(pList.get(), 0x7a926123, &legalPaintsKey))
-                ReadKeysFromFile(legalPaintsKey.instanceID, sLegalPaints[legalPaintsKey.instanceID]);
+                ReadKeysFromFile(legalPaintsKey.mInstance, sLegalPaints[legalPaintsKey.mInstance]);
             ScratchSlots_s004e_be20<17>();
         }
         ScratchSlots_s004e_be20<3>();
@@ -2826,7 +2802,7 @@ struct ResourceObject : ::RefCounted { virtual void* Cast(uint32_t); };
 typedef AutoRefCount_s004f_3de0<EA::ResourceMan::ResourceObject> ResObjPtr3de0;
 struct ResMgr3de0 {
     virtual void _v00(); virtual void _v01(); virtual void _v02();
-    virtual bool GetResource(const EA::ResourceMan::Key_s004f_3de0&, EA::ResourceMan::ResourceObject**, int, int, int, int);
+    virtual bool GetResource(const EA::ResourceMan::Key&, EA::ResourceMan::ResourceObject**, int, int, int, int);
 };
 ResMgr3de0* GetResMgr3de0();              // @ 0x67dcd0
 cEditorResource* objCast3de0(ResObjPtr3de0&);   // @ 0x421f60
@@ -2876,9 +2852,9 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
         uint32_t modelConfig = Editor::GetConfigFromModelType(model->GetModelType());
         AutoRefCount_s004f_3de0<cPropertyList_s004f_3de0> propList;
         if (((SP::cPropertyManager_s004f_3de0*)SP::PropertyManager())->GetPropertyList(modelConfig, kEditorConfigGroup, propList.AsPPointer())) {
-            EA::ResourceMan::Key_s004f_3de0 partsKey;
+            EA::ResourceMan::Key partsKey;
             if (GetPropertyAsKey(propList.get(), 0xf5cbe065, &partsKey))
-                TestParts(model, partsKey.instanceID, validity);
+                TestParts(model, partsKey.mInstance, validity);
             else
                 validity.set(kValidityInvalidParts, true);
         } else {
@@ -2891,9 +2867,9 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
         uint32_t modelConfig = Editor::GetConfigFromModelType(model->GetModelType());
         AutoRefCount_s004f_3de0<cPropertyList_s004f_3de0> propList;
         if (((SP::cPropertyManager_s004f_3de0*)SP::PropertyManager())->GetPropertyList(modelConfig, kEditorConfigGroup, propList.AsPPointer())) {
-            EA::ResourceMan::Key_s004f_3de0 paintKey;
+            EA::ResourceMan::Key paintKey;
             if (::SP::GetPropertyAsKey(propList.get(), 0x7a926123, &paintKey))
-                TestPaint(model, paintKey.instanceID, validity);
+                TestPaint(model, paintKey.mInstance, validity);
             else
                 validity.set(kValidityInvalidPaint, true);
         } else {
@@ -2918,8 +2894,8 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
             return validity;
     }
     if (tests.test(kValidityInvalidName)) {
-        EA::ResourceMan::Key_s004f_3de0 nameKey = model->mKey;
-        nameKey.typeID = 0x030bdee3;
+        EA::ResourceMan::Key nameKey = model->mKey;
+        nameKey.mType = 0x030bdee3;
         ResObjPtr3de0 resource(0);
         if (GetResMgr3de0()->GetResource(nameKey, resource.AsPPointer(), 0, 0, 0, 0)) {
             ::cEditorResource* pResource = objCast3de0(resource);
