@@ -839,50 +839,63 @@ void cAppStateManagerOps::PerformActionsView(int idx)
 {
     cActions* actions = &mActionsList[idx];
     MessageServer();
-    unsigned n = actions->mEntryMessages.size();
-    unsigned i = 0;
-    if (n != 0) {
-        do {
-            cActionMessage* entry = &actions->mEntryMessages[i];
-            int* msg = *(int**)&entry->mMessage;
+    for (unsigned i = 0; i < actions->mEntryMessages.size(); ++i) {
+        cActionMessage* entry = &actions->mEntryMessages[i];
+        int* msg = *(int**)&entry->mMessage;
+        if (entry->mFlags & 1) {
+            volatile int msgId = *(int*)((char*)msg + 0x30);
             void* msgServer = MessageServer();
-            if ((entry->mFlags & 1) == 0) {
-                int msgId = *(int*)((char*)msg + 0x30);
-                if (mDispatchMethod == 0)
-                    ((void(__thiscall*)(void*, int, int*, int, EA::Messaging::IHandlerRC*))(*(void***)msgServer)[6])(msgServer, msgId, msg, 0, (EA::Messaging::IHandlerRC*)this);
-                else if (mDispatchMethod == 1)
-                    ((void(__thiscall*)(void*, int, int*, EA::Messaging::IHandlerRC*))(*(void***)msgServer)[5])(msgServer, msgId, msg, (EA::Messaging::IHandlerRC*)this);
-            } else {
-                int msgId = *(int*)((char*)msg + 0x30);
-                if (mDispatchMethod == 0)
-                    ((void(__thiscall*)(void*, int, int*, int, int))(*(void***)msgServer)[6])(msgServer, msgId, msg, 0, 0);
-                else if (mDispatchMethod == 1)
-                    ((void(__thiscall*)(void*, int, int*, int))(*(void***)msgServer)[5])(msgServer, msgId, msg, 0);
+            switch (mDispatchMethod) {
+            case 0: {
+                void (__thiscall* fn)(void*, int, int*, int, int) = (void (__thiscall*)(void*, int, int*, int, int))(*(void***)msgServer)[6];
+                fn(msgServer, msgId, msg, 0, 0);
+                break;
             }
-            ++i;
-        } while (i < actions->mEntryMessages.size());
+            case 1: {
+                void (__thiscall* fn)(void*, int, int*, int) = (void (__thiscall*)(void*, int, int*, int))(*(void***)msgServer)[5];
+                fn(msgServer, msgId, msg, 0);
+                break;
+            }
+            }
+        } else {
+            volatile int msgId = *(int*)((char*)msg + 0x30);
+            void* msgServer = MessageServer();
+            switch (mDispatchMethod) {
+            case 0: {
+                void (__thiscall* fn)(void*, int, int*, int, EA::Messaging::IHandlerRC*) = (void (__thiscall*)(void*, int, int*, int, EA::Messaging::IHandlerRC*))(*(void***)msgServer)[6];
+                fn(msgServer, msgId, msg, 0, (EA::Messaging::IHandlerRC*)this);
+                break;
+            }
+            case 1: {
+                void (__thiscall* fn)(void*, int, int*, EA::Messaging::IHandlerRC*) = (void (__thiscall*)(void*, int, int*, EA::Messaging::IHandlerRC*))(*(void***)msgServer)[5];
+                fn(msgServer, msgId, msg, (EA::Messaging::IHandlerRC*)this);
+                break;
+            }
+            }
+        }
     }
     void* em = EffectsManager();
     if (em) {
-        unsigned k = 0;
-        unsigned m = actions->mEffectAppFlags.size();
-        while (k < m) {
+        for (unsigned k = 0; k < actions->mEffectAppFlags.size(); ++k) {
             cAppFlagSetting* flag = &actions->mEffectAppFlags[k];
             ((void(__thiscall*)(void*, int, bool))(*(void***)em)[0x98 / 4])(em, flag->mFlag, flag->mSetting);
-            ++k;
         }
     }
     if (actions->mNextState != 0xffffffff)
         mNextState = actions->mNextState;
     if (mSendTransitionMessages && actions->mDescription.mpBegin != actions->mDescription.mpEnd) {
-        BehaviorMessage* msg = NewBehaviorMessage(0xe11331);
+        BehaviorMessage* msg = new ("App", 0, 0, (const char*)0, 0) BehaviorMessage();
         SetMessageString8(msg, 0, actions->mDescription.mpBegin);
         msg->field10 = (int)this;
         void* ms = MessageServer();
-        if (mDispatchMethod == 0)
+        switch (mDispatchMethod) {
+        case 0:
             ((void(__thiscall*)(void*, int, void*, int, int))(*(void***)ms)[6])(ms, 0xe11331, msg, 0, 0);
-        else if (mDispatchMethod == 1)
+            break;
+        case 1:
             ((void(__thiscall*)(void*, int, void*, int))(*(void***)ms)[5])(ms, 0xe11331, msg, 0);
+            break;
+        }
     }
 }
 
