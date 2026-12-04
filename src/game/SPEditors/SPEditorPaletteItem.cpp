@@ -75,15 +75,7 @@ class IUnknown32_s005c_6340 {
 };  // namespace COM
 }
 }
-namespace EA {
-namespace ResourceMan {
-struct Key_s005c_6340 {
-  unsigned int mInstance, mType, mGroup;
-};
-}
-}
 using EA::AutoRefCount_s005c_6340;
-using EA::ResourceMan::Key_s005c_6340;
 struct Property {
   char pad[0x12];
   unsigned short mType;  // +0x12
@@ -112,7 +104,7 @@ namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList_s005c_6340* list, uint32_t id, uint32_t* result);  // 0x006a12a0
 }
 namespace SP {
-bool GetPropertyAsKey(cPropertyList_s005c_6340* list, uint32_t id, Key_s005c_6340* result);               // 0x006a1250
+bool GetPropertyAsKey(cPropertyList_s005c_6340* list, uint32_t id, EA::ResourceMan::Key* result);               // 0x006a1250
 }
 namespace SP {
 bool GetBoolProperty(cPropertyList_s005c_6340* list, uint32_t id, bool* result);               // 0x00407190
@@ -135,20 +127,20 @@ class cSPPaletteItem_s005c_6340 : public EA::RefCountVTemplate_s005c_6340<int>, 
     kBakedModel = 0x674ab27,
     kSwatch = 0x2c7c0887,
   };
-  Key_s005c_6340 mItemKey;          // +0xc
-  Key_s005c_6340 mThumbnailKey;     // +0x18
+  EA::ResourceMan::Key mItemKey;          // +0xc
+  EA::ResourceMan::Key mThumbnailKey;     // +0x18
   eItemType mItemType;   // +0x24
   int mPriority;         // +0x28
-  Key_s005c_6340 mSwatchKey;        // +0x2c
+  EA::ResourceMan::Key mSwatchKey;        // +0x2c
   uint32_t mSwatchColor; // +0x38
-  Key_s005c_6340 mSwatchKey2;       // +0x3c
+  EA::ResourceMan::Key mSwatchKey2;       // +0x3c
   int mIndex;            // +0x48
   bool mbHidden;         // +0x4c
   AutoRefCount_s005c_6340<EA::COM::IUnknown32_s005c_6340> mpData;  // +0x50
 
   virtual int AddRef();
   virtual int Release();
-  bool Init(const Key_s005c_6340& key, int index, uint32_t thumbnailGroup);  // 0x005c6810 (SP::cSPPaletteItem::Init)
+  bool Init(const EA::ResourceMan::Key& key, int index, uint32_t thumbnailGroup);  // 0x005c6810 (SP::cSPPaletteItem::Init)
   void Shutdown();  // 0x005c6710 (SP::cSPPaletteItem::Shutdown)
 };
 }
@@ -156,7 +148,7 @@ class cSPPaletteItem_s005c_6340 : public EA::RefCountVTemplate_s005c_6340<int>, 
 
 // @ 0x005c6810
 namespace SP {
-bool cSPPaletteItem_s005c_6340::Init(const Key_s005c_6340& key, int index, uint32_t thumbnailGroup)
+bool cSPPaletteItem_s005c_6340::Init(const EA::ResourceMan::Key& key, int index, uint32_t thumbnailGroup)
 {
   mItemKey = key;
   mIndex = index;
