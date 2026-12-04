@@ -27,11 +27,6 @@
         "evidence": "same copies"
       },
       {
-        "decl": "void setAll(float)",
-        "replace": "void setAll(float a) { x = y = z = w = a; }",
-        "evidence": "inline in a Havok copy"
-      },
-      {
         "decl": "void setZero4()",
         "replace": "void setZero4() { x = 0.0f; y = 0.0f; z = 0.0f; w = 0.0f; }",
         "evidence": "inline stores of four zeros in the Havok copies"
@@ -75,22 +70,9 @@
         "decl": "float lengthSquared3() const",
         "replace": "float lengthSquared3() const { return x * x + y * y + z * z; }",
         "evidence": "same copies"
-      },
-      {
-        "decl": "void add4(hkVector4 const &)",
-        "replace": "void add4(hkVector4 const &a) { x += a.x; y += a.y; z += a.z; w += a.w; }",
-        "evidence": "inline in a Havok copy"
       }
     ],
     "extra_methods": [
-      {
-        "decl": "void setNeg4(hkVector4 const &a) { x = -a.x; y = -a.y; z = -a.z; w = -a.w; }",
-        "evidence": "inline in _at_01100000.cpp s0110_fe20 and hkMoppSettings.cpp"
-      },
-      {
-        "decl": "void addTranslation(hkVector4 const &t) { x = x + t.x; y = y + t.y; z = z + t.z; w = t.w; }",
-        "evidence": "inline in 23 copies (hkHingeConstraintData.cpp s0109_60e0, hkVelocityConstraintMotor.cpp s0108_eb30, ...)"
-      },
       {
         "decl": "hkBool isNormalized3(float) const",
         "evidence": "out-of-line 0x010812f0 (symbols/havok_names.txt), declared in hkVelocityConstraintMotor.cpp / hkHingeConstraintData.cpp"

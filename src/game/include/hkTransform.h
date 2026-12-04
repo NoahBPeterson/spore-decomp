@@ -18,7 +18,7 @@ class hkTransform {
   hkTransform() {}
   hkVector4 const & getTranslation() const { return m_translation; }
   void setTranslation(hkVector4 const &t) { m_translation = t; }
-  void setRotation(hkQuaternion const &);                                // 0x010824a0 (hkRotation::set)
+  void setRotation(hkQuaternion const &q) { m_rotation.set(q); }         // inline: forwards to hkRotation::set 0x010824a0
   void setIdentity();                                                    // dev only
   void setMul(hkTransform const &, hkTransform const &);                 // 0x01080ef0
   void setMulInverseMul(hkTransform const &, hkTransform const &);       // 0x010810f0

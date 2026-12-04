@@ -29,7 +29,7 @@ class hkVector4 {
   hkQuadReal & getQuad();                                                // dev only
   float & operator()(int i) { return (&x)[i]; }
   float const & operator()(int i) const { return (&x)[i]; }
-  void setAll(float a) { x = y = z = w = a; }
+  void setAll(float);                                                    // dev only
   void setZero4() { x = 0.0f; y = 0.0f; z = 0.0f; w = 0.0f; }
   void setAdd4(hkVector4 const &a, hkVector4 const &b) { x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; w = a.w + b.w; }
   void setSub4(hkVector4 const &a, hkVector4 const &b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
@@ -61,7 +61,7 @@ class hkVector4 {
   float lengthInverse3() const;                                          // dev only
   void normalize3();                                                     // dev only
   void setRotatedDir(hkQuaternion const &, hkVector4 const &);           // dev only
-  void add4(hkVector4 const &a) { x += a.x; y += a.y; z += a.z; w += a.w; }
+  void add4(hkVector4 const &);                                          // dev only
   void sub4(hkVector4 const &);                                          // dev only
   void setMul4(float, hkVector4 const &);                                // dev only
   void setAll3(float);                                                   // dev only
@@ -70,8 +70,6 @@ class hkVector4 {
   float length3() const;                                                 // dev only
   float normalizeWithLength3();                                          // dev only
   hkBool equals3(hkVector4 const &, float) const;                        // dev only
-  void setNeg4(hkVector4 const &a) { x = -a.x; y = -a.y; z = -a.z; w = -a.w; }
-  void addTranslation(hkVector4 const &t) { x = x + t.x; y = y + t.y; z = z + t.z; w = t.w; }
   hkBool isNormalized3(float) const;                                     // 0x010812f0
   void setTransformedPos(hkTransform const &, hkVector4 const &);        // 0x01081360
   void setTransformedInversePos(hkTransform const &, hkVector4 const &); // 0x010813d0

@@ -15,6 +15,11 @@
         "decl": "void setTranslation(hkVector4 const &)",
         "replace": "void setTranslation(hkVector4 const &t) { m_translation = t; }",
         "evidence": "inline, no retail function"
+      },
+      {
+        "decl": "void setRotation(hkQuaternion const &)",
+        "replace": "void setRotation(hkQuaternion const &q) { m_rotation.set(q); }",
+        "evidence": "retail has no hkTransform::setRotation symbol; the copies' setRotation is the call of hkRotation::set 0x010824a0 (?set@hkRotation@@...) on m_rotation, so this forwards inline"
       }
     ],
     "extra_methods": [
@@ -27,6 +32,6 @@
         "evidence": "out-of-line 0x010810f0 (symbols/havok_names.txt), declared in 7 copies (_at_01110000.cpp)"
       }
     ],
-    "evidence": "layout unchanged: m_rotation (three 16-byte columns) at 0x00, m_translation at 0x30, size 0x40, as in every byte-exact Havok copy (hkBoxMotion.cpp s0109_4510). setRotation(hkQuaternion) is hkRotation::set 0x010824a0."
+    "evidence": "layout unchanged: m_rotation (three 16-byte columns) at 0x00, m_translation at 0x30, size 0x40, as in every byte-exact Havok copy (hkBoxMotion.cpp s0109_4510). setRotation(hkQuaternion) is an inline forward to m_rotation.set (hkRotation::set 0x010824a0)."
   }
 }
