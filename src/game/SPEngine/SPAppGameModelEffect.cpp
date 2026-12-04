@@ -412,16 +412,35 @@ inline void CopyXformHead(cSwarmTransform& d, const cSwarmTransform& s) {
     d.mTranslation[2] = s.mTranslation[2];
     d.mScale = s.mScale;
 }
+__forceinline void CopyXformInlineR(cSwarmTransform& d, const cSwarmTransform& s, const Matrix33* sm) {
+    CopyXformHead(d, s);
+    struct Row { float x, y, z; };
+    Row r0, r1, r2;
+    r0.x = sm->m[0]; r0.y = sm->m[1]; r0.z = sm->m[2];
+    r1.x = sm->m[3]; r1.y = sm->m[4]; r1.z = sm->m[5];
+    r2.x = sm->m[6]; r2.y = sm->m[7]; r2.z = sm->m[8];
+    ((Row*)d.mRotation.m)[0] = r0;
+    ((Row*)d.mRotation.m)[1] = r1;
+    ((Row*)d.mRotation.m)[2] = r2;
+}
 __forceinline void CopyXformInline(cSwarmTransform& d, const cSwarmTransform& s) {
     CopyXformHead(d, s);
     struct Row { float x, y, z; };
-    Row r[3];
-    for (int k = 0; k < 3; ++k) {
-        r[k].x = s.mRotation.m[3 * k];
-        r[k].y = s.mRotation.m[3 * k + 1];
-        r[k].z = s.mRotation.m[3 * k + 2];
+    {
+        Row r;
+        r.x = s.mRotation.m[0]; r.y = s.mRotation.m[1]; r.z = s.mRotation.m[2];
+        ((Row*)d.mRotation.m)[0] = r;
     }
-    for (int k = 0; k < 3; ++k) ((Row*)d.mRotation.m)[k] = r[k];
+    {
+        Row r;
+        r.x = s.mRotation.m[3]; r.y = s.mRotation.m[4]; r.z = s.mRotation.m[5];
+        ((Row*)d.mRotation.m)[1] = r;
+    }
+    {
+        Row r;
+        r.x = s.mRotation.m[6]; r.y = s.mRotation.m[7]; r.z = s.mRotation.m[8];
+        ((Row*)d.mRotation.m)[2] = r;
+    }
 }
 
 struct Elem78Iter {
@@ -947,15 +966,16 @@ void cGameModelEffect::SetTransforms(const cSwarmTransform& source, const cSwarm
 {
     cSwarmTransform xf;
     if (mSplitManager.mpObject) {
+        const Matrix33* srot = &source.mRotation;
         CopyXformHead(xf, source);
-        xf.mRotation.Assign(&source.mRotation);
+        xf.mRotation.Assign(srot);
         xf.mScale = mGameModelScale * xf.mScale;
         xf.mFlags |= 1;
         xf.mModificationCount += 1;
         mSplitManager.mpObject->SetComponentTransform(xf);
         unsigned n = (unsigned)(mSplitControllers.mpEnd - mSplitControllers.mpBegin);
         for (unsigned i = 0; i < n; ++i) {
-            CopyXformInline(xf, source);
+            CopyXformInlineR(xf, source, srot);
             xf.Concat(mSplitControllers.mpBegin[i].mLocalXform);
             xf.mScale = mGameModelScale * xf.mScale;
             xf.mFlags |= 1;
@@ -965,12 +985,13 @@ void cGameModelEffect::SetTransforms(const cSwarmTransform& source, const cSwarm
     }
     CopyXformInline(xf, rigid);
     xf.Concat(source);
-    mComponentXform = xf;
-    mComponentXform.mScale = mGameModelScale * mComponentXform.mScale;
-    mComponentXform.mFlags |= 1;
-    mComponentXform.mModificationCount += 1;
+    cSwarmTransform* dst = &mComponentXform;
+    *dst = xf;
+    dst->mScale = mGameModelScale * dst->mScale;
+    dst->mFlags |= 1;
+    dst->mModificationCount += 1;
     if (mGameModel.mpObject)
-        memcpy(&mGameModel.mpObject->mTransform, &mComponentXform, sizeof(cSPTransform));
+        mGameModel.mpObject->mTransform = *(cSPTransform*)dst;
 }
 
 // @ 0x007d5dc0

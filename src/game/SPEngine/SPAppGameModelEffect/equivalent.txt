@@ -1,2 +1,3 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ??0SplitInitT@@QAE@HIMMMMUMatrix33@@PAUObj@@@Z  007d5240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?SetTransforms@cGameModelEffect@@UAEXABUcSwarmTransform@@0@Z  007d56f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
