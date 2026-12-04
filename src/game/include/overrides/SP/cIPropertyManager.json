@@ -1,0 +1,40 @@
+{
+  "SP::cIPropertyManager": {
+    "vtable_insert_unlocated": true,
+    "vtable_insert": [
+      {
+        "before_dev_slot": 2,
+        "count": 1,
+        "evidence": "retail SP::cPropertyManager vtable 0x014091e8 inserts 0x006a3300 (sets bool mbUseFileParser at +0x15, ret 4) at slot 2 (+0x08) before dev slot 2 Init (0x006a9b60, retail slot 3 +0x0c)"
+      },
+      {
+        "before_dev_slot": 3,
+        "count": 1,
+        "evidence": "retail SP::cPropertyManager vtable 0x014091e8 inserts PreloadPropertyLists (0x006a7e40) at slot 4 (+0x10) between Init (0x006a9b60, slot 3) and Shutdown (0x006aa7c0, retail slot 5 +0x14), shifting dev slots 3..12 by +2 (GetPropertyList(uint,uint,cPropertyList**) 0x006a60b0 lands at slot 11 +0x2c, verified by 12 byte-exact SPUIPropertyEditor.cpp functions)"
+      },
+      {
+        "before_dev_slot": 13,
+        "count": 3,
+        "evidence": "retail SP::cPropertyManager vtable 0x014091e8 has three slots (0x006a5b80, 0x006a5a90, 0x006a42d0) at slots 15..17 (+0x3c..+0x44) between RemovePropertyList (0x006a59f0, slot 14) and GetPropertyListIDs (0x006aa910, slot 18 +0x48)"
+      },
+      {
+        "before_dev_slot": 14,
+        "count": 1,
+        "evidence": "retail SP::cPropertyManager vtable 0x014091e8 has 0x006aa0d0 at slot 19 (+0x4c) between GetPropertyListIDs (0x006aa910, slot 18) and GetBaseProperty (0x006a3d50, slot 20 +0x50), followed by GetPropertyGroupCount (0x006a39a0, slot 21) and GetPropertyGroupID (0x006a39d0, slot 22)"
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "virtual void slot_2()",
+        "replace": "virtual void SetUseFileParser(bool)",
+        "evidence": "retail vtable 0x014091e8 slot 2 = 0x006a3300 (mov al, [esp+4]; mov [ecx+0x15], al; ret 4), writing SP::cPropertyManager::mbUseFileParser at +0x15"
+      },
+      {
+        "decl": "virtual void slot_4()",
+        "replace": "virtual void PreloadPropertyLists()",
+        "evidence": "retail vtable 0x014091e8 slot 4 = 0x006a7e40 (symbols/pdb_names.json: SP::cPropertyManager::PreloadPropertyLists)"
+      }
+    ],
+    "evidence": "vtable only: matches retail SP::cPropertyManager primary vtable 0x014091e8 (23 slots, 0..22)"
+  }
+}
