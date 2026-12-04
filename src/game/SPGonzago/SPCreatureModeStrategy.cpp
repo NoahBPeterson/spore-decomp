@@ -3337,17 +3337,13 @@ static inline void FreeVector(ItemVector& v)
         operator delete[](v.mpBegin);
 }
 void operator delete(void* p);                                    // 0x00f47380
-class cSPUILayout_s00d4_8010
-{
-public:
-    void* FindWindowByID(uint32_t windowID, int unused);   // 0x008105b0 (ret 8)
-};
-cSPUILayout_s00d4_8010* FUN_00d39000();      // 0x00d39000
-cSPUILayout_s00d4_8010* FUN_00cc8990();      // 0x00cc8990
+
+cSPUILayout* FUN_00d39000();      // 0x00d39000
+cSPUILayout* FUN_00cc8990();      // 0x00cc8990
 class cUILayoutManager
 {
 public:
-    cSPUILayout_s00d4_8010* GetCurrentLayout();    // 0x00ef0dc0
+    cSPUILayout* GetCurrentLayout();    // 0x00ef0dc0
 };
 extern cUILayoutManager* gUILayoutManager;   // 0x016c7aa4
 // ---- items of slice s00d48010 end
@@ -7886,7 +7882,7 @@ bool cCreatureCollectableItemsScenario::EvaluateEvent(uint32_t eventID, Scenario
 // @ 0x00d48b50
 void* GetCreatureGUIWindow(uint32_t windowID)
 {
-    cSPUILayout_s00d4_8010* layout;
+    cSPUILayout* layout;
     switch (GetCurrentGameMode_s00d4_8010())
     {
     case 0x1654c01: layout = FUN_00d39000(); break;
