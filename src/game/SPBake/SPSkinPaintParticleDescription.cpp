@@ -179,11 +179,16 @@ EA::IO::IStream* ReadUIntVec(EA::IO::IStream* stream, eastl::vector<uint32_t, ea
 EA::IO::IStream* WriteUIntVec(EA::IO::IStream* stream, eastl::vector<uint32_t, eastl::sp_vector_allocator>* vec); // 0x0053bd00
 
 // ---- Ref-counted particle description handle ----
-struct ParticleDescRef : public EA::AutoRefCount<cSPSkinPaintParticleDescription> {
+// Kept as its own class: cSPSkinPaintParticleDescription names no AddRef/Release (they are the unnamed slots 0/1 of
+// its +0x8 base, nSPSkinner::cPaintBrushDescription), so EA::AutoRefCount<> cannot call them (0x0053a220).
+struct ParticleDescRef {
+    cSPSkinPaintParticleDescription* mpObject;
     ~ParticleDescRef() {
         if (mpObject)
             mpObject->slot_1();
     }
+    cSPSkinPaintParticleDescription* operator->() const { return mpObject; }
+    operator cSPSkinPaintParticleDescription*() const { return mpObject; }
     ParticleDescRef* Assign(cSPSkinPaintParticleDescription* p);            // 0x0053b160
     ParticleDescRef& operator=(cSPSkinPaintParticleDescription* p) { return *Assign(p); }
 };

@@ -1,0 +1,12 @@
+{
+  "SP::cPlayModePhoto": {
+    "retype": [
+      {
+        "name": "mName",
+        "desc": "struct:SP::cPlayModePhotoName",
+        "size": 16
+      }
+    ],
+    "evidence": "retail ~cPlayModePhoto (scalar deleting destructor 0x006308d0, SPEditors/SPPlayModePhotoBrowser.cpp) releases loadJob (+0x34), then writeJob (+0x30), then frees the name buffer (+0x20): destruction in reverse member order, so the name's type has an inline destructor (`if (mpCapacity - mpBegin > 1 && mpBegin) operator delete(mpBegin)`). The dev header's basic_string has none; cPlayModePhotoName adds it with the same 16-byte layout. Needed once EA::AutoRefCount has its real inline destructor (members now release themselves)"
+  }
+}

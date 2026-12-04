@@ -1174,10 +1174,10 @@ EA::XHTML::Layout::TextStyleHashtable::TextStyleHashtable(const HashTag& h, cons
 
 // @ 0x008ec790
 EA::XHTML::Layout::Page::Page()
-    : mAllocator(0, 0xffffffffu, 0, 0, 0)
+    : mAllocator(0, 0xffffffffu, 0, 0, 0),
+      mpDocument(),
+      mpBuiltInStyles()
 {
-    mpDocument.mpObject = 0;
-    mpBuiltInStyles.mpObject = 0;
     mpRootItem = 0;
     PageResourceTable(this)->InitInPlace();
     mpImagesLoading = 0;

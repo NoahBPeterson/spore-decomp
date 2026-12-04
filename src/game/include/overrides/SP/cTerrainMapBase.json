@@ -1,0 +1,17 @@
+{
+  "SP::cTerrainMapBase": {
+    "extra_methods": [
+      {
+        "decl": "int Release()",
+        "evidence": "retail releases a cTerrainMapBase inline in cTerrainMapSet::~cTerrainMapSet 0x00f92b10, Shutdown 0x00f92b90 and RegisterMap 0x00f92be0 (all byte-exact in SPTerrain/SPTerrainMapSet.cpp): `mov eax,[p+4]; add eax,-1; mov [p+4],eax; jne skip; mov [p+4],1; mov edx,[p]; push 1; call [edx]` (count down, reset to 1, scalar-deleting destructor). The base EA::RefCountTemplate<int>::Release is out of line"
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "int Release()",
+        "replace": "int Release() { int n = mRefCount; mRefCount = n - 1; if (n - 1 == 0) { mRefCount = 1; delete this; } return n - 1; }",
+        "evidence": "same three byte-exact functions: the release is inline, and the member destructor of EA::AutoRefCount<cTerrainMapBase> in ~cTerrainMapSet must produce it"
+      }
+    ]
+  }
+}
