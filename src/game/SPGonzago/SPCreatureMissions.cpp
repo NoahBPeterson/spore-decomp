@@ -27,6 +27,7 @@ extern "C" char g_1572a18[];
 #include "SP/cPropertyList.h"
 #include "SP/cString.h"
 #include "EA/Variant.h"
+#include "EA/ResourceMan/Key.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void __fastcall FUN_00c45140(void*);  // base dtor
@@ -125,9 +126,7 @@ struct WStr {
     void append(const wchar_t* s);                     // 0x005c3d90
 };
 struct Mission {
-    char FUN_00c2fc00(int param);
     void FUN_00c2fc10();
-    void FUN_00c2fc80();
     int* FUN_00c2fcc0(unsigned int flags);
     void FUN_00c2fd20(int id);
     char FUN_00c2fdd0(int param);
@@ -139,7 +138,6 @@ struct Mission {
     int* FUN_00c300a0(unsigned int flags);
     void FUN_00c30100(int id);
     char FUN_00c30150(int param);
-    void FUN_00c301c0(int src);
     void FUN_00c30270(int obj);
     void FUN_00c302b0(char* out);
     void FUN_00c30350(char* out);
@@ -278,33 +276,75 @@ struct Goal {
     int Resolve(const void* key, void* first, void* second); // 0x00ba3f90
 };
 extern Goal* __cdecl GetGoalState();                         // 0x00b3d4c0
-// Bounded view of the three-word key copied by Goal::Resolve. The rest
-// of the mission is intentionally opaque here.
-struct MissionGoalView {
-    uint32_t mPad00[0x80 / 4];
-    uint32_t mGoalKey80[3];
+// Icon image the species mission keeps a counted reference to (bit 0 of mFlags: loaded).
+struct cSpeciesIcon {
+    void* mpVTable;                 // +0x00
+    uint8_t mFlags;                 // +0x04
+    uint8_t mPad05[3];              // +0x05
+    volatile long mRefCount;        // +0x08
 };
 
+namespace SP {
+// Retail layout of cSPCreatureSpeciesMission (object size 0xcc), from its constructor 0x00c2f8c0 (zeroes
+// 0x80..0xc0, the byte at 0xc4 and the pointer at 0xc8), InitFromCreature 0x00c301c0 and the byte-exact
+// functions below. Its base (cSPCreatureMission, 0x80 bytes) has no generated header yet.
+class cSPCreatureSpeciesMission {
+public:
+    struct VTable {
+        void* mPrecedingMethods[0xc0 / 4];
+        cPropertyList* (__thiscall* GetPropListToUse)(cSPCreatureSpeciesMission*);
+    };
+
+    VTable* mpVTable;                           // 0x00
+    uint32_t mBaseFields[0x74 / 4];             // 0x04 (cSPCreatureMission members no function here touches)
+    uint32_t mMissionID;                        // 0x78 (the constructor sets it to 0)
+    int mState;                                 // 0x7c (the constructor sets it to 3)
+    EA::ResourceMan::Key mSpeciesKey;           // 0x80
+    uint32_t mNumBefriended;                    // 0x8c
+    uint32_t mNumKilled;                        // 0x90
+    int mSocialEvoPointReward;                  // 0x94
+    int mCombatEvoPointReward;                  // 0x98
+    int mRewardValue;                           // 0x9c
+    int mRelationship;                          // 0xa0
+    cPropertyList* mpSocialMissionProps;        // 0xa4
+    cPropertyList* mpCombatMissionProps;        // 0xa8
+    uint32_t mNumToKillForFearful;              // 0xac
+    uint32_t mNumToKillForExtinction;           // 0xb0
+    uint32_t mNumToImpressForCurious;           // 0xb4
+    uint32_t mNumToImpressForFriendly;          // 0xb8
+    uint32_t mNumToImpressForBestFriends;       // 0xbc
+    int mRewardLevel;                           // 0xc0
+    uint8_t mbArchetypeFlag;                    // 0xc4 (copied from the creature archetype)
+    uint8_t mPad0c5[3];                         // 0xc5
+    cSpeciesIcon* mpIcon;                       // 0xc8
+
+    int GetRewardValue();                       // 0x00c2f240
+    void LoadSpeciesImage(void** ppImage);      // 0x00c2e7b0
+    int ResolveRelationship();                  // 0x00c2e820
+    void ReportCounts();                        // 0x00c2eb60
+    unsigned int GetCurrentGoalCount();         // 0x00c2f1f0
+    int HasLoadedIcon();                        // 0x00c2f300
+    char GetLoadedIcon(int* pOut);              // 0x00c2f320
+    char RefreshProperties(int param);          // 0x00c2fc00
+    void ReleaseIcon();                         // 0x00c2fc80
+    void InitFromCreature(int pCreature);       // 0x00c301c0
+};
+}
 class MissionStub {
 public:
     void  SetSerializer();
     char  FUN_00c2e4b0();
     char  FUN_00c2e4f0(int param);
     void  FUN_00c2e780();
-    int   FUN_00c2e820();
     void  FUN_00c2e980();
     float FUN_00c2e9b0();
     char  FUN_00c2e9e0();
-    void  FUN_00c2eb60();
     void  FUN_00c2ebc0();
-    int   FUN_00c2f300();
-    char  FUN_00c2f320(int* out);
     unsigned char FUN_00c2e420(int param_2);
 
     void  FUN_00c2e520();
     void  FUN_00c2e5a0();
     unsigned char FUN_00c2e6c0(int param_2);
-    void  FUN_00c2e7b0(int param_2);
     unsigned char FUN_00c2e8c0(int param_2);
     unsigned char FUN_00c2eaa0(int param_2);
     void  FUN_00c2ed20(int* out1, int* out2);
@@ -408,10 +448,6 @@ struct Owner_s00c2_ecd0 {
 // ---- items of slice s00c2ecd0 end
 
 // ---- items of slice s00c2f1f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class MissionSelectionAccessor {
-public:
-    unsigned int FUN_00c2f1f0();
-};
 // ---- items of slice s00c2f1f0 end
 
 // @ 0x00c2e420
@@ -545,23 +581,21 @@ struct SpeciesMgr_00c2e7b0 {
 SpeciesMgr_00c2e7b0* GetSpeciesManager_00c2e7b0(); // 0x00401090
 
 // @ 0x00c2e7b0
-void MissionStub::FUN_00c2e7b0(int param_2)
+void SP::cSPCreatureSpeciesMission::LoadSpeciesImage(void** ppImage)
 {
-    char* self = (char*)this;
-    int profile = GetSpeciesManager_00c2e7b0()->GetProfile(self + 0x80);
+    int profile = GetSpeciesManager_00c2e7b0()->GetProfile(&mSpeciesKey);
     if (profile != 0)
     {
         ImageKey key = *(ImageKey*)(profile + 0x504);
         key.mB = 0x2f7d0004;
-        CreateImageFromResource2(&key, (void**)param_2, 0, -1, -1);
+        CreateImageFromResource2(&key, ppImage, 0, -1, -1);
     }
 }
 
 // @ 0x00c2e820
-int MissionStub::FUN_00c2e820()
+int SP::cSPCreatureSpeciesMission::ResolveRelationship()
 {
-    MissionGoalView* mission = (MissionGoalView*)this;
-    return GetGoalState()->Resolve(mission->mGoalKey80, 0, 0);
+    return GetGoalState()->Resolve(&mSpeciesKey, 0, 0);
 }
 
 // @ 0x00c2e8c0
@@ -634,11 +668,10 @@ unsigned char MissionStub::FUN_00c2eaa0(int param_2)
 }
 
 // @ 0x00c2eb60
-void MissionStub::FUN_00c2eb60()
+void SP::cSPCreatureSpeciesMission::ReportCounts()
 {
-    char* self = (char*)this;
-    FUN_00b6e270(*(int*)(self + 0x8c));
-    FUN_00b6e290(*(int*)(self + 0x90));
+    FUN_00b6e270(mNumBefriended);
+    FUN_00b6e290(mNumKilled);
 }
 
 // @ 0x00c2ebc0
@@ -875,53 +908,24 @@ int MissionStub::FUN_00c2f190()
 }
 
 // @ 0x00c2f1f0
-unsigned int MissionSelectionAccessor::FUN_00c2f1f0()
+unsigned int SP::cSPCreatureSpeciesMission::GetCurrentGoalCount()
 {
-    char* self = (char*)this;
-    int* properties = (int*)((void* (__thiscall*)(void*))
-        (*(void***)self)[0xc0 / 4])(self);
-    if (properties != 0)
-        ((void (__thiscall*)(void*))(*(void***)properties)[0 / 4])(properties);
+    cPropertyList* properties = mpVTable->GetPropListToUse(this);
+    if (properties)
+        properties->AddRef();
 
-    if (properties == *(int**)(self + 0xa4))
+    if (properties == mpSocialMissionProps)
     {
-        unsigned int result = *(unsigned int*)(self + 0xbc);
-        if (properties != 0)
-            ((void (__thiscall*)(void*))(*(void***)properties)[4 / 4])(properties);
+        unsigned int result = mNumToImpressForBestFriends;
+        if (properties)
+            properties->Release();
         return result;
     }
 
-    unsigned int result = *(unsigned int*)(self + 0xb0);
-    if (properties != 0)
-        ((void (__thiscall*)(void*))(*(void***)properties)[4 / 4])(properties);
+    unsigned int result = mNumToKillForExtinction;
+    if (properties)
+        properties->Release();
     return result;
-}
-
-namespace SP {
-// Retail reward fields of cSPCreatureSpeciesMission. The class has no generated
-// header yet; its 0xc0 getter is identified by the retail mission vtable.
-class cSPCreatureSpeciesMission {
-public:
-    struct VTable {
-        void* mPrecedingMethods[0xc0 / 4];
-        cPropertyList* (__thiscall* GetPropListToUse)(cSPCreatureSpeciesMission*);
-    };
-
-    VTable* mpVTable;
-    uint32_t mBaseFields[0x78 / 4];
-    int mState;                         // 0x7c
-    uint32_t mSpeciesProgress[0x14 / 4];
-    int mSocialReward;                  // 0x94
-    int mCombatReward;                  // 0x98
-    int mRewardValue;                   // 0x9c
-    int mSpeciesState;                  // 0xa0
-    cPropertyList* mpSocialMissionProps; // 0xa4
-    cPropertyList* mpCombatMissionProps; // 0xa8
-    uint32_t mGoalFields[0x14 / 4];
-    int mRewardLevel;                   // 0xc0
-
-    int GetRewardValue();
-};
 }
 
 #pragma float_control(precise, off, push)
@@ -938,19 +942,19 @@ int SP::cSPCreatureSpeciesMission::GetRewardValue()
     int reward;
     if (properties == mpSocialMissionProps)
     {
-        if (mSpeciesState == 5 || mSpeciesState == 6)
+        if (mRelationship == 5 || mRelationship == 6)
         {
             if (properties)
                 properties->Release();
             return 0;
         }
         float scale = FUN_00c03440(mRewardLevel);
-        reward = SseRoundToInt(scale * mSocialReward);
+        reward = SseRoundToInt(scale * mSocialEvoPointReward);
     }
     else if (properties == mpCombatMissionProps)
     {
         float scale = FUN_00c03440(mRewardLevel);
-        reward = SseRoundToInt(scale * mCombatReward);
+        reward = SseRoundToInt(scale * mCombatEvoPointReward);
     }
     else
     {
@@ -966,22 +970,20 @@ int SP::cSPCreatureSpeciesMission::GetRewardValue()
 #pragma float_control(pop)
 
 // @ 0x00c2f300
-int MissionStub::FUN_00c2f300()
+int SP::cSPCreatureSpeciesMission::HasLoadedIcon()
 {
-    char* self = (char*)this;
-    int p = *(int*)(self + 0xc8);
-    if (p != 0 && (*(unsigned char*)(p + 4) & 1) != 0)
+    cSpeciesIcon* p = mpIcon;
+    if (p != 0 && (p->mFlags & 1) != 0)
         return 1;
     return 0;
 }
 
 // @ 0x00c2f320
-char MissionStub::FUN_00c2f320(int* out)
+char SP::cSPCreatureSpeciesMission::GetLoadedIcon(int* pOut)
 {
-    char* self = (char*)this;
-    int p = *(int*)(self + 0xc8);
-    if (p != 0 && (*(unsigned char*)(p + 4) & 1) != 0) {
-        *out = p;
+    cSpeciesIcon* p = mpIcon;
+    if (p != 0 && (p->mFlags & 1) != 0) {
+        *pOut = (int)p;
         return 1;
     }
     return 0;
@@ -1340,7 +1342,7 @@ done:
 }
 
 // @ 0x00c2fc00
-char Mission::FUN_00c2fc00(int param)
+char SP::cSPCreatureSpeciesMission::RefreshProperties(int param)
 {
     (void)param;
     FUN_00c2fa50((int*)this);
@@ -1366,12 +1368,12 @@ void Mission::FUN_00c2fc10()
 }
 
 // @ 0x00c2fc80
-void Mission::FUN_00c2fc80()
-{    int* self = (int*)this;
-    volatile long* p = (volatile long*)self[0x32];
-    if (p != 0) {
-        p += 2;
-        self[0x32] = 0;
+void SP::cSPCreatureSpeciesMission::ReleaseIcon()
+{
+    cSpeciesIcon* pIcon = mpIcon;
+    if (pIcon != 0) {
+        volatile long* p = &pIcon->mRefCount;
+        mpIcon = 0;
         _InterlockedDecrement(p);
         if (_InterlockedExchangeAdd(p, 0) < 1)
             _InterlockedExchangeAdd(p, 1);
@@ -1610,26 +1612,25 @@ char Mission::FUN_00c30150(int param)
 }
 
 // @ 0x00c301c0
-void Mission::FUN_00c301c0(int src)
+void SP::cSPCreatureSpeciesMission::InitFromCreature(int pCreature)
 {
-    int* self = (int*)this;
-    int* s = (int*)src;
-    self[0x20] = s[0xb28 / 4];
-    self[0x21] = s[0xb2c / 4];
-    self[0x22] = s[0xb30 / 4];
-    int* o = (int*)((cSPCreatureBase_c301c0*)src)->FUN_00c0c1a0();
+    int* s = (int*)pCreature;
+    mSpeciesKey.mInstance = s[0xb28 / 4];
+    mSpeciesKey.mType = s[0xb2c / 4];
+    mSpeciesKey.mGroup = s[0xb30 / 4];
+    int* o = (int*)((cSPCreatureBase_c301c0*)pCreature)->FUN_00c0c1a0();
     if (o != 0) {
-        self[0x2b] = o[0x3fc / 4];
-        self[0x2c] = o[0x400 / 4];
-        self[0x2d] = o[0x404 / 4];
-        self[0x2e] = o[0x408 / 4];
-        self[0x2f] = o[0x40c / 4];
-        self[0x25] = o[0x418 / 4];
-        self[0x26] = o[0x420 / 4];
-        self[0x30] = o[0x330 / 4];
-        *(u8*)((char*)self + 0xc4) = *(u8*)((char*)o + 0x389);
+        mNumToKillForFearful = o[0x3fc / 4];
+        mNumToKillForExtinction = o[0x400 / 4];
+        mNumToImpressForCurious = o[0x404 / 4];
+        mNumToImpressForFriendly = o[0x408 / 4];
+        mNumToImpressForBestFriends = o[0x40c / 4];
+        mSocialEvoPointReward = o[0x418 / 4];
+        mCombatEvoPointReward = o[0x420 / 4];
+        mRewardLevel = o[0x330 / 4];
+        mbArchetypeFlag = *(u8*)((char*)o + 0x389);
     }
-    FUN_00c2fa50(self);
+    FUN_00c2fa50((int*)this);
 }
 
 // @ 0x00c30270
