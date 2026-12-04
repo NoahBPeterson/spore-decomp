@@ -6,6 +6,8 @@
 #include <intrin.h>
 #include "cSPUITooltipWinProc.h"
 #include "cSPUILayout.h"
+#include "EA/ResourceMan/Key.h"
+#include <new>
 #include "EA/UTFWin/MultiHeapObject.h"
 using EA::UTFWin::MultiHeapObject;
 
@@ -115,12 +117,7 @@ struct Point2D {
     Point2D(float x, float y) { mX = x; mY = y; }
     Point2D& operator=(const Point2D& o) { mX = o.mX; mY = o.mY; return *this; }
 };
-struct cSPUILayout_s0083_56e0 {
-    cSPUILayout_s0083_56e0* Construct();                          // 0x810000
-    void* FindWindowByID(uint32_t id, int recurse);    // 0x8105b0
-    void  Init(const void* key, int a, int b);         // 0x8120d0
-    void  SetVisibility(int v);                         // 0x810590
-};
+
 class cSPUITooltipManager { public:
     uint32_t pad0[2];         // +0x0
     void*    mpTooltipLayout; // +0x8
@@ -385,20 +382,19 @@ uint32_t cSPUITooltipManager::ShowTooltip(char bShow, void* pParent, float* pRec
         void* w = mpTooltipWindow;
         if (!w || mLayoutKey[0] != pRect[0] || mLayoutKey[1] != pRect[1] ||
             mLayoutKey[2] != pRect[2]) {
-            cSPUILayout_s0083_56e0* p = (cSPUILayout_s0083_56e0*)operator_new6(0x18, "UI/Tooltip Layout", 0, 0, 0, 0);
-            if (p) p = p->Construct();
-            else p = 0;
-            void* oldLayout = mpTooltipLayout;
+            void* pMem = operator_new6(0x18, "UI/Tooltip Layout", 0, 0, 0, 0);
+            cSPUILayout* p = pMem ? new (pMem) cSPUILayout() : 0;
+            cSPUILayout* oldLayout = (cSPUILayout*)mpTooltipLayout;
             if (p != oldLayout) {
-                if (p) VFn<void(__thiscall*)(void*)>(p, 4)(p);
+                if (p) p->AddRef();
                 mpTooltipLayout = p;
-                if (oldLayout) VFn<void(__thiscall*)(void*)>(oldLayout, 8)(oldLayout);
+                if (oldLayout) oldLayout->Release();
             }
             mLayoutKey[0] = pRect[0];
             mLayoutKey[1] = pRect[1];
             mLayoutKey[2] = pRect[2];
-            ((cSPUILayout_s0083_56e0*)mpTooltipLayout)->Init(mLayoutKey, 1, 0x5b598f6);
-            ((cSPUILayout_s0083_56e0*)mpTooltipLayout)->SetVisibility(0);
+            ((cSPUILayout*)mpTooltipLayout)->Init(*(const EA::ResourceMan::Key*)mLayoutKey, true, 0x5b598f6);
+            ((cSPUILayout*)mpTooltipLayout)->SetVisibility(false);
             CreateTooltipWindow(wndID, text, data);
         } else {
             int id = VFn<int(__thiscall*)(void*)>(w, 0x1c)(w);
