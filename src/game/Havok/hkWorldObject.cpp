@@ -8,6 +8,7 @@ extern "C" char g_14a1808[];
 extern "C" char g_14a181c[];
 
 #include "game/types.h"
+#include "hkVector4.h"
 #include <stddef.h>
 #include <math.h>
 #include <new>
@@ -26,7 +27,6 @@ extern unsigned long g_hkTimerEnd;     // 0x16e42a8  end of the stream (TLS)
 #pragma intrinsic(_AddressOfReturnAddress)
 typedef double hkX87Real;
 typedef float hkReal;
-class hkVector4_s0108_2350 { public: float x, y, z, w; };
 class hkQuaternion_s0108_2350 {  // x y z w
     public: float m_vec[4];
     uint32_t set(const class hkRotation_s0108_2350& r);
@@ -176,8 +176,8 @@ struct hkSolverInfo_s0108_2350 {
     float m_damping;                   // +0x08
     float m_frictionTau;               // +0x0c
     float pad10[8];                    // +0x10 .. +0x2f
-    hkVector4_s0108_2350 m_integrateVelocityFactor;      // +0x30
-    hkVector4_s0108_2350 m_invIntegrateVelocityFactor;   // +0x40
+    hkVector4 m_integrateVelocityFactor;      // +0x30
+    hkVector4 m_invIntegrateVelocityFactor;   // +0x40
     float m_dampDivTau;                // +0x50
     float m_tauDivDamp;                // +0x54
     float m_dampDivFrictionTau;        // +0x58
