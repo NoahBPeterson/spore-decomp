@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "hkVector4.h"
 #include "sse_helpers.h"
 #include "EA/Audio/FactoryBinarySampleData.h"
 #include "SP/cSPEditorBlock.h"
@@ -4499,11 +4500,7 @@ struct bitset_s0044_8fa0 {
         return false;
     }
 };
-struct __declspec(align(16)) hkVector4_s0044_8fa0 {
-    float x, y, z, w;
-    hkVector4_s0044_8fa0(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
-};
-class hkRigidBody_s0044_8fa0 { public: void setPosition(const hkVector4_s0044_8fa0& p); };      // 0x01087820
+class hkRigidBody_s0044_8fa0 { public: void setPosition(const hkVector4& p); };      // 0x01087820
 struct XformRec {
     uint16_t flags; uint16_t version; Vector3_s0044_8fa0 pos;
 };
@@ -7515,7 +7512,7 @@ void cSPEditorBlock_s0044_8fa0::A_00448fa0(Vector3_s0044_8fa0 pos, bool updatePh
         float x = p[0];
         float y = p[1];
         float z = p[2];
-        hkVector4_s0044_8fa0 v(x, y, z, kZero);
+        hkVector4 v(x, y, z, kZero);
         mPhysicsBody->setPosition(v);
     }
 }
