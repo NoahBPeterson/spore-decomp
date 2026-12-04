@@ -66,9 +66,23 @@ struct At6 {
   __declspec(noinline) At6& operator=(const At6& o);  // 0x00758240
 };
 
+struct RCReleasable {
+  virtual ~RCReleasable();
+  long refcount;
+  void Release() {
+    long n = _InterlockedDecrement(&refcount);
+    if (n != 0) return;
+    _InterlockedExchange(&refcount, 1);
+    delete this;
+  }
+};
+
 struct At6Guard {
   At6 v;
-  ~At6Guard() { RCRelease(v.p); }
+  At6Guard() { v.p = 0; v.a = -1; v.b = -1; v.c = 0; v.d = -1; v.e = 0; }
+  ~At6Guard() {
+    if (v.p) ((RCReleasable*)v.p)->Release();
+  }
 };
 
 struct MeshPtrVector {
@@ -82,8 +96,13 @@ struct MorphBuilder {
   bool Build(void* arg, void** out);  // 0x007582b0
 };
 
+struct MorphBuilder;
 struct Ctor7ff0 {
-  void* Ctor(void* a2, At6* a3);
+  virtual void Slot0();
+  char storage[0x24];
+  Ctor7ff0(MorphBuilder* a2, At6* a3);  // 0x00757ff0
+  static void* operator new(size_t n, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+  static void operator delete(void* p, const char* name, int a, int b, int c, int d);
 };
 
 struct Holder841 {
@@ -410,7 +429,7 @@ struct MorphObj70 {
 // ---- External callees ----
 
 extern "C" {
-  int __cdecl SearchDescriptorVector(void* a, void* b, void* c);        // 0x00732220
+  bool __cdecl SearchDescriptorVector(void* a, void* b, void* c);        // 0x00732220
   void __cdecl UninitCopyPtrs(void** out, void* first, void* last, void* dest, void* tag); // 0x0047c800
   void __cdecl AccumulateMeshBounds(void* self, void* out, void* flag); // 0x00729c60
   void __cdecl TeardownLightArrays(int n, void* p);                     // 0x00762d70
@@ -504,21 +523,13 @@ At6& At6::operator=(const At6& o)
 bool MorphBuilder::Build(void* arg, void** out)
 {
   At6Guard g;
-  g.v.p = 0;
-  g.v.a = -1;
-  g.v.b = -1;
-  g.v.c = 0;
-  g.v.d = -1;
-  g.v.e = 0;
-  if (!SearchDescriptorVector(&g.v, &mMeshes, arg))
-    return false;
-  void* p = EAAlloc(0x28, "Graphics", 0, 0, 0, 0);
-  if (p)
-    p = ((Ctor7ff0*)p)->Ctor(this, &g.v);
-  *out = p;
-  void** vt = *(void***)p;
-  ((void (__thiscall*)(void*))vt[0])(p);
-  return true;
+  if (SearchDescriptorVector(&g.v, &mMeshes, arg)) {
+    Ctor7ff0* p = new ("Graphics", 0, 0, 0, 0) Ctor7ff0(this, &g.v);
+    *out = p;
+    p->Slot0();
+    return true;
+  }
+  return false;
 }
 
 struct Tag_007583e0 {
