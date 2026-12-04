@@ -20,16 +20,10 @@ extern "C" void Dealloc(void*);
 // ---- items of slice s00816d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  u32;
 typedef unsigned char u8;
-struct cSPUILayout_s0081_6d40 {
-    char  pad_00[0x0c];
-    void* FindWindowByID(u32 id, int arg);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-    void  Shutdown(int arg);  // 0x00811ad0 (cSPUILayout::Shutdown)
-    void  Init(u32 a, int b, int c, const wchar_t* s);  // 0x00812160 (cSPUILayout::Init)
-    ~cSPUILayout_s0081_6d40();
-};
+
 struct MsgBoxA {
     char        pad_00[0x0c];
-    cSPUILayout_s0081_6d40 layout;   // +0x0c
+    cSPUILayout layout;   // +0x0c
     void* scalarDtor(u8 flags);
 };
 extern "C" void Dealloc(void*);
@@ -270,16 +264,10 @@ static inline int   Vi0(void* p, int off) {
 static inline char  Vb1(void* p, int off, int a) {
     return ((char(__thiscall*)(void*, int))(*(void***)p)[off / 4])(p, a);
 }
-class cSPUILayout_s0081_5dd0 { public:
-    char pad_00[0x0c];
-    void* FindWindowByID(u32 id, int arg);     // 0x8105b0
-    void  Init(u32 a, int b, int c, const wchar_t* s); // 0x812160
-    void  Shutdown(int arg);                   // 0x811ad0
-};
+
 struct CalloutMessageBox {
     char        pad_00[0x0c];
-    cSPUILayout_s0081_5dd0 layout;    // +0x0c
-    char        pad_18[0x24 - 0x18];
+    cSPUILayout layout;    // +0x0c
     int         mEnterBtn; // +0x24
     int         mEscBtn;   // +0x28
     u8          b2c;       // +0x2c
@@ -429,7 +417,7 @@ void* MsgBoxA::scalarDtor(u8 flags)
 {
     *(void**)((char*)this + 0) = (void*)g_1418dd4;
     *(void**)((char*)this + 4) = (void*)g_1418dc4;
-    layout.~cSPUILayout_s0081_6d40();
+    layout.cSPUILayout::~cSPUILayout();
     *(void**)((char*)this + 4) = (void*)g_13ec458;
     *(void**)((char*)this + 0) = (void*)g_13eb938;
     if (flags & 1) Dealloc(this);
