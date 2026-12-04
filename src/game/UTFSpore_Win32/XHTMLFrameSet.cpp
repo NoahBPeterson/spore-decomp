@@ -79,7 +79,7 @@ struct IResourceProvider {
 };
 
 // EA::UTFWin::IWindow vtable slots (EA/UTFWin/IWindow.h only declares the IUnknown32 base)
-struct WindowOps : public EA::UTFWin::IWindow {
+struct WindowOps : public EA::COM::IUnknown32 {
     virtual WindowOps*               GetParent();                        // slot 4  (+0x10)
     virtual void*                    GetManager();                       // slot 5  (+0x14)
     virtual uint32_t                 GetInstanceId();                    // slot 6  (+0x18)
@@ -130,9 +130,9 @@ struct WindowOps : public EA::UTFWin::IWindow {
     virtual int*                     ChildBegin(int* out);               // slot 51 (+0xcc)
     virtual int*                     ChildEnd(int* out);                 // slot 52 (+0xd0)
     virtual void                     ChildLocate();                      // slot 53 (+0xd4)
-    virtual bool                     ChildAdd(EA::UTFWin::IWindow* w);   // slot 54 (+0xd8)
-    virtual void                     ChildRemove(EA::UTFWin::IWindow* w);// slot 55 (+0xdc)
-    virtual void                     ChildDelete(EA::UTFWin::IWindow* w);// slot 56 (+0xe0)
+    virtual bool                     ChildAdd(WindowOps* w);                // slot 54 (+0xd8)
+    virtual void                     ChildRemove(WindowOps* w);             // slot 55 (+0xdc)
+    virtual void                     ChildDelete(WindowOps* w);             // slot 56 (+0xe0)
     virtual void                     ChildDeleteAll();                   // slot 57 (+0xe4)
     virtual void                     ChildToFront(EA::UTFWin::IWindow* w);// slot 58 (+0xe8)
     virtual void                     ChildToBack(EA::UTFWin::IWindow* w);// slot 59 (+0xec)
@@ -783,7 +783,7 @@ WindowOps* XHTMLFrameSet::ReplaceWithXHTML(WindowOps* src)
         while (*pb != *pe) {
             int tmp;
             int* q = src->ChildBegin(&tmp);
-            EA::UTFWin::IWindow* child = (EA::UTFWin::IWindow*)(*q + g_listNodeOffset);
+            WindowOps* child = (WindowOps*)(*q + g_listNodeOffset);
             child->AddRef();
             src->ChildRemove(child);
             winIface->ChildAdd(child);

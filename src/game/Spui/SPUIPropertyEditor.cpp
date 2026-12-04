@@ -12,6 +12,7 @@
 #include "EA/ResourceMan/Key.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/WindowIterator.h"
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/Message.h"
@@ -148,17 +149,16 @@ struct RefAssign : public EA::AutoRefCount<T> {
 };
 template struct RefAssign<EA::UTFWinControls::IWinText>;
 
-// Extended IWindow vtable: canonical EA/UTFWin/IWindow.h declares only IUnknown32 (4 slots);
-// slots 4..60 match concrete EA/UTFWin/Window.h's IWindow vtable.
-class UTFWinWindow;
-static inline UTFWinWindow* NodeToWindow(eastl::ListNodeBase* node)
+typedef EA::UTFWin::IWindow UTFWinWindow;
+static inline UTFWinWindow* NodeToWindow(eastl::intrusive_list_node* node)
 {
   return static_cast<UTFWinWindow*>(static_cast<void*>(static_cast<char*>(static_cast<void*>(node)) + gWindowNodeOffset));
 }
 
 struct WindowChildIterator {
-  eastl::ListNodeBase* mpNode;
-  static UTFWinWindow* FromNode(eastl::ListNodeBase* node) {
+  eastl::intrusive_list_node* mpNode;
+  WindowChildIterator(const EA::UTFWin::WindowIterator& it) : mpNode(it.mpNode) {}
+  static UTFWinWindow* FromNode(eastl::intrusive_list_node* node) {
     return NodeToWindow(node);
   }
   UTFWinWindow* operator*() const {
@@ -171,70 +171,9 @@ struct WindowChildIterator {
   bool operator!=(const WindowChildIterator& other) const { return mpNode != other.mpNode; }
 };
 
-class UTFWinWindow : public EA::UTFWin::IWindow {
- public:
-  virtual EA::UTFWin::IWindow* GetParent();                             // slot 4
-  virtual void* GetManager();                                           // slot 5
-  virtual unsigned int GetInstanceId();                                 // slot 6
-  virtual unsigned int GetId();                                         // slot 7
-  virtual unsigned int GetCommandId();                                  // slot 8
-  virtual unsigned int GetCursor();                                     // slot 9
-  virtual unsigned int GetFlags();                                      // slot 10
-  virtual int GetState();                                               // slot 11
-  virtual unsigned int GetShadeColor();                                 // slot 12
-  virtual const EA::RectT<float>& GetArea();                            // slot 13
-  virtual const EA::RectT<float>& GetPhysicalArea();                    // slot 14
-  virtual const wchar_t* GetText();                                     // slot 15
-  virtual unsigned int GetTextStyle();                                  // slot 16
-  virtual const wchar_t* GetComment();                                  // slot 17
-  virtual void* GetRenderer();                                          // slot 18
-  virtual void* GetShader();                                            // slot 19
-  virtual void SetId(unsigned int);                                     // slot 20
-  virtual void SetCommandId(unsigned int);                              // slot 21
-  virtual void SetState(int);                                           // slot 22
-  virtual void SetShadeColor(unsigned int);                             // slot 23
-  virtual void SetArea(const EA::RectT<float>&);                        // slot 24
-  virtual void SetPosition(float, float);                               // slot 25
-  virtual void SetSize(float, float);                                   // slot 26
-  virtual void SetPhysicalArea(const EA::RectT<float>&);                // slot 27
-  virtual void SetPhysicalPosition(float, float);                       // slot 28
-  virtual void SetPhysicalSize(float, float);                           // slot 29
-  virtual void SetCursor(unsigned int);                                 // slot 30
-  virtual void SetFlag(unsigned int, bool);                             // slot 31
-  virtual void SetText(const wchar_t*);                                 // slot 32
-  virtual void SetTextStyle(unsigned int);                              // slot 33
-  virtual void SetRenderer(void*);                                      // slot 34
-  virtual void SetShader(void*);                                        // slot 35
-  virtual void Invalidate();                                            // slot 36
-  virtual void InvalidateLayout();                                      // slot 37
-  virtual void InvalidateTransform();                                   // slot 38
-  virtual void BeginFading();                                           // slot 39
-  virtual void EndFading();                                             // slot 40
-  virtual unsigned int GetFillColor();                                  // slot 41
-  virtual void* GetFill();                                              // slot 42
-  virtual void SetFillColor(unsigned int);                              // slot 43
-  virtual void SetFill(void*);                                          // slot 44
-  virtual EA::COM::IUnknown32* GetUserData(unsigned int);               // slot 45
-  virtual void SetUserData(unsigned int, EA::COM::IUnknown32*);         // slot 46
-  virtual void IsPointInWindowSlot();                                   // slot 47
-  virtual void WindowToScreenSlot();                                    // slot 48
-  virtual void ScreenToWindowSlot1();                                   // slot 49
-  virtual void ScreenToWindowSlot2();                                   // slot 50
-  virtual WindowChildIterator ChildBegin();                             // slot 51
-  virtual WindowChildIterator ChildEnd();                               // slot 52
-  virtual WindowChildIterator ChildLocate(EA::UTFWin::IWindow*);        // slot 53
-  virtual bool ChildAdd(EA::UTFWin::IWindow*);                          // slot 54
-  virtual void ChildRemove(EA::UTFWin::IWindow*);                       // slot 55
-  virtual void ChildDelete(EA::UTFWin::IWindow*);                       // slot 56
-  virtual void ChildDeleteAll();                                        // slot 57
-  virtual void ChildToFront(EA::UTFWin::IWindow*);                      // slot 58
-  virtual void ChildToBack(EA::UTFWin::IWindow*);                       // slot 59
-  virtual EA::UTFWin::IWindow* GetChild(unsigned int, bool);            // slot 60
-};
-
 static inline UTFWinWindow* AsWindow(EA::UTFWin::IWindow* w)
 {
-  return static_cast<UTFWinWindow*>(w);
+  return w;
 }
 
 template <typename T>
@@ -910,7 +849,7 @@ void SP::cPropertyUI::ModifyResourceKey(EA::UTFWin::IWindow* window, bool bArray
   } else {
     Key* pValue = AsPropertyVariant(propList->GetProperty(win->GetId()))->GetDataPointer<Key>();
     int idx = 0;
-    for (eastl::ListNodeBase* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
+    for (eastl::intrusive_list_node* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
       if (NodeToWindow(it)->GetId()) {
         childWindow = NodeToWindow(it);
         textEdit = QueryWinInterface<EA::UTFWinControls::IWinTextEdit>(childWindow, kIIDWinTextEdit);
@@ -937,7 +876,7 @@ void SP::cPropertyUI::ModifyVec2(EA::UTFWin::IWindow* window, bool bArray)
   cSPVector2 v2;
   if (!bArray) {
     wchar_t* end;
-    for (eastl::ListNodeBase* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
+    for (eastl::intrusive_list_node* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
       unsigned int idx = NodeToWindow(it)->GetId();
       if (idx) {
         childWindow = NodeToWindow(it);
@@ -953,7 +892,7 @@ void SP::cPropertyUI::ModifyVec2(EA::UTFWin::IWindow* window, bool bArray)
     int idx = 0;
     cSPVector2* pValue = prop->GetDataPointer<cSPVector2>();
     wchar_t* end;
-    for (eastl::ListNodeBase* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
+    for (eastl::intrusive_list_node* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
       if (NodeToWindow(it)->GetId()) {
         childWindow = NodeToWindow(it);
         textEdit = QueryWinInterface<EA::UTFWinControls::IWinTextEdit>(childWindow, kIIDWinTextEdit);
@@ -986,7 +925,7 @@ void SP::cPropertyUI::ModifyVec3(EA::UTFWin::IWindow* window, bool bArray)
   cSPVector3 v3;
   if (!bArray) {
     wchar_t* end;
-    for (eastl::ListNodeBase* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
+    for (eastl::intrusive_list_node* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
       unsigned int idx = NodeToWindow(it)->GetId();
       if (idx) {
         childWindow = NodeToWindow(it);
@@ -1002,7 +941,7 @@ void SP::cPropertyUI::ModifyVec3(EA::UTFWin::IWindow* window, bool bArray)
     int idx = 0;
     cSPVector3* pValue = prop->GetDataPointer<cSPVector3>();
     wchar_t* end;
-    for (eastl::ListNodeBase* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
+    for (eastl::intrusive_list_node* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
       if (NodeToWindow(it)->GetId()) {
         childWindow = NodeToWindow(it);
         textEdit = QueryWinInterface<EA::UTFWinControls::IWinTextEdit>(childWindow, kIIDWinTextEdit);
@@ -1037,7 +976,7 @@ void SP::cPropertyUI::ModifyVec4(EA::UTFWin::IWindow* window, bool bArray)
   cSPVector4 v4;
   if (!bArray) {
     wchar_t* end;
-    for (eastl::ListNodeBase* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
+    for (eastl::intrusive_list_node* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
       unsigned int idx = NodeToWindow(it)->GetId();
       if (idx) {
         childWindow = NodeToWindow(it);
@@ -1053,7 +992,7 @@ void SP::cPropertyUI::ModifyVec4(EA::UTFWin::IWindow* window, bool bArray)
     int idx = 0;
     cSPVector4* pValue = prop->GetDataPointer<cSPVector4>();
     wchar_t* end;
-    for (eastl::ListNodeBase* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
+    for (eastl::intrusive_list_node* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
       if (NodeToWindow(it)->GetId()) {
         childWindow = NodeToWindow(it);
         textEdit = QueryWinInterface<EA::UTFWinControls::IWinTextEdit>(childWindow, kIIDWinTextEdit);
@@ -1088,7 +1027,7 @@ void SP::cPropertyUI::ModifyRGB(EA::UTFWin::IWindow* window, bool bArray)
   cSPColorRGB c;
   if (!bArray) {
     wchar_t* end;
-    for (eastl::ListNodeBase* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
+    for (eastl::intrusive_list_node* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
       unsigned int idx = NodeToWindow(it)->GetId();
       if (idx) {
         childWindow = NodeToWindow(it);
@@ -1104,7 +1043,7 @@ void SP::cPropertyUI::ModifyRGB(EA::UTFWin::IWindow* window, bool bArray)
     int idx = 0;
     cSPColorRGB* pValue = prop->GetDataPointer<cSPColorRGB>();
     wchar_t* end;
-    for (eastl::ListNodeBase* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
+    for (eastl::intrusive_list_node* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
       if (NodeToWindow(it)->GetId()) {
         childWindow = NodeToWindow(it);
         textEdit = QueryWinInterface<EA::UTFWinControls::IWinTextEdit>(childWindow, kIIDWinTextEdit);
@@ -1138,7 +1077,7 @@ void SP::cPropertyUI::ModifyRGBA(EA::UTFWin::IWindow* window, bool bArray)
   cSPColorRGBA c;
   if (!bArray) {
     wchar_t* end;
-    for (eastl::ListNodeBase* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
+    for (eastl::intrusive_list_node* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
       unsigned int idx = NodeToWindow(it)->GetId();
       if (idx) {
         childWindow = NodeToWindow(it);
@@ -1154,7 +1093,7 @@ void SP::cPropertyUI::ModifyRGBA(EA::UTFWin::IWindow* window, bool bArray)
     int idx = 0;
     cSPColorRGBA* pValue = prop->GetDataPointer<cSPColorRGBA>();
     wchar_t* end;
-    for (eastl::ListNodeBase* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
+    for (eastl::intrusive_list_node* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
       if (NodeToWindow(it)->GetId()) {
         childWindow = NodeToWindow(it);
         textEdit = QueryWinInterface<EA::UTFWinControls::IWinTextEdit>(childWindow, kIIDWinTextEdit);
@@ -1234,7 +1173,7 @@ void SP::cPropertyUI::ModifyInt32(EA::UTFWin::IWindow* window, bool bArray)
   } else {
     int32_t* base = AsPropertyVariant(propList->GetProperty(win->GetId()))->GetDataPointer<int32_t>();
     int i = 0;
-    for (eastl::ListNodeBase* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
+    for (eastl::intrusive_list_node* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
       if (WindowChildIterator::FromNode(it)->GetId()) {
         childWindow = WindowChildIterator::FromNode(it);
         textEdit = QueryWinInterface<EA::UTFWinControls::IWinTextEdit>(childWindow, kIIDWinTextEdit);
@@ -1267,7 +1206,7 @@ void SP::cPropertyUI::ModifyUInt32(EA::UTFWin::IWindow* window, bool bArray)
   } else {
     uint32_t* base = AsPropertyVariant(propList->GetProperty(win->GetId()))->GetDataPointer<uint32_t>();
     int i = 0;
-    for (eastl::ListNodeBase* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
+    for (eastl::intrusive_list_node* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
       if (WindowChildIterator::FromNode(it)->GetId()) {
         childWindow = WindowChildIterator::FromNode(it);
         textEdit = QueryWinInterface<EA::UTFWinControls::IWinTextEdit>(childWindow, kIIDWinTextEdit);
@@ -1300,7 +1239,7 @@ void SP::cPropertyUI::ModifyFloat(EA::UTFWin::IWindow* window, bool bArray)
   } else {
     float* base = AsPropertyVariant(propList->GetProperty(win->GetId()))->GetDataPointer<float>();
     int i = 0;
-    for (eastl::ListNodeBase* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
+    for (eastl::intrusive_list_node* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
       if (WindowChildIterator::FromNode(it)->GetId()) {
         childWindow = WindowChildIterator::FromNode(it);
         textEdit = QueryWinInterface<EA::UTFWinControls::IWinTextEdit>(childWindow, kIIDWinTextEdit);
@@ -1340,7 +1279,7 @@ void SP::cPropertyUI::ModifyString8(EA::UTFWin::IWindow* window, bool bArray)
   } else {
     eastl::string8* pValue = AsPropertyVariant(propList->GetProperty(win->GetId()))->GetInlineDataPointer<eastl::string8>();
     int i = 0;
-    for (eastl::ListNodeBase* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
+    for (eastl::intrusive_list_node* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
       if (NodeToWindow(it)->GetId()) {
         childWindow = NodeToWindow(it);
         textEdit = QueryWinInterface<EA::UTFWinControls::IWinTextEdit>(childWindow, kIIDWinTextEdit);
@@ -1375,7 +1314,7 @@ void SP::cPropertyUI::ModifyString16(EA::UTFWin::IWindow* window, bool bArray)
   } else {
     eastl::string16* pValue = AsPropertyVariant(propList->GetProperty(win->GetId()))->GetInlineDataPointer<eastl::string16>();
     int i = 0;
-    for (eastl::ListNodeBase* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
+    for (eastl::intrusive_list_node* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
       if (NodeToWindow(it)->GetId()) {
         childWindow = NodeToWindow(it);
         textEdit = QueryWinInterface<EA::UTFWinControls::IWinTextEdit>(childWindow, kIIDWinTextEdit);

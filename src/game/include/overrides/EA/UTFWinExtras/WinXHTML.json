@@ -1,0 +1,17 @@
+{
+  "EA::UTFWinExtras::WinXHTML": {
+    "decl_overrides": [
+      {
+        "decl": "virtual bool HasFocus(int) const",
+        "replace": "virtual int HasFocus(int) const",
+        "evidence": "retail EA::UTFWin::Window::HasFocus (0x0095fb20) and HasCapture (0x0095fb60), byte-exact as WindowLayout::HasFocus / HasCapture in UTFSpore_Win32/Window.cpp, end `mov eax,1` / `xor eax,eax; ret 4`: they return int in eax, not bool (`mov al,1`)"
+      },
+      {
+        "decl": "virtual bool HasCapture(int) const",
+        "replace": "virtual int HasCapture(int) const",
+        "evidence": "retail EA::UTFWin::Window::HasFocus (0x0095fb20) and HasCapture (0x0095fb60), byte-exact as WindowLayout::HasFocus / HasCapture in UTFSpore_Win32/Window.cpp, end `mov eax,1` / `xor eax,eax; ret 4`: they return int in eax, not bool (`mov al,1`)"
+      }
+    ],
+    "evidence": "declaration overrides only"
+  }
+}

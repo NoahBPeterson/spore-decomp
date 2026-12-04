@@ -15,6 +15,8 @@
 #include "EA/UTFWin/IShader.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/Point2DT.h"
+#include "EA/UTFWin/WindowIterator.h"
 #include "EA/UTFWin/IWindowMgr.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/UTFWin/RenderContext.h"
@@ -34,7 +36,6 @@
 
 using EA::UTFWin::Transform;
 
-struct IRetailWindow;
 struct WindowLayout;
 struct UserDataNode;
 struct ChildCacheNode;
@@ -71,15 +72,10 @@ struct DrawParams {
   unsigned int mFillColor;
   unsigned int mShadeColor;
 };
-class WindowIterator {
- public:
-  explicit WindowIterator(eastl::intrusive_list_node* node) : mpNode(node) {}
-  eastl::intrusive_list_node* mpNode;
-};
 }  // namespace UTFWin
 }  // namespace EA
 
-struct IRetailWindow;
+typedef EA::UTFWin::IWindow IRetailWindow;
 struct WindowLayout;
 
 // Retail Window::mWinProcPool (0x20 bytes at Window + 0x44).
@@ -183,14 +179,7 @@ struct ChildCacheTable {
 };
 extern ChildCacheTable sGetChildWindowCache;                                             // 0x0166b190
 
-// Retail 2D float point matching EA::Point2DT<float> (non-POD with constructors so MSVC returns via hidden pointer).
-struct Point2F {
-  float x;
-  float y;
-  Point2F() {}
-  Point2F(float x_, float y_) : x(x_), y(y_) {}
-  Point2F(const Point2F& other) : x(other.x), y(other.y) {}
-};
+typedef EA::Point2DT<float> Point2F;
 
 // Retail 4x4 transform helper matching EA::UTFWin::Transform (0x44 bytes).
 struct RetailTransform {
@@ -205,75 +194,6 @@ struct RetailTransform {
 };
 
 // Complete 71-slot retail IWindow vtable (dev EA/UTFWin/IWindow.h omits slots 4..70).
-struct IRetailWindow : public EA::UTFWin::IWindow {
-  virtual IRetailWindow* GetParent();                                 // slot 4  (+0x10)
-  virtual EA::UTFWin::WindowMgr* GetManager();                        // slot 5  (+0x14)
-  virtual unsigned int GetInstanceId();                               // slot 6  (+0x18)
-  virtual unsigned int GetId();                                       // slot 7  (+0x1c)
-  virtual unsigned int GetCommandId();                                // slot 8  (+0x20)
-  virtual unsigned int GetCursor();                                   // slot 9  (+0x24)
-  virtual unsigned int GetFlags();                                    // slot 10 (+0x28)
-  virtual int GetState();                                             // slot 11 (+0x2c)
-  virtual unsigned int GetShadeColor();                               // slot 12 (+0x30)
-  virtual EA::RectT<float> const& GetArea();                          // slot 13 (+0x34)
-  virtual EA::RectT<float> const& GetPhysicalArea();                  // slot 14 (+0x38)
-  virtual wchar_t const* GetText();                                   // slot 15 (+0x3c)
-  virtual unsigned int GetTextStyle();                                // slot 16 (+0x40)
-  virtual wchar_t const* GetComment();                                // slot 17 (+0x44)
-  virtual EA::UTFWin::IRenderer* GetRenderer();                       // slot 18 (+0x48)
-  virtual EA::UTFWin::IShader* GetShader();                           // slot 19 (+0x4c)
-  virtual void SetId(unsigned int id);                                // slot 20 (+0x50)
-  virtual void SetCommandId(unsigned int id);                         // slot 21 (+0x54)
-  virtual void SetState(int state);                                   // slot 22 (+0x58)
-  virtual void SetShadeColor(unsigned int color);                     // slot 23 (+0x5c)
-  virtual void SetArea(float* area);                                  // slot 24 (+0x60)
-  virtual void SetPosition(float x, float y);                         // slot 25 (+0x64)
-  virtual void SetSize(float w, float h);                             // slot 26 (+0x68)
-  virtual void SetPhysicalArea(float* area);                          // slot 27 (+0x6c)
-  virtual void SetPhysicalPosition(float x, float y);                 // slot 28 (+0x70)
-  virtual void SetPhysicalSize(float w, float h);                     // slot 29 (+0x74)
-  virtual void SetCursor(unsigned int cursor);                        // slot 30 (+0x78)
-  virtual void SetFlag(unsigned int flag, unsigned char on);          // slot 31 (+0x7c)
-  virtual void SetText(const wchar_t* text);                          // slot 32 (+0x80)
-  virtual void SetTextStyle(unsigned int style);                      // slot 33 (+0x84)
-  virtual void SetRenderer(EA::UTFWin::IRenderer* renderer);          // slot 34 (+0x88)
-  virtual void SetShader(EA::UTFWin::IShader* shader);                // slot 35 (+0x8c)
-  virtual void Invalidate();                                          // slot 36 (+0x90)
-  virtual void InvalidateLayout();                                    // slot 37 (+0x94)
-  virtual void InvalidateTransform();                                 // slot 38 (+0x98)
-  virtual void BeginFading();                                         // slot 39 (+0x9c)
-  virtual void EndFading();                                           // slot 40 (+0xa0)
-  virtual unsigned int GetFillColor();                                // slot 41 (+0xa4)
-  virtual EA::UTFWin::IDrawable* GetFill();                           // slot 42 (+0xa8)
-  virtual void SetFillColor(unsigned int color);                      // slot 43 (+0xac)
-  virtual void SetFill(EA::UTFWin::IDrawable* drawable);              // slot 44 (+0xb0)
-  virtual EA::COM::IUnknown32* GetUserData(unsigned int key);         // slot 45 (+0xb4)
-  virtual void SetUserData(unsigned int key, EA::COM::IUnknown32* val); // slot 46 (+0xb8)
-  virtual bool IsPointInWindow(float x, float y);                     // slot 47 (+0xbc)
-  virtual Point2F WindowToScreen(Point2F pt);                         // slot 48 (+0xc0)
-  virtual Point2F ScreenToWindowPt(Point2F pt);                       // slot 49 (+0xc4)
-  virtual bool ScreenToWindow(Point2F pt, Point2F& out);              // slot 50 (+0xc8)
-  virtual EA::UTFWin::WindowIterator ChildBegin();                    // slot 51 (+0xcc)
-  virtual EA::UTFWin::WindowIterator ChildEnd();                     // slot 52 (+0xd0)
-  virtual EA::UTFWin::WindowIterator ChildLocate(IRetailWindow* child); // slot 53 (+0xd4)
-  virtual bool ChildAdd(IRetailWindow* child);                        // slot 54 (+0xd8)
-  virtual void ChildRemove(IRetailWindow* child);                     // slot 55 (+0xdc)
-  virtual void ChildDelete(IRetailWindow* child);                     // slot 56 (+0xe0)
-  virtual void ChildDeleteAll();                                      // slot 57 (+0xe4)
-  virtual void ChildToFront(IRetailWindow* child);                    // slot 58 (+0xe8)
-  virtual void ChildToBack(IRetailWindow* child);                     // slot 59 (+0xec)
-  virtual IRetailWindow* GetChild(unsigned int id, bool recursive);   // slot 60 (+0xf0)
-  virtual void* GetChildAs(unsigned int id, EA::COM::InterfaceId iid, bool recursive); // slot 61 (+0xf4)
-  virtual bool IsChild(IRetailWindow* other);                         // slot 62 (+0xf8)
-  virtual int HasFocus(int context);                                  // slot 63 (+0xfc)
-  virtual int HasCapture(int context);                                // slot 64 (+0x100)
-  virtual void AddProc(EA::UTFWin::IWinProc* proc);                   // slot 65 (+0x104)
-  virtual void RemoveProc(EA::UTFWin::IWinProc* proc);                // slot 66 (+0x108)
-  virtual EA::UTFWin::IWinProc* NextProc(EA::UTFWin::IWinProc* proc); // slot 67 (+0x10c)
-  virtual bool Resend(EA::UTFWin::Message const& msg);                // slot 68 (+0x110)
-  virtual bool Notify(EA::UTFWin::Message const& msg);                // slot 69 (+0x114)
-  virtual char const* DebugGetClassName() const;                      // slot 70 (+0x118)
-};
 
 // Retail EA::UTFWin::Window layout (0x20c bytes; dev EA/UTFWin/Window.h is 0x1f8 with different field order).
 struct WindowLayout : public EA::UTFWin::ISerializable,   // +0x00
@@ -334,8 +254,8 @@ struct WindowLayout : public EA::UTFWin::ISerializable,   // +0x00
   virtual IRetailWindow* GetParent();                     // 0x0095f9d0
   virtual void SetFillColor(unsigned int color);          // 0x0095fa60
   virtual bool IsChild(IRetailWindow* other);             // 0x0095fad0
-  virtual int HasFocus(int context);                      // 0x0095fb20
-  virtual int HasCapture(int context);                    // 0x0095fb60
+  virtual int HasFocus(int context) const;                      // 0x0095fb20
+  virtual int HasCapture(int context) const;                    // 0x0095fb60
   virtual void SetState(int state);                       // 0x0095fd60
   virtual void SetShadeColor(unsigned int color);         // 0x0095fdc0
   virtual void SetCursor(unsigned int cursor);            // 0x00960020
@@ -343,21 +263,21 @@ struct WindowLayout : public EA::UTFWin::ISerializable,   // +0x00
   virtual void Invalidate();                              // 0x009600a0
   virtual void InvalidateTransform();                     // 0x009600d0
   virtual Point2F WindowToScreen(Point2F pt);                  // 0x00960100
-  virtual Point2F ScreenToWindowPt(Point2F pt);            // 0x00960180
   virtual EA::UTFWin::WindowIterator ChildLocate(IRetailWindow* child); // 0x009601e0
   virtual void ChildDelete(IRetailWindow* child);         // 0x00960230
   virtual void ChildDeleteAll();                          // 0x00960280
   virtual bool Resend(EA::UTFWin::Message const& msg);    // 0x009602c0
   virtual bool Notify(EA::UTFWin::Message const& msg);    // 0x009602f0
   virtual void SetFill(EA::UTFWin::IDrawable* drawable);  // 0x00960f20
-  virtual bool IsPointInWindow(float x, float y);         // 0x00960fe0
+  virtual bool IsPointInWindow(Point2F pt);         // 0x00960fe0
   virtual bool ScreenToWindow(Point2F pt, Point2F& out); // 0x00961150
+  virtual Point2F ScreenToWindow(Point2F pt);            // 0x00960180
   virtual EA::UTFWin::WindowIterator ChildBegin();        // 0x00961260
   virtual EA::UTFWin::WindowIterator ChildEnd();          // 0x00961270
   virtual void ChildToFront(IRetailWindow* child);        // 0x00961280
   virtual void ChildToBack(IRetailWindow* child);         // 0x00961300
   virtual EA::UTFWin::IWinProc* NextProc(EA::UTFWin::IWinProc* proc); // 0x009613a0
-  virtual void SetFlag(unsigned int flag, unsigned char on); // 0x00961760
+  virtual void SetFlag(unsigned int flag, bool on); // 0x00961760
   virtual void BeginFading();                             // 0x00961860
   virtual void EndFading();                               // 0x009618e0
   virtual void RemoveProc(EA::UTFWin::IWinProc* proc);    // 0x00961a30
@@ -478,10 +398,10 @@ bool WindowLayout::IsChild(IRetailWindow* other)
 }
 
 // @ 0x0095fb20
-int WindowLayout::HasFocus(int context)
+int WindowLayout::HasFocus(int context) const
 {
   if (mpWinMgr != 0) {
-    IRetailWindow* self = static_cast<IRetailWindow*>(this);
+    IRetailWindow* self = static_cast<IRetailWindow*>(const_cast<WindowLayout*>(this));
     if (mpWinMgr->GetFocus(context) == self)
       return 1;
   }
@@ -489,10 +409,10 @@ int WindowLayout::HasFocus(int context)
 }
 
 // @ 0x0095fb60
-int WindowLayout::HasCapture(int context)
+int WindowLayout::HasCapture(int context) const
 {
   if (mpWinMgr != 0) {
-    IRetailWindow* self = static_cast<IRetailWindow*>(this);
+    IRetailWindow* self = static_cast<IRetailWindow*>(const_cast<WindowLayout*>(this));
     if (mpWinMgr->GetCaptureTarget(context) == self)
       return 1;
   }
@@ -761,7 +681,7 @@ Point2F WindowLayout::WindowToScreen(Point2F pt)
 }
 
 // @ 0x00960180
-Point2F WindowLayout::ScreenToWindowPt(Point2F pt)
+Point2F WindowLayout::ScreenToWindow(Point2F pt)
 {
   Point2F result;
   if (!ScreenToWindow(pt, result))
@@ -804,7 +724,7 @@ bool WindowLayout::Resend(EA::UTFWin::Message const& msg)
 {
   EA::UTFWin::WindowMgr* mgr = mpWinMgr;
   if (mgr != 0) {
-    IRetailWindow* self = static_cast<IRetailWindow*>(this);
+    IRetailWindow* self = static_cast<IRetailWindow*>(const_cast<WindowLayout*>(this));
     return mgr->SendModifiedMsg(msg.mSrc, self, msg);
   }
   return false;
@@ -1003,11 +923,11 @@ void WindowLayout::SetFill(EA::UTFWin::IDrawable* drawable)
 }
 
 // @ 0x00960fe0
-bool WindowLayout::IsPointInWindow(float x, float y)
+bool WindowLayout::IsPointInWindow(Point2F pt)
 {
   float halfH = (mPhysicalArea.mBottom - mPhysicalArea.mTop) * 0.5f;
   float halfW = (mPhysicalArea.mRight - mPhysicalArea.mLeft) * 0.5f;
-  if (halfH < AbsFloat(y - halfH) || halfW < AbsFloat(x - halfW))
+  if (halfH < AbsFloat(pt.y - halfH) || halfW < AbsFloat(pt.x - halfW))
     return false;
   EA::RectT<float> clipRect;
   if (GetClipArea(clipRect)) {
@@ -1017,10 +937,10 @@ bool WindowLayout::IsPointInWindow(float x, float y)
     bounds.mRight = mPhysicalArea.mRight - mPhysicalArea.mLeft;
     bounds.mBottom = mPhysicalArea.mBottom - mPhysicalArea.mTop;
     IntersectRects(&clipRect, &clipRect, &bounds);
-    if (x < clipRect.mLeft) return false;
-    if (y < clipRect.mTop) return false;
-    if (clipRect.mRight <= x) return false;
-    if (clipRect.mBottom <= y) return false;
+    if (pt.x < clipRect.mLeft) return false;
+    if (pt.y < clipRect.mTop) return false;
+    if (clipRect.mRight <= pt.x) return false;
+    if (clipRect.mBottom <= pt.y) return false;
   }
   bool hit = true;
   if (mpWinMgr != 0 && (((mFlags & 0x20) != 0) || ((mStateBits1 & 0xc) != 0))) {
@@ -1269,7 +1189,7 @@ bool EA::UTFWin::WinProcListMarshaller::Write(
 }
 
 // @ 0x00961760
-void WindowLayout::SetFlag(unsigned int flag, unsigned char on)
+void WindowLayout::SetFlag(unsigned int flag, bool on)
 {
   unsigned int oldFlags = mFlags;
   unsigned int newFlags = ~flag & oldFlags;
