@@ -13,6 +13,8 @@ extern "C" char g_147f604[];
 #include "SP/cGrid.h"
 #include "SP/cSPCreatureBase.h"
 #include "cSPUILayout.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/UTFWin/IWindow.h"
 #include "SP/cSpeciesProfile.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -187,15 +189,10 @@ struct IWin {
     virtual void  vD4();
     virtual void  vD8(void* child);
 };
-struct cSPUILayout_s00e0_a4c0 {
-    cSPUILayout_s00e0_a4c0* ctor();                                   // 0x00810000
-    bool Init(const void* key, bool b, u32 name);          // 0x008120d0
-    bool SetParentWin(void* parent, bool b, u32 name);     // 0x008121b0
-    u8 pad[0x18];
-};
+
 struct AutoRef {
-    cSPUILayout_s00e0_a4c0* p;
-    AutoRef(cSPUILayout_s00e0_a4c0* q) : p(q) {
+    cSPUILayout* p;
+    AutoRef(cSPUILayout* q) : p(q) {
         if (q != 0)
             ((ISlot*)q)->v04();
     }
@@ -516,9 +513,9 @@ bool cPaletteGrid::AddPages(u32 count)
     pages.Reserve((u32)(pages.mEnd - pages.mBegin) + count);
     for (u32 i = 0; i < count; i++) {
         u8* mem = (u8*)FUN_00f473a0(0x18, "UI/TiledLayout", 0, 0, 0, 0);
-        cSPUILayout_s00e0_a4c0* layout = 0;
+        cSPUILayout* layout = 0;
         if (mem != 0)
-            layout = ((cSPUILayout_s00e0_a4c0*)mem)->ctor();
+            layout = new (mem) cSPUILayout();
         {
             AutoRef local(layout);
             if (pages.mEnd < pages.mCap) {
@@ -533,9 +530,9 @@ bool cPaletteGrid::AddPages(u32 count)
                 pages.DoInsert(pages.mEnd, (void**)&local);
             }
         }
-        if (!layout->Init(&mKey0C, false, 0x5b598fa))
+        if (!layout->Init(*(const EA::ResourceMan::Key*)&mKey0C, false, 0x5b598fa))
             return false;
-        layout->SetParentWin(mWin8, true, 0x5b598fa);
+        layout->SetParentWin((EA::UTFWin::IWindow*)mWin8, true, 0x5b598fa);
     }
     return true;
 }
