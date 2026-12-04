@@ -456,10 +456,6 @@ struct cSPVector3_s0050_02d0 {
     cSPVector3_s0050_02d0(const cSPVector3_s0050_02d0& o) { v[0] = o.v[0]; v[1] = o.v[1]; v[2] = o.v[2]; }
     const float& operator[](int i) const { return v[i]; }
 };
-struct cSPMatrix3_s0050_02d0 {
-    rwMatrix33 rw;
-    cSPMatrix3_s0050_02d0(const rwMatrix33& o) { rw = o; }
-};
 struct cMeshVertexRef { uint vertex; uint pad; uint uv; };            // 12 bytes
 struct cSubMesh {
     char pad[0x6c];
