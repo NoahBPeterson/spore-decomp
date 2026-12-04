@@ -11,6 +11,7 @@
 // evidence: override applied: declaration overrides only; layout is the PDB layout
 // evidence: declaration cSPVector3(float, float, float) -> cSPVector3(float px, float py, float pz) { x = px; y = py; z = pz; }: retail inlines it as three float stores: 0x00f68650 (SPTerrainEditor DrawUnitQuad) builds cSPVector3(0,0,0), (1,0,0), (0,1,0), (1,1,0) in a stack temporary with movss x, y, z stores and copies it, with no constructor call
 // evidence: declaration cSPVector3() -> cSPVector3() {}: retail inlines it as nothing: 0x00f931f0 (SPTerrainResourceManager GetVector) stores 0.5f into x, y, z of a stack cSPVector3 with no constructor call and no zeroing
+// note: operator[] (both overloads) is not retail evidence; it is a convenience so the SPBake/_at_00440000.cpp copy could be removed
 #pragma pack(push, 4)
 struct cSPVector3 : public rw::math::fpu::Vector3Template<float,0> /* +0x0 */ {
  public:
@@ -18,7 +19,10 @@ struct cSPVector3 : public rw::math::fpu::Vector3Template<float,0> /* +0x0 */ {
   cSPVector3(cSPVector3 const &);                                        // dev only
   cSPVector3(float px, float py, float pz) { x = px; y = py; z = pz; }   // dev only
   cSPVector3 & operator=(rw::math::fpu::Vector3Template<float, 0> const &); // dev only
-  cSPVector3() {}  float & operator[](int i) { return (&x)[i]; }  float const & operator[](int i) const { return (&x)[i]; }                                                        // dev only
+  cSPVector3() {}                                                        // dev only
+  // not in the dev PDB or retail evidence: convenience added to replace the local copy in SPBake/_at_00440000.cpp
+  float & operator[](int i) { return (&x)[i]; }
+  float const & operator[](int i) const { return (&x)[i]; }
 
  public:  // data (retail offsets)
 };

@@ -8,8 +8,8 @@
       },
       {
         "decl": "cSPVector3()",
-        "replace": "cSPVector3() {}  float & operator[](int i) { return (&x)[i]; }  float const & operator[](int i) const { return (&x)[i]; }",
-        "evidence": "retail inlines it as nothing: 0x00f931f0 (SPTerrainResourceManager GetVector) stores 0.5f into x, y, z of a stack cSPVector3 with no constructor call and no zeroing. operator[] is inline (x)[i]: copies in byte-exact files (SPBake/_at_00440000.cpp, SPBake/SPSkinPaintFloodDescription.cpp, SPGonzago/SPCellGame.cpp) define it that way"
+        "replace": "cSPVector3() {}\n  float & operator[](int i) { return (&x)[i]; }\n  float const & operator[](int i) const { return (&x)[i]; }",
+        "evidence": "cSPVector3() {}: retail inlines it as nothing: 0x00f931f0 (SPTerrainResourceManager GetVector) stores 0.5f into x, y, z of a stack cSPVector3 with no constructor call and no zeroing. The two operator[] overloads on the following lines are NOT retail evidence and not in the dev PDB's member list: they are a convenience added only so the local copy in SPBake/_at_00440000.cpp (which defined them) can be deleted; they are inline (&x)[i] accessors with no code of their own unless used"
       }
     ],
     "evidence": "declaration overrides only; layout is the PDB layout"
