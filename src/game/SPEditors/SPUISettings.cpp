@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPUISettings.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/ResourceMan/Key.h"
 #include "game/types.h"
 #include "SP/cAudioTab.h"
 #include "SP/cGameTab.h"
@@ -442,26 +443,16 @@ void  operator delete(void* p); // 0x00f47380
 inline void* operator new(size_t, void* p) throw() { return p; }
 namespace EA {
 namespace ResourceMan {
-struct Key_s0060_0260 {
-  uint32_t instanceID;
-  uint32_t typeID;
-  uint32_t groupID;
-};
-}
-}
-namespace EA {
-namespace ResourceMan {
-bool operator==(const Key_s0060_0260& a, const Key_s0060_0260& b);
+bool operator==(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b);
 }
 }
 namespace EA {
 namespace ResourceMan {
 struct KeyHash_s0060_0260 {
-  uint32_t operator()(const Key_s0060_0260& k) const;
+  uint32_t operator()(const EA::ResourceMan::Key& k) const;
 };
 }
 }
-using EA::ResourceMan::Key_s0060_0260;
 namespace eastl {
 struct allocator_s0060_0260 {
   void* allocate(size_t n) { return operator new[](n, "Editor", 0, 0, "allocator.h", 0xd1); }
@@ -689,16 +680,16 @@ hashtable_s0060_0260<V, K, H, E>::equal_range(const K& k) {
 }
 }
 namespace eastl {
-typedef pair_s0060_0260<string16_s0060_0260, Key_s0060_0260> NameKeyPair;
+typedef pair_s0060_0260<string16_s0060_0260, EA::ResourceMan::Key> NameKeyPair;
 }
 namespace eastl {
-typedef pair_s0060_0260<Key_s0060_0260, string16_s0060_0260> KeyNamePair;
+typedef pair_s0060_0260<EA::ResourceMan::Key, string16_s0060_0260> KeyNamePair;
 }
 namespace eastl {
 typedef hashtable_s0060_0260<NameKeyPair, string16_s0060_0260, hash_s0060_0260, equal_to_s0060_0260> NameKeyMap;
 }
 namespace eastl {
-typedef hashtable_s0060_0260<KeyNamePair, Key_s0060_0260, EA::ResourceMan::KeyHash_s0060_0260> KeyNameMap;
+typedef hashtable_s0060_0260<KeyNamePair, EA::ResourceMan::Key, EA::ResourceMan::KeyHash_s0060_0260> KeyNameMap;
 }
 namespace SP {
 namespace Thumbnail {
@@ -723,12 +714,12 @@ struct AssetGUIDHash {
 }
 namespace SP {
 namespace Thumbnail {
-typedef eastl::pair_s0060_0260<AssetGUID, Key_s0060_0260> GuidKeyPair;
+typedef eastl::pair_s0060_0260<AssetGUID, EA::ResourceMan::Key> GuidKeyPair;
 }
 }
 namespace SP {
 namespace Thumbnail {
-typedef eastl::pair_s0060_0260<Key_s0060_0260, AssetGUID> KeyGuidPair;
+typedef eastl::pair_s0060_0260<EA::ResourceMan::Key, AssetGUID> KeyGuidPair;
 }
 }
 namespace SP {
@@ -738,7 +729,7 @@ typedef eastl::hashtable_s0060_0260<GuidKeyPair, AssetGUID, AssetGUIDHash> GuidK
 }
 namespace SP {
 namespace Thumbnail {
-typedef eastl::hashtable_s0060_0260<KeyGuidPair, Key_s0060_0260, EA::ResourceMan::KeyHash_s0060_0260> KeyGuidMap;
+typedef eastl::hashtable_s0060_0260<KeyGuidPair, EA::ResourceMan::Key, EA::ResourceMan::KeyHash_s0060_0260> KeyGuidMap;
 }
 }
 struct ConfigManagerStub {
@@ -769,26 +760,16 @@ struct OnlineTabStub {
 #define PV_s0060_0e80(n) virtual void _pv##n();
 namespace EA {
 namespace ResourceMan {
-struct Key_s0060_0e80 {
-  uint32_t instanceID;
-  uint32_t typeID;
-  uint32_t groupID;
-};
-}
-}
-namespace EA {
-namespace ResourceMan {
-bool operator==(const Key_s0060_0e80& a, const Key_s0060_0e80& b);
+bool operator==(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b);
 }
 }
 namespace EA {
 namespace ResourceMan {
 struct KeyHash_s0060_0e80 {
-  uint32_t operator()(const Key_s0060_0e80& k) const;
+  uint32_t operator()(const EA::ResourceMan::Key& k) const;
 };
 }
 }
-using EA::ResourceMan::Key_s0060_0e80;
 namespace eastl {
 struct allocator_s0060_0e80 {
   void* allocate(size_t n) { return operator new[](n, "Editor", 0, 0, "allocator.h", 0xd1); }
@@ -973,16 +954,16 @@ hashtable_s0060_0e80<V, K, H, E>::equal_range(const K& k) {
 }
 }
 namespace eastl {
-typedef pair_s0060_0e80<string16_s0060_0e80, Key_s0060_0e80> NameKeyPair_s0060_0e80;
+typedef pair_s0060_0e80<string16_s0060_0e80, EA::ResourceMan::Key> NameKeyPair_s0060_0e80;
 }
 namespace eastl {
-typedef pair_s0060_0e80<Key_s0060_0e80, string16_s0060_0e80> KeyNamePair_s0060_0e80;
+typedef pair_s0060_0e80<EA::ResourceMan::Key, string16_s0060_0e80> KeyNamePair_s0060_0e80;
 }
 namespace eastl {
 typedef hashtable_s0060_0e80<NameKeyPair_s0060_0e80, string16_s0060_0e80, hash_s0060_0e80, equal_to_s0060_0e80> NameKeyMap_s0060_0e80;
 }
 namespace eastl {
-typedef hashtable_s0060_0e80<KeyNamePair_s0060_0e80, Key_s0060_0e80, EA::ResourceMan::KeyHash_s0060_0e80> KeyNameMap_s0060_0e80;
+typedef hashtable_s0060_0e80<KeyNamePair_s0060_0e80, EA::ResourceMan::Key, EA::ResourceMan::KeyHash_s0060_0e80> KeyNameMap_s0060_0e80;
 }
 namespace SP {
 namespace Thumbnail {
@@ -1007,12 +988,12 @@ struct AssetGUIDHash_s0060_0e80 {
 }
 namespace SP {
 namespace Thumbnail {
-typedef eastl::pair_s0060_0e80<AssetGUID_s0060_0e80, Key_s0060_0e80> GuidKeyPair_s0060_0e80;
+typedef eastl::pair_s0060_0e80<AssetGUID_s0060_0e80, EA::ResourceMan::Key> GuidKeyPair_s0060_0e80;
 }
 }
 namespace SP {
 namespace Thumbnail {
-typedef eastl::pair_s0060_0e80<Key_s0060_0e80, AssetGUID_s0060_0e80> KeyGuidPair_s0060_0e80;
+typedef eastl::pair_s0060_0e80<EA::ResourceMan::Key, AssetGUID_s0060_0e80> KeyGuidPair_s0060_0e80;
 }
 }
 namespace SP {
@@ -1022,7 +1003,7 @@ typedef eastl::hashtable_s0060_0e80<GuidKeyPair_s0060_0e80, AssetGUID_s0060_0e80
 }
 namespace SP {
 namespace Thumbnail {
-typedef eastl::hashtable_s0060_0e80<KeyGuidPair_s0060_0e80, Key_s0060_0e80, EA::ResourceMan::KeyHash_s0060_0e80> KeyGuidMap_s0060_0e80;
+typedef eastl::hashtable_s0060_0e80<KeyGuidPair_s0060_0e80, EA::ResourceMan::Key, EA::ResourceMan::KeyHash_s0060_0e80> KeyGuidMap_s0060_0e80;
 }
 }
 namespace SP {
@@ -1311,26 +1292,16 @@ extern wchar_t gEmptyStr16[2];                          // 0x01667bac
     extern float gF151d728; // 0x0151d728
 namespace EA {
 namespace ResourceMan {
-struct Key_s0060_2940 {
-  uint32_t instanceID;
-  uint32_t typeID;
-  uint32_t groupID;
-};
-}
-}
-namespace EA {
-namespace ResourceMan {
-bool operator==(const Key_s0060_2940& a, const Key_s0060_2940& b);
+bool operator==(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b);
 }
 }
 namespace EA {
 namespace ResourceMan {
 struct KeyHash_s0060_2940 {
-  uint32_t operator()(const Key_s0060_2940& k) const;
+  uint32_t operator()(const EA::ResourceMan::Key& k) const;
 };
 }
 }
-using EA::ResourceMan::Key_s0060_2940;
 namespace eastl {
 struct allocator_s0060_2940 {
   void* allocate(size_t n) { return operator new[](n, "Editor", 0, 0, "allocator.h", 0xd1); }
@@ -1550,16 +1521,16 @@ void hashtable_s0060_2940<V, K, H, E>::equal_range(pair_s0060_2940<iterator, ite
 }
 }
 namespace eastl {
-typedef pair_s0060_2940<string16_s0060_2940, Key_s0060_2940> NameKeyPair_s0060_2940;
+typedef pair_s0060_2940<string16_s0060_2940, EA::ResourceMan::Key> NameKeyPair_s0060_2940;
 }
 namespace eastl {
-typedef pair_s0060_2940<Key_s0060_2940, string16_s0060_2940> KeyNamePair_s0060_2940;
+typedef pair_s0060_2940<EA::ResourceMan::Key, string16_s0060_2940> KeyNamePair_s0060_2940;
 }
 namespace eastl {
 typedef hashtable_s0060_2940<NameKeyPair_s0060_2940, string16_s0060_2940, hash_s0060_2940, equal_to_s0060_2940> NameKeyMap_s0060_2940;
 }
 namespace eastl {
-typedef hashtable_s0060_2940<KeyNamePair_s0060_2940, Key_s0060_2940, EA::ResourceMan::KeyHash_s0060_2940> KeyNameMap_s0060_2940;
+typedef hashtable_s0060_2940<KeyNamePair_s0060_2940, EA::ResourceMan::Key, EA::ResourceMan::KeyHash_s0060_2940> KeyNameMap_s0060_2940;
 }
 namespace SP {
 namespace Thumbnail {
@@ -1584,12 +1555,12 @@ struct AssetGUIDHash_s0060_2940 {
 }
 namespace SP {
 namespace Thumbnail {
-typedef eastl::pair_s0060_2940<AssetGUID_s0060_2940, Key_s0060_2940> GuidKeyPair_s0060_2940;
+typedef eastl::pair_s0060_2940<AssetGUID_s0060_2940, EA::ResourceMan::Key> GuidKeyPair_s0060_2940;
 }
 }
 namespace SP {
 namespace Thumbnail {
-typedef eastl::pair_s0060_2940<Key_s0060_2940, AssetGUID_s0060_2940> KeyGuidPair_s0060_2940;
+typedef eastl::pair_s0060_2940<EA::ResourceMan::Key, AssetGUID_s0060_2940> KeyGuidPair_s0060_2940;
 }
 }
 namespace SP {
@@ -1599,7 +1570,7 @@ typedef eastl::hashtable_s0060_2940<GuidKeyPair_s0060_2940, AssetGUID_s0060_2940
 }
 namespace SP {
 namespace Thumbnail {
-typedef eastl::hashtable_s0060_2940<KeyGuidPair_s0060_2940, Key_s0060_2940, EA::ResourceMan::KeyHash_s0060_2940> KeyGuidMap_s0060_2940;
+typedef eastl::hashtable_s0060_2940<KeyGuidPair_s0060_2940, EA::ResourceMan::Key, EA::ResourceMan::KeyHash_s0060_2940> KeyGuidMap_s0060_2940;
 }
 }
 void* operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0
@@ -1797,26 +1768,16 @@ struct cGraphicsTab_s0060_2940 {
 #define PV_s0060_3820(n) virtual void _pv##n();
 namespace EA {
 namespace ResourceMan {
-struct Key_s0060_3820 {
-  uint32_t instanceID;
-  uint32_t typeID;
-  uint32_t groupID;
-};
-}
-}
-namespace EA {
-namespace ResourceMan {
-bool operator==(const Key_s0060_3820& a, const Key_s0060_3820& b);
+bool operator==(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b);
 }
 }
 namespace EA {
 namespace ResourceMan {
 struct KeyHash_s0060_3820 {
-  uint32_t operator()(const Key_s0060_3820& k) const;
+  uint32_t operator()(const EA::ResourceMan::Key& k) const;
 };
 }
 }
-using EA::ResourceMan::Key_s0060_3820;
 namespace eastl {
 struct allocator_s0060_3820 {
   void* allocate(size_t n) { return operator new[](n, "Editor", 0, 0, "allocator.h", 0xd1); }
@@ -2001,16 +1962,16 @@ hashtable_s0060_3820<V, K, H, E>::equal_range(const K& k) {
 }
 }
 namespace eastl {
-typedef pair_s0060_3820<string16_s0060_3820, Key_s0060_3820> NameKeyPair_s0060_3820;
+typedef pair_s0060_3820<string16_s0060_3820, EA::ResourceMan::Key> NameKeyPair_s0060_3820;
 }
 namespace eastl {
-typedef pair_s0060_3820<Key_s0060_3820, string16_s0060_3820> KeyNamePair_s0060_3820;
+typedef pair_s0060_3820<EA::ResourceMan::Key, string16_s0060_3820> KeyNamePair_s0060_3820;
 }
 namespace eastl {
 typedef hashtable_s0060_3820<NameKeyPair_s0060_3820, string16_s0060_3820, hash_s0060_3820, equal_to_s0060_3820> NameKeyMap_s0060_3820;
 }
 namespace eastl {
-typedef hashtable_s0060_3820<KeyNamePair_s0060_3820, Key_s0060_3820, EA::ResourceMan::KeyHash_s0060_3820> KeyNameMap_s0060_3820;
+typedef hashtable_s0060_3820<KeyNamePair_s0060_3820, EA::ResourceMan::Key, EA::ResourceMan::KeyHash_s0060_3820> KeyNameMap_s0060_3820;
 }
 namespace SP {
 namespace Thumbnail {
@@ -2035,12 +1996,12 @@ struct AssetGUIDHash_s0060_3820 {
 }
 namespace SP {
 namespace Thumbnail {
-typedef eastl::pair_s0060_3820<AssetGUID_s0060_3820, Key_s0060_3820> GuidKeyPair_s0060_3820;
+typedef eastl::pair_s0060_3820<AssetGUID_s0060_3820, EA::ResourceMan::Key> GuidKeyPair_s0060_3820;
 }
 }
 namespace SP {
 namespace Thumbnail {
-typedef eastl::pair_s0060_3820<Key_s0060_3820, AssetGUID_s0060_3820> KeyGuidPair_s0060_3820;
+typedef eastl::pair_s0060_3820<EA::ResourceMan::Key, AssetGUID_s0060_3820> KeyGuidPair_s0060_3820;
 }
 }
 namespace SP {
@@ -2050,7 +2011,7 @@ typedef eastl::hashtable_s0060_3820<GuidKeyPair_s0060_3820, AssetGUID_s0060_3820
 }
 namespace SP {
 namespace Thumbnail {
-typedef eastl::hashtable_s0060_3820<KeyGuidPair_s0060_3820, Key_s0060_3820, EA::ResourceMan::KeyHash_s0060_3820> KeyGuidMap_s0060_3820;
+typedef eastl::hashtable_s0060_3820<KeyGuidPair_s0060_3820, EA::ResourceMan::Key, EA::ResourceMan::KeyHash_s0060_3820> KeyGuidMap_s0060_3820;
 }
 }
 struct ConfigManagerStub14 {
