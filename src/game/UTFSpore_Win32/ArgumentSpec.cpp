@@ -36,6 +36,8 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vec4F;
 typedef eastl::vector<cArgInfo, eastl::sp_vector_allocator> ArgInfoVec;
 typedef eastl::vector<cOptionsSpec, eastl::sp_vector_allocator> OptionsSpecVec;
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 #pragma intrinsic(strlen)
 extern "C" {
 __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
@@ -80,6 +82,7 @@ static __forceinline char* UninitCopyChars(const char* pSource, const char* pSou
 }
 
 struct CopyTag {};
+struct NoInitTag {};
 // Helper extending eastl::string8 with methods/dtor needed for byte-exact manifest functions.
 struct ArgStr : eastl::string8 {
     enum { npos = 0xffffffff };
@@ -87,8 +90,11 @@ struct ArgStr : eastl::string8 {
     void RangeInitialize(uint32_t n);                 // 0x475ab0
     ArgStr* CopyCtor(const ArgStr& s);                // 0x57cb10
     void Erase(uint32_t pos, uint32_t n);             // 0x61e200
+    ArgStr* AppendStr(const char* p);                 // 0x60c4e0
+    ArgStr* AppendRange(const char* b, const char* e); // 0x00455d60
 
     ArgStr() { mpBegin = gEmptyString; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    __forceinline ArgStr(NoInitTag) {}
     ArgStr(const ArgStr& s, uint32_t pos, uint32_t n); // 0x8389f0
     __forceinline ArgStr(const char* p) {
         mpBegin = 0; mpEnd = 0; mpCapacity = 0;
@@ -156,14 +162,28 @@ struct LocalStr : ArgStr {
         }
         mpEnd = mpBegin;
     }
-    __forceinline LocalStr(const eastl::string8* src) {
-        uint32_t n = (uint32_t)(src->mpEnd - src->mpBegin);
-        AllocateSelf(n + 1);
-        DoInsertValue(mpBegin, src->mpBegin, n);
-        mpEnd = mpBegin + (src->mpEnd - src->mpBegin);
+    __forceinline LocalStr(const eastl::string8* src) : ArgStr(NoInitTag()) {
+        mpBegin = 0; mpEnd = 0; mpCapacity = 0;
+        const char* last = src->mpEnd;
+        const char* first = src->mpBegin;
+        uint32_t cap = (uint32_t)(last - first) + 1;
+        if (cap > 1) {
+            char* p = (char*)EASTL_allocator_allocate(cap, g_allocName, 0, 0, g_allocFile, 0xd1);
+            mpBegin = p;
+            mpEnd = p;
+            mpCapacity = p + cap;
+        } else {
+            mpBegin = gEmptyString;
+            mpEnd = gEmptyString;
+            mpCapacity = gEmptyString + 1;
+        }
+        char* dst = mpBegin;
+        DoInsertValue(dst, first, (uint32_t)(last - first));
+        mpEnd = dst + (last - first);
         *mpEnd = 0;
     }
     LocalStr() {}
+    LocalStr(const eastl::string8& x);                  // 0x0057cb10
     LocalStr& operator=(const eastl::string8& x) {
         if (&x != this) assign(x.mpBegin, x.mpEnd);
         return *this;
@@ -221,12 +241,16 @@ struct RetailEnumSpec {
         mEnumDescInfo = x.mEnumDescInfo;
     }
 };
+struct RetailEnumSpecCtor : RetailEnumSpec {
+    RetailEnumSpecCtor(const RetailEnumSpecCtor& x); // 0x00e84850
+};
 struct RetailEnumVec {
     RetailEnumSpec* mpBegin;
     RetailEnumSpec* mpEnd;
     RetailEnumSpec* mpCapacity;
     eastl::sp_vector_allocator mAlloc;
     unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    void DoInsertValue(RetailEnumSpec* pos, const RetailEnumSpec& v); // 0x0083a580
 };
 
 struct Vec2 {
@@ -249,13 +273,22 @@ struct SimpleVec {
 typedef SimpleVec<Vec2> Vec2Array;
 typedef SimpleVec<Vec4> Vec4Array;
 
-struct ArgInfoVecCopy : ArgInfoVec {
+struct ArgInfoVecBase {
+    cArgInfo* mpBegin;
+    cArgInfo* mpEnd;
+    cArgInfo* mpCapacity;
+    eastl::vector_allocator_slot<eastl::sp_vector_allocator, sizeof(eastl::sp_vector_allocator)> mAllocatorSlot;
+    ArgInfoVecBase(unsigned n, const eastl::sp_vector_allocator& a);                // 0x00838b30
+    ~ArgInfoVecBase() { if (mpBegin) EASTL_allocator_deallocate(mpBegin); }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+struct ArgInfoVecCopy : ArgInfoVecBase {
     ArgInfoVecCopy(const ArgInfoVecCopy& x);                                        // 0x00839950
-    void DoAllocate(unsigned n, const eastl::sp_vector_allocator& a);               // 0x00838b30
 };
 
 struct ArgInfoVector : ArgInfoVec {
     ArgInfoVector& operator=(const ArgInfoVector& x);
+    void DoInsertValue(cArgInfo* pos, const cArgInfo& v); // 0x0083a3c0
 };
 
 bool __cdecl StrEqualI(const char*, const char*);                    // 0x00838760
@@ -274,6 +307,37 @@ cArgInfo* __cdecl CopyArgInfoBwd(cArgInfo* first, cArgInfo* last, cArgInfo* dst)
 cArgInfo* __cdecl UninitCopyArgInfo(cArgInfo* first, cArgInfo* last, cArgInfo* dest); // 0x00838c40
 cArgInfo* __cdecl DestroyArgInfoRange(cArgInfo* first, cArgInfo* last, cArgInfo* dst); // 0x00838e80
 cArgInfo* __cdecl MoveArgInfoRange(cArgInfo* first, cArgInfo* last, cArgInfo* dest); // 0x00838f20
+namespace eastl_00839950 {
+struct false_type {};
+template <typename T> struct has_trivial_copy : public false_type {};
+
+template <typename T>
+struct generic_iterator {
+    T* mIterator;
+    explicit generic_iterator(T* x) : mIterator(x) {}
+    T* base() const { return mIterator; }
+};
+
+generic_iterator<cArgInfo> uninitialized_copy_impl_00838bc0(
+    generic_iterator<const cArgInfo> first,
+    generic_iterator<const cArgInfo> last,
+    generic_iterator<cArgInfo> dest,
+    has_trivial_copy<cArgInfo>); // 0x00838bc0
+
+inline cArgInfo* uninitialized_copy_ptr_00839950(
+    const cArgInfo* first,
+    const cArgInfo* last,
+    cArgInfo* result)
+{
+    const generic_iterator<cArgInfo> i(uninitialized_copy_impl_00838bc0(
+        generic_iterator<const cArgInfo>(first),
+        generic_iterator<const cArgInfo>(last),
+        generic_iterator<cArgInfo>(result),
+        has_trivial_copy<cArgInfo>()));
+    return i.base();
+}
+}
+
 void __cdecl UninitCopyArgEH(cArgInfo** pp, cArgInfo* first, cArgInfo* last, cArgInfo* dest, const void* x); // 0x00838bc0
 void __cdecl FreeArgInfoRange(cArgInfo* f, cArgInfo* l); // 0x0076e430
 
@@ -299,6 +363,9 @@ void __cdecl PushStringVec(void* v, const eastl::string8* p); // 0x00553cc0
 void __cdecl PushVec3(void* v, const Vec3F* p);             // 0x007ed3e0
 void __cdecl PushVec4(void* v, const Vec4F* p);             // 0x00839dc0
 
+struct OptionsVector : OptionsSpecVec {
+    void DoInsertValue(cOptionsSpec* pos, const cOptionsSpec& v); // 0x0083baa0
+};
 struct OptionsVecHelper : OptionsSpecVec {
     void DestroyRange(cOptionsSpec* first, cOptionsSpec* last); // 0x0076e7a0
 };
@@ -318,28 +385,44 @@ static __forceinline cArgInfo* AllocArgInfoArray(unsigned n)
     return n ? static_cast<cArgInfo*>(EASTL_allocator_allocate(n * sizeof(cArgInfo), g_allocName, 0, 0, g_allocFile, 0xd1)) : 0;
 }
 
-static void ArgInfoVectorInsert(ArgInfoVec* vec, cArgInfo* pos, const cArgInfo& v)
+inline cArgInfo& cArgInfo::operator=(const cArgInfo& x)
 {
-    if (vec->mpEnd != vec->mpCapacity) {
+    mType = x.mType;
+    static_cast<ArgStr&>(mName) = x.mName;
+    mLocation = x.mLocation;
+    mIsDependent = x.mIsDependent;
+    mFlagToSet = x.mFlagToSet;
+    return *this;
+}
+
+static __forceinline cArgInfo* UninitMoveArgInfo(cArgInfo* first, cArgInfo* last, cArgInfo* dst)
+{
+    cArgInfo* r = UninitCopyArgInfo(first, last, dst);
+    DestroyArgInfoRange(first, last, dst);
+    return r;
+}
+
+// @ 0x0083a3c0
+void ArgInfoVector::DoInsertValue(cArgInfo* pos, const cArgInfo& v)
+{
+    if (mpEnd != mpCapacity) {
         const cArgInfo* pv = &v;
-        if (pv >= pos && pv < vec->mpEnd) ++pv;
-        if (vec->mpEnd) ::new((void*)vec->mpEnd) cArgInfo(*(vec->mpEnd - 1));
-        CopyArgInfoBwd(pos, vec->mpEnd - 1, vec->mpEnd);
+        if (pv >= pos && pv < mpEnd) ++pv;
+        ::new((void*)mpEnd) cArgInfo(*(mpEnd - 1));
+        CopyArgInfoBwd(pos, mpEnd - 1, mpEnd);
         *pos = *pv;
-        ++vec->mpEnd;
+        ++mpEnd;
     } else {
-        unsigned cnt = (unsigned)(vec->mpEnd - vec->mpBegin);
+        unsigned cnt = (unsigned)(mpEnd - mpBegin);
         unsigned n = cnt > 0 ? 2 * cnt : 1;
         cArgInfo* nb = n ? (cArgInfo*)EASTL_allocator_allocate(n * sizeof(cArgInfo), g_allocName, 0, 0, g_allocFile, 0xd1) : 0;
-        cArgInfo* np = UninitCopyArgInfo(vec->mpBegin, pos, nb);
-        DestroyArgInfoRange(vec->mpBegin, pos, nb);
-        if (np) ::new((void*)np) cArgInfo(v);
-        cArgInfo* ne = UninitCopyArgInfo(pos, vec->mpEnd, np + 1);
-        DestroyArgInfoRange(pos, vec->mpEnd, np + 1);
-        if (vec->mpBegin && ((int*)vec->mpBegin)[-1]) EASTL_allocator_deallocate(vec->mpBegin);
-        vec->mpBegin = nb;
-        vec->mpEnd = ne;
-        vec->mpCapacity = nb + n;
+        cArgInfo* np = UninitMoveArgInfo(mpBegin, pos, nb);
+        ::new((void*)np) cArgInfo(v);
+        cArgInfo* ne = UninitMoveArgInfo(pos, mpEnd, np + 1);
+        if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin);
+        mpBegin = nb;
+        mpEnd = ne;
+        mpCapacity = nb + n;
     }
 }
 
@@ -348,7 +431,7 @@ static void ArgInfoVectorPushBack(ArgInfoVec* vec, const cArgInfo& v)
     if (vec->mpEnd < vec->mpCapacity) {
         ::new((void*)vec->mpEnd++) cArgInfo(v);
     } else {
-        ArgInfoVectorInsert(vec, vec->mpEnd, v);
+        static_cast<ArgInfoVector*>(vec)->DoInsertValue(vec->mpEnd, v);
     }
 }
 
@@ -359,30 +442,42 @@ static void ArgInfoVectorClear(ArgInfoVec* vec)
     vec->mpEnd = vec->mpBegin;
 }
 
-static void EnumVecInsert(RetailEnumVec* vec, RetailEnumSpec* pos, const RetailEnumSpec& v)
+static __forceinline RetailEnumSpec* UninitMoveEnumSpecs(RetailEnumSpec* first, RetailEnumSpec* last, RetailEnumSpec* dst)
 {
-    if (vec->mpEnd != vec->mpCapacity) {
+    RetailEnumSpec* r = UninitCopyEnumSpecs(first, last, dst);
+    DestroyEnumSpecRange(first, last, dst);
+    return r;
+}
+
+// @ 0x0083a580
+void RetailEnumVec::DoInsertValue(RetailEnumSpec* pos, const RetailEnumSpec& v)
+{
+    if (mpEnd != mpCapacity) {
         const RetailEnumSpec* pv = &v;
-        if (pv >= pos && pv < vec->mpEnd) ++pv;
-        if (vec->mpEnd) ::new((void*)vec->mpEnd) RetailEnumSpec(*(vec->mpEnd - 1));
-        CopyBackwardEnumSpecs(pos, vec->mpEnd - 1, vec->mpEnd);
-        if (pos != pv) pos->mName.assign(pv->mName.mpBegin, pv->mName.mpEnd);
+        if (pv >= pos && pv < mpEnd) ++pv;
+        ::new((void*)mpEnd) RetailEnumSpecCtor(*reinterpret_cast<const RetailEnumSpecCtor*>(mpEnd - 1));
+        CopyBackwardEnumSpecs(pos, mpEnd - 1, mpEnd);
+        if (pv != pos) pos->mName.assign(pv->mName.mpBegin, pv->mName.mpEnd);
         pos->mEnumInfo = pv->mEnumInfo;
         pos->mEnumDescInfo = pv->mEnumDescInfo;
-        ++vec->mpEnd;
+        ++mpEnd;
     } else {
-        unsigned cnt = (unsigned)(vec->mpEnd - vec->mpBegin);
+        unsigned cnt = (unsigned)(mpEnd - mpBegin);
         unsigned n = cnt > 0 ? 2 * cnt : 1;
-        RetailEnumSpec* nb = n ? (RetailEnumSpec*)EASTL_allocator_allocate(n * sizeof(RetailEnumSpec), g_allocName, 0, 0, g_allocFile, 0xd1) : 0;
-        RetailEnumSpec* np = UninitCopyEnumSpecs(vec->mpBegin, pos, nb);
-        DestroyEnumSpecRange(vec->mpBegin, pos, nb);
-        if (np) ::new((void*)np) RetailEnumSpec(v);
-        RetailEnumSpec* ne = UninitCopyEnumSpecs(pos, vec->mpEnd, np + 1);
-        DestroyEnumSpecRange(pos, vec->mpEnd, np + 1);
-        if (vec->mpBegin && ((int*)vec->mpBegin)[-1]) EASTL_allocator_deallocate(vec->mpBegin);
-        vec->mpBegin = nb;
-        vec->mpEnd = ne;
-        vec->mpCapacity = nb + n;
+        RetailEnumSpec* nb;
+        if (n) {
+            uint32_t bytes = n * sizeof(RetailEnumSpec);
+            nb = (RetailEnumSpec*)EASTL_allocator_allocate(bytes, g_allocName, 0, 0, g_allocFile, 0xd1);
+        } else {
+            nb = 0;
+        }
+        RetailEnumSpec* np = UninitMoveEnumSpecs(mpBegin, pos, nb);
+        ::new((void*)np) RetailEnumSpecCtor(*reinterpret_cast<const RetailEnumSpecCtor*>(&v));
+        RetailEnumSpec* ne = UninitMoveEnumSpecs(pos, mpEnd, np + 1);
+        if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin);
+        mpBegin = nb;
+        mpEnd = ne;
+        mpCapacity = nb + n;
     }
 }
 
@@ -391,7 +486,7 @@ static void EnumVecPushBack(RetailEnumVec* vec, const RetailEnumSpec& v)
     if (vec->mpEnd < vec->mpCapacity) {
         ::new((void*)vec->mpEnd++) RetailEnumSpec(v);
     } else {
-        EnumVecInsert(vec, vec->mpEnd, v);
+        vec->DoInsertValue(vec->mpEnd, v);
     }
 }
 
@@ -401,28 +496,40 @@ static void EnumVecClear(RetailEnumVec* vec)
     vec->mpEnd = vec->mpBegin;
 }
 
-static void OptionsVecInsert(OptionsSpecVec* vec, cOptionsSpec* pos, const cOptionsSpec& v)
+static __forceinline cOptionsSpec* UninitMoveOptionsRange(cOptionsSpec* first, cOptionsSpec* last, cOptionsSpec* dst)
 {
-    if (vec->mpEnd != vec->mpCapacity) {
+    cOptionsSpec* r = UninitCopyOptionsRange(first, last, dst);
+    DestroyOptionsRange(first, last, dst);
+    return r;
+}
+
+// @ 0x0083baa0
+void OptionsVector::DoInsertValue(cOptionsSpec* pos, const cOptionsSpec& v)
+{
+    if (mpEnd != mpCapacity) {
         const cOptionsSpec* pv = &v;
-        if (pv >= pos && pv < vec->mpEnd) ++pv;
-        if (vec->mpEnd) ::new((void*)vec->mpEnd) cOptionsSpec(*(vec->mpEnd - 1));
-        CopyBackwardOptionsRange(pos, vec->mpEnd - 1, vec->mpEnd);
+        if (pv >= pos && pv < mpEnd) ++pv;
+        ::new((void*)mpEnd) cOptionsSpec(*(mpEnd - 1));
+        CopyBackwardOptionsRange(pos, mpEnd - 1, mpEnd);
         *pos = *pv;
-        ++vec->mpEnd;
+        ++mpEnd;
     } else {
-        unsigned cnt = (unsigned)(vec->mpEnd - vec->mpBegin);
+        unsigned cnt = (unsigned)(mpEnd - mpBegin);
         unsigned n = cnt > 0 ? 2 * cnt : 1;
-        cOptionsSpec* nb = n ? (cOptionsSpec*)EASTL_allocator_allocate(n * sizeof(cOptionsSpec), g_allocName, 0, 0, g_allocFile, 0xd1) : 0;
-        cOptionsSpec* np = UninitCopyOptionsRange(vec->mpBegin, pos, nb);
-        DestroyOptionsRange(vec->mpBegin, pos, nb);
-        if (np) ::new((void*)np) cOptionsSpec(v);
-        cOptionsSpec* ne = UninitCopyOptionsRange(pos, vec->mpEnd, np + 1);
-        DestroyOptionsRange(pos, vec->mpEnd, np + 1);
-        if (vec->mpBegin && ((int*)vec->mpBegin)[-1]) EASTL_allocator_deallocate(vec->mpBegin);
-        vec->mpBegin = nb;
-        vec->mpEnd = ne;
-        vec->mpCapacity = nb + n;
+        cOptionsSpec* nb;
+        if (n) {
+            uint32_t bytes = n * sizeof(cOptionsSpec);
+            nb = (cOptionsSpec*)EASTL_allocator_allocate(bytes, g_allocName, 0, 0, g_allocFile, 0xd1);
+        } else {
+            nb = 0;
+        }
+        cOptionsSpec* np = UninitMoveOptionsRange(mpBegin, pos, nb);
+        ::new((void*)np) cOptionsSpec(v);
+        cOptionsSpec* ne = UninitMoveOptionsRange(pos, mpEnd, np + 1);
+        if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin);
+        mpBegin = nb;
+        mpEnd = ne;
+        mpCapacity = nb + n;
     }
 }
 
@@ -431,7 +538,7 @@ static void OptionsVecPushBack(OptionsSpecVec* vec, const cOptionsSpec& v)
     if (vec->mpEnd < vec->mpCapacity) {
         ::new((void*)vec->mpEnd++) cOptionsSpec(v);
     } else {
-        OptionsVecInsert(vec, vec->mpEnd, v);
+        static_cast<OptionsVector*>(vec)->DoInsertValue(vec->mpEnd, v);
     }
 }
 
@@ -789,43 +896,44 @@ void cArgumentSpec::FindNameAndTypeFromOption(const eastl::string8& option, tArg
 // @ 0x008397a0
 void cArgumentSpec::NameFromArgType(tArgType type, eastl::string8* out) const
 {
+    ArgStr* o = static_cast<ArgStr*>(out);
     unsigned int n = (unsigned int)type & EA::ArgScript::kTypeBaseMask;
     switch (n) {
-    case EA::ArgScript::kTypeBool:      out->assign("bool"); break;
-    case EA::ArgScript::kTypeInt32:     out->assign("int"); break;
-    case EA::ArgScript::kTypeReal32:    out->assign("float"); break;
-    case EA::ArgScript::kTypeReal64:    out->assign("double"); break;
+    case EA::ArgScript::kTypeBool:      o->AppendStr("bool"); break;
+    case EA::ArgScript::kTypeInt32:     o->AppendStr("int"); break;
+    case EA::ArgScript::kTypeReal32:    o->AppendStr("float"); break;
+    case EA::ArgScript::kTypeReal64:    o->AppendStr("double"); break;
     case EA::ArgScript::kTypeCString:
-    case EA::ArgScript::kTypeString:    out->assign("string"); break;
-    case EA::ArgScript::kTypeVector2:   out->assign("vector2"); break;
-    case EA::ArgScript::kTypeVector3:   out->assign("vector3"); break;
-    case EA::ArgScript::kTypeVector4:   out->assign("vector4"); break;
-    case EA::ArgScript::kTypeColorRGB:  out->assign("rgb"); break;
-    case EA::ArgScript::kTypeColorRGBA: out->assign("rgba"); break;
-    case EA::ArgScript::kTypeInvalid:   out->assign("invalid"); break;
+    case EA::ArgScript::kTypeString:    o->AppendStr("string"); break;
+    case EA::ArgScript::kTypeVector2:   o->AppendStr("vector2"); break;
+    case EA::ArgScript::kTypeVector3:   o->AppendStr("vector3"); break;
+    case EA::ArgScript::kTypeVector4:   o->AppendStr("vector4"); break;
+    case EA::ArgScript::kTypeColorRGB:  o->AppendStr("rgb"); break;
+    case EA::ArgScript::kTypeColorRGBA: o->AppendStr("rgba"); break;
+    case EA::ArgScript::kTypeInvalid:   o->AppendStr("invalid"); break;
     default:
     {
         const RetailEnumVec* enums = GetRetailEnums(mEnumSpecs);
-        if (n - 0xc <= 0xff && n - 0xc < enums->size()) {
-            const RetailEnumSpec* e = &enums->mpBegin[n - 0xc];
-            out->append(e->mName.mpBegin, e->mName.mpEnd);
+        if (n >= EA::ArgScript::kTypeEnumBegin && n < EA::ArgScript::kTypeEnumEnd
+            && (n - EA::ArgScript::kTypeEnumBegin) < enums->size()) {
+            const volatile RetailEnumVec* enums2 = enums;
+            const RetailEnumSpec* e = &enums2->mpBegin[n - EA::ArgScript::kTypeEnumBegin];
+            o->AppendRange(e->mName.mpBegin, e->mName.mpEnd);
         } else {
-            out->append("unknown", "unknown" + 7);
+            o->AppendRange("unknown", "unknown" + 7);
         }
         break;
     }
     }
     if ((type & 0xc000) == EA::ArgScript::kTypeVectorFlag)
-        out->append("[]", "[]" + 2);
+        o->AppendRange("[]", "[]" + 2);
 }
 
 // @ 0x00839950
 ArgInfoVecCopy::ArgInfoVecCopy(const ArgInfoVecCopy& x)
+    : ArgInfoVecBase(x.size(), x.mAllocatorSlot.mAllocator)
 {
-    DoAllocate((unsigned)(x.mpEnd - x.mpBegin), x.mAllocatorSlot.mAllocator);
-    cArgInfo* pEnd;
-    UninitCopyArgEH(&pEnd, x.mpBegin, x.mpEnd, mpBegin, &x);
-    mpEnd = pEnd;
+    mpEnd = eastl_00839950::uninitialized_copy_ptr_00839950(x.mpBegin, x.mpEnd, mpBegin);
 }
 
 // @ 0x008399d0
@@ -959,9 +1067,7 @@ void cArgumentSpec::CreateHelpString(const char* name, eastl::string8* out, tHel
     if (style == 2) {
         Sprintf(out, "<tr><td><a name=\"%s\"></a><b>%s</b> ", name, name);
     } else {
-        const char* p = name;
-        while (*p) ++p;
-        out->assign(name, p);
+        out->assign(name, name + strlen(name));
         out->append(" ", " " + 1);
     }
 
@@ -969,27 +1075,28 @@ void cArgumentSpec::CreateHelpString(const char* name, eastl::string8* out, tHel
 
     if (style == 2) {
         out->append("<br><blockquote><p>", "<br><blockquote><p>" + 18);
-        AddDocString(out, "", LocalStr(&mFullDescription));
-        SprintfAppend(out, " Options:</p>");
+        AddDocString(out, "", mFullDescription);
     } else {
-        AddDocString(out, "    ", LocalStr(&mFullDescription));
-        SprintfAppend(out, "\n    Options:\n");
+        AddDocString(out, "    ", mFullDescription);
     }
+    if (style == 2)
+        SprintfAppend(out, " Options:</p>");
+    else
+        SprintfAppend(out, "\n    Options:\n");
 
-    int nOptions = (int)(mOptions.mpEnd - mOptions.mpBegin);
-    for (int i = 0; i < nOptions; ++i) {
-        const cOptionsSpec* opt = &mOptions.mpBegin[i];
+    for (unsigned int i = 0; i < (unsigned int)(mOptions.mpEnd - mOptions.mpBegin); ++i) {
+        _ReadWriteBarrier();
         if (style == 2)
-            SprintfAppend(out, "<b>-%s</b> ", opt->mName.mpBegin);
+            SprintfAppend(out, "<b>-%s</b> ", mOptions.mpBegin[i].mName.mpBegin);
         else
-            SprintfAppend(out, "    -%s ", opt->mName.mpBegin);
-        AddArgDocs(out, opt->mArguments, style);
+            SprintfAppend(out, "    -%s ", mOptions.mpBegin[i].mName.mpBegin);
+        AddArgDocs(out, mOptions.mpBegin[i].mArguments, style);
         if (style == 2) {
             out->append("<br><blockquote>", "<br><blockquote>" + 15);
-            AddDocString(out, "", LocalStr(&opt->mDescription));
+            AddDocString(out, "", &mOptions.mpBegin[i].mDescription);
             out->append("</blockquote>", "</blockquote>" + 13);
         } else {
-            AddDocString(out, "        ", LocalStr(&opt->mDescription));
+            AddDocString(out, "        ", &mOptions.mpBegin[i].mDescription);
         }
     }
 

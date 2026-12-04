@@ -28,3 +28,9 @@
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?Parse@cArgumentSpec@ArgScript@EA@@QAEXPAVcArguments@23@PAVcIParser@23@@Z  0083b9d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?UninitCopyEnumSpecs@@YAPAURetailEnumSpec@@PAU1@00@Z  00838cd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ??0OptionsSpecCopy@@QAE@ABU0@@Z  00839e00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?NameFromArgType@cArgumentSpec@ArgScript@EA@@QBEXW4tArgType@23@PAV?$basic_string@DVallocator@eastl@@@eastl@@@Z  008397a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ??0ArgInfoVecCopy@@QAE@ABU0@@Z  00839950  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?CreateHelpString@cArgumentSpec@ArgScript@EA@@QBEXPBDPAV?$basic_string@DVallocator@eastl@@@eastl@@W4tHelpType@23@@Z  00839f90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?DoInsertValue@ArgInfoVector@@QAEXPAUcArgInfo@ArgScript@EA@@ABU234@@Z  0083a3c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?DoInsertValue@RetailEnumVec@@QAEXPAURetailEnumSpec@@ABU2@@Z  0083a580  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?DoInsertValue@OptionsVector@@QAEXPAUcOptionsSpec@ArgScript@EA@@ABU234@@Z  0083baa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
