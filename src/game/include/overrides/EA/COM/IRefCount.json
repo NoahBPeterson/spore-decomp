@@ -9,7 +9,7 @@
       {
         "decl": "virtual ~IRefCount()",
         "replace": "virtual ~IRefCount() {}",
-        "evidence": "retail inlines the empty destructor: the stand-in IUnknown32 copies write ~IUnknown32() {} and are byte-exact in the same IUnknown32 copies (IRefCount is IUnknown32's first base and its destructor is empty too); the derived scalar deleting destructors contain no call to a base destructor"
+        "evidence": "two src/game files (SPGonzago/SPSpaceInventory.cpp, Spui/SPUIPropertyEditor.cpp) defined `inline IRefCount::~IRefCount() {}` themselves and were byte-exact; the derived scalar deleting destructors there contain no call to a base destructor"
       }
     ],
     "evidence": "declaration overrides only; layout is the PDB layout"

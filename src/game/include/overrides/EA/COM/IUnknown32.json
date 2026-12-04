@@ -9,7 +9,7 @@
       {
         "decl": "virtual ~IUnknown32()",
         "replace": "virtual ~IUnknown32() {}",
-        "evidence": "retail inlines the empty destructor: the stand-in IUnknown32 copies write ~IUnknown32() {} and are byte-exact in 0x005c1d70, 0x005e4db0, 0x005ee480, 0x005cb060, 0x00604890, 0x00441440; the derived scalar deleting destructors contain no call to a base destructor"
+        "evidence": "the destructor body is empty and inline: the stand-in IUnknown32 copies in 0x005c1d70 and 0x00604890 declare ~IUnknown32() {} and are byte-exact. This does not by itself show retail has a virtual destructor in slot 2; no retail vtable slot 2 is cited"
       }
     ],
     "evidence": "declaration overrides only; layout is the PDB layout"
