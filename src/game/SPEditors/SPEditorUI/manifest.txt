@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPEditors/SPEditorUI.cpp  ?OnPaletteDrop@cSPEditorUI_s005d_bd20@SP@@QAE_NUcRect16@2@0UKey_s005d_bd20@ResourceMan@EA@@@Z  005dc190  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorUI.cpp  ?OnPaletteDrop@cSPEditorUI_s005d_bd20@SP@@QAE_NUcRect16@2@0VKey@ResourceMan@EA@@@Z  005dc190  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?IsLoadDialog@cSPEditorUI_s005d_bd20@SP@@QAE_NI@Z  005dc250  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?SetLoadDialogOptions@cSPEditorUI_s005d_bd20@SP@@QAEX_NH0@Z  005dc280  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?SetWindowVisibility@cSPEditorUI_s005d_bd20@SP@@QAEXI_N@Z  005dc340  /O2 /MD /Gy /TP /GS- /Isrc/game/include
