@@ -835,10 +835,6 @@ EA::Trace::LogReporterDtor::~LogReporterDtor()
     _ReadWriteBarrier();
     if ((mName.mpCapacity - mName.mpBegin) > 1 && mName.mpBegin != 0)
         EA_operator_delete(mName.mpBegin);
-    if (mFormatter.mpObject)
-        mFormatter.mpObject->Release();
-    if (mFilter.mpObject)
-        mFilter.mpObject->Release();
 }
 
 // @ 0x00923d40
@@ -990,8 +986,6 @@ namespace EA { namespace Trace { ILogReporter::ILogReporter() {} } }
 // @ 0x00924170
 EA::Trace::LogReporter::LogReporter(char const * name)
 {
-    mFilter.mpObject = 0;
-    mFormatter.mpObject = 0;
     mIsEnabled = true;
     mnRefCount = 0;
     eastl::basic_string<char>* s = &mName;

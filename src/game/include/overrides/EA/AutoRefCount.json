@@ -1,0 +1,22 @@
+{
+  "EA::AutoRefCount": {
+    "evidence": "hand-maintained template; the members are the union of what the byte-exact local copies need. Full form (ctor(), ctor(T*), copy ctor, ~, operator=(T*), operator=(const&), AsOutParam, AsPPTypeParam) is the shape of ~80 copies, e.g. AutoRefCount_s005f_07e0 in SPEditors/_at_005f0000.cpp (byte-exact 0x005f07e0 ~cSPSwatchManager, 0x005f0850 Shutdown); ~AutoRefCount is `if (mpObject) mpObject->Release()` in ~174 copies (e.g. SPBake/_at_004a0000.cpp AutoRefCount, SPEditorManipulationUtilities.cpp AutoRefCount_s004a_9920); operator=(T*) stores after the AddRef and Releases the old object last (DatabasePackedFile::CloseInternal 0x8d94a0, slice s008d81d0/s008d91e0; AutoRefCount_s0044_8380); operator=(const&) forwards to operator=(T*) (13 copies); AsOutParam is `T*&` that Releases then returns the null slot (40 copies); AsPPTypeParam/AsPPVoidParam are the same Release-first accessor returning an address (13 copies); get/operator->/operator T* are inline in every copy; layout is one pointer at +0 (mpObject) in all copies. Copies that lack the destructor or operator= only never destroy or assign the pointer in their byte-exact functions, so they do not contradict the full form.",
+    "decl_overrides": [
+      {
+        "decl": "~AutoRefCount()",
+        "replace": "~AutoRefCount() { if (mpObject) mpObject->Release(); }",
+        "evidence": "inline in ~174 copies; retail functions that hold the pointer call Release inline after a null test"
+      },
+      {
+        "decl": "AutoRefCount& operator=(T*)",
+        "replace": "AutoRefCount& operator=(T* pObject) { if (pObject != mpObject) { T* const pTemp = mpObject; if (pObject) pObject->AddRef(); mpObject = pObject; if (pTemp) pTemp->Release(); } return *this; }",
+        "evidence": "0x008d94a0 DatabasePackedFile::CloseInternal and AutoRefCount_s0044_8380: AddRef the new object, store, Release the old"
+      },
+      {
+        "decl": "T*& AsOutParam()",
+        "replace": "T*& AsOutParam() { if (mpObject) { T* const p = mpObject; mpObject = 0; p->Release(); } return mpObject; }",
+        "evidence": "40 copies (e.g. SPBake/SPEditorBaker.cpp, SPSwatchPlanner.cpp AutoRefCount_s005f_07e0)"
+      }
+    ]
+  }
+}
