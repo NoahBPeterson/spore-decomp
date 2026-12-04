@@ -39,24 +39,30 @@ class cPropertyManager : public SP::cIPropertyManager /* +0x0 */, public EA::Res
   enum {
     kStateID = 11368386,
   };
-  // vtable retail address unknown ({for `SP::cIPropertyManager'} (retail vtable not located)): 17 retail slots, 17 dev slots
-  virtual int AddRef();                                                  // slot 0, (no retail slot)
-  virtual int Release();                                                 // slot 1, (no retail slot)
-  virtual bool Init();                                                   // slot 2, 0x006a9b60
-  virtual bool Shutdown();                                               // slot 3, 0x006aa7c0
-  virtual bool GetIDFromName(char const *, unsigned int *);              // slot 4, (no retail slot)
-  virtual char const * GetNameFromID(unsigned int);                      // slot 5, (no retail slot)
-  virtual bool GetGroupIDFromName(char const *, unsigned int *);         // slot 6, (no retail slot)
-  virtual char const * GetGroupNameFromID(unsigned int);                 // slot 7, (no retail slot)
-  virtual bool HasPropertyList(unsigned int, unsigned int);              // slot 8, (no retail slot)
-  virtual bool GetPropertyList(unsigned int, SP::cPropertyList **);      // slot 10, (no retail slot)
-  virtual bool GetPropertyList(unsigned int, unsigned int, SP::cPropertyList **); // slot 9, (no retail slot)
-  virtual void AddPropertyList(SP::cPropertyList *, unsigned int, unsigned int); // slot 11, (no retail slot)
-  virtual void RemovePropertyList(SP::cPropertyList *);                  // slot 12, (no retail slot)
-  virtual bool GetPropertyListIDs(unsigned int, eastl::vector<unsigned int, eastl::sp_vector_allocator> *); // slot 13, (no retail slot)
-  virtual EA::Variant const & GetBaseProperty(unsigned int);             // slot 14, (no retail slot)
-  virtual int GetPropertyGroupCount();                                   // slot 15, (no retail slot)
-  virtual bool GetPropertyGroupID(int, unsigned int *);                  // slot 16, (no retail slot)
+  // vtable 0x014091e8 ({for `SP::cIPropertyManager'}): 23 retail slots, 17 dev slots
+  virtual int AddRef();                                                  // slot 0, 0x00768530
+  virtual int Release();                                                 // slot 1, 0x0067da30
+  virtual void SetUseFileParser(bool);                                   // slot 2, 0x006a3300, retail-only slot (layout_overrides vtable_insert)
+  virtual bool Init();                                                   // slot 3, 0x006a9b60
+  virtual void PreloadPropertyLists();                                   // slot 4, 0x006a7e40, retail-only slot (layout_overrides vtable_insert)
+  virtual bool Shutdown();                                               // slot 5, 0x006aa7c0
+  virtual bool GetIDFromName(char const *, unsigned int *);              // slot 6, 0x006a5f70
+  virtual char const * GetNameFromID(unsigned int);                      // slot 7, 0x006a5970
+  virtual bool GetGroupIDFromName(char const *, unsigned int *);         // slot 8, 0x006a5fd0
+  virtual char const * GetGroupNameFromID(unsigned int);                 // slot 9, 0x006a59b0
+  virtual bool HasPropertyList(unsigned int, unsigned int);              // slot 10, 0x006a4240
+  virtual bool GetPropertyList(unsigned int, SP::cPropertyList **);      // slot 12, 0x006a3310
+  virtual bool GetPropertyList(unsigned int, unsigned int, SP::cPropertyList **); // slot 11, 0x006a60b0
+  virtual void AddPropertyList(SP::cPropertyList *, unsigned int, unsigned int); // slot 13, 0x006a61c0
+  virtual void RemovePropertyList(SP::cPropertyList *);                  // slot 14, 0x006a59f0
+  virtual void slot_15();                                                // slot 15, 0x006a5b80, UNNAMED, retail-only slot (layout_overrides vtable_insert)
+  virtual void slot_16();                                                // slot 16, 0x006a5a90, UNNAMED, retail-only slot (layout_overrides vtable_insert)
+  virtual void slot_17();                                                // slot 17, 0x006a42d0, UNNAMED, retail-only slot (layout_overrides vtable_insert)
+  virtual bool GetPropertyListIDs(unsigned int, eastl::vector<unsigned int, eastl::sp_vector_allocator> *); // slot 18, 0x006aa910
+  virtual void slot_19();                                                // slot 19, 0x006aa0d0, UNNAMED, retail-only slot (layout_overrides vtable_insert)
+  virtual EA::Variant const & GetBaseProperty(unsigned int);             // slot 20, 0x006a3d50
+  virtual int GetPropertyGroupCount();                                   // slot 21, 0x006a39a0
+  virtual bool GetPropertyGroupID(int, unsigned int *);                  // slot 22, 0x006a39d0
 
   // vtable 0x014091b0 ({for `EA::ResourceMan::Factory'}): 13 retail slots, 13 dev slots
   virtual ~cPropertyManager();                                           // slot 0, 0x006ab0c0, dtor body dev only
@@ -79,7 +85,6 @@ class cPropertyManager : public SP::cIPropertyManager /* +0x0 */, public EA::Res
   // virtual int AddRef();                                                // slot 2, (no retail slot) (declared above)
   // virtual int Release();                                               // slot 3, (no retail slot) (declared above)
 
-  void PreloadPropertyLists();                                           // 0x006a7e40
   void RegisterPropertyName(char const *, unsigned int);                 // 0x006aa3f0
   void RegisterPropertyNameLocal(char const *, unsigned int);            // 0x006aa5e0
   void ParseAndAddProperty(char const *, EA::ArgScript::cIParser *, SP::cPropertyList *); // 0x006aaa10

@@ -1,0 +1,20 @@
+# 0x00823e30: c2's choices that make cl 15.00 build retail's bytes from SPUIPropertyEditor.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z prop ebp
+order ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z 5 29 < 30 < 28 < 31
+order ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z 17 9 < 4 < 3 < 2 < 10
+order ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z 19 9 < 4 < 3 < 2 < 10
+order ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z 22 6 < 3 < 2 < 8
+order ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z 25 6 < 3 < 2 < 8
+order ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z 28 6 < 3 < 2 < 8
+order ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z 31 6 < 3 < 2 < 8
+order ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z 39 6 < 3 < 2 < 8
+order ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z 41 6 < 3 < 2 < 8
+order ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z 43 6 < 3 < 2 < 8
+order ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z 45 6 < 3 < 2 < 8
+tailmerge ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z L145,L44 on
+tailmerge ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z L175,L74 on
+tailmerge ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z L201,L100 on
+tailmerge ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z L207,L106 on
+tailmerge ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z L213,L112 on
+tailmerge ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z L219,L118 on
