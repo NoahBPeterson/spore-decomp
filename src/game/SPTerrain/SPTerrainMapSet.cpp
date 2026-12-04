@@ -230,14 +230,6 @@ cTerrainMapSet::~cTerrainMapSet()
         op_delete(hr);
     }
     mHeightRanges = 0;
-
-    cTerrainMapRef* p = mMaps + 11;
-    int n = 10;
-    do {
-        cTerrainMapBase* q = (--p)->mpObject;
-        if (q != 0)
-            ReleaseMap(q);
-    } while (--n >= 0);
 }
 
 // @ 0x00f92b90
