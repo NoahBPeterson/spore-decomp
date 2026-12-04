@@ -251,6 +251,7 @@ struct RetailEnumVec {
     eastl::sp_vector_allocator mAlloc;
     unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
     void DoInsertValue(RetailEnumSpec* pos, const RetailEnumSpec& v); // 0x0083a580
+    void push_back(const RetailEnumSpec& v);                          // 0x0083a830
 };
 
 struct Vec2 {
@@ -365,6 +366,7 @@ void __cdecl PushVec4(void* v, const Vec4F* p);             // 0x00839dc0
 
 struct OptionsVector : OptionsSpecVec {
     void DoInsertValue(cOptionsSpec* pos, const cOptionsSpec& v); // 0x0083baa0
+    void push_back(const cOptionsSpec& v);                        // 0x0083bc50
 };
 struct OptionsVecHelper : OptionsSpecVec {
     void DestroyRange(cOptionsSpec* first, cOptionsSpec* last); // 0x0076e7a0
@@ -483,11 +485,7 @@ void RetailEnumVec::DoInsertValue(RetailEnumSpec* pos, const RetailEnumSpec& v)
 
 static void EnumVecPushBack(RetailEnumVec* vec, const RetailEnumSpec& v)
 {
-    if (vec->mpEnd < vec->mpCapacity) {
-        ::new((void*)vec->mpEnd++) RetailEnumSpec(v);
-    } else {
-        vec->DoInsertValue(vec->mpEnd, v);
-    }
+    vec->push_back(v);
 }
 
 static void EnumVecClear(RetailEnumVec* vec)
@@ -535,11 +533,7 @@ void OptionsVector::DoInsertValue(cOptionsSpec* pos, const cOptionsSpec& v)
 
 static void OptionsVecPushBack(OptionsSpecVec* vec, const cOptionsSpec& v)
 {
-    if (vec->mpEnd < vec->mpCapacity) {
-        ::new((void*)vec->mpEnd++) cOptionsSpec(v);
-    } else {
-        static_cast<OptionsVector*>(vec)->DoInsertValue(vec->mpEnd, v);
-    }
+    static_cast<OptionsVector*>(vec)->push_back(v);
 }
 
 // @ 0x00838740
