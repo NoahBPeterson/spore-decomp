@@ -7,6 +7,6 @@
         "size": 16
       }
     ],
-    "evidence": "retail ~cPlayModePhoto (scalar deleting destructor 0x006308d0, SPEditors/SPPlayModePhotoBrowser.cpp) releases loadJob (+0x34), then writeJob (+0x30), then frees the name buffer (+0x20): destruction in reverse member order, so the name's type has an inline destructor (`if (mpCapacity - mpBegin > 1 && mpBegin) operator delete(mpBegin)`). The dev header's basic_string has none; cPlayModePhotoName adds it with the same 16-byte layout. Needed once EA::AutoRefCount has its real inline destructor (members now release themselves)"
+    "evidence": "TEMPORARY stand-in (cPlayModePhotoName is not a dev type): retail ~cPlayModePhoto (scalar deleting destructor 0x006308d0) releases loadJob (+0x34), then writeJob (+0x30), then frees the name buffer (+0x20) with `mov eax,[esi+0x20]; mov ecx,[esi+0x28]; sub ecx,eax; and ecx,~1; cmp ecx,2; jle; test eax,eax; je; push eax; call operator delete`: destruction in reverse member order, so the name has an inline destructor. Retail's basic_string has none in our header, and a global one would double-free in the hand-written string releases of other byte-exact functions. Tried instead: an empty body, and a body that calls loadJob.Reset()/writeJob.Reset() and frees the name by hand; the latter stops the compiler inlining the destructor into the scalar deleting destructor (30 bytes vs retail's 90). Fix path: a general inline ~basic_string with the allocator-specific delete"
   }
 }
