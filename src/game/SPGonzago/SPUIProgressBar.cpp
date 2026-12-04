@@ -70,7 +70,9 @@ struct IWinProcContainer {
     virtual void S2();
     virtual cSPUIMaterialWinProc* Cast(uint32_t id);                // +0x0c
 };
-
+class cSPUILayout_s00e2_8f40 { public:
+    IWindow* FindWindowByID(uint32_t id, bool recursive);           // 0x008105b0
+};
 struct ScreenInfo {                                                 // 32 bytes, copied by value
     int mField0;
     int mField4;
@@ -131,7 +133,7 @@ class cSPUINewProgressBar_s00e2_8f40 {
 public:
     void* vftable;
     int mnRefCount;
-    cSPUILayout* mGlobalUILayout;                   // +0x08 AutoRefCount<cSPUILayout>
+    cSPUILayout_s00e2_8f40* mGlobalUILayout;                   // +0x08 AutoRefCount<cSPUILayout>
     IRefCount* mTuningProps;                        // +0x0c
     cSPUIAnimator_s00e2_8f40* mpAnimator;                      // +0x10
     unsigned int mNumFramesPerLevel[5];             // +0x14
@@ -250,7 +252,10 @@ virtual void  P3a();
 virtual void  P3b();
     virtual IWindow_s00e2_9c80*  FindWindowByID2(uint32_t id, bool recursive);   // +0xf0
 };
-
+class cSPUILayout_s00e2_9c80 { public:
+    IWindow_s00e2_9c80*  FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0
+    uint8_t mData[0x28];                                            // sizeof == 0x28 (never read here)
+};
 struct WString_s00e2_9c80 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -297,7 +302,7 @@ class cSPUINewProgressBar_s00e2_9c80 {
 public:
     void* vftable;
     int mnRefCount;
-    cSPUILayout* mGlobalUILayout;                   // +0x08 AutoRefCount<cSPUILayout>
+    cSPUILayout_s00e2_9c80* mGlobalUILayout;                   // +0x08 AutoRefCount<cSPUILayout>
     IRefCount* mTuningProps;                        // +0x0c
     cSPUIAnimator_s00e2_9c80* mpAnimator;                      // +0x10
     unsigned int mNumFramesPerLevel[5];             // +0x14
