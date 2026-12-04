@@ -15,7 +15,7 @@ struct cSPMatrix3 : public rw::math::fpu::Matrix33Template<float,0> /* +0x0 */ {
  public:
   cSPMatrix3(rw::math::fpu::Matrix33Template<float, 0> const &);         // dev only
   cSPVector3 const & operator[](int) const;                              // dev only
-  cSPMatrix3(cSPMatrix3 const & o) : rw::math::fpu::Matrix33Template<float, 0>(o) {} // out of line at 0x0041cb40 in /Od objects, inlined in /O2 ones
+  cSPMatrix3(cSPMatrix3 const & o) : rw::math::fpu::Matrix33Template<float, 0>(o) {} // dev only; 0x0041cb40 is Matrix33Template::Assign/operator=, not a cSPMatrix3 constructor
   cSPMatrix3(float, float, float, float, float, float, float, float, float); // dev only
   cSPMatrix3 & operator=(rw::math::fpu::Matrix33Template<float, 0> const &); // dev only
   cSPMatrix3();                                                          // 0x00402ab0
