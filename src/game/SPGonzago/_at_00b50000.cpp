@@ -559,7 +559,7 @@ struct Big {
     // order the byte-exact M_b51c20 and M_b51df0 read it. M_b51d50 and M_b51df0 run on an outer object that embeds
     // such a table at +0x1858 and M_b51ee0 / M_b52020 on an unrelated effect object (+0xc, +0x10, +0x18, +0x70),
     // so their offsets stay as they are.
-    char     pad00[4];
+    int      mAllocator;        // +0x00 empty allocator slot
     int**    mpBuckets;         // +0x04
     unsigned mnBucketCount;     // +0x08
     int      mnElementCount;    // +0x0c
@@ -567,7 +567,7 @@ struct Big {
     float    mfGrowthFactor;    // +0x14
     int      mnNextResize;      // +0x18
     int*     mpPoolHead;        // +0x1c free list of the fixed pool
-    char     pad20[4];
+    int*     mpPoolNext;        // +0x20 fixed pool next-free pointer
     int*     mpPoolBegin;       // +0x24
     int*     mpPoolEnd;         // +0x28
     int      mnNodeSize;        // +0x2c
