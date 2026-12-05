@@ -314,15 +314,12 @@ void* hkKeyframedRigidMotion::applyForcesAndBuildAccumulator(const void* step, v
     unsigned int* d = (unsigned int*)acc;
     d[0x0f] = 0; d[0x0e] = 0; d[0x0d] = 0; d[0x0c] = 0;
 
-    // The accumulator is copied as raw words (integer moves); the member views of these words are
-    // mMotionState.m_sweptTransform.m_centerOfMass1 (+0x60), mAngularVelocity (+0xe0), mLinearVelocity (+0xd0).
-    // Reading them as floats compiles to x87 loads and moves the function away from retail, so the word copy stays.
-    const unsigned int* s = (const unsigned int*)&mMotionState.m_sweptTransform.m_centerOfMass1;
-    const unsigned int* av = (const unsigned int*)&mAngularVelocity;
-    const unsigned int* lv = (const unsigned int*)&mLinearVelocity;
-    d[0x10] = s[0]; d[0x11] = s[1]; d[0x12] = s[2]; d[0x13] = s[3];
-    d[0x08] = av[0]; d[0x09] = av[1]; d[0x0a] = av[2]; d[0x0b] = av[3];
-    d[0x04] = lv[0]; d[0x05] = lv[1]; d[0x06] = lv[2]; d[0x07] = lv[3];
+    // Word copies (integer moves): this+0x60 is m_centerOfMass1, +0xe0 mAngularVelocity, +0xd0 mLinearVelocity.
+    // Float reads of those members compile to x87 loads and move the function away from retail.
+    const unsigned int* s = (const unsigned int*)this;
+    d[0x10] = s[0x18]; d[0x11] = s[0x19]; d[0x12] = s[0x1a]; d[0x13] = s[0x1b];
+    d[0x08] = s[0x38]; d[0x09] = s[0x39]; d[0x0a] = s[0x3a]; d[0x0b] = s[0x3b];
+    d[0x04] = s[0x34]; d[0x05] = s[0x35]; d[0x06] = s[0x36]; d[0x07] = s[0x37];
 
     d[0x14] = 0; d[0x15] = 0; d[0x16] = 0; d[0x17] = 0;
     d[0x18] = 0; d[0x19] = 0; d[0x1a] = 0; d[0x1b] = 0;
