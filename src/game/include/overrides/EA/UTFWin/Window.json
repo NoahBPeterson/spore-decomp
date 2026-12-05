@@ -12,6 +12,14 @@
         "evidence": "retail EA::UTFWin::Window::HasFocus (0x0095fb20) and HasCapture (0x0095fb60), byte-exact as WindowLayout::HasFocus / HasCapture in UTFSpore_Win32/Window.cpp, end `mov eax,1` / `xor eax,eax; ret 4`: they return int in eax, not bool (`mov al,1`)"
       }
     ],
-    "evidence": "declaration overrides only"
+    "evidence": "declaration overrides, plus 0x14 opaque bytes: retail Window is 0x20c (UTFSpore_Win32/Window.cpp WindowLayout ends at mUserData +0x1ec..+0x20b), the dev Window 0x1f8; WinGrid's IWinGrid sub-object sits at 0x20c (Grid.cpp DoArrowKey / AddScrollBar, constructor 0x009770e0 stores vtable 0x01442bd0 at +0x20c), and the dev layout is 0x14 short",
+    "append": [
+      {
+        "name": "mRetailWindowTail",
+        "type": "unsigned char[0x14]",
+        "size": 20,
+        "evidence": "x"
+      }
+    ]
   }
 }

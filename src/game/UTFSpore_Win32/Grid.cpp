@@ -4052,28 +4052,28 @@ void EA::UTFWinControls::WinGrid::SetDefaultFormatting()
 {
     unsigned zero = 0;
     const int opaqueBlack = (int)0xff000000;
-    int colour = -1;
+    const int white = -1;
 
     if (mDefaultFormatting.nColor[0] == (int)zero) mDefaultFormatting.nColor[0] = opaqueBlack;
-    if (mDefaultFormatting.nColor[1] == (int)zero) mDefaultFormatting.nColor[1] = colour;
-    if (mDefaultFormatting.nColor[4] == (int)zero) mDefaultFormatting.nColor[4] = colour;
+    if (mDefaultFormatting.nColor[1] == (int)zero) mDefaultFormatting.nColor[1] = white;
+    if (mDefaultFormatting.nColor[4] == (int)zero) mDefaultFormatting.nColor[4] = white;
     if (mDefaultFormatting.nColor[5] == (int)zero) mDefaultFormatting.nColor[5] = opaqueBlack;
-    if (mDefaultFormatting.nColor[6] == (int)zero) mDefaultFormatting.nColor[6] = colour;
+    if (mDefaultFormatting.nColor[6] == (int)zero) mDefaultFormatting.nColor[6] = white;
     if (mDefaultFormatting.nColor[7] == (int)zero) mDefaultFormatting.nColor[7] = opaqueBlack;
     if (mDefaultFormatting.nColor[2] == (int)zero) mDefaultFormatting.nColor[2] = (int)0xffc0c0c0;
-    if (mDefaultFormatting.nColor[3] == (int)zero) mDefaultFormatting.nColor[3] = colour;
+    if (mDefaultFormatting.nColor[3] == (int)zero) mDefaultFormatting.nColor[3] = white;
     if (mDefaultFormatting.nWrapping == 0xff) mDefaultFormatting.nWrapping = 1;
     if (mDefaultFormatting.nHAlignment == (unsigned char)zero) mDefaultFormatting.nHAlignment = 2;
     if (mDefaultFormatting.nVAlignment == (unsigned char)zero) mDefaultFormatting.nVAlignment = 6;
     if (mDefaultFormatting.nBorder == (int)zero) mDefaultFormatting.nBorder = zero;
     if (mDefaultFormatting.nBorderColor == (int)zero) mDefaultFormatting.nBorderColor = opaqueBlack;
     if (mDefaultHeadingFormatting.nColor[0] == (int)zero) mDefaultHeadingFormatting.nColor[0] = opaqueBlack;
-    if (mDefaultHeadingFormatting.nColor[1] == (int)zero) mDefaultHeadingFormatting.nColor[1] = colour;
+    if (mDefaultHeadingFormatting.nColor[1] == (int)zero) mDefaultHeadingFormatting.nColor[1] = white;
     if (mDefaultHeadingFormatting.nColor[4] == (int)zero) mDefaultHeadingFormatting.nColor[4] = opaqueBlack;
-    colour = (int)0xffdcdcff;
-    if (mDefaultHeadingFormatting.nColor[5] == (int)zero) mDefaultHeadingFormatting.nColor[5] = colour;
+    const int headingLavender = (int)0xffdcdcff;
+    if (mDefaultHeadingFormatting.nColor[5] == (int)zero) mDefaultHeadingFormatting.nColor[5] = headingLavender;
     if (mDefaultHeadingFormatting.nColor[6] == (int)zero) mDefaultHeadingFormatting.nColor[6] = opaqueBlack;
-    if (mDefaultHeadingFormatting.nColor[7] == (int)zero) mDefaultHeadingFormatting.nColor[7] = colour;
+    if (mDefaultHeadingFormatting.nColor[7] == (int)zero) mDefaultHeadingFormatting.nColor[7] = headingLavender;
     if (mDefaultHeadingFormatting.nColor[2] == (int)zero) mDefaultHeadingFormatting.nColor[2] = (int)0xff808080;
     if (mDefaultHeadingFormatting.nColor[3] == (int)zero) mDefaultHeadingFormatting.nColor[3] = (int)0xffdcdcdc;
     if (mDefaultHeadingFormatting.nWrapping == 0xff) mDefaultHeadingFormatting.nWrapping = 1;
@@ -4111,8 +4111,8 @@ bool EA::UTFWinControls::WinGrid::OnMouseMove(float x, float y, unsigned int par
     unsigned b = row.k0;
     unsigned c = row.k1;
     if (a == mLastMouseOverCell.cursorHitTestResult &&
-        b == (unsigned)mLastMouseOverCell.nColumn &&
-        c == (unsigned)mLastMouseOverCell.nRow)
+        b == mLastMouseOverCell.nColumn &&
+        c == mLastMouseOverCell.nRow)
         return true;
 
     row.key0 = a;
