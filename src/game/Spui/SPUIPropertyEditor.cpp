@@ -2021,11 +2021,7 @@ extern const char kTextEditName[];  // 0x01419dec
 void* __cdecl GetUIAllocator();     // 0x009512c0
 void* __cdecl AllocUIAligned(unsigned int size, int align, const char* name, void* alloc);  // 0x009512d0
 
-struct WinTextEditPad : public EA::UTFWin::Window {
-  uint8_t mPad1f8[0x14];
-};
-
-struct WinTextEdit : public WinTextEditPad, public EA::UTFWinControls::IWinTextEdit {
+struct WinTextEdit : public EA::UTFWin::Window, public EA::UTFWinControls::IWinTextEdit {
   uint8_t mRest[0x658 - 0x210];
   WinTextEdit();  // 0x0098c110
   static void* operator new(size_t size, int align, const char* name, void* alloc) {

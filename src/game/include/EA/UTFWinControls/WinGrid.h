@@ -4,6 +4,7 @@
 #define GAME_EA_UTFWINCONTROLS_WINGRID_H
 #include "game/types.h"
 #include "game/typedefs.h"
+#include <stddef.h>
 #include "EA/AutoRefCount.h"
 #include "EA/COM/InterfaceId.h"
 #include "EA/RectT.h"
@@ -30,9 +31,11 @@ namespace EA { namespace UTFWinControls { class IScrollbarDrawable; class IWinSc
 namespace EA {
 namespace UTFWinControls {
 
-// dev size 0xab0 -> retail size 0xa80 (re-laid from the PDB, unverified in retail)
+// dev size 0xab0 -> retail size: unverified (no retail function or constructor size pins sizeof(WinGrid) here). The
+// members sit at their retail offsets, the IWinGrid sub-object at 0x20c (EA::UTFWin::Window is 0x20c in retail, see
+// overrides/EA/UTFWin/Window.json).
 #pragma pack(push, 8)
-class WinGrid : public EA::UTFWin::CustomWindow /* +0x0 */, public EA::UTFWinControls::IWinGrid /* +0x1f8 */ {
+class WinGrid : public EA::UTFWin::CustomWindow /* +0x0 */, public EA::UTFWinControls::IWinGrid /* +0x20c */ {
  public:
   enum CellFlag {
     kCellFlagWindowStretchHorizontal = 1,
@@ -329,61 +332,69 @@ class WinGrid : public EA::UTFWin::CustomWindow /* +0x0 */, public EA::UTFWinCon
   bool MakeRoom(int, int, int, int);                                     // dev only, protected
 
  public:  // data (retail offsets)
-  unsigned int mGridFlags;                                     // 0x1fc relaid
-  bool mbRecalculateAllNeeded;                                 // 0x200 relaid
-  int mnRecalculationPauseCount;                               // 0x204 relaid
-  EA::RectT<float> mfGutter;                                   // 0x208 relaid
-  EA::RectT<float> mfCellGutter;                               // 0x218 relaid
-  float mfColumnHeadingHeight;                                 // 0x228 relaid
-  float mfRowHeadingWidth;                                     // 0x22c relaid
-  float mfVisibleGridAreaWidth;                                // 0x230 relaid
-  float mfVisibleGridAreaHeight;                               // 0x234 relaid
-  float mfVisibleCellAreaWidth;                                // 0x238 relaid
-  float mfVisibleCellAreaHeight;                               // 0x23c relaid
-  int mnFirstVisibleColumn;                                    // 0x240 relaid
-  int mnFirstVisibleRow;                                       // 0x244 relaid
-  float mfVisibleColumnCount;                                  // 0x248 relaid
-  float mfVisibleRowCount;                                     // 0x24c relaid
-  int mnColumnCount;                                           // 0x250 relaid
-  int mnRowCount;                                              // 0x254 relaid
-  float mfDefaultColumnWidth;                                  // 0x258 relaid
-  float mfDefaultRowHeight;                                    // 0x25c relaid
-  unsigned int mnOutlineColor;                                 // 0x260 relaid
-  unsigned int mnColumnGridColor;                              // 0x264 relaid
-  unsigned int mnRowGridColor;                                 // 0x268 relaid
-  float mnColumnGridThickness;                                 // 0x26c relaid
-  float mnRowGridThickness;                                    // 0x270 relaid
-  int mnMostRecentlyAddedColumn;                               // 0x274 relaid
-  int mnMostRecentlyAddedRow;                                  // 0x278 relaid
-  EA::Stopwatch mTimerDoubleClick;                             // 0x280 relaid
-  EA::UTFWinControls::IWinGrid::ExtraDataType mExtraDataType;  // 0x298 relaid
-  int mnSelectionRule;                                         // 0x29c relaid
-  int mnMaxSelectionCount;                                     // 0x2a0 relaid
-  eastl::list<EA::UTFWinControls::IWinGrid::CellCoordinates,eastl::allocator> mCurrentSelection; // 0x2a4 relaid
-  unsigned char mMatrixDefaultColumnFormatting[0x30] /* SparseMatrix<EA::UTFWinControls::IWinGrid::CellFormatExtra>: no hand template for SparseMatrix */; // 0x2b0 relaid
-  unsigned char mMatrixDefaultRowFormatting[0x30] /* SparseMatrix<EA::UTFWinControls::IWinGrid::CellFormatExtra>: no hand template for SparseMatrix */; // 0x2e0 relaid
-  unsigned char mMatrixCellData[0x30] /* SparseMatrix<EA::UTFWinControls::IWinGrid::CellData *>: no hand template for SparseMatrix */; // 0x310 relaid
-  EA::UTFWinControls::IWinGrid::CellFormat mDefaultFormatting; // 0x340 relaid
-  eastl::set<EA::UTFWinControls::IWinGrid::CellData,eastl::less<EA::UTFWinControls::IWinGrid::CellData>,eastl::allocator> mCellWindowList; // 0x370 relaid
-  EA::UTFWinControls::IWinGrid::CursorHitTestResultData mLastCursorHitTestResultData; // 0x38c relaid
-  EA::UTFWinControls::IWinGrid::CursorHitTestResultData mLastMouseOverCell; // 0x398 relaid
-  eastl::hash_map<unsigned int,void *,eastl::hash<unsigned int>,eastl::equal_to<unsigned int>,eastl::allocator,0> mRowExtraData; // 0x3a4 relaid
-  eastl::hash_map<unsigned int,void *,eastl::hash<unsigned int>,eastl::equal_to<unsigned int>,eastl::allocator,0> mColumnExtraData; // 0x3c4 relaid
-  void* mpExtraData;                                           // 0x3e4 relaid
-  EA::AutoRefCount<EA::UTFWinControls::IWinScrollbar> mpScrollBarVertical; // 0x3e8 relaid
-  EA::AutoRefCount<EA::UTFWinControls::IWinScrollbar> mpScrollBarHorizontal; // 0x3ec relaid
-  EA::AutoRefCount<EA::UTFWinControls::IScrollbarDrawable> mpScrollBarDrawableVertical; // 0x3f0 relaid
-  EA::AutoRefCount<EA::UTFWinControls::IScrollbarDrawable> mpScrollBarDrawableHorizontal; // 0x3f4 relaid
-  unsigned int mSoundIDs[3];                                   // 0x3f8 relaid
-  eastl::hash_map<unsigned int,eastl::basic_string<wchar_t,eastl::allocator>,eastl::hash<unsigned int>,eastl::equal_to<unsigned int>,eastl::allocator,0> mColumnHeadings; // 0x404 relaid
-  eastl::hash_map<unsigned int,eastl::basic_string<wchar_t,eastl::allocator>,eastl::hash<unsigned int>,eastl::equal_to<unsigned int>,eastl::allocator,0> mRowHeadings; // 0x424 relaid
-  EA::UTFWinControls::IWinGrid::CellFormat mDefaultHeadingFormatting; // 0x444 relaid
-  EA::Text::Typesetter mTypesetter;                            // 0x474 relaid
-  EA::Text::LineLayout mLineLayout;                            // 0x9a4 (dev 0x9bc) relaid
-  EA::UTFWin::cDropShadowDescriptor mDropShadow;               // 0xa54 (dev 0xa88) relaid
+  unsigned int mGridFlags;                                     // 0x210 retail function: DoArrowKey 0x00972e90 tests bits 4/0x8000/0x10000, AddScrollBar 0x00973490
+  bool mbRecalculateAllNeeded;                                 // 0x214 retail function: DoArrowKey stores 1
+  int mnRecalculationPauseCount;                               // 0x218 carried over by the old relative order; no byte-exact function reads it
+  EA::RectT<float> mfGutter;                                   // 0x21c carried over by the old relative order; no byte-exact function reads it
+  EA::RectT<float> mfCellGutter;                               // 0x22c carried over by the old relative order; no byte-exact function reads it
+  float mfColumnHeadingHeight;                                 // 0x23c carried over by the old relative order; no byte-exact function reads it
+  float mfRowHeadingWidth;                                     // 0x240 carried over by the old relative order; no byte-exact function reads it
+  float mfVisibleGridAreaWidth;                                // 0x244 carried over by the old relative order; no byte-exact function reads it
+  float mfVisibleGridAreaHeight;                               // 0x248 carried over by the old relative order; no byte-exact function reads it
+  float mfVisibleCellAreaWidth;                                // 0x24c carried over by the old relative order; no byte-exact function reads it
+  float mfVisibleCellAreaHeight;                               // 0x250 carried over by the old relative order; no byte-exact function reads it
+  int mnFirstVisibleColumn;                                    // 0x254 retail function: DoArrowKey 0x00972e90
+  int mnFirstVisibleRow;                                       // 0x258 retail function: DoArrowKey 0x00972e90
+  float mfVisibleColumnCount;                                  // 0x25c retail function: DoArrowKey 0x00972e90
+  float mfVisibleRowCount;                                     // 0x260 retail function: DoArrowKey 0x00972e90
+  int mnColumnCount;                                           // 0x264 retail function: DoArrowKey 0x00972e90
+  int mnRowCount;                                              // 0x268 retail function: DoArrowKey 0x00972e90
+  float mfDefaultColumnWidth;                                  // 0x26c carried over by the old relative order; no byte-exact function reads it
+  float mfDefaultRowHeight;                                    // 0x270 carried over by the old relative order; no byte-exact function reads it
+  unsigned int mnOutlineColor;                                 // 0x274 retail function: SetDefaultFormatting
+  unsigned int mnColumnGridColor;                              // 0x278 retail function: SetDefaultFormatting
+  unsigned int mnRowGridColor;                                 // 0x27c retail function: SetDefaultFormatting
+  float mnColumnGridThickness;                                 // 0x280 carried over by the old relative order; no byte-exact function reads it
+  float mnRowGridThickness;                                    // 0x284 carried over by the old relative order; no byte-exact function reads it
+  int mnMostRecentlyAddedColumn;                               // 0x288 carried over by the old relative order; no byte-exact function reads it
+  int mnMostRecentlyAddedRow;                                  // 0x28c carried over by the old relative order; no byte-exact function reads it
+  EA::Stopwatch mTimerDoubleClick;                             // 0x290 pinned by sizeof_check typedef below, chained from the cited members
+  EA::UTFWinControls::IWinGrid::ExtraDataType mExtraDataType;  // 0x2a8 carried over by the old relative order; no byte-exact function reads it
+  int mnSelectionRule;                                         // 0x2ac retail function: DoArrowKey 0x00972e90
+  int mnMaxSelectionCount;                                     // 0x2b0 carried over by the old relative order; no byte-exact function reads it
+  eastl::list<EA::UTFWinControls::IWinGrid::CellCoordinates,eastl::allocator> mCurrentSelection; // 0x2b4 retail function: DoArrowKey 0x00972e90, ClearSelection 0x00973200
+  unsigned char mMatrixDefaultColumnFormatting[0x30] /* SparseMatrix<EA::UTFWinControls::IWinGrid::CellFormatExtra>: no hand template for SparseMatrix */; // 0x2c0 from the stand-in copies in Grid.cpp
+  unsigned char mMatrixDefaultRowFormatting[0x30] /* SparseMatrix<EA::UTFWinControls::IWinGrid::CellFormatExtra>: no hand template for SparseMatrix */; // 0x2f0 from the stand-in copies in Grid.cpp
+  unsigned char mMatrixCellData[0x30] /* SparseMatrix<EA::UTFWinControls::IWinGrid::CellData *>: no hand template for SparseMatrix */; // 0x320 from the stand-in copies in Grid.cpp
+  EA::UTFWinControls::IWinGrid::CellFormat mDefaultFormatting; // 0x350 retail function: SetDefaultFormatting 0x009702b0
+  eastl::set<EA::UTFWinControls::IWinGrid::CellData,eastl::less<EA::UTFWinControls::IWinGrid::CellData>,eastl::allocator> mCellWindowList; // 0x380 retail function: DoWindowRemoval 0x00974a60, PlaceAllCellWindows
+  EA::UTFWinControls::IWinGrid::CursorHitTestResultData mLastCursorHitTestResultData; // 0x39c carried over by the old relative order; no byte-exact function reads it
+  EA::UTFWinControls::IWinGrid::CursorHitTestResultData mLastMouseOverCell; // 0x3a8 retail function: OnMouseMove 0x00970460
+  eastl::hash_map<unsigned int,void *,eastl::hash<unsigned int>,eastl::equal_to<unsigned int>,eastl::allocator,0> mRowExtraData; // 0x3b4 carried over by the old relative order; no byte-exact function reads it
+  eastl::hash_map<unsigned int,void *,eastl::hash<unsigned int>,eastl::equal_to<unsigned int>,eastl::allocator,0> mColumnExtraData; // 0x3d4 carried over by the old relative order; no byte-exact function reads it
+  void* mpExtraData;                                           // 0x3f4 carried over by the old relative order; no byte-exact function reads it
+  EA::AutoRefCount<EA::UTFWinControls::IWinScrollbar> mpScrollBarVertical; // 0x3f8 retail function: SetScrollBarDrawableVertical 0x00973390, AddScrollBar
+  EA::AutoRefCount<EA::UTFWinControls::IWinScrollbar> mpScrollBarHorizontal; // 0x3fc retail function: SetScrollBarDrawableHorizontal 0x00973410, AddScrollBar
+  EA::AutoRefCount<EA::UTFWinControls::IScrollbarDrawable> mpScrollBarDrawableVertical; // 0x400 retail function: SetScrollBarDrawableVertical 0x00973390
+  EA::AutoRefCount<EA::UTFWinControls::IScrollbarDrawable> mpScrollBarDrawableHorizontal; // 0x404 retail function: SetScrollBarDrawableHorizontal 0x00973410
+  unsigned int mSoundIDs[3];                                   // 0x408 pinned by sizeof_check typedef below, chained from the cited members
+  eastl::hash_map<unsigned int,eastl::basic_string<wchar_t,eastl::allocator>,eastl::hash<unsigned int>,eastl::equal_to<unsigned int>,eastl::allocator,0> mColumnHeadings; // 0x414 carried over by the old relative order; no byte-exact function reads it
+  eastl::hash_map<unsigned int,eastl::basic_string<wchar_t,eastl::allocator>,eastl::hash<unsigned int>,eastl::equal_to<unsigned int>,eastl::allocator,0> mRowHeadings; // 0x434 carried over by the old relative order; no byte-exact function reads it
+  EA::UTFWinControls::IWinGrid::CellFormat mDefaultHeadingFormatting; // 0x454 retail function: SetDefaultFormatting 0x009702b0
+  EA::Text::Typesetter mTypesetter;                            // 0x484 pinned by sizeof_check typedef below, chained from the cited members
+  EA::Text::LineLayout mLineLayout;                            // 0x9b4  pinned by sizeof_check typedef below, chained from the cited members
+  EA::UTFWin::cDropShadowDescriptor mDropShadow;               // 0xa64  old relative order; no function cited
 };
 #pragma pack(pop)
-// sizeof(WinGrid) expected 0xa80 (unverified)
+// sizeof(WinGrid) is not pinned (unverified). Retail offsets are asserted below for the members a chain of cited functions fixes; the rest are from the byte-exact functions in UTFSpore_Win32/Grid.cpp (see overrides/EA/UTFWinControls/WinGrid.json).
+typedef char sizeof_check_WinGrid_flags[(offsetof(WinGrid, mGridFlags) == 0x210) ? 1 : -1];
+typedef char sizeof_check_WinGrid_stopwatch[(offsetof(WinGrid, mTimerDoubleClick) == 0x290) ? 1 : -1];
+typedef char sizeof_check_WinGrid_default_format[(offsetof(WinGrid, mDefaultFormatting) == 0x350) ? 1 : -1];
+typedef char sizeof_check_WinGrid_scrollbar[(offsetof(WinGrid, mpScrollBarVertical) == 0x3f8) ? 1 : -1];
+typedef char sizeof_check_WinGrid_sounds[(offsetof(WinGrid, mSoundIDs) == 0x408) ? 1 : -1];
+typedef char sizeof_check_WinGrid_typesetter[(offsetof(WinGrid, mTypesetter) == 0x484) ? 1 : -1];
+typedef char sizeof_check_WinGrid_linelayout[(offsetof(WinGrid, mLineLayout) == 0x9b4) ? 1 : -1];
+typedef char sizeof_check_WinGrid_shadow[(offsetof(WinGrid, mDropShadow) == 0xa64) ? 1 : -1];
 
 }  // namespace UTFWinControls
 }  // namespace EA

@@ -80,12 +80,11 @@ class WinXHTML : public EA::UTFWin::CustomWindow /* +0x0 */, public EA::XHTML::D
   // evidence: view s00994c80 is the evidence: 4 of 4 shared members agree with the re-laid offsets, 1 byte-exact users, shifts [0], declared size 0x14
   struct ScrollbarState {
    public:
-    ScrollbarState();                                                      // dev only
-    ~ScrollbarState();                                                     // dev only
+    // retail: trivial constructor and destructor, none declared (decl_overrides)
 
    public:  // data (retail offsets)
-    EA::AutoRefCount<EA::UTFWinControls::IWinScrollbar> mScrollbar; // 0x000 exact:s00994c80
-    EA::AutoRefCount<EA::UTFWinControls::IScrollbarDrawable> mDrawable; // 0x004 exact:s00994c80
+    EA::UTFWinControls::IWinScrollbar * mScrollbar; // 0x000 exact:s00994c80
+    EA::UTFWinControls::IScrollbarDrawable * mDrawable; // 0x004 exact:s00994c80
     EA::UTFWinExtras::WinXHTML::tScrollbarEnabled mEnabled;      // 0x008 exact:s00994c80
     unsigned char mPreferredSize[0x8] /* EA::Point2DT<float>: no hand template for EA::Point2DT */; // 0x00c exact:s00994c80
   };
@@ -250,9 +249,9 @@ class WinXHTML : public EA::UTFWin::CustomWindow /* +0x0 */, public EA::XHTML::D
   unsigned int mSelectionStart;                                // 0xa844 (dev 0xa840) relaid
   unsigned int mSelectionEnd;                                  // 0xa848 (dev 0xa844) relaid
   EA::UTFWinExtras::WinXHTML::DragType mDragType;              // 0xa84c (dev 0xa848) relaid
-  EA::AutoRefCount<EA::UTFWin::IDrawable> mFormCtrlDrawable[5]; // 0xa850 (dev 0xa84c) relaid
+  EA::UTFWin::IDrawable * mFormCtrlDrawable[5]; // 0xa850 (dev 0xa84c) relaid
   EA::RectT<float> mVisibleArea;                               // 0xa864 (dev 0xa860) relaid
-  EA::AutoRefCount<EA::UTFWin::IWindow> mContentWindow;        // 0xa874 (dev 0xa870) relaid
+  EA::UTFWin::IWindow * mContentWindow;                        // 0xa874 (dev 0xa870) relaid
   EA::UTFWinExtras::WinXHTML::ScrollbarState mScrollbars[2];   // 0xa878 (dev 0xa874) relaid
   unsigned char mScrollPosition[0x8] /* EA::Point2DT<float>: no hand template for EA::Point2DT */; // 0xa8a0 (dev 0xa89c) relaid
   EA::Stopwatch mAutoScrollTimer;                              // 0xa8a8 relaid

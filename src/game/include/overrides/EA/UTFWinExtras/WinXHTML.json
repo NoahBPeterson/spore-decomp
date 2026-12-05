@@ -12,6 +12,47 @@
         "evidence": "retail EA::UTFWin::Window::HasFocus (0x0095fb20) and HasCapture (0x0095fb60), byte-exact as WindowLayout::HasFocus / HasCapture in UTFSpore_Win32/Window.cpp, end `mov eax,1` / `xor eax,eax; ret 4`: they return int in eax, not bool (`mov al,1`)"
       }
     ],
-    "evidence": "declaration overrides only"
+    "evidence": "declaration overrides; retail EA::UTFWinExtras::WinXHTML::~WinXHTML (0x00993000) releases the scrollbar slots, the content window and the five form-control drawables by explicit loops with no exception-handling frame and no destructor calls for them, and the Window base is 0x20c in retail (overrides/EA/UTFWin/Window.json), so these members are raw pointers the destructor body releases, not AutoRefCount members with generated destructors (those emitted a vector destructor call on the scrollbar array at 0xa88c and an EH frame retail lacks)",
+    "retype": [
+      {
+        "name": "mFormCtrlDrawable",
+        "type": "arr:5:4:ptr:struct:EA::UTFWin::IDrawable",
+        "size": 20,
+        "evidence": "retail EA::UTFWinExtras::WinXHTML::~WinXHTML (0x00993000) releases the scrollbar slots, the content window and the five form-control drawables by explicit loops with no exception-handling frame and no destructor calls for them, and the Window base is 0x20c in retail (overrides/EA/UTFWin/Window.json), so these members are raw pointers the destructor body releases, not AutoRefCount members with generated destructors (those emitted a vector destructor call on the scrollbar array at 0xa88c and an EH frame retail lacks)"
+      },
+      {
+        "name": "mContentWindow",
+        "type": "ptr:struct:EA::UTFWin::IWindow",
+        "size": 4,
+        "evidence": "retail EA::UTFWinExtras::WinXHTML::~WinXHTML (0x00993000) releases the scrollbar slots, the content window and the five form-control drawables by explicit loops with no exception-handling frame and no destructor calls for them, and the Window base is 0x20c in retail (overrides/EA/UTFWin/Window.json), so these members are raw pointers the destructor body releases, not AutoRefCount members with generated destructors (those emitted a vector destructor call on the scrollbar array at 0xa88c and an EH frame retail lacks)"
+      }
+    ]
+  },
+  "EA::UTFWinExtras::WinXHTML::ScrollbarState": {
+    "retype": [
+      {
+        "name": "mScrollbar",
+        "type": "ptr:struct:EA::UTFWinControls::IWinScrollbar",
+        "size": 4
+      },
+      {
+        "name": "mDrawable",
+        "type": "ptr:struct:EA::UTFWinControls::IScrollbarDrawable",
+        "size": 4
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "ScrollbarState()",
+        "replace": "// retail: trivial constructor, none declared",
+        "evidence": "retail EA::UTFWinExtras::WinXHTML::~WinXHTML (0x00993000) releases the scrollbar slots, the content window and the five form-control drawables by explicit loops with no exception-handling frame and no destructor calls for them, and the Window base is 0x20c in retail (overrides/EA/UTFWin/Window.json), so these members are raw pointers the destructor body releases, not AutoRefCount members with generated destructors (those emitted a vector destructor call on the scrollbar array at 0xa88c and an EH frame retail lacks)"
+      },
+      {
+        "decl": "~ScrollbarState()",
+        "replace": "// retail: trivial destructor, none declared",
+        "evidence": "retail EA::UTFWinExtras::WinXHTML::~WinXHTML (0x00993000) releases the scrollbar slots, the content window and the five form-control drawables by explicit loops with no exception-handling frame and no destructor calls for them, and the Window base is 0x20c in retail (overrides/EA/UTFWin/Window.json), so these members are raw pointers the destructor body releases, not AutoRefCount members with generated destructors (those emitted a vector destructor call on the scrollbar array at 0xa88c and an EH frame retail lacks)"
+      }
+    ],
+    "evidence": "retail EA::UTFWinExtras::WinXHTML::~WinXHTML (0x00993000) releases the scrollbar slots, the content window and the five form-control drawables by explicit loops with no exception-handling frame and no destructor calls for them, and the Window base is 0x20c in retail (overrides/EA/UTFWin/Window.json), so these members are raw pointers the destructor body releases, not AutoRefCount members with generated destructors (those emitted a vector destructor call on the scrollbar array at 0xa88c and an EH frame retail lacks)"
   }
 }

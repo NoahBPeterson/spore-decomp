@@ -181,9 +181,10 @@ class Window : public EA::UTFWin::ISerializable /* +0x0 */, public EA::UTFWin::I
   eastl::intrusive_list<eastl::intrusive_list_node> mChildList; // 0x1c4 relaid
   eastl::list<eastl::pair<EA::UTFWin::IWinProc *,unsigned int>,eastl::allocator> mWinProcList; // 0x1cc relaid
   eastl::hash_map<unsigned int,EA::AutoRefCount<EA::COM::IUnknown32>,eastl::hash<unsigned int>,eastl::equal_to<unsigned int>,eastl::allocator,0> mUserData; // 0x1d8 relaid
+  unsigned char mRetailWindowTail[0x14];                       // 0x1f8..0x20b: retail Window is 0x20c bytes (UTFSpore_Win32/Window.cpp, WindowLayout); these are bytes the dev layout lacks, opaque until their owners are read
 };
 #pragma pack(pop)
-// sizeof(Window) expected 0x1f8 (unverified)
+// sizeof(Window) 0x20c in retail: IWinGrid sits at 0x20c in WinGrid (see overrides/EA/UTFWin/Window.json)
 
 }  // namespace UTFWin
 }  // namespace EA

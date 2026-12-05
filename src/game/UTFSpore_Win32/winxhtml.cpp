@@ -600,17 +600,21 @@ EA::UTFWinExtras::WinXHTML::~WinXHTML()
         doc->mpFormControlMgr = 0;
         doc->mpEventListener = 0;
     }
+    XHTMLScrollbarSlot* slot = state->mScrollbars + 2;
     for (int i = 1; i >= 0; --i) {
-        if (state->mScrollbars[i].mDrawable)
-            state->mScrollbars[i].mDrawable->Release();
-        if (state->mScrollbars[i].mScrollbar)
-            state->mScrollbars[i].mScrollbar->Release();
+        XHTMLScrollbarSlot* cur = --slot;
+        if (cur->mDrawable)
+            cur->mDrawable->Release();
+        if (cur->mScrollbar)
+            cur->mScrollbar->Release();
     }
     if (state->mContentWindow)
         state->mContentWindow->Release();
+    EA::UTFWin::IDrawable** drawable = state->mFormCtrlDrawable + 5;
     for (int i = 4; i >= 0; --i) {
-        if (state->mFormCtrlDrawable[i])
-            state->mFormCtrlDrawable[i]->Release();
+        EA::UTFWin::IDrawable* cur = *--drawable;
+        if (cur)
+            cur->Release();
     }
 }
 
