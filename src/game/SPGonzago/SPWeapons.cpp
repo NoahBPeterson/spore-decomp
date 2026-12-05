@@ -1718,8 +1718,10 @@ public:
     uint32_t            mPad520[4];           // +0x520..+0x52f
     cGonzagoTimer       mLifeTimer;           // +0x530
     uint32_t            mOwner;               // +0x550
+    uint8_t             mbNotifyOwner;        // +0x554
     void* FUN_00cb9010();                                    // ctor
     void* FUN_00cb9170(int flags);                           // deleting dtor
+    void Explode();                                          // 0x00cb91d0
 };
 class cContentValidationSummarizer {
 public:
@@ -5192,15 +5194,15 @@ void* cResourceProjectile::FUN_00cb9170(int flags)
 }
 
 // @ 0x00cb91d0
-void TObj::FUN_00cb91d0()
+void cResourceProjectile::Explode()
 {
     void* em = FUN_0067ddd0();
     TObj* es = (TObj*)((void*(__thiscall*)(void*, uint32_t))VF(em, 0x54))(em, 0x3701a5c);
     uint32_t tag;
     int pm = ((TObj*)FUN_00b3d350())->F_b7e3e0();
-    uint32_t t = *(uint32_t*)((char*)this + 0x51c);
+    uint32_t t = (uint32_t)mpNode;
     if (pm != 0) {
-        if (*(uint8_t*)((char*)this + 0x554) != 0) {
+        if (mbNotifyOwner != 0) {
             tag = 0xba78f977;
         } else if (t == 0 || *(float*)(t + 0x224) < DAT_013ec4d0) {
             tag = 0x95938523;
@@ -5208,7 +5210,7 @@ void TObj::FUN_00cb91d0()
             tag = 0x971fa14;
         }
     } else {
-        if (*(uint8_t*)((char*)this + 0x554) != 0) {
+        if (mbNotifyOwner != 0) {
             tag = 0xba78f977;
         } else if (t == 0 || *(float*)(t + 0x224) < DAT_013ec4d0) {
             tag = 0x96a1703;
@@ -5227,7 +5229,7 @@ void TObj::FUN_00cb91d0()
         rec.cnt0 = 0;
         rec.one = 1.0f;
         ((TObj*)&rec.m[0])->F_0041cb40(&DAT_0169a9f4);
-        TObj* sub = (TObj*)((char*)this + 0x34);
+        cLocomotiveBody* sub = &mLoco;
         float* pl = ((float*(__thiscall*)(void*))VF(sub, 0x2c))(sub);
         rec.x = pl[0];
         rec.y = pl[1];
@@ -5245,7 +5247,7 @@ void TObj::FUN_00cb91d0()
         rec.flags1 |= 2;
         rec.cnt1++;
         ((void(__thiscall*)(void*, void*))VF(ref, 0x18))(ref, &rec);
-        TObj* q = (TObj*)((TObj*)FUN_00b3d300(*(uint32_t*)((char*)this + 0x550)))->F_b25f40();
+        TObj* q = (TObj*)((TObj*)FUN_00b3d300(mOwner))->F_b25f40();
         if (q != 0) {
             float pos[3];
             pos[0] = *(float*)((char*)q + 0xc4);
@@ -5255,10 +5257,10 @@ void TObj::FUN_00cb91d0()
         }
         ((void(__thiscall*)(void*, int))VF(ref, 8))(ref, 0);
     }
-    uint32_t t2 = *(uint32_t*)((char*)this + 0x51c);
+    uint32_t t2 = (uint32_t)mpNode;
     if (t2 != 0) {
-        if (*(uint8_t*)((char*)this + 0x554) != 0) {
-            FUN_00bff2d0((void*)*(uint32_t*)((char*)this + 0x550), 3);
+        if (mbNotifyOwner != 0) {
+            FUN_00bff2d0((void*)mOwner, 3);
         } else {
             *(uint8_t*)(t2 + 0x1e8) = 1;
         }
