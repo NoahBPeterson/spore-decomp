@@ -19,7 +19,7 @@ struct cSPUIPosse : public cRefObject {
     char             mPad0AC[0x1e4 - 0xac];     // +0x0ac .. +0x1e3
     unsigned char               mbFlag;                    // +0x1e4
 
-    int ItemCount() { return (int)(mpItemEnd - mpItemBegin); }
+    int ItemCount() { return mpItemEnd - mpItemBegin; }
     void Refresh();                                                          // 0x00e21960
     void RefreshAlt();                                                       // 0x00e21980
     void* FindItem(void* key);                                               // 0x00e24c90
