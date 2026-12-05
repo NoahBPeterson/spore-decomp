@@ -1,0 +1,52 @@
+{
+  "EA::AutoRefCount": {
+    "evidence": "hand-maintained template; one pointer at +0 (mpObject) as in the dev build. Every member below is used by at least one byte-exact function of the real class (not a local copy); the anchors are retail addresses. mpObject is public because byte-exact code reads and writes it directly (0x008d94a0 CloseInternal, 0x00823a00 AssignRef/ClearRef). AsPPVoidParam was dropped: no byte-exact function of the real class uses it.",
+    "decl_overrides": [
+      {
+        "decl": "AutoRefCount()",
+        "replace": "AutoRefCount() : mpObject(0) {}",
+        "evidence": "0x008ec790 Layout::Page::Page zeroes mpDocument and mpBuiltInStyles through it (byte-exact, member initializers)"
+      },
+      {
+        "decl": "AutoRefCount(T*)",
+        "replace": "AutoRefCount(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }",
+        "evidence": "0x008252b0 and 0x00825930 (ScopedRef<IWinButton> b1(CreateDefaultButton(...)): test, AddRef inline, store)"
+      },
+      {
+        "decl": "AutoRefCount(const AutoRefCount&)",
+        "replace": "AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }",
+        "evidence": "0x00a70cc0 cVisualEffect::cComponentRec copy constructor copies mComponent and AddRefs it inline"
+      },
+      {
+        "decl": "~AutoRefCount()",
+        "replace": "~AutoRefCount() { if (mpObject) mpObject->Release(); }",
+        "evidence": "0x00901a50 XmlTextWriter::~XmlTextWriter releases mpOutputStream inline after a null test"
+      },
+      {
+        "decl": "AutoRefCount& operator=(T*)",
+        "replace": "AutoRefCount& operator=(T* pObject) { if (pObject != mpObject) { T* const pTemp = mpObject; if (pObject) pObject->AddRef(); mpObject = pObject; if (pTemp) pTemp->Release(); } return *this; }",
+        "evidence": "0x008d94a0 DatabasePackedFile::CloseInternal and 0x00823a00 (AssignRef): AddRef the new object, store, Release the old"
+      },
+      {
+        "decl": "AutoRefCount& operator=(const AutoRefCount&)",
+        "replace": "AutoRefCount& operator=(const AutoRefCount& x) { return operator=(x.mpObject); }",
+        "evidence": "forwards to operator=(T*), whose retail shape is anchored above; declared so that copy-assignment AddRefs (the implicit one would copy the pointer bare). No separate retail anchor"
+      },
+      {
+        "decl": "T*& AsOutParam()",
+        "replace": "T*& AsOutParam() { if (mpObject) { T* const p = mpObject; mpObject = 0; p->Release(); } return mpObject; }",
+        "evidence": "0x00403af0 cBaker::Initialize (pRecord.AsOutParam() passed to OpenRecord) and 0x005c36f0 (GetPropertyList out-param): release the held object first, then pass the zeroed slot"
+      },
+      {
+        "decl": "T** AsPPTypeParam()",
+        "replace": "T** AsPPTypeParam() { if (mpObject) { T* const pTemp = mpObject; mpObject = 0; pTemp->Release(); } return &mpObject; }",
+        "evidence": "0x0081f0e0, 0x0081f490, 0x0081f900 (SPUIPropertyEditor GetPropertyList(..., &slot)): Release first, then hand out the address of the zeroed slot"
+      },
+      {
+        "decl": "void Reset()",
+        "replace": "void Reset() { if (mpObject) { T* const pTemp = mpObject; mpObject = 0; pTemp->Release(); } }",
+        "evidence": "0x00823a00 (ClearRef(mPropUI)): load, zero the member, Release"
+      }
+    ]
+  }
+}

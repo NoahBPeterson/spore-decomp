@@ -39,8 +39,8 @@ struct cPaintBrushDescription {
     kTargetSpineAround = 7,
   };
   // vtable retail address unknown ((retail vtable not located)): 4 retail slots, 4 dev slots
-  virtual void slot_0();                                                 // slot 0, (no retail slot), UNNAMED
-  virtual void slot_1();                                                 // slot 1, (no retail slot), UNNAMED
+  virtual int AddRef();                                                  // slot 0, retail: called through the +0x8 subobject by 0x0053b160
+  virtual int Release();                                                 // slot 1, retail: called through the +0x8 subobject by 0x0053b160
   virtual ~cPaintBrushDescription();                                     // slot 2, (no retail slot), dtor body dev only
   virtual nSPSkinner::cPaintBrushDescription * GetChain();               // slot 3, retail 0x0053a4a0
 

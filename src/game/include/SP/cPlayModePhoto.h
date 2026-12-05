@@ -13,6 +13,17 @@
 namespace SP { class cJob; }
 
 namespace SP {
+// eastl::basic_string<wchar_t> with the destructor retail inlines into ~cPlayModePhoto (0x006308d0): the name is freed
+// last, after loadJob and writeJob are released, which only member destruction in reverse order gives.
+struct cPlayModePhotoName : public eastl::basic_string<wchar_t,eastl::allocator> {
+  ~cPlayModePhotoName() {
+    if (mpCapacity - mpBegin > 1 && mpBegin)
+      operator delete(mpBegin);
+  }
+};
+}
+
+namespace SP {
 
 // dev size 0x3c -> retail size 0x3c (3 members exact-backed, 5 conflicts, 0 retail-only, 4 unverified)
 // evidence: view s00632780 is the evidence: 3 of 3 shared members agree with the re-laid offsets, 4 byte-exact users, shifts [0], declared size 0x0
@@ -35,7 +46,7 @@ class cPlayModePhoto : public EA::RefCountVTemplate<int> /* +0x0 */ {
  public:  // data (retail offsets)
   SP::tPlayModeRasterAndKey fullScreenThumbnail;               // 0x008 relaid
   unsigned int photo_guid;                                     // 0x01c exact:s00632780
-  eastl::basic_string<wchar_t,eastl::allocator> mName;         // 0x020 exact:s00632780
+  SP::cPlayModePhotoName mName;                                // 0x020 exact:s00632780
   EA::AutoRefCount<SP::cJob> writeJob;                         // 0x030 exact:s00632780
   EA::AutoRefCount<SP::cJob> loadJob;                          // 0x034 relaid
   bool bIsSelected;                                            // 0x038 relaid

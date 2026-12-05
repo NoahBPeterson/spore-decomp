@@ -180,10 +180,6 @@ EA::IO::IStream* WriteUIntVec(EA::IO::IStream* stream, eastl::vector<uint32_t, e
 
 // ---- Ref-counted particle description handle ----
 struct ParticleDescRef : public EA::AutoRefCount<cSPSkinPaintParticleDescription> {
-    ~ParticleDescRef() {
-        if (mpObject)
-            mpObject->slot_1();
-    }
     ParticleDescRef* Assign(cSPSkinPaintParticleDescription* p);            // 0x0053b160
     ParticleDescRef& operator=(cSPSkinPaintParticleDescription* p) { return *Assign(p); }
 };
@@ -951,10 +947,10 @@ ParticleDescRef* ParticleDescRef::Assign(cSPSkinPaintParticleDescription* p)
     if (p != mpObject) {
         cSPSkinPaintParticleDescription* old = mpObject;
         if (p)
-            p->slot_0(); // nSPSkinner::cPaintBrushDescription::AddRef (+0x8 subobject vtable slot 0)
+            p->AddRef();
         mpObject = p;
         if (old)
-            old->slot_1(); // nSPSkinner::cPaintBrushDescription::Release (+0x8 subobject vtable slot 1)
+            old->Release();
     }
     return this;
 }
