@@ -733,6 +733,7 @@ public:
     void  FUN_00dced90();
     void  FUN_00dcedb0(void*, uint32_t);
     void* FUN_00dcf180(void*, uint32_t, uint32_t);
+    void* FUN_00dcea90(void*);   // 0x00dcea90, SP::cMovingFormation::operator=; this name kept only because 0x00dcf180 still has a goto and may not change
 };
 #define ASSIGN_REF(dst, val) do {                     \
     void* _n = (val);                                 \
@@ -4659,7 +4660,7 @@ void* TObj::FUN_00dcf180(void* param_2, uint32_t param_3, uint32_t param_4)
             FUN_00dcd590((void*)(v[1] - 0x178));
         }
         FUN_00dcec60(param_2, (void*)(v[1] - 0x178), (void*)v[1]);
-        ((SP::cMovingFormation*)param_2)->operator=(*(const SP::cMovingFormation*)b);
+        ((TObj*)param_2)->FUN_00dcea90((void*)b);
         v[1] = v[1] + 0x178;
         return this;
     }
