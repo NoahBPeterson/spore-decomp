@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/AutoRefCount.h"
 #include "SP/cMeshData.h"
 #include "SP/cViewer.h"
 
@@ -301,20 +302,6 @@ class RefCountVTemplate_s005a_ad00 {
   T mRefCount;
 };
 }
-namespace EA {
-template <typename T>
-class AutoRefCount_s005a_ad00 {
- public:
-  T* mpObject;
-  AutoRefCount_s005a_ad00() : mpObject(0) {}
-  ~AutoRefCount_s005a_ad00() {
-    if (mpObject)
-      mpObject->Release();
-  }
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
-};
-}
 namespace SP {
 class cSPEditorModel_s005a_ad00;
 }
@@ -343,7 +330,7 @@ class cSPEditorBlock_s005a_ad00 : public EA::RefCountVTemplate_s005a_ad00<int> {
   cSPVector3_s005a_ad00 mSurfaceNormal;             // +0x138
   cSPVector3_s005a_ad00 mReplacePartDisplacement;   // +0x144
   char pad_150[0x33c - 0x150];
-  EA::AutoRefCount_s005a_ad00<cMWModel_s005a_ad00> mSocketConnector;  // +0x33c
+  EA::AutoRefCount<cMWModel_s005a_ad00> mSocketConnector;  // +0x33c
   char pad_340[0xdc8 - 0x340];
   uint32_t mFlags[2];   // +0xdc8 (bitset<54>)
 };
@@ -370,9 +357,9 @@ class cSPEditorManipulationObject_s005a_ad00 : public EA::COM::IUnknown32_s005a_
 namespace SP {
 class cSPEditorManipulationCellPinning : public cSPEditorManipulationObject_s005a_ad00, public EA::RefCountVTemplate_s005a_ad00<int> {
  public:
-  eastl::sp_vector<EA::AutoRefCount_s005a_ad00<cSPEditorBlock_s005a_ad00> > mPileList;  // +0x1c
-  EA::AutoRefCount_s005a_ad00<cSPEditorBlock_s005a_ad00> mBlock;                        // +0x30
-  EA::AutoRefCount_s005a_ad00<cSPEditorBlock_s005a_ad00> mBumpedBlock;                  // +0x34
+  eastl::sp_vector<EA::AutoRefCount<cSPEditorBlock_s005a_ad00> > mPileList;  // +0x1c
+  EA::AutoRefCount<cSPEditorBlock_s005a_ad00> mBlock;                        // +0x30
+  EA::AutoRefCount<cSPEditorBlock_s005a_ad00> mBumpedBlock;                  // +0x34
   cSPVector3_s005a_ad00 mMouseOffset;            // +0x38
   bool mRecalculateMouseOffset;       // +0x44
   char pad_45[3];
@@ -384,7 +371,7 @@ class cSPEditorManipulationCellPinning : public cSPEditorManipulationObject_s005
   float mOffsetRotation;                     // +0xac
   cSPVector3_s005a_ad00 mUnTransformedPosition;         // +0xb0
   cSPMatrix3_s005a_ad00 mUnTransformedOrientation;      // +0xbc
-  EA::AutoRefCount_s005a_ad00<cSPEditorSkinManager_s005a_ad00> mSkin;  // +0xe0
+  EA::AutoRefCount<cSPEditorSkinManager_s005a_ad00> mSkin;  // +0xe0
   cMesh* mInflatedMesh;                          // +0xe4
   eastl::sp_vector<cSPVector3_s005a_ad00> mEdgePositions;    // +0xe8
   eastl::sp_vector<cSPVector3_s005a_ad00> mEdgeNormals;      // +0xfc
@@ -404,7 +391,7 @@ class cSPEditorManipulationCellPinning : public cSPEditorManipulationObject_s005
   virtual bool DoOnMouseDown(int button, float x, float y, int modifiers);
   virtual bool DoOnMouseMove(float x, float y, int modifiers);
   virtual void Update();
-  virtual eastl::sp_vector<EA::AutoRefCount_s005a_ad00<cSPEditorBlock_s005a_ad00> > GetPileList();
+  virtual eastl::sp_vector<EA::AutoRefCount<cSPEditorBlock_s005a_ad00> > GetPileList();
 
   void RecalculateMouseOffset(float x, float y);
   void CalculateInflatedMesh();   // 0x005aa7a0
@@ -504,20 +491,6 @@ class RefCountVTemplate_s005a_c950 {
   T mRefCount;
 };
 }
-namespace EA {
-template <typename T>
-class AutoRefCount_s005a_c950 {
- public:
-  T* mpObject;
-  AutoRefCount_s005a_c950() : mpObject(0) {}
-  ~AutoRefCount_s005a_c950() {
-    if (mpObject)
-      mpObject->Release();
-  }
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
-};
-}
 namespace SP {
 class cSPEditorModel_s005a_c950;
 }
@@ -543,7 +516,7 @@ class cSPEditorBlock_s005a_c950 : public EA::RefCountVTemplate_s005a_c950<int> {
   cSPVector3_s005a_c950 mSurfaceNormal;             // +0x138
   cSPVector3_s005a_c950 mReplacePartDisplacement;   // +0x144
   char pad_150[0x33c - 0x150];
-  EA::AutoRefCount_s005a_c950<cMWModel_s005a_c950> mSocketConnector;  // +0x33c
+  EA::AutoRefCount<cMWModel_s005a_c950> mSocketConnector;  // +0x33c
   char pad_340[0xdc8 - 0x340];
   uint32_t mFlags[2];   // +0xdc8 (bitset<54>)
 };
@@ -570,9 +543,9 @@ class cSPEditorManipulationObject_s005a_c950 : public EA::COM::IUnknown32_s005a_
 namespace SP {
 class cSPEditorManipulationCellPinning_s005a_c950 : public cSPEditorManipulationObject_s005a_c950, public EA::RefCountVTemplate_s005a_c950<int> {
  public:
-  eastl::sp_vector_s005a_c950<EA::AutoRefCount_s005a_c950<cSPEditorBlock_s005a_c950> > mPileList;  // +0x1c
-  EA::AutoRefCount_s005a_c950<cSPEditorBlock_s005a_c950> mBlock;                        // +0x30
-  EA::AutoRefCount_s005a_c950<cSPEditorBlock_s005a_c950> mBumpedBlock;                  // +0x34
+  eastl::sp_vector_s005a_c950<EA::AutoRefCount<cSPEditorBlock_s005a_c950> > mPileList;  // +0x1c
+  EA::AutoRefCount<cSPEditorBlock_s005a_c950> mBlock;                        // +0x30
+  EA::AutoRefCount<cSPEditorBlock_s005a_c950> mBumpedBlock;                  // +0x34
   cSPVector3_s005a_c950 mMouseOffset;            // +0x38
   bool mRecalculateMouseOffset;       // +0x44
   char pad_45[3];
@@ -584,7 +557,7 @@ class cSPEditorManipulationCellPinning_s005a_c950 : public cSPEditorManipulation
   float mOffsetRotation;                     // +0xac
   cSPVector3_s005a_c950 mUnTransformedPosition;         // +0xb0
   cSPMatrix3_s005a_c950 mUnTransformedOrientation;      // +0xbc
-  EA::AutoRefCount_s005a_c950<cSPEditorSkinManager_s005a_c950> mSkin;  // +0xe0
+  EA::AutoRefCount<cSPEditorSkinManager_s005a_c950> mSkin;  // +0xe0
   cMesh* mInflatedMesh;                          // +0xe4
   eastl::sp_vector_s005a_c950<cSPVector3_s005a_c950> mEdgePositions;    // +0xe8
   eastl::sp_vector_s005a_c950<cSPVector3_s005a_c950> mEdgeNormals;      // +0xfc
@@ -604,7 +577,7 @@ class cSPEditorManipulationCellPinning_s005a_c950 : public cSPEditorManipulation
   virtual bool DoOnMouseDown(int button, float x, float y, int modifiers);  // 0x005ab5c0 (SP::cSPEditorManipulationCellPinning::DoOnMouseDown)
   virtual bool DoOnMouseMove(float x, float y, int modifiers);
   virtual void Update();  // 0x005aa5b0 (SP::cSPEditorManipulationCellPinning::Update)
-  virtual eastl::sp_vector_s005a_c950<EA::AutoRefCount_s005a_c950<cSPEditorBlock_s005a_c950> > GetPileList();  // 0x005ab1b0 (SP::cSPEditorManipulationCellPinning::GetPileList)
+  virtual eastl::sp_vector_s005a_c950<EA::AutoRefCount<cSPEditorBlock_s005a_c950> > GetPileList();  // 0x005ab1b0 (SP::cSPEditorManipulationCellPinning::GetPileList)
 
   void RecalculateMouseOffset(float x, float y);  // 0x005ab220 (SP::cSPEditorManipulationCellPinning::RecalculateMouseOffset)
   void CalculateInflatedMesh();   // 0x005aa7a0
@@ -721,19 +694,7 @@ inline InputIterator find(InputIterator first, InputIterator last, const T& valu
 }
 namespace EA {
 template <typename T>
-class AutoRefCount_s005a_d9a0 {
- public:
-  T* mpObject;
-  AutoRefCount_s005a_d9a0() : mpObject(0) {}
-  AutoRefCount_s005a_d9a0(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-  ~AutoRefCount_s005a_d9a0() { if (mpObject) mpObject->Release(); }
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
-};
-}
-namespace EA {
-template <typename T>
-inline bool operator==(const AutoRefCount_s005a_d9a0<T>& a, const AutoRefCount_s005a_d9a0<T>& b) { return a.mpObject == b.mpObject; }
+inline bool operator==(const EA::AutoRefCount<T>& a, const EA::AutoRefCount<T>& b) { return a.mpObject == b.mpObject; }
 }
 namespace EA {
 template <typename T>
@@ -814,7 +775,7 @@ class cSPEditorBlock_s005a_d9a0 {
 };
 }
 namespace SP {
-typedef eastl::sp_vector_s005a_d9a0<EA::AutoRefCount_s005a_d9a0<cSPEditorBlock_s005a_d9a0> > BlockRefVector;
+typedef eastl::sp_vector_s005a_d9a0<EA::AutoRefCount<cSPEditorBlock_s005a_d9a0> > BlockRefVector;
 }
 namespace SP {
 void GetPile(cSPEditorBlock_s005a_d9a0* block, BlockRefVector& pile, bool b);    // FUN_0048c790
@@ -836,16 +797,16 @@ class cSPEditorManipulationObject_s005a_d9a0 : public EA::COM::IUnknown32_s005a_
 };
 }
 namespace SP {
-EA::AutoRefCount_s005a_d9a0<cSPEditorBlock_s005a_d9a0>* remove_copy(EA::AutoRefCount_s005a_d9a0<cSPEditorBlock_s005a_d9a0>* first, EA::AutoRefCount_s005a_d9a0<cSPEditorBlock_s005a_d9a0>* last,
-                                              EA::AutoRefCount_s005a_d9a0<cSPEditorBlock_s005a_d9a0>* result,
-                                              const EA::AutoRefCount_s005a_d9a0<cSPEditorBlock_s005a_d9a0>& value);  // FUN_005aa740
+EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* remove_copy(EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* first, EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* last,
+                                              EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* result,
+                                              const EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>& value);  // FUN_005aa740
 }
 namespace SP {
-inline EA::AutoRefCount_s005a_d9a0<cSPEditorBlock_s005a_d9a0>* remove(EA::AutoRefCount_s005a_d9a0<cSPEditorBlock_s005a_d9a0>* first, EA::AutoRefCount_s005a_d9a0<cSPEditorBlock_s005a_d9a0>* last,
-                                               const EA::AutoRefCount_s005a_d9a0<cSPEditorBlock_s005a_d9a0>& value) {
+inline EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* remove(EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* first, EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* last,
+                                               const EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>& value) {
   first = eastl::find(first, last, value);
   if (first != last) {
-    EA::AutoRefCount_s005a_d9a0<cSPEditorBlock_s005a_d9a0>* i(first);
+    EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* i(first);
     return remove_copy(++i, last, first, value);
   }
   return first;
@@ -854,7 +815,7 @@ inline EA::AutoRefCount_s005a_d9a0<cSPEditorBlock_s005a_d9a0>* remove(EA::AutoRe
 namespace SP {
 class cSPEditorManipulationInterpenetration : public cSPEditorManipulationObject_s005a_d9a0, public EA::RefCountVTemplate_s005a_d9a0<int> {
  public:
-  EA::AutoRefCount_s005a_d9a0<cSPEditorBlock_s005a_d9a0> mBlock;  // +0x1c
+  EA::AutoRefCount<cSPEditorBlock_s005a_d9a0> mBlock;  // +0x1c
   cSPEditorBlock_s005a_d9a0* mOriginalParent;          // +0x20
   BlockRefVector mPileList;                 // +0x24
   cSPVector3_s005a_d9a0 mMouseOffset;                  // +0x38
@@ -1049,8 +1010,8 @@ bool SP::cSPEditorManipulationCellPinning::OnMouseUp(int, float, float, int)
 }
 
 // @ 0x005ab1b0
-eastl::sp_vector<EA::AutoRefCount_s005a_ad00<SP::cSPEditorBlock_s005a_ad00> > SP::cSPEditorManipulationCellPinning::GetPileList()
-{  return eastl::sp_vector<EA::AutoRefCount_s005a_ad00<SP::cSPEditorBlock_s005a_ad00> >(mPileList, eastl::false_type_s005a_ad00());}
+eastl::sp_vector<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> > SP::cSPEditorManipulationCellPinning::GetPileList()
+{  return eastl::sp_vector<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> >(mPileList, eastl::false_type_s005a_ad00());}
 
 // @ 0x005ab220
 void SP::cSPEditorManipulationCellPinning::RecalculateMouseOffset(float, float)

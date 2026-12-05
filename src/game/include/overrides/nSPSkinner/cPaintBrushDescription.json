@@ -13,6 +13,16 @@
         "decl": "virtual void slot_3()",
         "replace": "virtual nSPSkinner::cPaintBrushDescription * GetChain()",
         "evidence": "0x0053a4a0 (nSPSkinner::cPaintBrushDescription::GetChain) accesses mChainId at +0x18 and mRuntimeComponentId at +0xac on cPaintBrushDescription* (with res->mRuntimeComponentId at +0xb4 and return res + 8)"
+      },
+      {
+        "decl": "virtual void slot_0()",
+        "replace": "virtual int AddRef()",
+        "evidence": "0x0053b160 (ParticleDescRef::Assign, byte-exact) calls slot 0 of the +0x8 subobject's vtable on the new object before the store and slot 1 on the old object after it (AddRef then Release), and the ParticleDescRef destructor calls slot 1; the ref count lives in the object, so these are AddRef/Release"
+      },
+      {
+        "decl": "virtual void slot_1()",
+        "replace": "virtual int Release()",
+        "evidence": "0x0053b160 (ParticleDescRef::Assign, byte-exact) calls slot 0 of the +0x8 subobject's vtable on the new object before the store and slot 1 on the old object after it (AddRef then Release), and the ParticleDescRef destructor calls slot 1; the ref count lives in the object, so these are AddRef/Release"
       }
     ],
     "evidence": "0x0053a4a0 reads mRuntimeComponentId at cPaintBrushDescription+0xac (cSPSkinPaintParticleDescription+0xb4) and implements GetChain() directly on cPaintBrushDescription (slot 3) without a cSPSkinPaintParticleDescription adjustor thunk; retail sizeof(cPaintBrushDescription) == 0xb0"

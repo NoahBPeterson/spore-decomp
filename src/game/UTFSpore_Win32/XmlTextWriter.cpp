@@ -191,26 +191,20 @@ bool EA::XML::XmlTextWriter::WriteXmlHeader()
 
 // @ 0x00901a10
 EA::XML::XmlTextWriter::XmlTextWriter(bool bPretty, EA::XML::XmlTextWriter::OutputEncoding nEncoding)
+    : mOutputEncoding(nEncoding),
+      mbFormatPretty(bPretty),
+      mbSimpleElement(0),
+      mnState(kStateChars),
+      mnIndentLevel(0),
+      mnIndentSpaces(2),
+      mLineEnd(kLineEndWindows)
 {
-    mOutputEncoding = nEncoding;
-    *(void**)this = (void*)g_143a1c0;  // XmlTextWriter vtable
-    mbFormatPretty = bPretty;
-    mbSimpleElement = 0;
-    mnState = kStateChars;
-    mnIndentLevel = 0;
-    mnIndentSpaces = 2;
-    mLineEnd = kLineEndWindows;
-    mpOutputStream.mpObject = 0;
 }
 
 // @ 0x00901a50
 EA::XML::XmlTextWriter::~XmlTextWriter()
 {
     *(void**)this = (void*)g_143a1c0;  // XmlTextWriter vtable
-    if (mpOutputStream.get() != 0) {
-        EA::IO::IStream* p = mpOutputStream.get();
-        p->Release();
-    }
 }
 
 // @ 0x00901a70

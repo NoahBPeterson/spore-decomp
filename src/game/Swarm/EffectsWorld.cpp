@@ -735,11 +735,9 @@ inline EA::Swarm::cTransform::cTransform(const EA::Swarm::cTransform& src)
 
 // @ 0x00a70cc0
 cVisualEffect::cComponentRec::cComponentRec(const cVisualEffect::cComponentRec& src)
-    : mLocalXform(src.mLocalXform)
+    : mLocalXform(src.mLocalXform),
+      mComponent(src.mComponent)
 {
-    mComponent.mpObject = src.mComponent.mpObject;
-    if (mComponent.mpObject != 0)
-        mComponent->AddRef();
     mDescRecIndex = src.mDescRecIndex;
     mTimeScale = src.mTimeScale;
     memcpy(mFlags, src.mFlags, sizeof(mFlags));

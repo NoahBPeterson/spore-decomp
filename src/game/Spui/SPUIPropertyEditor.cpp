@@ -98,47 +98,20 @@ static const EA::COM::InterfaceId kIIDWinButton = static_cast<EA::COM::Interface
 template <typename T>
 static inline void AssignRef(EA::AutoRefCount<T>& ref, T* p)
 {
-  if (p != ref.mpObject) {
-    T* old = ref.mpObject;
-    if (p) p->AddRef();
-    ref.mpObject = p;
-    if (old) old->Release();
-  }
+  ref = p;
 }
 
 template <typename T>
 static inline void ClearRef(EA::AutoRefCount<T>& ref)
 {
-  if (ref.mpObject) {
-    T* old = ref.mpObject;
-    ref.mpObject = 0;
-    old->Release();
-  }
+  ref.Reset();
 }
 
 template <typename T>
 struct ScopedRef : public EA::AutoRefCount<T> {
-  ScopedRef() { this->mpObject = 0; }
-  explicit ScopedRef(T* p) {
-    this->mpObject = p;
-    if (p) p->AddRef();
-  }
-  ~ScopedRef() {
-    if (this->mpObject) this->mpObject->Release();
-  }
-  __forceinline ScopedRef& operator=(T* p) {
-    if (p != this->mpObject) {
-      T* old = this->mpObject;
-      if (p) p->AddRef();
-      this->mpObject = p;
-      if (old) old->Release();
-    }
-    return *this;
-  }
-  T** AsPPTypeParam() {
-    ClearRef(*this);
-    return &this->mpObject;
-  }
+  ScopedRef() {}
+  explicit ScopedRef(T* p) : EA::AutoRefCount<T>(p) {}
+  using EA::AutoRefCount<T>::operator=;
 };
 
 template <typename T>

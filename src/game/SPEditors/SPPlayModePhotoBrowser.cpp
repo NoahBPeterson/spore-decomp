@@ -910,13 +910,6 @@ void __fastcall FUN_006307a0(void* self, int* out, int* pos, unsigned* val, char
 // @ 0x006308d0 ??_GcPlayModePhoto@SP@@UAEPAXI@Z
 SP::cPlayModePhoto::~cPlayModePhoto()
 {
-  _ReadWriteBarrier();
-  if (loadJob.mpObject)
-    loadJob.mpObject->Release();
-  if (writeJob.mpObject)
-    writeJob.mpObject->Release();
-  if (mName.mpCapacity - mName.mpBegin > 1 && mName.mpBegin)
-    operator delete(mName.mpBegin);
 }
 
 // @ 0x00630930

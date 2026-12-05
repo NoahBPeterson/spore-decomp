@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include <intrin.h>
+#include "EA/AutoRefCount.h"
 #include "game/types.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Messaging/IHandler.h"
@@ -92,27 +93,6 @@ extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744 (static memmove)
 namespace EA {
 template <typename T>
-class AutoRefCount_s005c_1d70 {
- public:
-  T* mpObject;
-  AutoRefCount_s005c_1d70() : mpObject(0) {}
-  AutoRefCount_s005c_1d70(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-  AutoRefCount_s005c_1d70(const AutoRefCount_s005c_1d70& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-  ~AutoRefCount_s005c_1d70() { if (mpObject) mpObject->Release(); }
-  T*& AsOutParam() {
-    if (mpObject) {
-      T* const p = mpObject;
-      mpObject = 0;
-      p->Release();
-    }
-    return mpObject;
-  }
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
-};
-}
-namespace EA {
-template <typename T>
 class RefCountVTemplate_s005c_1d70 {
  public:
   RefCountVTemplate_s005c_1d70() : mRefCount(0) {}
@@ -176,9 +156,9 @@ class sp_vector {
 }
 namespace eastl {
 template <typename T>
-class sp_ref_vector : public sp_vector<EA::AutoRefCount_s005c_1d70<T> > {
+class sp_ref_vector : public sp_vector<EA::AutoRefCount<T> > {
  public:
-  typedef EA::AutoRefCount_s005c_1d70<T> value_type;
+  typedef EA::AutoRefCount<T> value_type;
   ~sp_ref_vector();  // FUN_005c7f10 (out of line)
   value_type* erase(value_type* first, value_type* last);
   void clear() { erase(this->mpBegin, this->mpEnd); }
@@ -357,7 +337,7 @@ struct CatVector {
 namespace SP {
 class cSPPalette_s005c_53c0 : public RefCountVTemplate, public IUnknown32 {
  public:
-  CatVector mCats;  // +0xc, eastl::vector<AutoRefCount<cSPPaletteCategory>>
+  CatVector mCats;  // +0xc, eastl::vector<EA::AutoRefCount<cSPPaletteCategory>>
   char pad18[8];
   uint32_t m20;  // +0x20
   uint32_t m24;  // +0x24
@@ -383,38 +363,6 @@ class cSPPalette_s005c_53c0 : public RefCountVTemplate, public IUnknown32 {
 // ---- items of slice s005c53c0 end
 
 // ---- items of slice s005c6340 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-template <typename T>
-class AutoRefCount_s005c_6340 {
- public:
-  T* mpObject;
-  AutoRefCount_s005c_6340() : mpObject(0) {}
-  AutoRefCount_s005c_6340(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-  ~AutoRefCount_s005c_6340() { if (mpObject) mpObject->Release(); }
-  AutoRefCount_s005c_6340& operator=(T* p) {
-    if (p != mpObject) {
-      T* const pTemp = mpObject;
-      if (p)
-        p->AddRef();
-      mpObject = p;
-      if (pTemp)
-        pTemp->Release();
-    }
-    return *this;
-  }
-  T*& AsOutParam() {
-    if (mpObject) {
-      T* const p = mpObject;
-      mpObject = 0;
-      p->Release();
-    }
-    return mpObject;
-  }
-  T** AsPPTypeParam();  // 0x00a16f40 (out of line)
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
-};
-}
 namespace EA {
 template <typename T>
 class RefCountVTemplate_s005c_6340 {
@@ -521,7 +469,6 @@ class IMessageServer {
 };
 }
 }
-using EA::AutoRefCount_s005c_6340;
 using EA::ResourceMan::Key_s005c_6340;
 using EA::UTFWin::IWindow_s005c_6340;
 using EA::UTFWin::IWinProc_s005c_6340;
@@ -548,7 +495,7 @@ class cSPPaletteItem_s005c_6340 : public EA::RefCountVTemplate_s005c_6340<int>, 
   Key_s005c_6340 mSwatchKey2;       // +0x3c
   int mIndex;            // +0x48
   bool mbHidden;         // +0x4c
-  AutoRefCount_s005c_6340<EA::COM::IUnknown32_s005c_6340> mpData;  // +0x50
+  EA::AutoRefCount<EA::COM::IUnknown32_s005c_6340> mpData;  // +0x50
 
   virtual int AddRef();
   virtual int Release();
@@ -587,7 +534,7 @@ class cISPPaletteItemUI_s005c_6340 {
   virtual void Select();                                                    // +0x3c
   virtual void Deselect();                                                  // +0x40
 
-  AutoRefCount_s005c_6340<cSPPaletteItem_s005c_6340> mPaletteItem;  // +0x4
+  EA::AutoRefCount<cSPPaletteItem_s005c_6340> mPaletteItem;  // +0x4
   eItemUIInterfaceID mInterfaceID;            // +0x8
 };
 }
@@ -607,7 +554,7 @@ class cSPPaletteItemUI_s005c_6340 : public cISPPaletteItemUI_s005c_6340, public 
   virtual bool DoMessage(IWindow_s005c_6340* window, const Message_s005c_6340& message);  // 0x005c6d70 (SP::cSPPaletteItemUI::DoMessage)
 
   bool mIsRolledOver;               // +0x18
-  AutoRefCount_s005c_6340<IWindow_s005c_6340> mWinRoot;   // +0x1c
+  EA::AutoRefCount<IWindow_s005c_6340> mWinRoot;   // +0x1c
 };
 }
 namespace SP {
@@ -645,18 +592,8 @@ extern float kMinRatio;           // 0x013f9428
 extern float kHalf;               // 0x01471064
 extern void* gPaletteImages[6];   // 0x01516838 .. 0x0151688c
 namespace EA {
-template <typename T>
-class AutoRefCount_s005c_9230 {
- public:
-  T* mpObject;
-  AutoRefCount_s005c_9230() : mpObject(0) {}
-  AutoRefCount_s005c_9230(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-  ~AutoRefCount_s005c_9230() { if (mpObject) mpObject->Release(); }
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
-};  // namespace EA
+  // namespace EA
 }
-using EA::AutoRefCount_s005c_9230;
 namespace EA {
 namespace UTFWin {
 class IUnknown32_s005c_9230 {
@@ -734,7 +671,7 @@ class cUIMissionCard : public cB0, public cB1, public cB2 {
   cUIMissionCard();
   virtual ~cUIMissionCard();
 
-  AutoRefCount_s005c_9230<IWindow_s005c_9230> mWindow;            // +0x10
+  EA::AutoRefCount<IWindow_s005c_9230> mWindow;            // +0x10
   int mSelectedIndex;                       // +0x14
   float mFloat18;                           // +0x18
   float mFloat1c;                           // +0x1c
@@ -742,7 +679,7 @@ class cUIMissionCard : public cB0, public cB1, public cB2 {
   eastl::sp_trivial_vector<int> mVec30;     // +0x30  item UI objects (void*)
   eastl::sp_trivial_vector<int> mVec44;     // +0x44
   eastl::sp_trivial_vector<int> mVec58;     // +0x58
-  eastl::sp_ref_vector_s005c_9230<AutoRefCount_s005c_9230<cFeedCategory> > mVec6c;  // +0x6c
+  eastl::sp_ref_vector_s005c_9230<EA::AutoRefCount<cFeedCategory> > mVec6c;  // +0x6c
   eastl::sp_trivial_vector<int> mVec80;     // +0x80  per-entry fade weights (float)
 
   void SetWindowFlag(int value);   // 0x005c9810
@@ -813,7 +750,7 @@ namespace SP {
 cSPPaletteCategory_s005c_1d70* cSPPaletteCategory_s005c_1d70::FindSubCategory(uint32_t categoryID)
 {
   for (unsigned int i = 0; i < mSubCategories.size(); i++) {
-    EA::AutoRefCount_s005c_1d70<cSPPaletteCategory_s005c_1d70>& sub = mSubCategories[i];
+    EA::AutoRefCount<cSPPaletteCategory_s005c_1d70>& sub = mSubCategories[i];
     if (sub->mCategoryId == categoryID)
       return sub;
     cSPPaletteCategory_s005c_1d70* found = sub->FindSubCategory(categoryID);

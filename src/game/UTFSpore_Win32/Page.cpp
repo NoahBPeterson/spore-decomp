@@ -463,9 +463,9 @@ struct FixedRuleVector : public RuleVec {
 struct ResourceTableOps : public eastl::fixed_vector<EA::AutoRefCount<EA::COM::IUnknown32>, 127, true> {
     void InitInPlace()
     {
-        mpPoolBegin = mBuffer;
-        mpEnd = mBuffer;
-        mpBegin = mBuffer;
+        mpPoolBegin = GetBuffer();
+        mpEnd = GetBuffer();
+        mpBegin = GetBuffer();
         mpCapacity = mpBegin + 127;
     }
     void Grow(EA::AutoRefCount<EA::COM::IUnknown32>* pEnd, EA::COM::IUnknown32** pOut);  // 0x00962210
@@ -1174,10 +1174,10 @@ EA::XHTML::Layout::TextStyleHashtable::TextStyleHashtable(const HashTag& h, cons
 
 // @ 0x008ec790
 EA::XHTML::Layout::Page::Page()
-    : mAllocator(0, 0xffffffffu, 0, 0, 0)
+    : mAllocator(0, 0xffffffffu, 0, 0, 0),
+      mpDocument(),
+      mpBuiltInStyles()
 {
-    mpDocument.mpObject = 0;
-    mpBuiltInStyles.mpObject = 0;
     mpRootItem = 0;
     PageResourceTable(this)->InitInPlace();
     mpImagesLoading = 0;

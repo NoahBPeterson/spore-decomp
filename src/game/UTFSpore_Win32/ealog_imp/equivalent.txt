@@ -1,6 +1,5 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ??0LogFormatterSimple_s0092_34f0@Trace@EA@@QAE@PBD@Z  009243d0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ealog_imp.cpp  ??0LogReporter@Trace@EA@@QAE@PBD@Z  00924170  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?DoInsertValueImpl@RBTreeMap@Trace@EA@@QAEPAPAURBNode@23@PAPAU423@PAU423@PBXD@Z  00923de0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ??0LogFormatterFancy_s0092_34f0@Trace@EA@@QAE@PBD@Z  009244d0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?DoInsertValue@RBTreeMap@Trace@EA@@QAE?AUInsertResult@23@PBXUInsertTag@23@@Z  00924060  /O2 /MD /Gy /TP /Isrc/game/include

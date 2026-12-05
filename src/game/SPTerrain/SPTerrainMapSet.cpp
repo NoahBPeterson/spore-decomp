@@ -231,7 +231,7 @@ cTerrainMapSet::~cTerrainMapSet()
     }
     mHeightRanges = 0;
 
-    EA::AutoRefCount<cTerrainMapBase>* p = mMaps + 11;
+    cTerrainMapRef* p = mMaps + 11;
     int n = 10;
     do {
         cTerrainMapBase* q = (--p)->mpObject;

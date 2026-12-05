@@ -6,6 +6,7 @@
 #include "cSPTransform.h"
 #include "cSPVector3.h"
 #include "EA/AutoRefCount.h"
+#include "SP/cTextureInstance.h"
 #include "SP/cEditorUIState.h"
 #include "SP/cIModelWorld.h"
 #include "SP/cMWModel.h"

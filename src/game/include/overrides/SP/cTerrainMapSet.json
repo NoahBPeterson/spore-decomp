@@ -1,0 +1,12 @@
+{
+  "SP::cTerrainMapSet": {
+    "retype": [
+      {
+        "name": "mMaps",
+        "desc": "arr:11:4:struct:SP::cTerrainMapRef",
+        "size": 44
+      }
+    ],
+    "evidence": "TEMPORARY stand-in (cTerrainMapRef, one pointer = the layout of EA::AutoRefCount<cTerrainMapBase>), kept so the c2force-equivalent constructor 0x00f92a50 and byte-exact destructor 0x00f92b10 keep their retail bytes. Retail bytes: the constructor stores `mov [esi+4],0` (immediate reference count) before the vtable and then 0 into +0x8..+0x30 with the shared zero register, with no per-element call; the destructor releases each slot in a counted loop with the release inlined (count down, reset to 1, scalar-deleting destructor), as Shutdown 0x00f92b90 and RegisterMap 0x00f92be0 do. A real EA::AutoRefCount member array moves the constructor (refcount store sunk after the float stores, 181 bytes vs retail's 185; its recorded c2force directives no longer apply). To remove it: rewrite 0x00f92a50 so an EA::AutoRefCount array reproduces that prologue (needs RefCountTemplate's constructor to set mRefCount first)"
+  }
+}

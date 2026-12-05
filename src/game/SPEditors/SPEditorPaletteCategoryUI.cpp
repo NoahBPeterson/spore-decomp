@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/AutoRefCount.h"
 #include "SP/cSPPaletteCategoryUI.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/Variant.h"
@@ -39,27 +40,6 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744 (static memmove)
 #define PV(n) virtual void pv##n();
-namespace EA {
-template <typename T>
-class AutoRefCount_s005c_1d70 {
- public:
-  T* mpObject;
-  AutoRefCount_s005c_1d70() : mpObject(0) {}
-  AutoRefCount_s005c_1d70(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-  AutoRefCount_s005c_1d70(const AutoRefCount_s005c_1d70& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-  ~AutoRefCount_s005c_1d70() { if (mpObject) mpObject->Release(); }
-  T*& AsOutParam() {
-    if (mpObject) {
-      T* const p = mpObject;
-      mpObject = 0;
-      p->Release();
-    }
-    return mpObject;
-  }
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
-};
-}
 namespace EA {
 template <typename T>
 class RefCountVTemplate_s005c_1d70 {
@@ -151,9 +131,9 @@ class sp_vector {
 }
 namespace eastl {
 template <typename T>
-class sp_ref_vector : public sp_vector<EA::AutoRefCount_s005c_1d70<T> > {
+class sp_ref_vector : public sp_vector<EA::AutoRefCount<T> > {
  public:
-  typedef EA::AutoRefCount_s005c_1d70<T> value_type;
+  typedef EA::AutoRefCount<T> value_type;
   ~sp_ref_vector();  // FUN_005c7f10 (out of line)
   value_type* erase(value_type* first, value_type* last);
   void clear() { erase(this->mpBegin, this->mpEnd); }
@@ -339,27 +319,6 @@ extern "C" long __cdecl _InterlockedExchange(long volatile* target, long value);
 #pragma intrinsic(_InterlockedExchange)
 namespace EA {
 template <typename T>
-class AutoRefCount_s005c_2d30 {
- public:
-  T* mpObject;
-  AutoRefCount_s005c_2d30() : mpObject(0) {}
-  AutoRefCount_s005c_2d30(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-  AutoRefCount_s005c_2d30(const AutoRefCount_s005c_2d30& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-  ~AutoRefCount_s005c_2d30() { if (mpObject) mpObject->Release(); }
-  T*& AsOutParam() {
-    if (mpObject) {
-      T* const p = mpObject;
-      mpObject = 0;
-      p->Release();
-    }
-    return mpObject;
-  }
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
-};
-}
-namespace EA {
-template <typename T>
 class RefCountVTemplate_s005c_2d30 {
  public:
   RefCountVTemplate_s005c_2d30() : mRefCount(0) {}
@@ -432,9 +391,9 @@ inline T* copy(T* first, T* last, T* result) {
 }
 namespace eastl {
 template <typename T>
-class sp_ref_vector_s005c_2d30 : public sp_vector<EA::AutoRefCount_s005c_2d30<T> > {
+class sp_ref_vector_s005c_2d30 : public sp_vector<EA::AutoRefCount<T> > {
  public:
-  typedef EA::AutoRefCount_s005c_2d30<T> value_type;
+  typedef EA::AutoRefCount<T> value_type;
   ~sp_ref_vector_s005c_2d30();  // FUN_005c7f10 (out of line)
   value_type* erase(value_type* first, value_type* last);
   void clear() { erase(this->mpBegin, this->mpEnd); }
@@ -1508,15 +1467,6 @@ struct ChildLink { ChildLink* mpNext; };
 struct ChildIter { ChildLink* mpLink; };
 namespace EA {
 template <typename T>
-class AutoRefCount_s005c_3cb0 {
- public:
-  T* mpObject;
-  AutoRefCount_s005c_3cb0() : mpObject(0) {}
-  ~AutoRefCount_s005c_3cb0() { if (mpObject) mpObject->Release(); }
-};
-}
-namespace EA {
-template <typename T>
 class AutoRefPtr_s005c_3cb0 {
  public:
   T* mpObject;
@@ -1822,23 +1772,23 @@ namespace cSPUISpace {
 namespace SP {
 class cSPPaletteCategoryUI_s005c_3cb0 : public IHandlerRC, public IWinProc, public EA::RefCountVTemplate_s005c_3cb0<int> {
  public:
-  EA::AutoRefCount_s005c_3cb0<cSPUILayout_s005c_3cb0> mLayout;                    // +0x10
-  EA::AutoRefCount_s005c_3cb0<cSPUILayout_s005c_3cb0> mExpansionPackLayout;       // +0x14
-  EA::AutoRefCount_s005c_3cb0<cRefB> mWinCategory;                     // +0x18
-  EA::AutoRefCount_s005c_3cb0<cRefB> mWinPageButtons;                  // +0x1c
-  EA::AutoRefCount_s005c_3cb0<cRefB> mWinEPUIHolder;                   // +0x20
-  EA::AutoRefCount_s005c_3cb0<cRefB> mWinColorPickerHolder;            // +0x24
-  EA::AutoRefCount_s005c_3cb0<cRefB> mWinPalettePage;                  // +0x28
-  EA::AutoRefCount_s005c_3cb0<cRefB> mWinFullPalettePage;              // +0x2c
-  EA::AutoRefCount_s005c_3cb0<cSPEditorColorPicker_s005c_3cb0> mColorPicker1;     // +0x30
-  EA::AutoRefCount_s005c_3cb0<cSPEditorColorPicker_s005c_3cb0> mColorPicker2;     // +0x34
+  EA::AutoRefCount<cSPUILayout_s005c_3cb0> mLayout;                    // +0x10
+  EA::AutoRefCount<cSPUILayout_s005c_3cb0> mExpansionPackLayout;       // +0x14
+  EA::AutoRefCount<cRefB> mWinCategory;                     // +0x18
+  EA::AutoRefCount<cRefB> mWinPageButtons;                  // +0x1c
+  EA::AutoRefCount<cRefB> mWinEPUIHolder;                   // +0x20
+  EA::AutoRefCount<cRefB> mWinColorPickerHolder;            // +0x24
+  EA::AutoRefCount<cRefB> mWinPalettePage;                  // +0x28
+  EA::AutoRefCount<cRefB> mWinFullPalettePage;              // +0x2c
+  EA::AutoRefCount<cSPEditorColorPicker_s005c_3cb0> mColorPicker1;     // +0x30
+  EA::AutoRefCount<cSPEditorColorPicker_s005c_3cb0> mColorPicker2;     // +0x34
   float mRects[(0x68 - 0x38) / 4];                                // +0x38 (uninitialised by the ctor)
-  EA::AutoRefCount_s005c_3cb0<cSPSwatch_s005c_3cb0> mPreviewSwatch;               // +0x68
-  EA::AutoRefCount_s005c_3cb0<cSPPaletteCategory_s005c_3cb0> mData;               // +0x6c
-  EA::AutoRefCount_s005c_3cb0<cSPEditorPageControls_s005c_3cb0> mPageControls;    // +0x70
+  EA::AutoRefCount<cSPSwatch_s005c_3cb0> mPreviewSwatch;               // +0x68
+  EA::AutoRefCount<cSPPaletteCategory_s005c_3cb0> mData;               // +0x6c
+  EA::AutoRefCount<cSPEditorPageControls_s005c_3cb0> mPageControls;    // +0x70
   ButtonVec_s005c_3cb0 mPackButtons;                                   // +0x74
   PageUIVecOwner mPageUIs;                                  // +0x88
-  EA::AutoRefCount_s005c_3cb0<cSPPaletteSubCategoryUI_s005c_3cb0> mSubCategoryUI; // +0x9c
+  EA::AutoRefCount<cSPPaletteSubCategoryUI_s005c_3cb0> mSubCategoryUI; // +0x9c
   int mCurrentPageIndex;                                    // +0xa0
   int mFilterSetId;                                         // +0xa4
   int mExpansionPackChunkIndex;                             // +0xa8
@@ -2215,7 +2165,7 @@ void cSPPaletteCategoryUI_s005c_2d30::UpdatePreviewSwatch()
 {
   float alpha1 = 1.0f;
   float alpha2 = 1.0f;
-  EA::AutoRefCount_s005c_2d30<cPropertyList_s005c_2d30> list;
+  EA::AutoRefCount<cPropertyList_s005c_2d30> list;
   if (PropertyManager()->GetPropertyList(mSelectedItemID, kPaintPropertyGroup, list.AsOutParam()) && list) {
     GetPropFloat(list, 0x25e49bb, alpha1);
     GetPropFloat(list, 0x265fb07, alpha2);
@@ -2326,7 +2276,7 @@ bool cSPPaletteCategoryUI_s005c_2d30::HandleMessage(uint32_t messageID, void* me
         for (int j = 0; j < numItems; j++) {
           if (page->GetItem(j) == item) {
             mSelectedItemID = item->mItemID;
-            EA::AutoRefCount_s005c_2d30<cPropertyList_s005c_2d30> list;
+            EA::AutoRefCount<cPropertyList_s005c_2d30> list;
             if (PropertyManager()->GetPropertyList(mSelectedItemID, kPaintPropertyGroup, list.AsOutParam())) {
               if (item->mItemType == 0xbd110a25) {
                 cSPColorRGB color1, color2;
