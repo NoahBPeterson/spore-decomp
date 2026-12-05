@@ -2971,6 +2971,8 @@ struct HashNode {
     void*     mValue;   // +0x04
     HashNode* mNext;    // +0x08
 };
+// Empty-bucket sentinel array of EASTL hashtables (gEmptyBucketArray at 0x0154df28).
+extern HashNode* gEmptyBucketArray_154df28[];    // 0x0154df28
 struct HashIter { HashNode* mNode; void* mBucket; };
 struct HashTable {
     void*      mp00;           // +0x00
@@ -4444,9 +4446,6 @@ done0:
     return 0;
 }
 
-// The empty-bucket sentinel array of EASTL hashtables (gEmptyBucketArray).
-extern HashNode* g_154df28[];    // 0x0154df28
-
 // @ 0x00cd3b60
 TM::TM()
 {
@@ -4463,7 +4462,7 @@ TM::TM()
     self->mTribeToTribeMissionMap.mnElementCount = 0;
     self->mnNextResize = 0;
     self->mTribeToTribeMissionMap.mnBucketCount = 1;
-    self->mTribeToTribeMissionMap.mppBuckets = g_154df28;
+    self->mTribeToTribeMissionMap.mppBuckets = gEmptyBucketArray_154df28;
     g_169b27c = (uint32_t)this;
 }
 
