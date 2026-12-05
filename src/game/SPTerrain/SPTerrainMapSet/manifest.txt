@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPTerrain/SPTerrainMapSet.cpp  ??0cHeightRanges@SP@@QAE@XZ  00f92540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMapSet.cpp  ??0cHeightRanges@SP@@QAE@XZ  00f92540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMapSet.cpp  ?GetHeightRange@cTerrainMapSet@SP@@QAEXHHHHPAM0@Z  00f929c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMapSet.cpp  ?Shutdown@cTerrainMapSet@SP@@QAEXXZ  00f92b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMapSet.cpp  ?RegisterMap@cTerrainMapSet@SP@@QAEXW4tMapType@2@PAVcTerrainMapBase@2@@Z  00f92be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

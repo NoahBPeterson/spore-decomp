@@ -1,18 +1,18 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?DoInsertValue@SpUIntVector@@QAEXPAIABI@Z  004558a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/instantiate.cpp  ??0SkinnerMesh@@QAE@ABU0@@Z  00507c70  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/instantiate.cpp  ?DiscoverCharts@SkinnerMesh@@QAEXXZ  0050a0a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/instantiate.cpp  ??0SkinnerMesh@@QAE@ABU0@@Z  00507c70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/instantiate.cpp  ?DiscoverCharts@SkinnerMesh@@QAEXXZ  0050a0a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?push_back@ChartRowVector@@QAEXABUChartRow@@@Z  0050e410  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?Unique@@YAPAHPAH0@Z  0050e4b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?AddTo2@@YAPAV?$Vector2Template@M$0A@@fpu@math@rw@@PAV1234@PBV1234@@Z  0050e570  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ??0cSPUIStringConfig@@QAE@XZ  00b26d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ??0AppPropsFields@@QAE@XZ  0083cdd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/instantiate.cpp  ?SortDefault@@YAXPAH0@Z  0050f0d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/instantiate.cpp  ?SortDefault@@YAXPAH0@Z  0050f0d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?resize@PairVector@@QAEXI@Z  0050da10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/instantiate.cpp  ?UninitCopy8Destruct@@YAPAUE8@@PAU1@00@Z  004763a0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/instantiate.cpp  ?UninitCopy8Destruct@@YAPAUE8@@PAU1@00@Z  004763a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ??4texture_chart@cMesh@nSPSkinner@@QAEAAU012@ABU012@@Z  0050a9e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/instantiate.cpp  ?DestroySkinnerMesh@@YIXPAUSkinnerMesh@@@Z  00507670  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/instantiate.cpp  ?DestroySkinnerMesh@@YIXPAUSkinnerMesh@@@Z  00507670  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?DoInsertValue@?$AlignedPairVector@UE8@@$03@@QAEXPAUE8@@ABU2@@Z  00476000  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?DoInsertValue@?$FixedPairVector@UP8@@@@QAEXPAUP8@@ABU2@@Z  00478390  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ??4PairVector@@QAEAAU0@ABU0@@Z  0050d750  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/instantiate.cpp  ?AppendMesh@SkinnerMesh@@QAEXABU1@@Z  0050c6c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/instantiate.cpp  ?AppendMesh@SkinnerMesh@@QAEXABU1@@Z  0050c6c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

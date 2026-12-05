@@ -1,14 +1,14 @@
 # source  symbol  va  flags
-../src/game/SPTerrain/SPWeatherManager.cpp  ?Zero3@cJetStreamMap@@QAEXPAMI@Z  00fc2ec0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPWeatherManager.cpp  ?CopyCorners@cJetStreamMap@@QAEXPAI@Z  00fc2ee0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPWeatherManager.cpp  ?WeatherSetBlendIndex@@YIXPAVcWeatherManager@SP@@HI@Z  00fc2f10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPWeatherManager.cpp  ?WeatherSetAmbientLoopbox@@YIXPAVcWeatherManager@SP@@HI@Z  00fc2f30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPWeatherManager.cpp  ?WeatherGetTerraClass@@YIIPAVcWeatherManager@SP@@@Z  00fc2f50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPWeatherManager.cpp  ?Zero3@cJetStreamMap@@QAEXPAMI@Z  00fc2ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPWeatherManager.cpp  ?CopyCorners@cJetStreamMap@@QAEXPAI@Z  00fc2ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPWeatherManager.cpp  ?WeatherSetBlendIndex@@YIXPAVcWeatherManager@SP@@HI@Z  00fc2f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPWeatherManager.cpp  ?WeatherSetAmbientLoopbox@@YIXPAVcWeatherManager@SP@@HI@Z  00fc2f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPWeatherManager.cpp  ?WeatherGetTerraClass@@YIIPAVcWeatherManager@SP@@@Z  00fc2f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ??1cJetStreamMap@@UAE@XZ  00fc30f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?SetValuesPressure@cJetStreamMap@@QAE_NPAVcTerrainMapSet@SP@@II@Z  00fc3150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPWeatherManager.cpp  ?UpdateProperties@cWeatherManager@SP@@QAEXXZ  00fc31f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPWeatherManager.cpp  ?ConstructWeatherManager@@YIPAVcWeatherManager@SP@@PAV12@@Z  00fc6640  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPWeatherManager.cpp  ?Update@cWeatherManager@SP@@QAEXI@Z  00fc7b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPWeatherManager.cpp  ?UpdateProperties@cWeatherManager@SP@@QAEXXZ  00fc31f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPWeatherManager.cpp  ?ConstructWeatherManager@@YIPAVcWeatherManager@SP@@PAV12@@Z  00fc6640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPWeatherManager.cpp  ?Update@cWeatherManager@SP@@QAEXI@Z  00fc7b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?ImageModifierContainsPoint@@YIHPAUImageModifier@@PAXPBM@Z  00ff37c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?SetValues@cJetStreamMap@@QAE_NPAVcTerrainMapSet@SP@@II@Z  00fc3000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPWeatherManager.cpp  ?Shutdown@cWeatherManager@SP@@QAE_NXZ  00fc7950  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPWeatherManager.cpp  ?Shutdown@cWeatherManager@SP@@QAE_NXZ  00fc7950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

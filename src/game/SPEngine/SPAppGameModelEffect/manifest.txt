@@ -1,15 +1,15 @@
 # source  symbol  va  flags
-../src/game/SPEngine/SPAppGameModelEffect.cpp  ?UnknownStore@cRetailEffectParams@@QAEXHPAVIUnknown32@COM@EA@@@Z  007d4620  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppGameModelEffect.cpp  ?SetVisible@cGameModelEffect@@QAEXH@Z  007d4820  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppGameModelEffect.cpp  ?Allocate@VecOut@@QAEPAU1@IPAX@Z  007d48e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppGameModelEffect.cpp  ??1cRetailEffectParams@@QAE@XZ  007d4ae0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppGameModelEffect.cpp  ??0Elem40@@QAE@ABU0@@Z  007d5300  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppGameModelEffect.cpp  ?CopyElem38@@YAPAXPAX0PBX@Z  007d5590  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppGameModelEffect.cpp  ??0cRetailEffectParams@@QAE@XZ  007d55e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppGameModelEffect.cpp  ?AddSplitInstance@cSplitManager@@QAEPAUcSplitInstanceRef@@PAU2@HHH@Z  007d7640  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppGameModelEffect.cpp  ?Unload@cGameModelEffect@@QAEXXZ  007d5dc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppGameModelEffect.cpp  ??0Vec78@@QAE@ABU0@@Z  007d6320  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?UnknownStore@cRetailEffectParams@@QAEXHPAVIUnknown32@COM@EA@@@Z  007d4620  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?SetVisible@cGameModelEffect@@QAEXH@Z  007d4820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?Allocate@VecOut@@QAEPAU1@IPAX@Z  007d48e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ??1cRetailEffectParams@@QAE@XZ  007d4ae0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ??0Elem40@@QAE@ABU0@@Z  007d5300  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?CopyElem38@@YAPAXPAX0PBX@Z  007d5590  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ??0cRetailEffectParams@@QAE@XZ  007d55e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?AddSplitInstance@cSplitManager@@QAEPAUcSplitInstanceRef@@PAU2@HHH@Z  007d7640  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?Unload@cGameModelEffect@@QAEXXZ  007d5dc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ??0Vec78@@QAE@ABU0@@Z  007d6320  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ??0cSplitInstance@@QAE@HABUcSwarmTransform@@H@Z  007d4a40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPAppGameModelEffect.cpp  ?HandleIntParam@cGameModelEffect@@QAE_NHPAXH@Z  007d4b60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppGameModelEffect.cpp  ?CopyBackwardsTransforms@@YAPAUcSplitControllerElem@@PBU1@0PAU1@@Z  007d5520  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppGameModelEffect.cpp  ?HandleNotify@cGameModelEffect@@QAEDHPAX@Z  007d4c60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?HandleIntParam@cGameModelEffect@@QAE_NHPAXH@Z  007d4b60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?CopyBackwardsTransforms@@YAPAUcSplitControllerElem@@PBU1@0PAU1@@Z  007d5520  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?HandleNotify@cGameModelEffect@@QAEDHPAX@Z  007d4c60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

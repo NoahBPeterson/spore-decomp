@@ -1,28 +1,28 @@
 # source  symbol  va  flags
-../src/game/SPEngine/SPJobManager.cpp  ?GetHighestBitPowerOf2@EA@@YAII@Z  0068f450  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?Reset@ClsF4A0@@QAEXXZ  0068f4a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?Acquire@ClsF540@@QAEXXZ  0068f540  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?Release@ClsF540@@QAEXXZ  0068f560  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?Set@ClsF5B0@@QAEXPAUVObj@@@Z  0068f5b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ??0IntrusiveList@@QAE@XZ  0068fa50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?AddRef@cJob@SP@@QAEHXZ  0068f950  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ??0cJobManagerCtorView@@QAE@XZ  00690210  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?Init@cJobManager@SP@@UAE_NIP6AXPAVcJobThread@2@@Z@Z  00690330  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?ThreadRun@cJobManager@SP@@SAHPAX@Z  0068f570  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?GetJobStatus@cJobManagerExt@@QAEXPAVcJobData@SP@@@Z  006900b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ??1cJobManagerDtorView@@QAE@XZ  0068fc60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ??0cJobDataCtorView@@QAE@XZ  0068fbe0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?ScheduleJob@cJobManager@SP@@QAEXAAVcJobData@2@@Z  00690540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?Queue@cJobExt@@QAEXXZ  006909b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?GetHighestBitPowerOf2@EA@@YAII@Z  0068f450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?Reset@ClsF4A0@@QAEXXZ  0068f4a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?Acquire@ClsF540@@QAEXXZ  0068f540  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?Release@ClsF540@@QAEXXZ  0068f560  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?Set@ClsF5B0@@QAEXPAUVObj@@@Z  0068f5b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ??0IntrusiveList@@QAE@XZ  0068fa50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?AddRef@cJob@SP@@QAEHXZ  0068f950  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ??0cJobManagerCtorView@@QAE@XZ  00690210  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?Init@cJobManager@SP@@UAE_NIP6AXPAVcJobThread@2@@Z@Z  00690330  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?ThreadRun@cJobManager@SP@@SAHPAX@Z  0068f570  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?GetJobStatus@cJobManagerExt@@QAEXPAVcJobData@SP@@@Z  006900b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ??1cJobManagerDtorView@@QAE@XZ  0068fc60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ??0cJobDataCtorView@@QAE@XZ  0068fbe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?ScheduleJob@cJobManager@SP@@QAEXAAVcJobData@2@@Z  00690540  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?Queue@cJobExt@@QAEXXZ  006909b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?GetMaxDependentPriority@@YGIPAVcJobData@SP@@@Z  0068ffb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?ContinueJob@cJobExt@@QAEHXZ  0068f970  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?AddDependency@cJob@SP@@QAEXPAV12@@Z  00691380  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?AddWeakDependency@cJob@SP@@QAEXPAV12@@Z  006913c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?InsertJobByPriority@cJobManager@SP@@QAEXAAV?$intrusive_list@VcJobData@SP@@@eastl@@AAVcJobData@2@@Z  0068fff0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?PreShutdown@cJobManager@SP@@UAEXXZ  0068fd40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?Continuation@cJob@SP@@QAE_NP6A_NAAV12@PAX@Z1@Z  0068f9f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?Release@cJob@SP@@QAEHXZ  00690120  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ??0JobThreadInitView@@QAE@XZ  0068f600  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?ContinueJob@cJobExt@@QAEHXZ  0068f970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?AddDependency@cJob@SP@@QAEXPAV12@@Z  00691380  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?AddWeakDependency@cJob@SP@@QAEXPAV12@@Z  006913c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?InsertJobByPriority@cJobManager@SP@@QAEXAAV?$intrusive_list@VcJobData@SP@@@eastl@@AAVcJobData@2@@Z  0068fff0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?PreShutdown@cJobManager@SP@@UAEXXZ  0068fd40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?Continuation@cJob@SP@@QAE_NP6A_NAAV12@PAX@Z1@Z  0068f9f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?Release@cJob@SP@@QAEHXZ  00690120  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ??0JobThreadInitView@@QAE@XZ  0068f600  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?FreeJobUnderLock@cJobManagerExt@@QAEXPAPAVMutex@Thread@EA@@PAVcJobData@SP@@@Z  0068f7c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?DestroyJobThread@cJobManager@SP@@UAEXPAVcJobThread@2@@Z  00692430  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?DestroyJobThread@cJobManager@SP@@UAEXPAVcJobThread@2@@Z  00692430  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?FailJob@cJobManager@SP@@QAEXAAVcJobData@2@@Z  00690f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

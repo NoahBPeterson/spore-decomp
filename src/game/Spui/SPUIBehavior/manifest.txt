@@ -62,7 +62,7 @@
 ../src/game/Spui/SPUIBehavior.cpp  ?OnMessage@WinProcHandlerSubobject@@QAE_NHPAX@Z  007fc4b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?Dispatch@EventDispatchHandler@@QAE_NHPAX@Z  007fc880  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?CreateBehaviorMessage@@YAXPAPAUBehaviorMsg@@I@Z  007fcc40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIBehavior.cpp  ?InitBehaviorEventSerProps@@YAXXZ  012f6e50  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?InitBehaviorEventSerProps@@YAXXZ  012f6e50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?HandleProcessQueue@EventDispatchHandler@@QAE_NHPAX@Z  007fcf00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?GetSerializationInfo@cSPUIBehaviorEventBase@@UAEXAAUSerInfo@UTFWin@EA@@@Z  007fb440  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?RemoveAllPredicates@ActionBaseObj@@QAE_NXZ  007f9d00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

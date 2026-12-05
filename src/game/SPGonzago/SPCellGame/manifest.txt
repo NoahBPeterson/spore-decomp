@@ -1,8 +1,8 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e4ee30@@YAHH@Z  00e4ee30  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPCellGame.cpp  ?SP_sDestroyCell@@YAHH@Z  00e4ef60  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e4f550@@YAXXZ  00e4f550  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e4f660@@YAXH@Z  00e4f660  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e4ee30@@YAHH@Z  00e4ee30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?SP_sDestroyCell@@YAHH@Z  00e4ef60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e4f550@@YAXXZ  00e4f550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e4f660@@YAXH@Z  00e4f660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e51820@@YGXPAM@Z  00e51820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e51870@@YGPAMPAM0@Z  00e51870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e518d0@@YGXPAMH@Z  00e518d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -41,7 +41,7 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?sInitGfx@SP@@YAXXZ  00e5dba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?Format@FmtObj@@QAEXPA_W@Z  00e64390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?insert@VecInsert44@@QAEPAUSoundElem@@PAU2@ABU2@@Z  00e644e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e660e0@@YAXHH@Z  00e660e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e660e0@@YAXHH@Z  00e660e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e67510@@YAXHPAHHHHHD@Z  00e67510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e675f0@@YAXXZ  00e675f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e67610@@YAXH@Z  00e67610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

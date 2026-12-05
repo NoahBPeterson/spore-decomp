@@ -1,16 +1,16 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/manager2.cpp  ?PostAPC@RetailWindowMgr@@QAEXHPAVIRefCount@COM@EA@@@Z  00957d40  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/manager2.cpp  ?ProcessInputMessage@RetailWindowMgr@@QAEXPBUWindowMsg@@@Z  00957d90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/UTFSpore_Win32/manager2.cpp  ?GetFocus@RetailWindowMgr@@QAEPAVIWindowIface@@H@Z  00957db0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/UTFSpore_Win32/manager2.cpp  ?GetCaptureTarget@RetailWindowMgr@@QAEPAVIWindowIface@@H@Z  00957e70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/UTFSpore_Win32/manager2.cpp  ?SetDebugFlag@RetailWindowMgr@@QAEXID@Z  00957ed0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/UTFSpore_Win32/manager2.cpp  ?GetMainWindow@RetailWindowMgr@@QAEPAVIWindowIface@@XZ  00957f50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/UTFSpore_Win32/manager2.cpp  ?UpdateCursor@RetailWindowMgr@@QAEXXZ  00957fa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/UTFSpore_Win32/manager2.cpp  ?SetCanvasCallback@RetailWindowMgr@@QAEXPAVICanvasCallback@UTFWin@EA@@@Z  00957ff0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/UTFSpore_Win32/manager2.cpp  ?InvalidateWindowCursor@RetailWindowMgr@@QAEXPAVRetailWindow@@@Z  009580b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/UTFSpore_Win32/manager2.cpp  ?InvalidateDisplayListOrdering@RetailWindowMgr@@QAEXXZ  00958110  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/UTFSpore_Win32/manager2.cpp  ?DoModal@RetailWindowMgr@@QAEDPAVIWindowIface@@PAVModalCallbackIface@@@Z  00958500  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/UTFSpore_Win32/manager2.cpp  ?InvalidateWindowVisual@RetailWindowMgr@@QAEXPAVRetailWindow@@@Z  00958820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?ProcessInputMessage@RetailWindowMgr@@QAEXPBUWindowMsg@@@Z  00957d90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?GetFocus@RetailWindowMgr@@QAEPAVIWindowIface@@H@Z  00957db0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?GetCaptureTarget@RetailWindowMgr@@QAEPAVIWindowIface@@H@Z  00957e70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?SetDebugFlag@RetailWindowMgr@@QAEXID@Z  00957ed0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?GetMainWindow@RetailWindowMgr@@QAEPAVIWindowIface@@XZ  00957f50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?UpdateCursor@RetailWindowMgr@@QAEXXZ  00957fa0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?SetCanvasCallback@RetailWindowMgr@@QAEXPAVICanvasCallback@UTFWin@EA@@@Z  00957ff0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?InvalidateWindowCursor@RetailWindowMgr@@QAEXPAVRetailWindow@@@Z  009580b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?InvalidateDisplayListOrdering@RetailWindowMgr@@QAEXXZ  00958110  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?DoModal@RetailWindowMgr@@QAEDPAVIWindowIface@@PAVModalCallbackIface@@@Z  00958500  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?InvalidateWindowVisual@RetailWindowMgr@@QAEXPAVRetailWindow@@@Z  00958820  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?InvalidateWindowCachedShade@RetailWindowMgr@@QAEXPAVRetailWindow@@@Z  00958860  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?InvalidateWindowCachedTransforms@RetailWindowMgr@@QAEXPAVRetailWindow@@@Z  009588c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?HitTest@RetailWindowMgr@@QAEPAVRetailWindow@@PAV2@PAUPoint2F@@ABU3@1@Z  00958a70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -23,7 +23,7 @@
 ../src/game/UTFSpore_Win32/manager2.cpp  ?DispatchTree@RetailWindowMgr@@QAE_NPAUWindowMsg@@_N@Z  009592e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?DispatchUp@RetailWindowMgr@@QAE_NPAVRetailWindow@@PAUWindowMsg@@_N@Z  009593d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?InsertRange@MsgList@@QAEXPAUintrusive_list_node@eastl@@UListIter@@1H@Z  009595e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/manager2.cpp  ?SendNotifyMsg@RetailWindowMgr@@QAEXPAVRetailWindow@@PBUWindowMsg@@@Z  0095a0b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?SendNotifyMsg@RetailWindowMgr@@QAEXPAVRetailWindow@@PBUWindowMsg@@@Z  0095a0b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?InsertFront@ModalWindowList@@QAEXPBUModalWindowPair@@@Z  0095a820  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?SetViewportSize@RetailWindowMgr@@QAEXMM@Z  0095a8e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?SendMsg@RetailWindowMgr@@QAE_NPAVIWindowIface@@0PAUWindowMsg@@_N@Z  0095a980  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -34,10 +34,10 @@
 ../src/game/UTFSpore_Win32/manager2.cpp  ??1RetailWindowMgr@@UAE@XZ  0095b8c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?GetMessageMask@@YAII@Z  0095ba70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?SendModifiedMsg@RetailWindowMgr@@QAE_NPAVIWindowIface@@0PAUWindowMsg@@@Z  00958fa0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/manager2.cpp  ?RenderWindow@RetailWindowMgr@@QAEXPAVRetailWindow@@PAVRenderContextImpl@UTFWin@EA@@@Z  0095a510  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?RenderWindow@RetailWindowMgr@@QAEXPAVRetailWindow@@PAVRenderContextImpl@UTFWin@EA@@@Z  0095a510  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?InvalidateWindowCachedRenderState@RetailWindowMgr@@QAEXPAVRetailWindow@@@Z  009580e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?ReleaseCapture@RetailWindowMgr@@QAEXHPAVIWindowIface@@@Z  00957e90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/manager2.cpp  ?SetCursorLocation@RetailWindowMgr@@QAEXPBM@Z  00958070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?SetCursorLocation@RetailWindowMgr@@QAEXPBM@Z  00958070  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?Swap@RenderableListChunk@UTFWin@EA@@QAEXAAU123@@Z  0095ba90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/manager2.cpp  ?DetachWindow@RetailWindowMgr@@QAEXPAVRetailWindow@@@Z  00959e00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/manager2.cpp  ?InvalidateWindowLayout@RetailWindowMgr@@QAEXPAVRetailWindow@@@Z  00959fe0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?DetachWindow@RetailWindowMgr@@QAEXPAVRetailWindow@@@Z  00959e00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?InvalidateWindowLayout@RetailWindowMgr@@QAEXPAVRetailWindow@@@Z  00959fe0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

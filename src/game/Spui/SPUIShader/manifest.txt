@@ -1,25 +1,25 @@
 # source  symbol  va  flags
-../src/game/Spui/SPUIShader.cpp  ?ShaderProxy_CopyFloats@@YIXPAVcSPUIShaderProxy@@HPAMHH@Z  0082e380  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?AppFlagSet@@YA_NXZ  0082e400  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?ShaderProxy_AsInterface@@YIPAXPAVcSPUIShaderProxy@@HH@Z  0082e420  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?RegisterE300@@YAXXZ  0082e470  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?CopyRectGlobal@@YAXPAH@Z  0082e4c0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?RectNotEqual@@YAHPAH0@Z  0082e4f0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?Pop5@Pool5@@QAEPAUChunk@FixedAllocatorBase@Allocator@EA@@HHHHH@Z  0082e520  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?LayerFrameInit@@YIXPAUSPUIShader2D@@HPAVcSPUIShaderProxy@@@Z  0082e550  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?ShaderProxy_SetLayer@@YI_NPAVcSPUIShaderProxy@@HH@Z  0082e670  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?LayerPoolTick@@YIXPAX@Z  0082e6b0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?LayerProcRelease@@YA_NPAVcSPUIShaderProxy@@@Z  0082e6c0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?IsLayerUsed@@YA_NI@Z  0082e700  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?RenderLayer@@YAXPAX@Z  0082e750  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?Pop3@Pool3@@QAEPAUChunk@FixedAllocatorBase@Allocator@EA@@HHH@Z  0082e840  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?Pool_FreeChunk@@YIXPAUPool3@@HPAUChunk@FixedAllocatorBase@Allocator@EA@@I@Z  0082e870  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?ShaderProxy_SetImage@@YIXPAVcSPUIShaderProxy@@HIPAX@Z  0082eb80  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?ShaderProxy_ReleaseRef@@YIHPAVcSPUIShaderProxy@@H@Z  0082eba0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?LayerWinProcCtor@@YIPAULayerIdWinProc@@PAU1@@Z  0082ebd0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?ShaderProxy_CopyFloats@@YIXPAVcSPUIShaderProxy@@HPAMHH@Z  0082e380  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?AppFlagSet@@YA_NXZ  0082e400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?ShaderProxy_AsInterface@@YIPAXPAVcSPUIShaderProxy@@HH@Z  0082e420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?RegisterE300@@YAXXZ  0082e470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?CopyRectGlobal@@YAXPAH@Z  0082e4c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?RectNotEqual@@YAHPAH0@Z  0082e4f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?Pop5@Pool5@@QAEPAUChunk@FixedAllocatorBase@Allocator@EA@@HHHHH@Z  0082e520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?LayerFrameInit@@YIXPAUSPUIShader2D@@HPAVcSPUIShaderProxy@@@Z  0082e550  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?ShaderProxy_SetLayer@@YI_NPAVcSPUIShaderProxy@@HH@Z  0082e670  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?LayerPoolTick@@YIXPAX@Z  0082e6b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?LayerProcRelease@@YA_NPAVcSPUIShaderProxy@@@Z  0082e6c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?IsLayerUsed@@YA_NI@Z  0082e700  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?RenderLayer@@YAXPAX@Z  0082e750  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?Pop3@Pool3@@QAEPAUChunk@FixedAllocatorBase@Allocator@EA@@HHH@Z  0082e840  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?Pool_FreeChunk@@YIXPAUPool3@@HPAUChunk@FixedAllocatorBase@Allocator@EA@@I@Z  0082e870  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?ShaderProxy_SetImage@@YIXPAVcSPUIShaderProxy@@HIPAX@Z  0082eb80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?ShaderProxy_ReleaseRef@@YIHPAVcSPUIShaderProxy@@H@Z  0082eba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?LayerWinProcCtor@@YIPAULayerIdWinProc@@PAU1@@Z  0082ebd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIShader.cpp  ?Cleanup@SPUIShader2D@@QAEXXZ  0082f020  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIShader.cpp  ?Destroy@cSPUIMaterialWinProc@@QAEPAXI@Z  0082f110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIShader.cpp  ?emplace@Vec4vector@@QAEPAUVec4@@PAU2@ABU2@@Z  0082f3a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIShader.cpp  ?GetShaderProxy@@YAPAVcSPUIShaderProxy@@XZ  0082f6e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIShader.cpp  ?AcquireShaderProxy@@YAPAVcSPUIShaderProxy@@XZ  0082f630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIShader.cpp  ?LayerWinProcSetChild@@YI_NPAULayerIdWinProc@@HPAUCallbackObj@@@Z  0082e7a0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?LayerWinProcSetChild@@YI_NPAULayerIdWinProc@@HPAUCallbackObj@@@Z  0082e7a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

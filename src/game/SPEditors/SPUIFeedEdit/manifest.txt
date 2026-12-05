@@ -1,47 +1,47 @@
 # source  symbol  va  flags
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?GetEventMask@cSPUIFeedEditAssetView@SP@@UBEIXZ  0065c6f0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?FindChar@@YAXPB_W00@Z  0065c730  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?UpdateStrings@cSPUIFeedEdit@@QAEXXZ  0065cb90  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_0065cdc0@@YAPAUAssetInfo@@PAU1@00@Z  0065cdc0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_0065ce10@@YAPAUAssetInfo@@PAU1@00@Z  0065ce10  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?ClearAsset@cSPUIFeedEditAssetView@SP@@QAEXXZ  0065d050  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?ReloadCallback@@YAXPAUcSPUIFeedEditAssetView_s0065_d050@@PAX_N@Z  0065d110  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_0065d490@cSPUIFeedEdit_s0065_d050@@QAEXXZ  0065d490  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?SetPage@cSPUIFeedEdit_s0065_d050@@QAE_NI@Z  0065d4e0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?Shutdown@cSPUIFeedEditAssetView@SP@@UAEXXZ  0065d810  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ??1FeedEditObj@@QAE@XZ  0065d860  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?UnloadLayout@cSPUIFeedEdit@SP@@QAEXXZ  0065e0a0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?push_back@AssetVec@@QAEXXZ  0065e6d0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?Handler@CallbackObj@@QAEXHH@Z  0065ef10  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?Init@cSPUIFeedEdit@SP@@QAEXPAVIWindow@UTFWin@EA@@@Z  0065f700  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed29b0@@YAPAHPAH00@Z  00ed29b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed4930@@YAXXZ  00ed4930  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?GetEventMask@cSPUIFeedEditAssetView@SP@@UBEIXZ  0065c6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?FindChar@@YAXPB_W00@Z  0065c730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?UpdateStrings@cSPUIFeedEdit@@QAEXXZ  0065cb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_0065cdc0@@YAPAUAssetInfo@@PAU1@00@Z  0065cdc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_0065ce10@@YAPAUAssetInfo@@PAU1@00@Z  0065ce10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?ClearAsset@cSPUIFeedEditAssetView@SP@@QAEXXZ  0065d050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?ReloadCallback@@YAXPAUcSPUIFeedEditAssetView_s0065_d050@@PAX_N@Z  0065d110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_0065d490@cSPUIFeedEdit_s0065_d050@@QAEXXZ  0065d490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?SetPage@cSPUIFeedEdit_s0065_d050@@QAE_NI@Z  0065d4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?Shutdown@cSPUIFeedEditAssetView@SP@@UAEXXZ  0065d810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ??1FeedEditObj@@QAE@XZ  0065d860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?UnloadLayout@cSPUIFeedEdit@SP@@QAEXXZ  0065e0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?push_back@AssetVec@@QAEXXZ  0065e6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?Handler@CallbackObj@@QAEXHH@Z  0065ef10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?Init@cSPUIFeedEdit@SP@@QAEXPAVIWindow@UTFWin@EA@@@Z  0065f700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed29b0@@YAPAHPAH00@Z  00ed29b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed4930@@YAXXZ  00ed4930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed57e0@@YIXPAXHPAI@Z  00ed57e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed5890@@YIXPAXHI@Z  00ed5890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed5910@@YIXPAX@Z  00ed5910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed63a0@@YIXPAX@Z  00ed63a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?Dispatch@PanelCallout@@QAEXII@Z  00ed74f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ??4AssetInfo@@QAEAAU0@ABU0@@Z  0065cd70  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?SelectionChanged@Panel_s00ed_6720@@QAEXH@Z  00ed7490  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?InitLayout@cSPUIFeedEdit_s0065_ea00@@QAEXXZ  0065f4d0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?Shutdown@cSPUIFeedEdit@@QAEXXZ  0065ca10  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj4f90@@QAE_NHH@Z  00ed4f90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj4b70@@QAEXXZ  00ed4b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj5190@@QAE_NH@Z  00ed5190  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj5400@@QAEXH@Z  00ed5400  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj5330@@QAE_NH@Z  00ed5330  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj54b0@@QAEXH@Z  00ed54b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?Panel_Match@@YG_NHHH@Z  00ed5580  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj5220@@QAEPAXXZ  00ed5220  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj49a0@@QAEXXZ  00ed49a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj5640@@QAEXXZ  00ed5640  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?Dispatch@PanelCallout@@QAEXII@Z  00ed74f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ??4AssetInfo@@QAEAAU0@ABU0@@Z  0065cd70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?SelectionChanged@Panel_s00ed_6720@@QAEXH@Z  00ed7490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?InitLayout@cSPUIFeedEdit_s0065_ea00@@QAEXXZ  0065f4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?Shutdown@cSPUIFeedEdit@@QAEXXZ  0065ca10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj4f90@@QAE_NHH@Z  00ed4f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj4b70@@QAEXXZ  00ed4b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj5190@@QAE_NH@Z  00ed5190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj5400@@QAEXH@Z  00ed5400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj5330@@QAE_NH@Z  00ed5330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj54b0@@QAEXH@Z  00ed54b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?Panel_Match@@YG_NHHH@Z  00ed5580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj5220@@QAEPAXXZ  00ed5220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj49a0@@QAEXXZ  00ed49a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj5640@@QAEXXZ  00ed5640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj5020@@QAEDPAX0000@Z  00ed5020  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?LoadLayout@cSPUIFeedEdit_s0065_df30@@QAEXXZ  0065e8d0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj4e30@@QAEHXZ  00ed4e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?erase@VecUFO@@QAEPAUUFOCollisionEffectInfo@@PAU2@0@Z  0065ded0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_0065c790@CtorObj@@QAEPAU1@PAX00@Z  0065c790  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj4c70@@QAEXD@Z  00ed4c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?GetThumbnailBackdrop@cSPUIFeedEditAssetView@@QBE?AVKey@ResourceMan@EA@@I@Z  0065c490  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?GetAssetIndex@cSPUIFeedEdit@@QAEI_K@Z  0065ccd0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?DoMessage@cSPUIFeedEditAssetView@SP@@UAE_NPAVIWindow@UTFWin@EA@@ABVMessage@45@@Z  0065cec0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?OnTick@cSPUIFeedEditAssetView@SP@@QAE_NPAVIWindow@UTFWin@EA@@@Z  0065c9a0  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?LoadLayout@cSPUIFeedEdit_s0065_df30@@QAEXXZ  0065e8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj4e30@@QAEHXZ  00ed4e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?erase@VecUFO@@QAEPAUUFOCollisionEffectInfo@@PAU2@0@Z  0065ded0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_0065c790@CtorObj@@QAEPAU1@PAX00@Z  0065c790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj4c70@@QAEXD@Z  00ed4c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?GetThumbnailBackdrop@cSPUIFeedEditAssetView@@QBE?AVKey@ResourceMan@EA@@I@Z  0065c490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?GetAssetIndex@cSPUIFeedEdit@@QAEI_K@Z  0065ccd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?DoMessage@cSPUIFeedEditAssetView@SP@@UAE_NPAVIWindow@UTFWin@EA@@ABVMessage@45@@Z  0065cec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?OnTick@cSPUIFeedEditAssetView@SP@@QAE_NPAVIWindow@UTFWin@EA@@@Z  0065c9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

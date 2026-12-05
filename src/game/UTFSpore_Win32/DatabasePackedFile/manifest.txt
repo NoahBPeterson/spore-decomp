@@ -1,6 +1,6 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?Init@DatabasePackedFile@ResourceMan@EA@@UAE_NXZ  006bbdd0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?LockOrUnlock@MutexOwner@@QAEX_N@Z  006bbe50  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?Init@DatabasePackedFile@ResourceMan@EA@@UAE_NXZ  006bbdd0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?LockOrUnlock@MutexOwner@@QAEX_N@Z  006bbe50  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?AsInterface@DatabasePackedFile@ResourceMan@EA@@UAEPAXW4InterfaceId@COM@3@@Z  008d81a0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?Lock@DatabasePackedFile@ResourceMan@EA@@UAEX_N@Z  008d81d0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?CreateRecord@DatabasePackedFile@ResourceMan@EA@@UAEPAVPFRecordBase@23@HIIABVKey@23@@Z  008d8200  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

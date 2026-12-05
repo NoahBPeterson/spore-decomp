@@ -1,11 +1,11 @@
 # source  symbol  va  flags
-../src/game/SPEditors/_at_005e0000.cpp  ??0cSPRolloverModelData@SP@@QAE@ABUKey@1@0III@Z  005e0370  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/_at_005e0000.cpp  ??1cSPRolloverModelData@SP@@UAE@XZ  005e0440  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/_at_005e0000.cpp  ??0VerbTray@@QAE@XZ  005e0cf0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/_at_005e0000.cpp  ??1VehicleTray@@QAE@XZ  005e0d80  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_005e0000.cpp  ?Shutdown@CShut@@QAEXXZ  005e0e50  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/_at_005e0000.cpp  ?Update@VehicleTray@@UAEXI@Z  005e0e80  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_005e0000.cpp  ?SetIcon@cSPEditorVerbIcon_s005e_16c0@SP@@QAEXPAVIWindow_s005e_16c0@UTFWin@EA@@UKey_s005e_16c0@ResourceMan@5@HH@Z  005e1b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_005e0000.cpp  ??0cSPRolloverModelData@SP@@QAE@ABUKey@1@0III@Z  005e0370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005e0000.cpp  ??1cSPRolloverModelData@SP@@UAE@XZ  005e0440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005e0000.cpp  ??0VerbTray@@QAE@XZ  005e0cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005e0000.cpp  ??1VehicleTray@@QAE@XZ  005e0d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005e0000.cpp  ?Shutdown@CShut@@QAEXXZ  005e0e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005e0000.cpp  ?Update@VehicleTray@@UAEXI@Z  005e0e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005e0000.cpp  ?SetIcon@cSPEditorVerbIcon_s005e_16c0@SP@@QAEXPAVIWindow_s005e_16c0@UTFWin@EA@@UKey_s005e_16c0@ResourceMan@5@HH@Z  005e1b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005e0000.cpp  ?FloatToInt@SP@@YAHM@Z  005e4d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005e0000.cpp  ?SetIndex@cIconVerbHelper@SP@@QAEXH@Z  005e4d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005e0000.cpp  ?GetIconDescription@cSPEditorVerbIconData_s005e_5d40@SP@@QAE?AVwstring_s005e_5d40@eastl@@XZ  005e5d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -7,15 +7,15 @@
 ../src/game/SPGonzago/SPCivilization.cpp  ?SetState@cCivilization_s00be_eb70@SP@@QAEXHH@Z  00bef800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?RestartTimer378@cCivilization_s00be_eb70@SP@@QAEXXZ  00bef830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?RestartTimer3c8@cCivilization_s00be_eb70@SP@@QAEXXZ  00bef850  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCivilization.cpp  ?IsBelowTopState@cCivilization_s00be_eb70@SP@@QAE_NXZ  00bef7e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPCivilization.cpp  ?IsTimer108Elapsed@cCivilization_s00be_eb70@SP@@QAE_NXZ  00bef8a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?IsBelowTopState@cCivilization_s00be_eb70@SP@@QAE_NXZ  00bef7e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?IsTimer108Elapsed@cCivilization_s00be_eb70@SP@@QAE_NXZ  00bef8a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?GetFlag484@cCivilization_s00be_eb70@SP@@QAEEH@Z  00bef970  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCivilization.cpp  ?GetSpeciesProfile@cCivilization_s00be_eb70@SP@@QAEPAXXZ  00bef950  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf0be0@cCivilization@@QAEXPAX@Z  00bf0be0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf0cf0@cCivilization@@QAEHHHH@Z  00bf0cf0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf0db0@cCivilization@@QAE_NPAX@Z  00bf0db0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf0f10@cCivilization@@QAEHXZ  00bf0f10  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf0c60@cCivilization@@QBEHHHH_N@Z  00bf0c60  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPCivilization.cpp  ?cGameData_func3Ch@cCivilization_s00bf_78d0@@UAEDH@Z  00bf8140  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf8170@cCivilization_s00bf_78d0@@QAEXHDHD@Z  00bf8170  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPCivilization.cpp  ?RaiseLevel@cCivilization_s00be_eb70@SP@@QAEXH@Z  00bef770  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?GetSpeciesProfile@cCivilization_s00be_eb70@SP@@QAEPAXXZ  00bef950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf0be0@cCivilization@@QAEXPAX@Z  00bf0be0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf0cf0@cCivilization@@QAEHHHH@Z  00bf0cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf0db0@cCivilization@@QAE_NPAX@Z  00bf0db0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf0f10@cCivilization@@QAEHXZ  00bf0f10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf0c60@cCivilization@@QBEHHHH_N@Z  00bf0c60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?cGameData_func3Ch@cCivilization_s00bf_78d0@@UAEDH@Z  00bf8140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf8170@cCivilization_s00bf_78d0@@QAEXHDHD@Z  00bf8170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?RaiseLevel@cCivilization_s00be_eb70@SP@@QAEXH@Z  00bef770  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

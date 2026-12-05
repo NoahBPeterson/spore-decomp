@@ -4,10 +4,10 @@
 ../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ??YJobDequeIter@@QAEAAU0@H@Z  009964c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ??1XHTMLFrameSet@@QAE@XZ  009968a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?DeletingDestructor@XHTMLFrameSet@@QAEPAXE@Z  00996a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?LoadRequestCallback@XHTMLFrameSet@@QAEXPAUResourceJobInfo@@@Z  009972a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?GetJobInfo@XHTMLFrameSet@@QAEPAVWinXHTML@UTFWinExtras@EA@@IPA_N@Z  00997210  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?LoadRequestCallback@XHTMLFrameSet@@QAEXPAUResourceJobInfo@@@Z  009972a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?GetJobInfo@XHTMLFrameSet@@QAEPAVWinXHTML@UTFWinExtras@EA@@IPA_N@Z  00997210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?GetFrame@XHTMLFrameSet@@QAEPAVWinXHTML@UTFWinExtras@EA@@PB_W@Z  00996d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?Reset@XHTMLFrameSet@@QAE_NXZ  00997140  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?Reset@XHTMLFrameSet@@QAE_NXZ  00997140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?DoInit@JobDeque@@QAEXI@Z  009966b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?DoInsertValue@FrameMapVector@@QAEXPAUFrameMapEntry@@0@Z  00996bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?ReplaceWithXHTML@XHTMLFrameSet@@QAEPAUWindowOps@@PAU2@@Z  009973e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?ReplaceWithXHTML@XHTMLFrameSet@@QAEPAUWindowOps@@PAU2@@Z  009973e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

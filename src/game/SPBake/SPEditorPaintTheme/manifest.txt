@@ -4,17 +4,17 @@
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?Clear@cSPEditorPaintThemeRetail@SP@@QAEXXZ  004b2710  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?Shutdown@cSPEditorPaintThemeRetail@SP@@QAEXXZ  004b27c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?Apply@cSPEditorPaintThemeRetail@SP@@QAEXPAVcSPEditorBlock@2@PAVcPropertyList@2@@Z  004b3190  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorPaintTheme.cpp  ?AddBlock@cSPEditorPaintThemeRetail@SP@@QAEXPAVcSPEditorBlock@2@@Z  004b3c20  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?AddBlock@cSPEditorPaintThemeRetail@SP@@QAEXPAVcSPEditorBlock@2@@Z  004b3c20  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?Release@RefCountedHandle@@QAEXXZ  004b4f70  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?Reset@PaintRbTreeBase@@QAEXXZ  004b5030  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorPaintTheme.cpp  ??0?$RbTree@UColorKey16@@U1@U?$less@UColorKey16@@@eastl@@U?$UseSelf@UColorKey16@@@PaintEastl@@@PaintEastl@@QAE@ABUNodeAlloc@1@@Z  004b5980  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/SPEditorPaintTheme.cpp  ?reset@?$RbTree@UColorKey16@@U1@U?$less@UColorKey16@@@eastl@@U?$UseSelf@UColorKey16@@@PaintEastl@@@PaintEastl@@QAEXXZ  004b5a20  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/SPEditorPaintTheme.cpp  ?DoNuke@?$RbTree@IU?$pair@$$CBIUNukeMapped@@@eastl@@U?$less@I@2@U?$UseFirst@U?$pair@$$CBIUNukeMapped@@@eastl@@@PaintEastl@@@PaintEastl@@QAEXPAU?$rbtree_node@U?$pair@$$CBIUNukeMapped@@@eastl@@@eastl@@@Z  004b5a60  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/SPEditorPaintTheme.cpp  ?lower_bound@?$RbTree@IU?$pair@$$CBIUMapped0@@@eastl@@U?$less@I@2@U?$UseFirst@U?$pair@$$CBIUMapped0@@@eastl@@@PaintEastl@@@PaintEastl@@QAE?AU?$RbTreeIterator@U?$pair@$$CBIUMapped0@@@eastl@@@2@ABI@Z  004b5e90  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/SPEditorPaintTheme.cpp  ?DestroyRange@DeletablePtrRange@@QAEXPAUDeletablePtr@@0@Z  004b5fb0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ??0?$RbTree@UColorKey16@@U1@U?$less@UColorKey16@@@eastl@@U?$UseSelf@UColorKey16@@@PaintEastl@@@PaintEastl@@QAE@ABUNodeAlloc@1@@Z  004b5980  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?reset@?$RbTree@UColorKey16@@U1@U?$less@UColorKey16@@@eastl@@U?$UseSelf@UColorKey16@@@PaintEastl@@@PaintEastl@@QAEXXZ  004b5a20  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?DoNuke@?$RbTree@IU?$pair@$$CBIUNukeMapped@@@eastl@@U?$less@I@2@U?$UseFirst@U?$pair@$$CBIUNukeMapped@@@eastl@@@PaintEastl@@@PaintEastl@@QAEXPAU?$rbtree_node@U?$pair@$$CBIUNukeMapped@@@eastl@@@eastl@@@Z  004b5a60  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?lower_bound@?$RbTree@IU?$pair@$$CBIUMapped0@@@eastl@@U?$less@I@2@U?$UseFirst@U?$pair@$$CBIUMapped0@@@eastl@@@PaintEastl@@@PaintEastl@@QAE?AU?$RbTreeIterator@U?$pair@$$CBIUMapped0@@@eastl@@@2@ABI@Z  004b5e90  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?DestroyRange@DeletablePtrRange@@QAEXPAUDeletablePtr@@0@Z  004b5fb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?GetValidity@EditorResourceValidity@@QAEPAUEditorValidityBits@@PAU2@_N@Z  004babe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorPaintTheme.cpp  ?IsSkinPaintType@cSPEditorPaintTheme@SP@@SA_NI@Z  004bbe90  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/SPEditorPaintTheme.cpp  ?IsRegionPaintType@cSPEditorPaintTheme@SP@@SA_NI@Z  004bbed0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?IsSkinPaintType@cSPEditorPaintTheme@SP@@SA_NI@Z  004bbe90  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?IsRegionPaintType@cSPEditorPaintTheme@SP@@SA_NI@Z  004bbed0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?FindByColor@PaintRbTreeOps@@QAEPAUPaintRbIter@@PAU2@PBUColorKey@@@Z  004b5210  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?PushBack@PaintMapVector@@QAEXPAUPaintRegionMap@@@Z  004b4fa0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ??0cSPEditorPaintThemeRetail@SP@@QAE@XZ  004b24c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
@@ -25,4 +25,4 @@
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?SetRegionColor@cSPEditorPaintThemeRetail@SP@@QAEXUcSPColorRGB@@I@Z  004b3c70  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?GenerateSkinPaintFromRegionPaint@cSPEditorPaintThemeRetail@SP@@QAEXPAVcSPEditorModel@2@@Z  004b3e10  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?FindOrInsertColor@PaintRbTreeOps@@QAEPAMPBUColorKey@@@Z  004b5370  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorPaintTheme.cpp  ?DoInsertValue@?$VectorImpl@UPaintRecord11c@@USpVectorAlloc@PaintEastl@@@PaintEastl@@QAEXPAUPaintRecord11c@@ABU3@@Z  004b5690  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?DoInsertValue@?$VectorImpl@UPaintRecord11c@@USpVectorAlloc@PaintEastl@@@PaintEastl@@QAEXPAUPaintRecord11c@@ABU3@@Z  004b5690  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

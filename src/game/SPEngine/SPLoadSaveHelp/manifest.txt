@@ -29,31 +29,31 @@
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?ParseVector3@@YAXPAPBDPAM@Z  006930f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?ParseVector4@@YAXPAPBDPAM@Z  00693120  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?ParseColorRGB@@YAXPAPBDPAI@Z  00693150  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _SortHeapSift  00693280  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _SortHeapPop  00693320  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _SortHeapMake  00693b90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _SortHeapLoop  00693c10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _ReadCStringIO  00693c70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _SortHeapSift  00693280  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _SortHeapPop  00693320  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _SortHeapMake  00693b90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _SortHeapLoop  00693c10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _ReadCStringIO  00693c70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ??0C3ObjA@@QAE@PAUIC3Target@@PAX11@Z  00693cd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ??0C3ObjB@@QAE@PAUIC3Target@@PAX11@Z  00693d60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  @DestroyObjPairStrings@4  00693dd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  ?copyAssign@Obj@@QAEPAU1@ABU1@@Z  006941c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _SortPartial  00694270  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _CopyNarrowStringBuf  00694bf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _DestroyObj60Range  00694e00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatUInt64  00694ec0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatUInt32  00694ee0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatInt32  00694f00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatInt16  00694f20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatUInt16  00694f40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatInt8  00694f60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatUInt8  00694f80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatBool8  00694fa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatFloat  00694fc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatVector2  00694fe0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatVector3  00695010  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatVector4  00695040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatColorRGB  00695080  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  @DestroyObjPairStrings@4  00693dd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  ?copyAssign@Obj@@QAEPAU1@ABU1@@Z  006941c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _SortPartial  00694270  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _CopyNarrowStringBuf  00694bf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _DestroyObj60Range  00694e00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatUInt64  00694ec0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatUInt32  00694ee0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatInt32  00694f00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatInt16  00694f20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatUInt16  00694f40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatInt8  00694f60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatUInt8  00694f80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatBool8  00694fa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatFloat  00694fc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatVector2  00694fe0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatVector3  00695010  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatVector4  00695040  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  _FormatColorRGB  00695080  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?Execute@VarListSerializer@@QAEHPAUFieldReport@@@Z  00695770  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?run@Sorter@@QAEPAXPAD@Z  00695450  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?SortRecords_B@@YAXPAUSortRec@@0@Z  00692d20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

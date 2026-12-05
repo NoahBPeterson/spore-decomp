@@ -7,11 +7,11 @@
 ../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?GetEventFlags@cSPUIRolloverCityFlags@@QAEIXZ  00e2a6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?HideRelationshipRollover@cSPUIRolloverRelationship@@QAEXXZ  00e2a6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?read_properties@cSPUIRolloverCivCityHall@@QAEXXZ  00e2acc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?Initialize@cSPUIRolloverCivCityVehicle_s00e2_b9d0@civroll@@QAE_NXZ  00e2c1e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?Initialize@cSPUIRolloverCivCityVehicle_s00e2_b9d0@civroll@@QAE_NXZ  00e2c1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?Dispose@CursorAttachment@UI@@QAEXXZ  00e2a5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?Index@cStringVec@civroll@@QAEXI@Z  00e2ca70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ??1cSPUIRolloverCivRelationship_s00e2_b9d0@civroll@@QAE@XZ  00e2c4f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?Index@cStringVec@civroll@@QAEXI@Z  00e2ca70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ??1cSPUIRolloverCivRelationship_s00e2_b9d0@civroll@@QAE@XZ  00e2c4f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?Erase@cStringVec@civroll@@QAEPAUcString_s00e2_b9d0@@PAU3@0@Z  00e2c290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?RelationshipMakeHeap@@YAXPAI0URelMap@@@Z  00e2d300  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?RelationshipMakeHeap@@YAXPAI0URelMap@@@Z  00e2d300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?CountRolloverRows@@YAHPAVcSPUIPropertyLayout_s00e2_9c80@@@Z  00e2a760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?RelationshipSortHeap@@YAXPAI0URelMap_00e2d360@@@Z  00e2d360  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?RelationshipSortHeap@@YAXPAI0URelMap_00e2d360@@@Z  00e2d360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

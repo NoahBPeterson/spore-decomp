@@ -7,7 +7,7 @@
 ../src/game/SPEditors/SPUIFeedList.cpp  ?FUN_00662a90@FeedList@@QAEXPAX@Z  00662a90  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedList.cpp  ?FUN_00662ad0@FeedList@@QAEXXZ  00662ad0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedList.cpp  ?FUN_00662c10@FeedList@@QAEXPAX@Z  00662c10  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPUIFeedList.cpp  ?FUN_00663680@@YAXPADHD@Z  00663680  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEditors/SPUIFeedList.cpp  ?FUN_00663680@@YAXPADHD@Z  00663680  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedList.cpp  ?FUN_00662a40@FeedList@@QAEPAXH@Z  00662a40  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedList.cpp  ?ReloadCallback@cSPUIFeedList@@QAEXPAXHH0@Z  00663860  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPUIFeedList.cpp  ?Msg@cSPUIFeedListHandler@@QAEDIPAH@Z  00663a90  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEditors/SPUIFeedList.cpp  ?Msg@cSPUIFeedListHandler@@QAEDIPAH@Z  00663a90  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

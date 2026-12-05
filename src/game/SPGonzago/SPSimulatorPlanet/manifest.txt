@@ -1,9 +1,9 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff5930@@YAHPAX@Z  00ff5930  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff5b30@@YGXPAX@Z  00ff5b30  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff5b50@@YAXXZ  00ff5b50  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff5ba0@@YAXPAH0@Z  00ff5ba0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff5be0@@YAXPAH0@Z  00ff5be0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff5930@@YAHPAX@Z  00ff5930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff5b30@@YGXPAX@Z  00ff5b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff5b50@@YAXXZ  00ff5b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff5ba0@@YAXPAH0@Z  00ff5ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff5be0@@YAXPAH0@Z  00ff5be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?ShowUFOForTransition@cSPSimPlanetHighLOD_s00ff_5d20@@QAEXXZ  00ff60d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff6190@cSPSimPlanetHighLOD_s00ff_5d20@@QAEXXZ  00ff6190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff6200@cSPSimPlanetHighLOD_s00ff_5d20@@QAEXXZ  00ff6200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -14,12 +14,12 @@
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff6450@cSPSimPlanetHighLOD_s00ff_5d20@@QAEXPAUVec3@@@Z  00ff6450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff6520@cSPSimPlanetHighLOD_s00ff_5d20@@QAEXPAXM@Z  00ff6520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff69c0@@YAXPAI0@Z  00ff69c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?Func_00ff74f0@cSPSimPlanetHighLOD_s00ff_6a50@@QAEXXZ  00ff74f0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?Func_00ff74f0@cSPSimPlanetHighLOD_s00ff_6a50@@QAEXXZ  00ff74f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ffab60@SP@@YAXXZ  00ffab60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ffb180@cSPSimPlanetHighLOD_s00ff_b180@@QAEXXZ  00ffb180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorPlanet.cpp  ??1cSPSimPlanetHighLOD_s00ff_8460@@QAE@XZ  00ff8780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff9070@@YAXXZ  00ff9070  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ??1cSPSimPlanetHighLOD_s00ff_8460@@QAE@XZ  00ff8780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff9070@@YAXXZ  00ff9070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff6a00@@YAXPAI0@Z  00ff6a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff84f0@@YAXHH@Z  00ff84f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?Write@cSPSimPlanetHighLOD@@QAE_NPAUIStream@@@Z  00ff5a90  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ffa690@SP@@YAXXZ  00ffa690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?Write@cSPSimPlanetHighLOD@@QAE_NPAUIStream@@@Z  00ff5a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ffa690@SP@@YAXXZ  00ffa690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

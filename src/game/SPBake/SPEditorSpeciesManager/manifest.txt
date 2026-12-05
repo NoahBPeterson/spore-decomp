@@ -14,11 +14,11 @@
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?LockVertexRange@@YAHIPAUVertexRange@@@Z  004cdd70  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ??0fixed_hashtable_allocator_s004c_d1b0@eastl@@QAE@ABV01@@Z  004cde10  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?DoInsertValue@?$vector_s004c_d1b0@URec38@eastl@@@eastl@@QAEXPAURec38@2@ABU32@@Z  004cde80  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorSpeciesManager.cpp  ?DoAllocateNode@Hashtable@@QAEPAUHashNode_s004c_e770@@ABUHashValue@@@Z  004ce770  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPBake/SPEditorSpeciesManager.cpp  ?DoAllocateBuckets@Hashtable@@QAEPAPAUHashNode_s004c_e770@@I@Z  004ce7e0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPBake/SPEditorSpeciesManager.cpp  ?allocate@FixedPool@@QAEPAXXZ  004ce850  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPBake/SPEditorSpeciesManager.cpp  ?DoRehash@Hashtable@@QAEXI@Z  004ce8b0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPBake/SPEditorSpeciesManager.cpp  ??0FixedVectorPtr4@@QAE@XZ  004ce9d0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?DoAllocateNode@Hashtable@@QAEPAUHashNode_s004c_e770@@ABUHashValue@@@Z  004ce770  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?DoAllocateBuckets@Hashtable@@QAEPAPAUHashNode_s004c_e770@@I@Z  004ce7e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?allocate@FixedPool@@QAEPAXXZ  004ce850  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?DoRehash@Hashtable@@QAEXI@Z  004ce8b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ??0FixedVectorPtr4@@QAE@XZ  004ce9d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?DoInsertValues@?$vector_s004c_f770@UVec4_s004c_f770@eastl@@@eastl@@QAEXPAUVec4_s004c_f770@2@IABU32@@Z  004cfc00  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?DoInsertValues@fixed_word_vector@eastl@@QAEXPAUWord32@2@IABU32@@Z  004d0080  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?DoFreeNodes@hashtable_s004c_f770@eastl@@QAEXPAPAUHashNode_s004c_f770@2@I@Z  004d0430  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
@@ -56,10 +56,10 @@
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?Destroy@PaintSystem@@QAEXXZ  004db3e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?Init@Connector@@QAEXPAXHHI@Z  004db620  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?Description@cSpeciesCheat@SP@@UBEPBDW4tHelpType@ArgScript@EA@@@Z  004db6b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetVersion@cPlantSummarizer@SP@@UBEIXZ  004dc730  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetResType@cPlantSummarizer@SP@@UBEII@Z  004dc740  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetVersion@cSpeciesSummarizer@SP@@UBEIXZ  004dc920  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetResType@cSpeciesSummarizer@SP@@UBEII@Z  004dc930  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetVersion@cPlantSummarizer@SP@@UBEIXZ  004dc730  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetResType@cPlantSummarizer@SP@@UBEII@Z  004dc740  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetVersion@cSpeciesSummarizer@SP@@UBEIXZ  004dc920  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetResType@cSpeciesSummarizer@SP@@UBEII@Z  004dc930  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?RandomInRange@SP@@YAMABUVector2_s004d_f2d0@@@Z  004df2d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?SetAvatarSpecies@cSPEditorSpeciesManager_s004d_f2d0@SP@@QAEXABVKey@ResourceMan@EA@@@Z  004df310  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?SetAvatarProfile@cSPEditorSpeciesManager_s004d_f2d0@SP@@QAEXPAUcSpeciesProfile_s004d_f2d0@2@@Z  004df3e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
@@ -85,7 +85,7 @@
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?erase@?$vector_s004c_d1b0@UElem34@eastl@@@eastl@@QAEPAUElem34@2@PAU32@0@Z  004ce110  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?erase@?$vector_s004c_d1b0@UVec4@eastl@@@eastl@@QAEPAUVec4@2@PAU32@0@Z  004ce200  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?erase@?$vector_s004c_d1b0@UWord32@eastl@@@eastl@@QAEPAUWord32@2@PAU32@0@Z  004ce270  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorSpeciesManager.cpp  ?DoInsertValues@VectorPtr@vp_e770@@QAEXPAPAXIABQAX@Z  004cea40  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?DoInsertValues@VectorPtr@vp_e770@@QAEXPAPAXIABQAX@Z  004cea40  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ??1?$vector_s004c_d1b0@UElem34@eastl@@@eastl@@QAE@XZ  004cd530  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ??$DoAssignFromIterator@PBUWord32@eastl@@@?$vector_s004c_f770@UWord32@eastl@@@eastl@@QAEXPBUWord32@1@0Urandom_access_iterator_tag@1@@Z  004d04f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ??$DoAssignFromIterator@PBE@?$vector_s004d_06e0@E@eastl@@QAEXPBE0Urandom_access_iterator_tag@1@@Z  004d06e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

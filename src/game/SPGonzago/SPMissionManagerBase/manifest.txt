@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPMissionManagerBase.cpp  ?NotifyTicker@cColorSet@@QAEXXZ  00b6f4c0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPMissionManagerBase.cpp  ?NotifyTicker@cColorSet@@QAEXXZ  00b6f4c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManagerBase.cpp  ?FUN_00b6f4f0@@YAPAUARCObj@@PAU1@00PAPAUIRefLite@@@Z  00b6f4f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManagerBase.cpp  ?FUN_00b6f550@@YA_NIPAPAUIRefLite@@@Z  00b6f550  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManagerBase.cpp  ?RefreshCards@MissionMgr@@QAEXXZ  00b6f760  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

@@ -16,25 +16,25 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?GetSupportedTypes@cParameterResourceFactory@SP@@QAEIPAII@Z  00558e70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?IsValid@cParameterResourceFactory@SP@@QAE_NII@Z  00558eb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?CreateResource@cParameterResourceFactory@SP@@QAE_NPAUIPFRecord@@AAPAUResourceObject@2@HI@Z  00558ef0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ?Init@cSPObjectTemplateDB_s0055_98b0@SP@@QAE_NXZ  005598b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ?GetParamId@cCityMusicSummarizer@Audio@SP@@QAEII@Z  0055a550  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ?GetParamType@cCityMusicSummarizer@Audio@SP@@QAEII@Z  0055a9d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ?Description@cFunctionalTestCheat_s0055_beb0@SP@@QAEPBDH@Z  0055beb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ?IsEnabled@cFunctionalTestCheat_s0055_beb0@SP@@QAE_NXZ  0055bee0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ??0cResFinal_s0055_beb0@@QAE@XZ  0055bf10  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ??0cSummarizerFinal_s0055_beb0@@QAE@XZ  0055bf50  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ?Shutdown@cSPObjectTemplateDB_s0055_beb0@SP@@QAE_NXZ  0055bfb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ?RandomizeFirstN@cSPObjectTemplateDB_s0055_beb0@SP@@QAE_NPAU?$ParamVec@UKey3@@@@H@Z  0055c2e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ?CreateObjectTemplateDB@SP@@YAPAVObjectTemplateDB_s0055_beb0@Editor@@XZ  0055c640  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ?AsInterface@cSPObjectTemplateDB_s0055_beb0@SP@@QAEPAXI@Z  0055c690  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ?SaveAssetParameters@@YA_NPBUResKey@@PBU?$ParamVec@UAssetParam@@@@PBU?$ParamVec@UExtraParam@@@@@Z  0055c6f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ?WriteExtraParameters@@YA_NPAUIStream_s0055_beb0@IO@EA@@PBU?$ParamVec@UExtraParam@@@@@Z  0055c9e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ?LoadAssetParameters@@YA_NPAUIStream_s0055_beb0@IO@EA@@PAU?$ParamVec@UAssetParam@@@@PAU?$ParamVec@UExtraParam@@@@@Z  0055cb50  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ?LoadAssetParametersFromKey@@YA_NPBUResKey@@PAU?$ParamVec@UAssetParam@@@@PAU?$ParamVec@UExtraParam@@@@@Z  0055cd90  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?Init@cSPObjectTemplateDB_s0055_98b0@SP@@QAE_NXZ  005598b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?GetParamId@cCityMusicSummarizer@Audio@SP@@QAEII@Z  0055a550  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?GetParamType@cCityMusicSummarizer@Audio@SP@@QAEII@Z  0055a9d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?Description@cFunctionalTestCheat_s0055_beb0@SP@@QAEPBDH@Z  0055beb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?IsEnabled@cFunctionalTestCheat_s0055_beb0@SP@@QAE_NXZ  0055bee0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ??0cResFinal_s0055_beb0@@QAE@XZ  0055bf10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ??0cSummarizerFinal_s0055_beb0@@QAE@XZ  0055bf50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?Shutdown@cSPObjectTemplateDB_s0055_beb0@SP@@QAE_NXZ  0055bfb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?RandomizeFirstN@cSPObjectTemplateDB_s0055_beb0@SP@@QAE_NPAU?$ParamVec@UKey3@@@@H@Z  0055c2e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?CreateObjectTemplateDB@SP@@YAPAVObjectTemplateDB_s0055_beb0@Editor@@XZ  0055c640  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?AsInterface@cSPObjectTemplateDB_s0055_beb0@SP@@QAEPAXI@Z  0055c690  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?SaveAssetParameters@@YA_NPBUResKey@@PBU?$ParamVec@UAssetParam@@@@PBU?$ParamVec@UExtraParam@@@@@Z  0055c6f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?WriteExtraParameters@@YA_NPAUIStream_s0055_beb0@IO@EA@@PBU?$ParamVec@UExtraParam@@@@@Z  0055c9e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?LoadAssetParameters@@YA_NPAUIStream_s0055_beb0@IO@EA@@PAU?$ParamVec@UAssetParam@@@@PAU?$ParamVec@UExtraParam@@@@@Z  0055cb50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?LoadAssetParametersFromKey@@YA_NPBUResKey@@PAU?$ParamVec@UAssetParam@@@@PAU?$ParamVec@UExtraParam@@@@@Z  0055cd90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_0055f9e0@EcxStub70@SP@@QAEXXZ  0055f9e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_0055fb30@EcxStub70@SP@@QAE_NPAX@Z  0055fb30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_0055fbb0@EcxStub70@SP@@QAE_NPAX@Z  0055fbb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ?UpdatePopulation@PopulationDB@SP@@QAEXII@Z  0055fe60  /Od /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?UpdatePopulation@PopulationDB@SP@@QAEXII@Z  0055fe60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?slot_26@cSPObjectTemplateDB@SP@@UAEXXZ  0055fed0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00560880@EcxStubFc@SP@@QAE_NPAXPAI@Z  00560880  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?DecreasePopulation@cSPObjectTemplateDB_s0056_1970@SP@@QAEXH@Z  00561970  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -59,7 +59,7 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?SetClassifierWeights@cSPObjectTemplateDB_s0056_34e0@SP@@UAEXABV?$vector_map_s0056_34e0@IMU?$less_s0056_34e0@I@eastl@@Usp_vector_allocator_s0056_34e0@2@@eastl@@@Z  00563c80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?GetDefaultClassifierWeights@cSPObjectTemplateDB_s0056_34e0@SP@@UAEXAAV?$vector_map_s0056_34e0@IMU?$less_s0056_34e0@I@eastl@@Usp_vector_allocator_s0056_34e0@2@@eastl@@@Z  00563d60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?Query@cQueryHost@SP@@QAEIII@Z  00563df0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ?reserve@?$vector_s0056_46b0@UPod50@@Vallocator_s0056_46b0@eastl@@@eastl@@QAEXI@Z  00564720  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ?push_back@?$vector_s0056_46b0@URecord50@@Vallocator_s0056_46b0@eastl@@@eastl@@QAEXXZ  00564820  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ?insert@?$vector_set_s0056_46b0@IU?$less_s0056_46b0@I@eastl@@Vallocator_s0056_46b0@2@V?$vector_s0056_46b0@IVallocator_s0056_46b0@eastl@@@2@@eastl@@QAE?AU?$pair_s0056_46b0@PAI_N@2@ABI@Z  00564960  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?reserve@?$vector_s0056_46b0@UPod50@@Vallocator_s0056_46b0@eastl@@@eastl@@QAEXI@Z  00564720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?push_back@?$vector_s0056_46b0@URecord50@@Vallocator_s0056_46b0@eastl@@@eastl@@QAEXXZ  00564820  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?insert@?$vector_set_s0056_46b0@IU?$less_s0056_46b0@I@eastl@@Vallocator_s0056_46b0@2@V?$vector_s0056_46b0@IVallocator_s0056_46b0@eastl@@@2@@eastl@@QAE?AU?$pair_s0056_46b0@PAI_N@2@ABI@Z  00564960  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?GetPartVolumePercentages@@YAXPBUCreature@@PAUFloatVector@@@Z  0056a5f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

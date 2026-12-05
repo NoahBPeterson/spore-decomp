@@ -2,5 +2,5 @@
 ../src/game/UTFSpore_Win32/EAAddressRep.cpp  ?PushBack@cAddressRepLookupSet@@QAEXPAX@Z  0091a680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAAddressRep.cpp  ?GetAddressRep@cAddressRepLookupSet@@QAEIIPBXPAUcAddressRepEntry@@PAH@Z  0091ae20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAAddressRep.cpp  ??0cHashNode@@QAE@ABQBXABUcAddressRepEntry@@@Z  0091a6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EAAddressRep.cpp  ?AppendVSprintf@VString@@QAEPAU1@PBDPAX@Z  0091a530  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAAddressRep.cpp  ?AppendVSprintf@VString@@QAEPAU1@PBDPAX@Z  0091a530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAAddressRep.cpp  ?AddDatabaseFile@cAddressRepLookupSet@@QAE_NPBXPAX1H@Z  0091a7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

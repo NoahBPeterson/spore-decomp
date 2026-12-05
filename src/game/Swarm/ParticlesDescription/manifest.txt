@@ -1,22 +1,22 @@
 # source  symbol  va  flags
-../src/game/Swarm/ParticlesDescription.cpp  ?push_back@cElemVec@@QAEXPBUcElem@@@Z  00a9a7a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/ParticlesDescription.cpp  ?ParseVector2@@YAPAMPAMPAUcArgScriptParser@ArgScript@EA@@PAPBQBDH@Z  00aa2fe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/ParticlesDescription.cpp  ?CreateParticlesEffectCommand@@YAPAXH@Z  00aa32b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?push_back@cElemVec@@QAEXPBUcElem@@@Z  00a9a7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?ParseVector2@@YAPAMPAMPAUcArgScriptParser@ArgScript@EA@@PAPBQBDH@Z  00aa2fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?CreateParticlesEffectCommand@@YAPAXH@Z  00aa32b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleMaterialCommand@?A0xd4ded94b@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa44f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleModelCommand@?A0xd4ded94b@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa46e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleFramesCommand@?A0xd4ded94b@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa47e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleMapEmitCommand@?A0xd4ded94b@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa4a10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleMapAdvectCommand@?A0xd4ded94b@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa4cc0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleMapForceCommand@?A0xd4ded94b@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa4d70  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/Swarm/ParticlesDescription.cpp	?OnRegister@cParticleEffectCommand@?A0xd4ded94b@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@45@@Z	00aa4e50	/O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleMapEmitCommand@?A0xd4ded94b@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa4a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleMapAdvectCommand@?A0xd4ded94b@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa4cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleMapForceCommand@?A0xd4ded94b@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa4d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?OnRegister@cParticleEffectCommand@?A0xd4ded94b@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@45@@Z  00aa4e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleTextureCommand@?A0xd4ded94b@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa45a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleRandomWalkCommand@?A0x7e76ac0e@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa4180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleMapCollideCommand@?A0x7e76ac0e@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa4a50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleColorCommand@?A0x7e76ac0e@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa5810  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleMapCollideCommand@?A0x7e76ac0e@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa4a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleColorCommand@?A0x7e76ac0e@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa5810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleAlphaCommand@?A0x7e76ac0e@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa5940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleSizeCommand@?A0x7e76ac0e@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa5ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleAspectCommand@?A0x7e76ac0e@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa5bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleRotateCommand@?A0x7e76ac0e@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa5cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleDirectedWalkCommand@?A0x7e76ac0e@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa6590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticlePhysicsCommand@?A0x7e76ac0e@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa7910  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleEffectCommand@?A0x7e76ac0e@@QAEXAAVcArguments@ArgScript@EA@@@Z  00aa7a80  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticlePhysicsCommand@?A0x7e76ac0e@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa7910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleEffectCommand@?A0x7e76ac0e@@QAEXAAVcArguments@ArgScript@EA@@@Z  00aa7a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

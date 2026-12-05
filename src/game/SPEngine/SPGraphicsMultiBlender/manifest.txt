@@ -1,20 +1,20 @@
 # source  symbol  va  flags
-../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?AllocSlot@cMultiBlender@SP@@QAEHXZ  0075a710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SubTimeAll@cMultiBlender@SP@@QAEHM@Z  0075a780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetTimeAll@cMultiBlender@SP@@QAEHM@Z  0075a7d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetMeterAll@cMultiBlender@SP@@QAEXM@Z  0075a880  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetFormatCallback@cMultiBlender@SP@@QAEXUControllerFormat@oldanimation@rw@@@Z  0075a8c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?AllocSlot@cMultiBlender@SP@@QAEHXZ  0075a710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SubTimeAll@cMultiBlender@SP@@QAEHM@Z  0075a780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetTimeAll@cMultiBlender@SP@@QAEHM@Z  0075a7d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetMeterAll@cMultiBlender@SP@@QAEXM@Z  0075a880  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetFormatCallback@cMultiBlender@SP@@QAEXUControllerFormat@oldanimation@rw@@@Z  0075a8c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetIdentityNodes@@YAXPAXPAUControllerFormat@oldanimation@rw@@IH@Z  0075a980  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?RecalcWeights@cMultiBlender@SP@@QAEXXZ  0075ac40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?ResetAll@cMultiBlender@SP@@QAEXXZ  0075b410  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?ResetAll@cMultiBlender@SP@@QAEXXZ  0075b410  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?GetMySizeThis@cMultiBlender@SP@@QAEPAXXZ  0075b4d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetAnimTime@cMultiBlender@SP@@QAEXPAVKeyframeAnimation@oldanimation@rw@@M@Z  0075b5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetWeight@cMultiBlender@SP@@QAEXPAVKeyframeAnimation@oldanimation@rw@@M@Z  0075b630  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetAnimating@cMultiBlender@SP@@QAEXPAVKeyframeAnimation@oldanimation@rw@@_N@Z  0075b6e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetBlending@cMultiBlender@SP@@QAEXPAVKeyframeAnimation@oldanimation@rw@@_N@Z  0075b790  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?Update@cMultiBlender@SP@@QAEXXZ  0075d440  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SumWeight@cMultiBlender@SP@@QAEMXZ  0075a820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?cMultiBlender_RebuildWrapper@SP@@YAPAVcMultiBlender@1@PAPAXHUControllerFormat@oldanimation@rw@@HHPAHH@Z  0075c9d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?GetBlendState@cMultiBlender@SP@@QAEHXZ  0075b520  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetOutputNamesAll@cMultiBlender@SP@@QAEHPAX@Z  0075a900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?StartAnim@cMultiBlender@SP@@QAEXPAVInterpolator@oldanimation@rw@@PAVKeyframeAnimation@45@@Z  0075b540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetAnimTime@cMultiBlender@SP@@QAEXPAVKeyframeAnimation@oldanimation@rw@@M@Z  0075b5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetWeight@cMultiBlender@SP@@QAEXPAVKeyframeAnimation@oldanimation@rw@@M@Z  0075b630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetAnimating@cMultiBlender@SP@@QAEXPAVKeyframeAnimation@oldanimation@rw@@_N@Z  0075b6e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetBlending@cMultiBlender@SP@@QAEXPAVKeyframeAnimation@oldanimation@rw@@_N@Z  0075b790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?Update@cMultiBlender@SP@@QAEXXZ  0075d440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SumWeight@cMultiBlender@SP@@QAEMXZ  0075a820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?cMultiBlender_RebuildWrapper@SP@@YAPAVcMultiBlender@1@PAPAXHUControllerFormat@oldanimation@rw@@HHPAHH@Z  0075c9d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?GetBlendState@cMultiBlender@SP@@QAEHXZ  0075b520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetOutputNamesAll@cMultiBlender@SP@@QAEHPAX@Z  0075a900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?StartAnim@cMultiBlender@SP@@QAEXPAVInterpolator@oldanimation@rw@@PAVKeyframeAnimation@45@@Z  0075b540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

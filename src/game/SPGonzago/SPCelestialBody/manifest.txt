@@ -1,4 +1,4 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPCelestialBody.cpp  ?FUN_0132b6b0@@YAXXZ  0132b6b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCelestialBody.cpp  ?FUN_0132b6b0@@YAXXZ  0132b6b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCelestialBody.cpp  ??0cCelestialBody_s00bd_5ea0@SP@@QAE@W4eType@01@@Z  00bd6410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCelestialBody.cpp  ?UpdatePosition@cCelestialBody_s00bd_5ea0@SP@@QAEXM@Z  00bd6590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

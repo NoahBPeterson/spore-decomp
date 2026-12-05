@@ -16,11 +16,11 @@
 ../src/game/SPEngine/SPAppSystem.cpp  ?InitPlugins@cAppSystem@@QAE_NPAX@Z  007e9300  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?SetUserDirNames@cAppSystem@@QAEXPA_W0@Z  007e93d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?OpenURL@cAppSystem@@QAEXPB_W@Z  007e9d00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPAppSystem.cpp  ?x509_ext_info_new@@YAPAUX509_EXT_INFO@@XZ  011ce070  /O2 /MD /Gy /TP /GS- /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppSystem.cpp  ?ui_method_openssl@@YAHPAUUI_METHOD@@@Z  011ced70  /O2 /MD /Gy /TP /GS- /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppSystem.cpp  ?ui_method_win32@@YAHPAUUI_METHOD@@@Z  011ceda0  /O2 /MD /Gy /TP /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSystem.cpp  ?x509_ext_info_new@@YAPAUX509_EXT_INFO@@XZ  011ce070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppSystem.cpp  ?ui_method_openssl@@YAHPAUUI_METHOD@@@Z  011ced70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppSystem.cpp  ?ui_method_win32@@YAHPAUUI_METHOD@@@Z  011ceda0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?Read@PropWatcher@@QAEXPAX@Z  007e6720  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?Check@PropWatcher@@QAE_NXZ  007e66a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ??0PropWatcher32Obj@@QAE@PAX0I@Z  007e7260  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPAppSystem.cpp  ?UI_add_input_string@@YAHPAUUI@@PBDHPADHH@Z  011c89e0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEngine/SPAppSystem.cpp  ?UI_add_verify_string@@YAHPAUUI@@PBDHPADHH1@Z  011c8a10  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPAppSystem.cpp  ?UI_add_input_string@@YAHPAUUI@@PBDHPADHH@Z  011c89e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppSystem.cpp  ?UI_add_verify_string@@YAHPAUUI@@PBDHPADHH1@Z  011c8a10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

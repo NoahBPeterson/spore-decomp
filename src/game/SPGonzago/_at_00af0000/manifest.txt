@@ -4,6 +4,6 @@
 ../src/game/SPGonzago/_at_00af0000.cpp  ?Add@TimerOwner@@QAEXPBX@Z  00af1450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00af0000.cpp  ?Ctor@TimerOwner@@QAEPAU1@XZ  00af14b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00af0000.cpp  ?Delete@TimerOwner@@QAEPAU1@I@Z  00af1540  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00af0000.cpp  ?SmearBits@@YAII@Z  00aff160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00af0000.cpp  ?SmearBits@@YAII@Z  00aff160  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00af0000.cpp  ?FindBounds@RBTree@@QAEXPAUHIter@@PBH@Z  00af0940  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00af0000.cpp  ?Clone@RBTree@@QAEPAUNode@@PAU2@PAX@Z  00af09a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00af0000.cpp  ?Clone@RBTree@@QAEPAUNode@@PAU2@PAX@Z  00af09a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

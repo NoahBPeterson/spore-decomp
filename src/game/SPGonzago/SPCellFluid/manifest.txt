@@ -1,4 +1,4 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPCellFluid.cpp  ?SP_sPositionToCellIndex@@YAHPAM@Z  00e4dc90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellFluid.cpp  ?FUN_00e4dd20@@YAXPAM0@Z  00e4dd20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCellFluid.cpp  ?FluidParticlesUpdate@SP@@YAXPAUcSPFluidParticles@1@M@Z  00e4ebe0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCellFluid.cpp  ?FluidParticlesUpdate@SP@@YAXPAUcSPFluidParticles@1@M@Z  00e4ebe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

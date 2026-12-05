@@ -1,15 +1,15 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_RoundDownToGrid@@YAIHHH@Z  008abfe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/fnt.cpp  _fnt_RoundUpToGrid  008ac010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/fnt.cpp  _fnt_RoundToGrid  008ac040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_XMovePoint@@YAPAEHPAUTTZone@@HH@Z  008ac2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_YMovePoint@@YAPAEHPAUTTZone@@HH@Z  008ac2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_Project@@YAHPAUTTExecCtx@@HH@Z  008ac300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_OldProject@@YAHPAUTTExecCtx@@HH@Z  008ac330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_GetCVTEntryFast@@YAHPAUTTExecCtx@@H@Z  008ac3e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_GetCVTEntrySlow@@YAHPAUTTExecCtx@@H@Z  008ac400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_GetSingleWidthFast@@YAHPAUTTExecCtx@@@Z  008ac430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_GetSingleWidthSlow@@YAHPAUTTExecCtx@@@Z  008ac440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_RoundDownToGrid@@YAIHHH@Z  008abfe0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  _fnt_RoundUpToGrid  008ac010  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  _fnt_RoundToGrid  008ac040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_XMovePoint@@YAPAEHPAUTTZone@@HH@Z  008ac2a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_YMovePoint@@YAPAEHPAUTTZone@@HH@Z  008ac2d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_Project@@YAHPAUTTExecCtx@@HH@Z  008ac300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_OldProject@@YAHPAUTTExecCtx@@HH@Z  008ac330  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_GetCVTEntryFast@@YAHPAUTTExecCtx@@H@Z  008ac3e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_GetCVTEntrySlow@@YAHPAUTTExecCtx@@H@Z  008ac400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_GetSingleWidthFast@@YAHPAUTTExecCtx@@@Z  008ac430  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_GetSingleWidthSlow@@YAHPAUTTExecCtx@@@Z  008ac440  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_MDAP0@@YAXPAUTTExecCtx@@@Z  008adf40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_svtca_lo@@YAXPAUTTExecCtx@@@Z  008ae420  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_MD1@@YAXPAUTTExecCtx@@@Z  008ae540  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -21,9 +21,9 @@
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_INSTRCTRL_ON@@YAXPAUTTExecCtx@@@Z  008ae860  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_INSTRCTRL_OFF@@YAXPAUTTExecCtx@@@Z  008ae870  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_POP_NOOP@@YAXPAUTTExecCtx@@@Z  008ae880  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/fnt.cpp  _fnt_RoundToHalfGrid  008ac070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  _fnt_RoundToHalfGrid  008ac070  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_INSTCTRL@@YAXPAUTTExecCtx@@@Z  008ae040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_NoInterpChars@@YAXPAUTTExecCtx@@PAE1@Z  008ac5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_NoInterpChars@@YAXPAUTTExecCtx@@PAE1@Z  008ac5c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_FLIPPT@@YAXPAUTTExecCtx@@@Z  008adf60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_ROUND@@YAXPAUTTExecCtx@@@Z  008ae600  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_a0b8@@YAXPAUTTExecCtx@@@Z  008ae4a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

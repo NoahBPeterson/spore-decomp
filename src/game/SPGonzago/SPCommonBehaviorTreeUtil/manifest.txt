@@ -2,7 +2,7 @@
 ../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?QueryStimulus@@YAHPAUcStimulusContext@@I@Z  00d998d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?GetAnimalFromStimulus@@YAPAVcSPCreatureBase@@PAUcStimulusContext@@@Z  00d99980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?WatchMemoryBlock@@YAPAVcSPCreatureBase@@PAUcStimulusContext@@@Z  00d999d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?FUN_00d9aea0@@YAMPADPAX1I@Z  00d9aea0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?FUN_00d9af20@@YAMPAD@Z  00d9af20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?FUN_00d9aea0@@YAMPADPAX1I@Z  00d9aea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?FUN_00d9af20@@YAMPAD@Z  00d9af20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?FUN_00d9af60@@YA_NPAUCreature_s00d9_af60@@PAX111PAI@Z  00d9af60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?AssignDefaultStimulus@@YA_NPAX0000PAUsStimulusAssignment@@PBUsStimulusRecord@@@Z  00d99830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

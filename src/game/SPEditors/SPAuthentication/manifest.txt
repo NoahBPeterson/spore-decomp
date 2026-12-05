@@ -20,22 +20,22 @@
 ../src/game/SPEditors/SPAuthentication.cpp  ?HandleResults@cConnectingDialog@?A0x2dae62f7@Pollen@SP@@QAEX_N@Z  006075c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAuthentication.cpp  ?OnTick@cConnectingDialog@?A0x2dae62f7@Pollen@SP@@QAE_NH@Z  00607630  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAuthentication.cpp  ?ShowLogin@cAuthManager_s0060_68c0@Pollen@SP@@UAEXXZ  006077f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPAuthentication.cpp  ?ProcessLoginResults@cAuthManager_s0060_7800@Pollen@SP@@UAEXF@Z  00607800  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPAuthentication.cpp  ?compare@?$basic_string_s0060_87b0@DUallocator_s0060_87b0@eastl@@@eastl@@QBEHPBD@Z  00607a80  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPAuthentication.cpp  ?HandleUIMessage@cOfflinePromptDialog@Pollen@SP@@UAE_NPAVIWindow_s0060_7800@UTFWin@EA@@ABUMessage_s0060_7800@56@@Z  00607b70  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPAuthentication.cpp  ?Show@cLoginHelpDialog_s0060_7800@?A0x2dae62f7@Pollen@SP@@QAE_NXZ  00607cf0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPAuthentication.cpp  ??0cAuthManager_s0060_7800@Pollen@SP@@QAE@XZ  00607f30  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPAuthentication.cpp  ?LoadSavedPrefs@cAuthManager_s0060_7800@Pollen@SP@@QAEXXZ  00608120  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPAuthentication.cpp  ?left@?$basic_string_s0060_7800@DUallocator_s0060_7800@eastl@@@eastl@@QBE?AU12@I@Z  00608310  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPAuthentication.cpp  ?GetEmptyString8@@YAAAU?$basic_string_s0060_7800@DUallocator_s0060_7800@eastl@@@eastl@@XZ  006083b0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPAuthentication.cpp  ?OnAuthMessage@Pollen@SP@@YGXII@Z  006083f0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPAuthentication.cpp  ?SetUserPassword@cAuthManager_s0060_7800@Pollen@SP@@UAEXABU?$basic_string_s0060_7800@DUallocator_s0060_7800@eastl@@@eastl@@0@Z  00608550  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPAuthentication.cpp  ?GetUserPassword@cAuthManager_s0060_7800@Pollen@SP@@UAEXAAU?$basic_string_s0060_7800@DUallocator_s0060_7800@eastl@@@eastl@@0@Z  00608590  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPAuthentication.cpp  ?AddAuthentication@cAuthManager_s0060_7800@Pollen@SP@@UAE_NPAXPAURequest@Resource@XHTML@EA@@@Z  006085d0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPAuthentication.cpp  ?TranslateToken@cAuthManager_s0060_7800@Pollen@SP@@UAE_NPB_WAAU?$basic_string_s0060_7800@_WUallocator_s0060_7800@eastl@@@eastl@@@Z  006086b0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPAuthentication.cpp  ?Show@cConnectingDialog_s0060_7800@?A0x2dae62f7@Pollen@SP@@QAEXPB_W@Z  00608710  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPAuthentication.cpp  ?ShowLoginLayout@cAuthManager_s0060_87b0@Pollen@SP@@UAEX_N@Z  00608a10  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPAuthentication.cpp  ?Login@cAuthManager_s0060_87b0@Pollen@SP@@UAEXXZ  00608ff0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPAuthentication.cpp  ?HandleMessage@cAuthManager_s0060_87b0@Pollen@SP@@UAE_NIPAX@Z  006091e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPAuthentication.cpp  ?HandleUIMessage@cAuthManager_s0060_87b0@Pollen@SP@@UAE_NPAVIWindow_s0060_87b0@UTFWin@EA@@ABUMessage_s0060_87b0@56@@Z  006092b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPAuthentication.cpp  ?ProcessLoginResults@cAuthManager_s0060_7800@Pollen@SP@@UAEXF@Z  00607800  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAuthentication.cpp  ?compare@?$basic_string_s0060_87b0@DUallocator_s0060_87b0@eastl@@@eastl@@QBEHPBD@Z  00607a80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAuthentication.cpp  ?HandleUIMessage@cOfflinePromptDialog@Pollen@SP@@UAE_NPAVIWindow_s0060_7800@UTFWin@EA@@ABUMessage_s0060_7800@56@@Z  00607b70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAuthentication.cpp  ?Show@cLoginHelpDialog_s0060_7800@?A0x2dae62f7@Pollen@SP@@QAE_NXZ  00607cf0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAuthentication.cpp  ??0cAuthManager_s0060_7800@Pollen@SP@@QAE@XZ  00607f30  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAuthentication.cpp  ?LoadSavedPrefs@cAuthManager_s0060_7800@Pollen@SP@@QAEXXZ  00608120  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAuthentication.cpp  ?left@?$basic_string_s0060_7800@DUallocator_s0060_7800@eastl@@@eastl@@QBE?AU12@I@Z  00608310  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAuthentication.cpp  ?GetEmptyString8@@YAAAU?$basic_string_s0060_7800@DUallocator_s0060_7800@eastl@@@eastl@@XZ  006083b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAuthentication.cpp  ?OnAuthMessage@Pollen@SP@@YGXII@Z  006083f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAuthentication.cpp  ?SetUserPassword@cAuthManager_s0060_7800@Pollen@SP@@UAEXABU?$basic_string_s0060_7800@DUallocator_s0060_7800@eastl@@@eastl@@0@Z  00608550  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAuthentication.cpp  ?GetUserPassword@cAuthManager_s0060_7800@Pollen@SP@@UAEXAAU?$basic_string_s0060_7800@DUallocator_s0060_7800@eastl@@@eastl@@0@Z  00608590  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAuthentication.cpp  ?AddAuthentication@cAuthManager_s0060_7800@Pollen@SP@@UAE_NPAXPAURequest@Resource@XHTML@EA@@@Z  006085d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAuthentication.cpp  ?TranslateToken@cAuthManager_s0060_7800@Pollen@SP@@UAE_NPB_WAAU?$basic_string_s0060_7800@_WUallocator_s0060_7800@eastl@@@eastl@@@Z  006086b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAuthentication.cpp  ?Show@cConnectingDialog_s0060_7800@?A0x2dae62f7@Pollen@SP@@QAEXPB_W@Z  00608710  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAuthentication.cpp  ?ShowLoginLayout@cAuthManager_s0060_87b0@Pollen@SP@@UAEX_N@Z  00608a10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAuthentication.cpp  ?Login@cAuthManager_s0060_87b0@Pollen@SP@@UAEXXZ  00608ff0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAuthentication.cpp  ?HandleMessage@cAuthManager_s0060_87b0@Pollen@SP@@UAE_NIPAX@Z  006091e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAuthentication.cpp  ?HandleUIMessage@cAuthManager_s0060_87b0@Pollen@SP@@UAE_NPAVIWindow_s0060_87b0@UTFWin@EA@@ABUMessage_s0060_87b0@56@@Z  006092b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAuthentication.cpp  ?substr@?$basic_string_s0060_87b0@DUallocator_s0060_87b0@eastl@@@eastl@@QBE?AU12@II@Z  006082a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
