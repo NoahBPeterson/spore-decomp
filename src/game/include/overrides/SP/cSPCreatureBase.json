@@ -86,13 +86,11 @@
     "append": [
       {
         "name": "mRetailBaseGap",
-        "size": 1400,
-        "type": "unsigned char[0x578]: bytes of the bases the relaid base headers lack (0xd8 of cLocomotiveObject, 0x4a0 of cTargetList)"
+        "size": 1400
       },
       {
-        "name": "mDebugState",
-        "size": 16,
-        "type": "unsigned char[0x10]: the constructor zeroes +0xb10 and +0xb18"
+        "name": "mUnknown_0xb10_0x10",
+        "size": 16
       },
       {
         "name": "mProfile",
@@ -192,7 +190,7 @@
       {
         "name": "mbShouldUseMovementStyle",
         "size": 1,
-        "desc": "prim:bool"
+        "desc": "prim:uchar"
       },
       {
         "name": "mbColorIsIdentity",
@@ -310,14 +308,12 @@
         "desc": "struct:cSPVector3"
       },
       {
-        "name": "mAbilityBits",
-        "size": 60,
-        "type": "unsigned char[0x3c]: ability bits (u64 in-use / recharging) and ranged attack bits, retail packs them from +0xbec"
+        "name": "mUnknown_0xbec_0x3c",
+        "size": 60
       },
       {
         "name": "mAbilityStates",
-        "size": 152,
-        "desc": "struct:spstl::sp_fixed_vector<SP::cSPCreatureBase::tAbilityState,8>"
+        "size": 152
       },
       {
         "name": "mAbility",
@@ -360,9 +356,8 @@
         "desc": "prim:uint"
       },
       {
-        "name": "mRetailState",
-        "size": 60,
-        "type": "unsigned char[0x3c]: retail-only members the dev PDB lacks"
+        "name": "mUnknown_0xe40_0x3c",
+        "size": 60
       },
       {
         "name": "mTargetObject",
@@ -385,9 +380,8 @@
         "desc": "ptr:struct:nSPCreatureAnim::anim_handle_t"
       },
       {
-        "name": "mAttackState",
-        "size": 32,
-        "type": "unsigned char[0x20]: delayed animation state and attack members"
+        "name": "mUnknown_0xe8c_0x20",
+        "size": 32
       },
       {
         "name": "mSimulationLOD",
@@ -405,9 +399,8 @@
         "desc": "prim:int"
       },
       {
-        "name": "mRetailList",
-        "size": 12,
-        "type": "unsigned char[0xc]: intrusive list head (destroyed by 0x0075f3f0)"
+        "name": "mUnknown_0xf84_0xc",
+        "size": 12
       },
       {
         "name": "mbVisible",
@@ -445,6 +438,6 @@
         "desc": "arr:4:4:prim:float"
       }
     ],
-    "evidence": "retail cSPCreatureBase is 0xfb8 (dev 0x9c0). The constructor 0x00c1f8d0 builds the bases at +0x0 (cGameData), +0x34, +0x58, +0xc0 (cLocomotiveObject), +0x590 (cInteractionTarget), +0x5a8 (cCombatant, 0xc8) and cTargetList (0x4a0, ctor 0x00c7d700) at +0x670, so the first member sits at +0xb10; the relaid base headers reach only +0x598, hence the mRetailBaseGap block. Members: mProfile +0xb20 (GetSpeciesProfile 0x00c0bbd0, IsCarnivore 0x00c0b780), mSpeciesKey +0xb28 (GetSpeciesKey 0x00c0bc00), mAge +0xb34 (GetAge 0x00c0b760, IsAdult 0x00c0b770), mAnimCreature +0xb54 (released by the destructor via 0x00a05270; Hide 0x00c0f280, Show 0x00c0f2b0), mGeneralFlags +0xb58 (bit 7 befriended, 8 posse, 9 avatar in 0x00c0c250), mbDead +0xb5e (DoHitGround 0x00c14cb0), mbShouldUseMovementStyle +0xb65, mCurrentLoudness +0xb80 (CanHear 0x00c0d560), mHungerDelayTimer +0xb90 (timer ctor 0x00b63890, dtor 0x00b638b0), mbSprinting +0xbb0 (IsSprinting 0x00c0c120), mbStealthed +0xbb1 (IsStealthed 0x00c0c130), mSprintTime +0xbb4 (UpdateSprintStatus 0x00c1aad0), mHungerDelta +0xbb8 (SetHungerDelta 0x00c0b970), mHunger +0xbbc (GetHunger 0x00c0b9c0), the fixed vector of ability states at +0xc28 (storage +0xc40, 8 x 0x10), the two fixed hash maps at +0xcc8 and +0xd68 (constructor 0x00c1f580), the multimap at +0xe08, mForcedIdleAnimState +0xe3c (SetForcedIdleAnimation 0x00c0b370), mTargetObject +0xe7c (GetTargetObject 0x00c0ee60), mArchetype +0xe80 and mpCurrentArchetype +0xe84 (GetArchetype 0x00c0c1a0, PostDataLoad 0x00c22470), mMostRecentAnimHandle +0xe88 (PlayAnimation 0x00c12190), mSimulationLOD +0xeac (GetSimulationLOD 0x00c0c2f0), mRangedAttacks +0xeb0 (StartRangedAttack 0x00c15470), mSpeedState +0xf98 (GetSpeedState 0x00c0b750), mCachedSpeedState +0xf9c (0x00c1c310), mSpeedStateBuff +0xfa0 and mSpeedModifierFlags +0xfa4 (AdjustSpeedModifier 0x00c0d0c0), mSpeeds +0xfa8..+0xfb4 (the constructor fills them with GetCorrespondingGearSpeed 0x00c0ce80). Retail has no mMadTimer, mStealthTime, mLastInteractionEffect or mActiveIdle; every eastl::vector with sp_vector_allocator is 0x14 bytes. sizeof is 0xfb8 (checked with a typedef on the compile pod). NOTE: src/game/include/SP/cSPCreatureBase.h holds the layout verified by compiling offsetof checks for every member; the generator's `append` re-lays blocks with its own base placement (it ends the bases at +0x5a0, the compiler at +0x598), so a regenerate must keep the header's offsets: the first block is 0x578 bytes there."
+    "evidence": "retail cSPCreatureBase is 0xfb8 (dev 0x9c0). The constructor 0x00c1f8d0 builds the bases at +0x0 (cGameData), +0x34, +0x58, +0xc0 (cLocomotiveObject), +0x590 (cInteractionTarget), +0x5a8 (cCombatant, 0xc8) and cTargetList (0x4a0, ctor 0x00c7d700) at +0x670, so the first member sits at +0xb10; the relaid base headers reach only +0x598, hence the mRetailBaseGap block, a TEMPORARY stopgap that stands for a cLocomotiveObject tail member and a seventh base cTargetList (see the TODO in the header). Members: mProfile +0xb20 (GetSpeciesProfile 0x00c0bbd0, IsCarnivore 0x00c0b780), mSpeciesKey +0xb28 (GetSpeciesKey 0x00c0bc00), mAge +0xb34 (GetAge 0x00c0b760, IsAdult 0x00c0b770), mAnimCreature +0xb54 (released by the destructor via 0x00a05270; Hide 0x00c0f280, Show 0x00c0f2b0), mGeneralFlags +0xb58 (bit 7 befriended, 8 posse, 9 avatar in 0x00c0c250), mbDead +0xb5e (DoHitGround 0x00c14cb0), mbShouldUseMovementStyle +0xb65, mCurrentLoudness +0xb80 (CanHear 0x00c0d560), mHungerDelayTimer +0xb90 (timer ctor 0x00b63890, dtor 0x00b638b0), mbSprinting +0xbb0 (IsSprinting 0x00c0c120), mbStealthed +0xbb1 (IsStealthed 0x00c0c130), mSprintTime +0xbb4 (UpdateSprintStatus 0x00c1aad0), mHungerDelta +0xbb8 (SetHungerDelta 0x00c0b970), mHunger +0xbbc (GetHunger 0x00c0b9c0), the fixed vector of ability states at +0xc28 (storage +0xc40, 8 x 0x10), the two fixed hash maps at +0xcc8 and +0xd68 (constructor 0x00c1f580), the multimap at +0xe08, mForcedIdleAnimState +0xe3c (SetForcedIdleAnimation 0x00c0b370), mTargetObject +0xe7c (GetTargetObject 0x00c0ee60), mArchetype +0xe80 and mpCurrentArchetype +0xe84 (GetArchetype 0x00c0c1a0, PostDataLoad 0x00c22470), mMostRecentAnimHandle +0xe88 (PlayAnimation 0x00c12190), mSimulationLOD +0xeac (GetSimulationLOD 0x00c0c2f0), mRangedAttacks +0xeb0 (StartRangedAttack 0x00c15470), mSpeedState +0xf98 (GetSpeedState 0x00c0b750), mCachedSpeedState +0xf9c (0x00c1c310), mSpeedStateBuff +0xfa0 and mSpeedModifierFlags +0xfa4 (AdjustSpeedModifier 0x00c0d0c0), mSpeeds +0xfa8..+0xfb4 (the constructor fills them with GetCorrespondingGearSpeed 0x00c0ce80). Retail has no mMadTimer, mStealthTime, mLastInteractionEffect or mActiveIdle; every eastl::vector with sp_vector_allocator is 0x14 bytes. sizeof is 0xfb8 (checked with a typedef on the compile pod). Unidentified blocks (named mUnknown_<offset>_<size> because no reader of them was found; only the constructor 0x00c1f8d0 and destructor 0x00c1bbd0 touch them): +0xb10 (0x10, constructor zeroes dwords +0xb10 and +0xb18), +0xbec (0x3c, constructor zeroes 9 dwords +0xbec..+0xc0c; the dev PDB's mInUseAbilityBits, mRechargingAbilityBits and mInUseRangedAttackBits span only 0x18 bytes there, so they are not restored), +0xe40 (0x3c), +0xe8c (0x20, dwords +0xe8c/+0xe90 = -1, float +0xe94) and +0xf84 (0xc, destructor calls 0x0075f3f0 on it). mbShouldUseMovementStyle is an unsigned char: retail 0x00c0d950 copies its char argument without a setne, which a bool member would add. Reproducibility: running tools/migrate/headers.py on this entry emits exactly the header's code (checked by diffing a regenerate against the header with comments removed: identical). The generator counts the six bases up to +0x5a0 (cLocomotiveObject at +0xc0, cInteractionTarget +0x4b8, cCombatant +0x4d0) while the compiler places them at +0xb8, +0x4b0, +0x4c8 and ends them at +0x598, so the `// 0x...` offset comments of a regenerate read 8 bytes higher than the compiled offsets; the declarations, their order and sizes (the first block is 1400 bytes), and therefore the compiled layout, are identical. The compiled offsets are pinned by CHECK_OFFSET / sizeof checks (sizeof 0xfb8)."
   }
 }

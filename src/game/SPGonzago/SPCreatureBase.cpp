@@ -206,7 +206,7 @@ struct C_s00c0_bd70 : SP::cSPCreatureBase {
   bool __thiscall Flag388();  // 0x00c0c0e0 (C::Flag388)
   bool __thiscall Flag389();  // 0x00c0c100 (C::Flag389)
   uint32_t __thiscall FlagF();  // 0x00c0c310 (C::FlagF)
-  void __thiscall SetE84(void* p);  // 0x00c0c180 (C::SetE84)
+  void __thiscall SetE84(SP::cSpeciesArchetype* p);  // 0x00c0c180 (C::SetE84)
   float __thiscall Speed1(char b);  // 0x00c0c1c0 (C::Speed1)
   int  __thiscall FindIndex(int key);  // 0x00c0c080 (C::FindIndex)
   void __thiscall CallFind13();  // 0x00c0c140 (C::CallFind13)
@@ -302,7 +302,7 @@ struct CCB_s00c0_ce80 : SP::cSPCreatureBase {
     float* __thiscall d310(float*, int);
     void  __thiscall d340(int);  // 0x00c0d340 (CCB::d340)
     void  __thiscall UpdateHunger(float);
-    bool  __thiscall d560(int, float, float);
+    bool  __thiscall d560(SP::cSPCreatureBase*, float, float);
     void  __thiscall d660(float*);
     void  __thiscall d860(float*);
     void  __thiscall d950(char);
@@ -7653,9 +7653,10 @@ void __thiscall C_s00c0_bd70::CallFind27()
 { if (FindIndex(0x27) == -1) FindIndex(0x50); }
 
 // @ 0x00c0c180
-void __thiscall C_s00c0_bd70::SetE84(void* p)
+void __thiscall C_s00c0_bd70::SetE84(SP::cSpeciesArchetype* p)
 {
-  mpCurrentArchetype = (SP::cSpeciesArchetype*)p;
+  mpCurrentArchetype = p;
+  // +0x10 of the archetype: the relaid cSpeciesArchetype header has no member there (costRange[0].z by its layout), so it stays an offset
   if (p) mArchetype = *(unsigned int*)((char*)p + 0x10);
 }
 
@@ -8033,7 +8034,7 @@ void __thiscall CCB_s00c0_ce80::d0c0(uint32_t param_2, char param_3)
     case 0: *pfa0 += iVar1; break;
     case 1: case 2: case 3: *pfa0 -= iVar1; break;
     case 4: iVar1 = -iVar1 * 2; *pfa0 += iVar1; break;
-    case 5: *pfa0 += (*(int*)((char*)mProfile + 0x5d0)) * iVar1; break;
+    case 5: *pfa0 += (int)mProfile->bite_level * iVar1; break;
     case 6: iVar1 = -iVar1 * 4; *pfa0 += iVar1; break;
     case 7: *pfa0 += iVar1 * 2; break;
     }
@@ -8204,9 +8205,8 @@ LAB_d511:
 }
 
 // @ 0x00c0d560
-bool __thiscall CCB_s00c0_ce80::d560(int otherAddr, float scale, float dist)
+bool __thiscall CCB_s00c0_ce80::d560(SP::cSPCreatureBase* other, float scale, float dist)
 {
-    SP::cSPCreatureBase* other = (SP::cSPCreatureBase*)otherAddr;
     if (other->mCurrentLoudness <= 0.0f) return false;
     void* e = mpCurrentArchetype;
     float thr;
@@ -8274,7 +8274,7 @@ void __thiscall CCB_s00c0_ce80::d860(float* param_2)
 // @ 0x00c0d950
 void __thiscall CCB_s00c0_ce80::d950(char param_2)
 {
-    *(uint8_t*)((char*)this + 0xb65) = (uint8_t)param_2;   // raw byte copy; a bool member would normalise it (setne) and grow the function
+    mbShouldUseMovementStyle = (unsigned char)param_2;   // an unsigned char member: a bool member would normalise it (setne) and grow the function
     *(uint8_t*)((char*)mAnimCreature.get() + 0x84) = (uint8_t)param_2;
 }
 

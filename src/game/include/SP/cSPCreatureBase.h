@@ -22,14 +22,13 @@
 #include "SP/eSimulationLOD.h"
 #include "SP/eSocialGoals.h"
 #include "SP/tNavigationWaypoint.h"
-#include "cSPColorRGB.h"
 #include "cSPVector3.h"
 #include "eastl/allocator.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
 
-struct cSPBoundingBox; struct cSPQuaternion; struct cSPTransform;
+struct cSPBoundingBox; struct cSPColorRGB; struct cSPQuaternion; struct cSPTransform;
 namespace EA { namespace COM { class IUnknown32; } }
 namespace EA { namespace Swarm { class cIVisualEffect; } }
 namespace SP { class cCreatureAbility; class cGameBundle; class cIModelWorld; class cIObjectDatabaseIStream; class cIObjectDatabaseOStream; class cInteraction; class cSPCreatureAnimal; class cSPCreatureBase; class cSPSpaceToolData; class cSpatialObject; struct cAnimatingCreature; struct cBehaviorTreeData; struct cField; struct cMWModel; struct cModifiers; struct cNounConstructionData; struct cNounDefinition; struct cSpeciesArchetype; struct cSpeciesProfile; struct tNavigationGoal; struct tNavigationWaypoint; }
@@ -536,8 +535,12 @@ public:  // data (retail offsets, from the constructor 0x00c1f8d0 and destructor
   // (0xc8) and a seventh, cTargetList (0x4a0 bytes, ctor 0x00c7d700, vtable 0x146a388), at +0x670.  The two gaps are
   // modelled as one block until the base headers are corrected: 0xd8 bytes missing from cLocomotiveObject (it ends at
   // +0x590 in retail, not +0x4b8) and the 0x4a0 bytes of cTargetList.
-  unsigned char mRetailBaseGap[0x578];                         // 0x598..0xb10: bytes of the bases the relaid headers lack
-  unsigned char mDebugState[0x10];                             // 0xb10 (the constructor zeroes the bytes at +0xb10 and +0xb18; nothing else reads them)
+  // TODO: temporary stopgap.  mRetailBaseGap stands in for two things that should be real bases: (1) a cLocomotiveObject
+  // tail member (+0xa60, +0xa94 and +0xa9d, which SPCreatureBase.cpp still reads by byte offset, live in these bytes) and
+  // (2) cTargetList as a seventh base class (ctor 0x00c7d700, vtable 0x146a388, 0x4a0 bytes at +0x670).  Replace the block
+  // with those two once a cTargetList header exists.
+  unsigned char mRetailBaseGap[1400];                         // 0x598..0xb10: bytes of the bases the relaid headers lack
+  unsigned char mUnknown_0xb10_0x10[16];                     // 0xb10 UNIDENTIFIED: the constructor zeroes dwords at +0xb10 and +0xb18; no reader found
   SP::cSpeciesProfile* mProfile;                               // 0xb20 (dev 0x550)
   unsigned int mProfileSeq;                                    // 0xb24 (dev 0x554)
   EA::ResourceMan::Key mSpeciesKey;                            // 0xb28 (dev 0x558)
@@ -557,7 +560,7 @@ public:  // data (retail offsets, from the constructor 0x00c1f8d0 and destructor
   bool mbUpdateMotiveEffect;                                   // 0xb62 (dev 0x592)
   bool mbIsDiseased;                                           // 0xb63 (dev 0x593)
   bool mbDeferredRemove;                                       // 0xb64 (dev 0x594)
-  bool mbShouldUseMovementStyle;                               // 0xb65 (dev 0x595)
+  unsigned char mbShouldUseMovementStyle;                      // 0xb65 (dev 0x595, bool); retail copies d950's char argument without normalising it, so the member is a byte, not a bool
   bool mbColorIsIdentity;                                      // 0xb66 (dev 0x596)
   bool mbDisableAnimTargetUpdate;                              // 0xb67 (dev 0x597)
   bool mbCasted;                                               // 0xb68 (dev 0x598)
@@ -581,8 +584,8 @@ public:  // data (retail offsets, from the constructor 0x00c1f8d0 and destructor
   eastl::vector<SP::tNavigationWaypoint,eastl::sp_vector_allocator> mCachedPath; // 0xbc0 (dev 0x614); 0x14 bytes in retail
   cSPVector3 mPositionAtLastPathQuery;                         // 0xbd4 (dev 0x624)
   cSPVector3 mFlockCenter;                                     // 0xbe0 (dev 0x630)
-  unsigned char mAbilityBits[0x3c];                            // 0xbec (dev 0x640..0x658): in-use / recharging ability bits and ranged attack bits (+0xc04), 9 zeroed dwords
-  unsigned char mAbilityStates[0x98] /* spstl::sp_fixed_vector<SP::cSPCreatureBase::tAbilityState,8> */; // 0xc28 (dev 0x658)
+  unsigned char mUnknown_0xbec_0x3c[60];                     // 0xbec UNIDENTIFIED: the constructor zeroes 9 dwords at +0xbec..+0xc0c and nothing else touches it; in the dev PDB this span holds mInUseAbilityBits, mRechargingAbilityBits (u64 each) and mInUseRangedAttackBits (uint), but the retail span is 0x3c bytes, so the dev types do not fit and no retail reader confirms them
+  unsigned char mAbilityStates[152] /* spstl::sp_fixed_vector<SP::cSPCreatureBase::tAbilityState,8> */; // 0xc28 (dev 0x658)
   EA::AutoRefCount<SP::cCreatureAbility> mAbility;             // 0xcc0 (dev 0x6f0)
   SP::CreatureEffects::eMotiveState mLastMotiveState;          // 0xcc4 (dev 0x6f4); retail has no mLastInteractionEffect
   unsigned char mEffectMap[0xa0] /* eastl::fixed_hash_map<unsigned int,EA::AutoRefCount<EA::Swarm::cIVisualEffect>,4,5,...> */; // 0xcc8 (dev 0x6fc)
@@ -591,16 +594,16 @@ public:  // data (retail offsets, from the constructor 0x00c1f8d0 and destructor
   eastl::vector<unsigned int,eastl::sp_vector_allocator> mCreatureSoundIDs; // 0xe24 (dev 0x858); 0x14 bytes in retail
   bool mbIsResting;                                            // 0xe38 (dev 0x868)
   unsigned int mForcedIdleAnimState;                           // 0xe3c (dev 0x86c)
-  unsigned char mRetailState[0x3c];                            // 0xe40..0xe7c: retail-only members (a vector at +0xe40, floats at +0xe58/+0xe5c, bytes at +0xe60..+0xe63, +0xe68, +0xe78) that the dev PDB lacks
+  unsigned char mUnknown_0xe40_0x3c[60];                     // 0xe40 UNIDENTIFIED: only the constructor (0x00c1f8d0) and destructor are known to touch it (zeroes dwords at +0xe40..+0xe48, floats at +0xe58/+0xe5c, bytes at +0xe60..+0xe63, +0xe68, +0xe78); the dev PDB lacks it
   EA::AutoRefCount<SP::cCombatant> mTargetObject;              // 0xe7c (dev 0x870)
   unsigned int mArchetype;                                     // 0xe80 (dev 0x874)
   SP::cSpeciesArchetype* mpCurrentArchetype;                   // 0xe84 (dev 0x878)
   nSPCreatureAnim::anim_handle_t* mMostRecentAnimHandle;       // 0xe88 (dev 0x87c)
-  unsigned char mAttackState[0x20];                            // 0xe8c..0xeac: delayed animation state / attack members (+0xe8c, +0xe90 = -1, float +0xe94, a buffer pointer +0xe98); retail has no mDelayedAnimationTimer here
+  unsigned char mUnknown_0xe8c_0x20[32];                     // 0xe8c UNIDENTIFIED: the constructor sets dwords +0xe8c and +0xe90 to -1, float +0xe94, zeroes +0xe98..+0xea0; the dev PDB has mDelayedAnimationState/Timer and mDelayTime in this span but retail has no mDelayedAnimationTimer, so the mapping is unconfirmed
   SP::eSimulationLOD mSimulationLOD;                           // 0xeac (dev 0x8b8)
   SP::cSPCreatureBase::cRangedAttack mRangedAttacks[4];        // 0xeb0 (dev 0x8bc)
   int mBrainPoints;                                            // 0xf80 (dev 0x990)
-  unsigned char mRetailList[0xc];                              // 0xf84 (an intrusive list head, destroyed by 0x0075f3f0)
+  unsigned char mUnknown_0xf84_0xc[12];                       // 0xf84 UNIDENTIFIED: looks like an intrusive list head (the destructor calls 0x0075f3f0 on it); no reader found
   bool mbVisible;                                              // 0xf90 (dev 0x98c)
   unsigned int mNextCreatureSoundGroupId;                      // 0xf94 (dev 0x994)
   int mSpeedState;                                             // 0xf98 (dev 0x99c)
