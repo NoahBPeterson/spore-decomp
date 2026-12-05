@@ -157,6 +157,7 @@ public:
                                                                  hkReal mass, hkReal surfaceThickness, hkMassProperties& result);
 };
 
+// @ 0x01125560
 hkResult __cdecl hkInertiaTensorComputer::computeTriangleSurfaceMassProperties(const hkVector4& v0, const hkVector4& v1, const hkVector4& v2,
                                                                                hkReal mass, hkReal surfaceThickness, hkMassProperties& result)
 {

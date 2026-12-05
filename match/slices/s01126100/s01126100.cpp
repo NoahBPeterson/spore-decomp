@@ -13,6 +13,8 @@
 // Built /vc71 /O2 /MD /Gy /TP (Havok module, x87, no /EHsc).
 #include "types.h"
 #include <math.h>
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 
@@ -67,6 +69,12 @@ public:
 			hkArrayUtil::_reserveMore(this, (int)sizeof(T));
 		m_size = n;
 	}
+	__forceinline T& expandOne()
+	{
+		if (m_size == getCapacity())
+			hkArrayUtil::_reserveMore(this, (int)sizeof(T));
+		return m_data[m_size++];
+	}
 	__forceinline void pushBack(const T& e)
 	{
 		if (m_size == getCapacity())
@@ -80,6 +88,7 @@ class hkInplaceArray : public hkArray<T>
 {
 public:
 	__forceinline hkInplaceArray(int size = 0) : hkArray<T>(m_storage, size, N) {}
+	__forceinline ~hkInplaceArray() {}
 	T m_storage[N];
 };
 
@@ -103,10 +112,10 @@ public:
 		y = ny;
 		z = nz;
 	}
-	__forceinline hkReal dot3(const hkVector4& a) const { return x * a.x + y * a.y + z * a.z; }
+	__forceinline hkReal dot3(const hkVector4& a) const { return a.x * x + a.y * y + a.z * z; }
 	__forceinline hkReal lengthSquared3() const { return x * x + y * y + z * z; }
 	__forceinline hkReal length3() const { return hkMath_sqrt(lengthSquared3()); }
-	static __forceinline hkReal invSqrtOrZero(hkReal len2) { return (len2 == kZero) ? kZero : kOne / hkMath_sqrt(len2); }
+	static __forceinline hkReal invSqrtOrZero(hkReal len2) { return (len2 != kZero) ? kOne / hkMath_sqrt(len2) : kZero; }
 	__forceinline void normalize3() { mul4(invSqrtOrZero(lengthSquared3())); }
 	void setRotatedDir(const class hkRotation& r, const hkVector4& v);   // 0x010814A0
 };
@@ -129,6 +138,15 @@ public:
 		m_col1.set(kZero, kOne, kZero, kZero);
 		m_col2.set(kZero, kZero, kOne, kZero);
 	}
+	__forceinline void setIdentityLit()
+	{
+		m_col0.setZero4();
+		m_col1.setZero4();
+		m_col2.setZero4();
+		m_col0.x = 1.0f;
+		m_col1.y = 1.0f;
+		m_col2.z = 1.0f;
+	}
 };
 
 class hkQuaternion
@@ -147,6 +165,15 @@ public:
 		m_col0.set(kOne, kZero, kZero, kZero);
 		m_col1.set(kZero, kOne, kZero, kZero);
 		m_col2.set(kZero, kZero, kOne, kZero);
+	}
+	__forceinline void setIdentityLit()
+	{
+		m_col0.setZero4();
+		m_col1.setZero4();
+		m_col2.setZero4();
+		m_col0.x = 1.0f;
+		m_col1.y = 1.0f;
+		m_col2.z = 1.0f;
 	}
 };
 
@@ -199,6 +226,7 @@ extern const hkVector4 hkZAxis;   // 0x015B9B40 = (0,0,1,0)
 #define HK_REAL_PI 3.14159265358979f
 
 // @ 0x01126100
+// Structure follows the Havok 5.5 version in the Fallout 3 decompilation (f3blk_00960000_od.cpp 0x00974950, CC0).
 hkResult __cdecl hkInertiaTensorComputer::computeCapsuleVolumeMassProperties(const hkVector4& startAxis, const hkVector4& endAxis,
                                                                              hkReal radius, hkReal mass, hkMassProperties& result)
 {
@@ -207,7 +235,6 @@ hkResult __cdecl hkInertiaTensorComputer::computeCapsuleVolumeMassProperties(con
 	if (radius <= kZero)
 		return HK_FAILURE;
 
-	// The capsule frame: canonical Z rotated onto the axis, centred between the ends.
 	hkVector4 axis;
 	axis.setSub4(endAxis, startAxis);
 	const hkReal height = axis.length3();
@@ -218,9 +245,9 @@ hkResult __cdecl hkInertiaTensorComputer::computeCapsuleVolumeMassProperties(con
 		axis.normalize3();
 
 		hkVector4 canonicalZ;
-		canonicalZ.set(kZero, kZero, kOne, kZero);
-		const hkReal axisDot = axis.dot3(canonicalZ);
-		if (hkMath::fabs(axisDot) < 1.0f - 1e-5f)
+		canonicalZ.set(0.0f, 0.0f, 1.0f, 0.0f);
+		const hkReal axisDot = axis.z * canonicalZ.z + axis.y * canonicalZ.y + axis.x * canonicalZ.x;
+		if (hkMath::fabs(axisDot) < 0.99999f)
 		{
 			hkVector4 rotAxis;
 			rotAxis.setCross(canonicalZ, axis);
@@ -232,28 +259,31 @@ hkResult __cdecl hkInertiaTensorComputer::computeCapsuleVolumeMassProperties(con
 		}
 		else
 		{
-			capsuleToLocal.getRotation().setIdentity();
+			capsuleToLocal.m_rotation.setIdentityLit();
 		}
 	}
 	else
 	{
-		capsuleToLocal.getRotation().setIdentity();
+		capsuleToLocal.m_rotation.setIdentityLit();
 	}
 
 	{
-		hkVector4 centre;
-		centre.setAdd4(startAxis, endAxis);
-		centre.mul4(0.5f);
-		capsuleToLocal.setTranslation(centre);
+		hkVector4 toCentre;
+		toCentre.setAdd4(startAxis, endAxis);
+		toCentre.mul4(0.5f);
+		capsuleToLocal.setTranslation(toCentre);
 	}
 
-	// Volumes and the mass split between the cylinder and the two hemispheres.
 	const hkReal radius2 = radius * radius;
-	const hkReal sphereVolume = radius2 * radius * (4.0f / 3.0f * HK_REAL_PI);
-	const hkReal cylinderVolume = height * radius * radius * HK_REAL_PI;
-	const hkReal invTotalVolume = 1.0f / (cylinderVolume + sphereVolume);
-	const hkReal sphereMass = sphereVolume * invTotalVolume * mass;
-	const hkReal cylinderMass = invTotalVolume * cylinderVolume * mass;
+	const hkReal volumeOfCaps = 4.0f / 3.0f * HK_REAL_PI * radius * radius * radius;
+	const hkReal volumeOfCylinder = HK_REAL_PI * radius * radius * height;
+	const hkReal totalVolume = volumeOfCaps + volumeOfCylinder;
+	const hkReal massOfCapsules = mass * volumeOfCaps / totalVolume;
+	const hkReal massOfCylinder = mass * volumeOfCylinder / totalVolume;
+	const hkReal sphereVolume = volumeOfCaps;
+	const hkReal cylinderVolume = volumeOfCylinder;
+	const hkReal sphereMass = massOfCapsules;
+	const hkReal cylinderMass = massOfCylinder;
 
 	hkInplaceArray<hkMassElement, 3> elements;
 
@@ -327,65 +357,76 @@ hkResult __cdecl hkInertiaTensorComputer::computeCapsuleVolumeMassProperties(con
 }
 
 // @ 0x01126B40
+// Structure (early-return guards, setSub4/length3/normalize3/cross/acos/setAxisAngle, inplace array of one element)
+// follows the Havok 5.5 version in the Fallout 3 decompilation (f3blk_00960000_od.cpp 0x00975310, CC0).
 hkResult __cdecl hkInertiaTensorComputer::computeCylinderVolumeMassProperties(const hkVector4& startAxis, const hkVector4& endAxis,
                                                                               hkReal radius, hkReal mass, hkMassProperties& result)
 {
-	if (mass > kZero)
+	if (mass <= kZero)
+		return HK_FAILURE;
+	if (radius <= kZero)
+		return HK_FAILURE;
+
+	hkTransform capsuleToLocal;
+	hkVector4 axis;
+	axis.setSub4(endAxis, startAxis);
+	const hkReal height = axis.length3();
+	if (height > kZero)
 	{
-		if (radius > kZero)
+		axis.normalize3();
+		hkVector4 canonicalZ;
+		canonicalZ.x = hkZAxis.x;
+		canonicalZ.y = hkZAxis.y;
+		canonicalZ.z = hkZAxis.z;
+		const hkReal axisDot = axis.dot3(canonicalZ);
+		if (hkMath::fabs(axisDot) < 0.99999f)
 		{
-			hkVector4 axis;
-			axis.setSub4(endAxis, startAxis);
-			const hkReal length = axis.length3();
-			if (length > kZero)
-			{
-				axis.normalize3();
+			hkVector4 rotAxis;
+			rotAxis.setCross(canonicalZ, axis);
+			rotAxis.normalize3();
 
-				hkTransform elementTransform;
-				const hkReal axisDot = axis.dot3(hkZAxis);
-				if (hkMath::fabs(axisDot) >= 0.99999f)
-				{
-					elementTransform.m_rotation.setIdentity();
-				}
-				else
-				{
-					hkVector4 rotAxis;
-					rotAxis.setCross(hkZAxis, axis);
-					rotAxis.normalize3();
-
-					hkQuaternion q;
-					q.setAxisAngle(rotAxis, hkMath::acos(axisDot));
-					elementTransform.m_rotation.set(q);
-				}
-
-				hkVector4 centre;
-				centre.setAdd4(startAxis, endAxis);
-				centre.mul4(0.5f);
-				elementTransform.m_translation = centre;
-
-				const hkReal volume = length * radius * radius * HK_REAL_PI;
-
-				hkInplaceArray<hkMassElement, 1> elements;
-				elements.setSize(1);
-				hkMassElement& element = elements[0];
-				element.m_transform = elementTransform;
-
-				hkMassProperties& props = element.m_properties;
-				props.m_centerOfMass.setZero4();
-				props.m_inertiaTensor.setIdentity();
-				const hkReal radial = radius * radius * 0.25f;
-				const hkReal axial = length * length * 0.25f * (1.0f / 3.0f);
-				props.m_inertiaTensor.m_col0.x = radial + axial;
-				props.m_inertiaTensor.m_col1.y = radial + axial;
-				props.m_inertiaTensor.m_col2.z = radius * radius * 0.5f;
-				props.m_inertiaTensor.mul(mass);
-				props.m_centerOfMass.setZero4();
-				props.m_volume = volume;
-				props.m_mass = mass;
-
-				return hkInertiaTensorComputer::combineMassProperties(elements, result);
-			}
+			hkQuaternion q;
+			q.setAxisAngle(rotAxis, hkMath::acos(axisDot));
+			capsuleToLocal.getRotation().set(q);
+		}
+		else
+		{
+			capsuleToLocal.m_rotation.setIdentityLit();
 		}
 	}
-	return HK_FAILURE;
+	else
+	{
+		return HK_FAILURE;
+	}
+	{
+		hkVector4 toCentre;
+		toCentre.setAdd4(startAxis, endAxis);
+		toCentre.mul4(0.5f);
+		capsuleToLocal.setTranslation(toCentre);
+	}
+
+	const hkReal volumeOfCylinder = radius * HK_REAL_PI * radius * height;
+	const hkReal massOfCylinder = mass;
+
+	hkInplaceArray<hkMassElement, 1> elements;
+	{
+		hkMassElement& cylinderElement = elements.expandOne();
+		hkMatrix3& inertia = cylinderElement.m_properties.m_inertiaTensor;
+		cylinderElement.m_transform = capsuleToLocal;
+		cylinderElement.m_properties.m_centerOfMass.setZero4();
+		inertia.setZero();
+		_ReadWriteBarrier();
+		*(volatile float*)&inertia.m_col0.x = 1.0f;
+		*(volatile float*)&inertia.m_col1.y = 1.0f;
+		*(volatile float*)&inertia.m_col2.z = 1.0f;
+		inertia.m_col0.x = radius * radius * 0.25f + height / 2.0f * height / 2.0f / 3.0f;
+		inertia.m_col1.y = inertia.m_col0.x;
+		inertia.m_col2.z = radius * radius * 0.5f;
+		inertia.mul(massOfCylinder);
+		cylinderElement.m_properties.m_centerOfMass.setZero4();
+		cylinderElement.m_properties.m_volume = volumeOfCylinder;
+		cylinderElement.m_properties.m_mass = massOfCylinder;
+	}
+	combineMassProperties(elements, result);
+	return HK_SUCCESS;
 }

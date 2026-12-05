@@ -4,12 +4,14 @@
 // Flags: /vc71 /O2 /MD /Gy /TP
 #pragma once
 #include "types.h"
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 // hkResult: HK_SUCCESS = 0, HK_FAILURE = 1 (returned as a 4-byte enum).
 enum hkResult { HK_SUCCESS = 0, HK_FAILURE = 1 };
 
 // hkVector4: 4 floats (x/y/z/w), 0x10 bytes.
-struct hkVector4
+__declspec(align(16)) struct hkVector4
 {
 	float x;                                      // +0x00
 	float y;                                      // +0x04
@@ -58,13 +60,17 @@ struct hkInertiaTensorComputer
 };
 
 // @ 0x01124060
-hkResult hkInertiaTensorComputer::computeSphereVolumeMassProperties(float radius, float volume,
+// Order of the guards, the volatile identity stores and the 4 * pi / 3 constant follow the Havok 7.1 (FNV) version.
+hkResult hkInertiaTensorComputer::computeSphereVolumeMassProperties(float radius, float mass,
                                                                     hkMassProperties& out)
 {
-	if (radius < 0.0f || volume < 0.0f)
+	hkVector4 tmp;
+	if (mass <= 0.0f)
 		return HK_FAILURE;
-
-	float f = (volume * (radius * radius)) * 0.4f;
+	if (radius <= 0.0f)
+		return HK_FAILURE;
+	tmp.x = 0.0f; tmp.y = 0.0f; tmp.z = 0.0f; tmp.w = 0.0f;
+	float f = (radius * radius * mass) * 0.4f;
 
 	out.m_i00 = 0.0f;
 	out.m_i01 = 0.0f;
@@ -79,10 +85,11 @@ hkResult hkInertiaTensorComputer::computeSphereVolumeMassProperties(float radius
 	out.m_i22 = 0.0f;
 	out.m_i23 = 0.0f;
 
-	out.m_i00 = 1.0f;
-	out.m_i11 = 1.0f;
-	out.m_i22 = 1.0f;
-
+	_ReadWriteBarrier();
+	*(volatile float*)&out.m_i00 = 1.0f;
+	*(volatile float*)&out.m_i11 = 1.0f;
+	*(volatile float*)&out.m_i22 = 1.0f;
+	_ReadWriteBarrier();
 	out.m_i00 = f;
 	out.m_i11 = f;
 	out.m_i22 = f;
@@ -91,43 +98,57 @@ hkResult hkInertiaTensorComputer::computeSphereVolumeMassProperties(float radius
 	out.m_pad18 = 0.0f;
 	out.m_pad14 = 0.0f;
 	out.m_cw = 0.0f;
-	out.m_cx = volume;
-	out.m_volume = ((radius * radius) * radius) * 4.1887903f;
+	out.m_cx = mass;
+	out.m_volume = radius * (radius * radius) * 4.1887903f;
 	return HK_SUCCESS;
 }
 
 // @ 0x01124110
+// Structure (mass guard, k = mass / 3, identity then diagonal, volume = x*y*z*8) follows the Havok 7.1 (FNV) version.
 hkResult hkInertiaTensorComputer::computeBoxVolumeMassProperties(const hkVector4& halfExtents,
-                                                                 float volume,
+                                                                 float mass,
                                                                  hkMassProperties& out)
 {
-	if (halfExtents.y < 0.0f)
+	hkVector4 tmp;
+	if (mass <= 0.0f)
 		return HK_FAILURE;
+	tmp.x = 0.0f; tmp.y = 0.0f; tmp.z = 0.0f; tmp.w = 0.0f;
 
-	float hx = halfExtents.x;
-	float hy = halfExtents.y;
-	float hz = halfExtents.z;
-	float f = volume * 0.33333334f;
+	float x = halfExtents.x;
+	float y = halfExtents.y;
+	float z = halfExtents.z;
+	float k = mass * 0.33333334f;
+	float yz = y * y + z * z;
+	float xz = x * x + z * z;
+	float xy = x * x + y * y;
 
-	out.m_i00 = (hy * hy + hz * hz) * f;
+	out.m_i00 = 0.0f;
 	out.m_i01 = 0.0f;
 	out.m_i02 = 0.0f;
 	out.m_i03 = 0.0f;
 	out.m_i10 = 0.0f;
-	out.m_i11 = (hx * hx + hz * hz) * f;
+	out.m_i11 = 0.0f;
 	out.m_i12 = 0.0f;
 	out.m_i13 = 0.0f;
 	out.m_i20 = 0.0f;
 	out.m_i21 = 0.0f;
-	out.m_i22 = (hx * hx + hy * hy) * f;
+	out.m_i22 = 0.0f;
 	out.m_i23 = 0.0f;
+	_ReadWriteBarrier();
+	*(volatile float*)&out.m_i00 = 1.0f;
+	*(volatile float*)&out.m_i11 = 1.0f;
+	*(volatile float*)&out.m_i22 = 1.0f;
+
+	out.m_i00 = yz * k;
+	out.m_i11 = xz * k;
+	out.m_i22 = xy * k;
 
 	out.m_pad1c = 0.0f;
 	out.m_pad18 = 0.0f;
 	out.m_pad14 = 0.0f;
 	out.m_cw = 0.0f;
-	out.m_cy = hy;
-	out.m_volume = (hx * hy * hz) * 8.0f;
+	out.m_cx = mass;
+	out.m_volume = x * y * z * 8.0f;
 	return HK_SUCCESS;
 }
 
