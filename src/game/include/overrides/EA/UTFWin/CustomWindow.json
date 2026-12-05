@@ -10,6 +10,16 @@
         "decl": "virtual bool HasCapture(int) const",
         "replace": "virtual int HasCapture(int) const",
         "evidence": "retail EA::UTFWin::Window::HasFocus (0x0095fb20) and HasCapture (0x0095fb60), byte-exact as WindowLayout::HasFocus / HasCapture in UTFSpore_Win32/Window.cpp, end `mov eax,1` / `xor eax,eax; ret 4`: they return int in eax, not bool (`mov al,1`)"
+      },
+      {
+        "decl": "virtual ~CustomWindow()",
+        "replace": "// virtual ~CustomWindow(); // inherited from EA::UTFWin::Window (0x00962740)",
+        "evidence": "retail EA::UTFWinExtras::WinXHTML::~WinXHTML (0x00993000, byte-exact) tail-jumps directly to EA::UTFWin::Window::~Window (0x00962740) with no intermediate CustomWindow destructor call or vtable store"
+      },
+      {
+        "decl": "CustomWindow()",
+        "replace": "CustomWindow() {}",
+        "evidence": "retail EA::UTFWinExtras::WinXHTML::WinXHTML (0x00993c10, verified c2force EQUIV) calls EA::UTFWin::Window::Window (0x00962a10) directly with no separate CustomWindow constructor call"
       }
     ],
     "evidence": "declaration overrides only"
