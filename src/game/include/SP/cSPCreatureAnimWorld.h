@@ -73,7 +73,7 @@ class cSPCreatureAnimWorld : public SP::cISPCreatureAnimWorld /* +0x0 */, public
   int mCurrentCreatureByLOD[3];                                // 0x05c (dev 0x058) relaid
   eastl::pair<checkerlib::matrix_3x3,checkerlib::vector_3> scratch_hw_bone_xforms[255]; // 0x068 (dev 0x064) relaid
   bool mAutoBakingEnabled;                                     // 0x3038 (dev 0x3034) relaid
-  bool mBakedAnimFeedbackEnabled;                              // 0x3039 (retail only)
+  bool mBakedAnimFeedbackEnabled;                              // 0x3039 (retail only; name inferred from its use before a PostFeedback call)
   bool mAutoEyeLookatEnabled;                                  // 0x303a (dev 0x303c) relaid
 };
 #pragma pack(pop)

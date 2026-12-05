@@ -41,8 +41,6 @@ extern "C" char g_15d115d[];
 #include <wchar.h>
 #include "SP/cSPCreatureAnimWorld.h"
 #include "SP/cIModelWorld.h"
-#include "eastl/map.h"
-#include <new>
 #include "EA/Swarm/cIEffectsWorld.h"
 using nSPCreatureAnim::queued_blender;
 #include "rw/math/vpu/Vector4.h"
@@ -558,17 +556,6 @@ typedef void     (__thiscall *vt_v)(void*);
 typedef int      (__thiscall *vt_i)(void*);
 typedef void     (__thiscall *vt_v_i)(void*, int);
 typedef void*    (__thiscall *vt_p_i)(void*, int);
-// SP::cSPCreatureAnimManager::mAsyncLoads: eastl::map<unsigned int, SP::cFuture<EA::IO::MemoryStream>>.  A cFuture is
-// one counted reference (copying it calls the 0x0068f950 AddRef).
-struct AsyncLoadFuture {
-    void* mpObject;
-    AsyncLoadFuture(const AsyncLoadFuture& other);
-};
-struct AsyncLoadMap : public eastl::map<unsigned int, AsyncLoadFuture> {
-    typedef eastl::rbtree_node<value_type> node_type;
-    node_type** DoInsertValue(node_type** out, node_type* where, const value_type* pValue, char bForceLeft);
-};
-
 struct TreeObj {                                         // eastl::rbtree anchor
     void*    root;                                       // +0x00
     void*    end;                                        // +0x04 header node
@@ -581,6 +568,7 @@ struct SL71
     uint8_t  pad00[0x34];                                // +0x00 .. +0x33
     TreeObj  tree;                                       // +0x34
     void     v099e0(void* pos, unsigned count, void* val);
+    void**   v09cf0(void** out, void* where, unsigned* key, char flag);
     void*    v09e70(void* a2, void* a3);
     void     v0a360(void* a2, void* a3);
     void*    v0a520(void* a2);
@@ -672,6 +660,8 @@ struct BodyMeshVector {
     void** mpEnd;
     void Destroy(void** b, void** e);   // 0x009c67e0
 };
+// Stand-in for SP::cIModelWorld (only slot 92, ReleaseModel at +0x170, is called here; the header's slot order does not
+// give retail's slot numbers, so the real class is not used).  Renamed from AnimOwner_a0a020, not replaced.
 struct ModelHandle;
 struct ModelWorldRelease {
     virtual void s00();
@@ -780,12 +770,12 @@ struct WorldRef {
 };
 
 struct creature_model_inst {            // "cmid" (0x3c bytes)
-    uint32_t        pad00;                      // +0x00 creature_mesh_instance_data::creature
+    uint32_t        mCreature;                  // +0x00 creature_mesh_instance_data::creature (not read by Destruct)
     WorldRef*       mpWorld;                    // +0x04 AutoRefCount<cIModelWorld>
     ModelHandle*    mpModel;                    // +0x08 mesh_lo.mObj
-    uint32_t        pad0c;                      // +0x0c
+    uint32_t        mUnreadAt0c;                // +0x0c (role unknown; Destruct does not read it)
     void*           mpBoneBegin;                // +0x10 mesh_lo.mVec.mpBegin
-    uint32_t        pad14[(0x28 - 0x14) / 4];   // +0x14 .. +0x27
+    uint32_t        mUnreadAt14[(0x28 - 0x14) / 4]; // +0x14 .. +0x27 (roles unknown; Destruct does not read them)
     BodyMeshVector  mBodyMeshes;                // +0x28
     bool InitFromResource(creature_instance_data* cid, void* world44, IResource* res, const ResourceKey* key, uint8_t b);   // 0x009c8050 (ret 0x14)
     bool InitFromBlocks(creature_instance_data* cid, void* world44, const ResourceKey* key, uint8_t b);                      // 0x009c8230 (ret 0x10)
@@ -7536,26 +7526,30 @@ void SL71::v099e0(void* pos, unsigned count, void* val)
 }
 
 // @ 0x00a09cf0
-AsyncLoadMap::node_type** AsyncLoadMap::DoInsertValue(node_type** out, node_type* where, const value_type* pValue, char bForceLeft)
+void** SL71::v09cf0(void** out, void* where, unsigned* key, char flag)
 {
-    node_type** __restrict pOut = out;
-    int bInsertOnLeft;
-    if (bForceLeft == 0 && where != &mAnchor && pValue->first >= where->mValue.first)
-        bInsertOnLeft = 1;
+    void** __restrict pOut = out;
+    char* self = (char*)this;
+    int b;
+    if (flag == 0 && where != (void*)(self + 4) &&
+        *key >= *(unsigned*)((char*)where + 0x10))
+        b = 1;
     else
-        bInsertOnLeft = 0;
-    node_type* node = (node_type*)FUN_00f473a0(sizeof(node_type), EASTL_TAG, 0, 0, ALLOC_FILE, 0xd1);
-    new (&node->mValue) value_type(*pValue);
-    FUN_009216a0(node, where, &mAnchor, bInsertOnLeft);
-    mnSize += 1;
+        b = 0;
+    char* node = (char*)FUN_00f473a0(0x18, EASTL_TAG, 0, 0, ALLOC_FILE, 0xd1);
+    char* n16 = node + 0x10;
+    if (n16 != 0)
+    {
+        *(unsigned*)n16 = key[0];
+        unsigned v = key[1];
+        *(unsigned*)(n16 + 4) = v;
+        if (v != 0)
+            ((void (__fastcall *)(void*))FUN_0068f950)((void*)v);
+    }
+    FUN_009216a0(node, where, self + 4, b);
+    *(int*)(self + 0x14) += 1;
     *pOut = node;
     return pOut;
-}
-
-AsyncLoadFuture::AsyncLoadFuture(const AsyncLoadFuture& other) : mpObject(other.mpObject)
-{
-    if (mpObject != 0)
-        ((void (__fastcall *)(void*))FUN_0068f950)(mpObject);
 }
 
 // @ 0x00a09e70
