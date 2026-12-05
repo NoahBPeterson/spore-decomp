@@ -436,33 +436,58 @@ struct SingleModelEntry {
     ModelBBox* mModel;                 // +0x00
     char mReserved04[0x50 - 0x04];
     char mActive;                      // +0x50
-    char mReserved51[0x5c - 0x51];
+    char mReserved51[0x54 - 0x51];
+    uint mMaterial;               // +0x54
+    uint mMaterialInfo;              // +0x58
     void* mCullNode;                   // +0x5c
-    char mReserved60[0x68 - 0x60];
+    void* mpOverride;                  // +0x60, takes over the setters when present
+    int mObjID;                        // +0x64
 };
+struct Vec28Sink;
+struct Vec3Sink;
 struct CCreature {
+    char mReserved00[0x04];
+    int mMultiplier;                     // +0x04
+    char mReserved08[0x0c - 0x08];
+    void* mpSourceHandle;                // +0x0c
+    char mReserved10[0x20 - 0x10];
+    Ext* mpViewer;                       // +0x20
     union {
-        char mBytes[0x9c0];
-        struct {
-            char mReserved00[0x48];
-            TexSetEntry* mTexBegin;          // +0x48
-            TexSetEntry* mTexEnd;            // +0x4c
-            char mReserved50[0x5c - 0x50];
-            ushort* mActiveTexBegin;         // +0x5c
-            ushort* mActiveTexEnd;           // +0x60
-            char mReserved64[0x174 - 0x64];
-            ModelSetEntry* mModelSetBegin;   // +0x174
-            ModelSetEntry* mModelSetEnd;     // +0x178
-            char mReserved17c[0x188 - 0x17c];
-            ushort* mActiveModelBegin;       // +0x188
-            ushort* mActiveModelEnd;         // +0x18c
-            char mReserved190[0x1b8 - 0x190];
-            SingleModelEntry* mSingleBegin;  // +0x1b8
-            SingleModelEntry* mSingleEnd;    // +0x1bc
-            char mReserved1c0[0x1e0 - 0x1c0];
-            CullTree* mCullTree;             // +0x1e0
-        };
+        Vec28Sink* mpSink28;             // +0x24
+        Vec3Sink* mpSink3;
     };
+    void* mpSourceRef;                   // +0x28
+    char mReserved2c[0x40 - 0x2c];
+    Ext* mpResources;                    // +0x40
+    char mReserved44[0x48 - 0x44];
+    TexSetEntry* mTexBegin;              // +0x48
+    TexSetEntry* mTexEnd;                // +0x4c
+    char mReserved50[0x5c - 0x50];
+    ushort* mActiveTexBegin;             // +0x5c
+    ushort* mActiveTexEnd;               // +0x60
+    char mReserved64[0x15c - 0x64];
+    int mParticleLimit;                  // +0x15c
+    char mReserved160[0x174 - 0x160];
+    ModelSetEntry* mModelSetBegin;       // +0x174
+    ModelSetEntry* mModelSetEnd;         // +0x178
+    char mReserved17c[0x188 - 0x17c];
+    ushort* mActiveModelBegin;           // +0x188
+    ushort* mActiveModelEnd;             // +0x18c
+    char mReserved190[0x1b8 - 0x190];
+    SingleModelEntry* mSingleBegin;      // +0x1b8
+    SingleModelEntry* mSingleEnd;        // +0x1bc
+    char mReserved1c0[0x1e0 - 0x1c0];
+    CullTree* mCullTree;                 // +0x1e0
+    char mReserved1e4[0x254 - 0x1e4];
+    Ext* mpBufferViewer;                 // +0x254
+    char mReserved258[0x25c - 0x258];
+    void* mpFilterChain;                 // +0x25c
+    char mReserved260[0x35c - 0x260];
+    Ext* mpPrimaryHandler;               // +0x35c
+    Ext* mpSecondaryHandler;             // +0x360
+    Ext* mpFallbackHandler;              // +0x364
+    char mbCaptureActive;                // +0x368
+    char mReserved369[0x9c0 - 0x369];
     // 0x006e80d0
     void m80d0(int idx, int a, int b);
     // 0x006e8160
@@ -1250,8 +1275,110 @@ struct E5 {
     void  r76ba30(int, int, int, int, int, int, int, int, int, int, int, int);
     void  r7c50b0(int, int, int);
 };
+struct CameraManagerFields {
+    char mReserved00[4];
+    E5* mpCamera;                        // +0x04
+    E5* mpRTTCapture;                    // +0x08
+    void* mpCameraManager;               // +0x0c
+    int* mpCameraStackBegin;             // +0x10
+    int* mpCameraStackEnd;               // +0x14
+};
+struct RefCountedModel {
+    void* mpVTable;                      // +0x00
+    int mRefCount;                       // +0x04
+};
+struct TextureParticleSetFields {
+    uint mStreamer;                      // +0x00
+    char mReserved04[4];
+    int mResourceIDLow;                  // +0x08
+    int mResourceIDHigh;                 // +0x0c
+    uchar mFormat;                       // +0x10
+    uchar mDrawMode;                     // +0x11
+    uchar mDrawFlags;                    // +0x12
+    uchar mBuffer;                       // +0x13
+    ushort mLayer;                       // +0x14
+    char mReserved16[2];
+    float mSortOffset;                   // +0x18
+    char mReserved1c[4];
+    int mResourceID2Low;                 // +0x20
+    int mResourceID2High;                // +0x24
+    int mTexture1;                       // +0x28
+    int mTexture2;                       // +0x2c
+    float mBoundsMin[3];                 // +0x30
+    float mBoundsMax[3];                 // +0x3c
+    uchar mActive;                       // +0x48
+    uchar mInActiveList;                 // +0x49
+    char mReserved4a[2];
+    float mColor[3];                     // +0x4c
+    float mAlpha;                        // +0x58
+    int mMaterial;                       // +0x5c
+    int mMaterialInfo;                   // +0x60
+    int mCodeSetParams;                  // +0x64
+    int mLightingInfo;                   // +0x68
+    int mStaticBuffer;                   // +0x6c
+};
+struct ModelParticleSetFields {
+    uint mStreamer;                      // +0x00
+    char mReserved04[4];
+    uint mDrawInfo[8];                   // +0x08
+    RefCountedModel* mModel;             // +0x28
+    float mBoundsMin[3];                 // +0x2c
+    float mBoundsMax[3];                 // +0x38
+    float mMaxScale;                     // +0x44
+    uchar mActive;                       // +0x48
+    uchar mInActiveList;                 // +0x49
+    char mReserved4a[2];
+    float mColor[3];                     // +0x4c
+    float mAlpha;                        // +0x58
+    uint mMaterial;                      // +0x5c
+    uint mMaterialInfo;                  // +0x60
+    uint mLightingInfo;                  // +0x64
+    uint mInstanceDispatchVDesc;         // +0x68
+};
+struct SingleModelFields {
+    uint mModel;                         // +0x00
+    float mColor[3];                     // +0x04
+    float mAlpha;                        // +0x10
+    float mInitialSize;                  // +0x14
+    ushort mTransformFlags;              // +0x18
+    ushort mTransformModificationCount;  // +0x1a
+    float mTranslation[3];               // +0x1c
+    float mScale;                        // +0x28
+    float mRotation[9];                  // +0x2c
+    uchar mActive;                       // +0x50
+    uchar mInActiveList;                 // +0x51
+    char mReserved52[2];
+    int mMaterial;                       // +0x54
+    int mMaterialInfo;                   // +0x58
+    int mCullNode;                       // +0x5c
+    int mpOverride;                      // +0x60
+    int mObjID;                          // +0x64
+};
+struct ViewerStateFields {
+    char mReserved00[0x20];
+    int* mpViewer;                       // +0x20
+    char mReserved24[0x44 - 0x24];
+    int mOutputAddress;                  // +0x44
+    char mReserved48[0x1e5 - 0x48];
+    char mbUseOverrideDirection;         // +0x1e5
+    char mReserved1e6[2];
+    int mOverrideDirection[3];           // +0x1e8
+    char mbCursorRayPending;             // +0x1f4
+    char mReserved1f5[3];
+    int mCursorX;                        // +0x1f8
+    int mCursorY;                        // +0x1fc
+    uint mFrame;                         // +0x200
+};
 struct S5 {
-    char mBytes[0x240];
+    union {
+        char mStorage[0x240];
+        CameraManagerFields mCameraManager;
+        TextureParticleSetFields mTextureSet;
+        ModelParticleSetFields mModelSet;
+        Vec3 mBounds[2];                 // min at +0x00, max at +0x0c
+        SingleModelFields mSingleModel;
+        ViewerStateFields mViewerState;
+    };
 
     // 0x6e8f90
     void m8f90(float a, float b, float c, unsigned char flags);
@@ -1349,14 +1476,6 @@ struct C9230 {
     int d5c, d60, d64, d68;
     RawRef r6c;
     C9230(const C9230& o);
-};
-struct Bounds6 {
-    float minX;                  // +0x00
-    float minY;                  // +0x04
-    float minZ;                  // +0x08
-    float maxX;                  // +0x0c
-    float maxY;                  // +0x10
-    float maxZ;                  // +0x14
 };
 struct UnitBox {
     uchar flags;                 // +0x00  bit 1 selects the matrix path
@@ -2922,73 +3041,59 @@ void Host3::Method8090(int index, int a, float b)
 
 // @ 0x006e80d0
 void CCreature::m80d0(int idx, int a, int b)
-{    struct Elem68 {
-        uint8_t mReserved0[0x54];
-        uint m54;
-        uint m58;
-        uint8_t mReserved5c[4];
-        void* m60;
-        uint8_t mReserved64[4];
-    };
-    struct Self {
-        uint8_t mReserved0[0x40];
-        Ext* m40;
-        uint8_t mReserved44[0x1b8 - 0x44];
-        Elem68* m1b8;
-    };
-    void* p = ((Self*)this)->m1b8[idx].m60;
+{
+    void* p = mSingleBegin[idx].mpOverride;
     if (p) {
         ((void(__thiscall*)(void*, int, int, int))VFN(p, 0x20))(p, idx, a, b);
         return;
     }
-    Ext* ext = ((Self*)this)->m40;
+    Ext* ext = mpResources;
     void* r = ext->r6f2050(a, b);
     if (r) {
-        ((Self*)this)->m1b8[idx].m54 = *(uint*)r;
-        ((Self*)this)->m1b8[idx].m58 = *(uint*)((char*)r + 4);
+        mSingleBegin[idx].mMaterial = *(uint*)r;
+        mSingleBegin[idx].mMaterialInfo = *(uint*)((char*)r + 4);
         return;
     }
     void* mm = F_67dd70();
-    Elem68* base = &((Self*)this)->m1b8[idx];
+    SingleModelEntry* base = &mSingleBegin[idx];
     int v = ((int(__thiscall*)(void*, int))VFN(mm, 0x28))(mm, a);
-    base->m54 = (uint)v;
+    base->mMaterial = (uint)v;
 }
 
 // @ 0x006e8160
 void CCreature::m8160(float a, float b)
 {
-    if (*(void**)((char*)this + 0x20) == 0)
+    if (mpViewer == 0)
         return;
     int rect[4];
-    ((Ext*)(*(void**)((char*)this + 0x20)))->r7c4010(rect);
+    mpViewer->r7c4010(rect);
     float x = a / (float)(rect[2] - rect[0]);
     float y = b / (float)(rect[3] - rect[1]);
-    ((Ext*)(*(void**)((char*)this + 0x20)))->r7c4ad0(x, y);
-    if (*(void**)((char*)this + 0x360))
-        ((Ext*)(*(void**)((char*)this + 0x360)))->r776420(-x, -y);
+    mpViewer->r7c4ad0(x, y);
+    if (mpSecondaryHandler)
+        mpSecondaryHandler->r776420(-x, -y);
 }
 
 // @ 0x006e8200
 char CCreature::m8200(char* p, int a)
 {
-    char* self = (char*)this;
-    if (*(char*)(self + 0x368)) {
+    if (mbCaptureActive) {
         void* m = F_67dd50();
         ((void(__thiscall*)(void*, int, int))VFN(m, 0x60))(m, 0x16, 2);
-        *(char*)(self + 0x368) = 0;
+        mbCaptureActive = 0;
     }
     if (*p == '\n') {
-        void* q = *(void**)(self + 0x35c);
+        void* q = mpPrimaryHandler;
         if (q)
             return (char)((int(__thiscall*)(void*, void*, int, ushort))VFN(q, 0x18))(
                 q, *(void**)(p + 0x10), a, *(ushort*)(p + 2));
         return 0;
     }
-    void* h = *(void**)(self + 0x360);
-    if (h && ((Ext*)h)->r7773c0((unsigned char)*p, *(int*)(p + 8), *(int*)(p + 0xc), a))
+    Ext* h = mpSecondaryHandler;
+    if (h && h->r7773c0((unsigned char)*p, *(int*)(p + 8), *(int*)(p + 0xc), a))
         return 1;
-    void* h2 = *(void**)(self + 0x364);
-    if (h2 && ((Ext*)h2)->r7775a0((unsigned char)*p, *(int*)(p + 8), *(int*)(p + 0xc), a))
+    Ext* h2 = mpFallbackHandler;
+    if (h2 && h2->r7775a0((unsigned char)*p, *(int*)(p + 8), *(int*)(p + 0xc), a))
         return 1;
     return 0;
 }
@@ -2997,53 +3102,52 @@ char CCreature::m8200(char* p, int a)
 void CCreature::m82b0(int a, int b, float c, float d)
 {
     if (a >= 0xc) {
-        if (*(void**)((char*)this + 0x35c) == 0)
+        if (mpPrimaryHandler == 0)
             return;
         ((void(__thiscall*)(void*, int, int, float, float))VFN(
-            *(void**)((char*)this + 0x35c), 0x1c))(
-            *(void**)((char*)this + 0x35c), a, b, c, d);
+            mpPrimaryHandler, 0x1c))(
+            mpPrimaryHandler, a, b, c, d);
         return;
     }
     if (a < 1)
         return;
     {
-        void* h = *(void**)((char*)this + 0x360);
+        Ext* h = mpSecondaryHandler;
         int t = a - 1;
         if (h && (t == 5 || t == 4)) {
-            ((Ext*)h)->r7764c0(a, b, c, d);
+            h->r7764c0(a, b, c, d);
             return;
         }
     }
     {
-        void* h2 = *(void**)((char*)this + 0x364);
+        Ext* h2 = mpFallbackHandler;
         if (h2)
-            ((Ext*)h2)->r776520(a, b, c, d);
+            h2->r776520(a, b, c, d);
     }
 }
 
 // @ 0x006e8360
 void CCreature::m8360(int a)
 {
-    char* self = (char*)this;
-    void* r = *(void**)(self + 0x35c);
+    void* r = mpPrimaryHandler;
     if (r && a >= 0xc) {
         ((void(__thiscall*)(void*, int))VFN(r, 0x20))(r, a);
-        ((Ext*)(*(void**)(self + 0x20)))->r7c3cb0(g15d0838);
+        mpViewer->r7c3cb0(g15d0838);
     } else if (a >= 1) {
-        void* h = *(void**)(self + 0x360);
+        Ext* h = mpSecondaryHandler;
         int t = a - 1;
         if (h && (t == 5 || t == 4)) {
-            ((Ext*)h)->r776440();
+            h->r776440();
         } else {
-            void* h2 = *(void**)(self + 0x364);
+            Ext* h2 = mpFallbackHandler;
             if (h2)
-                ((Ext*)h2)->r7764a0();
+                h2->r7764a0();
         }
     }
     {
         void* m = F_67dd50();
         ((void(__thiscall*)(void*, int, int))VFN(m, 0x60))(m, 0x16, 2);
-        *(char*)(self + 0x368) = 0;
+        mbCaptureActive = 0;
     }
 }
 
@@ -3051,7 +3155,7 @@ void CCreature::m8360(int a)
 int CCreature::m83e0(int a, int* out1, int* out2)
 {
     int ret = std::min(a, 0x9c4);
-    *(int*)((char*)this + 0x15c) = ret;
+    mParticleLimit = ret;
     int v = (int)g1618d10 + 0x10;
     *out1 = v;
     *out2 = 0x50;
@@ -3061,23 +3165,22 @@ int CCreature::m83e0(int a, int* out1, int* out2)
 // @ 0x006e8420
 void CCreature::m8420(int a, void* b)
 {
-    char* self = (char*)this;
-    void* old = *(void**)(self + 0x28);
+    void* old = mpSourceRef;
     if (b != old) {
         if (b)
             ((void(__thiscall*)(void*))VFN(b, 0x8))(b);
-        *(void**)(self + 0x28) = b;
+        mpSourceRef = b;
         if (old)
             ((void(__thiscall*)(void*))VFN(old, 0xc))(old);
     }
     if (a != 0) {
-        *(void**)(self + 0x20) = (void*)a;
+        mpViewer = (Ext*)a;
     } else {
-        void* q = *(void**)(self + 0x28);
-        *(void**)(self + 0x20) = (void*)((int(__thiscall*)(void*))VFN(q, 0x1c))(q);
+        void* q = mpSourceRef;
+        mpViewer = (Ext*)((int(__thiscall*)(void*))VFN(q, 0x1c))(q);
     }
-    if (*(void**)(self + 0x35c))
-        ((Ext*)(*(void**)(self + 0x35c)))->r6f3ee0(a);
+    if (mpPrimaryHandler)
+        mpPrimaryHandler->r6f3ee0(a);
 }
 
 // @ 0x006e8480
@@ -3171,45 +3274,44 @@ void CCreature::m8480(void* b)
 // @ 0x006e8810
 void CCreature::m8810(uint* flags, void** p3, uint* p4)
 {
-    char* self = (char*)this;
     uint  fv = (uint)(intptr_t)flags;   // the flag word is the argument value itself
     void* m = F_67dd50();
     int   ddb0 = (int)(intptr_t)F_67ddb0();
     (void)ddb0;
 #define MGR_0040(...)  ((void(__thiscall*)(void*, void*, int, int, void*, int, uint))VFN(m, 0x40))(m, __VA_ARGS__)
-    if (*(void**)(self + 0x35c) == 0 ||
-        ((Ext*)(*(void**)(self + 0x35c)))->r6f4170() != 0 ||
+    if (mpPrimaryHandler == 0 ||
+        mpPrimaryHandler->r6f4170() != 0 ||
         (fv & 0x20) == 0) {
-        if (*(void**)(self + 0x360) == 0)
+        if (mpSecondaryHandler == 0)
             return;
         if ((fv & 8) == 0)
             return;
-        ((Ext*)(*(void**)(self + 0x360)))->r776a60((int)fv, p3, p4);
+        mpSecondaryHandler->r776a60((int)fv, p3, p4);
         return;
     }
 
-    void* handle = ((Ext*)(*(void**)(self + 0x35c)))->r6f41e0((int)(intptr_t)p3[0]);
+    void* handle = mpPrimaryHandler->r6f41e0((int)(intptr_t)p3[0]);
     if (!handle)
         return;
     uint v40    = (uint)(int)handle;
     uint a3_1   = (uint)(intptr_t)p3[1];
     uint a3_2   = (uint)(intptr_t)p3[2];
     uint a3_3   = (uint)(intptr_t)p3[3];
-    void* viewer = *(void**)(self + 0x254);
+    Ext* viewer = mpBufferViewer;
 
-    if (*(void**)(self + 0x360) != 0 && (fv & 8) != 0) {
-        void* q = *(void**)(self + 0x25c);
+    if (mpSecondaryHandler != 0 && (fv & 8) != 0) {
+        void* q = mpFilterChain;
         if (!((char(__thiscall*)(void*))VFN(q, 0x104))(q))
-            ((Ext*)(*(void**)(self + 0x360)))->r776a60((int)fv, (void*)&v40, p4);
+            mpSecondaryHandler->r776a60((int)fv, (void*)&v40, p4);
     }
 
-    if (((Ext*)(*(void**)(self + 0x35c)))->r6f3fe0()) {
+    if (mpPrimaryHandler->r6f3fe0()) {
         MGR_0040(p4, 4, 0x15, &v40, 1, 0);
         F_777ae0(0x223, 0, 1);
-        uint  h3    = (uint)(int)((Ext*)(*(void**)(self + 0x35c)))->r6f3f20((int)(intptr_t)p3[0]);
-        float f3ff0 = ((Ext*)(*(void**)(self + 0x35c)))->r6f3ff0((int)(intptr_t)p3[0]);
-        float f4010 = ((Ext*)(*(void**)(self + 0x35c)))->r6f4010((int)(intptr_t)p3[0]);
-        float f4000 = ((Ext*)(*(void**)(self + 0x35c)))->r6f4000((int)(intptr_t)p3[0]);
+        uint  h3    = (uint)(int)mpPrimaryHandler->r6f3f20((int)(intptr_t)p3[0]);
+        float f3ff0 = mpPrimaryHandler->r6f3ff0((int)(intptr_t)p3[0]);
+        float f4010 = mpPrimaryHandler->r6f4010((int)(intptr_t)p3[0]);
+        float f4000 = mpPrimaryHandler->r6f4000((int)(intptr_t)p3[0]);
         (void)f4010; (void)f4000;
         F_777ae0(0x231, &f3ff0, 0);
         MGR_0040(p4, 8, 8, &h3, 1, 0x1000000);
@@ -3218,10 +3320,10 @@ void CCreature::m8810(uint* flags, void** p3, uint* p4)
         MGR_0040(p4, 0x12, 0x12, &h3, 1, 0x1000000);
         F_777ae0(0x231, 0, 0);
         F_777ae0(0x223, &h3, 1);
-    } else if (!((char(__thiscall*)(void*))VFN(*(void**)(self + 0x25c), 0x104))(*(void**)(self + 0x25c))) {
+    } else if (!((char(__thiscall*)(void*))VFN(mpFilterChain, 0x104))(mpFilterChain)) {
         MGR_0040(p4, 4, 0x15, &v40, 1, 0);
     } else {
-        void* filterChain = *(void**)(self + 0x25c);
+        void* filterChain = mpFilterChain;
         int passIndex = (int)((int(__thiscall*)(void*))VFN(filterChain, 0x10c))(filterChain);
         PropListStub* props = (PropListStub*)g_15fd918;
         float focalOffset = props->F_6a2710(0x637fee8);
@@ -3229,7 +3331,7 @@ void CCreature::m8810(uint* flags, void** p3, uint* p4)
         uint enablePrePass = props->F_6a25a0(0x6395f06);
         uint enablePostPass = props->F_6a25a0(0x6395efa);
         uint passFlags = (enablePostPass << 0x18) | (enablePrePass << 0x10);
-        if (*(void**)(self + 0x360) != 0 && (fv & 8) != 0)
+        if (mpSecondaryHandler != 0 && (fv & 8) != 0)
             passFlags = (passFlags & 0xffff0000) | 0x100;
         else
             passFlags = passFlags & 0xffff0000;
@@ -3244,28 +3346,28 @@ void CCreature::m8810(uint* flags, void** p3, uint* p4)
         }
 
         int slot1[2] = { -1, -1 };
-        ((Ext*)(*(void**)(self + 0x35c)))->r6f4190(slot1);
-        ((Ext*)viewer)->r7c50b0((int)(intptr_t)p3[0], 0, 0);
-        ((Ext*)viewer)->r7c4be0(slot0, 1);
-        ((Ext*)viewer)->r7c3c50(7);
+        mpPrimaryHandler->r6f4190(slot1);
+        viewer->r7c50b0((int)(intptr_t)p3[0], 0, 0);
+        viewer->r7c4be0(slot0, 1);
+        viewer->r7c3c50(7);
         uint vvec[4];
         vvec[0] = (uint)(intptr_t)p3[1];
         vvec[1] = (uint)(intptr_t)viewer;
         vvec[2] = (uint)(intptr_t)p3[2];
         vvec[3] = (uint)(intptr_t)p3[3];
-        float* camPos = (float*)((Ext*)(*(void**)(self + 0x35c)))->r6f3fb0((int)(intptr_t)p3[0]);
+        float* camPos = (float*)mpPrimaryHandler->r6f3fb0((int)(intptr_t)p3[0]);
         uint pvec[4];
         pvec[0] = (uint)(intptr_t)p3[1];
         pvec[1] = (uint)(intptr_t)p3[2];
         pvec[2] = (uint)(intptr_t)p3[3];
         pvec[3] = (uint)(intptr_t)camPos;
-        ((Ext*)viewer)->r7c4be0(slot0, 1);
+        viewer->r7c4be0(slot0, 1);
         float focalPlane = ((float(__thiscall*)(void*))VFN(filterChain, 0xf8))(filterChain);
-        ((Ext*)viewer)->r7c4ba0(focalPlane - focalOffset);
+        viewer->r7c4ba0(focalPlane - focalOffset);
 
         if (((passFlags >> 0x10) & 0xff) != 0) {
             if (((passFlags >> 8) & 0xff) != 0)
-                ((Ext*)(*(void**)(self + 0x360)))->r776a60((int)fv, (void*)&vvec[1], p4);
+                mpSecondaryHandler->r776a60((int)fv, (void*)&vvec[1], p4);
             MGR_0040(p4, 4, 7, (void*)&pvec[0], 1, 0);
             if (passIndex == 0) {
                 MGR_0040(p4, 8, 8, (void*)&pvec[0], 1, 0x4000000);
@@ -3278,21 +3380,21 @@ void CCreature::m8810(uint* flags, void** p3, uint* p4)
         }
         if (((passFlags >> 0x18) & 0xff) != 0 && passIndex == 0) {
             float focalPlane2 = ((float(__thiscall*)(void*))VFN(filterChain, 0xf8))(filterChain);
-            ((Ext*)viewer)->r7c4bc0(focalPlane2 + focalOffset);
-            ((Ext*)viewer)->r7c3c50(6);
+            viewer->r7c4bc0(focalPlane2 + focalOffset);
+            viewer->r7c3c50(6);
             MGR_0040(p4, 8, 0x15, (void*)&pvec[0], 1, 0x2000000);
         } else if (passIndex == 1) {
             MGR_0040(p4, 8, 0x15, (void*)&vvec[0], 1, 0);
         }
     }
-    if (*(char*)(self + 0x368))
+    if (mbCaptureActive)
         ((void(__thiscall*)(void*, int, int))VFN(m, 0x5c))(m, 0x16, 2);
 }
 
 // @ 0x006e8d70
 void CCreature::m8d70(int a2, int a3, void* a4, float a5, int a6, int a7, int a8, int a9, int a10)
 {
-    Vec28Sink* o = (Vec28Sink*)*(void**)((char*)this + 0x24);
+    Vec28Sink* o = mpSink28;
     if (o) {
         o->push76d5c0(a2, a3, *(Vec3x*)a4, a5, a6, a7, a8, a9, a10);
     }
@@ -3301,7 +3403,7 @@ void CCreature::m8d70(int a2, int a3, void* a4, float a5, int a6, int a7, int a8
 // @ 0x006e8dd0
 void CCreature::m8dd0(int a2, int a3, int a4, int a5, void* a6, float a7, int a8, int a9, int a10, int a11, int a12, int a13)
 {
-    Vec3Sink* o = (Vec3Sink*)*(void**)((char*)this + 0x24);
+    Vec3Sink* o = mpSink3;
     if (o) {
         o->push76d6e0(a2, a3, a4, a5, *(Vec3x*)a6, a7, a8, a9, a10, a11, a12, a13);
     }
@@ -3310,27 +3412,26 @@ void CCreature::m8dd0(int a2, int a3, int a4, int a5, void* a6, float a7, int a8
 // @ 0x006e8e40
 void CCreature::m8e40(int a, int b)
 {
-    char* self = (char*)this;
     void* inst = g15ddc84;
     switch (b) {
     case 0:
         ((Ext*)inst)->r7a4420(a, 3, 2, 0);
-        *(int*)(self + 4) = 4;
+        mMultiplier = 4;
         return;
     case 2:
         ((Ext*)inst)->r7a4420(a, 3, 6, 0);
-        *(int*)(self + 4) = 4;
+        mMultiplier = 4;
         return;
     case 3:
         ((Ext*)inst)->r7a4420(a, 3, 7, 0);
-        *(int*)(self + 4) = 4;
+        mMultiplier = 4;
         return;
     case 4:
         ((Ext*)inst)->r7a4420(a, 3, 8, 0);
-        *(int*)(self + 4) = 4;
+        mMultiplier = 4;
         return;
     default:
-        *(int*)(self + 4) = 0;
+        mMultiplier = 0;
         return;
     }
 }
@@ -3338,11 +3439,10 @@ void CCreature::m8e40(int a, int b)
 // @ 0x006e8ee0
 int CCreature::m8ee0(int a, int b, int c)
 {
-    char* self = (char*)this;
-    if (*(int*)(self + 4)) {
+    if (mMultiplier) {
         void* sb = *(void**)g15ddc84;
-        int r = ((Ext*)sb)->r7a47c0(*(int*)(self + 4) * a, b, c);
-        return r / *(int*)(self + 4);
+        int r = ((Ext*)sb)->r7a47c0(mMultiplier * a, b, c);
+        return r / mMultiplier;
     }
     return 0;
 }
@@ -3350,9 +3450,8 @@ int CCreature::m8ee0(int a, int b, int c)
 // @ 0x006e8f20
 char CCreature::m8f20(int a, int b, int c, int d, int e)
 {
-    char* self = (char*)this;
-    if (*(int*)(self + 4))
-        return ((Ext*)*(void**)g15ddc84)->r7a4910(*(int*)(self + 4) * a, b, c, d, e);
+    if (mMultiplier)
+        return ((Ext*)*(void**)g15ddc84)->r7a4910(mMultiplier * a, b, c, d, e);
     return 0;
 }
 
@@ -3367,7 +3466,7 @@ int f8f50()
 // @ 0x006e8f60
 u64 CCreature::m8f60(int a)
 {
-    void* p = *(void**)((char*)this + 0xc);
+    void* p = mpSourceHandle;
     if (p)
         return (u64)((uint(__thiscall*)(void*, int))VFN(p, 0x44))(p, a);
     return 0xffffffffffffffffULL;
@@ -3376,48 +3475,48 @@ u64 CCreature::m8f60(int a)
 // @ 0x006e8f90
 void S5::m8f90(float a, float b, float c, unsigned char flags)
 {
-    void* o = *(void**)((char*)this + 0xc);
+    void* o = mCameraManager.mpCameraManager;
     if (o == 0 || ((int(__thiscall*)(void*))VFN(o, 0x3c))(o) == 0) {
         if (0.0f < a)
-            ((E5*)(*(void**)((char*)this + 4)))->r7c5350(a * 360.0f);
+            mCameraManager.mpCamera->r7c5350(a * 360.0f);
         if (0.0f < b)
-            ((E5*)(*(void**)((char*)this + 4)))->r7c4ba0(b);
+            mCameraManager.mpCamera->r7c4ba0(b);
         if (c <= 0.0f)
             return;
-        ((E5*)(*(void**)((char*)this + 4)))->r7c4bc0(c);
+        mCameraManager.mpCamera->r7c4bc0(c);
         return;
     }
     float v[3];
     v[0] = a; v[1] = b; v[2] = c;
     if ((flags & 0x10) != 0) {
         if (0.0f < a)
-            ((void(__thiscall*)(void*, int, float*))VFN(*(void**)((char*)this + 0xc), 4))(
-                *(void**)((char*)this + 0xc), 0x109d352, &v[0]);
+            ((void(__thiscall*)(void*, int, float*))VFN(mCameraManager.mpCameraManager, 4))(
+                mCameraManager.mpCameraManager, 0x109d352, &v[0]);
         if (0.0f < b)
-            ((void(__thiscall*)(void*, int, float*))VFN(*(void**)((char*)this + 0xc), 4))(
-                *(void**)((char*)this + 0xc), 0x109d372, &v[1]);
+            ((void(__thiscall*)(void*, int, float*))VFN(mCameraManager.mpCameraManager, 4))(
+                mCameraManager.mpCameraManager, 0x109d372, &v[1]);
         if (c <= 0.0f)
             return;
-        ((void(__thiscall*)(void*, int, float*))VFN(*(void**)((char*)this + 0xc), 4))(
-            *(void**)((char*)this + 0xc), 0x109d375, &v[2]);
+        ((void(__thiscall*)(void*, int, float*))VFN(mCameraManager.mpCameraManager, 4))(
+            mCameraManager.mpCameraManager, 0x109d375, &v[2]);
         return;
     }
     if (0.0f < a)
-        ((void(__thiscall*)(void*, int, float*))VFN(*(void**)((char*)this + 0xc), 4))(
-            *(void**)((char*)this + 0xc), 0x109d174, &v[0]);
+        ((void(__thiscall*)(void*, int, float*))VFN(mCameraManager.mpCameraManager, 4))(
+            mCameraManager.mpCameraManager, 0x109d174, &v[0]);
     if (0.0f < b)
-        ((void(__thiscall*)(void*, int, float*))VFN(*(void**)((char*)this + 0xc), 4))(
-            *(void**)((char*)this + 0xc), 0x109d1aa, &v[1]);
+        ((void(__thiscall*)(void*, int, float*))VFN(mCameraManager.mpCameraManager, 4))(
+            mCameraManager.mpCameraManager, 0x109d1aa, &v[1]);
     if (c <= 0.0f)
         return;
-    ((void(__thiscall*)(void*, int, float*))VFN(*(void**)((char*)this + 0xc), 4))(
-        *(void**)((char*)this + 0xc), 0x109d1af, &v[2]);
+    ((void(__thiscall*)(void*, int, float*))VFN(mCameraManager.mpCameraManager, 4))(
+        mCameraManager.mpCameraManager, 0x109d1af, &v[2]);
 }
 
 // @ 0x006e9120
 int S5::m9120(uint a, uint b)
 {
-    void* p = *(void**)((char*)this + 0xc);
+    void* p = mCameraManager.mpCameraManager;
     if (p != 0 && (a | b) != 0 && (a & b) != 0xffffffff)
         ((void(__thiscall*)(void*, uint))VFN(p, 0x34))(p, a);
     return 0;
@@ -3426,39 +3525,36 @@ int S5::m9120(uint a, uint b)
 // @ 0x006e9150
 void S5::m9150(int i)
 {
-    int cnt = (*(int*)((char*)this + 0x14) - *(int*)((char*)this + 0x10)) >> 2;
+    int cnt = mCameraManager.mpCameraStackEnd - mCameraManager.mpCameraStackBegin;
     if (i < cnt - 1) {
-        *(int*)(*(int*)((char*)this + 0x10) + i * 4) = -1;
+        mCameraManager.mpCameraStackBegin[i] = -1;
         return;
     }
-    char* self = (char*)this;
-    int step = -4;
-    int* endp = (int*)(self + 0x14);
-    *endp += step;
-    while (*(int*)(*endp - 4) < 0)
-        *endp += step;
-    void* o = *(void**)((char*)this + 0xc);
+    do {
+        --mCameraManager.mpCameraStackEnd;
+    } while (mCameraManager.mpCameraStackEnd[-1] < 0);
+    void* o = mCameraManager.mpCameraManager;
     ((void(__thiscall*)(void*, int))VFN(o, 0x54))(
-        o, *(int*)(*(int*)((char*)this + 0x14) - 4));
-    if ((uint)((*(int*)((char*)this + 0x14) - *(int*)((char*)this + 0x10)) & step) == 4)
-        *(int*)((char*)this + 0x14) += step;
+        o, mCameraManager.mpCameraStackEnd[-1]);
+    if (mCameraManager.mpCameraStackEnd - mCameraManager.mpCameraStackBegin == 1)
+        --mCameraManager.mpCameraStackEnd;
 }
 
 // @ 0x006e91c0
 void S5::m91c0()
 {
-    void* p = *(void**)((char*)this + 8);
+    E5* p = mCameraManager.mpRTTCapture;
     if (p)
-        ((E5*)p)->r76c210(0x692ea61);
+        p->r76c210(0x692ea61);
 }
 
 // @ 0x006e91e0
 void S5::m91e0(int a, int b)
 {
-    if (*(int*)((char*)this + 8) != 0) {
+    if (mCameraManager.mpRTTCapture != 0) {
         void* q = f67dd40();
         if (((char(__thiscall*)(void*))VFN(q, 0x38))(q) == 0) {
-            ((E5*)(*(void**)((char*)this + 8)))->r76ba30(a, b, 0, b == 0, 0, 0, 0, (int)&g13ec47c, 0, 0, 0, 0);
+            mCameraManager.mpRTTCapture->r76ba30(a, b, 0, b == 0, 0, 0, 0, (int)&g13ec47c, 0, 0, 0, 0);
         }
     }
 }
@@ -3476,30 +3572,30 @@ C9230::C9230(const C9230& o)
 // @ 0x006e9330
 void S5::m9330(void* src)
 {
-    char* d = (char*)this;
-    char* s = (char*)src;
-    *(uint*)d = *(uint*)s;
-    memcpy(d + 8, s + 8, 32);
-    *(void**)(d + 0x28) = *(void**)(s + 0x28);
-    if (*(void**)(d + 0x28))
-        (*(int*)((char*)*(void**)(d + 0x28) + 4))++;
-    *(float*)(d + 0x2c) = *(float*)(s + 0x2c);
-    *(float*)(d + 0x30) = *(float*)(s + 0x30);
-    *(float*)(d + 0x34) = *(float*)(s + 0x34);
-    *(float*)(d + 0x38) = *(float*)(s + 0x38);
-    *(float*)(d + 0x3c) = *(float*)(s + 0x3c);
-    *(float*)(d + 0x40) = *(float*)(s + 0x40);
-    *(float*)(d + 0x44) = *(float*)(s + 0x44);
-    *(uchar*)(d + 0x48) = *(uchar*)(s + 0x48);
-    *(uchar*)(d + 0x49) = *(uchar*)(s + 0x49);
-    *(float*)(d + 0x4c) = *(float*)(s + 0x4c);
-    *(float*)(d + 0x50) = *(float*)(s + 0x50);
-    *(float*)(d + 0x54) = *(float*)(s + 0x54);
-    *(float*)(d + 0x58) = *(float*)(s + 0x58);
-    *(uint*)(d + 0x5c) = *(uint*)(s + 0x5c);
-    *(uint*)(d + 0x60) = *(uint*)(s + 0x60);
-    *(uint*)(d + 0x64) = *(uint*)(s + 0x64);
-    *(uint*)(d + 0x68) = *(uint*)(s + 0x68);
+    ModelParticleSetFields* s = &((S5*)src)->mModelSet;
+    ModelParticleSetFields* d = &mModelSet;
+    d->mStreamer = s->mStreamer;
+    memcpy(d->mDrawInfo, s->mDrawInfo, 32);
+    d->mModel = s->mModel;
+    if (d->mModel)
+        d->mModel->mRefCount++;
+    d->mBoundsMin[0] = s->mBoundsMin[0];
+    d->mBoundsMin[1] = s->mBoundsMin[1];
+    d->mBoundsMin[2] = s->mBoundsMin[2];
+    d->mBoundsMax[0] = s->mBoundsMax[0];
+    d->mBoundsMax[1] = s->mBoundsMax[1];
+    d->mBoundsMax[2] = s->mBoundsMax[2];
+    d->mMaxScale = s->mMaxScale;
+    d->mActive = s->mActive;
+    d->mInActiveList = s->mInActiveList;
+    d->mColor[0] = s->mColor[0];
+    d->mColor[1] = s->mColor[1];
+    d->mColor[2] = s->mColor[2];
+    d->mAlpha = s->mAlpha;
+    d->mMaterial = s->mMaterial;
+    d->mMaterialInfo = s->mMaterialInfo;
+    d->mLightingInfo = s->mLightingInfo;
+    d->mInstanceDispatchVDesc = s->mInstanceDispatchVDesc;
 }
 
 // @ 0x006e94a0
@@ -3529,8 +3625,8 @@ EffectReleaseRecord* f94a0(EffectReleaseRecord* first, EffectReleaseRecord* last
 S5* S5::m9530()
 {
     float c = g1533c74;
-    *(Vec3*)((char*)this) = MakeV3(c);
-    *(Vec3*)((char*)this + 0xc) = MakeV3(-c);
+    mBounds[0] = MakeV3(c);
+    mBounds[1] = MakeV3(-c);
     return this;
 }
 
@@ -3538,21 +3634,20 @@ S5* S5::m9530()
 void S5::m95a0(unsigned char* p)
 {
     const UnitBox* box = (const UnitBox*)p;
-    Bounds6* b = (Bounds6*)this;
     // 0x1533c74 is FLT_MAX (the "uninitialised bounds" sentinel), 0x13eb8b0 the sign mask of its negative
-    if (b->minX == g1533c74 || b->minX == -g1533c74)
+    if (mBounds[0].x == g1533c74 || mBounds[0].x == -g1533c74)
         return;
     if ((box->flags >> 1 & 1) != 0) {
         float m[9];
         f6e6e90(box->absMatrix, m);       // |m| of the 3x3, nine floats
         float h = box->scale * 0.5f;
         // half/half sums of the box (centre*2 and size*2) scaled by h
-        float ea2 = (b->maxZ + b->minZ) * h;
-        float ea1 = (b->maxY + b->minY) * h;
-        float ea0 = (b->maxX + b->minX) * h;
-        float ed2 = (b->maxZ - b->minZ) * h;
-        float ed1 = (b->maxY - b->minY) * h;
-        float ed0 = (b->maxX - b->minX) * h;
+        float ea2 = (mBounds[1].z + mBounds[0].z) * h;
+        float ea1 = (mBounds[1].y + mBounds[0].y) * h;
+        float ea0 = (mBounds[1].x + mBounds[0].x) * h;
+        float ed2 = (mBounds[1].z - mBounds[0].z) * h;
+        float ed1 = (mBounds[1].y - mBounds[0].y) * h;
+        float ed0 = (mBounds[1].x - mBounds[0].x) * h;
         float ax = (m[6] * ed2 + m[3] * ed1) + m[0] * ed0;   // extent along x
         float ay = (m[7] * ed2 + m[4] * ed1) + m[1] * ed0;   // extent along y
         float az = (m[8] * ed2 + m[5] * ed1) + m[2] * ed0;   // extent along z
@@ -3560,36 +3655,35 @@ void S5::m95a0(unsigned char* p)
         float cx = box->centreX + ((box->absMatrix[6] * ea2 + box->absMatrix[3] * ea1) + ea0 * box->absMatrix[0]);
         float cy = box->centreY + ((box->absMatrix[7] * ea2 + box->absMatrix[4] * ea1) + box->absMatrix[1] * ea0);
         float cz = box->centreZ + ((box->absMatrix[8] * ea2 + box->absMatrix[5] * ea1) + box->absMatrix[2] * ea0);
-        b->minX = cx - ax;
-        b->minY = cy - ay;
-        b->minZ = cz - az;
-        b->maxX = cx + ax;
-        b->maxY = cy + ay;
-        b->maxZ = cz + az;
+        mBounds[0].x = cx - ax;
+        mBounds[0].y = cy - ay;
+        mBounds[0].z = cz - az;
+        mBounds[1].x = cx + ax;
+        mBounds[1].y = cy + ay;
+        mBounds[1].z = cz + az;
         return;
     }
     float k = box->scale;
-    b->minX = b->minX * k + box->centreX;
-    b->minY = box->centreY + b->minY * k;
-    b->minZ = box->centreZ + b->minZ * k;
-    b->maxX = b->maxX * k + box->centreX;
-    b->maxY = box->centreY + b->maxY * k;
-    b->maxZ = box->centreZ + b->maxZ * k;
+    mBounds[0].x = mBounds[0].x * k + box->centreX;
+    mBounds[0].y = box->centreY + mBounds[0].y * k;
+    mBounds[0].z = box->centreZ + mBounds[0].z * k;
+    mBounds[1].x = mBounds[1].x * k + box->centreX;
+    mBounds[1].y = box->centreY + mBounds[1].y * k;
+    mBounds[1].z = box->centreZ + mBounds[1].z * k;
 }
 
 // @ 0x006e9910
 void S5::m9910(float d)
 {
-    float* p = (float*)this;
-    float f = p[0];
+    float f = mBounds[0].x;
     float C = g1533c74;
     if (f != C && f != -C) {
-        p[0] = f - d;
-        p[1] = p[1] - d;
-        p[2] = p[2] - d;
-        p[3] = p[3] + d;
-        p[4] = p[4] + d;
-        p[5] = p[5] + d;
+        mBounds[0].x = f - d;
+        mBounds[0].y = mBounds[0].y - d;
+        mBounds[0].z = mBounds[0].z - d;
+        mBounds[1].x = mBounds[1].x + d;
+        mBounds[1].y = mBounds[1].y + d;
+        mBounds[1].z = mBounds[1].z + d;
     }
 }
 
@@ -3626,116 +3720,116 @@ C9A30::~C9A30()
 // @ 0x006e9b00
 S5* S5::m9b00()
 {
-    char* p = (char*)this;
-    *(uint*)(p + 0) = 0;
-    *(int*)(p + 8) = -1;
-    *(int*)(p + 0xc) = -1;
-    *(uchar*)(p + 0x10) = 0;
-    *(uchar*)(p + 0x11) = 0;
-    *(uchar*)(p + 0x12) = 0;
-    *(uchar*)(p + 0x13) = 0;
-    *(ushort*)(p + 0x14) = 0;
-    *(float*)(p + 0x18) = 0.0f;
-    *(int*)(p + 0x20) = -1;
-    *(int*)(p + 0x24) = -1;
-    *(int*)(p + 0x28) = 0;
-    *(int*)(p + 0x2c) = 0;
+    TextureParticleSetFields* p = &mTextureSet;
+    p->mStreamer = 0;
+    p->mResourceIDLow = -1;
+    p->mResourceIDHigh = -1;
+    p->mFormat = 0;
+    p->mDrawMode = 0;
+    p->mDrawFlags = 0;
+    p->mBuffer = 0;
+    p->mLayer = 0;
+    p->mSortOffset = 0.0f;
+    p->mResourceID2Low = -1;
+    p->mResourceID2High = -1;
+    p->mTexture1 = 0;
+    p->mTexture2 = 0;
     float C = g1533c74;
-    *(float*)(p + 0x30) = C;
-    *(float*)(p + 0x34) = C;
-    *(float*)(p + 0x38) = C;
+    p->mBoundsMin[0] = C;
+    p->mBoundsMin[1] = C;
+    p->mBoundsMin[2] = C;
     float N = -C;
-    *(float*)(p + 0x3c) = N;
-    *(float*)(p + 0x40) = N;
-    *(float*)(p + 0x44) = N;
-    *(uchar*)(p + 0x48) = 0;
-    *(uchar*)(p + 0x49) = 0;
+    p->mBoundsMax[0] = N;
+    p->mBoundsMax[1] = N;
+    p->mBoundsMax[2] = N;
+    p->mActive = 0;
+    p->mInActiveList = 0;
     float one = 1.0f;
-    *(float*)(p + 0x4c) = one;
-    *(float*)(p + 0x50) = one;
-    *(float*)(p + 0x54) = one;
-    *(float*)(p + 0x58) = one;
-    *(int*)(p + 0x5c) = 0;
-    *(int*)(p + 0x60) = 0;
-    *(int*)(p + 0x64) = 0;
-    *(int*)(p + 0x68) = 0;
-    *(int*)(p + 0x6c) = 0;
+    p->mColor[0] = one;
+    p->mColor[1] = one;
+    p->mColor[2] = one;
+    p->mAlpha = one;
+    p->mMaterial = 0;
+    p->mMaterialInfo = 0;
+    p->mCodeSetParams = 0;
+    p->mLightingInfo = 0;
+    p->mStaticBuffer = 0;
     return this;
 }
 
 // @ 0x006e9bf0
 S5* S5::m9bf0()
 {
-    char* p = (char*)this;
-    *(uint*)(p + 0) = 0;
-    *(float*)(p + 0x18) = 0.0f;
+    ModelParticleSetFields* p = &mModelSet;
+    TextureParticleSetFields* t = &mTextureSet;
+    p->mStreamer = 0;
+    t->mSortOffset = 0.0f;
     float C = g1533c74;
-    *(uchar*)(p + 0x10) = 0;
-    *(uchar*)(p + 0x11) = 0;
-    *(uchar*)(p + 0x12) = 0;
-    *(uchar*)(p + 0x13) = 0;
-    *(int*)(p + 8) = -1;
-    *(int*)(p + 0xc) = -1;
-    *(int*)(p + 0x20) = -1;
-    *(int*)(p + 0x24) = -1;
-    *(ushort*)(p + 0x14) = 0;
-    *(int*)(p + 0x28) = 0;
-    *(float*)(p + 0x2c) = C;
-    *(float*)(p + 0x30) = C;
-    *(float*)(p + 0x34) = C;
+    t->mFormat = 0;
+    t->mDrawMode = 0;
+    t->mDrawFlags = 0;
+    t->mBuffer = 0;
+    t->mResourceIDLow = -1;
+    t->mResourceIDHigh = -1;
+    t->mResourceID2Low = -1;
+    t->mResourceID2High = -1;
+    t->mLayer = 0;
+    p->mModel = 0;
+    p->mBoundsMin[0] = C;
+    p->mBoundsMin[1] = C;
+    p->mBoundsMin[2] = C;
     float N = -C;
-    *(float*)(p + 0x38) = N;
-    *(float*)(p + 0x3c) = N;
-    *(float*)(p + 0x40) = N;
+    p->mBoundsMax[0] = N;
+    p->mBoundsMax[1] = N;
+    p->mBoundsMax[2] = N;
     float one = 1.0f;
-    *(float*)(p + 0x44) = one;
-    *(uchar*)(p + 0x48) = 0;
-    *(uchar*)(p + 0x49) = 0;
-    *(float*)(p + 0x4c) = one;
-    *(float*)(p + 0x50) = one;
-    *(float*)(p + 0x54) = one;
-    *(float*)(p + 0x58) = one;
-    *(int*)(p + 0x5c) = 0;
-    *(int*)(p + 0x60) = 0;
-    *(int*)(p + 0x64) = 0;
-    *(int*)(p + 0x68) = 0;
+    p->mMaxScale = one;
+    p->mActive = 0;
+    p->mInActiveList = 0;
+    p->mColor[0] = one;
+    p->mColor[1] = one;
+    p->mColor[2] = one;
+    p->mAlpha = one;
+    p->mMaterial = 0;
+    p->mMaterialInfo = 0;
+    p->mLightingInfo = 0;
+    p->mInstanceDispatchVDesc = 0;
     return this;
 }
 
 // @ 0x006e9cc0
 void* S5::m9cc0()
 {
-    char* p = (char*)this;
+    SingleModelFields* p = &mSingleModel;
     float one = 1.0f;
-    *(uint*)(p + 0) = 0;
-    *(float*)(p + 4) = one;
-    *(float*)(p + 8) = one;
-    *(float*)(p + 0xc) = one;
-    *(float*)(p + 0x10) = one;
-    *(float*)(p + 0x14) = one;
-    *(ushort*)(p + 0x1a) = 0;
-    *(ushort*)(p + 0x18) = 0;
-    *(float*)(p + 0x1c) = *(float*)0x1618de0;
-    *(float*)(p + 0x20) = *(float*)0x1618de4;
-    *(float*)(p + 0x24) = *(float*)0x1618de8;
-    *(float*)(p + 0x28) = one;
-    ((E5*)(p + 0x2c))->r41cb40(&g1618f60);
-    *(uchar*)(p + 0x50) = 0;
-    *(uchar*)(p + 0x51) = 0;
-    *(int*)(p + 0x54) = 0;
-    *(int*)(p + 0x58) = 0;
-    *(int*)(p + 0x5c) = 0;
-    *(int*)(p + 0x60) = 0;
-    *(int*)(p + 0x64) = -1;
+    p->mModel = 0;
+    p->mColor[0] = one;
+    p->mColor[1] = one;
+    p->mColor[2] = one;
+    p->mAlpha = one;
+    p->mInitialSize = one;
+    p->mTransformModificationCount = 0;
+    p->mTransformFlags = 0;
+    p->mTranslation[0] = *(float*)0x1618de0;
+    p->mTranslation[1] = *(float*)0x1618de4;
+    p->mTranslation[2] = *(float*)0x1618de8;
+    p->mScale = one;
+    ((E5*)p->mRotation)->r41cb40(&g1618f60);
+    p->mActive = 0;
+    p->mInActiveList = 0;
+    p->mMaterial = 0;
+    p->mMaterialInfo = 0;
+    p->mCullNode = 0;
+    p->mpOverride = 0;
+    p->mObjID = -1;
     return this;
 }
 
 // @ 0x006e9d50
 void S5::m9d50(void* out)
 {
-    char* self = (char*)this;
     char* o = (char*)out;
-    int* src = *(int**)(self + 0x20);
+    int* src = mViewerState.mpViewer;
     if (!src)
         return;
     *(int*)(o + 0x5c) = src[0];
@@ -3750,33 +3844,33 @@ void S5::m9d50(void* out)
     *(int*)(o + 0x80) = src[0xc];
     *(int*)(o + 0x84) = src[0xd];
     *(int*)(o + 0x88) = src[0xe];
-    if (*(char*)(self + 0x1e5) == 0) {
+    if (mViewerState.mbUseOverrideDirection == 0) {
         *(int*)(o + 0x8c) = src[0xc];
         *(int*)(o + 0x90) = src[0xd];
         *(int*)(o + 0x94) = src[0xe];
     } else {
-        *(int*)(o + 0x8c) = *(int*)(self + 0x1e8);
-        *(int*)(o + 0x90) = *(int*)(self + 0x1ec);
-        *(int*)(o + 0x94) = *(int*)(self + 0x1f0);
+        *(int*)(o + 0x8c) = mViewerState.mOverrideDirection[0];
+        *(int*)(o + 0x90) = mViewerState.mOverrideDirection[1];
+        *(int*)(o + 0x94) = mViewerState.mOverrideDirection[2];
     }
-    int* s = (int*)(*(int*)(self + 0x20) + 0xc0);
+    int* s = (int*)((char*)mViewerState.mpViewer + 0xc0);
     int* d = (int*)(o + 0x1c);
     for (int i = 0; i < 0x10; i++)
         d[i] = s[i];
-    if (*(char*)(self + 0x1f4) == 0) {
+    if (mViewerState.mbCursorRayPending == 0) {
         *(char*)(o + 0xb0) = 0;
-        *(int*)(self + 0x44) = (int)o;
-        *(char*)(self + 0x1f4) = 0;
+        mViewerState.mOutputAddress = (int)o;
+        mViewerState.mbCursorRayPending = 0;
         return;
     }
     int rect[4];
-    ((E5*)(*(void**)(self + 0x20)))->r7c4010(rect);
-    int v1 = *(int*)(self + 0x1f8);
-    int v2 = *(int*)(self + 0x1fc);
+    ((E5*)mViewerState.mpViewer)->r7c4010(rect);
+    int v1 = mViewerState.mCursorX;
+    int v2 = mViewerState.mCursorY;
     *(int*)(o + 0x98) = *(int*)(o + 0x80);
     *(int*)(o + 0x9c) = *(int*)(o + 0x84);
     *(int*)(o + 0xa0) = *(int*)(o + 0x88);
-    const ProjMatrix* pm = (const ProjMatrix*)(*(char**)(self + 0x20) + 0x100);
+    const ProjMatrix* pm = (const ProjMatrix*)((char*)mViewerState.mpViewer + 0x100);
     FrameTail* frame = (FrameTail*)(o + 0x98);
     // screen -> clip: x and y go through their own denominators (the caller's rect, not the neighbour edge)
     float fy = (float)((rect[1] - v2) * 2) / (float)(rect[3] - rect[1]) + 1.0f;
@@ -3790,10 +3884,10 @@ void S5::m9d50(void* out)
     frame->dirX = n * px;
     frame->dirY = py * n;
     frame->dirZ = pz * n;
-    frame->frameTag = frame->frame ^ *(uint*)(self + 0x200);
-    frame->frame = *(uint*)(self + 0x200);
-    *(int*)(self + 0x44) = (int)o;
-    *(char*)(self + 0x1f4) = 0;
+    frame->frameTag = frame->frame ^ mViewerState.mFrame;
+    frame->frame = mViewerState.mFrame;
+    mViewerState.mOutputAddress = (int)o;
+    mViewerState.mbCursorRayPending = 0;
 }
 
 // @ 0x006ea030
