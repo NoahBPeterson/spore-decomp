@@ -1,0 +1,17 @@
+{
+  "EA::XHTML::DOM::EventListener": {
+    "decl_overrides": [
+      {
+        "decl": "virtual ~EventListener()",
+        "replace": "// virtual ~EventListener(); // inherited from EA::COM::IRefCount",
+        "evidence": "retail EA::UTFWinExtras::WinXHTML::~WinXHTML (0x00993000, byte-exact) stores the IRefCount vtable at +0x210 directly with no out-of-line ~EventListener call"
+      },
+      {
+        "decl": "EventListener()",
+        "replace": "EventListener() {}",
+        "evidence": "retail EA::UTFWinExtras::WinXHTML::WinXHTML (0x00993c10, verified c2force EQUIV) stores the vtable at +0x210 inline with no separate EventListener constructor call"
+      }
+    ],
+    "evidence": "declaration overrides only: trivial inline constructor and inherited virtual destructor from EA::COM::IRefCount"
+  }
+}

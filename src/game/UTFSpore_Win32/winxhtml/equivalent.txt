@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/UTFSpore_Win32/winxhtml.cpp  ??0WinXHTML@UTFWinExtras@EA@@QAE@XZ  00993c10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

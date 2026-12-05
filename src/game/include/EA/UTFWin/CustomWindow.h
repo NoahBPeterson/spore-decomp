@@ -22,7 +22,7 @@ class CustomWindow : public EA::UTFWin::Window /* +0x0 */ {
   // vtable 0x0147fbc0 ({for `EA::UTFWin::IWindow'} (6 of 71 slots agree)): 71 retail slots, 71 dev slots
   virtual int AddRef();                                                  // slot 0, 0x00813e60, inherited from EA::UTFWin::Window
   virtual int Release();                                                 // slot 1, 0x00813e40, inherited from EA::UTFWin::Window
-  virtual ~CustomWindow();                                               // slot 2, 0x00e0f960, dtor body dev only
+  // virtual ~CustomWindow();                                            // slot 2, inherited from EA::UTFWin::Window (0x00962740)
   virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 3, 0x00e0f990, inherited from EA::UTFWin::Window
   virtual EA::UTFWin::IWindow * GetParent();                             // slot 4, 0x0095f9d0, inherited from EA::UTFWin::Window
   virtual EA::UTFWin::IWindowMgr * GetManager();                         // slot 5, 0x005aacf0, inherited from EA::UTFWin::Window
@@ -128,7 +128,7 @@ class CustomWindow : public EA::UTFWin::Window /* +0x0 */ {
   virtual bool OnFocusAcquired(int, EA::UTFWin::IWindow *);              // slot 32, 0x00950ea0
   virtual bool OnFocusLost(int, EA::UTFWin::IWindow *);                  // slot 33, 0x00950ea0
 
-  CustomWindow();                                                        // dev only
+  CustomWindow() {}                                                      // dev only
 
  public:  // data (retail offsets)
 };
