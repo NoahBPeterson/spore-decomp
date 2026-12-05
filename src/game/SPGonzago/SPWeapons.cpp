@@ -1510,6 +1510,7 @@ public:
 class cGameNounManager {
 public:
     IVtblObject* CreateNoun(uint32_t nameHash);   // 0x00b20c60
+    void RemoveNoun(IVtblObject* pNoun);          // 0x00b225d0
 };
 extern "C" cGameNounManager* __cdecl NounManager();    // 0x00b3d300
 class cSpaceDefenseMissileLocomotion {
@@ -3588,7 +3589,7 @@ void cSpaceDefenseMissile::FUN_00cb5580()
     mLoco.Shutdown();
     mLoco.FUN_00c421b0(0);
     if (mpHitSphere != 0) {
-        ((Obj_s00cb_a050*)SP_NounManager())->m_b225d0(mpHitSphere);
+        NounManager()->RemoveNoun(mpHitSphere);
         cInteractableObject* hit = mpHitSphere;
         if (hit != 0) {
             mpHitSphere = 0;

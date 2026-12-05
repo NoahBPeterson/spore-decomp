@@ -585,6 +585,7 @@ class cCelestialBody_s00bd_5ea0 : public cGameData {
   cCelestialBody_s00bd_5ea0(eType type);                       // 0x00bd6410
   ~cCelestialBody_s00bd_5ea0();                                // 0x00bd6530
   void WriteTagged(void* s);                        // 0x00bd6230
+  void DtorBody();                                  // 0x00b184c0
   void RemoveOwner();                               // 0x00bd61c0
   void UpdateOrbit();                               // 0x00bd6300
   void UpdatePosition(float dt);                    // 0x00bd6590
@@ -1166,7 +1167,7 @@ void __fastcall cCelestialBody_Dtor(cCelestialBody_s00bd_5ea0* self)
   int diff = (int)((char*)self->mNameCap - nameBegin);
   if (((diff & ~1) > 2) && nameBegin)
     operator_delete__(nameBegin);
-  FUN_00b184c0(self);
+  self->DtorBody();
 }
 
 // @ 0x00bd6870
