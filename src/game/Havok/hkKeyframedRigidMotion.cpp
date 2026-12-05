@@ -109,7 +109,10 @@ typedef uint32_t hkUint32;
 class __declspec(align(16)) hkVector4_s0109_60e0
 {
 public:
-	float x, y, z, w;
+	union {
+		struct { float x, y, z, w; };
+		hkUint32 u[4];    // integer view of the same four words (word copies compile to integer moves, not x87 loads)
+	};
 	__forceinline void addTranslation(const hkVector4_s0109_60e0& t) { x = x + t.x; y = y + t.y; z = z + t.z; w = t.w; }
 };
 class hkMatrix3_s0109_60e0 { public: hkVector4_s0109_60e0 m_col0, m_col1, m_col2; };   // 0x30 bytes
@@ -322,12 +325,10 @@ void* hkKeyframedRigidMotion::applyForcesAndBuildAccumulator(const void* step, v
 
     // Word copies (integer moves): this+0x60 is m_centerOfMass1, +0xe0 mAngularVelocity, +0xd0 mLinearVelocity.
     // Float reads of those members compile to x87 loads and move the function away from retail.
-    const unsigned int* com = (const unsigned int*)&mMotionState.m_sweptTransform.m_centerOfMass1;
-    const unsigned int* av = (const unsigned int*)&mAngularVelocity;
-    const unsigned int* lv = (const unsigned int*)&mLinearVelocity;
-    d[0x10] = com[0]; d[0x11] = com[1]; d[0x12] = com[2]; d[0x13] = com[3];
-    d[0x08] = av[0]; d[0x09] = av[1]; d[0x0a] = av[2]; d[0x0b] = av[3];
-    d[0x04] = lv[0]; d[0x05] = lv[1]; d[0x06] = lv[2]; d[0x07] = lv[3];
+    const hkVector4_s0109_60e0& com = mMotionState.m_sweptTransform.m_centerOfMass1;
+    d[0x10] = com.u[0]; d[0x11] = com.u[1]; d[0x12] = com.u[2]; d[0x13] = com.u[3];
+    d[0x08] = mAngularVelocity.u[0]; d[0x09] = mAngularVelocity.u[1]; d[0x0a] = mAngularVelocity.u[2]; d[0x0b] = mAngularVelocity.u[3];
+    d[0x04] = mLinearVelocity.u[0]; d[0x05] = mLinearVelocity.u[1]; d[0x06] = mLinearVelocity.u[2]; d[0x07] = mLinearVelocity.u[3];
 
     d[0x14] = 0; d[0x15] = 0; d[0x16] = 0; d[0x17] = 0;
     d[0x18] = 0; d[0x19] = 0; d[0x1a] = 0; d[0x1b] = 0;
