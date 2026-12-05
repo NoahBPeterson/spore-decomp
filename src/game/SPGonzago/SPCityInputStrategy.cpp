@@ -39,7 +39,7 @@ static inline void Release(void* p)
     if (p) { void** vt = *(void***)p; ((void (__thiscall*)(void*))vt[1])(p); }
 }
 void* __cdecl FUN_0067dcc0();                                     // 0x0067dcc0
-void  __cdecl FUN_00b7c810(u32 a);                                // 0x00b7c810
+void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound);  // 0x00b7c810
 void* __cdecl FUN_00a206f0();                                     // 0x00a206f0
 void  __cdecl FUN_00435ed0(void* a, u32 b);                       // 0x00435ed0
 void* __cdecl FUN_00b3d250();                                     // 0x00b3d250
@@ -1054,7 +1054,7 @@ u32 cCityInputStrategy::FUN_00cf1000(void* param_1, u32 param_2)
 u32 __stdcall FUN_00cf1060(void* param_1, u32 param_2)
 {
     (void)param_1;
-    FUN_00b7c810(1);
+    cSPPieMenu_HideUTFMenu(1);
     if (param_2 == 8)
     {
         void* cur = FUN_00b30d70();
@@ -1530,7 +1530,7 @@ u32 cCityInputStrategy::FUN_00cf1ad0(void* param_1, void* param_2)
 {
     (void)param_1;
     (void)param_2;
-    FUN_00b7c810(1);
+    cSPPieMenu_HideUTFMenu(1);
     mFieldc0 = 0;
     mFieldc4 = 0;
     mFieldc8 = 0;

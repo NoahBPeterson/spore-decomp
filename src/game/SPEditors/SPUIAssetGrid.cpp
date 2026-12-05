@@ -1181,7 +1181,7 @@ extern IAppSystem* __cdecl GetAppSystem();                               // 0x00
 extern "C" void* __cdecl FUN_0066a800(int);  // AssetViewAt(index)
 extern uint32_t g_140042c;
 extern "C" void FUN_0066a5e0();
-extern "C" int FUN_0066a5c0(uint32_t value);
+int FindIndex0066a5c0(int x);  // 0x0066a5c0
 extern "C" char FUN_00661b10();
 extern "C" void* FUN_0065f810();
 extern "C" unsigned int FUN_004bb860(unsigned int key);
@@ -1336,7 +1336,7 @@ extern "C" char  SetAssetData(void*, int);             // 0x004bbe20
 extern "C" int*  FUN_00555a20(int*, int*, int*, char); // 0x00555a20
 extern "C" uint32_t cSPUIAssetView_InitVerbCollection(uint32_t);  // 0x004bb860
 extern "C" void  fixed_vector_DoInsertValue(void*, void*, void*);  // 0x0060a600
-extern "C" void  FUN_0065aeb0();                       // 0x0065aeb0
+void SporepediaVecClear();  // 0x0065aeb0
 extern "C" void  Messaging_RemoveHandler(void*, void*, void*, void*, void*);  // 0x00571db0
 extern "C" void  cSPUIAssetView_SelectAsset(void*, int, int, int, int, int);  // 0x00657a30
 extern "C" void  SPUIHelpers_UpdateMouseFocus(int);    // 0x00804f50
@@ -2089,13 +2089,13 @@ void SP::cSPUIAssetGrid_s0064_eb60::UpdateAll()
     }
 
 AFTER:
-    int idx = FUN_0066a5c0(f1.mValue);
+    int idx = FindIndex0066a5c0(f1.mValue);
     if (idx == 0x18 || !f1.mFlags[idx]) {
-        idx = FUN_0066a5c0(f2.mValue);
+        idx = FindIndex0066a5c0(f2.mValue);
         extra = f2.mExtra;
     }
     if (idx == 0x18 || !f1.mFlags[idx]) {
-        idx = FUN_0066a5c0(f3.mValue);
+        idx = FindIndex0066a5c0(f3.mValue);
         extra = f3.mExtra;
     }
     if (m1a4 != idx || m1a0 == 0x18 || !f1.mFlags[m1a0])
@@ -3367,7 +3367,7 @@ void cSPUIAssetGrid_s0065_35b0::GridShutdown()
         s[0x10c] = 0;
     }
     GridClear();
-    FUN_0065aeb0();
+    SporepediaVecClear();
     void* layout = *(void**)(s + 0x18);
     if (layout) {
         ((LayoutStub*)layout)->f_00811ad0(1);

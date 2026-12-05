@@ -5453,7 +5453,7 @@ bool  __cdecl FUN_00756860(void* entry, PartManager* mgr, PartModel* model, void
 void  __cdecl FUN_00401990(void* ability);                            // 0x00401990
 int   __cdecl FUN_0071ddc0(void* ability, int a, int b, int c, int d); // 0x0071ddc0
 void* __cdecl FUN_0067dd70();                                         // 0x0067dd70 (MaterialManager)
-int   __cdecl FUN_00932e80(const char* name, uint32_t seed, int flag);  // 0x00932e80 (FNVHash)
+uint32_t FNV1_String8(const char* str, uint32_t hash, int mode);  // 0x00932e80 (FNVHash)
 int   __cdecl FUN_0077d710(int tagEntry);                             // 0x0077d710
 ResourceManager_s0040_aeb0* __cdecl FUN_0067dd60();                              // 0x0067dd60
 void  __cdecl FUN_006c1ae0(void* baker, void* param);                 // 0x006c1ae0
@@ -8327,7 +8327,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
                         bool have = (res != 0) &&
                                     (((*(uint8_t*)((char*)res + 4)) & 4) == 0);
                         if (!have) {
-                            key.mName = FUN_00932e80("black", 0x811c9dc5, 1);
+                            key.mName = FNV1_String8("black", 0x811c9dc5, 1);
                             resMgr = FUN_0067dd60();
                             RefCounted_s0040_aeb0* other = (RefCounted_s0040_aeb0*)resMgr->Create(
                                 key.mName, key.mType, key.mFlags, 0);

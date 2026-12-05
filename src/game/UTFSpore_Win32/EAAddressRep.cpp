@@ -145,7 +145,7 @@ void* __fastcall FUN_0091d480(void* pMem);                            // 0x0091d
 void* __fastcall FUN_0091c210(void* pMem);                            // 0x0091c210
 void* __fastcall FUN_0091d7a0(void* pMem);                            // 0x0091d7a0
 void* __fastcall FUN_00919510(void* pMem);                            // 0x00919510
-void  FUN_00935d30(wchar_t* pBuffer);                                 // 0x00935d30
+void GetApplicationPath(wchar_t* buf);  // 0x00935d30
 void  FUN_00930dd0(wchar_t* pPath, wchar_t** ppA, wchar_t** ppB,
                    wchar_t** ppC);                                    // 0x00930dd0
 char  FUN_00931fa0(const wchar_t* pPath);                             // 0x00931fa0
@@ -282,7 +282,7 @@ void cAddressRepLookupSet::AutoDatabaseAdd()
     const wchar_t* pB = 0;
     wchar_t* pName = 0;
 
-    FUN_00935d30(aPath);
+    GetApplicationPath(aPath);
     FUN_00930dd0(aPath, (wchar_t**)&pB, (wchar_t**)&pA, &pName);
     wcscpy(pName, L".map");
     if (FUN_00931fa0(aPath)) AddDatabaseFile(aPath, 0, 0, 1);

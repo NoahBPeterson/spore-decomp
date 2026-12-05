@@ -330,7 +330,7 @@ struct ILayoutObj {
   virtual void a65(void*);  // 0x104
   virtual void a66(void*);  // 0x108
 };
-void FUN_00657420();
+void SetEnabled(VObj* o, int, bool b);  // 0x00657420
 void* LayoutCtor18();  // 0x810000
 struct SiblingWin {
   void** vt;
@@ -351,7 +351,7 @@ struct SiblingWin {
   void FUN_0065af90(bool active, int unused);
 };
 extern uint32_t g_15f9f40_s0065_af90;
-void FUN_0065aed0(int n);
+void SporepediaVecSetSize(int n);  // 0x0065aed0
 // ---- items of slice s0065af90 end
 
 // ---- items of slice s006596b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1549,7 +1549,7 @@ void SiblingWin::FUN_0065af90(bool active, int)
   v3c(&k);
   if (k.a == g_key_1526560.mInstance && k.b == g_key_1526560.mType && k.c == g_key_1526560.mGroup && active) {
     if ((int)(((int*)g_15fa01c - (int*)g_15fa018)) <= (int)g_15f9f40_s0065_af90)
-      FUN_0065aed0((int)g_15f9f40_s0065_af90 + 1);
+      SporepediaVecSetSize((int)g_15f9f40_s0065_af90 + 1);
     ILayoutObj* pNew = (ILayoutObj*)g_15fa018[g_15f9f40_s0065_af90];
     ILayoutObj* pOld = mpLayout;
     g_15f9f40_s0065_af90 = g_15f9f40_s0065_af90 + 1;
@@ -1576,7 +1576,7 @@ void SiblingWin::FUN_0065af90(bool active, int)
     m1c = 0;
   }
   mpLayout->a65(mpParent);
-  mpLayout->a66((void*)&FUN_00657420);
+  mpLayout->a66((void*)&SetEnabled);
   v40();
   if (m54) {
     ILayoutObj* p = (ILayoutObj*)m54;

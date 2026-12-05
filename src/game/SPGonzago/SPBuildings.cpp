@@ -461,7 +461,7 @@ void*  __cdecl FUN_00ac0450(void* a);                            // 0xac0450
 void*  __cdecl FUN_00c8b2e0(void* a);                            // 0xc8b2e0 Simulator::cSpatialObject
 void*  __cdecl FUN_00bd9bf0(void* a);                            // 0xbd9bf0 SP::cCity::GetCivilization
 void*  __cdecl FUN_00b25f40(void* a, void* b);                   // 0xb25f40 cGameNounManager lookup
-double __cdecl FUN_0059da80(float a);                            // 0x59da80 RandomRange
+double RandomRange(float range);  // 0x59da80 RandomRange
 void*  __cdecl FUN_00a68fb0(void* a, u32 b);                     // 0xa68fb0 RandomUint32Uniform
 void*  __cdecl FUN_00b3d480(float a, float b, float c, float d, float e, float f); // 0xb3d480
 void*  __cdecl FUN_00d5cfd0(void* a, void* b, void* c, void* d, void* e, void* f); // 0xd5cfd0
@@ -2172,7 +2172,7 @@ void cOwnerT::GetNextWanderNode(char mode, int count)
     u32 kind;
     if (mode == 0) {
         if (count != 0) return;
-        if ((float)FUN_0059da80(1.0f) >= 0.33f) return;
+        if ((float)RandomRange(1.0f) >= 0.33f) return;
         kind = 1;
         count = 2;
     } else {
@@ -2192,7 +2192,7 @@ void cOwnerT::GetNextWanderNode(char mode, int count)
         px = *(float*)(e + 4);
         py = *(float*)(e + 8);
         pz = *(float*)(e + 0xc);
-        float s = (float)FUN_0059da80(5.0f) + 4.0f;
+        float s = (float)RandomRange(5.0f) + 4.0f;
         ox = *(float*)(e + 0x20) * s;
         oy = *(float*)(e + 0x24) * s;
         oz = *(float*)(e + 0x28) * s;

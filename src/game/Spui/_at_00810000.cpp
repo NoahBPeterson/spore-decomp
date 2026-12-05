@@ -234,7 +234,7 @@ struct MsgEnv {
     uint32_t* payload;   // +0x8
     uint32_t  data[8];   // +0xc
 };
-void __cdecl FUN_008d2f30(int*, int*);
+bool GetCursorPosition(int* x, int* y);  // 0x008d2f30
 struct Stopwatch_s0081_24a0 {
     char pad[0x14];
     float mScale;                    // +0x14
@@ -791,7 +791,7 @@ void MainWin::Teardown(int)
 void __stdcall GetScaledMouse(float* p1, float* p2)
 {
     int l1, l2;
-    FUN_008d2f30(&l1, &l2);
+    GetCursorPosition(&l1, &l2);
     Rect4i r;
     Canvas* c = SP_Canvas();
     int* q1 = (int*)c->c15(&r);

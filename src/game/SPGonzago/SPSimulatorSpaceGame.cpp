@@ -1049,7 +1049,7 @@ void*       __cdecl FUN_00b3d290(void);                                   // 0x0
 void*       __cdecl FUN_00b3d310(void);                                   // 0x00b3d310
 void        __cdecl FUN_0106e270(void* p);                                // 0x0106e270
 void        __cdecl FUN_01021960(int32_t v);                              // 0x01021960
-void        __cdecl FUN_00b6c280();                                       // 0x00b6c280
+void RefreshUITooltips();  // 0x00b6c280
 void        __cdecl FUN_00cfeac0();                                       // 0x00cfeac0
 void*       __cdecl FUN_0069b600(void* out, void* facing, void* up);      // 0x0069b600
 void*       __cdecl FUN_0102ac50(int32_t kind, void* owner);              // 0x0102ac50
@@ -4799,7 +4799,7 @@ void CSporeSim::ActivateSim()
     }
 
     ((Raw*)FUN_00b3d480_s0100_a7c0())->Facc770();
-    FUN_00b6c280();
+    RefreshUITooltips();
 
     {
         void* o = FUN_0067ddc0();

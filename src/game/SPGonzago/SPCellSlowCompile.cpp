@@ -78,8 +78,8 @@ virtual void v29();
 };
 int   SetGlobalProperty(int a, float b);  // 0x005ca880
 void  PlayEditorSound(int a, int b, float c, int d);  // 0x00435f40
-void  FUN_00572020(int a, int b);         // 0x00572020
-void  FUN_009fbc50(int a, float x, float y, float z);  // 0x009fbc50
+void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);  // 0x00572020
+void AudioSetListener3(int a1, float b, float c, float d);  // 0x009fbc50
 int   FUN_00c75420();                     // 0x00c75420
 // ---- items of slice s00e819b0 end
 
@@ -470,14 +470,14 @@ void FUN_00e826b0(int a, int b, float c)
 void FUN_00e826e0(int a)
 {
     if (a != 0)
-        FUN_00572020(a, 0);
+        PostSoundMessage(a, 0);
 }
 
 // @ 0x00e82700
 void FUN_00e82700(int a, float* v)
 {
     if (a != 0)
-        FUN_009fbc50(a, v[0], v[1], v[2]);
+        AudioSetListener3(a, v[0], v[1], v[2]);
 }
 
 // @ 0x00e82730

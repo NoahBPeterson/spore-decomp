@@ -96,10 +96,10 @@ bool FUN_00a5eb20();
 }
 }
 }
+bool __cdecl fx_register_all();  // 0x00a62e90
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool FUN_00a62e90();
 }
 }
 }
@@ -187,7 +187,7 @@ bool control_objects_init()
     ok &= x_thisinstance_setup();
     ok &= FUN_00a598d0();
     ok &= FUN_00a5eb20();
-    ok &= FUN_00a62e90();
+    ok &= fx_register_all();
     ok &= x_menu_setup();
     return ok;
 }

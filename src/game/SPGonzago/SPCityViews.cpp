@@ -1472,7 +1472,7 @@ void* FUN_00b3d300();                                                  // 0x00b3
 void* FUN_00a206f0();                                                  // 0x00a206f0 GetSystemAT
 void FUN_01043860(void* p, void* pRef, bool b);                        // 0x01043860
 void FUN_01043a50(void* p, void* pRef, bool b);                        // 0x01043a50
-u32  FUN_00932e80(const char* p, u32 seed, u32 len);                    // 0x00932e80 FNVHash
+uint32_t FNV1_String8(const char* str, uint32_t hash, int mode);  // 0x00932e80 FNVHash
 void FUN_00e87600(void* pView);                                        // 0x00e87600 UpdateCloudTendril
 void* FUN_00cf74c0();                                                  // 0x00cf74c0 cCivModeStrategy::Get
 void FUN_00cd7d10();                                                   // 0x00cd7d10
@@ -3170,7 +3170,7 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
     }
     pCtx->m84 &= ~0x800u;
 
-    u32 hash = FUN_00932e80("SG_ufo_static_cling_stunned_vehicle", 0x811c9dc5, 1);
+    u32 hash = FNV1_String8("SG_ufo_static_cling_stunned_vehicle", 0x811c9dc5, 1);
     bool bCombat = pCombat->FUN_00bfc600();
     mpObject->FUN_00c8b220(hash, 0x5f8d750, bCombat, 0);
     u32 v2 = (pCtx->m684 > 0 || pCombat->FUN_00bfc600()) ? 1 : 0;

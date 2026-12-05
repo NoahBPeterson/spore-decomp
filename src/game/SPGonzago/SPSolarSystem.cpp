@@ -3,8 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_00692ca0();
-extern "C" void FUN_00692fb0();
+int Info_AddOffset(void* p);  // 0x00692ca0
+void ClearBuffer(signed char** p);  // 0x00692fb0
 extern "C" void FUN_00ac8050();
 extern "C" void FUN_00aca730();
 extern "C" void FUN_00b6f550();
@@ -2339,11 +2339,11 @@ void FUN_013526b0(void)
     d.mHash = 0x38cfa88;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)FUN_00c86560;
     d.mFn28 = (void*)FUN_00c43790;
     d.mFn2C = (void*)FUN_00c2e4e0;
-    d.mFn30 = (void*)FUN_00692fb0;
+    d.mFn30 = (void*)ClearBuffer;
     d.mFn34 = (void*)FUN_00b6f860;
     d.mFn38 = (void*)FUN_00c6c390;
     d.mType = 0x10;
@@ -2353,11 +2353,11 @@ void FUN_013526b0(void)
     d.mHash = 0x38cfad9;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)FUN_00c85460;
     d.mFn28 = (void*)FUN_00aca730;
     d.mFn2C = (void*)FUN_00c2e4e0;
-    d.mFn30 = (void*)FUN_00692fb0;
+    d.mFn30 = (void*)ClearBuffer;
     d.mFn34 = (void*)FUN_00b6f860;
     d.mFn38 = (void*)FUN_00c6c390;
     d.mType = 0x24;
@@ -2367,11 +2367,11 @@ void FUN_013526b0(void)
     d.mHash = 0x38cfae4;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)FUN_00c843f0;
     d.mFn28 = (void*)FUN_00bca960;
     d.mFn2C = (void*)FUN_00c2e4e0;
-    d.mFn30 = (void*)FUN_00692fb0;
+    d.mFn30 = (void*)ClearBuffer;
     d.mFn34 = (void*)FUN_00b6f550;
     d.mFn38 = (void*)FUN_00ac8050;
     d.mType = 0x38;
@@ -2381,11 +2381,11 @@ void FUN_013526b0(void)
     d.mHash = 0x38cfafe;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)FUN_00c843f0;
     d.mFn28 = (void*)FUN_00bca960;
     d.mFn2C = (void*)FUN_00c2e4e0;
-    d.mFn30 = (void*)FUN_00692fb0;
+    d.mFn30 = (void*)ClearBuffer;
     d.mFn34 = (void*)FUN_00b6f550;
     d.mFn38 = (void*)FUN_00ac8050;
     d.mType = 0x3c;

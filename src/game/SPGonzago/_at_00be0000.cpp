@@ -729,7 +729,7 @@ struct cPlanetModel_s00be_eb70 {
     Vector3_s00be_eb70 FUN_00b81630(const Vector3_s00be_eb70& pos);                  // 0x00b81630
 };
 cPlanetModel_s00be_eb70* PlanetModel_s00be_eb70();    // 0x00b3d350 (cdecl)
-int FUN_00bebc90(int a, int b); // 0x00bebc90 (cdecl)
+uint32_t GetClassId(int a, int b);  // 0x00bebc90 (cdecl)
 struct Rec4 {
     Vector3_s00be_eb70 p[8];
 };
@@ -1948,7 +1948,7 @@ void cVehicleLike::Init(cCity_s00be_eb70* city, int model)
     mLocator.SetOrientation(city->mLocator.GetOrientation());
     mV268 = *city->FUN_00bd99e0();
     if (model == 0)
-        model = FUN_00bebc90(city->GetVehicleSpecialty(), mSpecialtyArg);
+        model = GetClassId(city->GetVehicleSpecialty(), mSpecialtyArg);
     SetModel(model);
 
     for (int i = 0; i < 8; ++i) {

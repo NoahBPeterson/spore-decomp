@@ -25,11 +25,11 @@ void* __cdecl  FUN_0067dd60();                       // 0x0067dd60
 void* __cdecl  FUN_011e58c0();                       // 0x011e58c0
 char  __cdecl  FUN_006ddcc0(int, int, void*, void*); // 0x006ddcc0
 void  __cdecl  FUN_006ddd80(int, void*, void*, void*); // 0x006ddd80
-u32   __cdecl  FUN_00932e80(const char*, u32, int);  // FNV1_String8
+uint32_t FNV1_String8(const char* str, uint32_t hash, int mode);  // FNV1_String8
 // planar YUV 4:2:0 -> 32-bit RGB blit (0x00fceb30)
 void  __cdecl  FUN_00fceb30(const u8* y, const u8* u, const u8* v, int yPitch, int width, int height,
                             u8* dst, int dstPitch, int flags);
-void  __cdecl  FUN_00fcdf40(int, int, int, int, void*); // VideoRenderable::GetDataBufSizes
+void rw_movie_VideoRenderable_GetDataBufSizes(int w, int h, int format, int flag, unsigned int* out);  // VideoRenderable::GetDataBufSizes
 void* __cdecl  FUN_00d06400();                       // 0x00d06400
 struct Ext {
     void* FUN_00fcd940(int);                  // 0x00fcd940 ctor helper
@@ -290,7 +290,7 @@ void Vid::f9750(int param_2, int param_3, int param_4)
     *(int*)(s + 0x34) = param_3;
     *(int*)(s + 0x38) = param_4;
     MatMgr_s00fd_9750* mat = (MatMgr_s00fd_9750*)FUN_0067dd70();
-    u32 h = FUN_00932e80(DAT_01493dc0, 0x811c9dc5, 1);
+    u32 h = FNV1_String8(DAT_01493dc0, 0x811c9dc5, 1);
     void* r = mat->Find(h);
     *(void**)(s + 4) = r;
 }
@@ -398,7 +398,7 @@ void Vid::f9b70(int param_2, int param_3, int param_4, int param_5, u32 param_6)
     VidBufs* b = (VidBufs*)param_2;
     b->mCount = param_6;
     u32 sizes[3];
-    FUN_00fcdf40(param_3, param_4, param_5, param_6, sizes);
+    rw_movie_VideoRenderable_GetDataBufSizes(param_3, param_4, param_5, param_6, sizes);
     for (u32 i = 0; i < param_6; ++i) {
         VidResDesc desc(sizes[i], 4);
         VidResource out;

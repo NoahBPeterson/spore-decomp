@@ -291,7 +291,7 @@ extern "C" void* __cdecl FUN_00bbcb10(void* a, void* planet);  // (reached throu
 extern "C" void* __cdecl FUN_00bbf2b0(void* planet);
 extern "C" void* __cdecl FUN_00bbe740(void* planet);
 extern "C" void* __cdecl FUN_00bbc540(void* a, void* b);
-extern "C" float __cdecl FUN_00572a60(float f);            // RandomSigned(float)
+float __cdecl RandomSigned(float x);  // RandomSigned(float)
 extern "C" double __cdecl fabs(double);
 extern "C" void* g_168f8f8;        // 0x0168f8f8  key
 extern "C" int   g_168f5e4;        // 0x0168f5e4  accumulated herbivore time
@@ -984,8 +984,8 @@ int cSPMissionBiosphere_s00c4_cb90::FailCurrentPhase()
     if (fabs(a - g_1471064) < g_146da50) {
         float b = GetTargetPlanet()->FUN_00c70a20();
         if (fabs(b - g_1471064) < g_146da50) {
-            GetTargetPlanet()->FUN_00c70a00(FUN_00572a60(g_13ef580) + a);
-            GetTargetPlanet()->FUN_00c70a50(FUN_00572a60(g_13ef580) + b);
+            GetTargetPlanet()->FUN_00c70a00(RandomSigned(g_13ef580) + a);
+            GetTargetPlanet()->FUN_00c70a50(RandomSigned(g_13ef580) + b);
         }
     }
     UpdateEventLog(2, (-(GetTargetPlanet() != FUN_01021260()) & 0xd7de1a37) + 0x4fd65556);

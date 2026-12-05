@@ -12,7 +12,7 @@ extern float g_164bee8;
 extern "C" char g_1417604[], g_14175e8[], g_14175d8[], g_13ec458[], g_13eb938[];
 #define VFN(p, off) (*(void***)(p))[((off) >> 2)]
 void* __cdecl SP_WindowManager();
-void  __cdecl FUN_00969ae0(float v);
+void SetComboAlpha(float v);  // 0x00969ae0
 struct RCObj { virtual void r0(); virtual void Release(); };
 class cSPUILayout_s0080_2a30 { public:
   void* FindWindowByID(uint32_t id, int recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
@@ -156,7 +156,7 @@ void C_802b80::f()
         ((void (__thiscall*)(void*))VFN(q, 0xe8))(q);
     }
   }
-  FUN_00969ae0(g_164bee8);
+  SetComboAlpha(g_164bee8);
 }
 
 // @ 0x00802cd0

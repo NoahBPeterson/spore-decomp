@@ -154,7 +154,7 @@ void __cdecl AssignRange(void* first, void* last, const void* tag);
 void __cdecl HashtableFind(const void* self, const uint32_t* key, void* out);
 void __cdecl HashtableInsert(const void* self, void* out, const void* value, uint8_t tag);
 void FUN_006fd7a0();
-void __cdecl FUN_006ff680(int i);
+void __cdecl ClearVertexFragmentInfo(int idx);  // 0x006ff680
 void __cdecl ClearPSFragment(int i);
 void __stdcall GetExportedObjectByIndex(void* arena, int index, struct ExportedObject* out);
 void FUN_006f43e0(void** first, void** last, void** dest);
@@ -2608,7 +2608,7 @@ bool MaterialManagerCore::Shutdown()
     }
     FUN_006fd7a0();
     for (int i = 1; i < 0x100; ++i)
-        FUN_006ff680(i);
+        ClearVertexFragmentInfo(i);
     for (int i = 1; i < 0x100; ++i)
         ClearPSFragment(i);
     return true;}

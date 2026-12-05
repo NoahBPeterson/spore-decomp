@@ -690,7 +690,7 @@ void __cdecl FUN_00b015c0(void* first, void* last, int holeIndex, void* top,
                           float px, float py, float pz);
 void __cdecl FUN_00b01690(void* first, void* last, int holeIndex, void* top,
                           float px, float py, float pz);
-void* __cdecl FUN_006271a0(void* out, void* a, void* b);
+void* __cdecl translateTransform(void* dst, void* src, void* outDst);  // 0x006271a0
 void* __cdecl FUN_0059c190(void* out, void* q);
 struct Op_s00b0_2830 {
     void* M18660();                    // 0x00b18660 SP::cGameData::cGameData
@@ -5721,7 +5721,7 @@ void __fastcall FUN_00b02fa0(cFruitGroup* self)
                     uint32 k2 = *(uint32*)((char*)self->m19c + idx * 4);
                     if (k2 < node->key) {
                         char tmp[0x38];
-                        FUN_006271a0(tmp, &tf, &self->m58);
+                        translateTransform(tmp, &tf, &self->m58);
                         ((Op_s00b0_2830*)&node->mpSlots[k2])->M537dc0(tmp);
                     }
                 }
@@ -7046,7 +7046,7 @@ Vec3_s00b0_5980* XformObj::F05a00(Vec3_s00b0_5980* out, uint32_t index)
     if (index < n) {
         Vec3_s00b0_5980 tmp;
         void* list = At<void*>(this, 0xa4);
-        FUN_006271a0(&tmp, (char*)list + index * 0x38, (char*)this + 0x58);
+        translateTransform(&tmp, (char*)list + index * 0x38, (char*)this + 0x58);
         out->x = tmp.x;
         out->y = tmp.y;
         out->z = tmp.z;

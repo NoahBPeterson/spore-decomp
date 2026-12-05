@@ -1155,7 +1155,7 @@ int   SP_GetCurrentGameMode_s00e3_b9e0();                              // 0x00b5
 void* FUN_0067caf0();                                       // 0x0067caf0 (argless getter; args belong to FUN_0067aaf0)
 void  FUN_00677360(int);                                    // 0x00677360
 void* FUN_00e3a730(unsigned int, int);                      // 0x00e3a730
-int   FUN_00e36f50(unsigned int);                           // 0x00e36f50
+uint32_t __cdecl GetGameModeIndex(uint32_t nHash);  // 0x00e36f50
 float* FUN_00e3a000(void*, Vector2*, Vector2*, Vector2*, Vector2*, float); // 0x00e3a000
 float* FUN_00e3a570(void*, float, float, Vector2*, float, Vector2*, float, float); // 0x00e3a570
 void* SP_MessageServer();                                   // 0x0067dcc0
@@ -2665,7 +2665,7 @@ extern "C" void* __cdecl MsgServer();                                           
 extern "C" void* __cdecl FUN_0067de40();                                             // 0x0067de40
 extern "C" void* __cdecl FUN_0067cab0();                                             // 0x0067cab0
 extern "C" void* __cdecl GameTimeManager();                                          // 0x00b3d380
-extern "C" void  __cdecl FUN_00e3a6b0(void* pWindow, void* pKey);                    // 0x00e3a6b0
+bool CreateAndBindEditorImage(void* pHost, void* pKey);  // 0x00e3a6b0
 extern "C" void  __cdecl FUN_00e3b0f0(void* pThis);                                  // 0x00e3b0f0
 extern "C" void  __cdecl FUN_00e3b180(void* pThis);                                  // 0x00e3b180
 extern "C" void* __cdecl FUN_00e3da30(void* pOut, void* pHint, void* pKey, void* pPair); // 0x00e3da30
@@ -4906,7 +4906,7 @@ void cUIManager::FUN_00e3b9e0(int dt)
         {
             int i = *(int*)(MEM(unsigned int, 0x188) - 4);
             unsigned int id = (i != 0) ? *(unsigned int*)(i + 0xe4) : 0xa426730bu;
-            int idx = FUN_00e36f50(id);
+            int idx = GetGameModeIndex(id);
             if (*(int*)(MEM(unsigned int, 0x198) + idx * 4) != 0)
                 FUN_00677360(0);
             if (i != 0 && *(unsigned int*)(i + 0xe4) == 0xbeb528cbu)
@@ -5295,13 +5295,13 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
             kBe.mInstance = gKeyC_15acce0;
             kBe.mType     = 0x2f7d0004;
             kBe.mGroup    = gKeyC_15acce8;
-            FUN_00e3a6b0(cSPUILayout_s00e3_dca0::FindWindowByID((cSPUILayout_s00e3_dca0*)r34c, 0x76236be, 1), &kBe);
+            CreateAndBindEditorImage(cSPUILayout_s00e3_dca0::FindWindowByID((cSPUILayout_s00e3_dca0*)r34c, 0x76236be, 1), &kBe);
 
             IAssetKey kBd;
             kBd.mInstance = gKeyA_15accc8;
             kBd.mType     = 0x2f7d0004;
             kBd.mGroup    = gKeyA_15accd0;
-            FUN_00e3a6b0(cSPUILayout_s00e3_dca0::FindWindowByID((cSPUILayout_s00e3_dca0*)r34c, 0x76236bd, 1), &kBd);
+            CreateAndBindEditorImage(cSPUILayout_s00e3_dca0::FindWindowByID((cSPUILayout_s00e3_dca0*)r34c, 0x76236bd, 1), &kBd);
 
             if (pRec) pRec->Release();
             if (hRes) ((AssetMeta*)hRes)->Release();

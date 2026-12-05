@@ -966,7 +966,7 @@ char  __cdecl FUN_00ae5530(void* a, int b, void* c, const wchar_t* d); // 0xae55
 void* __cdecl FUN_00401010();                                   // 0x401010
 void  __cdecl FUN_00407190(void* comp, unsigned key, void* out); // 0x407190
 void* __cdecl FUN_00b3d2a0();                                   // 0xb3d2a0
-void* __cdecl FUN_00b3d520();                                   // 0xb3d520
+void* __cdecl SP_GonzagoModelWorld();  // 0xb3d520
 void* __cdecl FUN_00b3d350();                                   // 0xb3d350
 void  __cdecl FUN_0093c5a0(void* out, const char* s, int n);    // 0x93c5a0
 struct C579a90 {
@@ -1492,8 +1492,8 @@ void  FUN_00b73070(void* a, void* b);            // 0x00b73070
 void  FUN_00a24480(void* a, void* b);            // 0x00a24480
 void  FUN_00b72290();                            // 0x00b72290
 void  FUN_00b725a0();                            // 0x00b725a0
-void  FUN_00b72560();                            // 0x00b72560
-void  FUN_00b72580();                            // 0x00b72580
+bool __cdecl Fn_00b72560(const float* pA, const float* pB);  // 0x00b72560
+bool __cdecl Fn_00b72580(const float* pA, const float* pB);  // 0x00b72580
 void* FUN_00b77940(void* a, void* b, void* cmp); // 0x00b77940
 void* FUN_00b72dc0(void* a, void* b, void* cmp); // 0x00b72dc0
 void* FUN_00921240(void* fn);                    // 0x00921240
@@ -1503,7 +1503,7 @@ void  FUN_00b72d80(void* a, int b);              // 0x00b72d80
 void  FUN_00b72640(u32 mode);                    // 0x00b72640
 void  FUN_00b76f10(void* p, u32 hash);           // 0x00b76f10
 void  FUN_00b83c40(const float* v, float r, u32 mask, int zero);  // 0x00b83c40
-float FUN_00c9eb60();                            // 0x00c9eb60
+float ModeRadiusScale();  // 0x00c9eb60
 void* FUN_00b3d3b0();                            // 0x00b3d3b0  SP_PlantManager / table mgr
 void* FUN_00b3d420(void* x);                     // 0x00b3d420  species mgr
 void* FUN_00b3d320();                            // 0x00b3d320
@@ -2609,7 +2609,7 @@ void  __cdecl FUN_00f678b0(void* p);
 void  __cdecl FUN_00c70110(void* p);
 void  __cdecl FUN_00f355b0(void* p);
 void* __cdecl FUN_0067dd50();
-void  __cdecl FUN_01037a20(void* p);
+void SP_CaptureImposterModel(void* pPlanet);  // 0x01037a20
 void  __cdecl FUN_00818330();
 void  __cdecl FUN_00817eb0(void* fn, void* arg);
 void  __cdecl FUN_008182c0(void* fn, void* arg);
@@ -2619,7 +2619,7 @@ void  __cdecl FUN_00804ed0(void* a, void* b);
 void  __cdecl FUN_007c4180(void* a, void* b);
 void  __cdecl FUN_00805ea0(void* out);
 void  __cdecl FUN_00b7c790();
-void  __cdecl FUN_00b7c750();
+void __cdecl PieMenuAcceptCallback(int param, int unused, char condition);  // 0x00b7c750
 void* __cdecl SPUIPieMenu_ctor(void* mem);
 void* __cdecl SPUIPieMenuScreenPos_ctor(void* mem, int* arg);
 int  __cdecl FUN_00b7cf50(int* begin, int* end, int dest);
@@ -5244,7 +5244,7 @@ void __fastcall FUN_00b76160(char* self)
             param[0] = 0x2ea8fb98;
             param[1] = 0x40000;
             obj->s4c(&s28, param);
-            CGonzago* gw = (CGonzago*)FUN_00b3d520();
+            CGonzago* gw = (CGonzago*)SP_GonzagoModelWorld();
             int created = gw->g0c(ai30[0], s28, 4);
             if (created) {
                 ++*(int*)(created + 0x40);
@@ -6055,11 +6055,11 @@ int Sim_s00b7_7db0::FUN_00b780d0(int* param_1, int* param_2)
     ((SpVec*)param_1)->FUN_0050f740(uVar4, (void*)param_1[1]);
     int iVar5b = param_1[1];
     int iVar1 = *param_1;
-    void* f1 = FUN_00921240((void*)FUN_00b72560);
+    void* f1 = FUN_00921240((void*)Fn_00b72560);
     FUN_00b768d0((void*)iVar1, (void*)iVar5b, f1);
     int iVar2 = param_1[1];
     int iVar3 = *param_1;
-    void* f2 = FUN_00921240((void*)FUN_00b72580);
+    void* f2 = FUN_00921240((void*)Fn_00b72580);
     FUN_00b768d0((void*)iVar3, (void*)iVar2, f2);
     ((SpVec*)param_2)->FUN_00473810((iVar5b - iVar1) / 0xc + 1);
     iVar5 = FUN_00699a10((const float*)*param_1, (param_1[1] - *param_1) / 0xc, (float*)*param_2);
@@ -6328,7 +6328,7 @@ done:
                  l8 * (float)(uintptr_t)param_3b +
                  (float)sqrt((double)((l10 * l10 + l14 * l14) + l18 * l18)) * 0.00390625f,
                  0x10000000, 0);
-    float fVar12 = FUN_00c9eb60();
+    float fVar12 = ModeRadiusScale();
     if (fVar12 <= (float)(uintptr_t)param_2b) {
       FUN_00b83c40(&l18, l8 * local_24, 0x20000000, 0);
     }
@@ -7727,7 +7727,7 @@ void __fastcall FUN_00b7cc60(int* vec, int /*edx unused*/, int* screen, int flag
                 (gp, 0, e->mField10, e->mField00, e->mField14, 1);
         }
         gp = DAT_0168817c;
-        ((void(__fastcall*)(void*, int, void*, void*))FUN_008182c0)(gp, 0, (void*)FUN_00b7c750, vec);
+        ((void(__fastcall*)(void*, int, void*, void*))FUN_008182c0)(gp, 0, (void*)PieMenuAcceptCallback, vec);
     }
 
     float f1, f2;
@@ -8008,7 +8008,7 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
         break;
     }
     case 2:
-        FUN_01037a20(self->mpField30);
+        SP_CaptureImposterModel(self->mpField30);
         self->mState28 = 3;
         return;
     case 3:

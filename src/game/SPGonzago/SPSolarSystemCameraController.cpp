@@ -602,9 +602,9 @@ struct PropDesc {
     void*       f38;     // +0x38
 };
 extern PropDesc g_props_0c40[11];   // 0x15b6e28  (stride 0x3c)
-void FUN_00692ca0();
-void FUN_006930b0();
-void FUN_006930f0();
+int Info_AddOffset(void* p);  // 0x00692ca0
+void ParseFloat(const eastl::string8& source, void* out);  // 0x006930b0
+void ParseVector3(const char** src, float* out);  // 0x006930f0
 void FUN_00572810();
 void FUN_00694fc0();
 void FUN_00695010();
@@ -955,13 +955,13 @@ extern u32   DAT_016dd444, DAT_016dd448, DAT_016dd44c;
 int   __cdecl FUN_01021080();                        // GetUniverseContext
 void* __cdecl FUN_01021260();                        // GetActivePlanet
 void* __cdecl FUN_00a206f0();                        // EA::Audio::GetSystemAT
-void  __cdecl FUN_00435ed0(u32, int);                // KillSetiEffects
+void RecordEvent2(uint32_t a, uint32_t b);  // KillSetiEffects
 void  __cdecl FUN_01017fe0();                        // 0x01017fe0
 void* __cdecl FUN_010666a0();                        // 0x010666a0
 void* __cdecl FUN_0067cac0();                        // 0x0067cac0
 void* __cdecl FUN_00b3d4d0();                        // GetTriggerMgr
 unsigned char __cdecl FUN_01044920();                // 0x01044920
-unsigned char __cdecl FUN_010422e0();                // TransitionFromSolarToGalaxy
+bool __cdecl TransitionFromSolarToGalaxy();  // TransitionFromSolarToGalaxy
 unsigned char __cdecl FUN_01042450();                // 0x01042450
 unsigned char __cdecl FUN_010423d0();                // 0x010423d0
 void  __cdecl FUN_01042480(float*, float*);          // 0x01042480
@@ -2510,7 +2510,7 @@ void UFO::aea0(float delta)
     if (DAT_013f89b8 > z && *(float*)(s + 0x64) >= DAT_013f89b8) {
         void* a = FUN_00a206f0();
         int r = a ? ((int(__thiscall*)(void*))VTP(a)[0x20 / 4])(a) : 0;
-        FUN_00435ed0(0x5677db96, r);
+        RecordEvent2(0x5677db96, r);
     }
     *(int*)(s + 0x5c) = 0;
 }
@@ -2580,7 +2580,7 @@ void UFO::b160(float p2, float p3)
     if (*(char*)(s + 0xd7) == 0) {
         E_s0101_aea0(FUN_00ffbe50())->FUN_00a1ad60();
         char trans;
-        if (ctx == 1) trans = FUN_010422e0();
+        if (ctx == 1) trans = TransitionFromSolarToGalaxy();
         else trans = FUN_01042450();
         if (!trans || f > nearT) {
             clampLo = nearT;
@@ -3466,8 +3466,8 @@ void PropTableInit_0c40()
     PropDesc d;
     d.name = "mScaleFactor"; d.hash = 0x3a212e6u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00572810;
-    d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)&FUN_006930b0;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)&ParseFloat;
     d.f30 = (void*)&FUN_00694fc0; d.f34 = (void*)&FUN_00b1fbf0;
     d.f38 = (void*)&FUN_00acbb80;
     d.offset = 0xbcu;
@@ -3475,8 +3475,8 @@ void PropTableInit_0c40()
 
     d.name = "mLookAtCenter"; d.hash = 0x3a212f4u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00b6e3a0;
-    d.f28 = (void*)&FUN_00ac88c0; d.f2c = (void*)&FUN_006930f0;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00b6e3a0;
+    d.f28 = (void*)&FUN_00ac88c0; d.f2c = (void*)&ParseVector3;
     d.f30 = (void*)&FUN_00695010; d.f34 = (void*)&FUN_00b1fbf0;
     d.f38 = (void*)&FUN_00acbba0;
     d.offset = 0x8cu;
@@ -3484,8 +3484,8 @@ void PropTableInit_0c40()
 
     d.name = "mLookAtCurrent"; d.hash = 0x3a21303u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00b6e3a0;
-    d.f28 = (void*)&FUN_00ac88c0; d.f2c = (void*)&FUN_006930f0;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00b6e3a0;
+    d.f28 = (void*)&FUN_00ac88c0; d.f2c = (void*)&ParseVector3;
     d.f30 = (void*)&FUN_00695010; d.f34 = (void*)&FUN_00b1fbf0;
     d.f38 = (void*)&FUN_00acbba0;
     d.offset = 0x98u;
@@ -3493,8 +3493,8 @@ void PropTableInit_0c40()
 
     d.name = "mLookAtVelocity"; d.hash = 0x3a21318u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00b6e3a0;
-    d.f28 = (void*)&FUN_00ac88c0; d.f2c = (void*)&FUN_006930f0;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00b6e3a0;
+    d.f28 = (void*)&FUN_00ac88c0; d.f2c = (void*)&ParseVector3;
     d.f30 = (void*)&FUN_00695010; d.f34 = (void*)&FUN_00b1fbf0;
     d.f38 = (void*)&FUN_00acbba0;
     d.offset = 0xa4u;
@@ -3502,8 +3502,8 @@ void PropTableInit_0c40()
 
     d.name = "mOffsetCurrent"; d.hash = 0x3a21342u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00b6e3a0;
-    d.f28 = (void*)&FUN_00ac88c0; d.f2c = (void*)&FUN_006930f0;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00b6e3a0;
+    d.f28 = (void*)&FUN_00ac88c0; d.f2c = (void*)&ParseVector3;
     d.f30 = (void*)&FUN_00695010; d.f34 = (void*)&FUN_00b1fbf0;
     d.f38 = (void*)&FUN_00acbba0;
     d.offset = 0x68u;
@@ -3511,8 +3511,8 @@ void PropTableInit_0c40()
 
     d.name = "mLastGalacticOffset"; d.hash = 0x684df08u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00b6e3a0;
-    d.f28 = (void*)&FUN_00ac88c0; d.f2c = (void*)&FUN_006930f0;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00b6e3a0;
+    d.f28 = (void*)&FUN_00ac88c0; d.f2c = (void*)&ParseVector3;
     d.f30 = (void*)&FUN_00695010; d.f34 = (void*)&FUN_00b1fbf0;
     d.f38 = (void*)&FUN_00acbba0;
     d.offset = 0x74u;
@@ -3520,8 +3520,8 @@ void PropTableInit_0c40()
 
     d.name = "mZoomTarget"; d.hash = 0x3a21345u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00572810;
-    d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)&FUN_006930b0;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)&ParseFloat;
     d.f30 = (void*)&FUN_00694fc0; d.f34 = (void*)&FUN_00b1fbf0;
     d.f38 = (void*)&FUN_00acbb80;
     d.offset = 0xb4u;
@@ -3529,8 +3529,8 @@ void PropTableInit_0c40()
 
     d.name = "mZoomVelocity"; d.hash = 0x3a2135bu;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00572810;
-    d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)&FUN_006930b0;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)&ParseFloat;
     d.f30 = (void*)&FUN_00694fc0; d.f34 = (void*)&FUN_00b1fbf0;
     d.f38 = (void*)&FUN_00acbb80;
     d.offset = 0xb8u;
@@ -3538,8 +3538,8 @@ void PropTableInit_0c40()
 
     d.name = "mLastDeltaPhi"; d.hash = 0x22556efu;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00572810;
-    d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)&FUN_006930b0;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)&ParseFloat;
     d.f30 = (void*)&FUN_00694fc0; d.f34 = (void*)&FUN_00b1fbf0;
     d.f38 = (void*)&FUN_00acbb80;
     d.offset = 0x80u;

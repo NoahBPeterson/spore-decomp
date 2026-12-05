@@ -175,10 +175,10 @@ struct PropDesc {
 };
 extern PropDesc g_props_1150[8];    // 0x15b70d0  (stride 0x3c)
 void FUN_00692ca0();
-void FUN_00692fb0();
+void ClearBuffer(signed char** p);  // 0x00692fb0
 void FUN_00692ff0();
 void FUN_00693090();
-void FUN_006930b0();
+void ParseFloat(const eastl::string8& source, void* out);  // 0x006930b0
 void FUN_00572810();
 void FUN_00572840();
 void FUN_0057cde0();
@@ -631,7 +631,7 @@ void PropTableInit_1150()
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00c3b930;
     d.f28 = (void*)&FUN_00bdd350; d.f2c = (void*)&FUN_00c2e4e0;
-    d.f30 = (void*)&FUN_00692fb0; d.f34 = (void*)&FUN_00b6f550;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b6f550;
     d.f38 = (void*)&FUN_00ac8050;
     d.offset = 4u;
     g_props_1150[1] = d;
@@ -640,7 +640,7 @@ void PropTableInit_1150()
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_010213f0;
     d.f28 = (void*)&FUN_00bca960; d.f2c = (void*)&FUN_00c2e4e0;
-    d.f30 = (void*)&FUN_00692fb0; d.f34 = (void*)&FUN_00b6f550;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b6f550;
     d.f38 = (void*)&FUN_00ac8050;
     d.offset = 8u;
     g_props_1150[2] = d;
@@ -657,7 +657,7 @@ void PropTableInit_1150()
     d.name = "mRotationRateFactor"; d.hash = 0x366e045u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00572810;
-    d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)&FUN_006930b0;
+    d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)&ParseFloat;
     d.f30 = (void*)&FUN_00694fc0; d.f34 = (void*)&FUN_00b1fbf0;
     d.f38 = (void*)&FUN_00acbb80;
     d.offset = 0x14u;
@@ -676,7 +676,7 @@ void PropTableInit_1150()
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_01021b70;
     d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&FUN_00c2e4e0;
-    d.f30 = (void*)&FUN_00692fb0; d.f34 = (void*)&FUN_00c87090;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00c87090;
     d.f38 = (void*)&FUN_00ac8050;
     d.offset = 0xcu;
     g_props_1150[6] = d;
@@ -685,7 +685,7 @@ void PropTableInit_1150()
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00c86560;
     d.f28 = (void*)&FUN_00c43790; d.f2c = (void*)&FUN_00c2e4e0;
-    d.f30 = (void*)&FUN_00692fb0; d.f34 = (void*)&FUN_00b6f860;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b6f860;
     d.f38 = (void*)&FUN_00c6c390;
     d.offset = 0x20u;
     g_props_1150[7] = d;

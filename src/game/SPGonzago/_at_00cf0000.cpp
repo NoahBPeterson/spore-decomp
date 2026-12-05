@@ -17,7 +17,7 @@ typedef signed int     i32;
 // Sibling-module helpers called by name (definitions live in other translation units).
 u8    __cdecl FUN_00b7c780();                                     // 0x00b7c780
 u32   __cdecl FUN_00b7c770();                                     // 0x00b7c770
-void  __cdecl FUN_00b7c810(u32 a);                                // 0x00b7c810
+void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound);  // 0x00b7c810
 void* __cdecl FUN_00b3d250();                                     // 0x00b3d250
 void* __cdecl FUN_00cf74c0();                                     // 0x00cf74c0
 
@@ -187,7 +187,7 @@ bool FUN_00cf0e10()
 void __stdcall FUN_00cf0eb0(u32 param_1)
 {
     if (FUN_00b7c770() == param_1)
-        FUN_00b7c810(1);
+        cSPPieMenu_HideUTFMenu(1);
 }
 
 // @ 0x00cf0ed0

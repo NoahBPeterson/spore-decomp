@@ -137,7 +137,7 @@ void*         NounManager();                                  // 0x00b3d300
 void*         GetCameraCtl();                                 // 0x00b3d280
 void*         App();                                          // 0x0067dd10
 void*         GameTimeManager();                              // 0x00b3d380
-void          FUN_00d48ae0();                                 // 0x00d48ae0
+void FreeButtonTable();  // 0x00d48ae0
 void*         __stdcall FUN_00b3d240(int fn);                 // 0x00b3d240
 void*         FUN_00b3d3c0();                                 // 0x00b3d3c0
 void          FUN_00b16270(void* p);                          // 0x00b16270
@@ -150,7 +150,7 @@ uint32_t      FUN_00b316c0();                                 // 0x00b316c0 (sup
 void*         __stdcall FUN_0067de90(int a, void* b);         // 0x0067de90
 struct CExt7ec160 { void* FUN_007ec160(); };                  // 0x007ec160 (thiscall)
 struct CTimeMgr  { uint64_t FUN_00b316c0(); };                // 0x00b316c0 (thiscall)
-void          FUN_00cd3ff0(int idx, void* p);                 // 0x00cd3ff0
+void PostTerrainAction(int kind, void* tgt);  // 0x00cd3ff0
 int           FUN_00700c80(float* a, float* b, float* c, float d, int e); // 0x00700c80
 float*        __fastcall FUN_0041ea70(void* prop);             // 0x0041ea70
 float*        __fastcall FUN_0041e920(void* prop);             // 0x0041e920
@@ -1026,14 +1026,14 @@ void* __cdecl FUN_00b3d4d0_s00cd_ab10();                       // 0x00b3d4d0 Get
 void* __cdecl FUN_00675250(u32, u32);               // 0x00675250 Achievements::Controller
 void* __cdecl FUN_0067dcc0();                       // 0x0067dcc0 MessageServer
 void  __cdecl FUN_00cd98e0(u32);                    // 0x00cd98e0
-void  __cdecl FUN_00cd3f20(u32);                    // 0x00cd3f20 SetTerrainSphereParam
+void F_cd3f20(uint32_t idx);  // 0x00cd3f20 SetTerrainSphereParam
 void* __cdecl FUN_00b6f0c0(u32);                    // 0x00b6f0c0
 void  __cdecl FUN_00e398e0(u32, void*);             // 0x00e398e0
 void* __cdecl FUN_00b3d310(void*, u32);             // 0x00b3d310
 void  __cdecl FUN_00cd9660(void*);                  // 0x00cd9660
 void  __cdecl FUN_00f47380(void*);                  // 0x00f47380 operator_delete_array
 void* __cdecl FUN_00f473a0(u32, const char*, u32, u32, const char*, u32); // 0x00f473a0 operator_new
-void* __cdecl FUN_00b3d2c0();                       // 0x00b3d2c0 RelationshipManager
+void* __cdecl SP_RelationshipManager();  // 0x00b3d2c0 RelationshipManager
 s32   __cdecl FUN_00ac8fa0(u32, u32, u32);          // 0x00ac8fa0
 void  __cdecl FUN_0093a780(void*, void*, u32, u32); // 0x0093a780 ReadInt32
 void  __cdecl FUN_00567e70(u32*, void*);            // 0x00567e70
@@ -1490,7 +1490,7 @@ struct cPlanetModel {
 extern Vec3 gDefaultOrigin;                                      // 0x0169b2cc
 extern Mat3 gDefaultRotation;                                    // 0x0169b378
 extern const u8 gPrimeToolLabel;                                 // 0x0157ef54
-void FUN_00b6c280();                                             // 0x00b6c280
+void RefreshUITooltips();  // 0x00b6c280
 void FUN_00cd49a0();                                             // 0x00cd49a0
 void FUN_00cc8940(cTribeDisplayStrategy_s00cd_d500* pStrategy, s32 nMode);   // 0x00cc8940
 void FUN_00cc93b0(cTribeDisplayStrategy_s00cd_d500* pStrategy, s32 nMode);   // 0x00cc93b0
@@ -1628,7 +1628,7 @@ void* FUN_00b3d410();                                       // 0x00b3d410
 void* FUN_00b3d440();                                       // 0x00b3d440
 void* FUN_00b3d480();                                       // 0x00b3d480
 void* FUN_00b3d4f0(int);                                    // 0x00b3d4f0
-void* FUN_00b3d520();                                       // 0x00b3d520  GetGonzagoModelWorld
+void* __cdecl SP_GonzagoModelWorld();  // 0x00b3d520  GetGonzagoModelWorld
 void* FUN_0067dcc0();                                       // 0x0067dcc0  MessageServer
 void* FUN_0067ddd0();                                       // 0x0067ddd0  EffectsManager
 void* FUN_0067dd00();                                       // 0x0067dd00  AppSystem
@@ -1636,10 +1636,10 @@ void* FUN_0067dd50();                                       // 0x0067dd50
 void* FUN_00401010();                                       // 0x00401010
 void* FUN_00401090();                                       // 0x00401090
 void* FUN_00cc8b10_s00cd_e2f0();                                       // 0x00cc8b10
-void  FUN_00cd3fb0(int);                                    // 0x00cd3fb0
+void F_cd3fb0(int a);  // 0x00cd3fb0
 void  FUN_00cd5f70();                                       // 0x00cd5f70  cTribeModeStrategy::ContinueLoading
 void  FUN_00cd4280();                                       // 0x00cd4280
-void  FUN_00c9a080();                                       // 0x00c9a080  cTribe::HotSpotsShutdown
+void HotSpotsShutdown();  // 0x00c9a080  cTribe::HotSpotsShutdown
 void  FUN_00cd6040();                                       // 0x00cd6040
 void  FUN_00cd7770();                                       // 0x00cd7770  cTribeDisplayStrategy::ShowTribeUI
 void  FUN_00cdc8b0();                                       // 0x00cdc8b0
@@ -2223,7 +2223,7 @@ struct cEventLog { void PostFeedbackEvent_00dd8640(uint32_t a, uint32_t b, int c
 cEventLog* EventLog_00b3d3e0();
 struct cTribeHud { char pad[0x1c]; void* mpLastTribe; };
 extern cTribeHud* gTribeHud_0169b41c;
-void FUN_01022920(int ms);
+void AdvanceBackgroundSim(int32_t nDelta);  // 0x01022920
 struct cCastable {
 virtual void v00();
 virtual void v04();
@@ -4893,7 +4893,7 @@ NOINLINE int FUN_00cd4770(char* self, void* other)
 // @ 0x00cd49a0
 NOINLINE void FUN_00cd49a0()
 {
-    FUN_00d48ae0();
+    FreeButtonTable();
     int* pi = *(int**)((char*)g_crew + 0x19c);
     if (pi) {
         *(void**)((char*)g_crew + 0x19c) = 0;
@@ -4924,7 +4924,7 @@ NOINLINE void FUN_00cd49d0(char* a, char* b, char* src)
             float d0 = pf6[0] - pf5[0];
             float s12 = (d2 * d2 + d1 * d1) + d0 * d0;
             if (!(s12 > g_14774d0)) {
-                FUN_00cd3ff0(n, (void*)(obj + 0xc0));
+                PostTerrainAction(n, (void*)(obj + 0xc0));
                 ++n;
             }
             ++it;
@@ -4949,7 +4949,7 @@ NOINLINE void FUN_00cd49d0(char* a, char* b, char* src)
             float d2 = pf6[2] - pf5[2];
             float s12 = (d2 * d2 + d1 * d1) + d0 * d0;
             if (!(s12 > g_14774d0)) {
-                FUN_00cd3ff0(n, (void*)(obj + 0xc0));
+                PostTerrainAction(n, (void*)(obj + 0xc0));
                 ++n;
             }
             ++it;
@@ -6836,7 +6836,7 @@ void cTribeModeStrategy_s00cd_ab10::FUN_00cdab10()
 
     u32 n = (u32)((u8*)end - (u8*)mpHistBegin) >> 4;
     FUN_00cd98e0(n);
-    FUN_00cd3f20(n);
+    F_cd3f20(n);
 
     u32 goalId = (u32)last->mU_04;
     void* tribeObj = last->mpObj;
@@ -7135,9 +7135,9 @@ void cVec14::FUN_00cdb6a0(cSPVector3_s00cd_ab10* pos, u32 count, cSPVector3_s00c
 // @ 0x00cdb8b0
 f32 __cdecl FUN_00cdb8b0()
 {
-    void* rm = FUN_00b3d2c0();
+    void* rm = SP_RelationshipManager();
     f32 lo = *(f32*)((u8*)rm + 0x10);
-    rm = FUN_00b3d2c0();
+    rm = SP_RelationshipManager();
     f32 hi = *(f32*)((u8*)rm + 0x1c);
 
     void* planet = FUN_01021260();
@@ -7160,7 +7160,7 @@ f32 __cdecl FUN_00cdb8b0()
                 if (MOPS(other)->FUN_00c744e0(&id)) {
                     void* a = ((void* (__thiscall*)(void*))VT(tribe)[0x4c / 4])(tribe);
                     void* b = ((void* (__thiscall*)(void*))VT(other)[0x4c / 4])(other);
-                    f32 rel = MOPS(FUN_00b3d2c0())->FUN_00d05a20(a, b, 0);
+                    f32 rel = MOPS(SP_RelationshipManager())->FUN_00d05a20(a, b, 0);
                     if (rel < lo)
                         rel = lo;
                     if (rel > hi)
@@ -7549,7 +7549,7 @@ void cTribeModeStrategy_s00cd_d500::PreGameModeTransition(u32 previousMode, u32 
     if (previousMode == 0x1654c02) {
         cEffectsManager* pEffects = EffectsManagerPtr();
         VSLOT_s00cd_d500(void (__thiscall*)(cEffectsManager*, s32, s32), pEffects, 0x98)(pEffects, 9, 0);
-        FUN_00b6c280();
+        RefreshUITooltips();
         if (newMode != 0xdbdba1 && newMode != 0x1654c06)
             FUN_00cd49a0();
 
@@ -7965,7 +7965,7 @@ void cMode::FUN_00cde660(int arg1)
         }
         else
         {
-            FUN_00cd3fb0(0x56d1871);
+            F_cd3fb0(0x56d1871);
             mSub.m198 = 0;
         }
         break;
@@ -8058,7 +8058,7 @@ void cMode::FUN_00cde660(int arg1)
     {
         ((cVtV5c*)FUN_0067dd50())->v5c(0x16, 2);
         int   ebx = ((cVtV28*)FUN_00401010())->v28();
-        int   ebp = ((cVtV10*)FUN_00b3d520())->v10();
+        int   ebp = ((cVtV10*)SP_GonzagoModelWorld())->v10();
         void* p   = ((cSelf*)FUN_00401090())->FUN_004df420();
         p = (uint8_t*)p + 0x504;
         uint8_t ok = ((cVtV3c*)FUN_00401010())->v3c(p);
@@ -8236,12 +8236,12 @@ void cModeSub::FUN_00cdec80(int msg, int kind)
         }
         else
         {
-            if (FUN_00b3d520())
-                ((cVtV18*)FUN_00b3d520())->v18(0, 3);
+            if (SP_GonzagoModelWorld())
+                ((cVtV18*)SP_GonzagoModelWorld())->v18(0, 3);
 
             cMode* mode = (cMode*)((cModeHdr*)this - 1);
             ((cSelf*)mode)->FUN_00cd54c0();
-            FUN_00c9a080();
+            HotSpotsShutdown();
 
             ((cSelf*)&mpVec2Begin)->FUN_00cd9440(mpVec2Begin, mpVec2End);
             ((cSelf*)&mpVec1Begin)->FUN_00b9c250();
@@ -8394,7 +8394,7 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
     }
 
     if (!(GameTimeManager_00b3d380()->mFlags & 1)) {
-        FUN_01022920(gameMs);
+        AdvanceBackgroundSim(gameMs);
         CitizenVector& sel = mSelected;
         if (sel.mpBegin != sel.mpEnd) {
             mSelectTimer -= dt;

@@ -62,8 +62,8 @@ extern CivHelper g_civHelpers[2];            // 0x0168cb0c
 // ---- items of slice s00bfb020 end
 
 // ---- items of slice s0132ea70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_00692ca0();
-extern "C" void FUN_00692fb0();
+int Info_AddOffset(void* p);  // 0x00692ca0
+void ClearBuffer(signed char** p);  // 0x00692fb0
 extern "C" void FUN_00bf1bc0();
 extern "C" void FUN_00bf34f0();
 extern "C" void FUN_00bf3d40();
@@ -1682,11 +1682,11 @@ void __cdecl InitSerializerList()
     local.mField04 = (void*)0x03acc32f;
     local.mField18 = 0;
     local.mField1c = 0;
-    local.mField20 = (void*)FUN_00692ca0;
+    local.mField20 = (void*)Info_AddOffset;
     local.mField24 = (void*)FUN_00bf34f0;
     local.mField28 = (void*)FUN_00bf1bc0;
     local.mField2c = (void*)FUN_00c2e4e0;
-    local.mField30 = (void*)FUN_00692fb0;
+    local.mField30 = (void*)ClearBuffer;
     local.mField34 = (void*)FUN_00d011e0;
     local.mField38 = (void*)FUN_00bf3d40;
     local.mField08 = 0;

@@ -1298,7 +1298,7 @@ extern "C" void SP_cVarListSerializer_ctor(void* self, void* a, void* b, int c);
 extern "C" char SP_cVarListSerializer_Serialize(void* self, void* p);              // 0x692900
 extern "C" char FUN_00b930c0(void* p);                                             // 0xb930c0
 extern "C" char FUN_00c24560(void* p);                       // 0xc24560
-extern "C" float FUN_00572a10(float a, float b);             // 0x572a10
+float __cdecl RandomRange(float a, float b);  // 0x572a10
 extern "C" void SP_cSPCreatureCitizen_GiveOrder(void* self, int order, int a, int b); // 0xc275b0
 extern "C" void FUN_00c0ba10(void* p);                       // 0xc0ba10
 extern "C" void* SP_cSPCreatureCitizen_GetTribe(void* p);    // 0xc22f50
@@ -2129,7 +2129,7 @@ void __stdcall FUN_00ac8b60(void* self)
     if (!self) return;
     if (!FUN_00c24560(self)) return;
     if ((int)DAT_0167a38c >= (int)DAT_0167a388) return;
-    float f = FUN_00572a10(0.0f, 1.0f);
+    float f = RandomRange(0.0f, 1.0f);
     if (f < DAT_0167a364) {
         SP_cSPCreatureCitizen_GiveOrder(self, 10, 0, 0);
         DAT_0167a38c++;
@@ -4485,7 +4485,7 @@ struct SimGlobal_s00d5_b0c0 {
 };
 u32 SP_GetCurrentGameMode_s00d5_b0c0();                         // 0x00b5b800
 SimGlobal_s00d5_b0c0* FUN_00b3d4d0_s00d5_b0c0();                           // 0x00b3d4d0
-void __cdecl FUN_00572020(u32 handle, int);          // 0x00572020
+void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);  // 0x00572020
 void __cdecl Start3dSoundByName(u32 snd, u32 handle, float x, float y, float z);   // 0x00571f80
 void __cdecl KillSetiEffects(u32 a, u32 handle);     // 0x00435ed0
 extern u32 g_tab147ba00[];                           // 0x0147ba00
@@ -7227,7 +7227,7 @@ noVec:
     if (F<u32>(this, 0xb50) != 0 && F<bool>(this, 0xb54)) {
         int mode = FUN_00b3d4d0_s00d5_b0c0()->mode;
         if (mode != 1 && mode != 2) {
-            FUN_00572020(F<u32>(this, 0xb50), 0);
+            PostSoundMessage(F<u32>(this, 0xb50), 0);
             F<bool>(this, 0xb54) = false;
             F<u32>(this, 0xb50) = 0;
         }

@@ -296,7 +296,7 @@ void* FUN_00b3d300(int id);                                    // 0x00b3d300  No
 void* FUN_00b3d2a0(void* avatar);                              // 0x00b3d2a0
 void* FUN_00b3d2c0(void* a, void* b, ...);                     // 0x00b3d2c0  (2 or 3 args)
 void* FUN_00b3d390(void* p);                                   // 0x00b3d390
-void* FUN_00b3d520();                                          // 0x00b3d520  GonzagoModelWorld
+void* __cdecl SP_GonzagoModelWorld();  // 0x00b3d520  GonzagoModelWorld
 void* FUN_00b3d380();                                          // 0x00b3d380  game noun manager
 void* FUN_00b3d240();                                          // 0x00b3d240
 void* __stdcall FUN_00b3d3e0(int, int, int, int, int, int);    // 0x00b3d3e0  (6 dwords)
@@ -3965,13 +3965,13 @@ void __thiscall cAppModeSpace::SetPlanetTimeOnFirstEntry()
 }  // namespace SP
 
 // @ 0x00fda5e0
-void __cdecl FUN_006b2350();
+void SP_SomethingAllSaveAreas();  // 0x006b2350
 void __cdecl FUN_0105c5d0(Vector3* out, void* tool, float value);
 namespace SP {
 void __thiscall cAppModeSpace::FUN_00fda5e0()
 {
     mpSpaceState->mFlags |= 4;
-    FUN_006b2350();
+    SP_SomethingAllSaveAreas();
     ((V40p*)FUN_00401010())->X40(mpObj16c);
     ((V40p*)FUN_00401010())->X40((void*)0x609b763);
     ((cSelf*)FUN_00ffbe50())->FUN_00ffc6d0();
@@ -4400,7 +4400,7 @@ bool cAppModeSpace_s00fd_ade0::FUN_00fdb330(int a, float f1, float f2)
 // @ 0x00fdb9a0
 void cAppModeSpace_s00fd_ade0::FUN_00fdb9a0()
 {
-    void* world = FUN_00b3d520();
+    void* world = SP_GonzagoModelWorld();
     IVec3 v = *(IVec3*)((cSelf*)FUN_01021300())->FUN_00c30f90();
 
     if (world == 0)

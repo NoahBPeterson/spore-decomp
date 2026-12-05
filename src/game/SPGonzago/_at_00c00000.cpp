@@ -86,7 +86,7 @@ extern unsigned g_168d82c;                              // its init guard
 void* __cdecl SP_GetCurrentGameMode();                  // 0xb5b800
 void* __cdecl SP_NounManager();                         // 0xb3d300
 void* __cdecl FUN_004df420();                           // 0x4df420
-float __cdecl FUN_00572a10(float lo, float hi);         // 0x572a10
+float __cdecl RandomRange(float a, float b);  // 0x572a10
 void  __cdecl operator_delete_(void*);                  // 0xf47380
 float __cdecl FUN_00c0b440(void*);                      // 0xc0b440
 float __cdecl FUN_00d2e800(void*);                      // 0xd2e800
@@ -242,7 +242,7 @@ void* __cdecl RotateVector(void* out, const void* v, const void* q); // 0x0059ae
 void* __cdecl FUN_0059ab70(const void* v);                   // 0x0059ab70
 void  __cdecl FUN_00c0d1e0(void* v);                         // 0x00c0d1e0 (SetPosition)
 void  __cdecl FUN_00c1bbd0(void*);                           // 0x00c1bbd0
-void* __cdecl FUN_00b532b0(void*);                           // 0x00b532b0
+void* GetTableValue(void* key);  // 0x00b532b0
 void* __cdecl FUN_00bca0c0(void*, int, int, int, int);       // 0x00bca0c0 FindSlot
 void* __cdecl FUN_00c06000();                                 // 0x00c06000
 struct Vector3_s { float x, y, z; };
@@ -651,7 +651,7 @@ float __thiscall CreatureBase_s00c0_45a0::CalculateScale(char param_2, float par
   }
   if (SubB770() || param_2 != 0) {
     if ((((unsigned)mFlags0b58 >> 9) & 1) == 0)
-      v = v * (float)FUN_00572a10(gF_15d992c, gF_15d9930);
+      v = v * (float)RandomRange(gF_15d992c, gF_15d9930);
     char* h = (char*)mpHerd1674;
     if (h != 0)
       v = *(float*)(h + 0x150) * v;
@@ -959,7 +959,7 @@ void CB::func58h(float dt)
     ((Fn17de0*)self)->f(dt);
     if (*(int*)(self + 0xeac) == 2) {
         char* body = self + 0xc0;
-        void* loco = FUN_00b532b0(body);
+        void* loco = GetTableValue(body);
         if (loco) {
             float* vel = (float*)((Fn20610*)body)->f();
             float vx = vel[0], vy = vel[1], vz = vel[2];

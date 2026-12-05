@@ -412,7 +412,7 @@ extern const float DAT_01677fc0;
 extern const float DAT_01677fc4;
 extern const float DAT_01678068[];        // 3x3 identity
 extern "C" void FUN_007ed920(void* s, void* dst);                          // embed-reader
-extern "C" float FUN_00a78f80(float x);                                    // exp/curve helper
+double RandomSymmetric(float range);  // exp/curve helper
 extern const float DAT_01486110;
 typedef uint32_t uint32;
 typedef uint16_t uint16;
@@ -1623,7 +1623,7 @@ void cDistributeSimulator::Initialize(int a, cSimulatorWorld* world, int c)
         mParam68 = (float)v;
     }
     if (d->mParamA0 > DAT_01485378)
-        mParam6c = FUN_00a78f80(d->mParamA0);
+        mParam6c = RandomSymmetric(d->mParamA0);
     else
         mParam6c = DAT_01485720;
 

@@ -243,8 +243,8 @@ typedef float  (__thiscall *TFF)(void*);
 typedef void*  (__thiscall *TFVP)(void*);
 typedef u8     (__thiscall *TFBU)(void*, u32);
 typedef s32    (__thiscall *TFIP)(void*);
-float  __cdecl FUN_00c317a0(void* self);               // 0x00c317a0 cEmpire::GetWeaponryLevel (thiscall)
-void*  __cdecl FUN_00c31730(void* self);               // 0x00c31730 cEmpire::GetHomePlanet (thiscall)
+int __fastcall cEmpireGetWeaponryLevel(cEmpire* self);  // 0x00c317a0 cEmpire::GetWeaponryLevel (thiscall)
+Obj* __fastcall cEmpireGetHomePlanet(cEmpire* self);  // 0x00c31730 cEmpire::GetHomePlanet (thiscall)
 void*  __stdcall FUN_01029940(u32 level);              // 0x01029940 SP::GetSpaceCombatTuning
 float  __cdecl FUN_0102a780(void* self);               // 0x0102a780 GetTurretHealth (thiscall)
 extern EA::Random::RandomLinearCongruential sMathRandom;   // 0x01601760
@@ -1606,7 +1606,7 @@ float __fastcall FUN_00c31960(void* self, void* dummy)
 {
   (void)dummy;
   if (0.0f >= *(float*)((char*)self + 0xec)) {
-    s32 lvl = ((TFIP)FUN_00c317a0)(self);
+    s32 lvl = ((TFIP)cEmpireGetWeaponryLevel)(self);
     void* tuning = FUN_01029940((u32)lvl);
     *(float*)((char*)self + 0xec) = ((TFF)FUN_0102a780)(tuning);
   }
@@ -1618,11 +1618,11 @@ float __fastcall FUN_00c31990(void* self, void* dummy)
 {
   (void)dummy;
   if (((*(u32*)((char*)self + 0x50) >> 6) & 1) == 0) {
-    s32 v = ((TFIP)FUN_00c317a0)(self) + 1;
+    s32 v = ((TFIP)cEmpireGetWeaponryLevel)(self) + 1;
     return (float)v + (float)v;
   }
   s32 sum = 0;
-  void* home = ((TFVP)FUN_00c31730)(self);
+  void* home = ((TFVP)cEmpireGetHomePlanet)(self);
   void* sg = FUN_01002bd0();
   int* end = (int*)(*(int*)((char*)sg + 0x30) + 0x2c);
   int* cur = (int*)*end;
@@ -2026,7 +2026,7 @@ void __fastcall FUN_00c32610(void* self, void* dummy)
   }
   void* sg = FUN_01002bd0();
   FUN_0106ac90((char*)sg + 0x14, (u32)idx);
-  void* home = ((TFVP)FUN_00c31730)(self);
+  void* home = ((TFVP)cEmpireGetHomePlanet)(self);
   void* ctx = FUN_00ce6950(home);
   void* cm = FUN_00b3d4a0(*(u32*)((char*)self + 0x84), ctx);
   FUN_00aeaa80(cm, 0x95bbbbfc, 0x7fc02fbc, (u32)ctx);

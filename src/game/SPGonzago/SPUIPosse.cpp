@@ -646,7 +646,7 @@ typedef void*  (__thiscall *TFpii)(void*, u32, void*);
 typedef u8     (__thiscall *TFuii)(void*, u32, void**);
 typedef void*  (__thiscall *TFpp)(void*, void**);   // FUN_00e23e80(ecx, pair*)
 typedef void   (__thiscall *TFvpp)(void*, void*, int);
-u32    __cdecl FUN_008d2db0(void);                 // 0x008d2db0 GetModifierState
+unsigned GetModifierState();  // 0x008d2db0 GetModifierState
 void   __cdecl FUN_00f47380(void* p);              // 0x00f47380 operator_delete_array
 struct SPUILayoutC {
   void* FindWindowByID(u32 id, int b);
@@ -877,7 +877,7 @@ typedef signed int         i32;
 #define MOPS(p) ((COps*)(p))
 static inline void AddRefI(void* p)  { ((void (__thiscall*)(void*))VT(p)[0])(p); }
 static inline void ReleaseI(void* p) { ((void (__thiscall*)(void*))VT(p)[1])(p); }
-void* __cdecl FUN_00f473a0(u32 size, void* file, int a, int b, int c, int d); // 0x00f473a0
+void f_473a0(int a1, int a2, int a3, int a4, int a5, int a6);  // 0x00f473a0
 void* __cdecl FUN_00b5b800();                              // 0x00b5b800
 void* __cdecl FUN_0067dcc0();                              // 0x0067dcc0
 float __cdecl FUN_00805080();                              // 0x00805080
@@ -2314,7 +2314,7 @@ u8 __fastcall FUN_00e23710(void* self, void* dummy, void* hit, s32 mode)
 {
   (void)dummy;
   if (mode != 1) return 0;
-  u32 modState = FUN_008d2db0();
+  u32 modState = GetModifierState();
   Ref mSel = *(Ref*)((char*)self + 0x13c);
   u8 bit = (u8)((modState >> 1) & 1);
   if (mSel == 0) return 0;

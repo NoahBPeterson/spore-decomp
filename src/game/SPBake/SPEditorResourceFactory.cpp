@@ -893,14 +893,14 @@ class vector_s004b_11f0 { public:
 // ---- items of slice s004b11f0 end
 
 // ---- items of slice s01244f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void FUN_004be950(void);   // 0x4be950
-extern void FUN_004bead0(void);   // 0x4bead0
-extern void FUN_004beb70(void);   // 0x4beb70
-extern void FUN_004bebd0(void);   // 0x4bebd0
-extern void FUN_004bec30(void);   // 0x4bec30
+bool ParseVector3Attr(XmlParseContext* ctx, void* out, int size);  // 0x4be950
+bool ParseValue(XmlParseContext* ctx);  // 0x4bead0
+bool ParseSlotUInt(XmlParseContext* ctx, char* out, int stride);  // 0x4beb70
+bool ParseSlotVector3(XmlParseContext* ctx, char* out, int stride);  // 0x4bebd0
+bool EndSlot(XmlParseContext* ctx);  // 0x4bec30
 extern void FUN_004bec80(void);   // 0x4bec80
-extern void FUN_004be8d0(void);   // 0x4be8d0
-extern void FUN_004be820(void);   // 0x4be820
+bool ParseUIntAttr(XmlParseContext* ctx, void* out, int size);  // 0x4be8d0
+bool ParseBoolAttr(XmlParseContext* ctx, void* out, int size);  // 0x4be820
 #pragma intrinsic(log)
 struct Vec3 { float x, y, z; };
 struct ViewRowsA { int paintregion; char pad[0x34]; Vec3 rows[3]; };  // rows at 0x38
@@ -2246,77 +2246,77 @@ void init_150c720()
     FLD(0, 8) = 0;
     FLD(0, 12) = (uint32_t)L"row1";
     FLD(0, 16) = 1;
-    FLD(0, 20) = (uint32_t)FUN_004be950;
+    FLD(0, 20) = (uint32_t)ParseVector3Attr;
 
     FLD(1, 0) = OFF(ViewRowsA, rows[1]);
     FLD(1, 4) = 12;
     FLD(1, 8) = 0;
     FLD(1, 12) = (uint32_t)L"row2";
     FLD(1, 16) = 1;
-    FLD(1, 20) = (uint32_t)FUN_004be950;
+    FLD(1, 20) = (uint32_t)ParseVector3Attr;
 
     FLD(2, 0) = OFF(ViewRowsA, rows[2]);
     FLD(2, 4) = 12;
     FLD(2, 8) = 0;
     FLD(2, 12) = (uint32_t)L"userorientation_row0";
     FLD(2, 16) = 1;
-    FLD(2, 20) = (uint32_t)FUN_004be950;
+    FLD(2, 20) = (uint32_t)ParseVector3Attr;
 
     FLD(3, 0) = OFF(ViewRowsB, rows[0]);
     FLD(3, 4) = 12;
     FLD(3, 8) = 0;
     FLD(3, 12) = (uint32_t)L"userorientation_row1";
     FLD(3, 16) = 1;
-    FLD(3, 20) = (uint32_t)FUN_004be950;
+    FLD(3, 20) = (uint32_t)ParseVector3Attr;
 
     FLD(4, 0) = OFF(ViewRowsB, rows[1]);
     FLD(4, 4) = 12;
     FLD(4, 8) = 0;
     FLD(4, 12) = (uint32_t)L"userorientation_row2";
     FLD(4, 16) = 1;
-    FLD(4, 20) = (uint32_t)FUN_004be950;
+    FLD(4, 20) = (uint32_t)ParseVector3Attr;
 
     FLD(5, 0) = OFF(ViewRowsB, rows[2]);
     FLD(5, 4) = 12;
     FLD(5, 8) = 0;
     FLD(5, 12) = (uint32_t)L"weight";
     FLD(5, 16) = 1;
-    FLD(5, 20) = (uint32_t)FUN_004bead0;
+    FLD(5, 20) = (uint32_t)ParseValue;
 
     FLD(6, 0) = 0;
     FLD(6, 4) = 4;
     FLD(6, 8) = 0;
     FLD(6, 12) = (uint32_t)L"paintregion";
     FLD(6, 16) = 1;
-    FLD(6, 20) = (uint32_t)FUN_004beb70;
+    FLD(6, 20) = (uint32_t)ParseSlotUInt;
 
     FLD(7, 0) = OFF(ViewPaintId, paintid);
     FLD(7, 4) = 4;
     FLD(7, 8) = 0;
     FLD(7, 12) = (uint32_t)L"paintid";
     FLD(7, 16) = 1;
-    FLD(7, 20) = (uint32_t)FUN_004beb70;
+    FLD(7, 20) = (uint32_t)ParseSlotUInt;
 
     FLD(8, 0) = OFF(ViewColor1, color1);
     FLD(8, 4) = 4;
     FLD(8, 8) = 0;
     FLD(8, 12) = (uint32_t)L"color1";
     FLD(8, 16) = 1;
-    FLD(8, 20) = (uint32_t)FUN_004bebd0;
+    FLD(8, 20) = (uint32_t)ParseSlotVector3;
 
     FLD(9, 0) = OFF(ViewColor2, color2);
     FLD(9, 4) = 12;
     FLD(9, 8) = 0;
     FLD(9, 12) = (uint32_t)L"color2";
     FLD(9, 16) = 1;
-    FLD(9, 20) = (uint32_t)FUN_004bebd0;
+    FLD(9, 20) = (uint32_t)ParseSlotVector3;
 
     FLD(10, 0) = OFF(ViewPaintBlob, paint);
     FLD(10, 4) = 12;
     FLD(10, 8) = 0;
     FLD(10, 12) = (uint32_t)L"paint";
     FLD(10, 16) = 1;
-    FLD(10, 20) = (uint32_t)FUN_004bec30;
+    FLD(10, 20) = (uint32_t)EndSlot;
 
     FLD(11, 0) = 0;
     FLD(11, 4) = 4;
@@ -2330,14 +2330,14 @@ void init_150c720()
     FLD(12, 8) = 0;
     FLD(12, 12) = (uint32_t)L"zcorpscore";
     FLD(12, 16) = 0;
-    FLD(12, 20) = (uint32_t)FUN_004be8d0;
+    FLD(12, 20) = (uint32_t)ParseUIntAttr;
 
     FLD(13, 0) = 4;
     FLD(13, 4) = 4;
     FLD(13, 8) = 0;
     FLD(13, 12) = (uint32_t)L"isasymmetric";
     FLD(13, 16) = 1;
-    FLD(13, 20) = (uint32_t)FUN_004be820;
+    FLD(13, 20) = (uint32_t)ParseBoolAttr;
 
     FLD(28, 0) = 0x81;
     FLD(28, 4) = 1;

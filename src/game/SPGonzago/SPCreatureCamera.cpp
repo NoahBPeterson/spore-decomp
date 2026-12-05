@@ -128,7 +128,7 @@ cApp*  App();                                          // 0x0067dd10
 void*  GameInputManager();                             // 0x00b3d250
 void* FUN_0067cab0();                                 // 0x0067cab0
 float* normalized_safe(float* out, const float* v);    // 0x00449c20
-float* FUN_0046d660(float* out, const float* m);       // 0x0046d660
+float* Matrix33ToQuaternion(float* out, const float* m);  // 0x0046d660
 Vec3*  FUN_0059aed0(Vec3* out, const Vec3* v, const Quat* q);  // 0x0059aed0
 float  Acos(float x);                                  // 0x011e08c8
 struct cCameraMathView {
@@ -1877,7 +1877,7 @@ void cCreatureCamera::UpdateCamera_Free()
             mV13C = camPos;
 
             Quat q;
-            FUN_0046d660(&q.x, mat9);
+            Matrix33ToQuaternion(&q.x, mat9);
             mQ60 = q;
             mQ154 = q;
             mQ1B8 = q;

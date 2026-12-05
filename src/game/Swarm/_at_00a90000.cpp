@@ -641,8 +641,8 @@ extern void* g_167603c;
 extern void* g_1676044;
 extern int   g_1676048;
 extern int   g_167604c;
-extern void FUN_00a96bb0();
-extern void FUN_00a96b70();
+void __cdecl RegisterSwarmVtables(char enable);  // 0x00a96bb0
+int __cdecl CreateSwarmEffect(int arg);  // 0x00a96b70
 extern void FUN_00a97ec0();
 extern void FUN_00a940e0();
 extern void* g_1676018;
@@ -1157,7 +1157,7 @@ struct Particle_s00a9_bf20 {
 };
 float FUN_0053c480(const float* a, const float* b);        // 0x0053c480 (dot product)
 float FUN_007cdb90(float* range);                          // 0x007cdb90 (random in [range[0],range[1]])
-void* FUN_007d5590(void* out, void* a, const void* b);     // 0x007d5590 (copy matrix + update)
+void* CopyElem38(void* self, void* a, const void* src);  // 0x007d5590 (copy matrix + update)
 void FUN_00a7ab40(int count, const float* data, float scale, void* params, void* extra);  // 0x00a7ab40
 struct SwarmDesc_s00a9_bf20 {
     uint32_t pad0[2];
@@ -2892,8 +2892,8 @@ LAB_ae9:
 // @ 0x00a97f10
 void FUN_00a97f10()
 {
-	g_1676030 = (void*)(void (*)())FUN_00a96bb0;
-	g_1676038 = (void*)(void (*)())FUN_00a96b70;
+	g_1676030 = (void*)(void (*)())RegisterSwarmVtables;
+	g_1676038 = (void*)(void (*)())CreateSwarmEffect;
 	g_167603c = (void*)(void (*)())FUN_00a97ec0;
 	g_1676044 = (void*)(void (*)())FUN_00a940e0;
 	g_1676048 = 1;
@@ -3756,7 +3756,7 @@ bool SwarmEmitter::SetParameter(int command, float* data, int count)
     }
     case 0xd: {
         uint32_t buf[14];
-        void* out = FUN_007d5590(buf, &m_xfA, &m_xfB);
+        void* out = CopyElem38(buf, &m_xfA, &m_xfB);
         FUN_00a7ab40(count / 3, data, m_desc->m_44, out, &m_params);
         return true;
     }

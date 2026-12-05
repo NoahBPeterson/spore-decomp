@@ -3055,7 +3055,7 @@ void __cdecl FUN_00c50ad0(void* first, void* last, void* dst);      // 0x00c50ad
 void* __cdecl FUN_00bda850(void* src, void* dst, void* out);        // 0x00bda850 (uninitialized_copy, 0x14 elems)
 void* __cdecl FUN_00bdaa00(void* src, void* dst, void* out);        // 0x00bdaa00 (uninitialized_copy, 0x50 elems)
 void* __cdecl FUN_00b115c0(void* src, void* dst, void* out);        // 0x00b115c0 (uninitialized_copy, 0x10 elems)
-void __cdecl FUN_00edba80(void* first, void* last, void* dst);      // 0x00edba80 (copy_backward, RunInfo)
+RunInfo* do_copy(RunInfo* first, RunInfo* last, RunInfo* result);  // 0x00edba80 (copy_backward, RunInfo)
 struct CityVec50 { char pad[4]; CityBubble* e; CityBubble* cap;
     CityBubble* CopyBack(CityBubble* dst, CityBubble* src); };
 struct CityElem60 { char pad[0x60]; };
@@ -3131,7 +3131,7 @@ float  __cdecl FUN_00b7e4d0(void* planet);                               // 0x00
 bool   __cdecl FUN_00bdb880(int which);                                  // 0x00bdb880
 float  __cdecl FUN_00bf2170(void* civ, int specialty, int which);        // 0x00bf2170
 int    __cdecl FUN_00bf2100(void* civ, int specialty);                   // 0x00bf2100
-int    __cdecl FUN_00c9e6d0(int specialty, int which);                   // 0x00c9e6d0
+uint32_t RadiusTableValue(int a, int b);  // 0x00c9e6d0
 int*   __cdecl FUN_00bf9770(void* civ, void* keyPos);                    // 0x00bf9770
 int*   __cdecl FUN_00bddda0(void* city, int specialty, int which, Key3 key, int isTag); // 0x00bddda0
 void*  __cdecl FUN_00cac000(void* obj, int a, int b);                    // 0x00cac000
@@ -4838,7 +4838,7 @@ struct Obj {
     int   FUN00b8dab0();                    // 0x00b8dab0
     void* FUN00b8de30();                    // 0x00b8de30
 };
-float FUN_00bd9a80(Obj* o);                 // 0x00bd9a80 (cdecl, returns float)
+float __cdecl GetForeignCityMood(void* pObject);  // 0x00bd9a80 (cdecl, returns float)
 void  FUN_00c8d060(void* p);                // 0x00c8d060 (cdecl)
 class Sim {
 public:
@@ -7832,7 +7832,7 @@ int* cCity_s00bd_de70::FUN_00bde4a0()
             return 0;
         int spec2 = local_30->specialty;
         Key3 key;
-        int* kp = FUN_00bf9770(mpCivilization, (void*)(long)FUN_00c9e6d0(spec2, which));
+        int* kp = FUN_00bf9770(mpCivilization, (void*)(long)RadiusTableValue(spec2, which));
         key.a = kp[0]; key.b = kp[1]; key.c = kp[2];
         int isTag = (GetCurrentGameMode_s00bd_de70() == (int)(long)&gAppNameTag);
         int* city = FUN_00bddda0(local_30, spec2, which, key, isTag);
@@ -7966,7 +7966,7 @@ void Vec10::DoInsertValue(RunInfo* pos, RunInfo* value)
             end->c = end[-1].c;
             end->d = end[-1].d;
         }
-        FUN_00edba80(pos, e - 1, e);
+        do_copy(pos, e - 1, e);
         *(RunInfoRaw*)pos = *(RunInfoRaw*)value;
         ++e;
         return;
@@ -10606,7 +10606,7 @@ void FUN_00be9b20(Obj* a1, Sim* sim, Obj* alt, int a4, float a5, int a6, int a7)
     if (nv < 100.0f)
         return;
     if (GetCurrentGameMode() == (void*)&DAT_01654c05 && sim != 0 && iv == GetPlayerEmpireID_s00be_9850()) {
-        float r = FUN_00bd9a80(a1);
+        float r = GetForeignCityMood(a1);
         if (r > 0.0f && (float)_sMathRandom.RandomDoubleUniform() < r)
             SpaceGameGet()->GetAvatar()->FUN00ffa900(sim, iv);
     }

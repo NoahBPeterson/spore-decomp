@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_00692ca0();
+int Info_AddOffset(void* p);  // 0x00692ca0
 extern "C" char g_145a45c[];
 extern "C" char g_1467dac[];
 extern "C" char g_1474570[];
@@ -1332,7 +1332,7 @@ void FUN_01356230(void)
     d.mHash = 0x33e0b60;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)E209_1_24;
     d.mFn28 = (void*)E209_1_28;
     d.mFn2C = (void*)E209_1_2C;
@@ -1346,7 +1346,7 @@ void FUN_01356230(void)
     d.mHash = 0x33e0b61;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)E209_2_24;
     d.mFn28 = (void*)E209_2_28;
     d.mFn2C = (void*)E209_2_2C;
@@ -1360,7 +1360,7 @@ void FUN_01356230(void)
     d.mHash = 0x33e0b62;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)E209_3_24;
     d.mFn28 = (void*)E209_3_28;
     d.mFn2C = (void*)E209_3_2C;
@@ -1374,7 +1374,7 @@ void FUN_01356230(void)
     d.mHash = 0x33e0b63;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)E209_4_24;
     d.mFn28 = (void*)E209_4_28;
     d.mFn2C = (void*)E209_4_2C;
@@ -1388,7 +1388,7 @@ void FUN_01356230(void)
     d.mHash = 0x33e0b64;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)E209_5_24;
     d.mFn28 = (void*)E209_5_28;
     d.mFn2C = (void*)E209_5_2C;
@@ -1402,7 +1402,7 @@ void FUN_01356230(void)
     d.mHash = 0x5651e69;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)E209_6_24;
     d.mFn28 = (void*)E209_6_28;
     d.mFn2C = (void*)E209_6_2C;

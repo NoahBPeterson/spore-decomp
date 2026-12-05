@@ -282,24 +282,24 @@ extern "C" void*  FUN_00b3d240();                                       // 0xb3d
 extern "C" void*  FUN_00b3d380();                                       // 0xb3d380 (no-arg getter)
 extern "C" void*  FUN_00b3d400();                                       // 0xb3d400
 extern "C" void*  FUN_00b3d4c0();                                       // 0xb3d4c0
-extern "C" void*  FUN_00d539d0();                                       // 0xd539d0 SP::cPosseSimulator::Instance
+void* PosseSim_Instance();  // 0xd539d0 SP::cPosseSimulator::Instance
 extern "C" void   FUN_00ec94d0();                                       // 0xec94d0
 extern "C" void   FUN_00f0c290();                                       // 0xf0c290
 extern "C" void   FUN_00ed63a0();                                       // 0xed63a0
 extern "C" void   FUN_00f03d80();                                       // 0xf03d80
 extern "C" void   FUN_00ef8dc0();                                       // 0xef8dc0
-extern "C" void   FUN_00f24d90();                                       // 0xf24d90
+void fn24d90();  // 0xf24d90
 extern "C" void   FUN_00f21040();                                       // 0xf21040
 extern "C" void   FUN_00ebfad0();                                       // 0xebfad0
 extern "C" void   FUN_00f19010();                                       // 0xf19010
-extern "C" void   FUN_00f02dd0();                                       // 0xf02dd0
+void __cdecl destroy_global_2dd0();  // 0xf02dd0
 extern "C" void   FUN_00f094d0();                                       // 0xf094d0
 extern "C" void   FUN_00f32030();                                       // 0xf32030
 extern "C" void   FUN_00f41cf0();                                       // 0xf41cf0
 extern "C" void   FUN_00ebd340();                                       // 0xebd340
 extern "C" void   __fastcall FUN_00b0f6f0(void* r);                     // 0xb0f6f0 (thiscall, no args)
 extern "C" void   FUN_00d491b0(int a);                                  // 0xd491b0
-extern "C" void   FUN_00d48a00();                                       // 0xd48a00
+void InitButtonTable();  // 0xd48a00
 extern "C" void   FUN_00f084a0();                                       // 0xf084a0
 extern "C" void   FUN_00f20440();                                       // 0xf20440
 extern "C" void   FUN_00ebfc20();                                       // 0xebfc20
@@ -307,14 +307,14 @@ extern "C" void   FUN_00f039a0(int a);                                  // 0xf03
 extern "C" void   __fastcall FUN_00b18dd0(void* m);                     // 0xb18dd0
 extern "C" void*  FUN_00b1fdb0(void* mgr);                              // 0xb1fdb0 GetAvatar
 extern "C" void   FUN_00f31830(void* out, void* a, void* b);            // 0xf31830
-extern "C" void   FUN_00b6c280();                                       // 0xb6c280
+void RefreshUITooltips();  // 0xb6c280
 extern "C" void   FUN_00eeff80();                                       // 0xeeff80
 extern "C" void   FUN_00ef0060();                                       // 0xef0060
 extern "C" void*  FUN_00b3d3c0_0();                                     // 0xb3d3c0 (no-arg query)
 extern "C" void   FUN_00b3d3c0_1(float* v, float r);                    // 0xb3d3c0 (translate helper)
 extern "C" void   FUN_00b76d20(float* v, float r, int a, int b, int c); // 0xb76d20
 extern float       DAT_0169e384;      // 0x169e384
-extern "C" void    FUN_00d48ae0();                                       // 0xd48ae0
+void FreeButtonTable();  // 0xd48ae0
 extern "C" void    FUN_00f24390();                                       // 0xf24390
 extern "C" void    FUN_00f096c0();                                       // 0xf096c0
 extern "C" void    FUN_00c2e4e0();                                       // 0xc2e4e0 (bare call form)
@@ -518,7 +518,7 @@ extern "C" int*  __cdecl FUN_010408b0(void);                                    
 extern "C" void  __fastcall FUN_01041bc0(void*);                                      // 0x1041bc0 (thiscall)
 extern "C" void  __cdecl FUN_00f02c10(void);                                          // 0xf02c10
 extern "C" void  __cdecl FUN_00f20fe0(void);                                          // 0xf20fe0
-extern "C" void  __cdecl FUN_00f24d30(void);                                          // 0xf24d30
+void fn24d30();  // 0xf24d30
 extern "C" void  __cdecl LoadCreatureGameplayTuning(int, int);                        // 0xd3d870
 extern "C" void* __stdcall GetTriggerMgr(int);                                        // 0xb3d4d0
 extern "C" void  __cdecl FUN_00adf390(int);                                           // 0xadf390 (thiscall TriggerMgr) UNUSED
@@ -3689,7 +3689,7 @@ void __thiscall Strategy::FUN_00ef0a70(u32 a)
     ((SHandle*)this_->mp14)->Ed6a10();
 
     ((SHandle*)((char*)this_ + 0xc8))->B2F7E0(0x5e51bb6);
-    FUN_00b6c280();
+    RefreshUITooltips();
     ((SHandle*)FUN_00b3d350())->B7E1D0(0x8000000);
     ((SHandle*)this_->mp18)->F32440(1);
     ((SHandle*)*(void**)((char*)DAT_016c7aa4 + 0xd4))->Ef72b0();
@@ -3846,7 +3846,7 @@ void __thiscall Strategy::FUN_00ef0ee0()
 
     ((SHandle*)((char*)this_ + 0xc8))->B2F7E0(0x5e51bb6);
     FUN_00c2e4e0();
-    FUN_00d48a00();
+    InitButtonTable();
     FUN_00f084a0();
     ((SCtrl*)this_->mp78)->ResetProgress();
 
@@ -3934,7 +3934,7 @@ void __thiscall Strategy::FUN_00ef10c0()
     DAT_0169e37c = 0;
 
     ((SScenario*)FUN_00b3d400())->E180D0();
-    FUN_00b6c280();
+    RefreshUITooltips();
     ((SScenario*)FUN_00b3d4c0())->BA3310();
 
     {
@@ -4004,7 +4004,7 @@ void __thiscall Strategy::FUN_00ef10c0()
     ((SNounMgr*)FUN_00b3d300())->B225D0((u32)avatar);
 
     FUN_00f096c0();
-    FUN_00d48ae0();
+    FreeButtonTable();
     FUN_00f24390();
 
     if (this_->md0 != 2)
@@ -4103,10 +4103,10 @@ void __thiscall Strategy::FUN_00ef1460()
 {
     Strategy* this_ = this;
     void* tick = FUN_00b3d330();
-    void* ps = FUN_00d539d0();
+    void* ps = PosseSim_Instance();
     ((void(__thiscall*)(void*, void*))(*((char**)((char*)*(void**)tick + 0x54))))(tick, ps);
 
-    ps = FUN_00d539d0();
+    ps = PosseSim_Instance();
     ((void(__thiscall*)(void*))(*((char**)((char*)*(void**)ps + 0x20))))(ps);
 
     if (this_->mcc != 0)
@@ -4115,7 +4115,7 @@ void __thiscall Strategy::FUN_00ef1460()
         FUN_00ec94d0();
         FUN_00f0c290();
     }
-    FUN_00f24d90();
+    fn24d90();
     FUN_00f21040();
     FUN_00ebfad0();
 
@@ -4147,7 +4147,7 @@ void __thiscall Strategy::FUN_00ef1460()
             ((void(__thiscall*)(void*))(*((char**)((char*)*(void**)o + 0xc))))((char*)o + 4);
         }
     }
-    FUN_00f24d90();
+    fn24d90();
     FUN_00f21040();
     FUN_00ebfad0();
 
@@ -4181,7 +4181,7 @@ void __thiscall Strategy::FUN_00ef1460()
             ((void(__thiscall*)(void*))(*((char**)((char*)*(void**)o + 8))))((char*)o + 0x3c);
         }
     }
-    FUN_00f02dd0();
+    destroy_global_2dd0();
     FUN_00f094d0();
     {
         void* o = this_->mp18;
@@ -4547,7 +4547,7 @@ void cSim::FUN_00ef1e00(void)
     SETREF(*(void**)(base + 0x74), 0x1fc, "Simulator", FUN_00f3fad0_c, 8, 4, 8);
     ((Stub447*)*(void**)(base + 0x74))->F(empty);
     FUN_00f20fe0();
-    FUN_00f24d30();
+    fn24d30();
     if (!empty) {
         ((Stub660*)((char*)*(void**)(base + 0x74) + 0x128))->F(G_15accf8);
         if (((Stub466*)*(void**)(base + 0x74))->F(G_15accc8)) {
@@ -4587,11 +4587,11 @@ void cSim::FUN_00ef1e00(void)
     FUN_00ebd220(*(void**)(base + 0x70));
     *(int*)(base + 0xcc) = 0;
     ((Stub12d*)base)->F(G_15accec);
-    void* posse = FUN_00d539d0();
+    void* posse = PosseSim_Instance();
     VFN(posse, 0x1c, TC_v)(posse);
     void* ticker = FUN_00b3d330();
     void** slot = *(void***)ticker + 0x14;
-    void* arg = FUN_00d539d0();
+    void* arg = PosseSim_Instance();
     ((TC_vp)*slot)(ticker, arg);
 }
 

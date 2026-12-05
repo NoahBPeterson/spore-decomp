@@ -571,7 +571,7 @@ extern "C" __declspec(dllimport) long __cdecl _wtol(const wchar_t*);   // 0x13cc
 extern "C" int wcscmp(const wchar_t*, const wchar_t*);
 extern "C" int  FUN_00f0bea0();
 extern "C" int   FUN_00ecb730();
-extern "C" int  FUN_00ee1630(int);
+void __cdecl f_ee1630(int key);  // 0x00ee1630
 extern "C" void* SP_MessageServer();
 extern "C" void  SPUIHelpers_CreateCallbackWinProc(void*, void*, int, int, void*);
 extern "C" void* FUN_00a206f0();                  // EA::Audio::GetSystemAT
@@ -3808,7 +3808,7 @@ void Beh::F30D0()
         return;
     FUN_00f0bea0();
     FUN_00ecb730();
-    FUN_00ee1630(*(int*)(t + 0x20));
+    f_ee1630(*(int*)(t + 0x20));
     FEDF240();
     FEDF410();
     *(int*)(t + 0x28) = 0;
@@ -3836,7 +3836,7 @@ void Beh::F3140(int param)
             F30D0();
             return;
         }
-        FUN_00ee1630(*(int*)(t + 0x20));
+        f_ee1630(*(int*)(t + 0x20));
         *(int*)(t + 0x20) = param;
         *(int*)(t + 0x28) = 0;
         FEDF4C0();

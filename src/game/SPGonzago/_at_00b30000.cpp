@@ -786,7 +786,7 @@ struct V20 { G7  virtual void      f20(void* a, unsigned id); };
 void* __cdecl SP_GetCurrentGameMode();       // 0x00b5b800
 void* __cdecl SP_PropertyManager();           // 0x0067de30
 void* __cdecl SP_MessageServer();             // 0x0067dcc0
-void  __cdecl FUN_00b50ff0();                 // 0x00b50ff0
+void RegisterHavokResourceFactory();  // 0x00b50ff0
 // Not a cSpatialProxy: the object M_cf40 fills with twelve float properties from group 0x39393837 (its +0x14/+0x1c/+0x24/+0x2c
 // floats are the per-game-mode values M_cf00 returns), plus the two zeroed ints of M_d8c0.  The proxy's own methods live on
 // cSpatialProxy; SPGonzagoAccessor.cpp still carries the older merged C101 for M_d5f0, M_d630 and M_d6a0.
@@ -2309,7 +2309,7 @@ void C101Obj::UnregisterMessages()
     ((V20*)SP_MessageServer())->f20(this, 0x025630b7u);
     ((V20*)SP_MessageServer())->f20(this, 0x031018b9u);
     ((V20*)SP_MessageServer())->f20(this, 0x00f62defu);
-    FUN_00b50ff0();
+    RegisterHavokResourceFactory();
 }
 
 // @ 0x00b3d7a0

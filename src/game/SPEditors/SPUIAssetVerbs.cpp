@@ -156,8 +156,8 @@ struct Params { uint32_t id; bool f0, f1, f2; int index; bool f3;
 struct WindowMgr { IWindow* FindWindowByID(uint32_t id, bool recursive); };
 struct Game { int Get645d90(); int Get6447b0(); bool Is6448e0(); };
 Game* GetGame();
-bool FUN_004bbe20(uint32_t type, int);
-int FUN_00432f10(int);
+bool IsBakeableType(uint32_t type, uint8_t useSpecial);  // 0x004bbe20
+int RemapTypeId(int id);  // 0x00432f10
 void FUN_00806bf0(int);
 void EASTL_allocator_deallocate(void* p); // 0x00f47380
 struct Panel {
@@ -515,10 +515,10 @@ void Panel::Update(bool show, const Params* p, ItemVec* items)
     if (items->size() == 1) {
       IItem* it = items->mpBegin[0];
       e = f1 && it->Is60();
-      if (FUN_004bbe20(it->GetKey()->typeID, 0)) {
+      if (IsBakeableType(it->GetKey()->typeID, 0)) {
         int x = GetGame()->Get645d90();
         int y = GetGame()->Get6447b0();
-        if (x == -1) x = FUN_00432f10(it->Get24());
+        if (x == -1) x = RemapTypeId(it->Get24());
         g = s.f3 && x != y && it->Is60() && it->GetKey()->typeID == 0x2b978c46;
       }
     } else if (!all70) {

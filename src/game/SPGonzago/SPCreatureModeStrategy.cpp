@@ -1390,8 +1390,8 @@ void* __cdecl   FUN_00b3d350();                    // 0x00b3d350 (SP::PlanetMode
 void  __cdecl   FUN_00e0ad00(int a);               // 0x00e0ad00
 void  __cdecl   FUN_00e0be50();                    // 0x00e0be50
 void  __cdecl   FUN_00d3b880(u32** result, cRBNode* node, u32* key, u8 inserted);  // 0x00d3b880
-void* __cdecl   FUN_00d48ae0();                    // 0x00d48ae0
-void* __cdecl   FUN_00b6c280();                    // 0x00b6c280
+void FreeButtonTable();  // 0x00d48ae0
+void RefreshUITooltips();  // 0x00b6c280
 void  __cdecl   FUN_00d2cea0();                    // 0x00d2cea0
 void* __cdecl   EA_Audio_GetSystemAT();            // 0x00a206f0
 void* __cdecl   FUN_00b3d300();                    // 0x00b3d300 (SP::NounManager)
@@ -1789,11 +1789,11 @@ extern "C" void*       __cdecl FUN_00472b80(void*, void*, float); // QuaternionF
 extern "C" float       __cdecl FUN_011e08c2(float);     // 0x011e08c2 float helper
 extern "C" float       __cdecl FUN_00c0b440(int);       // 0x00c0b440 (float result in st0)
 extern "C" float       __cdecl FUN_00d2e350();          // 0x00d2e350
-extern "C" float       __cdecl FUN_00d2e380(int);       // 0x00d2e380
+double GetTierHeight(int tier);  // 0x00d2e380
 extern "C" float       __cdecl FUN_00d2e480(float);     // 0x00d2e480
 extern "C" void        __cdecl FUN_00d2e720();          // 0x00d2e720
 extern "C" float       __cdecl FUN_00d2e800(int);       // 0x00d2e800
-extern "C" int         __cdecl FUN_00d2e830();          // 0x00d2e830
+int GetTierForTerrain();  // 0x00d2e830
 extern "C" void* __cdecl op_new(unsigned, const char*, int, int, const char*, int);
 extern "C" void  __cdecl op_delete_array(void*);
 extern "C" void* __cdecl FUN_00b96900(void* first, void* last, void* dst); // 0x00b96900
@@ -2489,8 +2489,8 @@ extern "C" void FUN_00572810();
 extern "C" void FUN_00572840();
 extern "C" void FUN_0057cde0();
 extern "C" void FUN_0057ce00();
-extern "C" void FUN_00692ca0();
-extern "C" void FUN_00692fb0();
+int Info_AddOffset(void* p);  // 0x00692ca0
+void ClearBuffer(signed char** p);  // 0x00692fb0
 extern "C" void FUN_00692ff0();
 extern "C" void FUN_00693090();
 extern "C" void FUN_00694ee0();
@@ -5569,8 +5569,8 @@ void FUN_00d3c610()
         *(void**)0x0169e3e4 = 0;
         VT_04_0(p);
     }
-    FUN_00d48ae0();
-    FUN_00b6c280();
+    FreeButtonTable();
+    RefreshUITooltips();
     cCreatureModeStrategy_s00d3_b920* s = gStrategy;
     if (s->mpEditorSession != 0) {
         FUN_00d2cea0();
@@ -6210,10 +6210,10 @@ void __cdecl FUN_00d3fcf0()
 {
     SP_NounManager()->GetCurrentTerrainSphere();
     void* av = SP_NounManager()->GetAvatar();
-    FUN_00d2e380(-1);
+    GetTierHeight(-1);
 
     int level = ((TFnI)VT(av, 0xd8))(av);
-    int mode = FUN_00d2e830();
+    int mode = GetTierForTerrain();
     ((TFnVI)VT(av, 0xdc))(av, mode);
 
     void* ms = SP_MessageServer();
@@ -7902,7 +7902,7 @@ void init_15833f0()
     a.mHash    = 0x054aba85;
     a.mZero18  = 0;
     a.mZero1c  = 0;
-    a.mpFn20   = (void*)&FUN_00692ca0;   // default-value getter
+    a.mpFn20   = (void*)&Info_AddOffset;   // default-value getter
     a.mpFn24   = (void*)&FUN_00ac8750;
     a.mpFn28   = (void*)&FUN_00ac8780;
     a.mpFn2c   = (void*)&FUN_00693090;
@@ -7920,7 +7920,7 @@ void init_15833f0()
     a.mpFn24   = (void*)&FUN_00d38b70;
     a.mpFn28   = (void*)&FUN_00d38b90;
     a.mpFn2c   = (void*)&FUN_00c2e4e0;
-    a.mpFn30   = (void*)&FUN_00692fb0;
+    a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00d38b50;
     a.mpFn38   = 0;
     a.mLocation = 0x0169e370;
@@ -7930,7 +7930,7 @@ void init_15833f0()
     a.mHash    = 0x066ce337;
     a.mZero18  = 0;
     a.mZero1c  = 0;
-    a.mpFn20   = (void*)&FUN_00692ca0;
+    a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00572810;
     a.mpFn28   = (void*)&FUN_00572840;
     a.mpFn2c   = (void*)&FUN_00692ff0;

@@ -65,7 +65,7 @@ static inline const unsigned int& max_alt(const unsigned int& a, const unsigned 
 // ---- items of slice s004aa760 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern Item* FUN_004ab5b0(Item* begin, Item* end, Item* out);
+Item* CopyItems(Item* begin, Item* end, Item* out);  // 0x004ab5b0
 
 // ---- items of slice s004ab690 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString16[];                                         // 0x01667bac
@@ -704,7 +704,7 @@ void CopyItemsWrapper(Item* a, Item* b, Item* c)
 {
     bool local = false;
     uint32_t unused[3];  // Reserve the original /Od frame slots.
-    FUN_004ab5b0(a, b, c);
+    CopyItems(a, b, c);
 }
 
 inline Big34* CopyBig34Impl(Big34* first, Big34* last, Big34* dest)

@@ -566,7 +566,7 @@ extern "C" int   FUN_0067c420();                         // 0x0067c420
 extern "C" void  __cdecl FUN_00649340(void*, void*, int);// 0x00649340 cSPUIAssetBrowser::ReloadCallback
 extern "C" void* __cdecl FUN_00a206f0();                 // 0x00a206f0 EA::Audio::GetSystemAT
 extern "C" void  __cdecl FUN_00435ed0(void*, void*);     // 0x00435ed0 SP::cSPUISpace::KillSetiEffects
-extern "C" void  __cdecl FUN_008098b0(int);              // 0x008098b0 set894
+void set894(uint8_t v);  // 0x008098b0 set894
 extern "C" void  __cdecl FUN_00571db0(void*, void*, void*, int, void*); // 0x00571db0 RemoveHandler
 extern "C" void* __cdecl FUN_00805070();                 // 0x00805070 SPUIHelpers::GetLayoutManager
 extern "C" void  __cdecl FUN_008099a0(void*, int, int);  // 0x008099a0 SPUIHelpers_BeginModal
@@ -3455,7 +3455,7 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
     unsigned char p4 = (unsigned char)param_4;
 
     if (g_sAppProperties->mpInner->mField118 != 0 && p4 == 0)
-        FUN_008098b0(param_2);
+        set894(param_2);
 
     bool changed = (mIsVisible != (uint8_t)param_2);
     if (changed) {

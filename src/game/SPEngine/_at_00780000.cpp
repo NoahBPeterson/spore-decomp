@@ -407,7 +407,7 @@ extern float g_14853e0;
 extern float g_153ae10;
 extern float g_1633e44, g_1633e50, g_1633e58, g_1633e60;
 extern int   g_1633e48, g_1633e68;
-void  FUN_00782800(int a, int b);
+char* __fastcall Func_00782800(char* self, int , char* first, char* last);  // 0x00782800
 void  FUN_007806a0(void* self);
 float FUN_00782bb0(int n);
 float FUN_00782db0(float t, int m, float x);

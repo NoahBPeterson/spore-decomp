@@ -983,7 +983,7 @@ void FUN_00f96b40();                                             // 0x00f96b40
 void FUN_00f96c60();                                             // 0x00f96c60
 void FUN_00f9e120();                                             // 0x00f9e120
 void FUN_00f9e280();                                             // 0x00f9e280
-void FUN_00f9e350();                                             // 0x00f9e350
+void ShutdownScatterTexture2();  // 0x00f9e350
 struct cFrustumCull {
     uint32_t buf[0x3b];
     cFrustumCull(void* camera);                                  // 0x006ffe00 (ret 4)
@@ -2620,7 +2620,7 @@ struct Mat33 { float m0, m1, m2, m3, m4, m5, m6, m7, m8; };
 void*  __cdecl FUN_0067dd50();                                    // 0x0067dd50
 Mat33* __cdecl Matrix3FromQuaternion(Mat33* out, const Quat* q);  // 0x0059c190
 void*  __cdecl QuaternionFromMatrix33(Quat* out, const Mat33* m, float eps); // 0x00472b80
-float* __cdecl FUN_0046d660(float* out, const float* m);          // 0x0046d660
+float* Matrix33ToQuaternion(float* out, const float* m);  // 0x0046d660
 Vec3*  __cdecl OrthogonalVector(Vec3* out, const Vec3* in);       // 0x006985b0
 float* __cdecl normalized_safe(float* out, const float* in);      // 0x00449c20
 struct cTerrainMapSet_s00f9_c470 {
@@ -3362,9 +3362,9 @@ struct ViewerObject {
     void Shutdown();                    // cViewer::Shutdown  0x007c3ba0
 };
 extern ViewerObject g_viewer;           // 0x016ca410
-void FUN_00f9e1f0();                    // 0x00f9e1f0
+void ShutdownScatterTexture1();  // 0x00f9e1f0
 
-void FUN_00762a00(void* p);             // 0x00762a00
+void __cdecl DestroyVertexBufferEntry(void* p);  // 0x00762a00
 struct RTTVtbl2 {
     virtual void v00();
     virtual void v04();
@@ -3815,7 +3815,7 @@ void*     __cdecl FUN_00f48aa0();                             // 0x00f48aa0 SP::
 void      __cdecl FUN_00f48af0(void*);                        // 0x00f48af0
 void*     __cdecl FUN_00f9ae80_s00fa_47b0(void*, void*, void*);          // 0x00f9ae80
 void*     __cdecl FUN_005f4e10(void*, void*, void*);          // 0x005f4e10 eastl::copy_impl do_copy
-void      __cdecl FUN_00f672b0(void*);                        // 0x00f672b0
+void TerrainDrawDestroy(void* self);  // 0x00f672b0
 typedef void (__thiscall *TC0)(void*);
 typedef void* (__thiscall *TC0p)(void*);
 typedef int  (__thiscall *TC0i)(void*);
@@ -4002,7 +4002,7 @@ struct PropertyManager_s00fa_86c0 {
 namespace SP {
  PropertyManager_s00fa_86c0* PropertyManager_s00fa_86c0();   // 0x0067de30
 }
-void** FUN_006f43e0(void** first, void** last, void** dest);   // 0x006f43e0 (copy dispatch)
+void** CopyRefPtrRange(void** first, void** last, void** dest);  // 0x006f43e0 (copy dispatch)
 struct TextureVec {
     void** mpBegin;         // +0x00
     void** mpEnd;           // +0x04
@@ -4014,14 +4014,14 @@ struct TextureVec {
     void clear() {
         void** first = mpBegin;
         void** last = mpEnd;
-        void** newEnd = FUN_006f43e0(last, mpEnd, first);
+        void** newEnd = CopyRefPtrRange(last, mpEnd, first);
         DestroyRange(newEnd, mpEnd);
         mpEnd = mpEnd - (last - first);
     }
     // same as clear(), but the caller holds the old end in last and first in a local
     void eraseAll(void** first) {
         void** last = mpEnd;
-        void** newEnd = FUN_006f43e0(last, mpEnd, first);
+        void** newEnd = CopyRefPtrRange(last, mpEnd, first);
         DestroyRange(newEnd, mpEnd);
         mpEnd = mpEnd - (last - first);
     }
@@ -6340,7 +6340,7 @@ Quat cTS143::BuildSurfaceOrientation(const Vec3& a, const Vec3& b)
         M.m0 = c0;    M.m1 = c1;    M.m2 = c2;
         M.m3 = d0 * f; M.m4 = d1 * f; M.m5 = d2 * f;
         M.m6 = x1;    M.m7 = y1;    M.m8 = z1;
-        FUN_0046d660((float*)&out, (const float*)&M);
+        Matrix33ToQuaternion((float*)&out, (const float*)&M);
         return out;
     }
 degenerate:
@@ -7165,9 +7165,9 @@ void ShutdownRTTSphere()
         return;
     RTTMgr* mgr = (RTTMgr*)FUN_0067dda0_s00f9_fef0();
     if (g_pRTT0)
-        FUN_00f9e1f0();
+        ShutdownScatterTexture1();
     if (g_pRTT1)
-        FUN_00f9e350();
+        ShutdownScatterTexture2();
     unsigned* h = g_rttHandles;
     unsigned* n = (unsigned*)g_rttNames;
     do {
@@ -7179,7 +7179,7 @@ void ShutdownRTTSphere()
     mgr->FreeRTT(g_colorMap[0], g_colorMap[1]);
     g_texTerrain = 0;
     g_viewer.Shutdown();
-    FUN_00762a00(g_pSomeTex);
+    DestroyVertexBufferEntry(g_pSomeTex);
 }
 
 // @ 0x00fa0400
@@ -8628,7 +8628,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
     ((TC1p)FUN_00fa44d0)(this, **(void***)PTR(0x2e0));
   }
   ((TC1p)(*(void***)this)[36])(this, FUN_0067dd50());
-  FUN_00f672b0(PTR(0x928));
+  TerrainDrawDestroy(PTR(0x928));
   PTR(0x928) = 0;
   ((TC0)FUN_00faeec0)(PTR(0xa4c));
   if (PTR(0xa4c)) { void* q = PTR(0xa4c); ((TC0)FUN_00c2e4e0)(q); EADeallocate(q); }
@@ -8994,7 +8994,7 @@ void cTerrainSphere_s00fa_5610::DrawLayerRTT(void** a1, void* a2, void*)
         }
     } else {
         if (g_16c9f5c != 0)
-            FUN_00f9e350();
+            ShutdownScatterTexture2();
     }
     if (g_15b14e8 && (bRefl || bBase))
         ((cViewer_s00fa_5610*)*a1)->Clear(6);

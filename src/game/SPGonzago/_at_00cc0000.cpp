@@ -218,8 +218,8 @@ extern "C" void  __cdecl rt_del_array(void*);                                   
 void*  GetGameTerrainCursor_s00cc_fc20();                 // 0x00b30d70
 void*  FUN_00b3d240();                         // 0x00b3d240
 void*  FUN_00b3d300();                         // 0x00b3d300  SP::NounManager
-void*  FUN_00435e90();                         // 0x00435e90  GetRecorderState
-void   FUN_00435ed0(void*, uint32_t);          // 0x00435ed0  KillSetiEffects
+int GetRecorderState();  // 0x00435e90  GetRecorderState
+void RecordEvent2(uint32_t a, uint32_t b);  // 0x00435ed0  KillSetiEffects
 uint32_t FUN_00ccefb0(void*, void*);           // 0x00ccefb0  GetTribeCursorID
 void*  FUN_0067cab0();                         // 0x0067cab0
 void   FUN_00b69990(void*);                    // 0x00b69990
@@ -502,23 +502,23 @@ void CInput::F_ccfcf0(void* vec, int key, void* a, void* b)
     F_ccfc20((void*)key);
 
     switch (key) {
-    case 0:  { FUN_00435ed0(FUN_00435e90(), 0xa1f51624); return; }
-    case 1:  { FUN_00435ed0(FUN_00435e90(), 0xcfd23998); return; }
-    case 2:  { FUN_00435ed0(FUN_00435e90(), 0x35988437); return; }
-    case 5:  { FUN_00435ed0(FUN_00435e90(), 0x0cc04a90); return; }
-    case 7:  { FUN_00435ed0(FUN_00435e90(), 0x0b14abee); return; }
-    case 8:  case 15: { FUN_00435ed0(FUN_00435e90(), 0x53eb2296); return; }
-    case 9:  case 21: { FUN_00435ed0(FUN_00435e90(), 0x2f154034); return; }
-    case 10: { FUN_00435ed0(FUN_00435e90(), 0xf3991445); return; }
-    case 11: { FUN_00435ed0(FUN_00435e90(), 0xbfc0a391); return; }
-    case 12: { FUN_00435ed0(FUN_00435e90(), 0xebf31cbe); return; }
-    case 13: { FUN_00435ed0(FUN_00435e90(), 0x3c9af58a); return; }
-    case 14: { FUN_00435ed0(FUN_00435e90(), 0xebb53b1a); return; }
-    case 20: { FUN_00435ed0(FUN_00435e90(), 0xc30c84c5); return; }
-    case 24: { FUN_00435ed0(FUN_00435e90(), 0x76796a51); return; }
-    case 25: { FUN_00435ed0(FUN_00435e90(), 0x92bcb575); return; }
-    case 26: { FUN_00435ed0(FUN_00435e90(), 0xf1cc1ac4); return; }
-    case 27: { FUN_00435ed0(FUN_00435e90(), 0x8a8e072b); }
+    case 0:  { RecordEvent2(GetRecorderState(), 0xa1f51624); return; }
+    case 1:  { RecordEvent2(GetRecorderState(), 0xcfd23998); return; }
+    case 2:  { RecordEvent2(GetRecorderState(), 0x35988437); return; }
+    case 5:  { RecordEvent2(GetRecorderState(), 0x0cc04a90); return; }
+    case 7:  { RecordEvent2(GetRecorderState(), 0x0b14abee); return; }
+    case 8:  case 15: { RecordEvent2(GetRecorderState(), 0x53eb2296); return; }
+    case 9:  case 21: { RecordEvent2(GetRecorderState(), 0x2f154034); return; }
+    case 10: { RecordEvent2(GetRecorderState(), 0xf3991445); return; }
+    case 11: { RecordEvent2(GetRecorderState(), 0xbfc0a391); return; }
+    case 12: { RecordEvent2(GetRecorderState(), 0xebf31cbe); return; }
+    case 13: { RecordEvent2(GetRecorderState(), 0x3c9af58a); return; }
+    case 14: { RecordEvent2(GetRecorderState(), 0xebb53b1a); return; }
+    case 20: { RecordEvent2(GetRecorderState(), 0xc30c84c5); return; }
+    case 24: { RecordEvent2(GetRecorderState(), 0x76796a51); return; }
+    case 25: { RecordEvent2(GetRecorderState(), 0x92bcb575); return; }
+    case 26: { RecordEvent2(GetRecorderState(), 0xf1cc1ac4); return; }
+    case 27: { RecordEvent2(GetRecorderState(), 0x8a8e072b); }
     }
 }
 

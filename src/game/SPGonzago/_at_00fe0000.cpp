@@ -295,10 +295,10 @@ void* FUN_00b3d300(void);                                              // 0xb3d3
 void* SP_MessageServer(void);                                          // 0x67dcc0
 void* SP_App(void);                                                    // 0x67dd10
 void* FUN_00f473a0(unsigned sz, const char* f, int l, int a, int b, int c); // 0xf473a0 EAAllocate
-void  FUN_00fe7590(int a, int b);                                      // 0xfe7590
+void __cdecl ForwardWindowMessage_7590(uint32_t a1, uint32_t a2);  // 0xfe7590
 void  FUN_00fe72b0();                                                  // 0xfe72b0
-void  FUN_00fe73c0();                                                  // 0xfe73c0
-void  FUN_00fe74a0();                                                  // 0xfe74a0
+void __cdecl RefreshNumbers_73c0();  // 0xfe73c0
+void __cdecl RefreshPips_74a0();  // 0xfe74a0
 void* FUN_00eec580(int a);                                             // 0xeec580
 int   FUN_005bf0e0(void* owner, void** out);                           // 0x5bf0e0 GetEditorPropertyList
 int   FUN_00410370(void* list, unsigned key, unsigned* out);           // 0x410370 TryGetUIntProperty
@@ -563,7 +563,7 @@ typedef unsigned char u8;
 struct cReqElem;
 void* __cdecl FUN_00fef810(cReqElem*, cReqElem*, cReqElem*);
 extern "C" void* __cdecl FUN_00c8b450(u32);                         // IsGasStarType
-extern "C" void* __cdecl FUN_00c8b520(u32);
+bool __cdecl c8b520(int k);  // 0x00c8b520
 extern "C" u8    __cdecl FUN_00fefcd0(u32, void**, u8*, u8*);
 extern "C" u32   __cdecl FUN_00bb9ae0();
 struct spVecF {
@@ -1084,7 +1084,7 @@ void CBr::f76d0(int p)
     if (w1 == 0)
         return;
 
-    FUN_00fe7590(4, 1);
+    ForwardWindowMessage_7590(4, 1);
 
     if (p == 1) {
         w0->a7c(1, 1);
@@ -1173,8 +1173,8 @@ void CBr::f76d0(int p)
     }
     ((Fns*)this)->f16fd0();
     FUN_00fe72b0();
-    FUN_00fe73c0();
-    FUN_00fe74a0();
+    RefreshNumbers_73c0();
+    RefreshPips_74a0();
 
     IWinL* wE = (IWinL*)lay->FindWindowByID(0x7cded28, 1);
     if (wE != 0) {
@@ -1371,7 +1371,7 @@ char CBr::f7e60(unsigned p2, void** msg)
             break;
         case 0x7bb9fc8:
             f7d70();
-            FUN_00fe7590(4, 0);
+            ForwardWindowMessage_7590(4, 0);
             f28 = 0;
             break;
         case 0x75dd108: {
@@ -1658,7 +1658,7 @@ __declspec(noinline) u8 FUN_00fefcd0(u32 param1, void** param2, u8* param3, u8* 
     char g = (char)(u32)FUN_00c8b450(param1);
     if (g == 0)
         return 0;
-    char s = (char)(u32)FUN_00c8b520(param1);
+    char s = (char)(u32)c8b520(param1);
     if (s == 0)
         return 0;
     int i = (int)(u32)FUN_00bb9ae0();

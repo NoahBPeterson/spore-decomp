@@ -1083,7 +1083,7 @@ typedef int32_t  i32;
 void* FUN_00b3d2c0(u32 a);                  // 0x00b3d2c0  SP::RelationshipManager
 void* FUN_00b3d350(u32 a);                  // 0x00b3d350  SP::PlanetModel
 void* FUN_00b3d390(u32* a, void* b);        // 0x00b3d390  vector<AutoRefCount<cPropertyList>>::erase
-int   FUN_00b1f9d0();                       // 0x00b1f9d0  GetPlayerEmpireOrMinus1
+int GetPlayerEmpireOrMinus1();  // 0x00b1f9d0  GetPlayerEmpireOrMinus1
 void* FUN_01021260_s00bf_6cb0();                       // 0x1021260   SP::cSPLivingUniverse::GetActivePlanet
 u32   FUN_00b5b800();                       // 0x00b5b800  SP::GetCurrentGameMode
 int   __fastcall FUN_00c70e00(void* self);             // 0x00c70e00  living-universe state query
@@ -1263,7 +1263,7 @@ struct PairVec_s00bf_b020 { Game** begin; Game** end; };
 struct NounMgr_s00bf_b020 { PairVec_s00bf_b020* GetEmpires(); };         // 0x00b25ca0
 NounMgr_s00bf_b020* NounManager_s00bf_b020();                            // 0x00b3d300
 PlanetMdl_s00bf_b020* PlanetModel_s00bf_b020();                          // 0x00b3d350
-int __cdecl FUN_00c9e6d0(int specialty, int index);    // 0x00c9e6d0: vehicle type of (specialty, index)
+uint32_t RadiusTableValue(int a, int b);  // 0x00c9e6d0: vehicle type of (specialty, index)
 struct Game {
     char pad00[0x6c];
     Reg mReg;                          // +0x6c
@@ -1287,7 +1287,7 @@ struct Game {
 };
 __forceinline void Game::Buy(Entity_s00bf_b020* city, int index, float cost)
 {
-    int type = FUN_00c9e6d0(2, index);
+    int type = RadiusTableValue(2, index);
     Key* pKey = mReg.FUN_00bf9700(type);
     bool inSpace = GetCurrentGameMode() == 0x1654c05;
     city->FUN_00bddda0(2, index, *pKey, inSpace);
@@ -4728,14 +4728,14 @@ u32 AI::FUN_00bf74a0()
   if (civ == 0) return 0;
   if (PB(civ, 0x8d) == 0) return (u32)(uintptr_t)civ;
   void* nm2 = FUN_00b3d300();
-  int emp = FUN_00b1f9d0();
+  int emp = GetPlayerEmpireOrMinus1();
   u32 id = ((u32(__thiscall*)(void*, int))(*(void***)this)[0x4c / 4])(this, emp);
   void* rm = FUN_00b3d2c0(id);
   u8_s00bf_6cb0 r = (u8_s00bf_6cb0)FUN_00ae2e20(rm, id);
   if (r != 0) return (u32)r;
   {
     void* nm3 = FUN_00b3d300();
-    int emp2 = FUN_00b1f9d0();
+    int emp2 = GetPlayerEmpireOrMinus1();
     u32 id2 = ((u32(__thiscall*)(void*, int))(*(void***)this)[0x4c / 4])(this, emp2);
     void* rm2 = FUN_00b3d2c0(id2);
     int k = FUN_00d00a70(rm2, id2);

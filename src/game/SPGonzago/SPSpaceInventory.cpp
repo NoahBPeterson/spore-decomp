@@ -1,5 +1,5 @@
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_00692ca0();
+int Info_AddOffset(void* p);  // 0x00692ca0
 extern "C" void FUN_00692fb0();
 extern "C" void FUN_00693150();
 extern "C" void FUN_00695080();
@@ -1403,7 +1403,7 @@ void FUN_01353800(void)
     d.mHash = 0x223eb9d;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)FUN_00ae3430;
     d.mFn28 = (void*)FUN_00ae3450;
     d.mFn2C = (void*)FUN_00693150;
@@ -1417,7 +1417,7 @@ void FUN_01353800(void)
     d.mHash = 0x223eb9e;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)U_01353800_1_24;
     d.mFn28 = (void*)U_01353800_1_28;
     d.mFn2C = (void*)U_01353800_1_2c;
@@ -1431,7 +1431,7 @@ void FUN_01353800(void)
     d.mHash = 0x362aeb9;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)U_01353800_2_24;
     d.mFn28 = (void*)U_01353800_2_28;
     d.mFn2C = (void*)U_01353800_2_2c;
@@ -1445,7 +1445,7 @@ void FUN_01353800(void)
     d.mHash = 0x362aeba;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)U_01353800_3_24;
     d.mFn28 = (void*)U_01353800_3_28;
     d.mFn2C = (void*)U_01353800_3_2c;
@@ -1459,7 +1459,7 @@ void FUN_01353800(void)
     d.mHash = 0x362aebb;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)U_01353800_4_24;
     d.mFn28 = (void*)U_01353800_4_28;
     d.mFn2C = (void*)U_01353800_4_2c;
@@ -1473,7 +1473,7 @@ void FUN_01353800(void)
     d.mHash = 0x223eba1;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)FUN_00c87630;
     d.mFn28 = (void*)FUN_00bd1780;
     d.mFn2C = (void*)FUN_00c2e4e0;
@@ -1487,7 +1487,7 @@ void FUN_01353800(void)
     d.mHash = 0x5d28f83;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)U_01353800_6_24;
     d.mFn28 = (void*)U_01353800_6_28;
     d.mFn2C = (void*)U_01353800_6_2c;
@@ -1501,7 +1501,7 @@ void FUN_01353800(void)
     d.mHash = 0x61d7ac0;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)U_01353800_7_24;
     d.mFn28 = (void*)U_01353800_7_28;
     d.mFn2C = (void*)U_01353800_7_2c;
@@ -1515,7 +1515,7 @@ void FUN_01353800(void)
     d.mHash = 0x61d7ac9;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)U_01353800_8_24;
     d.mFn28 = (void*)U_01353800_8_28;
     d.mFn2C = (void*)U_01353800_8_2c;
