@@ -40,6 +40,8 @@ extern "C" char g_15d115d[];
 #include <stdio.h>
 #include <wchar.h>
 #include "SP/cSPCreatureAnimWorld.h"
+#include "SP/cIModelWorld.h"
+#include "EA/Swarm/cIEffectsWorld.h"
 using nSPCreatureAnim::queued_blender;
 #include "rw/math/vpu/Vector4.h"
 using rw::math::vpu::Vector4;
@@ -568,9 +570,6 @@ struct SL71
     void     v099e0(void* pos, unsigned count, void* val);
     void**   v09cf0(void** out, void* where, unsigned* key, char flag);
     void*    v09e70(void* a2, void* a3);
-    void     v09f90();
-    void     v0a020();
-    uint8 v0a0b0(void* a1, unsigned a2, unsigned a3);
     void     v0a360(void* a2, void* a3);
     void*    v0a520(void* a2);
     unsigned v0a600();
@@ -656,7 +655,128 @@ struct effect_record {                  // 0x28 bytes, creature_static_data effe
     float    f08;                       // +0x08
     float    f0c, f10, f14, f18, f1c, f20, f24;   // +0x0c .. +0x24
 };
+struct BodyMeshVector {
+    void** mpBegin;
+    void** mpEnd;
+    void Destroy(void** b, void** e);   // 0x009c67e0
+};
+// Stand-in for SP::cIModelWorld (only slot 92, ReleaseModel at +0x170, is called here; the header's slot order does not
+// give retail's slot numbers, so the real class is not used).  Renamed from AnimOwner_a0a020, not replaced.
+struct ModelHandle;
+struct ModelWorldRelease {
+    virtual void s00();
+    virtual void s01();
+    virtual void s02();
+    virtual void s03();
+    virtual void s04();
+    virtual void s05();
+    virtual void s06();
+    virtual void s07();
+    virtual void s08();
+    virtual void s09();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+    virtual void s52();
+    virtual void s53();
+    virtual void s54();
+    virtual void s55();
+    virtual void s56();
+    virtual void s57();
+    virtual void s58();
+    virtual void s59();
+    virtual void s60();
+    virtual void s61();
+    virtual void s62();
+    virtual void s63();
+    virtual void s64();
+    virtual void s65();
+    virtual void s66();
+    virtual void s67();
+    virtual void s68();
+    virtual void s69();
+    virtual void s70();
+    virtual void s71();
+    virtual void s72();
+    virtual void s73();
+    virtual void s74();
+    virtual void s75();
+    virtual void s76();
+    virtual void s77();
+    virtual void s78();
+    virtual void s79();
+    virtual void s80();
+    virtual void s81();
+    virtual void s82();
+    virtual void s83();
+    virtual void s84();
+    virtual void s85();
+    virtual void s86();
+    virtual void s87();
+    virtual void s88();
+    virtual void s89();
+    virtual void s90();
+    virtual void s91();
+    virtual void ReleaseModel(ModelHandle* m, bool flag);   // +0x170
+};
+struct ModelHandle {
+    ModelWorldRelease* mpOwner;   // +0x00
+    int  mFlags;                 // +0x04
+    char pad08[0x38];
+    int  mRefCount;              // +0x40
+};
+struct WorldRef {
+    virtual void AddRef();
+    virtual void Release();      // +0x04
+};
+
 struct creature_model_inst {            // "cmid" (0x3c bytes)
+    uint32_t        mCreature;                  // +0x00 creature_mesh_instance_data::creature (not read by Destruct)
+    WorldRef*       mpWorld;                    // +0x04 AutoRefCount<cIModelWorld>
+    ModelHandle*    mpModel;                    // +0x08 mesh_lo.mObj
+    uint32_t        mUnreadAt0c;                // +0x0c (role unknown; Destruct does not read it)
+    void*           mpBoneBegin;                // +0x10 mesh_lo.mVec.mpBegin
+    uint32_t        mUnreadAt14[(0x28 - 0x14) / 4]; // +0x14 .. +0x27 (roles unknown; Destruct does not read them)
+    BodyMeshVector  mBodyMeshes;                // +0x28
     bool InitFromResource(creature_instance_data* cid, void* world44, IResource* res, const ResourceKey* key, uint8_t b);   // 0x009c8050 (ret 0x14)
     bool InitFromBlocks(creature_instance_data* cid, void* world44, const ResourceKey* key, uint8_t b);                      // 0x009c8230 (ret 0x10)
     creature_model_inst* Construct();                                                                                         // 0x009c8200
@@ -7486,151 +7606,33 @@ void* SL71::v09e70(void* a2, void* a3)
 extern "C" char g_13ec458[];   // vtables retail relocates here
 extern "C" char g_13eb938[];
 // @ 0x00a09f90
-void SL71::v09f90()
+void SP::cSPCreatureAnimWorld::DestroyMembers()
 {
-    char* self = (char*)this;
-    void* p;
-    p = *(void**)(self + 0x4c);
-    if (p) ((vt_v)vfn(p, 4))(p);
-    p = *(void**)(self + 0x44);
-    if (p) ((vt_v)vfn(p, 4))(p);
-    p = *(void**)(self + 0x24);
-    if (p && *(int*)((char*)p - 4) != 0)
-        FUN_00f47380(p);
-    p = *(void**)(self + 0x1c);
-    if (p) ((vt_v)vfn(p, 4))(p);
-    p = *(void**)(self + 0xc);
-    if (2 < (int)((*(char**)(self + 0x14) - (char*)p) & 0xfffffffeU) && p)
-        FUN_00f47380(p);
-    *(void**)(self + 4) = g_13ec458;
-    *(void**)(self + 0) = g_13eb938;
+    if (mEffectsWorld.mpObject)
+        mEffectsWorld.mpObject->Release();
+    if (mModelWorld.mpObject)
+        mModelWorld.mpObject->Release();
+    if (mCreatures.mpBegin && ((saAllocHeader*)mCreatures.mpBegin)[-1].mOwnerCount != 0)
+        operator_delete__(mCreatures.mpBegin);
+    if (mManager.mpObject)
+        mManager.mpObject->Release();
+    if (2 < (int)((char*)mName.mpCapacity - (char*)mName.mpBegin & 0xfffffffeU) && mName.mpBegin)
+        operator_delete__(mName.mpBegin);
+    *(void**)((char*)this + 4) = g_13ec458;   // EA::RefCountVTemplate<int> vftable
+    *(void**)this = g_13eb938;                // cISPCreatureAnimWorld vftable
 }
 
-struct AnimVec_a0a020 {
-    void** mpBegin;
-    void** mpEnd;
-    void Destroy(void** b, void** e);   // 0x009c67e0
-};
-struct AnimModel_a0a020;
-struct AnimOwner_a0a020 {
-    virtual void s00();
-    virtual void s01();
-    virtual void s02();
-    virtual void s03();
-    virtual void s04();
-    virtual void s05();
-    virtual void s06();
-    virtual void s07();
-    virtual void s08();
-    virtual void s09();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual void s14();
-    virtual void s15();
-    virtual void s16();
-    virtual void s17();
-    virtual void s18();
-    virtual void s19();
-    virtual void s20();
-    virtual void s21();
-    virtual void s22();
-    virtual void s23();
-    virtual void s24();
-    virtual void s25();
-    virtual void s26();
-    virtual void s27();
-    virtual void s28();
-    virtual void s29();
-    virtual void s30();
-    virtual void s31();
-    virtual void s32();
-    virtual void s33();
-    virtual void s34();
-    virtual void s35();
-    virtual void s36();
-    virtual void s37();
-    virtual void s38();
-    virtual void s39();
-    virtual void s40();
-    virtual void s41();
-    virtual void s42();
-    virtual void s43();
-    virtual void s44();
-    virtual void s45();
-    virtual void s46();
-    virtual void s47();
-    virtual void s48();
-    virtual void s49();
-    virtual void s50();
-    virtual void s51();
-    virtual void s52();
-    virtual void s53();
-    virtual void s54();
-    virtual void s55();
-    virtual void s56();
-    virtual void s57();
-    virtual void s58();
-    virtual void s59();
-    virtual void s60();
-    virtual void s61();
-    virtual void s62();
-    virtual void s63();
-    virtual void s64();
-    virtual void s65();
-    virtual void s66();
-    virtual void s67();
-    virtual void s68();
-    virtual void s69();
-    virtual void s70();
-    virtual void s71();
-    virtual void s72();
-    virtual void s73();
-    virtual void s74();
-    virtual void s75();
-    virtual void s76();
-    virtual void s77();
-    virtual void s78();
-    virtual void s79();
-    virtual void s80();
-    virtual void s81();
-    virtual void s82();
-    virtual void s83();
-    virtual void s84();
-    virtual void s85();
-    virtual void s86();
-    virtual void s87();
-    virtual void s88();
-    virtual void s89();
-    virtual void s90();
-    virtual void s91();
-    virtual void ReleaseModel(AnimModel_a0a020* m, bool flag);   // +0x170
-};
-struct AnimModel_a0a020 {
-    AnimOwner_a0a020* mpOwner;   // +0x00
-    int  mFlags;                 // +0x04
-    char pad08[0x38];
-    int  mRefCount;              // +0x40
-};
-struct AnimRef_a0a020 {
-    virtual void AddRef();
-    virtual void Release();      // +0x04
-};
-
 // @ 0x00a0a020
-void SL71::v0a020()
+void creature_model_inst::Destruct()
 {
-    char* self = (char*)this;
-    AnimVec_a0a020* v = (AnimVec_a0a020*)(self + 0x28);
-    v->Destroy(v->mpBegin, v->mpEnd);
-    void* p = v->mpBegin;
-    if (p && *(int*)((char*)p - 4) != 0)
+    mBodyMeshes.Destroy(mBodyMeshes.mpBegin, mBodyMeshes.mpEnd);
+    void* p = mBodyMeshes.mpBegin;
+    if (p && ((saAllocHeader*)p)[-1].mOwnerCount != 0)
         FUN_00f47380(p);
-    p = *(void**)(self + 0x10);
-    if (p && *(int*)((char*)p - 4) != 0)
+    p = mpBoneBegin;
+    if (p && ((saAllocHeader*)p)[-1].mOwnerCount != 0)
         FUN_00f47380(p);
-    AnimModel_a0a020* q = *(AnimModel_a0a020**)(self + 8);
+    ModelHandle* q = mpModel;
     if (q)
     {
         if (q->mRefCount > 1)
@@ -7638,27 +7640,25 @@ void SL71::v0a020()
         else
             q->mpOwner->ReleaseModel(q, ((unsigned)q->mFlags >> 31) & 1);
     }
-    AnimRef_a0a020* r = *(AnimRef_a0a020**)(self + 4);
+    WorldRef* r = mpWorld;
     if (r)
         r->Release();
 }
 
 // @ 0x00a0a0b0
-uint8 SL71::v0a0b0(void* a1, unsigned a2, unsigned a3)
+unsigned char SP::cSPCreatureAnimManager::AddToCache(unsigned __int64 key, nSPCreatureAnim::creature_static_data* pStaticData)
 {
-    if (a3 != 0)
+    if (pStaticData != 0)
     {
-        unsigned key[4];
-        key[0] = (unsigned)(size_t)a1;
-        key[1] = a2;
-        key[2] = a3;
-        ((void (__thiscall *)(void*))FUN_009b3450)((void*)(size_t)a3);
+        struct CacheEntry { unsigned __int64 first; void* second; unsigned unused; } entry;
+        entry.first = key;
+        entry.second = pStaticData;
+        ((void (__thiscall *)(void*))FUN_009b3450)(pStaticData);
         struct Tag { bool b; } tag;
         tag.b = false;
-        ((void (__thiscall *)(void*, Pair*, unsigned*, Tag))FUN_00a09420)(
-            (void*)((char*)this + 0x18), (Pair*)&a1, key, tag);
-        ((void (__thiscall *)(void*))FUN_009c26a0)((void*)(size_t)a3);
-        return ((Pair*)&a1)->inserted;
+        ((void (__thiscall *)(void*, Pair*, CacheEntry*, Tag))FUN_00a09420)(&mCreatureCache, (Pair*)&key, &entry, tag);
+        ((void (__thiscall *)(void*))FUN_009c26a0)(pStaticData);
+        return ((Pair*)&key)->inserted;
     }
     return 0;
 }
@@ -7854,7 +7854,7 @@ void SL71::v0a6d0(void* a2)
     }
     if (obj)
     {
-        ((SL71*)(size_t)obj)->v0a020();
+        ((creature_model_inst*)(size_t)obj)->Destruct();
         FUN_00f47380((void*)(size_t)obj);
     }
     *(int*)(inst + 0x2c0) = 0;

@@ -1,0 +1,23 @@
+{
+  "SP::cSPCreatureAnimWorld": {
+    "remove": [
+      "mBakedAnimUpdateBudget"
+    ],
+    "insert": [
+      {
+        "after": "mAutoBakingEnabled",
+        "name": "mBakedAnimFeedbackEnabled",
+        "type": "bool",
+        "size": 1
+      }
+    ],
+    "extra_methods": [
+      {
+        "decl": "void DestroyMembers()",
+        "va": "00a09f90",
+        "evidence": "0x00a09f90 releases mEffectsWorld [+0x4c], mModelWorld [+0x44], frees mCreatures [+0x24], releases mManager [+0x1c], frees mName [+0xc] and resets the vftables at +0 (0x13eb938) and +4 (0x13ec458): the world's destructor body, out of line in retail"
+      }
+    ],
+    "evidence": "retail cSPCreatureAnimWorld is 0x303c (saAnimManager::CreateWorld 0x00a0bbd0 calls operator_new(0x303c), constructor 0x00a09e70 writes bytes +0x303a=0, +0x3038=1, +0x3039=1): three bool flags (the offsets and the size are established; the name mBakedAnimFeedbackEnabled is INFERRED from its use before a PostFeedback call) at +0x3038 (mAutoBakingEnabled, read by UpdateAutoBaking 0x00a06310), +0x3039 (read by the creature controller creation 0x00a07f50 area: `if (flag3039 && !found && useCache) PostFeedback(csd, 1)`) and +0x303a (passed as the eye-lookat flag to creature_mesh_instance_data InitFromResource/InitFromBlocks, the dev mAutoEyeLookatEnabled); the dev build's float mBakedAnimUpdateBudget does not exist in retail"
+  }
+}
