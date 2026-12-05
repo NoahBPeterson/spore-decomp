@@ -182,6 +182,11 @@ struct CSys {
     void* mpA0;      // +0xa0
     byte FUN_00acd6c0(int msg, int* p);
 };
+// CreatureRecord: the object SP_cAnimatingCreature_Release is called on, as far as these offsets show it.  The
+// generated SP::cAnimatingCreature header cannot stand in for it yet: that header's +0x64 lies inside mColorRGBA,
+// +0x88 inside mDataEvents[] and +0x17c is mIndex (an unsigned int), while retail reads a byte flag at +0x64, a bit
+// flag at +0x88 and a pointer at +0x17c.  So this is a derived creature class (cf. cAnimatingCreature_s00e8_c120 in
+// SPCreatureView.cpp) or the header is wrong; either way these members are a transitional stand-in.
 struct CreatureRecord {
     char mReserved00[0x64];
     byte  mbActive;                  // +0x64
@@ -2584,23 +2589,23 @@ void CCreature::FUN_00acd790()
     for (int i = 0; i < count; ++i) {
         int base = *(int*)((char*)tree + 0xd0);
         int* mgr = (int*)FUN_00b33f40();
-        int obj = (*(int (__thiscall*)(void*, int, int, void*, void*, int))((char*)*mgr + 0x30))(
+        CreatureRecord* obj = (CreatureRecord*)(*(int (__thiscall*)(void*, int, int, void*, void*, int))((char*)*mgr + 0x30))(
                       mgr, base + i * 0xc, 4, &DAT_0167a390, (void*)0x1565d20, 1);
         CreatureRecord* old = mpSlots[i].mpCreature;
-        if ((CreatureRecord*)obj != old) {
+        if (obj != old) {
             if (obj) FUN_00a02c30((void*)obj);
-            mpSlots[i].mpCreature = (CreatureRecord*)obj;
+            mpSlots[i].mpCreature = obj;
             if (old) SP_cAnimatingCreature_Release(old);
         }
         if (mpSlots[i].mpCreature == 0) {
             int sp = (int)FUN_00c70c10(planet);
             mgr = (int*)FUN_00b33f40();
-            int obj2 = (*(int (__thiscall*)(void*, int, int, void*, void*, int))((char*)*mgr + 0x30))(
+            CreatureRecord* obj2 = (CreatureRecord*)(*(int (__thiscall*)(void*, int, int, void*, void*, int))((char*)*mgr + 0x30))(
                            mgr, sp + 0x504, 4, &DAT_0167a390, (void*)0x1565d20, 1);
             old = mpSlots[i].mpCreature;
-            if ((CreatureRecord*)obj2 != old) {
+            if (obj2 != old) {
                 if (obj2) FUN_00a02c30((void*)obj2);
-                mpSlots[i].mpCreature = (CreatureRecord*)obj2;
+                mpSlots[i].mpCreature = obj2;
                 if (old) SP_cAnimatingCreature_Release(old);
             }
         }

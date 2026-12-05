@@ -363,6 +363,7 @@ typedef unsigned int   uint;
 typedef unsigned short ushort;
 typedef unsigned char  uchar;
 typedef unsigned long long u64;
+// Ext: address-named call stand-in shared by the handler/resource members of CCreature (no retail class identified yet)
 struct Ext {
     void* r6f2050(int, int);
     char  r6f4170();
@@ -443,19 +444,16 @@ struct SingleModelEntry {
     void* mpOverride;                  // +0x60, takes over the setters when present
     int mObjID;                        // +0x64
 };
-struct Vec28Sink;
-struct Vec3Sink;
+struct E5;
+struct EffectSink;
 struct CCreature {
     char mReserved00[0x04];
     int mMultiplier;                     // +0x04
     char mReserved08[0x0c - 0x08];
     void* mpSourceHandle;                // +0x0c
     char mReserved10[0x20 - 0x10];
-    Ext* mpViewer;                       // +0x20
-    union {
-        Vec28Sink* mpSink28;             // +0x24
-        Vec3Sink* mpSink3;
-    };
+    E5* mpViewer;                        // +0x20, same object as S5::mViewerState.mpViewer
+    EffectSink* mpSink;                  // +0x24, one object: m8d70 and m8dd0 call two of its methods
     void* mpSourceRef;                   // +0x28
     char mReserved2c[0x40 - 0x2c];
     Ext* mpResources;                    // +0x40
@@ -529,10 +527,8 @@ struct Vec3x { float x, y, z;
     Vec3x() {}
     Vec3x(const Vec3x& r) { x = r.x; y = r.y; z = r.z; }
 };
-struct Vec28Sink {
+struct EffectSink {
     void push76d5c0(int a2, int a3, Vec3x v, float w, int a6, int a7, int a8, int a9, int a10);
-};
-struct Vec3Sink {
     void push76d6e0(int a2, int a3, int a4, int a5, Vec3x v, float w, int a8, int a9, int a10,
                     int a11, int a12, int a13);
 };
@@ -1263,9 +1259,30 @@ extern void*  f67dd40();
 extern void   f6e6e90(const float* src, float* dst);   // copies |m| of a 3x3 (nine floats)
 extern char   g13ec47c;
 extern void*  g1618f60;
+extern float  g1618de0[3];   // 0x1618de0 (three floats)
 extern "C" double sqrt(double);
 #pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchangeAdd)
+struct ProjMatrix {
+    float m00, m01, m02, m03;    // +0x100
+    float m10, m11, m12, m13;    // +0x110
+    float m20, m21, m22, m23;    // +0x120
+    float m30, m31, m32, m33;    // +0x130
+};
+// E5: the viewer/camera object (CCreature::mpViewer, S5 viewer state, camera manager camera); one type for all of them.
+// Only members read by named functions are given.
 struct E5 {
+    int   mRow0[3];                      // +0x00
+    int   mPad0c;
+    int   mRow1[3];                      // +0x10
+    int   mPad1c;
+    int   mRow2[3];                      // +0x20
+    int   mPad2c;
+    int   mRow3[3];                      // +0x30
+    char  mReserved3c[0xc0 - 0x3c];
+    int   mBlock[16];                    // +0xc0
+    ProjMatrix mProj;                    // +0x100
+    void  r7c4ad0(float, float);
+    void  r7c3cb0(void*);
     void  r7c5350(float);
     void  r7c4ba0(float);
     void  r7c4bc0(float);
@@ -1335,6 +1352,12 @@ struct ModelParticleSetFields {
     uint mLightingInfo;                  // +0x64
     uint mInstanceDispatchVDesc;         // +0x68
 };
+// RwMatrix33: the rw 3x3 matrix; r41cb40 is the out-of-line Matrix33Template::Assign (see cSPMatrix3.h)
+struct RwMatrix33 : public rw::math::fpu::Matrix33Template<float, 0> {
+    void r41cb40(const void* src);
+};
+// SingleModelFields: the same retail object as SingleModelEntry (CCreature::mSingleBegin elements), with the
+// transform members named; keep both pointer members typed alike.
 struct SingleModelFields {
     uint mModel;                         // +0x00
     float mColor[3];                     // +0x04
@@ -1344,21 +1367,21 @@ struct SingleModelFields {
     ushort mTransformModificationCount;  // +0x1a
     float mTranslation[3];               // +0x1c
     float mScale;                        // +0x28
-    float mRotation[9];                  // +0x2c
+    RwMatrix33 mRotation;                // +0x2c
     uchar mActive;                       // +0x50
     uchar mInActiveList;                 // +0x51
     char mReserved52[2];
     int mMaterial;                       // +0x54
     int mMaterialInfo;                   // +0x58
-    int mCullNode;                       // +0x5c
-    int mpOverride;                      // +0x60
+    void* mCullNode;                     // +0x5c
+    void* mpOverride;                    // +0x60
     int mObjID;                          // +0x64
 };
 struct ViewerStateFields {
     char mReserved00[0x20];
-    int* mpViewer;                       // +0x20
+    E5* mpViewer;                        // +0x20
     char mReserved24[0x44 - 0x24];
-    int mOutputAddress;                  // +0x44
+    void* mOutputAddress;                // +0x44
     char mReserved48[0x1e5 - 0x48];
     char mbUseOverrideDirection;         // +0x1e5
     char mReserved1e6[2];
@@ -1369,6 +1392,10 @@ struct ViewerStateFields {
     int mCursorY;                        // +0x1fc
     uint mFrame;                         // +0x200
 };
+// S5: transitional stand-in.  The anonymous union overlays several UNRELATED retail classes at offset 0 (camera
+// manager, texture/model particle sets, a bounding box, a single model, viewer state), each described by a *Fields
+// struct written from the byte offsets these functions use.  The Fields structs are NOT the retail layouts; the
+// follow-up is to make cBoundingBox and the particle sets real types and drop this union.
 struct S5 {
     union {
         char mStorage[0x240];
@@ -1485,12 +1512,6 @@ struct UnitBox {
     float centreZ;               // +0x0c
     float scale;                 // +0x10
     float absMatrix[9];          // +0x14  f6e6e90 copies |m| of the 3x3 here
-};
-struct ProjMatrix {
-    float m00, m01, m02, m03;    // +0x100
-    float m10, m11, m12, m13;    // +0x110
-    float m20, m21, m22, m23;    // +0x120
-    float m30, m31, m32, m33;    // +0x130
 };
 struct FrameTail {
     float viewport[3];           // +0x98  copy of the block's own +0x80 viewport origin (float bits)
@@ -3174,10 +3195,10 @@ void CCreature::m8420(int a, void* b)
             ((void(__thiscall*)(void*))VFN(old, 0xc))(old);
     }
     if (a != 0) {
-        mpViewer = (Ext*)a;
+        mpViewer = (E5*)a;
     } else {
         void* q = mpSourceRef;
-        mpViewer = (Ext*)((int(__thiscall*)(void*))VFN(q, 0x1c))(q);
+        mpViewer = (E5*)((int(__thiscall*)(void*))VFN(q, 0x1c))(q);
     }
     if (mpPrimaryHandler)
         mpPrimaryHandler->r6f3ee0(a);
@@ -3394,7 +3415,7 @@ void CCreature::m8810(uint* flags, void** p3, uint* p4)
 // @ 0x006e8d70
 void CCreature::m8d70(int a2, int a3, void* a4, float a5, int a6, int a7, int a8, int a9, int a10)
 {
-    Vec28Sink* o = mpSink28;
+    EffectSink* o = mpSink;
     if (o) {
         o->push76d5c0(a2, a3, *(Vec3x*)a4, a5, a6, a7, a8, a9, a10);
     }
@@ -3403,7 +3424,7 @@ void CCreature::m8d70(int a2, int a3, void* a4, float a5, int a6, int a7, int a8
 // @ 0x006e8dd0
 void CCreature::m8dd0(int a2, int a3, int a4, int a5, void* a6, float a7, int a8, int a9, int a10, int a11, int a12, int a13)
 {
-    Vec3Sink* o = mpSink3;
+    EffectSink* o = mpSink;
     if (o) {
         o->push76d6e0(a2, a3, a4, a5, *(Vec3x*)a6, a7, a8, a9, a10, a11, a12, a13);
     }
@@ -3810,11 +3831,11 @@ void* S5::m9cc0()
     p->mInitialSize = one;
     p->mTransformModificationCount = 0;
     p->mTransformFlags = 0;
-    p->mTranslation[0] = *(float*)0x1618de0;
-    p->mTranslation[1] = *(float*)0x1618de4;
-    p->mTranslation[2] = *(float*)0x1618de8;
+    p->mTranslation[0] = g1618de0[0];
+    p->mTranslation[1] = g1618de0[1];
+    p->mTranslation[2] = g1618de0[2];
     p->mScale = one;
-    ((E5*)p->mRotation)->r41cb40(&g1618f60);
+    p->mRotation.r41cb40(&g1618f60);
     p->mActive = 0;
     p->mInActiveList = 0;
     p->mMaterial = 0;
@@ -3829,48 +3850,48 @@ void* S5::m9cc0()
 void S5::m9d50(void* out)
 {
     char* o = (char*)out;
-    int* src = mViewerState.mpViewer;
+    E5* src = mViewerState.mpViewer;
     if (!src)
         return;
-    *(int*)(o + 0x5c) = src[0];
-    *(int*)(o + 0x60) = src[1];
-    *(int*)(o + 0x64) = src[2];
-    *(int*)(o + 0x68) = src[4];
-    *(int*)(o + 0x6c) = src[5];
-    *(int*)(o + 0x70) = src[6];
-    *(int*)(o + 0x74) = src[8];
-    *(int*)(o + 0x78) = src[9];
-    *(int*)(o + 0x7c) = src[10];
-    *(int*)(o + 0x80) = src[0xc];
-    *(int*)(o + 0x84) = src[0xd];
-    *(int*)(o + 0x88) = src[0xe];
+    *(int*)(o + 0x5c) = src->mRow0[0];
+    *(int*)(o + 0x60) = src->mRow0[1];
+    *(int*)(o + 0x64) = src->mRow0[2];
+    *(int*)(o + 0x68) = src->mRow1[0];
+    *(int*)(o + 0x6c) = src->mRow1[1];
+    *(int*)(o + 0x70) = src->mRow1[2];
+    *(int*)(o + 0x74) = src->mRow2[0];
+    *(int*)(o + 0x78) = src->mRow2[1];
+    *(int*)(o + 0x7c) = src->mRow2[2];
+    *(int*)(o + 0x80) = src->mRow3[0];
+    *(int*)(o + 0x84) = src->mRow3[1];
+    *(int*)(o + 0x88) = src->mRow3[2];
     if (mViewerState.mbUseOverrideDirection == 0) {
-        *(int*)(o + 0x8c) = src[0xc];
-        *(int*)(o + 0x90) = src[0xd];
-        *(int*)(o + 0x94) = src[0xe];
+        *(int*)(o + 0x8c) = src->mRow3[0];
+        *(int*)(o + 0x90) = src->mRow3[1];
+        *(int*)(o + 0x94) = src->mRow3[2];
     } else {
         *(int*)(o + 0x8c) = mViewerState.mOverrideDirection[0];
         *(int*)(o + 0x90) = mViewerState.mOverrideDirection[1];
         *(int*)(o + 0x94) = mViewerState.mOverrideDirection[2];
     }
-    int* s = (int*)((char*)mViewerState.mpViewer + 0xc0);
+    const int* s = src->mBlock;
     int* d = (int*)(o + 0x1c);
     for (int i = 0; i < 0x10; i++)
         d[i] = s[i];
     if (mViewerState.mbCursorRayPending == 0) {
         *(char*)(o + 0xb0) = 0;
-        mViewerState.mOutputAddress = (int)o;
+        mViewerState.mOutputAddress = out;
         mViewerState.mbCursorRayPending = 0;
         return;
     }
     int rect[4];
-    ((E5*)mViewerState.mpViewer)->r7c4010(rect);
+    src->r7c4010(rect);
     int v1 = mViewerState.mCursorX;
     int v2 = mViewerState.mCursorY;
     *(int*)(o + 0x98) = *(int*)(o + 0x80);
     *(int*)(o + 0x9c) = *(int*)(o + 0x84);
     *(int*)(o + 0xa0) = *(int*)(o + 0x88);
-    const ProjMatrix* pm = (const ProjMatrix*)((char*)mViewerState.mpViewer + 0x100);
+    const ProjMatrix* pm = &src->mProj;
     FrameTail* frame = (FrameTail*)(o + 0x98);
     // screen -> clip: x and y go through their own denominators (the caller's rect, not the neighbour edge)
     float fy = (float)((rect[1] - v2) * 2) / (float)(rect[3] - rect[1]) + 1.0f;
@@ -3886,7 +3907,7 @@ void S5::m9d50(void* out)
     frame->dirZ = pz * n;
     frame->frameTag = frame->frame ^ mViewerState.mFrame;
     frame->frame = mViewerState.mFrame;
-    mViewerState.mOutputAddress = (int)o;
+    mViewerState.mOutputAddress = out;
     mViewerState.mbCursorRayPending = 0;
 }
 
@@ -4165,9 +4186,9 @@ void S6::m9e0(int idx, float* box, float pad)
     if (h) {
         float c[3];
         if (*box == g1533c74) {
-            c[0] = *(float*)0x1618de0;
-            c[1] = *(float*)0x1618de4;
-            c[2] = *(float*)0x1618de8;
+            c[0] = g1618de0[0];
+            c[1] = g1618de0[1];
+            c[2] = g1618de0[2];
         } else {
             c[0] = (*box + box[3]) * 0.5f;
             c[1] = (box[4] + box[1]) * 0.5f;
