@@ -3874,7 +3874,7 @@ void S5::m9d50(void* out)
         *(int*)(o + 0x90) = mViewerState.mOverrideDirection[1];
         *(int*)(o + 0x94) = mViewerState.mOverrideDirection[2];
     }
-    const int* s = src->mBlock;
+    const int* s = mViewerState.mpViewer->mBlock;
     int* d = (int*)(o + 0x1c);
     for (int i = 0; i < 0x10; i++)
         d[i] = s[i];
@@ -3885,13 +3885,13 @@ void S5::m9d50(void* out)
         return;
     }
     int rect[4];
-    src->r7c4010(rect);
+    mViewerState.mpViewer->r7c4010(rect);
     int v1 = mViewerState.mCursorX;
     int v2 = mViewerState.mCursorY;
     *(int*)(o + 0x98) = *(int*)(o + 0x80);
     *(int*)(o + 0x9c) = *(int*)(o + 0x84);
     *(int*)(o + 0xa0) = *(int*)(o + 0x88);
-    const ProjMatrix* pm = &src->mProj;
+    const ProjMatrix* pm = &mViewerState.mpViewer->mProj;
     FrameTail* frame = (FrameTail*)(o + 0x98);
     // screen -> clip: x and y go through their own denominators (the caller's rect, not the neighbour edge)
     float fy = (float)((rect[1] - v2) * 2) / (float)(rect[3] - rect[1]) + 1.0f;
