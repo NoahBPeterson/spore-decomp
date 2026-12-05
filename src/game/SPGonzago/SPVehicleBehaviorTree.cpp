@@ -729,7 +729,6 @@ public:
     // ---- slice targets -------------------------------------------------------
     void  FUN_00dce4d0(void*, uint32_t);
     void  FUN_00dce970(void*);
-    void* FUN_00dcea90(void*);                  // 0x00dcea90, now SP::cMovingFormation::operator=; kept for the goto caller 0x00dcf180
     void  FUN_00dceca0();
     void  FUN_00dced90();
     void  FUN_00dcedb0(void*, uint32_t);
@@ -4576,7 +4575,7 @@ void TObj::FUN_00dce970(void* param_2)
 // @ 0x00dcea90
 SP::cMovingFormation& SP::cMovingFormation::operator=(const SP::cMovingFormation& rhs)
 {
-    ((TObj*)mEntities)->F_db5b30((void*)&rhs);
+    ((TObj*)mEntities)->F_db5b30((void*)rhs.mEntities);
     ((TObj*)&mInfoMap)->F_dc8ed0((void*)&rhs.mInfoMap);
     ASSIGN_REF(*(void**)&mpLeader, *(void**)&rhs.mpLeader);
     ASSIGN_REF(*(void**)&mpLastLeader, *(void**)&rhs.mpLastLeader);
@@ -4660,7 +4659,7 @@ void* TObj::FUN_00dcf180(void* param_2, uint32_t param_3, uint32_t param_4)
             FUN_00dcd590((void*)(v[1] - 0x178));
         }
         FUN_00dcec60(param_2, (void*)(v[1] - 0x178), (void*)v[1]);
-        ((TObj*)param_2)->FUN_00dcea90((void*)b);
+        ((SP::cMovingFormation*)param_2)->operator=(*(const SP::cMovingFormation*)b);
         v[1] = v[1] + 0x178;
         return this;
     }
