@@ -236,6 +236,7 @@ struct FillBuf {
   bool m1c;
   __declspec(noinline) FillBuf* Set(unsigned char b, int p);   // 0x0066a5e0, called out of line by the constructor
 };
+struct Vec;
 // A message-server subscription: the server, the handler it was registered with, the ids and their count.
 struct MessageSubscription {
     void*           mpServer;      // +0x00  cleared before the removal call
@@ -328,6 +329,9 @@ struct FeedItem {
     void       FUN_00667ac0();
     void       FUN_00667ae0();
     void       FUN_00667b00();
+    bool       FUN_00668be0(wchar_t* dst);   // 0x00668be0 (GetHeaderMessage)
+    void       FUN_00668d90(Vec* out);   // 0x00668d90 (GetAssetList)
+    int        FUN_006693c0();   // 0x006693c0 (item count)
 };
 #pragma pack(pop)
 typedef char FeedItemSizeIs0x18c[sizeof(FeedItem) == 0x18c ? 1 : -1];
@@ -378,14 +382,8 @@ struct QueryObj {             // SP resource-query object handed to the manager
     void* m18;                // +0x18
     char  pad1c[0x14];        // +0x1c spare
 };
-struct AssetListSource { void GetAssetList(Vec* out); };  // 0x00668d90
-void __fastcall FUN_00669410(void* self);  // 0x00669410 (defined below; used by a stub's inline body)
 struct FeedItem_s0066_8be0 {
-    bool FUN_00668be0(wchar_t* dst);  // 0x00668be0 (FeedItem::FUN_00668be0)
     void FUN_00668c80(void* a1, void* c);  // 0x00668c80 (FeedItem::FUN_00668c80)
-    void FUN_00668d90(Vec* out);
-    int  FUN_006693c0();
-    void FUN_00669410();
 };
 struct Item { int a; int b; int c; void* d; };
 struct Vec4 { void* begin; void* end; void* cap; void FUN_004aa350(int count, void* p); };
@@ -1197,13 +1195,13 @@ void WString::assignPair(void** p)
 }
 
 // @ 0x00668be0
-bool FeedItem_s0066_8be0::FUN_00668be0(wchar_t* dst)
+bool FeedItem::FUN_00668be0(wchar_t* dst)
 {
-    const wchar_t* name = *(wchar_t**)((char*)this + 0x18);
+    const wchar_t* name = mFeedName.mpBegin;
     if (name) {
-        const wchar_t* author = *(wchar_t**)((char*)this + 0x28);
+        const wchar_t* author = mFeedAuthor.mpBegin;
         if (author) {
-            switch (*(int*)((char*)this + 0x13c)) {
+            switch (mFeedType) {
             case 1:
                 WStr_Format(dst, L"Sporecast \"%s\" by %s", name, author);
                 return true;
@@ -1279,27 +1277,27 @@ void FeedItem_s0066_8be0::FUN_00668c80(void* a1, void* c)
 }
 
 // @ 0x00668d90
-__declspec(noinline) void FeedItem_s0066_8be0::FUN_00668d90(Vec* out)
+__declspec(noinline) void FeedItem::FUN_00668d90(Vec* out)
 {
-    int tag178 = *(int*)((char*)this + 0x178);
+    int tag178 = mClassID;
 
     if (tag178 == 0xe8104769) {
         // ---- feed kind 3: reuse the cached list, one entry per bucket --------
-        switch (*(int*)((char*)this + 0x144)) {
+        switch (mTelemetryQueryType) {
         case 0x9407af6f:
-            FUN_00668c80(out, (void*)8);
+            ((FeedItem_s0066_8be0*)this)->FUN_00668c80(out, (void*)8);
             break;
         case 0x845bd9f4:
             ((FeedItem_s0066_8be0*)out)->FUN_00668c80(out, (void*)7);
             break;
         case 0x88e3177e:
-            FUN_00668c80(out, (void*)0xb);
+            ((FeedItem_s0066_8be0*)this)->FUN_00668c80(out, (void*)0xb);
             break;
         case 0xf4d527ca:
             ((FeedItem_s0066_8be0*)out)->FUN_00668c80(out, (void*)0xa);
             break;
         case 0xfd39c05c:
-            FUN_00668c80(out, (void*)9);
+            ((FeedItem_s0066_8be0*)this)->FUN_00668c80(out, (void*)9);
             break;
         default:
             break;
@@ -1314,7 +1312,7 @@ __declspec(noinline) void FeedItem_s0066_8be0::FUN_00668d90(Vec* out)
         local.end = 0;
         local.cap = 0;
 
-        switch (*(int*)((char*)this + 0x138)) {
+        switch (mOTDBQueryType) {
         case 0xc0640133: {
             void** db = (void**)ObjectTemplateDBPtr();
             Constraint c1; c1.InitSet(0);
@@ -1345,7 +1343,7 @@ __declspec(noinline) void FeedItem_s0066_8be0::FUN_00668d90(Vec* out)
         case 0xb0449ead: {
             void** db = (void**)ObjectTemplateDBPtr();
             Constraint c1; c1.InitSet(0);
-            Constraint c2; c2.InitEqual(0x3cc89b1, 0, *(int*)((char*)this + 0x134));
+            Constraint c2; c2.InitEqual(0x3cc89b1, 0, mOTDBFeedID);
             ((void(__cdecl*)(void*, Vec*, Constraint, Constraint))VT(db)[0x34 / 4])
                 (db, &local, c2, c1);
             c2.Destroy();
@@ -1432,7 +1430,7 @@ __declspec(noinline) void FeedItem_s0066_8be0::FUN_00668d90(Vec* out)
     q.vb = 0;
     q.ve = 0;
     q.vc = 0;
-    q.m18 = *(void**)((char*)this + 0x148);
+    q.m18 = (void*)mQueryID148;
 
     void* mgr = EA_GetManager();
     ((void(__thiscall*)(void*, Vec*, QueryObj*, int))VT(mgr)[0x38 / 4])(mgr, &local, &q, 0);
@@ -1497,13 +1495,13 @@ struct AssetVec_s0066_93c0 {
     AssetEntry_s0066_93c0* cap;
     uint32_t alloc[2];
 };
-__declspec(noinline) int FeedItem_s0066_8be0::FUN_006693c0()
+__declspec(noinline) int FeedItem::FUN_006693c0()
 {
     AssetVec_s0066_93c0 v;
     v.begin = 0;
     v.end = 0;
     v.cap = 0;
-    ((AssetListSource*)this)->GetAssetList((Vec*)&v);
+    FUN_00668d90((Vec*)&v);
     int n = (int)(v.end - v.begin);
     if (v.begin && *(int*)((char*)v.begin - 4) != 0)
         EASTL_allocator_deallocate(v.begin);
@@ -1511,12 +1509,12 @@ __declspec(noinline) int FeedItem_s0066_8be0::FUN_006693c0()
 }
 
 // @ 0x00669410
-void __fastcall FUN_00669410(void* self)
+void __fastcall FUN_00669410(FeedItem* self)
 {
-    int n = ((FeedItem_s0066_8be0*)self)->FUN_006693c0();
-    *(int*)((char*)self + 0x60) = n;
-    if (n != *(int*)((char*)self + 0x64))
-        *(uint8_t*)((char*)self + 0x86) = 1;
+    int n = self->FUN_006693c0();
+    self->mNumFeedItems = n;
+    if (n != self->mLastNumFeedItems)
+        self->mNeedsRefreshing = true;
 }
 
 // @ 0x00669430
