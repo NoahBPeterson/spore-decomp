@@ -220,15 +220,14 @@ public:
 	hkVector4_s0109_60e0 m_linearVelocity;       // +0xd0
 	hkVector4_s0109_60e0 m_angularVelocity;      // +0xe0
 };
-// NOT the canonical hkRigidMotion / hkKeyframedRigidMotion types: the structs below are a plain (non-virtual)
-// view of the same 0x100-byte object that hkRigidMotion / hkKeyframedRigidMotion_s0109_60e0 describe above, kept
+// hkRigidMotionData / hkKeyframedRigidMotion below are a plain (non-virtual) view, not separate classes: a view of the same 0x100-byte object that hkRigidMotion / hkKeyframedRigidMotion_s0109_60e0 describe above, kept
 // only because the four matched members need it.  With a virtual class cl 13.10 stores the vtable pointers at
 // the start of the constructor, but retail stores 0x014a1c08 after clearing the fields, so the plain layout is
 // the only one that gives retail's bytes; the vtable pointer is a plain member the constructor writes itself.
-// Merge them into the classes above once a virtual form that matches is found.  The base part is
+// The name hkKeyframedRigidMotion is kept because manifest.txt's mangled symbols use it.  Merge them into the classes above once a virtual form that matches is found.  The base part is
 // hkRigidMotion's data; 0x01088500 is hkRigidMotion::hkRigidMotion(position, rotation), a base constructor
 // that takes `this` in ecx, the two references on the stack, and pops them itself (ret 8).
-struct hkRigidMotionLayoutView
+struct hkRigidMotionData
 {
 	void init(const hkVector4_s0109_5320* position, const void* rotation);    // 0x01088500 (hkRigidMotion::hkRigidMotion), __thiscall, callee pops 8
 	void* mpVftable;                                  // +0x00
@@ -245,14 +244,14 @@ struct hkRigidMotionLayoutView
 	hkVector4_s0109_60e0 mLinearVelocity;             // +0xd0
 	hkVector4_s0109_60e0 mAngularVelocity;            // +0xe0
 };
-struct hkKeyframedRigidMotionLayoutView : public hkRigidMotionLayoutView
+struct hkKeyframedRigidMotion : public hkRigidMotionData
 {
 	hkMotion_s0109_60e0* mpSavedMotion;               // +0xf0
 	// +0xf4..0xff: no matched function reads or writes this range except the 0xf8-byte copy in clone(), so it is
 	// kept as one block rather than invented members.
 	hkUint32 mSavedQualityTypeAndPad[3];              // +0xf4..0xff
 
-	hkKeyframedRigidMotionLayoutView(const hkVector4_s0109_5320& pos, const void* rot);  // 0x01095b60
+	hkKeyframedRigidMotion(const hkVector4_s0109_5320& pos, const void* rot);  // 0x01095b60
 	void* applyForcesAndBuildAccumulator(const void* step, void* acc); // 0x01095be0
 	void* clone();                                                   // 0x01095ca0
 	const void* applyAccumulator(const void* step, const void* acc);  // 0x01095d80
@@ -292,7 +291,7 @@ extern "C" __declspec(dllimport) void __stdcall DeleteCriticalSection(void* cs);
 // ---- items of slice s01090a70 end
 
 // @ 0x01095b60
-hkKeyframedRigidMotionLayoutView::hkKeyframedRigidMotion(const hkVector4_s0109_5320& pos, const void* rot)
+hkKeyframedRigidMotion::hkKeyframedRigidMotion(const hkVector4_s0109_5320& pos, const void* rot)
 {
     init(&pos, rot);
     mpSavedMotion = 0;
@@ -314,7 +313,7 @@ void* __stdcall AccumulatorClear(void* p)
 }
 
 // @ 0x01095be0
-void* hkKeyframedRigidMotionLayoutView::applyForcesAndBuildAccumulator(const void* step, void* acc)
+void* hkKeyframedRigidMotion::applyForcesAndBuildAccumulator(const void* step, void* acc)
 {
     unsigned char* a = (unsigned char*)acc;
     a[0] = 1;
@@ -341,10 +340,10 @@ void* hkKeyframedRigidMotionLayoutView::applyForcesAndBuildAccumulator(const voi
 }
 
 // @ 0x01095ca0
-void* hkKeyframedRigidMotionLayoutView::clone()
+void* hkKeyframedRigidMotion::clone()
 {
     void* mem = *(void**)g_hkMemoryInstance;
-    hkKeyframedRigidMotionLayoutView* p = ((hkKeyframedRigidMotionLayoutView*(*)(void*, unsigned int, int))(*(void***)mem)[4])(mem, 0x100, 0x2b);
+    hkKeyframedRigidMotion* p = ((hkKeyframedRigidMotion*(*)(void*, unsigned int, int))(*(void***)mem)[4])(mem, 0x100, 0x2b);
     p->mMemSizeAndFlags = 0x100;
     p->init(&DAT_016e42d0, &DAT_015b9b50);
     p->mpVftable = g_hkKeyframedRigidMotionVtbl;
@@ -358,7 +357,7 @@ void* hkKeyframedRigidMotionLayoutView::clone()
 }
 
 // @ 0x01095d80
-const void* hkKeyframedRigidMotionLayoutView::applyAccumulator(const void* step, const void* acc)
+const void* hkKeyframedRigidMotion::applyAccumulator(const void* step, const void* acc)
 {
     const unsigned char* st = (const unsigned char*)step;
     hkMotionState& ms = mMotionState;
