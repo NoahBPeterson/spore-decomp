@@ -220,11 +220,15 @@ public:
 	hkVector4_s0109_60e0 m_linearVelocity;       // +0xd0
 	hkVector4_s0109_60e0 m_angularVelocity;      // +0xe0
 };
-// hkKeyframedRigidMotion as retail lays it out (size 0x100, vtable 0x014a1c08).  Not declared virtual here:
-// the constructor below stores the vtable pointer itself, so it is a plain member.  The base part is
+// NOT the canonical hkRigidMotion / hkKeyframedRigidMotion types: the structs below are a plain (non-virtual)
+// view of the same 0x100-byte object that hkRigidMotion / hkKeyframedRigidMotion_s0109_60e0 describe above, kept
+// only because the four matched members need it.  With a virtual class cl 13.10 stores the vtable pointers at
+// the start of the constructor, but retail stores 0x014a1c08 after clearing the fields, so the plain layout is
+// the only one that gives retail's bytes; the vtable pointer is a plain member the constructor writes itself.
+// Merge them into the classes above once a virtual form that matches is found.  The base part is
 // hkRigidMotion's data; 0x01088500 is hkRigidMotion::hkRigidMotion(position, rotation), a base constructor
 // that takes `this` in ecx, the two references on the stack, and pops them itself (ret 8).
-struct hkRigidMotionData
+struct hkRigidMotionLayoutView
 {
 	void init(const hkVector4_s0109_5320* position, const void* rotation);    // 0x01088500 (hkRigidMotion::hkRigidMotion), __thiscall, callee pops 8
 	void* mpVftable;                                  // +0x00
@@ -232,7 +236,8 @@ struct hkRigidMotionData
 	hkInt16 mReferenceCount;                          // +0x06
 	int mSolverData;                                  // +0x08
 	hkMotionState mMotionState;                       // +0x10
-	// retail clears these two with integer stores, so the union gives the cleared form (cl 13.10 would emit fldz/fstp for 0.0f)
+	// retail clears these two with integer stores, so the union gives the cleared form (cl 13.10 would emit fldz/fstp for 0.0f).
+	// The *Cleared views are a codegen workaround, not extra members; no matched function reads these as float.
 	union { float mMassInv; hkUint32 mMassInvCleared; };                                   // +0xc0
 	union { float mParticleMinInertiaDiagInv; hkUint32 mParticleMinInertiaDiagInvCleared; }; // +0xc4
 	float mLinearDamping;                             // +0xc8
@@ -240,12 +245,14 @@ struct hkRigidMotionData
 	hkVector4_s0109_60e0 mLinearVelocity;             // +0xd0
 	hkVector4_s0109_60e0 mAngularVelocity;            // +0xe0
 };
-struct hkKeyframedRigidMotion : public hkRigidMotionData
+struct hkKeyframedRigidMotionLayoutView : public hkRigidMotionLayoutView
 {
 	hkMotion_s0109_60e0* mpSavedMotion;               // +0xf0
+	// +0xf4..0xff: no matched function reads or writes this range except the 0xf8-byte copy in clone(), so it is
+	// kept as one block rather than invented members.
 	hkUint32 mSavedQualityTypeAndPad[3];              // +0xf4..0xff
 
-	hkKeyframedRigidMotion(const hkVector4_s0109_5320& pos, const void* rot);  // 0x01095b60
+	hkKeyframedRigidMotionLayoutView(const hkVector4_s0109_5320& pos, const void* rot);  // 0x01095b60
 	void* applyForcesAndBuildAccumulator(const void* step, void* acc); // 0x01095be0
 	void* clone();                                                   // 0x01095ca0
 	const void* applyAccumulator(const void* step, const void* acc);  // 0x01095d80
@@ -285,7 +292,7 @@ extern "C" __declspec(dllimport) void __stdcall DeleteCriticalSection(void* cs);
 // ---- items of slice s01090a70 end
 
 // @ 0x01095b60
-hkKeyframedRigidMotion::hkKeyframedRigidMotion(const hkVector4_s0109_5320& pos, const void* rot)
+hkKeyframedRigidMotionLayoutView::hkKeyframedRigidMotion(const hkVector4_s0109_5320& pos, const void* rot)
 {
     init(&pos, rot);
     mpSavedMotion = 0;
@@ -307,7 +314,7 @@ void* __stdcall AccumulatorClear(void* p)
 }
 
 // @ 0x01095be0
-void* hkKeyframedRigidMotion::applyForcesAndBuildAccumulator(const void* step, void* acc)
+void* hkKeyframedRigidMotionLayoutView::applyForcesAndBuildAccumulator(const void* step, void* acc)
 {
     unsigned char* a = (unsigned char*)acc;
     a[0] = 1;
@@ -316,10 +323,12 @@ void* hkKeyframedRigidMotion::applyForcesAndBuildAccumulator(const void* step, v
 
     // Word copies (integer moves): this+0x60 is m_centerOfMass1, +0xe0 mAngularVelocity, +0xd0 mLinearVelocity.
     // Float reads of those members compile to x87 loads and move the function away from retail.
-    const unsigned int* s = (const unsigned int*)this;
-    d[0x10] = s[0x18]; d[0x11] = s[0x19]; d[0x12] = s[0x1a]; d[0x13] = s[0x1b];
-    d[0x08] = s[0x38]; d[0x09] = s[0x39]; d[0x0a] = s[0x3a]; d[0x0b] = s[0x3b];
-    d[0x04] = s[0x34]; d[0x05] = s[0x35]; d[0x06] = s[0x36]; d[0x07] = s[0x37];
+    const unsigned int* com = (const unsigned int*)&mMotionState.m_sweptTransform.m_centerOfMass1;
+    const unsigned int* av = (const unsigned int*)&mAngularVelocity;
+    const unsigned int* lv = (const unsigned int*)&mLinearVelocity;
+    d[0x10] = com[0]; d[0x11] = com[1]; d[0x12] = com[2]; d[0x13] = com[3];
+    d[0x08] = av[0]; d[0x09] = av[1]; d[0x0a] = av[2]; d[0x0b] = av[3];
+    d[0x04] = lv[0]; d[0x05] = lv[1]; d[0x06] = lv[2]; d[0x07] = lv[3];
 
     d[0x14] = 0; d[0x15] = 0; d[0x16] = 0; d[0x17] = 0;
     d[0x18] = 0; d[0x19] = 0; d[0x1a] = 0; d[0x1b] = 0;
@@ -332,10 +341,10 @@ void* hkKeyframedRigidMotion::applyForcesAndBuildAccumulator(const void* step, v
 }
 
 // @ 0x01095ca0
-void* hkKeyframedRigidMotion::clone()
+void* hkKeyframedRigidMotionLayoutView::clone()
 {
     void* mem = *(void**)g_hkMemoryInstance;
-    hkKeyframedRigidMotion* p = ((hkKeyframedRigidMotion*(*)(void*, unsigned int, int))(*(void***)mem)[4])(mem, 0x100, 0x2b);
+    hkKeyframedRigidMotionLayoutView* p = ((hkKeyframedRigidMotionLayoutView*(*)(void*, unsigned int, int))(*(void***)mem)[4])(mem, 0x100, 0x2b);
     p->mMemSizeAndFlags = 0x100;
     p->init(&DAT_016e42d0, &DAT_015b9b50);
     p->mpVftable = g_hkKeyframedRigidMotionVtbl;
@@ -349,7 +358,7 @@ void* hkKeyframedRigidMotion::clone()
 }
 
 // @ 0x01095d80
-const void* hkKeyframedRigidMotion::applyAccumulator(const void* step, const void* acc)
+const void* hkKeyframedRigidMotionLayoutView::applyAccumulator(const void* step, const void* acc)
 {
     const unsigned char* st = (const unsigned char*)step;
     hkMotionState& ms = mMotionState;
@@ -359,14 +368,14 @@ const void* hkKeyframedRigidMotion::applyAccumulator(const void* step, const voi
     sw.m_centerOfMass0 = sw.m_centerOfMass1;
     sw.m_centerOfMass0.w = *(const float*)st;
 
-    // NOTE: this+0xa4 is hkMotionState::m_deltaAngle.y in the development layout, not a maximum velocity
-    // (that is this+0xb4); the offset is what the recorded bytes use, so it stays a raw access.
-    float maxLinear = *(float*)((char*)this + 0xa4);
+    // Retail reads this+0xa4, which is hkMotionState::m_deltaAngle.y in this layout (the member named
+    // m_maxLinearVelocity is at this+0xb4), so the local is named for what is read.
+    float deltaAngleY = ms.m_deltaAngle.y;
     float vd2 = mLinearVelocity.z * mLinearVelocity.z
               + (mLinearVelocity.y * mLinearVelocity.y
               + mLinearVelocity.x * mLinearVelocity.x);
-    if (maxLinear * maxLinear < vd2) {
-        float s = maxLinear / SqrtF(vd2);
+    if (deltaAngleY * deltaAngleY < vd2) {
+        float s = deltaAngleY / SqrtF(vd2);
         mLinearVelocity.x = s * mLinearVelocity.x;
         mLinearVelocity.y = s * mLinearVelocity.y;
         mLinearVelocity.z = s * mLinearVelocity.z;
