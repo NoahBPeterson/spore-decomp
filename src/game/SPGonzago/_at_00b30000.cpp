@@ -922,15 +922,16 @@ struct Obj40 {
 
     float* GetVelocity();            // 0x00d20610
     float* GetBounding();            // 0x00c41d50
+    void  LocalToWorldTransform(cSPTransform_s00b3_ef30* out);  // 0x00c897e0 (shared with cSpatialObject)
 };
 struct cSpatialProxy
 {
     char     mReserved0[4];
     int      mState;                       // +0x04: 0 and 1 wrap a physics body, 2 a bare spatial object
     char     mReserved8[4];
-    int      mControllerKind;              // +0x0c: 2 reads the anchor points
+    int      mControllerKind;              // +0x0c: name inferred from use (value 2 reads the anchors)
     char     mReserved10[4];
-    float    mBoundsScale;                 // +0x14
+    float    mBoundsScale;                 // +0x14: name inferred from use (feeds ScaleBox)
     char     mReserved18[4];
     Vector3  mVelocity;                    // +0x1c
     Vector3  mAngularVelocity;             // +0x28
@@ -2753,10 +2754,10 @@ void cSpatialProxy::GetTransform(cSPTransform_s00b3_ef30* out)
     switch (state)
     {
     case 0:
-        mpSpatialObject->LocalToWorldTransform(out);
+        mpBody->LocalToWorldTransform(out);
         break;
     case 1:
-        mpSpatialObject->LocalToWorldTransform(out);
+        mpBody->LocalToWorldTransform(out);
         break;
     case 2:
     {
@@ -2788,6 +2789,8 @@ cSPBoundingBox_s00b3_ef30* cSpatialProxy::GetScaledBoundingBox(cSPBoundingBox_s0
     if (state == 0 || state == 1)
     {
         Obj40* obj = mpBody;
+        // Retail calls slot 27 (+0x6c) with no out argument and gets the box's two corners back; the
+        // declared Obj40::GetScaledBoundingBox(float*) takes a buffer, so the raw call keeps the retail signature.
         cSPBoundingBox_s00b3_ef30* b = (*(cSPBoundingBox_s00b3_ef30* (__thiscall**)(void*))(*(char**)obj + 0x6c))(obj);
         out->mMax = b->mMax;
         out->mMin = b->mMin;
@@ -2848,7 +2851,7 @@ void cSpatialProxy::Integrate()
 void cSpatialProxy::IntegrateCollide(float* p2, float* p3)
 {
     float v = GetInverseMass();
-    if (v > DAT_01461154 && (uint32_t)mState <= 1)
+    if (v > DAT_01461154 && (uint32_t)mState <= 1)  // retail compares unsigned (jbe); signed int would not match
     {
         float f5 = p3[0];
         float f1 = p3[2];
@@ -2896,10 +2899,10 @@ int FUN_00b3fc80(void* self)
     int state = a->mState;
     if (state == 0 || state == 1)
     {
-        if (a->mpBody->mCollisionEnabled == 0)
+        if (!a->mpBody->mCollisionEnabled)
             return 0;
-        if (a->mpBody->mIsActive == 0 &&
-            a->mAlwaysActive == 0)
+        if (!a->mpBody->mIsActive &&
+            !a->mAlwaysActive)
             return 0;
     }
     else if (state != 2)
@@ -2941,7 +2944,6 @@ int FUN_00b3fc80(void* self)
     }
     return 1;
 }
-
 
 // @ 0x00b3fe40
 unsigned int SphereVsBoxContact(const Vector3_s00b3_fe40& center, float radius, const BoundingBox& box, const cSPTransform_s00b3_fe40& xform, bool bAllFaces, ContactManifold* out)
