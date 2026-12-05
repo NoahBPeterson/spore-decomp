@@ -562,11 +562,7 @@ typedef void*    (__thiscall *vt_p_i)(void*, int);
 // one counted reference (copying it calls the 0x0068f950 AddRef).
 struct AsyncLoadFuture {
     void* mpObject;
-    AsyncLoadFuture(const AsyncLoadFuture& other) : mpObject(other.mpObject)
-    {
-        if (mpObject != 0)
-            ((void (__fastcall *)(void*))FUN_0068f950)(mpObject);
-    }
+    AsyncLoadFuture(const AsyncLoadFuture& other);
 };
 struct AsyncLoadMap : public eastl::map<unsigned int, AsyncLoadFuture> {
     typedef eastl::rbtree_node<value_type> node_type;
@@ -7537,6 +7533,12 @@ void SL71::v099e0(void* pos, unsigned count, void* val)
         *(char**)(self + 4) = *(char**)(self + 4) + avail * 0xc;
         FUN_00a177f0((char*)pos, end, &local);
     }
+}
+
+AsyncLoadFuture::AsyncLoadFuture(const AsyncLoadFuture& other) : mpObject(other.mpObject)
+{
+    if (mpObject != 0)
+        ((void (__fastcall *)(void*))FUN_0068f950)(mpObject);
 }
 
 // @ 0x00a09cf0
