@@ -555,6 +555,23 @@ void __cdecl FUN_00b4dfe0(void*, void*, void*);
 void __cdecl FUN_00b4e0c0(void*, void*, void*);
 void __cdecl FUN_00b54000(void*, void*);
 struct Big {
+    // Layout of the fixed-pool hash table (eastl::fixed_hashtable) that M_b51b00 .. M_b52120 operate on, in the
+    // order the byte-exact M_b51c20 and M_b51df0 read it. M_b51d50 and M_b51df0 run on an outer object that embeds
+    // such a table at +0x1858 and M_b51ee0 / M_b52020 on an unrelated effect object (+0xc, +0x10, +0x18, +0x70),
+    // so their offsets stay as they are.
+    char     pad00[4];
+    int**    mpBuckets;         // +0x04
+    unsigned mnBucketCount;     // +0x08
+    int      mnElementCount;    // +0x0c
+    float    mfMaxLoadFactor;   // +0x10
+    float    mfGrowthFactor;    // +0x14
+    int      mnNextResize;      // +0x18
+    int*     mpPoolHead;        // +0x1c free list of the fixed pool
+    char     pad20[4];
+    int*     mpPoolBegin;       // +0x24
+    int*     mpPoolEnd;         // +0x28
+    int      mnNodeSize;        // +0x2c
+    int*     mpEmptyBucket;     // +0x30 sentinel node ending the bucket array
     int   M_b51b00(unsigned a0, int a1, int a2, int a3, int a4, int a5, int* a6);
     void** M_b51bb0(void** out, int* key);
     int   M_b51c20(int* key);
@@ -2439,43 +2456,41 @@ InsertOut* TblB::DoInsertKey(InsertOut* out, const u32* key, int tag)
 // @ 0x00b51b00
 int Big::M_b51b00(unsigned a0, int a1, int a2, int a3, int a4, int a5, int* a6)
 {
-    char* self = (char*)this;
     unsigned n = (unsigned)a6[0];
 
-    *(int*)(self + 8) = 0;
-    *(int*)(self + 0xc) = 0;
-    *(float*)(self + 0x10) = 1.0f;
-    *(float*)(self + 0x14) = *(float*)0x1470f1c;
-    *(int*)(self + 0x18) = 0;
+    mnBucketCount = 0;
+    mnElementCount = 0;
+    mfMaxLoadFactor = 1.0f;
+    mfGrowthFactor = *(float*)0x1470f1c;
+    mnNextResize = 0;
 
-    *(int*)(self + 0x1c) = 0;
-    ((Ext*)(self + 0x1c))->FUN_00921260(n, 0x80, 0x10, 4, 0);
-    *(unsigned*)(self + 0x24) = n;
-    *(unsigned*)(self + 0x28) = n + 0x80;
-    *(int*)(self + 0x2c) = 0x10;
-    *(int*)(self + 0x30) = a6[5];
+    mpPoolHead = 0;
+    ((Ext*)&mpPoolHead)->FUN_00921260(n, 0x80, 0x10, 4, 0);
+    mpPoolBegin = (int*)n;
+    mpPoolEnd = (int*)(n + 0x80);
+    mnNodeSize = 0x10;
+    mpEmptyBucket = (int*)a6[5];
 
     if (a0 < 2) {
-        *(int*)(self + 0xc) = 0;
-        *(int*)(self + 0x18) = 0;
-        *(int*)(self + 8) = 1;
-        *(unsigned*)(self + 4) = 0x154df28u;
+        mnElementCount = 0;
+        mnNextResize = 0;
+        mnBucketCount = 1;
+        mpBuckets = (int**)0x154df28u;
         return (int)(size_t)this;
     }
 
-    unsigned u = ((Ext*)(self + 0x10))->FUN_00921360(a0);
-    *(unsigned*)(self + 8) = u;
+    unsigned u = ((Ext*)&mfMaxLoadFactor)->FUN_00921360(a0);
+    mnBucketCount = u;
     u = FUN_00c763d0(u);
-    *(unsigned*)(self + 4) = u;
+    mpBuckets = (int**)u;
     return (int)(size_t)this;
 }
 
 // @ 0x00b51bb0
 void** Big::M_b51bb0(void** out, int* key)
 {
-    char* self = (char*)this;
-    int** buckets = *(int***)(self + 4);
-    unsigned nBucket = *(unsigned*)(self + 8);
+    int** buckets = mpBuckets;
+    unsigned nBucket = mnBucketCount;
 
     unsigned idx = (unsigned)(key[0] + key[1]) % nBucket;
     int** slot = &buckets[idx];
@@ -2496,10 +2511,9 @@ void** Big::M_b51bb0(void** out, int* key)
 // @ 0x00b51c20
 int Big::M_b51c20(int* key)
 {
-    char* self = (char*)this;
-    int** buckets = *(int***)(self + 4);
-    unsigned nBucket = *(unsigned*)(self + 8);
-    int cnt0 = *(int*)(self + 0xc);
+    int** buckets = mpBuckets;
+    unsigned nBucket = mnBucketCount;
+    int cnt0 = mnElementCount;
 
     unsigned idx = (unsigned)(key[0] + key[1]) % nBucket;
     int** slot = &buckets[idx];
@@ -2518,25 +2532,24 @@ int Big::M_b51c20(int* key)
             if (key[0] != node[0] || key[1] != node[1])
                 break;
             *slot = *(int**)((char*)node + 0xc);
-            if (node != *(int**)(self + 0x30)) {
-                if (node < *(int**)(self + 0x24) || node >= *(int**)(self + 0x28)) {
+            if (node != mpEmptyBucket) {
+                if (node < mpPoolBegin || node >= mpPoolEnd) {
                     FUN_00f47380(node);
                 } else {
-                    node[0] = *(int*)(self + 0x1c);
-                    *(int**)(self + 0x1c) = node;
+                    node[0] = (int)mpPoolHead;
+                    mpPoolHead = node;
                 }
             }
-            (*(int*)(self + 0xc))--;
+            mnElementCount--;
         }
     }
-    return cnt0 - *(int*)(self + 0xc);
+    return cnt0 - mnElementCount;
 }
 
 // @ 0x00b51cc0
 int** Big::M_b51cc0(int** out, int* node, int** slot)
 {
-    char* self = (char*)this;
-    int* sentinel = *(int**)(self + 0x30);
+    int* sentinel = mpEmptyBucket;
 
     int* nxt = *(int**)((char*)node + 0xc);
     out[1] = (int*)slot;
@@ -2560,14 +2573,14 @@ int** Big::M_b51cc0(int** out, int* node, int** slot)
     }
 
     if (node != sentinel) {
-        if (node < *(int**)(self + 0x24) || node >= *(int**)(self + 0x28)) {
+        if (node < mpPoolBegin || node >= mpPoolEnd) {
             FUN_00f47380(node);
         } else {
-            node[0] = *(int*)(self + 0x1c);
-            *(int**)(self + 0x1c) = node;
+            node[0] = (int)mpPoolHead;
+            mpPoolHead = node;
         }
     }
-    (*(int*)(self + 0xc))--;
+    mnElementCount--;
     return out;
 }
 
@@ -2803,13 +2816,12 @@ void __cdecl FUN_00b520a0()
 int** Big::M_b52120(int** out, int* key, int* extra)
 {
     (void)extra;
-    char* self = (char*)this;
     unsigned key0 = (unsigned)key[0];
     unsigned key1 = (unsigned)key[1];
     unsigned sum = key0 + key1;
 
-    int** buckets = *(int***)(self + 4);
-    unsigned nBucket = *(unsigned*)(self + 8);
+    int** buckets = mpBuckets;
+    unsigned nBucket = mnBucketCount;
     unsigned idx = sum % nBucket;
     int** slot = &buckets[idx];
 
@@ -2825,17 +2837,17 @@ int** Big::M_b52120(int** out, int* key, int* extra)
     }
 
     int rb[2];
-    ((Ext*)(self + 0x10))->FUN_00921440(rb, nBucket, (u32_s00b5_1b00)*(int*)(self + 0xc), 1);
-    int* nn = (int*)(size_t)((Ext*)self)->FUN_00b576d0(key);
+    ((Ext*)&mfMaxLoadFactor)->FUN_00921440(rb, nBucket, (u32_s00b5_1b00)mnElementCount, 1);
+    int* nn = (int*)(size_t)((Ext*)this)->FUN_00b576d0(key);
     if (*(char*)&rb[0] != 0) {
         unsigned nb = (unsigned)rb[1];
         idx = sum % nb;
-        ((Ext*)self)->FUN_00b4fbd0(nb);
+        ((Ext*)this)->FUN_00b4fbd0(nb);
     }
 
     *(int**)((char*)nn + 0xc) = buckets[idx];
     buckets[idx] = nn;
-    (*(int*)(self + 0xc))++;
+    mnElementCount++;
     out[0] = nn;
     out[1] = (int*)&buckets[idx];
     *((char*)out + 8) = 1;

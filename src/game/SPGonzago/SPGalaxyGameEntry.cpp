@@ -6346,7 +6346,47 @@ struct VecA {                        // 0x24-byte element vector
   uint32_t b, e, c;
   void Insert(TypeA* position, const TypeA* value);  // 0xdfc000
 };
+struct BigSlot {                     // 0x38-byte slot at Big+0xc0 (ctor 0xf257b0)
+  EA::ResourceMan::Key mKey;         // +0x00 copied into the output key vector by Update
+  char                 pad0c[0x14];  // +0x0c .. +0x1f, no function here touches it
+  uint8_t              mbHidden;     // +0x20 a slot with this set is not copied by Update
+  char                 pad21[0x17];  // +0x21 .. +0x37
+};
 struct Big {
+  void*    mpVtable;                 // +0x00 0x147ee50 (Init)
+  char     pad04[4];
+  void*    mpSecondaryVtable;        // +0x08 0x147ee4c (Init; the base ctor first stores 0x140b5a0)
+  void*    mpEntriesBegin;           // +0x0c eastl vector of GgeEntry (Destroy, Init)
+  void*    mpEntriesEnd;             // +0x10
+  void*    mpEntriesCap;             // +0x14
+  char*    mpItemsBegin;             // +0x18 vector of 0x44-byte items (DestroyVec18)
+  char*    mpItemsEnd;               // +0x1c
+  uint32_t mState;                   // +0x20 9 and 10 take Update, 0xb skips Update2's work
+  char     pad24[4];
+  uint32_t mDelayFrames;             // +0x28 counted down by Update2
+  char     pad2c[4];
+  uint32_t mSlotCount;               // +0x30 entries of mSlots in use
+  uint32_t mSlotCursor;              // +0x34 zeroed by Init
+  WString_s00df_b5b0 mTitle;         // +0x38 (eastl wstring)
+  char     pad44[4];
+  cSPUILayout mLayout;               // +0x48 0x810000 ctor, 0x811fe0 dtor body
+  EA::Stopwatch mStopwatch;          // +0x60 0x93a560 ctor
+  uint32_t mFadeStage;               // +0x78 0, 1, 2 in Update2
+  bool     mbKeyActive;              // +0x7c selects the Key refresh in Update
+  char     pad7d;
+  bool     mbRefreshPending;         // +0x7e
+  bool     mbReserved7f;             // +0x7f zeroed by Init, never read
+  bool     mbTransition;             // +0x80 selects the stopwatch-driven path of Update2
+  char     pad81[3];
+  void*    mpOverlayA;               // +0x84 released by Destroy and Update
+  void*    mpOverlayB;               // +0x88
+  uint32_t mViewPosition[3];         // +0x8c copied to the output record
+  uint32_t mCleared98[3];            // +0x98 zeroed by Init
+  uint32_t mKeyWords[3];             // +0xa4 key words, copied to the output record
+  uint32_t mViewTarget[3];           // +0xb0
+  uint32_t mCleared;                 // +0xbc
+  BigSlot  mSlots[3];                // +0xc0
+  WString_s00df_b5b0 mText;          // +0x168
   void Init();          // 0xdfb9c0
   void Destroy();       // 0xdfbac0
   void DestroyVec18();  // 0xdfbb60
@@ -6365,7 +6405,6 @@ struct B3Obj {                     // object returned by 0x00b3d360
 struct Obj3c   { void sub_de7010(); };          // 0xde7010 (thiscall) on g_16a1344 + 0x3c
 struct Ec43    { char sub_ec4320(); };          // 0xec4320 (thiscall)
 struct Svc410  { void sub_e3e350(int, void*, int); };  // 0xe3e350 (thiscall, 3 args)
-struct Stopwatch_s00df_b5b0 { long long sub_0093a3a0(); };        // 0x93a3a0 (thiscall, __int64 result)
 extern "C" B3Obj*  __cdecl FUN_00b3d360_s00df_b5b0();
 extern "C" Svc410* __cdecl FUN_00b3d410_s00df_b5b0();
 extern "C" char*   g_16a1344_s00df_b5b0;      // 0x16a1344
@@ -18155,71 +18194,72 @@ static void ZeroWords(uint32_t* p, int n)
 {
   for (int i = 0; i < n; ++i) p[i] = 0;
 }
+static void ZeroWords(void** p, int n)
+{
+  for (int i = 0; i < n; ++i) p[i] = 0;
+}
 
 // @ 0x00dfb9c0
 void Big::Init()
 {
-  char* self = (char*)this;
-  baseCtor(self);
+  baseCtor(this);
   void* pVtblOld = (void*)0x140b5a0;
-  *(void**)(self + 0x08) = pVtblOld;
-  *(void**)(self + 0x00) = (void*)0x147ee50;
-  *(void**)(self + 0x08) = (void*)0x147ee4c;
-  ZeroWords((uint32_t*)(self + 0x0c), 3);
-  ZeroWords((uint32_t*)(self + 0x20), 1);
-  ZeroWords((uint32_t*)(self + 0x28), 1);
-  ZeroWords((uint32_t*)(self + 0x30), 2);
+  mpSecondaryVtable = pVtblOld;
+  mpVtable = (void*)0x147ee50;
+  mpSecondaryVtable = (void*)0x147ee4c;
+  ZeroWords(&mpEntriesBegin, 3);
+  ZeroWords(&mState, 1);
+  ZeroWords(&mDelayFrames, 1);
+  ZeroWords(&mSlotCount, 2);
   wchar_t* pEmpty = &gEmptyA_1667bac;
-  *(wchar_t**)(self + 0x38) = pEmpty;
-  *(wchar_t**)(self + 0x3c) = pEmpty;
-  *(wchar_t**)(self + 0x40) = &gEmptyB_1667bae;
-  FUN_00810000(self + 0x48);
-  FUN_0093a560_fn(self + 0x60, 0, 0);
-  *(uint8_t*)(self + 0x7e) = 0;
-  *(uint8_t*)(self + 0x7f) = 0;
-  *(uint8_t*)(self + 0x80) = 0;
-  for (int i = 0; i < 14; ++i) *(uint32_t*)(self + 0x84 + i*4) = 0;
-  char* pSlot = self + 0xc0;
-  for (int i = 2; i >= 0; --i, pSlot += 0x38) FUN_00f257b0(pSlot);
-  *(wchar_t**)(self + 0x168) = pEmpty;
-  *(wchar_t**)(self + 0x16c) = pEmpty;
-  *(wchar_t**)(self + 0x170) = &gEmptyB_1667bae;
+  mTitle.begin = pEmpty;
+  mTitle.end = pEmpty;
+  mTitle.cap = &gEmptyB_1667bae;
+  FUN_00810000(&mLayout);
+  FUN_0093a560_fn(&mStopwatch, 0, 0);
+  mbRefreshPending = false;
+  mbReserved7f = false;
+  mbTransition = false;
+  for (int i = 0; i < 14; ++i) (&mpOverlayA)[i] = 0;
+  BigSlot* pSlot = mSlots;
+  for (int i = 2; i >= 0; --i, ++pSlot) FUN_00f257b0(pSlot);
+  mText.begin = pEmpty;
+  mText.end = pEmpty;
+  mText.cap = &gEmptyB_1667bae;
 }
 
 // @ 0x00dfbac0
 void Big::Destroy()
 {
-  char* self = (char*)this;
-  wchar_t* p = *(wchar_t**)(self + 0x168);
-  if (2 < (int)((*(int*)(self + 0x170) - *(int*)(self + 0x168)) & 0xfffffffeU) && p) EA_Free(p);
-  void* q = *(void**)(self + 0x88);
+  wchar_t* p = mText.begin;
+  if (2 < (int)(((int)mText.cap - (int)mText.begin) & 0xfffffffeU) && p) EA_Free(p);
+  void* q = mpOverlayB;
   if (q) ((void(__thiscall*)(void*))Vt(q)[1])(q);
-  q = *(void**)(self + 0x84);
+  q = mpOverlayA;
   if (q) ((void(__thiscall*)(void*))Vt(q)[1])(q);
-  ((void(__thiscall*)(void*))FUN_00811fe0)(self + 0x48);
+  ((void(__thiscall*)(void*))FUN_00811fe0)(&mLayout);
   {
-    wchar_t* a = *(wchar_t**)(self + 0x38);
-    if (2 < (int)((*(int*)(self + 0x40) - *(int*)(self + 0x38)) & 0xfffffffeU) && a) EA_Free(a);
+    wchar_t* a = mTitle.begin;
+    if (2 < (int)(((int)mTitle.cap - (int)mTitle.begin) & 0xfffffffeU) && a) EA_Free(a);
   }
   {
-    char* vec = self + 0x0c;
-    char* b0 = *(char**)vec;
-    char* e0 = *(char**)(vec + 4);
+    void** vec = &mpEntriesBegin;
+    char* b0 = (char*)mpEntriesBegin;
+    char* e0 = (char*)mpEntriesEnd;
     ((void(__thiscall*)(void*, char*, char*))F_dfb240)(vec, b0, e0);
-    b0 = *(char**)vec;
+    b0 = (char*)mpEntriesBegin;
     if (b0 && *(int*)(b0 - 4) != 0) EA_Free(b0);
   }
-  *(void**)self = (void*)g_147dba8;
+  mpVtable = (void*)g_147dba8;
 }
 
 // @ 0x00dfbb60
 void Big::DestroyVec18()
 {
-  char* self = (char*)this;
-  char* b = *(char**)(self + 0x18);
-  char* e = *(char**)(self + 0x1c);
+  char* b = mpItemsBegin;
+  char* e = mpItemsEnd;
   for (char* p = b; p < e; p += 0x44) ((TypeC*)(p + 4))->dtor_f280f0();
-  b = *(char**)(self + 0x18);
+  b = mpItemsBegin;
   if (b && *(int*)(b - 4) != 0) EA_Free(b);
 }
 
@@ -18260,48 +18300,47 @@ TypeB* TypeB::CopyCtorB(const TypeB* o)
 // @ 0x00dfbd70
 void Big::Update()
 {
-  char* self = (char*)this;
   uint32_t* out = (uint32_t*)FUN_00ef19f0();
-  if (*(uint32_t*)(self + 0x20) == 9) {
-    out[0] = *(uint32_t*)(self + 0x8c);
-    out[1] = *(uint32_t*)(self + 0x90);
-    out[2] = *(uint32_t*)(self + 0x94);
-    out[3] = *(uint32_t*)(self + 0xb0);
-    out[4] = *(uint32_t*)(self + 0xb4);
-    out[5] = *(uint32_t*)(self + 0xb8);
+  if (mState == 9) {
+    out[0] = mViewPosition[0];
+    out[1] = mViewPosition[1];
+    out[2] = mViewPosition[2];
+    out[3] = mViewTarget[0];
+    out[4] = mViewTarget[1];
+    out[5] = mViewTarget[2];
     out[9] = 1;
     out[10] = 0;
-    FUN_00de4850(*(void**)self);
+    FUN_00de4850(mpVtable);
   } else {
-    FUN_00de4850(*(void**)self);
-    out[0] = *(uint32_t*)(self + 0x8c);
-    out[1] = *(uint32_t*)(self + 0x90);
-    out[2] = *(uint32_t*)(self + 0x94);
+    FUN_00de4850(mpVtable);
+    out[0] = mViewPosition[0];
+    out[1] = mViewPosition[1];
+    out[2] = mViewPosition[2];
     out[9] = 2;
     out[10] = 1;
     FUN_0050f740(out + 0xc, (void*)out[0xc], (void*)out[0xd]);
-    uint32_t cnt = *(uint32_t*)(self + 0x30);
+    uint32_t cnt = mSlotCount;
     for (uint32_t i = 0; i < cnt; ++i) {
-      char* e = self + 0xc0 + i * 0x38;
-      if (*(uint8_t*)(e + 0x20) == 0) {
+      BigSlot* e = &mSlots[i];
+      if (e->mbHidden == 0) {
         uint32_t* dst = (uint32_t*)out[0xd];
         if (dst < (uint32_t*)out[0xe]) {
           out[0xd] = (uint32_t)(dst + 3);
-          if (dst) { dst[0] = *(uint32_t*)e; dst[1] = *(uint32_t*)(e+4); dst[2] = *(uint32_t*)(e+8); }
+          if (dst) { dst[0] = e->mKey.mInstance; dst[1] = e->mKey.mType; dst[2] = e->mKey.mGroup; }
         } else {
-          VecInsertKey(out + 0xc, dst, e);
+          VecInsertKey(out + 0xc, dst, &e->mKey);
         }
       }
     }
-    if (*(uint8_t*)(self + 0x7c)) {
-      char* q = self + 0xa4;
+    if (mbKeyActive) {
+      uint32_t* q = mKeyWords;
       if (FUN_00eecba0(q) != 0x4178b8e8)
-        FUN_00646370(q, q + 4, q + 8, q, 0x4178b8e8, 1);
+        FUN_00646370(q, q + 1, q + 2, q, 0x4178b8e8, 1);
       void* tmp = 0;
       if (!FUN_005bf0e0(q, &tmp)) {
         if (tmp) { ((void(__thiscall*)(void*))Vt(tmp)[1])(tmp); tmp = 0; }
         FUN_005bf3a0(q, (void*)0x15a44c0, &tmp, 0);
-        FUN_00eebf90(tmp, self + 0x168);
+        FUN_00eebf90(tmp, &mText);
       }
       if (FUN_006419f0(q)) {
         void* ms = FUN_0067dd20();
@@ -18309,23 +18348,23 @@ void Big::Update()
       }
       if (tmp) ((void(__thiscall*)(void*))Vt(tmp)[1])(tmp);
     }
-    out[6] = *(uint32_t*)(self + 0xa4);
-    out[7] = *(uint32_t*)(self + 0xa8);
-    out[8] = *(uint32_t*)(self + 0xac);
+    out[6] = mKeyWords[0];
+    out[7] = mKeyWords[1];
+    out[8] = mKeyWords[2];
   }
-  *(uint32_t*)(self + 0x20) = 0;
-  void* r = *(void**)(self + 0x84);
+  mState = 0;
+  void* r = mpOverlayA;
   if (r) {
     ((void(__thiscall*)(void*, int))Vt(r)[3])(r, 1);
-    r = *(void**)(self + 0x84);
-    if (r) { *(void**)(self + 0x84) = 0; ((void(__thiscall*)(void*))Vt(r)[1])(r); }
+    r = mpOverlayA;
+    if (r) { mpOverlayA = 0; ((void(__thiscall*)(void*))Vt(r)[1])(r); }
   }
   FUN_00dfab20(0);
-  r = *(void**)(self + 0x88);
+  r = mpOverlayB;
   if (r) {
     ((void(__thiscall*)(void*, int))Vt(r)[3])(r, 1);
-    r = *(void**)(self + 0x88);
-    if (r) { *(void**)(self + 0x88) = 0; ((void(__thiscall*)(void*))Vt(r)[1])(r); }
+    r = mpOverlayB;
+    if (r) { mpOverlayB = 0; ((void(__thiscall*)(void*))Vt(r)[1])(r); }
   }
   FUN_00dd9190_s00df_b5b0();
   FUN_00ddb760();
@@ -18410,14 +18449,13 @@ void* __stdcall AllocCopyD(int n, void* first, void* last)
 // @ 0x00dfc240
 void Big::Update2(int arg)
 {
-  char* self = (char*)this;
   (void)arg;
-  if (*(uint32_t*)(self + 0x20) == 0) {
+  if (mState == 0) {
     if (!FUN_00dd9190_s00df_b5b0()->GetLinkCount(0)) sub_dfa370();
   }
-  if (*(uint8_t*)(self + 0x7e)) { sub_df9fc0(); *(uint8_t*)(self + 0x7e) = 0; }
-  if (*(uint32_t*)(self + 0x20) != 0xb) {
-    void* obj84 = *(void**)(self + 0x84);
+  if (mbRefreshPending) { sub_df9fc0(); mbRefreshPending = false; }
+  if (mState != 0xb) {
+    void* obj84 = mpOverlayA;
     if (obj84) {
       Desc38 d;
       Vec3g pos;
@@ -18435,45 +18473,45 @@ void Big::Update2(int arg)
       d.mat = g_mat_16a1718;
       ((void(__thiscall*)(void*, Desc38*))Vt(obj84)[5])(obj84, &d);
     }
-    if (*(uint8_t*)(self + 0x80) == 0) {
-      uint32_t e = *(uint32_t*)(self + 0x28);
-      if (e) { *(uint32_t*)(self + 0x28) = e - 1; return; }
-      uint32_t st = *(uint32_t*)(self + 0x20);
+    if (!mbTransition) {
+      uint32_t e = mDelayFrames;
+      if (e) { mDelayFrames = e - 1; return; }
+      uint32_t st = mState;
       if (st == 10 || st == 9) { Update(); return; }
       if (FUN_00b3d360_s00df_b5b0()->sub_de46e0()) { ((Obj3c*)(g_16a1344_s00df_b5b0 + 0x3c))->sub_de7010(); return; }
     } else {
-      if (*(uint32_t*)(self + 0x78) == 0) {
-        double t = (double)((Stopwatch_s00df_b5b0*)(self + 0x60))->sub_0093a3a0();
-        if (t * *(float*)(self + 0x74) > 0.5f) {
+      if (mFadeStage == 0) {
+        double t = (double)mStopwatch.GetElapsedTimeCycles();
+        if (t * mStopwatch.mfStopwatchCyclesToUnitsCoefficient > 0.5f) {
           sub_dfa790(1);
-          *(uint32_t*)(self + 0x78) = 1;
+          mFadeStage = 1;
         }
       }
-      if (*(uint32_t*)(self + 0x78) == 1) {
+      if (mFadeStage == 1) {
         B3Obj* g = FUN_00b3d360_s00df_b5b0();
         int empty = ((int)g->head == (int)&g->head);
         void* w = FUN_00401010();
         int v = ((int(__thiscall*)(void*))Vt(w)[10])(w);
         char busy = ((Ec43*)(*(char**)(g_16c7aa4 + 0x1c)))->sub_ec4320();
-        if (!busy && v < 1 && empty) *(uint32_t*)(self + 0x78) = 2;
+        if (!busy && v < 1 && empty) mFadeStage = 2;
       }
-      if (*(uint32_t*)(self + 0x78) == 2) {
+      if (mFadeStage == 2) {
         if (FUN_00dd9190_s00df_b5b0()->IsReady()) {
-          *(uint8_t*)(self + 0x80) = 0;
-          *(uint32_t*)(self + 0x28) = 10;
-          void* r = *(void**)(self + 0x84);
+          mbTransition = false;
+          mDelayFrames = 10;
+          void* r = mpOverlayA;
           if (r) {
             ((void(__thiscall*)(void*, int))Vt(r)[3])(r, 1);
-            r = *(void**)(self + 0x84);
-            if (r) { *(void**)(self + 0x84) = 0; ((void(__thiscall*)(void*))Vt(r)[1])(r); }
+            r = mpOverlayA;
+            if (r) { mpOverlayA = 0; ((void(__thiscall*)(void*))Vt(r)[1])(r); }
           }
           uint32_t* o = (uint32_t*)FUN_00ef19f0();
-          o[0] = *(uint32_t*)(self + 0x8c);
-          o[1] = *(uint32_t*)(self + 0x90);
-          o[2] = *(uint32_t*)(self + 0x94);
-          o[6] = *(uint32_t*)(self + 0xa4);
-          o[7] = *(uint32_t*)(self + 0xa8);
-          o[8] = *(uint32_t*)(self + 0xac);
+          o[0] = mViewPosition[0];
+          o[1] = mViewPosition[1];
+          o[2] = mViewPosition[2];
+          o[6] = mKeyWords[0];
+          o[7] = mKeyWords[1];
+          o[8] = mKeyWords[2];
           FUN_00b3d410_s00df_b5b0()->sub_e3e350(1, (void*)0x1654c10, 1);
           return;
         }
@@ -18485,13 +18523,12 @@ void Big::Update2(int arg)
 // @ 0x00dfc500
 char Big::Check()
 {
-  char* self = (char*)this;
   WString_s00df_b5b0 tmp;
   tmp.begin = &gEmptyA_1667bac;
   tmp.end   = &gEmptyA_1667bac;
   tmp.cap   = &gEmptyB_1667bae;
   char res = 0;
-  WString_s00df_b5b0* src = (WString_s00df_b5b0*)(self + 0x168);
+  WString_s00df_b5b0* src = &mText;
   int n = (int)((char*)src->end - (char*)src->begin) >> 1;
   if (n != 0) {
     for (int i = 0; i < n; ++i) {
