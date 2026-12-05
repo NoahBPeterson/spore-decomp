@@ -4,7 +4,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13ef74c[];
-extern "C" char g_1477e3c[];
+extern "C" wchar_t g_1477e3c[];
 
 #include "game/types.h"
 #include <intrin.h>
@@ -21,6 +21,7 @@ extern "C" char g_1477e3c[];
 #include "SP/cCivilization.h"
 #include "SP/cPlanet.h"
 #include "SP/cRenderer.h"
+#include "Simulator/cCityDisplayStrategy.h"
 using SP::cPlanet;
 using SP::cCivilization;
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -270,18 +271,21 @@ struct Sub34 {
     void* mpVtbl;            // +0x00
     char  pad04[0x2c - 4];
 };
-struct EffectHandle {
-    void* mpVtbl;            // +0x00
-    void* mpField4;          // +0x04
-};
 struct MapValue {
     char  pad00[0x34];
     Sub34 mSub34;            // +0x34 : embedded, first word is a vtable
     char  pad6c[0x4a8];      // to +0x508
     void* mField508;         // +0x508
 };
-struct cSPUIPosse {
-    char   pad00[0xa4];
+class cRefObject {
+public:
+    virtual void AddRef();                      // +0x000
+    virtual void Release();                     // +0x004
+};
+struct cSPUIPosse : public cRefObject {
+    virtual void v08();                         // +0x008
+    virtual void v0c();                         // +0x00c
+    char   pad04[0xa4 - 4];
     void** mpItemBegin;   // +0xa4
     void** mpItemEnd;     // +0xa8
     char   pad_ac[0x1e4 - 0xac];
@@ -291,6 +295,12 @@ struct cSPUIPosse {
     void Refresh() { ((CIcon*)this)->Refresh(); }        // 0x00e21960
     void RefreshAlt() { ((CIcon*)this)->RefreshAlt(); }  // 0x00e21980
     void* FindItem(void* key) { return ((CIcon*)this)->FindItem(key); } // 0x00e24c90
+    // retail slot map: +0x080 BindPosseBar, +0x094 SetMode, +0x0b8 SetText
+    bool BindPosseBar(const wchar_t* pBarName, float fFill);                 // +0x080
+    void DestroyPosseBar();                                                  // +0x088
+    void SetMode(int32_t nMode);                                             // +0x094
+    void SetText(const wchar_t* pText);                                      // +0x0b8
+    cSPUIPosse* PosseCtor();                                                 // 0x00e25710
 };
 struct cGameData {
     char pad00[0xb1c];
@@ -335,63 +345,22 @@ struct CVehicleIcon_ce94 {
     virtual void v40();
     virtual void ClearTask(int);                     // +0xa4
 };
-struct CDS {
-    void*  mpVtbl;                    // +0x00
-    char   pad04[0x38 - 4];
-    void*  mpIHandlerVtbl;            // +0x38
-    u8     mbGodModeActive;           // +0x3c
-    int    mGodModeVehiclePurpose;    // +0x40
-    int    mGodModeVehicleLocomotion; // +0x44
-    uint   mGodModeCiv;               // +0x48
-    void*  mAutoHandler0;             // +0x4c
-    void*  mAutoHandler4;             // +0x50
-    void*  mAutoHandler8;             // +0x54
-    void*  mAutoHandlerC;             // +0x58
-    void*  mAutoHandler10;            // +0x5c
-    void*  mpMode;                    // +0x60
-    void*  mpGlobalCivUI;             // +0x64
-    int    mDebugAIPage;              // +0x68
-    cSPUIPosse* mPosses[4];           // +0x6c
-    char   mMaps[4 * 0x1c];           // +0x7c
-    void*  mpPosseIconLayout;         // +0xec
-    void*  mpMiniMapWin;              // +0xf0
-    void*  mpTargetingReticle;        // +0xf4
-    void*  mpErrorReticle;            // +0xf8
-    void*  mpExtraReticle;            // +0xfc
-    void*  mAudioSounds[3];           // +0x100
-    void*  mpSelEff0;                 // +0x10c
-    void*  mpSelEff1;                 // +0x110
-    void*  mpSelEff2;                 // +0x114
-    void*  mpSelEff3;                 // +0x118
-    void*  mpSelEff4;                 // +0x11c
-
-    // map anchor / node accessors for mVehiclePosseMaps[i]
-    // anchor is at +0x80 + i*0x1c ; node key at node+0x14, value at node+0x10.
-    char* MapAnchor(int i) { return (char*)this + 0x80 + i * 0x1c; }
-    char* MapEnd(int i)    { return (char*)this + 0x80 + i * 0x1c; }
-
-    void GodModeUpdateReticles();          // 0x00ce90c0
-    void AccumulatePosseArea(Vec4* out);   // 0x00ce9380
-    void SetVehicleTask(cGameData* data, cGameData* vehicle); // 0x00ce9460
-    void ResetPosses();                    // 0x00ce9560
-    void UpdateUI(int dummy);              // 0x00ce9590
-    void SetReticlesVisible(u8 visible); // 0x00ce96b0
-    void ShutdownAll();                    // 0x00ce97e0
-    int  HandleMessage(int msgID, void* msg); // 0x00ce9920
-    void SelectVehicle(void* vehicle, int flag, int param4); // 0x00ce9b70
-    void RefreshVehicleIcons(cGameData* vehicle);   // 0x00ce9c30
-    void UpdateVehicleContinent(cGameData* vehicle); // 0x00ce9d30
-    void BuildEffectDesc(int type, int variant);     // 0x00ce9e20
-};
-struct EffectTarget {
-    void* mpVtbl;     // +0x00
-    void* mField4;    // +0x04
-    u8    mField8;    // +0x08
+namespace Simulator {
+class cSelectionEffectStreamer {
+public:
+    void* mpVtbl;     // +0x00 vtbl_Simulator::cSelectionEffectStreamer 0x01477e30
+    void* mpEffect;   // +0x04 the effect the factory created
+    u8    mbEffectFlag; // +0x08
     char  pad09[0xc - 9];
     u32   mColor;     // +0x0c
     int   mType;      // +0x10
     int   mVariant;   // +0x14
+
+    void BuildEffectDesc(int type, int variant);   // 0x00ce9e20
+    void DestroyEffect();                           // 0x00ce8d80 (release the effect through the effects world)
 };
+}
+Simulator::cSelectionEffectStreamer* __cdecl AllocSelectionEffectStreamer_00f473a0(uint, const char*, int, int, const char*, int); // 0x00f473a0 EAAllocate
 struct EffectDesc {
     u32   mId;        // +0x00
     u32   mField4;    // +0x04
@@ -417,69 +386,32 @@ void* __cdecl FUN_00b25fb0(void*);                                 // 0x00b25fb0
 void* __cdecl FUN_00bda200(void*, int, int*);                      // 0x00bda200
 void* __cdecl FUN_0067dcc0();                                      // 0x0067dcc0 MessageServer
 void* __cdecl FUN_00b3d3e0();                                      // 0x00b3d3e0 EventLog
+void  __cdecl FUN_00dd8da0(void* self, u8 v);        // 0x00dd8da0 SP::cSPUIEventLog::SetVisibility
+void* __cdecl FUN_00b3d400();                        // 0x00b3d400 mission card panel accessor
+void  __cdecl FUN_00e14c10(void* self, u8 v);        // 0x00e14c10 cUIMissionCardPanel::SetCardsVisibility
+// Window id looked up in the global civ UI by FindCivWindow (name is a guess).
+enum { kCivWindowId = 0x5e66e88 };
 void* __cdecl FUN_00e24c90(void*, void*);                          // 0x00e24c90 cSPUIPosse::FindItem
-void  __cdecl FUN_00af1430(void*);                                 // 0x00af1430 TimerOwner::Dtor
 void* __cdecl FUN_00921580(void*);                                 // 0x00921580 RBTreeIncrement
 void  __cdecl FUN_00921880(void*, void*);                          // 0x00921880 RBTreeErase
-void  __cdecl FUN_00f240d0(void*, int*);                           // 0x00f240d0 EventTree::Destroy
-void  __cdecl RemoveHandler(void*, void*, void*, void*, void*);    // 0x00571db0
+void  __cdecl RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int*, unsigned int, int);    // 0x00571db0
 extern "C" char g_169ba4c[];                                       // 0x0169ba4c active city-display object
 extern "C" char g_1477fa8[];                                       // vtable
 extern "C" char g_1477fa0[];                                       // vtable
 extern "C" char g_13eb394[];                                       // IHandler vtable
+extern "C" char g_1477e30[];                                       // vtbl_Simulator::cSelectionEffectStreamer
+extern "C" unsigned int g_1477fb0[3];                              // 0x01477fb0 the message ids the strategy handles
+extern "C" const float g_146138c;                                  // 0x0146138c
 extern const float g_13eb1bc;                                      // 0x013eb1bc = -1.0f
 void  __cdecl FUN_0040ce80(void*);                                 // 0x0040ce80
 void  __cdecl FUN_00f33a80(void*, void*, void*);                   // 0x00f33a80
 void* __cdecl FUN_00537dc0(void*, const void*);                    // 0x00537dc0 cSPTransformOps::Assign
-struct RBTH { void __thiscall Fn(void*, void*); };
 struct LayoutObj {
     void* __thiscall ctor0();
     char  __thiscall InitLayout(const void* w, int a, int b, int c);
     void  __thiscall SetVis(int v);
 };
-struct SelEffObj { void __thiscall Set(int a, int b); };
-struct TimerOwnerObj { void __thiscall Ctor(); };
 struct EventLogObj { void __thiscall Apply(float a, float b); };
-struct CDS_s00ce_a090 {
-    void*  mpVtbl;         // +0x00
-    char   pad00[0x38];
-    void*  mpIHandlerVtbl; // +0x38
-    uint8_t mbGodModeActive; // +0x3c
-    int    mGodModeVehiclePurpose;   // +0x40
-    int    mGodModeVehicleLocomotion;// +0x44
-    uint   mGodModeCiv;    // +0x48
-    void*  mAutoHandler0;  // +0x4c  message id / handler ptr
-    void*  mAutoHandler4;  // +0x50
-    void*  mAutoHandler8;  // +0x54
-    int    mAutoHandlerC;  // +0x58
-    void*  mAutoHandler10; // +0x5c
-    void*  mpMode;         // +0x60
-    void*  mpGlobalCivUI;  // +0x64
-    int    mDebugAIPage;   // +0x68
-    void*  mPosses[4];     // +0x6c
-    char   mMaps[4 * 0x1c];// +0x7c
-    void*  mpPosseIconLayout; // +0xec
-    void*  mpMiniMapWin;   // +0xf0
-    void*  mpTargetingReticle; // +0xf4
-    void*  mpErrorReticle; // +0xf8
-    char   pad_fc[0x10c - 0xfc];
-    void*  mpSelEff0;      // +0x10c
-    void*  mpSelEff1;      // +0x110
-    void*  mpSelEff2;      // +0x114
-    void*  mpSelEff3;      // +0x118
-    void*  mpSelEff4;      // +0x11c
-    char   pad_end[0];
-
-    void Init();  // 0x00cea090 (CDS::Init)
-    void Update();
-    void Update2(void* a);
-    void Refresh();
-    void Assign(void* other);
-    void* RemoveVehicle(void* out, void* node);  // 0x00ceaac0 (CDS::RemoveVehicle)
-    int  EraseKey(void* key);  // 0x00ceab20 (CDS::EraseKey)
-    void Destruct();  // 0x00ceac50 (CDS::Destruct)
-    void* ctor(void* a);  // 0x00ceb090 (CDS::ctor)
-};
 // ---- items of slice s00cea090 end
 
 // ---- items of slice s00ceb710 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -718,28 +650,27 @@ struct fRect {
     float fRight;                               // +0x08
     float fBottom;                              // +0x0c
 };
-class cRefObject {
-public:
-    virtual void AddRef();                      // +0x000
-    virtual void Release();                     // +0x004
-};
 class cWindowListener {
 public:
     virtual void v00();                         // +0x000
     virtual void AddRef();                      // +0x004
     virtual void Release();                     // +0x008
 };
-class cGlobalCivUI {
+class cWindowObject;
+namespace Simulator {
+class cSPUIGlobalUICiv {
 public:
     virtual void AddRef();                      // +0x000
     virtual void Release();                     // +0x004
     virtual void Init(void* pArgs);             // +0x008
     virtual void Shutdown();                    // +0x00c tears the owned panels down
+    void SetVisibility(u8 visible);             // 0x00e01350
     uint8_t        mPad004[0x64];               // +0x004 .. +0x067
     cWindowListener mListener;                  // +0x068
 
-    class cWindowObject* FindWindowByID(uint32_t nWindowID);                 // 0x00e012b0
+    cWindowObject* FindWindowByID(uint32_t nWindowID);                 // 0x00e012b0
 };
+}  // namespace Simulator
 class cWindowObject {
 public:
     virtual void AddRef();                      // +0x000
@@ -759,36 +690,6 @@ public:
     virtual fRect* GetRect();                   // +0x038 the window's client rect
     uint8_t mPad004[0x78];                      // +0x004 .. +0x07b
     void    SetChildWindow(void* pIWindow);     // retail slot +0x0d8
-};
-class cPosseWindow : public cRefObject {
-public:
-    virtual void v08();                         // +0x008
-    virtual void v0c();                         // +0x00c
-    uint8_t mPad010[0x70];                      // +0x010 .. +0x07f
-    // retail slot map: +0x080 BindPosseBar, +0x094 SetMode, +0x0b8 SetText
-    bool BindPosseBar(const wchar_t* pBarName, float fFill);                 // +0x080
-    void DestroyPosseBar();                                                  // +0x088
-    void SetMode(int32_t nMode);                                             // +0x094
-    void SetText(const wchar_t* pText);                                      // +0x0b8
-
-    cPosseWindow* PosseCtor();                                               // 0x00e25710
-};
-class cAutoRef {
-public:
-    cRefObject* mpObject;                       // +0x00
-};
-class EventTree {
-public:
-    uint32_t mnAllocTag;                        // +0x00
-    void*    mpAnchorLeft;                      // +0x04 points at itself while the tree is empty
-    void*    mpAnchorRight;                     // +0x08
-    void*    mpRoot;                            // +0x0c
-    uint8_t  mbColor;                           // +0x10
-    uint8_t  mPad011[3];                        // +0x11 .. +0x13
-    uint32_t mnSize;                            // +0x14
-    uint32_t mPad018;                           // +0x18
-
-    void Destroy(void* pRoot);                                               // 0x00f240d0
 };
 class cEastlAllocator {
 public:
@@ -826,7 +727,7 @@ class cIWindow {
 public:
     virtual void v00();                         // +0x000
 };
-class cMinimapWindow : public cRefObject {
+class cSPUIMinimapWin : public cRefObject {
 public:
     cIWindow mWindowInterface;                  // +0x004 the interface handed to the parent window
     uint8_t  mPad008[0x33c];                    // +0x008 .. +0x343
@@ -836,7 +737,7 @@ public:
     void SetViewMode(int32_t nMode);                                         // 0x00e0ad00
     void Refresh();                                                          // 0x00e0e1a0
 
-    cMinimapWindow* MinimapCtor(int32_t nWidth, int32_t nHeight, const fVector2* pMin,
+    cSPUIMinimapWin* MinimapCtor(int32_t nWidth, int32_t nHeight, const fVector2* pMin,
                                 const fVector2* pMax, int32_t nA, int32_t nB); // 0x00e0fc90
 };
 class cSimSingleton {
@@ -861,32 +762,6 @@ public:
     uint8_t  mPad000[0x34];                     // +0x000 .. +0x033
     cLookAt  mLookAt;                           // +0x034
 };
-namespace Simulator {
-class cCityDisplayStrategy_s00ce_c6d0 {
-public:
-    virtual void v00();                         // +0x000
-    uint8_t   mPad004[0x60];                    // +0x004 .. +0x063
-    cAutoRef  mGlobalCivUI;                     // +0x064 the SPGlobalUI-CivUI window
-    cAutoRef  mSelectionPosse;                  // +0x068
-    cAutoRef  mPosses[4];                       // +0x06c .. +0x07b
-    EventTree mVehiclePosseMaps[4];             // +0x07c .. +0x0eb
-    uint32_t  mn0ec;                            // +0x0ec cleared by the constructor
-    cAutoRef  mMiniMapWin;                      // +0x0f0 the UI/CivMinimap window
-    uint32_t  mn0f4;                            // +0x0f4
-    uint32_t  mn0f8;                            // +0x0f8
-    uint32_t  mn0fc;                            // +0x0fc
-    uint32_t  mn100;                            // +0x100
-    uint32_t  mn104;                            // +0x104
-    uint32_t  mn108;                            // +0x108
-    void*     mpSelectionStreamers[5];          // +0x10c .. +0x11f
-
-    void FUN_00cec6d0();                                                // 0x00cec6d0
-    void DestroyAndRecreateCivUI(uint8_t bBuild);                       // 0x00cec7a0
-    void NoteVehicleAdded(void* pNoun);                                 // 0x00ceb430
-    void RebuildPosseBars();                                            // 0x00ce90c0
-    void RefreshCityObject(void* pNoun);                                // 0x00ce8de0
-};  // namespace Simulator
-}
 void __cdecl FUN_00ce8f70(void* pNoun, void* pMinimap);                         // 0x00ce8f70
 // ---- items of slice s00cec6d0 end
 
@@ -1517,6 +1392,91 @@ struct CityDisplayCommandCalls {
   virtual void Slot84(int, int);
 };
 
+// @ 0x00ce8d80
+void Simulator::cSelectionEffectStreamer::DestroyEffect()
+{
+    char* m = (char*)FUN_0067ddd0();
+    char* a = (char*)((void*(__thiscall*)(void*))(*(void***)m)[0x5c / 4])(m);
+    char* b = (char*)((void*(__thiscall*)(void*))(*(void***)a)[0x20 / 4])(a);
+    ((void(__thiscall*)(void*, void*))(*(void***)b)[0x1c / 4])(b, mpEffect);
+}
+
+// @ 0x00ce8db0
+void* Simulator::cCityDisplayStrategy::FindCivWindow()
+{
+    if (mpGlobalCivUI != 0) {
+        return mpGlobalCivUI->FindWindowByID(kCivWindowId);
+    }
+    return 0;
+}
+
+// @ 0x00ce8ee0
+void Simulator::cCityDisplayStrategy::SetVisibility(u8 visible)
+{
+    if (mpGlobalCivUI != 0) {
+        mpGlobalCivUI->SetVisibility(visible);
+    }
+    if (mpMiniMapWin != 0) {
+        cIWindow* inner = &mpMiniMapWin->mWindowInterface;
+        ((void(__thiscall*)(void*, int, u8))(*(void***)inner)[0x7c / 4])(inner, 1, visible);
+    }
+    cSPUIPosse** it = mPosses;
+    int n = 4;
+    do {
+        cSPUIPosse* slot = *it;
+        if (slot != 0) {
+            u32 cnt = (u32)slot->ItemCount();
+            if (cnt > 0 || !visible) {
+                ((void(__thiscall*)(void*, u8))(*(void***)slot)[0xc0 / 4])(slot, visible);
+            }
+        }
+        it++;
+        n--;
+    } while (n != 0);
+    ((void(__thiscall*)(void*, u8))FUN_00dd8da0)(FUN_00b3d3e0(), visible);
+    char* pp = (char*)FUN_00b3d400();
+    if (pp != 0) {
+        ((void(__thiscall*)(void*, u8))FUN_00e14c10)((void*)FUN_00b3d400(), visible);
+    }
+}
+
+// @ 0x00ce90a0
+void Simulator::cCityDisplayStrategy::AddNounToMinimap(void* obj)
+{
+    if (mpMiniMapWin != 0) {
+        FUN_00ce8f70(obj, mpMiniMapWin);
+    }
+}
+
+// @ 0x00ce9380
+void Simulator::cCityDisplayStrategy::AccumulatePosseArea(Vec4* out)
+{
+    int i;
+    u8 bFirst = 0;
+    for (i = 0; i < 4; i++) {
+        cSPUIPosse* p = mPosses[i];
+        if (p == 0 || p->mbFlag == 0) continue;
+        if (bFirst) {
+            Vec4 tmp;
+            Vec4* r = ((Vec4*(__thiscall*)(void*, Vec4*))
+                       (*(void**)(*(char**)p + 0x9c)))(p, &tmp);
+            if (r->x <= out->x) out->x = r->x;
+            if (r->y <= out->y) out->y = r->y;
+            if (out->z <= r->z) out->z = r->z;
+            if (out->w <= r->w) out->w = r->w;
+        } else {
+            Vec4 tmp;
+            Vec4* r = ((Vec4*(__thiscall*)(void*, Vec4*))
+                       (*(void**)(*(char**)p + 0x9c)))(p, &tmp);
+            out->x = r->x;
+            bFirst = 1;
+            out->y = r->y;
+            out->z = r->z;
+            out->w = r->w;
+        }
+    }
+}
+
 // @ 0x00ce8d00
 void __fastcall FUN_00ce8d00(void* self, void* /*edx*/, void* cmd, void* owner)
 {
@@ -1533,10 +1493,10 @@ void __fastcall FUN_00ce8d00(void* self, void* /*edx*/, void* cmd, void* owner)
 }
 
 // @ 0x00ce8de0
-void __fastcall FUN_00ce8de0(void* self, void* /*edx*/, char* city)
+void Simulator::cCityDisplayStrategy::RefreshCityObject(void* pCity)
 {
-  char* p = (char*)self;
-  void* win = *(void**)(p + 0xf0);
+  char* city = (char*)pCity;
+  void* win = mpMiniMapWin;
   if (win == 0) return;
 
   struct IconPos { float x, y, z; };
@@ -1561,7 +1521,7 @@ void __fastcall FUN_00ce8de0(void* self, void* /*edx*/, char* city)
   icon.pad1c = 0;
   icon.pad20 = 0;
 
-  ((void(__thiscall*)(void*, void*, int, int))FUN_00e0f9c0)(*(void**)(p + 0xf0), city, 1, 0);
+  ((void(__thiscall*)(void*, void*, int, int))FUN_00e0f9c0)(mpMiniMapWin, city, 1, 0);
   icon.flags = 1;
 
   char* comp = city + 0x120;
@@ -1584,7 +1544,7 @@ void __fastcall FUN_00ce8de0(void* self, void* /*edx*/, char* city)
       ((void(__thiscall*)(void*))(*(void***)oldRef)[4 / 4])(oldRef);
     }
   }
-  ((void(__thiscall*)(void*, void*, void*, int, int))FUN_00e10580)(*(void**)(p + 0xf0), city, &icon, 0, 0);
+  ((void(__thiscall*)(void*, void*, void*, int, int))FUN_00e10580)(mpMiniMapWin, city, &icon, 0, 0);
   void* r = icon.ref;
   if (r != 0) {
     ((void(__thiscall*)(void*))(*(void***)r)[4 / 4])(r);
@@ -1649,7 +1609,7 @@ void __cdecl FUN_00ce8f70(void* obj, void* win)
 }
 
 // @ 0x00ce90c0
-void CDS::GodModeUpdateReticles()
+void Simulator::cCityDisplayStrategy::GodModeUpdateReticles()
 {
     int counts[4];
     int smooth[4];
@@ -1733,7 +1693,7 @@ void CDS::GodModeUpdateReticles()
 }
 
 // @ 0x00ce9460
-void CDS::SetVehicleTask(cGameData* data, cGameData* vehicle)
+void Simulator::cCityDisplayStrategy::SetVehicleTask(cGameData* data, cGameData* vehicle)
 {
     CTaskSource* src = (CTaskSource*)((CIcon*)vehicle)->GetTaskSource();
     u32 taskID;
@@ -1761,7 +1721,7 @@ void CDS::SetVehicleTask(cGameData* data, cGameData* vehicle)
 }
 
 // @ 0x00ce9560
-void CDS::ResetPosses()
+void Simulator::cCityDisplayStrategy::ResetPosses()
 {
     int i;
     for (i = 0; i < 4; i++) {
@@ -1773,7 +1733,7 @@ void CDS::ResetPosses()
 }
 
 // @ 0x00ce9590
-void CDS::UpdateUI(int dummy)
+void Simulator::cCityDisplayStrategy::UpdateUI(int dummy)
 {
     (void)dummy;
     void* civUI = mpGlobalCivUI;
@@ -1817,7 +1777,7 @@ void CDS::UpdateUI(int dummy)
 }
 
 // @ 0x00ce96b0
-void CDS::SetReticlesVisible(u8 visible)
+void Simulator::cCityDisplayStrategy::SetReticlesVisible(u8 visible)
 {
     if (mpTargetingReticle != 0) {
         void* p = mpTargetingReticle;
@@ -1848,7 +1808,7 @@ void CDS::SetReticlesVisible(u8 visible)
     }
     int i;
     for (i = 0; i < 3; i++) {
-        void* snd = mAudioSounds[i];
+        void* snd = mpAudioSounds[i];
         void* sys = FUN_00a206f0();
         if (sys != 0) {
             ((void(__thiscall*)(void*, u32))(*(void**)(*(char**)sys + 0x38)))(sys, 0x347536b);
@@ -1860,7 +1820,7 @@ void CDS::SetReticlesVisible(u8 visible)
 }
 
 // @ 0x00ce97e0
-void CDS::ShutdownAll()
+void Simulator::cCityDisplayStrategy::ShutdownAll()
 {
     int i;
     ((CSPUILayout*)mpPosseIconLayout)->Shutdown(1);
@@ -1869,58 +1829,59 @@ void CDS::ShutdownAll()
         mpPosseIconLayout = 0;
         ((void(__thiscall*)(void*))(*(void**)(*(char**)layout + 8)))(layout);
     }
-    EffectHandle* e;
-    e = (EffectHandle*)mpSelEff0;
+    cSelectionEffectStreamer* e = mpSelectionStreamers[0];
     {
         void* mgr = FUN_0067ddd0();
         void* sub = ((void*(__thiscall*)(void*))(*(void**)(*(char**)mgr + 0x5c)))(mgr);
         void* sub2 = ((void*(__thiscall*)(void*))(*(void**)(*(char**)sub + 0x20)))(sub);
-        ((void(__thiscall*)(void*, void*))(*(void**)(*(char**)sub2 + 0x1c)))(sub2, e->mpField4);
+        ((void(__thiscall*)(void*, void*))(*(void**)(*(char**)sub2 + 0x1c)))(sub2, e->mpEffect);
     }
-    e = (EffectHandle*)mpSelEff1;
+    e = mpSelectionStreamers[1];
     {
         void* mgr = FUN_0067ddd0();
         void* sub = ((void*(__thiscall*)(void*))(*(void**)(*(char**)mgr + 0x5c)))(mgr);
         void* sub2 = ((void*(__thiscall*)(void*))(*(void**)(*(char**)sub + 0x20)))(sub);
-        ((void(__thiscall*)(void*, void*))(*(void**)(*(char**)sub2 + 0x1c)))(sub2, e->mpField4);
+        ((void(__thiscall*)(void*, void*))(*(void**)(*(char**)sub2 + 0x1c)))(sub2, e->mpEffect);
     }
-    e = (EffectHandle*)mpSelEff2;
+    e = mpSelectionStreamers[2];
     {
         void* mgr = FUN_0067ddd0();
         void* sub = ((void*(__thiscall*)(void*))(*(void**)(*(char**)mgr + 0x5c)))(mgr);
         void* sub2 = ((void*(__thiscall*)(void*))(*(void**)(*(char**)sub + 0x20)))(sub);
-        ((void(__thiscall*)(void*, void*))(*(void**)(*(char**)sub2 + 0x1c)))(sub2, e->mpField4);
+        ((void(__thiscall*)(void*, void*))(*(void**)(*(char**)sub2 + 0x1c)))(sub2, e->mpEffect);
     }
-    e = (EffectHandle*)mpSelEff3;
+    e = mpSelectionStreamers[3];
     {
         void* mgr = FUN_0067ddd0();
         void* sub = ((void*(__thiscall*)(void*))(*(void**)(*(char**)mgr + 0x5c)))(mgr);
         void* sub2 = ((void*(__thiscall*)(void*))(*(void**)(*(char**)sub + 0x20)))(sub);
-        ((void(__thiscall*)(void*, void*))(*(void**)(*(char**)sub2 + 0x1c)))(sub2, e->mpField4);
+        ((void(__thiscall*)(void*, void*))(*(void**)(*(char**)sub2 + 0x1c)))(sub2, e->mpEffect);
     }
-    e = (EffectHandle*)mpSelEff4;
+    e = mpSelectionStreamers[4];
     {
         void* mgr = FUN_0067ddd0();
         void* sub = ((void*(__thiscall*)(void*))(*(void**)(*(char**)mgr + 0x5c)))(mgr);
         void* sub2 = ((void*(__thiscall*)(void*))(*(void**)(*(char**)sub + 0x20)))(sub);
-        ((void(__thiscall*)(void*, void*))(*(void**)(*(char**)sub2 + 0x1c)))(sub2, e->mpField4);
+        ((void(__thiscall*)(void*, void*))(*(void**)(*(char**)sub2 + 0x1c)))(sub2, e->mpEffect);
     }
     SetReticlesVisible(1);
     for (i = 0; i < 3; i++) {
-        void* snd = mAudioSounds[i];
+        void* snd = mpAudioSounds[i];
         if (snd != 0) {
             void* sys = FUN_00a206f0();
             if (sys != 0) {
                 ((void(__thiscall*)(void*, void*))(*(void**)(*(char**)sys + 0x2c)))(sys, snd);
             }
-            mAudioSounds[i] = 0;
+            mpAudioSounds[i] = 0;
         }
     }
 }
 
 // @ 0x00ce9920
-int CDS::HandleMessage(int msgID, void* msg)
+int Simulator::cCityDisplayStrategy::HandleMessage(int msgID, void* msg)
 {
+    // `this` is the EA::Messaging::IHandler base, 0x38 into the strategy
+    cCityDisplayStrategy* self = (cCityDisplayStrategy*)((char*)this - 0x38);
     char* m = (char*)msg;
     void* key = *(void**)(m + 8);
     if (key == 0) return 1;
@@ -1928,14 +1889,14 @@ int CDS::HandleMessage(int msgID, void* msg)
     if (msgID == 0x3deb129) {
         u8 bDone = 0;
         int idx = 0;
-        char* anchor = (char*)this + 0x48;
+        VehiclePosseMap* map = self->mVehiclePosseMaps;
         do {
             if (bDone) return 1;
-            char* end = anchor;
-            char* node = *(char**)(end + 4);
-            while (node != end && !bDone) {
-                if (*(void**)(node + 0x14) == key) {
-                    MapValue* vel = *(MapValue**)(node + 0x10);
+            eastl::rbtree_node_base* end = &map->mAnchor;
+            VehiclePosseMap::Node* node = (VehiclePosseMap::Node*)end->mpNodeLeft;
+            while (node != (void*)end && !bDone) {
+                if (node->mValue.second == key) {
+                    MapValue* vel = (MapValue*)node->mValue.first;
                     u32 flags = *(u32*)(m + 0x10);
                     void** vt = (void**)vel->mSub34.mpVtbl;
                     u8 b = ((u8(__thiscall*)(void*))vt[0x50 / 4])(&vel->mSub34);
@@ -1950,27 +1911,27 @@ int CDS::HandleMessage(int msgID, void* msg)
                     cur = FUN_00b30d70();
                     ((void(__thiscall*)(void*))(*(void**)(*(char**)cur + 0xc8)))(cur);
                     if (b != 0) {
-                        FUN_00e05930(*(void**)((char*)this + 0x2c), -1);
+                        FUN_00e05930(self->mpGlobalCivUI, -1);
                     }
                     FUN_00cf74d0();
                 }
-                node = (char*)FUN_00921580(node);
+                node = (VehiclePosseMap::Node*)FUN_00921580(node);
             }
             idx++;
-            anchor += 0x1c;
+            map++;
         } while (idx < 4);
         return 1;
     }
     if (msgID == 0x3deb12a) {
         u8 bDone = 0;
         int idx = 0;
-        char* anchor = (char*)this + 0x48;
+        VehiclePosseMap* map = self->mVehiclePosseMaps;
         while (!bDone) {
-            char* end = anchor;
-            char* node = *(char**)(end + 4);
-            for (; node != end; node = (char*)FUN_00921580(node)) {
-                if (*(void**)(node + 0x14) == key) {
-                    MapValue* vel = *(MapValue**)(node + 0x10);
+            eastl::rbtree_node_base* end = &map->mAnchor;
+            VehiclePosseMap::Node* node = (VehiclePosseMap::Node*)end->mpNodeLeft;
+            for (; node != (void*)end; node = (VehiclePosseMap::Node*)FUN_00921580(node)) {
+                if (node->mValue.second == key) {
+                    MapValue* vel = (MapValue*)node->mValue.first;
                     bDone = 1;
                     void* cam = FUN_00b3d280();
                     FUN_00b10260(cam);
@@ -1983,13 +1944,13 @@ int CDS::HandleMessage(int msgID, void* msg)
                 }
             }
             idx++;
-            anchor += 0x1c;
+            map++;
             if (idx >= 4) return 1;
         }
         return 1;
     }
     if (msgID == 0x61ed580 && key != 0) {
-        cSPUIPosse** posses = (cSPUIPosse**)((char*)this + 0x34);
+        cSPUIPosse** posses = self->mPosses;
         int n = 4;
         do {
             cSPUIPosse* p = *posses;
@@ -2008,30 +1969,30 @@ int CDS::HandleMessage(int msgID, void* msg)
 }
 
 // @ 0x00ce9b70
-void CDS::SelectVehicle(void* vehicle, int flag, int param4)
+void Simulator::cCityDisplayStrategy::SelectVehicle(void* vehicle, int bSetEnabled, int bEnabled)
 {
     int i;
     for (i = 0; i < 4; i++) {
-        char* anchor = (char*)this + 0x80 + i * 0x1c;
+        eastl::rbtree_node_base* anchor = &mVehiclePosseMaps[i].mAnchor;
         RefPtr::AddRef(vehicle);
-        char* parent = *(char**)(anchor + 8);
-        char* best = anchor;
+        VehiclePosseMap::Node* parent = (VehiclePosseMap::Node*)anchor->mpNodeParent;
+        VehiclePosseMap::Node* best = (VehiclePosseMap::Node*)anchor;
         while (parent != 0) {
-            if (*(void**)(parent + 0x10) < vehicle) {
-                parent = *(char**)(parent + 4);
+            if (parent->mValue.first < vehicle) {
+                parent = (VehiclePosseMap::Node*)parent->mpNodeLeft;
             } else {
                 best = parent;
-                parent = *(char**)(parent);
+                parent = (VehiclePosseMap::Node*)parent->mpNodeRight;
             }
         }
-        char* found = (best != anchor && *(void**)(best + 0x10) <= vehicle) ? best : anchor;
+        VehiclePosseMap::Node* found = (best != (void*)anchor && best->mValue.first <= vehicle) ? best : (VehiclePosseMap::Node*)anchor;
         RefPtr::Release(vehicle);
-        if (found != anchor) {
-            void* key = *(void**)(found + 0x14);
+        if (found != (void*)anchor) {
+            void* key = found->mValue.second;
             void* item = ((CIcon*)mPosses[i])->FindItem(key);
             if (item != 0) {
-                if (flag != 0) {
-                    ((CIcon*)item)->SetEnabled((u8)param4);
+                if (bSetEnabled != 0) {
+                    ((CIcon*)item)->SetEnabled((u8)bEnabled);
                 }
                 SetVehicleTask((cGameData*)item, (cGameData*)vehicle);
                 FUN_00ce8d00(item, vehicle, 0);
@@ -2042,16 +2003,16 @@ void CDS::SelectVehicle(void* vehicle, int flag, int param4)
 }
 
 // @ 0x00ce9c30
-void CDS::RefreshVehicleIcons(cGameData* vehicle)
+void Simulator::cCityDisplayStrategy::RefreshVehicleIcons(cGameData* vehicle)
 {
     int idx = vehicle->mCivIndex;
     if (mPosses[idx] == 0) return;
-    char* anchor = (char*)this + idx * 0x1c + 0x80;
-    char* node = *(char**)(anchor + 4);
+    eastl::rbtree_node_base* anchor = &mVehiclePosseMaps[idx].mAnchor;
+    VehiclePosseMap::Node* node = (VehiclePosseMap::Node*)anchor->mpNodeLeft;
     cPlanetModel_s00ce_90c0* pm;
-    for (; node != anchor; node = (char*)FUN_00921580(node)) {
-        cGameData* other = *(cGameData**)(node + 0x10);
-        void* item = ((CIcon*)mPosses[idx])->FindItem(*(void**)(node + 0x14));
+    for (; node != (void*)anchor; node = (VehiclePosseMap::Node*)FUN_00921580(node)) {
+        cGameData* other = (cGameData*)node->mValue.first;
+        void* item = ((CIcon*)mPosses[idx])->FindItem(node->mValue.second);
         if (other == 0 || item == 0) continue;
         if (other->mContinent != vehicle->mContinent) continue;
         pm = (cPlanetModel_s00ce_90c0*)FUN_00b3d350();
@@ -2068,7 +2029,7 @@ void CDS::RefreshVehicleIcons(cGameData* vehicle)
 }
 
 // @ 0x00ce9d30
-void CDS::UpdateVehicleContinent(cGameData* vehicle)
+void Simulator::cCityDisplayStrategy::UpdateVehicleContinent(cGameData* vehicle)
 {
     cPlanetModel_s00ce_90c0* pm = (cPlanetModel_s00ce_90c0*)FUN_00b3d350();
     if (pm == 0) return;
@@ -2079,11 +2040,11 @@ void CDS::UpdateVehicleContinent(cGameData* vehicle)
     for (idx = 0; idx < 4; idx++) {
         cSPUIPosse* posse = mPosses[idx];
         if (posse == 0) continue;
-        char* anchor = (char*)this + 0x80 + idx * 0x1c;
-        char* node = *(char**)(anchor + 4);
-        for (; node != anchor; node = (char*)FUN_00921580(node)) {
-            cGameData* other = *(cGameData**)(node + 0x10);
-            void* item = ((CIcon*)posse)->FindItem(*(void**)(node + 0x14));
+        eastl::rbtree_node_base* anchor = &mVehiclePosseMaps[idx].mAnchor;
+        VehiclePosseMap::Node* node = (VehiclePosseMap::Node*)anchor->mpNodeLeft;
+        for (; node != (void*)anchor; node = (VehiclePosseMap::Node*)FUN_00921580(node)) {
+            cGameData* other = (cGameData*)node->mValue.first;
+            void* item = ((CIcon*)posse)->FindItem(node->mValue.second);
             if (other == 0 || item == 0) continue;
             u32 u = other->mContinent;
             if (u != 2) {
@@ -2100,9 +2061,9 @@ void CDS::UpdateVehicleContinent(cGameData* vehicle)
 }
 
 // @ 0x00ce9e20
-void CDS::BuildEffectDesc(int type, int variant)
+void Simulator::cSelectionEffectStreamer::BuildEffectDesc(int type, int variant)
 {
-    EffectTarget* self = (EffectTarget*)this;
+    cSelectionEffectStreamer* self = this;
     void* mgr = FUN_0067ddd0();
     void* sub = ((void*(__thiscall*)(void*))(*(void**)(*(char**)mgr + 0x5c)))(mgr);
     void* fx = ((void*(__thiscall*)(void*))(*(void**)(*(char**)sub + 0x20)))(sub);
@@ -2124,19 +2085,19 @@ void CDS::BuildEffectDesc(int type, int variant)
     desc.mField4 = 0;
     desc.mbFlagC = 0;
     desc.mbFlagE = 3;
-    ((void(__thiscall*)(void*, EffectTarget*, EffectDesc*, void*))
-     (*(void**)(*(char**)fx + 0x18)))(fx, self, &desc, &self->mField4);
+    ((void(__thiscall*)(void*, cSelectionEffectStreamer*, EffectDesc*, void*))
+     (*(void**)(*(char**)fx + 0x18)))(fx, self, &desc, &self->mpEffect);
     ((void(__thiscall*)(void*, void*, u8))
-     (*(void**)(*(char**)fx + 0x10)))(fx, &self->mField8, desc.mbField8);
+     (*(void**)(*(char**)fx + 0x10)))(fx, &self->mbEffectFlag, desc.mbField8);
     desc.mField14 = 0;
     desc.mField18 = 0;
     desc.mField1c = 0;
     void* c = FUN_00ca10a0();
     float fArg = (type == 1) ? 0.5f : 1.0f;
     ((void(__thiscall*)(void*, void*, void*, float))
-     (*(void**)(*(char**)fx + 0x20)))(fx, &self->mField4, c, fArg);
+     (*(void**)(*(char**)fx + 0x20)))(fx, &self->mpEffect, c, fArg);
     ((void(__thiscall*)(void*, void*, int))
-     (*(void**)(*(char**)fx + 0x24)))(fx, &self->mField4, 1);
+     (*(void**)(*(char**)fx + 0x24)))(fx, &self->mpEffect, 1);
 
     float f = (type == 1) ? 0.5f : 1.0f;
     float fv = (f >= 0.0f) ? f : 0.0f;
@@ -2169,9 +2130,8 @@ void* __fastcall FUN_00cea030(void* unused1, void* unused2, void** src)
 }
 
 // @ 0x00cea090
-void CDS_s00ce_a090::Init()
+void Simulator::cCityDisplayStrategy::Init()
 {
-    char* self = (char*)this;
     void* obj = FUN_00f473a0(0x18, "Simulator/PosseItemCivIcons", 0, 0, 0, 0);
     void* pNew;
     if (obj != 0) {
@@ -2179,33 +2139,31 @@ void CDS_s00ce_a090::Init()
     } else {
         pNew = 0;
     }
-    void* old = *(void**)(self + 0xec);
+    cSPUILayout* old = mpPosseIconLayout;
     if (pNew != old) {
         if (pNew != 0) {
             typedef void(__thiscall* AddR)(void*);
             ((AddR)(*(void**)(*(char**)pNew + 4)))(pNew);
         }
-        *(void**)(self + 0xec) = pNew;
+        mpPosseIconLayout = (cSPUILayout*)pNew;
         if (old != 0) {
             typedef void(__thiscall* Rel)(void*);
             ((Rel)(*(void**)(*(char**)old + 8)))(old);
         }
     }
 
-    void* layout = *(void**)(self + 0xec);
-    char ok = ((LayoutObj*)layout)->InitLayout((const void*)g_1477e3c, 0x40464100, 1, 0x5b598fa);
+    bool ok = mpPosseIconLayout->Init(g_1477e3c, 0x40464100, true, 0x5b598fa);
     if (ok) {
-        void* l2 = *(void**)(self + 0xec);
-        ((LayoutObj*)l2)->SetVis(0);
+        mpPosseIconLayout->SetVisibility(false);
     }
 
-    ((SelEffObj*)*(void**)(self + 0x10c))->Set(0, 0);
-    ((SelEffObj*)*(void**)(self + 0x110))->Set(1, 0);
-    ((SelEffObj*)*(void**)(self + 0x114))->Set(2, 0);
-    ((SelEffObj*)*(void**)(self + 0x118))->Set(0, 1);
-    ((SelEffObj*)*(void**)(self + 0x11c))->Set(1, 1);
+    mpSelectionStreamers[0]->BuildEffectDesc(0, 0);
+    mpSelectionStreamers[1]->BuildEffectDesc(1, 0);
+    mpSelectionStreamers[2]->BuildEffectDesc(2, 0);
+    mpSelectionStreamers[3]->BuildEffectDesc(0, 1);
+    mpSelectionStreamers[4]->BuildEffectDesc(1, 1);
 
-    char* arr = self + 0x100;
+    void** arr = mpAudioSounds;
     int n = 3;
     do {
         void* sys = FUN_00a206f0();
@@ -2216,69 +2174,65 @@ void CDS_s00ce_a090::Init()
         } else {
             r = 0;
         }
-        *(void**)arr = r;
-        arr += 4;
+        *arr = r;
+        arr += 1;
     } while (--n);
 }
 
 // @ 0x00cea1a0
-void CDS_s00ce_a090::Update()
+void Simulator::cCityDisplayStrategy::Update()
 {
-    char* self = (char*)this;
     char* st = (char*)FUN_00cf74f0(FUN_00cf74c0());
     int idx = *(int*)(st + 0x140);
     if (idx == -1) return;
 
-    char* reticle = self + 0xf4;
     void* fx;
-    if (*(void**)(self + 0xf4) == 0) {
+    if (mpTargetingReticle == 0) {
         fx = FUN_0067ddd0();
-        void* cur = *(void**)reticle;
+        void* cur = mpTargetingReticle;
         if (cur != 0) {
-            *(void**)reticle = 0;
+            mpTargetingReticle = 0;
             typedef void(__thiscall* Rel)(void*);
             ((Rel)(*(void**)(*(char**)cur + 4)))(cur);
         }
         typedef char(__thiscall* Mk)(void*, int, int, void*);
-        char ok = ((Mk)(*(void**)(*(char**)fx + 0x2c)))(fx, *(int*)(idx * 4 + 0x1477f40), 0, reticle);
+        char ok = ((Mk)(*(void**)(*(char**)fx + 0x2c)))(fx, *(int*)(idx * 4 + 0x1477f40), 0, &mpTargetingReticle);
         if (ok) {
-            void* e = *(void**)reticle;
+            void* e = mpTargetingReticle;
             typedef void(__thiscall* P)(void*, int);
             ((P)(*(void**)(*(char**)e + 8)))(e, 0);
         }
     }
 
-    char* reticle2 = self + 0xfc;
-    if (*(void**)(self + 0xfc) == 0) {
+    if (mpExtraReticle == 0) {
         fx = FUN_0067ddd0();
-        void* cur = *(void**)reticle2;
+        void* cur = mpExtraReticle;
         if (cur != 0) {
-            *(void**)reticle2 = 0;
+            mpExtraReticle = 0;
             typedef void(__thiscall* Rel)(void*);
             ((Rel)(*(void**)(*(char**)cur + 4)))(cur);
         }
         typedef char(__thiscall* Mk)(void*, int, int, void*);
-        char ok = ((Mk)(*(void**)(*(char**)fx + 0x2c)))(fx, 0x78beeec5, 0, reticle2);
+        char ok = ((Mk)(*(void**)(*(char**)fx + 0x2c)))(fx, 0x78beeec5, 0, &mpExtraReticle);
         if (ok) {
-            void* e = *(void**)reticle2;
+            void* e = mpExtraReticle;
             typedef void(__thiscall* P)(void*, int);
             ((P)(*(void**)(*(char**)e + 8)))(e, 0);
         }
     }
 
     if (*(int*)(idx * 4 + 0x1477f10) != 0) {
-        char* r3 = self + 0xf8;
         fx = FUN_0067ddd0();
-        void* cur = *(void**)r3;
+        void* cur = mpErrorReticle;
         if (cur != 0) {
-            *(void**)r3 = 0;
+            mpErrorReticle = 0;
             typedef void(__thiscall* Rel)(void*);
             ((Rel)(*(void**)(*(char**)cur + 4)))(cur);
         }
         typedef char(__thiscall* Mk)(void*, int, int, void*);
-        char ok = ((Mk)(*(void**)(*(char**)fx + 0x2c)))(fx, *(int*)(idx * 4 + 0x1477f40), 0, r3);
+        char ok = ((Mk)(*(void**)(*(char**)fx + 0x2c)))(fx, *(int*)(idx * 4 + 0x1477f40), 0, &mpErrorReticle);
         if (ok) {
-            void* e = *(void**)r3;
+            void* e = mpErrorReticle;
             typedef void(__thiscall* P)(void*, int);
             ((P)(*(void**)(*(char**)e + 8)))(e, 0);
         }
@@ -2342,7 +2296,7 @@ void __cdecl FUN_00bda200_00cea6f0(Vec3_00cea6f0* out, int idx, void* a); // 0x0
 void __cdecl Matrix3FromQuaternion_00cea6f0(Mat3_00cea6f0* out, const Quat_00cea6f0& q); // 0x0059c190
 
 // @ 0x00cea6f0
-void CDS_s00ce_a090::Update2(void* a)
+void Simulator::cCityDisplayStrategy::Update2(void* a)
 {
     State_00cea6f0* st = ((CivMode_00cea6f0*)FUN_00cf74c0())->GetState();
     int idx = st->mModeIdx;
@@ -2366,14 +2320,13 @@ void CDS_s00ce_a090::Update2(void* a)
 }
 
 // @ 0x00cea970
-void CDS_s00ce_a090::Refresh()
+void Simulator::cCityDisplayStrategy::Refresh()
 {
-    char* self = (char*)this;
     void* cam = FUN_00b3d280();
     if (cam != 0) {
-        void* minimap = *(void**)self ? 0 : *(void**)(self + 0xf0);
+        void* minimap = mpVtbl ? 0 : mpMiniMapWin;
         (void)minimap;
-        if (*(void**)(self + 0xf0) != 0) {
+        if (mpMiniMapWin != 0) {
             char tmp[0x10];
             typedef void* (__thiscall* M)(void*, void*);
             char* r = (char*)((M)0xb13900)(cam, tmp);
@@ -2385,41 +2338,40 @@ void CDS_s00ce_a090::Refresh()
     void* nm = FUN_00b3d300();
     void* civ = FUN_00b25fb0(nm);
     Update();
-    if (*(int*)(self + 0x64) != 0 && civ != 0) {
+    if (mpGlobalCivUI != 0 && civ != 0) {
         float f = *(float*)((char*)civ + 0x98);
         int n = (int)f;
         float fn = (float)n;
         if (f < fn) n -= 1;
-        void* v = *(void**)(self + 0x64);
+        void* v = mpGlobalCivUI;
         void* ms = FUN_00cf74c0();
         float r = ((float(__thiscall*)(void*, int))0xcf8e20)(ms, n);
         typedef void(__thiscall* S)(void*, float);
         ((S)0xe04540)(v, r);
     }
-    void* posses = self + 0x6c;
+    cSPUIPosse** posses = mPosses;
     int n = 4;
     do {
-        if (*(void**)posses != 0) {
-            void* item = FUN_00e24c90(*(void**)posses, 0);
+        if (*posses != 0) {
+            void* item = FUN_00e24c90(*posses, 0);
             (void)item;
         }
-        posses = (char*)posses + 4;
+        posses++;
     } while (--n);
 }
 
 // @ 0x00ceaac0
-void* CDS_s00ce_a090::RemoveVehicle(void* out, void* node)
+void* Simulator::VehiclePosseMap::RemoveVehicle(void* out, Node* node)
 {
-    char* self = (char*)this;
-    (*(int*)(self + 0x14)) -= 1;
+    mnSize -= 1;
     void* volatile next = FUN_00921580(node);
-    FUN_00921880(node, self + 4);
-    void* p0 = *(void**)((char*)node + 0x14);
+    FUN_00921880(node, &mAnchor);
+    void* p0 = node->mValue.second;
     if (p0 != 0) {
         typedef void(__thiscall* Rel)(void*);
         ((Rel)(*(void**)(*(char**)p0 + 4)))(p0);
     }
-    void* p1 = *(void**)((char*)node + 0x10);
+    void* p1 = node->mValue.first;
     if (p1 != 0) {
         typedef void(__thiscall* Rel)(void*);
         ((Rel)(*(void**)(*(char**)p1 + 4)))(p1);
@@ -2431,11 +2383,11 @@ void* CDS_s00ce_a090::RemoveVehicle(void* out, void* node)
 }
 
 // @ 0x00ceab20
-int CDS_s00ce_a090::EraseKey(void* key)
+int Simulator::VehiclePosseMap::EraseKey(void* key)
 {
-    ((RBTH*)this)->Fn(&key, key);
-    if (key != (char*)this + 4) {
-        char* n = (char*)key;
+    Find(&key, key);
+    if (key != &mAnchor) {
+        Node* n = (Node*)key;
         RemoveVehicle(&key, n);
         return 1;
     }
@@ -2443,165 +2395,158 @@ int CDS_s00ce_a090::EraseKey(void* key)
 }
 
 // @ 0x00ceac50
-void CDS_s00ce_a090::Destruct()
+void Simulator::cCityDisplayStrategy::Destruct()
 {
-    char* self = (char*)this;
-    *(void**)(self) = (void*)g_1477fa8;
-    *(void**)(self + 0x38) = (void*)g_1477fa0;
+    mpVtbl = (void*)g_1477fa8;
+    mpIHandlerVtbl = (void*)g_1477fa0;
     _ReadWriteBarrier();
 
-    if (*(void**)(self + 0x4c) != 0) {
-        void* h = *(void**)(self + 0x4c);
-        void* a1 = *(void**)(self + 0x5c);
-        void* a2 = *(void**)(self + 0x58);
-        void* a3 = *(void**)(self + 0x54);
-        void* a4 = *(void**)(self + 0x50);
-        *(void**)(self + 0x4c) = 0;
+    if (mAutoHandler.mpServer != 0) {
+        EA::Messaging::Server* h = mAutoHandler.mpServer;
+        int a1 = mAutoHandler.mnPriority;
+        unsigned int a2 = mAutoHandler.mnIdArrayCount;
+        unsigned int* a3 = mAutoHandler.mpIdArray;
+        EA::Messaging::IHandler* a4 = mAutoHandler.mpHandler;
+        mAutoHandler.mpServer = 0;
         RemoveHandler(h, a4, a3, a2, a1);
     }
 
-    if (*(void**)(self + 0x64) != 0) {
-        void* p = *(void**)(self + 0x64);
-        typedef void(__thiscall* M)(void*);
-        ((M)(*(void**)(*(char**)p + 0xc)))(p);
-        p = *(void**)(self + 0x64);
+    if (mpGlobalCivUI != 0) {
+        mpGlobalCivUI->Shutdown();
+        cSPUIGlobalUICiv* p = mpGlobalCivUI;
         if (p != 0) {
             char* sub = (char*)p + 0x68;
-            *(void**)(self + 0x64) = 0;
+            mpGlobalCivUI = 0;
             typedef void(__thiscall* M2)(void*);
             ((M2)(*(void**)(*(char**)sub + 8)))(sub);
         }
     }
 
-    char* posses = self + 0x6c;
-    char* maps = self + 0x80;
+    cSPUIPosse** posses = mPosses;
+    char* maps = (char*)mVehiclePosseMaps + 4;
     int n = 4;
     do {
-        if (*(void**)posses != 0) {
-            void* p = *(void**)posses;
+        if (*posses != 0) {
+            void* p = *posses;
             typedef void(__thiscall* M)(void*);
             ((M)(*(void**)(*(char**)p + 0x88)))(p);
-            p = *(void**)posses;
+            p = *posses;
             if (p != 0) {
-                *(void**)posses = 0;
+                *posses = 0;
                 typedef void(__thiscall* Rel)(void*);
                 ((Rel)(*(void**)(*(char**)p + 4)))(p);
             }
         }
-        ((void(__thiscall*)(void*, int*))FUN_00f240d0)(maps - 4, *(int**)(maps + 8));
+        ((VehiclePosseMap*)(maps - 4))->Destroy(*(void**)(maps + 8));
         *(void**)(maps) = maps;
         *(void**)(maps + 4) = maps;
         *(int*)(maps + 8) = 0;
         *(uint8_t*)(maps + 0xc) = 0;
         *(int*)(maps + 0x10) = 0;
-        posses += 4;
+        posses++;
         maps += 0x1c;
     } while (--n);
 
-    if (*(void**)g_169ba4c == self) *(void**)g_169ba4c = 0;
+    if (*(void**)g_169ba4c == this) *(void**)g_169ba4c = 0;
 
-    if (*(void**)(self + 0x10c) != 0) {
-        void* p = *(void**)(self + 0x10c);
+    if (mpSelectionStreamers[0] != 0) {
+        void* p = mpSelectionStreamers[0];
         typedef void(__thiscall* M)(void*, int);
         ((M)(*(void**)(*(char**)p + 4)))(p, 1);
     }
-    if (*(void**)(self + 0x110) != 0) {
-        void* p = *(void**)(self + 0x110);
+    if (mpSelectionStreamers[1] != 0) {
+        void* p = mpSelectionStreamers[1];
         typedef void(__thiscall* M)(void*, int);
         ((M)(*(void**)(*(char**)p + 4)))(p, 1);
     }
-    if (*(void**)(self + 0x114) != 0) {
-        void* p = *(void**)(self + 0x114);
+    if (mpSelectionStreamers[2] != 0) {
+        void* p = mpSelectionStreamers[2];
         typedef void(__thiscall* M)(void*, int);
         ((M)(*(void**)(*(char**)p + 4)))(p, 1);
     }
-    if (*(void**)(self + 0x118) != 0) {
-        void* p = *(void**)(self + 0x118);
+    if (mpSelectionStreamers[3] != 0) {
+        void* p = mpSelectionStreamers[3];
         typedef void(__thiscall* M)(void*, int);
         ((M)(*(void**)(*(char**)p + 4)))(p, 1);
     }
-    if (*(void**)(self + 0x11c) != 0) {
-        void* p = *(void**)(self + 0x11c);
+    if (mpSelectionStreamers[4] != 0) {
+        void* p = mpSelectionStreamers[4];
         typedef void(__thiscall* M)(void*, int);
         ((M)(*(void**)(*(char**)p + 4)))(p, 1);
     }
-    if (*(void**)(self + 0xfc) != 0) {
-        void* p = *(void**)(self + 0xfc);
+    if (mpExtraReticle != 0) {
+        void* p = mpExtraReticle;
         typedef void(__thiscall* M)(void*);
         ((M)(*(void**)(*(char**)p + 4)))(p);
     }
-    if (*(void**)(self + 0xf8) != 0) {
-        void* p = *(void**)(self + 0xf8);
+    if (mpErrorReticle != 0) {
+        void* p = mpErrorReticle;
         typedef void(__thiscall* M)(void*);
         ((M)(*(void**)(*(char**)p + 4)))(p);
     }
-    if (*(void**)(self + 0xf4) != 0) {
-        void* p = *(void**)(self + 0xf4);
+    if (mpTargetingReticle != 0) {
+        void* p = mpTargetingReticle;
         typedef void(__thiscall* M)(void*);
         ((M)(*(void**)(*(char**)p + 4)))(p);
     }
-    if (*(void**)(self + 0xf0) != 0) {
-        void* p = *(void**)(self + 0xf0);
+    if (mpMiniMapWin != 0) {
+        void* p = mpMiniMapWin;
         typedef void(__thiscall* M)(void*);
         ((M)(*(void**)(*(char**)p + 4)))(p);
     }
-    if (*(void**)(self + 0xec) != 0) {
-        void* p = *(void**)(self + 0xec);
+    if (mpPosseIconLayout != 0) {
+        void* p = mpPosseIconLayout;
         typedef void(__thiscall* M)(void*);
         ((M)(*(void**)(*(char**)p + 8)))(p);
     }
 
+    VehiclePosseMap* e = mVehiclePosseMaps + 4;
     int k = 3;
-    char* e = self + 0xec;
     do {
-        e -= 0x1c;
-        ((void(__thiscall*)(void*, int*))FUN_00f240d0)(e, *(int**)(e + 0xc));
+        e--;
+        e->Destroy(e->mAnchor.mpNodeParent);
     } while (--k >= 0);
 
-    char* v = self + 0x7c;
+    cSPUIPosse** v = mPosses + 4;
     int m = 3;
     do {
-        v -= 4;
-        if (*(void**)v != 0) {
-            void* p = *(void**)v;
+        v--;
+        if (*v != 0) {
+            void* p = *v;
             typedef void(__thiscall* Rel)(void*);
             ((Rel)(*(void**)(*(char**)p + 4)))(p);
         }
     } while (--m >= 0);
 
-    if (*(void**)(self + 0x64) != 0) {
-        void* p = *(void**)(self + 0x64);
-        char* sub = (char*)p + 0x68;
-        typedef void(__thiscall* M)(void*);
-        ((M)(*(void**)(*(char**)sub + 8)))(sub);
+    if (mpGlobalCivUI != 0) {
+        mpGlobalCivUI->mListener.Release();
     }
 
-    if (*(void**)(self + 0x4c) != 0) {
-        void* h = *(void**)(self + 0x4c);
-        void* a1 = *(void**)(self + 0x5c);
-        void* a2 = *(void**)(self + 0x58);
-        void* a3 = *(void**)(self + 0x54);
-        void* a4 = *(void**)(self + 0x50);
-        *(void**)(self + 0x4c) = 0;
+    if (mAutoHandler.mpServer != 0) {
+        EA::Messaging::Server* h = mAutoHandler.mpServer;
+        int a1 = mAutoHandler.mnPriority;
+        unsigned int a2 = mAutoHandler.mnIdArrayCount;
+        unsigned int* a3 = mAutoHandler.mpIdArray;
+        EA::Messaging::IHandler* a4 = mAutoHandler.mpHandler;
+        mAutoHandler.mpServer = 0;
         RemoveHandler(h, a4, a3, a2, a1);
     }
 
-    *(void**)(self + 0x38) = (void*)g_13eb394;
-    ((void(__thiscall*)(void*))FUN_00af1430)(self);
+    mpIHandlerVtbl = (void*)g_13eb394;
+    cDisplayStrategy::Dtor();
 }
 
 // @ 0x00ceae70
-void CDS_s00ce_a090::Assign(void* other)
+void Simulator::cCityDisplayStrategy::Assign(void* other)
 {
     (void)other;
     void* gm = (void*)0x1654c04;
     if (((void* (*)())0xb5b800)() != gm) return;
-    char* self = (char*)this;
     char* o = (char*)other;
     typedef char(__thiscall* IsX)(void*);
     char al = ((IsX)(*(void**)(*(char**)(o + 0x34) + 0x58)))(o + 0x34);
     int idx = *(int*)(o + 0xb20);
-    if (*(void**)(self + idx * 4 + 0x6c) == 0) return;
+    if (mPosses[idx] == 0) return;
     if (!al) return;
     (void)idx;
 }
@@ -2673,95 +2618,93 @@ void FixedVec_00ceaf70::DoInsertValue(Elem_00ceaf70* position, const Elem_00ceaf
 }
 
 // @ 0x00ceb090
-void* CDS_s00ce_a090::ctor(void* a)
+void* Simulator::cCityDisplayStrategy::ctor(Simulator::cCivModeStrategy* a)
 {
-    char* self = (char*)this;
-    ((TimerOwnerObj*)self)->Ctor();
-    *(volatile int*)(self + 0x38) = 0x13eb394;
-    *(int*)(self) = 0x1477fa8;
-    *(int*)(self + 0x38) = 0x1477fa0;
-    *(char*)(self + 0x3c) = 0;
-    *(int*)(self + 0x40) = 0;
-    *(int*)(self + 0x44) = 0;
-    *(int*)(self + 0x48) = -1;
-    *(int*)(self + 0x4c) = 0;
-    *(int*)(self + 0x50) = 0;
-    *(int*)(self + 0x54) = 0;
-    *(int*)(self + 0x58) = 0;
-    *(int*)(self + 0x5c) = 0;
-    *(void**)(self + 0x60) = a;
-    *(int*)(self + 0x64) = 0;
-    *(int*)(self + 0x68) = 0;
-    *(int*)(self + 0x6c) = 0;
-    *(int*)(self + 0x70) = 0;
-    *(int*)(self + 0x74) = 0;
-    *(int*)(self + 0x78) = 0;
+    cDisplayStrategy::Ctor();
+    mpIHandlerVtbl = (void*)g_13eb394;
+    mpVtbl = (void*)g_1477fa8;
+    mpIHandlerVtbl = (void*)g_1477fa0;
+    mbGodModeActive = 0;
+    mGodModeVehiclePurpose = 0;
+    mGodModeVehicleLocomotion = 0;
+    mGodModeCiv = (unsigned int)-1;
+    mAutoHandler.mpServer = 0;
+    mAutoHandler.mpHandler = 0;
+    mAutoHandler.mpIdArray = 0;
+    mAutoHandler.mnIdArrayCount = 0;
+    mAutoHandler.mnPriority = 0;
+    mpMode = a;
+    mpGlobalCivUI = 0;
+    mDebugAIPage = 0;
+    mPosses[0] = 0;
+    mPosses[1] = 0;
+    mPosses[2] = 0;
+    mPosses[3] = 0;
 
-    char* m = self + 0x80;
+    VehiclePosseMap* pMap = mVehiclePosseMaps;
     int n = 3;
     do {
-        *(int*)(m + 0xc) = 0;
-        *(void**)(m) = m;
-        *(void**)(m + 4) = m;
-        *(int*)(m + 8) = 0;
-        *(char*)(m + 0xc) = 0;
-        *(int*)(m + 0x10) = 0;
-        m += 0x1c;
+        *(int*)&pMap->mAnchor.mColor = 0;
+        pMap->mAnchor.mpNodeRight = &pMap->mAnchor;
+        pMap->mAnchor.mpNodeLeft = &pMap->mAnchor;
+        pMap->mAnchor.mpNodeParent = 0;
+        pMap->mAnchor.mColor = 0;
+        pMap->mnSize = 0;
+        pMap++;
     } while (--n >= 0);
 
-    *(int*)(self + 0xec) = 0;
-    *(int*)(self + 0xf0) = 0;
-    *(int*)(self + 0xf4) = 0;
-    *(int*)(self + 0xf8) = 0;
-    *(int*)(self + 0xfc) = 0;
-    *(int*)(self + 0x10c) = 0;
-    *(int*)(self + 0x110) = 0;
-    *(int*)(self + 0x118) = 0;
-    *(int*)(self + 0x11c) = 0;
+    mpPosseIconLayout = 0;
+    mpMiniMapWin = 0;
+    mpTargetingReticle = 0;
+    mpErrorReticle = 0;
+    mpExtraReticle = 0;
+    mpSelectionStreamers[0] = 0;
+    mpSelectionStreamers[1] = 0;
+    mpSelectionStreamers[3] = 0;
+    mpSelectionStreamers[4] = 0;
 
     void* ms = FUN_0067dcc0();
-    void* handler = self + 0x38;
-    *(void**)(self + 0x4c) = ms;
-    *(void**)(self + 0x50) = handler;
-    *(int*)(self + 0x54) = 0x1477fb0;
-    *(int*)(self + 0x58) = 3;
-    *(int*)(self + 0x5c) = 0;
+    EA::Messaging::IHandler* handler = (EA::Messaging::IHandler*)&mpIHandlerVtbl;
+    mAutoHandler.mpServer = (EA::Messaging::Server*)ms;
+    mAutoHandler.mpHandler = handler;
+    mAutoHandler.mpIdArray = g_1477fb0;
+    mAutoHandler.mnIdArrayCount = 3;
+    mAutoHandler.mnPriority = 0;
     if (ms != 0 && handler != 0) {
         int off = 0;
         do {
-            void* id = *(void**)(off + 0x1477fb0);
-            void* h2 = self + 0x38;
-            typedef void(__thiscall* Sub)(void*, void*, void*);
-            ((Sub)(*(void**)(*(char**)ms + 0x24)))(ms, h2, id);
+            unsigned int id = *(unsigned int*)((char*)g_1477fb0 + off);
+            typedef void(__thiscall* Sub)(void*, void*, unsigned int);
+            ((Sub)(*(void**)(*(char**)ms + 0x24)))(ms, handler, id);
             off += 4;
         } while (off < 0xc);
     }
 
-    float c = *(float*)0x146138c;
+    float c = g_146138c;
     void* el = FUN_00b3d3e0();
-    *(void**)0x169ba4c = self;
+    *(void**)g_169ba4c = this;
     ((EventLogObj*)el)->Apply(0.0f, c);
 
-    void* o0 = FUN_00f473a0(0x18, "Simulator/cSelectionEffectStreamer", 0, 0, 0, 0);
-    if (o0 != 0) *(int*)((char*)o0) = 0x1477e30;
-    *(void**)(self + 0x10c) = o0;
-    void* o1 = FUN_00f473a0(0x18, "Simulator/cSelectionEffectStreamer", 0, 0, 0, 0);
-    if (o1 != 0) *(int*)((char*)o1) = 0x1477e30;
-    *(void**)(self + 0x110) = o1;
-    void* o2 = FUN_00f473a0(0x18, "Simulator/cSelectionEffectStreamer", 0, 0, 0, 0);
-    if (o2 != 0) *(int*)((char*)o2) = 0x1477e30;
-    *(void**)(self + 0x114) = o2;
-    void* o3 = FUN_00f473a0(0x18, "Simulator/cSelectionEffectStreamer", 0, 0, 0, 0);
-    if (o3 != 0) *(int*)((char*)o3) = 0x1477e30;
-    *(void**)(self + 0x118) = o3;
-    void* o4 = FUN_00f473a0(0x18, "Simulator/cSelectionEffectStreamer", 0, 0, 0, 0);
-    if (o4 != 0) *(int*)((char*)o4) = 0x1477e30;
-    *(void**)(self + 0x11c) = o4;
+    cSelectionEffectStreamer* o0 = AllocSelectionEffectStreamer_00f473a0(0x18, "Simulator/cSelectionEffectStreamer", 0, 0, 0, 0);
+    if (o0 != 0) o0->mpVtbl = (void*)g_1477e30;
+    mpSelectionStreamers[0] = o0;
+    cSelectionEffectStreamer* o1 = AllocSelectionEffectStreamer_00f473a0(0x18, "Simulator/cSelectionEffectStreamer", 0, 0, 0, 0);
+    if (o1 != 0) o1->mpVtbl = (void*)g_1477e30;
+    mpSelectionStreamers[1] = o1;
+    cSelectionEffectStreamer* o2 = AllocSelectionEffectStreamer_00f473a0(0x18, "Simulator/cSelectionEffectStreamer", 0, 0, 0, 0);
+    if (o2 != 0) o2->mpVtbl = (void*)g_1477e30;
+    mpSelectionStreamers[2] = o2;
+    cSelectionEffectStreamer* o3 = AllocSelectionEffectStreamer_00f473a0(0x18, "Simulator/cSelectionEffectStreamer", 0, 0, 0, 0);
+    if (o3 != 0) o3->mpVtbl = (void*)g_1477e30;
+    mpSelectionStreamers[3] = o3;
+    cSelectionEffectStreamer* o4 = AllocSelectionEffectStreamer_00f473a0(0x18, "Simulator/cSelectionEffectStreamer", 0, 0, 0, 0);
+    if (o4 != 0) o4->mpVtbl = (void*)g_1477e30;
+    mpSelectionStreamers[4] = o4;
 
-    *(int*)(self + 0x100) = 0;
-    *(int*)(self + 0x104) = 0;
-    *(int*)(self + 0x108) = 0;
-    return self;
+    mpAudioSounds[0] = 0;
+    mpAudioSounds[1] = 0;
+    mpAudioSounds[2] = 0;
+    return this;
 }
 
 // @ 0x00ceb350
@@ -3010,9 +2953,9 @@ void cBillboardRenderer::Render(IVertexSink* sink)
 
 // @ 0x00cec6d0
 namespace Simulator {
-void cCityDisplayStrategy_s00ce_c6d0::FUN_00cec6d0()
+void cCityDisplayStrategy::RefreshMinimapVehicles()
 {
-    if (mMiniMapWin.mpObject == 0)
+    if (mpMiniMapWin == 0)
         return;
 
     cGameNounManager_s00ce_c6d0* pManager = NounManager();
@@ -3027,7 +2970,7 @@ void cCityDisplayStrategy_s00ce_c6d0::FUN_00cec6d0()
     _Construct(&ppCopiedEnd, pVector->mpBegin, pVector->mpEnd, local.mpBegin, ppCopiedEnd);
 
     for (void** pp = local.mpBegin; pp != ppCopiedEnd; ++pp)
-        FUN_00ce8f70(*pp, mMiniMapWin.mpObject);
+        FUN_00ce8f70(*pp, mpMiniMapWin);
 
     for (void** pp = local.mpBegin; pp < ppCopiedEnd; ++pp)
     {
@@ -3044,17 +2987,17 @@ void cCityDisplayStrategy_s00ce_c6d0::FUN_00cec6d0()
 
 // @ 0x00cec7a0
 namespace Simulator {
-void cCityDisplayStrategy_s00ce_c6d0::DestroyAndRecreateCivUI(uint8_t bBuild)
+void cCityDisplayStrategy::DestroyAndRecreateCivUI(uint8_t bBuild)
 {
     // tear the current civ UI down: its panels first, then the window's listener
-    cGlobalCivUI* pCivUI = (cGlobalCivUI*)mGlobalCivUI.mpObject;
+    Simulator::cSPUIGlobalUICiv* pCivUI = mpGlobalCivUI;
     if (pCivUI != 0)
     {
         pCivUI->Shutdown();
-        pCivUI = (cGlobalCivUI*)mGlobalCivUI.mpObject;
+        pCivUI = mpGlobalCivUI;
         if (pCivUI != 0)
         {
-            mGlobalCivUI.mpObject = 0;
+            mpGlobalCivUI = 0;
             pCivUI->mListener.Release();
         }
     }
@@ -3062,24 +3005,24 @@ void cCityDisplayStrategy_s00ce_c6d0::DestroyAndRecreateCivUI(uint8_t bBuild)
     // the four posses and their lookup trees
     for (int32_t i = 0; i < 4; ++i)
     {
-        cPosseWindow* pPosse = (cPosseWindow*)mPosses[i].mpObject;
+        cSPUIPosse* pPosse = mPosses[i];
         if (pPosse != 0)
         {
             pPosse->DestroyPosseBar();
-            if (mPosses[i].mpObject != 0)
+            if (mPosses[i] != 0)
             {
-                mPosses[i].mpObject = 0;
+                mPosses[i] = 0;
                 pPosse->Release();
             }
         }
 
-        EventTree& rTree = mVehiclePosseMaps[i];
-        rTree.Destroy(rTree.mpRoot);
-        void* pAnchor = &rTree.mpAnchorLeft;
-        rTree.mpAnchorLeft = pAnchor;
-        rTree.mpAnchorRight = pAnchor;
-        rTree.mpRoot = 0;
-        rTree.mbColor = 0;
+        VehiclePosseMap& rTree = mVehiclePosseMaps[i];
+        rTree.Destroy(rTree.mAnchor.mpNodeParent);
+        eastl::rbtree_node_base* pAnchor = &rTree.mAnchor;
+        rTree.mAnchor.mpNodeRight = pAnchor;
+        rTree.mAnchor.mpNodeLeft = pAnchor;
+        rTree.mAnchor.mpNodeParent = 0;
+        rTree.mAnchor.mColor = 0;
         rTree.mnSize = 0;
     }
 
@@ -3101,64 +3044,64 @@ void cCityDisplayStrategy_s00ce_c6d0::DestroyAndRecreateCivUI(uint8_t bBuild)
     // one bar per political category
     for (int32_t i = 0; i < 4; ++i)
     {
-        cPosseWindow* pNew = (cPosseWindow*)FUN_009512d0(0x20c, 4, "UI/Posse", FUN_009512c0());
+        cSPUIPosse* pNew = (cSPUIPosse*)FUN_009512d0(0x20c, 4, "UI/Posse", FUN_009512c0());
         if (pNew != 0)
             pNew = pNew->PosseCtor();
 
-        cPosseWindow* pOld = (cPosseWindow*)mPosses[i].mpObject;
+        cSPUIPosse* pOld = mPosses[i];
         if (pNew != pOld)
         {
             if (pNew != 0)
                 pNew->AddRef();
-            mPosses[i].mpObject = (cRefObject*)pNew;
+            mPosses[i] = pNew;
             if (pOld != 0)
                 pOld->Release();
         }
 
-        cPosseWindow* pBar = (cPosseWindow*)mPosses[i].mpObject;
+        cSPUIPosse* pBar = mPosses[i];
         if (!pBar->BindPosseBar(L"PosseBar", 3.1251f))
         {
-            if (mPosses[i].mpObject != 0)
+            if (mPosses[i] != 0)
             {
-                mPosses[i].mpObject = 0;
+                mPosses[i] = 0;
                 pBar->Release();
             }
         }
         else
         {
             pBar->SetText(apBarText[i]);
-            ((cPosseWindow*)mPosses[i].mpObject)->SetMode(2);
+            (mPosses[i])->SetMode(2);
         }
     }
 
-    RebuildPosseBars();
+    GodModeUpdateReticles();
 
     cGameDataVector* pCityObjects = NounManager()->GetGameDataVector(&g_funCD7D10, &g_funD3D420,
                                                                      &g_funACDFF0, &g_funB1E500,
                                                                      &g_classKey18c43e8);
 
     // the global civ UI window, created on first use
-    if (mGlobalCivUI.mpObject == 0)
+    if (mpGlobalCivUI == 0)
     {
-        cGlobalCivUI* pNew = (cGlobalCivUI*)operator new(0xf8, "Simulator/cSPGlobalUI-CivUI",
+        Simulator::cSPUIGlobalUICiv* pNew = (Simulator::cSPUIGlobalUICiv*)operator new(0xf8, "Simulator/cSPGlobalUI-CivUI",
                                                          0, 0, 0, 0);
         if (pNew != 0)
-            pNew = (cGlobalCivUI*)FUN_00e057a0(pNew);
+            pNew = (Simulator::cSPUIGlobalUICiv*)FUN_00e057a0(pNew);
 
-        cGlobalCivUI* pOld = (cGlobalCivUI*)mGlobalCivUI.mpObject;
+        Simulator::cSPUIGlobalUICiv* pOld = mpGlobalCivUI;
         if (pNew != pOld)
         {
             if (pNew != 0)
                 pNew->mListener.AddRef();
-            mGlobalCivUI.mpObject = (cRefObject*)pNew;
+            mpGlobalCivUI = pNew;
             if (pOld != 0)
                 pOld->mListener.Release();
         }
-        ((cGlobalCivUI*)mGlobalCivUI.mpObject)->Init(&g_classKey403df5c);
+        (mpGlobalCivUI)->Init(&g_classKey403df5c);
     }
 
     // the minimap window, sized from the civ UI's map rect
-    cWindowObject* pCivWindow = ((cGlobalCivUI*)mGlobalCivUI.mpObject)->FindWindowByID(0x190722e);
+    cWindowObject* pCivWindow = (mpGlobalCivUI)->FindWindowByID(0x190722e);
     fRect* pMapRect = pCivWindow->GetRect();
     fRect afRect;
     afRect.fLeft = pMapRect->fLeft;
@@ -3166,7 +3109,7 @@ void cCityDisplayStrategy_s00ce_c6d0::DestroyAndRecreateCivUI(uint8_t bBuild)
     afRect.fRight = pMapRect->fRight;
     afRect.fBottom = pMapRect->fBottom;
 
-    cMinimapWindow* pNewMap = (cMinimapWindow*)FUN_009512d0(0x9a8, 8, "UI/CivMinimap",
+    cSPUIMinimapWin* pNewMap = (cSPUIMinimapWin*)FUN_009512d0(0x9a8, 8, "UI/CivMinimap",
                                                             FUN_009512c0());
     if (pNewMap != 0)
     {
@@ -3181,22 +3124,22 @@ void cCityDisplayStrategy_s00ce_c6d0::DestroyAndRecreateCivUI(uint8_t bBuild)
                                        &fMin, &fMax, 0, 0);
     }
 
-    cMinimapWindow* pOldMap = (cMinimapWindow*)mMiniMapWin.mpObject;
+    cSPUIMinimapWin* pOldMap = mpMiniMapWin;
     if (pNewMap != pOldMap)
     {
         if (pNewMap != 0)
             pNewMap->AddRef();
-        mMiniMapWin.mpObject = (cRefObject*)pNewMap;
+        mpMiniMapWin = pNewMap;
         if (pOldMap != 0)
             pOldMap->Release();
     }
 
     void* pIWindow = 0;
-    if (mMiniMapWin.mpObject != 0)
-        pIWindow = &((cMinimapWindow*)mMiniMapWin.mpObject)->mWindowInterface;
+    if (mpMiniMapWin != 0)
+        pIWindow = &(mpMiniMapWin)->mWindowInterface;
     pCivWindow->SetChildWindow(pIWindow);
 
-    if (mMiniMapWin.mpObject != 0)
+    if (mpMiniMapWin != 0)
     {
         if (g_pSimSingleton == 0)
         {
@@ -3231,7 +3174,7 @@ void cCityDisplayStrategy_s00ce_c6d0::DestroyAndRecreateCivUI(uint8_t bBuild)
         afDir.fy = afDir.fy * fScale;
         afDir.fz = fScale * g_fRealZero;
 
-        cMinimapWindow* pMap = (cMinimapWindow*)mMiniMapWin.mpObject;
+        cSPUIMinimapWin* pMap = mpMiniMapWin;
         pMap->SetDirection(afDir);
         pMap->mfAngles[0] = 0.0f;
         pMap->mfAngles[1] = 0.0f;
@@ -3250,7 +3193,7 @@ void cCityDisplayStrategy_s00ce_c6d0::DestroyAndRecreateCivUI(uint8_t bBuild)
                                                                           &g_classKey18c6de8);
         for (void** pp = pVehicleNouns->mVector.mpBegin; pp != pVehicleNouns->mVector.mpEnd; ++pp)
         {
-            if (mMiniMapWin.mpObject != 0)
+            if (mpMiniMapWin != 0)
                 NoteVehicleAdded(*pp);
         }
     }
