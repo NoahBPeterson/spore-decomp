@@ -1983,7 +1983,8 @@ struct ScenarioPlayState {
 };
 }
 namespace UI {
-class cScenarioPlayProgressBar_s00f1_8eb0 : public ScenarioPlayState
+class cScenarioPlayProgressBar_s00f1_8eb0
+    : public ScenarioPlayState
 {
 public:
     void    Tick();                           // 0x00f19050
@@ -3479,7 +3480,8 @@ extern const char STR_0148c304[];               // "0 1 1 1"
 using UI::Vector3;
 using UI::ScenarioGoal;
 struct HashIt { void* node; void** bucket; };
-struct cScenarioPlayProgressBar_s00f1_ef90 : public UI::ScenarioPlayState
+struct cScenarioPlayProgressBar_s00f1_ef90
+    : public UI::ScenarioPlayState
 {
     // ---- defined in this slice ----
     void  FUN_00f1ef90(int index, char flag);
@@ -3538,17 +3540,6 @@ struct PtrVec_s00f1_ef90
     void* end;
     void* cap;
     void  Destroy();                    // 0x00ae6970
-};
-struct WString_s00f1_ef90
-{
-    void assign(const wchar_t*, const wchar_t*);   // 0x00423650
-};
-struct cString_s00f1_ef90
-{
-    void  Construct();                  // 0x006b5060
-    bool  Load(unsigned, unsigned, int);// 0x006b54b0
-    const wchar_t* GetText();           // 0x006b55c0
-    void  Destroy();                    // 0x006b5240
 };
 void  FUN_00f1ad00(int);                        // 0x00f1ad00
 void* FUN_00572020_s00f1_ef90(void*, int);                 // 0x00572020
@@ -9059,9 +9050,7 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
                             void* g = *(void**)((char*)DAT_016c7aa4 + 0x7c);
                             if (g != 0)
                                 *(int*)((char*)g + 0xc) = i;
-                            char buf[12];
-                            cString_s00f1_ef90* cs = (cString_s00f1_ef90*)buf;
-                            cs->Construct();
+                            SP::cString text;
                             unsigned id;
                             if (rec->mType == 10)
                                 id = 0x796cfe1;
@@ -9069,15 +9058,14 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
                                 id = 0x796cfe5;
                             else
                                 id = 0x796d59a;
-                            cs->Load(0x21851ebe, id, 0);
-                            const wchar_t* t = cs->GetText();
+                            text.Load(0x21851ebe, id, 0);
+                            const wchar_t* t = text.c_str();
                             const wchar_t* e = t;
                             while (*e != 0)
                                 ++e;
                             mText.assign(t, e);
                             mStatusKind = 2;
                             FUN_00f1aae0(6);
-                            cs->Destroy();
                         }
                     }
                     break;
