@@ -1,0 +1,2 @@
+# 0x00813980: c2's choices that make cl 15.00 build retail's bytes from SPUIMainWin.cpp (tools/c2force/c2force.py)
+order ?InitTitleScreen@SPUIMainWin@@QAE_NXZ 7 27 < 26 < 25 < 24

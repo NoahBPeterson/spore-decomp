@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 0080a1a0  -  anonymous-namespace sOnEnterEscKeys: not reconstructed; Earlier, fuller draft: match/slices/s00809700/s00809700.cpp (left behind by the migration); start from it.
-00813980  -  partial: cSPUIMainWin::InitTitleScreen - layout init + float sizing summarised
 008141b0  -  partial: cSPUIMainWin constructor - only vtable stores + field zeroing
 008143a0  -  partial: cSPUIMainWin::OnKeyDown - Date/time + SaveGame naming flow summarised
 008145d0  -  partial: MovieSystem toggle - property/area flow summarised

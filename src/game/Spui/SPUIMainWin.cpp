@@ -463,9 +463,6 @@ void* __cdecl SP_EffectsRenderer();                                         // 0
 void* __cdecl SP_CursorManager();                                           // 0x0067dd50
 const wchar_t* __cdecl SP_GetPluginsDir();                                  // 0x00688cd0
 void __cdecl GetMainWindowArea(RectT<float>* outArea);                      // 0x00805ea0
-void __cdecl SP_Pollinator(EA::UTFWin::Window* win, RectT<float>* area);    // 0x00806d10
-void* __cdecl AddBoundingBox(EA::UTFWin::Window* win, int a, int b);        // 0x0067cad0
-void __cdecl SP_Renderer(void* bb, int a, int b);                           // 0x0080d710
 void __cdecl StopwatchCtor(Stopwatch* sw, int units, int start);            // 0x0093a560
 
 struct DisplayInfo {
@@ -612,7 +609,6 @@ void __cdecl ConstructLayoutManager();                                      // 0
 ICursorManager* __cdecl AllocCursorManager();                               // 0x008025e0
 IPropertyEditor* __cdecl AllocPropertyEditor();                             // 0x0081e2b0
 IDebugConsole* __cdecl AllocStringBinder();                                 // 0x00803020
-cSPUILayout* __cdecl AllocConnectionDialog();                               // 0x00810000
 IStringMgr* __cdecl AllocStringMgr();                                       // 0x00817a40
 
 // @ 0x0080a1a0
@@ -943,29 +939,50 @@ bool SPUIMainWin::ShutdownStringFactories()
     return true;
 }
 
+struct TitleScreenBBoxMgr {
+    void SetHighlight(EA::UTFWin::IWindow* win, bool a, bool b);            // 0x0080d710
+};
+
+TitleScreenBBoxMgr* __cdecl GetTitleScreenBBoxMgr();                        // 0x0067cad0
+void __cdecl SP_PollinatorIWin(EA::UTFWin::IWindow* win, RectT<float>* area); // 0x00806d10
+
+static inline const float& MaxFloatRef(const float& a, const float& b) {
+    return (a > b) ? a : b;
+}
+
 // @ 0x00813980
 bool SPUIMainWin::InitTitleScreen()
 {
-    cSPUILayout* layout = AllocConnectionDialog();
+    cSPUILayout* layout = new("UI/TitleScreen", 0, 0, 0, 0) cSPUILayout();
     cSPUILayout* old = mpTitleScreen;
     if (layout != old) {
         if (layout) layout->AddRef();
         mpTitleScreen = layout;
         if (old) old->Release();
     }
-    cSPUILayout* title = mpTitleScreen;
-    title->Init(L"TitleScreen", 0x40464100, true, 0x5b598fa);
-    if (title->FindWindowByID(0x362c790, true)) {
+    mpTitleScreen->Init(L"TitleScreen", 0x40464100, true, 0x5b598fa);
+    if (mpTitleScreen->FindWindowByID(0x362c790, true)) {
         RectT<float> area;
         GetMainWindowArea(&area);
-        EA::UTFWin::Window* rootWin = static_cast<EA::UTFWin::Window*>(title->FindWindowByID(0x362c790, true));
+        EA::UTFWin::IWindow* rootWin = mpTitleScreen->FindWindowByID(0x362c790, true);
         rootWin->SetArea(area);
-        EA::UTFWin::Window* subWin = static_cast<EA::UTFWin::Window*>(title->FindWindowByID(0x362d0b0, true));
-        subWin->GetArea();
-        SP_Pollinator(subWin, &area);
-        EA::UTFWin::Window* boxWin = static_cast<EA::UTFWin::Window*>(title->FindWindowByID(0x362c790, true));
-        void* bb = AddBoundingBox(boxWin, 1, 1);
-        SP_Renderer(bb, 1, 1);
+        EA::UTFWin::IWindow* subWin = mpTitleScreen->FindWindowByID(0x362d0b0, true);
+        const RectT<float>& subArea = subWin->GetArea();
+        float subRight = subArea.mRight;
+        float subBottom = subArea.mBottom;
+        float subLeft = subArea.mLeft;
+        float subTop = subArea.mTop;
+        _ReadWriteBarrier();
+        float subH = subBottom - subTop;
+        float subW = subRight - subLeft;
+        float ratioH = subH / (area.mBottom - area.mTop);
+        float ratioW = subW / (area.mRight - area.mLeft);
+        float maxRatio = MaxFloatRef(ratioH, ratioW);
+        __assume(maxRatio > 0.0f);
+        float scale = 1.0f / maxRatio;
+        subWin->SetSize(subW * scale, subH * scale);
+        SP_PollinatorIWin(subWin, &area);
+        GetTitleScreenBBoxMgr()->SetHighlight(mpTitleScreen->FindWindowByID(0x362c790, true), true, true);
     }
     return true;
 }
