@@ -7535,12 +7535,6 @@ void SL71::v099e0(void* pos, unsigned count, void* val)
     }
 }
 
-AsyncLoadFuture::AsyncLoadFuture(const AsyncLoadFuture& other) : mpObject(other.mpObject)
-{
-    if (mpObject != 0)
-        ((void (__fastcall *)(void*))FUN_0068f950)(mpObject);
-}
-
 // @ 0x00a09cf0
 AsyncLoadMap::node_type** AsyncLoadMap::DoInsertValue(node_type** out, node_type* where, const value_type* pValue, char bForceLeft)
 {
@@ -7556,6 +7550,12 @@ AsyncLoadMap::node_type** AsyncLoadMap::DoInsertValue(node_type** out, node_type
     mnSize += 1;
     *pOut = node;
     return pOut;
+}
+
+AsyncLoadFuture::AsyncLoadFuture(const AsyncLoadFuture& other) : mpObject(other.mpObject)
+{
+    if (mpObject != 0)
+        ((void (__fastcall *)(void*))FUN_0068f950)(mpObject);
 }
 
 // @ 0x00a09e70
