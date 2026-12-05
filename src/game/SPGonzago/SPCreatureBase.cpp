@@ -184,13 +184,17 @@ struct LocomotionExec {
   OrderManagerExec* mB48;
   uint8_t  mPadB4c[0xb54 - 0xb4c];
   AnimCreatureExec* mB54;
+  uint32_t mB58;
   uint8_t  mPadB5c[0xbbc - 0xb5c];
+  float    mBbc;
   uint8_t  mPadBC0[0xe3c - 0xbc0];
+  int      mE3c;
   uint8_t  mPadE40[0xe62 - 0xe40];
   uint8_t  mE62;
   uint8_t  mPadE63[0xe84 - 0xe63];
   Entity388* mE84;
   uint8_t  mPadE88[0xf98 - 0xe88];
+  void*    mF98;
 };
 struct C_s00c0_bd70 : SP::cSPCreatureBase {
   // simple accessors
@@ -7773,7 +7777,7 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
   (*(void(__thiscall*)(void*))((*(void***)this)[0x20/4]))(this);
   *p5 = -1;
   *p4 = 0x2481de5;
-  if (mForcedIdleAnimState != -1) { *p4 = mForcedIdleAnimState; return; }
+  if (o->mE3c != -1) { *p4 = o->mE3c; return; }
 
   if (o->m137 == 0) {
     void* r58 = (*(void*(__thiscall*)(void*))((*(void***)sub58)[0x20/4]))(sub58);
@@ -7796,7 +7800,7 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
       *p4 = ((m->m6a0 != 0) ? 0xe019ea : 0) + 0x692e6a9;
       return;
     }
-    if ((mGeneralFlags >> 9) & 1) *p4 = ((m->m698 != 0) ? 0xe01b3c : 0) + 0x692e5bf;
+    if ((o->mB58 >> 9) & 1) *p4 = ((m->m698 != 0) ? 0xe01b3c : 0) + 0x692e5bf;
     else                    *p4 = ((m->m698 != 0) ? 0x24ce383 : 0) + 0x5261d78;
     return;
   }
@@ -7804,7 +7808,7 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
   int a0 = 0, a1 = 0;
   AnimCreatureExec* ac = o->mB54;
   ((Object1734*)((char*)ac->m17c + 0x15b8))->FUN_009ce720(&a0, &a1);
-  int f98 = mSpeedState;
+  void* f98 = o->mF98;
   if (a0 == 2 && f98 == 0) {
     float* vel = ((LocomotiveObject*)subc0)->GetVelocity();
     float tmp[3];
@@ -7823,11 +7827,11 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
   if (((C_s00c0_bd70*)this)->C0bb90()) { *p4 = 0x2481deb; return; }
   if (o->mB48->FindSlot(0, 0, this, 0) != -1) { *p4 = 0x4adc8db; return; }
 L957:
-  if (cVar4 != 0 && gF_1687a10 > mHunger) { *p4 = 0x54ac987; return; }
+  if (cVar4 != 0 && gF_1687a10 > o->mBbc) { *p4 = 0x54ac987; return; }
   {
     Global169e370* r = (Global169e370*)FUN_00d2e340();
     if ((a0 != 0 && f98 != 0) ||
-        (((mGeneralFlags >> 9) & 1) != 0 && r != 0 && r->m11 != 0 &&
+        (((o->mB58 >> 9) & 1) != 0 && r != 0 && r->m11 != 0 &&
          (r->mF != 0 || r->m10 != 0))) {
       if (*p3 == 0x4866dab) { *p4 = 0x4866dab; return; }
       *p4 = 0x4866d8e;
@@ -8171,27 +8175,27 @@ void __cdecl FUN_00c0d3a0(int param_1)
 void __thiscall CCB_s00c0_ce80::UpdateHunger(float param)
 {
     if (!(*(char(__thiscall**)(void*))((*(void***)((char*)this + 0xc0))[0x58 / 4]))((char*)this + 0xc0)) return;
-    if (((mGeneralFlags >> 8) & 1) != 0) return;
+    if (((G32((char*)this + 0xb58) >> 8) & 1) != 0) return;
     if (SP_GetCurrentGameMode() == (void*)0x1654c10) return;
-    F_timer* pcVar1 = (F_timer*)&mHungerDelayTimer;
+    F_timer* pcVar1 = (F_timer*)((char*)this + 0xb90);
     float fVar6;
     if (pcVar1->IsRunning()) {
         long long u = pcVar1->GetElapsedTime();
-        if ((int)((unsigned long long)u >> 32) == 0 && mHungerDelayTime_ms > (uint32_t)u) {
+        if ((int)((unsigned long long)u >> 32) == 0 && G32((char*)this + 0xb8c) > (uint32_t)u) {
             fVar6 = GF(0x1687a00);
         } else goto LAB_d4b5;
     } else {
     LAB_d4b5:
-        if (!pcVar1->IsRunning() && mHunger == GF(0x1687a00)) {
-            if (mAge == 1) pcVar1->Restart();
+        if (!pcVar1->IsRunning() && GF((char*)this + 0xbbc) == GF(0x1687a00)) {
+            if (*(int*)((char*)this + 0xb34) == 1) pcVar1->Restart();
             goto LAB_d511;
         }
         pcVar1->Stop();
-        fVar6 = mHungerDelta * param + mHunger;
+        fVar6 = GF((char*)this + 0xbb8) * param + GF((char*)this + 0xbbc);
     }
     ((F_c0b9d0*)this)->f(fVar6);
 LAB_d511:
-    if (mHunger < 1.0f) {
+    if (GF((char*)this + 0xbbc) < 1.0f) {
         void* vt = *(void**)((char*)this + 0x5a8);
         float x = GF(0x1687a1c) * param;
         (*(void(__thiscall**)(void*, float, int, int, int, int))(*(void**)((char*)vt + 0x18)))(
