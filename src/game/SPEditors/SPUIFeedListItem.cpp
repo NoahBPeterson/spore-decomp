@@ -142,15 +142,16 @@ extern float g13f08c0;                 // 0x013f08c0
 extern int   g14004c;                  // 0x0140042c
 // FeedItem vtables: the final set (IWinProc, message handler, item reference, RefCountVTemplate) and the transient set the
 // constructor stores first.
-extern void* vtFeedItemWinProc[];          // final +0x00
-extern void* vtFeedItemMessageHandler[];   // final +0x04
-extern void* vtFeedItemItemRef[];          // final +0x08
-extern void* vtFeedItemRefCount[];         // final +0x0c
-extern void* vtFeedItemInitHandler[];      // constructor's first +0x04
-extern void* vtFeedItemInitItemRef[];      // constructor's first +0x08
-extern void* vtFeedItemInitRefCount[];     // constructor's first +0x0c
+extern void* vtFeedItemWinProc[];          // 0x014002dc, final +0x00
+extern void* vtFeedItemMessageHandler[];   // 0x014002cc, final +0x04
+extern void* vtFeedItemItemRef[];          // 0x014002c0, final +0x08
+extern void* vtFeedItemRefCount[];         // 0x014002b0, final +0x0c
+extern void* vtFeedItemInitHandler[];      // 0x013eb384, constructor's first +0x04
+extern void* vtFeedItemInitItemRef[];      // 0x0144934c, constructor's first +0x08
+extern void* vtFeedItemInitRefCount[];     // 0x013ec458, constructor's first +0x0c
 extern wchar_t gEmptyStrA[], gEmptyStrB[];   // empty wide-string sentinel (begin/end) and its capacity end
-extern char gEmptyStr8B[], gEmptyStr8C[];    // the narrow string's begin/end and capacity end
+extern char gEmptyStr8B[];   // 0x01667bac, the narrow empty string's begin/end
+extern char gEmptyStr8C[];   // 0x01667bad, its capacity end
 extern void* vtFeedItemBaseWinProc[];      // destructor's last stores: the bare base-class vtables
 extern void* vtFeedItemBaseMessageHandler[];
 extern void* vtFeedItemBaseRefCount[];

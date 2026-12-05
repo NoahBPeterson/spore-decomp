@@ -13,6 +13,7 @@ struct cSPColorRGB;
 // evidence: override applied: declaration overrides only; layout is the PDB layout
 // evidence: declaration cSPColorRGBA(cSPColorRGBA const &) -> cSPColorRGBA(cSPColorRGBA const & c) { x = c.x; y = c.y; z = c.z; w = c.w; }: retail copies a colour (SP::cSPUIFeedListItem's four colour members, 0x00666cb0) as four inline float moves, with no constructor call
 // evidence: declaration cSPColorRGBA(float, float, float, float) -> cSPColorRGBA(float r, float g, float b, float a) { x = r; y = g; z = b; w = a; }: retail inlines it as four float stores: 0x007bbf80 (SPGraphicsThumbnailManager, DilateStart) builds a stack temporary colour with movss stores to +0/+4/+8/+0xc and copies it into a filter's clear colour, with no constructor call
+// evidence: declaration cSPColorRGBA() -> cSPColorRGBA() {}: retail makes no constructor call for a default-constructed colour: 0x00669430 (SP::cSPUIFeedListItem, the layout reload callback) declares a colour local that the property getter 0x00666b20 fills through its out pointer, and its only direct calls are 0x00829d30, 0x008105b0 and 0x00401030
 #pragma pack(push, 8)
 struct cSPColorRGBA : public rw::math::fpu::Vector4Template<float,0> /* +0x0 */ {
  public:
@@ -20,7 +21,7 @@ struct cSPColorRGBA : public rw::math::fpu::Vector4Template<float,0> /* +0x0 */ 
   cSPColorRGBA(cSPColorRGBA const & c) { x = c.x; y = c.y; z = c.z; w = c.w; } // dev only
   cSPColorRGBA(cSPColorRGB const &, float);                              // dev only
   cSPColorRGBA(rw::math::fpu::Vector4Template<float, 0> const &);        // dev only
-  cSPColorRGBA();                                                        // dev only
+  cSPColorRGBA() {}                                                      // dev only
   cSPColorRGBA & operator=(rw::math::fpu::Vector4Template<float, 0> const &); // dev only
 
  public:  // data (retail offsets)
