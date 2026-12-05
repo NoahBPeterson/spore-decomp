@@ -234,7 +234,7 @@ struct FeedItemColor {
 struct FillBuf {
   int a0, a1, a2, a3, a4, a5, m18;
   bool m1c;
-  FillBuf* Set(unsigned char b, int p);
+  __declspec(noinline) FillBuf* Set(unsigned char b, int p);   // 0x0066a5e0, called out of line by the constructor
 };
 // A message-server subscription: the server, the handler it was registered with, the ids and their count.
 struct MessageSubscription {
