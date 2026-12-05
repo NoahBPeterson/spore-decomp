@@ -907,7 +907,7 @@ struct Obj40 {
     virtual bool IsInactive();                         // slot 18 (+0x48)
     VP4 VP VP VP                                       // slots 19..25
     virtual cSPBoundingBox_s00b3_ef30* GetBoundingBox();                                    // slot 26 (+0x68)
-    virtual cSPBoundingBox_s00b3_ef30* GetScaledBoundingBox(cSPBoundingBox_s00b3_ef30* out); // slot 27 (+0x6c)
+    virtual float* GetScaledBoundingBox(float* out);   // slot 27 (+0x6c): fills out[6] (min, max) and returns it
     VP16 VP VP                                         // slots 28..45
     virtual void* FindComponent(unsigned id);          // slot 46 (+0xb8)
     VP4 VP VP VP                                       // slots 47..53
@@ -2386,17 +2386,17 @@ void __cdecl FUN_00b3d8d0(float* out, float* b, float* c, float p4, float p5, fl
 // @ 0x00b3d9c0
 void cSpatialProxy::GetPosition(float* out)
 {
-    cSPBoundingBox_s00b3_ef30 box0, box1;
-    cSPBoundingBox_s00b3_ef30* p;
+    float box0[6], box1[6];
+    float* p;
     float v;
     switch (mState) {
     case 0:
-        p = mpBody->GetScaledBoundingBox(&box1);
-        v = p->mMin.x + p->mMax.x;
+        p = mpBody->GetScaledBoundingBox(box1);
+        v = p[0] + p[3];
         break;
     case 1:
-        p = mpBody->GetScaledBoundingBox(&box0);
-        v = p->mMax.x + p->mMin.x;
+        p = mpBody->GetScaledBoundingBox(box0);
+        v = p[3] + p[0];
         break;
     case 2: {
         cSpatialObject* o = mpSpatialObject;
@@ -2409,8 +2409,8 @@ void cSpatialProxy::GetPosition(float* out)
         return;
     }
     out[0] = v * 0.5f;
-    out[1] = (p->mMax.y + p->mMin.y) * 0.5f;
-    out[2] = (p->mMax.z + p->mMin.z) * 0.5f;
+    out[1] = (p[4] + p[1]) * 0.5f;
+    out[2] = (p[5] + p[2]) * 0.5f;
 }
 
 // @ 0x00b3da90
