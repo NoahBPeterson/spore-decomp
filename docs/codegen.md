@@ -1212,6 +1212,28 @@ shape.
 - One extra copy between an inlined `return 0` and a following `while (cursor)` stops the compiler from threading
   the jump, which keeps the original's extra block.
 
+## 19. Havok 3.1 levers from the hkInertiaTensorComputer pilot (2026-12-04)
+
+These came from retail's instruction diffs while `hkInertiaTensorComputer`'s functions were redrafted from later
+Havok versions (pull request #985, notes in #986). They are about Havok 3.1's own inline helpers, built with
+`/vc71`, so they should apply to other Havok functions.
+
+**[13]**
+- **The canonical Z axis.** Retail copies the three dwords of the global at 0x015B9B40 to a stack vector with
+  integer moves. Write it as a copy of that global, not as `set(0, 0, 1, 0)`, which compiles to constant-pool loads.
+- **`setIdentity`.** Retail stores literal immediates (`mov dword [..], 0x3f800000`), not loads of 1.0f and 0.0f.
+  Write the identity matrix as stores of literal values.
+- **The 1.0f diagonal stores.** Retail keeps each store in place among the zero stores. A `volatile` store with
+  `_ReadWriteBarrier()` after it keeps them there.
+- **The 16-byte-aligned frame.** When retail has `and esp, -16` but the function has no visible vector local, add a
+  `__declspec(align(16))` `hkVector4` local and store to it. The store can be dead.
+- **Growing an array.** Use `expandOne()`, not `setSize(size + 1)`. An explicitly `inline` `~hkInplaceArray` lets
+  the thread-local deallocate inline as in retail.
+- **`setZero4` stores w, z, y, x**, in descending order, and a matrix's `setZero` stores in ascending order.
+- **Index the array each time** (`elements.m_data[i].x`) instead of caching a reference to the element. That gives
+  retail's loop shape in `combineMassProperties`.
+- **`invSqrtOrZero`** is `len2 != 0 ? 1 / sqrt(len2) : 0`.
+
 ## Appendix: where to look
 
 | Need | Tool / doc |
