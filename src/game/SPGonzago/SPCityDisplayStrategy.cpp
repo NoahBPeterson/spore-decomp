@@ -22,6 +22,8 @@ extern "C" wchar_t g_1477e3c[];
 #include "SP/cPlanet.h"
 #include "SP/cRenderer.h"
 #include "Simulator/cCityDisplayStrategy.h"
+#include "Simulator/cSelectionEffectStreamer.h"
+#include "cSPUIPosse.h"
 using SP::cPlanet;
 using SP::cCivilization;
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -277,31 +279,9 @@ struct MapValue {
     char  pad6c[0x4a8];      // to +0x508
     void* mField508;         // +0x508
 };
-class cRefObject {
-public:
-    virtual void AddRef();                      // +0x000
-    virtual void Release();                     // +0x004
-};
-struct cSPUIPosse : public cRefObject {
-    virtual void v08();                         // +0x008
-    virtual void v0c();                         // +0x00c
-    char   pad04[0xa4 - 4];
-    void** mpItemBegin;   // +0xa4
-    void** mpItemEnd;     // +0xa8
-    char   pad_ac[0x1e4 - 0xac];
-    u8     mbFlag;        // +0x1e4
-
-    int ItemCount() { return (int)((char*)mpItemEnd - (char*)mpItemBegin) >> 3; }
-    void Refresh() { ((CIcon*)this)->Refresh(); }        // 0x00e21960
-    void RefreshAlt() { ((CIcon*)this)->RefreshAlt(); }  // 0x00e21980
-    void* FindItem(void* key) { return ((CIcon*)this)->FindItem(key); } // 0x00e24c90
-    // retail slot map: +0x080 BindPosseBar, +0x094 SetMode, +0x0b8 SetText
-    bool BindPosseBar(const wchar_t* pBarName, float fFill);                 // +0x080
-    void DestroyPosseBar();                                                  // +0x088
-    void SetMode(int32_t nMode);                                             // +0x094
-    void SetText(const wchar_t* pText);                                      // +0x0b8
-    cSPUIPosse* PosseCtor();                                                 // 0x00e25710
-};
+inline void cSPUIPosse::Refresh() { ((CIcon*)this)->Refresh(); }        // 0x00e21960
+inline void cSPUIPosse::RefreshAlt() { ((CIcon*)this)->RefreshAlt(); }  // 0x00e21980
+inline void* cSPUIPosse::FindItem(void* key) { return ((CIcon*)this)->FindItem(key); } // 0x00e24c90
 struct cGameData {
     char pad00[0xb1c];
     int  mContinent;   // +0xb1c
@@ -345,21 +325,6 @@ struct CVehicleIcon_ce94 {
     virtual void v40();
     virtual void ClearTask(int);                     // +0xa4
 };
-namespace Simulator {
-class cSelectionEffectStreamer {
-public:
-    void* mpVtbl;     // +0x00 vtbl_Simulator::cSelectionEffectStreamer 0x01477e30
-    void* mpEffect;   // +0x04 the effect the factory created
-    u8    mbEffectFlag; // +0x08
-    char  pad09[0xc - 9];
-    u32   mColor;     // +0x0c
-    int   mType;      // +0x10
-    int   mVariant;   // +0x14
-
-    void BuildEffectDesc(int type, int variant);   // 0x00ce9e20
-    void DestroyEffect();                           // 0x00ce8d80 (release the effect through the effects world)
-};
-}
 Simulator::cSelectionEffectStreamer* __cdecl AllocSelectionEffectStreamer_00f473a0(uint, const char*, int, int, const char*, int); // 0x00f473a0 EAAllocate
 struct EffectDesc {
     u32   mId;        // +0x00
@@ -389,7 +354,7 @@ void* __cdecl FUN_00b3d3e0();                                      // 0x00b3d3e0
 void  __cdecl FUN_00dd8da0(void* self, u8 v);        // 0x00dd8da0 SP::cSPUIEventLog::SetVisibility
 void* __cdecl FUN_00b3d400();                        // 0x00b3d400 mission card panel accessor
 void  __cdecl FUN_00e14c10(void* self, u8 v);        // 0x00e14c10 cUIMissionCardPanel::SetCardsVisibility
-// Window id looked up in the global civ UI by FindCivWindow (name is a guess).
+// Window id looked up in the global civ UI by FindGlobalCivUIWindow (the window's role is unknown).
 enum { kCivWindowId = 0x5e66e88 };
 void* __cdecl FUN_00e24c90(void*, void*);                          // 0x00e24c90 cSPUIPosse::FindItem
 void* __cdecl FUN_00921580(void*);                                 // 0x00921580 RBTreeIncrement
@@ -401,6 +366,8 @@ extern "C" char g_1477fa0[];                                       // vtable
 extern "C" char g_13eb394[];                                       // IHandler vtable
 extern "C" char g_1477e30[];                                       // vtbl_Simulator::cSelectionEffectStreamer
 extern "C" unsigned int g_1477fb0[3];                              // 0x01477fb0 the message ids the strategy handles
+extern "C" unsigned int g_1477f10[];                               // 0x01477f10 per-mode flag (error-reticle effect wanted)
+extern "C" unsigned int g_1477f40[];                               // 0x01477f40 per-mode targeting/error reticle effect id
 extern "C" const float g_146138c;                                  // 0x0146138c
 extern const float g_13eb1bc;                                      // 0x013eb1bc = -1.0f
 void  __cdecl FUN_0040ce80(void*);                                 // 0x0040ce80
@@ -1402,7 +1369,7 @@ void Simulator::cSelectionEffectStreamer::DestroyEffect()
 }
 
 // @ 0x00ce8db0
-void* Simulator::cCityDisplayStrategy::FindCivWindow()
+void* Simulator::cCityDisplayStrategy::FindGlobalCivUIWindow()
 {
     if (mpGlobalCivUI != 0) {
         return mpGlobalCivUI->FindWindowByID(kCivWindowId);
@@ -1808,11 +1775,11 @@ void Simulator::cCityDisplayStrategy::SetReticlesVisible(u8 visible)
     }
     int i;
     for (i = 0; i < 3; i++) {
-        void* snd = mpAudioSounds[i];
+        unsigned int snd = mAudioIds[i];
         void* sys = FUN_00a206f0();
         if (sys != 0) {
             ((void(__thiscall*)(void*, u32))(*(void**)(*(char**)sys + 0x38)))(sys, 0x347536b);
-            ((void(__thiscall*)(void*, u32, void*))(*(void**)(*(char**)sys + 0x40)))(sys, 0x3475385, snd);
+            ((void(__thiscall*)(void*, u32, u32))(*(void**)(*(char**)sys + 0x40)))(sys, 0x3475385, snd);
             ((void(__thiscall*)(void*, u32, int))(*(void**)(*(char**)sys + 0x40)))(sys, 0x34753a0, 1);
             ((void(__thiscall*)(void*))(*(void**)(*(char**)sys + 0x58)))(sys);
         }
@@ -1866,13 +1833,13 @@ void Simulator::cCityDisplayStrategy::ShutdownAll()
     }
     SetReticlesVisible(1);
     for (i = 0; i < 3; i++) {
-        void* snd = mpAudioSounds[i];
+        unsigned int snd = mAudioIds[i];
         if (snd != 0) {
             void* sys = FUN_00a206f0();
             if (sys != 0) {
-                ((void(__thiscall*)(void*, void*))(*(void**)(*(char**)sys + 0x2c)))(sys, snd);
+                ((void(__thiscall*)(void*, unsigned int))(*(void**)(*(char**)sys + 0x2c)))(sys, snd);
             }
-            mpAudioSounds[i] = 0;
+            mAudioIds[i] = 0;
         }
     }
 }
@@ -1880,8 +1847,8 @@ void Simulator::cCityDisplayStrategy::ShutdownAll()
 // @ 0x00ce9920
 int Simulator::cCityDisplayStrategy::HandleMessage(int msgID, void* msg)
 {
-    // `this` is the EA::Messaging::IHandler base, 0x38 into the strategy
-    cCityDisplayStrategy* self = (cCityDisplayStrategy*)((char*)this - 0x38);
+    // `this` is the EA::Messaging::IHandler subobject (see cCityDisplayStrategy::FromHandler)
+    cCityDisplayStrategy* self = FromHandler(this);
     char* m = (char*)msg;
     void* key = *(void**)(m + 8);
     if (key == 0) return 1;
@@ -2163,13 +2130,13 @@ void Simulator::cCityDisplayStrategy::Init()
     mpSelectionStreamers[3]->BuildEffectDesc(0, 1);
     mpSelectionStreamers[4]->BuildEffectDesc(1, 1);
 
-    void** arr = mpAudioSounds;
+    unsigned int* arr = mAudioIds;
     int n = 3;
     do {
         void* sys = FUN_00a206f0();
-        void* r;
+        unsigned int r;
         if (sys != 0) {
-            typedef void* (__thiscall* M)(void*);
+            typedef unsigned int (__thiscall* M)(void*);   // EA::Audio::ISystem::AllocateId, slot 9
             r = ((M)(*(void**)(*(char**)sys + 0x24)))(sys);
         } else {
             r = 0;
@@ -2196,7 +2163,7 @@ void Simulator::cCityDisplayStrategy::Update()
             ((Rel)(*(void**)(*(char**)cur + 4)))(cur);
         }
         typedef char(__thiscall* Mk)(void*, int, int, void*);
-        char ok = ((Mk)(*(void**)(*(char**)fx + 0x2c)))(fx, *(int*)(idx * 4 + 0x1477f40), 0, &mpTargetingReticle);
+        char ok = ((Mk)(*(void**)(*(char**)fx + 0x2c)))(fx, (int)g_1477f40[idx], 0, &mpTargetingReticle);
         if (ok) {
             void* e = mpTargetingReticle;
             typedef void(__thiscall* P)(void*, int);
@@ -2221,7 +2188,7 @@ void Simulator::cCityDisplayStrategy::Update()
         }
     }
 
-    if (*(int*)(idx * 4 + 0x1477f10) != 0) {
+    if (g_1477f10[idx] != 0) {
         fx = FUN_0067ddd0();
         void* cur = mpErrorReticle;
         if (cur != 0) {
@@ -2230,7 +2197,7 @@ void Simulator::cCityDisplayStrategy::Update()
             ((Rel)(*(void**)(*(char**)cur + 4)))(cur);
         }
         typedef char(__thiscall* Mk)(void*, int, int, void*);
-        char ok = ((Mk)(*(void**)(*(char**)fx + 0x2c)))(fx, *(int*)(idx * 4 + 0x1477f40), 0, &mpErrorReticle);
+        char ok = ((Mk)(*(void**)(*(char**)fx + 0x2c)))(fx, (int)g_1477f40[idx], 0, &mpErrorReticle);
         if (ok) {
             void* e = mpErrorReticle;
             typedef void(__thiscall* P)(void*, int);
@@ -2296,7 +2263,7 @@ void __cdecl FUN_00bda200_00cea6f0(Vec3_00cea6f0* out, int idx, void* a); // 0x0
 void __cdecl Matrix3FromQuaternion_00cea6f0(Mat3_00cea6f0* out, const Quat_00cea6f0& q); // 0x0059c190
 
 // @ 0x00cea6f0
-void Simulator::cCityDisplayStrategy::Update2(void* a)
+void Simulator::cCityDisplayStrategy::PlayModeEffect(void* a)
 {
     State_00cea6f0* st = ((CivMode_00cea6f0*)FUN_00cf74c0())->GetState();
     int idx = st->mModeIdx;
@@ -2320,12 +2287,10 @@ void Simulator::cCityDisplayStrategy::Update2(void* a)
 }
 
 // @ 0x00cea970
-void Simulator::cCityDisplayStrategy::Refresh()
+void Simulator::cCityDisplayStrategy::RefreshCivUI()
 {
     void* cam = FUN_00b3d280();
     if (cam != 0) {
-        void* minimap = mpVtbl ? 0 : mpMiniMapWin;
-        (void)minimap;
         if (mpMiniMapWin != 0) {
             char tmp[0x10];
             typedef void* (__thiscall* M)(void*, void*);
@@ -2395,7 +2360,7 @@ int Simulator::VehiclePosseMap::EraseKey(void* key)
 }
 
 // @ 0x00ceac50
-void Simulator::cCityDisplayStrategy::Destruct()
+void Simulator::cCityDisplayStrategy::Dtor()
 {
     mpVtbl = (void*)g_1477fa8;
     mpIHandlerVtbl = (void*)g_1477fa0;
@@ -2415,6 +2380,9 @@ void Simulator::cCityDisplayStrategy::Destruct()
         mpGlobalCivUI->Shutdown();
         cSPUIGlobalUICiv* p = mpGlobalCivUI;
         if (p != 0) {
+            // Kept as a byte offset: +0x68 of the civ UI is the IUnknown32-style base subobject whose Release (slot 1)
+            // retail calls, but cSPUIGlobalUICiv has no member there yet; naming a member moved unmatched_check's
+            // member-offset comparison, so the offset stays until that class is laid out.
             char* sub = (char*)p + 0x68;
             mpGlobalCivUI = 0;
             typedef void(__thiscall* M2)(void*);
@@ -2537,7 +2505,7 @@ void Simulator::cCityDisplayStrategy::Destruct()
 }
 
 // @ 0x00ceae70
-void Simulator::cCityDisplayStrategy::Assign(void* other)
+void Simulator::cCityDisplayStrategy::CheckVehiclePosse(void* other)
 {
     (void)other;
     void* gm = (void*)0x1654c04;
@@ -2618,7 +2586,7 @@ void FixedVec_00ceaf70::DoInsertValue(Elem_00ceaf70* position, const Elem_00ceaf
 }
 
 // @ 0x00ceb090
-void* Simulator::cCityDisplayStrategy::ctor(Simulator::cCivModeStrategy* a)
+Simulator::cCityDisplayStrategy* Simulator::cCityDisplayStrategy::Ctor(Simulator::cCivModeStrategy* a)
 {
     cDisplayStrategy::Ctor();
     mpIHandlerVtbl = (void*)g_13eb394;
@@ -2671,6 +2639,8 @@ void* Simulator::cCityDisplayStrategy::ctor(Simulator::cCivModeStrategy* a)
     mAutoHandler.mnIdArrayCount = 3;
     mAutoHandler.mnPriority = 0;
     if (ms != 0 && handler != 0) {
+        // Kept as a byte-stepped walk over g_1477fb0: indexing the array changed the loop's offsets that
+        // unmatched_check compares with retail (it walks by 4 up to 0xc), so the walk keeps retail's shape.
         int off = 0;
         do {
             unsigned int id = *(unsigned int*)((char*)g_1477fb0 + off);
@@ -2701,9 +2671,9 @@ void* Simulator::cCityDisplayStrategy::ctor(Simulator::cCivModeStrategy* a)
     if (o4 != 0) o4->mpVtbl = (void*)g_1477e30;
     mpSelectionStreamers[4] = o4;
 
-    mpAudioSounds[0] = 0;
-    mpAudioSounds[1] = 0;
-    mpAudioSounds[2] = 0;
+    mAudioIds[0] = 0;
+    mAudioIds[1] = 0;
+    mAudioIds[2] = 0;
     return this;
 }
 

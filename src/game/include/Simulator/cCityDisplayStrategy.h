@@ -9,10 +9,15 @@
 #include "game/types.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "eastl/map.h"
+#include "eastl/list.h"
+#include "eastl/string.h"
+#include "SP/cGonzagoTimer.h"
+#include "Simulator/cSelectionEffectStreamer.h"
+#include <stddef.h>
 
 class cSPUILayout;
 class cSPUIMinimapWin;
-struct cSPUIPosse;
+struct cSPUIPosse;  // cSPUIPosse.h
 struct cGameData;
 struct Vec4;
 namespace EA { namespace Swarm { class cIVisualEffect; } namespace COM { class IUnknown32; } }
@@ -20,7 +25,6 @@ namespace SP { class cVehicle; }
 namespace Simulator {
 class cCivModeStrategy;
 class cSPUIGlobalUICiv;
-class cSelectionEffectStreamer;
 }
 
 namespace Simulator {
@@ -37,12 +41,18 @@ struct VehiclePosseMap : public eastl::map<SP::cVehicle*, EA::COM::IUnknown32*> 
     int   EraseKey(void* key);                               // 0x00ceab20
 };
 
-// The base class: a timer owner with the strategy's vtable.
+// The base class.  Its size, 0x38, and its two members come from the development build's SP::cDisplayStrategy
+// (work/devbuild/types.json: size 0x38, a vfptr, mFadingMessageQueue at +0x08 and mMessageTimer at +0x18), and from
+// retail: the derived class's first member, the IHandler vtable pointer, is stored at +0x38 by the constructor
+// 0x00ceb090 right after it calls the base constructor 0x00af14b0, and the destructor 0x00ceac50 ends in the base
+// destructor 0x00af1430.  +0x04 is not a development-build member (a second base or padding); nothing here reads it.
 struct cDisplayStrategy {
     void*  mpVtbl;                             // +0x00 vtbl_Simulator::cCityDisplayStrategy 0x01477fa8
-    unsigned char mData[0x34];                 // +0x04 the base's members; none is read here
-    void Ctor();                               // the base constructor
-    void Dtor();                               // 0x00af1430
+    unsigned int mField04;                     // +0x04 (see above)
+    eastl::list<eastl::basic_string<wchar_t> > mFadingMessageQueue;  // +0x08
+    SP::cGonzagoTimer mMessageTimer;           // +0x18
+    void Ctor();                               // 0x00af14b0 (labelled TimerOwner::Ctor in symbols/)
+    void Dtor();                               // 0x00af1430 (labelled TimerOwner::Dtor in symbols/)
 };
 
 class cCityDisplayStrategy : public cDisplayStrategy {
@@ -63,8 +73,15 @@ class cCityDisplayStrategy : public cDisplayStrategy {
     EA::Swarm::cIVisualEffect* mpTargetingReticle;  // +0xf4
     EA::Swarm::cIVisualEffect* mpErrorReticle;      // +0xf8
     EA::Swarm::cIVisualEffect* mpExtraReticle;      // +0xfc
-    void*  mpAudioSounds[3];                   // +0x100
+    unsigned int mAudioIds[3];                 // +0x100 EA::Audio::ISystem ids (AllocateId in Init, ReleaseId in ShutdownAll)
     cSelectionEffectStreamer* mpSelectionStreamers[5];  // +0x10c
+
+    // `this` of HandleMessage is the IHandler subobject (mpIHandlerVtbl); this recovers the strategy from it.  The
+    // class holds the IHandler as a vtable-pointer member, not as a real base (a real base changes the constructor's
+    // stores), so the adjuster is the offset of that member.
+    static cCityDisplayStrategy* FromHandler(void* pHandler) {
+        return (cCityDisplayStrategy*)((char*)pHandler - offsetof(cCityDisplayStrategy, mpIHandlerVtbl));
+    }
 
     void GodModeUpdateReticles();               // 0x00ce90c0
     void AccumulatePosseArea(Vec4* out);        // 0x00ce9380
@@ -79,13 +96,13 @@ class cCityDisplayStrategy : public cDisplayStrategy {
     void UpdateVehicleContinent(cGameData* vehicle); // 0x00ce9d30
     void Init();                                // 0x00cea090
     void Update();                              // 0x00cea1a0
-    void Update2(void* a);                      // 0x00cea6f0
-    void Refresh();                             // 0x00cea970
-    void Assign(void* other);                   // 0x00ceae70
-    void Destruct();                            // 0x00ceac50
-    void* ctor(cCivModeStrategy* mode);         // 0x00ceb090
+    void PlayModeEffect(void* pPosition);         // 0x00cea6f0 (create the current mode's effect at a planet position, orient it to the surface, start it)
+    void RefreshCivUI();                         // 0x00cea970 (minimap camera, civ percentage, posse items)
+    void CheckVehiclePosse(void* pVehicle);        // 0x00ceae70 (tests the vehicle's posse slot; the retail body is longer)
+    void Dtor();                               // 0x00ceac50 (the destructor body: handler removal, UI and posse teardown, base dtor)
+    cCityDisplayStrategy* Ctor(cCivModeStrategy* mode);  // 0x00ceb090 (the constructor)
     void SetVisibility(unsigned char visible);  // 0x00ce8ee0 (the civ UI, the minimap, the posses, the event log)
-    void* FindCivWindow();                      // 0x00ce8db0
+    void* FindGlobalCivUIWindow();              // 0x00ce8db0 (a child window of the civ UI, by id 0x5e66e88)
     void AddNounToMinimap(void* obj);           // 0x00ce90a0
     void RefreshCityObject(void* pCity);         // 0x00ce8de0 (put a city's icon on the minimap)
     void NoteVehicleAdded(void* pNoun);         // 0x00ceb430
