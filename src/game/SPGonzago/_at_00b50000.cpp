@@ -437,7 +437,13 @@ struct TblS {
 };
 struct RangeOut { NodeA* first; NodeA** firstBucket; NodeA* last; NodeA** lastBucket; };
 struct RehashResult { bool need; u32 newCount; };
-struct RehashPolicy { void GetRehashRequired(RehashResult* out, u32 buckets, u32 count, u32 add); };   // 0x921440
+struct RehashPolicy {
+    float    mfMaxLoadFactor;   // +0x10 of the table
+    float    mfGrowthFactor;    // +0x14
+    unsigned mnNextResize;      // +0x18
+    unsigned FUN_00921360(unsigned);   // 0x921360 bucket-count lookup
+    void GetRehashRequired(RehashResult* out, u32 buckets, u32 count, u32 add);   // 0x921440
+};
 void* __cdecl operator_new_a(unsigned n, unsigned align, int a, const char* name, int b, int c, const char* file, int line);   // 0xf473d0
 void* __cdecl operator_new_b(unsigned n, const char* name, int a, int b, const char* file, int line);   // 0xf473a0
 struct TblA {
@@ -522,9 +528,6 @@ struct VB8 { G45 virtual int    fB8(u32_s00b5_1b00); };       // slot 46 (0xb8)
 struct VOB { G2  virtual void   f0c(void*, float, void*); }; // slot 3 (0xc)
 struct Pair8 { int a, b; };
 struct Ext {
-    void  FUN_00921260(u32_s00b5_1b00, u32_s00b5_1b00, u32_s00b5_1b00, u32_s00b5_1b00, u32_s00b5_1b00);   // eastl::fixed_pool_base::init
-    u32_s00b5_1b00   FUN_00921360(u32_s00b5_1b00);
-    void  FUN_00921440(void*, u32_s00b5_1b00, u32_s00b5_1b00, u32_s00b5_1b00);
     u32_s00b5_1b00   FUN_00c763d0(u32_s00b5_1b00);
     int*  FUN_00b51780(void*, u32_s00b5_1b00);
     void  FUN_00833840(void*, void*);
@@ -554,17 +557,49 @@ char __cdecl FUN_0059ab70(void*);
 void __cdecl FUN_00b4dfe0(void*, void*, void*);
 void __cdecl FUN_00b4e0c0(void*, void*, void*);
 void __cdecl FUN_00b54000(void*, void*);
-struct Big {
+// eastl::fixed_hashtable pieces shared by every fixed-pool hash table in this file (BodyMap, the pair-timer table).
+struct FixedPool {
+    void*    mpHead;            // +0x1c free list
+    void*    mpNext;            // +0x20
+    void*    mpBegin;           // +0x24
+    void*    mpEnd;             // +0x28
+    unsigned mnNodeSize;        // +0x2c
+    void FUN_00921260(void* mem, unsigned size, int a, int b, int c);   // 0x00921260 eastl::fixed_pool_base::init
+    unsigned FUN_009213c0(void* p);                                     // 0x009213c0
+};
+template<class Node>
+struct FixedHashTable {
+    u32          mAllocatorSlot;    // +0x00 empty allocator word, never read
+    Node**       mpBucketArray;     // +0x04
+    unsigned     mnBucketCount;     // +0x08
+    unsigned     mnElementCount;    // +0x0c
+    RehashPolicy mRehashPolicy;     // +0x10
+    FixedPool    mPool;             // +0x1c
+    Node**       mpBucketBuffer;    // +0x30 the one-bucket array inside the fixed buffer
+};
+// Node of the table keyed by an ordered pair of ids (cPairMap): two key words, a countdown, the chain link.
+struct PairTimerNode { int mKey0; int mKey1; float mTimer; PairTimerNode* mpNext; };
+struct PairTimerIter { PairTimerNode* mpNode; PairTimerNode** mpBucket; };
+struct PairTimerInsert { PairTimerNode* mpNode; PairTimerNode** mpBucket; bool mbInserted; };
+struct PairTimerTable : FixedHashTable<PairTimerNode> {
     int   M_b51b00(unsigned a0, int a1, int a2, int a3, int a4, int a5, int* a6);
     void** M_b51bb0(void** out, int* key);
     int   M_b51c20(int* key);
-    int** M_b51cc0(int** out, int* node, int** slot);
+    PairTimerIter* M_b51cc0(PairTimerIter* out, PairTimerNode* node, PairTimerNode** slot);
+    PairTimerInsert* M_b52120(PairTimerInsert* out, int* key, int* extra);   // returns `out` in eax (both paths)
+    u32_s00b5_1b00   FUN_00c763d0(u32_s00b5_1b00);
+    PairTimerNode*   FUN_00b576d0(void*);
+    void             FUN_00b4fbd0(u32_s00b5_1b00);
+};
+// Outer object that M_b51d50 and M_b51df0 run on: it embeds a PairTimerTable at +0x1858.
+struct Big {
+    u8 mUnmodeled[0x1858];                     // +0x00 fields of the owner that no function here touches
+    PairTimerTable mTimers;                    // +0x1858
     void  M_b51d50(float dt);
     void  M_b51df0(unsigned a, unsigned b);
+    // M_b51ee0 / M_b52020 run on an unrelated effect object (+0xc, +0x10, +0x18, +0x70); offsets stay.
     void  M_b51ee0();
     void  M_b52020(int* p);
-    int** M_b52120(int** out, int* key, int* extra);   // returns `out` in eax (both paths)
-    u32_s00b5_1b00   FUN_00c763d0(u32_s00b5_1b00);
 };
 // ---- items of slice s00b51b00 end
 
@@ -770,11 +805,6 @@ virtual void* v13();
     virtual void   v14(float* v);                // +0x38
     char           _pad[0x77 - 4];
     char           mFlag77;                      // +0x77
-};
-struct FixedPool {
-    void* mpHead;                                             // +0x00
-    void  FUN_00921260(void* mem, uint size, int a, int b, int c);  // 0x00921260 init
-    uint  FUN_009213c0(void* p);                              // 0x009213c0
 };
 struct C54640 {
     char  _pad0[0x08];
@@ -1491,18 +1521,7 @@ public:
 cPlanetModel_s00b5_a750* PlanetModel();                                                 // 0x00b3d350
 struct BodyNode { u32 mKey; hkRigidBody_s00b5_a750* mpBody; BodyNode* mpNext; };
 struct BodyIterator { BodyNode* mpNode; BodyNode** mpBucket; };
-struct BodyMap {
-    u32 pad00;
-    BodyNode** mpBucketArray;                                                // 0x04
-    u32 mnBucketCount;                                                       // 0x08
-    u32 mnElementCount;                                                      // 0x0c
-    u32 mRehashPolicy[3];                                                    // 0x10
-    void* mpPoolHead;                                                        // 0x1c
-    void* mpPoolNext;                                                        // 0x20
-    void* mpPoolBegin;                                                       // 0x24
-    void* mpPoolEnd;                                                         // 0x28
-    u32 mnNodeSize;                                                          // 0x2c
-    BodyNode** mpBucketBuffer;                                               // 0x30
+struct BodyMap : FixedHashTable<BodyNode> {
     u8 mBuffers[0x1440 - 0x34];
 
     BodyMap(const BodyMap& other);                                           // 0x00b54640
@@ -1521,10 +1540,10 @@ struct BodyMap {
         clear();
         if (mnBucketCount > 1 && mpBucketArray != mpBucketBuffer)
         {
-            if (mpBucketArray >= mpPoolBegin && mpBucketArray < mpPoolEnd)
+            if (mpBucketArray >= mPool.mpBegin && mpBucketArray < mPool.mpEnd)
             {
-                *(void**)mpBucketArray = mpPoolHead;
-                mpPoolHead = mpBucketArray;
+                *(void**)mpBucketArray = mPool.mpHead;
+                mPool.mpHead = mpBucketArray;
             }
             else
                 operator delete[](mpBucketArray);
@@ -2437,51 +2456,49 @@ InsertOut* TblB::DoInsertKey(InsertOut* out, const u32* key, int tag)
     return pOut;}
 
 // @ 0x00b51b00
-int Big::M_b51b00(unsigned a0, int a1, int a2, int a3, int a4, int a5, int* a6)
+int PairTimerTable::M_b51b00(unsigned a0, int a1, int a2, int a3, int a4, int a5, int* a6)
 {
-    char* self = (char*)this;
-    unsigned n = (unsigned)a6[0];
+    char* n = (char*)a6[0];
 
-    *(int*)(self + 8) = 0;
-    *(int*)(self + 0xc) = 0;
-    *(float*)(self + 0x10) = 1.0f;
-    *(float*)(self + 0x14) = *(float*)0x1470f1c;
-    *(int*)(self + 0x18) = 0;
+    mnBucketCount = 0;
+    mnElementCount = 0;
+    mRehashPolicy.mfMaxLoadFactor = 1.0f;
+    mRehashPolicy.mfGrowthFactor = *(float*)0x1470f1c;
+    mRehashPolicy.mnNextResize = 0;
 
-    *(int*)(self + 0x1c) = 0;
-    ((Ext*)(self + 0x1c))->FUN_00921260(n, 0x80, 0x10, 4, 0);
-    *(unsigned*)(self + 0x24) = n;
-    *(unsigned*)(self + 0x28) = n + 0x80;
-    *(int*)(self + 0x2c) = 0x10;
-    *(int*)(self + 0x30) = a6[5];
+    mPool.mpHead = 0;
+    mPool.FUN_00921260(n, 0x80, 0x10, 4, 0);
+    mPool.mpBegin = n;
+    mPool.mpEnd = n + 0x80;
+    mPool.mnNodeSize = 0x10;
+    mpBucketBuffer = (PairTimerNode**)a6[5];
 
     if (a0 < 2) {
-        *(int*)(self + 0xc) = 0;
-        *(int*)(self + 0x18) = 0;
-        *(int*)(self + 8) = 1;
-        *(unsigned*)(self + 4) = 0x154df28u;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+        mnBucketCount = 1;
+        mpBucketArray = (PairTimerNode**)0x154df28u;
         return (int)(size_t)this;
     }
 
-    unsigned u = ((Ext*)(self + 0x10))->FUN_00921360(a0);
-    *(unsigned*)(self + 8) = u;
+    unsigned u = mRehashPolicy.FUN_00921360(a0);
+    mnBucketCount = u;
     u = FUN_00c763d0(u);
-    *(unsigned*)(self + 4) = u;
+    mpBucketArray = (PairTimerNode**)u;
     return (int)(size_t)this;
 }
 
 // @ 0x00b51bb0
-void** Big::M_b51bb0(void** out, int* key)
+void** PairTimerTable::M_b51bb0(void** out, int* key)
 {
-    char* self = (char*)this;
-    int** buckets = *(int***)(self + 4);
-    unsigned nBucket = *(unsigned*)(self + 8);
+    PairTimerNode** buckets = mpBucketArray;
+    unsigned nBucket = mnBucketCount;
 
     unsigned idx = (unsigned)(key[0] + key[1]) % nBucket;
-    int** slot = &buckets[idx];
-    int* node = *slot;
-    for (; node != 0; node = *(int**)((char*)node + 0xc)) {
-        if (key[0] == node[0] && key[1] == node[1])
+    PairTimerNode** slot = &buckets[idx];
+    PairTimerNode* node = *slot;
+    for (; node != 0; node = node->mpNext) {
+        if (key[0] == node->mKey0 && key[1] == node->mKey1)
             break;
     }
     if (node == 0) {
@@ -2494,116 +2511,111 @@ void** Big::M_b51bb0(void** out, int* key)
 }
 
 // @ 0x00b51c20
-int Big::M_b51c20(int* key)
+int PairTimerTable::M_b51c20(int* key)
 {
-    char* self = (char*)this;
-    int** buckets = *(int***)(self + 4);
-    unsigned nBucket = *(unsigned*)(self + 8);
-    int cnt0 = *(int*)(self + 0xc);
+    PairTimerNode** buckets = mpBucketArray;
+    unsigned nBucket = mnBucketCount;
+    int cnt0 = mnElementCount;
 
     unsigned idx = (unsigned)(key[0] + key[1]) % nBucket;
-    int** slot = &buckets[idx];
+    PairTimerNode** slot = &buckets[idx];
 
     if (*slot != 0) {
         for (;;) {
-            int* node = *slot;
-            if (key[0] == node[0] && key[1] == node[1])
+            PairTimerNode* node = *slot;
+            if (key[0] == node->mKey0 && key[1] == node->mKey1)
                 break;
-            slot = (int**)((char*)node + 0xc);
+            slot = &node->mpNext;
             if (*slot == 0)
                 break;
         }
         while (*slot != 0) {
-            int* node = *slot;
-            if (key[0] != node[0] || key[1] != node[1])
+            PairTimerNode* node = *slot;
+            if (key[0] != node->mKey0 || key[1] != node->mKey1)
                 break;
-            *slot = *(int**)((char*)node + 0xc);
-            if (node != *(int**)(self + 0x30)) {
-                if (node < *(int**)(self + 0x24) || node >= *(int**)(self + 0x28)) {
+            *slot = node->mpNext;
+            if (node != (PairTimerNode*)mpBucketBuffer) {
+                if (node < mPool.mpBegin || node >= mPool.mpEnd) {
                     FUN_00f47380(node);
                 } else {
-                    node[0] = *(int*)(self + 0x1c);
-                    *(int**)(self + 0x1c) = node;
+                    *(void**)node = mPool.mpHead;
+                    mPool.mpHead = node;
                 }
             }
-            (*(int*)(self + 0xc))--;
+            mnElementCount--;
         }
     }
-    return cnt0 - *(int*)(self + 0xc);
+    return cnt0 - mnElementCount;
 }
 
 // @ 0x00b51cc0
-int** Big::M_b51cc0(int** out, int* node, int** slot)
+PairTimerIter* PairTimerTable::M_b51cc0(PairTimerIter* out, PairTimerNode* node, PairTimerNode** slot)
 {
-    char* self = (char*)this;
-    int* sentinel = *(int**)(self + 0x30);
+    PairTimerNode* sentinel = (PairTimerNode*)mpBucketBuffer;
 
-    int* nxt = *(int**)((char*)node + 0xc);
-    out[1] = (int*)slot;
-    out[0] = nxt;
+    PairTimerNode* nxt = node->mpNext;
+    out->mpBucket = slot;
+    out->mpNode = nxt;
     while (nxt == 0) {
         slot++;
         nxt = *slot;
-        out[0] = nxt;
+        out->mpNode = nxt;
     }
 
     if (*slot == node) {
-        *slot = *(int**)((char*)node + 0xc);
+        *slot = node->mpNext;
     } else {
-        int* prev = *slot;
-        int* cur = *(int**)((char*)prev + 0xc);
+        PairTimerNode* prev = *slot;
+        PairTimerNode* cur = prev->mpNext;
         while (cur != node) {
             prev = cur;
-            cur = *(int**)((char*)cur + 0xc);
+            cur = cur->mpNext;
         }
-        *(int**)((char*)prev + 0xc) = *(int**)((char*)cur + 0xc);
+        prev->mpNext = cur->mpNext;
     }
 
     if (node != sentinel) {
-        if (node < *(int**)(self + 0x24) || node >= *(int**)(self + 0x28)) {
+        if (node < mPool.mpBegin || node >= mPool.mpEnd) {
             FUN_00f47380(node);
         } else {
-            node[0] = *(int*)(self + 0x1c);
-            *(int**)(self + 0x1c) = node;
+            *(void**)node = mPool.mpHead;
+            mPool.mpHead = node;
         }
     }
-    (*(int*)(self + 0xc))--;
+    mnElementCount--;
     return out;
 }
 
 // @ 0x00b51d50
 void Big::M_b51d50(float dt)
 {
-    char* self = (char*)this;
-    Big* t = (Big*)(self + 0x1858);
+    PairTimerNode** buckets = mTimers.mpBucketArray;
+    unsigned nBucket = mTimers.mnBucketCount;
 
-    int** buckets = *(int***)(self + 0x185c);
-    unsigned nBucket = *(unsigned*)(self + 0x1860);
-
-    int** pi = buckets;
-    int* node = *pi;
+    PairTimerNode** pi = buckets;
+    PairTimerNode* node = *pi;
     if (node == 0) {
         do {
             pi++;
             node = *pi;
         } while (node == 0);
     }
-    int* end = *(int**)((char*)buckets + nBucket * 4);
+    PairTimerNode* end = buckets[nBucket];
 
     while (node != end) {
-        float v = *(float*)((char*)node + 8) - dt;
-        *(float*)((char*)node + 8) = v;
+        float v = node->mTimer - dt;
+        node->mTimer = v;
         if (0.0f < v) {
-            node = *(int**)((char*)node + 0xc);
+            node = node->mpNext;
             while (node == 0) {
                 pi++;
                 node = *pi;
             }
         } else {
-            int* r[2];
-            t->M_b51cc0((int**)r, node, pi);
-            node = r[0];
-            pi = (int**)r[1];
+            PairTimerIter r;
+            mTimers.M_b51cc0(&r, node, pi);
+            node = r.mpNode;
+            pi = r.mpBucket;
         }
     }
 }
@@ -2619,7 +2631,7 @@ void Big::M_b51df0(unsigned a, unsigned b)
     int pair[2];
     pair[0] = (int)a;
     pair[1] = (int)b;
-    ((Big*)((char*)this + 0x1858))->M_b51c20(pair);
+    mTimers.M_b51c20(pair);
 }
 
 // @ 0x00b51e30
@@ -2800,45 +2812,44 @@ void __cdecl FUN_00b520a0()
 }
 
 // @ 0x00b52120
-int** Big::M_b52120(int** out, int* key, int* extra)
+PairTimerInsert* PairTimerTable::M_b52120(PairTimerInsert* out, int* key, int* extra)
 {
     (void)extra;
-    char* self = (char*)this;
     unsigned key0 = (unsigned)key[0];
     unsigned key1 = (unsigned)key[1];
     unsigned sum = key0 + key1;
 
-    int** buckets = *(int***)(self + 4);
-    unsigned nBucket = *(unsigned*)(self + 8);
+    PairTimerNode** buckets = mpBucketArray;
+    unsigned nBucket = mnBucketCount;
     unsigned idx = sum % nBucket;
-    int** slot = &buckets[idx];
+    PairTimerNode** slot = &buckets[idx];
 
-    int* node = *slot;
+    PairTimerNode* node = *slot;
     while (node != 0) {
-        if (key0 == (unsigned)node[0] && key1 == (unsigned)node[1]) {
-            out[0] = node;
-            *((char*)out + 8) = 0;
-            out[1] = (int*)slot;
+        if (key0 == (unsigned)node->mKey0 && key1 == (unsigned)node->mKey1) {
+            out->mpNode = node;
+            out->mbInserted = false;
+            out->mpBucket = slot;
             return out;
         }
-        node = *(int**)((char*)node + 0xc);
+        node = node->mpNext;
     }
 
-    int rb[2];
-    ((Ext*)(self + 0x10))->FUN_00921440(rb, nBucket, (u32_s00b5_1b00)*(int*)(self + 0xc), 1);
-    int* nn = (int*)(size_t)((Ext*)self)->FUN_00b576d0(key);
-    if (*(char*)&rb[0] != 0) {
-        unsigned nb = (unsigned)rb[1];
+    RehashResult rb;
+    mRehashPolicy.GetRehashRequired(&rb, nBucket, mnElementCount, 1);
+    PairTimerNode* nn = FUN_00b576d0(key);
+    if (rb.need) {
+        unsigned nb = rb.newCount;
         idx = sum % nb;
-        ((Ext*)self)->FUN_00b4fbd0(nb);
+        FUN_00b4fbd0(nb);
     }
 
-    *(int**)((char*)nn + 0xc) = buckets[idx];
+    nn->mpNext = buckets[idx];
     buckets[idx] = nn;
-    (*(int*)(self + 0xc))++;
-    out[0] = nn;
-    out[1] = (int*)&buckets[idx];
-    *((char*)out + 8) = 1;
+    mnElementCount++;
+    out->mpNode = nn;
+    out->mpBucket = &buckets[idx];
+    out->mbInserted = true;
     return out;
 }
 
@@ -3793,14 +3804,14 @@ cPoolHolderC* cPoolHolderC::Init(int a2, int a3)
 uint32_t* cPairMapInner::Lookup(const SPKeyPair* key)
 {    LookupRec it;
     LookupRec local;
-    ((Big*)this)->M_b51bb0((void**)&local, (int*)key);
+    ((PairTimerTable*)this)->M_b51bb0((void**)&local, (int*)key);
     if (local.m00 == mpTable[mnIndex]) {
         local.m00 = key->lo;
         local.m04 = key->hi;
         local.m08 = 0.0f;
         uint32_t extra;
         *(uint8_t*)&extra = 0;
-        ((Big*)this)->M_b52120((int**)&it, (int*)&local, (int*)extra);
+        ((PairTimerTable*)this)->M_b52120((PairTimerInsert*)&it, (int*)&local, (int*)extra);
         return (uint32_t*)(it.m00 + 8);
     }
     return (uint32_t*)(local.m00 + 8);}

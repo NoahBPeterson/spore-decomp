@@ -864,38 +864,30 @@ struct Q2c {
     virtual void* d28();
     virtual V3*   v2c(V3* out, void* id);
 };
+struct MessageListenerBase { void* mpVtable; char mUnmodeled[0x0c]; };
 struct Str16 { void* begin; void* pad4; void* end; void* padC; };
 struct UI_s00f0_31a0 {
     void*   vtable;     // +0x00
-    uint8_t f4;         // +0x04
-    uint8_t b5;         // +0x05
-    uint8_t b6;         // +0x06
-    uint8_t b7;         // +0x07
-    void*   p8;         // +0x08
-    void*   pC;         // +0x0c
-    void*   p10;        // +0x10
-    void*   h14;        // +0x14
-    void*   h18;        // +0x18
-    void*   h1c;        // +0x1c
-    void*   h20;        // +0x20
-    void*   h24;        // +0x24
-    int     step;       // +0x28
-    Layout* layout;     // +0x2c
-    IW*     w30;        // +0x30
-    IW*     w34;        // +0x34
-    IW*     w38;        // +0x38
+    MessageListenerBase mMessageListener;   // +0x04 secondary base: FUN_00809db0 gets `this ? this + 4 : 0` (0x10 bytes up to mpHandler)
+    void*   mpHandler;          // +0x14 removed with EA_RemoveHandler
+    void*   mHandlerKey[4];     // +0x18 .. +0x24 the four words EA_RemoveHandler takes with it
+    int     mStep;              // +0x28
+    Layout* mpLayout;           // +0x2c
+    IW*     mpWinToggleOn;      // +0x30 shown while mbToggled
+    IW*     mpWinToggleOff;     // +0x34 shown while not mbToggled
+    IW*     mpWinPanel;         // +0x38
     char    pad3c[0x18];
-    int     f54;        // +0x54
+    int     mCommitValueA;      // +0x54 copied to the editor commit state +0x18
     char    pad58[0x0c];
-    int     f64;        // +0x64
+    int     mCommitValueB;      // +0x64 copied to the editor commit state +0x1c
     char    pad68[0x11];
-    uint8_t b79;        // +0x79
+    uint8_t mbToggled;          // +0x79
     char    pad7a[0x52];
-    RefObj* rcc;        // +0xcc
-    void**  vD0;        // +0xd0
-    void**  vD4;        // +0xd4
+    RefObj* mpRefObject;        // +0xcc only f03d80 touches it: notified with v0c(0), then released (role beyond that is not known)
+    void**  mHandlesBegin;      // +0xd0
+    void**  mHandlesEnd;        // +0xd4
     char    padD8[0x0c];
-    void**  vE4;        // +0xe4
+    void**  mAltHandlesBegin;   // +0xe4
 
     void f03d20();
     void f03d50();
@@ -2300,33 +2292,33 @@ void __cdecl ScenarioTutorials_Teardown(char teardown)
 // @ 0x00f03d20
 void UI_s00f0_31a0::f03d20()
 {
-    FUN_00809db0(this ? (void*)((char*)this + 4) : 0, g_015ad45c);
-    step = 2;
+    FUN_00809db0(this ? (void*)&mMessageListener : 0, g_015ad45c);
+    mStep = 2;
 }
 
 // @ 0x00f03d50
 void UI_s00f0_31a0::f03d50()
 {
-    FUN_00809db0(this ? (void*)((char*)this + 4) : 0, g_015ad468);
-    step = 4;
+    FUN_00809db0(this ? (void*)&mMessageListener : 0, g_015ad468);
+    mStep = 4;
 }
 
 // @ 0x00f03d80
 void UI_s00f0_31a0::f03d80()
 {
-    RefObj* r = rcc;
+    RefObj* r = mpRefObject;
     if (r) {
         r->v0c(0);
-        r = rcc;
+        r = mpRefObject;
         if (r) {
-            rcc = 0;
+            mpRefObject = 0;
             r->v4();
         }
     }
-    void* h = h14;
+    void* h = mpHandler;
     if (h) {
-        h14 = 0;
-        EA_RemoveHandler(h, h18, h1c, h20, h24);
+        mpHandler = 0;
+        EA_RemoveHandler(h, mHandlerKey[0], mHandlerKey[1], mHandlerKey[2], mHandlerKey[3]);
     }
 }
 
@@ -2338,73 +2330,73 @@ struct EditorCommitStateView {
 // @ 0x00f03de0
 void UI_s00f0_31a0::f03de0()
 {
-    ((EditorCommitStateView*)g_15f7cf4)->mState_18 = f54;
+    ((EditorCommitStateView*)g_15f7cf4)->mState_18 = mCommitValueA;
     EditorCommitStateView* secondTarget = (EditorCommitStateView*)g_15f7cf4;
     _ReadWriteBarrier();
-    secondTarget->mState_1c = f64;
+    secondTarget->mState_1c = mCommitValueB;
     _ReadWriteBarrier();
-    FUN_00809db0(&f4, g_015ad450);
-    step = 1;
+    FUN_00809db0(&mMessageListener, g_015ad450);
+    mStep = 1;
 }
 
 // @ 0x00f03e20
 void UI_s00f0_31a0::f03e20()
 {
-    IW* w = layout->FindWindowByID(0x5b5ef50, true);
+    IW* w = mpLayout->FindWindowByID(0x5b5ef50, true);
     w->v7c(1, false);
 }
 
 // @ 0x00f03e40
 void UI_s00f0_31a0::f03e40()
 {
-    char b = b79 == 0;
-    b79 = b;
-    w30->v7c(1, *(int*)&b);
-    w34->v7c(1, b == 0);
+    char b = mbToggled == 0;
+    mbToggled = b;
+    mpWinToggleOn->v7c(1, *(int*)&b);
+    mpWinToggleOff->v7c(1, b == 0);
     SPUI_UpdateMouseFocus(1);
 }
 
 // @ 0x00f03e90
 void UI_s00f0_31a0::f03e90()
 {
-    IW* w1 = layout->FindWindowByID(0x5baefc8, true);
+    IW* w1 = mpLayout->FindWindowByID(0x5baefc8, true);
     SPUI_AutoSizeWindowForText(w1, 0, 0);
-    IW* w2 = layout->FindWindowByID(0x5652348, true);
+    IW* w2 = mpLayout->FindWindowByID(0x5652348, true);
     SPUI_AutoSizeWindowForText(w2, 1, 0);
-    IW* w3 = layout->FindWindowByID(0x5b5bd80, true);
+    IW* w3 = mpLayout->FindWindowByID(0x5b5bd80, true);
     SPUI_AutoSizeWindowForText(w3, 1, 0);
     if (w2 && w3) {
         float* a = w2->v38();
         float* b = w3->v38();
         w3->v70(a[0] - (b[2] - b[0]), b[1]);
     }
-    IW* w4 = layout->FindWindowByID(0x5650568, true);
+    IW* w4 = mpLayout->FindWindowByID(0x5650568, true);
     w4->v7c(1, true);
-    IW* w5 = layout->FindWindowByID(0x5665f58, true);
+    IW* w5 = mpLayout->FindWindowByID(0x5665f58, true);
     IW* o = w5 ? (IW*)w5->v0c(0x8ed27e7a) : 0;
     o->v34(4, !GetYTPrompt());
-    step = 3;
+    mStep = 3;
 }
 
 // @ 0x00f03fa0
 void UI_s00f0_31a0::f03fa0()
 {
-    IW* w = layout->FindWindowByID(0x5650568, true);
+    IW* w = mpLayout->FindWindowByID(0x5650568, true);
     w->v7c(1, false);
 }
 
 // @ 0x00f03fc0
 void UI_s00f0_31a0::f03fc0(int b)
 {
-    IW* w = layout->FindWindowByID(0x3f67620, true);
+    IW* w = mpLayout->FindWindowByID(0x3f67620, true);
     w->v7c(1, b);
 }
 
 // @ 0x00f03ff0
 bool UI_s00f0_31a0::f03ff0(unsigned idx, V3* out, char alt)
 {
-    bool ok = idx < (unsigned)(vD4 - vD0);    if (ok) {
-        void** base = alt ? vE4 : vD0;
+    bool ok = idx < (unsigned)(mHandlesEnd - mHandlesBegin);    if (ok) {
+        void** base = alt ? mAltHandlesBegin : mHandlesBegin;
         void* h = base[idx];
         V3 tmp;
         V3* r = ((Q2c*)FUN_0067dd60())->v2c(&tmp, h);
@@ -2416,9 +2408,9 @@ bool UI_s00f0_31a0::f03ff0(unsigned idx, V3* out, char alt)
 // @ 0x00f04070
 void UI_s00f0_31a0::f04070(char b)
 {
-    b = (b && (unsigned)(vD4 - vD0) < 0x32);
+    b = (b && (unsigned)(mHandlesEnd - mHandlesBegin) < 0x32);
     int arg = *(int*)&b;
-    if (IW* w = w38) {
+    if (IW* w = mpWinPanel) {
         IW* q = (IW*)w->vf0(0x78d57d8, true);
         if (q)
             q->v7c(2, arg);
@@ -2431,7 +2423,7 @@ void UI_s00f0_31a0::f04070(char b)
 // @ 0x00f040e0
 void UI_s00f0_31a0::f040e0(int param)
 {
-    IW* w = layout->FindWindowByID(0x5650498, true);
+    IW* w = mpLayout->FindWindowByID(0x5650498, true);
     Str16 local;
     void* r = EA_ConvertToString16(&local, param);
     w->v80(*(void**)r);

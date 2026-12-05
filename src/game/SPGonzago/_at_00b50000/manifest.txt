@@ -37,7 +37,7 @@
 ../src/game/SPGonzago/_at_00b50000.cpp  ?Destroy@CollectorOps@@QAEPAXE@Z  00b53790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?Lookup@cPairMapInner@@QAEPAIPBUSPKeyPair@@@Z  00b54a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?FUN_00b51e30@@YAPAHPAHI@Z  00b51e30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/_at_00b50000.cpp  ?M_b51c20@Big@@QAEHPAH@Z  00b51c20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00b50000.cpp  ?M_b51c20@PairTimerTable@@QAEHPAH@Z  00b51c20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  _FUN_00b54340  00b54340  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?F@Obj507D0@@QAE?AUInvokeFlagResult@@IPAUObj507D0Src@@@Z  00b507d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?DoInsertValue@TblA@@QAEPAXPAXPBXH@Z  00b51840  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
