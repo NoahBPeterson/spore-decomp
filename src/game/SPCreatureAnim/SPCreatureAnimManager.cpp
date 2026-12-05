@@ -7467,6 +7467,21 @@ Pair* Tree::insertOrFind(Pair* out, void* hint, uint* key, int unused)
     return out;
 }
 
+// SP::cSPCreatureAnimManager::mAsyncLoads: eastl::map<unsigned int, SP::cFuture<EA::IO::MemoryStream>>.  A cFuture is
+// one counted reference (copying it calls the 0x0068f950 AddRef).
+struct AsyncLoadFuture {
+    void* mpObject;
+    AsyncLoadFuture(const AsyncLoadFuture& other) : mpObject(other.mpObject)
+    {
+        if (mpObject != 0)
+            ((void (__fastcall *)(void*))FUN_0068f950)(mpObject);
+    }
+};
+struct AsyncLoadMap : public eastl::map<unsigned int, AsyncLoadFuture> {
+    typedef eastl::rbtree_node<value_type> node_type;
+    node_type** DoInsertValue(node_type** out, node_type* where, const value_type* pValue, char bForceLeft);
+};
+
 // @ 0x00a099e0
 void SL71::v099e0(void* pos, unsigned count, void* val)
 {
@@ -7523,21 +7538,6 @@ void SL71::v099e0(void* pos, unsigned count, void* val)
         FUN_00a177f0((char*)pos, end, &local);
     }
 }
-
-// SP::cSPCreatureAnimManager::mAsyncLoads: eastl::map<unsigned int, SP::cFuture<EA::IO::MemoryStream>>.  A cFuture is
-// one counted reference (copying it calls the 0x0068f950 AddRef).
-struct AsyncLoadFuture {
-    void* mpObject;
-    AsyncLoadFuture(const AsyncLoadFuture& other) : mpObject(other.mpObject)
-    {
-        if (mpObject != 0)
-            ((void (__fastcall *)(void*))FUN_0068f950)(mpObject);
-    }
-};
-struct AsyncLoadMap : public eastl::map<unsigned int, AsyncLoadFuture> {
-    typedef eastl::rbtree_node<value_type> node_type;
-    node_type** DoInsertValue(node_type** out, node_type* where, const value_type* pValue, char bForceLeft);
-};
 
 // @ 0x00a09cf0
 AsyncLoadMap::node_type** AsyncLoadMap::DoInsertValue(node_type** out, node_type* where, const value_type* pValue, char bForceLeft)
