@@ -37,7 +37,7 @@ namespace nSPCreatureAnim { class anim_handle_t; struct creature_effect; }
 
 namespace SP {
 
-// dev size 0x9c0 -> retail size 0x9f0 (re-laid from the PDB, unverified in retail)
+// dev size 0x9c0 -> retail size 0xfb8 (members from the retail constructor 0x00c1f8d0 and destructor 0x00c1bbd0; overrides/SP/cSPCreatureBase.json)
 #pragma pack(push, 8)
 class cSPCreatureBase : public SP::cGameData /* +0x0 */, public SP::cGameBundleContainer /* +0x2c */, public SP::cInteractionAgent /* +0x50 */, public SP::cLocomotiveObject /* +0xb8 */, public SP::cInteractionTarget /* +0x4b0 */, public SP::cCombatant /* +0x4c8 */ {
  public:
@@ -530,91 +530,87 @@ class cSPCreatureBase : public SP::cGameData /* +0x0 */, public SP::cGameBundleC
   void SetDiseased(bool);                                                // dev only
   void SetIsVisible(bool);                                               // dev only
 
- public:  // data (retail offsets)
-  cSPColorRGB mDebugColor;                                     // 0x568 (dev 0x540) relaid
-  bool mUsingDebugColor;                                       // 0x574 (dev 0x54c) relaid
-  SP::cSpeciesProfile* mProfile;                               // 0x578 (dev 0x550) relaid
-  unsigned int mProfileSeq;                                    // 0x57c (dev 0x554) relaid
-  EA::ResourceMan::Key mSpeciesKey;                            // 0x580 (dev 0x558) relaid
-  SP::CreatureEffects::eCreatureAge mAge;                      // 0x58c (dev 0x564) relaid
-  eastl::basic_string<wchar_t,eastl::allocator> mCreatureName; // 0x590 (dev 0x568) relaid
-  SP::cModifiers* mpModifiers;                                 // 0x5a0 (dev 0x578) relaid
-  SP::cBehaviorTreeData* mpBehaviorTreeData;                   // 0x5a4 (dev 0x57c) relaid
-  EA::AutoRefCount<SP::cSPCreatureBase> mpWhoIsInteractingWithMe; // 0x5a8 (dev 0x580) relaid
-  EA::AutoRefCount<SP::cAnimatingCreature> mAnimCreature;      // 0x5ac (dev 0x584) relaid
-  unsigned int mGeneralFlags;                                  // 0x5b0 (dev 0x588) relaid
-  bool mbFaceTarget;                                           // 0x5b4 (dev 0x58c) relaid
-  bool mbTeleport;                                             // 0x5b5 (dev 0x58d) relaid
-  bool mbDead;                                                 // 0x5b6 (dev 0x58e) relaid
-  bool mbUnderWater;                                           // 0x5b7 (dev 0x58f) relaid
-  bool mbHasBeenEaten;                                         // 0x5b8 (dev 0x590) relaid
-  bool mbUpdateInteractionEffect;                              // 0x5b9 (dev 0x591) relaid
-  bool mbUpdateMotiveEffect;                                   // 0x5ba (dev 0x592) relaid
-  bool mbIsDiseased;                                           // 0x5bb (dev 0x593) relaid
-  bool mbDeferredRemove;                                       // 0x5bc (dev 0x594) relaid
-  bool mbShouldUseMovementStyle;                               // 0x5bd (dev 0x595) relaid
-  bool mbColorIsIdentity;                                      // 0x5be (dev 0x596) relaid
-  bool mbDisableAnimTargetUpdate;                              // 0x5bf (dev 0x597) relaid
-  bool mbCasted;                                               // 0x5c0 (dev 0x598) relaid
-  bool mUpdateTrailSFX;                                        // 0x5c1 (dev 0x599) relaid
-  bool mTrailSFXPlaying;                                       // 0x5c2 (dev 0x59a) relaid
-  unsigned int mOogieSoundID;                                  // 0x5c4 (dev 0x59c) relaid
-  unsigned int mAnimTargetCounter;                             // 0x5c8 (dev 0x5a0) relaid
-  SP::eIntentionTowardsTarget mIntentionTowardsTarget;         // 0x5cc (dev 0x5a4) relaid
-  float mNoAttackTimer;                                        // 0x5d0 (dev 0x5a8) relaid
-  float mStealthVisibility;                                    // 0x5d4 (dev 0x5ac) relaid
-  float mCurrentLoudness;                                      // 0x5d8 (dev 0x5b0) relaid
-  float mFoodValue;                                            // 0x5dc (dev 0x5b4) relaid
-  int mStrengthRating;                                         // 0x5e0 (dev 0x5b8) relaid
-  unsigned int mHungerDelayTime_ms;                            // 0x5e4 (dev 0x5bc) relaid
-  SP::cGonzagoTimer mHungerDelayTimer;                         // 0x5e8 (dev 0x5c0) relaid
-  SP::cGonzagoTimer mMadTimer;                                 // 0x608 (dev 0x5e0) relaid
-  bool mbSprinting;                                            // 0x628 (dev 0x600) relaid
-  bool mbStealthed;                                            // 0x629 (dev 0x601) relaid
-  unsigned int mSprintTime;                                    // 0x62c (dev 0x604) relaid
-  unsigned int mStealthTime;                                   // 0x630 (dev 0x608) relaid
-  float mHungerDelta;                                          // 0x634 (dev 0x60c) relaid
-  float mHunger;                                               // 0x638 (dev 0x610) relaid
-  eastl::vector<SP::tNavigationWaypoint,eastl::sp_vector_allocator> mCachedPath; // 0x63c (dev 0x614) relaid
-  cSPVector3 mPositionAtLastPathQuery;                         // 0x650 (dev 0x624) relaid
-  cSPVector3 mFlockCenter;                                     // 0x65c (dev 0x630) relaid
-  unsigned __int64 mInUseAbilityBits;                          // 0x668 (dev 0x640) relaid
-  unsigned __int64 mRechargingAbilityBits;                     // 0x670 (dev 0x648) relaid
-  unsigned int mInUseRangedAttackBits;                         // 0x678 (dev 0x650) relaid
-  unsigned char mAbilityStates[0x9c] /* spstl::sp_fixed_vector<SP::cSPCreatureBase::tAbilityState,8>: no hand template for spstl::sp_fixed_vector */; // 0x680 (dev 0x658) relaid
-  EA::AutoRefCount<SP::cCreatureAbility> mAbility;             // 0x71c (dev 0x6f0) relaid
-  SP::CreatureEffects::eMotiveState mLastMotiveState;          // 0x720 (dev 0x6f4) relaid
-  SP::CreatureEffects::eInteractionEffectState mLastInteractionEffect; // 0x724 (dev 0x6f8) relaid
-  unsigned char mEffectMap[0xa0] /* eastl::fixed_hash_map<unsigned int,EA::AutoRefCount<EA::Swarm::cIVisualEffect>,4,5,1,eastl::hash<unsigned int>,eastl::equal_to<unsigned int>,0>: no hand template for eastl::fixed_hash_map */; // 0x728 (dev 0x6fc) relaid
-  unsigned char mOverheadEffectMap[0xa0] /* eastl::fixed_hash_map<unsigned int,EA::AutoRefCount<EA::Swarm::cIVisualEffect>,4,5,1,eastl::hash<unsigned int>,eastl::equal_to<unsigned int>,0>: no hand template for eastl::fixed_hash_map */; // 0x7c8 (dev 0x79c) relaid
-  eastl::multimap<unsigned int,SP::cSPCreatureBase::tBodySoundData,eastl::less<unsigned int>,eastl::allocator> mCreatureSoundsMultiMap; // 0x868 (dev 0x83c) relaid
-  eastl::vector<unsigned int,eastl::sp_vector_allocator> mCreatureSoundIDs; // 0x884 (dev 0x858) relaid
-  bool mbIsResting;                                            // 0x898 (dev 0x868) relaid
-  unsigned int mForcedIdleAnimState;                           // 0x89c (dev 0x86c) relaid
-  EA::AutoRefCount<SP::cCombatant> mTargetObject;              // 0x8a0 (dev 0x870) relaid
-  unsigned int mArchetype;                                     // 0x8a4 (dev 0x874) relaid
-  SP::cSpeciesArchetype* mpCurrentArchetype;                   // 0x8a8 (dev 0x878) relaid
-  nSPCreatureAnim::anim_handle_t* mMostRecentAnimHandle;       // 0x8ac (dev 0x87c) relaid
-  unsigned int mDelayedAnimationState;                         // 0x8b0 (dev 0x880) relaid
-  SP::cGonzagoTimer mDelayedAnimationTimer;                    // 0x8b8 (dev 0x888) relaid
-  int mDelayTime;                                              // 0x8d8 (dev 0x8a8) relaid
-  unsigned int mCurrentAttackIdx;                              // 0x8dc (dev 0x8ac) relaid
-  unsigned int mCurrentAttackAnimId;                           // 0x8e0 (dev 0x8b0) relaid
-  float mRushDistanceSq;                                       // 0x8e4 (dev 0x8b4) relaid
-  SP::eSimulationLOD mSimulationLOD;                           // 0x8e8 (dev 0x8b8) relaid
-  SP::cSPCreatureBase::cRangedAttack mRangedAttacks[4];        // 0x8ec (dev 0x8bc) relaid
-  bool mbVisible;                                              // 0x9bc (dev 0x98c) relaid
-  int mBrainPoints;                                            // 0x9c0 (dev 0x990) relaid
-  unsigned int mNextCreatureSoundGroupId;                      // 0x9c4 (dev 0x994) relaid
-  unsigned int mActiveIdle;                                    // 0x9c8 (dev 0x998) relaid
-  int mSpeedState;                                             // 0x9cc (dev 0x99c) relaid
-  int mCachedSpeedState;                                       // 0x9d0 (dev 0x9a0) relaid
-  int mSpeedStateBuff;                                         // 0x9d4 (dev 0x9a4) relaid
-  unsigned char mSpeedModifierFlags[0x4] /* eastl::bitset<7>: no hand template for eastl::bitset */; // 0x9d8 (dev 0x9a8) relaid
-  float mSpeeds[4];                                            // 0x9dc (dev 0x9ac) relaid
+public:  // data (retail offsets, from the constructor 0x00c1f8d0 and destructor 0x00c1bbd0)
+  // The six base classes above total 0x598 bytes with the relaid base headers, but retail's members start at 0xb10:
+  // retail's constructor builds the bases at +0x0, +0x34, +0x58, +0xc0, cInteractionTarget +0x590, cCombatant +0x5a8
+  // (0xc8) and a seventh, cTargetList (0x4a0 bytes, ctor 0x00c7d700, vtable 0x146a388), at +0x670.  The two gaps are
+  // modelled as one block until the base headers are corrected: 0xd8 bytes missing from cLocomotiveObject (it ends at
+  // +0x590 in retail, not +0x4b8) and the 0x4a0 bytes of cTargetList.
+  unsigned char mRetailBaseGap[0x578];                         // 0x598..0xb10: bytes of the bases the relaid headers lack
+  unsigned char mDebugState[0x10];                             // 0xb10 (the constructor zeroes the bytes at +0xb10 and +0xb18; nothing else reads them)
+  SP::cSpeciesProfile* mProfile;                               // 0xb20 (dev 0x550)
+  unsigned int mProfileSeq;                                    // 0xb24 (dev 0x554)
+  EA::ResourceMan::Key mSpeciesKey;                            // 0xb28 (dev 0x558)
+  SP::CreatureEffects::eCreatureAge mAge;                      // 0xb34 (dev 0x564)
+  eastl::basic_string<wchar_t,eastl::allocator> mCreatureName; // 0xb38 (dev 0x568)
+  SP::cModifiers* mpModifiers;                                 // 0xb48 (dev 0x578)
+  SP::cBehaviorTreeData* mpBehaviorTreeData;                   // 0xb4c (dev 0x57c)
+  EA::AutoRefCount<SP::cSPCreatureBase> mpWhoIsInteractingWithMe; // 0xb50 (dev 0x580)
+  EA::AutoRefCount<SP::cAnimatingCreature> mAnimCreature;      // 0xb54 (dev 0x584)
+  unsigned int mGeneralFlags;                                  // 0xb58 (dev 0x588)
+  bool mbFaceTarget;                                           // 0xb5c (dev 0x58c)
+  bool mbTeleport;                                             // 0xb5d (dev 0x58d)
+  bool mbDead;                                                 // 0xb5e (dev 0x58e)
+  bool mbUnderWater;                                           // 0xb5f (dev 0x58f)
+  bool mbHasBeenEaten;                                         // 0xb60 (dev 0x590)
+  bool mbUpdateInteractionEffect;                              // 0xb61 (dev 0x591)
+  bool mbUpdateMotiveEffect;                                   // 0xb62 (dev 0x592)
+  bool mbIsDiseased;                                           // 0xb63 (dev 0x593)
+  bool mbDeferredRemove;                                       // 0xb64 (dev 0x594)
+  bool mbShouldUseMovementStyle;                               // 0xb65 (dev 0x595)
+  bool mbColorIsIdentity;                                      // 0xb66 (dev 0x596)
+  bool mbDisableAnimTargetUpdate;                              // 0xb67 (dev 0x597)
+  bool mbCasted;                                               // 0xb68 (dev 0x598)
+  bool mUpdateTrailSFX;                                        // 0xb69 (dev 0x599)
+  bool mTrailSFXPlaying;                                       // 0xb6a (dev 0x59a)
+  unsigned int mOogieSoundID;                                  // 0xb6c (dev 0x59c)
+  unsigned int mAnimTargetCounter;                             // 0xb70 (dev 0x5a0)
+  SP::eIntentionTowardsTarget mIntentionTowardsTarget;         // 0xb74 (dev 0x5a4)
+  float mNoAttackTimer;                                        // 0xb78 (dev 0x5a8)
+  float mStealthVisibility;                                    // 0xb7c (dev 0x5ac)
+  float mCurrentLoudness;                                      // 0xb80 (dev 0x5b0)
+  float mFoodValue;                                            // 0xb84 (dev 0x5b4)
+  int mStrengthRating;                                         // 0xb88 (dev 0x5b8)
+  unsigned int mHungerDelayTime_ms;                            // 0xb8c (dev 0x5bc)
+  SP::cGonzagoTimer mHungerDelayTimer;                         // 0xb90 (dev 0x5c0); retail has no mMadTimer after it
+  bool mbSprinting;                                            // 0xbb0 (dev 0x600)
+  bool mbStealthed;                                            // 0xbb1 (dev 0x601)
+  unsigned int mSprintTime;                                    // 0xbb4 (dev 0x604); retail has no mStealthTime
+  float mHungerDelta;                                          // 0xbb8 (dev 0x60c)
+  float mHunger;                                               // 0xbbc (dev 0x610)
+  eastl::vector<SP::tNavigationWaypoint,eastl::sp_vector_allocator> mCachedPath; // 0xbc0 (dev 0x614); 0x14 bytes in retail
+  cSPVector3 mPositionAtLastPathQuery;                         // 0xbd4 (dev 0x624)
+  cSPVector3 mFlockCenter;                                     // 0xbe0 (dev 0x630)
+  unsigned char mAbilityBits[0x3c];                            // 0xbec (dev 0x640..0x658): in-use / recharging ability bits and ranged attack bits (+0xc04), 9 zeroed dwords
+  unsigned char mAbilityStates[0x98] /* spstl::sp_fixed_vector<SP::cSPCreatureBase::tAbilityState,8> */; // 0xc28 (dev 0x658)
+  EA::AutoRefCount<SP::cCreatureAbility> mAbility;             // 0xcc0 (dev 0x6f0)
+  SP::CreatureEffects::eMotiveState mLastMotiveState;          // 0xcc4 (dev 0x6f4); retail has no mLastInteractionEffect
+  unsigned char mEffectMap[0xa0] /* eastl::fixed_hash_map<unsigned int,EA::AutoRefCount<EA::Swarm::cIVisualEffect>,4,5,...> */; // 0xcc8 (dev 0x6fc)
+  unsigned char mOverheadEffectMap[0xa0] /* eastl::fixed_hash_map<unsigned int,EA::AutoRefCount<EA::Swarm::cIVisualEffect>,4,5,...> */; // 0xd68 (dev 0x79c)
+  eastl::multimap<unsigned int,SP::cSPCreatureBase::tBodySoundData,eastl::less<unsigned int>,eastl::allocator> mCreatureSoundsMultiMap; // 0xe08 (dev 0x83c)
+  eastl::vector<unsigned int,eastl::sp_vector_allocator> mCreatureSoundIDs; // 0xe24 (dev 0x858); 0x14 bytes in retail
+  bool mbIsResting;                                            // 0xe38 (dev 0x868)
+  unsigned int mForcedIdleAnimState;                           // 0xe3c (dev 0x86c)
+  unsigned char mRetailState[0x3c];                            // 0xe40..0xe7c: retail-only members (a vector at +0xe40, floats at +0xe58/+0xe5c, bytes at +0xe60..+0xe63, +0xe68, +0xe78) that the dev PDB lacks
+  EA::AutoRefCount<SP::cCombatant> mTargetObject;              // 0xe7c (dev 0x870)
+  unsigned int mArchetype;                                     // 0xe80 (dev 0x874)
+  SP::cSpeciesArchetype* mpCurrentArchetype;                   // 0xe84 (dev 0x878)
+  nSPCreatureAnim::anim_handle_t* mMostRecentAnimHandle;       // 0xe88 (dev 0x87c)
+  unsigned char mAttackState[0x20];                            // 0xe8c..0xeac: delayed animation state / attack members (+0xe8c, +0xe90 = -1, float +0xe94, a buffer pointer +0xe98); retail has no mDelayedAnimationTimer here
+  SP::eSimulationLOD mSimulationLOD;                           // 0xeac (dev 0x8b8)
+  SP::cSPCreatureBase::cRangedAttack mRangedAttacks[4];        // 0xeb0 (dev 0x8bc)
+  int mBrainPoints;                                            // 0xf80 (dev 0x990)
+  unsigned char mRetailList[0xc];                              // 0xf84 (an intrusive list head, destroyed by 0x0075f3f0)
+  bool mbVisible;                                              // 0xf90 (dev 0x98c)
+  unsigned int mNextCreatureSoundGroupId;                      // 0xf94 (dev 0x994)
+  int mSpeedState;                                             // 0xf98 (dev 0x99c)
+  int mCachedSpeedState;                                       // 0xf9c (dev 0x9a0)
+  int mSpeedStateBuff;                                         // 0xfa0 (dev 0x9a4)
+  unsigned char mSpeedModifierFlags[0x4] /* eastl::bitset<7> */; // 0xfa4 (dev 0x9a8)
+  float mSpeeds[4];                                            // 0xfa8 (dev 0x9ac)
 };
 #pragma pack(pop)
-// sizeof(cSPCreatureBase) expected 0x9f0 (unverified)
+// sizeof(cSPCreatureBase) expected 0xfb8
 
 }  // namespace SP
 

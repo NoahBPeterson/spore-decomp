@@ -1,0 +1,450 @@
+{
+  "SP::cSPCreatureBase": {
+    "remove": [
+      "mDebugColor",
+      "mUsingDebugColor",
+      "mProfile",
+      "mProfileSeq",
+      "mSpeciesKey",
+      "mAge",
+      "mCreatureName",
+      "mpModifiers",
+      "mpBehaviorTreeData",
+      "mpWhoIsInteractingWithMe",
+      "mAnimCreature",
+      "mGeneralFlags",
+      "mbFaceTarget",
+      "mbTeleport",
+      "mbDead",
+      "mbUnderWater",
+      "mbHasBeenEaten",
+      "mbUpdateInteractionEffect",
+      "mbUpdateMotiveEffect",
+      "mbIsDiseased",
+      "mbDeferredRemove",
+      "mbShouldUseMovementStyle",
+      "mbColorIsIdentity",
+      "mbDisableAnimTargetUpdate",
+      "mbCasted",
+      "mUpdateTrailSFX",
+      "mTrailSFXPlaying",
+      "mOogieSoundID",
+      "mAnimTargetCounter",
+      "mIntentionTowardsTarget",
+      "mNoAttackTimer",
+      "mStealthVisibility",
+      "mCurrentLoudness",
+      "mFoodValue",
+      "mStrengthRating",
+      "mHungerDelayTime_ms",
+      "mHungerDelayTimer",
+      "mMadTimer",
+      "mbSprinting",
+      "mbStealthed",
+      "mSprintTime",
+      "mStealthTime",
+      "mHungerDelta",
+      "mHunger",
+      "mCachedPath",
+      "mPositionAtLastPathQuery",
+      "mFlockCenter",
+      "mInUseAbilityBits",
+      "mRechargingAbilityBits",
+      "mInUseRangedAttackBits",
+      "mAbilityStates",
+      "mAbility",
+      "mLastMotiveState",
+      "mLastInteractionEffect",
+      "mEffectMap",
+      "mOverheadEffectMap",
+      "mCreatureSoundsMultiMap",
+      "mCreatureSoundIDs",
+      "mbIsResting",
+      "mForcedIdleAnimState",
+      "mTargetObject",
+      "mArchetype",
+      "mpCurrentArchetype",
+      "mMostRecentAnimHandle",
+      "mDelayedAnimationState",
+      "mDelayedAnimationTimer",
+      "mDelayTime",
+      "mCurrentAttackIdx",
+      "mCurrentAttackAnimId",
+      "mRushDistanceSq",
+      "mSimulationLOD",
+      "mRangedAttacks",
+      "mbVisible",
+      "mBrainPoints",
+      "mNextCreatureSoundGroupId",
+      "mActiveIdle",
+      "mSpeedState",
+      "mCachedSpeedState",
+      "mSpeedStateBuff",
+      "mSpeedModifierFlags",
+      "mSpeeds"
+    ],
+    "append": [
+      {
+        "name": "mRetailBaseGap",
+        "size": 1400,
+        "type": "unsigned char[0x578]: bytes of the bases the relaid base headers lack (0xd8 of cLocomotiveObject, 0x4a0 of cTargetList)"
+      },
+      {
+        "name": "mDebugState",
+        "size": 16,
+        "type": "unsigned char[0x10]: the constructor zeroes +0xb10 and +0xb18"
+      },
+      {
+        "name": "mProfile",
+        "size": 4,
+        "desc": "ptr:struct:SP::cSpeciesProfile"
+      },
+      {
+        "name": "mProfileSeq",
+        "size": 4,
+        "desc": "prim:uint"
+      },
+      {
+        "name": "mSpeciesKey",
+        "size": 12,
+        "desc": "struct:EA::ResourceMan::Key"
+      },
+      {
+        "name": "mAge",
+        "size": 4,
+        "desc": "enum:SP::CreatureEffects::eCreatureAge"
+      },
+      {
+        "name": "mCreatureName",
+        "size": 16,
+        "desc": "struct:eastl::basic_string<wchar_t,eastl::allocator>"
+      },
+      {
+        "name": "mpModifiers",
+        "size": 4,
+        "desc": "ptr:struct:SP::cModifiers"
+      },
+      {
+        "name": "mpBehaviorTreeData",
+        "size": 4,
+        "desc": "ptr:struct:SP::cBehaviorTreeData"
+      },
+      {
+        "name": "mpWhoIsInteractingWithMe",
+        "size": 4,
+        "desc": "struct:EA::AutoRefCount<SP::cSPCreatureBase>"
+      },
+      {
+        "name": "mAnimCreature",
+        "size": 4,
+        "desc": "struct:EA::AutoRefCount<SP::cAnimatingCreature>"
+      },
+      {
+        "name": "mGeneralFlags",
+        "size": 4,
+        "desc": "prim:uint"
+      },
+      {
+        "name": "mbFaceTarget",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mbTeleport",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mbDead",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mbUnderWater",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mbHasBeenEaten",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mbUpdateInteractionEffect",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mbUpdateMotiveEffect",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mbIsDiseased",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mbDeferredRemove",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mbShouldUseMovementStyle",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mbColorIsIdentity",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mbDisableAnimTargetUpdate",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mbCasted",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mUpdateTrailSFX",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mTrailSFXPlaying",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mOogieSoundID",
+        "size": 4,
+        "desc": "prim:uint"
+      },
+      {
+        "name": "mAnimTargetCounter",
+        "size": 4,
+        "desc": "prim:uint"
+      },
+      {
+        "name": "mIntentionTowardsTarget",
+        "size": 4,
+        "desc": "enum:SP::eIntentionTowardsTarget"
+      },
+      {
+        "name": "mNoAttackTimer",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "mStealthVisibility",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "mCurrentLoudness",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "mFoodValue",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "mStrengthRating",
+        "size": 4,
+        "desc": "prim:int"
+      },
+      {
+        "name": "mHungerDelayTime_ms",
+        "size": 4,
+        "desc": "prim:uint"
+      },
+      {
+        "name": "mHungerDelayTimer",
+        "size": 32,
+        "desc": "struct:SP::cGonzagoTimer"
+      },
+      {
+        "name": "mbSprinting",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mbStealthed",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mSprintTime",
+        "size": 4,
+        "desc": "prim:uint"
+      },
+      {
+        "name": "mHungerDelta",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "mHunger",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "mCachedPath",
+        "size": 20,
+        "desc": "struct:eastl::vector<SP::tNavigationWaypoint,eastl::sp_vector_allocator>"
+      },
+      {
+        "name": "mPositionAtLastPathQuery",
+        "size": 12,
+        "desc": "struct:cSPVector3"
+      },
+      {
+        "name": "mFlockCenter",
+        "size": 12,
+        "desc": "struct:cSPVector3"
+      },
+      {
+        "name": "mAbilityBits",
+        "size": 60,
+        "type": "unsigned char[0x3c]: ability bits (u64 in-use / recharging) and ranged attack bits, retail packs them from +0xbec"
+      },
+      {
+        "name": "mAbilityStates",
+        "size": 152,
+        "desc": "struct:spstl::sp_fixed_vector<SP::cSPCreatureBase::tAbilityState,8>"
+      },
+      {
+        "name": "mAbility",
+        "size": 4,
+        "desc": "struct:EA::AutoRefCount<SP::cCreatureAbility>"
+      },
+      {
+        "name": "mLastMotiveState",
+        "size": 4,
+        "desc": "enum:SP::CreatureEffects::eMotiveState"
+      },
+      {
+        "name": "mEffectMap",
+        "size": 160,
+        "desc": "struct:eastl::fixed_hash_map<unsigned int,EA::AutoRefCount<EA::Swarm::cIVisualEffect>,4,5,1,eastl::hash<unsigned int>,eastl::equal_to<unsigned int>,0>"
+      },
+      {
+        "name": "mOverheadEffectMap",
+        "size": 160,
+        "desc": "struct:eastl::fixed_hash_map<unsigned int,EA::AutoRefCount<EA::Swarm::cIVisualEffect>,4,5,1,eastl::hash<unsigned int>,eastl::equal_to<unsigned int>,0>"
+      },
+      {
+        "name": "mCreatureSoundsMultiMap",
+        "size": 28,
+        "desc": "struct:eastl::multimap<unsigned int,SP::cSPCreatureBase::tBodySoundData,eastl::less<unsigned int>,eastl::allocator>"
+      },
+      {
+        "name": "mCreatureSoundIDs",
+        "size": 20,
+        "desc": "struct:eastl::vector<unsigned int,eastl::sp_vector_allocator>"
+      },
+      {
+        "name": "mbIsResting",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mForcedIdleAnimState",
+        "size": 4,
+        "desc": "prim:uint"
+      },
+      {
+        "name": "mRetailState",
+        "size": 60,
+        "type": "unsigned char[0x3c]: retail-only members the dev PDB lacks"
+      },
+      {
+        "name": "mTargetObject",
+        "size": 4,
+        "desc": "struct:EA::AutoRefCount<SP::cCombatant>"
+      },
+      {
+        "name": "mArchetype",
+        "size": 4,
+        "desc": "prim:uint"
+      },
+      {
+        "name": "mpCurrentArchetype",
+        "size": 4,
+        "desc": "ptr:struct:SP::cSpeciesArchetype"
+      },
+      {
+        "name": "mMostRecentAnimHandle",
+        "size": 4,
+        "desc": "ptr:struct:nSPCreatureAnim::anim_handle_t"
+      },
+      {
+        "name": "mAttackState",
+        "size": 32,
+        "type": "unsigned char[0x20]: delayed animation state and attack members"
+      },
+      {
+        "name": "mSimulationLOD",
+        "size": 4,
+        "desc": "enum:SP::eSimulationLOD"
+      },
+      {
+        "name": "mRangedAttacks",
+        "size": 208,
+        "desc": "arr:4:52:struct:SP::cSPCreatureBase::cRangedAttack"
+      },
+      {
+        "name": "mBrainPoints",
+        "size": 4,
+        "desc": "prim:int"
+      },
+      {
+        "name": "mRetailList",
+        "size": 12,
+        "type": "unsigned char[0xc]: intrusive list head (destroyed by 0x0075f3f0)"
+      },
+      {
+        "name": "mbVisible",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mNextCreatureSoundGroupId",
+        "size": 4,
+        "desc": "prim:uint"
+      },
+      {
+        "name": "mSpeedState",
+        "size": 4,
+        "desc": "prim:int"
+      },
+      {
+        "name": "mCachedSpeedState",
+        "size": 4,
+        "desc": "prim:int"
+      },
+      {
+        "name": "mSpeedStateBuff",
+        "size": 4,
+        "desc": "prim:int"
+      },
+      {
+        "name": "mSpeedModifierFlags",
+        "size": 4,
+        "desc": "struct:eastl::bitset<7>"
+      },
+      {
+        "name": "mSpeeds",
+        "size": 16,
+        "desc": "arr:4:4:prim:float"
+      }
+    ],
+    "evidence": "retail cSPCreatureBase is 0xfb8 (dev 0x9c0). The constructor 0x00c1f8d0 builds the bases at +0x0 (cGameData), +0x34, +0x58, +0xc0 (cLocomotiveObject), +0x590 (cInteractionTarget), +0x5a8 (cCombatant, 0xc8) and cTargetList (0x4a0, ctor 0x00c7d700) at +0x670, so the first member sits at +0xb10; the relaid base headers reach only +0x598, hence the mRetailBaseGap block. Members: mProfile +0xb20 (GetSpeciesProfile 0x00c0bbd0, IsCarnivore 0x00c0b780), mSpeciesKey +0xb28 (GetSpeciesKey 0x00c0bc00), mAge +0xb34 (GetAge 0x00c0b760, IsAdult 0x00c0b770), mAnimCreature +0xb54 (released by the destructor via 0x00a05270; Hide 0x00c0f280, Show 0x00c0f2b0), mGeneralFlags +0xb58 (bit 7 befriended, 8 posse, 9 avatar in 0x00c0c250), mbDead +0xb5e (DoHitGround 0x00c14cb0), mbShouldUseMovementStyle +0xb65, mCurrentLoudness +0xb80 (CanHear 0x00c0d560), mHungerDelayTimer +0xb90 (timer ctor 0x00b63890, dtor 0x00b638b0), mbSprinting +0xbb0 (IsSprinting 0x00c0c120), mbStealthed +0xbb1 (IsStealthed 0x00c0c130), mSprintTime +0xbb4 (UpdateSprintStatus 0x00c1aad0), mHungerDelta +0xbb8 (SetHungerDelta 0x00c0b970), mHunger +0xbbc (GetHunger 0x00c0b9c0), the fixed vector of ability states at +0xc28 (storage +0xc40, 8 x 0x10), the two fixed hash maps at +0xcc8 and +0xd68 (constructor 0x00c1f580), the multimap at +0xe08, mForcedIdleAnimState +0xe3c (SetForcedIdleAnimation 0x00c0b370), mTargetObject +0xe7c (GetTargetObject 0x00c0ee60), mArchetype +0xe80 and mpCurrentArchetype +0xe84 (GetArchetype 0x00c0c1a0, PostDataLoad 0x00c22470), mMostRecentAnimHandle +0xe88 (PlayAnimation 0x00c12190), mSimulationLOD +0xeac (GetSimulationLOD 0x00c0c2f0), mRangedAttacks +0xeb0 (StartRangedAttack 0x00c15470), mSpeedState +0xf98 (GetSpeedState 0x00c0b750), mCachedSpeedState +0xf9c (0x00c1c310), mSpeedStateBuff +0xfa0 and mSpeedModifierFlags +0xfa4 (AdjustSpeedModifier 0x00c0d0c0), mSpeeds +0xfa8..+0xfb4 (the constructor fills them with GetCorrespondingGearSpeed 0x00c0ce80). Retail has no mMadTimer, mStealthTime, mLastInteractionEffect or mActiveIdle; every eastl::vector with sp_vector_allocator is 0x14 bytes. sizeof is 0xfb8 (checked with a typedef on the compile pod). NOTE: src/game/include/SP/cSPCreatureBase.h holds the layout verified by compiling offsetof checks for every member; the generator's `append` re-lays blocks with its own base placement (it ends the bases at +0x5a0, the compiler at +0x598), so a regenerate must keep the header's offsets: the first block is 0x578 bytes there."
+  }
+}
