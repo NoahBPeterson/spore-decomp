@@ -46,7 +46,6 @@ struct Matrix3 {
     Matrix3& Assign(const Matrix3& other);                 // 0x0041cb40 (thiscall, ret 4)
 };
 extern cSPVector3 g_kVec3Zero3;         // 0x016389dc
-extern int g_16389dc, g_16389e0, g_16389e4;   // the same three words, read as ints (SetFocus)
 extern Quat g_kQuatIdent;               // 0x016389f8
 extern Matrix3 g_kMatrix3Identity;      // 0x01638b1c
 
@@ -349,20 +348,24 @@ bool cSmoothCameraController::OnKeyDown(unsigned int key, unsigned int)
 void cSmoothCameraController::SetFocus(bool)
 {
     // The zero vector is copied one dword at a time through integer registers (a cSPVector3 assignment compiles to
-    // movq + mov under /arch:SSE2), so the three words of g_kVec3Zero3 are read as ints.
+    // movq + mov under /arch:SSE2), so its three words are read and written as ints.
+    const int* zero = (const int*)&g_kVec3Zero3;
+    int* target = (int*)&mKeyboardTranslation.mTarget;
+    int* current = (int*)&mKeyboardTranslation.mCurrent;
+    int* dragged = (int*)&mDraggedVelocity;
     mKeyboardRotation.mTarget = 0.0f;
     mKeyboardRotation.mCurrent = 0.0f;
-    *(int*)&mKeyboardTranslation.mTarget.x = g_16389dc;
-    *(int*)&mKeyboardTranslation.mTarget.y = g_16389e0;
-    *(int*)&mKeyboardTranslation.mTarget.z = g_16389e4;
-    *(int*)&mKeyboardTranslation.mCurrent.x = g_16389dc;
-    *(int*)&mKeyboardTranslation.mCurrent.y = g_16389e0;
-    *(int*)&mKeyboardTranslation.mCurrent.z = g_16389e4;
+    target[0] = zero[0];
+    target[1] = zero[1];
+    target[2] = zero[2];
+    current[0] = zero[0];
+    current[1] = zero[1];
+    current[2] = zero[2];
     mKeyboardZoomDelta.mTarget = 0.0f;
     mKeyboardZoomDelta.mCurrent = 0.0f;
-    *(int*)&mDraggedVelocity.x = g_16389dc;
-    *(int*)&mDraggedVelocity.y = g_16389e0;
-    *(int*)&mDraggedVelocity.z = g_16389e4;
+    dragged[0] = zero[0];
+    dragged[1] = zero[1];
+    dragged[2] = zero[2];
 }
 
 // @ 0x007dbd90
