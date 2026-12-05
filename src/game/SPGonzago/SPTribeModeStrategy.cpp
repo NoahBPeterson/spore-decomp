@@ -2958,7 +2958,6 @@ float GetPropertyFloat(PropertyList* list, uint32_t id, float def);     // 004e1
 extern void* g_vt147734c[];    // 0x0147734c
 extern void* g_vt1477328[];    // 0x01477328
 extern void* g_vt1477318[];    // 0x01477318
-extern void* g_vt154df28[];    // 0x0154df28
 extern void* g_vt14774b0[];    // 0x014774b0
 extern void* g_1581288;        // 0x01581288
 extern uint32_t g_169b27c;     // 0x0169b27c
@@ -4445,11 +4444,15 @@ done0:
     return 0;
 }
 
+// The empty-bucket sentinel array of EASTL hashtables (gEmptyBucketArray).
+extern HashNode* g_154df28[];    // 0x0154df28
+
 // @ 0x00cd3b60
 TM::TM()
 {
     M_b70820();
     float one = g_fltOne;
+    // volatile pins retail's store order (plain stores are reordered by the compiler).
     volatile TM* self = this;
     self->mpVtableSimulator = g_vt147734c;
     self->mpVtableSerializable = g_vt1477328;
@@ -4460,7 +4463,7 @@ TM::TM()
     self->mTribeToTribeMissionMap.mnElementCount = 0;
     self->mnNextResize = 0;
     self->mTribeToTribeMissionMap.mnBucketCount = 1;
-    self->mTribeToTribeMissionMap.mppBuckets = (HashNode**)g_vt154df28;
+    self->mTribeToTribeMissionMap.mppBuckets = g_154df28;
     g_169b27c = (uint32_t)this;
 }
 

@@ -124,7 +124,7 @@ struct CPanel {
 };
 struct TM {
     // Retail layout of the object these functions run on: a cSPTribeMissionManager (mission-manager base at 0x00..0x6f, tribe members from 0x70)
-    // whose last members (input state, state, city-hall flag) are cTribeModeStrategy's (see cTribeModeStrategy_s00cd_8e70 below).
+    // whose last members (input state, state, city-hall flag) are cTribeModeStrategy's (see cTribeModeStrategy in SPTribeModeStrategy.cpp).
     void* mpVtableSimulator;     // +0x000 cGonzagoSimulator vtable
     char padRefCount[4];         // +0x004 reference count
     void* mpVtableSerializable;  // +0x008 cISerializableObject vtable
