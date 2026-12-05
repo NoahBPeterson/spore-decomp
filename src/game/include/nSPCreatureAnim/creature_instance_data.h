@@ -3,6 +3,7 @@
 #ifndef GAME_NSPCREATUREANIM_CREATURE_INSTANCE_DATA_H
 #define GAME_NSPCREATUREANIM_CREATURE_INSTANCE_DATA_H
 #include "game/types.h"
+#include <stddef.h>
 #include "game/typedefs.h"
 #include "EA/AutoRefCount.h"
 #include "checkerlib/matrix_3x3.h"
@@ -25,7 +26,7 @@ namespace nSPCreatureAnim { class dynamics_phasegroup; struct creature_body_inst
 
 namespace nSPCreatureAnim {
 
-// dev size 0x3018 -> retail size 0x3154 (re-laid from the PDB, unverified in retail)
+// dev size 0x3018 -> retail size 0x1930 (operator new(0x1930) in SPCreatureAnimManager; layout written from the retail functions)
 #pragma pack(push, 8)
 struct creature_instance_data {
  public:
@@ -42,6 +43,10 @@ struct creature_instance_data {
   void InitWiggles();                                                    // 0x009c2c20
   ~creature_instance_data();                                             // 0x009c4bf0
   long Release();                                                        // 0x009c4cc0
+  void Deactivate();                                                     // 0x009c4d10
+  void ClearAllEffects();                                                // 0x009cb4f0
+  void BuildBodyList();                                                  // 0x009c20e0
+  void InitFeet();                                                       // 0x009b6360
   void Clear(bool);                                                      // 0x009c4d40
   bool UpdateEffect(nSPCreatureAnim::creature_effect *);                 // 0x009c9910
   long AddRef();                                                         // dev only
@@ -55,7 +60,6 @@ struct creature_instance_data {
   float HeightAtPoint(checkerlib::vector_3 const &, checkerlib::vector_3 *); // dev only
   checkerlib::vector_3 GetUpDirection(checkerlib::vector_3 const *);     // dev only
   checkerlib::vector_3 GetSurfaceNormal(checkerlib::vector_3 const *);   // dev only
-  void InitFeet();                                                       // dev only
   void OrderVertebrae();                                                 // dev only
   void FindGroundVertebrae();                                            // dev only
   void SetVertebraPosOri(nSPCreatureAnim::dynamics_vertebra *);          // dev only
@@ -96,101 +100,133 @@ struct creature_instance_data {
   void DeleteAllEffects();                                               // dev only
   // UNDECLARABLE (names eastl::hashtable_iterator, which no header defines): eastl::hashtable_iterator<eastl::pair<unsigned int const, nSPCreatureAnim::creature_effect *>, 0, 0> TransferEffect(nSPCreatureAnim::creature_instance_data *, eastl::hashtable_iterator<eastl::pair<unsigned int const, nSPCreatureAnim::creature_effect *>, 0, 0>, unsigned long, eastl::hashtable_iterator<eastl::pair<unsigned int const, nSPCreatureAnim::creature_effect *>, 0, 0> *); // dev only
 
- public:  // data (retail offsets)
-  EA::AutoRefCount<nSPCreatureAnim::creature_static_data const > static_data; // 0x000 relaid
-  nSPCreatureAnim::creature_body_instance_data* root;          // 0x004 relaid
-  bool is_active;                                              // 0x008 relaid
-  long RefCount;                                               // 0x00c relaid
-  checkerlib::vector_3 requested_pos;                          // 0x010 relaid
-  checkerlib::vector_3 previous_requested_pos;                 // 0x01c relaid
-  checkerlib::matrix_3x3 requested_rot;                        // 0x028 relaid
-  checkerlib::matrix_3x3 previous_requested_rot;               // 0x04c relaid
-  float requested_scale;                                       // 0x070 relaid
-  float previous_requested_scale;                              // 0x074 relaid
-  checkerlib::vector_3 actual_pos;                             // 0x078 relaid
-  checkerlib::vector_3 previous_actual_pos;                    // 0x084 relaid
-  checkerlib::vector_3 actual_vel;                             // 0x090 relaid
-  checkerlib::vector_3 previous_actual_vel;                    // 0x09c relaid
-  checkerlib::matrix_3x3 actual_rot;                           // 0x0a8 relaid
-  checkerlib::matrix_3x3 previous_actual_rot;                  // 0x0cc relaid
-  float actual_scale;                                          // 0x0f0 relaid
-  float previous_actual_scale;                                 // 0x0f4 relaid
-  checkerlib::vector_3 ground_pos;                             // 0x0f8 relaid
-  checkerlib::vector_3 ground_normal;                          // 0x104 relaid
-  checkerlib::vector_3 ground_up;                              // 0x110 relaid
-  float ground_height;                                         // 0x11c relaid
-  nSPCreatureAnim::goal_pos_rot goal;                          // 0x120 relaid
-  float goal_scale;                                            // 0x144 relaid
-  float goal_scale_weight;                                     // 0x148 relaid
-  nSPCreatureAnim::goal_pos_rot walk_goal_delta;               // 0x14c relaid
-  checkerlib::vector_3 init_pos;                               // 0x170 relaid
-  checkerlib::matrix_3x3 init_rot;                             // 0x17c relaid
-  int ik_update_count;                                         // 0x1a0 relaid
-  eastl::vector<nSPCreatureAnim::ik_constraint,eastl::sp_vector_allocator> ik_constraints; // 0x1a4 relaid
-  float ik_spine_rest_alpha;                                   // 0x1b8 (dev 0x1b4) relaid
-  float ik_buckle_metric;                                      // 0x1bc (dev 0x1b8) relaid
-  bool WalkingEnabled;                                         // 0x1c0 (dev 0x1bc) relaid
-  bool IsWalking;                                              // 0x1c1 (dev 0x1bd) relaid
-  bool WalkInPlace;                                            // 0x1c2 (dev 0x1be) relaid
-  checkerlib::vector_2 walk_linear_vel;                        // 0x1c4 (dev 0x1c0) relaid
-  float walk_angular_vel;                                      // 0x1cc (dev 0x1c8) relaid
-  bool do_footstep_effects;                                    // 0x1d0 (dev 0x1cc) relaid
-  float baked_walking_scalar;                                  // 0x1d4 (dev 0x1d0) relaid
-  nSPCreatureAnim::creature_instance_data::target_mode TargetMode; // 0x1d8 (dev 0x1d4) relaid
-  checkerlib::vector_3 TargetPos;                              // 0x1dc (dev 0x1d8) relaid
-  checkerlib::matrix_3x3 TargetRot;                            // 0x1e8 (dev 0x1e4) relaid
-  EA::AutoRefCount<nSPCreatureAnim::creature_instance_data> TargetCreature; // 0x20c (dev 0x208) relaid
-  nSPCreatureAnim::context_target TargetContext;               // 0x210 (dev 0x20c) relaid
-  unsigned long EventCondition4CC;                             // 0x220 (dev 0x21c) relaid
-  unsigned long EventFilterBidx;                               // 0x224 (dev 0x220) relaid
-  nSPCreatureAnim::data_event* DataEvents;                     // 0x228 (dev 0x224) relaid
-  unsigned long DataEventsStrideBytes;                         // 0x22c (dev 0x228) relaid
-  unsigned long* NumDataEvents;                                // 0x230 (dev 0x22c) relaid
-  unsigned long MaxNumDataEvents;                              // 0x234 (dev 0x230) relaid
-  nSPCreatureAnim::creature_mesh_instance_data* mesh_data;     // 0x238 (dev 0x234) relaid
-  checkerlib::vector_3 mIDColor;                               // 0x23c (dev 0x238) relaid
-  int mBrainLevel;                                             // 0x248 (dev 0x244) relaid
-  bool mIsAdult;                                               // 0x24c (dev 0x248) relaid
-  bool mIsEpic;                                                // 0x24d (dev 0x249) relaid
-  bool mIsAvatar;                                              // 0x24e (dev 0x24a) relaid
-  int mCellType;                                               // 0x250 (dev 0x24c) relaid
-  int mCellSize;                                               // 0x254 (dev 0x250) relaid
-  bool mCanPlayFootstep;                                       // 0x258 (dev 0x254) relaid
-  eastl::vector<nSPCreatureAnim::creature_body_instance_data,eastl::sp_vector_allocator> Bodies; // 0x25c (dev 0x258) relaid
-  nSPCreatureAnim::gait_record mGaitRecord;                    // 0x270 (dev 0x268) relaid
-  nSPCreatureAnim::dynamics_walking mWalk;                     // 0x2dd4 (dev 0x2ca8) relaid
-  unsigned long mNumWalkingFeet;                               // 0x2e60 (dev 0x2d28) relaid
-  unsigned long mNumFeet;                                      // 0x2e64 (dev 0x2d2c) relaid
-  checkerlib::vector_3 mPreviousPosition;                      // 0x2e68 (dev 0x2d30) relaid
-  checkerlib::vector_4 mPreviousOrientation;                   // 0x2e74 (dev 0x2d3c) relaid
-  checkerlib::vector_3 mPositionVelocity;                      // 0x2e84 (dev 0x2d4c) relaid
-  float mAngleVelocity;                                        // 0x2e90 (dev 0x2d58) relaid
-  checkerlib::vector_3 mPositionAcceleration;                  // 0x2e94 (dev 0x2d5c) relaid
-  float mAngleAcceleration;                                    // 0x2ea0 (dev 0x2d68) relaid
-  bool mMoveRoots;                                             // 0x2ea4 (dev 0x2d6c) relaid
-  int mSpeedState;                                             // 0x2ea8 (dev 0x2d70) relaid
-  nSPCreatureAnim::creature_ground_sampler_data* mGroundSamplerData; // 0x2eac (dev 0x2d74) relaid
-  bool mHeightAdjustmentEnabled;                               // 0x2eb0 (dev 0x2d78) relaid
-  bool mGroundProjectionEnabled;                               // 0x2eb1 (dev 0x2d79) relaid
-  bool mWigglesEnabled;                                        // 0x2eb2 (dev 0x2d7a) relaid
-  float mWigglesLapseTime;                                     // 0x2eb4 (dev 0x2d7c) relaid
-  eastl::vector<nSPCreatureAnim::creature_body_wiggle_instance_data,eastl::sp_vector_allocator> mWiggles; // 0x2eb8 (dev 0x2d80) relaid
-  float mHitWiggleRemainingTime;                               // 0x2ecc (dev 0x2d90) relaid
-  float mHitWiggleRootResponseStartTime;                       // 0x2ed0 (dev 0x2d94) relaid
-  float mHitWiggleRootResponseRemainingTime;                   // 0x2ed4 (dev 0x2d98) relaid
-  checkerlib::vector_3 mHitDirectionWorld;                     // 0x2ed8 (dev 0x2d9c) relaid
-  float mHitStrength;                                          // 0x2ee4 (dev 0x2da8) relaid
-  nSPCreatureAnim::creature_body_wiggle_static_data mHitWiggleStatic; // 0x2ee8 (dev 0x2dac) relaid
-  nSPCreatureAnim::creature_body_wiggle_instance_data mHitWiggle; // 0x2f24 (dev 0x2de8) relaid
-  nSPCreatureAnim::creature_body_wiggle_static_data mRootWiggleStatic; // 0x2f50 (dev 0x2e14) relaid
-  nSPCreatureAnim::creature_body_wiggle_instance_data mRootWiggle; // 0x2f8c (dev 0x2e50) relaid
-  bool mJigglesEnabled;                                        // 0x2fb8 (dev 0x2e7c) relaid
-  float mJigglesLapseTime;                                     // 0x2fbc (dev 0x2e80) relaid
-  bool mJigglesSpringDeadZoneEnabled;                          // 0x2fc0 (dev 0x2e84) relaid
-  unsigned char Effects[0x190] /* eastl::fixed_hash_multimap<unsigned int,nSPCreatureAnim::creature_effect *,16,17,1,eastl::hash<unsigned int>,eastl::equal_to<unsigned int>,0>: no hand template for eastl::fixed_hash_multimap */; // 0x2fc4 (dev 0x2e88) relaid
+ public:  // data (retail offsets, verified by the byte-exact functions of SPCreatureAnim/creature.cpp)
+  EA::AutoRefCount<nSPCreatureAnim::creature_static_data const > static_data; // 0x000
+  void* mpEventOwner;                                          // 0x004 first argument of the event callbacks
+  nSPCreatureAnim::creature_body_instance_data* root;          // 0x008 Bodies[0] once initialised
+  bool is_active;                                              // 0x00c
+  unsigned long mUpdatePhase;                                  // 0x010 this >> 4, staggers updates
+  long RefCount;                                               // 0x014
+  checkerlib::vector_3 requested_pos;                          // 0x018
+  checkerlib::vector_3 previous_pos;                           // 0x024
+  checkerlib::vector_3 previous_requested_pos;                 // 0x030
+  checkerlib::vector_4 requested_rot;                          // 0x03c
+  checkerlib::vector_4 previous_rot;                           // 0x04c
+  checkerlib::vector_4 previous_requested_rot;                 // 0x05c
+  float speed_scale;                                           // 0x06c
+  float requested_scale;                                       // 0x070
+  checkerlib::vector_3 velocity;                               // 0x074
+  checkerlib::vector_3 previous_velocity;                      // 0x080
+  checkerlib::vector_3 smoothed_velocity;                      // 0x08c
+  checkerlib::vector_3 previous_smoothed_velocity;             // 0x098
+  checkerlib::vector_3 local_velocity;                         // 0x0a4
+  checkerlib::vector_3 acceleration;                           // 0x0b0
+  checkerlib::vector_3 local_acceleration;                     // 0x0bc
+  checkerlib::vector_4 delta_rot;                              // 0x0c8
+  float angular_speed;                                         // 0x0d8
+  checkerlib::vector_3 ground_velocity;                        // 0x0dc
+  checkerlib::vector_3 ground_pos;                             // 0x0e8
+  checkerlib::vector_3 ground_normal;                          // 0x0f4
+  checkerlib::vector_3 ground_up;                              // 0x100
+  float ground_height;                                         // 0x10c
+  float anim_speed;                                            // 0x110
+  float anim_speed_weight;                                     // 0x114
+  nSPCreatureAnim::goal_pos_rot goal;                          // 0x118
+  nSPCreatureAnim::goal_pos_rot body_goal;                     // 0x13c
+  nSPCreatureAnim::goal_pos_rot walk_goal;                     // 0x160
+  nSPCreatureAnim::goal_pos_rot walk_goal_delta;               // 0x184
+  bool mbGoalPosReset;                                         // 0x1a8
+  bool mbGoalRotReset;                                         // 0x1a9
+  unsigned char mReserved1aa[2];                               // 0x1aa no function touches these
+  int ik_update_count;                                         // 0x1ac
+  unsigned char mReserved1b0[8];                               // 0x1b0 no function touches these
+  unsigned char mBodyGoalBits[0x40];                           // 0x1b8 two bits per body
+  unsigned char mBodyGoalBitsDefault[0x40];                    // 0x1f8 refilled with 0xaa by Clear
+  checkerlib::vector_4 ik_spine_rest_rot;                      // 0x238
+  float ik_spine_rest_alpha;                                   // 0x248
+  eastl::vector<nSPCreatureAnim::ik_constraint,eastl::sp_vector_allocator> ik_constraints; // 0x24c
+  bool WalkingEnabled;                                         // 0x260
+  bool IsWalking;                                              // 0x261
+  bool WalkInPlace;                                            // 0x262
+  bool mbWalkStateReset;                                       // 0x263
+  checkerlib::vector_2 walk_linear_vel;                        // 0x264
+  float walk_angular_vel;                                      // 0x26c
+  bool do_footstep_effects;                                    // 0x270
+  nSPCreatureAnim::creature_instance_data::target_mode TargetMode; // 0x274
+  checkerlib::vector_3 TargetPos;                              // 0x278
+  checkerlib::vector_4 TargetRot;                              // 0x284
+  EA::AutoRefCount<nSPCreatureAnim::creature_instance_data> TargetCreature; // 0x294
+  nSPCreatureAnim::context_target TargetContext;               // 0x298
+  unsigned long EventCondition4CC;                             // 0x2a8
+  unsigned long EventFilterBidx;                               // 0x2ac
+  nSPCreatureAnim::data_event* DataEvents;                     // 0x2b0
+  unsigned long DataEventsStrideBytes;                         // 0x2b4
+  unsigned long* NumDataEvents;                                // 0x2b8
+  unsigned long MaxNumDataEvents;                              // 0x2bc
+  nSPCreatureAnim::creature_mesh_instance_data* mesh_data;     // 0x2c0
+  checkerlib::vector_3 mIDColor;                               // 0x2c4
+  int mBrainLevel;                                             // 0x2d0
+  bool mIsAdult;                                               // 0x2d4
+  bool mIsEpic;                                                // 0x2d5
+  bool mIsAvatar;                                              // 0x2d6
+  int mCellType;                                               // 0x2d8
+  int mCellSize;                                               // 0x2dc
+  bool mCanPlayFootstep;                                       // 0x2e0
+  eastl::vector<nSPCreatureAnim::creature_body_instance_data,eastl::sp_vector_allocator> Bodies; // 0x2e4
+  unsigned char mGaitRecord[0x12c0];                           // 0x2f8 retail gait_record (gait_record.h still has the dev size 0x2b64)
+  unsigned char mWalk[0x88];                                   // 0x15b8 retail dynamics_walking (dynamics_walking.h says 0x8c, but retail's groups sit at +0x10)
+  unsigned long mNumFeet;                                      // 0x1640
+  checkerlib::vector_3 mPreviousPosition;                      // 0x1644
+  checkerlib::vector_4 mPreviousOrientation;                   // 0x1650
+  checkerlib::vector_3 mPositionVelocity;                      // 0x1660
+  float mAngleVelocity;                                        // 0x166c
+  checkerlib::vector_3 mPositionAcceleration;                  // 0x1670
+  float mAngleAcceleration;                                    // 0x167c
+  bool mMoveRoots;                                             // 0x1680
+  int mSpeedState;                                             // 0x1684
+  nSPCreatureAnim::creature_ground_sampler_data* mGroundSamplerData; // 0x1688
+  bool mHeightAdjustmentEnabled;                               // 0x168c
+  bool mGroundProjectionEnabled;                               // 0x168d
+  bool mWigglesEnabled;                                        // 0x168e
+  float mWigglesLapseTime;                                     // 0x1690
+  eastl::vector<nSPCreatureAnim::creature_body_wiggle_instance_data,eastl::sp_vector_allocator> mWiggles; // 0x1694
+  float mHitWiggleRemainingTime;                               // 0x16a8
+  float mHitWiggleRootResponseStartTime;                       // 0x16ac
+  float mHitWiggleRootResponseRemainingTime;                   // 0x16b0
+  checkerlib::vector_3 mHitDirectionWorld;                     // 0x16b4
+  float mHitStrength;                                          // 0x16c0
+  nSPCreatureAnim::creature_body_wiggle_static_data mHitWiggleStatic; // 0x16c4
+  nSPCreatureAnim::creature_body_wiggle_instance_data mHitWiggle; // 0x1700
+  nSPCreatureAnim::creature_body_wiggle_static_data mRootWiggleStatic; // 0x172c
+  nSPCreatureAnim::creature_body_wiggle_instance_data mRootWiggle; // 0x1768
+  bool mJigglesEnabled;                                        // 0x1794
+  float mJigglesLapseTime;                                     // 0x1798
+  bool mJigglesSpringDeadZoneEnabled;                          // 0x179c
+  unsigned char mReserved179d[3];                              // 0x179d alignment of the hash table; no function touches these
+  unsigned char Effects[0x190] /* eastl::fixed_hash_multimap<unsigned int,nSPCreatureAnim::creature_effect *,16,17,1,eastl::hash<unsigned int>,eastl::equal_to<unsigned int>,0>: no hand template for eastl::fixed_hash_multimap */; // 0x17a0
 };
 #pragma pack(pop)
-// sizeof(creature_instance_data) expected 0x3154 (unverified)
+// Compile-time layout checks (VC9 has no static_assert): a negative array size is an error.
+typedef char creature_instance_data_size_check[(sizeof(creature_instance_data) == 0x1930) ? 1 : -1];
+typedef char creature_instance_data_requested_pos_offset_check[(offsetof(creature_instance_data, requested_pos) == 0x18) ? 1 : -1];
+typedef char creature_instance_data_requested_scale_offset_check[(offsetof(creature_instance_data, requested_scale) == 0x70) ? 1 : -1];
+typedef char creature_instance_data_goal_offset_check[(offsetof(creature_instance_data, goal) == 0x118) ? 1 : -1];
+typedef char creature_instance_data_mBodyGoalBits_offset_check[(offsetof(creature_instance_data, mBodyGoalBits) == 0x1b8) ? 1 : -1];
+typedef char creature_instance_data_ik_constraints_offset_check[(offsetof(creature_instance_data, ik_constraints) == 0x24c) ? 1 : -1];
+typedef char creature_instance_data_WalkingEnabled_offset_check[(offsetof(creature_instance_data, WalkingEnabled) == 0x260) ? 1 : -1];
+typedef char creature_instance_data_TargetMode_offset_check[(offsetof(creature_instance_data, TargetMode) == 0x274) ? 1 : -1];
+typedef char creature_instance_data_TargetCreature_offset_check[(offsetof(creature_instance_data, TargetCreature) == 0x294) ? 1 : -1];
+typedef char creature_instance_data_EventCondition4CC_offset_check[(offsetof(creature_instance_data, EventCondition4CC) == 0x2a8) ? 1 : -1];
+typedef char creature_instance_data_mesh_data_offset_check[(offsetof(creature_instance_data, mesh_data) == 0x2c0) ? 1 : -1];
+typedef char creature_instance_data_Bodies_offset_check[(offsetof(creature_instance_data, Bodies) == 0x2e4) ? 1 : -1];
+typedef char creature_instance_data_mGaitRecord_offset_check[(offsetof(creature_instance_data, mGaitRecord) == 0x2f8) ? 1 : -1];
+typedef char creature_instance_data_mWalk_offset_check[(offsetof(creature_instance_data, mWalk) == 0x15b8) ? 1 : -1];
+typedef char creature_instance_data_mPreviousPosition_offset_check[(offsetof(creature_instance_data, mPreviousPosition) == 0x1644) ? 1 : -1];
+typedef char creature_instance_data_mWiggles_offset_check[(offsetof(creature_instance_data, mWiggles) == 0x1694) ? 1 : -1];
+typedef char creature_instance_data_mHitWiggleStatic_offset_check[(offsetof(creature_instance_data, mHitWiggleStatic) == 0x16c4) ? 1 : -1];
+typedef char creature_instance_data_mHitWiggle_offset_check[(offsetof(creature_instance_data, mHitWiggle) == 0x1700) ? 1 : -1];
+typedef char creature_instance_data_mRootWiggle_offset_check[(offsetof(creature_instance_data, mRootWiggle) == 0x1768) ? 1 : -1];
+typedef char creature_instance_data_Effects_offset_check[(offsetof(creature_instance_data, Effects) == 0x17a0) ? 1 : -1];
 
 }  // namespace nSPCreatureAnim
 

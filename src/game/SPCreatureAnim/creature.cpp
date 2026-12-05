@@ -1768,7 +1768,7 @@ namespace nSPCreatureAnim {
 void FUN_009e3f70(void* self, int a, int b);                // 0x009e3f70
 }
 namespace nSPCreatureAnim {
-void FUN_009bd340(creature_instance_data_s009c_4a30* c);               // 0x009bd340
+void FUN_009bd340(creature_instance_data* c);                          // 0x009bd340
 }
 namespace nSPCreatureAnim {
 void* FUN_011e073e(void* p, int a, int b);                  // 0x011e073e
@@ -1783,13 +1783,13 @@ namespace nSPCreatureAnim {
 void  FUN_009db4d0(void* self, float v);                    // 0x009db4d0
 }
 namespace nSPCreatureAnim {
-void  FUN_009db6d0(void* self, float v, creature_instance_data_s009c_4a30* c);  // 0x009db6d0
+void  FUN_009db6d0(void* self, float v, creature_instance_data* c);  // 0x009db6d0
 }
 namespace nSPCreatureAnim {
 void  FUN_009d34a0(void* self);                             // 0x009d34a0
 }
 namespace nSPCreatureAnim {
-void  FUN_009da640(void* self, creature_instance_data_s009c_4a30* c);  // 0x009da640
+void  FUN_009da640(void* self, creature_instance_data* c);  // 0x009da640
 }
 namespace nSPCreatureAnim {
 void  FUN_009d3170(void* self);                             // 0x009d3170
@@ -1859,14 +1859,8 @@ namespace nSPCreatureAnim {
 struct creature_instance_data_s009c_4a30 {
     uint8 blob[0x17b0];
 
-    void Clear(bool flag);                                  // 0x009c4d40
     __declspec(noinline) int Release();                     // 0x009c4cc0
     ~creature_instance_data_s009c_4a30();                              // 0x009c4bf0
-    void InitWiggles();                                     // 0x009c2c20
-    void BuildBodyList();                                   // 0x009c20e0
-    void FUN_009c4d10();                                    // 0x009c4d10
-    void FUN_009cb4f0();                                    // 0x009cb4f0
-    void FUN_009b6360();                                    // 0x009b6360
 };
 }
 namespace nSPCreatureAnim {
@@ -8090,14 +8084,13 @@ creature_instance_data_s009c_4a30::~creature_instance_data_s009c_4a30()
 // @ 0x009c4cc0
 long nSPCreatureAnim::creature_instance_data::Release()
 {
-    char* b = (char*)this;
-    int n = *(int*)(b + 0x14) - 1;
+    int n = RefCount - 1;
     int zero = 0;
     const int& r = (zero < n) ? n : zero;
     n = r;
-    *(int*)(b + 0x14) = n;
+    RefCount = n;
     if (n <= 0) {
-        *(int*)(b + 0x14) = 1;
+        RefCount = 1;
         this->~creature_instance_data();
         operator delete[](this);
         return 0;
@@ -8106,77 +8099,103 @@ long nSPCreatureAnim::creature_instance_data::Release()
 }
 
 // @ 0x009c4d10
-namespace nSPCreatureAnim {
-void creature_instance_data_s009c_4a30::FUN_009c4d10()
+void nSPCreatureAnim::creature_instance_data::Deactivate()
 {
-    char* b = (char*)this;
-    if (*(int*)(b + 0x294) != 0) {
-        void* p = *(void**)(b + 0x294);
-        *(uint32*)(b + 0x294) = 0;
-        ((creature_instance_data_s009c_4a30*)p)->Release();
+    if (TargetCreature.mpObject != 0) {
+        creature_instance_data* pTarget = TargetCreature.mpObject;
+        TargetCreature.mpObject = 0;
+        pTarget->Release();
     }
-    FUN_009cb4f0();
-    *(uint8*)(b + 0xc) = 0;
+    ClearAllEffects();
+    is_active = false;
 }
-}  // namespace nSPCreatureAnim
 
 // @ 0x009c4d40
-namespace nSPCreatureAnim {
-void creature_instance_data_s009c_4a30::Clear(bool flag)
+void nSPCreatureAnim::creature_instance_data::Clear(bool flag)
 {
-    char* b = (char*)this;
-    creature_static_data_s009c_4a30* sd;
+    const creature_static_data* sd;
 
     if (flag) {
-        sd = *(creature_static_data_s009c_4a30**)b;
-        *(uint32*)(b + 0x2c0) = 0;
-        if (sd) { *(void**)b = 0; sd->Release(); }
-        *(uint8*)(b + 0xc) = 0;
+        sd = static_data.mpObject;
+        mesh_data = 0;
+        if (sd) { static_data.mpObject = 0; sd->Release(); }
+        is_active = false;
     }
 
-    sd = *(creature_static_data_s009c_4a30**)b;
-    *(uint32*)(b + 0x2c0) = 0;
-    if (sd) { *(void**)b = 0; sd->Release(); }
-    *(uint32*)(b + 4) = 0;
-    *(uint32*)(b + 8) = 0;
+    sd = static_data.mpObject;
+    mesh_data = 0;
+    if (sd) { static_data.mpObject = 0; sd->Release(); }
+    mpEventOwner = 0;
+    root = 0;
 
     // Bodies.clear()
     {
-        vec2bc* v = (vec2bc*)(b + 0x2e4);
+        vec2bc* v = (vec2bc*)&Bodies.mpBegin;
         Elem2bc* be = v->mpBegin;
         Elem2bc* en = v->mpEnd;
         FUN_009bf5c0(en, en, be);
         v->mpEnd += (en - be);
     }
-    *(uint32*)(b + 0x10) = (uint32)this >> 4;
-    *(uint8*)(b + 0xc) = 0;
-    FUN_009cb4f0();
+    mUpdatePhase = (uint32)this >> 4;
+    is_active = false;
+    ClearAllEffects();
 
-    F(0x34) = 0.0f;  F(0x38) = 0.0f;  F(0x30) = 0.0f;  F(0x18) = 0.0f;
-    V2AT(0x1c) = V2AT(0x34);
-    F(0x24) = 0.0f;
-    V2AT(0x28) = V2AT(0x1c);
-    F(0x60) = 0.0f;  F(0x64) = 0.0f;  F(0x68) = 1.0f;  F(0x5c) = 0.0f;  F(0x3c) = 0.0f;
-    V3AT(0x40) = V3AT(0x60);
-    F(0x4c) = 0.0f;
-    V3AT(0x50) = V3AT(0x40);
-    F(0x6c) = 1.0f;  F(0x70) = 1.0f;
-    F(0xb4) = 0.0f;  F(0xb8) = 0.0f;  F(0xb0) = 0.0f;  F(0x98) = 0.0f;
-    V2AT(0x9c) = V2AT(0xb4);
-    F(0x8c) = 0.0f;
-    V2AT(0x90) = V2AT(0x9c);
-    F(0x80) = 0.0f;
-    V2AT(0x84) = V2AT(0x90);
-    F(0x74) = 0.0f;
-    V2AT(0x78) = V2AT(0x84);
-    F(0xc8) = 0.0f;  F(0xcc) = 0.0f;  F(0xd0) = 0.0f;  F(0xd4) = 1.0f;
-    F(0xa4) = 0.0f;  F(0xa8) = 0.0f;  F(0xac) = 0.0f;
-    F(0xbc) = 0.0f;  F(0xc0) = 0.0f;  F(0xc4) = 0.0f;
-    F(0xd8) = 0.0f;  F(0xdc) = 0.0f;  F(0xe0) = 0.0f;  F(0xe4) = 0.0f;
-    F(0x110) = 0.0f; F(0x114) = 0.0f;
+    requested_pos.x = 0.0f;
+    requested_pos.y = 0.0f;
+    requested_pos.z = 0.0f;
+    previous_pos.x = 0.0f;
+    previous_pos.y = 0.0f;
+    previous_pos.z = 0.0f;
+    previous_requested_pos.x = 0.0f;
+    previous_requested_pos.y = 0.0f;
+    previous_requested_pos.z = 0.0f;
+    previous_requested_rot.x = 0.0f;
+    previous_requested_rot.y = 0.0f;
+    previous_requested_rot.z = 0.0f;
+    previous_requested_rot.w = 1.0f;
+    requested_rot.x = 0.0f;
+    requested_rot.y = 0.0f;
+    requested_rot.z = 0.0f;
+    requested_rot.w = 1.0f;
+    previous_rot.x = 0.0f;
+    previous_rot.y = 0.0f;
+    previous_rot.z = 0.0f;
+    previous_rot.w = 1.0f;
+    speed_scale = 1.0f;
+    requested_scale = 1.0f;
+    velocity.x = 0.0f;
+    velocity.y = 0.0f;
+    velocity.z = 0.0f;
+    previous_velocity.x = 0.0f;
+    previous_velocity.y = 0.0f;
+    previous_velocity.z = 0.0f;
+    smoothed_velocity.x = 0.0f;
+    smoothed_velocity.y = 0.0f;
+    smoothed_velocity.z = 0.0f;
+    previous_smoothed_velocity.x = 0.0f;
+    previous_smoothed_velocity.y = 0.0f;
+    previous_smoothed_velocity.z = 0.0f;
+    local_velocity.x = 0.0f;
+    local_velocity.y = 0.0f;
+    local_velocity.z = 0.0f;
+    acceleration.x = 0.0f;
+    acceleration.y = 0.0f;
+    acceleration.z = 0.0f;
+    local_acceleration.x = 0.0f;
+    local_acceleration.y = 0.0f;
+    local_acceleration.z = 0.0f;
+    delta_rot.x = 0.0f;
+    delta_rot.y = 0.0f;
+    delta_rot.z = 0.0f;
+    delta_rot.w = 1.0f;
+    angular_speed = 0.0f;
+    ground_velocity.x = 0.0f;
+    ground_velocity.y = 0.0f;
+    ground_velocity.z = 0.0f;
+    anim_speed = 0.0f;
+    anim_speed_weight = 0.0f;
     {
-        M3* mm = (M3*)(b + 0x118);
-        float* m = mm->f;
+        float* m = (float*)&goal;
         m[0] = 0.0f;
         m[1] = 0.0f;
         m[2] = 0.0f;
@@ -8186,157 +8205,161 @@ void creature_instance_data_s009c_4a30::Clear(bool flag)
         m[6] = 0.0f;
         m[7] = 0.0f;
         m[8] = 0.0f;
-        mm->FUN_0099ce40();
+        ((M3*)&goal)->FUN_0099ce40();
     }
 
-    F(0x13c) = 0.0f;
-    F(0x140) = 0.0f;
-    F(0x144) = 0.0f;
-    F(0x148) = 0.0f;
-    F(0x14c) = 0.0f;
-    F(0x150) = 0.0f;
-    F(0x154) = 0.0f;
-    F(0x158) = 0.0f;
-    F(0x15c) = 0.0f;
-    F(0x160) = 0.0f;
-    F(0x164) = 0.0f;
-    F(0x168) = 0.0f;
-    F(0x16c) = 0.0f;
-    F(0x170) = 0.0f;
-    F(0x174) = 0.0f;
-    F(0x178) = 0.0f;
-    F(0x17c) = 0.0f;
-    F(0x180) = 0.0f;
-    F(0x184) = 0.0f;
-    F(0x188) = 0.0f;
-    F(0x18c) = 0.0f;
-    F(0x190) = 0.0f;
-    F(0x194) = 0.0f;
-    F(0x198) = 0.0f;
-    F(0x19c) = 0.0f;
-    F(0x1a0) = 0.0f;
-    F(0x1a4) = 0.0f;
+    body_goal.pos.x = 0.0f;
+    body_goal.pos.y = 0.0f;
+    body_goal.pos.z = 0.0f;
+    body_goal.pos_weight = 0.0f;
+    body_goal.rot.x = 0.0f;
+    body_goal.rot.y = 0.0f;
+    body_goal.rot.z = 0.0f;
+    body_goal.rot.w = 0.0f;
+    body_goal.rot_weight = 0.0f;
+    walk_goal.pos.x = 0.0f;
+    walk_goal.pos.y = 0.0f;
+    walk_goal.pos.z = 0.0f;
+    walk_goal.pos_weight = 0.0f;
+    walk_goal.rot.x = 0.0f;
+    walk_goal.rot.y = 0.0f;
+    walk_goal.rot.z = 0.0f;
+    walk_goal.rot.w = 0.0f;
+    walk_goal.rot_weight = 0.0f;
+    walk_goal_delta.pos.x = 0.0f;
+    walk_goal_delta.pos.y = 0.0f;
+    walk_goal_delta.pos.z = 0.0f;
+    walk_goal_delta.pos_weight = 0.0f;
+    walk_goal_delta.rot.x = 0.0f;
+    walk_goal_delta.rot.y = 0.0f;
+    walk_goal_delta.rot.z = 0.0f;
+    walk_goal_delta.rot.w = 0.0f;
+    walk_goal_delta.rot_weight = 0.0f;
 
-    *(uint32*)(b + 0x274) = 0;
-    F(0x27c) = -10.0f;
-    F(0x280) = 2.0f;
-    F(0x278) = 0.0f;
-    F(0x284) = 0.0f;  F(0x288) = 0.0f;  F(0x28c) = 0.0f;  F(0x290) = 1.0f;
+    TargetMode = TARGET_POSROT_LOCAL;
+    TargetPos.y = -10.0f;
+    TargetPos.z = 2.0f;
+    TargetPos.x = 0.0f;
+    TargetRot.x = 0.0f;
+    TargetRot.y = 0.0f;
+    TargetRot.z = 0.0f;
+    TargetRot.w = 1.0f;
 
-    if (*(void**)(b + 0x294)) {
-        void* p = *(void**)(b + 0x294);
-        *(uint32*)(b + 0x294) = 0;
-        ((creature_instance_data_s009c_4a30*)p)->Release();
+    if (TargetCreature.mpObject) {
+        creature_instance_data* pTarget = TargetCreature.mpObject;
+        TargetCreature.mpObject = 0;
+        pTarget->Release();
     }
 
-    *(uint32*)(b + 0x2b0) = 0;
-    *(uint32*)(b + 0x2b8) = 0;
-    *(uint32*)(b + 0x2bc) = 0;
-    *(uint32*)(b + 0x2b4) = 0xc;
-    *(uint32*)(b + 0x2a8) = 0;
-    *(uint32*)(b + 0x2ac) = 0xffffffffu;
-    *(uint8*)(b + 0x260) = 1;  *(uint8*)(b + 0x261) = 0;
-    *(uint8*)(b + 0x262) = 1;  *(uint8*)(b + 0x263) = 0;
-    F(0x26c) = 0.0f;  F(0x264) = 0.0f;  F(0x268) = 0.0f;
-    ((sub_2f8*)(b + 0x2f8))->FUN_009e3f70(6, 4);
+    NumDataEvents = 0;
+    MaxNumDataEvents = 0;
+    DataEvents = 0;
+    DataEventsStrideBytes = 0xc;
+    EventCondition4CC = 0;
+    EventFilterBidx = 0xffffffffu;
+    WalkingEnabled = true;  IsWalking = false;
+    WalkInPlace = true;  mbWalkStateReset = false;
+    walk_angular_vel = 0.0f;  walk_linear_vel.x = 0.0f;  walk_linear_vel.y = 0.0f;
+    ((sub_2f8*)mGaitRecord)->FUN_009e3f70(6, 4);
 
-    *(uint32*)(b + 0x1640) = 0;
-    F(0x1650) = 0.0f; F(0x1654) = 0.0f; F(0x1658) = 0.0f; F(0x165c) = 1.0f;
-    *(uint8*)(b + 0x168c) = 1;  *(uint8*)(b + 0x168d) = 1;
-    *(uint8*)(b + 0x168e) = 1;  F(0x1690) = 0.0f;
+    mNumFeet = 0;
+    mPreviousOrientation.x = 0.0f;
+    mPreviousOrientation.y = 0.0f;
+    mPreviousOrientation.z = 0.0f;
+    mPreviousOrientation.w = 1.0f;
+    mHeightAdjustmentEnabled = true;  mGroundProjectionEnabled = true;
+    mWigglesEnabled = true;  mWigglesLapseTime = 0.0f;
 
     // mWiggles.clear()
     {
-        vec2c* v = (vec2c*)(b + 0x1694);
-        Elem2c* be = v->mpBegin;
-        Elem2c* en = v->mpEnd;
+        creature_body_wiggle_instance_data* be = mWiggles.mpBegin;
+        creature_body_wiggle_instance_data* en = mWiggles.mpEnd;
         FUN_009b4a20(en, en, be);
-        v->mpEnd += (en - be);
+        mWiggles.mpEnd += (en - be);
     }
-    *(uint8*)(b + 0x1704) = 0;  *(uint8*)(b + 0x176c) = 0;
-    *(uint8*)(b + 0x1794) = 1;  F(0x1798) = 0.0f;
-    *(uint8*)(b + 0x179c) = 0;  *(uint8*)(b + 0x1680) = 1;
-    *(uint32*)(b + 0x1684) = 0;
-    *(uint32*)(b + 0x2d0) = 0xffffffffu;
-    *(uint8*)(b + 0x2d4) = 1;  *(uint8*)(b + 0x2d5) = 0;
-    *(uint32*)(b + 0x2dc) = 0;  *(uint32*)(b + 0x2d8) = 0;
-    *(uint8*)(b + 0x2e0) = 1;
-    *(uint32*)(b + 0x1ac) = 0;
-    ((ik_vec*)(b + 0x24c))->resize(0);
+    mHitWiggle.enabled = false;  mRootWiggle.enabled = false;
+    mJigglesEnabled = true;  mJigglesLapseTime = 0.0f;
+    mJigglesSpringDeadZoneEnabled = false;  mMoveRoots = true;
+    mSpeedState = 0;
+    mBrainLevel = -1;
+    mIsAdult = true;  mIsEpic = false;
+    mCellSize = 0;  mCellType = 0;
+    mCanPlayFootstep = true;
+    ik_update_count = 0;
+    ((ik_vec*)&ik_constraints)->resize(0);
 
-    F(0x238) = 0.0f; F(0x23c) = 0.0f;
-    F(0x240) = 0.0f; F(0x244) = 1.0f;
-    F(0x248) = 1.0f;
-    FUN_011e073e(b + 0x1f8, 0xaa, 0x40);
-    FUN_011e073e(b + 0x1b8, 0, 0x40);
+    ik_spine_rest_rot.x = 0.0f;  ik_spine_rest_rot.y = 0.0f;
+    ik_spine_rest_rot.z = 0.0f;  ik_spine_rest_rot.w = 1.0f;
+    ik_spine_rest_alpha = 1.0f;
+    FUN_011e073e(mBodyGoalBitsDefault, 0xaa, 0x40);
+    FUN_011e073e(mBodyGoalBits, 0, 0x40);
 }
-}  // namespace nSPCreatureAnim
 
 // @ 0x009c52a0
 namespace nSPCreatureAnim {
-bool InitCreatureInstance(creature_static_data_s009c_4a30* c, creature_instance_data_s009c_4a30* inst, float a, float fb, float p5, float p6, float p7, float p8, float p9, int arg10)
+bool InitCreatureInstance(creature_static_data_s009c_4a30* c, creature_instance_data* inst, float a, float fb, float p5, float p6, float p7, float p8, float p9, int arg10)
 {
-    char* b = (char*)inst;
     unsigned count = (unsigned)((*(char**)((char*)c + 0x388) - *(char**)((char*)c + 0x384)) / 0x468);
     if (count == 0)
         return false;
 
     inst->Clear(false);
 
-    creature_static_data_s009c_4a30* old = *(creature_static_data_s009c_4a30**)b;
-    if (c != old) {
+    const creature_static_data* pStatic = (const creature_static_data*)c;
+    const creature_static_data* old = inst->static_data.mpObject;
+    if (pStatic != old) {
         if (c)
             ++*(int*)((char*)c + 0x348);
-        *(creature_static_data_s009c_4a30**)b = c;
+        inst->static_data.mpObject = pStatic;
         if (old)
             old->Release();
     }
-    *(uint8*)(b + 0xc) = 1;
+    inst->is_active = true;
     *(uint8*)((char*)c + 0x34c) = 0;
 
-    *(float*)(b + 0x30) = a;
-    *(float*)(b + 0x34) = fb;
-    *(float*)(b + 0x38) = p5;
-    *(float*)(b + 0x18) = a;
-    *(float*)(b + 0x1c) = fb;
-    *(float*)(b + 0x20) = p5;
-    *(float*)(b + 0x24) = a;
-    *(float*)(b + 0x28) = fb;
-    *(float*)(b + 0x2c) = p5;
-    *(float*)(b + 0x60) = p7;
-    *(float*)(b + 0x64) = p8;
-    *(float*)(b + 0x68) = p9;
-    *(float*)(b + 0x5c) = p6;
-    *(float*)(b + 0x3c) = p6;
-    *(float*)(b + 0x40) = p7;
-    *(float*)(b + 0x44) = p8;
-    *(float*)(b + 0x48) = p9;
-    *(float*)(b + 0x4c) = p6;
-    *(float*)(b + 0x50) = p7;
-    *(float*)(b + 0x54) = p8;
-    *(float*)(b + 0x58) = p9;
-    *(float*)(b + 0x1644) = a;
-    *(float*)(b + 0x1648) = fb;
-    *(float*)(b + 0x164c) = p5;
-    *(float*)(b + 0x1650) = p6;
-    *(float*)(b + 0x1654) = p7;
-    *(float*)(b + 0x1658) = p8;
-    *(float*)(b + 0x165c) = p9;
-    *(float*)(b + 0x6c) = 1.0f;
-    *(float*)(b + 0x70) = 1.0f;
+    inst->previous_requested_pos.x = a;
+    inst->previous_requested_pos.y = fb;
+    inst->previous_requested_pos.z = p5;
+    inst->requested_pos.x = a;
+    inst->requested_pos.y = fb;
+    inst->requested_pos.z = p5;
+    inst->previous_pos.x = a;
+    inst->previous_pos.y = fb;
+    inst->previous_pos.z = p5;
+    inst->previous_requested_rot.y = p7;
+    inst->previous_requested_rot.z = p8;
+    inst->previous_requested_rot.w = p9;
+    inst->previous_requested_rot.x = p6;
+    inst->requested_rot.x = p6;
+    inst->requested_rot.y = p7;
+    inst->requested_rot.z = p8;
+    inst->requested_rot.w = p9;
+    inst->previous_rot.x = p6;
+    inst->previous_rot.y = p7;
+    inst->previous_rot.z = p8;
+    inst->previous_rot.w = p9;
+    inst->mPreviousPosition.x = a;
+    inst->mPreviousPosition.y = fb;
+    inst->mPreviousPosition.z = p5;
+    inst->mPreviousOrientation.x = p6;
+    inst->mPreviousOrientation.y = p7;
+    inst->mPreviousOrientation.z = p8;
+    inst->mPreviousOrientation.w = p9;
+    inst->speed_scale = 1.0f;
+    inst->requested_scale = 1.0f;
 
-    ((body_vec*)(b + 0x2e4))->FUN_009c3040((int)count);
-    *(uint32*)(b + 8) = *(uint32*)(b + 0x2e4);
-    *(float*)(b + 0x1660) = 0.0f; *(float*)(b + 0x1664) = 0.0f;
-    *(float*)(b + 0x1668) = 0.0f; *(float*)(b + 0x166c) = 0.0f;
-    *(float*)(b + 0x1670) = 0.0f; *(float*)(b + 0x1674) = 0.0f;
-    *(float*)(b + 0x1678) = 0.0f; *(float*)(b + 0x167c) = 0.0f;
-    FUN_009db1d0(b + 0x15b8);
-    *(uint8*)(b + 0x270) = 1;
+    ((body_vec*)&inst->Bodies.mpBegin)->FUN_009c3040((int)count);
+    inst->root = inst->Bodies.mpBegin;
+    inst->mPositionVelocity.x = 0.0f; inst->mPositionVelocity.y = 0.0f;
+    inst->mPositionVelocity.z = 0.0f; inst->mAngleVelocity = 0.0f;
+    inst->mPositionAcceleration.x = 0.0f; inst->mPositionAcceleration.y = 0.0f;
+    inst->mPositionAcceleration.z = 0.0f; inst->mAngleAcceleration = 0.0f;
+    FUN_009db1d0(inst->mWalk);
+    inst->do_footstep_effects = true;
 
     // Per-body instance initialisation.
     for (unsigned i = 0; i < count; ++i) {
-        char* e = *(char**)(b + 0x2e4) + i * 0x2bc;      // body instance record
+        char* e = (char*)inst->Bodies.mpBegin + i * 0x2bc;      // body instance record
         char* bs = *(char**)((char*)c + 0x384) + i * 0x468;
         *(uint32*)(e + 8) = 0;
         *(uint32*)(e + 0xc) = 0;
@@ -8356,7 +8379,7 @@ bool InitCreatureInstance(creature_static_data_s009c_4a30* c, creature_instance_
         *(float*)(e + 0x20) = *(float*)(bs + 0x11c);
         *(float*)(e + 0x24) = *(float*)(bs + 0x120);
         *(float*)(e + 0x28) = *(float*)(bs + 0x124);
-        float sc = *(float*)(b + 0x70);
+        float sc = inst->requested_scale;
         *(float*)(e + 0x10) = *(float*)(bs + 0x10c) * sc;
         *(float*)(e + 0x14) = *(float*)(bs + 0x110) * sc;
         *(float*)(e + 0x18) = *(float*)(bs + 0x114) * sc;
@@ -8372,18 +8395,18 @@ bool InitCreatureInstance(creature_static_data_s009c_4a30* c, creature_instance_
     }
 
     FUN_009bd340(inst);
-    *(uint32*)(b + 0x1688) = arg10;
-    *(uint8*)(b + 0x263) = 0;
-    *(uint32*)(b + 0x1640) = 0;
-    FUN_009db270(b + 0x15b8);
+    inst->mGroundSamplerData = (creature_ground_sampler_data*)arg10;
+    inst->mbWalkStateReset = false;
+    inst->mNumFeet = 0;
+    FUN_009db270(inst->mWalk);
 
     if (*(int*)(*(char**)((char*)c + 0x3c8)) == 0)
         inst->BuildBodyList();
     else
-        inst->FUN_009b6360();
+        inst->InitFeet();
 
-    if (*(uint32*)(b + 0x1640) > 0) {
-        void* gt = (void*)(b + 0x15b8);
+    if (inst->mNumFeet > 0) {
+        void* gt = (void*)inst->mWalk;
         if (*(int*)(*(char**)((char*)c + 0x3c8)) == 0)
             FUN_009db6d0(gt, 2.0f, inst);
         else
