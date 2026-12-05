@@ -33,6 +33,7 @@ extern "C" char g_1458714[];
 #include "EA/Swarm/cGlobalParams.h"
 #include "EA/Swarm/cIEffectsManager.h"
 #include "EA/Swarm/cITextureParticleStreamer.h"
+#include "EA/Swarm/cFastParticlesEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Random/RandomLinearCongruential.h"
 using EA::Random::RandomLinearCongruential;
@@ -185,11 +186,6 @@ void __cdecl FUN_00a85b00(void* io, void* dst);                 // 0x00a85b00 re
 void __cdecl FUN_00a6c7a0(void* a, int b, void* c, void* d, void* e); // 0x00a6c7a0 ret-c
 float __cdecl FUN_007cdb90(void* a);                            // 0x007cdb90 float10 ret-c
 void  __cdecl FUN_00f47380(void* p);                            // 0x00f47380 operator delete
-struct IntrusiveList {
-    IntrusiveList* mpNext;                                      // +0x00 (empty list points at itself)
-    IntrusiveList* mpPrev;                                      // +0x04
-    void FUN_00620230();                                        // 0x00620230 destructor
-};
 struct MatCtor { void FUN_0041cb40(void* src); };
 struct TransformOps { void* FUN_00537dc0(void* src); };
 struct IoObj {
@@ -224,79 +220,6 @@ static inline bool DescFlagSet(const cFastParticlesDescription* desc, unsigned b
     return ((flags >> bit) & 1) != 0;
 }
 
-// Retail EA::Swarm::cFastParticlesEffect (dev PDB 0x198, retail allocation size unverified).  Evidence per member: the
-// byte-exact Shutdown/SetIsVisible/Start/SwitchDescription/StreamTextureParticles/~ rows and the other bodies in this
-// file read exactly these offsets with these sizes (virtuals of cComponentBase are compiled with this = object + 4).
-#pragma pack(push, 8)
-class cFastParticlesEffect : public cITextureParticleStreamer, public cComponentBase {
-public:
-    virtual void StreamTextureParticles(cITextureParticleRenderer* pRenderer); // 0x00a940a0
-    virtual void Init(cIEffectsWorld* pWorld, cIEffectsManager* pManager, cEffectParams* pParams); // 0x00a94800
-    virtual void Shutdown();                                                   // 0x00a93ea0
-    virtual void Start(int transition);                                        // 0x00a94130
-    virtual void SetTransforms(const cTransform& source, const cTransform& rigid); // 0x00a94940
-    virtual bool SetFloatParams(int type, const float* values, int count);    // 0x00a94220
-    virtual bool SetIntParams(int type, const int* values, int count);        // 0x00a93ee0
-    virtual void SetIsVisible(bool visible);                                   // 0x00a94030
-    virtual void SwitchDescription(cDescription* pDesc);                       // 0x00a94b70
-
-    cFastParticlesEffect* FUN_00a94470(cFastParticlesDescription* pDesc);      // 0x00a94470 constructor body
-    cFastParticlesEffect* FUN_00a947b0(unsigned char freeIt);                  // 0x00a947b0 scalar deleting destructor
-    int __declspec(noinline) FUN_00a943a0();                                   // 0x00a943a0 refresh from the description
-
-    bool mStarted;                                              // 0x010
-    bool mDelayedStopActive;                                    // 0x011
-    bool mIsVisible;                                            // 0x012
-    IntrusiveList mParticles;                                   // 0x014
-    int mParticleCount;                                         // 0x01c
-    cFastParticlesDescription* mDesc;                           // 0x020
-    cIEffectsWorld* mWorld;                                     // 0x024
-    cGlobalParams* mGlobalParams;                               // 0x028
-    char padBeforeOverallTime[4];                               // 0x02c (no function touches it)
-    double mOverallTime;                                        // 0x030
-    bool mPreroll;                                              // 0x038
-    double mParticleSystemTime;                                 // 0x040
-    int mCurrentCycle;                                          // 0x048
-    double mInverseRateCurveTime;                               // 0x050
-    float mParticlesToGenerate;                                 // 0x058
-    rw::math::fpu::Vector3Template<float,0> mDirectionalForcesSum; // 0x05c
-    float mRetriggerTime;                                       // 0x068
-    cBoundingBox mBoundingBox;                                  // 0x06c
-    float mMaxParticleSize;                                     // 0x084
-    rw::math::fpu::Vector3Template<float,0> mLocation;          // 0x088
-    cTransform mSourceTransform;                                // 0x094
-    cTransform mRigidTransform;                                 // 0x0cc
-    rw::math::fpu::Vector3Template<float,0> mLastEmitLocation;  // 0x104
-    unsigned short mRenderCount;                                // 0x110
-    unsigned short mLastRenderCount;                            // 0x112
-    rw::math::fpu::Vector2Template<float,0> mLODEmitScale;      // 0x114
-    rw::math::fpu::Vector2Template<float,0> mLODSizeScale;      // 0x11c
-    rw::math::fpu::Vector2Template<float,0> mLODAlphaScale;     // 0x124
-    float mEmitVelocityScale;                                   // 0x12c
-    float mEmitScale;                                           // 0x130
-    float mLifeScale;                                           // 0x134
-    float mSizeScale;                                           // 0x138
-    float mAlphaScale;                                          // 0x13c
-    rw::math::fpu::Vector3Template<float,0> mColorScale;        // 0x140
-    float mCurrentEmitRateScale;                                // 0x14c
-    float mCurrentSizeScale;                                    // 0x150
-    float mCurrentAlphaScale;                                   // 0x154
-    rw::math::fpu::Vector3Template<float,0> mCurrentColorScale; // 0x158
-    cBoundingBox mEmissionVolume;                               // 0x164
-    unsigned short mID;                                         // 0x17c
-    union {
-        long long mTextureOverride;                             // 0x180 (key of the texture particles resource)
-        struct {
-            int mTextureOverrideLow;                            // 0x180
-            int mTextureOverrideHigh;                      // 0x184
-        };
-    };
-    int mTextureParticlesID;                                    // 0x188 (handle; -1 == none)
-    unsigned char mOffsets[4];                                  // 0x18c
-    unsigned char mCurrentFormat;                               // 0x190
-};
-#pragma pack(pop)
-typedef char sizeof_check_EA_Swarm_cFastParticlesEffect[(sizeof(cFastParticlesEffect) == 0x198) ? 1 : -1];
 } }
 // ---- items of slice s00a93cf0 end
 
@@ -2101,12 +2024,13 @@ bool cFastParticlesEffect::SetFloatParams(int type, const float* values, int cou
             break;
         }
     } else if (type == 0x101) {
-        mLODEmitScale.x = values[0];
-        mLODSizeScale.x = values[1];
-        mLODAlphaScale.x = values[2];
-        mLODEmitScale.y = values[3];
-        mLODSizeScale.y = values[4];
-        mLODAlphaScale.y = values[5];
+        // Same writes as the earlier stand-in source (word 0 is an integer stored to a u16 at 0x110).
+        mRenderCount = (unsigned short)*(const int*)&values[0];
+        mLODEmitScale.y = values[1];
+        mLODSizeScale.y = values[2];
+        mLODEmitScale.x = values[3];
+        mLODSizeScale.x = values[4];
+        mLODAlphaScale.x = values[5];
         return 1;
     }
     return 0;
