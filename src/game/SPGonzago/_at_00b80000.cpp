@@ -877,24 +877,25 @@ struct RBTree {
   char pad2[4];
   int count;              // +0x14
 };
+// Stand-in for SP::cSPPlantCargoInfo (better named members, but still a local copy, not a real header; a later pass should move it to a header with an override entry).
 struct cPlantCargoInfo {
-  void* vf0;                    // +0x00
+  void* vf0;                    // +0x00 vtable of the RefCountVTemplate base
   char pad0[4];
-  void* vf1;                    // +0x08
-  void* vf2;                    // +0x0c
-  char pad1[0x6c];              // +0x10 .. +0x7b
-  int   f7c;                    // +0x7c
-  int   f80;                    // +0x80
-  int   f84;                    // +0x84
-  int   f88;                    // +0x88
-  int   f8c;                    // +0x8c
-  float f90;                    // +0x90
-  float f94;                    // +0x94
-  float f98;                    // +0x98
-  float f9c;                    // +0x9c
-  int   fa0;                    // +0xa0
+  void* vf1;                    // +0x08 vtable of the IHandler base
+  void* vf2;                    // +0x0c vtable of the cISerializableObject base
+  char pad1[0x6c];              // +0x10 .. +0x7b, base members (mItemID at +0x5c is read through the cISerializableObject subobject)
+  unsigned int mModelIDLOD0;    // +0x7c
+  unsigned int mModelIDLOD1;    // +0x80
+  unsigned int mModelIDLOD2;    // +0x84
+  unsigned int mModelIDLOD3;    // +0x88
+  unsigned int mAlphaModel;     // +0x8c
+  float mImposterScale;         // +0x90
+  float mBaseRadius;            // +0x94
+  float mCanopyRadius;          // +0x98
+  float mHeight;                // +0x9c
+  SP::cSpeciesProfile const* mpProfile; // +0xa0
 };
-struct S {
+struct S : cPlantCargoInfo {
   // Simulator::cPlantCargoInfo
   cPlantCargoInfo* FUN_00b8f690();                                          // 0x00b8f690
   cPlantCargoInfo* FUN_00b8f730(cPlantCargoInfo* other);                    // 0x00b8f730
@@ -1654,21 +1655,21 @@ extern "C" char g_146576c[];                        // 0x0146576c
 extern "C" const float g_1470f1c;                   // 0x01470f1c
 cPlantCargoInfo* S::FUN_00b8f690()
 {
-  cPlantCargoInfo* self = (cPlantCargoInfo*)this;
+  cPlantCargoInfo* self = this;
   FUN_00c87660(this);
-  self->f90 = g_1470f1c;
-  self->f7c = 0;
-  self->f80 = 0;
-  self->f84 = 0;
-  self->f88 = 0;
-  self->f8c = 0;
-  self->fa0 = 0;
+  self->mImposterScale = g_1470f1c;
+  self->mModelIDLOD0 = 0;
+  self->mModelIDLOD1 = 0;
+  self->mModelIDLOD2 = 0;
+  self->mModelIDLOD3 = 0;
+  self->mAlphaModel = 0;
+  self->mpProfile = 0;
   self->vf0 = g_1465798;
   self->vf1 = g_1465790;
   self->vf2 = g_146576c;
-  self->f94 = 0.0f;
-  self->f98 = 0.0f;
-  self->f9c = 0.0f;
+  self->mBaseRadius = 0.0f;
+  self->mCanopyRadius = 0.0f;
+  self->mHeight = 0.0f;
   return self;
 }
 
@@ -1679,21 +1680,21 @@ struct PlantCargoItemBase {
 // @ 0x00b8f730
 cPlantCargoInfo* S::FUN_00b8f730(cPlantCargoInfo* other)
 {
-  char* self = (char*)this;
+  cPlantCargoInfo* self = this;
   ((PlantCargoItemBase*)this)->Assign((PlantCargoItemBase*)other);
-  if (self != (char*)other) {
-    *(int*)(self + 0x7c) = *(int*)((char*)other + 0x7c);
-    *(int*)(self + 0x80) = *(int*)((char*)other + 0x80);
-    *(int*)(self + 0x84) = *(int*)((char*)other + 0x84);
-    *(int*)(self + 0x88) = *(int*)((char*)other + 0x88);
-    *(int*)(self + 0x8c) = *(int*)((char*)other + 0x8c);
-    *(float*)(self + 0x90) = *(float*)((char*)other + 0x90);
-    *(float*)(self + 0x94) = *(float*)((char*)other + 0x94);
-    *(float*)(self + 0x98) = *(float*)((char*)other + 0x98);
-    *(float*)(self + 0x9c) = *(float*)((char*)other + 0x9c);
-    *(int*)(self + 0xa0) = *(int*)((char*)other + 0xa0);
+  if (self != other) {
+    self->mModelIDLOD0 = other->mModelIDLOD0;
+    self->mModelIDLOD1 = other->mModelIDLOD1;
+    self->mModelIDLOD2 = other->mModelIDLOD2;
+    self->mModelIDLOD3 = other->mModelIDLOD3;
+    self->mAlphaModel = other->mAlphaModel;
+    self->mImposterScale = other->mImposterScale;
+    self->mBaseRadius = other->mBaseRadius;
+    self->mCanopyRadius = other->mCanopyRadius;
+    self->mHeight = other->mHeight;
+    self->mpProfile = other->mpProfile;
   }
-  return (cPlantCargoInfo*)self;
+  return self;
 }
 
 // @ 0x00b8f7f0
@@ -1703,7 +1704,7 @@ void S::FUN_00b8f7f0(void** out)
   if (p == 0) { *out = 0; return; }
   int* q = (int*)((cPlantCargoInfo* (__thiscall*)(void*))0x00b8f690)(p);
   if (q) {
-    ((cPlantCargoInfo* (__thiscall*)(void*, cPlantCargoInfo*))0x00b8f730)(q, (cPlantCargoInfo*)this);
+    ((cPlantCargoInfo* (__thiscall*)(void*, cPlantCargoInfo*))0x00b8f730)(q, this);
     ((void (*)(void*))VFn(q, 0x04))(q);
     *out = q;
     return;
@@ -1714,10 +1715,11 @@ void S::FUN_00b8f7f0(void** out)
 // @ 0x00b8f860
 int S::FUN_00b8f860()
 {
-  char* self = (char*)this;
-  int a0 = *(int*)(self + 0xa0);
+  cPlantCargoInfo* self = this;
+  const SP::cSpeciesProfile* a0 = self->mpProfile;
   if (a0 != 0) {
-    int v = *(int*)(a0 + 0x57c);
+    // SP::cSpeciesProfile declares a bool at +0x57c, but retail reads 4 bytes; offset stays until the header type is corrected to 4 bytes (maintainer).
+    int v = *(int*)((char*)a0 + 0x57c);
     switch (v) {
       case (int)0xb8669ec9: return 0x29c388a;
       case (int)0xbcd73e89: return 0x6d60a1cc;
@@ -1730,13 +1732,14 @@ int S::FUN_00b8f860()
 // @ 0x00b8f9b0
 void S::FUN_00b8f9b0(int* out)
 {
-  char* self = (char*)this;
-  int p = *(int*)(self + 0xa0);
+  cPlantCargoInfo* self = this;
+  const SP::cSpeciesProfile* p = self->mpProfile;
   out[0] = 0;
   out[1] = 0;
   out[2] = 0;
   if (p != 0) {
-    int v = *(int*)(p + 0x57c);
+    // SP::cSpeciesProfile declares a bool at +0x57c, but retail reads 4 bytes; offset stays until the header type is corrected to 4 bytes (maintainer).
+    int v = *(int*)((char*)p + 0x57c);
     if (v == (int)0xb8669ec9) {
       out[0] = *(int*)0x0156bd20;
       out[1] = *(int*)0x0156bd24;
@@ -1785,6 +1788,7 @@ bool S::FUN_00b8fad0(void* stream)
     bool result = serializer.Serialize(*static_cast<SP::cIObjectDatabaseIStream*>(stream));
     bool ok = result && baseResult;
     const EA::ResourceMan::Key& key = *reinterpret_cast<const EA::ResourceMan::Key*>((char*)this + 0x50);
+    // Offset kept: retail's write is at this+0x94 (this-0xc subobject view, == mpProfile at +0xa0 of the full object); named member changes the CSE.
     *reinterpret_cast<const SP::cSpeciesProfile**>((char*)this + 0x94) = SpeciesManager()->GetPlantProfile(key);
     return ok;
 }
