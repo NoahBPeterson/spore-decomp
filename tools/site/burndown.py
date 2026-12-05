@@ -39,9 +39,9 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "tools", "ci"))
 import readability as RD   # noqa: E402
 
-VERSION = 2           # bump when a blob's counts change meaning: the cache is then rebuilt
+VERSION = 3           # bump when a blob's counts change meaning: the cache is then rebuilt
 PATHS = ("src/game", "match/slices")   # types / readability / placement: src/game only; migration: match/slices
-AGG = 3                   # bump when what a commit's totals count changes (the blob counts stay)
+AGG = 4                   # bump when what a commit's totals count changes (the blob counts stay)
 GEN = "src/game/include/"
 EXTS = (".cpp", ".h", ".hpp", ".inl", ".c")
 
@@ -53,6 +53,9 @@ _CASTTO = re.compile(r"\(\s*(?:const\s+)?(?:struct\s+|class\s+)?([A-Za-z_]\w*)\s
 _MARK = re.compile(r"^[ \t]*//[ \t]*@[ \t]*0x([0-9a-fA-F]{6,8})\b", re.M)
 _BRACE = re.compile(r"[{}]")
 _AT = re.compile(r"(^|/)_at_[0-9a-f]{8}(\.cpp)?(/|$)")
+_FUN = re.compile(r"\bFUN_([0-9a-fA-F]{8})\b")
+_DATA = re.compile(r"\b(?:g_|DAT_)([0-9a-fA-F]{6,8})\b")
+ROWS = ("manifest.txt", "equivalent.txt")   # the rows that name a function's symbol and its compiler flags
 
 
 def git(*a, inp=None):
@@ -70,10 +73,28 @@ def record_body(text, start):
     return text[start:end]
 
 
+def count_rows(text):
+    """a manifest.txt / equivalent.txt: [[source, symbol, va, flags]], flags sorted and without /I include paths
+    (the same rows run_all.read_rows reads)"""
+    rows = []
+    for line in text.splitlines():
+        p = line.split("#", 1)[0].split()
+        if len(p) >= 3 and re.fullmatch(r"[0-9a-fA-F]{6,8}", p[2]):
+            src = p[0][3:] if p[0].startswith("../") else p[0]
+            rows.append([src, p[1], p[2].lower(), " ".join(sorted(f for f in p[3:] if not f.startswith("/I")))])
+    return {"rows": rows}
+
+
 def count_blob(text, generated):
-    """what one file contributes: readability counts, record definitions {name: has filler}, cast targets, markers"""
+    """what one file contributes: readability counts, record definitions {name: has filler}, cast targets, markers,
+    and for integration the FUN_ and data addresses its code names and the functions it defines under a FUN_ name"""
     s = RD._strip(text)
     out = {"marks": [m.group(1).lower() for m in _MARK.finditer(text)]}
+    # a marker followed (before the body opens) by FUN_<its own address>: the function is defined under that name
+    out["fundefs"] = [m.group(1).lower() for m in _MARK.finditer(text)
+                      if re.search(r"\bFUN_0*%s\b" % m.group(1).lower().lstrip("0"), text[m.end():m.end() + 400].split("{", 1)[0], re.I)]
+    out["funs"] = sorted({m.group(1).lower() for m in _FUN.finditer(s)})
+    out["data"] = sorted({m.group(1).lower().rjust(8, "0") for m in _DATA.finditer(s)})
     recs = {}
     for m in _DEF.finditer(s):
         body = record_body(s, m.end() - 1)
@@ -138,27 +159,37 @@ class Burndown:
             for sha, generated in part:
                 hdr_end = out.index(b"\n", i)
                 size = int(out[i:hdr_end].split()[2])
-                self.blobs[sha] = count_blob(out[hdr_end + 1:hdr_end + 1 + size].decode("utf-8", "replace"), generated)
+                text = out[hdr_end + 1:hdr_end + 1 + size].decode("utf-8", "replace")
+                self.blobs[sha] = count_rows(text) if generated == "rows" else count_blob(text, generated)
                 i = hdr_end + 1 + size + 1
 
     def at(self, commit):
-        files = []
+        files, rowfiles = [], []
         for line in git("ls-tree", "-r", commit, "--", *PATHS).splitlines():
             meta, path = line.split("\t", 1)
-            if path.endswith(EXTS) and meta.split()[1] == "blob":
+            if meta.split()[1] != "blob":
+                continue
+            if path.endswith(EXTS):
                 files.append((path, meta.split()[2]))
-        self.read_blobs({(sha, path.startswith(GEN)) for path, sha in files})
+            elif path.startswith("src/game/") and path.rsplit("/", 1)[-1] in ROWS:
+                rowfiles.append((path, meta.split()[2]))
+        self.read_blobs({(sha, path.startswith(GEN)) for path, sha in files} | {(sha, "rows") for _p, sha in rowfiles})
         real = self.real | {n for path, sha in files if path.startswith(GEN) for n in self.blobs[sha]["recs"]}
         p = collections.Counter()
         at_units, at_vas, game_vas = set(), set(), set()
         slice_vas = collections.defaultdict(set)          # slice directory -> its functions
+        funs, data, fundefs, marked_any = set(), set(), set(), set()
         for path, sha in files:
             b = self.blobs[sha]
+            marked_any |= set(b["marks"])
             if path.startswith("match/slices/"):
                 slice_vas[path.split("/")[2]] |= {int(v, 16) for v in b["marks"]} & set(self.fps)
                 continue
             if path.startswith(GEN):
                 continue
+            funs |= set(b.get("funs", ()))
+            data |= set(b.get("data", ()))
+            fundefs |= set(b.get("fundefs", ()))
             for k, v in b["rd"].items():
                 p["rd_" + k] += v
             for name, pad in b["recs"].items():
@@ -188,7 +219,37 @@ class Burndown:
         p["slice_functions"] = len(only)
         p["slice_bytes"] = sum(self.fps[v] for v in only)
         p["slice_dirs"] = sum(1 for v in left.values() if v)
+        p.update(self.integration(rowfiles, funs, data, fundefs, {"%08x" % v for v in game_vas}, marked_any))
         return dict(p)
+
+    def integration(self, rowfiles, funs, data, fundefs, game_marked, marked_any):
+        """what stands between src/game and one linked program, apart from functions nobody has written yet:
+        int_flag_functions / int_flag_files  a function compiled with other flags than most of its file's functions: an
+                                             object file is compiled once, with one set of flags
+        int_dup_symbols                      a symbol that rows in two or more files define: the link fails on it
+        int_misnamed                         a FUN_<address> that src/game names while it defines that function under
+                                             another name: the reference does not resolve
+        int_data                             globals, vtables and strings that src/game reaches only by address
+                                             (g_<address>, DAT_<address>): data no file defines yet
+        int_unwritten                        FUN_<address> calls to functions with no source in src/game or a slice:
+                                             the gap the burndown leaves out (functions not decompiled), shown only"""
+        flags = collections.defaultdict(collections.Counter)
+        defs = collections.defaultdict(set)
+        names = collections.defaultdict(set)
+        for _path, sha in rowfiles:
+            for src, sym, va, fl in self.blobs[sha]["rows"]:
+                flags[src][fl] += 1
+                defs[sym].add(src)
+                names[va].add(sym.lower())
+        p = {}
+        p["int_flag_functions"] = sum(sum(c.values()) - max(c.values()) for c in flags.values())
+        p["int_flag_files"] = sum(1 for c in flags.values() if len(c) > 1)
+        p["int_dup_symbols"] = sum(len(s) - 1 for s in defs.values() if len(s) > 1)
+        own = lambda va: va in fundefs or any("fun_" + va in s for s in names.get(va, ()))
+        p["int_misnamed"] = sum(1 for va in funs if va in game_marked and not own(va))
+        p["int_data"] = len(data)
+        p["int_unwritten"] = sum(1 for va in funs if va not in marked_any)
+        return p
 
     def history(self, ref="HEAD"):
         last = {}
@@ -278,7 +339,8 @@ CREDIT_FROM = "2026-12-01"    # the leaderboard counts pull requests merged from
 GROUPS = (("types", ("copies", "address", "partial", "view_casts")),
           ("readability", ("rd_offsets", "rd_casts", "rd_names", "rd_locals", "rd_caselits")),
           ("placement", ("at_functions",)),
-          ("migration", ("slice_functions",)))
+          ("migration", ("slice_functions",)),
+          ("integration", ("int_flag_functions", "int_dup_symbols", "int_misnamed", "int_data")))
 
 
 def credits(bd, prs_path):
@@ -378,6 +440,24 @@ def body(fps, cache=None, prs_path=None):
                   % pct(last.get("slice_bytes", 0), sum(fps.values())), "var(--equiv)", unit=mb))
     h.append(tile(pts, "slice_dirs", "Slices left", "Slice directories that still hold a function with no "
                   "<code>src/game</code> copy.", "var(--equiv)"))
+    h.append('</div><h2>Integration</h2><p class="note">What stands between <code>src/game</code> and one program that '
+             'compiles and links, apart from the functions nobody has written yet (counted under Migration and on the '
+             'progress page). Counted from the source and the <code>manifest.txt</code> / <code>equivalent.txt</code> '
+             'rows; the link itself is not run here.</p><div class="tiles">')
+    h.append(tile(pts, "int_flag_functions", "Functions off their file's flags", "Matched functions compiled with other "
+                  "flags than most of their file (%s files mix flags). An object file is compiled once, with one set of "
+                  "flags: build the function with its file's flags, or move it to the file it came from."
+                  % fmt(last.get("int_flag_files", 0)), "var(--accent)"))
+    h.append(tile(pts, "int_dup_symbols", "Symbols defined twice", "A symbol that rows in two or more files define: "
+                  "the link fails on the second definition.", "var(--accent)"))
+    h.append(tile(pts, "int_misnamed", "Calls by placeholder name", "<code>FUN_&lt;address&gt;</code> names a function "
+                  "that <code>src/game</code> defines under its real name, so the reference does not resolve: call it "
+                  "by that name.", "var(--accent)"))
+    h.append(tile(pts, "int_data", "Data reached by address", "Globals, vtables and strings that the code names only "
+                  "by address (<code>g_1483f74</code>, <code>DAT_0141b654</code>): nothing defines them yet.", "var(--accent)"))
+    h.append(tile(pts, "int_unwritten", "Calls to unwritten functions", "<code>FUN_&lt;address&gt;</code> calls to "
+                  "functions with no source in <code>src/game</code> or a slice. Shown for scale, not counted as "
+                  "integration: writing them is the decompilation itself.", "var(--muted)"))
     h.append('</div>')
     rows = bd.at_dirs()
     if rows:
@@ -396,11 +476,11 @@ def body(fps, cache=None, prs_path=None):
                  'pull request merged since %s is measured against the commit before it, and a group counts only when '
                  'it went down. '
                  'Ranked by the stand-in types removed, then the readability counts, the functions moved out of '
-                 'placeholder files, and the functions migrated out of the slices.</p><div class="panel scroll"><table><tr><th>contributor</th><th>pull requests</th>'
-                 '<th>types</th><th>readability</th><th>functions placed</th><th>functions migrated</th></tr>') % since)
-        for k, (n, t, r, pl, mg) in sorted(who.items(), key=lambda kv: (-kv[1][1], -kv[1][2], -kv[1][3], -kv[1][4], kv[0])):
+                 'placeholder files, the functions migrated out of the slices, and the integration counts.</p><div class="panel scroll"><table><tr><th>contributor</th><th>pull requests</th>'
+                 '<th>types</th><th>readability</th><th>functions placed</th><th>functions migrated</th><th>integration</th></tr>') % since)
+        for k, (n, t, r, pl, mg, ig) in sorted(who.items(), key=lambda kv: (-kv[1][1], -kv[1][2], -kv[1][3], -kv[1][4], -kv[1][5], kv[0])):
             h.append('<tr><td><a href="https://github.com/%s">%s</a></td><td>%d</td><td>%s</td><td>%s</td><td>%s</td>'
-                     '<td>%s</td></tr>' % (BLD.E(k), BLD.E(k), n, fmt(t), fmt(r), fmt(pl), fmt(mg)))
+                     '<td>%s</td><td>%s</td></tr>' % (BLD.E(k), BLD.E(k), n, fmt(t), fmt(r), fmt(pl), fmt(mg), fmt(ig)))
         h.append('</table></div>')
     h.append('<p class="note">How these are counted: <a href="https://github.com/NoahBPeterson/spore-decomp/blob/main/'
              'tools/site/burndown.py"><code>tools/site/burndown.py</code></a>.</p>')
