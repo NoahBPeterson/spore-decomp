@@ -2165,8 +2165,9 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a94470(cFastParticlesDescripti
     mDelayedStopActive = false;
     mIsVisible = true;
 
-    mParticles.mpPrev = &mParticles;
-    mParticles.mpNext = &mParticles;
+    IntrusiveList* pList = &mParticles;
+    pList->mpPrev = pList;
+    pList->mpNext = pList;
 
     mOverallTime = zero;
     mParticleSystemTime = zero;
@@ -2322,7 +2323,8 @@ void cFastParticlesEffect::Init(cIEffectsWorld* pWorld, cIEffectsManager* pManag
 void cFastParticlesEffect::SetTransforms(const cTransform& source, const cTransform& rigid)
 {
     ((TransformOps*)&mSourceTransform)->FUN_00537dc0((void*)&source);
-    ((TransformOps*)&mRigidTransform)->FUN_00537dc0((void*)&rigid);
+    cTransform* pRigid = &mRigidTransform;
+    ((TransformOps*)pRigid)->FUN_00537dc0((void*)&rigid);
 
     float py0 = mLocation.x, py1 = mLocation.y, py2 = mLocation.z;   // saved previous position (xmm3/4/5)
 
@@ -2331,9 +2333,9 @@ void cFastParticlesEffect::SetTransforms(const cTransform& source, const cTransf
     float z = mSourceTransform.mTranslation.z;
     mLocation.x = x; mLocation.y = y; mLocation.z = z;
 
-    if ((mRigidTransform.mFlags & 2) != 0) {
+    if ((pRigid->mFlags & 2) != 0) {
         // rotate the local vector by the 3x3 matrix of the rigid transform
-        const rw::math::fpu::Matrix33Template<float,0>& M = mRigidTransform.mRotation;
+        const rw::math::fpu::Matrix33Template<float,0>& M = pRigid->mRotation;
         float ox = mLocation.x, oy = mLocation.y, oz = mLocation.z;
         float nx = M.yAxis.x * oy + M.zAxis.x * oz + ox * M.xAxis.x;
         float ny = M.xAxis.y * ox + M.yAxis.y * oy + M.zAxis.y * oz;
@@ -2341,14 +2343,14 @@ void cFastParticlesEffect::SetTransforms(const cTransform& source, const cTransf
         mLocation.x = nx; mLocation.y = ny; mLocation.z = nz;
     }
 
-    float s = mRigidTransform.mScale;
+    float s = pRigid->mScale;
     mLocation.x = mLocation.x * s;
     mLocation.y = mLocation.y * s;
     mLocation.z = mLocation.z * s;
 
-    float tx = mRigidTransform.mTranslation.x;
-    float ty = mRigidTransform.mTranslation.y;
-    float tz = mRigidTransform.mTranslation.z;
+    float tx = pRigid->mTranslation.x;
+    float ty = pRigid->mTranslation.y;
+    float tz = pRigid->mTranslation.z;
     mLocation.x = tx + mLocation.x;
     mLocation.y = ty + mLocation.y;
     mLocation.z = tz + mLocation.z;
