@@ -26,3 +26,4 @@
 ../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?PrepareMesh@cPaintSystem@nSPSkinner@@QAEXXZ  005241e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?GetBoneFromVertex@cPaintSystem@nSPSkinner@@QBEPBUcCreatureBone@2@H@Z  005247d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?BuildMeshJobCallback@cPaintSystem@nSPSkinner@@SA_NAAVcJob@SP@@PAX@Z  00524a50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?ParticleTickJobCallback@cPaintSystem@nSPSkinner@@SA_NAAVcJob@SP@@PAX@Z  005248a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

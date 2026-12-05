@@ -943,16 +943,23 @@ void EA::Audio::Envelope::Update(float dt)
     }
 }
 
+// Retail EA::Audio::ResourceInstrumentBank is 0x2c bytes (+0x14 dword before mZones at +0x18).
+struct RetailInstrumentBankView : public EA::ResourceMan::Resource {
+    int mField14;                                                                 // +0x14 retail
+    eastl::vector<EA::Audio::tInstrumentZone, eastl::sp_vector_allocator> mZones; // +0x18 retail
+};
+
 // @ 0x00a1b160
 bool EA::Audio::ResourceInstrumentBank::FindZone(int key, int vel, EA::Audio::tInstrumentZone& out)
 {
-    int count = (int)(mZones.end() - mZones.begin());
+    RetailInstrumentBankView* self = reinterpret_cast<RetailInstrumentBankView*>(this);
+    int count = (int)self->mZones.size();
     for (int i = 0; i < count; ++i) {
-        tInstrumentZone& zone = mZones[i];
-        int keyLo = zone.mKeyRange & 0xff;
-        int keyHi = (zone.mKeyRange >> 8) & 0xff;
-        int velLo = zone.mVelocityRange & 0xff;
-        int velHi = (zone.mVelocityRange >> 8) & 0xff;
+        const tInstrumentZone& zone = self->mZones[i];
+        int keyLo = (uint8_t)zone.mKeyRange;
+        int keyHi = (uint8_t)(zone.mKeyRange >> 8);
+        int velLo = (uint8_t)zone.mVelocityRange;
+        int velHi = (uint8_t)(zone.mVelocityRange >> 8);
         if (key >= keyLo && key <= keyHi && vel >= velLo && vel <= velHi) {
             out = zone;
             return true;

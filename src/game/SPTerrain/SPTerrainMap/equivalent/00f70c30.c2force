@@ -1,0 +1,4 @@
+# 0x00f70c30: c2's choices that make cl 15.00 build retail's bytes from SPTerrainMap.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?QueryB@CCubeQuery@@QAEMPBV?$Vector4Template@M$0A@@fpu@math@rw@@@Z t693 edx
+order ?QueryB@CCubeQuery@@QAEMPBV?$Vector4Template@M$0A@@fpu@math@rw@@@Z 0 15 < 10 < 26 < 12 < 23 < 25 < 27
