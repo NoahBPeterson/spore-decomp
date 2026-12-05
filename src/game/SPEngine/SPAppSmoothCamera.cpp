@@ -13,7 +13,7 @@
 //     of mBufferedDistanceAlongCurve (0xb0), mBufferedNearClip (0xc0), mBufferedFarClip (0xd0) and
 //     mPositionInterpolationSteps (0x170); GetSavedCamera/SetSavedCamera address mCameraPositions[0] (0x208).
 //   * HandleMessage 0x7db950 is IHandlerRC's slot: retail addresses the object relative to the IHandlerRC subobject
-//     (this + 4), so its raw offsets are retail minus 4 and stay as they are (no member names fit them).
+//     (this + 4); it views the object as `self = this - 4` and names the members.
 
 #include "game/types.h"
 
@@ -198,12 +198,19 @@ struct cViewer {
 // ---- the bases (retail: SP::cICameraController = EA::COM::IUnknown32 + EA::Messaging::IHandlerRC, then
 // EA::RefCountTemplate<int>); local copies because the real constructors are declared only
 
+// stand-in for EA::Messaging::IHandlerRC (real one has a bodyless destructor). hslot0 is the slot after the destructor: by
+// its use, the message handler 0x007db950 (HandleMessage), declared non-virtually in cSmoothCameraController below
 struct cIHandlerBase { cIHandlerBase() {} virtual ~cIHandlerBase() {} virtual void hslot0(); };
+// stand-in for EA::RefCountTemplate<int> (real one has a bodyless destructor). rslot0 is its slot after the destructor; no
+// function in this file calls or defines it, so its role is not identified
 struct cRefCountBase { cRefCountBase() : mRefCount(0) {} virtual ~cRefCountBase() {} virtual void rslot0(); int mRefCount; };
 
 // SP::cSmoothCameraController.  Virtual slot N is at byte offset N*4 of the vtable at 0x01412bb0 (57 slots).
+// stand-in for the AddRef/Release/destructor part of EA::COM::IUnknown32
 struct cIRefCountBase { virtual int AddRef() = 0; virtual int Release() = 0; virtual ~cIRefCountBase() {} };
+// stand-in for EA::COM::IUnknown32 (adds AsInterface)
 struct cIUnknown32Base : cIRefCountBase { virtual void* AsInterface(unsigned int id) = 0; };
+// stand-in for SP::cICameraController (= IUnknown32 + IHandlerRC)
 struct cICameraControllerBase : cIUnknown32Base, cIHandlerBase {};
 struct cSmoothCameraController : cICameraControllerBase, cRefCountBase {
     // slots 0-3 (AddRef, Release, the destructor, AsInterface) are the first base's
@@ -350,6 +357,7 @@ void cSmoothCameraController::SetFocus(bool)
     // The zero vector is copied one dword at a time through integer registers (a cSPVector3 assignment compiles to
     // movq + mov under /arch:SSE2), so its three words are read and written as ints.
     const int* zero = (const int*)&g_kVec3Zero3;
+    // int views: copying the zero vector through ints (not floats) is what gives retail's integer moves
     int* target = (int*)&mKeyboardTranslation.mTarget;
     int* current = (int*)&mKeyboardTranslation.mCurrent;
     int* dragged = (int*)&mDraggedVelocity;
@@ -456,7 +464,7 @@ void cSmoothCameraController::SetCurrentZoomLevel(int level)
     float r = ConstrainDistanceAlongCurve(t);
     mBufferedDistanceAlongCurve.mTarget = r;
     unsigned int idx, idx2;
-    float& frac = *(float*)&level;
+    float& frac = *(float*)&level;   // reuses the argument slot for the fraction, as retail does (a separate float local changes the frame)
     ZoomInterpolationParamsFromDistanceAlongCurve(&idx, &idx2, &frac, r);
     float nearc = 1.0f;
     float farc = 100.0f;
@@ -674,95 +682,100 @@ void cSmoothCameraController::ViewerPositionAndOrientationFromDistanceAlongCurve
     (void)distance;
 }
 
+// the message words are copied bit for bit (retail uses integer moves, not x87 loads)
+static inline unsigned int& Bits(float& f) { return *(unsigned int*)&f; }
+
 // @ 0x007db950
 bool cSmoothCameraController::HandleMessage(int msg, void* data)
 {
+    // retail addresses the object from the IHandlerRC subobject, which sits 4 bytes into the class
+    cSmoothCameraController* self = (cSmoothCameraController*)((char*)this - 4);
     unsigned int* p = (unsigned int*)data;
     switch ((unsigned int)msg) {
-    case 0x101b534:                                   // buffered look-at current
-        *(unsigned int*)((char*)this + 0x100) = p[0];
-        *(unsigned int*)((char*)this + 0x104) = p[1];
-        *(unsigned int*)((char*)this + 0x108) = p[2];
+    case 0x101b534:                                   // subject target
+        Bits(self->mBufferedSubjectPosition.mTarget.x) = p[0];
+        Bits(self->mBufferedSubjectPosition.mTarget.y) = p[1];
+        Bits(self->mBufferedSubjectPosition.mTarget.z) = p[2];
         return false;
-    case 0x101b537:                                   // subject target + look-at current
-        *(unsigned int*)((char*)this + 0x0f4) = p[0];
-        *(unsigned int*)((char*)this + 0x0f8) = p[1];
-        *(unsigned int*)((char*)this + 0x0fc) = p[2];
-        *(unsigned int*)((char*)this + 0x100) = p[0];
-        *(unsigned int*)((char*)this + 0x104) = p[1];
-        *(unsigned int*)((char*)this + 0x108) = p[2];
+    case 0x101b537:                                   // subject current + target
+        Bits(self->mBufferedSubjectPosition.mCurrent.x) = p[0];
+        Bits(self->mBufferedSubjectPosition.mCurrent.y) = p[1];
+        Bits(self->mBufferedSubjectPosition.mCurrent.z) = p[2];
+        Bits(self->mBufferedSubjectPosition.mTarget.x) = p[0];
+        Bits(self->mBufferedSubjectPosition.mTarget.y) = p[1];
+        Bits(self->mBufferedSubjectPosition.mTarget.z) = p[2];
         return false;
-    case 0x101b541:                                   // look-at target
-        *(unsigned int*)((char*)this + 0x114) = p[0];
-        *(unsigned int*)((char*)this + 0x118) = p[1];
-        *(unsigned int*)((char*)this + 0x11c) = p[2];
+    case 0x101b541:                                   // look-at current
+        Bits(self->mBufferedLookAtPosition.mCurrent.x) = p[0];
+        Bits(self->mBufferedLookAtPosition.mCurrent.y) = p[1];
+        Bits(self->mBufferedLookAtPosition.mCurrent.z) = p[2];
         g_cameraDebug = 1;
         return false;
-    case 0x101b542:                                   // look-at target + FOV levels
-        *(unsigned int*)((char*)this + 0x114) = p[0];
-        *(unsigned int*)((char*)this + 0x118) = p[1];
-        *(unsigned int*)((char*)this + 0x11c) = p[2];
-        *(unsigned int*)((char*)this + 0x120) = p[0];
-        *(unsigned int*)((char*)this + 0x124) = p[1];
-        *(unsigned int*)((char*)this + 0x128) = p[2];
+    case 0x101b542:                                   // look-at current + target
+        Bits(self->mBufferedLookAtPosition.mCurrent.x) = p[0];
+        Bits(self->mBufferedLookAtPosition.mCurrent.y) = p[1];
+        Bits(self->mBufferedLookAtPosition.mCurrent.z) = p[2];
+        Bits(self->mBufferedLookAtPosition.mTarget.x) = p[0];
+        Bits(self->mBufferedLookAtPosition.mTarget.y) = p[1];
+        Bits(self->mBufferedLookAtPosition.mTarget.z) = p[2];
         g_cameraDebug = 1;
         return false;
     case 0x101b543:
-    case 0x101d576:                                   // orientation (4 words)
-        *(unsigned int*)((char*)this + 0x190) = p[0];
-        *(unsigned int*)((char*)this + 0x194) = p[1];
-        *(unsigned int*)((char*)this + 0x198) = p[2];
-        *(unsigned int*)((char*)this + 0x19c) = p[3];
+    case 0x101d576:                                   // relative orientation target (4 words)
+        Bits(self->mRelativeOrientation.mTarget.x) = p[0];
+        Bits(self->mRelativeOrientation.mTarget.y) = p[1];
+        Bits(self->mRelativeOrientation.mTarget.z) = p[2];
+        Bits(self->mRelativeOrientation.mTarget.w) = p[3];
         return false;
-    case 0x101d445: {                                 // continuous zoom distance + near clip
+    case 0x101d445: {                                 // continuous zoom distance + buffered distance along curve
         float v = *(float*)data;
-        *(float*)((char*)this + 0x28) = v;
-        *(float*)((char*)this + 0xa4) = v;
+        self->mContinuousZoomDistance = v;
+        self->mBufferedDistanceAlongCurve.mCurrent = v;
         return false;
     }
     case 0x101d4c7:
-        *(float*)((char*)this + 0x28) = *(float*)data;
+        self->mContinuousZoomDistance = *(float*)data;
         return false;
-    case 0x101d51f:                                   // tracking + buffered look-at
-        *(unsigned int*)((char*)this + 0x190) = p[0];
-        *(unsigned int*)((char*)this + 0x194) = p[1];
-        *(unsigned int*)((char*)this + 0x198) = p[2];
-        *(unsigned int*)((char*)this + 0x19c) = p[3];
-        *(unsigned int*)((char*)this + 0x180) = p[0];
-        *(unsigned int*)((char*)this + 0x184) = p[1];
-        *(unsigned int*)((char*)this + 0x188) = p[2];
-        *(unsigned int*)((char*)this + 0x18c) = p[3];
+    case 0x101d51f:                                   // relative orientation target + current
+        Bits(self->mRelativeOrientation.mTarget.x) = p[0];
+        Bits(self->mRelativeOrientation.mTarget.y) = p[1];
+        Bits(self->mRelativeOrientation.mTarget.z) = p[2];
+        Bits(self->mRelativeOrientation.mTarget.w) = p[3];
+        Bits(self->mRelativeOrientation.mCurrent.x) = p[0];
+        Bits(self->mRelativeOrientation.mCurrent.y) = p[1];
+        Bits(self->mRelativeOrientation.mCurrent.z) = p[2];
+        Bits(self->mRelativeOrientation.mCurrent.w) = p[3];
         return false;
     case 0x109d1af:
-        if (*(float*)data > 0.0f) *(float*)((char*)this + 0xc8) = *(float*)data;
+        if (*(float*)data > 0.0f) self->mBufferedFarClip.mTarget = *(float*)data;
         return false;
     case 0x109d574:
-        if (*(float*)data > 0.0f) *(float*)((char*)this + 0xd8) = *(float*)data;
+        if (*(float*)data > 0.0f) self->mBufferedFOV.mTarget = *(float*)data;
         return false;
     case 0x109d5aa:
-        if (*(float*)data > 0.0f) *(float*)((char*)this + 0xb8) = *(float*)data;
+        if (*(float*)data > 0.0f) self->mBufferedNearClip.mTarget = *(float*)data;
         return false;
     case 0x109d352: {
         if (*(float*)data > 0.0f) {
             float v = *(float*)data;
-            *(float*)((char*)this + 0xd4) = v;
-            *(float*)((char*)this + 0xd8) = v;
+            self->mBufferedFOV.mCurrent = v;
+            self->mBufferedFOV.mTarget = v;
         }
         return false;
     }
     case 0x109d372: {
         if (*(float*)data > 0.0f) {
             float v = *(float*)data;
-            *(float*)((char*)this + 0xb8) = v;
-            *(float*)((char*)this + 0xb4) = v;
+            self->mBufferedNearClip.mTarget = v;
+            self->mBufferedNearClip.mCurrent = v;
         }
         return false;
     }
     case 0x109d375: {
         if (*(float*)data > 0.0f) {
             float v = *(float*)data;
-            *(float*)((char*)this + 0xc8) = v;
-            *(float*)((char*)this + 0xc4) = v;
+            self->mBufferedFarClip.mTarget = v;
+            self->mBufferedFarClip.mCurrent = v;
         }
         return false;
     }
