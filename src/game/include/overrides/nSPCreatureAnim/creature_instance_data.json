@@ -277,7 +277,8 @@
       {
         "name": "mReserved1aa",
         "size": 2,
-        "type": "unsigned char[2]"
+        "type": "unsigned char[2]",
+        "note": "no accessor: no matched function reads or writes these bytes; filler to keep retail offsets. Replace with real members when a function uses them."
       },
       {
         "name": "ik_update_count",
@@ -287,7 +288,8 @@
       {
         "name": "mReserved1b0",
         "size": 8,
-        "type": "unsigned char[8]"
+        "type": "unsigned char[8]",
+        "note": "no accessor: no matched function reads or writes these bytes; filler to keep retail offsets. Replace with real members when a function uses them."
       },
       {
         "name": "mBodyGoalBits",
@@ -602,7 +604,8 @@
       {
         "name": "mReserved179d",
         "size": 3,
-        "type": "unsigned char[3]"
+        "type": "unsigned char[3]",
+        "note": "no accessor: no matched function reads or writes these bytes; filler to keep retail offsets. Replace with real members when a function uses them."
       },
       {
         "name": "Effects",
@@ -610,6 +613,6 @@
         "type": "unsigned char[0x190]"
       }
     ],
-    "evidence": "Retail layout, size 0x1930 (operator new(0x1930) in SPCreatureAnimManager's instance allocation; Effects at 0x17a0 + 0x190). The PDB layout (matrix_3x3 rotations, size 0x3018) belongs to another code base: retail keeps quaternions (vector_4) at 0x3c/0x4c/0x5c, Bodies at 0x2e4, a 0x12c0-byte gait record at 0x2f8 and a 0x88-byte dynamics_walking at 0x15b8. Offsets come from the byte-exact functions of SPCreatureAnim/creature.cpp: ~creature_instance_data 0x009c4bf0 (static_data +0, Bodies +0x2e4, TargetCreature +0x294, mWiggles +0x1694, ik_constraints +0x24c, mGaitRecord +0x2f8, mWalk +0x15b8, Effects +0x17a0, which also fixes the 0x14-byte retail vector), Deactivate 0x009c4d10 (TargetCreature +0x294, is_active +0xc), Release 0x009c4cc0 (RefCount +0x14), 0x009b8f40, GoalStateInit 0x009ba7d0 (requested_scale +0x70, Bodies +0x2e4). The rest comes from the stores of Clear 0x009c4d40, the constructor 0x009c56c0 and InitCreatureInstance 0x009c52a0 (they fix every field from +0x18 to +0x17a0 and its default), and from the retail views of the class in creature.cpp, animation_events.cpp and SPAudio/eapdsymbolmanager.cpp (goals +0x118/+0x13c/+0x160/+0x184 as goal_pos_rot: FinalizeCreatureGoals 0x009bb910; velocity block +0x74..+0xd4: 0x009b83b0; EventCondition4CC +0x2a8; DataEvents +0x2b0..; brain level and cell size +0x2d0..; footsteps +0x261 and +0x270). mGaitRecord and mWalk stay byte arrays until gait_record.h (0x2b64) and dynamics_walking.h (0x8c; retail's mGroups is at +0x10) get retail sizes; Effects stays a byte array (no fixed_hash_multimap template). Names chosen by role, not from the PDB: mpEventOwner, mUpdatePhase, previous_pos, speed_scale, ground_velocity, body_goal, walk_goal, mbGoalPosReset, mbGoalRotReset, mbWalkStateReset. Every eastl::vector with sp_vector_allocator is 0x14 bytes in retail."
+    "evidence": "Retail layout, size 0x1930 (operator new(0x1930) in SPCreatureAnimManager's instance allocation; Effects at 0x17a0 + 0x190). The PDB layout (matrix_3x3 rotations, size 0x3018) belongs to another code base: retail keeps quaternions (vector_4) at 0x3c/0x4c/0x5c, Bodies at 0x2e4, a 0x12c0-byte gait record at 0x2f8 and a 0x88-byte dynamics_walking at 0x15b8. Offsets come from the byte-exact functions of SPCreatureAnim/creature.cpp: ~creature_instance_data 0x009c4bf0 (static_data +0, Bodies +0x2e4, TargetCreature +0x294, mWiggles +0x1694, ik_constraints +0x24c, mGaitRecord +0x2f8, mWalk +0x15b8, Effects +0x17a0, which also fixes the 0x14-byte retail vector), Deactivate 0x009c4d10 (TargetCreature +0x294, is_active +0xc), Release 0x009c4cc0 (RefCount +0x14), 0x009b8f40, GoalStateInit 0x009ba7d0 (requested_scale +0x70, Bodies +0x2e4). The rest comes from the stores of Clear 0x009c4d40, the constructor 0x009c56c0 and InitCreatureInstance 0x009c52a0 (they fix every field from +0x18 to +0x17a0 and its default), and from the retail views of the class in creature.cpp, animation_events.cpp and SPAudio/eapdsymbolmanager.cpp (goals +0x118/+0x13c/+0x160/+0x184 as goal_pos_rot: FinalizeCreatureGoals 0x009bb910; velocity block +0x74..+0xd4: 0x009b83b0; EventCondition4CC +0x2a8; DataEvents +0x2b0..; brain level and cell size +0x2d0..; footsteps +0x261 and +0x270). mGaitRecord and mWalk stay byte arrays until gait_record.h (0x2b64) and dynamics_walking.h (0x8c; retail's mGroups is at +0x10) get retail sizes; Effects stays a byte array (no fixed_hash_multimap template). Names chosen by role, not from the PDB: mpEventOwner, mUpdatePhase, previous_pos, speed_scale, ground_velocity, body_goal, walk_goal, mbGoalPosReset, mbGoalRotReset, mbWalkStateReset. Every eastl::vector with sp_vector_allocator is 0x14 bytes in retail. Reconstructed names (inferred from the stores, not proven by retail or the PDB): previous_pos, speed_scale, ground_velocity, mUpdatePhase, mpEventOwner, body_goal, walk_goal, mbGoalPosReset, mbGoalRotReset, mbWalkStateReset. The remove list drops the PDB members (actual_pos, init_pos, baked_walking_scalar and the rest) because the PDB layout (matrix_3x3 rotations, size 0x3018) does not exist in retail; each is replaced by the retail member at its offset."
   }
 }
