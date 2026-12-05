@@ -464,7 +464,7 @@ void cSmoothCameraController::SetCurrentZoomLevel(int level)
     float r = ConstrainDistanceAlongCurve(t);
     mBufferedDistanceAlongCurve.mTarget = r;
     unsigned int idx, idx2;
-    float& frac = *(float*)&level;   // reuses the argument slot for the fraction, as retail does (a separate float local changes the frame)
+    float& frac = *(float*)&level;   // codegen lever: the fraction lives in the argument slot
     ZoomInterpolationParamsFromDistanceAlongCurve(&idx, &idx2, &frac, r);
     float nearc = 1.0f;
     float farc = 100.0f;
