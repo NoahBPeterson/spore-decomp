@@ -906,7 +906,7 @@ struct Obj40 {
     VP4 VP                                             // slots 13..17
     virtual bool IsInactive();                         // slot 18 (+0x48)
     VP4 VP VP VP                                       // slots 19..25
-    virtual cSPBoundingBox_s00b3_ef30* GetBoundingBox();                                    // slot 26 (+0x68)
+    virtual Vector3* GetBoundingBox();                 // slot 26 (+0x68): the box's min and max corners
     virtual float* GetScaledBoundingBox(float* out);   // slot 27 (+0x6c): fills out[6] (min, max) and returns it
     VP16 VP VP                                         // slots 28..45
     virtual void* FindComponent(unsigned id);          // slot 46 (+0xb8)
@@ -2492,8 +2492,8 @@ float cSpatialProxy::GetInverseMass()
         return 1.0f / mpBody->GetMass();
     case 1:
         if (!mpBody->mIsFixed) {
-            cSPBoundingBox_s00b3_ef30* b = mpBody->GetBoundingBox();
-            return 1.0f / (((b->mMax.x - b->mMin.x) * (b->mMax.y - b->mMin.y)) * (b->mMax.z - b->mMin.z) * g_15695fc);
+            Vector3* b = mpBody->GetBoundingBox();
+            return 1.0f / (((b[1].x - b[0].x) * (b[1].y - b[0].y)) * (b[1].z - b[0].z) * g_15695fc);
         }
         break;
     }
@@ -2711,9 +2711,9 @@ void cSpatialProxy::GetBoundingBox(cSPBoundingBox_s00b3_ef30* out)
     if (state == 0 || state == 1)
     {
         Obj40* obj = mpBody;
-        cSPBoundingBox_s00b3_ef30* b = obj->GetBoundingBox();
-        out->mMax = b->mMax;
-        out->mMin = b->mMin;
+        Vector3* b = obj->GetBoundingBox();
+        out->mMax = b[1];
+        out->mMin = b[0];
     }
     else if (state == 2)
     {
