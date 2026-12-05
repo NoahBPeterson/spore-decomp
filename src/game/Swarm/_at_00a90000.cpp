@@ -2024,13 +2024,14 @@ bool cFastParticlesEffect::SetFloatParams(int type, const float* values, int cou
             break;
         }
     } else if (type == 0x101) {
-        // Same writes as the earlier stand-in source (word 0 is an integer stored to a u16 at 0x110).
-        mRenderCount = (unsigned short)*(const int*)&values[0];
-        mLODEmitScale.y = values[1];
-        mLODSizeScale.y = values[2];
-        mLODEmitScale.x = values[3];
-        mLODSizeScale.x = values[4];
-        mLODAlphaScale.x = values[5];
+        // Same writes as the earlier stand-in source: word 0 is an integer stored as a u16 at 0x114 (the low half of
+        // mLODEmitScale.x), the other five words are floats.
+        *(unsigned short*)&mLODEmitScale.x = (unsigned short)*(const int*)&values[0];
+        mLODSizeScale.x = values[1];
+        mLODAlphaScale.x = values[2];
+        mLODEmitScale.y = values[3];
+        mLODSizeScale.y = values[4];
+        mLODAlphaScale.y = values[5];
         return 1;
     }
     return 0;
