@@ -1,0 +1,12 @@
+{
+  "SP::cISPCreatureAnimManager": {
+    "decl_overrides": [
+      {
+        "decl": "virtual bool AddToCache(unsigned __int64, nSPCreatureAnim::creature_static_data *)",
+        "replace": "virtual unsigned char AddToCache(unsigned __int64, nSPCreatureAnim::creature_static_data *)",
+        "evidence": "0x00a0a0b0 (SP::cSPCreatureAnimManager::AddToCache, byte-exact) returns the inserted flag byte as it is (`mov al, [esp+0x20]`), where a bool return compiles to `cmp byte ptr [esp+0x20], 0; setne al`"
+      }
+    ],
+    "evidence": "interface declaration of AddToCache follows the implementation's retail return type; layout unchanged"
+  }
+}

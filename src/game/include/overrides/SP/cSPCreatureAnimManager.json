@@ -1,0 +1,20 @@
+{
+  "SP::cSPCreatureAnimManager": {
+    "insert": [
+      {
+        "after": "mFillerAnimation",
+        "name": "mPad14",
+        "type": "unsigned int",
+        "size": 4
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "virtual bool AddToCache(unsigned __int64, nSPCreatureAnim::creature_static_data *)",
+        "replace": "virtual unsigned char AddToCache(unsigned __int64, nSPCreatureAnim::creature_static_data *)",
+        "evidence": "0x00a0a0b0 (AddToCache, byte-exact) returns the inserted flag byte as it is (`mov al, [esp+0x20]`), where a bool return compiles to `cmp byte ptr [esp+0x20], 0; setne al`"
+      }
+    ],
+    "evidence": "retail cSPCreatureAnimManager has 4 bytes the dev PDB lacks between mFillerAnimation [+0x10] and mCreatureCache: AddToCache 0x00a0a0b0 (byte-exact) inserts into the map by passing this+0x18 as the rbtree (anchor at +0x1c), and the creature controller creation (CacheHolder stand-in, cache at +0x18, header node +0x1c) and the world's mManager users agree; every later member moves by 4 (mPropertyList +0x50 as read by cSPCreatureAnimWorld::Update through mpManager->mpProperties, mWorlds begin/end at +0x68/+0x6c in CreateWorld 0x00a0bbd0 and cSPCreatureAnimWorld teardown 0x00a0a600). Members after mWorlds are not verified: the unmatched destructor 0x00a0aaa0 releases a reference at +0x84 (the socket), which would need mWorlds to be 0x10 bytes"
+  }
+}

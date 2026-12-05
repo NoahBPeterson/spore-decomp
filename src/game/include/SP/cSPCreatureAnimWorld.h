@@ -23,7 +23,7 @@ namespace SP { class cIModelWorld; class cMaxLODCreatureModel; class cSPCreature
 
 namespace SP {
 
-// dev size 0x3040 -> retail size 0x3044 (re-laid from the PDB, unverified in retail)
+// dev size 0x3040 -> retail size 0x303c (re-laid from the PDB; retail allocates 0x303c, 0x00a0bbd0)
 #pragma pack(push, 8)
 class cSPCreatureAnimWorld : public SP::cISPCreatureAnimWorld /* +0x0 */, public EA::RefCountVTemplate<int> /* +0x4 */ {
  public:
@@ -57,6 +57,7 @@ class cSPCreatureAnimWorld : public SP::cISPCreatureAnimWorld /* +0x0 */, public
   virtual int GetRefCount() const;                                       // slot 3, (no retail slot), inherited from EA::RefCountVTemplate<int>
 
   cSPCreatureAnimWorld(SP::cSPCreatureAnimManager *, wchar_t const *);   // dev only
+  void DestroyMembers();                                                 // 0x00a09f90
   SP::cAnimatingCreature * CreateCreatureInternal(EA::ResourceMan::Key const *, SP::cMaxLODCreatureModel const *, char const *, int /* SP::cAnimatingCreature::eLODType */, cSPVector3 const &, cSPMatrix3 const &, bool); // dev only
 
  public:  // data (retail offsets)
@@ -72,11 +73,11 @@ class cSPCreatureAnimWorld : public SP::cISPCreatureAnimWorld /* +0x0 */, public
   int mCurrentCreatureByLOD[3];                                // 0x05c (dev 0x058) relaid
   eastl::pair<checkerlib::matrix_3x3,checkerlib::vector_3> scratch_hw_bone_xforms[255]; // 0x068 (dev 0x064) relaid
   bool mAutoBakingEnabled;                                     // 0x3038 (dev 0x3034) relaid
-  float mBakedAnimUpdateBudget;                                // 0x303c (dev 0x3038) relaid
-  bool mAutoEyeLookatEnabled;                                  // 0x3040 (dev 0x303c) relaid
+  bool mBakedAnimFeedbackEnabled;                              // 0x3039 (retail only)
+  bool mAutoEyeLookatEnabled;                                  // 0x303a (dev 0x303c) relaid
 };
 #pragma pack(pop)
-// sizeof(cSPCreatureAnimWorld) expected 0x3044 (unverified)
+// sizeof(cSPCreatureAnimWorld) expected 0x303c
 
 }  // namespace SP
 

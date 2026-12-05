@@ -25,7 +25,7 @@ namespace nSPCreatureAnim { namespace latest_version { struct animation_static_d
 
 namespace SP {
 
-// dev size 0xc4 -> retail size 0xcc (re-laid from the PDB, unverified in retail)
+// dev size 0xc4 -> retail size 0xd0 (re-laid from the PDB; mCreatureCache is at 0x18 in retail)
 #pragma pack(push, 4)
 class cSPCreatureAnimManager : public SP::cISPCreatureAnimManager /* +0x0 */, public EA::Messaging::IHandlerRC /* +0x4 */, public EA::RefCountVTemplate<int> /* +0x8 */ {
  public:
@@ -73,7 +73,7 @@ class cSPCreatureAnimManager : public SP::cISPCreatureAnimManager /* +0x0 */, pu
   virtual bool Init(bool);                                               // slot 3, (no retail slot)
   virtual bool Shutdown();                                               // slot 4, (no retail slot)
   virtual SP::cISPCreatureAnimWorld * CreateWorld(wchar_t const *);      // slot 5, (no retail slot)
-  virtual bool AddToCache(unsigned __int64, nSPCreatureAnim::creature_static_data *); // slot 6, (no retail slot)
+  virtual unsigned char AddToCache(unsigned __int64, nSPCreatureAnim::creature_static_data *); // slot 6, (no retail slot)
   virtual void ClearCachedAnimations();                                  // slot 7, (no retail slot)
   virtual void PreloadAnimation(unsigned int);                           // slot 8, (no retail slot)
   virtual void AddAsyncAnimationLoad(unsigned int);                      // slot 9, (no retail slot)
@@ -111,23 +111,24 @@ class cSPCreatureAnimManager : public SP::cISPCreatureAnimManager /* +0x0 */, pu
 
  public:  // data (retail offsets)
   EA::AutoRefCount<nSPCreatureAnim::latest_version::animation_static_data const > mFillerAnimation; // 0x010 relaid
-  eastl::map<unsigned __int64,EA::AutoRefCount<nSPCreatureAnim::creature_static_data>,eastl::less<unsigned __int64>,eastl::allocator> mCreatureCache; // 0x014 relaid
-  unsigned char mAsyncLoads[0x1c] /* eastl::map<unsigned int,SP::cFuture<EA::IO::MemoryStream>,eastl::less<unsigned int>,eastl::allocator>: no hand template for SP::cFuture */; // 0x030 relaid
-  EA::AutoRefCount<SP::cPropertyList> mPropertyList;           // 0x04c relaid
-  EA::Messaging::AutoHandler mAutoMessages;                    // 0x050 relaid
-  eastl::vector<EA::AutoRefCount<SP::cSPCreatureAnimWorld>,eastl::sp_vector_allocator> mWorlds; // 0x064 relaid
-  unsigned int mAppMode;                                       // 0x078 (dev 0x074) relaid
-  SP::cMaterial* mMaterial;                                    // 0x07c (dev 0x078) relaid
-  bool mbIsAnimLogOn;                                          // 0x080 (dev 0x07c) relaid
-  EA::AutoRefCount<EA::Sockets::DatagramSocket> mpAnimLogSocket; // 0x084 (dev 0x080) relaid
-  EA::Sockets::IPAddress* mpAnimLogIPAddress;                  // 0x088 (dev 0x084) relaid
-  SP::cSPCreatureAnimManager::AnimLogHeader mAnimLogHeader;    // 0x08c (dev 0x088) relaid
-  eastl::vector<unsigned char,eastl::sp_vector_allocator> mAnimLogBuf; // 0x098 (dev 0x094) relaid
-  eastl::map<SP::cSPCreatureAnimManager::AnimLogMapKey,unsigned int,SP::cSPCreatureAnimManager::AnimLogLess,eastl::allocator> mAnimLogMap; // 0x0ac (dev 0x0a4) relaid
-  unsigned int mAnimLogCacheSize;                              // 0x0c8 (dev 0x0c0) relaid
+  unsigned int mPad14;                                         // 0x014 (retail only)
+  eastl::map<unsigned __int64,EA::AutoRefCount<nSPCreatureAnim::creature_static_data>,eastl::less<unsigned __int64>,eastl::allocator> mCreatureCache; // 0x018 relaid
+  unsigned char mAsyncLoads[0x1c] /* eastl::map<unsigned int,SP::cFuture<EA::IO::MemoryStream>,eastl::less<unsigned int>,eastl::allocator>: no hand template for SP::cFuture */; // 0x034 relaid
+  EA::AutoRefCount<SP::cPropertyList> mPropertyList;           // 0x050 relaid
+  EA::Messaging::AutoHandler mAutoMessages;                    // 0x054 relaid
+  eastl::vector<EA::AutoRefCount<SP::cSPCreatureAnimWorld>,eastl::sp_vector_allocator> mWorlds; // 0x068 relaid
+  unsigned int mAppMode;                                       // 0x07c (dev 0x074) relaid
+  SP::cMaterial* mMaterial;                                    // 0x080 (dev 0x078) relaid
+  bool mbIsAnimLogOn;                                          // 0x084 (dev 0x07c) relaid
+  EA::AutoRefCount<EA::Sockets::DatagramSocket> mpAnimLogSocket; // 0x088 (dev 0x080) relaid
+  EA::Sockets::IPAddress* mpAnimLogIPAddress;                  // 0x08c (dev 0x084) relaid
+  SP::cSPCreatureAnimManager::AnimLogHeader mAnimLogHeader;    // 0x090 (dev 0x088) relaid
+  eastl::vector<unsigned char,eastl::sp_vector_allocator> mAnimLogBuf; // 0x09c (dev 0x094) relaid
+  eastl::map<SP::cSPCreatureAnimManager::AnimLogMapKey,unsigned int,SP::cSPCreatureAnimManager::AnimLogLess,eastl::allocator> mAnimLogMap; // 0x0b0 (dev 0x0a4) relaid
+  unsigned int mAnimLogCacheSize;                              // 0x0cc (dev 0x0c0) relaid
 };
 #pragma pack(pop)
-// sizeof(cSPCreatureAnimManager) expected 0xcc (unverified)
+// sizeof(cSPCreatureAnimManager) expected 0xd0 (unverified past mWorlds)
 
 }  // namespace SP
 

@@ -25,7 +25,7 @@ class cISPCreatureAnimManager : public EA::COM::IRefCount /* +0x0 */ {
   virtual bool Init(bool);                                               // slot 3, (no retail slot), pure (name from SP::cSPCreatureAnimManager)
   virtual bool Shutdown();                                               // slot 4, (no retail slot), pure (name from SP::cSPCreatureAnimManager)
   virtual SP::cISPCreatureAnimWorld * CreateWorld(wchar_t const *);      // slot 5, (no retail slot), pure (name from SP::cSPCreatureAnimManager)
-  virtual bool AddToCache(unsigned __int64, nSPCreatureAnim::creature_static_data *); // slot 6, (no retail slot), pure (name from SP::cSPCreatureAnimManager)
+  virtual unsigned char AddToCache(unsigned __int64, nSPCreatureAnim::creature_static_data *); // slot 6, (no retail slot), pure (name from SP::cSPCreatureAnimManager)
   virtual void ClearCachedAnimations();                                  // slot 7, (no retail slot), pure (name from SP::cSPCreatureAnimManager)
   virtual void PreloadAnimation(unsigned int);                           // slot 8, (no retail slot), pure (name from SP::cSPCreatureAnimManager)
   virtual void AddAsyncAnimationLoad(unsigned int);                      // slot 9, (no retail slot), pure (name from SP::cSPCreatureAnimManager)
