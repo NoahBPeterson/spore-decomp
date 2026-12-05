@@ -5627,7 +5627,7 @@ void EA::UTFWinControls::WinGrid::DoArrowKey(unsigned int vk, unsigned int bExte
 
 // @ 0x00973200
 void EA::UTFWinControls::WinGrid::ClearSelection()
-{    char* self = (char*)this + 0x1f8;
+{    char* self = (char*)this + 0x20c;
     RBNode* head = (RBNode*)(self + 0xa8);
     if (head->right != head) {
         _ReadWriteBarrier();
