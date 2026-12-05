@@ -12,8 +12,8 @@
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00667ac0@FeedItem@@QAEXXZ  00667ac0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00667ae0@FeedItem@@QAEXXZ  00667ae0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?assignPair@WString@@QAEXPAPAX@Z  00667c40  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00668be0@FeedItem_s0066_8be0@@QAE_NPA_W@Z  00668be0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00669410@@YIXPAX@Z  00669410  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_006693c0@FeedItem_s0066_8be0@@QAEHXZ  006693c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00668be0@FeedItem@@QAE_NPA_W@Z  00668be0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00669410@@YIXPAUFeedItem@@@Z  00669410  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_006693c0@FeedItem@@QAEHXZ  006693c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00667b00@FeedItem@@QAEXXZ  00667b00  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?Reserve@CFeed@@QAEXHH@Z  00666630  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
