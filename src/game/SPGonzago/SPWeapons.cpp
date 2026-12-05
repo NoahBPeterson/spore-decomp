@@ -391,11 +391,11 @@ public:
 };
 struct cBeamSpatialPart {
     u8    mPad[0xa6];
-    void  FUN_00c8b2e0();                             // 0x00c8b2e0
+    void  DtorBody();                                 // 0x00c8b2e0
 };
 struct cBeamInteractionPart {
     u8    mPad[0x18];
-    void  FUN_00ac0450();                             // 0x00ac0450
+    void  DtorBody();                                 // 0x00ac0450
 };
 class cDefaultBeamProjectile {
 public:
@@ -440,8 +440,8 @@ public:
     void FUN_00cb5930(f32*);          // 0x00cb5930 UpdateTargetPosition
     u32  FUN_00cb5980();              // 0x00cb5980
     u32  FUN_00cb5b70();              // 0x00cb5b70 IsHittingPlayer
-    void FUN_00cb5670();              // 0x00cb5670 RemoveOwner
-    void FUN_00cb56f0(void*, s32, f32, f32);      // 0x00cb56f0
+    void RemoveOwner();               // 0x00cb5670
+    void Init(void*, s32, f32, f32);      // 0x00cb56f0
 };
 class cDefaultAoEArea {
 public:
@@ -1617,7 +1617,7 @@ public:
     void* FUN_00cb84f0();                                      // ctor
     void FUN_00cb86a0();                                       // dtor
     void FUN_00cb8760(const Vector3* pos, IVtblObject* target);
-    void FUN_00cb5580();                                       // 0x00cb5580 RemoveOwner
+    void RemoveOwner();                                        // 0x00cb5580
 };
 class cDefaultBeamProjectile_s00cb_7e50 {
 public:
@@ -3568,7 +3568,7 @@ bool cLocomotionObjDC::HasLiveTargetDC()
 }
 
 // @ 0x00cb5580
-void cSpaceDefenseMissile::FUN_00cb5580()
+void cSpaceDefenseMissile::RemoveOwner()
 {
     cSPSpaceToolData_s00cb_7e50* tool = mpTool;
     if (tool != 0) {
@@ -3612,7 +3612,7 @@ void cCommunity::FUN_00cb5620(u32 a1)
 }
 
 // @ 0x00cb5670
-void cDefaultBeamProjectile::FUN_00cb5670()
+void cDefaultBeamProjectile::RemoveOwner()
 {
     void* p = mpOwner;
     if (p != 0) {
@@ -3634,12 +3634,12 @@ void cDefaultBeamProjectile::FUN_00cb5670()
         mpSub2c = 0;
         ((void (__thiscall*)(void*))VT(p)[4 / 4])(p);
     }
-    mSpatial.FUN_00c8b2e0();
-    mInteraction.FUN_00ac0450();
+    mSpatial.DtorBody();
+    mInteraction.DtorBody();
 }
 
 // @ 0x00cb56f0
-void cDefaultBeamProjectile::FUN_00cb56f0(void* a1, s32 a2, f32 a3, f32 a4)
+void cDefaultBeamProjectile::Init(void* a1, s32 a2, f32 a3, f32 a4)
 {
     void* old = mpOwner;
     if (a1 != old) {
