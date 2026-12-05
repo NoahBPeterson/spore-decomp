@@ -140,11 +140,21 @@ extern float gG2a, gG2b, gG2c, gG2d;   // 0x01527678
 extern float gG3a, gG3b, gG3c, gG3d;   // 0x015275e8
 extern float g13f08c0;                 // 0x013f08c0
 extern int   g14004c;                  // 0x0140042c
-extern int gVt6f0_0, gVt6f0_1, gVt6f0_2, gVt6f0_3;
-extern int gVt6f0_4, gVt6f0_5, gVt6f0_6;
-extern wchar_t gEmptyStrA[], gEmptyStrB[], gEmptyStrC[];
-extern int gVT_base0, gVT_base1, gVT_base2;
-extern int gVtbl676b0;
+// FeedItem vtables: the final set (IWinProc, message handler, item reference, RefCountVTemplate) and the transient set the
+// constructor stores first.
+extern void* vtFeedItemWinProc[];          // final +0x00
+extern void* vtFeedItemMessageHandler[];   // final +0x04
+extern void* vtFeedItemItemRef[];          // final +0x08
+extern void* vtFeedItemRefCount[];         // final +0x0c
+extern void* vtFeedItemInitHandler[];      // constructor's first +0x04
+extern void* vtFeedItemInitItemRef[];      // constructor's first +0x08
+extern void* vtFeedItemInitRefCount[];     // constructor's first +0x0c
+extern wchar_t gEmptyStrA[], gEmptyStrB[];   // empty wide-string sentinel (begin/end) and its capacity end
+extern char gEmptyStr8B[], gEmptyStr8C[];    // the narrow string's begin/end and capacity end
+extern void* vtFeedItemBaseWinProc[];      // destructor's last stores: the bare base-class vtables
+extern void* vtFeedItemBaseMessageHandler[];
+extern void* vtFeedItemBaseRefCount[];
+extern void* vtDeleter676b0[];             // vtable the 0x006676b0 scalar-deleting wrapper stores
 extern void* vtMessageBase[];  // 0x013eb90c
 extern void* vtMessage5[];     // 0x013eb844
 extern void* vtFeedMsg0[];     // 0x0140029c
@@ -156,9 +166,9 @@ typedef void* (__thiscall *FnPtrV)(void*);
 typedef void  (__thiscall *FnVoidIIP)(void*, int, void*, int);
 #define VT(p) (*(void***)(p))
 void* __cdecl SP_AssetBrowser();                              // 0x00401030
-void* __cdecl FUN_00666b20(void* out, void* a, unsigned key); // 0x00666b20
+cSPColorRGBA* __cdecl FUN_00666b20(cSPColorRGBA* out, void* a, unsigned key); // 0x00666b20 (the property colour getter)
 void  __cdecl EASTL_allocator_deallocate(void* p);            // 0x00f47380
-void  __cdecl FUN_00571db0(void* h, void* a, void* b, void* c, void* d); // RemoveHandler
+void  __cdecl FUN_00571db0(void* server, void* handler, const unsigned* ids, int count, int priority); // RemoveHandler
 void* __cdecl EA_Audio_GetSystemAT();                         // 0x00a206f0
 void* __cdecl SP_MessageServer();                             // 0x0067dcc0
 struct WString {
@@ -226,11 +236,6 @@ struct IOwnerRef {                                   // the object at +0x90: Add
     virtual void AddRef();
     virtual void Release();
 };
-struct FeedItemColor {
-    float r, g, b, a;
-    FeedItemColor() {}
-    FeedItemColor(const FeedItemColor& c) : r(c.r), g(c.g), b(c.b), a(c.a) {}
-};
 struct FillBuf {
   int a0, a1, a2, a3, a4, a5, m18;
   bool m1c;
@@ -259,7 +264,7 @@ struct FeedItem {
     bool       mIsVisible;                             // +0x14  set by Init
     bool       mChanged;                               // +0x15
     bool       mAllowMakeNew;                          // +0x16  property 0x74b839b7
-    uint8_t    mPad17;                                 // +0x17
+    uint8_t    mPad17;                                 // +0x17  alignment padding before the 8-byte-aligned string; no function touches it
     eastl::basic_string<wchar_t, eastl::allocator> mFeedName;     // +0x18
     eastl::basic_string<wchar_t, eastl::allocator> mFeedAuthor;   // +0x28
     uint64_t   mAuthorID;                              // +0x38  the author's user id, compared with the signed-in id
@@ -270,10 +275,10 @@ struct FeedItem {
     EA::RectT<float> mTargetArea;                      // +0x68
     EA::ResourceMan::Key mFeedIconKey;                 // +0x78
     bool       mbSpacingSet;                           // +0x84  SetDefault
-    uint8_t    mPad85;                                 // +0x85  only zeroed by the constructor
+    uint8_t    mCtorZeroed85;                                 // +0x85  only zeroed by the constructor
     bool       mNeedsRefreshing;                       // +0x86  set when the item count changes
-    uint8_t    mPad87;                                 // +0x87
-    uint32_t   mReserved88;                            // +0x88  only zeroed by the constructor
+    uint8_t    mPad87;                                 // +0x87  alignment padding before mCtorZeroed88; untouched
+    uint32_t   mCtorZeroed88;                            // +0x88  only zeroed by the constructor
     float      mSpacing;                               // +0x8c  2.0 from SetDefault
     IOwnerRef* mpOwner;                                // +0x90  AddRef/Release through slots 2/3
     EA::AutoRefCount<cSPUILayout> mLayout;             // +0x94
@@ -295,10 +300,10 @@ struct FeedItem {
     float      mOriginalHeight;                        // +0xc8
     float      mTargetHeight;                          // +0xcc
     float      mActualHeight;                          // +0xd0
-    FeedItemColor mTargetBackgroundColor;    // +0xd4
-    FeedItemColor mActualBackgroundColor;    // +0xe4
-    FeedItemColor mTargetTextColor;          // +0xf4
-    FeedItemColor mActualTextColor;          // +0x104
+    cSPColorRGBA mTargetBackgroundColor;    // +0xd4
+    cSPColorRGBA mActualBackgroundColor;    // +0xe4
+    cSPColorRGBA mTargetTextColor;          // +0xf4
+    cSPColorRGBA mActualTextColor;          // +0x104
     MessageSubscription mSubscription;                 // +0x114
     uint32_t   mWebpageID;                             // +0x128
     uint32_t   mSporeGuideStringTable;                 // +0x12c
@@ -309,7 +314,7 @@ struct FeedItem {
     bool       mFeedIsManagedByUser;                   // +0x140
     bool       mbProp0b5135387;                        // +0x141  property 0xb5135387
     bool       mbMouseDown;                            // +0x142  cleared when the left button goes down
-    uint8_t    mPad143;                                // +0x143
+    uint8_t    mPad143;                                // +0x143  alignment padding before mTelemetryQueryType; untouched
     uint32_t   mTelemetryQueryType;                    // +0x144  -1 when unset
     uint32_t   mQueryID148;                            // +0x148  -1 when unset
     uint32_t   mMessageID;                             // +0x14c  optional custom message posted on mouse-down
@@ -430,12 +435,12 @@ struct cSPUILayout_s0066_9430 {
 };
 struct cAssetBrowser { char pad[0x18]; void* mpProps; };
 cAssetBrowser* __cdecl AssetBrowser_s0066_9430();               // 0x00401030
-FeedItemColor* __cdecl GetColorProperty(FeedItemColor* out, void* props, unsigned id, FeedItemColor def);  // 0x00666b20
+cSPColorRGBA* __cdecl GetColorProperty(cSPColorRGBA* out, void* props, unsigned id, cSPColorRGBA def);  // 0x00666b20
 void __cdecl GetFloatProperty(void* props, unsigned id, float* out);                                    // 0x0040cf10
 void __cdecl SetWindowAlpha(IWin* w, float a);                                                          // 0x00804fc0
 void __cdecl SetWindowImage(IWin* w, const void* key, int index);                                       // 0x00807bb0
-extern const FeedItemColor kColorDefaultA;            // 0x01527678
-extern const FeedItemColor kColorDefaultB;            // 0x015275e8
+extern const cSPColorRGBA kColorDefaultA;            // 0x01527678
+extern const cSPColorRGBA kColorDefaultB;            // 0x015275e8
 struct cString {
     char pad[0x14];
     cString();                                                      // 0x006b5060
@@ -499,10 +504,10 @@ struct FeedItem_s0066_9430 {
     float   mHeightC8;                  // +0xc8
     float   mHeightCC;                  // +0xcc
     char    padd0[4];
-    FeedItemColor mColorD4;              // +0xd4
-    FeedItemColor mColorE4;              // +0xe4
-    FeedItemColor mColorF4;              // +0xf4
-    FeedItemColor mColor104;             // +0x104
+    cSPColorRGBA mColorD4;              // +0xd4
+    cSPColorRGBA mColorE4;              // +0xe4
+    cSPColorRGBA mColorF4;              // +0xf4
+    cSPColorRGBA mColor104;             // +0x104
     char    pad114[0x1c];
     int     mCount;                     // +0x130
     char    pad134[8];
@@ -879,15 +884,13 @@ void FeedItem::FUN_00666cb0()
         else          { h1 = 0x6b9f30ed; h2 = 0x2695d23c; }
     }
 
-    float tmp[4] = { g2[0], g2[1], g2[2], g2[3] };
+    cSPColorRGBA tmp(g2[0], g2[1], g2[2], g2[3]);
     void* br = SP_AssetBrowser();
-    void* r = FUN_00666b20(tmp, *(void**)((char*)br + 0x18), h1);
-    mTargetBackgroundColor = *(FeedItemColor*)r;
+    mTargetBackgroundColor = *FUN_00666b20(&tmp, *(void**)((char*)br + 0x18), h1);
 
-    float tmp2[4] = { g3[0], g3[1], g3[2], g3[3] };
+    cSPColorRGBA tmp2(g3[0], g3[1], g3[2], g3[3]);
     void* br2 = SP_AssetBrowser();
-    void* r2 = FUN_00666b20(tmp2, *(void**)((char*)br2 + 0x18), h2);
-    mTargetTextColor = *(FeedItemColor*)r2;
+    mTargetTextColor = *FUN_00666b20(&tmp2, *(void**)((char*)br2 + 0x18), h2);
 }
 
 // @ 0x006673a0
@@ -981,7 +984,7 @@ FeedItem* FeedItem::FUN_006676b0(unsigned flags)
     void* p = *(void**)((char*)self + 4);
     if (p && *(int*)((char*)p - 4) != 0)
         EASTL_allocator_deallocate(p);
-    *(void**)self = &gVtbl676b0;
+    *(void**)self = vtDeleter676b0;
     if (flags & 1)
         EASTL_allocator_deallocate(self);
     return this;
@@ -990,14 +993,14 @@ FeedItem* FeedItem::FUN_006676b0(unsigned flags)
 // @ 0x006676f0
 FeedItem* FeedItem::FUN_006676f0()
 {
-    mpVtblMessageHandler = &gVt6f0_4;
-    mpVtblItemRef = &gVt6f0_5;
-    mpVtblRefCount = &gVt6f0_6;
+    mpVtblMessageHandler = vtFeedItemInitHandler;
+    mpVtblItemRef = vtFeedItemInitItemRef;
+    mpVtblRefCount = vtFeedItemInitRefCount;
     mRefCount = 0;
-    mpVtblWinProc = &gVt6f0_0;
-    mpVtblMessageHandler = &gVt6f0_1;
-    mpVtblItemRef = &gVt6f0_2;
-    mpVtblRefCount = &gVt6f0_3;
+    mpVtblWinProc = vtFeedItemWinProc;
+    mpVtblMessageHandler = vtFeedItemMessageHandler;
+    mpVtblItemRef = vtFeedItemItemRef;
+    mpVtblRefCount = vtFeedItemRefCount;
     mIsVisible = false;
     mChanged = false;
     mAllowMakeNew = false;
@@ -1011,18 +1014,18 @@ FeedItem* FeedItem::FUN_006676f0()
     mFeedHeader.mpBegin = gEmptyStrB;
     mFeedHeader.mpEnd = gEmptyStrB;
     mFeedHeader.mpCapacity = gEmptyStrA;
-    mFeedURI.mpBegin = (char*)gEmptyStrB;
-    mFeedURI.mpEnd = (char*)gEmptyStrB;
-    mFeedURI.mpCapacity = (char*)gEmptyStrC;
+    mFeedURI.mpBegin = gEmptyStr8B;
+    mFeedURI.mpEnd = gEmptyStr8B;
+    mFeedURI.mpCapacity = gEmptyStr8C;
     mNumFeedItems = 0;
     mLastNumFeedItems = -1;
     mFeedIconKey.mInstance = 0;
     mFeedIconKey.mType = 0;
     mFeedIconKey.mGroup = 0;
     mbSpacingSet = false;
-    mPad85 = 0;
+    mCtorZeroed85 = 0;
     mNeedsRefreshing = false;
-    mReserved88 = 0;
+    mCtorZeroed88 = 0;
     mSpacing = 0;
     mpOwner = 0;
     mLayout.mpObject = 0;
@@ -1074,10 +1077,10 @@ FeedItem* FeedItem::FUN_006676f0()
 // @ 0x006678f0
 void FeedItem::FUN_006678f0()
 {
-    mpVtblWinProc = &gVt6f0_0;
-    mpVtblMessageHandler = &gVt6f0_1;
-    mpVtblItemRef = &gVt6f0_2;
-    mpVtblRefCount = &gVt6f0_3;
+    mpVtblWinProc = vtFeedItemWinProc;
+    mpVtblMessageHandler = vtFeedItemMessageHandler;
+    mpVtblItemRef = vtFeedItemItemRef;
+    mpVtblRefCount = vtFeedItemRefCount;
     _ReadWriteBarrier();
 
     if (mpFeedHelper) mpFeedHelper->Release();
@@ -1089,7 +1092,7 @@ void FeedItem::FUN_006678f0()
         int c = mSubscription.mIdCount;
         int d = mSubscription.mPriority;
         mSubscription.mpServer = 0;
-        FUN_00571db0(h, a, (void*)b, (void*)c, (void*)d);
+        FUN_00571db0(h, a, b, c, d);
     }
     if (mTxtAuthor) mTxtAuthor->Release();
     if (mTxtSubscribers) mTxtSubscribers->Release();
@@ -1105,8 +1108,8 @@ void FeedItem::FUN_006678f0()
     if (mpOwner) mpOwner->Release();
 
     {
-        uint8_t* a = (uint8_t*)mFeedURI.mpBegin;
-        uint8_t* c = (uint8_t*)mFeedURI.mpCapacity;
+        char* a = mFeedURI.mpBegin;
+        char* c = mFeedURI.mpCapacity;
         if ((int)(c - a) > 1 && a) EASTL_allocator_deallocate(a);
     }
     {
@@ -1125,9 +1128,9 @@ void FeedItem::FUN_006678f0()
         if ((int)((c - a) & 0xfffffffe) > 2 && a) EASTL_allocator_deallocate(a);
     }
 
-    mpVtblRefCount = &gVT_base2;
-    mpVtblMessageHandler = &gVT_base1;
-    mpVtblWinProc = &gVT_base0;
+    mpVtblRefCount = vtFeedItemBaseRefCount;
+    mpVtblMessageHandler = vtFeedItemBaseMessageHandler;
+    mpVtblWinProc = vtFeedItemBaseWinProc;
 }
 
 // @ 0x00667ac0
@@ -1537,7 +1540,7 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
     AssignWin(&self->mWinRoot, self->mLayout->FindWindowByID(0xf3c6dc19, 1));
 
     if (AssetBrowser_s0066_9430() && AssetBrowser_s0066_9430()->mpProps) {
-        FeedItemColor buf;
+        cSPColorRGBA buf;
         unsigned id2;
         if (self->mType == 0xb) {
             self->mColorD4 = *GetColorProperty(&buf, AssetBrowser_s0066_9430()->mpProps, 0x139ac029, kColorDefaultA);
