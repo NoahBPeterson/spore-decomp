@@ -877,6 +877,7 @@ struct RBTree {
   char pad2[4];
   int count;              // +0x14
 };
+// Stand-in for SP::cSPPlantCargoInfo (better named members, but still a local copy, not a real header; a later pass should move it to a header with an override entry).
 struct cPlantCargoInfo {
   void* vf0;                    // +0x00 vtable of the RefCountVTemplate base
   char pad0[4];
@@ -1717,6 +1718,7 @@ int S::FUN_00b8f860()
   cPlantCargoInfo* self = this;
   const SP::cSpeciesProfile* a0 = self->mpProfile;
   if (a0 != 0) {
+    // SP::cSpeciesProfile declares a bool at +0x57c, but retail reads 4 bytes; offset stays until the header type is corrected to 4 bytes (maintainer).
     int v = *(int*)((char*)a0 + 0x57c);
     switch (v) {
       case (int)0xb8669ec9: return 0x29c388a;
@@ -1736,6 +1738,7 @@ void S::FUN_00b8f9b0(int* out)
   out[1] = 0;
   out[2] = 0;
   if (p != 0) {
+    // SP::cSpeciesProfile declares a bool at +0x57c, but retail reads 4 bytes; offset stays until the header type is corrected to 4 bytes (maintainer).
     int v = *(int*)((char*)p + 0x57c);
     if (v == (int)0xb8669ec9) {
       out[0] = *(int*)0x0156bd20;
@@ -1785,6 +1788,7 @@ bool S::FUN_00b8fad0(void* stream)
     bool result = serializer.Serialize(*static_cast<SP::cIObjectDatabaseIStream*>(stream));
     bool ok = result && baseResult;
     const EA::ResourceMan::Key& key = *reinterpret_cast<const EA::ResourceMan::Key*>((char*)this + 0x50);
+    // Offset kept: retail's write is at this+0x94 (this-0xc subobject view, == mpProfile at +0xa0 of the full object); named member changes the CSE.
     *reinterpret_cast<const SP::cSpeciesProfile**>((char*)this + 0x94) = SpeciesManager()->GetPlantProfile(key);
     return ok;
 }
