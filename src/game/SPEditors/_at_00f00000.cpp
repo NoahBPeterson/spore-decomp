@@ -864,7 +864,7 @@ struct Q2c {
     virtual void* d28();
     virtual V3*   v2c(V3* out, void* id);
 };
-struct MessageListenerBase { void* mpVtable; char pad04[0x0c]; };
+struct MessageListenerBase { void* mpVtable; char mUnmodeled[0x0c]; };
 struct Str16 { void* begin; void* pad4; void* end; void* padC; };
 struct UI_s00f0_31a0 {
     void*   vtable;     // +0x00

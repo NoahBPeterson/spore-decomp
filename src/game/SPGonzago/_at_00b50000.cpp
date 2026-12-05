@@ -569,7 +569,7 @@ struct FixedPool {
 };
 template<class Node>
 struct FixedHashTable {
-    u32          pad00;
+    u32          mAllocatorSlot;    // +0x00 empty allocator word, never read
     Node**       mpBucketArray;     // +0x04
     unsigned     mnBucketCount;     // +0x08
     unsigned     mnElementCount;    // +0x0c
@@ -593,7 +593,7 @@ struct PairTimerTable : FixedHashTable<PairTimerNode> {
 };
 // Outer object that M_b51d50 and M_b51df0 run on: it embeds a PairTimerTable at +0x1858.
 struct Big {
-    u8 pad00[0x1858];
+    u8 mUnmodeled[0x1858];                     // +0x00 fields of the owner that no function here touches
     PairTimerTable mTimers;                    // +0x1858
     void  M_b51d50(float dt);
     void  M_b51df0(unsigned a, unsigned b);
