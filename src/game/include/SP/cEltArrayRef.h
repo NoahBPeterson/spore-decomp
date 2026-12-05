@@ -19,10 +19,10 @@ namespace SP {
 #pragma pack(push, 8)
 struct cEltArrayRef {
  public:
-  unsigned char const * operator[](int) const;                           // dev only
-  unsigned char * operator[](int);                                       // dev only
-  int size() const;                                                      // dev only
-  bool null() const;                                                     // dev only
+  unsigned char const * operator[](int i) const { return i * mEltStride + mData; } // dev only
+  unsigned char * operator[](int);                                       // 0x00472640
+  int size() const { return mNumElts; }                                  // dev only
+  bool null() const { return mData == 0; }                               // dev only
   unsigned char * data();                                                // dev only
   cEltArrayRef() : mNumElts(0), mData(0), mEltSize(4), mEltStride(4) { mDataRC.mpObject = 0; } // dev only
   cEltArrayRef(SP::cEltArrayRef const &);                                // dev only
