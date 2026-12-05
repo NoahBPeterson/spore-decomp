@@ -22,7 +22,7 @@
 ../src/game/SPGonzago/SPWeapons.cpp  ?RemoveOwner@cSpaceDefenseMissile@@QAEXXZ  00cb5580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb5620@cCommunity@@QAEXI@Z  00cb5620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?RemoveOwner@cDefaultBeamProjectile@@QAEXXZ  00cb5670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPWeapons.cpp  ?Init@cDefaultBeamProjectile@@QAEXPAXHMM@Z  00cb56f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Init@cDefaultBeamProjectile@@QAEXPAVcSPSpaceToolData@SP@@HMM@Z  00cb56f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb5930@cDefaultBeamProjectile@@QAEXPAM@Z  00cb5930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb5b70@cDefaultBeamProjectile@@QAEIXZ  00cb5b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb5bd0@cDefaultAoEArea@@QAEXXZ  00cb5bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
