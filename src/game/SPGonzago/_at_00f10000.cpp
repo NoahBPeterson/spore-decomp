@@ -33,6 +33,7 @@ extern "C" char g_148be14[];
 #include "SP/cCombatant.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
+#include "eastl/string.h"
 #include <math.h>
 #include <stdlib.h>
 #include "EA/ResourceMan/Key.h"
@@ -1895,6 +1896,8 @@ public:
     int mPrio;                                       // +0x60
     int mFlags;                                      // +0x64
 
+    cScenarioPlayProgressBar();                      // 0x00f18eb0
+    ~cScenarioPlayProgressBar();                     // 0x00f18f50
     void SetValue(float value);                      // 0x00f18a00
     void SetWindow(IWinContainer_s00f1_7f70* window);           // 0x00f18a50
     void Clear();                                    // 0x00f18d60
@@ -1922,12 +1925,67 @@ static inline cSPUIProgress_s00f1_7f70* PanelOwner(PanelHandlerBase_s00f1_7f70* 
 #ifndef S00F18EB0_H
 #endif
 namespace UI {
-class cScenarioPlayProgressBar_s00f1_8eb0
+// One record of the scenario play state's goal vector (0x1ac bytes each).
+struct ScenarioGoal {
+    uint8_t mStarted;                                // +0x00
+    uint8_t mActive;                                 // +0x01
+    uint8_t pad02[2];                                // +0x02
+    int mProgress;                                   // +0x04 (set to mTarget when the goal starts)
+    uint8_t pad08[0x1c];                             // +0x08 (a set the goal fills, see FUN_00f1ae10)
+    int mType;                                       // +0x24
+    int mParamA;                                     // +0x28
+    int mParamB;                                     // +0x2c
+    int mTarget;                                     // +0x30
+    uint8_t mByteValue;                              // +0x34
+    uint8_t pad35[0x1ac - 0x35];                     // +0x35
+};
+struct Vector3 { float x, y, z; };
+// The counters Reset() clears (+0x0c .. +0x53).
+struct ScenarioStats {
+    int pad0c[3];                                    // +0x0c
+    int mType11Started;                              // +0x18
+    int pad1c;                                       // +0x1c
+    int mType7Done;                                  // +0x20
+    int pad24;                                       // +0x24
+    int mStartedCount;                               // +0x28
+    int pad2c[10];                                   // +0x2c
+};
+// Retail layout of the scenario play state that the progress bar slices and the verb tray slices both work on.
+// Its records are reached through g_16c7aa4->f74 (the scenario manager).
+struct ScenarioPlayState {
+    uint8_t pad00[0x0c];                             // +0x00
+    ScenarioStats mStats;                            // +0x0c
+    eastl::string16 mText;                           // +0x54
+    ScenarioGoal* mpGoalsBegin;                      // +0x64
+    ScenarioGoal* mpGoalsEnd;                        // +0x68
+    ScenarioGoal* mpGoalsCapacity;                   // +0x6c
+    uint8_t pad70[8];                                // +0x70
+    uint8_t mbCompletionShown;                       // +0x78
+    uint8_t mbCompletionPending;                     // +0x79
+    uint8_t pad7a[0x16];                             // +0x7a
+    int mState;                                      // +0x90
+    uint32_t mPending;                               // +0x94
+    EA::Stopwatch mStopwatch;                        // +0x98
+    int mStatusKind;                                 // +0xb0
+    uint8_t mbVerbTrayReady;                         // +0xb4
+    uint8_t padb5[3];                                // +0xb5
+    int mCurrentIndex;                               // +0xb8
+    int mProgressMs;                                 // +0xbc
+    int mLastProgressMs;                             // +0xc0
+    void* mpMissionData;                             // +0xc4
+    uint8_t padc8[0x14];                             // +0xc8
+    float mNearestDist;                              // +0xdc
+    Vector3 mNearestPos;                             // +0xe0
+    uint8_t mbReplaying;                             // +0xec
+    uint8_t paded[3];                                // +0xed
+    void* mpSoundHandle;                             // +0xf0
+    int mSoundKey;                                   // +0xf4
+};
+}
+namespace UI {
+class cScenarioPlayProgressBar_s00f1_8eb0 : public ScenarioPlayState
 {
 public:
-    cScenarioPlayProgressBar_s00f1_8eb0();               // 0x00f18eb0
-    ~cScenarioPlayProgressBar_s00f1_8eb0();              // 0x00f18f50
-
     void    Tick();                           // 0x00f19050
     void    Reset();                          // 0x00f190a0
     void    Release();                        // 0x00f19130
@@ -1960,7 +2018,7 @@ struct MissionCard {              // [sim + 0x6c][+0x148]
 };
 }
 namespace UI {
-extern "C" void __cdecl sub_571db0(int e, int d, int c, int b, int a);
+extern "C" void __cdecl sub_571db0(IServer_s00f1_7f70* server, IHandler_s00f1_7f70* handler, uint msg, int prio, int flags);
 }
 namespace UI {
 extern "C" void __cdecl sub_572020(void* p, int n);
@@ -3410,17 +3468,18 @@ static __forceinline DialogVector& CurrentDialogs(cScenarioPlayMode_s00f1_c690* 
 
 // ---- items of slice s00f1ef90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*   DAT_016c7aa4;
-extern int     DAT_016c826c;
-extern int     DAT_016c8270;
-extern int     DAT_016c8274;
+extern float   DAT_016c826c;
+extern float   DAT_016c8270;
+extern float   DAT_016c8274;
 extern int     DAT_016c82bc;
 extern int     DAT_016c82c0;
 extern float   DAT_0148c2b8;                    // FLT_MAX
 extern uint8_t DAT_01601760;                    // EA::Random RNG
 extern const char STR_0148c304[];               // "0 1 1 1"
-struct Vector3 { float x, y, z; };
+using UI::Vector3;
+using UI::ScenarioGoal;
 struct HashIt { void* node; void** bucket; };
-struct cScenarioPlayProgressBar_s00f1_ef90
+struct cScenarioPlayProgressBar_s00f1_ef90 : public UI::ScenarioPlayState
 {
     // ---- defined in this slice ----
     void  FUN_00f1ef90(int index, char flag);
@@ -6041,56 +6100,56 @@ void UI::cScenarioPlayProgressBar::Update(uint deltaMS)
 
 // @ 0x00f18eb0
 namespace UI {
-cScenarioPlayProgressBar_s00f1_8eb0::cScenarioPlayProgressBar_s00f1_8eb0()
+cScenarioPlayProgressBar::cScenarioPlayProgressBar()
 {
     int* i = (int*)this;
     i[1] = 0x13eb394;
     i[2] = 0x13ec458;
-    i[3] = 0;
+    mpField0c = 0;
     i[0] = 0x148c180;
     i[1] = 0x148c178;
     i[2] = 0x148c168;
-    i[4] = 0;
-    i[5] = 0;
-    *(float*)((char*)this + 0x18) = 0.0f;
-    *(float*)((char*)this + 0x1c) = 0.0f;
-    *(float*)((char*)this + 0x20) = 0.0f;
-    *(float*)((char*)this + 0x24) = 0.0f;
-    *(float*)((char*)this + 0x28) = 1.0f;
-    *(float*)((char*)this + 0x2c) = 0.0f;
-    *(uint8_t*)((char*)this + 0x30) = 0;
-    *(uint8_t*)((char*)this + 0x31) = 0;
+    mpWindow = 0;
+    mpBar = 0;
+    mRect.x = 0.0f;
+    mRect.y = 0.0f;
+    mRect.z = 0.0f;
+    mRect.w = 0.0f;
+    mCur = 1.0f;
+    mTarget = 0.0f;
+    mFlag30 = 0;
+    mFlag31 = 0;
     ((X7f83e0*)((char*)this + 0x34))->Ctor();
-    i[0x15] = 0;
-    i[0x16] = 0;
-    i[0x17] = 0;
-    i[0x18] = 0;
-    i[0x19] = 0;
+    mpServer = 0;
+    mpHandler = 0;
+    mMsg = 0;
+    mPrio = 0;
+    mFlags = 0;
 }
 }  // namespace UI
 
 // @ 0x00f18f50
 namespace UI {
-cScenarioPlayProgressBar_s00f1_8eb0::~cScenarioPlayProgressBar_s00f1_8eb0()
+cScenarioPlayProgressBar::~cScenarioPlayProgressBar()
 {
     int* i = (int*)this;
     *(void**)this = (void*)0x148c180;
     *(void**)((char*)this + 4) = (void*)0x148c178;
     *(void**)((char*)this + 8) = (void*)0x148c168;
-    if (*(volatile int*)((char*)this + 0x54)) {
-        int a = i[0x19];
-        int b = i[0x18];
-        int c = i[0x17];
-        int d = i[0x16];
-        int e = i[0x15];
-        i[0x15] = 0;
-        sub_571db0(e, d, c, b, a);
+    if (*(IServer_s00f1_7f70* volatile*)&mpServer) {
+        int flags = mFlags;
+        int prio = mPrio;
+        uint msg = mMsg;
+        IHandler_s00f1_7f70* handler = mpHandler;
+        IServer_s00f1_7f70* server = mpServer;
+        mpServer = 0;
+        sub_571db0(server, handler, msg, prio, flags);
     }
     ((X7f8c20*)((char*)this + 0x34))->Dtor();
-    if (i[5])
-        ((void (__thiscall*)(void*))(*(void***)i[5])[1])((void*)i[5]);
-    if (i[4])
-        ((void (__thiscall*)(void*))(*(void***)i[4])[1])((void*)i[4]);
+    if (mpBar)
+        mpBar->Release();
+    if (mpWindow)
+        mpWindow->Release();
     i[2] = 0x13ec458;
     i[1] = 0x13eb394;
     i[0] = 0x13eb938;
@@ -6109,23 +6168,16 @@ bool __cdecl cScenarioPlayProgressBar_HasFlag()
 namespace UI {
 void cScenarioPlayProgressBar_s00f1_8eb0::Tick()
 {
-    struct ProgressState {
-        uint32_t mUnrecovered00[0x90 / 4];
-        int mState;
-        uint32_t mPending;
-        EA::Stopwatch mStopwatch;
-    };
-    ProgressState* state = (ProgressState*)this;
-    switch (state->mState) {
+    switch (mState) {
     case 5:
     case 6:
         break;
     default:
         return;
     }
-    if (state->mPending != 0)
+    if (mPending != 0)
         return;
-    state->mStopwatch.Stop();
+    mStopwatch.Stop();
     struct GameTimeManager* timeManager = ::GameTimeManager();
     if (timeManager->GetPauseGateCount(0x04bf38a7u) > 0)
         timeManager->DecPauseGate(0x04bf38a7u);
@@ -6137,20 +6189,12 @@ void cScenarioPlayProgressBar_s00f1_8eb0::Tick()
 namespace UI {
 void cScenarioPlayProgressBar_s00f1_8eb0::Reset()
 {
-    uint32_t tmp[0x12];
-    for (int k = 0; k < 0x12; ++k)
-        tmp[k] = 0;
-    float* fp = (float*)&tmp[0x11];
-    fp[0] = 0.0f;
-    fp[1] = 0.0f;
-    fp[2] = 0.0f;
-    uint32_t* dst = (uint32_t*)((char*)this + 0xc);
-    for (int k = 0; k < 0x12; ++k)
-        dst[k] = tmp[k];
-    *(int*)((char*)this + 0x90) = 2;
-    *(int*)((char*)this + 0xc0) = 0;
-    *(int*)((char*)this + 0xb8) = 0;
-    *(uint8_t*)((char*)this + 0xec) = 0;
+    ScenarioStats cleared = {};
+    mStats = cleared;
+    mState = 2;
+    mLastProgressMs = 0;
+    mCurrentIndex = 0;
+    mbReplaying = 0;
 }
 }  // namespace UI
 
@@ -6158,12 +6202,12 @@ void cScenarioPlayProgressBar_s00f1_8eb0::Reset()
 namespace UI {
 void cScenarioPlayProgressBar_s00f1_8eb0::Release()
 {
-    void* p = *(void**)((char*)this + 0xf0);
+    void* p = mpSoundHandle;
     if (!p)
         return;
     sub_572020(p, 0);
-    *(int*)((char*)this + 0xf0) = 0;
-    *(int*)((char*)this + 0xf4) = 0;
+    mpSoundHandle = 0;
+    mSoundKey = 0;
 }
 }  // namespace UI
 
@@ -6171,7 +6215,7 @@ void cScenarioPlayProgressBar_s00f1_8eb0::Release()
 namespace UI {
 float cScenarioPlayProgressBar_s00f1_8eb0::GetProgressF()
 {
-    return (float)*(int*)((char*)this + 0xbc) * 0.001f;
+    return (float)mProgressMs * 0.001f;
 }
 }  // namespace UI
 
@@ -6179,10 +6223,10 @@ float cScenarioPlayProgressBar_s00f1_8eb0::GetProgressF()
 namespace UI {
 void* cScenarioPlayProgressBar_s00f1_8eb0::IsEnabled()
 {
-    if (*(int*)((char*)this + 0x90) == 5) {
+    if (mState == 5) {
         int* g = *(int**)&g_16c7aa4;
         if (g[0xd0 / 4])
-            return *(void**)((char*)this + 0xc4);
+            return mpMissionData;
     }
     return 0;
 }
@@ -6386,8 +6430,8 @@ namespace UI {
 int cScenarioPlayProgressBar_s00f1_8eb0::IsActive()
 {
     SMgr* mgr = g_16c7aa4->f74;
-    void* p = mgr->Find(*(int*)((char*)this + 0xb8));
-    if (p && *(uint8_t*)((char*)p + 0x7c) && *(int*)((char*)this + 0xbc) > 0)
+    void* p = mgr->Find(mCurrentIndex);
+    if (p && *(uint8_t*)((char*)p + 0x7c) && mProgressMs > 0)
         return 1;
     return 0;
 }
@@ -6397,8 +6441,7 @@ int cScenarioPlayProgressBar_s00f1_8eb0::IsActive()
 namespace UI {
 uint8_t cScenarioPlayProgressBar_s00f1_8eb0::GetByte(int idx)
 {
-    char* base = *(char**)((char*)this + 0x64);
-    return *(uint8_t*)(base + (uint32_t)idx * 0x1ac + 0x34);
+    return mpGoalsBegin[(uint32_t)idx].mByteValue;
 }
 }  // namespace UI
 
@@ -6406,8 +6449,7 @@ uint8_t cScenarioPlayProgressBar_s00f1_8eb0::GetByte(int idx)
 namespace UI {
 int cScenarioPlayProgressBar_s00f1_8eb0::GetField(int idx)
 {
-    char* base = *(char**)((char*)this + 0x64);
-    return *(int*)(base + (uint32_t)idx * 0x1ac + 0x24);
+    return mpGoalsBegin[(uint32_t)idx].mType;
 }
 }  // namespace UI
 
@@ -6415,8 +6457,7 @@ int cScenarioPlayProgressBar_s00f1_8eb0::GetField(int idx)
 namespace UI {
 int cScenarioPlayProgressBar_s00f1_8eb0::GetField2(int idx)
 {
-    char* base = *(char**)((char*)this + 0x64);
-    return *(int*)(base + (uint32_t)idx * 0x1ac + 0x4);
+    return mpGoalsBegin[(uint32_t)idx].mProgress;
 }
 }  // namespace UI
 
@@ -6424,8 +6465,7 @@ int cScenarioPlayProgressBar_s00f1_8eb0::GetField2(int idx)
 namespace UI {
 int cScenarioPlayProgressBar_s00f1_8eb0::GetField3(int idx)
 {
-    char* base = *(char**)((char*)this + 0x64);
-    return *(int*)(base + (uint32_t)idx * 0x1ac + 0x30);
+    return mpGoalsBegin[(uint32_t)idx].mTarget;
 }
 }  // namespace UI
 
@@ -6433,8 +6473,7 @@ int cScenarioPlayProgressBar_s00f1_8eb0::GetField3(int idx)
 namespace UI {
 int cScenarioPlayProgressBar_s00f1_8eb0::GetDelta(int idx)
 {
-    int* base = (int*)*(int*)((char*)this + 0x64);
-    return base[idx * 0x6b + 0xc] - base[idx * 0x6b + 1];
+    return mpGoalsBegin[idx].mTarget - mpGoalsBegin[idx].mProgress;
 }
 }  // namespace UI
 
@@ -6442,10 +6481,10 @@ int cScenarioPlayProgressBar_s00f1_8eb0::GetDelta(int idx)
 namespace UI {
 uint8_t cScenarioPlayProgressBar_s00f1_8eb0::GetKind(int idx)
 {
-    int count = (int)(*(char**)((char*)this + 0x68) - *(char**)((char*)this + 0x64)) / 0x1ac;
+    int count = (int)(mpGoalsEnd - mpGoalsBegin);
     if (idx < count) {
-        char* base = *(char* volatile*)((char*)this + 0x64);
-        return *(uint8_t*)(base + idx * 0x1ac);
+        ScenarioGoal* base = *(ScenarioGoal* volatile*)&mpGoalsBegin;
+        return base[idx].mStarted;
     }
     return 0;
 }
@@ -6455,10 +6494,10 @@ uint8_t cScenarioPlayProgressBar_s00f1_8eb0::GetKind(int idx)
 namespace UI {
 bool cScenarioPlayProgressBar_s00f1_8eb0::IsKindAb(int idx)
 {
-    int count = (int)(*(char**)((char*)this + 0x68) - *(char**)((char*)this + 0x64)) / 0x1ac;
+    int count = (int)(mpGoalsEnd - mpGoalsBegin);
     if (idx < count) {
-        char* base = *(char* volatile*)((char*)this + 0x64);
-        int k = *(int*)(base + idx * 0x1ac + 0x24);
+        ScenarioGoal* base = *(ScenarioGoal* volatile*)&mpGoalsBegin;
+        int k = base[idx].mType;
         return k == 0xa || k == 0xb;
     }
     return false;
@@ -8690,37 +8729,37 @@ void Bar::Update()
 // @ 0x00f1ef90
 void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1ef90(int index, char flag)
 {
-    *(int*)((char*)this + 0xb8) = index;
+    mCurrentIndex = index;
     FUN_00f1ad00(index);
     FUN_00f1ecf0();
     if (flag == 0)
     {
         FUN_00f1b450();
         FUN_00f1e6a0();
-        if (*(int*)((char*)this + 0x90) == 3)
+        if (mState == 3)
         {
             void* p = *(void**)((char*)*(void**)((char*)DAT_016c7aa4 + 0x6c) + 0x148);
             if (p != 0)
                 ((cScenarioPlayProgressBar_s00f1_ef90*)p)->FUN_00e148d0();
         }
         void* res = ((cScenarioPlayProgressBar_s00f1_ef90*)*(void**)((char*)DAT_016c7aa4 + 0x74))->FUN_00f3be60(index);
-        if (*(void**)((char*)this + 0xf0) != 0 &&
-            (res == 0 || *(int*)((char*)res + 0x80) != *(int*)((char*)this + 0xf4)))
+        if (mpSoundHandle != 0 &&
+            (res == 0 || *(int*)((char*)res + 0x80) != mSoundKey))
         {
-            FUN_00572020_s00f1_ef90(*(void**)((char*)this + 0xf0), 0);
-            *(void**)((char*)this + 0xf0) = 0;
-            *(void**)((char*)this + 0xf4) = 0;
+            FUN_00572020_s00f1_ef90(mpSoundHandle, 0);
+            mpSoundHandle = 0;
+            mSoundKey = 0;
         }
-        if (*(void**)((char*)this + 0xf0) == 0 && res != 0 && *(int*)((char*)res + 0x80) != 0)
+        if (mpSoundHandle == 0 && res != 0 && *(int*)((char*)res + 0x80) != 0)
         {
-            *(int*)((char*)this + 0xf4) = *(int*)((char*)res + 0x80);
+            mSoundKey = *(int*)((char*)res + 0x80);
             void* sys = EA_Audio_GetSystemAT();
             void* h;
             if (sys != 0)
                 h = (*(void* (__thiscall**)(void*))(*(char**)sys + 0x20))(sys);
             else
                 h = 0;
-            *(void**)((char*)this + 0xf0) = h;
+            mpSoundHandle = h;
             if (SP_AudioSystem() != 0)
             {
                 void* a = SP_AudioSystem();
@@ -8730,12 +8769,12 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1ef90(int index, char flag)
                 v.x = pos->x;
                 v.y = pos->y;
                 v.z = pos->z;
-                FUN_00657240(*(void**)((char*)res + 0x80), *(void**)((char*)this + 0xf0), &v);
-                RecordEvent4((unsigned)*(void**)((char*)this + 0xf0), 0x12d2a4d4, 0.0f, 0);
-                RecordEvent4((unsigned)*(void**)((char*)this + 0xf0), 0xba134192, 0.0f, 0);
-                SetSoundSymbol((unsigned)*(void**)((char*)this + 0xf0), 0x9b3918c4, STR_0148c304);
-                FUN_00dd1c50(0x8514d965, *(void**)((char*)this + 0xf0));
-                FUN_006572b0(*(void**)((char*)this + 0xf0));
+                FUN_00657240(*(void**)((char*)res + 0x80), mpSoundHandle, &v);
+                RecordEvent4((unsigned)mpSoundHandle, 0x12d2a4d4, 0.0f, 0);
+                RecordEvent4((unsigned)mpSoundHandle, 0xba134192, 0.0f, 0);
+                SetSoundSymbol((unsigned)mpSoundHandle, 0x9b3918c4, STR_0148c304);
+                FUN_00dd1c50(0x8514d965, mpSoundHandle);
+                FUN_006572b0(mpSoundHandle);
             }
         }
         ((cScenarioPlayProgressBar_s00f1_ef90*)*(void**)((char*)DAT_016c7aa4 + 0x6c))->FUN_00f0e6c0();
@@ -8750,11 +8789,11 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1ef90(int index, char flag)
 void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f180()
 {
     FUN_00f1e020();
-    *(uint8_t*)((char*)this + 0xb4) = 0;
-    *(int*)((char*)this + 0xc4) = (int)FUN_00eed8c0((char*)*(void**)((char*)*(void**)((char*)DAT_016c7aa4 + 0x74) + 0x10) + 8);
-    if (*(int*)((char*)this + 0x90) != 2)
+    mbVerbTrayReady = 0;
+    mpMissionData = FUN_00eed8c0((char*)*(void**)((char*)*(void**)((char*)DAT_016c7aa4 + 0x74) + 0x10) + 8);
+    if (mState != 2)
         return;
-    *(int*)((char*)this + 0x90) = 0;
+    mState = 0;
     FUN_00f1ef90(0, 0);
     int mode = *(int*)((char*)DAT_016c7aa4 + 0xd0);
     if (mode == 1 || mode == 2)
@@ -8809,14 +8848,14 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f180()
         ((cScreen*)GetTriggerMgr(1))->setX();
         unsigned idx = ((cRandomLCG*)&DAT_01601760)->RandomUint32Uniform((DAT_016c82c0 - DAT_016c82bc) >> 4);
         ((cTriggerMgr_s00f1_ef90*)GetTriggerMgr(*(int*)(DAT_016c82bc + idx * 16)))->PostTrigger(1, 0, 0, 0, 1);
-        *(int*)((char*)this + 0x90) = 1;
+        mState = 1;
     }
     else
     {
         FUN_00f1c4b0();
-        if (*(int*)((char*)this + 0x90) != 0)
+        if (mState != 0)
             return;
-        *(int*)((char*)this + 0x90) = 3;
+        mState = 3;
         void* q = *(void**)((char*)*(void**)((char*)DAT_016c7aa4 + 0x6c) + 0x148);
         if (q != 0)
             ((cScenarioPlayProgressBar_s00f1_ef90*)q)->FUN_00e148d0();
@@ -8826,75 +8865,73 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f180()
 // @ 0x00f1f3b0
 void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f3b0()
 {
-    int n = (*(int*)((char*)this + 0x68) - *(int*)((char*)this + 0x64)) / 0x1ac;
+    int n = (mpGoalsEnd - mpGoalsBegin);
     int i = 0;
     if (n > 0)
     {
-        int off = 0;
         do
         {
-            char* rec = (char*)(*(int*)((char*)this + 0x64) + off);
-            if (*rec == 0 &&
-                i < (*(int*)((char*)this + 0x68) - *(int*)((char*)this + 0x64)) / 0x1ac &&
-                (*(int*)(rec + 0x24) == 10 || *(int*)(rec + 0x24) == 0x0b))
+            ScenarioGoal* rec = &mpGoalsBegin[i];
+            if (rec->mStarted == 0 &&
+                i < (mpGoalsEnd - mpGoalsBegin) &&
+                (rec->mType == 10 || rec->mType == 0x0b))
             {
-                *(uint8_t*)rec = 1;
-                *(int*)(rec + 4) = *(int*)(rec + 0x30);
-                if (*(int*)(rec + 0x24) == 0x0b)
+                rec->mStarted = 1;
+                rec->mProgress = rec->mTarget;
+                if (rec->mType == 0x0b)
                 {
-                    ++*(int*)((char*)this + 0x18);
+                    ++mStats.mType11Started;
                     if (*(int*)((char*)DAT_016c7aa4 + 0xd0) == 2)
                     {
                         void* c = FUN_00675250_s00f1_ef90(0xfcace0d7, 1);
                         ((cScenarioPlayProgressBar_s00f1_ef90*)c)->FUN_00676e90();
                     }
                 }
-                ++*(int*)((char*)this + 0x28);
+                ++mStats.mStartedCount;
             }
             ++i;
-            off += 0x1ac;
         } while (i < n);
     }
-    if (*(int*)((char*)this + 0xb8) == ((cScenarioPlayProgressBar_s00f1_ef90*)*(void**)((char*)DAT_016c7aa4 + 0x74))->FUN_00f3be30() - 1)
+    if (mCurrentIndex == ((cScenarioPlayProgressBar_s00f1_ef90*)*(void**)((char*)DAT_016c7aa4 + 0x74))->FUN_00f3be30() - 1)
     {
         FUN_00f1aae0(5);
         return;
     }
     ((cPlanetModel*)SP_PlanetModel(0x8000000))->MaskContinentBits();
-    ((cScenarioPlayProgressBar_s00f1_ef90*)*(void**)((char*)DAT_016c7aa4 + 0x74))->FUN_00f46410(2, *(int*)((char*)this + 0xb8), *(int*)((char*)this + 0xb8) + 1);
-    if (*(int*)((char*)this + 0x90) != 3)
-        *(int*)((char*)this + 0x90) = 3;
-    FUN_00f1ef90(*(int*)((char*)this + 0xb8) + 1, 0);
+    ((cScenarioPlayProgressBar_s00f1_ef90*)*(void**)((char*)DAT_016c7aa4 + 0x74))->FUN_00f46410(2, mCurrentIndex, mCurrentIndex + 1);
+    if (mState != 3)
+        mState = 3;
+    FUN_00f1ef90(mCurrentIndex + 1, 0);
     FUN_00f1c4b0();
 }
 
 // @ 0x00f1f4e0
 void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f4e0(int index)
 {
-    if (*(int*)((char*)this + 0x90) == 3 &&
+    if (mState == 3 &&
         index < ((cScenarioPlayProgressBar_s00f1_ef90*)*(void**)((char*)DAT_016c7aa4 + 0x74))->FUN_00f3be30())
     {
-        *(uint8_t*)((char*)this + 0xec) = 1;
+        mbReplaying = 1;
         ((cPlanetModel*)SP_PlanetModel(0x8000000))->MaskContinentBits();
         void* mgr = *(void**)((char*)DAT_016c7aa4 + 0x74);
         int i = 0;
         ((cScenarioPlayProgressBar_s00f1_ef90*)mgr)->FUN_00f45fd0(2, 0, 0);
         FUN_00f1ef90(0, index != 0);
-        if (*(int*)((char*)this + 0xb8) != index)
+        if (mCurrentIndex != index)
         {
             do
             {
-                int n = (*(int*)((char*)this + 0x68) - *(int*)((char*)this + 0x64)) / 0x1ac;
+                int n = (mpGoalsEnd - mpGoalsBegin);
                 for (int j = 0; j < n; ++j)
                     FUN_00f1de30(j);
                 ((cPlanetModel*)SP_PlanetModel(0x8000000))->MaskContinentBits();
                 ++i;
-                ((cScenarioPlayProgressBar_s00f1_ef90*)mgr)->FUN_00f46410(2, *(int*)((char*)this + 0xb8), i);
+                ((cScenarioPlayProgressBar_s00f1_ef90*)mgr)->FUN_00f46410(2, mCurrentIndex, i);
                 FUN_00f1ef90(i, index != i);
-            } while (*(int*)((char*)this + 0xb8) != index);
+            } while (mCurrentIndex != index);
         }
         FUN_00f1c4b0();
-        *(uint8_t*)((char*)this + 0xec) = 0;
+        mbReplaying = 0;
         ((cScenarioPlayProgressBar_s00f1_ef90*)*(void**)((char*)DAT_016c7aa4 + 0x6c))->FUN_00f0e6c0();
     }
 }
@@ -8902,26 +8939,25 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f4e0(int index)
 // @ 0x00f1f600
 void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
 {
-    if (*(int*)((char*)this + 0x90) != 3 ||
-        *(int*)((char*)this + 0x64) == *(int*)((char*)this + 0x68))
+    if (mState != 3 ||
+        mpGoalsBegin == mpGoalsEnd)
         return;
-    *(float*)((char*)this + 0xdc) = DAT_0148c2b8;
-    *(int*)((char*)this + 0xe0) = DAT_016c826c;
-    *(int*)((char*)this + 0xe4) = DAT_016c8270;
-    *(int*)((char*)this + 0xe8) = DAT_016c8274;
-    int count = (*(int*)((char*)this + 0x68) - *(int*)((char*)this + 0x64)) / 0x1ac;
+    mNearestDist = DAT_0148c2b8;
+    mNearestPos.x = DAT_016c826c;
+    mNearestPos.y = DAT_016c8270;
+    mNearestPos.z = DAT_016c8274;
+    int count = (mpGoalsEnd - mpGoalsBegin);
     bool flag = false;
     if (count != 0)
     {
-        int off = 0;
         int i = 0;
         do
         {
-            char* rec = (char*)(*(int*)((char*)this + 0x64) + off);
-            char used = *rec;
-            if (used == 0 || *(uint8_t*)(rec + 1) != 0)
+            ScenarioGoal* rec = &mpGoalsBegin[i];
+            char used = rec->mStarted;
+            if (used == 0 || rec->mActive != 0)
             {
-                int type = *(int*)(rec + 0x24);
+                int type = rec->mType;
                 switch (type)
                 {
                 case 1:
@@ -8930,10 +8966,10 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
                     {
                         bool is7 = (type == 7);
                         void* mgr = *(void**)((char*)DAT_016c7aa4 + 0x74);
-                        int r = ((cScenarioPlayProgressBar_s00f1_ef90*)mgr)->FUN_00f3e8a0(*(int*)(rec + 0x28));
+                        int r = ((cScenarioPlayProgressBar_s00f1_ef90*)mgr)->FUN_00f3e8a0(rec->mParamA);
                         if (!is7 && r != 0 && ((cScenarioPlayProgressBar_s00f1_ef90*)r)->FUN_00f278b0())
                         {
-                            if (*rec == 0)
+                            if (rec->mStarted == 0)
                                 flag = true;
                             break;
                         }
@@ -8947,15 +8983,15 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
                         vec.begin = 0;
                         vec.end = 0;
                         vec.cap = 0;
-                        ((cScenarioPlayProgressBar_s00f1_ef90*)mgr)->FUN_00f40d00(*(int*)(rec + 0x28), &vec);
+                        ((cScenarioPlayProgressBar_s00f1_ef90*)mgr)->FUN_00f40d00(rec->mParamA, &vec);
                         int n = (int)((int*)vec.end - (int*)vec.begin);
                         for (int j = 0; j < n; ++j)
                         {
                             void* p = (void*)((int*)vec.begin)[j];
                             int key = *(int*)((char*)p + 0x24);
                             void* out;
-                            void* it = ((cScenarioPlayProgressBar_s00f1_ef90*)(rec + 8))->FUN_00e5c780(&out, &key);
-                            if (*(void**)it == (void*)(rec + 0xc))
+                            void* it = ((cScenarioPlayProgressBar_s00f1_ef90*)((char*)rec + 8))->FUN_00e5c780(&out, &key);
+                            if (*(void**)it == (void*)((char*)rec + 0xc))
                             {
                                 void* q = (*(void* (__thiscall**)(void*, uint8_t*))(*(char**)p + 0xc))(p, (uint8_t*)0x01186577);
                                 if (q != 0)
@@ -8967,26 +9003,26 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
                                     float dy = qf[1] - pf[1];
                                     float dz = qf[2] - pf[2];
                                     float d = sqrtf(dx * dx + dy * dy + dz * dz);
-                                    if (d < *(float*)((char*)this + 0xdc))
+                                    if (d < mNearestDist)
                                     {
-                                        *(float*)((char*)this + 0xdc) = d;
+                                        mNearestDist = d;
                                         float* qq = (*(float* (__thiscall**)(void*))(*(char**)q + 0x2c))(q);
-                                        *(float*)((char*)this + 0xe0) = qq[0];
-                                        *(float*)((char*)this + 0xe4) = qq[1];
-                                        *(float*)((char*)this + 0xe8) = qq[2];
+                                        mNearestPos.x = qq[0];
+                                        mNearestPos.y = qq[1];
+                                        mNearestPos.z = qq[2];
                                     }
                                     if (((cScenarioPlayProgressBar_s00f1_ef90*)mgr)->FUN_00f3c870(av, q, dist, 0))
                                     {
                                         int k2 = *(int*)((char*)p + 0x24);
-                                        ((cScenarioPlayProgressBar_s00f1_ef90*)(rec + 8))->FUN_00a18440(&k2, 0);
+                                        ((cScenarioPlayProgressBar_s00f1_ef90*)((char*)rec + 8))->FUN_00a18440(&k2, 0);
                                         FUN_00f1ae10(rec, q, 0);
                                         if (is7)
                                         {
-                                            ++*(int*)((char*)this + 0x20);
+                                            ++mStats.mType7Done;
                                             FUN_00f195a0(p, q);
                                             FUN_00f1c4b0();
                                         }
-                                        if (*rec != 0)
+                                        if (rec->mStarted != 0)
                                             break;
                                     }
                                 }
@@ -8994,7 +9030,7 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
                         }
                         vec.Destroy();
                     }
-                    if (*rec == 0)
+                    if (rec->mStarted == 0)
                         flag = true;
                     break;
                 case 6:
@@ -9002,25 +9038,25 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
                         void* a = 0;
                         void* b = 0;
                         int r = FUN_00f3b2f0(type, &a, &b);
-                        if (FUN_00f1c030(*(int*)(rec + 0x28), *(int*)(rec + 0x2c), r))
+                        if (FUN_00f1c030(rec->mParamA, rec->mParamB, r))
                         {
-                            if (*rec == 0)
+                            if (rec->mStarted == 0)
                                 FUN_00f1ae10(rec, a, b);
                         }
                         else
                         {
                             flag = true;
-                            if (*rec != 0)
+                            if (rec->mStarted != 0)
                                 FUN_00f19ac0(rec, 0);
                         }
                     }
                     break;
                 case 10:
-                    if (*(uint8_t*)((char*)this + 0x79) != 0 && *(uint8_t*)((char*)this + 0x78) == 0)
+                    if (mbCompletionPending != 0 && mbCompletionShown == 0)
                         flag = true;
                     {
                         int r = FUN_00f3b2f0(type, 0, 0);
-                        if (FUN_00f1c030(*(int*)(rec + 0x28), *(int*)(rec + 0x2c), r))
+                        if (FUN_00f1c030(rec->mParamA, rec->mParamB, r))
                         {
                             void* g = *(void**)((char*)DAT_016c7aa4 + 0x7c);
                             if (g != 0)
@@ -9029,9 +9065,9 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
                             cString_s00f1_ef90* cs = (cString_s00f1_ef90*)buf;
                             cs->Construct();
                             unsigned id;
-                            if (*(int*)(rec + 0x24) == 10)
+                            if (rec->mType == 10)
                                 id = 0x796cfe1;
-                            else if (*(int*)(rec + 0x24) == 0xb)
+                            else if (rec->mType == 0xb)
                                 id = 0x796cfe5;
                             else
                                 id = 0x796d59a;
@@ -9040,15 +9076,15 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
                             const wchar_t* e = t;
                             while (*e != 0)
                                 ++e;
-                            ((WString_s00f1_ef90*)((char*)this + 0x54))->assign(t, e);
-                            *(int*)((char*)this + 0xb0) = 2;
+                            mText.assign(t, e);
+                            mStatusKind = 2;
                             FUN_00f1aae0(6);
                             cs->Destroy();
                         }
                     }
                     break;
                 case 11:
-                    if (*(uint8_t*)((char*)this + 0x79) != 0 && *(uint8_t*)((char*)this + 0x78) == 0)
+                    if (mbCompletionPending != 0 && mbCompletionShown == 0)
                         flag = true;
                     break;
                 default:
@@ -9058,7 +9094,6 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
                 }
             }
             ++i;
-            off += 0x1ac;
         } while (i < count);
         if (flag)
             return;
