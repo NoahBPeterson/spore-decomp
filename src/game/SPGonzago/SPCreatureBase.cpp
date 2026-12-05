@@ -130,16 +130,6 @@ struct RandomLCG {
   uint32_t RandomUint32Uniform(uint32_t n);                    // 0x00a68fb0
 };
 struct Entity388 { uint8_t mPad0[0x388]; uint8_t m388; };
-struct CreatureFields {
-  uint8_t  mPad0[0xb20];
-  void*    mB20;
-  uint8_t  mPadB24[4];
-  void*    mB28;
-  uint8_t  mPadB2c[0xb4c - 0xb2c];
-  void*    mB4c;
-  uint8_t  mPadB50[0xb58 - 0xb50];
-  uint32_t mB58;
-};
 struct CreatureB20    { uint8_t mPad0[0x544]; int m544; };
 struct GameModeResult { uint8_t mPad0[0x490]; float m490; };
 struct StimulusResult {
@@ -194,19 +184,15 @@ struct LocomotionExec {
   OrderManagerExec* mB48;
   uint8_t  mPadB4c[0xb54 - 0xb4c];
   AnimCreatureExec* mB54;
-  uint32_t mB58;
   uint8_t  mPadB5c[0xbbc - 0xb5c];
-  float    mBbc;
   uint8_t  mPadBC0[0xe3c - 0xbc0];
-  int      mE3c;
   uint8_t  mPadE40[0xe62 - 0xe40];
   uint8_t  mE62;
   uint8_t  mPadE63[0xe84 - 0xe63];
   Entity388* mE84;
   uint8_t  mPadE88[0xf98 - 0xe88];
-  void*    mF98;
 };
-struct C_s00c0_bd70 {
+struct C_s00c0_bd70 : SP::cSPCreatureBase {
   // simple accessors
   bool __thiscall Pred70(int x);
   bool __thiscall Preda0(int x);
@@ -235,7 +221,7 @@ struct C_s00c0_bd70 {
   void __thiscall C0c4b0(float a);
   bool __thiscall C0bb90();                                     // 0x00c0bb90
 };
-struct C {
+struct C : SP::cSPCreatureBase {
   // simple accessors
   bool __thiscall Pred70(int x);
   bool __thiscall Preda0(int x);
@@ -299,7 +285,7 @@ struct F_timer {
 };
 #define G32(a)  (*(uint32_t*)(a))
 #define GF(a)   (*(float*)(a))
-struct CCB_s00c0_ce80 {
+struct CCB_s00c0_ce80 : SP::cSPCreatureBase {
     float __thiscall ce80(int, int);
     void  __thiscall cf50();  // 0x00c0cf50 (CCB::cf50)
     float __thiscall cfa0(int, char);  // 0x00c0cfa0 (CCB::cfa0)
@@ -326,7 +312,7 @@ struct CCB_s00c0_ce80 {
 };
 float __cdecl FUN_00c0db80(float, int);   // 0x00c0db80
 float __cdecl FUN_00c0dcb0(float);        // 0x00c0dcb0
-struct CCB {
+struct CCB : SP::cSPCreatureBase {
     float __thiscall ce80(int, int);                  // 0x00c0ce80
     void  __thiscall cf50();
     float __thiscall cfa0(int, char);
@@ -374,9 +360,9 @@ struct F_d9b0   { void  __thiscall f(); };            // 0x00c0d9b0 (slice 117)
 struct F_sw     { void __thiscall Ctor(int, int); unsigned long long __thiscall GetElapsedTime(); }; // 0x168db70
 struct CCMInner {
     uint32_t pad_00[0x17c / 4];  // +0x000
-    void*    mpTable_17c;        // +0x17c  lookup object (find by id)
+    F_cab60* mpTable_17c;        // +0x17c  lookup object (find by id)
 };
-struct CCM_s00c0_ddb0 {
+struct CCM_s00c0_ddb0 : SP::cSPCreatureBase {
     void  __thiscall ddb0(float*);  // 0x00c0ddb0 (CCM::ddb0)
     char  __thiscall de30();  // 0x00c0de30 (CCM::de30)
     void  __thiscall de60(int, int);
@@ -403,13 +389,8 @@ struct CCM_s00c0_ddb0 {
     int   __thiscall e680(int);  // 0x00c0e680 (CCM::e680)
     int   __thiscall e6a0();
     char  __thiscall e8d0(int, int);
-
-    uint32_t pad_a94[0xa94 / 4];                 // +0x000 .. +0xa93
-    void*    mpGraspObj_a94;                     // +0xa94  grasped/sound object
-    uint32_t pad_b54[(0xb54 - 0xa94 - 4) / 4];   // +0xa98 .. +0xb53
-    CCMInner* mpInner_b54;                       // +0xb54  animation/creature table
 };
-struct CCM {
+struct CCM : SP::cSPCreatureBase {
     void  __thiscall ddb0(float*);
     char  __thiscall de30();
     void  __thiscall de60(int, int);
@@ -7589,8 +7570,7 @@ void __thiscall C_s00c0_bd70::C0bee0(int a, int b)
 // @ 0x00c0bf10
 void __thiscall C_s00c0_bd70::C0bf10(int a,int b,int c,int d,float e,int f,int g,int h,int i,int j,char k)
 {
-  CreatureFields* cf = (CreatureFields*)this;
-  behavior_stimuli* bs = (behavior_stimuli*)((char*)cf->mB4c + 8);
+  behavior_stimuli* bs = (behavior_stimuli*)((char*)mpBehaviorTreeData + 8);
   bs->ClearAll((~a) & c, (~b) & d);
   void* r = bs->Play(a, b);
   bool changed = r == 0;
@@ -7600,7 +7580,7 @@ void __thiscall C_s00c0_bd70::C0bf10(int a,int b,int c,int d,float e,int f,int g
   }
   if ((f != 0 || g != 0) && changed) {
     bs->Set((void*)f, (uint32_t)g, gF_146a32c, 0);
-    if ((cf->mB58 >> 9) & 1) {
+    if ((mGeneralFlags >> 9) & 1) {
       void* p = FUN_00b3d320();
       if (((DatabasePackedFile*)p)->GetLocation() == (void*)0x1654c01) {
         g_169e37c = 0;
@@ -7618,7 +7598,7 @@ void __thiscall C_s00c0_bd70::C0bf10(int a,int b,int c,int d,float e,int f,int g
 // @ 0x00c0c010
 float __thiscall C_s00c0_bd70::GetA()
 {
-  void* p = *(void**)((char*)this + 0xe84);
+  void* p = mpCurrentArchetype;
   if (p) { float f = *(float*)((char*)p + 0x350); if (f >= 0.0f) return f; }
   return gF_150c8b8;
 }
@@ -7626,7 +7606,7 @@ float __thiscall C_s00c0_bd70::GetA()
 // @ 0x00c0c040
 float __thiscall C_s00c0_bd70::GetB()
 {
-  void* p = *(void**)((char*)this + 0xe84);
+  void* p = mpCurrentArchetype;
   if (p) { float f = *(float*)((char*)p + 0x354); if (f >= 0.0f) return f; }
   return gF_150c8b4;
 }
@@ -7649,14 +7629,14 @@ float __thiscall C_s00c0_bd70::Get574()
 // @ 0x00c0c0e0
 bool __thiscall C_s00c0_bd70::Flag388()
 {
-  void* p = *(void**)((char*)this + 0xe84);
+  void* p = mpCurrentArchetype;
   return p != 0 && *(char*)((char*)p + 0x388) != 0;
 }
 
 // @ 0x00c0c100
 bool __thiscall C_s00c0_bd70::Flag389()
 {
-  void* p = *(void**)((char*)this + 0xe84);
+  void* p = mpCurrentArchetype;
   return p != 0 && *(char*)((char*)p + 0x389) != 0;
 }
 
@@ -7671,15 +7651,15 @@ void __thiscall C_s00c0_bd70::CallFind27()
 // @ 0x00c0c180
 void __thiscall C_s00c0_bd70::SetE84(void* p)
 {
-  *(void**)((char*)this + 0xe84) = p;
-  if (p) *(void**)((char*)this + 0xe80) = *(void**)((char*)p + 0x10);
+  mpCurrentArchetype = (SP::cSpeciesArchetype*)p;
+  if (p) mArchetype = *(unsigned int*)((char*)p + 0x10);
 }
 
 // @ 0x00c0c1c0
 float __thiscall C_s00c0_bd70::Speed1(char b)
 {
   float v = 1.0f;
-  if (*(int*)((char*)this + 0xb34) != 1 && b == 0) v = gF_150c8cc;
+  if (mAge != 1 && b == 0) v = gF_150c8cc;
   return v;
 }
 
@@ -7694,14 +7674,13 @@ void __thiscall C_s00c0_bd70::C200(float f)
 // @ 0x00c0c250
 int __thiscall C_s00c0_bd70::C0c250_()
 {
-  CreatureFields* cf = (CreatureFields*)this;
   bool b = false;
   void* p = FUN_00b3d4c0();
   if (p) {
     b = ((CreatureBaseMgr*)p)->FUN_00ba3f90(
-            &cf->mB28, ((GameNounManager_s00c0_bd70*)SP_NounManager())->GetAvatar(), this) == 6;
+            &mSpeciesKey, ((GameNounManager_s00c0_bd70*)SP_NounManager())->GetAvatar(), this) == 6;
   }
-  if ((bool)((cf->mB58 >> 7) & 1) || b ||
+  if ((bool)((mGeneralFlags >> 7) & 1) || b ||
       ((*(bool(__thiscall*)(void*))((*(void***)this)[0xd0/4]))(this) &&
        SP_GetCurrentGameMode() != (void*)0x1654c10))
     return 1;
@@ -7712,12 +7691,12 @@ int __thiscall C_s00c0_bd70::C0c250_()
 bool __thiscall C::IsDefaultSpecies_()
 {
   cSpeciesManager* mgr = (cSpeciesManager*)FUN_00401090();
-  return mgr->GetAvatarProfile() == *(cSpeciesProfile_s00c2_2010**)((char*)this + 0xb20);
+  return mgr->GetAvatarProfile() == (cSpeciesProfile_s00c2_2010*)mProfile;
 }
 
 // @ 0x00c0c310
 uint32_t __thiscall C_s00c0_bd70::FlagF()
-{ return (*(uint32_t*)((char*)this + 0xb58) >> 0xf) & 1; }
+{ return (mGeneralFlags >> 0xf) & 1; }
 
 // @ 0x00c0c3e0
 C_s00c0_bd70* __thiscall C_s00c0_bd70::CopyRec(void* srcv)
@@ -7794,7 +7773,7 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
   (*(void(__thiscall*)(void*))((*(void***)this)[0x20/4]))(this);
   *p5 = -1;
   *p4 = 0x2481de5;
-  if (o->mE3c != -1) { *p4 = o->mE3c; return; }
+  if (mForcedIdleAnimState != -1) { *p4 = mForcedIdleAnimState; return; }
 
   if (o->m137 == 0) {
     void* r58 = (*(void*(__thiscall*)(void*))((*(void***)sub58)[0x20/4]))(sub58);
@@ -7817,7 +7796,7 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
       *p4 = ((m->m6a0 != 0) ? 0xe019ea : 0) + 0x692e6a9;
       return;
     }
-    if ((o->mB58 >> 9) & 1) *p4 = ((m->m698 != 0) ? 0xe01b3c : 0) + 0x692e5bf;
+    if ((mGeneralFlags >> 9) & 1) *p4 = ((m->m698 != 0) ? 0xe01b3c : 0) + 0x692e5bf;
     else                    *p4 = ((m->m698 != 0) ? 0x24ce383 : 0) + 0x5261d78;
     return;
   }
@@ -7825,7 +7804,7 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
   int a0 = 0, a1 = 0;
   AnimCreatureExec* ac = o->mB54;
   ((Object1734*)((char*)ac->m17c + 0x15b8))->FUN_009ce720(&a0, &a1);
-  void* f98 = o->mF98;
+  int f98 = mSpeedState;
   if (a0 == 2 && f98 == 0) {
     float* vel = ((LocomotiveObject*)subc0)->GetVelocity();
     float tmp[3];
@@ -7844,11 +7823,11 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
   if (((C_s00c0_bd70*)this)->C0bb90()) { *p4 = 0x2481deb; return; }
   if (o->mB48->FindSlot(0, 0, this, 0) != -1) { *p4 = 0x4adc8db; return; }
 L957:
-  if (cVar4 != 0 && gF_1687a10 > o->mBbc) { *p4 = 0x54ac987; return; }
+  if (cVar4 != 0 && gF_1687a10 > mHunger) { *p4 = 0x54ac987; return; }
   {
     Global169e370* r = (Global169e370*)FUN_00d2e340();
     if ((a0 != 0 && f98 != 0) ||
-        (((o->mB58 >> 9) & 1) != 0 && r != 0 && r->m11 != 0 &&
+        (((mGeneralFlags >> 9) & 1) != 0 && r != 0 && r->m11 != 0 &&
          (r->mF != 0 || r->m10 != 0))) {
       if (*p3 == 0x4866dab) { *p4 = 0x4866dab; return; }
       *p4 = 0x4866d8e;
@@ -7939,7 +7918,7 @@ int __thiscall C_s00c0_bd70::Cdb0()
     GameModeResult* r = (GameModeResult*)((GameModeObject*)obj)->Get();
     if (r) return (int)(unsigned int)r->m490;
   }
-  CreatureB20* p = (CreatureB20*)((CreatureFields*)this)->mB20;
+  CreatureB20* p = (CreatureB20*)mProfile;
   if (p) result = p->m544;
   return result;
 }
@@ -7947,10 +7926,10 @@ int __thiscall C_s00c0_bd70::Cdb0()
 // @ 0x00c0ce30
 int __thiscall C_s00c0_bd70::RelationIndex(int idx, char b)
 {
-  if (*(int*)((char*)this + 0xb20) != 0) {
+  if (mProfile != 0) {
     if (idx != 0) {
       int v = Cdb0() + g_15716d8[idx];
-      if (b == 0) v += *(int*)((char*)this + 0xfa0);
+      if (b == 0) v += mSpeedStateBuff;
       if (v >= 0)
         return v < 6 ? v : 5;
     }
@@ -7983,28 +7962,28 @@ float __thiscall CCB_s00c0_ce80::ce80(int index, int flag)
 // @ 0x00c0cf50
 void __thiscall CCB::cf50()
 {
-    GF((char*)this + 0xfa8) = 0.0f;
-    GF((char*)this + 0xfac) = ce80(1, 1);
-    GF((char*)this + 0xfb0) = ce80(2, 1);
-    GF((char*)this + 0xfb4) = ce80(3, 1);
-    GF((char*)this + 0x2a4) = GF((char*)this + 0xfb0);
+    mSpeeds[0] = 0.0f;
+    mSpeeds[1] = ce80(1, 1);
+    mSpeeds[2] = ce80(2, 1);
+    mSpeeds[3] = ce80(3, 1);
+    GF((char*)this + 0x2a4) = mSpeeds[2];
 }
 
 // @ 0x00c0cfa0
 float __thiscall CCB::cfa0(int index, char flag)
 {
-    if (*(char*)((char*)this + 0xbb0) != 0)
+    if (mbSprinting != 0)
         return ce80(2, 1) + GF((int)g_150c900);
-    float v = flag != 0 ? GF((char*)this + 0xfa8 + index * 4) : ce80(index, 0);
+    float v = flag != 0 ? mSpeeds[index] : ce80(index, 0);
     return v;
 }
 
 // @ 0x00c0cff0
 void __thiscall CCB_s00c0_ce80::cff0(int param)
 {
-    G32((char*)this + 0xf98) = param;
+    mSpeedState = param;
     float v;
-    if (*(char*)((char*)this + 0xbb0) != 0)
+    if (mbSprinting != 0)
         v = ce80(2, 1) + GF((int)g_150c900);
     else
         v = ce80(param, 0);
@@ -8019,7 +7998,7 @@ int __thiscall CCB::d050(float param)
     do {
         if (iVar1 != 1) {
             float f;
-            if (*(char*)((char*)this + 0xbb0) != 0)
+            if (mbSprinting != 0)
                 f = ce80(2, 1) + GF((int)g_150c900);
             else
                 f = ce80(iVar1, 0);
@@ -8039,23 +8018,23 @@ void __thiscall CCB_s00c0_ce80::d0c0(uint32_t param_2, char param_3)
     bool bVar3;
     if (param_2 < 8) {
         uint32_t bit = 1u << (param_2 & 0x1f);
-        bVar3 = (G32((char*)this + 0xfa4) & bit) != 0;
-        if (param_3 == 0) G32((char*)this + 0xfa4) &= ~bit;
-        else G32((char*)this + 0xfa4) |= bit;
+        bVar3 = (mSpeedModifierFlags & bit) != 0;
+        if (param_3 == 0) mSpeedModifierFlags &= ~bit;
+        else mSpeedModifierFlags |= bit;
     } else bVar3 = false;
     if (param_3 == bVar3) return;
     int iVar1 = (param_3 == 0 || bVar3) ? -1 : 1;
-    int* pfa0 = (int*)((char*)this + 0xfa0);
+    int* pfa0 = &mSpeedStateBuff;
     switch (param_2) {
     case 0: *pfa0 += iVar1; break;
     case 1: case 2: case 3: *pfa0 -= iVar1; break;
     case 4: iVar1 = -iVar1 * 2; *pfa0 += iVar1; break;
-    case 5: *pfa0 += (*(int*)((char*)*(void**)((char*)this + 0xb20) + 0x5d0)) * iVar1; break;
+    case 5: *pfa0 += (*(int*)((char*)mProfile + 0x5d0)) * iVar1; break;
     case 6: iVar1 = -iVar1 * 4; *pfa0 += iVar1; break;
     case 7: *pfa0 += iVar1 * 2; break;
     }
     float v;
-    if (*(char*)((char*)this + 0xbb0) == 0) v = ce80(G32((char*)this + 0xf98), 0);
+    if (mbSprinting == 0) v = ce80(mSpeedState, 0);
     else v = ce80(2, 1) + GF(0x150c900);
     GF((char*)this + 0x2a0) = v;
 }
@@ -8063,17 +8042,17 @@ void __thiscall CCB_s00c0_ce80::d0c0(uint32_t param_2, char param_3)
 // @ 0x00c0d1e0
 void __thiscall CCB_s00c0_ce80::d1e0(int param)
 {
-    void* p = *(void**)((char*)this + 0xb54);
+    void* p = (void*)mAnimCreature.get();
     if (p != 0) ((F_a02bf0*)p)->f(param, 1);
 }
 
 // @ 0x00c0d200
 void __thiscall CCB_s00c0_ce80::d200(int param_2, int param_3)
 {
-    if (*(int*)((char*)this + 0xb54) != 0) {
+    if (mAnimCreature != 0) {
         void* eax = *(void**)((char*)param_2 + 0xb54);
         if (eax != 0) {
-            void* ths = *(void**)((char*)this + 0xb54);
+            void* ths = (void*)mAnimCreature.get();
             if (param_3 != -1) ((F_a062a0*)ths)->f((int)eax, param_3);
             else ((F_a06250*)ths)->f((int)eax);
         }
@@ -8083,7 +8062,7 @@ void __thiscall CCB_s00c0_ce80::d200(int param_2, int param_3)
 // @ 0x00c0d240
 void __thiscall CCB_s00c0_ce80::d240()
 {
-    void* p = *(void**)((char*)this + 0xb54);
+    void* p = (void*)mAnimCreature.get();
     if (p != 0) {
         float local_14 = *(float*)((char*)p + 0x3c) * GF(0x1473c70);
         float r = (*(float(__thiscall*)(void*))((*(void***)((char*)this + 0xc0))[0x74 / 4]))((char*)this + 0xc0);
@@ -8092,18 +8071,18 @@ void __thiscall CCB_s00c0_ce80::d240()
         if (local_14 <= r) pf = af;
         float neg = -(*pf);
         *(uint32_t*)((char*)p + 0x154) = 1;
-        void* q = *(void**)((char*)this + 0xb54);
+        void* q = (void*)mAnimCreature.get();
         *(uint32_t*)((char*)q + 0x164) = 0;
         *(float*)((char*)q + 0x168) = neg;
         *(uint32_t*)((char*)q + 0x16c) = 0;
-        void* r2 = *(void**)((char*)this + 0xb54);
+        void* r2 = (void*)mAnimCreature.get();
         if (*(int*)((char*)r2 + 0x15c) != 0) {
             void* contained = *(void**)((char*)r2 + 0x15c);
             *(uint32_t*)((char*)r2 + 0x15c) = 0;
             ((F_a05270*)contained)->Release();
         }
     }
-    *(uint8_t*)((char*)this + 0xb66) = 0;
+    mbColorIsIdentity = 0;
 }
 
 // @ 0x00c0d310
@@ -8192,27 +8171,27 @@ void __cdecl FUN_00c0d3a0(int param_1)
 void __thiscall CCB_s00c0_ce80::UpdateHunger(float param)
 {
     if (!(*(char(__thiscall**)(void*))((*(void***)((char*)this + 0xc0))[0x58 / 4]))((char*)this + 0xc0)) return;
-    if (((G32((char*)this + 0xb58) >> 8) & 1) != 0) return;
+    if (((mGeneralFlags >> 8) & 1) != 0) return;
     if (SP_GetCurrentGameMode() == (void*)0x1654c10) return;
-    F_timer* pcVar1 = (F_timer*)((char*)this + 0xb90);
+    F_timer* pcVar1 = (F_timer*)&mHungerDelayTimer;
     float fVar6;
     if (pcVar1->IsRunning()) {
         long long u = pcVar1->GetElapsedTime();
-        if ((int)((unsigned long long)u >> 32) == 0 && G32((char*)this + 0xb8c) > (uint32_t)u) {
+        if ((int)((unsigned long long)u >> 32) == 0 && mHungerDelayTime_ms > (uint32_t)u) {
             fVar6 = GF(0x1687a00);
         } else goto LAB_d4b5;
     } else {
     LAB_d4b5:
-        if (!pcVar1->IsRunning() && GF((char*)this + 0xbbc) == GF(0x1687a00)) {
-            if (*(int*)((char*)this + 0xb34) == 1) pcVar1->Restart();
+        if (!pcVar1->IsRunning() && mHunger == GF(0x1687a00)) {
+            if (mAge == 1) pcVar1->Restart();
             goto LAB_d511;
         }
         pcVar1->Stop();
-        fVar6 = GF((char*)this + 0xbb8) * param + GF((char*)this + 0xbbc);
+        fVar6 = mHungerDelta * param + mHunger;
     }
     ((F_c0b9d0*)this)->f(fVar6);
 LAB_d511:
-    if (GF((char*)this + 0xbbc) < 1.0f) {
+    if (mHunger < 1.0f) {
         void* vt = *(void**)((char*)this + 0x5a8);
         float x = GF(0x1687a1c) * param;
         (*(void(__thiscall**)(void*, float, int, int, int, int))(*(void**)((char*)vt + 0x18)))(
@@ -8221,10 +8200,11 @@ LAB_d511:
 }
 
 // @ 0x00c0d560
-bool __thiscall CCB_s00c0_ce80::d560(int other, float scale, float dist)
+bool __thiscall CCB_s00c0_ce80::d560(int otherAddr, float scale, float dist)
 {
-    if (GF((char*)other + 0xb80) <= 0.0f) return false;
-    void* e = *(void**)((char*)this + 0xe84);
+    SP::cSPCreatureBase* other = (SP::cSPCreatureBase*)otherAddr;
+    if (other->mCurrentLoudness <= 0.0f) return false;
+    void* e = mpCurrentArchetype;
     float thr;
     if (e == 0) thr = GF(0x150c8b4);
     else {
@@ -8232,7 +8212,7 @@ bool __thiscall CCB_s00c0_ce80::d560(int other, float scale, float dist)
         if (v < 0.0f) thr = GF(0x150c8b4);
         else thr = v;
     }
-    thr = thr * scale + GF((char*)other + 0xb80);
+    thr = thr * scale + other->mCurrentLoudness;
     if (fabsf(dist) <= 0.0f) {
         float* p1 = (float*)(*(void*(__thiscall*)(void*))((*(void***)((char*)this + 0xc0))[0x2c / 4]))((char*)this + 0xc0);
         float* p2 = (float*)(*(void*(__thiscall*)(void*))((*(void***)((char*)other + 0xc0))[0x2c / 4]))((char*)other + 0xc0);
@@ -8248,7 +8228,7 @@ bool __thiscall CCB_s00c0_ce80::d560(int other, float scale, float dist)
 // @ 0x00c0d660
 void __thiscall CCB_s00c0_ce80::d660(float* param_2)
 {
-    int* pi = ((F_d9030*)*(void**)((char*)this + 0xb20))->f(*(void**)((char*)this + 0xb54));
+    int* pi = ((F_d9030*)mProfile)->f(mAnimCreature);
     if (pi[0] == pi[1]) {
         void* self = (char*)this + 0xc0;
         char* eax = (char*)(*(void*(__thiscall*)(void*))((*(void***)self)[0x68 / 4]))(self);
@@ -8262,9 +8242,9 @@ void __thiscall CCB_s00c0_ce80::d660(float* param_2)
         param_2[1] = p2[1] + (p1[1] * inv) * fv + fwd[1] * GF(0x13ec4b0);
         param_2[2] = p2[2] + (p1[2] * inv) * fv + fwd[2] * GF(0x13ec4b0);
     } else {
-        int iVar9 = *(int*)(*(int*)((char*)this + 0xb54) + 0x17c);
-        int* pu = ((F_d9030*)*(void**)((char*)this + 0xb20))->f(*(void**)((char*)this + 0xb54));
-        int iVar10 = *(int*)(*(int*)((char*)this + 0xb54) + 0x17c);
+        int iVar9 = *(int*)((char*)mAnimCreature.get() + 0x17c);
+        int* pu = ((F_d9030*)mProfile)->f(mAnimCreature);
+        int iVar10 = *(int*)((char*)mAnimCreature.get() + 0x17c);
         float local_c[3];
         float* pf = FUN_0099c1a0(local_c, (void*)(iVar10 + 0x3c),
                                   (void*)(*(int*)(*pu) * 0x2bc + *(int*)(iVar10 + 0x2e4) + 0x10));
@@ -8277,7 +8257,7 @@ void __thiscall CCB_s00c0_ce80::d660(float* param_2)
 // @ 0x00c0d860
 void __thiscall CCB_s00c0_ce80::d860(float* param_2)
 {
-    float* pf = ((F_a048a0*)(*(void**)((char*)this + 0xb54)))->f();
+    float* pf = ((F_a048a0*)mAnimCreature.get())->f();
     float f1 = pf[0], f2 = pf[1], f3 = pf[2];
     float inv = 1.0f / sqrtf(f1 * f1 + f2 * f2 + f3 * f3 + GF(0x13ec4b8));
     char* iVar8 = (char*)(*(void*(__thiscall*)(void*))((*(void***)((char*)this + 0xc0))[0x68 / 4]))((char*)this + 0xc0);
@@ -8290,8 +8270,8 @@ void __thiscall CCB_s00c0_ce80::d860(float* param_2)
 // @ 0x00c0d950
 void __thiscall CCB_s00c0_ce80::d950(char param_2)
 {
-    *(uint8_t*)((char*)this + 0xb65) = (uint8_t)param_2;
-    *(uint8_t*)((char*)*(void**)((char*)this + 0xb54) + 0x84) = (uint8_t)param_2;
+    *(uint8_t*)((char*)this + 0xb65) = (uint8_t)param_2;   // raw byte copy; a bool member would normalise it (setne) and grow the function
+    *(uint8_t*)((char*)mAnimCreature.get() + 0x84) = (uint8_t)param_2;
 }
 
 // @ 0x00c0d970
@@ -8303,17 +8283,17 @@ struct IdentityColorTarget {
 };
 void __thiscall CCB_s00c0_ce80::d970(float* param_2)
 {
-    IdentityColorTarget* t = *(IdentityColorTarget**)((char*)this + 0xb54);
+    IdentityColorTarget* t = (IdentityColorTarget*)mAnimCreature.get();
     t->color = *(IdentityColorRGB*)param_2;
-    t = *(IdentityColorTarget**)((char*)this + 0xb54);
+    t = (IdentityColorTarget*)mAnimCreature.get();
     t->alpha = 1.0f;
 }
 
 // @ 0x00c0d9b0
 void __thiscall CCB_s00c0_ce80::d9b0()
 {
-    void* c = *(void**)((char*)this + 0xb54);
-    void* b = *(void**)((char*)this + 0xb20);
+    void* c = (void*)mAnimCreature.get();
+    void* b = mProfile;
     float f = GF((char*)c + 0x3c);
     float x = GF((char*)b + 0x554) * f;
     float y = GF((char*)b + 0x558) * f;
@@ -8435,12 +8415,12 @@ void __thiscall CCB_s00c0_ce80::dd40(float* param_2)
 // @ 0x00c0dd70
 void __thiscall CCB_s00c0_ce80::dd70(float* param_2, float param_3)
 {
-    char* p = *(char**)((char*)this + 0xb54);
+    char* p = (char*)mAnimCreature.get();
     if (p != 0) {
         *(int*)(p + 0x44) = *(int*)param_2;
         *(int*)(p + 0x48) = *(int*)((char*)param_2 + 4);
         *(int*)(p + 0x4c) = *(int*)((char*)param_2 + 8);
-        char* q = *(char**)((char*)this + 0xb54);
+        char* q = (char*)mAnimCreature.get();
         *(float*)(q + 0x40) = param_3;
     }
 }
@@ -8461,7 +8441,7 @@ void __thiscall CCM_s00c0_ddb0::ddb0(float* param_2)
 // @ 0x00c0dfb0
 void* __thiscall CCM_s00c0_ddb0::dfb0(int param)
 {
-    void* p = mpInner_b54;
+    void* p = mAnimCreature;
     if (p != 0) {
         p = ((CCMInner*)p)->mpTable_17c;
         return ((F_cab60*)p)->f(param);
@@ -8472,9 +8452,9 @@ void* __thiscall CCM_s00c0_ddb0::dfb0(int param)
 // @ 0x00c0dfd0
 void* __thiscall CCM_s00c0_ddb0::dfd0(int param)
 {
-    CCMInner* p = mpInner_b54;
+    CCMInner* p = (CCMInner*)mAnimCreature.get();
     if (p != 0) {
-        F_cab60* t = (F_cab60*)p->mpTable_17c;
+        F_cab60* t = p->mpTable_17c;
         char* r = (char*)t->f(param);
         if (r != 0) return *(void**)(r + 0x8c);
     }
@@ -8485,9 +8465,9 @@ void* __thiscall CCM_s00c0_ddb0::dfd0(int param)
 char __thiscall CCM_s00c0_ddb0::e000(int param_2, int param_3)
 {
     char ok = 0;
-    CCMInner* p = mpInner_b54;
+    CCMInner* p = (CCMInner*)mAnimCreature.get();
     if (p != 0) {
-        F_cab60* t = (F_cab60*)p->mpTable_17c;
+        F_cab60* t = p->mpTable_17c;
         char* r = (char*)t->f(param_2);
         if (r != 0 && param_3 != -1) {
             *(int*)(r + 8) = param_3;
@@ -8500,7 +8480,7 @@ char __thiscall CCM_s00c0_ddb0::e000(int param_2, int param_3)
 // @ 0x00c0e040
 void* __thiscall CCM::e040()
 {
-    char* c = *(char**)((char*)this + 0xb54);
+    char* c = (char*)mAnimCreature.get();
     uint32_t local_4 = 0;
     if (c != 0) {
         void* vt = *(void**)c;
@@ -8512,7 +8492,7 @@ void* __thiscall CCM::e040()
 
 // @ 0x00c0e070
 bool __thiscall CCM_s00c0_ddb0::e070(int param_2)
-{    char* c = *(char**)((char*)this + 0xb54);
+{    char* c = (char*)mAnimCreature.get();
     if (c != 0 && *(int*)(c + 0x184) != 0) {
         _ReadWriteBarrier();
         char* r = (char*)FUN_009ff6f0(*(void**)(c + 0x184), (void*)param_2);
@@ -8525,7 +8505,7 @@ bool __thiscall CCM_s00c0_ddb0::e070(int param_2)
 // @ 0x00c0e0c0
 bool __thiscall CCM::e0c0(int param_2)
 {
-    char* c = *(char**)((char*)this + 0xb54);
+    char* c = (char*)mAnimCreature.get();
     if (c == 0) return 0;
     uint32_t local_4 = 0;
     void* vt = *(void**)c;
@@ -8539,7 +8519,7 @@ bool __thiscall CCM::e0c0(int param_2)
 // @ 0x00c0e120
 char __thiscall CCM_s00c0_ddb0::e120(int param_2)
 {
-    char* p = *(char**)(*(char**)((char*)this + 0xb54) + 0x184);
+    char* p = *(char**)((char*)mAnimCreature.get() + 0x184);
     for (int i = 0; i < 0x10; ++i) {
         int v = ((int*)(p + 0xf4c))[i];
         if (v != -1 && *(int*)(v * 0xf0 + (int)p + 0xe0) == param_2) return 1;
@@ -8550,16 +8530,16 @@ char __thiscall CCM_s00c0_ddb0::e120(int param_2)
 // @ 0x00c0e170
 char __thiscall CCM_s00c0_ddb0::e170(int param_2)
 {
-    char* pi = *(char**)((char*)this + 0xb54);
+    char* pi = (char*)mAnimCreature.get();
     if (pi == 0) return 1;
     if (param_2 == 0) {
-        char* r = (char*)FUN_009ff6f0(*(void**)(pi + 0x184), *(void**)((char*)this + 0xe88));
+        char* r = (char*)FUN_009ff6f0(*(void**)(pi + 0x184), mMostRecentAnimHandle);
         if (r != 0) {
             if (*(int*)(r + 0xc0) == 0) return 0;
-            if (((F_a04940*)pi)->f(*(int*)((char*)this + 0xe88))) return 1;
-            if (((F_a02b20*)pi)->f(*(int*)((char*)this + 0xe88))) return 1;
-            if (!((F_a04990*)pi)->f(*(int*)((char*)this + 0xe88))) return 0;
-            if (((F_a049f0*)pi)->f(*(int*)((char*)this + 0xe88)) < 1.0f) return 0;
+            if (((F_a04940*)pi)->f((int)mMostRecentAnimHandle)) return 1;
+            if (((F_a02b20*)pi)->f((int)mMostRecentAnimHandle)) return 1;
+            if (!((F_a04990*)pi)->f((int)mMostRecentAnimHandle)) return 0;
+            if (((F_a049f0*)pi)->f((int)mMostRecentAnimHandle) < 1.0f) return 0;
             return 1;
         }
     } else {
@@ -8585,7 +8565,7 @@ char __thiscall CCM_s00c0_ddb0::e170(int param_2)
 // @ 0x00c0e2c0
 char __thiscall CCM_s00c0_ddb0::e2c0(int param_2)
 {
-    char* c = *(char**)((char*)this + 0xb54);
+    char* c = (char*)mAnimCreature.get();
     if (c == 0 || *(int*)(c + 0x184) == 0) return 1;
     char* r = (char*)FUN_009ff6f0(*(void**)(c + 0x184), (void*)param_2);
     if (r == 0) return 1;
@@ -8593,7 +8573,7 @@ char __thiscall CCM_s00c0_ddb0::e2c0(int param_2)
     if (((F_a04940*)c)->f(param_2)) return 1;
     if (((F_a02b20*)c)->f(param_2)) return 1;
     if (((F_a04990*)c)->f(param_2)) {
-        if (((F_a049f0*)c)->f(*(int*)((char*)this + 0xe88)) >= 1.0f) return 1;
+        if (((F_a049f0*)c)->f((int)mMostRecentAnimHandle) >= 1.0f) return 1;
     }
     return 0;
 }
@@ -8601,7 +8581,7 @@ char __thiscall CCM_s00c0_ddb0::e2c0(int param_2)
 // @ 0x00c0e370
 void* __thiscall CCM::e370()
 {
-    char* c = *(char**)((char*)this + 0xb54);
+    char* c = (char*)mAnimCreature.get();
     uint32_t local_4 = 0;
     if (c != 0) {
         void* vt = *(void**)c;
@@ -8614,7 +8594,7 @@ void* __thiscall CCM::e370()
 // @ 0x00c0e3a0
 float __thiscall CCM_s00c0_ddb0::e3a0()
 {
-    char* c = *(char**)((char*)this + 0xb54);
+    char* c = (char*)mAnimCreature.get();
     float local_4 = 0.0f;
     if (c != 0) {
         void* vt = *(void**)c;
@@ -8646,7 +8626,7 @@ char __thiscall CCM_s00c0_ddb0::e3d0()
 char __thiscall CCM_s00c0_ddb0::e420()
 {
     void* lm = FUN_0067cb20();
-    char* c = *(char**)((char*)this + 0xb54);
+    char* c = (char*)mAnimCreature.get();
     uint32_t local_4 = 0;
     if (c != 0) {
         void* vt = *(void**)c;
@@ -8678,13 +8658,13 @@ float __thiscall CCM::e4f0()
         && *(int*)(G32((int)&g_16c7aa4) + 0xcc) == 2
         && this != 0) {
         int r = (int)((VQuery3*)this)->Query(0xd0036e08);
-        bool bFlag = ((G32((char*)this + 0xb58) >> 9) & 1) != 0;
+        bool bFlag = ((mGeneralFlags >> 9) & 1) != 0;
         if (r != 0 && !bFlag) {
             void* q = ((F_c04750*)(void*)r)->Call04750();
             if (q != 0) return GF((char*)q + 0x484);
         }
     }
-    char* e = *(char**)((char*)this + 0xe84);
+    char* e = (char*)mpCurrentArchetype;
     if (e != 0) {
         float v = GF(e + 0x34c);
         if (v >= 0.0f) return v;
@@ -8695,11 +8675,11 @@ float __thiscall CCM::e4f0()
 // @ 0x00c0e580
 void* __thiscall CCM_s00c0_ddb0::e580()
 {
-    char* c = *(char**)((char*)this + 0xb54);
+    char* c = (char*)mAnimCreature.get();
     if (c != 0) {
         float* p = ((F_a048a0*)c)->f();
         if (p[0] != GF((int)&g_168d910) || p[1] != GF((int)&g_168d914) || p[2] != GF((int)&g_168d918)) {
-            return ((F_a048a0*)(*(void**)((char*)this + 0xb54)))->f();
+            return ((F_a048a0*)mAnimCreature.get())->f();
         }
     }
     void* self = (char*)this + 0xc0;
@@ -8724,14 +8704,14 @@ void __thiscall CCM_s00c0_ddb0::e5f0(float param_2)
 // @ 0x00c0e640
 void __thiscall CCM_s00c0_ddb0::e640(int param_2)
 {
-    char* p = *(char**)((char*)this + 0xb54);
+    char* p = (char*)mAnimCreature.get();
     if (p != 0) *(int*)(p + 0x170) = param_2;
 }
 
 // @ 0x00c0e660
 int __thiscall CCM::e660()
 {
-    char* b = *(char**)((char*)this + 0xb20);
+    char* b = (char*)mProfile;
     struct IntVec { int* mpBegin; int* mpEnd; };
     IntVec* v = (IntVec*)(b + 0x6d4);
     return (int)(v->mpEnd - v->mpBegin);
@@ -8741,7 +8721,7 @@ int __thiscall CCM::e660()
 int __thiscall CCM_s00c0_ddb0::e680(int param_2)
 {
     if (param_2 == -1) return 0;
-    char* b = *(char**)((char*)this + 0xb20);
+    char* b = (char*)mProfile;
     return *(int*)(*(int*)(b + 0x6d4) + param_2 * 4);
 }
 
@@ -8771,24 +8751,25 @@ struct F_c04790 { int __thiscall f(); };      // 0x00c04790
 
 // @ 0x00c0e8d0
 char __thiscall CCM_s00c0_ddb0::e8d0(int param_2, int param_3) {
-    char* p2 = (char*)param_2;
-    if ((G32((char*)this + 0xb20) == G32(p2 + 0xb20) && SP_GetCurrentGameMode() != (void*)0x1654c10)
-        || (((G32((char*)this + 0xb58) >> 8) & 1) != 0
-            && (((G32(p2 + 0xb58) >> 8) & 1) != 0 || ((G32(p2 + 0xb58) >> 9) & 1) != 0)))
+    SP::cSPCreatureBase* other = (SP::cSPCreatureBase*)param_2;
+    CB* creature = (CB*)this;
+    if ((mProfile == other->mProfile && SP_GetCurrentGameMode() != (void*)0x1654c10)
+        || (((mGeneralFlags >> 8) & 1) != 0
+            && (((other->mGeneralFlags >> 8) & 1) != 0 || ((other->mGeneralFlags >> 9) & 1) != 0)))
         return 1;
     if (SP_GetCurrentGameMode() == (void*)0x1654c10) {
-        if (((G32((char*)this + 0xb58) >> 9) & 1) != 0 && ((G32(p2 + 0xb58) >> 8) & 1) != 0)
+        if (((mGeneralFlags >> 9) & 1) != 0 && ((other->mGeneralFlags >> 8) & 1) != 0)
             return 1;
     } else {
         char c1 = (*(char(__thiscall**)(void*, int))((*(void***)this)[0xd0 / 4]))(this, param_3);
-        if (c1 != 0 && ((G32(p2 + 0xb58) >> 8) & 1) != 0) return 1;
+        if (c1 != 0 && ((other->mGeneralFlags >> 8) & 1) != 0) return 1;
     }
-    char* ebx = (char*)FUN_00b3d4c0();
+    F_ba3f90* ebx = (F_ba3f90*)FUN_00b3d4c0();
     if (ebx == 0) return 0;
-    if (((G32((char*)this + 0xb58) >> 8) & 1) != 0) {
+    if (((mGeneralFlags >> 8) & 1) != 0) {
         if (SP_GetCurrentGameMode() == (void*)0x1654c10
-            && ((G32(p2 + 0xb58) >> 9) & 1) == 0
-            && ((G32((char*)this + 0xb58) >> 9) & 1) == 0) {
+            && ((other->mGeneralFlags >> 9) & 1) == 0
+            && ((mGeneralFlags >> 9) & 1) == 0) {
             char* s = (char*)FUN_00ac8960((void*)param_2);
             char* d = (char*)FUN_00ac8960((void*)this);
             if (s == 0 || d == 0) return 0;
@@ -8799,26 +8780,26 @@ char __thiscall CCM_s00c0_ddb0::e8d0(int param_2, int param_3) {
         }
         switch (param_3) {
         case 3:
-            if (((F_ba3f90*)ebx)->f((void*)((char*)this + 0xb28), (CB*)this, (unsigned int)param_2) == 3) return 1;
+            if (ebx->f(&mSpeciesKey, creature, (unsigned int)param_2) == 3) return 1;
             /* fallthrough */
         case 4:
-            if (((F_ba3f90*)ebx)->f((void*)((char*)this + 0xb28), (CB*)this, (unsigned int)param_2) == 4) return 1;
+            if (ebx->f(&mSpeciesKey, creature, (unsigned int)param_2) == 4) return 1;
             /* fallthrough */
         case 6:
-            return ((F_ba3f90*)ebx)->f((void*)((char*)this + 0xb28), (CB*)this, (unsigned int)param_2) == 6;
+            return ebx->f(&mSpeciesKey, creature, (unsigned int)param_2) == 6;
         default:
             return 0;
         }
     }
     switch (param_3) {
     case 3:
-        if (((F_ba3f90*)ebx)->f((void*)(p2 + 0xb28), (CB*)this, (unsigned int)param_2) == 3) return 1;
+        if (ebx->f(&other->mSpeciesKey, creature, (unsigned int)param_2) == 3) return 1;
         /* fallthrough */
     case 4:
-        if (((F_ba3f90*)ebx)->f((void*)(p2 + 0xb28), (CB*)this, (unsigned int)param_2) == 4) return 1;
+        if (ebx->f(&other->mSpeciesKey, creature, (unsigned int)param_2) == 4) return 1;
         /* fallthrough */
     case 6:
-        return ((F_ba3f90*)ebx)->f((void*)(p2 + 0xb28), (CB*)this, (unsigned int)param_2) == 6;
+        return ebx->f(&other->mSpeciesKey, creature, (unsigned int)param_2) == 6;
     default:
         return 0;
     }

@@ -606,7 +606,7 @@ public:  // data (retail offsets, from the constructor 0x00c1f8d0 and destructor
   int mSpeedState;                                             // 0xf98 (dev 0x99c)
   int mCachedSpeedState;                                       // 0xf9c (dev 0x9a0)
   int mSpeedStateBuff;                                         // 0xfa0 (dev 0x9a4)
-  unsigned char mSpeedModifierFlags[0x4] /* eastl::bitset<7> */; // 0xfa4 (dev 0x9a8)
+  unsigned int mSpeedModifierFlags;                            // 0xfa4 (dev 0x9a8): eastl::bitset<7> is one word in retail
   float mSpeeds[4];                                            // 0xfa8 (dev 0x9ac)
 };
 #pragma pack(pop)

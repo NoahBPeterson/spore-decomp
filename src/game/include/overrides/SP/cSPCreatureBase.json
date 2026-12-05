@@ -437,7 +437,7 @@
       {
         "name": "mSpeedModifierFlags",
         "size": 4,
-        "desc": "struct:eastl::bitset<7>"
+        "desc": "prim:uint"
       },
       {
         "name": "mSpeeds",
