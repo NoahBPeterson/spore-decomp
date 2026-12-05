@@ -14,6 +14,35 @@
 #include "EA/Variant.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cEditorExportCreatureBlock.h"
+#include "eastl/fixed_vector.h"
+namespace eastl {
+template <typename T>
+struct fixed_vector_base_int {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    ~fixed_vector_base_int(); // 0x004c0b80
+};
+
+template <>
+class fixed_vector<int, 16, true, allocator> : public fixed_vector_base_int<int> {
+ public:
+    allocator mOverflowAllocator;
+    void* mpPoolBegin;
+    uint32_t mUnknown14;
+    int mBuffer[16];
+    fixed_vector();                                // 0x0041cfe0
+    ~fixed_vector() {
+        for (int* p = this->mpBegin; p < this->mpEnd; ++p)
+            ;
+    }
+    uint32_t size() const { return (uint32_t)(this->mpEnd - this->mpBegin); }
+    bool empty() const;
+    void push_back(const int& value);
+    int& operator[](uint32_t i) { return this->mpBegin[i]; }
+    const int& operator[](uint32_t i) const { return this->mpBegin[i]; }
+};
+}  // namespace eastl
 #include "SP/cEditorResource.h"
 #include "SP/cEltArrayRef.h"
 #include "SP/cIndexArrayRef.h"
@@ -61,7 +90,118 @@ struct pair<unsigned int, unsigned int> {
 #include "nSPSkinner/cExportHelper.h"
 #include "nSPSkinner/cMesh.h"
 #include "nSPSkinner/cPaintSystem.h"
+#include "rw/graphics/Raster.h"
 #include "rw/math/fpu/VectorTemplates.h"
+
+namespace eastl {
+struct fixed_alloc_tag {
+    fixed_alloc_tag() {}
+};
+
+template <typename T>
+struct FixedVectorBase {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    allocator mOverflowAllocator;
+    void* mpPoolBegin;
+    uint32_t mUnknown14;
+    FixedVectorBase(const fixed_alloc_tag&);       // 0x00540470
+    FixedVectorBase() {}
+};
+
+template <>
+class fixed_vector<cSPVector2, 8, true, allocator> : public FixedVectorBase<cSPVector2> {
+ public:
+    cSPVector2 mBuffer[8];
+    fixed_vector();
+    ~fixed_vector() {
+        for (cSPVector2* p = this->mpBegin; p < this->mpEnd; ++p) {}
+        Free();
+    }
+    void Free();
+    void push_back(const cSPVector2& v);
+    void reserve(uint32_t n);
+    uint32_t size() const { return (uint32_t)(this->mpEnd - this->mpBegin); }
+    cSPVector2* begin() { return this->mpBegin; }
+    cSPVector2* end() { return this->mpEnd; }
+    cSPVector2& operator[](uint32_t i) { return this->mpBegin[i]; }
+    const cSPVector2& operator[](uint32_t i) const { return this->mpBegin[i]; }
+};
+
+template <>
+class fixed_vector<cSPBoundingBox, 64, true, allocator> {
+ public:
+    cSPBoundingBox* mpBegin;
+    cSPBoundingBox* mpEnd;
+    cSPBoundingBox* mpCapacity;
+    allocator mOverflowAllocator;
+    void* mpPoolBegin;
+    uint32_t mUnknown14;
+    uint32_t mBuffer[(64 * 0x18) / 4];
+
+    void BaseCtor(const fixed_alloc_tag&);         // 0x00540470
+    void Init();                                   // 0x0041da70
+    void DestroyBase();                            // 0x004fd940
+    fixed_vector() { BaseCtor(fixed_alloc_tag()); Init(); }
+    ~fixed_vector() {
+        for (char* p = (char*)mpBegin; p < (char*)mpEnd; p += 0x18) {}
+        DestroyBase();
+    }
+    void reserve(uint32_t n);                      // 0x0041e770
+    void push_back(const cSPBoundingBox& v);       // 0x0041e8b0
+    cSPBoundingBox* begin() { cSPBoundingBox* p = mpBegin; return p; }
+    uint32_t size() const { return (uint32_t)(((const char*)mpEnd - (const char*)mpBegin) / 0x18); }
+};
+
+template <>
+class fixed_vector<cSPBoundingBox, 64, true, sp_vector_allocator> {
+ public:
+    cSPBoundingBox* mpBegin;
+    cSPBoundingBox* mpEnd;
+    cSPBoundingBox* mpCapacity;
+    sp_vector_allocator mOverflowAllocator;
+    void* mpPoolBegin;
+    uint32_t mUnknown14;
+    uint32_t mBuffer[(64 * 0x18) / 4];
+
+    void BaseCtor(const fixed_alloc_tag&);         // 0x00540470
+    void Init();                                   // 0x0041da70
+    void Destroy();                                // 0x0041e730
+    fixed_vector() { BaseCtor(fixed_alloc_tag()); Init(); }
+    ~fixed_vector() { Destroy(); }
+    void reserve(uint32_t n);                      // 0x0041e770
+    void push_back(const cSPBoundingBox& v);       // 0x0041e8b0
+    cSPBoundingBox* begin() { cSPBoundingBox* p = mpBegin; return p; }
+    uint32_t size() const { return (uint32_t)(((const char*)mpEnd - (const char*)mpBegin) / 0x18); }
+};
+
+template <>
+class fixed_vector<uint64_t, 64, true, allocator> {
+ public:
+    uint64_t* mpBegin;
+    uint64_t* mpEnd;
+    uint64_t* mpCapacity;
+    allocator mOverflowAllocator;
+    void* mpPoolBegin;
+    uint32_t mUnknown14;
+    __declspec(align(8)) uint64_t mBuffer[64];
+
+    void BaseCtor(const fixed_alloc_tag&);         // 0x00540470
+    void Init();                                   // 0x004c5e30
+    void Destroy();                                // 0x004cddd0
+    fixed_vector() { BaseCtor(fixed_alloc_tag()); Init(); }
+    ~fixed_vector() { Destroy(); }
+    void reserve(uint32_t n);                      // 0x004756f0
+    void push_back(const uint64_t& v);             // 0x00475800
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+}  // namespace eastl
+
+inline cSPVector2::cSPVector2() {}
+inline cSPVector3::cSPVector3(rw::math::fpu::Vector3Template<float, 0> const & v) { x = v.x; y = v.y; z = v.z; }
+inline cSPBoundingBox::cSPBoundingBox(cSPBoundingBox const & o) : mMin(o.mMin), mMax(o.mMax) {}
+inline cSPBoundingBox::cSPBoundingBox(cSPVector3 const & a, cSPVector3 const & b) : mMin(a), mMax(b) {}
 
 using eastl::sp_vector_allocator;
 using nSPSkinner::cMesh;
@@ -259,7 +399,7 @@ struct EasyString8 {
     char* mpCapacity;
     unsigned int mAllocator;
     struct Tag {};
-    EasyString8() : mpBegin(gEmptyNarrowStr), mpEnd(gEmptyNarrowStr), mpCapacity(gEmptyNarrowStr + 1), mAllocator(0) {}
+    EasyString8() : mpBegin(0), mpEnd(0), mpCapacity(0) { mpBegin = gEmptyNarrowStr; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
     EasyString8(Tag, const char* fmt, ...);        // 0x00472f50
     EasyString8(CtorSprintf, const char* fmt, ...); // 0x00472f50
     ~EasyString8();                                // 0x00530670
@@ -521,6 +661,18 @@ struct cSerializedModelRetail {
     Vec3Copy mSkinColors[3];                       // +0x20..+0x43
     struct TailBytes { char bytes[0x3c]; } mRetailTail; // +0x44..+0x7f
 };
+
+// Retail SP::cEditorResource layout: cSerializedEditorModel is 0x80 bytes in retail (+0x18..+0x97),
+// placing mBlocks at +0x98 instead of dev +0x5c.
+struct cRetailEditorResourceView {
+    uint32_t mResourceHeader[0x18 / 4];            // +0x00..+0x17
+    cSerializedModelRetail mModel;                 // +0x18..+0x97
+    eastl::vector<SP::cSerializedEditorBlock, eastl::sp_vector_allocator> mBlocks; // +0x98
+};
+inline eastl::vector<SP::cSerializedEditorBlock, eastl::sp_vector_allocator>& RetailEditorBlocks(SP::cEditorResource* r)
+{
+    return reinterpret_cast<cRetailEditorResourceView*>(r)->mBlocks;
+}
 
 struct cSerializedModelOpaque {
     uint32_t mWords[0x80 / 4];
@@ -879,6 +1031,8 @@ struct cBlockGeomExporter {
     void Export(nSPSkinner::cExportHelper& helper, cRetailEditorBlock* block,
                 EA::RectT<float>& uvRect, unsigned int id, bool flag); // 0x00464bb0
     void ExportBakedMeshes(nSPSkinner::cExportHelper* helper, const cMeshGroupRefVec& models); // 0x00466e20
+    void ExportMeshAccum(nSPSkinner::cExportHelper* helper,
+                         const eastl::vector<SP::cMeshData*, sp_vector_allocator>& models); // 0x00466e20
 };
 
 }  // anonymous namespace
@@ -1072,6 +1226,8 @@ struct cMeshGroupRef {
     cMeshGroupRef(cMeshGroupObj* g) : p(g) { if (p) p->AddRef(); }
     ~cMeshGroupRef();                              // 0x00472520
     cMeshGroupObj* operator->() const { return p; }
+    operator cMeshGroupObj*() const { return p; }
+    operator SP::cMeshData*() const { return (SP::cMeshData*)p; }
 };
 struct cMeshGroupList {                            // 0x1c bytes
     cMeshGroupList(int n, const cMeshGroupRef& r); // 0x00472990
@@ -1254,6 +1410,7 @@ struct cMeshGroupRefVec {
     int size() const { return (int)(mpEnd - mpBegin); }
     cMeshGroupObj*& operator[](int i) { return mpBegin[i]; }
     cMeshGroupObj** end() const { cMeshGroupObj** e = mpEnd; return e; }
+    cMeshGroupRef& RefAt(int i) { return ((cMeshGroupRef*)mpBegin)[i]; }
 };
 bool DumpZPR(cMeshGroupRefVec models, rw::graphics::Raster* tex, const wchar_t* name); // 0x0046f2a0
 
@@ -1452,7 +1609,7 @@ Vec2Copy* ComputeBoundsHeightSlice(Vec2Copy* out, cSPBoundingBox* a, int na, cSP
 void DumpZPR_M0(FILE* f, cMeshGroupRefVec meshesIn, int& numPrimTris,
                 eastl::fixed_vector<int, 16, true>& vertOffsets,
                 eastl::fixed_vector<int, 16, true>& primOffsets);                        // 0x0046f8a0
-void ExportModelTriangles(FILE* file, cMeshGroupRefVec models, int unused, const int& triangleCount,
+void ExportModelTriangles(FILE* file, cMeshGroupRefVec models, const int& triangleCount,
                           const eastl::fixed_vector<int, 16, true>& vertexBase,
                           const eastl::fixed_vector<int, 16, true>& triangleBase,
                           bool perModelID);                                              // 0x0046ff00
@@ -2479,89 +2636,145 @@ void ExportBakedModelToXMF(SP::cSPEditorModel* model, const wchar_t* dir, EA::Re
 }
 }}
 
-// @ 0x00466e20
-void ExportMeshAccum(nSPSkinner::cExportHelper* helper, const eastl::vector<SP::cMeshData*, sp_vector_allocator>& models,
-                     cBlockGeomExporter& accum)
+struct MDSectionVec {
+    SP::cMDSection* mpBegin;
+    SP::cMDSection* mpEnd;
+    SP::cMDSection* mpCapacity;
+    uint32_t mAllocator[2];
+    int count() const;                             // 0x00475410
+};
+
+inline unsigned int ReadIndexInline(const SP::cIndexArrayRef& a, int i)
 {
-    accum.mTriangleIndices.clear();
-    accum.mPositions.clear();
-    accum.mNormals.clear();
-    accum.mTextureCoordinates.clear();
+    return *(unsigned int*)(a.mData + a.mEltStride * i) & kIndexMask[a.mEltSize];
+}
+
+struct PrimIntVec {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    uint32_t mAllocator[2];
+    PrimIntVec(const AllocTag& a);                 // 0x00540470
+    ~PrimIntVec();                                 // 0x004e1bf0
+    int size() const { return (int)(mpEnd - mpBegin); }
+    int& operator[](unsigned int i) { return *(mpBegin + i); }
+};
+
+inline SP::cMeshData* const& ModelAt(const eastl::vector<SP::cMeshData*, sp_vector_allocator>& v, unsigned int i)
+{
+    SP::cMeshData* const* p = v.mpBegin + i;
+    return *p;
+}
+
+inline SP::cMDFormatEntry& FormatAt(eastl::fixed_vector<SP::cMDFormatEntry, 6, true, eastl::allocator>& v, int i)
+{
+    SP::cMDFormatEntry* p = v.mpBegin + i;
+    return *p;
+}
+
+// @ 0x00466e20
+void cBlockGeomExporter::ExportMeshAccum(nSPSkinner::cExportHelper* helper,
+                                         const eastl::vector<SP::cMeshData*, sp_vector_allocator>& models)
+{
+    mTriangleIndices.clear();
+    mPositions.clear();
+    mNormals.clear();
+    mTextureCoordinates.clear();
+    int total = 0;
     int vert = 0;
     for (unsigned int i = 0, n = models.size(); i < n; i++) {
-        SP::cMeshData* model = models[i];
-        int fmts[4] = { 1, 2, 8, 8 };
-        int counts[4] = { 3, 3, 2, 2 };
-        int idx[4];
-        FindVertexElements(model, 4, idx, fmts, 0, counts, 0);
-        SP::cEltArrayRef* sPos = &model->mEltArrays[idx[0]].mArray;
-        SP::cEltArrayRef* sNrm = &model->mEltArrays[idx[1]].mArray;
-        SP::cEltArrayRef* sUV  = &model->mEltArrays[idx[3]].mArray;
-        for (uint32_t j = 0, nSec = model->mSections.size(); j < nSec; j++) {
-            SP::cMDSection* sec = &model->mSections[j];
-            int fPos = FindFormatEntry(model, j, idx[0]);
-            int fNrm = FindFormatEntry(model, j, idx[1]);
-            int fUV  = FindFormatEntry(model, j, idx[3]);
-            eastl::vector<int, sp_vector_allocator> prims;
-            FindPrimitives(model, &prims, j, 4, -1);
-            for (uint32_t k = 0, nPrims = prims.size(); k < nPrims; k++) {
-                SP::cMDPrimitive* prim = &model->mPrimitives[prims[k]];
-                int nTri = prim->NumPrimitiveElements();
-                int start = prim->mStart;
-                if (IsVectorEmpty(&sec->mEltIndices)) {
-                    for (int t = 0; t < nTri; t++) {
-                        unsigned int i0 = sec->mVertIndices[start++];
-                        unsigned int i1 = sec->mVertIndices[start++];
-                        unsigned int i2 = sec->mVertIndices[start++];
-                        accum.mPositions.push_back(*(const Vec3Copy*)(*sPos)[i0]);
-                        accum.mPositions.push_back(*(const Vec3Copy*)(*sPos)[i1]);
-                        accum.mPositions.push_back(*(const Vec3Copy*)(*sPos)[i2]);
-                        accum.mNormals.push_back(*(const Vec3Copy*)(*sNrm)[i0]);
-                        accum.mNormals.push_back(*(const Vec3Copy*)(*sNrm)[i1]);
-                        accum.mNormals.push_back(*(const Vec3Copy*)(*sNrm)[i2]);
-                        accum.mTextureCoordinates.push_back(*(const Vec2Copy*)(*sUV)[i0]);
-                        accum.mTextureCoordinates.push_back(*(const Vec2Copy*)(*sUV)[i1]);
-                        accum.mTextureCoordinates.push_back(*(const Vec2Copy*)(*sUV)[i2]);
-                        accum.mTriangleIndices.push_back(vert++);
-                        accum.mTriangleIndices.push_back(vert++);
-                        accum.mTriangleIndices.push_back(vert++);
+        int f = 0;
+        SP::cMeshData* q = ModelAt(models, i);
+        int ba[4] = { 1, 2, 8, 8 };
+        int h[4] = { 3, 3, 2, 2 };
+        int p[4];
+        FindVertexElements(q, 4, p, ba, 0, h, 0);
+        SP::cEltArrayRef* bp = &q->mEltArrays[p[0]].mArray;
+        SP::cEltArrayRef* b = &q->mEltArrays[p[1]].mArray;
+        SP::cEltArrayRef* a = &q->mEltArrays[p[2]].mArray;
+        SP::cEltArrayRef* s = &q->mEltArrays[p[3]].mArray;
+        (void)a;
+        for (int v = 0, w = ((const MDSectionVec*)&q->mSections)->count(); v < w; v++) {
+            SP::cMDSection* g = &q->mSections[v];
+            int u = FindFormatEntry(q, v, p[0]);
+            int ab = FindFormatEntry(q, v, p[1]);
+            int x = FindFormatEntry(q, v, p[2]);
+            int ah = FindFormatEntry(q, v, p[3]);
+            (void)x;
+            PrimIntVec ao((AllocTag()));
+            FindPrimitives(q, (eastl::vector<int, sp_vector_allocator>*)&ao, v, 4, -1);
+            for (int lo = 0, bf = ao.size(); lo < bf; lo++) {
+                SP::cMDPrimitive* ad = &q->mPrimitives[ao[lo]];
+                int aa = ad->NumPrimitiveElements();
+                int y = ad->mStart;
+                if (!g->HasEltIndices()) {
+                    ScratchSlots<3>();
+                    for (int t = 0; t < aa; t++) {
+                        unsigned int x2 = ReadIndexInline(g->mVertIndices, y++);
+                        unsigned int ag = ReadIndexInline(g->mVertIndices, y++);
+                        unsigned int bk = ReadIndexInline(g->mVertIndices, y++);
+                        mPositions.push_back(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)bp)[x2]);
+                        mPositions.push_back(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)bp)[ag]);
+                        mPositions.push_back(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)bp)[bk]);
+                        mNormals.push_back(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)b)[x2]);
+                        mNormals.push_back(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)b)[ag]);
+                        mNormals.push_back(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)b)[bk]);
+                        mTextureCoordinates.push_back(*(const Vec2Copy*)(*(const SP::cEltArrayRef*)s)[x2]);
+                        mTextureCoordinates.push_back(*(const Vec2Copy*)(*(const SP::cEltArrayRef*)s)[ag]);
+                        mTextureCoordinates.push_back(*(const Vec2Copy*)(*(const SP::cEltArrayRef*)s)[bk]);
+                        mTriangleIndices.push_back(vert++);
+                        mTriangleIndices.push_back(vert++);
+                        mTriangleIndices.push_back(vert++);
+                        f += 3;
                     }
+                    ScratchSlots<24>();
                 } else {
-                    SP::cIndexArrayRef* tPos = &sec->mEltIndices.mpBegin[sec->mFormat.mpBegin[fPos].mIndices];
-                    SP::cIndexArrayRef* tNrm = &sec->mEltIndices.mpBegin[sec->mFormat.mpBegin[fNrm].mIndices];
-                    SP::cIndexArrayRef* tUV  = &sec->mEltIndices.mpBegin[sec->mFormat.mpBegin[fUV].mIndices];
-                    for (int t = 0; t < nTri; t++) {
-                        unsigned int i0 = sec->mVertIndices[start++];
-                        unsigned int i1 = sec->mVertIndices[start++];
-                        unsigned int i2 = sec->mVertIndices[start++];
-                        accum.mPositions.push_back(*(const Vec3Copy*)(*sPos)[(*tPos)[i0]]);
-                        accum.mPositions.push_back(*(const Vec3Copy*)(*sPos)[(*tPos)[i1]]);
-                        accum.mPositions.push_back(*(const Vec3Copy*)(*sPos)[(*tPos)[i2]]);
-                        accum.mNormals.push_back(*(const Vec3Copy*)(*sNrm)[(*tNrm)[i0]]);
-                        accum.mNormals.push_back(*(const Vec3Copy*)(*sNrm)[(*tNrm)[i1]]);
-                        accum.mNormals.push_back(*(const Vec3Copy*)(*sNrm)[(*tNrm)[i2]]);
-                        accum.mTextureCoordinates.push_back(*(const Vec2Copy*)(*sUV)[(*tUV)[i0]]);
-                        accum.mTextureCoordinates.push_back(*(const Vec2Copy*)(*sUV)[(*tUV)[i1]]);
-                        accum.mTextureCoordinates.push_back(*(const Vec2Copy*)(*sUV)[(*tUV)[i2]]);
-                        accum.mTriangleIndices.push_back(vert++);
-                        accum.mTriangleIndices.push_back(vert++);
-                        accum.mTriangleIndices.push_back(vert++);
+                    SP::cIndexArrayRef* x8 = &g->mEltIndices.mpBegin[FormatAt(g->mFormat, u).mIndices];
+                    SP::cIndexArrayRef* bk = &g->mEltIndices.mpBegin[FormatAt(g->mFormat, ab).mIndices];
+                    SP::cIndexArrayRef* bc = &g->mEltIndices.mpBegin[FormatAt(g->mFormat, ah).mIndices];
+                    for (int t = 0; t < aa; t++) {
+                        unsigned int z = g->mVertIndices[y++];
+                        unsigned int x7 = g->mVertIndices[y++];
+                        unsigned int e = g->mVertIndices[y++];
+                        unsigned int a = (*x8)[z];
+                        unsigned int i = (*x8)[x7];
+                        unsigned int l = (*x8)[e];
+                        unsigned int v = (*bk)[z];
+                        unsigned int be = (*bk)[x7];
+                        unsigned int ak = (*bk)[e];
+                        unsigned int w = (*bc)[z];
+                        unsigned int am = (*bc)[x7];
+                        unsigned int af = (*bc)[e];
+                        mPositions.push_back(*(const Vec3Copy*)(*(const SP::cEltArrayRef*)bp)[a]);
+                        mPositions.push_back(*(const Vec3Copy*)(*bp)[i]);
+                        mPositions.push_back(*(const Vec3Copy*)(*bp)[l]);
+                        mNormals.push_back(*(const Vec3Copy*)(*b)[v]);
+                        mNormals.push_back(*(const Vec3Copy*)(*b)[be]);
+                        mNormals.push_back(*(const Vec3Copy*)(*b)[ak]);
+                        mTextureCoordinates.push_back(*(const Vec2Copy*)(*s)[w]);
+                        mTextureCoordinates.push_back(*(const Vec2Copy*)(*s)[am]);
+                        mTextureCoordinates.push_back(*(const Vec2Copy*)(*s)[af]);
+                        mTriangleIndices.push_back(vert++);
+                        mTriangleIndices.push_back(vert++);
+                        mTriangleIndices.push_back(vert++);
+                        f += 3;
                     }
                 }
             }
         }
+        total += f;
     }
-    for (unsigned int u = 0, nUV = accum.mTextureCoordinates.size(); u < nUV; u++) {
-        Vec2Copy& uv = accum.mTextureCoordinates[u];
-        if (uv[1] <= 0.0f)
-            uv[1] += 1.0f;
+    for (int bf = 0, bk = ((const UploadVecPairFF*)&mTextureCoordinates)->count(); bf < bk; bf++) {
+        Vec2Copy& bh = mTextureCoordinates[bf];
+        if (bh[1] <= 0.0f)
+            bh[1] += 1.0f;
     }
-    eastl::pair<unsigned int, unsigned int> meshKey;
-    meshKey.first = 0;
-    meshKey.second = (unsigned int)-1;
-    helper->ExportMeshAdd(meshKey, (const cSPVector3*)&accum.mPositions[0], (const cSPVector3*)&accum.mNormals[0],
-                          (const cSPVector2*)&accum.mTextureCoordinates[0], &accum.mTriangleIndices[0],
-                          accum.mPositions.size(), accum.mTriangleIndices.size() / 3, 12, 12, 8);
+    helper->ExportMeshAdd(eastl::pair<unsigned int, unsigned int>(0, -1),
+                          (const cSPVector3*)&mPositions[0], (const cSPVector3*)&mNormals[0],
+                          (const cSPVector2*)&mTextureCoordinates[0], &mTriangleIndices[0],
+                          ((const UploadVec12*)&mPositions)->count(),
+                          (unsigned int)((const UploadVecU32*)&mTriangleIndices)->count() / 3,
+                          12, 12, 8);
 }
 
 // @ 0x00467980
@@ -2939,97 +3152,125 @@ Vec3Copy* GetEditorModelTranslationOffset(Vec3Copy* out, SP::cSPEditorModel* mod
     return out;
 }
 
-// @ 0x0046c000
-Vec3Copy GetTranslationOffset(cSPBoundingBox* boxes, SP::cEditorResource* model, cRetailRuntimeCreature* creature)
+inline bool GetBoolProp46c(const SP::cPropertyList* p, uint32_t id, bool& out)
 {
-    float volumeSum = kFloatZero;
-    Vec3Copy weighted(kZeroVec3);
-    float minHistY = kFloatMax;
-    float minZ = kFloatMax;
-    bool anyFlag = false;
-    float minZFlag = minZ;
-    uint32_t typeId = model ? model->mModel.mModelType : ((cSerializedModelRetail*)&creature->mModel)->mModelType;
-    uint32_t remapped = RemapTypeId(typeId);
-    if (remapped == 0xffffffff)
-        return kZeroVec3;
+    const EA::Variant* prop;
+    if (p != 0 && p->GetProperty(id, &prop) && prop->mTypeId == EA::Variant::kTypeBool) {
+        out = *prop->GetBool();
+        return true;
+    }
+    return false;
+}
+inline bool GetUIntProp46c(const SP::cPropertyList* p, uint32_t id, uint32_t& out)
+{
+    const EA::Variant* prop;
+    if (p != 0 && p->GetProperty(id, &prop) && prop->mTypeId == EA::Variant::kTypeUint32) {
+        out = *prop->GetUint32();
+        return true;
+    }
+    return false;
+}
 
-    cPropListRef modeList;
-    GetPropertyManagerRetail()->GetPropertyList(remapped, kModePropGroup, modeList.Reset());
-    uint32_t flags = 0;
-    const EA::Variant* flagProp = 0;
-    if (modeList.mp && modeList->GetProperty(0x51ce36a, &flagProp) && flagProp->mTypeId == EA::Variant::kTypeUint32)
-        flags = Variant_GetUInt((EA::Variant*)flagProp);
+// @ 0x0046c000
+cSPVector3 GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_allocator>* boxes, SP::cEditorResource* model, cRetailRuntimeCreature* creature)
+{
+    float v = kFloatZero;
+    cSPVector3 q(*(const cSPVector3*)&kZeroVec3);
+    float i = kFloatMax;
+    float f = kFloatMax;
+    bool ak = false;
+    float l = f;
+    SP::eModelType r = model ? model->GetModelType() : (SP::eModelType)((cSerializedModelRetail*)&creature->mModel)->mModelType;
+    uint32_t u = RemapTypeId((uint32_t)r);
+    if (u == 0xffffffff)
+        return *(const cSPVector3*)&kZeroVec3;
 
-    int count = model ? (int)model->mBlocks.size() : creature->mBlocks.size();
-    for (int i = 0; i < count; i++) {
-        Vec3Copy offset(kZeroVec3);
-        EA::ResourceMan::Key key;
+    cPropListRef x2;
+    GetPropertyManagerRetail()->GetPropertyList(u, kModePropGroup, x2.Reset());
+    uint32_t lo = 0;
+    GetUIntProp46c(x2.mp, 0x51ce36a, lo);
+
+    int g = model ? (int)RetailEditorBlocks(model).size() : creature->mBlocks.size();
+    for (int p = 0; p < g; p++) {
+        cSPVector3 s(*(const cSPVector3*)&kZeroVec3);
+        uint32_t ba;
+        uint32_t ah;
         if (model) {
-            key.mInstance = model->mBlocks[i].mInstance;
-            key.mGroup = model->mBlocks[i].mGroup;
-            offset = model->mBlocks[i].mPosition;
+            ba = RetailEditorBlocks(model)[p].mInstance;
+            ah = RetailEditorBlocks(model)[p].mGroup;
+            s = RetailEditorBlocks(model)[p].mPosition;
         } else {
-            key.mInstance = creature->mBlocks.mpBegin[i].mInstanceId;
-            key.mGroup = creature->mBlocks.mpBegin[i].mGroupId;
-            offset = creature->mBlocks.mpBegin[i].mTranslation;
+            ba = creature->mBlocks.mpBegin[p].mRetailTail[2];
+            ah = creature->mBlocks.mpBegin[p].mRetailTail[1];
+            s = creature->mBlocks.mpBegin[p].mTranslation;
         }
-        cSPBoundingBox& box = boxes[i];
-        cPropListRef partList;
-        GetPropertyManagerRetail()->GetPropertyList(key.mInstance, key.mGroup, partList.Reset());
-        bool hasFlag = partList->HasProperty(0xafff3a14);
-        bool boolA = false;
-        const EA::Variant* propA = 0;
-        if (partList.mp && partList->GetProperty(0xd8800eb, &propA) && propA->mTypeId == EA::Variant::kTypeBool)
-            boolA = Variant_GetBool((EA::Variant*)propA);
-        bool boolB = false;
-        GetBoolProperty(partList, 0x8e31d974, &boolB);
-        bool boolC = false;
-        GetBoolProperty(partList, 0x4a33896, &boolC);
-        anyFlag = anyFlag || boolC;
+        cSPBoundingBox a((*boxes)[p]);
+        cPropListRef t;
+        GetPropertyManagerRetail()->GetPropertyList(ba, ah, t.Reset());
+        const uint32_t n = 0xafff3a14;
+        const uint32_t o = 0xd8800eb;
+        const uint32_t e = 0x8e31d974;
+        const uint32_t x1 = 0x4a33896;
+        bool b = t->HasProperty(n);
+        bool z = false;
+        GetBoolProp46c(t.mp, o, z);
+        bool ab = false;
+        GetBoolProperty(t.mp, e, &ab);
+        bool h = false;
+        GetBoolProperty(t.mp, x1, &h);
+        ScratchSlots<6>();
+        ak = ak || h;
 
-        bool accumulate = false;
-        if (flags & 0x10) {
-            if (hasFlag && minHistY > offset.y) {
-                minHistY = offset.y;
-                weighted = offset;
-                volumeSum = kFloatOne;
+        bool c = false;
+        if (lo & 0x10) {
+            if (b) {
+                float yHist = V3At(s, 1);
+                if (i > yHist) {
+                    i = yHist;
+                    q = s;
+                    v = kFloatOne;
+                }
             }
-        } else if (flags & 0x20) {
-            accumulate = hasFlag || boolA || boolB;
+        } else if (lo & 0x20) {
+            if (b || z || ab)
+                c = true;
         } else {
-            accumulate = true;
+            c = true;
         }
-        if (accumulate) {
-            float vol = AbsFloat(box.mMax.x - box.mMin.x) * AbsFloat(box.mMax.y - box.mMin.y) * AbsFloat(box.mMax.z - box.mMin.z);
-            volumeSum += vol;
-            Vec3Copy c(box.Center());
-            Vec3Copy scaled;
-            Vec3_AddAssign(&weighted, Vec3_Scale(&scaled, &c, &vol));
+        if (c) {
+            float x2 = AbsFloat(V3At(a.mMax, 0) - V3At(a.mMin, 0));
+            float bk = AbsFloat(V3At(a.mMax, 1) - V3At(a.mMin, 1));
+            float ao = AbsFloat(V3At(a.mMax, 2) - V3At(a.mMin, 2));
+            ScratchSlots<8>();
+            float bf = x2 * bk * ao;
+            v += bf;
+            q += a.Center() * bf;
         }
-        if (minZ > box.mMin.z)
-            minZ = box.mMin.z;
-        if (boolC && minZFlag > box.mMin.z)
-            minZFlag = box.mMin.z;
+        if (f > V3At(a.mMin, 2))
+            f = V3At(a.mMin, 2);
+        if (h) {
+            if (l > V3At(a.mMin, 2))
+                l = V3At(a.mMin, 2);
+        }
     }
 
-    Vec3Copy result(kZeroVec3);
-    if (volumeSum > kFloatZero) {
-        Vec3Copy c, neg;
-        Vec3_Div(&c, &weighted, &volumeSum);
-        Vec3_Negate(&neg, &c);
-        float zoff = -(anyFlag ? minZFlag : minZ);
-        if ((flags & 1) && kFloatZero >= zoff)
-            result.z += zoff;
-        if (flags & 2)
-            result.x += neg.x;
-        if (flags & 4)
-            result.y += neg.y;
-        if (flags & 8)
-            result.z += neg.z;
-        if (flags & 0x10)
-            result = neg;
+    Vec3Copy k(kZeroVec3);
+    if (v > kFloatZero) {
+        Vec3Copy p(q / v);
+        Vec3Copy a(-p);
+        float h = ak ? -l : -f;
+        if ((lo & 1) && kFloatZero >= h)
+            k[2] += h;
+        if (lo & 2)
+            k[0] += a[0];
+        if (lo & 4)
+            k[1] += a[1];
+        if (lo & 8)
+            k[2] += a[2];
+        if (lo & 0x10)
+            k = a;
     }
-    return result;
+    return k;
 }
 
 namespace EA { namespace StdC {
@@ -3354,28 +3595,36 @@ rw::graphics::Raster* SP::cTextureInstance::GetRasterForRender()
     return mRaster;
 }
 
+template <int N>
+struct ZprDtorPad {
+    ~ZprDtorPad() { ScratchSlots<N>(); }
+};
+
 // @ 0x0046f2a0
 bool DumpZPR(cMeshGroupRefVec meshesIn, rw::graphics::Raster* texRaster, const wchar_t* fullPath)
 {
     const char* kZPRTextureName = "Spore Baked Texture";
     unsigned int textureNameLen = strlen(kZPRTextureName);
-    char kZPRTextureMapsBlockType = 0x1e;
+    char texTag = 0x1e;
     int numPrimTris = 0;
-    eastl::fixed_vector<int, 16, true> vertOffsets;
-    eastl::fixed_vector<int, 16, true> primOffsets;
+    int blockSize;
+    ZprDtorPad<11> pPadA;
+    __declspec(align(4)) eastl::fixed_vector<int, 16, true> vertOffsets;
+    ZprDtorPad<3> xDtor2;
+    __declspec(align(4)) eastl::fixed_vector<int, 16, true> primOffsets;
     EasyString8 fullPath8;
+    ScratchSlots<6>();
     fullPath8.sprintf("%ls", fullPath);
     FILE* f = fopen(fullPath8.c_str(), "wb");
     if (f) {
         DumpZPR_M0(f, meshesIn, numPrimTris, vertOffsets, primOffsets);
-        cSpriteRaster* tex = (cSpriteRaster*)texRaster;
-        if (tex) {
-            int height = tex->mHeight;
-            int width = tex->mWidth;
+        if (texRaster) {
+            int height = texRaster->GetHeight();
+            int width = texRaster->GetWidth();
             char kZPRRepeatFlag = 1;
             int numTextures = 1;
-            int blockSize = (textureNameLen + width * 3 * height + 0xe) * numTextures + 9;
-            fwrite(&kZPRTextureMapsBlockType, 1, 1, f);
+            blockSize = (textureNameLen + width * 3 * height + 0xe) * numTextures + 9;
+            fwrite(&texTag, 1, 1, f);
             fwrite(&blockSize, 1, 4, f);
             fwrite(&numTextures, 1, 4, f);
             fwrite(&textureNameLen, 1, 4, f);
@@ -3384,23 +3633,44 @@ bool DumpZPR(cMeshGroupRefVec meshesIn, rw::graphics::Raster* texRaster, const w
             fwrite(&height, 1, 4, f);
             fwrite(&kZPRRepeatFlag, 1, 1, f);
             fwrite(&kZPRRepeatFlag, 1, 1, f);
-            int bytes = width * height * tex->mBitsPerPixel / 8;
+            int bytes = width * height * texRaster->GetDepth() / 8;
             unsigned char* pixels = new ("Editor", 0, 0, 0, 0) unsigned char[bytes];
             if (pixels) {
-                if (tex->FillSpriteTexture(pixels, bytes, 0)) {
+                if (texRaster->Extract(pixels, bytes, 0)) {
+                    FILE* f2 = fopen("sporelicious.f2", "wb");
+                    if (f2) {
+                        for (int y = 0; y < height; y++) {
+                            for (int x = 0; x < width; x++) {
+                                unsigned char* px = pixels + (y * width + x) * 4;
+                                unsigned char r = px[0];
+                                unsigned char g = px[1];
+                                unsigned char cb = px[2];
+                                fwrite(&cb, 1, 1, f2);
+                                fwrite(&g, 1, 1, f2);
+                                fwrite(&r, 1, 1, f2);
+                            }
+                        }
+                        fclose(f2);
+                    }
                     for (int y = 0; y < height; y++) {
                         for (int x = 0; x < width; x++) {
                             unsigned char* px = pixels + (y * width + x) * 4;
-                            fwrite(&px[2], 1, 1, f);
-                            fwrite(&px[1], 1, 1, f);
-                            fwrite(&px[0], 1, 1, f);
+                            unsigned char r = px[0];
+                            unsigned char g = px[1];
+                            unsigned char cb = px[2];
+                            fwrite(&cb, 1, 1, f);
+                            fwrite(&g, 1, 1, f);
+                            fwrite(&r, 1, 1, f);
                         }
                     }
                 }
+            }
+            if (pixels) {
                 delete[] pixels;
             }
         }
-        ExportModelTriangles(f, meshesIn, 0, numPrimTris, vertOffsets, primOffsets, false);
+        ScratchSlots<11>();
+        ExportModelTriangles(f, meshesIn, numPrimTris, vertOffsets, primOffsets, false);
     }
     return true;
 }
@@ -3422,6 +3692,7 @@ void DumpZPR_M0(FILE* f, cMeshGroupRefVec meshesIn, int& numPrimTris,
     char kZPRVerticesBlockType = 0xa;
     float kZPRDefaultScale = 1.0f;
     char kZPRNullColor = 0;
+    char kZPRFF = (char)0xff;
     int kZPRNullTexIndex = -1;
     unsigned int commentLen = strlen(kZPRComment);
     fwrite(&kZPRFormat, 1, 1, f);
@@ -3436,20 +3707,28 @@ void DumpZPR_M0(FILE* f, cMeshGroupRefVec meshesIn, int& numPrimTris,
     fwrite(&kZPRDefaultScale, 1, 4, f);
     int numVerts = 0;
     for (int i = 0, numMeshes = meshesIn.size(); i < numMeshes; i++) {
-        SP::cMeshData* mesh = (SP::cMeshData*)meshesIn[i];
+        SP::cMeshData* mesh = meshesIn.RefAt(i);
         PrepareModel(mesh);
         CreateClustersAndEdges(mesh, 1);
-        *vertOffsets.mpEnd++ = numVerts;
-        SP::cEltArrayRef* positions = FindStream(mesh, 1, 0, 3, 0xe);
-        numVerts += positions->mNumElts;
-        *primOffsets.mpEnd++ = numPrimTris;
-        for (uint32_t s = 0, ns = mesh->mSections.size(); s < ns; s++) {
+        vertOffsets.push_back(numVerts);
+        ScratchSlots<2>();
+        numVerts += FindStream(mesh, 1, 0, 3, 0xe)->size();
+        primOffsets.push_back(numPrimTris);
+        ScratchSlots<2>();
+        for (int s = 0, ns = (int)mesh->mSections.size(); s < ns; s++) {
             int formatIndices[2];
             if (FindMeshStreams(mesh, s, 2, ptSemantics, ptNumbers, ptTypes, formatIndices)) {
-                SP::cMDSection& sec = mesh->mSections[s];
-                SP::cEltArrayRef* pos = &mesh->mEltArrays[sec.mFormat.mpBegin[formatIndices[0]].mElts].mArray;
-                SP::cIndexArrayRef* indices = sec.mVertIndices.mData ? &sec.mVertIndices : 0;
-                numPrimTris += (indices ? indices->mNumElts : pos->mNumElts) / 3;
+                SP::cEltArrayRef* posStream = &mesh->EltArrayElts(s, formatIndices[0]);
+                SP::cEltArrayRef* pUV = &mesh->EltArrayElts(s, formatIndices[1]);
+                SP::cIndexArrayRef* pPosRemap = mesh->HasEltIndices(s)
+                    ? &mesh->EltIndices(s, formatIndices[0]) : 0;
+                SP::cIndexArrayRef* uvIdx = mesh->HasEltIndices(s)
+                    ? &mesh->EltIndices(s, formatIndices[1]) : 0;
+                SP::cIndexArrayRef* pIndices = mesh->VertIndices(s).null() ? 0 : &mesh->VertIndices(s);
+                numPrimTris += (pIndices ? pIndices->size() : posStream->size()) / 3;
+                (void)pUV;
+                (void)pPosRemap;
+                (void)uvIdx;
             }
         }
     }
@@ -3457,106 +3736,121 @@ void DumpZPR_M0(FILE* f, cMeshGroupRefVec meshesIn, int& numPrimTris,
     fwrite(&kZPRVerticesBlockType, 1, 1, f);
     fwrite(&blockSize, 1, 4, f);
     for (int i = 0, numMeshes = meshesIn.size(); i < numMeshes; i++) {
-        SP::cMeshData* mesh = (SP::cMeshData*)meshesIn[i];
+        SP::cMeshData* mesh = meshesIn.RefAt(i);
+        ScratchSlots<8>();
         SP::cEltArrayRef* positions = FindStream(mesh, 1, 0, 3, 0xe);
-        for (int v = 0; v < positions->mNumElts; v++) {
-            fwrite(positions->mData + positions->mEltStride * v, 1, 0xc, f);
+        for (int j = 0, n = positions->size(); j < n; j++) {
+            fwrite(positions->mData + positions->mEltStride * j, 1, 0xc, f);
             fwrite(&kZPRNullColor, 1, 1, f);
             fwrite(&kZPRNullColor, 1, 1, f);
             fwrite(&kZPRNullColor, 1, 1, f);
             fwrite(&kZPRNullTexIndex, 1, 4, f);
         }
     }
+    (void)kZPRFF;
 }
 
 // @ 0x0046ff00
-void ExportModelTriangles(FILE* file, cMeshGroupRefVec models, int unused, const int& triangleCount,
+static inline uint32_t ZprReadIndex(const SP::cIndexArrayRef* r, uint32_t i)
+{
+    return *(unsigned int*)(r->mData + r->mEltStride * i) & kIndexMask[r->mEltSize];
+}
+
+void ExportModelTriangles(FILE* file, cMeshGroupRefVec models, const int& triangleCount,
                           const eastl::fixed_vector<int, 16, true>& vertexBase,
                           const eastl::fixed_vector<int, 16, true>& triangleBase, bool perModelID)
 {
-    (void)unused;
-    int semantics[2] = { 1, 8 };
-    int formats[2] = { 3, 2 };
-    int usage[2] = { 0, 0 };
-    char chunkTris = 0x14;
+    int pSem[2] = { 1, 8 };
+    int ptFmt[2] = { 3, 2 };
+    int streamUsage[2] = { 0, 0 };
+    char triId = 0x14;
     char zero = 0;
-    char chunkEnd = 0x28;
-    char chunkUVs = 0x32;
+    char kEnd = 0x28;
+    char uvChunk = 0x32;
     int modelID = 0;
 
     int chunkSize = triangleCount * 0x13 + 5;
-    fwrite(&chunkTris, 1, 1, file);
+    fwrite(&triId, 1, 1, file);
     fwrite(&chunkSize, 1, 4, file);
 
-    for (int m = 0, nModels = models.size(); m < nModels; m++) {
-        SP::cMeshData* model = (SP::cMeshData*)models[m];
-        for (uint32_t i = 0, nMeshes = model->mSections.size(); i < nMeshes; i++) {
-            int idx[2];
-            if (FindMeshStreams(model, i, 2, semantics, usage, formats, idx)) {
-                SP::cMDSection& sec = model->mSections[i];
-                SP::cEltArrayRef* pos = &model->mEltArrays[sec.mFormat.mpBegin[idx[0]].mElts].mArray;
-                SP::cIndexArrayRef* posRemap = !IsVectorEmpty(&sec.mEltIndices)
-                    ? &sec.mEltIndices.mpBegin[sec.mFormat.mpBegin[idx[0]].mIndices] : 0;
-                SP::cIndexArrayRef* indices = sec.mVertIndices.mData ? &sec.mVertIndices : 0;
-                int nTris = (indices ? indices->mNumElts : pos->mNumElts) / 3;
+    for (int mIdx = 0, numModels = models.size(); mIdx < numModels; mIdx++) {
+        SP::cMeshData* obj = models.RefAt(mIdx);
+        for (int si = 0, nMeshes = (int)obj->mSections.size(); si < nMeshes; si++) {
+            int fmtIdx[2];
+            if (FindMeshStreams(obj, si, 2, pSem, streamUsage, ptFmt, fmtIdx)) {
+                const SP::cEltArrayRef* positions = &obj->EltArrayElts(si, fmtIdx[0]);
+                const SP::cEltArrayRef* uvs = &obj->EltArrayElts(si, fmtIdx[1]);
+                SP::cIndexArrayRef* pPosRemap = obj->HasEltIndices(si)
+                    ? &obj->EltIndices(si, fmtIdx[0]) : 0;
+                SP::cIndexArrayRef* uvIdx = obj->HasEltIndices(si)
+                    ? &obj->EltIndices(si, fmtIdx[1]) : 0;
+                SP::cIndexArrayRef* pIndices = obj->VertIndices(si).null() ? 0 : &obj->VertIndices(si);
+                int numTris = (pIndices ? pIndices->size() : positions->size()) / 3;
                 uint32_t next = 0;
-                for (int t = 0; t < nTris; t++) {
-                    uint32_t a = next++, b = next++, c = next++;
-                    if (indices) { a = (*indices)[a]; b = (*indices)[b]; c = (*indices)[c]; }
-                    if (posRemap) { a = (*posRemap)[a]; b = (*posRemap)[b]; c = (*posRemap)[c]; }
-                    a += vertexBase.mpBegin[m];
-                    b += vertexBase.mpBegin[m];
-                    c += vertexBase.mpBegin[m];
-                    int tri = t + triangleBase.mpBegin[m];
-                    fwrite(&a, 1, 4, file);
+                for (int t = 0; t < numTris; t++) {
+                    uint32_t v0 = next++, b = next++, v2 = next++;
+                    if (pIndices) { v0 = ZprReadIndex(pIndices, v0); b = ZprReadIndex(pIndices, b); v2 = ZprReadIndex(pIndices, v2); }
+                    if (pPosRemap) { v0 = ZprReadIndex(pPosRemap, v0); b = ZprReadIndex(pPosRemap, b); v2 = ZprReadIndex(pPosRemap, v2); }
+                    v0 += vertexBase[mIdx];
+                    b += vertexBase[mIdx];
+                    v2 += vertexBase[mIdx];
+                    int tri = t + triangleBase[mIdx];
+                    fwrite(&v0, 1, 4, file);
                     fwrite(&b, 1, 4, file);
-                    fwrite(&c, 1, 4, file);
+                    fwrite(&v2, 1, 4, file);
                     fwrite(&zero, 1, 1, file);
                     fwrite(&zero, 1, 1, file);
                     fwrite(&zero, 1, 1, file);
                     fwrite(&tri, 1, 4, file);
                 }
+                (void)uvs;
+                (void)uvIdx;
             }
         }
     }
 
     chunkSize = 5;
-    fwrite(&chunkEnd, 1, 1, file);
+    fwrite(&kEnd, 1, 1, file);
     fwrite(&chunkSize, 1, 4, file);
 
     chunkSize = triangleCount * 0x1c + 5;
-    fwrite(&chunkUVs, 1, 1, file);
+    fwrite(&uvChunk, 1, 1, file);
     fwrite(&chunkSize, 1, 4, file);
 
-    for (int m = 0, nModels = models.size(); m < nModels; m++) {
-        SP::cMeshData* model = (SP::cMeshData*)models[m];
+    for (int mIdx = 0, numModels = models.size(); mIdx < numModels; mIdx++) {
+        SP::cMeshData* obj = models.RefAt(mIdx);
         if (perModelID)
-            modelID = m;
-        for (uint32_t i = 0, nMeshes = model->mSections.size(); i < nMeshes; i++) {
-            int idx[2];
-            if (FindMeshStreams(model, i, 2, semantics, usage, formats, idx)) {
-                SP::cMDSection& sec = model->mSections[i];
-                SP::cEltArrayRef* uv = &model->mEltArrays[sec.mFormat.mpBegin[idx[1]].mElts].mArray;
-                SP::cIndexArrayRef* uvRemap = !IsVectorEmpty(&sec.mEltIndices)
-                    ? &sec.mEltIndices.mpBegin[sec.mFormat.mpBegin[idx[1]].mIndices] : 0;
-                SP::cIndexArrayRef* indices = sec.mVertIndices.mData ? &sec.mVertIndices : 0;
-                int nTris = (indices ? indices->mNumElts : uv->mNumElts) / 3;
+            modelID = mIdx;
+        for (int si = 0, nMeshes = (int)obj->mSections.size(); si < nMeshes; si++) {
+            int fmtIdx[2];
+            if (FindMeshStreams(obj, si, 2, pSem, streamUsage, ptFmt, fmtIdx)) {
+                const SP::cEltArrayRef* positions = &obj->EltArrayElts(si, fmtIdx[0]);
+                const SP::cEltArrayRef* uvs = &obj->EltArrayElts(si, fmtIdx[1]);
+                SP::cIndexArrayRef* pPosRemap = obj->HasEltIndices(si)
+                    ? &obj->EltIndices(si, fmtIdx[0]) : 0;
+                SP::cIndexArrayRef* uvIdx = obj->HasEltIndices(si)
+                    ? &obj->EltIndices(si, fmtIdx[1]) : 0;
+                SP::cIndexArrayRef* pIndices = obj->VertIndices(si).null() ? 0 : &obj->VertIndices(si);
+                int numTris = (pIndices ? pIndices->size() : uvs->size()) / 3;
                 uint32_t next = 0;
-                for (int t = 0; t < nTris; t++) {
-                    uint32_t a = next++, b = next++, c = next++;
-                    if (indices) { a = (*indices)[a]; b = (*indices)[b]; c = (*indices)[c]; }
-                    if (uvRemap) { a = (*uvRemap)[a]; b = (*uvRemap)[b]; c = (*uvRemap)[c]; }
-                    Vec2F uvA = *(const Vec2F*)(*uv)[a];
-                    Vec2F uvB = *(const Vec2F*)(*uv)[b];
-                    Vec2F uvC = *(const Vec2F*)(*uv)[c];
+                for (int iTri = 0; iTri < numTris; iTri++) {
+                    uint32_t x0 = next++, vb = next++, v2 = next++;
+                    if (pIndices) { x0 = ZprReadIndex(pIndices, x0); vb = ZprReadIndex(pIndices, vb); v2 = ZprReadIndex(pIndices, v2); }
+                    if (uvIdx) { x0 = ZprReadIndex(uvIdx, x0); vb = ZprReadIndex(uvIdx, vb); v2 = ZprReadIndex(uvIdx, v2); }
+                    cSPVector2 t0 = *(const cSPVector2*)(*uvs)[x0];
+                    cSPVector2 uvB = *(const cSPVector2*)(*uvs)[vb];
+                    cSPVector2 uv2 = *(const cSPVector2*)(*uvs)[v2];
                     fwrite(&modelID, 1, 4, file);
-                    fwrite(&uvA.x, 1, 4, file);
+                    fwrite(&t0.x, 1, 4, file);
                     fwrite(&uvB.x, 1, 4, file);
-                    fwrite(&uvC.x, 1, 4, file);
-                    fwrite(&uvA.y, 1, 4, file);
+                    fwrite(&uv2.x, 1, 4, file);
+                    fwrite(&t0.y, 1, 4, file);
                     fwrite(&uvB.y, 1, 4, file);
-                    fwrite(&uvC.y, 1, 4, file);
+                    fwrite(&uv2.y, 1, 4, file);
                 }
+                ScratchSlots<8>();
+                (void)positions;
+                (void)pPosRemap;
             }
         }
     }
@@ -3636,57 +3930,112 @@ float MaxVec4Component(Vec4Box* p)
     return MaxFloatVal(l, r);
 }
 
-// @ 0x00471000
 namespace SP { namespace EditorUtils {
+inline float& V2At(Vec2F& v, int i) { return (&v.x)[i]; }
+struct V2Less { V2Less() {} };
+void SortV2(cSPVector2* first, cSPVector2* last, V2Less pred); // 0x00478620
+template <typename T> inline T EastlMin(T a, T b) { return (a < b) ? a : b; }
+template <typename T> inline const T& EastlMax(const T& a, const T& b) { return (a < b) ? b : a; }
+template <typename It, typename Pred>
+inline void EastlSort(It first, It last, Pred pred) { SortV2(first, last, pred); }
+inline bool GetBoolProp(const SP::cPropertyList* p, uint32_t id, bool& out)
+{
+    const EA::Variant* prop;
+    if (p != 0 && p->GetProperty(id, &prop) && prop->mTypeId == EA::Variant::kTypeBool) {
+        out = *prop->GetBool();
+        return true;
+    }
+    return false;
+}
+inline bool GetIntProp(const SP::cPropertyList* p, uint32_t id, int& out)
+{
+    const EA::Variant* prop;
+    if (p != 0 && p->GetProperty(id, &prop) && prop->mTypeId == EA::Variant::kTypeInt32) {
+        out = *prop->GetInt();
+        return true;
+    }
+    return false;
+}
+inline void ComputeSlice(cSPVector2* out, const eastl::fixed_vector<cSPBoundingBox, 64, true>& filtered, cSPBoundingBox* boxes, int count, float z)
+{
+    int na = (int)filtered.size();
+    ScratchSlots<2>();
+    ComputeBoundsHeightSlice((Vec2Copy*)out, filtered.mpBegin, na, boxes, count, z);
+}
+
+// @ 0x00471000
 void AddInitialBoundInfo(uint64_t* ids, cSPBoundingBox* boxes, int count, int modelType, SP::cPropertyList* pl)
 {
     (void)modelType;
     if (boxes == 0 || pl == 0)
         return;
 
-    cSPBoundingBox bound;
-    bound.MakeEmpty();
+    cSPBoundingBox a;
+    a.MakeEmpty();
     for (int i = 0; i < count; i++)
-        bound.AddBoundingBox(boxes[i]);
+        a.AddBoundingBox(boxes[i]);
 
-    Vec3Copy neg, mx, minCopy(bound.mMin), maxCopy(bound.mMax);
-    Vec3_Negate(&neg, &minCopy);
-    float radius = Vec3_Length(Vec3_MaxVec(&mx, &neg, &maxCopy));
+    pl->SetProperty(0xf9efba, EA::Variant(a));
 
-    float avgSlice = kFloatZero;
-    float maxSlice = kFloatZero;
-    int nArr = 0;
-    float* arr = 0;
-    if (!GetPropertyAsFloatArray(pl, 0x4c6df19, &nArr, &arr)) {
-        avgSlice = radius;
-        maxSlice = radius;
-    }
-    eastl::fixed_vector<cSPBoundingBox, 64, true> filteredBoxes;
+    float n = Vec3_Length(Vec3_MaxVec(&(Vec3Copy()), &(Vec3Copy(-*(const Vec3Copy*)&a.mMin)), (const Vec3Copy*)&a.mMax));
+
+    pl->SetProperty(0xf9efb9, EA::Variant(n));
+    pl->SetProperty(0x254cf97, EA::Variant(V3At(a.mMax, 2)));
+
+    ScratchSlots<10>();
+    __declspec(align(4)) eastl::fixed_vector<cSPBoundingBox, 64, true> p;
     for (int i = 0; i < count && ids != 0; i++) {
-        uint32_t lo = (uint32_t)(ids[i] & 0xffffffff);
-        uint32_t hi = (uint32_t)(ids[i] >> 32);
-        if (lo != 0 && hi != 0) {
-            cPropListRef obj;
-            if (GetPropertyManagerRetail()->GetPropertyList(lo, hi, obj.Reset())) {
-                bool include = true;
-                const EA::Variant* prop = 0;
-                if (obj.mp && obj->GetProperty(0x4bf2278, &prop) && prop->mTypeId == EA::Variant::kTypeBool)
-                    include = Variant_GetBool((EA::Variant*)prop);
-                if (include)
-                    *filteredBoxes.mpEnd++ = boxes[i];
+        uint32_t s = (uint32_t)(ids[i] & 0xffffffff);
+        uint32_t f = (uint32_t)(ids[i] >> 32);
+        cPropListRef q;
+        if (s != 0 && f != 0) {
+            if (GetPropertyManagerRetail()->GetPropertyList(s, f, q.Reset())) {
+                bool b = true;
+                EA::ResourceMan::Key h;
+                (void)h;
+                GetBoolProp(q.mp, 0x4bf2278, b);
+                if (b)
+                    p.push_back(boxes[i]);
             }
         }
+        ScratchSlots<4>();
     }
-    for (int k = 0; k < nArr; k++) {
-        Vec2Copy r;
-        ComputeBoundsHeightSlice(&r, filteredBoxes.mpBegin, (int)filteredBoxes.size(), boxes, count, arr[k] * bound.mMax.z);
-        if (r.x > kFloatZero)
-            avgSlice += r.x;
-        maxSlice = r.y;
+
+    float v36 = kFloatZero;
+    float w = kFloatZero;
+    int u = 0;
+    float* h = 0;
+    if (!GetPropertyAsFloatArray(pl, 0x4c6df19, &u, &h)) {
+        v36 = n;
+        w = n;
     }
-    if (avgSlice == 0.0f)
-        avgSlice = kFloatThird;
-    (void)maxSlice;
+    __declspec(align(4)) eastl::fixed_vector<cSPVector2, 8, true> x;
+    for (int k = 0; k < u; k++) {
+        float d = h[k] * V3At(a.mMax, 2);
+        cSPVector2 l;
+        ComputeSlice(&l, p, boxes, count, d);
+        if (V2At(l, 0) > kFloatZero)
+            x.push_back(l);
+        w = V2At(l, 1);
+    }
+    if (x.size() > 0) {
+        int n = 1;
+        GetIntProp(pl, 0x52d8d4a, n);
+        EastlSort(x.begin(), x.end(), V2Less());
+        v36 = kFloatZero;
+        int cnt = 0;
+        int v4 = (int)x.size();
+        int v17 = 0;
+        int g = EastlMin(v4, n);
+        for (; v17 < g; ++v17, ++cnt) {
+            v36 += V2At(x[v17], 0);
+        }
+        v36 = v36 / (float)EastlMax(cnt, 1);
+    }
+    if (v36 == 0.0f)
+        v36 = kFloatThird;
+    pl->SetProperty(0x254cf89, EA::Variant(v36));
+    pl->SetProperty(0x254cf8f, EA::Variant(w));
 }
 }}
 
@@ -3695,26 +4044,30 @@ void AddInitialBoundInfoFromCreature(cRetailRuntimeCreature* creature, SP::cProp
 {
     if (creature == 0)
         return;
-    int n = creature->mBlocks.size();
+    cRetailCreatureBlock* data = creature->mBlocks.mpBegin;
+    cBlocksVectorCopy* vp = &creature->mBlocks;
+    int n = vp->size();
     eastl::fixed_vector<cSPBoundingBox, 64, true> boxes;
     eastl::fixed_vector<uint64_t, 64, true> ids;
+    boxes.reserve(n);
+    ids.reserve(n);
     for (int i = 0; i < n; i++) {
-        cRetailCreatureBlock& blk = creature->mBlocks.mpBegin[i];
         cSPTransform xf;
-        xf.SetScale(blk.mScale);
-        xf.SetRotation(blk.mRotation);
-        xf.SetTranslation(blk.mTranslation);
-        cSPBoundingBox box(blk.mBoundsMin, blk.mBoundsMax);
-        if (box.mMin.x > box.mMax.x)
+        xf.SetScale(data[i].mScale);
+        xf.SetRotation(data[i].mRotation);
+        xf.SetTranslation(data[i].mTranslation);
+        cSPBoundingBox box(data[i].mBoundsMin, data[i].mBoundsMax);
+        if (box.IsEmpty())
             box.MakeCube(*(const cSPVector3*)&kZeroVec3, kDefaultBoundRadius);
         box.Transform(xf);
-        *boxes.mpEnd++ = box;
-        *ids.mpEnd++ = ((uint64_t)blk.mGroupId << 32) | blk.mInstanceId;
+        boxes.push_back(box);
+        ids.push_back(((uint64_t)data[i].mRetailTail[1] << 32) | data[i].mRetailTail[2]);
     }
-    SP::EditorUtils::AddInitialBoundInfo(ids.mpBegin, boxes.mpBegin, n,
+    SP::EditorUtils::AddInitialBoundInfo(ids.mpBegin, boxes.begin(), n,
                                          ((cSerializedModelRetail*)&creature->mModel)->mModelType, pl);
 }
 
+inline int GetResModelType(SP::cEditorResource* r) { int t = (int)r->mModel.mModelType; return t; }
 // @ 0x00471b50
 namespace SP { namespace EditorUtils {
 void AddInitialBoundInfo(SP::cEditorResource* pResource, SP::cPropertyList* pList)
@@ -3722,59 +4075,80 @@ void AddInitialBoundInfo(SP::cEditorResource* pResource, SP::cPropertyList* pLis
     if (pResource == 0)
         return;
     eastl::fixed_vector<uint64_t, 64, true> keys;
-    eastl::fixed_vector<cSPBoundingBox, 64, true> boxes;
-    int count = (int)pResource->mBlocks.size();
+    __declspec(align(4)) eastl::fixed_vector<cSPBoundingBox, 64, true, sp_vector_allocator> boxes;
+    int count = (int)RetailEditorBlocks(pResource).size();
+    keys.reserve(count);
+    boxes.reserve(count);
     for (int i = 0; i < count; ++i) {
-        SP::cSerializedEditorBlock& e = pResource->mBlocks[i];
+        SP::cSerializedEditorBlock& e = RetailEditorBlocks(pResource)[i];
         cSPTransform xf;
         xf.SetTranslation(e.mPosition);
         xf.SetScale(e.mUniformScale);
-        Mat3F rot;
-        Mat3_Multiply(&rot, &e.mUserOrientation, &e.mBaseOrientation);
-        xf.SetRotation(*(const cSPMatrix3*)&rot);
+        Mat3F hidden;
+        cSPMatrix3 rot = *(const cSPMatrix3*)Mat3_Multiply(&hidden, &e.mUserOrientation, &e.mBaseOrientation);
+        xf.SetRotation(rot);
 
         cSPBoundingBox box;
         box.MakeEmpty();
         GetBoundQueryService()->GetPartBounds(e.mInstance, e.mGroup, e.mHandlePositions, e.mNumHandles,
                                               &box.mMin, &box.mMax);
-        if (box.mMin.x > box.mMax.x)
+        if (box.IsEmpty())
             box.MakeCube(*(const cSPVector3*)&kZeroVec3, kDefaultBoundRadius);
         box.Transform(xf);
-        *boxes.mpEnd++ = box;
-        *keys.mpEnd++ = ((uint64_t)e.mGroup << 32) | (uint64_t)e.mInstance;
+        boxes.push_back(box);
+        keys.push_back(((uint64_t)e.mGroup << 32) | (uint64_t)e.mInstance);
     }
-    SP::EditorUtils::AddInitialBoundInfo(keys.mpBegin, boxes.mpBegin, count, (int)pResource->mModel.mModelType, pList);
+    SP::EditorUtils::AddInitialBoundInfo(keys.mpBegin, boxes.begin(), count, GetResModelType(pResource), pList);
 }
 }}
+
+inline float& Vec3At(cSPVector3& v, int i) { return (&v.x)[i]; }
 
 // @ 0x00471ec0
 cSPBoundingBox* ComputeEditorResourceBounds(cSPBoundingBox* outBox, SP::cEditorResource* res, float* outVolume)
 {
     cSPBoundingBox box;
-    box.MakeEmpty();
-    if (outVolume != 0)
-        *outVolume = 0.0f;
-    int count = (int)res->mBlocks.size();
-    for (int i = 0; i < count; ++i) {
-        SP::cSerializedEditorBlock e(res->mBlocks[i]);
-        cSPBoundingBox b;
-        b.MakeEmpty();
-        if (!GetBoundQueryService()->GetPartBounds(e.mInstance, e.mGroup, e.mHandlePositions, e.mNumHandles,
-                                                   &b.mMin, &b.mMax))
-            continue;
-        cSPTransform xf;
-        xf.SetTranslation(e.mPosition);
-        Mat3F rot;
-        Mat3_Multiply(&rot, &e.mUserOrientation, &e.mBaseOrientation);
-        xf.SetRotation(*(const cSPMatrix3*)&rot);
-        xf.SetScale(e.mUniformScale);
-        b.Transform(xf);
-        box.AddBoundingBox(b);
-        if (outVolume != 0) {
-            float d0 = AbsFloat(b.mMax.x - b.mMin.x);
-            float d1 = AbsFloat(b.mMax.y - b.mMin.y);
-            float d2 = AbsFloat(b.mMax.z - b.mMin.z);
-            *outVolume += d0 * d1 * d2;
+    {
+        eastl::vector<SP::cSerializedEditorBlock, eastl::sp_vector_allocator>* blocks = &RetailEditorBlocks(res);
+        box.MakeEmpty();
+        if (outVolume != 0)
+            *outVolume = 0.0f;
+        {
+            int i = 0;
+            int count = (int)blocks->size();
+            for (; i < count; ++i) {
+                SP::cSerializedEditorBlock e((*blocks)[i]);
+                {
+                    cSPBoundingBox b;
+                    b.MakeEmpty();
+                    bool ok = GetBoundQueryService()->GetPartBounds(e.mInstance, e.mGroup, e.mHandlePositions, e.mNumHandles,
+                                                                  &b.mMin, &b.mMax);
+                    if (ok) {
+                        cSPTransform xf;
+                        {
+                            float d0, d1, d2;
+                            xf.SetTranslation(e.mPosition);
+                            {
+                                Mat3F mat;
+                                cSPMatrix3* q = (cSPMatrix3*)Mat3_Multiply(&mat, &e.mUserOrientation, &e.mBaseOrientation);
+                                cSPMatrix3 rot;
+                                rot = *q;
+                                xf.SetRotation(rot);
+                            }
+                            xf.SetScale(e.mUniformScale);
+                            b.Transform(xf);
+                            ScratchSlots<36>();
+                            box.AddBoundingBox(b);
+                            if (outVolume != 0) {
+                                d0 = AbsFloat(Vec3At(b.mMax, 0) - Vec3At(b.mMin, 0));
+                                d1 = AbsFloat(Vec3At(b.mMax, 1) - Vec3At(b.mMin, 1));
+                                d2 = AbsFloat(Vec3At(b.mMax, 2) - Vec3At(b.mMin, 2));
+                                *outVolume = d0 * d1 * d2 + *outVolume;
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
     *outBox = box;

@@ -2,6 +2,21 @@
   "SP::cEltArrayRef": {
     "decl_overrides": [
       {
+        "decl": "unsigned char const * operator[](int) const",
+        "replace": "unsigned char const * operator[](int i) const { return i * mEltStride + mData; }",
+        "evidence": "retail inlines const operator[] as i * mEltStride + mData in SPEditorExportUtilities.cpp (0x00466e20, 0x0046ff00), while non-const operator[](int) is out-of-line at 0x00472640"
+      },
+      {
+        "decl": "int size() const",
+        "replace": "int size() const { return mNumElts; }",
+        "evidence": "retail inlines size() as mNumElts in SPEditorExportUtilities.cpp (0x0046f8a0, 0x0046ff00)"
+      },
+      {
+        "decl": "bool null() const",
+        "replace": "bool null() const { return mData == 0; }",
+        "evidence": "retail inlines null() as mData == 0 in SPEditorExportUtilities.cpp (0x0046f8a0, 0x0046ff00)"
+      },
+      {
         "decl": "cEltArrayRef()",
         "replace": "cEltArrayRef() : mNumElts(0), mData(0), mEltSize(4), mEltStride(4) { mDataRC.mpObject = 0; }",
         "evidence": "retail inlines it as five stores: 0x0072c270 (SPGraphicsMeshRenderware, MakeKDTree) builds a stack array ref with 0 at +0 and +4, word 4 at +8 and +0xa and 0 at +0xc, with no constructor call"
