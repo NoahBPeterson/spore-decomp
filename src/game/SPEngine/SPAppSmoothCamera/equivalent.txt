@@ -1,2 +1,2 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
-../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetPitchAngles@cSmoothCameraController_s007d_e7d0@@UAEXABUFloatVec_s007d_e7d0@@0@Z  007df230  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetPitchAngles@cSmoothCameraController@@UAEXABUFloatVec@@0@Z  007df230  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
