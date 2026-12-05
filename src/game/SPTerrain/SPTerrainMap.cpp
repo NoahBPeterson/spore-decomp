@@ -1157,10 +1157,13 @@ float cTerrainEffectMapNormal::TestRange(const float* dir)
     if (height == 0 || normal == 0)
         return 0.0f;
 
-    float k  = mpMapSet->mMaxHeight;
-    float hi = (mpMapSet->mBeachHeight + mpMapSet->mWaterHeight) * k;
-    float lo = mpMapSet->mWaterHeight * k;
-    float b  = mpMapSet->mMinCliffGradient;
+    cTerrainMapSet* set = mpMapSet;
+    float k  = set->mMaxHeight;
+    _ReadWriteBarrier();
+    float hi = (set->mBeachHeight + set->mWaterHeight) * set->mMaxHeight;
+    _ReadWriteBarrier();
+    float lo = set->mWaterHeight * set->mMaxHeight;
+    float b  = set->mMinCliffGradient;
 
     cCubeMapCoord r;
     DirPtrToCube(dir, &r);
@@ -1168,9 +1171,12 @@ float cTerrainEffectMapNormal::TestRange(const float* dir)
     float t = height->GetFloat(&r) * k;
     if (lo <= t && t <= hi) {
         float s = normal->GetFloat(&r) * k;
+        float res;
         if (b > s)
-            return 1.0f;
-        return 0.0f;
+            res = 1.0f;
+        else
+            res = 0.0f;
+        return res;
     }
     return 0.0f;
 }
@@ -1183,9 +1189,11 @@ float CubeOwner::Sample32(const float* p)
     if (height == NULL || normal == NULL)
         return 0.0f;
 
-    float maxHeight = mpMapSet->mMaxHeight;
-    float waterHeight = mpMapSet->mWaterHeight;
-    float minCliff = mpMapSet->mMinCliffGradient;
+    cTerrainMapSet* set = mpMapSet;
+    float maxHeight = set->mMaxHeight;
+    _ReadWriteBarrier();
+    float lo = set->mWaterHeight * set->mMaxHeight;
+    float minCliff = set->mMinCliffGradient;
 
     cCubeMapCoord uv;
     DirPtrToCube(p, &uv);
@@ -1193,7 +1201,7 @@ float CubeOwner::Sample32(const float* p)
     float r1 = normal->GetFloat(&uv);
     if (minCliff <= r1 * maxHeight) {
         float r2 = height->GetFloat(&uv);
-        if (waterHeight * maxHeight < r2 * maxHeight)
+        if (lo < r2 * maxHeight)
             return r1;
     }
     return 0.0f;
@@ -1207,9 +1215,11 @@ float CubeOwner::Test32(const float* p)
     if (height == NULL || normal == NULL)
         return 0.0f;
 
-    float maxHeight = mpMapSet->mMaxHeight;
-    float waterHeight = mpMapSet->mWaterHeight;
-    float minCliff = mpMapSet->mMinCliffGradient;
+    cTerrainMapSet* set = mpMapSet;
+    float maxHeight = set->mMaxHeight;
+    _ReadWriteBarrier();
+    float lo = set->mWaterHeight * set->mMaxHeight;
+    float minCliff = set->mMinCliffGradient;
 
     cCubeMapCoord uv;
     DirPtrToCube(p, &uv);
@@ -1217,9 +1227,12 @@ float CubeOwner::Test32(const float* p)
     float r1 = normal->GetFloat(&uv);
     if (minCliff <= r1 * maxHeight) {
         float r2 = height->GetFloat(&uv);
-        if (waterHeight * maxHeight < r2 * maxHeight)
-            return 1.0f;
-        return 0.0f;
+        float res;
+        if (lo < r2 * maxHeight)
+            res = 1.0f;
+        else
+            res = 0.0f;
+        return res;
     }
     return 0.0f;
 }
@@ -1361,7 +1374,9 @@ float CCubeQuery::QueryB(const Vec4f* dir)
 
     cCubeImage* control = MapAsCubeImage(mpMapSet, SP::kMapControl);
     if (control != NULL) {
-        float s = control->SampleBilinear(&uv);
+        cCubeMapCoord uv2;
+        DirPtrToCube(&dir->x, &uv2);
+        float s = control->SampleBilinear(&uv2);
         float t = mpAtlas->SampleFloat(s);
         if (t >= kEffectThreshold)
             return 0.0f;
@@ -1369,8 +1384,9 @@ float CCubeQuery::QueryB(const Vec4f* dir)
 
     cTerrainMap<uint16_t>* height = MapAsU16(mpMapSet, SP::kMapNormalizedHeight);
     if (height != NULL) {
-        float maxHeight = mpMapSet->mMaxHeight;
-        float threshold = (mpMapSet->mBeachHeight + mpMapSet->mWaterHeight) * maxHeight;
+        cTerrainMapSet* m = mpMapSet;
+        volatile float maxHeight = m->mMaxHeight;
+        float threshold = (m->mBeachHeight + m->mWaterHeight) * m->mMaxHeight;
         float terrain = height->GetFloat(&uv);
         if (terrain * maxHeight <= threshold)
             return 0.0f;
@@ -1379,10 +1395,12 @@ float CCubeQuery::QueryB(const Vec4f* dir)
     IEffect* eff = LookupTerrainEffect(0x107ae878);
     if (eff != NULL) {
         eff->AddRef();
-        float r = eff->EvalAt(&dir->x);
+        if (eff->EvalAt(&dir->x) == 0.0f) {
+            eff->Release();
+            return 0.0f;
+        }
         eff->Release();
-        if (r != 0.0f)
-            return 1.0f;
+        return 1.0f;
     }
     return 0.0f;
 }
