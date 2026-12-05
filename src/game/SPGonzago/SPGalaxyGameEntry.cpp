@@ -6352,7 +6352,8 @@ struct BigSlot {                     // 0x38-byte slot at Big+0xc0 (ctor 0xf257b
   uint8_t              mbHidden;     // +0x20 a slot with this set is not copied by Update
   char                 pad21[0x17];  // +0x21 .. +0x37
 };
-struct Big {
+struct V3 { int x, y, z; };
+struct GgeNewScenario {              // retail class of 0xdf97e0 .. 0xdfc500 (Big and UI_s00df_a5c0 are its two local names)
   void*    mpVtable;                 // +0x00 0x147ee50 (Init)
   char     pad04[4];
   void*    mpSecondaryVtable;        // +0x08 0x147ee4c (Init; the base ctor first stores 0x140b5a0)
@@ -6362,11 +6363,11 @@ struct Big {
   char*    mpItemsBegin;             // +0x18 vector of 0x44-byte items (DestroyVec18)
   char*    mpItemsEnd;               // +0x1c
   uint32_t mState;                   // +0x20 9 and 10 take Update, 0xb skips Update2's work
-  char     pad24[4];
+  uint32_t mNextState;               // +0x24 written 9 by FUN_aca0, FUN_ad50
   uint32_t mDelayFrames;             // +0x28 counted down by Update2
   char     pad2c[4];
   uint32_t mSlotCount;               // +0x30 entries of mSlots in use
-  uint32_t mSlotCursor;              // +0x34 zeroed by Init
+  uint32_t mSelectedSlot;            // +0x34 index into mSlots (FUN_a5c0)
   WString_s00df_b5b0 mTitle;         // +0x38 (eastl wstring)
   char     pad44[4];
   cSPUILayout mLayout;               // +0x48 0x810000 ctor, 0x811fe0 dtor body
@@ -6380,13 +6381,15 @@ struct Big {
   char     pad81[3];
   void*    mpOverlayA;               // +0x84 released by Destroy and Update
   void*    mpOverlayB;               // +0x88
-  uint32_t mViewPosition[3];         // +0x8c copied to the output record
-  uint32_t mCleared98[3];            // +0x98 zeroed by Init
-  uint32_t mKeyWords[3];             // +0xa4 key words, copied to the output record
-  uint32_t mViewTarget[3];           // +0xb0
-  uint32_t mCleared;                 // +0xbc
+  V3       mStartPosition;           // +0x8c copied to the output record
+  V3       mDropPosition;            // +0x98 FUN_aca0 stores the dropped position here
+  V3       mCursorPosition;          // +0xa4 copied to the output record, also the lookup key of Update
+  V3       mEndPosition;             // +0xb0
+  char     padBc[4];
   BigSlot  mSlots[3];                // +0xc0
   WString_s00df_b5b0 mText;          // +0x168
+};
+struct Big : GgeNewScenario {
   void Init();          // 0xdfb9c0
   void Destroy();       // 0xdfbac0
   void DestroyVec18();  // 0xdfbb60
@@ -8626,8 +8629,7 @@ struct AssetBrowserT { void Update(); };     // 0x0064ab20 thiscall
 void  KillSetiEffects2(void* a, int b);     // 0x00435ed0
 void* GetSystemAT_s00df_a5c0();                         // 0x00a206f0
 void* FUN_004010a0();                        // 0x004010a0
-struct UI_s00df_a5c0 {
-    // vtable helpers via raw casts
+struct UI_s00df_a5c0 : GgeNewScenario {
     void FUN_a710(char on);      // 0xdfa710
     void FUN_a790(char on);      // 0xdfa790
     void FUN_a5c0(int a);        // 0xdfa5c0
@@ -8751,7 +8753,6 @@ static __forceinline void PtrAssign(void*& slot, void* p)
         if (old) ((void(__thiscall*)(void*))(*(void***)old)[2])(old);
     }
 }
-struct V3 { int x, y, z; };
 struct EltStr {                 // eastl::basic_string<wchar_t> (12 bytes)
     wchar_t* mpBegin;           // +0x00
     wchar_t* mpEnd;             // +0x04
@@ -17501,7 +17502,7 @@ void GGUI::FUN_00dfa460(int* param_2, unsigned char param_3)
 // @ 0x00dfa5c0
 void UI_s00df_a5c0::FUN_a5c0(int a)
 {
-    *(int*)((char*)this + 0x34) = a;
+    mSelectedSlot = a;
     ((Obj_s00df_a5c0*)g_panels)->M_de53d0(0);
     void* out = 0;
     F_6447c0(0, &out);
@@ -17527,13 +17528,13 @@ void UI_s00df_a5c0::FUN_a5c0(int a)
     } else {
         data.obj = 0;
     }
-    data.f38 = (char*)this + 8;
-    char* p = (char*)this + *(int*)((char*)this + 0x34) * 0x38 + 0xc0;
+    data.f38 = &mpSecondaryVtable;
+    BigSlot* p = &mSlots[mSelectedSlot];
     data.type = 0xf25aef31;
     data.fn = &LAB_ad0e52;
-    data.v18 = *(int*)p;
-    data.v1c = *(int*)(p + 4);
-    data.v20 = *(int*)(p + 8);
+    data.v18 = p->mKey.mInstance;
+    data.v1c = p->mKey.mType;
+    data.v20 = p->mKey.mGroup;
     data.b24 = 0;
     PtrAssign(data.sp44, out);
     F_64a990(&data);
@@ -17544,27 +17545,27 @@ void UI_s00df_a5c0::FUN_a5c0(int a)
 // @ 0x00dfa710
 void UI_s00df_a5c0::FUN_a710(char on)
 {
-    void* vt = (char*)this + 0x84;
-    if (*(int*)vt != 0) {
-        void* o = *(void**)vt;
+    void** vt = &mpOverlayA;
+    if (*vt != 0) {
+        void* o = *vt;
         ((void(__thiscall*)(void*, int))(*(void***)o)[0xc / 4])(o, 1);
-        o = *(void**)vt;
+        o = *vt;
         if (o != 0) {
-            *(int*)vt = 0;
+            *vt = 0;
             ((void(__thiscall*)(void*))(*(void***)o)[4 / 4])(o);
         }
     }
     if (on != 0) {
         void* mgr = *(void**)((char*)g_panels + 0x15c);
         if (mgr != 0) {
-            void* o = *(void**)vt;
+            void* o = *vt;
             if (o != 0) {
-                *(int*)vt = 0;
+                *vt = 0;
                 ((void(__thiscall*)(void*))(*(void***)o)[4 / 4])(o);
             }
             unsigned char ok = ((unsigned char(__thiscall*)(void*, int, int, void*))(*(void***)mgr)[8 / 4])(mgr, 0x4827b9d4, 0, vt);
             if (ok) {
-                void* p = *(void**)vt;
+                void* p = *vt;
                 ((void(__thiscall*)(void*, int))(*(void***)p)[8 / 4])(p, 0);
             }
         }
@@ -17574,27 +17575,27 @@ void UI_s00df_a5c0::FUN_a710(char on)
 // @ 0x00dfa790
 void UI_s00df_a5c0::FUN_a790(char on)
 {
-    void* vt = (char*)this + 0x88;
-    if (*(int*)vt != 0) {
-        void* o = *(void**)vt;
+    void** vt = &mpOverlayB;
+    if (*vt != 0) {
+        void* o = *vt;
         ((void(__thiscall*)(void*, int))(*(void***)o)[0xc / 4])(o, 1);
-        o = *(void**)vt;
+        o = *vt;
         if (o != 0) {
-            *(int*)vt = 0;
+            *vt = 0;
             ((void(__thiscall*)(void*))(*(void***)o)[4 / 4])(o);
         }
     }
     if (on != 0) {
         void* mgr = *(void**)((char*)g_panels + 0x15c);
         if (mgr != 0) {
-            void* o = *(void**)vt;
+            void* o = *vt;
             if (o != 0) {
-                *(int*)vt = 0;
+                *vt = 0;
                 ((void(__thiscall*)(void*))(*(void***)o)[4 / 4])(o);
             }
             unsigned char ok = ((unsigned char(__thiscall*)(void*, int, int, void*))(*(void***)mgr)[8 / 4])(mgr, 0x139f4a74, 0, vt);
             if (ok) {
-                void* p = *(void**)vt;
+                void* p = *vt;
                 ((void(__thiscall*)(void*, int))(*(void***)p)[8 / 4])(p, 0);
             }
         }
@@ -17605,33 +17606,33 @@ void UI_s00df_a5c0::FUN_a790(char on)
 void UI_s00df_a5c0::FUN_a810()
 {
     ((Obj_s00df_a5c0*)g_panels)->M_de5470(1);
-    char* lay = (char*)this + 0x48;
-    for (unsigned int i = 0; i < 0x80; i += 4) {
-        void* w = ((cSPUILayoutX*)lay)->FindWindowByID(*(unsigned int*)((char*)g_arr15a4318 + i), 1);
+    cSPUILayout* lay = &mLayout;
+        for (unsigned int i = 0; i < 0x80; i += 4) {
+        void* w = lay->FindWindowByID(*(unsigned int*)((char*)g_arr15a4318 + i), 1);
         if (w != 0) {
             void* cb = g_panels ? (char*)g_panels + 4 : 0;
-            w = ((cSPUILayoutX*)lay)->FindWindowByID(*(unsigned int*)((char*)g_arr15a4318 + i), 1);
+            w = lay->FindWindowByID(*(unsigned int*)((char*)g_arr15a4318 + i), 1);
             ((void(__thiscall*)(void*, void*))(*(void***)w)[0x108 / 4])(w, cb);
         }
     }
-    switch (*(int*)((char*)this + 0x20)) {
+    switch (mState) {
     case 1: case 2: case 4: case 5: case 7:
         break;
     default:
-        if (*(int*)((char*)this + 0x84) != 0) {
-            void* o = *(void**)((char*)this + 0x84);
+        if (mpOverlayA != 0) {
+            void* o = mpOverlayA;
             ((void(__thiscall*)(void*, int))(*(void***)o)[0xc / 4])(o, 1);
-            o = *(void**)((char*)this + 0x84);
+            o = mpOverlayA;
             if (o != 0) {
-                *(int*)((char*)this + 0x84) = 0;
+                mpOverlayA = 0;
                 ((void(__thiscall*)(void*))(*(void***)o)[4 / 4])(o);
             }
         }
         V3 zero = { 0, 0, 0 };
-        *(V3*)((char*)this + 0x8c) = zero;
-        *(V3*)((char*)this + 0x98) = zero;
-        *(V3*)((char*)this + 0xa4) = zero;
-        *(V3*)((char*)this + 0xb0) = zero;
+        mStartPosition = zero;
+        mDropPosition = zero;
+        mCursorPosition = zero;
+        mEndPosition = zero;
     }
 }
 
@@ -17659,11 +17660,10 @@ void UI_s00df_a5c0::FUN_a930()
             ((Obj_s00df_a5c0*)&v)->M_93db80(0);
         SaveResource(prefs, (unsigned int)GetSaveArea_s00df_a5c0(0x11ac192), 0);
     }
-    void* lay = (char*)this + 0x48;
-    void* w = ((cSPUILayoutX*)lay)->FindWindowByID(0x806e700, 1);
+        void* w = mLayout.FindWindowByID(0x806e700, 1);
     if (w != 0)
         ((void(__thiscall*)(void*, int, int))(*(void***)w)[0x7c / 4])(w, 1, saved);
-    w = ((cSPUILayoutX*)lay)->FindWindowByID(0x806e720, 1);
+    w = mLayout.FindWindowByID(0x806e720, 1);
     if (w != 0)
         ((void(__thiscall*)(void*, int, int))(*(void***)w)[0x7c / 4])(w, 1, saved);
 }
@@ -17715,15 +17715,14 @@ void UI_s00df_a5c0::FUN_ab20(bool enable)
 {
     if (((Obj_s00df_a5c0*)*(void**)((char*)g_editor + 0x1c))->M_ec4320())
         enable = false;
-    char* lay = (char*)this + 0x48;
-    void* w;
-    w = ((cSPUILayoutX*)lay)->FindWindowByID(0x733ebd5, 1);
+        void* w;
+    w = mLayout.FindWindowByID(0x733ebd5, 1);
     if (w != 0)
         ((void(__thiscall*)(void*, int, int))(*(void***)w)[0x7c / 4])(w, 1, enable);
-    w = ((cSPUILayoutX*)lay)->FindWindowByID(0x7c4f832, 1);
+    w = mLayout.FindWindowByID(0x7c4f832, 1);
     if (w != 0)
         ((void(__thiscall*)(void*, int, int))(*(void***)w)[0x7c / 4])(w, 1, enable);
-    w = ((cSPUILayoutX*)lay)->FindWindowByID(0x73bba58, 1);
+    w = mLayout.FindWindowByID(0x73bba58, 1);
     int buf[5];
     ((cStringX*)buf)->Ctor(0x3dade1bb, 0x7eb5184, 0);
     if (w != 0) {
@@ -17738,7 +17737,7 @@ void UI_s00df_a5c0::FUN_ab20(bool enable)
         const void* text = on ? (const void*)&g_one : ((cStringX*)buf)->GetText();
         SetTooltipText(w, (void*)text, -1, 1);
     }
-    w = ((cSPUILayoutX*)lay)->FindWindowByID(0x74d0932, 1);
+    w = mLayout.FindWindowByID(0x74d0932, 1);
     if (w != 0) {
         bool on;
         if (*(int*)((char*)g_panels + 0x1f8) == 0) {
@@ -17759,37 +17758,37 @@ void UI_s00df_a5c0::FUN_ab20(bool enable)
 // @ 0x00dfaca0
 void UI_s00df_a5c0::FUN_aca0(int* pos)
 {
-    *(int*)((char*)this + 0x20) = 8;
-    *(int*)((char*)this + 0x24) = 9;
-    *(V3*)((char*)this + 0x98) = *(V3*)pos;
+    mState = 8;
+    mNextState = 9;
+    mDropPosition = *(V3*)pos;
     V3 zero = { 0, 0, 0 };
-    *(V3*)((char*)this + 0xb0) = zero;
+    mEndPosition = zero;
     FUN_ab20(0);
     void* ed = *(void**)((char*)g_editor + 0x1c);
     unsigned char ok = ((Obj_s00df_a5c0*)ed)->M_ec5a60(pos, 1, 0);
     if (ok == 0) {
         V3 z = { 0, 0, 0 };
-        *(V3*)((char*)this + 0x8c) = z;
-        *(V3*)((char*)this + 0x98) = z;
-        *(int*)((char*)this + 0x20) = 0;
+        mStartPosition = z;
+        mDropPosition = z;
+        mState = 0;
         FUN_ab20(1);
-        *(unsigned char*)((char*)this + 0x7e) = 1;
+        mbRefreshPending = 1;
     }
 }
 
 // @ 0x00dfad50
 void UI_s00df_a5c0::FUN_ad50(int* pos)
 {
-    *(int*)((char*)this + 0x20) = 9;
+    mState = 9;
     FUN_ab20(0);
-    *(V3*)((char*)this + 0xb0) = *(V3*)pos;
+    mEndPosition = *(V3*)pos;
     V3 zero = { 0, 0, 0 };
-    *(V3*)((char*)this + 0x8c) = zero;
-    *(int*)((char*)this + 0x28) = 10;
+    mStartPosition = zero;
+    mDelayFrames = 10;
     Eff9* e = (Eff9*)F_ef19f0();
-    e->f[0] = *(int*)((char*)this + 0x8c);
-    e->f[1] = *(int*)((char*)this + 0x90);
-    e->f[2] = *(int*)((char*)this + 0x94);
+    e->f[0] = mStartPosition.x;
+    e->f[1] = mStartPosition.y;
+    e->f[2] = mStartPosition.z;
     e->f[3] = pos[0];
     e->f[4] = pos[1];
     e->f[5] = pos[2];
@@ -17823,9 +17822,9 @@ void UI_s00df_a5c0::FUN_ae50()
 {
     FUN_9ad0();
     FUN_ab20(0);
-    *(int*)((char*)this + 0x20) = 10;
-    *(unsigned char*)((char*)this + 0x80) = 1;
-    *(int*)((char*)this + 0x28) = 10;
+    mState = 10;
+    mbTransition = 1;
+    mDelayFrames = 10;
     ((cSPUILayoutX*)((char*)g_panels + 0x144))->SetVisibility(0);
     FUN_9be0();
 }
@@ -17833,12 +17832,12 @@ void UI_s00df_a5c0::FUN_ae50()
 // @ 0x00dfae90
 void UI_s00df_a5c0::FUN_ae90()
 {
-    char* lay = (char*)this + 0x48;
+    cSPUILayout* lay = &mLayout;
     for (unsigned int i = 0; i < 0x80; i += 4) {
-        void* w = ((cSPUILayoutX*)lay)->FindWindowByID(*(unsigned int*)((char*)g_arr15a4318 + i), 1);
+        void* w = lay->FindWindowByID(*(unsigned int*)((char*)g_arr15a4318 + i), 1);
         if (w != 0) {
             void* cb = g_panels ? (char*)g_panels + 4 : 0;
-            w = ((cSPUILayoutX*)lay)->FindWindowByID(*(unsigned int*)((char*)g_arr15a4318 + i), 1);
+            w = lay->FindWindowByID(*(unsigned int*)((char*)g_arr15a4318 + i), 1);
             ((void(__thiscall*)(void*, void*))(*(void***)w)[0x104 / 4])(w, cb);
         }
     }
@@ -17848,12 +17847,12 @@ void UI_s00df_a5c0::FUN_ae90()
     if (w != 0)
         ((void(__thiscall*)(void*, int, int))(*(void***)w)[0x7c / 4])(w, 1, 0);
     FUN_a930();
-    switch (*(int*)((char*)this + 0x20)) {
+    switch (mState) {
     case 1: case 2: case 4: case 5: case 7:
         break;
     default:
-        *(int*)((char*)this + 0x24) = 9;
-        *(int*)((char*)this + 0x20) = 0xb;
+        mNextState = 9;
+        mState = 0xb;
         ((Obj_s00df_a5c0*)*(void**)((char*)g_panels + 0x198))->M_de07a0(1.0f);
     }
 }
@@ -17863,32 +17862,31 @@ void UI_s00df_a5c0::FUN_af80()
 {
     WStrX buf;
     void* q = ((Obj_s00df_a5c0*)FUN_004010a0())->M_5ecf80(&buf, 0x51aa76bb);
-    if (q != (char*)this + 0x168)
-        ((WStrX*)((char*)this + 0x168))->assign(*(void**)q, *(void**)((char*)q + 4));
+    if (q != &mText)
+        ((WStrX*)(&mText))->assign(*(void**)q, *(void**)((char*)q + 4));
     if ((2 < ((int)((char*)buf.mpCapacity - (char*)buf.mpBegin) & (int)0xfffffffe)) && buf.mpBegin != 0)
         operator_delete_(buf.mpBegin);
-    char* lay = (char*)this + 0x48;
-    void* w = ((cSPUILayoutX*)lay)->FindWindowByID(0x5400fa5, 1);
+        void* w = mLayout.FindWindowByID(0x5400fa5, 1);
     if (w != 0) {
         void* t = ((void*(__thiscall*)(void*, int))(*(void***)w)[0xc / 4])(w, 0xcf428691);
         if (t != 0)
-            ((void(__thiscall*)(void*, void*, int))(*(void***)t)[0x60 / 4])(t, *(void**)((char*)this + 0x168), 0);
+            ((void(__thiscall*)(void*, void*, int))(*(void***)t)[0x60 / 4])(t, *(void**)(&mText), 0);
     }
-    w = ((cSPUILayoutX*)lay)->FindWindowByID(0x7cce848, 1);
+    w = mLayout.FindWindowByID(0x7cce848, 1);
     if (w != 0)
-        ((void(__thiscall*)(void*, void*))(*(void***)w)[0x80 / 4])(w, *(void**)((char*)this + 0x168));
-    *(unsigned char*)((char*)this + 0x7e) = 1;
+        ((void(__thiscall*)(void*, void*))(*(void***)w)[0x80 / 4])(w, *(void**)(&mText));
+    mbRefreshPending = 1;
 }
 
 // @ 0x00dfb040
 void UI_s00df_a5c0::FUN_b040(int key, int arg2)
 {
     (void)arg2;
-    if (*(unsigned char*)((char*)this + 0x80) != 0)
+    if (mbTransition != 0)
         return;
     if (key != 0x1b)
         return;
-    if (*(int*)((char*)this + 0x20) == 0) {
+    if (mState == 0) {
         FUN_ab20(0);
         void* au = GetSystemAT_s00df_a5c0();
         int r;
@@ -17903,7 +17901,7 @@ void UI_s00df_a5c0::FUN_b040(int key, int arg2)
         ((Obj_s00df_a5c0*)g_panels)->M_de5330(1);
     } else {
         FUN_9ad0();
-        *(int*)((char*)this + 0x20) = 0;
+        mState = 0;
     }
 }
 
@@ -17911,7 +17909,7 @@ void UI_s00df_a5c0::FUN_b040(int key, int arg2)
 void UI_s00df_a5c0::FUN_b0d0(char unused)
 {
     (void)unused;
-    int mode = *(int*)((char*)this + 0x20);
+    int mode = mState;
     if (mode == 7 || mode == 5)
         return;
     void* ab = AssetBrowser_s00df_a5c0();
@@ -18044,7 +18042,7 @@ void UI_s00df_a5c0::FUN_b470(int a)
     void* w = ((Obj_s00df_a5c0*)((char*)g_panels + 0x144))->M_8105b0(0x615a5ff, 1);
     if (w != 0)
         ((void(__thiscall*)(void*, int, int))(*(void***)w)[0x7c / 4])(w, 1, 0);
-    int mode = *(int*)((char*)this + 0x20);
+    int mode = mState;
     switch (mode) {
     case 2:
     case 4:
@@ -18060,9 +18058,9 @@ void UI_s00df_a5c0::FUN_b470(int a)
             }
         }
         if (mode == 4)
-            FUN_a5c0(*(int*)((char*)this + 0x34));
+            FUN_a5c0(mSelectedSlot);
         else
-            FUN_a460((char*)this + 0xa4, 0);
+            FUN_a460(&mCursorPosition, 0);
         break;
     }
     case 1:
@@ -18302,20 +18300,20 @@ void Big::Update()
 {
   uint32_t* out = (uint32_t*)FUN_00ef19f0();
   if (mState == 9) {
-    out[0] = mViewPosition[0];
-    out[1] = mViewPosition[1];
-    out[2] = mViewPosition[2];
-    out[3] = mViewTarget[0];
-    out[4] = mViewTarget[1];
-    out[5] = mViewTarget[2];
+    out[0] = mStartPosition.x;
+    out[1] = mStartPosition.y;
+    out[2] = mStartPosition.z;
+    out[3] = mEndPosition.x;
+    out[4] = mEndPosition.y;
+    out[5] = mEndPosition.z;
     out[9] = 1;
     out[10] = 0;
     FUN_00de4850(mpVtable);
   } else {
     FUN_00de4850(mpVtable);
-    out[0] = mViewPosition[0];
-    out[1] = mViewPosition[1];
-    out[2] = mViewPosition[2];
+    out[0] = mStartPosition.x;
+    out[1] = mStartPosition.y;
+    out[2] = mStartPosition.z;
     out[9] = 2;
     out[10] = 1;
     FUN_0050f740(out + 0xc, (void*)out[0xc], (void*)out[0xd]);
@@ -18333,7 +18331,7 @@ void Big::Update()
       }
     }
     if (mbKeyActive) {
-      uint32_t* q = mKeyWords;
+      int* q = &mCursorPosition.x;
       if (FUN_00eecba0(q) != 0x4178b8e8)
         FUN_00646370(q, q + 1, q + 2, q, 0x4178b8e8, 1);
       void* tmp = 0;
@@ -18348,9 +18346,9 @@ void Big::Update()
       }
       if (tmp) ((void(__thiscall*)(void*))Vt(tmp)[1])(tmp);
     }
-    out[6] = mKeyWords[0];
-    out[7] = mKeyWords[1];
-    out[8] = mKeyWords[2];
+    out[6] = mCursorPosition.x;
+    out[7] = mCursorPosition.y;
+    out[8] = mCursorPosition.z;
   }
   mState = 0;
   void* r = mpOverlayA;
@@ -18506,12 +18504,12 @@ void Big::Update2(int arg)
             if (r) { mpOverlayA = 0; ((void(__thiscall*)(void*))Vt(r)[1])(r); }
           }
           uint32_t* o = (uint32_t*)FUN_00ef19f0();
-          o[0] = mViewPosition[0];
-          o[1] = mViewPosition[1];
-          o[2] = mViewPosition[2];
-          o[6] = mKeyWords[0];
-          o[7] = mKeyWords[1];
-          o[8] = mKeyWords[2];
+          o[0] = mStartPosition.x;
+          o[1] = mStartPosition.y;
+          o[2] = mStartPosition.z;
+          o[6] = mCursorPosition.x;
+          o[7] = mCursorPosition.y;
+          o[8] = mCursorPosition.z;
           FUN_00b3d410_s00df_b5b0()->sub_e3e350(1, (void*)0x1654c10, 1);
           return;
         }
