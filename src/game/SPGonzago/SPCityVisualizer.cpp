@@ -182,15 +182,21 @@ struct CSys {
     void* mpA0;      // +0xa0
     byte FUN_00acd6c0(int msg, int* p);
 };
+struct CreatureRecord {
+    char mReserved00[0x64];
+    byte  mbActive;                  // +0x64
+    char  mReserved65[0x88 - 0x65];
+    uint32 mFlags;                   // +0x88
+    char  mReserved8c[0x17c - 0x8c];
+    void* mpAttachment;              // +0x17c
+};
+struct CreatureSlot {
+    CreatureRecord* mpCreature;      // +0x00
+    char mReserved04[0x30 - 0x04];
+};
 struct CCreature {
-    char pad0[0x64];
-    byte  mb64;        // +0x64
-    char  pad65[0x88 - 0x65];
-    uint32 mFlags88;   // +0x88
-    char pad8c[0x118 - 0x8c];
-    int*  mpVec118;    // +0x118
-    char pad11c[0x17c - 0x11c];
-    int*  mp17c;       // +0x17c
+    char mReserved00[0x118];
+    CreatureSlot* mpSlots;           // +0x118
     void FUN_00acd790();
 };
 struct CPlanet {
@@ -2574,39 +2580,34 @@ void CCreature::FUN_00acd790()
     int mode = (int)SP_GetCurrentGameMode();
     if (mode == (int)0x1654c04) count = 5;
     else if (count < 1) return;
-    int* vec = (int*)((char*)this + 0x118);
     FUN_00acc9b0(count);
-    int k = 0;
     for (int i = 0; i < count; ++i) {
         int base = *(int*)((char*)tree + 0xd0);
         int* mgr = (int*)FUN_00b33f40();
-        int* v = vec;
-        int off = k * 4;
         int obj = (*(int (__thiscall*)(void*, int, int, void*, void*, int))((char*)*mgr + 0x30))(
                       mgr, base + i * 0xc, 4, &DAT_0167a390, (void*)0x1565d20, 1);
-        int old = *(int*)(*v + off);
-        if (obj != old) {
+        CreatureRecord* old = mpSlots[i].mpCreature;
+        if ((CreatureRecord*)obj != old) {
             if (obj) FUN_00a02c30((void*)obj);
-            *(int*)(*v + off) = obj;
-            if (old) SP_cAnimatingCreature_Release((void*)old);
+            mpSlots[i].mpCreature = (CreatureRecord*)obj;
+            if (old) SP_cAnimatingCreature_Release(old);
         }
-        if (*(int*)(*v + off) == 0) {
+        if (mpSlots[i].mpCreature == 0) {
             int sp = (int)FUN_00c70c10(planet);
             mgr = (int*)FUN_00b33f40();
             int obj2 = (*(int (__thiscall*)(void*, int, int, void*, void*, int))((char*)*mgr + 0x30))(
                            mgr, sp + 0x504, 4, &DAT_0167a390, (void*)0x1565d20, 1);
-            old = *(int*)(*v + off);
-            if (obj2 != old) {
+            old = mpSlots[i].mpCreature;
+            if ((CreatureRecord*)obj2 != old) {
                 if (obj2) FUN_00a02c30((void*)obj2);
-                *(int*)(*v + off) = obj2;
-                if (old) SP_cAnimatingCreature_Release((void*)old);
+                mpSlots[i].mpCreature = (CreatureRecord*)obj2;
+                if (old) SP_cAnimatingCreature_Release(old);
             }
         }
-        int rec = *(int*)(*v + off);
-        *(uint32*)(rec + 0x88) &= ~1;
-        *(byte*)(rec + 0x64) = 0;
-        if (*(int*)(rec + 0x17c)) FUN_009cb4f0(*(void**)(rec + 0x17c));
-        k += 0xc;
+        CreatureRecord* rec = mpSlots[i].mpCreature;
+        rec->mFlags &= ~1;
+        rec->mbActive = 0;
+        if (rec->mpAttachment) FUN_009cb4f0(rec->mpAttachment);
     }
 }
 
