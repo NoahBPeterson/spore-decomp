@@ -403,7 +403,7 @@ struct Host {
   char pad08[0x04];
   cSPUILayout_s00f1_2340* mLayout;          // +0x0c
   cSPPalette* mPalette;          // +0x10
-  char* mItemHost;               // +0x14
+  Sub900* mItemHost;             // +0x14 (item host; its window reference sits at +0x10)
   cSPPaletteCategoryUI* mCatUI;  // +0x18
   SubUI* mSel;                   // +0x1c
   SubUI2* mSub;                  // +0x20
@@ -1880,7 +1880,7 @@ namespace UI {
 class cScenarioPlayProgressBar {
 public:
     uint pad00[3];                                   // +0x00
-    uint mpField0c;                                  // +0x0c
+    uint mReserved0c;                                // +0x0c (ctor stores 0; purpose not identified)
     IWinContainer_s00f1_7f70* mpWindow;                         // +0x10
     IWin_s00f1_7f70* mpBar;                                     // +0x14
     Rect4 mRect;                                     // +0x18 (left, top, right, bottom)
@@ -1941,16 +1941,24 @@ struct ScenarioGoal
     uint8_t pad35[0x1ac - 0x35];                     // +0x35
 };
 struct Vector3 { float x, y, z; };
-// The counters Reset() clears (+0x0c .. +0x53).
+// The counters Reset() clears (+0x0c .. +0x53). Only the four counters the callers use are named;
+// the other slots are never read or written by the functions in this file.
 struct ScenarioStats
 {
-    int mStatsHead[3];                               // +0x0c
-    int mType11Started;                              // +0x18
-    int mStatsMid1;                                  // +0x1c
-    int mType7Done;                                  // +0x20
-    int mStatsMid2;                                  // +0x24
-    int mStartedCount;                               // +0x28
-    int mStatsTail[10];                              // +0x2c
+    union
+    {
+        int mCounters[0x12];                         // +0x0c (what Reset() zeroes, 0x48 bytes)
+        struct
+        {
+            uint8_t pad00[0x0c];                     // +0x0c (three counters, unused here)
+            int mType11Started;                      // +0x18
+            uint8_t pad10[4];                        // +0x1c (unused here)
+            int mType7Done;                          // +0x20
+            uint8_t pad18[4];                        // +0x24 (unused here)
+            int mStartedCount;                       // +0x28
+            uint8_t pad20[0x28];                     // +0x2c (ten counters, unused here)
+        };
+    };
 };
 // Retail layout of the scenario play state that the progress bar slices and the verb tray slices both work on.
 // Its records are reached through g_16c7aa4->f74 (the scenario manager).
@@ -3775,9 +3783,9 @@ void Host::FUN_00f12340()
             char visB = 0;
             if (*(int*)((char*)a + 0x24) == (int)0xa2e50993) {
                 prevDiff = *(int*)((char*)b + 0x24) != 0x4d7d9be4;
-                selA = FUN_005c6730f(*(void**)(mItemHost + 0x10));
+                selA = FUN_005c6730f((void*)mItemHost->mpWin.mpObject);
                 isSelf = (void*)a == (void*)mSub;
-                char selB = FUN_005c65f0f(*(void**)(mItemHost + 0x10));
+                char selB = FUN_005c65f0f((void*)mItemHost->mpWin.mpObject);
                 visB = (selB && !selA && mSub == 0) ? 1 : 0;
                 cSPPaletteCategory* sub = ((Cat*)cat)->GetSubCategory(i);
                 WinObj* w = ((SubRec*)(*(void**)((char*)sub + 0x1c)))->Make(0xa2e50993, 1);
@@ -3793,7 +3801,7 @@ void Host::FUN_00f12340()
                 }
             } else if (*(int*)((char*)a + 0x24) == (int)0xe03db96) {
                 prevDiff = mFlag3c;
-                selA = FUN_005c6730f(*(void**)(mItemHost + 0x10));
+                selA = FUN_005c6730f((void*)mItemHost->mpWin.mpObject);
                 isSelf = (void*)b == (void*)mSub;
                 cSPPaletteCategory* sub = ((Cat*)cat)->GetSubCategory(i);
                 int subKey = *(int*)((char*)sub + 0x28);
@@ -3824,7 +3832,7 @@ void Host::FUN_00f12340()
 // @ 0x00f12690
 void* Host::FUN_00f12690()
 {
-    Sub900* h = (Sub900*)this->mItemHost;
+    Sub900* h = this->mItemHost;
     // Only the missing-host arm creates and destroys an empty reference wrapper.
     return h ? static_cast<const WinObjRef&>(h->mpWin)
              : static_cast<const WinObjRef&>(WinObjRef());
@@ -3833,7 +3841,7 @@ void* Host::FUN_00f12690()
 // @ 0x00f126d0
 void Host::FUN_00f126d0()
 {
-    Sub900* h = (Sub900*)this->mItemHost;
+    Sub900* h = this->mItemHost;
     ((Sub900b*)h->mpWin.mpObject)->Set(1);
     FUN_00f12340();
 }
@@ -3865,7 +3873,7 @@ void Host::FUN_00f12700(void* parent)
     SPUI_SetWindowAreaToParent(w);
     int* i4 = *(int**)((char*)(*(int*)((char*)(*(int*)0x16c7aa4) + 0x74)) + 0x10);
     mPalette = (cSPPalette*)*(void**)((char*)i4 + 8);
-    mItemHost = (char*)*(void**)((char*)i4 + 0xc);
+    mItemHost = (Sub900*)*(void**)((char*)i4 + 0xc);
     void* cat = *(void**)((char*)i4 + 0x10);
     mCatUI = (cSPPaletteCategoryUI*)cat;
     if (mPalette) {
@@ -6103,7 +6111,7 @@ cScenarioPlayProgressBar::cScenarioPlayProgressBar()
     int* i = (int*)this;
     i[1] = 0x13eb394;
     i[2] = 0x13ec458;
-    mpField0c = 0;
+    mReserved0c = 0;
     i[0] = 0x148c180;
     i[1] = 0x148c178;
     i[2] = 0x148c168;
@@ -6190,7 +6198,7 @@ void cScenarioPlayProgressBar_s00f1_8eb0::Reset()
     int cleared[0x12];
     for (int k = 0; k < 0x12; ++k)
         cleared[k] = 0;
-    int* dst = mStats.mStatsHead;
+    int* dst = mStats.mCounters;
     for (int k = 0; k < 0x12; ++k)
         dst[k] = cleared[k];
     mState = 2;
@@ -8992,6 +9000,8 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
                             void* p = (void*)((int*)vec.begin)[j];
                             int key = *(int*)((char*)p + 0x24);
                             void* out;
+                            // Unresolved: ScenarioGoal+0x08 is an ordered set (its end sentinel is at +0x0c) whose real
+                            // type is not identified yet, so it is still reached through the stand-in by offset.
                             void* it = ((cScenarioPlayProgressBar_s00f1_ef90*)((char*)rec + 8))->FUN_00e5c780(&out, &key);
                             if (*(void**)it == (void*)((char*)rec + 0xc))
                             {
