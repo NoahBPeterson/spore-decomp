@@ -1641,12 +1641,15 @@ struct FixedPoolBase {
     void Init(void* buf, unsigned size, unsigned elem, int a, int b);  // 0x921260
 };
 struct PoolDesc {
+    // Only Init (FixedPoolBase::Init, 0x921260) and the pass-through to FUN_00b745f0 touch this descriptor, so
+    // which fields retail reads is unverified: mpHead, mpBegin, mpEnd and mnNodeSize are written by the caller,
+    // mField04 (was "pad") and mField14 (was "alloc") are only passed through. Names are neutral for those two.
     void* mpHead;
-    int   mpNext;
+    int   mField04;
     void* mpBegin;
     void* mpEnd;
     int   mnNodeSize;
-    void* mpBucketBuffer;
+    void* mField14;
 };
 struct PoolBase {
     int SizeFor(int n);                                // 0x9213c0
@@ -1679,15 +1682,15 @@ struct ObstacleMapNode {
 // The fixed hash multimap embedded twice in cObstacleManager (mObstacleMap, mRemovedObstacleMap); size 0x205c.
 // (dev: eastl::fixed_hash_multimap<unsigned __int64, AutoRefCount<Obstacle>, 256, 257, ...>)
 struct ObstacleMultimap {
-    int                   mPad00;                      // +0x00 hash/equal functor storage, never touched
+    int                   mPad00;                      // +0x00 retail has the unused (empty) hash/equal functor storage here; nothing reads it
     ObstacleMapNode**     mpBucketArray;               // +0x04
     unsigned              mnBucketCount;               // +0x08
     int                   mnElementCount;              // +0x0c
     ObstacleRehashPolicy  mRehashPolicy;               // +0x10 (10000.0f, 2.0f after Init)
     PoolDesc              mNodePool;                   // +0x1c fixed_pool_base + buffer description
-    int                   mBucketBuffer[0x102];        // +0x34 (mNodePool.mpBucketBuffer points here)
+    int                   mBucketBuffer[0x102];        // +0x34 (mNodePool.mField14 points here)
     char                  mNodeBuffer[0x1800];         // +0x43c 256 nodes of 0x18 bytes
-    char                  mPad1c3c[0x205c - 0x1c3c];   // +0x1c3c
+    char                  mPad1c3c[0x205c - 0x1c3c];   // +0x1c3c tail of the fixed_hash_multimap (unnamed fixed-storage pool remainder); retail never reads it, only sizeof matters
 
     struct InsertResult { ObstacleMapNode* node; ObstacleMapNode** bucket; };
     void*              Init(int* a, int* b);                        // 0xb794e0
@@ -1700,7 +1703,7 @@ struct ObstacleMultimap {
 };
 // 0x20-byte eastl hash_map / hash_multimap header (the footprint maps and the terrain model replacement map).
 struct ObstacleHashHeader {
-    int                  mPad00;                       // +0x00 functor storage, never touched
+    int                  mPad00;                       // +0x00 retail has the unused (empty) functor storage here; nothing reads it
     int*                 mpBucketArray;                // +0x04 (g_154df28 while empty)
     unsigned             mnBucketCount;                // +0x08
     int                  mnElementCount;               // +0x0c
@@ -1718,17 +1721,21 @@ struct ModelFootprintMap : ObstacleHashHeader {
 };
 // eastl::fixed_hash_map<Obstacle*, float, 32, 33, ...>, size 0x550 in retail
 struct ObstacleAlphaMap : ObstacleHashHeader {
+    // Retail has the unnamed fixed-storage pool here (buckets and 32 nodes); Init (0xb77780) only reaches it through
+    // the header, and nothing else reads it, so it is kept as filler to give the 0x550 size.
     char mFixedStorage[0x550 - sizeof(ObstacleHashHeader)];
     void Init(int* a, int* b);                         // 0xb77780
 };
 // spstl::sp_fixed_vector<T, N>: eastl::vector header, one word nothing reads, the padding word, the inline buffer.
+// TODO: T is int for the refcounted-pointer instantiations (AutoRefCount<SP::Obstacle>, AutoRefCount<cMWModel>)
+// because Grow, Resize and the use sites (`*end = (int)noun`) still match only with int elements; retype later.
 template <typename T, int N>
 struct SpFixedVector {
     T*       begin;                                    // +0x00
     T*       end;                                      // +0x04
     T*       cap;                                      // +0x08
     int      mAllocator;                               // +0x0c
-    int      mPad10;                                   // +0x10
+    int      mPad10;                                   // +0x10 retail has an unused functor/allocator word here; nothing reads it
     unsigned mPadding;                                 // +0x14
     T        mBuffer[N];                               // +0x18
 };
@@ -1745,9 +1752,13 @@ struct ObstacleAlphaObject {
     V3    mPos;
     float mRadius;
     char  mbPreciseOcclusion;
-    int   mField14;
+    int   mField14;                                    // +0x14 retail pads the record to 0x18; the dev PDB name is not recorded here, and nothing reads it
 };
-// SP::cObstacleManager (retail size 0x56e0).  Layout from the byte-exact/lifted users in this file and the dev PDB.
+// TODO: this is SP::cObstacleManager in retail but is declared in the global namespace here; move it into namespace SP
+// once the namespace matches. Do not call it SP::cObstacleManager until then.
+// TODO: the Query/Count/QueryNear casts to Grid_s00b7_94e0 stand in for SP::cHierGrid::QuerySphereResult (0x702760);
+// replace them with a member of SP::cHierGrid in the next pass.
+// (retail size 0x56e0).  Layout from the byte-exact/lifted users in this file and the dev PDB.
 class cObstacleManager : public EA::Messaging::IHandlerRC /* +0x0 */, public SP::cGonzagoSubsystem /* +0x4 */ {
 public:
     unsigned                    mFlags;                     // +0x20 eastl::bitset<5>
@@ -1757,7 +1768,7 @@ public:
     ObstaclePool                mObstaclePool;              // +0x40f0
     SpFixedVector<ObstacleAlphaObject, 8> mAlphaObjectManagementData; // +0x4908
     ObstacleAlphaMap            mObstaclesAlphaMap;         // +0x49e0
-    ObstacleAlphaMap            mObstaclesAlphaMapPrev;     // +0x4f30 same type, role unverified
+    ObstacleAlphaMap            mObstaclesAlphaMapAt4f30;   // +0x4f30 second ObstacleAlphaMap (only Init'ed here); role unverified, so named by offset
     float                       mAlphaObjectRadiusMultiplier;   // +0x5480
     float                       mOcclusionMinAlpha;             // +0x5484
     float                       mOcclusionAlphaConvergenceSpeed;// +0x5488
@@ -1773,7 +1784,7 @@ public:
     unsigned                    mPickObstacleTypes;         // +0x55a0
     SP::cHierGrid*              mpHierGrid;                 // +0x55a4
     ModelRefVector              mModelsAwaitingLoad;        // +0x55a8
-    ObstacleHashHeader          mTerrainModelReplacements;  // +0x56c0
+    ObstacleHashHeader          mHashHeaderAt56c0;  // +0x56c0 hash header; role unverified, so named by offset
 
     void* Construct();                                 // 0xb79740
     void  Destroy();                                   // 0xb79aa0
@@ -6442,7 +6453,7 @@ void* ObstacleMultimap::Init(int* a, int* b)
     d.mpBegin = base;
     d.mpEnd = base + 0x1800;
     d.mnNodeSize = 0x18;
-    d.mpBucketBuffer = mBucketBuffer;
+    d.mField14 = mBucketBuffer;
 
     int h = (int)FUN_00921340(0x101);
     FUN_00b745f0(h, a, (void**)&b, (void**)&b, b, (void**)&b, &d);
@@ -6519,7 +6530,7 @@ void* cObstacleManager::Construct()
     mAlphaObjectManagementData.cap = mAlphaObjectManagementData.mBuffer + 8;
 
     mObstaclesAlphaMap.Init(&one, &one);
-    mObstaclesAlphaMapPrev.Init(&one, &one);
+    mObstaclesAlphaMapAt4f30.Init(&one, &one);
 
     mAlphaObjectRadiusMultiplier = g_156b390;
     mOcclusionMinAlpha = g_156b394;
@@ -6563,12 +6574,12 @@ void* cObstacleManager::Construct()
     mModelsAwaitingLoad.begin = mModelsAwaitingLoad.mBuffer;
     mModelsAwaitingLoad.end = mModelsAwaitingLoad.mBuffer;
     mModelsAwaitingLoad.cap = mModelsAwaitingLoad.mBuffer + 64;
-    mTerrainModelReplacements.mRehashPolicy.mfMaxLoadFactor = g_1485720;
-    mTerrainModelReplacements.mRehashPolicy.mfGrowthFactor = g_1470f1c;
-    mTerrainModelReplacements.mnBucketCount = 1;
-    mTerrainModelReplacements.mpBucketArray = &g_154df28;
-    mTerrainModelReplacements.mnElementCount = 0;
-    mTerrainModelReplacements.mRehashPolicy.mnNextResize = 0;
+    mHashHeaderAt56c0.mRehashPolicy.mfMaxLoadFactor = g_1485720;
+    mHashHeaderAt56c0.mRehashPolicy.mfGrowthFactor = g_1470f1c;
+    mHashHeaderAt56c0.mnBucketCount = 1;
+    mHashHeaderAt56c0.mpBucketArray = &g_154df28;
+    mHashHeaderAt56c0.mnElementCount = 0;
+    mHashHeaderAt56c0.mRehashPolicy.mnNextResize = 0;
 
     mFlags |= 1;
 
