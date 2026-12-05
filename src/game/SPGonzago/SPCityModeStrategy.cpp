@@ -11,6 +11,7 @@ extern "C" char g_169d2c8[];
 
 #include "game/types.h"
 #include "SP/cCity.h"
+#include "Simulator/cCityDisplayStrategy.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/cCameraManager.h"
@@ -936,9 +937,6 @@ struct cCityInputStrategy {
     uint8_t mHandler[4];                   // +0x04 (input handler subobject)
     void SetMode(uint32_t mode);           // 0x00cf4c00
 };
-struct cCityDisplayStrategy {
-    void OnCityMessage(uint32_t a);        // 0x00ce8de0
-};
 struct cCivModeStrategyRaw {
     uint8_t pad0[0xe8];
     struct { uint8_t pad[0x134]; bool mbFlag; }* mpInputStrategy;   // +0xe8
@@ -963,7 +961,7 @@ class cCivModeStrategy_s00cf_d3a0 : public cGonzagoSubsystem_s00cf_d3a0, public 
     cKeyVector mOptionalBakedItems;        // +0x54
     uint32_t pad68[32];
     cCityInputStrategy* mpInputStrategy;   // +0xe8
-    cCityDisplayStrategy* mpDisplayStrategy;  // +0xec
+    Simulator::cCityDisplayStrategy* mpDisplayStrategy;  // +0xec
     uint32_t padf0[4];
     cEditorResultPtr mEditorResult;        // +0x100
     uint32_t pad104[7];
@@ -2609,9 +2607,9 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
             AchievementsController_s00cf_d3a0()->Trigger(0xd456d958, 8, 1);
             return false;
         }
-        cCityDisplayStrategy* display = mpDisplayStrategy;
+        Simulator::cCityDisplayStrategy* display = mpDisplayStrategy;
         if (display) {
-            display->OnCityMessage(msg->mParam0);
+            display->RefreshCityObject(msg->mpCity);
             return false;
         }
         break;

@@ -1,13 +1,17 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?FUN_00ce8d00@@YIXPAX000@Z  00ce8d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?SetVehicleTask@CDS@@QAEXPAUcGameData@@0@Z  00ce9460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?ResetPosses@CDS@@QAEXXZ  00ce9560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?UpdateUI@CDS@@QAEXH@Z  00ce9590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?SetReticlesVisible@CDS@@QAEXE@Z  00ce96b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?ShutdownAll@CDS@@QAEXXZ  00ce97e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?SetVehicleTask@cCityDisplayStrategy@Simulator@@QAEXPAUcGameData@@0@Z  00ce9460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?ResetPosses@cCityDisplayStrategy@Simulator@@QAEXXZ  00ce9560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?UpdateUI@cCityDisplayStrategy@Simulator@@QAEXH@Z  00ce9590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?SetReticlesVisible@cCityDisplayStrategy@Simulator@@QAEXE@Z  00ce96b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?ShutdownAll@cCityDisplayStrategy@Simulator@@QAEXXZ  00ce97e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?FUN_00cea030@@YIPAXPAX0PAPAX@Z  00cea030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?Init@CDS_s00ce_a090@@QAEXXZ  00cea090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?RemoveVehicle@CDS_s00ce_a090@@QAEPAXPAX0@Z  00ceaac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?Init@cCityDisplayStrategy@Simulator@@QAEXXZ  00cea090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?RemoveVehicle@VehiclePosseMap@Simulator@@QAEPAXPAXPAU?$rbtree_node@U?$pair@QAVcVehicle@SP@@PAVIUnknown32@COM@EA@@@eastl@@@eastl@@@Z  00ceaac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?push_back@ElemVector@@QAEPAUElem@@XZ  00ceb350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?DoInsertValue@FixedVec_00ceaf70@@QAEXPAUElem_00ceaf70@@ABU2@@Z  00ceaf70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?Update2@CDS_s00ce_a090@@QAEXPAX@Z  00cea6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?PlayModeEffect@cCityDisplayStrategy@Simulator@@QAEXPAX@Z  00cea6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?DestroyEffect@cSelectionEffectStreamer@Simulator@@QAEXXZ  00ce8d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?FindGlobalCivUIWindow@cCityDisplayStrategy@Simulator@@QAEPAXXZ  00ce8db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?SetVisibility@cCityDisplayStrategy@Simulator@@QAEXE@Z  00ce8ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?AddNounToMinimap@cCityDisplayStrategy@Simulator@@QAEXPAX@Z  00ce90a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
