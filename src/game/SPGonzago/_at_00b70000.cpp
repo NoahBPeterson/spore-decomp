@@ -9,6 +9,8 @@ extern "C" char g_13ebb38[];
 #include "SP/cGameNounManager.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cGonzagoSubsystem.h"
+#include "EA/Messaging/IHandlerRC.h"
+#include "EA/Messaging/AutoHandler.h"
 #include "SP/cHierGrid.h"
 #include "SP/cIGonzagoSubsystem.h"
 #include "EA/Variant.h"
@@ -1639,18 +1641,25 @@ struct FixedPoolBase {
     void Init(void* buf, unsigned size, unsigned elem, int a, int b);  // 0x921260
 };
 struct PoolDesc {
-    void* head;
-    int   pad;
-    void* begin;
-    void* end;
-    int   elem;
-    void* alloc;
+    // Only Init (FixedPoolBase::Init, 0x921260) and the pass-through to FUN_00b745f0 touch this descriptor, so
+    // which fields retail reads is unverified: mpHead, mpBegin, mpEnd and mnNodeSize are written by the caller,
+    // mField04 (was "pad") and mField14 (was "alloc") are only passed through. Names are neutral for those two.
+    void* mpHead;
+    int   mField04;
+    void* mpBegin;
+    void* mpEnd;
+    int   mnNodeSize;
+    void* mField14;
 };
 struct PoolBase {
     int SizeFor(int n);                                // 0x9213c0
 };
-struct BucketAlloc {
-    void Find(void* out, int a, int b, int c);         // 0x921440
+// eastl::prime_rehash_policy
+struct ObstacleRehashPolicy {
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    unsigned mnNextResize;
+    void GetRehashRequired(void* out, int bucketCount, int elementCount, int insertCount);  // 0x921440
 };
 struct FindRes {
     char found;
@@ -1658,9 +1667,6 @@ struct FindRes {
     int  value;
 };
 struct F2 { float a, b; F2() {} F2(float x, float y) { a = x; b = y; } };
-struct Gonzago {
-    void Ctor();                                       // 0xb5b960
-};
 struct Sub;
 struct Sim_s00b7_94e0 {
     void Teardown();                                   // 0xb781d0
@@ -1668,21 +1674,125 @@ struct Sim_s00b7_94e0 {
 struct Sub {
     void Detach();                                     // 0xb79a60
 };
-struct ObMgr {
+// Node of ObstacleMultimap: retail copies a whole 0xc70-byte object (NewNode, 0xb78020) and chains it at +0xc70.
+struct ObstacleMapNode {
+    char             mValue[0xc70];
+    ObstacleMapNode* mpNext;                           // +0xc70
+};
+// The fixed hash multimap embedded twice in cObstacleManager (mObstacleMap, mRemovedObstacleMap); size 0x205c.
+// (dev: eastl::fixed_hash_multimap<unsigned __int64, AutoRefCount<Obstacle>, 256, 257, ...>)
+struct ObstacleMultimap {
+    int                   mPad00;                      // +0x00 retail has the unused (empty) hash/equal functor storage here; nothing reads it
+    ObstacleMapNode**     mpBucketArray;               // +0x04
+    unsigned              mnBucketCount;               // +0x08
+    int                   mnElementCount;              // +0x0c
+    ObstacleRehashPolicy  mRehashPolicy;               // +0x10 (10000.0f, 2.0f after Init)
+    PoolDesc              mNodePool;                   // +0x1c fixed_pool_base + buffer description
+    int                   mBucketBuffer[0x102];        // +0x34 (mNodePool.mField14 points here)
+    char                  mNodeBuffer[0x1800];         // +0x43c 256 nodes of 0x18 bytes
+    char                  mPad1c3c[0x205c - 0x1c3c];   // +0x1c3c tail of the fixed_hash_multimap (unnamed fixed-storage pool remainder); retail never reads it, only sizeof matters
+
+    struct InsertResult { ObstacleMapNode* node; ObstacleMapNode** bucket; };
+    void*              Init(int* a, int* b);                        // 0xb794e0
+    InsertResult       Insert(int* key, int unused);                // 0xb795c0 (returned by value)
+    ObstacleMapNode*   FindNode(ObstacleMapNode* bucket, int* key, unsigned h); // 0xb72f10
+    void               FreeTable(ObstacleMapNode** buckets, unsigned n);        // 0xb759b0
+    void*              NewNode(int* key);                           // 0xb78020
+    void               FreeNode(int node);                          // 0xb72e50
+    void               DoFreeNodes(int n);                          // 0xc76610
+};
+// 0x20-byte eastl hash_map / hash_multimap header (the footprint maps and the terrain model replacement map).
+struct ObstacleHashHeader {
+    int                  mPad00;                       // +0x00 retail has the unused (empty) functor storage here; nothing reads it
+    int*                 mpBucketArray;                // +0x04 (g_154df28 while empty)
+    unsigned             mnBucketCount;                // +0x08
+    int                  mnElementCount;               // +0x0c
+    ObstacleRehashPolicy mRehashPolicy;                // +0x10
+    int                  mAllocator;                   // +0x1c
+};
+// eastl::hash_multimap<ResourceMan::Key, cProjectedFootprint, ...>
+struct ObstacleModelFootprintMap : ObstacleHashHeader {
+    void FreeNodes(int* buckets, unsigned n);          // 0xb75b80
+};
+// eastl::hash_multimap<ResourceMan::Key, cProjectedFootprint> and eastl::hash_map<cMWModel*, cProjectedFootprint>
+// (two instantiations folded into one function)
+struct ModelFootprintMap : ObstacleHashHeader {
+    void FreeNodes(int* buckets, unsigned n);          // 0xb75bf0
+};
+// eastl::fixed_hash_map<Obstacle*, float, 32, 33, ...>, size 0x550 in retail
+struct ObstacleAlphaMap : ObstacleHashHeader {
+    // Retail has the unnamed fixed-storage pool here (buckets and 32 nodes); Init (0xb77780) only reaches it through
+    // the header, and nothing else reads it, so it is kept as filler to give the 0x550 size.
+    char mFixedStorage[0x550 - sizeof(ObstacleHashHeader)];
+    void Init(int* a, int* b);                         // 0xb77780
+};
+// spstl::sp_fixed_vector<T, N>: eastl::vector header, one word nothing reads, the padding word, the inline buffer.
+// TODO: T is int for the refcounted-pointer instantiations (AutoRefCount<SP::Obstacle>, AutoRefCount<cMWModel>)
+// because Grow, Resize and the use sites (`*end = (int)noun`) still match only with int elements; retype later.
+template <typename T, int N>
+struct SpFixedVector {
+    T*       begin;                                    // +0x00
+    T*       end;                                      // +0x04
+    T*       cap;                                      // +0x08
+    int      mAllocator;                               // +0x0c
+    int      mPad10;                                   // +0x10 retail has an unused functor/allocator word here; nothing reads it
+    unsigned mPadding;                                 // +0x14
+    T        mBuffer[N];                               // +0x18
+};
+// SpFixedVector<EA::AutoRefCount<SP::Obstacle>, 512>
+struct ObstaclePool : SpFixedVector<int, 512> {
+    void Grow(int* pos, int** value);                  // 0xaea5d0
+};
+// SpFixedVector<EA::AutoRefCount<cMWModel>, 64>
+struct ModelRefVector : SpFixedVector<int, 64> {
+    void Resize(int n);                                // 0x473270
+};
+// SP::cObstacleManager::cAlphaObjectData (retail 0x18)
+struct ObstacleAlphaObject {
+    V3    mPos;
+    float mRadius;
+    char  mbPreciseOcclusion;
+    int   mField14;                                    // +0x14 retail pads the record to 0x18; the dev PDB name is not recorded here, and nothing reads it
+};
+// TODO: this is SP::cObstacleManager in retail but is declared in the global namespace here; move it into namespace SP
+// once the namespace matches. Do not call it SP::cObstacleManager until then.
+// TODO: the Query/Count/QueryNear casts to Grid_s00b7_94e0 stand in for SP::cHierGrid::QuerySphereResult (0x702760);
+// replace them with a member of SP::cHierGrid in the next pass.
+// (retail size 0x56e0).  Layout from the byte-exact/lifted users in this file and the dev PDB.
+class cObstacleManager : public EA::Messaging::IHandlerRC /* +0x0 */, public SP::cGonzagoSubsystem /* +0x4 */ {
+public:
+    unsigned                    mFlags;                     // +0x20 eastl::bitset<5>
+    EA::Messaging::AutoHandler  mMessageRegistration;       // +0x24
+    ObstacleMultimap            mObstacleMap;               // +0x38
+    ObstacleMultimap            mRemovedObstacleMap;        // +0x2094
+    ObstaclePool                mObstaclePool;              // +0x40f0
+    SpFixedVector<ObstacleAlphaObject, 8> mAlphaObjectManagementData; // +0x4908
+    ObstacleAlphaMap            mObstaclesAlphaMap;         // +0x49e0
+    ObstacleAlphaMap            mObstaclesAlphaMapAt4f30;   // +0x4f30 second ObstacleAlphaMap (only Init'ed here); role unverified, so named by offset
+    float                       mAlphaObjectRadiusMultiplier;   // +0x5480
+    float                       mOcclusionMinAlpha;             // +0x5484
+    float                       mOcclusionAlphaConvergenceSpeed;// +0x5488
+    V3                          mOcclusionObstacleRadiusBlendFactor; // +0x548c
+    float                       mHeightPercentToCanopyAlpha;    // +0x5498
+    float                       mCanopyAlphaMultiplier;         // +0x549c
+    float                       mMaxDistToCanopyAlpha;          // +0x54a0
+    float                       mCameraAlphaRadius;             // +0x54a4
+    ObstacleModelFootprintMap   mObstacleModelFootprints;   // +0x54a8
+    ModelFootprintMap           mGameModelFootprints;       // +0x54c8
+    ModelFootprintMap           mTerrainModelFootprints;    // +0x54e8
+    SpFixedVector<int, 32>      mPickableObstacles;         // +0x5508
+    unsigned                    mPickObstacleTypes;         // +0x55a0
+    SP::cHierGrid*              mpHierGrid;                 // +0x55a4
+    ModelRefVector              mModelsAwaitingLoad;        // +0x55a8
+    ObstacleHashHeader          mHashHeaderAt56c0;  // +0x56c0 hash header; role unverified, so named by offset
+
     void* Construct();                                 // 0xb79740
-    void* Init(int* a, int* b);                        // 0xb794e0
-    struct InsertResult { int* node; int* bucket; };
-    InsertResult Insert(int* key, int unused);          // 0xb795c0 (returned by value)
-    int*  FindNode(int* bucket, int* key, unsigned h); // 0xb72f10
     void  Destroy();                                   // 0xb79aa0
     void  Query(V3* dir, PointerVec* out, unsigned mask, float radius,
                 char flag, V3* p);                     // 0xb79c30
     int   Count(V3* dir, float radius, char filter);   // 0xb79e50
     void  QueryNear(V3* dir, float radius, unsigned mask,
                     PointerVec* out);                  // 0xb7a1d0
-    void* NewNode(int* key);                           // 0xb78020
-    void  FreeNode(int node);                          // 0xb72e50
-    void  DoFreeNodes(int n);                          // 0xc76610
 };
 typedef void (__thiscall *FnV)(void* self);
 typedef void (__thiscall *FnV2)(void* self, int a, int b);
@@ -1700,16 +1810,8 @@ void* __stdcall NounManager(unsigned key);                                // 0xb
 void* __fastcall CreateNoun(void* self);                                  // 0xb20c60
 void __cdecl CopyPtrs(void* first, void* last, void* dst);                // 0x5f4e10
 float __cdecl QuatDist(V3* a, V3* b, V3* c);                              // 0x698b30
-void __fastcall FUN_00b74130(ObMgr* self);                                // 0xb74130
-void __fastcall FUN_00b76160(ObMgr* self);                                // 0xb76160
-struct HashtableOps {
-    void FreeTable(int* buckets, unsigned n);                              // 0xb759b0
-    void Free70(int* buckets, unsigned n);                                 // 0xb75b80
-    void Free68(int* buckets, unsigned n);                                 // 0xb75bf0
-};
-struct PoolCtor2 {
-    void Init(int* a, int* b);                                             // 0xb77780
-};
+void __fastcall FUN_00b74130(cObstacleManager* self);                                // 0xb74130
+void __fastcall FUN_00b76160(cObstacleManager* self);                                // 0xb76160
 #define OB_COUNT_TEST(q)                                                      \
     {                                                                         \
         int o_ = (q);                                                         \
@@ -6341,152 +6443,151 @@ bool BuildFootprint(cFootprint* footprint, cModel* model, cModelWorld* world, bo
 }
 
 // @ 0x00b794e0
-void* ObMgr::Init(int* a, int* b)
+void* ObstacleMultimap::Init(int* a, int* b)
 {
     PoolDesc d;
-    char* base = (char*)this + 0x43c;
+    char* base = mNodeBuffer;
 
-    d.head = 0;
+    d.mpHead = 0;
     ((FixedPoolBase*)&d)->Init(base, 0x1800, 0x18, 8, 0);
-    d.begin = base;
-    d.end = base + 0x1800;
-    d.elem = 0x18;
-    d.alloc = (char*)this + 0x34;
+    d.mpBegin = base;
+    d.mpEnd = base + 0x1800;
+    d.mnNodeSize = 0x18;
+    d.mField14 = mBucketBuffer;
 
     int h = (int)FUN_00921340(0x101);
     FUN_00b745f0(h, a, (void**)&b, (void**)&b, b, (void**)&b, &d);
 
-    *(F2*)((char*)this + 0x10) = F2(10000.0f, 2.0f);
-    *(int*)((char*)this + 0x18) = 0;
+    mRehashPolicy.mfMaxLoadFactor = 10000.0f;
+    mRehashPolicy.mfGrowthFactor = 2.0f;
+    mRehashPolicy.mnNextResize = 0;
 
-    unsigned n = (unsigned)((PoolBase*)&d)->SizeFor(*(int*)((char*)this + 0xc));
-    if (n > *(unsigned*)((char*)this + 8))
+    unsigned n = (unsigned)((PoolBase*)&d)->SizeFor(mnElementCount);
+    if (n > mnBucketCount)
         DoFreeNodes((int)n);
     return this;
 }
 
 // @ 0x00b795c0
-ObMgr::InsertResult ObMgr::Insert(int* key, int unused)
+ObstacleMultimap::InsertResult ObstacleMultimap::Insert(int* key, int unused)
 {
     FindRes fr;
-    ((BucketAlloc*)((char*)this + 0x10))->Find(&fr, *(int*)((char*)this + 8),
-                                               *(int*)((char*)this + 0xc), 1);
+    mRehashPolicy.GetRehashRequired(&fr, mnBucketCount, mnElementCount, 1);
     if (fr.found)
         FreeNode(fr.value);
 
     unsigned h = (unsigned)(key[2] ^ key[0]);
-    unsigned idx = h % (unsigned)*(int*)((char*)this + 8);
-    int* node = (int*)NewNode(key);
-    idx *= 4;
-    int bucket = *(int*)(*(int*)((char*)this + 4) + idx);
-    int* e = FindNode((int*)bucket, key, h);
+    unsigned idx = h % mnBucketCount;
+    ObstacleMapNode* node = (ObstacleMapNode*)NewNode(key);
+    ObstacleMapNode* bucket = mpBucketArray[idx];
+    ObstacleMapNode* e = FindNode(bucket, key, h);
 
     if (e == 0) {
-        *(int*)((char*)node + 0xc70) = bucket;
-        *(int*)(*(int*)((char*)this + 4) + idx) = (int)node;
+        node->mpNext = bucket;
+        mpBucketArray[idx] = node;
     } else {
-        *(int*)((char*)node + 0xc70) = *(int*)((char*)e + 0xc70);
-        *(int*)((char*)e + 0xc70) = (int)node;
+        node->mpNext = e->mpNext;
+        e->mpNext = node;
     }
 
-    ++*(int*)((char*)this + 0xc);
+    ++mnElementCount;
     InsertResult r;
     r.node = node;
-    r.bucket = (int*)(*(int*)((char*)this + 4) + idx);
+    r.bucket = &mpBucketArray[idx];
     (void)unused;
     return r;
 }
 
 // @ 0x00b79740
-void* ObMgr::Construct()
+void* cObstacleManager::Construct()
 {
     int one;
 
     *(void**)this = (void*)0x13eb384;
-    ((Gonzago*)((char*)this + 4))->Ctor();
+    new (static_cast<SP::cGonzagoSubsystem*>(this)) SP::cGonzagoSubsystem();
     *(void**)((char*)this + 4) = (void*)0x14650e8;
     *(void**)this = (void*)0x14650cc;
     *(void**)((char*)this + 8) = (void*)0x14650c8;
 
-    *(int*)((char*)this + 0x20) = 0;
-    *(int*)((char*)this + 0x24) = 0;
-    *(int*)((char*)this + 0x28) = 0;
-    *(int*)((char*)this + 0x2c) = 0;
-    *(int*)((char*)this + 0x30) = 0;
-    *(int*)((char*)this + 0x34) = 0;
+    mFlags = 0;
+    mMessageRegistration.mpServer = 0;
+    mMessageRegistration.mpHandler = 0;
+    mMessageRegistration.mpIdArray = 0;
+    mMessageRegistration.mnIdArrayCount = 0;
+    mMessageRegistration.mnPriority = 0;
 
-    ((ObMgr*)((char*)this + 0x38))->Init(&one, &one);
-    ((ObMgr*)((char*)this + 0x2094))->Init(&one, &one);
+    mObstacleMap.Init(&one, &one);
+    mRemovedObstacleMap.Init(&one, &one);
 
-    *(void**)((char*)this + 0x40f0) = (char*)this + 0x4108;
-    *(void**)((char*)this + 0x40f4) = (char*)this + 0x4108;
-    *(void**)((char*)this + 0x40f8) = (char*)this + 0x4908;
-    *(int*)((char*)this + 0x4104) = 0;
+    mObstaclePool.begin = mObstaclePool.mBuffer;
+    mObstaclePool.end = mObstaclePool.mBuffer;
+    mObstaclePool.cap = mObstaclePool.mBuffer + 512;
+    mObstaclePool.mPadding = 0;
 
-    *(void**)((char*)this + 0x4908) = (char*)this + 0x4920;
-    *(void**)((char*)this + 0x490c) = (char*)this + 0x4920;
-    *(int*)((char*)this + 0x491c) = 0;
-    *(void**)((char*)this + 0x4910) = (char*)this + 0x49e0;
+    mAlphaObjectManagementData.begin = mAlphaObjectManagementData.mBuffer;
+    mAlphaObjectManagementData.end = mAlphaObjectManagementData.mBuffer;
+    mAlphaObjectManagementData.mPadding = 0;
+    mAlphaObjectManagementData.cap = mAlphaObjectManagementData.mBuffer + 8;
 
-    ((PoolCtor2*)((char*)this + 0x49e0))->Init(&one, &one);
-    ((PoolCtor2*)((char*)this + 0x4f30))->Init(&one, &one);
+    mObstaclesAlphaMap.Init(&one, &one);
+    mObstaclesAlphaMapAt4f30.Init(&one, &one);
 
-    *(float*)((char*)this + 0x5480) = g_156b390;
-    *(float*)((char*)this + 0x5484) = g_156b394;
-    *(float*)((char*)this + 0x5488) = g_156b398;
-    *(float*)((char*)this + 0x548c) = g_16880d4;
-    *(float*)((char*)this + 0x5490) = g_16880d8;
-    *(float*)((char*)this + 0x5494) = g_16880dc;
-    *(float*)((char*)this + 0x5498) = g_156b39c;
-    *(float*)((char*)this + 0x549c) = g_156b3a0;
-    *(float*)((char*)this + 0x54a0) = g_156b3a4;
-    *(float*)((char*)this + 0x54a4) = g_156b3a8;
+    mAlphaObjectRadiusMultiplier = g_156b390;
+    mOcclusionMinAlpha = g_156b394;
+    mOcclusionAlphaConvergenceSpeed = g_156b398;
+    mOcclusionObstacleRadiusBlendFactor.x = g_16880d4;
+    mOcclusionObstacleRadiusBlendFactor.y = g_16880d8;
+    mOcclusionObstacleRadiusBlendFactor.z = g_16880dc;
+    mHeightPercentToCanopyAlpha = g_156b39c;
+    mCanopyAlphaMultiplier = g_156b3a0;
+    mMaxDistToCanopyAlpha = g_156b3a4;
+    mCameraAlphaRadius = g_156b3a8;
 
-    *(float*)((char*)this + 0x54b8) = g_1485720;
-    *(float*)((char*)this + 0x54bc) = g_1470f1c;
-    *(int*)((char*)this + 0x54b0) = 1;
-    *(int*)((char*)this + 0x54ac) = (int)&g_154df28;
-    *(int*)((char*)this + 0x54b4) = 0;
-    *(int*)((char*)this + 0x54c0) = 0;
+    mObstacleModelFootprints.mRehashPolicy.mfMaxLoadFactor = g_1485720;
+    mObstacleModelFootprints.mRehashPolicy.mfGrowthFactor = g_1470f1c;
+    mObstacleModelFootprints.mnBucketCount = 1;
+    mObstacleModelFootprints.mpBucketArray = &g_154df28;
+    mObstacleModelFootprints.mnElementCount = 0;
+    mObstacleModelFootprints.mRehashPolicy.mnNextResize = 0;
 
-    *(float*)((char*)this + 0x54d8) = g_1485720;
-    *(float*)((char*)this + 0x54dc) = g_1470f1c;
-    *(int*)((char*)this + 0x54d0) = 1;
-    *(int*)((char*)this + 0x54cc) = (int)&g_154df28;
-    *(int*)((char*)this + 0x54d4) = 0;
-    *(int*)((char*)this + 0x54e0) = 0;
+    mGameModelFootprints.mRehashPolicy.mfMaxLoadFactor = g_1485720;
+    mGameModelFootprints.mRehashPolicy.mfGrowthFactor = g_1470f1c;
+    mGameModelFootprints.mnBucketCount = 1;
+    mGameModelFootprints.mpBucketArray = &g_154df28;
+    mGameModelFootprints.mnElementCount = 0;
+    mGameModelFootprints.mRehashPolicy.mnNextResize = 0;
 
-    *(float*)((char*)this + 0x54f8) = g_1485720;
-    *(float*)((char*)this + 0x54fc) = g_1470f1c;
-    *(int*)((char*)this + 0x54f0) = 1;
-    *(int*)((char*)this + 0x54ec) = (int)&g_154df28;
-    *(int*)((char*)this + 0x54f4) = 0;
-    *(int*)((char*)this + 0x5500) = 0;
+    mTerrainModelFootprints.mRehashPolicy.mfMaxLoadFactor = g_1485720;
+    mTerrainModelFootprints.mRehashPolicy.mfGrowthFactor = g_1470f1c;
+    mTerrainModelFootprints.mnBucketCount = 1;
+    mTerrainModelFootprints.mpBucketArray = &g_154df28;
+    mTerrainModelFootprints.mnElementCount = 0;
+    mTerrainModelFootprints.mRehashPolicy.mnNextResize = 0;
 
-    *(int*)((char*)this + 0x551c) = 0;
-    *(void**)((char*)this + 0x5508) = (char*)this + 0x5520;
-    *(void**)((char*)this + 0x550c) = (char*)this + 0x5520;
-    *(void**)((char*)this + 0x5510) = (char*)this + 0x55a0;
-    *(int*)((char*)this + 0x55a0) = 0;
+    mPickableObstacles.mPadding = 0;
+    mPickableObstacles.begin = mPickableObstacles.mBuffer;
+    mPickableObstacles.end = mPickableObstacles.mBuffer;
+    mPickableObstacles.cap = mPickableObstacles.mBuffer + 32;
+    mPickObstacleTypes = 0;
 
-    *(int*)((char*)this + 0x55bc) = 0;
-    *(void**)((char*)this + 0x55a8) = (char*)this + 0x55c0;
-    *(void**)((char*)this + 0x55ac) = (char*)this + 0x55c0;
-    *(void**)((char*)this + 0x55b0) = (char*)this + 0x56c0;
-    *(float*)((char*)this + 0x56d0) = g_1485720;
-    *(float*)((char*)this + 0x56d4) = g_1470f1c;
-    *(int*)((char*)this + 0x56c8) = 1;
-    *(int*)((char*)this + 0x56c4) = (int)&g_154df28;
-    *(int*)((char*)this + 0x56cc) = 0;
-    *(int*)((char*)this + 0x56d8) = 0;
+    mModelsAwaitingLoad.mPadding = 0;
+    mModelsAwaitingLoad.begin = mModelsAwaitingLoad.mBuffer;
+    mModelsAwaitingLoad.end = mModelsAwaitingLoad.mBuffer;
+    mModelsAwaitingLoad.cap = mModelsAwaitingLoad.mBuffer + 64;
+    mHashHeaderAt56c0.mRehashPolicy.mfMaxLoadFactor = g_1485720;
+    mHashHeaderAt56c0.mRehashPolicy.mfGrowthFactor = g_1470f1c;
+    mHashHeaderAt56c0.mnBucketCount = 1;
+    mHashHeaderAt56c0.mpBucketArray = &g_154df28;
+    mHashHeaderAt56c0.mnElementCount = 0;
+    mHashHeaderAt56c0.mRehashPolicy.mnNextResize = 0;
 
-    *(int*)((char*)this + 0x20) |= 1;
+    mFlags |= 1;
 
     void* p = EAAllocate(0x84, "Simulator/cObstacleManager", 0, 0, 0, 0);
     if (p != 0)
-        *(void**)((char*)this + 0x55a4) = ((Grid_s00b7_94e0*)p)->Construct();
+        mpHierGrid = new (p) SP::cHierGrid();
     else
-        *(void**)((char*)this + 0x55a4) = 0;
+        mpHierGrid = 0;
     return this;
 }
 
@@ -6503,31 +6604,31 @@ void Sub::Detach()
 }
 
 // @ 0x00b79aa0
-void ObMgr::Destroy()
+void cObstacleManager::Destroy()
 {
-    char* p = (char*)this + 0x38;
-    char* q = (char*)this + 0x2094;
+    ObstacleMultimap* p = &mObstacleMap;
+    ObstacleMultimap* q = &mRemovedObstacleMap;
 
     FUN_00b77b60(p, 0, 0);
     FUN_00b77b60(q, 0, 0);
 
-    ((HashtableOps*)p)->FreeTable(*(int**)(p + 4), *(unsigned*)(p + 8));
-    *(int*)(p + 0xc) = 0;
+    p->FreeTable(p->mpBucketArray, p->mnBucketCount);
+    p->mnElementCount = 0;
 
-    ((HashtableOps*)q)->FreeTable(*(int**)(q + 4), *(unsigned*)(q + 8));
-    *(int*)(q + 0xc) = 0;
+    q->FreeTable(q->mpBucketArray, q->mnBucketCount);
+    q->mnElementCount = 0;
 
-    char* r = (char*)this + 0x54a8;
-    ((HashtableOps*)r)->Free70(*(int**)(r + 4), *(unsigned*)(r + 8));
-    *(int*)(r + 0xc) = 0;
+    ObstacleModelFootprintMap* r = &mObstacleModelFootprints;
+    r->FreeNodes(r->mpBucketArray, r->mnBucketCount);
+    r->mnElementCount = 0;
 
-    r = (char*)this + 0x54c8;
-    ((HashtableOps*)r)->Free68(*(int**)(r + 4), *(unsigned*)(r + 8));
-    *(int*)(r + 0xc) = 0;
+    ModelFootprintMap* m = &mGameModelFootprints;
+    m->FreeNodes(m->mpBucketArray, m->mnBucketCount);
+    m->mnElementCount = 0;
 
-    r = (char*)this + 0x54e8;
-    ((HashtableOps*)r)->Free68(*(int**)(r + 4), *(unsigned*)(r + 8));
-    *(int*)(r + 0xc) = 0;
+    m = &mTerrainModelFootprints;
+    m->FreeNodes(m->mpBucketArray, m->mnBucketCount);
+    m->mnElementCount = 0;
 
     FUN_00b74130(this);
 
@@ -6537,12 +6638,12 @@ void ObMgr::Destroy()
     int* arr;
     int cnt = ((FnCount)vt[0xb0 / 4])(sub, &arr);
 
-    ((PointerVec*)((char*)this + 0x55a8))->Resize(cnt);
-    CopyPtrs(arr, (char*)arr + cnt * 4, *(void**)((char*)this + 0x55a8));
+    mModelsAwaitingLoad.Resize(cnt);
+    CopyPtrs(arr, (char*)arr + cnt * 4, mModelsAwaitingLoad.begin);
 
     FUN_00b76160(this);
 
-    int n = (*(int*)((char*)this + 0x40f4) - *(int*)((char*)this + 0x40f0)) >> 2;
+    int n = mObstaclePool.end - mObstaclePool.begin;
     while (n < g_156b3ac) {
         void* nm = NounManager(0x3ed8573);
         int* noun = (int*)CreateNoun(nm);
@@ -6554,9 +6655,9 @@ void ObMgr::Destroy()
             void** nvt = *(void***)noun;
             ((FnV)nvt[0x44 / 4])(noun);
         }
-        int* end = *(int**)((char*)this + 0x40f4);
-        if (end != *(int**)((char*)this + 0x40f8)) {
-            *(int**)((char*)this + 0x40f4) = end + 1;
+        int* end = mObstaclePool.end;
+        if (end != mObstaclePool.cap) {
+            mObstaclePool.end = end + 1;
             if (end != 0) {
                 *end = (int)noun;
                 if (noun != 0) {
@@ -6565,7 +6666,7 @@ void ObMgr::Destroy()
                 }
             }
         } else {
-            ((PointerVec*)((char*)this + 0x40f0))->Grow(end, &noun);
+            mObstaclePool.Grow(end, &noun);
         }
         if (noun != 0) {
             void** nvt = *(void***)noun;
@@ -6574,16 +6675,13 @@ void ObMgr::Destroy()
         ++n;
     }
 
-    void* self = (char*)this + 4;
-    void** svt = *(void***)self;
-    ((FnV2)svt[0x38 / 4])(self, 0, 0);
+    PostUpdateTick(0, 0);
 }
 
 // @ 0x00b79c30
-void ObMgr::Query(V3* dir, PointerVec* out, unsigned mask, float radius, char flag, V3* p7)
+void cObstacleManager::Query(V3* dir, PointerVec* out, unsigned mask, float radius, char flag, V3* p7)
 {
-    if (*(int*)(*(int*)((char*)this + 0x55a4) + 0x24) ==
-        *(int*)(*(int*)((char*)this + 0x55a4) + 0x28))
+    if (mpHierGrid->mGrids.empty())
         return;
 
     V3 pos;
@@ -6600,7 +6698,7 @@ void ObMgr::Query(V3* dir, PointerVec* out, unsigned mask, float radius, char fl
     buf.pad2 = 0;
     buf.Init(mem, 0x100, &zero);
 
-    int n = (*(Grid_s00b7_94e0**)((char*)this + 0x55a4))->QuerySphereResult(
+    int n = ((Grid_s00b7_94e0*)mpHierGrid)->QuerySphereResult(
         radius, (float*)&pos, 0x100, (void**)&buf);
     buf.Resize(n);
 
@@ -6643,12 +6741,11 @@ void ObMgr::Query(V3* dir, PointerVec* out, unsigned mask, float radius, char fl
 }
 
 // @ 0x00b79e50
-int ObMgr::Count(V3* dir, float radius, char filter)
+int cObstacleManager::Count(V3* dir, float radius, char filter)
 {
     int count = 0;
     int i = 0;
-    if (*(int*)(*(int*)((char*)this + 0x55a4) + 0x24) ==
-        *(int*)(*(int*)((char*)this + 0x55a4) + 0x28))
+    if (mpHierGrid->mGrids.empty())
         return count;
 
     V3 pos;
@@ -6665,7 +6762,7 @@ int ObMgr::Count(V3* dir, float radius, char filter)
     buf.pad2 = 0;
     buf.Init(mem, 0x100, &zero);
 
-    int n = (*(Grid_s00b7_94e0**)((char*)this + 0x55a4))->QuerySphereResult(
+    int n = ((Grid_s00b7_94e0*)mpHierGrid)->QuerySphereResult(
         radius, (float*)&pos, 0x100, (void**)&buf);
     buf.Resize(n);
 
@@ -6694,10 +6791,9 @@ int ObMgr::Count(V3* dir, float radius, char filter)
 }
 
 // @ 0x00b7a1d0
-void ObMgr::QueryNear(V3* dir, float radius, unsigned mask, PointerVec* out)
+void cObstacleManager::QueryNear(V3* dir, float radius, unsigned mask, PointerVec* out)
 {
-    if (*(int*)(*(int*)((char*)this + 0x55a4) + 0x24) ==
-        *(int*)(*(int*)((char*)this + 0x55a4) + 0x28))
+    if (mpHierGrid->mGrids.empty())
         return;
 
     V3 pos;
@@ -6714,7 +6810,7 @@ void ObMgr::QueryNear(V3* dir, float radius, unsigned mask, PointerVec* out)
     buf.pad2 = 0;
     buf.Init(mem, 0x100, &zero);
 
-    int n = (*(Grid_s00b7_94e0**)((char*)this + 0x55a4))->QuerySphereResult(
+    int n = ((Grid_s00b7_94e0*)mpHierGrid)->QuerySphereResult(
         radius, (float*)&pos, 0x100, (void**)&buf);
     buf.Resize(n);
 
