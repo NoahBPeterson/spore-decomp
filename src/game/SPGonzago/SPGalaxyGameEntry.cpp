@@ -6376,7 +6376,7 @@ struct GgeNewScenario {              // retail class of 0xdf97e0 .. 0xdfc500 (Bi
   bool     mbKeyActive;              // +0x7c selects the Key refresh in Update
   char     pad7d;
   bool     mbRefreshPending;         // +0x7e
-  bool     mbReserved7f;             // +0x7f zeroed by Init, never read
+  bool     mbUnknown7f;              // +0x7f zeroed by Init; no function reads it, so its role is unknown
   bool     mbTransition;             // +0x80 selects the stopwatch-driven path of Update2
   char     pad81[3];
   void*    mpOverlayA;               // +0x84 released by Destroy and Update
@@ -6387,7 +6387,7 @@ struct GgeNewScenario {              // retail class of 0xdf97e0 .. 0xdfc500 (Bi
   V3       mEndPosition;             // +0xb0
   char     padBc[4];
   BigSlot  mSlots[3];                // +0xc0
-  WString_s00df_b5b0 mText;          // +0x168
+  WString_s00df_b5b0 mDisplayText;       // +0x168 text shown in two windows of the layout (FUN_af80) and stored under property 0x15a44c0 (Update); Check() strips characters FUN_00f56f0 rejects
 };
 struct Big : GgeNewScenario {
   void Init();          // 0xdfb9c0
@@ -17607,7 +17607,7 @@ void UI_s00df_a5c0::FUN_a810()
 {
     ((Obj_s00df_a5c0*)g_panels)->M_de5470(1);
     cSPUILayout* lay = &mLayout;
-        for (unsigned int i = 0; i < 0x80; i += 4) {
+    for (unsigned int i = 0; i < 0x80; i += 4) {
         void* w = lay->FindWindowByID(*(unsigned int*)((char*)g_arr15a4318 + i), 1);
         if (w != 0) {
             void* cb = g_panels ? (char*)g_panels + 4 : 0;
@@ -17715,7 +17715,7 @@ void UI_s00df_a5c0::FUN_ab20(bool enable)
 {
     if (((Obj_s00df_a5c0*)*(void**)((char*)g_editor + 0x1c))->M_ec4320())
         enable = false;
-        void* w;
+    void* w;
     w = mLayout.FindWindowByID(0x733ebd5, 1);
     if (w != 0)
         ((void(__thiscall*)(void*, int, int))(*(void***)w)[0x7c / 4])(w, 1, enable);
@@ -17862,19 +17862,20 @@ void UI_s00df_a5c0::FUN_af80()
 {
     WStrX buf;
     void* q = ((Obj_s00df_a5c0*)FUN_004010a0())->M_5ecf80(&buf, 0x51aa76bb);
-    if (q != &mText)
-        ((WStrX*)(&mText))->assign(*(void**)q, *(void**)((char*)q + 4));
+    const WString_s00df_b5b0* src = (const WString_s00df_b5b0*)q;
+    if (src != &mDisplayText)
+        mDisplayText.Assign(src->begin, src->end);
     if ((2 < ((int)((char*)buf.mpCapacity - (char*)buf.mpBegin) & (int)0xfffffffe)) && buf.mpBegin != 0)
         operator_delete_(buf.mpBegin);
-        void* w = mLayout.FindWindowByID(0x5400fa5, 1);
+    void* w = mLayout.FindWindowByID(0x5400fa5, 1);
     if (w != 0) {
         void* t = ((void*(__thiscall*)(void*, int))(*(void***)w)[0xc / 4])(w, 0xcf428691);
         if (t != 0)
-            ((void(__thiscall*)(void*, void*, int))(*(void***)t)[0x60 / 4])(t, *(void**)(&mText), 0);
+            ((void(__thiscall*)(void*, void*, int))(*(void***)t)[0x60 / 4])(t, mDisplayText.begin, 0);
     }
     w = mLayout.FindWindowByID(0x7cce848, 1);
     if (w != 0)
-        ((void(__thiscall*)(void*, void*))(*(void***)w)[0x80 / 4])(w, *(void**)(&mText));
+        ((void(__thiscall*)(void*, void*))(*(void***)w)[0x80 / 4])(w, mDisplayText.begin);
     mbRefreshPending = 1;
 }
 
@@ -18188,14 +18189,6 @@ TypeD* CopyAssignD(TypeD* first, TypeD* last, TypeD* dest)
 
 extern "C" void __fastcall baseCtor(void* p);      // 0x00e00630
 
-static void ZeroWords(uint32_t* p, int n)
-{
-  for (int i = 0; i < n; ++i) p[i] = 0;
-}
-static void ZeroWords(void** p, int n)
-{
-  for (int i = 0; i < n; ++i) p[i] = 0;
-}
 
 // @ 0x00dfb9c0
 void Big::Init()
@@ -18205,10 +18198,13 @@ void Big::Init()
   mpSecondaryVtable = pVtblOld;
   mpVtable = (void*)0x147ee50;
   mpSecondaryVtable = (void*)0x147ee4c;
-  ZeroWords(&mpEntriesBegin, 3);
-  ZeroWords(&mState, 1);
-  ZeroWords(&mDelayFrames, 1);
-  ZeroWords(&mSlotCount, 2);
+  mpEntriesBegin = 0;
+  mpEntriesEnd = 0;
+  mpEntriesCap = 0;
+  mState = 0;
+  mDelayFrames = 0;
+  mSlotCount = 0;
+  mSelectedSlot = 0;
   wchar_t* pEmpty = &gEmptyA_1667bac;
   mTitle.begin = pEmpty;
   mTitle.end = pEmpty;
@@ -18216,21 +18212,26 @@ void Big::Init()
   FUN_00810000(&mLayout);
   FUN_0093a560_fn(&mStopwatch, 0, 0);
   mbRefreshPending = false;
-  mbReserved7f = false;
+  mbUnknown7f = false;
   mbTransition = false;
-  for (int i = 0; i < 14; ++i) (&mpOverlayA)[i] = 0;
+  mpOverlayA = 0;
+  mpOverlayB = 0;
+  mStartPosition.x = mStartPosition.y = mStartPosition.z = 0;
+  mDropPosition.x = mDropPosition.y = mDropPosition.z = 0;
+  mCursorPosition.x = mCursorPosition.y = mCursorPosition.z = 0;
+  mEndPosition.x = mEndPosition.y = mEndPosition.z = 0;
   BigSlot* pSlot = mSlots;
   for (int i = 2; i >= 0; --i, ++pSlot) FUN_00f257b0(pSlot);
-  mText.begin = pEmpty;
-  mText.end = pEmpty;
-  mText.cap = &gEmptyB_1667bae;
+  mDisplayText.begin = pEmpty;
+  mDisplayText.end = pEmpty;
+  mDisplayText.cap = &gEmptyB_1667bae;
 }
 
 // @ 0x00dfbac0
 void Big::Destroy()
 {
-  wchar_t* p = mText.begin;
-  if (2 < (int)(((int)mText.cap - (int)mText.begin) & 0xfffffffeU) && p) EA_Free(p);
+  wchar_t* p = mDisplayText.begin;
+  if (2 < (int)(((int)mDisplayText.cap - (int)mDisplayText.begin) & 0xfffffffeU) && p) EA_Free(p);
   void* q = mpOverlayB;
   if (q) ((void(__thiscall*)(void*))Vt(q)[1])(q);
   q = mpOverlayA;
@@ -18338,7 +18339,7 @@ void Big::Update()
       if (!FUN_005bf0e0(q, &tmp)) {
         if (tmp) { ((void(__thiscall*)(void*))Vt(tmp)[1])(tmp); tmp = 0; }
         FUN_005bf3a0(q, (void*)0x15a44c0, &tmp, 0);
-        FUN_00eebf90(tmp, &mText);
+        FUN_00eebf90(tmp, &mDisplayText);
       }
       if (FUN_006419f0(q)) {
         void* ms = FUN_0067dd20();
@@ -18526,7 +18527,7 @@ char Big::Check()
   tmp.end   = &gEmptyA_1667bac;
   tmp.cap   = &gEmptyB_1667bae;
   char res = 0;
-  WString_s00df_b5b0* src = &mText;
+  WString_s00df_b5b0* src = &mDisplayText;
   int n = (int)((char*)src->end - (char*)src->begin) >> 1;
   if (n != 0) {
     for (int i = 0; i < n; ++i) {

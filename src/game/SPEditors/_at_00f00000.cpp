@@ -864,11 +864,11 @@ struct Q2c {
     virtual void* d28();
     virtual V3*   v2c(V3* out, void* id);
 };
+struct MessageListenerBase { void* mpVtable; char pad04[0x0c]; };
 struct Str16 { void* begin; void* pad4; void* end; void* padC; };
 struct UI_s00f0_31a0 {
     void*   vtable;     // +0x00
-    uint8_t mMessageBase;       // +0x04 first byte of the embedded subobject whose address FUN_00809db0 takes
-    char    pad05[0x0f];        // +0x05 .. +0x13
+    MessageListenerBase mMessageListener;   // +0x04 secondary base: FUN_00809db0 gets `this ? this + 4 : 0` (0x10 bytes up to mpHandler)
     void*   mpHandler;          // +0x14 removed with EA_RemoveHandler
     void*   mHandlerKey[4];     // +0x18 .. +0x24 the four words EA_RemoveHandler takes with it
     int     mStep;              // +0x28
@@ -883,7 +883,7 @@ struct UI_s00f0_31a0 {
     char    pad68[0x11];
     uint8_t mbToggled;          // +0x79
     char    pad7a[0x52];
-    RefObj* mpOverlay;          // +0xcc released by f03d80
+    RefObj* mpRefObject;        // +0xcc only f03d80 touches it: notified with v0c(0), then released (role beyond that is not known)
     void**  mHandlesBegin;      // +0xd0
     void**  mHandlesEnd;        // +0xd4
     char    padD8[0x0c];
@@ -2292,26 +2292,26 @@ void __cdecl ScenarioTutorials_Teardown(char teardown)
 // @ 0x00f03d20
 void UI_s00f0_31a0::f03d20()
 {
-    FUN_00809db0(this ? (void*)&mMessageBase : 0, g_015ad45c);
+    FUN_00809db0(this ? (void*)&mMessageListener : 0, g_015ad45c);
     mStep = 2;
 }
 
 // @ 0x00f03d50
 void UI_s00f0_31a0::f03d50()
 {
-    FUN_00809db0(this ? (void*)&mMessageBase : 0, g_015ad468);
+    FUN_00809db0(this ? (void*)&mMessageListener : 0, g_015ad468);
     mStep = 4;
 }
 
 // @ 0x00f03d80
 void UI_s00f0_31a0::f03d80()
 {
-    RefObj* r = mpOverlay;
+    RefObj* r = mpRefObject;
     if (r) {
         r->v0c(0);
-        r = mpOverlay;
+        r = mpRefObject;
         if (r) {
-            mpOverlay = 0;
+            mpRefObject = 0;
             r->v4();
         }
     }
@@ -2335,7 +2335,7 @@ void UI_s00f0_31a0::f03de0()
     _ReadWriteBarrier();
     secondTarget->mState_1c = mCommitValueB;
     _ReadWriteBarrier();
-    FUN_00809db0(&mMessageBase, g_015ad450);
+    FUN_00809db0(&mMessageListener, g_015ad450);
     mStep = 1;
 }
 
