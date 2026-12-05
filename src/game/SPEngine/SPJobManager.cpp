@@ -596,15 +596,10 @@ JobWaitNode* cJobManagerExt::GetFreeWaitNode()
 }
 
 template <class T> static __forceinline T TakeZero(T& r) { T t = r; r = 0; return t; }
-struct ExtraRefHold : EA::AutoRefCount<IUnknown32> {
-    ExtraRefHold() { mpObject = 0; }
-    ~ExtraRefHold() { if (mpObject) mpObject->Release(); }
-};
-
 // @ 0x0068f7c0
 void cJobManagerExt::FreeJobUnderLock(Mutex** ppMutex, cJobData* pJob)
 {
-    ExtraRefHold hold;
+    AutoRefCount<IUnknown32> hold;
     FailJob(*pJob);
     void (*pCleanup)(void*) = (void (*)(void*))TakeZero(pJob->mpCleanupReturnValue);
     void* pReturn = TakeZero(pJob->mpReturnValue);
