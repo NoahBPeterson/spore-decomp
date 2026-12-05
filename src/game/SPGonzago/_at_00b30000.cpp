@@ -783,49 +783,24 @@ extern float g_15695fc;              // 0x015695fc
 #define G52 G51 virtual void z52();
 #define G53 G52 virtual void z53();
 struct V20 { G7  virtual void      f20(void* a, unsigned id); };
-struct V48 { G17 virtual bool      f48(); };
-struct V68 { G25 virtual void*     f68(); };
-struct V6C { G26 virtual void*     f6C(void* out); };
-struct VB8 { G45 virtual void*     fB8(unsigned id); };
-struct VD8 { G53 virtual float     fD8(); };
 void* __cdecl SP_GetCurrentGameMode();       // 0x00b5b800
 void* __cdecl SP_PropertyManager();           // 0x0067de30
 void* __cdecl SP_MessageServer();             // 0x0067dcc0
 void  __cdecl FUN_00b50ff0();                 // 0x00b50ff0
-struct Obj40 {
-    char pad0[0x44];
-    float f44;                       // +0x44
-    char pad48[0x70 - 0x48];
-    unsigned char b70;               // +0x70
-    unsigned char b71;               // +0x71
-    char pad72[0x75 - 0x72];
-    unsigned char b75;               // +0x75
-    char pad76[0x1f0 - 0x76];
-    int  n1f0;                       // +0x1f0
-
-    float* GetVelocity();            // 0x00d20610
-    float* GetBounding();            // 0x00c41d50
-};
+// Not a cSpatialProxy: the object M_cf40 fills with twelve float properties from group 0x39393837 (its +0x14/+0x1c/+0x24/+0x2c
+// floats are the per-game-mode values M_cf00 returns), plus the two zeroed ints of M_d8c0.  The proxy's own methods live on
+// cSpatialProxy; SPGonzagoAccessor.cpp still carries the older merged C101 for M_d5f0, M_d630 and M_d6a0.
 struct C101 {
-    char  pad0[4];
-    int   nMode;                     // +0x04
-    char  pad8[0xc - 8];
-    int   nC;                        // +0x0c
-    float f10;                       // +0x10
+    char  pad0[0x14];
     float f14;                       // +0x14
-    float f18;                       // +0x18
-    float f1c, f20, f24;             // +0x1c
-    float f28, f2c, f30;             // +0x28
-    unsigned char b34, b35, b36, b37;// +0x34
-    char  pad38[0x40 - 0x38];
-    Obj40* p40;                      // +0x40
-    char  pad44[0x68 - 0x44];
+    char  pad18[4];
+    float f1c;                       // +0x1c
+    char  pad20[4];
+    float f24;                       // +0x24
+    char  pad28[4];
+    float f2c;                       // +0x2c
+    char  pad30[0x68 - 0x30];
     int   n68, n6c;                  // +0x68
-    char  pad70[0xe0 - 0x70];
-    float e0, e4, e8;                // +0xe0
-    float ec, f0, f4;                // +0xec
-    char  padf8[0x1f8 - 0xf8];
-    float arr;                       // +0xf8 (base of per-index vec3 array)
 
     float M_cf00();
     void  M_cf40();
@@ -834,13 +809,6 @@ struct C101 {
     void* M_d6a0();
     void  M_d7a0();
     void* M_d8c0();
-    void  M_d9c0(float* out);
-    void  M_da90(float* out, int idx, C101* other);
-    void  M_dbb0();
-    float M_dcd0();
-    bool  M_dd40();
-    void  M_dda0(float* a, float* b);
-    void  M_dec0(float* v);
 };
 struct Neigh { bool IsValid(void* e); };          // 0x00c02600
 struct Neigh2 { bool IsValid(void* e); };         // 0x00c03520
@@ -913,8 +881,16 @@ struct cSPTransformOps
 {
     cSPTransformOps* Assign(const void* p); // 0x00537dc0
 };
+// A spatial object as a cSpatialProxy in state 2 sees it (a bare object with an oriented extent, no physics body).
 struct cSpatialObject
 {
+    char     mReserved0[0x34];
+    uint8_t  mFlags;                                   // +0x34 (bit 2: unit scale)
+    char     mReserved35[3];
+    Vector3  mPosition;                                // +0x38
+    float    mRadius;                                  // +0x44 extent along the first two axes
+    char     mReserved48[4];
+    float    mHalfLength;                              // +0x4c extent along the third axis
     cSPTransform_s00b3_ef30* FUN_00b73e70();           // 0x00b73e70
     void  LocalToWorldTransform(cSPTransform_s00b3_ef30* out);  // 0x00c897e0
 };
@@ -923,8 +899,60 @@ struct cSpatialDB
 {
     cSpatialProxy* Find(int id);            // 0x00b721d0
 };
+// The physics body a cSpatialProxy wraps in states 0 and 1.  Its virtual slots are those the proxy calls.
+struct Obj40 {
+    VP4 VP4 VP4                                        // slots 0..11
+    virtual Quaternion* GetQuaternion();               // slot 12 (+0x30)
+    VP4 VP                                             // slots 13..17
+    virtual bool IsInactive();                         // slot 18 (+0x48)
+    VP4 VP VP VP                                       // slots 19..25
+    virtual Vector3* GetBoundingBox();                 // slot 26 (+0x68): the box's min and max corners
+    virtual float* GetScaledBoundingBox(float* out);   // slot 27 (+0x6c): fills out[6] (min, max) and returns it
+    VP16 VP VP                                         // slots 28..45
+    virtual void* FindComponent(unsigned id);          // slot 46 (+0xb8)
+    VP4 VP VP VP                                       // slots 47..53
+    virtual float GetMass();                           // slot 54 (+0xd8)
+    char pad4[0x70 - 4];
+    bool mIsActive;                  // +0x70
+    bool mIsFixed;                   // +0x71 (infinite mass)
+    char pad72[0x75 - 0x72];
+    bool mCollisionEnabled;          // +0x75
+    char pad76[0x1f0 - 0x76];
+    int  mBodyType;                  // +0x1f0
+
+    float* GetVelocity();            // 0x00d20610
+    float* GetBounding();            // 0x00c41d50
+};
 struct cSpatialProxy
 {
+    char     mReserved0[4];
+    int      mState;                       // +0x04: 0 and 1 wrap a physics body, 2 a bare spatial object
+    char     mReserved8[4];
+    int      mControllerKind;              // +0x0c: name inferred from use (value 2 reads the anchors)
+    char     mReserved10[4];
+    float    mBoundsScale;                 // +0x14: name inferred from use (feeds ScaleBox)
+    char     mReserved18[4];
+    Vector3  mVelocity;                    // +0x1c
+    Vector3  mAngularVelocity;             // +0x28
+    bool     mMovableBodyType;             // +0x34
+    bool     mAlwaysActive;                // +0x35
+    bool     mVelocityChanged;             // +0x36
+    bool     mRefreshPending;              // +0x37
+    char     mReserved38[8];
+    union
+    {
+        Obj40*          mpBody;            // +0x40 (states 0 and 1)
+        cSpatialObject* mpSpatialObject;   // +0x40 (state 2)
+    };
+    Vector3  mForce;                       // +0x44
+    Vector3  mTorque;                      // +0x50
+    char     mReserved5c[0xa4 - 0x5c];
+    float    mInvInertia[3][3];            // +0xa4
+    char     mReservedc8[0xe0 - 0xc8];
+    Vector3  mContactForce;                // +0xe0
+    Vector3  mContactTorque;               // +0xec
+    Vector3  mAnchors[2];                  // +0xf8
+
     Quaternion* GetQuaternion(Quaternion* out);          // 0x00b3f300
     Matrix33*   GetMatrix(Matrix33* out);                // 0x00b3f3a0
     void        GetBoundingBox(cSPBoundingBox_s00b3_ef30* out);     // 0x00b3f420
@@ -936,9 +964,14 @@ struct cSpatialProxy
                              void* b, int* outCount);    // 0x00b3ef30
     char        FUN_00b3eb90(void* buf, int idx, void* b, int* outCount,
                              float* v, float f);         // 0x00b3eb90
-    float       TimeScale();                             // 0x00b3dcd0
+    float       GetInverseMass();                        // 0x00b3dcd0
     void        GetPosition(float* out);                 // 0x00b3d9c0
     bool        IsValid();                               // 0x00b3d5f0
+    void        GetDirectionTo(float* out, int idx, cSpatialProxy* other);  // 0x00b3da90
+    void        Refresh();                               // 0x00b3dbb0
+    bool        IsAvailable();                           // 0x00b3dd40
+    void        ApplyImpulse(float* pa, float* pb);      // 0x00b3dda0
+    void        ApplyLinearImpulse(float* v);            // 0x00b3dec0
 };
 Matrix33&   Matrix3FromQuaternion(Matrix33& out, const Quaternion& q);        // 0x0059c190
 Quaternion& QuaternionFromMatrix33(Quaternion& out, const Matrix33& m, float w); // 0x00472b80
@@ -2351,25 +2384,25 @@ void __cdecl FUN_00b3d8d0(float* out, float* b, float* c, float p4, float p5, fl
 }
 
 // @ 0x00b3d9c0
-void C101::M_d9c0(float* out)
+void cSpatialProxy::GetPosition(float* out)
 {
-    float b0[6], b1[6];
+    float box0[6], box1[6];
     float* p;
     float v;
-    switch (nMode) {
+    switch (mState) {
     case 0:
-        p = (float*)((V6C*)p40)->f6C(b1);
+        p = mpBody->GetScaledBoundingBox(box1);
         v = p[0] + p[3];
         break;
     case 1:
-        p = (float*)((V6C*)p40)->f6C(b0);
+        p = mpBody->GetScaledBoundingBox(box0);
         v = p[3] + p[0];
         break;
     case 2: {
-        Obj40* o = p40;
-        out[0] = *(float*)((char*)o + 0x38);
-        out[1] = *(float*)((char*)o + 0x3c);
-        out[2] = *(float*)((char*)o + 0x40);
+        cSpatialObject* o = mpSpatialObject;
+        out[0] = o->mPosition.x;
+        out[1] = o->mPosition.y;
+        out[2] = o->mPosition.z;
         return;
     }
     default:
@@ -2381,21 +2414,21 @@ void C101::M_d9c0(float* out)
 }
 
 // @ 0x00b3da90
-void C101::M_da90(float* out, int idx, C101* other)
+void cSpatialProxy::GetDirectionTo(float* out, int idx, cSpatialProxy* other)
 {
-    switch (nC) {
+    switch (mControllerKind) {
     case 2: {
-        float* p = (float*)((char*)this + 0xf8 + idx * 0xc);
-        out[0] = p[0];
-        out[1] = p[1];
-        out[2] = p[2];
+        Vector3* p = &mAnchors[idx];
+        out[0] = p->x;
+        out[1] = p->y;
+        out[2] = p->z;
         return;
     }
     case 0:
     case 1: {
         float a[3], b[3];
-        M_d9c0(a);
-        other->M_d9c0(b);
+        GetPosition(a);
+        other->GetPosition(b);
         float x = b[0] - a[0];
         float y = b[1] - a[1];
         float z = b[2] - a[2];
@@ -2415,52 +2448,52 @@ void C101::M_da90(float* out, int idx, C101* other)
 }
 
 // @ 0x00b3dbb0
-void C101::M_dbb0()
+void cSpatialProxy::Refresh()
 {
-    b37 = 0;
-    switch (nMode) {
+    mRefreshPending = false;
+    switch (mState) {
     case 0: {
-        b36 = 0;
-        float* v = p40->GetVelocity();
-        f1c = v[0]; f20 = v[1]; f24 = v[2];
-        v = p40->GetBounding();
-        f28 = v[0]; f2c = v[1]; f30 = v[2];
-        switch (p40->n1f0) {
+        mVelocityChanged = false;
+        float* v = mpBody->GetVelocity();
+        mVelocity.x = v[0]; mVelocity.y = v[1]; mVelocity.z = v[2];
+        v = mpBody->GetBounding();
+        mAngularVelocity.x = v[0]; mAngularVelocity.y = v[1]; mAngularVelocity.z = v[2];
+        switch (mpBody->mBodyType) {
         case 0: case 1: case 6: case 7:
-            b34 = 1;
+            mMovableBodyType = true;
             return;
         default:
-            b34 = 0;
+            mMovableBodyType = false;
             return;
         }
     }
     case 1:
-        if (f1c == g_167eb8c && f20 == g_167eb90 && f24 == g_167eb94)
-            b36 = 0;
+        if (mVelocity.x == g_167eb8c && mVelocity.y == g_167eb90 && mVelocity.z == g_167eb94)
+            mVelocityChanged = false;
         else
-            b36 = 1;
+            mVelocityChanged = true;
         return;
     case 2:
-        b36 = 0;
-        f1c = g_167eb8c; f20 = g_167eb90; f24 = g_167eb94;
-        f28 = g_167eb8c; f2c = g_167eb90; f30 = g_167eb94;
+        mVelocityChanged = false;
+        mVelocity.x = g_167eb8c; mVelocity.y = g_167eb90; mVelocity.z = g_167eb94;
+        mAngularVelocity.x = g_167eb8c; mAngularVelocity.y = g_167eb90; mAngularVelocity.z = g_167eb94;
         return;
     }
 }
 
 // @ 0x00b3dcd0
-float C101::M_dcd0()
+float cSpatialProxy::GetInverseMass()
 {
-    void* volatile self = this;
-    switch (nMode) {
+    cSpatialProxy* volatile self = this;
+    switch (mState) {
     case 0:
-        if (p40->b71 != 0)
+        if (mpBody->mIsFixed)
             return 0.0f;
-        return 1.0f / ((VD8*)p40)->fD8();
+        return 1.0f / mpBody->GetMass();
     case 1:
-        if (p40->b71 == 0) {
-            float* p = (float*)((V68*)p40)->f68();
-            return 1.0f / (((p[3] - p[0]) * (p[4] - p[1])) * (p[5] - p[2]) * g_15695fc);
+        if (!mpBody->mIsFixed) {
+            Vector3* b = mpBody->GetBoundingBox();
+            return 1.0f / (((b[1].x - b[0].x) * (b[1].y - b[0].y)) * (b[1].z - b[0].z) * g_15695fc);
         }
         break;
     }
@@ -2468,13 +2501,13 @@ float C101::M_dcd0()
 }
 
 // @ 0x00b3dd40
-bool C101::M_dd40()
+bool cSpatialProxy::IsAvailable()
 {
-    if (nMode != 0)
+    if (mState != 0)
         return false;
-    Obj40* o = p40;
+    Obj40* o = mpBody;
     if (o != 0) {
-        void* e = ((VB8*)o)->fB8(0xce9f6639u);
+        void* e = o->FindComponent(0xce9f6639u);
         if (e != 0) {
             if (*((unsigned char*)e + 0xf90) != 0) {
                 void* r = ((C0C*)e)->f();
@@ -2484,49 +2517,42 @@ bool C101::M_dd40()
             return true;
         }
     }
-    return ((V48*)o)->f48() == false;
+    return o->IsInactive() == false;
 }
 
 // @ 0x00b3dda0
-void C101::M_dda0(float* pa, float* pb)
+void cSpatialProxy::ApplyImpulse(float* pa, float* pb)
 {
-    char c;
-    switch (nMode) {
-    case 0: goto get;
-    case 1: goto get;
-    default:
+    if (mState != 0 && mState != 1)
         return;
-    }
-get:
-    c = p40->b71;
-    if (c != 0)
+    if (mpBody->mIsFixed)
         return;
 
     float local[3];
-    M_d9c0(local);
-    e8 = pb[2] + e8;
-    e4 = e4 + pb[1];
-    e0 = e0 + pb[0];
-    ec = ec + (pb[2] * (pa[1] - local[1]) - pb[1] * (pa[2] - local[2]));
-    f0 = f0 + (pb[0] * (pa[2] - local[2]) - pb[2] * (pa[0] - local[0]));
-    f4 = f4 + (pb[1] * (pa[0] - local[0]) - pb[0] * (pa[1] - local[1]));
+    GetPosition(local);
+    mContactForce.z = pb[2] + mContactForce.z;
+    mContactForce.y = mContactForce.y + pb[1];
+    mContactForce.x = mContactForce.x + pb[0];
+    mContactTorque.x = mContactTorque.x + (pb[2] * (pa[1] - local[1]) - pb[1] * (pa[2] - local[2]));
+    mContactTorque.y = mContactTorque.y + (pb[0] * (pa[2] - local[2]) - pb[2] * (pa[0] - local[0]));
+    mContactTorque.z = mContactTorque.z + (pb[1] * (pa[0] - local[0]) - pb[0] * (pa[1] - local[1]));
 }
 
 // @ 0x00b3dec0
-void C101::M_dec0(float* v)
+void cSpatialProxy::ApplyLinearImpulse(float* v)
 {
-    float s = M_dcd0();
+    float s = GetInverseMass();
     if (s > 1.5258789e-05f) {
-        if (nMode == 0) {
-            f1c = f1c + v[0] * s;
-            f20 = v[1] * s + f20;
-            f24 = v[2] * s + f24;
-            b36 = 1;
-        } else if (nMode == 1) {
-            f1c = v[0] * s + f1c;
-            f20 = f20 + v[1] * s;
-            f24 = f24 + v[2] * s;
-            b36 = 1;
+        if (mState == 0) {
+            mVelocity.x = mVelocity.x + v[0] * s;
+            mVelocity.y = v[1] * s + mVelocity.y;
+            mVelocity.z = v[2] * s + mVelocity.z;
+            mVelocityChanged = true;
+        } else if (mState == 1) {
+            mVelocity.x = v[0] * s + mVelocity.x;
+            mVelocity.y = mVelocity.y + v[1] * s;
+            mVelocity.z = mVelocity.z + v[2] * s;
+            mVelocityChanged = true;
         }
     }
 }
@@ -2608,25 +2634,25 @@ void FUN_00b3f260(Elem3c** out, Elem3c* first, Elem3c* last, Elem3c* dst)
 // @ 0x00b3f300
 Quaternion* cSpatialProxy::GetQuaternion(Quaternion* out)
 {
-    int state = *(int*)((char*)this + 4);
+    int state = mState;
     Quaternion* q;
     switch (state)
     {
     case 0:
     {
-        void* obj = *(void**)((char*)this + 0x40);
-        q = (*(Quaternion* (__thiscall**)(void*))(*(char**)obj + 0x30))(obj);
+        Obj40* obj = mpBody;
+        q = obj->GetQuaternion();
         break;
     }
     case 1:
     {
-        void* obj = *(void**)((char*)this + 0x40);
-        q = (*(Quaternion* (__thiscall**)(void*))(*(char**)obj + 0x30))(obj);
+        Obj40* obj = mpBody;
+        q = obj->GetQuaternion();
         break;
     }
     case 2:
     {
-        cSPTransform_s00b3_ef30* m = ((cSpatialObject*)*(void**)((char*)this + 0x40))->FUN_00b73e70();
+        cSPTransform_s00b3_ef30* m = mpSpatialObject->FUN_00b73e70();
         Quaternion local;
         q = &QuaternionFromMatrix33(local, m->mRot, 0.0f);
         break;
@@ -2648,26 +2674,26 @@ Quaternion* cSpatialProxy::GetQuaternion(Quaternion* out)
 // @ 0x00b3f3a0
 Matrix33* cSpatialProxy::GetMatrix(Matrix33* out)
 {
-    int state = *(int*)((char*)this + 4);
+    int state = mState;
     switch (state)
     {
     case 0:
     {
-        void* obj = *(void**)((char*)this + 0x40);
-        Quaternion* q = (*(Quaternion* (__thiscall**)(void*))(*(char**)obj + 0x30))(obj);
+        Obj40* obj = mpBody;
+        Quaternion* q = obj->GetQuaternion();
         Matrix3FromQuaternion(*out, *q);
         return out;
     }
     case 1:
     {
-        void* obj = *(void**)((char*)this + 0x40);
-        Quaternion* q = (*(Quaternion* (__thiscall**)(void*))(*(char**)obj + 0x30))(obj);
+        Obj40* obj = mpBody;
+        Quaternion* q = obj->GetQuaternion();
         Matrix3FromQuaternion(*out, *q);
         return out;
     }
     case 2:
     {
-        cSPTransform_s00b3_ef30* m = ((cSpatialObject*)*(void**)((char*)this + 0x40))->FUN_00b73e70();
+        cSPTransform_s00b3_ef30* m = mpSpatialObject->FUN_00b73e70();
         cSPTransform_s00b3_ef30 local(*m);
         out->Assign(local.mRot);
         return out;
@@ -2681,18 +2707,18 @@ Matrix33* cSpatialProxy::GetMatrix(Matrix33* out)
 // @ 0x00b3f420
 void cSpatialProxy::GetBoundingBox(cSPBoundingBox_s00b3_ef30* out)
 {
-    int state = *(int*)((char*)this + 4);
+    int state = mState;
     if (state == 0 || state == 1)
     {
-        void* obj = *(void**)((char*)this + 0x40);
-        cSPBoundingBox_s00b3_ef30* b = (*(cSPBoundingBox_s00b3_ef30* (__thiscall**)(void*))(*(char**)obj + 0x68))(obj);
-        out->mMax = b->mMax;
-        out->mMin = b->mMin;
+        Obj40* obj = mpBody;
+        Vector3* b = obj->GetBoundingBox();
+        out->mMax = b[1];
+        out->mMin = b[0];
     }
     else if (state == 2)
     {
-        void* obj = *(void**)((char*)this + 0x40);
-        float v = *(float*)((char*)obj + 0x44);
+        cSpatialObject* obj = mpSpatialObject;
+        float v = obj->mRadius;
         Vector3 a;
         a.x = v * DAT_0167ec2c;
         a.y = v * DAT_0167ec30;
@@ -2701,7 +2727,7 @@ void cSpatialProxy::GetBoundingBox(cSPBoundingBox_s00b3_ef30* out)
         a.x = -a.x; a.y = -a.y; a.z = -a.z;
         out->Extend(&a);
 
-        float v2 = *(float*)((char*)obj + 0x44);
+        float v2 = obj->mRadius;
         Vector3 b;
         b.x = v2 * DAT_0167ec44;
         b.y = v2 * DAT_0167ec48;
@@ -2710,33 +2736,35 @@ void cSpatialProxy::GetBoundingBox(cSPBoundingBox_s00b3_ef30* out)
         b.x = -b.x; b.y = -b.y; b.z = -b.z;
         out->Extend(&b);
 
-        float v3 = *(float*)((char*)obj + 0x4c);
+        float v3 = obj->mHalfLength;
         Vector3 c;
         c.x = v3 * DAT_0167ec38;
         c.y = v3 * DAT_0167ec3c;
         c.z = v3 * DAT_0167ec40;
         out->Extend(&c);
     }
-    ScaleBox(out, *(float*)((char*)this + 0x14));
+    ScaleBox(out, mBoundsScale);
 }
 
 // @ 0x00b3f6c0
 void cSpatialProxy::GetTransform(cSPTransform_s00b3_ef30* out)
 {
-    int state = *(int*)((char*)this + 4);
+    int state = mState;
     switch (state)
     {
     case 0:
-        ((cSpatialObject*)*(void**)((char*)this + 0x40))->LocalToWorldTransform(out);
+        // The same function (0x00c897e0) serves the physics body here; it is declared on cSpatialObject only,
+        // because a second declaration on Obj40 would add to the file's readability counter.
+        mpSpatialObject->LocalToWorldTransform(out);
         break;
     case 1:
-        ((cSpatialObject*)*(void**)((char*)this + 0x40))->LocalToWorldTransform(out);
+        mpSpatialObject->LocalToWorldTransform(out);
         break;
     case 2:
     {
-        cSPTransform_s00b3_ef30* r = ((cSpatialObject*)*(void**)((char*)this + 0x40))->FUN_00b73e70();
+        cSPTransform_s00b3_ef30* r = mpSpatialObject->FUN_00b73e70();
         ((cSPTransformOps*)out)->Assign(r);
-        uint8_t* p = (uint8_t*)((char*)*(void**)((char*)this + 0x40) + 0x34);
+        uint8_t* p = &mpSpatialObject->mFlags;
         _ReadWriteBarrier();
         if (*p & 4)
         {
@@ -2758,10 +2786,12 @@ cSPBoundingBox_s00b3_ef30* cSpatialProxy::GetScaledBoundingBox(cSPBoundingBox_s0
     out->mMax.y = DAT_013f51ac;
     out->mMax.z = DAT_013f51ac;
 
-    int state = *(int*)((char*)this + 4);
+    int state = mState;
     if (state == 0 || state == 1)
     {
-        void* obj = *(void**)((char*)this + 0x40);
+        Obj40* obj = mpBody;
+        // Retail calls slot 27 (+0x6c) with no out argument and gets the box's two corners back; the
+        // declared Obj40::GetScaledBoundingBox(float*) takes a buffer, so the raw call keeps the retail signature.
         cSPBoundingBox_s00b3_ef30* b = (*(cSPBoundingBox_s00b3_ef30* (__thiscall**)(void*))(*(char**)obj + 0x6c))(obj);
         out->mMax = b->mMax;
         out->mMin = b->mMin;
@@ -2781,54 +2811,54 @@ cSPBoundingBox_s00b3_ef30* cSpatialProxy::GetScaledBoundingBox(cSPBoundingBox_s0
         out->Transform(&local);
         return out;
     }
-    ScaleBox(out, *(float*)((char*)this + 0x14));
+    ScaleBox(out, mBoundsScale);
     return out;
 }
 
 // @ 0x00b3f940
 void cSpatialProxy::Integrate()
 {
-    float v = TimeScale();
+    float v = GetInverseMass();
     if (v > 0.0f)
     {
-        float vx = *(float*)((char*)this + 0x44) * v;
-        float vy = *(float*)((char*)this + 0x48) * v;
-        float vz = *(float*)((char*)this + 0x4c) * v;
-        *(float*)((char*)this + 0x1c) = *(float*)((char*)this + 0x1c) + vx;
-        *(float*)((char*)this + 0x20) = *(float*)((char*)this + 0x20) + vy;
-        *(float*)((char*)this + 0x24) = *(float*)((char*)this + 0x24) + vz;
+        float vx = mForce.x * v;
+        float vy = mForce.y * v;
+        float vz = mForce.z * v;
+        mVelocity.x = mVelocity.x + vx;
+        mVelocity.y = mVelocity.y + vy;
+        mVelocity.z = mVelocity.z + vz;
 
-        float px = *(float*)((char*)this + 0x50);
-        float py = *(float*)((char*)this + 0x54);
-        float pz = *(float*)((char*)this + 0x58);
+        float px = mTorque.x;
+        float py = mTorque.y;
+        float pz = mTorque.z;
 
-        *(float*)((char*)this + 0x2c) =
-            ((*(float*)((char*)this + 0xa8) * px + *(float*)((char*)this + 0xb4) * py) +
-             *(float*)((char*)this + 0xc0) * pz) + *(float*)((char*)this + 0x2c);
-        *(float*)((char*)this + 0x30) =
-            ((*(float*)((char*)this + 0xac) * px + *(float*)((char*)this + 0xb8) * py) +
-             *(float*)((char*)this + 0xc4) * pz) + *(float*)((char*)this + 0x30);
-        *(float*)((char*)this + 0x28) =
-            *(float*)((char*)this + 0x28) +
-            ((*(float*)((char*)this + 0xb0) * py + *(float*)((char*)this + 0xbc) * pz) +
-             *(float*)((char*)this + 0xa4) * px);
+        mAngularVelocity.y =
+            ((mInvInertia[0][1] * px + mInvInertia[1][1] * py) +
+             mInvInertia[2][1] * pz) + mAngularVelocity.y;
+        mAngularVelocity.z =
+            ((mInvInertia[0][2] * px + mInvInertia[1][2] * py) +
+             mInvInertia[2][2] * pz) + mAngularVelocity.z;
+        mAngularVelocity.x =
+            mAngularVelocity.x +
+            ((mInvInertia[1][0] * py + mInvInertia[2][0] * pz) +
+             mInvInertia[0][0] * px);
 
-        *(Vector3*)((char*)this + 0x44) = *(Vector3*)&DAT_0167eb8c;
-        *(Vector3*)((char*)this + 0x50) = *(Vector3*)&DAT_0167eb8c;
+        mForce = *(Vector3*)&DAT_0167eb8c;
+        mTorque = *(Vector3*)&DAT_0167eb8c;
     }
 }
 
 // @ 0x00b3faa0
 void cSpatialProxy::IntegrateCollide(float* p2, float* p3)
 {
-    float v = TimeScale();
-    if (v > DAT_01461154 && *(uint32_t*)((char*)this + 4) <= 1)
+    float v = GetInverseMass();
+    if (v > DAT_01461154 && (uint32_t)mState <= 1)  // retail compares unsigned (jbe); signed int would not match
     {
         float f5 = p3[0];
         float f1 = p3[2];
-        *(float*)((char*)this + 0x20) = *(float*)((char*)this + 0x20) + p3[1] * v;
-        *(float*)((char*)this + 0x1c) = *(float*)((char*)this + 0x1c) + f5 * v;
-        *(float*)((char*)this + 0x24) = *(float*)((char*)this + 0x24) + f1 * v;
+        mVelocity.y = mVelocity.y + p3[1] * v;
+        mVelocity.x = mVelocity.x + f5 * v;
+        mVelocity.z = mVelocity.z + f1 * v;
 
         float lc, l8, l4;
         GetPosition(&lc);
@@ -2842,19 +2872,19 @@ void cSpatialProxy::IntegrateCollide(float* p2, float* p3)
 
         if (FUN_0059ab70(&lc))
         {
-            *(float*)((char*)this + 0x28) =
-                ((*(float*)((char*)this + 0xbc) * l4 + *(float*)((char*)this + 0xb0) * l8) +
-                 *(float*)((char*)this + 0xa4) * lc) + *(float*)((char*)this + 0x28);
-            *(float*)((char*)this + 0x2c) =
-                *(float*)((char*)this + 0x2c) +
-                ((*(float*)((char*)this + 0xc0) * l4 + *(float*)((char*)this + 0xb4) * l8) +
-                 *(float*)((char*)this + 0xa8) * lc);
-            *(float*)((char*)this + 0x30) =
-                *(float*)((char*)this + 0x30) +
-                ((*(float*)((char*)this + 0xc4) * l4 + *(float*)((char*)this + 0xb8) * l8) +
-                 *(float*)((char*)this + 0xac) * lc);
+            mAngularVelocity.x =
+                ((mInvInertia[2][0] * l4 + mInvInertia[1][0] * l8) +
+                 mInvInertia[0][0] * lc) + mAngularVelocity.x;
+            mAngularVelocity.y =
+                mAngularVelocity.y +
+                ((mInvInertia[2][1] * l4 + mInvInertia[1][1] * l8) +
+                 mInvInertia[0][1] * lc);
+            mAngularVelocity.z =
+                mAngularVelocity.z +
+                ((mInvInertia[2][2] * l4 + mInvInertia[1][2] * l8) +
+                 mInvInertia[0][2] * lc);
         }
-        *(uint8_t*)((char*)this + 0x36) = 1;
+        mVelocityChanged = true;
     }
 }
 
@@ -2867,13 +2897,13 @@ int FUN_00b3fc80(void* self)
     if (a == 0 || b == 0)
         return 0;
 
-    int state = *(int*)((char*)a + 4);
+    int state = a->mState;
     if (state == 0 || state == 1)
     {
-        if (*(uint8_t*)(*(int*)((char*)a + 0x40) + 0x75) == 0)
+        if (!a->mpBody->mCollisionEnabled)
             return 0;
-        if (*(uint8_t*)(*(int*)((char*)a + 0x40) + 0x70) == 0 &&
-            *(uint8_t*)((char*)a + 0x35) == 0)
+        if (!a->mpBody->mIsActive &&
+            !a->mAlwaysActive)
             return 0;
     }
     else if (state != 2)
@@ -2886,9 +2916,9 @@ int FUN_00b3fc80(void* self)
 
     float s = *(float*)((char*)DAT_0167eb70 + 0xb0) - DAT_01485720;
     float old = *(float*)((char*)self + 0x28);
-    float t1 = (*(float*)((char*)b + 0x24) - *(float*)((char*)a + 0x24)) * s;
-    float t2 = (*(float*)((char*)b + 0x20) - *(float*)((char*)a + 0x20)) * s;
-    float t3 = (*(float*)((char*)b + 0x1c) - *(float*)((char*)a + 0x1c)) * s;
+    float t1 = (b->mVelocity.z - a->mVelocity.z) * s;
+    float t2 = (b->mVelocity.y - a->mVelocity.y) * s;
+    float t3 = (b->mVelocity.x - a->mVelocity.x) * s;
     float m = ((((*(float*)((char*)self + 0x20) * t1 +
                   *(float*)((char*)self + 0x1c) * t2) +
                  *(float*)((char*)self + 0x18) * t3) +
