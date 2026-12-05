@@ -15,3 +15,4 @@
 ../src/game/UTFSpore_Win32/EAInifile.cpp  ?scalar_deleting_destructor@IniFileImpl@@QAEPAV1@E@Z  00935510  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAInifile.cpp  ?ReadEntryRaw@IniFileImpl@@QAEHPAX0PA_WH@Z  00933850  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAInifile.cpp  ??0PairPos@@QAE@ABU0@@Z  009337f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?SectionExists@IniFileImpl@@QAE_NPA_W@Z  009341b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

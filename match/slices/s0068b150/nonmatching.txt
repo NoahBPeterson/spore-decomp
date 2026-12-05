@@ -1,4 +1,3 @@
-0068b150 394 complete; difftest WEAK (400 valid inputs, 15.3% coverage; /O2 /MD /Gy /EHsc /TP /GS-)
 0068b370 405 complete; difftest UNSUPPORTED (0/400 valid inputs; /O2 /MD /Gy /EHsc /TP /GS-)
 0068b5b0 310 complete; difftest FAIL (5/36 valid inputs; /O2 /MD /Gy /EHsc /TP /GS-)
 0068b760 160 complete; difftest UNSUPPORTED (0/400 valid inputs; /O2 /MD /Gy /EHsc /TP /GS-)

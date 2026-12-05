@@ -27,3 +27,5 @@
 ../src/game/SPEngine/SPAppStateManager.cpp  ?StateIDFromNameView@cAppStateManagerOps@@QAEHPBD@Z  007e3030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?Execute@cTransitionListCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007e2fb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?erase@cActionsVecErase@@QAEPAUcActionsLocal@@PAU2@0@Z  007e5830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppStateManager.cpp  ?OnEndBlock@cTransitionCommand@@QAEXD@Z  007e5bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppStateManager.cpp  ?Execute@cTransitionCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007e34f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

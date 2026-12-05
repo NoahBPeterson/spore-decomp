@@ -28,3 +28,4 @@
 ../src/game/UTFSpore_Win32/Dialog.cpp  ?Destroy@WinDialog@UTFWinControls@EA@@QAEXXZ  0096e260  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Dialog.cpp  ?init_154f4dc@@YAXXZ  01300950  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Dialog.cpp  ??0DialogDrawable@UTFWinControls@EA@@QAE@XZ  0096e000  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Dialog.cpp  ?OnMouseMove@WinDialog@UTFWinControls@EA@@QAE_NMMM@Z  0096bdd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

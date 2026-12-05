@@ -134,6 +134,16 @@ inline void UnlinkNode(intrusive_list_node* pNode)
     pNode->mpNext = 0;
 }
 
+inline void UnlinkNodeNF(intrusive_list_node* pNode)
+{
+    intrusive_list_node* pPrev = pNode->mpPrev;
+    intrusive_list_node* pNext = pNode->mpNext;
+    pPrev->mpNext = pNext;
+    pNext->mpPrev = pPrev;
+    pNode->mpNext = 0;
+    pNode->mpPrev = 0;
+}
+
 inline void ClearList(intrusive_list_node* pAnchor)
 {
     intrusive_list_node* p = pAnchor->mpNext;
@@ -294,6 +304,11 @@ public:
     __declspec(noinline) void WaitForJobUnderLock(MutexScopedLock* lock, cJobData* job);
     void SyncThreadTime(unsigned int t);
     void WakeUp();
+    void FailNonRunnableJobsExt();  // 0x006910a0
+};
+
+struct cJobThreadExt : public cJobThread {
+    void DestructExt();  // 0x0068f4e0
 };
 
 // Layout-sensitive EH/ctor/dtor views (matching retail intrusive_list ctor/dtor semantics)
@@ -498,9 +513,9 @@ void ClsF5B0::Set(VObj* p)
 }
 
 // @ 0x0068f5d0
-extern "C" void JobConditionBroadcast(JobCondition* cond)
+void JobCondition::Broadcast()
 {
-    intrusive_list_node* h = &cond->mWaitList.mAnchor;
+    intrusive_list_node* h = &mWaitList.mAnchor;
     while (h->mpNext != h) {
         intrusive_list_node* n = h->mpNext;
         intrusive_list_node* p = n->mpNext;
@@ -515,31 +530,22 @@ extern "C" void JobConditionBroadcast(JobCondition* cond)
     }
 }
 
-struct JobThreadInitView {
-    uint32_t f0;
-    uint32_t f4;
-    void* listNext;
-    void* listPrev;
+struct JobThreadVec { char b[0x10]; void Clear(); }; // 0x00743b50
+struct JobThreadWaitView : JdNodeView {
     Semaphore sem;
-    char vec[0x10];
+    JobThreadWaitView() : sem(0) { mpNext = this; mpPrev = this; }
+};
+struct JobThreadInitView : JdNodeView {
+    JobThreadWaitView wait;
+    JobThreadVec vec;
     JobThreadInitView* last;
-    JobThreadInitView() : sem(0) {
-        f0 = 0;
-        f4 = 0;
-        listNext = 0;
-        listPrev = 0;
-        last = 0;
-        listNext = &listNext;
-        listPrev = &listNext;
-        VecClear(vec);
-    }
+    JobThreadInitView();
 };
 
-// @ 0x0068f600
-JobThreadInitView* CreateJobThreadView(JobThreadInitView* p)
+// @ 0x0068f600 ??0JobThreadInitView@@QAE@XZ
+JobThreadInitView::JobThreadInitView()
 {
-    ::new (p) JobThreadInitView();
-    return p;
+    vec.Clear();
 }
 
 // @ 0x0068f670
@@ -589,20 +595,26 @@ JobWaitNode* cJobManagerExt::GetFreeWaitNode()
     return pNode;
 }
 
+template <class T> static __forceinline T TakeZero(T& r) { T t = r; r = 0; return t; }
+struct ExtraRefHold : EA::AutoRefCount<IUnknown32> {
+    ExtraRefHold() { mpObject = 0; }
+    ~ExtraRefHold() { if (mpObject) mpObject->Release(); }
+};
+
 // @ 0x0068f7c0
 void cJobManagerExt::FreeJobUnderLock(Mutex** ppMutex, cJobData* pJob)
 {
+    ExtraRefHold hold;
     FailJob(*pJob);
-    void (*pCleanup)(void*) = (void (*)(void*))pJob->mpCleanupReturnValue;
-    pJob->mpCleanupReturnValue = 0;
-    void* pReturn = pJob->mpReturnValue;
-    pJob->mpReturnValue = 0;
+    void (*pCleanup)(void*) = (void (*)(void*))TakeZero(pJob->mpCleanupReturnValue);
+    void* pReturn = TakeZero(pJob->mpReturnValue);
     IUnknown32* oldExtra = pJob->mpExtraObject.mpObject;
     pJob->mpExtraObject.mpObject = 0;
+    hold.mpObject = oldExtra;
     intrusive_list_node* pNode = static_cast<intrusive_list_node*>(pJob);
     UnlinkNode(pNode);
     AppendTail(&mJobs[SP::kJobStatusFree].mAnchor, pNode);
-    pJob->mSlot = 0;
+    pJob->mStatus = SP::kJobStatusFree;
     int nWait = mnLockCount;
     mnLockCount = 0;
     if (ppMutex != 0) {
@@ -613,7 +625,10 @@ void cJobManagerExt::FreeJobUnderLock(Mutex** ppMutex, cJobData* pJob)
         mMutex.Unlock();
     }
     if (pCleanup != 0) pCleanup(pReturn);
-    if (oldExtra != 0) oldExtra->Release();
+    if (oldExtra != 0) {
+        hold.mpObject = 0;
+        oldExtra->Release();
+    }
     if (ppMutex != 0) {
         (*ppMutex)->Lock(g_MutexFlags);
         for (int i = 0; i < nWait; ++i) (*ppMutex)->Lock(g_MutexFlags);
@@ -1185,9 +1200,41 @@ cJobThread* cJobManager::CreateJobThread(unsigned int affinity, bool a, int b)
 }
 
 // @ 0x00690f60
-void FailJob_stub(cJobData& job)
+void cJobManager::FailJob(cJobData& job)
 {
-    (void)job;
+    while (!IsListEmpty(&job.mDependencies.mAnchor)) {
+        cJobLink* link = static_cast<cJobLink*>(static_cast<JobDependencyNode*>(job.mDependencies.mAnchor.mpPrev));
+        cJobData* dependency = link->mpDependency;
+        UnlinkNodeNF(static_cast<JobDependentNode*>(link));
+        UnlinkNodeNF(static_cast<JobDependencyNode*>(link));
+        if (dependency->mRealPriority == job.mRealPriority) {
+            int maxPriority = dependency->mPriority;
+            intrusive_list_node* pAnchor = &dependency->mDependents.mAnchor;
+            for (intrusive_list_node* it = pAnchor->mpNext; it != pAnchor; it = it->mpNext) {
+                cJobLink* dl = static_cast<cJobLink*>(static_cast<JobDependentNode*>(it));
+                int pri = dl->mpDependent->mRealPriority;
+                maxPriority = (pri > maxPriority) ? pri : maxPriority;
+            }
+            if (maxPriority < dependency->mRealPriority)
+                static_cast<cJobManagerExt*>(this)->SetJobPriorityUnderLock(dependency, maxPriority);
+        }
+        AppendTail(&mFreeLinks.mAnchor, static_cast<JobDependencyNode*>(link));
+    }
+    FailJobDependents(job, false);
+    intrusive_list_node* pNode = static_cast<intrusive_list_node*>(&job);
+    const int oldStatus = job.mStatus;
+    UnlinkNodeNF(pNode);
+    AppendTail(&mJobs[SP::kJobStatusFailed].mAnchor, pNode);
+    job.mStatus = SP::kJobStatusFailed;
+    if (job.mbSynchronousWait) {
+        job.mbSynchronousWait = false;
+        mJobReadyOrSyncCondition.Broadcast();
+    }
+    if (((1 << oldStatus) & 0x7c) != 0) {
+        long n = _InterlockedDecrement((volatile long*)&job.mRefCount.mValue);
+        if (n == 0)
+            static_cast<cJobManagerExt*>(job.mpManager)->FreeJobUnderLock(0, &job);
+    }
 }
 
 // @ 0x006910a0
@@ -1321,9 +1368,9 @@ void cJobManagerExt::RunJob(MutexScopedLock* lock, cJobThread* thread, cJobData*
             lock->mpMutex->Unlock();
         lock->mpMutex->Unlock();
         bool ok = ((bool (*)(cJob*, void*))j->mpCallback)(j, job->mpCallbackData);
-        lock->mpMutex->Lock(K_TIMEOUT);
+        lock->mpMutex->Lock(g_MutexFlags);
         for (int i = 0; i < n; ++i)
-            lock->mpMutex->Lock(K_TIMEOUT);
+            lock->mpMutex->Lock(g_MutexFlags);
         mnLockCount = n;
         thread->mCurrentJob = prev;
         if (!ok) {
@@ -1353,7 +1400,7 @@ void cJobManagerExt::RunJob(MutexScopedLock* lock, cJobThread* thread, cJobData*
         intrusive_list_node* n = job->mDependents.mAnchor.mpPrev;
         cJobLink* link = static_cast<cJobLink*>(static_cast<JobDependentNode*>(n));
         cJobData* dep = link->mpDependent;
-        UnlinkNode(static_cast<JobDependentNode*>(link));
+        UnlinkNodeNF(static_cast<JobDependentNode*>(link));
         UnlinkNode(static_cast<JobDependencyNode*>(link));
         AppendTail(&mFreeLinks.mAnchor, static_cast<JobDependencyNode*>(link));
         if (IsListEmpty(&dep->mDependencies.mAnchor) && dep->mStatus == SP::kJobStatusWaiting)
@@ -1361,9 +1408,10 @@ void cJobManagerExt::RunJob(MutexScopedLock* lock, cJobThread* thread, cJobData*
     }
     if (job->mbSynchronousWait) {
         job->mbSynchronousWait = false;
-        JobConditionBroadcast(&mJobReadyOrSyncCondition);
+        mJobReadyOrSyncCondition.Broadcast();
     }
-    if (_InterlockedExchangeAdd((volatile long*)&job->mRefCount.mValue, -1) - 1 == 0)
+    int rn = _InterlockedDecrement((long*)&job->mRefCount.mValue);
+    if (rn == 0)
         static_cast<cJobManagerExt*>(job->mpManager)->FreeJobUnderLock(&lock->mpMutex, job);
 }
 
@@ -1402,8 +1450,8 @@ bool cJobManagerExt::RunUnderLock(MutexScopedLock* lock, cJobThread* thread, Tim
             node->mpPrev = 0;
             AppendTail(&mJobReadyCondition.mWaitList.mAnchor, node);
             lock->mpMutex->Unlock();
-            node->mSemaphore.Wait(K_TIMEOUT);
-            lock->mpMutex->Lock(K_TIMEOUT);
+            node->mSemaphore.Wait(g_MutexFlags);
+            lock->mpMutex->Lock(g_MutexFlags);
         }
     }
     return ran;
@@ -1465,10 +1513,10 @@ void cJobManagerExt::WaitForJobUnderLock(MutexScopedLock* lock, cJobData* job)
             node->mpPrev = 0;
             AppendTail(&mJobReadyOrSyncCondition.mWaitList.mAnchor, node);
             lock->mpMutex->Unlock();
-            node->mSemaphore.Wait(K_TIMEOUT);
-            lock->mpMutex->Lock(K_TIMEOUT);
+            node->mSemaphore.Wait(g_MutexFlags);
+            lock->mpMutex->Lock(g_MutexFlags);
             for (int i = 0; i < n; ++i)
-                lock->mpMutex->Lock(K_TIMEOUT);
+                lock->mpMutex->Lock(g_MutexFlags);
             mnLockCount = n;
         }
     }
@@ -1537,13 +1585,21 @@ void cJobManager::DestroyJobThread(cJobThread* thread)
         for (int i = 0; i < n; ++i)
             lock.mpMutex->Unlock();
         lock.mpMutex->Unlock();
-        thread->mThread.WaitForEnd(K_TIMEOUT, 0);
-        lock.mpMutex->Lock(K_TIMEOUT);
+        thread->mThread.WaitForEnd(g_MutexFlags, 0);
+        lock.mpMutex->Lock(g_MutexFlags);
         for (int i = 0; i < n; ++i)
-            lock.mpMutex->Lock(K_TIMEOUT);
+            lock.mpMutex->Lock(g_MutexFlags);
         mnLockCount = n;
     }
-    UnlinkNode(static_cast<JobThreadNode*>(thread));
+    {
+        intrusive_list_node* tn = static_cast<JobThreadNode*>(thread);
+        intrusive_list_node* tp = tn->mpPrev;
+        intrusive_list_node* tx = tn->mpNext;
+        tp->mpNext = tx;
+        tx->mpPrev = tp;
+        tn->mpNext = 0;
+        tn->mpPrev = 0;
+    }
     unsigned int affinities = 0;
     for (intrusive_list_node* t = mThreads.mAnchor.mpNext; t != &mThreads.mAnchor; t = t->mpNext) {
         cJobThread* ct = static_cast<cJobThread*>(static_cast<JobThreadNode*>(t));
@@ -1551,8 +1607,8 @@ void cJobManager::DestroyJobThread(cJobThread* thread)
             affinities |= ct->mAffinity;
     }
     mValidAffinities = affinities;
-    FailNonRunnableJobs();
-    JobThreadDestruct(thread);
+    ext->FailNonRunnableJobsExt();
+    static_cast<cJobThreadExt*>(thread)->DestructExt();
     operator delete[](thread);
 }
 

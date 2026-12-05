@@ -1,0 +1,4 @@
+# 0x007d2580: c2's choices that make cl 15.00 build retail's bytes from SPAppGameModelDescription.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ??0Vec20C@@QAE@ABU0@@Z t163 edi
+scratch ??0Vec20C@@QAE@ABU0@@Z t164 eax

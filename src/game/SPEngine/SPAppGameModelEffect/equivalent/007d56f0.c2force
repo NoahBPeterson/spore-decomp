@@ -1,0 +1,4 @@
+# 0x007d56f0: c2's choices that make cl 15.00 build retail's bytes from SPAppGameModelEffect.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ?SetTransforms@cGameModelEffect@@UAEXABUcSwarmTransform@@0@Z 1 5 < 11 < 1
+order ?SetTransforms@cGameModelEffect@@UAEXABUcSwarmTransform@@0@Z 3 38 < 26

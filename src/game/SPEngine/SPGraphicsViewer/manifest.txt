@@ -17,3 +17,5 @@
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetBasisPtr@cViewerOps@@QAEXPAX@Z  007c4d00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?CopyBasis@Matrix44View@@QAEXPAM@Z  007c3da0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetViewportPtr@cViewerOps@@QAEXPAG@Z  007c4a60  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?UpdateViewer@cViewerOps@@QAE_NXZ  007c4fd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?DoInsertValue@EditorModelVector@@QAEXPAUEditorModelRef@@PBU2@@Z  004b9960  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

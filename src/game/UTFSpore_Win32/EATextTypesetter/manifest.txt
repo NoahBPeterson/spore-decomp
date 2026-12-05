@@ -5,3 +5,4 @@
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?LayoutLine@Typesetter@Text@EA@@QAEIPB_WIMMPBUTextStyle@23@@Z  0089db20  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?AddStyleChange@Typesetter@Text@EA@@QAEXPBUTextStyle@23@@Z  0089b360  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ??0LineLayout@Text@EA@@QAE@ABV012@@Z  0089bf70  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?FinalizeLine@Typesetter@Text@EA@@QAEXXZ  0089d9a0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

@@ -120,7 +120,33 @@ struct PairCtorStub {
     void Dtor();                                             // 0x0083d080
 };
 
-struct TrueTag {};
+struct ExprRefTmp {
+    int* p;
+    ExprRefTmp() : p(0) {}
+    ~ExprRefTmp()
+    {
+        _ReadWriteBarrier();
+    }
+};
+
+static inline int** AddrOf(const ExprRefTmp& t) { return const_cast<int**>(&t.p); }
+
+struct ExprPairTmp : public eastl::string8 {
+    int* mpRef;
+    ExprPairTmp(const eastl::string8* s, int** ref); // 0x0083cef0
+    ~ExprPairTmp()
+    {
+        if (mpRef) {
+            int* obj = mpRef;
+            if (--obj[1] == 0)
+                EASTL_allocator_deallocate(obj);
+        }
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+};
+
+struct TrueTag { bool b; TrueTag() : b(false) {} };
 
 struct ExprNode {
     eastl::string8 mFirst; // +0x00
@@ -131,6 +157,8 @@ struct ExprNode {
 struct ExprIterator {
     ExprNode*  mpNode;
     ExprNode** mpBucket;
+    ExprIterator() {}
+    ExprIterator(ExprNode* n, ExprNode** b) : mpNode(n), mpBucket(b) {}
 };
 
 struct ExprInsertResult {
@@ -162,9 +190,13 @@ struct ExprHashtable {
     unsigned     mnElementCount; // +0x0c
     RehashPolicy mRehashPolicy;  // +0x10
 
+    ExprIterator     find(const eastl::string8& key);                         // 0x007e2ea0
+    int**            IndexRef(const eastl::string8& key);                       // 0x0083ddb0
     ExprNode*        DoAllocateNode(const eastl::string8& value);               // 0x0083d0c0
     void             DoRehash(unsigned nBucketCount);                           // 0x0083cf50
+    ExprIterator     end() { ExprNode** b = mpBucketArray + mnBucketCount; return ExprIterator(*b, b); }
     ExprInsertResult insert(const eastl::string8& value, TrueTag);              // 0x0083d140
+    ExprInsertResult insert_pair(const eastl::string8& value) { return insert(value, TrueTag()); }
     int              erase(const eastl::string8& key);                          // 0x0083dea0
     static unsigned  bucket_index(const eastl::string8& k, unsigned c, unsigned n)
     {
@@ -506,6 +538,17 @@ float cExpression::EvalSignedRealNumber(const char*& p)
     }
 }
 #pragma inline_depth()
+
+// @ 0x0083ddb0
+int** ExprHashtable::IndexRef(const eastl::string8& key)
+{
+    {
+        ExprIterator it = find(key);
+        if (it.mpNode != end().mpNode)
+            return &it.mpNode->mpObj;
+    }
+    return &insert_pair(ExprPairTmp(&key, AddrOf(ExprRefTmp()))).first.mpNode->mpObj;
+}
 
 // @ 0x0083dea0
 int ExprHashtable::erase(const eastl::string8& key)

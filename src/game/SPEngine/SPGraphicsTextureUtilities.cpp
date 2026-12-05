@@ -388,7 +388,7 @@ struct ImgObj {
     ImgTex* mTex;                                               // +0x00
     unsigned mFlags;                                            // +0x04
     volatile long mRef;                                         // +0x08
-    void AddRef() { _InterlockedExchangeAdd(&mRef, 1); }
+    void AddRef() { _InterlockedIncrement(&mRef); }
     void Release() {
         _InterlockedExchangeAdd(&mRef, -1);
         if (_InterlockedExchangeAdd(&mRef, 0) < 1)
@@ -1676,8 +1676,9 @@ bool WriteImageDataAsTexture(ImgVec* images, int a, int b, ImgObj** out)
         format = 0x35545844;
     else
         return false;
-    ImgRef tex(GetTexFactory()->CreateTexture(a, b, first->mWidth, first->mHeight, (int)(images->e - images->b), 8,
-                                              format, 0));
+    ITextureFactory* fac = GetTexFactory();
+    int mips = (int)(images->e - images->b);
+    ImgRef tex(fac->CreateTexture(a, b, first->mWidth, first->mHeight, mips, 8, format, 0));
     if (!tex.p)
         return false;
     if ((tex.p->mFlags & 1) == 0)

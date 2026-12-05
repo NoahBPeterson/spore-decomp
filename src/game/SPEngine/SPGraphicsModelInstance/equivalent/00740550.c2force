@@ -1,0 +1,4 @@
+# 0x00740550: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsModelInstance.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ?GetBoneTransforms@cModelAnimData@SP@@QAEHPAUcMDBoneTransform@2@@Z 8 20 < 18
+csplit ?GetBoneTransforms@cModelAnimData@SP@@QAEHPAUcMDBoneTransform@2@@Z _total$22827

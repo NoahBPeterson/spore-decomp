@@ -2,3 +2,4 @@
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ??0ResourceCache@@QAE@PAVICoreAllocator@Allocator@EA@@IG@Z  008fe830  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ??0ResourceProvider@@QAE@PAVICoreAllocator@Allocator@EA@@@Z  008ffe80  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?Find@ResourceCache@@QAEPAUIUnk@@PBG@Z  008feba0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?FinishRequest@ResourceProvider@@QAEXPAUResourceRequest@@H@Z  008ffb40  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include

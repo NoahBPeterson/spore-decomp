@@ -18,17 +18,17 @@
 
 extern const wchar_t g_TelemetryDatName[];           // 0x0141428c  L"telemetry.dat"
 extern const wchar_t g_TelemetrySessionFmt[];        // 0x014142a8  session format
-extern void* const g_vtbl_MessageBasicRC5_base[];    // 0x013eb90c
-extern void* const g_vtbl_MessageBasicRC5[];         // 0x013eb844
 
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags,
                      const char* file, int line);    // 0x00f473a0
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags,
                    const char* file, int line);
-void operator delete(void* p);                       // 0x00f47380
+void operator delete(void* p) throw();                       // 0x00f47380
 void operator delete[](void* p);
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void operator delete(void*, void*) throw() {}
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags,
+                     const char* file, int line);
 
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 inline void* AppAlloc(size_t n) { return operator new[](n, "App", 0, 0, EASTL_ALLOC_FILE, 0xd1); }
@@ -50,12 +50,6 @@ void WstrFormat(eastl::string16* s, const wchar_t* fmt, ...);  // 0x004e0850
 const wchar_t* GetBasePath();                                 // 0x00688cf0
 }
 
-// Helper for 0x0093bd50 (MemoryStream(const char* pName) ctor/init)
-static inline void InitMemoryStream(EA::IO::MemoryStream* stream, const char* name) {
-  typedef void (__thiscall *InitFn)(EA::IO::MemoryStream*, const char*);
-  ((InitFn)0x0093bd50)(stream, name);
-}
-
 #define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
 static inline EA::IO::IStream* DbGetStream(void* dbStream) {
   typedef void* (__thiscall *GetBoxFn)(void*);
@@ -73,7 +67,7 @@ static inline void DbWriteBytes(void* dbOStream, const void* p, int n) {
 }
 static inline void DbReadBytes(void* dbIStream, void* p, int n) {
   typedef void (__thiscall *ReadFn)(void*, void*, int);
-  ((ReadFn)VSLOT(dbIStream, 0x38))(dbIStream, p, n);
+  ((ReadFn)VSLOT(dbIStream, 0x34))(dbIStream, p, n);
 }
 
 // ---- Telemetry internal container & view helpers ----
@@ -1037,30 +1031,27 @@ void SP::cTelemetry::PrepareFlush(EA::IO::MemoryStream* stream, unsigned int id)
   }
 }
 
+inline EA::Messaging::IMessageRC::IMessageRC() {}
+inline EA::Messaging::MessageRC::MessageRC() {}
+
 // @ 0x007ebce0
 __declspec(noinline) void SP::cTelemetry::Flush(unsigned int id)
 {
-  if (id == 0xffffffff || id < 7) {
-    EA::IO::MemoryStream* pNew =
-        (EA::IO::MemoryStream*)operator new[](sizeof(EA::IO::MemoryStream), "App", 0, 0, 0, 0);
-    if (pNew) InitMemoryStream(pNew, "App/Telemetry");
+  bool all = id == 0xffffffff;
+  if (all || id <= 6) {
+    EA::IO::MemoryStream* pNew = new ("App", 0, 0, 0, 0) EA::IO::MemoryStream("App/Telemetry");
     EA::IO::MemoryStream* pOld = mpStream.mpObject;
     if (pNew != pOld) {
       if (pNew) pNew->AddRef();
       mpStream.mpObject = pNew;
       if (pOld) pOld->Release();
     }
-    mpStream.mpObject->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
-    mpStream.mpObject->SetOption((EA::IO::MemoryStream::Options)2, 2.0f);
-    mpStream.mpObject->SetPosition(0, EA::IO::kPositionTypeBegin);
-    PrepareFlush(mpStream.mpObject, id);
+    mpStream->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
+    mpStream->SetOption((EA::IO::MemoryStream::Options)2, 2.0f);
+    mpStream->SetPosition(0, EA::IO::kPositionTypeBegin);
+    PrepareFlush(mpStream, id);
     FileDump();
     SP::MessageBasicRC<5> msg;
-    msg.mId = 0;
-    *(void* const**)&msg = g_vtbl_MessageBasicRC5_base;
-    msg.mRefCount.SetValue(0);
-    *(void* const**)&msg = g_vtbl_MessageBasicRC5;
-    msg.mRCFlags = 0;
     EA::Messaging::GetServer()->MessageSend(0x46d05ee, &msg, 0);
     if (mpStream.mpObject) {
       EA::IO::MemoryStream* p = mpStream.mpObject;
@@ -1125,30 +1116,78 @@ SP::cTelemetryCtorView::cTelemetryCtorView()
   mbFileDump = false;
 }
 
+inline EA::DateTime::DateTime::DateTime(EA::DateTime::TimeFrame tf) { Set(tf); }
+
+inline SP::cTelemetryItem::cTelemetryItem()
+  : mSystemTime((EA::DateTime::TimeFrame)2)
+{
+  mData.mpBegin = 0;
+  mData.mpEnd = 0;
+  mData.mpCapacity = 0;
+}
+
+template <>
+inline eastl::vector<SP::tData, eastl::sp_vector_allocator>::~vector()
+{
+  if (mpBegin && ((uint32_t*)mpBegin)[-1])
+    operator delete(mpBegin);
+}
+
+inline SP::cTelemetryItem::~cTelemetryItem() {}
+
 // @ 0x007ec160
 SP::cTelemetryItem* SP::cTelemetry::AddStat(unsigned int key, unsigned int value)
 {
   if (0x2800 < GetItemCount() * 0x20) Flush(key);
   TelemetryItemList* pList = (*(TelemetryItemMap*)&mStats)[key];
-  cTelemetryItem item;
-  item.mSystemTime.Set((EA::DateTime::TimeFrame)2);
-  item.mData.mpBegin = 0;
-  item.mData.mpEnd = 0;
-  item.mData.mpCapacity = 0;
-  TelemetryItemListNode* pNode = pList->AllocNode(item);
-  pNode->mpNext = (TelemetryItemListNode*)pList;
-  pNode->mpPrev = pList->mpPrev;
-  pList->mpPrev->mpNext = pNode;
-  pList->mpPrev = pNode;
-  pNode->mValue.mType = value;
-  return &pNode->mValue;
+  {
+    cTelemetryItem item;
+    TelemetryItemListNode* pNode = pList->AllocNode(item);
+    pNode->mpNext = (TelemetryItemListNode*)pList;
+    pNode->mpPrev = pList->mpPrev;
+    pList->mpPrev->mpNext = pNode;
+    pList->mpPrev = pNode;
+  }
+  cTelemetryItem* pItem = &pList->mpPrev->mValue;
+  pItem->mType = value;
+  return pItem;
+}
+
+typedef eastl::vector<SP::tData, eastl::sp_vector_allocator> TDataVec;
+static __forceinline void CopyTData(SP::tData* first, SP::tData* last, SP::tData*& dst) {
+  while (first != last) *dst++ = *first++;
+}
+// eastl::vector::resize(n), inlined as in retail: insert zeros at the end, or erase the tail.
+static __forceinline void ResizeTData(TDataVec& v, uint32_t n) {
+  SP::tData* begin = v.mpBegin;
+  SP::tData* end = v.mpEnd;
+  uint32_t size = (uint32_t)(end - begin);
+  if (n > size) {
+    int zero = 0;
+    ((SP::IntVecBase*)&v)->DoInsertValues((int*)end, n - size, zero);
+  } else {
+    SP::tData* first = begin + n;
+    SP::tData* dst = first;
+    CopyTData(end, v.mpEnd, dst);
+    for (; dst != v.mpEnd; ++dst) ;
+    v.mpEnd -= (end - first);
+  }
+}
+
+static inline void RdInt32(void* r, void* dst) {
+  EA::IO::IStream* s = DbGetStream(r);
+  EA::IO::ReadInt32(s, dst, 1, 0);
+}
+static inline void RdTriple(void* r, void* dst) {
+  EA::IO::IStream* s = DbGetStream(r);
+  EA::IO::ReadTriple(s, dst, 1, 0);
 }
 
 // @ 0x007ec220
 bool SP::cTelemetry::Read(SP::cIObjectDatabaseIStream& reader)
 {
   uint32_t magic;  // 0x45a9b42, as Write puts it first; not checked
-  EA::IO::ReadInt32(DbGetStream(&reader), &magic, 1, 0);
+  RdInt32(&reader, &magic);
   uint32_t version = 0xc;
   if (DbGetVersion(&reader) < 0x1c0012)
     version = 9;
@@ -1157,58 +1196,42 @@ bool SP::cTelemetry::Read(SP::cIObjectDatabaseIStream& reader)
 
   TelemetryItemMap* stats = (TelemetryItemMap*)&mStats;
   uint32_t key = 7;
-  if (version > 6) {
+  if (key <= version) {
     do {
       TelemetryItemList* pList = (*stats)[key];
-      uint32_t count = 0;
-      EA::IO::ReadInt32(DbGetStream(&reader), &count, 1, 0);
+      uint32_t count;
+      RdInt32(&reader, &count);
       for (uint32_t i = 0; i < count; ++i) {
-        cTelemetryItem item;
-        item.mSystemTime.Set((EA::DateTime::TimeFrame)2);
-        item.mData.mpBegin = 0;
-        item.mData.mpEnd = 0;
-        item.mData.mpCapacity = 0;
-        TelemetryItemListNode* pNew = pList->AllocNode(item);
-        pNew->mpNext = (TelemetryItemListNode*)pList;
-        pNew->mpPrev = pList->mpPrev;
-        pList->mpPrev->mpNext = pNew;
-        pList->mpPrev = pNew;
-        if (item.mData.mpBegin && ((uint32_t*)item.mData.mpBegin)[-1])
-          operator delete(item.mData.mpBegin);
-        TelemetryItemListNode* pItem = pList->mpPrev;
-        EA::IO::ReadInt32(DbGetStream(&reader), &pItem->mValue.mType, 1, 0);
-        int64_t time = 0;
-        EA::IO::ReadTriple(DbGetStream(&reader), &time, 1, 0);
-        uint32_t nData = 0;
-        EA::IO::ReadInt32(DbGetStream(&reader), &nData, 1, 0);
-        pItem->mValue.mSystemTime.mnSeconds = time;
-        SP::tData* begin = pItem->mValue.mData.mpBegin;
-        SP::tData* end = pItem->mValue.mData.mpEnd;
-        uint32_t have = (uint32_t)(end - begin);
-        if (have < nData) {
-          int zero = 0;
-          ((IntVecBase*)&pItem->mValue.mData)->DoInsertValues((int*)end, nData - have, zero);
-        } else {
-          pItem->mValue.mData.mpEnd = begin + nData;
+        {
+          cTelemetryItem item;
+          TelemetryItemListNode* pNew = pList->AllocNode(item);
+          pNew->mpNext = (TelemetryItemListNode*)pList;
+          pNew->mpPrev = pList->mpPrev;
+          pList->mpPrev->mpNext = pNew;
+          pList->mpPrev = pNew;
         }
-        DbReadBytes(&reader, begin, (int)(nData * 4));
-        if (DbGetVersion(&reader) < 0x230002 && key >= 7 && key <= 0xb) {
-          SP::tData* e2 = pItem->mValue.mData.mpEnd;
-          uint32_t want = nData + 1;
-          uint32_t have2 = (uint32_t)(e2 - pItem->mValue.mData.mpBegin);
-          if (have2 < want) {
-            int zero = 0;
-            ((IntVecBase*)&pItem->mValue.mData)->DoInsertValues((int*)e2, want - have2, zero);
+        cTelemetryItem* pItem = &pList->mpPrev->mValue;
+        RdInt32(&reader, &pItem->mType);
+        int64_t time;
+        RdTriple(&reader, &time);
+        uint32_t nData;
+        RdInt32(&reader, &nData);
+        pItem->mSystemTime.mnSeconds = time;
+        ResizeTData(pItem->mData, nData);
+        DbReadBytes(&reader, pItem->mData.mpBegin, (int)(nData * 4));
+        if (DbGetVersion(&reader) <= 0x230001) {
+          uint32_t k = key;
+          _ReadWriteBarrier();
+          if (k == 7 || k == 8 || k == 9 || k == 10 || k == 11) {
+            ResizeTData(pItem->mData, nData + 1);
+            pItem->mData.mpBegin[0xb].mFloat = 10.0f;
           }
-          pItem->mValue.mData.mpBegin[0xb].mFloat = 10.0f;
         }
       }
       ++key;
     } while (key <= version);
   }
-  int64_t tail = 0;
-  EA::IO::ReadTriple(DbGetStream(&reader), &tail, 1, 0);
-  mSession = tail;
+  RdTriple(&reader, &mSession);
   return true;
 }
 
@@ -1227,106 +1250,94 @@ int SSL_accept(SSL* s)
 // @ 0x0117ca60
 SSL_CTX* SSL_CTX_new(SSL_METHOD* meth)
 {
+  SSL_CTX* ret = 0;
   if (meth == 0) {
     ERR_put_error(0x14, 0xa9, 0xc4, 0, 0);
     return 0;
   }
-  if (SSL_get_ex_data_X509_STORE_CTX_idx() < 0) {
-    ERR_put_error(0x14, 0xa9, 0x10d, 0, 0);
-    ERR_put_error(0x14, 0xa9, 0x41, 0, 0);  // the err: label's malloc-failure error follows
-    return 0;
-  }
-  SSL_CTX* ret = (SSL_CTX*)CRYPTO_malloc(sizeof(SSL_CTX), ".\\ssl\\ssl_lib.c", 0x56b);
-  if (ret == 0) {
+  do {
+    switch (0) {
+    default:
+    if (SSL_get_ex_data_X509_STORE_CTX_idx() < 0) {
+      ERR_put_error(0x14, 0xa9, 0x10d, 0, 0);
+      break;
+    }
+    ret = (SSL_CTX*)CRYPTO_malloc(sizeof(SSL_CTX), ".\\ssl\\ssl_lib.c", 0x56b);
+    if (ret == 0)
+      break;
+    memset(ret, 0, sizeof(SSL_CTX));
+    ret->method = meth;
+    ret->cert_store = 0;
+    ret->session_cache_mode = 2;
+    ret->session_cache_size = 0x5000;
+    ret->session_cache_head = 0;
+    ret->session_cache_tail = 0;
+    ret->session_timeout = meth->get_timeout();
+    ret->new_session_cb = 0;
+    ret->remove_session_cb = 0;
+    ret->get_session_cb = 0;
+    ret->verify_mode = 0;
+    memset(&ret->stats, 0, sizeof(ret->stats));
+    ret->references = 1;
+    ret->default_verify_callback = 0;
+    ret->max_cert_list = 0;
+    ret->app_verify_callback = 0;
+    ret->app_verify_arg = 0;
+    ret->quiet_shutdown = 0x19000;
+    ret->options = 0;
+    ret->mode = 0;
+    ret->max_send_fragment = 0;
+    ret->client_CA = 0;
+    ret->references_tail = 0;
+    ret->e8 = 0;
+    ret->cert = ssl_cert_new();
+    if (ret->cert == 0)
+      break;
+    for (int i = 0; i < 5; ++i)
+      ret->default_passwd_cb_fields[i] = 0;
+    ret->sessions = lh_new(SSL_SESSION_hash, SSL_SESSION_cmp);
+    if (ret->sessions == 0)
+      break;
+    ret->cert_store = X509_STORE_new();
+    if (ret->cert_store == 0)
+      break;
+    ssl_create_cipher_list(ret->method, &ret->cipher_list, &ret->cipher_list_by_id,
+                           "AES:ALL:!aNULL:!eNULL:+RC4:@STRENGTH");
+    if (ret->cipher_list == 0 || sk_num(ret->cipher_list) <= 0) {
+      ERR_put_error(0x14, 0xa9, 0xa1, 0, 0);
+      continue;
+    }
+    ret->verify_param = X509_VERIFY_PARAM_new();
+    if (ret->verify_param == 0)
+      break;
+    ret->rsa_md5 = EVP_get_digestbyname("ssl2-md5");
+    if (ret->rsa_md5 == 0) {
+      ERR_put_error(0x14, 0xa9, 0xf1, 0, 0);
+      continue;
+    }
+    ret->md5 = EVP_get_digestbyname("ssl3-md5");
+    if (ret->md5 == 0) {
+      ERR_put_error(0x14, 0xa9, 0xf2, 0, 0);
+      continue;
+    }
+    ret->sha1 = EVP_get_digestbyname("ssl3-sha1");
+    if (ret->sha1 == 0) {
+      ERR_put_error(0x14, 0xa9, 0xf3, 0, 0);
+      continue;
+    }
+    ret->sid_ctx_length = (int)sk_new_null();
+    if (ret->sid_ctx_length == 0)
+      break;
+    CRYPTO_new_ex_data(2, ret, &ret->ex_data);
+    ret->extra_certs_0 = 0;
+    ret->comp_methods = SSL_COMP_get_compression_methods();
+    return ret;
+    }
     ERR_put_error(0x14, 0xa9, 0x41, 0, 0);
-    return 0;
-  }
-  memset(ret, 0, sizeof(SSL_CTX));
-  ret->method = meth;
-  ret->cert_store = 0;
-  ret->session_cache_mode = 2;
-  ret->session_cache_size = 0x5000;
-  ret->session_cache_head = 0;
-  ret->session_cache_tail = 0;
-  ret->session_timeout = meth->get_timeout();
-  ret->new_session_cb = 0;
-  ret->remove_session_cb = 0;
-  ret->get_session_cb = 0;
-  ret->verify_mode = 0;
-  memset(&ret->stats, 0, sizeof(ret->stats));
-  ret->references = 1;
-  ret->default_verify_callback = 0;
-  ret->max_cert_list = 0;
-  ret->app_verify_callback = 0;
-  ret->app_verify_arg = 0;
-  ret->quiet_shutdown = 0x19000;
-  ret->options = 0;
-  ret->mode = 0;
-  ret->max_send_fragment = 0;
-  ret->client_CA = 0;
-  ret->references_tail = 0;
-  ret->e8 = 0;
-  ret->cert = ssl_cert_new();
-  if (ret->cert == 0) {
-    ERR_put_error(0x14, 0xa9, 0x41, 0, 0);
+  } while (0);
+  if (ret != 0)
     SSL_CTX_free(ret);
-    return 0;
-  }
-  for (int i = 0; i < 5; ++i)
-    ret->default_passwd_cb_fields[i] = 0;
-  ret->sessions = lh_new(SSL_SESSION_hash, SSL_SESSION_cmp);
-  if (ret->sessions == 0) {
-    ERR_put_error(0x14, 0xa9, 0x41, 0, 0);
-    SSL_CTX_free(ret);
-    return 0;
-  }
-  ret->cert_store = X509_STORE_new();
-  if (ret->cert_store == 0) {
-    ERR_put_error(0x14, 0xa9, 0x41, 0, 0);
-    SSL_CTX_free(ret);
-    return 0;
-  }
-  ssl_create_cipher_list(ret->method, &ret->cipher_list, &ret->cipher_list_by_id,
-                         "AES:ALL:!aNULL:!eNULL:+RC4:@STRENGTH");
-  if (ret->cipher_list == 0 || sk_num(ret->cipher_list) <= 0) {
-    ERR_put_error(0x14, 0xa9, 0xa1, 0, 0);
-    SSL_CTX_free(ret);
-    return 0;
-  }
-  ret->verify_param = X509_VERIFY_PARAM_new();
-  if (ret->verify_param == 0) {
-    ERR_put_error(0x14, 0xa9, 0x41, 0, 0);
-    SSL_CTX_free(ret);
-    return 0;
-  }
-  ret->rsa_md5 = EVP_get_digestbyname("ssl2-md5");
-  if (ret->rsa_md5 == 0) {
-    ERR_put_error(0x14, 0xa9, 0xf1, 0, 0);
-    SSL_CTX_free(ret);
-    return 0;
-  }
-  ret->md5 = EVP_get_digestbyname("ssl3-md5");
-  if (ret->md5 == 0) {
-    ERR_put_error(0x14, 0xa9, 0xf2, 0, 0);
-    SSL_CTX_free(ret);
-    return 0;
-  }
-  ret->sha1 = EVP_get_digestbyname("ssl3-sha1");
-  if (ret->sha1 == 0) {
-    ERR_put_error(0x14, 0xa9, 0xf3, 0, 0);
-    SSL_CTX_free(ret);
-    return 0;
-  }
-  ret->sid_ctx_length = (int)sk_new(0);
-  if (ret->sid_ctx_length == 0) {
-    ERR_put_error(0x14, 0xa9, 0x41, 0, 0);
-    SSL_CTX_free(ret);
-    return 0;
-  }
-  CRYPTO_new_ex_data(2, ret, &ret->ex_data);
-  ret->extra_certs_0 = 0;
-  ret->comp_methods = SSL_COMP_get_compression_methods();
-  return ret;
+  return 0;
 }
 
 // @ 0x0117df20

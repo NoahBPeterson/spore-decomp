@@ -22,3 +22,7 @@
 ../src/game/SPEngine/SPJobManager.cpp  ?PreShutdown@cJobManager@SP@@UAEXXZ  0068fd40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?Continuation@cJob@SP@@QAE_NP6A_NAAV12@PAX@Z1@Z  0068f9f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?Release@cJob@SP@@QAEHXZ  00690120  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ??0JobThreadInitView@@QAE@XZ  0068f600  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?FreeJobUnderLock@cJobManagerExt@@QAEXPAPAVMutex@Thread@EA@@PAVcJobData@SP@@@Z  0068f7c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?DestroyJobThread@cJobManager@SP@@UAEXPAVcJobThread@2@@Z  00692430  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?FailJob@cJobManager@SP@@QAEXAAVcJobData@2@@Z  00690f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

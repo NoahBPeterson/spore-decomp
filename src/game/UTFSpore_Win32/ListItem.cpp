@@ -130,6 +130,7 @@ struct StyleHashTable {
 
 class StyleState {
 public:
+    int GetCounter(const wchar_t* pName) const;                     // 0x008fbda0
     struct Edge {
         Length mMargin;
         Length mPadding;
@@ -242,6 +243,7 @@ public:
 class ContainerItem : public Item {
 public:
     __forceinline ContainerItem(Page* pPage, int type) : Item(pPage, type) {}
+    virtual void LayoutFlow(RenderingContext& ctx, Style::StyleState& style); // +0x0c, 0x008eaaf0
     IntrusiveListMember mChildItems;                                // +0x18
     DOM::Element* mpElement;                                        // +0x20
 };
@@ -318,8 +320,6 @@ struct ImageInterfaceProxy {
     virtual void* AsInterface(unsigned int id);                     // +0x0c
 };
 
-int StyleState_GetCounter(const EA::XHTML::Style::StyleState& s, const wchar_t* pName); // 0x008fbda0
-void ImageRequest_Request(EA::XHTML::Layout::ImageRequester* pRequester, const wchar_t* pURI); // 0x008ec5e0
 
 static const EA::COM::InterfaceId kImageInterfaceId = static_cast<EA::COM::InterfaceId>(0xee3f516e);
 static const unsigned int kImageSizeInterfaceId = 0x02f84737;
@@ -481,7 +481,7 @@ void EA::XHTML::Layout::ListItem::FormatMarkerText(unsigned int index)
 // @ 0x008eb520
 void EA::XHTML::Layout::ListItem::PlaceContent(EA::XHTML::Layout::RenderingContext& ctx, const Style::StyleState& s)
 {
-    int counter = StyleState_GetCounter(s, kStr_list);
+    int counter = s.GetCounter(kStr_list);
 
     mListStyleType = s.mListStyleType;
     mMarkerImageURI = s.mListStyleImage;
@@ -490,11 +490,11 @@ void EA::XHTML::Layout::ListItem::PlaceContent(EA::XHTML::Layout::RenderingConte
         bool bUseImage = false;
         if (mImageTableIndex != -1) {
             EA::COM::IUnknown32* pRes = mpPage->GetResource(mImageTableIndex);
-            if (pRes)
-                bUseImage = pRes->AsInterface(kImageInterfaceId) != 0;
+            if (pRes && pRes->AsInterface(kImageInterfaceId) != 0)
+                bUseImage = true;
         }
         if (!bUseImage && !EA::XHTML::Layout::ImageRequester::mnJobId)
-            ImageRequest_Request(this, mMarkerImageURI);
+            mpPage->LoadImage(this, mMarkerImageURI);
 
         if (mImageTableIndex != -1) {
             EA::COM::IUnknown32* pRes = mpPage->GetResource(mImageTableIndex);
@@ -509,22 +509,18 @@ void EA::XHTML::Layout::ListItem::PlaceContent(EA::XHTML::Layout::RenderingConte
                 }
             }
         }
-        EA::XHTML::Layout::Block::PlaceContent(ctx, const_cast<Style::StyleState&>(s));
-        return;
-    }
-
-    if (mListStyleType) {
+    } else if (mListStyleType) {
         mpTextStyle = mpPage->GetTextStyle(const_cast<Style::StyleState&>(s));
         FormatMarkerText(static_cast<unsigned int>(counter));
 
         ctx.mTypesetter.Reset(true);
-        ctx.mTypesetter.SetWidth(ctx.mMarginRight - ctx.mMarginLeft - mMarkerWidth,
+        ctx.mTypesetter.SetWidth(ctx.mMarginRight - ctx.mMarginLeft,
                                  ctx.mMarginLeft, ctx.mContextRect.mTop);
-        ctx.mTypesetter.LayoutLine(mMarkerText.mpBegin, static_cast<unsigned int>(mMarkerText.mpEnd - mMarkerText.mpBegin),
+        ctx.mTypesetter.LayoutLine(*(const wchar_t* volatile*)&mMarkerText.mpBegin, static_cast<unsigned int>(mMarkerText.mpEnd - mMarkerText.mpBegin),
                                    0.0f, 0.0f, mpTextStyle);
         EA::Text::LineLayout& line = ctx.mTypesetter.GetLineLayout();
         mMarkerWidth = line.mLineMetrics.mfSpace;
         ctx.mTypesetter.Reset(true);
     }
-    EA::XHTML::Layout::Block::PlaceContent(ctx, const_cast<Style::StyleState&>(s));
+    EA::XHTML::Layout::ContainerItem::LayoutFlow(ctx, const_cast<Style::StyleState&>(s));
 }

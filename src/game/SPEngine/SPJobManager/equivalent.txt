@@ -1,3 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPEngine/SPJobManager.cpp  ?AddWaitingJob@cJobManagerExt@@QAEXH@Z  00692080  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?FlushWaiting@cJobManagerExt@@QAEXXZ  006920f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?RunJob@cJobManagerExt@@QAEXPAUMutexScopedLock@@PAVcJobThread@SP@@PAVcJobData@4@@Z  00691d30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

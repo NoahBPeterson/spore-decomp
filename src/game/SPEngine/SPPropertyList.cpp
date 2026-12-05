@@ -88,6 +88,26 @@ static const void* VariantData(const EA::Variant* v, unsigned short tA,
   return (const void*)(size_t)emptyAddr;
 }
 
+struct VariantTemp {
+  unsigned int mData[4];
+  unsigned short mFlags;
+  unsigned short mTypeId;
+  void Destruct(bool);  // 0x0093db80
+};
+
+extern const bool kDefaultBoolValue;  // 0x015d115d
+
+static __forceinline const void* VariantData(const EA::Variant* v, unsigned short tA,
+                                             unsigned short tB, const void* emptyPtr) {
+  unsigned short t = v->mTypeId;
+  if (t == tA || t == tB) {
+    if (v->mFlags & 0x30)
+      return *(const void**)(const void*)v;
+    return t ? (const void*)v : (const void*)0;
+  }
+  return emptyPtr;
+}
+
 #define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 
 namespace eastl {
@@ -1321,51 +1341,48 @@ bool SP::cPropertyList::GetProperty(unsigned int key, EA::Variant const** out) c
 bool SP::cDirectPropertyList::BoolProp(unsigned int key) const
 {
   if (key < mNumDirectProps) return mDirectProps[key] != 0;
-  PropPair* end = mPropertyMap.mpEnd;
-  PropPair* it = eastl::lower_bound(mPropertyMap.mpBegin, end, &key, *(unsigned char*)&mPropertyMap.mCompare);
-  if (it == end || key < it->first)
-    it = end;
-  else if (it == it + 1)
-    it = end;
-  if (it == end) return false;
-  EA::Variant v;
-  const EA::Variant* rv = (const EA::Variant*)((VariantOps*)&v)->ToStr(&it->second);
-  const void* p = VariantData(rv, 1, 0x10, 0x15d115d);
-  return *(const bool*)p;
+  PropPair* it = find_006a24d0(mPropertyMap, key);
+  if (it != mPropertyMap.mpEnd) {
+    VariantTemp v;
+    const EA::Variant* rv = (const EA::Variant*)((VariantOps*)&v)->ToStr(&it->second);
+    const void* p = VariantData(rv, 1, 0x10, &kDefaultBoolValue);
+    bool r = *(const bool*)p;
+    if (v.mFlags & 4) v.Destruct(0);
+    return r;
+  }
+  return false;
 }
 
 // @ 0x006a2660
 int SP::cDirectPropertyList::GetIntProperty(unsigned int index) const
 {
   if (index < mNumDirectProps) return mDirectProps[index];
-  PropPair* end = mPropertyMap.mpEnd;
-  PropPair* it = eastl::lower_bound(mPropertyMap.mpBegin, end, &index, *(unsigned char*)&mPropertyMap.mCompare);
-  if (it == end || index < it->first)
-    it = end;
-  else if (it == it + 1)
-    it = end;
-  if (it == end) return 0;
-  EA::Variant v;
-  const EA::Variant* rv = (const EA::Variant*)((VariantOps*)&v)->ToInt(&it->second);
-  const void* p = VariantData(rv, 9, 0x10, 0x15d1160);
-  return *(const int*)p;
+  PropPair* it = find_006a24d0(mPropertyMap, index);
+  if (it != mPropertyMap.mpEnd) {
+    VariantTemp v;
+    const EA::Variant* rv = (const EA::Variant*)((VariantOps*)&v)->ToInt(&it->second);
+    const void* p = VariantData(rv, 9, 0x10, &kDefaultInt);
+    int r = *(const int*)p;
+    if (v.mFlags & 4) v.Destruct(0);
+    return r;
+  }
+  return 0;
 }
 
 // @ 0x006a2710
 float SP::cDirectPropertyList::GetFloatProperty(unsigned int index) const
 {
   if (index < mNumDirectProps) return ((float*)mDirectProps)[index];
-  PropPair* end = mPropertyMap.mpEnd;
-  PropPair* it = eastl::lower_bound(mPropertyMap.mpBegin, end, &index, *(unsigned char*)&mPropertyMap.mCompare);
-  if (it == end || index < it->first)
-    it = end;
-  else if (it == it + 1)
-    it = end;
-  if (it == end) return 0.0f;
-  EA::Variant v;
-  const EA::Variant* rv = (const EA::Variant*)((VariantOps*)&v)->ToFloat(&it->second);
-  const void* p = VariantData(rv, 0xd, 0x10, 0x15d1168);
-  return *(const float*)p;
+  PropPair* it = find_006a24d0(mPropertyMap, index);
+  if (it != mPropertyMap.mpEnd) {
+    VariantTemp v;
+    const EA::Variant* rv = (const EA::Variant*)((VariantOps*)&v)->ToFloat(&it->second);
+    const void* p = VariantData(rv, 0xd, 0x10, &kDefaultFloat);
+    float r = *(const float*)p;
+    if (v.mFlags & 4) v.Destruct(0);
+    return r;
+  }
+  return 0.0f;
 }
 
 // 0x006a27d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s006a27d0/s006a27d0.cpp

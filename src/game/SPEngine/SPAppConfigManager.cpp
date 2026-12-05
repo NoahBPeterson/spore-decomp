@@ -957,12 +957,12 @@ struct SystemInfoData {
     unsigned char b98, b99, b9a, b9b, b9c, pad9d[3];            // +0x98
     float fa0, fa4, fa8, fac;                                   // +0xa0
     SystemInfoData();                                           // @ 0x006b8460
-    ~SystemInfoData();                                          // @ 0x005f8910
+    ~SystemInfoData() throw();                                       // @ 0x005f8910
 };
 void GetSystemInfo(SystemInfoData* out);                        // @ 0x006b8680
 
 struct PathObj {
-    unsigned int d[0x100];
+    wchar_t mPath[520]; // size 0x410
     PathObj(const wchar_t* s);                                  // @ 0x00930f60
     const wchar_t* GetFirst();                                  // @ 0x00930bf0
     const wchar_t* GetSecond();                                 // @ 0x00572590
@@ -2225,94 +2225,94 @@ template PropFixVec::EastlFixedVector(const PropFixVec&);
 template void EastlFill<PropMap*, PropMap>(PropMap*, PropMap*, const PropMap&);
 
 // @ 0x007cb590
+inline SpStringVecView* ConfigStrVec(void* mConfigStrings) { return reinterpret_cast<SpStringVecView*>(mConfigStrings); }
+inline SpFloatVecView* ConfigNumVec(void* mConfigNumbers) { return reinterpret_cast<SpFloatVecView*>(mConfigNumbers); }
+inline void AssignLit(EaString8& d, const char* b, const char* e) { d.assign(b, e); }
+
 void SP::cConfigScriptState::GatherInformation()
 {
-    SpStringVecView* sv = reinterpret_cast<SpStringVecView*>(&mConfigStrings);
-    SpFloatVecView* nv = reinterpret_cast<SpFloatVecView*>(&mConfigNumbers);
-    sv->resize(0xe);
-    nv->resize(0x21);
+    ConfigStrVec(&mConfigStrings)->resize(0xe);
+    ConfigNumVec(&mConfigNumbers)->resize(0x21);
     DevCaps* caps = GetD3DCAPS9();
     SystemInfoData sysInfo;
     GetSystemInfo(&sysInfo);
 
-    EaString8* str = sv->mpBegin;
-    float* num = nv->mpBegin;
-
-    str[2].assign("Spore", "Spore" + 5);
-    str[4].assign("1.0.0", "1.0.0" + 5);
-    str[13].assign("Unknown", "Unknown" + 7);
-    str[13].assign("Release", "Release" + 7);
-    AssignRaw(str[1], sysInfo.s[0]);
-    AssignRaw(str[0], sysInfo.s[1]);
-    AssignRaw(str[7], sysInfo.s[2]);
-    AssignRaw(str[5], sysInfo.s[3]);
-    AssignRaw(str[6], sysInfo.s[4]);
-    AssignRaw(str[8], sysInfo.s[5]);
-    AssignRaw(str[9], sysInfo.s[6]);
-    AssignRaw(str[4], sysInfo.s[7]);
+    AssignLit(ConfigStrVec(&mConfigStrings)->mpBegin[2], "Spore", "Spore" + 5);
+    AssignLit(ConfigStrVec(&mConfigStrings)->mpBegin[4], "1.0.0", "1.0.0" + 5);
+    AssignLit(ConfigStrVec(&mConfigStrings)->mpBegin[13], "Unknown", "Unknown" + 7);
+    AssignLit(ConfigStrVec(&mConfigStrings)->mpBegin[13], "Release", "Release" + 7);
+    AssignRaw(ConfigStrVec(&mConfigStrings)->mpBegin[1], sysInfo.s[0]);
+    AssignRaw(ConfigStrVec(&mConfigStrings)->mpBegin[0], sysInfo.s[1]);
+    AssignRaw(ConfigStrVec(&mConfigStrings)->mpBegin[7], sysInfo.s[2]);
+    AssignRaw(ConfigStrVec(&mConfigStrings)->mpBegin[5], sysInfo.s[3]);
+    AssignRaw(ConfigStrVec(&mConfigStrings)->mpBegin[6], sysInfo.s[4]);
+    AssignRaw(ConfigStrVec(&mConfigStrings)->mpBegin[8], sysInfo.s[5]);
+    AssignRaw(ConfigStrVec(&mConfigStrings)->mpBegin[9], sysInfo.s[6]);
+    AssignRaw(ConfigStrVec(&mConfigStrings)->mpBegin[4], sysInfo.s[7]);
 
     PathObj path(EA::ConvertToString16(*(EaString8*)&sysInfo.s[8]).mpBegin);
-    AssignString(str[2], EA::ConvertToString8(path.GetFirst(), -1));
-    AssignString(str[3], EA::ConvertToString8(path.GetSecond(), -1));
+    AssignString(ConfigStrVec(&mConfigStrings)->mpBegin[2], EA::ConvertToString8(path.GetFirst(), -1));
+    AssignString(ConfigStrVec(&mConfigStrings)->mpBegin[3], EA::ConvertToString8(path.GetSecond(), -1));
 
-    num[0] = sysInfo.cpuSpeed;
-    num[1] = (float)sysInfo.numCores;
-    num[2] = (sysInfo.b9b && sysInfo.b9a) ? 1.0f : 0.0f;
-    num[3] = sysInfo.b9b ? 1.0f : 0.0f;
-    num[6] = sysInfo.fa8;
-    num[7] = sysInfo.fac;
-    num[8] = sysInfo.fa0;
-    num[9] = sysInfo.fa4;
-    num[0x1f] = !IsConfigFlagDisabled() ? 1.0f : 0.0f;
-    num[0x20] = (float)GetConfigSystemMetric();
+    ConfigNumVec(&mConfigNumbers)->mpBegin[0] = sysInfo.cpuSpeed;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[1] = (float)sysInfo.numCores;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[2] = (sysInfo.b9b && sysInfo.b9a) ? 1.0f : 0.0f;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[3] = sysInfo.b9b ? 1.0f : 0.0f;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[6] = sysInfo.fa8;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[7] = sysInfo.fac;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[8] = sysInfo.fa0;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[9] = sysInfo.fa4;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[0x1f] = !IsConfigFlagDisabled() ? 1.0f : 0.0f;
+    float& r20 = ConfigNumVec(&mConfigNumbers)->mpBegin[0x20];
+    r20 = (float)GetConfigSystemMetric();
     ((unsigned short*)&caps->deviceId)[1] = 0;
     if (!mOverrideCardIDs) {
         mVendorID = caps->vendorId;
         mCardID = caps->deviceId;
     }
     DispMode dm = D3D9GetDesktopDisplayMode();
-    num[10] = (float)dm.width;
-    num[11] = (float)dm.height;
-    num[13] = (float)dm.refresh;
-    num[14] = (float)g_sAppPropertiesCaps->GetDescription(0x38d0a09);
-    num[15] = 0.0f;
-    num[16] = (float)caps->dispW / (float)caps->dispH;
-    num[17] = (float)(g_pD3D9Device->vt->GetAvailableTextureMem(g_pD3D9Device) >> 20);
-    num[18] = (float)caps->maxSimultaneousTextures;
-    string8_sprintf(&str[10], "0x%08x%08x", caps->driverHigh, caps->driverLow);
+    ConfigNumVec(&mConfigNumbers)->mpBegin[10] = (float)dm.width;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[11] = (float)dm.height;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[13] = (float)dm.refresh;
+    float& r14 = ConfigNumVec(&mConfigNumbers)->mpBegin[14];
+    r14 = (float)g_sAppPropertiesCaps->GetDescription(0x38d0a09);
+    ConfigNumVec(&mConfigNumbers)->mpBegin[15] = 0.0f;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[16] = (float)caps->dispW / (float)caps->dispH;
+    float& r17 = ConfigNumVec(&mConfigNumbers)->mpBegin[17];
+    r17 = (float)(g_pD3D9Device->vt->GetAvailableTextureMem(g_pD3D9Device) >> 20);
+    ConfigNumVec(&mConfigNumbers)->mpBegin[18] = (float)caps->maxSimultaneousTextures;
+    string8_sprintf(&ConfigStrVec(&mConfigStrings)->mpBegin[10], "0x%08x%08x", caps->driverHigh, caps->driverLow);
     {
         const char* d = caps->description;
-        const char* e = d;
-        while (*e++) {}
-        str[11].assign(d, d + (e - (d + 1)));
+        ConfigStrVec(&mConfigStrings)->mpBegin[11].assign(d, d + strlen(d));
     }
-    string8_sprintf(&str[12], "vendor:0x%04x, card:0x%04x", caps->vendorId, caps->deviceId);
-    unsigned int vsVer = (caps->vsMajor << 8) | caps->vsMinor;
+    string8_sprintf(&ConfigStrVec(&mConfigStrings)->mpBegin[12], "vendor:0x%04x, card:0x%04x", caps->vendorId, caps->deviceId);
     unsigned int psVer = (caps->psMajor << 8) | caps->psMinor;
-    num[0x13] = (float)vsVer;
-    num[0x14] = (float)psVer;
-    num[0x15] = (float)caps->numSimultaneousRTs;
-    num[0x16] = (float)caps->maxVertexShaderConst;
-    num[0x17] = 8.0f;
-    num[0x18] = 256.0f;
-    num[0x19] = 96.0f;
-    num[0x1b] = 12.0f;
+    unsigned int vsVer = (caps->vsMajor << 8) | caps->vsMinor;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[0x13] = (float)vsVer;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[0x14] = (float)psVer;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[0x15] = (float)caps->numSimultaneousRTs;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[0x16] = (float)caps->maxVertexShaderConst;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[0x17] = 8.0f;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[0x18] = 256.0f;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[0x19] = 96.0f;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[0x1b] = 12.0f;
     if (psVer >= 0x300) {
-        num[0x17] = 224.0f;
-        num[0x18] = (float)caps->maxVS30Slots;
-        num[0x19] = (float)caps->maxPS30Slots;
-        num[0x1b] = 32.0f;
+        ConfigNumVec(&mConfigNumbers)->mpBegin[0x17] = 224.0f;
+        ConfigNumVec(&mConfigNumbers)->mpBegin[0x18] = (float)caps->maxVS30Slots;
+        ConfigNumVec(&mConfigNumbers)->mpBegin[0x19] = (float)caps->maxPS30Slots;
+        ConfigNumVec(&mConfigNumbers)->mpBegin[0x1b] = 32.0f;
     } else if (psVer >= 0x200) {
-        num[0x17] = 32.0f;
-        num[0x19] = (float)(int)caps->ps20NumInstructionSlots;
-        num[0x1b] = (float)(int)caps->ps20NumTemps;
+        ConfigNumVec(&mConfigNumbers)->mpBegin[0x17] = 32.0f;
+        ConfigNumVec(&mConfigNumbers)->mpBegin[0x19] = (float)(int)caps->ps20NumInstructionSlots;
+        ConfigNumVec(&mConfigNumbers)->mpBegin[0x1b] = (float)(int)caps->ps20NumTemps;
     }
-    num[0x1c] = g_sAppPropertiesCaps->GetDescription(0x668d4fa1) ? 1.0f : 0.0f;
-    num[0x1d] = sysInfo.b9c ? 1.0f : 0.0f;
-    num[0x1e] = IsVistaKB940105Required() ? 1.0f : 0.0f;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[0x1c] = g_sAppPropertiesCaps->GetDescription(0x668d4fa1) ? 1.0f : 0.0f;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[0x1d] = sysInfo.b9c ? 1.0f : 0.0f;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[0x1e] = IsVistaKB940105Required() ? 1.0f : 0.0f;
     unsigned int drv = caps->driverLow;
-    num[4] = (float)((drv >> 16) * 10000 + (drv & 0xffff));
-    num[5] = IsDebuggerPresent() ? 1.0f : 0.0f;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[4] = (float)((drv >> 16) * 10000 + (drv & 0xffff));
+    ConfigNumVec(&mConfigNumbers)->mpBegin[5] = IsDebuggerPresent() ? 1.0f : 0.0f;
 }
 
 // @ 0x007cbd60

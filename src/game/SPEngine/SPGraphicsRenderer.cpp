@@ -25,6 +25,21 @@ using SP::cILayer;
 using SP::cLayerInfo;
 using SP::cRenderStats;
 
+// Retail inlines these "dev only" cLayerInfo members (rule 6).
+inline SP::cLayerInfo::cLayerInfo(SP::cILayer* layer, unsigned int layerNumber, unsigned int flags, unsigned int infoFlags)
+{
+    mLayer.mpObject = layer;
+    if (layer) layer->AddRef();
+    mLayerNumber = layerNumber;
+    mLayerFlags = flags;
+    mInfoFlags = infoFlags;
+    mTimeMS = 0.0f;
+}
+inline SP::cLayerInfo::~cLayerInfo()
+{
+    if (mLayer.mpObject) mLayer.mpObject->Release();
+}
+
 // Retail globals & imports
 extern int* g_DeviceGlobal;        // @ 0x0162f9c8
 extern int* g_PaintDevice;         // @ 0x016f89d0
@@ -1165,24 +1180,41 @@ bool RendererImpl::Shutdown()
     return true;
 }
 
+
+SP::cLayerInfo& SP::cLayerInfo::operator=(const SP::cLayerInfo& o)
+{
+    SP::cILayer* old = mLayer.mpObject;
+    SP::cILayer* src = o.mLayer.mpObject;
+    if (src != old) {
+        if (src) src->AddRef();
+        mLayer.mpObject = src;
+        if (old) old->Release();
+    }
+    mLayerNumber = o.mLayerNumber;
+    mLayerFlags = o.mLayerFlags;
+    mInfoFlags = o.mInfoFlags;
+    mTimeMS = o.mTimeMS;
+    return *this;
+}
+
 // @ 0x007602a0
 void RendererImpl::SetLayer(cILayer* layer, unsigned int layerNumber, unsigned int flags)
 {
     ScopedRendererLock lock(&mMutex);
     cLayerInfo* it = mLayers.mpBegin;
     cLayerInfo* last = mLayers.mpEnd;
-    cLayerInfo* found = 0;
-    while (it != last) {
-        if (layerNumber <= it->mLayerNumber) break;
-        ++it;
+    if (it != last) {
+        do {
+            if (layerNumber <= it->mLayerNumber) break;
+            ++it;
+        } while (it != last);
+        _ReadWriteBarrier();
     }
-    if (it != last && layerNumber == it->mLayerNumber)
-        found = it;
-    cLayerInfo info(layer, layerNumber, flags, 1);
-    if (found)
-        *found = info;
-    else
-        mLayers.insert(it, info);
+    if (it != last && layerNumber == it->mLayerNumber) {
+        *it = cLayerInfo(layer, layerNumber, flags, 1);
+    } else {
+        mLayers.insert(it, cLayerInfo(layer, layerNumber, flags, 1));
+    }
 }
 
 // @ 0x007603e0

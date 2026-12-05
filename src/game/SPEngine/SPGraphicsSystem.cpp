@@ -24,6 +24,7 @@
 #include "SP/cTextureInstance.h"
 #include "SP/cViewer.h"
 #include "cSPVector3.h"
+#include "eastl/string.h"
 
 #pragma intrinsic(_InterlockedExchangeAdd)
 
@@ -191,7 +192,7 @@ struct RenderTargetManager {
     virtual void pv0(); virtual void pv1(); virtual void pv2(); virtual void pv3();
     virtual RectID* CreateRenderTarget(RectID* out, int width, int height, int format, int flags, int key, int extra); // +0x10
     virtual void ReleaseRenderTarget(int pageID, int allocID); // +0x14
-    virtual void pv6();
+    virtual void* GetRenderTargetRaster(int pageID, int allocID); // +0x18 (cIRTTManager::GetRTRaster)
     virtual void* GetRenderTargetImage(int pageID, int allocID); // +0x1c
     virtual void pv8(); virtual void pv9(); virtual void pv10(); virtual void pv11();
     virtual void pv12(); virtual void pv13(); virtual void pv14(); virtual void pv15();
@@ -203,7 +204,7 @@ struct RTTResultManager {
     virtual void slot00(); virtual void slot04(); virtual void slot08(); virtual void slot0c();
     virtual RectID* CreateRenderTarget(RectID* result, int width, int height, int format, int flags, int key, int extra);
     virtual void ReleaseRenderTarget(RectID rect);
-    virtual void slot18();
+    virtual void* GetRenderTargetRaster(RectID rect); // +0x18
     virtual void* GetRenderTargetImage(RectID rect);
     virtual void unusedIndex8(); virtual void unusedIndex9(); virtual void unusedIndex10();
     virtual void unusedIndex11(); virtual void unusedIndex12(); virtual void unusedIndex13();
@@ -336,8 +337,54 @@ struct RectID_007a4b10 {
     RectID_007a4b10(const RectID& r) : mPageID(r.mPageID), mAllocID(r.mAllocID) {}
 };
 
+// Members of retail's cGraphicsSystem whose destructors the compiler inlines into ~cGraphicsSystem (0x007a62c0).
+struct DtorReleasable { virtual void dr0(); virtual void Release(); };            // slot 1
+struct DtorReleasableB1 { virtual void dr0(); int mPad; };                         // 8 bytes, then the releasable base
+struct DtorReleasableB2 { virtual void dr0(); virtual void Release(); };
+struct DtorShadowWorld : DtorReleasableB1, DtorReleasableB2 {};                    // released through its base at +8
+template <class T> struct OwnedMember {
+    T* mp;
+    ~OwnedMember() { if (mp) ((DtorReleasable*)mp)->Release(); }
+    OwnedMember& operator=(T* p) { mp = p; return *this; }
+    OwnedMember& operator=(int) { mp = 0; return *this; }
+    operator bool() const { return mp != 0; }
+    T* operator->() const { return mp; }
+    template <class U> operator U*() const { return (U*)mp; }
+};
+struct OwnedShadowWorld {
+    DtorShadowWorld* mp;
+    ~OwnedShadowWorld() { if (mp) ((DtorReleasableB2*)mp)->Release(); }
+    OwnedShadowWorld& operator=(int) { mp = 0; return *this; }
+    operator bool() const { return mp != 0; }
+    template <class U> operator U*() const { return (U*)mp; }
+};
+struct BuiltinModelVec {
+    void* mBegin;
+    void* mEnd;
+    void* mCap;
+    ~BuiltinModelVec() { Destroy(); }
+    void Destroy(); // 0x00a23920
+};
+__forceinline long RcAtomicAdd(volatile long* p, long v) { return _InterlockedExchangeAdd(p, v); }
+struct RcMember {
+    cTextureInstance* mp;
+    ~RcMember() {
+        if (mp) {
+            volatile long* rc = (volatile long*)&mp->mRefCount;
+            _InterlockedDecrement(rc);
+            if (_InterlockedExchangeAdd(rc, 0) < 1)
+                _InterlockedIncrement(rc);
+            else
+                _InterlockedExchangeAdd(rc, 0);
+        }
+    }
+    operator void*&() { return (void*&)mp; }
+    operator bool() const { return mp != 0; }
+    template <class U> operator U*() const { return (U*)mp; }
+};
+
 // Clean retail cGraphicsSystem layout for the 0x007a4a60..0x007a5a20 / 0x007a62c0..0x007a6b40 methods
-class cGraphicsSystemView {
+class cGraphicsSystemViewIFace {
 public:
     virtual void vg00(); virtual void vg01(); virtual void vg02(); virtual void vg03();
     virtual void vg04(); virtual void vg05(); virtual void vg06(); virtual void vg07();
@@ -345,42 +392,50 @@ public:
     virtual void CreateBakeBuffer(int index); // +0x24
     virtual void vg10(); virtual void vg11();
     virtual void ReleaseSelf(); // +0x30
-
-    unsigned int mField04;                // +0x004
+};
+class cGraphicsSystemViewRefBase {
+public:
+    cGraphicsSystemViewRefBase() : mField08(0) {}          // 0x13ec458
+    virtual void rb0();
+    ~cGraphicsSystemViewRefBase() {}
     unsigned int mField08;                // +0x008
+};
+class cGraphicsSystemView : public cGraphicsSystemViewIFace, public cGraphicsSystemViewRefBase {
+public:
     bool mInitialized;                    // +0x00c
     unsigned char mReserved0d[3];         // +0x00d
-    RendererServiceVtbl* mRenderer;       // +0x010
-    void* mTextureManager;                // +0x014
-    cIRTTManager* mRTTManager;            // +0x018
-    void* mThumbnailManager;              // +0x01c
-    void* mMaterialManager;               // +0x020
-    void* mLightingManager;               // +0x024
-    void* mModelManager;                  // +0x028
+    OwnedMember<RendererServiceVtbl> mRenderer;       // +0x010
+    OwnedMember<void> mTextureManager;                // +0x014
+    OwnedMember<cIRTTManager> mRTTManager;            // +0x018
+    OwnedMember<void> mThumbnailManager;              // +0x01c
+    OwnedMember<void> mMaterialManager;               // +0x020
+    OwnedMember<void> mLightingManager;               // +0x024
+    OwnedMember<void> mModelManager;                  // +0x028
     void* mDebugDraw;                     // +0x02c
-    void* mFilterChainRenderer;           // +0x030
-    void* mEffectsResources;              // +0x034
-    void* mEffectsRenderer;               // +0x038
-    void* mShadowWorld;                   // +0x03c
-    void* mBuiltinBegin;                  // +0x040
-    void* mBuiltinEnd;                    // +0x044
-    void* mBuiltinCap;                    // +0x048
+    OwnedMember<void> mFilterChainRenderer;           // +0x030
+    OwnedMember<void> mEffectsResources;              // +0x034
+    OwnedMember<void> mEffectsRenderer;               // +0x038
+    OwnedShadowWorld mShadowWorld;                   // +0x03c
+    BuiltinModelVec mBuiltin;             // +0x040
     unsigned int mField4c;                // +0x04c
     void* mSplatterTexture;               // +0x050
-    void* mGIFExportTexture;              // +0x054
-    void* mBakeInfoTexture;               // +0x058
-    void* mNMapSpecTexture;               // +0x05c
-    void* mAOTexture;                     // +0x060
-    void* mFinalBakedTexture;             // +0x064
-    void* mSmallFinalBakedTexture;        // +0x068
-    void* mShadowBlurTexture;             // +0x06c
-    void* mShadowTexture;                 // +0x070
-    void* mDepthTexture;                  // +0x074
-    void* mCapturedCubemapTexture;        // +0x078
-    void* mCameraSnapshotTexture;         // +0x07c
+    RcMember mGIFExportTexture;              // +0x054
+    RcMember mBakeInfoTexture;               // +0x058
+    RcMember mNMapSpecTexture;               // +0x05c
+    RcMember mAOTexture;                     // +0x060
+    RcMember mFinalBakedTexture;             // +0x064
+    RcMember mSmallFinalBakedTexture;        // +0x068
+    RcMember mShadowBlurTexture;             // +0x06c
+    RcMember mShadowTexture;                 // +0x070
+    RcMember mDepthTexture;                  // +0x074
+    RcMember mCapturedCubemapTexture;        // +0x078
+    RcMember mCameraSnapshotTexture;         // +0x07c
     void* mCameraSnapshotZTexture;        // +0x080
-    void* mLazyBufferObject;              // +0x084
-    void* mBakeBuffers[5];                // +0x088
+    RcMember mLazyBufferObject;              // +0x084
+    void* mField88;                       // +0x088
+    RcMember mBakeBuffers[2];             // +0x08c
+    RcMember mField94;                    // +0x094
+    RcMember mField98;                    // +0x098
     void* mEffectsBuffers[4];             // +0x09c
     RectID mEffectsBufferRectIDs[4];      // +0x0ac
     unsigned char mByteFlags[4];          // +0x0cc
@@ -463,28 +518,51 @@ static void ReleaseTexture(cGraphicsSystemView* self, void*& field, RectID& rect
 
 // Retail 0x007a51d0..0x007a6010 view (with AnimGif/EditGif split at +0x58/+0x5c and mBakeTextureSize at +0x170)
 namespace SP {
-class cGraphicsSystemBakeView {
+struct BakeBufferHandle : TextureHandle {
+    BakeBufferHandle() { mpObject = 0; }      // 0x00743b50
+    ~BakeBufferHandle() { Release(); }        // 0x00576620
+};
+struct BakeReleasable { virtual void v0(); virtual void Release(); };
+template <class T> struct BakeOwned {
+    T* mp;
+    BakeOwned() : mp(0) {}
+    ~BakeOwned() { if (mp) ((BakeReleasable*)mp)->Release(); }
+    BakeOwned& operator=(T* p) { mp = p; return *this; }
+    T* operator->() const { return mp; }
+    operator T*() const { return mp; }
+};
+struct BakeRectID : RectID {
+    BakeRectID() { mPageID = -1; mAllocID = -1; }
+    BakeRectID& operator=(const RectID& r) { mPageID = r.mPageID; mAllocID = r.mAllocID; return *this; }
+};
+class cIGraphicsSystemBakeBase {
 public:
     virtual void pv0(); virtual void pv1(); virtual void pv2(); virtual void pv3();
     virtual void pv4(); virtual void pv5(); virtual void pv6(); virtual void pv7();
     virtual void pv8(); virtual void pv9(); virtual void pv10(); virtual void pv11();
     virtual void ReleaseSelf(); // +0x30
-
-    void* mField04;
+};
+class cContentValidationSummarizerBakeBase {
+public:
+    cContentValidationSummarizerBakeBase() : mField08(0) {}   // 0x13ec458
+    virtual ~cContentValidationSummarizerBakeBase() {}
     void* mField08;
+};
+class cGraphicsSystemBakeView : public cIGraphicsSystemBakeBase, public cContentValidationSummarizerBakeBase {
+public:
     bool mField0c;
     unsigned char mReserved0d[3];
-    RenderService* mRenderer;
-    void* mField14;
-    RenderTargetManager* mRTTManager;
-    void* mField1c;
-    void* mField20;
-    void* mField24;
-    void* mField28;
-    void* mField2c;
-    void* mField30;
-    void* mField34;
-    RenderService* mEffectsRenderer;
+    BakeOwned<RenderService> mRenderer;
+    BakeOwned<void> mField14;
+    BakeOwned<RenderTargetManager> mRTTManager;
+    BakeOwned<void> mField1c;
+    BakeOwned<void> mField20;
+    BakeOwned<void> mField24;
+    BakeOwned<void> mField28;
+    BakeOwned<void> mField2c;
+    BakeOwned<void> mField30;
+    BakeOwned<void> mField34;
+    BakeOwned<RenderService> mEffectsRenderer;
     void* mField3c;
     void* mField40;
     void* mField44;
@@ -492,48 +570,51 @@ public:
     void* mField4c;
     void* mField50;
 
-    TextureHandle mSplatterTexture;
-    TextureHandle mAnimGifExportTexture;
-    TextureHandle mEditGifExportTexture;
-    TextureHandle mBakeInfoTexture;
-    TextureHandle mNMapSpecTexture;
-    TextureHandle mAOTexture;
-    TextureHandle mFinalBakedTexture;
-    TextureHandle mSmallFinalBakedTexture;
-    TextureHandle mShadowBlurTexture;
-    TextureHandle mShadowTexture;
-    TextureHandle mDepthTexture;
-    void* mField80;
-    TextureHandle mSnapshotTexture;
+    BakeBufferHandle mSplatterTexture;
+    BakeBufferHandle mAnimGifExportTexture;
+    BakeBufferHandle mEditGifExportTexture;
+    BakeBufferHandle mBakeInfoTexture;
+    BakeBufferHandle mNMapSpecTexture;
+    BakeBufferHandle mAOTexture;
+    BakeBufferHandle mFinalBakedTexture;
+    BakeBufferHandle mSmallFinalBakedTexture;
+    BakeBufferHandle mShadowBlurTexture;
+    BakeBufferHandle mShadowTexture;
+    BakeBufferHandle mDepthTexture;
+    BakeBufferHandle mField80;
+    BakeBufferHandle mSnapshotTexture;
     void* mField88;
-    TextureHandle mBakeBuffers[2];
-    TextureHandle mLargeThumbnailTexture;
-    TextureHandle mThumbnailBoundsTexture;
+    BakeBufferHandle mBakeBuffers[2];
+    BakeBufferHandle mLargeThumbnailTexture;
+    BakeBufferHandle mThumbnailBoundsTexture;
     void* mBakeBufferRasters[4];
 
-    RectID mFieldAc;
-    RectID mFieldB4;
-    RectID mFieldBc;
-    RectID mFieldC4;
-    int mTextureFlags;
-    RectID mAOTextureRectID;
-    RectID mSplatterTextureRectID;
-    RectID mAnimGifExportRectID;
-    RectID mEditGifExportRectID;
-    RectID mBakeInfoRectID;
-    RectID mNMapSpecRectID;
-    RectID mFinalBakedRectID;
-    RectID mSmallFinalBakedRectID;
-    RectID mShadowBlurRectID;
-    RectID mShadowRectID;
-    RectID mField120;
-    RectID mField128;
-    RectID mDepthRectID;
-    RectID mSnapshotRectID;
-    RectID mField140;
-    RectID mBakeBufferRectIDs[2];
-    RectID mLargeThumbnailRectID;
-    RectID mThumbnailBoundsRectID;
+    BakeRectID mFieldAc;
+    BakeRectID mFieldB4;
+    BakeRectID mFieldBc;
+    BakeRectID mFieldC4;
+    union {
+        int mTextureFlags;
+        bool mTextureFlagBytes[4];
+    };
+    BakeRectID mAOTextureRectID;
+    BakeRectID mSplatterTextureRectID;
+    BakeRectID mAnimGifExportRectID;
+    BakeRectID mEditGifExportRectID;
+    BakeRectID mBakeInfoRectID;
+    BakeRectID mNMapSpecRectID;
+    BakeRectID mFinalBakedRectID;
+    BakeRectID mSmallFinalBakedRectID;
+    BakeRectID mShadowBlurRectID;
+    BakeRectID mShadowRectID;
+    BakeRectID mField120;
+    BakeRectID mField128;
+    BakeRectID mDepthRectID;
+    BakeRectID mSnapshotRectID;
+    BakeRectID mField140;
+    BakeRectID mBakeBufferRectIDs[2];
+    BakeRectID mLargeThumbnailRectID;
+    BakeRectID mThumbnailBoundsRectID;
 
     bool mField168;
     bool mField169;
@@ -899,7 +980,7 @@ void* cGraphicsSystemView::GetLazyBuffer()
 // @ 0x007a4f10
 void cGraphicsSystemView::GetBakeBuffer(unsigned int* out, int index)
 {
-    if (mBakeBuffers[index + 1] == 0)
+    if (mBakeBuffers[index].mp == 0)
         CreateBakeBuffer(index);
     out[0] = mBakeBufferRectIDs[index + 2].mPageID;
     out[1] = mBakeBufferRectIDs[index + 2].mAllocID;
@@ -997,10 +1078,10 @@ bool cGraphicsSystemBakeView::InitAnimGifExportTexture()
     int h = gAppProperties->GetIntProperty(0x5893ee8);
     int size = h * w;
     RectID tmp;
-    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager)->CreateRenderTarget(&tmp, size, size, 0x15, 0, 0xffffffff, 0);
-    reinterpret_cast<RTTResultManager*>(mRTTManager)->SetRenderTargetName(rect, "AnimGIFExportRTT");
+    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, size, size, 0x15, 0, 0xffffffff, 0);
+    reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->SetRenderTargetName(rect, "AnimGIFExportRTT");
     if (rect.mAllocID != -1) {
-        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager)->GetRenderTargetImage(rect);
+        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->GetRenderTargetImage(rect);
         mAnimGifExportTexture.SetImageResource(image);
         mAnimGifExportRectID = rect;
         return true;
@@ -1015,10 +1096,10 @@ bool cGraphicsSystemBakeView::InitEditGifExportTexture()
     int h = gAppProperties->GetIntProperty(0x5893ee8);
     int size = h * w;
     RectID tmp;
-    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager)->CreateRenderTarget(&tmp, size, size, 0x15, 0, 0xffffffff, 0);
-    reinterpret_cast<RTTResultManager*>(mRTTManager)->SetRenderTargetName(rect, "EditGIFExportRTT");
+    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, size, size, 0x15, 0, 0xffffffff, 0);
+    reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->SetRenderTargetName(rect, "EditGIFExportRTT");
     if (rect.mAllocID != -1) {
-        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager)->GetRenderTargetImage(rect);
+        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->GetRenderTargetImage(rect);
         mEditGifExportTexture.SetImageResource(image);
         mEditGifExportRectID = rect;
         return true;
@@ -1128,10 +1209,10 @@ bool cGraphicsSystemBakeView::InitDepthTexture()
     unsigned short width = extent->mWidth;
     unsigned short height = extent->mWidth2;
     RectID tmp;
-    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager)->CreateRenderTarget(&tmp, width, height, 0x15, 0, 0x9b304161, 0);
-    reinterpret_cast<RTTResultManager*>(mRTTManager)->SetRenderTargetName(rect, "DepthTexture");
+    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, width, height, 0x15, 0, 0x9b304161, 0);
+    reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->SetRenderTargetName(rect, "DepthTexture");
     if (rect.mAllocID != -1) {
-        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager)->GetRenderTargetImage(rect);
+        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->GetRenderTargetImage(rect);
         mDepthTexture.SetImageResource(image);
         mDepthRectID = rect;
         return true;
@@ -1165,10 +1246,10 @@ bool cGraphicsSystemBakeView::InitShadowBlurTexture()
     unsigned short width = extent->mWidth;
     unsigned short height = extent->mWidth2;
     RectID tmp;
-    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager)->CreateRenderTarget(&tmp, width, height, 0x15, 9, 0xfd9802c7, 0);
-    reinterpret_cast<RTTResultManager*>(mRTTManager)->SetRenderTargetName(rect, "ShadowBlurTexture");
+    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, width, height, 0x15, 9, 0xfd9802c7, 0);
+    reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->SetRenderTargetName(rect, "ShadowBlurTexture");
     if (rect.mAllocID != -1) {
-        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager)->GetRenderTargetImage(rect);
+        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->GetRenderTargetImage(rect);
         mShadowBlurTexture.SetImageResource(image);
         mShadowBlurRectID = rect;
         return true;
@@ -1219,10 +1300,10 @@ bool cGraphicsSystemBakeView::InitLargeThumbnailTexture()
 bool cGraphicsSystemBakeView::InitThumbnailBoundsTexture()
 {
     RectID tmp;
-    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager)->CreateRenderTarget(&tmp, 0x40, 0x40, 0x15, 0, 0xffffffff, 0);
-    reinterpret_cast<RTTResultManager*>(mRTTManager)->SetRenderTargetName(rect, "ThumbnailBoundsRect");
+    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, 0x40, 0x40, 0x15, 0, 0xffffffff, 0);
+    reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->SetRenderTargetName(rect, "ThumbnailBoundsRect");
     if (rect.mAllocID != -1) {
-        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager)->GetRenderTargetImage(rect);
+        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->GetRenderTargetImage(rect);
         mThumbnailBoundsTexture.SetImageResource(image);
         mThumbnailBoundsRectID = rect;
         return true;
@@ -1258,11 +1339,11 @@ void cGraphicsSystemBakeView::InitBakeBuffer(int index)
     if (mBakeBuffers[index].mpObject == 0) {
         int dimension = mField170;
         RectID temporary;
-        RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager)->CreateRenderTarget(
+        RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(
             &temporary, dimension, dimension, 0x15, 0, -1, 0);
-        reinterpret_cast<RTTResultManager*>(mRTTManager)->SetRenderTargetName(rect, "BakeBuffers");
+        reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->SetRenderTargetName(rect, "BakeBuffers");
         if (rect.mPageID != -1) {
-            void* image = reinterpret_cast<RTTResultManager*>(mRTTManager)->GetRenderTargetImage(rect);
+            void* image = reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->GetRenderTargetImage(rect);
             mBakeBuffers[index].SetImageResource(image);
             mBakeBufferRectIDs[index] = rect;
         }
@@ -1271,76 +1352,11 @@ void cGraphicsSystemBakeView::InitBakeBuffer(int index)
 
 // @ 0x007a6010
 cGraphicsSystemBakeView::cGraphicsSystemBakeView()
+    : mField0c(false), mField88(0), mField3c(0), mField40(0), mField44(0), mField48(0), mField16c(-1)
 {
-    mField08 = 0;
-    mField0c = false;
-    mRenderer = 0;
-    mField14 = 0;
-    mRTTManager = 0;
-    mField1c = 0;
-    mField20 = 0;
-    mField24 = 0;
-    mField28 = 0;
-    mField2c = 0;
-    mField30 = 0;
-    mField34 = 0;
-    mEffectsRenderer = 0;
-    mField3c = 0;
-    mField40 = 0;
-    mField44 = 0;
-    mField48 = 0;
-
-    mSplatterTexture.mpObject = 0;
-    mAnimGifExportTexture.mpObject = 0;
-    mEditGifExportTexture.mpObject = 0;
-    mBakeInfoTexture.mpObject = 0;
-    mNMapSpecTexture.mpObject = 0;
-    mAOTexture.mpObject = 0;
-    mFinalBakedTexture.mpObject = 0;
-    mSmallFinalBakedTexture.mpObject = 0;
-    mShadowBlurTexture.mpObject = 0;
-    mShadowTexture.mpObject = 0;
-    mDepthTexture.mpObject = 0;
-    mField80 = 0;
-    mSnapshotTexture.mpObject = 0;
-    mField88 = 0;
-    mBakeBuffers[0].mpObject = 0;
-    mBakeBuffers[1].mpObject = 0;
-    mLargeThumbnailTexture.mpObject = 0;
-    mThumbnailBoundsTexture.mpObject = 0;
-    mBakeBufferRasters[0] = 0;
-    mBakeBufferRasters[1] = 0;
-    mBakeBufferRasters[2] = 0;
-    mBakeBufferRasters[3] = 0;
-
-    mFieldAc.mPageID = -1;      mFieldAc.mAllocID = -1;
-    mFieldB4.mPageID = -1;      mFieldB4.mAllocID = -1;
-    mFieldBc.mPageID = -1;      mFieldBc.mAllocID = -1;
-    mFieldC4.mPageID = -1;      mFieldC4.mAllocID = -1;
-    mAOTextureRectID.mPageID = -1;          mAOTextureRectID.mAllocID = -1;
-    mSplatterTextureRectID.mPageID = -1;    mSplatterTextureRectID.mAllocID = -1;
-    mAnimGifExportRectID.mPageID = -1;      mAnimGifExportRectID.mAllocID = -1;
-    mEditGifExportRectID.mPageID = -1;      mEditGifExportRectID.mAllocID = -1;
-    mBakeInfoRectID.mPageID = -1;           mBakeInfoRectID.mAllocID = -1;
-    mNMapSpecRectID.mPageID = -1;           mNMapSpecRectID.mAllocID = -1;
-    mFinalBakedRectID.mPageID = -1;         mFinalBakedRectID.mAllocID = -1;
-    mSmallFinalBakedRectID.mPageID = -1;    mSmallFinalBakedRectID.mAllocID = -1;
-    mShadowBlurRectID.mPageID = -1;         mShadowBlurRectID.mAllocID = -1;
-    mShadowRectID.mPageID = -1;             mShadowRectID.mAllocID = -1;
-    mField120.mPageID = -1;                 mField120.mAllocID = -1;
-    mField128.mPageID = -1;                 mField128.mAllocID = -1;
-    mDepthRectID.mPageID = -1;              mDepthRectID.mAllocID = -1;
-    mSnapshotRectID.mPageID = -1;           mSnapshotRectID.mAllocID = -1;
-    mField140.mPageID = -1;                 mField140.mAllocID = -1;
-    mBakeBufferRectIDs[0].mPageID = -1;     mBakeBufferRectIDs[0].mAllocID = -1;
-    mBakeBufferRectIDs[1].mPageID = -1;     mBakeBufferRectIDs[1].mAllocID = -1;
-    mLargeThumbnailRectID.mPageID = -1;     mLargeThumbnailRectID.mAllocID = -1;
-    mThumbnailBoundsRectID.mPageID = -1;    mThumbnailBoundsRectID.mAllocID = -1;
-
     mField168 = false;
     mField169 = false;
     mField16a = false;
-    mField16c = -1;
     mField170 = 0x100;
     mField174 = 200.0f;
     mField178 = 1000.0f;
@@ -1351,49 +1367,31 @@ cGraphicsSystemBakeView::cGraphicsSystemBakeView()
     mField18c = 0;
     mField190 = false;
 
-    mTextureFlags = 0x01010101;
+    for (unsigned i = 0; i < 4; ++i) {
+        mBakeBufferRasters[i] = 0;
+        mTextureFlagBytes[i] = true;
+    }
 }
 } // namespace SP
 
 // @ 0x007a62c0
 cGraphicsSystemView::~cGraphicsSystemView()
 {
-    *(void**)this = g_VtblGraphicsSystemIGraphics;
-    *(void**)&mField04 = g_VtblGraphicsSystemRefCount;
-
-    ReleaseRefCount(mEffectsBuffers[0]);
-    ReleaseRefCount(mBakeBuffers[4]);
-    ReleaseAutoRefElement(&mBakeBuffers[1]);
-    ReleaseAutoRefElement(&mBakeBuffers[2]);
-    ReleaseRefCount(mLazyBufferObject);
-    ReleaseRefCount(mCameraSnapshotTexture);
-    ReleaseRefCount(mCapturedCubemapTexture);
-    ReleaseRefCount(mDepthTexture);
-    ReleaseRefCount(mShadowTexture);
-    ReleaseRefCount(mShadowBlurTexture);
-    ReleaseRefCount(mSmallFinalBakedTexture);
-    ReleaseRefCount(mFinalBakedTexture);
-    ReleaseRefCount(mAOTexture);
-    ReleaseRefCount(mNMapSpecTexture);
-    ReleaseRefCount(mBakeInfoTexture);
-    ReleaseRefCount(mGIFExportTexture);
-
-    DestroyBuiltinModelVector(&mBuiltinBegin);
-
-    if (mShadowWorld)         ((void(__thiscall*)(void*))((*(void***)mShadowWorld)[1]))(mShadowWorld);
-    if (mEffectsRenderer)     ((void(__thiscall*)(void*))((*(void***)mEffectsRenderer)[1]))(mEffectsRenderer);
-    if (mEffectsResources)    ((void(__thiscall*)(void*))((*(void***)mEffectsResources)[1]))(mEffectsResources);
-    if (mFilterChainRenderer) ((void(__thiscall*)(void*))((*(void***)mFilterChainRenderer)[1]))(mFilterChainRenderer);
-    if (mModelManager)        ((void(__thiscall*)(void*))((*(void***)mModelManager)[1]))(mModelManager);
-    if (mLightingManager)     ((void(__thiscall*)(void*))((*(void***)mLightingManager)[1]))(mLightingManager);
-    if (mMaterialManager)     ((void(__thiscall*)(void*))((*(void***)mMaterialManager)[1]))(mMaterialManager);
-    if (mThumbnailManager)    ((void(__thiscall*)(void*))((*(void***)mThumbnailManager)[1]))(mThumbnailManager);
-    if (mRTTManager)          ((void(__thiscall*)(void*))((*(void***)mRTTManager)[1]))(mRTTManager);
-    if (mTextureManager)      ((void(__thiscall*)(void*))((*(void***)mTextureManager)[1]))(mTextureManager);
-    if (mRenderer)            ((void(__thiscall*)(void*))((*(void***)mRenderer)[1]))(mRenderer);
-
-    *(void**)&mField04 = g_VtblRefCountBase;
 }
+
+// An empty eastl::string8 local (retail 0x007a66c0 builds one around the render-target creation).
+extern char gEmptyStringStorage; // 0x01667bac
+struct EmptyLocalString8 : eastl::string8 {
+    EmptyLocalString8() {
+        mpBegin = &gEmptyStringStorage;
+        mpEnd = &gEmptyStringStorage;
+        mpCapacity = &gEmptyStringStorage + 1;
+    }
+    ~EmptyLocalString8() {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete(mpBegin);
+    }
+};
 
 // @ 0x007a66c0
 void cGraphicsSystemView::InitBufferTexture(int index)
@@ -1402,35 +1400,24 @@ void cGraphicsSystemView::InitBufferTexture(int index)
         return;
 
     int n = 1;
-    if (index < 4)
+    int divisor = n;
+    if ((unsigned)index <= 3) {
         TryGetUIntProperty(sAppProperties, sBufferTexturePropertyKeys[index], &n);
+        divisor = n;
+    }
 
-    ViewportInfo* vp = GetViewportInfo();
-    ViewportExtent* extent = vp->GetExtent();
+    int* extent = (int*)GetViewportInfo()->GetExtent();
+    unsigned short w = (unsigned short)(extent[0] / divisor);
+    unsigned short h = (unsigned short)(extent[1] / divisor);
 
-    unsigned short w = (unsigned short)(extent->mWidth / n);
-    unsigned short h = (unsigned short)(extent->mHeight / n);
+    EmptyLocalString8 unused;
+    RectID tmp;
+    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, w, h, 0x15, 0, -1, 0);
+    reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->SetRenderTargetName(rect, "EffectsBuffers");
 
-    RectID rect;
-    rect.mPageID = 0x1667bac;
-    rect.mAllocID = 0x1667bad;
-
-    void* mgr = mRTTManager;
-    BufferRect* res = (BufferRect*)((void* (__thiscall*)(void*, BufferRect*, unsigned short,
-                                                         unsigned short, int, int, int, int))
-        ((*(void***)mgr)[0x10 / 4]))(mgr, (BufferRect*)&rect, w, h, 0x15, 0, -1, 0);
-    int allocID = res->mAllocID;
-    int pageID = res->mPageID;
-
-    ((void(__thiscall*)(void*, int, int, const char*))((*(void***)mgr)[0x48 / 4]))
-        (mgr, allocID, pageID, "EffectsBuffers");
-
-    if (allocID != -1) {
-        void* raster = ((void* (__thiscall*)(void*, int, int))((*(void***)mgr)[0x18 / 4]))
-            (mgr, allocID, pageID);
-        mEffectsBuffers[index] = raster;
-        mEffectsBufferRectIDs[index - 1].mAllocID = allocID;
-        mEffectsBufferRectIDs[index].mPageID = pageID;
+    if (rect.mPageID != -1) {
+        mEffectsBuffers[index] = reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->GetRenderTargetRaster(rect);
+        mEffectsBufferRectIDs[index] = rect;
     }
 }
 
@@ -1527,7 +1514,7 @@ bool cGraphicsSystemView::Shutdown()
 {
     if (mInitialized != false) {
         mInitialized = false;
-        ((void(__thiscall*)(void*, void*, void*))VectorErase)(&mBuiltinBegin, mBuiltinBegin, mBuiltinEnd);
+        ((void(__thiscall*)(void*, void*, void*))VectorErase)(&mBuiltin, mBuiltin.mBegin, mBuiltin.mEnd);
 
         if (mThumbnailManager) {
             NotifyThumbnailManagerShutdown(0);
@@ -1592,7 +1579,7 @@ bool cGraphicsSystemView::Shutdown()
         ReleaseTexture(this, mCapturedCubemapTexture,  mNDotLTextureRectID, 0);
         ReleaseTexture(this, mCameraSnapshotTexture,   mCurrentCubemapFaceRectID, 8);
         if (mCameraSnapshotZTexture) mCameraSnapshotZTexture = 0;
-        if (mBakeBuffers[0])         mBakeBuffers[0] = 0;
+        if (mField88)                mField88 = 0;
         ReleaseTexture(this, mLazyBufferObject,        mBakeBufferRectIDs[0], 0);
         ReleaseTexture(this, mBakeInfoTexture,         mBakeInfoTextureRectID, 8);
         ReleaseTexture(this, mNMapSpecTexture,         mNMapSpecTextureRectID, 8);

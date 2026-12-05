@@ -1,3 +1,4 @@
+#include <intrin.h>
 // src/game/SPEngine/SPGraphicsBufferDraw.cpp
 // Object file: SPEngine/SPGraphicsBufferDraw.obj.
 
@@ -5,6 +6,8 @@
 #include "rw/graphics/VertexBuffer.h"
 #include "rw/graphics/VertexDescriptor.h"
 #include "rw/graphics/IndexBuffer.h"
+
+inline rw::graphics::VertexBuffer::BatchIterator::BatchIterator() {}
 
 struct StreamSourceCache {
   void* mpVertexBuffer;
@@ -340,7 +343,7 @@ int CBufferDraw::Lock(int vertexCount, void** outVertices, uint32_t* outStride, 
 bool CBufferDraw::LockIndexed(int vertexCount, void** outVertices, uint32_t* outStride,
                               int indexCount, int* outIndices, DrawStats* stats)
 {
-  if (vertexCount >= 0x1ff9 || indexCount >= 0xbfd1)
+  if (vertexCount > 0x1ff8 || indexCount > 0xbfd0)
     return false;
 
   if ((int)mVertexWritePos[mActiveSlot] + vertexCount > 0x1ff8 ||
@@ -355,15 +358,22 @@ bool CBufferDraw::LockIndexed(int vertexCount, void** outVertices, uint32_t* out
 
   uint32_t writePos = mVertexWritePos[mActiveSlot];
   rw::graphics::VertexBuffer::BatchIterator batch;
-  rw::graphics::VertexBuffer* vb = mVertexBuffers[mActiveSlot];
-  uint32_t lockedStride = (uint32_t)vertexCount;
-  if (!vb->Lock((writePos != 0) * 4 + 4 | 2, batch, lockedStride, writePos, (uint32_t)vertexCount))
+  uint32_t lockedStride;
+  uint32_t lockMode;
+  if (writePos)
+    lockMode = 8;
+  else
+    lockMode = 4;
+  if (!mVertexBuffers[mActiveSlot]->Lock(lockMode | 2, batch, lockedStride, writePos, (uint32_t)vertexCount))
     return false;
 
   if (mpIndexBuffer->Lock(2, mIndexLocked) != 0) {
     *outVertices = batch.m_lockedBuffer;
     *outStride = mVertexBuffers[mActiveSlot]->m_desc->m_stride;
-    *outIndices = (int)(size_t)mIndexLocked.indices + mIndexWritePos * 2;
+    _ReadWriteBarrier();
+    int base = (int)(size_t)mIndexLocked.indices;
+    *outIndices = base;
+    *outIndices = base + mIndexWritePos * 2;
     mIndexWritePos += indexCount;
     mbIndexLocked = 1;
     mVertexWritePos[mActiveSlot] += vertexCount;
@@ -371,7 +381,7 @@ bool CBufferDraw::LockIndexed(int vertexCount, void** outVertices, uint32_t* out
     return true;
   }
 
-  vb->Unlock();
+  mVertexBuffers[mActiveSlot]->Unlock();
   return false;
 }
 

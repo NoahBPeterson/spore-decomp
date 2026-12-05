@@ -573,6 +573,8 @@ struct WNode {
 struct WIter {
     WNode* node;
     WNode** slot;
+    WIter() {}
+    WIter(const WIter& o) { WNode* n = o.node; WNode** s = o.slot; node = n; slot = s; }
 };
 
 struct WIns {
@@ -1505,20 +1507,22 @@ WIns* WMap::DoInsertValue(WIns* out, WKV* kv, TagT)
 }
 
 // @ 0x008ffb40
-void ResourceProvider::FinishRequest(ResourceRequest* r, int stage)
+void ResourceProvider::FinishRequest(ResourceRequest* r0, int stage)
 {
+    ResourceRequest* __restrict rq = r0;
     Evt evt;
-    evt.url = r->mpURL;
+    evt.url = rq->mpURL;
     evt.obj = 0;
     evt.type = stage;
-    evt.id = r->mRequestId;
+    evt.id = rq->mRequestId;
     evt.flag = (mCurrentId != 0 && mCurrentId == evt.id) ? 1 : 0;
+    ResourceRequest* r = r0;
     if (stage == 2) {
         IUnk* res = 0;
-        unsigned size = 0;
-        CreateCtx ctx;
-        int rc = CreateResource(0, 0, &ctx);
-        (void)r;
+        unsigned& size = reinterpret_cast<unsigned&>(r0);
+        size = 0;
+        int rc = CreateResource(reinterpret_cast<unsigned>(&res), reinterpret_cast<unsigned>(&size),
+                                reinterpret_cast<CreateCtx*>(r));
         if (rc == 0) {
             if (r->mCacheable) {
                 if (mCache.Insert(r->mpURL, res, size))
@@ -1547,9 +1551,11 @@ void ResourceProvider::FinishRequest(ResourceRequest* r, int stage)
     mWaiting.Notify(&evt);
     if (r->mpURL)
         mpAllocator->Free((void*)r->mpURL, 0);
-    unsigned reqId = r->mRequestId;
     r->mpURL = 0;
-    mRequests.erase(&reqId);
+    {
+        unsigned reqId = r->mRequestId;
+        mRequests.erase(&reqId);
+    }
     EA::Allocator::ICoreAllocator* a = mpAllocator;
     if (r->mpStream)
         r->mpStream->Release();
