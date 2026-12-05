@@ -101,4 +101,4 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?GetGoalTimes@cAnimatingCreature_s00a0_4d20@@QAE_NIPAM0@Z  00a051c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a08a20@@YAPAXPAX@Z  00a08a20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?reset@S@@QAEXXZ  00a0e250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?DoInsertValue@AsyncLoadMap@@QAEPAPAU?$rbtree_node@U?$pair@$$CBIUAsyncLoadFuture@@@eastl@@@eastl@@PAPAU12@PAU12@PBU?$pair@$$CBIUAsyncLoadFuture@@@2@D@Z  00a09cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?DoInsertValue@AsyncLoadMap@@QAEPAPAU?$rbtree_node@U?$pair@$$CBIUAsyncLoadFuture@@@eastl@@@eastl@@PAPAU23@PAU23@PBU?$pair@$$CBIUAsyncLoadFuture@@@3@D@Z  00a09cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
