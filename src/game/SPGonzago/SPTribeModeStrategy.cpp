@@ -2958,7 +2958,6 @@ float GetPropertyFloat(PropertyList* list, uint32_t id, float def);     // 004e1
 extern void* g_vt147734c[];    // 0x0147734c
 extern void* g_vt1477328[];    // 0x01477328
 extern void* g_vt1477318[];    // 0x01477318
-extern void* g_vt154df28[];    // 0x0154df28
 extern void* g_vt14774b0[];    // 0x014774b0
 extern void* g_1581288;        // 0x01581288
 extern uint32_t g_169b27c;     // 0x0169b27c
@@ -2972,6 +2971,8 @@ struct HashNode {
     void*     mValue;   // +0x04
     HashNode* mNext;    // +0x08
 };
+// Empty-bucket sentinel array of EASTL hashtables (gEmptyBucketArray at 0x0154df28).
+extern HashNode* gEmptyBucketArray_154df28[];    // 0x0154df28
 struct HashIter { HashNode* mNode; void* mBucket; };
 struct HashTable {
     void*      mp00;           // +0x00
@@ -3069,22 +3070,30 @@ struct Msg3 { int a, b, c; };
 struct Msg8 { int a; short b, c; };
 struct CursorTable { bool FindLocal(unsigned int id); };          // 0x801bb0
 struct TM {
-    char pad00[0x14];            // +0x000 .. +0x013
-    SPVector mVector;            // +0x014
-    char pad20[0x48];            // +0x020 .. +0x067
-    void* mp68;                  // +0x068
-    void* mp6c;                  // +0x06c
-    unsigned char m70;           // +0x070
+    // Retail layout of the object these functions run on: a cSPTribeMissionManager (mission-manager base at 0x00..0x6f, tribe members from 0x70)
+    // whose last members (input state, state, city-hall flag) are cTribeModeStrategy's (see cTribeModeStrategy_s00cd_8e70 below).
+    void* mpVtableSimulator;     // +0x000 cGonzagoSimulator vtable
+    char padRefCount[4];         // +0x004 reference count
+    void* mpVtableSerializable;  // +0x008 cISerializableObject vtable
+    char padFlags[4];            // +0x00c paused / tick-paused / unregister-pending flags
+    void* mpVtableHandler;       // +0x010 IHandlerRC vtable
+    SPVector mCreatureMissionList; // +0x014
+    char padMissionMaps[0x48];   // +0x020 .. +0x067 creature / species mission maps
+    void* mpDisplayedSpeciesMission;  // +0x068
+    void* mpDisplayedTutorialMission; // +0x06c
+    unsigned char mbMissionDataDirty; // +0x070
     char pad71[3];               // +0x071 .. +0x073
-    void* mp74;                  // +0x074
-    HashTable mTable;            // +0x078 (count @+0x80, elementCount @+0x84)
-    float mf88;                  // +0x088
-    float mf8c;                  // +0x08c
-    int32_t m90;                 // +0x090
+    void* mpTribeToTribeMission; // +0x074
+    HashTable mTribeToTribeMissionMap; // +0x078 (bucket count @+0x80, element count @+0x84)
+    float mfMaxLoadFactor;       // +0x088 prime rehash policy
+    float mfGrowthFactor;        // +0x08c
+    int32_t mnNextResize;        // +0x090
     char pad94[0x1e0 - 0x94];    // +0x094 .. +0x1df
     LocalInputState mInput;      // +0x1e0 SP::cLocalInputState
-    char pad2[0x3a0 - 0x1f0];    // +0x1f0 .. +0x39f
-    unsigned char m3a0;          // +0x3a0
+    char pad1f0[0x22c - 0x1f0];  // +0x1f0 .. +0x22b
+    int mState;                  // +0x22c
+    char pad230[0x3a0 - 0x230];  // +0x230 .. +0x39f
+    unsigned char mbCityHallRegistered; // +0x3a0
 
     void M_b6f7d0();
     void M_b6f650(int a, int b);
@@ -4442,16 +4451,18 @@ TM::TM()
 {
     M_b70820();
     float one = g_fltOne;
-    *(void* volatile*)this = g_vt147734c;
-    *(void* volatile*)((char*)this + 8) = g_vt1477328;
-    *(void* volatile*)((char*)this + 0x10) = g_vt1477318;
-    *(volatile int*)((char*)this + 0x74) = 0;
-    *(volatile float*)((char*)this + 0x88) = one;
-    *(volatile float*)((char*)this + 0x8c) = g_fltTwo;
-    *(volatile int*)((char*)this + 0x84) = 0;
-    *(volatile int*)((char*)this + 0x90) = 0;
-    *(volatile int*)((char*)this + 0x80) = 1;
-    *(void* volatile*)((char*)this + 0x7c) = g_vt154df28;
+    // volatile pins retail's store order (plain stores are reordered by the compiler).
+    volatile TM* self = this;
+    self->mpVtableSimulator = g_vt147734c;
+    self->mpVtableSerializable = g_vt1477328;
+    self->mpVtableHandler = g_vt1477318;
+    self->mpTribeToTribeMission = 0;
+    self->mfMaxLoadFactor = one;
+    self->mfGrowthFactor = g_fltTwo;
+    self->mTribeToTribeMissionMap.mnElementCount = 0;
+    self->mnNextResize = 0;
+    self->mTribeToTribeMissionMap.mnBucketCount = 1;
+    self->mTribeToTribeMissionMap.mppBuckets = gEmptyBucketArray_154df28;
     g_169b27c = (uint32_t)this;
 }
 
@@ -4727,7 +4738,7 @@ void TM::RegisterCityHallAndStartCinematic(int* pos)
     void* o = FUN_00401010();
     ((void(__thiscall*)(void*, int*, void*))(*(void***)o)[0x4c / 4])(o, pos, &msg);
     ((CursorTable*)GetCursorTable())->FindLocal(0x1003);
-    *(unsigned char*)((char*)this + 0x3a0) = 1;
+    mbCityHallRegistered = 1;
 }
 
 // @ 0x00cd4460
@@ -4744,7 +4755,7 @@ unsigned int TM::F_cd4460(int a)
 // @ 0x00cd4490
 bool TM::F_cd4490()
 {
-    return *(int*)((char*)this + 0x22c) != 0xb;
+    return mState != 0xb;
 }
 
 // @ 0x00cd44a0

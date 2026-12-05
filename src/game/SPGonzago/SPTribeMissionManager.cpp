@@ -123,22 +123,30 @@ struct CPanel {
     void SetupMissionCard(void* card, int a, int b, int c); // 0x00e18200 thiscall ret 0x10
 };
 struct TM {
-    char pad00[0x14];            // +0x000 .. +0x013
-    SPVector mVector;            // +0x014
-    char pad20[0x48];            // +0x020 .. +0x067
-    void* mp68;                  // +0x068
-    void* mp6c;                  // +0x06c
-    unsigned char m70;           // +0x070
+    // Retail layout of the object these functions run on: a cSPTribeMissionManager (mission-manager base at 0x00..0x6f, tribe members from 0x70)
+    // whose last members (input state, state, city-hall flag) are cTribeModeStrategy's (see cTribeModeStrategy in SPTribeModeStrategy.cpp).
+    void* mpVtableSimulator;     // +0x000 cGonzagoSimulator vtable
+    char padRefCount[4];         // +0x004 reference count
+    void* mpVtableSerializable;  // +0x008 cISerializableObject vtable
+    char padFlags[4];            // +0x00c paused / tick-paused / unregister-pending flags
+    void* mpVtableHandler;       // +0x010 IHandlerRC vtable
+    SPVector mCreatureMissionList; // +0x014
+    char padMissionMaps[0x48];   // +0x020 .. +0x067 creature / species mission maps
+    void* mpDisplayedSpeciesMission;  // +0x068
+    void* mpDisplayedTutorialMission; // +0x06c
+    unsigned char mbMissionDataDirty; // +0x070
     char pad71[3];               // +0x071 .. +0x073
-    void* mp74;                  // +0x074
-    HashTable mTable;            // +0x078 (count @+0x80, elementCount @+0x84)
-    float mf88;                  // +0x088
-    float mf8c;                  // +0x08c
-    int32_t m90;                 // +0x090
+    void* mpTribeToTribeMission; // +0x074
+    HashTable mTribeToTribeMissionMap; // +0x078 (bucket count @+0x80, element count @+0x84)
+    float mfMaxLoadFactor;       // +0x088 prime rehash policy
+    float mfGrowthFactor;        // +0x08c
+    int32_t mnNextResize;        // +0x090
     char pad94[0x1e0 - 0x94];    // +0x094 .. +0x1df
     LocalInputState mInput;      // +0x1e0 SP::cLocalInputState
-    char pad2[0x3a0 - 0x1f0];    // +0x1f0 .. +0x39f
-    unsigned char m3a0;          // +0x3a0
+    char pad1f0[0x22c - 0x1f0];  // +0x1f0 .. +0x22b
+    int mState;                  // +0x22c
+    char pad230[0x3a0 - 0x230];  // +0x230 .. +0x39f
+    unsigned char mbCityHallRegistered; // +0x3a0
 
     void M_b6f7d0();
     void M_b6f650(int a, int b);
@@ -210,9 +218,9 @@ unsigned char TM::WriteTribe(void* stream)
 {
     WriteU32_cd3480(((StreamOwner_cd3480*)stream)->GetIO()->GetStream(), 0xf4336f3c);
     unsigned char b = ((MissionMgrBase*)this)->Write(stream);
-    if (Mission_cd3480* m = (Mission_cd3480*)mp6c) {
+    if (Mission_cd3480* m = (Mission_cd3480*)mpDisplayedTutorialMission) {
         if (m->GetState() == 5)
-            ((Mgr_cd3480*)((char*)this - 8))->OnMission(mp6c);
+            ((Mgr_cd3480*)((char*)this - 8))->OnMission(mpDisplayedTutorialMission);
     }
     cVarListSerializer ser;
     ser.Ctor((char*)this - 8, &g_0157ee90, 0x1a80d26);
@@ -245,13 +253,13 @@ unsigned char TM::ReadTribe(void* stream)
 void TM::F_cd35c0(int a, int b)
 {
     M_b6f7d0();
-    if (*(unsigned char*)((char*)this + 0x70) != 0) {
-        int p = *(int*)((char*)this + 0x68);
+    if (mbMissionDataDirty != 0) {
+        int p = (int)mpDisplayedSpeciesMission;
         if (p) ((void(__thiscall*)(void*))(*(void***)p)[0x80 / 4])((void*)p);
-        int q = *(int*)((char*)this + 0x74);
+        int q = (int)mpTribeToTribeMission;
         if (q) ((void(__thiscall*)(void*))(*(void***)q)[0x80 / 4])((void*)q);
         M_b6f650(a, b);
-        *(unsigned char*)((char*)this + 0x70) = 0;
+        mbMissionDataDirty = 0;
     }
 }
 
@@ -260,18 +268,18 @@ void TM::F_cd3610()
 {
     M_b6f760();
     void* panel = FUN_00b3d400();
-    if (panel != 0 && *(int*)((char*)this + 0x74) != 0) {
-        if (!((CPanel*)panel)->HasMissionCard(*(void**)((char*)this + 0x74)))
-            ((CPanel*)panel)->AddMissionCard(*(void**)((char*)this + 0x74), 0, 1, 0);
+    if (panel != 0 && mpTribeToTribeMission != 0) {
+        if (!((CPanel*)panel)->HasMissionCard(mpTribeToTribeMission))
+            ((CPanel*)panel)->AddMissionCard(mpTribeToTribeMission, 0, 1, 0);
     }
 }
 
 // @ 0x00cd3650
 void TM::F_cd3650()
 {
-    void* p = *(void**)((char*)this + 0x74);
+    void* p = mpTribeToTribeMission;
     if (p != 0) {
-        *(void**)((char*)this + 0x74) = 0;
+        mpTribeToTribeMission = 0;
         ((CUnk*)p)->Release();
     }
     M_b70070();
@@ -281,13 +289,13 @@ void TM::F_cd3650()
 void TM::F_cd3670(void* a)
 {
     M_b6f820(a);
-    if (a == *(void**)((char*)this + 0x74)) {
+    if (a == mpTribeToTribeMission) {
         if (FUN_00b3d400() != 0) {
-            ((CPanel*)FUN_00b3d400())->RemoveMissionCard(*(void**)((char*)this + 0x74));
+            ((CPanel*)FUN_00b3d400())->RemoveMissionCard(mpTribeToTribeMission);
         }
-        void* p = *(void**)((char*)this + 0x74);
+        void* p = mpTribeToTribeMission;
         if (p != 0) {
-            *(void**)((char*)this + 0x74) = 0;
+            mpTribeToTribeMission = 0;
             typedef void (__thiscall* ReleaseFunction)(void*);
             void** table = *(void***)p;
             _ReadWriteBarrier();
@@ -329,7 +337,7 @@ void TM::F_cd3760(int a)
     int k = a;
     M_b6f4e0((void*)k);
     if (k != 0) {
-        HashTable* t = (HashTable*)((char*)this + 0x78);
+        HashTable* t = &mTribeToTribeMissionMap;
         HashIter it;
         t->find(&it, (const uint32_t*)&a);
         if (it.mNode != (HashNode*)t->mppBuckets[t->mnBucketCount]) {
@@ -468,16 +476,16 @@ bool WriteSTLMapT(void* stream, const char* name, HashTable* map)
 // @ 0x00cd3ab0
 TM::~TM()
 {
-    *(void**)this = g_vt147734c;
-    *(void**)((char*)this + 8) = g_vt1477328;
-    *(void**)((char*)this + 0x10) = g_vt1477318;
-    HashTable* t = (HashTable*)((char*)this + 0x78);
+    mpVtableSimulator = g_vt147734c;
+    mpVtableSerializable = g_vt1477328;
+    mpVtableHandler = g_vt1477318;
+    HashTable* t = &mTribeToTribeMissionMap;
     g_169b27c = 0;
     t->F_00961d60(t->mppBuckets, t->mnBucketCount);
     t->mnElementCount = 0;
     if (t->mnBucketCount > 1)
         F_00f47380(t->mppBuckets);
-    void* p = *(void**)((char*)this + 0x74);
+    void* p = mpTribeToTribeMission;
     if (p != 0)
         ((void(__thiscall*)(void*))(*(void***)p)[0x4 / 4])(p);
     M_b705a0();
