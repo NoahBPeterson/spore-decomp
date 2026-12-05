@@ -389,36 +389,14 @@ public:
 public:
     void FUN_00cb5620(u32);   // 0x00cb5620
 };
-class cGameData_s00cb_5620 {
+class cDefaultBeamProjectile : public SP::cGameData {   // cGameData is 0x34 bytes; its mpGameDataOwner is at 0x2c
 public:
-    u8    mPad000[0x2c];      // 0x000
-    void* mpSub2c;            // 0x02c
-    u8    mPad030[0x04];      // 0x030
-    u8    mSub34[0xa6];       // 0x034
-    u8    mB_da;              // 0x0da
+    u8    mPad034[0xa6];      // 0x034 spatial part (dtor body 0x00c8b2e0)
+    u8    mbSpatialTailFlag;  // 0x0da zeroed by Init 0x00cb56f0; no reader found, meaning unknown
     u8    mPad0db[0x41];      // 0x0db
-    u8    mSub11c[0x18];      // 0x11c
-    void* mp134;              // 0x134
-    void* mp138;              // 0x138
-    u8    mPad13c[0x20];      // 0x13c
-    f32   mF15c;              // 0x15c
-    u8    mPad160[0x10];      // 0x160
-    f32   mF170;              // 0x170
-    u8    mPad174[0x04];      // 0x174
-    s64   mQ64;               // 0x178 (quotient + sign)
-    u8    mPad180[0x60];      // 0x180
-    void* mp1e0;              // 0x1e0
-public:
-    void FUN_00cb5670();                          // 0x00cb5670 RemoveOwner
-    void FUN_00cb56f0(void*, s32, f32, f32);      // 0x00cb56f0
-};
-class cDefaultBeamProjectile {
-public:
-    u8    mPad000[0x2c];      // 0x000
-    void* mpSub2c;            // 0x02c
-    u8    mPad030[0x104];     // 0x030
-    void* mpOwner;            // 0x134
-    void* mpTarget;           // 0x138
+    u8    mPad11c[0x18];      // 0x11c interaction part (dtor body 0x00ac0450)
+    EA::AutoRefCount<SP::cSPSpaceToolData> mpOwner;   // 0x134 tool data (AddRef slot 1, Release slot 2)
+    void* mpTarget;           // 0x138 (Release is vtable +0x64)
     f32   mCurX;              // 0x13c
     f32   mCurY;              // 0x140
     f32   mCurZ;              // 0x144
@@ -430,8 +408,7 @@ public:
     u8    mPad16c[0x04];      // 0x16c
     f32   mF170;              // 0x170
     u8    mPad174[0x04];      // 0x174
-    s32   mQ178;              // 0x178
-    s32   mR17c;              // 0x17c
+    s64   mMsPerDamagePoint;  // 0x178 1000 / damage points per second (Init 0x00cb56f0)
     f32   mF180;              // 0x180
     f32   mF184;              // 0x184
     f32   mF188;              // 0x188
@@ -446,12 +423,14 @@ public:
     f32   mF1ac;              // 0x1ac
     u8    mPad1b0[0x10];      // 0x1b0
     u8    mTimer1c0[0x20];    // 0x1c0
-    void* mpHit;              // 0x1e0
+    EA::AutoRefCount<SP::cGameData> mpHit;   // 0x1e0
 public:
     void FUN_00cb5770(void*, f32*);   // 0x00cb5770 Fire
     void FUN_00cb5930(f32*);          // 0x00cb5930 UpdateTargetPosition
     u32  FUN_00cb5980();              // 0x00cb5980
     u32  FUN_00cb5b70();              // 0x00cb5b70 IsHittingPlayer
+    void RemoveOwner();               // 0x00cb5670
+    void Init(SP::cSPSpaceToolData*, s32, f32, f32);      // 0x00cb56f0
 };
 class cDefaultAoEArea {
 public:
@@ -1520,6 +1499,7 @@ public:
 class cGameNounManager {
 public:
     IVtblObject* CreateNoun(uint32_t nameHash);   // 0x00b20c60
+    void RemoveNoun(IVtblObject* pNoun);          // 0x00b225d0
 };
 extern "C" cGameNounManager* __cdecl NounManager();    // 0x00b3d300
 class cSpaceDefenseMissileLocomotion {
@@ -1541,7 +1521,9 @@ class cGameDataBase {
 public:
     Vtbl* mpVtbl00;                // +0x000
     Vtbl* mpVtbl04;                // +0x004
-    uint32_t mPad08[11];           // +0x008..+0x033
+    uint32_t mPad08[9];            // +0x008..+0x02b
+    EA::AutoRefCount<SP::cGameData> mpGameDataOwner;  // +0x02c (same member as SP::cGameData::mpGameDataOwner)
+    uint32_t mPoliticalID;         // +0x030
     void Construct();              // 0x00b18660
     void Destroy();                // 0x00b184c0
 };
@@ -1551,6 +1533,7 @@ public:
     uint32_t mPad04[52];           // +0x004..+0xd3
     void Construct();              // 0x00c43860
     void Destroy();                // 0x00c432e0
+    void Shutdown();               // 0x00c43f90
     void FUN_00c421b0(void* locomotion);   // 0x00c421b0
 };
 class cSpatialBody {
@@ -1598,6 +1581,7 @@ public:
     uint32_t mPad04[49];           // +0x004..+0xc7
     void Construct();              // 0x00bfd4e0
     void Destroy();                // 0x00bfcd00
+    void ReleaseSlots();           // 0x00bfc720
 };
 class cInteractionBody {
 public:
@@ -1622,6 +1606,7 @@ public:
     void* FUN_00cb84f0();                                      // ctor
     void FUN_00cb86a0();                                       // dtor
     void FUN_00cb8760(const Vector3* pos, IVtblObject* target);
+    void RemoveOwner();                                        // 0x00cb5580
 };
 class cDefaultBeamProjectile_s00cb_7e50 {
 public:
@@ -3571,51 +3556,33 @@ bool cLocomotionObjDC::HasLiveTargetDC()
     return false;
 }
 
-struct SimSlots5580 {                    // subobject view at +0x518
-    void ReleaseSlots();                 // 0x00bfc720 ?ReleaseSlots@Sim@@QAEXXZ
-};
-struct cGameData_s00cb_5580 {            // view of the 0x00cb5580 class (teardown)
-    char pad0[0x2c];
-    RefCounted* mpOwner2c;               // +0x2c
-    char pad30[0x34 - 0x30];
-    Simulator::cLocomotiveObject_s00cb_b020 mLoco;   // +0x34 (Shutdown / SetLocomotion)
-    char pad504[0x518 - 0x504];
-    SimSlots5580 mSlots;                 // +0x518 (ReleaseSlots)
-    char pad51c[0x5e0 - 0x51c];
-    RefCounted* mp5e0;                   // +0x5e0
-    RefCounted* mp5e4;                   // +0x5e4
-    char pad5e8[0x608 - 0x5e8];
-    void* mpNoun608;                     // +0x608
-    void Teardown5580();                 // 0x00cb5580
-};
-
 // @ 0x00cb5580
-void cGameData_s00cb_5580::Teardown5580()
+void cSpaceDefenseMissile::RemoveOwner()
 {
-    RefCounted* p = mp5e0;
-    if (p != 0) {
-        mp5e0 = 0;
-        p->r08();
+    cSPSpaceToolData_s00cb_7e50* tool = mpTool;
+    if (tool != 0) {
+        mpTool = 0;
+        ((VfnV)tool->mpVtbl->mSlots[kVt08])(tool);
     }
-    RefCounted* q = mp5e4;
-    if (q != 0) {
-        mp5e4 = 0;
-        q->r64();
+    IVtblObject* target = mpTarget;
+    if (target != 0) {
+        mpTarget = 0;
+        ((VfnV)target->mpVtbl->mSlots[kVt64])(target);
     }
-    RefCounted* r = mpOwner2c;
-    if (r != 0) {
-        mpOwner2c = 0;
-        r->r04();
+    SP::cGameData* owner = mBase.mpGameDataOwner;
+    if (owner != 0) {
+        mBase.mpGameDataOwner.mpObject = 0;
+        owner->Release();
     }
-    mSlots.ReleaseSlots();
-    mLoco.m_c43f90();
-    mLoco.m_c421b0(0);
-    if (mpNoun608 != 0) {
-        ((Obj_s00cb_a050*)SP_NounManager())->m_b225d0(mpNoun608);
-        RefCounted* n = (RefCounted*)mpNoun608;
-        if (n != 0) {
-            mpNoun608 = 0;
-            n->r04();
+    mCombatant.ReleaseSlots();
+    mLoco.Shutdown();
+    mLoco.FUN_00c421b0(0);
+    if (mpHitSphere != 0) {
+        NounManager()->RemoveNoun(mpHitSphere);
+        cInteractableObject* hit = mpHitSphere;
+        if (hit != 0) {
+            mpHitSphere = 0;
+            ((VfnV)hit->mpVtbl->mSlots[kVt04])(hit);
         }
     }
 }
@@ -3634,48 +3601,48 @@ void cCommunity::FUN_00cb5620(u32 a1)
 }
 
 // @ 0x00cb5670
-void cGameData_s00cb_5620::FUN_00cb5670()
+void cDefaultBeamProjectile::RemoveOwner()
 {
-    void* p = mp134;
-    if (p != 0) {
-        mp134 = 0;
-        ((void (__thiscall*)(void*))VT(p)[8 / 4])(p);
+    SP::cSPSpaceToolData* tool = mpOwner;
+    if (tool != 0) {
+        mpOwner.mpObject = 0;
+        tool->Release();
     }
-    p = mp1e0;
-    if (p != 0) {
-        mp1e0 = 0;
-        ((void (__thiscall*)(void*))VT(p)[4 / 4])(p);
+    SP::cGameData* hit = mpHit;
+    if (hit != 0) {
+        mpHit.mpObject = 0;
+        hit->Release();
     }
-    p = mp138;
+    void* p = mpTarget;
     if (p != 0) {
-        mp138 = 0;
+        mpTarget = 0;
         ((void (__thiscall*)(void*))VT(p)[0x64 / 4])(p);
     }
-    p = mpSub2c;
-    if (p != 0) {
-        mpSub2c = 0;
-        ((void (__thiscall*)(void*))VT(p)[4 / 4])(p);
+    SP::cGameData* owner = mpGameDataOwner;
+    if (owner != 0) {
+        mpGameDataOwner.mpObject = 0;
+        owner->Release();
     }
-    MOPS((u8*)this + 0x34)->FUN_00c8b2e0();
-    MOPS((u8*)this + 0x11c)->FUN_00ac0450();
+    MOPS(mPad034)->FUN_00c8b2e0();
+    MOPS(mPad11c)->FUN_00ac0450();
 }
 
 // @ 0x00cb56f0
-void cGameData_s00cb_5620::FUN_00cb56f0(void* a1, s32 a2, f32 a3, f32 a4)
+void cDefaultBeamProjectile::Init(SP::cSPSpaceToolData* a1, s32 a2, f32 a3, f32 a4)
 {
-    void* old = mp134;
+    SP::cSPSpaceToolData* old = mpOwner;
     if (a1 != old) {
         if (a1 != 0)
-            ((void (__thiscall*)(void*))VT(a1)[4 / 4])(a1);
-        mp134 = a1;
+            a1->AddRef();
+        mpOwner.mpObject = a1;
         if (old != 0)
-            ((void (__thiscall*)(void*))VT(old)[8 / 4])(old);
+            old->Release();
     }
     if (a2 != 0)
-        mQ64 = 1000 / a2;
+        mMsPerDamagePoint = 1000 / a2;
     mF170 = a3;
     mF15c = a4;
-    mB_da = 0;
+    mbSpatialTailFlag = 0;
 }
 
 // @ 0x00cb5770
@@ -3683,7 +3650,7 @@ void cDefaultBeamProjectile::FUN_00cb5770(void* target, f32* pos)
 {
     MOPS(mTimer1c0)->FUN_00bc3130();
 
-    void* aim = ((cAimOwner*)mpOwner)->mpAim;
+    void* aim = ((cAimOwner*)mpOwner.mpObject)->mpAim;
     if (aim != 0) {
         f32* p = (f32*)((void* (__thiscall*)(void*))VT(aim)[0x2c / 4])(aim);
         mCurX = p[0];
@@ -3739,7 +3706,7 @@ void cDefaultBeamProjectile::FUN_00cb5770(void* target, f32* pos)
 void cDefaultBeamProjectile::FUN_00cb5930(f32* pos)
 {
     f32* src;
-    void* owner = mpOwner;
+    void* owner = mpOwner.mpObject;
     if (owner != 0) {
         void* aim = ((cAimOwner*)owner)->mpAim;
         if (aim != 0)
@@ -3757,7 +3724,7 @@ void cDefaultBeamProjectile::FUN_00cb5930(f32* pos)
 // @ 0x00cb5980
 u32 cDefaultBeamProjectile::FUN_00cb5980()
 {
-    void*& slot = *(void**)((u8*)mpSub2c + 0x114);
+    void*& slot = *(void**)((u8*)mpGameDataOwner.mpObject + 0x114);
     if (slot != 0)
         return ((u32 (__thiscall*)(void*, u32))VT(slot)[0xb8 / 4])(slot, 0x13f94d4);
     return 0;
@@ -3817,7 +3784,7 @@ void __cdecl FUN_00cb59b0(void* self, f32* pos, f32 f1, f32 f2, s32 mode, s32 id
 // @ 0x00cb5b70
 u32 cDefaultBeamProjectile::FUN_00cb5b70()
 {
-    void* p = mpHit;
+    void* p = mpHit.mpObject;
     if (p != 0) {
         void* q = (void*)((u32 (__thiscall*)(void*, u32))VT(p)[0xc / 4])(p, 0xb033b403);
         if (q != 0 && ((cCombatantObj*)q)->mS_714 == 0)

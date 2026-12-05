@@ -557,36 +557,6 @@ struct cGameNounManager_s00bd_5ea0 {
 };
 cGameNounManager_s00bd_5ea0* __cdecl NounManager_s00bd_5ea0();                     // 0x00b3d300
 namespace SP {
-class cGameData_s00bd_5ea0 : public IRef {
- public:
-  char  pad04[8];
-  void* mpNext;                  // +0x0c
-  void* mpPrev;                  // +0x10
-  bool  mIsDestroyed;            // +0x14
-  char  pad15[3];
-  uint  mID;                     // +0x18
-  uint  mDefinitionID;           // +0x1c
-  bool  mb20;                    // +0x20
-  bool  mb21;                    // +0x21
-  char  pad22[2];
-  uint  m24;                     // +0x24
-  void* mView;                   // +0x28
-  IRef* mpGameDataOwner;         // +0x2c
-  uint  mPoliticalID;            // +0x30
-
-  cGameData_s00bd_5ea0();                                            // 0x00b18660
-  int GetFieldValues(void* vec);                         // 0x00b18420
-  uint GetPoliticalID() const;                            // 0x00804830
-  uint GetNounID() const;                                 // vtable slot 0x20
-  uint GetNounKey() const;                                // vtable slot 0x4c
-  void WriteData(void* s) const;                          // 0x00b18590
-  void ReadData(void* s);                                 // 0x00b18600
-  void WriteTagged(void* s);                              // 0x00bd6230
-  void DtorBody();                                        // 0x00b184c0
-  void* AsInterfaceQuery(uint id);                        // 0x00b18460
-};
-}
-namespace SP {
 struct cEllipticalOrbit_s00bd_5ea0 {   // retail size 0x68; +0x38 relative to cCelestialBody
   bool  mNullOrbit;          // +0x00
   char  pad01[3];
@@ -608,12 +578,14 @@ struct cEllipticalOrbit_s00bd_5ea0 {   // retail size 0x68; +0x38 relative to cC
 };
 }
 namespace SP {
-class cCelestialBody_s00bd_5ea0 : public cGameData_s00bd_5ea0 {
+class cCelestialBody_s00bd_5ea0 : public cGameData {
  public:
   enum eType { kUnknownCelestialBody = -1, kStar = 0, kAsteroidBelt = 1, kComet = 2 };
 
   cCelestialBody_s00bd_5ea0(eType type);                       // 0x00bd6410
   ~cCelestialBody_s00bd_5ea0();                                // 0x00bd6530
+  void WriteTagged(void* s);                        // 0x00bd6230
+  void DtorBody();                                  // 0x00b184c0
   void RemoveOwner();                               // 0x00bd61c0
   void UpdateOrbit();                               // 0x00bd6300
   void UpdatePosition(float dt);                    // 0x00bd6590
@@ -690,7 +662,7 @@ class cInteractionTarget_s00bd_5ea0 {
 };
 }
 namespace SP {
-class cCheatObject : public cGameData_s00bd_5ea0, public cSpatialObject_s00bd_5ea0, public cInteractionTarget_s00bd_5ea0 {
+class cCheatObject : public cGameData, public cSpatialObject_s00bd_5ea0, public cInteractionTarget_s00bd_5ea0 {
  public:
   cCheatObject();                                   // 0x00bd6a80
   ~cCheatObject();                                  // 0x00bd6c10
@@ -705,7 +677,6 @@ class cCheatObject : public cGameData_s00bd_5ea0, public cSpatialObject_s00bd_5e
   char  pad125[3];
 };
 }
-using SP::cGameData_s00bd_5ea0;
 using SP::cCelestialBody_s00bd_5ea0;
 using SP::cCheatObject;
 #define VT_cCelestialBody0 ((void*)g_1467e80)
@@ -1172,7 +1143,7 @@ struct ISer_bd6230 {
 };
 static __forceinline void WriteU32_bd6230(IOStream* s, uint v) { EA_IO_WriteUint32(s, &v, 1, 0); }
 // @ 0x00bd6230
-void SP::cGameData_s00bd_5ea0::WriteTagged(void* stream)
+void SP::cCelestialBody_s00bd_5ea0::WriteTagged(void* stream)
 {
   cVarListSerializer_s00bd_5ea0 s;
   WriteU32_bd6230(((ISer_bd6230*)stream)->GetHolder()->GetStream(), 0x38cfb68);

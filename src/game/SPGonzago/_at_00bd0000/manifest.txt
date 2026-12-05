@@ -14,4 +14,4 @@
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?FUN_00bd6a60@@YIPAXPAD@Z  00bd6a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?FUN_00bd7010@@YIPAXPAD@Z  00bd7010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?PushCoord@cBuilding@@QAEXI@Z  00bd1ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bd0000.cpp  ?WriteTagged@cGameData_s00bd_5ea0@SP@@QAEXPAX@Z  00bd6230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bd0000.cpp  ?WriteTagged@cCelestialBody_s00bd_5ea0@SP@@QAEXPAX@Z  00bd6230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
