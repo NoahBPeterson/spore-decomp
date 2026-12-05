@@ -1944,13 +1944,13 @@ struct Vector3 { float x, y, z; };
 // The counters Reset() clears (+0x0c .. +0x53).
 struct ScenarioStats
 {
-    int pad0c[3];                                    // +0x0c
+    int mStatsHead[3];                               // +0x0c
     int mType11Started;                              // +0x18
-    int pad1c;                                       // +0x1c
+    int mStatsMid1;                                  // +0x1c
     int mType7Done;                                  // +0x20
-    int pad24;                                       // +0x24
+    int mStatsMid2;                                  // +0x24
     int mStartedCount;                               // +0x28
-    int pad2c[10];                                   // +0x2c
+    int mStatsTail[10];                              // +0x2c
 };
 // Retail layout of the scenario play state that the progress bar slices and the verb tray slices both work on.
 // Its records are reached through g_16c7aa4->f74 (the scenario manager).
@@ -3536,6 +3536,10 @@ struct cGameNounManager_s00f1_ef90
 struct cRandomLCG
 {
     unsigned RandomUint32Uniform(unsigned);         // 0x00a68fb0
+};
+struct WString_s00f1_ef90
+{
+    void assign(const wchar_t*, const wchar_t*);   // 0x00423650
 };
 struct PtrVec_s00f1_ef90
 {
@@ -6183,8 +6187,12 @@ void cScenarioPlayProgressBar_s00f1_8eb0::Tick()
 namespace UI {
 void cScenarioPlayProgressBar_s00f1_8eb0::Reset()
 {
-    ScenarioStats cleared = {};
-    mStats = cleared;
+    int cleared[0x12];
+    for (int k = 0; k < 0x12; ++k)
+        cleared[k] = 0;
+    int* dst = mStats.mStatsHead;
+    for (int k = 0; k < 0x12; ++k)
+        dst[k] = cleared[k];
     mState = 2;
     mLastProgressMs = 0;
     mCurrentIndex = 0;
@@ -9068,7 +9076,7 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
                             const wchar_t* e = t;
                             while (*e != 0)
                                 ++e;
-                            mText.assign(t, e);
+                            ((WString_s00f1_ef90*)&mText)->assign(t, e);
                             mStatusKind = 2;
                             FUN_00f1aae0(6);
                         }
