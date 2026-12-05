@@ -277,6 +277,9 @@ struct Goal {
 };
 extern Goal* __cdecl GetGoalState();                         // 0x00b3d4c0
 // Icon image the species mission keeps a counted reference to (bit 0 of mFlags: loaded).
+// Stand-in: no header covers this class. It is the object CreateImageFromResource2 hands back, with a
+// vtable, a flags byte at +4 and an interlocked reference count at +8. EA::UTFWin::Image keeps its flags at
+// +0x24 and its count at +0x28, and EA::ResourceMan::Resource keeps its count at +4, so neither fits.
 struct cSpeciesIcon {
     void* mpVTable;                 // +0x00
     uint8_t mFlags;                 // +0x04
@@ -296,6 +299,8 @@ public:
     };
 
     VTable* mpVTable;                           // 0x00
+    // PLACEHOLDER for the cSPCreatureMission base (0x80 bytes, no header yet): the vtable above and the
+    // members at 0x34/0x38 belong to that base class, and this filler must not be copied elsewhere.
     uint32_t mBaseFields[0x74 / 4];             // 0x04 (cSPCreatureMission members no function here touches)
     uint32_t mMissionID;                        // 0x78 (the constructor sets it to 0)
     int mState;                                 // 0x7c (the constructor sets it to 3)
@@ -314,7 +319,7 @@ public:
     uint32_t mNumToImpressForFriendly;          // 0xb8
     uint32_t mNumToImpressForBestFriends;       // 0xbc
     int mRewardLevel;                           // 0xc0
-    uint8_t mbArchetypeFlag;                    // 0xc4 (copied from the creature archetype)
+    uint8_t mbArchetypeByte389;                 // 0xc4 (copied from byte +0x389 of the object InitFromCreature reads; cSpeciesArchetype.h puts a vector there, so no header names it)
     uint8_t mPad0c5[3];                         // 0xc5
     cSpeciesIcon* mpIcon;                       // 0xc8
 
@@ -1628,7 +1633,7 @@ void SP::cSPCreatureSpeciesMission::InitFromCreature(int pCreature)
         mSocialEvoPointReward = o[0x418 / 4];
         mCombatEvoPointReward = o[0x420 / 4];
         mRewardLevel = o[0x330 / 4];
-        mbArchetypeFlag = *(u8*)((char*)o + 0x389);
+        mbArchetypeByte389 = *(u8*)((char*)o + 0x389);
     }
     FUN_00c2fa50((int*)this);
 }
