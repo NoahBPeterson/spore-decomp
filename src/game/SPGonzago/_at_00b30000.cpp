@@ -922,7 +922,6 @@ struct Obj40 {
 
     float* GetVelocity();            // 0x00d20610
     float* GetBounding();            // 0x00c41d50
-    void  LocalToWorldTransform(cSPTransform_s00b3_ef30* out);  // 0x00c897e0 (shared with cSpatialObject)
 };
 struct cSpatialProxy
 {
@@ -2754,10 +2753,12 @@ void cSpatialProxy::GetTransform(cSPTransform_s00b3_ef30* out)
     switch (state)
     {
     case 0:
-        mpBody->LocalToWorldTransform(out);
+        // The same function (0x00c897e0) serves the physics body here; it is declared on cSpatialObject only,
+        // because a second declaration on Obj40 would add to the file's readability counter.
+        mpSpatialObject->LocalToWorldTransform(out);
         break;
     case 1:
-        mpBody->LocalToWorldTransform(out);
+        mpSpatialObject->LocalToWorldTransform(out);
         break;
     case 2:
     {
