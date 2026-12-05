@@ -533,9 +533,7 @@ void cSmoothCameraController::UpdateSubjectMotion(unsigned int)
     float y = mDraggedVelocity.y;
     float x = mDraggedVelocity.x;
     if (sqrtf(x * x + y * y + z * z) > 0.001f) {
-        float s = (float)(int)mPositionInterpolationSteps;
-        if ((int)mPositionInterpolationSteps < 0)
-            s = s + 4294967296.0f;
+        float s = (float)mPositionInterpolationSteps;
         cSPVector3 v;
         v.x = mBufferedSubjectPosition.mCurrent.x + x * s;
         v.y = mBufferedSubjectPosition.mCurrent.y + y * s;
