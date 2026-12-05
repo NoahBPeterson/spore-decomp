@@ -27,6 +27,13 @@ extern "C" char g_1458714[];
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
 #include "EA/Swarm/cTransform.h"
+#include "EA/Swarm/cBoundingBox.h"
+#include "EA/Swarm/cComponentBase.h"
+#include "EA/Swarm/cDescription.h"
+#include "EA/Swarm/cGlobalParams.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cITextureParticleStreamer.h"
+#include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Random/RandomLinearCongruential.h"
 using EA::Random::RandomLinearCongruential;
 
@@ -167,19 +174,7 @@ extern float g_1565198;                                        // 3.4e38 marker
 extern float g_13f11c8;                                        // tiny epsilon
 #pragma pack(push, 4)
 #pragma pack(pop)
-typedef unsigned char u8_s00a9_3cf0;
-typedef unsigned short u16_s00a9_3cf0;
-typedef unsigned int   u32_s00a9_3cf0;
-// Ability descriptor flags word at +0x8, read as single bits (FUN_00a94130 tests 2 and 10).
-// Reads one bit of the descriptor flags word at +0x8 (FUN_00a94130 tests bits 2 and 10).
-static inline bool AbilFlag_s00a9_3cf0(const void* obj, unsigned bit)
-{
-    u32_s00a9_3cf0 flags = *(const u32_s00a9_3cf0*)((const char*)obj + 8);
-    return ((flags >> bit) & 1) != 0;
-}
 typedef signed   int   i32;
-typedef unsigned long long u64;
-struct CAbil;
 struct IoObj;
 void __cdecl FUN_0093a780(void* io, void* dst, int a, int b);   // 0x0093a780 ret-c
 void __cdecl FUN_0093a700(void* io, void* dst, int a, int b);   // 0x0093a700 ret-c
@@ -191,7 +186,9 @@ void __cdecl FUN_00a6c7a0(void* a, int b, void* c, void* d, void* e); // 0x00a6c
 float __cdecl FUN_007cdb90(void* a);                            // 0x007cdb90 float10 ret-c
 void  __cdecl FUN_00f47380(void* p);                            // 0x00f47380 operator delete
 struct IntrusiveList {
-    void FUN_00620230();                                        // 0x00620230
+    IntrusiveList* mpNext;                                      // +0x00 (empty list points at itself)
+    IntrusiveList* mpPrev;                                      // +0x04
+    void FUN_00620230();                                        // 0x00620230 destructor
 };
 struct MatCtor { void FUN_0041cb40(void* src); };
 struct TransformOps { void* FUN_00537dc0(void* src); };
@@ -210,137 +207,97 @@ struct IoObj {
     void FUN_0041cb00l();                                       // vtable +0x2c placeholder
     void FUN_00a93d30(void* dst, int size);                     // vtable +0x30 read raw (ret 8)
 };
-typedef void (__cdecl* AbilityHook)(void* self, void* arg, void* out);
 #define VS(obj, off) (*(void**)(*(char**)(obj) + (off)))
-extern u32_s00a9_3cf0   g_1678948;
-extern u32_s00a9_3cf0   g_1454410[2];                                     // -1.0 double
-extern AbilityHook g_16787b0[8];                               // per-state hook table
-struct CAbil {
-    void*  vt0;                                                // +0x00
-    void*  vt1;                                                // +0x04
-    void*  vt2;                                                // +0x08
-    u8_s00a9_3cf0     m0c;                                                // +0x0c
-    u8_s00a9_3cf0     m0d;                                                // +0x0d
-    u8_s00a9_3cf0     m0e;                                                // +0x0e
-    char   pad0f[0x10 - 0x0f];
-    u8_s00a9_3cf0     m10;                                                // +0x10
-    u8_s00a9_3cf0     m11;                                                // +0x11
-    u8_s00a9_3cf0     m12;                                                // +0x12
-    char   pad13[0x14 - 0x13];
-    void*  m14;                                                // +0x14 (intrusive list head)
-    void*  m18;                                                // +0x18
-    void*  m1c;                                                // +0x1c ability descriptor
-    void*  m20;                                                // +0x20 owner component
-    void*  m24;                                                // +0x24
-    void*  m28;                                                // +0x28
-    float  m2c;                                                // +0x2c  (pair-zeroed with m30)
-    float  m30;                                                // +0x30
-    u8_s00a9_3cf0     m34;                                                // +0x34
-    char   pad35[0x38 - 0x35];
-    u8_s00a9_3cf0     m38;                                                // +0x38
-    char   pad39[0x3c - 0x39];
-    float  m3c;                                                // +0x3c  (pair-zeroed with m40)
-    float  m40;                                                // +0x40
-    void*  m44;                                                // +0x44
-    void*  m48;                                                // +0x48
-    u32_s00a9_3cf0    m4c;                                                // +0x4c
-    double m50;                                                // +0x50 (a float at +0x54 aliases its high half)
-    float  m58;                                                // +0x58
-    float  m5c;                                                // +0x5c
-    float  m60;                                                // +0x60
-    float  m64;                                                // +0x64
-    float  m68;                                                // +0x68
-    float  m6c;                                                // +0x6c
-    float  m70;                                                // +0x70
-    float  m74;                                                // +0x74
-    float  m78;                                                // +0x78
-    float  m7c;                                                // +0x7c
-    float  m80;                                                // +0x80
-    float  m84;                                                // +0x84
-    float  m88;                                                // +0x88
-    float  m8c;                                                // +0x8c
-    // cSPTransform at +0x90 (0x38 bytes): vector @+0x90..9c, matrix @+0xa8.
-    u8_s00a9_3cf0     m90_0;                                              // +0x90 flags
-    char   pad91[0x94 - 0x91];
-    float  m94;                                                // +0x94
-    float  m98;                                                // +0x98
-    float  m9c;                                                // +0x9c
-    float  ma0;                                                // +0xa0
-    float  ma4;                                                // +0xa4
-    u64    ma8;                                                // +0xa8 matrix (0x30)
-    u64    mb0;
-    u64    mb8;
-    u64    mc0;
-    // cSPTransform at +0xc8 (0x38 bytes)
-    u8_s00a9_3cf0     mc8_0;                                              // +0xc8 flags
-    char   padc9[0xcc - 0xc9];
-    float  mcc;                                                // +0xcc
-    float  md0;                                                // +0xd0
-    float  md4;                                                // +0xd4
-    float  md8;                                                // +0xd8
-    float  mdc;                                                // +0xdc
-    u64    me0;                                                // +0xe0 matrix (0x30)
-    u64    me8;
-    u64    mf0;
-    u64    mf8;
-    float  m100;                                               // +0x100
-    float  m104;                                               // +0x104
-    float  m108;                                               // +0x108
-    float  m10c;                                               // +0x10c
-    u16_s00a9_3cf0    m110;                                               // +0x110
-    u16_s00a9_3cf0    m112;                                               // +0x112
-    float  m114;                                               // +0x114
-    float  m118;                                               // +0x118
-    float  m11c;                                               // +0x11c
-    float  m120;                                               // +0x120
-    float  m124;                                               // +0x124
-    float  m128;                                               // +0x128
-    float  m12c;                                               // +0x12c
-    float  m130;                                               // +0x130
-    float  m134;                                               // +0x134
-    float  m138;                                               // +0x138
-    float  m13c;                                               // +0x13c
-    float  m140;                                               // +0x140
-    float  m144;                                               // +0x144
-    float  m148;                                               // +0x148
-    float  m14c;                                               // +0x14c
-    float  m150;                                               // +0x150
-    float  m154;                                               // +0x154
-    float  m158;                                               // +0x158
-    float  m15c;                                               // +0x15c
-    float  m160;                                               // +0x160
-    float  m164;                                               // +0x164
-    float  m168;                                               // +0x168
-    float  m16c;                                               // +0x16c
-    float  m170;                                               // +0x170
-    float  m174;                                               // +0x174
-    float  m178;                                               // +0x178
-    i32    m17c;                                               // +0x17c lo word of the 64-bit key
-    i32    m180;                                               // +0x180 hi word of the 64-bit key
-    i32    m184;                                               // +0x184 handle; -1 == none
-    u8_s00a9_3cf0     m188;                                               // +0x188
-    char   pad189[0x18c - 0x189];
-    u8_s00a9_3cf0     m18c;                                               // +0x18c
-    char   pad18d[0x190 - 0x18d];
-    u8_s00a9_3cf0     m190;                                               // +0x190
+extern unsigned g_1678948;
+extern unsigned g_1454410[2];                                     // -1.0 double
+typedef void (__cdecl* ParticleFormatHook)(void* self, void* arg, void* out);
+extern ParticleFormatHook g_16787b0[8];                        // per-vertex-format hook table
 
-    // ---- members -------------------------------------------------------
-    static void FUN_00a93cf0(IoObj* io, void* mgr, CAbil* obj);      // 0x00a93cf0
-    void  FUN_00a93ea0();                                      // 0x00a93ea0
-    int   FUN_00a93ee0(int id, int* a, int count);             // 0x00a93ee0
-    void  FUN_00a94030(char v);                                // 0x00a94030
-    void  FUN_00a940a0(void* p);                               // 0x00a940a0
-    void  FUN_00a94130(int p);                                 // 0x00a94130
-    int   FUN_00a94220(int id, int* src, int n);               // 0x00a94220
-    int   __declspec(noinline) FUN_00a943a0();                 // 0x00a943a0
-    CAbil* FUN_00a94470(void* owner);                          // 0x00a94470
-    CAbil* FUN_00a947b0(u8_s00a9_3cf0 freeIt);                            // 0x00a947b0
-    void  FUN_00a94800(void* owner, void* mgr);                // 0x00a94800
-    void  FUN_00a94940(void* t0, void* t1);                    // 0x00a94940
-    void  FUN_00a94b70(void* desc);                            // 0x00a94b70
+namespace EA { namespace Swarm {
+// The effect description a cFastParticlesEffect is built from.  Its members are read through byte offsets below because
+// its layout is not written down yet (owned by a separate class).
+class cFastParticlesDescription : public cDescription {};
+// Descriptor flag bit (word at +0x8), tested by Start (bits 2 and 10).
+static inline bool DescFlagSet(const cFastParticlesDescription* desc, unsigned bit)
+{
+    unsigned flags = *(const unsigned*)((const char*)desc + 8);
+    return ((flags >> bit) & 1) != 0;
+}
+
+// Retail EA::Swarm::cFastParticlesEffect (dev PDB 0x198, retail allocation size unverified).  Evidence per member: the
+// byte-exact Shutdown/SetIsVisible/Start/SwitchDescription/StreamTextureParticles/~ rows and the other bodies in this
+// file read exactly these offsets with these sizes (virtuals of cComponentBase are compiled with this = object + 4).
+#pragma pack(push, 8)
+class cFastParticlesEffect : public cITextureParticleStreamer, public cComponentBase {
+public:
+    virtual void StreamTextureParticles(cITextureParticleRenderer* pRenderer); // 0x00a940a0
+    virtual void Init(cIEffectsWorld* pWorld, cIEffectsManager* pManager, cEffectParams* pParams); // 0x00a94800
+    virtual void Shutdown();                                                   // 0x00a93ea0
+    virtual void Start(int transition);                                        // 0x00a94130
+    virtual void SetTransforms(const cTransform& source, const cTransform& rigid); // 0x00a94940
+    virtual bool SetFloatParams(int type, const float* values, int count);    // 0x00a94220
+    virtual bool SetIntParams(int type, const int* values, int count);        // 0x00a93ee0
+    virtual void SetIsVisible(bool visible);                                   // 0x00a94030
+    virtual void SwitchDescription(cDescription* pDesc);                       // 0x00a94b70
+
+    cFastParticlesEffect* FUN_00a94470(cFastParticlesDescription* pDesc);      // 0x00a94470 constructor body
+    cFastParticlesEffect* FUN_00a947b0(unsigned char freeIt);                  // 0x00a947b0 scalar deleting destructor
+    int __declspec(noinline) FUN_00a943a0();                                   // 0x00a943a0 refresh from the description
+
+    bool mStarted;                                              // 0x010
+    bool mDelayedStopActive;                                    // 0x011
+    bool mIsVisible;                                            // 0x012
+    IntrusiveList mParticles;                                   // 0x014
+    int mParticleCount;                                         // 0x01c
+    cFastParticlesDescription* mDesc;                           // 0x020
+    cIEffectsWorld* mWorld;                                     // 0x024
+    cGlobalParams* mGlobalParams;                               // 0x028
+    char padBeforeOverallTime[4];                               // 0x02c (no function touches it)
+    double mOverallTime;                                        // 0x030
+    bool mPreroll;                                              // 0x038
+    double mParticleSystemTime;                                 // 0x040
+    int mCurrentCycle;                                          // 0x048
+    double mInverseRateCurveTime;                               // 0x050
+    float mParticlesToGenerate;                                 // 0x058
+    rw::math::fpu::Vector3Template<float,0> mDirectionalForcesSum; // 0x05c
+    float mRetriggerTime;                                       // 0x068
+    cBoundingBox mBoundingBox;                                  // 0x06c
+    float mMaxParticleSize;                                     // 0x084
+    rw::math::fpu::Vector3Template<float,0> mLocation;          // 0x088
+    cTransform mSourceTransform;                                // 0x094
+    cTransform mRigidTransform;                                 // 0x0cc
+    rw::math::fpu::Vector3Template<float,0> mLastEmitLocation;  // 0x104
+    unsigned short mRenderCount;                                // 0x110
+    unsigned short mLastRenderCount;                            // 0x112
+    rw::math::fpu::Vector2Template<float,0> mLODEmitScale;      // 0x114
+    rw::math::fpu::Vector2Template<float,0> mLODSizeScale;      // 0x11c
+    rw::math::fpu::Vector2Template<float,0> mLODAlphaScale;     // 0x124
+    float mEmitVelocityScale;                                   // 0x12c
+    float mEmitScale;                                           // 0x130
+    float mLifeScale;                                           // 0x134
+    float mSizeScale;                                           // 0x138
+    float mAlphaScale;                                          // 0x13c
+    rw::math::fpu::Vector3Template<float,0> mColorScale;        // 0x140
+    float mCurrentEmitRateScale;                                // 0x14c
+    float mCurrentSizeScale;                                    // 0x150
+    float mCurrentAlphaScale;                                   // 0x154
+    rw::math::fpu::Vector3Template<float,0> mCurrentColorScale; // 0x158
+    cBoundingBox mEmissionVolume;                               // 0x164
+    unsigned short mID;                                         // 0x17c
+    union {
+        long long mTextureOverride;                             // 0x180 (key of the texture particles resource)
+        struct {
+            int mTextureOverrideLow;                            // 0x180
+            int mTextureOverrideHigh;                      // 0x184
+        };
+    };
+    int mTextureParticlesID;                                    // 0x188 (handle; -1 == none)
+    unsigned char mOffsets[4];                                  // 0x18c
+    unsigned char mCurrentFormat;                               // 0x190
 };
-struct GmeRefCount   { virtual void r0(); };
-struct GmeIComponent { virtual void c0(); virtual void c1(); };
+#pragma pack(pop)
+typedef char sizeof_check_EA_Swarm_cFastParticlesEffect[(sizeof(cFastParticlesEffect) == 0x198) ? 1 : -1];
+} }
 // ---- items of slice s00a93cf0 end
 
 // ---- items of slice s00a94b90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1944,9 +1901,9 @@ void cSampleRange::Erase(const Vector3& v)
 }
 
 // @ 0x00a93cf0
-void CAbil::FUN_00a93cf0(IoObj* io, void* mgr, CAbil* obj)
+void FUN_00a93cf0(IoObj* io, void* mgr, EA::Swarm::cFastParticlesDescription* desc)
 {
-    char* o = (char*)obj;
+    char* o = (char*)desc;
     int tmp;
     FUN_0093a780(io, &tmp, 1, 0);
     *(i32*)(o + 8) = tmp & 0x7ff;
@@ -1983,60 +1940,62 @@ void CAbil::FUN_00a93cf0(IoObj* io, void* mgr, CAbil* obj)
     (void)mgr;
 }
 
+namespace EA { namespace Swarm {
+
 // @ 0x00a93ea0
-void CAbil::FUN_00a93ea0()
+void cFastParticlesEffect::Shutdown()
 {
-    if (m0c != 0) {
-        ((void (__thiscall*)(void*, int))*(void**)((char*)vt0 + 0xc))(this, 1);
+    if (mStarted) {
+        Stop(1);
     }
-    if (m184 >= 0) {
-        void* p = ((void* (__thiscall*)(void*))VS(m20, 0x20))(m20);
-        ((void (__thiscall*)(void*, int))VS(p, 0x1c))(p, m184);
+    if (mTextureParticlesID >= 0) {
+        void* p = ((void* (__thiscall*)(void*))VS(mWorld, 0x20))(mWorld);
+        ((void (__thiscall*)(void*, int))VS(p, 0x1c))(p, mTextureParticlesID);
     }
-    m1c = 0;
-    m20 = 0;
+    mDesc = 0;
+    mWorld = 0;
 }
 
 // @ 0x00a93ee0
-int CAbil::FUN_00a93ee0(int id, int* a, int count)
+bool cFastParticlesEffect::SetIntParams(int type, const int* values, int count)
 {
-    if (id - 1 != 0) {
+    if (type - 1 != 0) {
         return 0;
     }
-    if (count >= 2 && a[1] != *(unsigned char*)((char*)m1c + 0xe0)) {
+    if (count >= 2 && values[1] != *(unsigned char*)((char*)mDesc + 0xe0)) {
         return 1;
     }
 
-    long long v = *a;
-    if (*(long long*)&m17c != v) {
-        *(long long*)&m17c = v;
-        if (m184 >= 0) {
-            void* pL = ((void* (__thiscall*)(void*))VS(m20, 0x20))(m20);
-            ((void (__thiscall*)(void*, int))VS(pL, 0x1c))(pL, m184);
+    long long key64 = *values;
+    if (mTextureOverride != key64) {
+        mTextureOverride = key64;
+        if (mTextureParticlesID >= 0) {
+            void* pL = ((void* (__thiscall*)(void*))VS(mWorld, 0x20))(mWorld);
+            ((void (__thiscall*)(void*, int))VS(pL, 0x1c))(pL, mTextureParticlesID);
 
-            unsigned key = (unsigned)m17c;
-            unsigned hi  = (unsigned)m180;
+            unsigned key = mTextureOverrideLow;
+            unsigned hi  = mTextureOverrideHigh;
             struct Words { unsigned w[8]; };
             Words words;
-            words = *(const Words*)((char*)m1c + 0xc0);
+            words = *(const Words*)((char*)mDesc + 0xc0);
             if ((key & hi) != 0xffffffffu) {
                 words.w[0] = key;
                 words.w[1] = hi;
             }
             ((char*)&words)[8] = 0;
             if (((char*)&words)[9] == 0x0f) {
-                void* q = ((void* (__thiscall*)(void*))VS(m20, 0x30))(m20);
+                void* q = ((void* (__thiscall*)(void*))VS(mWorld, 0x30))(mWorld);
                 void* r = ((void* (__thiscall*)(void*))VS(q, 0x14))(q);
                 ((char*)&words)[8] = ((char  (__thiscall*)(void*, unsigned, unsigned, unsigned char))
                         VS(r, 0x24))(r, words.w[0], words.w[1], ((unsigned char*)&words)[8]);
             }
             char ok = ((char (__thiscall*)(void*, void*, void*, int*))
-                       VS(pL, 0x18))(pL, (char*)this - 4, &words, &m184);
+                       VS(pL, 0x18))(pL, this, &words, &mTextureParticlesID);
             if (!ok) {
                 ((void (__thiscall*)(void*, unsigned char, void*))
-                 VS(pL, 0x10))(pL, ((unsigned char*)&words)[8], &m188);
-                m18c = ((char*)&words)[8];
-                m184 = -1;
+                 VS(pL, 0x10))(pL, ((unsigned char*)&words)[8], mOffsets);
+                mCurrentFormat = ((char*)&words)[8];
+                mTextureParticlesID = -1;
             }
         }
     }
@@ -2044,29 +2003,29 @@ int CAbil::FUN_00a93ee0(int id, int* a, int count)
 }
 
 // @ 0x00a94030
-void CAbil::FUN_00a94030(char v)
+void cFastParticlesEffect::SetIsVisible(bool visible)
 {
-    m0e = v;
-    if (v != 0) {
-        *(i32*)((char*)this + 0x100) = *(i32*)((char*)this + 0x94);
-        *(i32*)((char*)this + 0x104) = *(i32*)((char*)this + 0x98);
-        *(i32*)((char*)this + 0x108) = *(i32*)((char*)this + 0x9c);
+    mIsVisible = visible;
+    if (visible) {
+        mLastEmitLocation = mSourceTransform.mTranslation;
     }
-    if (m0c != 0 && m184 >= 0) {
-        void* p = ((void* (__thiscall*)(void*))VS(m20, 0x20))(m20);
-        ((void (__thiscall*)(void*, int, char))VS(p, 0x24))(p, m184, m0e);
+    if (mStarted && mTextureParticlesID >= 0) {
+        void* p = ((void* (__thiscall*)(void*))VS(mWorld, 0x20))(mWorld);
+        ((void (__thiscall*)(void*, int, char))VS(p, 0x24))(p, mTextureParticlesID, mIsVisible);
     }
 }
 
 // @ 0x00a940a0
-void CAbil::FUN_00a940a0(void* p)
+void cFastParticlesEffect::StreamTextureParticles(cITextureParticleRenderer* pRenderer)
 {
-    AbilityHook h = g_16787b0[m190];
+    ParticleFormatHook h = g_16787b0[mCurrentFormat];
     if (h != 0) {
-        h(this, p, &m18c);
+        h(this, pRenderer, mOffsets);
     }
-    m110 = (u16_s00a9_3cf0)(m110 + 1);
+    mRenderCount = (unsigned short)(mRenderCount + 1);
 }
+
+} }
 
 // @ 0x00a940e0
 int __cdecl FUN_00a940e0(void* a, void* b, void* c, void* d)
@@ -2076,109 +2035,111 @@ int __cdecl FUN_00a940e0(void* a, void* b, void* c, void* d)
     return out;
 }
 
+namespace EA { namespace Swarm {
+
 // @ 0x00a94130
-void CAbil::FUN_00a94130(int p)
+void cFastParticlesEffect::Start(int transition)
 {
     double zero = 0.0;
-    if (p == 0
-        || *(u16_s00a9_3cf0*)((char*)m1c + 0x78) <= 0
-        || AbilFlag_s00a9_3cf0(m1c, 2)
-        || AbilFlag_s00a9_3cf0(m1c, 10)) {
+    if (transition == 0
+        || *(unsigned short*)((char*)mDesc + 0x78) <= 0
+        || DescFlagSet(mDesc, 2)
+        || DescFlagSet(mDesc, 10)) {
 
-        if (m0c == 0 || m0d != 0) {
-            m0d = 0;
-            m0c = 1;
+        if (!mStarted || mDelayedStopActive) {
+            mDelayedStopActive = false;
+            mStarted = true;
         }
-        *(double*)((char*)this + 0x3c) = zero;
-        *(double*)((char*)this + 0x2c) = zero;
-        *(Vector3*)&m100 = *(Vector3*)&m94;
-        m44 = 0;
-        *(float*)((char*)this + 0x54) = 0.0f;
+        mParticleSystemTime = zero;
+        mOverallTime = zero;
+        mLastEmitLocation = mSourceTransform.mTranslation;
+        mCurrentCycle = 0;
+        mParticlesToGenerate = 0.0f;
 
-        float neg = *(float*)((char*)m1c + 0x18);
+        float neg = *(float*)((char*)mDesc + 0x18);
         if (neg >= 0.0f) {
-            m64 = FUN_007cdb90((char*)m1c + 0x18);
+            mRetriggerTime = FUN_007cdb90((char*)mDesc + 0x18);
         } else {
-            float n2 = *(float*)((char*)m1c + 0x20);
+            float n2 = *(float*)((char*)mDesc + 0x20);
             if (n2 >= 0.0f) {
-                m64 = FUN_007cdb90((char*)m1c + 0x20);
+                mRetriggerTime = FUN_007cdb90((char*)mDesc + 0x20);
             } else {
-                m64 = 0.0f;
+                mRetriggerTime = 0.0f;
             }
         }
-        m34 = (p != 0);
-        if (m184 >= 0) {
-            void* q = ((void* (__thiscall*)(void*))VS(m20, 0x20))(m20);
-            ((void (__thiscall*)(void*, int, char))VS(q, 0x24))(q, m184, m0e);
+        mPreroll = (transition != 0);
+        if (mTextureParticlesID >= 0) {
+            void* q = ((void* (__thiscall*)(void*))VS(mWorld, 0x20))(mWorld);
+            ((void (__thiscall*)(void*, int, char))VS(q, 0x24))(q, mTextureParticlesID, mIsVisible);
         }
     }
 }
 
 // @ 0x00a94220
-int CAbil::FUN_00a94220(int id, int* src, int n)
+bool cFastParticlesEffect::SetFloatParams(int type, const float* values, int count)
 {
-    if (id < 0xf) {
-        switch (id) {
-        case 0:  m128 = *(float*)src; return 1;
-        case 1:  m134 = *(float*)src; return 1;
-        case 2:  m130 = *(float*)src; return 1;
-        case 3:  m12c = *(float*)src; return 1;
-        case 4:  m138 = *(float*)src; return 1;
+    if (type < 0xf) {
+        switch (type) {
+        case 0:  mEmitVelocityScale = values[0]; return 1;
+        case 1:  mSizeScale = values[0]; return 1;
+        case 2:  mLifeScale = values[0]; return 1;
+        case 3:  mEmitScale = values[0]; return 1;
+        case 4:  mAlphaScale = values[0]; return 1;
         case 5:
-            m13c = *(float*)&src[0];
-            m140 = *(float*)&src[1];
-            m144 = *(float*)&src[2];
+            mColorScale.x = values[0];
+            mColorScale.y = values[1];
+            mColorScale.z = values[2];
             return 1;
         case 0xe:
-            if (m184 >= 0) {
-                void* p = ((void* (__thiscall*)(void*))VS(m20, 0x20))(m20);
-                return ((int (__thiscall*)(void*, int, int, int, int, int*))
-                        VS(p, 0x74))(p, 0, m184, 0, n, src);
+            if (mTextureParticlesID >= 0) {
+                void* p = ((void* (__thiscall*)(void*))VS(mWorld, 0x20))(mWorld);
+                return ((int (__thiscall*)(void*, int, int, int, int, const float*))
+                        VS(p, 0x74))(p, 0, mTextureParticlesID, 0, count, values) != 0;
             }
             break;
         default:
             break;
         }
-    } else if (id == 0x101) {
-        m110 = (u16_s00a9_3cf0)src[0];
-        m118 = *(float*)&src[1];
-        m120 = *(float*)&src[2];
-        m114 = *(float*)&src[3];
-        m11c = *(float*)&src[4];
-        m124 = *(float*)&src[5];
+    } else if (type == 0x101) {
+        mLODEmitScale.x = values[0];
+        mLODSizeScale.x = values[1];
+        mLODAlphaScale.x = values[2];
+        mLODEmitScale.y = values[3];
+        mLODSizeScale.y = values[4];
+        mLODAlphaScale.y = values[5];
         return 1;
     }
     return 0;
 }
 
 // @ 0x00a943a0
-int CAbil::FUN_00a943a0()
+int cFastParticlesEffect::FUN_00a943a0()
 {
-    void* o = m20;
+    cFastParticlesDescription* o = mDesc;
     float* pf = (float*)((char*)o + 0x74);
     float eps = g_13f11c8;
     float local = eps;
     if (!(*(float*)((char*)o + 0x74) > eps)) {
         pf = &local;
     }
-    m50 = 1.0 / (double)*pf;
+    mInverseRateCurveTime = 1.0 / (double)*pf;
 
-    *(i32*)((char*)this + 0x170) = *(i32*)((char*)o + 0x54);
-    *(i32*)((char*)this + 0x174) = *(i32*)((char*)o + 0x58);
-    *(i32*)((char*)this + 0x178) = *(i32*)((char*)o + 0x5c);
-    *(i32*)((char*)this + 0x164) = *(i32*)((char*)o + 0x48);
-    *(i32*)((char*)this + 0x168) = *(i32*)((char*)o + 0x4c);
-    *(i32*)((char*)this + 0x16c) = *(i32*)((char*)o + 0x50);
+    *(i32*)&mEmissionVolume.mMax.x = *(i32*)((char*)o + 0x54);
+    *(i32*)&mEmissionVolume.mMax.y = *(i32*)((char*)o + 0x58);
+    *(i32*)&mEmissionVolume.mMax.z = *(i32*)((char*)o + 0x5c);
+    *(i32*)&mEmissionVolume.mMin.x = *(i32*)((char*)o + 0x48);
+    *(i32*)&mEmissionVolume.mMin.y = *(i32*)((char*)o + 0x4c);
+    *(i32*)&mEmissionVolume.mMin.z = *(i32*)((char*)o + 0x50);
 
-    void* s = m20;
-    m84 = **(float**)((char*)s + 0x80);
+    cFastParticlesDescription* s = mDesc;
+    mMaxParticleSize = **(float**)((char*)s + 0x80);
     unsigned cnt = (unsigned)((*(int*)((char*)s + 0x84) - *(int*)((char*)s + 0x80)) >> 2);
     unsigned i = 1;
     if (cnt > i) {
         do {
             float v = (*(float**)((char*)s + 0x80))[i];
-            if (v > m84) {
-                m84 = v;
+            if (v > mMaxParticleSize) {
+                mMaxParticleSize = v;
             }
             i++;
         } while (i < (unsigned)((*(int*)((char*)s + 0x84) - *(int*)((char*)s + 0x80)) >> 2));
@@ -2187,128 +2148,125 @@ int CAbil::FUN_00a943a0()
 }
 
 // @ 0x00a94470
-CAbil* CAbil::FUN_00a94470(void* owner)
+cFastParticlesEffect* cFastParticlesEffect::FUN_00a94470(cFastParticlesDescription* pDesc)
 {
     double zero = 0.0;
-    GmeRefCount*   rc = (GmeRefCount*)(void*)this;
-    GmeIComponent* cp = (GmeIComponent*)(void*)this;
     void** vp = (void**)this;
 
-    vp[2] = (void*)0x13ef094;
-    vp[3] = 0;
-    vp[1] = (void*)0x13f21d4;
+    vp[2] = g_13ef094;
+    mRefCount = 0;
+    vp[1] = g_13f21d4;
     vp[2] = (void*)0x13f2194;
-    vp[0] = (void*)0x1458714;
-    vp[1] = (void*)0x14586d8;
-    vp[2] = (void*)0x14586d4;
-    (void)rc; (void)cp;
+    vp[0] = g_1458714;
+    vp[1] = g_14586d8;
+    vp[2] = g_14586d4;
 
-    *(u8_s00a9_3cf0*)((char*)this + 0x10) = 0;
-    *(u8_s00a9_3cf0*)((char*)this + 0x11) = 0;
-    *(&m12) = 1;
+    mStarted = false;
+    mDelayedStopActive = false;
+    mIsVisible = true;
 
-    void* self = (char*)this + 0x14;
-    *(void**)((char*)self + 4) = self;
-    *(void**)(char*)self = self;
+    mParticles.mpPrev = &mParticles;
+    mParticles.mpNext = &mParticles;
 
-    *(double*)((char*)this + 0x30) = zero;
-    *(double*)((char*)this + 0x40) = zero;
-    m50 = *(double*)g_1454410;
-    m58 = 0.0f;
-    m1c = 0;
-    m20 = owner;
-    m24 = 0;
-    m28 = 0;
-    m38 = 0;
-    m48 = 0;
+    mOverallTime = zero;
+    mParticleSystemTime = zero;
+    mInverseRateCurveTime = *(double*)g_1454410;
+    mParticlesToGenerate = 0.0f;
+    mParticleCount = 0;
+    mDesc = pDesc;
+    mWorld = 0;
+    mGlobalParams = 0;
+    mPreroll = false;
+    mCurrentCycle = 0;
 
-    m5c = g_167889c;
-    m60 = g_16788a0;
-    m64 = g_16788a4;
+    mDirectionalForcesSum.x = g_167889c;
+    mDirectionalForcesSum.y = g_16788a0;
+    mDirectionalForcesSum.z = g_16788a4;
 
-    m68 = 0.0f;
-    m6c = 0.0f;
-    m70 = 0.0f;
-    m74 = 0.0f;
-    m78 = 0.0f;
-    m7c = 0.0f;
-    m80 = 0.0f;
-    m84 = 0.0f;
+    mRetriggerTime = 0.0f;
+    mBoundingBox.mMin.x = 0.0f;
+    mBoundingBox.mMin.y = 0.0f;
+    mBoundingBox.mMin.z = 0.0f;
+    mBoundingBox.mMax.x = 0.0f;
+    mBoundingBox.mMax.y = 0.0f;
+    mBoundingBox.mMax.z = 0.0f;
+    mMaxParticleSize = 0.0f;
 
-    m88 = g_167889c;
-    m8c = g_16788a0;
-    m90_0 = 0;                            // +0x90 low byte
-    *(float*)((char*)this + 0x94) = g_16788a4;
-    m98 = g_167889c;
-    m9c = g_16788a0;
-    ma0 = g_16788a4;
-    ma4 = g_1485720;
+    mLocation.x = g_167889c;
+    mLocation.y = g_16788a0;
+    mLocation.z = g_16788a4;
+    mSourceTransform.mFlags = 0;
+    mSourceTransform.mModificationCount = 0;
+    mSourceTransform.mTranslation.x = g_167889c;
+    mSourceTransform.mTranslation.y = g_16788a0;
+    mSourceTransform.mTranslation.z = g_16788a4;
+    mSourceTransform.mScale = g_1485720;
 
-    ((MatCtor*)((char*)this + 0xa8))->FUN_0041cb40(&g_1678948);
+    ((MatCtor*)&mSourceTransform.mRotation)->FUN_0041cb40(&g_1678948);
 
-    *(u16_s00a9_3cf0*)((char*)this + 0xcc) = 0;
-    *(u16_s00a9_3cf0*)((char*)this + 0xce) = 0;
-    *(float*)((char*)this + 0xd0) = g_167889c;
-    *(float*)((char*)this + 0xd4) = g_16788a0;
-    *(float*)((char*)this + 0xd8) = g_16788a4;
-    *(float*)((char*)this + 0xdc) = g_1485720;
+    mRigidTransform.mFlags = 0;
+    mRigidTransform.mModificationCount = 0;
+    mRigidTransform.mTranslation.x = g_167889c;
+    mRigidTransform.mTranslation.y = g_16788a0;
+    mRigidTransform.mTranslation.z = g_16788a4;
+    mRigidTransform.mScale = g_1485720;
 
-    ((MatCtor*)((char*)this + 0xe0))->FUN_0041cb40(&g_1678948);
+    ((MatCtor*)&mRigidTransform.mRotation)->FUN_0041cb40(&g_1678948);
 
-    *(float*)((char*)this + 0x104) = g_167889c;
-    *(float*)((char*)this + 0x108) = g_16788a0;
-    *(float*)((char*)this + 0x10c) = g_16788a4;
+    mLastEmitLocation.x = g_167889c;
+    mLastEmitLocation.y = g_16788a0;
+    mLastEmitLocation.z = g_16788a4;
 
-    *(u16_s00a9_3cf0*)((char*)this + 0x110) = 0;
-    *(u16_s00a9_3cf0*)((char*)this + 0x112) = 0;
+    mRenderCount = 0;
+    mLastRenderCount = 0;
 
-    *(float*)((char*)this + 0x114) = g_1678860;
-    *(float*)((char*)this + 0x118) = g_1678864;
-    *(float*)((char*)this + 0x11c) = g_1678860;
-    *(float*)((char*)this + 0x120) = g_1678864;
-    *(float*)((char*)this + 0x124) = g_1678860;
-    *(float*)((char*)this + 0x128) = g_1678864;
+    mLODEmitScale.x = g_1678860;
+    mLODEmitScale.y = g_1678864;
+    mLODSizeScale.x = g_1678860;
+    mLODSizeScale.y = g_1678864;
+    mLODAlphaScale.x = g_1678860;
+    mLODAlphaScale.y = g_1678864;
 
     float cv = g_1485720;
-    *(float*)((char*)this + 0x12c) = cv;
-    *(float*)((char*)this + 0x130) = cv;
-    *(float*)((char*)this + 0x134) = cv;
-    *(float*)((char*)this + 0x138) = cv;
-    *(float*)((char*)this + 0x13c) = cv;
-    *(float*)((char*)this + 0x140) = cv;
-    *(float*)((char*)this + 0x144) = cv;
-    *(float*)((char*)this + 0x148) = cv;
-    *(float*)((char*)this + 0x14c) = cv;
-    *(float*)((char*)this + 0x150) = cv;
-    *(float*)((char*)this + 0x154) = cv;
-    *(float*)((char*)this + 0x158) = cv;
-    *(float*)((char*)this + 0x15c) = cv;
-    *(float*)((char*)this + 0x160) = cv;
+    mEmitVelocityScale = cv;
+    mEmitScale = cv;
+    mLifeScale = cv;
+    mSizeScale = cv;
+    mAlphaScale = cv;
+    mColorScale.x = cv;
+    mColorScale.y = cv;
+    mColorScale.z = cv;
+    mCurrentEmitRateScale = cv;
+    mCurrentSizeScale = cv;
+    mCurrentAlphaScale = cv;
+    mCurrentColorScale.x = cv;
+    mCurrentColorScale.y = cv;
+    mCurrentColorScale.z = cv;
 
-    *(float*)((char*)this + 0x164) = 0.0f;
-    *(float*)((char*)this + 0x168) = 0.0f;
-    *(float*)((char*)this + 0x16c) = 0.0f;
-    *(float*)((char*)this + 0x170) = 0.0f;
-    *(float*)((char*)this + 0x174) = 0.0f;
-    *(float*)((char*)this + 0x178) = 0.0f;
+    mEmissionVolume.mMin.x = 0.0f;
+    mEmissionVolume.mMin.y = 0.0f;
+    mEmissionVolume.mMin.z = 0.0f;
+    mEmissionVolume.mMax.x = 0.0f;
+    mEmissionVolume.mMax.y = 0.0f;
+    mEmissionVolume.mMax.z = 0.0f;
 
-    m180 = -1;
-    m184 = -1;
-    *(i32*)((char*)this + 0x188) = -1;
-    *(u16_s00a9_3cf0*)((char*)this + 0x17c) = 0;
-    m190 = 0;
+    mTextureOverride = -1;
+    mTextureParticlesID = -1;
+    mID = 0;
+    mCurrentFormat = 0;
     return this;
 }
 
 // @ 0x00a947b0
-CAbil* CAbil::FUN_00a947b0(u8_s00a9_3cf0 freeIt)
+cFastParticlesEffect* cFastParticlesEffect::FUN_00a947b0(unsigned char freeIt)
 {
-    vt0 = (void*)g_1458714;
-    vt1 = (void*)g_14586d8;
-    vt2 = (void*)g_14586d4;
-    ((IntrusiveList*)(void*)((char*)this + 0x14))->FUN_00620230();
-    vt1 = (void*)g_13f21d4;
-    vt2 = (void*)g_13ef094;
+    void** vp = (void**)this;
+    vp[0] = g_1458714;
+    vp[1] = g_14586d8;
+    vp[2] = g_14586d4;
+    mParticles.FUN_00620230();
+    vp[1] = g_13f21d4;
+    vp[2] = g_13ef094;
     if (freeIt & 1) {
         FUN_00f47380(this);
     }
@@ -2316,28 +2274,28 @@ CAbil* CAbil::FUN_00a947b0(u8_s00a9_3cf0 freeIt)
 }
 
 // @ 0x00a94800
-void CAbil::FUN_00a94800(void* owner, void* mgr)
+void cFastParticlesEffect::Init(cIEffectsWorld* pWorld, cIEffectsManager* pManager, cEffectParams* pParams)
 {
-    m20 = owner;
-    m24 = ((void* (__thiscall*)(void*))VS(owner, 0x2c))(owner);
+    mWorld = pWorld;
+    mGlobalParams = ((cGlobalParams* (__thiscall*)(void*))VS(pWorld, 0x2c))(pWorld);
 
     float big = g_1565198;
     float nbig = -big;
-    m68 = big;
-    m6c = big;
-    m70 = big;
-    m74 = nbig;
-    m78 = nbig;
-    m7c = nbig;
+    mBoundingBox.mMin.x = big;
+    mBoundingBox.mMin.y = big;
+    mBoundingBox.mMin.z = big;
+    mBoundingBox.mMax.x = nbig;
+    mBoundingBox.mMax.y = nbig;
+    mBoundingBox.mMax.z = nbig;
 
-    ((CAbil*)((char*)this - 4))->FUN_00a943a0();
+    FUN_00a943a0();
 
-    void* p = ((void* (__thiscall*)(void*))VS(owner, 0x20))(owner);
+    void* p = ((void* (__thiscall*)(void*))VS(pWorld, 0x20))(pWorld);
     if (p != 0) {
-        unsigned key = (unsigned)m17c;
-        unsigned hi  = (unsigned)m180;
+        unsigned key = mTextureOverrideLow;
+        unsigned hi  = mTextureOverrideHigh;
         unsigned words[8];
-        unsigned* src = (unsigned*)((char*)m1c + 0xc0);
+        unsigned* src = (unsigned*)((char*)mDesc + 0xc0);
         for (int i = 0; i < 8; i++) {
             words[i] = src[i];
         }
@@ -2347,76 +2305,76 @@ void CAbil::FUN_00a94800(void* owner, void* mgr)
         }
         char flag = 0;
         if (((char*)words)[9] == 0x0f) {
-            void* q = ((void* (__thiscall*)(void*))VS(mgr, 0x14))(mgr);
+            void* q = ((void* (__thiscall*)(void*))VS(pManager, 0x14))(pManager);
             flag = ((char  (__thiscall*)(void*, unsigned, unsigned, char))
                     VS(q, 0x24))(q, words[0], words[1], 0);
         }
         ((void (__thiscall*)(void*, void*, unsigned*, int*))
-         VS(p, 0x18))(p, (char*)this - 4, words, &m184);
+         VS(p, 0x18))(p, this, words, &mTextureParticlesID);
         ((void (__thiscall*)(void*, char, void*))
-         VS(p, 0x10))(p, flag, &m188);
-        m18c = flag;
+         VS(p, 0x10))(p, flag, mOffsets);
+        mCurrentFormat = flag;
     }
+    (void)pParams;
 }
 
 // @ 0x00a94940
-void CAbil::FUN_00a94940(void* t0, void* t1)
+void cFastParticlesEffect::SetTransforms(const cTransform& source, const cTransform& rigid)
 {
-    ((TransformOps*)(void*)((char*)this + 0x90))->FUN_00537dc0(t0);
-    void* dst = (char*)this + 0xc8;
-    ((TransformOps*)dst)->FUN_00537dc0(t1);
+    ((TransformOps*)&mSourceTransform)->FUN_00537dc0((void*)&source);
+    ((TransformOps*)&mRigidTransform)->FUN_00537dc0((void*)&rigid);
 
-    float py0 = m84, py1 = m88, py2 = m8c;   // saved previous position (xmm3/4/5)
+    float py0 = mLocation.x, py1 = mLocation.y, py2 = mLocation.z;   // saved previous position (xmm3/4/5)
 
-    float x = *(float*)((char*)this + 0x94);
-    float y = *(float*)((char*)this + 0x98);
-    float z = *(float*)((char*)this + 0x9c);
-    m84 = x; m88 = y; m8c = z;
+    float x = mSourceTransform.mTranslation.x;
+    float y = mSourceTransform.mTranslation.y;
+    float z = mSourceTransform.mTranslation.z;
+    mLocation.x = x; mLocation.y = y; mLocation.z = z;
 
-    void* mc8p = (char*)this + 0xc8;
-    if ((*(u8_s00a9_3cf0*)mc8p & 2) != 0) {
-        // rotate the local vector by the 3x3 matrix at mc8+0x14
-        float* M = (float*)((char*)mc8p + 0x14);
-        float ox = m84, oy = m88, oz = m8c;
-        float nx = M[3] * oy + M[6] * oz + ox * M[0];
-        float ny = M[1] * ox + M[4] * oy + M[7] * oz;
-        float nz = M[2] * ox + M[5] * oy + M[8] * oz;
-        m84 = nx; m88 = ny; m8c = nz;
+    if ((mRigidTransform.mFlags & 2) != 0) {
+        // rotate the local vector by the 3x3 matrix of the rigid transform
+        const rw::math::fpu::Matrix33Template<float,0>& M = mRigidTransform.mRotation;
+        float ox = mLocation.x, oy = mLocation.y, oz = mLocation.z;
+        float nx = M.yAxis.x * oy + M.zAxis.x * oz + ox * M.xAxis.x;
+        float ny = M.xAxis.y * ox + M.yAxis.y * oy + M.zAxis.y * oz;
+        float nz = M.xAxis.z * ox + M.yAxis.z * oy + M.zAxis.z * oz;
+        mLocation.x = nx; mLocation.y = ny; mLocation.z = nz;
     }
 
-    float s = *(float*)((char*)mc8p + 0x10);
-    m84 = m84 * s;
-    m88 = m88 * s;
-    m8c = m8c * s;
+    float s = mRigidTransform.mScale;
+    mLocation.x = mLocation.x * s;
+    mLocation.y = mLocation.y * s;
+    mLocation.z = mLocation.z * s;
 
-    float tx = *(float*)((char*)mc8p + 4);
-    float ty = *(float*)((char*)mc8p + 8);
-    float tz = *(float*)((char*)mc8p + 0xc);
-    m84 = tx + m84;
-    m88 = ty + m88;
-    m8c = tz + m8c;
+    float tx = mRigidTransform.mTranslation.x;
+    float ty = mRigidTransform.mTranslation.y;
+    float tz = mRigidTransform.mTranslation.z;
+    mLocation.x = tx + mLocation.x;
+    mLocation.y = ty + mLocation.y;
+    mLocation.z = tz + mLocation.z;
 
-    float dx = m84 - py0;
-    float dy = m88 - py1;
-    float dz = m8c - py2;
+    float dx = mLocation.x - py0;
+    float dy = mLocation.y - py1;
+    float dz = mLocation.z - py2;
 
-    float chk = m68;
+    float chk = mBoundingBox.mMin.x;
     if (chk != g_1565198 && chk != -g_1565198) {
-        m68 = chk + dx;
-        m6c = m6c + dy;
-        m70 = m70 + dz;
-        m74 = m74 + dx;
-        m78 = m78 + dy;
-        m7c = m7c + dz;
+        mBoundingBox.mMin.x = chk + dx;
+        mBoundingBox.mMin.y = mBoundingBox.mMin.y + dy;
+        mBoundingBox.mMin.z = mBoundingBox.mMin.z + dz;
+        mBoundingBox.mMax.x = mBoundingBox.mMax.x + dx;
+        mBoundingBox.mMax.y = mBoundingBox.mMax.y + dy;
+        mBoundingBox.mMax.z = mBoundingBox.mMax.z + dz;
     }
 }
 
 // @ 0x00a94b70
-void CAbil::FUN_00a94b70(void* desc)
+void cFastParticlesEffect::SwitchDescription(cDescription* pDesc)
 {
-    m1c = desc;
-    ((CAbil*)((char*)this - 4))->FUN_00a943a0();
+    mDesc = static_cast<cFastParticlesDescription*>(pDesc);
+    FUN_00a943a0();
 }
+} }
 
 // @ 0x00a94b90
 void cEffectSpawner::ResetParticle(cParticle* particle)
