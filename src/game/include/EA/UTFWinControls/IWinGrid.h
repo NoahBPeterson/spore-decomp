@@ -230,8 +230,6 @@ class IWinGrid : public EA::COM::IUnknown32 /* +0x0 */ {
     char field27;                                                // 0x027 retail-only:s0096f3f0
     unsigned int nBorder;                                        // 0x028 exact:s0096f3f0
     unsigned int nBorderColor;                                   // 0x02c exact:s0096f3f0
-    float field30;                                               // 0x030 retail-only:s0096f3f0
-    float field34;                                               // 0x034 retail-only:s0096f3f0
   };
   // sizeof(CellFormat) expected 0x30 (unverified)
 

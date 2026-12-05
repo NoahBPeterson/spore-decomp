@@ -12,6 +12,13 @@
         "evidence": "retail EA::UTFWin::Window::HasFocus (0x0095fb20) and HasCapture (0x0095fb60), byte-exact as WindowLayout::HasFocus / HasCapture in UTFSpore_Win32/Window.cpp, end `mov eax,1` / `xor eax,eax; ret 4`: they return int in eax, not bool (`mov al,1`)"
       }
     ],
-    "evidence": "declaration overrides only"
+    "base_pad": {
+      "before_base": "EA::UTFWinControls::IWinGrid",
+      "size": 20,
+      "name": "WinGridWindowTail",
+      "evidence": "the IWinGrid sub-object is at 0x20c in retail (Grid.cpp: WinGrid::DoArrowKey and AddScrollBar take `this + 0x20c` as the IWinGrid, vtable 0x01442bd0 stored at +0x20c by the constructor 0x009770e0 in WinGrid_s0097_6f90::Ctor); the dev CustomWindow is 0x1f8, retail Window is 0x20c (UTFSpore_Win32/Window.cpp, WindowLayout). Until Window.h carries the retail layout the 0x14 missing bytes are a base"
+    },
+    "layout_evidence": "every data member's retail offset (0x20c + the stand-in IWinGrid_s0097_0570 offset in Grid.cpp, which byte-exact IWinGrid methods read): mGridFlags 0x210 (WinGrid::DoArrowKey, AddScrollBar test bits 4, 0x8000, 0x10000), mbRecalculateAllNeeded 0x214 (DoArrowKey stores 1), mnFirstVisibleColumn 0x254, mnFirstVisibleRow 0x258, mfVisibleColumnCount 0x25c, mfVisibleRowCount 0x260, mnColumnCount 0x264, mnRowCount 0x268 (DoArrowKey), mnSelectionRule 0x2ac, mCurrentSelection 0x2b4 (DoArrowKey, ClearSelection), mMatrixCellData 0x320 (PlaceAllCellWindows), mDefaultFormatting 0x350 and mDefaultHeadingFormatting 0x454 (SetDefaultFormatting 0x009702b0), mCellWindowList 0x380 (DoWindowRemoval 0x00974a60), mpScrollBarVertical 0x3f8, mpScrollBarHorizontal 0x3fc, mpScrollBarDrawableVertical 0x400, mpScrollBarDrawableHorizontal 0x404 (SetScrollBarDrawableVertical/Horizontal 0x00973390/0x00973410, AddScrollBar 0x00973490), mDropShadow 0xa64. The header's static checks pin six of them",
+    "evidence": "declaration overrides, the 0x14-byte base before IWinGrid, and the offsets listed in layout_evidence"
   }
 }
