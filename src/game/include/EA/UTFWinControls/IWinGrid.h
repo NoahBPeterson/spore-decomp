@@ -224,9 +224,9 @@ class IWinGrid : public EA::COM::IUnknown32 /* +0x0 */ {
    public:  // data (retail offsets)
     unsigned int nTextStyle;                                     // 0x000 exact:s0096f3f0
     unsigned int nColor[8];                                      // 0x004 exact:s0096f3f0
-    char nWrapping;                                              // 0x024 exact:s0096f3f0
-    char nHAlignment;                                            // 0x025 exact:s0096f3f0
-    char nVAlignment;                                            // 0x026 exact:s0096f3f0
+    unsigned char nWrapping;                                              // 0x024 exact:s0096f3f0
+    unsigned char nHAlignment;                                            // 0x025 exact:s0096f3f0
+    unsigned char nVAlignment;                                            // 0x026 exact:s0096f3f0
     char field27;                                                // 0x027 retail-only:s0096f3f0
     unsigned int nBorder;                                        // 0x028 exact:s0096f3f0
     unsigned int nBorderColor;                                   // 0x02c exact:s0096f3f0

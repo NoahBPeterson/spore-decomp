@@ -4050,41 +4050,40 @@ static void MarkDirtyIface(WinGridIface_s0097_bfb0* ig)
 // @ 0x009702b0
 void EA::UTFWinControls::WinGrid::SetDefaultFormatting()
 {
-    char* ecx = (char*)this;
-    unsigned edx = 0;
-    const int esi = (int)0xff000000;
-    int eax = -1;
+    unsigned zero = 0;
+    const int opaqueBlack = (int)0xff000000;
+    int colour = -1;
 
-    if (*(int*)(ecx + 0x354) == (int)edx) *(int*)(ecx + 0x354) = esi;
-    if (*(int*)(ecx + 0x358) == (int)edx) *(int*)(ecx + 0x358) = eax;
-    if (*(int*)(ecx + 0x364) == (int)edx) *(int*)(ecx + 0x364) = eax;
-    if (*(int*)(ecx + 0x368) == (int)edx) *(int*)(ecx + 0x368) = esi;
-    if (*(int*)(ecx + 0x36c) == (int)edx) *(int*)(ecx + 0x36c) = eax;
-    if (*(int*)(ecx + 0x370) == (int)edx) *(int*)(ecx + 0x370) = esi;
-    if (*(int*)(ecx + 0x35c) == (int)edx) *(int*)(ecx + 0x35c) = (int)0xffc0c0c0;
-    if (*(int*)(ecx + 0x360) == (int)edx) *(int*)(ecx + 0x360) = eax;
-    if (*(unsigned char*)(ecx + 0x374) == 0xff) *(unsigned char*)(ecx + 0x374) = 1;
-    if (*(unsigned char*)(ecx + 0x375) == (unsigned char)edx) *(unsigned char*)(ecx + 0x375) = 2;
-    if (*(unsigned char*)(ecx + 0x376) == (unsigned char)edx) *(unsigned char*)(ecx + 0x376) = 6;
-    if (*(int*)(ecx + 0x378) == (int)edx) *(int*)(ecx + 0x378) = edx;
-    if (*(int*)(ecx + 0x37c) == (int)edx) *(int*)(ecx + 0x37c) = esi;
-    if (*(int*)(ecx + 0x458) == (int)edx) *(int*)(ecx + 0x458) = esi;
-    if (*(int*)(ecx + 0x45c) == (int)edx) *(int*)(ecx + 0x45c) = eax;
-    if (*(int*)(ecx + 0x468) == (int)edx) *(int*)(ecx + 0x468) = esi;
-    eax = (int)0xffdcdcff;
-    if (*(int*)(ecx + 0x46c) == (int)edx) *(int*)(ecx + 0x46c) = eax;
-    if (*(int*)(ecx + 0x470) == (int)edx) *(int*)(ecx + 0x470) = esi;
-    if (*(int*)(ecx + 0x474) == (int)edx) *(int*)(ecx + 0x474) = eax;
-    if (*(int*)(ecx + 0x460) == (int)edx) *(int*)(ecx + 0x460) = (int)0xff808080;
-    if (*(int*)(ecx + 0x464) == (int)edx) *(int*)(ecx + 0x464) = (int)0xffdcdcdc;
-    if (*(unsigned char*)(ecx + 0x478) == 0xff) *(unsigned char*)(ecx + 0x478) = 1;
-    if (*(unsigned char*)(ecx + 0x479) == (unsigned char)edx) *(unsigned char*)(ecx + 0x479) = 2;
-    if (*(unsigned char*)(ecx + 0x47a) == (unsigned char)edx) *(unsigned char*)(ecx + 0x47a) = 6;
-    if (*(int*)(ecx + 0x47c) == (int)edx) *(int*)(ecx + 0x47c) = edx;
-    if (*(int*)(ecx + 0x480) == (int)edx) *(int*)(ecx + 0x480) = esi;
-    *(int*)(ecx + 0x274) = esi;
-    *(int*)(ecx + 0x278) = esi;
-    *(int*)(ecx + 0x27c) = esi;
+    if (mDefaultFormatting.nColor[0] == (int)zero) mDefaultFormatting.nColor[0] = opaqueBlack;
+    if (mDefaultFormatting.nColor[1] == (int)zero) mDefaultFormatting.nColor[1] = colour;
+    if (mDefaultFormatting.nColor[4] == (int)zero) mDefaultFormatting.nColor[4] = colour;
+    if (mDefaultFormatting.nColor[5] == (int)zero) mDefaultFormatting.nColor[5] = opaqueBlack;
+    if (mDefaultFormatting.nColor[6] == (int)zero) mDefaultFormatting.nColor[6] = colour;
+    if (mDefaultFormatting.nColor[7] == (int)zero) mDefaultFormatting.nColor[7] = opaqueBlack;
+    if (mDefaultFormatting.nColor[2] == (int)zero) mDefaultFormatting.nColor[2] = (int)0xffc0c0c0;
+    if (mDefaultFormatting.nColor[3] == (int)zero) mDefaultFormatting.nColor[3] = colour;
+    if (mDefaultFormatting.nWrapping == 0xff) mDefaultFormatting.nWrapping = 1;
+    if (mDefaultFormatting.nHAlignment == (unsigned char)zero) mDefaultFormatting.nHAlignment = 2;
+    if (mDefaultFormatting.nVAlignment == (unsigned char)zero) mDefaultFormatting.nVAlignment = 6;
+    if (mDefaultFormatting.nBorder == (int)zero) mDefaultFormatting.nBorder = zero;
+    if (mDefaultFormatting.nBorderColor == (int)zero) mDefaultFormatting.nBorderColor = opaqueBlack;
+    if (mDefaultHeadingFormatting.nColor[0] == (int)zero) mDefaultHeadingFormatting.nColor[0] = opaqueBlack;
+    if (mDefaultHeadingFormatting.nColor[1] == (int)zero) mDefaultHeadingFormatting.nColor[1] = colour;
+    if (mDefaultHeadingFormatting.nColor[4] == (int)zero) mDefaultHeadingFormatting.nColor[4] = opaqueBlack;
+    colour = (int)0xffdcdcff;
+    if (mDefaultHeadingFormatting.nColor[5] == (int)zero) mDefaultHeadingFormatting.nColor[5] = colour;
+    if (mDefaultHeadingFormatting.nColor[6] == (int)zero) mDefaultHeadingFormatting.nColor[6] = opaqueBlack;
+    if (mDefaultHeadingFormatting.nColor[7] == (int)zero) mDefaultHeadingFormatting.nColor[7] = colour;
+    if (mDefaultHeadingFormatting.nColor[2] == (int)zero) mDefaultHeadingFormatting.nColor[2] = (int)0xff808080;
+    if (mDefaultHeadingFormatting.nColor[3] == (int)zero) mDefaultHeadingFormatting.nColor[3] = (int)0xffdcdcdc;
+    if (mDefaultHeadingFormatting.nWrapping == 0xff) mDefaultHeadingFormatting.nWrapping = 1;
+    if (mDefaultHeadingFormatting.nHAlignment == (unsigned char)zero) mDefaultHeadingFormatting.nHAlignment = 2;
+    if (mDefaultHeadingFormatting.nVAlignment == (unsigned char)zero) mDefaultHeadingFormatting.nVAlignment = 6;
+    if (mDefaultHeadingFormatting.nBorder == (int)zero) mDefaultHeadingFormatting.nBorder = zero;
+    if (mDefaultHeadingFormatting.nBorderColor == (int)zero) mDefaultHeadingFormatting.nBorderColor = opaqueBlack;
+    mnOutlineColor = opaqueBlack;
+    mnColumnGridColor = opaqueBlack;
+    mnRowGridColor = opaqueBlack;
 }
 
 // @ 0x00970460
@@ -4111,17 +4110,17 @@ bool EA::UTFWinControls::WinGrid::OnMouseMove(float x, float y, unsigned int par
     unsigned a = *(unsigned*)&y;
     unsigned b = row.k0;
     unsigned c = row.k1;
-    if (a == *(unsigned*)(base + 0x3a8) &&
-        b == *(unsigned*)(base + 0x3ac) &&
-        c == *(unsigned*)(base + 0x3b0))
+    if (a == mLastMouseOverCell.cursorHitTestResult &&
+        b == (unsigned)mLastMouseOverCell.nColumn &&
+        c == (unsigned)mLastMouseOverCell.nRow)
         return true;
 
     row.key0 = a;
-    *(unsigned*)(base + 0x3a8) = a;
+    mLastMouseOverCell.cursorHitTestResult = (EA::UTFWinControls::IWinGrid::CursorHitTestResult)a;
     row.key1 = b;
     row.key2 = c;
-    *(unsigned*)(base + 0x3ac) = b;
-    *(unsigned*)(base + 0x3b0) = c;
+    mLastMouseOverCell.nColumn = b;
+    mLastMouseOverCell.nRow = c;
     row.hash = 0x9a1552d6;
     void* v = *(void**)(base + 0x84);
     row.value = v ? v : *(void**)(base + 0x80);
@@ -5560,12 +5559,12 @@ void EA::UTFWinControls::WinGrid::DoArrowKey(unsigned int vk, unsigned int bExte
         cur.row--;
         break;
     case 0x27: {
-        int t = FLD(int, this, 0x264);
-        if ((t == -1 || t == 0) && (FLD(unsigned, this, 0x210) & 0x8000)) {
+        int t = mnColumnCount;
+        if ((t == -1 || t == 0) && (mGridFlags & 0x8000)) {
             cur.col++;
             break;
         }
-        unsigned bit = FLD(unsigned, this, 0x210) & 0x8000;
+        unsigned bit = mGridFlags & 0x8000;
         if (!bit) t = vis[2] + 1;
         if (cur.col >= t - 1) {
             if (bit) return;
@@ -5575,12 +5574,12 @@ void EA::UTFWinControls::WinGrid::DoArrowKey(unsigned int vk, unsigned int bExte
         break;
     }
     case 0x28: {
-        int t = FLD(int, this, 0x268);
-        if ((t == -1 || t == 0) && (FLD(unsigned, this, 0x210) & 0x10000)) {
+        int t = mnRowCount;
+        if ((t == -1 || t == 0) && (mGridFlags & 0x10000)) {
             cur.row++;
             break;
         }
-        unsigned bit = FLD(unsigned, this, 0x210) & 0x10000;
+        unsigned bit = mGridFlags & 0x10000;
         if (!bit) t = vis[3] + 1;
         if (cur.row >= t - 1) {
             if (bit) return;
@@ -5603,26 +5602,26 @@ void EA::UTFWinControls::WinGrid::DoArrowKey(unsigned int vk, unsigned int bExte
     VCALL1(void, win, 0x114, &msg);
     switch (vk - 0x25) {
     case 0:
-        if (cur.col < FLD(int, this, 0x254)) VCALL1(void, view, 0x88, cur.col);
+        if (cur.col < mnFirstVisibleColumn) VCALL1(void, view, 0x88, cur.col);
         break;
     case 1:
-        if (cur.row < FLD(int, this, 0x258)) VCALL1(void, view, 0x8c, cur.row);
+        if (cur.row < mnFirstVisibleRow) VCALL1(void, view, 0x8c, cur.row);
         break;
     case 2: {
-        float vc = FLD(float, this, 0x25c);
-        if ((float)cur.col >= (float)FLD(int, this, 0x254) + vc)
+        float vc = mfVisibleColumnCount;
+        if ((float)cur.col >= (float)mnFirstVisibleColumn + vc)
             VCALL1(void, view, 0x88, cur.col - (int)vc + 1);
         break;
     }
     case 3: {
-        float vr = FLD(float, this, 0x260);
-        if ((float)cur.row >= (float)FLD(int, this, 0x258) + vr)
+        float vr = mfVisibleRowCount;
+        if ((float)cur.row >= (float)mnFirstVisibleRow + vr)
             VCALL1(void, view, 0x8c, cur.row - (int)vr + 1);
         break;
     }
     }
     SetScrollBarValues();
-    FLD(char, this, 0x214) = 1;
+    mbRecalculateAllNeeded = true;
     VCALL2(void, win, 0x7c, 8, 1);
 }
 
@@ -6345,11 +6344,11 @@ void EA::UTFWinControls::WinGrid::DoWindowRemoval(int nRow, int nCol, EA::UTFWin
     key.pCellFormat = 0;
     key.pExtraData = 0;
     key.nCellFlags = 0;
-    RBTree_s0097_3dd0* tree = (RBTree_s0097_3dd0*)((char*)this + 0x380);
+    RBTree_s0097_3dd0* tree = (RBTree_s0097_3dd0*)&mCellWindowList;
     RBNode* node;
     tree->Find(&node, &key);
     RBNode* n = *(RBNode* volatile*)&node;
-    if (n != (RBNode*)((char*)this + 0x384)) {
+    if (n != (RBNode*)((char*)&mCellWindowList + 4)) {
         tree->size--;
         RBTreeIncrement(n);
         RBTreeErase(n, (RBNode*)((char*)tree + 4));
@@ -6360,13 +6359,13 @@ void EA::UTFWinControls::WinGrid::DoWindowRemoval(int nRow, int nCol, EA::UTFWin
 // @ 0x00974b00
 void EA::UTFWinControls::WinGrid::PlaceAllCellWindows()
 {
-    RBTree_s0097_3dd0* list = (RBTree_s0097_3dd0*)((char*)this + 0x380);
+    RBTree_s0097_3dd0* list = (RBTree_s0097_3dd0*)&mCellWindowList;
     RBNode* end = &list->anchor;
     for (RBNode* n = end->left; n != end; n = RBTreeIncrement(n)) {
         if (FLD(int, n, 0x10) != 1) continue;
         int nCol = FLD(int, n, 0x14);
         int nRow = FLD(int, n, 0x18);
-        RBTree_s0097_3dd0* outer = (RBTree_s0097_3dd0*)((char*)this + 0x320);
+        RBTree_s0097_3dd0* outer = (RBTree_s0097_3dd0*)&mMatrixCellData;
         RBNode* on = FindInt(outer, nRow);
         if (on == &outer->anchor) continue;
         RBTree_s0097_3dd0* inner = (RBTree_s0097_3dd0*)((char*)on + 0x18);

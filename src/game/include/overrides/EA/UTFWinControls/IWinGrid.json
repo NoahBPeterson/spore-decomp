@@ -7,6 +7,23 @@
       "field30",
       "field34"
     ],
-    "evidence": "retail WinGrid: mDefaultFormatting at 0x350 (SetDefaultFormatting, byte-exact 0x009702b0, first field nTextStyle at +0) is followed by the cell-window tree at 0x380 (DoWindowRemoval 0x00974a60 and PlaceAllCellWindows 0x00974b00, byte-exact, tree header at this+0x380 with its anchor at +0x384), and mDefaultHeadingFormatting (0x454) by mTypesetter (0x484): a CellFormat is 0x30 bytes, so it has no members at +0x30 and +0x34"
+    "retype": [
+      {
+        "name": "nWrapping",
+        "type": "prim:unsigned char",
+        "size": 1
+      },
+      {
+        "name": "nHAlignment",
+        "type": "prim:unsigned char",
+        "size": 1
+      },
+      {
+        "name": "nVAlignment",
+        "type": "prim:unsigned char",
+        "size": 1
+      }
+    ],
+    "evidence": "retail WinGrid: mDefaultFormatting at 0x350 (SetDefaultFormatting, byte-exact 0x009702b0, first field nTextStyle at +0) is followed by the cell-window tree at 0x380 (DoWindowRemoval 0x00974a60 and PlaceAllCellWindows 0x00974b00, byte-exact, tree header at this+0x380 with its anchor at +0x384), and mDefaultHeadingFormatting (0x454) by mTypesetter (0x484): a CellFormat is 0x30 bytes, so it has no members at +0x30 and +0x34. The three byte members are unsigned: SetDefaultFormatting tests nWrapping against 0xff (`cmp byte ptr [ecx+0x374], 0xff`), which a signed char member never equals"
   }
 }
