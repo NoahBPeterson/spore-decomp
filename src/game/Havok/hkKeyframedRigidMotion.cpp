@@ -176,6 +176,7 @@ class hkVelocityAccumulator;
 class hkMotion_s0109_60e0 : public hkReferencedObject_s0109_60e0
 {
 public:
+	virtual void calcStatistics(void* collector) const;                                       // 1 (hkReferencedObject)
 	virtual int getType() const;                                                              // 2
 	virtual void step(const hkStepInfo_s0109_60e0& stepInfo);                                            // 3
 	virtual void applyForcesAndStep(const hkStepInfo_s0109_60e0& stepInfo, const hkVector4_s0109_60e0& delta);      // 4
@@ -311,13 +312,17 @@ void* hkKeyframedRigidMotion::applyForcesAndBuildAccumulator(const void* step, v
     unsigned char* a = (unsigned char*)acc;
     a[0] = 1;
     unsigned int* d = (unsigned int*)acc;
-    float* f = (float*)acc;
     d[0x0f] = 0; d[0x0e] = 0; d[0x0d] = 0; d[0x0c] = 0;
 
-    const hkVector4_s0109_60e0& com = mMotionState.m_sweptTransform.m_centerOfMass1;
-    f[0x10] = com.x; f[0x11] = com.y; f[0x12] = com.z; f[0x13] = com.w;
-    f[0x08] = mAngularVelocity.x; f[0x09] = mAngularVelocity.y; f[0x0a] = mAngularVelocity.z; f[0x0b] = mAngularVelocity.w;
-    f[0x04] = mLinearVelocity.x; f[0x05] = mLinearVelocity.y; f[0x06] = mLinearVelocity.z; f[0x07] = mLinearVelocity.w;
+    // The accumulator is copied as raw words (integer moves); the member views of these words are
+    // mMotionState.m_sweptTransform.m_centerOfMass1 (+0x60), mAngularVelocity (+0xe0), mLinearVelocity (+0xd0).
+    // Reading them as floats compiles to x87 loads and moves the function away from retail, so the word copy stays.
+    const unsigned int* s = (const unsigned int*)&mMotionState.m_sweptTransform.m_centerOfMass1;
+    const unsigned int* av = (const unsigned int*)&mAngularVelocity;
+    const unsigned int* lv = (const unsigned int*)&mLinearVelocity;
+    d[0x10] = s[0]; d[0x11] = s[1]; d[0x12] = s[2]; d[0x13] = s[3];
+    d[0x08] = av[0]; d[0x09] = av[1]; d[0x0a] = av[2]; d[0x0b] = av[3];
+    d[0x04] = lv[0]; d[0x05] = lv[1]; d[0x06] = lv[2]; d[0x07] = lv[3];
 
     d[0x14] = 0; d[0x15] = 0; d[0x16] = 0; d[0x17] = 0;
     d[0x18] = 0; d[0x19] = 0; d[0x1a] = 0; d[0x1b] = 0;
