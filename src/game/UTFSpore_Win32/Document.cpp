@@ -67,7 +67,7 @@ extern "C" void  Fn8e2ae0();                                                    
 extern "C" void* Fn8e42d0_get(void* elem);                                             // 0x008e42d0
 extern "C" void  Fn8e3230(void* pos, void* val);                                       // 0x008e3230
 extern "C" void* Fn8e3620(void* vec, void* val);                                       // 0x008e3620
-int  __fastcall  Fn8e42c0(void* p);                                                    // 0x008e42c0
+char __fastcall  Fn8e42c0(void* p);                                                    // 0x008e42c0
 extern "C" int   Fn8e2580(void* elem, const wchar_t* attr, const wchar_t* val);        // 0x008e2580
 extern "C" void* Fn8f3900(void* self, int a, wchar_t* s);                              // 0x008f3900
 extern "C" void* Fn8f9db0(wchar_t* base);                                              // 0x008f9db0
@@ -376,6 +376,7 @@ struct DocumentExt : public Document {
     bool     CheckFlag(bool flag);
     void     RemoveAttr(IKV* kv);
     void     FetchResourcesImpl(void* elem, void* arg);
+    void     LoadResource(int relUrl, int resType, void* resIdx, int required, int flags); // 0x008e3100
     void     FetchResourcesRoot(void* arg);
     void     ResetAll();
 };
@@ -853,6 +854,68 @@ void __fastcall Fn8e3100(void* pThis, int relUrl, void* resType, void* resIdx, c
         operator_delete__(listener);
 }
 
+struct ElemSlot2 {
+    virtual void v0();
+    virtual void v1();
+    virtual void Slot2(void* p);
+};
+
+struct SheetBlob {
+    Stylesheet* Create(wchar_t* base); // 0x008f9db0
+};
+
+struct CSSParserHere {
+    uint32_t mF00;
+    uint32_t mF04;
+    uint32_t mF08;
+    uint32_t mF0c;
+    uint32_t mF10;
+    uint32_t mF14;
+    uint32_t mF18;
+    uint32_t mF1c;
+    uint32_t mF20;
+    uint32_t mF24;
+    uint32_t mF28;
+    uint32_t mF2c;
+    uint32_t mF30;
+    uint32_t mF34;
+    uint32_t mF38;
+    uint32_t mF3c;
+    uint32_t mF40;
+    uint32_t mF44;
+    void* mpErrorListener;
+    uint32_t mG4c;
+    uint32_t mG50;
+    uint32_t mG54;
+    uint32_t mG58;
+    uint32_t mG5c;
+    uint32_t mG60;
+    void  Init(void* sheetBase, wchar_t* a, wchar_t* b); // 0x008f3900
+    char  Parse(void* sheet);                            // 0x008f9220
+};
+
+static __forceinline bool StrEqI(const wchar_t* a, const wchar_t* b)
+{
+    if (a == b)
+        return true;
+    if (a != 0 && b != 0)
+        return _wcsicmp(a, b) == 0;
+    return false;
+}
+
+struct StrTriple {
+    wchar_t* a;
+    wchar_t* b;
+    wchar_t* c;
+    wchar_t* d;
+};
+
+static Node* NodeNextPlain(Node* n)
+{
+    void* p = n->link0;
+    return (Node*)(p ? (char*)p - 4 : 0);
+}
+
 // @ 0x008e3380
 __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
 {
@@ -861,7 +924,7 @@ __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
     if (e->mElementType == 6) {
         wchar_t* href = e->GetAttrValue(STR_href_13f36b0);
         if (href != 0)
-            mpDocumentURI = href;
+            mpBaseURI = href;
         return;
     }
 
@@ -869,38 +932,39 @@ __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
         if (Fn8e42c0(e) != 0)
             return;
         wchar_t* type = e->GetAttrValue(STR_type_13f36bc);
-        if (type != STR_textcss_1436e68 &&
-            (type == 0 || _wcsicmp(type, STR_textcss_1436e68) != 0))
+        if (!StrEqI(type, STR_textcss_1436e68))
             return;
 
-        wchar_t* str[3];
-        str[0] = gEmptyString16_1667bac;
-        str[1] = gEmptyString16_1667bac;
-        str[2] = gEmptyString16_1667bac + 1;
-        e->GetText(str);
+        StrTriple str;
+        str.a = gEmptyString16_1667bac;
+        str.b = gEmptyString16_1667bac;
+        str.c = gEmptyString16_1667bac + 1;
+        ((ElemSlot2*)e)->Slot2(&str);
 
-        void* blob = FnF473a0_new(sizeof(Stylesheet), STR_ssfactory_1436e4c, 0, 0, 0, 0);
-        Stylesheet* sheet = 0;
+        SheetBlob* blob = (SheetBlob*)FnF473a0_new(sizeof(Stylesheet), STR_ssfactory_1436e4c, 0, 0, 0, 0);
+        Stylesheet* sheet;
         if (blob != 0) {
-            wchar_t* base = mpDocumentURI;
+            wchar_t* base = mpBaseURI;
             if (base == 0)
-                base = mpBaseURI;
-            sheet = (Stylesheet*)Fn8f9db0(base);
-        }
-        Fn8f3900((char*)sheet + 8, (int)(size_t)this, str[0]);
-
-        CSSParserLocal parser;
-        parser.mpErrorListener = mpErrorListener;
-        if (Fn8f9220(&parser, sheet) == 0) {
-            if (sheet != 0)
-                (*(void (__fastcall**)(int))(*(int*)sheet + 8))(1);
+                base = mpDocumentURI;
+            sheet = blob->Create(base);
+        } else {
             sheet = 0;
         }
-        ((StylesheetQueueFwd*)e)->Fn8e42e0(0);
+
+        CSSParserHere parser;
+        parser.Init((char*)sheet + 8, str.a, str.b);
+        parser.mpErrorListener = mpErrorListener;
+        if (parser.Parse(sheet)) {
+            ((StylesheetQueueFwd*)e)->Fn8e42e0(sheet);
+        } else {
+            if (sheet != 0)
+                ((ElemSlot2*)sheet)->Slot2((void*)1);
+            ((StylesheetQueueFwd*)e)->Fn8e42e0(0);
+        }
         Fn8e2ed0(&parser);
 
-        if (str[0] != gEmptyString16_1667bac && str[0] != 0)
-            operator_delete__(str[0]);
+        FreeWCStr((char*)str.a, (char*)str.c);
         return;
     }
 
@@ -908,13 +972,13 @@ __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
         wchar_t* href = e->GetAttrValue(STR_href_13f36b0);
         if (Fn8e42c0(e) != 0)
             return;
-        if (Fn8e2580(e, STR_rel_13f36a8, STR_stylesheet_1436e34) == 0 &&
-            Fn8e2580(e, STR_type_13f36bc, STR_textcss_1436e68) == 0)
+        if (!EqAttr(e, (int)(size_t)STR_rel_13f36a8, STR_stylesheet_1436e34) &&
+            !EqAttr(e, (int)(size_t)STR_type_13f36bc, STR_textcss_1436e68))
             return;
         ((StylesheetQueueFwd*)e)->Fn8e42e0(0);
         if (href == 0)
             return;
-        Fn8e3100(this, (int)(size_t)href, 0, (void*)(size_t)e->mResourceIndex, 1, (int)(size_t)arg);
+        LoadResource((int)(size_t)href, 0, (void*)(size_t)e->mResourceIndex, 1, (int)(size_t)arg);
         return;
     }
 
@@ -925,12 +989,13 @@ __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
         ((StylesheetQueueFwd*)e)->Fn8e42e0(0);
         if (src == 0)
             return;
-        Fn8e3100(this, (int)(size_t)src, (void*)1, (void*)(size_t)e->mResourceIndex, 0, (int)(size_t)arg);
+        LoadResource((int)(size_t)src, 1, (void*)(size_t)e->mResourceIndex, 0, (int)(size_t)arg);
         return;
     }
 
-    Node* stop = (Node*)&e->mpParent;
-    for (Node* child = ListNext((Node*)&e->mpParent); child != stop; child = ListNext(child)) {
+    void* sentinel = &((Node*)&e->mpParent)->link0;
+    Node* first = NodeNextPlain((Node*)&e->mpParent);
+    for (Node* child = first; child != EA::XHTML::DOM::ListEndP(sentinel); child = ListNext(child)) {
         if (child->Type() == 1)
             FetchResourcesImpl(child, arg);
     }

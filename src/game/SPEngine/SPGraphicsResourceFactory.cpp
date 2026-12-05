@@ -944,6 +944,7 @@ struct VPtr {
     uint32_t* mpCap;
     void push_back(const uint32_t& v);
     void DoInsertValue(uint32_t* pos, const uint32_t& v);
+    void Reserve(uint32_t n); // 0x00765a10
 };
 struct V4 {
     uint32_t* mpBegin;
@@ -1034,8 +1035,12 @@ struct PaintObj {
     uint32_t mD;
     unsigned char mByte18;
     uint32_t mCount;
-    char mVec0[0x58];
-    char mVec1[0x24];
+    struct Vec0 : VPtr {
+        char mRest[0x58 - sizeof(VPtr)];
+        void Fetch(void* out); // 0x005965b0
+    } mVec0;
+    VPtr mVec1;
+    char mVec1Rest[0x24 - sizeof(VPtr)];
     void Destroy();
 };
 struct PaintReaderFactory { bool ReadPaintStuff(PaintObj*, void*, void*); };
@@ -2802,44 +2807,36 @@ bool __stdcall ReadPaintStuff(PaintObj* obj, void* stream, void* p3)
         return false;
     if (obj->mVersion > 1)
         return false;
-    if (!EA_IO_ReadInt32(stream, &obj->mA, 1, 1))
+    if (!EA_IO_ReadInt32(stream, &obj->mA, 1, 1)
+        || !EA_IO_ReadInt32(stream, &obj->mB, 1, 1)
+        || !ReadTripletG(stream, &obj->mC, 1)
+        || !ReadTripletG(stream, &obj->mFlags, 1)
+        || !ReadTripletG(stream, &obj->mD, 1))
         return false;
-    if (!EA_IO_ReadInt32(stream, &obj->mB, 1, 1))
-        return false;
-    if (!ReadTripletG(stream, &obj->mC, 1))
-        return false;
-    if (!ReadTripletG(stream, &obj->mFlags, 1))
-        return false;
-    if (!ReadTripletG(stream, &obj->mD, 1))
-        return false;
-    if (obj->mVersion == 0) {
-        obj->mByte18 = 0;
-        obj->mCount = 1;
-    } else {
+    if (obj->mVersion >= 1) {
         obj->mByte18 = (unsigned char)((obj->mFlags >> 0xc) & 1);
         obj->mCount = obj->mByte18 ? 6u : 1u;
+    } else {
+        obj->mByte18 = 0;
+        obj->mCount = 1;
     }
-    if (!WriteValue(stream, &obj->mC, 4))
+    if (!FUN_0093a890(stream, 4, obj->mC))
         return false;
-    Reserve765a10(&obj->mVec0, obj->mC);
-    Reserve765a10(obj->mVec1, obj->mCount * obj->mB);
-    if (obj->mB != 0) {
-        uint32_t i = 0;
-        do {
-            uint32_t n;
-            if (!EA_IO_ReadInt32(stream, &n, 1, 1))
+    obj->mVec0.Reserve(obj->mC);
+    obj->mVec1.Reserve(obj->mCount * obj->mC);
+    for (uint32_t i = 0; i < obj->mC; i++) {
+        uint32_t n;
+        if (!EA_IO_ReadInt32(stream, &n, 1, 1))
+            return false;
+        obj->mVec0.Fetch(&n);
+        for (uint32_t j = 0; j < obj->mCount; j++) {
+            if (!FUN_0093a890(stream, n, 1))
                 return false;
-            FUN_005965b0(&n);
-            if (obj->mCount != 0) {
-                uint32_t j = 0;
-                do {
-                    if (!WriteValue(stream, &n, 1))
-                        return false;
-                    void* p = EA_New(n, "Graphics", 0, 0, 0, 0);
-                    VPtrPush(&obj->mVec1, &p);
-                } while (++j < obj->mCount);
-            }
-        } while (++i < obj->mB);
+            void* p = EA_New(n, "Graphics", 0, 0, 0, 0);
+            obj->mVec1.push_back((uint32_t&)p);
+            if (!ReadValue(stream, p, n))
+                return false;
+        }
     }
     return true;
 }

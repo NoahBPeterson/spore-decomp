@@ -5,5 +5,4 @@
 0075de80 173 complete; render-settings property lookup (sAppProperties) + ScreenAspectRatio fallback, property/EH layout differs; equiv: FAIL (ours faults at eip=3000008e) after making it cRenderer member
 0075dff0 139 complete; cRenderer::SubRender layer walk + virtual draw, argument/register layout differs
 007600d0 179 Shutdown: list clears abstracted to a helper (inlined 2-loop release/erase in original)
-007602a0 180 regalloc: R49 (2026-11-17): structure and EH states match (309/311 B with /GS-); retail keeps n in ebx, &v in ebp, last in edi; tried while+reread, last post-check (re-threads), n local | Earlier note: SetLayer: temp cLayerInfo/EH state layout and search shape
 00760450 1175 cRenderer::Render (flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast): complete; register allocation differs (bool in memory, CSE'd +0x648) and the two tail list dtors call clear() out of line instead of inlining

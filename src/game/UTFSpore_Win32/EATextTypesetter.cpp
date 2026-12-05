@@ -858,16 +858,48 @@ void Typesetter::OrderGlyphs()
 }
 }} // namespace EA::Text
 
-template <typename Vec>
-__forceinline void ResizeVec(Vec& v, uint32_t n)
-{
-    ((ResizableVec<typename Vec::value_type>*)&v)->resize(n);
-}
+namespace EA { namespace Text {
+struct ResizeStr { void resize(uint32_t n); };   // 0x00898a30
+struct ResizeAnalysis { void resize(uint32_t n); };   // 0x0089bc00
+struct ResizeGlyph { void resize(uint32_t n); };   // 0x00893480
+struct ResizeGlyphInfo { void resize(uint32_t n); };   // 0x0089bd50
+struct ResizeGlyphLayout { void resize(uint32_t n); };   // 0x0089bdb0
+struct ResizeUInt { void resize(uint32_t n); };   // 0x00887240
+}}
 
-__forceinline void ResizeWStr(eastl::basic_string<wchar_t, EA::Allocator::EASTLCoreAllocator>& s, uint32_t n)
+namespace EA { namespace Text {
+// Retail 0x00897d60 (same TU as Typesetter; dev-only in LineLayout.h)
+void LineLayout::CalculateVisibleSpace()
 {
-    ((ResizableVec<wchar_t>*)&s)->resize(n);
+    uint32_t n = mLineMetrics.mnLineLength;
+    if (n > 0) {
+        const wchar_t* p = mCharArray.mpBegin + n - 1;
+        do {
+            wchar_t c = *p;
+            if (c != 0x20 && c != 0xa0 && c != 0x3000)
+                break;
+            --n;
+            --p;
+        } while (n > 0);
+    }
+    mLineMetrics.mnVisibleLineLength = n;
+    if (n < mGlyphIndexArray.size())
+        n = mGlyphIndexArray.mpBegin[n];
+    else
+        n = (uint32_t)(mGlyphArray.mpEnd - mGlyphArray.mpBegin);
+    float x;
+    if (n != 0) {
+        const GlyphLayoutInfo* info = mGlyphLayoutInfoArray.mpBegin + (n - 1);
+        float advance = info->mfAdvance;
+        x = info->mfPenX;
+        if (advance > 0.0f)
+            x = x + advance;
+    } else {
+        x = 0.0f;
+    }
+    mLineMetrics.mfVisibleSpace = x;
 }
+}} // namespace EA::Text
 
 // @ 0x0089d9a0
 namespace EA { namespace Text {
@@ -880,33 +912,34 @@ void Typesetter::FinalizeLine()
     uint32_t curLen = mLineLayout.mCharArray.length();
     if (curLen != len) {
         uint32_t gi = GlyphIndexOf(mLineLayout, len);
-        ResizeVec(mLineLayout.mGlyphArray, gi);
-        ResizeVec(mLineLayout.mGlyphInfoArray, gi);
-        ResizeVec(mLineLayout.mGlyphLayoutInfoArray, gi);
-        ResizeVec(mLineLayout.mCharIndexArray, gi);
-        ResizeWStr(mLineLayout.mCharArray, len);
-        ResizeVec(mLineLayout.mAnalysisInfoArray, len);
-        ResizeVec(mLineLayout.mGlyphIndexArray, len);
-        FixedRunVec& runs = *(FixedRunVec*)&mBidiRunInfoArray;
-        uint32_t n = runs.size();
-        RunInfo* run = runs.mpBegin;
-        for (uint32_t i = 0; i < n; ) {
-            ++i;
-            if (run->mnCharEnd >= len) {
-                run->mnCharEnd = len;
-                runs.resize(i);
-                break;
-            }
-            ++run;
+        ((ResizeGlyph&)mLineLayout.mGlyphArray).resize(gi);
+        ((ResizeGlyphInfo&)mLineLayout.mGlyphInfoArray).resize(gi);
+        ((ResizeGlyphLayout&)mLineLayout.mGlyphLayoutInfoArray).resize(gi);
+        ((ResizeUInt&)mLineLayout.mCharIndexArray).resize(gi);
+        ((ResizeStr&)mLineLayout.mCharArray).resize(len);
+        ((ResizeAnalysis&)mLineLayout.mAnalysisInfoArray).resize(len);
+        ((ResizeUInt&)mLineLayout.mGlyphIndexArray).resize(len);
+        uint32_t n = mBidiRunInfoArray.size();
+        uint32_t i = 0;
+        if (n > 0) {
+            FixedRunVec& runs = *(FixedRunVec*)&mBidiRunInfoArray;
+            RunInfo* run = runs.mpBegin;
+            do {
+                ++i;
+                if (run->mnCharEnd >= len) {
+                    run->mnCharEnd = len;
+                    runs.resize(i);
+                    break;
+                }
+                ++run;
+            } while (i < n);
         }
     }
     GetScheduleLocationFromCharIndex(
         mLineBegin.mnCharOffset + mLineBegin.mnCharBase + mLineLayout.mLineMetrics.mnLineLength,
         mLineEnd, false);
-    mAnalysisEnd.mnScheduleIndex = mLineEnd.mnScheduleIndex;
+    mAnalysisEnd = mLineEnd;
     mnLastLineEndIndex += mLineLayout.mLineMetrics.mnLineLength;
-    mAnalysisEnd.mnCharBase   = mLineEnd.mnCharBase;
-    mAnalysisEnd.mnCharOffset = mLineEnd.mnCharOffset;
     mLineState = kLineStateFull;
     if (mbEllipsize)
         SubstituteEllipsis();

@@ -177,10 +177,17 @@ struct ImgRef {
   void Assign(void* v);
 };
 
+struct OwnedString8 : eastl::string8 {
+  ~OwnedString8() {
+    if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0)
+      operator delete[](mpBegin);
+  }
+};
+
 struct cPixelFragmentInfo {
   uint32_t mFlags;           // +0x00
-  eastl::string8 mStr1;      // +0x04
-  eastl::string8 mStr2;      // +0x14
+  OwnedString8 mStr1;        // +0x04
+  OwnedString8 mStr2;        // +0x14
   FragDeclVector mDecls;     // +0x24
   uint32_t mField30;         // +0x30
   uint32_t mField34;         // +0x34
@@ -797,25 +804,22 @@ cPixelFragmentInfo::cPixelFragmentInfo()
   mField60 = 0;
 }
 
+struct RefBlock {
+  int mField0;
+  int mField4;
+  volatile long mRef;
+};
+
 // @ 0x006fb040
 cPixelFragmentInfo::~cPixelFragmentInfo()
 {
-  if (mImage.p != 0) {
-    volatile long* pRef = (volatile long*)((char*)mImage.p + 8);
-    _InterlockedExchangeAdd(pRef, -1);
-    const long after = _InterlockedExchangeAdd(pRef, 0);
-    if (after < 1)
-      _InterlockedExchangeAdd(pRef, 1);
-    else
-      _InterlockedExchangeAdd(pRef, 0);
+  RefBlock* r = (RefBlock*)mImage.p;
+  if (r != 0) {
+    _InterlockedDecrement(&r->mRef);
+    long after = _InterlockedExchangeAdd(&r->mRef, 0);
+    if (after < 1) _InterlockedIncrement(&r->mRef);
+    else _InterlockedExchangeAdd(&r->mRef, 0);
   }
-
-  // mDecls is destroyed once, by its own destructor after this body (retail destroys it before the strings: its
-  // eastl strings have destructors, this file's eastl::string8 has none, so the body frees them).
-  if ((int)(mStr2.mpCapacity - mStr2.mpBegin) > 1 && mStr2.mpBegin != 0)
-    operator delete[](mStr2.mpBegin);
-  if ((int)(mStr1.mpCapacity - mStr1.mpBegin) > 1 && mStr1.mpBegin != 0)
-    operator delete[](mStr1.mpBegin);
 }
 
 #pragma function(memset)

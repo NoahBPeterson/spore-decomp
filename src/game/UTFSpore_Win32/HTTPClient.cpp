@@ -23,7 +23,7 @@ extern "C" __declspec(dllimport) int __cdecl strncmp(const char*, const char*, s
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
 extern "C" __declspec(dllimport) int __cdecl isxdigit(int);
 extern "C" __declspec(dllimport) long __cdecl atol(const char*);
-extern "C" char* __cdecl _ultoa(unsigned long value, char* buf, int radix);
+extern "C" __declspec(dllimport) char* __cdecl _ultoa(unsigned long value, char* buf, int radix);
 
 extern "C" void* SSLSetManager();                                   // 0x0094f0d0
 extern "C" void* SocketsGetManager();                               // 0x0094cd40
@@ -34,8 +34,8 @@ extern "C" unsigned long __stdcall GetThreadTime(void);             // 0x0094d34
 extern "C" const char* HTTPMethodToString(int method);              // 0x00941bc0
 extern "C" bool __cdecl IsRelativeURL(const char* s);               // 0x0094ba30
 extern "C" const char* __cdecl GetURLString(void* url);             // 0x0097e850
-extern "C" void __cdecl StrDtor(void* s);                           // 0x00530670
-extern "C" void __cdecl AtomicRefRelease(void* p);                  // 0x0060d210
+extern "C" void __fastcall StrDtor(void* s);                          // 0x00530670
+extern "C" void __fastcall AtomicRefRelease(void* p);                 // 0x0060d210
 extern "C" int __cdecl Sprintf8(char* buf, const char* fmt, ...);   // 0x00938470
 
 int __cdecl GetTime64();                                            // 0x00941bb0
@@ -418,7 +418,7 @@ struct RetailURL {
     int GetScheme();                                                // 0x0094baa0
     int GetPort();                                                  // 0x0094a4a0
     void* GetAccessor();                                            // 0x0097e850
-    void ResolveRedirectURL(const char* location, char* out);       // 0x0094bb50
+    void ResolveRedirectURL(const char* location, char* out) throw();     // 0x0094bb50
 };
 
 struct RetailHTTPRequestHeaderChecker {
@@ -579,7 +579,6 @@ struct BodyStreamProxy {
     virtual void f5();
     virtual void Close();                           // +0x18
     virtual void f7();
-    virtual void f8();
     virtual bool SetState(int s);                   // +0x20
     virtual void f10();
     virtual bool SetPos(int pos, int type);         // +0x28
@@ -672,7 +671,7 @@ public:
     NotifyCallback NotifyFn() { return reinterpret_cast<NotifyCallback>(mpNotificationTarget); }
 
     bool AllocBuffer();
-    int SendCallback(const char* data, int len);
+    __declspec(noinline) int SendCallback(const char* data, int len);
     void Pump(StreamSocketProxy* stream);
     bool ReadRawBody(RetailWorkerThreadInfo* wti, char* pBuf);
     int ReadResponseLine(RetailWorkerThreadInfo* wti, char* pBuf, int nMax, char trim);
@@ -690,6 +689,7 @@ public:
     bool RedirectJob(RetailJob* job);
     int DoJobFinalization(RetailWorkerThreadInfo* wti);
     bool WriteRequestBody(RetailWorkerThreadInfo* wti);
+    bool CheckTimeout(RetailJob* job, int* timeout);               // 0x00942010
     unsigned WorkerThreadFunction(RetailWorkerThreadInfo* info);
     static unsigned StaticWorkerThreadFunction(RetailWorkerThreadInfo* info);
     void CreateWorkerThreadIfNeeded();
@@ -1740,12 +1740,14 @@ bool HTTPClientImpl::Shutdown()
     return true;
 }
 
+static __forceinline const char* StrEnd(const char* p) { return p + strlen(p); }
+
 // @ 0x00944f40
 bool HTTPClientImpl::WriteRequestHeaders(RetailWorkerThreadInfo* wti)
 {
     RetailJob* job = wti->mpCurrentJob;
     RetailHTTPRequest* req = reinterpret_cast<RetailHTTPRequest*>(job->mpRequest.mpObject);
-    HeaderVector* hdr = &req->mRequestHeaders;
+#define hdr (&req->mRequestHeaders)
 
     const char* userAgentField = HeaderFieldToFieldString(0x18);
     if (!hdr->FindHeader(userAgentField, 0, 0)) {
@@ -1755,36 +1757,41 @@ bool HTTPClientImpl::WriteRequestHeaders(RetailWorkerThreadInfo* wti)
 
     eastl::FixedString<0x200> s;
     s.Init();
-    s.append(req->msMethod.mpBegin, CharStrEnd(req->msMethod.mpBegin));
+    if (s.mpBegin != req->msMethod.mpBegin) {
+        if (s.mpBegin != s.mpEnd) {
+            *s.mpBegin = 0;
+            s.mpEnd = s.mpBegin;
+        }
+        s.append(req->msMethod.mpBegin, StrEnd(req->msMethod.mpBegin));
+    }
     s.append(' ');
 
-    if (!msProxyServerAddress.empty()) {
-        hdr->SetHeaderId(HeaderFieldToFieldString(0xe), 0);
-        s.Append("http://");
+    if ((msProxyServerAddress.mpEnd - msProxyServerAddress.mpBegin) != 0) {
+        const char* proxyId = HeaderFieldToFieldString(0xe);
+        hdr->SetHeaderId(proxyId, 0);
+        s.append("http://", "http://" + 7);
         eastl::RawString8* part = req->mSource.GetPart(3);
-        s.append(part->mpBegin, CharStrEnd(part->mpBegin));
-        int port = req->mSource.GetPort();
-        if (port != 0) {
+        s.append(part->mpBegin, StrEnd(part->mpBegin));
+        if (req->mSource.GetPort() != 0) {
             char buf[20];
-            _ultoa(port, buf, 10);
+            _ultoa(req->mSource.GetPort(), buf, 10);
             s.append(':');
-            s.append(buf, CharStrEnd(buf));
+            s.append(buf, StrEnd(buf));
         }
     } else {
         const char* proxyField = HeaderFieldToFieldString(0xe);
         if (!hdr->FindHeader(proxyField, 0, 0)) {
             eastl::RawString8* part = req->mSource.GetPart(4);
-            if (part->mpBegin != part->mpEnd) {
-                eastl::RawString8 tmp = {0, 0, 0, 0};
-                tmp.assign(part->mpBegin);
-                tmp.assignRange(":", ":");
-                tmp.assignRange(part->mpBegin, CharStrEnd(part->mpBegin));
-                hdr->AddHeaderStr(0xe, tmp.mpBegin);
-                if ((tmp.mpEnd - tmp.mpBegin) > 1 && tmp.mpBegin && tmp.mpBegin != reinterpret_cast<char*>(&tmp))
-                    operator_delete__(tmp.mpBegin);
+            if (part->mpBegin == part->mpEnd) {
+                hdr->AddHeaderPtr(0xe, req->mSource.GetPart(3));
             } else {
-                req->mSource.GetPart(4);
-                hdr->AddHeaderPtr(0xe, 0);
+                eastl::FixedString<0x100> tmp;
+                tmp.Init();
+                tmp.assign(req->mSource.GetPart(3)->mpBegin);
+                tmp.assignRange(":", ":" + 1);
+                tmp.assignRange(part->mpBegin, StrEnd(part->mpBegin));
+                hdr->AddHeaderStr(0xe, tmp.mpBegin);
+                tmp.Destroy();
             }
         }
         if (req->mMethod == 1)
@@ -1792,41 +1799,55 @@ bool HTTPClientImpl::WriteRequestHeaders(RetailWorkerThreadInfo* wti)
     }
 
     if (req->mMethod != 1) {
-        for (int comp = 5; comp <= 8; ++comp) {
-            eastl::RawString8* p = req->mSource.GetPart(comp);
-            s.append(p->mpBegin, CharStrEnd(p->mpBegin));
-        }
+        eastl::RawString8* p;
+        p = req->mSource.GetPart(5);
+        s.append(p->mpBegin, StrEnd(p->mpBegin));
+        p = req->mSource.GetPart(6);
+        s.append(p->mpBegin, StrEnd(p->mpBegin));
+        p = req->mSource.GetPart(7);
+        s.append(p->mpBegin, StrEnd(p->mpBegin));
+        p = req->mSource.GetPart(8);
+        s.append(p->mpBegin, StrEnd(p->mpBegin));
     }
-    s.Append(" HTTP/1.1\r\n");
+    s.append(" HTTP/1.1\r\n", " HTTP/1.1\r\n" + 11);
 
     if (!ReadRawBody(wti, s.mpBegin)) {
         s.Destroy();
         return false;
     }
 
-    for (::Job* node = hdr->mpBegin; node != hdr->mpEnd; ++node) {
+    ::Job* node = hdr->mpBegin;
+    ::Job* end = hdr->mpEnd;
+    for (; node != end; ++node) {
         if (wti->mbCancelCurrent || wti->mbShouldQuit) {
             s.Destroy();
             return true;
         }
-        if (s.mpBegin != node->first.mpBegin) {
-            if (s.mpBegin != s.mpCapacity) {
+        const char* name = node->first.mpBegin;
+        if (s.mpBegin != name) {
+            if (s.mpBegin != s.mpEnd) {
                 *s.mpBegin = 0;
-                s.mpCapacity = s.mpBegin;
+                s.mpEnd = s.mpBegin;
             }
-            s.append(node->first.mpBegin, CharStrEnd(node->first.mpBegin));
+            s.append(name, StrEnd(name));
         }
-        s.Append(": ");
-        s.append(node->second.mpBegin, CharStrEnd(node->second.mpBegin));
-        s.Append("\r\n");
-        if (!ReadRawBody(wti, s.mpBegin))
-            break;
+        s.append(": ", ": " + 2);
+        s.append(node->second.mpBegin, StrEnd(node->second.mpBegin));
+        s.append("\r\n", "\r\n" + 2);
+        if (!ReadRawBody(wti, s.mpBegin)) {
+            s.Destroy();
+            return false;
+        }
     }
 
-    bool ok = ReadRawBody(wti, "\r\n");
+    if (!ReadRawBody(wti, "\r\n")) {
+        s.Destroy();
+        return false;
+    }
     s.Destroy();
-    return ok;
+    return true;
 }
+#undef hdr
 
 // @ 0x009453f0
 bool HTTPClientImpl::ReadResponseHeaders(RetailWorkerThreadInfo* wti)
@@ -1911,52 +1932,53 @@ bool HTTPClientImpl::ReadResponseHeaders(RetailWorkerThreadInfo* wti)
     }
 }
 
+struct RedirURLString {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    unsigned mAlloc;
+    RedirURLString(const RedirURLString& x) throw();                      // 0x0057cb10
+};
+
 // @ 0x009458c0
 bool HTTPClientImpl::RedirectJob(RetailJob* job)
 {
-    RetailHTTPResponse* resp = job->Response();
-    RetailHTTPRequest* req = job->Request();
-
-    if (resp == 0 || job->mnRedirectionCount >= 5)
-        return false;
-
-    const char* loc = 0;
-    if (!resp->mResponseHeaders.FindHeader(HeaderFieldToFieldString(0x1a), &loc, 0))
-        return false;
-
-    ++job->mnRedirectionCount;
-    if (IsRelativeURL(loc)) {
-        eastl::RawString8 s = {0, 0, 0, 0};
-        s.assign(GetURLString(&req->mSource));
-        req->mSource.ResolveRedirectURL(loc, s.mpBegin);
-        if ((s.mpEnd - s.mpBegin) > 1 && s.mpBegin)
-            operator_delete__(s.mpBegin);
-    } else {
-        req->mSource.SetURL(loc, 1);
-    }
-
-    BodyStreamProxy* reqStream = reinterpret_cast<BodyStreamProxy*>(req->mpRequestBodyStream);
-    if (reqStream != 0) {
-        if (!reqStream->SetPos(0, 0))
-            return false;
-    }
-    BodyStreamProxy* respStream = reinterpret_cast<BodyStreamProxy*>(req->mpResponseBodyStream);
-    if (respStream != 0) {
-        if (!respStream->SetPos(0, 0))
-            return false;
-        if (!respStream->SetState(0))
-            return false;
-    }
-    if (resp != 0)
-        resp->Clear();
-    job->mnTryCount = 1;
-    job->mPercentComplete = 0;
-    job->mResult = 1;
     RetailMutex* mutex = MutexPtr();
-    mutex->Lock(&kTimeoutForever);
-    JobListPtr()->insertAtNext(*job);
-    mutex->Unlock();
-    return true;
+    RetailHTTPResponse* resp = job->Response();
+    if (resp != 0 && job->mnRedirectionCount < 5) {
+        const char* field = HeaderFieldToFieldString(0x1a);
+        const char* loc;
+        if (resp->mResponseHeaders.FindHeader(field, &loc, 0)) {
+            ++job->mnRedirectionCount;
+            if (IsRelativeURL(loc)) {
+                RedirURLString s(*static_cast<const RedirURLString*>(job->Request()->mSource.GetAccessor()));
+                char* b = s.mpBegin;
+                job->Request()->mSource.ResolveRedirectURL(loc, b);
+                if ((s.mpCapacity - b) > 1 && b)
+                    operator_delete__(b);
+            } else {
+                job->Request()->mSource.SetURL(loc, 1);
+            }
+
+            BodyStreamProxy* reqStream = reinterpret_cast<BodyStreamProxy*>(job->Request()->mpRequestBodyStream);
+            if (reqStream == 0 || reqStream->SetPos(0, 0)) {
+                if (job->Request()->mpResponseBodyStream == 0 ||
+                    (reinterpret_cast<BodyStreamProxy*>(job->Request()->mpResponseBodyStream)->SetPos(0, 0) &&
+                     reinterpret_cast<BodyStreamProxy*>(job->Request()->mpResponseBodyStream)->SetState(0))) {
+                    if (job->Response() != 0)
+                        job->Response()->Clear();
+                    job->mnTryCount = 1;
+                    job->mPercentComplete = 0;
+                    job->mResult = 1;
+                    mutex->Lock(&kTimeoutForever);
+                    JobListPtr()->insertAtNext(*job);
+                    mutex->Unlock();
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
 }
 
 // @ 0x00945a10
@@ -2009,9 +2031,12 @@ bool RetailHTTPRequest::CreateHTTPPostRequest(const char* url, void* body, EA::I
         operator new(0xd98, "UTFInternet/HTTPRequest", 0, 0, 0, 0));
     if (req)
         req = static_cast<RetailHTTPRequest*>(req->ctor());
+    else
+        req = 0;
+    RetailHTTPRequest* ref = req;
     if (req)
-        ++req->mnRefCount;
-    ++req->mnRefCount;
+        _InterlockedIncrement(reinterpret_cast<volatile long*>(&req->mnRefCount));
+    _InterlockedIncrement(reinterpret_cast<volatile long*>(&req->mnRefCount));
 
     req->SetMethod(4);
     req->SetURL(url);
@@ -2020,7 +2045,7 @@ bool RetailHTTPRequest::CreateHTTPPostRequest(const char* url, void* body, EA::I
 
     int n = bodyStream->GetRemaining();
     if (n == -1) {
-        AtomicRefRelease(&req);
+        AtomicRefRelease(&ref);
         return false;
     }
 
@@ -2033,87 +2058,84 @@ bool RetailHTTPRequest::CreateHTTPPostRequest(const char* url, void* body, EA::I
     s.mpEnd = gEmptyString16;
     s.mpCapacity = gEmptyString16End;
 
-    if (!bodyStream->GetContentType(&s)) {
+    if (bodyStream->GetContentType(&s)) {
+        req->mRequestHeaders.AddHeaderPtr(0x2a, &s);
+        *out = req;
         StrDtor(&s);
-        AtomicRefRelease(&req);
-        return false;
+        AtomicRefRelease(&ref);
+        return true;
     }
-
-    req->mRequestHeaders.AddHeaderPtr(0x2a, &s);
-    *out = req;
     StrDtor(&s);
-    AtomicRefRelease(&req);
-    return true;
+    AtomicRefRelease(&ref);
+    return false;
 }
 
 // @ 0x00945c80
 bool HTTPClientImpl::WriteRequestBody(RetailWorkerThreadInfo* wti)
 {
     RetailJob* job = wti->mpCurrentJob;
-    RetailHTTPRequest* req = reinterpret_cast<RetailHTTPRequest*>(job->mpRequest.mpObject);
-    RetailHTTPResponse* resp = reinterpret_cast<RetailHTTPResponse*>(job->mpResponse.mpObject);
-    int timeout = 0;
 
     if (mpWriteBuffer == 0)
         mpWriteBuffer = static_cast<char*>(operator new(mnWriteBufferSize, "UTFInternet/char8_t", 0, 0, 0, 0));
 
-    switch (req->mMethod) {
-    case 1: case 2: case 3: case 6: case 7: case 9: case 10:
+    RetailHTTPRequest* req = job->Request();
+    int method = req->mMethod;
+    if (method == 2 || method == 3 || method == 1 || method == 6 || method == 7 || method == 9 || method == 10) {
         job->mResult = 3;
         return false;
     }
 
     job->mnUploadBodySize = 0;
 
-    BodyStreamProxy* stream = reinterpret_cast<BodyStreamProxy*>(req->mpRequestBodyStream);
-    int remaining = stream->GetRemaining();
     int chunk = 0;
-    unsigned offset = 0;
-
-    for (;;) {
-        if (remaining == 0 || wti->mbCancelCurrent || wti->mbShouldQuit)
-            return true;
-        if (HTTPClientCheckTimeout(job, &timeout)) {
-            job->mResult = 6;
-            return false;
-        }
-
-        SocketOptionsProxy* opts = wti->mpSocket->GetOptions();
-        if (opts->CanRead(0)) {
-            if (!ReadResponseHeaders(wti)) {
-                job->mResult = 3;
+    BodyStreamProxy* __restrict stream = reinterpret_cast<BodyStreamProxy*>(req->mpRequestBodyStream);
+    int nWritten = 0;
+    unsigned __int64 offset = 0;
+    if (stream->GetRemaining() != 0) {
+        do {
+            if (wti->mbCancelCurrent || wti->mbShouldQuit)
+                return true;
+            if (CheckTimeout(job, &nWritten)) {
+                job->mResult = 6;
                 return false;
             }
-            int status = resp->mnStatusCode;
-            if (status <= 100 || status >= 199)
-                return true;
-            resp->Clear();
-        }
 
-        opts = wti->mpSocket->GetOptions();
-        if (opts->CanWrite(1000) || wti->mpSocket->GetState() != 2) {
-            if (chunk == 0) {
-                chunk = stream->Read(mpWriteBuffer, static_cast<int>(mnWriteBufferSize));
-                offset = 0;
-                if (chunk < 1) {
-                    job->mResult = 0xc;
+            if (wti->mpSocket->GetOptions()->CanRead(0)) {
+                if (!ReadResponseHeaders(wti))
+                    return false;
+                int status = job->Response()->mnStatusCode;
+                if (status <= 100)
+                    return true;
+                if (status >= 199)
+                    return true;
+                job->Response()->Clear();
+            }
+
+            if (wti->mpSocket->GetOptions()->CanWrite(1000) || wti->mpSocket->GetState() != 2) {
+                if (chunk == 0) {
+                    offset = 0;
+                    chunk = reinterpret_cast<BodyStreamProxy*>(job->Request()->mpRequestBodyStream)->Read(mpWriteBuffer, static_cast<int>(mnWriteBufferSize));
+                    if (chunk <= 0) {
+                        job->mResult = 0xc;
+                        return false;
+                    }
+                }
+
+                int n = wti->mpSocket->Write(mpWriteBuffer + offset, chunk, 0);
+                nWritten = n;
+                if (n < 0) {
+                    job->mResult = 7;
                     return false;
                 }
+                SendCallback(mpWriteBuffer + offset, n);
+                offset += static_cast<unsigned>(n);
+                chunk -= n;
+                job->mnUploadBodySize += static_cast<unsigned>(n);
+                mnBytesSent += static_cast<unsigned>(n);
             }
-
-            int n = wti->mpSocket->Write(mpWriteBuffer + offset, chunk, 0);
-            if (n < 0) {
-                job->mResult = 7;
-                return false;
-            }
-            SendCallback(mpWriteBuffer + offset, n);
-            offset += n;
-            chunk -= n;
-            job->mnUploadBodySize += n;
-            mnBytesSent += n;
-        }
-        remaining = stream->GetRemaining();
+        } while (reinterpret_cast<BodyStreamProxy*>(job->Request()->mpRequestBodyStream)->GetRemaining() != 0);
     }
+    return true;
 }
 
 // @ 0x00945ed0

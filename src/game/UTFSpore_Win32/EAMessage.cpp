@@ -2,6 +2,8 @@
 // Object file: UTFSpore_Win32/EAMessage.obj.
 
 #include "game/types.h"
+#include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
 #include <new>
 #include "EA/Messaging/Server.h"
 #include "EA/Messaging/MessageQueue.h"
@@ -65,8 +67,42 @@ static inline void CopyHandlerInfo(HandlerInfo& dst, const HandlerInfo& src)
     dst.mpHandlerFunctionContext = src.mpHandlerFunctionContext;
 }
 
+struct HashMapIter {
+    HandlerMapNode* mpNode;
+    HandlerMapNode** mpBucket;
+    HashMapIter() {}
+    HashMapIter(HandlerMapNode** b) : mpNode(*b), mpBucket(b) {}
+};
+
+struct HashInsertResult {
+    HashMapIter first;
+    bool second;
+};
+
+struct HashTrueType {
+};
+
+struct HashValPair {
+    unsigned int first;
+    HandlerInfoList* second;
+    HashValPair(unsigned int k, HandlerInfoList* v) : first(k), second(v) {}
+};
+
 struct HashTableOps : public HandlerInfoMap {
     void allocateBuckets(HandlerMapNode** buckets, unsigned int count); // 0x00693230
+    void find(void* outIter, const unsigned int* key);                  // 0x00645ed0
+    __declspec(noalias) void findNoAlias(void* outIter, const unsigned int* key) const; // 0x00645ed0
+    void eraseKey(const unsigned int* key);                             // 0x00a460d0
+    HashInsertResult insertValue(const HashValPair& val, HashTrueType); // 0x00902290
+    HashMapIter end() { return HashMapIter(mpBucketArray + mnBucketCount); }
+};
+
+struct MutexCtorOps : public EA::Thread::Mutex {
+    void construct(const void* params, bool dflt); // 0x009222a0
+};
+
+struct ServerCtorHelper : public EA::Messaging::Server {
+    EA::Messaging::Server* ctor_impl(); // 0x00884a20
 };
 
 struct ServerDtorHelper : public EA::Messaging::Server {
@@ -115,6 +151,17 @@ struct HandlerListIter {
     HandlerListNode* mpNode;
     HandlerListIter() {}
     HandlerListIter(HandlerListNode* n) : mpNode(n) {}
+};
+
+struct ListIterArg {
+    HandlerListNode* mpNode;
+    ListIterArg(HandlerListNode* n) : mpNode(n) {}
+    ListIterArg(const ListIterArg& o) : mpNode(o.mpNode) {}
+};
+
+struct HandlerListOps : public HandlerInfoList {
+    void initFirst(HandlerListNode* list, const HandlerInfo* info);        // 0x00883d30
+    HandlerListIter insertBefore(ListIterArg position, const HandlerInfo& info); // 0x00884260
 };
 
 struct MessageDeque : public MessageDequeBase {
@@ -458,18 +505,23 @@ void MessageDeque::pushFrontAux(const Message* value)
 // @ 0x00884390
 void MessageDeque::pushBackAux(const Message* value)
 {
-    Message v = *value;
-    if ((unsigned int)((int)(this->mItEnd.mpCurrentArrayPtr - this->mpPtrArray) + 1) >= this->mnPtrArraySize)
+    Message v;
+    CopyMessage(v, *value);
+    if ((int)(this->mItEnd.mpCurrentArrayPtr - this->mpPtrArray) + 1 >= (int)this->mnPtrArraySize)
         this->grow(1, 1);
     Message* node = static_cast<Message*>(EASTLAlloc(0xc0, "EASTL", 0, 0, kAllocFile, 0xd1));
     this->mItEnd.mpCurrentArrayPtr[1] = node;
     Message* cur = this->mItEnd.mpCurrent;
     if (cur != 0)
-        *cur = v;
-    ++this->mItEnd.mpCurrentArrayPtr;
-    Message* base = this->mItEnd.mpCurrentArrayPtr[0];
-    this->mItEnd.mpBegin = base;
-    this->mItEnd.mpEnd = base + 8;
+    {
+        *(volatile unsigned int*)&cur->mId = v.mId;
+        *(EA::Messaging::IMessageRC* volatile*)&cur->mpMessageRC = v.mpMessageRC;
+        *(EA::Messaging::IHandlerRC* volatile*)&cur->mpHandlerRC = v.mpHandlerRC;
+        *(volatile int*)&cur->mnPriority = v.mnPriority;
+        cur->mpHandlerFunction = v.mpHandlerFunction;
+        cur->mpHandlerFunctionContext = v.mpHandlerFunctionContext;
+    }
+    static_cast<MessageDequeIter&>(this->mItEnd).SetSubarray(this->mItEnd.mpCurrentArrayPtr + 1);
     this->mItEnd.mpCurrent = this->mItEnd.mpBegin;
 }
 
@@ -506,8 +558,9 @@ bool EA::Messaging::Server::RemoveHandlerInternal(void* handler, unsigned int id
         this->mHandlerInfoMapMutex.Lock(g_MutexLockTimeout);
 
     HandlerMapNode* it[2];
-    HashtableFind(&this->mHandlerInfoMap, it, &id);
-    if (it[0] != this->mHandlerInfoMap.mpBucketArray[this->mHandlerInfoMap.mnBucketCount]) {
+    HashTableOps* tbl = static_cast<HashTableOps*>(&this->mHandlerInfoMap);
+    tbl->find(it, &id);
+    if (it[0] != tbl->mpBucketArray[tbl->mnBucketCount]) {
         HandlerInfoList* list = it[0]->mValue.second;
         HandlerListNode* head = static_cast<HandlerListNode*>(&list->mNode);
         for (HandlerListNode* p = static_cast<HandlerListNode*>(head->mpNext); p != head; p = static_cast<HandlerListNode*>(p->mpNext)) {
@@ -523,18 +576,21 @@ bool EA::Messaging::Server::RemoveHandlerInternal(void* handler, unsigned int id
                 }
                 found = true;
                 if (p != head) {
-                    p->mpNext->mpPrev = p->mpPrev;
-                    p->mpPrev->mpNext = p->mpNext;
-                    FreeMemory(p);
+                    p = static_cast<HandlerListNode*>(p->mpNext);
+                    eastl::ListNodeBase* dead = p->mpPrev;
+                    dead->mpPrev->mpNext = dead->mpNext;
+                    dead->mpNext->mpPrev = dead->mpPrev;
+                    FreeMemory(dead);
                     if (head->mpNext == head) {
+                        _ReadWriteBarrier();
                         eastl::ListNodeBase* q = head->mpNext;
                         while (q != head) {
-                            eastl::ListNodeBase* nx = q->mpNext;
-                            FreeMemory(q);
-                            q = nx;
+                            eastl::ListNodeBase* cur = q;
+                            q = q->mpNext;
+                            FreeMemory(cur);
                         }
                         FreeMemory(list);
-                        HashtableEraseKey(&this->mHandlerInfoMap, &id);
+                        tbl->eraseKey(&id);
                     }
                 }
                 break;
@@ -627,8 +683,9 @@ void MessageDeque::pushBack(const Message* value)
 }
 
 // @ 0x00884a20
-EA::Messaging::Server* Server_Construct(EA::Messaging::Server* self)
+EA::Messaging::Server* ServerCtorHelper::ctor_impl()
 {
+    EA::Messaging::Server* self = this;
     *(void***)self = &g_ServerVftable;
     MessageDeque& dq = static_cast<MessageDeque&>(self->mQueue.mQueue);
     dq.mpPtrArray = 0;
@@ -643,16 +700,15 @@ EA::Messaging::Server* Server_Construct(EA::Messaging::Server* self)
     dq.mItEnd.mpCurrentArrayPtr = 0;
     dq.init(0);
     // Placement-construct mutexes via helper or direct call
-    new (&self->mQueueMutex) EA::Thread::Mutex(0, true);
+    static_cast<MutexCtorOps&>(self->mQueueMutex).construct(0, true);
+    self->mHandlerInfoMap.mRehashPolicy.mfMaxLoadFactor = 1.0f;
     self->mnQueueProcessedMessageCount = 0;
-    self->mHandlerInfoMap.mFunctors = 0;
-    self->mHandlerInfoMap.mRehashPolicy.mfMaxLoadFactor = g_DefaultMaxLoadFactor;
-    self->mHandlerInfoMap.mRehashPolicy.mfGrowthFactor = g_DefaultGrowthFactor;
+    self->mHandlerInfoMap.mRehashPolicy.mfGrowthFactor = 2.0f;
     self->mHandlerInfoMap.mnBucketCount = 1;
     self->mHandlerInfoMap.mpBucketArray = reinterpret_cast<HandlerMapNode**>(&g_EmptyBucketArray);
     self->mHandlerInfoMap.mnElementCount = 0;
     self->mHandlerInfoMap.mRehashPolicy.mnNextResize = 0;
-    new (&self->mHandlerInfoMapMutex) EA::Thread::Mutex(0, true);
+    static_cast<MutexCtorOps&>(self->mHandlerInfoMapMutex).construct(0, true);
     self->mbThreadSafetyEnabled = true;
     self->mbReentrantSafetyEnabled = true;
     self->mbQueueProcessingEnabled = true;
@@ -747,30 +803,39 @@ void EA::Messaging::Server::AddHandlerInternal(HandlerInfo& info, unsigned int k
     if (this->mbThreadSafetyEnabled)
         this->mHandlerInfoMapMutex.Lock(g_MutexLockTimeout);
 
-    HandlerMapNode* itbuf[4];
-    HashtableFind(&this->mHandlerInfoMap, itbuf, &key);
-    HandlerMapNode** ba = this->mHandlerInfoMap.mpBucketArray;
-    unsigned int bc = this->mHandlerInfoMap.mnBucketCount;
-    if (itbuf[0] == ba[bc]) {
-        HandlerInfoList* list = static_cast<HandlerInfoList*>(EASTLAlloc(sizeof(HandlerInfoList), "Messaging/HIList", 0, 0, 0, 0));
-        if (list != 0) {
-            list->mNode.mpNext = &list->mNode;
-            list->mNode.mpPrev = &list->mNode;
+    HashTableOps* ht = static_cast<HashTableOps*>(&this->mHandlerInfoMap);
+    HandlerMapNode* node;
+    {
+        HashMapIter it;
+        ht->findNoAlias(&it, &key);
+        node = it.mpNode;
+    }
+    if (node == ht->end().mpNode) {
+        HandlerInfoList* mem = static_cast<HandlerInfoList*>(EASTLAlloc(sizeof(HandlerInfoList), "Messaging/HIList", 0, 0, 0, 0));
+        HandlerInfoList* list;
+        if (mem != 0) {
+            mem->mNode.mpNext = &mem->mNode;
+            mem->mNode.mpPrev = &mem->mNode;
+            list = mem;
+        } else {
+            list = 0;
         }
-        HandlerList_Init(static_cast<HandlerListNode*>(&list->mNode), &info);
-        HandlerInfoList* listLocal = list;
-        unsigned int keyLocal = key;
-        HashtableInsertNode(&this->mHandlerInfoMap, &listLocal, &keyLocal, reinterpret_cast<void*>(key & 0xffffff00));
+        static_cast<HandlerListOps*>(list)->initFirst(static_cast<HandlerListNode*>(&list->mNode), &info);
+        HashValPair val(key, list);
+        ht->insertValue(val, HashTrueType());
     } else {
-        HandlerInfoList* list = itbuf[0]->mValue.second;
+        HandlerInfoList* list = node->mValue.second;
         HandlerListNode* head = static_cast<HandlerListNode*>(&list->mNode);
         HandlerListNode* p = static_cast<HandlerListNode*>(head->mpNext);
         while (p != head) {
-            if (info.mnPriority >= p->mValue.mnPriority)
+            if (info.mnPriority >= p->mValue.mnPriority) {
+                static_cast<HandlerListOps*>(list)->insertBefore(ListIterArg(p), info);
                 break;
+            }
             p = static_cast<HandlerListNode*>(p->mpNext);
         }
-        static_cast<MessageDeque&>(this->mQueue.mQueue).insertNode(HandlerListIter(p), info);
+        if (p == head)
+            static_cast<HandlerListOps*>(list)->insertBefore(ListIterArg(p), info);
     }
 
     if (this->mbThreadSafetyEnabled)

@@ -217,60 +217,70 @@ void* __cdecl tmp_dh_callback(int a, int b, int bits)
     return g_dh512;
 }
 
+static __forceinline bool SanDnsMatch(void* cert, const char* name)
+{
+    int nExt = X509_get_ext_count(cert);
+    int i;
+    if (nExt > 0) for (i = 0; i < nExt; ++i) {
+        void* ext = X509_get_ext(cert, i);
+        const char* sn = OBJ_nid2sn(OBJ_obj2nid(X509_EXTENSION_get_object(ext)));
+        if (strcmp(sn, g_szSAN) == 0) {
+            void* method = X509V3_EXT_get(ext);
+            if (method == 0)
+                return false;
+            int* pExt = *(int**)((char*)ext + 8);
+            int local = pExt[2];
+            void* val;
+            if (*(int*)((char*)method + 8) != 0)
+                val = ASN1_item_d2i(0, &local, pExt[0], *(void**)((char*)method + 8));
+            else
+                val = ((void* (__cdecl*)(int, void*, void*))
+                       *(void**)((char*)method + 0x14))(0, &local, (void*)pExt[0]);
+            val = ((void* (__cdecl*)(void*, void*, int))
+                   *(void**)((char*)method + 0x24))(method, val, 0);
+            int j = 0;
+            if (sk_num(val) > 0) {
+                do {
+                    int* ent = (int*)sk_value(val, j);
+                    if (strcmp(*(const char**)((char*)ent + 4), g_szDNS) == 0 &&
+                        strcmp(*(const char**)((char*)ent + 8), name) == 0)
+                        return true;
+                    ++j;
+                } while (j < sk_num(val));
+            }
+        }
+    }
+    return false;
+}
+
+static __forceinline bool SubjectCnOk(void* cert, const char* name)
+{
+    void* subj = X509_get_subject_name(cert);
+    if (subj == 0)
+        return true;
+    char buf[0x100];
+    if (X509_NAME_get_text_by_NID(subj, 0xd, buf, 0x100) <= 0)
+        return true;
+    buf[0xff] = 0;
+    if (_stricmp(buf, name) != 0)
+        return false;
+    return true;
+}
+
 // @ 0x0094ec00
 int __cdecl NetSSLVerifyConnection(void* ssl, const char* name)
 {
     void* cert = SSL_get_peer_certificate(ssl);
-    if (cert == 0)
-        return 0x32;
-
-    bool verified = false;
-    if (name != 0) {
-        int nExt = X509_get_ext_count(cert);
-        for (int i = 0; i < nExt && !verified; ++i) {
-            void* ext = X509_get_ext(cert, i);
-            const char* sn = OBJ_nid2sn(OBJ_obj2nid(X509_EXTENSION_get_object(ext)));
-            if (strcmp(sn, g_szSAN) == 0) {
-                void* method = X509V3_EXT_get(ext);
-                if (method == 0)
-                    break;
-                int* pExt = *(int**)((char*)ext + 8);
-                int local = pExt[2];
-                void* val;
-                if (*(int*)((char*)method + 8) == 0)
-                    val = ((void* (__cdecl*)(int, void*, void*))
-                           *(void**)((char*)method + 0x14))(0, &local, (void*)pExt[0]);
-                else
-                    val = ASN1_item_d2i(0, &local, pExt[0], *(void**)((char*)method + 8));
-                val = ((void* (__cdecl*)(void*, void*, int))
-                       *(void**)((char*)method + 0x24))(method, val, 0);
-                int cnt = sk_num(val);
-                for (int j = 0; j < cnt; ++j) {
-                    int* ent = (int*)sk_value(val, j);
-                    if (strcmp(*(const char**)((char*)ent + 4), g_szDNS) == 0 &&
-                        strcmp(*(const char**)((char*)ent + 8), name) == 0) {
-                        verified = true;
-                        break;
-                    }
-                }
+    if (cert != 0) {
+        if (name != 0) {
+            if (SanDnsMatch(cert, name) || SubjectCnOk(cert, name)) {
+                X509_free(cert);
+                return (int)SSL_get_verify_result(ssl);
             }
         }
-        if (!verified) {
-            void* subj = X509_get_subject_name(cert);
-            char buf[0x100];
-            if (subj == 0 || X509_NAME_get_text_by_NID(subj, 0xd, buf, 0x100) < 1) {
-                verified = true;
-            } else {
-                buf[0xff] = 0;
-                if (_stricmp(buf, name) == 0)
-                    verified = true;
-            }
-        }
+        X509_free(cert);
     }
-    X509_free(cert);
-    if (!verified)
-        return 0x32;
-    return (int)SSL_get_verify_result(ssl);
+    return 0x32;
 }
 
 // @ 0x0094ee30
@@ -590,16 +600,34 @@ void* EA::SSL::SSLManager::GetSession(const char* name, bool remove)
 }
 
 // @ 0x0094f910
+struct SessIter { void* p; SessIter(const SessIter& o) : p(o.p) {} SessIter(void* q) : p(q) {} };
+struct RTreeI {
+    void* mReserved0[3];
+    void* mpRoot;
+    void find(void** out, const unsigned* key); // 0x00e5c780
+    void erase(const unsigned* key, SessIter it); // 0x00898b20
+};
 bool EA::SSL::SSLManager::RemoveSession(const char* name)
 {
     mMutex.Lock(g_lockArg);
-    unsigned h = Fnv1(name);
-    void* node = 0;
-    RTreeU* tree = (RTreeU*)mNameToSessionMap;
-    tree->find(&node, &h);
+    const unsigned char* s = (const unsigned char*)name;
+    unsigned c = *s;
+    unsigned* ph = (unsigned*)&name;
+    unsigned h = 0x811c9dc5;
+    while (c) {
+        h = h * 0x1000193;
+        ++s;
+        h ^= c;
+        c = *s;
+    }
+    void* node;
+    RTreeI* tree = (RTreeI*)mNameToSessionMap;
+    *ph = h;
+    tree->find(&node, ph);
     if ((char*)node != (char*)mNameToSessionMap + 4)
-        tree->erase(&h, node);
-    return (mMutex.Unlock() & 0xffffff00u) != 0;
+        tree->erase(ph, SessIter(node));
+    mMutex.Unlock();
+    return false;
 }
 
 // @ 0x0094fb80

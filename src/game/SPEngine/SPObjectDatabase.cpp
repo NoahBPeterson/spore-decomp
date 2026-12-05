@@ -1196,7 +1196,8 @@ bool F_ec20::f(StreamIO* io, unsigned index, unsigned* outCRC)
         mCRCBuffer.resize(index + 1);
         if (io->GetRaw()->ReadBytes(mCRCBuffer.mpBegin, index)) {
             mCRCBuffer.mpBegin[index] = 0;
-            *outCRC = HashCRC32(mCRCBuffer.mpBegin, index, 0xffffffffu, 1);
+            char* p = mCRCBuffer.mpBegin;
+            *outCRC = HashCRC32(p, index, 0xffffffffu, 1);
             ok = true;
         }
         io->GetRaw()->SetPosition(pos, 0);

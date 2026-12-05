@@ -178,7 +178,7 @@ template<class T> struct AutoRef {
 
 inline uint32_t& MWModelFlags(cMWModel* m) { return *(uint32_t*)m->mFlags; }
 
-inline void ReleaseMWModel(cMWModel* m) {
+__forceinline void ReleaseMWModel(cMWModel* m) {
     int n = m->mRefCount;
     if (n > 1) {
         m->mRefCount = n - 1;
@@ -217,6 +217,7 @@ struct cSplitController {
     cRetailEffectParams* mParams;       // +0x38
     GmeIComponent* mComponent;          // +0x3c
     cSplitController(const cSplitController& o);  // 0x007d5300
+    void* Init(int a, unsigned pair, float f1, float f2, float f3, float f4, Matrix33 m, Obj* obj);
     cSplitController& operator=(const cSplitController& o) {
         mLocalXform = o.mLocalXform;
         mParams = o.mParams;
@@ -411,16 +412,35 @@ inline void CopyXformHead(cSwarmTransform& d, const cSwarmTransform& s) {
     d.mTranslation[2] = s.mTranslation[2];
     d.mScale = s.mScale;
 }
+__forceinline void CopyXformInlineR(cSwarmTransform& d, const cSwarmTransform& s, const Matrix33* sm) {
+    CopyXformHead(d, s);
+    struct Row { float x, y, z; };
+    Row r0, r1, r2;
+    r0.x = sm->m[0]; r0.y = sm->m[1]; r0.z = sm->m[2];
+    r1.x = sm->m[3]; r1.y = sm->m[4]; r1.z = sm->m[5];
+    r2.x = sm->m[6]; r2.y = sm->m[7]; r2.z = sm->m[8];
+    ((Row*)d.mRotation.m)[0] = r0;
+    ((Row*)d.mRotation.m)[1] = r1;
+    ((Row*)d.mRotation.m)[2] = r2;
+}
 __forceinline void CopyXformInline(cSwarmTransform& d, const cSwarmTransform& s) {
     CopyXformHead(d, s);
     struct Row { float x, y, z; };
-    Row r[3];
-    for (int k = 0; k < 3; ++k) {
-        r[k].x = s.mRotation.m[3 * k];
-        r[k].y = s.mRotation.m[3 * k + 1];
-        r[k].z = s.mRotation.m[3 * k + 2];
+    {
+        Row r;
+        r.x = s.mRotation.m[0]; r.y = s.mRotation.m[1]; r.z = s.mRotation.m[2];
+        ((Row*)d.mRotation.m)[0] = r;
     }
-    for (int k = 0; k < 3; ++k) ((Row*)d.mRotation.m)[k] = r[k];
+    {
+        Row r;
+        r.x = s.mRotation.m[3]; r.y = s.mRotation.m[4]; r.z = s.mRotation.m[5];
+        ((Row*)d.mRotation.m)[1] = r;
+    }
+    {
+        Row r;
+        r.x = s.mRotation.m[6]; r.y = s.mRotation.m[7]; r.z = s.mRotation.m[8];
+        ((Row*)d.mRotation.m)[2] = r;
+    }
 }
 
 struct Elem78Iter {
@@ -618,10 +638,10 @@ cRetailEffectParams::~cRetailEffectParams()
 bool cGameModelEffect::HandleIntParam(int kind, void* pa, int n)
 {
     int* a = (int*)pa;
-    char changed = 0;
+    bool changed = false;
     if (kind == 6) {
         if ((int)mGameModelInstanceID != a[0] || (n == 2 && (int)mGameModelGroupID != a[1])) {
-            bool oldVisible = mIsVisible;
+            bool oldVisible = mActive;
             if (oldVisible)
                 ((void (__thiscall*)(cGameModelEffect*, int))(*(void***)this)[0xc / 4])(this, 1);
             cMWModel* p = mGameModel.mpObject;
@@ -634,71 +654,72 @@ bool cGameModelEffect::HandleIntParam(int kind, void* pa, int n)
             if (oldVisible)
                 ((void (__thiscall*)(cGameModelEffect*, int))(*(void***)this)[8 / 4])(this, 1);
         }
-        changed = 1;
+        changed = true;
     }
     unsigned cnt = (unsigned)(mSplitControllers.mpEnd - mSplitControllers.mpBegin);
     for (unsigned i = 0; i < cnt; ++i) {
         GmeIComponent* c = mSplitControllers.mpBegin[i].mComponent;
         char r = ((char (__thiscall*)(GmeIComponent*, int, void*, int))(*(void***)c)[0x20 / 4])(c, kind, pa, n);
-        if (r || changed) changed = 1;
+        if (r || changed) changed = true;
     }
-    return changed != 0;
+    return changed;
 }
+
+struct AutoRefOps { void Assign(IUnknown32* p); };  // 0x00b5f950
 
 // @ 0x007d4c60
 char cGameModelEffect::HandleNotify(int kind, void* pa)
 {
     int* a = (int*)pa;
     char changed = 0;
-    if (kind == 1) {
+    switch (kind) {
+    case 1:
         if (mGameModel.mpObject) {
-            // Retail SP::cMWModel has 64-bit mGroups (+0x44..+0x4b), shifting mPropertyList to +0x90.
-            cMWModel* model = mGameModel.mpObject;
-            AutoRefCount<cPropertyList>* propSlot = (AutoRefCount<cPropertyList>*)((char*)model + 0x90);
-            cPropertyList* nextProp = (cPropertyList*)pa;
-            if (nextProp != propSlot->mpObject) {
-                cPropertyList* oldProp = propSlot->mpObject;
-                if (nextProp) ((IUnknown32*)nextProp)->AddRef();
-                propSlot->mpObject = nextProp;
-                if (oldProp) ((IUnknown32*)oldProp)->Release();
-            }
+            ((AutoRefOps*)&mGameModel.mpObject->mAttachment)->Assign((IUnknown32*)pa);
             changed = 1;
         }
-    } else if (kind == 3) {
+        break;
+    case 3: {
         int n = a[3];
-        int i;
-        for (i = 0; i < n; ++i) {
-            if (*(int*)((char*)a + 0x18 + i * 0x10) == (int)mDesc->mKeyByte)
-                break;
-        }
-        if (i < n) {
-            int lo = *(int*)((char*)a + (i + 1) * 0x10);
-            int hi = *(int*)((char*)a + (i + 1) * 0x10 + 4);
-            if ((lo & hi) != -1) {
-                bool oldVisible = mIsVisible;
-                if (oldVisible)
-                    ((void (__thiscall*)(cGameModelEffect*, int))(*(void***)this)[0xc / 4])(this, 1);
-                cMWModel* p = mGameModel.mpObject;
-                if (p) {
-                    mGameModel.mpObject = 0;
-                    ReleaseMWModel(p);
+        for (int i = 0; i < n; ++i) {
+            if (a[6 + i * 4] == (int)mDesc->mKeyByte) {
+                    uint64_t id = *(const uint64_t*)(a + (i + 1) * 4);
+                    if (id != ~0ULL) {
+                        bool oldVisible = mActive;
+                        if (oldVisible)
+                            ((void (__thiscall*)(cGameModelEffect*, int))(*(void***)this)[0xc / 4])(this, 1);
+                        cMWModel* m = mGameModel.mpObject;
+                        if (m) {
+                            mGameModel.mpObject = 0;
+                            ReleaseMWModel(m);
+                        }
+                        mGameModelInstanceID = (unsigned)id;
+                        mGameModelGroupID = (unsigned)(id >> 32);
+                        if (oldVisible)
+                            ((void (__thiscall*)(cGameModelEffect*, int))(*(void***)this)[8 / 4])(this, 1);
+                    }
+                    return 1;
                 }
-                mGameModelInstanceID = (unsigned)lo;
-                mGameModelGroupID = (unsigned)hi;
-                if (oldVisible)
-                    ((void (__thiscall*)(cGameModelEffect*, int))(*(void***)this)[8 / 4])(this, 1);
-            }
         }
         return 1;
-    } else if (kind == 6 && mDesc->mWorldID == 0) {
-        cIModelWorld* r = ((cIModelWorld* (__thiscall*)(void*, int))(*(void***)a)[0xc / 4])(a, 0);
-        if (r) mGameModelWorld = r;
+    }
+    case 6:
+        if (mDesc->mWorldID == 0) {
+            cIModelWorld* r = ((cIModelWorld* (__thiscall*)(void*, int))(*(void***)a)[0xc / 4])(a, 0);
+            if (r) mGameModelWorld = r;
+        }
+        break;
     }
     unsigned cnt = (unsigned)(mSplitControllers.mpEnd - mSplitControllers.mpBegin);
-    for (unsigned i = 0; i < cnt; ++i) {
-        GmeIComponent* c = mSplitControllers.mpBegin[i].mComponent;
-        char r = ((char (__thiscall*)(GmeIComponent*, int, void*))(*(void***)c)[0x24 / 4])(c, kind, pa);
-        if (r || changed) changed = 1;
+    if (cnt > 0) {
+        unsigned off = 0;
+        unsigned left = cnt;
+        do {
+            GmeIComponent* c = ((cSplitController*)((char*)mSplitControllers.mpBegin + off))->mComponent;
+            char r = ((char (__thiscall*)(GmeIComponent*, int, void*))(*(void***)c)[0x24 / 4])(c, kind, pa);
+            changed = (r || changed) ? 1 : 0;
+            off += 0x40;
+        } while (--left);
     }
     return changed;
 }
@@ -851,20 +872,28 @@ void cGameModelEffect::UpdateTick(float dt, float lod, int time)
     }
 }
 
+struct ObjRefD : ObjRef { ObjRefD() { mpObject = 0; } using ObjRef::operator=; ~ObjRefD() { if (mpObject) mpObject->Release(); } };
+struct XfInit {
+    cSwarmTransform x;
+    XfInit(unsigned pair, float f1, float f2, float f3, float f4, const Matrix33& m) {
+        x.mFlags = (uint16_t)pair;
+        x.mModificationCount = (uint16_t)(pair >> 16);
+        x.mTranslation[0] = f1;
+        x.mTranslation[1] = f2;
+        x.mTranslation[2] = f3;
+        x.mScale = f4;
+        x.mRotation.Assign(&m);
+    }
+};
+struct SplitInitT {
+    XfInit mx; int mParams; ObjRefD ref;
+    SplitInitT(int a, unsigned pair, float f1, float f2, float f3, float f4, Matrix33 m, Obj* obj);
+};
 // @ 0x007d5240
-void* InitSplitController(cSplitController* self, int a, unsigned pair, float f1, float f2, float f3, float f4, Matrix33 m, Obj* obj)
+SplitInitT::SplitInitT(int a, unsigned pair, float f1, float f2, float f3, float f4, Matrix33 m, Obj* obj)
+    : mx(pair, f1, f2, f3, f4, m), mParams(a)
 {
-    self->mLocalXform.mFlags = (uint16_t)pair;
-    self->mLocalXform.mModificationCount = (uint16_t)(pair >> 16);
-    self->mLocalXform.mTranslation[0] = f1;
-    self->mLocalXform.mTranslation[1] = f2;
-    self->mLocalXform.mTranslation[2] = f3;
-    self->mLocalXform.mScale = f4;
-    self->mLocalXform.mRotation.Assign(&m);
-    self->mParams = (cRetailEffectParams*)a;
-    self->mComponent = 0;
-    ((ObjRef*)&self->mComponent)->operator=(obj);
-    return self;
+    ref = obj;
 }
 
 // @ 0x007d5300
@@ -908,7 +937,7 @@ cSplitControllerElem* CopyBackwardsTransforms(const cSplitControllerElem* first,
         --dst;
         dst->xform = last->xform;
         dst->mUnk38 = last->mUnk38;
-        dst->mRef = last->mRef;
+        dst->mRef = last->mRef.mpObject;
     }
     return dst;
 }
@@ -938,15 +967,16 @@ void cGameModelEffect::SetTransforms(const cSwarmTransform& source, const cSwarm
 {
     cSwarmTransform xf;
     if (mSplitManager.mpObject) {
+        const Matrix33* srot = &source.mRotation;
         CopyXformHead(xf, source);
-        xf.mRotation.Assign(&source.mRotation);
+        xf.mRotation.Assign(srot);
         xf.mScale = mGameModelScale * xf.mScale;
         xf.mFlags |= 1;
         xf.mModificationCount += 1;
         mSplitManager.mpObject->SetComponentTransform(xf);
         unsigned n = (unsigned)(mSplitControllers.mpEnd - mSplitControllers.mpBegin);
         for (unsigned i = 0; i < n; ++i) {
-            CopyXformInline(xf, source);
+            CopyXformInlineR(xf, source, srot);
             xf.Concat(mSplitControllers.mpBegin[i].mLocalXform);
             xf.mScale = mGameModelScale * xf.mScale;
             xf.mFlags |= 1;
@@ -956,12 +986,13 @@ void cGameModelEffect::SetTransforms(const cSwarmTransform& source, const cSwarm
     }
     CopyXformInline(xf, rigid);
     xf.Concat(source);
-    mComponentXform = xf;
-    mComponentXform.mScale = mGameModelScale * mComponentXform.mScale;
-    mComponentXform.mFlags |= 1;
-    mComponentXform.mModificationCount += 1;
+    cSwarmTransform* dst = &mComponentXform;
+    *dst = xf;
+    dst->mScale = mGameModelScale * dst->mScale;
+    dst->mFlags |= 1;
+    dst->mModificationCount += 1;
     if (mGameModel.mpObject)
-        memcpy(&mGameModel.mpObject->mTransform, &mComponentXform, sizeof(cSPTransform));
+        mGameModel.mpObject->mTransform = *(cSPTransform*)dst;
 }
 
 // @ 0x007d5dc0

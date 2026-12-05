@@ -1,0 +1,6 @@
+# 0x006a9b60: c2's choices that make cl 15.00 build retail's bytes from SPPropertyManager.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?Init@cPropertyManager@SP@@UAE_NXZ t1111 eax
+scratch ?Init@cPropertyManager@SP@@UAE_NXZ t372 ecx
+scratch ?Init@cPropertyManager@SP@@UAE_NXZ t1109 eax
+order ?Init@cPropertyManager@SP@@UAE_NXZ 15 6 < 5

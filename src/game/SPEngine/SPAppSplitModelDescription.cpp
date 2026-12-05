@@ -518,7 +518,8 @@ void cSplitModelKernelOffsetCommand::Execute(EA::ArgScript::cArguments& args)
     float value = RetailParser(mParser)->ParseFloat(argv[0]);
     const char* const* optionArgs = args.OptionArguments("vary", 1);
     if (optionArgs) {
-        mState->mDesc.mData.SetOffset(value, RetailParser(mParser)->ParseFloat(optionArgs[0]));
+        cSafeDynamicKernelStorage* d = &mState->mDesc.mData;
+        d->SetOffset(value, RetailParser(mParser)->ParseFloat(optionArgs[0]));
     } else {
         mState->mDesc.mData.SetOffset(value, 0.0f);
     }

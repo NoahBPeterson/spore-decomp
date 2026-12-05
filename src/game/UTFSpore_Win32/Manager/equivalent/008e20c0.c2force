@@ -1,0 +1,4 @@
+# 0x008e20c0: c2's choices that make cl 15.00 build retail's bytes from Manager.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ??0ManagerImpl@@QAE@PAVICoreAllocator@Allocator@EA@@@Z 1 2 < 3
+order ??0ManagerImpl@@QAE@PAVICoreAllocator@Allocator@EA@@@Z 3 34 < 35 < 36 < 37 < 42 < 43 < 49 < 59 < 60 < 65

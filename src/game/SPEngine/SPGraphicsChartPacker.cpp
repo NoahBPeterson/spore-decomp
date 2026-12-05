@@ -1321,15 +1321,14 @@ void ChartSet::FillVertices(int* list)
     mFlag = true;
     mArea = 0.0f;
     mMeshes.Assign(list);
+    ((Elem16Vector*)&mpVecBegin)->Resize((uint)((list[1] - *list) >> 2));
     int n = (list[1] - *list) >> 2;
-    ((Elem16Vector*)&mpVecBegin)->Resize((uint)n);
     for (int i = 0; i < n; ++i)
     {
-        int meshPtr = *(int*)(*list + i * 4);
-        int elemIdx = FindVertexElement(meshPtr, 8, 1, 2, 0xe);
+        int elemIdx = FindVertexElement(*(int*)(*list + i * 4), 8, 1, 2, 0xe);
         if (elemIdx >= 0)
         {
-            int meshData = *(int*)(meshPtr + 8);
+            int meshData = *(int*)(*(int*)(*list + i * 4) + 8);
             Elem16& dst = ((Elem16*)mpVecBegin)[i];
             int src = meshData + 0x10 + elemIdx * 0x20;
             dst.f0 = *(uint32_t*)src;

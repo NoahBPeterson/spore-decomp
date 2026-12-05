@@ -20,6 +20,9 @@ template<class HsT> __forceinline HsT hs_id(HsT x) { return x; }
 #include <new>
 #include <math.h>
 
+inline SP::cMDBoneTransform::cMDBoneTransform() {}
+inline SP::cMDBoneTransform::cMDBoneTransform(SP::cMDBoneTransform const& o) : m0(o.m0), m1(o.m1), m2(o.m2) {}
+
 using rw::BaseResourceDescriptor;
 using rw::core::arena::Arena;
 using rw::graphics::CompiledState;
@@ -302,7 +305,7 @@ extern float kWeightFallbackX, kWeightFallbackY, kWeightFallbackZ; // 0x0162e898
 extern struct { char mPad0[0x3c]; struct { char mPad0[0x58]; int mFlag58; }* mSub3c; }* g_AppProps; // 0x015fd918
 extern char  g_ShaderBuf62b870[];     // 0x0162b870
 extern char* g_ShaderBuf62e880;       // 0x0162e880
-extern int   g_ShaderVal62e874;       // 0x0162e874
+extern int   g_ShaderBoneCount;       // 0x0162e874
 extern char  g_ShaderBuf62e870[];     // 0x0162e870
 extern char  g_ShaderBuf5377cc[];     // 0x015377cc
 extern char  g_ShaderBuf5379d8;       // 0x015379d8
@@ -611,12 +614,19 @@ struct cBoneInfo {
     uint32_t mCount;
 };
 
+struct cIdSet {
+    uint32_t mPad0[2];
+    uint32_t* mData;   // +0x08
+    uint32_t mCount;   // +0x0c
+};
+
 struct cBindInfo {
     uint32_t mPad0[2];
-    cMDBoneTransform*** mBoneMatrices; // +0x08
+    cMDBoneTransform** mBoneMatrices; // +0x08
     union {
         cIdObj* mSkeletonId;           // +0x0c
         cBoneInfo* mBoneInfo;          // +0x0c
+        cIdSet* mIdSet;                // +0x0c
     };
     cIdObj* mSkinId;                   // +0x10
     uint32_t mPad14;
@@ -2308,7 +2318,7 @@ bool cModelAnim::AbilityMethodE(float* out)
     for (int i = 0; i < 9; ++i)
         out[i] = 0.0f;
 
-    SP::cMDBoneTransform* bones = **mpBoneData->mpBindInfo->mBoneMatrices;
+    SP::cMDBoneTransform* bones = *mpBoneData->mpBindInfo->mBoneMatrices;
     for (int v = 0; v < 3; ++v) {
         const cSkinVertex& sv = mVertices[v];
         float a0 = kWeightFallbackX;
@@ -2370,7 +2380,7 @@ bool SP::cModelInstanceRetail::FillTransform(float* out)
         uint32_t idx[4];
         float w[4];
         if (SkinCollect((cModelSet*)&q, i, idx, w)) {
-            SP::cMDBoneTransform* bones = **block->mpBindInfo->mBoneMatrices;
+            SP::cMDBoneTransform* bones = *block->mpBindInfo->mBoneMatrices;
             float r0 = 0.0f, r1 = 0.0f, r2 = 0.0f;
             for (int k = 0; k < 4; ++k) {
                 const SP::cMDBoneTransform& bm = bones[idx[k]];
@@ -2687,23 +2697,27 @@ bool SP::cModelInstanceRetail::RayCast(const cVec3* p0, const cVec3* p1, cSPTran
     return true;
 }
 
+struct cElemVecG { cDynDrawElem* mpBegin; cDynDrawElem* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cDynDrawElem& operator[](int i) { return mpBegin[i]; } };
+struct cDynDrawG { uint32_t mPad[0x14]; cElemVecG mElems; };
+
 // @ 0x0073eb90
 bool SP::cModelInstanceRetail::GetMeshes(void* a)
 {
     if (mDynamicDraw.p) {
-        cDynDraw* dd = (cDynDraw*)mDynamicDraw.p;
-        int n = dd->NumElems();
+        int n = ((cDynDrawG*)mAnimData.p)->mElems.size();
         for (int i = 0; i < n; ++i) {
-            cDynDrawElem* e = &dd->mElemsBegin[i];
+            cDynDrawElem* e = &((cDynDrawG*)mAnimData.p)->mElems[i];
             if (e->p8) {
                 if (e->p0) {
-                    struct cMeshItem { char mPad[0xc]; cRefCounted* mpObject; };
-                    cRefCounted* r = ((cMeshItem*)e->p0)->mpObject;
-                    r->ReleaseVirtual();
+                    struct cMeshItem { int mPad; void** mVt; };
+                    cMeshItem* it = (cMeshItem*)e->p0;
+                    ((void (__thiscall*)(void*))it->mVt[3])(it);
                     *e->p8 = e->p0;
                     ((cBindInfo*)e->p8)->Commit();
                 } else {
-                    rw_AllocSerialized();
+                    ((cBindInfo*)e->p8)->Notify();
                 }
             }
         }
@@ -2711,14 +2725,17 @@ bool SP::cModelInstanceRetail::GetMeshes(void* a)
         if ((*(GetDynMeshesFn**)mDynamicDraw.p)[6](mDynamicDraw.p, a))
             return true;
     }
-    cModelArenaResource* res = (cModelArenaResource*)mResource.p;
-    if (res) {
-        int r = res->GetInterface(0xe6bce5);
+    cModelArenaResource* r1 = (cModelArenaResource*)mResource.p;
+    if (r1) {
+        int r = r1->GetInterface(0xe6bce5);
         if (r) {
             ExportMeshesFromArena(r, (int)a);
             return true;
         }
-        r = res->GetInterface(0x2f4e681b);
+    }
+    cModelArenaResource* r2 = (cModelArenaResource*)mResource.p;
+    if (r2) {
+        int r = r2->GetInterface(0x2f4e681b);
         if (r) {
             ExportMeshesFromArenaAlt(r, (int)a);
             return true;
@@ -2763,46 +2780,37 @@ void SP::cModelInstanceRetail::DispatchMesh(cMeshDrawObj* obj, unsigned idx, int
 {
     ctx->mRefCount50++;
     PushShaderDataNull();
-    CompiledState* cs = 0;
-    if (idx < (unsigned)(mResourceInfo.c.mpEnd - mResourceInfo.c.mpBegin) && mResourceInfo.c.mpBegin[idx])
-        cs = *(CompiledState**)((char*)mResourceInfo.c.mpBegin[idx] + 4);
-    cShaderDataObj* sd = 0;
-    if (idx < (unsigned)(mResourceInfo.refs.mpEnd - mResourceInfo.refs.mpBegin))
-        sd = (cShaderDataObj*)mResourceInfo.refs.mpBegin[idx];
+    int v;
+    CompiledState* cs = (idx < (unsigned)(mResourceInfo.c.mpEnd - mResourceInfo.c.mpBegin) && (_ReadWriteBarrier(), v = mResourceInfo.c.mpBegin[idx])) ? *(CompiledState**)((char*)v + 4) : 0;
+    cShaderDataObj* sd = (cShaderDataObj*)(idx < (unsigned)(mResourceInfo.refs.mpEnd - mResourceInfo.refs.mpBegin) ? ((const cRefPtr*)mResourceInfo.refs.mpBegin)[(_ReadWriteBarrier(), idx)] : (const cRefPtr&)cRefPtr()).p;
     if (cs) {
         SetShaderDataC(cs);
         cs->Dispatch();
     }
     cVertDesc* vd = *obj->mVertDesc;
-    if (mDynamicDraw.p) {
-        cDynDraw* dd = (cDynDraw*)mDynamicDraw.p;
-        if (((vd->mFlags >> 14) & 1) && !ctx->mFlag48 && g_AppProps->mSub3c->mFlag58 == 0) {
-            if (ctx->mCount4c) {
-                if (dd->mBoneCount == ctx->mCount4c)
-                    g_ShaderBuf62e880 = dd->mBoneMatrices;
-                else
-                    g_ShaderBuf62e880 = g_ShaderBuf62b870;
-                if (mResourceInfo.b.mpBegin == mResourceInfo.b.mpEnd) {
-                    g_ShaderVal62e874 = ctx->mCount4c;
-                } else {
-                    cIntPair* br = (cIntPair*)mResourceInfo.b.mpBegin;
-                    g_ShaderBuf62e880 = g_ShaderBuf62e880 + br[idx].a * 0x30;
-                    g_ShaderVal62e874 = br[idx].b;
-                }
-                ShaderSet(4, g_ShaderBuf62e870, 1);
-                ShaderSet(3, g_ShaderBuf5377cc, 0);
+    unsigned char fl14 = (unsigned char)(vd->mFlags >> 14);
+    if ((fl14 & 1) && !ctx->mFlag48 && g_AppProps->mSub3c->mFlag58 == 0) {
+        if (ctx->mCount4c) {
+            cDynDraw* dd = (cDynDraw*)mAnimData.p;
+            g_ShaderBuf62e880 = dd->mBoneCount == ctx->mCount4c ? dd->mBoneMatrices : g_ShaderBuf62b870;
+            if (mResourceInfo.b.mpBegin != mResourceInfo.b.mpEnd) {
+                g_ShaderBuf62e880 = g_ShaderBuf62e880 + ((cIntPair*)mResourceInfo.b.mpBegin)[idx].a * 0x30;
+                g_ShaderBoneCount = ((cIntPair*)mResourceInfo.b.mpBegin)[idx].b;
+            } else {
+                g_ShaderBoneCount = ctx->mCount4c;
             }
+            ShaderSet(4, g_ShaderBuf62e870, 1);
+            ShaderSet(3, g_ShaderBuf5377cc, 0);
         }
     } else {
         ShaderSet(3, 0, 0);
         ShaderSet(4, 0, 0);
     }
     if (vd->mFlags & 4) {
-        unsigned n = vd->mCount;
-        VertexDescriptor::Element* elems = ((VertexDescriptor*)vd)->m_elements;
-        for (unsigned i = 0; i < n; ++i) {
-            if (elems[i].type == 2) {
-                if (elems[i].format == 5 && g_ShaderBuf5379d8)
+        for (unsigned i = 0; i < vd->mCount; ++i) {
+            VertexDescriptor::Element* e = &((VertexDescriptor*)vd)->m_elements[i];
+            if (e->type == 2) {
+                if (e->format == 5 && g_ShaderBuf5379d8)
                     ShaderSet(0x22c, &g_ShaderBuf5379d8, 0);
                 break;
             }
@@ -3187,7 +3195,7 @@ int SP::cModelAnimData::GetBoneTransforms(cMDBoneTransform* out)
     if (mBlendBegin == mBlendEnd || mAnimGroups.mpBegin == mAnimGroups.mpEnd)
         return 0;
     if (mExternalBoneTable != 0 && mNumExternalBones != 0) {
-        int total = (mAnimGroups.mpBegin == mAnimGroups.mpEnd)
+        int total = (mAnimGroups.empty())
             ? 0 : mAnimGroups.mpEnd[-1].mBoneCount + mAnimGroups.mpEnd[-1].mBoneOffset;
         int n = Min(mNumExternalBones, total);
         CopyMats(mExternalBoneTable, mExternalBoneTable + n, out);
@@ -3207,14 +3215,16 @@ int SP::cModelAnimData::GetBoneTransforms(cMDBoneTransform* out)
         }
         cMDBoneTransform* dst = out + r->mBoneOffset;
         if ((unsigned char)r->mBindingIdx == 0xff) {
-            for (cMDBoneTransform* p = dst + lo; p != dst + r->mBoneCount; ++p)
+            cMDBoneTransform* end = dst + r->mBoneCount;
+            for (cMDBoneTransform* p = dst + lo; p != end; ++p)
                 *p = ident;
         } else {
             cSkinBinding* m = mSkinBegin + (int8_t)r->mBindingIdx;
             ReleaseBoundResourceRaw(m, 0);
-            cMDBoneTransform* src = **m->mInfo->mBoneMatrices;
+            cMDBoneTransform* src = *m->mInfo->mBoneMatrices;
             cMDBoneTransform* d = dst + lo;
-            for (cMDBoneTransform* p = src + lo; p != src + r->mBoneCount; ++p, ++d)
+            cMDBoneTransform* end = src + r->mBoneCount;
+            for (cMDBoneTransform* p = src + lo; p != end; ++p, ++d)
                 *d = *p;
         }
     }
@@ -3224,16 +3234,17 @@ int SP::cModelAnimData::GetBoneTransforms(cMDBoneTransform* out)
 // @ 0x00740740
 int SP::cModelAnimData::GetBoneIDs(uint32_t* dst)
 {
-    if (mBlendBegin == mBlendEnd || mAnimGroups.mpBegin == mAnimGroups.mpEnd)
+    if (mBlendBegin == mBlendEnd || mAnimGroups.empty())
         return 0;
     cAnimGroupInfo* r = mAnimGroups.mpBegin;
     uint32_t n = 0;
     if ((unsigned char)r->mBindingIdx != 0xff) {
         cSkinBinding* m = mSkinBegin + (int8_t)r->mBindingIdx;
-        uint32_t cnt = (uint32_t)(int)r->mBoneCount;
-        cBoneInfo* ids = m->mInfo->mBoneInfo;
-        uint32_t* data = ids->mFlags;
-        n = Min(ids->mCount, cnt);
+        int boneCount = r->mBoneCount;
+        _ReadWriteBarrier();
+        cIdSet* ids = m->mInfo->mIdSet;
+        uint32_t* data = ids->mData;
+        n = Min(ids->mCount, (uint32_t)boneCount);
         CopyWords(dst, data, n * 4);
     }
     uint32_t* end = dst + r->mBoneCount;

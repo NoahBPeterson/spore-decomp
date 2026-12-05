@@ -98,6 +98,8 @@ struct WideStr {
     __declspec(noinline) void DeallocateSelf();                 // 0x00933960
     void assign(const wchar_t* begin, const wchar_t* end);      // 0x00423650
     void AllocateSelf(int n);                                   // 0x00429760
+    void InitFromCStr(const wchar_t* p);                        // 0x00579a90
+    void MakeLower();                                           // 0x005e8e80
 
     static wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
     {
@@ -191,6 +193,7 @@ struct PosMap {
     uint32_t mAlloc;         // +0x18
 
     void DoNukeSubtree(MapNode* node);                          // 0x00934460
+    MapIter find(const WideStr& k);                             // 0x005e96f0
 };
 
 struct NameMap {
@@ -749,18 +752,18 @@ int IniFile_ReadEntry(IniFileImpl* self, WideStr* key, WideStr* out)
 // @ 0x009341b0
 bool IniFileImpl::SectionExists(wchar_t* name)
 {
+    char localBuf[sizeof(WideStr)];
     if (!mbReadEntryCacheReady) {
-        char c = static_cast<char>(reinterpret_cast<int(__fastcall*)(void*, int)>(V(0x50))(this, 1));
-        if (c == 0) return false;
+        if (!CacheSections(1)) return false;
     }
-    WideStr local;
+    WideStr& local = *reinterpret_cast<WideStr*>(&localBuf);
     local.mpBegin = 0; local.mpEnd = 0; local.mpCapacity = 0;
-    WString_RangeInitialize(&local, name);
-    WString_makeLower(&local);
+    local.InitFromCStr(name);
+    local.MakeLower();
     if (!mbLeaveFileOpen) Close();
-    void** node = static_cast<void**>(RbtreeFind(&mSectionPositionMap, &local));
-    bool r = *node != &mSectionPositionMap.mpAnchorSelf;
-    local.DeallocateSelf();
+    bool r = mSectionPositionMap.find(local).p != reinterpret_cast<MapNode*>(&mSectionPositionMap.mpAnchorSelf);
+    if ((static_cast<int>(reinterpret_cast<char*>(local.mpCapacity) - reinterpret_cast<char*>(local.mpBegin)) & ~1) > 2 && local.mpBegin)
+        operator delete[](local.mpBegin);
     return r;
 }
 
