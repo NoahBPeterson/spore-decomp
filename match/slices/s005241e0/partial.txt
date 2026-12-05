@@ -1,2 +1,1 @@
 # <va>  <diff-bytes>  <reason>
-005248a0  -  stub: placeholder body (ours 5 bytes, retail 425 bytes); needs real source. Was noted as complete: flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast; complete behavioural reconstruction (drains the brush-hit queue under a 4ms LimitStopwatch, cPaintSystem::Tick, cPaintList::ProcessBrushHit, re-arms via cJob::Continuation); instruction stream and compared size match (403 vs 403; original is 425 bytes);

@@ -34,7 +34,7 @@ extern "C" __declspec(dllimport) int __cdecl iswctype(unsigned short c, unsigned
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, size_t);
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(uint64_t* p);
-extern "C" __declspec(dllimport) unsigned __stdcall GetDoubleClickTime(void);
+extern "C" unsigned __stdcall GetDoubleClickTime(void);
 
 void* operator_new(size_t size, const char* name, int flags, unsigned dbgFlags, const char* file, int line);  // 0x00f473a0
 void operator_delete__(void* p);                                                                               // 0x00f47380
@@ -218,9 +218,24 @@ struct DequePtrIter : public DequeIterator<void*, void**, void*&, 64> {
 
 struct DequePtrBase : public DequeBase<void*, allocator, 64> {
     enum Side { kSideFront, kSideBack };
+    void DoInit(int nMinCapacity);                                                                             // 0x0098b830
     void DoReallocPtrArray(unsigned nAdditionalCapacity, Side allocationSide);                                 // 0x0098b700
     void PushFrontSlow(void* const& value);                                                                    // 0x0098bb60
     void Destroy();                                                                                            // 0x0098b5e0
+
+    DequePtrBase() {
+        mpPtrArray = 0;
+        mnPtrArraySize = 0;
+        mItBegin.mpCurrent = 0;
+        mItBegin.mpBegin = 0;
+        mItBegin.mpEnd = 0;
+        mItBegin.mpCurrentArrayPtr = 0;
+        mItEnd.mpCurrent = 0;
+        mItEnd.mpBegin = 0;
+        mItEnd.mpEnd = 0;
+        mItEnd.mpCurrentArrayPtr = 0;
+        DoInit(0);
+    }
 
     __forceinline void* PopFront() {
         void* v = *mItBegin.mpCurrent;
@@ -357,6 +372,35 @@ struct ScrollbarSlot {
     int enabled;                                                                                               // +0x08
     float prefWidth;                                                                                           // +0x0c
     float prefHeight;                                                                                          // +0x10
+
+    ScrollbarSlot() : scrollbar(0), drawable(0) {}
+};
+
+struct ScrollStatePod {
+    EA::UTFWinControls::IWinScrollbar* scrollbar;
+    EA::COM::IUnknown32* drawable;
+    int enabled;
+    float prefWidth;
+    float prefHeight;
+};
+
+struct WinScrollState {
+    ScrollStatePod mScrollbars[2];
+    float mScrollX;
+    float mScrollY;
+    float mTextExtentX;
+    float mTextExtentY;
+
+    WinScrollState() {
+        mScrollbars[0].scrollbar = 0;
+        mScrollbars[0].drawable = 0;
+        mScrollX = 0.0f;
+        mScrollY = 0.0f;
+        mScrollbars[1].scrollbar = 0;
+        mScrollbars[1].drawable = 0;
+        mTextExtentX = 0.0f;
+        mTextExtentY = 0.0f;
+    }
 };
 
 struct Paragraph {
@@ -404,6 +448,7 @@ struct ParagraphVector {
     Paragraph* mpEnd;                                                                                          // +0x04
     Paragraph* mpCap;                                                                                          // +0x08
     uint32_t mAllocator;                                                                                       // +0x0c
+    ParagraphVector() : mpBegin(0), mpEnd(0), mpCap(0) {}
     void insert(Paragraph* pos, const Paragraph& value);                                                       // 0x0098bfc0
     void reserve(unsigned n);                                                                                  // 0x0098bab0
     void push_back(const Paragraph& v);                                                                        // 0x0098cb20
@@ -414,6 +459,7 @@ struct UIntVector {
     uint32_t* mpEnd;                                                                                           // +0x04
     uint32_t* mpCap;                                                                                           // +0x08
     uint32_t mAllocator;                                                                                       // +0x0c
+    UIntVector() : mpBegin(0), mpEnd(0), mpCap(0) {}
     void DoInsertValue(uint32_t* pos, const uint32_t& v);                                                      // 0x004558a0
     uint32_t* erase(uint32_t* first, uint32_t* last) {
         VectorClear(first, last, (void*)((char*)mpEnd - (char*)last));
@@ -460,11 +506,11 @@ static inline long DequeSize(const eastl::DequePtrBase& d) {
            static_cast<long>(d.mItBegin.mpEnd - d.mItBegin.mpCurrent);
 }
 
-__declspec(dllimport) float g_DefaultSpacing4;                                                                 // 0x014853e0
-__declspec(dllimport) float g_StopwatchUnitScale;                                                              // 0x013eb8a0
-__declspec(dllimport) float g_DoubleClickScale;                                                                // 0x01471064
-__declspec(dllimport) float g_MillisToSeconds;                                                                 // 0x013f9428
-__declspec(dllimport) float g_UIntToFloatBias;                                                                 // 0x013f4fd0
+extern float g_DefaultSpacing4;                                                                                // 0x014853e0
+extern float g_StopwatchUnitScale;                                                                             // 0x013eb8a0
+extern float g_DoubleClickScale;                                                                               // 0x01471064
+extern float g_MillisToSeconds;                                                                                // 0x013f9428
+extern float g_UIntToFloatBias;                                                                                // 0x013f4fd0
 wchar_t g_EmptyString16[2];                                                                                    // 0x01667bac
 
 struct WindowOps {
@@ -517,6 +563,7 @@ struct RetailWindowBase : public RetailWindowV0, public WindowIface {
     void* mpRenderer;                                                                                          // +0x1e8
     uint32_t mUserData[8];                                                                                     // +0x1ec
 
+    RetailWindowBase();                                                                                        // 0x00962a10
     WindowOps* AsWindowOps() { return static_cast<WindowOps*>(static_cast<void*>(this)); }
     WindowIface* AsWindowIface() { __assume(this != 0); return static_cast<WindowIface*>(this); }
     WindowOps* AsIWindowOps() { return static_cast<WindowOps*>(static_cast<void*>(AsWindowIface())); }
@@ -638,9 +685,61 @@ public:
     void F989BB0(uint32_t flag, char on);                                                                      // 0x00989bb0
 };
 
-class WinTextEdit : public RetailWindowBase, public TextEditIface {
+struct TextEditRect : public EA::RectT<float> {
+    TextEditRect(const float& l, const float& t, const float& r, const float& b) {
+        mLeft = l;
+        mTop = t;
+        mRight = r;
+        mBottom = b;
+    }
+};
+
+#pragma pack(push, 4)
+class WinTextEdit : public RetailWindowBase, public IWinTextEdit {
 public:
-    TextEditIface* AsEditIface() { return static_cast<TextEditIface*>(this); }
+    bool mInited;                                                                                              // +0x210
+    uint32_t mTextEditFlags;                                                                                   // +0x214
+    uint32_t mDirtyFlags;                                                                                      // +0x218
+    int mLineWrapMode;                                                                                         // +0x21c
+    TextEditRect mBorders;                                                                                     // +0x220
+    TextEditRect mVisibleArea;                                                                                 // +0x230
+    uint32_t mUpdateSuspendCount;                                                                              // +0x240
+    uint32_t mColors[8];                                                                                       // +0x244
+    uint32_t mMaxTextLength;                                                                                   // +0x264
+    uint32_t mCursorIndex;                                                                                     // +0x268
+    uint32_t mAnchorIndex;                                                                                     // +0x26c
+    uint32_t mCursorColumn;                                                                                    // +0x270
+    uint32_t mCursorParaLine;                                                                                  // +0x274
+    float mCursorSeekX;                                                                                        // +0x278
+    ParagraphVector mParagraphs;                                                                               // +0x27c
+    uint32_t mStyleReserved;                                                                                   // +0x28c
+    EA::Text::TextStyle mActualStyle;                                                                          // +0x290
+    int mLineHeight;                                                                                           // +0x508
+    UIntVector mLineBreaks;                                                                                    // +0x50c
+    uint32_t mCachedParaLine;                                                                                  // +0x51c
+    uint32_t mValignMode;                                                                                      // +0x520
+    uint32_t mUndoHistorySize;                                                                                 // +0x524
+    eastl::DequePtrBase mUndoList;                                                                             // +0x528
+    eastl::DequePtrBase mRedoList;                                                                             // +0x554
+    WinScrollState mScroll;                                                                                    // +0x580
+    EA::Stopwatch mAutoScrollTimer;                                                                            // +0x5b8
+    float mCaretPeriod;                                                                                        // +0x5d0
+    uint32_t mCaretTimerAlign;                                                                                 // +0x5d4
+    EA::Stopwatch mCaretTimer;                                                                                 // +0x5d8
+    TextEditRect mCaretRect;                                                                                   // +0x5f0
+    bool mCaretVisible;                                                                                        // +0x600
+    uint8_t mDoubleClickAlign[7];                                                                              // +0x601..+0x607
+    EA::Stopwatch mDoubleClickTimer;                                                                           // +0x608
+    float mDoubleClickInterval;                                                                                // +0x620
+    EA::UTFWin::cDropShadowDescriptor mDropShadow;                                                             // +0x624
+    bool mEnableFilter;                                                                                        // +0x64c
+    uint8_t mFilterAlign[3];                                                                                   // +0x64d..+0x64f
+    uint32_t mExtraHeight;                                                                                     // +0x650
+
+    TextEditIface* AsEditIface() { return static_cast<TextEditIface*>(static_cast<void*>(static_cast<IWinTextEdit*>(this))); }
+    IWinTextEdit* AsIWinTextEdit() { return static_cast<IWinTextEdit*>(this); }
+    TextEditIface::ScrollVtbl* AsScrollVtbl() { return AsEditIface()->AsScrollVtbl(); }
+    bool GetSelectionBounds(unsigned* start, unsigned* end) { return AsEditIface()->GetSelectionBounds(start, end); }
 
     EA::Text::Typesetter* GetTypesetter();                                                                     // 0x0095fba0
     bool DoMessageBase(void* msg);                                                                              // 0x00950bb0
@@ -695,12 +794,13 @@ public:
     void RecalculateCursorPosition();                                                                          // 0x0098e9d0
     bool OnTick();                                                                                             // 0x0098ebd0
 };
+#pragma pack(pop)
 
 typedef char offset_check_mTextEditFlags[(offsetof(WinTextEdit, mTextEditFlags) == 0x214) ? 1 : -1];
 typedef char offset_check_mActualStyle[(offsetof(WinTextEdit, mActualStyle) == 0x290) ? 1 : -1];
 typedef char offset_check_mLineHeight[(offsetof(WinTextEdit, mLineHeight) == 0x508) ? 1 : -1];
 typedef char offset_check_mUndoList[(offsetof(WinTextEdit, mUndoList) == 0x528) ? 1 : -1];
-typedef char offset_check_mScrollbars[(offsetof(WinTextEdit, mScrollbars) == 0x580) ? 1 : -1];
+typedef char offset_check_mScrollbars[(offsetof(WinTextEdit, mScroll) == 0x580) ? 1 : -1];
 typedef char offset_check_mAutoScrollTimer[(offsetof(WinTextEdit, mAutoScrollTimer) == 0x5b8) ? 1 : -1];
 typedef char offset_check_mCaretTimer[(offsetof(WinTextEdit, mCaretTimer) == 0x5d8) ? 1 : -1];
 typedef char offset_check_mCaretVisible[(offsetof(WinTextEdit, mCaretVisible) == 0x600) ? 1 : -1];
@@ -710,7 +810,7 @@ typedef char offset_check_mExtraHeight[(offsetof(WinTextEdit, mExtraHeight) == 0
 
 inline WinTextEdit* TextEditIface::Owner() {
     __assume(this != 0);
-    return static_cast<WinTextEdit*>(this);
+    return static_cast<WinTextEdit*>(static_cast<void*>(static_cast<RetailWindowBase*>(static_cast<void*>(this)) - 1));
 }
 
 inline WindowIface* TextEditIface::OwnerWindow() {
@@ -958,9 +1058,9 @@ void EA::UTFWinControls::WinTextEdit::CalculateVisibleArea()
     mVisibleArea.mRight -= mBorders.mRight;
     mVisibleArea.mBottom -= mBorders.mBottom;
     if (IsScrollbarVisible(kScrollbarVertical))
-        mVisibleArea.mRight -= mScrollbars[1].prefWidth;
+        mVisibleArea.mRight -= mScroll.mScrollbars[1].prefWidth;
     if (IsScrollbarVisible(kScrollbarHorizontal))
-        mVisibleArea.mBottom -= mScrollbars[0].prefHeight;
+        mVisibleArea.mBottom -= mScroll.mScrollbars[0].prefHeight;
     if (mVisibleArea.mRight < mVisibleArea.mLeft || mVisibleArea.mBottom < mVisibleArea.mTop) {
         mVisibleArea.mRight = mVisibleArea.mLeft;
         mVisibleArea.mBottom = mVisibleArea.mTop;
@@ -1061,11 +1161,11 @@ bool EA::UTFWinControls::WinTextEdit::OnMouseWheel(int, int, int, int delta)
     if (win->HasCapture(1))
         return false;
     Point2 pt;
-    pt.x = mScrollX;
-    pt.y = mScrollY - static_cast<float>(delta / 4);
-    pt.y = MinVal(pt.y, (mTextExtentY - (mVisibleArea.mBottom - mVisibleArea.mTop)) + 3.0f);
+    pt.x = mScroll.mScrollX;
+    pt.y = mScroll.mScrollY - static_cast<float>(delta / 4);
+    pt.y = MinVal(pt.y, (mScroll.mTextExtentY - (mVisibleArea.mBottom - mVisibleArea.mTop)) + 3.0f);
     pt.y = MaxVal(0.0f, pt.y);
-    if (pt.x != mScrollX || pt.y != mScrollY)
+    if (pt.x != mScroll.mScrollX || pt.y != mScroll.mScrollY)
         AsScrollVtbl()->SetScrollPosition(&pt);
     return false;
 }
@@ -1117,12 +1217,12 @@ bool EA::UTFWinControls::WinTextEdit::DoMessage(void* msg)
     if (m->type != 0x8ef0c8dd)
         return DoMessageBase(msg);
     Point2 pt;
-    pt.x = mScrollbars[0].scrollbar ? static_cast<float>(mScrollbars[0].scrollbar->GetValue()) : 0.0f;
-    pt.y = mScrollbars[1].scrollbar ? static_cast<float>(mScrollbars[1].scrollbar->GetValue()) : 0.0f;
-    if (pt.x != mScrollX || pt.y != mScrollY) {
+    pt.x = mScroll.mScrollbars[0].scrollbar ? static_cast<float>(mScroll.mScrollbars[0].scrollbar->GetValue()) : 0.0f;
+    pt.y = mScroll.mScrollbars[1].scrollbar ? static_cast<float>(mScroll.mScrollbars[1].scrollbar->GetValue()) : 0.0f;
+    if (pt.x != mScroll.mScrollX || pt.y != mScroll.mScrollY) {
         WindowIface* __restrict win = AsWindowIface();
-        mScrollX = pt.x;
-        mScrollY = pt.y;
+        mScroll.mScrollX = pt.x;
+        mScroll.mScrollY = pt.y;
         win->Invalidate();
     }
     return true;
@@ -1131,7 +1231,7 @@ bool EA::UTFWinControls::WinTextEdit::DoMessage(void* msg)
 // @ 0x0098a090
 void EA::UTFWinControls::WinTextEdit::CreateScrollbar(int idx)
 {
-    ScrollbarSlot* s = &mScrollbars[idx];
+    ScrollStatePod* s = &mScroll.mScrollbars[idx];
     EA::UTFWinControls::IWinScrollbar* sb = s->scrollbar;
     if (s->enabled == 0) {
         if (sb) {
@@ -1843,7 +1943,7 @@ const EA::UTFWinControls::Paragraph* EA::UTFWinControls::WinTextEdit::FindParagr
 // @ 0x0098b940
 float EA::UTFWinControls::WinTextEdit::GetVAlignmentOffset()
 {
-    const float base = mScrollY;
+    const float base = mScroll.mScrollY;
     const Paragraph* first = UpperBoundByY(mParagraphs.mpBegin, mParagraphs.mpEnd, base);
     const float target = (mVisibleArea.mBottom - mVisibleArea.mTop) + base;
     const Paragraph* last = UpperBoundByY(mParagraphs.mpBegin, mParagraphs.mpEnd, target);
@@ -2101,62 +2201,49 @@ void EA::UTFWinControls::ParagraphVector::insert(Paragraph* pos, const Paragraph
     mpCap = mem + cap;
 }
 
+inline EA::UTFWin::cDropShadowDescriptor::cDropShadowDescriptor()
+{
+    mSize = 0;
+    mStrength = 2;
+    mQuality = 3;
+    mSizeX = 0.0f;
+    mSizeY = 0.0f;
+    mOffsetX = 0.0f;
+    mOffsetY = 0.0f;
+    mColor = 0;
+    SetStrength(2);
+}
+
 // @ 0x0098c110
 EA::UTFWinControls::WinTextEdit::WinTextEdit()
+    : mInited(false)
+    , mTextEditFlags(0x54)
+    , mDirtyFlags(0)
+    , mLineWrapMode(0)
+    , mBorders(4.0f, 4.0f, 4.0f, 4.0f)
+    , mVisibleArea(0.0f, 0.0f, 0.0f, 0.0f)
+    , mUpdateSuspendCount(0)
+    , mMaxTextLength(0xffffffffu)
+    , mCursorIndex(0)
+    , mAnchorIndex(0)
+    , mCursorColumn(0)
+    , mCursorParaLine(0)
+    , mCursorSeekX(0.0f)
+    , mActualStyle()
+    , mLineHeight(0)
+    , mValignMode(0)
+    , mUndoHistorySize(10)
+    , mAutoScrollTimer(EA::Stopwatch::kUnitsSeconds, false)
+    , mCaretPeriod(0.25f)
+    , mCaretTimer(EA::Stopwatch::kUnitsSeconds, false)
+    , mCaretRect(0.0f, 0.0f, 0.0f, 0.0f)
+    , mCaretVisible(true)
+    , mDoubleClickTimer(EA::Stopwatch::kUnitsSeconds, false)
+    , mDoubleClickInterval(0.5f)
+    , mDropShadow()
+    , mEnableFilter(true)
+    , mExtraHeight(0)
 {
-    AsWindowOps()->Ctor();
-    mInited = false;
-    mTextEditFlags = 0x54;
-    mDirtyFlags = 0;
-    mLineWrapMode = 0;
-    mBorders.mLeft = g_DefaultSpacing4;
-    mBorders.mTop = g_DefaultSpacing4;
-    mBorders.mRight = g_DefaultSpacing4;
-    mBorders.mBottom = g_DefaultSpacing4;
-    mVisibleArea.mLeft = 0.0f;
-    mVisibleArea.mTop = 0.0f;
-    mVisibleArea.mRight = 0.0f;
-    mVisibleArea.mBottom = 0.0f;
-    mUpdateSuspendCount = 0;
-    mMaxTextLength = 0xffffffffu;
-    mCursorIndex = 0;
-    mAnchorIndex = 0;
-    mCursorColumn = 0;
-    mCursorParaLine = 0;
-    mCursorSeekX = 0.0f;
-    mParagraphs.mpBegin = 0;
-    mParagraphs.mpEnd = 0;
-    mParagraphs.mpCap = 0;
-    mLineHeight = 0;
-    mLineBreaks.mpBegin = 0;
-    mLineBreaks.mpEnd = 0;
-    mLineBreaks.mpCap = 0;
-    mValignMode = 0;
-    mUndoHistorySize = 10;
-    InitDequeStorage(0);
-    InitDequeStorage(0);
-    mScrollX = 0.0f;
-    mScrollY = 0.0f;
-    mTextExtentX = 0.0f;
-    mTextExtentY = 0.0f;
-    mCaretPeriod = g_StopwatchUnitScale;
-    mCaretRect.mLeft = 0.0f;
-    mCaretRect.mTop = 0.0f;
-    mCaretRect.mRight = 0.0f;
-    mCaretRect.mBottom = 0.0f;
-    mCaretVisible = true;
-    mDoubleClickInterval = g_DoubleClickScale;
-    mDropShadow.mSize = 0;
-    mDropShadow.mStrength = 2;
-    mDropShadow.mQuality = 3;
-    mDropShadow.mOffsetX = 0.0f;
-    mDropShadow.mOffsetY = 0.0f;
-    mDropShadow.mSizeX = 0.0f;
-    mDropShadow.mSizeY = 0.0f;
-    mDropShadow.mColor = 0;
-    mDropShadow.SetStrength(2);
-    mEnableFilter = true;
-    mExtraHeight = 0;
     mColors[0] = 0xff000000;
     mColors[1] = 0xffffffff;
     mColors[2] = 0xff808080;
@@ -2165,35 +2252,32 @@ EA::UTFWinControls::WinTextEdit::WinTextEdit()
     mColors[5] = 0xffc0c0ff;
     mColors[6] = 0xff00ff00;
     mColors[7] = 0xff000000;
-    if (mScrollbars[1].drawable != 0) {
-        EA::COM::IUnknown32* p = mScrollbars[1].drawable;
-        mScrollbars[1].drawable = 0;
+    if (mScroll.mScrollbars[1].drawable != 0) {
+        EA::COM::IUnknown32* p = mScroll.mScrollbars[1].drawable;
+        mScroll.mScrollbars[1].drawable = 0;
         p->Release();
     }
-    if (mScrollbars[1].scrollbar != 0) {
-        EA::UTFWinControls::IWinScrollbar* p = mScrollbars[1].scrollbar;
-        mScrollbars[1].scrollbar = 0;
+    if (mScroll.mScrollbars[1].scrollbar != 0) {
+        EA::UTFWinControls::IWinScrollbar* p = mScroll.mScrollbars[1].scrollbar;
+        mScroll.mScrollbars[1].scrollbar = 0;
         p->Release();
     }
-    mScrollbars[1].enabled = 0;
-    if (mScrollbars[0].drawable != 0) {
-        EA::COM::IUnknown32* p = mScrollbars[0].drawable;
-        mScrollbars[0].drawable = 0;
+    mScroll.mScrollbars[1].enabled = 0;
+    if (mScroll.mScrollbars[0].drawable != 0) {
+        EA::COM::IUnknown32* p = mScroll.mScrollbars[0].drawable;
+        mScroll.mScrollbars[0].drawable = 0;
         p->Release();
     }
-    if (mScrollbars[0].scrollbar != 0) {
-        EA::UTFWinControls::IWinScrollbar* p = mScrollbars[0].scrollbar;
-        mScrollbars[0].scrollbar = 0;
+    if (mScroll.mScrollbars[0].scrollbar != 0) {
+        EA::UTFWinControls::IWinScrollbar* p = mScroll.mScrollbars[0].scrollbar;
+        mScroll.mScrollbars[0].scrollbar = 0;
         p->Release();
     }
-    mScrollbars[0].enabled = 0;
+    mScroll.mScrollbars[0].enabled = 0;
     AsIWindowOps()->SetFlag(8, 1);
     AsIWindowOps()->SetCursor(0x1004);
     unsigned dt = GetDoubleClickTime();
-    float f = static_cast<float>(static_cast<int>(dt));
-    if (static_cast<int>(dt) < 0)
-        f += g_UIntToFloatBias;
-    mDoubleClickInterval = f * g_MillisToSeconds;
+    mDoubleClickInterval = static_cast<float>(dt) * g_MillisToSeconds;
 }
 
 // @ 0x0098c4b0
@@ -2215,24 +2299,24 @@ void EA::UTFWinControls::WinTextEdit::Shutdown()
 {
     TrimUndoList(0);
     TrimRedoList(0);
-    if (mScrollbars[1].scrollbar != 0) {
-        EA::UTFWinControls::IWinScrollbar* p = mScrollbars[1].scrollbar;
-        mScrollbars[1].scrollbar = 0;
+    if (mScroll.mScrollbars[1].scrollbar != 0) {
+        EA::UTFWinControls::IWinScrollbar* p = mScroll.mScrollbars[1].scrollbar;
+        mScroll.mScrollbars[1].scrollbar = 0;
         p->Release();
     }
-    if (mScrollbars[1].drawable != 0) {
-        EA::COM::IUnknown32* p = mScrollbars[1].drawable;
-        mScrollbars[1].drawable = 0;
+    if (mScroll.mScrollbars[1].drawable != 0) {
+        EA::COM::IUnknown32* p = mScroll.mScrollbars[1].drawable;
+        mScroll.mScrollbars[1].drawable = 0;
         p->Release();
     }
-    if (mScrollbars[0].scrollbar != 0) {
-        EA::UTFWinControls::IWinScrollbar* p = mScrollbars[0].scrollbar;
-        mScrollbars[0].scrollbar = 0;
+    if (mScroll.mScrollbars[0].scrollbar != 0) {
+        EA::UTFWinControls::IWinScrollbar* p = mScroll.mScrollbars[0].scrollbar;
+        mScroll.mScrollbars[0].scrollbar = 0;
         p->Release();
     }
-    if (mScrollbars[0].drawable != 0) {
-        EA::COM::IUnknown32* p = mScrollbars[0].drawable;
-        mScrollbars[0].drawable = 0;
+    if (mScroll.mScrollbars[0].drawable != 0) {
+        EA::COM::IUnknown32* p = mScroll.mScrollbars[0].drawable;
+        mScroll.mScrollbars[0].drawable = 0;
         p->Release();
     }
     mInited = false;
@@ -2405,14 +2489,14 @@ EA::UTFWinControls::WinTextEdit::~WinTextEdit()
 {
     if (mInited)
         Shutdown();
-    if (mScrollbars[1].drawable)
-        mScrollbars[1].drawable->Release();
-    if (mScrollbars[1].scrollbar)
-        mScrollbars[1].scrollbar->Release();
-    if (mScrollbars[0].drawable)
-        mScrollbars[0].drawable->Release();
-    if (mScrollbars[0].scrollbar)
-        mScrollbars[0].scrollbar->Release();
+    if (mScroll.mScrollbars[1].drawable)
+        mScroll.mScrollbars[1].drawable->Release();
+    if (mScroll.mScrollbars[1].scrollbar)
+        mScroll.mScrollbars[1].scrollbar->Release();
+    if (mScroll.mScrollbars[0].drawable)
+        mScroll.mScrollbars[0].drawable->Release();
+    if (mScroll.mScrollbars[0].scrollbar)
+        mScroll.mScrollbars[0].scrollbar->Release();
     mRedoList.Destroy();
     mUndoList.Destroy();
     if (mLineBreaks.mpBegin && *(static_cast<uint32_t*>(static_cast<void*>(mLineBreaks.mpBegin)) - 1) != 0)
@@ -2584,15 +2668,15 @@ void EA::UTFWinControls::WinTextEdit::RecalculateLineBreaks()
     ts->Reset(true);
     ts->SetDefaultTextStyle(&mActualStyle);
 
-    mTextExtentX = 0.0f;
-    mTextExtentY = 0.0f;
+    mScroll.mTextExtentX = 0.0f;
+    mScroll.mTextExtentY = 0.0f;
     Paragraph* pend = mParagraphs.mpEnd;
     for (Paragraph* p = mParagraphs.mpBegin; p != pend; ++p) {
-        p->mYPos = mTextExtentY;
+        p->mYPos = mScroll.mTextExtentY;
         SetParagraphCache(p);
-        if (p->mExtentX > mTextExtentX)
-            mTextExtentX = p->mExtentX;
-        mTextExtentY = p->mExtentY + mTextExtentY;
+        if (p->mExtentX > mScroll.mTextExtentX)
+            mScroll.mTextExtentX = p->mExtentX;
+        mScroll.mTextExtentY = p->mExtentY + mScroll.mTextExtentY;
     }
 }
 
@@ -2601,11 +2685,11 @@ int EA::UTFWinControls::WinTextEdit::Pick(float x, float y, bool clamp)
 {
     if (mDirtyFlags & 4)
         RecalculateLineBreaks();
-    x += mScrollX;
-    y += mScrollY - GetVAlignmentOffset();
+    x += mScroll.mScrollX;
+    y += mScroll.mScrollY - GetVAlignmentOffset();
     if (y < 0.0f)
         return clamp ? 0 : -1;
-    if (y >= mTextExtentY)
+    if (y >= mScroll.mTextExtentY)
         return clamp ? static_cast<int>(TextLength()) : -1;
     float pt[2];
     pt[0] = y;
@@ -2706,7 +2790,7 @@ void EA::UTFWinControls::WinTextEdit::OnRebuild(EA::UTFWin::IRenderMode* mode)
     }
 
     batch->SetClipRect(&mVisibleArea);
-    if (mScrollbars[1].scrollbar != 0)
+    if (mScroll.mScrollbars[1].scrollbar != 0)
         (void)hasFocus;
 }
 
@@ -2716,17 +2800,17 @@ void EA::UTFWinControls::WinTextEdit::UpdateScrollbars()
     EA::RectT<float> oldRect = mVisibleArea;
 
     bool vVisible;
-    if (mScrollbars[1].enabled == 2) {
+    if (mScroll.mScrollbars[1].enabled == 2) {
         vVisible = true;
-    } else if (mScrollbars[1].enabled == 1) {
+    } else if (mScroll.mScrollbars[1].enabled == 1) {
         float h = mVisibleArea.mBottom - mVisibleArea.mTop;
-        vVisible = !(mTextExtentY > h);
+        vVisible = !(mScroll.mTextExtentY > h);
     } else {
         vVisible = false;
     }
 
-    if (mScrollbars[1].scrollbar != 0)
-        ToWindowIface(mScrollbars[1].scrollbar->AsIWindow())->SetFlag(1, vVisible);
+    if (mScroll.mScrollbars[1].scrollbar != 0)
+        ToWindowIface(mScroll.mScrollbars[1].scrollbar->AsIWindow())->SetFlag(1, vVisible);
 
     CalculateVisibleArea();
 
@@ -2736,17 +2820,17 @@ void EA::UTFWinControls::WinTextEdit::UpdateScrollbars()
     }
 
     bool hVisible;
-    if (mScrollbars[0].enabled == 2) {
+    if (mScroll.mScrollbars[0].enabled == 2) {
         hVisible = true;
-    } else if (mScrollbars[0].enabled == 1) {
+    } else if (mScroll.mScrollbars[0].enabled == 1) {
         float w = mVisibleArea.mRight - mVisibleArea.mLeft;
-        hVisible = !(mTextExtentX > w);
+        hVisible = !(mScroll.mTextExtentX > w);
     } else {
         hVisible = false;
     }
 
-    if (mScrollbars[0].scrollbar != 0)
-        ToWindowIface(mScrollbars[0].scrollbar->AsIWindow())->SetFlag(1, hVisible);
+    if (mScroll.mScrollbars[0].scrollbar != 0)
+        ToWindowIface(mScroll.mScrollbars[0].scrollbar->AsIWindow())->SetFlag(1, hVisible);
 }
 
 // @ 0x0098e3a0
@@ -2761,7 +2845,7 @@ EA::UTFWinControls::Point2 EA::UTFWinControls::WinTextEdit::GetCursorPoint(int i
         if (mDirtyFlags & 4)
             RecalculateLineBreaks();
         const Paragraph* pEnd = mParagraphs.mpEnd;
-        float top = mScrollY;
+        float top = mScroll.mScrollY;
         YPosComparator cmp1;
         YPosComparator cmp2;
         float bottom = (mVisibleArea.mBottom - mVisibleArea.mTop) + top;
@@ -2773,8 +2857,8 @@ EA::UTFWinControls::Point2 EA::UTFWinControls::WinTextEdit::GetCursorPoint(int i
             ts->SetDefaultTextStyle(&mActualStyle);
             ts->AddTextRun(mText.mpBegin + p->mTextIndex, p->mTextLength);
             EA::Text::LineLayout& layout = ts->GetLineLayout();
-            float y = GetVAlignmentOffset() + ((p->mYPos + mVisibleArea.mTop) - mScrollY);
-            float x = mVisibleArea.mLeft - mScrollX;
+            float y = GetVAlignmentOffset() + ((p->mYPos + mVisibleArea.mTop) - mScroll.mScrollY);
+            float x = mVisibleArea.mLeft - mScroll.mScrollX;
             result.x = x;
             int charBase = 0;
             result.y = y;

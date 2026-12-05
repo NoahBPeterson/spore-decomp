@@ -1,4 +1,3 @@
 00f708d0 - complete source; CCubeQuery::QueryA, NOT byte-exact (291 vs 864 bytes; sampled-direction blend not fully reconstructed); equiv FAIL (execution)
-00f70c30 - complete source; CCubeQuery::QueryB, NOT byte-exact (291 vs 866 bytes; sampled-direction blend not fully reconstructed); equiv FAIL (execution)
 00f71220 - complete source; CCubeQuery::QueryD, NOT byte-exact (428 vs 414 bytes; x87 sqrt/dot shape differs); equiv UNSUPPORTED (SqrtF helper unresolved)
 00f716b0 - complete source; CCubeQuery::GetScaledColor, NOT byte-exact (155 vs 165 bytes); equiv FAIL (execution) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'call', 'call', 'ret'] vs ['call', 'call', 'call',]

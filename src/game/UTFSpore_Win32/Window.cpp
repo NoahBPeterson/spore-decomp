@@ -295,7 +295,7 @@ struct WindowLayout : public EA::UTFWin::ISerializable,   // +0x00
   void RemoveChildFocus();                                // 0x0095fc50
   int WalkChildren(int* iface);                           // 0x0095fcc0
   void UpdateAncestorFlags();                             // 0x00960ae0
-  void UpdateChildClipFlags();                            // 0x00960b40
+  void UpdateChildClipFlags();       // 0x00960b40
   bool GetClipArea(EA::RectT<float>& out);                // 0x00960be0
   void CheckWinProcsForTick();                            // 0x009613e0
   void InvalidateRecursive();                             // 0x00961450
@@ -828,9 +828,11 @@ void WindowLayout::UpdateAncestorFlags()
 }
 
 // @ 0x00960b40
+#pragma optimize("", off)
 void WindowLayout::UpdateChildClipFlags()
 {
 }
+#pragma optimize("", on)
 
 // @ 0x00960be0
 bool WindowLayout::GetClipArea(EA::RectT<float>& out)
@@ -1259,12 +1261,14 @@ void WindowLayout::EndFading()
     return;
   mStateBits0 &= 0xfe;
   UpdateChildClipFlags();
-  if (mpWinMgr != 0) {
+  if (mpWinMgr != 0)
     mpWinMgr->InvalidateDisplayListOrdering();
+  if (EA::UTFWin::WindowMgr* __restrict mgr = mpWinMgr) {
     EA::UTFWin::Message msg(EA::UTFWin::Message::kTypeAreaChanged);
-    msg.mArgs[0] = mStateBits0 & 1;
-    EA::UTFWin::IWindow* self = static_cast<IRetailWindow*>(this);
-    mpWinMgr->SendMsg(self, self, msg, false);
+    unsigned int val = mStateBits0 & 1;
+    memcpy(msg.mArgs, &val, sizeof(val));
+    mgr->SendMsg(static_cast<IRetailWindow*>(this),
+                 static_cast<IRetailWindow*>(this), msg, false);
   }
 }
 

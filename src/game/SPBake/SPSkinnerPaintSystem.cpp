@@ -6,6 +6,7 @@
 #include "sse_helpers.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "EA/AutoRefCount.h"
+#include "EA/LimitStopwatch.h"
 #include "EA/Messaging/Server.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/RectT.h"
@@ -53,6 +54,15 @@ extern "C" long __cdecl _InterlockedIncrement(long volatile*);
 #pragma intrinsic(_InterlockedIncrement)
 extern "C" double __cdecl fabs(double);
 #pragma intrinsic(fabs)
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(unsigned __int64*);
+
+inline bool EA::LimitStopwatch::IsTimeUp()
+{
+    unsigned __int64 t;
+    QueryPerformanceCounter(&t);
+    const unsigned __int64 now = t;
+    return (__int64)(mnEndTime - now) < 0;
+}
 
 inline void* operator new(unsigned int, void* p) { return p; }
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
@@ -391,6 +401,7 @@ struct BrushHitDeque : public eastl::deque<nSPSkinner::cPaintBrushHit, eastl::al
     void pop_front();
     void DoPopFront();                                                       // 0x00527110
     bool empty() const;                                                      // 0x00425430
+    const nSPSkinner::cPaintBrushHit& front() const;                         // 0x00501e20
 };
 
 struct VectorEmptyHelper {
@@ -401,6 +412,7 @@ struct cPaintListView {
     eastl::vector<nSPSkinner::cPaintList::Vertex, sp_vector_allocator> mVertices; // +0x00
     eastl::vector<nSPSkinner::cPaintList::Batch, sp_vector_allocator> mBatches;   // +0x14
     BrushHitDeque mBrushHitQueue;                                                 // +0x28
+    void ProcessBrushHit(const nSPSkinner::cMesh* mesh, const nSPSkinner::cPaintBrushHit& hit); // 0x00512840
 };
 struct cPaintMaterialView : public EA::RefCountTemplate<int> {
     cPaintListView* mpPaintList;                                                  // +0x08
@@ -1618,9 +1630,28 @@ void nSPSkinner::cPaintSystem::QueueScript(unsigned int scriptId, unsigned int s
 // @ 0x005248a0
 bool nSPSkinner::cPaintSystem::ParticleTickJobCallback(SP::cJob& job, void* context)
 {
-    (void)job;
-    (void)context;
-    return true;
+    cPaintSystem* sys = (cPaintSystem*)context;
+    cPaintListView* paintList = (cPaintListView*)sys->mpMaterial->mpPaintList;
+    nSPSkinner::cMesh* mesh = sys->mpBakedMesh;
+    int budget = 1;
+    EA::LimitStopwatch x3(EA::Stopwatch::kUnitsMilliseconds, budget, true);
+
+    while (!paintList->mBrushHitQueue.empty() && !x3.IsTimeUp()) {
+        paintList->ProcessBrushHit(mesh, paintList->mBrushHitQueue.front());
+        paintList->mBrushHitQueue.pop_front();
+    }
+
+    if (!((VectorEmptyHelper*)&sys->mParticles)->empty() && !x3.IsTimeUp()) {
+        sys->Tick(x3);
+    }
+
+    if (((VectorEmptyHelper*)&sys->mParticles)->empty() && paintList->mBrushHitQueue.empty())
+        return true;
+
+    if (paintList->mVertices.size() > 150000)
+        return true;
+
+    return job.Continuation(&nSPSkinner::cPaintSystem::ParticleTickJobCallback, context);
 }
 
 struct UIntVec : public eastl::VectorBase<uint32_t, sp_vector_allocator> {
