@@ -312,12 +312,8 @@ static void ReleaseRef(void* p)
 // ---- items of slice s00c0ddb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct F_64     { int   __thiscall f(); };            // 0x00c887e0 cCommunity::func64h
 struct F_a02bd0 { int   __thiscall f(); };            // 0x00a02bd0
-struct CCMInner {
-    uint32_t pad_00[0x17c / 4];  // +0x000
-    void*    mpTable_17c;        // +0x17c  lookup object (find by id)
-};
 #define G32(a)  (*(uint32_t*)(a))
-struct CCM {
+struct CCM : SP::cSPCreatureBase {
     void  __thiscall ddb0(float*);
     int   __thiscall de30();
     void  __thiscall de60(int, int);
@@ -344,11 +340,6 @@ struct CCM {
     int   __thiscall e680(int);
     int   __thiscall e6a0();
     char  __thiscall e8d0(int, int);
-
-    uint32_t pad_a94[0xa94 / 4];                 // +0x000 .. +0xa93
-    void*    mpGraspObj_a94;                     // +0xa94  grasped/sound object
-    uint32_t pad_b54[(0xb54 - 0xa94 - 4) / 4];   // +0xa98 .. +0xb53
-    CCMInner* mpInner_b54;                       // +0xb54  animation/creature table
 };
 // ---- items of slice s00c0ddb0 end
 
@@ -1405,7 +1396,7 @@ int __thiscall CCM::de30()
 bool __thiscall CCM::dee0(int param_2, int* param_3, char param_4)
 {
     *param_3 = -1;
-    char* base = *(char**)((char*)this + 0xb54);
+    char* base = (char*)mAnimCreature.get();
     unsigned n = G32(base + 0x14c);
     unsigned i = 0;
     if (n == 0) return 0;
@@ -1417,7 +1408,7 @@ bool __thiscall CCM::dee0(int param_2, int* param_3, char param_4)
     }
     *param_3 = *(int*)(base + (i * 3 + 0x24) * 4);
     if (param_4 != 0) {
-        base = *(char**)((char*)this + 0xb54);
+        base = (char*)mAnimCreature.get();
         --G32(base + 0x14c);
         if (i < G32(base + 0x14c)) {
             char* e = base + i * 0xc;
@@ -1427,7 +1418,7 @@ bool __thiscall CCM::dee0(int param_2, int* param_3, char param_4)
                 *(int*)(e + 0x94) = *(int*)(e + 0xa0);
                 ++i;
                 e += 0xc;
-                base = *(char**)((char*)this + 0xb54);
+                base = (char*)mAnimCreature.get();
             } while (i < G32(base + 0x14c));
         }
     }
