@@ -1,12 +1,12 @@
 # source  symbol  va  flags
 ../src/game/Swarm/_at_00a90000.cpp  ?RegisterMeshStreamers2@@YAX_N@Z  00a938d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ??1cMetaParticlesEffect@@QAE@XZ  00a93910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a93ea0@CAbil@@QAEXXZ  00a93ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a94030@CAbil@@QAEXD@Z  00a94030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a940a0@CAbil@@QAEXPAX@Z  00a940a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?Shutdown@cFastParticlesEffect@Swarm@EA@@UAEXXZ  00a93ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?SetIsVisible@cFastParticlesEffect@Swarm@EA@@UAEX_N@Z  00a94030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?StreamTextureParticles@cFastParticlesEffect@Swarm@EA@@UAEXPAVcITextureParticleRenderer@23@@Z  00a940a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a940e0@@YAHPAX000@Z  00a940e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a947b0@CAbil@@QAEPAU1@E@Z  00a947b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a94b70@CAbil@@QAEXPAX@Z  00a94b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a947b0@cFastParticlesEffect@Swarm@EA@@QAEPAV123@E@Z  00a947b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?SwitchDescription@cFastParticlesEffect@Swarm@EA@@UAEXPAVcDescription@23@@Z  00a94b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?CreateSwarmEffect@@YAHH@Z  00a96b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?RegisterSwarmVtables@@YAXD@Z  00a96bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Release@SwarmEffect@@QAEXH@Z  00a96c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -27,7 +27,7 @@
 ../src/game/Swarm/_at_00a90000.cpp  ?Elem1C_write_vector2@@YAPAXPAXPAUElem1CVec@@@Z  00a992f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Erase@cSampleRange@@QAEXABUVector3@@@Z  00a93c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?SetObject@cField@@QAEXPAU1@@Z  00a9b410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a93cf0@CAbil@@SAXPAUIoObj@@PAXPAU1@@Z  00a93cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a93cf0@@YAXPAUIoObj@@PAXPAVcFastParticlesDescription@Swarm@EA@@@Z  00a93cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Elem1C_fill@@YAXPAUElem1C@@IPBU1@@Z  00a991f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Elem1C_fill_off14@@YAXPAUElem1C@@IPBU1@@Z  00a99240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a94130@CAbil@@QAEXH@Z  00a94130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?Start@cFastParticlesEffect@Swarm@EA@@UAEXH@Z  00a94130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
