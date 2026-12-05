@@ -1926,7 +1926,8 @@ static inline cSPUIProgress_s00f1_7f70* PanelOwner(PanelHandlerBase_s00f1_7f70* 
 #endif
 namespace UI {
 // One record of the scenario play state's goal vector (0x1ac bytes each).
-struct ScenarioGoal {
+struct ScenarioGoal
+{
     uint8_t mStarted;                                // +0x00
     uint8_t mActive;                                 // +0x01
     uint8_t pad02[2];                                // +0x02
@@ -1941,7 +1942,8 @@ struct ScenarioGoal {
 };
 struct Vector3 { float x, y, z; };
 // The counters Reset() clears (+0x0c .. +0x53).
-struct ScenarioStats {
+struct ScenarioStats
+{
     int pad0c[3];                                    // +0x0c
     int mType11Started;                              // +0x18
     int pad1c;                                       // +0x1c
@@ -1952,7 +1954,8 @@ struct ScenarioStats {
 };
 // Retail layout of the scenario play state that the progress bar slices and the verb tray slices both work on.
 // Its records are reached through g_16c7aa4->f74 (the scenario manager).
-struct ScenarioPlayState {
+struct ScenarioPlayState
+{
     uint8_t pad00[0x0c];                             // +0x00
     ScenarioStats mStats;                            // +0x0c
     eastl::string16 mText;                           // +0x54
@@ -3867,26 +3870,28 @@ void Host::FUN_00f12700(void* parent)
         s[1] = mItemHost;
         s[2] = cat;
         s[3] = 0;
-        int o2 = (int)mSub;
-        int n2 = (int)EAAllocate(0x8c, "Simulator", 0, 0, 0, 0);
-        if (n2)
-            n2 = (int)((ConnObj*)n2)->Init();
+        SubUI2* o2 = mSub;
+        void* raw2 = EAAllocate(0x8c, "Simulator", 0, 0, 0, 0);
+        if (raw2)
+            raw2 = ((ConnObj*)raw2)->Init();
+        SubUI2* n2 = (SubUI2*)raw2;
         if (n2 != o2) {
             if (n2)
-                ((SubUI2*)n2)->mRef.AddRef();
-            mSub = (SubUI2*)n2;
+                n2->mRef.AddRef();
+            mSub = n2;
             if (o2)
-                ((SubUI2*)o2)->mRef.Release();
+                o2->mRef.Release();
         }
-        ((SubUI2*)n2)->Update(&s);
-        int o1 = (int)mSel;
-        int n1 = (int)EAAllocate(0x150, "Simulator", 0, 0, 0, 0);
-        if (n1)
-            n1 = (int)((ConnObj2*)n1)->Init();
+        n2->Update(&s);
+        SubUI* o1 = mSel;
+        void* raw1 = EAAllocate(0x150, "Simulator", 0, 0, 0, 0);
+        if (raw1)
+            raw1 = ((ConnObj2*)raw1)->Init();
+        SubUI* n1 = (SubUI*)raw1;
         if (n1 != o1) {
             if (n1)
                 ((Obj1c*)n1)->AddRef();
-            mSel = (SubUI*)n1;
+            mSel = n1;
             if (o1)
                 ((Obj1c*)o1)->Release();
         }
