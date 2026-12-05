@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPTerraformingManager.cpp  ?FUN_00bbd0a0@TObj@@QAEXH@Z  00bbd0a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPTerraformingManager.cpp  ?UpdateTimeSinceLastWaterChangeEvent@cTerraformingManager@SP@@QAEXH@Z  00bbd0a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

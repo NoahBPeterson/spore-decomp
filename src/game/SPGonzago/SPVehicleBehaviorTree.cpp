@@ -729,11 +729,11 @@ public:
     // ---- slice targets -------------------------------------------------------
     void  FUN_00dce4d0(void*, uint32_t);
     void  FUN_00dce970(void*);
-    void* FUN_00dcea90(void*);
     void  FUN_00dceca0();
     void  FUN_00dced90();
     void  FUN_00dcedb0(void*, uint32_t);
     void* FUN_00dcf180(void*, uint32_t, uint32_t);
+    void* FUN_00dcea90(void*);   // 0x00dcea90, SP::cMovingFormation::operator=; this name kept only because 0x00dcf180 still has a goto and may not change
 };
 #define ASSIGN_REF(dst, val) do {                     \
     void* _n = (val);                                 \
@@ -4574,37 +4574,31 @@ void TObj::FUN_00dce970(void* param_2)
 }
 
 // @ 0x00dcea90
-void* TObj::FUN_00dcea90(void* param_2)
+SP::cMovingFormation& SP::cMovingFormation::operator=(const SP::cMovingFormation& rhs)
 {
-    char* s = (char*)param_2;
-    char* d = (char*)this;
-    ((TObj*)this)->F_db5b30(param_2);
-    ((TObj*)(d + 0x38))->F_dc8ed0(s + 0x38);
-    ASSIGN_REF(*(void**)(d + 0x58), *(void**)(s + 0x58));
-    ASSIGN_REF(*(void**)(d + 0x5c), *(void**)(s + 0x5c));
-    ASSIGN_REF(*(void**)(d + 0x60), *(void**)(s + 0x60));
-    *(uint32_t*)(d + 0x64) = *(uint32_t*)(s + 0x64);
-    *(uint32_t*)(d + 0x68) = *(uint32_t*)(s + 0x68);
-    *(uint32_t*)(d + 0x6c) = *(uint32_t*)(s + 0x6c);
-    *(uint32_t*)(d + 0x70) = *(uint32_t*)(s + 0x70);
-    *(uint32_t*)(d + 0x74) = *(uint32_t*)(s + 0x74);
-    *(uint32_t*)(d + 0x78) = *(uint32_t*)(s + 0x78);
-    *(float*)(d + 0x7c) = *(float*)(s + 0x7c);
-    *(float*)(d + 0x80) = *(float*)(s + 0x80);
-    *(float*)(d + 0x84) = *(float*)(s + 0x84);
-    *(float*)(d + 0x88) = *(float*)(s + 0x88);
-    *(float*)(d + 0x8c) = *(float*)(s + 0x8c);
-    *(float*)(d + 0x90) = *(float*)(s + 0x90);
-    *(float*)(d + 0x94) = *(float*)(s + 0x94);
-    *(uint8_t*)(d + 0x98) = *(uint8_t*)(s + 0x98);
-    *(float*)(d + 0x9c) = *(float*)(s + 0x9c);
-    ((TObj*)(d + 0xa0))->F_d5d4b0(s + 0xa0);
-    ((TObj*)(d + 0x104))->F_d5d4b0(s + 0x104);
-    *(uint32_t*)(d + 0x168) = *(uint32_t*)(s + 0x168);
-    *(uint32_t*)(d + 0x16c) = *(uint32_t*)(s + 0x16c);
-    *(uint32_t*)(d + 0x170) = *(uint32_t*)(s + 0x170);
-    *(uint32_t*)(d + 0x174) = *(uint32_t*)(s + 0x174);
-    return this;
+    ((TObj*)mEntities)->F_db5b30((void*)rhs.mEntities);
+    ((TObj*)&mInfoMap)->F_dc8ed0((void*)&rhs.mInfoMap);
+    ASSIGN_REF(*(void**)&mpLeader, *(void**)&rhs.mpLeader);
+    ASSIGN_REF(*(void**)&mpLastLeader, *(void**)&rhs.mpLastLeader);
+    ASSIGN_REF(*(void**)&mpObject, *(void**)&rhs.mpObject);
+    mDestination = rhs.mDestination;
+    mCachedObjectPosition = rhs.mCachedObjectPosition;
+    mMinDistance = rhs.mMinDistance;
+    mMaxDistance = rhs.mMaxDistance;
+    mEntityRadius = rhs.mEntityRadius;
+    mStopDistance = rhs.mStopDistance;
+    mAcceptableStopDistance = rhs.mAcceptableStopDistance;
+    mTimer = rhs.mTimer;
+    mTimerInterval = rhs.mTimerInterval;
+    mbWaitingForPath = rhs.mbWaitingForPath;
+    mAppropriateGroupStopRadius = rhs.mAppropriateGroupStopRadius;
+    mActionCircle = rhs.mActionCircle;
+    mFinalActionCircle = rhs.mFinalActionCircle;
+    mpSlotValidationFunc = rhs.mpSlotValidationFunc;
+    mpLeaderSelectFunc = rhs.mpLeaderSelectFunc;
+    mpMoveCommandFunc = rhs.mpMoveCommandFunc;
+    mFormationId = rhs.mFormationId;
+    return *this;
 }
 
 // @ 0x00dceca0

@@ -24,7 +24,7 @@
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?StandardVehicleMoveTick@@YA_NPAUCVehicle@@@Z  00dc95b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?MoveToPointOrder_Tick@VehicleTree@SP@@YA_NPAUcVehicle_s00dc_a100@@@Z  00dcaad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dcc6e0@@YA_NPAUBehaviorObj@@@Z  00dcc6e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dcea90@TObj@@QAEPAXPAX@Z  00dcea90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ??4cMovingFormation@SP@@QAEAAU01@ABU01@@Z  00dcea90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dced90@TObj@@QAEXXZ  00dced90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Clear@cVehicleGroupOrder_s00dc_f2e0@SP@@QAEXXZ  00dcfc40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?VehicleTree_AttackCityOrder_Activate@@YA_NPAVcVehicle_s00dd_0230@@IIIIPAPAVcMilitaryAttackCityOrder@@@Z  00dd0230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
