@@ -79,12 +79,12 @@ struct creature_instance_data {
   checkerlib::vector_3 CalcRootGoalPosDelta(nSPCreatureAnim::dynamics_root *, nSPCreatureAnim::dynamics_phasegroup *, float); // dev only
   void UpdateRootPosition(nSPCreatureAnim::dynamics_root *, nSPCreatureAnim::dynamics_phasegroup *, float, float); // dev only
   checkerlib::vector_4 CalcRootGoalRotDelta(nSPCreatureAnim::dynamics_root *, nSPCreatureAnim::dynamics_phasegroup *); // dev only
-  void UpdateRootRotation(nSPCreatureAnim::dynamics_root *, nSPCreatureAnim::dynamics_phasegroup *, float); // dev only
+  void UpdateRootRotation(nSPCreatureAnim::dynamics_root *, nSPCreatureAnim::dynamics_phasegroup *, float); // 0x009b9ac0
   void UpdateRoots(float);                                               // dev only
   void SetWalkingEnabled(bool);                                          // dev only
   void UpdateVelocities(float);                                          // dev only
   void UpdateWalk(float);                                                // dev only
-  void UpdateAndApplyWiggle(nSPCreatureAnim::creature_body_wiggle_instance_data &, int, float, float, float); // dev only
+  void UpdateAndApplyWiggle(nSPCreatureAnim::creature_body_wiggle_instance_data &, int, float, float, float); // 0x009ba990
   void UpdateHitWiggles(int, float, float, float);                       // dev only
   void FindVertebrae();                                                  // dev only
   void InitPseudoFeet();                                                 // dev only

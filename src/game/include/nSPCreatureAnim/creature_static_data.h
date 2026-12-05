@@ -54,7 +54,7 @@ struct creature_static_data {
   nSPCreatureAnim::creature_static_data & operator=(nSPCreatureAnim::creature_static_data const &); // dev only
   ~creature_static_data();                                               // dev only
   creature_static_data(nSPCreatureAnim::creature_static_data const &);   // dev only
-  long Release() const;                                                  // dev only
+  long Release() const;                                                  // 0x009c26a0
   void InitWiggles();                                                    // dev only
   float get_mAvgLegLength(float) const;                                  // dev only
   checkerlib::vector_3 & ref_local_aabb_origin();                        // dev only
