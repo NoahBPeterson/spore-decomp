@@ -1,0 +1,618 @@
+{
+  "nSPCreatureAnim::creature_instance_data": {
+    "remove": [
+      "static_data",
+      "root",
+      "is_active",
+      "RefCount",
+      "requested_pos",
+      "previous_requested_pos",
+      "requested_rot",
+      "previous_requested_rot",
+      "requested_scale",
+      "previous_requested_scale",
+      "actual_pos",
+      "previous_actual_pos",
+      "actual_vel",
+      "previous_actual_vel",
+      "actual_rot",
+      "previous_actual_rot",
+      "actual_scale",
+      "previous_actual_scale",
+      "ground_pos",
+      "ground_normal",
+      "ground_up",
+      "ground_height",
+      "goal",
+      "goal_scale",
+      "goal_scale_weight",
+      "walk_goal_delta",
+      "init_pos",
+      "init_rot",
+      "ik_update_count",
+      "ik_constraints",
+      "ik_spine_rest_alpha",
+      "ik_buckle_metric",
+      "WalkingEnabled",
+      "IsWalking",
+      "WalkInPlace",
+      "walk_linear_vel",
+      "walk_angular_vel",
+      "do_footstep_effects",
+      "baked_walking_scalar",
+      "TargetMode",
+      "TargetPos",
+      "TargetRot",
+      "TargetCreature",
+      "TargetContext",
+      "EventCondition4CC",
+      "EventFilterBidx",
+      "DataEvents",
+      "DataEventsStrideBytes",
+      "NumDataEvents",
+      "MaxNumDataEvents",
+      "mesh_data",
+      "mIDColor",
+      "mBrainLevel",
+      "mIsAdult",
+      "mIsEpic",
+      "mIsAvatar",
+      "mCellType",
+      "mCellSize",
+      "mCanPlayFootstep",
+      "Bodies",
+      "mGaitRecord",
+      "mWalk",
+      "mNumWalkingFeet",
+      "mNumFeet",
+      "mPreviousPosition",
+      "mPreviousOrientation",
+      "mPositionVelocity",
+      "mAngleVelocity",
+      "mPositionAcceleration",
+      "mAngleAcceleration",
+      "mMoveRoots",
+      "mSpeedState",
+      "mGroundSamplerData",
+      "mHeightAdjustmentEnabled",
+      "mGroundProjectionEnabled",
+      "mWigglesEnabled",
+      "mWigglesLapseTime",
+      "mWiggles",
+      "mHitWiggleRemainingTime",
+      "mHitWiggleRootResponseStartTime",
+      "mHitWiggleRootResponseRemainingTime",
+      "mHitDirectionWorld",
+      "mHitStrength",
+      "mHitWiggleStatic",
+      "mHitWiggle",
+      "mRootWiggleStatic",
+      "mRootWiggle",
+      "mJigglesEnabled",
+      "mJigglesLapseTime",
+      "mJigglesSpringDeadZoneEnabled",
+      "Effects"
+    ],
+    "append": [
+      {
+        "name": "static_data",
+        "size": 4,
+        "desc": "struct:EA::AutoRefCount<nSPCreatureAnim::creature_static_data const >"
+      },
+      {
+        "name": "mpEventOwner",
+        "size": 4,
+        "type": "void*"
+      },
+      {
+        "name": "root",
+        "size": 4,
+        "desc": "ptr:struct:nSPCreatureAnim::creature_body_instance_data"
+      },
+      {
+        "name": "is_active",
+        "size": 4,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mUpdatePhase",
+        "size": 4,
+        "desc": "prim:ulong"
+      },
+      {
+        "name": "RefCount",
+        "size": 4,
+        "desc": "prim:long"
+      },
+      {
+        "name": "requested_pos",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "previous_pos",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "previous_requested_pos",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "requested_rot",
+        "size": 16,
+        "desc": "struct:checkerlib::matrix_3x3"
+      },
+      {
+        "name": "previous_rot",
+        "size": 16,
+        "desc": "struct:checkerlib::vector_4"
+      },
+      {
+        "name": "previous_requested_rot",
+        "size": 16,
+        "desc": "struct:checkerlib::matrix_3x3"
+      },
+      {
+        "name": "speed_scale",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "requested_scale",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "velocity",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "previous_velocity",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "smoothed_velocity",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "previous_smoothed_velocity",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "local_velocity",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "acceleration",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "local_acceleration",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "delta_rot",
+        "size": 16,
+        "desc": "struct:checkerlib::vector_4"
+      },
+      {
+        "name": "angular_speed",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "ground_velocity",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "ground_pos",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "ground_normal",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "ground_up",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "ground_height",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "anim_speed",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "anim_speed_weight",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "goal",
+        "size": 36,
+        "desc": "struct:nSPCreatureAnim::goal_pos_rot"
+      },
+      {
+        "name": "body_goal",
+        "size": 36,
+        "desc": "struct:nSPCreatureAnim::goal_pos_rot"
+      },
+      {
+        "name": "walk_goal",
+        "size": 36,
+        "desc": "struct:nSPCreatureAnim::goal_pos_rot"
+      },
+      {
+        "name": "walk_goal_delta",
+        "size": 36,
+        "desc": "struct:nSPCreatureAnim::goal_pos_rot"
+      },
+      {
+        "name": "mbGoalPosReset",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mbGoalRotReset",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mReserved1aa",
+        "size": 2,
+        "type": "unsigned char[2]",
+        "note": "no accessor: no matched function reads or writes these bytes; filler to keep retail offsets. Replace with real members when a function uses them."
+      },
+      {
+        "name": "ik_update_count",
+        "size": 4,
+        "desc": "prim:int"
+      },
+      {
+        "name": "mReserved1b0",
+        "size": 8,
+        "type": "unsigned char[8]",
+        "note": "no accessor: no matched function reads or writes these bytes; filler to keep retail offsets. Replace with real members when a function uses them."
+      },
+      {
+        "name": "mBodyGoalBits",
+        "size": 64,
+        "type": "unsigned char[0x40]"
+      },
+      {
+        "name": "mBodyGoalBitsDefault",
+        "size": 64,
+        "type": "unsigned char[0x40]"
+      },
+      {
+        "name": "ik_spine_rest_rot",
+        "size": 16,
+        "desc": "struct:checkerlib::vector_4"
+      },
+      {
+        "name": "ik_spine_rest_alpha",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "ik_constraints",
+        "size": 20,
+        "desc": "struct:eastl::vector<nSPCreatureAnim::ik_constraint,eastl::sp_vector_allocator>"
+      },
+      {
+        "name": "WalkingEnabled",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "IsWalking",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "WalkInPlace",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mbWalkStateReset",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "walk_linear_vel",
+        "size": 8,
+        "desc": "struct:checkerlib::vector_2"
+      },
+      {
+        "name": "walk_angular_vel",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "do_footstep_effects",
+        "size": 4,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "TargetMode",
+        "size": 4,
+        "desc": "enum:nSPCreatureAnim::creature_instance_data::target_mode"
+      },
+      {
+        "name": "TargetPos",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "TargetRot",
+        "size": 16,
+        "desc": "struct:checkerlib::matrix_3x3"
+      },
+      {
+        "name": "TargetCreature",
+        "size": 4,
+        "desc": "struct:EA::AutoRefCount<nSPCreatureAnim::creature_instance_data>"
+      },
+      {
+        "name": "TargetContext",
+        "size": 16,
+        "desc": "struct:nSPCreatureAnim::context_target"
+      },
+      {
+        "name": "EventCondition4CC",
+        "size": 4,
+        "desc": "prim:ulong"
+      },
+      {
+        "name": "EventFilterBidx",
+        "size": 4,
+        "desc": "prim:ulong"
+      },
+      {
+        "name": "DataEvents",
+        "size": 4,
+        "desc": "ptr:struct:nSPCreatureAnim::data_event"
+      },
+      {
+        "name": "DataEventsStrideBytes",
+        "size": 4,
+        "desc": "prim:ulong"
+      },
+      {
+        "name": "NumDataEvents",
+        "size": 4,
+        "desc": "ptr:prim:ulong"
+      },
+      {
+        "name": "MaxNumDataEvents",
+        "size": 4,
+        "desc": "prim:ulong"
+      },
+      {
+        "name": "mesh_data",
+        "size": 4,
+        "desc": "ptr:struct:nSPCreatureAnim::creature_mesh_instance_data"
+      },
+      {
+        "name": "mIDColor",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "mBrainLevel",
+        "size": 4,
+        "desc": "prim:int"
+      },
+      {
+        "name": "mIsAdult",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mIsEpic",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mIsAvatar",
+        "size": 2,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mCellType",
+        "size": 4,
+        "desc": "prim:int"
+      },
+      {
+        "name": "mCellSize",
+        "size": 4,
+        "desc": "prim:int"
+      },
+      {
+        "name": "mCanPlayFootstep",
+        "size": 4,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "Bodies",
+        "size": 20,
+        "desc": "struct:eastl::vector<nSPCreatureAnim::creature_body_instance_data,eastl::sp_vector_allocator>"
+      },
+      {
+        "name": "mGaitRecord",
+        "size": 4800,
+        "type": "unsigned char[0x12c0]"
+      },
+      {
+        "name": "mWalk",
+        "size": 136,
+        "type": "unsigned char[0x88]"
+      },
+      {
+        "name": "mNumFeet",
+        "size": 4,
+        "desc": "prim:ulong"
+      },
+      {
+        "name": "mPreviousPosition",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "mPreviousOrientation",
+        "size": 16,
+        "desc": "struct:checkerlib::vector_4"
+      },
+      {
+        "name": "mPositionVelocity",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "mAngleVelocity",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "mPositionAcceleration",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "mAngleAcceleration",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "mMoveRoots",
+        "size": 4,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mSpeedState",
+        "size": 4,
+        "desc": "prim:int"
+      },
+      {
+        "name": "mGroundSamplerData",
+        "size": 4,
+        "desc": "ptr:struct:nSPCreatureAnim::creature_ground_sampler_data"
+      },
+      {
+        "name": "mHeightAdjustmentEnabled",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mGroundProjectionEnabled",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mWigglesEnabled",
+        "size": 2,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mWigglesLapseTime",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "mWiggles",
+        "size": 20,
+        "desc": "struct:eastl::vector<nSPCreatureAnim::creature_body_wiggle_instance_data,eastl::sp_vector_allocator>"
+      },
+      {
+        "name": "mHitWiggleRemainingTime",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "mHitWiggleRootResponseStartTime",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "mHitWiggleRootResponseRemainingTime",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "mHitDirectionWorld",
+        "size": 12,
+        "desc": "struct:checkerlib::vector_3"
+      },
+      {
+        "name": "mHitStrength",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "mHitWiggleStatic",
+        "size": 60,
+        "desc": "struct:nSPCreatureAnim::creature_body_wiggle_static_data"
+      },
+      {
+        "name": "mHitWiggle",
+        "size": 44,
+        "desc": "struct:nSPCreatureAnim::creature_body_wiggle_instance_data"
+      },
+      {
+        "name": "mRootWiggleStatic",
+        "size": 60,
+        "desc": "struct:nSPCreatureAnim::creature_body_wiggle_static_data"
+      },
+      {
+        "name": "mRootWiggle",
+        "size": 44,
+        "desc": "struct:nSPCreatureAnim::creature_body_wiggle_instance_data"
+      },
+      {
+        "name": "mJigglesEnabled",
+        "size": 4,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mJigglesLapseTime",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "name": "mJigglesSpringDeadZoneEnabled",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "name": "mReserved179d",
+        "size": 3,
+        "type": "unsigned char[3]",
+        "note": "no accessor: no matched function reads or writes these bytes; filler to keep retail offsets. Replace with real members when a function uses them."
+      },
+      {
+        "name": "Effects",
+        "size": 400,
+        "type": "unsigned char[0x190]"
+      }
+    ],
+    "evidence": "Retail layout, size 0x1930 (operator new(0x1930) in SPCreatureAnimManager's instance allocation; Effects at 0x17a0 + 0x190). The PDB layout (matrix_3x3 rotations, size 0x3018) belongs to another code base: retail keeps quaternions (vector_4) at 0x3c/0x4c/0x5c, Bodies at 0x2e4, a 0x12c0-byte gait record at 0x2f8 and a 0x88-byte dynamics_walking at 0x15b8. Offsets come from the byte-exact functions of SPCreatureAnim/creature.cpp: ~creature_instance_data 0x009c4bf0 (static_data +0, Bodies +0x2e4, TargetCreature +0x294, mWiggles +0x1694, ik_constraints +0x24c, mGaitRecord +0x2f8, mWalk +0x15b8, Effects +0x17a0, which also fixes the 0x14-byte retail vector), Deactivate 0x009c4d10 (TargetCreature +0x294, is_active +0xc), Release 0x009c4cc0 (RefCount +0x14), 0x009b8f40, GoalStateInit 0x009ba7d0 (requested_scale +0x70, Bodies +0x2e4). The rest comes from the stores of Clear 0x009c4d40, the constructor 0x009c56c0 and InitCreatureInstance 0x009c52a0 (they fix every field from +0x18 to +0x17a0 and its default), and from the retail views of the class in creature.cpp, animation_events.cpp and SPAudio/eapdsymbolmanager.cpp (goals +0x118/+0x13c/+0x160/+0x184 as goal_pos_rot: FinalizeCreatureGoals 0x009bb910; velocity block +0x74..+0xd4: 0x009b83b0; EventCondition4CC +0x2a8; DataEvents +0x2b0..; brain level and cell size +0x2d0..; footsteps +0x261 and +0x270). mGaitRecord and mWalk stay byte arrays until gait_record.h (0x2b64) and dynamics_walking.h (0x8c; retail's mGroups is at +0x10) get retail sizes; Effects stays a byte array (no fixed_hash_multimap template). Names chosen by role, not from the PDB: mpEventOwner, mUpdatePhase, previous_pos, speed_scale, ground_velocity, body_goal, walk_goal, mbGoalPosReset, mbGoalRotReset, mbWalkStateReset. Every eastl::vector with sp_vector_allocator is 0x14 bytes in retail. Reconstructed names (inferred from the stores, not proven by retail or the PDB): previous_pos, speed_scale, ground_velocity, mUpdatePhase, mpEventOwner, body_goal, walk_goal, mbGoalPosReset, mbGoalRotReset, mbWalkStateReset. The remove list drops the PDB members (actual_pos, init_pos, baked_walking_scalar and the rest) because the PDB layout (matrix_3x3 rotations, size 0x3018) does not exist in retail; each is replaced by the retail member at its offset."
+  }
+}
