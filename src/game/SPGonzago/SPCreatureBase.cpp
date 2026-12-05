@@ -206,7 +206,7 @@ struct C_s00c0_bd70 : SP::cSPCreatureBase {
   bool __thiscall Flag388();  // 0x00c0c0e0 (C::Flag388)
   bool __thiscall Flag389();  // 0x00c0c100 (C::Flag389)
   uint32_t __thiscall FlagF();  // 0x00c0c310 (C::FlagF)
-  void __thiscall SetE84(SP::cSpeciesArchetype* p);  // 0x00c0c180 (C::SetE84)
+  void __thiscall SetE84(void* p);  // 0x00c0c180 (C::SetE84)
   float __thiscall Speed1(char b);  // 0x00c0c1c0 (C::Speed1)
   int  __thiscall FindIndex(int key);  // 0x00c0c080 (C::FindIndex)
   void __thiscall CallFind13();  // 0x00c0c140 (C::CallFind13)
@@ -7653,9 +7653,9 @@ void __thiscall C_s00c0_bd70::CallFind27()
 { if (FindIndex(0x27) == -1) FindIndex(0x50); }
 
 // @ 0x00c0c180
-void __thiscall C_s00c0_bd70::SetE84(SP::cSpeciesArchetype* p)
+void __thiscall C_s00c0_bd70::SetE84(void* p)   // the manifest row names the mangled ?SetE84@C_s00c0_bd70@@QAEXPAX@Z, so the parameter stays void*
 {
-  mpCurrentArchetype = p;
+  mpCurrentArchetype = (SP::cSpeciesArchetype*)p;
   // +0x10 of the archetype: the relaid cSpeciesArchetype header has no member there (costRange[0].z by its layout), so it stays an offset
   if (p) mArchetype = *(unsigned int*)((char*)p + 0x10);
 }
