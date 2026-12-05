@@ -24,7 +24,7 @@ class IFormControlMgr : public EA::COM::IUnknown32 /* +0x0 */ {
   // vtable retail address unknown ((retail vtable not located)): 11 retail slots, 11 dev slots
   virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
   virtual int Release();                                                 // slot 1, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
-  virtual ~IFormControlMgr();                                            // slot 2, (no retail slot), dtor body dev only
+  // virtual ~IFormControlMgr();                                         // slot 2, inherited from EA::COM::IRefCount
   virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 3, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
   virtual void CreateFormControl(EA::XHTML::DOM::FormControl *);         // slot 4, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
   virtual void DestroyFormControl(EA::XHTML::DOM::FormControl *);        // slot 5, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
@@ -34,7 +34,7 @@ class IFormControlMgr : public EA::COM::IUnknown32 /* +0x0 */ {
   virtual void slot_9_GetFormControlSize();                              // slot 9, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML); UNDECLARABLE (names EA::Point2DT, which no header defines): virtual void GetFormControlSize(EA::XHTML::DOM::FormControl *, EA::Point2DT<float> &);
   virtual void SetFormControlArea(EA::XHTML::DOM::FormControl *, EA::RectT<float> const &); // slot 10, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
 
-  IFormControlMgr();                                                     // dev only
+  IFormControlMgr() {}                                                   // dev only
 
  public:  // data (retail offsets)
 };

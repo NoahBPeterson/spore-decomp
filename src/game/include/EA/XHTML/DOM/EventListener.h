@@ -20,11 +20,11 @@ class EventListener : public EA::COM::IUnknown32 /* +0x0 */ {
   // vtable retail address unknown ((retail vtable not located)): 5 retail slots, 5 dev slots
   virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
   virtual int Release();                                                 // slot 1, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
-  virtual ~EventListener();                                              // slot 2, (no retail slot), dtor body dev only
+  // virtual ~EventListener();                                           // slot 2, inherited from EA::COM::IRefCount
   virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 3, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
   virtual void OnDOMEvent(EA::XHTML::DOM::Event *);                      // slot 4, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
 
-  EventListener();                                                       // dev only
+  EventListener() {}                                                     // dev only
 
  public:  // data (retail offsets)
 };

@@ -603,10 +603,12 @@ EA::UTFWinExtras::WinXHTML::~WinXHTML()
     XHTMLScrollbarSlot* slot = state->mScrollbars + 2;
     for (int i = 1; i >= 0; --i) {
         XHTMLScrollbarSlot* cur = --slot;
-        if (cur->mDrawable)
-            cur->mDrawable->Release();
-        if (cur->mScrollbar)
-            cur->mScrollbar->Release();
+        EA::UTFWinControls::IScrollbarDrawable* sbDrawable = cur->mDrawable;
+        if (sbDrawable)
+            sbDrawable->Release();
+        EA::UTFWinControls::IWinScrollbar* sb = cur->mScrollbar;
+        if (sb)
+            sb->Release();
     }
     if (state->mContentWindow)
         state->mContentWindow->Release();
@@ -914,42 +916,80 @@ void EA::UTFWinExtras::WinXHTML::SerUpdate()
     EA::UTFWin::Window::SerUpdate();
 }
 
+template <typename T>
+static inline void AssignWinXHTMLRef(T*& slot, T* p)
+{
+    T* old = slot;
+    if (p != old) {
+        if (p)
+            p->AddRef();
+        slot = p;
+        if (old)
+            old->Release();
+    }
+}
+
+static __forceinline void InitRect0(EA::RectT<float>& r, float l, float t, float ri, float b)
+{
+    r.mLeft = l;
+    r.mTop = t;
+    r.mRight = ri;
+    r.mBottom = b;
+}
+
+static __forceinline void InitPos0(float* p, float x, float y)
+{
+    p[0] = x;
+    p[1] = y;
+}
+
+static __forceinline bool InitWinXHTMLArg2(EA::UTFWinExtras::WinXHTML* self)
+{
+    for (int i = 0; i < 5; ++i)
+        self->mFormCtrlDrawable[i] = 0;
+    self->mContentWindow = 0;
+    self->mScrollbars[0].mScrollbar = 0;
+    return true;
+}
+
+static __forceinline int InitWinXHTMLArg1(EA::UTFWinExtras::WinXHTML* self)
+{
+    InitRect0(self->mVisibleArea, 0.0f, 0.0f, 0.0f, 0.0f);
+    self->mScrollbars[0].mDrawable = 0;
+    self->mScrollbars[1].mScrollbar = 0;
+    self->mScrollbars[1].mDrawable = 0;
+    InitPos0(reinterpret_cast<float*>(self->mScrollPosition), 0.0f, 0.0f);
+    return EA::Stopwatch::kUnitsSeconds;
+}
+
 // @ 0x00993c10
-EA::UTFWinExtras::WinXHTML::WinXHTML() : mAutoScrollTimer(EA::Stopwatch::kUnitsSeconds, true)
+EA::UTFWinExtras::WinXHTML::WinXHTML()
+    : mbRefresh(false)
+    , mPage()
+    , mXHTMLFlags(3)
+    , mCursorPos(0)
+    , mAnchorPos(0)
+    , mDragType(kDragTypeNone)
+    , mAutoScrollTimer(InitWinXHTMLArg1(this), InitWinXHTMLArg2(this))
 {
     WinXHTMLRetail* state = RetailView(this);
-    state->mbRefresh = false;
-    state->mXHTMLFlags = 3;
-    state->mCursorPos = 0;
-    state->mAnchorPos = 0;
-    state->mDragType = kDragTypeNone;
-    for (int i = 0; i < 5; ++i)
-        state->mFormCtrlDrawable[i] = 0;
-    SetRectAll(state->mVisibleArea, 0.0f);
-    state->mContentWindow = 0;
-    for (int i = 0; i < 2; ++i) {
-        state->mScrollbars[i].mScrollbar = 0;
-        state->mScrollbars[i].mDrawable = 0;
-    }
-    state->mScrollPosX = 0.0f;
-    state->mScrollPosY = 0.0f;
     state->mpLastActivatedControl = 0;
     state->mDefaultCursor = 0x1002;
     state->mLinkCursor = 0x1006;
     state->mbShowingTooltip = false;
 
-    EA::XHTML::Style::Stylesheet* ss = XHTML_Style_CreateDefaultStylesheet();
-    state->mPage.SetBuiltInStyles(ss);
-    if (state->mPage.mpBuiltInStyles.get())
-        state->mPage.mpBuiltInStyles.get()->Release();
+    state->mPage.SetBuiltInStyles(XHTML_Style_CreateDefaultStylesheet());
+    state->mPage.mpBuiltInStyles.get()->Release();
 
+    AssignWinXHTMLRef(state->mScrollbars[1].mDrawable, static_cast<EA::UTFWinControls::IScrollbarDrawable*>(0));
+    AssignWinXHTMLRef(state->mScrollbars[1].mScrollbar, static_cast<EA::UTFWinControls::IWinScrollbar*>(0));
     state->mScrollbars[1].mEnabled = kScrollbarAsNeeded;
+    AssignWinXHTMLRef(state->mScrollbars[0].mDrawable, static_cast<EA::UTFWinControls::IScrollbarDrawable*>(0));
+    AssignWinXHTMLRef(state->mScrollbars[0].mScrollbar, static_cast<EA::UTFWinControls::IWinScrollbar*>(0));
     state->mScrollbars[0].mEnabled = kScrollbarAsNeeded;
 
     WindowIface* cw = new (4, "UTFWin/WinXHTML/ContentWindow", GetUTFWinAllocator()) RetailWindow();
-    if (cw)
-        cw->AddRef();
-    state->mContentWindow = cw;
+    AssignWinXHTMLRef(state->mContentWindow, cw);
 
     RetailFrameDrawable* fd = new (4, "UTFWin/WinXHTML/FrameDrawable", GetUTFWinAllocator()) RetailFrameDrawable();
     float w = g_kDefaultBorderWidth;
@@ -959,25 +999,15 @@ EA::UTFWinExtras::WinXHTML::WinXHTML() : mAutoScrollTimer(EA::Stopwatch::kUnitsS
     fd->mBorderRight = w;
     fd->mBorderLeft = w;
     fd->mFillColor = kFormFillColor;
-    fd->AddRef();
-    state->mFormCtrlDrawable[1] = fd;
+    AssignWinXHTMLRef(state->mFormCtrlDrawable[1], static_cast<EA::UTFWin::IDrawable*>(fd));
 
     EA::UTFWin::IDrawable* sd = new (4, "UTFWin/WinXHTML/StdDrawable", GetUTFWinAllocator()) RetailStdDrawable();
-    if (sd) {
-        sd->AddRef();
-        state->mFormCtrlDrawable[0] = sd;
-        sd->AddRef();
-        state->mFormCtrlDrawable[2] = sd;
-        sd->AddRef();
-        state->mFormCtrlDrawable[3] = sd;
-        sd->AddRef();
-        state->mFormCtrlDrawable[4] = sd;
-    }
+    AssignWinXHTMLRef(state->mFormCtrlDrawable[0], sd);
+    AssignWinXHTMLRef(state->mFormCtrlDrawable[2], sd);
+    AssignWinXHTMLRef(state->mFormCtrlDrawable[3], sd);
 
     EA::UTFWin::IDrawable* cb = new (4, "UTFWin/WinXHTML/ComboBoxDrawable", GetUTFWinAllocator()) RetailComboBoxDrawable();
-    if (cb)
-        cb->AddRef();
-    state->mFormCtrlDrawable[4] = cb;
+    AssignWinXHTMLRef(state->mFormCtrlDrawable[4], cb);
 }
 
 // @ 0x00993fa0

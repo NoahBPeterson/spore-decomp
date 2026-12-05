@@ -1,0 +1,17 @@
+{
+  "EA::XHTML::DOM::IFormControlMgr": {
+    "decl_overrides": [
+      {
+        "decl": "virtual ~IFormControlMgr()",
+        "replace": "// virtual ~IFormControlMgr(); // inherited from EA::COM::IRefCount",
+        "evidence": "retail EA::UTFWinExtras::WinXHTML::~WinXHTML (0x00993000, byte-exact) stores the IRefCount vtable at +0x20c directly with no out-of-line ~IFormControlMgr call"
+      },
+      {
+        "decl": "IFormControlMgr()",
+        "replace": "IFormControlMgr() {}",
+        "evidence": "retail EA::UTFWinExtras::WinXHTML::WinXHTML (0x00993c10, verified c2force EQUIV) stores the vtable at +0x20c inline with no separate IFormControlMgr constructor call"
+      }
+    ],
+    "evidence": "declaration overrides only: trivial inline constructor and inherited virtual destructor from EA::COM::IRefCount"
+  }
+}
