@@ -412,7 +412,7 @@ struct Host {
   unsigned mKeyB;                // +0x2c
   unsigned mKeyC;                // +0x30
   char pad34[0x08];
-  char mFlag3c;                  // +0x3c
+  unsigned char mFlag3c;         // +0x3c
   char pad3d[0x03];
   unsigned mGroup;               // +0x40
   char pad44[0x04];
@@ -3775,13 +3775,12 @@ void Host::FUN_00f12340()
             unsigned char prevDiff = 0;
             bool isSelf = false;
             char visB = 0;
-            char* host = (char*)this;
             if (*(int*)((char*)a + 0x24) == (int)0xa2e50993) {
                 prevDiff = *(int*)((char*)b + 0x24) != 0x4d7d9be4;
-                selA = FUN_005c6730f(*(void**)(*(char**)(host + 0x14) + 0x10));
-                isSelf = a == *(cSPPaletteItem**)(host + 0x20);
-                char selB = FUN_005c65f0f(*(void**)(*(char**)(host + 0x14) + 0x10));
-                visB = (selB && !selA && *(void**)(host + 0x20) == 0) ? 1 : 0;
+                selA = FUN_005c6730f(*(void**)(mItemHost + 0x10));
+                isSelf = (void*)a == (void*)mSub;
+                char selB = FUN_005c65f0f(*(void**)(mItemHost + 0x10));
+                visB = (selB && !selA && mSub == 0) ? 1 : 0;
                 cSPPaletteCategory* sub = ((Cat*)cat)->GetSubCategory(i);
                 WinObj* w = ((SubRec*)(*(void**)((char*)sub + 0x1c)))->Make(0xa2e50993, 1);
                 char showW = (selA || prevDiff) ? 1 : 0;
@@ -3795,15 +3794,15 @@ void Host::FUN_00f12340()
                         c2->SetVisible(2, visB);
                 }
             } else if (*(int*)((char*)a + 0x24) == (int)0xe03db96) {
-                prevDiff = *(unsigned char*)(host + 0x3c);
-                selA = FUN_005c6730f(*(void**)(*(char**)(host + 0x14) + 0x10));
-                isSelf = b == *(cSPPaletteItem**)(host + 0x20);
+                prevDiff = mFlag3c;
+                selA = FUN_005c6730f(*(void**)(mItemHost + 0x10));
+                isSelf = (void*)b == (void*)mSub;
                 cSPPaletteCategory* sub = ((Cat*)cat)->GetSubCategory(i);
                 int subKey = *(int*)((char*)sub + 0x28);
-                int grp = *(int*)(host + 0x40);
+                int grp = mGroup;
                 WinObj* w = ((SubRec*)(*(void**)((char*)sub + 0x1c)))->Make(0xe03db96, 1);
                 if (w) {
-                    w->SetVisible(1, *(unsigned char*)(host + 0x3c));
+                    w->SetVisible(1, mFlag3c);
                     WinObj2v* v = w->Cast(0x8ed27e7a);
                     if (v) {
                         char vis = (selA || isSelf || subKey == grp) ? 1 : 0;
@@ -3844,21 +3843,20 @@ void Host::FUN_00f126d0()
 // @ 0x00f12700
 void Host::FUN_00f12700(void* parent)
 {
-    char* self = (char*)this;
     void* obj = EAAllocate(0x18, "Simulator", 0, 0, 0, 0);
     if (obj)
         obj = ((ConnDialog*)obj)->ctor();
     else
         obj = 0;
-    cSPUILayout_s00f1_2340* old = *(cSPUILayout_s00f1_2340**)(self + 0x0c);
+    cSPUILayout_s00f1_2340* old = mLayout;
     if ((cSPUILayout_s00f1_2340*)obj != old) {
         if (obj)
             ((GObjX*)obj)->AddRef();
-        *(void**)(self + 0x0c) = obj;
+        mLayout = (cSPUILayout_s00f1_2340*)obj;
         if (old)
             ((GObjX*)old)->Release();
     }
-    cSPUILayout_s00f1_2340* lay = *(cSPUILayout_s00f1_2340**)(self + 0x0c);
+    cSPUILayout_s00f1_2340* lay = mLayout;
     lay->Init((const EAKey*)0x15ad8cc, false, 0x5b598fa);
     lay->SetParentWin(parent, true, 0x5b598fa);
     WinObj* w = lay->FindWindowByID(0x7ece6d8, true);
@@ -3868,41 +3866,41 @@ void Host::FUN_00f12700(void* parent)
     }
     SPUI_SetWindowAreaToParent(w);
     int* i4 = *(int**)((char*)(*(int*)((char*)(*(int*)0x16c7aa4) + 0x74)) + 0x10);
-    *(void**)(self + 0x10) = *(void**)((char*)i4 + 8);
-    *(void**)(self + 0x14) = *(void**)((char*)i4 + 0xc);
+    mPalette = (cSPPalette*)*(void**)((char*)i4 + 8);
+    mItemHost = (char*)*(void**)((char*)i4 + 0xc);
     void* cat = *(void**)((char*)i4 + 0x10);
-    *(void**)(self + 0x18) = cat;
-    if (*(void**)(self + 0x10)) {
+    mCatUI = (cSPPaletteCategoryUI*)cat;
+    if (mPalette) {
         void* s[4];
-        s[0] = *(void**)(self + 0x10);
-        s[1] = *(void**)(self + 0x14);
+        s[0] = mPalette;
+        s[1] = mItemHost;
         s[2] = cat;
         s[3] = 0;
-        int o2 = *(int*)(self + 0x20);
+        int o2 = (int)mSub;
         int n2 = (int)EAAllocate(0x8c, "Simulator", 0, 0, 0, 0);
         if (n2)
             n2 = (int)((ConnObj*)n2)->Init();
         if (n2 != o2) {
             if (n2)
                 ((SubUI2*)n2)->mRef.AddRef();
-            *(int*)(self + 0x20) = n2;
+            mSub = (SubUI2*)n2;
             if (o2)
                 ((SubUI2*)o2)->mRef.Release();
         }
         ((SubUI2*)n2)->Update(&s);
-        int o1 = *(int*)(self + 0x1c);
+        int o1 = (int)mSel;
         int n1 = (int)EAAllocate(0x150, "Simulator", 0, 0, 0, 0);
         if (n1)
             n1 = (int)((ConnObj2*)n1)->Init();
         if (n1 != o1) {
             if (n1)
                 ((Obj1c*)n1)->AddRef();
-            *(int*)(self + 0x1c) = n1;
+            mSel = (SubUI*)n1;
             if (o1)
                 ((Obj1c*)o1)->Release();
         }
         WinObj* fw = lay->FindWindowByID(0x7ce9360, true);
-        ((Obj1c*)n1)->Setup(fw, *(void**)(self + 0x20), 0, 0);
+        ((Obj1c*)n1)->Setup(fw, mSub, 0, 0);
         ((Obj1c*)n1)->SetMode(0, 0);
     }
     if (w)
@@ -3949,7 +3947,7 @@ void Host::FUN_00f12970()
     }
     SPUIHelpers_BeginModal(this->mLayout->FindWindowByID(0x7ece6d8, true), 0, 0);
     struct { int a; int b; int c; } s = {-1, 0x7fffffff, 0x7fffffff};
-    if (f_00eed9c0((char*)this + 0x10, &s) && s.c != 0x7fffffff) {
+    if (f_00eed9c0(&mPalette, &s) && s.c != 0x7fffffff) {
         if (s.c < 0) {
             WinObj* p = this->mLayout->FindWindowByID(0x7ce91d8, true);
             if (p) {
@@ -4136,7 +4134,7 @@ void Host::FUN_00f12eb0()
     }
     CatUI* cu = (CatUI*)this->mCatUI;
     cu->Shutdown();
-    cu->Init(cat, *(void**)((char*)this + 0x1c), *(void**)((char*)this + 0x14));
+    cu->Init(cat, mSel, mItemHost);
     cu->SetVisibility(true);
     char* base = this->mPageBase;
     int n = (*(int*)((char*)this->mCatUI + 0x8c) - *(int*)((char*)this->mCatUI + 0x88)) >> 3;
