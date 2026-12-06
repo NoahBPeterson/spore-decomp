@@ -475,7 +475,7 @@ cMessageServer* MessageServer();   // 0x0067DCC0
 struct cMessageData {
     cMessageData() : mID(0) {}
     long     mnRefCount;   // +0x4
-    uint32_t mType;        // +0x8
+    volatile uint32_t mType;        // +0x8
     uint32_t pad_c[9];
     uint32_t mID;          // +0x30
     uint32_t pad_34;
