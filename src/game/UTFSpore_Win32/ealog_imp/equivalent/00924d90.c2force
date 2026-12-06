@@ -1,0 +1,2 @@
+# 0x00924d90: c2's choices that make cl 15.00 build retail's bytes from ealog_imp.cpp (tools/c2force/c2force.py)
+scratch ?FormatRecord@LogFormatterFancy@Trace@EA@@UAEPBDABVLogRecord@23@@Z t332 eax
