@@ -98,10 +98,11 @@ struct BitSet60 {
     uint32_t mWords[2];
     bool test(uint32_t idx)
     {
-        if (idx >= 60)
-            return false;
-        uint32_t word = mWords[idx / 32];
-        return (word & (1u << (idx % 32))) != 0;
+        if (idx < 60) {
+            uint32_t word = mWords[idx / 32];
+            return (word & (1u << (idx % 32))) != 0;
+        }
+        return false;
     }
 };
 struct VerbHost {
@@ -467,40 +468,42 @@ struct RBTree {
 };
 // ---- items of slice s004e88a0 end
 
+static __forceinline uint32_t Lo(unsigned __int64 x) { return (uint32_t)x; }
+struct ListRef004e5050 {
+    PropertyList* mp;
+    void** Prepare() { if (mp) { PropertyList* t = mp; mp = 0; t->Release(); } return (void**)&mp; }
+    void* Get() { return mp; }
+    void Rel() { if (mp) mp->Release(); }
+};
+
 // @ 0x004e5050
 Key3* GetVerbIconKeyForModelType(Key3* out, int modelType)
 {
     int config = Editor_GetConfigFromModelType(modelType);
     if (config == -1) {
-        out->w[0] = 0;
+        out->w[0] = Lo(0);
         out->w[1] = 0;
         out->w[2] = 0;
-    } else {
-        AutoRef prop;
-        prop.mp = 0;
-        PropList* mgr = (PropList*)GetPropertyManager67de30();
-        void** pp = prop.Prepare();
-        mgr->GetPropertyList(config, DAT_015d9ed8, pp);
-        if (prop.mp != 0) {
-            Key3 local;
-            local.w[0] = 0;
-            local.w[1] = 0;
-            local.w[2] = 0;
-            if (GetPropertyAsKey(prop.mp, 0x4aa3989, &local)) {
-                out->w[0] = local.w[0];
-                out->w[1] = local.w[1];
-                out->w[2] = local.w[2];
-                if (prop.mp != 0)
-                    ((RefCounted*)prop.mp)->Release();
-                return out;
-            }
-        }
-        out->w[0] = 0;
-        out->w[1] = 0;
-        out->w[2] = 0;
-        if (prop.mp != 0)
-            ((RefCounted*)prop.mp)->Release();
+        return out;
     }
+    ListRef004e5050 p;
+    p.mp = 0;
+    ((PropList*)GetPropertyManager67de30())->GetPropertyList(config, DAT_015d9ed8, p.Prepare());
+    if (p.mp != 0) {
+        Key3 local;
+        local.w[0] = Lo(0);
+        local.w[1] = 0;
+        local.w[2] = 0;
+        if ((unsigned char)GetPropertyAsKey(p.Get(), 0x4aa3989, &local)) {
+            *out = local;
+            p.Rel();
+            return out;
+        }
+    }
+    out->w[0] = Lo(0);
+    out->w[1] = 0;
+    out->w[2] = 0;
+    p.Rel();
     return out;
 }
 
@@ -688,7 +691,8 @@ bool IsCreatureVerbEnabled(VerbHost* self)
 {
     if (self && self->IsAvailable() && !self->mDisabled.test(1) && !self->mDisabled.test(2))
         return true;
-    return false;
+    else
+        return false;
 }
 
 // @ 0x004e58c0
