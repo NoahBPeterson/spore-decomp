@@ -1,0 +1,20 @@
+{
+  "SP::cITextureManager": {
+    "vtable_insert_unlocated": true,
+    "vtable_insert": [
+      {
+        "before_dev_slot": 6,
+        "count": 1,
+        "evidence": "retail SP::cTextureManager vtable 0x0140fad0 ({for SP::cITextureManager}, 31 retail slots vs 29 dev slots) places 0x007a93b0 (which calls IDirect3DDevice9 slot 5 +0x14, EvictManagedResources) at slot 6 (+0x18), shifting GetTexture(EA::ResourceMan::Key, tUseFlags) (0x007acbb0) to slot 7 (+0x1c) and GetTexture(unsigned int, unsigned int, tUseFlags) (0x007a93c0) to slot 8 (+0x20); retail cThumbnailManager::InitPostProcessEffect (0x007ba350, byte-exact) calls GetTexture(uint, uint, tUseFlags) through [vtbl+0x20] and 0x007a93c0 forwards to [vtbl+0x1c]"
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "virtual void slot_6()",
+        "replace": "virtual void EvictManagedResources()",
+        "evidence": "retail SP::cTextureManager vtable 0x0140fad0 slot 6 (+0x18) = 0x007a93b0 (calls IDirect3DDevice9::EvictManagedResources at [vtbl+0x14])"
+      }
+    ],
+    "evidence": "vtable slot 6 insertion matching retail SP::cTextureManager vtable 0x0140fad0 (+0x18 = 0x007a93b0, +0x1c = GetTexture(Key, tUseFlags) 0x007acbb0, +0x20 = GetTexture(uint, uint, tUseFlags) 0x007a93c0)"
+  }
+}
