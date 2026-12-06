@@ -1,3 +1,2 @@
 008b2250  927  complete but not byte-exact: register-ABI (this=edi, eax=ctx, edx=char-ctx); packed bitmap selector decode + allocator-hook path; size 642 vs 988; equiv UNSUPPORTED 0/400 (fault read=400)
-008b2be0  469  complete but not byte-exact: register-ABI (eax=packed mode word, ebx=glyph, esi=nibble reader) not expressible in a scalar declaration; nibble/byte x-y delta reader; size 468 vs 435; equiv UNSUPPORTED (original reads eax at entry)
 008b2da0  601  complete but not byte-exact: register-ABI (edi=glyph); two-pass extra-stroke point append with tsi_ReAllocMem growth of the four arrays; size 570 vs 658; equiv UNSUPPORTED 0/400 (fault read=400)

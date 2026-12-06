@@ -17,6 +17,8 @@ extern "C" {
 int __cdecl strcmp(const char*, const char*);
 #pragma intrinsic(strcmp)
 __declspec(dllimport) int __cdecl strncmp(const char*, const char*, unsigned int);
+extern "C" unsigned int __cdecl strlen(const char*);
+#pragma intrinsic(strlen)
 
 void* tsi_AllocMem(tsiMemObject* mem, uint32 size);                 // 0x008d1260
 void* tsi_ReAllocMem(tsiMemObject* mem, void* p, uint32 size);      // 0x008d1330
@@ -32,7 +34,6 @@ int   get_using_uint16_hashClass(void*, int, void*);                // 0x008d1ac
 T1CharStrings* T1NewCharStrings(tsiMemObject* mem, int count, void* callback, T1Class* owner); // 0x008d1a00
 void  T1AddCharString(T1CharStrings* table, uint32 name, uint16 code, uint16 length); // 0x008d1c50
 uint32 tsi_PSNameToAppleCode(uint8* name, uint16* code, uint16* a, uint16* b); // 0x008b6f90
-char* GetNthNameFromEncodingVector(void*, int);                     // 0x008b7130
 
 int16 ReadInt16(void*);                                             // 0x008cc190
 int   PeekInt16(void*, void*, int);                                 // 0x008cc220
@@ -40,7 +41,6 @@ void  Seek_InputStream(void*, int);                                 // 0x008cc58
 int   Tell_InputStream(void*);                                      // 0x008cc5b0
 void  PrimeT2KInputStream(void*);                                   // 0x008cc0b0
 
-int16 tsi_ATOI(const uint8*);                                       // 0x008b6a20
 int   ATOFixed(const uint8*, int);                                  // 0x008b6a70
 int   backwardsATOI(const uint8* p);                                // 0x008b6b50
 char* tsi_T1Find(T1Class* blob, const char* needle, int start, int limit); // 0x008b6e90
@@ -284,6 +284,8 @@ static uint8 ts_readByte(TsiStream* s)
         PrimeT2KInputStream(s);
     return s->ptr[s->curpos++ - s->primeBase];
 }
+
+static int ATOI(const uint8* p);                                    // 0x008b6a20
 
 static int ATOI(const uint8* p)
 {
@@ -537,7 +539,7 @@ static int TransformData(T1Class* ctx, uint8* base, int length, int which)
 {
     ctx->f04 = base;
     ctx->base = base;
-    ctx->limit = length;
+    ctx->len = length;
     ctx->off = length;
     char* p = tsi_T1Find(ctx, "ntfile eexec", 0, length);
     if (p == 0) {
@@ -553,8 +555,7 @@ static int TransformData(T1Class* ctx, uint8* base, int length, int which)
     int skip = (int)(p - reinterpret_cast<char*>(base));
     ctx->off = skip;
     if (which == 0x14 && skip > 0) {
-        int n = DecryptData(reinterpret_cast<uint8*>(p), length - skip);
-        ctx->limit = n + skip;
+        ctx->len = DecryptData(base + skip, length - skip) + ctx->off;
     }
     return 0;
 }
@@ -1325,7 +1326,7 @@ extern "C" void BuildSubrs(T1Class* t)
     if (p == 0)
         return;
 
-    int16 n = tsi_ATOI(reinterpret_cast<const uint8*>(p));
+    int16 n = ATOI(reinterpret_cast<const uint8*>(p));
     t->numSubrs = n;
     t->subrs = static_cast<uint8**>(tsi_AllocMem(t->mem, (uint32)((int)n * 4)));
 
@@ -1374,53 +1375,64 @@ extern "C" void BuildSubrs(T1Class* t)
     } while (count < t->numSubrs);
 }
 
+static char* GetNthNameFromEncodingVector(T1Class* ctx, int n);     // 0x008b7130
+
+static char* GetNthNameFromEncodingVector(T1Class* ctx, int n)
+{
+    char* p = (char*)ctx->encoding;
+    int count = (int16)ATOI((const uint8*)p);
+    int i = 0;
+    if (count > 0) {
+        do {
+            char* q = tsi_T1Find(ctx, "dup ", (int)(p - (char*)ctx->base), ctx->limit);
+            if (q == 0)
+                return 0;
+            while (*q != '/')
+                ++q;
+            ++q;
+            if (i == n)
+                return q;
+            p = q;
+            ++i;
+        } while (i < count);
+    }
+    return 0;
+}
+
 // @ 0x008b8e20
-extern "C" int T1stringsAreEqual(T1Class* t, const char* name, int16 code)
+extern "C" int T1stringsAreEqual(T1Class* t, const char* name, int code)
 {
     uint8 len = 0;
     if ((uint16)code == 0xfffe)
         return 0;
 
-    const char* candidate = 0;
-    uint8 first = *t->encoding;
-    if (first >= '0' && first <= '9') {
-        if ((int)(uint16)code < (int)tsi_ATOI(t->encoding)) {
-            candidate = GetNthNameFromEncodingVector(t, (uint16)code);
+    const uint8* candidate = 0;
+    if (*t->encoding >= '0' && *t->encoding <= '9') {
+        if ((int)(uint16)code < (int)(int16)ATOI(t->encoding)) {
+            candidate = (const uint8*)GetNthNameFromEncodingVector(t, (uint16)code);
             if (candidate != 0) {
+                len = 0;
                 if (candidate[0] >= 0x21) {
-                    len = 0;
                     do {
                         ++len;
-                    } while ((uint8)candidate[len] >= 0x21);
+                    } while (candidate[len] >= 0x21);
                 }
-                int nl = 0;
-                while (name[nl] != 0)
-                    ++nl;
-                return (nl == (int)len && strncmp(name, candidate, len) == 0) ? 1 : 0;
             }
         }
     } else if ((uint16)code < 0x120) {
-        candidate = g_t1NameTable[code].name;
+        candidate = (const uint8*)g_t1NameTable[(uint16)code].name;
         if (candidate != 0) {
-            const char* q = candidate + 1;
-            const char* r = candidate;
-            do {
-                ++r;
-            } while (*r != 0);
-            len = (uint8)(r - q);
-            int nl = 0;
-            while (name[nl] != 0)
-                ++nl;
-            return (nl == (int)len && strncmp(name, candidate, len) == 0) ? 1 : 0;
+            len = (uint8)strlen((const char*)candidate);
         }
     }
 
-    if (t->hashClass->table != 0) {
-        int out;
+    if (candidate == 0 && t->hashClass->table != 0) {
+        int out = 0;
         return get_using_uint16_hashClass(t->hashClass, code, &out);
     }
 
-    return 0;
+    int nl = (int)strlen(name);
+    return (nl == (int)len && strncmp(name, (const char*)candidate, len) == 0) ? 1 : 0;
 }
 
 // @ 0x008b8f30
@@ -1778,6 +1790,61 @@ kernSubTable* New_T1kernSubTable(T1Class* t, tsiMemObject* mem, uint8* p, int le
     table->data = New_T1kernSubTable0Data(t, mem, p, length);
     result->tables[0] = table;
     return result;
+}
+
+struct T1Stream {
+    uint8*  ptr;
+    int   (*fn)(int, uint8*, int, int);
+    int     arg;
+    uint8   byte;
+    char    pad00d[0x238 - 0x00d];
+    uint8   flag;
+};
+void* GetEntireStreamIntoMemory(void*);                             // 0x008cc2c0
+void  BuildMetricsEtc(T1Class*);                                    // 0x008b8890
+
+// @ 0x008b9e10
+extern "C" T1Class* tsi_NewT1Class(tsiMemObject* mem, T1Stream* stream, int size)
+{
+    T1Class* t = (T1Class*)tsi_AllocMem(mem, 0x224);
+    t->mem = mem;
+    t->glyph = 0;
+    t->base = 0;
+    t->len = 0;
+
+    uint8* buf = (uint8*)GetEntireStreamIntoMemory(stream);
+    if (stream->flag == 0) {
+        if (TransformData(t, buf, size, 0x14) != 0) {
+            tsi_DeAllocMem(mem, t);
+            return 0;
+        }
+        if (stream->ptr == 0 ? stream->fn != 0 : stream->fn == 0)
+            stream->flag = 1;
+    } else {
+        t->f04 = buf;
+        t->base = buf;
+        t->len = size;
+        t->off = (int)(tsi_T1Find(t, "ntfile eexec", 0, size) - (char*)buf);
+    }
+
+    t->glyphMap = 0;
+    t->adobeCodes = 0;
+    t->charStringOffsets = 0;
+    t->subrs = 0;
+    t->limit = t->len;
+    t->off = 0;
+
+    ParseT1CharStrings(t);
+    BuildSubrs(t);
+
+    int16 lenIV = 4;
+    char* p = tsi_T1Find(t, "/lenIV ", 0, t->limit);
+    if (p != 0)
+        lenIV = ATOI((const uint8*)p);
+    t->charBase = lenIV;
+
+    BuildMetricsEtc(t);
+    return t;
 }
 
 // @ 0x008b9f20

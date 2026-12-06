@@ -242,6 +242,7 @@ struct PFROutline {
     tsiMemObject* mem;           // +0x000
     uint8         reserved_04[0xf8];
     GlyphClass*   glyph;         // +0x0fc
+    uint8         reserved_100[4];
     int16         mwCurStrokeX;  // +0x104
     int16         mwCurStrokeY;  // +0x106
     int16         mwPrevStrokeX; // +0x108
@@ -279,9 +280,9 @@ struct PFROutline {
     int16         reserved_34a;
     int16         numChars;      // +0x34c
     int16         cntEdges;      // +0x34e
-    int16         capY;          // +0x350
-    int16         capX;          // +0x352
-    int16         cntEdgeXSet;   // +0x354
+    int16         cntEdges1;     // +0x350 (second edge set's count)
+    int16         capEdges;      // +0x352
+    int16         capEdges1;     // +0x354
     int16         reserved_356;
     int16*        edgeXAll;      // +0x358
     int16*        edgeXPts;      // +0x35c
@@ -393,16 +394,17 @@ extern "C" void   TransformPointRaw(int a, int b, void* out);                   
 extern "C" int    BSearchCTbl(PFRClass* pfr, int16 key, int16* out);                     // 0x008b1c70
 extern "C" int16  AddPointRange(PFRClass* pfr, int16 a, int16 b, int16 e, int16 f);      // 0x008b20b0
 extern "C" void   ReadPFRPointSet(PFRClass* pfr, uint8 flags, uint8** cur, T2KPointSet* pts); // 0x008b0920
-extern "C" void   ReadGpsSegment(T2KPointSet* pts, PFRState* st, int16* out, int* type); // 0x008b3680
+static void ReadGpsSegment(T2KPointSet* pts, PFRState* st, int16* out, int16* type);     // 0x008b3680
 extern "C" char   DecodeBitmapRuns(tsiRunCtx_t* run);                                    // 0x008b1ed0
 extern "C" int    tsi_PFRGetGlyphByIndex(PFRClass* o, uint16 idx, int16* outW, uint16* outH, int reserved); // 0x008b4cc0
 
 static int16 g_foundKey = 0;
 
 uint16 cNibbleReader_ReadPacked(NibSrcTC* reader);                                       // 0x008b2b30
-static int FindCoordIndex(T2KPointSet* pts, int dirHint, int16 useY);                     // 0x008b10a0
+static int FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY);                     // 0x008b10a0
 void   PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCharCtx_t* charCtx, char raw, int scaleMode); // 0x008b2250
 void   PFR_ExtractStrokes(PFRClass* font, uint8** cursor, void* target);                 // 0x008b2630
+static void cNibbleReader_ReadXY(uint16 mode, PFROutline* outline, NibSrcTC* reader, int16* out); // 0x008b2be0
 extern "C" void ProcessExtraStrokes(PFROutline* outline, uint8* runs);                   // 0x008b2da0
 extern "C" void ProcessExtraEdgesHints(PFROutline* outline, uint8* data);                // 0x008b3040
 extern "C" void ProcessExtraHints(void* self, PFROutline* outline, uint8** cursor);      // 0x008b3390
@@ -475,12 +477,13 @@ int8 __fastcall ReadNibbleLo(int dummy, NibSrcTC* s)
 }
 
 // @ 0x008b10a0
-static int FindCoordIndex(T2KPointSet* pts, int dirHint, int16 useY)
+static int FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY)
 {
     int16* arr;
     int    count;
     int    ref;
     int    acc;
+    int dir = (int16)dirHint;
     if (useY == 0) {
         arr   = pts->xs;
         count = pts->nx;
@@ -493,7 +496,6 @@ static int FindCoordIndex(T2KPointSet* pts, int dirHint, int16 useY)
         acc   = pts->curY;
     }
 
-    int dir = (int16)dirHint;
     if (dir == 0) {
         if ((int16)acc > (int16)ref)
             dir = 1;
@@ -788,53 +790,65 @@ uint16_t cNibbleReader::ReadPacked()
 }
 
 // @ 0x008b2be0
-void cNibbleReader_ReadXY(uint16 mode, PFROutline* outline, NibSrcTC* reader, int16* out)
+static void cNibbleReader_ReadXY(uint16 mode, PFROutline* outline, NibSrcTC* reader, int16* out)
 {
-    uint32 xMode = mode & 3;
-    if (xMode == 1) {
+    switch (mode & 3) {
+    case 1: {
         uint16 v = reader->ReadHi();
         out[0] = (int16)(v + outline->mwCurStrokeX - 8);
-    } else if (xMode == 2) {
-        int16 c;
+        break;
+    }
+    case 2: {
+        uint8 b;
         if (reader->half == 0) {
-            c = (int8)*reader->cur++;
+            b = *reader->cur++;
         } else {
             uint8* q = reader->cur;
-            c = (int8)*q++;
+            uint8 hi = (uint8)(*q++ << 4);
             reader->cur = q;
-            c = (int16)((*q >> 4) + c * 0x10);
+            b = (uint8)(hi + (*q >> 4));
         }
-        if ((uint16)(c + 8) >= 0x10)
-            out[0] = (int16)(outline->mwCurStrokeX + c);
+        uint16 c = (uint16)(int16)(int8)b;
+        if ((uint16)(c + 8) <= 0xf)
+            out[0] = (int16)FindCoordIndex(reinterpret_cast<T2KPointSet*>(outline), (int16)c >= 0 ? (int16)c + 1 : (int16)c, 0);
         else
-            out[0] = (int16)FindCoordIndex(reinterpret_cast<T2KPointSet*>(outline), 0, 0);
-    } else if (xMode == 3) {
-        out[0] = (int16)(cNibbleReader_ReadPacked(reader) + outline->mwCurStrokeX);
+            out[0] = (int16)(outline->mwCurStrokeX + c);
+        break;
+    }
+    case 3:
+        out[0] = (int16)(reinterpret_cast<cNibbleReader*>(reader)->ReadPacked() + outline->mwCurStrokeX);
+        break;
     }
 
     outline->mwPrevStrokeX = outline->mwCurStrokeX;
     outline->mwCurStrokeX  = out[0];
 
-    uint32 yMode = (mode >> 2) & 3;
-    if (yMode == 1) {
+    switch ((mode >> 2) & 3) {
+    case 1: {
         uint16 v = reader->ReadHi();
         out[1] = (int16)(v + outline->mwCurStrokeY - 8);
-    } else if (yMode == 2) {
-        int16 c;
+        break;
+    }
+    case 2: {
+        uint8 b;
         if (reader->half == 0) {
-            c = (int8)*reader->cur++;
+            b = *reader->cur++;
         } else {
             uint8* q = reader->cur;
-            c = (int8)*q++;
+            uint8 hi = (uint8)(*q++ << 4);
             reader->cur = q;
-            c = (int16)((*q >> 4) + c * 0x10);
+            b = (uint8)(hi + (*q >> 4));
         }
-        if ((uint16)(c + 8) >= 0x10)
-            out[1] = (int16)(outline->mwCurStrokeY + c);
+        uint16 c = (uint16)(int16)(int8)b;
+        if ((uint16)(c + 8) <= 0xf)
+            out[1] = (int16)FindCoordIndex(reinterpret_cast<T2KPointSet*>(outline), (int16)c >= 0 ? (int16)c + 1 : (int16)c, 1);
         else
-            out[1] = (int16)FindCoordIndex(reinterpret_cast<T2KPointSet*>(outline), 1, 1);
-    } else if (yMode == 3) {
-        out[1] = (int16)(cNibbleReader_ReadPacked(reader) + outline->mwCurStrokeY);
+            out[1] = (int16)(outline->mwCurStrokeY + c);
+        break;
+    }
+    case 3:
+        out[1] = (int16)(reinterpret_cast<cNibbleReader*>(reader)->ReadPacked() + outline->mwCurStrokeY);
+        break;
     }
 
     outline->mwPrevStrokeY = outline->mwCurStrokeY;
@@ -937,9 +951,9 @@ extern "C" void ProcessExtraEdgesHints(PFROutline* outline, uint8* data)
         int tag = 0;
 
         if (second) {
-            if (outline->capX <= outline->cntEdges + count) {
-                int16 cap = outline->capX + 0x14;
-                outline->capX = cap;
+            if (outline->capEdges1 <= outline->cntEdges1 + count) {
+                int16 cap = outline->capEdges1 + 0x14;
+                outline->capEdges1 = cap;
                 xPts = static_cast<int16*>(tsi_ReAllocMem(outline->mem, xPts, cap * 2));
                 xExt = static_cast<int16*>(tsi_ReAllocMem(outline->mem, xExt, cap * 2));
                 yPts = static_cast<int16*>(tsi_ReAllocMem(outline->mem, yPts, cap * 2));
@@ -950,9 +964,9 @@ extern "C" void ProcessExtraEdgesHints(PFROutline* outline, uint8* data)
                 dYSet = (int)(yExt - xExt);
             }
         } else {
-            if (outline->capY <= outline->cntEdges + count) {
-                int16 cap = outline->capY + 0x14;
-                outline->capY = cap;
+            if (outline->capEdges <= outline->cntEdges + count) {
+                int16 cap = outline->capEdges + 0x14;
+                outline->capEdges = cap;
                 xAll = static_cast<int16*>(tsi_ReAllocMem(outline->mem, xAll, cap * 2));
                 yAll = static_cast<int16*>(tsi_ReAllocMem(outline->mem, yAll, cap * 2));
                 xSet = static_cast<int16*>(tsi_ReAllocMem(outline->mem, xSet, cap * 2));
@@ -1004,8 +1018,8 @@ extern "C" void ProcessExtraEdgesHints(PFROutline* outline, uint8* data)
 
         if (second)
             break;
+        base   = outline->cntEdges1;
         outline->cntEdges += (int16)count;
-        base   = outline->cntEdges;
         second = 1;
         pt     = xExt + base;
         dAll   = (int)(xPts - xExt);
@@ -1013,7 +1027,7 @@ extern "C" void ProcessExtraEdgesHints(PFROutline* outline, uint8* data)
         dYSet  = (int)(yExt - xExt);
     }
     (void)last;
-    outline->cntEdges += (int16)count;
+    outline->cntEdges1 += (int16)count;
 }
 
 // @ 0x008b3390
@@ -1142,6 +1156,150 @@ extern "C" uint PFR_GetSbits(T2KSbitsCtx* ctx, uint key, char noLoad, uint8 flag
         ctx->hasVertMetrics = 0;
     }
     return result;
+}
+
+extern const uint16 g_gpsTblC[16]; // 0x0143270c
+extern const uint16 g_gpsTblA[16]; // 0x0143272c
+extern const uint16 g_gpsTblB[16]; // 0x0143274c
+extern const uint16 g_gpsTblD[8];  // 0x0143276c
+extern const uint16 g_gpsTblE[4];  // 0x0143277c
+
+// @ 0x008b3680
+static void ReadGpsSegment(T2KPointSet* pts, PFRState* st, int16* out, int16* type)
+{
+    NibSrcTC* rd = reinterpret_cast<NibSrcTC*>(st);
+    PFROutline* ol = reinterpret_cast<PFROutline*>(pts);
+    uint8 cmd;
+    uint16 tmp = 0;
+    int kind = 0;
+
+    out[0] = pts->curX;
+    out[1] = pts->curY;
+    if (*type >= 0) {
+        if (st->flag == 0) {
+            st->flag = 1;
+            cmd = *st->cur >> 4;
+        } else {
+            st->flag = 0;
+            uint8* c = st->cur;
+            cmd = *c & 0xf;
+            st->cur = c + 1;
+        }
+    } else {
+        cmd = 6;
+    }
+
+    switch (cmd) {
+    case 0: {
+        *type = 1;
+        uint16 v = rd->ReadHi();
+        int16 hint = (v & 4) ? (int16)((v & 7) - 8) : (int16)((v & 7) + 1);
+        if (v & 8)
+            out[1] = (int16)FindCoordIndex(pts, hint, 1);
+        else
+            out[0] = (int16)FindCoordIndex(pts, hint, 0);
+        break;
+    }
+    case 1:
+        *type = 1;
+        out[0] = (int16)((int8)ReadNibbleLo(0, rd) + pts->curX);
+        break;
+    case 2:
+        *type = 1;
+        out[1] = (int16)((int8)ReadNibbleLo(0, rd) + pts->curY);
+        break;
+    case 3:
+        *type = 1;
+        out[0] = (int16)(reinterpret_cast<cNibbleReader*>(rd)->ReadPacked() + pts->curX);
+        break;
+    case 4:
+        *type = 1;
+        out[1] = (int16)(reinterpret_cast<cNibbleReader*>(rd)->ReadPacked() + pts->curY);
+        break;
+    case 5:
+        *type = 1;
+        cNibbleReader_ReadXY((uint16)(uint8)rd->ReadHi(), ol, rd, out);
+        return;
+    case 6:
+        *type = 0;
+        cNibbleReader_ReadXY((uint16)(uint8)rd->ReadHi(), ol, rd, out);
+        return;
+    case 7: tmp = 0x8a2; kind = 1; break;
+    case 8: tmp = 0x2a8; kind = 2; break;
+    case 9: tmp = g_gpsTblA[rd->ReadHi()]; kind = 1; break;
+    case 10: tmp = g_gpsTblB[rd->ReadHi()]; kind = 2; break;
+    case 11: {
+        uint16 b = (uint8)ReadNibbleLo(0, rd);
+        tmp = (uint16)((b & 3) + ((b & 0x3c) << 2) + ((b & 0xc0) << 4));
+        kind = 1;
+        break;
+    }
+    case 12: {
+        uint16 b = (uint8)ReadNibbleLo(0, rd);
+        tmp = (uint16)(b + b);
+        tmp = (uint16)(tmp + tmp);
+        kind = 2;
+        break;
+    }
+    case 13: tmp = g_gpsTblC[rd->ReadHi()]; kind = 3; break;
+    case 14: {
+        uint16 b = (uint8)ReadNibbleLo(0, rd);
+        uint16 d = g_gpsTblD[(b >> 5) & 7];
+        d = (uint16)(d << 4);
+        d = (uint16)(d + g_gpsTblE[(b >> 3) & 3]);
+        d = (uint16)(d << 4);
+        d = (uint16)(d + g_gpsTblD[b & 7]);
+        tmp = d;
+        kind = 3;
+        break;
+    }
+    case 15: {
+        uint16 hi = (uint8)rd->ReadHi();
+        uint16 lo = (uint8)ReadNibbleLo(0, rd);
+        tmp = (uint16)(lo + (hi << 8));
+        kind = 3;
+        break;
+    }
+    default:
+        return;
+    }
+
+    if (kind == 0) {
+        pts->out1 = pts->curX;
+        pts->out0 = pts->curY;
+        pts->curX = out[0];
+        pts->curY = out[1];
+        return;
+    }
+
+    *type = 2;
+    if (kind == 1) {
+        cNibbleReader_ReadXY(tmp, ol, rd, out);
+        out[2] = (int16)FindCoordIndex(pts, 0, 0);
+        out[3] = out[1];
+        cNibbleReader_ReadXY((uint16)(tmp >> 4), ol, rd, out + 2);
+        out[4] = out[2];
+        out[5] = (int16)FindCoordIndex(pts, 0, 1);
+        cNibbleReader_ReadXY((uint16)(tmp >> 8), ol, rd, out + 4);
+    } else if (kind == 2) {
+        cNibbleReader_ReadXY(tmp, ol, rd, out);
+        out[2] = out[0];
+        out[3] = (int16)FindCoordIndex(pts, 0, 1);
+        cNibbleReader_ReadXY((uint16)(tmp >> 4), ol, rd, out + 2);
+        out[4] = (int16)FindCoordIndex(pts, 0, 0);
+        out[5] = out[3];
+        cNibbleReader_ReadXY((uint16)(tmp >> 8), ol, rd, out + 4);
+    } else {
+        out[0] = (int16)(out[0] + (uint16)(pts->curX - pts->out1));
+        out[1] = (int16)(out[1] + (uint16)(pts->curY - pts->out0));
+        cNibbleReader_ReadXY(tmp, ol, rd, out);
+        out[2] = out[0];
+        out[3] = out[1];
+        cNibbleReader_ReadXY((uint16)(tmp >> 4), ol, rd, out + 2);
+        out[4] = out[2];
+        out[5] = out[3];
+        cNibbleReader_ReadXY((uint16)(tmp >> 8), ol, rd, out + 4);
+    }
 }
 
 // @ 0x008b3ae0
@@ -1350,7 +1508,7 @@ extern "C" void PFRBuildChar(PFRClass* pfr, uint8* data, int offsetHint, uint16 
     pts.out0 = 0; pts.out1 = 0; pts.curX = 0; pts.curY = 0;
     st.cur = cur;
     st.flag = 0;
-    int type = -1;
+    int16 type = -1;
     pfr->contourOpen = 0;
     while (st.cur < end || (st.cur == end && st.flag == 0)) {
         ReadGpsSegment(&pts, &st, pt, &type);
