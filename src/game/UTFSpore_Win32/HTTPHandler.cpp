@@ -624,7 +624,7 @@ HttpHandler::HttpHandler()
 {
     m1cc = 0;
     mb1d0 = 0;
-    mf1d4 = kDefLMRatio;
+    mf1d4 = 0.2f;     // kDefLMRatio's value; the literal lets cl hoist the load as retail does
     cache = 0;
     auth = 0;
     m1e0 = 0;
