@@ -39,6 +39,8 @@ extern "C" char g_157a1f8[];
 #include "SP/cInteractionTarget.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cTurret.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSPTimer;
 using SP::cGonzagoTimer;
 
@@ -963,11 +965,6 @@ extern "C" void  __fastcall WStringConstruct(void* self, const void* src);      
 extern "C" void* __cdecl operator_delete(void* p);                                   // 0x00f47380
 extern "C" char  __fastcall TypedValueToStringShort(void* self, int a, int b, const wchar_t* t);  // 0x00675990
 struct Vector3_s00bd_2840 { float x, y, z; };                       // plain copies go through integer registers
-struct Quaternion {
-    float x, y, z, w;
-    Quaternion() {}
-    Quaternion(const Quaternion& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
-};
 struct cSPTransform_s00bd_2840 {
     uint16_t mFlags;
     uint16_t mModificationCount;

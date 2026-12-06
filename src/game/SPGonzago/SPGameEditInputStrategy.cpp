@@ -32,6 +32,9 @@ extern "C" char g_1667bae[];
 #include <intrin.h>
 #include "EA/DateTime/DateTime.h"
 #include "EA/ResourceMan/KeyFilter.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using EA::ArgScript::cArgumentSpec;
 using EA::ArgScript::cArguments;
 
@@ -484,8 +487,6 @@ extern uint32_t FNV1_String16(const wchar_t* text, uint32_t seed, int mode);  //
 extern uint32_t FUN_00d15b30(uint32_t markerType);            // 0x00d15b30 GetGameplayMarkerClassId
 extern char     FUN_00d16620(uint32_t markerType, int* out);  // 0x00d16620 GetGameplayMarkerTypes
 #pragma pack(push, 4)
-struct Vector3    { float x, y, z; };
-struct Quaternion { float x, y, z, w; };
 class cUiObject {
 public:
     virtual void v00();                                       // 0x00

@@ -37,6 +37,8 @@ extern void* GetUFOSimulator();                                      // 0x00ffbe
 extern float g_defPoint[3];                                          // 0x0168cb6c, 0x0168cb70, 0x0168cb74
 #include <math.h>
 #include <stddef.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00bfbbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3 { float x, y, z; };
@@ -199,7 +201,6 @@ struct Combatant {
     void  TakeHit(float amount, void* pos, int type, void* flags, void* source); // 0x00BFCDD0
     void  PartialRepair(float amount);                          // 0x00BFD1A0
 };
-struct Vector3 { float x, y, z; };                              // 0x0c
 struct Matrix3 { float m[9]; };                                 // 0x24 (column-major rows)
 struct Placement {
     unsigned short flags;                                       // +0x00

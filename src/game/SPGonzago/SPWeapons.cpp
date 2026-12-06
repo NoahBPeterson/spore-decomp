@@ -57,6 +57,8 @@ extern char g_157e888;   // [0x0157e888]
 #include "SP/cSPGameDataUFO.h"
 #include "SP/cAttachment.h"
 #include "SP/cTribe.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cDataSerializationInfo;
 using SP::cCity;
 
@@ -189,7 +191,6 @@ extern float g_1em5;                          // 0x01475160
 extern float g_1em3;                          // 0x013f9428
 typedef unsigned int   uint;
 struct Vector3 { float x, y, z; };
-struct Quaternion { float x, y, z, w; };
 struct RefCounted {
 virtual void r00();
 virtual void r04();

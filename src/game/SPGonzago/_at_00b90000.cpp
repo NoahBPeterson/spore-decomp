@@ -34,6 +34,8 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include "SP/cSpatialObject.h"
 #include "SP/cCity.h"
 #include "SP/cSpeciesProfile.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::Random::RandomLinearCongruential;
 
 // ---- items of slice s00b8f230 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -322,7 +324,6 @@ void* __cdecl SP_CreateTribe(void*, int, int, int, int, int);   // 0xc93160
 void  __cdecl operator_delete_(void*);                   // 0xf47380
 float* __cdecl Matrix3FromQuaternion(void* dest, const void* quat);      // 0x59c190
 char   __cdecl FUN_00b90cb0(float* pos, float r);                        // 0xb90cb0
-struct Matrix33 { float m[9]; };
 struct cSPTransformOps {
   char raw[0x40];
   void* Assign(const void* src);                         // 0x537dc0

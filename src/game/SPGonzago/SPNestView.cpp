@@ -9,6 +9,8 @@
 #include "SP/cModelInstance.h"
 #include <math.h>
 #include <string.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSpatialObject;
 using SP::cAnimatingCreature;
 
@@ -105,12 +107,6 @@ void* GetToolOwner();
 // ---- items of slice s00e8e0d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(unsigned int, void* p) throw() { return p; }
 void* __cdecl operator_new(unsigned size, const char* file, int a, int b, int c, int d);  // 0xf473a0
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
-    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
-};
 void __cdecl Matrix3FromQuaternion(float* pBasis, const void* pQuaternion);   // 0x?
 struct cSPTransform_s00e8_e0d0;
 struct IRefCounted {

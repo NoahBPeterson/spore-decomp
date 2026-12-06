@@ -48,6 +48,8 @@ extern "C" char g_1695460[];
 #include "SP/cGonzagoTimer.h"
 #include "SP/cInteractionTarget.h"
 #include "SP/cSPTimer.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cTribePlanner;
 using SP::cPropertyManager;
 using SP::cReservationGrid;
@@ -1209,9 +1211,6 @@ struct Vector3 {
 inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 inline Vector3 operator*(const Vector3& a, float s) { return Vector3(a.x * s, a.y * s, a.z * s); }
 inline Vector3 operator-(const Vector3& a) { return Vector3(-a.x, -a.y, -a.z); }
-struct Quaternion {
-    float x, y, z, w;
-};
 __forceinline Quaternion MulConj(const Quaternion& a, const Quaternion& b)
 {
     Quaternion r;

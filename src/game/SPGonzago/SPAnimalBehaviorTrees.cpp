@@ -49,6 +49,8 @@ using SP::cPropertyList;
 #include "EA/COM/IRefCount.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Resource.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
 using SP::cString;
 using EA::Random::RandomLinearCongruential;
@@ -305,11 +307,6 @@ void* __cdecl GetAnimalFromStimulus(void* pStimulus);           // 0x00d99980
 void* __cdecl WatchMemoryBlock(void* pStimulus);                // 0x00d999d0
 class cPosseSimulator;
 cPosseSimulator* __cdecl FUN_00d539d0();                       // 0x00d539d0 (cPosseSimulator::Instance)
-struct Vector3 {
-    float x;                    // +0x00
-    float y;                    // +0x04
-    float z;                    // +0x08
-};
 class cSPCreatureBase;
 class cNearNoun;
 class cRandomLinearCongruential {

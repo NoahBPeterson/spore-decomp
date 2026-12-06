@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include <math.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00e972b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cIVisualEffect;
@@ -215,7 +217,6 @@ typedef void  (__thiscall *PF_this_i)(void*, int);
 
 // ---- items of slice s00e97bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float gXformDefaultTranslation[3];                             // 0x016c6344
-struct Vector3 { float x, y, z; };
 struct Matrix33
 {
     float m[9];

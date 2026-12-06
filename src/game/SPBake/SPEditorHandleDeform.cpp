@@ -12,6 +12,8 @@
 #include "SP/cSPEditorHandleDeform.h"
 #include "SP/cSPEditorTrianglePinningInfo.h"
 #include "cSPTransform.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cMWModel;
 
 // Retail key offsets and property IDs from LoadTuningValues (0x005dbd20).
@@ -251,7 +253,6 @@ struct RingHandle {
 // ---- items of slice s00480320 end
 
 // ---- items of slice s00481f00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3 { float x, y, z; };
 Vector3* VSub(Vector3* out, const Vector3* a, const Vector3* b);   // @ 0x0041db10
 Vector3* VNorm(Vector3* out, const Vector3* a);                    // @ 0x00436ce0
 Vector3* VMul(Vector3* out, const Vector3* a, const Vector3* b);   // @ 0x0041daf0

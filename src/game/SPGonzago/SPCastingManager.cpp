@@ -41,6 +41,8 @@ using SP::cPropertyList;
 #include "SP/cSPEditorHandle.h"
 using SP::cSPEditorHandle;
 #include "eastl/allocator.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using eastl::sp_vector_allocator;
 
 // ---- items of slice s0040ccb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -394,7 +396,6 @@ void vector_s0047_2b80<T,A>::resize(uint32_t n)
         erase(mpBegin + n, mpEnd);
 }
 struct Matrix33 { float m[12]; };
-struct Quaternion { float x, y, z, w; };
 // ---- items of slice s00472b80 end
 
 // ---- items of slice s004c0410 begin (TODO(rewrite): local stubs, replace by canonical classes)

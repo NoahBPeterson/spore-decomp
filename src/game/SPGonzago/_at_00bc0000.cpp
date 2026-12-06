@@ -58,6 +58,9 @@ extern "C" void* FUN_00b3d350();   // 0x00b3d350 SP::PlanetModel
 #include "SP/cVehicle.h"
 using SP::cSPGameDataUFO;
 #include "EA/COM/IRefCount.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
 using EA::Variant;
 #pragma pack(push, 4)
@@ -625,8 +628,6 @@ struct Big {
 void** __cdecl VectorErasePtr(void** first, void** last, void** end);          // 0x0042f530
 void** __cdecl VectorCopyPtr(void** first, void** last, void** dst);           // 0x006782c0
 void* __cdecl GetAudioSystem();                                            // 0x00a206f0
-struct Vector2 { float x, y; };
-struct Vector3 { float x, y, z; };
 struct Quad16 { uint32_t a, b, c, d; };
 template <typename T, int N>
 struct fixed_vector {

@@ -19,6 +19,8 @@ extern const float kSinHalfF;      // 0x01584190
 extern const float kRotConstF;     // 0x01471064
 #include <math.h>
 #include <string.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00d71f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char byte;
@@ -220,9 +222,6 @@ typedef unsigned short u16;
 // ---------------------------------------------------------------------------
 // shared math types
 // ---------------------------------------------------------------------------
-struct Vector3 {
-    float x, y, z;
-};
 
 extern Vector3 g_v0169ee40;          // 0x0169ee40, unit Z
 extern float   g_f01582e30;          // 0x01582e30

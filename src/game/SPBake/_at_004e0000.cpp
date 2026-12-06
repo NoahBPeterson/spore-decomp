@@ -6,6 +6,8 @@
 #include "SP/cSPEditorVerbIconData.h"
 #include <math.h>
 #include "SP/cSpeciesProfile.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s004e5d00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int size, const char* pName, int flags = 0, unsigned debugFlags = 0, const char* pFile = 0, int line = 0); // 0xf473a0
@@ -292,7 +294,6 @@ struct NodeAlloc {
     char pad[0x18];
     Key5* Allocate(const Key5* rp); // @ 0x004e8d30
 };
-struct Vector3 { float x, y, z; };
 struct Matrix33 {
     float m[9];
     void Assign(const void* src); // 0x0041cb40

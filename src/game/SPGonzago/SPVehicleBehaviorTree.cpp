@@ -56,6 +56,8 @@ extern void* SP_PlanetModel();                   // 0xb3d350
 #include "SP/cMovingFormation.h"
 #include <float.h>
 #include <string.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cCombatant;
 #pragma pack(push,1)
 #pragma pack(pop)
@@ -1458,9 +1460,6 @@ struct Vector3_s00dc_a100 {
     float x, y, z;
     Vector3_s00dc_a100() {}
     Vector3_s00dc_a100(const Vector3_s00dc_a100& v) : x(v.x), y(v.y), z(v.z) {}
-};
-struct Vector4 {
-    float x, y, z, w;
 };
 struct cSpatialObject_s00dc_a100 {
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a)

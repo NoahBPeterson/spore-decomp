@@ -13,6 +13,8 @@ extern "C" char g_16c45b4[];
 #include "SP/cSpatialObject.h"
 using SP::cSpatialObject;
 #include "SP/cAnimatingCreature.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cAnimatingCreature;
 
 // unnamed retail callees and globals (address in the comment)
@@ -49,9 +51,6 @@ extern cWindow* __cdecl WindowManager();                 // 0x0067caa0
 // ---- items of slice s00e84850 end
 
 // ---- items of slice s00e855e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3 {
-    float x, y, z;
-};
 void __cdecl ComputeCenterOfMass(int n, const Vector3* positions, const float* masses,
                                  Vector3* center);
 void* __cdecl FUN_011e073e(void* dst, int value, unsigned size);

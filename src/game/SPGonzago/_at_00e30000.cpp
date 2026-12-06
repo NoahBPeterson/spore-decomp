@@ -26,6 +26,8 @@ extern "C" char g_13f6b3c[];
 #include "SP/cSPAssetData.h"
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cSPUIAssetView;
 
 // unnamed retail callees and globals (address in the comment)
@@ -847,12 +849,6 @@ void ReloadAssetSwatch(void* pContext, cSPUILayout_s00e3_4290* pLayout);  // 0x0
 
 // ---- items of slice s00e36150 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t* gspUIElementBase;                // 0x01440aec
-struct Vector4 {
-    float x;
-    float y;
-    float z;
-    float w;
-};
 struct RectF {
     float x0;
     float y0;

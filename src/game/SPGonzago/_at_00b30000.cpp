@@ -16,6 +16,9 @@
 using SP::cSPEditorPhysicsWorld;
 using EA::ArgScript::cCommandBase;
 #include "EA/UTFWinTools/ISerAutoUpdate.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef EA::UTFWinTools::ISerAutoUpdate::IListener IListener;
 
 // ---- items of slice s00b35300 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -852,8 +855,6 @@ extern float    DAT_01461150;   // FLT_MAX
 extern float    DAT_01461154;   // 1.5258789e-05f
 extern float    DAT_013f51ac;   // -FLT_MAX
 extern float    DAT_01485720;   // 1.0f
-struct Vector3 { float x, y, z; };
-struct Quaternion { float x, y, z, w; };
 struct Matrix33
 {
     float m[9];

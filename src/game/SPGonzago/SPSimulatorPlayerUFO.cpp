@@ -24,6 +24,8 @@
 #include <string.h>
 #include "SP/cViewer.h"
 #include "SP/cSPSpaceEconomyTuning.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSPTimer;
 
 // unnamed retail callees and globals (address in the comment)
@@ -517,7 +519,6 @@ struct Vector3 {
     Vector3() {}
     Vector3(const Vector3& o) { x = o.x; y = o.y; z = o.z; }
 };
-struct Quaternion { f32 x, y, z, w; };
 struct Matrix3 { f32 m[9]; };
 struct ResourceKey { u32 a, b, c; };
 struct Transform {

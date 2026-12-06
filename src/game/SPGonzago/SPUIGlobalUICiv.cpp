@@ -17,6 +17,8 @@ extern "C" char g_147f2c8[];
 #include "EA/Random/RandomLinearCongruential.h"
 #include "cSPUILayout.h"
 #include "SP/cSPUINewProgressBar.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGonzagoSubsystem;
 
 // ---- items of slice s00ba9810 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -287,11 +289,6 @@ public:
     IRefCounted* mpIdleState;   // +0x08
 };
 extern cSPBackgroundSimManager* gspBackgroundSimManager;    // 0x016dda8c
-struct Vector3 {
-    float x;
-    float y;
-    float z;
-};
 class WString {
 public:
     void Assign(const wchar_t* pFirst, const wchar_t* pLast);   // 0x00423650

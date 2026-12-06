@@ -45,6 +45,8 @@ using SP::cVarListSerializer;
 #include "EA/Messaging/IHandler.h"
 using EA::Messaging::IHandler;
 #include "rw/math/vpu/Quaternion.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
 // ---- items of slice s00c368c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -473,11 +475,6 @@ extern float gF_13ec5b4;
 typedef unsigned int   U32;
 typedef unsigned char  U8;
 typedef unsigned short U16;
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-};
 struct ListNodeBase {
     ListNodeBase* mpNext;   // +0
     ListNodeBase* mpPrev;   // +4

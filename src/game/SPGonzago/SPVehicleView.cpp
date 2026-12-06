@@ -26,6 +26,8 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "SP/cSpatialObject.h"
 #include "SP/cVehicle.h"
 #include "rw/math/vpu/Quaternion.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
 // ---- items of slice s00e93c60 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -383,7 +385,6 @@ enum GameModeIDs {
     kScenarioMode = 0x1654C10,
 };
 enum VehicleLocomotion { kVehicleLand = 0, kVehicleWater = 1, kVehicleAir = 2 };
-struct Vector3 { float x, y, z; };
 struct Matrix3 {
     float m[3][3];   // rows: x axis, y axis, z axis
     Matrix3& Assign(const Matrix3& other);   // 0x0041CB40

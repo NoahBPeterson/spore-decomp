@@ -12,6 +12,8 @@
 #include <math.h>
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cTribe.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cTribe;
 
 // ---- items of slice s00d70080 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -239,9 +241,6 @@ extern float   g_f0148fddc;          // 0x0148fddc (1.5258789e-05)
 typedef unsigned int u32;
 typedef unsigned char u8;
 typedef unsigned short u16;
-struct Vector3 {
-    float x, y, z;
-};
 extern Vector3 g_v0169ee40;          // 0x0169ee40, unit Z
 bool  Vector3Equal(const Vector3* a, const Vector3* b);        // 0x004232c0
 bool  Vector3_NotEqual(const Vector3* a, const Vector3* b);    // 0x0041dd30

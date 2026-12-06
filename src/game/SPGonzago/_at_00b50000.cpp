@@ -43,6 +43,9 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "hkWorld.h"
 #include "hkWorldObject.h"
 #include <xmmintrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
 // ---- items of slice s00b4fd80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char uchar;
@@ -1267,8 +1270,6 @@ extern float sTreePhantomExtraHeight;    // 0x01569ae4
 #define PV8 PV4 PV4
 #define PV16 PV8 PV8
 #define PV32 PV16 PV16
-struct Vector3 { float x, y, z; };
-struct Quaternion { float x, y, z, w; };
 struct Matrix3 {
     float m[3][3];
     Matrix3& Assign(const Matrix3& other);                                   // 0x0041cb40

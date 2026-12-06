@@ -36,6 +36,8 @@ extern "C" char g_15a5a54[];
 using SP::cPropertyList;
 using EA::Stopwatch;
 #include "rw/math/vpu/Vector4.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using rw::math::vpu::Vector4;
 using SP::cSPPaletteItem;
 
@@ -267,7 +269,6 @@ struct Object {
     virtual void ScalarDeletingDtor();     // +0x08
 };
 struct Rect  { float left, top, right, bottom; };
-struct Vector2 { float x, y; };
 struct Point { float x; float y; };
 struct IWinProc_s00e3_7910 { virtual void v00(); };              // window-proc interface (cSPUITimeline +0x04)
 struct IWindow : Object {

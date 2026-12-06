@@ -15,6 +15,8 @@ extern const uint8_t g_swizzle[16];                    // 0x01491464
 #include "EA/Swarm/cTransform.h"
 #include <new>
 #include <float.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
 // ---- items of slice s00f63a50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -266,7 +268,6 @@ static inline Vector3 Cross(const Vector3& a, const Vector3& b)
 }
 static inline float Length(const Vector3& v) { return sqrtf(Dot(v, v)); }
 static inline Vector3 Normalized(const Vector3& v) { return v * (1.0f / Length(v)); }
-struct Quaternion { float x, y, z, w; };
 struct Plane {
     Vector3 n;
     float   d;

@@ -40,6 +40,8 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "hkWorld.h"
 #include "hkWorldObject.h"
 #include <xmmintrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00b4fd80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_vtblFB0;         // 0x01461390
@@ -110,7 +112,6 @@ extern "C" double sqrt(double);
 // ---- items of slice s00b5a260 end
 
 // ---- items of slice s00b5a750 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3 { float x, y, z; };
 struct Matrix3 {
     float m[3][3];
     Matrix3& Assign(const Matrix3& other);                                   // 0x0041cb40

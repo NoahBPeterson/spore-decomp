@@ -28,16 +28,13 @@ extern "C" char g_1567e48[];
 #include "SP/cCivilization.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPEditorSpeciesManager.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00bea930 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // ---- items of slice s00bea930 end
 
 // ---- items of slice s00beb6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct IObj { virtual void AddRef(); virtual void Release(); };
 struct ISub34 {
 virtual void v00();

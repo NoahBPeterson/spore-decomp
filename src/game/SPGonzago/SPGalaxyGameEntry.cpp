@@ -58,6 +58,8 @@ using EA::UTFWinControls::IWinTextEdit;
 using eastl::allocator;
 using SP::cSPUIAssetBrowserCallback;
 #include "EA/Messaging/IHandlerRC.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Messaging::IHandlerRC;
 using EA::Random::RandomLinearCongruential;
 using EA::LimitStopwatch;
@@ -2007,9 +2009,6 @@ struct ResourceKey {
     uint32_t mnInstanceID;      // +0x00
     uint32_t mnTypeID;          // +0x04
     uint32_t mnGroupID;         // +0x08
-};
-struct Vector3 {
-    float x, y, z;
 };
 struct cStarName;
 struct cStarRecord {

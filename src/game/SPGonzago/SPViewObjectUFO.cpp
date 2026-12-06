@@ -33,6 +33,8 @@ extern char gGameModeSpace;                      // 0x01654c10
 using SP::cPlanet;
 using SP::cSPMission;
 #include "SP/cSPObjectTemplateDB.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef SP::cSPObjectTemplateDB::AssetInfo AssetInfo;
 
 // ---- items of slice s00e98bd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1207,7 +1209,6 @@ virtual void vb4();
     uint32_t pad1c[(0x50 - 0x1c) / 4];
     uint32_t mFlags;                                                     // +0x50
 };
-struct Quaternion { float x, y, z, w; };
 struct Matrix33T { float m[9]; };
 Matrix33T& Matrix3FromQuaternion(Matrix33T& out, const Quaternion& q);   // 0x0059c190
 struct XformMsg_s00e9_a7c0 {

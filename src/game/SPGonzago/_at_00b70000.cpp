@@ -31,6 +31,8 @@ extern "C" char g_13ebb38[];
 #include "SP/cSpatialObject.h"
 #include <emmintrin.h>
 #include "EA/UTFWin/ISerializer.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using EA::UTFWin::ISerializer;
 using SP::cIGonzagoSubsystem;
 
@@ -2732,7 +2734,6 @@ struct T5dc0 {
 // ---- items of slice s00b74f80 end
 
 // ---- items of slice s00b78880 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector2 { float x, y; };
 struct Vector3 {
     float x, y, z;
     Vector3() {}

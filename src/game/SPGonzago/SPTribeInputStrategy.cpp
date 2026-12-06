@@ -10,6 +10,8 @@
 #include "SP/cSpatialObject.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribe.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // unnamed retail callees and globals (address in the comment)
 extern void* gGamePropertyOwner;                 // 0x0158128c
@@ -17,11 +19,6 @@ extern float gDefaultGatherRadius;               // 0x01473c70
 
 // ---- items of slice s00cd0aa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
-struct Vector3 {
-    float x;
-    float y;
-    float z;
-};
 namespace EA {
 class Variant_s00cd_0aa0 {
 public:

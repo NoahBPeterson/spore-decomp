@@ -36,6 +36,9 @@ extern "C" char g_15b4148[];
 #include "SP/cSPEditorSpeciesManager.h"
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cPropertyList;
 using EA::ResourceMan::Key;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
@@ -164,7 +167,6 @@ extern void*   DAT_016d9938;                 // 0x016d9938
 extern char    DAT_01493f48[];               // 0x01493f48  "SPG_SetiAmbush"
 extern char    DAT_01493f2c[];               // 0x01493f2c  "SPG_FirstContact_Intercept"
 extern char    DAT_0146f110[];               // 0x0146f110  "SPG_FirstAlliancePossible"
-struct Vector3 { float x, y, z; };
 struct Filter8 { uint32_t id; uint16_t a; uint16_t b; };
 struct IVec3 { int x, y, z; };
 void __cdecl operator_delete__(void* p);                                                                                         // 0x00f47380
@@ -1847,7 +1849,6 @@ extern uint32_t g_cheatFlag;                                               // 0x
 void operator delete[](void* p);                                                                                       // 0x00f47380
 #define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define VIRT4(n) virtual void n##0(); virtual void n##1(); virtual void n##2(); virtual void n##3();
-struct Quaternion { float x, y, z, w; };
 extern const Vector3 kUpAxisY;      // 0x015b4028 (0, 1, 0)
 extern const Vector3 kUpAxisZ;      // 0x015b4034 (0, 0, 1)
 extern const Vector3 kFlyOutScale;  // 0x015b4204 (x = 10.0)

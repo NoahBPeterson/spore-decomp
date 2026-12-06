@@ -36,6 +36,8 @@ extern "C" char g_1458714[];
 #include "EA/Swarm/cFastParticlesEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Random/RandomLinearCongruential.h"
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::Random::RandomLinearCongruential;
 
 // unnamed retail callees and globals (address in the comment)
@@ -373,8 +375,6 @@ static __forceinline u32_s00a9_4b90 ToByte(float x)
 typedef unsigned char  u8_s00a9_54b0;
 typedef unsigned short u16_s00a9_54b0;
 typedef unsigned int   u32_s00a9_54b0;
-struct Vector2 { float x, y; };
-struct Vector4 { float x, y, z, w; };
 template <typename T>
 struct SPVector {
     T*  mpBegin;

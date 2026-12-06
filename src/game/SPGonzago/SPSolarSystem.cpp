@@ -51,6 +51,8 @@ extern "C" char g_1579e2c[];
 #include "SP/cLocalizedString.h"
 #include "SP/cMWModel.h"
 #include "SP/cIModelWorld.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cEmpire;
 using SP::cPlanetRecord;
 using SP::cTerrainSphere;
@@ -520,9 +522,6 @@ extern float g_f01579d60;                                       // 0x01579d60
 #define PAD4 PAD1 PAD1 PAD1 PAD1
 #define PAD8 PAD4 PAD4
 #define PAD16 PAD8 PAD8
-struct Vector3 {
-    float x, y, z;
-};
 struct WString {                            // eastl::basic_string<wchar_t>
     wchar_t* mpBegin;                       // +0x00
     wchar_t* mpEnd;                         // +0x04

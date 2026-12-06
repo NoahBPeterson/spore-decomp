@@ -46,6 +46,8 @@ using SP::cDirectPropertyList;
 using SP::cSPTimer;
 using EA::Stopwatch;
 #include "eastl/allocator.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using eastl::sp_vector_allocator;
 
 struct CastingArchiveStreamHolder {
@@ -250,7 +252,6 @@ extern float g_CullRadiusX;         // 0x1565d5c
 extern float g_CullRadiusZ;         // 0x1565d60
 extern uint8_t g_FaceAxes[];        // 0x145a090 : 3 axis indices per cube-face pair, stride 4
 extern void* g_ModeSpecial;         // 0x1654c04
-struct Vector3 { float x, y, z; };
 struct RefObj {
     virtual void AddRef();
     virtual void Release();

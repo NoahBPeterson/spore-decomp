@@ -28,6 +28,9 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "SP/cGameNounManager.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cCivilization.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSPTimer;
 using SP::cCombatant;
 
@@ -864,8 +867,6 @@ extern void* cCityFeedbackView_vtbl[];                  // 0x014862c4
 extern void* cGameDataView_vtbl[];                      // 0x01455648
 extern void* cCityTerritoryView_vtbl[];                 // 0x01486208
 #pragma intrinsic(cos, sin, sqrt)
-struct Vector3 { float x, y, z; };
-struct Quaternion { float x, y, z, w; };
 #define PAD_VIRT(n) virtual void _v##n()
 struct IEffect_s00e8_7cf0 {
     virtual void AddRef();                                      // +0x00

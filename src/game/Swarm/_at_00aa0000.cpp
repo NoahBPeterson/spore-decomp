@@ -12,6 +12,8 @@ extern "C" char g_1565550[];
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // 0x011e0744
 
@@ -118,7 +120,6 @@ struct Vector2 {
     Vector2() {}
     Vector2(const Vector2& v) : x(v.x), y(v.y) {}
 };
-struct Vector3 { float x, y, z; };
 void* __cdecl EAAllocate(uint32_t size, const char* name, int flags, int align,
                          const char* file, int line);                            // 0x00f473a0
 struct cAnimationCurve;

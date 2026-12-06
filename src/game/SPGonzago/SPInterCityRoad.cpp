@@ -17,6 +17,8 @@ extern "C" unsigned int wcslen(const wchar_t* p);
 #include <intrin.h>
 #include <math.h>
 #include "EA/ResourceMan/Key.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::ResourceMan::Key;
 using SP::cCombatant;
 
@@ -35,12 +37,6 @@ void* __cdecl   SP_PlanetModel();                                         // 0x0
 bool  __cdecl   EA_IO_WriteUint32(void* io, const void* p, u32 count, i32 flags);  // 0x0093aa70
 bool  __cdecl   EA_IO_ReadInt32(void* io, void* p, u32 count, i32 flags);          // 0x0093a780
 struct RelObj;      // reference counted object: vtable slot 1 == Release
-struct Vector3 {                                              // 0x0c bytes
-    f32 x, y, z;
-    Vector3() {}
-    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
-    Vector3& operator=(const Vector3& o) { x = o.x; y = o.y; z = o.z; return *this; }
-};
 struct RelObj {
     void Release() { (**(void (__thiscall**)(void*))(*(void***)this + 1))(this); }
 };

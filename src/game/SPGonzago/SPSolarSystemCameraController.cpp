@@ -20,6 +20,9 @@ extern "C" char g_13ec458[];
 #include <intrin.h>
 #include "SP/cPlanetModel.h"
 #include <stddef.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_1485720;    // 1.0f
@@ -274,12 +277,6 @@ struct ArrayHeader { u32 count; };
 // ---- items of slice s010175b0 end
 
 // ---- items of slice s01018810 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3 {
-    float x, y, z;
-};
-struct Quaternion {
-    float x, y, z, w;
-};
 Vector3* QuaternionRotate(Vector3* out, const Vector3* v, const Quaternion* q);   // 0x0059aed0 (cdecl)
 // ---- items of slice s01018810 end
 
