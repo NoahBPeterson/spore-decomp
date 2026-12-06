@@ -60,16 +60,16 @@ virtual void t10();
 virtual void t11();
 virtual void t12();
 virtual void t13();
-    virtual void Unlock();                                            // +0x38
+    virtual void __stdcall Unlock();                                  // +0x38
 virtual void t15();
 virtual void t16();
 virtual void t17();
-    virtual void GetSurfaceLevel(int face, int level, D3DSurf** out); // +0x48
+    virtual void __stdcall GetSurfaceLevel(int face, int level, D3DSurf** out); // +0x48
 };
 struct D3DSurf {                         // IDirect3DSurface9-ish
 virtual void s00();
 virtual void s01();
-    virtual void Release();                                           // +0x08
+    virtual void __stdcall Release();                                 // +0x08
 virtual void s03();
 virtual void s04();
 virtual void s05();
@@ -79,8 +79,9 @@ virtual void s08();
 virtual void s09();
 virtual void s10();
     virtual void s11();
-    virtual void GetDesc(void* out);                                  // +0x30
-    virtual void Lock(void* out, int a, int size);                    // +0x34
+    virtual void __stdcall GetDesc(void* out);                        // +0x30
+    virtual void __stdcall Lock(void* out, int a, int size);          // +0x34
+    virtual void __stdcall Unlock();                                  // +0x38
 };
 struct D3DDevice {                       // IDirect3DDevice9-ish
 virtual void d00();
@@ -115,11 +116,11 @@ virtual void d28();
 virtual void d29();
 virtual void d30();
 virtual void d31();
-    virtual void SetSamplerState(int a, void* b);                     // +0x80
+    virtual void __stdcall GetRenderTargetData(D3DSurf* src, D3DSurf* dst);  // +0x80
 virtual void d33();
 virtual void d34();
 virtual void d35();
-    virtual void CreateTexture(int w, int h, void* a, int b, void* c, int d);  // +0x90
+    virtual void __stdcall CreateOffscreenPlainSurface(int w, int h, unsigned format, int pool, D3DSurf** out, int shared);  // +0x90
 };
 extern D3DDevice* g_d3d9Device;                    // 0x016f89d0
 void __cdecl DoInsertValue(void* dst, void* src, unsigned size);   // 0x011e0744 (memcpy-like)
@@ -134,6 +135,8 @@ struct RasterFace {
     unsigned char  m_face;          // +0x12
     unsigned char  pad13[1];
 };
+struct D3DLockedRectBuf { int pitch; void* bits; };
+struct D3DSurfDescBuf { unsigned format; int rest[7]; };
 struct FaceOffset { int x, y; };
 extern const FaceOffset g_faceOffsets[6];    // 0x0140fcb8
 // ---- items of slice s007b19c0 end
@@ -166,7 +169,7 @@ void* FUN_007b1f40(RasterHdr* r)
         ((Raster*)r)->FillSpriteTexture(q,
             ((Raster*)r)->D3D9GetMipLevelSize(0), 0);
         ConvertDXT3ToARGB8888((unsigned char*)p, (int)(width * 4),
-            (unsigned char*)q, (int)(((width + 3) >> 2) << 4),
+            (unsigned char*)q, (int)(((width + 3) >> 2) * 16),
             (int)width, (int)height);
         eastl_dealloc(q);
         return p;
@@ -177,58 +180,54 @@ void* FUN_007b1f40(RasterHdr* r)
         ((Raster*)r)->FillSpriteTexture(q,
             ((Raster*)r)->D3D9GetMipLevelSize(0), 0);
         ConvertDXT5ToARGB8888((unsigned char*)p, (int)(width * 4),
-            (unsigned char*)q, (int)(((width + 3) >> 2) << 4),
+            (unsigned char*)q, (int)(((width + 3) >> 2) * 16),
             (int)width, (int)height);
         eastl_dealloc(q);
         return p;
     }
 
+    unsigned mip = ((Raster*)r)->D3D9GetMipLevelSize(0);
     unsigned depth = r->m_depth;
-    if (((Raster*)r)->D3D9GetMipLevelSize(0) != (depth * height * width >> 3))
-        return 0;
+    if (mip == (depth * height * width >> 3)) {
+        unsigned size = (r->m_depth * height * width) >> 3;
+        if (depth < 0x20)
+            size = ((((depth * width) >> 3) + 3) >> 2) * depth * height;
 
-    unsigned size = (depth * height * width) >> 3;
-    if (depth < 0x20)
-        size = ((((depth * width) >> 3) + 3) >> 2) * depth * height;
+        unsigned char* p = (unsigned char*)shallow_new_layout(size);
+        if ((r->m_type & 0x1009) == 0x1009) {
+            D3DTex*  tex  = (D3DTex*)r->m_d3dTexture;
+            D3DSurf* surf = 0;
+            D3DSurf* off;
+            D3DLockedRectBuf lr;
+            D3DSurfDescBuf desc;
 
-    unsigned char* p = (unsigned char*)shallow_new_layout(size);
-    if ((r->m_type & 0x1009) == 0x1009) {
-        D3DTex*  tex  = (D3DTex*)r->m_d3dTexture;
-        D3DSurf* surf = 0;
-        unsigned char desc[0x14];
-        unsigned char surfDesc[0x14];
-        unsigned int  pitch = 0;
+            tex->GetSurfaceLevel(r->m_face, 0, &surf);
+            surf->GetDesc(&desc);
+            g_d3d9Device->CreateOffscreenPlainSurface(r->m_width, r->m_height, desc.format, 2, &off, 0);
+            g_d3d9Device->GetRenderTargetData(surf, off);
+            off->Lock(&lr, 0, 0x10);
+            DoInsertValue(p, lr.bits, r->m_height * lr.pitch);
+            off->Unlock();
+            off->Release();
+            surf->Release();
+            return p;
+        }
 
-        tex->GetSurfaceLevel(r->m_face, 0, &surf);
-        surf->GetDesc(surfDesc);
-        g_d3d9Device->CreateTexture((int)width, (int)height, surf, 2, desc, 0);
-        g_d3d9Device->SetSamplerState((int)surf, surfDesc);
-
-        unsigned int n = height * pitch;
-        surf->Lock(desc, 0, 0x10);
-        DoInsertValue(p, desc, n);
-        tex->Unlock();
-        surf->Release();
-        ((D3DSurf*)surf)->Release();
+        ((Raster*)r)->FillSpriteTexture(p, size, 0);
         return p;
     }
-
-    ((Raster*)r)->FillSpriteTexture(p, size, 0);
-    return p;
+    return 0;
 }
 
 // @ 0x007b2270
 void FUN_007b2270(unsigned char* dst, int x, int y, int dstPitch, int /*unused*/, const unsigned char* src, int w, int h)
 {
-    if (h <= 0)
-        return;
-    unsigned char* d = dst + y * dstPitch * 4;
-    const unsigned char* s = src;
-    for (int j = 0; j < h; ++j) {
-        for (int i = x; i < x + w; ++i)
-            memcpy(d + i * 4, s + i * 4, 4);
-        s += w * 4;
-        d += dstPitch * 4;
+    for (int j = y; j < y + h; ++j) {
+        for (int i = x; i < x + w; ++i) {
+            const unsigned char* s = src + ((j - y) * w + (i - x)) * 4;
+            unsigned char* d = dst + (j * dstPitch + i) * 4;
+            d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3];
+        }
     }
 }
 
