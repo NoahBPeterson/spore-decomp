@@ -141,7 +141,7 @@ inline unsigned CharStrlen(const char* p) {
 }
 
 inline const char* StrEnd(const char* p) {
-    return p + CharStrlen(p);
+    return p + strlen(p);
 }
 
 void* eastl_RBTreeIncrement(void* node);                             // 0x921580
@@ -1406,18 +1406,18 @@ char const * EA::Trace::LogFormatterFancy::FormatRecord(EA::Trace::LogRecord con
 {
     const EA::Trace::TraceHelper* info = r.mTraceHelper;
     const char* text = r.GetMessageText();
-    EA::Trace::FixedString2048* line = (EA::Trace::FixedString2048*)mLine;
     if (mnFlags != 0 || info->mLevel >= mnFileInfoLevel) {
+        EA::Trace::FixedString2048* line = (EA::Trace::FixedString2048*)mLine;
         if (line->mpBegin != line->mpEnd) { *line->mpBegin = 0; line->mpEnd = line->mpBegin; }
-        if (mnFlags & kFlagTimeStamp | kFlagDeltaTimeStamp) {
+        if (mnFlags & (kFlagTimeStamp | kFlagDeltaTimeStamp)) {
             unsigned __int64 t = mTimer.GetElapsedTime();
             __time64_t secs = (__time64_t)(t / 1000);
-            unsigned ms = (unsigned)(t % 1000);
+            unsigned __int64 ms = t % 1000;
             struct tm* tmv = _gmtime64(&secs);
             char buf[32];
             if (mnFlags & kFlagIncludeMs) {
                 size_t n = strftime(buf, 32, "%H:%M:%S", tmv);
-                sprintf(buf + n, ":%03d ", ms);
+                sprintf(buf + n, ":%03I64d ", ms);
             } else {
                 strftime(buf, 32, "%H:%M:%S ", tmv);
             }
@@ -1442,7 +1442,7 @@ char const * EA::Trace::LogFormatterFancy::FormatRecord(EA::Trace::LogRecord con
             line->push_back(' ');
         }
         line->assign(text, StrEnd(text));
-        unsigned n = line->size();
+        unsigned n = ((EA::Trace::FixedString2048*)mLine)->size();
         if (n == 0 || line->mpBegin[n - 1] != '\n') line->push_back('\n');
         if (info->mLevel >= mnFileInfoLevel)
             FormatInto(line, "%s(%d): %s\n", info->mReportingLocation.mFile, info->mReportingLocation.mLine, info->mReportingLocation.mFunction);

@@ -4,3 +4,4 @@
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ??0LogFormatterFancy_s0092_34f0@Trace@EA@@QAE@PBD@Z  009244d0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?DoInsertValue@RBTreeMap@Trace@EA@@QAE?AUInsertResult@23@PBXUInsertTag@23@@Z  00924060  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?Trace@ServerTracer@0EA@@QAEIPBVTraceHelper@02@PBD@Z  00923990  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/ealog_imp.cpp  ?FormatRecord@LogFormatterFancy@Trace@EA@@UAEPBDABVLogRecord@23@@Z  00924d90  /O2 /MD /Gy /TP /GS- /Isrc/game/include
