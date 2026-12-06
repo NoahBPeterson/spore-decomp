@@ -204,7 +204,7 @@ public:
 };
 void* __cdecl FUN_00b3d310();                   // 0x00b3d310
 void* __cdecl GetCurrentGameMode();             // 0x00b5b800
-void* __cdecl FUN_00b532b0(void* pKey);         // 0x00b532b0
+void* GetTableValue(void* key);  // 0x00b532b0
 void* __cdecl FUN_00ac80d0(void* pObj, void* pType);  // 0x00ac80d0
 void* __cdecl FUN_00c423c0(void* pSelf);        // 0x00c423c0
 void* __cdecl FUN_00c986d0(void* pContainer, i32 nKey, i32* pOut, void* pSelf);  // 0x00c986d0
@@ -1220,7 +1220,7 @@ void __cdecl FUN_00c28290(cCreatureBase* self, void* p2, void* p3)
 
     char b137 = (char)self->m137;
     bool bFlag = (self->m110 & 0x1000) == 0x1000;
-    void* pElem = FUN_00b532b0((u8*)self + 0xc0);
+    void* pElem = GetTableValue((u8*)self + 0xc0);
     bool bTest = (b137 != 0 && pElem != nullptr && *(i32*)((u8*)pElem + 0xcc) == 3);
 
     f32 fInv = 1.0f / sqrtf(pos.x * pos.x + (pos.y * pos.y + pos.z * pos.z) + 1e-08f);

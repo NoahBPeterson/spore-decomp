@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_010d4280();
+void* hkCapsuleCapsuleAgent__create(const void* bodyA, const void* bodyB, const void* input, void* contactMgr);  // 0x010d4280
 extern "C" void FUN_010d4b00();
 extern "C" void FUN_010d4ed0();
 extern "C" void FUN_010ebc80();

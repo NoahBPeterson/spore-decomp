@@ -577,7 +577,7 @@ struct CBufferDraw { void IssueDraw(int param_2); int Lock(int count, void* out,
 // ---- items of slice s006dd250 end
 
 // ---- items of slice s006de020 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int __cdecl FUN_00762a30(void* p);
+void __cdecl DestroyIndexBufferEntry(void* p);  // 0x00762a30
 void __cdecl FUN_00f47410(void* p);
 void* DAT_016079a0 = 0;
 void* DAT_016079a4 = 0;
@@ -1173,7 +1173,7 @@ void FUN_006de350(void) // @ 0x006de350
     {
         if (DAT_016079a4 != 0)
         {
-            FUN_00762a30(DAT_016079a4);
+            DestroyIndexBufferEntry(DAT_016079a4);
             DAT_016079a4 = 0;
         }
         if (DAT_016079a0 != 0)

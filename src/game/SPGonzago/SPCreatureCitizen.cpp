@@ -92,7 +92,7 @@ bool ReadInt32(void* pStream, int* pValue, uint32_t nCount, int nSomething);    
 void*   FUN_00b3d2b0();                                   // 0x00b3d2b0  global getter
 void*   FUN_00401090();                                   // 0x00401090  species manager getter
 void*   GetCurrentGameMode();                             // 0x00b5b800
-float   FUN_004d12a0(int nArchetype);                     // 0x004d12a0
+float GetSkinLevelValue(int level);  // 0x004d12a0
 int*    FUN_00c9cec0(int nId);                            // 0x00c9cec0
 char    FUN_006a08b0(void* pGlobal, uint32_t nHash, int* pCount, void** ppArray);  // 0x006a08b0
 void    FUN_00ba5df0(void* pKey, void* pLocal);           // 0x00ba5df0
@@ -1683,7 +1683,7 @@ void cLocomotiveObject::FUN_00c226c0(char nFlag)
 float cSPCreatureBase::GetBaseMaxHitPoints()
 {
     int n = this->vIdx54();
-    float f = FUN_004d12a0(n);
+    float f = GetSkinLevelValue(n);
     return f + mpSpeciesProfile->mf056C;
 }
 

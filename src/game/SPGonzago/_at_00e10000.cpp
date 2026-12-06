@@ -622,7 +622,7 @@ extern "C" int   __fastcall FUN_00664600(void* p);              // 0x00664600 it
 extern "C" void* __fastcall FUN_00664610(void* p, int, int i);  // 0x00664610 item at i
 extern "C" void  __fastcall FUN_006644e0(void* p, int, int a);  // 0x006644e0 select category
 extern "C" void  __fastcall FUN_00eada10(void* list, int, void* a); // 0x00eada10 cList push
-extern "C" int   __cdecl FUN_00432f10(int a);                   // 0x00432f10 RemapTypeId
+int RemapTypeId(int id);  // 0x00432f10 RemapTypeId
 extern "C" void* __fastcall FUN_00a16f40(void* x);              // 0x00a16f40 AsPPTypeParam (ecx)
 extern "C" void  __fastcall FUN_008283a0(void* self, int, float a, float b, float c, float d); // 0x008283a0 SetPositionAndOffset
 extern "C" void* __cdecl FUN_00e1e240(void* dst, void* src, void* end); // 0x00e1e240 uninitialized_move
@@ -646,7 +646,7 @@ class RefObj_s00e1_eab0
 };
 struct ListRec { u32 key; u8 flag; u8 pad[3]; RefObj_s00e1_eab0* ref; };   // 0xc
 extern "C" u32   __cdecl FUN_00bda3b0(int a, int b, int c, int d); // 0x00bda3b0
-extern "C" u32   __cdecl FUN_00932e80(const char* s, int seed, int flag); // 0x00932e80 FNVHash
+uint32_t FNV1_String8(const char* str, uint32_t hash, int mode);  // 0x00932e80 FNVHash
 extern "C" void  __fastcall FUN_00e1e500(void* self, int, u32 k, u32 a, u32 b, u32 c, u32 d); // 0x00e1e500
 extern "C" void* __cdecl FUN_00f473a0(u32 size, const char* file, int line, int a, const char* f2, int b); // 0x00f473a0 operator new
 extern "C" void  __fastcall FUN_00663860(void* p, int, void* w, u32 a, u32 b, u32 c); // 0x00663860 configure feed list
@@ -2017,8 +2017,8 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
             void* nouns2 = FUN_00b3d300();
             void* tribe2 = FUN_00bfc5f0(nouns2);
             const char* name = FUN_00c8e850(tribe2) ? "PaletteIDTribeHerbivore" : "PaletteIDTribeCarnivore";
-            u32 a = FUN_00932e80(name, 0x811c9dc5, 1);
-            u32 b = FUN_00932e80("CommunityEditor", 0x811c9dc5, 1);
+            u32 a = FNV1_String8(name, 0x811c9dc5, 1);
+            u32 b = FNV1_String8("CommunityEditor", 0x811c9dc5, 1);
             qk = FUN_00bda3b0(b, 0, a, 0x41);
         }
     } else {
@@ -2134,7 +2134,7 @@ void __fastcall FUN_00e1ef90(void* self, int, void* item, int flag)
     void* holder = *(void**)((char*)self + 0x44);
     int key = *(int*)((char*)holder + 0x2c);
     if (key != -1) {
-        int mt = FUN_00432f10(key);
+        int mt = RemapTypeId(key);
         if (mt != -1) {
             u32 loc[3] = { 0, 0, 0 };
             void* propObj = 0;

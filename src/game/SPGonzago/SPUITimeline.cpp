@@ -2665,7 +2665,7 @@ extern "C" void* __cdecl MsgServer();                                           
 extern "C" void* __cdecl FUN_0067de40();                                             // 0x0067de40
 extern "C" void* __cdecl FUN_0067cab0();                                             // 0x0067cab0
 extern "C" void* __cdecl GameTimeManager();                                          // 0x00b3d380
-extern "C" void  __cdecl FUN_00e3a6b0(void* pWindow, void* pKey);                    // 0x00e3a6b0
+bool CreateAndBindEditorImage(void* pHost, void* pKey);  // 0x00e3a6b0
 extern "C" void  __cdecl FUN_00e3b0f0(void* pThis);                                  // 0x00e3b0f0
 extern "C" void  __cdecl FUN_00e3b180(void* pThis);                                  // 0x00e3b180
 extern "C" void* __cdecl FUN_00e3da30(void* pOut, void* pHint, void* pKey, void* pPair); // 0x00e3da30
@@ -5295,13 +5295,13 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
             kBe.mInstance = gKeyC_15acce0;
             kBe.mType     = 0x2f7d0004;
             kBe.mGroup    = gKeyC_15acce8;
-            FUN_00e3a6b0(cSPUILayout_s00e3_dca0::FindWindowByID((cSPUILayout_s00e3_dca0*)r34c, 0x76236be, 1), &kBe);
+            CreateAndBindEditorImage(cSPUILayout_s00e3_dca0::FindWindowByID((cSPUILayout_s00e3_dca0*)r34c, 0x76236be, 1), &kBe);
 
             IAssetKey kBd;
             kBd.mInstance = gKeyA_15accc8;
             kBd.mType     = 0x2f7d0004;
             kBd.mGroup    = gKeyA_15accd0;
-            FUN_00e3a6b0(cSPUILayout_s00e3_dca0::FindWindowByID((cSPUILayout_s00e3_dca0*)r34c, 0x76236bd, 1), &kBd);
+            CreateAndBindEditorImage(cSPUILayout_s00e3_dca0::FindWindowByID((cSPUILayout_s00e3_dca0*)r34c, 0x76236bd, 1), &kBd);
 
             if (pRec) pRec->Release();
             if (hRes) ((AssetMeta*)hRes)->Release();

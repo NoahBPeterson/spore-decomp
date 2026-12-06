@@ -1877,7 +1877,7 @@ void*       FUN_00d38840();                                        // 0x00d38840
 float       FUN_004e1c70(int a, int key, float def);               // 0x004e1c70 SP::GetPropertyT<float>
 void        FUN_00ad7ec0(void* dst, void* src);                   // 0x00ad7ec0 PtrField::assign
 void        FUN_00c0e000(void* obj, void* a, void* b);             // 0x00c0e000 set
-void*       FUN_00b3d520();                                        // 0x00b3d520 SP::GonzagoModelWorld
+void* __cdecl SP_GonzagoModelWorld();  // 0x00b3d520 SP::GonzagoModelWorld
 void*       FUN_00b3d310(void* a, int b);                          // 0x00b3d310
 void        FUN_00b5a260(void* a);                                 // 0x00b5a260
 void*       FUN_009cab60(void* mw, void* prop);                    // 0x009cab60
@@ -4529,9 +4529,9 @@ extern "C" float   FUN_00d38a30(int, void*);     // creature tuning scalar
 extern "C" float   FUN_00c02690(float*);         // vector length
 extern "C" void*   FUN_00c04820(void*, void*, void*, void*);
 extern "C" void*   FUN_00c07320(void*, void*, void*);
-extern "C" void*   FUN_00d995f0(float, double, void*, void*, void*, void*, void*, void*);
+void ForwardWalkTree(float fA, double dB, void* pC, void* pD, void* pE, void* pF, void* pG, void* pH);  // 0x00d995f0
 extern "C" void*   FUN_00aea5d0(void*, void*);   // eastl::vector<...>::push_back
-extern "C" float   FUN_00572a10(float, float);   // RandomFloatRange
+float __cdecl RandomRange(float a, float b);  // RandomFloatRange
 extern "C" void*   FUN_00c02710(float);
 extern "C" float   FUN_00c033d0(void*);
 extern "C" void*   FUN_0059aed0(float*, void*, void*);
@@ -6859,7 +6859,7 @@ void CCM_s00c0_9410::FUN_00c09410(int param_2)
 		long long uVar25 = ((M*)gtMgr)->FUN_00b316c0();
 		double dTime = (double)(uVar25 & 0x7fffffffffffffffLL) * 0.0010000000474974513;
 		int* puVar3 = *(int**)(self + 0xb4c);
-		FUN_00d995f0((float)param_2, dTime, (void*)puVar3[0], self,
+		ForwardWalkTree((float)param_2, dTime, (void*)puVar3[0], self,
 					 (void*)(puVar3 + 0x74), (void*)puVar3[0x17a],
 					 (void*)(uVar19
 							 | (slot1 != -1 ? 0x2000000u : 0u)
@@ -6998,7 +6998,7 @@ extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, in
 	{
 		vv1((char*)piVar4 + 0x5a8, 0x2c, (void*)1);
 		float fVar1 = *(float*)((char*)piVar4 + 0x5e0);
-		float fVar14 = FUN_00572a10(g_01687a54, g_01687a58);
+		float fVar14 = RandomRange(g_01687a54, g_01687a58);
 		((M*)((char*)piVar4 + 0x5a8))->FUN_00f924e0(fVar14 * fVar1);
 		if (piVar12 != 0 && *(int*)(p2 + 0x660) != 1 &&
 			(int)FUN_00b5b800() != 0x1654c10)
@@ -10658,7 +10658,7 @@ void __fastcall FUN_00c13eb0(CCreature* self, void* edx)
             continue;
 
         if (prop->Get() == 0) {
-            void* world = FUN_00b3d520();
+            void* world = SP_GonzagoModelWorld();
             if (world)
                 ((IModelWorld*)world)->Slot00();
             ((PropData*)prop)->mFlags50 |= 8;

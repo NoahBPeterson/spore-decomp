@@ -1500,7 +1500,7 @@ struct cWorldObj {
 };
 extern cWorldObj* g_167eb70_s00b4_8110;                                     // 0x0167eb70
 extern char  __cdecl FUN_0064f350(void* pNode, uint key, int flag);
-extern uint  __cdecl FUN_00932e80(const char* s, uint seed, int c);
+uint32_t FNV1_String8(const char* str, uint32_t hash, int mode);  // 0x00932e80
 static const int& Min_s00b4_8110(const int& a, const int& b) { return a < b ? a : b; }
 static int SampleCount(int k)
 {
@@ -1650,7 +1650,7 @@ extern "C" void  FUN_00b48e00();   // 0xb48e00  __fastcall(this) SteerVec::push_
 extern "C" void* FUN_00d20610();   // 0xd20610  cLocomotiveObject::GetVelocity (fastcall)
 extern "C" void* FUN_00436ce0(void*, void*);                  // 0x436ce0  Vector3_Normalize
 extern "C" void  FUN_00699800(void*, void*, float, void*, void*); // 0x699800 SegmentPhysics
-extern "C" void* FUN_00449c20(void*, void*);                  // 0x449c20  SP::normalized_safe
+float* normalized_safe(float* out, const float* v);  // 0x449c20  SP::normalized_safe
 extern "C" int   FUN_00b3d310();   // 0xb3d310
 extern "C" int   FUN_00c0c2f0();   // 0xc0c2f0  fastcall(this) -> this+0xeac
 extern "C" int*  FUN_00b41a40();   // 0xb41a40  (thiscall, 2 args)
@@ -4869,7 +4869,7 @@ void cSim_s00b4_8110::Fn_00b48770(cGameObject* pObj, bool bFlag)
 
     if ((g_167ecc0 & 1) == 0) {
         g_167ecc0 |= 1;
-        g_167ecbc = FUN_00932e80("useGameplayPhantom", 0x811c9dc5u, 1);
+        g_167ecbc = FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
     }
 
     uint  id    = vtGetId(pObj);
@@ -5146,7 +5146,7 @@ void FUN_00b48f20(float* param_1, float param_2, float* param_3, float param_4)
         fStack_20 = fStack_18[1] - local_2c;
         fStack_1c = fStack_18[2] - local_28;
         float auStack_c[3];
-        float* n2 = (float*)FUN_00449c20(auStack_c, &fStack_24);
+        float* n2 = (float*)normalized_safe(auStack_c, &fStack_24);
         fStack_24 = dot * n2[0];
         fStack_20 = n2[1] * dot;
         fStack_1c = n2[2] * dot;
@@ -5778,7 +5778,7 @@ void __fastcall FUN_00b4b590(void* self, int /*edx*/, void* obj)
             }
             if ((g_167eccc & 1) == 0) {
                 g_167eccc |= 1;
-                g_167ecc8 = FUN_00932e80("useGameplayPhantom", 0x811c9dc5u, 1);
+                g_167ecc8 = FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
             }
             void* key = FUN_00b532f0((void*)((GetTypeFn)VSLOT_s00b4_b590(obj, 0x20))(obj, 0));
             void* node = FUN_00b41ee0(obj, key);

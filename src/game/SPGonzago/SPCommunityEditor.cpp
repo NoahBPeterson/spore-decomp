@@ -966,7 +966,7 @@ u8    __cdecl FUN_00d096e0(IWindow* p);   // 0xd096e0
 float __fastcall FUN_00bf2170(void* civ, int dummy);       // 0xbf2170
 void  __fastcall City_GetCivilization(void* city, int dummy, u32 a, u32 b); // 0xbd9bf0
 s32   __cdecl FUN_00cf74c0();             // 0xcf74c0
-float __cdecl FUN_00cf7a50();             // 0xcf7a50
+float GetTerrainEditModeHeight();  // 0xcf7a50
 s32   __cdecl GetDamageState(void* combatant); // 0xc??
 void  __cdecl FUN_007c4900(void* a, void* b);  // 0x7c4900
 void* __cdecl FUN_00b3d240();             // 0xb3d240
@@ -5284,7 +5284,7 @@ s32 cCommunityEditor_s00d0_a160::GetObjectCost(IWindow* pObj, u8 bRefund, u32 ty
     cost = ((IProperty*)a)->Slot5c();
     if (bRefund != 0 && FUN_00d096e0(a) != 0) {
       FUN_00cf74c0();
-      return (s32)(FUN_00cf7a50() * cost);
+      return (s32)(GetTerrainEditModeHeight() * cost);
     }
     return (s32)cost;
   }
@@ -5294,7 +5294,7 @@ s32 cCommunityEditor_s00d0_a160::GetObjectCost(IWindow* pObj, u8 bRefund, u32 ty
     cost = ((IProperty*)b)->Slot5c();
     if (bRefund != 0 && FUN_00d096b0(b) != 0) {
       FUN_00cf74c0();
-      return (s32)(FUN_00cf7a50() * cost);
+      return (s32)(GetTerrainEditModeHeight() * cost);
     }
     return (s32)cost;
   }

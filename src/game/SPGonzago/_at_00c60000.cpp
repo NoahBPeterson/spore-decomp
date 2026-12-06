@@ -1410,7 +1410,7 @@ float __cdecl FUN_00b7f250(void* self, void* out, void* dir, void* up); // 0x00b
 float __cdecl FUN_00b7f190(void* self, void* out, void* pos); // 0x00b7f190 BuildSurfaceOrientation
 void* __cdecl FUN_00b81780(void* self, void* out, void* pos, void* , void* ); // 0x00b81780 MakeRandomWorldPosition
 float __cdecl FUN_00b82970(void* self, void* pos);  // 0x00b82970 cPlanetModel::SnapB
-void* __cdecl FUN_00d539d0();                     // 0x00d539d0 SP::cPosseSimulator::Instance
+void* PosseSim_Instance();  // 0x00d539d0 SP::cPosseSimulator::Instance
 s32   __cdecl FUN_00d52df0(void* self);           // 0x00d52df0 posse max-eggs
 float __cdecl FUN_007dcb00(float* out, float* a, float* b); // 0x007dcb00 mat3 mul
 float __cdecl FUN_0059aed0(void* a, void* b, void* c);      // 0x0059aed0 mat4 mul
@@ -1473,7 +1473,7 @@ void* __cdecl FUN_00c884f0(void* self, unsigned type); // 0xc884f0  Simulator::c
 void* __cdecl FUN_00bfc380(void* self, unsigned type); // 0xbfc380  cCombatant::Cast
 void* __cdecl FUN_00b18460(void* self, unsigned type); // 0xb18460  cGameData::Cast
 void* __cdecl FUN_00c751c0(void* self, unsigned type); // 0xc751c0  cast at +0x144
-int   __cdecl FUN_00b1f9d0(void* mgr);                // 0xb1f9d0  GetPlayerEmpireOrMinus1 (this=mgr)
+int GetPlayerEmpireOrMinus1();  // 0xb1f9d0  GetPlayerEmpireOrMinus1 (this=mgr)
 WorldObject* __cdecl FUN_00b8de30_s00c6_f6e0(void* a);           // 0xb8de30 (free form used by Func6fe50)
 void* __cdecl FUN_00bb9ae0(void* a);                  // 0xbb9ae0
 void* __cdecl FUN_00b1fdb0(void* a);                  // 0xb1fdb0  cGameNounManager::GetAvatar
@@ -4316,7 +4316,7 @@ void __fastcall FUN_00c6ee40(void* self, void* /*edx*/, u8 visible, float* pos)
   }
   if (visible == 0) { FUN_00c6e710(p, 0, 0); return; }
 
-  s32 adv = FUN_00d52df0(FUN_00d539d0());
+  s32 adv = FUN_00d52df0(PosseSim_Instance());
   s32 total = adv + 1;
   FUN_00c6e710(p, 0, (u32)total);
 
@@ -4578,7 +4578,7 @@ bool SimSpatial::IsPlayerOwnedOrnament()
 {
     SimOrnament* p = (SimOrnament*)((uchar*)this - 0x70);
     void* pMgr = FUN_00b3d300();
-    int id = ((int (__thiscall*)(void*))FUN_00b1f9d0)(pMgr);
+    int id = ((int (__thiscall*)(void*))GetPlayerEmpireOrMinus1)(pMgr);
     int mine = ((int (__thiscall*)(SimOrnament*))((void**)*(void**)p)[0x4c / 4])(p);
     return mine == id;
 }

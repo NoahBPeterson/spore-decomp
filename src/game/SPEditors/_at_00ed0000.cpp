@@ -929,7 +929,7 @@ extern "C" void  __fastcall FUN_008014a0(void*);      // 0x008014a0
 extern "C" void* CursorManager();                     // 0x0067cab0
 extern "C" int   IsModifierKeyDown(int);              // 0x008d2fb0
 extern "C" int   cTerrainCameraController_KeysHeld(void*); // 0x00b0f9a0
-extern "C" int   FUN_00809970();                      // 0x00809970
+int HasActiveModalWindow();  // 0x00809970
 extern "C" void  ScenarioTutorials_ReleaseInput();    // 0x00efc860
 extern "C" void  ScenarioTutorials_CaptureInput();    // 0x00efc890
 extern "C" void* GetRecorderState();                  // 0x00435e90
@@ -3141,11 +3141,11 @@ int InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
             ScenarioTutorials_ReleaseInput();
         return 1;
     case 0x24ce124:
-        if ((FUN_00809970() == 0) && (g == g_pStrategySelf))
+        if ((HasActiveModalWindow() == 0) && (g == g_pStrategySelf))
             FUN_00f01f40(0x24ce124, data);
         return 1;
     case 0x411e1e8d:
-        if ((FUN_00809970() == 0) && (g == g_pStrategySelf))
+        if ((HasActiveModalWindow() == 0) && (g == g_pStrategySelf))
             ScenarioTutorials_CaptureInput();
         return 1;
     case 0x7561116:

@@ -65,7 +65,7 @@ void  FUN_00407190();   // 0x00407190  cdecl GetBoolProperty(props,key,outBool)
 char  FUN_0064f350();   // 0x0064f350  cdecl (props,key,int)
 void* FUN_0041ea00();   // 0x0041ea00  thiscall(prop) -> uint*
 void* FUN_0041ea70();   // 0x0041ea70  thiscall(prop) -> float*
-void  FUN_00435ed0();   // 0x00435ed0  stdcall KillSetiEffects(key,at)
+void RecordEvent2(uint32_t a, uint32_t b);  // 0x00435ed0  stdcall KillSetiEffects(key,at)
 void* FUN_00a206f0();   // 0x00a206f0  cdecl EA::Audio::GetSystemAT
 void* FUN_00816cb0();   // 0x00816cb0  thiscall CalloutMessageBox ctor(self,parent)
 void* FUN_00816ca0();   // 0x00816ca0  thiscall CalloutMessageBox::GetWindow(self)
@@ -1152,7 +1152,7 @@ char Container::Update(Elem* elem)
     if (ok) {
         void* at = ((void* (__cdecl*)(void))FUN_00a206f0)();
         at = at ? ((TCp0)VS(at, 0x20))(at) : 0;
-        ((void (__stdcall*)(unsigned, void*))FUN_00435ed0)(0x2c1b3216u, at);
+        ((void (__stdcall*)(unsigned, void*))RecordEvent2)(0x2c1b3216u, at);
         ((void (__thiscall*)(void*, void*, void*, float, float))FUN_00816a20)(
             (void*)elem->mpRef0, (void*)0x15112d6, (void*)0x15112d2, -1.0f, -1.0f);
         float f1 = 0.5f;

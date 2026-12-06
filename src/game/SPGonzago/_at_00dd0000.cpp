@@ -527,7 +527,7 @@ extern void* FUN_0067cb40();                            // 0x0067cb40
 extern float* FUN_00dd93d0();                           // 0x00dd93d0
 extern float* FUN_00dd91b0();                           // 0x00dd91b0
 extern void  FUN_00dd9080();                            // 0x00dd9080
-extern float FUN_00572a10(float, float);                // 0x00572a10
+float __cdecl RandomRange(float a, float b);  // 0x00572a10
 class ObjA;
 extern ObjA* DAT_016a0b08;                              // 0x016a0b08  ObjA singleton
 struct GlobalTimer {
@@ -2184,10 +2184,10 @@ void __stdcall FUN_00dda6d0(CObj* param_1)
         param_1->f10 = fy;
         param_1->d5 = 0;
         *(unsigned*)&param_1->f14 = z;
-        float r = FUN_00572a10(DAT_016a0fd8, DAT_016a0fe8);
+        float r = RandomRange(DAT_016a0fd8, DAT_016a0fe8);
         param_1->fa8 = r;
         param_1->f98 = r;
-        param_1->dc = FUN_00572a10(DAT_016a1028, DAT_016a1018);
+        param_1->dc = RandomRange(DAT_016a1028, DAT_016a1018);
     }
 }
 

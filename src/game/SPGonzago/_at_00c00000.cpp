@@ -86,7 +86,7 @@ extern unsigned g_168d82c;                              // its init guard
 void* __cdecl SP_GetCurrentGameMode();                  // 0xb5b800
 void* __cdecl SP_NounManager();                         // 0xb3d300
 void* __cdecl FUN_004df420();                           // 0x4df420
-float __cdecl FUN_00572a10(float lo, float hi);         // 0x572a10
+float __cdecl RandomRange(float a, float b);  // 0x572a10
 void  __cdecl operator_delete_(void*);                  // 0xf47380
 float __cdecl FUN_00c0b440(void*);                      // 0xc0b440
 float __cdecl FUN_00d2e800(void*);                      // 0xd2e800
@@ -651,7 +651,7 @@ float __thiscall CreatureBase_s00c0_45a0::CalculateScale(char param_2, float par
   }
   if (SubB770() || param_2 != 0) {
     if ((((unsigned)mFlags0b58 >> 9) & 1) == 0)
-      v = v * (float)FUN_00572a10(gF_15d992c, gF_15d9930);
+      v = v * (float)RandomRange(gF_15d992c, gF_15d9930);
     char* h = (char*)mpHerd1674;
     if (h != 0)
       v = *(float*)(h + 0x150) * v;

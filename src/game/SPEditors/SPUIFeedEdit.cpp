@@ -1646,11 +1646,11 @@ void* __cdecl FUN_00957f30(void);   // UTFWin::GetManager
 void* __cdecl FUN_009512c0(void);
 void* __cdecl FUN_009512d0(int, int, const char*, void*);
 void  __cdecl FUN_008085d0(void*, void*, int, int, int);
-void  __cdecl FUN_00804f50(int);
+void UpdateMouseFocus(int v);  // 0x00804f50
 void* __cdecl SP_EffectsManager(void);                          // 0x67ddd0
 char  __cdecl FUN_00e00ac0(void);                               // 0xe00ac0
 void* __cdecl SP_WindowManager(void);                           // 0x67caa0
-void* __cdecl FUN_00d539d0(void);                               // 0xd539d0
+void* PosseSim_Instance();  // 0xd539d0
 struct S_e277b0 {
     bool f(int w);  // 0x00e277b0  cSPUIPosseItem::init
 };
@@ -4049,7 +4049,7 @@ void Obj4c70::f(char flag)
             ((FV_ii)(*(void***)mgr5)[0x5c / 4])(mgr5, 0, (int)win);
         }
         ((FV_ip)(*(void***)m)[0xe0 / 4])(m, (int)win);
-        FUN_00804f50(1);
+        UpdateMouseFocus(1);
         return;
     }
     {
@@ -4499,7 +4499,7 @@ void Obj5640::f()
     if (win != 0)
         win->SetFlag(2, count < 3);
     ((S_e281a0*)(*(int*)(s + 0x40)))->f(1);
-    if (PosseSim_ed5640* x = (PosseSim_ed5640*)FUN_00d539d0())
+    if (PosseSim_ed5640* x = (PosseSim_ed5640*)PosseSim_Instance())
         x->count = count;
     for (int i = 0; i < count; i++) {
         int pos = i < count2 ? i : -1;

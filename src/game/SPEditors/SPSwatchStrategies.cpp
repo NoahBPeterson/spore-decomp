@@ -3501,7 +3501,7 @@ extern float         g_15abf5c;      // 0x015abf5c
 extern float         g_13ec4d0;      // 0x013ec4d0 (100.0f)
 void* __cdecl FUN_00401090(void*);                      // 0x00401090
 int   __cdecl FUN_00c028b0(void*, int);                 // 0x00c028b0
-float __cdecl FUN_004d12a0(int);                        // 0x004d12a0
+float GetSkinLevelValue(int level);  // 0x004d12a0
 void  __cdecl FUN_00881ae0(int, int, void*, int);       // 0x00881ae0
 void  __cdecl FUN_00edf830(void*, float, int, int, void*, void*);   // 0x00edf830
 void  __cdecl FUN_00eeea50(void*, void*);               // 0x00eeea50
@@ -5802,7 +5802,7 @@ void __fastcall FUN_00ed1550(void* self)
     float f = -1.0f;
     int units = 0;
     if (prof != 0) {
-        float v = FUN_004d12a0(FUN_00c028b0(prof, 1)) + ((SpeciesProfile*)prof)->f56c;
+        float v = GetSkinLevelValue(FUN_00c028b0(prof, 1)) + ((SpeciesProfile*)prof)->f56c;
         int i = (int)v;
         if ((float)i < v)
             i++;

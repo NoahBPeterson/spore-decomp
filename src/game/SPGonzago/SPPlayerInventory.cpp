@@ -435,9 +435,9 @@ struct PropDesc {
 };
 extern PropDesc g_props_99700[7];   // 0x15b5ed8  (stride 0x3c)
 void FUN_00692ca0();
-void FUN_00692fb0();
+void ClearBuffer(signed char** p);  // 0x00692fb0
 void FUN_00692ff0();
-void FUN_00693090();
+void ParseULong(const char** src, unsigned long* out);  // 0x00693090
 void FUN_00572810();
 void FUN_00572840();
 void FUN_0057cde0();
@@ -1188,7 +1188,7 @@ void PropTableInit_99700()
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00c87f80;
     d.f28 = (void*)&FUN_00c87c00; d.f2c = (void*)&FUN_00c2e4e0;
-    d.f30 = (void*)&FUN_00692fb0; d.f34 = (void*)&FUN_00c875f0;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00c875f0;
     d.f38 = (void*)&FUN_00c6c390;
     d.offset = 0x4cu;
     g_props_99700[0] = d;
@@ -1197,7 +1197,7 @@ void PropTableInit_99700()
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00c95780;
     d.f28 = (void*)&FUN_00c6adc0; d.f2c = (void*)&FUN_00c2e4e0;
-    d.f30 = (void*)&FUN_00692fb0; d.f34 = (void*)&FUN_00b1fbf0;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b1fbf0;
     d.f38 = (void*)&FUN_00c6c4e0;
     d.offset = 0x74u;
     g_props_99700[1] = d;
@@ -1206,7 +1206,7 @@ void PropTableInit_99700()
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00bceb00;
     d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&FUN_00c2e4e0;
-    d.f30 = (void*)&FUN_00692fb0; d.f34 = (void*)&FUN_00c87090;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00c87090;
     d.f38 = (void*)&FUN_00ac8050;
     d.offset = 0x88u;
     g_props_99700[2] = d;
@@ -1215,7 +1215,7 @@ void PropTableInit_99700()
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00bceb00;
     d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&FUN_00c2e4e0;
-    d.f30 = (void*)&FUN_00692fb0; d.f34 = (void*)&FUN_00c87090;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00c87090;
     d.f38 = (void*)&FUN_00ac8050;
     d.offset = 0x8cu;
     g_props_99700[3] = d;
@@ -1224,7 +1224,7 @@ void PropTableInit_99700()
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00c87630;
     d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&FUN_00c2e4e0;
-    d.f30 = (void*)&FUN_00692fb0; d.f34 = (void*)&FUN_00c87090;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00c87090;
     d.f38 = (void*)&FUN_00ac8050;
     d.offset = 0x90u;
     g_props_99700[4] = d;
@@ -1241,7 +1241,7 @@ void PropTableInit_99700()
     d.name = "mbHasAddedItem"; d.hash = 0x68398c2u;
     d.f18 = 0; d.f1c = &FUN_00ff3cf0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00ac8750;
-    d.f28 = (void*)&FUN_00ac8780; d.f2c = (void*)&FUN_00693090;
+    d.f28 = (void*)&FUN_00ac8780; d.f2c = (void*)&ParseULong;
     d.f30 = (void*)&FUN_00694fa0; d.f34 = (void*)&FUN_00b1fbf0;
     d.f38 = (void*)&FUN_0057ce00;
     d.offset = 0x94u;

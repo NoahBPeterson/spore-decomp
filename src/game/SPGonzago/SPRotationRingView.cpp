@@ -28,7 +28,7 @@ static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
 float __cdecl GetPropertyF(uint32_t group, int a, uint32_t prop, float def);  // 0x00bcea30
 void* __cdecl operator_new_sp(unsigned int size, const char* pName,
                               int a, int b, int c, int d);              // 0x00f473a0
-void* __cdecl FUN_00b3d520();                                       // 0x00b3d520
+void* __cdecl SP_GonzagoModelWorld();  // 0x00b3d520
 void* __cdecl FUN_0067de30();                                       // 0x0067de30
 void  __cdecl FUN_006bb5e0();                                       // 0x006bb5e0
 void  __cdecl FUN_006bb600();                                       // 0x006bb600
@@ -415,7 +415,7 @@ cViewA* cSpatialObjectView::MakeView_91990(void* gamedata)
             ((void(__thiscall*)(void*))VF(old2, 4))(old2);
     }
 
-    void* world = FUN_00b3d520();
+    void* world = SP_GonzagoModelWorld();
     void* wf = ((void*(__thiscall*)(void*, const char*))VF(world, 0x58))(world, "$");
     (void)wf;
 

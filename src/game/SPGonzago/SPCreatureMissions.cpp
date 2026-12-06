@@ -229,7 +229,7 @@ extern "C" void  FUN_00b707a0();                  // 0x00b707a0 (thiscall, 1 sta
 extern "C" void  FUN_00cdb3a0();                  // 0x00cdb3a0 (thiscall, 2 stack args)
 extern "C" void  FUN_00cdab10();                  // 0x00cdab10 (thiscall, no args)
 extern "C" void* FUN_00cd40b0();                  // 0x00cd40b0 cTribeModeStrategy::Instance
-extern "C" void* FUN_00d539d0();                  // 0x00d539d0 cPosseSimulator::Instance
+void* PosseSim_Instance();  // 0x00d539d0 cPosseSimulator::Instance
 extern "C" void* FUN_00b3d240();                  // 0x00b3d240
 extern "C" void* FUN_00b3d4d0();                  // 0x00b3d4d0 GetTriggerMgr
 extern "C" void* FUN_00ae0930();                  // 0x00ae0930 cTriggerMgr::PostTrigger (thiscall, 6 args)
@@ -810,7 +810,7 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
         }
     }
 
-    void* posse = FUN_00d539d0();
+    void* posse = PosseSim_Instance();
     int r = ((int(__thiscall*)(void*))FUN_00d52e10)(posse);
 
     if ((unsigned int)*(int*)(self + 0x90) >= (unsigned int)*(int*)(self + 0xb0))

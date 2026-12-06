@@ -290,7 +290,7 @@ extern EA::Random::RandomLinearCongruential_s00e9_3c60 sMathRandom;     // 0x016
 // ---- items of slice s00e94b60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_00f473a0(int size, const char* file, int a, int b, int c, int d); // 0x00f473a0 operator_new
 extern "C" void* __cdecl FUN_00b5b800(void);                            // 0x00b5b800 SP::GetCurrentGameMode
-extern       void  __cdecl FUN_00572020(uint32_t handle, int flag);     // 0x00572020
+void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);  // 0x00572020
 extern       void* __cdecl FUN_00f47380(void* p);                       // 0x00f47380 operator_delete_array
 extern       void  __cdecl FUN_0059c190(float* out, void* quat);        // 0x0059c190 Matrix3FromQuaternion
 extern       const char aSimulatorCVehicleView[];                       // 0x01460cdc "Simulator/cVehicleView"
@@ -1096,7 +1096,7 @@ cVehicleView_s00e9_4b60::~cVehicleView_s00e9_4b60()
 {
     uint32_t handle = m98;
     if (handle != 0) {
-        FUN_00572020(handle, 0);
+        PostSoundMessage(handle, 0);
     }
 
     if (mc8 != 0) {

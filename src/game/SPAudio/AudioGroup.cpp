@@ -138,7 +138,7 @@ struct Group_s00a1_3fc0 : MixableBase, RefCountBase {
 #pragma warning(disable: 4100)
 void* __cdecl  GetSystemAT();                          // 0x00a206f0  EA::Audio::GetSystemAT
 bool  __cdecl  PauseSound(u32, int);                   // 0x00a37290
-void  __cdecl  FUN_00572020(int, int);                 // 0x00572020
+void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);  // 0x00572020
 static inline void* VT(void* obj, int off) { return ((void**) (*(void**) obj))[off / 4]; }
 typedef void  (__thiscall *Fn1u)(void*, u32);
 typedef float (__thiscall *Fnf0)(void*);
@@ -522,7 +522,7 @@ void cMixModeManager_s00ea_8f90::RemoveSound(u32 id, bool flag)
     if (--it.mpNode->refCount != 0)
         return;
     if (flag) {
-        FUN_00572020((int) it.mpNode->instanceId, 1);
+        PostSoundMessage((int) it.mpNode->instanceId, 1);
         void* sys = GetSystemAT();
         if (sys != 0)
             ((Fn1u) VT(sys, 0x2c))(sys, it.mpNode->instanceId);

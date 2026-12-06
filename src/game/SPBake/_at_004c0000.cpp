@@ -1082,7 +1082,7 @@ extern "C" uint32_t FUN_004bb860(uint32_t workid);   // 0x004bb860 ?FUN_004bb860
 extern "C" void FUN_0052b340(void* p1, void* p2, void* p3, void* p4, void* vs,
                              uint32_t a6, uint32_t a7, uint32_t a8, int a9, float a10);
 extern float g_01485378;                             // 0x01485378 _HK_REAL_ZERO
-extern "C" void      FUN_00777bf0(void);                        // pushShaderDataNull
+void pushShaderDataNull();  // pushShaderDataNull
 extern "C" void      FUN_00777c10(void);                        // shader
 extern "C" void      FUN_011fd7d0(void);                        // StateCacheClearCount
 extern "C" void      FUN_011fd820(void);                        // StateCacheEnd
@@ -2212,7 +2212,7 @@ void SkinPartBuilder::FUN_004cbf00(void* a2, void* a3, PartCtx* ctx)
     if (vd[0xf] != 0x18)
         return;
 
-    FUN_00777bf0();
+    pushShaderDataNull();
     FUN_00777b50(es);
     uint32_t dispatchSlot;
     FUN_011fd7b0(es, &dispatchSlot);

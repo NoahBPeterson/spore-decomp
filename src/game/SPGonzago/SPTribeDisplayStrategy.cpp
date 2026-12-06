@@ -622,7 +622,7 @@ void* __cdecl FUN_0041cb40(void* dst, void* src);                 // Matrix3::As
 void* __cdecl FUN_00b3d350();                                     // PlanetModel
 void  __cdecl FUN_00b7e3b0(void* pm, Vector3* out, const Vector3* p); // GetNormalAt
 float __cdecl FUN_00d99a60(void* a);                              // DistanceBetweenBodies
-void __cdecl FUN_00720250(Vertex3D* first, Vertex3D* last, Vertex3D* dst); // CopyVertex3D
+Vertex3D* CopyVertex3D(Vertex3D* first, Vertex3D* last, Vertex3D* dest);  // CopyVertex3D
 void __cdecl FUN_00cc8b50(Vertex3D* d, Vertex3D* f, Vertex3D* l); // CopyBackwardVertex3D
 Vertex3D* __cdecl FUN_00cca1d0(Vertex3D* f, Vertex3D* l, Vertex3D* d); // UninitCopyVertex3D
 void __cdecl FUN_00cca110(void** out, Vertex3D* first, Vertex3D* lastEq, Vertex3D* dst, Vertex3D* last); // FillVertex3D
@@ -2698,14 +2698,14 @@ Vec3D* Vec3D::Assign(Vec3D* other)
     int have = (int)((char*)mpEnd - (char*)tb) / 0x18;
     if ((uint32_t)have < (uint32_t)n) {
         Vertex3D* mid = (Vertex3D*)((char*)ob + (have + have * 2) * 8);
-        FUN_00720250(ob, mid, tb);
+        CopyVertex3D(ob, mid, tb);
         Vertex3D* e = other->mpEnd;
         void* scratch;
         FUN_00cca110(&scratch, mid, e, mpEnd, e);
         mpEnd = (Vertex3D*)((char*)mpBegin + (n + n * 2) * 8);
         return this;
     }
-    FUN_00720250(ob, other->mpEnd, tb);
+    CopyVertex3D(ob, other->mpEnd, tb);
     mpEnd = (Vertex3D*)((char*)mpBegin + (n + n * 2) * 8);
     return this;
 }

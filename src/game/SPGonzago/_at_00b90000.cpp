@@ -570,7 +570,7 @@ int  FUN_00ff34c0(float f);
 int  FUN_00ff1cb0();
 int  FUN_00bef920(unsigned a);
 void FUN_00bfc460(int a);
-int  FUN_00bebc90(int a, unsigned b);
+uint32_t GetClassId(int a, int b);  // 0x00bebc90
 void FUN_00ff0380(int a);
 void FUN_00ff2c70(void* p);
 void FUN_00b8eec0(void* p);
@@ -4010,7 +4010,7 @@ void FUN_00b96b80(int param_1)
             uVar5 = FUN_00bef920(uVar5);
             FUN_00bfc460(uVar5);
             unsigned uVar6 = RandomUint32Uniform(&_sMathRandom_SP__3VRandomLinearCongruential_Random_EA__A, 3);
-            uVar5 = FUN_00bebc90(uVar5, uVar6);
+            uVar5 = GetClassId(uVar5, uVar6);
             FUN_00ff0380(uVar5);
             FUN_00ff2c70(pVVar4);
             FUN_00b8eec0((void*)uVar3);

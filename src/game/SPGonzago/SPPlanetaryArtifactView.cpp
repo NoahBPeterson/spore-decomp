@@ -27,7 +27,7 @@ uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x00
 static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
 void* __cdecl operator_new_sp(unsigned int size, const char* pName,
                               int a, int b, int c, int d);              // 0x00f473a0
-void* __cdecl FUN_00b3d520();                                       // 0x00b3d520
+void* __cdecl SP_GonzagoModelWorld();  // 0x00b3d520
 void* __cdecl FUN_00b3d350(void* a, void* b);                       // 0x00b3d350
 void* __cdecl FUN_00b3d380();                                       // 0x00b3d380
 void* __cdecl FUN_00b815a0(void* p);                                // 0x00b815a0
@@ -308,7 +308,7 @@ cSpatialObjectView* cSpatialObjectView::MakeView_91060(void* gamedata)
     p.z = ((float*)pos)[2];
     v->mColor = p;
 
-    void* world = ((void*(__stdcall*)(void*, const void*))FUN_00b3d520)
+    void* world = ((void*(__stdcall*)(void*, const void*))SP_GonzagoModelWorld)
                       ((char*)this + 0x18, &p);
     ((void(__thiscall*)(void*, void*, void*))VF(v, 0x28))(v, gamedata, world);
 
@@ -376,7 +376,7 @@ cSpatialObjectView* cSpatialObjectView::MakeView_911f0(void* gamedata)
     p.z = ((float*)pos)[2];
     v->mColor = p;
 
-    void* world = ((void*(__stdcall*)(void*, const void*))FUN_00b3d520)
+    void* world = ((void*(__stdcall*)(void*, const void*))SP_GonzagoModelWorld)
                       ((char*)this + 0x18, &p);
     ((void(__thiscall*)(void*, void*, void*))VF(v, 0x28))(v, gamedata, world);
 

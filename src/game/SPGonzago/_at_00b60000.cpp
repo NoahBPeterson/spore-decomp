@@ -790,7 +790,7 @@ int   __cdecl FUN_01021090();                         // 0x01021090  player empi
 void* __cdecl FUN_00b3d4c0();                         // 0x00b3d4c0
 void* __cdecl FUN_00401090();                         // 0x00401090  species manager
 void* __cdecl FUN_00cd40b0();                         // 0x00cd40b0  tribe-mode strategy
-void  __cdecl FUN_00805ea0(Vec4* area);               // 0x00805ea0  main window area
+Vec4* SPUIHelpers_GetMainWindowArea(Vec4* out);  // 0x00805ea0  main window area
 void* __cdecl FUN_00eec990(void*);                    // 0x00eec990
 void* __cdecl FUN_00b6f0c0(int);                      // 0x00b6f0c0
 void* __cdecl FUN_00b676c0(void*);                    // 0x00b676c0
@@ -1849,10 +1849,10 @@ void* GetTriggerMgr();                                          // 0x00b3d4d0 (c
 IWindowMgr* WindowManager_s00b6_d3c0();                                    // 0x0067caa0 (cdecl)
 bool CommManagerIsActive();                                     // 0x00ae9390 (thiscall, ecx = CommManager())
 void* FUN_00b3d3f0(int a);                                      // 0x00b3d3f0 (cdecl)
-void FUN_00b6c200(int key);                                     // 0x00b6c200 (cdecl, RemoveUICtx)
+void RemoveUICtx(int key);  // 0x00b6c200 (cdecl, RemoveUICtx)
 void FUN_00b686a0(int key);                                     // 0x00b686a0 (key in EAX originally)
 void FUN_00b6a610(Event* e);                                    // 0x00b6a610 (cdecl)
-void FUN_00b6c710(float dt);                                    // 0x00b6c710 (cdecl, UpdateUIContexts)
+void UpdateUIContexts(float dt);  // 0x00b6c710 (cdecl, UpdateUIContexts)
 void FUN_00b69890();                                            // 0x00b69890 (cdecl)
 void AnchorWindowToWindow(IWinObj* win, IWinObj* base, int mode, IWinObj* p4);   // 0x00807340
 float* SPUIHelpers_GetBoundingScreenRect(float* out, IWinObj* win, char flag);   // 0x00808d20
@@ -3543,7 +3543,7 @@ bool FUN_00b67ef0(Obj* o, Vec2* out, Vec2* out2)
 	Vec2 s;
 	bool ok = FUN_00b67dc0(&p, &s);
 
-	FUN_00805ea0((Vec4*)def);
+	SPUIHelpers_GetMainWindowArea((Vec4*)def);
 
 	float fx = ((s.x + DAT_01485720) * def[2]) * DAT_01471064;
 	float fy = ((DAT_01485720 - s.y) * def[3]) * DAT_01471064;
@@ -5604,7 +5604,7 @@ void FUN_00b6dbd0(float dt)
     int cookie = FUN_00e31100();
     for (Event* e = g_pMgr_s00b6_d3c0->FUN_00b72230(&cookie); e != 0; e = g_pMgr_s00b6_d3c0->FUN_00b72230(&cookie)) {
         if (e->mpObj->IsLabelAlive()) {
-            FUN_00b6c200(e->mKey);
+            RemoveUICtx(e->mKey);
             continue;
         }
         if (e->mArmed) {
@@ -5619,7 +5619,7 @@ void FUN_00b6dbd0(float dt)
             FUN_00b6a610(e);
         }
         else if (e->mpLayout == 0 && e->mpWin120 == 0) {
-            FUN_00b6c200(e->mKey);
+            RemoveUICtx(e->mKey);
         }
         else {
             FUN_00b6a610(e);
@@ -5627,7 +5627,7 @@ void FUN_00b6dbd0(float dt)
     }
 
     ProcessLabelEvents(dt);
-    FUN_00b6c710(dt);
+    UpdateUIContexts(dt);
     FUN_00b69890();
 
     // anchor the label windows of the live records

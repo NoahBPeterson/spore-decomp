@@ -30,9 +30,9 @@ void* FUN_0067cc60(int);
 void* FUN_0067cb90(int);
 void* FUN_0067cb60();
 void* FUN_0067e0c0(int);
-void* FUN_00692f20();
+void RegList_Release();  // 0x00692f20
 void* FUN_009200a0(int);
-void* FUN_00808780();
+void ShutdownAlloc();  // 0x00808780
 unsigned int FNV1_String16(void*, unsigned int, int);
 void* g_sAppProperties;
 void* g_15fd928;
@@ -779,7 +779,7 @@ bool cSporeApp::Shutdown()
         (*(void (__thiscall**)(void*, int))(*(char**)p + 0x0))(p, 1);
     }
     if (mFactoryRegistry) {
-        FUN_00692f20();
+        RegList_Release();
         FUN_009200a0(0);
         FUN_0067cb90(0);
         if (mFactoryRegistry) {
@@ -788,7 +788,7 @@ bool cSporeApp::Shutdown()
         }
         mFactoryRegistry = 0;
     }
-    FUN_00808780();
+    ShutdownAlloc();
     return 1;
 }
 

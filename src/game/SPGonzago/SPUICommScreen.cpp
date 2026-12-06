@@ -1209,7 +1209,7 @@ struct cStarRecordRef {
     int GetCommContext(uint32_t a, uint32_t b, int c, int d);      // 0x00ce6950
 };
 int __cdecl GetRecorderState();                                    // 0x00435e90
-void __cdecl FUN_0102d7e0();                                       // 0x0102d7e0
+void ClearAttackRequest(void);  // 0x0102d7e0
 int __cdecl GetPlayerEmpireID();                                   // 0x01021090
 class cSPUICommScreen_s00dd_4b20 {
 public:
@@ -2975,7 +2975,7 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
         // Open the comm event for the current contact.
         if (SpaceGameGet()->mpSpace->FUN_01075500())
             SpaceGameGet()->mpSpace->FUN_01075ef0();
-        FUN_0102d7e0();
+        ClearAttackRequest();
         void* commEvent = CommManager_s00dd_4b20()->GetEvent();
         cPlanet* planet = GetActivePlanet();
         int context = ((cStarRecordRef*)planet->mpRecord)->GetCommContext(
@@ -2997,7 +2997,7 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
         // Leave the comm event.
         if (SpaceGameGet()->mpSpace->FUN_01075500())
             SpaceGameGet()->mpSpace->FUN_01075ef0();
-        FUN_0102d7e0();
+        ClearAttackRequest();
         void* commEvent = CommManager_s00dd_4b20()->GetEvent();
         CommManager_s00dd_4b20()->CloseCommEvent();
         CommManager_s00dd_4b20()->ReleaseSelected(commEvent);

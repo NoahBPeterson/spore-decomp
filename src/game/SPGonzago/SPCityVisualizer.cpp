@@ -1298,7 +1298,7 @@ extern "C" void SP_cVarListSerializer_ctor(void* self, void* a, void* b, int c);
 extern "C" char SP_cVarListSerializer_Serialize(void* self, void* p);              // 0x692900
 extern "C" char FUN_00b930c0(void* p);                                             // 0xb930c0
 extern "C" char FUN_00c24560(void* p);                       // 0xc24560
-extern "C" float FUN_00572a10(float a, float b);             // 0x572a10
+float __cdecl RandomRange(float a, float b);  // 0x572a10
 extern "C" void SP_cSPCreatureCitizen_GiveOrder(void* self, int order, int a, int b); // 0xc275b0
 extern "C" void FUN_00c0ba10(void* p);                       // 0xc0ba10
 extern "C" void* SP_cSPCreatureCitizen_GetTribe(void* p);    // 0xc22f50
@@ -2129,7 +2129,7 @@ void __stdcall FUN_00ac8b60(void* self)
     if (!self) return;
     if (!FUN_00c24560(self)) return;
     if ((int)DAT_0167a38c >= (int)DAT_0167a388) return;
-    float f = FUN_00572a10(0.0f, 1.0f);
+    float f = RandomRange(0.0f, 1.0f);
     if (f < DAT_0167a364) {
         SP_cSPCreatureCitizen_GiveOrder(self, 10, 0, 0);
         DAT_0167a38c++;

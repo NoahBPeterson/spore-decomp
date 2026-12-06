@@ -295,10 +295,10 @@ void* FUN_00b3d300(void);                                              // 0xb3d3
 void* SP_MessageServer(void);                                          // 0x67dcc0
 void* SP_App(void);                                                    // 0x67dd10
 void* FUN_00f473a0(unsigned sz, const char* f, int l, int a, int b, int c); // 0xf473a0 EAAllocate
-void  FUN_00fe7590(int a, int b);                                      // 0xfe7590
+void __cdecl ForwardWindowMessage_7590(uint32_t a1, uint32_t a2);  // 0xfe7590
 void  FUN_00fe72b0();                                                  // 0xfe72b0
-void  FUN_00fe73c0();                                                  // 0xfe73c0
-void  FUN_00fe74a0();                                                  // 0xfe74a0
+void __cdecl RefreshNumbers_73c0();  // 0xfe73c0
+void __cdecl RefreshPips_74a0();  // 0xfe74a0
 void* FUN_00eec580(int a);                                             // 0xeec580
 int   FUN_005bf0e0(void* owner, void** out);                           // 0x5bf0e0 GetEditorPropertyList
 int   FUN_00410370(void* list, unsigned key, unsigned* out);           // 0x410370 TryGetUIntProperty
@@ -1084,7 +1084,7 @@ void CBr::f76d0(int p)
     if (w1 == 0)
         return;
 
-    FUN_00fe7590(4, 1);
+    ForwardWindowMessage_7590(4, 1);
 
     if (p == 1) {
         w0->a7c(1, 1);
@@ -1173,8 +1173,8 @@ void CBr::f76d0(int p)
     }
     ((Fns*)this)->f16fd0();
     FUN_00fe72b0();
-    FUN_00fe73c0();
-    FUN_00fe74a0();
+    RefreshNumbers_73c0();
+    RefreshPips_74a0();
 
     IWinL* wE = (IWinL*)lay->FindWindowByID(0x7cded28, 1);
     if (wE != 0) {
@@ -1371,7 +1371,7 @@ char CBr::f7e60(unsigned p2, void** msg)
             break;
         case 0x7bb9fc8:
             f7d70();
-            FUN_00fe7590(4, 0);
+            ForwardWindowMessage_7590(4, 0);
             f28 = 0;
             break;
         case 0x75dd108: {

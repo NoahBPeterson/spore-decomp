@@ -1,6 +1,6 @@
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_00692ca0();
-extern "C" void FUN_00692fb0();
+int Info_AddOffset(void* p);  // 0x00692ca0
+void ClearBuffer(signed char** p);  // 0x00692fb0
 extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00c7e9f0();
 extern "C" void FUN_00cd44e0();
@@ -90,7 +90,7 @@ void* __cdecl   GetCurrentGameMode();                  // 0x00b5b800
 void* __cdecl   FUN_00cf74c0();                        // 0x00cf74c0 returns manager
 void* __cdecl   SP_ToolManager();                      // 0x00b3d390 ?ToolManager@@YAPAVcSPToolManager@@XZ (no args)
 void* __cdecl   EAAllocate(int size, const char* name, int a, int b, int c, int d);
-void* __cdecl   FUN_00c9e5d0();                        // 0x00c9e5d0
+void TryCivModeTutorial();  // 0x00c9e5d0
 void* FUN_00c9efc0();                                  // 0x00c9efc0 no-arg cdecl getter (Vector24 singleton)
 struct PlanetStub {
     float* FUN_00b81630(float* out, float* src);            // 0x00b81630
@@ -3618,7 +3618,7 @@ void CStub::FUN_00c9f750(char on)
             }
             ((CStub*)((char*)this - 0x34))->FUN_00c9f6c0();
             *((char*)this + 0x6c) = on;
-            FUN_00c9e5d0();
+            TryCivModeTutorial();
             return;
         }
     }
@@ -6995,11 +6995,11 @@ void FUN_01352460(void)
     d.mHash = 0x603498b;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)FUN_00c7e9f0;
     d.mFn28 = (void*)FUN_00cd44e0;
     d.mFn2C = (void*)FUN_00c2e4e0;
-    d.mFn30 = (void*)FUN_00692fb0;
+    d.mFn30 = (void*)ClearBuffer;
     d.mFn34 = (void*)U_01352460_0_34;
     d.mFn38 = (void*)U_01352460_0_38;
     d.mType = 0x0;
@@ -7289,7 +7289,7 @@ void FUN_01357d00(void)
     d.mHash = 0x3b0990b;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)E607_1_24;
     d.mFn28 = (void*)E607_1_28;
     d.mFn2C = (void*)E607_1_2C;
@@ -7303,7 +7303,7 @@ void FUN_01357d00(void)
     d.mHash = 0x3b0990c;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)E607_2_24;
     d.mFn28 = (void*)E607_2_28;
     d.mFn2C = (void*)E607_2_2C;
@@ -7317,7 +7317,7 @@ void FUN_01357d00(void)
     d.mHash = 0x5135515;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)E607_3_24;
     d.mFn28 = (void*)E607_3_28;
     d.mFn2C = (void*)E607_3_2C;
@@ -7331,7 +7331,7 @@ void FUN_01357d00(void)
     d.mHash = 0x3b0990e;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)E607_4_24;
     d.mFn28 = (void*)E607_4_28;
     d.mFn2C = (void*)E607_4_2C;
@@ -7351,7 +7351,7 @@ void FUN_01357eb0(void)
     d.mHash = 0x4179882;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)FUN_00692ca0;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)E611_24;
     d.mFn28 = (void*)E611_28;
     d.mFn2C = (void*)E611_2C;

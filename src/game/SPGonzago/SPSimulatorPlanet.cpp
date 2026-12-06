@@ -168,7 +168,7 @@ void*                  __cdecl FUN_010212a0();   // 0x010212a0 active planet rec
 void*                  __cdecl FUN_01021370();   // 0x01021370 player home planet
 struct cActivePlanet;
 cActivePlanet*         __cdecl FUN_01021260();   // 0x01021260 active planet
-u32                    __cdecl FUN_00932e80(const char*, u32, u32); // 0x00932e80 FNVHash
+uint32_t FNV1_String8(const char* str, uint32_t hash, int mode);  // 0x00932e80 FNVHash
 void                   __cdecl FUN_01043c60(void*, const void*);    // 0x01043c60
 void                   __cdecl SetZooMarker(void*, const void*, const Vec3*, void*); // 0x01043fd0
 Vec3*                  __cdecl Swarm_Normalize(Vec3*, void*);       // 0x006e6df0
@@ -504,7 +504,7 @@ extern void* __cdecl SP_GetSetting9();                     // 0x00401090
 extern void* __cdecl SP_GetAvatarProfile(void* a);         // 0x004df420
 extern void* __cdecl SP_GetGameDataVector(void* self, unsigned a, void* b,
                                           void* c, void* d, void* e);   // 0x00b21340
-extern void* __cdecl FUN_00bd9d70(void* a, int b);         // 0x00bd9d70
+void* __cdecl CreateCityObject(void* pPosition, void* pParams);  // 0x00bd9d70
 extern void* __cdecl SP_GetPlayerCivilization(void* self); // 0x00b25fb0
 extern void* __cdecl SP_GetPlayerEmpireOrMinus1();         // 0x00b1f9d0
 extern void  __cdecl SP_SetPlayerEmpire(void* a, void* b, int c, unsigned d, int e);
@@ -1071,8 +1071,8 @@ void  FUN_00bd7f70(Vec3_s00ff_a2c0*, float*);        // 0x00bd7f70
 namespace SP {
 uint32_t FNVHash(const char*, uint32_t, int);  // 0x00932e80
 }
+void HotSpotsShutdown();  // 0x00c9a080
 namespace SP {
-void  FUN_00c9a080();                     // 0x00c9a080
 }
 namespace SP {
 void  FUN_00829110(void**, void*, void*, void*, void*); // 0x00829110
@@ -2292,8 +2292,8 @@ void cSPSimPlanetHighLOD_s00ff_5d20::StartCVG2SPG(u32 param2, u8 flag)
         inv->FUN_00c3daa0(sqrtf(off.x * off.x + off.y * off.y + off.z * off.z) + g_f1486110);
     }
     m1e4.FUN_007d01d0(0x9c377c26, 0);
-    u32 h1 = FUN_00932e80("cinematics_spg", 0x811c9dc5, 1);
-    u32 h2 = FUN_00932e80("UFOCreateText", 0x811c9dc5, 1);
+    u32 h1 = FNV1_String8("cinematics_spg", 0x811c9dc5, 1);
+    u32 h2 = FNV1_String8("UFOCreateText", 0x811c9dc5, 1);
     TriggerCtx ctx;
     ctx.a = param2;
     ctx.b = 0;
@@ -3115,7 +3115,7 @@ void* FUN_00ff9100(int arg0, void* arg1)
                                          0x18c43e8u, 0, 0, 0, 0);
     (void)profile; (void)nounVec;
 
-    RCObject* city = (RCObject*)FUN_00bd9d70(arg1, 0);
+    RCObject* city = (RCObject*)CreateCityObject(arg1, 0);
     if (city == 0)
         return 0;
 
@@ -3193,7 +3193,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffa2c0()
         }
         planet->FUN_00c70bc0(cnt10);
         planet->m108 = cnt14;
-        FUN_00c9a080();
+        HotSpotsShutdown();
         nm->FUN_00b25fe0();
         nm->FUN_00b22bc0();
         nm->FUN_00b22960();

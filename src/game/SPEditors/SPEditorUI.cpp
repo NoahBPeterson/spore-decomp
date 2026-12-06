@@ -745,7 +745,7 @@ namespace SP {
 cAudioState* __stdcall AudioState(uint32_t id);  // FUN_00401050
 }
 namespace SP {
-void PlayUISound(uint32_t id);  // FUN_004a88d0
+void PlayUISound(uint32_t id);  // KillSeti
 }
 namespace SP {
 extern const char kLayoutAllocName[];
@@ -1134,7 +1134,7 @@ __forceinline Widget_s005d_ec10* FindWindowRaw(void* base, int id)
         w = (Widget_s005d_ec10*)((Layout_s005d_ec10*)((char*)base + 0x2c))->FindWindowByID(id, 1);
     return w;
 }
-void __cdecl FUN_004a88d0(int);
+void KillSeti(int arg);  // 0x004a88d0
 struct EditorFrame {
     char pad[0xcc];
     int mcc;              // +0xcc
@@ -2834,7 +2834,7 @@ void EditorUI2::DoSaveAndExit()
     bool saveDialogVisible = c[0x44] ? (FindWindowRaw(*(void**)((char*)a + 0x78), 0x3f67620)->Slot10() & 1) : 0;
     if (saveDialogVisible)
         return;
-    FUN_004a88d0(0xf515d2c3);
+    KillSeti(0xf515d2c3);
     mcc = 0x102;
     FUN_005df470(0x102, 1);
 }
