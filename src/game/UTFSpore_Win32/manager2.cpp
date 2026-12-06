@@ -2413,55 +2413,83 @@ void RetailWindowMgr::FlushMessageQueue()
     mMessageQueueActive.mAnchor.mpNext = &mMessageQueueActive.mAnchor;
 }
 
+static inline void PopFront_b310(ListNode* a)
+{
+    ListNode* n = a->mpNext;
+    n->mpNext->mpPrev = a;
+    a->mpNext = a->mpNext->mpNext;
+    if (n != a) { n->mpPrev = 0; n->mpNext = 0; }
+}
+
+static inline void PopBack_b310(ListNode* a)
+{
+    ListNode* n = a->mpPrev;
+    n->mpPrev->mpNext = a;
+    a->mpPrev = a->mpPrev->mpPrev;
+    if (n != a) { n->mpPrev = 0; n->mpNext = 0; }
+}
+
+static inline RetailWindow* FromInvalidation_b310(ListNode* n)
+{
+    return (reinterpret_cast<char*>(n) - 8) ? reinterpret_cast<RetailWindow*>(reinterpret_cast<char*>(n) - 0x10) : 0;
+}
+
+static inline RetailWindow* FromRenderState_b310(ListNode* n)
+{
+    return (reinterpret_cast<char*>(n) - 0x18) ? reinterpret_cast<RetailWindow*>(reinterpret_cast<char*>(n) - 0x20) : 0;
+}
+
+__declspec(align(4)) struct LocalRenderCtxGuard_b310 {
+    char mRaw[sizeof(EA::UTFWin::RenderContextImpl)];
+    __forceinline LocalRenderCtxGuard_b310(EA::UTFWin::IWindowMgr* mgr) {
+        ::new (mRaw) EA::UTFWin::RenderContextImpl(mgr);
+    }
+    __forceinline ~LocalRenderCtxGuard_b310() {
+        reinterpret_cast<EA::UTFWin::Renderable2DBuilder*>(mRaw + 0x7c)->~Renderable2DBuilder();
+        reinterpret_cast<EA::UTFWin::Draw2D*>(mRaw + 0x58)->EA::UTFWin::Draw2D::~Draw2D();
+    }
+    __forceinline EA::UTFWin::RenderContextImpl* Ptr() {
+        return reinterpret_cast<EA::UTFWin::RenderContextImpl*>(mRaw);
+    }
+};
+
+static inline void PushBack_b310(ListNode* a, ListNode* n, bool dead)
+{
+    n->mpPrev = a->mpPrev;
+    n->mpNext = a;
+    a->mpPrev = n;
+    ListNode* volatile keepP = n;
+    if (dead) FreeDisplayListEntries(reinterpret_cast<ListNode*>(const_cast<ListNode**>(&keepP)));
+    n->mpPrev->mpNext = n;
+}
+
+static inline void SpliceAll_b310(ListNode* dst, ListNode* first, ListNode* last, bool dead)
+{
+    ListNode* volatile keepPos = dst;
+    if (dead) FreeDisplayListEntries(reinterpret_cast<ListNode*>(const_cast<ListNode**>(&keepPos)));
+    if (first != last) {
+        ListNode* tail = dst->mpPrev;
+        ListNode* lastPrev = last->mpPrev;
+        tail->mpNext = first;
+        first->mpPrev = tail;
+        lastPrev->mpNext = dst;
+        dst->mpPrev = lastPrev;
+        last->mpNext = last;
+        last->mpPrev = last;
+    }
+}
+
 // @ 0x0095b310
 void RetailWindowMgr::UpdateVisuals()
 {
     ListNode builtList;
     builtList.mpPrev = &builtList;
     builtList.mpNext = &builtList;
-    ListNode condemnedList;
     if (mpMainWindow)
         UpdateRenderState(mpMainWindow, 0, 0);
     bool hasPending = false;
     bool partialUpdate = false;
-    if (mbDisplayListOrderInvalidated == 0) {
-        if (mInvalidatedWindows.mAnchor.mpPrev != &mInvalidatedWindows.mAnchor) {
-            partialUpdate = true;
-            do {
-                RetailWindow* w = RetailWindow::FromInvalidation(mInvalidatedWindows.mAnchor.mpNext);
-                PopFront(&mInvalidatedWindows.mAnchor);
-                w->mStateBits0 &= 0xef;
-                w->InvalidationListNode::mpPrev = 0;
-                EA::UTFWin::DisplayListEntry* e = AllocDisplayListEntry();
-                EA::UTFWin::RenderContextImpl ctx(reinterpret_cast<EA::UTFWin::IWindowMgr*>(this));
-                ctx.mpRenderableList = &e->mRenderableList;
-                RenderWindow(w, &ctx);
-                EA::UTFWin::DisplayListEntry* old = w->mpDLEnt;
-                e->mpPrevEntry = old;
-                e->mbReplace = true;
-                e->mbActive = false;
-                e->mDepth = w->mpDLEnt->mDepth;
-                e->mLowestDepth = w->mpDLEnt->mLowestDepth;
-                e->mpRenderer = reinterpret_cast<EA::UTFWin::IRenderer*>(w->mpRenderer);
-                if (e->mpRenderer) {
-                    RendererIface* r = reinterpret_cast<RendererIface*>(e->mpRenderer);
-                    r->AddRef();
-                    e->mData[0].mCustomState = r->CreateData(w);
-                    e->mData[1].mCustomState = 0;
-                }
-                e->mbUseSecondDataSet = false;
-                e->mData[0].mRenderXform = w->mRenderXform;
-                ComputeClip(&e->mData[0].mRenderClip, w);
-                e->mData[0].mShadeColor = w->mGlobalShadeColor;
-                PushBack(&builtList, e);
-                if (e->mRenderableList.mEntryCount == 0 && w->mpDLEnt->mpRenderer == 0)
-                    w->mpDLEnt = 0;
-                else
-                    w->mpDLEnt = e;
-            } while (mInvalidatedWindows.mAnchor.mpPrev != &mInvalidatedWindows.mAnchor);
-            hasPending = true;
-        }
-    } else {
+    if (mbDisplayListOrderInvalidated != 0) {
         mbDisplayListOrderInvalidated = 0;
         if (mpMainWindow) {
             RebuildInfoPair info;
@@ -2469,42 +2497,85 @@ void RetailWindowMgr::UpdateVisuals()
             info.mLowestDepth = 0;
             BuildDisplayList(&builtList, mpMainWindow, &info);
         }
-        ClearLinks(&mInvalidatedWindows.mAnchor);
-        mInvalidatedWindows.mAnchor.mpPrev = &mInvalidatedWindows.mAnchor;
-        mInvalidatedWindows.mAnchor.mpNext = &mInvalidatedWindows.mAnchor;
+        ListNode* inv = &mInvalidatedWindows.mAnchor;
+        ClearLinks(inv);
+        inv->mpPrev = inv;
+        inv->mpNext = inv;
         hasPending = true;
+    } else {
+        ListNode* inv = &mInvalidatedWindows.mAnchor;
+        if (inv->mpPrev != inv) {
+            partialUpdate = true;
+            do {
+                RetailWindow* w = FromInvalidation_b310(mInvalidatedWindows.mAnchor.mpNext);
+                PopFront_b310(&mInvalidatedWindows.mAnchor);
+                w->mStateBits0 &= 0xef;
+                w->InvalidationListNode::mpPrev = 0;
+                EA::UTFWin::DisplayListEntry* e = AllocDisplayListEntry();
+                {
+                    LocalRenderCtxGuard_b310 ctx(reinterpret_cast<EA::UTFWin::IWindowMgr*>(this));
+                    ctx.Ptr()->mpRenderableList = &e->mRenderableList;
+                    RenderWindow(w, ctx.Ptr());
+                    e->mpPrevEntry = w->mpDLEnt;
+                    e->mbReplace = true;
+                    e->mbActive = false;
+                    e->mDepth = w->mpDLEnt->mDepth;
+                    e->mLowestDepth = w->mpDLEnt->mLowestDepth;
+                    e->mpRenderer = reinterpret_cast<EA::UTFWin::IRenderer*>(w->mpRenderer);
+                    if (e->mpRenderer) {
+                        reinterpret_cast<RendererIface*>(e->mpRenderer)->AddRef();
+                        e->mData[0].mCustomState = reinterpret_cast<RendererIface*>(e->mpRenderer)->CreateData(w);
+                        e->mData[1].mCustomState = 0;
+                    }
+                    e->mbUseSecondDataSet = false;
+                    e->mData[0].mRenderXform = w->mRenderXform;
+                    ComputeClip(&e->mData[0].mRenderClip, w);
+                    e->mData[0].mShadeColor = w->mGlobalShadeColor;
+                    PushBack(&builtList, e);
+                    if (e->mRenderableList.mEntryCount == 0 && w->mpDLEnt->mpRenderer == 0)
+                        w->mpDLEnt = 0;
+                    else
+                        w->mpDLEnt = e;
+                }
+            } while (inv->mpPrev != inv);
+            hasPending = true;
+        }
     }
+    ListNode condemnedList;
     condemnedList.mpPrev = &condemnedList;
     condemnedList.mpNext = &condemnedList;
     mDisplayUpdateLock.Lock(g_mutexTimeout);
-    if (mRenderStateUpdateWindows.mAnchor.mpPrev != &mRenderStateUpdateWindows.mAnchor) {
+    ListNode* rsl = &mRenderStateUpdateWindows.mAnchor;
+    if (rsl->mpPrev != rsl) {
+        _ReadWriteBarrier();
         do {
-            RetailWindow* w = RetailWindow::FromRenderState(mRenderStateUpdateWindows.mAnchor.mpPrev);
-            PopBack(&mRenderStateUpdateWindows.mAnchor);
+            RetailWindow* w = FromRenderState_b310(mRenderStateUpdateWindows.mAnchor.mpPrev);
+            PopBack_b310(rsl);
             w->RenderStateListNode::mpPrev = 0;
             EA::UTFWin::DisplayListEntry* e = w->mpDLEnt;
             if (e) {
                 EA::UTFWin::DisplayListEntry::RenderData* d = &e->mData[!e->mbUseSecondDataSet];
                 if (e->mpRenderer) {
-                    RendererIface* r = reinterpret_cast<RendererIface*>(e->mpRenderer);
                     if (d->mCustomState)
-                        r->FreeData(d->mCustomState);
-                    d->mCustomState = r->CreateData(w);
+                        reinterpret_cast<RendererIface*>(e->mpRenderer)->FreeData(d->mCustomState);
+                    d->mCustomState = reinterpret_cast<RendererIface*>(e->mpRenderer)->CreateData(w);
                 }
                 d->mRenderXform = w->mRenderXform;
                 ComputeClip(&d->mRenderClip, w);
                 d->mShadeColor = w->mGlobalShadeColor;
                 e->mbUseSecondDataSet = !e->mbUseSecondDataSet;
             }
-        } while (mRenderStateUpdateWindows.mAnchor.mpPrev != &mRenderStateUpdateWindows.mAnchor);
+        } while (rsl->mpPrev != rsl);
     }
     SwapLists(&mCondemnedDisplayList.mAnchor, &condemnedList);
     if (hasPending) {
-        if (mbDisplayListPending != 0 && mbDisplayListPendingUpdate == 0 && partialUpdate) {
-            PatchDisplayList(&mPendingDisplayList.mAnchor, &builtList, &condemnedList);
-            partialUpdate = false;
-        } else {
-            if (mbDisplayListPending != 0) {
+        bool patched = false;
+        if (*const_cast<volatile uint8_t*>(&mbDisplayListPending) != 0) {
+            if (*const_cast<volatile uint8_t*>(&mbDisplayListPendingUpdate) == 0 && partialUpdate) {
+                PatchDisplayList(&mPendingDisplayList.mAnchor, &builtList, &condemnedList);
+                partialUpdate = false;
+                patched = true;
+            } else {
                 for (ListNode* it = builtList.mpNext; it != &builtList; it = it->mpNext) {
                     EA::UTFWin::DisplayListEntry* e = static_cast<EA::UTFWin::DisplayListEntry*>(it);
                     EA::UTFWin::DisplayListEntry* p = e->mpPrevEntry;
@@ -2514,24 +2585,27 @@ void RetailWindowMgr::UpdateVisuals()
                             e->mbReplace = true;
                             e->mRenderableList.Swap(p->mRenderableList);
                         }
-                        p->mpPrev->mpNext = p->mpNext;
-                        p->mpNext->mpPrev = p->mpPrev;
+                        ListNode* prev = p->mpPrev;
+                        _ReadWriteBarrier();
+                        ListNode* next = p->mpNext;
+                        prev->mpNext = next;
+                        next->mpPrev = prev;
                         p->mpNext = 0;
+                        _ReadWriteBarrier();
                         p->mpPrev = 0;
-                        PushBack(&condemnedList, p);
+                        PushBack_b310(&condemnedList, p, !hasPending);
                     }
                 }
                 if (partialUpdate) {
-                    if (mPendingDisplayList.mAnchor.mpNext != &mPendingDisplayList.mAnchor)
-                        AppendAll(&builtList, &mPendingDisplayList.mAnchor);
+                    SpliceAll_b310(&builtList, mPendingDisplayList.mAnchor.mpNext, &mPendingDisplayList.mAnchor, !hasPending);
                 }
             }
-            if (mPendingDisplayList.mAnchor.mpNext != &mPendingDisplayList.mAnchor)
-                AppendAll(&condemnedList, &mPendingDisplayList.mAnchor);
+        }
+        if (!patched) {
+            SpliceAll_b310(&condemnedList, mPendingDisplayList.mAnchor.mpNext, &mPendingDisplayList.mAnchor, !hasPending);
             SwapLists(&mPendingDisplayList.mAnchor, &builtList);
         }
-        if (mCondemnedDisplayList.mAnchor.mpNext != &mCondemnedDisplayList.mAnchor)
-            AppendAll(&condemnedList, &mCondemnedDisplayList.mAnchor);
+        SpliceAll_b310(&condemnedList, mCondemnedDisplayList.mAnchor.mpNext, &mCondemnedDisplayList.mAnchor, !hasPending);
         mbDisplayListPending = 1;
         mbDisplayListPendingUpdate = partialUpdate;
     }
