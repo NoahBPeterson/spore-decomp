@@ -129,32 +129,31 @@ static inline unsigned CharStrlen(const wchar_t* s) {
 bool EA::IO::FilePath::SafeReplace(const unsigned short* arg0, const unsigned short* arg1, const unsigned short* arg2, const unsigned short* arg3, unsigned short ch0, unsigned short ch1)
 {
     if (arg1 == 0) {
-        const unsigned short* p = arg0;
-        while (*p++) {}
-        arg1 = arg0 + ((p - (arg0 + 1)));
+        arg1 = arg0 + wcslen((const wchar_t*)arg0);
     }
     if (arg3 == 0) {
-        const unsigned short* p = arg2;
-        while (*p++) {}
-        arg3 = arg2 + ((p - (arg2 + 1)));
+        arg3 = arg2 + wcslen((const wchar_t*)arg2);
     }
     int n2 = (int)(arg3 - arg2);
-    const unsigned short* p1 = arg1;
-    while (*p1++) {}
-    int n1 = (int)(p1 - (arg1 + 1));
+    int base = (int)(arg0 - mPath);
+    int n1 = (int)wcslen((const wchar_t*)arg1);
     if (n2 != 0) {
         if (*arg2 == ch0) ch0 = 0;
         if (arg3[-1] == ch1) ch1 = 0;
     }
-    unsigned extra = (ch0 != 0) ? 1 : 0;
+    unsigned extra = 0;
+    if (ch0 != 0) extra = 1;
     if (ch1 != 0) extra++;
-    int base = (int)((arg0 - mPath) ) ;
     if ((unsigned)(extra + n1 + base + 1 + n2) > 0x208) return false;
     unsigned short* dst = (unsigned short*)arg0 + extra + n2;
     memmove(dst, arg1, n1 * 2 + 2);
-    if (ch0) { *(unsigned short*)arg0 = ch0; arg0++; }
-    extern void WString_insert2(void*, const void*, unsigned);
-    WString_insert2((void*)arg0, arg2, n2 * 2);
+    if (ch0) {
+        *(unsigned short*)arg0 = ch0;
+        arg0++;
+        VectorDoInsertValue((void*)arg0, arg2, n2 * 2);
+    } else {
+        VectorDoInsertValue((void*)arg0, arg2, n2 * 2);
+    }
     if (ch1) dst[-1] = ch1;
     return true;
 }
@@ -815,6 +814,18 @@ uint32 FilePath_s0093_0180::GetDirectory(wchar_t* buffer, uint32 maxLen)
 }
 }}  // namespace EA::IO
 
+static inline uint32 CopyRangeTo(const wchar_t* first, const wchar_t* last, wchar_t* buffer, uint32 maxLen)
+{
+    if (last == 0)
+        last = first + wcslen(first);
+    uint32 n = (uint32)(last - first);
+    if (n < maxLen) {
+        EA::IO::VectorDoInsertValue(buffer, first, n * 2);
+        *(wchar_t*)(n * 2 + (int)buffer) = 0;
+    }
+    return n;
+}
+
 // @ 0x00930cb0
 namespace EA { namespace IO {
 uint32 FilePath_s0093_0180::GetFileName(wchar_t* buffer, uint32 maxLen)
@@ -823,14 +834,7 @@ uint32 FilePath_s0093_0180::GetFileName(wchar_t* buffer, uint32 maxLen)
     const wchar_t* b;
     const wchar_t* c;
     SplitPathPtrs(mPath, &a, &b, &c);
-    // The name component, not the extension: retail reads the pointer that the
-    // splitter stored for its third out-parameter (the name) at [esp+0xc].
-    uint32 n = (uint32)wcslen(b);
-    if (n < maxLen) {
-        VectorDoInsertValue(buffer, b, n * 2);
-        *(wchar_t*)(n * 2 + (int)buffer) = 0;
-    }
-    return n;
+    return CopyRangeTo(b, 0, buffer, maxLen);
 }
 }}  // namespace EA::IO
 
