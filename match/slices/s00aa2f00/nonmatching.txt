@@ -12,7 +12,6 @@
 # cannot be given a valid stream/evaluator pair (all 400 inputs fault in both binaries).
 
 
-00aa3040 406 ParseParticleState: complete; loop/single/sustain/hold/kill branch chain (mode = (argCount > 1) ? Int(argv[1]) : default), flags 4 / 0x10000000 / 0x08000000|flags2 1, then sizeScale(0x100)/areaScale(0x200)/volumeScale(0x400)/speedScale/delay/trigger parsing all reproduce the original. Differences: state/evaluator live in edi/esi swapped relative to the original and MSVC lays the cold `argCount <= 0` single-mode block out inline (599 vs 576 B). difftest verdict WEAK (206/400 valid inputs, 55.3% coverage, no mismatch).
 
 
 00aa3460 1219 cParticlesDescription ctor: complete; all 100+ scalar fields, the three gDefaultVector copies and the six initial push_backs (rate 30.0f, colour (1,1,1), alpha/size/aspect 1.0f, rotation 0.0f) are written in the original address order. Differences: the vector member ctors are still emitted in the prologue instead of being interleaved, so the frame is 1507 vs 1456 B. difftest verdict UNSUPPORTED (our own copy of the base vtable address vs the image's 0x01458df8 in the memory pool (memory pool @40010000: 01458df8/30001054); 5/26 valid inputs, 84.9% coverage, every other stored dword matches).

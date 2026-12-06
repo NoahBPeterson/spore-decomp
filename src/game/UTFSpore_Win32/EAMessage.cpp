@@ -105,6 +105,21 @@ struct ServerCtorHelper : public EA::Messaging::Server {
     EA::Messaging::Server* ctor_impl(); // 0x00884a20
 };
 
+struct MapIterArg {
+    HandlerMapNode* mpNode;
+    HandlerMapNode** mpBucket;
+    MapIterArg(HandlerMapNode* n, HandlerMapNode** b) : mpNode(n), mpBucket(b) {}
+    MapIterArg(const MapIterArg& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+};
+
+struct HashEraseOps : public HandlerInfoMap {
+    __declspec(noalias) int* eraseIter(int* out, MapIterArg it); // 0x01068380
+};
+
+struct DequeClearOps : public MessageDequeBase {
+    void clearStorage(); // 0x00996460
+};
+
 struct ServerDtorHelper : public EA::Messaging::Server {
     void dtor_impl(); // 0x00884fb0
 };
@@ -721,45 +736,57 @@ EA::Messaging::Server* ServerCtorHelper::ctor_impl()
 // @ 0x00884ae0
 bool EA::Messaging::Server::Shutdown()
 {
+    union { int itbuf[4]; Message* e; } u;
     if (this->mbThreadSafetyEnabled)
         this->mHandlerInfoMapMutex.Lock(g_MutexLockTimeout);
 
     while (this->mHandlerInfoMap.mnElementCount != 0) {
         HandlerMapNode** buckets = this->mHandlerInfoMap.mpBucketArray;
-        HandlerMapNode* node = buckets[0];
+        HandlerMapNode** slot = buckets;
+        HandlerMapNode* node = *slot;
         if (node == 0) {
-            HandlerMapNode** b = buckets + 1;
-            while (*b == 0)
-                ++b;
-            node = *b;
+            slot += 1;
+            while (*slot == 0)
+                ++slot;
+            node = *slot;
         }
         HandlerInfoList* list = node->mValue.second;
-        int itbuf[4];
-        reinterpret_cast<HashTableEraser&>(this->mHandlerInfoMap).eraseNode(
-            itbuf, reinterpret_cast<HashNodeBase*>(node), reinterpret_cast<HashNodeBase*>(buckets));
+        MapIterArg it(node, slot);
+        static_cast<HashEraseOps&>(this->mHandlerInfoMap).eraseIter(u.itbuf, it);
 
         if (list != 0) {
             HandlerListNode* head = static_cast<HandlerListNode*>(&list->mNode);
             HandlerListNode* p = static_cast<HandlerListNode*>(head->mpNext);
             while (p != head) {
-                HandlerInfo info = p->mValue;
+                struct {
+                    EA::Messaging::IHandler* mpHandler;
+                    volatile int mnPriority;
+                    int mbRefCounted;
+                    void (*mpHandlerFunction)();
+                    void* mpHandlerFunctionContext;
+                } info;
+                info.mpHandler = p->mValue.mpHandler;
+                info.mnPriority = p->mValue.mnPriority;
+                info.mbRefCounted = *reinterpret_cast<const int*>(&p->mValue.mbRefCounted);
+                info.mpHandlerFunction = p->mValue.mpHandlerFunction;
+                info.mpHandlerFunctionContext = p->mValue.mpHandlerFunctionContext;
                 p->mpPrev->mpNext = p->mpNext;
                 p->mpNext->mpPrev = p->mpPrev;
                 FreeMemory(p);
-                if (this->mbRefCountEnabled && info.mbRefCounted) {
-                    if (info.mpHandler == 0)
+                if (this->mbRefCountEnabled && (char)info.mbRefCounted) {
+                    if (info.mpHandler != 0)
+                        static_cast<EA::Messaging::IHandlerRC*>(info.mpHandler)->Release();
+                    else
                         reinterpret_cast<void (*)(int, int, void*)>(info.mpHandlerFunction)(
                             2, 0, info.mpHandlerFunctionContext);
-                    else
-                        static_cast<EA::Messaging::IHandlerRC*>(info.mpHandler)->Release();
                 }
                 p = static_cast<HandlerListNode*>(head->mpNext);
             }
             eastl::ListNodeBase* q = head->mpNext;
             while (q != head) {
-                eastl::ListNodeBase* nx = q->mpNext;
-                FreeMemory(q);
-                q = nx;
+                eastl::ListNodeBase* cur = q;
+                q = q->mpNext;
+                FreeMemory(cur);
             }
             FreeMemory(head);
         }
@@ -770,10 +797,12 @@ bool EA::Messaging::Server::Shutdown()
         this->mQueueMutex.Lock(g_MutexLockTimeout);
     }
 
-    Message* e = this->mQueue.mQueue.mItEnd.mpCurrent;
-    Message* b = this->mQueue.mQueue.mItBegin.mpCurrent;
-    Message* en = this->mQueue.mQueue.mItBegin.mpEnd;
-    Message** arr = this->mQueue.mQueue.mItBegin.mpCurrentArrayPtr;
+    DequeClearOps* dq = static_cast<DequeClearOps*>(&this->mQueue.mQueue);
+    u.e = dq->mItEnd.mpCurrent;
+    Message*& e = u.e;
+    Message* b = dq->mItBegin.mpCurrent;
+    Message* en = dq->mItBegin.mpEnd;
+    Message** arr = dq->mItBegin.mpCurrentArrayPtr;
     if (b != e) {
         for (;;) {
             if (b->mpMessageRC != 0) {
@@ -783,14 +812,14 @@ bool EA::Messaging::Server::Shutdown()
             ++b;
             if (b == en) {
                 ++arr;
+                en = *arr + 8;
                 b = *arr;
-                en = b + 8;
             }
             if (b == e)
                 break;
         }
     }
-    DequeClearStorage(&this->mQueue.mQueue);
+    dq->clearStorage();
 
     if (this->mbThreadSafetyEnabled)
         this->mQueueMutex.Unlock();

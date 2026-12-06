@@ -4,6 +4,5 @@
 00a1e520  166  complete; eastl vector<T>::operator= / assign; register-allocation and clone/move-tail layout differ from the original builtin
 00a1e5f0  90   regalloc: complete; SP::SimpleVector<CellData*>::push_back; the grow path called 0x00a80dd0 as a cdecl helper, so the vector never reached the real DoInsertValue with its `this` (ecx); now declared as a SimpleVecPush member (thiscall, ret 8) with the vector head at this+0xc7c; equiv: PASS 268/400 valid inputs, 100.0% coverage (39/39 insns), same in --src src/game/SPAudio/AudioSound.cpp (PASS 304/450)
 00a1e6d0  1145 complete; Sound per-frame cell accumulator update (large float/global/vtable reconstruction), not byte-exact
-00a1eb50  922  complete; Sound::ConfigureNote property/zone lookup (EH frame + magic property hashes), not byte-exact
 00a1eef0  653  complete; Sound teardown (multi-hashtable drain + refcounted vector release), reconstruction not byte-exact
 00a1f180  241  complete; Sound::SubscribeToGroupsFromSymbol; cl hoists the isalnum import into ebp and uses a different hash register than the reconstruction

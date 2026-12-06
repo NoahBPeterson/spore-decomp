@@ -6,7 +6,6 @@
 00959b70 276 b70: complete (bool slot-setup predicate); movzx/lea reg choices + add-vs-sub -4 differ; difftest WEAK (4101 valid, 38.8% coverage, no mismatch); /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast flags: /O2 /MD /Gy /EHsc /TP /GS-
 00959cf0 126 cf0: complete (slot-change notify via vtable slot 0x4c + GameViewManager event 0xb); regalloc/branch layout differ; difftest PASS (217 valid inputs, 64.2% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS-
 0095a140 771 UpdateRenderState: complete (ours 1200B vs orig 973B); regalloc/order differ; /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2; difftest UNSUPPORTED (0/400 valid; fault(read) 356, fake-arity 39) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-0095a580 359 BuildDisplayList complete; original inlines the DLEntry fill at both bit0x10 sites (~260B, no FillDLEntry helper) and uses a 0x3c38 chkstk frame; call/reg layout differs
 0095a870 60 AssignFrom complete; erase/insert call sites construct Iter temporaries with the MSVC push-ecx aggregate idiom, loop is a do-while with a shared erase epilogue; regs/flow differ
 0095a9a0 195 PostMsg complete; original spills &mxC to a push-ecx stack slot and schedules the two rep-movsd copies differently; difftest PASS (equivalence)
 0095aa80 728 ProcessMessages complete; large register/scheduling differences across the merge, per-context and tickable loops

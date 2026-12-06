@@ -29,6 +29,7 @@
 #include "EA/Swarm/cIVisualEffect.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/RefCountTemplate.h"
+#include "sse_helpers.h"
 #pragma intrinsic(_InterlockedExchange)
 
 typedef rw::math::fpu::Vector2Template<float, 0> Vec2f;
@@ -257,6 +258,22 @@ static __forceinline float SampleCurve1(const SpVectorView<float>& c, float t)
         return (c.mpBegin[idx + 1] - a) * frac + a;
     }
     return c.mpBegin[idx];
+}
+
+static __forceinline float SampleCurve1P(const SpVectorView<float>& c, float t)
+{
+    unsigned n = c.size() - 1;
+    if (n == 0)
+        return c.mpBegin[0];
+    t = static_cast<float>(n) * t;
+    int idx = SseTruncToInt(t);
+    float frac = t - static_cast<float>(idx);
+    if (frac > 0.0f) {
+        const float& a = c[idx];
+        const float& b = c[idx + 1];
+        return (b - a) * frac + a;
+    }
+    return c[idx];
 }
 
 static inline float SampleCurveRange(const float* begin, const float* end, float t)
@@ -614,7 +631,6 @@ struct cResourceCollector {
     virtual void Slot8();
     virtual void Slot9();
     virtual void Slot10();
-    virtual void Slot11();
     virtual int CollectEffectResources(int effectIndex, cResourceRecord* out, int capacity); // +0x2c
 };
 
@@ -1268,27 +1284,24 @@ void EffectPropagateParams(cEffectParams* params, cIComponent* component)
 // @ 0x00a886f0
 void cDistributeEffect::SetIsVisible(bool visible)
 {
-    if (!visible)
-        mFlags &= ~2u;
-    else
+    if (visible)
         mFlags |= 2;
+    else
+        mFlags &= ~2u;
 
     if ((mFlags & 1) == 0)
         return;
 
     if (mSetID >= 0) {
-        bool show = false;
-        if (visible && mTargetSampleCount > 0 && mTargetSampleCount == mRenderSampleCount)
-            show = true;
-        cDistributeRenderer* renderer = mWorld->GetRenderer();
-        if ((mDesc->mFlags >> 8) & 1)
-            renderer->SetTextureSetVisible(mSetID, show);
+        bool show = visible && mTargetSampleCount > 0 && mTargetSampleCount == mRenderSampleCount;
+        if (static_cast<unsigned char>((mDesc->mFlags >> 8) & 1))
+            mWorld->GetRenderer()->SetModelSetVisible(mSetID, show);
         else
-            renderer->SetModelSetVisible(mSetID, show);
+            mWorld->GetRenderer()->SetTextureSetVisible(mSetID, show);
     }
 
-    unsigned n = mEffects.size();
-    for (unsigned i = 0; i < n; ++i)
+    int n = mEffects.size();
+    for (int i = 0; i < n; ++i)
         mEffects[i]->SetIsVisible(visible);
 }
 
@@ -1310,54 +1323,54 @@ void cDistributeEffect::RigidTransformRange(int first, int last)
     if (mSamples.empty())
         return;
 
-    cDistributeDescription* desc = mDesc;
-    uint32_t flags = desc->mFlags;
+    uint32_t flags = mDesc->mFlags;
     float invCount = 1.0f / static_cast<float>(mTargetSampleCount);
 
-    if (flags & 0x40) {
+    if (static_cast<unsigned char>((flags >> 6) & 1)) {
         for (int i = first; i < last; ++i) {
-            cDistributeSample* s = &mSamples.mpBegin[i];
-            float t = (static_cast<float>(s->mNumber) + 0.5f) * invCount;
-            if (!desc->mSizeCurve.empty()) {
-                float size = SampleCurve1(desc->mSizeCurve, t);
-                double scaled = RandomRange(1.0f, desc->mSizeVary) * size;
-                _ReadWriteBarrier();
-                s->mTransform.mScale = static_cast<float>(scaled * s->mTransform.mScale);
-                s->mTransform.mFlags |= 1;
-                s->mTransform.mModificationCount += 1;
+            float t = (static_cast<float>(mSamples.mpBegin[i].mNumber) + 0.5f) * invCount;
+            if (!mDesc->mSizeCurve.empty()) {
+                float size = SampleCurve1P(mDesc->mSizeCurve, t);
+                double scaled = RandomRange(1.0f, mDesc->mSizeVary) * size;
+                cDistributeSample& s = mSamples.mpBegin[i];
+                s.mTransform.mScale = static_cast<float>(scaled * s.mTransform.mScale);
+                s.mTransform.mFlags |= 1;
+                s.mTransform.mModificationCount += 1;
             }
 
-            if (!desc->mRollCurve.empty()) {
-                float angle = SampleCurve1(desc->mRollCurve, t) + desc->mRollOffset;
-                if (desc->mRollVary > 0.0f)
-                    angle = static_cast<float>(RandomSymmetric(desc->mRollVary) * angle);
-                s->mTransform.PreRotateY(kDegToRad * angle);
+            if (!mDesc->mRollCurve.empty()) {
+                float roll = SampleCurve1P(mDesc->mRollCurve, t) + mDesc->mRollOffset;
+                float rollVary = mDesc->mRollVary;
+                if (rollVary > 0.0f)
+                    roll = static_cast<float>(RandomSymmetric(rollVary) * roll);
+                mSamples.mpBegin[i].mTransform.PreRotateY(kDegToRad * roll);
             }
 
-            if (!desc->mPitchCurve.empty()) {
-                float angle = SampleCurve1(desc->mPitchCurve, t) + desc->mPitchOffset;
-                if (desc->mPitchVary > 0.0f)
-                    angle = static_cast<float>(RandomSymmetric(desc->mPitchVary) * angle);
-                s->mTransform.PreRotateX(kDegToRad * angle);
+            if (!mDesc->mPitchCurve.empty()) {
+                float pitch = SampleCurve1P(mDesc->mPitchCurve, t) + mDesc->mPitchOffset;
+                float pitchVary = mDesc->mPitchVary;
+                if (pitchVary > 0.0f)
+                    pitch = static_cast<float>(RandomSymmetric(pitchVary) * pitch);
+                mSamples.mpBegin[i].mTransform.PreRotateX(kDegToRad * pitch);
             }
 
-            if (!desc->mHeadingCurve.empty()) {
-                float angle = SampleCurve1(desc->mHeadingCurve, t) + desc->mHeadingOffset;
-                if (desc->mHeadingVary > 0.0f)
-                    angle = static_cast<float>(RandomSymmetric(desc->mHeadingVary) * angle);
-                s->mTransform.PreRotateZ(kDegToRad * angle);
+            if (!mDesc->mHeadingCurve.empty()) {
+                float heading = SampleCurve1P(mDesc->mHeadingCurve, t) + mDesc->mHeadingOffset;
+                float headingVary = mDesc->mHeadingVary;
+                if (headingVary > 0.0f)
+                    heading = static_cast<float>(RandomSymmetric(headingVary) * heading);
+                mSamples.mpBegin[i].mTransform.PreRotateZ(kDegToRad * heading);
             }
         }
-    } else if (flags & 0x10) {
+    } else if (static_cast<unsigned char>((flags >> 4) & 1)) {
         for (int i = first; i < last; ++i) {
-            cDistributeSample* s = &mSamples.mpBegin[i];
-            float t = (static_cast<float>(s->mNumber) + 0.5f) * invCount;
-            float size = SampleCurve1(desc->mSizeCurve, t);
-            double scaled = RandomRange(1.0f, desc->mSizeVary) * size;
-            _ReadWriteBarrier();
-            s->mTransform.mScale = static_cast<float>(scaled * s->mTransform.mScale);
-            s->mTransform.mFlags |= 1;
-            s->mTransform.mModificationCount += 1;
+            float t = (static_cast<float>(mSamples.mpBegin[i].mNumber) + 0.5f) * invCount;
+            float size = SampleCurve1P(mDesc->mSizeCurve, t);
+            double scaled = RandomRange(1.0f, mDesc->mSizeVary) * size;
+            cDistributeSample& s = mSamples.mpBegin[i];
+            s.mTransform.mScale = static_cast<float>(scaled * s.mTransform.mScale);
+            s.mTransform.mFlags |= 1;
+            s.mTransform.mModificationCount += 1;
         }
     }
 }
@@ -1430,14 +1443,18 @@ void cDistributeEffect::ReleaseRenderSet()
     mSetID = -1;
 }
 
+// retail inlines this dev-only constructor to nothing (header declares it without a body)
+inline EA::Swarm::cITextureParticleRenderer::cITextureParticleRenderer() {}
+
 // @ 0x00a894e0
 void cDistributeEffect::Render(cITextureParticleRenderer* renderer)
 {
     if (gRenderFns[mCurrentFormat] == 0)
         return;
 
+    int n = static_cast<int>(mEffects.size());
     int total = 0;
-    for (unsigned i = 0; i < mEffects.size(); ++i) {
+    for (int i = 0; i < n; ++i) {
         cDistributeEffect* mesh = static_cast<cDistributeEffect*>(mEffects.mpBegin[i]);
         total += static_cast<int>(mesh->mRenderSamples.size());
     }
@@ -1449,16 +1466,17 @@ void cDistributeEffect::Render(cITextureParticleRenderer* renderer)
     params.mpBuffer = 0;
     params.mStride = 0;
 
-    int written = renderer->GetBuffer(total, &params.mpBuffer, &params.mStride);
+    int written = params.mpRenderer->GetBuffer(params.mRemaining, &params.mpBuffer, &params.mStride);
     params.mRemaining -= written;
     params.mAvailable = written;
 
-    for (unsigned i = 0; i < mEffects.size(); ++i)
+    int count = static_cast<int>(mEffects.size());
+    for (int i = 0; i < count; ++i)
         gRenderFns[mCurrentFormat](static_cast<cDistributeEffect*>(mEffects.mpBegin[i]),
                                    &params,
                                    mOffsets);
 
-    renderer->ReleaseAndDrawBuffer();
+    params.mpRenderer->ReleaseAndDrawBuffer();
 }
 
 // @ 0x00a89680
@@ -1483,11 +1501,16 @@ int CollectSamples(cResourceCollector* target, cDistributeDescription* info, cRe
     }
 
     int nslots = static_cast<int>(info->mSurfaces.size());
+    int off = 0;
     for (int i = 0; i < nslots; ++i) {
-        uint32_t a = info->mSurfaces.mpBegin[i].mSurfaceIDLo;
-        uint32_t b = info->mSurfaces.mpBegin[i].mSurfaceIDHi;
-        if ((a & b) == 0xffffffffu)
+        cSurfaceDescription* sp = info->mSurfaces.mpBegin;
+        uint32_t b = 0;
+        uint32_t a = reinterpret_cast<cSurfaceDescription*>(reinterpret_cast<uint8_t*>(sp) + off)->mSurfaceIDLo;
+        b = reinterpret_cast<cSurfaceDescription*>(reinterpret_cast<uint8_t*>(sp) + off)->mSurfaceIDHi;
+        if ((a & b) == 0xffffffffu) {
+            off += sizeof(cSurfaceDescription);
             continue;
+        }
         ++count;
         if (capacity > 0) {
             out->mIdLo = a;
@@ -1496,10 +1519,12 @@ int CollectSamples(cResourceCollector* target, cDistributeDescription* info, cRe
             ++out;
             --capacity;
         }
+        off += sizeof(cSurfaceDescription);
     }
 
+    uint32_t a1 = 0;
     uint32_t a0 = info->mEmitMapIDLo;
-    uint32_t a1 = info->mEmitMapIDHi;
+    a1 = info->mEmitMapIDHi;
     if ((a0 & a1) != 0xffffffffu) {
         ++count;
         if (capacity > 0) {
@@ -1510,8 +1535,9 @@ int CollectSamples(cResourceCollector* target, cDistributeDescription* info, cRe
             --capacity;
         }
     }
+    uint32_t b1 = 0;
     uint32_t b0 = info->mColorMapIDLo;
-    uint32_t b1 = info->mColorMapIDHi;
+    b1 = info->mColorMapIDHi;
     if ((b0 & b1) != 0xffffffffu) {
         ++count;
         if (capacity > 0) {
@@ -1522,8 +1548,9 @@ int CollectSamples(cResourceCollector* target, cDistributeDescription* info, cRe
             --capacity;
         }
     }
+    uint32_t c1 = 0;
     uint32_t c0 = info->mPinMapIDLo;
-    uint32_t c1 = info->mPinMapIDHi;
+    c1 = info->mPinMapIDHi;
     if ((c0 & c1) != 0xffffffffu) {
         ++count;
         if (capacity > 0) {

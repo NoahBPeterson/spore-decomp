@@ -1627,42 +1627,45 @@ unsigned EA::UTFWinControls::WinTextEdit::FindLineStart(unsigned pos)
     return 0;
 }
 
+static __forceinline const wchar_t& TextAt(const EA::UTFWinControls::WTextBuffer& buf, unsigned i) { return buf.mpBegin[i]; }
+
 // @ 0x0098ab40
 void EA::UTFWinControls::WinTextEdit::SelectWordAt(unsigned pos)
 {
+    __assume(this != 0);
     unsigned n = TextLength();
     if (n == 0) {
-        IWinTextEdit::SetCursorIndex(0, false);
+        AsIWinTextEdit()->SetCursorIndex(0, false);
         return;
     }
     if (pos >= n)
         pos = n - 1;
     unsigned start, end;
-    if (pos > 1 && iswctype(mText.mpBegin[pos], 8) && iswctype(mText.mpBegin[pos - 1], 8)) {
+    if (pos > 1 && iswctype(TextAt(mText, pos), 8) && iswctype(TextAt(mText, pos - 1), 8)) {
         start = FindNonWordStartPrev(pos + 1);
         end = FindWordEnd(pos);
-        if (end < n)
-            n = SnapIndex(end, 0);
     } else {
         start = FindWordStartPrev(pos + 1);
         end = FindNonWordEnd(pos);
-        if (end < n) {
-            if (iswctype(mText.mpBegin[end], 8))
-                end++;
-            if (end < n)
-                n = SnapIndex(end, 0);
-        }
+        if (end < n && iswctype(TextAt(mText, end), 8))
+            end++;
     }
-    EA::Text::TextRun run;
-    run.text = mText.mpBegin;
-    run.length = GetTextLength();
-    EA::Text::CharBreakIter it;
-    it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
-    it.mBreakState = 0;
-    it.SetPosition(start);
-    it.GetNextCharBreak();
-    unsigned s = it.GetPrevCharBreak();
-    IWinTextEdit::SetCursorAndAnchor(s, n);
+    unsigned finalEnd = (end < n) ? SnapIndex(end, 0) : n;
+    unsigned s;
+    {
+        const wchar_t* text = mText.mpBegin;
+        unsigned len = GetTextLength();
+        EA::Text::TextRun run;
+        run.text = text;
+        run.length = len;
+        EA::Text::CharBreakIter it;
+        it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
+        it.mBreakState = 0;
+        it.SetPosition(start);
+        it.GetNextCharBreak();
+        s = it.GetPrevCharBreak();
+    }
+    AsIWinTextEdit()->SetCursorAndAnchor(s, finalEnd);
 }
 
 // @ 0x0098acb0

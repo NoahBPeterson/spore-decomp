@@ -437,7 +437,7 @@ struct FixedHashHeader {
             out->bucket = mpBuckets + mnBuckets;
         }
     }
-    HashTableIter find(const uint32_t& key) const;                                   // 0x00645ed0
+    __declspec(noalias) HashTableIter find(const uint32_t& key) const;                                   // 0x00645ed0
     HashInsertResult insertPair(const HashNodePair& pair, HashInsertTag tag);        // 0x00a26ce0
     PrimHashTableIter findPrim(const uint32_t& key) const;                           // 0x00645ed0
     void insert(const HashNodePair* pair, void* alloc, int flag);                    // 0x00a26ce0
@@ -532,6 +532,7 @@ struct FixedVecPtr {
         if (mpBegin != 0 && mpBegin != mpInlineBuffer)
             EastlFree(mpBegin);
     }
+    __declspec(noalias) void push_back_oop(RetailFxPrimitive* const& value);         // 0x00886db0
     void DoInsertValue(void** pos, IRetailAudioPrimitive* const& value);             // 0x00899480
     void push_back(IRetailAudioPrimitive* const& value)
     {
@@ -2109,15 +2110,56 @@ void RetailAudioSound::UpdateCellsImpl(int unused, AudioVec3* listenerPos)
     MemCopyBytes(gActiveCellsBegin, gActiveCellsEnd, 0);
 }
 
+struct IRetailAudioPrimitive_00a1eb50 {
+    virtual void AddRef();                                // +0x00
+    virtual void Release();                               // +0x04
+    virtual void Slot02();                                // +0x08
+    virtual void* AsInterface(uint32_t iid);              // +0x0c
+    virtual void Init();                                  // +0x10
+    virtual void Shutdown();                              // +0x14
+    virtual uint32_t Id();                                // +0x18
+    virtual float GetValue();                             // +0x1c
+    virtual bool IsDirty(int mode);                       // +0x20
+    virtual void SetDirty(bool dirty);                    // +0x24
+    virtual void Update(float dt, int flags);             // +0x28
+    virtual void Register(bool enable);                   // +0x2c
+    virtual void* GetOwner();                             // +0x30
+};
+
+inline void EA::Audio::Envelope::SetEnvelope(float attack, float hold, float decay, float sustain, float release)
+{
+    mEnvelope[1] = attack;
+    mEnvelope[2] = hold;
+    mEnvelope[3] = decay;
+    mEnvelope[5] = release;
+    mSustainLevel = 1.0f - sustain * 0.01f;
+}
+
+inline void EA::Audio::Envelope::Start()
+{
+    mbStarted = true;
+    mElapsedTime = 0.0f;
+    mPhase = kPhaseAttack;
+}
+
 // @ 0x00a1eb50
 char RetailAudioSound::ConfigureNoteImpl()
 {
-    IRetailAudioMixable* mixable = this;
-    if (!mixable->MixHasProperty(0x66ef9aba)) return 0;
-    if (!mixable->MixHasProperty(0xe4dd1818)) return 0;
-    if (!mixable->MixHasProperty(0x0cd928a9)) return 0;
-    if (!mixable->MixHasProperty(0x07f28acc))
+    if (!MixHasProperty(0x66ef9aba) ||
+        !MixHasProperty(0xe4dd1818) ||
+        !MixHasProperty(0x0cd928a9))
+        return 0;
+    if (!MixHasProperty(0x07f28acc))
         mPolyphonyMode = 0x556fea66;
+
+    struct {
+        uint32_t instanceId;
+        uint32_t typeId;
+        uint32_t groupId;
+    } key;
+    key.instanceId = mSoundId;
+    key.groupId = 0x021407ee;
+    key.typeId = 0x03055f61;
 
     IRetailAudioSystem* sys = GetAudioSystemAT();
     ResourceInstrumentBank* bank = mpInstrumentBank;
@@ -2125,22 +2167,65 @@ char RetailAudioSound::ConfigureNoteImpl()
         mpInstrumentBank = 0;
         bank->Release();
     }
-    if (!sys->GetInstrumentBank(&mName.mpEnd, &mpInstrumentBank))
+    if (!sys->GetInstrumentBank(&key, &mpInstrumentBank))
         return 0;
 
-    float note = 0.0f;
-    float durationMs = 0.0f;
-    GetPropertyInternal(0x66ef9aba, &note);
-    GetPropertyInternal(0xe4dd1818, &note);
-    GetPropertyInternal(0x0cd928a9, &durationMs);
-    float durationSec = durationMs * 0.001f;
-    (void)durationSec;
+    int velocity;
+    int note;
+    float durationSec;
+    float propVal;
+    GetPropertyInternal(0xe4dd1818, &propVal);
+    velocity = (int)propVal;
+    GetPropertyInternal(0x66ef9aba, &propVal);
+    note = (int)propVal;
+    GetPropertyInternal(0x0cd928a9, &propVal);
+    durationSec = propVal * 0.001f;
 
     tInstrumentZone zone;
-    if (!mpInstrumentBank->FindZone((int)note, 0, zone))
+    if (!mpInstrumentBank->FindZone(note, velocity, zone))
         return 0;
-    float ratio = NoteToFrequencyRatio((int)note, 0);
-    (void)ratio;
+    _ReadWriteBarrier();
+
+    float vals[4];
+    uint32_t keys[4];
+    keys[0] = 0x25df0108;
+    keys[1] = 0x71bc3009;
+    keys[2] = 0xb1f42539;
+    keys[3] = 0xe8ab99b9;
+    vals[0] = (float)velocity * (1.0f / 127.0f);
+    vals[1] = mpInstrumentBank->GetPitch(note, (int)zone.mPitch);
+    vals[2] = durationSec;
+    vals[3] = zone.mVolEnvRelease;
+
+    for (uint32_t i = 0; i < 4; ++i) {
+        IRetailAudioSystem* audioSys = GetAudioSystemAT();
+        uint32_t propKey = keys[i];
+        IRetailAudioPrimitive* found = audioSys->LookupPrimitiveProperty(propKey);
+        if (found != 0) {
+            RetailFxPrimitive* prim = new RetailFxPrimitive(this);
+            RetailFxPrimitive* primArg = prim;
+            prim->AddRef();
+            prim->SetKey(propKey);
+            prim->SetLevel(vals[i]);
+            mPrimitives.push_back_oop(primArg);
+            MixConnectPrimitive(propKey, primArg);
+
+            FixedHashHeader* primMap = &mPrimitivesMap;
+            HashTableIter it = primMap->find(keys[i]);
+            if (it.node != primMap->mpBuckets[primMap->mnBuckets]) {
+                IRetailAudioPrimitive_00a1eb50* mapPrim = (IRetailAudioPrimitive_00a1eb50*)((PrimHashNode*)it.node)->prim;
+                mapPrim->Update(0.0f, 0);
+                if (mapPrim->IsDirty(0))
+                    SetPropertyInternal(propKey, mapPrim->GetValue(), true);
+            }
+        } else {
+            MixSetProperty(propKey, vals[i], 1);
+        }
+    }
+
+    mSampleId = zone.mSample;
+    mEnvelope.SetEnvelope(zone.mVolEnvAttack, zone.mVolEnvHold, zone.mVolEnvDecay, zone.mVolEnvSustain, zone.mVolEnvRelease);
+    mEnvelope.Start();
     return 1;
 }
 

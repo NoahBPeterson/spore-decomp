@@ -1702,30 +1702,33 @@ bool HTTPClientImpl::Shutdown()
             reinterpret_cast<NotifyCallback>(mpNotificationTarget)(
                 mpNotificationTargetContext, this, 0x700af201, 0, 0);
             mpNotificationTarget = 0;
+            mpNotificationTargetContext = 0;
+        } else {
+            mpNotificationTargetContext = 0;
         }
-        mpNotificationTargetContext = 0;
-        LogStreamProxy* logB = reinterpret_cast<LogStreamProxy*>(mpReadLogStream.mpObject);
-        if (logB) {
-            if (logB->GetState()) {
-                logB->WriteFlush();
-                logB->Flush();
+#define RLOG reinterpret_cast<LogStreamProxy*>(mpReadLogStream.mpObject)
+#define WLOG reinterpret_cast<LogStreamProxy*>(mpWriteLogStream.mpObject)
+        if (RLOG) {
+            if (RLOG->GetState()) {
+                RLOG->WriteFlush();
+                RLOG->Flush();
             }
-            logB->Close();
+            RLOG->Close();
         }
-        LogStreamProxy* logA = reinterpret_cast<LogStreamProxy*>(mpWriteLogStream.mpObject);
-        if (logA) {
-            if (logA->GetState()) {
-                logB->WriteFlush();
-                logB->Flush();
+        if (WLOG) {
+            if (WLOG->GetState()) {
+                RLOG->WriteFlush();
+                RLOG->Flush();
             }
-            logA->Close();
+            WLOG->Close();
         }
-        RetailWorkerThreadInfo* info = reinterpret_cast<RetailWorkerThreadInfo*>(mpWorkerThreadInfo);
-        if (info && info->mbCreated) {
-            info->mpSocket->QueryInterface(0);
+#undef RLOG
+#undef WLOG
+        if (WorkerInfo() && WorkerInfo()->mbCreated) {
+            WorkerInfo()->mpSocket->s00();
             CancelAllJobs(false, 0);
-            Pump(info->mpSocket);
-            info->mpSocket->Release();
+            Pump(WorkerInfo()->mpSocket);
+            WorkerInfo()->mpSocket->Release();
         }
         operator_delete__(mpReadBuffer);
         if (mpWriteBuffer)
@@ -1734,8 +1737,10 @@ bool HTTPClientImpl::Shutdown()
         mutex->Unlock();
     }
     while (mFilters.mpBegin != mFilters.mpEnd) {
-        EA::Internet::IRequestResponseFilter* filter = *--mFilters.mpEnd;
-        filter->Release();
+        EA::Internet::IRequestResponseFilter* filter = mFilters.mpEnd[-1];
+        _ReadWriteBarrier();
+        --mFilters.mpEnd;
+        reinterpret_cast<RefCountedObj*>(filter)->ReleaseAndDestroy();
     }
     return true;
 }

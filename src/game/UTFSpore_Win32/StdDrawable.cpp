@@ -24,10 +24,16 @@ extern EA::UTFWin::SerPropertyInfo sStdDrawablePropInfo[7]; // 0x0154fbd0
 
 namespace EA {
 namespace UTFWin {
+struct Point2D_tmp {
+    float mX, mY;
+    Point2D_tmp() {}
+    Point2D_tmp(float x, float y) : mX(x), mY(y) {}
+    Point2D_tmp(const Point2D_tmp& o) : mX(o.mX), mY(o.mY) {}
+};
 namespace Drawing {
-void BltTiled(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, float, float, int, int);              // 0x0095c5f0
-void BltEdgeTiled(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, const float*, float, float);      // 0x0095ca40
-void BltEdgeStretch(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, const float*, float, float);    // 0x0095d000
+void BltTiled(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, Point2D_tmp, Point2D_tmp);              // 0x0095c5f0
+void BltEdgeTiled(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, const RectT<float>&, Point2D_tmp);      // 0x0095ca40
+void BltEdgeStretch(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, const RectT<float>&, Point2D_tmp);    // 0x0095d000
 void DrawStdButton(Draw2D&, const RectT<float>&, int, int, float);                                             // 0x0095d780
 void DrawBevel(Draw2D&, const RectT<float>&, int, float);                                                      // 0x0095da40
 }  // namespace Drawing
@@ -98,8 +104,8 @@ struct StdDrawableBase : StdDrawableBase0 {
 
 struct StdDrawable : StdDrawableBase {
     int   mScalingType;                    // +0x30
-    float mAreaL, mAreaT, mAreaR, mAreaB;  // +0x34
-    float mScaleX, mScaleY;                // +0x44
+    EA::RectT<float> mArea;                // +0x34
+    EA::UTFWin::Point2D_tmp mScale;        // +0x44
     HitMask* mHitMask;                     // +0x4c
     float mBevelWidth;                     // +0x50
     EA::UTFWin::cDropShadowDescriptor mShadow; // +0x54
@@ -200,24 +206,26 @@ void StdDrawable::draw_with_image(EA::UTFWin::Draw2D& draw2D, const EA::RectT<fl
     uvRect.mRight = 1.0f;
     uvRect.mBottom = 1.0f;
 
-    float edge[4];
-    edge[0] = mAreaL;
-    edge[1] = mAreaT;
-    edge[2] = 1.0f - mAreaR;
-    edge[3] = 1.0f - mAreaB;
+    EA::RectT<float> edge;
+    edge.mLeft = mArea.mLeft;
+    edge.mTop = mArea.mTop;
+    float areaR = mArea.mRight;
+    float areaB = mArea.mBottom;
+    edge.mRight = 1.0f - areaR;
+    edge.mBottom = 1.0f - areaB;
 
     switch (mScalingType) {
     case 1:
         draw2D.Blt(rect, img, uvRect);
         return;
     case 2:
-        EA::UTFWin::Drawing::BltEdgeStretch(draw2D, rect, uvRect, img, edge, mScaleX, mScaleY);
+        EA::UTFWin::Drawing::BltEdgeStretch(draw2D, rect, uvRect, img, edge, mScale);
         return;
     case 3:
-        EA::UTFWin::Drawing::BltTiled(draw2D, rect, uvRect, img, mScaleX, mScaleY, 0, 0);
+        EA::UTFWin::Drawing::BltTiled(draw2D, rect, uvRect, img, mScale, EA::UTFWin::Point2D_tmp(0.0f, 0.0f));
         return;
     case 4:
-        EA::UTFWin::Drawing::BltEdgeTiled(draw2D, rect, uvRect, img, edge, mScaleX, mScaleY);
+        EA::UTFWin::Drawing::BltEdgeTiled(draw2D, rect, uvRect, img, edge, mScale);
         return;
     }
 }
@@ -308,10 +316,10 @@ bool StdDrawable::HitTest(const EA::RectT<float>& rect, const int* pt, int unuse
             EA::RectT<float> srcRect;
             float maskWf = (float)maskW;
             float maskHf = (float)maskH;
-            srcRect.mLeft = mAreaL * maskWf;
-            srcRect.mTop = mAreaT * maskHf;
-            srcRect.mRight = (1.0f - mAreaR) * maskWf;
-            srcRect.mBottom = (1.0f - mAreaB) * maskHf;
+            srcRect.mLeft = mArea.mLeft * maskWf;
+            srcRect.mTop = mArea.mTop * maskHf;
+            srcRect.mRight = (1.0f - mArea.mRight) * maskWf;
+            srcRect.mBottom = (1.0f - mArea.mBottom) * maskHf;
             float dstLeft = srcRect.mLeft;
             float dstRight = (rect.mRight - rect.mLeft) - (maskWf - srcRect.mRight);
             float dstBottom = (rect.mBottom - rect.mTop) - (maskHf - srcRect.mBottom);
@@ -386,12 +394,12 @@ bool StdDrawable::GetNaturalSize(float* out, int state, int unused)
 StdDrawable::StdDrawable()
 {
     OrderedStore(mScalingType, 1);
-    OrderedStore(mAreaL, 0.33333334f);
-    OrderedStore(mAreaT, 0.33333334f);
-    OrderedStore(mAreaR, 0.33333334f);
-    OrderedStore(mAreaB, 0.33333334f);
-    OrderedStore(mScaleX, 1.0f);
-    OrderedStore(mScaleY, 1.0f);
+    OrderedStore(mArea.mLeft, 0.33333334f);
+    OrderedStore(mArea.mTop, 0.33333334f);
+    OrderedStore(mArea.mRight, 0.33333334f);
+    OrderedStore(mArea.mBottom, 0.33333334f);
+    OrderedStore(mScale.mX, 1.0f);
+    OrderedStore(mScale.mY, 1.0f);
     OrderedStore<HitMask*>(mHitMask, 0);
     OrderedStore(mBevelWidth, 6.0f);
     InitDropShadow(mShadow);

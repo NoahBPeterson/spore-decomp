@@ -14,3 +14,7 @@
 ../src/game/Swarm/DistributeEffect.cpp  ??1cDistributeEffect@Swarm@EA@@UAE@XZ  00a8cb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?CopySamplesWithAddRef@Swarm@EA@@YAXPAPAVcIComponent@12@IPBQAV312@@Z  00a89940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?SetSampleAlpha@cDistributeEffect@Swarm@EA@@QAEXHM@Z  00a887b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?SetIsVisible@cDistributeEffect@Swarm@EA@@UAEX_N@Z  00a886f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?RigidTransformRange@cDistributeEffect@Swarm@EA@@QAEXHH@Z  00a88800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?CollectSamples@Swarm@EA@@YAHPAUcResourceCollector@12@PAUcDistributeDescription@12@PAUcResourceRecord@12@H@Z  00a89680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?Render@cDistributeEffect@Swarm@EA@@QAEXPAVcITextureParticleRenderer@23@@Z  00a894e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

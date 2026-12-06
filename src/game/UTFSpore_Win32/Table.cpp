@@ -1050,37 +1050,36 @@ void ContainerItem::Render(RenderingContext& ctx)
 }
 
 // @ 0x008eac20
+// EA/Allocator/StackAllocator.h declares AllocateNewBlock as void (dev), whereas retail (0x00928ba0) returns bool.
+struct TableStackAllocator : EA::Allocator::StackAllocator {
+    bool AllocateNewBlockBool(unsigned int nSize); // 0x00928ba0
+    __forceinline void* MallocRetail(unsigned int nSize) {
+        nSize = (nSize + 7) & ~7u;
+        if (static_cast<int>(mpCurrentBlockEnd - mpCurrentObjectBegin) - static_cast<int>(nSize) < 0) {
+            if (!AllocateNewBlockBool(nSize))
+                return 0;
+        }
+        char* p = mpCurrentObjectBegin;
+        mpCurrentObjectBegin = p + nSize;
+        mpCurrentObjectEnd = p + nSize;
+        return p;
+    }
+};
+
 void Block::SetUpBox(RenderingContext& ctx, EA::XHTML::Style::StyleState& style)
 {
     mFgColor = style.mColor;
     mBgColor = style.mBackgroundColor;
     if (mpBorder == 0 && style.HasBorder()) {
-        Border* pBorder = 0;
-        EA::Allocator::StackAllocator* pAlloc = &mpPage->mAllocator;
-        char* p = pAlloc->mpCurrentObjectBegin;
-        if (pAlloc->mpCurrentBlockEnd - pAlloc->mpCurrentObjectBegin - 0x38 >= 0) {
-            p = pAlloc->mpCurrentObjectBegin;
-            pAlloc->mpCurrentObjectBegin = p + 0x38;
-            pAlloc->mpCurrentObjectEnd = p + 0x38;
-            pBorder = static_cast<Border*>(static_cast<void*>(p));
-        }
-        mpBorder = pBorder;
+        void* p = static_cast<TableStackAllocator&>(mpPage->mAllocator).MallocRetail(sizeof(Border));
+        mpBorder = p ? new (p) Border : 0;
     }
     if (mpBorder != 0)
         mpBorder->Compute(&style, ctx.mContextRect.mRight - ctx.mContextRect.mLeft);
 
     if (mpBackground == 0 && style.HasBackground()) {
-        Background* pBg = 0;
-        EA::Allocator::StackAllocator* pAlloc = &mpPage->mAllocator;
-        char* p = pAlloc->mpCurrentObjectBegin;
-        if (pAlloc->mpCurrentBlockEnd - pAlloc->mpCurrentObjectBegin - 0x48 >= 0) {
-            p = pAlloc->mpCurrentObjectBegin;
-            pAlloc->mpCurrentObjectBegin = p + 0x48;
-            pAlloc->mpCurrentObjectEnd = p + 0x48;
-            if (p != 0)
-                pBg = new (p) Background(&mpPage->mAllocator);
-        }
-        mpBackground = pBg;
+        void* p = static_cast<TableStackAllocator&>(mpPage->mAllocator).MallocRetail(sizeof(Background));
+        mpBackground = p ? new (p) Background(&mpPage->mAllocator) : 0;
     }
     if (mpBackground != 0)
         mpBackground->SetStyle(style);

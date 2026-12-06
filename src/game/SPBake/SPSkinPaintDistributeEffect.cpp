@@ -62,6 +62,7 @@ struct VectorAutoRef {
     }
     bool empty() const;                                                     // 0x00526430
     uint32_t size() const { return mpEnd - mpBegin; }
+    cIVisualEffect** at(uint32_t i) { return mpBegin + i; }
     cIVisualEffect** erase(cIVisualEffect** first, cIVisualEffect** last);  // 0x00533500
 };
 
@@ -360,20 +361,26 @@ void cSPSkinPaintDistributeEffect::Stop(cIVisualEffect::tTransitionType immediat
     mNeedsFirstTick = false;
 }
 
+struct EPtr {
+    cIVisualEffect* p;
+    EPtr() {}
+    EPtr(const EPtr& o) : p(o.p) {}
+    EPtr& operator=(cIVisualEffect* q) { p = q; return *this; }
+    cIVisualEffect* operator->() const { return p; }
+};
+
 // @ 0x00531470
 bool cSPSkinPaintDistributeEffect::IsRunning()
 {
-    if (!mNeedsFirstTick) {
-        cPaintSystem* p = GetPaintSystem();
-        if (!p->IsRunning()) {
-            for (uint32_t i = 0; i < mEffectsList.size(); ++i) {
-                if (mEffectsList.mpBegin[i]->IsRunning())
-                    return true;
-            }
-            return false;
-        }
+    cPaintSystem* pPaint;
+    uint32_t i;
+    if (mNeedsFirstTick || (pPaint = GetPaintSystem(), pPaint->IsEffectRunning()))
+        return true;
+    for (i = 0; i < mEffectsList.size(); ++i) {
+        if ((*(EPtr*)mEffectsList.at(i))->IsRunning())
+            return true;
     }
-    return true;
+    return false;
 }
 
 // @ 0x00531510

@@ -975,34 +975,34 @@ void ParseParticleState(EA::ArgScript::cArguments* args, cParticlesDescription* 
     if ((argv = args->OptionArguments("loop", &argCount, 1, 2)) != 0)
     {
         state->mLoopTime = evaluator->ParseFloat(argv[0]);
-        state->mLoopMode = (argCount > 1) ? evaluator->ParseInt(argv[1]) : 0;
+        if (argCount > 1) state->mLoopMode = evaluator->ParseUInt(argv[1]); else state->mLoopMode = 0;
     }
     else if ((argv = args->OptionArguments("single", &argCount, 0, 1)) != 0)
     {
-        if (argCount <= 0)
-            state->mLoopTime = kFloatHundredth;
-        else
+        if (argCount > 0)
             state->mLoopTime = evaluator->ParseFloat(argv[0]);
+        else
+            state->mLoopTime = kFloatHundredth;
         state->mLoopMode = 1;
     }
     else if ((argv = args->OptionArguments("sustain", &argCount, 1, 2)) != 0)
     {
         state->mFlags |= 4;
         state->mLoopTime = evaluator->ParseFloat(argv[0]);
-        state->mLoopMode = (argCount > 1) ? evaluator->ParseInt(argv[1]) : 1;
+        if (argCount > 1) state->mLoopMode = evaluator->ParseUInt(argv[1]); else state->mLoopMode = 1;
     }
     else if ((argv = args->OptionArguments("hold", &argCount, 1, 2)) != 0)
     {
         state->mFlags |= 0x10000000;
         state->mLoopTime = evaluator->ParseFloat(argv[0]);
-        state->mLoopMode = (argCount > 1) ? evaluator->ParseInt(argv[1]) : 1;
+        if (argCount > 1) state->mLoopMode = evaluator->ParseUInt(argv[1]); else state->mLoopMode = 1;
     }
     else if ((argv = args->OptionArguments("kill", &argCount, 1, 2)) != 0)
     {
         state->mFlags  |= 0x08000000;
         state->mFlags2 |= 1;
         state->mLoopTime = evaluator->ParseFloat(argv[0]);
-        state->mLoopMode = (argCount > 1) ? evaluator->ParseInt(argv[1]) : 1;
+        if (argCount > 1) state->mLoopMode = evaluator->ParseUInt(argv[1]); else state->mLoopMode = 1;
     }
 
     if (args->HasFlag("sizeScale"))
@@ -1017,17 +1017,13 @@ void ParseParticleState(EA::ArgScript::cArguments* args, cParticlesDescription* 
 
     if ((argv = args->OptionArguments("delay", &argCount, 1, 0x7fffffff)) != 0)
     {
-        float v[2];
-        ParseVector2(v, evaluator, &argv, argCount);
-        state->mEmitDelay.x = v[0];
-        state->mEmitDelay.y = v[1];
+        Vec2 v;
+        state->mEmitDelay = *reinterpret_cast<Vec2*>(ParseVector2(&v.x, evaluator, &argv, argCount));
     }
     if ((argv = args->OptionArguments("trigger", &argCount, 1, 0x7fffffff)) != 0)
     {
-        float v[2];
-        ParseVector2(v, evaluator, &argv, argCount);
-        state->mTrigger.x = v[0];
-        state->mTrigger.y = v[1];
+        Vec2 v;
+        state->mTrigger = *reinterpret_cast<Vec2*>(ParseVector2(&v.x, evaluator, &argv, argCount));
     }
 }
 
