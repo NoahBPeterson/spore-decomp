@@ -152,16 +152,40 @@ struct ChildCacheNode {
   ChildCacheNode* mpNext;             // +0x10
   unsigned int mAlignSlot;            // +0x14 (0x18-byte node stride)
 };
+#pragma pack(push, 4)
 struct ChildCacheIter {
-  union {
-    ChildCacheNode* mpNode;           // +0x00
-    IRetailWindow* mpRoot;            // +0x00 (lookup key)
-  };
-  union {
-    ChildCacheNode** mpBucket;        // +0x04
-    unsigned int mKeyId;              // +0x04 (lookup key)
-  };
+  ChildCacheNode* mpNode;
+  ChildCacheNode** mpBucket;
+  ChildCacheIter() {}
+  ChildCacheIter(const ChildCacheIter& o) throw() : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
 };
+static __forceinline ChildCacheIter MakeChildCacheIter(ChildCacheNode* n, ChildCacheNode** b)
+{
+  ChildCacheIter r;
+  r.mpNode = n;
+  r.mpBucket = b;
+  return r;
+}
+struct ChildCacheTrueType {};
+struct ChildCacheInfo {
+  IRetailWindow* mpWindow;
+  IRetailWindow* mpWindowParent;
+  ChildCacheInfo() : mpWindow(0), mpWindowParent(0) {}
+  ~ChildCacheInfo();
+};
+struct ChildCacheKey64 {
+  unsigned __int64 val;
+};
+struct ChildCacheValue {
+  unsigned __int64 first;
+  ChildCacheInfo second;
+  ChildCacheValue(unsigned __int64 k) : first(k), second() {}
+};
+struct ChildCacheInsertResult {
+  ChildCacheIter first;
+  bool second;
+};
+#pragma pack(pop)
 struct ChildCacheTable {
   unsigned int mFunctors;                         // +0x00
   ChildCacheNode** mpBucketArray;                 // +0x04
@@ -186,8 +210,10 @@ struct ChildCacheTable {
   ChildCacheNode* CloneNode(const ChildCacheNode* src);                                  // 0x00961680
   ChildCacheTable* CopyFrom(const ChildCacheTable* src);                                 // 0x00961b40
   void FreeBuckets(ChildCacheNode** buckets, unsigned int count);                        // 0x00961db0
+  ChildCacheInsertResult* DoInsertValue(ChildCacheInsertResult* out, const ChildCacheValue& val, ChildCacheTrueType) throw();  // 0x00961c80
   ChildCacheIter* EraseNode(ChildCacheIter* outIter, ChildCacheNode* node, ChildCacheNode** bucket); // 0x00962180
-  void FindBucketIter(ChildCacheIter* outIter, const ChildCacheIter* key);               // 0x00a7bf40
+  ChildCacheIter* EraseNode(ChildCacheIter* outIter, ChildCacheIter iter);               // 0x00962180
+  void FindBucketIter(ChildCacheIter* outIter, ChildCacheKey64* key);              // 0x00a7bf40
   IRetailWindow* GetChild(IRetailWindow* root, unsigned int id, bool recursive);         // 0x00962360
   IRetailWindow* GetWindowChild(IRetailWindow* root, unsigned int id, bool recursive);   // 0x0095fcc0
   void RemoveWindow(IRetailWindow* win);                                                 // 0x009625f0
@@ -1612,30 +1638,87 @@ ChildCacheIter* ChildCacheTable::EraseNode(ChildCacheIter* outIter, ChildCacheNo
   return outIter;
 }
 
+inline ChildCacheInfo::~ChildCacheInfo()
+{
+  if (mpWindowParent != 0)
+    mpWindowParent->Release();
+  if (mpWindow != 0)
+    mpWindow->Release();
+}
+
 // @ 0x00962360
 IRetailWindow* ChildCacheTable::GetChild(IRetailWindow* root, unsigned int id, bool recursive)
 {
+  unsigned __int64 key =
+      (static_cast<unsigned __int64>(id) << 32) |
+      static_cast<unsigned int>(reinterpret_cast<uintptr_t>(root));
+  ChildCacheInsertResult res;
+  bool cacheHit = false;
+  ChildCacheNode* hitNode = 0;
+  {
   ChildCacheIter iter;
-  iter.mpRoot = root;
-  iter.mKeyId = id;
-  FindBucketIter(&iter, &iter);
-  while (iter.mpNode != mpBucketArray[mnBucketCount]) {
-    ChildCacheNode* node = iter.mpNode;
-    if (node->mpWindow->GetParent() == node->mpWindowParent)
-      return node->mpWindow;
-    if (node->mpWindow != 0)
-      node->mpWindow->AddRef();
-    if (node->mpWindowParent != 0)
-      node->mpWindowParent->AddRef();
-    ChildCacheIter nextIter;
-    EraseNode(&nextIter, node, iter.mpBucket);
-    if (node->mpWindowParent != 0)
-      node->mpWindowParent->Release();
-    if (node->mpWindow != 0)
-      node->mpWindow->Release();
-    FindBucketIter(&iter, &iter);
+  FindBucketIter(&iter, reinterpret_cast<ChildCacheKey64*>(&key));
+  unsigned int count = mnBucketCount;
+  ChildCacheNode** buckets = mpBucketArray;
+  _ReadWriteBarrier();
+  ChildCacheNode* node = iter.mpNode;
+  if (node != buckets[count]) {
+    key = (static_cast<unsigned __int64>(id) << 32) |
+        static_cast<unsigned int>(reinterpret_cast<uintptr_t>(root));
+    do {
+      _ReadWriteBarrier();
+      IRetailWindow* nodeParent = node->mpWindowParent;
+      if (node->mpWindow->GetParent() == nodeParent) {
+        cacheHit = true;
+        hitNode = node;
+        break;
+      }
+      IRetailWindow* winRef = node->mpWindow;
+      if (winRef != 0)
+        winRef->AddRef();
+      IRetailWindow* parentRef = node->mpWindowParent;
+      if (parentRef != 0)
+        parentRef->AddRef();
+      EraseNode(&res.first, MakeChildCacheIter(node, iter.mpBucket));
+      if (parentRef != 0)
+        parentRef->Release();
+      if (winRef != 0)
+        winRef->Release();
+      FindBucketIter(&iter, reinterpret_cast<ChildCacheKey64*>(&key));
+      count = mnBucketCount;
+      buckets = mpBucketArray;
+      _ReadWriteBarrier();
+      node = iter.mpNode;
+    } while (node != buckets[count]);
   }
-  return GetWindowChild(root, id, recursive);
+  }
+  if (!cacheHit) {
+    IRetailWindow* found = GetWindowChild(root, id, recursive);
+    if (found != 0) {
+      DoInsertValue(&res, ChildCacheValue(key), ChildCacheTrueType());
+      ChildCacheNode* inserted = res.first.mpNode;
+      _ReadWriteBarrier();
+      IRetailWindow* oldWin = inserted->mpWindow;
+      if (found != oldWin) {
+        found->AddRef();
+        inserted->mpWindow = found;
+        if (oldWin != 0)
+          oldWin->Release();
+      }
+      IRetailWindow* newParent = found->GetParent();
+      IRetailWindow* oldParent = inserted->mpWindowParent;
+      if (newParent != oldParent) {
+        if (newParent != 0)
+          newParent->AddRef();
+        inserted->mpWindowParent = newParent;
+        if (oldParent != 0)
+          oldParent->Release();
+      }
+      return found;
+    }
+    return 0;
+  }
+  return hitNode->mpWindow;
 }
 
 // @ 0x00962530
