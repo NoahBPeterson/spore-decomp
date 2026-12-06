@@ -683,6 +683,9 @@ bool EA::Trace::ServerTracer::IsFiltered(const EA::Trace::TraceHelper* rec)
     return true;
 }
 
+inline EA::Trace::LogRecord::LogRecord() {}
+inline EA::Trace::LogRecord::~LogRecord() {}
+
 // @ 0x00923990
 unsigned EA::Trace::ServerTracer::Trace(const EA::Trace::TraceHelper* sender, const char* msg)
 {
@@ -692,9 +695,9 @@ unsigned EA::Trace::ServerTracer::Trace(const EA::Trace::TraceHelper* sender, co
         if (!mbIsReporting) {
             EA::Trace::LogRecord rec;
             int nPrev = mLogRecordCounter;
-            mLogRecordCounter = nPrev + 1;
             rec.mRecordNumber = nPrev;
             mbIsReporting = true;
+            mLogRecordCounter = nPrev + 1;
             rec.mTraceHelper = const_cast<EA::Trace::TraceHelper*>(sender);
             rec.mnRefCount = 0;
             rec.mMessageTextAlias = const_cast<char*>(msg);
