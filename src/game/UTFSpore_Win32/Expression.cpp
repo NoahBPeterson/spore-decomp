@@ -67,7 +67,7 @@ namespace eastl {
 bool operator==(const string8& a, const char* b); // 0x00555020
 }
 
-static const float kPi       = 3.1415927f;
+extern float kPi; // 0x01548a1c
 static const float kDegToRad = 0.0055555557f; // 1/180
 static const float kRadToDeg = 180.0f;
 
@@ -77,6 +77,33 @@ static const char g_allocName[] = "ArgScript";
 
 struct ExprString : public eastl::string8 {
     void RangeInitialize(unsigned n); // 0x00475ab0
+};
+
+static inline float sqrt(float x) { return static_cast<float>(sqrt(static_cast<double>(x))); }
+static inline float exp(float x) { return static_cast<float>(exp(static_cast<double>(x))); }
+static inline float log(float x) { return static_cast<float>(log(static_cast<double>(x))); }
+static inline float fabs(float x) { return static_cast<float>(fabs(static_cast<double>(x))); }
+static inline float sin(float x) { return static_cast<float>(sin(static_cast<double>(x))); }
+static inline float cos(float x) { return static_cast<float>(cos(static_cast<double>(x))); }
+static inline float tan(float x) { return static_cast<float>(tan(static_cast<double>(x))); }
+static inline float asin(float x) { return static_cast<float>(asin(static_cast<double>(x))); }
+static inline float acos(float x) { return static_cast<float>(acos(static_cast<double>(x))); }
+static inline float atan(float x) { return static_cast<float>(atan(static_cast<double>(x))); }
+static inline float floor(float x) { return static_cast<float>(floor(static_cast<double>(x))); }
+static inline float pow(float x, float y) { return static_cast<float>(pow(static_cast<double>(x), static_cast<double>(y))); }
+static inline float atan2(float x, float y) { return static_cast<float>(atan2(static_cast<double>(x), static_cast<double>(y))); }
+
+struct ExprAlloc {
+    const char* mpName;
+    ExprAlloc() {}
+};
+
+struct ExprName : public eastl::string8 {
+    __declspec(noalias) ExprName(const char* p, unsigned n, const ExprAlloc& a); // 0x005e96a0
+    ~ExprName() throw() {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            EASTL_allocator_deallocate(mpBegin);
+    } // 0x00530670
 };
 
 struct ScopedString8 : public eastl::string8 {
@@ -394,46 +421,55 @@ float cExpression::EvalRealNumber(const char*& p)
     }
     if (*p == '(')
         return EvalRealParentheses(p);
-    if (!isalpha(static_cast<unsigned char>(*p)))
-        throw cError("Bad real expression");
+    if (isalpha(static_cast<unsigned char>(*p))) {
     const char* start = p;
-    ++p;
-    for (;;) {
-        char c = *p;
-        if (!isalnum(static_cast<unsigned char>(c)) && c != '_')
-            break;
+    p = start + 1;
+    char c = *p;
+    while (isalnum(static_cast<unsigned char>(c)) || c == '_') {
         ++p;
+        c = *p;
     }
-    ScopedString8 name(start, p);
+    ExprName name(start, static_cast<unsigned>(p - start), ExprAlloc());
+    for (int _w = 1; _w; _w = 0) {}
     if (name == "pi")    return kPi;
-    if (name == "e")     return static_cast<float>(exp(1.0f));
-    if (name == "sqrt")  return static_cast<float>(sqrt(EvalRealParentheses(p)));
-    if (name == "exp")   return ExpF(EvalRealParentheses(p));
-    if (name == "log")   return static_cast<float>(log(EvalRealParentheses(p)));
-    if (name == "abs")   return static_cast<float>(fabs(EvalRealParentheses(p)));
-    if (name == "sin")   return static_cast<float>(sin(EvalRealParentheses(p)));
-    if (name == "cos")   return static_cast<float>(cos(EvalRealParentheses(p)));
-    if (name == "tan")   return static_cast<float>(tan(EvalRealParentheses(p)));
-    if (name == "asin")  return static_cast<float>(asin(EvalRealParentheses(p)));
-    if (name == "acos")  return static_cast<float>(acos(EvalRealParentheses(p)));
-    if (name == "atan")  return static_cast<float>(atan(EvalRealParentheses(p)));
-    if (name == "sind")  return static_cast<float>(sin(EvalRealParentheses(p) * kPi * kDegToRad));
-    if (name == "cosd")  return static_cast<float>(cos(EvalRealParentheses(p) * kPi * kDegToRad));
-    if (name == "tand")  return static_cast<float>(tan(EvalRealParentheses(p) * kPi * kDegToRad));
-    if (name == "dasin") return static_cast<float>(asin(EvalRealParentheses(p)) / kPi * kRadToDeg);
-    if (name == "dacos") return static_cast<float>(acos(EvalRealParentheses(p)) / kPi * kRadToDeg);
-    if (name == "datan") return static_cast<float>(atan(EvalRealParentheses(p)) / kPi * kRadToDeg);
-    if (name == "floor") return static_cast<float>(floor(EvalRealParentheses(p)));
-    if (name == "ceil")  return CeilToFloat(EvalRealParentheses(p));
-    if (name == "sqr")   { float x = EvalRealParentheses(p); return x * x; }
-    if (name == "pow")   { float x, y; EvalRealParentheses2(p, x, y); return static_cast<float>(pow(x, y)); }
-    if (name == "atan2") { float x, y; EvalRealParentheses2(p, x, y); return static_cast<float>(atan2(x, y)); }
-    if (name == "datan2"){ float x, y; EvalRealParentheses2(p, x, y); return static_cast<float>(atan2(x, y) / kPi * kRadToDeg); }
+    else if (name == "e")     return exp(1.0f);
+    else if (name == "sqrt")  return sqrt(EvalRealParentheses(p));
+    else if (name == "exp")   return ExpF(EvalRealParentheses(p));
+    else if (name == "log")   return log(EvalRealParentheses(p));
+    else if (name == "abs")   return fabs(EvalRealParentheses(p));
+    else if (name == "sin")   return sin(EvalRealParentheses(p));
+    else if (name == "cos")   return cos(EvalRealParentheses(p));
+    else if (name == "tan")   return tan(EvalRealParentheses(p));
+    else if (name == "asin")  return asin(EvalRealParentheses(p));
+    else if (name == "acos")  return acos(EvalRealParentheses(p));
+    else if (name == "atan")  return atan(EvalRealParentheses(p));
+    else if (name == "sind")  return sin(EvalRealParentheses(p) * kPi * kDegToRad);
+    else if (name == "cosd")  return cos(EvalRealParentheses(p) * kPi * kDegToRad);
+    else if (name == "tand")  return tan(EvalRealParentheses(p) * kPi * kDegToRad);
+    else if (name == "dasin") return asin(EvalRealParentheses(p)) / kPi * kRadToDeg;
+    else if (name == "dacos") return acos(EvalRealParentheses(p)) / kPi * kRadToDeg;
+    else if (name == "datan") return atan(EvalRealParentheses(p)) / kPi * kRadToDeg;
+    else if (name == "floor") return floor(EvalRealParentheses(p));
+    else if (name == "ceil")  return CeilToFloat(EvalRealParentheses(p));
+    else if (name == "sqr")   { float x = EvalRealParentheses(p); return x * x; }
+    else if (name == "pow")   { float x, y; EvalRealParentheses2(p, x, y); return pow(x, y); }
+    else if (name == "atan2") { float x, y; EvalRealParentheses2(p, x, y); return atan2(x, y); }
+    else if (name == "datan2"){ float x, y; EvalRealParentheses2(p, x, y); return atan2(x, y) / kPi * kRadToDeg; }
 
-    ExprNode* node = FindExprNode(this, name);
-    if (node == 0)
-        throw cError("Unknown function '%s'", name.mpBegin);
-    return reinterpret_cast<cExprFunction*>(node->mpObj)->EvalReal(p, this);
+    ExprHashtable* tbl = reinterpret_cast<ExprHashtable*>(&mFunctions);
+    ExprNode* it = tbl->find(name).mpNode;
+    if (it != tbl->mpBucketArray[tbl->mnBucketCount])
+        return reinterpret_cast<cExprFunction*>(it->mpObj)->EvalReal(p, this);
+    {
+        char buf[16];
+        ThrowCError(buf, "Unknown function '%s'", name.mpBegin);
+        CxxThrowException(buf, &g_TI_cError);
+    }
+    } else {
+        char buf[16];
+        ThrowCError(buf, "Bad real expression");
+        CxxThrowException(buf, &g_TI_cError);
+    }
 }
 
 // @ 0x0083db70
