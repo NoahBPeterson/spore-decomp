@@ -120,18 +120,21 @@ struct TempServerString {
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
+    unsigned mAlloc;
 
     __forceinline TempServerString(const char* first, const char* last) {
         unsigned n = static_cast<unsigned>(last - first);
-        if (n + 1 > 1) {
-            mpBegin = static_cast<char*>(operator new(n + 1, "EASTL", 0, 0, kEastlFile, 0xd1));
-            mpCapacity = mpBegin + n + 1;
+        unsigned n1 = n + 1;
+        if (n1 > 1) {
+            mpBegin = static_cast<char*>(operator new(n1, gAllocatorTag, 0, 0, gAllocatorFile, 0xd1));
+            mpCapacity = n1 + mpBegin;
         } else {
             mpBegin = gEmptyString16;
-            mpCapacity = gEmptyString16 + 1;
+            mpCapacity = gEmptyString16End;
         }
-        MemMoveImpl(mpBegin, first, n);
-        mpEnd = mpBegin + (last - first);
+        char* ptr = mpBegin;
+        MemMoveImpl(ptr, first, n);
+        mpEnd = ptr + (last - first);
         *mpEnd = 0;
     }
     __forceinline ~TempServerString() {
@@ -595,6 +598,7 @@ struct SockAddrIn {
     unsigned short family;
     unsigned short port;
     unsigned addr;
+    char pad[0x14];
 };
 
 struct CellPtrVec {
@@ -1269,120 +1273,141 @@ void EA::Internet::HTTPClient::SetUserAgent(char const * p)
     }
 }
 
+struct NameLookupResolve {
+    unsigned Resolve(const char* name);  // 0x0094d270
+};
+
+static inline void AssignServer(eastl::RawString8& d, const eastl::TempServerString& s) {
+    if (reinterpret_cast<const eastl::RawString8*>(&s) != &d)
+        d.Assign(s.mpBegin, s.mpEnd);
+}
+
 // @ 0x00942ff0
 bool HTTPClientImpl::ConnectToServer(RetailWorkerThreadInfo* wti)
 {
     RetailJob* job = wti->mpCurrentJob;
-    RetailHTTPRequest* req = reinterpret_cast<RetailHTTPRequest*>(job->mpRequest.mpObject);
+#define REQ reinterpret_cast<RetailHTTPRequest*>(job->mpRequest.mpObject)
     SockAddrIn sa;
     sa.family = 2;
-    sa.port = 0;
     sa.addr = 0;
+    sa.port = 0;
 
-    RetailURL* url = &req->mSource;
-    eastl::RawString8* part = url->GetPart(3);
+    eastl::RawString8* part = job->Request()->mSource.GetPart(3);
     eastl::TempServerString host(part->mpBegin, part->mpEnd);
-    unsigned short port = static_cast<unsigned short>(url->GetPort());
+    unsigned short port = static_cast<unsigned short>(job->Request()->mSource.GetPort());
+    RetailURL* u2 = &job->Request()->mSource;
     int proto;
-    if (url->GetScheme() == 3)
+    if (u2->GetScheme() == 3)
         proto = 2;
-    else if (url->GetScheme() == 2 || url->GetPort() != 0x1bb)
+    else if (u2->GetScheme() == 2 || u2->GetPort() != 0x1bb)
         proto = 1;
     else
         proto = 2;
 
-    StreamSocketProxy** pSock = &wti->mpSocket;
-    if (wti->mbServerIsV11 && *pSock) {
-        if ((*pSock)->GetOptions()->IsStream()
-            && (*pSock)->GetState() == 2
+    bool reuse = false;
+    if (wti->mbServerIsV11 && wti->mpSocket) {
+        if (wti->mpSocket->GetOptions()->IsStream()
+            && wti->mpSocket->GetState() == 2
             && wti->mCurrentProtocol == proto
             && port == wti->mnCurrentPort
             && _stricmp(host.mpBegin, wti->msCurrentServer.mpBegin) == 0) {
-            return true;
+            reuse = true;
         }
     }
 
-    Pump(wti->mpSocket);
-    if (!*pSock || wti->mCurrentProtocol != proto) {
-        if (*pSock) {
+    if (!reuse) {
+        StreamSocketProxy** pSock = &wti->mpSocket;
+        Pump(*pSock);
+        bool allocOk = true;
+        if (!wti->mpSocket || wti->mCurrentProtocol != proto) {
             StreamSocketProxy* old = *pSock;
-            *pSock = 0;
-            old->Release();
+            if (old) {
+                *pSock = 0;
+                old->Release();
+            }
+            if (!AllocateSocket(&REQ->mSource, pSock)) {
+                job->mResult = 2;
+                allocOk = false;
+            }
         }
-        if (!AllocateSocket(&req->mSource, pSock)) {
-            job->mResult = 2;
-            return false;
+
+        if (allocOk) {
+            unsigned ip;
+            bool resolved = true;
+            if (IsIPAddressString(host.mpBegin)) {
+                ip = ParseIPAddress(host.mpBegin);
+            } else {
+                ip = reinterpret_cast<NameLookupResolve*>(&mNameLookup)->Resolve(host.mpBegin);
+                if (!ip)
+                    resolved = false;
+            }
+
+            if (resolved) {
+                sa.addr = ip;
+                AssignServer(wti->msCurrentServer, host);
+                wti->mnCurrentPort = port;
+                wti->mCurrentProtocol = proto;
+                unsigned sp = port ? static_cast<unsigned short>((port << 8) | (port >> 8)) : ((proto == 2) ? 0xbb01u : 0x5000u);
+                sa.port = static_cast<unsigned short>(sp);
+
+                SocketQIProxy* qi = (*pSock)->QueryInterface(kIID_SockQI);
+                if (qi) {
+                    qi->AddRef();
+                    reinterpret_cast<void (__thiscall**)(void*, const char*)>(*reinterpret_cast<void** volatile*>(qi))[10](qi, *const_cast<char* volatile*>(&host.mpBegin));
+                }
+
+                {
+                    bool ok = false;
+                    if ((*pSock)->GetOptions()->IsOpen()) {
+                        unsigned cur = 0x4000;
+                        unsigned want = 0x20000;
+                        if (!(*pSock)->GetOptions()->GetRecvBuf(&cur))
+                            cur = want;
+                        if (cur <= want) {
+                            do {
+                                if ((*pSock)->GetOptions()->SetRecvBuf(want))
+                                    break;
+                                want >>= 1;
+                            } while (want >= cur);
+                        }
+                        cur = 0x4000;
+                        want = 0x8000;
+                        if (!(*pSock)->GetOptions()->GetSendBuf(&cur))
+                            cur = want;
+                        if (cur <= want) {
+                            do {
+                                if ((*pSock)->GetOptions()->SetSendBuf(want))
+                                    break;
+                                want >>= 1;
+                            } while (want >= cur);
+                        }
+                        if (mnTimeoutSeconds != -1) {
+                            (*pSock)->GetOptions()->SetRecvTimeout(mnTimeoutSeconds * 1000);
+                            (*pSock)->GetOptions()->SetSendTimeout(mnTimeoutSeconds * 1000);
+                        }
+                        if ((*pSock)->GetOptions()->IsReady())
+                            (*pSock)->Connect(&sa, &ok, 0);
+                    }
+
+                    if (ok) {
+                        if (qi)
+                            qi->Release();
+                        return true;
+                    }
+                }
+
+                job->mResult = 5;
+                if (qi)
+                    qi->Release();
+            } else {
+                job->mResult = 4;
+            }
         }
+        return false;
     }
-
-    unsigned ip;
-    if (IsIPAddressString(host.mpBegin)) {
-        ip = ParseIPAddress(host.mpBegin);
-    } else {
-        typedef unsigned (__thiscall* ResolveFn)(void*, const char*);
-        ip = ((ResolveFn)0x0094d270)(&mNameLookup, host.mpBegin);
-        if (!ip) {
-            job->mResult = 4;
-            return false;
-        }
-    }
-
-    sa.addr = ip;
-    wti->AssignCurrentServer(host.mpBegin, host.mpEnd);
-    wti->mnCurrentPort = port;
-    wti->mCurrentProtocol = proto;
-    sa.port = port ? _byteswap_ushort(port) : ((proto == 2) ? 0xbb01 : 0x5000);
-
-    SocketQIProxy* qi = (*pSock)->QueryInterface(kIID_SockQI);
-    if (qi) {
-        qi->AddRef();
-        qi->SetHost(host.mpBegin);
-    }
-
-    bool ok = false;
-    SocketOptionsProxy* opts = (*pSock)->GetOptions();
-    if (opts->IsOpen()) {
-        unsigned cur = 0x4000;
-        unsigned want = 0x20000;
-        if (!opts->GetRecvBuf(&cur))
-            cur = want;
-        if (cur <= want) {
-            do {
-                if (opts->SetRecvBuf(want))
-                    break;
-                want >>= 1;
-            } while (want >= cur);
-        }
-        cur = 0x4000;
-        want = 0x8000;
-        if (!opts->GetSendBuf(&cur))
-            cur = want;
-        if (cur <= want) {
-            do {
-                if (opts->SetSendBuf(want))
-                    break;
-                want >>= 1;
-            } while (want >= cur);
-        }
-        if (mnTimeoutSeconds != -1) {
-            opts->SetRecvTimeout(mnTimeoutSeconds * 1000);
-            opts->SetSendTimeout(mnTimeoutSeconds * 1000);
-        }
-        if (opts->IsReady())
-            (*pSock)->Connect(&sa, &ok, 0);
-    }
-
-    if (ok) {
-        if (qi)
-            qi->Release();
-        return true;
-    }
-
-    job->mResult = 5;
-    if (qi)
-        qi->Release();
-    return false;
+    return true;
 }
+#undef REQ
 
 // @ 0x00943420
 void __stdcall HeaderDestroyRange(Job* first, Job* last)

@@ -4,3 +4,4 @@
 ../src/game/UTFSpore_Win32/pfrread.cpp  ?ReadNibbleLo@@YICHPAUNibSrcTC@@@Z  008b1070  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/pfrread.cpp  _tsi_PFRGetGlyphIndex  008b3400  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/pfrread.cpp  ?cNibbleReader_ReadXY@@YAXGPAUPFROutline@@PAUNibSrcTC@@PAF@Z  008b2be0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/pfrread.cpp  ?ProcessExtraEdgesHints@@YAXPAUPFROutline@@PAUPFRClass@@PAE@Z  008b3040  /O2 /MD /Gy /TP /Isrc/game/include

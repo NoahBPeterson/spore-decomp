@@ -704,6 +704,22 @@ int EA::XML::WriteToken(EA::IO::IStream* pStream, TokenNode* p, TokenIOContext* 
     return 0;
 }
 
+struct LocalMemoryStream : public EA::IO::IStream {
+    EA::IO::SharedPointer* mpSharedPointer;
+    int mnRefCount;
+    unsigned int mnSize;
+    unsigned int mnCapacity;
+    unsigned int mnPosition;
+    bool mbResizeEnabled;
+    float mfResizeFactor;
+    int mnResizeIncrement;
+
+    LocalMemoryStream(void*, unsigned int, bool, bool, EA::Allocator::ICoreAllocator*, const char*); // 0x0093c2c0
+    ~LocalMemoryStream();                                                                              // 0x0093bde0
+    void SetOption(EA::IO::MemoryStream::Options, float);                                              // 0x0093bb40
+    bool SetPosition(long, EA::IO::PositionType);                                                      // 0x0093c0c0
+};
+
 // @ 0x00902d40
 bool EA::XML::ReadTokenList(EA::IO::IStream* pStream, TokenNode** ppOut, unsigned flags, TokenIOContext* ctx)
 {
@@ -739,11 +755,11 @@ bool EA::XML::ReadTokenList(EA::IO::IStream* pStream, TokenNode** ppOut, unsigne
         XmlTextReader tr(0);
         if (!tr.Begin(pStream, 0))
             return false;
-        char data[0x80];
-        EA::IO::MemoryStream ms(data, 0x80, true, false, 0);
+        unsigned int data[0x20];
+        LocalMemoryStream ms(data, 0x80, true, false, 0, "XML/TokenReader");
         ms.SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
         while (tr.Next()) {
-            TokenNode* t = tr.GetToken();
+            TokenNode* t = cur = tr.GetToken();
             if ((flags & 8) && t->mToken == 4 && IsWhiteSpace(t->msName) && IsWhiteSpace(t->msValue))
                 continue;
             ms.SetPosition(0, EA::IO::kPositionTypeBegin);
@@ -762,7 +778,10 @@ bool EA::XML::ReadTokenList(EA::IO::IStream* pStream, TokenNode** ppOut, unsigne
 
     if (ppOut)
         *ppOut = head;
-    return pStream->GetState() == 0;
+    if ((int)hdr2 & 1)
+        return pStream->GetState() == 0;
+    else
+        return pStream->GetState() == 0;
 }
 
 // @ 0x00902fc0

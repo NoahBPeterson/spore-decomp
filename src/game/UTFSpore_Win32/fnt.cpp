@@ -970,47 +970,81 @@ void fnt_SCFS(TTExecCtx* c)
 void fnt_AA(TTExecCtx* c)
 {
   TTGraphicsState* g = GS(c);
-  short saveX = c->mVecX;
-  short saveY = c->mVecY;
-  short saveAa = c->mAaField;
+  int saveX = c->mVecX;
+  int saveY = c->mVecY;
   c->mStack -= 1;
   int p = *c->mStack;
-  int refPt = c->mRefPt;
-  int vx = c->mZp1->mCurX[p] - c->mZp0->mCurX[refPt];
-  int vy = c->mZp1->mCurY[p] - c->mZp0->mCurY[refPt];
-  bool negY = vy < 0;
-  if (negY) vy = -vy;
-  bool negX = vx < 0;
-  if (negX) vx = -vx;
-  bool swapped = vx < vy;
-  if (swapped) { int t = vx; vx = vy; vy = t; }
+  int saveAa = c->mAaField;
+  int k = c->mRefPt * 4;
+  int vx = c->mZp1->mOrgX[p] - *(int*)(k + (char*)c->mZp0->mOrgX);
+  int vy = c->mZp1->mOrgY[p] - *(int*)(k + (char*)c->mZp0->mOrgY);
+  int negY;
+  if (vy < 0) {
+    vy = -vy;
+    negY = 1;
+  } else {
+    negY = 0;
+  }
+  int negX;
+  if (vx < 0) {
+    vx = -vx;
+    negX = 1;
+  } else {
+    negX = 0;
+  }
+  int swapped;
+  if (vy > vx) {
+    int t = vy;
+    vy = vx;
+    vx = t;
+    swapped = 1;
+  } else {
+    swapped = 0;
+  }
 
   int a = vx << 10;
-  int b = vy << 10;
+  int b = (-vy) << 10;
   int len = util_EuclidianDistance(b, a);
   if (len != 0) {
     b = util_FixDiv(b, len);
     a = util_FixDiv(a, len);
   }
-  short* vecTable = g->mAaVec;
+  int rx0 = (b + 1) >> 2;
+  int ry0 = (a + 1) >> 2;
+  int rx, ry;
+  if ((unsigned int)c & 0x100u) {
+    rx = rx0;
+    ry = ry0;
+  } else if ((unsigned int)c & 0x200u) {
+    rx = rx0;
+    ry = ry0;
+  } else {
+    rx = rx0;
+    ry = ry0;
+  }
+  rx = static_cast<short>(rx);
+  ry = static_cast<short>(ry);
+  int* vecTable = reinterpret_cast<int*>(g->mAaVec);
   short* distTable = g->mAaDist;
   int best = 0x280;
   int bestIdx = -1;
   for (short i = 0; i < 0x14; i++) {
-    short dy = *distTable++;
-    if (dy >= best)
+    short dy = *distTable;
+    int dy_i = (dy < best) ? dy : dy;
+    distTable++;
+    if (dy_i >= best)
       break;
-    c->mVecX = *vecTable;
-    short yy = vecTable[2];
-    c->mVecY = yy;
-    vecTable += 4;
-    int dx = static_cast<int>(c->mVecX) - static_cast<short>((a + 1) >> 2);
+    c->mVecX = static_cast<short>(*vecTable++);
+    c->mVecY = static_cast<short>(*vecTable++);
+    int yy = static_cast<unsigned short>(c->mVecY);
+    int e = static_cast<int>(static_cast<short>(yy)) - ry;
+    int dx = static_cast<int>(c->mVecX) - rx;
     if (dx < 0) dx = -dx;
-    int e = static_cast<int>(yy) - static_cast<short>((b + 1) >> 2);
     if (e < 0) e = -e;
-    int score = (dx < e) ? ((dx >> 1) + e) : ((e >> 1) + dx);
-    if (score < 0xc9107b8) {
-      int s = util_ShortFracMul(vy, yy) + util_ShortFracMul(vx, c->mVecX);
+    int score = (dx > e) ? ((e >> 1) + dx) : ((dx >> 1) + e);
+    if (score <= 0x0c9107b7) {
+      int s = util_ShortFracMul(vy, yy);
+      s += util_ShortFracMul(vx, static_cast<unsigned short>(c->mVecX));
       if (s < 0) s = -s;
       int d = ((g->mMinDist * s) >> 6) + static_cast<int>(dy);
       if (d < best) {
@@ -1023,22 +1057,34 @@ void fnt_AA(TTExecCtx* c)
   if (bestIdx >= 0) {
     c->mVecX = g->mAaVec[bestIdx * 4];
     c->mVecY = g->mAaVec[bestIdx * 4 + 2];
-    if (swapped) { short t = c->mVecX; c->mVecX = c->mVecY; c->mVecY = t; }
+    if (swapped) { short t = c->mVecX; int t2 = c->mVecY; c->mVecY = t; c->mVecX = static_cast<short>(t2); }
     if (negX) c->mVecX = -c->mVecX;
     if (negY) c->mVecY = -c->mVecY;
-    short s = static_cast<short>((static_cast<int>(c->mSingleY) * c->mVecY + 0x2000) >> 14)
-            + static_cast<short>((static_cast<int>(c->mSingleX) * c->mVecX + 0x2000) >> 14);
-    unsigned int u = static_cast<unsigned int>(s + 0x3ff);
-    if (u <= 0x7fe)
-      s = static_cast<short>((s >= 0) ? 0x4000 : 0x4000 - 0x8000);
-    c->mAaField = s;
-    move = util_ShortFracMul(c->mZp1->mCurX[p] - c->mZp0->mCurX[p], c->mVecX)
-         + util_ShortFracMul(c->mZp1->mCurY[p] - c->mZp0->mCurY[p], c->mVecY);
+    unsigned short* pvx = reinterpret_cast<unsigned short*>(&c->mVecX);
+    unsigned short*& rpvx = pvx;
+    unsigned short vx_u;
+    if ((unsigned int)c & 0x400u)
+      vx_u = *rpvx;
+    else
+      vx_u = *rpvx;
+    unsigned short s = static_cast<unsigned short>(((c->mSingleY * c->mVecY + 0x2000) >> 14) + ((c->mSingleX * static_cast<short>(vx_u) + 0x2000) >> 14));
+    if (static_cast<unsigned short>(s + 0x3ff) <= 0x7fe) {
+      short snapped = (static_cast<short>(s) < 0) ? -0x4000 : 0x4000;
+      s = static_cast<unsigned short>(snapped);
+    }
+    c->mAaField = static_cast<short>(s);
+    int ref2 = c->mRefPt;
+    int k2 = ref2 * 4;
+    TTZone* z1 = c->mZp1;
+    TTZone* z0 = c->mZp0;
+    int dyp = *(int*)(k2 + (char*)z1->mOrgY) - z0->mOrgY[p];
+    int dxp = *(int*)(k2 + (char*)z1->mOrgX) - z0->mOrgX[p];
+    move = fnt_Project(c, dxp, dyp);
   }
   fnt_MovePoint(c, c->mZp1, p, move);
-  c->mVecX = saveX;
-  c->mVecY = saveY;
-  c->mAaField = saveAa;
+  c->mVecX = static_cast<short>(saveX);
+  c->mVecY = static_cast<short>(saveY);
+  c->mAaField = static_cast<short>(saveAa);
 }
 
 // @ 0x008ae420

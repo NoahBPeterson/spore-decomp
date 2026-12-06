@@ -1,0 +1,5 @@
+# 0x00a71a00: c2's choices that make cl 15.00 build retail's bytes from EffectsWorld.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ?UpdateVisualEffect@cEffectsWorld@@QAEXPAVcVisualEffect@Swarm@EA@@HH@Z 1 4 < 1
+order ?UpdateVisualEffect@cEffectsWorld@@QAEXPAVcVisualEffect@Swarm@EA@@HH@Z 2 21 < 20
+order ?UpdateVisualEffect@cEffectsWorld@@QAEXPAVcVisualEffect@Swarm@EA@@HH@Z 37 15 < 13
