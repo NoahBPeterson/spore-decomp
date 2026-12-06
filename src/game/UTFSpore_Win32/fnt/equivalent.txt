@@ -6,3 +6,4 @@
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SFVTCA@@YAXPAUTTExecCtx@@@Z  008ac900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SPVTL@@YAXPAUTTExecCtx@@@Z  008ac970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SFVTL@@YAXPAUTTExecCtx@@@Z  008acb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_AA@@YAXPAUTTExecCtx@@@Z  008ae100  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

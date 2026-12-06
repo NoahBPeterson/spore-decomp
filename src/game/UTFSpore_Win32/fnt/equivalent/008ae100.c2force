@@ -1,0 +1,8 @@
+# 0x008ae100: c2's choices that make cl 15.00 build retail's bytes from fnt.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?fnt_AA@@YAXPAUTTExecCtx@@@Z vecTable ebx
+reg ?fnt_AA@@YAXPAUTTExecCtx@@@Z t411 edx
+scratch ?fnt_AA@@YAXPAUTTExecCtx@@@Z t628 edx
+scratch ?fnt_AA@@YAXPAUTTExecCtx@@@Z t291 ecx
+scratch ?fnt_AA@@YAXPAUTTExecCtx@@@Z t288 eax
+order ?fnt_AA@@YAXPAUTTExecCtx@@@Z 5 3 < 2
