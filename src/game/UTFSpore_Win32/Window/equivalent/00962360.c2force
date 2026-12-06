@@ -1,0 +1,7 @@
+# 0x00962360: c2's choices that make cl 15.00 build retail's bytes from Window.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?GetChild@ChildCacheTable@@QAEPAVIWindow@UTFWin@EA@@PAV234@I_N@Z count#1 edx
+scratch ?GetChild@ChildCacheTable@@QAEPAVIWindow@UTFWin@EA@@PAV234@I_N@Z t495 edx
+scratch ?GetChild@ChildCacheTable@@QAEPAVIWindow@UTFWin@EA@@PAV234@I_N@Z t469 edx
+scratch ?GetChild@ChildCacheTable@@QAEPAVIWindow@UTFWin@EA@@PAV234@I_N@Z t446 ecx
+order ?GetChild@ChildCacheTable@@QAEPAVIWindow@UTFWin@EA@@PAV234@I_N@Z 12 3 < 1
