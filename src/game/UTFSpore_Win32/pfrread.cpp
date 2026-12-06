@@ -280,9 +280,9 @@ struct PFROutline {
     int16         reserved_34a;
     int16         numChars;      // +0x34c
     int16         cntEdges;      // +0x34e
-    int16         cntEdges1;     // +0x350 (second edge set's count)
-    int16         capEdges;      // +0x352
-    int16         capEdges1;     // +0x354
+    int16         cntEdges1;     // +0x350
+    uint16        capEdges;      // +0x352
+    uint16        capEdges1;     // +0x354
     int16         reserved_356;
     int16*        edgeXAll;      // +0x358
     int16*        edgeXPts;      // +0x35c
@@ -389,8 +389,14 @@ extern "C" void   glyph_AddPoint(GlyphClass* g, int x, int y, int onCurve);     
 extern "C" void   glyph_CloseContour(GlyphClass* g);                                     // 0x008afde0
 extern "C" void   Delete_GlyphClass(GlyphClass* g);                                      // 0x008b0280
 extern "C" void   SetupTrans(PFRClass* pfr, int sx, int sy, int tx, int ty);             // 0x008b1db0
-extern "C" void   TransformPoint(PFRClass* pfr, int x, int y, int* ox, int* oy);         // 0x008b1e60
-extern "C" void   TransformPointRaw(int a, int b, void* out);                            // 0x008b1e60
+// @ 0x008b1e60 (retail: this in esi, x in eax, y / outx / outy on the stack)
+static __declspec(noinline) void TransformPoint(PFRClass* p, int x, int y, int* ox, int* oy)
+{
+    int a = util_FixMul(x, p->tcb[0]) + util_FixMul(y, p->tcb[2]);
+    int b = util_FixMul(x, p->tcb[1]) + util_FixMul(y, p->tcb[3]);
+    *ox = p->tcb[4] + a;
+    *oy = p->tcb[5] + b;
+}
 extern "C" int    BSearchCTbl(PFRClass* pfr, int16 key, int16* out);                     // 0x008b1c70
 extern "C" int16  AddPointRange(PFRClass* pfr, int16 a, int16 b, int16 e, int16 f);      // 0x008b20b0
 extern "C" void   ReadPFRPointSet(PFRClass* pfr, uint8 flags, uint8** cur, T2KPointSet* pts); // 0x008b0920
@@ -405,9 +411,9 @@ static int FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY);         
 void   PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCharCtx_t* charCtx, char raw, int scaleMode); // 0x008b2250
 void   PFR_ExtractStrokes(PFRClass* font, uint8** cursor, void* target);                 // 0x008b2630
 static void cNibbleReader_ReadXY(uint16 mode, PFROutline* outline, NibSrcTC* reader, int16* out); // 0x008b2be0
-extern "C" void ProcessExtraStrokes(PFROutline* outline, uint8* runs);                   // 0x008b2da0
-extern "C" void ProcessExtraEdgesHints(PFROutline* outline, uint8* data);                // 0x008b3040
-extern "C" void ProcessExtraHints(void* self, PFROutline* outline, uint8** cursor);      // 0x008b3390
+static void ProcessExtraStrokes(PFROutline* outline, PFRClass* pfr, uint8* runs);                   // 0x008b2da0
+static void ProcessExtraEdgesHints(PFROutline* outline, PFRClass* pfr, uint8* data);                // 0x008b3040
+static void ProcessExtraHints(PFROutline* self, PFRClass* pfr, uint8** cursor);              // 0x008b3390
 extern "C" uint16 tsi_PFRGetGlyphIndex(PFRClass* obj, uint key);                         // 0x008b3400
 
 static inline void TransformPfrCoord(PFRClass* c, int x, int y, int* ox, int* oy)
@@ -856,56 +862,64 @@ static void cNibbleReader_ReadXY(uint16 mode, PFROutline* outline, NibSrcTC* rea
 }
 
 // @ 0x008b2da0
-void ProcessExtraStrokes(PFROutline* outline, uint8* runs)
+static void ProcessExtraStrokes(PFROutline* outline, PFRClass* pfr, uint8* runs)
 {
-    int16  curY   = outline->mwCountY;
-    int16* arrA   = outline->mpStrokeX0;
-    int16* arrB   = outline->mpStrokeX0Out;
+    int16* arrA   = outline->mpStrokeX0 + outline->mwCountY;
+    int16* arrB   = outline->mpStrokeX0Out + outline->mwCountY;
     int32  setIdx = 0;
     int32  nAdv   = 0;
 
     for (;;) {
-        uint32 nRun = *runs++;
-        arrA += curY;
-        arrB += curY;
+        int nRun = *runs++;
         nAdv = 0;
 
         if (arrA == 0) {
             runs += nRun * 4;
         } else {
             if (setIdx == 0) {
-                if (outline->mwCapStrokeX0 <= curY + (int32)nRun) {
+                if (outline->mwCountY + nRun >= (int16)outline->mwCapStrokeX0) {
                     outline->mwCapStrokeX0 += 0x14;
-                    outline->mpStrokeX0 = static_cast<int16*>(tsi_ReAllocMem(outline->mem, outline->mpStrokeX0, outline->mwCapStrokeX0 * 2));
+                    outline->mpStrokeX0 = static_cast<int16*>(tsi_ReAllocMem(outline->mem, outline->mpStrokeX0, (int16)outline->mwCapStrokeX0 * 2));
                     outline->mwCapStrokeY0 += 0x14;
-                    outline->mpStrokeX0Out = static_cast<int16*>(tsi_ReAllocMem(outline->mem, outline->mpStrokeX0Out, outline->mwCapStrokeY0 * 2));
+                    outline->mpStrokeX0Out = static_cast<int16*>(tsi_ReAllocMem(outline->mem, outline->mpStrokeX0Out, (int16)outline->mwCapStrokeY0 * 2));
                 }
             } else {
-                if (outline->mwCapStrokeX1 <= outline->mwCountY1 + (int32)nRun) {
+                if (outline->mwCountY1 + nRun >= (int16)outline->mwCapStrokeX1) {
                     outline->mwCapStrokeX1 += 0x14;
-                    outline->mpStrokeX1 = static_cast<int16*>(tsi_ReAllocMem(outline->mem, outline->mpStrokeX1, outline->mwCapStrokeX1 * 2));
+                    outline->mpStrokeX1 = static_cast<int16*>(tsi_ReAllocMem(outline->mem, outline->mpStrokeX1, (int16)outline->mwCapStrokeX1 * 2));
                     outline->mwCapStrokeY1 += 0x14;
-                    outline->mpStrokeX1Out = static_cast<int16*>(tsi_ReAllocMem(outline->mem, outline->mpStrokeX1Out, outline->mwCapStrokeY1 * 2));
+                    outline->mpStrokeX1Out = static_cast<int16*>(tsi_ReAllocMem(outline->mem, outline->mpStrokeX1Out, (int16)outline->mwCapStrokeY1 * 2));
                 }
             }
 
-            if (nRun != 0) {
+            if (nRun > 0) {
                 int16* out = arrA + 1;
-                int16* outB = arrB;
                 do {
                     int16 s0 = (int16)((uint16)runs[0] * 0x100 + runs[1]);
+                    runs += 2;
                     out[-1] = s0;
-                    if (setIdx == 0)
-                        TransformPointRaw(1, reinterpret_cast<int32>(runs), &runs);
-                    else
-                        TransformPointRaw((int32)s0 << 16, reinterpret_cast<int32>(runs), &runs);
+                    int ox, oy;
+                    if (setIdx == 0) {
+                        TransformPoint(pfr, s0 << 16, 1, &ox, &oy);
+                        out[-1] = (int16)(ox >> 16);
+                    } else {
+                        TransformPoint(pfr, 1, s0 << 16, &ox, &oy);
+                        out[-1] = (int16)(oy >> 16);
+                    }
+                    arrB[nAdv] = pfr->glyph->pointCount;
 
-                    outB[nAdv] = 0;
-                    uint8* run2 = runs + 2;
-                    runs += 4;
-                    out[0] = (int16)((uint16)run2[0] * 0x100 + run2[1]);
+                    int16 s1 = (int16)((uint16)runs[0] * 0x100 + runs[1]);
+                    runs += 2;
+                    out[0] = s1;
+                    if (setIdx == 0) {
+                        TransformPoint(pfr, s1 << 16, 1, &ox, &oy);
+                        out[0] = (int16)(ox >> 16);
+                    } else {
+                        TransformPoint(pfr, 1, s1 << 16, &ox, &oy);
+                        out[0] = (int16)(oy >> 16);
+                    }
                     nAdv += 2;
-                    outB[nAdv - 1] = 0;
+                    arrB[nAdv - 1] = pfr->glyph->pointCount;
                     out += 2;
                 } while (--nRun != 0);
             }
@@ -914,9 +928,8 @@ void ProcessExtraStrokes(PFROutline* outline, uint8* runs)
         if (setIdx != 0)
             break;
         outline->mwCountY += (int16)nAdv;
-        curY   = outline->mwCountY1;
-        arrA   = outline->mpStrokeX1;
-        arrB   = outline->mpStrokeX1Out;
+        arrA   = outline->mpStrokeX1 + outline->mwCountY1;
+        arrB   = outline->mpStrokeX1Out + outline->mwCountY1;
         setIdx = 1;
     }
 
@@ -924,128 +937,114 @@ void ProcessExtraStrokes(PFROutline* outline, uint8* runs)
 }
 
 // @ 0x008b3040
-extern "C" void ProcessExtraEdgesHints(PFROutline* outline, uint8* data)
+static void ProcessExtraEdgesHints(PFROutline* outline, PFRClass* pfr, uint8* data)
 {
-    int16* xAll = outline->edgeXAll;
-    int16* xSet = outline->edgeXSetArr;
-    int16* yAll = outline->edgeYAll;
-    int16* ySet = outline->edgeYSetArr;
-    int16* xPts = outline->edgeXPts;
-    int16* xExt = outline->edgeXExtra;
-    int16* yPts = outline->edgeYPts;
-    int16* yExt = outline->edgeYExtra;
-
+    int    added  = 0;
+    int16* a = outline->edgeXAll + outline->cntEdges;
+    int16* b = outline->edgeXSetArr + outline->cntEdges;
+    int16* c = outline->edgeYAll + outline->cntEdges;
+    int16* d = outline->edgeYSetArr + outline->cntEdges;
     int    second = 0;
-    int    count  = 0;
-    uint8* cur    = data;
-    int    base   = outline->cntEdges;
-
-    int16* pt   = xSet + base;
-    int    dAll = (int)(xAll - xSet);
-    int    dY   = (int)(yAll - xSet);
-    int    dYSet = (int)(ySet - xSet);
-    int    last = 0;
 
     for (;;) {
-        count = *cur++;
         int tag = 0;
+        int count = *data++;
 
-        if (second) {
-            if (outline->capEdges1 <= outline->cntEdges1 + count) {
-                int16 cap = outline->capEdges1 + 0x14;
-                outline->capEdges1 = cap;
-                xPts = static_cast<int16*>(tsi_ReAllocMem(outline->mem, xPts, cap * 2));
-                xExt = static_cast<int16*>(tsi_ReAllocMem(outline->mem, xExt, cap * 2));
-                yPts = static_cast<int16*>(tsi_ReAllocMem(outline->mem, yPts, cap * 2));
-                yExt = static_cast<int16*>(tsi_ReAllocMem(outline->mem, yExt, cap * 2));
-                pt    = xExt + base;
-                dAll  = (int)(xPts - xExt);
-                dY    = (int)(yPts - xExt);
-                dYSet = (int)(yExt - xExt);
+        if (second == 0) {
+            if (outline->cntEdges + count >= (int16)outline->capEdges) {
+                outline->capEdges += 0x14;
+                outline->edgeXAll = static_cast<int16*>(tsi_ReAllocMem(outline->mem, outline->edgeXAll, (int16)outline->capEdges * 2));
+                outline->edgeXSetArr = static_cast<int16*>(tsi_ReAllocMem(outline->mem, outline->edgeXSetArr, (int16)outline->capEdges * 2));
+                outline->edgeYAll = static_cast<int16*>(tsi_ReAllocMem(outline->mem, outline->edgeYAll, (int16)outline->capEdges * 2));
+                outline->edgeYSetArr = static_cast<int16*>(tsi_ReAllocMem(outline->mem, outline->edgeYSetArr, (int16)outline->capEdges * 2));
             }
         } else {
-            if (outline->capEdges <= outline->cntEdges + count) {
-                int16 cap = outline->capEdges + 0x14;
-                outline->capEdges = cap;
-                xAll = static_cast<int16*>(tsi_ReAllocMem(outline->mem, xAll, cap * 2));
-                yAll = static_cast<int16*>(tsi_ReAllocMem(outline->mem, yAll, cap * 2));
-                xSet = static_cast<int16*>(tsi_ReAllocMem(outline->mem, xSet, cap * 2));
-                ySet = static_cast<int16*>(tsi_ReAllocMem(outline->mem, ySet, cap * 2));
-                pt    = xSet + base;
-                dAll  = (int)(xAll - xSet);
-                dY    = (int)(yAll - xSet);
-                dYSet = (int)(ySet - xSet);
+            if (outline->cntEdges1 + count >= (int16)outline->capEdges1) {
+                outline->capEdges1 += 0x14;
+                outline->edgeXPts = static_cast<int16*>(tsi_ReAllocMem(outline->mem, outline->edgeXPts, (int16)outline->capEdges1 * 2));
+                outline->edgeXExtra = static_cast<int16*>(tsi_ReAllocMem(outline->mem, outline->edgeXExtra, (int16)outline->capEdges1 * 2));
+                outline->edgeYPts = static_cast<int16*>(tsi_ReAllocMem(outline->mem, outline->edgeYPts, (int16)outline->capEdges1 * 2));
+                outline->edgeYExtra = static_cast<int16*>(tsi_ReAllocMem(outline->mem, outline->edgeYExtra, (int16)outline->capEdges1 * 2));
             }
         }
 
-        if (count > 0) {
-            int16* p = pt;
-            int n = count;
-            do {
-                uint8 b = *cur++;
-                if ((int8)b < 0) {
-                    tag = (b & 0x3f) - 1;
-                    if (tag < 0)
-                        tag = *cur++;
-                    p[dAll] = (b & 0x40) ? 0x10 : *cur++;
-                    int16 c = (int8)*cur++;
-                    *p = c;
-                    if (c == 0) {
-                        c = (int16)((uint16)cur[0] * 0x100 + cur[1]);
-                        cur += 2;
-                        *p = c;
-                    }
+        for (int i = 0; i < count; ++i) {
+            ++added;
+                uint8 v = *data++;
+                if ((v & 0x80) == 0) {
+                    tag += v >> 4;
+                    a[i] = 0x10;
+                    b[i] = (int16)((int8)(v << 4) >> 4);
                 } else {
-                    tag += b >> 4;
-                    p[dAll] = 0x10;
-                    *p = (int16)((int8)(b << 4) >> 4);
+                    tag = (v & 0x3f) - 1;
+                    if (tag < 0)
+                        tag = *data++;
+                    if (v & 0x40)
+                        a[i] = 0x10;
+                    else
+                        a[i] = *data++;
+                    b[i] = (int8)*data++;
+                    if (b[i] == 0) {
+                        data += 2;
+                        b[i] = (int16)((uint16)data[-2] * 0x100 + data[-1]);
+                    }
                 }
 
                 int ox, oy;
-                if (second) {
-                    TransformPointRaw(*p << 16, reinterpret_cast<int>(&ox), &oy);
-                    *p = (int16)(oy >> 16);
+                if (second == 0) {
+                    TransformPoint(pfr, b[i] << 16, 1, &ox, &oy);
+                    b[i] = (int16)(ox >> 16);
                 } else {
-                    TransformPointRaw(1, reinterpret_cast<int>(&ox), &oy);
-                    *p = (int16)(ox >> 16);
+                    TransformPoint(pfr, 1, b[i] << 16, &ox, &oy);
+                    b[i] = (int16)(oy >> 16);
                 }
-                last = tag;
-                p[dY]    = (int16)tag;
-                p[dYSet] = outline->glyph->pointCount;
-                ++p;
-            } while (--n != 0);
+                c[i] = (int16)tag;
+                d[i] = pfr->glyph->pointCount;
         }
 
-        if (second)
+        if (second != 0)
             break;
-        base   = outline->cntEdges1;
-        outline->cntEdges += (int16)count;
+        outline->cntEdges += (int16)added;
+        if ((uintptr_t)outline & 0x100) {
+            a = outline->edgeXPts + outline->cntEdges1;
+            b = outline->edgeXExtra + outline->cntEdges1;
+            c = outline->edgeYPts + outline->cntEdges1;
+        } else if ((uintptr_t)outline & 0x200) {
+            a = outline->edgeXPts + outline->cntEdges1;
+            b = outline->edgeXExtra + outline->cntEdges1;
+            c = outline->edgeYPts + outline->cntEdges1;
+        } else {
+            a = outline->edgeXPts + outline->cntEdges1;
+            b = outline->edgeXExtra + outline->cntEdges1;
+            c = outline->edgeYPts + outline->cntEdges1;
+        }
+        d = outline->edgeYExtra + outline->cntEdges1;
         second = 1;
-        pt     = xExt + base;
-        dAll   = (int)(xPts - xExt);
-        dY     = (int)(yPts - xExt);
-        dYSet  = (int)(yExt - xExt);
+        added = 0;
     }
-    (void)last;
-    outline->cntEdges1 += (int16)count;
+    outline->cntEdges1 += (int16)added;
 }
 
 // @ 0x008b3390
-extern "C" void ProcessExtraHints(void* self, PFROutline* outline, uint8** cursor)
+static void ProcessExtraHints(PFROutline* self, PFRClass* pfr, uint8** cursor)
 {
-    (void)self;
-    uint8* p = *cursor + 1;
-    uint16 n = **cursor;
-    if (n != 0) {
+    uint8* p = *cursor;
+    uint16 n = *p++;
+    if ((int16)0 < (int16)n) {
         uint32 c = n;
         do {
-            uint8 b = *p;
-            uint8* q = p + 2;
-            if (p[1] == 1)
-                ProcessExtraStrokes(outline, q);
-            else if (p[1] == 2)
-                ProcessExtraEdgesHints(outline, q);
-            p = q + b;
+            uint16 len = p[0];
+            uint8 type = p[1];
+            p += 2;
+            switch (type) {
+            case 1:
+                ProcessExtraStrokes(self, pfr, p);
+                break;
+            case 2:
+                ProcessExtraEdgesHints(self, pfr, p);
+                break;
+            }
+            p += (int16)len;
         } while (--c != 0);
     }
     *cursor = p;
@@ -1346,7 +1345,7 @@ extern "C" void PFRBuildChar(PFRClass* pfr, uint8* data, int offsetHint, uint16 
 
     if (out != 0) {
         if (extra != 0)
-            ProcessExtraHints(out, reinterpret_cast<PFROutline*>(pfr), &extra);
+            ProcessExtraHints(out, pfr, &extra);
 
         int16 n = pts.nx;
         if (n < 1) {
