@@ -21,3 +21,4 @@
 ../src/game/Swarm/DistributeEffect.cpp  ?ProjectSample@cDistributeEffect@Swarm@EA@@QAE_NPAV?$Vector3Template@M$0A@@fpu@math@rw@@HH@Z  00a89a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?StartDecal@cDistributeSimulator@Swarm@EA@@QAEXM@Z  00a86590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?Stream_Quad_V4F_N4F_C4B_T4B@Swarm@EA@@YAXPAVcDistributeEffect@12@PAVcITextureParticleRenderer@12@PAE@Z  00a8b420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?Stream_Quad_V3F_C4B_T2F@cDistributeEffect@Swarm@EA@@QAEXPAUcModelStreamRenderer@23@@Z  00a8a450  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include

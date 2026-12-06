@@ -1840,64 +1840,104 @@ void EA::Swarm::cTransform::PostTransformBy(const EA::Swarm::cTransform& b)
     ++mModificationCount;
 }
 
+struct XfCopy_00a8a450 {
+    unsigned short mFlags;
+    unsigned short mModificationCount;
+    Vec3f mTranslation;
+    float mScale;
+    Mat33f mRotation;
+};
+
+static __forceinline void CopyXf_00a8a450(XfCopy_00a8a450& d, uint16_t flags, const uint8_t* sp)
+{
+    d.mFlags = flags;
+    d.mModificationCount = *reinterpret_cast<const unsigned short*>(sp - 0x26);
+    d.mTranslation.x = *reinterpret_cast<const float*>(sp - 0x24);
+    d.mTranslation.y = *reinterpret_cast<const float*>(sp - 0x20);
+    d.mTranslation.z = *reinterpret_cast<const float*>(sp - 0x1c);
+    d.mScale = *reinterpret_cast<const float*>(sp - 0x18);
+    Vec3f r0 = MakeVec3(*reinterpret_cast<const float*>(sp - 0x14), *reinterpret_cast<const float*>(sp - 0x10), *reinterpret_cast<const float*>(sp - 0x0c));
+    Vec3f r1 = MakeVec3(*reinterpret_cast<const float*>(sp - 0x08), *reinterpret_cast<const float*>(sp - 0x04), *reinterpret_cast<const float*>(sp + 0x00));
+    d.mRotation.xAxis = r0;
+    d.mRotation.yAxis = r1;
+    Vec3f r2 = MakeVec3(*reinterpret_cast<const float*>(sp + 0x04), *reinterpret_cast<const float*>(sp + 0x08), *reinterpret_cast<const float*>(sp + 0x0c));
+    d.mRotation.zAxis = r2;
+}
+
+static __forceinline const int& MinRef_00a8a450(const int& a, const int& b)
+{
+    return (a < b) ? a : b;
+}
+
 // @ 0x00a8a450
 void cDistributeEffect::Stream_Quad_V3F_C4B_T2F(cModelStreamRenderer* stream)
 {
+    int remaining = 0;
+    int i = 0;
     int instanceCount = static_cast<int>(mEffects.size());
 
-    int total = 0;
-    for (int i = 0; i < instanceCount; ++i) {
+    for (; i < instanceCount; ++i) {
         cDistributeEffect* p = static_cast<cDistributeEffect*>(mEffects.mpBegin[i]);
-        total += static_cast<int>(p->mRenderSamples.size());
+        remaining += static_cast<int>(p->mRenderSamples.size());
     }
 
-    int remaining = total;
     int groupIndex = 0;
-    int groupRemaining = 0;
+    int groupRemaining;
     cDistributeSample* sample = 0;
-    uint8_t* buffer = 0;
-    int stride = 0;
+    if ((reinterpret_cast<uintptr_t>(this) >> 8) & 1) {
+        groupRemaining = 0;
+    } else {
+        groupRemaining = 0;
+    }
 
     while (remaining > 0) {
+        uint8_t* buffer;
+        int stride;
         int n = stream->Acquire(remaining, &buffer, &stride);
         remaining -= n;
-        if (n <= 0) {
-            stream->Commit();
-            continue;
-        }
-
-        while (true) {
+        while (n > 0) {
             if (groupRemaining == 0) {
                 do {
-                    cDistributeEffect* p = static_cast<cDistributeEffect*>(mEffects.mpBegin[groupIndex++]);
+                    cDistributeEffect* p = static_cast<cDistributeEffect*>(mEffects.mpBegin[groupIndex]);
                     sample = p->mRenderSamples.mpBegin;
                     groupRemaining = static_cast<int>(p->mRenderSamples.size());
+                    ++groupIndex;
                 } while (groupRemaining == 0);
             }
 
-            int take = (n < groupRemaining) ? n : groupRemaining;
+            int take = MinRef_00a8a450(n, groupRemaining);
             groupRemaining -= take;
-            if (take <= 0)
-                continue;
 
-            for (int k = 0; k < take; ++k) {
-                cTransform xf(sample->mTransform);
-                xf.PostTransformBy(mRigidTransform);
+            if (take > 0) {
+                const uint8_t* sp = reinterpret_cast<const uint8_t*>(sample) + 0x28;
+                int k = take;
+                do {
+                    XfCopy_00a8a450 xfRaw;
+                    CopyXf_00a8a450(xfRaw, sample->mTransform.mFlags, sp);
+                    cTransform& xf = reinterpret_cast<cTransform&>(xfRaw);
+                    xf.PostTransformBy(mRigidTransform);
 
-                OutRow* d = static_cast<OutRow*>(static_cast<void*>(buffer + mOffsets[0]));
-                d[0].v = xf.mRotation.xAxis * xf.mScale;
-                d[1].v = xf.mRotation.yAxis * xf.mScale;
-                d[2].v = xf.mRotation.zAxis * xf.mScale;
-                d[3].v = xf.mTranslation;
+                    OutRow* d = static_cast<OutRow*>(static_cast<void*>(buffer + mOffsets[0]));
+                    d->v = xf.mRotation.xAxis * xf.mScale;
+                    ++d;
+                    d->v = xf.mRotation.yAxis * xf.mScale;
+                    ++d;
+                    d[0].v = xf.mRotation.zAxis * xf.mScale;
+                    Vec3f* pTrans = &d[1].v;
+                    *pTrans = xf.mTranslation;
 
-                OutRow* e = static_cast<OutRow*>(static_cast<void*>(buffer + mOffsets[1]));
-                e->v = MakeVec3(sample->mColorAlpha.x, sample->mColorAlpha.y, sample->mColorAlpha.z);
-                e->w = sample->mColorAlpha.w * mCurrentAlphaScale;
+                    Vec4f color = *reinterpret_cast<const Vec4f*>(sp + 0x10);
+                    color.w *= mCurrentAlphaScale;
+                    *static_cast<Vec4f*>(static_cast<void*>(buffer + mOffsets[1])) = color;
 
-                ++sample;
-                buffer += stride;
+                    ++sample;
+                    sp += sizeof(cDistributeSample);
+                    buffer += stride;
+                } while (--k != 0);
             }
+            if (n <= 0) break;
         }
+        stream->Commit();
     }
 
     ++mRenderCount;
