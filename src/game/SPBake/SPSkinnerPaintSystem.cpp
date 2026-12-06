@@ -43,6 +43,14 @@
 #include "nSPSkinner/cPaintSystem.h"
 #include "rw/math/fpu/VectorTemplates.h"
 
+// retail's by-value cMeshPosition copy calls the out-of-line cSPVector2 copy (0x0051fb60) for mUV
+inline nSPSkinner::cMeshPosition::cMeshPosition(nSPSkinner::cMeshPosition const& o)
+    : mTriIndex(o.mTriIndex), mUV(static_cast<const rw::math::fpu::Vector2Template<float, 0>&>(o.mUV)) {}
+inline nSPSkinner::cMeshPosition::cMeshPosition() {}
+
+// retail inlines SP::cJob::IsActive (status in {2,3,4,5}); GetStatus() is 0x0068f970
+inline bool SP::cJob::IsActive() const { return ((1 << (int)GetStatus()) & 0x3c) != 0; }
+
 using eastl::sp_vector_allocator;
 using SP::cMeshData;
 
@@ -575,7 +583,7 @@ struct cPaintParams {
     cPaintParams(int mode);                                                  // 0x004fe2a0
 };
 
-void ComputeTargetDir(uint8_t attraction, const Vec3F& target, nSPSkinner::cMeshPosition pos,
+void ComputeTargetDir(int attraction, const Vec3F& target, nSPSkinner::cMeshPosition pos,
                       nSPSkinner::cPaintBrushDescription* desc, SP::cSkinObject* skin,
                       nSPSkinner::cMesh* mesh, Vec3F& outDir);               // 0x0051fb90
 void ProjectToTangentPlane(const Vec3F& normal, const Vec3F& dir, Vec3F& outDir, Vec3F& outSide); // 0x00520140
@@ -802,10 +810,130 @@ static Vec2F& CopyVec2(Vec2F& dst, const Vec2F& src)
     return dst;
 }
 
-// @ 0x0051fb90
-static void ComputeTargetDirStub(void* self)
+static inline unsigned ResolveBlockIndexInline(SP::cSkinObject* skin, unsigned node)
 {
-    (void)self;
+    if (node & 0x80000000u)
+        return (unsigned)skin->mNodeBlockMap.mpBegin[node & 0x7fffffffu];
+    else
+        return node;
+}
+
+static __forceinline void CopyVec3_fb90(Vec3F& dst, const Vec3F& src)
+{
+    dst.x = src.x;
+    dst.y = src.y;
+    dst.z = src.z;
+}
+
+static __forceinline const Vec3F& GetMatYAxis_fb90(const Mat3F& m)
+{
+    return m.yAxis;
+}
+
+static __forceinline uint32_t& TriUserData_fb90(nSPSkinner::cMesh* mesh, uint32_t tri)
+{
+    uint32_t* p = &mesh->mUserData_T.mpBegin[tri];
+    return *p;
+}
+
+static __forceinline const Mat3F& GetBlockRotDefault_fb90(SP::cSkinObject* skin, const uint32_t& triData)
+{
+    uint32_t idx = ResolveBlockIndexInline(skin, triData >> 16);
+    {
+        cRetailCreatureResource* res = AsRetailSkin(skin)->mResource.operator->();
+        return res->mBlocks.mpBegin[idx].mRotation;
+    }
+}
+
+static __forceinline const Mat3F& GetBlockRotCall_fb90(SP::cSkinObject* skin, uint32_t node)
+{
+    cRetailCreatureResource* res = AsRetailSkin(skin)->mResource.operator->();
+    uint32_t idx = ResolveBlockIndex(skin, node);
+    return res->mBlocks.mpBegin[idx].mRotation;
+}
+
+struct TempVec3_fb90 : public Vec3F {
+    TempVec3_fb90(const Vec3F& v) { x = v.x; y = v.y; z = v.z; }
+};
+
+struct Vec3Ret_fb90 : public Vec3F {
+    Vec3Ret_fb90() {}
+    Vec3Ret_fb90(const Vec3Ret_fb90& o) { x = o.x; y = o.y; z = o.z; }
+};
+
+cSPVector3 Vec3CrossRet_fb90(const Vec3F& a, const Vec3F& b);        // 0x0044e460
+cSPVector3 Vec3NormalizeRet_fb90(const Vec3F& v);                    // 0x00436ce0
+cSPVector3 Vec3MulMatRet_fb90(const Vec3F& v, const Mat3F& m);       // 0x0041daf0
+cSPVector3 Vec3AddRet_fb90(const Vec3F& a, const Vec3F& b);          // 0x0041dc10
+cSPVector3 Vec3SubRet_fb90(const Vec3F& a, const Vec3F& b);          // 0x0041db10
+cSPVector3 Vec3MulScalarRet_fb90(const Vec3F& v, const float& s);    // 0x0041dca0
+Vec3Ret_fb90 Vec3MulMatBase_fb90(const Vec3F& v, const Mat3F& m);    // 0x0041daf0
+Vec3Ret_fb90 Vec3NegateBase_fb90(const Vec3F& v);                    // 0x00422020
+
+static __forceinline void MulMatAssign_fb90(cSPVector3& v, const Mat3F& m)
+{
+    v = Vec3MulMatBase_fb90(v, m);
+}
+
+// @ 0x0051fb90
+void ComputeTargetDir(int attraction, const Vec3F& target, nSPSkinner::cMeshPosition pos,
+                      nSPSkinner::cPaintBrushDescription* desc, SP::cSkinObject* skin,
+                      nSPSkinner::cMesh* mesh, Vec3F& outDir)
+{
+    cSPVector3 result;
+
+    switch (attraction) {
+    case 0:
+        ;
+    case 1:
+    case 2:
+    case 4:
+    default:
+        CopyVec3_fb90(result, Vec3MulMatRet_fb90(
+            target,
+            GetBlockRotDefault_fb90(skin, TriUserData_fb90(mesh, pos.mTriIndex))));
+        ScratchSlots<17>();
+        break;
+    case 5: {
+        cSPVector3 faceN = mesh->ComputeTriFaceNormal(pos.mTriIndex);
+        *(Vec3F*)&result = Vec3NormalizeRet_fb90(Vec3CrossRet_fb90(
+            faceN,
+            TempVec3_fb90(GetMatYAxis_fb90(GetBlockRotCall_fb90(skin, TriUserData_fb90(mesh, pos.mTriIndex) >> 16)))));
+        ScratchSlots<5>();
+        break;
+    }
+    case 6:
+        CopyVec3_fb90(result, Vec3MulMatRet_fb90(
+            target,
+            GetBlockRotCall_fb90(skin, (TriUserData_fb90(mesh, pos.mTriIndex) >> 8) & 0xff)));
+        break;
+    case 7: {
+        cSPVector3 pos3;
+        {
+            Vec3F rel;
+            {
+                uint32_t idx = ResolveBlockIndexInline(skin, (TriUserData_fb90(mesh, pos.mTriIndex) >> 8) & 0xff);
+                cRetailCreatureBlock* block = &AsRetailSkin(skin)->mResource->mBlocks.mpBegin[idx];
+                CopyVec3_fb90(pos3, Vec3MulScalarRet_fb90(Vec3AddRet_fb90(block->mBoundsMin, block->mBoundsMax), +kHalf));
+                Vec3MulAssign(pos3, block->mScale);
+                MulMatAssign_fb90(pos3, block->mRotation);
+                Vec3AddAssign(pos3, block->mTranslation);
+                CopyVec3_fb90(rel, Vec3SubRet_fb90(mesh->ComputePosition(pos), pos3));
+                *(Vec3F*)&result = Vec3NormalizeRet_fb90(Vec3CrossRet_fb90(rel, TempVec3_fb90(block->mRotation.yAxis)));
+            }
+        }
+        break;
+    }
+    case 3:
+        *(Vec3F*)&result = target;
+        break;
+    }
+
+    if (desc->mFlags & 0x10) {
+        result = Vec3NegateBase_fb90(result);
+    }
+
+    outDir = result;
 }
 
 // @ 0x00520110
@@ -886,6 +1014,59 @@ cPaintParticleElem& cPaintParticleElem::operator=(const cPaintParticleElem& o)
     return *this;
 }
 
+struct ScriptQueueFalseType {
+    ScriptQueueFalseType() {}
+};
+struct ScriptQueuePadByte1 {
+    ScriptQueuePadByte1() {}
+};
+struct ScriptQueuePadByte2 {
+    ScriptQueuePadByte2() {}
+};
+struct ScriptQueueFV : public eastl::fixed_vector<eastl::pair<unsigned int, unsigned int>, 8, 1> {
+    typedef eastl::pair<unsigned int, unsigned int>* iterator;
+    typedef const eastl::pair<unsigned int, unsigned int>* const_iterator;
+    ScriptQueueFV(const eastl::fixed_vector<eastl::pair<unsigned int, unsigned int>, 8, 1>& o); // 0x00525cf0
+    ~ScriptQueueFV()
+    {
+        for (iterator p = mpBegin; p < mpEnd; ++p) {}
+        ScratchSlots<3>();
+        DoFree();
+    }
+    const_iterator begin() const { return mpBegin; }
+    const_iterator end() const { return mpEnd; }
+    __forceinline ScriptQueueFV& operator=(const ScriptQueueFV& x)
+    {
+        ScratchSlots<6>();
+        if (this != &x) {
+            erase(mpBegin, mpEnd);
+            assign(x.begin(), x.end());
+        }
+        return *this;
+    }
+    __forceinline void assign(const_iterator first, const_iterator last)
+    {
+        bool b1;
+        bool b2;
+        (void)b1;
+        (void)b2;
+        DoAssign(first, last, ScriptQueueFalseType());
+    }
+    iterator erase(iterator first, iterator last);                                               // 0x00530c80
+    void DoAssign(const_iterator first, const_iterator last, ScriptQueueFalseType);              // 0x005283d0
+    void DoFree();                                                                                 // 0x00526a40
+};
+
+static __forceinline void ResetAndCopyAOCache_19d0(EA::AutoRefCount<SP::cTextureInstance>& cache)
+{
+    if (cache.mpObject) {
+        AtomicTextureRef* old = (AtomicTextureRef*)cache.mpObject;
+        cache.mpObject = 0;
+        old->Release();
+    }
+    CopyEditorAOCacheSlot(&cache);
+}
+
 // @ 0x005219d0
 bool nSPSkinner::cPaintSystem::HandleMessage(unsigned int id, void* msg)
 {
@@ -895,27 +1076,16 @@ bool nSPSkinner::cPaintSystem::HandleMessage(unsigned int id, void* msg)
         if (mIsAOEnabled && mIsAOCapturing) {
             mIsAOCaptured = true;
             mIsAOCapturing = false;
-            cRetailPaintRequest* req = (cRetailPaintRequest*)mCurrentRequest.mpObject;
-            if (req && req->mUseEditorAOCache) {
-                if (mEditorAOCache.mpObject) {
-                    SP::cTextureInstance* old = mEditorAOCache.mpObject;
-                    mEditorAOCache.mpObject = 0;
-                    TextureInstance_Release(old);
-                }
-                CopyEditorAOCacheSlot(&mEditorAOCache);
+            if (mCurrentRequest && AsRetailRequest(mCurrentRequest.operator->())->mUseEditorAOCache) {
+                ResetAndCopyAOCache_19d0(mEditorAOCache);
             }
         }
         break;
     case 0x44edd9c:
         if (IsRunning()) {
-            eastl::fixed_vector<eastl::pair<unsigned int, unsigned int>, 8, 1> saved;
-            ScriptQueue_CopyCtor(&saved, &mScriptQueue);
+            ScriptQueueFV saved(mScriptQueue);
             Abort();
-            if (&mScriptQueue != &saved) {
-                ScriptQueue_Erase(&mScriptQueue, mScriptQueue.mpBegin, mScriptQueue.mpEnd);
-                ScriptQueue_Assign(&mScriptQueue, saved.mpBegin, saved.mpEnd);
-            }
-            ScriptQueue_Free(&saved);
+            *(ScriptQueueFV*)&mScriptQueue = saved;
         }
         mIsAOCaptured = false;
         mIsAOCapturing = false;
@@ -955,97 +1125,134 @@ void nSPSkinner::cPaintSystem::Update(unsigned int dt)
     }
 }
 
+extern "C" void* __cdecl memset(void*, int, unsigned int);
+
+namespace EA { namespace Swarm {
+struct cComponentStats {
+    uint32_t f00, f01, f02, f03, f04, f05, f06, f07, f08, f09;
+    uint32_t f10, f11, f12, f13, f14, f15, f16, f17, f18;
+};
+} }
+
+struct cPropertyListEx_1d70 : public SP::cPropertyList {
+    int GetIntProperty(unsigned int id);                                     // 0x006a2660
+};
+struct cBatchVecEx_1d70 {
+    void Transfer(cBatchVecEx_1d70* dst);                                    // 0x00526230
+};
+struct cPaintListEx_1d70 : public nSPSkinner::cPaintList {
+    bool IsEmpty() const;                                                    // 0x00526430
+    void Clear();                                                            // 0x005123b0
+    void TransferVertices(nSPSkinner::cPaintList* dst);                      // 0x00526070
+};
+
+template <typename T>
+struct cAutoRefPut_1d70 {
+    T* mpObject;
+    T** Put()
+    {
+        if (mpObject) {
+            T* old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+};
+
+struct ScriptVecEx_1d70 {
+    eastl::pair<unsigned int, unsigned int>* mpBegin;
+    eastl::pair<unsigned int, unsigned int>& operator[](uint32_t i) { return mpBegin[i]; }
+};
+
 // @ 0x00521d70
 void nSPSkinner::cPaintSystem::HandleUpdateMessage(unsigned int dt)
 {
     bool wasRunning = IsRunning();
-    bool buildJobActive = JobIsActive(mBuildMeshJob.mpObject);
-    bool tickJobActive = JobIsActive(mParticleTickJob.mpObject);
-    bool doFinalRender = false;
+    bool isBuildBusy = mBuildMeshJob->IsActive();
+    bool isTicking = mParticleTickJob->IsActive();
+    bool finalPass = false;
     mTimeSinceLastProgressive += dt;
-    char blendState[0x4c];
-    ((cEffectsWorldRetail*)mFXWorld.mpObject)->SetBlendColor(blendState, 0.25f, 0.25f);
+    EA::Swarm::cComponentStats stats;
+    memset(&stats, 0, sizeof(stats));
+    mFXWorld->ManualUpdate(0.25f, 0.25f, &stats);
+    unsigned int pShader;
+    eastl::pair<unsigned int, unsigned int>* node;
+    bool bakeXfer;
+    int bakeRes;
 
-    cRetailPaintRequest* req = (cRetailPaintRequest*)mCurrentRequest.mpObject;
-    if (mIsAOEnabled && !mIsAOCaptured && !mIsAOCapturing && !buildJobActive) {
-        if (req && req->mUseEditorAOCache && mEditorAOCache.mpObject != 0) {
+    if (mIsAOEnabled && !mIsAOCaptured && !mIsAOCapturing && !isBuildBusy) {
+        if (mCurrentRequest && mCurrentRequest->mUseEditorAOCache && mEditorAOCache) {
             mIsAOCaptured = true;
         } else {
             mpMeshAORender->Rebuild();
-            unsigned shaderId = 0xf1cf8a9d;
-            cRetailSkinObject* skin = (cRetailSkinObject*)mpEditorSkinPart;
-            if (GetModelVerbCollection((int)skin->mResource->mRetailModel[0]) == 0x438f6347)
-                shaderId = 0xf01f7f52;
+            pShader = 0xf1cf8a9d;
+            if (GetModelVerbCollection((int)((cRetailSkinObject*)mpEditorSkinPart)->mResource->mRetailModel[0]) == 0x438f6347)
+                pShader = 0xf01f7f52;
             int minSize = 0x40;
-            int prop = GetIntProperty(gAppProperties.mpObject, 0xb8864eac);
-            int aoSize = (prop < minSize) ? minSize : prop;
+            int prop = (*(EA::AutoRefCount<cPropertyListEx_1d70>*)&gAppProperties)->GetIntProperty(0xb8864eac);
+            bakeRes = MaxVal(prop, minSize);
             mIsAOCapturing = GetAmbOccJobFactory()->CreateJob(0x46e92e0, gAmbOccJobContext,
-                                                              &mpBakedMesh->mBounds, 0x247ca7b, shaderId, aoSize);
+                                                              &mpBakedMesh->mBounds, 0x247ca7b, pShader, bakeRes);
         }
     }
-    if (mpCurrentEffect.mpObject && !mpCurrentEffect->IsRunning()) {
-        EA::Swarm::cIVisualEffect* old = mpCurrentEffect.mpObject;
-        mpCurrentEffect.mpObject = 0;
-        old->Release();
-    }
+    if (mpCurrentEffect != 0 && !mpCurrentEffect->IsRunning())
+        SetRefPtr_ec70(mpCurrentEffect, (EA::Swarm::cIVisualEffect*)0);
+
     if (mIsRendering) {
-        PaintRenderer_Tick(mpRenderer.mpObject);
-        if (mpRenderer->mStage == -1) {
-            PaintRenderer_Shutdown(mpRenderer.mpObject);
-            PaintList_Clear(mpMaterial->mpPaintListRender);
+        mpRenderer->Tick();
+        if (mpRenderer->IsComplete()) {
+            mpRenderer->Shutdown();
+            ((cPaintListEx_1d70*)mpMaterial->mpPaintListRender)->Clear();
             mIsRendering = false;
         }
     }
-    if (!PaintList_IsEmpty(mpMaterial->mpPaintList))
+    if (!((cPaintListEx_1d70*)mpMaterial->mpPaintList)->IsEmpty())
         mNeedsRender = true;
-    if (mNeedsFinalRender && !tickJobActive && !IsEffectRunning() && mpCurrentEffect.mpObject == 0) {
+    if (mNeedsFinalRender && !isTicking && !((const cPaintSystemBusyView*)this)->IsEffectRunning() && mpCurrentEffect == 0) {
         if (mScriptIndex == mScriptQueue.size()) {
-            doFinalRender = true;
+            finalPass = true;
             mNeedsRender = true;
         }
     }
     if (mNeedsRender && !mIsRendering) {
-        PaintList_TransferVertices(mpMaterial->mpPaintList, mpMaterial->mpPaintListRender);
-        PaintList_TransferBatches(&mpMaterial->mpPaintList->mBatches, &mpMaterial->mpPaintListRender->mBatches);
-        if (doFinalRender) {
-            int writeProgressive = req ? req->mRetailBool68 : 0;
-            PaintRenderer_Init(mpRenderer.mpObject, mpMaterial->mpPaintListRender, 1, mIdentityEnabled,
-                               mOutputTextureInst, mOutputDiffuseGroup, mOutputNormSpecGroup, mDXTQuality,
-                               mDownresNMap, mOutputProgressive, writeProgressive);
+        ((cPaintListEx_1d70*)mpMaterial->mpPaintList)->TransferVertices(mpMaterial->mpPaintListRender);
+        ScratchSlots<19>();
+        ((cBatchVecEx_1d70*)&mpMaterial->mpPaintList->mBatches)->Transfer((cBatchVecEx_1d70*)&mpMaterial->mpPaintListRender->mBatches);
+        ScratchSlots<19>();
+        if (finalPass) {
+            bakeXfer = mCurrentRequest ? mCurrentRequest->mRetailBool68 : false;
+            mpRenderer->Init(
+                mpMaterial->mpPaintListRender, true, mIdentityEnabled,
+                mOutputTextureInst, mOutputDiffuseGroup, mOutputNormSpecGroup, mDXTQuality,
+                mDownresNMap, mOutputProgressive, bakeXfer);
             mNeedsFinalRender = false;
         } else if (mBoostBudget && mTimeSinceLastProgressive > 0x1f4) {
-            PaintRenderer_Init(mpRenderer.mpObject, mpMaterial->mpPaintListRender, 0, 0,
-                               mOutputTextureInst, mOutputDiffuseGroup, 0, -1, 0, 0, 0);
+            mpRenderer->Init(
+                mpMaterial->mpPaintListRender, false, false,
+                mOutputTextureInst, mOutputDiffuseGroup, 0, -1, false, false, false);
             mTimeSinceLastProgressive = 0;
         } else {
-            PaintRenderer_Init(mpRenderer.mpObject, mpMaterial->mpPaintListRender, 0, 1,
-                               0, 0, 0, -1, 0, 0, 0);
+            mpRenderer->Init(
+                mpMaterial->mpPaintListRender, false, true,
+                0, 0, 0, -1, false, false, false);
         }
-        PaintRenderer_Tick(mpRenderer.mpObject);
+        mpRenderer->Tick();
         mIsRendering = true;
         mNeedsRender = false;
     }
-    if (!mNeedsRender && !tickJobActive && IsEffectRunning()) {
+    if (!mNeedsRender && !isTicking && ((const cPaintSystemBusyView*)this)->IsEffectRunning()) {
         mParticleTickJob->mStatus = SP::kJobStatusSuspended;
         mParticleTickJob->mSlot = 0;
         mParticleTickJob->Resume();
-        tickJobActive = true;
+        isTicking = true;
     }
-    if (!tickJobActive && !IsEffectRunning() && mpCurrentEffect.mpObject == 0 && !JobIsActive(mBuildMeshJob.mpObject)) {
-        for (;;) {
-            if (mScriptIndex >= mScriptQueue.size())
-                break;
-            unsigned idx = mScriptIndex++;
-            eastl::pair<unsigned int, unsigned int>& entry = mScriptQueue.mpBegin[idx];
+    if (!isTicking && !((const cPaintSystemBusyView*)this)->IsEffectRunning() && mpCurrentEffect == 0 && !mBuildMeshJob->IsActive()) {
+        while (mScriptIndex < mScriptQueue.size()) {
+            node = &((ScriptVecEx_1d70*)&mScriptQueue)->operator[](mScriptIndex++);
             mNeedsFinalRender = true;
-            gRandom.SetSeed(entry.second);
-            if (mpCurrentEffect.mpObject) {
-                EA::Swarm::cIVisualEffect* old = mpCurrentEffect.mpObject;
-                mpCurrentEffect.mpObject = 0;
-                old->Release();
-            }
-            cEffectsWorldRetail* fxWorld = (cEffectsWorldRetail*)mFXWorld.mpObject;
-            if (fxWorld->CreateVisualEffect(entry.first, 0, &mpCurrentEffect.mpObject)) {
+            gRandom.SetSeed(node->second);
+            if (mFXWorld->CreateVisualEffect((unsigned __int64)node->first, ((cAutoRefPut_1d70<EA::Swarm::cIVisualEffect>*)&mpCurrentEffect)->Put())) {
                 mpCurrentEffect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
                 break;
             }
@@ -1192,6 +1399,104 @@ void cPaintSystemEx::SetOutputTexturesRetail(unsigned int inst, unsigned int dif
     mBoostBudget = boostBudget;
 }
 
+template <typename T>
+struct RetailAutoRef_2b40 {
+    T* mpObject;
+    RetailAutoRef_2b40& Assign(T* pObject); // 0x0041cc60
+    RetailAutoRef_2b40& operator=(T* pObject)
+    {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            if (pObject)
+                ((RetailRefObj*)pObject)->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                ((cRetailMesh*)pTemp)->Release();
+        }
+        return *this;
+    }
+};
+
+struct BoneInfoVec_2b40 : public eastl::vector<nSPSkinner::cCreatureBone, sp_vector_allocator> {
+    void resize(int n); // 0x00526450
+};
+
+struct cPropListBool_2b40 : public SP::cPropertyList {
+    bool GetBool(unsigned int id); // 0x006a25a0
+};
+
+struct ChainWeight { float operator()(int bone); };
+
+struct Vec3Ret_2b40 : public Vec3F {
+    Vec3Ret_2b40() {}
+    Vec3Ret_2b40(const Vec3Ret_2b40& o) { x = o.x; y = o.y; z = o.z; }
+};
+
+cSPVector3 Vec3AddRet_2b40(const Vec3F& a, const Vec3F& b);       // 0x0041dc10
+cSPVector3 Vec3MulScalarRet_2b40(const Vec3F& v, const float& s); // 0x0041dca0
+Vec3Ret_2b40 Vec3MulMatBase_2b40(const Vec3F& v, const Mat3F& m); // 0x0041daf0
+
+static __forceinline void CopyVec3_2b40(Vec3F& dst, const Vec3F& src)
+{
+    dst.x = src.x;
+    dst.y = src.y;
+    dst.z = src.z;
+}
+
+static __forceinline SP::cPropertyList*& BlockPropsAt_2b40(
+    eastl::vector<EA::AutoRefCount<SP::cPropertyList>, sp_vector_allocator>& v, int idx)
+{
+    SP::cPropertyList** p = (SP::cPropertyList**)&v.mpBegin[idx];
+    return *p;
+}
+
+template <typename T>
+struct RetailAutoRef_2b40_Zero {
+    T* mpObject;
+    RetailAutoRef_2b40_Zero& operator=(T* pObject)
+    {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            int slot0; int slot1; int slot2;
+            if (pObject)
+                ((RetailRefObj*)pObject)->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                ((cRetailMesh*)pTemp)->Release();
+            (void)slot0; (void)slot1; (void)slot2;
+        }
+        return *this;
+    }
+};
+
+static __forceinline cRetailMesh* CloneMesh_2b40(cRetailMesh* m)
+{
+    int slot0;
+    (void)slot0;
+    return m->CloneRetail();
+}
+
+static __forceinline void MulMatAssign_2b40(cSPVector3& v, const Mat3F& m)
+{
+    v = Vec3MulMatBase_2b40(v, m);
+}
+
+static __forceinline nSPSkinner::cCreatureBone& BoneInfoAt_2b40(int idx)
+{
+    nSPSkinner::cCreatureBone* p = &gBoneInfos.mpBegin[idx];
+    return *p;
+}
+
+static __forceinline char& BoneNumChildren_2b40(int idx)
+{
+    return gBoneInfos.mpBegin[idx].mNumChildren;
+}
+
+static __forceinline char& BoneFlags_2b40(int idx)
+{
+    return gBoneInfos.mpBegin[idx].mFlags;
+}
+
 // @ 0x00522b40
 void nSPSkinner::cPaintSystem::SetCreatureSkin(SP::cSkinObject* skinObj, bool keepMesh)
 {
@@ -1206,96 +1511,112 @@ void nSPSkinner::cPaintSystem::SetCreatureSkin(SP::cSkinObject* skinObj, bool ke
     mRetailBool7b = false;
     mpEditorSkinPart = skinObj;
 
-    cRetailSkinObject* skin = AsRetailSkin(skinObj);
-    if (skin) {
+    if (skinObj) {
         if (keepMesh) {
-            mpBakedMesh.mpObject = skin->mMesh.mpObject;
-            skin->mMesh.mpObject = 0;
+            ((RetailAutoRef_2b40<nSPSkinner::cMesh>*)&mpBakedMesh)->Assign(AsRetailSkin(skinObj)->mMesh.mpObject);
+            *(RetailAutoRef_2b40<cRetailMesh>*)&AsRetailSkin(skinObj)->mMesh = 0;
         } else {
-            mpBakedMesh.mpObject = skin->mMesh->CloneRetail();
+            *(RetailAutoRef_2b40<nSPSkinner::cMesh>*)&mpBakedMesh = CloneMesh_2b40(AsRetailSkin(skinObj)->mMesh.operator->());
         }
 
-        int lastChain = -1;
-        int lastLeaf = -1;
-        cRetailCreatureBlock* bones = skin->mResource->mBlocks.mpBegin;
-        uint32_t count = skin->mResource->mBlocks.size();
-        BoneInfos_Resize(count);
+        int count;
+        {
+            int lastChain = -1;
+            int lastLeaf = -1;
+            {
+                cRetailCreatureBlock* bones = AsRetailSkin(skinObj)->mResource->mBlocks.mpBegin;
+                count = (int)AsRetailSkin(skinObj)->mResource->mBlocks.size();
+                ((BoneInfoVec_2b40*)&gBoneInfos)->resize(count);
+                ScratchSlots<19>();
 
-        for (uint32_t i = 0; i < count; ++i) {
-            cRetailCreatureBlock* b = &bones[i];
-            if (b->mBlockType != SP::cRuntimeCreatureBlock::kTypeVertebra &&
-                b->mBlockType != SP::cRuntimeCreatureBlock::kTypeBone)
-                break;
-            gBoneInfos.mpBegin[i].mFlags = 0;
-            gBoneInfos.mpBegin[i].mfStart = 0.0f;
-            gBoneInfos.mpBegin[i].mfEnd = 0.0f;
-            if (b->mBlockType == SP::cRuntimeCreatureBlock::kTypeVertebra) {
-                float half = 0.5f;
-                Vec3F v = Vec3MulScalar(Vec3Add(b->mBoundsMin, b->mBoundsMax), half);
-                Vec3MulAssign(v, b->mScale);
-                v = Vec3MulMat(v, b->mRotation);
-                Vec3AddAssign(v, b->mTranslation);
-                gBoneInfos.mpBegin[i].mParent = (char)(i - 1);
-                gBoneInfos.mpBegin[i].mChain = (char)i;
-                gBoneInfos.mpBegin[i].mNumChildren = -1;
-                gBoneInfos.mpBegin[i].mfWeight = 1.0f;
-                gBoneInfos.mpBegin[i].mPosition = v;
-                gBoneInfos.mpBegin[i].mRotation = b->mRotation;
-                lastChain = i;
-            } else {
-                int parent = b->mParentIndex;
-                if (parent != -1 && parent < (int)i && bones[parent].mBlockType == SP::cRuntimeCreatureBlock::kTypeBone) {
-                    gBoneInfos[parent].mNumChildren++;
-                    gBoneInfos.mpBegin[i].mParent = (char)parent;
-                } else {
-                    gBoneInfos.mpBegin[i].mParent = -1;
+                {
+                    int i;
+                    for (i = 0; i < count; ++i) {
+                        cRetailCreatureBlock* b = &bones[i];
+                        if (b->mBlockType != SP::cRuntimeCreatureBlock::kTypeVertebra &&
+                            b->mBlockType != SP::cRuntimeCreatureBlock::kTypeBone)
+                            break;
+                        gBoneInfos.mpBegin[i].mFlags = 0;
+                        gBoneInfos.mpBegin[i].mfStart = 0.0f;
+                        gBoneInfos.mpBegin[i].mfEnd = 0.0f;
+                        if (b->mBlockType == SP::cRuntimeCreatureBlock::kTypeVertebra) {
+                            cSPVector3 v;
+                            CopyVec3_2b40(v, Vec3MulScalarRet_2b40(Vec3AddRet_2b40(b->mBoundsMin, b->mBoundsMax), +kHalf));
+                            Vec3MulAssign(v, b->mScale);
+                            MulMatAssign_2b40(v, b->mRotation);
+                            Vec3AddAssign(v, b->mTranslation);
+                            gBoneInfos.mpBegin[i].mParent = (char)(i - 1);
+                            gBoneInfos.mpBegin[i].mChain = (char)i;
+                            gBoneInfos.mpBegin[i].mNumChildren = -1;
+                            gBoneInfos.mpBegin[i].mfWeight = kOne;
+                            gBoneInfos.mpBegin[i].mPosition = v;
+                            gBoneInfos.mpBegin[i].mRotation = b->mRotation;
+                            lastChain = i;
+                        } else {
+                            int parent = b->mParentIndex;
+                            if (parent != -1 && parent < i && bones[parent].mBlockType == SP::cRuntimeCreatureBlock::kTypeBone) {
+                                BoneNumChildren_2b40(parent)++;
+                                gBoneInfos.mpBegin[i].mParent = (char)parent;
+                            } else {
+                                gBoneInfos.mpBegin[i].mParent = -1;
+                            }
+                            gBoneInfos.mpBegin[i].mChain =
+                                (lastChain != -1 && parent != -1) ? gBoneInfos.mpBegin[parent].mChain : -1;
+                            gBoneInfos.mpBegin[i].mNumChildren = 0;
+                            gBoneInfos.mpBegin[i].mfWeight = AbsFloat(b->mEndJointScale) + 1e-08f;
+                            gBoneInfos.mpBegin[i].mPosition = b->mTranslation;
+                            gBoneInfos.mpBegin[i].mRotation = b->mRotation;
+                            lastLeaf = i;
+                        }
+                    }
                 }
-                gBoneInfos.mpBegin[i].mChain =
-                    (lastChain != -1 && parent != -1) ? gBoneInfos.mpBegin[parent].mChain : -1;
-                gBoneInfos.mpBegin[i].mNumChildren = 0;
-                gBoneInfos.mpBegin[i].mfWeight = AbsFloat(b->mEndJointScale) + 1e-08f;
-                gBoneInfos.mpBegin[i].mPosition = b->mTranslation;
-                gBoneInfos.mpBegin[i].mRotation = b->mRotation;
-                lastLeaf = i;
-            }
-        }
 
-        const int& last = MaxVal(lastChain, lastLeaf);
-        BoneInfos_Resize(last + 1);
+                ((BoneInfoVec_2b40*)&gBoneInfos)->resize(MaxVal(lastChain, lastLeaf) + 1);
+                ScratchSlots<19>();
 
-        for (uint32_t j = gBoneInfos.size(); j < count; ++j) {
-            SP::cPropertyList* props = skin->mBlockProps[j];
-            if (props->HasProperty(0xb00f0fef)) {
-                for (int k = bones[j].mParentIndex; k != -1; k = bones[k].mParentIndex) {
-                    if (bones[k].mBlockType == SP::cRuntimeCreatureBlock::kTypeBone)
-                        gBoneInfos[k].mFlags |= 1;
-                }
-            } else if (props->HasProperty(0xb00f0fe2) || props->HasProperty(0xb00f0ff4)
-                       || props->HasProperty(0xb00f0ff7) || props->HasProperty(0xb00f0ff2)) {
-                for (int k = bones[j].mParentIndex; k != -1; k = bones[k].mParentIndex) {
-                    if (bones[k].mBlockType == SP::cRuntimeCreatureBlock::kTypeBone)
-                        gBoneInfos[k].mFlags |= 2;
+                for (int j = (int)gBoneInfos.size(); j < count; ++j) {
+                    SP::cPropertyList* props = BlockPropsAt_2b40(AsRetailSkin(skinObj)->mBlockProps, j);
+                    if (props->HasProperty(0xb00f0fef)) {
+                        for (int k = bones[j].mParentIndex; k != -1; k = bones[k].mParentIndex) {
+                            if (bones[k].mBlockType == SP::cRuntimeCreatureBlock::kTypeBone)
+                                BoneFlags_2b40(k) |= 1;
+                        }
+                    } else if (props->HasProperty(0xb00f0fe2) || props->HasProperty(0xb00f0ff4)
+                               || props->HasProperty(0xb00f0ff7) || props->HasProperty(0xb00f0ff2)) {
+                        for (int k = bones[j].mParentIndex; k != -1; k = bones[k].mParentIndex) {
+                            if (bones[k].mBlockType == SP::cRuntimeCreatureBlock::kTypeBone)
+                                BoneFlags_2b40(k) |= 2;
+                        }
+                    }
                 }
             }
-        }
 
-        PrepareMesh();
+            PrepareMesh();
 
-        if (lastChain < (int)gBoneInfos.size()) {
-            float inv = 1.0f / (float)(lastChain + 1);
-            for (int k = 0; k <= lastChain; ++k) {
-                gBoneInfos.mpBegin[k].mfStart = (float)k * inv;
-                gBoneInfos.mpBegin[k].mfEnd = (float)(k + 1) * inv;
+            if (lastChain < (int)gBoneInfos.size()) {
+                float inv = kOne / (float)(lastChain + 1);
+                for (int k = 0; k <= lastChain; ++k) {
+                    gBoneInfos.mpBegin[k].mfStart = (float)k * inv;
+                    gBoneInfos.mpBegin[k].mfEnd = (float)(k + 1) * inv;
+                }
             }
-        }
 
-        for (uint32_t k = 0, n = gBoneInfos.size(); k < n; ++k) {
-            if (gBoneInfos.mpBegin[k].mNumChildren == -1)
-                continue;
-            int parent = gBoneInfos.mpBegin[k].mParent;
-            float start = (parent < 0) ? 0.0f : gBoneInfos.mpBegin[parent].mfEnd;
-            gBoneInfos.mpBegin[k].mfStart = start;
-            gBoneInfos.mpBegin[k].mfEnd = start + (1.0f - start) * (gBoneInfos.mpBegin[k].mfWeight / ComputeChainWeight(k));
+            {
+                int k;
+                int n;
+                for (k = 0, n = (int)gBoneInfos.size(); k < n; ++k) {
+                    if (gBoneInfos.mpBegin[k].mNumChildren == -1)
+                        continue;
+                    ChainWeight weight;
+                    float start;
+                    {
+                        int parent = gBoneInfos.mpBegin[k].mParent;
+                        start = (parent < 0) ? kZero : gBoneInfos.mpBegin[parent].mfEnd;
+                    }
+                    gBoneInfos.mpBegin[k].mfStart = start;
+                    BoneInfoAt_2b40(k).mfEnd = start + (1.0f - start) * (BoneInfoAt_2b40(k).mfWeight / weight(k));
+                }
+            }
         }
 
         mBuildMeshJob->mStatus = SP::kJobStatusSuspended;
@@ -1303,12 +1624,9 @@ void nSPSkinner::cPaintSystem::SetCreatureSkin(SP::cSkinObject* skinObj, bool ke
         mBuildMeshJob->Resume();
         mIsAOCaptured = false;
         mIsAOCapturing = false;
-        mIsAOEnabled = GetBoolProperty(gAppProperties.mpObject, 0x2853e342);
+        mIsAOEnabled = ((cPropListBool_2b40*)gAppProperties.operator->())->GetBool(0x2853e342);
     } else {
-        if (mpBakedMesh.mpObject) {
-            RefCounted_Release(mpBakedMesh.mpObject);
-            mpBakedMesh.mpObject = 0;
-        }
+        *(RetailAutoRef_2b40_Zero<nSPSkinner::cMesh>*)&mpBakedMesh = 0;
         mpMeshAORender->Rebuild();
         mIsAOCaptured = false;
         mIsAOCapturing = false;
@@ -1322,8 +1640,6 @@ nSPSkinner::cMesh* nSPSkinner::cMesh::Clone()
     void* mem = EA_alloc(0x1d0, "Skinner", 0, 0, 0, 0);
     return mem ? ((cRetailMesh*)mem)->CopyInit(this) : 0;
 }
-
-struct ChainWeight { float operator()(int bone); };
 
 // @ 0x005235c0 ??RChainWeight@@QAEMH@Z
 float ChainWeight::operator()(int bone)
@@ -1378,69 +1694,120 @@ void nSPSkinner::cPaintSystem::Abort()
     mTimeSinceLastProgressive = 0;
 }
 
+// retail inlines cSPVector3's Vector3Template constructor and assignment here (x, y, z copies); the header's
+// declarations stay out of line for every other function, and the copy constructor 0x004098a0 stays a call
+struct V3_3900 : public cSPVector3 {
+    V3_3900() {}
+    V3_3900(const rw::math::fpu::Vector3Template<float, 0>& v) { x = v.x; y = v.y; z = v.z; }
+    V3_3900& operator=(const rw::math::fpu::Vector3Template<float, 0>& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+
+// retail calls the out-of-line AutoRefCount<cPaintBrushDescription>::operator=(T*) here (0x004535d0)
+struct AutoRefDesc_3900 {
+    nSPSkinner::cPaintBrushDescription* mpObject;
+    AutoRefDesc_3900& operator=(nSPSkinner::cPaintBrushDescription* p);      // 0x004535d0
+};
+
+struct Vec3R_3900 : public Vec3F {
+    Vec3R_3900() {}
+};
+Vec3R_3900 Vec3Add_3900(const Vec3F& a, const Vec3F& b);                     // 0x0041dc10
+Vec3R_3900 Vec3Sub_3900(const Vec3F& a, const Vec3F& b);                     // 0x0041db10
+Vec3R_3900 Vec3MulScalar_3900(const Vec3F& v, const float& s);               // 0x0041dca0
+Vec3R_3900 Vec3MulMat_3900(const Vec3F& v, const Mat3F& m);                  // 0x0041daf0
+Vec3R_3900 Vec3Cross_3900(const Vec3F& a, const Vec3F& b);                   // 0x0044e460
+Vec3R_3900 Vec3Negate_3900(const Vec3F& v);                                  // 0x00422020
+cSPVector3 Vec3Normalize_3900(const Vec3F& v);                               // 0x00436ce0
+
+struct cSPVector3Assign_3900 : public V3_3900 {
+    cSPVector3Assign_3900(const Vec3F& o) : V3_3900(o) {}
+    void Assign(const Vec3F& o);                                             // 0x004098a0
+};
+
+inline unsigned int& GetTriData_3900(nSPSkinner::cMesh* mesh, unsigned int tri)
+{
+    unsigned int* p = &mesh->mUserData_T[tri];
+    return *p;
+}
+inline unsigned ResolveBlock_3900(SP::cSkinObject* skin, unsigned node)
+{
+    if (node & 0x80000000u)
+        return (unsigned)((cRetailSkinObject*)skin)->mNodeBlockMap.mpBegin[node & 0x7fffffffu];
+    else
+        return node;
+}
+struct cPaintSystemEx_3900 : public nSPSkinner::cPaintSystem {
+    inline const Mat3F* GetBlockRot(unsigned int node) const
+    {
+        cRetailSkinObject* skin = (cRetailSkinObject*)mpEditorSkinPart;
+        cRetailCreatureResource* res = skin->mResource;
+        unsigned int idx = ResolveBlockIndex((SP::cSkinObject*)skin, node);
+        return &res->mBlocks.mpBegin[idx].mRotation;
+    }
+};
+inline void MulMatAssign_3900(cSPVector3Assign_3900& dst, const Mat3F& mat)
+{
+    dst.Assign(Vec3MulMat_3900(dst, mat));
+}
+
 // @ 0x00523900
 void nSPSkinner::cPaintSystem::InitParticle(nSPSkinner::cPaintParticle* out, nSPSkinner::cPaintBrushDescription* desc,
                                             nSPSkinner::cMeshPosition pos, unsigned int seed)
 {
     mRandomSeed = seed ^ 0x129c8901;
-    Vec3F nrm = mpBakedMesh->ComputeTriFaceNormal(pos.mTriIndex);
-    Vec3F dir;
-    cRetailSkinObject* skin = (cRetailSkinObject*)mpEditorSkinPart;
-    cRetailCreatureBlock* blocks = skin->mResource->mBlocks.mpBegin;
-    uint32_t triCode = mpBakedMesh->mUserData_T[pos.mTriIndex];
+    cSPVector3 nrm = mpBakedMesh->ComputeTriFaceNormal(pos.mTriIndex);
+    ScratchSlots<17>();
+    V3_3900 dir;
     switch (desc->mInitialDirection) {
     case 0:
     case 1:
     case 2:
+        ;
     default:
-        ComputeTargetDir(desc->mAttraction, desc->mAttractTarget, pos, desc, mpEditorSkinPart, mpBakedMesh.mpObject, dir);
+        ComputeTargetDir(desc->mAttraction, desc->mAttractTarget, pos, desc, mpEditorSkinPart, mpBakedMesh, dir);
+        ScratchSlots<73>();
         break;
     case 3:
-        dir = desc->mInitialDirTarget;
+        static_cast<cSPVector3&>(dir) = desc->mInitialDirTarget;
         break;
-    case 4: {
-        uint32_t idx = ResolveBlockIndex(mpEditorSkinPart, triCode >> 16);
-        dir = Vec3MulMat(desc->mInitialDirTarget, blocks[idx].mRotation);
+    case 4:
+        dir = Vec3MulMat_3900(desc->mInitialDirTarget,
+                              *((const cPaintSystemEx_3900*)this)->GetBlockRot(GetTriData_3900(mpBakedMesh, pos.mTriIndex) >> 16));
         break;
-    }
-    case 5: {
-        uint32_t idx = ResolveBlockIndex(mpEditorSkinPart, triCode >> 16);
-        dir = Vec3Normalize(Vec3Cross(nrm, blocks[idx].mRotation.yAxis));
+    case 5:
+        static_cast<cSPVector3&>(dir) = Vec3Normalize_3900(Vec3Cross_3900(nrm, V3_3900(((const cPaintSystemEx_3900*)this)->GetBlockRot(GetTriData_3900(mpBakedMesh, pos.mTriIndex) >> 16)->yAxis)));
+        ScratchSlots<5>();
         break;
-    }
-    case 6: {
-        uint32_t idx = ResolveBlockIndex(mpEditorSkinPart, (triCode >> 8) & 0xff);
-        dir = Vec3MulMat(desc->mInitialDirTarget, blocks[idx].mRotation);
+    case 6:
+        dir = Vec3MulMat_3900(desc->mInitialDirTarget,
+                              *((const cPaintSystemEx_3900*)this)->GetBlockRot((GetTriData_3900(mpBakedMesh, pos.mTriIndex) >> 8) & 0xff));
         break;
-    }
     case 7: {
-        uint32_t idx = ResolveBlockIndex(mpEditorSkinPart, (triCode >> 8) & 0xff);
-        cRetailCreatureBlock* block = &blocks[idx];
-        Vec3F center = Vec3MulScalar(Vec3Add(block->mBoundsMin, block->mBoundsMax), kHalf);
+        unsigned blockIdx = ResolveBlock_3900(mpEditorSkinPart, (GetTriData_3900(mpBakedMesh, pos.mTriIndex) >> 8) & 0xff);
+        cRetailCreatureBlock* block = &((cRetailSkinObject*)mpEditorSkinPart)->mResource->mBlocks.mpBegin[blockIdx];
+        cSPVector3Assign_3900 center(Vec3MulScalar_3900(Vec3Add_3900(block->mBoundsMin, block->mBoundsMax), +kHalf));
         Vec3MulAssign(center, block->mScale);
-        center = Vec3MulMat(center, block->mRotation);
+        MulMatAssign_3900(center, block->mRotation);
         Vec3AddAssign(center, block->mTranslation);
-        Vec3F offset = Vec3Sub(mpBakedMesh->ComputePosition(pos), center);
-        dir = Vec3Normalize(Vec3Cross(offset, block->mRotation.yAxis));
+        V3_3900 offset = Vec3Sub_3900(mpBakedMesh->ComputePosition(pos), center);
+        static_cast<cSPVector3&>(dir) = Vec3Normalize_3900(Vec3Cross_3900(offset, V3_3900(block->mRotation.yAxis)));
+        ScratchSlots<4>();
         break;
     }
     }
     if (desc->mFlags & 0x20)
-        dir = Vec3Negate(dir);
-    Vec3F tangent;
-    Vec3F side;
+        ((cSPVector3Assign_3900*)&dir)->Assign(Vec3Negate_3900(dir));
+    cSPVector3 tangent;
+    cSPVector3 side;
     ProjectToTangentPlane(nrm, dir, tangent, side);
     out->mPos = pos;
-    out->mDirection.x = tangent.x;
-    out->mDirection.y = tangent.y;
-    out->mDirection.z = tangent.z;
+    out->mDirection = tangent;
     out->mDistToHit = kZero;
     out->mHits = 0;
     out->mTicksSpent = -(int)(((desc->mDelayMax - desc->mDelayMin) * NextRandomUnitFloat() + desc->mDelayMin) * kTickScale);
-    int life = (int)(((desc->mLifeMax - desc->mLifeMin) * NextRandomUnitFloat() + desc->mLifeMin) * kTickScale);
-    out->mTicksTotal = MaxVal(1, life);
+    out->mTicksTotal = MaxVal(1, (int)(((desc->mLifeMax - desc->mLifeMin) * NextRandomUnitFloat() + desc->mLifeMin) * kTickScale));
     out->mSeed = seed;
-    out->mpDescription.mpObject = desc;
+    *(AutoRefDesc_3900*)&out->mpDescription = desc;
     out->mKillSwitch = 0;
 }
 

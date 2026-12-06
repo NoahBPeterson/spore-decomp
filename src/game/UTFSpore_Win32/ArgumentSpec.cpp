@@ -89,13 +89,16 @@ struct ArgStr : eastl::string8 {
 
     void RangeInitialize(uint32_t n);                 // 0x475ab0
     ArgStr* CopyCtor(const ArgStr& s);                // 0x57cb10
-    void Erase(uint32_t pos, uint32_t n);             // 0x61e200
+    __declspec(noalias) void Erase(uint32_t pos, uint32_t n);             // 0x61e200
     ArgStr* AppendStr(const char* p);                 // 0x60c4e0
     ArgStr* AppendRange(const char* b, const char* e); // 0x00455d60
 
     ArgStr() { mpBegin = gEmptyString; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
     __forceinline ArgStr(NoInitTag) {}
-    ArgStr(const ArgStr& s, uint32_t pos, uint32_t n); // 0x8389f0
+    /* retail ctors: copy 0x0057cb10, substr 0x008389f0 (overloaded; omitted from // 0x to avoid target_audit overload collision) */
+    __declspec(noalias) explicit ArgStr(const eastl::string8& s);
+    __declspec(noalias) ArgStr(const ArgStr& s, uint32_t pos, uint32_t n);
+    __declspec(noalias) void AssignNoAlias(const char* b, const char* e);  // 0x00454cb0
     __forceinline ArgStr(const char* p) {
         mpBegin = 0; mpEnd = 0; mpCapacity = 0;
         RangeInitialize(p, p + strlen(p));
@@ -119,6 +122,10 @@ struct ArgStr : eastl::string8 {
     __forceinline void CopyInit(const eastl::string8& x) {
         mpBegin = 0; mpEnd = 0; mpCapacity = 0;
         RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+    __forceinline ArgStr& AssignSelf(const ArgStr& x) {
+        if (&x != this) AssignNoAlias(x.mpBegin, x.mpEnd);
+        return *this;
     }
     __forceinline ArgStr& operator=(const eastl::string8& x) {
         if (&x != this) assign(x.mpBegin, x.mpEnd);
@@ -301,8 +308,9 @@ void __cdecl AddDocString(eastl::string8* out, const char* prefix, LocalStr desc
 void __cdecl AddEnumDocs(eastl::string8* out, const char* prefix, RetailEnumVec* enums, int mode); // 0x008393a0
 ArgStr __cdecl SplitFirstToken(ArgStr& line, const char* delims);    // 0x00839090
 float __cdecl ParseFloatStr(const char* s);                          // 0x00838740
-int __cdecl ParseEnumToken(const char* s, cEnumParseInfo* info, const char** out);  // 0x008407c0
-int __cdecl ParseEnumToken2(const char* s, cEnumParseInfo* info, const char** out); // 0x00840840
+bool __cdecl ParseEnumToken(const char* s, cEnumParseInfo* info, int* out);  // 0x008407c0
+struct EnumValDesc;
+bool __cdecl ParseEnumToken2(const char* s, EnumValDesc* info, int* out); // 0x00840840
 
 cArgInfo* __cdecl CopyArgInfoBwd(cArgInfo* first, cArgInfo* last, cArgInfo* dst); // 0x00838f80
 cArgInfo* __cdecl UninitCopyArgInfo(cArgInfo* first, cArgInfo* last, cArgInfo* dest); // 0x00838c40
@@ -363,6 +371,24 @@ void __cdecl PushCStringVec(void* v, const char** p);       // 0x0067f640
 void __cdecl PushStringVec(void* v, const eastl::string8* p); // 0x00553cc0
 void __cdecl PushVec3(void* v, const Vec3F* p);             // 0x007ed3e0
 void __cdecl PushVec4(void* v, const Vec4F* p);             // 0x00839dc0
+
+struct ArgAllocTag { const char* p; };
+struct ArgStrExt : eastl::string8 {                 // ctor and dtor both out of line
+    __declspec(noalias) ArgStrExt(const char* p, const ArgAllocTag& a); // 0x0057ed80
+    __declspec(noalias) ~ArgStrExt() throw();                           // 0x00530670
+};
+
+struct PushTarget {
+    void PushByte(const char* p);       // 0x00421080
+    void PushUInt(const uint32_t* p);   // 0x00454860
+    void PushFloat(const float* p);     // 0x004547f0
+    __declspec(noalias) void PushDouble(const double& p);   // 0x005016f0
+    __declspec(noalias) void PushCString(const char** p);   // 0x0067f640
+    __declspec(noalias) void PushString(const eastl::string8& p); // 0x00553cc0
+    void PushVec2(const Vec2F& p);      // 0x00839d80
+    void PushVec3(const Vec3F& p);      // 0x007ed3e0
+    void PushVec4(const Vec4F& p);      // 0x00839dc0
+};
 
 struct OptionsVector : OptionsSpecVec {
     void DoInsertValue(cOptionsSpec* pos, const cOptionsSpec& v); // 0x0083baa0
@@ -845,37 +871,20 @@ void AddEnumDocs(eastl::string8* out, const char* prefix, RetailEnumVec* v, int 
     }
 }
 
+struct ArgSpecNoAlias {
+    __declspec(noalias) tArgType ArgTypeFromNameNoAlias(const char* name) const throw(); // 0x008387c0
+};
+
 // @ 0x00839540
 void cArgumentSpec::FindNameAndTypeFromOption(const eastl::string8& option, tArgType* typeOut, eastl::string8* nameOut) const
 {
     nameOut->assign(gStrG, gStrG);
     const char* b = option.mpBegin;
-    if (b != option.mpEnd) {
-        if ((uint32_t)(option.mpEnd - b) <= 1 || *b != '%') {
-            ArgStr stripped;
-            stripped.CopyCtor(static_cast<const ArgStr&>(option));
-            if (*stripped.mpBegin == '<' && stripped.mpEnd[-1] == '>') {
-                stripped.Erase((uint32_t)(stripped.mpEnd - stripped.mpBegin) - 1, 1);
-                stripped.Erase(0, 1);
-            }
-            char* begin = stripped.mpBegin;
-            char* end = stripped.mpEnd;
-            uint32_t len = (uint32_t)(end - begin);
-            if (len != 0) {
-                for (char* p = begin; p != end; ++p) {
-                    if (*p == ':') {
-                        uint32_t pos = (uint32_t)(p - begin);
-                        if (pos != (uint32_t)-1) {
-                            nameOut->assign(begin, begin + min_alt(pos, len));
-                            stripped = TmpStr(stripped, pos + 1, (uint32_t)-1);
-                        }
-                        break;
-                    }
-                }
-            }
-            *typeOut = ArgTypeFromName(stripped.mpBegin);
-            return;
-        }
+    if (b == option.mpEnd) {
+        *typeOut = EA::ArgScript::kTypeInvalid;
+        return;
+    }
+    if ((uint32_t)(option.mpEnd - b) > 1 && *b == '%') {
         switch (b[1]) {
         case 'f':
         case 'g': *typeOut = EA::ArgScript::kTypeReal32; return;
@@ -883,8 +892,30 @@ void cArgumentSpec::FindNameAndTypeFromOption(const eastl::string8& option, tArg
         case 'b': *typeOut = EA::ArgScript::kTypeBool; return;
         case 's': *typeOut = EA::ArgScript::kTypeCString; return;
         }
+        *typeOut = EA::ArgScript::kTypeInvalid;
+    } else {
+        ArgStr stripped(option);
+        if (*stripped.mpBegin == '<' && stripped.mpEnd[-1] == '>') {
+            stripped.Erase((uint32_t)(stripped.mpEnd - stripped.mpBegin) - 1, 1);
+            stripped.Erase(0, 1);
+        }
+        char* begin = stripped.mpBegin;
+        char* end = stripped.mpEnd;
+        uint32_t len = (uint32_t)(end - begin);
+        if (len != 0) {
+            char* p = begin;
+            while (p != end && *p != ':') ++p;
+            if (p != end) {
+                uint32_t pos = (uint32_t)(p - begin);
+                if (pos != (uint32_t)-1) {
+                    uint32_t p2 = pos;
+                    static_cast<ArgStr*>(nameOut)->AssignNoAlias(begin, begin + min_alt(p2, (uint32_t)(end - begin)));
+                    stripped.AssignSelf(ArgStr(stripped, pos + 1, (uint32_t)-1));
+                }
+            }
+        }
+        *typeOut = reinterpret_cast<const ArgSpecNoAlias*>(this)->ArgTypeFromNameNoAlias(stripped.mpBegin);
     }
-    *typeOut = EA::ArgScript::kTypeInvalid;
 }
 
 // @ 0x008397a0
@@ -1272,68 +1303,64 @@ tArgError cArgumentSpec::ParseVectorArgument(const cArgInfo& ai, const char* str
 {
     switch (ai.mType & EA::ArgScript::kTypeBaseMask) {
     case EA::ArgScript::kTypeBool:
-        if (ai.mLocation && parser) {
+        if (ai.mLocation) {
             bool b = parser->ParseBool(str);
-            PushByteVec(ai.mLocation, reinterpret_cast<const char*>(&b));
+            static_cast<PushTarget*>(ai.mLocation)->PushByte(reinterpret_cast<const char*>(&b));
         }
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeInt32:
-        if (ai.mLocation && parser) {
+        if (ai.mLocation) {
             uint32_t v = (uint32_t)parser->ParseInt(str);
-            PushUIntVec(ai.mLocation, &v);
+            static_cast<PushTarget*>(ai.mLocation)->PushUInt(&v);
         }
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeReal32:
-        if (ai.mLocation && parser) {
+        if (ai.mLocation) {
             float v = parser->ParseFloat(str);
-            PushFloatVec(ai.mLocation, &v);
+            static_cast<PushTarget*>(ai.mLocation)->PushFloat(&v);
         }
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeReal64:
-        if (ai.mLocation && parser) {
+        if (ai.mLocation) {
             double v = parser->ParseFloat(str);
-            PushDoubleVec(ai.mLocation, &v);
+            static_cast<PushTarget*>(ai.mLocation)->PushDouble(v);
         }
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeCString:
-        if (ai.mLocation)
-            PushCStringVec(ai.mLocation, &str);
+        if (ai.mLocation) {
+            static_cast<PushTarget*>(ai.mLocation)->PushCString(&str);
+        }
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeString:
         if (ai.mLocation) {
-            ArgStr tmp;
-            tmp.assign(str);
-            PushStringVec(ai.mLocation, &tmp);
+            ArgAllocTag alloc;
+            ArgStrExt tmp(str, alloc);
+            static_cast<PushTarget*>(ai.mLocation)->PushString(tmp);
         }
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeVector2:
         if (ai.mLocation && parser) {
-            Vec2F v = parser->ParseVector2(str);
-            *static_cast<Vec2F*>(ai.mLocation) = v;
+            static_cast<PushTarget*>(ai.mLocation)->PushVec2(parser->ParseVector2(str));
         }
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeVector3:
         if (ai.mLocation && parser) {
-            Vec3F v = parser->ParseVector3(str);
-            PushVec3(ai.mLocation, &v);
+            static_cast<PushTarget*>(ai.mLocation)->PushVec3(parser->ParseVector3(str));
         }
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeVector4:
         if (ai.mLocation && parser) {
-            Vec4F v = parser->ParseVector4(str);
-            PushVec4(ai.mLocation, &v);
+            static_cast<PushTarget*>(ai.mLocation)->PushVec4(parser->ParseVector4(str));
         }
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeColorRGB:
         if (ai.mLocation && parser) {
-            Vec3F v = parser->ParseRGB(str);
-            PushVec3(ai.mLocation, &v);
+            static_cast<PushTarget*>(ai.mLocation)->PushVec3(parser->ParseRGB(str));
         }
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeColorRGBA:
         if (ai.mLocation && parser) {
-            Vec4F v = parser->ParseRGBA(str);
-            PushVec4(ai.mLocation, &v);
+            static_cast<PushTarget*>(ai.mLocation)->PushVec4(parser->ParseRGBA(str));
         }
         return EA::ArgScript::kArgNoError;
     }
@@ -1380,8 +1407,9 @@ tArgError cArgumentSpec::ParseArgument(const cArgInfo& ai, const char* str)
         unsigned int n = (unsigned int)(enums->mpEnd - enums->mpBegin);
         if (type - EA::ArgScript::kTypeEnumBegin < n) {
             RetailEnumSpec* es = &enums->mpBegin[type - EA::ArgScript::kTypeEnumBegin];
-            if (ParseEnumToken(str, es->mEnumInfo, &str)) {
-                *static_cast<const char**>(ai.mLocation) = str;
+            int val;
+            if (ParseEnumToken(str, es->mEnumInfo, &val)) {
+                *static_cast<int*>(ai.mLocation) = val;
                 return EA::ArgScript::kArgNoError;
             }
             Sprintf(&mErrorString, "Unknown enum '%s' of type %s", str, es->mName.mpBegin);
@@ -1397,7 +1425,7 @@ tArgError cArgumentSpec::ParseArgument(const cArgInfo& ai, const char* str, cIPa
 {
     if (ai.mFlagToSet >= 0)
         mFlags |= 1 << ai.mFlagToSet;
-    unsigned int type = (unsigned int)ai.mType;
+    int type = (int)ai.mType;
     if (type & EA::ArgScript::kTypeVectorFlag) {
         mVectorArgs.SplitIntoArguments(str);
         for (int i = 0; i < mVectorArgs.NumArguments(); ++i) {
@@ -1442,16 +1470,27 @@ tArgError cArgumentSpec::ParseArgument(const cArgInfo& ai, const char* str, cIPa
         return EA::ArgScript::kArgNoError;
     }
     if (type >= EA::ArgScript::kTypeEnumBegin) {
-        RetailEnumVec* enums = reinterpret_cast<RetailEnumVec*>(&mEnumSpecs);
-        unsigned int n = (unsigned int)(enums->mpEnd - enums->mpBegin);
-        if (type - EA::ArgScript::kTypeEnumBegin < n) {
-            RetailEnumSpec* es = &enums->mpBegin[type - EA::ArgScript::kTypeEnumBegin];
-            if ((es->mEnumInfo && ParseEnumToken2(str, es->mEnumInfo, &str)) ||
-                (es->mEnumInfo && ParseEnumToken(str, es->mEnumInfo, &str))) {
-                *static_cast<const char**>(ai.mLocation) = str;
-                return EA::ArgScript::kArgNoError;
+        const RetailEnumVec* enums0 = GetRetailEnums(mEnumSpecs);
+        if ((unsigned int)(type - EA::ArgScript::kTypeEnumBegin) < enums0->size()) {
+            RetailEnumVec& ev = *GetRetailEnumsMut(mEnumSpecs);
+            int idx = type - EA::ArgScript::kTypeEnumBegin;
+            int val;
+            RetailEnumSpec* es = &ev.mpBegin[idx];
+            if (es->mEnumDescInfo) {
+                _ReadWriteBarrier();
+                if (ParseEnumToken2(str, es->mEnumDescInfo, &val)) {
+                    *static_cast<int*>(ai.mLocation) = val;
+                    return EA::ArgScript::kArgNoError;
+                }
             }
-            Sprintf(&mErrorString, "Unknown enum '%s' of type %s", str, es->mName.mpBegin);
+            if (ev.mpBegin[idx].mEnumInfo) {
+                es = &ev.mpBegin[idx];
+                if (ParseEnumToken(str, es->mEnumInfo, &val)) {
+                    *static_cast<int*>(ai.mLocation) = val;
+                    return EA::ArgScript::kArgNoError;
+                }
+            }
+            Sprintf(&mErrorString, "Unknown enum '%s' of type %s", str, ev.mpBegin[idx].mName.mpBegin);
             return EA::ArgScript::kArgErrorBadEnum;
         }
     }

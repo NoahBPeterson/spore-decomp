@@ -34,3 +34,6 @@
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?DoInsertValue@ArgInfoVector@@QAEXPAUcArgInfo@ArgScript@EA@@ABU234@@Z  0083a3c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?DoInsertValue@RetailEnumVec@@QAEXPAURetailEnumSpec@@ABU2@@Z  0083a580  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?DoInsertValue@OptionsVector@@QAEXPAUcOptionsSpec@ArgScript@EA@@ABU234@@Z  0083baa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?ParseVectorArgument@cArgumentSpec@ArgScript@EA@@QAE?AW4tArgError@23@ABUcArgInfo@23@PBDPAVcIParser@23@@Z  0083ac80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?ParseArgument@cArgumentSpec@ArgScript@EA@@QAE?AW4tArgError@23@ABUcArgInfo@23@PBDPAVcIParser@23@@Z  0083b1d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?FindNameAndTypeFromOption@cArgumentSpec@ArgScript@EA@@QBEXABV?$basic_string@DVallocator@eastl@@@eastl@@PAW4tArgType@23@PAV45@@Z  00839540  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

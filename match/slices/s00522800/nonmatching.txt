@@ -1,2 +1,1 @@
 # <va>  <diff-bytes>  <reason>
-00522b40  1959  /Od frame: retail reserves three extra slots per inlined AutoRefCount::operator= (matched for CancelPaintRequest, but SetCreatureSkin has several such inlines and the compensation overshoots); complete SetCreatureSkin, same calls in order (fabs inline needs /Oi)
