@@ -45,3 +45,4 @@
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?Clone@LogFormatterFancy@Trace@EA@@UAEPAVILogFormatter@23@XZ  009245b0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?GetLogReporter@Server@Trace@EA@@UBE_NPBDPAPAVILogReporter@23@@Z  009237c0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ??0LogReporter@Trace@EA@@QAE@PBD@Z  00924170  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/ealog_imp.cpp  ?AddGroupLevel@LogFilterGroupLevels@Trace@EA@@QAEXPBDH@Z  00924600  /O2 /MD /Gy /TP /Isrc/game/include
