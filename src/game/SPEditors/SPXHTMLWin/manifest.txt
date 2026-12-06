@@ -16,3 +16,5 @@
 ../src/game/SPEditors/SPXHTMLWin.cpp  ??0cSPHoverTitle@Pollen@SP@@QAE@PAVIWindow_s0062_2f20@UTFWin@EA@@@Z  00623730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLWin.cpp  ?FindFormChild@Pollen@SP@@YAPAUDomElement@@PAU3@@Z  00623610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLWin.cpp  ??0cXHTMLWin@Pollen@SP@@QAE@XZ  00623be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPXHTMLWin.cpp  ?Layout@cSPHoverTitle@Pollen@SP@@QAEXXZ  00623830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPXHTMLWin.cpp  ?FocusNextControl@cXHTMLWin@Pollen@SP@@QAE_NXZ  006233f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
