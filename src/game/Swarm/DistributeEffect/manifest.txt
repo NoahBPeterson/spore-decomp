@@ -18,3 +18,6 @@
 ../src/game/Swarm/DistributeEffect.cpp  ?RigidTransformRange@cDistributeEffect@Swarm@EA@@QAEXHH@Z  00a88800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?CollectSamples@Swarm@EA@@YAHPAUcResourceCollector@12@PAUcDistributeDescription@12@PAUcResourceRecord@12@H@Z  00a89680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?Render@cDistributeEffect@Swarm@EA@@QAEXPAVcITextureParticleRenderer@23@@Z  00a894e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?ProjectSample@cDistributeEffect@Swarm@EA@@QAE_NPAV?$Vector3Template@M$0A@@fpu@math@rw@@HH@Z  00a89a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?StartDecal@cDistributeSimulator@Swarm@EA@@QAEXM@Z  00a86590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?Stream_Quad_V4F_N4F_C4B_T4B@Swarm@EA@@YAXPAVcDistributeEffect@12@PAVcITextureParticleRenderer@12@PAE@Z  00a8b420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

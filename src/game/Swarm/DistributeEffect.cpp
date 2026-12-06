@@ -245,6 +245,39 @@ static __forceinline Vec3f SampleCurve3(const SpVectorView<Vec3f>& c, float t)
     return a[0];
 }
 
+static __forceinline Vec3f SampleCurve3P(const SpVectorView<Vec3f>& c, float t)
+{
+    Vec3f result;
+    unsigned n = c.size() - 1;
+    if (n == 0) {
+        result.x = c.mpBegin[0].x;
+        result.y = c.mpBegin[0].y;
+        result.z = c.mpBegin[0].z;
+        return result;
+    }
+    t = static_cast<float>(n) * t;
+    int idx = SseTruncToInt(t);
+    float frac = t - static_cast<float>(idx);
+    if (frac > 0.0f) {
+        struct Vec2Wrap {
+            float y, z;
+            __forceinline Vec2Wrap(float b, float c) : y(b), z(c) {}
+        };
+        Vec3f d = c.mpBegin[idx + 1] - c.mpBegin[idx];
+        const Vec3f* a = &c.mpBegin[idx];
+        result.x = d.x * frac + a->x;
+        Vec2Wrap df(d.y * frac, d.z * frac);
+        result.y = a->y + df.y;
+        result.z = a->z + df.z;
+        return result;
+    }
+    const Vec3f& a = c.mpBegin[idx];
+    result.x = a.x;
+    result.y = a.y;
+    result.z = a.z;
+    return result;
+}
+
 static __forceinline float SampleCurve1(const SpVectorView<float>& c, float t)
 {
     unsigned n = c.size() - 1;
@@ -293,6 +326,7 @@ static inline float SampleCurveRange(const float* begin, const float* end, float
 
 // Forward declarations for Swarm / DistributeEffect types
 void MulVec3(Vec3f* a, const Vec3f* b);                                                              // 0x00705290
+__declspec(noalias) void MulVec3_00705290(Vec3f* a, const Vec3f* b);                                     // 0x00705290
 Vec3f CubeToSphere(Vec3f v);                                                                         // 0x00a7c860
 
 namespace EA {
@@ -912,7 +946,7 @@ struct cDecalRenderer {
     virtual void Slot1();                                 // +0x04
     virtual void Slot2();                                 // +0x08
     virtual void Slot3();                                 // +0x0c
-    virtual cDecalHandle* CreateDecal(uint32_t fmt, uint32_t* resourceId, cSPTransform* xf, void* owner); // +0x10
+    virtual cDecalHandle* CreateDecal(uint32_t fmt, uint32_t* resourceId, cSPTransform* xf, float pitch); // +0x10
     virtual void NotifyDecal(cDecalHandle* handle);       // +0x14
 };
 
@@ -997,7 +1031,7 @@ void cDistributeSimulator::StartDecal(float dt)
         return;
 
     float t = 0.0f;
-    if (dt != 0.0f) {
+    if (reinterpret_cast<int&>(dt) != 0) {
         uint8_t srcType = mDesc->mPlayMode;
         if (srcType == 1)
             return;
@@ -1005,59 +1039,64 @@ void cDistributeSimulator::StartDecal(float dt)
             t = 1.0f;
     }
 
-    uint8_t fmt = mDesc->mFormat;
+    uint32_t fmt = mDesc->mFormat;
 
     cSPTransform xf(mTransform);
-    float sz = SampleCurve1(mDesc->mSizeCurve, t);
-    xf.mTranslation.x = mSizeScale * sz * xf.mTranslation.x;
-    mTransform.mFlags |= 1;
-    mTransform.mModificationCount += 1;
+    float sz = SampleCurve1P(mDesc->mSizeCurve, t);
+    xf.mFlags |= 1;
+    xf.mModificationCount += 1;
+    float szs = mSizeScale * sz;
+    xf.mScale = szs * xf.mScale;
 
-    float pitch = mPitchScale * SampleCurve1(mDesc->mPitchCurve, t);
+    float pitch = mPitchScale * SampleCurve1P(mDesc->mPitchCurve, t);
 
-    cDecalHandle* handle = mRenderer->CreateDecal(fmt, &mDesc->mResourceIdLo, &xf, this);
+    cDecalHandle* handle = mRenderer->CreateDecal(fmt, &mDesc->mResourceIdLo, &xf, pitch);
     mHandle = handle;
     if (handle == 0)
         return;
 
     handle->mTransform = xf;
-    handle->mPitch = pitch;
+    mHandle->mPitch = pitch;
 
-    float roll = SampleCurve1(mDesc->mRollCurve, t);
-    handle->mRoll = mRollScale * roll;
+    float roll = SampleCurve1P(mDesc->mRollCurve, t);
+    mHandle->mRoll = mRollScale * roll;
 
     if ((mDesc->mFlags & 1) != 0) {
-        handle->mScaleX = mDesc->mParamA4 * mAspectScale;
-        handle->mScaleY = handle->mScaleX * handle->mRoll;
+        mHandle->mScaleX = mDesc->mParamA4 * mAspectScale;
+        mHandle->mScaleY = mHandle->mScaleX * mHandle->mRoll;
     } else {
-        handle->mScaleX = 1.0f;
-        handle->mScaleY = 1.0f;
+        mHandle->mScaleX = 1.0f;
+        mHandle->mScaleY = 1.0f;
     }
-    handle->mParam58 = mDesc->mParamA8;
-    handle->mParam5c = mDesc->mParamAC;
+    mHandle->mParam58 = mDesc->mParamA8;
+    mHandle->mParam5c = mDesc->mParamAC;
 
-    float alphaCurve = SampleCurve1(mDesc->mAlphaCurve, t);
+    float alphaCurve = SampleCurve1P(mDesc->mAlphaCurve, t);
     float alpha = mColorAlphaScale * mAlphaScale * alphaCurve;
 
-    Vec3f col = mDesc->mColorCurve.empty()
-        ? MakeVec3(1.0f, 1.0f, 1.0f)
-        : SampleCurve3(mDesc->mColorCurve, t);
+    Vec3f col;
+    col.x = 1.0f;
+    col.y = 1.0f;
+    col.z = 1.0f;
+    if (!mDesc->mColorCurve.empty())
+        col = SampleCurve3P(mDesc->mColorCurve, t);
 
     if (mColorMap != 0) {
-        Vec3f pt = mTransform.mTranslation;
+        Vec3f pt;
+        pt.x = mTransform.mTranslation.x;
+        pt.y = mTransform.mTranslation.y;
+        pt.z = mTransform.mTranslation.z;
         if (mColorMap->PointInMap(pt)) {
             Vec4f sample = mColorMap->ColorAlpha(pt);
-            alpha = sample.z * alpha;
-            col.x *= sample.x;
-            col.y *= sample.y;
-            col.z *= sample.z;
+            alpha = sample.w * alpha;
+            MulVec3_00705290(&col, reinterpret_cast<const Vec3f*>(&sample));
         }
     }
 
-    handle->mAlpha = alpha;
-    handle->mColor = col;
+    mHandle->mAlpha = alpha;
+    mHandle->mColor = col;
 
-    mRenderer->NotifyDecal(handle);
+    mRenderer->NotifyDecal(mHandle);
     mTime = t;
 
     if (mDesc->mFormat == 3) {
@@ -1621,42 +1660,59 @@ void cDistributeEffect::StreamTextureParticles(cITextureParticleRenderer* render
 // @ 0x00a89a90
 bool cDistributeEffect::ProjectSample(Vec3f* pos, int i0, int i1)
 {
+    struct Vec3Wrap {
+        float x, y, z;
+        __forceinline Vec3Wrap(float a, float b, float c) : x(a), y(b), z(c) {}
+    };
+    struct Wrap8 {
+        float x;
+        int pad;
+        __forceinline Wrap8(const float& f) : x(f), pad(0) {}
+    };
     bool rigidOnly = (mFlags & 0x80) != 0;
-    Vec3f v = *pos;
+    Vec3f v;
+    v.x = pos->x;
+    v.y = pos->y;
+    v.z = pos->z;
     if (rigidOnly) {
         if (mRigidTransform.mFlags & cTransform::kHasRotation)
             v = MulCols(mRigidTransform.mRotation, v);
         float scale = mRigidTransform.mScale;
-        v.x = v.x * scale + mRigidTransform.mTranslation.x;
-        v.y = v.y * scale + mRigidTransform.mTranslation.y;
-        v.z = v.z * scale + mRigidTransform.mTranslation.z;
+        Vec3Wrap sv(scale * v.x, scale * v.y, scale * v.z);
+        Wrap8 tx(mRigidTransform.mTranslation.x);
+        v.x = tx.x + sv.x;
+        Wrap8 ty(mRigidTransform.mTranslation.y);
+        v.y = ty.x + sv.y;
+        Wrap8 tz(mRigidTransform.mTranslation.z);
+        v.z = tz.x + sv.z;
     } else {
         mSourceTransform.BackTransformPoint(v);
     }
 
-    if (!mEmitMap->PointInMap(v))
-        return true;
-    float t = mEmitMap->Height(v);
+    if (mEmitMap->PointInMap(v)) {
+        float t = mEmitMap->Height(v);
 
-    bool keepLocal = (mDesc->mFlags & 0x400) != 0;
-    if (keepLocal) {
-        v.z = t;
-        bool rigidOnly2 = (mFlags & 0x80) != 0;
-        if (rigidOnly2)
-            mRigidTransform.BackTransformPoint(v);
-        else
-            mSourceTransform.TransformPoint(v);
-        *pos = v;
+        bool keepLocal = (mDesc->mFlags & 0x400) != 0;
+        if (keepLocal) {
+            v.z = t;
+            bool rigidOnly2 = (mFlags & 0x80) != 0;
+            if (rigidOnly2)
+                mRigidTransform.BackTransformPoint(v);
+            else
+                mSourceTransform.TransformPoint(v);
+            *pos = v;
+        }
+
+        uint32_t flags = mDesc->mFlags;
+        bool rangeTest = (flags & 4) != 0;
+        if (rangeTest)
+            return t < mAltitudeRange.x || t > mAltitudeRange.y;
+        bool ratioTest = (flags & 8) != 0;
+        if (ratioTest)
+            return static_cast<float>(i0) >= static_cast<float>(i1) * t;
+        return false;
     }
-
-    uint32_t flags = mDesc->mFlags;
-    bool rangeTest = (flags & 4) != 0;
-    if (rangeTest)
-        return t < mAltitudeRange.x || t > mAltitudeRange.y;
-    bool ratioTest = (flags & 8) != 0;
-    if (ratioTest)
-        return static_cast<float>(i0) >= static_cast<float>(i1) * t;
-    return false;
+    return true;
 }
 
 // @ 0x00a89ce0
@@ -1899,52 +1955,163 @@ void Stream_Quad_V4F_N4F_C4B_T2F(cDistributeEffect* effect, cITextureParticleRen
 }
 }}  // namespace EA::Swarm
 
+// Stream_Quad_* local: copy a cTransform field by field (retail inlines this; cTransform's copy constructor
+// above reaches the outlined cSPMatrix3::operator=).
+struct XfCopy {
+    unsigned short mFlags;
+    unsigned short mModificationCount;
+    Vec3f mTranslation;
+    float mScale;
+    Mat33f mRotation;
+};
+
+static __forceinline void CopyXf(XfCopy& d, const EA::Swarm::cTransform& s)
+{
+    d.mFlags = s.mFlags;
+    d.mModificationCount = s.mModificationCount;
+    d.mTranslation.x = s.mTranslation.x;
+    d.mTranslation.y = s.mTranslation.y;
+    d.mTranslation.z = s.mTranslation.z;
+    d.mScale = s.mScale;
+    Vec3f r0;
+    r0.x = s.mRotation.xAxis.x; r0.y = s.mRotation.xAxis.y; r0.z = s.mRotation.xAxis.z;
+    Vec3f r1;
+    r1.x = s.mRotation.yAxis.x; r1.y = s.mRotation.yAxis.y; r1.z = s.mRotation.yAxis.z;
+    d.mRotation.xAxis = r0;
+    d.mRotation.yAxis = r1;
+    Vec3f r2;
+    r2.x = s.mRotation.zAxis.x; r2.y = s.mRotation.zAxis.y; r2.z = s.mRotation.zAxis.z;
+    d.mRotation.zAxis = r2;
+}
+
+static __forceinline void AdvanceVertex(uint8_t*& pPos, uint8_t*& pNrm, uint8_t*& pCol, uint8_t*& pTex, int stride)
+{
+    pPos += stride;
+    pNrm += stride;
+    pCol += stride;
+    pTex += stride;
+}
+
+static __forceinline void WriteVertex2(uint8_t*& pPos, uint8_t*& pNrm, uint8_t*& pCol, uint8_t*& pTex,
+                                       const int& stride, const OutRow& pos, const OutRow& nrm,
+                                       uint32_t color, uint32_t uv)
+{
+    *static_cast<Vec3f*>(static_cast<void*>(pPos)) = pos.v;
+    *static_cast<uint32_t*>(static_cast<void*>(pPos + 12)) = *reinterpret_cast<const uint32_t*>(&pos.w);
+
+    *static_cast<Vec3f*>(static_cast<void*>(pNrm)) = nrm.v;
+    *static_cast<uint32_t*>(static_cast<void*>(pNrm + 12)) = *reinterpret_cast<const uint32_t*>(&nrm.w);
+
+    *static_cast<uint32_t*>(static_cast<void*>(pCol)) = color;
+
+    *static_cast<uint32_t*>(static_cast<void*>(pTex)) = uv;
+
+    AdvanceVertex(pPos, pNrm, pCol, pTex, stride);
+}
+
+static __forceinline void WriteVertex2Px(uint8_t*& pPos, uint8_t*& pNrm, uint8_t*& pCol, uint8_t*& pTex,
+                                         const int& stride, uint32_t px, const OutRow& pos, const OutRow& nrm,
+                                         uint32_t color, uint32_t uv)
+{
+    *static_cast<uint32_t*>(static_cast<void*>(pPos)) = px;
+    *static_cast<uint32_t*>(static_cast<void*>(pPos + 4)) = *reinterpret_cast<const uint32_t*>(&pos.v.y);
+    *static_cast<uint32_t*>(static_cast<void*>(pPos + 8)) = *reinterpret_cast<const uint32_t*>(&pos.v.z);
+    *static_cast<uint32_t*>(static_cast<void*>(pPos + 12)) = *reinterpret_cast<const uint32_t*>(&pos.w);
+
+    *static_cast<Vec3f*>(static_cast<void*>(pNrm)) = nrm.v;
+    *static_cast<uint32_t*>(static_cast<void*>(pNrm + 12)) = *reinterpret_cast<const uint32_t*>(&nrm.w);
+
+    *static_cast<uint32_t*>(static_cast<void*>(pCol)) = color;
+
+    *static_cast<uint32_t*>(static_cast<void*>(pTex)) = uv;
+
+    AdvanceVertex(pPos, pNrm, pCol, pTex, stride);
+}
+
 // @ 0x00a8b420
 namespace EA { namespace Swarm {
 void Stream_Quad_V4F_N4F_C4B_T4B(cDistributeEffect* effect, cITextureParticleRenderer* stream, uint8_t* offsets)
 {
     int remaining = static_cast<int>(effect->mRenderSamples.size());
-    float inv = 1.0f / static_cast<float>(effect->mTargetSampleCount);
     int sampleIndex = 0;
+    float inv = 1.0f / static_cast<float>(effect->mTargetSampleCount);
 
-    while (remaining > 0) {
-        uint8_t* buffer;
-        int stride;
-        int n = stream->GetBuffer(remaining, &buffer, &stride);
+    if (remaining > 0) {
+        do {
+            uint8_t* buffer;
+            int stride;
+            int n = stream->GetBuffer(remaining, &buffer, &stride);
 
-        uint8_t* pPos = buffer + offsets[0];
-        uint8_t* pNrm = buffer + offsets[1];
-        uint8_t* pCol = buffer + offsets[2];
-        uint8_t* pTex = buffer + offsets[3];
+            uint8_t* pPos = buffer + offsets[0];
+            uint8_t* pNrm = buffer + offsets[1];
+            uint8_t* pCol = buffer + offsets[2];
+            uint8_t* pTex = buffer + offsets[3];
 
-        if (n > 0) {
-            cDistributeSample* sample = effect->mRenderSamples.mpBegin + sampleIndex;
-            sampleIndex += n;
-            for (int k = 0; k < n; ++k) {
-                cTransform xf(sample->mTransform);
-                xf.PostTransformBy(effect->mRigidTransform);
+            if (n > 0) {
+                for (int k = 0; k < n; ++k) {
+                    cDistributeSample* sample = &effect->mRenderSamples.mpBegin[sampleIndex];
+                    XfCopy xfRaw;
+                    CopyXf(xfRaw, sample->mTransform);
+                    cTransform& xf = reinterpret_cast<cTransform&>(xfRaw);
+                    xf.PostTransformBy(effect->mRigidTransform);
 
-                float t = (static_cast<float>(sample->mNumber) + 0.5f) * inv;
+                    int32_t num = sample->mNumber;
+                    int32_t frame = num * 0x41c64e6d + 0x3039;
+                    int32_t f16 = frame >> 16;
+                    uint32_t corner = static_cast<uint32_t>((f16 >> 8) & 0xff) | (static_cast<uint32_t>(f16) << 24);
 
-                uint8_t r = ColorToByte(sample->mColorAlpha.x);
-                uint8_t g = ColorToByte(sample->mColorAlpha.y);
-                uint8_t b = ColorToByte(sample->mColorAlpha.z);
-                uint8_t a = ColorToByte(sample->mColorAlpha.w);
-                uint32_t color = ((((static_cast<uint32_t>(a) << 8 | r) << 8) | g) << 8) | b;
+                    Vec4f c = sample->mColorAlpha;
+                    uint32_t px = *reinterpret_cast<const volatile uint32_t*>(&xf.mTranslation.x);
+                    OutRow posRow;
+                    posRow.v = xf.mTranslation;
+                    posRow.w = (static_cast<float>(num) + 0.5f) * inv;
+                    OutRow nrmRow;
+                    nrmRow.v = xf.mRotation.zAxis;
+                    nrmRow.w = xf.mScale;
+                    ++sampleIndex;
 
-                int32_t frame = sample->mNumber * 0x41c64e6d + 0x3039;
-                uint32_t corner = static_cast<uint32_t>((frame >> 24) & 0xff) | (static_cast<uint32_t>(frame >> 16) << 24);
+                    uint8_t r = SseSaturate255ToByte(c.x);
+                    uint8_t g = SseSaturate255ToByte(c.y);
+                    uint8_t b = SseSaturate255ToByte(c.z);
+                    uint8_t a = SseSaturate255ToByte(c.w);
+                    uint32_t color = ((((static_cast<uint32_t>(a) << 8 | r) << 8) | g) << 8) | b;
 
-                WriteVertex(pPos, pNrm, pCol, pTex, stride, xf, t, color, corner);
-                WriteVertex(pPos, pNrm, pCol, pTex, stride, xf, t, color, corner | 0xff0000);
-                WriteVertex(pPos, pNrm, pCol, pTex, stride, xf, t, color, corner | 0xffff00);
-                WriteVertex(pPos, pNrm, pCol, pTex, stride, xf, t, color, corner | 0xff00);
-                ++sample;
+                    WriteVertex2Px(pPos, pNrm, pCol, pTex, stride, px, posRow, nrmRow, color, corner);
+                    *static_cast<Vec3f*>(static_cast<void*>(pPos)) = posRow.v;
+                    *static_cast<uint32_t*>(static_cast<void*>(pPos + 12)) = *reinterpret_cast<const uint32_t*>(&posRow.w);
+                    *static_cast<Vec3f*>(static_cast<void*>(pNrm)) = nrmRow.v;
+                    *static_cast<uint32_t*>(static_cast<void*>(pNrm + 12)) = *reinterpret_cast<const uint32_t*>(&nrmRow.w);
+                    *static_cast<uint32_t*>(static_cast<void*>(pCol)) = color;
+                    *static_cast<uint32_t*>(static_cast<void*>(pTex)) = corner | 0xff0000;
+                    if (reinterpret_cast<uintptr_t>(pPos) & 0x100) {
+                        pPos += stride;
+                        pNrm += stride;
+                    } else if (reinterpret_cast<uintptr_t>(pPos) & 0x200) {
+                        pPos += stride;
+                        pNrm += stride;
+                    } else {
+                        pPos += stride;
+                        pNrm += stride;
+                    }
+                    pCol += stride;
+                    pTex += stride;
+                    *static_cast<Vec3f*>(static_cast<void*>(pPos)) = posRow.v;
+                    *static_cast<uint32_t*>(static_cast<void*>(pPos + 12)) = *reinterpret_cast<const uint32_t*>(&posRow.w);
+                    *static_cast<Vec3f*>(static_cast<void*>(pNrm)) = nrmRow.v;
+                    *static_cast<uint32_t*>(static_cast<void*>(pNrm + 12)) = *reinterpret_cast<const uint32_t*>(&nrmRow.w);
+                    *static_cast<uint32_t*>(static_cast<void*>(pCol)) = color;
+                    *static_cast<uint32_t*>(static_cast<void*>(pTex)) = corner | 0xffff00;
+                    if (reinterpret_cast<uintptr_t>(pNrm) & 0x100)
+                        AdvanceVertex(pPos, pNrm, pCol, pTex, stride);
+                    else
+                        AdvanceVertex(pPos, pNrm, pCol, pTex, stride);
+                    WriteVertex2(pPos, pNrm, pCol, pTex, stride, posRow, nrmRow, color, corner | 0xff00);
+                }
             }
-        }
 
-        stream->ReleaseAndDrawBuffer();
-        remaining -= n;
+            stream->ReleaseAndDrawBuffer();
+            remaining -= n;
+        } while (remaining > 0);
     }
 }
 }}  // namespace EA::Swarm
