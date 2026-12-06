@@ -11,6 +11,7 @@
 #include "EA/UTFWin/Draw2D.h"
 #include "EA/UTFWin/Renderable2DBuilder.h"
 
+namespace EA { template <typename T> struct Point2DT; }
 namespace EA { namespace COM { class IUnknown32; } }
 namespace EA { namespace Drawing { struct Vertex2D; } }
 namespace EA { namespace Text { class Layout; class LineLayout; struct GlyphDisplayEntry; struct GlyphLayoutInfo; struct LayoutMetrics; struct TextStyle; } }
@@ -23,7 +24,7 @@ namespace UTFWin {
 #pragma pack(push, 4)
 class Draw2DInternal : public EA::UTFWin::Draw2D /* +0x0 */ {
  public:
-  // vtable retail address unknown ((retail vtable not located)): 23 retail slots, 23 dev slots
+  // vtable retail address unknown ((retail vtable not located)): 25 slots by layout override, inherited from EA::UTFWin::Draw2D; 23 dev slots
   virtual ~Draw2DInternal();                                             // slot 0, (no retail slot), dtor body dev only
   virtual void SetColor(unsigned int);                                   // slot 1, (no retail slot), inherited from EA::UTFWin::Draw2D
   virtual unsigned int GetColor();                                       // slot 2, (no retail slot), inherited from EA::UTFWin::Draw2D
@@ -42,11 +43,13 @@ class Draw2DInternal : public EA::UTFWin::Draw2D /* +0x0 */ {
   virtual void slot_15_FillQuad();                                       // slot 15, (no retail slot), inherited from EA::UTFWin::Draw2D; UNDECLARABLE (names EA::Point2DT, which no header defines): virtual void FillQuad(EA::Point2DT<float> const &, EA::Point2DT<float> const &, EA::Point2DT<float> const &, EA::Point2DT<float> const &);
   virtual void FillGradH(EA::RectT<float> const &, unsigned int, unsigned int); // slot 16, 0x00953eb0, inherited from EA::UTFWin::Draw2D
   virtual void FillGradV(EA::RectT<float> const &, unsigned int, unsigned int); // slot 17, 0x009541d0, inherited from EA::UTFWin::Draw2D
-  virtual void slot_18_FillTriGrad();                                    // slot 18, 0x009544f0, inherited from EA::UTFWin::Draw2D; UNDECLARABLE (names EA::Point2DT, which no header defines): virtual void FillTriGrad(EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int);
-  virtual void FillTriList(EA::Drawing::Vertex2D *, unsigned int, EA::COM::IUnknown32 const *); // slot 19, (no retail slot), inherited from EA::UTFWin::Draw2D
-  virtual void Blt(EA::RectT<float> const &, EA::COM::IUnknown32 const *, EA::RectT<float> const &); // slot 20, (no retail slot), inherited from EA::UTFWin::Draw2D
-  virtual void Blt(float, float, EA::COM::IUnknown32 const *, EA::RectT<float> const &); // slot 21, (no retail slot), inherited from EA::UTFWin::Draw2D
-  virtual void Blt(float, float, EA::COM::IUnknown32 const *);           // slot 22, (no retail slot), inherited from EA::UTFWin::Draw2D
+  virtual void FillQuadGrad(EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int); // slot 18, 0x00954a00, inherited from EA::UTFWin::Draw2D
+  virtual void slot_19_FillTriGrad();                                    // slot 19, 0x009544f0, inherited from EA::UTFWin::Draw2D; UNDECLARABLE (names EA::Point2DT, which no header defines): virtual void FillTriGrad(EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int);
+  virtual void FillTriList(EA::Drawing::Vertex2D *, unsigned int, EA::COM::IUnknown32 const *); // slot 20, 0x00956310, inherited from EA::UTFWin::Draw2D
+  virtual void FillQuadList(EA::Drawing::Vertex2D *, unsigned int, EA::COM::IUnknown32 const *); // slot 21, 0x00956500, inherited from EA::UTFWin::Draw2D
+  virtual void Blt(EA::RectT<float> const &, EA::COM::IUnknown32 const *, EA::RectT<float> const &); // slot 22, 0x00956830, inherited from EA::UTFWin::Draw2D
+  virtual void Blt(float, float, EA::COM::IUnknown32 const *, EA::RectT<float> const &); // slot 23, 0x009567c0, inherited from EA::UTFWin::Draw2D
+  virtual void Blt(float, float, EA::COM::IUnknown32 const *);           // slot 24, 0x00956730, inherited from EA::UTFWin::Draw2D
 
   Draw2DInternal(EA::UTFWin::IWindowMgr *);                              // dev only
 

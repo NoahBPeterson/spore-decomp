@@ -1,0 +1,30 @@
+{
+  "EA::UTFWin::Draw2DInternal": {
+    "vtable_insert_unlocated": true,
+    "vtable_insert": [
+      {
+        "before_dev_slot": 18,
+        "count": 1,
+        "evidence": "inherited from EA::UTFWin::Draw2D (retail vtable 0x01440448): FillQuadGrad (0x00954a00) at slot 18 in front of dev slot 18 FillTriGrad (retail slot 19)"
+      },
+      {
+        "before_dev_slot": 20,
+        "count": 1,
+        "evidence": "inherited from EA::UTFWin::Draw2D (retail vtable 0x01440448): FillQuadList (0x00956500) at slot 21 between FillTriList (slot 20) and the three Blt overloads (slots 22/23/24)"
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "virtual void slot_18()",
+        "replace": "virtual void FillQuadGrad(EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int)",
+        "evidence": "inherited from EA::UTFWin::Draw2D: retail vtable 0x01440448 slot 18 = 0x00954a00"
+      },
+      {
+        "decl": "virtual void slot_21()",
+        "replace": "virtual void FillQuadList(EA::Drawing::Vertex2D *, unsigned int, EA::COM::IUnknown32 const *)",
+        "evidence": "inherited from EA::UTFWin::Draw2D: retail vtable 0x01440448 slot 21 = 0x00956500"
+      }
+    ],
+    "evidence": "vtable only: Draw2DInternal adds no virtuals, so its 25 slots are EA::UTFWin::Draw2D's (see overrides/EA/UTFWin/Draw2D.json); data layout unchanged"
+  }
+}
