@@ -5,3 +5,5 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?ReleaseDestroy@SlotVec28@@QAEXI@Z  00707590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?resize@Vec8b@@QAEXI@Z  00708d90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?SetLightingState@cLightingWorld_s0070_9cf0@@QAEXPAX@Z  0070a560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?Resize@LConfigVec_s0070_de90@@QAEXI@Z  0070e060  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?cLightingManager_HandleMessage@@YIDPAULightingMsgTarget@@HHPAX@Z  0070de90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

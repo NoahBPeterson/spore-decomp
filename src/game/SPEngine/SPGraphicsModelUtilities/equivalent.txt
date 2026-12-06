@@ -2,3 +2,4 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?UnregisterModelById@@YA_NII@Z  00754620  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?ProcessSlot@ModelTextureBatch@@QAEXPAVcJob@SP@@@Z  00754c20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?CreateJob@CreateModelInstanceJob@@QAE_NPAX@Z  00754770  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?CreateMeshBakeJobs@@YA_NPAPAVcJob@SP@@PAXIIPAURCObj@@1PAVcPropertyList@2@11PAUSub4@@PAVKey@ResourceMan@EA@@PAV12@@Z  007573a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

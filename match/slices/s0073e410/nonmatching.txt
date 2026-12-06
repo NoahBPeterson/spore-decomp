@@ -1,3 +1,2 @@
 0073f000  195  complete: all paths/calls reconstructed; not byte-exact (register allocation/EH layout/x87-vs-SSE copies); difftest PASS after moving the @ marker onto the definition (it was picked up by the inline PTBase ctor)
-0073eca0  206  complete: all paths/calls reconstructed; not byte-exact (register allocation/EH layout/x87-vs-SSE copies); difftest PASS after fixing the checker symbol pick (the in-class "// @0x73eca0" comment made it test GetMeshes; added SetDrawTransform to symbols/slices/s0073e410.txt)
 0073e410  1241  complete: all paths/calls reconstructed; not byte-exact (register allocation/EH layout/x87-vs-SSE copies)

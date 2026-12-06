@@ -86,7 +86,7 @@ void* __cdecl operator_new(size_t, const char*, int, int, const char*, int); // 
 void* operator_new(uint32_t sz, void* alloc, int a, int b, int c, int d);
 void* operator new(unsigned int sz, void* alloc, int a, int b, int c, int d); // 0x00f473a0
 void* operator new(unsigned size, const char* name, int a, int b, int c, int d); // 0x00f473a0
-void operator delete(void* p, const char* name, int flags, unsigned int debugFlags, const char* file, int line); // 0x00f47410
+void operator delete(void* p, const char* name, int a, int b, int c, int d); // 0x00f47410
 
 struct MServer {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -198,6 +198,22 @@ struct WatcherVariant : Variant {
     void SetInt(const unsigned int* v); // 0x00427fd0
 };
 
+struct VariantUInt {
+    uint32_t mData[4];
+    uint16_t mFlags;
+    uint16_t mTypeId;
+    VariantUInt(const unsigned int* v) {
+        mFlags = 0;
+        mTypeId = 0;
+        SetInt(v);
+    }
+    ~VariantUInt() {
+        if (mFlags & 4) Destruct(0);
+    }
+    void SetInt(const unsigned int* v); // 0x00427fd0
+    void Destruct(bool);                // 0x0093db80
+};
+
 struct JobManagerIface {
     virtual void v00();
     virtual bool Start(uint32_t threadMask, void (*callback)()); // +0x04
@@ -287,6 +303,10 @@ struct cPropertyManager {
     P4(a) virtual void v20(); virtual void v24(); virtual void v28();
     virtual bool GetPropertyList(uint32_t id, uint32_t group, void* out); // +0x2c
 };
+struct PrefsList {
+    char pad[0x38];
+    PrefsList();                                                   // 0x006a1c40
+};
 struct PropListRef {
     cPropertyList* mpObject;
     PropListRef() : mpObject(0) {}
@@ -321,7 +341,7 @@ struct cPackManager {
 };
 struct InputMan {
     virtual void v00(); virtual void AddRef();
-    char pad[0x37c - 8];
+    char pad[0x37c - 4];
     InputMan();                                                    // 0x008d32f0
 };
 struct AppCanvas {
@@ -330,7 +350,7 @@ struct AppCanvas {
     virtual void SetX(int v);                                      // +0x20
     virtual void v24();
     virtual void SetFlags(uint32_t flags);                         // +0x28
-    P4(b) P4(c) P4(d) P4(e) virtual void v60(); virtual void v64();
+    P4(b) P4(c) P4(d) virtual void v5c(); virtual void v60(); virtual void v64();
     virtual void SetMessageServer(void* server);                   // +0x68
     P4(f) P4(g) virtual void v8c(); virtual void v90();
     virtual void* GetDropTarget();                                 // +0x94
@@ -392,7 +412,7 @@ void __cdecl RegisterCanvas(void*);
 void __cdecl SetDropTargetSlot(void* dropTarget, void* slot);
 AppInit::cGraphicsSystem* __cdecl CreateGraphicsSystem();
 void __cdecl ShowFatalAlert(const char* msg, int code, int a, int b);
-void __cdecl InitAudioSystemA();
+void __cdecl InitAudioSystemA(int);
 void __cdecl InitAudioSystemB(int);
 AppInit::cAppStateManager* __cdecl CreateAppStateManager();
 void __cdecl RegisterAppStateManager(void*);
@@ -444,19 +464,27 @@ struct WStr {
     WStr(NoInit) {}
     WStr(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
     WStr(const WStr& o);
-    ~WStr() {
-        if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
-            operator_delete__(mpBegin);
+    void DoFree(wchar_t* p, size_t n) {
+        if (p)
+            operator_delete__(p);
     }
-    void RangeInitialize(const wchar_t* p);                        // 0x00579a90
-    void assign(const wchar_t* first, const wchar_t* last);        // 0x00423650
-    void append(const wchar_t* first, const wchar_t* last);        // 0x00429580
+    void DeallocateSelf() {
+        if ((mpCapacity - mpBegin) > 1)
+            DoFree(mpBegin, (size_t)(mpCapacity - mpBegin));
+    }
+    ~WStr() {
+        DeallocateSelf();
+    }
+    __declspec(noalias) void RangeInitialize(const wchar_t* p);                        // 0x00579a90
+    __declspec(noalias) void assign(const wchar_t* first, const wchar_t* last);        // 0x00423650
+    __declspec(noalias) void append(const wchar_t* first, const wchar_t* last);        // 0x00429580
     void appendC(const wchar_t* s);                                // 0x005c3d90
     int find(wchar_t ch, size_t pos);                              // 0x004f6ab0
     void assignC(const wchar_t* s) { const wchar_t* e = s; while (*e) ++e; assign(s, s + (e - s)); }
     void appendRaw(const wchar_t* s) { const wchar_t* e = s; while (*e) ++e; append(s, s + (e - s)); }
     const wchar_t* c_str() const { return mpBegin; }
     bool empty() const { return mpBegin == mpEnd; }
+    WStr& operator=(const WStr& o) { if (&o != this) assign(o.mpBegin, o.mpEnd); return *this; }
 };
 inline WStr::WStr(const WStr& o) {
     size_t n = o.mpEnd - o.mpBegin;
@@ -474,7 +502,7 @@ inline WStr::WStr(const WStr& o) {
     mpEnd = p + n;
     *mpEnd = 0;
 }
-WStr* __cdecl StrConcat(WStr* out, const WStr* a, const wchar_t* b); // 0x0057cba0
+WStr __cdecl StrConcat(const WStr& a, const wchar_t* b); // 0x0057cba0
 
 struct FilePath {
     wchar_t mPath[0x208];
@@ -497,8 +525,8 @@ const wchar_t* __cdecl GetDataDir();                                     // 0x00
 const wchar_t* __cdecl GetPluginsDir();                                  // 0x00688cd0
 bool __cdecl FindDirectoryUp(WStr* path);                                // 0x006baec0
 bool __cdecl RegistryGetString(uint32_t hive, const wchar_t* key, const wchar_t* val, WStr* out); // 0x006ab840
-bool __cdecl GetElemWStr(int idx, WStr* out);                            // 0x00686250
-bool __cdecl HasWorldLayoutFlag(bool b);                                 // 0x00685520
+char __cdecl GetElemWStr(int idx, WStr* out);                            // 0x00686250
+bool __cdecl HasWorldLayoutFlag(int b);                                  // 0x00685520
 void __cdecl ResolvePath(wchar_t* out, const wchar_t* name, const wchar_t* dir, int n); // 0x009309b0
 void __cdecl GetSystemPath(int id, wchar_t* out, int flags);             // 0x009323c0
 void __cdecl EnsureDirectoryExists(const wchar_t* path);                 // 0x00932ae0
@@ -556,7 +584,7 @@ struct IPluginLibs {
 };
 
 struct ResourceManager : ZoneObject {
-    uint32_t pad[0x178 / 4];
+    uint32_t pad[(0x178 - 4) / 4];
     ResourceManager(int);   // 0x008e20c0
 };
 struct AsyncResourceManager {
@@ -657,7 +685,7 @@ struct cAppSystem {
     uint32_t* mEffectCollectionIDs; // +0x98
     void*    mEffectCollections;    // +0x9c
     char     pad_a0[0xb8 - 0xa0];
-    int      mGameInfoPaused;    // +0xb8
+    float    mGameInfoPaused;    // +0xb8
     char     pad_bc[0xc0 - 0xbc];
     float    mFieldC0;           // +0xc0
     float    mFieldC4;           // +0xc4
@@ -665,9 +693,7 @@ struct cAppSystem {
     cPropertyList* mPreferences; // +0xcc
     PluginRegistry mPluginLibraries; // +0xd0
     char     pad_d4[0x128 - 0xd4];
-    wchar_t* mDdfDirBegin;       // +0x128
-    wchar_t* mDdfDirEnd;         // +0x12c
-    char     pad_130[0x138 - 0x130];
+    WStr     mDdfDir;            // +0x128
     WString  mPublicDirName;     // +0x138
     WString  mPrivateDirName;    // +0x148
     bool     mBaseGameMode;      // +0x158
@@ -681,6 +707,7 @@ struct cAppSystem {
     bool     mToggleFullscreen;  // +0x171
     bool     mToggleDisplay;     // +0x172
     WStringVec mURLsToOpen;      // +0x174
+    char     pad184[0x188 - 0x184];
     bool     mServerCheatFlag;   // +0x188
     char     pad189[0x1e8 - 0x189];
     bool     mDemo;              // +0x1e8
@@ -1073,6 +1100,9 @@ void PropWatcher::Read(void* p2)
     fc = w->mModificationCount + mc;
 }
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x007e67a0
 bool cAppSystem::Init(CommandLine* cmd)
 {
@@ -1082,8 +1112,18 @@ bool cAppSystem::Init(CommandLine* cmd)
 
     AppInit::cLocaleManager* locale = new("App", 0, 0, 0, 0) AppInit::cLocaleManager();
     SetRef(mLocaleManager, locale);
-    mLocaleManager->Init(cmd, (mDdfDirBegin == mDdfDirEnd) ? 0 : mDdfDirBegin);
-    RegisterLocaleManager(mLocaleManager);
+    const wchar_t* ddfDir;
+    if (mDdfDir.mpBegin == mDdfDir.mpEnd)
+        ddfDir = 0;
+    else {
+        _ReadWriteBarrier();
+        ddfDir = mDdfDir.mpBegin;
+    }
+    mLocaleManager->Init(cmd, ddfDir);
+    {
+        AppInit::cLocaleManager* loc = mLocaleManager;
+        RegisterLocaleManager(loc);
+    }
 
     mCommandServer = CreateCommandServer();
     RegisterCommandServer(mCommandServer);
@@ -1093,13 +1133,20 @@ bool cAppSystem::Init(CommandLine* cmd)
     AppInit::cTelemetry* tele = new("App", 0, 0, 0, 0) AppInit::cTelemetry();
     SetRef(mTelemetry, tele);
     mTelemetry->Method1();
-    RegisterTelemetry(mTelemetry);
-    mTelemetry->Configure(dumpTelemetry);
+    {
+        AppInit::cTelemetry* t = mTelemetry;
+        RegisterTelemetry(t);
+        AppInit::cTelemetry* t2 = mTelemetry;
+        t2->Configure(dumpTelemetry);
+    }
 
-    gAppProperties->Start();
+    gAppProperties->AddRef();
     InitAppPropertiesEarly();
     SetRef(mPropertyManager, (AppInit::cPropertyManager*)CreatePropertyManager());
-    RegisterPropertyManager(mPropertyManager);
+    {
+        AppInit::cPropertyManager* pm = mPropertyManager;
+        RegisterPropertyManager(pm);
+    }
     mPropertyManager->SetFlag(mDevDirs);
     mPropertyManager->Start();
     InitAppEffects();
@@ -1126,8 +1173,10 @@ bool cAppSystem::Init(CommandLine* cmd)
     if (!safe && area && reader) {
         AppInit::ResHolderRef holder;
         if (area->Open(&key, &holder, 1, 3, 1, 0)) {
-            if (mPreferences) {
+            cPropertyList* oldPrefs = mPreferences;
+            if (oldPrefs) {
                 mPreferences = 0;
+                oldPrefs->Release();
             }
             reader->Read(holder.mpObject, &mPreferences, 0, key.mType);
             holder.mpObject->Close();
@@ -1136,7 +1185,7 @@ bool cAppSystem::Init(CommandLine* cmd)
 
     if (mPreferences) {
         const Variant* prop;
-        if (!mPreferences->GetProperty(0x4754439, &prop) || prop->mTypeId != 10 || *((const WatcherVariant*)prop)->GetInt32() != 9) {
+        if (!mPreferences->GetProperty(0x4754439, &prop) || prop->mTypeId != 10 || *((WatcherVariant*)prop)->GetUInt() != 9) {
             cPropertyList* old = mPreferences;
             if (old) {
                 mPreferences = 0;
@@ -1148,29 +1197,36 @@ bool cAppSystem::Init(CommandLine* cmd)
 
     bool savePrefs = false;
     if (mPreferences) {
-        const Variant* prop;
-        if (mPreferences->GetProperty(0x43f2ae3, &prop) && prop->mTypeId == 1 && *((WatcherVariant*)prop)->GetBool()) {
+        const Variant* prop2;
+        if (mPreferences->GetProperty(0x43f2ae3, &prop2) && prop2->mTypeId == 1 && *((WatcherVariant*)prop2)->GetBool()) {
             RemoveSaveArea(0x11ac1ac);
             mPreferences->RemoveProperty(0x43f2ae3);
             savePrefs = true;
         }
     } else {
-        cPropertyList* fresh = new("App", 0, 0, 0, 0) cPropertyList("Preferences");
+        cPropertyList* fresh = (cPropertyList*)new("App", 0, 0, 0, 0) AppInit::PrefsList();
         SetRef(mPreferences, fresh);
-        mPreferences->mKey = key;
+        cPropertyList* cur = mPreferences;
+        cur->mKey.mInstance = key.mInstance;
+        cur->mKey.mType = key.mType;
+        cur->mKey.mGroup = key.mGroup;
         AppInit::PropListRef defaults;
         if (((AppInit::cPropertyManager*)mPropertyManager)->GetPropertyList(0x4483e856, 0, &defaults.mpObject))
             mPreferences->Copy(defaults.mpObject);
         else
             ShowFatalAlert("Could not find the default preferences.\n\nThe data directory is missing or corrupt.", 0x3ec, 0, 0);
-        WatcherVariant v;
-        v.SetInt(&gPrefsVersion);
-        mPreferences->SetProperty(0x4754439, v);
+        VariantUInt v(&gPrefsVersion);
+        mPreferences->SetProperty(0x4754439, *(const Variant*)&v);
         savePrefs = true;
     }
-    if (savePrefs && area)
-        SaveNamedResource(mPreferences, L"Preferences", (AppInit::cResourceHolder*)area);
-    RegisterPreferences(mPreferences);
+    if (savePrefs && area) {
+        cPropertyList* prefs = mPreferences;
+        SaveNamedResource(prefs, L"Preferences", (AppInit::cResourceHolder*)area);
+    }
+    {
+        cPropertyList* prefs2 = mPreferences;
+        RegisterPreferences(prefs2);
+    }
 
     AppInit::cPackManager* packs = new("App", 0, 0, 0, 0) AppInit::cPackManager();
     mPackManager = packs;
@@ -1186,16 +1242,16 @@ bool cAppSystem::Init(CommandLine* cmd)
     AppInit::AppCanvas* canvas = new("App", 0, 0, 0, 0) AppInit::AppCanvas();
     mCanvas = (Canvas*)canvas;
     canvas->SetMessageServer(mMessageServer);
-    canvas->AddRef();
+    ((AppInit::AppCanvas*)mCanvas)->AddRef();
     uint32_t flags = 0x2a;
     if (gCanvasHighFlag)
         flags = 0x6a;
     if (cmd->FindSwitch(L"flock", 0, 0, 0) != -1)
         flags |= 0x80;
-    canvas->SetFlags(flags);
-    canvas->SetX(0xe);
+    ((AppInit::AppCanvas*)mCanvas)->SetFlags(flags);
+    ((AppInit::AppCanvas*)mCanvas)->SetX(0xe);
     RegisterCanvas(mCanvas);
-    SetDropTargetSlot(canvas->GetDropTarget(), &mpDropTarget);
+    SetDropTargetSlot(((AppInit::AppCanvas*)mCanvas)->GetDropTarget(), &mpDropTarget);
 
     SetRef(mGraphicsSystem, CreateGraphicsSystem());
     if (!mGraphicsSystem->Start()) {
@@ -1203,9 +1259,9 @@ bool cAppSystem::Init(CommandLine* cmd)
         return false;
     }
 
-    mGameInfoPaused = 0;
+    mGameInfoPaused = 0.0f;
     MF(float, 0xbc) = 0.0f;
-    InitAudioSystemA();
+    InitAudioSystemA(0);
     InitAudioSystemB(0);
 
     SetRef(mAppStateManager, CreateAppStateManager());
@@ -1289,11 +1345,11 @@ void FUN_007e7b50(void* self)
 void cAppSystem::SetupDirectories(CommandLine* cmd)
 {
     wchar_t exeName[260];
-    wchar_t cwdDir[260];
     wchar_t exeDir[260];
-    wchar_t cwdFull[260];
+    wchar_t cwdDir[260];
     wchar_t cfgBuf[256];
     wchar_t sysPath[256];
+    wchar_t cwdFull[256];
 
     // Directory of the exe, or of the cwd if the exe name exists there.
     FilePath exePath((*cmd)[0].c_str());
@@ -1303,23 +1359,28 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
     cwdPath.GetDriveAndDirectory(cwdDir, 0x104);
     WStr candidate(cwdDir);
     candidate.appendRaw(exeName);
-    FilePath* chosen = EA::IO::File::Exists(candidate.mpBegin) ? &cwdPath : &exePath;
-    chosen->GetDriveAndDirectory(exeDir, 0x104);
+    if (EA::IO::File::Exists(candidate.mpBegin))
+        cwdPath.GetDriveAndDirectory(exeDir, 0x104);
+    else
+        exePath.GetDriveAndDirectory(exeDir, 0x104);
     SetDirFromID(0xa0214a, exeDir, 0);
 
     WStr dataDir;
+    bool useRegistry = true;
     bool bDev = cmd->FindSwitch(L"devDirs", 0, 0, 0) != -1;
     bool bShip = cmd->FindSwitch(L"shipDirs", 0, 0, 0) != -1;
-    bool useRegistry = true;
     if (bDev) useRegistry = false;
     if (bShip) useRegistry = true;
 
-    bool bDataDirSwitch = cmd->FindSwitch(L"dataDir", 0, (eastl::string16*)&dataDir, 0) != -1;
-    if (!bDataDirSwitch) {
+    bool noDataDirSwitch = cmd->FindSwitch(L"dataDir", 0, (eastl::string16*)&dataDir, 0) == -1;
+    if (noDataDirSwitch) {
         if (useRegistry) {
             if (RegistryGetString(0x80000002, gRegSporeKey, gRegDataDirValue, &dataDir)) {
                 int q = dataDir.find(L'"', 1);
-                if (q != -1) dataDir.assign(dataDir.mpBegin + 1, dataDir.mpBegin + q);
+                if (q != -1) {
+                    wchar_t* b1 = dataDir.mpBegin + 1;
+                    dataDir.assign(b1, b1 + (q - 1));
+                }
             }
         } else if (dataDir.empty()) {
             dataDir.appendC(L"Data/");
@@ -1340,18 +1401,14 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
     dataDir.assignC(GetDataDir());
 
     WStr localeDir;
-    {
-        WStr tmp(kNoInit);
-        WStr* r = StrConcat(&tmp, &dataDir, L"Locale/");
-        if (r != &localeDir) localeDir.assign(r->mpBegin, r->mpEnd);
-    }
+    localeDir = StrConcat(dataDir, L"Locale/");
     SetDirFromID(0x45962cc, localeDir.mpBegin, 0);
 
     WStr configDir;
     if (useRegistry) {
         WStr reg;
-        bool got = GetElemWStr(2, &reg);
-        if (HasWorldLayoutFlag(got ? true : false)) {
+        int hasElem = (GetElemWStr(2, &reg) != 0) ? 1 : 0;
+        if (HasWorldLayoutFlag(hasElem)) {
             configDir.assign(reg.mpBegin, reg.mpEnd);
         } else {
             configDir.assignC(L"Data/");
@@ -1361,10 +1418,11 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
         if (mBaseGameMode) {
             configDir.assignC(L"BaseData/");
             if (!FindDirectoryUp(&configDir)) configDir.appendC(L"Data/");
+            if (!FindDirectoryUp(&configDir)) configDir.appendC(L"./");
         } else {
             configDir.assignC(L"Data/");
+            if (!FindDirectoryUp(&configDir)) configDir.appendC(L"./");
         }
-        if (!FindDirectoryUp(&configDir)) configDir.appendC(L"./");
     }
     ResolvePath(cfgBuf, L"Config/", configDir.mpBegin, 4);
     SetDirFromID(0xa0214f, cfgBuf, 0);
@@ -1376,9 +1434,7 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
     if (cmd->FindSwitch(L"userDataDir", 0, (eastl::string16*)&userDir, 0) == -1) {
         if (mDevDirs) {
             userDir.assignC(L"UserData/");
-            WStr tmp(kNoInit);
-            WStr* r = StrConcat(&tmp, &dataDir, L"../UserData/");
-            if (r != &userDir) userDir.assign(r->mpBegin, r->mpEnd);
+            userDir = StrConcat(dataDir, L"../UserData/");
         } else {
             GetSystemPath(10, sysPath, 0);
             userDir.assignC(sysPath);
@@ -1396,9 +1452,8 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
     }
 
     WStr dbDir;
-    bool bDbSwitch = cmd->FindSwitch(L"dataBaseDir", 0, (eastl::string16*)&dbDir, 0) != -1;
     bool skip = false;
-    if (!bDbSwitch && mDevDirs && !mBaseGameMode) {
+    if (cmd->FindSwitch(L"dataBaseDir", 0, (eastl::string16*)&dbDir, 0) == -1 && mDevDirs && !mBaseGameMode) {
         dbDir.appendC(L"BaseData");
         if (!FindDirectoryUp(&dbDir)) {
             if (!dbDir.empty()) {
@@ -1484,18 +1539,22 @@ void RCVec::DoInsertValue(RCObj** position, RCObj* const* value)
 // @ 0x007e8ba0
 bool cAppSystem::PreInit(CommandLine* cmd, int unused)
 {
-    StoreMainThreadTEB((void*)__readfsdword(0x18));
-    StoreAppProperties(&gAppPropertiesSlot);
+    void* teb = (void*)__readfsdword(0x18);
+    StoreMainThreadTEB(teb);
+    void* appProps = &gAppPropertiesSlot;
+    StoreAppProperties(appProps);
     StoreCommandLine(cmd);
     if (cmd->FindSwitch(L"noMP", 0, 0, 0) != -1)
         LockToSingleCore();
     InstallNameCallbacks();
     ShutdownEapdSysGui();
-    mGarbageMan = CreateGarbageMan();
-    RegisterGarbageMan(mGarbageMan);
+    void* garbageMan = CreateGarbageMan();
+    mGarbageMan = garbageMan;
+    RegisterGarbageMan(garbageMan);
     SetGarbageFlag(1);
     InitCallbackSystem();
-    mJobManager = CreateJobManager();
+    IJobMgr* jobManager = CreateJobManager();
+    mJobManager = jobManager;
 
     bool noBackground = cmd->FindSwitch(L"noBackground", 0, 0, 0) != -1;
     uint32_t mask = 0;
@@ -1529,7 +1588,8 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
     int flags = 3;
     if (mask == 0) flags = 0x80000003;
     if (noBackground) flags |= 4;
-    mBaseThread = mJobManager->CreateThread(flags, 0, -1);
+    void* baseThread = mJobManager->CreateThread(flags, 0, -1);
+    mBaseThread = baseThread;
     RegisterJobManager(mJobManager);
 
     mMessageServer = (IServer*)new ("App", 0, 0, 0, 0) Server();
@@ -1557,11 +1617,8 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
     if (len >= 0 && len + 9 < 256) {
         const wchar_t* src = L"demo.txt";
         wchar_t* dst = path + len;
-        wchar_t c;
-        do {
-            c = *src++;
-            *dst++ = c;
-        } while (c);
+        while ((*dst++ = *src++) != 0) {
+        }
         if (FileExists(path))
             mDemo = true;
     }
@@ -1579,11 +1636,13 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
     InitPreAppSubsystems();
     InitResourceSystem(mResourceManager);
     AssignRef(mApp, CreateApp());
-    RegisterApp(mApp);
+    IRefObj* appp = mApp;
+    RegisterApp(appp);
     SetupDirectories(cmd);
     AssignRef(mCheatManager, CreateCheatManager());
     mCheatManager->vc();
-    RegisterCheatManager(mCheatManager);
+    IRefObj* cmp = mCheatManager;
+    RegisterCheatManager(cmp);
     ShutdownEapdSysGui();
     InitCheatManager();
     FUN_007e7b50();
@@ -1611,19 +1670,18 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
     mResourceManager->RegisterExtension(0x24a0e52, L"txt");
 
     WStr ddf;
-    if (mDdfDirBegin != mDdfDirEnd)
-        WStr_Format(&ddf, L"DDFLists/%ls", mDdfDirBegin);
+    if (!mDdfDir.empty())
+        WStr_Format(&ddf, L"DDFLists/%ls", mDdfDir.c_str());
     const wchar_t* dir = GetDirFromID(0x6cbed39);
     if (dir)
         MountResourceDirectory(mResourceManager, dir, -1000);
     WStr locale;
     WStr unusedTemp;   // constructed in the original but never used
     bool ok = GetDirOverride(0x3d1fee6, &locale, 0);
-    const wchar_t* ddfName = ddf.empty() ? 0 : ddf.c_str();
     if (ok)
-        SetupResources(GetDataDir(), locale.c_str(), ddfName, 0);
+        SetupResources(GetDataDir(), locale.c_str(), ddf.empty() ? 0 : ddf.c_str(), 0);
     else
-        SetupResources(GetDataDir(), 0, ddfName, 0);
+        SetupResources(GetDataDir(), 0, ddf.empty() ? 0 : ddf.c_str(), 0);
     return true;
 }
 

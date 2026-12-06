@@ -11,6 +11,7 @@ template<class HsT> __forceinline HsT hs_id(HsT x) { return x; }
 #include "cSPBoundingBox.h"
 #include "rw/core/arena/Arena.h"
 #include "rw/BaseResourceDescriptor.h"
+#include "rw/core/arena/ArenaExportedObject.h"
 #include "rw/graphics/EmbeddedState.h"
 #include "rw/graphics/CompiledState.h"
 #include "rw/graphics/VertexDescriptor.h"
@@ -22,6 +23,19 @@ template<class HsT> __forceinline HsT hs_id(HsT x) { return x; }
 
 inline SP::cMDBoneTransform::cMDBoneTransform() {}
 inline SP::cMDBoneTransform::cMDBoneTransform(SP::cMDBoneTransform const& o) : m0(o.m0), m1(o.m1), m2(o.m2) {}
+
+inline rw::Resource::Resource(void* const& p) {
+    memset(m_baseResources, 0, sizeof(m_baseResources));
+    m_baseResources[0] = p;
+}
+inline rw::BaseResourceDescriptor::BaseResourceDescriptor(unsigned int sz, unsigned int align)
+    : m_size(sz), m_alignment(align) {}
+inline rw::ResourceDescriptor::ResourceDescriptor(rw::BaseResourceDescriptorType<0> const& mem) {
+    m_baseResourceDescriptors[0] = mem;
+}
+inline rw::core::arena::ArenaExportedObject::ArenaExportedObject()
+    : typeId(0), ptr(0), resource(0), resourceDescriptor(static_cast<const rw::BaseResourceDescriptorType<0>&>(rw::BaseResourceDescriptor(0, 1))) {}
+inline rw::core::arena::ArenaExportedObject::~ArenaExportedObject() {}
 
 using rw::BaseResourceDescriptor;
 using rw::core::arena::Arena;
@@ -84,7 +98,7 @@ struct cBBoxTest {
 struct cMatrix3POD {
     float m[9];
     cMatrix3POD(const cMatrix3POD& src); // 0x0041cb40
-    void Assign(const cMatrix3POD& src); // 0x0041cb40
+    void Assign(const cMatrix3POD& src) throw(); // 0x0041cb40
 };
 
 struct cSPTransform_s0073_e410 {
@@ -120,6 +134,7 @@ struct cTransform64 {
 
 struct cM4 { cVec4 r0, r1, r2, t; };
 
+struct cVec3Raw { float x, y, z; };
 struct __declspec(align(16)) cMatrix44Raw {
     float m[16];
     int mType;
@@ -460,6 +475,15 @@ struct cRefVecL {
     }
 };
 
+struct cRefVecL_34b0 {
+    cRefPtr* mpBegin;
+    cRefPtr* mpEnd;
+    cRefPtr* mpCap;
+    uint32_t mAlloc[2];
+    cRefVecL_34b0() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    ~cRefVecL_34b0();                                 // 0x0041eb80
+};
+
 struct cAnimGroupVector {
     SP::cModelInstance::cAnimGroupInfo* mpBegin;
     SP::cModelInstance::cAnimGroupInfo* mpEnd;
@@ -530,7 +554,6 @@ struct cDynArray {
 struct cKDArray {
     uint32_t a, b, c;
     uint32_t mAlloc[2];
-    cKDArray() : a(0), b(0), c(0) {}
 };
 
 struct cVecIntInsert {
@@ -548,10 +571,12 @@ struct cRefVecResize { void resize(int n); };                // 0x0041ee90
 struct cKeyPair { int key; void* value; };
 struct cIdPtrVector {
     cKeyPair* mpBegin; cKeyPair* mpEnd; cKeyPair* mpCap; int mAlloc[2];
+    cIdPtrVector() : mpBegin(0), mpEnd(0), mpCap(0) {}
     ~cIdPtrVector(); // 0x00421190
 };
 struct cRefVector5 {
     void** mpBegin; void** mpEnd; void** mpCap; int mAlloc[2];
+    cRefVector5() : mpBegin(0), mpEnd(0), mpCap(0) {}
     ~cRefVector5(); // 0x0041eb80
 };
 
@@ -779,8 +804,7 @@ public:
     cAnimEntry* mEntryCap;                              // +0x80
     uint32_t mEntryAlloc[2];                            // +0x84
     uint32_t mReserved8C;                               // +0x8c
-    int mCounterLo;                                     // +0x90
-    int mCounterHi;                                     // +0x94
+    union { struct { int mCounterLo; int mCounterHi; }; long long mCounter; };
     cIRefCount* mResource;                              // +0x98
 
     cModelAnimData();                                   // 0x007400f0
@@ -1127,6 +1151,23 @@ struct cRCBase {
     ~cRCBase() { mVtbl = vtbl_GmeRefCount; }
 };
 
+struct cRawRefA { cIRefCount* p; cRawRefA() {} ~cRawRefA() { if (p) p->Release(); } void Reset0() { cIRefCount* q = 0; p = q; if (q) q->Release(); } };
+struct cRawRefB {
+    cRefCountedDtor* p;
+    cRawRefB() {}
+    ~cRawRefB() {
+        cRefCountedDtor* q = p;
+        if (q) {
+            int t = q->mnRefCount;
+            q->mnRefCount = t - 1;
+            if (t - 1 == 0) {
+                q->mnRefCount = 1;
+                delete q;
+            }
+        }
+    }
+};
+
 struct cModelInstanceRetail : cRCBase {
     cBindingContainer mResourceInfo;                    // +0x08 (0x64 bytes -> +0x6c)
     uint8_t mMapFlag;                                   // +0x6c
@@ -1134,17 +1175,16 @@ struct cModelInstanceRetail : cRCBase {
     cTransformData mTransform;                          // +0x70
     cBBoxPOD mBoundingBox;                              // +0xa8
     float mBoundingRadius;                              // +0xc0
-    cAutoRefCount<cIRefCount> mResource;                // +0xc4
+    cRawRefA mResource;                // +0xc4
     uint16_t mFlags;                                    // +0xc8
     uint16_t mFlagsPad;                                 // +0xca
-    cAutoRefCount<cIRefCount> mHull;                    // +0xcc
+    cRawRefA mHull;                    // +0xcc
     cHullData* mHullRegionMap;                          // +0xd0
     cBBoxPOD mHullBoundingBox;                          // +0xd4
-    cAutoRefCount<cIRefCount> mDynamicDraw;             // +0xec
-    cIntrusivePtr mAnimData;                            // +0xf0
+    cRawRefA mDynamicDraw;             // +0xec
+    cRawRefB mAnimData;                             // +0xf0
     uint32_t mReservedF4;                               // +0xf4
-    int mLastPoseUpdateLo;                              // +0xf8
-    int mLastPoseUpdateHi;                              // +0xfc
+    union { struct { int mLastPoseUpdateLo; int mLastPoseUpdateHi; }; long long mLastPoseUpdate; };
 
     cModelInstanceRetail();                             // 0x00740e90
     ~cModelInstanceRetail();                            // 0x00741040
@@ -1161,7 +1201,7 @@ struct cModelInstanceRetail : cRCBase {
     bool PickLine(const float* origin, float len, const cTransformData* xf, bool firstHitOnly); // 0x0073f540
     bool IntersectsSphere(const cBBoxPOD* box, const cTransformData* xf, bool firstHitOnly); // 0x0073f910
     int Dispatch(int a2, int a3);                       // 0x0073fd20
-    void SetArray(cDynArray* p);                        // 0x00740370
+    __declspec(noinline) void SetArray(cDynArray* p);                        // 0x00740370
     void LoadExportedBoneTable(cSrcModel* src);         // 0x007403c0
     bool CreateBinding(uint32_t a2, cIRefCount** out);  // 0x007407d0
     void* GetRegionMaterialInfo(int region);            // 0x00741150
@@ -2750,28 +2790,32 @@ void SP::cModelInstanceRetail::SetDrawTransform(const void* srcv, void* outv)
     const cTransformData* p = (const cTransformData*)srcv;
     cMatrix44Raw* out = (cMatrix44Raw*)outv;
     float s = p->mScale;
-    out->m[0] = p->mRotation[0] * s;
-    out->m[1] = p->mRotation[1] * s;
-    out->m[2] = p->mRotation[2] * s;
-    out->m[4] = p->mRotation[3] * s;
-    out->m[5] = p->mRotation[4] * s;
-    out->m[6] = p->mRotation[5] * s;
-    out->m[8] = s * p->mRotation[6];
-    out->m[9] = p->mRotation[7] * s;
-    out->m[10] = p->mRotation[8] * s;
-    out->m[12] = p->mTranslation.x;
-    out->m[13] = p->mTranslation.y;
-    out->m[14] = p->mTranslation.z;
+    const float* xrow = &p->mRotation[0];
+    float* o1 = &out->m[4];
+    float a0 = xrow[0], a1 = xrow[1], a2 = xrow[2];
+    _ReadWriteBarrier();
+    out->m[0] = a0 * s; out->m[1] = a1 * s; out->m[2] = a2 * s;
+    const float* yrow = &p->mRotation[3];
+    float b0 = yrow[0], b1 = yrow[1], b2 = yrow[2];
+    _ReadWriteBarrier();
+    o1[0] = b0 * s; o1[1] = b1 * s; o1[2] = b2 * s;
+    const float* zrow = &p->mRotation[6];
+    float c0 = s * zrow[0];
+    float c1 = zrow[1], c2 = zrow[2];
+    _ReadWriteBarrier();
+    out->m[8] = c0; out->m[9] = c1 * s; out->m[10] = c2 * s;
+    *(cVec3Raw*)&out->m[12] = *(const cVec3Raw*)&p->mTranslation;
     if (p->mScale == 1.0f && (p->mFlags & 6) == 0)
         out->mType = 4;
     else if (p->mScale == 1.0f)
         out->mType = 3;
     else
         out->mType = 2;
+    int ty = out->mType;
     g_dirty |= 1;
-    g_xfType = out->mType;
+    g_xfType = ty;
     g_xfPtr = &g_xfLocal;
-    g_xfLocal = *out;
+    *(cMatrix44*)&g_xfLocal = *(const cMatrix44*)out;
     ((cModelAnimData*)mAnimData.p)->Notify((cNotifyOther*)out);
 }
 
@@ -3425,13 +3469,21 @@ SP::cModelInstanceRetail::cModelInstanceRetail()
     mTransform.mScale = kOne;
     ((cMatrix3POD*)mTransform.mRotation)->Assign(kIdentMat3);
 
-    mBoundingBox.mMin = cVec3(kNegOne, kNegOne, kNegOne);
-    mBoundingBox.mMax = cVec3(kOne, kOne, kOne);
-    mBoundingRadius = kOne;
+    float neg = kNegOne;
+    mBoundingBox.mMin.x = neg; mBoundingBox.mMin.y = neg; mBoundingBox.mMin.z = neg;
+    float one = kOne;
+    mBoundingBox.mMax.x = one; mBoundingBox.mMax.y = one; mBoundingBox.mMax.z = one;
+    mBoundingRadius = one;
+    mResource.Reset0();
+    float fltMax = kFltMax;
     mFlags = 0;
+    mHull.p = 0;
     mHullRegionMap = 0;
-    mHullBoundingBox.mMin = cVec3(kFltMax, kFltMax, kFltMax);
-    mHullBoundingBox.mMax = cVec3(kNegFltMax, kNegFltMax, kNegFltMax);
+    cBBoxPOD* __restrict hb = &mHullBoundingBox;
+    hb->mMin = cVec3(fltMax, fltMax, fltMax);
+    hb->mMax = cVec3(kNegFltMax, kNegFltMax, kNegFltMax);
+    mDynamicDraw.p = 0;
+    mAnimData.p = 0;
     mLastPoseUpdateLo = -1;
     mLastPoseUpdateHi = -1;
 }
@@ -3842,46 +3894,57 @@ bool SP::cModelInstanceRetail::UpdatePickMesh(float* out)
     cModelAnimData* anim = (cModelAnimData*)mAnimData.p;
     if (anim->mCounterLo == mLastPoseUpdateLo && anim->mCounterHi == mLastPoseUpdateHi) {
         if (out) {
-            cVec3* dst = (cVec3*)out;
-            dst[0] = mHullBoundingBox.mMin;
-            dst[1] = mHullBoundingBox.mMax;
+            ((cVec3*)out)[1] = mHullBoundingBox.mMax;
+            ((cVec3*)out)[0] = mHullBoundingBox.mMin;
         }
         return true;
     }
-    mLastPoseUpdateLo = anim->mCounterLo;
-    mLastPoseUpdateHi = anim->mCounterHi;
-    cRefVecL meshes;
+    mLastPoseUpdate = anim->mCounter;
+    cRefVecL_34b0 meshes;
     cTransformData xf;
     xf.mFlags = 0; xf.mModificationCount = 0;
-    xf.mTranslation.x = kDefPosX; xf.mTranslation.y = kDefPosY; xf.mTranslation.z = kDefPosZ;
+    xf.mTranslation.x = kDefPosX;
+    xf.mTranslation.y = kDefPosY; xf.mTranslation.z = kDefPosZ;
     xf.mScale = kOne;
     ((cMatrix3POD*)xf.mRotation)->Assign(kIdentMat3);
-    GetBakedMeshes(&xf, &meshes);
-    mHullBoundingBox.mMin = cVec3(kFltMax);
-    mHullBoundingBox.mMax = cVec3(kNegFltMax);
+    GetBakedMeshes(&xf, (cRefVecL*)&meshes);
+    cBBoxPOD* __restrict hbInit = &mHullBoundingBox;
+    hbInit->mMin = cVec3(kFltMax);
+    hbInit->mMax = cVec3(kNegFltMax);
+    cBBoxPOD* hb = &mHullBoundingBox;
     int n = (int)(meshes.mpEnd - meshes.mpBegin);
-    for (int i = 0; i < n; i++)
-        AccumBounds(meshes.mpBegin[i].p, &mHullBoundingBox.mMin);
+    for (int i = 0; i < n; i++) {
+        cRefCountedInterlocked* m = meshes.mpBegin[i].p;
+        AccumBounds(m, &hb->mMin);
+    }
     if (out) {
-        cVec3* dst = (cVec3*)out;
-        dst[0] = mHullBoundingBox.mMin;
-        dst[1] = mHullBoundingBox.mMax;
+        ((cVec3*)out)[1] = hb->mMax;
+        _ReadWriteBarrier();
+        ((cVec3*)out)[0] = hb->mMin;
     }
     if (meshes.mpBegin == meshes.mpEnd)
         return false;
-    cKDArray* arr = new ("Graphics", 0, 0, 0, 0) cKDArray;
-    cKDData kd;
-    kd.mDesc[0].m_size = 0;
-    kd.mDesc[0].m_alignment = 1;
-    int ok = MakeKDTree(&meshes, &mBoundingBox.mMin.x, arr, 0x10, &kd);
-    cVec3 neg(-mBoundingBox.mMin.x, -mBoundingBox.mMin.y, -mBoundingBox.mMin.z);
-    const float& zz = Max(neg.z, mBoundingBox.mMax.z);
-    const float& yy = Max(neg.y, mBoundingBox.mMax.y);
-    const float& xx = Max(neg.x, mBoundingBox.mMax.x);
-    mBoundingRadius = sqrtf(xx * xx + yy * yy + zz * zz);
+    cKDArray* arrRaw = new ("Graphics", 0, 0, 0, 0) cKDArray;
+    cKDArray* arr;
+    if (arrRaw) {
+        arrRaw->a = 0; arrRaw->b = 0; arrRaw->c = 0;
+        arr = arrRaw;
+    } else {
+        arr = 0;
+    }
+    rw::core::arena::ArenaExportedObject kd;
+    const cVec3* bbMin = &mBoundingBox.mMin;
+    int ok = MakeKDTree((cRefVecL*)&meshes, (float*)&bbMin->x, arr, 0x10, (cKDData*)&kd);
+    cVec3 neg; neg.x = -bbMin->x; neg.y = -bbMin->y; neg.z = -bbMin->z;
+    const cVec3* bbMax = &mBoundingBox.mMax;
+    const float* zz = (bbMax->z > neg.z) ? &bbMax->z : &neg.z;
+    const float& yy = Max(bbMax->y, neg.y);
+    const float* xx = (bbMax->x > neg.x) ? &bbMax->x : &neg.x;
+    mBoundingRadius = sqrtf(((*xx) * (*xx) + yy * yy) + (*zz) * (*zz));
     if (ok) {
-        SetRC(mHull.p, (cIRefCount*)0);
-        cKDObj* ko = new ("Graphics", 0, 0, 0, 0) cKDObj(&kd, 0);
+        cIRefCount* old = mHull.p;
+        if (old) { mHull.p = 0; old->Release(); }
+        cKDObj* ko = new ("Graphics", 0, 0, (const char*)0, 0) cKDObj((cKDData*)&kd, 0);
         SetRC(mHull.p, (cIRefCount*)ko);
         SetArray((cDynArray*)arr);
         return true;

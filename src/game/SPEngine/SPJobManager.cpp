@@ -174,6 +174,11 @@ struct MutexScopedLock {
 struct TimeBudget {
     uint32_t reserved[6];
     long long mDeadline;
+    bool IsTimeUp() {
+        long long now;
+        QueryPerformanceCounter(&now);
+        return (mDeadline - now) < 0;
+    }
 };
 
 struct Tag {};
@@ -293,7 +298,7 @@ public:
     cJobLink* GetFreeLink();
     __declspec(noinline) void GetJobStatus(cJobData* pJob);
     void QueueJobUnderLock(cJobData* job);
-    void SetJobPriorityUnderLock(cJobData* job, int priority);
+    void SetJobPriorityUnderLock(cJobData* job, int priority);  // 0x00690930
     void CheckDependentPriority(cJobData* job, int priority);
     __declspec(noinline) void InsertWaitingThread(int priority);
     __declspec(noinline) void FlushWaitingLists();
@@ -302,9 +307,10 @@ public:
     void RunJob(MutexScopedLock* lock, cJobThread* thread, cJobData* job);
     __declspec(noinline) bool RunUnderLock(MutexScopedLock* lock, cJobThread* thread, TimeBudget* budget, bool noWait);
     __declspec(noinline) void WaitForJobUnderLock(MutexScopedLock* lock, cJobData* job);
-    void SyncThreadTime(unsigned int t);
-    void WakeUp();
+    void SyncThreadTime(unsigned int t);  // 0x00691500
+    void WakeUp();  // 0x006915c0
     void FailNonRunnableJobsExt();  // 0x006910a0
+    unsigned int GetMaxDependentPriorityThis(cJobData* job);  // 0x0068ffb0
 };
 
 struct cJobThreadExt : public cJobThread {
@@ -1414,7 +1420,7 @@ void cJobManagerExt::RunJob(MutexScopedLock* lock, cJobThread* thread, cJobData*
 bool cJobManagerExt::RunUnderLock(MutexScopedLock* lock, cJobThread* thread, TimeBudget* budget, bool noWait)
 {
     bool ran = false;
-    while (!thread->mbExit) {
+    while (!*(volatile bool*)&thread->mbExit) {
         cJobData* run;
         intrusive_list_node* ready = &mJobs[SP::kJobStatusReady].mAnchor;
         if (!IsListEmpty(ready)) {
@@ -1431,15 +1437,11 @@ bool cJobManagerExt::RunUnderLock(MutexScopedLock* lock, cJobThread* thread, Tim
             RunJob(lock, thread, run);
             thread->mCurrentPriority = savedPriority;
             ran = true;
-            if (budget) {
-                long long now;
-                QueryPerformanceCounter(&now);
-                if (budget->mDeadline - now < 0)
-                    return ran;
-            }
+            if (budget && budget->IsTimeUp())
+                break;
         } else {
             if (noWait)
-                return ran;
+                break;
             JobWaitNode* node = static_cast<JobWaitNode*>(thread);
             node->mpNext = 0;
             node->mpPrev = 0;
@@ -1480,18 +1482,20 @@ void cJobManagerExt::WaitForJobUnderLock(MutexScopedLock* lock, cJobData* job)
         cJobThread* ct = static_cast<cJobThread*>(static_cast<JobThreadNode*>(t));
         if (ct->mThreadId == tid) {
             thread = ct;
-            node = static_cast<JobWaitNode*>(thread);
+            node = &static_cast<JobWaitNode&>(*ct);
             break;
         }
     }
-    if (!node)
+    if (!thread)
         node = GetFreeWaitNode();
     int real = job->mRealPriority;
-    int prio = (real > 0) ? real : 0;
+    int prio = 0;
+    if (real > 0)
+        prio = real;
     if (thread && thread->mCurrentPriority > prio)
         prio = thread->mCurrentPriority;
     job->mPriority = prio + 0x10000;
-    int np = (int)GetMaxDependentPriority(job);
+    int np = (int)GetMaxDependentPriorityThis(job);
     if (real < np)
         PromoteJobPriorityUnderLock(*job, np);
     else if (real > np)

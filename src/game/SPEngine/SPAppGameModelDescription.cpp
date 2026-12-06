@@ -130,6 +130,7 @@ struct ModelVec {
     void* mAlloc1;
     void* mAlloc2;
     void DoInsertAtEnd(const T& v);   // 0x007d3670
+    int size() const { return (int)(mpEnd - mpBegin); }
 };
 
 struct Vec20 {
@@ -143,6 +144,7 @@ namespace EA { namespace Swarm {
 class cEffectsParser {
 public:
     long long MapFindC(const char* s, int idx);   // 0x00a6ebd0
+    int LookupMeta(const char* s, int idx);       // 0x00a6eb60
 };
 } }
 }
@@ -278,7 +280,7 @@ struct ArgParser {
     virtual int ParseInt(const char* s);                      // slot 39 (+0x9c)
     virtual uint32_t ParseUInt(const char* s);                // slot 40 (+0xa0)
     virtual void v41();
-    virtual void* ParseVector3(void* out, const char* s);     // slot 42 (+0xa8)
+    virtual Vec3 ParseVector3(const char* s);                // slot 42 (+0xa8)
     virtual void v43();
     virtual void GetVec(Vec3* out, const void* in);           // slot 44 (+0xb0)
 };
@@ -574,29 +576,88 @@ struct cXform {
     void RotateZ(float a);
     void RotateY(float a);
     void PreRotateX(float a);
+    void PreScaleBy(float s) {
+        mScale = s * mScale;
+        mFlags |= 1;
+        mModCount += 1;
+    }
+    void PostTranslateBy(const rw::math::fpu::Vector3Template<float, 0>& v) {
+        float x = mTrans[0] + v.x;
+        float y = v.y + mTrans[1];
+        float z = v.z + mTrans[2];
+        mFlags |= 4;
+        mModCount += 1;
+        mTrans[0] = x;
+        mTrans[1] = y;
+        mTrans[2] = z;
+    }
 };
-struct MapEntry { void* node; uint8_t inserted; };
+struct MapEntry { void* node; uint8_t inserted; MapEntry() {} };
 struct RbAnchorNode {
     RbAnchorNode* mpNodeRight;
     RbAnchorNode* mpNodeLeft;
     RbAnchorNode* mpNodeParent;
     char mColor;
 };
+struct RbTag4 { int w; };
 struct cRBT {
     uint32_t mCompare;
     RbAnchorNode mAnchor;
     uint32_t mnSize;
     uint32_t mAllocator;
-    void Insert(MapEntry* out, const int* key, uint8_t flag);
-    void Nuke(void* sub);
+    void Insert(MapEntry* out, const int* key, RbTag4 tag);   // 0x007d0850
+    void Nuke(void* sub);                                       // 0x009a9600
 };
 struct cSplitTxf {
-    int32_t  field00;
+    uint8_t  mCommand;
+    uint8_t  m01[3];
     int32_t  mCount;
     cXform   xf;
-    float    mOrigin[3];
+    rw::math::fpu::Vector3Template<float, 0> mOrigin;
     cRBT     map;
-    void Init();
+    cSplitTxf();    // 0x007d0670
+    void AddIdx(int v) {
+        char tg = 0;
+        MapEntry out;
+        map.Insert(&out, &v, *(RbTag4*)&tg);
+    }
+    void SetOrigin(const rw::math::fpu::Vector3Template<float, 0>& v) {
+        rw::math::fpu::Vector3Template<float, 0> o;
+        float s = xf.mScale;
+        float x = v.x;
+        float y = v.y;
+        o.y = y;
+        float z = v.z;
+        float sz = z;
+        float sy = y;
+        float sx = x;
+        o.x = x;
+        o.z = z;
+        sx = s * sx;
+        xf.mFlags |= 4;
+        sy = s * sy;
+        sz = s * sz;
+        float dx = xf.mRot[0] * sx + xf.mRot[3] * sy + xf.mRot[6] * sz;
+        float dy = xf.mRot[7] * sz + xf.mRot[4] * sy + xf.mRot[1] * sx;
+        float dz = xf.mRot[2] * sx + xf.mRot[5] * sy + xf.mRot[8] * sz;
+        float t0 = xf.mTrans[0] + dx;
+        float t1 = xf.mTrans[1] + dy;
+        float t2 = xf.mTrans[2] + dz;
+        xf.mModCount += 1;
+        xf.mTrans[0] = t0;
+        xf.mTrans[1] = t1;
+        xf.mTrans[2] = t2;
+        mOrigin = o;
+    }
+    ~cSplitTxf() {
+        void** node = (void**)map.mAnchor.mpNodeParent;
+        while (node) {
+            map.Nuke(*node);
+            void** next = (void**)node[1];
+            sub_f47380(node);
+            node = next;
+        }
+    }
 };
 struct cStateOps { void Finalize(void* txf); };
 
@@ -1444,59 +1505,43 @@ void cGameModelSplitCommand::Execute(cArguments& args)
     const char* const* av = args.MainArguments(&count, 2, 0x7fffffff);
 
     cSplitTxf txf;
-    txf.Init();
-    ArgParser* parser = (ArgParser*)mParser;
 
-    unsigned kind = (unsigned char)EA::ArgScript::ParseEnum(av[0], kSplitCommandsEnum);
-    int i = 2;
-    if (kind == 0) {
-        txf.mCount = (int)((SplitModelRef*)mState->mDesc.mModelSplitters.mpEnd - (SplitModelRef*)mState->mDesc.mModelSplitters.mpBegin);
-    } else if (kind == 1) {
-        if (count < 3)
-            throw ModelError("Either meta particle or at least one split index unspecified");
-        txf.mCount = sub_a6eb60(av[1], 2);
-        if (txf.mCount < 0)
-            throw ModelError("Unknown meta particle: %s", av[1]);
-        for (; i < count; ++i) {
-            int v = parser->ParseInt(av[i]);
-            MapEntry out;
-            txf.map.Insert(&out, &v, 0);
-        }
-    } else if (kind == 2) {
+    uint8_t kind = (uint8_t)EA::ArgScript::ParseEnum(av[0], kSplitCommandsEnum);
+    txf.mCommand = kind;
+    int i;
+    switch (kind) {
+    case 0:
+        txf.mCount = ((ModelVec<SplitModelRef>*)&mState->mDesc.mModelSplitters)->size();
+    case 2:
         for (i = 1; i < count; ++i) {
-            int v = parser->ParseInt(av[i]);
-            MapEntry out;
-            txf.map.Insert(&out, &v, 0);
+            int v = ((EA::ArgScript::cIParser*)mParser)->ParseInt(av[i]);
+            txf.AddIdx(v);
         }
-    } else {
-        throw ModelError("Unimplemented split command");
+        break;
+    case 1:
+        if (count < 3)
+            throw EA::ArgScript::cError("Either meta particle or at least one split index unspecified");
+        txf.mCount = mState->mKernelParser->LookupMeta(av[1], 2);
+        if (txf.mCount < 0)
+            throw EA::ArgScript::cError("Unknown meta particle: %s", av[1]);
+        for (i = 2; i < count; ++i) {
+            int v = ((EA::ArgScript::cIParser*)mParser)->ParseInt(av[i]);
+            txf.AddIdx(v);
+        }
+        break;
+    default:
+        throw EA::ArgScript::cError("Unimplemented split command");
     }
 
     const char* const* parg = args.OptionArguments("origin", 1);
-    if (parg) {
-        float* v = (float*)parser->ParseVector3(0, parg[0]);
-        float x = v[0], y = v[1], z = v[2];
-        float s = txf.xf.mScale;
-        float t0 = txf.xf.mTrans[0] + (txf.xf.mRot[0] * (s*x) + txf.xf.mRot[3] * (s*y) + txf.xf.mRot[6] * (s*z));
-        float t1 = txf.xf.mTrans[1] + (txf.xf.mRot[1] * (s*x) + txf.xf.mRot[4] * (s*y) + txf.xf.mRot[7] * (s*z));
-        float t2 = txf.xf.mTrans[2] + (txf.xf.mRot[2] * (s*x) + txf.xf.mRot[5] * (s*y) + txf.xf.mRot[8] * (s*z));
-        txf.xf.mFlags |= 4;
-        txf.xf.mModCount += 1;
-        txf.xf.mTrans[0] = t0; txf.xf.mTrans[1] = t1; txf.xf.mTrans[2] = t2;
-        txf.mOrigin[0] = x;
-        txf.mOrigin[1] = y;
-        txf.mOrigin[2] = z;
-    }
+    if (parg)
+        txf.SetOrigin(((EA::ArgScript::cIParser*)mParser)->ParseVector3(parg[0]));
+
     parg = args.OptionArguments("offset", 1);
-    if (parg) {
-        float* v = (float*)parser->ParseVector3(0, parg[0]);
-        txf.xf.mTrans[0] += v[0];
-        txf.xf.mTrans[1] += v[1];
-        txf.xf.mTrans[2] += v[2];
-        txf.xf.mFlags |= 4;
-        txf.xf.mModCount += 1;
-    }
-#define SPLIT_ANGLE(slot) (parser->ParseFloat(slot) * kFX2Pi)
+    if (parg)
+        txf.xf.PostTranslateBy(((EA::ArgScript::cIParser*)mParser)->ParseVector3(parg[0]));
+
+#define SPLIT_ANGLE(slot) (((EA::ArgScript::cIParser*)mParser)->ParseFloat(slot) * kFX2Pi)
     parg = args.OptionArguments("rotateZ", 1);
     if (parg) txf.xf.RotateZ(SPLIT_ANGLE(parg[0]));
     parg = args.OptionArguments("rotateY", 1);
@@ -1516,22 +1561,11 @@ void cGameModelSplitCommand::Execute(cArguments& args)
         txf.xf.RotateZ(SPLIT_ANGLE(parg[0]));
     }
     parg = args.OptionArguments("scale", 1);
-    if (parg) {
-        txf.xf.mScale = SPLIT_ANGLE(parg[0]) * txf.xf.mScale;
-        txf.xf.mFlags |= 1;
-        txf.xf.mModCount += 1;
-    }
+    if (parg)
+        txf.xf.PreScaleBy(((EA::ArgScript::cIParser*)mParser)->ParseFloat(parg[0]));
 #undef SPLIT_ANGLE
 
     ((cStateOps*)&mState->mDesc.mSplitControllers)->Finalize(&txf);
-
-    void** node = (void**)txf.map.mAnchor.mpNodeParent;
-    while (node) {
-        txf.map.Nuke(*node);
-        void** next = (void**)node[1];
-        sub_f47380(node);
-        node = next;
-    }
 }
 
 // @ 0x007d40f0

@@ -1,4 +1,3 @@
-006aa4c0  245  rbtree<unsigned,pair<const unsigned,Variant>>::insert: complete source, insertion-tree call/vcall schedule differs; equiv PASS 100.0% cov (356 valid) [/O2 /MD /Gy /EHsc /TP]
 006aa910  222  bool-vector range append: complete source, memcpy/vcall/SimpleVector::resize schedule differs; equiv PASS (257 valid) [/O2 /MD /Gy /EHsc /TP]
 006aaa10  812  cPropertyManager::ParseAndAddProperty: complete source, parser/string call schedule differs; equiv WEAK 16.6% cov (382 valid) [/O2 /MD /Gy /EHsc /TP]
 006ab120  589  cPropertyManager::ReadResource: complete source, stream/parse call schedule differs; equiv UNSUPPORTED 0/400 valid (discards: fault-read=254, orig-abi-broken(fake)=144, fake-arity=1) [/O2 /MD /Gy /EHsc /TP]

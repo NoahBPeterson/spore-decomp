@@ -23,3 +23,6 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?RegisterModelResource@@YA_NPAXII@Z  00754310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildAbility@@YAXPAXIIIIIII@Z  00430900  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildKDTreeResource@@YAXPAPAXPAX@Z  00753fe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildKDTree@ModelRegionBuilder@@QAE_NPAVcJob@SP@@@Z  00756c70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildGameModel@ModelRegionBuilder@@QAE_NPAVcJob@SP@@@Z  00756d80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildAndRegisterGameModel@@YADHIIPAXHH@Z  00755810  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include

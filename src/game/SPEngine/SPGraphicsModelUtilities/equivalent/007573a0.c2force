@@ -1,0 +1,2 @@
+# 0x007573a0: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsModelUtilities.cpp (tools/c2force/c2force.py)
+scratch ?CreateMeshBakeJobs@@YA_NPAPAVcJob@SP@@PAXIIPAURCObj@@1PAVcPropertyList@2@11PAUSub4@@PAVKey@ResourceMan@EA@@PAV12@@Z t1720 eax

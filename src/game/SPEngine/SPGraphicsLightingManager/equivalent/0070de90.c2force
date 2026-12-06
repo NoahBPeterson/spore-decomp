@@ -1,0 +1,6 @@
+# 0x0070de90: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsLightingManager.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?cLightingManager_HandleMessage@@YIDPAULightingMsgTarget@@HHPAX@Z self ebx
+scratch ?cLightingManager_HandleMessage@@YIDPAULightingMsgTarget@@HHPAX@Z t355 eax
+order ?cLightingManager_HandleMessage@@YIDPAULightingMsgTarget@@HHPAX@Z 2 8 < 5
+order ?cLightingManager_HandleMessage@@YIDPAULightingMsgTarget@@HHPAX@Z 7 3 < 2

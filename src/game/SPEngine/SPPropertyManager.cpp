@@ -22,6 +22,27 @@
 #include "cSPColorRGBA.h"
 #include "cSPBoundingBox.h"
 #include "cSPTransform.h"
+inline cSPVector3::cSPVector3(cSPVector3 const& v)
+{
+    x = v.x;
+    y = v.y;
+    z = v.z;
+}
+inline cSPVector2::cSPVector2(rw::math::fpu::Vector2Template<float, 0> const& o) { x = o.x; y = o.y; }
+inline cSPVector2& cSPVector2::operator=(rw::math::fpu::Vector2Template<float, 0> const& o) { x = o.x; y = o.y; return *this; }
+inline cSPVector3::cSPVector3(rw::math::fpu::Vector3Template<float, 0> const& o) { x = o.x; y = o.y; z = o.z; }
+inline cSPVector3& cSPVector3::operator=(rw::math::fpu::Vector3Template<float, 0> const& o) { x = o.x; y = o.y; z = o.z; return *this; }
+inline cSPVector4::cSPVector4(rw::math::fpu::Vector4Template<float, 0> const& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
+inline cSPVector4& cSPVector4::operator=(rw::math::fpu::Vector4Template<float, 0> const& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+inline cSPColorRGB::cSPColorRGB(rw::math::fpu::Vector3Template<float, 0> const& o) { x = o.x; y = o.y; z = o.z; }
+inline cSPColorRGB& cSPColorRGB::operator=(rw::math::fpu::Vector3Template<float, 0> const& o) { x = o.x; y = o.y; z = o.z; return *this; }
+inline cSPColorRGBA::cSPColorRGBA(rw::math::fpu::Vector4Template<float, 0> const& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
+inline cSPColorRGBA& cSPColorRGBA::operator=(rw::math::fpu::Vector4Template<float, 0> const& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+__forceinline cSPBoundingBox::cSPBoundingBox(cSPVector3 const& a, cSPVector3 const& b)
+{
+    mMin.x = a.x; mMin.y = a.y; mMin.z = a.z;
+    mMax.x = b.x; mMax.y = b.y; mMax.z = b.z;
+}
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "eastl/hash_map.h"
@@ -59,7 +80,7 @@ extern "C" void VariantRelease(int* p);                                      // 
 extern "C" void VariantHold(int* p);                                         // 0x006ad010
 extern "C" __declspec(noreturn) void CxxThrowException_011e0912(void* obj, const void* throwInfo); // 0x011e0912
 extern "C" void* MemcpyThunk_011e0744(void* d, const void* s, unsigned n);   // 0x011e0744
-extern "C" void OperatorDelete_00f47380(void* p);                            // 0x00f47380
+extern "C" void OperatorDelete_00f47380(void* p) throw();                    // 0x00f47380
 extern "C" void Atexit_011e07ef(void* fn);                                   // 0x011e07ef
 
 void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
@@ -275,17 +296,18 @@ extern EmptyString gEmptyString;   // 0x01667bac
 struct String8Local {
     char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAllocator;
     String8Local() { mpBegin = eastl::gEmptyString.mEmpty8; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
-    String8Local(const char* p);                       // 0x0057ed80
+    __declspec(noalias) String8Local(const char* p, const struct allocator_tag& a); // 0x0057ed80
     ~String8Local() throw();                           // 0x00530670
     String8Local& assign(const char* p);               // 0x006a4380
     String8Local& assign(const char* pBegin, const char* pEnd);
     String8Local& append(const char* p);               // 0x0060c4e0
     String8Local& append(const char* first, const char* last); // 0x00455d60
     String8Local& append(const String8Local& x) { return append(x.mpBegin, x.mpEnd); }
+    String8Local& append(const struct String8InlDtor& x);
     void push_back(char c);                            // 0x005306c0
     String8Local& sprintf(const char* fmt, ...);       // 0x00472fe0
     String8Local& append_sprintf(const char* fmt, ...); // 0x005f9450
-    String8Local& operator=(const char* p) { return assign(p); }
+    String8Local& operator=(const char* p) { return assign(p); } // 0x006a4380
     String8Local& operator=(const String8Local& x);    // 0x00579c60
     const char* c_str() const { return mpBegin; }
     void clear()
@@ -319,10 +341,39 @@ struct String16Local {
     const wchar_t* c_str() const { return mpBegin; }
 };
 
+struct String16Local6340 {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
+    String16Local6340() { mpBegin = eastl::gEmptyString.mEmpty16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    ~String16Local6340() { DeallocateSelf(); }
+    void DeallocateSelf() throw() {
+        if ((((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin != 0)
+            OperatorDelete_00f47380(mpBegin);
+    }
+    String16Local6340& assign(const wchar_t* first, const wchar_t* last); // 0x00423650
+    String16Local6340& operator=(const String16Local6340& x) {
+        if (&x != this) assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    const wchar_t* c_str() const { return mpBegin; }
+};
+
+struct String8InlDtor {
+    char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAllocator;
+    ~String8InlDtor() { if (mpCapacity - mpBegin > 1 && mpBegin) OperatorDelete_00f47380(mpBegin); }
+};
+inline String8Local& String8Local::append(const String8InlDtor& x) { return append(x.mpBegin, x.mpEnd); }
+struct String16InlDtor {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
+    String16InlDtor() { mpBegin = eastl::gEmptyString.mEmpty16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    ~String16InlDtor() { if (mpCapacity - mpBegin > 1 && mpBegin) OperatorDelete_00f47380(mpBegin); }
+};
+
 namespace EA {
 String16Local ConvertToString16(const char* p, int len = -1);   // 0x0093c5a0
+String16Local6340 ConvertToString16_6340(const char* p, int len = -1); // 0x0093c5a0
 String8Local  ConvertToString8(const String16Local& s);         // 0x0093c570
 String8Local* ConvertToString8(String8Local* out, const String16Local* in); // 0x0093c570
+String8InlDtor ConvertToString8Inl(const String16InlDtor& s);  // 0x0093c570
 }
 
 struct VariantLocal {
@@ -351,6 +402,7 @@ struct VariantLocal {
     VariantLocal& operator=(const float& v);                    // 0x00428060
     VariantLocal& operator=(const String8Local& v);             // 0x004b5dd0
     VariantLocal& operator=(const String16Local& v);            // 0x004279d0
+    VariantLocal& operator=(const String16Local6340& v);        // 0x004279d0
     VariantLocal& operator=(const Key& v);                      // 0x00422f40
     VariantLocal& operator=(const Flags96& v);                  // 0x006a34a0
     VariantLocal& operator=(const LocalizedStringKey& v);       // 0x006a36b0
@@ -359,7 +411,13 @@ struct VariantLocal {
     VariantLocal& operator=(const cSPVector4& v);               // 0x006a35e0
     VariantLocal& operator=(const cSPColorRGB& v);              // 0x006a3610
     VariantLocal& operator=(const cSPColorRGBA& v);             // 0x006a3680
+    VariantLocal& operator=(const rw::math::fpu::Vector2Template<float, 0>& v); // 0x006a3510
+    VariantLocal& operator=(const rw::math::fpu::Vector3Template<float, 0>& v); // 0x006a3570
+    VariantLocal& operator=(const rw::math::fpu::Vector4Template<float, 0>& v); // 0x006a35e0
+    VariantLocal& AssignRGB(const rw::math::fpu::Vector3Template<float, 0>& v); // 0x006a3610
+    VariantLocal& AssignRGBA(const rw::math::fpu::Vector4Template<float, 0>& v); // 0x006a3680
     VariantLocal& operator=(const cSPTransform& v);             // 0x006a3fa0
+    VariantLocal& AssignBBox(const cSPBoundingBox& v);          // 0x00478300
     VariantLocal& operator=(const cSPBoundingBox& v)
     {
         if (mFlags & kFlagCleanup)
@@ -379,25 +437,32 @@ struct VariantLocal {
     (out)->mFlags |= VariantLocal::kFlagArray;                            \
     return true
 
-struct allocator_tag {};
+struct allocator_tag { allocator_tag() {} };
 template <class T>
 struct SpVector {
-    T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator;
-    SpVector(int n, const allocator_tag& a);  // 0x00686430 / 0x006a6310 / 0x006a4580 ...
-    ~SpVector() {
+    T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator[2];
+    __declspec(noalias) SpVector(int n, const allocator_tag& a);  // 0x00686430 / 0x006a6310 / 0x006a4580 ...
+    ~SpVector() throw() {
         if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
+            OperatorDelete_00f47380(mpBegin);
     }
     T& operator[](int i) { return mpBegin[i]; }
     T* data() { return mpBegin; }
 };
 template <class T>
 struct SpVectorNP {
-    T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator;
-    SpVectorNP(int n, const allocator_tag& a);  // 0x006a5e10 / 0x0068a460
-    ~SpVectorNP();                              // 0x00553b90 / 0x00553e00
+    T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator[2];
+    __declspec(noalias) SpVectorNP(int n, const allocator_tag& a);  // 0x006a5e10
+    ~SpVectorNP() throw();                      // 0x00553b90
     T& operator[](int i) { return mpBegin[i]; }
     T* data() { return mpBegin; }
+};
+struct SpVectorNP16 {
+    String16Local6340* mpBegin; String16Local6340* mpEnd; String16Local6340* mpCapacity; uint32_t mAllocator[2];
+    __declspec(noalias) SpVectorNP16(int n, const allocator_tag& a);  // 0x0068a460
+    ~SpVectorNP16() throw();                    // 0x00553e00
+    String16Local6340& operator[](int i) { return mpBegin[i]; }
+    String16Local6340* data() { return mpBegin; }
 };
 
 namespace EA {
@@ -414,11 +479,11 @@ public:
     virtual float        ParseFloat(const char* s);      // +0x98
     virtual int          ParseInt(const char* s);        // +0x9c
     virtual unsigned int ParseUInt(const char* s);       // +0xa0
-    virtual cSPVector2   ParseVector2(const char* s);    // +0xa4
-    virtual cSPVector3   ParseVector3(const char* s);    // +0xa8
-    virtual cSPVector4   ParseVector4(const char* s);    // +0xac
-    virtual cSPColorRGB  ParseColorRGB(const char* s);   // +0xb0
-    virtual cSPColorRGBA ParseColorRGBA(const char* s);  // +0xb4
+    virtual rw::math::fpu::Vector2Template<float, 0> ParseVector2(const char* s);    // +0xa4
+    virtual rw::math::fpu::Vector3Template<float, 0> ParseVector3(const char* s);    // +0xa8
+    virtual rw::math::fpu::Vector4Template<float, 0> ParseVector4(const char* s);    // +0xac
+    virtual rw::math::fpu::Vector3Template<float, 0> ParseColorRGB(const char* s);   // +0xb0
+    virtual rw::math::fpu::Vector4Template<float, 0> ParseColorRGBA(const char* s);  // +0xb4
 };
 }
 }
@@ -443,7 +508,7 @@ static __forceinline void SetArray(VariantLocal* out, uint32_t type, Vec& values
     *out = tmp;
 }
 
-cSPVector3 GetEulerAngles(const cSPMatrix3& m);   // 0x006a3920
+__declspec(noalias) cSPVector3 GetEulerAngles(const cSPMatrix3& m);   // 0x006a3920
 const cSPVector3* GetDefaultVector3();            // 0x006bb5e0
 
 class IResourceManager {
@@ -462,9 +527,9 @@ IResourceManager* GetResourceManager();   // 0x0067dcd0
 bool GetKeyDisplayName(const Key& key, String16Local* name, int flags);  // 0x00b1e4d0
 
 namespace SP {
-class cLocalizedStringView {   // 0x1c bytes
+class cLocalizedStringView {   // 0x14 bytes
 public:
-    uint32_t mData[7];
+    uint32_t mData[5];
     cLocalizedStringView();                    // 0x006b5060
     ~cLocalizedStringView();                   // 0x006b5240
     const wchar_t* GetText();                  // 0x006b55c0
@@ -1360,7 +1425,7 @@ bool SetDefaultVariantValue(uint32_t type, VariantLocal* out)
     case 0x0a: *out = 0u; return true;
     case 0x0d: *out = 0.0f; return true;
     case 0x12: *out = String8Local(); return true;
-    case 0x13: *out = String16Local(); return true;
+    case 0x13: *out = String16Local6340(); return true;
     case 0x20: *out = *(Key*)&DefaultKey3(0xffffffff, 0xffffffff, 0xffffffff); return true;
     case 0x21: *out = Flags96(); return true;
     case 0x22:
@@ -1704,32 +1769,28 @@ bool ParseVariantValue(uint32_t type, cFormatParser* parser, int count, const ch
         *out = v;
         return true;
     }
-    case 0x09: {
+    case 0x09:
         CheckArgCount(count, 1, 1);
-        int v = parser->ParseInt(args[0]);
-        *out = v;
+        *out = parser->ParseInt(args[0]);
+        return true;
+    case 0x0a:
+        CheckArgCount(count, 1, 1);
+        *out = parser->ParseUInt(args[0]);
+        return true;
+    case 0x0d:
+        CheckArgCount(count, 1, 1);
+        *out = parser->ParseFloat(args[0]);
+        return true;
+    case 0x12: {
+        CheckArgCount(count, 1, 1);
+        *out = String8Local(args[0], allocator_tag());
         return true;
     }
-    case 0x0a: {
+    case 0x13: {
         CheckArgCount(count, 1, 1);
-        unsigned int v = parser->ParseUInt(args[0]);
-        *out = v;
+        *out = EA::ConvertToString16_6340(args[0]);
         return true;
     }
-    case 0x0d: {
-        CheckArgCount(count, 1, 1);
-        float v = parser->ParseFloat(args[0]);
-        *out = v;
-        return true;
-    }
-    case 0x12:
-        CheckArgCount(count, 1, 1);
-        *out = String8Local(args[0]);
-        return true;
-    case 0x13:
-        CheckArgCount(count, 1, 1);
-        *out = EA::ConvertToString16(args[0]);
-        return true;
     case 0x20: {
         CheckArgCount(count, 1, 1);
         Key key;
@@ -1754,10 +1815,8 @@ bool ParseVariantValue(uint32_t type, cFormatParser* parser, int count, const ch
         if (count > 1)
             SPKeyFromName(&key, args[1], 0, 0);
         LocalizedStringBuffer text;
-        SetLocalizedString(key.mGroup, key.mInstance, EA::ConvertToString16(args[0]).c_str(), &text);
-        VariantLocal tmp;
-        tmp.Set(0x22, VariantLocal::kSetFlagsCopy, &text, sizeof(LocalizedStringBuffer), 1);
-        *out = tmp;
+        SetLocalizedString(key.mGroup, key.mInstance, EA::ConvertToString16_6340(args[0]).c_str(), &text);
+        *out = VariantLocal(0x22, VariantLocal::kSetFlagsCopy, &text, sizeof(LocalizedStringBuffer), 1);
         return true;
     }
     case 0x30:
@@ -1774,46 +1833,40 @@ bool ParseVariantValue(uint32_t type, cFormatParser* parser, int count, const ch
         return true;
     case 0x32:
         CheckArgCount(count, 1, 1);
-        *out = parser->ParseColorRGB(args[0]);
+        out->AssignRGB(parser->ParseColorRGB(args[0]));
         return true;
     case 0x34:
         CheckArgCount(count, 1, 1);
-        *out = parser->ParseColorRGBA(args[0]);
+        out->AssignRGBA(parser->ParseColorRGBA(args[0]));
         return true;
     case 0x38: {
         CheckArgCount(count, 1, 3);
         cSPTransform t;
-        cSPVector3 offset = parser->ParseVector3(args[0]);
-        t.mFlags |= cSPTransform::kHasTranslation;
-        t.mModificationCount++;
-        t.mTranslation = offset;
-        if (count > 1) {
-            t.mScale = parser->ParseFloat(args[1]);
-            t.mModificationCount++;
+        {
+            cSPVector3 offset = parser->ParseVector3(args[0]);
+            t.SetTranslation(offset);
         }
+        if (count > 1)
+            t.SetScale(parser->ParseFloat(args[1]));
         if (count > 2) {
             cSPVector3 euler = parser->ParseVector3(args[2]);
-            t.mRotation = SP::Matrix3FromEulerXYZ(euler);
-            t.mFlags |= cSPTransform::kHasRotation;
-            t.mModificationCount++;
+            t.SetRotation(SP::Matrix3FromEulerXYZ(euler));
         }
         *out = t;
         return true;
     }
     case 0x39: {
         CheckArgCount(count, 2, 2);
-        cSPBoundingBox box;
-        box.mMin = parser->ParseVector3(args[0]);
-        box.mMax = parser->ParseVector3(args[1]);
-        *out = box;
+        out->AssignBBox(cSPBoundingBox(cSPVector3(parser->ParseVector3(args[0])), cSPVector3(parser->ParseVector3(args[1]))));
         return true;
     }
 
     case kArray | 0x01: {
         SpVector<bool> values(count, allocator_tag());
+        bool* data = values.data();
         for (int i = 0; i < count; i++)
-            values[i] = parser->ParseBool(args[i]);
-        SetArray(out, 0x01, values, sizeof(bool), count);
+            data[i] = parser->ParseBool(args[i]);
+        *out = VariantLocal(0x01, VariantLocal::kSetFlagsCopy, values.data(), sizeof(bool), count);
         out->mFlags |= VariantLocal::kFlagArray;
         return true;
     }
@@ -1821,7 +1874,7 @@ bool ParseVariantValue(uint32_t type, cFormatParser* parser, int count, const ch
         SpVector<int> values(count, allocator_tag());
         for (int i = 0; i < count; i++)
             values[i] = parser->ParseInt(args[i]);
-        SetArray(out, 0x09, values, sizeof(int), count);
+        *out = VariantLocal(0x09, VariantLocal::kSetFlagsCopy, values.data(), sizeof(int), count);
         out->mFlags |= VariantLocal::kFlagArray;
         return true;
     }
@@ -1829,7 +1882,7 @@ bool ParseVariantValue(uint32_t type, cFormatParser* parser, int count, const ch
         SpVector<unsigned int> values(count, allocator_tag());
         for (int i = 0; i < count; i++)
             values[i] = parser->ParseUInt(args[i]);
-        SetArray(out, 0x0a, values, sizeof(unsigned int), count);
+        *out = VariantLocal(0x0a, VariantLocal::kSetFlagsCopy, values.data(), sizeof(unsigned int), count);
         out->mFlags |= VariantLocal::kFlagArray;
         return true;
     }
@@ -1837,7 +1890,7 @@ bool ParseVariantValue(uint32_t type, cFormatParser* parser, int count, const ch
         SpVector<float> values(count, allocator_tag());
         for (int i = 0; i < count; i++)
             values[i] = parser->ParseFloat(args[i]);
-        SetArray(out, 0x0d, values, sizeof(float), count);
+        *out = VariantLocal(0x0d, VariantLocal::kSetFlagsCopy, values.data(), sizeof(float), count);
         out->mFlags |= VariantLocal::kFlagArray;
         return true;
     }
@@ -1845,31 +1898,31 @@ bool ParseVariantValue(uint32_t type, cFormatParser* parser, int count, const ch
         SpVectorNP<String8Local> values(count, allocator_tag());
         for (int i = 0; i < count; i++)
             values[i] = args[i];
-        SetArray(out, 0x12, values, sizeof(String8Local), count);
+        *out = VariantLocal(0x12, VariantLocal::kSetFlagsCopy, values.data(), sizeof(String8Local), count);
         out->mFlags |= VariantLocal::kFlagArray;
         return true;
     }
     case kArray | 0x13: {
-        SpVectorNP<String16Local> values(count, allocator_tag());
+        SpVectorNP16 values(count, allocator_tag());
         for (int i = 0; i < count; i++)
-            values[i] = EA::ConvertToString16(args[i]);
-        SetArray(out, 0x13, values, sizeof(String16Local), count);
+            values[i] = EA::ConvertToString16_6340(args[i]);
+        *out = VariantLocal(0x13, VariantLocal::kSetFlagsCopy, values.data(), sizeof(String16Local6340), count);
         out->mFlags |= VariantLocal::kFlagArray;
         return true;
     }
     case kArray | 0x22: {
         SpVector<LocalizedStringBuffer> values(count, allocator_tag());
         for (int i = 0; i < count; i++) {
-            cArguments entry;
+            cArguments entry(args[i]);
             int n;
             const char* const* a = entry.MainArguments(&n, 1, 2);
             Key key;
             key.mInstance = 0xffffffff; key.mType = 0xffffffff; key.mGroup = 0xffffffff;
             if (n > 1)
                 SPKeyFromName(&key, a[1], 0, 0);
-            SetLocalizedString(key.mGroup, key.mInstance, EA::ConvertToString16(a[0]).c_str(), &values[i]);
+            SetLocalizedString(key.mGroup, key.mInstance, EA::ConvertToString16_6340(a[0]).c_str(), &values[i]);
         }
-        SetArray(out, 0x22, values, sizeof(LocalizedStringBuffer), count);
+        *out = VariantLocal(0x22, VariantLocal::kSetFlagsCopy, values.data(), sizeof(LocalizedStringBuffer), count);
         out->mFlags |= VariantLocal::kFlagArray;
         return true;
     }
@@ -1877,15 +1930,16 @@ bool ParseVariantValue(uint32_t type, cFormatParser* parser, int count, const ch
         SpVector<Key> values(count, allocator_tag());
         for (int i = 0; i < count; i++)
             SPKeyFromName(&values[i], args[i], 0, 0);
-        SetArray(out, 0x20, values, sizeof(Key), count);
+        *out = VariantLocal(0x20, VariantLocal::kSetFlagsCopy, values.data(), sizeof(Key), count);
         out->mFlags |= VariantLocal::kFlagArray;
         return true;
     }
     case kArray | 0x30: {
         SpVector<cSPVector2> values(count, allocator_tag());
+        cSPVector2* data = values.data();
         for (int i = 0; i < count; i++)
-            values[i] = parser->ParseVector2(args[i]);
-        SetArray(out, 0x30, values, sizeof(cSPVector2), count);
+            data[i] = parser->ParseVector2(args[i]);
+        *out = VariantLocal(0x30, VariantLocal::kSetFlagsCopy, data, sizeof(cSPVector2), count);
         out->mFlags |= VariantLocal::kFlagArray;
         return true;
     }
@@ -1893,7 +1947,7 @@ bool ParseVariantValue(uint32_t type, cFormatParser* parser, int count, const ch
         SpVector<cSPVector3> values(count, allocator_tag());
         for (int i = 0; i < count; i++)
             values[i] = parser->ParseVector3(args[i]);
-        SetArray(out, 0x31, values, sizeof(cSPVector3), count);
+        *out = VariantLocal(0x31, VariantLocal::kSetFlagsCopy, values.data(), sizeof(cSPVector3), count);
         out->mFlags |= VariantLocal::kFlagArray;
         return true;
     }
@@ -1901,7 +1955,7 @@ bool ParseVariantValue(uint32_t type, cFormatParser* parser, int count, const ch
         SpVector<cSPVector4> values(count, allocator_tag());
         for (int i = 0; i < count; i++)
             values[i] = parser->ParseVector4(args[i]);
-        SetArray(out, 0x33, values, sizeof(cSPVector4), count);
+        *out = VariantLocal(0x33, VariantLocal::kSetFlagsCopy, values.data(), sizeof(cSPVector4), count);
         out->mFlags |= VariantLocal::kFlagArray;
         return true;
     }
@@ -1909,7 +1963,7 @@ bool ParseVariantValue(uint32_t type, cFormatParser* parser, int count, const ch
         SpVector<cSPColorRGB> values(count, allocator_tag());
         for (int i = 0; i < count; i++)
             values[i] = parser->ParseColorRGB(args[i]);
-        SetArray(out, 0x32, values, sizeof(cSPColorRGB), count);
+        *out = VariantLocal(0x32, VariantLocal::kSetFlagsCopy, values.data(), sizeof(cSPColorRGB), count);
         out->mFlags |= VariantLocal::kFlagArray;
         return true;
     }
@@ -1917,44 +1971,43 @@ bool ParseVariantValue(uint32_t type, cFormatParser* parser, int count, const ch
         SpVector<cSPColorRGBA> values(count, allocator_tag());
         for (int i = 0; i < count; i++)
             values[i] = parser->ParseColorRGBA(args[i]);
-        SetArray(out, 0x34, values, sizeof(cSPColorRGBA), count);
+        *out = VariantLocal(0x34, VariantLocal::kSetFlagsCopy, values.data(), sizeof(cSPColorRGBA), count);
         out->mFlags |= VariantLocal::kFlagArray;
         return true;
     }
     case kArray | 0x38: {
         SpVector<cSPTransform> values(count, allocator_tag());
         for (int i = 0; i < count; i++) {
-            cArguments entry;
+            cArguments entry(args[i]);
             int n;
             const char* const* a = entry.MainArguments(&n, 1, 3);
             cSPTransform& t = values[i];
-            t.mFlags |= cSPTransform::kHasTranslation;
-            t.mModificationCount++;
-            t.mTranslation = parser->ParseVector3(a[0]);
+            cSPVector3 offset = parser->ParseVector3(a[0]);
+            t.SetTranslation(offset);
             if (n > 1) {
                 t.mScale = parser->ParseFloat(a[1]);
                 t.mModificationCount++;
             }
             if (n > 2) {
                 cSPVector3 euler = parser->ParseVector3(a[2]);
-                t.mRotation = SP::Matrix3FromEulerXYZ(euler);
-                t.mFlags |= cSPTransform::kHasRotation;
-                t.mModificationCount++;
+                t.SetRotation(SP::Matrix3FromEulerXYZ(euler));
             }
         }
-        SetArray(out, 0x38, values, sizeof(cSPTransform), count);
+        *out = VariantLocal(0x38, VariantLocal::kSetFlagsCopy, values.data(), sizeof(cSPTransform), count);
         out->mFlags |= VariantLocal::kFlagArray;
         return true;
     }
     case kArray | 0x39: {
         SpVector<cSPBoundingBox> values(count, allocator_tag());
         for (int i = 0; i < count; i++) {
-            cArguments entry;
+            cArguments entry(args[i]);
             const char* const* a = entry.MainArguments(2);
-            values[i].mMin = parser->ParseVector3(a[0]);
-            values[i].mMax = parser->ParseVector3(a[1]);
+            cSPBoundingBox box(cSPVector3(parser->ParseVector3(a[0])), cSPVector3(parser->ParseVector3(a[1])));
+            cSPBoundingBox& dst = values[i];
+            dst.mMax = box.mMax;
+            dst.mMin = box.mMin;
         }
-        SetArray(out, 0x39, values, sizeof(cSPBoundingBox), count);
+        *out = VariantLocal(0x39, VariantLocal::kSetFlagsCopy, values.data(), sizeof(cSPBoundingBox), count);
         out->mFlags |= VariantLocal::kFlagArray;
         return true;
     }
@@ -1963,111 +2016,216 @@ bool ParseVariantValue(uint32_t type, cFormatParser* parser, int count, const ch
     }
 }
 
-// @ 0x006a7e40
-struct PreloadKey {
-    void* mVtbl;
-    int   mInstance;
-    int   mType;
-    int   mGroup;
-    int   mExtra;
+struct PreloadKeyBase {
+    virtual ~PreloadKeyBase() {}
 };
-struct PreloadScratch {
+struct PreloadKey : PreloadKeyBase {
+    int   mInstance;
+    int   mGroup;
+    int   mType;
+    int   mExtra;
+    PreloadKey() : mInstance(-1), mGroup(-1), mType(-1), mExtra(-1) {}
+};
+struct PreloadKeyCopy : Key {
+    PreloadKeyCopy(const Key& o) : Key(o) {}
+    ~PreloadKeyCopy() {}
+};
+struct PreloadAllocator {
+    virtual void a0();
+    virtual void a1();
+    virtual void a2();
+    virtual void Free(void* p, unsigned size);                         // +0xc
+};
+PreloadAllocator* __cdecl GetPreloadAllocator();                       // 0x00925cb0
+struct PreloadQuery {
+    virtual void q0(); virtual void q1(); virtual void q2();
+    virtual void q3(); virtual void q4(); virtual void q5();
+    virtual bool Contains(Key* key, int flags);                        // +0x18
+};
+PreloadQuery* __cdecl GetPreloadQuery();                               // 0x006abf00
+const Key* __cdecl GetDefaultKey();                                    // 0x006bb640
+struct PreloadRes {
+    virtual void r0();
+    virtual void r1();
+    virtual int Release();                                             // +0x8
+    virtual void r3(); virtual void r4(); virtual void r5();
+    virtual EA::IO::IStream* GetStream();                              // +0x18
+    virtual void r7(); virtual void r8();
+    virtual void Close();                                              // +0x24
+};
+struct PreloadSecondary {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void* IsExcluded(int typeId);                              // +0xc
+};
+struct PreloadKeyVec {
+    Key* mpBegin; Key* mpEnd; Key* mpCapacity;
+    uint32_t mAlloc[2];
+    PreloadKeyVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~PreloadKeyVec()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            OperatorDelete_00f47380(mpBegin);
+    }
+};
+struct PreloadRecord;
+struct PreloadRecPrimary {
+    virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3();
+    virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();
+    virtual void p8(); virtual void p9(); virtual void p10(); virtual void p11();
+    virtual void GetKeys(PreloadKeyVec* out, PreloadKey* key);         // +0x30
+    virtual bool GetResource(Key* key, AutoRef<PreloadRes>* out, int a, int b, int c, int d); // +0x34
+};
+struct PreloadRecord : PreloadRecPrimary, PreloadSecondary {};
+struct PreloadNode {
+    PreloadNode*   mNext;
+    PreloadNode*   mPrev;
+    PreloadRecord* mRecord;
+};
+struct PreloadRecList {
+    PreloadNode*      mNext;
+    PreloadNode*      mPrev;
+    PreloadAllocator* mAlloc;
+    int               mCount;
+    PreloadRecList(PreloadAllocator* a)
+    {
+        memset(this, 0, 8);
+        mAlloc = a;
+        mCount = 0;
+        mNext = (PreloadNode*)this;
+        mPrev = (PreloadNode*)this;
+    }
+    ~PreloadRecList()
+    {
+        PreloadNode* n = mNext;
+        while (n != (PreloadNode*)this) {
+            PreloadNode* prev = n;
+            n = n->mNext;
+            mAlloc->Free(prev, 0xc);
+        }
+    }
+};
+struct PreloadResMgr : IResMgr {
+    virtual void Enumerate(PreloadRecList* out, int flags);            // +0x5c
+};
+struct PreloadScratchBase {
     cPropertyList** mpBegin;
     cPropertyList** mpEnd;
     cPropertyList** mpCapacity;
+    uint32_t        mUnused90;
     cPropertyList** mpInline;
-    cPropertyList*  mBuf[4096];
+    uint32_t        mUnused98;
+    PreloadScratchBase(cPropertyList** buf) : mpInline(buf) {}
+    ~PreloadScratchBase()
+    {
+        if (mpBegin && mpBegin != mpInline)
+            OperatorDelete_00f47380(mpBegin);
+    }
+    void DoInsertValue(cPropertyList** pos, cPropertyList* const* val);   // 0x00690c90
 };
+struct PreloadScratch : PreloadScratchBase {
+    cPropertyList*  mBuf[4096];
+    PreloadScratch() : PreloadScratchBase(mBuf) { mpEnd = mBuf; mpBegin = mBuf; mpCapacity = mBuf + 4096; }
+};
+static __forceinline const Key* PreloadKeyOf(const Variant* v)
+{
+    if (v->mTypeId == 0x20 || v->mTypeId == 0x10) {
+        if (v->mFlags & 0x30)
+            return (const Key*)v->mPointer.mpData;
+        return v->mTypeId ? (const Key*)v : 0;
+    }
+    return GetDefaultKey();
+}
+// @ 0x006a7e40
 void SP::cPropertyManager::PreloadPropertyLists()
 {
-    IResMgr* mgr = GetResourceManager_Res();
-    PreloadKey key = { (void*)0x013eb898, -1, -1, 0x00b1b104, -1 };
+    PreloadResMgr* mgr = (PreloadResMgr*)GetResourceManager_Res();
+    PreloadQuery* query = GetPreloadQuery();
+    PreloadKey key;
+    key.mType = 0x00b1b104;
 
-    void* set[4] = { set, 0, set, 0 };
-    ((void (__thiscall*)(IResMgr*, void*))VFN(mgr, 0x5c))(mgr, set);
+    PreloadRecList set(GetPreloadAllocator());
+    mgr->Enumerate(&set, 0);
 
     PreloadScratch scratch;
-    scratch.mpBegin = scratch.mBuf;
-    scratch.mpEnd = scratch.mBuf;
-    scratch.mpCapacity = scratch.mBuf + 4096;
-    scratch.mpInline = scratch.mBuf;
 
-    for (void** node = (void**)set[0]; node != set; node = (void**)*node) {
-        void* rec = node[2];
-        if (rec && ((char (__thiscall*)(void*, int))VFN(rec, 0x0c))(rec, 0x226a1de))
-            continue;
+    for (PreloadNode* node = set.mNext; node != (PreloadNode*)&set; node = node->mNext) {
+        PreloadRecord* rec = node->mRecord;
+        if (rec) {
+            void* hit = ((PreloadSecondary*)rec)->IsExcluded(0x226a1de);
+            if (hit != 0)
+                continue;
+        }
 
-        Key* sub[3] = { 0, 0, 0 };
-        ((void (__thiscall*)(void*, Key**, void*))VFN(rec, 0x0c))(rec, sub, &mPropertyLists);
-        int count = (int)(sub[1] - sub[0]);
+        PreloadKeyVec sub;
+        rec->GetKeys(&sub, &key);
+        int count = (int)(sub.mpEnd - sub.mpBegin);
 
         for (int i = 0; i < count; ++i) {
-            Key k = sub[0][i];
-            cPropertyList* list = 0;
-            if (!((char (__thiscall*)(void*, Key*, int, int))VFN(rec, 0x18))(rec, &k, 0, 0)) {
-                if (((char (__thiscall*)(void*, Key*, int, int))VFN(rec, 0x1c))(rec, &k, 0, 0)) {
-                    list = new ("App/PropertyList/Preload", 0, 0, 0, 0) cPropertyList("Preloaded");
-                    if (list)
-                        list->AddRef();
-                    list->mKey = k;
-                    if (list->Read(0)) {
-                        VariantHold((int*)list);
-                        cPropertyList** slot = (cPropertyList**)((HashMapKey8*)&mPropertyLists)->operator[](&key);
-                        cPropertyList* old = *slot;
-                        if (list != old) {
-                            list->AddRef();
-                            *slot = list;
-                            if (old)
-                                old->Release();
-                        }
-                        if (list->HasProperty(0x00b2cccb)) {
-                            if (scratch.mpEnd < scratch.mpCapacity)
-                                *scratch.mpEnd++ = list;
+            PreloadKeyCopy k(sub.mpBegin[i]);
+            if (query->Contains(&k, 0))
+                continue;
+            AutoRef<IRefObj> unusedRef;
+            AutoRef<PreloadRes> res;
+            AutoRef<cPropertyList> list;
+            if (rec->GetResource(&k, &res, 1, 3, 1, 0)) {
+                list = new ("App/PropertyList/Preload", 0, 0, 0, 0) cPropertyList("Preloaded");
+                list.p->mKey = k;
+                unsigned __int64 key64 = ((unsigned __int64)(unsigned)k.mGroup << 32) | (unsigned)k.mInstance;
+                cPropertyList* __restrict pl = list.p;
+                void** lvt = *(void***)pl;
+                EA::IO::IStream* stream = res.p->GetStream();
+                if (((bool(__thiscall*)(cPropertyList*, EA::IO::IStream*))lvt[0x3c / 4])(list.p, stream)) {
+                    VariantHold((int*)list.p);
+                    AutoRef<cPropertyList>& slot = *(AutoRef<cPropertyList>*)((HashMapKey8*)&mPropertyLists)->operator[](&key64);
+                    slot = list.p;
+                    if (list.p->HasProperty(0x00b2cccb)) {
+                        cPropertyList* pl = list.p;
+                        if (scratch.mpEnd < scratch.mpCapacity) {
+                            cPropertyList** p = scratch.mpEnd++;
+                            if (p)
+                                *p = pl;
+                        } else {
+                            scratch.DoInsertValue(scratch.mpEnd, &pl);
                         }
                     }
                 }
-                if (list)
-                    list->Release();
+                res.p->Close();
             }
         }
-        if (sub[0] && ((int*)sub[0])[-1] != 0)
-            OperatorDelete_00f47380(sub[0]);
     }
 
-    int ncollected = (int)(scratch.mpEnd - scratch.mpBegin);
-    for (int i = 0; i < ncollected; ++i) {
+    for (int i = 0, ncollected = (int)(scratch.mpEnd - scratch.mpBegin); i < ncollected; ++i) {
         cPropertyList* list = scratch.mpBegin[i];
-        const Variant* subItem = &list->GetProperty(0x00b2cccb);
+        const Variant* sub = &list->GetProperty(0x00b2cccb);
         const Key* keyPtr;
-        if (subItem->mTypeId == 0x20 || subItem->mTypeId == 0x10) {
-            keyPtr = (subItem->mFlags & 0x30) ? (const Key*)subItem->mPointer.mpData : (subItem->mTypeId ? (const Key*)subItem : 0);
+        if (sub->mTypeId == 0x20 || sub->mTypeId == 0x10) {
+            const Key* k2;
+            if (sub->mFlags & 0x30)
+                k2 = (const Key*)sub->mPointer.mpData;
+            else
+                k2 = sub->mTypeId ? (const Key*)sub : 0;
+            keyPtr = k2;
         } else {
-            keyPtr = subItem->GetKey();
+            keyPtr = GetDefaultKey();
         }
+        Key ref = *keyPtr;
+        if (ref.mGroup == 0)
+            ref.mGroup = list->mKey.mGroup;
 
-        PreloadKey ref = { (void*)keyPtr->mInstance, (int)keyPtr->mType, (int)keyPtr->mGroup, 0, 0 };
-        if (ref.mType == 0)
-            ref.mType = (int)list->mKey.mGroup;
-
-        void* found = 0;
-        ((HMap*)&mPropertyLists)->Find2(&found, &ref);
-        if (!found) {
-            cPropertyList* parent = 0;
-            if (((char (__thiscall*)(cPropertyList*, void*, int, cPropertyList**))VFN(list, 0x2c))(list, ref.mVtbl, ref.mInstance, &parent))
-                list->SetParent(0);
+        unsigned __int64 key64 = ((unsigned __int64)(unsigned)ref.mGroup << 32) | (unsigned)ref.mInstance;
+        IdNameIter found;
+        HMap* map = (HMap*)&mPropertyLists;
+        map->Find2(&found, &key64);
+        void** endBucket = map->mpBuckets + map->mnBucketCount;
+        IdNameNode* endNode = (IdNameNode*)*endBucket;
+        if (found.node != endNode) {
+            cPropertyList* p = ((cPropertyList**)found.node)[2];
+            list->SetParent(p);
         } else {
-            list->SetParent(((cPropertyList**)found)[2]);
+            AutoRef<cPropertyList> parent;
+            if (((bool (__thiscall*)(void*, unsigned, unsigned, cPropertyList**))VFN(this, 0x2c))(this, ref.mInstance, ref.mGroup, &parent.p))
+                list->SetParent(parent.p);
         }
-    }
-
-    if (scratch.mpBegin && scratch.mpBegin != scratch.mBuf)
-        OperatorDelete_00f47380(scratch.mpBegin);
-
-    for (void** node = (void**)set[0]; node != set; ) {
-        void** next = (void**)*node;
-        ((void (__thiscall*)(void*))VFN(node, 0x0c))(node);
-        set[0] = next;
-        node = next;
     }
 }
 
@@ -2102,6 +2260,8 @@ String8Local* MapIDToName::operator[](const uint32_t& key)
     return ret;
 }
 
+struct String8Raw { char* a; char* b; char* c; uint32_t d; };
+
 // @ 0x006a8610
 void GetVariantValueDescription(Property* prop, String8Local* out)
 {
@@ -2112,7 +2272,10 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
 
     switch (type) {
     case 0x00: out->assign("unknown"); return;
-    case 0x01: out->assign(*prop->GetValueBool() ? "true" : "false"); return;
+    case 0x01:
+        if (*prop->GetValueBool()) out->assign("true");
+        else out->assign("false");
+        return;
     case 0x02: out->sprintf("%c", (int)*prop->GetValueChar()); return;
     case 0x03: out->sprintf("%lc", (unsigned int)(uint16_t)*prop->GetValueWChar()); return;
     case 0x05: out->sprintf("%d", (int)*prop->GetValueInt8()); return;
@@ -2128,7 +2291,7 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
     case 0x0f:
     case 0x10:
     case 0x11: out->assign("void"); return;
-    case 0x12: out->sprintf("\"%s\"", prop->GetValueString8()->c_str()); return;
+    case 0x12: out->sprintf("\"%s\"", *(const String8Raw*)prop->GetValueString8()); return;
     case 0x13: out->sprintf("\"%s\"", EA::ConvertToString8(*prop->GetValueString16()).c_str()); return;
     case 0x20: {
         const Key* key = prop->GetValueKey();
@@ -2154,27 +2317,37 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
     }
     case 0x30: {
         const cSPVector2* v = prop->GetValueVector2();
-        out->sprintf("(%g, %g)", (double)v->x, (double)v->y);
+        double x = v->x, y = v->y;
+        _ReadWriteBarrier();
+        out->sprintf("(%g, %g)", x, y);
         return;
     }
     case 0x31: {
         const cSPVector3* v = prop->GetValueVector3();
-        out->sprintf("(%g, %g, %g)", (double)v->x, (double)v->y, (double)v->z);
-        return;
-    }
-    case 0x32: {
-        const cSPVector3* v = prop->GetValueColorRGB();
-        out->sprintf("(%g, %g, %g)", (double)v->x, (double)v->y, (double)v->z);
+        double x = v->x, y = v->y, z = v->z;
+        __assume(x == x && y == y && z == z);
+        out->sprintf("(%g, %g, %g)", x, y, z);
         return;
     }
     case 0x33: {
         const cSPVector4* v = prop->GetValueVector4();
-        out->sprintf("(%g, %g, %g, %g)", (double)v->x, (double)v->y, (double)v->z, (double)v->w);
+        double x = v->x, y = v->y, z = v->z, w = v->w;
+        __assume(x == x && y == y && z == z && w == w);
+        out->sprintf("(%g, %g, %g, %g)", x, y, z, w);
+        return;
+    }
+    case 0x32: {
+        const cSPVector3* v = prop->GetValueColorRGB();
+        double x = v->x, y = v->y, z = v->z;
+        __assume(x == x && y == y && z == z);
+        out->sprintf("(%g, %g, %g)", x, y, z);
         return;
     }
     case 0x34: {
         const cSPVector4* v = prop->GetValueColorRGBA();
-        out->sprintf("(%g, %g, %g, %g)", (double)v->x, (double)v->y, (double)v->z, (double)v->w);
+        double x = v->x, y = v->y, z = v->z, w = v->w;
+        __assume(x == x && y == y && z == z && w == w);
+        out->sprintf("(%g, %g, %g, %g)", x, y, z, w);
         return;
     }
     case 0x38: {
@@ -2198,7 +2371,9 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
         const bool* values = (const bool*)prop->GetValue();
         for (int i = 0; i < count; i++)
             EA::ArgScript::SprintfAppend((eastl::string8*)out, "\n   %s ", values[i] ? "true" : "false");
-        break;
+        const char* endStr = "\nend";
+        out->append(endStr, endStr + 4);
+        return;
     }
     case kArray | 0x09: {
         int count = prop->GetItemCount();
@@ -2233,21 +2408,8 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
         const String16Local* values = (const String16Local*)prop->GetValueInl();
         for (int i = 0; i < count; i++)
             EA::ArgScript::SprintfAppend((eastl::string8*)out, "\n   %ls", values[i].c_str());
-        break;
-    }
-    case kArray | 0x20: {
-        IResourceManager* rm = GetResourceManager();
-        int count = prop->GetItemCount();
-        const Key* keys = (const Key*)prop->GetValue();
-        String16Local name;
-        for (int i = 0; i < count; i++) {
-            rm->GetFileName(keys[i], &name);
-            GetKeyDisplayName(keys[i], &name, 0);
-            out->append("\n   ");
-            out->append(EA::ConvertToString8(name));
-            out->push_back(' ');
-        }
-        out->append("\nend");
+        const char* endStr = "\nend";
+        out->append(endStr, endStr + 4);
         return;
     }
     case kArray | 0x22: {
@@ -2257,6 +2419,21 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
         for (int i = 0; i < count; i++) {
             SP::LoadFromKey(((Property*)&texts[i])->GetValueText(), &text);
             EA::ArgScript::SprintfAppend((eastl::string8*)out, "\n   %ls", text.GetText());
+        }
+        out->append("\nend");
+        return;
+    }
+    case kArray | 0x20: {
+        IResourceManager* rm = GetResourceManager();
+        int count = prop->GetItemCount();
+        const Key* keys = (const Key*)prop->GetValue();
+        String16InlDtor name;
+        for (int i = 0; i < count; i++) {
+            rm->GetFileName(keys[i], (String16Local*)&name);
+            GetKeyDisplayName(keys[i], (String16Local*)&name, 0);
+            out->append("\n   ");
+            out->append(EA::ConvertToString8Inl(name));
+            out->push_back(' ');
         }
         out->append("\nend");
         return;
@@ -2276,14 +2453,6 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
                                          (double)values[i].x, (double)values[i].y, (double)values[i].z);
         break;
     }
-    case kArray | 0x32: {
-        int count = prop->GetItemCount();
-        const cSPVector3* values = (const cSPVector3*)prop->GetValue();
-        for (int i = 0; i < count; i++)
-            EA::ArgScript::SprintfAppend((eastl::string8*)out, "\n   (%g, %g, %g) ",
-                                         (double)values[i].x, (double)values[i].y, (double)values[i].z);
-        break;
-    }
     case kArray | 0x33: {
         int count = prop->GetItemCount();
         const cSPVector4* values = (const cSPVector4*)prop->GetValue();
@@ -2291,6 +2460,14 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
             EA::ArgScript::SprintfAppend((eastl::string8*)out, "\n   (%g, %g, %g, %g) ",
                                          (double)values[i].x, (double)values[i].y,
                                          (double)values[i].z, (double)values[i].w);
+        break;
+    }
+    case kArray | 0x32: {
+        int count = prop->GetItemCount();
+        const cSPVector3* values = (const cSPVector3*)prop->GetValue();
+        for (int i = 0; i < count; i++)
+            EA::ArgScript::SprintfAppend((eastl::string8*)out, "\n   (%g, %g, %g) ",
+                                         (double)values[i].x, (double)values[i].y, (double)values[i].z);
         break;
     }
     case kArray | 0x34: {
@@ -2694,30 +2871,33 @@ void cPropertyManagerRetail::RegisterPropertyGroupName(const char* name, unsigne
     }
 }
 
-// @ 0x006aa4c0
-void InsertPropertyEntry(cPropertyManager* self, uint32_t key, VariantLocal* value)
-{
-    VariantLocal v;
-    v.d0 = 0; v.d1 = 0; v.d2 = 0; v.d3 = 0;
-    v.mTypeId = 0;
-    v.mFlags = 0;
-    v = *value;
-    v.mFlags = (uint16_t)(v.mFlags | 2);
+// Pair as built by the inlined rbtree insert: key, then an EA::Variant copy; its destructor is inline.
+struct PairUV_V {
+    uint32_t key;
+    EA::Variant val;
+    __forceinline PairUV_V(uint32_t k, const EA::Variant& x) : key(k), val(x) {}
+    __forceinline ~PairUV_V() {}
+};
 
-    if (self->mParsingAndTree[0] == 0) {
-        ((PropList*)&self->mBasePropertyList)->SetProperty(key, &v);
-    } else {
-        VMap* tree = (VMap*)(self->mParsingAndTree + 4);
-        VIter it = tree->find(key);
-        if (it.mpNode == tree->endNode()) {
-            PairUV p;
-            p.key = key;
-            p.val = v;
-            tree->DoInsertValue(p, key & 0xffffff00u);
+// @ 0x006aa4c0
+void cPropertyManagerRetail::InsertPropertyEntry(uint32_t key, VariantLocal* value)
+{
+    EA::Variant v(*(const EA::Variant*)value);
+    v.mFlags |= EA::Variant::kfInvariant;
+
+    if (mParsing) {
+        VIter it = mPropertyMap.find(key);
+        VMapNode* end = mPropertyMap.endNode();
+        if (it.mpNode != end) {
+            it.mpNode->mValue = *(VariantLocal*)&v;
         } else {
-            it.mpNode->mValue = v;
+            PairUV_V p(key, v);
+            *(uint8_t*)&key = 0;
+            mPropertyMap.DoInsertValue(*(PairUV*)&p, key);
         }
+        return;
     }
+    ((PropList*)&mBasePropertyList)->SetProperty(key, (VariantLocal*)&v);
 }
 
 // @ 0x006aa5e0

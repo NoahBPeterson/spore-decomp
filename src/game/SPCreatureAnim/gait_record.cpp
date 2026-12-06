@@ -311,7 +311,7 @@ void* FillFeet(GaitFoot* first, GaitFoot* last, const GaitFoot* value);        /
 void* FillNFeet(GaitFoot* first, uint32 n, const GaitFoot* value);             // 0x006e5760
 void* FillNFeetB(GaitFoot* first, uint32 n, const GaitFoot* value);            // 0x00cca0e0
 
-void __stdcall DestroyGaitPathRange(GaitPath* begin, GaitPath* end);           // 0x009de770
+__declspec(noinline) void __stdcall DestroyGaitPathRange(GaitPath* begin, GaitPath* end);           // 0x009de770
 GaitPath* __cdecl DestroyGaitPathRangeAdvance(GaitPath* src, GaitPath* end, GaitPath* dst);  // 0x009de7d0
 __declspec(noinline) GaitPath* CopyGaitPaths(GaitPath* first, GaitPath* last, GaitPath* result);    // 0x009e0cd0
 GaitPath* CopyBackGaitPaths(GaitPath* first, GaitPath* last, GaitPath* result);  // 0x009e0d30
@@ -335,6 +335,20 @@ struct GaitPathSlot {
   bool d;
   short e;
   int reserved;
+  GaitPathSlot() : a(0.0f), b(0.0f), c(false), d(false), e(0) {}
+  __forceinline void Reset() { a = 0.0f; b = 0.0f; c = false; d = false; e = 0; }
+  __forceinline void zero() { a = 0.0f; b = 0.0f; c = false; d = false; e = 0; }
+  __forceinline void zero_tail() { b = 0.0f; c = false; d = false; e = 0; }
+  __forceinline void zero_bcd() { b = 0.0f; c = false; d = false; }
+};
+
+struct GaitPathSlotPlain {
+  float a;
+  float b;
+  bool c;
+  bool d;
+  short e;
+  int reserved;
   __forceinline void zero() { a = 0.0f; b = 0.0f; c = false; d = false; e = 0; }
   __forceinline void zero_tail() { b = 0.0f; c = false; d = false; e = 0; }
   __forceinline void zero_bcd() { b = 0.0f; c = false; d = false; }
@@ -343,16 +357,24 @@ struct GaitPathSlot {
 struct GaitKeyIdBase {
   int id;
   GaitKeyIdBase() : id(0) {}
+  GaitKeyIdBase(int i) : id(i) {}
+};
+
+struct GaitPosVal {
+  float x;
+  float y;
+  float z;
+  __forceinline GaitPosVal() : x(0.0f), y(0.0f), z(0.0f) {}
+  __forceinline GaitPosVal(float px, float py, float pz) : x(px), y(py), z(pz) {}
+  __forceinline GaitPosVal(const GaitPosVal& o) : x(o.x), y(o.y), z(o.z) {}
 };
 
 // Position path key (0x44, vtable 0x01447cc0)
 struct GaitPosKey : GaitKeyIdBase {
   virtual void f0();
-  float x;
-  float y;
-  float z;
+  GaitPosVal pos;
   GaitPathSlot s[3];
-  __forceinline GaitPosKey() : x(0.0f), y(0.0f), z(0.0f) {
+  __forceinline GaitPosKey() : pos() {
     s[0].a = 0.0f;
     s[0].e = 0;
     s[1].a = 0.0f;
@@ -361,23 +383,46 @@ struct GaitPosKey : GaitKeyIdBase {
     _ReadWriteBarrier();
     s[2].zero();
   }
-  GaitPosKey(int i, float px, float py, float pz) : x(px), y(py), z(pz) {
-    for (int k = 0; k < 3; ++k) s[k].zero();
-    id = i;
+  __forceinline GaitPosKey(int i, float px, float py, float pz) : GaitKeyIdBase(i), pos(px, py, pz) {
+    for (int k = 0; k < 3; k++) s[k].Reset();
   }
-  GaitPosKey(const GaitPosKey& o);  // 0x009dbe30
   GaitPosKey& operator=(const GaitPosKey& o);  // 0x009dbfd0
+};
+
+struct GaitPosKeyGcmdd : GaitKeyIdBase {
+  virtual void f0();
+  float x;
+  float y;
+  float z;
+  GaitPathSlotPlain s[3];
+  __forceinline GaitPosKeyGcmdd() : x(0.0f), y(0.0f), z(0.0f) {
+    s[0].a = 0.0f;
+    s[0].e = 0;
+    s[1].a = 0.0f;
+    s[0].zero_bcd();
+    s[1].zero_tail();
+    _ReadWriteBarrier();
+    s[2].zero();
+  }
+  __forceinline operator const GaitPosKey&() const { return *(const GaitPosKey*)this; }
+};
+
+struct GaitRotVal {
+  float a;
+  float b;
+  float c;
+  float d;
+  __forceinline GaitRotVal() : a(1e-6f), b(1e-6f), c(1e-6f), d(0.999999f) {}
+  __forceinline GaitRotVal(float pa, float pb, float pc, float pd) : a(pa), b(pb), c(pc), d(pd) {}
+  __forceinline GaitRotVal(const GaitRotVal& o) : a(o.a), b(o.b), c(o.c), d(o.d) {}
 };
 
 // Rotation path key (0x58, vtable 0x01447cc4)
 struct GaitRotKey : GaitKeyIdBase {
   virtual void f0();
-  float a;
-  float b;
-  float c;
-  float d;
+  GaitRotVal rot;
   GaitPathSlot s[4];
-  __forceinline GaitRotKey() : a(1e-6f), b(1e-6f), c(1e-6f), d(0.999999f) {
+  __forceinline GaitRotKey() : rot() {
     s[0].a = 0.0f;
     s[1].a = 0.0f;
     s[0].zero_tail();
@@ -386,16 +431,48 @@ struct GaitRotKey : GaitKeyIdBase {
     s[2].zero();
     s[3].zero();
   }
-  GaitRotKey(int i, float pa, float pb, float pc, float pd) : a(pa), b(pb), c(pc), d(pd) {
-    for (int k = 0; k < 4; ++k) s[k].zero();
-    id = i;
+  __forceinline GaitRotKey(int i, float pa, float pb, float pc, float pd) : GaitKeyIdBase(i), rot(pa, pb, pc, pd) {
+    for (int k = 0; k < 4; k++) s[k].Reset();
   }
-  GaitRotKey(const GaitRotKey& o);  // 0x009dbe80
   GaitRotKey& operator=(const GaitRotKey& o);  // 0x009dc050
 };
 
-// Bend path key data (0x14)
-struct GaitBndData {
+struct GaitRotKeyGcmdd : GaitKeyIdBase {
+  virtual void f0();
+  float a;
+  float b;
+  float c;
+  float d;
+  GaitPathSlotPlain s[4];
+  __forceinline GaitRotKeyGcmdd() : a(1e-6f), b(1e-6f), c(1e-6f), d(0.999999f) {
+    s[0].a = 0.0f;
+    s[1].a = 0.0f;
+    s[0].zero_tail();
+    s[1].zero_tail();
+    _ReadWriteBarrier();
+    s[2].zero();
+    s[3].zero();
+  }
+  __forceinline operator const GaitRotKey&() const { return *(const GaitRotKey*)this; }
+};
+
+// Bend path key value
+struct GaitBndVal {
+  float x;
+  GaitBndVal() {}
+  GaitBndVal(float v) : x(v) {}
+};
+
+// Bend path key (0x1c, vtable 0x01447cc8)
+struct GaitBndKey : GaitKeyIdBase {
+  virtual void f0();
+  GaitBndVal x;
+  GaitPathSlot s;
+  __forceinline GaitBndKey() : x(0) { s.zero(); x.x = 0.5f; }
+  __forceinline GaitBndKey(int i, float px) : GaitKeyIdBase(i), x(px), s() {}
+};
+
+struct GaitBndDataGcmdd {
   float x;
   float y;
   float z;
@@ -403,18 +480,14 @@ struct GaitBndData {
   bool c1;
   short c2;
   int reserved;
-  GaitBndData() : x(0.0f), y(0.0f), z(0.0f), c0(false), c1(false), c2(0) {}
-  GaitBndData(int) {}
-  GaitBndData(float xv) : x(xv), y(0.0f), z(0.0f), c0(false), c1(false), c2(0) {}
+  GaitBndDataGcmdd(int) {}
 };
 
-// Bend path key (0x1c, vtable 0x01447cc8)
-struct GaitBndKey : GaitKeyIdBase {
+struct GaitBndKeyGcmdd : GaitKeyIdBase {
   virtual void f0();
-  GaitBndData d;
-  __forceinline GaitBndKey() : d(0) { d.y = 0.0f; d.z = 0.0f; d.c0 = false; d.c1 = false; d.c2 = 0; d.x = 0.5f; }
-  GaitBndKey(int i, float px) : d(px) { id = i; }
-  GaitBndKey(const GaitBndKey& o);  // 0x009dbed0
+  GaitBndDataGcmdd d;
+  __forceinline GaitBndKeyGcmdd() : d(0) { d.y = 0.0f; d.z = 0.0f; d.c0 = false; d.c1 = false; d.c2 = 0; d.x = 0.5f; }
+  __forceinline operator const GaitBndKey&() const { return *(const GaitBndKey*)this; }
 };
 
 // Plain record layouts used by raw vtable-writing copy routines (0x009dbe30..0x009dc3c0)
@@ -507,8 +580,8 @@ struct GaitVec {
   int size() const { return (int)(mpEnd - mpBegin); }
   unsigned int capacity() const { return (unsigned int)(mpCapacity - mpBegin); }
 
-  GaitVec& operator=(const GaitVec& o);
-  void reserve(int n);
+  __declspec(noalias) GaitVec& operator=(const GaitVec& o);
+  __declspec(noalias) void reserve(int n);
   void clear();
   void clearFast() {
     T* f = mpBegin;
@@ -521,7 +594,7 @@ struct GaitVec {
     vcopy(l, mpEnd, f);
     mpEnd -= (l - f);
   }
-  void realloc_insert(T* pos, const T& v);
+  __declspec(noalias) void realloc_insert(T* pos, const T& v);
   T* insert(T* pos, const T& v);
   __declspec(noinline) T* erase(T* first, T* last);
   void resize(uint32 n, const T& value);
@@ -625,7 +698,7 @@ void __stdcall SampleFootAt(GaitFoot* out, uint32 index, const GaitKeyData* a, f
 struct GaitKeyEntry {
   float key;
   GaitKeyData in;
-  GaitKeyEntry() : key(0.0f) {}
+  GaitKeyEntry() {}
   GaitKeyEntry(const GaitKeyEntry& o);  // 0x009e4120
   GaitKeyEntry& operator=(const GaitKeyEntry& o) {
     key = o.key;
@@ -821,9 +894,9 @@ struct GaitFootInit : GaitFoot {
 namespace Anim {
 
 // Retail cGaitCommandState (0x1c8, vtable 0x01447cc8)
-struct __declspec(novtable) gcmdd : GaitBndKey {
-  GaitRotKey b;                     // +0x1c
-  GaitPosKey a;                     // +0x74
+struct __declspec(novtable) gcmdd : GaitBndKeyGcmdd {
+  GaitRotKeyGcmdd b;                // +0x1c
+  GaitPosKeyGcmdd a;                // +0x74
   GaitParsePathState path;          // +0xb8
   GaitPath gait;                    // +0xd0
   GaitFootInit item;                // +0x110
@@ -2114,28 +2187,39 @@ void __stdcall BuildGaits(GaitStaticTable* t)
         int n = en->items.size();
         en->gaits.reserve(n);
         for (int j = 0; j < n; j++) {
-            float s84 = sqrt(0.84f);
-            float s91 = sqrt(0.91f);
+            struct GaitQuat {
+                float x, y, z, w;
+            };
+            GaitQuat q1 = { 0.4f, 1e-6f, 1e-6f, sqrt(0.84f) };
+            GaitQuat q2 = { -0.3f, 1e-6f, 1e-6f, sqrt(0.91f) };
             GaitPath g;
             g.a.clearFast();
             g.a.push_back(GaitPosKey(0, 0.0f, 1.0f, 0.0f));
             g.a.push_back(GaitPosKey(0x19, 0.0f, 0.0f, 1.0f));
             g.a.push_back(GaitPosKey(0x32, 0.0f, -1.0f, 0.0f));
             {
-                GaitPosKey* last = g.a.mpEnd - 1;
+                GaitPathSlot* __restrict sl = g.a.mpBegin[g.a.size() - 1].s;
                 for (int k = 0; k < 3; k++) {
-                    last->s[k].c = true;
-                    last->s[k].d = true;
-                    last->s[k].e = 1;
+                    sl[k].d = true;
+                    sl[k].c = true;
+                    sl[k].e = 1;
                 }
             }
             g.a.push_back(GaitPosKey(100, 0.0f, 1.0f, 0.0f));
             g.b.clearFast();
             g.b.push_back(GaitRotKey(0, 1e-6f, 1e-6f, 1e-6f, 0.999999f));
-            g.b.push_back(GaitRotKey(0xc, 0.4f, 1e-6f, 1e-6f, s84));
+            g.b.push_back(GaitRotKey(0xc, q1.x, q1.y, q1.z, q1.w));
             g.b.push_back(GaitRotKey(0x19, 1e-6f, 1e-6f, 1e-6f, 0.999999f));
-            g.b.push_back(GaitRotKey(0x26, -0.3f, 1e-6f, 1e-6f, s91));
+            g.b.push_back(GaitRotKey(0x26, q2.x, q2.y, q2.z, q2.w));
             g.b.push_back(GaitRotKey(0x32, 1e-6f, 1e-6f, 1e-6f, 0.999999f));
+            {
+                GaitPathSlot* __restrict sl = g.b.mpBegin[g.b.size() - 1].s;
+                for (int k = 0; k < 4; k++) {
+                    sl[k].d = true;
+                    sl[k].c = true;
+                    sl[k].e = 1;
+                }
+            }
             g.b.push_back(GaitRotKey(100, 1e-6f, 1e-6f, 1e-6f, 0.999999f));
             g.c.clearViaCopy();
             g.c.push_back(GaitBndKey(0, 0.5f));
@@ -2144,10 +2228,10 @@ void __stdcall BuildGaits(GaitStaticTable* t)
             g.c.push_back(GaitBndKey(0x2d, 0.75f));
             g.c.push_back(GaitBndKey(0x32, 0.5f));
             {
-                GaitBndKey* last = g.c.mpEnd - 1;
-                last->d.c0 = true;
-                last->d.c1 = true;
-                last->d.c2 = 1;
+                GaitPathSlot* __restrict sl = &g.c.mpBegin[g.c.size() - 1].s;
+                sl->d = true;
+                sl->c = true;
+                sl->e = 1;
             }
             g.c.push_back(GaitBndKey(100, 0.5f));
             en->gaits.push_back(g);
@@ -2162,7 +2246,7 @@ void __stdcall BuildGaits(GaitStaticTable* t)
 
 // @ 0x009e3580
 Anim::gcmdd::gcmdd()
-    : GaitBndKey(), b(), a(), path(), gait(), item(),
+    : GaitBndKeyGcmdd(), b(), a(), path(), gait(), item(),
       inner(), f1bc(0.8f), f1c0(true), f1c4(0.0f)
 {
 }
@@ -2739,6 +2823,62 @@ bool nSPCreatureAnim::gait_record_static_data::ReadFromText(char* a1, int a2)
     return false;
 }
 
+struct GaitPathVec5070 {
+    GaitPath* mpBegin;
+    GaitPath* mpEnd;
+    GaitPath* mpCapacity;
+    int mAlloc[2];
+    __declspec(noinline) void DestroyRange(GaitPath* begin, GaitPath* end);
+    ~GaitPathVec5070() {
+        DestroyRange(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    __declspec(noalias) void reserve(int n);                                        // 0x009e1850
+    __declspec(noalias) void realloc_insert(GaitPath* pos, const GaitPath& value);  // 0x009e1cd0
+    void push_back(const GaitPath& v) {
+        if (mpEnd < mpCapacity) {
+            GaitPath* p = mpEnd++;
+            if (p) ::new ((void*)p) GaitPath(v);
+        } else {
+            realloc_insert(mpEnd, v);
+        }
+    }
+};
+
+__declspec(noinline) void GaitPathVec5070::DestroyRange(GaitPath* begin, GaitPath* end)
+{
+    while (begin < end) {
+        GaitBndKey* a = begin->c.mpBegin;
+        if (a != 0 && ((int*)a)[-1] != 0) operator delete[](a);
+        GaitRotKey* b = begin->b.mpBegin;
+        if (b != 0 && ((int*)b)[-1] != 0) operator delete[](b);
+        GaitPosKey* c = begin->a.mpBegin;
+        if (c != 0 && ((int*)c)[-1] != 0) operator delete[](c);
+        ++begin;
+    }
+}
+
+struct GaitKeyData5070 {
+    int f0;
+    float f4;
+    int f8;
+    GaitVec<GaitFoot> items;
+    GaitPathVec5070 gaits;
+    float p[26];
+    bool flag;
+    __declspec(noalias) GaitKeyData5070();                  // 0x009e1df0
+    __forceinline void Assign(const GaitKeyData5070* src) { ((GaitKeyData*)this)->Assign((const GaitKeyData*)src); }
+    __forceinline void AssignItems(const GaitKeyData5070* o) { ((GaitKeyData*)this)->AssignItems((const GaitKeyData*)o); }
+    __forceinline void AssignGaits(const GaitKeyData5070* o) { ((GaitKeyData*)this)->AssignGaits((const GaitKeyData*)o); }
+};
+
+struct GaitKeyEntry5070 {
+    float key;
+    GaitKeyData5070 in;
+    __forceinline GaitKeyEntry5070() {}
+};
+
 // @ 0x009e5070
 void GaitStaticTable::Load(const BinaryGaitHeader* s)
 {
@@ -2747,14 +2887,38 @@ void GaitStaticTable::Load(const BinaryGaitHeader* s)
     const BinaryGaitRecord* r = (const BinaryGaitRecord*)(stepPairs + s->stepLengthCount);
     for (unsigned i = 0; i < s->gaitKeyCount; i++) {
         float key = r->key;
-        GaitKeyData in;
+        GaitKeyData5070 in;
         in.f4 = r->stepHeight;
-        for (int idx = 0; idx < 26; ++idx)
-            in.p[idx] = r->p[idx];
         in.f8 = r->taxon;
+        in.p[0] = r->p[0];
+        in.p[1] = r->p[1];
+        in.p[2] = r->p[2];
+        in.p[3] = r->p[3];
+        in.p[4] = r->p[4];
+        in.p[5] = r->p[5];
+        in.p[6] = r->p[6];
+        in.p[7] = r->p[7];
+        in.p[8] = r->p[8];
+        in.p[9] = r->p[9];
+        in.p[10] = r->p[10];
+        in.p[11] = r->p[11];
+        in.p[12] = r->p[12];
+        in.p[13] = r->p[13];
+        in.p[14] = r->p[14];
+        in.p[15] = r->p[15];
+        in.p[16] = r->p[16];
+        in.p[17] = r->p[17];
+        in.p[18] = r->p[18];
+        in.p[19] = r->p[19];
+        in.p[20] = r->p[20];
+        in.p[21] = r->p[21];
+        in.p[22] = r->p[22];
+        in.p[23] = r->p[23];
+        in.p[24] = r->p[24];
+        in.p[25] = r->p[25];
         in.flag = true;
-        in.items.reserve(r->nItems);
         const BinaryFootPair* ri = r->items;
+        in.items.reserve(r->nItems);
         for (unsigned k = 0; k < r->nItems; k++, ri++) {
             GaitFoot it;
             it.trigger = ri->trigger;
@@ -2762,8 +2926,8 @@ void GaitStaticTable::Load(const BinaryGaitHeader* s)
             it.index = 0;
             in.items.push_back(it);
         }
-        in.gaits.reserve(r->nGaits);
         const BinaryPathCounts* gr = (const BinaryPathCounts*)ri;
+        in.gaits.reserve(r->nGaits);
         for (unsigned gi = 0; gi < r->nGaits; gi++) {
             GaitPath g;
             g.a.reserve(gr->nA);
@@ -2781,12 +2945,14 @@ void GaitStaticTable::Load(const BinaryGaitHeader* s)
             in.gaits.push_back(g);
             gr = (const BinaryPathCounts*)pc;
         }
-        GaitKeyEntry e;
-        e.key = key;
-        e.in.Assign(&in);
-        e.in.AssignItems(&in);
-        if (g_useGaitPaths) e.in.AssignGaits(&in);
-        arr.Insert(&e);
+        {
+            GaitKeyEntry5070 e;
+            e.key = key;
+            e.in.Assign(&in);
+            e.in.AssignItems(&in);
+            if (g_useGaitPaths) e.in.AssignGaits(&in);
+            arr.Insert((const GaitKeyEntry*)&e);
+        }
         r = (const BinaryGaitRecord*)gr;
     }
 }

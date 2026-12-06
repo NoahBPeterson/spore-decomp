@@ -1,0 +1,6 @@
+# 0x009d00a0: c2's choices that make cl 15.00 build retail's bytes from gait_dynamics.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?ComputeRootDeltaPos@HostD@@QAEXPAMPAURootMotionInput@@@Z local421 xmm5
+reg ?ComputeRootDeltaPos@HostD@@QAEXPAMPAURootMotionInput@@@Z local420 xmm4
+reg ?ComputeRootDeltaPos@HostD@@QAEXPAMPAURootMotionInput@@@Z local418 xmm4
+order ?ComputeRootDeltaPos@HostD@@QAEXPAMPAURootMotionInput@@@Z 7 11 < 15 < 12 < 13 < 16 < 17 < 18

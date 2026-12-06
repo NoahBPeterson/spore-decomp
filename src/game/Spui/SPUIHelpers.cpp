@@ -694,15 +694,20 @@ static __forceinline void AnchorTo(IWin* parent, IWin* child, int f)
     AnchorWindowToWindow(parent, child, f, 0);
 }
 
-struct RolloverFrameLayoutBase {
+struct RolloverRefCount {
+    virtual int AddRef() { return 0; }
+    int mRefCount;
+    RolloverRefCount() : mRefCount(0) {}
+};
+
+struct RolloverFrameLayoutBase : RolloverRefCount {
     virtual int AddRef();                                           // 0x00804910
     virtual int Release();                                          // 0x00623070
     virtual ~RolloverFrameLayoutBase();                             // 0x008087c0
     virtual void Slot3();                                           // 0x008087a0
-    int mRefCount;                                                  // +0x04
     cSPUILayout mLayout;                                            // +0x08
     int mExtra[8];
-    RolloverFrameLayoutBase() : mRefCount(0) {}
+    RolloverFrameLayoutBase(const cSPUILayout& lay = cSPUILayout()) : mLayout(lay) {}
 };
 
 struct RolloverFrameBoxedLayout : RolloverFrameLayoutBase {
@@ -2784,7 +2789,9 @@ void UpdateRolloverFrameDefaultSize(IWin* w, float a, float b, int c, float d)
 IWin* SPUIHelpers_CreateRolloverFrame(const wchar_t* layoutName, float a, float b, float c, float d,
                                       IWin** outContent, char showAll, int flag, float scale, unsigned id)
 {
-    Ref<RolloverFrameBoxedLayout> layout(new ("UI/RolloverFrameBoxedLayout", 0, 0, 0, 0) RolloverFrameBoxedLayout);
+    RolloverFrameBoxedLayout* rawLayout = new ("UI/RolloverFrameBoxedLayout", 0, 0, 0, 0) RolloverFrameBoxedLayout;
+    _ReadWriteBarrier();
+    Ref<RolloverFrameBoxedLayout> layout(rawLayout);
     if (layout->mLayout.Init(layoutName, 0x40464100, true, id)
         && layout->mLayout.FindWindowByID(0x4aa0748, false)
         && layout->mLayout.FindWindowByID(0x4a61af0, true)
@@ -2803,7 +2810,7 @@ IWin* SPUIHelpers_CreateRolloverFrame(const wchar_t* layoutName, float a, float 
         IWin* slot = frame->FindWindowByID(0x4a9c6b8, 1);
         Ref<IWin> next(slot->GetNextWinProc(0));
         while (next) {
-            Ref<IWin> child(next);
+            Ref<IWin> child(next.p);
             next = slot->GetNextWinProc(child);
             slot->RemoveWinProc(child);
             root->AddWinProc(child);

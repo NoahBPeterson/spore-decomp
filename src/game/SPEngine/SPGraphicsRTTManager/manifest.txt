@@ -18,3 +18,4 @@
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ??0cRTTCheat@@QAE@PAUcRTTManager@@@Z  0076ea60  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?erase@PageVec@@QAEPAUPageInfo@@PAU2@0@Z  0076ed90  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ??_GcRTTCheat@@UAEPAXI@Z  0076ed30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?Insert@BigVec@@QAEXPAUBigRec3c@@0@Z  0076edf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

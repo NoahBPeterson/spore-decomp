@@ -307,12 +307,23 @@ struct IModelWorldOps {
 
 struct RetailMWModel {
     IModelWorldOps* mpWorld;                                                // +0x00
-    uint32_t mFlags;                                                        // +0x04
+    union {
+        uint32_t mFlags;                                                    // +0x04
+        struct {
+            uint32_t mbVisible : 1;
+            uint32_t mFlagsPad1 : 14;
+            uint32_t mbPlaceholder : 1;
+        };
+    };
     uint16_t mTransformFlags;                                               // +0x08
     uint16_t mModCount;                                                     // +0x0a
-    float mTx;                                                              // +0x0c
-    float mTy;                                                              // +0x10
-    float mTz;                                                              // +0x14
+    union {
+        struct {
+            float mTx;                                                      // +0x0c
+            float mTy;                                                      // +0x10
+            float mTz;                                                      // +0x14
+        };
+    };
     float mScale;                                                           // +0x18
     float mRot[9];                                                          // +0x1c..+0x3f
     int mRefCount;                                                          // +0x40
@@ -471,7 +482,7 @@ struct LayeredObject {
     int GetLayerId();                                                       // 0x0080dd50
     void SetWindow(ILayerWindow* win, uint8_t attach);                      // 0x0080dda0
     void RenderEnd();                                                       // 0x0080de20
-    void* CameraLocZoom(float* outVec3, float* outZoom);                    // 0x0080dfe0
+    void CameraLocZoom(float* outVec3, float* outZoom);                     // 0x0080dfe0
     bool RenderBegin(int id);                                               // 0x0080e270
     LayeredObject* ctor();                                                  // 0x0080e850
     bool RemoveModel(RetailMWModel* model);                                 // 0x0080e980
@@ -827,63 +838,65 @@ void cSPUIModelsAndEffectsRenderer::Shutdown()
     static_cast<CustomRenderer*>(this)->ReleaseAll();
 }
 
+struct CameraPodBox {
+    cSPVector3 mMin;
+    cSPVector3 mMax;
+};
+
 // @ 0x0080dfe0
-void* LayeredObject::CameraLocZoom(float* outVec3, float* outZoom)
+void LayeredObject::CameraLocZoom(float* outVec3, float* outZoom)
 {
-    cSPBoundingBox box;
-    box.mMin.x = box.mMin.y = box.mMin.z = 3.402823466e+38F;
-    box.mMax.x = box.mMax.y = box.mMax.z = -3.402823466e+38F;
+    CameraPodBox box;
+    box.mMin = cSPVector3(3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F);
+    box.mMax = cSPVector3(-3.402823466e+38F, -3.402823466e+38F, -3.402823466e+38F);
 
     LayerManager* lm = SP_LayerManager();
     IModelWorldCreator* world = static_cast<IModelWorldCreator*>(static_cast<void*>(lm->mpRenderHost));
-    RetailMWModel** begin = mModels.mpBegin;
-    uint32_t n = mModels.mpEnd - mModels.mpBegin;
-    void* lastObj = lm;
+    uint32_t n = (uint32_t)(mModels.mpEnd - mModels.mpBegin);
+    _ReadWriteBarrier();
 
     for (uint32_t i = 0; i < n; ++i) {
-        RetailMWModel* obj = begin[i];
-        lastObj = obj;
-        uint32_t flags = obj->mFlags;
-        if (((flags >> 0xf) & 1) && (flags & 1)) {
-            float* pf = world->GetModelBounds(obj);
-            obj = begin[i];
-            float tx = obj->mTx, ty = obj->mTy, tz = obj->mTz;
-            float cmnx = tx + pf[0];
-            float cmny = ty + pf[1];
-            float cmnz = tz + pf[2];
-            float cmxx = tx + pf[3];
-            float cmxy = ty + pf[4];
-            float cmxz = tz + pf[5];
-            if (box.mMin.x <= box.mMax.x) {
-                if (cmnx < box.mMin.x) box.mMin.x = cmnx;
-                if (box.mMax.x < cmxx) box.mMax.x = cmxx;
-                if (cmny < box.mMin.y) box.mMin.y = cmny;
-                if (box.mMax.y < cmxy) box.mMax.y = cmxy;
-                if (cmnz < box.mMin.z) box.mMin.z = cmnz;
-                if (box.mMax.z < cmxz) box.mMax.z = cmxz;
+        RetailMWModel* obj = mModels.mpBegin[i];
+        uint32_t f = obj->mFlags;
+        if ((((uint8_t)(f >> 15)) & 1) && (((uint8_t)f) & 1)) {
+            CameraPodBox* pf = reinterpret_cast<CameraPodBox*>(world->GetModelBounds(obj));
+            const cSPVector3& pos = *reinterpret_cast<const cSPVector3*>(&mModels.mpBegin[i]->mTx);
+            cSPVector3 mn(pf->mMin.x, pf->mMin.y, pf->mMin.z);
+            cSPVector3 mx(pf->mMax.x, pf->mMax.y, pf->mMax.z);
+            CameraPodBox b;
+            b.mMin.x = pos.x + mn.x;
+            b.mMin.y = pos.y + mn.y;
+            b.mMin.z = pos.z + mn.z;
+            b.mMax.x = pos.x + mx.x;
+            b.mMax.y = pos.y + mx.y;
+            b.mMax.z = pos.z + mx.z;
+            if (box.mMin.x > box.mMax.x) {
+                box = b;
             } else {
-                box.mMin.x = cmnx; box.mMin.y = cmny; box.mMin.z = cmnz;
-                box.mMax.x = cmxx; box.mMax.y = cmxy; box.mMax.z = cmxz;
+                if (b.mMin.x < box.mMin.x) box.mMin.x = b.mMin.x;
+                if (box.mMax.x < b.mMax.x) box.mMax.x = b.mMax.x;
+                if (b.mMin.y < box.mMin.y) box.mMin.y = b.mMin.y;
+                if (box.mMax.y < b.mMax.y) box.mMax.y = b.mMax.y;
+                if (b.mMin.z < box.mMin.z) box.mMin.z = b.mMin.z;
+                if (box.mMax.z < b.mMax.z) box.mMax.z = b.mMax.z;
             }
         }
     }
 
-    if (box.mMin.x <= box.mMax.x) {
-        BoundingBox_TransformBy(&box, 0, &mModelTransform);
-        outVec3[0] = (box.mMax.x + box.mMin.x) * 0.5f;
-        outVec3[1] = (box.mMax.y + box.mMin.y) * 0.5f;
-        outVec3[2] = (box.mMax.z + box.mMin.z) * 0.5f;
-        double dx = box.mMax.x;
-        dx -= box.mMin.x;
-        double dy = box.mMax.y;
-        dy -= box.mMin.y;
-        double dz = box.mMax.z;
-        dz -= box.mMin.z;
-        double sum = (dx * dx + dz * dz) + dy * dy;
-        *outZoom = sqrt(sum) * 1.8f;
-        return outVec3;
-    }
-    return lastObj;
+    if (box.mMin.x > box.mMax.x) return;
+
+    reinterpret_cast<cSPBoundingBox*>(&box)->Transform(mModelTransform);
+    float dz = 0.0f, dy = 0.0f, dx = 0.0f;
+    dx = box.mMax.x - box.mMin.x;
+    dy = box.mMax.y - box.mMin.y;
+    dz = box.mMax.z - box.mMin.z;
+    cSPVector3 c(
+        box.mMax.x + box.mMin.x,
+        box.mMax.y + box.mMin.y,
+        box.mMax.z + box.mMin.z
+    );
+    *reinterpret_cast<cSPVector3*>(outVec3) = cSPVector3(c.x * 0.5f, c.y * 0.5f, c.z * 0.5f);
+    *outZoom = sqrtf((dx * dx + dz * dz) + dy * dy) * 1.8f;
 }
 
 // @ 0x0080e270

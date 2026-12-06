@@ -157,7 +157,7 @@ struct BigRec : BigRecBase {
     }
 };
 
-struct ImageRef { void GetImageResource(void* res); };  // 0x00576650
+struct ImageRef { void* mRes; void GetImageResource(void* res); };  // 0x00576650
 
 struct PageInfo {
     void* mData;        // +0x00
@@ -205,6 +205,7 @@ struct RecVec {
 };
 
 struct BigRec3c {
+    BigRec3c(BigRec3c* src);           // 0x0076e750
     void CopyFrom(BigRec3c* src);      // 0x0076e750
     void Assign(const BigRec3c* src);  // 0x0076e4b0
     PageRecVec pages;                  // +0x00
@@ -956,34 +957,51 @@ PageInfo* PageVec::erase(PageInfo* first, PageInfo* last)
     return first;
 }
 
+static BigRec3c* DoAllocate(uint32_t n) {
+    if (n) {
+        uint32_t bytes = n * sizeof(BigRec3c);
+        return (BigRec3c*)EASTL_allocator_allocate(bytes, "Graphics", 0, 0, kAllocH, 0xd1);
+    }
+    return 0;
+}
 // @ 0x0076edf0
 void BigVec::Insert(BigRec3c* position, BigRec3c* value)
 {
     if (mEnd != mCap) {
-        if (position <= value && value < mEnd)
-            ++value;
-        if (mEnd)
-            mEnd->CopyFrom(mEnd - 1);
+        BigRec3c* v = value;
+        if (v >= position && v < mEnd)
+            ++v;
+        value = v;
+        new (mEnd) BigRec3c(mEnd - 1);
         CopyBigRecRangeBack(position, mEnd - 1, mEnd);
         position->Assign(value);
-        position->vec = value->vec;
+        position->vec.Assign(value->vec);
         position->f28 = value->f28;
         position->f2c = value->f2c;
         position->f30 = value->f30;
         position->f34 = value->f34;
-        position->ref.GetImageResource(&value->ref);
+        position->ref.GetImageResource(value->ref.mRes);
         ++mEnd;
         return;
     }
     int count = (int)(mEnd - mBegin);
-    int newCap = (count == 0) ? 1 : (count * 2);
-    BigRec3c* pNew = newCap ? (BigRec3c*)EASTL_allocator_allocate(newCap * sizeof(BigRec3c), "Graphics", 0, 0, kAllocH, 0xd1) : 0;
-    BigRec3c* mid = CopyBigRecRange(mBegin, position, pNew);
-    DestroyRecRange(mBegin, position, pNew);
-    if (mid)
-        mid->CopyFrom(value);
-    BigRec3c* newEnd = CopyBigRecRange(position, mEnd, mid + 1);
-    DestroyRecRange(position, mEnd, mid + 1);
+    int newCap;
+    if (count)
+        newCap = count * 2;
+    else
+        newCap = 1;
+    BigRec3c* pNew = DoAllocate(newCap);
+    BigRec3c* first = mBegin;
+    BigRec3c* mid;
+    {
+        BigRec3c* r = CopyBigRecRange(first, position, pNew);
+        DestroyRecRange(first, position, pNew);
+        mid = r;
+    }
+    new (mid) BigRec3c(value);
+    BigRec3c* last = mEnd;
+    BigRec3c* newEnd = CopyBigRecRange(position, last, mid + 1);
+    DestroyRecRange(position, last, mid + 1);
     if (mBegin && *(int*)((char*)mBegin - 4) != 0)
         EASTL_allocator_deallocate(mBegin);
     mEnd = newEnd;

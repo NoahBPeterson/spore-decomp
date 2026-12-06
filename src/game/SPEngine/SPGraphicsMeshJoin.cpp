@@ -329,6 +329,7 @@ struct BufView {
     IRefCount* ref;
 };
 void __cdecl AllocView(BufView* v);  // 0x00720070
+void __cdecl AllocViewE(SP::cEltArrayRef* v);  // 0x00720070
 static inline void ReleaseRef(IRefCount* r) { if (r) r->Release(); }
 static inline uint32_t ViewU32(const BufView& v, int i) {
     return *(uint32_t*)(v.data + (uint32_t)v.stride * i) & gBitMask[v.maskIdx];
@@ -457,13 +458,28 @@ struct PairVec {
     char* mpCapacity;
     int mAlloc[2];
     Vec24 mVerts;
-    char pad1c[0xc];
+    char* mVertsCap;
+    char pad20[8];
     int mCount;
     int mField2C;
     int mField30;
     int mField34;
     int mField38;
     uint8_t mFlag3C;
+    PairVec() {
+        mpBegin = mpEnd = mpCapacity = 0;
+        mVerts.mpBegin = mVerts.mpEnd = 0;
+        mVertsCap = 0;
+        mCount = 0;
+        mField2C = 0;
+        mField34 = 0;
+        mField38 = 0;
+        mFlag3C = 1;
+    }
+    ~PairVec() {
+        if (mVerts.mpBegin && ((int*)mVerts.mpBegin)[-1] != 0) EASTL_allocator_deallocate(mVerts.mpBegin);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin);
+    }
     void Insert(char* pos, uint32_t n, const void* val);                    // 0x00740b00
     void Erase(char* first, char* last);                                    // 0x00d018d0
     void Fill(int a, int count, int type, uint32_t* idx, void* data, int z);// 0x00720290
@@ -487,6 +503,7 @@ int  __cdecl FindViewSlot(SP::cMeshData* m, int a, int b);                    //
 int  __cdecl LookupView(SP::cMeshData* m, int a, int b, int c, int d);        // 0x0071ddc0
 void __cdecl PrepareSubMesh(SP::cMDSection* s);                               // 0x007368a0
 void __cdecl StoreView(SP::cMeshData* m, int a, int b, int c, int d, BufView* v); // 0x0071f0f0
+void __cdecl StoreViewE(SP::cMeshData* m, int a, int b, int c, int d, SP::cEltArrayRef* v); // 0x0071f0f0
 
 namespace SP {
 void AllocateEltArray(cEltArrayRef* p);                                  // 0x00720070
@@ -738,6 +755,8 @@ struct Vec68 {
 struct ClusterVec {
     SP::cClusterInfo* mpBegin; SP::cClusterInfo* mpEnd; SP::cClusterInfo* mpCap; int pad0c[2];
     void Resize(unsigned n);
+    void DoInsertValues(SP::cClusterInfo* pos, unsigned n, const SP::cClusterInfo& val);  // 0x007269b0
+    void Erase(SP::cClusterInfo* first, SP::cClusterInfo* last);  // 0x00726960
 };
 
 struct UVGenJobInfo {
@@ -822,12 +841,13 @@ struct VertexMesh {
     VertexVec mVerts;
 };
 int FindVertexIndex(VertexMesh* m, unsigned a, unsigned b, unsigned c, int d);  // 0x0071ddc0
+struct EltRefAssignView { void Assign(const SP::cEltArrayRef* src); };  // 0x00424f70
 inline void CopyVertex(SP::cMDElementArray* dst, const VertexKey& src) {
     dst->mSemantic = (SP::tMDSemantic)src.mA;
     dst->mNumber = (int)src.mB;
     dst->mType = (SP::tMDDataType)src.mC;
     dst->mClass = (SP::tMDElementClass)src.mD;
-    dst->mArray = src.mHandle;
+    ((EltRefAssignView*)&dst->mArray)->Assign(&src.mHandle);
 }
 static inline uint32_t ViewU32Index(const SP::cIndexArrayRef& v, int i) {
     return *(uint32_t*)(v.mData + (uint32_t)v.mEltStride * i) & gBitMask[v.mEltSize];
@@ -886,8 +906,9 @@ int AddVertex(VertexMesh* mesh, unsigned a, unsigned b, unsigned c, unsigned d, 
 {
     int idx = FindVertexIndex(mesh, a, b, c, 0xe);
     if (idx < 0) {
-        idx = (int)(mesh->mVerts.mpEnd - mesh->mVerts.mpBegin) >> 5;
-        mesh->mVerts.push_back(VertexKey(a, b, c, d, e));
+        VertexVec* v = &mesh->mVerts;
+        idx = (int)(v->mpEnd - v->mpBegin) >> 5;
+        v->push_back(VertexKey(a, b, c, d, e));
     } else {
         CopyVertex((SP::cMDElementArray*)(mesh->mVerts.mpBegin + idx * 0x20), VertexKey(a, b, c, d, e));
     }
@@ -1084,21 +1105,24 @@ void SP::cHeap::HeapifyUp(int i)
         }
     } while (parent >= 0);}
 
-// @ 0x00720700
-void CalcMeshClusterError(cMeshClusterer* self, cFaceCluster* a, cFaceCluster* b, float* out)
+static inline float VLen(const cSPVector3& v)
 {
-    float sumNx = a->mSumAreaNormal.x + b->mSumAreaNormal.x;
-    float sumNy = a->mSumAreaNormal.y + b->mSumAreaNormal.y;
-    float sumNz = a->mSumAreaNormal.z + b->mSumAreaNormal.z;
-    float sumArea = a->mArea + b->mArea;
-    float nsum = sumNx * sumNx + sumNy * sumNy + sumNz * sumNz;
-    float la = sqrtf(a->mSumAreaNormal.x * a->mSumAreaNormal.x
-                   + a->mSumAreaNormal.y * a->mSumAreaNormal.y
-                   + a->mSumAreaNormal.z * a->mSumAreaNormal.z);
-    float lb = sqrtf(b->mSumAreaNormal.x * b->mSumAreaNormal.x
-                   + b->mSumAreaNormal.y * b->mSumAreaNormal.y
-                   + b->mSumAreaNormal.z * b->mSumAreaNormal.z);
-    float ls = sqrtf(nsum);
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+static inline float VDot(const cSPVector3& u, const cSPVector3& v)
+{
+    return u.z * v.z + u.y * v.y + u.x * v.x;
+}
+// @ 0x00720700
+extern const float gLim;  // 0x01536f00 (0.1f)
+void cMeshClusterer::UpdateDualEdge(const cFaceCluster& a, const cFaceCluster& b, cDualEdge* de)
+{
+    float* out = (float*)de;
+    cSPVector3 sum = a.mSumAreaNormal + b.mSumAreaNormal;
+    float sumArea = a.mArea + b.mArea;
+    float ls = VLen(sum);
+    float la = VLen(a.mSumAreaNormal);
+    float lb = VLen(b.mSumAreaNormal);
     if (ls < 1e-08f) {
         *out = 1000.0f;
         return;
@@ -1107,26 +1131,31 @@ void CalcMeshClusterError(cMeshClusterer* self, cFaceCluster* a, cFaceCluster* b
         *out = 0.0f;
         return;
     }
-    float dot_ab = a->mSumAreaNormal.x * b->mSumAreaNormal.x
-                 + a->mSumAreaNormal.y * b->mSumAreaNormal.y
-                 + a->mSumAreaNormal.z * b->mSumAreaNormal.z;
-    if (self->mCostType == 1) {
+    switch (mCostType) {
+    case 1: {
+        float dot_ab = a.mSumAreaNormal.x * b.mSumAreaNormal.x
+                     + a.mSumAreaNormal.y * b.mSumAreaNormal.y
+                     + a.mSumAreaNormal.z * b.mSumAreaNormal.z;
         *out = 1.0f - dot_ab / (lb * la);
         return;
     }
-    if (self->mCostType != 2) {
-        float da = (a->mSumAreaNormal.x * sumNx + a->mSumAreaNormal.y * sumNy
-                  + a->mSumAreaNormal.z * sumNz) / (la * ls);
-        float db = (b->mSumAreaNormal.x * sumNx + b->mSumAreaNormal.y * sumNy
-                  + b->mSumAreaNormal.z * sumNz) / (lb * ls);
+    case 2: {
+        float dot_ab = a.mSumAreaNormal.x * b.mSumAreaNormal.x
+                     + a.mSumAreaNormal.y * b.mSumAreaNormal.y
+                     + a.mSumAreaNormal.z * b.mSumAreaNormal.z;
+        float r = dot_ab / (lb * la);
+        float lim = gLim;
+        *out = r;
+        if (sumArea < lim)
+            *out = (r / lim) * sumArea;
+        return;
+    }
+    default: {
+        float da = VDot(a.mSumAreaNormal, sum) / (la * ls);
+        float db = VDot(b.mSumAreaNormal, sum) / (lb * ls);
         *out = (((2.0f - da) - db) / ls) * sumArea;
         return;
     }
-    {
-        float r = dot_ab / (lb * la);
-        *out = r;
-        if (sumArea < 0.1f)
-            *out = (r / 0.1f) * sumArea;
     }
 }
 
@@ -1322,7 +1351,7 @@ void cMeshClusterer::MergeEdgeLists(int param_2, int param_3)
         } else {
             int other = de->mClusters[q ^ 1];
             faceBase[other].mPreviousDE = de;
-            CalcMeshClusterError(this, fa, &faceBase[other], (float*)de);
+            UpdateDualEdge(*fa, faceBase[other], de);
             int hi = de->mHeapIndex;
             plink = &de->mNextEdges[q];
             if (hi >= 1) {
@@ -1352,7 +1381,7 @@ void cMeshClusterer::MergeEdgeLists(int param_2, int param_3)
             *plink = e;
         } else if (faceBase[de->mClusters[q ^ 1]].mPreviousDE == 0) {
             de->mClusters[q] = param_2;
-            CalcMeshClusterError(this, fa, &faceBase[de->mClusters[q ^ 1]], (float*)de);
+            UpdateDualEdge(*fa, faceBase[de->mClusters[q ^ 1]], de);
             hi = de->mHeapIndex;
             plink = pe;
             plink2 = pe;
@@ -1524,17 +1553,20 @@ void __cdecl ChartSolve(int verts, int n, int* a, int* b, float* out)
     }
 }
 
+inline SP::cEltArrayRef::cEltArrayRef(int n, void* data, int size, EA::COM::IRefCount* rc, bool)
+    : mNumElts(n), mData((unsigned char*)data), mEltSize(size), mEltStride(size), mDataRC(rc) {
+}
+
 // @ 0x007217c0
 template <typename T>
 SP::cEltArrayRefT<T> SP::cEltArrayT<T>::AsRef()
 {
-    SP::cEltArrayRefT<T> out;
-    out.mNumElts = (int)(mEltData.mpEnd - mEltData.mpBegin);
-    out.mEltStride = sizeof(T);
-    out.mData = (unsigned char*)mEltData.mpBegin;
-    out.mEltSize = sizeof(T);
-    out.mDataRC.mpObject = this;
-    return out;
+    return SP::cEltArrayRefT<T>(
+        (int)(mEltData.mpEnd - mEltData.mpBegin),
+        mEltData.mpBegin,
+        sizeof(T),
+        this,
+        false);
 }
 
 // @ 0x00721850
@@ -1901,6 +1933,39 @@ void __cdecl BuildTextureChart(int param_1)
     (void)param_1;
 }
 
+__forceinline SP::cEltArrayRef::cEltArrayRef(SP::cEltArrayRef const& o)
+    : mNumElts(o.mNumElts), mData(o.mData), mEltSize(o.mEltSize), mEltStride(o.mEltStride), mDataRC(o.mDataRC)
+{
+}
+inline SP::cEltArrayRef::cEltArrayRef(int n, void* d, int sz, int st, EA::COM::IRefCount* rc, bool)
+    : mNumElts(n), mData((unsigned char*)d), mEltSize((unsigned short)sz), mEltStride((unsigned short)st), mDataRC(rc)
+{
+}
+
+struct ZeroVecU32 {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    int mAlloc[2];
+    uint32_t* DoAllocate(unsigned n) {
+        return n ? (uint32_t*)EASTL_allocator_allocate(n * sizeof(uint32_t), "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
+    }
+    __forceinline explicit ZeroVecU32(unsigned n) {
+        uint32_t** pb = &mpBegin;
+        *pb = DoAllocate(n);
+        mpCapacity = mpBegin + n;
+        uint32_t* p = mpBegin;
+        if (n > 0) {
+            for (int i = (int)n; i != 0; --i) *p++ = 0;
+        }
+        mpEnd = mpCapacity;
+    }
+    ~ZeroVecU32() {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            EASTL_allocator_deallocate(mpBegin);
+    }
+};
+
 // @ 0x00723140
 void MeshBuild::Build()
 {
@@ -2134,19 +2199,25 @@ void PairVec::Reset(uint32_t nVerts, uint32_t nPairs, int a, int b, uint8_t flag
     mFlag3C = flag;
 }
 
+inline SP::cIndexArrayRef::cIndexArrayRef() : SP::cEltArrayRef(0, 0, 0, 0, 0, false) {}
+inline SP::cIndexArrayRef::~cIndexArrayRef() {}
+__forceinline SP::cIndexArrayRef& SP::cIndexArrayRef::operator=(const SP::cIndexArrayRef& o)
+{
+    mNumElts = o.mNumElts;
+    mData = o.mData;
+    mEltSize = o.mEltSize;
+    mEltStride = o.mEltStride;
+    mDataRC = o.mDataRC;
+    return *this;
+}
+
+template <>
+inline eastl::vector<int, eastl::sp_vector_allocator>::~vector() {}
+
 // @ 0x00723d60
 void __cdecl ExportSubMeshRemap(SP::cMeshData* mesh)
 {
-    char alloc[0x40];  // PairVec storage (constructed with zeroed vectors)
-    (void)alloc;
     PairVec pv;
-    pv.mpBegin = pv.mpEnd = pv.mpCapacity = 0;
-    pv.mVerts.mpBegin = pv.mVerts.mpEnd = 0;
-    pv.mCount = 0;
-    pv.mField2C = 0;
-    pv.mField34 = 0;
-    pv.mField38 = 0;
-    pv.mFlag3C = 1;
 
     int key = LookupView(mesh, 1, 0, 0, 0xe);
     if (key >= 0) {
@@ -2166,7 +2237,7 @@ void __cdecl ExportSubMeshRemap(SP::cMeshData* mesh)
                 src.mData = e.mData;
                 src.mEltSize = e.mEltSize;
                 src.mEltStride = e.mEltStride;
-                IRefCount* r = e.mDataRC.mpObject;
+                EA::COM::IRefCount* r = e.mDataRC.mpObject;
                 if (r) {
                     r->AddRef();
                     src.mDataRC.mpObject = r;
@@ -2179,41 +2250,33 @@ void __cdecl ExportSubMeshRemap(SP::cMeshData* mesh)
                 ((int*)pv.mpBegin)[p * 2 + 1] = -1;
             }
 
-            BufView tmp;
-            tmp.count = item->mVertIndices.mNumElts;
-            tmp.data = 0;
-            tmp.maskIdx = 8;
-            tmp.stride = 8;
-            tmp.ref = 0;
-            AllocView(&tmp);
+            SP::cEltArrayRef tmp(item->mVertIndices.mNumElts, 0, 8, 8, 0, false);
+            AllocViewE(&tmp);
+
+            ZeroVecU32 map((uint32_t)item->mVertIndices.mNumElts);
 
             int n = item->mVertIndices.mNumElts;
-            uint32_t* map = 0;
-            if (n) map = (uint32_t*)operator_new(n * 4, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
-            for (int z = n; z != 0; --z) map[n - z] = 0;
-
             SP::cIndexArrayRef& itemIdx = item->mVertIndices;
             if (src.mData) {
                 for (int q = 0; q < n; ++q) {
-                    uint32_t a = ViewU32Index(itemIdx, q);
-                    map[q] = ViewU32Index(src, a);
+                    map.mpBegin[q] = ViewU32Index(src, ViewU32Index(itemIdx, q));
                 }
             } else {
                 for (int q = 0; q < n; ++q)
-                    map[q] = ViewU32Index(itemIdx, q);
+                    map.mpBegin[q] = ViewU32Index(itemIdx, q);
             }
 
-            pv.Fill(0, count, 3, map, tmp.data, 0);
+            pv.Fill(0, count, 3, map.mpBegin, tmp.mData, 0);
             pv.Clear2();
-            pv.mpEnd = pv.mpBegin + 0;  // end = begin: pair list cleared
-            StoreView(mesh, 0x16, i, 0xf, 7, &tmp);
-
-            if (map && ((int*)map)[-1] != 0) operator_delete__(map);
-            ReleaseRef(tmp.ref);
+            {
+                struct Pair8 { int a, b; };
+                Pair8* b = (Pair8*)pv.mpBegin;
+                Pair8* e = (Pair8*)pv.mpEnd;
+                pv.mpEnd = (char*)(e - (e - b));
+            }
+            StoreViewE(mesh, 0x16, i, 0xf, 7, &tmp);
         }
     }
-    if (pv.mVerts.mpBegin && ((int*)pv.mVerts.mpBegin)[-1] != 0) operator_delete__(pv.mVerts.mpBegin);
-    if (pv.mpBegin && ((int*)pv.mpBegin)[-1] != 0) operator_delete__(pv.mpBegin);
 }
 
 // @ 0x00724100
@@ -2304,7 +2367,7 @@ void SetupMeshClusterer(SP::cMeshClusterer* self)
             SP::cFaceCluster* f1 = &self->mFaceClusters.mpBegin[c1];
             edge->mNextEdges[1] = f1->mFirstEdge;
             f1->mFirstEdge = e + numEdges;
-            CalcMeshClusterError(self, f0, f1, (float*)edge);
+            self->UpdateDualEdge(*f0, *f1, edge);
             SpVector<cHeapEntry*>& h = *(SpVector<cHeapEntry*>*)&self->mEdgeHeap.mHeapEntries;
             h.push_back(edge);
             edge->mHeapIndex = (int)(h.mpEnd - h.mpBegin) - 1;
@@ -3096,16 +3159,28 @@ UVGenJobInfoObj::~UVGenJobInfoObj()
 {
 }
 
+// Retail inlines these (dev only, no body in SP/cClusterInfo.h).
+template <> eastl::vector<cSPVector2, eastl::sp_vector_allocator>::~vector()
+{
+    if (this->mpBegin && ((int*)this->mpBegin)[-1])
+        EASTL_allocator_deallocate(this->mpBegin);
+}
+inline cSPVector2::cSPVector2() {}
+inline SP::cClusterInfo::cClusterInfo()
+{
+    mBoundaryCoords.mpBegin = 0; mBoundaryCoords.mpEnd = 0; mBoundaryCoords.mpCapacity = 0;
+}
+inline SP::cClusterInfo::~cClusterInfo() {}
+
 // @ 0x00728330
 void ClusterVec::Resize(unsigned n)
 {
-    int count = (int)(mpEnd - mpBegin);
-    if ((unsigned)count < n) {
+    if (n > (unsigned)(mpEnd - mpBegin)) {
         SP::cClusterInfo temp;
-        FUN_007269b0(mpEnd, n - count, &temp);
-    } else {
-        FUN_00726960(mpBegin + n, mpEnd);
+        DoInsertValues(mpEnd, n - (unsigned)(mpEnd - mpBegin), temp);
+        return;
     }
+    Erase(mpBegin + n, mpEnd);
 }
 
 // @ 0x00728400

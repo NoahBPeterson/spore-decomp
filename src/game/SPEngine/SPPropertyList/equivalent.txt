@@ -2,3 +2,4 @@
 ../src/game/SPEngine/SPPropertyList.cpp  ?erase@VariantMap@SP@@QAEIABI@Z  006a2cb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?PairsFillN@@YAXUPropPairIt@@IABU?$pair@IUVariant@EA@@@eastl@@@Z  006a1b00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?PairsUninitMoveStart@@YA?AUPropPairIt@@U1@00@Z  006a1a70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ??4pvector@eastl@@QAEAAV01@ABV01@@Z  006a1e80  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

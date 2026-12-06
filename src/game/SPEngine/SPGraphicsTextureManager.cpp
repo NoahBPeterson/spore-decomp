@@ -18,6 +18,20 @@
 #include "SP/cTextureAsyncQueueEntry.h"
 #include "SP/cTextureInstanceInternal.h"
 #include "SP/cTextureManager.h"
+#include "rw/BaseResourceDescriptor.h"
+#include "rw/core/arena/ArenaExportedObject.h"
+inline rw::Resource::Resource(void* const& p) {
+    for (int i = 0; i < 4; ++i) m_baseResources[i] = 0;
+    m_baseResources[0] = p;
+}
+inline rw::BaseResourceDescriptor::BaseResourceDescriptor(unsigned int sz, unsigned int align)
+    : m_size(sz), m_alignment(align) {}
+inline rw::ResourceDescriptor::ResourceDescriptor(rw::BaseResourceDescriptorType<0> const& mem) {
+    m_baseResourceDescriptors[0] = mem;
+}
+inline rw::core::arena::ArenaExportedObject::ArenaExportedObject()
+    : typeId(0), ptr(0), resource(0), resourceDescriptor(static_cast<const rw::BaseResourceDescriptorType<0>&>(rw::BaseResourceDescriptor(0, 1))) {}
+inline rw::core::arena::ArenaExportedObject::~ArenaExportedObject() {}
 #include "rw/graphics/ActiveState.h"
 #include "rw/graphics/Raster.h"
 
@@ -43,6 +57,7 @@ extern "C" void*    g_EmptyBucketArray;             // 0x0154df28
 extern "C" char     g_TextureInstanceNodeClassId[]; // 0x01634f5c
 extern "C" int      g_MipLodSetting;                // 0x0153bce0
 extern "C" void*    g_AppProperties;                // 0x015fd918
+extern "C" void*    g_TextureNodeFreeList;          // 0x01634f6c
 extern "C" uint32_t g_TextureCounter;               // 0x0164efec
 extern "C" char     g_ArenaHtA;                     // 0x01547f54
 extern "C" void*    g_ArenaHtABuckets;              // 0x01547f58
@@ -286,6 +301,8 @@ struct Empty16 {
 struct HashIterator {
     void*  mpNode;
     void** mpBucket;
+    HashIterator() {}
+    HashIterator(const HashIterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
 };
 
 struct TextureNode {
@@ -303,6 +320,13 @@ struct TextureValue {
 class TextureInstanceMap {
 public:
     HashIterator find(const TextureKey& key);     // 0x00833840
+    HashIterator erase(HashIterator pos);         // 0x00b4f930
+    __forceinline HashIterator end() {
+        HashIterator it;
+        it.mpBucket = (void**)(mpBucketArray + mnBucketCount);
+        it.mpNode = *it.mpBucket;
+        return it;
+    }
     void         DoFreeNodes(void*, uint32_t);    // 0x007611f0
 
     struct MapRehashResult { bool first; uint32_t second; };
@@ -459,7 +483,7 @@ struct TextureManagerJobs {
     TexMgrIfaceRef mJob;  // +0x24
     int  mReserved28;
     TexMgrJobRef   mJob2; // +0x2c
-    ~TextureManagerJobs();
+    __declspec(noinline) ~TextureManagerJobs(); // 0x007a9620
 };
 
 class ScopedMutexLock {
@@ -1747,12 +1771,75 @@ void cLoadQueueStub::Schedule(void* pKey)
     // PARTIAL: enqueue load request.
 }
 
+struct D3DTextureNotify {
+    virtual void __stdcall s0(); virtual void __stdcall s1(); virtual void __stdcall s2();
+    virtual void __stdcall s3(); virtual void __stdcall s4(); virtual void __stdcall s5();
+    virtual void __stdcall s6(); virtual void __stdcall s7(); virtual void __stdcall s8();
+    virtual void __stdcall s9(); virtual void __stdcall s10(); virtual void __stdcall SetLOD(int);
+};
+struct ZeroKey : TextureKey {
+    __forceinline ZeroKey(const Key& s) {
+        int a = s.mInstance;
+        uint32_t b = s.mType;
+        int g = s.mGroup;
+        mInstance = a;
+        mType = b;
+        _ReadWriteBarrier();
+        mGroup = g;
+        mType = 0;
+    }
+};
+struct ScopedMutex_007abc90 {
+    Mutex* mMutex;
+    ScopedMutex_007abc90(Mutex* p) : mMutex(p) { mMutex->Lock(g_MutexAttribute); }
+    ~ScopedMutex_007abc90() { mMutex->Unlock(); }
+};
+
+struct ArenaIter {
+    int*   mpNode;
+    void** mpBucket;
+    ArenaIter() {}
+    ArenaIter(int* n, void** b) : mpNode(n), mpBucket(b) {}
+    void InitEnd(void** pEndBucket) {
+        mpBucket = pEndBucket;
+        mpNode = (int*)*mpBucket;
+    }
+    void Init(void** buckets) {
+        mpNode = (int*)*buckets;
+        mpBucket = buckets;
+        if (mpNode == 0) {
+            ++mpBucket;
+            _ReadWriteBarrier();
+            if (*mpBucket == 0) {
+                do {
+                    ++mpBucket;
+                } while (*mpBucket == 0);
+            }
+            mpNode = (int*)*mpBucket;
+        }
+    }
+    void Next() {
+        mpNode = (int*)mpNode[1];
+        if (mpNode == 0) {
+            do {
+                ++mpBucket;
+                _ReadWriteBarrier();
+                mpNode = (int*)*mpBucket;
+            } while (mpNode == 0);
+        }
+    }
+};
+struct cArenaAccessorTM {
+    int  GetNumExportedObjects();                                // 0x011e23a0
+    void GetExportedObjectByIndex(int idx, rw::core::arena::ArenaExportedObject* out); // 0x011e28e0
+};
+
 // @ 0x007abc90
 void TextureManagerImpl::Update()
 {
-    ScopedMutexLock lock(&mMutex);
+    ScopedMutex_007abc90 lock(&mMutex);
 
-    if (g_AppProperties != 0) {
+    {
         int reqFrames = ((AppPropsView*)g_AppProperties)->GetIntProperty(0x0101de7d);
         if (reqFrames > 0)
             mNumCacheFrames = reqFrames;
@@ -1760,92 +1847,86 @@ void TextureManagerImpl::Update()
 
     int nLodBefore = mCurrentMipLodSetting;
     if (g_AppProperties != 0) {
-        void* pProp = 0;
-        if (((AppPropsView*)g_AppProperties)->Query(&pProp, 0x02840048) && *(short*)((char*)pProp + 0x12) == 9)
+        void* pProp;
+        if (((bool(__thiscall*)(void*, int, void*))VT(g_AppProperties)[9])(g_AppProperties, 0x2840048, &pProp)
+            && *(short*)((char*)pProp + 0x12) == 9)
             mCurrentMipLodSetting = *((PropObject*)pProp)->GetInt();
     }
     bool bChanged = (nLodBefore != mCurrentMipLodSetting);
 
-    LoadQueueUpdate(&mLoadQueue);
+    ((void(__thiscall*)(void*))(void*)LoadQueueUpdate)(&mLoadQueue); // retail thiscall
 
-    cTextureInstanceInternal* pEnd = (cTextureInstanceInternal*)&mTextureInstances;
-    if (mUpdateCursor == 0 || mUpdateCursor == pEnd)
-        mUpdateCursor = *(cTextureInstanceInternal**)pEnd;
+    if (mUpdateCursor == 0 || mUpdateCursor == (cTextureInstanceInternal*)&mTextureInstances)
+        mUpdateCursor = (cTextureInstanceInternal*)mTextureInstances.mpNext;
 
-    cTextureInstanceInternal* pCur = bChanged ? *(cTextureInstanceInternal**)pEnd : mUpdateCursor;
+    cTextureInstanceInternal* tmp;
+    cTextureInstanceInternal* pCur = *(bChanged ? &(tmp = (cTextureInstanceInternal*)mTextureInstances.mpNext) : &mUpdateCursor);
     int nLeft = bChanged ? 0x7fffffff : g_MipLodSetting;
 
-    while (pCur != pEnd && nLeft != 0) {
-        cTextureInstanceInternal* pNext = (cTextureInstanceInternal*)pCur->mpNext;
-        volatile long* pCounter = (volatile long*)&pCur->mRefCount;
+    while (pCur != (cTextureInstanceInternal*)&mTextureInstances && nLeft != 0) {
+        cTextureInstanceInternal* pInst = pCur;
+        pCur = (cTextureInstanceInternal*)pCur->mpNext;
+        volatile long* pCounter = (volatile long*)&pInst->mRefCount;
 
-        if (_InterlockedExchange(pCounter, 0) == 1) {
-            if (pCur->mCacheFrameCount < 1) {
-                if ((*(uint8_t*)((char*)pCur + 0xc) & 1) == 0) {
-                    cTextureInstanceInternal* pLocal = pCur;
-                    DequeRemoveMatching(&mLoadQueue, &pLocal);
+        if (_InterlockedExchangeAdd(pCounter, 0) == 1) {
+            if (!(pInst->mCacheFrameCount > 0)) {
+                if ((pInst->mFlags & 1) == 0) {
+                    cTextureInstanceInternal* pLocal = pInst;
+                    ((void(__thiscall*)(void*, void*))(void*)DequeRemoveMatching)(&mLoadQueue, &pLocal);
                 }
                 {
-                    TextureKey k;
-                    k.mInstance = pCur->mKey.mInstance;
-                    k.mType = pCur->mKey.mType;
-                    k.mGroup = pCur->mKey.mGroup;
-                    void* pNode = TextureMapFindRaw(&mTextureInstanceMap, &k);
-                    if (pNode != mTextureInstanceMap.mpBucketArray[mTextureInstanceMap.mnBucketCount])
-                        TextureMapEraseNode(&mTextureInstanceMap, pNode);
+                    HashIterator it = mTextureInstanceMap.find(ZeroKey(pInst->mKey));
+                    HashIterator endMap = mTextureInstanceMap.end();
+                    if (it.mpNode != endMap.mpNode)
+                        mTextureInstanceMap.erase(it);
                 }
-                pCur->mpPrev->mpNext = pCur->mpNext;
-                pCur->mpNext->mpPrev = pCur->mpPrev;
-                pCur->mpNext = 0;
-                pCur->mpPrev = 0;
-                CleanupJob();
+                eastl::intrusive_list_node* pPrev = pInst->mpPrev;
+                eastl::intrusive_list_node* pNext = pInst->mpNext;
+                pPrev->mpNext = pNext;
+                pNext->mpPrev = pPrev;
+                pInst->mpNext = 0;
+                _ReadWriteBarrier();
+                pInst->mpPrev = 0;
+                ((TextureManagerJobs*)pInst)->~TextureManagerJobs(); // 0x007a9620
+                pInst->mpNext = (eastl::intrusive_list_node*)g_TextureNodeFreeList;
+                g_TextureNodeFreeList = pInst;
             } else {
-                pCur->mCacheFrameCount = pCur->mCacheFrameCount - 1;
+                pInst->mCacheFrameCount = pInst->mCacheFrameCount - 1;
             }
-        } else if (_InterlockedExchange(pCounter, 0) > 0 && bChanged &&
-                   pCur->mRaster != 0 &&
-                   (pCur->mUseFlags & 4) == 0) {
-            void* pRaster = pCur->mRaster;
-            if ((*(uint8_t*)((char*)pRaster + 4) & 0x1f) == 8)
-                ((void(__thiscall*)(void*, int))VT(pRaster)[0xb])(pRaster, mCurrentMipLodSetting);
+        } else if (_InterlockedExchangeAdd(pCounter, 0) > 0 && bChanged &&
+                   pInst->mRaster != 0 &&
+                   (pInst->mUseFlags & 4) == 0) {
+            void* pRaster = pInst->mRaster;
+            if ((*(uint32_t*)((char*)pRaster + 4) & 0x1f) == 8) {
+                void* pTex = *(void**)((char*)pRaster + 8);
+                { int lod = mCurrentMipLodSetting; ((D3DTextureNotify*)pTex)->SetLOD(lod); }
+            }
         }
 
         nLeft--;
-        pCur = pNext;
     }
     mUpdateCursor = pCur;
 
     if (bChanged) {
-        ScopedMutexLock arenaLock(&mArenaMutex);
+        ScopedMutex_007abc90 arenaLock(&mArenaMutex);
 
-        void** pBegin = (void**)mTextureArenas.mpBucketArray;
-        int* pNode = *(int**)pBegin;
-        if (pNode == 0) {
-            void** pSlot = pBegin + 1;
-            while (*pSlot == 0)
-                pSlot++;
-            pNode = (int*)*pSlot;
-        }
-        int* pLast = (int*)mTextureArenas.mpBucketArray[mTextureArenas.mnBucketCount];
-        while (pNode != pLast) {
-            int* pArenaObj = *(int**)pNode;
-            void* arena = *(void**)((char*)pArenaObj + 0x18);
-            int nObjects = ArenaGetNumExportedObjects(arena);
+        ArenaIter arenaIt;
+        arenaIt.Init((void**)mTextureArenas.mpBucketArray);
+        ArenaIter endIt;
+        endIt.InitEnd((void**)mTextureArenas.mpBucketArray + mTextureArenas.mnBucketCount);
+        while (arenaIt.mpNode != endIt.mpNode) {
+            int* pArenaObj = *(int**)arenaIt.mpNode;
+            int nObjects = (*(cArenaAccessorTM**)((char*)pArenaObj + 0x18))->GetNumExportedObjects();
             for (int i = 0; i < nObjects; i++) {
-                Vec128Ctor v128;
-                void* pOut = 0;
-                ArenaGetExportedObjectByIndex(arena, i, &pOut);
-                if (pOut != 0 && v128.mData[0] == 0x20003) {
-                    void* pObj = *(void**)((char*)pOut + 8);
+                rw::core::arena::ArenaExportedObject obj;
+                (*(cArenaAccessorTM**)((char*)pArenaObj + 0x18))->GetExportedObjectByIndex(i, &obj);
+                if (obj.ptr != 0 && obj.typeId == 0x20003) {
+                    void* pObj = *(void**)((char*)obj.ptr + 8);
                     if (pObj != 0)
-                        ((void(__thiscall*)(void*, int))VT(pObj)[0xb])(pObj, mCurrentMipLodSetting);
+                        { int lod = mCurrentMipLodSetting; ((D3DTextureNotify*)pObj)->SetLOD(lod); }
                 }
             }
-            pNode = (int*)pNode[1];
-            while (pNode == 0) {
-                pBegin++;
-                pNode = (int*)*(pBegin - 1);
-            }
+            arenaIt.Next();
         }
     }
 }

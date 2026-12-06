@@ -34,3 +34,4 @@
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  @IntHashTableInsert@20  007aa710  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?GetTextureAsync@TextureManagerImpl@@QAEPAXUTextureKey@@H@Z  007ac850  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ??1JobSlotGroupObj@@QAE@XZ  007aa660  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Update@TextureManagerImpl@@QAEXXZ  007abc90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
