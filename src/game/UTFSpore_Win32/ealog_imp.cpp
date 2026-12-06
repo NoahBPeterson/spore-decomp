@@ -1156,19 +1156,16 @@ EA::Trace::ILogFormatter * EA::Trace::LogFormatterFancy::Clone()
 void EA::Trace::LogFilterGroupLevels::AddGroupLevel(char const * group, int level)
 {
     if (group && *group) {
-        EA::Trace::RBTreeMap* tree = (EA::Trace::RBTreeMap*)&mGroupLevelMap;
         EA::Trace::RBNode* it;
-        tree->find(&it, &group);
-        if (it == (EA::Trace::RBNode*)&tree->mAnchor) {
+        ((EA::Trace::RBTreeMap*)&mGroupLevelMap)->find(&it, &group);
+        if (it == (EA::Trace::RBNode*)&mGroupLevelMap.mAnchor) {
             size_t n = strlen(group) + 1;
             char* copy = (char*)EA_operator_new((unsigned)n, "EATrace/LogFilterGroupLevels/GroupContainer/char[]", 0, 0, 0, 0);
-            int off = (int)(copy - group);
-            const char* s = group;
-            char c;
-            do { c = *s; ((char*)s)[off] = c; ++s; } while (c != 0);
+            strcpy(copy, group);
             struct { const char* k; int v; } val = { copy, level };
-            EA::Trace::RBNode* out;
-            tree->DoInsertValue(&out, &val);
+            EA::Trace::InsertTag tag;
+            tag.b = false;
+            ((EA::Trace::RBTreeMap*)&mGroupLevelMap)->DoInsertValue(&val, tag);
         } else {
             it->mnValue = level;
         }
@@ -1270,47 +1267,61 @@ void EA::Trace::Server::Init()
     mMutex.Unlock();
 }
 
+namespace EA { namespace Trace {
+struct ReporterVecInsert {
+    void DoInsertValue(EA::AutoRefCount<EA::Trace::ILogReporter>* pos, EA::AutoRefCount<EA::Trace::ILogReporter>* v);  // 0x00a0a360
+};
+} }
+
 // @ 0x009248f0
 bool EA::Trace::Server::AddLogReporter(EA::Trace::ILogReporter * rep)
 {
-    mMutex.Lock(g_timeoutP);
+    EA::Thread::Mutex* m = &mMutex;
+    m->Lock(g_timeoutP);
     ILogReporter* existing = 0;
-    bool alreadySame = false;
     if (GetLogReporter(rep->GetName(), &existing)) {
         if (existing == rep) {
-            alreadySame = true;
-        } else {
-            RemoveLogReporter(existing);
-            if (existing) { ILogReporter* e = existing; existing = 0; e->Release(); }
+            if (existing) existing->Release();
+            m->Unlock();
+            return true;
         }
+        RemoveLogReporter(existing);
+        if (existing) { ILogReporter* e = existing; existing = 0; e->Release(); }
     }
-    if (!alreadySame) {
-        if (!rep->GetFormatter() && mDefaultFormatter.mpObject) {
-            ILogFormatter* f = mDefaultFormatter.mpObject->Clone();
+    if (!rep->GetFormatter()) {
+        ILogFormatter* df = mDefaultFormatter.mpObject;
+        if (df) {
+            ILogFormatter* f = df->Clone();
             f->SetName(rep->GetName());
             rep->SetFormatter(f);
         }
-        if (!rep->GetFilter() && mDefaultFilter.mpObject) {
-            ILogFilter* f = mDefaultFilter.mpObject->Clone();
+    }
+    if (!rep->GetFilter()) {
+        ILogFilter* df = mDefaultFilter.mpObject;
+        if (df) {
+            ILogFilter* f = df->Clone();
             f->SetName(rep->GetName());
             rep->SetFilter(f);
         }
-        EA::AutoRefCount<ILogReporter> tmp;
-        tmp.mpObject = rep;
+    }
+    {
+        ILogReporter* tmp = rep;
         rep->AddRef();
-        if (mLogReporters.mpEnd < mLogReporters.mpCapacity) {
-            EA::AutoRefCount<ILogReporter>* p = mLogReporters.mpEnd;
-            mLogReporters.mpEnd = p + 1;
-            if (p) { p->mpObject = tmp.mpObject; tmp.mpObject->AddRef(); }
+        ILogReporter* rel;
+        eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>,eastl::sp_vector_allocator>* v = &mLogReporters;
+        if (v->mpEnd < v->mpCapacity) {
+            ILogReporter** p = (ILogReporter**)v->mpEnd;
+            v->mpEnd = (EA::AutoRefCount<ILogReporter>*)(p + 1);
+            if (p) { *p = rep; rep->AddRef(); }
+            rel = rep;
         } else {
-            // push_back fallback
-            EA::AutoRefCount<ILogReporter>* p = mLogReporters.mpEnd;
-            mLogReporters.erase(p, p);
+            ((EA::Trace::ReporterVecInsert*)v)->DoInsertValue(v->mpEnd, (EA::AutoRefCount<ILogReporter>*)&tmp);
+            rel = tmp;
         }
-        if (tmp.mpObject) tmp.mpObject->Release();
+        if (rel) rel->Release();
     }
     if (existing) existing->Release();
-    mMutex.Unlock();
+    m->Unlock();
     return true;
 }
 

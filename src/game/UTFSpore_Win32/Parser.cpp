@@ -286,6 +286,16 @@ struct cOwningVector : public VectorBase<T, allocator> {
     }
 };
 
+template <typename T>
+struct cParserVector : public cVector<T> {
+    ~cParserVector()
+    {
+        int* pHeader = static_cast<int*>(static_cast<void*>(this->mpBegin));
+        if (pHeader && pHeader[-1] != 0)
+            ::operator delete(this->mpBegin);
+    }
+};
+
 struct cFixedBoolVector {
     bool* mpBegin;        // +0x00
     bool* mpEnd;          // +0x04
@@ -574,7 +584,6 @@ struct cRetailIParser {
     virtual void SetTraceStream(EA::IO::IStream* pStream);                           // +0xc0
     virtual EA::IO::IStream* OutStream() const;                                      // +0xc4
     virtual EA::IO::IStream* TraceStream() const;                                    // +0xc8
-    virtual ~cRetailIParser();                                                       // +0xcc
 };
 
 struct cIMetaCommand : public cICommand {
@@ -666,6 +675,27 @@ struct CommandMap {
     eastl::prime_rehash_policy mRehashPolicy; // +0x10
     eastl::allocator mAllocator;  // +0x1c
 
+    CommandMap()
+    {
+        mRehashPolicy.mfMaxLoadFactor = 1.0f;
+        mRehashPolicy.mfGrowthFactor = 2.0f;
+        mnBucketCount = 1;
+        mpBucketArray = reinterpret_cast<CommandNode**>(gEmptyBucketArray);
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+
+    ~CommandMap()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        uint32_t n = mnBucketCount;
+        mnElementCount = 0;
+        void* p = mpBucketArray;
+        _ReadWriteBarrier();
+        if (n > 1)
+            ::operator delete(p);
+    }
+
     cICommand*& operator[](const cString8& key);                                     // 0x0083cb70
     CmdIter find(const cString8& key) const;                                         // 0x007e2ea0
     CmdIter erase(CmdIter pos);                                                      // 0x00845460
@@ -718,6 +748,18 @@ struct StringMap {
     eastl::prime_rehash_policy mRehashPolicy; // +0x10
     eastl::allocator mAllocator;  // +0x1c
 
+    StringMap()
+    {
+        mRehashPolicy.mfMaxLoadFactor = 1.0f;
+        mRehashPolicy.mfGrowthFactor = 2.0f;
+        mnBucketCount = 1;
+        mpBucketArray = reinterpret_cast<StringNode**>(gEmptyBucketArray);
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+
+    ~StringMap();
+
     cFlatString8& operator[](const cString8& key);                                   // 0x00845370
     StrIter find(const cString8& key) const;                                         // 0x007e2ea0
     __declspec(noalias) StrIter findStr(const cString8& key) const;                  // 0x00842790
@@ -755,6 +797,7 @@ struct MacroHashIterator {
 
     MacroHashIterator() {}
     MacroHashIterator(MacroHashNode* n, MacroHashNode** b) : mpNode(n), mpBucket(b) {}
+    MacroHashIterator(const MacroHashIterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
     void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
     void operator++() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
 };
@@ -767,7 +810,42 @@ struct MacroHashtable {
     eastl::prime_rehash_policy mRehashPolicy; // +0x10
     eastl::allocator mAllocator;  // +0x1c
 
+    MacroHashtable()
+    {
+        mRehashPolicy.mfMaxLoadFactor = 1.0f;
+        mRehashPolicy.mfGrowthFactor = 2.0f;
+        mnBucketCount = 1;
+        mpBucketArray = reinterpret_cast<MacroHashNode**>(gEmptyBucketArray);
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+
+    ~MacroHashtable()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        uint32_t n = mnBucketCount;
+        mnElementCount = 0;
+        void* p = mpBucketArray;
+        _ReadWriteBarrier();
+        if (n > 1)
+            ::operator delete(p);
+    }
+
     MacroHashIterator find(const cString8& key) const;                               // 0x007e2ea0
+    __declspec(noinline) MacroHashIterator findReadOnly(const cString8& key) const throw() // 0x007e2ea0
+    {
+        unsigned h = 0x811c9dc5u;
+        for (const char* p = key.mpBegin; p != key.mpEnd; ++p)
+            h = (h * 0x01000193u) ^ static_cast<unsigned char>(*p);
+        MacroHashNode** b = mpBucketArray + (h % mnBucketCount);
+        for (MacroHashNode* n = *b; n; n = n->mpNext) {
+            unsigned len = static_cast<unsigned>(key.mpEnd - key.mpBegin);
+            if (n->mValue.first.size() == len && CompareBytes(n->mValue.first.mpBegin, key.mpBegin, len) == 0)
+                return MacroHashIterator(n, b);
+        }
+        return end();
+    }
+    MacroHashIterator end() const { return MacroHashIterator(mpBucketArray[mnBucketCount], 0); }
     MacroHashIterator erase(MacroHashIterator i);                                    // 0x00846c00
     void DoFreeNodes(MacroHashNode** pBucketArray, unsigned nBucketCount);           // 0x00846630
     void clear()
@@ -807,10 +885,10 @@ class cParser : public cRetailIParser, public cState {
     int mCurrentLine;                                           // +0x0f0
     cString8 mLineLocation;                                     // +0x0f4
     int mBlockCommentDepth;                                     // +0x104
-    eastl::cVector<cIBlockCommand*> mBlockCommandStack;         // +0x108
-    eastl::cVector<cMetaEntry> mMetaCommandStack;               // +0x11c
+    eastl::cParserVector<cIBlockCommand*> mBlockCommandStack;   // +0x108
+    eastl::cParserVector<cMetaEntry> mMetaCommandStack;         // +0x11c
     cString8 mScope;                                            // +0x130
-    eastl::cVector<int> mScopeOffsets;                          // +0x140
+    eastl::cParserVector<int> mScopeOffsets;                    // +0x140
     cString8 mLastErrorString;                                  // +0x154
     unsigned char mErrorStringHasFileQualification;             // +0x164
     int mTotalLinesParsed;                                      // +0x168
@@ -818,7 +896,7 @@ class cParser : public cRetailIParser, public cState {
     cString8 mLCName;                                           // +0x1b0
 
     cParser();                                                  // 0x00847490
-    ~cParser();                                                 // 0x00847200
+    virtual ~cParser();                                         // 0x00847200
 
     int Release();                                              // 0x008411c0
     bool ParseFileNoThrow(const char* pPath);                   // 0x00841220
@@ -2277,6 +2355,38 @@ void StrHashtable::DoFreeNodes(StrFreeNode** pNodeArray, unsigned n)
     }
 }
 
+struct ExprFunctionTable {
+    uint32_t mFunctors;
+    void** mpBucketArray;
+    uint32_t mnBucketCount;
+    uint32_t mnElementCount;
+    void DoFreeNodes(void** pBucketArray, unsigned nBucketCount);                    // 0x0083dd00
+};
+
+inline EA::ArgScript::cExpression::~cExpression()
+{
+    ExprFunctionTable* t = reinterpret_cast<ExprFunctionTable*>(&mFunctions);
+    t->DoFreeNodes(t->mpBucketArray, t->mnBucketCount);
+    uint32_t n = t->mnBucketCount;
+    t->mnElementCount = 0;
+    void* p = t->mpBucketArray;
+    _ReadWriteBarrier();
+    if (n > 1)
+        ::operator delete(p);
+}
+
+inline EA::ArgScript::StringMap::~StringMap()
+{
+    reinterpret_cast<StrHashtable*>(this)->DoFreeNodes(
+        reinterpret_cast<StrFreeNode**>(mpBucketArray), mnBucketCount);
+    uint32_t n = mnBucketCount;
+    mnElementCount = 0;
+    void* p = mpBucketArray;
+    _ReadWriteBarrier();
+    if (n > 1)
+        ::operator delete(p);
+}
+
 // @ 0x00844780
 void cIfCommand::ExecuteRef(cArguments& args)
 {
@@ -2897,13 +3007,13 @@ MacroHashIterator MacroHashtable::erase(MacroHashIterator i)
 void EA::ArgScript::cUndefineCommand::ExecuteBody(cArguments* pArgs)
 {
     const char* const* pArg = pArgs->MainArguments(1);
-    cString8 name(pArg[0]);
-    MacroHashtable& macros = mFullParser->mMacroDefinitions;
-    MacroHashIterator r = macros.find(name);
-    if (r.mpNode == macros.mpBucketArray[macros.mnBucketCount]) {
-        cError err("Unknown definition %s", pArg[0]);
-        ThrowException(&err, &gThrowInfo);
+    MacroHashIterator r = mFullParser->mMacroDefinitions.findReadOnly(cString8(pArg[0], 0));
+    if (r.mpNode == mFullParser->mMacroDefinitions.end().mpNode) {
+        char err[16];
+        ConstructError(err, "Unknown definition %s", pArg[0]);
+        ThrowException(err, &gThrowInfo);
     }
+    mFullParser->mMacroDefinitions.erase(r);
 }
 
 // @ 0x00846db0
@@ -3068,16 +3178,16 @@ cParser::~cParser()
 // @ 0x00847490
 cParser::cParser()
     : cState(0x8ba83acb)
+    , mRefCount(0)
+    , mInitialized(false)
+    , mFlags(0)
+    , mMinVersion(-1)
+    , mMaxVersion(-1)
+    , mScriptVersion(-1)
+    , mState(0)
+    , mCurrentLine(0)
+    , mBlockCommentDepth(0)
+    , mErrorStringHasFileQualification(0)
+    , mTotalLinesParsed(0)
 {
-    mRefCount = 0;
-    mInitialized = false;
-    mFlags = 0;
-    mMinVersion = -1;
-    mMaxVersion = -1;
-    mScriptVersion = -1;
-    mState = 0;
-    mCurrentLine = 0;
-    mBlockCommentDepth = 0;
-    mErrorStringHasFileQualification = 0;
-    mTotalLinesParsed = 0;
 }
