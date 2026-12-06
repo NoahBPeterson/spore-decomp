@@ -760,31 +760,24 @@ void DispatchCreatureEvent(void* manager, nSPCreatureAnim::creature_instance_dat
                            creature_event_data* eventData, void* evalCtx)
 {
     LocData destLoc;
-    LocData posLoc;
-    LocData rotLoc;
-    LocData scaleLoc;
     nSPCreatureAnim::creature_instance_data* destCreature = 0;
-    nSPCreatureAnim::creature_instance_data* posCreature = 0;
-    nSPCreatureAnim::creature_instance_data* rotCreature = 0;
-    nSPCreatureAnim::creature_instance_data* scaleCreature = 0;
-    uint8_t posRandom = 0;
-    uint8_t rotRandom = 0;
-    uint8_t scaleRandom = 0;
-    uint8_t destRandom = 0;
-
-    const void* trackData = reinterpret_cast<const uint8_t*>(trackSlot->mpHeader) + 0x88;
 
     destLoc.count = -1;
     memset(destLoc.items, 0, sizeof(destLoc.items));
-    uint32_t destCount = nSPCreatureAnim::ComputeEventLocationData(
-        eventData->mLocFlagsDest, eventData->mLocDestArgs, trackData,
-        owner, bodyFlags, boneFilter, &destCreature, &destLoc.count, &destRandom);
+    uint32_t destCount;
+    uint8_t scaleRandom;
+    destCount = nSPCreatureAnim::ComputeEventLocationData(
+        eventData->mLocFlagsDest, eventData->mLocDestArgs,
+        reinterpret_cast<const uint8_t*>(trackSlot->mpHeader) + 0x88,
+        owner, bodyFlags, boneFilter, &destCreature, &destLoc.count, &scaleRandom);
 
-    int rotRelation = 0;
+    int rotRelation;
     if (eventData->mLocFlagsPos != eventData->mLocFlagsRot ||
         eventData->mLocPosArgs[0] != eventData->mLocRotArgs[0] ||
         eventData->mLocPosArgs[1] != eventData->mLocRotArgs[1]) {
         rotRelation = 1;
+    } else {
+        rotRelation = 0;
     }
 
     int scaleRelation;
@@ -800,46 +793,63 @@ void DispatchCreatureEvent(void* manager, nSPCreatureAnim::creature_instance_dat
         scaleRelation = 1;
     }
 
-    destRandom = 0;
+    nSPCreatureAnim::creature_instance_data* posCreature = 0;
+    nSPCreatureAnim::creature_instance_data* rotCreature = 0;
+    nSPCreatureAnim::creature_instance_data* scaleCreature = 0;
+    uint8_t posRandom = 0;
+    uint8_t rotRandom = 0;
+    scaleRandom = 0;
+
+    LocData posLoc;
     posLoc.count = -1;
     memset(posLoc.items, 0, sizeof(posLoc.items));
-    scaleLoc.count = -1;
-    memset(scaleLoc.items, 0, sizeof(scaleLoc.items));
+    LocData rotLoc;
     rotLoc.count = -1;
     memset(rotLoc.items, 0, sizeof(rotLoc.items));
+    LocData scaleLoc;
+    scaleLoc.count = -1;
+    memset(scaleLoc.items, 0, sizeof(scaleLoc.items));
 
     uint32_t posCount = nSPCreatureAnim::ComputeEventLocationData(
-        eventData->mLocFlagsPos, eventData->mLocPosArgs, trackData,
+        eventData->mLocFlagsPos, eventData->mLocPosArgs,
+        reinterpret_cast<const uint8_t*>(trackSlot->mpHeader) + 0x88,
         owner, bodyFlags, boneFilter, &posCreature, &posLoc.count, &posRandom);
-    uint32_t rotCount = 1;
-    if (rotRelation != 0) {
+    uint32_t rotCount;
+    if (rotRelation == 0) {
+        rotCount = 1;
+    } else {
         rotCount = nSPCreatureAnim::ComputeEventLocationData(
-            eventData->mLocFlagsRot, eventData->mLocRotArgs, trackData,
+            eventData->mLocFlagsRot, eventData->mLocRotArgs,
+            reinterpret_cast<const uint8_t*>(trackSlot->mpHeader) + 0x88,
             owner, bodyFlags, boneFilter, &rotCreature, &rotLoc.count, &rotRandom);
     }
-    uint32_t scaleCount = 1;
-    if (scaleRelation == 2) {
+    uint32_t scaleCount;
+    if (scaleRelation != 2) {
+        scaleCount = 1;
+    } else {
         scaleCount = nSPCreatureAnim::ComputeEventLocationData(
-            eventData->mLocFlagsScale, eventData->mLocScaleArgs, trackData,
+            eventData->mLocFlagsScale, eventData->mLocScaleArgs,
+            reinterpret_cast<const uint8_t*>(trackSlot->mpHeader) + 0x88,
             owner, bodyFlags, boneFilter, &scaleCreature, &scaleLoc.count, &scaleRandom);
     }
 
-    float scaleValue = 1.0f;
+    float posOffset[3];
+    float rotQuat[4];
     float posVec[3];
     float dirVec[3];
-    float rotQuat[4];
-    float posOffset[3];
+    float scaleValue = 1.0f;
 
     for (uint32_t posIdx = 0; posIdx < posCount; ++posIdx) {
         uint32_t posBodyId = (&posLoc.count)[posIdx];
         uint32_t filterIdx = posRandom != 0 ? posIdx : contextIndex;
+        uint32_t posLocFlags = eventData->mLocFlagsPos;
         if (!nSPCreatureAnim::ContextFilterEventLocationData(
-                eventData->mLocFlagsPos, filterIdx, &posLoc.count, owner->EventFilterBidx, posBodyId))
+                posLocFlags, filterIdx, &posLoc.count, owner->EventFilterBidx, posBodyId))
             continue;
 
         bool usePosDir = ((eventData->mEventType & 0x8000) == 0) || (rotRelation == 0);
         nSPCreatureAnim::ComputeEventLocationState(
-            1, eventData->mEventType, eventData->mLocFlagsPos, eventData->mEventValue,
+            1, eventData->mEventType, posLocFlags, eventData->mEventValue,
             owner, posCreature, posBodyId, posVec,
             usePosDir ? dirVec : 0,
             rotRelation == 0 ? rotQuat : 0,
@@ -847,20 +857,23 @@ void DispatchCreatureEvent(void* manager, nSPCreatureAnim::creature_instance_dat
             posOffset, posVec, dirVec, evalCtx);
 
         for (uint32_t rotIdx = 0; rotIdx < rotCount; ++rotIdx) {
-            uint32_t rotBodyId = posBodyId;
+            uint32_t rotBodyId;
             if (rotRelation == 1) {
                 rotBodyId = (&rotLoc.count)[rotIdx];
                 uint32_t rotFilterIdx = rotRandom != 0 ? rotIdx : contextIndex;
+                uint32_t rotLocFlags = eventData->mLocFlagsRot;
                 if (!nSPCreatureAnim::ContextFilterEventLocationData(
-                        eventData->mLocFlagsRot, rotFilterIdx, &rotLoc.count, owner->EventFilterBidx, posBodyId))
+                        rotLocFlags, rotFilterIdx, &rotLoc.count, owner->EventFilterBidx, posBodyId))
                     continue;
                 nSPCreatureAnim::ComputeEventLocationState(
-                    1, eventData->mEventType, eventData->mLocFlagsRot, eventData->mEventValue,
+                    1, eventData->mEventType, rotLocFlags, eventData->mEventValue,
                     owner, rotCreature, rotBodyId, 0,
                     usePosDir ? 0 : dirVec,
                     rotQuat,
                     scaleRelation == 1 ? &scaleValue : 0,
                     0, posVec, dirVec, evalCtx);
+            } else {
+                rotBodyId = posBodyId;
             }
 
             for (uint32_t scaleIdx = 0; scaleIdx < scaleCount; ++scaleIdx) {
@@ -868,11 +881,12 @@ void DispatchCreatureEvent(void* manager, nSPCreatureAnim::creature_instance_dat
                 if (scaleRelation == 2) {
                     scaleBodyId = (&scaleLoc.count)[scaleIdx];
                     uint32_t scaleFilterIdx = scaleRandom != 0 ? scaleIdx : contextIndex;
+                    uint32_t scaleLocFlags = eventData->mLocFlagsScale;
                     if (!nSPCreatureAnim::ContextFilterEventLocationData(
-                            eventData->mLocFlagsScale, scaleFilterIdx, &scaleLoc.count, owner->EventFilterBidx, posBodyId))
+                            scaleLocFlags, scaleFilterIdx, &scaleLoc.count, owner->EventFilterBidx, posBodyId))
                         continue;
                     nSPCreatureAnim::ComputeEventLocationState(
-                        1, eventData->mEventType, eventData->mLocFlagsScale, eventData->mEventValue,
+                        1, eventData->mEventType, scaleLocFlags, eventData->mEventValue,
                         owner, scaleCreature, scaleBodyId, 0, 0, 0, &scaleValue, 0,
                         posVec, dirVec, evalCtx);
                 } else {
