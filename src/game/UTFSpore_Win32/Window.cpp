@@ -102,6 +102,16 @@ struct WinProcList {
   WinProcNodeBase mAnchor;                      // +0x00
   EA::Allocator::ICoreAllocator* mpAllocator;   // +0x08
   unsigned int mAllocFlags;                     // +0x0c
+
+  void Destroy() {
+    WinProcNodeBase* head = &mAnchor;
+    WinProcNode* it = mAnchor.mpNext;
+    while (it != head) {
+      WinProcNode* cur = it;
+      it = it->mpNext;
+      mpAllocator->Free(cur, sizeof(WinProcNode));
+    }
+  }
 };
 
 // Retail Window::mUserData hash_map (0x20 bytes at Window + 0x1ec).
@@ -124,7 +134,13 @@ struct UserDataMap {
   void InsertKey(UserDataNode** outIter, const unsigned int* key, int zero); // 0x009615c0
   EA::COM::IUnknown32** GetOrInsert(const unsigned int* key);       // 0x00962100
   void EraseKey(const unsigned int* key);                           // 0x009621xx
-  void FreeBuckets(UserDataNode** buckets, unsigned int count);     // 0x00961db0
+  void FreeBuckets(UserDataNode** buckets, unsigned int count);     // 0x00961d60
+  void Destroy() {
+    FreeBuckets(mpBucketArray, mnBucketCount);
+    mnElementCount = 0;
+    if (mnBucketCount > 1)
+      operator delete(mpBucketArray);
+  }
 };
 
 // Retail cGetChildWindowCache hashtable (0x24 bytes).
@@ -195,6 +211,16 @@ struct RetailTransform {
 
 // Complete 71-slot retail IWindow vtable (dev EA/UTFWin/IWindow.h omits slots 4..70).
 
+// Retail child list with its out-of-line destructor (eastl::intrusive_list_base::~intrusive_list_base).
+struct ChildListRetail : public eastl::intrusive_list<eastl::intrusive_list_node> {
+  void Destroy();                                         // 0x00620230
+};
+
+// Dev-only base destructors that retail inlines as empty.
+inline EA::UTFWin::ISerializable::~ISerializable() {}
+inline EA::UTFWin::IWindow::~IWindow() {}
+inline EA::UTFWin::WindowNode::~WindowNode() {}
+
 // Retail EA::UTFWin::Window layout (0x20c bytes; dev EA/UTFWin/Window.h is 0x1f8 with different field order).
 struct WindowLayout : public EA::UTFWin::ISerializable,   // +0x00
                       public IRetailWindow,               // +0x04
@@ -215,7 +241,7 @@ struct WindowLayout : public EA::UTFWin::ISerializable,   // +0x00
   unsigned char mStateBits3;                              // +0x33
   EA::UTFWin::WindowMgr* mpWinMgr;                        // +0x34
   WindowLayout* mpWinParent;                              // +0x38
-  eastl::intrusive_list<eastl::intrusive_list_node> mChildList; // +0x3c..+0x43
+  ChildListRetail mChildList;                             // +0x3c..+0x43
   WinProcPool mWinProcPool;                               // +0x44..+0x63
   WinProcList mWinProcList;                               // +0x64..+0x73
   int mProcIterDepth;                                     // +0x74
@@ -320,7 +346,7 @@ static inline float AbsFloat(float v)
 }
 
 // @ 0x00925e60
-void WinProcPool::Destroy()
+__declspec(noinline) void WinProcPool::Destroy()
 {
   mpVtable = sWinProcPoolVtable;
   Shutdown();
@@ -1690,26 +1716,18 @@ void ChildCacheTable::RemoveWindow(IRetailWindow* win)
 WindowLayout::~WindowLayout()
 {
   Shutdown();
-  mUserData.FreeBuckets(mUserData.mpBucketArray, mUserData.mnBucketCount);
-  mUserData.mnElementCount = 0;
-  if (mUserData.mnBucketCount > 1)
-    gOperatorDeleteThunk(mUserData.mpBucketArray);
+  mUserData.Destroy();
   if (mpRenderer != 0)
     mpRenderer->Release();
   if (mpShader != 0)
     mpShader->Release();
   if (mpFillDrawable != 0)
     mpFillDrawable->Release();
-  if (mText.mpBegin != 0 && (mText.mpCapacity - mText.mpBegin) > 1)
-    gOperatorDeleteThunk(mText.mpBegin);
-  WinProcNodeBase* head = &mWinProcList.mAnchor;
-  WinProcNode* it = mWinProcList.mAnchor.mpNext;
-  while (it != head) {
-    WinProcNode* next = it->mpNext;
-    mWinProcList.mpAllocator->Free(it, sizeof(WinProcNode));
-    it = next;
-  }
+  if ((mText.mpCapacity - mText.mpBegin) > 1 && mText.mpBegin != 0)
+    operator delete(mText.mpBegin);
+  mWinProcList.Destroy();
   mWinProcPool.Destroy();
+  mChildList.Destroy();
 }
 
 // @ 0x00962840

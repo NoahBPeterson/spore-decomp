@@ -38,3 +38,4 @@
 ../src/game/UTFSpore_Win32/Window.cpp  ?SerUpdate@WindowLayout@@QAEXXZ  009614a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?CopyFrom@ChildCacheTable@@QAEPAU1@PBU1@@Z  00961b40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?EndFading@WindowLayout@@UAEXXZ  009618e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ??1WindowLayout@@UAE@XZ  00962740  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

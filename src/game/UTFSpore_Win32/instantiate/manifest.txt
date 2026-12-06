@@ -16,3 +16,4 @@
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?DoInsertValue@?$FixedPairVector@UP8@@@@QAEXPAUP8@@ABU2@@Z  00478390  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ??4PairVector@@QAEAAU0@ABU0@@Z  0050d750  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?AppendMesh@SkinnerMesh@@QAEXABU1@@Z  0050c6c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/instantiate.cpp  ?PackAndRescaleCharts@SkinnerMesh@@QAEXM@Z  0050aac0  /Od /Ob1 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
