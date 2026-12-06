@@ -1,0 +1,9 @@
+# 0x007bbf80: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsThumbnailManager.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?DilateStart@DilateThumbnailMgr@@QAEXPAUDilateReq@@@Z propList#2 ecx
+order ?DilateStart@DilateThumbnailMgr@@QAEXPAUDilateReq@@@Z 56 36 < 43
+order ?DilateStart@DilateThumbnailMgr@@QAEXPAUDilateReq@@@Z 71 39 < 37 < 78 < 79 < 80 < 75
+order ?DilateStart@DilateThumbnailMgr@@QAEXPAUDilateReq@@@Z 76 61 < 56
+order ?DilateStart@DilateThumbnailMgr@@QAEXPAUDilateReq@@@Z 80 13 < 20
+order ?DilateStart@DilateThumbnailMgr@@QAEXPAUDilateReq@@@Z 86 46 < 42 < 47 < 48 < 43 < 49 < 50 < 44 < 51 < 53 < 52 < 55 < 56 < 57 < 58 < 59
+order ?DilateStart@DilateThumbnailMgr@@QAEXPAUDilateReq@@@Z 95 8 < 10 < 11 < 12 < 13 < 14 < 15 < 9 < 23

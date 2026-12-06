@@ -38,3 +38,4 @@
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?RefHolder_Reset@@YIXPAURefHolder@@@Z  007b64f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?DrawThumbTriangle@@YIXPADHPBUThumbPoint_7b4b10@@11H@Z  007b4b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Set@SetterBlock@@QAEXPAXHHHPAUPair@@1HD@Z  007bf9c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?InitPostProcessEffect@cThumbnailManager@SP@@QAEXIPAVcFilterChainJob@12@_N1UcSPVector2@@M@Z  007ba350  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -7,6 +7,21 @@
         "evidence": "retail 0x007ba350 is a thiscall member that returns with `ret 0x1c`: seven dwords of arguments, the dev four (type, filter chain, enable, alt) and then a two-float vector and a float; its caller 0x007bf300 passes 6, the chain, 1, 1 and, in the 12 bytes after them, the vector's two floats from 0x1635640 and 0x1635644, and 0.0f. The slice s007ba350, which reproduces the body, names the two `Vector2 blurOffset, float blurStrength`"
       }
     ],
-    "evidence": "declaration overrides only; layout is the PDB layout"
+    "evidence": "declaration overrides for SP::cThumbnailManager; nested SP::cThumbnailManager::cJobPostFilter adds retail-only SetBlurParams (0x007b2820) and float mBlurParams[14] at +0xac..+0xe4"
+  },
+  "SP::cThumbnailManager::cJobPostFilter": {
+    "insert": [
+      {
+        "after": "mPreSetViewport",
+        "name": "mBlurParams",
+        "type": "float[14]",
+        "size": 56,
+        "desc": "arr:float:14"
+      }
+    ],
+    "add_methods": [
+      "void SetBlurParams(cSPVector2 const &, cSPVector2 const &, cSPVector2 const &, cSPVector2 const &, float); // 0x007b2820"
+    ],
+    "evidence": "retail cThumbnailManager::InitPostProcessEffect (0x007ba350, byte-exact) allocates 0xe4 (228) bytes for cJobPostFilter at 0x007ba3b7 (dev 0xac + 56 bytes = 0xe4) and calls SetBlurParams (0x007b2820), which writes 14 floats at +0xac..+0xe0"
   }
 }
