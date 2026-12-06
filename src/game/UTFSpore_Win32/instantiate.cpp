@@ -2,6 +2,8 @@
 // Template instantiations (EASTL vectors, sort, unique) and nSPSkinner::cMesh /
 // editor handle / UI string-config helpers.
 
+extern "C" double __cdecl sqrt(double);
+#pragma intrinsic(sqrt)
 #include <math.h>
 #include <stddef.h>
 
@@ -852,6 +854,8 @@ nSPSkinner::cMesh::texture_chart& nSPSkinner::cMesh::texture_chart::operator=(
 // UV Atlas packing helpers (0x0050aac0)
 // ---------------------------------------------------------------------------
 struct UVChartCompare {
+    char mPad;
+    UVChartCompare() : mPad(0) {}
     bool operator()(const SkinChart* a, const SkinChart* b) const;
 };
 
@@ -864,21 +868,87 @@ template <class T, class C> inline void sort(T* first, T* last, C compare) { qui
 }  // namespace eastl
 
 template <class T>
-struct AtlasVector : eastl::vector<T, eastl::sp_vector_allocator> {
-    AtlasVector() { this->mpBegin = 0; this->mpEnd = 0; this->mpCapacity = 0; }
+struct AtlasVector : eastl::VectorBase<T, eastl::sp_vector_allocator> {
+    AtlasVector(const Alloc& a = Alloc())
+    {
+        this->mpBegin = 0;
+        this->mpEnd = 0;
+        this->mpCapacity = 0;
+        reinterpret_cast<SpAlloc*>(&this->mAllocatorSlot)->SpAlloc::SpAlloc(a);
+    }
     AtlasVector(const SkinChartPtrVec& src);                                  // 0x0050d440
+    ~AtlasVector()
+    {
+        for (T* q = this->mpBegin; q < this->mpEnd; ++q) {}
+        DoFree();
+    }
+    void DoFree()
+    {
+        T* storage;
+        T* allocation;
+        unsigned int bytes;
+        if (this->mpBegin) {
+            bytes = (unsigned int)(this->mpCapacity - this->mpBegin) * sizeof(T);
+            storage = this->mpBegin;
+            if (((int*)storage)[-1]) {
+                allocation = storage;
+                EASTL_allocator_deallocate(allocation);
+            }
+        }
+    }
+    void* MoveRange4(void* first, void* last, void* dest);                    // 0x004769b0 helper
+    T* DoAllocate(unsigned int n);                                            // 0x004e0880 helper
+    T* uninitialized_copy_ptr(T* first, T* last, T* dest);                    // 0x004e0880 helper
+    void DoInsertValue(T* position, const T& value);                          // 0x004558a0
+    T* erase(T* first, T* last)
+    {
+        T* newEnd = (T*)MoveRange4(last, this->mpEnd, first);
+        for (T* p = newEnd; p < this->mpEnd; ++p) {}
+        ScratchSlots<2>();
+        this->mpEnd -= (last - first);
+        return first;
+    }
+    T* begin() { return this->mpBegin; }
+    T* end() { return this->mpEnd; }
+    uint32_t size() const { return (uint32_t)(this->mpEnd - this->mpBegin); }
+    T& operator[](uint32_t i) { return this->mpBegin[i]; }
     void reserve(unsigned int n);                                             // 0x004e0880
-    void push_back(const T& value);                                           // 0x00454860
+    void push_back(const T& value)
+    {
+        if (this->mpEnd < this->mpCapacity)
+            ::new (this->mpEnd++) T(value);
+        else
+            DoInsertValue(this->mpEnd, value);
+    }
     void clear() { this->erase(this->mpBegin, this->mpEnd); }
 };
 
 template <class T, uint32_t N>
 struct AtlasFixedVector : eastl::fixed_vector<T, N, true> {
     AtlasFixedVector();
-    AtlasFixedVector(unsigned int n);                                         // 0x0050cec0
+    void InitResize(unsigned int n);                                          // 0x0050e310
+    AtlasFixedVector(unsigned int n)
+    {
+        this->mpBegin = 0;
+        this->mpEnd = 0;
+        this->mpCapacity = 0;
+        this->mpPoolBegin = this->mBuffer;
+        this->mpBegin = this->mBuffer;
+        this->mpEnd = this->mpBegin;
+        this->mpCapacity = this->mpBegin + N;
+        InitResize(n);
+    }
     ~AtlasFixedVector();
     T& operator[](unsigned int n) { return this->mpBegin[n]; }
-    void push_back(const T& value);                                           // 0x0050e410
+    void DoInsertValue(T* position, const T& value);                          // 0x0050ed90
+    void push_back(const T& value)
+    {
+        if (this->mpEnd < this->mpCapacity)
+            ::new (this->mpEnd++) T(value);
+        else
+            DoInsertValue(this->mpEnd, value);
+    }
+    void Destroy();                                                           // 0x0050f070
 };
 
 // ---------------------------------------------------------------------------
@@ -974,6 +1044,7 @@ struct FixedVec {
     uint32_t  mAlloc[3];    // 0x0c
     uint32_t  mBuf[16];     // 0x18
     void Destroy();                                                           // 0x004c0b80
+    void push_back(const uint32_t& v);                                        // 0x00422380
     __forceinline ~FixedVec()
     {
         for (uint32_t* q = mpBegin; q < mpEnd; ++q) {}
@@ -1002,6 +1073,18 @@ struct ChartRowVecBase {
     uint32_t  mAlloc;
     ~ChartRowVecBase();                                                       // 0x0050f070
 };
+
+template <>
+inline AtlasFixedVector<ChartPackingRow, 16>::~AtlasFixedVector()
+{
+    ScratchSlots<5>();
+    for (ChartPackingRow* p = this->mpBegin; p < this->mpEnd; ++p) {
+        for (SkinChart** q = p->a.mpBegin; q < p->a.mpEnd; ++q) {}
+        reinterpret_cast<FixedVec*>(&p->a)->Destroy();
+        DeleteElemConditional(p, 0);
+    }
+    this->Destroy();
+}
 
 struct ChartRowVector : ChartRowVecBase {
     void DoInsertValues(ChartRow* position, uint32_t n, const ChartRow& value); // 0x0050fc30
@@ -1553,177 +1636,229 @@ void SkinnerMesh::DiscoverCharts()
     delete region;
 }
 
+template <class T> inline void reverse_atlas(T* first, T* last)
+{
+    ScratchSlots<1>();
+    for (; first < --last; ++first)
+        eastl::iter_swap(first, last);
+}
+template <class V> inline SkinChart** FixedBegin(V& v) { return v.mpBegin; }
+template <class V> inline SkinChart** FixedEnd(V& v) { return v.mpEnd; }
+
+
+inline float& UVAt(cSPVector2& v, int i) { return (&v.x)[i]; }
+inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
+
+inline void ChartPackingRow::AddChart(SkinChart* peer, float amount)
+{
+    reinterpret_cast<FixedVec*>(&a)->push_back((uint32_t)peer);
+    w += amount;
+    float lim = peer->t_max - peer->t_min;
+    float* p = &h_max;
+    float* q;
+    if (*p > lim)
+        q = p;
+    else
+        q = &lim;
+    h_max = *q;
+}
+inline void SkinChart::RotateBounds()
+{
+    packing_flags ^= 1;
+    float* p1 = &t_max;
+    float* p2 = &s_max;
+    float t1 = *p2;
+    *p2 = *p1;
+    *p1 = t1;
+    float* p3 = &t_min;
+    float* p4 = &s_min;
+    float t2 = *p4;
+    *p4 = *p3;
+    *p3 = t2;
+}
+inline ChartPackingRow::chart_packing_row()
+{
+    reinterpret_cast<ChartRowBase*>(&a)->ChartRowBase::ChartRowBase();
+    w = 0.0f;
+    h_max = 0.0f;
+    t_squeeze = 0.0f;
+}
+
+struct RowDtor { void Destroy(); }; // 0x004209b0
+struct RawPackingRow { uint32_t w00; uint32_t w01; uint32_t w02; uint32_t w03; uint32_t w04; uint32_t w05; uint32_t w06; uint32_t w07; uint32_t w08; uint32_t w09; uint32_t w10; uint32_t w11; uint32_t w12; uint32_t w13; uint32_t w14; uint32_t w15; uint32_t w16; uint32_t w17; uint32_t w18; uint32_t w19; uint32_t w20; uint32_t w21; uint32_t w22; uint32_t w23; uint32_t w24; };
+
 // @ 0x0050aac0
 void SkinnerMesh::PackAndRescaleCharts(float padding)
 {
-    unsigned int chartCount = mTextureCharts.size();
-    float totalArea = 0.0f;
-    unsigned int i;
-    for (i = 0; i < chartCount; ++i) {
-        SkinChart* chart = mTextureCharts[i];
-        chart->s_max += padding;
-        chart->s_min -= padding;
-        chart->t_max += padding;
-        chart->t_min -= padding;
-        float width = chart->s_max - chart->s_min;
-        float height = chart->t_max - chart->t_min;
-        totalArea += width * height;
-        if (width > height) {
-            chart->RotateBounds();
-            eastl::swap(width, height);
+    __declspec(align(4)) RawPackingRow y33;
+    unsigned int a23 = mTextureCharts.size();
+    float cur = 0.0f;
+    unsigned int limitW;
+    for (limitW = 0; limitW < a23; ++limitW) {
+        SkinChart* atlas = mTextureCharts[limitW];
+        atlas->s_max += padding;
+        atlas->s_min -= padding;
+        atlas->t_max += padding;
+        atlas->t_min -= padding;
+        float num = atlas->s_max - atlas->s_min;
+        float sizeTotal = atlas->t_max - atlas->t_min;
+        cur += num * sizeTotal;
+        if (num > sizeTotal) {
+            atlas->RotateBounds();
+            eastl::swap(num, sizeTotal);
         }
     }
 
-    float side = sqrtf(totalArea);
-    float slack = 1.1f;
+    float s9 = sqrtf(cur);
+    float x14 = 1.1f;
 
-    AtlasVector<SkinChart*> charts(mTextureCharts);
-    eastl::sort(charts.begin(), charts.end(), UVChartCompare());
-    AtlasFixedVector<ChartPackingRow, 16> shelves(1);
-    ChartPackingRow* shelf = &shelves[0];
-    unsigned int index = 0;
-    while (index < charts.size()) {
-        SkinChart* chart = charts[index];
-        while (chart == 0 && index < charts.size() - 1) {
-            ++index;
-            chart = charts[index];
+    AtlasVector<SkinChart*> q(mTextureCharts);
+    eastl::sort(q.begin(), q.end(), UVChartCompare());
+    AtlasFixedVector<ChartPackingRow, 16> a31(1);
+    ChartPackingRow* y3 = &a31[0];
+    unsigned int nCharts = 0;
+    while (nCharts < q.size()) {
+        SkinChart* width = q[nCharts];
+        while (width == 0 && nCharts < q.size() - 1) {
+            ++nCharts;
+            width = q[nCharts];
         }
-        if (chart == 0)
+        if (width == 0)
             break;
-        float width = chart->s_max - chart->s_min;
-        if (shelf->w + width < side * slack) {
-            shelf->AddChart(chart, width);
-            ++index;
+        float shelves = width->s_max - width->s_min;
+        if (y3->w + shelves < s9 * x14) {
+            y3->AddChart(width, shelves);
+            ++nCharts;
         } else {
-            for (unsigned int j = index + 1; j < charts.size(); ++j) {
-                SkinChart* other = charts[j];
+            for (unsigned int j = nCharts + 1; j < q.size(); ++j) {
+                SkinChart* other = q[j];
                 if (other != 0) {
                     float otherWidth = other->s_max - other->s_min;
-                    if (shelf->w + otherWidth < side * slack) {
-                        shelf->AddChart(other, otherWidth);
-                        charts[j] = 0;
+                    if (y3->w + otherWidth < s9 * x14) {
+                        y3->AddChart(other, otherWidth);
+                        q[j] = 0;
                     }
                 }
             }
-            shelves.push_back(ChartPackingRow());
-            unsigned int shelfCount = shelves.size();
-            shelf = &shelves[shelfCount - 1];
+            reinterpret_cast<ChartPackingRow*>(&y33)->ChartPackingRow::chart_packing_row();
+            a31.push_back(*reinterpret_cast<ChartPackingRow*>(&y33));
+            reinterpret_cast<RowDtor*>(&y33)->Destroy();
+            y3 = &a31[a31.size() - 1];
         }
     }
 
-    float maxWidth = 0.0f;
-    float totalHeight = 0.0f;
-    for (i = 0; i < shelves.size() / 2; ++i) {
-        ChartPackingRow* lower = &shelves[i * 2];
-        ChartPackingRow* upper = &shelves[i * 2 + 1];
-        eastl::reverse(lower->a.mpBegin, lower->a.mpEnd);
-        float offset = -(lower->h_max + upper->h_max);
-        unsigned int lowerIndex = 0;
-        unsigned int upperIndex = 0;
-        float lowerUsed = 0.0f;
-        float upperUsed = 0.0f;
-        while (lowerIndex < lower->a.size() && upperIndex < upper->a.size()) {
-            SkinChart* lowerChart = lower->a.mpBegin[lowerIndex];
-            SkinChart* upperChart = upper->a.mpBegin[upperIndex];
-            float lowerWidth = lowerChart->s_max - lowerChart->s_min;
-            float lowerHeight = lowerChart->t_max - lowerChart->t_min;
-            float upperWidth = upperChart->s_max - upperChart->s_min;
-            float upperHeight = upperChart->t_max - upperChart->t_min;
-            float needed = lowerHeight;
-            float room = lower->h_max + upper->h_max - upperHeight + offset;
-            if (needed > room)
-                offset += needed - room;
-            float lowerLeft = lowerWidth - lowerUsed;
-            float upperLeft = upperWidth - upperUsed;
-            if (upperLeft > lowerLeft) {
-                ++lowerIndex;
-                lowerUsed = 0.0f;
-                upperUsed += lowerLeft;
-            } else if (lowerLeft > upperLeft) {
-                ++upperIndex;
-                upperUsed = 0.0f;
-                lowerUsed += upperLeft;
+    float u22 = 0.0f;
+    float p33 = 0.0f;
+    for (limitW = 0; limitW < a31.size() / 2; ++limitW) {
+        ChartPackingRow* atlas = &a31[limitW * 2];
+        ChartPackingRow* b = &a31[limitW * 2 + 1];
+        reverse_atlas(FixedBegin(atlas->a), FixedEnd(atlas->a));
+        float sizeTotal = -(atlas->h_max + b->h_max);
+        unsigned int num = 0;
+        unsigned int a = 0;
+        float cnt = 0.0f;
+        float side = 0.0f;
+        while (num < atlas->a.size() && a < b->a.size()) {
+            SkinChart* c = atlas->a.mpBegin[num];
+            SkinChart* shelf = b->a.mpBegin[a];
+            float factor = c->s_max - c->s_min;
+            float rowList = c->t_max - c->t_min;
+            float limitW = shelf->s_max - shelf->s_min;
+            float g = shelf->t_max - shelf->t_min;
+            float c5 = rowList;
+            float a15 = atlas->h_max + b->h_max - g + sizeTotal;
+            if (c5 > a15)
+                sizeTotal += c5 - a15;
+            float prev = factor - cnt;
+            float s19 = limitW - side;
+            if (s19 > prev) {
+                ++num;
+                cnt = 0.0f;
+                side += prev;
+            } else if (prev > s19) {
+                ++a;
+                side = 0.0f;
+                cnt += s19;
             } else {
-                ++lowerIndex;
-                ++upperIndex;
-                lowerUsed = 0.0f;
-                upperUsed = 0.0f;
+                ++num;
+                ++a;
+                cnt = 0.0f;
+                side = 0.0f;
             }
         }
-        upper->t_squeeze = offset;
-        maxWidth = eastl::max(eastl::max(upper->w, lower->w), maxWidth);
-        totalHeight += eastl::max(lower->h_max + upper->h_max + upper->t_squeeze, lower->h_max);
+        b->t_squeeze = sizeTotal;
+        u22 = eastl::max(eastl::max(b->w, atlas->w), u22);
+        p33 += eastl::max(atlas->h_max + b->h_max + b->t_squeeze, atlas->h_max);
     }
-    if (shelves.size() & 1) {
-        unsigned int shelfCount = shelves.size();
-        ChartPackingRow* last = &shelves[shelfCount - 1];
-        maxWidth = eastl::max(last->w, maxWidth);
-        totalHeight += last->h_max;
+    if (a31.size() & 1) {
+        ChartPackingRow* last = &a31[a31.size() - 1];
+        u22 = eastl::max(last->w, u22);
+        p33 += last->h_max;
     }
 
-    AtlasVector<uint32_t> vertices;
-    float scale = 1.0f / eastl::max(maxWidth, totalHeight);
-    float y = 0.0f;
-    for (i = 0; i < shelves.size(); ++i) {
-        ChartPackingRow* row = &shelves[i];
-        float x = 0.0f;
-        for (unsigned int k = 0; k < row->a.size(); ++k) {
-            SkinChart* chart = row->a.mpBegin[k];
-            float width = chart->s_max - chart->s_min;
-            float height = chart->t_max - chart->t_min;
-            float dx = x - chart->s_min;
-            float dy = y - chart->t_min;
-            if (i & 1)
-                dy += row->h_max - height + row->t_squeeze;
-            cSPVector2 delta(dx, dy);
+    AtlasVector<uint32_t> h32;
+    float p4 = 1.0f / eastl::max(u22, p33);
+    float g14 = 0.0f;
+    for (limitW = 0; limitW < a31.size(); ++limitW) {
+        ChartPackingRow* shelves = &a31[limitW];
+        float width = 0.0f;
+        for (unsigned int count = 0; count < shelves->a.size(); ++count) {
+            SkinChart* n4 = shelves->a.mpBegin[count];
+            float maxWidth = n4->s_max - n4->s_min;
+            float bound = n4->t_max - n4->t_min;
+            float scale = width - n4->s_min;
+            float charts = g14 - n4->t_min;
+            if (limitW & 1)
+                charts += shelves->h_max - bound + shelves->t_squeeze;
+            cSPVector2 factor(scale, charts);
 
-            vertices.clear();
-            vertices.reserve(chart->tri_idxs.size() * 3);
-            unsigned int t;
-            for (t = 0; t < chart->tri_idxs.size(); ++t) {
-                uint32_t tri = chart->tri_idxs[t];
-                vertices.push_back(mTextureIndices[tri * 3]);
-                vertices.push_back(mTextureIndices[tri * 3 + 1]);
-                vertices.push_back(mTextureIndices[tri * 3 + 2]);
+            h32.clear();
+            h32.reserve(n4->tri_idxs.size() * 3);
+            unsigned int gap;
+            for (gap = 0; gap < n4->tri_idxs.size(); ++gap) {
+                uint32_t cells = n4->tri_idxs[gap];
+                h32.push_back(mTextureIndices[cells * 3]);
+                h32.push_back(mTextureIndices[cells * 3 + 1]);
+                h32.push_back(mTextureIndices[cells * 3 + 2]);
             }
-            eastl::sort(vertices.begin(), vertices.end());
-            vertices.erase(eastl::unique(vertices.begin(), vertices.end()), vertices.end());
+            eastl::sort(h32.begin(), h32.end());
+            h32.erase(eastl::unique(h32.begin(), h32.end()), h32.end());
 
-            bool rotated = (chart->packing_flags & 1) ? true : false;
-            float flip = chart->s_max + chart->s_min;
-            for (uint32_t* it = vertices.begin(); it != vertices.end(); ++it) {
+            bool z25 = (n4->packing_flags & 1) ? true : false;
+            float atlas = n4->s_max + n4->s_min;
+            for (uint32_t* it = h32.begin(); it != h32.end(); ++it) {
                 cSPVector2& uv = mTextureCoordinates[*it];
-                if (rotated) {
-                    float u = uv.y;
-                    uv.y = uv.x;
-                    uv.x = flip - u;
+                if (z25) {
+                    float u = UVAt(uv, 1);
+                    UVAt(uv, 1) = UVAt(uv, 0);
+                    UVAt(uv, 0) = atlas - u;
                 }
-                uv += delta;
-                uv *= scale;
+                uv += factor;
+                uv *= p4;
             }
-            for (t = 0; t < chart->boundary_vertices.size(); ++t) {
-                cSPVector2& uv = chart->boundary_vertices[t].tex;
-                if (rotated) {
-                    float u = uv.y;
-                    uv.y = uv.x;
-                    uv.x = flip - u;
+            for (gap = 0; gap < n4->boundary_vertices.size(); ++gap) {
+                cSPVector2& uv = n4->boundary_vertices[gap].tex;
+                if (z25) {
+                    float u = UVAt(uv, 1);
+                    UVAt(uv, 1) = UVAt(uv, 0);
+                    UVAt(uv, 0) = atlas - u;
                 }
-                uv += delta;
-                uv *= scale;
+                uv += factor;
+                uv *= p4;
             }
 
-            chart->s_min += dx;
-            chart->s_min *= scale;
-            chart->s_max += dx;
-            chart->s_max *= scale;
-            chart->t_min += dy;
-            chart->t_min *= scale;
-            chart->t_max += dy;
-            chart->t_max *= scale;
-            chart->packing_flags &= ~1u;
-            x += width;
+            n4->s_min += scale;
+            n4->s_min *= p4;
+            n4->s_max += scale;
+            n4->s_max *= p4;
+            n4->t_min += charts;
+            n4->t_min *= p4;
+            n4->t_max += charts;
+            n4->t_max *= p4;
+            n4->packing_flags &= ~1u;
+            width += maxWidth;
         }
-        y += row->h_max + row->t_squeeze;
+        g14 += shelves->h_max + shelves->t_squeeze;
     }
 }
 
