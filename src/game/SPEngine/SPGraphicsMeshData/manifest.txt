@@ -12,3 +12,5 @@
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?FindPrimitives@@YAXPAUMeshPrims@@PAUVecInt@@HHH@Z  0071ee10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?CollectVertexIndicesByKey@@YAXPBUMesh20@@PAUVecInt@@H@Z  0071ecc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?MergeKeys@@YAXPAUVecKeyPair@@HPBH@Z  0071ed30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshData.cpp  ?sumSection@Model@@QAEHXZ  0071dcc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshData.cpp  ?DoInsertValues@VecInt@@QAEXPAHIPBH@Z  0071e870  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
