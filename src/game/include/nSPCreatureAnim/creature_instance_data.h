@@ -39,7 +39,7 @@ struct creature_instance_data {
   checkerlib::vector_3 get_workspace_origin(unsigned long) const;        // 0x009b61f0
   void SetStyleWeightForAllGroups(char const *, int, float);             // 0x009b7b70
   void UpdateWiggles(float, float);                                      // 0x009bb4f0
-  void HitBody(unsigned long, checkerlib::vector_3 const &);             // 0x009bb680
+  void HitBody(unsigned long, checkerlib::vector_3 const &, unsigned int, bool, float);             // 0x009bb680
   void InitWiggles();                                                    // 0x009c2c20
   ~creature_instance_data();                                             // 0x009c4bf0
   long Release();                                                        // 0x009c4cc0
@@ -92,7 +92,7 @@ struct creature_instance_data {
   creature_instance_data();                                              // dev only
   nSPCreatureAnim::creature_effect * FindFirstEffect(unsigned long);     // dev only
   void StopEffectsWithId(unsigned long, unsigned long);                  // dev only
-  // UNDECLARABLE (names eastl::hashtable_iterator, which no header defines): nSPCreatureAnim::creature_effect * AllocateEffect(unsigned long, bool, eastl::hashtable_iterator<eastl::pair<unsigned int const, nSPCreatureAnim::creature_effect *>, 0, 0> *); // dev only
+  nSPCreatureAnim::creature_effect * AllocateEffect(unsigned long, bool, void *); // 0x009cb300
   // UNDECLARABLE (names eastl::hashtable_iterator, which no header defines): eastl::hashtable_iterator<eastl::pair<unsigned int const, nSPCreatureAnim::creature_effect *>, 0, 0> DeleteEffect(eastl::hashtable_iterator<eastl::pair<unsigned int const, nSPCreatureAnim::creature_effect *>, 0, 0>); // dev only
   void DeleteEffect(nSPCreatureAnim::creature_effect *);                 // dev only
   void DeleteEffects(unsigned long, bool);                               // dev only

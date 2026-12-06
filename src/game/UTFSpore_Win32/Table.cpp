@@ -208,7 +208,7 @@ public:
     unsigned char mbVisible;   // +0x30
 };
 
-class SizingContext : public EA::Text::Typesetter {
+__declspec(align(4)) class SizingContext : public EA::Text::Typesetter {
 public:
     SizingContext(float enclosingWidth);  // 0x008ef870
     __declspec(noinline) void Clear();    // 0x008ef8b0
@@ -1098,15 +1098,6 @@ Item::Item(Page* pPage, int nType)
     mSelectableIndex = pPage->mSelectableCount;
 }
 
-// @ 0x008ef870
-SizingContext::SizingContext(float enclosingWidth)
-    : EA::Text::Typesetter(0)
-{
-    mMaxWidth = 0.0f;
-    mMinWidth = 0.0f;
-    mEnclosingWidth = enclosingWidth;
-    Reset(true);
-}
 
 // @ 0x008ef8b0
 void SizingContext::Clear()
@@ -1819,6 +1810,25 @@ void TableColumnVector::resize(uint32_t n)
     mpEnd -= (end - newEnd);
 }
 
+#pragma function(floor)
+
+static inline float MeasureContent_RoundFloat(float f)
+{
+    return static_cast<float>(floor(static_cast<double>(f + 0.5f)));
+}
+
+static inline void MeasureContent_Distribute2(float& remaining, float& runSum, float colArg, float& add)
+{
+    if (runSum > 0.0f && remaining > 0.0f) {
+        float a = static_cast<float>(floor(static_cast<double>(((remaining * colArg + runSum) - 1.0f) / runSum)));
+        remaining = remaining - a;
+        runSum = runSum - colArg;
+        add = a;
+    } else {
+        add = 0.0f;
+    }
+}
+
 // @ 0x008f1c40
 void Table::MeasureContent(SizingContext& sc, EA::XHTML::Style::StyleState& style)
 {
@@ -1828,8 +1838,8 @@ void Table::MeasureContent(SizingContext& sc, EA::XHTML::Style::StyleState& styl
     }
 
     const float enclosing = sc.mEnclosingWidth;
-    mRowSpacing = EA::XHTML::Layout::RoundFloat(style.mBorderSpacingV.ToPixelsNonNeg(enclosing, style.mFontMetrics));
-    mColSpacing = EA::XHTML::Layout::RoundFloat(style.mBorderSpacingH.ToPixelsNonNeg(enclosing, style.mFontMetrics));
+    mRowSpacing = MeasureContent_RoundFloat(style.mBorderSpacingV.ToPixelsNonNeg(enclosing, style.mFontMetrics));
+    mColSpacing = MeasureContent_RoundFloat(style.mBorderSpacingH.ToPixelsNonNeg(enclosing, style.mFontMetrics));
 
     SizingContext sizing(enclosing);
     ContainerItem::MeasureContent(sizing, style);
@@ -1842,29 +1852,28 @@ void Table::MeasureContent(SizingContext& sc, EA::XHTML::Style::StyleState& styl
 
     for (TableRow** rowIt = mRows.mpBegin; rowIt != mRows.mpEnd; ++rowIt) {
         TableRow* row = *rowIt;
+        TableCell** cellIt = row->mCells.mpBegin;
         TableCell** cellEnd = row->mCells.mpEnd;
-        for (TableCell** cellIt = row->mCells.mpBegin; cellIt != cellEnd; ++cellIt) {
+        for (; cellIt != cellEnd; ++cellIt) {
             TableCell* cell = *cellIt;
             float extra = ((cell->mPadding.mRight + cell->mPadding.mLeft) + cell->mBorderWidth.mRight) + cell->mBorderWidth.mLeft;
             float minW = cell->mMinWidth + extra;
             float maxW = cell->mMaxWidth + extra;
             float pctW = cell->mPercentWidth;
-            const int span = cell->mColSpan;
 
-            if (span == 1) {
+            if (cell->mColSpan == 1) {
                 TableColumn& col = mCols.mpBegin[cell->mColPos];
                 col.mMinWidth = EA::XHTML::Layout::MaxFloat(col.mMinWidth, minW);
                 col.mMaxWidth = EA::XHTML::Layout::MaxFloat(col.mMaxWidth, maxW);
                 col.mPercentWidth = EA::XHTML::Layout::MaxFloat(col.mPercentWidth, cell->mPercentWidth);
             } else {
-                const float spacing = static_cast<float>(span - 1) * mColSpacing;
-                const int first = cell->mColPos;
-                const int last = first + span;
                 float sumMin = 0.0f, sumMax = 0.0f, sumPct = 0.0f;
-                for (int c = first; c < last; ++c) {
-                    sumMin += mCols.mpBegin[c].mMinWidth;
-                    sumMax += mCols.mpBegin[c].mMaxWidth;
-                    sumPct += mCols.mpBegin[c].mPercentWidth;
+                const float spacing = static_cast<float>(cell->mColSpan - 1) * mColSpacing;
+                for (int c = cell->mColPos; c < cell->mColPos + cell->mColSpan; ++c) {
+                    TableColumn& col = mCols.mpBegin[c];
+                    sumMin += col.mMinWidth;
+                    sumMax += col.mMaxWidth;
+                    sumPct += col.mPercentWidth;
                 }
 
                 // Min widths.
@@ -1873,14 +1882,14 @@ void Table::MeasureContent(SizingContext& sc, EA::XHTML::Style::StyleState& styl
                     float runSum = sumMin;
                     for (int c = cell->mColPos; c < cell->mColPos + cell->mColSpan; ++c) {
                         TableColumn* col = &mCols.mpBegin[c];
-                        const float colValue = col->mMinWidth;
                         float add = 0.0f;
-                        if (runSum > 0.0f && remaining > 0.0f) {
-                            add = EA::XHTML::Layout::FloorFloat(((remaining * colValue + runSum) - 1.0f) / runSum);
-                            remaining = remaining - add;
-                            runSum = runSum - colValue;
+                        const float colValue = col->mMinWidth;
+                        MeasureContent_Distribute2(remaining, runSum, col->mMinWidth, add);
+                        if (colValue > 0.0f && colValue > -1.0f && colValue > -2.0f) {
+                            col->mMinWidth = colValue + add;
+                        } else {
+                            col->mMinWidth = colValue + add;
                         }
-                        col->mMinWidth = colValue + add;
                     }
                 }
 
@@ -1890,47 +1899,57 @@ void Table::MeasureContent(SizingContext& sc, EA::XHTML::Style::StyleState& styl
                     float runSum = sumPct;
                     for (int c = cell->mColPos; c < cell->mColPos + cell->mColSpan; ++c) {
                         TableColumn* col = &mCols.mpBegin[c];
-                        const float colValue = col->mPercentWidth;
                         float add = 0.0f;
-                        if (runSum > 0.0f && remaining > 0.0f) {
-                            add = EA::XHTML::Layout::FloorFloat(((remaining * colValue + runSum) - 1.0f) / runSum);
-                            remaining = remaining - add;
-                            runSum = runSum - colValue;
+                        const float colValue = col->mPercentWidth;
+                        MeasureContent_Distribute2(remaining, runSum, col->mPercentWidth, add);
+                        if (colValue > 0.0f && colValue > -1.0f && colValue > -2.0f) {
+                            col->mPercentWidth = colValue + add;
+                        } else {
+                            col->mPercentWidth = colValue + add;
                         }
-                        col->mPercentWidth = colValue + add;
                     }
                 }
 
                 // Max widths.
                 if (sumMax < maxW) {
-                    float remaining = (maxW - spacing) - sumMax;
+                    float remaining = maxW - spacing - sumMax;
                     float runSum = sumMax;
                     for (int c = cell->mColPos; c < cell->mColPos + cell->mColSpan; ++c) {
                         TableColumn* col = &mCols.mpBegin[c];
-                        const float colValue = col->mMaxWidth;
                         float add = 0.0f;
-                        if (runSum > 0.0f && remaining > 0.0f) {
-                            add = EA::XHTML::Layout::FloorFloat(((remaining * colValue + runSum) - 1.0f) / runSum);
-                            remaining = remaining - add;
-                            runSum = runSum - colValue;
+                        const float colValue = col->mMaxWidth;
+                        MeasureContent_Distribute2(remaining, runSum, col->mMaxWidth, add);
+                        if (colValue > 0.0f && colValue > -1.0f && colValue > -2.0f) {
+                            col->mMaxWidth = colValue + add;
+                        } else {
+                            col->mMaxWidth = colValue + add;
                         }
-                        col->mMaxWidth = colValue + add;
                     }
                 }
             }
         }
     }
 
-    const int colCount = mColCount;
     mMinWidth = 0.0f;
     mMaxWidth = 0.0f;
-    for (int i = 0; i < colCount; ++i) {
+    for (int i = 0; i < mColCount; ++i) {
         mMinWidth = mMinWidth + mCols.mpBegin[i].mMinWidth;
         mMaxWidth = mCols.mpBegin[i].mMaxWidth + mMaxWidth;
     }
-    const float spacingTotal = static_cast<float>(colCount + 1) * mColSpacing;
-    mMinWidth = spacingTotal + mMinWidth;
-    mMaxWidth = spacingTotal + mMaxWidth;
+    mMinWidth = (static_cast<float>(mColCount + 1) * mColSpacing) + mMinWidth;
+    mMaxWidth = static_cast<float>(mColCount + 1) * mColSpacing + mMaxWidth;
     sc.mMinWidth = mMinWidth;
     sc.mMaxWidth = mMaxWidth;
+}
+
+#pragma intrinsic(floor)
+
+// @ 0x008ef870
+__declspec(noinline) SizingContext::SizingContext(float enclosingWidth)
+    : EA::Text::Typesetter(0)
+{
+    mMaxWidth = 0.0f;
+    mMinWidth = 0.0f;
+    mEnclosingWidth = enclosingWidth;
+    Reset(true);
 }

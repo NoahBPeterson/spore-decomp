@@ -1,0 +1,13 @@
+{
+  "nSPCreatureAnim::creature_body_instance_data": {
+    "append": [
+      {
+        "name": "retail_pad_2b0",
+        "size": 12,
+        "type": "unsigned char[0xc]",
+        "note": "no accessor: pads retail sizeof(creature_body_instance_data) from dev 0x2b0 to retail 0x2bc"
+      }
+    ],
+    "evidence": "retail Bodies[posBodyIdx] stride in HandleEventType (0x009a6e60, SPAudio/eapdsymbolmanager.cpp) multiplies index by 0x2bc (not dev 0x2b0), and Bodies.size() divides byte span by 0x2bc (magic multiplier 0x5d9f7391)"
+  }
+}

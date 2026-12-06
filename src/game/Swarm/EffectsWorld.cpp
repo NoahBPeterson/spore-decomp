@@ -112,7 +112,7 @@ struct IntVecView : public eastl::vector<int, eastl::sp_vector_allocator> {
 struct UIntVecOps : public eastl::vector<unsigned int, eastl::sp_vector_allocator> {
     UIntVecOps& operator=(const eastl::vector<unsigned int, eastl::sp_vector_allocator>& rhs); // 0x0050D4E0
     void CtorGrow(int count, const void* alloc);                                // 0x4aa350
-    void DoInsertValue(unsigned int* pos, const unsigned int& v);               // 0x4558a0
+    __declspec(noalias) void DoInsertValue(unsigned int* pos, const unsigned int& v); // 0x4558a0
 };
 
 struct FloatVecOps : public eastl::vector<float, eastl::sp_vector_allocator> {
@@ -125,6 +125,11 @@ struct cEffectParamsOps : public cEffectParams {
 
 struct cComponentRecOps : public cVisualEffect::cComponentRec {
     cComponentRecOps* Init();                                                   // 0x00a70910
+    void CopyConstruct(const cVisualEffect::cComponentRec& src);                // 0x00a70cc0
+};
+
+struct RandomLinearCongruentialOps : public RandomLinearCongruential {
+    __declspec(noalias) unsigned int RandomUint32Uniform(unsigned int n); // 0x00a68fb0
 };
 
 struct cGlobalParamsOps : public cGlobalParams {
@@ -136,6 +141,9 @@ struct StringOps : public eastl::string8 {
     void Reset() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
     void Destroy() { if (mpCapacity - mpBegin > 1 && mpBegin) ::operator delete(mpBegin); }
 };
+
+static inline bool BitTest(unsigned int w, int n) { return ((w >> n) & 1) != 0; }
+static inline void BitSet(unsigned int& w, int n, bool v) { if (v) w |= (1u << n); else w &= ~(1u << n); }
 
 struct ComponentRecVectorOps : public eastl::vector<cVisualEffect::cComponentRec, eastl::sp_vector_allocator> {
     void Insert(cVisualEffect::cComponentRec* pos, const cVisualEffect::cComponentRec* value); // 0x00a717d0
@@ -219,9 +227,16 @@ struct IWorldVtbl {
 
 typedef eastl::vector<cIEffectsManager::cEffectInfo, eastl::sp_vector_allocator> EffectInfoVector;
 
-struct cVECreateOut {
-    cIComponent* mChainTarget;                                                  // +0x00
-    cVisualEffect::cComponentRec mRec;                                          // +0x04
+// Stand-in for the create-out temporary: retail runs no constructor or destructor on it
+// (cComponentRecOps::Init and a hand-written cleanup), so the record lives in raw storage.
+struct cRecStorage {
+    unsigned int mRecW0, mRecW1, mRecW2, mRecW3, mRecW4, mRecW5, mRecW6, mRecW7;
+    unsigned int mRecW8, mRecW9, mRecW10, mRecW11, mRecW12, mRecW13, mRecW14, mRecW15;
+    unsigned int mRecW16, mRecW17, mRecW18, mRecW19, mRecW20, mRecW21, mRecW22;
+    cVisualEffect::cComponentRec& Rec() {
+        typedef char assert_size[sizeof(cVisualEffect::cComponentRec) == 23 * sizeof(unsigned int) ? 1 : -1];
+        return *reinterpret_cast<cVisualEffect::cComponentRec*>(&mRecW0);
+    }
 };
 
 cVisualEffect::cComponentRec* CopyRange(cVisualEffect::cComponentRec* first, cVisualEffect::cComponentRec* last, cVisualEffect::cComponentRec* dest); // 0x00a70730
@@ -231,7 +246,7 @@ cVisualEffect::cComponentRec* CopyTransformBackward(cVisualEffect::cComponentRec
 cVisualEffect::cComponentRec* UninitializedCopyComponentRecs(cVisualEffect::cComponentRec* first, cVisualEffect::cComponentRec* last, cVisualEffect::cComponentRec* dst); // 0x00a70d60
 void CopyConstructEffectInfo(cIEffectsManager::cEffectInfo* dst);               // 0x00a69b20
 void InsertEffectInfo(cIEffectsManager::cEffectInfo* pos, const cIEffectsManager::cEffectInfo* src); // 0x00a6b150
-cTransform* CombineEffectTransform(cTransform* result, const cTransform* local, const cTransform* src, const cTransform* rigid); // 0x007d5590
+cTransform* CombineEffectTransform(cTransform* result, const cTransform* local, const cTransform* src); // 0x007d5590
 
 struct cEffectsWorld : public IWorldVtbl, public GmeRefCount {
     bool mInitialized;                                                          // +0x0c
@@ -257,6 +272,7 @@ struct cEffectsWorld : public IWorldVtbl, public GmeRefCount {
     void StopStopped();                                                         // 0x00a70330
     void ForEachActive(void (*fn)(cVisualEffect*, void*), void* user, int mode); // 0x00a70370
     static void __stdcall UpdateComponentLODs(cVisualEffectDescription::cDescriptionRec* self, cVisualEffect::cComponentRec* rec, int index); // 0x00a70400
+    void UpdateComponentLODsCall(cVisualEffectDescription::cDescriptionRec* self, cVisualEffect::cComponentRec* rec, int index); // 0x00a70400
     cEffectsWorld(unsigned flags, const void* params);                          // 0x00a70780
     ~cEffectsWorld();                                                           // 0x00a70870
     bool Teardown();                                                            // 0x00a709e0
@@ -722,6 +738,11 @@ cVisualEffect* cEffectsWorld::NewVisualEffect()
     return ve;
 }
 
+// Retail reads and writes these bitset words as dwords (shr / test, or / and on the dword).
+static inline unsigned int& Bits(unsigned char (&flags)[4]) { return reinterpret_cast<unsigned int&>(flags); }
+
+inline EA::Swarm::cTransform::cTransform() {}
+
 inline EA::Swarm::cTransform::cTransform(const EA::Swarm::cTransform& src)
 {
     mFlags = src.mFlags;
@@ -1170,6 +1191,8 @@ void cEffectsWorld::SelectEffects(int type)
     } while (it != mActive.mpEnd);
 }
 
+#pragma warning(push)
+#pragma warning(disable: 4701)
 // @ 0x00a71a00
 void cEffectsWorld::UpdateVisualEffect(cVisualEffect* effect, int lod, int flag)
 {
@@ -1177,31 +1200,29 @@ void cEffectsWorld::UpdateVisualEffect(cVisualEffect* effect, int lod, int flag)
     if (static_cast<int>(handle) >= 0) {
         // ---- pass 1: prune the live-component vector ----
         if (effect->mComponentRecs.mpBegin != effect->mComponentRecs.mpEnd) {
+            ComponentRecVectorOps& vec = static_cast<ComponentRecVectorOps&>(effect->mComponentRecs);
             cVisualEffectDescription* desc =
                 &mManager->mpTables[static_cast<int>(handle) >> 24]->mpRecords[handle & 0xffffff];
-            unsigned int count = effect->mComponentRecs.mpEnd - effect->mComponentRecs.mpBegin;
             unsigned int kept = 0;
+            unsigned int count = vec.mpEnd - vec.mpBegin;
             for (unsigned int i = 0; i < count; ++i) {
-                cVisualEffect::cComponentRec* rec = &effect->mComponentRecs.mpBegin[i];
+                cVisualEffect::cComponentRec* rec = &vec.mpBegin[i];
                 cVisualEffectDescription::cDescriptionRec* def =
                     &desc->mDescriptionRecs.mpBegin[rec->mDescRecIndex];
                 bool keep = true;
-                if (lod < static_cast<int>(def->mLODBegin) || static_cast<int>(def->mLODEnd) <= lod ||
+                if (static_cast<int>(def->mLODBegin) > lod || lod >= static_cast<int>(def->mLODEnd) ||
                     (mManager->mAppFlags & static_cast<int>(def->mAppFlagsMask)) != static_cast<int>(def->mAppFlags) ||
-                    (rec->mFlags[0] & (1 << 7)) != 0) {
+                    BitTest(Bits(rec->mFlags), 7)) {
                     int v = mManager->mDefaultTransition;
-                    if ((desc->mFlags[0] & (1 << 5)) || (desc->mFlags[2] & (1 << 4)))
+                    if (BitTest(Bits(desc->mFlags), 5) || BitTest(Bits(desc->mFlags), 20))
                         v = 1;
-                    else if (desc->mFlags[2] & (1 << 5))
+                    else if (BitTest(Bits(desc->mFlags), 21))
                         v = 0;
                     rec->mComponent->Stop(v);
                     if (v == 0 && rec->mComponent->IsRunning()) {
-                        if ((rec->mFlags[0] & (1 << 7)) == 0) {
-                            rec->mFlags[0] |= (1 << 7);
-                            if (0.5f <= effect->mCurrentLODLerp)
-                                rec->mFlags[1] |= 1;
-                            else
-                                rec->mFlags[1] &= ~1u;
+                        if (!BitTest(Bits(rec->mFlags), 7)) {
+                            Bits(rec->mFlags) |= 0x80;
+                            BitSet(Bits(rec->mFlags), 8, effect->mCurrentLODLerp < 0.5f);
                         }
                     } else {
                         rec->mComponent->Shutdown();
@@ -1213,91 +1234,103 @@ void cEffectsWorld::UpdateVisualEffect(cVisualEffect* effect, int lod, int flag)
                         keep = false;
                     }
                 } else if (lod != effect->mCurrentLOD) {
-                    UpdateComponentLODs(def, rec, lod);
+                    UpdateComponentLODsCall(def, rec, lod);
                 }
 
                 if (keep) {
                     if (i != kept)
-                        effect->mComponentRecs.mpBegin[kept] = *rec;
+                        vec.mpBegin[kept] = *rec;
                     ++kept;
                 }
             }
             // erase the dropped tail of the vector
             {
-                cVisualEffect::cComponentRec* end = effect->mComponentRecs.mpEnd;
-                cVisualEffect::cComponentRec* newEnd = effect->mComponentRecs.mpBegin + kept;
-                cVisualEffect::cComponentRec* res = CopyTransformRange(end, end, newEnd);
-                DestroyRange(res, end);
-                effect->mComponentRecs.mpEnd = newEnd;
+                cVisualEffect::cComponentRec* const last = effect->mComponentRecs.mpEnd;
+                cVisualEffect::cComponentRec* const first = vec.mpBegin + kept;
+                cVisualEffect::cComponentRec* res = CopyTransformRange(last, vec.mpEnd, first);
+                vec.DestroyRange(res, vec.mpEnd);
+                vec.mpEnd -= (last - first);
             }
         }
 
         // ---- pass 2: instantiate the components the new LOD needs ----
         {
-            unsigned int h2 = static_cast<unsigned int>(effect->mDescID);
+            handle = static_cast<unsigned int>(effect->mDescID);
             cVisualEffectDescription* desc2 =
-                &mManager->mpTables[static_cast<int>(h2) >> 24]->mpRecords[h2 & 0xffffff];
-            unsigned int defCount = desc2->mDescriptionRecs.mpEnd - desc2->mDescriptionRecs.mpBegin;
+                &mManager->mpTables[static_cast<int>(handle) >> 24]->mpRecords[handle & 0xffffff];
             unsigned int prevThresh = 0;
-            unsigned int probAcc = 0;
-            unsigned int randThresh = 0;
-            unsigned char alreadyCreated = 0;
+            cIComponent* chainTarget = 0;
             unsigned char anyCreated = 0;
-            for (unsigned int idx = 0; idx < defCount; ++idx) {
+            unsigned char alreadyCreated = 0;
+            unsigned int idx = 0;
+            unsigned int defCount = desc2->mDescriptionRecs.mpEnd - desc2->mDescriptionRecs.mpBegin;
+            unsigned int probAcc;
+            unsigned int randThresh;
+            if (defCount != 0) do {
                 cVisualEffectDescription::cDescriptionRec* def = &desc2->mDescriptionRecs.mpBegin[idx];
-                bool lodOk = !(lod < static_cast<int>(def->mLODBegin) || static_cast<int>(def->mLODEnd) <= lod ||
+                bool lodOk = !(static_cast<int>(def->mLODBegin) > lod || lod >= static_cast<int>(def->mLODEnd) ||
                                (mManager->mAppFlags & static_cast<int>(def->mAppFlagsMask)) != static_cast<int>(def->mAppFlags));
-                bool curOk = !(effect->mCurrentLOD < static_cast<int>(def->mLODBegin) ||
-                               static_cast<int>(def->mLODEnd) <= effect->mCurrentLOD ||
+                bool curOk = !(static_cast<int>(def->mLODBegin) > effect->mCurrentLOD ||
+                               effect->mCurrentLOD >= static_cast<int>(def->mLODEnd) ||
                                (mFlags & def->mAppFlagsMask) != def->mAppFlags);
                 if (def->mDescIndex >= 0 && !curOk && lodOk) {
-                    if (def->mSelectionGroup != 0) {
+                    if (def->mSelectionGroup > 0) {
+                        unsigned int acc;
                         if (def->mSelectionGroup != prevThresh) {
-                            randThresh = g_sRandom.RandomUint32Uniform(0x10000);
-                            probAcc = 0;
+                            randThresh = static_cast<RandomLinearCongruentialOps&>(g_sRandom).RandomUint32Uniform(0x10000);
+                            acc = 0;
+                        } else {
+                            acc = probAcc;
                         }
-                        probAcc += def->mSelectionChance;
                         prevThresh = def->mSelectionGroup;
-                        if (probAcc < randThresh)
+                        acc += def->mSelectionChance;
+                        probAcc = acc;
+                        if (acc < randThresh)
                             continue;
                         randThresh = 0x10000;
                     } else {
                         prevThresh = def->mSelectionGroup;
                     }
-                    bool bit3 = (def->mFlags[0] & (1 << cVisualEffectDescription::kDRStateComponent)) != 0;
                     anyCreated = 1;
+                    bool bit3 = BitTest(Bits(def->mFlags), 3);
                     if (alreadyCreated == 0) {
-                        cVECreateOut out;
-                        CreateComponentFromDescription(def, &out.mRec, &out.mChainTarget, effect->mParams, h2);
-                        cIComponent* component = out.mRec.mComponent;
+                        cRecStorage out;
+                        cVisualEffect::cComponentRec& rec = out.Rec();
+                        static_cast<cComponentRecOps&>(rec).Init();
+                        rec.mDescRecIndex = idx;
+                        CreateComponentFromDescription(def, &rec, &chainTarget, effect->mParams, effect->mDescID);
+                        cIComponent* __restrict component = rec.mComponent;
                         if (component != 0) {
-                            UpdateComponentLODs(def, &out.mRec, lod);
-                            out.mRec.mLocalXform = def->mLocalXform;
-                            float blend = def->mTimeScale;
-                            (void)blend;
+                            UpdateComponentLODsCall(def, &rec, lod);
+                            rec.mLocalXform = def->mLocalXform;
+                            component = rec.mComponent;
+                            rec.mTimeScale = def->mTimeScale;
                             cTransform tr;
-                            cTransform* p = CombineEffectTransform(&tr, &def->mLocalXform, &effect->mCmptSourceTransform, &effect->mCmptRigidTransform);
-                            component->SetTransforms(*p, effect->mCmptRigidTransform);
-                            if ((mFlags >> 1) & 1)
+                            component->SetTransforms(*CombineEffectTransform(&tr, &def->mLocalXform, &effect->mCmptSourceTransform), effect->mCmptRigidTransform);
+                            if (BitTest(effect->mFlags, 1))
                                 component->SetIsVisible(false);
-                            if (((mFlags >> 9) & 1) && !((mFlags >> 0xa) & 1)) {
+                            if (BitTest(effect->mFlags, 9) && !BitTest(effect->mFlags, 10)) {
                                 component->Start(flag);
                                 if (flag == 1)
-                                    mFlags |= 0x100;
+                                    effect->mFlags |= 0x100;
                             }
-                            if (effect->mComponentRecs.mpEnd < effect->mComponentRecs.mpCapacity) {
-                                cVisualEffect::cComponentRec* slot = effect->mComponentRecs.mpEnd;
-                                effect->mComponentRecs.mpEnd = slot + 1;
-                                if (slot != 0)
-                                    ::new(slot) cVisualEffect::cComponentRec(out.mRec);
+                            ComponentRecVectorOps& vec2 = static_cast<ComponentRecVectorOps&>(effect->mComponentRecs);
+                            if (vec2.mpEnd < vec2.mpCapacity) {
+                                cVisualEffect::cComponentRec* slot = vec2.mpEnd;
+                                vec2.mpEnd = slot + 1;
+                                if (slot != 0) {
+                                    static_cast<cComponentRecOps*>(slot)->CopyConstruct(rec);
+                                    component = rec.mComponent;
+                                }
                             } else {
-                                static_cast<ComponentRecVectorOps&>(effect->mComponentRecs).Insert(effect->mComponentRecs.mpEnd, &out.mRec);
+                                vec2.Insert(vec2.mpEnd, &rec);
+                                component = rec.mComponent;
                             }
                         }
-                        if (out.mRec.mStateDescIndices.mpBegin != 0 && *(out.mRec.mStateDescIndices.mpBegin - 1) != 0)
-                            operator_delete__(out.mRec.mStateDescIndices.mpBegin);
-                        if (out.mRec.mComponent != 0)
-                            out.mRec.mComponent->Release();
+                        if (rec.mStateDescIndices.mpBegin != 0 && *(rec.mStateDescIndices.mpBegin - 1) != 0)
+                            operator_delete__(rec.mStateDescIndices.mpBegin);
+                        if (component != 0)
+                            component->Release();
                     }
                     if (bit3) {
                         UIntVecOps& v = static_cast<UIntVecOps&>((effect->mComponentRecs.mpEnd - 1)->mStateDescIndices);
@@ -1309,16 +1342,18 @@ void cEffectsWorld::UpdateVisualEffect(cVisualEffect* effect, int lod, int flag)
                         } else {
                             v.DoInsertValue(e, idx);
                         }
-                        alreadyCreated = (def->mFlags[0] & (1 << cVisualEffectDescription::kDREndStateComponent)) == 0;
+                        alreadyCreated = !BitTest(Bits(def->mFlags), 4);
                     }
                 }
-            }
+            } while (++idx < defCount);
             if (anyCreated)
                 effect->ApplyParams();
         }
+        effect->mCurrentLOD = lod;
     }
-    effect->mCurrentLOD = lod;
 }
+
+#pragma warning(pop)
 
 // @ 0x00a71f90
 void cEffectsWorld::ResetVisualEffectDescription(cVisualEffect* effect)
