@@ -121,7 +121,7 @@ struct Sock {
     char _b[0x190];
     void* QueryInterface(unsigned iface);                     // 0x00950200
     char SetConnectState(int v);                              // 0x00950330
-    unsigned Accept(int a, int b, int c);                     // 0x009503C0
+    char Accept(int a, int b, int c);                     // 0x009503C0
     int Read(int buf, int len, unsigned char flag);           // 0x00950450
     int Write(int buf, int len, unsigned char flag);          // 0x009504D0
     int* Sprintf(const char* fmt, void* ap);                  // 0x00950650
@@ -131,6 +131,10 @@ struct Sock {
 };
 // ---- items of slice s0094fb80 end
 
+struct FStr32_s0094_fb80 {   // eastl::fixed_string<char,32>
+    char* mpBegin; char* mpEnd; char* mpCap; unsigned mAlloc; char* mpBuffer;
+    char mBuffer[32];
+};
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 char __fastcall StreamSSLSocket_Connect(void* self);  // 0x00950970 (stays in the slice: not this object's)
 char __fastcall StreamSSLSocket_SaveClientSession(void* self);  // 0x00950a20 (stays in the slice: not this object's)
@@ -272,26 +276,29 @@ void __fastcall Fn00950350(void* self)
 }
 
 // @ 0x009503c0
-unsigned Sock::Accept(int a, int b, int c)
+char Sock::Accept(int a, int b, int c)
 {
     void* self = this;
-    unsigned r = (unsigned)((Ext_s0094_fb80*)self)->e650(a, b, c);
-    if ((char)r != 0) {
+    char ok = 0;
+    if ((char)((Ext_s0094_fb80*)self)->e650(a, b, c)) {
         int acc = SSL_accept(PTR(self, 0x10));
         if (acc > 0) {
             ISub* s = (ISub*)(B(self) + 8);
             void* nm = s->a24();
             if (NetSSLVerifyConnection(PTR(self, 0x10), (const char*)nm) == 0) {
-                return 1;
+                ok = 1;
             }
         }
+        if (!ok) {
         Fn0117c8f0(PTR(self, 0x10));
-        I32(self, 4) = 4;
-        ((Ext_s0094_fb80*)(B(self) - 0x78))->d470(2);
-        I32(self, 4) = 0;
-        r = (unsigned)Fn0094d4b0(B(self) - 0x78);
+        char* b2 = B(self) - 0x78;
+        I32(b2, 0x7c) = 4;
+        ((Ext_s0094_fb80*)b2)->d470(2);
+        I32(b2, 0x7c) = 0;
+        Fn0094d4b0(b2);
+        }
     }
-    return r & 0xffffff00u;
+    return ok;
 }
 
 // @ 0x00950450
@@ -473,20 +480,21 @@ char Sock::GetSessionName(void* out)
 char __fastcall StreamSSLSocket_Connect(void* self)
 {
     void* ctx = PTR(self, 0x90);
-    if (ctx == 0)
-        return 0;
-    if (I32(self, 0x9c) == 0)
-        return 0;
+    if (ctx != 0 && I32(self, 0x9c) != 0) {
     void* sess = SSL_get1_session(ctx);
     if (sess != 0) {
-        char buf[0x20];
-        buf[0] = 0;
-        ((Sock*)self)->GetSessionName(buf);
-        ((SSLManager*)PTR(self, 0x9c))->RestoreClientSession(sess, (unsigned char*)buf);
+        FStr32_s0094_fb80 str;
+        str.mpBuffer = str.mBuffer;
+        str.mpEnd = str.mBuffer;
+        str.mpBegin = str.mBuffer;
+        str.mpCap = str.mBuffer + 32;
+        str.mBuffer[0] = 0;
+        ((Sock*)self)->GetSessionName(&str);
+        ((SSLManager*)PTR(self, 0x9c))->RestoreClientSession(sess, (unsigned char*)str.mpBegin);
         SSL_SESSION_free(sess);
-        int len = (int)(B(buf + 0x20) - buf);
-        if (len > 1 && buf != 0 && buf != buf + 0x20)
-            operator_delete__(buf);
+        if (str.mpCap - str.mpBegin > 1 && str.mpBegin != 0 && str.mpBegin != str.mpBuffer)
+            operator_delete__(str.mpBegin);
+    }
     }
     return 0;
 }
@@ -531,25 +539,27 @@ void Sock::SetStr(char* str)
 char Sock::DoPostConnectionCheck(char* out, int a)
 {
     void* self = this;
-    char r = 0;
-    if (!((Ext_s0094_fb80*)self)->e4b0((int)out, a))
-        return 0;
-    char* base = B(self) - 0x80;
-    StreamSSLSocket_SaveClientSession(base);
-    if (SSL_connect(PTR(self, 0x10)) > 0) {
-        ISub* s = (ISub*)(B(self) + 8);
-        void* nm = s->a24();
-        if (NetSSLVerifyConnection(PTR(self, 0x10), (const char*)nm) == 0) {
-            StreamSSLSocket_Connect(base);
-            return 1;
+    char ok = 0;
+    if ((char)((Ext_s0094_fb80*)self)->e4b0((int)out, a)) {
+        char* base = B(self) - 0x80;
+        StreamSSLSocket_SaveClientSession(base);
+        if (SSL_connect(PTR(self, 0x10)) > 0) {
+            ISub* s = (ISub*)(B(self) + 8);
+            void* nm = s->a24();
+            if (NetSSLVerifyConnection(PTR(self, 0x10), (const char*)nm) == 0) {
+                ok = 1;
+                StreamSSLSocket_Connect(base);
+            }
+        }
+        if (!ok) {
+            Fn0117c8f0(PTR(self, 0x10));
+            char* b2 = B(self) - 0x78;
+            I32(b2, 0x7c) = 4;
+            ((Ext_s0094_fb80*)b2)->d470(2);
+            I32(b2, 0x7c) = 0;
+            Fn0094d4b0(b2);
+            *out = 0;
         }
     }
-    Fn0117c8f0(PTR(self, 0x10));
-    char* b2 = B(self) - 0x78;
-    I32(b2, 4) = 4;
-    ((Ext_s0094_fb80*)b2)->d470(2);
-    I32(b2, 4) = 0;
-    Fn0094d4b0(b2);
-    *out = 0;
-    return r;
+    return ok;
 }

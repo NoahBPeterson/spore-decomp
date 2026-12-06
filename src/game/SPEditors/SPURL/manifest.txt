@@ -3,3 +3,6 @@
 ../src/game/SPEditors/SPURL.cpp  ?GetURL@@YA_NIPAUString8@@@Z  006214c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPURL.cpp  ?InitURLs@Pollen@SP@@YAXXZ  00621830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPURL.cpp  ?FUN_00549dc0@@YAPAIPAIH0@Z  00549dc0  /Od /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPURL.cpp  ?FUN_00546930@Obj42@@QAEPAIPAI@Z  00546930  /Od /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPURL.cpp  ?RegisterInsecureURL@@YA_NIIPBD@Z  00621770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPURL.cpp  ?RegisterURL@@YA_NIIPBD@Z  006216b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -3,3 +3,5 @@
 ../src/game/SPGonzago/LayoutTables.cpp  ?FreeChains@HashTable@@QAEXPAPAUHashNode@@I@Z  00af0db0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/LayoutTables.cpp  ?CreateLayoutManager@@YAXXZ  00af13b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/LayoutTables.cpp  ?Lookup@@YA_NPAXIHHPAM@Z  00af0a60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/LayoutTables.cpp  ?LookupA@LayoutMgr@@QAE_NPAXHPAM@Z  00af0af0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/LayoutTables.cpp  ?LookupC@LayoutMgr@@QAE_NPAXHPAM@Z  00af0c90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

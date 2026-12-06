@@ -81,55 +81,34 @@ class cSPCasual_Path : public RefCountVTemplate {
 // @ 0x0062db30
 PathNode* cSPCasual_Path::FindPassableNeighbor(PathNode* node, PathNode* exclude)
 {
-  int i2 = 0;
-  PathNode** p7 = &node->mLinks[0];
-  PathNode** p5 = p7;
-  do {
-    PathNode* n3 = *p5;
-    if (n3 && n3->mPassable == 0 && n3 != exclude) return n3;
-    i2++;
-    p5++;
-  } while (i2 < 8);
-  i2 = 0;
-  p5 = p7;
-  do {
-    if (*p5 != 0) {
-      int i3 = 0;
-      PathNode** p6 = &(*p5)->mLinks[0];
-      do {
-        PathNode* n4 = *p6;
-        if (n4 && n4->mPassable == 0 && n4 != exclude) return n4;
-        i3++;
-        p6++;
-      } while (i3 < 8);
+  for (int i = 0; i < 8; i++) {
+    PathNode* n = node->mLinks[i];
+    if (n && n->mPassable == 0 && n != exclude) return n;
+  }
+  for (int i = 0; i < 8; i++) {
+    PathNode* a = node->mLinks[i];
+    if (a) {
+      for (int j = 0; j < 8; j++) {
+        PathNode* n = a->mLinks[j];
+        if (n && n->mPassable == 0 && n != exclude) return n;
+      }
     }
-    i2++;
-    p5++;
-  } while (i2 < 8);
-  i2 = 0;
-  do {
-    if (*p7 != 0) {
-      int i3 = 0;
-      p5 = &(*p7)->mLinks[0];
-      do {
-        if (*p5 != 0) {
-          PathNode** p6 = &(*p5)->mLinks[0];
-          int i4 = 0;
-          do {
-            PathNode* n1 = *p6;
-            if (n1 && n1->mPassable == 0 && n1 != exclude) return n1;
-            i4++;
-            p6++;
-          } while (i4 < 8);
+  }
+  for (int i = 0; i < 8; i++) {
+    PathNode* a = node->mLinks[i];
+    if (a) {
+      for (int j = 0; j < 8; j++) {
+        PathNode* b = a->mLinks[j];
+        if (b) {
+          for (int k = 0; k < 8; k++) {
+            PathNode* n = b->mLinks[k];
+            if (n && n->mPassable == 0 && n != exclude) return n;
+          }
         }
-        i3++;
-        p5++;
-      } while (i3 < 8);
+      }
     }
-    i2++;
-    p7++;
-    if (7 < i2) return 0;
-  } while (true);
+  }
+  return 0;
 }
 
 // @ 0x0062dc10

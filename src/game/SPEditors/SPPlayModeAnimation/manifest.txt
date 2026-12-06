@@ -7,3 +7,4 @@
 ../src/game/SPEditors/SPPlayModeAnimation.cpp  ?NextAnimWindowSet@cSPPlayModeAnimation@SP@@QAEXXZ  0062ebe0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeAnimation.cpp  ?PreviousAnimWindowSet@cSPPlayModeAnimation@SP@@QAEXXZ  0062ec30  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeAnimation.cpp  ?GetAnimCount@cSPPlayModeAnimation@@QAEHXZ  0062e4b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPPlayModeAnimation.cpp  ?LoadAnimInfo@cSPPlayModeAnimation_s0062_e7e0@@QAEXPAVcSPPlayModeAnimPanelInfo@@PAUResourceKey@@@Z  0062ec90  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

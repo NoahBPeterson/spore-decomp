@@ -218,6 +218,8 @@ struct cPlayerCityMusicConfig_s00ea_28f0 {
     float mBeatMax_20;                   // +0x20
     u8    mPad_24[0x3c];
     u32   mRangeMax_60;                  // +0x60
+    u8    mPad_64[0x3c];
+    u32   mNoteIcons_a0[1];              // +0xa0
 };
 struct NoteCellVec {
     NoteCell* mpBegin_00;
@@ -226,7 +228,9 @@ struct NoteCellVec {
 };
 struct cPlayerCityMusic_s00ea_28f0 {
     void**    mpVtbl_00;                 // +0x00
-    u8        mPad_04[0x154];
+    u8        mPad_04[0x124];
+    u32*      mpNoteIcons_128;           // +0x128
+    u8        mPad_12c[0x2c];
     u32       mActiveNoteId_158;         // +0x158
     u32       mTempoBits_15c;            // +0x15c
     u8        mPad_160[0x6c];
@@ -337,12 +341,17 @@ void cCityMusicNoteEditor_s00ea_28f0::FastRoundToInt23(u32 note, float value)
 {
     cUILayout_s00ea_28f0* w0 = mNoteLayouts_18[1].mpBegin_00[note].mpObject->FindWindowByID(0x4506b98, 1);
     cUILayout_s00ea_28f0* w1 = mNoteLayouts_18[0].mpBegin_00[note].mpObject->FindWindowByID(0x4515be8, 1);
-    cUILayout_s00ea_28f0* w2 = mNoteLayouts_18[1].mpBegin_00[note].mpObject->FindWindowByID(0x4515bb0, 1);
+    cUILayout_s00ea_28f0* l2 = mNoteLayouts_18[1].mpBegin_00[note].mpObject;
+    cUILayout_s00ea_28f0* w2 = l2->FindWindowByID(0x4515bb0, 1);
 
     float* rect = w2->GetRect();
-    float x0 = rect[0];
-    float x2 = rect[2];
+    float r[4];
+    r[0] = rect[0];
+    r[2] = rect[2];
+    float x0 = r[0];
+    float x2 = r[2];
 
+    float spb = 60.0f / (float)mTempo_5c;
     float scale = (1.0f / mConfig_0c->mBeatMax_20) * value;
     float out[4];
     out[0] = mOutline_64[0] * scale;
@@ -353,17 +362,17 @@ void cCityMusicNoteEditor_s00ea_28f0::FastRoundToInt23(u32 note, float value)
     w0->SetRect4(out);
     w1->SetRect4(out);
 
-    float ratio = (x0 - out[2]) / ((out[0] - x0) + (x0 - out[2]));
+    float dur = spb * value;
+    float ratio = (x2 - x0) / ((out[2] - out[0]) + (x2 - x0));
 
-    for (void* it = w1->GetChild(0); it; it = w1->GetChild(it)) {
-        void* a = ((void* (__thiscall*)(void*, u32))VTP(it)[3])(it, 0x8f2b630b);
+    for (cUILayout_s00ea_28f0* it = w1->NextChild(0); it; it = w1->NextChild(it)) {
+        cUILayout_s00ea_28f0* a = it->FindChildWindow(0x8f2b630b);
         if (a)
-            ((void (__thiscall*)(void*, float))VTP(a)[0x18 / 4])(a, x2);
-        void* b = ((void* (__thiscall*)(void*, u32))VTP(it)[3])(it, 0xaf3dad29);
+            a->SetFloat(dur);
+        cUILayout_s00ea_28f0* b = it->FindChildWindow(0xaf3dad29);
         if (b)
-            ((void (__thiscall*)(void*, float))VTP(b)[0x18 / 4])(b, x0);
+            b->SetFloat(ratio);
     }
-    (void)ratio;
 }
 
 // @ 0x00ea2f40
@@ -417,15 +426,16 @@ void cCityMusicNoteEditor_s00ea_28f0::LoopMelody()
     if (!mpMusic_10)
         return;
 
-    mTempo_5c = (mpMusic_10->mTempoBits_15c < 1) ? 1 : mpMusic_10->mTempoBits_15c;
+    u32 tempo = mpMusic_10->mTempoBits_15c;
+    mTempo_5c = MaxRef(tempo, 1u);
 
     u32 count = (u32)mpMusic_10->mCells_1cc.size();
 
     cUILayout_s00ea_28f0* a = mpLayout_14->FindWindowByID(0x4ecfe40, 1);
     cUILayout_s00ea_28f0* b = mpLayout_14->FindWindowByID(0x4ecfe08, 1);
     if (a && b) {
-        a->SetValue(2, mField_55 && (s32)count < mConfig_0c->mMaxNotes_14);
-        b->SetValue(2, mField_55 && (s32)count > mConfig_0c->mMinNotes_10);
+        a->mpVtblFn->SetFlag(a, 2, mField_55 && count < mConfig_0c->mMaxNotes_14);
+        b->mpVtblFn->SetFlag(b, 2, mField_55 && count > mConfig_0c->mMinNotes_10);
     }
 
     cUILayout_s00ea_28f0* c = mpLayout_14->FindWindowByID(0x4efc540, 1);
@@ -435,32 +445,29 @@ void cCityMusicNoteEditor_s00ea_28f0::LoopMelody()
             h->SetValue(4, mField_60 > 0);
     }
 
-    mfGridLeft_7c = (float)(mConfig_0c->mMaxNotes_14 - (s32)count) * mfSpacingX_80 * 0.5f
+    mfGridLeft_7c = (float)(mConfig_0c->mMaxNotes_14 - count) * mfSpacingX_80 * 0.5f
                     + mfNoteWidth_74;
 
-    u32 n = count;
-    for (u32 i = 0; i < n; ++i) {
-        float y = (float)(s32)i * mfSpacingX_80 + mfGridLeft_7c;
-        float x = (float)(s32)(mConfig_0c->mRangeMax_60 - mpMusic_10->mCells_1cc.mpBegin_00[i].mBits)
-                  * mfRowHeight_88 + mfNoteHeight_78;
+    for (u32 i = 0; i < count; ++i) {
+        float r[4];
+        r[0] = (float)i * mfSpacingX_80 + mfGridLeft_7c;
+        r[1] = (float)(mConfig_0c->mRangeMax_60 - mpMusic_10->mCells_1cc.mpBegin_00[i].mBits)
+               * mfRowHeight_88 + mfNoteHeight_78;
+        r[2] = r[0] + mfSpacingX_80;
+        r[3] = r[1] + mfSpacingY_84;
 
         FastRoundToInt23(i, mpMusic_10->mpNotePitches_1e0[i]);
 
-        for (int row = 0; row < 3; ++row) {
+        for (u32 row = 0; row < 3; ++row) {
             cUILayout_s00ea_28f0* w = mNoteLayouts_18[row].mpBegin_00[i].mpObject->FindWindowByID(0x4515bb0, 1);
-            float r[2];
-            r[0] = x;
-            r[1] = y;
             w->SetRect2(r);
-            if (row != 1) {
-                u32 icon = mConfig_0c->mRangeMax_60;
-                w->SetIndex(icon);
-            }
-            w->SetVisibility(true);
+            if (row != 1)
+                w->SetIndex(mConfig_0c->mNoteIcons_a0[mpMusic_10->mpNoteIcons_128[i]]);
+            mNoteLayouts_18[row].mpBegin_00[i].mpObject->SetVisibility(true);
         }
     }
 
-    for (u32 i = n; i < (u32)mConfig_0c->mMaxNotes_14; ++i) {
+    for (u32 i = count; i < mConfig_0c->mMaxNotes_14; ++i) {
         for (int row = 0; row < 3; ++row)
             mNoteLayouts_18[row].mpBegin_00[i].mpObject->SetVisibility(false);
     }

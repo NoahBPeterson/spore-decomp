@@ -1,3 +1,5 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/DWARF2File.cpp  ??0FixedString@@QAE@XZ  00919a60  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/DWARF2File.cpp  ?LoadSection@Parser@@QAE_NPAUDWARF2File@@PAUInfo@@@Z  00918ff0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/DWARF2File.cpp  ?HandleRecord@Parser@@QAE_NPAXE_K@Z  009193d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/DWARF2File.cpp  ?F919750@Parser_s0091_9620@@QAE_NPAXPAUSeg_s0091_9620@@@Z  00919750  /O2 /MD /Gy /TP /GS- /Isrc/game/include

@@ -17,14 +17,16 @@ struct MapStr {                      // eastl::basic_string<wchar_t> inside a ma
     int  data[3];
     MapStr* Ctor(const wchar_t* first, const wchar_t* last);  // 0x0047d390
 };
+struct EStrRaw { char* b; char* e; char* c; int pad; };
 struct MapValue {                    // eastl::pair<unsigned, MapStr>
     unsigned key;
     MapStr   str;
     void     Destroy();              // 0x005477e0
 };
+struct MapValueW { MapValue mv; int pad[2]; };
 extern char  gEmptyString[];        // @ 0x1667bac
 struct Obj42 {
-    char mPad[0x200];
+    int* mBegin; int* mEnd; char mPad0[0xc]; char mCmp; char mPad[0x200 - 0x15];
     int* FUN_00546630();                       // ctor
     void FUN_00546800();                       // push_back 0x34
     int  FUN_00546880(int pos);                // erase one 0x34
@@ -52,7 +54,8 @@ void  __cdecl EA_Free(void* p);                                                 
 void* __cdecl WStr_Format(void* dst, const void* fmt, ...);                         // 0x41e050
 uint32_t* __cdecl eastl_lower_bound(uint32_t* first, uint32_t* last,
                                     const uint32_t* key, int comp);                 // 0x549dc0
-void* __cdecl String8_CtorSprintf(void* self, int tag, const char* fmt, ...);       // 0x472f50
+struct CtorSprintf { char c; };
+void* __cdecl String8_CtorSprintf(void* self, CtorSprintf tag, const char* fmt, ...);       // 0x472f50
 char* __cdecl eastl_find_first_not_of(const char* first, const char* last,
                                       const char* pBegin, const char* pEnd);  // 0x61df60
 struct String8 {
@@ -82,21 +85,37 @@ extern const char* gURL1520d00;   // 0x1520d00
 // ---- items of slice s00621830 end
 
 // @ 0x00546930
+// Hand-expanded vector_map::operator[] (retail was built with inlining, this row's flags are /Od without /Ob1).
+// Local names (vNN) only set the /Od stack-slot order; unused neighbours of v108/v93/v66/v128 are array/struct
+// padding that reproduces retail's dead inline-temp slots.
 unsigned int* Obj42::FUN_00546930(unsigned int* key)
 {
-    int* p = (int*)this;
-    int* lb = LowerBound((int*)p[0], (int*)p[1], key, *(char*)((char*)p + 0x14));
-    if (lb == (int*)p[1] || *key < *(unsigned int*)lb) {
-        MapValue mv;
-        mv.key = *key;
-        mv.str.data[0] = 0;
-        mv.str.data[1] = 0;
-        mv.str.data[2] = 0;
-        mv.str.Ctor((const wchar_t*)gEmptyString, (const wchar_t*)gEmptyString);
-        lb = ((Obj42*)this)->InsertMap(lb, &mv);
-        mv.Destroy();
+    int* v64;
+    MapValueW v128;
+    EStrRaw v66;
+    int* v108[2]; int* v135; int* v112; MapStr* v68;
+    char* v93[5];
+    int v118; char* v114;
+    v108[0] = mEnd;
+    v135 = mBegin;
+    v64 = LowerBound(v135, v108[0], key, mCmp);
+    v112 = mEnd;
+    if (v64 == v112 || (unsigned char)(int)(*key < *(unsigned int*)v64)) {
+        v66.b = 0; v66.e = 0; v66.c = 0;
+        v66.b = gEmptyString; v66.e = v66.b; v66.c = v66.b + 1;
+        v128.mv.key = *key;
+        v68 = &v128.mv.str;
+        v68->data[0] = 0; v68->data[1] = 0; v68->data[2] = 0;
+        v68->Ctor((const wchar_t*)v66.b, (const wchar_t*)v66.e);
+        v64 = InsertMap(v64, &v128.mv);
+        v128.mv.Destroy();
+        if (v66.c - v66.b > 1) {
+            v118 = v66.c - v66.b;
+            v114 = v66.b;
+            if (v114) { v93[0] = v114; EA_Free(v93[0]); }
+        }
     }
-    return (unsigned int*)lb + 1;
+    return (unsigned int*)v64 + 1;
 }
 
 // @ 0x00549dc0
@@ -189,13 +208,13 @@ void SanitizeURL(uint32_t key, char* url)
 // @ 0x006216b0
 bool RegisterURL(uint32_t storeKey, uint32_t typeKey, const char* path)
 {
-  uint32_t* end = gMapAEnd;
-  uint32_t* r = eastl_lower_bound(gMapA, end, &typeKey, (int)gMapACmp);
-  if (r != end && typeKey >= *r && r != r + 5 && path != 0 && *path == '/') {
-    char tag = 0;
+  URLEntryIt end = { gMapAEnd };
+  URLEntryIt rr = { eastl_lower_bound(gMapA, end.p, &typeKey, (int)gMapACmp) };
+  if (rr != end && typeKey >= *rr.p && rr != rr + 1 && path != 0 && *path == '/') {
+    const char* host = *(char**)(rr.p + 1);
+    CtorSprintf tag = { 0 };
     String8 local;
-    String8* src = (String8*)String8_CtorSprintf(&local, tag, "https://%hs%hs",
-                                                 *(char**)(r + 1), path);
+    String8* src = (String8*)String8_CtorSprintf(&local, tag, "https://%hs%hs", host, path);
     String8* dst = ((URLMap*)&gMapB)->op_index(&storeKey);
     if (src != dst) dst->assign(src->mpBegin, src->mpEnd);
     if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin) EA_Free(local.mpBegin);
@@ -207,13 +226,13 @@ bool RegisterURL(uint32_t storeKey, uint32_t typeKey, const char* path)
 // @ 0x00621770
 bool RegisterInsecureURL(uint32_t storeKey, uint32_t typeKey, const char* path)
 {
-  uint32_t* end = gMapAEnd;
-  uint32_t* r = eastl_lower_bound(gMapA, end, &typeKey, (int)gMapACmp);
-  if (r != end && typeKey >= *r && r != r + 5 && path != 0 && *path == '/') {
-    char tag = 0;
+  URLEntryIt end = { gMapAEnd };
+  URLEntryIt rr = { eastl_lower_bound(gMapA, end.p, &typeKey, (int)gMapACmp) };
+  if (rr != end && typeKey >= *rr.p && rr != rr + 1 && path != 0 && *path == '/') {
+    const char* host = *(char**)(rr.p + 1);
+    CtorSprintf tag = { 0 };
     String8 local;
-    String8* src = (String8*)String8_CtorSprintf(&local, tag, "http://%hs%hs",
-                                                 *(char**)(r + 1), path);
+    String8* src = (String8*)String8_CtorSprintf(&local, tag, "http://%hs%hs", host, path);
     String8* dst = ((URLMap*)&gMapB)->op_index(&storeKey);
     if (src != dst) dst->assign(src->mpBegin, src->mpEnd);
     if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin) EA_Free(local.mpBegin);

@@ -217,9 +217,7 @@ public:
     virtual void h00();
     PV4_s00d6_3560 PV8_s00d6_3560 PV16 PV4_s00d6_3560                       // slots 1..32
     virtual void FinishAction(int, int, int); // +0x84 (slot 33)
-    uint8_t pad04[0xad6];
-    uint8_t mFieldB5e;                     // +0xb5e
-    uint8_t padB5f[0x61];
+    uint8_t pad04[0xbc];
 };
 }
 namespace SP {
@@ -237,6 +235,8 @@ public:
 
     uint32_t padc4[(0x330 - 0xc4) / 4];
     uint32_t mFlags330;
+    uint8_t pad334[0xb5e - 0x334];
+    uint8_t mFieldB5e;                     // +0xb5e
 };
 }
 namespace SP {
@@ -286,7 +286,7 @@ public:
     Vec3_s00d6_3560* DirectionToSurfacePosition(Vec3_s00d6_3560* out, const Vec3_s00d6_3560* dir);   // 0x00b815a0
     void MakeRandomWorldPosition();                                // 0x00b81780
     void FindClosestWater();                                       // 0x00b8bb70
-    void PrepareSurface();                                         // 0x00b81630
+    void PrepareSurface(Vec3_s00d6_3560* out, const Vec3_s00d6_3560* in);   // 0x00b81630 (ret 8)
 };
 }
 namespace SP {
@@ -335,9 +335,11 @@ struct Stimuli_s00d6_3fd0 {
     void SetStimulus(int a, int b, float strength, int c); // 0x00bc97f0
 };
 struct Brain {
-    char pad[0x1d8];
+    char pad[8];
+    Stimuli_s00d6_3fd0 mStim;                      // +0x08 (empty class: the member is its address)
+    char pad2[0x1d8 - 9];
     uint32_t hash;                                 // +0x1d8
-    Stimuli_s00d6_3fd0* Stim() { return (Stimuli_s00d6_3fd0*)((char*)this + 8); }
+    Stimuli_s00d6_3fd0* Stim() { return &mStim; }
 };
 struct Loco_s00d6_3fd0 {   // cLocomotiveObject sub-object at cSPCreatureBase+0xc0
     bool IsNearGoal();                                         // 0x00c42e20
@@ -357,8 +359,10 @@ struct GroupData {                  // result of FUN_00c04590
     cSPCreatureBase_s00d6_3fd0* f164;
 };
 struct cSPCreatureBase_s00d6_3fd0 {
+    char mPad000[0xb4c];
+    Brain* mpBrain;                                                  // +0xb4c
     Loco_s00d6_3fd0* L() { return (Loco_s00d6_3fd0*)((char*)this + 0xc0); }
-    Brain* B() { return FIELD(Brain*, this, 0xb4c); }
+    Brain* B() { return mpBrain; }
     // non-virtual members
     bool AnimationFinished(int h);                              // 0x00c12400
     bool AnimationFinishedId(uint32_t id);                      // 0x00c123f0
@@ -1140,6 +1144,13 @@ bool FUN_00d63c90(cSPCreatureBase_s00d6_3560* self, int, int, int, int, NavOutpu
 }
 }  // namespace SP
 
+namespace SP {
+struct V3b : Vec3_s00d6_3560 {
+    V3b() {}
+    V3b(float a, float b, float c) { x = a; y = b; z = c; }
+};
+}  // namespace SP
+
 // @ 0x00d63ea0
 namespace SP {
 void FUN_00d63ea0(cSPCreatureBase_s00d6_3560* self, int, int, int, int, CreatureActionArgs* args)
@@ -1151,16 +1162,14 @@ void FUN_00d63ea0(cSPCreatureBase_s00d6_3560* self, int, int, int, int, Creature
             float radius = loco->GetRadius();
             Vec3_s00d6_3560 facing;
             Vec3_s00d6_3560* f = loco->GetFacing(&facing);
+            V3b off(f->x * radius, f->y * radius, f->z * radius);
+
             Vec3_s00d6_3560* pos = loco->GetPosition();
+            V3b t0(pos->x + off.x, pos->y + off.y, pos->z + off.z);
+            V3b target(t0.x, t0.y, t0.z);
 
-            Vec3_s00d6_3560 target;
-            target.x = pos->x + f->x * radius;
-            target.y = pos->y + f->y * radius;
-            target.z = pos->z + f->z * radius;
-
-            Vec3_s00d6_3560 surface = target;
-            cPlanetModel_s00d6_3560* planet = PlanetModel_s00d6_3560(&surface, &target);
-            planet->PrepareSurface();
+            Vec3_s00d6_3560 surface;
+            PlanetModel_s00d6_3560()->PrepareSurface(&surface, &target);
             self->PlayAnimationWithTarget(0x27079c3, &surface, -1);
         } else {
             self->FUN_00c14750(0);
@@ -1168,56 +1177,72 @@ void FUN_00d63ea0(cSPCreatureBase_s00d6_3560* self, int, int, int, int, Creature
         self->FinishAction(0, 0, 0);
     }
 
-    if (args != 0 && args->mpObject != 0)
-        args->mpObject->Release();
+    if (args != 0) {
+        RefCounted* o = args->mpObject;
+        if (o != 0)
+            o->Release();
+    }
 }
 }  // namespace SP
+
+static __forceinline bool BitSet(uint32_t v, int b)
+{
+    bool r = ((v >> b) & 1) != 0;
+    return r;
+}
 
 // @ 0x00d63fd0
 bool BehaviorTick_00d63fd0(cSPCreatureBase_s00d6_3fd0* c, double d, unsigned a, unsigned b, behavior_memory_block_s00d6_3fd0* mem, void* x, float dt)
 {
     MB1* m = (MB1*)mem;
     Node* n = FUN_00d51660();
-    if (!((n->flags >> 4) & 1))
+    bool ok = ((n->flags >> 4) & 1) != 0;
+    if (!ok)
         return false;
     cSPCreatureBase_s00d6_3fd0* owner = n->GetOwner();
     if (!owner)
         return false;
+    if ((unsigned)m->state > 3)
+        return true;
     switch (m->state) {
+    case 1:
+        if (c->FUN_00c0e070(m->anim) || c->AnimationFinished(m->anim)) {
+            Loco_s00d6_3fd0* loco = c->L();
+            void(__thiscall** slot)(Loco_s00d6_3fd0*, float) = (void(__thiscall**)(Loco_s00d6_3fd0*, float))&VT(loco, 0x40);
+            float v = c->V80(0);
+            (*slot)(loco, v);
+            m->state = 0;
+            return true;
+        }
+        break;
     case 0:
         if (c->AnimationFinished(m->anim)) {
             m->state = 2;
             return true;
         }
         break;
-    case 1:
-        if (c->FUN_00c0e070(m->anim) || c->AnimationFinished(m->anim)) {
-            c->L()->Slot40(c->V80(0));
-            m->state = 0;
-            return true;
-        }
-        break;
     case 2: {
-        IdleAnim* r = c->B()->Stim()->PlayIdleAnimation(0, 0x10);
+        IdleAnim* r = c->mpBrain->mStim.PlayIdleAnimation(0, 0x10);
         if (r) {
             int v = r->id;
             m->f04 = v;
-            if (v == -1) {
+            if (v != -1) {
+                TuningObj* t = ((TuningObj**)FIELD(void*, FIELD(void*, c, 0xb20), 0x6d4))[v];
+                m->anim = c->PlayAnimation(t->GetActive(), 1, -1);
+                c->mpBrain->mStim.ClearAll(0, 0x10);
+                m->state = 3;
+                if (BitSet(FIELD(uint32_t, c, 0xb58), 9)) {
+                    uint32_t idx = FIELD(uint32_t, t, 8);
+                    uint32_t* bits = (uint32_t*)((char*)FUN_00d2e340() + 0x38);
+                    if (idx < 0x58)
+                        bits[idx >> 5] |= 1 << (idx & 0x1f);
+                    owner->mpBrain->mStim.SetStimulus(0, 0x10, FLT_MAX, 0);
+                    owner->mpBrain->mStim.PlayIdleAnimation(0, 0x10)->id = -1;
+                    return true;
+                }
+            } else {
                 m->state = 4;
                 m->anim = c->PlayAnimation(0xd41b79ed, 1, -1);
-                return true;
-            }
-            TuningObj* t = ((TuningObj**)FIELD(void*, FIELD(void*, c, 0xb20), 0x6d4))[v];
-            m->anim = c->PlayAnimation(t->GetActive(), 1, -1);
-            c->B()->Stim()->ClearAll(0, 0x10);
-            m->state = 3;
-            if ((FIELD(uint32_t, c, 0xb58) >> 9) & 1) {
-                uint32_t idx = FIELD(uint32_t, t, 8);
-                uint32_t* bits = (uint32_t*)((char*)FUN_00d2e340() + 0x38);
-                if (idx < 0x58)
-                    bits[idx >> 5] |= 1 << (idx & 0x1f);
-                owner->B()->Stim()->SetStimulus(0, 0x10, FLT_MAX, 0);
-                owner->B()->Stim()->PlayIdleAnimation(0, 0x10)->id = -1;
                 return true;
             }
         }
@@ -1225,9 +1250,9 @@ bool BehaviorTick_00d63fd0(cSPCreatureBase_s00d6_3fd0* c, double d, unsigned a, 
     }
     case 3:
         if (c->AnimationFinished(m->anim)) {
-            if ((FIELD(uint32_t, c, 0xb58) >> 9) & 1) {
-                owner->B()->Stim()->SetStimulus(0, 0x10, FLT_MAX, 0);
-                owner->B()->Stim()->PlayIdleAnimation(0, 0x10)->id = m->f04;
+            if (BitSet(FIELD(uint32_t, c, 0xb58), 9)) {
+                owner->mpBrain->mStim.SetStimulus(0, 0x10, FLT_MAX, 0);
+                owner->mpBrain->mStim.PlayIdleAnimation(0, 0x10)->id = m->f04;
             }
             m->f04 = 0;
             m->anim = 0;

@@ -603,31 +603,29 @@ bool Parser::SetField(void* a1, unsigned char tag)
 // @ 0x009193d0
 bool Parser::HandleRecord(void* a1, unsigned char tag, uint64_t value)
 {
+    unsigned int x;
     switch (tag) {
     case 1:
         F919090(a1);
         mCur.a = 0;
         mCur.b = 1;
         mCur.c = 1;
-        return true;
+        break;
     case 2: {
         uint64_t n = value - 1;
-        if (n == 4) {
-            unsigned int v;
-            if (Read(&v, 4) != 4)
+        uint64_t r;
+        if (n != 4) {
+            if (n != 8)
                 return false;
-            mCur.a = v;
-            mCur.b = 0;
-            return true;
-        }
-        if (n == 8) {
-            uint64_t v;
-            if (Read(&v, 8) != 8)
+            if (Read(&r, 8) != 8)
                 return false;
-            mCur.a = v;
-            return true;
+        } else {
+            if (Read(&x, 4) != 4)
+                return false;
+            r = x;
         }
-        return false;
+        mCur.a = r;
+        return true;
     }
     case 3: {
         unsigned char c;
@@ -642,13 +640,14 @@ bool Parser::HandleRecord(void* a1, unsigned char tag, uint64_t value)
             return false;
         if (!ReadVarU64(&v))
             return false;
-        return true;
+        break;
     }
     default:
         if (!SetPosition((unsigned int)value, 1))
             return false;
-        return true;
+        break;
     }
+    return true;
 }
 
 // @ 0x00919620
@@ -684,6 +683,7 @@ bool Holder::F919620(void* a1, Info_s0091_9620* info)
 // @ 0x00919750
 bool Parser_s0091_9620::F919750(void* a1, Seg_s0091_9620* out)
 {
+    uint64_t t;
     if (!SetPosition(f38 + 6, 0))
         return false;
     seg.a = 0;
@@ -695,16 +695,13 @@ bool Parser_s0091_9620::F919750(void* a1, Seg_s0091_9620* out)
     f78 = 1;
     f80 = 1;
     f88 = 0;
-    if (!(GetPosition(0) < GetSize()))
-        return false;
-    for (;;) {
+    while (GetPosition(0) < GetSize()) {
         uint32_t tag;
         if (Read(&tag, 1) != 1)
             return false;
         bool good = true;
         switch ((uint8_t)tag) {
         case 0: {
-            uint64_t t;
             if (!F918200(&t)) return false;
             if (Read(&tag, 1) != 1) return false;
             good = F9193d0(a1, tag, (uint32_t)t, (uint32_t)(t >> 32));
@@ -715,7 +712,6 @@ bool Parser_s0091_9620::F919750(void* a1, Seg_s0091_9620* out)
             F919090(a1);
             break;
         case 2: {
-            uint64_t t;
             if (!F918200(&t)) return false;
             f68 += (int64_t)f3c * (int64_t)t;
             break;
@@ -727,13 +723,11 @@ bool Parser_s0091_9620::F919750(void* a1, Seg_s0091_9620* out)
             break;
         }
         case 4: {
-            uint64_t t;
             if (!F918200(&t)) return false;
             f70 = t;
             break;
         }
         case 5: {
-            uint64_t t;
             if (!F918200(&t)) return false;
             break;
         }
@@ -757,9 +751,8 @@ bool Parser_s0091_9620::F919750(void* a1, Seg_s0091_9620* out)
             *out = seg;
             return true;
         }
-        if (!(GetPosition(0) < GetSize()))
-            return false;
     }
+    return false;
 }
 
 // @ 0x00919a60

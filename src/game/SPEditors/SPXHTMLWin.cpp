@@ -1246,13 +1246,13 @@ bool cXHTMLWin::FocusNextControl()
       start = start->mpNext;
     } while (start != end);
   }
-  if (start == end) return false;
+  if (start == (this ? (XListNode*)&mFormList : (XListNode*)&mFormList)) return false;
   IWindow_s0062_2f20* best = 0;
   const wchar_t* bestIdx = start->mpElement->GetAttrValue(gAttrTabIndex);
   XListNode* it = start;
   for (;;) {
     it = it->mpNext;
-    if (it == end) it = end->mpNext;
+    if (end == it) it = end->mpNext;
     if (it == start) break;
     if (!best) {
       IControlHolder* h = it->mpElement->mpControl;
@@ -1273,9 +1273,11 @@ bool cXHTMLWin::FocusNextControl()
       }
     }
   }
-  if (!best) return false;
-  WindowManager()->SetFocus(0, best);
-  return true;
+  if (best) {
+    WindowManager()->SetFocus(0, best);
+    return true;
+  }
+  return false;
 }
 }}  // namespace SP::Pollen
 
@@ -1284,15 +1286,13 @@ namespace SP { namespace Pollen {
 DomElement* FindSubmitChild(DomElement* e)
 {
   DomNode* n = static_cast<DomNode*>(e->mChildren.mAnchor.mpNext);
-  DomNode* end = (DomNode*)&e->mChildren;
-  const wchar_t* submit = gTypeSubmit;
-  while (n != end) {
+  while (n != (e ? (DomNode*)&e->mChildren : (DomNode*)&e->mChildren)) {
     DomElement* c = n->AsElement();
     if (c) {
       int tag = c->mTag;
       if (tag == 0x17 || tag == 0x1b) {
         const wchar_t* type = c->GetAttrValue(gAttrType);
-        if (type && _wcsicmp(type, submit) == 0) return c;
+        if (type && _wcsicmp(type, gTypeSubmit) == 0) return c;
       } else if (tag != 0x15) {
         DomElement* r = FindSubmitChild(c);
         if (r) return r;
@@ -1374,32 +1374,32 @@ cSPHoverTitle::cSPHoverTitle(IWindow_s0062_2f20* pParent)
 namespace SP { namespace Pollen {
 void cSPHoverTitle::Layout()
 {
+  IWindow_s0062_2f20* tw = mpTitleWin.mpObject;
   const wchar_t* text = mText.mpBegin;
-  mpTitleWin.mpObject->SetCaption(text);
-  if (mpTitleWin.mpObject) {
-    ITextWin* t = (ITextWin*)mpTitleWin.mpObject->Cast(0xf15f4bd);
+  tw->SetCaption(text);
+  tw = mpTitleWin.mpObject;
+  if (tw) {
+    ITextWin* t = (ITextWin*)tw->Cast(0xf15f4bd);
     if (t) {
       mpTitleWin.mpObject->SetSize(gHoverOffsetX, gHoverOffsetY);
       t->SetFlag2(true);
       t->SetFlag2(false);
     }
   }
-  float pos[2];
-  GetCursorPosition(&pos[0], &pos[1]);
-  mpParent.mpObject->ToLocalCoordinates2(SPPoint(pos[0], pos[1]), (SPPoint*)pos);
+  SPPoint pos;
+  GetCursorPosition(&pos.x, &pos.y);
+  mpParent.mpObject->ToLocalCoordinates2(pos, &pos);
   const float* prc = mpParent.mpObject->GetRealArea();
   const float* rc = mpTitleWin.mpObject->GetArea();
-  float w = rc[2] - rc[0];
-  if (gPadX + w + pos[0] > prc[2])
-    pos[0] = pos[0] - (w + gPadFlipX);
+  if (((rc[2] - rc[0]) + gPadX) + pos.x > prc[2])
+    pos.x = pos.x - ((rc[2] - rc[0]) + gPadFlipX);
   else
-    pos[0] = gPadX + pos[0];
-  float h = rc[3] - rc[1];
-  if (gPadY + h + pos[1] > prc[3])
-    pos[1] = pos[1] - (h + gPadFlipY);
+    pos.x = gPadX + pos.x;
+  if (((rc[3] - rc[1]) + gPadY) + pos.y > prc[3])
+    pos.y = pos.y - ((rc[3] - rc[1]) + gPadFlipY);
   else
-    pos[1] = gPadY + pos[1];
-  mpTitleWin.mpObject->SetPosition(pos[0], pos[1]);
+    pos.y = gPadY + pos.y;
+  mpTitleWin.mpObject->SetPosition(pos.x, pos.y);
   mpTitleWin.mpObject->SetFlag(1, true);
   mpTitleWin.mpObject->Invalidate();
 }

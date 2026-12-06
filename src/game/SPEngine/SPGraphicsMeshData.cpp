@@ -303,23 +303,26 @@ bool Obj13::func_dc90(int idx)
 int Model::sumSection()
 {
     int total = 0;
+    int meshIdx = 0;
     int numMeshes = (int)(mMeshesEnd - mMeshesBegin);
     if (numMeshes > 0) {
-        int meshIdx = 0;
         do {
             int numSec = (int)(mSecEnd - mSecBegin);
+            _ReadWriteBarrier();
             if (numSec > 0) {
                 Sec14* p = mSecBegin;
                 int j = numSec;
                 do {
                     if (p->idx == meshIdx) {
-                        int t = p->type;
-                        if (t < 1 || t > 9)
+                        int t;
+                        if (p->type > 0 && p->type < 10) {
+                            if (p->type == 9)
+                                t = 1;
+                            else
+                                t = ((int)g_secTabA[p->type] - p->f8 + p->fC) / (int)g_secTabB[p->type];
+                        } else {
                             t = 0;
-                        else if (t == 9)
-                            t = 1;
-                        else
-                            t = ((int)g_secTabA[t] - p->f8 + p->fC) / (int)g_secTabB[t];
+                        }
                         total += t;
                     }
                     ++p;
@@ -735,15 +738,24 @@ void CopyRec20(Rec20* first, Rec20* last, Rec20* dest)
         *dest = *first;
 }
 
+static __forceinline int* UInitCopyI(int* first, int* last, int* dest)
+{
+    for (; first != last; ++first, ++dest) {
+        if (dest)
+            *dest = *first;
+    }
+    return dest;
+}
+static __forceinline void UInitFillNI(int* dest, unsigned n, const int* value)
+{
+    for (; n > 0; --n, ++dest) {
+        if (dest)
+            *dest = *value;
+    }
+}
 // @ 0x0071e870
 void VecInt::DoInsertValues(int* position, unsigned n, const int* value)
 {
-    // A function-scope `volatile` local gives this function the extra 4-byte frame
-    // slot the original has: cl 15.00 emits `push ecx`/`pop ecx`, so the entry
-    // `this` in ecx survives (the original never leaves ecx clobbered; the caller
-    // at 0072f326 is `or ecx,-1`, i.e. it does not read it, but the harness compares
-    // every register the original leaves untouched).
-    volatile unsigned nNewSize;
     if (n <= (unsigned)(mpCapacity - mpEnd)) {
         if (n > 0) {
             const int temp = *value;
@@ -764,25 +776,12 @@ void VecInt::DoInsertValues(int* position, unsigned n, const int* value)
         }
     } else {
         const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
-        const unsigned nGrowSize = nPrevSize ? 2 * nPrevSize : 1;
-        nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
         int* const pNewData = nNewSize ? (int*)NEW_ARRAY_BYTES(nNewSize * sizeof(int)) : 0;
-        int* pNewEnd = pNewData;
-        for (int* p = mpBegin; p != position; ++p) {
-            if (pNewEnd)
-                *pNewEnd = *p;
-            ++pNewEnd;
-        }
-        for (unsigned i = n; i > 0; --i) {
-            if (pNewEnd)
-                *pNewEnd = *value;
-            ++pNewEnd;
-        }
-        for (int* p = position; p != mpEnd; ++p) {
-            if (pNewEnd)
-                *pNewEnd = *p;
-            ++pNewEnd;
-        }
+        int* pNewEnd = UInitCopyI(mpBegin, position, pNewData);
+        UInitFillNI(pNewEnd, n, value);
+        pNewEnd = UInitCopyI(position, mpEnd, pNewEnd + n);
         if (mpBegin && mpBegin != mpFixed)
             operator_delete__(mpBegin);
         mpBegin = pNewData;

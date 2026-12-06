@@ -1,2 +1,5 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPUIBadges.cpp  ?FUN_01063f70@@YIXPAX0@Z  01063f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIBadges.cpp  ?FUN_01063a10@@YIXPAX00@Z  01063a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIBadges.cpp  ?FUN_01064560@@YIXPAX00@Z  01064560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIBadges.cpp  ?FUN_01063dc0@@YI_NPAX000@Z  01063dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

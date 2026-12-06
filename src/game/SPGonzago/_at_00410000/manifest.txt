@@ -19,3 +19,6 @@
 ../src/game/SPGonzago/_at_00410000.cpp  ??1Owner@@QAE@XZ  0041f940  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ??0UIntVec@@QAE@ABU0@@Z  0041fa20  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ??1ElemList@@QAE@XZ  0041f9b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00410000.cpp  ?Find@HashTable@@QAE?AUHIter@@ABUKey64@@@Z  0041fb20  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00410000.cpp  ?Insert@HashTableA@@QAE?AUHInsertResult@@ABUKey64@@UInsertTag@@@Z  0041fc40  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00410000.cpp  ?Insert@HashTableB@@QAE?AUHInsertResult@@ABUKey64@@UInsertTag@@@Z  0041fe00  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

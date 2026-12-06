@@ -221,7 +221,10 @@ struct StrokeState_s008c_9e00__g7 {
     int lastIndex;          // +0x24
 };
 struct Glyph {
-    uint8_t pad00[0x36];
+    struct tsiMemObject_s008c_aba0* owner;   // +0x00 memory owner (tsiMemObject)
+    uint8_t pad04[4];
+    int maxPoints;          // +0x08
+    uint8_t pad0c[0x36 - 0x0c];
     short nPoints;          // +0x36
     short lastIndex;        // +0x38
     short* tp;              // +0x3c  tags / contour endpoints
@@ -229,6 +232,7 @@ struct Glyph {
     short* xcoords;         // +0x44  x coordinates
     short* ycoords;         // +0x48  y coordinates
     uint8_t* tags;          // +0x4c  on-curve flags
+    short* oldC;            // +0x50
     short cap54;            // +0x54
     uint8_t pad56[0x8c - 0x56];
     int flag8c;             // +0x8c
@@ -729,19 +733,19 @@ void EndCap(StrokeState_s008c_9e00__g7* st, int xdir, int ydir, int joinType, in
 }
 
 // @ 0x008ca760
-void glyph_EnsureSpaceForNPoints(Glyph* g, int count)
+static __declspec(noinline) void glyph_EnsureSpaceForNPoints(Glyph* g, int count)
 {
-    if (count <= g->nPoints)
+    if (count <= g->maxPoints)
         return;
-    short* oldX = g->xcoords;
-    short* oldY = g->ycoords;
+    short* oldC = g->oldC;
     uint8_t* oldT = g->tags;
-    short* oldC = g->contour;
+    short* oldY = g->ycoords;
+    short* oldX = g->xcoords;
     AllocGlyphPointMemory(g, count + 4);
     short* nx = g->xcoords;
     short* ny = g->ycoords;
     uint8_t* nt = g->tags;
-    int n = (short)g->lastIndex + 4;
+    int n = g->lastIndex + 4;
     if (0 < n) {
         for (int i = 0; i < n; i++) {
             nx[i] = oldX[i];
@@ -749,8 +753,8 @@ void glyph_EnsureSpaceForNPoints(Glyph* g, int count)
             nt[i] = oldT[i];
         }
     }
-    Glyph* owner = *(Glyph**)g;
-    if (oldC == (short*)((char*)owner + 0x54)) {
+    tsiMemObject_s008c_aba0* owner = g->owner;
+    if ((void*)oldC == owner->base54) {
         owner->flag8c = 1;
         return;
     }

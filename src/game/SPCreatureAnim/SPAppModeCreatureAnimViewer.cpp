@@ -7,6 +7,7 @@
 
 // ---- items of slice s00a0d2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
+extern wchar_t gEmptyString16[];                                     // 0x01667bac
 struct WideStr {                                                     // DynamicString, 16 bytes
     uint16_t* begin;                                                 // +0x00
     uint16_t* end;                                                   // +0x04
@@ -18,10 +19,10 @@ struct WideStr {                                                     // DynamicS
 typedef WideStr WStr;
 void* __cdecl WCopy(void* dst, const void* src, uint n);             // 0x011e0744
 void  __cdecl operator_delete__(void* p);                            // 0x00f47380
-void  __cdecl FUN_00a0be60(void* end, uint count, const void* value);// 0x00a0be60
+void  __stdcall FUN_00a0be60(void* end, uint count, const void* value);// 0x00a0be60
 WStr*  __cdecl ConvertToString16(void* out, const char* s, int n);   // 0x0093c5a0
 uint   __cdecl FNV1_String16(const uint16_t* s, uint basis, uint x); // 0x00932f30
-uint16_t* __cdecl strchr16(const uint16_t* s, int c);                // 0x013cc458
+extern "C" __declspec(dllimport) uint16_t* __cdecl wcsrchr(const uint16_t* s, uint16_t c); // 0x013cc458
 struct KFBase {                                                      // 0x14-byte sub-object
     uint32_t w[5];
     void operator=(const KFBase& o);                                 // 0x00a0b110
@@ -36,7 +37,6 @@ struct Rec {                                                         // 0x1c rec
     float    f4;                                                     // +0x04
     uint32_t f8;                                                     // +0x08
     WideStr  s;                                                      // +0x0c
-    uint32_t f18;                                                    // +0x18
     void ctorFrom(const Rec& o);                                     // 0x00a093b0
 };
 struct KVec {                                                        // vector<KF>
@@ -52,6 +52,9 @@ struct RecVec {                                                      // vector<R
     Rec* begin;                                                      // +0x00
     Rec* end;                                                        // +0x04
     Rec* cap;                                                        // +0x08
+    uint size() const { return (uint)(end - begin); }
+    void erase(Rec* f, Rec* l);                                      // 0x00a0bc90
+    void insertN(Rec* where, uint count, const Rec& v);              // 0x00a0be60
     void resize(uint a);                                             // 0x00a0d660
     void growAt(Rec* end, const Rec& value);                         // 0x00a0bcf0
 };
@@ -132,21 +135,19 @@ struct Cheat {
 // @ 0x00a0d660
 void RecVec::resize(uint a)
 {
-    uint n = (uint)(end - begin);
-    if (a > n) {
+    if (a > size()) {
         Rec tmp;
         tmp.f0 = 1.0f;
+        tmp.s.begin = (uint16_t*)gEmptyString16;
+        tmp.s.end   = (uint16_t*)gEmptyString16;
+        tmp.s.cap   = (uint16_t*)(gEmptyString16 + 1);
         tmp.f4 = -1.0f;
         tmp.f8 = 0;
-        tmp.s.begin = (uint16_t*)0x01667bac;
-        tmp.s.end   = (uint16_t*)0x01667bac;
-        tmp.s.cap   = (uint16_t*)0x01667bae;
-        FUN_00a0be60(end, a - n, &tmp);
-        if ((((char*)tmp.s.cap - (char*)tmp.s.begin) & 0xfffffffe) > 2 && tmp.s.begin != 0)
+        insertN(end, a - size(), tmp);
+        if ((int)(((char*)tmp.s.cap - (char*)tmp.s.begin) & 0xfffffffe) > 2 && tmp.s.begin != 0)
             operator_delete__(tmp.s.begin);
     } else {
-        RecDtor* rd = (RecDtor*)this;
-        rd->dtor(begin + a, end);
+        erase(begin + a, end);
     }
 }
 
@@ -195,7 +196,7 @@ void Cheat::Execute_880(void* parser)
     WStr* r = ConvertToString16(&tmp, a[0], -1);
     if (r != &last->s)
         last->s.Assign(r->begin, r->end);
-    if ((((char*)tmp.cap - (char*)tmp.begin) & 0xfffffffe) > 2 && tmp.begin != 0)
+    if ((int)(((char*)tmp.cap - (char*)tmp.begin) & 0xfffffffe) > 2 && tmp.begin != 0)
         operator_delete__(tmp.begin);
 
     uint id;
@@ -204,10 +205,12 @@ void Cheat::Execute_880(void* parser)
         id = f04->v40(o[0]);
     } else {
         uint16_t* str = last->s.begin;
-        uint16_t* pw = strchr16(str, '/');
+        uint16_t* pw = wcsrchr(str, '/');
         if (pw != 0)
-            str = pw + 1;
-        id = FNV1_String16(str, 0x811c9dc5, 1);
+            pw = pw + 1;
+        else
+            pw = str;
+        id = FNV1_String16(pw, 0x811c9dc5, 1);
     }
     last->f8 = id;
 

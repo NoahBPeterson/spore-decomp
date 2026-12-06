@@ -185,9 +185,9 @@ template <class Bi1, class Bi2> __forceinline Bi2 copy_backward_impl(Bi1 first, 
 }
 template <class Bi1, class Bi2> __forceinline Bi2 copy_backward(Bi1 first, Bi1 last, Bi2 result)
 {
-    const bool bIsMove = false;
-    const bool bCanMemmove = false;
-    const bool bIsPod = false;
+    bool bIsMove = false;
+    bool bCanMemmove = false;
+    bool bIsPod = false;
     return copy_backward_impl(first, last, result);
 }
 struct VectorElem38 : VectorBase_s0052_66f0<Elem38_s0052_66f0> {
@@ -774,6 +774,7 @@ void VectorElem38::DoInsertValue(Elem38_s0052_66f0* position, const Elem38_s0052
         if (pValue >= position && pValue < mpEnd)
             ++pValue;
         ::new (mpEnd) Elem38_s0052_66f0(*(mpEnd - 1));
+        ScratchSlots_s0052_66f0<1>();
         copy_backward(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
@@ -782,14 +783,11 @@ void VectorElem38::DoInsertValue(Elem38_s0052_66f0* position, const Elem38_s0052
         const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         Elem38_s0052_66f0* const pNewData = DoAllocate(nNewSize);
         Elem38_s0052_66f0* pNewEnd = UninitCopy38(mpBegin, position, pNewData);
-        if (pNewEnd)
-            ::new (pNewEnd) Elem38_s0052_66f0(value);
+        ::new (pNewEnd) Elem38_s0052_66f0(value);
         ++pNewEnd;
         pNewEnd = UninitCopy38(position, mpEnd, pNewEnd);
-        if (mpBegin && ((uint32_t*)mpBegin)[-1]) {
-            void* q = mpBegin;
-            EA_Free(q);
-        }
+        ScratchSlots_s0052_66f0<30>();
+        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
@@ -1109,9 +1107,8 @@ void FixedVec8_s0052_7a70::assign(void* first, void* last, void* unused)
 
 // @ 0x00528610
 Elem40_s0052_7a70::Elem40_s0052_7a70(const Elem40_s0052_7a70& x)
-: m00(x.m00), v04(x.v04), mat(x.mat), v34(x.v34), v38(x.v38), v3c(x.v3c)
+: m00(x.m00), v04(x.v04), mat((ScratchSlots_s0052_7a70<11>(), x.mat)), v34(x.v34), v38(x.v38), v3c(x.v3c)
 {
-    ScratchSlots_s0052_7a70<11>();
 }
 
 // @ 0x00529d30
@@ -1420,17 +1417,17 @@ void BoneWeightList::Accum(int param_2, float param_3)
     }
 }
 
+static __forceinline float& WtAt(BoneWeightList* l, int i) { return l->mpBegin[i].weight; }
+
 // @ 0x0052b170
 void BoneWeightList::Normalize(float param_2)
 {
     float total = 0.0f;
     for (int i = 0; i < mCount; i++)
-        total = total + *(float*)((char*)mpBegin + 4 + i * 8);
+        total = total + mpBegin[i].weight;
     if (0.0f < total) {
-        for (int i = 0; i < mCount; i++) {
-            float* pf = (float*)((char*)mpBegin + 4 + i * 8);
-            *pf = (param_2 / total) * *pf;
-        }
+        for (int i = 0; i < mCount; i++)
+            WtAt(this, i) *= param_2 / total;
     }
 }
 
