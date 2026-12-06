@@ -129,6 +129,46 @@ struct cString8 : public basic_string<char, allocator> {
         *mpEnd = 0;
     }
 
+    __forceinline cString8(const cString8& x, int)
+    {
+        char* p = 0;
+        const char* b = x.mpBegin;
+        const char* e;
+        unsigned n;
+        if (reinterpret_cast<unsigned>(b) & 0x100) {
+            e = x.mpEnd;
+            n = static_cast<unsigned>(e - b);
+        } else if (reinterpret_cast<unsigned>(b) & 0x200) {
+            e = x.mpEnd;
+            n = static_cast<unsigned>(e - b);
+        } else {
+            e = x.mpEnd;
+            n = static_cast<unsigned>(e - b);
+        }
+        if (n + 1 > 1) {
+            p = static_cast<char*>(EAAllocate(n + 1, "ArgScript", 0, 0, kAllocFile, 0xd1));
+            mpCapacity = p + n + 1;
+            mpBegin = p;
+        } else {
+            p = gEmptyStr;
+            mpCapacity = gEmptyStr + 1;
+            mpBegin = p;
+        }
+        char* d = p;
+        if (reinterpret_cast<unsigned>(b) & 0x1000) {
+            mpEnd = CharStringUninitializedCopyInline(b, e, d);
+        } else if (reinterpret_cast<unsigned>(b) & 0x2000) {
+            mpEnd = CharStringUninitializedCopyInline(b, e, d);
+        } else if (reinterpret_cast<unsigned>(b) & 0x4000) {
+            mpEnd = CharStringUninitializedCopyInline(b, e, d);
+        } else if (reinterpret_cast<unsigned>(b) & 0x8000) {
+            mpEnd = CharStringUninitializedCopyInline(b, e, d);
+        } else {
+            mpEnd = CharStringUninitializedCopyInline(b, e, d);
+        }
+        *mpEnd = 0;
+    }
+
     cString8(const char* p)
     {
         unsigned n = CharStrlenBase(p);
@@ -2784,16 +2824,10 @@ bool cParser::UnregisterCommand(const char* name)
 // @ 0x00846160
 void cParser::SetVariableNoSubstitution(const char* name, const char* value)
 {
-    cString8 key(mScope.mpBegin, mScope.mpEnd);
-    const char* nameEnd = name;
-    while (*nameEnd)
-        ++nameEnd;
-    key.append(name, nameEnd);
+    cString8 key(mScope, 0);
+    key.append(name, name + strlen(name));
     EA::ArgScript::cFlatString8& slot = mVariables[key];
-    const char* valueEnd = value;
-    while (*valueEnd)
-        ++valueEnd;
-    slot.assign(value, valueEnd);
+    slot.assign(value, value + strlen(value));
 }
 
 // @ 0x00846280
