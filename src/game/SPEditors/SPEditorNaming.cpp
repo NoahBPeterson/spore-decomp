@@ -224,6 +224,33 @@ class wstring {
   bool empty() const { return mpEnd == mpBegin; }
 };
 }
+// Same-TU bodies so cl's mod-ref analysis sees that these two calls do not leak `this` (retail's real
+// functions: 0x00579a90 RangeInitialize, 0x0057eda0 trim).  `inline` keeps them COMDAT-any; noinline keeps the calls.
+namespace eastl {
+inline __declspec(noinline) void wstring::RangeInitialize(const wchar_t* p) {
+  unsigned int n = CharStrlen(p);
+  mpBegin = (wchar_t*)::operator new(n * 2 + 2, 0, 0, 0, 0, 0);
+  mpEnd = mpBegin + n;
+  mpCapacity = mpEnd + 1;
+  memcpy(mpBegin, p, n * 2);
+  *mpEnd = 0;
+}
+inline __declspec(noinline) wstring& wstring::trim() {
+  // retail: erase(0, find_first_not_of(L" \t")), then rtrim() erases from find_last_not_of(L" \t") + 1
+  const wchar_t* p = mpBegin;
+  while (p != mpEnd && (*p == L' ' || *p == L'\t'))
+    ++p;
+  const wchar_t* e = mpEnd;
+  while (e != p && (e[-1] == L' ' || e[-1] == L'\t'))
+    --e;
+  wchar_t* d = mpBegin;
+  while (p != e)
+    *d++ = *p++;
+  mpEnd = d;
+  *mpEnd = 0;
+  return *this;
+}
+}
 namespace EA {
 template <typename T>
 class AutoRefCount_s005b_fb90 {
@@ -518,9 +545,10 @@ bool cSPEditorNaming_s005b_eaf0::Handler::HandleMessage(uint32_t messageID, void
   switch (messageID) {
     case 0x14418c3f:
       if (nameMsg->mpProvider == mpDataProvider) {
+        const wchar_t* text = nameMsg->mpText;
         IWindow* window = mLayout->FindWindowByID(0xaddc11ef, true);
         if (window)
-          window->SetCaption(nameMsg->mpText);
+          window->SetCaption(text);
         return true;
       }
       break;
@@ -535,16 +563,10 @@ bool cSPEditorNaming_s005b_eaf0::Handler::HandleMessage(uint32_t messageID, void
           pt[1] = py;
           IWindow* picked = WindowManager()->PickWindow(pt);
           IWindow* root = (IWindow*)mLayout->FindWindowByID(0x272eb68e, true);
-          IWindow* w = picked;
-          if (picked != root) {
-            for (;;) {
-              if (!w) {
-                ((cSPEditorNaming_s005b_eaf0*)((char*)this - 4))->SetExpanded(false);
-                break;
-              }
-              w = w->GetParent();
-              if (w == root)
-                return true;
+          for (IWindow* w = picked; w != root; w = w->GetParent()) {
+            if (!w) {
+              ((cSPEditorNaming_s005b_eaf0*)((char*)this - 4))->SetExpanded(false);
+              break;
             }
           }
           return true;
@@ -552,10 +574,11 @@ bool cSPEditorNaming_s005b_eaf0::Handler::HandleMessage(uint32_t messageID, void
       }
       break;
     case 0x73127e6:
-      if (((NameMessage*)message)->mpProvider == mpDataProvider) {
+      if (nameMsg->mpProvider == mpDataProvider) {
+        const wchar_t* text = nameMsg->mpText;
         IWindow* window = mLayout->FindWindowByID(0x5415e48, true);
         if (window)
-          window->SetCaption(((NameMessage*)message)->mpText);
+          window->SetCaption(text);
         return true;
       }
       break;
@@ -728,7 +751,7 @@ bool cSPEditorNaming_s005b_fb90::HandleUIMessage(IWindow_s005b_fb90* window, con
           }
           next = mLayout->FindWindowByID(0xc7ceb1bd, true);
           if (next) {
-            WindowManager_s005b_fb90()->SetFocusWindow(0, next);
+            ((IWindowManager_s005b_fb90*)WindowManager())->SetFocusWindow(0, next);
             return true;
           }
         } else if (id == 0x5415e48) {
@@ -814,11 +837,12 @@ void cSPEditorNaming_s005b_fb90::SetExpanded(bool expanded)
           nameWindow->SetFlag(1, false);
         eastl::wstring name(nameWindow->GetCaption());
         name.trim();
-        if (name.empty()) {
+        const wchar_t* text = name.c_str();
+        if (name.mpEnd - text == 0) {
           SetDisplayText(mpDataProvider->GetName());
         } else {
-          SetDisplayText(name.c_str());
-          mpDataProvider->SetName(name.c_str());
+          SetDisplayText(text);
+          mpDataProvider->SetName(text);
         }
         window = mLayout->FindWindowByID(0xd0e6d04b, true);
         if (window)
@@ -826,12 +850,14 @@ void cSPEditorNaming_s005b_fb90::SetExpanded(bool expanded)
       }
       window = mLayout->FindWindowByID(0xaddc11ef, true);
       if (window) {
-        mpDataProvider->SetTag(window->GetCaption());
+        const wchar_t* tag = window->GetCaption();
+        mpDataProvider->SetTag(tag);
         window->SetFlag(2, false);
       }
       window = mLayout->FindWindowByID(0x5415e48, true);
       if (window) {
-        mpDataProvider->SetDescription(window->GetCaption());
+        const wchar_t* desc = window->GetCaption();
+        mpDataProvider->SetDescription(desc);
         window->SetFlag(2, false);
       }
       window = mLayout->FindWindowByID(0x552c901, true);
