@@ -39,8 +39,6 @@ using EA::UTFWin::Image;
 #include "EA/Messaging/IHandlerRC.h"
 using EA::Messaging::IHandlerRC;
 #include "rw/math/vpu/Quaternion.h"
-#include "rw/math/fpu/VectorTemplates.h"
-typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
 // ---- items of slice s00d9dce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1860,6 +1858,7 @@ extern "C" void* __stdcall FUN_00cd40b0(uint32_t guid); // 0x00cd40b0 Instance
 class IWin;
 extern IWin*      g_pPropertyMgr; // 0x0158128c
 extern "C" double GetPropFloat(IWin* mgr, uint32_t id, float def); // 0x004e1c70 cdecl
+struct Vector3 { float x, y, z; };
 class IWin {
  public:
     PV_s00da_f820(0)                                      // +0x00 AddRef
