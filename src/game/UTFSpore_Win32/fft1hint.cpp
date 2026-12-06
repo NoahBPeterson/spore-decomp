@@ -9,6 +9,7 @@
 extern "C" void* tsi_AllocMem(void* mem, unsigned size);          // 0x008d1260
 extern "C" int   util_FixMul(int a, int b);                       // 0x008d1590
 #include <intrin.h>
+#include <string.h>
 
 // ---- items of slice s008a7400 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint32;
@@ -598,39 +599,46 @@ FFT1HintClass* New_FFT1HintClass(tsiMemObject* mem, short upem)
     p->numextraXEdge = 0;
     p->numextraYEdge = 0;
 
-    p->xgcount_ptr  = (short*)tsi_AllocMem(mem, 0x28);
+    int* z;
+    z = (int*)tsi_AllocMem(p->mem, 0x28);
+    p->xgcount_ptr  = (short*)z;
     p->xgcount_ml   = 0x14; p->num_xgcount = 0;
-    for (int i = 0; i < 10; i++) ((int*)p->xgcount_ptr)[i] = 0;
-    p->ygcount_ptr  = (short*)tsi_AllocMem(mem, 0x28);
+    memset(z, 0, 0x28);
+    z = (int*)tsi_AllocMem(p->mem, 0x28);
+    p->ygcount_ptr  = (short*)z;
     p->ygcount_ml   = 0x14; p->num_ygcount = 0;
-    for (int i = 0; i < 10; i++) ((int*)p->ygcount_ptr)[i] = 0;
-    p->xOrus_ptr    = (short*)tsi_AllocMem(mem, 0x28);
+    memset(z, 0, 0x28);
+    p->xOrus_ptr    = (short*)tsi_AllocMem(p->mem, 0x28);
     p->xOrus_num_ml = 0x14; p->numxOrus = 0;
-    p->yOrus_ptr    = (short*)tsi_AllocMem(mem, 0x28);
+    p->yOrus_ptr    = (short*)tsi_AllocMem(p->mem, 0x28);
     p->yOrus_num_ml = 0x14; p->numyOrus = 0;
-    p->xbgcount_ptr = (short*)tsi_AllocMem(mem, 0x28);
+    z = (int*)tsi_AllocMem(p->mem, 0x28);
+    p->xbgcount_ptr = (short*)z;
     p->xbgcount_ml  = 0x14; p->numxbgcount = 0;
-    for (int i = 0; i < 10; i++) ((int*)p->xbgcount_ptr)[i] = 0;
-    p->ybgcount_ptr = (short*)tsi_AllocMem(mem, 0x28);
+    memset(z, 0, 0x28);
+    z = (int*)tsi_AllocMem(p->mem, 0x28);
+    p->ybgcount_ptr = (short*)z;
     p->ybgcount_ml  = 0x14; p->numybgcount = 0;
-    for (int i = 0; i < 10; i++) ((int*)p->ybgcount_ptr)[i] = 0;
+    memset(z, 0, 0x28);
 
-    p->extraXStrokeOrus_ptr = (short*)tsi_AllocMem(mem, 0x28);
+    p->extraXStrokeOrus_ptr = (short*)tsi_AllocMem(p->mem, 0x28);
     p->extraXStrokeOrus_ml = 0x14; p->numextraXStroke = 0;
-    p->extraYStrokeOrus_ptr = (short*)tsi_AllocMem(mem, 0x28);
+    p->extraYStrokeOrus_ptr = (short*)tsi_AllocMem(p->mem, 0x28);
     p->extraYStrokeOrus_ml = 0x14; p->numextraYStroke = 0;
-    p->extraXStrokeGlyphCount_ptr = (short*)tsi_AllocMem(mem, 0x28);
+    p->extraXStrokeGlyphCount_ptr = (short*)tsi_AllocMem(p->mem, 0x28);
     p->extraXStrokeGlyphCount_ml = 0x14; p->numextraXStrokeGlyphCount = 0;
-    p->extraYStrokeGlyphCount_ptr = (short*)tsi_AllocMem(mem, 0x28);
+    p->extraYStrokeGlyphCount_ptr = (short*)tsi_AllocMem(p->mem, 0x28);
     p->extraYStrokeGlyphCount_ml = 0x14; p->numextraYStrokeGlyphCount = 0;
-    p->extraXEdgeThresh_ptr = (short*)tsi_AllocMem(mem, 0x28);
-    p->extraYEdgeThresh_ptr = (short*)tsi_AllocMem(mem, 0x28);
-    p->extraXEdgeDelta_ptr  = (short*)tsi_AllocMem(mem, 0x28);
-    p->extraYEdgeDelta_ptr  = (short*)tsi_AllocMem(mem, 0x28);
-    p->extraXEdgeIndex_ptr  = (short*)tsi_AllocMem(mem, 0x28);
-    p->extraYEdgeIndex_ptr  = (short*)tsi_AllocMem(mem, 0x28);
-    p->extraXEdgeGlyphCount_ptr = (short*)tsi_AllocMem(mem, 0x28);
-    p->extraYEdgeGlyphCount_ptr = (short*)tsi_AllocMem(mem, 0x28);
+    p->extraEdgeX_ml = 0x14;
+    p->extraEdgeY_ml = 0x14;
+    p->extraXEdgeThresh_ptr = (short*)tsi_AllocMem(p->mem, 0x28);
+    p->extraYEdgeThresh_ptr = (short*)tsi_AllocMem(p->mem, 0x28);
+    p->extraXEdgeDelta_ptr  = (short*)tsi_AllocMem(p->mem, 0x28);
+    p->extraYEdgeDelta_ptr  = (short*)tsi_AllocMem(p->mem, 0x28);
+    p->extraXEdgeIndex_ptr  = (short*)tsi_AllocMem(p->mem, 0x28);
+    p->extraYEdgeIndex_ptr  = (short*)tsi_AllocMem(p->mem, 0x28);
+    p->extraXEdgeGlyphCount_ptr = (short*)tsi_AllocMem(p->mem, 0x28);
+    p->extraYEdgeGlyphCount_ptr = (short*)tsi_AllocMem(p->mem, 0x28);
     return p;
 }
 
