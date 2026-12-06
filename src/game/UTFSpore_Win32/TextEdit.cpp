@@ -1693,6 +1693,8 @@ void EA::UTFWinControls::TextEditIface::SetScrollbarEnabledImpl(int idx, int ena
     w->CreateScrollbar(0);
 }
 
+static __forceinline bool FlagBit(unsigned v, unsigned b) { return ((v >> b) & 1) != 0; }
+
 // @ 0x0098ad40
 bool EA::UTFWinControls::WinTextEdit::OnKeyDown(int, int key, unsigned mods)
 {
@@ -1703,19 +1705,19 @@ bool EA::UTFWinControls::WinTextEdit::OnKeyDown(int, int key, unsigned mods)
     bool bit6 = ((mTextEditFlags >> 6) & 1) != 0;
     bool selectable = bit6 || !readOnly;
 
-    if ((AsWindowIface()->GetFlags() >> 4) & 1)
+    if (FlagBit(AsWindowIface()->GetFlags(), 4))
         return false;
 
+    bool err5 = false;
     switch (key) {
     case 0xd: {
         if (mTextEditFlags & 2)
-            return true;
+            break;
         TextMsg m;
         m.type = 0x17;
         m.src = AsWindowIface()->GetId();
-        unsigned len = TextLength();
-        float lenF = static_cast<float>(len);
-        m.length = static_cast<int>(lenF);
+        float lenF = static_cast<float>(TextLength());
+        m.length = SseTruncToInt(lenF);
         m.text = mText.mpBegin;
         AsWindowIface()->Notify(&m);
         return false;
@@ -1727,105 +1729,114 @@ bool EA::UTFWinControls::WinTextEdit::OnKeyDown(int, int key, unsigned mods)
         return true;
     }
     case 8:
-        if (readOnly)
-            return true;
-        if (mCursorIndex != mAnchorIndex) {
-            IWinTextEdit::ReplaceSelection(0, 0, true);
-            return true;
+        if (!readOnly) {
+            if (mCursorIndex == mAnchorIndex) {
+                if (mCursorIndex > 0) {
+                    Replace(mCursorIndex - 1, 1, 0, 0, true);
+                    return true;
+                }
+                SendErrorMessage(4);
+            } else {
+                AsIWinTextEdit()->ReplaceSelection(0, 0, true);
+                return true;
+            }
         }
-        if (mCursorIndex > 0) {
-            Replace(mCursorIndex - 1, 1, 0, 0, true);
-            return true;
+        break;
+    case 0x2e:
+        if (!readOnly) {
+            if (mCursorIndex == mAnchorIndex) {
+                if (mCursorIndex < TextLength()) {
+                    int adj = 0;
+                    unsigned r = SnapIndex(mCursorIndex, &adj);
+                    Replace(r, static_cast<unsigned>(adj), 0, 0, true);
+                    return true;
+                }
+                SendErrorMessage(4);
+            } else {
+                AsIWinTextEdit()->ReplaceSelection(0, 0, true);
+                return true;
+            }
         }
-        SendErrorMessage(4);
-        return true;
-    case 0x2e: {
-        if (readOnly)
-            return true;
-        if (mCursorIndex != mAnchorIndex) {
-            IWinTextEdit::ReplaceSelection(0, 0, true);
-            return true;
-        }
-        if (mCursorIndex < TextLength()) {
-            int adj = 0;
-            unsigned r = SnapIndex(mCursorIndex, &adj);
-            Replace(r, static_cast<unsigned>(adj), 0, 0, true);
-            return true;
-        }
-        SendErrorMessage(4);
-        return true;
-    }
+        break;
     case 0x26:
-        if (mLineWrapMode == 0)
-            return true;
-        if (!selectable)
-            return true;
-        if (!MoveCursor(kMoveByLine, -1, shift)) {
+        if (mLineWrapMode == 0 || !selectable)
+            break;
+        if (!MoveCursor(kMoveByLine, -1, shift))
             SendErrorMessage(4);
-            return true;
-        }
-        return true;
+        break;
     case 0x28:
-        if (mLineWrapMode == 0)
-            return true;
-        if (!selectable)
-            return true;
+        if (mLineWrapMode == 0 || !selectable)
+            break;
         if (!MoveCursor(kMoveByLine, 1, shift)) {
             SendErrorMessage(4);
             return true;
         }
-        return true;
-    case 0x25:
+        break;
+    case 0x25: {
+        if (!selectable)
+            break;
+        int type = 0;
+        if (ctrl)
+            type = (alt ? 1 : 0) * 2 + 1;
+        else if (alt)
+            type = 4;
+        if (!MoveCursor(static_cast<tMoveType>(type), -1, shift))
+            SendErrorMessage(4);
+        break;
+    }
     case 0x27: {
         if (!selectable)
-            return true;
-        tMoveType moveType = kMoveByCharacter;
+            break;
+        int type = 0;
         if (ctrl)
-            moveType = alt ? kMoveBySentance : kMoveByWord;
+            type = (alt ? 1 : 0) * 2 + 1;
         else if (alt)
-            moveType = kMoveByParagraph;
-        if (!MoveCursor(moveType, key == 0x25 ? -1 : 1, shift)) {
+            type = 4;
+        if (!MoveCursor(static_cast<tMoveType>(type), 1, shift))
             SendErrorMessage(4);
-            return true;
-        }
-        return true;
+        break;
     }
     case 0x24:
-        MoveCursor((!alt && !ctrl) ? kMoveToLineBeginning : kMoveToBeginning, 0, shift);
+        if (!alt && !ctrl) {
+            MoveCursor(kMoveToLineBeginning, 0, shift);
+            return true;
+        }
+        MoveCursor(kMoveToBeginning, 0, shift);
         return true;
     case 0x23:
-        MoveCursor((!alt && !ctrl) ? kMoveToLineEnd : kMoveToEnd, 0, shift);
+        if (!alt && !ctrl) {
+            MoveCursor(kMoveToLineEnd, 0, shift);
+            return true;
+        }
+        MoveCursor(kMoveToEnd, 0, shift);
         return true;
     case 0x21:
         if (!selectable)
-            return true;
-        if (!MoveCursor(kMoveByPage, -1, shift)) {
+            break;
+        if (!MoveCursor(kMoveByPage, -1, shift))
             SendErrorMessage(4);
-            return true;
-        }
-        return true;
+        break;
     case 0x22:
         if (!selectable)
-            return true;
-        if (!MoveCursor(kMoveByPage, 1, shift)) {
+            break;
+        if (!MoveCursor(kMoveByPage, 1, shift))
             SendErrorMessage(4);
-            return true;
-        }
-        return true;
+        break;
     case 0x1b:
-        if (mCursorIndex == mAnchorIndex)
+        if (mAnchorIndex == mCursorIndex)
             return false;
-        IWinTextEdit::SetCursorIndex(mCursorIndex, false);
+        AsIWinTextEdit()->SetCursorIndex(mCursorIndex, false);
         return true;
     case 0x43:
     case 0x58: {
-        if (ctrl && !shift && !alt && bit6 && !((mTextEditFlags >> 7) & 1) && !AsWindowIface()->HasCapture(1)) {
+        if (ctrl && !shift && !alt && bit6 && !FlagBit(mTextEditFlags, 7) && !AsWindowIface()->HasCapture(1)) {
             EA::Clipboard::ClipboardService* clip = EA::Clipboard::GetClipboard(0);
             if (clip) {
                 unsigned selStart, selEnd;
                 if (GetSelectionBounds(&selStart, &selEnd)) {
+                    const wchar_t* p = mText.mpBegin + selStart;
                     EA::Clipboard::IData* d =
-                        EA::Clipboard::CreateTextData(mText.mpBegin + selStart, static_cast<int>(selEnd - selStart));
+                        EA::Clipboard::CreateTextData(p, static_cast<int>(selEnd - selStart));
                     if (d) {
                         bool ok = clip->SetClipboardData(d, 1);
                         d->Release();
@@ -1833,13 +1844,13 @@ bool EA::UTFWinControls::WinTextEdit::OnKeyDown(int, int key, unsigned mods)
                             SendErrorMessage(6);
                     }
                     if (key == 0x58 && !readOnly) {
-                        IWinTextEdit::ReplaceSelection(0, 0, true);
+                        AsIWinTextEdit()->ReplaceSelection(0, 0, true);
                         return true;
                     }
                 }
             }
         }
-        return true;
+        break;
     }
     case 0x56: {
         if (ctrl && !shift && !alt && !AsWindowIface()->HasCapture(1)) {
@@ -1853,20 +1864,20 @@ bool EA::UTFWinControls::WinTextEdit::OnKeyDown(int, int key, unsigned mods)
                         unsigned i = 0;
                         while (i < n) {
                             wchar_t c = p[i];
-                            if (c == 0xa || c == 0xd || c == 0x85 || c == 0x2028 || c == 0x2029) {
+                            if (L'\n' == c || L'\r' == c || wchar_t(0x85) == c || wchar_t(0x2028) == c || wchar_t(0x2029) == c) {
                                 n = i;
                                 break;
                             }
                             i++;
                         }
                     }
-                    IWinTextEdit::ReplaceSelection(d->GetData(), n, true);
+                    AsIWinTextEdit()->ReplaceSelection(d->GetData(), n, true);
                     d->Release();
                     return true;
                 }
             }
         }
-        return true;
+        break;
     }
     case 0x5a:
         if (ctrl && !alt) {
@@ -1874,18 +1885,18 @@ bool EA::UTFWinControls::WinTextEdit::OnKeyDown(int, int key, unsigned mods)
                 Undo();
                 return true;
             }
-            SendErrorMessage(5);
+            err5 = true;
         }
-        return true;
+        break;
     case 0x59:
         if (ctrl && !alt) {
             if (CanRedo()) {
                 Redo();
                 return true;
             }
-            SendErrorMessage(5);
+            err5 = true;
         }
-        return true;
+        break;
     case 0x20:
     case 0x6a: case 0x6b: case 0x6d: case 0x6e: case 0x6f:
     case 0xba: case 0xbb: case 0xbc: case 0xbd: case 0xbe: case 0xbf: case 0xc0:
@@ -1894,14 +1905,15 @@ bool EA::UTFWinControls::WinTextEdit::OnKeyDown(int, int key, unsigned mods)
     case 9:
         return false;
     default:
-        if (static_cast<unsigned>(key) >= 0x41 && static_cast<unsigned>(key) <= 0x5a)
-            return true;
-        if (static_cast<unsigned>(key) >= 0x30 && static_cast<unsigned>(key) <= 0x39)
-            return true;
-        if (static_cast<unsigned>(key) - 0x60 <= 9)
+        if ((static_cast<unsigned>(key) >= 0x41 && static_cast<unsigned>(key) <= 0x5a) ||
+            (static_cast<unsigned>(key) >= 0x30 && static_cast<unsigned>(key) <= 0x39) ||
+            (static_cast<unsigned>(key) - 0x60 <= 9))
             return true;
         return false;
     }
+    if (err5)
+        SendErrorMessage(5);
+    return true;
 }
 
 // @ 0x0098b700
