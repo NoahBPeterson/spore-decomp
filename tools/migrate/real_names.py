@@ -31,6 +31,7 @@ import run_all as R             # noqa: E402
 import fingerprint as F         # noqa: E402
 import readability as RD        # noqa: E402
 import targets as T             # noqa: E402
+import goto_check as GC         # noqa: E402
 
 MARK = re.compile(r"^[ \t]*//[ \t]*@[ \t]*0x([0-9a-fA-F]{6,8})\b", re.M)
 FUN = re.compile(r"\bFUN_([0-9a-fA-F]{8})\b")
@@ -47,15 +48,36 @@ def rows_by_va():
     return sym, flags
 
 
+def spells_address(name):
+    """a name that only respells an address (Fn_00b46d10, F_cd3fb0, fn264b0, set894): not a real name"""
+    return name.startswith("FUN_") or bool(re.search(r"[0-9a-fA-F]{5,}", name) and re.search(r"\d", name)) \
+        or bool(re.search(r"[a-z][0-9a-f]{3}$", name) and re.search(r"\d{3}$", name))
+
+
 def real_name(mangled):
     """the plain name of a global free function or extern "C" symbol, else None"""
-    m = re.match(r"\?([A-Za-z_]\w*)@@[YZ]", mangled)
-    if m:
-        return None if m.group(1).startswith("FUN_") else m.group(1)
-    m = re.match(r"_([A-Za-z_]\w*)$", mangled)
-    if m and not m.group(1).startswith("FUN_"):
+    m = re.match(r"\?([A-Za-z_]\w*)@@[YZ]", mangled) or re.match(r"_([A-Za-z_]\w*)$", mangled)
+    if m and not spells_address(m.group(1)):
         return m.group(1)
     return None
+
+
+def goto_safe(text, path, targets, qualify=()):
+    """the vas of targets whose rename changes no function (or preamble) that has a goto: the goto check fails any
+    change to one, and a rename is no reason to take its gotos out"""
+    keep = set(targets)
+    base = GC.regions(text, path)
+    while keep:
+        new, _ = rewrite(text, {v: targets[v] for v in keep}, {v for v in keep if v in qualify})
+        bad = set()
+        for k, code in GC.regions(new, path).items():
+            if GC.GOTO.search(code) and code != base.get(k):
+                bad |= keep if k[0] == "preamble" else \
+                    {v for v in keep if re.search(r"\b%s\b" % re.escape(targets[v][0]), code)}
+        if not bad:
+            break
+        keep -= bad
+    return keep
 
 
 def prototype(path, va, name):
@@ -290,7 +312,10 @@ def main():
 
     def one(w):
         rel, f, text, tg = w
-        good, qual, why = try_file(rel, sorted(flags[rel]), text, tg)
+        safe = goto_safe(text, rel, tg)
+        good, qual, why = try_file(rel, sorted(flags[rel]), text, {v: tg[v] for v in safe}) if safe else \
+            (set(), set(), "every rename lands in a function with a goto")
+        good = goto_safe(text, rel, {v: tg[v] for v in good}, qual) if good else good
         return rel, f, text, tg, good, qual, why
 
     with ThreadPoolExecutor(a.jobs) as ex:
