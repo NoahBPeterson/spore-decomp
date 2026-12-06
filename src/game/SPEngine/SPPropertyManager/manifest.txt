@@ -1,42 +1,42 @@
 # source  symbol  va  flags
-../src/game/SPEngine/SPPropertyManager.cpp  ?Forward@cCommandStub@@QAEXHH@Z  006a3310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?GetSupportedTypes@cPropertyManager@SP@@UAEIPAII@Z  006a3400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?SetVec21@VariantLocal@@QAEAAU1@PBX@Z  006a34a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?SetVec30@VariantLocal@@QAEAAU1@PBX@Z  006a3510  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?SetVec31@VariantLocal@@QAEAAU1@PBX@Z  006a3570  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?SetVec32@VariantLocal@@QAEAAU1@PBX@Z  006a3610  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a3920@@YAPAUFloat3@@PAU1@PBM@Z  006a3920  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a3980@@YGPBDH@Z  006a3980  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?GetPropertyGroupCount@cPropertyManager@SP@@UAEHXZ  006a39a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?Execute@cAppPropsCommand@@QAEXPAX@Z  006a3ce0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?OnEndParse@cAppPropsCommand@@QAEXH@Z  006a3d10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?Init@Vec38@@QAEPAU1@HPBX@Z  006a4130  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?Release@cDealloc@@QAEXXZ  006a4360  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?Forward@cCommandStub@@QAEXHH@Z  006a3310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?GetSupportedTypes@cPropertyManager@SP@@UAEIPAII@Z  006a3400  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?SetVec21@VariantLocal@@QAEAAU1@PBX@Z  006a34a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?SetVec30@VariantLocal@@QAEAAU1@PBX@Z  006a3510  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?SetVec31@VariantLocal@@QAEAAU1@PBX@Z  006a3570  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?SetVec32@VariantLocal@@QAEAAU1@PBX@Z  006a3610  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a3920@@YAPAUFloat3@@PAU1@PBM@Z  006a3920  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a3980@@YGPBDH@Z  006a3980  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?GetPropertyGroupCount@cPropertyManager@SP@@UAEHXZ  006a39a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?Execute@cAppPropsCommand@@QAEXPAX@Z  006a3ce0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?OnEndParse@cAppPropsCommand@@QAEXH@Z  006a3d10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?Init@Vec38@@QAEPAU1@HPBX@Z  006a4130  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?Release@cDealloc@@QAEXXZ  006a4360  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?SetDefaultVariantValue@@YA_NIPAUVariantLocal@@@Z  006a4990  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?GetVariantTypeDescription@@YAXABUVariantLocal@@AAUString8Local@@@Z  006a5690  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?Init@VecU32@@QAEPAU1@IPBX@Z  006a6310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?RegisterPropertyName@cPropertyManagerRetail@@QAEXPBDI@Z  006aa3f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?RegisterPropertyNameLocal@cPropertyManagerRetail@@QAEXPBDI@Z  006aa5e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?Parse@cPropertyCommand@@QAE_NPAPBD@Z  006aadb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?OnRegister@cCommandStateA@@QAEXPAXH@Z  006a38c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?Init@VecC@@QAEPAU1@IPBX@Z  006a4580  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a59f0@cPropertyManagerOps@@QAEXPAH@Z  006a59f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?CreateResource@cPropertyManagerFactoryView@@QAE_NPAH0HH@Z  006a3330  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a4190@@YGIPAXPAUArgParserView@@@Z  006a4190  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?GetPropertyGroupID@cPropertyManager@SP@@UAE_NHPAI@Z  006a39d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a61c0@cPropertyManagerOps@@QAEXPAVcPropertyList@SP@@II@Z  006a61c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a5b80@cPropertyManagerOps@@QAEXHPAH@Z  006a5b80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?OnRegister@cCommandStateB@@QAEXPAXH@Z  006a38f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?Init@Vec10@@QAEPAU1@HPBX@Z  006a4660  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?Init@Vec10b@@QAEPAU1@HPBX@Z  006a4730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?ExecuteGroupName@cPropertyCommandExec@@QAEXPAX@Z  006aa780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?RegisterPropertyGroupName@cPropertyManagerRetail@@QAEXPBDI@Z  006aa450  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?Init@Vec8@@QAEPAU1@IPBM@Z  006a4600  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?Get@FeedbackCmd@@QAEPAXH@Z  006a3d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?InitRange@TaggedString8@@QAEPAU1@PBQBDPAPBX@Z  006a3f40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a5a90@cPropertyManagerOps@@QAEXHHPAH@Z  006a5a90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?Shutdown@cPropertyManager@SP@@UAE_NXZ  006aa7c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?DestroySelf@cPropertyManagerRetail@@QAEXXZ  006aae30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?Init@Vec38b@@QAEPAU1@IPBX@Z  006a5ea0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ??AMapIDToName@@QAEPAUString8Local@@ABI@Z  006a8410  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?Execute@cPropertyCommandExec@@QAEXPAX@Z  006aa640  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?GetVariantTypeDescription@@YAXABUVariantLocal@@AAUString8Local@@@Z  006a5690  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?Init@VecU32@@QAEPAU1@IPBX@Z  006a6310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?RegisterPropertyName@cPropertyManagerRetail@@QAEXPBDI@Z  006aa3f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?RegisterPropertyNameLocal@cPropertyManagerRetail@@QAEXPBDI@Z  006aa5e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?Parse@cPropertyCommand@@QAE_NPAPBD@Z  006aadb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?OnRegister@cCommandStateA@@QAEXPAXH@Z  006a38c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?Init@VecC@@QAEPAU1@IPBX@Z  006a4580  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a59f0@cPropertyManagerOps@@QAEXPAH@Z  006a59f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?CreateResource@cPropertyManagerFactoryView@@QAE_NPAH0HH@Z  006a3330  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a4190@@YGIPAXPAUArgParserView@@@Z  006a4190  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?GetPropertyGroupID@cPropertyManager@SP@@UAE_NHPAI@Z  006a39d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a61c0@cPropertyManagerOps@@QAEXPAVcPropertyList@SP@@II@Z  006a61c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a5b80@cPropertyManagerOps@@QAEXHPAH@Z  006a5b80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?OnRegister@cCommandStateB@@QAEXPAXH@Z  006a38f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?Init@Vec10@@QAEPAU1@HPBX@Z  006a4660  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?Init@Vec10b@@QAEPAU1@HPBX@Z  006a4730  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?ExecuteGroupName@cPropertyCommandExec@@QAEXPAX@Z  006aa780  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?RegisterPropertyGroupName@cPropertyManagerRetail@@QAEXPBDI@Z  006aa450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?Init@Vec8@@QAEPAU1@IPBM@Z  006a4600  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?Get@FeedbackCmd@@QAEPAXH@Z  006a3d50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?InitRange@TaggedString8@@QAEPAU1@PBQBDPAPBX@Z  006a3f40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a5a90@cPropertyManagerOps@@QAEXHHPAH@Z  006a5a90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?Shutdown@cPropertyManager@SP@@UAE_NXZ  006aa7c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?DestroySelf@cPropertyManagerRetail@@QAEXXZ  006aae30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?Init@Vec38b@@QAEPAU1@IPBX@Z  006a5ea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ??AMapIDToName@@QAEPAUString8Local@@ABI@Z  006a8410  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?Execute@cPropertyCommandExec@@QAEXPAX@Z  006aa640  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

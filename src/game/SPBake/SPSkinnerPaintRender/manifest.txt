@@ -11,13 +11,13 @@
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Schedule@cJobBase@@QAEXXZ  005172c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ??0cAOBakeJob@@QAE@PAU?$OutOfLineVector@H@@_N@Z  00517310  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ??0cJobBase@@QAE@XZ  005173a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPSkinnerPaintRender.cpp  ?ExecutePipeline@cSkinPainterPipeline@Skinner@@QAEXXZ  0051afd0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintRender.cpp  ?ExecutePipeline@cSkinPainterPipeline@Skinner@@QAEXXZ  0051afd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?AddRef@TextureExtractorMsgRef@@QAEHXZ  0051c620  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?deleting_dtor@EditorResource@@QAEPAXI@Z  0051d090  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Increment@BrushCacheIterator@@QAEXXZ  0051d140  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?deleting_dtor@SimAbility@@QAEPAXI@Z  0051d5f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPSkinnerPaintRender.cpp  ?erase@PtrVector@@QAEPAUTextureRefPtr@@PAU2@0@Z  004259e0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPBake/SPSkinnerPaintRender.cpp  ?FillCharRange@@YAPAPADPAPADPADI1@Z  004c6ae0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintRender.cpp  ?erase@PtrVector@@QAEPAUTextureRefPtr@@PAU2@0@Z  004259e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintRender.cpp  ?FillCharRange@@YAPAPADPAPADPADI1@Z  004c6ae0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Construct@PaintRendererCtorView@@QAEPAXXZ  0051a8a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Swap@cRTTBuffer@nSPSkinner@@QAEXPAV12@@Z  00518b00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Start@cSkinpaintTextureExtractor@@UAEXXZ  0051c640  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

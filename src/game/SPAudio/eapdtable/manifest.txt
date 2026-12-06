@@ -6,6 +6,6 @@
 ../src/game/SPAudio/eapdtable.cpp  ?fx_base_addop@@YAXPAUFXTableBase@@IIII@Z  00a62b20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdtable.cpp  ?fx_alloc_sound@@YAPAXII@Z  00a62b60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdtable.cpp  ?fx_meta_particles_cb@@YAXPAXIPBDIIM@Z  00a62c50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/eapdtable.cpp  ?fx_register_all@@YA_NXZ  00a62e90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/eapdtable.cpp  ?fx_register_all@@YA_NXZ  00a62e90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdtable.cpp  ?fx_register_metaparticles@@YA_NXZ  00a62a50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdtable.cpp  ?fx_notify_value@@YAXPAUFXTableBase@@M@Z  00a625f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

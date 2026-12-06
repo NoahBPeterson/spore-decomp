@@ -11,7 +11,7 @@
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?dtor_impl@ServerDtorHelper@@QAEXXZ  00884fb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?MessagePost@Server@Messaging@EA@@UAEXIPAVIMessageRC@23@HPAVIHandlerRC@23@@Z  00885890  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?MessagePostFunction@Server@Messaging@EA@@UAEXIPAVIMessageRC@23@HP6A_NIPAX1@Z1@Z  00885930  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/EAMessage.cpp  ?eraseNode@HashTableEraser@@QAEPAHPAHPAUHashNodeBase@@1@Z  01068380  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EAMessage.cpp  ?eraseNode@HashTableEraser@@QAEPAHPAHPAUHashNodeBase@@1@Z  01068380  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?AddHandlerFunction@Server@Messaging@EA@@UAEXP6A_NIPAX0@Z0I_NH@Z  00883a30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?GetNextMessage@MessageQueue@Messaging@EA@@QAE_NAAUMessage@123@@Z  00884550  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?pushFrontAux@MessageDeque@@QAEXPBUMessage@MessageQueue@Messaging@EA@@@Z  008842e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include

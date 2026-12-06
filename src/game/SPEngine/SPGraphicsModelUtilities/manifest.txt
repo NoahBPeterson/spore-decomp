@@ -12,7 +12,7 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?CreateModelInstance@SP@@YA_NIIPAPAVcModelInstance@1@I@Z  00754ba0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?AttemptToCreateJob@CreateModelInstanceJob@@QAE_NPAVcJob@SP@@@Z  00755520  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?LoadMesh@ModelMeshLoaderOwner@@QAEXPAX@Z  00755fe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?StartModelBakeTask@@YA_NHHPAUJobRef@@@Z  007565a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?StartModelBakeTask@@YA_NHHPAUJobRef@@@Z  007565a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??0CS553Obj@@QAE@PAX0@Z  007553c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??1CS553Obj@@QAE@XZ  00755470  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?ReleaseCountedObject@@YAXPAUCountedRecord@@@Z  00753fc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include

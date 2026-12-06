@@ -13,8 +13,8 @@
 ../src/game/SPGonzago/SPUIHealthBar.cpp  ?SetLinkB@cSPUIMeter@@QAEXPAUILink@@@Z  00e06ca0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIHealthBar.cpp  ?SetSource@cSPUIMeter@@QAEXPAUILink@@@Z  00e06cf0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIHealthBar.cpp  ?PullToFront@cSPUILoyaltyMeter@@QAEXXZ  00e06d50  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIHealthBar.cpp  ?Draw@Meter@@QAEXXZ  00e07540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUIHealthBar.cpp  ?Show@cSPUILoyaltyMeter_s00e0_6d90@SP@@QAEXXZ  00e07950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUIHealthBar.cpp  ?Hide@cSPUILoyaltyMeter_s00e0_6d90@SP@@QAEXXZ  00e07990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUIHealthBar.cpp  ?ShowExpanded@cSPUILoyaltyMeter_s00e0_6d90@SP@@QAEXXZ  00e07b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUIHealthBar.cpp  ?HideExpanded@cSPUILoyaltyMeter_s00e0_6d90@SP@@QAEXXZ  00e07b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIHealthBar.cpp  ?Draw@Meter@@QAEXXZ  00e07540  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIHealthBar.cpp  ?Show@cSPUILoyaltyMeter_s00e0_6d90@SP@@QAEXXZ  00e07950  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIHealthBar.cpp  ?Hide@cSPUILoyaltyMeter_s00e0_6d90@SP@@QAEXXZ  00e07990  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIHealthBar.cpp  ?ShowExpanded@cSPUILoyaltyMeter_s00e0_6d90@SP@@QAEXXZ  00e07b20  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIHealthBar.cpp  ?HideExpanded@cSPUILoyaltyMeter_s00e0_6d90@SP@@QAEXXZ  00e07b70  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

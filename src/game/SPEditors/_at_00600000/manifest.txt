@@ -1,9 +1,9 @@
 # source  symbol  va  flags
-../src/game/SPEditors/_at_00600000.cpp  ?IsSporeDisc@@YA_NPBD@Z  006064c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00600000.cpp  ?FindSporeDisc@@YA_NPADPBD@Z  00606590  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00600000.cpp  ?CheckSporeDisc@@YAHPBD@Z  00606610  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00600000.cpp  ?GetResourceAs30bdee3@@YAPAXABUResourceKey@@@Z  00606640  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00600000.cpp  ?GetArchiveFolder@@YA_NAAUWStr@@@Z  00606790  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00600000.cpp  ?IsSporeDisc@@YA_NPBD@Z  006064c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00600000.cpp  ?FindSporeDisc@@YA_NPADPBD@Z  00606590  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00600000.cpp  ?CheckSporeDisc@@YAHPBD@Z  00606610  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00600000.cpp  ?GetResourceAs30bdee3@@YAPAXABUResourceKey@@@Z  00606640  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00600000.cpp  ?GetArchiveFolder@@YA_NAAUWStr@@@Z  00606790  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ??0cEncryptedStream@Pollen@SP@@QAE@PAVIStream_s0060_9790@IO@EA@@@Z  00609790  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ?Init@cEncryptedStream@Pollen@SP@@UAE_NPBE@Z  006097f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ?GetAccessFlags@cEncryptedStream@Pollen@SP@@UBEHXZ  00609910  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

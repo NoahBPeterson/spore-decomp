@@ -1,7 +1,7 @@
 # source  symbol  va  flags
-../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?SetWorld@cSPSkinPaintDistributeEffect@@QAEXPAX00@Z  00531360  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?SetWorld@cSPSkinPaintDistributeEffect@@QAEXPAX00@Z  00531360  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?Clear@cSPSkinPaintDistributeEffect@@QAEXXZ  00531380  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?Start@cSPSkinPaintDistributeEffect@@QAEXPAX@Z  005313c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?Start@cSPSkinPaintDistributeEffect@@QAEXPAX@Z  005313c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?LengthSquared@@YAMABV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00532f80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?GetElement@@YAPAUcRetailCreatureBlock@@PAUcRetailSkinObject@@I@Z  005332f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ??$sort@PAU?$pair@IM@eastl@@U?$greater_second@U?$pair@IM@eastl@@@2@@eastl@@YAXPAU?$pair@IM@0@0U?$greater_second@U?$pair@IM@eastl@@@0@@Z  00533680  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

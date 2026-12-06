@@ -51,6 +51,6 @@
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?SetFullscreen@Canvas_s0084_8210@@QAEXDHH@Z  00848fe0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?Show@Canvas_s0084_8210@@QAEXXZ  008490d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ??0Canvas@@QAE@XZ  00849a40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EACanvas.cpp  ?SetStyle@Canvas@@QAEXH@Z  00849d20  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/EACanvas.cpp  ?ScalarDtor@Canvas@@QAEPAU1@I@Z  00849da0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/EACanvas.cpp  ?SetCaption@Canvas@@QAEXPB_W@Z  00849df0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EACanvas.cpp  ?SetStyle@Canvas@@QAEXH@Z  00849d20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EACanvas.cpp  ?ScalarDtor@Canvas@@QAEPAU1@I@Z  00849da0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EACanvas.cpp  ?SetCaption@Canvas@@QAEXPB_W@Z  00849df0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

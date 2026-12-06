@@ -1,8 +1,8 @@
 # source  symbol  va  flags
-../src/game/SPEngine/SPPropertyHelpers.cpp  ?GetPropertyAsVector2Array@SP@@YA_NPBVcPropertyList@1@IPAHPAPAUcSPVector2@@@Z  006a0920  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPPropertyHelpers.cpp  ?GetPropertyAsVector2@SP@@YA_NPBVcPropertyList@1@IPAUcSPVector2@@@Z  006a10c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPPropertyHelpers.cpp  ?GetPropertyAsVector3@SP@@YA_NPBVcPropertyList@1@IPAUcSPVector3@@@Z  006a1110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPPropertyHelpers.cpp  ?GetPropertyAsVector4@SP@@YA_NPBVcPropertyList@1@IPAUcSPVector4@@@Z  006a1160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyHelpers.cpp  ?GetPropertyAsVector2Array@SP@@YA_NPBVcPropertyList@1@IPAHPAPAUcSPVector2@@@Z  006a0920  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyHelpers.cpp  ?GetPropertyAsVector2@SP@@YA_NPBVcPropertyList@1@IPAUcSPVector2@@@Z  006a10c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyHelpers.cpp  ?GetPropertyAsVector3@SP@@YA_NPBVcPropertyList@1@IPAUcSPVector3@@@Z  006a1110  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyHelpers.cpp  ?GetPropertyAsVector4@SP@@YA_NPBVcPropertyList@1@IPAUcSPVector4@@@Z  006a1160  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyHelpers.cpp  ?GetPropertyAsColorRGB@SP@@YA_NPBVcPropertyList@1@IPAUcSPColorRGB@@@Z  006a11b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyHelpers.cpp  ?GetPropertyAsColorRGBA@SP@@YA_NPBVcPropertyList@1@IPAUcSPColorRGBA@@@Z  006a1200  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyHelpers.cpp  ?GetPropertyAsKey@SP@@YA_NPBVcPropertyList@1@IPAVKey@ResourceMan@EA@@@Z  006a1250  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

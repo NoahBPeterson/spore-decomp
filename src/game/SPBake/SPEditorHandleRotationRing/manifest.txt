@@ -1,10 +1,10 @@
 # source  symbol  va  flags
-../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?Destroy@RetailRotationRing@SP@@QAEXXZ  00483e90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?AsInterface@cSPEditorHandleRotationRing@SP@@UAEPAXW4InterfaceId@COM@EA@@@Z  00483ec0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?Destroy@RetailRotationRing@SP@@QAEXXZ  00483e90  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?AsInterface@cSPEditorHandleRotationRing@SP@@UAEPAXW4InterfaceId@COM@EA@@@Z  00483ec0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?GetHandlePosition@RetailRotationRing@SP@@QAEPAUVector3F@2@PAU32@@Z  004845d0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?GetHandleRadiusBasedOnBoundingBox@RetailRotationRing@SP@@QAEMXZ  00484640  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?CalculateBallOffset@RetailRotationRing@SP@@QAEXXZ  00484820  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?GetPropListKey@RetailRotationRing@SP@@QAEPAUVector3F@2@PAU32@@Z  00484e00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?GetHandleRadiusBasedOnBoundingBox@RetailRotationRing@SP@@QAEMXZ  00484640  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?CalculateBallOffset@RetailRotationRing@SP@@QAEXXZ  00484820  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?GetPropListKey@RetailRotationRing@SP@@QAEPAUVector3F@2@PAU32@@Z  00484e00  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?GetRotationAxis@RetailRotationRing@SP@@QAE?AUVector3C@2@_N@Z  00484e40  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?GetForwardVector@RetailRotationRing@SP@@QAE?AUVector3C@2@_N@Z  00484ee0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?GetHandleDirection@RetailRotationRing@SP@@QAE?AUVector3C@2@_N@Z  00484f80  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -16,4 +16,4 @@
 ../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?AnimateOn@RetailRotationRing@SP@@QAEXXZ  004856d0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?SetModelScale@RetailRotationRing@SP@@QAEXM@Z  00485850  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?Shutdown@RetailRotationRing@SP@@QAEXXZ  004858b0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?GetZeroVector@RetailEditorHandle@SP@@QAEPAXPAX@Z  0047ebe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorHandleRotationRing.cpp  ?GetZeroVector@RetailEditorHandle@SP@@QAEPAXPAX@Z  0047ebe0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

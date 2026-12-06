@@ -1,12 +1,12 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPPlanetModel.cpp  ?GetRadiusAt@cPlanetModel_s00b7_ea80@@QAEMI@Z  00b7ef70  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7f630@@YAPAUS18@@PBU1@0PAU1@@Z  00b7f630  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?DrawMaterial@Mode@@QAEXPAX0@Z  00b80a50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?SetMaterialA@Mode@@QAEXPAX@Z  00b80a80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?SetMaterialB@Mode@@QAEXPAX@Z  00b80ac0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?SetMaterialC@Mode@@QAEXPAX@Z  00b80b00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?StopAudio@Layer@@QAEXXZ  00b80e40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?DeleteInstance@Mode@@QAEPAU1@I@Z  00b80ff0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?GetRadiusAt@cPlanetModel_s00b7_ea80@@QAEMI@Z  00b7ef70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7f630@@YAPAUS18@@PBU1@0PAU1@@Z  00b7f630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?DrawMaterial@Mode@@QAEXPAX0@Z  00b80a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?SetMaterialA@Mode@@QAEXPAX@Z  00b80a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?SetMaterialB@Mode@@QAEXPAX@Z  00b80ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?SetMaterialC@Mode@@QAEXPAX@Z  00b80b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?StopAudio@Layer@@QAEXXZ  00b80e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?DeleteInstance@Mode@@QAEPAU1@I@Z  00b80ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b83620@cPlanetModel_s00b8_32d0@@QAEMHM@Z  00b83620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Reserve@U16Vec@@QAEXI@Z  00b849e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?UninitCopy1C@@YAPAUElem1C@@PBU1@0PAU1@@Z  00b850c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -19,15 +19,15 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?CopyCtor@ByteVec@@QAEPAXPBU1@@Z  00b85fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?CopyVec20BForward@@YAPAIPAI00@Z  00b86350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?CopyVec20BBackward@@YAPAIPAI00@Z  00b86390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?Refresh@cPlanetModel_s00b8_7dc0@SP@@QAEXXZ  00b88420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?PushDefault@OuterVec@@QAEXXZ  00b89770  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?AddBoundary@cNatlBounds@@QAEXPBUVec3@@0II@Z  00b899b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?FindClosestWater@cPlanetModel_s00b8_bb70@@QAE_NPBUSVector3@@MPAU2@@Z  00b8bb70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b8d2f0@cPlanetModel_s00b8_d190@@QAEXXZ  00b8d2f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7f860@@YAXPAUS18@@IPBU1@@Z  00b7f860  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?Refresh@cPlanetModel_s00b8_7dc0@SP@@QAEXXZ  00b88420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?PushDefault@OuterVec@@QAEXXZ  00b89770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?AddBoundary@cNatlBounds@@QAEXPBUVec3@@0II@Z  00b899b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FindClosestWater@cPlanetModel_s00b8_bb70@@QAE_NPBUSVector3@@MPAU2@@Z  00b8bb70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b8d2f0@cPlanetModel_s00b8_d190@@QAEXXZ  00b8d2f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7f860@@YAXPAUS18@@IPBU1@@Z  00b7f860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?HandleMessage@cPlanetModel_s00b8_d190@@QAE_NIPAX@Z  00b8d2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Resize@Vertex2DVec@@QAEXI@Z  00b85f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7f8b0@@YAPAUS24b@@PBU1@0PAU1@@Z  00b7f8b0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7f710@@YAPAUS24a@@PBU1@0PAU1@@Z  00b7f710  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7f800@@YAXPAUS24b@@IPBU1@@Z  00b7f800  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7f8b0@@YAPAUS24b@@PBU1@0PAU1@@Z  00b7f8b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7f710@@YAPAUS24a@@PBU1@0PAU1@@Z  00b7f710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7f800@@YAXPAUS24b@@IPBU1@@Z  00b7f800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Vec3f_ReverseSwap@@YAXPAUVec3f@@0@Z  00b85570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

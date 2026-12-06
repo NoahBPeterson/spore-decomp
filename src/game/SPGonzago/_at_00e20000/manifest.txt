@@ -1,16 +1,16 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/_at_00e20000.cpp  ?Shutdown@PatchMgr@@QAEXXZ  00e20800  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ?Shutdown@PatchMgr@@QAEXXZ  00e20800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ?PosseSetFrameCallbackA@@YIXPAUIWindow@@@Z  00e21960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ?PosseSetFrameCallbackB@@YIXPAUIWindow@@@Z  00e21980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ?SPUIInvalidIndex@@YAHXZ  00e21ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e20d30@@YIXPAUSwModelPair@@HM@Z  00e20d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00e20000.cpp  ?Apply@PatchMgr@@QAEXXZ  00e205e0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e21040@@YIXPAUSwModelPair@@HH@Z  00e21040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00e20000.cpp  ??1PatchMgr@@QAE@XZ  00e20630  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e20d30@@YIXPAUSwModelPair@@HM@Z  00e20d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ?Apply@PatchMgr@@QAEXXZ  00e205e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e21040@@YIXPAUSwModelPair@@HH@Z  00e21040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ??1PatchMgr@@QAE@XZ  00e20630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ??0PatchMgr@@QAE@XZ  00e20780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ?HandleAssetMessage@cSPUIAssetDiscoveryManager@@QAE_NIPBX@Z  00e2feb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ?DoAllocateNode@AssetCardMap_e2fda0@@QAEPAUAssetCardEntry_e2fda0@@ABUAssetCardValue_e2fda0@@@Z  00e2fda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00e20000.cpp  ?pop_front@TransactionDeque_e2fd40@@QAEXXZ  00e2fd40  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e2e6e0@@YAXIPAVtIWindow@@@Z  00e2e6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e20e00@@YIXPAUSwModelPair@@@Z  00e20e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e20e80@@YIXPAUSwModelPair@@@Z  00e20e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ?pop_front@TransactionDeque_e2fd40@@QAEXXZ  00e2fd40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e2e6e0@@YAXIPAVtIWindow@@@Z  00e2e6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e20e00@@YIXPAUSwModelPair@@@Z  00e20e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e20e80@@YIXPAUSwModelPair@@@Z  00e20e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

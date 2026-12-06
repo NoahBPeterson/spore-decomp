@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/httppostbodystream.cpp  ?GetAvailable@HTTPMultipartFormDataPostBodyStream@Internet@EA@@UBEIXZ  0060c0f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/httppostbodystream.cpp  ?GetAvailable@HTTPMultipartFormDataPostBodyStream@Internet@EA@@UBEIXZ  0060c0f0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/httppostbodystream.cpp  ?SetSize@HTTPFormURLEncodedPostBodyStream@Internet@EA@@UAE_NI@Z  009467b0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/httppostbodystream.cpp  ?Flush@HTTPFormURLEncodedPostBodyStream@Internet@EA@@UAE_NXZ  009467c0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/httppostbodystream.cpp  ?Write@HTTPFormURLEncodedPostBodyStream@Internet@EA@@UAE_NPBXI@Z  009467d0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
@@ -18,7 +18,7 @@
 ../src/game/UTFSpore_Win32/httppostbodystream.cpp  ?Finalize@HTTPFormURLEncodedPostBodyStream@Internet@EA@@UAE_NXZ  00946cc0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/httppostbodystream.cpp  ?GetContentTypeString@HTTPFormURLEncodedPostBodyStream@Internet@EA@@UAE_NAAV?$basic_string@DVallocator@eastl@@@eastl@@@Z  00946d20  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/httppostbodystream.cpp  ?Write@HTTPFormURLEncodedPostBodyStream_s0094_5ed0@Internet@EA@@QAE_NPBD0@Z  00946d40  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/UTFSpore_Win32/httppostbodystream.cpp  ?Close@HTTPMultipartFormDataPostBodyStream@@QAE_NXZ  00946f10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/httppostbodystream.cpp  ??1HTTPMultipartFormDataPostBodyStream@@QAE@XZ  00946f70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/httppostbodystream.cpp  ?GetContentTypeString@HTTPMultipartFormDataPostBodyStream@Internet@EA@@UAE_NAAV?$basic_string@DVallocator@eastl@@@eastl@@@Z  00946fe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/httppostbodystream.cpp  ?Close@HTTPMultipartFormDataPostBodyStream@@QAE_NXZ  00946f10  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/httppostbodystream.cpp  ??1HTTPMultipartFormDataPostBodyStream@@QAE@XZ  00946f70  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/httppostbodystream.cpp  ?GetContentTypeString@HTTPMultipartFormDataPostBodyStream@Internet@EA@@UAE_NAAV?$basic_string@DVallocator@eastl@@@eastl@@@Z  00946fe0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/httppostbodystream.cpp  ?WriteToStream@HTTPMultipartRelatedPostBodyStream_s0060_b730@Internet@EA@@UAEXPBDPAVIStream_s0060_b730@IO@3@@Z  0060c110  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include

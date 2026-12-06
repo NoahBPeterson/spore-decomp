@@ -1,36 +1,36 @@
 # source  symbol  va  flags
-../src/game/SPEngine/SPAppTelemetry.cpp  ?AsInterface@SerializableAsInterfaceView@@QAEPAXH@Z  007eaf30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?GetItemCount@cTelemetry@SP@@QBEIXZ  007eb090  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?GetItems@cTelemetry@SP@@QBEPBV?$list@VcTelemetryItem@SP@@Vallocator@eastl@@@eastl@@I@Z  007eb100  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?FreeNodes@TelemetryItemList@SP@@QAEXXZ  007eb3f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?CopyRange@TelemetryItemList@SP@@QAEXPAUTelemetryItemListNode@2@Uiterator@12@1UTelemetryListAllocator@2@@Z  007eb7d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?DoAllocateNode@TelemetryItemMapNodeAlloc@SP@@QAEPAUTelemetryItemMapNode@2@ABUTelemetryItemMapInsertPair@2@@Z  007eb8d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?Reset@cTelemetry@SP@@QAEXI@Z  007ebb60  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ??1cTelemetryDtorView@SP@@UAE@XZ  007ebe70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?Shutdown@cTelemetry@SP@@UAE_NXZ  007ebf90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?AsInterface@SerializableAsInterfaceView@@QAEPAXH@Z  007eaf30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?GetItemCount@cTelemetry@SP@@QBEIXZ  007eb090  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?GetItems@cTelemetry@SP@@QBEPBV?$list@VcTelemetryItem@SP@@Vallocator@eastl@@@eastl@@I@Z  007eb100  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?FreeNodes@TelemetryItemList@SP@@QAEXXZ  007eb3f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?CopyRange@TelemetryItemList@SP@@QAEXPAUTelemetryItemListNode@2@Uiterator@12@1UTelemetryListAllocator@2@@Z  007eb7d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?DoAllocateNode@TelemetryItemMapNodeAlloc@SP@@QAEPAUTelemetryItemMapNode@2@ABUTelemetryItemMapInsertPair@2@@Z  007eb8d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?Reset@cTelemetry@SP@@QAEXI@Z  007ebb60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ??1cTelemetryDtorView@SP@@UAE@XZ  007ebe70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?Shutdown@cTelemetry@SP@@UAE_NXZ  007ebf90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppTelemetry.cpp  ??0cTelemetryCtorView@SP@@QAE@XZ  007ec0a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?SSL_accept@@YAHPAUSSL@@@Z  0117c8f0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  _sk_new_null  0117df20  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?CRYPTO_set_ex_data@@YAHPAUCRYPTO_EX_DATA@@HPAX@Z  01184320  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?BUF_MEM_new@@YAPAUBUF_MEM@@XZ  01184770  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?BUF_strndup@@YAPADPBDI@Z  01184a20  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?BN_BLINDING_convert_ex@@YAHPAUBIGNUM@@0PAUBN_BLINDING@@PAUBN_CTX@@@Z  01187540  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?BN_BLINDING_update@@YAHPAUBN_BLINDING@@PAUBN_CTX@@@Z  011877a0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  _BN_CTX_new  01187a80  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?BN_CTX_start@@YAXPAUBN_CTX@@@Z  01187b00  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?BN_CTX_get@@YAPAUBIGNUM@@PAUBN_CTX@@@Z  01187b90  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?EVP_PKEY_new@@YAPAUEVP_PKEY@@XZ  01191470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?DSA_new_method@@YAPAUDSA@@PAUENGINE@@@Z  01191b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?EC_KEY_new@@YAPAUEC_KEY@@XZ  01191f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?EC_KEY_copy@@YAPAUEC_KEY@@PAU1@PBU1@@Z  01191fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?FUN_01192190@@YAIH@Z  01192190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?TelemetryRelease@@YIHPAH@Z  007ebf20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?DoFreeNodes@TelemetryItemMap@SP@@QAEXPAPAUTelemetryItemMapNode@2@I@Z  007eb950  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?SSL_accept@@YAHPAUSSL@@@Z  0117c8f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  _sk_new_null  0117df20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?CRYPTO_set_ex_data@@YAHPAUCRYPTO_EX_DATA@@HPAX@Z  01184320  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?BUF_MEM_new@@YAPAUBUF_MEM@@XZ  01184770  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?BUF_strndup@@YAPADPBDI@Z  01184a20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?BN_BLINDING_convert_ex@@YAHPAUBIGNUM@@0PAUBN_BLINDING@@PAUBN_CTX@@@Z  01187540  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?BN_BLINDING_update@@YAHPAUBN_BLINDING@@PAUBN_CTX@@@Z  011877a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  _BN_CTX_new  01187a80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?BN_CTX_start@@YAXPAUBN_CTX@@@Z  01187b00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?BN_CTX_get@@YAPAUBIGNUM@@PAUBN_CTX@@@Z  01187b90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?EVP_PKEY_new@@YAPAUEVP_PKEY@@XZ  01191470  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?DSA_new_method@@YAPAUDSA@@PAUENGINE@@@Z  01191b20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?EC_KEY_new@@YAPAUEC_KEY@@XZ  01191f10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?EC_KEY_copy@@YAPAUEC_KEY@@PAU1@PBU1@@Z  01191fe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?FUN_01192190@@YAIH@Z  01192190  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?TelemetryRelease@@YIHPAH@Z  007ebf20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?DoFreeNodes@TelemetryItemMap@SP@@QAEXPAPAUTelemetryItemMapNode@2@I@Z  007eb950  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?AllocNode@TelemetryItemList@SP@@QAEPAUTelemetryItemListNode@2@ABVcTelemetryItem@2@@Z  007eb720  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppTelemetry.cpp  ??0TelemetryItemListCopyView@SP@@QAE@ABU01@@Z  007eb870  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?erase@TelemetryItemMap@SP@@QAEIABI@Z  007eb9e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?FileDump@cTelemetry@SP@@QAEXXZ  007eb600  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppTelemetry.cpp  ?SSL_CTX_new@@YAPAUSSL_CTX@@PAUSSL_METHOD@@@Z  0117ca60  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?erase@TelemetryItemMap@SP@@QAEIABI@Z  007eb9e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?FileDump@cTelemetry@SP@@QAEXXZ  007eb600  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?SSL_CTX_new@@YAPAUSSL_CTX@@PAUSSL_METHOD@@@Z  0117ca60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?AddStat@cTelemetry@SP@@QAEPAVcTelemetryItem@2@II@Z  007ec160  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?Read@cTelemetry@SP@@UAE_NAAVcIObjectDatabaseIStream@2@@Z  007ec220  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?Flush@cTelemetry@SP@@QAEXI@Z  007ebce0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include

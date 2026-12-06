@@ -1,8 +1,8 @@
 # source  symbol  va  flags
-../src/game/SPBake/SPFeedXml.cpp  ?StartImage1@AtomParserImageOps@Feed@SP@@QAEXPAPB_W@Z  00543b90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPFeedXml.cpp  ?StartImage2@AtomParserImageOps@Feed@SP@@QAEXPAPB_W@Z  00543bb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPFeedXml.cpp  ?StartImage3@AtomParserImageOps@Feed@SP@@QAEXPAPB_W@Z  00543bd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPFeedXml.cpp  ?StartImage4@AtomParserImageOps@Feed@SP@@QAEXPAPB_W@Z  00543bf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?StartImage1@AtomParserImageOps@Feed@SP@@QAEXPAPB_W@Z  00543b90  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?StartImage2@AtomParserImageOps@Feed@SP@@QAEXPAPB_W@Z  00543bb0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?StartImage3@AtomParserImageOps@Feed@SP@@QAEXPAPB_W@Z  00543bd0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?StartImage4@AtomParserImageOps@Feed@SP@@QAEXPAPB_W@Z  00543bf0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?EndDoc@HandshakeParserRetail@Feed@SP@@QAEXXZ  00545aa0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?StartFeed@HandshakeParserRetail@Feed@SP@@QAEXXZ  00545ad0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?EndFeed@HandshakeParserRetail@Feed@SP@@QAEXXZ  00545b20  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
@@ -25,7 +25,7 @@
 ../src/game/SPBake/SPFeedXml.cpp  ?push_back@?$FeedVectorOps@UFeedDescription@Feed@SP@@Usp_vector_allocator@eastl@@@eastl@@QAEXXZ  00547640  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?find_first_not_of@WideStringOps@eastl@@QBEIPB_WII@Z  00547900  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?find_last_not_of@WideStringOps@eastl@@QBEIPB_WII@Z  00547970  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/SPFeedXml.cpp  ?CharTypeStringFindFirstNotOf@eastl@@YAPB_WPB_W000@Z  005497e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPFeedXml.cpp  ?CharTypeStringRFindFirstNotOf@eastl@@YAPB_WPB_W000@Z  00549840  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPFeedXml.cpp  ?DoInsertValue@?$FeedVectorOps@UFeedDescription@Feed@SP@@Usp_vector_allocator@eastl@@@eastl@@QAEXPAUFeedDescription@Feed@SP@@ABU345@@Z  00548b10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPFeedXml.cpp  ??0FeedDescription@Feed@SP@@QAE@XZ  00546630  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?CharTypeStringFindFirstNotOf@eastl@@YAPB_WPB_W000@Z  005497e0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?CharTypeStringRFindFirstNotOf@eastl@@YAPB_WPB_W000@Z  00549840  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?DoInsertValue@?$FeedVectorOps@UFeedDescription@Feed@SP@@Usp_vector_allocator@eastl@@@eastl@@QAEXPAUFeedDescription@Feed@SP@@ABU345@@Z  00548b10  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ??0FeedDescription@Feed@SP@@QAE@XZ  00546630  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

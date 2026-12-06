@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPStarManager.cpp  ?erase@Vec12@@QAEPAUT12@@PAU2@0@Z  0050f740  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?erase@Vec12@@QAEPAUT12@@PAU2@0@Z  0050f740  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?InsertionSortCmp@@YAXPAPAUKeyed@@0E@Z  0050fa10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?InsertionSortSimpleCmp@@YAXPAPAUKeyed@@0E@Z  0050fb30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?RelocateCommit@@YAPAXPAX00@Z  00510080  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

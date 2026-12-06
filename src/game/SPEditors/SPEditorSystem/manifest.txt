@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPEditors/SPEditorSystem.cpp  ?PreShutdown@cEditorSystem@SP@@QAE_NXZ  005d6190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSystem.cpp  ?PreShutdown@cEditorSystem@SP@@QAE_NXZ  005d6190  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ?HandleMessage@cEditorSystem_s005d_61b0@SP@@UAE_NIPAX@Z  005d6510  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ?Update@cEditorSystem_s005d_61b0@SP@@QAEXH@Z  005d65d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ??0cEditorSystem_s005d_61b0@SP@@QAE@XZ  005d67f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

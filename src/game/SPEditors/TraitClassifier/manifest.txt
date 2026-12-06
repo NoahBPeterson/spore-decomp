@@ -33,7 +33,7 @@
 ../src/game/SPEditors/TraitClassifier.cpp  ?DoInsertValue@?$vector_s0056_df80@U?$pair_s0056_df80@IV?$vector_set_s0056_df80@IU?$less_s0056_df80@I@eastl@@Vallocator_s0056_df80@2@V?$vector_s0056_df80@IVallocator_s0056_df80@eastl@@@2@@eastl@@@eastl@@Vallocator_s0056_df80@2@@eastl@@QAEXPAU?$pair_s0056_df80@IV?$vector_set_s0056_df80@IU?$less_s0056_df80@I@eastl@@Vallocator_s0056_df80@2@V?$vector_s0056_df80@IVallocator_s0056_df80@eastl@@@2@@eastl@@@2@ABU32@@Z  0056f830  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitClassifier.cpp  ?DoInsertValue@ElemVec@@QAEXPAUElemI@@ABU2@@Z  0056fb90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitClassifier.cpp  ?DoAssign@Vec12Vector@@QAEXPBUVec12@@0ABUFalseTag@@@Z  0056fee0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/TraitClassifier.cpp  ?Match_00570140@Obj_00570140@@QAEAAU1@ABU1@@Z  00570140  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/TraitClassifier.cpp  ?Match_00570140@Obj_00570140@@QAEAAU1@ABU1@@Z  00570140  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitClassifier.cpp  ?LowerBoundPair@@YAPAUPair8@@PAU1@0PBU1@@Z  005701b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitClassifier.cpp  ?DoFreeNodes@HashTable@@QAEXPAPAUHashNode@@I@Z  00570230  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitClassifier.cpp  ?CopyDestroyRange1c@@YAPAXPAX00@Z  005702c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

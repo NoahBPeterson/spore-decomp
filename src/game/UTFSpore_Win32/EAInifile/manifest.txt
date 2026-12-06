@@ -1,18 +1,18 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/EAInifile.cpp  ?GetOption@IniFileImpl@@QAEHH@Z  00932ff0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EAInifile.cpp  ?SetOption@IniFileImpl@@QAEXHH@Z  00933010  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EAInifile.cpp  ?SetPath@IniFileImpl@@QAE_NPB_W@Z  00933040  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EAInifile.cpp  ?SetStream@IniFileImpl@@QAE_NPAX@Z  009330c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EAInifile.cpp  ?GetEncoding@IniFileImpl@@QAEHXZ  00933250  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EAInifile.cpp  ?Init@StackArrayChar256@@QAEPADPADH@Z  009332d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EAInifile.cpp  ?Resize@?$StackArray@_W$0BAA@@@QAEXI@Z  00933320  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/EAInifile.cpp  ?DeallocateSelf@WideStr@@QAEXXZ  00933960  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/EAInifile.cpp  ?eastl_do_move_commit@@YAPAXPAUPairStr@@00@Z  00933a90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/EAInifile.cpp  ?DestroyPairRange@@YGXPAUPairStr@@0@Z  00933df0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/EAInifile.cpp  ?DoNukeSubtree@PosMap@@QAEXPAUMapNode@@@Z  00934460  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EAInifile.cpp  ??1IniFileImpl@@QAE@XZ  00935040  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EAInifile.cpp  ?Close@IniFileImpl@@UAE_NXZ  00935080  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EAInifile.cpp  ?scalar_deleting_destructor@IniFileImpl@@QAEPAV1@E@Z  00935510  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?GetOption@IniFileImpl@@QAEHH@Z  00932ff0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?SetOption@IniFileImpl@@QAEXHH@Z  00933010  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?SetPath@IniFileImpl@@QAE_NPB_W@Z  00933040  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?SetStream@IniFileImpl@@QAE_NPAX@Z  009330c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?GetEncoding@IniFileImpl@@QAEHXZ  00933250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?Init@StackArrayChar256@@QAEPADPADH@Z  009332d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?Resize@?$StackArray@_W$0BAA@@@QAEXI@Z  00933320  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?DeallocateSelf@WideStr@@QAEXXZ  00933960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?eastl_do_move_commit@@YAPAXPAUPairStr@@00@Z  00933a90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?DestroyPairRange@@YGXPAUPairStr@@0@Z  00933df0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?DoNukeSubtree@PosMap@@QAEXPAUMapNode@@@Z  00934460  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ??1IniFileImpl@@QAE@XZ  00935040  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?Close@IniFileImpl@@UAE_NXZ  00935080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?scalar_deleting_destructor@IniFileImpl@@QAEPAV1@E@Z  00935510  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAInifile.cpp  ?ReadEntryRaw@IniFileImpl@@QAEHPAX0PA_WH@Z  00933850  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/UTFSpore_Win32/EAInifile.cpp  ??0PairPos@@QAE@ABU0@@Z  009337f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EAInifile.cpp  ?SectionExists@IniFileImpl@@QAE_NPA_W@Z  009341b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ??0PairPos@@QAE@ABU0@@Z  009337f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?SectionExists@IniFileImpl@@QAE_NPA_W@Z  009341b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include

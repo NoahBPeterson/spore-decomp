@@ -2,4 +2,4 @@
 ../src/game/UTFSpore_Win32/pfrread.cpp  ?ReadHi@NibSrcTC@@QAEEXZ  008b1040  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/pfrread.cpp  _tsi_ReadGlyphCoord  008b0f10  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/pfrread.cpp  ?ReadNibbleLo@@YICHPAUNibSrcTC@@@Z  008b1070  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/pfrread.cpp  _tsi_PFRGetGlyphIndex  008b3400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/pfrread.cpp  _tsi_PFRGetGlyphIndex  008b3400  /O2 /MD /Gy /TP /Isrc/game/include

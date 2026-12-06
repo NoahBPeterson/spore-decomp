@@ -1,19 +1,19 @@
 # source  symbol  va  flags
-../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateInputStruct@@YAXPADI@Z  006fdb90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateCurrentStruct@@YAXPADIIPBE@Z  006fdd50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateOutputStruct@@YAXPADIIPBE@Z  006fdef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateFillCurrentStruct@@YAPADPADIH@Z  006fdfc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateFillOutputStruct@@YAPADPADII@Z  006fe170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?CopyBackwardBlock130@@YAPAUBlock130@@PAU1@00@Z  006fe310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?HasVertexParamName@@YA_NPAX@Z  006fe350  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?BuildVsName@@YAXHH@Z  006fe3c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateInputStruct@@YAXPADI@Z  006fdb90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateCurrentStruct@@YAXPADIIPBE@Z  006fdd50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateOutputStruct@@YAXPADIIPBE@Z  006fdef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateFillCurrentStruct@@YAPADPADIH@Z  006fdfc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateFillOutputStruct@@YAPADPADII@Z  006fe170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?CopyBackwardBlock130@@YAPAUBlock130@@PAU1@00@Z  006fe310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?HasVertexParamName@@YA_NPAX@Z  006fe350  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?BuildVsName@@YAXHH@Z  006fe3c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?AppendVsParam@@YAXHH@Z  006fe8f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?SelectVertexShaderByContext@@YAXH@Z  006fef70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?ResetVertexShaderCache@@YAXXZ  006fefa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?ClearVertexFragmentInfo@@YAXH@Z  006ff680  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?InitVertexFragmentInfo@@YIPAXPAUcVertexFragmentInfo@?A0x36672ce0@@@Z  006fe7f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?DestroyVertexFragmentInfo@@YIXPAUcVertexFragmentInfo@?A0x36672ce0@@@Z  006fe830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?UpdateShaderConstants@@YAXID@Z  006fe230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?UpdateShaderConstants@@YAXID@Z  006fe230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?ClearVsParams@@YAXXZ  006fe890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?SelectVertexShader@@YA_NPAXPBD@Z  006feee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?ReleaseVertexShaders@@YAXXZ  006fefe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

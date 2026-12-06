@@ -2,4 +2,4 @@
 ../src/game/UTFSpore_Win32/gifread.cpp  ?GIF_about@@YAPAUGABOUT@@XZ  0084be00  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/gifread.cpp  ?GIF_read@@YGHPAUGINSTANCE@@PAUGINFO@@PAXH@Z  0084cd70  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/gifread.cpp  ?GIF_is@@YGHPAX@Z  0084bf30  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/gifread.cpp  ?DGifCloseFile@@YAHPAUGifFileType@@@Z  0084bce0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/gifread.cpp  ?DGifCloseFile@@YAHPAUGifFileType@@@Z  0084bce0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

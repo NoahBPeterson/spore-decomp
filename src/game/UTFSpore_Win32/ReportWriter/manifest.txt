@@ -1,21 +1,21 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/ReportWriter.cpp  ?GetFileNameExtension@ReportWriter@Debug@EA@@UAEXPADI@Z  0091e990  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ReportWriter.cpp  ?OpenReport@ReportWriter@Debug@EA@@UAE_NPBD@Z  0091e9c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ReportWriter.cpp  ?CloseReport@ReportWriter@Debug@EA@@UAE_NXZ  0091ea20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ReportWriter.cpp  ?BeginSection@ReportWriter@Debug@EA@@UAE_NPBD@Z  0091ea50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ReportWriter.cpp  ?EndSection@ReportWriter@Debug@EA@@UAE_NPBD@Z  0091ea80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ReportWriter.cpp  ?WriteFormatted@ReportWriter@Debug@EA@@UAA_NPBDZZ  0091ead0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ReportWriter.cpp  ?WriteBlankLine@ReportWriter@Debug@EA@@UAE_NXZ  0091ebf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ReportWriter.cpp  ?Write@ReportWriter@Debug@EA@@UAE_NPBDI@Z  0091ec00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ReportWriter.cpp  ?GetPosition@ReportWriter@Debug@EA@@UAEIXZ  0091ec60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ReportWriter.cpp  ?SetPosition@ReportWriter@Debug@EA@@UAEXI@Z  0091ec80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ReportWriter.cpp  ?GetTimeString@ReportWriter@Debug@EA@@QBEIPADIPBUtm@@@Z  0091eca0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ReportWriter.cpp  ?GetDateString@ReportWriter@Debug@EA@@QBEIPADIPBUtm@@@Z  0091ecf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ReportWriter.cpp  ?GetComputerNameHelper@@YGHPADI@Z  0091ed40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/ReportWriter.cpp  ?GetFileNameExtension@ReportWriter@Debug@EA@@UAEXPADI@Z  0091e990  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ReportWriter.cpp  ?OpenReport@ReportWriter@Debug@EA@@UAE_NPBD@Z  0091e9c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ReportWriter.cpp  ?CloseReport@ReportWriter@Debug@EA@@UAE_NXZ  0091ea20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ReportWriter.cpp  ?BeginSection@ReportWriter@Debug@EA@@UAE_NPBD@Z  0091ea50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ReportWriter.cpp  ?EndSection@ReportWriter@Debug@EA@@UAE_NPBD@Z  0091ea80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ReportWriter.cpp  ?WriteFormatted@ReportWriter@Debug@EA@@UAA_NPBDZZ  0091ead0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ReportWriter.cpp  ?WriteBlankLine@ReportWriter@Debug@EA@@UAE_NXZ  0091ebf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ReportWriter.cpp  ?Write@ReportWriter@Debug@EA@@UAE_NPBDI@Z  0091ec00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ReportWriter.cpp  ?GetPosition@ReportWriter@Debug@EA@@UAEIXZ  0091ec60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ReportWriter.cpp  ?SetPosition@ReportWriter@Debug@EA@@UAEXI@Z  0091ec80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ReportWriter.cpp  ?GetTimeString@ReportWriter@Debug@EA@@QBEIPADIPBUtm@@@Z  0091eca0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ReportWriter.cpp  ?GetDateString@ReportWriter@Debug@EA@@QBEIPADIPBUtm@@@Z  0091ecf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ReportWriter.cpp  ?GetComputerNameHelper@@YGHPADI@Z  0091ed40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ReportWriter.cpp  ?WriteRegisterValues@ReportWriter@Debug@EA@@QAE_NPBX@Z  0091fa10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ReportWriter.cpp  ?WriteRegisterMemoryView@ReportWriter@Debug@EA@@QAE_NPBX@Z  0091fbd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ReportWriter.cpp  ?WriteCallStack@ReportWriter@Debug@EA@@QAE_NPBX@Z  0091fca0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ReportWriter.cpp  ?GetAddressLocationString@ReportWriter@Debug@EA@@QAEIPBXPADI@Z  0091ee80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/ReportWriter.cpp  ?WriteKeyValueFormatted@ReportWriter@Debug@EA@@UAA_NPBD0ZZ  0091eba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ReportWriter.cpp  ?WriteText@ReportWriter@Debug@EA@@UAE_NPBD_N@Z  0091ea90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ReportWriter.cpp  ?WriteKeyValue@ReportWriter@Debug@EA@@UAE_NPBD0@Z  0091eb20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/ReportWriter.cpp  ?WriteKeyValueFormatted@ReportWriter@Debug@EA@@UAA_NPBD0ZZ  0091eba0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ReportWriter.cpp  ?WriteText@ReportWriter@Debug@EA@@UAE_NPBD_N@Z  0091ea90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ReportWriter.cpp  ?WriteKeyValue@ReportWriter@Debug@EA@@UAE_NPBD0@Z  0091eb20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

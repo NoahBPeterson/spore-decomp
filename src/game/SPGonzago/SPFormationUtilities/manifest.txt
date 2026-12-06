@@ -4,8 +4,8 @@
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?CopyAllocNode@@YGXPBUAllocNode@@@Z  00afb1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?ShuffleSlots@@YAXPAH0PAX@Z  00afb8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ??1cActionCircle_s00af_ab70@SP@@QAE@XZ  00afbad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afbf40@@YAXPAH0UtFloat4@@@Z  00afbf40  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPGonzago/SPFormationUtilities.cpp  ?FindAndInsert@cSearchHost@@QAEPAHPBX@Z  00afc030  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afbf40@@YAXPAH0UtFloat4@@@Z  00afbf40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?FindAndInsert@cSearchHost@@QAEPAHPBX@Z  00afc030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?SetRelative@cActionCircle_s00af_9aa0@SP@@QAEXPBUcSPVector3_s00af_9aa0@2@PBUcSPQuaternion_s00af_9aa0@2@M@Z  00af9d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?IsNonDefault@cActionCircle_s00af_9aa0@SP@@QBEHXZ  00af9ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FindFreeSlot@cActionCircle_s00af_9aa0@SP@@QAEPAVtSlot@12@XZ  00af9f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -16,8 +16,8 @@
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afa4a0@@YAPAVtSlot@cActionCircle_s00af_9aa0@SP@@PAV123@00@Z  00afa4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FindSlotByAgent@cActionCircle_s00af_ab70@SP@@QAEHPAVcGameData_s00af_ab70@2@@Z  00afad30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FindClosestFreeSlotPtr@cActionCircle_s00af_ab70@SP@@QAEPAVtSlot@12@PBUcSPVector3_s00af_ab70@2@@Z  00afad70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPFormationUtilities.cpp  ?PushBack@cPtrVec@@QAEXPAPAX@Z  00afc470  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afc4b0@@YA_NPAPAX0@Z  00afc4b0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?PushBack@cPtrVec@@QAEXPAPAX@Z  00afc470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afc4b0@@YA_NPAPAX0@Z  00afc4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00af9e20@@YAOMH@Z  00af9e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?Clear@tSlot@cActionCircle_s00af_9aa0@SP@@QAEXXZ  00afa0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?ReserveId@tSlot@cActionCircle_s00af_9aa0@SP@@QAEXI@Z  00afa070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -25,4 +25,4 @@
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?SlotAt@cActionCircle_s00af_9aa0@SP@@QAEPAVtSlot@12@I@Z  00af9ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00af9dd0@@YAOMH@Z  00af9dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?EraseRange@cSlotVec@@QAEPAVtSlot@@PAV2@0@Z  00afc0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPFormationUtilities.cpp  ?EraseOne@cActionCircle@@QAE_NPAVtSlot@@@Z  00afc410  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?EraseOne@cActionCircle@@QAE_NPAVtSlot@@@Z  00afc410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

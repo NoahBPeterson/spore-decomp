@@ -1,8 +1,8 @@
 # source  symbol  va  flags
-../src/game/SPAudio/SPAudioMixMode.cpp  ?Shutdown@PrimBase@@QAE_NXZ  00a16e70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/SPAudioMixMode.cpp  ?GetDirty@PrimBase@@QAE_NH@Z  00a16eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/SPAudioMixMode.cpp  ?ClearDirty@PrimBase@@QAEXH@Z  00a16ec0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/SPAudioMixMode.cpp  ?HandleMessage@PrimBase@@QAE_NHPAX@Z  00a16f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioMixMode.cpp  ?Shutdown@PrimBase@@QAE_NXZ  00a16e70  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioMixMode.cpp  ?GetDirty@PrimBase@@QAE_NH@Z  00a16eb0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioMixMode.cpp  ?ClearDirty@PrimBase@@QAEXH@Z  00a16ec0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioMixMode.cpp  ?HandleMessage@PrimBase@@QAE_NHPAX@Z  00a16f00  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioMixMode.cpp  ?ScalarDeletingDtor@Prim@@QAEPAXE@Z  00ea5350  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioMixMode.cpp  ?Shutdown@MixHolder@@QAEXXZ  00ea5380  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioMixMode.cpp  ?UpdateSounds@MixHolder@@QAEXM@Z  00ea53b0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
@@ -21,8 +21,8 @@
 ../src/game/SPAudio/SPAudioMixMode.cpp  ?Update7@Prim@@QAEXMI@Z  00ea5f20  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioMixMode.cpp  ?Update8@Prim@@QAEXMI@Z  00ea5fe0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioMixMode.cpp  ?Update11@Prim@@QAEXMI@Z  00ea6340  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
-../src/game/SPAudio/SPAudioMixMode.cpp  ??1cMixMode@Audio@SP@@QAE@XZ  00ea93c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/SPAudioMixMode.cpp  ??0IEventModifier@Audio@SP@@QAE@XZ  00ea4fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioMixMode.cpp  ??1cMixMode@Audio@SP@@QAE@XZ  00ea93c0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioMixMode.cpp  ??0IEventModifier@Audio@SP@@QAE@XZ  00ea4fd0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioMixMode.cpp  ?Update2@Prim@@QAEXMI@Z  00ea58c0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioMixMode.cpp  ?Handle@HandlerSub@@QAE_NIPAM@Z  00ea57c0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioMixMode.cpp  ?Update10@Prim@@QAEXMI@Z  00ea6230  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include

@@ -1,6 +1,6 @@
 # source  symbol  va  flags
-../src/game/SPEngine/SPAppSplitModelEffect.cpp  ?copy@CSplitCtor@@QAEPAHPAH@Z  00799450  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppSplitModelEffect.cpp  ??0cSplitControllerEffect@@QAE@PAX@Z  007e1010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelEffect.cpp  ?copy@CSplitCtor@@QAEPAHPAH@Z  00799450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelEffect.cpp  ??0cSplitControllerEffect@@QAE@PAX@Z  007e1010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelEffect.cpp  ?OnMessage@cSplitControllerEffect@@QAEXPAXPAUVtblObj@@0@Z  007e1540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelEffect.cpp  ?HandleMessage@cSplitControllerEffect@@QAEDHPAUVtblObj@@@Z  007e1580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppSplitModelEffect.cpp  ?Start@cSplitControllerEffect@@QAEXH@Z  007e15b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelEffect.cpp  ?Start@cSplitControllerEffect@@QAEXH@Z  007e15b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

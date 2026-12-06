@@ -1,17 +1,17 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/Interaction.cpp  ?increment@SlotIter@@QAEAAU1@XZ  00abe9b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/Interaction.cpp  ?IsAgentDefault@cInteraction@@QAE_NPAUcInteractionAgent@@@Z  00abea40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/Interaction.cpp  ?evaluate@IsAgentActive@@QAEHPAUcInteractionAgent@@@Z  00abea90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/Interaction.cpp  ?begin@SlotVector@@QAE?AUSlotIter@@XZ  00abeaf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/Interaction.cpp  ?destroyTargets@SlotVector@@QAEXH@Z  00abec00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/Interaction.cpp  ?destroyAgents@SlotVector@@QAEXH@Z  00abec70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?increment@SlotIter@@QAEAAU1@XZ  00abe9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?IsAgentDefault@cInteraction@@QAE_NPAUcInteractionAgent@@@Z  00abea40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?evaluate@IsAgentActive@@QAEHPAUcInteractionAgent@@@Z  00abea90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?begin@SlotVector@@QAE?AUSlotIter@@XZ  00abeaf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?destroyTargets@SlotVector@@QAEXH@Z  00abec00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?destroyAgents@SlotVector@@QAEXH@Z  00abec70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/Interaction.cpp  ?AgentBackFromInterruption@cInteraction_s00ab_f0b0@@QAEXPAUcInteractionAgent_s00ab_f0b0@@H@Z  00abf240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/Interaction.cpp  ?AddTarget@cInteraction_s00ab_f0b0@@QAE_NPAUcInteractionTarget_s00ab_f0b0@@@Z  00abf6a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/Interaction.cpp  ?SlotDistance@@YAHUSlotIter_s00ab_e110@@0@Z  00abea00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/Interaction.cpp  ?freeTarget@SlotVector_s00ab_e110@@QAEXI@Z  00abe8f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/Interaction.cpp  ?freeAgent@SlotVector_s00ab_e110@@QAEXI@Z  00abe950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/Interaction.cpp  ?nextAllocated@SlotVector_s00ab_e110@@QAEII@Z  00abe8a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/Interaction.cpp  ?size@SlotVector_s00ab_e110@@QAEHXZ  00abefd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?AddTarget@cInteraction_s00ab_f0b0@@QAE_NPAUcInteractionTarget_s00ab_f0b0@@@Z  00abf6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?SlotDistance@@YAHUSlotIter_s00ab_e110@@0@Z  00abea00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?freeTarget@SlotVector_s00ab_e110@@QAEXI@Z  00abe8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?freeAgent@SlotVector_s00ab_e110@@QAEXI@Z  00abe950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?nextAllocated@SlotVector_s00ab_e110@@QAEII@Z  00abe8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?size@SlotVector_s00ab_e110@@QAEHXZ  00abefd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/Interaction.cpp  ??1cInteraction_s00ab_f0b0@@UAE@XZ  00abf190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/Interaction.cpp  ?GetFirstAgent@cInteraction_s00ab_f0b0@@QAEPAXXZ  00abf0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/Interaction.cpp  ?AddAgent@cInteraction_s00ab_f0b0@@QAE_NPAUcInteractionAgent_s00ab_f0b0@@@Z  00abf640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -9,4 +9,4 @@
 ../src/game/SPGonzago/SPSpaceEconomyTuning.cpp  ?GetPeaceBadOfferDelta@cSPSpaceEconomyTuning@@QAEHPAUcEmpire@@@Z  010309c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceEconomyTuning.cpp  ?GetPeaceVeryBadOfferDelta@cSPSpaceEconomyTuning@@QAEHPAUcEmpire@@@Z  01030a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceEconomyTuning.cpp  ?GetPeaceGoodOfferDelta@cSPSpaceEconomyTuning@@QAEHPAUcEmpire@@@Z  01030aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSpaceEconomyTuning.cpp  ?Init@EconomyTuning@@QAEXXZ  01030b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceEconomyTuning.cpp  ?Init@EconomyTuning@@QAEXXZ  01030b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

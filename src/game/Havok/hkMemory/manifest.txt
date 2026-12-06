@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/Havok/hkMemory.cpp  ?getAllocatedSize@hkMemory@@QAEHH@Z  0107dcf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/hkMemory.cpp  ?getAllocatedSize@hkMemory@@QAEHH@Z  0107dcf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkMemory.cpp  ?replaceInstance@hkMemory@@SAXPAV1@@Z  0107dd30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkMemory.cpp  ?allocateChunkByRow@hkMemory@@QAEPAXHH@Z  0107dd70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkMemory.cpp  ?deallocateChunkByRow@hkMemory@@QAEXPAXHH@Z  0107dda0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

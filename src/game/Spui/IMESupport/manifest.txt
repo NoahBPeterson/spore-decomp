@@ -5,9 +5,9 @@
 ../src/game/Spui/IMESupport.cpp  ?Helper@IMECompositionS@@QAEXH@Z  007f3be0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  ?HandleMessage@IMECand@@QAE_NHPAX@Z  007f4170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  ?ShutdownProxy@IMEProxyS@@QAE_NXZ  007f4250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/IMESupport.cpp  ?SetFlag@IMECompositionS@@QAEXH@Z  007f4630  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/Spui/IMESupport.cpp  ?IMEServiceShutdown@UI@Sims3@@YAXXZ  007f4860  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/Spui/IMESupport.cpp  ?HandleMessage@IMEProxyS@@QAE_NIPAX@Z  007f5220  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/IMESupport.cpp  ?SetFlag@IMECompositionS@@QAEXH@Z  007f4630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/IMESupport.cpp  ?IMEServiceShutdown@UI@Sims3@@YAXXZ  007f4860  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/IMESupport.cpp  ?HandleMessage@IMEProxyS@@QAE_NIPAX@Z  007f5220  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  ??0WideFixedBuf@@QAE@PBG@Z  007f48d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  ?CalculateTextSize@@YA?AUTextSize2@@HHHPAX@Z  007f3b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  ?Dtor@IMECompositionS@@QAEXXZ  007f45b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

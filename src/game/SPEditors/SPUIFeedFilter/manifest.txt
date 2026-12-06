@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPEditors/SPUIFeedFilter.cpp  ?Get@ModeViewGetter@@QAEPAD_N@Z  0065f810  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEditors/SPUIFeedFilter.cpp  ?Get@ModeViewGetter@@QAEPAD_N@Z  0065f810  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ??1FeedFilterA@@QAE@XZ  0065f9e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?Shutdown@FeedFilterB@@QAEXXZ  0065fa20  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?cSPUIFeedFilter_ReloadCallback@@YAXPAUFeedFilterB@@PAXD@Z  0065faa0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
@@ -11,18 +11,18 @@
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?FeedUninitCopy@@YAPAUFeedEntry@@PAU1@00@Z  00660b30  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?Index@TexTable@@QAEPAUTexNode@@PBUKey@@@Z  00660c10  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?FeedRangeAssign@@YAPAUFeedEntry@@PAU1@00@Z  00660d70  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPUIFeedFilter.cpp  ?CopyBackward34@@YAPAUE34@@PAU1@00@Z  00660dd0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_00661670@Vec34@@QAEXXZ  00661670  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_00661700@Vec34@@QAEXXZ  00661700  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_00661740@@YADIPAUKeyVecE@@@Z  00661740  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_00661900@@YAXIPAUVec34@@@Z  00661900  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedFilter.cpp  ?AllHaveAssets@cSPUIFeedFilter@@QAE_NI@Z  00661b10  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEditors/SPUIFeedFilter.cpp  ?MatchRecursive@cSPUIFeedFilter@@QAE_NIPAH@Z  00661c00  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEditors/SPUIFeedFilter.cpp  ?CopyBackward34@@YAPAUE34@@PAU1@00@Z  00660dd0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_00661670@Vec34@@QAEXXZ  00661670  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_00661700@Vec34@@QAEXXZ  00661700  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_00661740@@YADIPAUKeyVecE@@@Z  00661740  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_00661900@@YAXIPAUVec34@@@Z  00661900  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedFilter.cpp  ?AllHaveAssets@cSPUIFeedFilter@@QAE_NI@Z  00661b10  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedFilter.cpp  ?MatchRecursive@cSPUIFeedFilter@@QAE_NIPAH@Z  00661c00  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_006624d0@FeedList@@QAEXH@Z  006624d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_00662540@FeedList@@QAEXXZ  00662540  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_006627d0@FeedList@@QAE_NPAXPAH@Z  006627d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?KeyContains@@YA_NPAUKey@@0PBU1@@Z  00660650  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPUIFeedFilter.cpp  ?Set@WindowSet4@@QAEXPAUIWindow@@@Z  0065f820  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEditors/SPUIFeedFilter.cpp  ?Set@WindowSet4@@QAEXPAUIWindow@@@Z  0065f820  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?Update4@FeedFilterA@@QAEXXZ  0065f970  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_00662750@FeedList@@QAEXHHD@Z  00662750  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?FeedRangeConstruct@@YA?AUFeedIter_00660ad0@@U1@00@Z  00660ad0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

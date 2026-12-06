@@ -1,25 +1,25 @@
 # source  symbol  va  flags
-../src/game/Swarm/EffectsWorld.cpp  ?Advance@cSmoothTrail@@QAEXMH@Z  00a6fe20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ?Forward@cEmitter@@QAEXMMH@Z  00a6fee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ?Reset@cSmoothTrail@@QAEXXZ  00a6ff20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ?Apply@ParamUpdate@@QAEXXZ  00a6ff50  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ?StopStopped@cEffectsWorld@@QAEXXZ  00a70330  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ?CopyRange@@YAPAUcComponentRec@cVisualEffect@Swarm@EA@@PAU1234@00@Z  00a70730  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ??1cEffectsWorld@@QAE@XZ  00a70870  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ?Init@cComponentRecOps@@QAEPAU1@XZ  00a70910  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ?DestroyRange@@YGXPAUcComponentRec@cVisualEffect@Swarm@EA@@0@Z  00a70980  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ?Teardown@cEffectsWorld@@QAE_NXZ  00a709e0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ?SetRenderer@cEffectsWorld@@QAEXPAUGmeRefCount@@@Z  00a70da0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?Advance@cSmoothTrail@@QAEXMH@Z  00a6fe20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?Forward@cEmitter@@QAEXMMH@Z  00a6fee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?Reset@cSmoothTrail@@QAEXXZ  00a6ff20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?Apply@ParamUpdate@@QAEXXZ  00a6ff50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?StopStopped@cEffectsWorld@@QAEXXZ  00a70330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?CopyRange@@YAPAUcComponentRec@cVisualEffect@Swarm@EA@@PAU1234@00@Z  00a70730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ??1cEffectsWorld@@QAE@XZ  00a70870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?Init@cComponentRecOps@@QAEPAU1@XZ  00a70910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?DestroyRange@@YGXPAUcComponentRec@cVisualEffect@Swarm@EA@@0@Z  00a70980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?Teardown@cEffectsWorld@@QAE_NXZ  00a709e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?SetRenderer@cEffectsWorld@@QAEXPAUGmeRefCount@@@Z  00a70da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ??4cComponentRec@cVisualEffect@Swarm@EA@@QAEAAU0123@ABU0123@@Z  00a70f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?CopyTransformRange@@YAPAUcComponentRec@cVisualEffect@Swarm@EA@@PAU1234@00@Z  00a71260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?CopyTransformBackward@@YAPAUcComponentRec@cVisualEffect@Swarm@EA@@PAU1234@00@Z  00a712e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?CreateEffectForDescription@cEffectsWorld@@QAE_NHHPAPAVcVisualEffect@Swarm@EA@@@Z  00a71360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?ResolveEffect@cEffectsWorld@@QAEPAVcIComponent@Swarm@EA@@HHHPAUcEffectParams@34@@Z  00a714f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?SelectEffects@cEffectsWorld@@QAEXH@Z  00a719c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ?ResetVisualEffectDescription@cEffectsWorld@@QAEXPAVcVisualEffect@Swarm@EA@@@Z  00a71f90  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ?ResetVisualEffectDescriptions@cEffectsWorld@@QAEXH@Z  00a72010  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ?RecreateActiveVisualEffects@cEffectsWorld@@QAEXH@Z  00a72060  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?ResetVisualEffectDescription@cEffectsWorld@@QAEXPAVcVisualEffect@Swarm@EA@@@Z  00a71f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?ResetVisualEffectDescriptions@cEffectsWorld@@QAEXH@Z  00a72010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?RecreateActiveVisualEffects@cEffectsWorld@@QAEXH@Z  00a72060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?ActivateNewVisualEffects@cEffectsWorld@@QAEXH@Z  00a711c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ?UpdateComponentLODs@cEffectsWorld@@SGXPAUcDescriptionRec@cVisualEffectDescription@Swarm@EA@@PAUcComponentRec@cVisualEffect@45@H@Z  00a70400  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ?DeactivateAll@cEffectsWorld@@QAEXXZ  00a70af0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ??0cComponentRec@cVisualEffect@Swarm@EA@@QAE@ABU0123@@Z  00a70cc0  /O2 /MD /Gy /TP /GS- /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?UpdateComponentLODs@cEffectsWorld@@SGXPAUcDescriptionRec@cVisualEffectDescription@Swarm@EA@@PAUcComponentRec@cVisualEffect@45@H@Z  00a70400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?DeactivateAll@cEffectsWorld@@QAEXXZ  00a70af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ??0cComponentRec@cVisualEffect@Swarm@EA@@QAE@ABU0123@@Z  00a70cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
