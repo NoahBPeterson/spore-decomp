@@ -1,0 +1,3 @@
+# 0x008ff320: c2's choices that make cl 15.00 build retail's bytes from ResourceProvider.cpp (tools/c2force/c2force.py)
+reg ?FindRequest@ResourceProvider@@QAEPAXI@Z this esi
+scratch ?FindRequest@ResourceProvider@@QAEPAXI@Z t77 ecx

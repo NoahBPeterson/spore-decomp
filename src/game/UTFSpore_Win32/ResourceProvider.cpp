@@ -681,6 +681,7 @@ struct ResourceProvider : IResourceProvider {
     int CreateResource(unsigned a, unsigned b, CreateCtx* c);
     bool CancelRequest(unsigned id);
     bool CancelAll();
+    void* FindRequest(unsigned key);
     void SetFactory(RCObjN* f, bool add);
     void RegisterHandlers(IHandlerList* l, bool add);
     void FinishRequest(ResourceRequest* r, int stage);
@@ -1216,14 +1217,13 @@ void ResourceProvider::RegisterHandlers(IHandlerList* l, bool add)
 }
 
 // @ 0x008ff320
-void* UMap::Find(unsigned key)
+void* ResourceProvider::FindRequest(unsigned key)
 {
-    UPair* e = mpEnd;
-    UPair* it = LowerBound(mpBegin, e, &key, mFlag);
-    if (it == e || key < it->first)
-        it = mpEnd;
-    else if (it == it + 1)
-        it = mpEnd;
+    UPair* e = mRequests.mpEnd;
+    UPair* it = LowerBound(mRequests.mpBegin, e, &key, mRequests.mFlag);
+    if (it == e || key < it->first || it == it + 1)
+        it = e;
+    _ReadWriteBarrier();
     if (it != e)
         return it->second;
     return 0;
