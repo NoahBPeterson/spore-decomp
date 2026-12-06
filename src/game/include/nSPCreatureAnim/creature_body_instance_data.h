@@ -15,7 +15,7 @@ namespace nSPCreatureAnim { struct creature_body_static_data; struct creature_in
 
 namespace nSPCreatureAnim {
 
-// dev size 0x2b0 -> retail size 0x2b0 (re-laid from the PDB, unverified in retail)
+// dev size 0x2b0 -> retail size 0x2bc
 #pragma pack(push, 8)
 struct creature_body_instance_data {
  public:

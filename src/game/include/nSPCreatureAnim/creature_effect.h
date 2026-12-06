@@ -17,7 +17,7 @@ namespace nSPCreatureAnim { struct creature_instance_data; }
 
 namespace nSPCreatureAnim {
 
-// dev size 0xb8 -> retail size 0xb8 (re-laid from the PDB, unverified in retail)
+// dev size 0xb8 -> retail size 0xac
 #pragma pack(push, 8)
 struct creature_effect {
  public:
@@ -56,36 +56,36 @@ struct creature_effect {
   bool scale_with_creature;                                    // 0x029
   float scale;                                                 // 0x02c
   bool event_info_valid;                                       // 0x030 retail
-  unsigned long EventTypeAndFlags;                             // 0x040 relaid
-  unsigned long EventSourcePosFlags;                           // 0x044 relaid
-  unsigned long EventSourceRotFlags;                           // 0x048 relaid
-  unsigned long EventSourceScaleFlags;                         // 0x04c relaid
-  unsigned long EventDestinationFlags;                         // 0x050 relaid
+  unsigned long EventTypeAndFlags;                             // 0x034 retail
+  unsigned long EventSourcePosFlags;                           // 0x038 retail
+  unsigned long EventSourceRotFlags;                           // 0x03c retail
+  unsigned long EventSourceScaleFlags;                         // 0x040 retail
+  unsigned long EventDestinationFlags;                         // 0x044 retail
   union {
-    long EventData0I;                                            // 0x054 relaid
-    float EventData0F;                                           // 0x054 relaid
+    long EventData0I;                                            // 0x048 retail
+    float EventData0F;                                           // 0x048 retail
   };
-  EA::AutoRefCount<nSPCreatureAnim::creature_instance_data> source_pos_creature; // 0x058 relaid
-  EA::AutoRefCount<nSPCreatureAnim::creature_instance_data> source_rot_creature; // 0x05c relaid
-  EA::AutoRefCount<nSPCreatureAnim::creature_instance_data> source_scale_creature; // 0x060 relaid
-  unsigned long source_pos_bidx;                               // 0x064 relaid
-  unsigned long source_rot_bidx;                               // 0x068 relaid
-  unsigned long source_scale_bidx;                             // 0x06c relaid
-  checkerlib::vector_3 source_pos_random_offset;               // 0x070 relaid
-  nSPCreatureAnim::creature_effect::rot_relation_t rot_relation; // 0x07c relaid
-  nSPCreatureAnim::creature_effect::scale_relation_t scale_relation; // 0x080 relaid
-  EA::AutoRefCount<nSPCreatureAnim::creature_instance_data> destination_creature; // 0x084 relaid
-  unsigned long destination_bidx;                              // 0x088 relaid
-  checkerlib::vector_3 destination_pos_random_offset;          // 0x08c relaid
-  EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;          // 0x098 relaid
-  EA::AutoRefCount<SP::cMWModel> model;                        // 0x09c relaid
-  unsigned long sound_id;                                      // 0x0a0 relaid
-  checkerlib::vector_3 last_sound_pos;                         // 0x0a4 relaid
-  EA::AutoRefCount<EA::COM::IUnknown32> unknown;               // 0x0b0 relaid
-  void (*set_unknown_posrot)();                                // 0x0b4 relaid
+  EA::AutoRefCount<nSPCreatureAnim::creature_instance_data> source_pos_creature; // 0x04c retail
+  EA::AutoRefCount<nSPCreatureAnim::creature_instance_data> source_rot_creature; // 0x050 retail
+  EA::AutoRefCount<nSPCreatureAnim::creature_instance_data> source_scale_creature; // 0x054 retail
+  unsigned long source_pos_bidx;                               // 0x058 retail
+  unsigned long source_rot_bidx;                               // 0x05c retail
+  unsigned long source_scale_bidx;                             // 0x060 retail
+  checkerlib::vector_3 source_pos_random_offset;               // 0x064 retail
+  nSPCreatureAnim::creature_effect::rot_relation_t rot_relation; // 0x070 retail
+  nSPCreatureAnim::creature_effect::scale_relation_t scale_relation; // 0x074 retail
+  EA::AutoRefCount<nSPCreatureAnim::creature_instance_data> destination_creature; // 0x078 retail
+  unsigned long destination_bidx;                              // 0x07c retail
+  checkerlib::vector_3 destination_pos_random_offset;          // 0x080 retail
+  EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;          // 0x08c retail
+  EA::AutoRefCount<SP::cMWModel> model;                        // 0x090 retail
+  unsigned long sound_id;                                      // 0x094 retail
+  checkerlib::vector_3 last_sound_pos;                         // 0x098 retail
+  EA::AutoRefCount<EA::COM::IUnknown32> unknown;               // 0x0a4 retail
+  void (*set_unknown_posrot)();                                // 0x0a8 retail
 };
 #pragma pack(pop)
-// sizeof(creature_effect) expected 0xb8 (unverified)
+// sizeof(creature_effect) expected 0xac
 
 }  // namespace nSPCreatureAnim
 
