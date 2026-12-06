@@ -1181,7 +1181,7 @@ extern IAppSystem* __cdecl GetAppSystem();                               // 0x00
 extern "C" void* __cdecl FUN_0066a800(int);  // AssetViewAt(index)
 extern uint32_t g_140042c;
 extern "C" void FUN_0066a5e0();
-int FindIndex0066a5c0(int x);  // 0x0066a5c0
+extern "C" int FUN_0066a5c0(uint32_t value);
 extern "C" char FUN_00661b10();
 extern "C" void* FUN_0065f810();
 extern "C" unsigned int FUN_004bb860(unsigned int key);
@@ -2089,13 +2089,13 @@ void SP::cSPUIAssetGrid_s0064_eb60::UpdateAll()
     }
 
 AFTER:
-    int idx = FindIndex0066a5c0(f1.mValue);
+    int idx = FUN_0066a5c0(f1.mValue);
     if (idx == 0x18 || !f1.mFlags[idx]) {
-        idx = FindIndex0066a5c0(f2.mValue);
+        idx = FUN_0066a5c0(f2.mValue);
         extra = f2.mExtra;
     }
     if (idx == 0x18 || !f1.mFlags[idx]) {
-        idx = FindIndex0066a5c0(f3.mValue);
+        idx = FUN_0066a5c0(f3.mValue);
         extra = f3.mExtra;
     }
     if (m1a4 != idx || m1a0 == 0x18 || !f1.mFlags[m1a0])

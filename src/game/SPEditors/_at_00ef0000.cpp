@@ -288,7 +288,7 @@ extern "C" void   FUN_00f0c290();                                       // 0xf0c
 extern "C" void   FUN_00ed63a0();                                       // 0xed63a0
 extern "C" void   FUN_00f03d80();                                       // 0xf03d80
 extern "C" void   FUN_00ef8dc0();                                       // 0xef8dc0
-void fn24d90();  // 0xf24d90
+extern "C" void   FUN_00f24d90();                                       // 0xf24d90
 extern "C" void   FUN_00f21040();                                       // 0xf21040
 extern "C" void   FUN_00ebfad0();                                       // 0xebfad0
 extern "C" void   FUN_00f19010();                                       // 0xf19010
@@ -518,7 +518,7 @@ extern "C" int*  __cdecl FUN_010408b0(void);                                    
 extern "C" void  __fastcall FUN_01041bc0(void*);                                      // 0x1041bc0 (thiscall)
 extern "C" void  __cdecl FUN_00f02c10(void);                                          // 0xf02c10
 extern "C" void  __cdecl FUN_00f20fe0(void);                                          // 0xf20fe0
-void fn24d30();  // 0xf24d30
+extern "C" void  __cdecl FUN_00f24d30(void);                                          // 0xf24d30
 extern "C" void  __cdecl LoadCreatureGameplayTuning(int, int);                        // 0xd3d870
 extern "C" void* __stdcall GetTriggerMgr(int);                                        // 0xb3d4d0
 extern "C" void  __cdecl FUN_00adf390(int);                                           // 0xadf390 (thiscall TriggerMgr) UNUSED
@@ -4115,7 +4115,7 @@ void __thiscall Strategy::FUN_00ef1460()
         FUN_00ec94d0();
         FUN_00f0c290();
     }
-    fn24d90();
+    FUN_00f24d90();
     FUN_00f21040();
     FUN_00ebfad0();
 
@@ -4147,7 +4147,7 @@ void __thiscall Strategy::FUN_00ef1460()
             ((void(__thiscall*)(void*))(*((char**)((char*)*(void**)o + 0xc))))((char*)o + 4);
         }
     }
-    fn24d90();
+    FUN_00f24d90();
     FUN_00f21040();
     FUN_00ebfad0();
 
@@ -4547,7 +4547,7 @@ void cSim::FUN_00ef1e00(void)
     SETREF(*(void**)(base + 0x74), 0x1fc, "Simulator", FUN_00f3fad0_c, 8, 4, 8);
     ((Stub447*)*(void**)(base + 0x74))->F(empty);
     FUN_00f20fe0();
-    fn24d30();
+    FUN_00f24d30();
     if (!empty) {
         ((Stub660*)((char*)*(void**)(base + 0x74) + 0x128))->F(G_15accf8);
         if (((Stub466*)*(void**)(base + 0x74))->F(G_15accc8)) {

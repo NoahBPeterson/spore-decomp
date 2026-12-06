@@ -4485,7 +4485,7 @@ struct SimGlobal_s00d5_b0c0 {
 };
 u32 SP_GetCurrentGameMode_s00d5_b0c0();                         // 0x00b5b800
 SimGlobal_s00d5_b0c0* FUN_00b3d4d0_s00d5_b0c0();                           // 0x00b3d4d0
-void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);  // 0x00572020
+void __cdecl FUN_00572020(u32 handle, int);          // 0x00572020
 void __cdecl Start3dSoundByName(u32 snd, u32 handle, float x, float y, float z);   // 0x00571f80
 void __cdecl KillSetiEffects(u32 a, u32 handle);     // 0x00435ed0
 extern u32 g_tab147ba00[];                           // 0x0147ba00
@@ -7227,7 +7227,7 @@ noVec:
     if (F<u32>(this, 0xb50) != 0 && F<bool>(this, 0xb54)) {
         int mode = FUN_00b3d4d0_s00d5_b0c0()->mode;
         if (mode != 1 && mode != 2) {
-            PostSoundMessage(F<u32>(this, 0xb50), 0);
+            FUN_00572020(F<u32>(this, 0xb50), 0);
             F<bool>(this, 0xb54) = false;
             F<u32>(this, 0xb50) = 0;
         }

@@ -3720,8 +3720,8 @@ extern const float g_147c218_s00da_dce0;           // 0x0147c218  "no target" st
 namespace SP {
 extern const float g_13ebc4c;           // 0x013ebc4c  60.0  worship stimulus value
 }
-float __cdecl RandomRange(float a, float b);  // 0x00572a10  RandomFloatRange
 namespace SP {
+float FUN_00572a10(float lo, float hi);                 // 0x00572a10  RandomFloatRange
 }
 namespace SP {
 void* WatchMemoryBlock(uint32_t block);                 // 0x00d999d0
@@ -9074,7 +9074,7 @@ bool FUN_00dae0b0(cSPCreatureBase_s00da_dce0* c, int, int, int, int, ChaseBlock*
     switch (st->mState) {
     case 0: {
         c->FUN_00c0d0c0(6, 1);
-        float height = c->mLoco.GetSpeed() * RandomRange(1.0f, g_1486114)
+        float height = c->mLoco.GetSpeed() * FUN_00572a10(1.0f, g_1486114)
                        + tgt->mLoco.GetSpeed();
         float dist = c->mLoco.GetDistance();
         c->MoveToPointAtSpeed(2, &st->mPos, dist, height + dist);
@@ -9093,7 +9093,7 @@ bool FUN_00dae0b0(cSPCreatureBase_s00da_dce0* c, int, int, int, int, ChaseBlock*
     case 2:
         if (c->AnimationFinished(st->mHandle)) {
             st->mState = 1;
-            st->mfTimer = RandomRange(1.0f, g_1470f1c_s00da_dce0);
+            st->mfTimer = FUN_00572a10(1.0f, g_1470f1c_s00da_dce0);
         }
         break;
     default:

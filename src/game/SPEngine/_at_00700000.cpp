@@ -19,7 +19,7 @@ const unsigned kDestroyFreeThis = 1;
 
 // Unnamed retail callees (address in the comment).
 void* __cdecl FUN_011e073e(void* p, int value, unsigned size);     // 0x011e073e (memset)
-void f_47410(int p);  // 0x00f47410
+void  __cdecl FUN_00f47410(int a);                                 // 0x00f47410
 void  __cdecl FUN_00762a00(int a);                                 // 0x00762a00
 void  __cdecl FUN_00762a30(int a);                                 // 0x00762a30
 void  __cdecl FUN_00761130(int a);                                 // 0x00761130
@@ -290,7 +290,7 @@ void cCellList::Clear()
 {
     int n = (int)((char*)v018.end - (char*)v018.begin) >> 2;
     for (int i = 0; i < n; i++)
-        f_47410(*(int*)(v018.begin + i * 4));
+        FUN_00f47410(*(int*)(v018.begin + i * 4));
     ErasePtrRange(v018);
 
     n = (int)((char*)v068.end - (char*)v068.begin) >> 2;

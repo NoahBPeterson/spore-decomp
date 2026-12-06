@@ -6,9 +6,9 @@
 extern "C" char g_1465d64[];
 extern "C" void FUN_00595a50();
 extern "C" void FUN_00675ca0();
-int Info_AddOffset(void* p);  // 0x00692ca0
-void ClearBuffer(signed char** p);  // 0x00692fb0
-void ParseUChar(const char** src, unsigned char* out);  // 0x00693070
+extern "C" void FUN_00692ca0();
+extern "C" void FUN_00692fb0();
+extern "C" void FUN_00693070();
 extern "C" void FUN_00693090();
 extern "C" void FUN_00694f00();
 extern "C" void FUN_00694f80();
@@ -5491,10 +5491,10 @@ void FUN_01351ae0(void)
     d.mHash = 0x5626ed3;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)Info_AddOffset;
+    d.mDefault = (void*)FUN_00692ca0;
     d.mFn24 = (void*)U_01351ae0_0_24;
     d.mFn28 = (void*)U_01351ae0_0_28;
-    d.mFn2C = (void*)ParseUChar;
+    d.mFn2C = (void*)FUN_00693070;
     d.mFn30 = (void*)FUN_00694f80;
     d.mFn34 = (void*)U_01351ae0_0_34;
     d.mFn38 = (void*)FUN_00595a50;
@@ -5505,7 +5505,7 @@ void FUN_01351ae0(void)
     d.mHash = 0x6282444;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)Info_AddOffset;
+    d.mDefault = (void*)FUN_00692ca0;
     d.mFn24 = (void*)U_01351ae0_1_24;
     d.mFn28 = (void*)U_01351ae0_1_28;
     d.mFn2C = (void*)U_01351ae0_1_2c;
@@ -5519,7 +5519,7 @@ void FUN_01351ae0(void)
     d.mHash = 0x6282445;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)Info_AddOffset;
+    d.mDefault = (void*)FUN_00692ca0;
     d.mFn24 = (void*)U_01351ae0_2_24;
     d.mFn28 = (void*)U_01351ae0_2_28;
     d.mFn2C = (void*)U_01351ae0_2_2c;
@@ -5533,7 +5533,7 @@ void FUN_01351ae0(void)
     d.mHash = 0x5d2741e;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)Info_AddOffset;
+    d.mDefault = (void*)FUN_00692ca0;
     d.mFn24 = (void*)U_01351ae0_3_24;
     d.mFn28 = (void*)U_01351ae0_3_28;
     d.mFn2C = (void*)SAE0_F2CB;
@@ -5547,7 +5547,7 @@ void FUN_01351ae0(void)
     d.mHash = 0x5d27422;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)Info_AddOffset;
+    d.mDefault = (void*)FUN_00692ca0;
     d.mFn24 = (void*)U_01351ae0_4_24;
     d.mFn28 = (void*)U_01351ae0_4_28;
     d.mFn2C = (void*)SAE0_F2CB;
@@ -5561,7 +5561,7 @@ void FUN_01351ae0(void)
     d.mHash = 0x5d27426;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)Info_AddOffset;
+    d.mDefault = (void*)FUN_00692ca0;
     d.mFn24 = (void*)U_01351ae0_5_24;
     d.mFn28 = (void*)U_01351ae0_5_28;
     d.mFn2C = (void*)SAE0_F2CB;
@@ -5575,7 +5575,7 @@ void FUN_01351ae0(void)
     d.mHash = 0x5d2742a;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)Info_AddOffset;
+    d.mDefault = (void*)FUN_00692ca0;
     d.mFn24 = (void*)U_01351ae0_6_24;
     d.mFn28 = (void*)U_01351ae0_6_28;
     d.mFn2C = (void*)SAE0_F2CB;
@@ -5589,7 +5589,7 @@ void FUN_01351ae0(void)
     d.mHash = 0x5f0de1b;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)Info_AddOffset;
+    d.mDefault = (void*)FUN_00692ca0;
     d.mFn24 = (void*)&SP::FUN_00c7b510;
     d.mFn28 = (void*)FUN_00c76300;
     d.mFn2C = (void*)SAE0_F2CB;
@@ -5603,7 +5603,7 @@ void FUN_01351ae0(void)
     d.mHash = 0x689821d;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)Info_AddOffset;
+    d.mDefault = (void*)FUN_00692ca0;
     d.mFn24 = (void*)FUN_00ae3470;
     d.mFn28 = (void*)FUN_00ae3490;
     d.mFn2C = (void*)SAE0_F2CB;
@@ -5622,7 +5622,7 @@ void FUN_01351e60(void)
     d.mHash = 0x5626da6;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)Info_AddOffset;
+    d.mDefault = (void*)FUN_00692ca0;
     d.mFn24 = (void*)U_01351e60_0_24;
     d.mFn28 = (void*)U_01351e60_0_28;
     d.mFn2C = (void*)FUN_00693090;
@@ -5636,11 +5636,11 @@ void FUN_01351e60(void)
     d.mHash = 0x57a0b60;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)Info_AddOffset;
+    d.mDefault = (void*)FUN_00692ca0;
     d.mFn24 = (void*)FUN_00ae3470;
     d.mFn28 = (void*)FUN_00ae3490;
     d.mFn2C = (void*)FUN_00c2e4e0;
-    d.mFn30 = (void*)ClearBuffer;
+    d.mFn30 = (void*)FUN_00692fb0;
     d.mFn34 = (void*)FUN_00ae3310;
     d.mFn38 = (void*)FUN_00ac8050;
     d.mType = 0x10;
@@ -5650,7 +5650,7 @@ void FUN_01351e60(void)
     d.mHash = 0x5626dae;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)Info_AddOffset;
+    d.mDefault = (void*)FUN_00692ca0;
     d.mFn24 = (void*)U_01351e60_2_24;
     d.mFn28 = (void*)U_01351e60_2_28;
     d.mFn2C = (void*)U_01351e60_2_2c;
@@ -5664,7 +5664,7 @@ void FUN_01351e60(void)
     d.mHash = 0x5626ec6;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)Info_AddOffset;
+    d.mDefault = (void*)FUN_00692ca0;
     d.mFn24 = (void*)U_01351e60_3_24;
     d.mFn28 = (void*)U_01351e60_3_28;
     d.mFn2C = (void*)U_01351e60_3_2c;
@@ -5678,7 +5678,7 @@ void FUN_01351e60(void)
     d.mHash = 0x5626eca;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)Info_AddOffset;
+    d.mDefault = (void*)FUN_00692ca0;
     d.mFn24 = (void*)U_01351e60_4_24;
     d.mFn28 = (void*)U_01351e60_4_28;
     d.mFn2C = (void*)U_01351e60_4_2c;
@@ -5692,7 +5692,7 @@ void FUN_01351e60(void)
     d.mHash = 0x5626ece;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)Info_AddOffset;
+    d.mDefault = (void*)FUN_00692ca0;
     d.mFn24 = (void*)U_01351e60_5_24;
     d.mFn28 = (void*)U_01351e60_5_28;
     d.mFn2C = (void*)U_01351e60_5_2c;

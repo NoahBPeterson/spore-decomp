@@ -386,7 +386,7 @@ typedef unsigned short wchar16;
 typedef unsigned int   uint32;
 void*     MessageServer();                             // 0x0067dcc0
 void*     FUN_00b3d410();                              // 0x00b3d410
-bool IsGameModeAllowed();  // 0x00e00a40
+char      FUN_00e00a40();                              // 0x00e00a40
 char      FUN_00e00c40();                              // 0x00e00c40
 char      FUN_00e00d20();                              // 0x00e00d20
 void*     FUN_00b3d380();                              // 0x00b3d380  GameTimeManager
@@ -1763,7 +1763,7 @@ void UIThing::FUN_00e02580(unsigned char enable)
         return;
     }
     m0c = 1;
-    char cFlag = IsGameModeAllowed();
+    char cFlag = FUN_00e00a40();
     void* w1 = ((Layout*)m10)->FindWindowByID(0x10f366e, 1);
     void* w2 = ((Layout*)m10)->FindWindowByID(0x44ea79e, 1);
     void* w3 = ((Layout*)m10)->FindWindowByID(0x62025f9, 1);
@@ -2136,7 +2136,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
             case 0x01654c05:
                 if (m5c->m04->m0c == 0)
                     goto LAB_default;
-                if (IsGameModeAllowed() != 0 && FUN_00e00c40() == 0) {
+                if (FUN_00e00a40() != 0 && FUN_00e00c40() == 0) {
                     m24 = 3; FUN_00e00bd0();
                     return 0;
                 }
@@ -2174,7 +2174,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
                     m24 = 10; FUN_00e01d00();
                     return 0;
                 }
-                if (IsGameModeAllowed() != 0 && FUN_00e00c40() == 0) {
+                if (FUN_00e00a40() != 0 && FUN_00e00c40() == 0) {
                     m24 = 4; FUN_00e00bd0();
                     return 0;
                 }

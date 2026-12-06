@@ -2620,7 +2620,7 @@ struct Mat33 { float m0, m1, m2, m3, m4, m5, m6, m7, m8; };
 void*  __cdecl FUN_0067dd50();                                    // 0x0067dd50
 Mat33* __cdecl Matrix3FromQuaternion(Mat33* out, const Quat* q);  // 0x0059c190
 void*  __cdecl QuaternionFromMatrix33(Quat* out, const Mat33* m, float eps); // 0x00472b80
-float* Matrix33ToQuaternion(float* out, const float* m);  // 0x0046d660
+float* __cdecl FUN_0046d660(float* out, const float* m);          // 0x0046d660
 Vec3*  __cdecl OrthogonalVector(Vec3* out, const Vec3* in);       // 0x006985b0
 float* __cdecl normalized_safe(float* out, const float* in);      // 0x00449c20
 struct cTerrainMapSet_s00f9_c470 {
@@ -6340,7 +6340,7 @@ Quat cTS143::BuildSurfaceOrientation(const Vec3& a, const Vec3& b)
         M.m0 = c0;    M.m1 = c1;    M.m2 = c2;
         M.m3 = d0 * f; M.m4 = d1 * f; M.m5 = d2 * f;
         M.m6 = x1;    M.m7 = y1;    M.m8 = z1;
-        Matrix33ToQuaternion((float*)&out, (const float*)&M);
+        FUN_0046d660((float*)&out, (const float*)&M);
         return out;
     }
 degenerate:

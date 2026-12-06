@@ -417,7 +417,7 @@ void  FUN_00c9ae30(int spot, float delta);                                     /
 void* FUN_00b3d2b0(float v, void* vec, int n);                                 // 0x00b3d2b0
 void* FUN_00b3d2b0b(int v, int* vec);                                          // 0x00b3d2b0
 void  FUN_00e398e0(float a, void* b);                                          // 0x00e398e0
-float* normalized_safe(float* out, const float* v);  // 0x00449c20
+void  FUN_00449c20(float* dst, float* src);                                    // 0x00449c20
 char  FUN_00d727b0(void* a, void* b);                                          // 0x00d727b0
 int   FUN_00d72770(void* a);                                                   // 0x00d72770
 void  FUN_00d72720(void* a, int b);                                            // 0x00d72720
@@ -1299,7 +1299,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         fDir[0] = p2[0] - p1[0];
                         fDir[1] = p2[1] - p1[1];
                         fDir[2] = p2[2] - p1[2];
-                        normalized_safe(fPnt, fDir);
+                        FUN_00449c20(fPnt, fDir);
                         void* u = VC3(void*, SPATIAL, 0x2c, fPnt, DAT_01572070, DAT_0157206c);
                         CITIZEN->MoveToPointAndFacingAtSpeed(2, u, fPnt, DAT_01572070, DAT_0157206c);
                     }

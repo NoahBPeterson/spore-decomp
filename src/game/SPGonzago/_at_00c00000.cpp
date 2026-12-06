@@ -242,7 +242,7 @@ void* __cdecl RotateVector(void* out, const void* v, const void* q); // 0x0059ae
 void* __cdecl FUN_0059ab70(const void* v);                   // 0x0059ab70
 void  __cdecl FUN_00c0d1e0(void* v);                         // 0x00c0d1e0 (SetPosition)
 void  __cdecl FUN_00c1bbd0(void*);                           // 0x00c1bbd0
-void* GetTableValue(void* key);  // 0x00b532b0
+void* __cdecl FUN_00b532b0(void*);                           // 0x00b532b0
 void* __cdecl FUN_00bca0c0(void*, int, int, int, int);       // 0x00bca0c0 FindSlot
 void* __cdecl FUN_00c06000();                                 // 0x00c06000
 struct Vector3_s { float x, y, z; };
@@ -959,7 +959,7 @@ void CB::func58h(float dt)
     ((Fn17de0*)self)->f(dt);
     if (*(int*)(self + 0xeac) == 2) {
         char* body = self + 0xc0;
-        void* loco = GetTableValue(body);
+        void* loco = FUN_00b532b0(body);
         if (loco) {
             float* vel = (float*)((Fn20610*)body)->f();
             float vx = vel[0], vy = vel[1], vz = vel[2];

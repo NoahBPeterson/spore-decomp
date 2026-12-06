@@ -206,13 +206,13 @@ extern "C" void* __cdecl FUN_00b18e00(void*);              // 0x00b18e00
 extern "C" void* __cdecl FUN_00b3d4f0_1();                 // 0x00b3d4f0 (no arg)
 extern "C" int   __cdecl SP_01021230();                    // 0x01021230
 extern "C" void  __cdecl FUN_00ba1c60(void*);              // 0x00ba1c60
-void RefreshUITooltips();  // 0x00b6c280
+extern "C" void  __cdecl FUN_00b6c280();                   // 0x00b6c280
 extern "C" void  __cdecl FUN_01002ee0();                   // 0x01002ee0
 extern "C" void* __cdecl FUN_00c30c80();                   // 0x00c30c80
 extern "C" int   __cdecl SP_GetPropertyAsUint32(void*, unsigned, void**); // 0x004af210
 extern "C" void  __cdecl FUN_00d1c610(int, int);           // 0x00d1c610 (obj, int)
 extern "C" void  __cdecl FUN_00cfeac0();                   // 0x00cfeac0
-void HotSpotsShutdown();  // 0x00c9a080
+extern "C" void  __cdecl FUN_00c9a080();                   // 0x00c9a080
 extern "C" void  __cdecl operator_delete__(void*);         // 0x00f47380
 extern "C" void* __cdecl SP_0067caf0(float,float,float,void*,int,float,float,float,int,int); // 0x0067caf0
 extern "C" unsigned char DAT_0169d2bc;                       // 0x0169d2bc
@@ -2336,7 +2336,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
 
     void* eff = SP_EffectsManager();
     ((TFnVII)VTFN(eff, 0x98 / 4))(eff, 0xb, 0);
-    RefreshUITooltips();
+    FUN_00b6c280();
     this->miState_0xe0 = -1;
 
     if ((void*)newMode == (void*)0x01654c08) {
@@ -2388,7 +2388,7 @@ afterTeardown:
         ((Noun*)SP_NounManager())->RemoveNounsOfType((int)&DAT_018c43e8);
         void* nm = SP_NounManager();
         ((Noun*)nm)->PreShutdown();
-        HotSpotsShutdown();
+        FUN_00c9a080();
         ((Noun*)SP_NounManager())->PostShutdown();
     }
 

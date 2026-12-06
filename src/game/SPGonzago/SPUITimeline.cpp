@@ -1155,7 +1155,7 @@ int   SP_GetCurrentGameMode_s00e3_b9e0();                              // 0x00b5
 void* FUN_0067caf0();                                       // 0x0067caf0 (argless getter; args belong to FUN_0067aaf0)
 void  FUN_00677360(int);                                    // 0x00677360
 void* FUN_00e3a730(unsigned int, int);                      // 0x00e3a730
-uint32_t __cdecl GetGameModeIndex(uint32_t nHash);  // 0x00e36f50
+int   FUN_00e36f50(unsigned int);                           // 0x00e36f50
 float* FUN_00e3a000(void*, Vector2*, Vector2*, Vector2*, Vector2*, float); // 0x00e3a000
 float* FUN_00e3a570(void*, float, float, Vector2*, float, Vector2*, float, float); // 0x00e3a570
 void* SP_MessageServer();                                   // 0x0067dcc0
@@ -4906,7 +4906,7 @@ void cUIManager::FUN_00e3b9e0(int dt)
         {
             int i = *(int*)(MEM(unsigned int, 0x188) - 4);
             unsigned int id = (i != 0) ? *(unsigned int*)(i + 0xe4) : 0xa426730bu;
-            int idx = GetGameModeIndex(id);
+            int idx = FUN_00e36f50(id);
             if (*(int*)(MEM(unsigned int, 0x198) + idx * 4) != 0)
                 FUN_00677360(0);
             if (i != 0 && *(unsigned int*)(i + 0xe4) == 0xbeb528cbu)

@@ -1026,7 +1026,7 @@ void* __cdecl FUN_00b3d4d0_s00cd_ab10();                       // 0x00b3d4d0 Get
 void* __cdecl FUN_00675250(u32, u32);               // 0x00675250 Achievements::Controller
 void* __cdecl FUN_0067dcc0();                       // 0x0067dcc0 MessageServer
 void  __cdecl FUN_00cd98e0(u32);                    // 0x00cd98e0
-void F_cd3f20(uint32_t idx);  // 0x00cd3f20 SetTerrainSphereParam
+void  __cdecl FUN_00cd3f20(u32);                    // 0x00cd3f20 SetTerrainSphereParam
 void* __cdecl FUN_00b6f0c0(u32);                    // 0x00b6f0c0
 void  __cdecl FUN_00e398e0(u32, void*);             // 0x00e398e0
 void* __cdecl FUN_00b3d310(void*, u32);             // 0x00b3d310
@@ -1628,7 +1628,7 @@ void* FUN_00b3d410();                                       // 0x00b3d410
 void* FUN_00b3d440();                                       // 0x00b3d440
 void* FUN_00b3d480();                                       // 0x00b3d480
 void* FUN_00b3d4f0(int);                                    // 0x00b3d4f0
-void* __cdecl SP_GonzagoModelWorld();  // 0x00b3d520  GetGonzagoModelWorld
+void* FUN_00b3d520();                                       // 0x00b3d520  GetGonzagoModelWorld
 void* FUN_0067dcc0();                                       // 0x0067dcc0  MessageServer
 void* FUN_0067ddd0();                                       // 0x0067ddd0  EffectsManager
 void* FUN_0067dd00();                                       // 0x0067dd00  AppSystem
@@ -1636,7 +1636,7 @@ void* FUN_0067dd50();                                       // 0x0067dd50
 void* FUN_00401010();                                       // 0x00401010
 void* FUN_00401090();                                       // 0x00401090
 void* FUN_00cc8b10_s00cd_e2f0();                                       // 0x00cc8b10
-void F_cd3fb0(int a);  // 0x00cd3fb0
+void  FUN_00cd3fb0(int);                                    // 0x00cd3fb0
 void  FUN_00cd5f70();                                       // 0x00cd5f70  cTribeModeStrategy::ContinueLoading
 void  FUN_00cd4280();                                       // 0x00cd4280
 void HotSpotsShutdown();  // 0x00c9a080  cTribe::HotSpotsShutdown
@@ -6836,7 +6836,7 @@ void cTribeModeStrategy_s00cd_ab10::FUN_00cdab10()
 
     u32 n = (u32)((u8*)end - (u8*)mpHistBegin) >> 4;
     FUN_00cd98e0(n);
-    F_cd3f20(n);
+    FUN_00cd3f20(n);
 
     u32 goalId = (u32)last->mU_04;
     void* tribeObj = last->mpObj;
@@ -7965,7 +7965,7 @@ void cMode::FUN_00cde660(int arg1)
         }
         else
         {
-            F_cd3fb0(0x56d1871);
+            FUN_00cd3fb0(0x56d1871);
             mSub.m198 = 0;
         }
         break;
@@ -8058,7 +8058,7 @@ void cMode::FUN_00cde660(int arg1)
     {
         ((cVtV5c*)FUN_0067dd50())->v5c(0x16, 2);
         int   ebx = ((cVtV28*)FUN_00401010())->v28();
-        int   ebp = ((cVtV10*)SP_GonzagoModelWorld())->v10();
+        int   ebp = ((cVtV10*)FUN_00b3d520())->v10();
         void* p   = ((cSelf*)FUN_00401090())->FUN_004df420();
         p = (uint8_t*)p + 0x504;
         uint8_t ok = ((cVtV3c*)FUN_00401010())->v3c(p);
@@ -8236,8 +8236,8 @@ void cModeSub::FUN_00cdec80(int msg, int kind)
         }
         else
         {
-            if (SP_GonzagoModelWorld())
-                ((cVtV18*)SP_GonzagoModelWorld())->v18(0, 3);
+            if (FUN_00b3d520())
+                ((cVtV18*)FUN_00b3d520())->v18(0, 3);
 
             cMode* mode = (cMode*)((cModeHdr*)this - 1);
             ((cSelf*)mode)->FUN_00cd54c0();

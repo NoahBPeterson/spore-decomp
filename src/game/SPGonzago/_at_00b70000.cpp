@@ -1492,8 +1492,8 @@ void  FUN_00b73070(void* a, void* b);            // 0x00b73070
 void  FUN_00a24480(void* a, void* b);            // 0x00a24480
 void  FUN_00b72290();                            // 0x00b72290
 void  FUN_00b725a0();                            // 0x00b725a0
-bool __cdecl Fn_00b72560(const float* pA, const float* pB);  // 0x00b72560
-bool __cdecl Fn_00b72580(const float* pA, const float* pB);  // 0x00b72580
+void  FUN_00b72560();                            // 0x00b72560
+void  FUN_00b72580();                            // 0x00b72580
 void* FUN_00b77940(void* a, void* b, void* cmp); // 0x00b77940
 void* FUN_00b72dc0(void* a, void* b, void* cmp); // 0x00b72dc0
 void* FUN_00921240(void* fn);                    // 0x00921240
@@ -1503,7 +1503,7 @@ void  FUN_00b72d80(void* a, int b);              // 0x00b72d80
 void  FUN_00b72640(u32 mode);                    // 0x00b72640
 void  FUN_00b76f10(void* p, u32 hash);           // 0x00b76f10
 void  FUN_00b83c40(const float* v, float r, u32 mask, int zero);  // 0x00b83c40
-float ModeRadiusScale();  // 0x00c9eb60
+float FUN_00c9eb60();                            // 0x00c9eb60
 void* FUN_00b3d3b0();                            // 0x00b3d3b0  SP_PlantManager / table mgr
 void* FUN_00b3d420(void* x);                     // 0x00b3d420  species mgr
 void* FUN_00b3d320();                            // 0x00b3d320
@@ -6055,11 +6055,11 @@ int Sim_s00b7_7db0::FUN_00b780d0(int* param_1, int* param_2)
     ((SpVec*)param_1)->FUN_0050f740(uVar4, (void*)param_1[1]);
     int iVar5b = param_1[1];
     int iVar1 = *param_1;
-    void* f1 = FUN_00921240((void*)Fn_00b72560);
+    void* f1 = FUN_00921240((void*)FUN_00b72560);
     FUN_00b768d0((void*)iVar1, (void*)iVar5b, f1);
     int iVar2 = param_1[1];
     int iVar3 = *param_1;
-    void* f2 = FUN_00921240((void*)Fn_00b72580);
+    void* f2 = FUN_00921240((void*)FUN_00b72580);
     FUN_00b768d0((void*)iVar3, (void*)iVar2, f2);
     ((SpVec*)param_2)->FUN_00473810((iVar5b - iVar1) / 0xc + 1);
     iVar5 = FUN_00699a10((const float*)*param_1, (param_1[1] - *param_1) / 0xc, (float*)*param_2);
@@ -6328,7 +6328,7 @@ done:
                  l8 * (float)(uintptr_t)param_3b +
                  (float)sqrt((double)((l10 * l10 + l14 * l14) + l18 * l18)) * 0.00390625f,
                  0x10000000, 0);
-    float fVar12 = ModeRadiusScale();
+    float fVar12 = FUN_00c9eb60();
     if (fVar12 <= (float)(uintptr_t)param_2b) {
       FUN_00b83c40(&l18, l8 * local_24, 0x20000000, 0);
     }

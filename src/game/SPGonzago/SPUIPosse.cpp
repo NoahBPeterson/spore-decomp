@@ -877,7 +877,7 @@ typedef signed int         i32;
 #define MOPS(p) ((COps*)(p))
 static inline void AddRefI(void* p)  { ((void (__thiscall*)(void*))VT(p)[0])(p); }
 static inline void ReleaseI(void* p) { ((void (__thiscall*)(void*))VT(p)[1])(p); }
-void f_473a0(int a1, int a2, int a3, int a4, int a5, int a6);  // 0x00f473a0
+void* __cdecl FUN_00f473a0(u32 size, void* file, int a, int b, int c, int d); // 0x00f473a0
 void* __cdecl FUN_00b5b800();                              // 0x00b5b800
 void* __cdecl FUN_0067dcc0();                              // 0x0067dcc0
 float __cdecl FUN_00805080();                              // 0x00805080

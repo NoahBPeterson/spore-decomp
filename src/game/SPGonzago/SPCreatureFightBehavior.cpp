@@ -1152,8 +1152,8 @@ bool       FUN_00d659e0(FightMem_s00d6_7d30* m, cSPCreatureBase_s00d6_7d30* c, i
 namespace SP {
 bool       FUN_00d65c40(FightMem_s00d6_7d30* m, cSPCreatureBase_s00d6_7d30* c, TargetObj_s00d6_7d30* t);
 }
-float fn264b0(void* a);  // 0x00f264b0
 namespace SP {
+float      FUN_00f264b0(cSPCreatureBase_s00d6_7d30* c);
 }
 namespace SP {
 int        FUN_00d998f0(const void* p);
@@ -2670,7 +2670,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
         return false;
 
     if (IsCreatureGame()) {
-        if (*pDist > fn264b0(self)) {
+        if (*pDist > FUN_00f264b0(self)) {
             mem->mFrustrationTimer = dt + mem->mFrustrationTimer;
             if (mem->mFrustrationTimer > 5.0f && mem->mFrustrationAnim == 0)
                 mem->mFrustrationAnim = self->InterruptAnimation(0x3238f953, -1, 0);

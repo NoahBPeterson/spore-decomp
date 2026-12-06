@@ -2607,7 +2607,7 @@ extern void  __cdecl FUN_00b54b80();
 extern void  __fastcall FUN_00b48920(void* self);
 extern void  __cdecl FUN_00b4c0e0(float dt);
 extern void  __cdecl FUN_00b4b4a0();
-void Fn_00b46d10(float dt);  // 0x00b46d10
+extern void  __cdecl FUN_00b46d10(float dt);
 extern void  __cdecl FUN_00b48ea0(float dt);
 extern void* __fastcall FUN_00e31100(void* self);       // UTFWin::IWinProc::GetPriority
 extern void  __cdecl FUN_00b3dbb0(void* e);
@@ -6262,7 +6262,7 @@ void Sim_s00b4_c270::tick(uint param)
 
         FUN_00b4c0e0(dt);
         FUN_00b4b4a0();
-        Fn_00b46d10(dt);
+        FUN_00b46d10(dt);
         FUN_00b48ea0(dt);
         break;
     }
