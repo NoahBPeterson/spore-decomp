@@ -1203,6 +1203,7 @@ void nSPSkinner::cPaintSystem::SetCreatureSkin(SP::cSkinObject* skinObj, bool ke
     mDXTQuality = -1;
     mDownresNMap = false;
     mBoostBudget = false;
+    mRetailBool7b = false;
     mpEditorSkinPart = skinObj;
 
     cRetailSkinObject* skin = AsRetailSkin(skinObj);

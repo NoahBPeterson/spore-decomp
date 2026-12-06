@@ -146,7 +146,7 @@ inline nSPSkinner::cMesh* PaintMeshOf(nSPSkinner::cPaintSystem* ps)
     nSPSkinner::cMesh* p = ps->mpBakedMesh.mpObject;
     return p;
 }
-inline bool IsAOCapturing(nSPSkinner::cPaintSystem* ps) { return ps->mIsAOCapturing; }
+inline bool IsAOCaptured(nSPSkinner::cPaintSystem* ps) { return ps->mIsAOCaptured; }
 inline uint8_t TextureFlagsOf(SP::cTextureInstance* tex) { return tex->mFlags; }
 
 class IAppSystem {
@@ -2343,7 +2343,7 @@ void PaintRendererCtorView::Destroy()
 
 inline bool IsAOEnabledRetail(nSPSkinner::cPaintSystem* ps)
 {
-    return *(const bool*)((const char*)ps + 0x7e);
+    return ps->mIsAOEnabled;
 }
 
 // @ 0x0051a9a0
@@ -2458,7 +2458,7 @@ void cSkinPainterPipeline::ExecutePipeline()
             RUN_JOB(new("Skinner", 0, 0, 0, 0) cSkinPainterJobPaintParts());
         mCurrentStage = 5;
     case 5:
-        if (mFinalRender && mDoAmbOcc && !IsAOCapturing(pPaintSystem))
+        if (mFinalRender && mDoAmbOcc && !IsAOCaptured(pPaintSystem))
             return;
         mCurrentStage = 6;
     case 6:

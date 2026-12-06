@@ -101,9 +101,10 @@ class cPaintSystem : public EA::Messaging::IHandlerRC /* +0x0 */, public EA::Ref
   bool mDownresNMap;                                           // 0x078 (dev 0x074) relaid
   bool mOutputProgressive;                                     // 0x079 (dev 0x075) relaid
   bool mBoostBudget;                                           // 0x07a (dev 0x076) relaid
-  bool mIsAOCaptured;                                          // 0x07b (dev 0x077) relaid
-  bool mIsAOCapturing;                                         // 0x07c (dev 0x078) relaid
-  bool mIsAOEnabled;                                           // 0x07d (dev 0x079) relaid
+  bool mRetailBool7b;                                          // 0x07b retail-only
+  bool mIsAOCaptured;                                          // 0x07c (dev 0x077) relaid
+  bool mIsAOCapturing;                                         // 0x07d (dev 0x078) relaid
+  bool mIsAOEnabled;                                           // 0x07e (dev 0x079) relaid
   eastl::vector<unsigned int,eastl::sp_vector_allocator> mHACK_VertexToTriVert; // 0x080 (dev 0x07c) relaid
   eastl::fixed_vector<eastl::pair<unsigned int,unsigned int>,8,1> mScriptQueue; // 0x094 (dev 0x08c) relaid
   unsigned int mScriptIndex;                                   // 0x0ec (dev 0x0e0) relaid
