@@ -137,4 +137,23 @@ __forceinline __int64 X87RoundToInt64(float f)
     return r;
 }
 
+#pragma warning(push)
+#pragma warning(disable : 4035)  // no return value: the result is left in eax
+
+// clamp [0, 1] -> [0, 255] and round to nearest byte: max(x, 0) * 255, min(., 255), cvtss2si
+__forceinline unsigned char SseSaturate255ToByte(float x)
+{
+    static const float k255 = 255.0f;
+    float tmp = x;
+    __asm {
+        xorps    xmm0, xmm0
+        maxss    xmm0, tmp
+        mulss    xmm0, k255
+        minss    xmm0, k255
+        cvtss2si eax, xmm0
+    }
+}
+
+#pragma warning(pop)
+
 #endif  // MATCH_SSE_HELPERS_H
