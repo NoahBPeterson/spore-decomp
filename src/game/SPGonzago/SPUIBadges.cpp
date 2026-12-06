@@ -39,10 +39,8 @@ void* __cdecl FUN_00b3d300();                          // 0x00b3d300 SP::NounMan
 void* __cdecl FUN_00f67d90(void* self);                // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
 u8    __cdecl FUN_00c772c0(void* self, u32 id);        // 0x00c772c0
 void  __cdecl FUN_00c77bf0(void* self, u32 id);        // 0x00c77bf0
-void  __cdecl FUN_0067caf0(u32 a, u32 b, u32 c, void* d, void* e,
-                           float f, float g, void* h, void* i, void* j);  // 0x0067caf0
-void  __cdecl FUN_0067aaf0(u32 a, u32 b, u32 c, void* d, void* e,
-                           float f, float g, void* h, void* i, void* j);  // 0x0067aaf0
+void* __cdecl FUN_0067caf0();                          // 0x0067caf0 SP::GameViewB
+void  __cdecl FUN_0067aaf0();                          // 0x0067aaf0 cGameView::AddLayer
 void* __cdecl FUN_0067dcc0();                          // 0x0067dcc0 MessageServer
 void  __cdecl FUN_00662c10(void* self, void* a);       // 0x00662c10
 void  __cdecl FUN_00662920(void* self, int b);         // 0x00662920
@@ -55,35 +53,53 @@ void* __cdecl FUN_006b55c0(void* self);                // 0x006b55c0 cString::Ge
 void* __cdecl FUN_006b5240(void* self);                // 0x006b5240 cString dtor
 void* __cdecl FUN_00435ed0(void* a, u32 b);            // 0x00435ed0 KillSetiEffects
 void __fastcall FUN_01063a10(void* self, void* edx, void* arg1);
+extern char g_01400244[];  // 0x01400244
+extern char g_015b8fa0[];  // 0x015b8fa0
+struct BadgeResKey { u32 instanceID; u32 typeID; u32 groupID; };
 // ---- items of slice s01063a10 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 void __fastcall FUN_01064080(void* self, void* /*edx*/);  // 0x01064080 (stays in the slice: not this object's)
 
+void __cdecl FUN_00f47380(void* p);  // 0x00f47380 operator delete
+extern wchar_t gEmptyString16[];     // 0x01667bac
+
+struct BadgeStr16 {
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  int mAlloc;
+  BadgeStr16() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+  ~BadgeStr16() {
+    if ((mpCapacity - mpBegin) > 1 && mpBegin) FUN_00f47380(mpBegin);
+  }
+};
+
+static const float& BadgeMaxRef(const float& a, const float& b) { return (a < b) ? b : a; }
+
 // @ 0x01063a10
 void __fastcall FUN_01063a10(void* self, void* /*edx*/, void* arg1)
 {
   char* p = (char*)self;
-  char* noun = (char*)arg1;
+  void* noun = arg1;
 
-  char* game = (char*)FUN_01002bd0();
-  char* badges = (char*)FUN_00bfc5f0(game);
+  void* game = FUN_01002bd0();
+  void* badges = ((void* (__thiscall*)(void*))FUN_00bfc5f0)(game);
 
-  void* ki = (*(void* (__thiscall**)(void*))(*(void***)noun + 0x1c / 4))(noun);
-  char* key = (char*)ki;
-  char* key2 = key;
-  char* used = key;
-  if (FUN_00fe4150(badges, key) == 2) {
-    if (FUN_00fe41c0(badges, key) != 0) {
-      key2 = (char*)FUN_00fe41c0(badges, key);
-      used = key2;
+  void* used = (*(void* (__thiscall**)(void*))(*(void***)noun + 0x1c / 4))(noun);
+  void* key = used;
+  if (((s32(__thiscall*)(void*, void*))FUN_00fe4150)(badges, key) == 2) {
+    if (((void* (__thiscall*)(void*, void*))FUN_00fe41c0)(badges, key) != 0) {
+      used = ((void* (__thiscall*)(void*, void*))FUN_00fe41c0)(badges, key);
     }
   }
 
   void* audio1 = FUN_00a206f0();
-  void* soundKey = 0;
+  void* soundKey;
   if (audio1 != 0) {
     soundKey = (*(void* (__thiscall**)(void*))(*(void***)audio1 + 0x20 / 4))(audio1);
+  } else {
+    soundKey = 0;
   }
 
   void* audio = FUN_00a206f0();
@@ -96,16 +112,13 @@ void __fastcall FUN_01063a10(void* self, void* /*edx*/, void* arg1)
     (*(void(__thiscall**)(void*))(*(void***)audio + 0x58 / 4))(audio);
   }
 
-  void* s1 = (void*)0x01667bac;
-  void* s2 = (void*)0x01667bac;
-  void* s3 = (void*)0x01667bae;
-  (void)s2; (void)s3;
-  FUN_00fe47a0(badges, used, &s1);
+  BadgeStr16 s1;
+  ((void* (__thiscall*)(void*, void*, void*))FUN_00fe47a0)(badges, used, &s1);
 
   char* layout = p + 0x128;
-  void* win = FUN_00e36650(layout, 0x51a37b8, 1);
-  char* w = (char*)win;
-  (*(void(__thiscall**)(void*, void*))(*(void***)w + 0x80 / 4))(w, s1);
+#define FINDWIN(id) ((void* (__thiscall*)(void*, u32, int))FUN_00e36650)(layout, id, 1)
+  void* w = FINDWIN(0x51a37b8);
+  (*(void(__thiscall**)(void*, void*))(*(void***)w + 0x80 / 4))(w, s1.mpBegin);
 
   float* r = (float*)(*(void* (__thiscall**)(void*))(*(void***)w + 0x38 / 4))(w);
   float h1 = r[2] - r[0];
@@ -115,45 +128,40 @@ void __fastcall FUN_01063a10(void* self, void* /*edx*/, void* arg1)
   r = (float*)(*(void* (__thiscall**)(void*))(*(void***)w + 0x38 / 4))(w);
   float cur = r[2] - r[0];
   float* lim = (float*)(p + 0x188);
-  float use = (*lim > cur) ? *lim : cur;
+  float use = BadgeMaxRef(*lim, cur);
+  r = (float*)(*(void* (__thiscall**)(void*))(*(void***)w + 0x38 / 4))(w);
   (*(void(__thiscall**)(void*, float, float))(*(void***)w + 0x74 / 4))(
       w, use, r[3] - r[1]);
 
-  void* win2 = FUN_00e36650(layout, 0x5fd4ce0, 1);
-  char* w2 = (char*)win2;
+  void* w2 = FINDWIN(0x5fd4ce0);
   float* r2 = (float*)(*(void* (__thiscall**)(void*))(*(void***)w2 + 0x38 / 4))(w2);
-  float h2 = (r2[2] - r2[0]) + h1 - cur;
   (*(void(__thiscall**)(void*, float, float))(*(void***)w2 + 0x74 / 4))(
-      w2, h2, r2[3] - r2[1]);
+      w2, (r2[2] - r2[0]) + use - h1, r2[3] - r2[1]);
 
-  FUN_00fe4830(badges, key, &s1);
-  void* win3 = FUN_00e36650(layout, 0x51a37b9, 1);
-  char* w3 = (char*)win3;
-  (*(void(__thiscall**)(void*, void*))(*(void***)w3 + 0x80 / 4))(w3, s1);
+  ((void* (__thiscall*)(void*, void*, void*))FUN_00fe4830)(badges, key, &s1);
+  void* w3 = FINDWIN(0x51a37b9);
+  (*(void(__thiscall**)(void*, void*))(*(void***)w3 + 0x80 / 4))(w3, s1.mpBegin);
   void* txt3 = (*(void* (__thiscall**)(void*, u32))(*(void***)w3 + 0xc / 4))(w3, 0xf15f4bd);
   (*(void(__thiscall**)(void*, int))(*(void***)txt3 + 0x14 / 4))(txt3, 1);
 
-  FUN_00fe49a0(badges, key, &s1);
-  void* win4 = FUN_00e36650(layout, 0x657e618, 1);
-  char* w4 = (char*)win4;
-  (*(void(__thiscall**)(void*, void*))(*(void***)w4 + 0x80 / 4))(w4, s1);
+  ((void* (__thiscall*)(void*, void*, void*))FUN_00fe49a0)(badges, key, &s1);
+  void* w4 = FINDWIN(0x657e618);
+  (*(void(__thiscall**)(void*, void*))(*(void***)w4 + 0x80 / 4))(w4, s1.mpBegin);
 
-  FUN_00fe6800(badges, key, &s1);
-  void* win5 = FUN_00e36650(layout, 0x5fca1a8, 1);
-  char* w5 = (char*)win5;
-  (*(void(__thiscall**)(void*, void*))(*(void***)w5 + 0x80 / 4))(w5, s1);
+  ((void* (__thiscall*)(void*, void*, void*))FUN_00fe6800)(badges, key, &s1);
+  void* w5 = FINDWIN(0x5fca1a8);
+  (*(void(__thiscall**)(void*, void*))(*(void***)w5 + 0x80 / 4))(w5, s1.mpBegin);
 
-  void* win6 = FUN_00e36650(layout, 0x5fca190, 1);
-  char* w6 = (char*)win6;
+  void* w6 = FINDWIN(0x5fca190);
   void* sub = (*(void* (__thiscall**)(void*))(*(void***)w6 + 0x10 / 4))(w6);
   float* r6 = (float*)(*(void* (__thiscall**)(void*))(*(void***)sub + 0x38 / 4))(sub);
   float h6 = r6[2] - r6[0];
 
-  float ratio = FUN_00fe6690(badges, key);
-  u8 flag = FUN_00fe4180(badges, key);
-  u8 flag2 = FUN_00fe46a0(badges, key);
-  int enabled;
-  if ((0.0f < ratio && ratio < 1.0f) || (flag != 0 && flag2 == 0)) {
+  float ratio = ((float(__thiscall*)(void*, void*))FUN_00fe6690)(badges, key);
+  u8 flag = ((u8(__thiscall*)(void*, void*))FUN_00fe4180)(badges, used);
+  u8 flag2 = ((u8(__thiscall*)(void*, void*))FUN_00fe46a0)(badges, key);
+  u8 enabled;
+  if ((0.0f < ratio && ratio < 1.0f) || (flag && !flag2)) {
     enabled = 1;
   } else {
     enabled = 0;
@@ -161,83 +169,84 @@ void __fastcall FUN_01063a10(void* self, void* /*edx*/, void* arg1)
 
   r6 = (float*)(*(void* (__thiscall**)(void*))(*(void***)w6 + 0x38 / 4))(w6);
   (*(void(__thiscall**)(void*, float, float))(*(void***)w6 + 0x74 / 4))(
-      w6, (float)enabled * h6, r6[3] - r6[1]);
+      w6, ratio * h6, r6[3] - r6[1]);
 
-  void* win7 = FUN_00e36650(layout, 0x5fca1f0, 1);
-  FUN_010634b0(win7, used, ratio);
-  FUN_00e369f0(layout);
-  FUN_00e365a0(layout, arg1);
+  ((void* (__thiscall*)(void*, void*, void*, u8))FUN_010634b0)(p, FINDWIN(0x5fca1f0), used, enabled);
+  ((void(__thiscall*)(void*))FUN_00e369f0)(layout);
+  ((void(__thiscall*)(void*, void*))FUN_00e365a0)(layout, arg1);
+#undef FINDWIN
 }
 
 // @ 0x01063dc0
-u32 __fastcall FUN_01063dc0(void* self, void* /*edx*/, void* msg, void* arg2)
+bool __fastcall FUN_01063dc0(void* self, void* /*edx*/, void* arg1, void* msg)
 {
   char* p = (char*)self;
   char* m = (char*)msg;
-  (void)arg2;
+  (void)arg1;
 
-  void* tag = *(void**)(m + 8);
-  if (tag == (void*)0x287259f6) {
+  u32 tag = *(u32*)(m + 8);
+  if (tag == 0x287259f6) {
     void* kind = (*(void* (__thiscall**)(void*))(*(void***)*(void**)m + 0x20 / 4))(*(void**)m);
     void* id = (*(void* (__thiscall**)(void*))(*(void***)*(void**)m + 0x1c / 4))(*(void**)m);
     if (kind != (void*)0x51aff90) {
-      return 0;
+      return false;
     }
     void* audio = FUN_00a206f0();
+    void* soundKey;
     if (audio != 0) {
-      (*(void(__thiscall**)(void*))(*(void***)audio + 0x20 / 4))(audio);
+      soundKey = (*(void* (__thiscall**)(void*))(*(void***)audio + 0x20 / 4))(audio);
+    } else {
+      soundKey = 0;
     }
-    FUN_00435ed0(audio, 0x806318da);
-    char* game = (char*)FUN_01002bd0();
-    char* tribe = (char*)FUN_00bfc5f0(game);
+    FUN_00435ed0((void*)0x806318da, (u32)soundKey);
+    void* tribe = ((void* (__thiscall*)(void*))FUN_00bfc5f0)(FUN_01002bd0());
     if (tribe == 0) {
-      return 0;
+      return false;
     }
-    if (*(void**)(m + 0x14) == 0) {
-      FUN_00fe3cc0(tribe, 0);
-      return 0;
-    }
-    void* mm = FUN_00feb9f0();
-    s32 lvl = FUN_00febe90(mm);
-    if (lvl < 3) {
-      void* icon = FUN_00575ea0(tribe);
+    if (*(void**)(m + 0x14) != 0) {
+      void* mm = FUN_00feb9f0();
+      s32 lvl = ((s32(__thiscall*)(void*))FUN_00febe90)(mm);
+      if (lvl >= 3) {
+        u32 box[3];
+        box[0] = 0x29bcd888;
+        box[1] = 0x00b1b104;
+        box[2] = 0xf5f6fde8;
+        FUN_00809db0(0, box);
+        void* w = FUN_005ca960(*(void**)m);
+        if (w != 0) {
+          (*(void(__thiscall**)(void*, int, int))(*(void***)w + 0x28 / 4))(w, 4, 0);
+        }
+        return false;
+      }
+      void* icon = ((void* (__thiscall*)(void*))FUN_00575ea0)(tribe);
       if (icon != 0) {
-        void* w = ((void* (__thiscall*)(void*, u32, int))FUN_008105b0)(*(void**)(p + 0x10), (u32)icon, 1);
+        void* w = ((void* (__thiscall*)(void*, void*, int))FUN_008105b0)(*(void**)(p + 0x10), icon, 1);
         void* btn = FUN_005ca960(w);
         if (btn != 0) {
           (*(void(__thiscall**)(void*, int, int))(*(void***)btn + 0x28 / 4))(btn, 4, 0);
         }
       }
-      FUN_00fe3cc0(tribe, id);
-      return 0;
+      ((void(__thiscall*)(void*, void*))FUN_00fe3cc0)(tribe, id);
+      return false;
+    } else {
+      ((void(__thiscall*)(void*, void*))FUN_00fe3cc0)(tribe, 0);
+      return false;
     }
-    {
-      u32 box[3];
-      box[0] = 0x29bcd888;
-      box[1] = 0x00b1b104;
-      box[2] = 0xf5f6fde8;
-      FUN_00809db0(0, box);
-    }
-    void* w = FUN_005ca960(*(void**)m);
-    if (w != 0) {
-      (*(void(__thiscall**)(void*, int, int))(*(void***)w + 0x28 / 4))(w, 4, 0);
-    }
-    return 0;
   }
-  if (tag == (void*)0x1c) {
-    FUN_00e36620(p + 0x120);
-    return 0;
+  if (tag == 0x1c) {
+    ((void(__thiscall*)(void*))FUN_00e36620)(p + 0x120);
+    return false;
   }
-  if (tag == (void*)0x1b) {
+  if (tag == 0x1b) {
     void* kind = (*(void* (__thiscall**)(void*))(*(void***)*(void**)m + 0x20 / 4))(*(void**)m);
     void* id = (*(void* (__thiscall**)(void*))(*(void***)*(void**)m + 0x1c / 4))(*(void**)m);
     if (kind == (void*)0x51aff90 || kind == (void*)0x5fce2d8) {
-      char* obj = (char*)FUN_00b3d3f0();
-      FUN_00e30a60(*(void**)(obj + 0x5c), id);
-      FUN_01063a10(p - 8, 0, *(void**)m);
+      char* o = (char*)FUN_00b3d3f0();
+      ((void(__thiscall*)(void*, void*))FUN_00e30a60)(*(void**)(o + 0x5c), id);
+      ((void(__thiscall*)(void*, void*))FUN_01063a10)(p - 8, *(void**)m);
     }
   }
-  return 0;
+  return false;
 }
 
 // @ 0x01063f70
@@ -269,7 +278,7 @@ void __fastcall FUN_01064560(void* self, void* /*edx*/, void* arg1)
   if (*(u8*)(p + 0x40) != 0) return;
 
   ((void(__thiscall*)(void*, void*))FUN_00e18860)(p, arg1);
-  u32 str[3];
+  u32 str[5];
   ((void(__thiscall*)(void*, u32, u32, void*))FUN_006b5770)(str, 0xf5e156f8, 0x6038551, 0);
   void* txt = ((void* (__thiscall*)(void*))FUN_006b55c0)(str);
   ((void(__thiscall*)(void*, void*))FUN_00e18890)(p, txt);
@@ -285,7 +294,7 @@ void __fastcall FUN_01064560(void* self, void* /*edx*/, void* arg1)
   void* srv = FUN_0067dcc0();
   *(void**)(p + 0x190) = srv;
   *(void**)(p + 0x194) = h;
-  *(u32*)(p + 0x198) = 0x01400244;
+  *(void**)(p + 0x198) = g_01400244;
   *(u32*)(p + 0x19c) = 1;
   *(u32*)(p + 0x1a0) = 0;
   if (srv != 0 && h != 0) {
@@ -297,10 +306,12 @@ void __fastcall FUN_01064560(void* self, void* /*edx*/, void* arg1)
   if (sphere != 0) {
     if (((u8 (__thiscall*)(void*, u32))FUN_00c772c0)(sphere, 0x65e5039) == 0) {
       ((void(__thiscall*)(void*, u32))FUN_00c77bf0)(sphere, 0x65e5039);
-      FUN_0067caf0(0x38536a10, 0x00b1b104, 0x3629f036, (void*)0x015b8fa0, 0,
-                   -1.0f, -1.0f, 0, 0, 0);
-      FUN_0067aaf0(0x38536a10, 0x00b1b104, 0x3629f036, (void*)0x015b8fa0, 0,
-                   -1.0f, -1.0f, 0, 0, 0);
+      BadgeResKey key;
+      key.instanceID = 0x38536a10;
+      key.typeID = 0x00b1b104;
+      key.groupID = 0x3629f036;
+      ((void(__thiscall*)(void*, BadgeResKey, void*, int, float, float, float, int, int))FUN_0067aaf0)(
+          FUN_0067caf0(), key, (void*)g_015b8fa0, 0, -1.0f, -1.0f, 0.0f, 0, 0);
     }
   }
   ((void(__thiscall*)(void*))FUN_006b5240)(str);
