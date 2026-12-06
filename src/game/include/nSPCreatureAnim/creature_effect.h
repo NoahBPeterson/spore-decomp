@@ -7,6 +7,7 @@
 #include "EA/AutoRefCount.h"
 #include "checkerlib/matrix_3x3.h"
 #include "checkerlib/vector_3.h"
+#include "checkerlib/vector_4.h"
 
 struct cSPMatrix3; struct cSPVector3;
 namespace EA { namespace COM { class IUnknown32; } }
@@ -30,6 +31,7 @@ struct creature_effect {
     SCALE_UNIQUE = 2,
   };
   void Clear(bool);                                                      // 0x009c96b0
+  void RefreshWorldState();                                              // 0x009c8900
   ~creature_effect();                                                    // 0x009c9870, private
   void StopSound();                                                      // dev only
   void KillSound();                                                      // dev only
@@ -48,10 +50,12 @@ struct creature_effect {
   unsigned long key;                                           // 0x000 relaid
   unsigned long id;                                            // 0x004 relaid
   unsigned long bidx;                                          // 0x008 relaid
-  checkerlib::vector_3 local_pos;                              // 0x00c relaid
-  checkerlib::matrix_3x3 local_rot;                            // 0x018 relaid
-  bool allow_dupes;                                            // 0x03c relaid
-  bool event_info_valid;                                       // 0x03d relaid
+  checkerlib::vector_3 local_pos;                              // 0x00c
+  checkerlib::vector_4 local_rot;                              // 0x018
+  bool allow_dupes;                                            // 0x028
+  bool scale_with_creature;                                    // 0x029
+  float scale;                                                 // 0x02c
+  bool event_info_valid;                                       // 0x030 retail
   unsigned long EventTypeAndFlags;                             // 0x040 relaid
   unsigned long EventSourcePosFlags;                           // 0x044 relaid
   unsigned long EventSourceRotFlags;                           // 0x048 relaid

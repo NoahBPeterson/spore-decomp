@@ -1,0 +1,33 @@
+{
+  "nSPCreatureAnim::creature_effect": {
+    "retype": [
+      {
+        "name": "local_rot",
+        "type": "checkerlib::vector_4",
+        "size": 16,
+        "evidence": "retail stores a 16-byte quaternion (vector_4) at +0x18 instead of dev 36-byte matrix_3x3, matching retail creature_instance_data's quaternion switch; HandleEventType (0x009a6e60) writes allow_dupes at +0x28, scale_with_creature at +0x29, scale at +0x2c, event_info_valid at +0x30, EventTypeAndFlags at +0x34..+0x44, and destination/effect fields shifted -0x0c from dev"
+      }
+    ],
+    "insert": [
+      {
+        "after": "allow_dupes",
+        "name": "scale_with_creature",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "after": "scale_with_creature",
+        "name": "scale",
+        "size": 4,
+        "desc": "prim:float"
+      }
+    ],
+    "extra_methods": [
+      {
+        "decl": "void RefreshWorldState(); // 0x009c8900",
+        "evidence": "retail HandleEventType (0x009a6e60, cases 0/1/4/5) calls 0x009c8900 as a thiscall method on nSPCreatureAnim::creature_effect*"
+      }
+    ],
+    "evidence": "retail creature_effect stores vector_4 local_rot at +0x18 (0x10 bytes), allow_dupes +0x28, scale_with_creature +0x29, scale +0x2c, event_info_valid +0x30, EventTypeAndFlags +0x34, shifting all trailing fields -0x0c relative to dev PDB; verified by HandleEventType (0x009a6e60, 2,480 B c2force match)"
+  }
+}

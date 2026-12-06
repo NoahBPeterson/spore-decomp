@@ -89,9 +89,10 @@ struct creature_body_instance_data {
   bool known_ground_pos;                                       // 0x295 relaid
   checkerlib::vector_3 ground_pos;                             // 0x298 relaid
   checkerlib::vector_3 ground_normal;                          // 0x2a4 relaid
+  unsigned char retail_pad_2b0[0xc];
 };
 #pragma pack(pop)
-// sizeof(creature_body_instance_data) expected 0x2b0 (unverified)
+// sizeof(creature_body_instance_data) expected 0x2bc
 
 }  // namespace nSPCreatureAnim
 
