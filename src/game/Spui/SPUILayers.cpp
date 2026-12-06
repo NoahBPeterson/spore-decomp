@@ -353,6 +353,8 @@ struct ModelPtrVec {
     RetailMWModel** mpCap;                                                  // +0x08
     void* mAlloc;                                                           // +0x0c
     void* mExtra;                                                           // +0x10
+
+    __declspec(noalias) void DoInsertValue(RetailMWModel** pos, RetailMWModel** val); // 0x00423c40
 };
 
 struct LayerManager;
@@ -1568,36 +1570,65 @@ RetailMWModel* LayeredObject::CreateAndAddModel(void* a, void* b, void* cb)
 }
 
 // @ 0x0080fc50
-RetailMWModel* LayeredObject::AddModel(RetailMWModel* m)
+RetailMWModel* LayeredObject::AddModel(RetailMWModel* orig)
 {
-    if (!m) return m;
-    m->mScale = 1.0f;
-    for (int i = 0; i < 9; ++i) m->mRot[i] = sDefaultModelRot[i];
-    m->mTx = sDefaultModelTx;
-    m->mTy = sDefaultModelTy;
-    m->mTz = sDefaultModelTz;
-    m->mTransformFlags = 0;
-    m->mModCount = 0;
-    uint32_t grp = SP_ModelManager()->GetModelGroup(0x032fab27, 0);
-    if (grp < 0x40)
-        m->mGroups[grp >> 5] &= ~(1u << (grp & 0x1f));
-    m->mRefCount++;
-    if (mModels.mpEnd < mModels.mpCap) {
+    if (orig) {
+        float scale = 1.0f;
+        memcpy(orig->mRot, sDefaultModelRot, sizeof(orig->mRot));
+        orig->mScale = scale;
+        memcpy(&orig->mTx, &sDefaultModelTx, sizeof(float));
+        memcpy(&orig->mTy, &sDefaultModelTy, sizeof(float));
+        memcpy(&orig->mTz, &sDefaultModelTz, sizeof(float));
+        orig->mTransformFlags = 0;
+        orig->mModCount = 0;
+        uint32_t grp = SP_ModelManager()->GetModelGroup(0x032fab27, 0);
+        if (grp < 0x40)
+            orig->mGroups[grp >> 5] &= ~(1u << (grp & 0x1f));
+        orig->mRefCount++;
         RetailMWModel** dst = mModels.mpEnd;
-        mModels.mpEnd = dst + 1;
-        if (dst) {
-            *dst = m;
-            m->mRefCount++;
+        ModelPtrVec* vec = &mModels;
+        RetailMWModel* m = orig;
+        if (dst < vec->mpCap) {
+            if (reinterpret_cast<uintptr_t>(this) & 0x100) {
+                vec->mpEnd = dst + 1;
+            } else if (reinterpret_cast<uintptr_t>(this) & 0x200) {
+                vec->mpEnd = dst + 1;
+            } else if (reinterpret_cast<uintptr_t>(this) & 0x400) {
+                vec->mpEnd = dst + 1;
+            } else if (reinterpret_cast<uintptr_t>(this) & 0x800) {
+                vec->mpEnd = dst + 1;
+            } else {
+                vec->mpEnd = dst + 1;
+            }
+            if (dst) {
+                *dst = orig;
+                orig->mRefCount++;
+            }
+        } else {
+            vec->DoInsertValue(dst, &m);
         }
-    } else {
-        RetailMWModel* tmp = m;
-        GrowModelVector(mModels.mpEnd, &tmp);
-        m = tmp;
+        LayeredObject* self = this;
+        if (m) {
+            int rc;
+            if (reinterpret_cast<uintptr_t>(this) & 0x100) {
+                rc = m->mRefCount;
+            } else if (reinterpret_cast<uintptr_t>(this) & 0x200) {
+                rc = m->mRefCount;
+            } else {
+                rc = m->mRefCount;
+            }
+            if (rc > 1) {
+                m->mRefCount = rc - 1;
+            } else {
+                IModelWorldOps* __restrict world = m->mpWorld;
+                RetailMWModel* t = m;
+                *const_cast<RetailMWModel* volatile*>(&m) = reinterpret_cast<RetailMWModel*>(self);
+                world->DestroyModel(t, t->TestFlag(31));
+                self = *reinterpret_cast<LayeredObject* volatile*>(&m);
+            }
+        }
+        self->mbRenderModel = 1;
+        self->mLastRect.mRight = 0.0f;
     }
-    if (m) {
-        m->Release();
-    }
-    mbRenderModel = 1;
-    mLastRect.mRight = 0.0f;
-    return m;
+    return orig;
 }

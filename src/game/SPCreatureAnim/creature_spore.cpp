@@ -662,17 +662,16 @@ struct EffectPair {
   CreatureEffect* second;
 };
 
-struct EffectHashIterator {
+struct EffectHashIteratorBase {
   EffectNode* mpNode;      // +0x00
   EffectNode** mpBucket;   // +0x04
-  EffectHashIterator() {}
-  EffectHashIterator(EffectNode* n, EffectNode** b) { mpBucket = b; mpNode = n; }
-  EffectHashIterator(const EffectHashIterator& o) { mpBucket = o.mpBucket; mpNode = o.mpNode; }
-  EffectHashIterator& operator=(const EffectHashIterator& o) {
-    mpNode = o.mpNode;
-    mpBucket = o.mpBucket;
-    return *this;
-  }
+  EffectHashIteratorBase() {}
+  EffectHashIteratorBase(EffectNode* n, EffectNode** b) : mpNode(n), mpBucket(b) {}
+};
+struct EffectHashIterator : public EffectHashIteratorBase {
+  EffectHashIterator(EffectNode* n = 0, EffectNode** b = 0) { mpBucket = b; mpNode = n; }
+  EffectHashIterator(EffectNode** b) : EffectHashIteratorBase(*b, b) {}
+  EffectHashIterator(const EffectHashIterator& o) : EffectHashIteratorBase(o.mpNode, o.mpBucket) {}
 };
 
 struct EffectRangeOut {
@@ -772,9 +771,8 @@ struct RetailCreatureInstanceData {
   __declspec(noinline) EffectHashIterator EraseEffect(EffectHashIterator pos);              // 0x009cb3f0
   void RemoveEffect(CreatureEffect* p);                                                     // 0x009cb460
   void ClearAllEffects();                                                                   // 0x009cb4f0
-  void AttachEffect(EffectHashIterator* out, RetailCreatureInstanceData* src,
-                    EffectNode* node, EffectNode** bucket,
-                    unsigned long bidx, EffectHashIterator* pOut);                          // 0x009cb5a0
+  EffectHashIterator AttachEffect(RetailCreatureInstanceData* src, EffectHashIterator it,
+                                  unsigned long bidx, EffectHashIterator* pOut);            // 0x009cb5a0
 };
 
 bool IsSoundPlaying(uint32_t handle);                           // 0x009fbdd0
@@ -1863,62 +1861,74 @@ void RetailCreatureInstanceData::ClearAllEffects()
 
 // @ 0x009cb5a0
 namespace nSPCreatureAnim {
-void RetailCreatureInstanceData::AttachEffect(EffectHashIterator* out, RetailCreatureInstanceData* src, EffectNode* node, EffectNode** bucket, unsigned long bidx, EffectHashIterator* pOut)
+EffectHashIterator RetailCreatureInstanceData::AttachEffect(RetailCreatureInstanceData* src, EffectHashIterator it, unsigned long bidx, EffectHashIterator* pOut)
 {
-    if (!src) {
-        out->mpNode = 0;
-        out->mpBucket = 0;
-        return;
+    unsigned long b2 = bidx;
+    unsigned long b3 = bidx;
+    if (src) {
+        if (it.mpNode != src->effects.mpBucketArray[src->effects.mnBucketCount]) {
+            CreatureEffect* old = it.mpNode->value;
+            if (old) {
+                CreatureEffect* ne = AllocateEffect(old->key, old->allow_dupes, pOut);
+                if (ne) {
+                    *ne = *old;
+                    ne->bidx = b2;
+                    if (ne->ref4c.mpObject == src) {
+                        ne->ref4c = this;
+                        if (ne->source_pos_bidx == old->bidx)
+                            ne->source_pos_bidx = b3;
+                        else
+                            ne->source_pos_bidx = 1;
+                    }
+                    if (ne->ref50.mpObject == src) {
+                        ne->ref50 = this;
+                        if (ne->source_rot_bidx == old->bidx)
+                            ne->source_rot_bidx = bidx;
+                        else
+                            ne->source_rot_bidx = 1;
+                    }
+                    if (ne->ref54.mpObject == src) {
+                        ne->ref54 = this;
+                        if (ne->source_scale_bidx == old->bidx)
+                            ne->source_scale_bidx = bidx;
+                        else
+                            ne->source_scale_bidx = 1;
+                    }
+                    if (ne->ref78.mpObject == src) {
+                        ne->ref78 = this;
+                        if (ne->dest_bidx == old->bidx)
+                            ne->dest_bidx = bidx;
+                        else
+                            ne->dest_bidx = 1;
+                    }
+                    if (old->effect.mpObject) {
+                        cIVisualEffect* p = old->effect.mpObject;
+                        old->effect.mpObject = 0;
+                        p->Release();
+                    }
+                    old->model = 0;
+                    old->sound_id = 0;
+                    _ReadWriteBarrier();
+                    if (old->unknown.mpObject) {
+                        IUnknown32* p = old->unknown.mpObject;
+                        old->unknown.mpObject = 0;
+                        p->Release();
+                    }
+                    it = src->EraseEffect(it);
+                    return it;
+                }
+            }
+        }
+        EffectNode** end = &src->effects.mpBucketArray[src->effects.mnBucketCount];
+        EffectNode* n = *end;
+        it.mpBucket = end;
+        it.mpNode = n;
+    } else {
+        it.mpBucket = 0;
+        it.mpNode = 0;
     }
-    EffectNode** end = &src->effects.mpBucketArray[src->effects.mnBucketCount];
-    if (node == *end) {
-        out->mpNode = *end;
-        out->mpBucket = end;
-        return;
-    }
-    CreatureEffect* old = node->value;
-    if (!old) {
-        out->mpNode = *end;
-        out->mpBucket = end;
-        return;
-    }
-    CreatureEffect* ne = AllocateEffect(old->key, old->allow_dupes, pOut);
-    if (!ne) {
-        out->mpNode = *end;
-        out->mpBucket = end;
-        return;
-    }
-    *ne = *old;
-    ne->bidx = bidx;
-    if (ne->ref4c.mpObject == src) {
-        ne->ref4c = this;
-        ne->source_pos_bidx = (ne->source_pos_bidx == old->bidx) ? bidx : 1;
-    }
-    if (ne->ref50.mpObject == src) {
-        ne->ref50 = this;
-        ne->source_rot_bidx = (ne->source_rot_bidx == old->bidx) ? bidx : 1;
-    }
-    if (ne->ref54.mpObject == src) {
-        ne->ref54 = this;
-        ne->source_scale_bidx = (ne->source_scale_bidx == old->bidx) ? bidx : 1;
-    }
-    if (ne->ref78.mpObject == src) {
-        ne->ref78 = this;
-        ne->dest_bidx = (ne->dest_bidx == old->bidx) ? bidx : 1;
-    }
-    if (old->effect.mpObject) {
-        cIVisualEffect* p = old->effect.mpObject;
-        old->effect.mpObject = 0;
-        p->Release();
-    }
-    old->model = 0;
-    old->sound_id = 0;
-    if (old->unknown.mpObject) {
-        IUnknown32* p = old->unknown.mpObject;
-        old->unknown.mpObject = 0;
-        p->Release();
-    }
-    *out = EraseEffect(EffectHashIterator(node, bucket));
+    EffectHashIterator* p = &it + ((b2 + b3) - 2 * bidx);
+    return *p;
 }
 }  // namespace nSPCreatureAnim
 

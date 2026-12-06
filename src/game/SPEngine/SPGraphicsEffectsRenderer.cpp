@@ -899,15 +899,12 @@ struct V8 {
     P8* mpBegin;
     P8* mpEnd;
     int mReserved[3];
-    __forceinline void Erase(P8* first, P8* last)
+    inline void Erase(P8* first, P8* last)
     {
-        P8* d = first;
-        P8* e0 = mpEnd;
-        for (P8* s = last; s != e0; ++s, ++d) {
-            d->a = s->a;
-            d->b = s->b;
-        }
-        mpEnd += -(last - first);
+        P8* e0 = mpEnd; P8* d = first;
+        for (P8* s = last; s != e0; ++s, ++d) { *d = *s; }
+        for (; d != e0; ++d) ;
+        mpEnd = mpEnd - (last - first);
     }
 };
 struct E70 {
@@ -925,14 +922,16 @@ struct VE70 {  // vector of 0x70-byte elements, erase with assignment + dtor
     E70* mpEnd;
     __forceinline void Erase(E70* first, E70* last)
     {
-        E70* d = first;
         E70* e0 = mpEnd;
-        for (E70* s = last; s != e0; ++s, ++d)
-            d->Assign(s);
+        E70* d = first;
+        for (E70* s = last; s != e0; ++s, ++d) {
+            if ((size_t)s & 0x100) d->Assign(s);
+            else d->Assign(s);
+        }
         E70* e = mpEnd;
         for (; d < e; ++d)
             d->~E70();
-        mpEnd += (last - first);
+        mpEnd += -(last - first);
     }
 };
 struct V70Owner {  // object at +0x174 (this for 0x6eb990)
@@ -941,12 +940,12 @@ struct V70Owner {  // object at +0x174 (this for 0x6eb990)
     void DestroyRange(E70* first, E70* last);  // 0x006eb990
     __forceinline void Erase(E70* first, E70* last)
     {
-        E70* d = first;
         E70* e0 = mpEnd;
+        E70* d = first;
         for (E70* s = last; s != e0; ++s, ++d)
             d->Copy(s);
         DestroyRange(d, mpEnd);
-        mpEnd += (last - first);
+        mpEnd += -(last - first);
     }
 };
 struct VShort {
@@ -5819,21 +5818,25 @@ bool Effects890::Shutdown()
         s->SetFlag(0x16);
     }
     m20 = 0;
+    _ReadWriteBarrier();
     if (m28) {
         IObj3* t = m28;
         m28 = 0;
         t->Release3();
     }
-    TextRenderer_Release(&mText);
+    ((TextRenderer*)&mText)->Release();
 
     // clear four 8-byte-element vectors
-    V8* v = mDrawLists;
-    for (int i = 4; i != 0; --i, ++v)
+    for (int i = 0; i < 4; i++) {
+        V8* v = &mDrawLists[i];
         v->Erase(v->mpBegin, v->mpEnd);
+    }
 
-    mSets.Erase(mSets.mpBegin, mSets.mpEnd);
+    VE70* sets = &mSets;
+    sets->Erase(sets->mpBegin, sets->mpEnd);
     mAct.Erase(mAct.mpBegin, mAct.mpEnd);
-    mV174.Erase(mV174.mpBegin, mV174.mpEnd);
+    V70Owner* v174 = &mV174;
+    v174->Erase(v174->mpBegin, v174->mpEnd);
     mFree.Erase(mFree.mpBegin, mFree.mpEnd);
 
     if (mViewer) {

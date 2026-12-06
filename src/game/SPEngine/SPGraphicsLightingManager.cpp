@@ -4384,18 +4384,27 @@ char MsgRegOwner::MsgRegister()
 // @ 0x007831d0
 void CalcConeZH(float x, float* out)
 {
+    float* __restrict outp = out;
     float x2 = x * x;
     float x3 = x2 * x;
-    out[0] = (((1.0f - x) * kConeZHC0) * kSHInvFourPi) * 2.0f;
-    float f6 = (1.0f - x2) * kConeZHC1;
-    float f4 = (0.5f - (x2 * 7.5f + ((x3 * x3) * 10.5f - (x2 * x2) * 17.5f))) * kConeZHC2;
-    out[1] = ((1.0f - x2) * kConeZHC3) * kSHInvFourPi;
-    out[5] = (f4 * kSHInvFourPi) * 2.0f;
-    out[2] = ((f6 * kSHInvFourPi) * x) * 2.0f;
-    float f3 = ((x3 * 10.0f - (x3 * x2) * 7.0f) - x * 3.0f) * kConeZHC4;
-    out[3] = ((((6.0f - x2 * 5.0f) * x2 - 1.0f) * kConeZHC5) * kSHInvFourPi) * 0.5f;
-    out[4] = (f3 * kSHInvFourPi) * 2.0f;
-    out[6] = ((-((x3 * 35.0f + (((x2 * x2) * x3) * 33.0f - (x3 * x2) * 63.0f)) - x * 5.0f) * kConeZHC6) * kSHInvFourPi) * 2.0f;
+    float x4 = x2 * x2;
+    float x5 = x3 * x2;
+    // Bump SYM.key(omx2) above SYM.key(kConeZHC1) so OptLeftWeightTree keeps omx2 * kConeZHC1.
+    int d0=0,d1=0,d2=0,d3=0,d4=0,d5=0,d6=0,d7=0,d8=0,d9=0;
+    int d10=0,d11=0,d12=0,d13=0,d14=0,d15=0,d16=0,d17=0,d18=0,d19=0;
+    int d20=0,d21=0,d22=0,d23=0,d24=0,d25=0,d26=0,d27=0,d28=0,d29=0;
+    float omx2 = 1.0f - x2;
+    outp[0] = (((1.0f - x) * kConeZHC0) * kSHInvFourPi) * 2.0f;
+    float f6 = omx2 * kConeZHC1;
+    double f4p = 0.5 - (x2 * 7.5 + ((x3 * x3) * 10.5f - x4 * 17.5f));
+    float f4 = static_cast<float>(f4p) * kConeZHC2;
+    outp[1] = (omx2 * kConeZHC3) * kSHInvFourPi;
+    outp[5] = (f4 * kSHInvFourPi) * 2.0f;
+    outp[2] = ((f6 * kSHInvFourPi) * x) * 2.0f;
+    float f3 = ((x3 * 10.0f - x5 * 7.0f) - x * 3.0f) * kConeZHC4;
+    outp[3] = ((((6.0f - x2 * 5.0f) * x2 - 1.0f) * kConeZHC5) * kSHInvFourPi) * 0.5f;
+    outp[4] = (f3 * kSHInvFourPi) * 2.0f;
+    outp[6] = ((static_cast<float>(-((x3 * 35.0f + ((x4 * x3) * 33.0f - x5 * 63.0)) - x * 5.0f)) * kConeZHC6) * kSHInvFourPi) * 2.0f;
 }
 
 // @ 0x00783380

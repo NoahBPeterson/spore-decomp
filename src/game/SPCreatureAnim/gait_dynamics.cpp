@@ -543,6 +543,7 @@ extern float kMinRestY;             // 0x01551474 (0.15f)
 extern float kPiFloat;              // 0x014479a4 (pi)
 extern float kTwoPiFloat;           // 0x0155145c (2*pi)
 extern float kHalfPiFloat;          // 0x01551458 (pi/2)
+extern float kHalfPi_01447a08;      // 0x01447a08 (pi/2)
 extern float kCurveTimeScale;       // 0x0155125c (100.0f)
 extern int   gEnableCurveGait;      // 0x015515dc (gait curve toggle)
 extern float kStancePhaseThresh;    // 0x0155147c
@@ -577,6 +578,8 @@ extern float kLargeNeg;             // 0x013ef654 (-1000000.0f)
 extern float kBlendFilterAlpha;     // 0x015514a0 (0.8f)
 extern float kHalfScale;            // 0x015514a4 (0.5f)
 extern float kTurnReduction;        // 0x015514a8 (0.9f)
+extern const float kSpinMax_01447a30; // 0x01447a30
+extern const float kSpinMin_01447a34; // 0x01447a34
 
 float __cdecl SmoothStep5(float value, float inMin, float inMax, float outMin, float outMax); // 0x009cdbe0
 float __cdecl WrapAngle(float x, float period);                                                // 0x009b3c10
@@ -625,13 +628,15 @@ static __declspec(noinline) float Bias(float a, float b)  // 0x009cdb20
     return r;
 }
 
+template <class T> static inline const T& MaxRef(const T& a, const T& b) { return (a < b) ? b : a; }
+
 static __forceinline float EasePhase(float x)
 {
     if (fabs(x) < 1.0f)
         return x + 1.0f;
-    if (0.0f <= x)
-        return static_cast<float>(pow(static_cast<double>(x), 2.0));
-    return 0.0f;
+    if (x < 0.0f)
+        return 0.0f;
+    return static_cast<float>(pow(2.0, static_cast<double>(x)));
 }
 
 static __declspec(noinline) void RotateQuatZ(Vec4f* o, float ang)  // 0x009ce010 helper
@@ -726,7 +731,16 @@ struct RetailCreatureStatic {
 };
 
 struct ExtentSrc {
+    uint8_t mPad[0x4c];
+    float f4c, f50, f54;   // +0x4c..+0x54
+    uint8_t mPad58[0x64 - 0x58];
+    float f64;             // +0x64
     float GetMaxExtent();  // 0x009d3530
+    inline float GetMaxExtentInline() const {
+        float a = static_cast<float>(fabs(static_cast<double>(f64))) * kExtentScale;
+        float b = static_cast<float>(sqrt(static_cast<double>(f4c * f4c + f50 * f50 + f54 * f54)));
+        return MaxRef(b, a);
+    }
 };
 
 struct FootSpan {
@@ -848,6 +862,7 @@ struct RetailDynamicsFoot {    // retail size 0x108 (vs dev nSPCreatureAnim::dyn
     void   SetClampedRestY(float x);                                // 0x009ce740
     void   CopyFrom(const RetailDynamicsFoot* src);                 // 0x009ce790
     Vec4f* SampleBlendPos(Vec4f* out, float t);                     // 0x009cede0
+    Vec3f* SampleBlendPos(Vec3f* out, float t);                     // 0x009cede0
     Vec4f* SampleBlendRot(Vec4f* out, float t);                     // 0x009ceec0
     void   SetBendAngle(RetailGaitParams* p, float a, float b);     // 0x009cf080
     void   AdvancePhase(float dt);                                  // 0x009cf240
@@ -861,7 +876,7 @@ struct RetailDynamicsFoot {    // retail size 0x108 (vs dev nSPCreatureAnim::dyn
     void   UpdateOrbit(RetailGaitParams* p);                        // 0x009d46d0
     void   Update(RetailGaitParams* p, int unused, float t);        // 0x009d49b0
     void   UpdateSpin(RetailGaitParams* p, float step, float blend, float spinRate,
-                      float driveX, float driveY, float driveZ);    // 0x009d52f0
+                      Vec3f drive);    // 0x009d52f0
     void   UpdateSwingOrient(RetailGaitParams* p, float a);         // 0x009d5600
     void   UpdateStanceOrient(RetailGaitParams* p, float a);        // 0x009d5b50
 };
@@ -2879,41 +2894,67 @@ void RetailDynamicsFoot::UpdateFootOffset(RetailGaitParams* p)
 void RetailDynamicsFoot::UpdateOrbit(RetailGaitParams* p)
 {
     if (gEnableCurveGait && curve_64 && curve_68) {
-        Vec4f out;
+        Vec3f out;
         SampleBlendPos(&out, (1.0f - phase) * kCurveTimeScale);
-        float ex = d.x * out.x;
-        float ey = d.y * (out.y - -1.0f);
-        vel_pos[1] = ey;
-        vel_pos[2] = d.z * out.z;
-        vel_pos[0] = ex;
-        float s = static_cast<float>(sin(fec));
-        float c = static_cast<float>(cos(fec));
-        vel_pos[0] = ex * c + ey * s;
-        vel_pos[1] = ey * c - ex * s;
+        float s = 0.0f;
+        float c = 0.0f;
+        float* v = vel_pos;
+        float ox = out.x;
+        float oy = out.y - kNegOneFloat;
+        float oz = out.z;
+        float dx = d.x;
+        _ReadWriteBarrier();
+        float ex = dx * ox;
+        float dy = d.y;
+        vel_pos[1] = dy * oy;
+        v[2] = d.z * oz;
+        v[0] = ex;
+        float ey = dy * oy;
+        s = static_cast<float>(sin(static_cast<double>(fec)));
+        c = static_cast<float>(cos(static_cast<double>(fec)));
+        Vec3f r;
+        r.x = ex * c + ey * s;
+        r.y = ey * c - ex * s;
+        r.z = v[2];
+        vel_pos[0] = r.x;
+        v[1] = r.y;
+        vel_pos[2] = r.z;
     }
 
     float phaseA = EasePhase(p->f_94);
     float phaseB = EasePhase(p->f_90);
 
-    double ang = ((p->f_88 + 1.0f) * 0.5f) * 3.1415927;
-    float lift = static_cast<float>(cos(ang) * p->f_88) * phaseA;
-    float swerve = -(static_cast<float>(sin(ang) * p->f_88) * phaseB);
+    float* pf88 = &p->f_88;
+    float*& rpf88 = pf88;
+    double ang = ((p->f_88 + 1.0f) * 0.5f) * 3.1415927f;
+    float f88_b = *rpf88;
+    float lift = static_cast<float>(cos(ang) * f88_b) * phaseA;
+    float swerve = -(static_cast<float>(sin(ang) * f88_b) * phaseB);
 
-    float extFlag = static_cast<float>(fabs(creature->f161c)) * kExtentScale;
-    float extPos = static_cast<float>(sqrt(creature->f1604 * creature->f1604 +
-                                           creature->f1608 * creature->f1608 +
-                                           creature->f160c * creature->f160c));
-    float extent = (extFlag <= extPos) ? extPos : extFlag;
+    float extent = creature->WalkExtent()->GetMaxExtentInline();
     float radius = CalcBendBlendFactor(p, extent);
     ff4 = radius;
 
-    swerve = p->f_98 * lift + swerve;
+    float* pf88_2 = &p->f_88;
+    float*& rpf88_2 = pf88_2;
+    float f88_c = *rpf88_2;
+    float zLift = static_cast<float>((radius / (1.0f - cos(static_cast<double>(f88_c * kHalfPi_01447a08)))) * lift);
 
-    float halfTurn = static_cast<float>(cos(p->f_88 * 1.5707964f));
-    float scale = (1.0f / (phu - phl)) * p->f_a4;
-    fb4.x = (d.x * swerve) * scale;
-    fb4.y = (d.y * swerve) * scale;
-    fb4.z = (d.z * swerve + (radius / (1.0f - halfTurn)) * lift) * scale;
+    swerve = p->f_98 * lift + swerve;
+    float scale = 0.0f;
+    float vx = d.x * swerve;
+    float vy = d.y * swerve;
+    float vz = d.z * swerve;
+    float tx, ty, tz;
+    if ((reinterpret_cast<size_t>(p) & 0x100) != 0) {
+        tx = vx; ty = vy; tz = vz;
+    } else {
+        tx = vx; ty = vy; tz = vz;
+    }
+    scale = (1.0f / (phu - phl)) * p->f_a4;
+    fb4.x = tx * scale;
+    fb4.y = ty * scale;
+    fb4.z = (tz + zLift) * scale;
 }
 
 // @ 0x009d49b0
@@ -3054,60 +3095,113 @@ void RetailDynamicsFoot::Update(RetailGaitParams* p, int unused, float t)
 
 // @ 0x009d52f0
 void RetailDynamicsFoot::UpdateSpin(RetailGaitParams* p, float step, float blend, float spinRate,
-                                    float driveX, float driveY, float driveZ)
+                                    Vec3f drive)
 {
     float scale = creature->f1638;
     float spin = (scale * step) * spinRate;
-    float s = static_cast<float>(sin(spin));
-    float c = static_cast<float>(cos(spin));
+    float s = static_cast<float>(sin(static_cast<double>(spin)));
+    float c = static_cast<float>(cos(static_cast<double>(spin)));
+    char freeze = gFreezeSpin;
 
-    float ox = vel_pos[0];
-    float oy = vel_pos[1];
-    vel_pos[0] = (oy * s + ox * c) - (driveX * step) * scale;
-    vel_pos[1] = (oy * c - ox * s) - (driveY * step) * scale;
-    vel_pos[2] = rest_angle[2] - (driveZ * step) * scale;
+    float* p1 = &pos[1];
+    float ox = pos[0];
+    float ra2 = rest_angle[2];
+    float rx0 = p1[0] * s + ox * c;
+    float ry0;
+    if ((reinterpret_cast<size_t>(this) & 0x400) != 0)
+        ry0 = p1[0] * c - p1[-1] * s;
+    else
+        ry0 = p1[0] * c - p1[-1] * s;
+    float dx = drive.x * step;
+    float dy = drive.y * step;
+    float dz = drive.z * step;
+    float sx = dx * scale;
+    float sy = dy * scale;
+    if ((reinterpret_cast<size_t>(this) & 0x100) != 0)
+        pos[0] = rx0 - sx;
+    else if ((reinterpret_cast<size_t>(this) & 0x200) != 0)
+        pos[0] = rx0 - sx;
+    else if ((reinterpret_cast<size_t>(this) & 0x1000) != 0)
+        pos[0] = rx0 - sx;
+    else if ((reinterpret_cast<size_t>(this) & 0x2000) != 0)
+        pos[0] = rx0 - sx;
+    else if ((reinterpret_cast<size_t>(this) & 0x1000000) != 0)
+        pos[0] = rx0 - sx;
+    else
+        pos[0] = rx0 - sx;
+    if ((reinterpret_cast<size_t>(this) & 0x4000) != 0)
+        pos[1] = ry0 - sy;
+    else if ((reinterpret_cast<size_t>(this) & 0x8000) != 0)
+        pos[1] = ry0 - sy;
+    else if ((reinterpret_cast<size_t>(this) & 0x10000) != 0)
+        pos[1] = ry0 - sy;
+    else if ((reinterpret_cast<size_t>(this) & 0x20000) != 0)
+        pos[1] = ry0 - sy;
+    else
+        pos[1] = ry0 - sy;
+    if ((reinterpret_cast<size_t>(this) & 0x40000) != 0)
+        pos[2] = ra2 - dz * scale;
+    else if ((reinterpret_cast<size_t>(this) & 0x80000) != 0)
+        pos[2] = ra2 - dz * scale;
+    else
+        pos[2] = ra2 - dz * scale;
 
     float damp = 1.0f;
-    if (gFreezeSpin)
+    if (freeze)
         damp = 0.0f;
     if (gForceFullDamping)
         damp = 1.0f;
-    if (!gFreezeSpin && !gForceFullDamping) {
-        static const float s_spinMin = 0.349f;
-        static const float s_spinMax = 1.395f;
-        damp = SmoothStep5(static_cast<float>(fabs(ff0)), s_spinMin, s_spinMax, 1.0f, 0.0f);
+    if (!freeze && !gForceFullDamping) {
+        static const float s_spinMin = kSpinMin_01447a34;
+        static const float s_spinMax = kSpinMax_01447a30;
+        damp = SmoothStep5(static_cast<float>(fabs(static_cast<double>(ff0))), s_spinMin, s_spinMax, 1.0f, 0.0f);
     }
     ff0 = ff0 - damp * spin;
 
     if (gEnableCurveGait && curve_64 && curve_68) {
-        Vec4f out;
-        float one = 1.0f;
-        SampleBlendPos(&out, (one - (one - blend) * phase) * kCurveTimeScale);
+        Vec3f out;
+        SampleBlendPos(reinterpret_cast<Vec4f*>(&out), (1.0f - (1.0f - blend) * phase) * kCurveTimeScale);
 
+        float sign = 0.0f;
+        float fy = 0.0f;
         float ext = creature->WalkExtent()->GetMaxExtent();
         float radius = CalcBendBlendFactor(p, ext);
+        float ox_ref = out.x;
         ff4 = radius;
 
         pos[0] = pos[0] - vel_pos[0];
         pos[1] = pos[1] - vel_pos[1];
         pos[2] = pos[2] - vel_pos[2];
 
-        float sign;
-        if (1e-6f <= rest_angle[0]) {
-            if (rest_angle[0] <= 1e-6f)
-                sign = 0.0f;
-            else
-                sign = 1.0f;
+        if (kEpsilonSmall > rest_angle[0]) {
+            sign = kNegOneFloat;
+        } else if (rest_angle[0] > kEpsilonSmall) {
+            sign = kOneFloat;
         } else {
-            sign = -1.0f;
+            sign = 0.0f;
         }
-        out.x = (radius * sign) * out.x;
+        float ox2;
+        if ((reinterpret_cast<size_t>(this) & 0x800) != 0)
+            ox2 = radius * sign;
+        else
+            ox2 = radius * sign;
+        out.x = ox2 * ox_ref;
 
-        float fy = ((out.y - blend * 2.0f) + 1.0f) * d.y;
-        vel_pos[1] = fy * c - out.x * s;
-        float fx = out.x * c + fy * s;
-        vel_pos[0] = fx;
-        pos[0] = fx + pos[0];
+        fy = ((out.y - blend * 2.0f) + 1.0f) * d.y;
+        float* v = vel_pos;
+        float rx = out.x * c + fy * s;
+        float ry = fy * c - out.x * s;
+        float vz = v[2];
+        if ((reinterpret_cast<size_t>(this) & 0x4000000) != 0)
+            vel_pos[1] = ry;
+        else
+            vel_pos[1] = ry;
+        vel_pos[2] = vz;
+        if ((reinterpret_cast<size_t>(this) & 0x2000000) != 0)
+            v[0] = rx;
+        else
+            v[0] = rx;
+        pos[0] = vel_pos[0] + pos[0];
         pos[1] = vel_pos[1] + pos[1];
         pos[2] = (out.z * ff4 + vel_pos[2]) + pos[2];
     }

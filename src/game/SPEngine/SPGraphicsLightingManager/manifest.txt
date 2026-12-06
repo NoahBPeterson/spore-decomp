@@ -50,3 +50,4 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?next@W69e0@@QAEII@Z  007069e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?DestroyLightingInfo@cLightingWorld_s0070_8100@@QAEXPAX@Z  00708710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?Reload@LightingMgr@@QAEXXZ  0070e160  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?CalcConeZH@@YAXMPAM@Z  007831d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

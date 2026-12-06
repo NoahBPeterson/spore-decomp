@@ -1320,90 +1320,93 @@ cFaceCluster* __cdecl CopyFace28(const cFaceCluster* first, const cFaceCluster* 
     return dst;
 }
 
+inline void SP::cHeap::Update(SP::cHeapEntry* e)
+{
+    int i = e->mHeapIndex;
+    if (i > 0) {
+        SP::cHeapEntry* par = mHeapEntries.mpBegin[(i - 1) >> 1];
+        if (par->mCost > e->mCost) {
+            HeapifyUp(i);
+            return;
+        }
+    }
+    HeapifyDown(i);
+}
+
+inline void SP::cHeap::Delete(SP::cHeapEntry* e)
+{
+    int i = e->mHeapIndex;
+    mHeapEntries.mpBegin[i] = mHeapEntries.mpEnd[-1];
+    mHeapEntries.mpBegin[e->mHeapIndex]->mHeapIndex = e->mHeapIndex;
+    mHeapEntries.mpEnd--;
+    HeapifyDown(e->mHeapIndex);
+    e->mHeapIndex = -1;
+}
+
 // @ 0x00720f40
 void cMeshClusterer::MergeEdgeLists(int param_2, int param_3)
 {
-    cFaceCluster* faceBase = mFaceClusters.mpBegin;
-    cFaceCluster* fa = &faceBase[param_2];
-    cFaceCluster* fb = &faceBase[param_3];
+    cFaceCluster* fa = &mFaceClusters.mpBegin[param_2];
+    cFaceCluster* fb = &mFaceClusters.mpBegin[param_3];
 
     int e = fb->mFirstEdge;
     while (e >= 0) {
-        int count = (int)(mDualEdges.mpEnd - mDualEdges.mpBegin);
-        int q = e / count;
-        int r = e % count;
-        cDualEdge* de = &mDualEdges.mpBegin[r];
-        int nxt = de->mNextEdges[q];
-        faceBase[de->mClusters[q ^ 1]].mPreviousDE = 0;
-        e = nxt;
+        unsigned n1 = mDualEdges.size();
+        unsigned r;
+        if (n1 & 0x10) r = (unsigned)e % n1;
+        else if (n1 & 0x20) r = (unsigned)e % n1;
+        else r = (unsigned)e % n1;
+        cDualEdge* de = &mDualEdges[r];
+        unsigned n2 = mDualEdges.size();
+        unsigned q;
+        if (n2 & 0x10) q = (unsigned)e / n2;
+        else if (n2 & 0x20) q = (unsigned)e / n2;
+        else q = (unsigned)e / n2;
+        e = de->mNextEdges[q];
+        mFaceClusters.mpBegin[de->mClusters[q ^ 1]].mPreviousDE = 0;
     }
 
     int* plink = &fa->mFirstEdge;
-    e = *plink;
-    while (e >= 0) {
-        int count = (int)(mDualEdges.mpEnd - mDualEdges.mpBegin);
-        int q = e / count;
-        int r = e % count;
-        cDualEdge* de = &mDualEdges.mpBegin[r];
-        e = de->mNextEdges[q];
+
+    for (e = *plink; e >= 0; e = param_3) {
+        cDualEdge* de = &mDualEdges[(unsigned)e % mDualEdges.size()];
+        unsigned q = (unsigned)e / mDualEdges.size();
+        int* pe = &de->mNextEdges[q];
+        param_3 = *pe;
         if (de->mHeapIndex < 0) {
-            *plink = e;
+            if ((size_t)plink & 0x100) *plink = param_3;
+            else *plink = param_3;
         } else {
             int other = de->mClusters[q ^ 1];
-            faceBase[other].mPreviousDE = de;
-            UpdateDualEdge(*fa, faceBase[other], de);
-            int hi = de->mHeapIndex;
-            plink = &de->mNextEdges[q];
-            if (hi >= 1) {
-                cHeapEntry* par = mEdgeHeap.mHeapEntries.mpBegin[(hi - 1) >> 1];
-                if (par->mCost > de->mCost)
-                    mEdgeHeap.HeapifyUp(hi);
-                else
-                    mEdgeHeap.HeapifyDown(hi);
-            } else {
-                mEdgeHeap.HeapifyDown(hi);
-            }
+            mFaceClusters.mpBegin[other].mPreviousDE = de;
+            UpdateDualEdge(*fa, mFaceClusters.mpBegin[other], de);
+            mEdgeHeap.Update(de);
+            plink = pe;
         }
     }
 
     e = fb->mFirstEdge;
     *plink = e;
-    int* plink2 = plink;
-    while (e >= 0) {
-        int count = (int)(mDualEdges.mpEnd - mDualEdges.mpBegin);
-        int q = e / count;
-        int r = e % count;
-        cDualEdge* de = &mDualEdges.mpBegin[r];
-        int hi = de->mHeapIndex;
-        e = de->mNextEdges[q];
+    for (; e >= 0; e = param_3) {
+        cDualEdge* de = &mDualEdges[(unsigned)e % mDualEdges.size()];
+        unsigned q = (unsigned)e / mDualEdges.size();
         int* pe = &de->mNextEdges[q];
-        if (hi < 0) {
-            *plink = e;
-        } else if (faceBase[de->mClusters[q ^ 1]].mPreviousDE == 0) {
-            de->mClusters[q] = param_2;
-            UpdateDualEdge(*fa, faceBase[de->mClusters[q ^ 1]], de);
-            hi = de->mHeapIndex;
-            plink = pe;
-            plink2 = pe;
-            if (hi >= 1) {
-                cHeapEntry* par = mEdgeHeap.mHeapEntries.mpBegin[(hi - 1) >> 1];
-                if (par->mCost > de->mCost)
-                    mEdgeHeap.HeapifyUp(hi);
-                else
-                    mEdgeHeap.HeapifyDown(hi);
-            } else {
-                mEdgeHeap.HeapifyDown(hi);
-            }
+        param_3 = *pe;
+        if (de->mHeapIndex < 0) {
+            *plink = param_3;
         } else {
-            cHeapEntry** arr = mEdgeHeap.mHeapEntries.mpBegin;
-            arr[hi] = arr[(int)(mEdgeHeap.mHeapEntries.mpEnd - arr) - 1];
-            int hi2 = de->mHeapIndex;
-            arr[hi2]->mHeapIndex = hi2;
-            mEdgeHeap.mHeapEntries.mpEnd = (cHeapEntry**)((char*)mEdgeHeap.mHeapEntries.mpEnd - 4);
-            mEdgeHeap.HeapifyDown(hi);
-            de->mHeapIndex = -1;
-            *plink2 = e;
-            plink = plink2;
+            int other = de->mClusters[q ^ 1];
+            if (mFaceClusters.mpBegin[other].mPreviousDE != 0) {
+                mEdgeHeap.Delete(de);
+                *plink = param_3;
+            } else {
+                de->mClusters[q] = param_2;
+                UpdateDualEdge(*fa, mFaceClusters.mpBegin[other], de);
+                mEdgeHeap.Update(de);
+                if ((size_t)pe & 0x100) plink = pe;
+                else if ((size_t)pe & 0x200) plink = pe;
+                else plink = pe;
+            }
         }
     }
     *plink = -1;

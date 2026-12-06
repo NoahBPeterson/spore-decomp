@@ -108,6 +108,7 @@ extern const char* gCmdName_AppProps;          // 0x0152efa0
 extern void* g_fb_default;                     // 0x016029b0
 struct FbInitFlag { unsigned inited : 1; unsigned unused : 31; };
 extern FbInitFlag g_fbInit;                    // 0x016029c4
+extern char g_wsDelim_01401864[];              // 0x01401864
 extern int g_propTypeEnumTable[];              // 0x0152ee58
 extern "C" extern char g_cErrorThrowInfo[];    // 0x014f9174
 
@@ -633,7 +634,7 @@ struct IdNameTable {
     IdNameNode** mpBuckets;            // +4
     unsigned mnBucketCount;            // +8
     IdNameIter find(const unsigned& key);                           // 0x00a3b2c0
-    IdNameNode* end() { return mpBuckets[mnBucketCount]; }
+    IdNameIter end() { IdNameIter it; it.bucket = mpBuckets + mnBucketCount; it.node = *it.bucket; return it; }
 };
 
 struct IPropertyManager {                                           // SP::PropertyManager()
@@ -2508,6 +2509,20 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
     out->append("\nend");
 }
 
+struct VecU32D20 : VecU32 {
+    uint32_t mAlloc[2];
+    VecU32D20() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~VecU32D20() { if (mpBegin && ((int*)mpBegin)[-1]) OperatorDelete_00f47380(mpBegin); }
+};
+
+struct String8D {
+    char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAllocator;
+    String8D() { mpBegin = eastl::gEmptyString.mEmpty8; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    ~String8D() { if (mpCapacity - mpBegin > 1 && mpBegin) OperatorDelete_00f47380(mpBegin); }
+    const char* c_str() const { return mpBegin; }
+    String8Local& L() { return *(String8Local*)this; }
+};
+
 // @ 0x006a9470
 void cListPropsCheat::Execute(cArguments* args)
 {
@@ -2517,7 +2532,7 @@ void cListPropsCheat::Execute(cArguments* args)
     if (opt) {
         Key key;
         SPKeyFromName(&key, opt[0], 0, 0);
-        list = 0;
+        list.reset();
         if (!((IPropertyManager*)mMgr)->GetPropertyList(key.mInstance, key.mGroup, &list))
             throw cError("no such property list!");
     }
@@ -2531,34 +2546,63 @@ void cListPropsCheat::Execute(cArguments* args)
     if (cnt > 0)
         wild = main[0];
 
-    VecU32 v;
-    v.mpBegin = 0; v.mpEnd = 0; v.mpCapacity = 0;
+    VecU32D20 v;
     list.p->GetPropertyIDs(&v);
-    if (v.mpBegin != v.mpEnd) {
-        int n = (int)(v.mpEnd - v.mpBegin);
+    unsigned* ve;
+    if ((size_t)v.mpEnd & 0x100) {
+        ve = v.mpEnd;
+        _ReadWriteBarrier();
+    } else {
+        ve = v.mpEnd;
+        _ReadWriteBarrier();
+    }
+    if (v.mpBegin != ve) {
+        int n;
+        if ((size_t)v.mpEnd & 0x100) n = (int)(ve - v.mpBegin);
+        else n = (int)(ve - v.mpBegin);
         for (int i = 0; i < n; i++) {
             Property* prop = list.p->GetProperty(v.mpBegin[i]);
 
-            String8Local typeDesc;
-            GetVariantTypeDescription(*(VariantLocal*)prop, typeDesc);
-            String8Local valueDesc;
-            String8Local suffix;
-            GetVariantValueDescription(prop, &valueDesc);
+            String8D typeDesc;
+            GetVariantTypeDescription(*(VariantLocal*)prop, typeDesc.L());
+            String8D valueDesc;
+            String8D suffix;
+            GetVariantValueDescription(prop, &valueDesc.L());
 
-            unsigned id = v.mpBegin[i];
-            const char* name = ((IPropertyManager*)mMgr)->GetPropertyName(id);
-            bool named = name != 0;
+            IPropertyManager* mgr0;
+            if ((size_t)i & 0x10) mgr0 = (IPropertyManager*)mMgr;
+            else if ((size_t)i & 0x20) mgr0 = (IPropertyManager*)mMgr;
+            else if ((size_t)cnt & 0x100) mgr0 = (IPropertyManager*)mMgr;
+            else mgr0 = (IPropertyManager*)mMgr;
+            const char* name = mgr0->GetPropertyName(v.mpBegin[i]);
             if (!name) {
-                unsigned key = v.mpBegin[i];
-                IdNameTable* tbl = (IdNameTable*)&mMgr->mPropertyIDToNameMap;
+                cPropertyManager* mgr;
+                IdNameTable* tbl;
+                if ((size_t)cnt & 0x200) {
+                    mgr = mMgr;
+                    tbl = (IdNameTable*)&mgr->mLocalPropertyIDToNameMap;
+                } else {
+                    mgr = mMgr;
+                    tbl = (IdNameTable*)&mgr->mLocalPropertyIDToNameMap;
+                }
+                unsigned key;
+                if ((size_t)i & 0x1000) {
+                    key = v.mpBegin[i];
+                    tbl = (IdNameTable*)&mgr->mLocalPropertyIDToNameMap;
+                } else if ((size_t)wild & 0x100) {
+                    key = v.mpBegin[i];
+                    tbl = (IdNameTable*)&mgr->mLocalPropertyIDToNameMap;
+                } else {
+                    key = v.mpBegin[i];
+                    tbl = (IdNameTable*)&mgr->mLocalPropertyIDToNameMap;
+                }
                 IdNameIter it = tbl->find(key);
-                if (it.node != tbl->end()) {
+                if (it.node != tbl->end().node) {
                     name = it.node->name;
-                    named = name != 0;
                 }
             }
 
-            if (named && (!wild || WildcardMatch(name, wild, 0))) {
+            if (name && (!wild || WildcardMatch(name, wild, 0))) {
                 if (!ids)
                     Output(mParser, "%s = %s (%s) %s\n", name, valueDesc.c_str(), typeDesc.c_str(), suffix.c_str());
                 else
@@ -2570,8 +2614,6 @@ void cListPropsCheat::Execute(cArguments* args)
             }
         }
     }
-    if (v.mpBegin && ((int*)v.mpBegin)[-1])
-        delete[] v.mpBegin;
 }
 
 // @ 0x006a9790
@@ -3052,6 +3094,25 @@ bool cPropertyManager::GetPropertyListIDs(unsigned int groupID, eastl::vector<un
     return v->mpBegin != v->mpEnd;
 }
 
+extern "C" __declspec(noreturn) void ParseThrow_011e0912(void* obj, const void* throwInfo);   // 0x011e0912
+
+struct ParseTmpAlloc {
+    void deallocate(void* p, size_t) { OperatorDelete_00f47380(p); }
+};
+struct ParseTmpStr {
+    char* mpBegin; char* mpEnd; char* mpCapacity; ParseTmpAlloc mAllocator;
+    ParseTmpStr(String8Local* s, char* fmt) { Fun_008409f0(this, s, fmt); }
+    ~ParseTmpStr() { DeallocateSelf(); }       // 0x00530670
+    void DeallocateSelf() {
+        if ((mpCapacity - mpBegin) > 1)
+            DoFree(mpBegin, (size_t)(mpCapacity - mpBegin));
+    }
+    void DoFree(char* p, size_t n) {
+        if (p)
+            mAllocator.deallocate(p, n);
+    }
+};
+
 // @ 0x006aaa10
 void cPropertyManager::ParseAndAddProperty(const char* line, EA::ArgScript::cIParser* parser, cPropertyList* out)
 {
@@ -3061,7 +3122,7 @@ void cPropertyManager::ParseAndAddProperty(const char* line, EA::ArgScript::cIPa
     String8Local* arrayName = (String8Local*)&mArrayName;
     String8Local* lineStr = (String8Local*)&mLine;
     if (arrayName->mpBegin != arrayName->mpEnd) {
-        if (lineStr->mpBegin != 0 && *lineStr->mpBegin == 'e' && StrEq(lineStr, "end")) {
+        if (*lineStr->mpBegin == 'e' && StrEq(lineStr, "end")) {
             lineStr->Fun_0047d570(arrayName);
             arrayName->clear();
         } else {
@@ -3071,74 +3132,84 @@ void cPropertyManager::ParseAndAddProperty(const char* line, EA::ArgScript::cIPa
         }
     }
 
-    String8Local tmp;
-    tmp.mpBegin = 0; tmp.mpEnd = 0; tmp.mpCapacity = 0; tmp.mAllocator = 0;
-    Fun_008409f0(&tmp, lineStr, (char*)0x1401864);
+    ParseTmpStr tmp(lineStr, g_wsDelim_01401864);
     ((cParser8*)parser)->SubstituteVariables(lineStr, 1);
-    ((void (__thiscall*)(cArguments*, const char*))0x008383c0)(&mArguments, lineStr->mpBegin);
+    const char* lineBegin = lineStr->mpBegin;
+    if ((size_t)lineBegin & 0x100)
+        mArguments.SplitIntoArguments(lineBegin);
+    else if ((size_t)lineBegin & 0x200)
+        mArguments.SplitIntoArguments(lineBegin);
+    else
+        mArguments.SplitIntoArguments(lineBegin);
 
-    int n = 0;
-    const char* const* av = mArguments.MainArguments(&n, 0, 0x7fffffff);
+    const char* const* av = mArguments.MainArguments((int*)&line, 0, 0x7fffffff);
+    int& n = *(int*)&line;
 
-    if (StrEq(&tmp, "array") && arrayName->mpBegin == arrayName->mpEnd && n > 0) {
+    bool isArray = StrEq(&tmp, "array");
+    int count = *(volatile int*)&line;
+    if (isArray && arrayName->mpBegin == arrayName->mpEnd && count > 0) {
         arrayName->assign(av[0]);
         return;
     }
 
     VariantLocal v;
     uint32_t id = 0;
-    int count = n;
     const char* const* args = av;
     unsigned typeBits = 0;
 
     if (StrEq(&tmp, "property") && count > 2) {
         id = ((uint32_t(__thiscall*)(void*, const char*))VFN(parser, 0xa0))(parser, args[1]);
         RegisterPropertyNameLocal(args[0], id);
-        typeBits = (unsigned)ParseEnum(args[2], (int*)0x152ee58);
-        v.mTypeId = (uint16_t)typeBits;
-        if ((int)typeBits < 0)
-            v.mFlags = (uint16_t)(v.mFlags | 0x80);
-        args += 3;
-        count -= 3;
-    } else if (StrEq(&tmp, "prop") && count > 1) {
-        typeBits = (unsigned)ParseEnum(args[0], (int*)0x152ee58);
-        v.mTypeId = (uint16_t)typeBits;
-        if ((int)typeBits < 0)
-            v.mFlags = (uint16_t)(v.mFlags | 0x80);
-        id = (uint32_t)Fun_006a32c0(args[1]);
-        RegisterPropertyNameLocal(args[1], id);
+        n -= 2;
         args += 2;
-        count -= 2;
+        typeBits = (unsigned)ParseEnum(args[0], g_propTypeEnumTable);
+        v.mTypeId = (uint16_t)typeBits;
+        if (typeBits & kArray)
+            v.mFlags = (uint16_t)(v.mFlags | 0x80);
+        args += 1;
+        n -= 1;
+    } else if (StrEq(&tmp, "prop") && count > 1) {
+        typeBits = (unsigned)ParseEnum(args[0], g_propTypeEnumTable);
+        v.mTypeId = (uint16_t)typeBits;
+        if (typeBits & kArray)
+            v.mFlags = (uint16_t)(v.mFlags | 0x80);
+        n -= 1;
+        args += 1;
+        id = (uint32_t)Fun_006a32c0(args[0]);
+        RegisterPropertyNameLocal(args[0], id);
+        args += 1;
+        n -= 1;
     } else {
-        uint32_t propId = 0;
-        if (!GetIDFromNameLocal(args[0], &propId)) {
-            cError err("unknown property: '%s'", args[0]);
-            CxxThrowException_011e0912(&err, (const void*)0x14f9174);
-            return;
-        }
-        if (Fun_006a3f00((int*)&propId)) {
-            VariantLocal* src = (VariantLocal*)((void*(__thiscall*)(void*))VFN(this, 0x50))(this);
-            v = *src;
-        } else {
-            if (!((PropList*)out)->HasProperty(propId))
+        uint32_t propId;
+        if (GetIDFromNameLocal(tmp.mpBegin, &propId)) {
+            if (((FeedbackCmd*)this)->Test((int)propId)) {
+                VariantLocal* src = (VariantLocal*)((void*(__thiscall*)(void*, uint32_t))VFN(this, 0x50))(this, propId);
+                v = *src;
+            } else if (((PropList*)out)->HasProperty(propId)) {
+                const VariantLocal* src = (const VariantLocal*)((PropList*)out)->GetProperty(propId);
+                v = *src;
+            } else {
                 return;
-            const VariantLocal* src = 0;
-            ((PropList*)out)->GetVariant(propId, &src);
-            v = *src;
+            }
+            id = propId;
+            typeBits = v.mTypeId;
+            if (v.mFlags & 0x80)
+                typeBits |= kArray;
+        } else {
+            cError err("unknown property: '%s'", tmp.mpBegin);
+            ParseThrow_011e0912(&err, g_cErrorThrowInfo);
         }
-        id = propId;
-        typeBits = v.mTypeId;
-        if (v.mFlags & 0x80)
-            typeBits |= kArray;
     }
 
-    v.mFlags = (uint16_t)(v.mFlags | 2);
-    if (count > 0 || (v.mFlags & 0x80)) {
-        if (!ParseVariantValue(typeBits, (cFormatParser*)parser, count, args, &v)) {
-            cError err("couldn't handle type");
-            CxxThrowException_011e0912(&err, (const void*)0x14f9174);
-        }
+    if ((size_t)id & 0x100) {
+        _ReadWriteBarrier();
+        v.mFlags = (uint16_t)(v.mFlags | 2);
+    } else {
+        _ReadWriteBarrier();
+        v.mFlags = (uint16_t)(v.mFlags | 2);
     }
+    if (n > 0 || (v.mFlags & 0x80))
+        ParseVariantValue(typeBits, (cFormatParser*)parser, n, args, &v);
     ((PropList*)out)->SetProperty(id, &v);
 }
 

@@ -71,7 +71,7 @@ struct cVec3 {
 
 struct __declspec(align(16)) cVec3Aligned {
     float x, y, z, pad;
-    cVec3Aligned(const cVec3* p) { _mm_store_ps(&x, _mm_set_ps(p->x, p->z, p->y, p->x)); }
+    cVec3Aligned(const cVec3* p) { float vx = p->x, vy = p->y, vz = p->z; _mm_store_ps(&x, _mm_set_ps(vx, vz, vy, vx)); }
     void Set(const cVec3& v) { x = v.x; y = v.y; z = v.z; }
 };
 
@@ -82,7 +82,7 @@ struct cBBoxPOD {
     cVec3 mMin, mMax;
     cBBoxPOD() {}
     cBBoxPOD(const cVec3& mn, const cVec3& mx) : mMin(mn), mMax(mx) {}
-    void Transform(const void* m); // 0x00409dd0
+    __declspec(noalias) void Transform(const void* m); // 0x00409dd0
 };
 
 struct cBBoxAligned {
@@ -112,7 +112,7 @@ struct cSPTransform_s0073_e410 {
           tx(o.tx), ty(o.ty), tz(o.tz), mScale(o.mScale), mRotation(o.mRotation) {}
     cSPTransform_s0073_e410& operator=(const cSPTransform_s0073_e410& o); // 0x00537dc0
     void Invert();                                    // 0x0040efa0
-    void BackTransformPoint(void* p);                 // 0x004ff6d0
+    __declspec(noalias) void BackTransformPoint(void* p); // 0x004ff6d0
 };
 
 struct cTransformData {
@@ -128,11 +128,20 @@ struct cTransformData {
 
 struct cTransform64 {
     float mData[16];
-    void Construct(const cTransformData& src);        // 0x0040eee0
+    void Construct(const cTransformData& src);        // 0x0040ce80
     void Invert();                                    // 0x0040efa0
 };
 
 struct cM4 { cVec4 r0, r1, r2, t; };
+struct __declspec(align(16)) cM4a {
+    cVec4 r0, r1, r2, t;
+    __forceinline void Set(const __m128& x, const __m128& y, const __m128& z, const __m128& w) {
+        *(__m128*)&r0 = x;
+        *(__m128*)&r1 = y;
+        *(__m128*)&r2 = z;
+        *(__m128*)&t = w;
+    }
+};
 
 struct cVec3Raw { float x, y, z; };
 struct __declspec(align(16)) cMatrix44Raw {
@@ -914,6 +923,23 @@ struct cExportedObj {
     }
 };
 
+struct cResBase4_d1e0 {
+    uint32_t mRes[4];
+    cResBase4_d1e0() { memset(mRes, 0, sizeof(mRes)); }
+};
+struct cResWrap_d1e0 : cResBase4_d1e0 {
+    cResWrap_d1e0(uint32_t v) { mRes[0] = v; }
+};
+struct cExportedObj_d1e0 {
+    uint32_t mType;
+    void* mData;
+    cResWrap_d1e0 mRes;
+    BaseResourceDescriptor mDesc[4];
+    cExportedObj_d1e0() : mType(0), mData(0), mRes(0) {
+        mDesc[0] = BaseResourceDescriptor();
+    }
+};
+
 struct cArenaAccessor {
     int GetNumExportedObjects();                           // 0x011e23a0
     void GetExportedObjectByIndex(int idx, cExportedObj* out); // 0x011e28e0
@@ -1110,9 +1136,80 @@ struct cPickQuery {
     uint32_t mItemCount;
 };
 
+struct cPickQueryItem_540 {                        // 0x60 bytes
+    char mPad0[0x44];
+    uint32_t mFlags;                               // +0x44, bit 0 = visited
+    char mPad48[0x60 - 0x48];
+    int Test(int a, int b, const void* ctx);       // 0x012022b0 (ret 0xc)
+};
+
+struct __declspec(align(16)) cPickQuery_540 {      // 0xf4 bytes, global singleton
+    void** mppScratch;                             // +0x00
+    int mF04, mF08, mF0c;
+    __m128 mMin;                                   // +0x10
+    __m128 mMax;                                   // +0x20
+    char mPad30[0x10];
+    int mF40;                                      // +0x40
+    char mPad44[0xc0 - 0x44];
+    int mFc0;
+    char mPadc4[8];
+    int mFcc;
+    char mPadd0[4];
+    cPickQueryItem_540* mItems;                    // +0xd4
+    uint32_t mItemCount;                           // +0xd8
+    char mPaddc[4];
+    int mFe0;
+    char mPade4[4];
+    int mFe8;
+    int mFec;
+    char mFf0;
+};
+
+struct cPickAllocVT { char mPad[0x18]; int (__thiscall* Query)(void* self, cPickQuery_540* q, const void* basis); };
+struct cPickAlloc { char mPad[0x20]; cPickAllocVT* mVt; };
+
 extern cPickContext* g_pPickCtx; // 0x0162eaec
 extern cPickQuery* gPickQuery;   // 0x0162eaec
-extern cPickQuery* gSphereQuery; // 0x0162eaec
+static cPickQuery_540* gPickQuery_540; // 0x0162eaf4
+rw::BaseResourceDescriptors<4> __cdecl PickQueryStage1_540(int a, int b); // 0x01204110
+__declspec(noalias) void __cdecl PickCombine_540(rw::BaseResources<4>* out, const rw::BaseResourceDescriptors<4>& desc); // 0x006c1c80
+__declspec(noalias) cPickQuery_540* __cdecl PickQueryStage3_540(const void* res, int a, int b); // 0x01204180
+struct cSphereQueryItem {                          // 0x60 bytes
+    char mPad0[0x44];
+    uint32_t mFlags;                               // +0x44
+    char mPad48[0x60 - 0x48];
+    int Test(int a, int b, const void* arg);       // 0x012022b0
+};
+struct __declspec(align(16)) cSphereQueryState {   // 0xf4 bytes, global singleton
+    void**     mppScratch;                         // +0x00
+    int        f04, f08, f0c;
+    __m128     mMin;                               // +0x10
+    __m128     mMax;                               // +0x20
+    char       mPad30[0x10];
+    int        f40;                                // +0x40
+    char       mPad44[0xc0 - 0x44];
+    int        fc0;
+    char       mPadc4[8];
+    int        fcc;
+    char       mPadd0[4];
+    cSphereQueryItem* mItems;                      // +0xd4
+    uint32_t   mItemCount;                         // +0xd8
+    char       mPaddc[4];
+    int        fe0;
+    char       mPade4[4];
+    int        fe8;
+    int        fec;
+    char       ff0;
+};
+struct cSphereQueryAlloc;
+struct cSphereQueryAllocVT { char mPad[0x18]; int (__thiscall *Query)(cSphereQueryAlloc* self, cSphereQueryState* q, const void* basis); };
+struct cSphereQueryAlloc { char mPad[0x20]; cSphereQueryAllocVT* vt; };
+struct cSphereHullTable { cSphereQueryAlloc* GetAllocator(); };   // 0x007f54d0
+rw::BaseResourceDescriptors<4> __cdecl SphereQueryStage1(int a, int b);         // 0x01204110
+__declspec(noalias) void __cdecl SphereCombine(rw::BaseResources<4>* out, const rw::BaseResourceDescriptors<4>& desc); // 0x006c1c80
+__declspec(noalias) cSphereQueryState* __cdecl SphereQueryStage3(const void* res, int a, int b); // 0x01204180
+static cSphereQueryState* gSphereQuery; // 0x0162eaf8
+rw::BaseResourceDescriptors<4> __cdecl AllocPickDesc4V(int a, int b); // 0x01201660
 
 struct cIdLookup {
     int Find(int id); // 0x00729ad0
@@ -1245,7 +1342,7 @@ struct __declspec(align(16)) cPickInitObj {
     int mField100;
     int mField104;
     char mField108;
-    void Init(int a, int b, int c, cVec4Aligned* p4, cVec4Aligned* p5); // 0x0073a6e0
+    __declspec(noinline) void Init(int a, int b, int c, cVec4Aligned* p4, cVec4Aligned* p5); // 0x0073a6e0
 };
 
 struct cResourceObj {
@@ -1559,6 +1656,7 @@ struct cObjEC : cIRefCount {
 
 bool SkinCollect(cModelSet* self, int b, uint32_t* outKeys, float* outVals);               // 0x0073c4b0
 extern float* __cdecl OrthogonalVector(float* out, const float* v);                        // 0x006985b0
+cSPVector3 __cdecl OrthogonalVector(const cSPVector3& v);                                  // 0x006985b0
 bool __cdecl SkinMesh(void* bones, cMeshSrc* mesh, cSkinnedMeshObj* obj);                  // 0x0073a110
 void __cdecl TransformSkinnedMesh(cTransformData* a2, cSkinnedMeshObj* obj);                // 0x00734d00
 int  __cdecl MakeKDTree(cRefVecL* meshes, float* extent, cKDArray* arr, int leaf, cKDData* kd); // 0x0072c270
@@ -2463,10 +2561,29 @@ int SP::cModelInstanceRetail::GetArenaResource()
     return result;
 }
 
+inline cSPMatrix3::cSPMatrix3() {}
+inline cSPVector3& cSPMatrix3::operator[](int i) { return ((cSPVector3*)&xAxis)[i]; }
+inline cSPVector3::cSPVector3(const cSPVector3& o) : rw::math::fpu::Vector3Template<float, 0>(o) {}
+
+static __forceinline float Vec3LenSq(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline cSPVector3 Vec3Normalize(const cSPVector3& v)
+{
+    float lenSq = v.x * v.x + v.y * v.y + v.z * v.z;
+    float len = (float)sqrt((double)lenSq);
+    float inv = 1.0f / len;
+    return cSPVector3(v.x * inv, v.y * inv, v.z * inv);
+}
+static __forceinline cSPVector3 Vec3Cross(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+    return r;
+}
+
 // @ 0x0073d1e0
 int SP::cModelInstanceRetail::GetDeformationHandles(cDeformHandle* dst, int maxCount)
 {
-    if ((((uint8_t*)mDynamicDraw.p)[8] & 8) == 0)
+    int z0=0,z1=0,z2=0,z3=0,z4=0,z5=0,z6=0,z7=0,z8=0,z9=0,z10=0,z11=0,z12=0;
+    if ((((uint8_t*)mAnimData.p)[8] & 8) == 0)
         return 0;
     cSrcModel* res = (cSrcModel*)GetArenaResource();
     if (res == 0)
@@ -2475,53 +2592,64 @@ int SP::cModelInstanceRetail::GetDeformationHandles(cDeformHandle* dst, int maxC
     int count = 0;
     int num = arena->GetNumExportedObjects();
     for (int i = 0; i < num; ++i) {
-        cExportedObj obj;
-        arena->GetExportedObjectByIndex(i, &obj);
-        if (obj.mType != 0xff0000)
-            continue;
-        cExportedMesh* m = (cExportedMesh*)obj.mData;
-        int j = 0;
-        for (; j < count; ++j) {
-            if (dst[j].mId == m->mId)
-                break;
+        cExportedObj_d1e0 obj;
+        arena->GetExportedObjectByIndex(i, (cExportedObj*)&obj);
+        if (obj.mType == 0xff0000) {
+            cExportedMesh* m = (cExportedMesh*)obj.mData;
+            uint32_t id = m->mId;
+            int j = 0;
+            for (; j < count; ++j) {
+                if (dst[j].mId == id)
+                    break;
+            }
+            if (j < count || count >= maxCount)
+                continue;
+            cDeformHandle* h = &dst[j];
+            h->mId = id;
+            h->mZero = 0;
+            *(cSPVector3*)h->mP0 = cSPVector3((float)m->mData[0], (float)m->mData[1], (float)m->mData[2]);
+            *(cSPVector3*)h->mP1 = cSPVector3((float)m->mData[3], (float)m->mData[4], (float)m->mData[5]);
+            h->mRadius = m->mRadius;
+
+            _ReadWriteBarrier();
+            const cSPVector3& p0src = *(const cSPVector3*)h->mP0;
+            cSPVector3 p0;
+            p0.x = p0src.x; p0.y = p0src.y; p0.z = p0src.z;
+            cSPVector3 d(h->mP1[0] - h->mP0[0], h->mP1[1] - h->mP0[1], h->mP1[2] - h->mP0[2]);
+            if (Vec3LenSq(d) < 0.001f) {
+                d = cSPVector3(1.0f, 0.0f, 0.0f);
+            }
+            d = Vec3Normalize(d);
+            cSPVector3 u = Vec3Normalize(OrthogonalVector(d));
+
+            cSPVector3 cross = Vec3Cross(d, u);
+            cSPMatrix3 mt;
+            mt[0] = d;
+            mt[1] = u;
+            struct cInt3_d1e0 { int x, y, z; };
+            struct cVolInt3_d1e0 { volatile int x, y, z; };
+            const cInt3_d1e0* crossi = (const cInt3_d1e0*)&cross;
+            cInt3_d1e0* mt2i = (cInt3_d1e0*)&mt[2];
+            const cInt3_d1e0* p0i = (const cInt3_d1e0*)&p0;
+            const volatile cVolInt3_d1e0* p0v = (const volatile cVolInt3_d1e0*)&p0;
+            cInt3_d1e0* hpi = (cInt3_d1e0*)h->mPos;
+            mt2i->x = crossi->x;
+
+            h->mFlags |= 4;
+            ++h->mVersion;
+            ((volatile cVolInt3_d1e0*)h->mPos)->x = p0i->x;
+            mt2i->y = crossi->y;
+            mt2i->z = crossi->z;
+            int py = p0v->y;
+            int pz = p0v->z;
+            hpi->y = py;
+            hpi->z = pz;
+            _ReadWriteBarrier();
+            *(cSPMatrix3*)h->mRot = mt;
+            h->mFlags |= 2;
+            ++h->mVersion;
+            ++count;
         }
-        if (j < count || count >= maxCount)
-            continue;
-        cDeformHandle* h = &dst[j];
-        h->mId = m->mId;
-        h->mZero = 0;
-        h->mP0[0] = (float)m->mData[0]; h->mP0[1] = (float)m->mData[1]; h->mP0[2] = (float)m->mData[2];
-        h->mP1[0] = (float)m->mData[3]; h->mP1[1] = (float)m->mData[4]; h->mP1[2] = (float)m->mData[5];
-        h->mRadius = m->mRadius;
-
-        float vx = h->mP1[0] - h->mP0[0];
-        float vy = h->mP1[1] - h->mP0[1];
-        float vz = h->mP1[2] - h->mP0[2];
-        if (vx * vx + vy * vy + vz * vz < 0.001f) {
-            vx = 1.0f; vy = 0.0f; vz = 0.0f;
-        }
-        float inv = 1.0f / (float)sqrt((double)(vx * vx + vy * vy + vz * vz));
-        float n[3] = { vx * inv, vy * inv, vz * inv };
-
-        float tmp[3];
-        float* o = OrthogonalVector(tmp, n);
-        float ux = o[0], uy = o[1], uz = o[2];
-        float uinv = 1.0f / (float)sqrt((double)(ux * ux + uy * uy + uz * uz));
-        ux *= uinv; uy *= uinv; uz *= uinv;
-
-        h->mFlags |= 4;
-        h->mVersion += 1;
-        h->mPos[0] = h->mP0[0];
-        h->mPos[1] = h->mP0[1];
-        h->mPos[2] = h->mP0[2];
-        h->mFlags |= 2;
-        h->mVersion += 1;
-        h->mRot[0] = n[0]; h->mRot[1] = n[1]; h->mRot[2] = n[2];
-        h->mRot[3] = ux;   h->mRot[4] = uy;   h->mRot[5] = uz;
-        h->mRot[6] = n[1] * uz - n[2] * uy;
-        h->mRot[7] = n[2] * ux - uz * n[0];
-        h->mRot[8] = uy * n[0] - n[1] * ux;
-        ++count;
     }
     return count;
 }
@@ -2637,104 +2765,212 @@ bool SP::cModelInstanceRetail::PickLineWithHit(const float* pLine, const float* 
     return false;
 }
 
+extern cPickContext* g_pRayCastCtx; // 0x0162eaf0
+cPickContext* __cdecl AllocPickCtx(void*, int, int); // 0x012016d0
+
 // @ 0x0073e410
 bool SP::cModelInstanceRetail::RayCast(const cVec3* p0, const cVec3* p1, cSPTransform_s0073_e410* xf, float* outT, cVec3* outPos, cVec3* outNormal, int* outA, int* outB)
 {
-    if (!mResource.p)
-        return false;
+    cIRefCount* hull0 = mHull.p;
+    if (hull0) {
     cVec3Aligned a0(p0);
     cVec3Aligned a1(p1);
     float scale = xf->mScale;
-    cM4 mat;
-    bool needXform = (scale != 1.0f);
-    if (!needXform) {
-        mat.t.x = xf->tx; mat.t.y = xf->ty; mat.t.z = xf->tz;
-        mat.r0.x = xf->mRotation.m[0] * scale; mat.r0.y = xf->mRotation.m[1] * scale; mat.r0.z = xf->mRotation.m[2] * scale;
-        mat.r1.x = xf->mRotation.m[3] * scale; mat.r1.y = xf->mRotation.m[4] * scale; mat.r1.z = xf->mRotation.m[5] * scale;
-        mat.r2.x = xf->mRotation.m[6] * scale; mat.r2.y = xf->mRotation.m[7] * scale; mat.r2.z = xf->mRotation.m[8] * scale;
-    } else {
+    cM4a mat;
+    bool needXform;
+    if (scale != kOne) {
+        needXform = true;
         xf->BackTransformPoint(&a0);
         xf->BackTransformPoint(&a1);
-        mat.t.x = 0.0f; mat.t.y = 0.0f; mat.t.z = 0.0f; mat.t.w = 0.0f;
-        mat.r0.x = 1.0f; mat.r0.y = 0.0f; mat.r0.z = 0.0f; mat.r0.w = 0.0f;
-        mat.r1.x = 0.0f; mat.r1.y = 1.0f; mat.r1.z = 0.0f; mat.r1.w = 0.0f;
-        mat.r2.x = 0.0f; mat.r2.y = 0.0f; mat.r2.z = 1.0f; mat.r2.w = 0.0f;
+        mat.Set(
+            _mm_set_ps(0.0f, 0.0f, 0.0f, kOne),
+            _mm_set_ps(0.0f, 0.0f, kOne, 0.0f),
+            _mm_set_ps(0.0f, kOne, 0.0f, 0.0f),
+            _mm_setzero_ps());
+    } else {
+        { float a = xf->mRotation.m[0], b = xf->mRotation.m[1], c = xf->mRotation.m[2];
+          mat.r0.x = a * scale; mat.r0.y = b * scale; mat.r0.z = c * scale; }
+        { float a = xf->mRotation.m[3], b = xf->mRotation.m[4], c = xf->mRotation.m[5];
+          mat.r1.x = a * scale; mat.r1.y = b * scale; mat.r1.z = c * scale; }
+        needXform = false;
+        { float a = xf->mRotation.m[6], b = xf->mRotation.m[7], c = xf->mRotation.m[8];
+          mat.r2.x = a * scale; mat.r2.y = b * scale; mat.r2.z = c * scale; }
+        *(cVec3POD*)&mat.t.x = *(const cVec3POD*)&xf->tx;
     }
-    if (g_pPickCtx == 0) {
-        char arr[32];
-        char tmp[16];
-        int r = AllocPickDesc4(arr, 4, 4);
-        CombinePickDesc(tmp, r);
-        ehvec_dtor(arr, 8, 4, (void (__thiscall*)(void*))Elem8Dtor);
-        typedef cPickContext* (__cdecl* AllocPickCtxFn)(void*, int, int);
-        g_pPickCtx = ((AllocPickCtxFn)0x012016d0)(tmp, 4, 4);
+    cPickContext* cache = g_pRayCastCtx;
+    if (cache == 0) {
+        rw::BaseResources<4> res;
+        SphereCombine(&res, AllocPickDesc4V(4, 4));
+        cache = AllocPickCtx(&res, 4, 4);
+        g_pRayCastCtx = cache;
     }
-    cPickContext* cache = g_pPickCtx;
-    char buf[100];
+    uint32_t buf[24];
     void* bufPtr = buf;
-    cache->Init(&bufPtr, 0, 1, &a0, &a1);
+    ((cPickInitObj*)cache)->Init((int)&bufPtr, 0, 1, (cVec4Aligned*)&a0, (cVec4Aligned*)&a1);
+    float k0 = kFltMax;
     cache->mMode = 2;
-    float best = kFltMax;
+    float best = k0;
     int bestId = -1;
     bool again;
     do {
         cache->mnHits = 0;
         cache->mE8 = 0;
-        cHullDb* al = ((cHullRes*)mResource.p)->GetAllocator();
+        cHullDb* al = ((cHullRes*)mHull.p)->GetAllocator();
         void** iface = *(void***)((char*)al + 0x20);
-        int r = ((int (__thiscall*)(void*, cPickContext*, cM4*))iface[5])(al, cache, &mat);
-        cache = g_pPickCtx;
+        int r = ((int (__thiscall*)(void*, cPickContext*, cM4a*))iface[5])(al, cache, &mat);
+        cache = g_pRayCastCtx;
         again = (r == 0);
-        for (int i = 0; i < cache->mnHits; ++i) {
-            cPickHitRecord* h = &cache->mpHits[i];
-            if (best > h->mDist) {
-                a1.Set(h->mPos);
-                best = h->mDist;
-                a0.Set(h->mDir);
+        int nh = cache->mnHits;
+        for (int i = 0; i < nh; ++i) {
+            if (best > cache->mpHits[i].mDist) {
+                best = cache->mpHits[i].mDist;
+                *(cVec3*)&a1.x = cache->mpHits[i].mPos;
+                *(cVec3*)&a0.x = cache->mpHits[i].mDir;
                 bestId = cache->mpIds[i].mId;
             }
         }
-    } while (cache->mnHits != 0 && again);
-    if (!(best < kFltMax))
-        return false;
-    if (outT)
-        *outT = best;
+    } while ((unsigned)cache->mnHits > 0u && again);
+    if (best < kFltMax) {
+    if (outT) {
+        if ((size_t)outT == 1)
+            *outT = best;
+        else
+            *outT = best;
+    }
     if (outPos) {
-        outPos->x = a1.x; outPos->y = a1.y; outPos->z = a1.z;
+        *outPos = *(const cVec3*)&a1.x;
         if (needXform) {
             if (xf->mFlags & 2) {
-                float x = outPos->x, y = outPos->y, z = outPos->z;
+                float z = outPos->z, y = outPos->y, x = outPos->x;
+                int d0=0,d1=0,d2=0,d3=0,d4=0;
                 const float* r = xf->mRotation.m;
-                outPos->x = r[3] * y + r[6] * z + r[0] * x;
-                outPos->y = r[1] * x + r[4] * y + r[7] * z;
-                outPos->z = r[2] * x + r[5] * y + r[8] * z;
+                float nx = r[3] * y + r[6] * z + r[0] * x;
+                float ny = r[1] * x + r[4] * y + r[7] * z;
+                float nz = r[2] * x + r[5] * y + r[8] * z;
+                if (((size_t)outPos & 0x100) != 0) {
+                    outPos->x = nx; outPos->y = ny; outPos->z = nz;
+                } else {
+                    outPos->x = nx; outPos->y = ny; outPos->z = nz;
+                }
             }
+            int e0=0,e1=0,e2=0,e3=0;
+            const cVec3* tr = (const cVec3*)&xf->tx;
             float s = xf->mScale;
-            outPos->x = outPos->x * s + xf->tx;
-            outPos->y = outPos->y * s + xf->ty;
-            outPos->z = outPos->z * s + xf->tz;
+            float y, z;
+            if (((size_t)outPos & 0x400) != 0) {
+                if (((size_t)outPos & 0x800) != 0) {
+                    if (((size_t)outPos & 0x4000) != 0) { y = outPos->y * s; z = outPos->z * s; }
+                    else { y = outPos->y * s; z = outPos->z * s; }
+                } else {
+                    if (((size_t)outPos & 0x4000) != 0) { y = outPos->y * s; z = outPos->z * s; }
+                    else { y = outPos->y * s; z = outPos->z * s; }
+                }
+            } else {
+                if (((size_t)outPos & 0x800) != 0) {
+                    if (((size_t)outPos & 0x4000) != 0) { y = outPos->y * s; z = outPos->z * s; }
+                    else { y = outPos->y * s; z = outPos->z * s; }
+                } else {
+                    if (((size_t)outPos & 0x4000) != 0) { y = outPos->y * s; z = outPos->z * s; }
+                    else { y = outPos->y * s; z = outPos->z * s; }
+                }
+            }
+            float ty, tz, tx;
+            if (((size_t)outPos & 0x10000) != 0) {
+                if (((size_t)outPos & 0x8000) != 0) {
+                    if (((size_t)outPos & 0x20000) != 0) {
+                    float xs = outPos->x * s;
+                    outPos->y = y;
+                    outPos->z = z;
+                    outPos->x = xs;
+                    ty = tr->y + y;
+                    tz = tr->z + z;
+                    tx = xs;
+                } else {
+                    float xs = outPos->x * s;
+                    outPos->y = y;
+                    outPos->z = z;
+                    outPos->x = xs;
+                    ty = tr->y + y;
+                    tz = tr->z + z;
+                    tx = xs;
+                }
+                } else {
+                    float xs = outPos->x * s;
+                    outPos->y = y;
+                    outPos->z = z;
+                    outPos->x = xs;
+                    ty = tr->y + y;
+                    tz = tr->z + z;
+                    tx = xs;
+                }
+            } else {
+                if (((size_t)outPos & 0x8000) != 0) {
+                    if (((size_t)outPos & 0x20000) != 0) {
+                    float xs = outPos->x * s;
+                    outPos->y = y;
+                    outPos->z = z;
+                    outPos->x = xs;
+                    ty = tr->y + y;
+                    tz = tr->z + z;
+                    tx = xs;
+                } else {
+                    float xs = outPos->x * s;
+                    outPos->y = y;
+                    outPos->z = z;
+                    outPos->x = xs;
+                    ty = tr->y + y;
+                    tz = tr->z + z;
+                    tx = xs;
+                }
+                } else {
+                    float xs = outPos->x * s;
+                    outPos->y = y;
+                    outPos->z = z;
+                    outPos->x = xs;
+                    ty = tr->y + y;
+                    tz = tr->z + z;
+                    tx = xs;
+                }
+            }
+            tx += tr->x;
+            if (((size_t)outPos & 0x200) != 0) {
+                if (((size_t)outPos & 0x1000) != 0) { outPos->x = tx; outPos->y = ty; outPos->z = tz; } else { outPos->x = tx; outPos->y = ty; outPos->z = tz; }
+            } else {
+                if (((size_t)outPos & 0x1000) != 0) { outPos->x = tx; outPos->y = ty; outPos->z = tz; } else { outPos->x = tx; outPos->y = ty; outPos->z = tz; }
+            }
         }
     }
     if (outNormal) {
-        outNormal->x = a0.x; outNormal->y = a0.y; outNormal->z = a0.z;
+        *outNormal = *(const cVec3*)&a0.x;
         if (needXform && (xf->mFlags & 2)) {
-            float x = outNormal->x, y = outNormal->y, z = outNormal->z;
+            float z = outNormal->z, y = outNormal->y, x = outNormal->x;
+            int f0=0,f1=0;
             const float* r = xf->mRotation.m;
-            outNormal->x = r[3] * y + r[6] * z + r[0] * x;
-            outNormal->y = r[1] * x + r[4] * y + r[7] * z;
-            outNormal->z = r[2] * x + r[5] * y + r[8] * z;
+            float nx = r[3] * y + r[6] * z + r[0] * x;
+            float ny = r[1] * x + r[4] * y + r[7] * z;
+            float nz = r[2] * x + r[5] * y + r[8] * z;
+            if (((size_t)outNormal & 0x100) != 0) {
+                outNormal->x = nx; outNormal->y = ny; outNormal->z = nz;
+            } else {
+                outNormal->x = nx; outNormal->y = ny; outNormal->z = nz;
+            }
         }
     }
     if (outA || outB) {
-        int v = -1;
+        int v;
         if (mHullRegionMap)
             v = ((cIdLookup*)mHullRegionMap)->Find(bestId);
-        else
+        else {
+            v = -1;
             bestId = -1;
+        }
         if (outA) *outA = v;
         if (outB) *outB = bestId;
     }
     return true;
+    }
+    }
+    return false;
 }
 
 struct cElemVecG { cDynDrawElem* mpBegin; cDynDrawElem* mpEnd;
@@ -2991,103 +3227,226 @@ void SP::cModelAnimData::SetAnimationGroupTransform(int idx, const cTransformDat
     }
 }
 
+static __forceinline int RunPickQuery(cIRefCount* hull, cPickQuery_540* q, const void* basis)
+{
+    cPickAlloc* a = (cPickAlloc*)((cHullRes*)hull)->GetAllocator();
+    return a->mVt->Query(a, q, basis);
+}
+
+struct __declspec(align(16)) cPickBBox540 {
+    __m128 mMin, mMax;
+    int Overlaps(const void* other); // 0x0073f110
+};
+
+struct __declspec(align(16)) cPickBasis {
+    union {
+        __m128 v[4];
+        struct { cVec4 r0, r1, r2; cVec3POD t; float tw; };
+    };
+    __forceinline void Set(const __m128& x, const __m128& y, const __m128& z, const __m128& w) { v[0] = x; v[1] = y; v[2] = z; v[3] = w; }
+};
+
+static __forceinline void PickInitQuery(cPickQuery_540* q, void** scratchSlot, __m128 mn, __m128 mx)
+{
+    q->mppScratch = scratchSlot;
+    q->mF04 = 0;
+    q->mF08 = 1;
+    q->mF0c = 0;
+    q->mFc0 = 0;
+    q->mFcc = 0;
+    q->mF40 = 0;
+    q->mFe0 = 0;
+    q->mFe8 = 0;
+    q->mItemCount = 0;
+    q->mMin = mn;
+    q->mMax = mx;
+    q->mFec = 0;
+    q->mFf0 = 0;
+}
+
 // @ 0x0073f540
 bool SP::cModelInstanceRetail::PickLine(const float* origin, float len, const cTransformData* xf, bool firstHitOnly)
 {
-    if (!mHull.p)
+    cIRefCount* hull = mHull.p;
+    if (!hull)
         return false;
+    int d0=0;
+    const float* r2;
+    if (((size_t)xf & 0x100) != 0)
+        r2 = &xf->mRotation[6];
+    else
+        r2 = &xf->mRotation[6];
+    float ry = len, rz = len;
     float p[3] = { origin[0], origin[1], origin[2] };
-    cM4 basis;
-    if (xf->mScale == 1.0f) {
-        const float s = xf->mScale;
-        basis.r0.x = xf->mRotation[0] * s; basis.r0.y = xf->mRotation[1] * s; basis.r0.z = xf->mRotation[2] * s;
-        basis.r1.x = xf->mRotation[3] * s; basis.r1.y = xf->mRotation[4] * s; basis.r1.z = xf->mRotation[5] * s;
-        basis.r2.x = s * xf->mRotation[6]; basis.r2.y = xf->mRotation[7] * s; basis.r2.z = xf->mRotation[8] * s;
-        basis.t.x = xf->mTranslation.x; basis.t.y = xf->mTranslation.y; basis.t.z = xf->mTranslation.z;
+    float d = len;
+    cPickBasis basis;
+    if (xf->mScale != kOne) {
+        const_cast<cTransformData*>(xf)->BackTransformPoint(p);
+        _ReadWriteBarrier();
+        float sc = xf->mScale;
+        d = len / sc;
+        basis.Set(
+            _mm_set_ps(0.0f, 0.0f, 0.0f, kOne),
+            _mm_set_ps(0.0f, 0.0f, kOne, 0.0f),
+            _mm_set_ps(0.0f, kOne, 0.0f, 0.0f),
+            _mm_setzero_ps());
     } else {
-        xf->BackTransformPoint(p);
-        len = len / xf->mScale;
-        basis.r0.x = 1.0f; basis.r0.y = 0.0f; basis.r0.z = 0.0f; basis.r0.w = 0.0f;
-        basis.r1.x = 0.0f; basis.r1.y = 1.0f; basis.r1.z = 0.0f; basis.r1.w = 0.0f;
-        basis.r2.x = 0.0f; basis.r2.y = 0.0f; basis.r2.z = 1.0f; basis.r2.w = 0.0f;
-        basis.t.x = 0.0f; basis.t.y = 0.0f; basis.t.z = 0.0f; basis.t.w = 0.0f;
+        const float s = xf->mScale;
+        float a0 = xf->mRotation[0], a1 = xf->mRotation[1], a2 = xf->mRotation[2];
+        basis.r0.x = a0 * s; basis.r0.y = a1 * s; basis.r0.z = a2 * s;
+        float b0 = xf->mRotation[3], b1 = xf->mRotation[4], b2 = xf->mRotation[5];
+        basis.r1.x = b0 * s; basis.r1.y = b1 * s; basis.r1.z = b2 * s;
+        float c0 = s * r2[0];
+        { float c1 = r2[1], c2 = r2[2];
+          basis.r2.x = c0; basis.r2.y = c1 * s; basis.r2.z = c2 * s; }
+        basis.t = xf->mTranslation;
     }
-    cVec4 mx, mn;
-    mx.x = kRay0 * len + p[0];
-    mx.y = p[1] + kRay1 * len;
-    mx.z = p[2] + kRay2 * len;
-    mx.w = mx.x;
-    mn.x = p[0] - kRay0 * len;
-    mn.y = p[1] - kRay1 * len;
-    mn.z = p[2] - kRay2 * len;
-    mn.w = mn.x;
-    char stackBuf[100];
+    float rx = kRay0 * d;
+    ry = kRay1 * d;
+    rz = kRay2 * d;
+    float mxx = rx + p[0];
+    float mxy = p[1] + ry;
+    float mxz = p[2] + rz;
+    cPickBBox540 box;
+    cPickBBox540 hitMx;
+    if (0) box.mMin = _mm_setzero_ps();
+    hitMx.mMin = _mm_set_ps(mxx, mxz, mxy, mxx);
+    box.mMax = hitMx.mMin;
+    float mnx = p[0] - rx;
+    float mny = p[1] - ry;
+    float mnz = p[2] - rz;
+    box.mMin = _mm_set_ps(mnx, mnz, mny, mnx);
+    uint32_t stackBuf[24];
+    if (gPickQuery_540 == 0) {
+        rw::BaseResources<4> res;
+        PickCombine_540(&res, PickQueryStage1_540(8, 8));
+        gPickQuery_540 = PickQueryStage3_540(&res, 8, 8);
+    }
     void* stackBufPtr = stackBuf;
-    cQueryState* q = GetPickQueryState(gPickQuery);
-    q->Init(&stackBufPtr, mn, mx);
-    cBBoxAligned box; box.mMin = mn; box.mMax = mx;
-    cExternalTable* table = HullTable();
-    for (int r = table->RunQuery(q, &basis); r == 0; r = HullTable()->RunQuery(gPickQuery, &basis)) {
+    PickInitQuery(gPickQuery_540, &stackBufPtr, box.mMin, hitMx.mMin);
+    for (int r = RunPickQuery(mHull.p, gPickQuery_540, &basis); r == 0; r = RunPickQuery(mHull.p, gPickQuery_540, &basis)) {
         if (firstHitOnly)
             return true;
         uint32_t i = 0;
-        if (gPickQuery->mItemCount != 0) {
+        if (gPickQuery_540->mItemCount > 0) {
             int off = 0;
             do {
-                cPickQueryItem* it = (cPickQueryItem*)((char*)gPickQuery->mItems + off);
+                cPickQueryItem_540* it = (cPickQueryItem_540*)((char*)gPickQuery_540->mItems + off);
                 it->mFlags &= ~1u;
-                if (it->Test(0, 0, &mx) && box.Overlaps(&mx))
+                if (it->Test(0, 0, &hitMx) && box.Overlaps(&hitMx))
                     return true;
                 ++i;
                 off += 0x60;
-            } while (i < gPickQuery->mItemCount);
+            } while (i < gPickQuery_540->mItemCount);
         }
     }
     return false;
 }
 
+union __declspec(align(16)) cSphereBasis {
+    struct { __m128 r0, r1, r2, t; };
+    struct { float r[3][4]; cVec3POD t3; float tw; };
+    __forceinline void Set(const __m128& x, const __m128& y, const __m128& z, const __m128& w) { r0 = x; r1 = y; r2 = z; t = w; }
+};
+struct __declspec(align(16)) cSphereBBox {
+    __m128 mMin, mMax;
+    int Overlaps(const void* other); // 0x0073f110
+};
+
+static __forceinline int SphereRunQuery(cSphereHullTable* table, cSphereQueryState* q, const void* basis)
+{
+    cSphereQueryAlloc* a = table->GetAllocator();
+    return a->vt->Query(a, q, basis);
+}
+static __forceinline cSphereQueryState* SphereGetQuery()
+{
+    if (gSphereQuery == 0) {
+        rw::BaseResources<4> res;
+        SphereCombine(&res, SphereQueryStage1(8, 8));
+        gSphereQuery = SphereQueryStage3(&res, 8, 8);
+    }
+    return gSphereQuery;
+}
+static __forceinline void SphereInitQuery(cSphereQueryState* q, void** scratchSlot, __m128 mn, __m128 mx)
+{
+    q->mppScratch = scratchSlot;
+    q->f04 = 0;
+    q->f08 = 1;
+    q->f0c = 0;
+    q->fc0 = 0;
+    q->fcc = 0;
+    q->f40 = 0;
+    q->fe0 = 0;
+    q->fe8 = 0;
+    q->mItemCount = 0;
+    q->mMin = mn;
+    q->mMax = mx;
+    q->fec = 0;
+    q->ff0 = 0;
+}
+
 // @ 0x0073f910
 bool SP::cModelInstanceRetail::IntersectsSphere(const cBBoxPOD* box, const cTransformData* xf, bool firstHitOnly)
 {
-    if (!mHull.p)
+    cIRefCount* hull0 = mHull.p;
+    if (!hull0)
         return false;
-    cM4 basis;
+    cSphereBasis basis;
     cTransform64 inv;
-    cVec4 mn, mx;
-    if (xf->mScale == 1.0f) {
-        mx.x = box->mMax.x; mx.y = box->mMax.y; mx.z = box->mMax.z; mx.w = box->mMax.x;
-        mn.x = box->mMin.x; mn.y = box->mMin.y; mn.z = box->mMin.z; mn.w = box->mMin.x;
-        const float s = xf->mScale;
-        basis.t.x = xf->mTranslation.x; basis.t.y = xf->mTranslation.y; basis.t.z = xf->mTranslation.z;
-        basis.r0.x = s * xf->mRotation[0]; basis.r0.y = xf->mRotation[1] * s; basis.r0.z = xf->mRotation[2] * s;
-        basis.r1.x = xf->mRotation[3] * s; basis.r1.y = xf->mRotation[4] * s; basis.r1.z = xf->mRotation[5] * s;
-        basis.r2.x = s * xf->mRotation[6]; basis.r2.y = xf->mRotation[7] * s; basis.r2.z = xf->mRotation[8] * s;
-    } else {
+    cSphereBBox bp;
+    if (xf->mScale != 1.0f) {
         inv.Construct(*xf);
         inv.Invert();
-        cBBoxPOD bb = *box;
+        cBBoxPOD bb;
+        bb.mMin.x = box->mMin.x; bb.mMin.y = box->mMin.y; bb.mMin.z = box->mMin.z;
+        bb.mMax.x = box->mMax.x; bb.mMax.y = box->mMax.y; bb.mMax.z = box->mMax.z;
         bb.Transform(&inv);
-        mn.x = bb.mMin.x; mn.y = bb.mMin.y; mn.z = bb.mMin.z; mn.w = bb.mMin.x;
-        mx.x = bb.mMax.x; mx.y = bb.mMax.y; mx.z = bb.mMax.z; mx.w = bb.mMax.x;
-        basis.r0.x = 1.0f; basis.r0.y = 0.0f; basis.r0.z = 0.0f; basis.r0.w = 0.0f;
-        basis.r1.x = 0.0f; basis.r1.y = 1.0f; basis.r1.z = 0.0f; basis.r1.w = 0.0f;
-        basis.r2.x = 0.0f; basis.r2.y = 0.0f; basis.r2.z = 1.0f; basis.r2.w = 0.0f;
-        basis.t.x = 0.0f; basis.t.y = 0.0f; basis.t.z = 0.0f; basis.t.w = 0.0f;
+        __m128 mx = _mm_set_ps(bb.mMax.x, bb.mMax.z, bb.mMax.y, bb.mMax.x);
+        bp.mMin = _mm_set_ps(bb.mMin.x, bb.mMin.z, bb.mMin.y, bb.mMin.x);
+        bp.mMax = mx;
+        basis.Set(
+            _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f),
+            _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f),
+            _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f),
+            _mm_setzero_ps());
+    } else {
+        __m128 mx;
+        { float vx = box->mMax.x, vy = box->mMax.y, vz = box->mMax.z;
+          mx = _mm_set_ps(vx, vz, vy, vx); }
+        { float vx = box->mMin.x, vy = box->mMin.y, vz = box->mMin.z;
+          bp.mMin = _mm_set_ps(vx, vz, vy, vx); }
+        const float s = xf->mScale;
+        int d0=0,d1=0,d2=0,d3=0,d4=0,d5=0,d6=0;
+        const float* r0 = &xf->mRotation[0];
+        int e0=0,e1=0,e2=0,e3=0,e4=0,e5=0,e6=0;
+        const float* r2 = &xf->mRotation[6];
+        float a1 = r0[1], a2 = r0[2];
+        if (((size_t)box & 0x100) != 0) {
+            bp.mMax = mx;
+        } else {
+            bp.mMax = mx;
+        }
+        basis.r[0][0] = s * r0[0]; basis.r[0][1] = a1 * s; basis.r[0][2] = a2 * s;
+        { float a0 = xf->mRotation[3], a1 = xf->mRotation[4], a2 = xf->mRotation[5];
+          basis.r[1][0] = a0 * s; basis.r[1][1] = a1 * s; basis.r[1][2] = a2 * s; }
+        { float c0 = s * r2[0];
+          float a1 = r2[1], a2 = r2[2];
+          basis.r[2][0] = c0; basis.r[2][1] = a1 * s; basis.r[2][2] = a2 * s; }
+        basis.t3 = xf->mTranslation;
     }
-    char stackBuf[100];
+    SphereGetQuery();
+    uint32_t stackBuf[24];
     void* stackBufPtr = stackBuf;
-    cQueryState* q = ((cQueryState* (__cdecl*)(cPickQuery*))0x00729f10)(gSphereQuery);
-    q->Init(&stackBufPtr, mn, mx);
-    cBBoxAligned bp; bp.mMin = mn; bp.mMax = mx;
-    cExternalTable* table = (cExternalTable*)mHull.p;
-    for (int r = table->RunQuery(q, &basis); r == 0; r = ((cExternalTable*)mHull.p)->RunQuery(gSphereQuery, &basis)) {
+    SphereInitQuery(gSphereQuery, &stackBufPtr, bp.mMin, bp.mMax);
+    cSphereHullTable* table = (cSphereHullTable*)mHull.p;
+    for (int r = SphereRunQuery(table, gSphereQuery, &basis); r == 0; r = SphereRunQuery((cSphereHullTable*)mHull.p, gSphereQuery, &basis)) {
         if (firstHitOnly)
             return true;
         uint32_t i = 0;
-        if (gSphereQuery->mItemCount != 0) {
+        if (gSphereQuery->mItemCount > 0) {
             int off = 0;
             do {
-                cPickQueryItem* it = (cPickQueryItem*)((char*)gSphereQuery->mItems + off);
+                cSphereQueryItem* it = (cSphereQueryItem*)((char*)gSphereQuery->mItems + off);
                 it->mFlags &= ~1u;
                 if (it->Test(0, 0, &inv) && bp.Overlaps(&inv))
                     return true;

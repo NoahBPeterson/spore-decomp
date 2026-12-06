@@ -639,6 +639,15 @@ struct BehaviorMessage {
     uint32_t id;
     uint32_t mReserved34;
     uint32_t f38;
+    uint32_t f3c;
+    BehaviorMessage(uint32_t id_) {
+        id = id_;
+        vtbl = vtbl_BehaviorMessage;
+        _InterlockedExchange(&rc, 0);
+        vtbl = vtbl_MessageBasicRC5;
+        f38 = 0;
+    }
+    ~BehaviorMessage() { Destruct(); }
     void Destruct(); // 0x00421cf0
 };
 
@@ -1839,58 +1848,116 @@ void ModelTextureBatch::ProcessSlot(cJob* job)
     }
 }
 
+struct VariantBound {
+    uint32_t mData[4];
+    uint16_t mFlags;
+    uint16_t mTypeId;
+    VariantBound(const void* src) : mFlags(0), mTypeId(0) { Construct(9, 0x98, src, 4, 5); }
+    ~VariantBound() { if (mFlags & 4) Destruct(0); }
+    void Destruct(bool); // 0x0093db80
+    bool Construct(unsigned short type, unsigned short flags, const void* src, unsigned int width, unsigned int isAtomic); // 0x0093dd80
+    const Variant& V() { return *(const Variant*)this; }
+};
+
+template <> inline EA::Variant& EA::Variant::operator=<Key>(const Key& k)
+{
+    if (mFlags & 4) {
+        Destruct(true);
+    }
+    if ((mFlags & 2) && mTypeId != 0x20) {
+        ((VariantBound*)this)->Construct(0x20, 0, &k, 0xc, 1);
+        return *this;
+    }
+    mPointer.mpData = (void*)k.mInstance;
+    mPointer.mElementSize = k.mType;
+    mPointer.mElementCount = k.mGroup;
+    mTypeId = 0x20;
+    mFlags = 0;
+    return *this;
+}
+
+struct Variant3DBox {
+    uint32_t mData[4];
+    uint16_t mFlags;
+    uint16_t mTypeId;
+    Variant3DBox(int data); // 0x00754250
+    ~Variant3DBox() { if (mFlags & 4) Destruct(0); }
+    void Destruct(bool); // 0x0093db80
+    const Variant& V() { return *(const Variant*)this; }
+};
+
+template <> inline EA::Variant& EA::Variant::operator=<float>(const float& v)
+{
+    if (mFlags & 4) Destruct(true);
+    mFloat = v;
+    mTypeId = kTypeFloat;
+    mFlags = kfInvariant;
+    return *this;
+}
+
+struct FloatVariant : Variant {
+    FloatVariant(float v) : Variant() { *static_cast<Variant*>(this) = v; }
+    ~FloatVariant() {}
+};
+
 // @ 0x00754ca0
 bool ModelPropUpdateJob::UpdateProps(int)
 {
     for (int i = 0; i < 4; i++) {
         if (mWeights[i] != 0.0f) {
-            Key k;
-            k.mInstance = mGroupId;
-            k.mType = 0xe6bce5;
-            k.mGroup = mSlotIds[i];
-            Variant v;
-            v.mGeneric.mData[0] = 0; // initialized below
-            VariantSetKey(&v, &k);
+            unsigned __int64 inst;
+            uint32_t slot;
+            if ((size_t)this & 0x100) { slot = mSlotIds[i]; inst = mGroupId; }
+            else { slot = mSlotIds[i]; inst = mGroupId; }
+            Key key(inst, 0xe6bce5, slot);
+            Variant v(key);
             mPropList->SetProperty(0xf9efbb + i, v);
         }
     }
-    if (mModel) {
-        Variant tmp;
-        Variant3D* r = ((Variant3D*(__thiscall*)(Variant*, void*))0x754250)(&tmp, &mModel->mBoundingBox);
-        mPropList->SetProperty(0xf9efba, *(Variant*)r);
-
-        Variant f;
-        f.mFloat = mModel->mBoundingRadius;
-        f.mTypeId = Variant::kTypeFloat;
-        f.mFlags = Variant::kfInvariant;
-        mPropList->SetProperty(0xf9efb9, f);
+    cGameModelResource* model = mModel;
+    if (model) {
+        cPropertyList* pl1 = mPropList;
+        pl1->SetProperty(0xf9efba, Variant3DBox((int)&model->mBoundingBox).V());
+        {
+            cPropertyList* pl2 = mPropList;
+            float rad;
+            if ((size_t)model & 0x100) rad = model->mBoundingRadius;
+            else if ((size_t)model & 0x200) rad = model->mBoundingRadius;
+            else if ((size_t)model & 0x400) rad = model->mBoundingRadius;
+            else if ((size_t)model & 0x800) rad = model->mBoundingRadius;
+            else rad = model->mBoundingRadius;
+            FloatVariant f(rad);
+            pl2->SetProperty(0xf9efb9, f);
+        }
     }
     Mask5 mask;
-    mask.d[0] = mask.d[1] = mask.d[2] = mask.d[3] = 0;
+    mask.d[0] = 0;
+    mask.d[1] = 0;
+    mask.d[2] = 0;
+    mask.d[3] = 0;
     mask.z = 0;
     for (int i = 0; i < 4; i++) {
         uint32_t bits = 0;
-        Variant* pv;
-        if (mPropList && mPropList->GetProperty(0x452027c + i, &pv) && pv->mTypeId == Variant::kTypeUint32) {
-            uint32_t* q = (pv->mFlags & 0x30) ? (uint32_t*)pv->mPointer.mpData : &pv->mUint32;
+        const Variant* pv;
+        cPropertyList* pl = mPropList;
+        if (pl && pl->GetProperty(0x452027c + i, &pv) && pv->mTypeId == Variant::kTypeUint32) {
+            const uint32_t* q = (pv->mFlags & 0x30) ? (const uint32_t*)pv->mPointer.mpData : &pv->mUint32;
             bits = *q;
         }
-        if (bits & 2) mask.d[i] = 0xffffffff;
+        if (bits & 0x100) { if (bits & 2) mask.d[i] = 0xffffffff; }
+        else { if (bits & 2) mask.d[i] = 0xffffffff; }
     }
-    Variant out;
-    VariantSet(&out, 9, 0x98, &mask, 4, 5);
-    mPropList->SetProperty(0x60cbbef, out);
-    BehaviorMessage msg;
-    msg.id = 0xf62def;
-    msg.rc = 0;
-    msg.vtbl = vtbl_MessageBasicRC5;
-    msg.f38 = 0;
-    char* plc = (char*)mPropList;
-    msg.f08 = *(uint32_t*)(plc + 0xc);
-    msg.f18 = *(uint32_t*)(plc + 8);
-    msg.f10 = *(uint32_t*)(plc + 0x10);
+    VariantBound out(&mask);
+    mPropList->SetProperty(0x60cbbef, out.V());
+    BehaviorMessage msg(0xf62def);
+    const char* __restrict plc = (const char*)mPropList;
+    uint32_t a = *(const uint32_t*)(plc + 8);
+    uint32_t b = *(const uint32_t*)(plc + 0xc);
+    uint32_t c = *(const uint32_t*)(plc + 0x10);
+    msg.f08 = b;
+    msg.f10 = c;
+    msg.f18 = a;
     vc3(GetMessageServer(), 0x14, 0xf62def, (int)&msg, 0);
-    msg.Destruct();
     return true;
 }
 

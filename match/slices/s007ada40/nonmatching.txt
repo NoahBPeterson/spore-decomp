@@ -1,4 +1,3 @@
-007ada40  652  COMPLETE mapblock (DXT1 index mapper); the original calls the usercall mappixel (pix in ecx, palette in eax), so we inline an equivalent MapPixelLocal with the same incremental squared-error candidates and index tie-breaking; loop scheduling and the call/inline shape differ.
 007adcf0  377  COMPLETE MMX nearest-endpoint mapper via intrinsics; cl adds ebp frame/spills the original does not have
 007ade70  560  COMPLETE rtrymapblock (byte-channel error sum); palette build scheduling differs
 007ae0b0  479  COMPLETE rbtrymapblock; the original calls the usercall rbmappixel (pix in edx, palette in esi), so we inline an equivalent RBMapPixelLocal using the same blue/red squared distances and signed minimum; call/inline shape and scheduling differ.
