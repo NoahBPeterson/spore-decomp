@@ -13,7 +13,7 @@ namespace SP { class cSkinObject; }
 
 namespace nSPSkinner {
 
-// dev size 0x78 -> retail size 0x78 (re-laid from the PDB, unverified in retail)
+// dev size 0x78 -> retail size 0x7c (re-laid from the PDB with the retail-only byte at +0x68, unverified in retail)
 #pragma pack(push, 8)
 struct cPaintRequest : public EA::RefCountTemplate<int> /* +0x0 */ {
  public:
@@ -34,16 +34,17 @@ struct cPaintRequest : public EA::RefCountTemplate<int> /* +0x0 */ {
   bool mIdentityChannel;                                       // 0x065 relaid
   bool mProgressiveUpdates;                                    // 0x066 relaid
   bool mWriteToDisk;                                           // 0x067 relaid
-  bool mTransferMeshOwnership;                                 // 0x068 relaid
-  bool mUseEditorAOCache;                                      // 0x069 relaid
-  bool mAbort;                                                 // 0x06a relaid
-  bool mComplete;                                              // 0x06b relaid
-  float mPhongExponent;                                        // 0x06c relaid
-  float mPhongFactor;                                          // 0x070 relaid
-  float mGlossFactor;                                          // 0x074 relaid
+  bool mRetailBool68;                                          // 0x068 retail-only
+  bool mTransferMeshOwnership;                                 // 0x069 (dev 0x068) relaid
+  bool mUseEditorAOCache;                                      // 0x06a (dev 0x069) relaid
+  bool mAbort;                                                 // 0x06b (dev 0x06a) relaid
+  bool mComplete;                                              // 0x06c (dev 0x06b) relaid
+  float mPhongExponent;                                        // 0x070 (dev 0x06c) relaid
+  float mPhongFactor;                                          // 0x074 (dev 0x070) relaid
+  float mGlossFactor;                                          // 0x078 (dev 0x074) relaid
 };
 #pragma pack(pop)
-// sizeof(cPaintRequest) expected 0x78 (unverified)
+// sizeof(cPaintRequest) expected 0x7c (unverified)
 
 }  // namespace nSPSkinner
 
