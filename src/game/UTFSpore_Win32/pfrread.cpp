@@ -867,15 +867,13 @@ static void ProcessExtraStrokes(PFROutline* outline, PFRClass* pfr, uint8* runs)
     int16* arrA   = outline->mpStrokeX0 + outline->mwCountY;
     int16* arrB   = outline->mpStrokeX0Out + outline->mwCountY;
     int32  setIdx = 0;
-    int32  nAdv   = 0;
+    int32  nAdv;
 
     for (;;) {
-        int nRun = *runs++;
         nAdv = 0;
+        int nRun = *runs++;
 
-        if (arrA == 0) {
-            runs += nRun * 4;
-        } else {
+        if (arrA != 0) {
             if (setIdx == 0) {
                 if (outline->mwCountY + nRun >= (int16)outline->mwCapStrokeX0) {
                     outline->mwCapStrokeX0 += 0x14;
@@ -892,44 +890,51 @@ static void ProcessExtraStrokes(PFROutline* outline, PFRClass* pfr, uint8* runs)
                 }
             }
 
-            if (nRun > 0) {
-                int16* out = arrA + 1;
-                do {
-                    int16 s0 = (int16)((uint16)runs[0] * 0x100 + runs[1]);
-                    runs += 2;
-                    out[-1] = s0;
-                    int ox, oy;
-                    if (setIdx == 0) {
-                        TransformPoint(pfr, s0 << 16, 1, &ox, &oy);
-                        out[-1] = (int16)(ox >> 16);
-                    } else {
-                        TransformPoint(pfr, 1, s0 << 16, &ox, &oy);
-                        out[-1] = (int16)(oy >> 16);
-                    }
-                    arrB[nAdv] = pfr->glyph->pointCount;
+            for (int i = 0; i < nRun; ++i) {
+                runs += 2;
+                int s0 = (arrA[i * 2] = (int16)((uint16)runs[-2] * 0x100 + runs[-1]));
+                int ox, oy;
+                if (setIdx == 0) {
+                    TransformPoint(pfr, s0 << 16, 1, &ox, &oy);
+                    arrA[i * 2] = (int16)(ox >> 16);
+                } else {
+                    TransformPoint(pfr, 1, s0 << 16, &ox, &oy);
+                    arrA[i * 2] = (int16)(oy >> 16);
+                }
+                arrB[nAdv] = pfr->glyph->pointCount;
 
-                    int16 s1 = (int16)((uint16)runs[0] * 0x100 + runs[1]);
-                    runs += 2;
-                    out[0] = s1;
-                    if (setIdx == 0) {
-                        TransformPoint(pfr, s1 << 16, 1, &ox, &oy);
-                        out[0] = (int16)(ox >> 16);
-                    } else {
-                        TransformPoint(pfr, 1, s1 << 16, &ox, &oy);
-                        out[0] = (int16)(oy >> 16);
-                    }
-                    nAdv += 2;
-                    arrB[nAdv - 1] = pfr->glyph->pointCount;
-                    out += 2;
-                } while (--nRun != 0);
+                runs += 2;
+                int s1 = (arrA[i * 2 + 1] = (int16)((uint16)runs[-2] * 0x100 + runs[-1]));
+                if (setIdx == 0) {
+                    TransformPoint(pfr, s1 << 16, 1, &ox, &oy);
+                    arrA[i * 2 + 1] = (int16)(ox >> 16);
+                } else {
+                    TransformPoint(pfr, 1, s1 << 16, &ox, &oy);
+                    arrA[i * 2 + 1] = (int16)(oy >> 16);
+                }
+                nAdv += 2;
+                arrB[i * 2 + 1] = pfr->glyph->pointCount;
             }
+        } else {
+            runs += nRun * 4;
         }
 
         if (setIdx != 0)
             break;
         outline->mwCountY += (int16)nAdv;
-        arrA   = outline->mpStrokeX1 + outline->mwCountY1;
-        arrB   = outline->mpStrokeX1Out + outline->mwCountY1;
+        if ((uintptr_t)outline & 0x100)
+            arrA = outline->mpStrokeX1 + outline->mwCountY1;
+        else if ((uintptr_t)outline & 0x200)
+            arrA = outline->mpStrokeX1 + outline->mwCountY1;
+        else if ((uintptr_t)outline & 0x400)
+            arrA = outline->mpStrokeX1 + outline->mwCountY1;
+        else if ((uintptr_t)outline & 0x800)
+            arrA = outline->mpStrokeX1 + outline->mwCountY1;
+        else if ((uintptr_t)outline & 0x1000)
+            arrA = outline->mpStrokeX1 + outline->mwCountY1;
+        else
+            arrA = outline->mpStrokeX1 + outline->mwCountY1;
+        arrB = outline->mpStrokeX1Out + outline->mwCountY1;
         setIdx = 1;
     }
 

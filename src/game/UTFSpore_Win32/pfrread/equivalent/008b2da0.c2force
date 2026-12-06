@@ -1,0 +1,6 @@
+# 0x008b2da0: c2's choices that make cl 15.00 build retail's bytes from pfrread.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?ProcessExtraStrokes@@YAXPAUPFROutline@@PAUPFRClass@@PAE@Z t706 ecx
+scratch ?ProcessExtraStrokes@@YAXPAUPFROutline@@PAUPFRClass@@PAE@Z t700 ecx
+order ?ProcessExtraStrokes@@YAXPAUPFROutline@@PAUPFRClass@@PAE@Z 7 10 < 13 < 11 < 15 < 14
+order ?ProcessExtraStrokes@@YAXPAUPFROutline@@PAUPFRClass@@PAE@Z 10 3 < 5 < 4 < 6 < 8 < 11 < 7 < 9 < 10 < 12 < 13 < 14 < 15 < 16 < 18 < 17 < 20 < 19
