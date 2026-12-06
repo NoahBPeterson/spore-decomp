@@ -35,3 +35,4 @@
 ../src/game/SPAudio/AudioSound.cpp  ??1RetailAudioSound@@UAE@XZ  00a1f4d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?RouteImpl@RetailAudioSound@@QAEXIIPAUIRetailAudioPrimitive@@@Z  00a1e1d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?FindZone@ResourceInstrumentBank@Audio@EA@@QAE_NHHAAUtInstrumentZone@23@@Z  00a1b160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?ConfigureNoteImpl@RetailAudioSound@@QAEDXZ  00a1eb50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

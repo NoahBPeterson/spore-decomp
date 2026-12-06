@@ -15,7 +15,6 @@
 
 0098fd20  ?FUN_0098fd20@UTFWinControls@EA@@YIXPAUWinTreeView@12@PAX@Z   747 vs 693 bytes, 671 diff UpdateScrollbars.  Both scrollbar slots: visibility mode test (==2, or ==1 with extent compare), vtable-0x7c SetFlag, CalculateVisibleArea, the four-float rect built from +0xa0/+0x98/+0xa4/+0x9c with the cross-slot float subtracted, vtable-0x60 rect, 0x34/0x3c/0x4c range calls, 0x100 visibility query and the 0x24 restore.  The mEnabled slots are now read as the plain ints retail loads (`mov eax,[esi+0x310]`, not cvttss2si).  Residual is the same frame/register scheduling gap as the other float-heavy functions (our rect lives at [esp+8..] with push edi, retail's at [esp+0x10..] with push ebx), not a semantic difference.
 
-009900b0  ?CreateRenderables@TreeExpanderDrawable@UTFWinControls@EA@@QAGXPAXPAM0@Z   666 vs 640 bytes, 520 diff Full draw sequence reproduced: Begin2D, SetColor 0x20000000, the +1.0-expanded rect via slot 0x38, the state&7 colour ladder (2 -> 0xffbeddff, 3 -> 0xff7f94ff, else 0xffffffff) through ColorLerp, slot 0x48 fill, the state&7==1 -> 0xffa9bdbd ladder through ColorLerp, slot 0x1c line, the two iat_floor mid-points, second SetColor/slot-0x1c line, and the state&8 vertical line.  ColorLerp constants and the float-broadcast shape differ; this is the largest remaining function.
 
 
 # ---------------------------------------------------------------- equivalence

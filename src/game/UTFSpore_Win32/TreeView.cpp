@@ -52,7 +52,22 @@ void __cdecl FreeCaptionBuffer(void* p);  // 0x00f47380  operator delete[]
 void __cdecl ResetVisibleNodes(void* dst, void* src, unsigned int n);  // 0x011e0744
 void SetWindowCursor(int cursor);  // 0x00960020  EA::UTFWin::Window::SetCursor
 void* InitWindowBase(void* window);  // 0x00962a10  EA::UTFWin::Window::Window
-uint32_t __cdecl ColorLerp(uint32_t c0, uint32_t c1, float t);  // 0x007f5eb0  EA::UTFWin::Color::Lerp
+namespace EA { namespace UTFWin { namespace Color {
+inline unsigned int Lerp(unsigned int c1, unsigned int c2, float t)  // 0x007f5eb0
+{
+    uint32_t a1 = c1 >> 0x18;
+    uint32_t r1 = (c1 >> 0x10) & 0xff;
+    uint32_t g1 = (c1 >> 8) & 0xff;
+    uint32_t b1 = c1 & 0xff;
+    uint32_t res;
+    res = static_cast<uint32_t>(static_cast<int>(static_cast<float>(static_cast<int>(((c2 >> 0x10) & 0xff) - r1)) * t + static_cast<float>(static_cast<int>(r1)))) & 0xff;
+    res |= (static_cast<uint32_t>(static_cast<int>(static_cast<float>(static_cast<int>((c2 >> 0x18) - a1)) * t + static_cast<float>(static_cast<int>(a1)))) & 0xff) << 8;
+    res = (res << 8) | (static_cast<uint32_t>(static_cast<int>(static_cast<float>(static_cast<int>(((c2 >> 8) & 0xff) - g1)) * t + static_cast<float>(static_cast<int>(g1)))) & 0xff);
+    res = (res << 8) | (static_cast<uint32_t>(static_cast<int>(static_cast<float>(static_cast<int>((c2 & 0xff) - b1)) * t + static_cast<float>(static_cast<int>(b1)))) & 0xff);
+    return res;
+}
+}}}  // namespace EA::UTFWin::Color
+
 
 extern EA::UTFWin::SerTypeInfo* kSerTypeTable[0x1000];  // 0x0154eea0
 extern const wchar_t kEmptyString16[];  // 0x01667bac
@@ -73,11 +88,7 @@ extern void* kWinTreeViewWindowVtbl;         // 0x01445d40
 extern void* kWinTreeViewIfaceVtbl;          // 0x01445cb8
 
 static const float kDefaultExpanderSize = 9.0f;
-static const float kShadowOffset = 1.0f;       // 0x01485720
-static const float kShadowLerpT = 0.5f;        // 0x013ef74c
-static const float kHighlightLerpT = 0.5f;     // 0x013eb8c8
-static const double kHalfDouble = 0.5;         // 0x01471064
-static const float kBorderInset = 1.0f;        // 0x01470f1c
+
 
 extern const float kHalfFloat;                 // 0x01471064 (0.5f)
 extern const float kZeroFloat;                 // 0x014853e0 (0.0f)
@@ -599,7 +610,7 @@ struct TreeExpanderDrawable {
     int mRefCount;     // +0x08
 
     bool GetNaturalSize(float* out, void* b, void* c);  // 0x0098f750
-    void __stdcall CreateRenderables(EA::UTFWin::RenderContext* ctx, const EA::RectT<float>* rect, const uint32_t* state);  // 0x009900b0
+    void CreateRenderables(EA::UTFWin::RenderContext* ctx, const EA::RectT<float>* rect, const uint32_t* state);  // 0x009900b0
 };
 
 struct TreeNodeListMarshaller {
@@ -1226,41 +1237,48 @@ void TreeNode::InnerChildRemoveAllRecursive()
 
 // @ 0x009900b0
 namespace EA { namespace UTFWinControls {
-void __stdcall TreeExpanderDrawable::CreateRenderables(EA::UTFWin::RenderContext* ctx, const EA::RectT<float>* rect, const uint32_t* state)
+void TreeExpanderDrawable::CreateRenderables(EA::UTFWin::RenderContext* ctx, const EA::RectT<float>* rect, const uint32_t* state)
 {
+    enum {
+        kExpanderStateDisabled = 1,
+        kExpanderStateHover    = 2,
+        kExpanderStatePressed  = 3,
+        kExpanderStateExpanded = 8
+    };
     EA::UTFWin::Draw2D& batch = ctx->Begin2D(0);
     batch.SetColor(0x20000000u);
-    float k = kShadowOffset;
-    EA::RectT<float> shadowRect;
-    shadowRect.mLeft = rect->mLeft + k;
-    shadowRect.mTop = rect->mTop + k;
-    shadowRect.mRight = rect->mRight + k;
-    shadowRect.mBottom = rect->mBottom + k;
-    batch.Fill(shadowRect.mLeft, shadowRect.mTop, shadowRect.mRight, shadowRect.mBottom);
-    uint32_t c0 = *state & 7;
+    batch.Fill(rect->mLeft + 1.0f, rect->mTop + 1.0f, rect->mRight + 1.0f, rect->mBottom + 1.0f);
     uint32_t col;
-    if (c0 == 2) {
+    switch (*state & 7) {
+    case kExpanderStateHover:
         col = 0xffbeddffu;
-    } else if (c0 == 3) {
+        break;
+    case kExpanderStatePressed:
         col = 0xff7f94ffu;
-    } else {
+        break;
+    default:
         col = 0xffffffffu;
+        break;
     }
-    uint32_t lerpA = ColorLerp(col, col & 0xff000000u, kShadowLerpT);
+    uint32_t midColor = EA::UTFWin::Color::Lerp(col, col & 0xff000000u, 0.15f);
     batch.SetColor(0xffffffffu);
-    uint32_t lerpB = ColorLerp(col, col & 0xff000000u, kHighlightLerpT);
-    batch.FillGradV(shadowRect, lerpB, lerpA);
-    uint32_t c1 = *state;
-    uint32_t col2 = ((c1 & 7) == 1) ? 0xffa9bdbdu : 0xff000000u;
-    uint32_t lerpC = ColorLerp(col2, col2 | 0xffffffu, kShadowLerpT);
-    batch.SetColor(lerpC);
+    batch.FillQuadGrad(
+        EA::Point2DT<float>(rect->mLeft, rect->mTop), col,
+        EA::Point2DT<float>(rect->mRight, rect->mTop), midColor,
+        EA::Point2DT<float>(rect->mRight, rect->mBottom), EA::UTFWin::Color::Lerp(col, col & 0xff000000u, 0.3f),
+        EA::Point2DT<float>(rect->mLeft, rect->mBottom), midColor);
+    uint32_t borderCol = 0xff000000u;
+    if ((*state & 7) == kExpanderStateDisabled) {
+        borderCol = 0xffa9bdbdu;
+    }
+    batch.SetColor(EA::UTFWin::Color::Lerp(borderCol, borderCol | 0xffffffu, 0.6f));
     batch.DrawRectangle(rect->mLeft, rect->mTop, rect->mRight, rect->mBottom, 1.0f);
-    float q0 = static_cast<float>(iat_floor((rect->mRight + rect->mLeft) * kHalfDouble));
-    float q1 = static_cast<float>(iat_floor((rect->mBottom + rect->mTop) * kHalfDouble));
-    batch.SetColor(col2);
-    batch.DrawRectangle(rect->mLeft + kBorderInset, q0, rect->mRight - kBorderInset, q0 + 1.0f, 1.0f);
-    if ((*state & 8) == 0) {
-        batch.DrawRectangle(q1, rect->mTop + 2.0f, q1 + 1.0f, rect->mBottom - 2.0f, 1.0f);
+    float midX = static_cast<float>(iat_floor((rect->mRight + rect->mLeft) * 0.5f));
+    float midY = static_cast<float>(iat_floor((rect->mBottom + rect->mTop) * 0.5f));
+    batch.SetColor(borderCol);
+    batch.DrawRectangle(rect->mLeft + 2.0f, midY, rect->mRight - 2.0f, midY + 1.0f, 1.0f);
+    if ((*state & kExpanderStateExpanded) == 0) {
+        batch.DrawRectangle(midX, rect->mTop + 2.0f, midX + 1.0f, rect->mBottom - 2.0f, 1.0f);
     }
 }
 }}  // namespace EA::UTFWinControls

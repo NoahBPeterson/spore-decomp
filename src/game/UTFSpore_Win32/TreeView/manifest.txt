@@ -35,3 +35,4 @@
 ../src/game/UTFSpore_Win32/TreeView.cpp  ??1WinTreeView@UTFWinControls@EA@@UAE@XZ  00991df0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?CalculateVisibleArea@WinTreeView@UTFWinControls@EA@@QAEXXZ  0098fbe0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?OnRebuild@WinTreeView@UTFWinControls@EA@@QAE_NPAVRenderContext@UTFWin@3@@Z  00990a90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TreeView.cpp  ?CreateRenderables@TreeExpanderDrawable@UTFWinControls@EA@@QAEXPAVRenderContext@UTFWin@3@PBV?$RectT@M@3@PBI@Z  009900b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

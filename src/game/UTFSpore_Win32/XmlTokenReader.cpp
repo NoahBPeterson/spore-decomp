@@ -494,54 +494,65 @@ unsigned TokenIOContext::AddString(const wchar_t* str, unsigned id)
 }
 
 // @ 0x00902640
-bool EA::XML::WriteString(EA::IO::IStream* pStream, const wchar_t* s, TokenIOContext* ctx)
+bool EA::XML::WriteString(EA::IO::IStream* pStream, const wchar_t* sIn, TokenIOContext* ctx)
 {
-    int len = 0;
-    if (s == 0) {
-        io_WriteUint32(pStream, &len, 1, 0);
-        return pStream->GetState() == 0;
-    }
-
-    len = (int)wcslen(s);
-    if (len <= 0) {
-        io_WriteUint32(pStream, &len, 1, 0);
-        return pStream->GetState() == 0;
-    }
-
-    unsigned found = (unsigned)ctx->GetString(s);
-    if (found != 0) {
-        found |= 0x80000000u;
-        io_WriteUint32(pStream, &found, 1, 0);
-        return pStream->GetState() == 0;
-    }
-
-    io_WriteUint32(pStream, &len, 1, 0);
-    unsigned id = ctx->AddString(s, 0);
-    io_WriteUint32(pStream, &id, 1, 0);
-
-    bool wide = false;
-    for (const wchar_t* q = s; *q != 0; ++q) {
-        if (*q > 0xff) {
-            wide = true;
-            break;
-        }
-    }
-    unsigned char wb = wide;
-    io_WriteBytes(pStream, &wb, 1);
-    if (wide) {
-        pStream->Write(s, len * 2);
-    } else {
-        const wchar_t* q = s;
-        char buf[32];
-        while (len > 0) {
-            int n = len > 0x20 ? 0x20 : len;
-            for (int i = 0; i < n; ++i) {
-                buf[i] = (char)*q;
-                ++q;
+    const wchar_t* s = sIn;
+    int len;
+    unsigned id;
+    int mode = 0;
+    if (s != 0) {
+        len = (int)wcslen(s);
+        if (len > 0) {
+            id = (unsigned)ctx->GetString(s);
+            if (id != 0) {
+                id |= 0x80000000u;
+                io_WriteUint32(pStream, &id, 1, 0);
+                mode = 1;
+            } else {
+                mode = 2;
             }
-            pStream->Write(buf, n);
-            len -= n;
         }
+    } else {
+        len = 0;
+    }
+    if (mode == 2) {
+        io_WriteUint32(pStream, &len, 1, 0);
+        id = ctx->AddString(s, 0);
+        io_WriteUint32(pStream, &id, 1, 0);
+
+        bool wide = false;
+        const wchar_t* w = s;
+        do {
+            unsigned short c = *w;
+            if (c == 0)
+                break;
+            wide = (c > 0xff);
+            ++w;
+        } while (!wide);
+        {
+            unsigned char wb = wide ? 1 : 0;
+            io_WriteBytes(pStream, &wb, 1);
+        }
+        if (wide) {
+            pStream->Write(s, len * 2);
+        } else {
+            const wchar_t* q = s;
+            int bufs[8];
+            char* buf = (char*)bufs;
+            int chunk = 0x20;
+            while (len > 0) {
+                const int& n = (chunk < len) ? chunk : len;
+                int cnt = n;
+                for (int i = 0; i < cnt; ++i) {
+                    buf[i] = (char)*q;
+                    ++q;
+                }
+                pStream->Write(buf, cnt);
+                len -= cnt;
+            }
+        }
+    } else if (mode == 0) {
+        io_WriteUint32(pStream, &len, 1, 0);
     }
     return pStream->GetState() == 0;
 }

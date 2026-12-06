@@ -1407,39 +1407,110 @@ EmitterSndPlayer::EmitterSndPlayer()
     mpSampleBuffer = 0;
 }
 
-// @ 0x00a12f90
+extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int size); // 0x011e0744
+
+struct RwPlugInRegistryLocal {
+    rw::audio::core::PlugInDescRunTime* Find(uint32_t guid); // 0x0112cd30
+};
+struct RwSystemLocal {
+    RwPlugInRegistryLocal* GetPlugInRegistry(); // 0x0112ce00
+};
+struct BindingVecLocal {
+    EA::Audio::VoiceContainer::tBinding* mpBegin;
+    EA::Audio::VoiceContainer::tBinding* mpEnd;
+    EA::Audio::VoiceContainer::tBinding* mpCapacity;
+    EA::Audio::VoiceContainer::tBinding* erase(EA::Audio::VoiceContainer::tBinding* first,
+                                               EA::Audio::VoiceContainer::tBinding* last); // 0x00b85500
+};
+struct PlugInConfigVecLocal {
+    rw::audio::core::PlugInConfig* mpBegin;
+    rw::audio::core::PlugInConfig* mpEnd;
+    rw::audio::core::PlugInConfig* mpCapacity;
+    rw::audio::core::PlugInConfig* erase(rw::audio::core::PlugInConfig* first,
+                                         rw::audio::core::PlugInConfig* last); // 0x009e0480
+};
+struct SendIdVecLocal {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    void DoInsertValue(uint32_t* pos, const uint32_t* value); // 0x00899480
+    __forceinline void push_back(const uint32_t& v) {
+        if (mpEnd < mpCapacity) {
+            uint32_t* p = mpEnd;
+            mpEnd = p + 1;
+            if (p) *p = v;
+        } else {
+            DoInsertValue(mpEnd, &v);
+        }
+    }
+    __forceinline uint32_t* erase(uint32_t* first, uint32_t* last) {
+        memcpy(first, last, static_cast<unsigned int>(reinterpret_cast<char*>(mpEnd) - reinterpret_cast<char*>(last)));
+        mpEnd += -(last - first);
+        return first;
+    }
+};
+struct PluginIdVecLocal {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    void DoInsertValue(uint32_t* pos, const uint32_t* value); // 0x0060a600
+    __forceinline void push_back(const uint32_t& v) {
+        if (mpEnd < mpCapacity) {
+            uint32_t* p = mpEnd;
+            mpEnd = p + 1;
+            if (p) *p = v;
+        } else {
+            DoInsertValue(mpEnd, &v);
+        }
+    }
+    __forceinline uint32_t* erase(uint32_t* first, uint32_t* last) {
+        memcpy(first, last, static_cast<unsigned int>(reinterpret_cast<char*>(mpEnd) - reinterpret_cast<char*>(last)));
+        mpEnd += -(last - first);
+        return first;
+    }
+};
+
 namespace EA {
 namespace Audio {
+// @ 0x00a12f90
 bool ResourceVoiceTemplate::ConstructVoice(int mode, EA::Audio::VoiceContainer& voiceRef)
 {
+    rw::audio::core::System* rwSys = gRwAudioSystem;
+    if (rwSys == 0)
+        return false;
+
     VoiceContainerRetail* voice = static_cast<VoiceContainerRetail*>(static_cast<void*>(&voiceRef));
 
-    ResetBindingsVector(voice->mBindings.mpBegin, voice->mBindings.mpEnd);
-    ErasePlugInConfigRange(&voice->mPlugInChain, voice->mPlugInChain.mpBegin, voice->mPlugInChain.mpEnd);
-    ClearUint32Vector(voice->mSendIds.mpBegin, voice->mSendIds.mpEnd, 0);
-    ClearUint32Vector(voice->mPluginIds.mpBegin, voice->mPluginIds.mpEnd, 0);
+    BindingVecLocal& bindings =
+        *static_cast<BindingVecLocal*>(static_cast<void*>(&voice->mBindings));
+    bindings.erase(bindings.mpBegin, bindings.mpEnd);
+    PlugInConfigVecLocal& plugInChain =
+        *static_cast<PlugInConfigVecLocal*>(static_cast<void*>(&voice->mPlugInChain));
+    plugInChain.erase(plugInChain.mpBegin, plugInChain.mpEnd);
+    SendIdVecLocal& sendIds =
+        *static_cast<SendIdVecLocal*>(static_cast<void*>(&voice->mSendIds));
+    sendIds.erase(sendIds.mpBegin, sendIds.mpEnd);
+    PluginIdVecLocal& pluginIds =
+        *static_cast<PluginIdVecLocal*>(static_cast<void*>(&voice->mPluginIds));
+    pluginIds.erase(pluginIds.mpBegin, pluginIds.mpEnd);
 
-    if (gRwAudioSystem != 0)
-        gRwAudioSystem->Lock();
+    RwAudioLockGuard guard;
 
-    void* voiceObj = VoiceListGetOrCreate();
-    if (voiceObj == 0) {
-        if (gRwAudioSystem != 0)
-            gRwAudioSystem->Unlock();
+    RwPlugInRegistryLocal* reg = static_cast<RwSystemLocal*>(static_cast<void*>(rwSys))->GetPlugInRegistry();
+    if (reg == 0)
         return false;
-    }
 
-    bool one = (mode == 1);
+    bool notMono = (mode != 1);
     int n = static_cast<int>(mPluginArray.mpEnd - mPluginArray.mpBegin);
     for (int i = 0; i < n; ++i) {
         const ResourceVoiceTemplate::tPlugin& plugin = mPluginArray.mpBegin[i];
 
         if (plugin.mGUID == 0x53656e30)                   // 'Sen0'
-            PushBackSendId(voice->mSendIds.mpBegin, plugin.mSendId);
+            sendIds.push_back(plugin.mSendId);
 
         bool skip = false;
         if (plugin.mGUID == 0x506e3230) {                 // 'Pn20'
-            if (one) {
+            if (notMono) {
                 skip = true;
             } else {
                 mode = GetAudioSystemAT()->GetDacOutputChannels();
@@ -1451,52 +1522,42 @@ bool ResourceVoiceTemplate::ConstructVoice(int mode, EA::Audio::VoiceContainer& 
         if (skip)
             continue;
 
-        rw::audio::core::PlugInDescRunTime* node = FindPlugInDesc(plugin.mGUID);
-        if (node == 0) {
-            if (gRwAudioSystem != 0)
-                gRwAudioSystem->Unlock();
+        rw::audio::core::PlugInDescRunTime* node = reg->Find(plugin.mGUID);
+        if (node == 0)
             return false;
-        }
 
         // append a default PlugInConfig to the voice's config vector
-        rw::audio::core::PlugInConfig* cfgEnd = voice->mPlugInChain.mpEnd;
-        if (cfgEnd < voice->mPlugInChain.mpCapacity) {
-            voice->mPlugInChain.mpEnd = cfgEnd + 1;
-            if (cfgEnd) {
-                cfgEnd->pConstructorParams = 0;
-                cfgEnd->plugInHandle = 0;
-                cfgEnd->outputChannels = 0;
-            }
+        rw::audio::core::PlugInConfig def = {};
+        rw::audio::core::PlugInConfig* cfgEnd = plugInChain.mpEnd;
+        if (cfgEnd < plugInChain.mpCapacity) {
+            plugInChain.mpEnd = cfgEnd + 1;
+            if (cfgEnd)
+                *cfgEnd = def;
         } else {
-            rw::audio::core::PlugInConfig def = { 0, 0, 0 };
-            ClearUint32Vector(cfgEnd, 0, &def);
+            static_cast<PlugInConfigVector*>(static_cast<void*>(&plugInChain))->DoInsertValue(cfgEnd, &def);
         }
 
-        PushBackPluginId(voice->mPluginIds.mpBegin, plugin.mPluginId);
-
         rw::audio::core::PlugInConfig* cfg = voice->mPlugInChain.mpEnd - 1;
-        cfg->pConstructorParams = 0;
+        pluginIds.push_back(plugin.mPluginId);
+
         cfg->plugInHandle = node;
-        cfg->outputChannels = (plugin.mGUID == 0x44616330) ? static_cast<unsigned char>(mode & 0xff) : 0;
+        cfg->pConstructorParams = 0;
+        cfg->outputChannels = static_cast<unsigned char>((plugin.mGUID == 0x44616330) ? 0 : mode);
     }
 
-    const VoiceTemplateBinding* bindBegin =
-        static_cast<const VoiceTemplateBinding*>(static_cast<const void*>(mBindings.mpBegin));
-    const VoiceTemplateBinding* bindEnd =
-        static_cast<const VoiceTemplateBinding*>(static_cast<const void*>(mBindings.mpEnd));
-    int nb = static_cast<int>(bindEnd - bindBegin);
+    int nb = static_cast<int>(
+        static_cast<VoiceTemplateBinding*>(static_cast<void*>(mBindings.mpEnd)) -
+        static_cast<VoiceTemplateBinding*>(static_cast<void*>(mBindings.mpBegin)));
     for (int i = 0; i < nb; ++i) {
-        const VoiceTemplateBinding& bind = bindBegin[i];
+        VoiceTemplateBinding& bind =
+            static_cast<VoiceTemplateBinding*>(static_cast<void*>(mBindings.mpBegin))[i];
         uint32_t pluginId = bind.mPluginId;
-        if (pluginId == 0x506e3230 && !one)
+        if (pluginId == 0x506e3230 && notMono)
             continue;
-        float defVal = bind.mDefault;
-        float* opt = (bind.mFlags & 1) ? &defVal : 0;
-        AddVoicePropertyBinding(bind.mPropertyId, pluginId, bind.mPluginGUID, bind.mAttribute, opt);
+        float* opt = (bind.mFlags & 1) ? &bind.mDefault : 0;
+        voice->AsCanonical()->AddPropertyBinding(bind.mPropertyId, pluginId, bind.mPluginGUID, bind.mAttribute, opt);
     }
 
-    if (gRwAudioSystem != 0)
-        gRwAudioSystem->Unlock();
     return true;
 }
 

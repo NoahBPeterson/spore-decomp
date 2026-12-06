@@ -930,37 +930,54 @@ char RetailWindowMgr::DoModal(IWindowIface* win, ModalCallbackIface* cb)
     return result;
 }
 
+struct NodeWrap4 {
+    ListNode* p;
+    NodeWrap4() {}
+    NodeWrap4(ListNode* x) : p(x) {}
+    NodeWrap4(const NodeWrap4& o) : p(o.p) {}
+};
+struct NodePush4 {
+    void operator()(NodeWrap4 a, NodeWrap4 n) const {
+        n.p->mpPrev = a.p->mpPrev;
+        n.p->mpNext = a.p;
+        a.p->mpPrev = n.p;
+        n.p->mpPrev->mpNext = n.p;
+    }
+};
+
 // @ 0x00958570
 void __cdecl PatchDisplayList(ListNode* displayList, ListNode* pending, ListNode* condemned)
 {
+    NodePush4 push;
     while (pending->mpPrev != pending) {
         EA::UTFWin::DisplayListEntry* entry = static_cast<EA::UTFWin::DisplayListEntry*>(pending->mpNext);
         entry->mpNext->mpPrev = pending;
-        pending->mpNext = entry->mpNext;
+        pending->mpNext = pending->mpNext->mpNext;
         if (entry != pending) {
             entry->mpPrev = 0;
             entry->mpNext = 0;
         }
         EA::UTFWin::DisplayListEntry* prevEntry = entry->mpPrevEntry;
         if (entry->mRenderableList.mEntryCount == 0 && entry->mpRenderer == 0) {
-            ListNode* nextNode = prevEntry->mpNext;
-            if (nextNode != displayList) {
-                EA::UTFWin::DisplayListEntry* nextEntry = static_cast<EA::UTFWin::DisplayListEntry*>(nextNode);
-                if (prevEntry->mDepth < nextEntry->mLowestDepth) {
+            if (prevEntry->mpNext != displayList) {
+                EA::UTFWin::DisplayListEntry* nextEntry = static_cast<EA::UTFWin::DisplayListEntry*>(prevEntry->mpNext);
+                if (nextEntry->mLowestDepth > prevEntry->mDepth) {
                     nextEntry->mLowestDepth = prevEntry->mDepth;
                 }
             }
             ListNode* prevPrev = prevEntry->mpPrev;
+            ListNode* nextNode = prevEntry->mpNext;
             prevPrev->mpNext = nextNode;
             nextNode->mpPrev = prevPrev;
             prevEntry->mpNext = 0;
             prevEntry->mpPrev = 0;
-            PushBack(condemned, prevEntry);
-            PushBack(condemned, entry);
+            push(NodeWrap4(condemned), NodeWrap4(prevEntry));
+            push(NodeWrap4(condemned), NodeWrap4(entry));
         } else {
             entry->mbActive = prevEntry->mbActive;
             entry->mpPrevEntry = prevEntry->mpPrevEntry;
             prevEntry->mbActive = false;
+            _ReadWriteBarrier();
             ListNode* prevPrev = prevEntry->mpPrev;
             prevEntry->mpPrev = entry;
             prevPrev->mpNext = entry;
@@ -971,7 +988,11 @@ void __cdecl PatchDisplayList(ListNode* displayList, ListNode* pending, ListNode
                 ListNode* beforeNode = prevEntry->mpPrev;
                 nextNode->mpPrev = beforeNode;
                 beforeNode->mpNext = nextNode;
-                PushBack(condemned, prevEntry);
+                ListNode* tail = condemned->mpPrev;
+                tail->mpNext = prevEntry;
+                condemned->mpPrev = prevEntry;
+                prevEntry->mpPrev = tail;
+                prevEntry->mpNext = condemned;
             }
         }
     }
@@ -1938,58 +1959,101 @@ void RetailWindowMgr::RenderWindow(RetailWindow* win, EA::UTFWin::RenderContextI
     ctx->End2D();
 }
 
+struct LocalRenderCtxGuard {
+    char mRaw[sizeof(EA::UTFWin::RenderContextImpl)];
+    __forceinline LocalRenderCtxGuard(EA::UTFWin::IWindowMgr* mgr) {
+        ::new (mRaw) EA::UTFWin::RenderContextImpl(mgr);
+    }
+    __forceinline ~LocalRenderCtxGuard() {
+        reinterpret_cast<EA::UTFWin::Renderable2DBuilder*>(mRaw + 0x7c)->~Renderable2DBuilder();
+        reinterpret_cast<EA::UTFWin::Draw2D*>(mRaw + 0x58)->EA::UTFWin::Draw2D::~Draw2D();
+    }
+    __forceinline EA::UTFWin::RenderContextImpl* Ptr() {
+        return reinterpret_cast<EA::UTFWin::RenderContextImpl*>(mRaw);
+    }
+};
+
 // @ 0x0095a580
 void RetailWindowMgr::BuildDisplayList(ListNode* out, RetailWindow* w, RebuildInfoPair* info)
 {
     bool go = !(w->mStateBits0 & 4) && ((w->mStateBits0 & 1) != 0 || (w->mFlags & 1) != 0);
     if (info->mLowestDepth > info->mDepth) info->mLowestDepth = info->mDepth;
-    if (!go) {
-        if (!(w->mStateBits0 & 8)) MarkTree(w);
-        return;
-    }
-
-    if (w->mStateBits0 & 0x10) {
-        EA::UTFWin::DisplayListEntry* e = AllocDisplayListEntry();
-        {
-            EA::UTFWin::RenderContextImpl ctx(reinterpret_cast<EA::UTFWin::IWindowMgr*>(this));
-            ctx.mpRenderableList = &e->mRenderableList;
-            RenderWindow(w, &ctx);
-            if (e->mRenderableList.mEntryCount == 0 && w->mpRenderer == 0) {
-                FreeDisplayListEntry(e);
-                w->mpDLEnt = 0;
-            } else {
-                FillDisplayListEntry(this, e, w, info, true);
-                PushBack(out, e);
-                w->mpDLEnt = e;
+    if (go) {
+        if (w->mStateBits0 & 0x10) {
+            EA::UTFWin::DisplayListEntry* e = AllocDisplayListEntry();
+            {
+                LocalRenderCtxGuard ctx(reinterpret_cast<EA::UTFWin::IWindowMgr*>(this));
+                ctx.Ptr()->mpRenderableList = &e->mRenderableList;
+                RenderWindow(w, ctx.Ptr());
+                if (e->mRenderableList.mEntryCount == 0 && w->mpRenderer == 0) {
+                    FreeDisplayListEntry(e);
+                    w->mpDLEnt = 0;
+                } else {
+                    e->mpPrevEntry = w->mpDLEnt;
+                    e->mbReplace = true;
+                    e->mbActive = false;
+                    e->mbUseSecondDataSet = false;
+                    e->mDepth = static_cast<unsigned short>(info->mDepth);
+                    e->mLowestDepth = static_cast<unsigned short>(info->mLowestDepth);
+                    e->mpRenderer = reinterpret_cast<EA::UTFWin::IRenderer*>(w->mpRenderer);
+                    if (e->mpRenderer != 0) {
+                        reinterpret_cast<RendererIface*>(e->mpRenderer)->AddRef();
+                        e->mData[0].mCustomState = reinterpret_cast<RendererIface*>(e->mpRenderer)->CreateData(w);
+                        e->mData[1].mCustomState = 0;
+                    }
+                    e->mData[0].mRenderXform = w->mRenderXform;
+                    ComputeClip(&e->mData[0].mRenderClip, w);
+                    e->mData[0].mShadeColor = w->mGlobalShadeColor;
+                    PushBack(out, e);
+                    w->mpDLEnt = e;
+                }
+            }
+        } else {
+            EA::UTFWin::DisplayListEntry* e = w->mpDLEnt;
+            if (e != 0) {
+                if (!e->mbReplace || e->mRenderableList.mEntryCount != 0 || e->mpRenderer != 0) {
+                    e = AllocDisplayListEntry();
+                    e->mpPrevEntry = w->mpDLEnt;
+                    e->mbReplace = false;
+                    e->mbActive = false;
+                    e->mDepth = static_cast<unsigned short>(info->mDepth);
+                    e->mLowestDepth = static_cast<unsigned short>(info->mLowestDepth);
+                    e->mpRenderer = reinterpret_cast<EA::UTFWin::IRenderer*>(w->mpRenderer);
+                    if (e->mpRenderer != 0) {
+                        reinterpret_cast<RendererIface*>(e->mpRenderer)->AddRef();
+                        e->mData[0].mCustomState = reinterpret_cast<RendererIface*>(e->mpRenderer)->CreateData(w);
+                        e->mData[1].mCustomState = 0;
+                    }
+                    e->mbUseSecondDataSet = false;
+                    e->mData[0].mRenderXform = w->mRenderXform;
+                    ComputeClip(&e->mData[0].mRenderClip, w);
+                    e->mData[0].mShadeColor = w->mGlobalShadeColor;
+                    PushBack(out, e);
+                    w->mpDLEnt = e;
+                } else {
+                    w->mpDLEnt = 0;
+                }
             }
         }
-    } else {
-        EA::UTFWin::DisplayListEntry* e = w->mpDLEnt;
-        if (e != 0) {
-            if (!e->mbReplace || e->mRenderableList.mEntryCount != 0 || e->mpRenderer != 0) {
-                e = AllocDisplayListEntry();
-                FillDisplayListEntry(this, e, w, info, false);
-                PushBack(out, e);
-                w->mpDLEnt = e;
-            } else {
-                w->mpDLEnt = 0;
+
+        if (w->mpDLEnt != 0) info->mLowestDepth = 0x7fffffff;
+        w->mStateBits0 &= 0xe7;
+        w->InvalidationListNode::mpPrev = 0;
+
+        ListNode* head = &w->mChildList;
+        if (head->mpPrev != head) {
+            info->mDepth++;
+            ListNode* n = &w->mChildList;
+            _ReadWriteBarrier();
+            ListNode* stop = head->mpNext;
+            while (n != stop) {
+                BuildDisplayList(out, RetailWindow::FromChild(n->mpPrev), info);
+                n = n->mpPrev;
             }
+            info->mDepth--;
         }
-    }
-
-    if (w->mpDLEnt != 0) info->mLowestDepth = 0x7fffffff;
-    w->mStateBits0 &= 0xe7;
-    w->InvalidationListNode::mpPrev = 0;
-
-    ListNode* head = &w->mChildList;
-    if (head->mpPrev != head) {
-        info->mDepth++;
-        ListNode* stop = head->mpNext;
-        for (ListNode* n = head->mpPrev; ; n = n->mpPrev) {
-            BuildDisplayList(out, RetailWindow::FromChild(n), info);
-            if (n == stop) break;
-        }
-        info->mDepth--;
+    } else if (!(w->mStateBits0 & 8)) {
+        MarkTree(w);
     }
 }
 

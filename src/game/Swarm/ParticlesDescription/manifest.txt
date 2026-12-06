@@ -20,3 +20,4 @@
 ../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleDirectedWalkCommand@?A0x7e76ac0e@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa6590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticlePhysicsCommand@?A0x7e76ac0e@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa7910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleEffectCommand@?A0x7e76ac0e@@QAEXAAVcArguments@ArgScript@EA@@@Z  00aa7a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?ParseParticleState@@YAXPAVcArguments@ArgScript@EA@@PAUcParticlesDescription@Swarm@3@PAUcArgScriptParser@23@@Z  00aa3040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 00958150  938  WM::ComputeClip: incomplete - best-effort AABB translation (ours 1163 bytes vs original 938); no symbol of similar size, not equivalence-tested
-00958570  35  Fn00958570 (intrusive list merge/splice): complete logic but difftest UNSUPPORTED - all 400 inputs fault (fault(write)/fault(read)/pool-limit)
 009586f0  116  WindowMgr::Plot: complete logic but difftest UNSUPPORTED - imports WaitForSingleObject / _decode_pointer; 400/400 inputs discarded
 00958920  197  Fn00958920 (window event dispatch/hit-test): complete logic but difftest UNSUPPORTED - all 400 inputs fault (fault(read)/fake-arity)
