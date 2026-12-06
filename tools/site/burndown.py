@@ -10,8 +10,12 @@ Types, readability and placement are counted over src/game, the source meant to 
 original; match/slices, where any source that matches counts first, has its own burndown: migration.
 
 types (outside the generated headers in src/game/include, which are the dev build's own types)
-  copies      local definitions of a class the dev build has (a header, a PDB method name or a vtable names it):
-              the file should #include the real header instead
+  copies      local definitions of a class a generated header defines at namespace scope: the file should
+              #include the real header instead
+  copies_pdb  local definitions of a class the dev build names (a PDB method owner or a vtable) that has no generated
+              header yet: the header comes first
+  name_clash  (shown, not credited) local records named like a class the generated headers define only nested in
+              another class (`Node`, `Entry`, `cProperty`): a name match, not a copy of that class
   address     stand-ins named by address (`cWidget_s00a7_a580`, `Foo_s0052_88f0`, `C_0083eb00`): the real class is
               not known yet
   partial     other local records with filler members (`char pad18[..]`, `unk4C`, `gap10`): a partial layout
@@ -39,9 +43,9 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "tools", "ci"))
 import readability as RD   # noqa: E402
 
-VERSION = 3           # bump when a blob's counts change meaning: the cache is then rebuilt
+VERSION = 4           # bump when a blob's counts change meaning: the cache is then rebuilt
 PATHS = ("src/game", "match/slices")   # types / readability / placement: src/game only; migration: match/slices
-AGG = 4                   # bump when what a commit's totals count changes (the blob counts stay)
+AGG = 5                   # bump when what a commit's totals count changes (the blob counts stay)
 GEN = "src/game/include/"
 EXTS = (".cpp", ".h", ".hpp", ".inl", ".c")
 
@@ -52,6 +56,7 @@ _PAD = re.compile(r"\b(?:pad|unk|gap|_pad|field_?)[_0-9A-Fa-fx]*\s*\[|\b(?:unk|p
 _CASTTO = re.compile(r"\(\s*(?:const\s+)?(?:struct\s+|class\s+)?([A-Za-z_]\w*)\s*(?:const\s*)?[*&]+\s*\)")
 _MARK = re.compile(r"^[ \t]*//[ \t]*@[ \t]*0x([0-9a-fA-F]{6,8})\b", re.M)
 _BRACE = re.compile(r"[{}]")
+_SCOPE = re.compile(r"\b(namespace|struct|class|union)[ \t]+(?:__declspec\([^)]*\)[ \t]*)?([A-Za-z_]\w*)[^;{}()]*\{|[{}]")
 _AT = re.compile(r"(^|/)_at_[0-9a-f]{8}(\.cpp)?(/|$)")
 _FUN = re.compile(r"\bFUN_([0-9a-fA-F]{8})\b")
 _DATA = re.compile(r"\b(?:g_|DAT_)([0-9a-fA-F]{6,8})\b")
@@ -101,12 +106,49 @@ def count_blob(text, generated):
         recs[m.group(1)] = recs.get(m.group(1), False) or bool(_PAD.search(body))
     out["recs"] = recs
     if generated:
+        out["top"] = top_level(s)
         return out
     out["rd"] = RD.counts(s, stripped=True)
     stand = {n for n, pad in recs.items() if pad or _ADDR.search(n)}
     casts = collections.Counter(m.group(1) for m in _CASTTO.finditer(s) if m.group(1) in stand)
     out["casts"] = dict(casts)
     return out
+
+
+def top_level(s):
+    """the records a (comment-stripped) header defines at namespace scope, not nested in a class or a function"""
+    stack, out = [], set()
+    for m in _SCOPE.finditer(s):
+        if m.group(1):
+            if m.group(1) != "namespace" and all(k == "namespace" for k in stack):
+                out.add(m.group(2))
+            stack.append(m.group(1))
+        elif m.group(0) == "{":
+            stack.append("block")
+        elif stack:
+            stack.pop()
+    return sorted(out)
+
+
+def header_classes(blobs):
+    """(names the generated headers define at namespace scope, every name they define) from their blob counts"""
+    top, every = set(), set()
+    for b in blobs:
+        top.update(b.get("top", ()))
+        every.update(b["recs"])
+    return top, every
+
+
+def copy_kind(name, top, every, real):
+    """"copies" (a header class), "name_clash" (only a nested header class has the name), "copies_pdb" (the dev
+    build names it but no header defines it), or None"""
+    if name in top:
+        return "copies"
+    if name in every:
+        return "name_clash"
+    if name in real:
+        return "copies_pdb"
+    return None
 
 
 def real_classes():
@@ -174,7 +216,8 @@ class Burndown:
             elif path.startswith("src/game/") and path.rsplit("/", 1)[-1] in ROWS:
                 rowfiles.append((path, meta.split()[2]))
         self.read_blobs({(sha, path.startswith(GEN)) for path, sha in files} | {(sha, "rows") for _p, sha in rowfiles})
-        real = self.real | {n for path, sha in files if path.startswith(GEN) for n in self.blobs[sha]["recs"]}
+        top, every = header_classes(self.blobs[sha] for path, sha in files if path.startswith(GEN))
+        real = self.real | every
         p = collections.Counter()
         at_units, at_vas, game_vas = set(), set(), set()
         slice_vas = collections.defaultdict(set)          # slice directory -> its functions
@@ -193,12 +236,15 @@ class Burndown:
             for k, v in b["rd"].items():
                 p["rd_" + k] += v
             for name, pad in b["recs"].items():
-                if name in real:
-                    p["copies"] += 1
+                kind = copy_kind(name, top, every, self.real)
+                if kind in ("copies", "copies_pdb"):
+                    p[kind] += 1
                 elif _ADDR.search(name):
                     p["address"] += 1
                 elif pad:
                     p["partial"] += 1
+                elif kind == "name_clash":
+                    p["name_clash"] += 1
             p["view_casts"] += sum(n for name, n in b["casts"].items() if name not in real)
             if path.startswith("src/game/"):
                 vas = {int(v, 16) for v in b["marks"]} & set(self.fps)
@@ -336,8 +382,8 @@ CSS = """.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px
 
 
 CREDIT_FROM = "2026-12-01"    # the leaderboard counts pull requests merged from this day on (UTC), not earlier ones
-GROUPS = (("types", ("copies", "address", "partial", "view_casts")),
-          ("readability", ("rd_offsets", "rd_casts", "rd_names", "rd_locals", "rd_caselits")),
+GROUPS = (("types", ("copies", "copies_pdb", "address", "partial", "view_casts")),
+          ("readability", ("rd_offsets", "rd_casts", "rd_names", "rd_locals", "rd_caselits", "rd_protos")),
           ("placement", ("at_functions",)),
           ("migration", ("slice_functions",)),
           ("integration", ("int_flag_functions", "int_dup_symbols", "int_misnamed", "int_data")))
@@ -400,14 +446,20 @@ def body(fps, cache=None, prs_path=None):
          'day of <code>main</code>, recomputed from git.</p>' % CSS]
     h.append('<h2>Types</h2><p class="note">Records defined in <code>src/game</code> outside its generated headers '
              '(<code>src/game/include</code>, made from the 2008 development build\'s debug data).</p><div class="tiles">')
-    h.append(tile(pts, "copies", "Copies of real classes", "Local definitions of a class the development build has: "
-                  "the file should include its real header instead."))
+    h.append(tile(pts, "copies", "Copies of real classes", "Local definitions of a class that a generated header "
+                  "defines: the file should include that header instead."))
+    h.append(tile(pts, "copies_pdb", "Copies awaiting a header", "Local definitions of a class the development build "
+                  "names (a method owner or a vtable) that has no generated header yet: the header comes first."))
     h.append(tile(pts, "address", "Stand-ins named by address", "Types such as <code>cWidget_s00a7_a580</code>: written "
                   "to name a few fields of an object whose real class is not identified yet."))
     h.append(tile(pts, "partial", "Partial layouts", "Other local records with filler members "
                   "(<code>char pad18[8]</code>, <code>unk4C</code>): the fields between are not known yet."))
     h.append(tile(pts, "view_casts", "Casts to stand-ins", "Places that reach an object through a stand-in type "
                   "(<code>(Foo_s0052_88f0*)p</code>) instead of its real class."))
+    h.append(tile(pts, "name_clash", "Names that only clash", "Local records named like a class the generated headers "
+                  "define only inside another class (<code>Node</code>, <code>Entry</code>, <code>cProperty</code>): a "
+                  "name match, not a copy. Shown for scale, not credited: renaming the record changes nothing real.",
+                  "var(--muted)"))
     h.append('</div><h2>Readability</h2><p class="note">The counters the pull-request check reports '
              '(<code>tools/ci/readability.py</code>), over <code>src/game</code>.</p><div class="tiles">')
     for key, title, what in (("rd_offsets", "Raw byte offsets", "<code>*(int*)((char*)p + 0x4c)</code> where the code "
@@ -419,7 +471,9 @@ def body(fps, cache=None, prs_path=None):
                              ("rd_locals", "Machine variable names", "<code>t1001</code>, <code>param_1</code>, "
                               "<code>iVar1</code>."),
                              ("rd_caselits", "Numbered cases", "<code>case 0x5d68776:</code> where the original names "
-                              "an enum value or constant.")):
+                              "an enum value or constant."),
+                             ("rd_protos", "Declarations without parameter types", "<code>void FUN_00abcdef(...);</code>: "
+                              "the real parameter list is not written yet.")):
         h.append(tile(pts, key, title, what, "var(--equiv)"))
     h.append('</div><h2>Placement</h2><p class="note">Files under <code>src/game</code> are named after the development '
              'build\'s object files. Functions whose object file is not known yet live in placeholder files named by '

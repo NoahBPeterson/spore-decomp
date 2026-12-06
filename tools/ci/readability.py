@@ -170,15 +170,18 @@ def type_count(text, path):
         sys.path.insert(0, site)
     import burndown as BD
     if _REAL is None:
-        _REAL = BD.real_classes()
-        top = git("rev-parse", "--show-toplevel").stdout.strip()
-        for dp, _dn, fn in os.walk(os.path.join(top, "src", "game", "include")):
-            for f in fn:
-                if f.endswith(EXTS):
-                    _REAL.update(BD.count_blob(open(os.path.join(dp, f), errors="replace").read(), True)["recs"])
+        root = git("rev-parse", "--show-toplevel").stdout.strip()
+        blobs = [BD.count_blob(open(os.path.join(dp, f), errors="replace").read(), True)
+                 for dp, _dn, fn in os.walk(os.path.join(root, "src", "game", "include")) for f in fn if f.endswith(EXTS)]
+        pdb = BD.real_classes()
+        top, every = BD.header_classes(blobs)
+        _REAL = (pdb | every, top, every, pdb)
+    real, top, every, pdb = _REAL
     b = BD.count_blob(text, False)
-    n = sum(1 for name, pad in b["recs"].items() if name in _REAL or BD._ADDR.search(name) or pad)
-    return n + sum(c for name, c in b["casts"].items() if name not in _REAL)
+    # a record named like a class the headers define only nested in another one is a name clash, not a copy
+    n = sum(1 for name, pad in b["recs"].items()
+            if BD.copy_kind(name, top, every, pdb) in ("copies", "copies_pdb") or BD._ADDR.search(name) or pad)
+    return n + sum(c for name, c in b["casts"].items() if name not in real)
 
 
 def _add(acc, reg):

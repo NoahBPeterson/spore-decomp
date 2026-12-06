@@ -10,6 +10,7 @@ and logged with the reason: a layout or namespace disagreement between the copy 
 (the copy may know a member the header lacks).
 
     tools/migrate/replace_copies.py src/game/SPTerrain [more dirs or .cpp files] [--jobs 4] [--dry-run] [--log FILE]
+        [--names Vector3 Quaternion ...]
 
 Only .cpp files with a manifest are touched (local .h files are included by several units; files without matched rows
 have nothing the gate can check). The result is plain edits in the working tree: review, then commit.
@@ -71,6 +72,10 @@ def headers():
                     out[name] = (rel, "typedef %s::%s %s;" % (path, name, name))
                 else:
                     out[name] = (rel, "using %s::%s;" % (path, name))
+    # src/game's local Vector3 / Quaternion / ... copies are the plain float vectors (x, y, z), RenderWare's fpu
+    # templates, not the 16-byte SIMD rw::math::vpu classes the first header by name would give
+    for n in ("Vector2", "Vector3", "Vector4", "Quaternion", "Matrix33", "Matrix44"):
+        out[n] = ("rw/math/fpu/VectorTemplates.h", "typedef rw::math::fpu::%sTemplate<float, 0> %s;" % (n, n))
     return out
 
 
@@ -178,9 +183,12 @@ def main():
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--names", nargs="*", help="replace only copies of these classes")
     ap.add_argument("--log", default=os.path.join(ROOT, "work", "replace_copies.jsonl"))
     a = ap.parse_args()
     hdr = headers()
+    if a.names:
+        hdr = {n: v for n, v in hdr.items() if n in a.names}
     files = []
     for p in a.paths:
         p = os.path.relpath(os.path.abspath(p), ROOT)
