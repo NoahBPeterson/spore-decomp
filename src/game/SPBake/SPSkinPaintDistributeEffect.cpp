@@ -46,7 +46,10 @@ extern "C" double fabs(double x);
 #pragma intrinsic(memset)
 extern "C" void* memset(void* dst, int c, size_t n);
 
-template<int N> inline void ScratchSlots() { uint32_t s[N]; }
+
+template<typename T> __forceinline void SwapVals(T& a, T& b) { T t = a; a = b; b = t; }
+
+template<int N> __forceinline void ScratchSlots() { uint32_t p30[N]; }
 
 struct VectorAutoRef {
     cIVisualEffect** mpBegin;
@@ -71,6 +74,38 @@ extern RandomLinearCongruential sRandom;                                    // 0
 extern const cSPVector3 kZeroVector3;                                       // 0x015e12d8
 extern const cSPVector2 kZeroVector2;                                       // 0x015e1394
 
+// Retail inlines these dev-only members (bodies written from retail's /Od code).
+typedef rw::math::fpu::Vector3Template<float, 0> Vec3fL;
+typedef rw::math::fpu::Matrix33Template<float, 0> Mat33fL;
+inline cMesh* nSPSkinner::cPaintSystem::GetMesh() const { return mpBakedMesh; }
+inline SP::cSkinObject* nSPSkinner::cPaintSystem::GetCreatureSkin() const { return mpEditorSkinPart; }
+struct RawMat33 : public rw::math::fpu::Matrix33Template<float, 0> {
+    Vec3fL& operator[](int i) { return (&xAxis)[i]; }
+};
+inline void EA::Swarm::cTransform::SetRotation(const Mat33fL& m)
+{
+    mRotation = m;
+    mFlags |= kHasRotation;
+    ++mModificationCount;
+}
+inline void EA::Swarm::cTransform::SetTranslation(const Vec3fL& v)
+{
+    mTranslation = v;
+    mFlags |= kHasTranslation;
+    ++mModificationCount;
+}
+inline cSPVector2::cSPVector2() {}
+inline void SetVec2(cSPVector2* p, float u, float v) { p->x = u; p->y = v; }
+inline void nSPSkinner::cMeshPosition::Set(unsigned int t, float u, float v)
+{
+    mTriIndex = t;
+    SetVec2(&mUV, u, v);
+}
+inline nSPSkinner::cMeshPosition::cMeshPosition() {}
+inline nSPSkinner::cMeshPosition::cMeshPosition(const nSPSkinner::cMeshPosition& o) : mTriIndex(o.mTriIndex), mUV(o.mUV) {}
+inline EA::Random::RandomLinearCongruential::RandomLinearCongruential(unsigned int s) { SetSeed(s); }
+
+
 cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b);             // 0x0041dc10
 cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b);             // 0x0041db10
 cSPVector3 operator*(const cSPVector3& v, const float& f);                  // 0x0041dca0
@@ -91,32 +126,50 @@ inline float DotInline(const cSPVector3& a, const cSPVector3& b) { return a.x * 
 
 template <class T> void uninitialized_fill_n_ptr(T* p, uint32_t n, const T& value);  // 0x004fc960 / 0x005334d0
 
+struct EmptyAlloc { EmptyAlloc() {} };
+
 struct UIntVectorBase {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
     uint32_t mAlloc[2];
-    UIntVectorBase(uint32_t n, const allocator& a);                         // 0x004aa350
-    UIntVectorBase(const allocator& a);
+    UIntVectorBase(uint32_t n, const EmptyAlloc& a);                         // 0x004aa350
+    UIntVectorBase(const EmptyAlloc& a);
     ~UIntVectorBase();                                                      // 0x00425990
 };
 
 struct UIntVector : UIntVectorBase {
-    UIntVector(const allocator& a = allocator());                           // 0x00540470
-    explicit UIntVector(uint32_t n, const allocator& a = allocator()) : UIntVectorBase(n, a)
+    UIntVector(const EmptyAlloc& a = EmptyAlloc());                           // 0x00540470
+    explicit UIntVector(uint32_t n, const EmptyAlloc& a = EmptyAlloc()) : UIntVectorBase(n, a)
     {
         uninitialized_fill_n_ptr<uint32_t>(mpBegin, n, uint32_t());
         mpEnd = mpBegin + n;
     }
     ~UIntVector()
     {
-        for (uint32_t* p = mpBegin; p < mpEnd; ++p) {
+        ScratchSlots<7>();
+        for (uint32_t* t11 = mpBegin; t11 < mpEnd; ++t11) {
         }
     }
     bool empty() const;                                                     // 0x00526430
     void push_back(const uint32_t& value);                                  // 0x00454860
     uint32_t& back() { return *(mpEnd - 1); }
     void pop_back() { --mpEnd; }
+    uint32_t& operator[](uint32_t i) { return mpBegin[i]; }
+};
+
+struct OrderVec : UIntVectorBase {
+    explicit OrderVec(uint32_t n, const EmptyAlloc& a = EmptyAlloc()) : UIntVectorBase(n, a)
+    {
+        uninitialized_fill_n_ptr<uint32_t>(mpBegin, n, uint32_t());
+        mpEnd = mpBegin + n;
+    }
+    ~OrderVec()
+    {
+        ScratchSlots<3>();
+        for (uint32_t* t11 = mpBegin; t11 < mpEnd; ++t11) {
+        }
+    }
     uint32_t& operator[](uint32_t i) { return mpBegin[i]; }
 };
 
@@ -138,6 +191,7 @@ struct IdVector : IdVectorBase {
     }
     void push_back(const int& value);                                       // 0x00422380
     int size() const { return mpEnd - mpBegin; }
+    uint32_t& operator[](int i) { return mpBegin[i]; }
 };
 
 struct ByteVectorBase {
@@ -145,20 +199,20 @@ struct ByteVectorBase {
     uint8_t* mpEnd;
     uint8_t* mpCapacity;
     uint32_t mAlloc[2];
-    ByteVectorBase(uint32_t n, const allocator& a);                         // 0x00423be0
-    ByteVectorBase(const allocator& a);
+    ByteVectorBase(uint32_t n, const EmptyAlloc& a);                         // 0x00423be0
+    ByteVectorBase(const EmptyAlloc& a);
 };
 
 struct ByteVector : ByteVectorBase {
-    ByteVector(const allocator& a = allocator());                           // 0x00540470
-    ByteVector(uint32_t n, const uint8_t& value, const allocator& a = allocator()) : ByteVectorBase(n, a)
+    ByteVector(const EmptyAlloc& a = EmptyAlloc());                           // 0x00540470
+    ByteVector(uint32_t n, const uint8_t& value, const EmptyAlloc& a = EmptyAlloc()) : ByteVectorBase(n, a)
     {
         uninitialized_fill_n_ptr<uint8_t>(mpBegin, n, value);
         mpEnd = mpBegin + n;
     }
     ~ByteVector();                                                          // 0x0041e5d0
     void resize(uint32_t n);                                                // 0x004c0410
-    uint32_t size() const { return mpEnd - mpBegin; }
+    uint32_t size() const { uint32_t n = mpEnd - mpBegin; return n; }
     uint8_t& operator[](uint32_t i) { return mpBegin[i]; }
 };
 
@@ -244,6 +298,7 @@ struct cRetailSkinObject : public EA::RefCountTemplate<EA::Thread::AtomicInt<int
     eastl::vector<unsigned char, eastl::sp_vector_allocator> mNodeBlockMap; // +0x20
     EA::AutoRefCount<cMesh> mMesh;                                          // +0x34
     EA::AutoRefCount<cImplicitSurface> mSurface;                            // +0x38
+    __forceinline cRetailCreatureResource* GetResource() const { return mpResource; }
 };
 
 cRetailCreatureBlock* GetElement(cRetailSkinObject* owner, uint32_t index); // 0x005332f0
@@ -254,19 +309,47 @@ struct cWeightPair {
 };
 
 struct cWeightGreaterSecond {
+    cWeightGreaterSecond() {}
     bool operator()(const cWeightPair& a, const cWeightPair& b) const { return a.second > b.second; }
 };
 
 void sort_bone_weights(cWeightPair* first, cWeightPair* last, cWeightGreaterSecond compare); // 0x00533680
 
+
+struct NearbyVecBase {
+    eastl::pair<unsigned int, float>* mpBegin;
+    eastl::pair<unsigned int, float>* mpEnd;
+    eastl::pair<unsigned int, float>* mpCapacity;
+    uint32_t mAlloc[2];
+    NearbyVecBase(const EmptyAlloc& a);                                     // 0x00540470
+    ~NearbyVecBase();                                                       // 0x0045daf0
+};
+
+struct NearbyVec : NearbyVecBase {
+    NearbyVec(const EmptyAlloc& a = EmptyAlloc()) : NearbyVecBase(a) {}     // 0x00540470
+    ~NearbyVec()
+    {
+        ScratchSlots<7>();
+        for (eastl::pair<unsigned int, float>* t11 = mpBegin; t11 < mpEnd; ++t11) {
+        }
+    }
+    void erase(eastl::pair<unsigned int, float>* first, eastl::pair<unsigned int, float>* last); // 0x00530c80
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    eastl::pair<unsigned int, float>& operator[](uint32_t i) { return mpBegin[i]; }
+};
+
 struct WeightMap {
     cWeightPair* mpBegin;
     cWeightPair* mpEnd;
     cWeightPair* mpCapacity;
-    uint32_t mAlloc[2];
+    uint32_t mAlloc[3];
+    cWeightPair mFixed[8];
     WeightMap();                                                            // 0x00533410
     ~WeightMap();                                                           // 0x005333d0
     float& operator[](cRetailCreatureBlock* const& key);                    // 0x00533430
+    cWeightPair& operator[](uint32_t i) { return mpBegin[i]; }
+    __forceinline cWeightPair* begin() { return mpBegin; }
+    __forceinline cWeightPair* end() { return mpEnd; }
     uint32_t size() const { return mpEnd - mpBegin; }
 };
 
@@ -291,6 +374,16 @@ struct cPaintEffectsManager {
 
 cPaintEffectsManager* GetEffectsManager();                                  // 0x0067ddd0
 
+struct ParticleSelectVec {
+    eastl::pair<int, float>* mpBegin;
+    eastl::pair<int, float>* mpEnd;
+    eastl::pair<int, float>* mpCapacity;
+    uint32_t mAlloc[2];
+    bool empty() const;                                                     // 0x00526430
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    const eastl::pair<int, float>& operator[](uint32_t i) const { return mpBegin[i]; }
+};
+
 struct cSPSkinPaintDistributeDescription {
     void* vftable;
     int mRefCount;
@@ -306,7 +399,7 @@ struct cSPSkinPaintDistributeDescription {
     bool mCenterOnly;                                                       // +0x39
     bool mExtraCover;                                                       // +0x3a
     bool mNonRandom;                                                        // +0x3b
-    eastl::vector<eastl::pair<int, float>, eastl::sp_vector_allocator> mParticleSelect; // +0x3c
+    ParticleSelectVec mParticleSelect; // +0x3c
     bool mParticleSelectIndependent;                                        // +0x50
 };
 
@@ -383,97 +476,216 @@ bool cSPSkinPaintDistributeEffect::IsRunning()
     return false;
 }
 
+inline const float& VecComponent(const rw::math::fpu::Vector2Template<float, 0>& v, int i)
+{
+    return (&v.x)[i];
+}
+
+struct Vec3T_AE {
+    float x, y, z;
+    Vec3T_AE() {}
+    Vec3T_AE(const Vec3T_AE& v);                                            // 0x004098a0
+    const float& operator[](int i) const { return (&x)[i]; }
+    float& operator[](int i) { return (&x)[i]; }
+};
+struct Mat33_AE {
+    Vec3T_AE xAxis, yAxis, zAxis;
+};
+struct cSPVec3_AE : Vec3T_AE {
+    cSPVec3_AE() {}
+    cSPVec3_AE(const cSPVec3_AE& v) : Vec3T_AE(v) {}
+    cSPVec3_AE(const Vec3T_AE& v) { x = v.x; y = v.y; z = v.z; }
+    cSPVec3_AE(float px, float py, float pz) { x = px; y = py; z = pz; }
+    cSPVec3_AE& operator=(const Vec3T_AE& v);                               // 0x004098a0
+};
+Vec3T_AE operator+(const Vec3T_AE& a, const Vec3T_AE& b);                   // 0x0041dc10
+Vec3T_AE operator-(const Vec3T_AE& a, const Vec3T_AE& b);                   // 0x0041db10
+Vec3T_AE operator*(const Vec3T_AE& v, const float& f);                      // 0x0041dca0
+Vec3T_AE operator*(const float& f, const Vec3T_AE& v);                      // 0x0041de40
+Vec3T_AE operator/(const Vec3T_AE& v, const float& f);                      // 0x00453880
+Vec3T_AE operator*(const Vec3T_AE& v, const Mat33_AE& m);                   // 0x0041daf0
+cSPVec3_AE& operator+=(cSPVec3_AE& a, const Vec3T_AE& b);                   // 0x0041ddb0
+cSPVec3_AE& operator*=(cSPVec3_AE& a, const float& f);                      // 0x0041dba0
+__forceinline cSPVec3_AE& operator*=(cSPVec3_AE& a, const Mat33_AE& m) { a = (const Vec3T_AE&)a * m; return a; }
+float LengthSquared_AE(const Vec3T_AE& v);                                  // 0x00532f80
+cSPVec3_AE Normalize_AE(const cSPVec3_AE& v);                               // 0x00436ce0
+cSPVec3_AE normalized_safe_AE(const cSPVec3_AE& v);                         // 0x00449c20
+void OrthonormalBasis_AE(const cSPVec3_AE& n, cSPVec3_AE& right, cSPVec3_AE& up); // 0x00520220
+cSPVector2 BarycentricCoords_AE(cSPVec3_AE a, cSPVec3_AE b, cSPVec3_AE c, cSPVec3_AE normal, cSPVec3_AE point); // 0x00532fe0
+inline float DotInline_AE(const cSPVec3_AE& a, const cSPVec3_AE& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+extern const cSPVec3_AE kZeroVector3_AE;                                    // 0x015e12d8
+
+struct cSPVec2_Inl {
+    float x, y;
+    cSPVec2_Inl() {}
+    __forceinline cSPVec2_Inl(const cSPVec2_Inl& v) { x = v.x; y = v.y; }
+};
+struct cMeshPos_Inl {
+    unsigned int mTriIndex;
+    cSPVec2_Inl mUV;
+    __forceinline cMeshPos_Inl(const cMeshPos_Inl& o) : mTriIndex(o.mTriIndex), mUV(o.mUV) {}
+};
+
+struct cMesh_AE {
+    uint8_t mHdr[8];
+    eastl::vector<cSPVec3_AE, eastl::sp_vector_allocator> mVertices;        // 0x008
+    eastl::vector<cSPVec3_AE, eastl::sp_vector_allocator> mNormals;         // 0x01c
+    uint8_t mPad1[0x58 - 0x30];
+    eastl::vector<uint32_t, eastl::sp_vector_allocator> mVertexIndices_TV;  // 0x058
+    eastl::vector<uint32_t, eastl::sp_vector_allocator> mNormalIndices_TV;  // 0x06c
+    uint8_t mPad2[0x94 - 0x80];
+    eastl::vector<uint32_t, eastl::sp_vector_allocator> mNeighborIndices_TE; // 0x094
+    uint8_t mPad3[0x190 - 0xa8];
+    eastl::vector<uint32_t, eastl::sp_vector_allocator> mUserData_T;        // 0x190
+    cSPVec3_AE ComputePosition(cMeshPosition) const;                        // 0x0050c490
+    cSPVec3_AE ComputePosition_Inl(cMeshPos_Inl) const;                     // 0x0050c490
+    cSPVec3_AE ComputeTriFaceNormal(unsigned int) const;                    // 0x005121c0
+};
+
+struct cRetailCreatureBlock_AE {
+    uint8_t mHead[0x0b];
+    uint8_t mBlockType;                                                     // 0x00b
+    uint8_t mPad0[0x14 - 0x0c];
+    cSPVec3_AE mBoundsMin;                                                  // 0x014
+    cSPVec3_AE mBoundsMax;                                                  // 0x020
+    float mScale;                                                           // 0x02c
+    Mat33_AE mRotation;                                                     // 0x030
+    cSPVec3_AE mTranslation;                                                // 0x054
+    uint8_t mTail[0x8c - 0x60];
+};
+
+struct cImplicitSurface_AE {
+    void EvaluateWeightsAt(const cSPVec3_AE& pos, eastl::vector<eastl::pair<unsigned int, float>, eastl::sp_vector_allocator>& out); // 0x004f9570
+};
+
+inline const float& VecComponent(const rw::math::fpu::Vector3Template<float, 0>& v, int i)
+{
+    return (&v.x)[i];
+}
+__forceinline float VecComponentF3_AE(const Vec3T_AE& v, int i)
+{
+    return (const float&)(&v.x)[i];
+}
+__forceinline float ToFloat_AE(const float& x) { return x; }
+__forceinline float ToFloatVal_AE(float x) { return x; }
+__forceinline float VecComponentF_AE(const Vec3T_AE& v, int i)
+{
+    return (&v.x)[i];
+}
+__forceinline float RandFloat_AE()
+{
+    float r = (float)sRandom.RandomDoubleUniform();
+    return r;
+}
+__forceinline void SortWeights_SW2(cWeightGreaterSecond comp, cWeightPair* first, cWeightPair* last)
+{
+    sort_bone_weights(first, last, comp);
+}
+__forceinline void SortWeights_AE(const cWeightGreaterSecond& comp, WeightMap& s)
+{
+    SortWeights_SW2(comp, s.begin(), s.end());
+}
+__forceinline cPaintSystem* GetPS_AE()
+{
+    return GetPaintSystem();
+}
+
+inline float VecComponentF(const rw::math::fpu::Vector3Template<float, 0>& v, int i)
+{
+    return (&v.x)[i];
+}
+
+struct Dead36_AE {
+    uint32_t d0, d1, d2, d3, d4, d5, d6, d7, d8;
+    Dead36_AE() {}
+};
+
 // @ 0x00531510
-void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b, cComponentStats* stats)
+void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponentStats* stats)
 {
     (void)a;
-    (void)b;
+    (void)b_param;
     (void)stats;
-    if (!mNeedsFirstTick)
-        return;
+    if (mNeedsFirstTick) {
     mNeedsFirstTick = false;
     if (!mEffectsList.empty())
         return;
 
-    uint32_t limit = mpDesc->mLimit;
-    cMesh* mesh = GetPaintSystem()->GetMesh();
-    if (mesh == 0)
+    uint32_t p6 = mpDesc->mLimit;
+    cMesh_AE* y = (cMesh_AE*)GetPS_AE()->GetMesh();
+    if (y == 0)
         return;
 
-    uint32_t numTris = mesh->mVertexIndices_TV.size() / 3;
+    uint32_t b = y->mVertexIndices_TV.size() / 3;
 
-    // Seeded shuffle of the triangle visiting order.
-    RandomLinearCongruential rng(0xffffffff);
-    rng.SetSeed(sRandom.RandomUint32Uniform() ^ 0x3098a4a3);
-    UIntVector order(numTris);
-    for (uint32_t i = 0; i < numTris; i++)
-        order[i] = i;
+    // Seeded shuffle of the triangle visiting owner.
+    RandomLinearCongruential t21(0xffffffff);
+    t21.SetSeed(sRandom.RandomUint32Uniform() ^ 0x3098a4a3);
+    OrderVec owner(b);
+    for (uint32_t i = 0; i < b; i++)
+        owner[i] = i;
     if (!mpDesc->mNonRandom) {
-        for (uint32_t i = 0; i < numTris >> 1; i++) {
-            uint32_t k = rng.RandomUint32Uniform(numTris - i) + i;
-            uint32_t* pk = &order[k];
-            uint32_t* pi = &order[i];
-            uint32_t tmp = *pi;
-            *pi = *pk;
-            *pk = tmp;
+        for (uint32_t i = 0; i < b >> 1; i++) {
+            SwapVals(owner[i], owner[t21.RandomUint32Uniform(b - i) + i]);
         }
     }
 
-    bool bUnused = true;
-    (void)bUnused;
-    const uint8_t zero = 0;
-    ByteVector covered(numTris, zero);   // bit 0: already covered
-    cRetailSkinObject* rig = reinterpret_cast<cRetailSkinObject*>(GetPaintSystem()->GetCreatureSkin());
-    cImplicitSurface* query = rig->mSurface;
-    int numSpine = -1;
-    float spacingSq = mpDesc->mSpacing * mpDesc->mSpacing;
-    UIntVector stack;
-    ByteVector visited;
-    visited.resize(numTris);
-    eastl::vector<eastl::pair<unsigned int, float>, eastl::sp_vector_allocator> nearby;
+    bool v = true;
+    (void)v;
+    ByteVector p(b, 0);   // bit 0: already p
+    cRetailSkinObject* p30 = reinterpret_cast<cRetailSkinObject*>(GetPaintSystem()->GetCreatureSkin());
+    cImplicitSurface_AE* q = (cImplicitSurface_AE*)p30->mSurface.mpObject;
+    int n30 = -1;
+    float t32 = mpDesc->mSpacing * mpDesc->mSpacing;
+    UIntVector t24;
+    ByteVector p12;
+    p12.resize(b);
+    NearbyVec v8;
+    ScratchSlots<3>();
 
-    for (uint32_t i = 0; limit != 0 && i < numTris; i++) {
-        uint32_t tri = order[i];
-        if (covered[tri] & 1)
+    for (uint32_t i = 0; p6 != 0 && i < b; i++) {
+        uint32_t count = owner[i];
+        if (p[count] & 1)
             continue;
-        if (mesh->mUserData_T[tri] & 0x40)
+        if (y->mUserData_T[count] & 0x40)
             continue;
 
-        cMeshPosition tc;
-        tc.Set(tri, 0.33333334f, 0.33333334f);
-        cSPVector3 pos = mesh->ComputePosition(tc);
+        cMeshPosition t18;
+        t18.Set(count, 0.33333334f, 0.33333334f);
+        cSPVec3_AE bucket = y->ComputePosition(t18);
 
         if (mpDesc->mCenterOnly) {
             // Only triangles crossing the symmetry plane (x == 0).
-            if (fabs(pos.x) > 0.1)
+            if ((float)fabs(VecComponentF_AE(bucket, 0)) > 0.1f)
                 continue;
-            cSPVector3 triNormal = mesh->ComputeTriFaceNormal(tri);
-            cSPVector3 onPlane(0.0f, pos.y, pos.z);
-            cSPVector3 d = pos - onPlane;
-            float t = d.x * triNormal.x + d.y * triNormal.y + d.z * triNormal.z;
-            onPlane += triNormal * t;
-            const uint32_t* idx = &mesh->mVertexIndices_TV[tri * 3];
-            tc.mUV = BarycentricCoords(mesh->mVertices[idx[0]], mesh->mVertices[idx[1]],
-                                       mesh->mVertices[idx[2]], triNormal, onPlane);
-            if (0.0f > tc.mUV.x || 0.0f > tc.mUV.y || tc.mUV.x + tc.mUV.y > 1.0f)
-                continue;
-            if (fabs(mesh->ComputePosition(tc).x) > 0.01)
+            cSPVec3_AE triNormal = y->ComputeTriFaceNormal(count);
+            ScratchSlots<17>();
+            cSPVec3_AE onPlane(0.0f, bucket[1], bucket[2]);
+            onPlane += triNormal * DotInline_AE(bucket - onPlane, triNormal);
+            t18.mUV = BarycentricCoords_AE(y->mVertices[y->mVertexIndices_TV[count * 3]],
+                                           y->mVertices[y->mVertexIndices_TV[count * 3 + 1]],
+                                           y->mVertices[y->mVertexIndices_TV[count * 3 + 2]], triNormal, onPlane);
+            ScratchSlots<52>();
+            if (0.0f > VecComponent(t18.mUV, 0) || 0.0f > VecComponent(t18.mUV, 1) ||
+                VecComponent(t18.mUV, 0) + VecComponent(t18.mUV, 1) > 1.0f ||
+                (float)fabs(ToFloatVal_AE(y->ComputePosition_Inl(*(const cMeshPos_Inl*)&t18)[0])) > 0.01f)
                 continue;
         }
+        ScratchSlots<3>();
 
         if (mpDesc->mRegionFlags != 0xffffffff) {
             bool inRegion = false;
-            uint32_t flags = mesh->mUserData_T[tri] & mpDesc->mRegionFlags;
+            uint32_t flags = y->mUserData_T[count] & mpDesc->mRegionFlags;
             if (flags != 0) {
-                uint32_t boneId = mesh->mUserData_T[tri] >> 16;
-                cRetailCreatureBlock* bone = GetElement(rig, boneId);
-                if (bone != 0) {
-                    if (numSpine == -1) {
-                        numSpine = 0;
-                        cRetailCreatureBlock* bones = rig->mpResource->mRuntimeBlocks.mpBegin;
-                        for (uint32_t j = 0, n = rig->mpResource->mRuntimeBlocks.size(); j < n; j++) {
+                uint32_t v6 = y->mUserData_T[count] >> 16;
+                cRetailCreatureBlock* t7 = GetElement(p30, v6);
+                if (t7 != 0) {
+                    if (n30 == -1) {
+                        n30 = 0;
+                        cRetailCreatureBlock* bones = p30->GetResource()->mRuntimeBlocks.mpBegin;
+                        for (int j = 0, n = p30->GetResource()->mRuntimeBlocks.size(); j < n; j++) {
                             if (bones[j].mBlockType == SP::cRuntimeCreatureBlock::kTypeVertebra)
-                                numSpine++;
+                                n30++;
                         }
                     }
                     if (flags & 0x18)
@@ -482,56 +694,58 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b, cComponentStats
                         inRegion = true;
 
                     if (!inRegion && (flags & 0x18)) {
-                        // Back (8) / belly (0x10): compare the bone-weighted outward direction
-                        // with the weighted bone up axis.
-                        nearby.erase(nearby.mpBegin, nearby.mpEnd);
-                        query->EvaluateWeightsAt(pos, nearby);
-                        cSPVector3 outward(kZeroVector3);
-                        cSPVector3 up(kZeroVector3);
-                        for (uint32_t j = 0, n = nearby.size(); j < n; j++) {
-                            cRetailCreatureBlock* nb = GetElement(rig, nearby[j].first);
+                        // Back (8) / belly (0x10): compare the t7-weighted n26 direction
+                        // with the weighted t7 up axis.
+                        v8.erase(v8.mpBegin, v8.mpEnd);
+                        q->EvaluateWeightsAt(bucket, reinterpret_cast<eastl::vector<eastl::pair<unsigned int, float>, eastl::sp_vector_allocator>&>(v8));
+                        cSPVec3_AE n26(*(const cSPVec3_AE*)&kZeroVector3);
+                        cSPVec3_AE up(*(const cSPVec3_AE*)&kZeroVector3);
+                        for (int j = 0, n = v8.size(); j < n; j++) {
+                            cRetailCreatureBlock_AE* nb = (cRetailCreatureBlock_AE*)GetElement(p30, v8[j].first);
                             if (nb != 0 && nb->mBlockType == SP::cRuntimeCreatureBlock::kTypeVertebra) {
-                                cSPVector3 mid = (nb->mBoundsMin + nb->mBoundsMax) * 0.5f;
+                                ScratchSlots<3>();
+                                cSPVec3_AE mid = (nb->mBoundsMin + nb->mBoundsMax) * 0.5f;
                                 mid *= nb->mScale;
-                                mid = mid * nb->mRotation;
+                                mid *= nb->mRotation;
                                 mid += nb->mTranslation;
-                                outward += (nearby[j].second * (pos - mid)) / nb->mScale;
-                                up += nearby[j].second * nb->mRotation[2];
+                                n26 += (v8[j].second * (bucket - mid)) / nb->mScale;
+                                up += v8[j].second * nb->mRotation.zAxis;
                             }
                         }
-                        outward = normalized_safe(outward);
-                        up = normalized_safe(up);
+                        n26 = normalized_safe_AE(n26);
+                        up = normalized_safe_AE(up);
                         if (flags & 8)
-                            inRegion = DotInline(outward, up) >= mpDesc->mBackCutoff;
+                            inRegion = DotInline_AE(n26, up) >= mpDesc->mBackCutoff;
                         if (!inRegion && (flags & 0x10))
-                            inRegion = mpDesc->mBellyCutoff >= DotInline(outward, up);
+                            inRegion = mpDesc->mBellyCutoff >= DotInline_AE(n26, up);
                     }
 
                     if (!inRegion && (flags & 0x20)) {
-                        // Limb (0x20): the second-heaviest bone must be a limb bone.
-                        nearby.erase(nearby.mpBegin, nearby.mpEnd);
-                        query->EvaluateWeightsAt(pos, nearby);
+                        // Limb (0x20): the second-heaviest t7 must be a limb t7.
+                        v8.erase(v8.mpBegin, v8.mpEnd);
+                        q->EvaluateWeightsAt(bucket, reinterpret_cast<eastl::vector<eastl::pair<unsigned int, float>, eastl::sp_vector_allocator>&>(v8));
                         WeightMap weights;
-                        for (uint32_t j = 0, n = nearby.size(); j < n; j++) {
-                            cRetailCreatureBlock* key = GetElement(rig, nearby[j].first);
-                            weights[key] += nearby[j].second;
+                        ScratchSlots<10>();
+                        for (int j = 0, n = v8.size(); j < n; j++) {
+                            cRetailCreatureBlock* key = GetElement(p30, v8[j].first);
+                            weights[key] += v8[j].second;
                         }
                         WeightMap& sorted = weights;
-                        sort_bone_weights(sorted.mpBegin, sorted.mpEnd, cWeightGreaterSecond());
+                        ScratchSlots<10>();
+                        SortWeights_AE(cWeightGreaterSecond(), sorted);
+                        ScratchSlots<2>();
                         if (sorted.size() > 1) {
-                            cRetailCreatureBlock* second = sorted.mpBegin[1].first;
+                            cRetailCreatureBlock* second = sorted[1].first;
                             if (second->mBlockType == SP::cRuntimeCreatureBlock::kTypeBone)
                                 inRegion = true;
                         }
                     }
 
                     if (inRegion &&
-                        (mpDesc->mSpineRange.x > 0.0f || mpDesc->mSpineRange.y < 1.0f)) {
-                        uint32_t spinePos = (mesh->mUserData_T[tri] >> 8) & 0xff;
-                        float numSpineF = numSpine;
-                        float spinePosF = spinePos;
-                        if (numSpineF * mpDesc->mSpineRange.x > spinePosF ||
-                            spinePosF > numSpineF * mpDesc->mSpineRange.y)
+                        (VecComponent(mpDesc->mSpineRange, 0) > 0.0f || VecComponent(mpDesc->mSpineRange, 1) < 1.0f)) {
+                        uint32_t spinePos = (y->mUserData_T[count] >> 8) & 0xff;
+                        if ((float)n30 * VecComponent(mpDesc->mSpineRange, 0) > (float)spinePos ||
+                            (float)n30 * VecComponent(mpDesc->mSpineRange, 1) < (float)spinePos)
                             inRegion = false;
                     }
                 }
@@ -541,91 +755,87 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b, cComponentStats
         }
 
         // Pick the particle effects for this spot.
-        IdVector particles;
-        if (mpDesc->mParticleSelect.empty()) {
-            if (mpDesc->mParticleDescId != -1)
-                particles.push_back(mpDesc->mParticleDescId);
-        } else if (mpDesc->mParticleSelectIndependent) {
-            for (uint32_t j = 0, n = mpDesc->mParticleSelect.size(); j < n; j++) {
-                float r = sRandom.RandomDoubleUniform();
-                if (mpDesc->mParticleSelect[j].second >= r)
-                    particles.push_back(mpDesc->mParticleSelect[j].first);
+        IdVector last;
+        Dead36_AE v33;
+        if (!mpDesc->mParticleSelect.empty()) {
+            if (mpDesc->mParticleSelectIndependent) {
+                for (int n26 = 0, n = mpDesc->mParticleSelect.size(); n26 < n; n26++) {
+                    if (mpDesc->mParticleSelect.mpBegin[n26].second >= RandFloat_AE())
+                        last.push_back(mpDesc->mParticleSelect[n26].first);
+                }
+            } else {
+                int chosen = -1;
+                float r = (float)sRandom.RandomDoubleUniform();
+                ScratchSlots<2>();
+                for (int n26 = 0, n = mpDesc->mParticleSelect.size(); chosen == -1 && n26 < n; n26++) {
+                    if (mpDesc->mParticleSelect[n26].second >= r)
+                        chosen = n26;
+                }
+                if (chosen != -1)
+                    last.push_back(mpDesc->mParticleSelect[chosen].first);
             }
-        } else {
-            int chosen = -1;
-            float r = sRandom.RandomDoubleUniform();
-            for (uint32_t j = 0, n = mpDesc->mParticleSelect.size(); chosen == -1 && j < n; j++) {
-                if (mpDesc->mParticleSelect[j].second >= r)
-                    chosen = j;
-            }
-            if (chosen != -1)
-                particles.push_back(mpDesc->mParticleSelect[chosen].first);
+        } else if (mpDesc->mParticleDescId != -1) {
+            last.push_back(mpDesc->mParticleDescId);
         }
 
-        for (int j = 0, n = particles.size(); j < n; j++) {
+        ScratchSlots<4>();
+        for (int n26 = 0, n = last.size(); n26 < n; n26++) {
             cPaintParticleEffect* effect =
-                GetEffectsManager()->CreateEffect(0x26, particles.mpBegin[j], mComponentId);
+                GetEffectsManager()->CreateEffect(0x26, last[n26], mComponentId);
             effect->mRuntimeComponentId = mComponentId;
             uint32_t seed = sRandom.RandomUint32Uniform();
-            GetPaintSystem()->AddParticle(effect, tc, seed);
+            GetPS_AE()->AddParticle(effect, t18, seed);
         }
 
-        const uint32_t* nidx = &mesh->mNormalIndices_TV[tri * 3];
-        cSPVector3 normalSum = (mesh->mNormals[nidx[0]] + mesh->mNormals[nidx[1]]) +
-                               mesh->mNormals[nidx[2]];
-        cSPVector3 normal = Normalize(normalSum);
+        cSPVec3_AE n34 = Normalize_AE((y->mNormals[y->mNormalIndices_TV[count * 3]] +
+                                     y->mNormals[y->mNormalIndices_TV[count * 3 + 1]]) +
+                                    y->mNormals[y->mNormalIndices_TV[count * 3 + 2]]);
 
+        ScratchSlots<5>();
         if (!mpDesc->mEffect.empty()) {
+            ScratchSlots<22>();
             // Builds the effect transform; the result is not used in this build.
-            cSPVector3 right, up;
-            OrthonormalBasis(normal, right, up);
-            cSPMatrix3 rot;
-            rot.xAxis = right;
-            rot.yAxis = up;
-            rot.zAxis = normal;
+            cSPVec3_AE t15, pNode;
+            OrthonormalBasis_AE(n34, t15, pNode);
+            RawMat33 rot;
+            rot[0] = *(const Vec3fL*)&t15;
+            rot[1] = *(const Vec3fL*)&pNode;
+            rot[2] = *(const Vec3fL*)&n34;
             cTransform xf;
             xf.SetRotation(rot);
-            xf.SetTranslation(pos);
+            xf.SetTranslation(*(const Vec3fL*)&bucket);
         }
 
-        limit--;
+        p6--;
 
-        // Flood-fill the neighbourhood within mSpacing as covered.
-        stack.push_back(tri);
-        memset(visited.mpBegin, 0, visited.size());
-        while (!stack.empty()) {
-            uint32_t t = stack.back();
-            stack.pop_back();
-            if (visited[t])
+        // Flood-fill the neighbourhood within mSpacing as p.
+        t24.push_back(count);
+        memset(p12.mpBegin, 0, p12.size());
+        while (!t24.empty()) {
+            uint32_t t = t24.back();
+            t24.pop_back();
+            if (p12[t])
                 continue;
-            float third = 0.33333334f;
-            const uint32_t* vidx = &mesh->mVertexIndices_TV[t * 3];
-            cSPVector3 centroid = ((mesh->mVertices[vidx[0]] + mesh->mVertices[vidx[1]]) +
-                                   mesh->mVertices[vidx[2]]) * third;
-            if (LengthSquared(centroid - pos) < spacingSq) {
-                const uint32_t* tn = &mesh->mNormalIndices_TV[t * 3];
+            cSPVec3_AE centroid = ((y->mVertices[y->mVertexIndices_TV[t * 3]] +
+                                    y->mVertices[y->mVertexIndices_TV[t * 3 + 1]]) +
+                                   y->mVertices[y->mVertexIndices_TV[t * 3 + 2]]) * 0.33333334f;
+            if (LengthSquared_AE(centroid - bucket) < t32) {
                 if (!mpDesc->mExtraCover ||
-                    (DotInline(mesh->mNormals[tn[0]], normal) > 0.31f &&
-                     DotInline(mesh->mNormals[tn[1]], normal) > 0.31f &&
-                     DotInline(mesh->mNormals[tn[2]], normal) > 0.31f)) {
-                    covered[t] |= 1;
-                    visited[t] = 1;
-                    const uint32_t* adj = &mesh->mNeighborIndices_TE[t * 3];
-                    uint32_t n0 = adj[0] / 3;
-                    stack.push_back(n0);
-                    uint32_t n1 = adj[1] / 3;
-                    stack.push_back(n1);
-                    uint32_t n2 = adj[2] / 3;
-                    stack.push_back(n2);
+                    (DotInline_AE(y->mNormals[y->mNormalIndices_TV[t * 3]], n34) > 0.31f &&
+                     DotInline_AE(y->mNormals[y->mNormalIndices_TV[t * 3 + 1]], n34) > 0.31f &&
+                     DotInline_AE(y->mNormals[y->mNormalIndices_TV[t * 3 + 2]], n34) > 0.31f)) {
+                    p[t] |= 1;
+                    p12[t] = 1;
+                    t24.push_back(y->mNeighborIndices_TE[t * 3] / 3);
+                    t24.push_back(y->mNeighborIndices_TE[t * 3 + 1] / 3);
+                    t24.push_back(y->mNeighborIndices_TE[t * 3 + 2] / 3);
                 }
             }
         }
+        ScratchSlots<6>();
     }
-}
-
-inline const float& VecComponent(const rw::math::fpu::Vector3Template<float, 0>& v, int i)
-{
-    return (&v.x)[i];
+    ScratchSlots<3>();
+    }
 }
 
 // @ 0x00532f80
