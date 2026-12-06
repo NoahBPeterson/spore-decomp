@@ -294,34 +294,28 @@ int cSPPlayModeAnimation::GetAnimCount()
 bool cSPPlayModeAnimation::GetExpansionAnimInfo(int buttonId, uint32_t* id, uint32_t* babyId, float* speed, float* delay)
 {
   uint32_t page = mPageCount;
-  int base = page * 4 - 4;
-  uint32_t k = 0;
-  int local = 0;
-  for (;;) {
-    if ((uint32_t)(mAnimPanelInfo.mpEnd - mAnimPanelInfo.mpBegin) <= (uint32_t)(local + base)) return false;
-    AnimPanelInfo* panel = mAnimPanelInfo.mpBegin[local + base];
-    uint32_t n = (uint32_t)(panel->mAnimLoadInfo.mpEnd - panel->mAnimLoadInfo.mpBegin);
-    uint32_t j = 0;
-    if (n != 0) {
-      do {
-        if (5 < j) break;
-        if (buttonId == (int)kAnimButtonMap[k + j]) {
-          uint32_t cnt = (uint32_t)GetAnimCount();
-          if (cnt <= k + j + (page * 3 - 3) * 8) return false;
-          AnimLoadInfo* info = mAnimPanelInfo.mpBegin[local + base]->mAnimLoadInfo.mpBegin[j];
-          *id = info->mAnimID;
-          *babyId = info->mAnimBabyID;
-          *speed = info->mAnimBabySpeed;
-          *delay = info->mAnimBabyDelay;
-          return true;
-        }
-        j++;
-      } while (j < n);
+  uint32_t pageOff = (page - 1) * 3 * 8;
+  uint32_t base = page * 4 - 4;
+  uint32_t i = 0;
+  do {
+    if (base + i >= mAnimPanelInfo.size()) return false;
+    AnimPanelInfo* panel = mAnimPanelInfo.mpBegin[base + i];
+    uint32_t n = panel->mAnimLoadInfo.size();
+    for (uint32_t j = 0; j < n && j < 6; j++) {
+      uint32_t idx = i * 6 + j;
+      if (buttonId == (int)kAnimButtonMap[idx]) {
+        if (idx + pageOff >= (uint32_t)GetAnimCount()) return false;
+        AnimLoadInfo* info = mAnimPanelInfo.mpBegin[base + i]->mAnimLoadInfo.mpBegin[j];
+        *id = info->mAnimID;
+        *babyId = info->mAnimBabyID;
+        *speed = info->mAnimBabySpeed;
+        *delay = info->mAnimBabyDelay;
+        return true;
+      }
     }
-    local++;
-    k += 6;
-    if (0x17 < k) return false;
-  }
+    i++;
+  } while (i < 4);
+  return false;
 }
 
 // @ 0x0062e5f0
@@ -495,7 +489,6 @@ void SP::cSPPlayModeAnimation::PreviousAnimWindowSet()
 // @ 0x0062ec90
 void cSPPlayModeAnimation_s0062_e7e0::LoadAnimInfo(cSPPlayModeAnimPanelInfo* panel, ResourceKey* key)
 {
-  cSPPlayModeAnimLoadInfo* ref;
   IPropertyList* list = 0;
   Property* prop;
   IPropertyManager* pm = PropertyManager();
@@ -507,7 +500,7 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadAnimInfo(cSPPlayModeAnimPanelInfo* pan
   pm->GetPropertyList(key->instanceID, key->groupID, &list);
   if (list != 0) {
     cSPPlayModeAnimLoadInfo* info = new ("Editor", 0, 0, 0, 0) cSPPlayModeAnimLoadInfo();
-    ref = info;
+    cSPPlayModeAnimLoadInfo* ref = info;
     if (info != 0) info->AddRef();
     uint32_t* animId = &info->mAnimID;
     if (!GetPropertyAsKeyInstance(list, 0x486039f, animId)) *animId = 0xffffffff;
