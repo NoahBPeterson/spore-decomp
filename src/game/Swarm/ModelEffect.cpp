@@ -330,19 +330,21 @@ bool cModelEffect::SetIntParams(int flag, int* args, int nargs)
 // @ 0x00aa25f0
 bool cModelEffect::SetFloatParams(int param, float* args, int unused)
 {
-    if (param == 4) {
+    switch (param) {
+    case 4:
         mModelAlpha = mDesc->mAlpha * args[0];
         mModelDirty = 1;
         return true;
-    }
-    if (param == 5) {
+    case 5:
         mModelColor.x = mDesc->mColour.x * args[0];
+        _ReadWriteBarrier();
         mModelColor.y = mDesc->mColour.y * args[1];
+        _ReadWriteBarrier();
         mModelColor.z = mDesc->mColour.z * args[2];
+        _ReadWriteBarrier();
         mModelDirty = 1;
         return true;
-    }
-    if (param == 1) {
+    case 1:
         if (mRenderer != 0) {
             if (mModelID >= 0)
                 mRenderer->ReleaseModel(mModelID);
@@ -350,31 +352,26 @@ bool cModelEffect::SetFloatParams(int param, float* args, int unused)
                 mRenderer->SetColor(mModelID, &mModelColor, mModelAlpha);
                 mRenderer->SetVisible(mModelID, mIsVisible);
                 mRenderer->SetTransform(mModelID, &mComponentXform);
-                if (mDesc->mMaterialID != 0xffffffffffffffffull)
-                    mRenderer->SetOverride(mModelID, mDesc->mMaterialIDLo, mDesc->mMaterialIDHi);
+                unsigned long long matID = mDesc->mMaterialID;
+                if (matID != 0xffffffffffffffffull)
+                    mRenderer->SetOverride(mModelID, (uint32_t)matID, (uint32_t)(matID >> 32));
             } else {
                 mModelID = -1;
+                return false;
             }
         }
-        return false;
-    }
-    if (param == 0xe) {
+        break;
+    case 0xe:
         if (mModelID >= 0)
             return mRenderer->OverrideX(2, mModelID, 0, unused, args);
-        return false;
-    }
-    if (param == 0x101) {
+        break;
+    case 0x101:
         mLODSizeScale.x = args[1];
         mLODAlphaScale.x = args[2];
         mLODSizeScale.y = args[4];
         mLODAlphaScale.y = args[5];
-        if (mLODAlphaScale.x == 1.0f && mLODAlphaScale.y == 1.0f &&
-            mLODSizeScale.x == 1.0f && mLODSizeScale.y == 1.0f) {
-            mHasLOD = 0;
-            mModelDirty = 1;
-            return true;
-        }
-        mHasLOD = 1;
+        mHasLOD = (mLODAlphaScale.x == 1.0f && mLODAlphaScale.y == 1.0f &&
+                   mLODSizeScale.x == 1.0f && mLODSizeScale.y == 1.0f) ? 0 : 1;
         mModelDirty = 1;
         return true;
     }
@@ -468,11 +465,12 @@ anims:
 cModelEffect::cModelEffect(cModelDescription* desc)
 {
     float one = g_one;
-    mpRefCountVtbl = g_vtbl_GmeRefCount;
-    mRefCount = 0;
+    *(char* volatile*)&mpRefCountVtbl = g_vtbl_GmeRefCount;
+    *(volatile int*)&mRefCount = 0;
     mpVtbl = g_vtbl_cModelEffect;
     mpRefCountVtbl = g_vtbl_cModelEffectRefCount;
     mDesc = desc;
+    _ReadWriteBarrier();
     mActive = 0;
     mIsVisible = 1;
     mRenderer = 0;
@@ -481,17 +479,21 @@ cModelEffect::cModelEffect(cModelDescription* desc)
     mModelColor.x = one; mModelColor.y = one; mModelColor.z = one;
     mModelAlpha = one;
     mModelScale = one;
+    _ReadWriteBarrier();
     mComponentXform.mFlags = 0;
     mComponentXform.mModCount = 0;
     mComponentXform.mTranslation.x = g_defaultTranslation.x;
     mComponentXform.mTranslation.y = g_defaultTranslation.y;
     mComponentXform.mTranslation.z = g_defaultTranslation.z;
+    _ReadWriteBarrier();
     mComponentXform.mScale = one;
     mComponentXform.mRotation.Assign(g_identityMatrix);
-    mHasLOD = 0;
     float one2 = g_one;
+    mHasLOD = 0;
+    _ReadWriteBarrier();
     mLODSizeScale.x = one2; mLODSizeScale.y = one2;
     mAnimationInfo.mpBegin = 0; mAnimationInfo.mpEnd = 0; mAnimationInfo.mpCapacity = 0;
+    _ReadWriteBarrier();
     mLODAlphaScale.x = one2; mLODAlphaScale.y = one2;
     mModelOverrideLo = 0xffffffffu;
     mModelOverrideHi = 0xffffffffu;
@@ -533,41 +535,36 @@ void cModelEffect::SetTransforms(const cTransform& parent, const cTransform& src
         r->SetTransform(mModelID, &mComponentXform);
 }
 
+static __forceinline uint32_t CurveCountSwarm(const cAnimationCurveVector* v)
+{
+    return (uint32_t)(v->mpEnd - v->mpBegin);
+}
+
+static __forceinline float RandomRangeClampedSwarm(double lo, double hi)
+{
+    double d = lo + (hi - lo) * g_sRandom_Swarm.RandomDoubleUniform();
+    return (float)(d >= hi ? hi : (d < lo ? lo : d));
+}
+
 // @ 0x00aa2d80
 void cModelEffect::Start(int unused)
 {
     if (mActive)
         return;
     mActive = 1;
-    int n = (int)((mDesc->mAnimationCurves.mpEnd - mDesc->mAnimationCurves.mpBegin) / 0x28);
-    mAnimationInfo.resize((uint32_t)n);
-    for (int i = 0; i < n; ++i) {
-        cLODScales* info = mAnimationInfo.mpBegin + i;
-        cAnimationCurve* curve = mDesc->mAnimationCurves.mpBegin + i;
-        info->v0 = 0.0f;
-        float lo = curve->mLengthRange.x;
-        float hi = curve->mLengthRange.y;
-        double r = g_sRandom_Swarm.RandomDoubleUniform();
-        double v = r * (hi - lo) + lo;
-        if (v < hi) {
-            hi = (float)v;
-            if (v < lo)
-                hi = lo;
-        }
-        if (hi <= 0.0f)
-            info->v1 = 0.0f;
+    uint32_t n = CurveCountSwarm(&mDesc->mAnimationCurves);
+    mAnimationInfo.resize(n);
+    for (uint32_t i = 0; i < n; ++i) {
+        mAnimationInfo.mpBegin[i].v0 = 0.0f;
+        const cAnimationCurve* curve = mDesc->mAnimationCurves.mpBegin + i;
+        float len = RandomRangeClampedSwarm(curve->mLengthRange.x, curve->mLengthRange.y);
+        if (len > 0.0f)
+            mAnimationInfo.mpBegin[i].v1 = 1.0f / len;
         else
-            info->v1 = 1.0f / hi;
-        float cv = curve->mCurveVary;
-        double r2 = g_sRandom_Swarm.RandomDoubleUniform();
-        double v2 = r2 * ((cv + 1.0) - (1.0 - cv)) + (1.0 - cv);
-        float out = (float)v2;
-        if (v2 < (cv + 1.0)) {
-            out = (float)v2;
-            if (v2 < (1.0 - cv))
-                out = (float)(1.0 - cv);
-        }
-        info->v2 = out;
+            mAnimationInfo.mpBegin[i].v1 = 0.0f;
+        const cAnimationCurve* curve2 = mDesc->mAnimationCurves.mpBegin + i;
+        double cv = curve2->mCurveVary;
+        mAnimationInfo.mpBegin[i].v2 = RandomRangeClampedSwarm(1.0 - cv, 1.0 + cv);
     }
     mLastLocation = mComponentXform.mTranslation;
     if (mRenderer != 0)
