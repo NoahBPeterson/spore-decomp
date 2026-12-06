@@ -25,7 +25,7 @@ struct JpegSourceMgr {
 
 struct JpegBackingStore {
     void (*read_backing_store)(JpegCommon* cinfo, JpegBackingStore* info, void* buffer_address, int file_offset, int byte_count); // +0x00
-    void (*write_backing_store)(JpegCommon* cinfo, JpegBackingStore* info, void* buffer_address); // +0x04
+    void (*write_backing_store)(JpegCommon* cinfo, JpegBackingStore* info, void* buffer_address, int file_offset, int byte_count); // +0x04
     void (*close_backing_store)(JpegCommon* cinfo, JpegBackingStore* info); // +0x08
 };
 
@@ -99,121 +99,112 @@ JpegVirtArray* RequestVirtSarray(JpegCommon* cinfo, int pool_id, int pre_zero, i
 }
 
 // @ 0x008634e0
-int RealizeVirtSarray(JpegCommon* cinfo, JpegVirtArray* arr, int write)
+static void RealizeVirtSarray(JpegCommon* cinfo, JpegVirtArray* arr, int write)
 {
-    int elem = arr->samplesperrow;
-    int rows = arr->rows_in_mem;
-    int off = arr->cur_start_row * elem;
-    int done = 0;
-    void** mem = arr->mem_buffer;
+    int bytesperrow = arr->samplesperrow;
+    int file_offset = arr->cur_start_row * bytesperrow;
+    int i = 0;
 
-    while (done < rows) {
-        int n = rows - done;
-        if (arr->rowsperchunk < n) n = arr->rowsperchunk;
-        int t = arr->first_undef_row - (arr->cur_start_row + done);
-        if (t <= n) n = t;
-        t = arr->rows_in_array - (arr->cur_start_row + done);
-        if (t <= n) n = t;
-        if (n < 1) return 0;
-        n *= elem;
-        if (write == 0)
-            arr->backing_store.read_backing_store(cinfo, &arr->backing_store, mem[done], off, n);
+    while (i < arr->rows_in_mem) {
+        int rows = arr->rowsperchunk < arr->rows_in_mem - i ? arr->rowsperchunk : arr->rows_in_mem - i;
+        int thisrow = arr->cur_start_row + i;
+        rows = rows < arr->first_undef_row - thisrow ? rows : arr->first_undef_row - thisrow;
+        rows = rows < arr->rows_in_array - thisrow ? rows : arr->rows_in_array - thisrow;
+        if (rows <= 0) break;
+        int byte_count = rows * bytesperrow;
+        if (write != 0)
+            arr->backing_store.write_backing_store(cinfo, &arr->backing_store, arr->mem_buffer[i], file_offset, byte_count);
         else
-            arr->backing_store.write_backing_store(cinfo, &arr->backing_store, mem[done]);
-        done += arr->rowsperchunk;
-        rows = arr->rows_in_mem;
-        off += n;
+            arr->backing_store.read_backing_store(cinfo, &arr->backing_store, arr->mem_buffer[i], file_offset, byte_count);
+        file_offset += byte_count;
+        i += arr->rowsperchunk;
     }
-    return 0;
 }
 
 // @ 0x00863580
-int RealizeVirtBarray(JpegCommon* cinfo, JpegVirtArray* arr, int write)
+static void RealizeVirtBarray(JpegCommon* cinfo, JpegVirtArray* arr, int write)
 {
-    int esz = arr->samplesperrow << 7;
-    int rows = arr->rows_in_mem;
-    int off = arr->cur_start_row * esz;
-    int done = 0;
-    void** mem = arr->mem_buffer;
+    int bytesperrow = arr->samplesperrow << 7;
+    int file_offset = arr->cur_start_row * bytesperrow;
+    int i = 0;
 
-    while (done < rows) {
-        int n = rows - done;
-        if (arr->rowsperchunk < n) n = arr->rowsperchunk;
-        int t = arr->first_undef_row - (arr->cur_start_row + done);
-        if (t <= n) n = t;
-        t = arr->rows_in_array - (arr->cur_start_row + done);
-        if (t <= n) n = t;
-        if (n < 1) return 0;
-        n *= esz;
-        if (write == 0)
-            arr->backing_store.read_backing_store(cinfo, &arr->backing_store, mem[done], off, n);
+    while (i < arr->rows_in_mem) {
+        int rows = arr->rowsperchunk < arr->rows_in_mem - i ? arr->rowsperchunk : arr->rows_in_mem - i;
+        int thisrow = arr->cur_start_row + i;
+        rows = rows < arr->first_undef_row - thisrow ? rows : arr->first_undef_row - thisrow;
+        rows = rows < arr->rows_in_array - thisrow ? rows : arr->rows_in_array - thisrow;
+        if (rows <= 0) break;
+        int byte_count = rows * bytesperrow;
+        if (write != 0)
+            arr->backing_store.write_backing_store(cinfo, &arr->backing_store, arr->mem_buffer[i], file_offset, byte_count);
         else
-            arr->backing_store.write_backing_store(cinfo, &arr->backing_store, mem[done]);
-        done += arr->rowsperchunk;
-        rows = arr->rows_in_mem;
-        off += n;
+            arr->backing_store.read_backing_store(cinfo, &arr->backing_store, arr->mem_buffer[i], file_offset, byte_count);
+        file_offset += byte_count;
+        i += arr->rowsperchunk;
     }
-    return 0;
 }
 
-static void PrepareVirtWindow(JpegCommon* cinfo, JpegVirtArray* arr, unsigned int start, unsigned int rows, int elemSize)
+template <int IsBarray>
+static __forceinline void PrepareVirtWindow(JpegCommon* cinfo, JpegVirtArray* arr, unsigned int start, unsigned int rows)
 {
     unsigned int end = start + rows;
-    if (static_cast<unsigned int>(arr->rows_in_array) < end ||
-        static_cast<unsigned int>(arr->maxaccess) < rows ||
+    if (end > static_cast<unsigned int>(arr->rows_in_array) ||
+        rows > static_cast<unsigned int>(arr->maxaccess) ||
         arr->mem_buffer == 0) {
         cinfo->err->msg_code = 0x14;
         cinfo->err->error_exit(cinfo);
     }
     if (start < static_cast<unsigned int>(arr->cur_start_row) ||
-        static_cast<unsigned int>(arr->rows_in_mem + arr->cur_start_row) < end) {
+        end > static_cast<unsigned int>(arr->rows_in_mem + arr->cur_start_row)) {
         if (arr->b_s_open == 0) {
             cinfo->err->msg_code = 0x44;
             cinfo->err->error_exit(cinfo);
         }
         if (arr->dirty != 0) {
-            RealizeVirtSarray(cinfo, arr, 1);
+            if (IsBarray) RealizeVirtBarray(cinfo, arr, 1); else RealizeVirtSarray(cinfo, arr, 1);
             arr->dirty = 0;
         }
-        if (static_cast<unsigned int>(arr->cur_start_row) < start) {
+        if (start > static_cast<unsigned int>(arr->cur_start_row)) {
             arr->cur_start_row = static_cast<int>(start);
         } else {
             int t = static_cast<int>(end - arr->rows_in_mem);
             if (t < 0) t = 0;
             arr->cur_start_row = t;
         }
-        RealizeVirtSarray(cinfo, arr, 0);
+        if (IsBarray) RealizeVirtBarray(cinfo, arr, 0); else RealizeVirtSarray(cinfo, arr, 0);
     }
-    (void)elemSize;
 }
 
 // @ 0x00863620
 void** AccessVirtBarray(JpegCommon* cinfo, JpegVirtArray* arr, unsigned int start, unsigned int rows, int writable)
 {
     unsigned int end = start + rows;
-    PrepareVirtWindow(cinfo, arr, start, rows, arr->samplesperrow);
+    PrepareVirtWindow<0>(cinfo, arr, start, rows);
 
-    unsigned int undef = static_cast<unsigned int>(arr->first_undef_row);
-    if (undef < end) {
-        if (undef < start) {
-            undef = start;
+    if (static_cast<unsigned int>(arr->first_undef_row) < end) {
+        unsigned int undef;
+        if (static_cast<unsigned int>(arr->first_undef_row) < start) {
             if (writable != 0) {
                 cinfo->err->msg_code = 0x14;
                 cinfo->err->error_exit(cinfo);
             }
+            undef = start;
+        } else {
+            undef = static_cast<unsigned int>(arr->first_undef_row);
         }
         if (writable != 0)
             arr->first_undef_row = static_cast<int>(end);
         if (arr->pre_zero != 0) {
-            unsigned int first = static_cast<unsigned int>(arr->cur_start_row);
-            unsigned int idx = undef - first;
-            unsigned int last = end - first;
-            for (; idx < last; idx++)
-                JpegZeroFar(arr->mem_buffer[idx], arr->samplesperrow);
+            int bytesperrow = arr->samplesperrow;
+            undef -= arr->cur_start_row;
+            end -= arr->cur_start_row;
+            while (undef < end) {
+                JpegZeroFar(arr->mem_buffer[undef], bytesperrow);
+                undef++;
+            }
         } else if (writable == 0) {
             cinfo->err->msg_code = 0x14;
             cinfo->err->error_exit(cinfo);
-            return arr->mem_buffer + (start - arr->cur_start_row);
         }
     }
     if (writable != 0)
@@ -225,30 +216,32 @@ void** AccessVirtBarray(JpegCommon* cinfo, JpegVirtArray* arr, unsigned int star
 void** AccessVirtSarray(JpegCommon* cinfo, JpegVirtArray* arr, unsigned int start, unsigned int rows, int writable)
 {
     unsigned int end = start + rows;
-    PrepareVirtWindow(cinfo, arr, start, rows, arr->samplesperrow << 7);
+    PrepareVirtWindow<1>(cinfo, arr, start, rows);
 
-    unsigned int undef = static_cast<unsigned int>(arr->first_undef_row);
-    if (undef < end) {
-        if (undef < start) {
-            undef = start;
+    if (static_cast<unsigned int>(arr->first_undef_row) < end) {
+        unsigned int undef;
+        if (static_cast<unsigned int>(arr->first_undef_row) < start) {
             if (writable != 0) {
                 cinfo->err->msg_code = 0x14;
                 cinfo->err->error_exit(cinfo);
             }
+            undef = start;
+        } else {
+            undef = static_cast<unsigned int>(arr->first_undef_row);
         }
         if (writable != 0)
             arr->first_undef_row = static_cast<int>(end);
         if (arr->pre_zero != 0) {
-            unsigned int first = static_cast<unsigned int>(arr->cur_start_row);
-            unsigned int idx = undef - first;
-            unsigned int last = end - first;
-            int sz = arr->samplesperrow << 7;
-            for (; idx < last; idx++)
-                JpegZeroFar(arr->mem_buffer[idx], sz);
+            int bytesperrow = arr->samplesperrow << 7;
+            undef -= arr->cur_start_row;
+            end -= arr->cur_start_row;
+            while (undef < end) {
+                JpegZeroFar(arr->mem_buffer[undef], bytesperrow);
+                undef++;
+            }
         } else if (writable == 0) {
             cinfo->err->msg_code = 0x14;
             cinfo->err->error_exit(cinfo);
-            return arr->mem_buffer + (start - arr->cur_start_row);
         }
     }
     if (writable != 0)

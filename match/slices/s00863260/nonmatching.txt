@@ -2,7 +2,6 @@
 008634e0 168 FUN_008634e0: complete; original takes the virtual array in ESI (LTCG custom register ABI), cl allocates callee-saved regs differently [equiv UNSUPPORTED: harness cannot supply the ESI array]
 00863580 173 FUN_00863580: complete; same ESI-implicit array ABI and different regalloc [equiv UNSUPPORTED]
 00863620 333 FUN_00863620: complete; access_virt_barray, local realisation helper replaces the ESI-implicit LTCG call and unsigned cleanup bounds [equiv PASS: 453/600]
-00863770 323 FUN_00863770: complete; access_virt_sarray, local realisation helper replaces the ESI-implicit LTCG call and unsigned cleanup bounds [equiv PASS: 473/600]
 00863b10 100 FUN_00863b10: complete; original uses EAX=src, ESI=dst (non-C register ABI) [equiv UNSUPPORTED: reads eax at entry]
 00863b70 241 FUN_00863b70: complete; original uses EAX/ECX + stack args (non-C register ABI) [equiv UNSUPPORTED: unresolved _strncpy]
 00863c50 245 FUN_00863c50: complete; APP0/GIMEX marker reader, direct src[3] callbacks, IAT strncmp and ECX-preserving skip_input_data shim [equiv PASS: 430/600]
