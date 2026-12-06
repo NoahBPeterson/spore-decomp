@@ -1,0 +1,10 @@
+# 0x00aa3a30: c2's choices that make cl 15.00 build retail's bytes from ParticlesDescription.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?Execute@cParticleSourceCommand@@UAEXAAVcArguments@ArgScript@EA@@@Z local594#1 xmm0
+reg ?Execute@cParticleSourceCommand@@UAEXAAVcArguments@ArgScript@EA@@@Z local594#2 xmm0
+reg ?Execute@cParticleSourceCommand@@UAEXAAVcArguments@ArgScript@EA@@@Z local607 xmm2
+reg ?Execute@cParticleSourceCommand@@UAEXAAVcArguments@ArgScript@EA@@@Z local992 xmm1
+reg ?Execute@cParticleSourceCommand@@UAEXAAVcArguments@ArgScript@EA@@@Z local998 xmm2
+order ?Execute@cParticleSourceCommand@@UAEXAAVcArguments@ArgScript@EA@@@Z 2 9 < 8
+order ?Execute@cParticleSourceCommand@@UAEXAAVcArguments@ArgScript@EA@@@Z 6 10 < 9
+order ?Execute@cParticleSourceCommand@@UAEXAAVcArguments@ArgScript@EA@@@Z 26 11 < 10
