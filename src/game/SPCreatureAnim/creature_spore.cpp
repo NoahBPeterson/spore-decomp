@@ -662,16 +662,30 @@ struct EffectPair {
   CreatureEffect* second;
 };
 
-struct EffectHashIteratorBase {
+struct EffectHashIterator {
   EffectNode* mpNode;      // +0x00
   EffectNode** mpBucket;   // +0x04
-  EffectHashIteratorBase() {}
-  EffectHashIteratorBase(EffectNode* n, EffectNode** b) : mpNode(n), mpBucket(b) {}
+  EffectHashIterator() {}
+  EffectHashIterator(EffectNode* n, EffectNode** b) { mpBucket = b; mpNode = n; }
+  EffectHashIterator(const EffectHashIterator& o) { mpBucket = o.mpBucket; mpNode = o.mpNode; }
+  EffectHashIterator& operator=(const EffectHashIterator& o) {
+    mpNode = o.mpNode;
+    mpBucket = o.mpBucket;
+    return *this;
+  }
 };
-struct EffectHashIterator : public EffectHashIteratorBase {
-  EffectHashIterator(EffectNode* n = 0, EffectNode** b = 0) { mpBucket = b; mpNode = n; }
-  EffectHashIterator(EffectNode** b) : EffectHashIteratorBase(*b, b) {}
-  EffectHashIterator(const EffectHashIterator& o) : EffectHashIteratorBase(o.mpNode, o.mpBucket) {}
+
+struct EffectHashIteratorAttachBase {
+  EffectNode* mpNode;      // +0x00
+  EffectNode** mpBucket;   // +0x04
+  EffectHashIteratorAttachBase() {}
+  EffectHashIteratorAttachBase(EffectNode* n, EffectNode** b) : mpNode(n), mpBucket(b) {}
+};
+struct EffectHashIteratorAttach : public EffectHashIteratorAttachBase {
+  EffectHashIteratorAttach(EffectNode* n = 0, EffectNode** b = 0) { mpBucket = b; mpNode = n; }
+  EffectHashIteratorAttach(EffectNode** b) : EffectHashIteratorAttachBase(*b, b) {}
+  EffectHashIteratorAttach(const EffectHashIteratorAttach& o)
+      : EffectHashIteratorAttachBase(o.mpNode, o.mpBucket) {}
 };
 
 struct EffectRangeOut {
@@ -769,10 +783,11 @@ struct RetailCreatureInstanceData {
   CreatureEffect* LookupEffect(unsigned long key);  // 0x009cab60
   CreatureEffect* AllocateEffect(unsigned long key, bool bFlag, EffectHashIterator* pOut);  // 0x009cb300
   __declspec(noinline) EffectHashIterator EraseEffect(EffectHashIterator pos);              // 0x009cb3f0
+  EffectHashIteratorAttach EraseEffectAttach(EffectHashIteratorAttach pos);                 // 0x009cb3f0
   void RemoveEffect(CreatureEffect* p);                                                     // 0x009cb460
   void ClearAllEffects();                                                                   // 0x009cb4f0
-  EffectHashIterator AttachEffect(RetailCreatureInstanceData* src, EffectHashIterator it,
-                                  unsigned long bidx, EffectHashIterator* pOut);            // 0x009cb5a0
+  EffectHashIteratorAttach AttachEffect(RetailCreatureInstanceData* src, EffectHashIteratorAttach it,
+                                        unsigned long bidx, EffectHashIterator* pOut);      // 0x009cb5a0
 };
 
 bool IsSoundPlaying(uint32_t handle);                           // 0x009fbdd0
@@ -1861,7 +1876,7 @@ void RetailCreatureInstanceData::ClearAllEffects()
 
 // @ 0x009cb5a0
 namespace nSPCreatureAnim {
-EffectHashIterator RetailCreatureInstanceData::AttachEffect(RetailCreatureInstanceData* src, EffectHashIterator it, unsigned long bidx, EffectHashIterator* pOut)
+EffectHashIteratorAttach RetailCreatureInstanceData::AttachEffect(RetailCreatureInstanceData* src, EffectHashIteratorAttach it, unsigned long bidx, EffectHashIterator* pOut)
 {
     unsigned long b2 = bidx;
     unsigned long b3 = bidx;
@@ -1914,7 +1929,7 @@ EffectHashIterator RetailCreatureInstanceData::AttachEffect(RetailCreatureInstan
                         old->unknown.mpObject = 0;
                         p->Release();
                     }
-                    it = src->EraseEffect(it);
+                    it = src->EraseEffectAttach(it);
                     return it;
                 }
             }
@@ -1927,7 +1942,7 @@ EffectHashIterator RetailCreatureInstanceData::AttachEffect(RetailCreatureInstan
         it.mpBucket = 0;
         it.mpNode = 0;
     }
-    EffectHashIterator* p = &it + ((b2 + b3) - 2 * bidx);
+    EffectHashIteratorAttach* p = &it + ((b2 + b3) - 2 * bidx);
     return *p;
 }
 }  // namespace nSPCreatureAnim
