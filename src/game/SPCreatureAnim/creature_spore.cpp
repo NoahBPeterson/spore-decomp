@@ -954,23 +954,29 @@ Elem28* Elem28CopyBack(Elem28* first, Elem28* last, Elem28* dstEnd)
 }
 
 #include <xmmintrin.h>
-static __forceinline float AbsSSE(float v) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(v * v))); }
 static __forceinline float AbsSSE1(float v) { __m128 m = _mm_load_ss(&v); return _mm_cvtss_f32(_mm_sqrt_ss(_mm_mul_ss(m, m))); }
 
 // @ 0x009c8630
 void creature_mesh_instance_data::MinClearance(float* minOut, RetailCreatureStaticData* sd)
 {
     int n = sd->Bodies.mpEnd - sd->Bodies.mpBegin;
-    for (int i = 0; i < n; ++i) {
-        RetailBodyStaticData* b = &sd->Bodies.mpBegin[i];
-        if (b->caps.flags0 & 8) {
-            float a0 = AbsSSE(b->rest_parent_rel_orientation.z);
-            float a1 = AbsSSE(b->rest_parent_rel_orientation.w);
-            float a2 = AbsSSE(b->local_half_extents.x);
-            float h = b->rest_center.z - ((b->local_half_extents.y * a1 + b->local_half_extents.z * a2) + b->local_half_extents.x * a0);
-            if (h < *minOut)
-                *minOut = h;
-        }
+    if (n > 0) {
+        RetailBodyStaticData* b = sd->Bodies.mpBegin;
+        do {
+            if (b->caps.flags0 & 8) {
+                float a0 = Abs(b->rest_parent_rel_orientation.z);
+                float a1 = Abs(b->rest_parent_rel_orientation.w);
+                float a2 = Abs(b->local_half_extents.x);
+                float h = b->rest_center.z - ((b->local_half_extents.y * a1 + b->local_half_extents.z * a2) + b->local_half_extents.x * a0);
+                __m128 mh = _mm_set_ss(h);
+                __m128 mm = _mm_load_ss(minOut);
+                __m128 mn = _mm_min_ss(mm, mh);
+                if (_mm_comilt_ss(mh, mm) && _mm_comile_ss(mn, mm))
+                    _mm_store_ss(minOut, mn);
+            }
+            ++b;
+            --n;
+        } while (n);
     }
 }
 
