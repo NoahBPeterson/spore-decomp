@@ -1,0 +1,9 @@
+# 0x00942ff0: c2's choices that make cl 15.00 build retail's bytes from HTTPClient.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?ConnectToServer@HTTPClientImpl@@QAE_NPAURetailWorkerThreadInfo@@@Z local16#4 edi
+reg ?ConnectToServer@HTTPClientImpl@@QAE_NPAURetailWorkerThreadInfo@@@Z t246 edx
+scratch ?ConnectToServer@HTTPClientImpl@@QAE_NPAURetailWorkerThreadInfo@@@Z t776 eax
+scratch ?ConnectToServer@HTTPClientImpl@@QAE_NPAURetailWorkerThreadInfo@@@Z t174 eax
+scratch ?ConnectToServer@HTTPClientImpl@@QAE_NPAURetailWorkerThreadInfo@@@Z t700 edx
+scratch ?ConnectToServer@HTTPClientImpl@@QAE_NPAURetailWorkerThreadInfo@@@Z t759 eax
+order ?ConnectToServer@HTTPClientImpl@@QAE_NPAURetailWorkerThreadInfo@@@Z 44 2 < 1 < 3

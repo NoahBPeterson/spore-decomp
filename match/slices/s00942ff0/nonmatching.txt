@@ -3,4 +3,3 @@
 00943650  67  Job::Job copy ctor: complete; compiler CSEs mBuffer+0x40 with &second; register/schedule differs; difftest WEAK (152 valid inputs, 100% coverage)
 00943bd0  316  HTTPClient::ParseResponseStatus: complete; param/job caching and line-scan register schedule differ; difftest UNSUPPORTED (unresolved __imp_strncmp/__imp_atol)
 00943de0  131  HTTPRequest ctor: complete; SSO blob capacity folded from base + scheduling order differs; difftest PASS (400 valid inputs, 100% coverage)
-00942ff0  928  HTTPClient::ConnectToServer: complete (URL host/port/scheme, socket reuse or allocate, resolve, buffer tuning loops, connect); register allocation and stack-slot assignment differ, string copy-ctor schedule differs [equiv: UNSUPPORTED 0/400 valid]
