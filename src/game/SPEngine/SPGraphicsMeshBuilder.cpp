@@ -804,37 +804,118 @@ void cMeshBuilder_s0071_9e10::EndPrimitive()
     mPrimType = 0;
 }
 
+template <typename T>
+static inline T* CopyRange_mb(T* first, T* last, T* dest)
+{
+    while (first != last) {
+        *dest = *first;
+        ++dest;
+        ++first;
+    }
+    return dest;
+}
+template <typename T>
+static inline void DestroyNop_mb(T* first, T* last)
+{
+    for (; first != last; ++first)
+        ;
+}
+template <typename T>
+struct EraseView_mb {
+    T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAlloc; uint32_t mAfter;
+    void erase(T* first, T* last)
+    {
+        T* d = CopyRange_mb(last, mpEnd, first);
+        DestroyNop_mb(d, mpEnd);
+        mpEnd -= (last - first);
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct IVec_mb {
+    int* mpBegin; int* mpEnd; int* mpCapacity; uint32_t mAlloc; uint32_t mAfter;
+    IVec_mb& operator=(const IVec_mb& o);   // 0x0050d4e0
+};
+struct T28v_mb {
+    IVec_mb a;
+    IVec_mb b;
+    T28v_mb& operator=(const T28v_mb& o) { a = o.a; b = o.b; return *this; }
+};
+struct V5View_mb {
+    T28v_mb* mpBegin; T28v_mb* mpEnd; T28v_mb* mpCapacity; uint32_t mAlloc; uint32_t mAfter;
+    void DestroyRange(void* first, void* last);   // 0x00714f20
+    void erase(T28v_mb* first, T28v_mb* last)
+    {
+        T28v_mb* d = CopyRange_mb(last, mpEnd, first);
+        DestroyRange(d, mpEnd);
+        mpEnd -= (last - first);
+    }
+};
+struct T80_mb { uint32_t w[20]; };
+void* __cdecl CopyRange_00717ad0(void* first, void* last, void* dest);
+struct V6View_mb {
+    T80_mb* mpBegin; T80_mb* mpEnd; T80_mb* mpCapacity; uint32_t mAlloc; uint32_t mAfter;
+    void DestroyRange(void* first, void* last);   // 0x00714b40
+    void erase(T80_mb* first, T80_mb* last)
+    {
+        T80_mb* d = (T80_mb*)CopyRange_00717ad0(last, mpEnd, first);
+        DestroyRange(d, mpEnd);
+        mpEnd -= (last - first);
+    }
+};
+struct T208_mb {
+    uint32_t w[52];
+    T208_mb& operator=(const T208_mb& o);   // 0x007179e0
+    void Destroy();                         // 0x007146c0
+};
+static inline void DestroyRange_mb(T208_mb* first, T208_mb* last)
+{
+    for (; first < last; ++first)
+        first->Destroy();
+}
+struct SecView_mb {
+    T208_mb* mpBegin; T208_mb* mpEnd; T208_mb* mpCapacity; uint32_t mAlloc; uint32_t mAfter;
+    __forceinline void erase(T208_mb* first, T208_mb* last)
+    {
+        T208_mb* d = CopyRange_mb(last, mpEnd, first);
+        DestroyRange_mb(d, mpEnd);
+        mpEnd -= (last - first);
+    }
+};
 // @ 0x0071a650
 void cMeshBuilder_s0071_9e10::ClearMeshInfo()
 {
     // The four vertex-attribute streams whose erase stays out of line (0x50f740).
-    ((Vec3Erase*)&mPositions.v)->erase(mPositions.v.mpBegin, mPositions.v.mpEnd);
-    ((Vec3Erase*)&mNormals.v)->erase(mNormals.v.mpBegin, mNormals.v.mpEnd);
-    ((Vec3Erase*)&mV0.v)->erase(mV0.v.mpBegin, mV0.v.mpEnd);
-    ((Vec3Erase*)&mV1.v)->erase(mV1.v.mpBegin, mV1.v.mpEnd);
+    Vec3Erase* p0 = (Vec3Erase*)&mPositions.v;
+    p0->erase(p0->mpBegin, p0->mpEnd);
+    Vec3Erase* p1 = (Vec3Erase*)&mNormals.v;
+    p1->erase(p1->mpBegin, p1->mpEnd);
+    Vec3Erase* p2 = (Vec3Erase*)&mV0.v;
+    p2->erase(p2->mpBegin, p2->mpEnd);
+    Vec3Erase* p3 = (Vec3Erase*)&mV1.v;
+    p3->erase(p3->mpBegin, p3->mpEnd);
 
-    for (int i = 0; i < 4; ++i)
-        DropTailShift<cSPVector2_s0071_9e10, 3>(mTexCoords[i].v.mpBegin, mTexCoords[i].v.mpEnd);
-    for (int i = 0; i < 2; ++i)
-        DropTailShift<tMDUByte4, 2>(mColors[i].v.mpBegin, mColors[i].v.mpEnd);
+    for (int i = 0; i < 4; ++i) {
+        EraseView_mb<cSPVector2_s0071_9e10>* v = (EraseView_mb<cSPVector2_s0071_9e10>*)&mTexCoords[i].v;
+        v->clear();
+    }
+    for (int i = 0; i < 2; ++i) {
+        EraseView_mb<tMDUByte4>* v = (EraseView_mb<tMDUByte4>*)&mColors[i].v;
+        v->clear();
+    }
 
     mV4.erase(mV4.mpBegin, mV4.mpEnd);                       // 0x009c69f0
 
-    // The 0x28-byte records at +0x120 own two sub-vectors: free them, then drop the elements.
-    mV5_DestroyRange(mV5.v.mpBegin, mV5.v.mpEnd);            // 0x00714f20
-    DropTailDiv<T28_s0071_9e10, 40>(mV5.v.mpBegin, mV5.v.mpEnd);
+    V5View_mb* v5 = (V5View_mb*)&mV5.v;
+    v5->erase(v5->mpBegin, v5->mpEnd);
+    V6View_mb* v6 = (V6View_mb*)&mV6.v;
+    v6->erase(v6->mpBegin, v6->mpEnd);
+    SecView_mb* sec = (SecView_mb*)&mSections.v;
+    sec->erase(sec->mpBegin, sec->mpEnd);
 
-    // The 0x50-byte records at +0x134 own four sub-buffers each.
-    mV6_DestroyRange(mV6.v.mpBegin, mV6.v.mpEnd);            // 0x00714b40
-    DropTailDiv<int, 80>(mV6.v.mpBegin, mV6.v.mpEnd);
-
-    // Sections own their attribute index streams.
-    for (T140_s0071_9e10* s = mSections.v.mpBegin; s < mSections.v.mpEnd; ++s)
-        s->Destroy();                                        // 0x007146c0
-    DropTailDiv<T140_s0071_9e10, 208>(mSections.v.mpBegin, mSections.v.mpEnd);
-
-    DropTailDiv<Batch, 20>(mV2.v.mpBegin, mV2.v.mpEnd);
-    DropTailShift<uint64_t, 3>(mV3.v.mpBegin, mV3.v.mpEnd);
+    EraseView_mb<Batch>* v2 = (EraseView_mb<Batch>*)&mV2.v;
+    v2->erase(v2->mpBegin, v2->mpEnd);
+    EraseView_mb<uint64_t>* v3 = (EraseView_mb<uint64_t>*)&mV3.v;
+    v3->erase(v3->mpBegin, v3->mpEnd);
 }
 
 // @ 0x0071aa20

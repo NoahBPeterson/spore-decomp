@@ -1,2 +1,4 @@
 # source  symbol  va  flags
 ../src/game/SPCreatureAnim/SPAppModeCreatureAnimViewer.cpp  ?FUN_00a0d850@@YAXPAUKF@@0PBU1@@Z  00a0d850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPAppModeCreatureAnimViewer.cpp  ?Execute_880@Cheat@@QAEXPAX@Z  00a0d880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPAppModeCreatureAnimViewer.cpp  ?resize@RecVec@@QAEXI@Z  00a0d660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

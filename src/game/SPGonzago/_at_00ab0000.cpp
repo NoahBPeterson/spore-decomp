@@ -667,39 +667,40 @@ void tBlockVector16::destroy()
 // @ 0x00abfd40
 void tBlockVector16::clear()
 {
-    if (mpFirstBlockSlot == mpLastBlockSlot)
-    {
-        for (tWideStringSlot* pSlot = mpBegin; pSlot < mpEnd; ++pSlot)
-        {
-            if (pSlot->mpCapacity - pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
-                operator_delete_array(pSlot->mpBegin);
-        }
-    }
-    else
+    if (mpFirstBlockSlot != mpLastBlockSlot)
     {
         for (tWideStringSlot* pSlot = mpBegin; pSlot < mpFirstBlockEnd; ++pSlot)
         {
-            if (pSlot->mpCapacity - pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
+            if ((char*)pSlot->mpCapacity - (char*)pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
                 operator_delete_array(pSlot->mpBegin);
         }
         for (tWideStringSlot* pSlot = mpLastBlock; pSlot < mpEnd; ++pSlot)
         {
-            if (pSlot->mpCapacity - pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
+            if ((char*)pSlot->mpCapacity - (char*)pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
                 operator_delete_array(pSlot->mpBegin);
         }
         if (mpLastBlock != 0)
             operator_delete_array(mpLastBlock);
     }
-    for (tWideStringSlot** ppBlockSlot = mpFirstBlockSlot + 1; ppBlockSlot < mpLastBlockSlot; ++ppBlockSlot)
+    else
     {
-        tWideStringSlot* pBlock = *ppBlockSlot;
-        for (tWideStringSlot* pSlot = pBlock; pSlot < pBlock + 16; ++pSlot)
+        for (tWideStringSlot* pSlot = mpBegin; pSlot < mpEnd; ++pSlot)
         {
-            if (pSlot->mpCapacity - pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
+            if ((char*)pSlot->mpCapacity - (char*)pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
                 operator_delete_array(pSlot->mpBegin);
         }
-        if (pBlock != 0)
-            operator_delete_array(pBlock);
+    }
+    for (tWideStringSlot** ppBlockSlot = mpFirstBlockSlot + 1; ppBlockSlot < mpLastBlockSlot; ++ppBlockSlot)
+    {
+        tWideStringSlot* pSlot = *ppBlockSlot;
+        tWideStringSlot* pBlockEnd = pSlot + 16;
+        for (; pSlot < pBlockEnd; ++pSlot)
+        {
+            if ((char*)pSlot->mpCapacity - (char*)pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
+                operator_delete_array(pSlot->mpBegin);
+        }
+        if (*ppBlockSlot != 0)
+            operator_delete_array(*ppBlockSlot);
     }
     mpEnd = mpBegin;
     mpLastBlock = mpFirstBlock;

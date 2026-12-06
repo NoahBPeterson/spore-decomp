@@ -253,7 +253,7 @@ struct cRetailSkinObject : public EA::RefCountTemplate<EA::Thread::AtomicInt<int
     eastl::vector<EA::AutoRefCount<cMeshData>, sp_vector_allocator> mBakedParts; // +0xa4
 };
 
-// Retail nSPSkinner::cPaintRequest has an extra bool before mUseEditorAOCache (+0x6a vs dev +0x69)
+// Retail nSPSkinner::cPaintRequest has an extra bool at +0x68, before mTransferMeshOwnership (+0x69 vs dev +0x68)
 struct cRetailPaintRequest : public EA::RefCountTemplate<int> {
     EA::AutoRefCount<SP::cSkinObject> mSkin;                                 // +0x008
     EA::ResourceMan::Key mTextureKey;                                        // +0x00c
@@ -266,8 +266,8 @@ struct cRetailPaintRequest : public EA::RefCountTemplate<int> {
     bool mIdentityChannel;                                                   // +0x065
     bool mProgressiveUpdates;                                                // +0x066
     bool mWriteToDisk;                                                       // +0x067
-    bool mTransferMeshOwnership;                                             // +0x068
-    bool mRetailFlag69;                                                      // +0x069
+    bool mRetailBool68;                                                      // +0x068
+    bool mTransferMeshOwnership;                                             // +0x069
     bool mUseEditorAOCache;                                                  // +0x06a
     bool mAbort;                                                             // +0x06b
     bool mComplete;                                                          // +0x06c
@@ -1008,10 +1008,10 @@ void nSPSkinner::cPaintSystem::HandleUpdateMessage(unsigned int dt)
         PaintList_TransferVertices(mpMaterial->mpPaintList, mpMaterial->mpPaintListRender);
         PaintList_TransferBatches(&mpMaterial->mpPaintList->mBatches, &mpMaterial->mpPaintListRender->mBatches);
         if (doFinalRender) {
-            int transfer = req ? req->mTransferMeshOwnership : 0;
+            int writeProgressive = req ? req->mRetailBool68 : 0;
             PaintRenderer_Init(mpRenderer.mpObject, mpMaterial->mpPaintListRender, 1, mIdentityEnabled,
                                mOutputTextureInst, mOutputDiffuseGroup, mOutputNormSpecGroup, mDXTQuality,
-                               mDownresNMap, mOutputProgressive, transfer);
+                               mDownresNMap, mOutputProgressive, writeProgressive);
             mNeedsFinalRender = false;
         } else if (mBoostBudget && mTimeSinceLastProgressive > 0x1f4) {
             PaintRenderer_Init(mpRenderer.mpObject, mpMaterial->mpPaintListRender, 0, 0,
@@ -1114,7 +1114,7 @@ struct RunPaintHelper {
     static __forceinline void ApplySkin(nSPSkinner::cPaintSystem* sys, nSPSkinner::cPaintRequest* pReq)
     {
         SP::cSkinObject* pSkin = pReq->mSkin;
-        sys->SetCreatureSkin(pSkin, pReq->mUseEditorAOCache);
+        sys->SetCreatureSkin(pSkin, pReq->mTransferMeshOwnership);
     }
     static __forceinline void ApplyOutput(nSPSkinner::cPaintSystem* sys, nSPSkinner::cPaintRequest* pReq)
     {
@@ -1203,6 +1203,7 @@ void nSPSkinner::cPaintSystem::SetCreatureSkin(SP::cSkinObject* skinObj, bool ke
     mDXTQuality = -1;
     mDownresNMap = false;
     mBoostBudget = false;
+    mRetailBool7b = false;
     mpEditorSkinPart = skinObj;
 
     cRetailSkinObject* skin = AsRetailSkin(skinObj);

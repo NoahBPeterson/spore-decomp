@@ -5,3 +5,6 @@
 ../src/game/Swarm/ModelEffect.cpp  ?SetIsVisible@cModelEffect@@QAEXD@Z  00aa2800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ModelEffect.cpp  ?Destroy@cModelEffect@@QAEPAXI@Z  00aa2c60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ModelEffect.cpp  ?SetTransforms@cModelEffect@@QAEXABUcTransform@@0@Z  00aa2cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ModelEffect.cpp  ??0cModelEffect@@QAE@PAUcModelDescription@@@Z  00aa2b60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ModelEffect.cpp  ?SetFloatParams@cModelEffect@@QAE_NHPAMH@Z  00aa25f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ModelEffect.cpp  ?Start@cModelEffect@@QAEXH@Z  00aa2d80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

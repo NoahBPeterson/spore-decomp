@@ -495,7 +495,6 @@ void SP::cSPPlayModeAnimation::PreviousAnimWindowSet()
 // @ 0x0062ec90
 void cSPPlayModeAnimation_s0062_e7e0::LoadAnimInfo(cSPPlayModeAnimPanelInfo* panel, ResourceKey* key)
 {
-  cSPPlayModeAnimLoadInfo* ref;
   IPropertyList* list = 0;
   Property* prop;
   IPropertyManager* pm = PropertyManager();
@@ -507,7 +506,7 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadAnimInfo(cSPPlayModeAnimPanelInfo* pan
   pm->GetPropertyList(key->instanceID, key->groupID, &list);
   if (list != 0) {
     cSPPlayModeAnimLoadInfo* info = new ("Editor", 0, 0, 0, 0) cSPPlayModeAnimLoadInfo();
-    ref = info;
+    cSPPlayModeAnimLoadInfo* ref = info;
     if (info != 0) info->AddRef();
     uint32_t* animId = &info->mAnimID;
     if (!GetPropertyAsKeyInstance(list, 0x486039f, animId)) *animId = 0xffffffff;

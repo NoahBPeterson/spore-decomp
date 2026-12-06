@@ -7,3 +7,4 @@
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?SetCompositionWindow@IMEServerWin32@@QAEXGGH@Z  0084a540  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?Reset@IMECompositionStringDataEx_s0084_af40@@QAEPAU1@XZ  0084b1a0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ??1IMEServer@@UAE@XZ  0084abd0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EAIME.cpp  ??0IMECompositionStringDataEx@@QAE@XZ  0084a700  /O2 /MD /Gy /TP /Isrc/game/include

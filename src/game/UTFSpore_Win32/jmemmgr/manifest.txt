@@ -1,3 +1,5 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/jmemmgr.cpp  ?RequestVirtSarray@@YAPAUJpegVirtArray@@PAUJpegCommon@@HHHHH@Z  00863260  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/jmemmgr.cpp  ?FreePool@@YAXPAUJpegCommon@@H@Z  008638c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/jmemmgr.cpp  ?AccessVirtSarray@@YAPAPAXPAUJpegCommon@@PAUJpegVirtArray@@IIH@Z  00863770  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/jmemmgr.cpp  ?AccessVirtBarray@@YAPAPAXPAUJpegCommon@@PAUJpegVirtArray@@IIH@Z  00863620  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -241,21 +241,16 @@ char* UInt64ToStrNoSign(unsigned long long v, char* buf, int base)
 }
 
 // @ 0x0092d060
-void UInt64ToStrW(int lo, int hi, uint16_t* out, int base)
+uint16_t* UInt64ToStrW(long long v, uint16_t* out, int base)
 {
     char buf[0x30];
-    __int64 v = ((__int64)hi << 32) | (unsigned)lo;
-    int neg = (base == 10 && v < 0) ? 1 : 0;
-    UInt64ToStrImpl((unsigned long long)v, buf, neg, base);
-    char* p = buf;
+    UInt64ToStrImpl(v, buf, (base == 10 && v < 0), base);
+    const char* p = buf;
     uint16_t* o = out;
-    while (buf[0] != 0) {
-        uint16_t u = (uint16_t)(unsigned char)buf[0];
-        buf[0] = p[1];
-        ++p;
-        *o++ = u;
-    }
+    while (*p != 0)
+        *o++ = (uint16_t)(unsigned char)*p++;
     *o = 0;
+    return out;
 }
 
 // @ 0x0092d0d0

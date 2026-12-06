@@ -23,8 +23,8 @@
       },
       {
         "decl": "~cEltArrayRef()",
-        "replace": "~cEltArrayRef() { if (mDataRC.mpObject) mDataRC.mpObject->Release(); }",
-        "evidence": "retail inlines it: 0x0072c270 releases the stack array ref's owner at +0xc through its slot 1 (Release) at scope end when it is set, with no destructor call"
+        "replace": "~cEltArrayRef() {}",
+        "evidence": "retail inlines it: 0x0072c270 releases the stack array ref's owner at +0xc through its slot 1 (Release) at scope end when it is set, with no destructor call. That release is the mDataRC member's own destructor (EA::AutoRefCount, which now has its retail destructor), so the body is empty: a Release here as well releases twice and stops cl inlining the destructor (AddVertex 0x0071f0f0 releases once on each return path, inline, at 0x0071f17c and 0x0071f1e3)"
       },
       {
         "decl": "SP::cEltArrayRef & operator=(SP::cEltArrayRef const &)",

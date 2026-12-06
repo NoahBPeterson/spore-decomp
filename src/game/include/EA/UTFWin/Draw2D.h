@@ -10,6 +10,7 @@
 #include "EA/Text/TextWrap.h"
 #include "EA/Text/VAlignment.h"
 
+namespace EA { template <typename T> struct Point2DT; }
 namespace EA { namespace COM { class IUnknown32; } }
 namespace EA { namespace Drawing { struct Vertex2D; } }
 namespace EA { namespace Text { class Layout; class LineLayout; struct GlyphDisplayEntry; struct GlyphLayoutInfo; struct LayoutMetrics; struct TextStyle; } }
@@ -22,7 +23,7 @@ namespace UTFWin {
 #pragma pack(push, 4)
 class Draw2D : public EA::Drawing::IDrawContext /* +0x0 */ {
  public:
-  // vtable retail address unknown ((retail vtable not located)): 23 retail slots, 23 dev slots
+  // vtable 0x01440448 (stored by the constructor 0x009520a0; the generator did not locate it): 25 retail slots by layout override, 23 dev slots
   virtual ~Draw2D();                                                     // slot 0, (no retail slot), dtor body dev only
   virtual void SetColor(unsigned int);                                   // slot 1, (no retail slot)
   virtual unsigned int GetColor();                                       // slot 2, (no retail slot)
@@ -41,11 +42,13 @@ class Draw2D : public EA::Drawing::IDrawContext /* +0x0 */ {
   virtual void slot_15_FillQuad();                                       // slot 15, (no retail slot); UNDECLARABLE (names EA::Point2DT, which no header defines): virtual void FillQuad(EA::Point2DT<float> const &, EA::Point2DT<float> const &, EA::Point2DT<float> const &, EA::Point2DT<float> const &);
   virtual void FillGradH(EA::RectT<float> const &, unsigned int, unsigned int); // slot 16, 0x00953eb0
   virtual void FillGradV(EA::RectT<float> const &, unsigned int, unsigned int); // slot 17, 0x009541d0
-  virtual void slot_18_FillTriGrad();                                    // slot 18, 0x009544f0; UNDECLARABLE (names EA::Point2DT, which no header defines): virtual void FillTriGrad(EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int);
-  virtual void FillTriList(EA::Drawing::Vertex2D *, unsigned int, EA::COM::IUnknown32 const *); // slot 19, (no retail slot)
-  virtual void Blt(float, float, EA::COM::IUnknown32 const *);           // slot 22, (no retail slot)
-  virtual void Blt(float, float, EA::COM::IUnknown32 const *, EA::RectT<float> const &); // slot 21, (no retail slot)
-  virtual void Blt(EA::RectT<float> const &, EA::COM::IUnknown32 const *, EA::RectT<float> const &); // slot 20, (no retail slot)
+  virtual void FillQuadGrad(EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int); // slot 18, 0x00954a00
+  virtual void slot_19_FillTriGrad();                                    // slot 19, 0x009544f0; UNDECLARABLE (names EA::Point2DT, which no header defines): virtual void FillTriGrad(EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int);
+  virtual void FillTriList(EA::Drawing::Vertex2D *, unsigned int, EA::COM::IUnknown32 const *); // slot 20, 0x00956310
+  virtual void FillQuadList(EA::Drawing::Vertex2D *, unsigned int, EA::COM::IUnknown32 const *); // slot 21, 0x00956500
+  virtual void Blt(float, float, EA::COM::IUnknown32 const *);           // slot 24, 0x00956730
+  virtual void Blt(float, float, EA::COM::IUnknown32 const *, EA::RectT<float> const &); // slot 23, 0x009567c0
+  virtual void Blt(EA::RectT<float> const &, EA::COM::IUnknown32 const *, EA::RectT<float> const &); // slot 22, 0x00956830
 
   void CreateRenderable();                                               // dev only, protected
   Draw2D(EA::UTFWin::IWindowMgr *);                                      // dev only, protected

@@ -107,6 +107,7 @@ public:
         }
         return &mpObject;
     }
+    T* operator->() const { return mpObject; }
     T* mpObject;
 };
 }  // namespace ResourceMan
@@ -418,6 +419,7 @@ public:
                     eastl::equal_to<K>(), UseFirst<value_type>(), alloc)
     {
     }
+    T& IndexOutOfLine(const K& key);  // 0x005526a0
     T& operator[](const K& key)
     {
         iterator it(base_type::find(key));
@@ -1819,64 +1821,79 @@ bool SP::Pollen::PollinatorAssetDirectory::FlushMappings()
 bool SP::Pollen::PollinatorAssetDirectory::RestoreMappings()
 {
     cAutoLock lock(mMutex);
-    EA::ResourceMan::Database* saveArea = SP::GetSaveArea(0x11ac19d);
-    if (saveArea == 0)
-        return false;
+    EA::ResourceMan::Database* db = SP::GetSaveArea(0x11ac19d);
+    if (db != 0) {
+        bool ok = true;
+        EA::ResourceMan::ResourcePtr<EA::ResourceMan::Record> record;
+        if (db->OpenRecord(kSaveKey, record.AsPPTypeParam(), 1, 3, 1, 0)) {
+            EA::IO::IStream* w = record->GetStream();
+            bool readOk = true;
+            uint32_t version;
+            readOk = w->Read(&version, 4) == 4;
+            if (version != 0x2198da60u)
+                return false;
 
-    bool ok = true;
-    RecordPtr record;
-    if (saveArea->OpenRecord(kSaveKey, &record, 1, 3, 1, 0)) {
-        EA::IO::IStream* stream = record->GetStream();
-        uint32_t magic = 0;
-        ok = stream->Read(&magic, 4) == 4;
-        if (magic != 0x2198da60u)
-            return false;
-
-        uint32_t version = 0;
-        ok = ok && stream->Read(&version, 4) == 4;
-        mAuthorMapA.clear();
-        if (version > 2) {
-            uint32_t authorACount = 0;
-            ok = ok && stream->Read(&authorACount, 4) == 4;
-            for (uint32_t i = 0; ok && i < authorACount; ++i) {
-                uint32_t key = 0;
-                uint64_t val = 0;
-                bool readKey = stream->Read(&key, 4) == 4;
-                bool readVal = stream->Read(&val, 8) == 8;
-                ok = readKey && readVal;
-                if (ok)
-                    mAuthorMapA[key] = val;
+            readOk = readOk && w->Read(&version, 4) == 4;
+            uint32_t nCount = static_cast<uint32_t>(-1);
+            if (version >= 1) {
+                readOk = readOk && w->Read(&nCount, 4) == 4;
             }
-        }
-        if (version > 5) {
-            mAuthorMapB.clear();
-            uint32_t authorBCount = 0;
-            ok = ok && stream->Read(&authorBCount, 4) == 4;
-            for (uint32_t i = 0; ok && i < authorBCount; ++i) {
-                uint32_t key = 0;
-                uint64_t val = 0;
-                bool readKey = stream->Read(&key, 4) == 4;
-                bool readVal = stream->Read(&val, 8) == 8;
-                ok = readKey && readVal;
-                if (ok)
-                    mAuthorMapB[key] = val;
+            while (readOk && nCount != 0) {
+                Key key;
+                uint64_t assetId;
+                readOk = w->Read(&assetId, 8) == 8;
+                readOk = readOk && w->Read(&key.mType, 4) == 4;
+                readOk = readOk && w->Read(&key.mGroup, 4) == 4;
+                readOk = readOk && w->Read(&key.mInstance, 4) == 4;
+                if (readOk) {
+                    readOk = readOk && AddMapping(assetId, key);
+                }
+                --nCount;
             }
-        }
-        mPendingAssets2.clear();
-        if (version > 3) {
-            uint32_t pendingCount = 0;
-            ok = ok && stream->Read(&pendingCount, 4) == 4;
-            for (uint32_t i = 0; ok && i < pendingCount; ++i) {
-                uint64_t assetId = 0;
-                bool readId = stream->Read(&assetId, 8) == 8;
-                if (readId)
-                    mPendingAssets2.insert(assetId);
-                ok = readId;
+            mAuthorMapA.clear();
+            if (version >= 3) {
+                readOk = readOk && w->Read(&nCount, 4) == 4;
+                for (uint32_t i = 0; i < nCount; ++i) {
+                    uint32_t f;
+                    uint64_t s;
+                    readOk = readOk && w->Read(&f, 4) == 4;
+                    readOk = readOk && w->Read(&s, 8) == 8;
+                    if (version >= 6) {
+                        ScratchSlots<16>();
+                        mAuthorMapA.IndexOutOfLine(f) = s;
+                    }
+                }
             }
+            if (version >= 6) {
+                mAuthorMapB.clear();
+                if (version >= 3) {
+                    readOk = readOk && w->Read(&nCount, 4) == 4;
+                    for (uint32_t i = 0; i < nCount; ++i) {
+                        uint32_t f;
+                        uint64_t s;
+                        readOk = readOk && w->Read(&f, 4) == 4;
+                        readOk = readOk && w->Read(&s, 8) == 8;
+                        mAuthorMapB[f] = s;
+                        ScratchSlots<3>();
+                    }
+                }
+            }
+            mPendingAssets2.clear();
+            if (version >= 4) {
+                readOk = readOk && w->Read(&nCount, 4) == 4;
+                for (uint32_t i = 0; i < nCount; ++i) {
+                    uint64_t assetId;
+                    readOk = readOk && w->Read(&assetId, 8) == 8;
+                    if (readOk)
+                        mPendingAssets2.insert(assetId);
+                }
+            }
+            record->RecordClose();
+            ok = readOk;
         }
-        record->RecordClose();
+        return ok;
     }
-    return ok;
+    return false;
 }
 
 namespace EA { namespace ResourceMan {

@@ -1,1 +1,2 @@
 ../src/game/SPEngine/SPGraphicsMeshBuilder.cpp  ?TransformStreams@cMeshBuilder_s0071_9e10@@QAEXI@Z  0071ab60  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshBuilder.cpp  ?ClearMeshInfo@cMeshBuilder_s0071_9e10@@QAEXXZ  0071a650  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

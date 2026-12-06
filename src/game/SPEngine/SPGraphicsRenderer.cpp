@@ -27,17 +27,11 @@ using SP::cRenderStats;
 
 // Retail inlines these "dev only" cLayerInfo members (rule 6).
 inline SP::cLayerInfo::cLayerInfo(SP::cILayer* layer, unsigned int layerNumber, unsigned int flags, unsigned int infoFlags)
+    : mLayer(layer), mLayerNumber(layerNumber), mLayerFlags(flags), mInfoFlags(infoFlags), mTimeMS(0.0f)
 {
-    mLayer.mpObject = layer;
-    if (layer) layer->AddRef();
-    mLayerNumber = layerNumber;
-    mLayerFlags = flags;
-    mInfoFlags = infoFlags;
-    mTimeMS = 0.0f;
 }
 inline SP::cLayerInfo::~cLayerInfo()
 {
-    if (mLayer.mpObject) mLayer.mpObject->Release();
 }
 
 // Retail globals & imports

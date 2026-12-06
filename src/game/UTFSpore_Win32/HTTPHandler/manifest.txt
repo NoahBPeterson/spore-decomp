@@ -10,3 +10,4 @@
 ../src/game/UTFSpore_Win32/HTTPHandler.cpp  ?SetRequestTypeInfo@@YAXPAUResourceRequest@@PBD@Z  008fd710  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPHandler.cpp  ?NotificationTargetTest@HttpHandler2@@QAE_NPBD@Z  008fdaf0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPHandler.cpp  ?erase@JobMap@@QAEIABI@Z  008fdca0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPHandler.cpp  ??0HttpHandler@@QAE@XZ  008fd540  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include

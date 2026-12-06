@@ -50,7 +50,7 @@ int* GetSystemAT();                                              // 0x00a206f0
 namespace SP {
 namespace Audio {
 struct cAudioPreferences_s00a4_0cd0 {
-    static int  Init();                                     // 0x00a41010
+    static bool Init();                                     // 0x00a41010
     static bool __stdcall GetVolume(unsigned key, float* out);        // 0x00a411b0
     static int  GetSpeakerMode();                           // 0x00a41200
     static int  GetSoundQuality();                          // 0x00a41240
@@ -67,28 +67,41 @@ struct cAudioPreferences_s00a4_0cd0 {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern cPropertyList_s00a4_0cd0* sPrefs;             // 0x015fd91c
 
+static __forceinline bool PrefGetVolume(cPropertyList_s00a4_0cd0* p, unsigned key, float* out)
+{
+    if (p) {
+        Property* prop;
+        if (p->GetProperty(key, &prop)) {
+            if (prop->mType == 0xD) {
+                float v = *prop->GetFloat();
+                *out = v;
+                return true;
+            }
+        }
+    }
+    return false;
+}
 // @ 0x00a41010
 namespace SP { namespace Audio {
-int cAudioPreferences_s00a4_0cd0::Init()
+bool cAudioPreferences_s00a4_0cd0::Init()
 {
     int* sys = EA::Audio::GetSystemAT();
     cPropertyList_s00a4_0cd0* p = sPrefs;
     if (sys && p) {
-        Property* prop;
-        if (p->GetProperty(0xADED51D5, &prop) && prop->mType == 0xD)
-            SP::EditorUtils::PlayEditorSound(0x419c2c6e, 0x25df0108, *prop->GetFloat(), 1);
-        if (p->GetProperty(0x8BDD39EC, &prop) && prop->mType == 0xD)
-            SP::EditorUtils::PlayEditorSound(0x48d40dfa, 0x25df0108, *prop->GetFloat(), 1);
-        if (p->GetProperty(0x09A0474A, &prop) && prop->mType == 0xD)
-            SP::EditorUtils::PlayEditorSound(0x18af3b80, 0x25df0108, *prop->GetFloat(), 1);
-        if (p->GetProperty(0x3AF239C4, &prop) && prop->mType == 0xD) {
-            float v = *prop->GetFloat();
+        float v;
+        if (PrefGetVolume(p, 0xADED51D5, &v))
+            SP::EditorUtils::PlayEditorSound(0x419c2c6e, 0x25df0108, v, 1);
+        if (PrefGetVolume(p, 0x8BDD39EC, &v))
+            SP::EditorUtils::PlayEditorSound(0x48d40dfa, 0x25df0108, v, 1);
+        if (PrefGetVolume(p, 0x09A0474A, &v))
+            SP::EditorUtils::PlayEditorSound(0x18af3b80, 0x25df0108, v, 1);
+        if (PrefGetVolume(p, 0x3AF239C4, &v)) {
             SP::EditorUtils::PlayEditorSound(0xeafa4162, 0x25df0108, v, 1);
             SP::EditorUtils::PlayEditorSound(0x3db1ffe5, 0x25df0108, v, 1);
             SP::EditorUtils::PlayEditorSound(0x19c4e8ab, 0x25df0108, v, 1);
         }
     }
-    return 1;
+    return true;
 }
 }}  // namespace SP::Audio
 

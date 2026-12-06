@@ -1,0 +1,30 @@
+{
+  "EA::UTFWin::Draw2D": {
+    "vtable_insert_unlocated": true,
+    "vtable_insert": [
+      {
+        "before_dev_slot": 18,
+        "count": 1,
+        "evidence": "retail EA::UTFWin::Draw2D vtable 0x01440448 inserts FillQuadGrad (0x00954a00, ret 0x20) at slot 18 (+0x48) in front of dev slot 18 FillTriGrad (0x009544f0, retail slot 19 +0x4c); retail TreeExpanderDrawable::CreateRenderables (0x009900b0) calls [vtbl+0x48] with 8 arguments at 0x009901ec"
+      },
+      {
+        "before_dev_slot": 20,
+        "count": 1,
+        "evidence": "retail EA::UTFWin::Draw2D vtable 0x01440448 inserts FillQuadList (0x00956500, ret 0xc) at slot 21 (+0x54) between FillTriList (0x00956310, retail slot 20 +0x50) and the three Blt overloads (0x00956830 / 0x009567c0 / 0x00956730 at retail slots 22/23/24 = +0x58/+0x5c/+0x60); retail StdDrawable::draw_with_image (0x00987bf0) calls Blt(Rect, IUnknown32, Rect) through [vtbl+0x58] at 0x00987c66"
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "virtual void slot_18()",
+        "replace": "virtual void FillQuadGrad(EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int)",
+        "evidence": "retail EA::UTFWin::Draw2D vtable 0x01440448 slot 18 = 0x00954a00 (ret 0x20)"
+      },
+      {
+        "decl": "virtual void slot_21()",
+        "replace": "virtual void FillQuadList(EA::Drawing::Vertex2D *, unsigned int, EA::COM::IUnknown32 const *)",
+        "evidence": "retail EA::UTFWin::Draw2D vtable 0x01440448 slot 21 = 0x00956500 (ret 0xc)"
+      }
+    ],
+    "evidence": "vtable only: matches EA::Drawing::IDrawContext and retail Draw2D vtable 0x01440448 (25 slots, 0..24); data layout unchanged"
+  }
+}

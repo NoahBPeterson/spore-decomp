@@ -2,3 +2,5 @@
 ../src/game/SPGonzago/SPCreatureBabyBehavior.cpp  ?FUN_00d61d10@@YA_NPAVcSPCreatureBase@@HHHHPAH@Z  00d61d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBabyBehavior.cpp  ?FUN_00d61dc0@@YAMPAVcSPCreatureBase@@@Z  00d61dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBabyBehavior.cpp  ?FUN_00d61ce0@@YA?AUIter_s00d61ce0@@U1@0ABI@Z  00d61ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBabyBehavior.cpp  ?FUN_00d63ea0@SP@ISliceSP@@YAXPAVcSPCreatureBase_s00d6_3560@1@HHHHPAUCreatureActionArgs@1@@Z  00d63ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBabyBehavior.cpp  ?BehaviorTick_00d63fd0@ISliceSP@@YA_NPAUcSPCreatureBase_s00d6_3fd0@@NIIPAUbehavior_memory_block_s00d6_3fd0@nSPBehaviorTree@@PAXM@Z  00d63fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

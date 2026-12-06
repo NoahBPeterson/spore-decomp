@@ -35,7 +35,7 @@ extern "C" double __cdecl sqrt(double x);
 #define PV(n) virtual void pv##n();
 class IWin;
 extern IWin*      g_pPropertyMgr;   // 0x0158128c
-struct Vector3 { float x, y, z; };
+struct Vector3 { float x, y, z; Vector3() {} Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {} };
 class cGameObject;
 class cObject;
 void operator delete[](void* p);    // 0x00f47380
@@ -139,12 +139,12 @@ class cTargetInfo {                                          // pv09(0x2ffd8df3)
 };
 class cSpecies;
 class cModelWorld;
-class cSpeciesMgr  { public: cSpecies* FUN_00b90410(); };    // 0x00b90410
+class cSpeciesMgr  { public: cSpecies* FUN_00b90410(void* key); };    // 0x00b90410
 class cSpecies     { public: cModelWorld* GetModelWorld(); };// 0x00ad2830
 class cModelWorld  { public: uint32_t FUN_004d9070(); };     // 0x004d9070
 class cObject {                                              // generic engine handle
  public:
-    void         FUN_00ac79e0(void* p);                      // 0x00ac79e0
+    void         FUN_00ac79e0();                            // 0x00ac79e0
     void         FindSpot();                                 // 0x00c98750
     void         FUN_00c97d40();                             // 0x00c97d40
     void         FUN_00c97020();                             // 0x00c97020
@@ -159,8 +159,8 @@ class cPlanetModel {
  public:
     void* DirectionToSurfacePosition(float* out, float* in); // 0x00b815a0
 };
-void*        FUN_00b3d420(void* p);                          // 0x00b3d420
-cObject*     FUN_00b3d2b0(void* a, void* b);                 // 0x00b3d2b0
+cSpeciesMgr* FUN_00b3d420();                            // 0x00b3d420
+cObject*     __stdcall FUN_00b3d2b0(void* a, void* b);                // 0x00b3d2b0
 cTreeQuery*  FUN_00b3d440(float* pos, float radius,
                           void** a, void** b);               // 0x00b3d440
 cTreeQuery*  FUN_00b3d440_8(void* a, void* b, void* c, void* d,
@@ -321,6 +321,7 @@ struct Mgr1 {  // returned by 0xB3D2B0
 };
 struct Mgr2 {  // returned by 0xB3D440
     void __thiscall FUN_00b09b80(void* node, int idx, int zero);      // ret 0xC
+    void __thiscall FUN_00b06bd0(float* pos, float radius, void* out); // 0x00b06bd0, ret 0xC
 };
 namespace SP {
  class cSPCreatureCitizen_s00d7_6000; 
@@ -507,11 +508,7 @@ void SP_PickFruitAndMove(cGameObject* a1, void* a2, void* a3, void* a4, void* a5
     char b = a1->FUN_00c22850();
     a1->FUN_00c22860(1);
 
-    Vector3 zero;
-    zero.x = kZeroX;
-    zero.y = kZeroY;
-    zero.z = kZeroZ;
-    a1->FUN_00c227f0(zero);
+    a1->FUN_00c227f0(*(const Vector3*)&kZeroX);
 
     a1->FUN_00c15150(0x2735294, 1);
 
@@ -522,7 +519,7 @@ void SP_PickFruitAndMove(cGameObject* a1, void* a2, void* a3, void* a4, void* a5
         if (f == 0.0)
         {
             cObject* o = FUN_00b3d2b0(v, a1 != 0 ? (void*)&a1->mSpatial34 : 0);
-            o->FUN_00ac79e0(0);
+            o->FUN_00ac79e0();
         }
         else if (b == 0)
         {
@@ -530,7 +527,8 @@ void SP_PickFruitAndMove(cGameObject* a1, void* a2, void* a3, void* a4, void* a5
         }
     }
 
-    cGameObject* t = (cGameObject*)a6->m04.mpRef;
+    FruitState* st = *(FruitState* volatile*)&a6;
+    cGameObject* t = (cGameObject*)st->m04.mpRef;
     if (t != 0)
     {
         IWin* r2 = t->m108.mpRef;
@@ -541,11 +539,11 @@ void SP_PickFruitAndMove(cGameObject* a1, void* a2, void* a3, void* a4, void* a5
         }
     }
 
-    SP_BindFruitNode(a1, a6, 0);
-    a1->GetTribe(0xd, (void*)a6->m20)->FindSpot();
+    SP_BindFruitNode(a1, st, 0);
+    a1->GetTribe(0xd, (void*)st->m20)->FindSpot();
     a1->GetTribe(0xd, (void*)a1)->FUN_00c97d40();
 
-    a6->~FruitState();
+    st->~FruitState();
 }
 
 // @ 0x00d75700
@@ -575,15 +573,12 @@ uint32_t SP_NearestFruitIndex(cGameObject* a1, cGameObject* a2)
     uint32_t index = 0xffffffff;
     float    best  = kFloatMax;
 
-    cSpeciesMgr* sm = (cSpeciesMgr*)FUN_00b3d420((void*)&a2->mSub5c);
-    cSpecies*    sp = sm->FUN_00b90410();
+    cSpecies*    sp = FUN_00b3d420()->FUN_00b90410((void*)&a2->mSub5c);
     cModelWorld* mw = sp->GetModelWorld();
+    uint32_t     i  = 0;
     uint32_t     n  = mw->FUN_004d9070();
 
-    if (n == 0)
-        return index;
-
-    for (uint32_t i = 0; i < n; i++)
+    for (; i < n; i++)
     {
         if ((((uint64_t)1 << i) & a2->mMask48) != 0)
         {
@@ -594,13 +589,14 @@ uint32_t SP_NearestFruitIndex(cGameObject* a1, cGameObject* a2)
             a2->GetFruitPos((float*)&p, i);
 
             float* q = a1->mLoco_c0.pv11();
-            float d = (q[2] - p.z) * (q[2] - p.z)
-                    + (q[1] - p.y) * (q[1] - p.y)
-                    + (q[0] - p.x) * (q[0] - p.x);
+            float dx = q[0] - p.x;
+            float dy = q[1] - p.y;
+            float dz = q[2] - p.z;
+            float d = dz * dz + dy * dy + dx * dx;
             if (d < best)
             {
-                best  = d;
                 index = i;
+                best  = d;
             }
         }
     }
@@ -813,30 +809,41 @@ cGameObject* SP_PickNearbyFruitTree(cGameObject* a1, FruitState* a2)
     return best;
 }
 
+// local fixed-capacity pointer array (64 inline slots) filled by FUN_00b06bd0
+struct FruitNearArray {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCap;
+    void*  mPad0c;
+    void*  mPad10;
+    void*  mpAlloc;
+    void*  mBuf[64];
+};
+
 // @ 0x00d75e00
 cGameObject* SP_GetClosestGroundFruit(cGameObject* a1, float radius)
 {
-    void* aStack[64];
-    void** begin = aStack;
-    void** end   = begin;
-
+    FruitNearArray arr;
     cGameObject* best = 0;
     float bestDist = kFloatMax;
+    arr.mpBegin = arr.mBuf;
+    arr.mpEnd   = arr.mBuf;
+    arr.mpCap   = arr.mBuf + 64;
+    arr.mpAlloc = 0;
 
-    float* pos = a1->mLoco_c0.pv11();
-    cTreeQuery* q = FUN_00b3d440(pos, radius, (void**)&end, (void**)&begin);
-    q->FUN_00b06bd0(radius, (void**)&begin);
+    FUN_00b3d440()->FUN_00b06bd0(a1->mLoco_c0.pv11(), radius, &arr);
 
-    for (void** it = begin; it != end; it++)
+    for (void** it = arr.mpBegin; it != arr.mpEnd; it++)
     {
         cGameObject* o = (cGameObject*)*it;
         if (o->m108.mpRef == 0)
         {
             float* p1 = o->mSpatial34.pv11();
             float* p2 = a1->mLoco_c0.pv11();
-            float d = (p2[2] - p1[2]) * (p2[2] - p1[2])
-                    + (p2[1] - p1[1]) * (p2[1] - p1[1])
-                    + (p2[0] - p1[0]) * (p2[0] - p1[0]);
+            float dx = p2[0] - p1[0];
+            float dy = p2[1] - p1[1];
+            float dz = p2[2] - p1[2];
+            float d = dz * dz + dy * dy + dx * dx;
             if (d < bestDist)
             {
                 best     = o;
@@ -845,15 +852,16 @@ cGameObject* SP_GetClosestGroundFruit(cGameObject* a1, float radius)
         }
     }
 
-    for (void** it = begin; it < end; it++)
+    void** last = arr.mpEnd;
+    for (void** it = arr.mpBegin; it < last; it++)
     {
         cGameObject* o = (cGameObject*)*it;
         if (o != 0)
             o->Release();
     }
 
-    if (begin != 0 && ((uint32_t*)begin)[-1] != 0)
-        operator delete[](begin);
+    if (arr.mpBegin != 0 && ((uint32_t*)arr.mpBegin)[-1] != 0)
+        operator delete[](arr.mpBegin);
 
     return best;
 }

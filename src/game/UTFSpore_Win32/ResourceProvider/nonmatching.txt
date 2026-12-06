@@ -9,7 +9,6 @@
 008ff0b0 67 regalloc: vector copy ctor is complete; retail keeps src in esi and the result/allocator in ebx/edi, ours keeps src in eax and copies afterwards (79 vs 81 bytes) flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
 008ff170 104 regalloc: CreateResource is complete and difftest PASS (gEmptyStr/gDefaultMsg annotated); retail holds mime in ecx and gEmptyStr in eax, ours swaps them and comes out 2 bytes short (242 vs 244), and a forced build still differs flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
 008ff270 134 Register handlers: complete; ebx/edi allocation and flag load order differ flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
-008ff320 63 other: vector_map find is complete; c2 tail-duplicates the two end checks into a direct `return 0`, giving 81 bytes, or 67 when the checks are merged; retail's 77-byte shape (this kept in esi, mpEnd reloaded, merged `mov eax,edi; cmp eax,edi`) is not reachable from any branch spelling tried, and forcing the scratch pick still leaves 3 bytes flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
 008ff3c0 104 string hashtable erase(iterator): complete; node load hoisting differs; difftest PASS (operator_delete__ annotated; needs --alias 0.5 --inputs 800 for enough valid inputs) flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
 008ff450 87 BuildVec (pair + vector copy): complete; register allocation differs flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
 008ff610 394 CancelRequest(id): complete; frame/temp slot layout differs flags: /O2 /MD /Gy /TP /GS- /arch:SSE2

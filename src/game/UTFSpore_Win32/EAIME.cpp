@@ -25,12 +25,13 @@ void  EASTL_allocator_deallocate(void* p);                     // 0x00f47380
 void  DoInsertValue(void* dst, const void* src, unsigned n);   // 0x011e0744 (memcpy-ish)
 void  VecFill(unsigned n, const void* value);                  // 0x0068e8a0
 void* EA_Messaging_GetServer();                                // 0x00883860
+extern wchar_t gEmptyString16[];   // 0x01667bac
 struct WString {
     wchar_t* mpBegin;      // +0
     wchar_t* mpEnd;        // +4
     wchar_t* mpCapacity;   // +8
     uint32_t mAllocPad;    // +c
-    WString() { mpBegin = (wchar_t*)0x1667bac; mpEnd = (wchar_t*)0x1667bac; mpCapacity = (wchar_t*)0x1667bae; }
+    WString() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
     WString(unsigned n, wchar_t c, const void* alloc = 0);  // @ 0084a780
     WString(const WString& o);        // @ 0084a7e0
     WString(wchar_t c);               // @ 0084aa60
@@ -413,27 +414,24 @@ IMECompositionStringDataEx::~IMECompositionStringDataEx()
     FreeWString(mStringData);
 }
 
+static wchar_t* WSData(WString& s) { return s.mpBegin; }
+static bool WSEmpty(WString& s) { return s.mpBegin == s.mpEnd; }
+static unsigned WSSize(WString& s) { return (unsigned)(s.mpEnd - s.mpBegin); }
 // @ 0x0084a700
 IMECompositionStringDataEx::IMECompositionStringDataEx()
 {
     mbCompositionStarted = false;
     mbResultSuccess = false;
-    const wchar_t* s = L"en-us";
-    wchar_t* d = mLocale;
-    wchar_t ch;
-    do {
-        ch = *s++;
-        *d++ = ch;
-    } while (ch != 0);
+    const wchar_t* pSrc = L"en-us";
+    wchar_t* pDst = mLocale;
+    while ((*pDst++ = *pSrc++) != 0) {}
     mnCaretPosition = 0;
-    if (mStringData.mpBegin == mStringData.mpEnd) {
-        mpStringData = 0;
-        mpTextAttributeData = 0;
-        mnDataLength = 0;
+    if (WSEmpty(mStringData)) {
+        mpStringData = 0; mpTextAttributeData = 0; mnDataLength = 0;
     } else {
-        mpStringData = mStringData.mpBegin;
+        mpStringData = WSData(mStringData);
         mpTextAttributeData = mTextAttributeData.mpBegin;
-        mnDataLength = (unsigned)(mStringData.mpEnd - mStringData.mpBegin);
+        mnDataLength = WSSize(mStringData);
     }
 }
 

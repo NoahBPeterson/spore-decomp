@@ -227,29 +227,33 @@ struct UIntVec {
     uint mAlloc;                        // +0x0c
     UIntVec(const UIntVec& other);
 };
-struct Key64 { uint lo, hi; };
+struct Key64 { unsigned __int64 mKey; };
+__forceinline bool KeyEq(const Key64& a, const Key64& b)
+{
+    return a.mKey == b.mKey;
+}
 struct HNode { Key64 key; uint v[2]; HNode* next; };   // next at +0x10
-struct HIter {
+struct HIterBase {
     HNode* mpNode; HNode** mpBucket;
-    HIter(HNode* n, HNode** b) : mpNode(n), mpBucket(b) {}
-    HIter(HNode** b) : mpNode(*b), mpBucket(b) {}
-    HIter(const HIter& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    HIterBase(HNode* n, HNode** b) : mpNode(n), mpBucket(b) {}
+};
+struct HIter : HIterBase {
+    HIter(HNode* n, HNode** b) : HIterBase(n, b) {}
+    HIter(HNode** b) : HIterBase(*b, b) {}
+    HIter(const HIter& x) : HIterBase(x.mpNode, x.mpBucket) {}
 };
 struct HInsertResult {
     HIter mIter; bool mInserted;
-    HInsertResult(const HIter& it, bool b) : mIter(it), mInserted(b) {}
+    HInsertResult(const HIter& it, const bool& b) : mIter(it), mInserted(b) {}
 };
 struct RehashResult { bool doRehash; uint newBucketCount; };
 struct RehashPolicy {
     uint mData[4];
     void Needed(RehashResult* out, uint buckets, uint elems, uint add);  // 0x00921440
 };
-__forceinline bool KeyEq(const Key64& a, const Key64& b)
-{
-    return a.lo == b.lo && a.hi == b.hi;
-}
+struct UseSelfKey { const Key64& operator()(const Key64& x) const { return x; } };
 struct HashTable {
-    uint pad0;
+    UseSelfKey mExtract; char pad1[3];
     HNode** mBuckets;                   // +0x04
     uint mBucketCount;                  // +0x08
     uint mElemCount;                    // +0x0c
@@ -257,7 +261,7 @@ struct HashTable {
 
     void ClearBuckets(HNode** b, uint n);                                       // 0x0042a7b0
     void Rehash(uint n);                                                        // 0x004252b0
-    __forceinline uint HashCode(const Key64& k) const { return k.lo; }
+    __forceinline uint HashCode(const Key64& k) const { return (uint)k.mKey; }
     __forceinline HNode* DoFindNode(HNode* pNode, const Key64& k) const
     {
         for (; pNode; pNode = pNode->next)
@@ -514,45 +518,47 @@ HIter HashTable::Find(const Key64& k)
 }
 
 // @ 0x0041fc40
-HInsertResult HashTableA::Insert(const Key64& k, InsertTag tag)
+HInsertResult HashTableA::Insert(const Key64& value, InsertTag tag)
 {
-    uint c = HashCode(k);
+    const Key64& k = mExtract(value);
+    const uint c = HashCode(k);
     uint n = c % mBucketCount;
     HNode* pNode = DoFindNode(mBuckets[n], k);
     if (!pNode) {
-        RehashResult rr;
-        mPolicy.Needed(&rr, mBucketCount, mElemCount, 1);
-        HNode* node = AllocNode(k);
-        if (rr.doRehash) {
-            n = c % rr.newBucketCount;
-            Rehash(rr.newBucketCount);
+        RehashResult rehash;
+        mPolicy.Needed(&rehash, mBucketCount, mElemCount, 1);
+        HNode* pNodeNew = AllocNode(value);
+        if (rehash.doRehash) {
+            n = c % rehash.newBucketCount;
+            Rehash(rehash.newBucketCount);
         }
-        node->next = mBuckets[n];
-        mBuckets[n] = node;
+        pNodeNew->next = mBuckets[n];
+        mBuckets[n] = pNodeNew;
         ++mElemCount;
-        return HInsertResult(HIter(node, mBuckets + n), true);
+        return HInsertResult(HIter(pNodeNew, mBuckets + n), true);
     }
     return HInsertResult(HIter(pNode, mBuckets + n), false);
 }
 
 // @ 0x0041fe00
-HInsertResult HashTableB::Insert(const Key64& k, InsertTag tag)
+HInsertResult HashTableB::Insert(const Key64& value, InsertTag tag)
 {
-    uint c = HashCode(k);
+    const Key64& k = mExtract(value);
+    const uint c = HashCode(k);
     uint n = c % mBucketCount;
     HNode* pNode = DoFindNode(mBuckets[n], k);
     if (!pNode) {
-        RehashResult rr;
-        mPolicy.Needed(&rr, mBucketCount, mElemCount, 1);
-        HNode* node = AllocNode(k);
-        if (rr.doRehash) {
-            n = c % rr.newBucketCount;
-            Rehash(rr.newBucketCount);
+        RehashResult rehash;
+        mPolicy.Needed(&rehash, mBucketCount, mElemCount, 1);
+        HNode* pNodeNew = AllocNode(value);
+        if (rehash.doRehash) {
+            n = c % rehash.newBucketCount;
+            Rehash(rehash.newBucketCount);
         }
-        node->next = mBuckets[n];
-        mBuckets[n] = node;
+        pNodeNew->next = mBuckets[n];
+        mBuckets[n] = pNodeNew;
         ++mElemCount;
-        return HInsertResult(HIter(node, mBuckets + n), true);
+        return HInsertResult(HIter(pNodeNew, mBuckets + n), true);
     }
     return HInsertResult(HIter(pNode, mBuckets + n), false);
 }

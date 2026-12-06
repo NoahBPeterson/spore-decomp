@@ -298,18 +298,21 @@ bool __thiscall LayoutMgr::LookupA(void* entity, int key, float* out)
     if (day > g_zero)
         f = secs / day;
     else
-        f = secs * g_invDay;
-    int ms = (int)((f * g_secPerDay) * g_msPerSec);
+        f = secs * 1.1574074e-05f;
+    int ms = (int)((f * 86400.0f) * 1000.0f);
     u32 comp = ((XComp*)entity)->Get();
-    u32 hash = 0x50a2c197;
     void* arch = ((XSpeciesMgr*)GetSetting9(*(u32*)(comp + 0x88), *(u32*)(comp + 0xf0)))->GetArchetype();
+    u32 hash = 0x50a2c197;
     if (arch != 0)
     {
         comp = ((XComp*)entity)->Get();
         u32 idx = *(u32*)(comp + 0x90);
         u32 cnt = (u32)((*(int*)((char*)arch + 0x3e0) - *(int*)((char*)arch + 0x3dc)) >> 2);
         if (idx < cnt)
+        {
+            _ReadWriteBarrier();
             hash = *(u32*)(*(u32*)((char*)arch + 0x3dc) + idx * 4);
+        }
     }
     return Lookup(this, hash, ms, key, out);
 }
@@ -344,10 +347,10 @@ bool __thiscall LayoutMgr::LookupC(void* entity, int key, float* out)
     if (day > g_zero)
         f = secs / day;
     else
-        f = secs * g_invDay;
+        f = secs * 1.1574074e-05f;
     u8 flag = ((VFlag)(*(void***)obj)[0x58 / 4])(obj);
-    u32 hash = flag ? 0x2d0c5c76 : 0x20bd87a3;
-    int ms = (int)((f * g_secPerDay) * g_msPerSec);
+    u32 hash = flag ? 0x2cc85c76 : 0x20bd87a3;
+    int ms = (int)((f * 86400.0f) * 1000.0f);
     return Lookup((HashTable*)((char*)this + 0x20), hash, ms, key, out);
 }
 
