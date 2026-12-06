@@ -1,0 +1,6 @@
+# 0x009d52f0: c2's choices that make cl 15.00 build retail's bytes from gait_dynamics.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?UpdateSpin@RetailDynamicsFoot@@QAEXPAURetailGaitParams@@MMMV?$Vector3Template@M$0A@@fpu@math@rw@@@Z local279 xmm5
+reg ?UpdateSpin@RetailDynamicsFoot@@QAEXPAURetailGaitParams@@MMMV?$Vector3Template@M$0A@@fpu@math@rw@@@Z ?gForceFullDamping@@3DA ecx
+order ?UpdateSpin@RetailDynamicsFoot@@QAEXPAURetailGaitParams@@MMMV?$Vector3Template@M$0A@@fpu@math@rw@@@Z 0 36 < 31
+order ?UpdateSpin@RetailDynamicsFoot@@QAEXPAURetailGaitParams@@MMMV?$Vector3Template@M$0A@@fpu@math@rw@@@Z 8 22 < 12

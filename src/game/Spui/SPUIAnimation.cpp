@@ -1685,26 +1685,25 @@ void SPUIAnimatorImpl::AddAnimation(const AnimationStorage* anim, EA::COM::IRefC
     if (anim->mActionFunc == 0)
         return;
     AnimationInfoVector* vec = &mAnimationInfos;
-    uint32_t count = vec->Size();
-    uint32_t idx = count;
+    uint32_t idx = static_cast<uint32_t>(ReadVolatile(vec->mpEnd) - vec->mpBegin);
     uint32_t i = 0;
-    if (count != 0) {
-        AnimationInfoStorage* entry = vec->mpBegin;
-        EA::COM::IRefCount* curObj;
-        while (curObj = entry->mpObject, idx = i, curObj != 0) {
-            if (curObj == obj && entry->mType == type) {
+    if (static_cast<uint32_t>(ReadVolatile(vec->mpEnd) - vec->mpBegin) != 0) {
+        AnimationInfoStorage* entry = ReadVolatile(vec->mpBegin);
+        do {
+            if (entry->mpObject != 0 && (entry->mpObject != obj || entry->mType != type)) {
+                ++i;
+                ++entry;
+                continue;
+            }
+            if (entry->mpObject != 0) {
                 entry->mAnimation.mActionFunc(
                     &entry->mAnimation, 0.0f, 0.0f, cSPUIAnimator::cAnimation::kShutdown, 0);
-                break;
             }
-            ++i;
-            ++entry;
-            idx = count;
-            if (vec->Size() <= i)
-                break;
-        }
+            idx = i;
+            break;
+        } while (i < static_cast<uint32_t>(ReadVolatile(vec->mpEnd) - vec->mpBegin));
     }
-    if (idx == vec->Size()) {
+    if (idx == static_cast<uint32_t>(ReadVolatile(vec->mpEnd) - vec->mpBegin)) {
         AnimationInfoStorage* end = vec->mpEnd;
         AnimationInfoTemp tmp;
         if (end < vec->mpCapacity) {

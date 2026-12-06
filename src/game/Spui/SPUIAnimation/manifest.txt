@@ -37,3 +37,4 @@
 ../src/game/Spui/SPUIAnimation.cpp  ?SPUICreateWindowAnimationTargetArea@@YAPAU?$AnimationInstance@UWindowAreaAnimData@@@@PAU1@PAVIWindowMethods@@PBV?$RectT@M@EA@@PAUAnimationTimerStorage@@@Z  007f7480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?InsertValues@AnimInfoVector@@QAEXPAUAnimInfoStorage@@IPBU2@@Z  007f85b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?SetCapacity@AnimInfoVector@@QAEXI@Z  007f90f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  ?AddAnimation@SPUIAnimatorImpl@@QAEXPBUAnimationStorage@@PAVIRefCount@COM@EA@@I@Z  007f8d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

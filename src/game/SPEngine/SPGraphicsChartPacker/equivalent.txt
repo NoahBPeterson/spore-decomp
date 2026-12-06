@@ -4,3 +4,4 @@
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?MakeHeapCR@@YAXPAUcClusterRect_s006d_eee0@SP@@0ABUcRectAreaSort@@@Z  006df170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?PartialSortKeyGT@@YAXPAPAUSortKeyObj@@00ABUSortKeyGreater@@@Z  006df470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?FillVertices@ChartSet@@QAEXPAH@Z  006e0ea0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?RectPackCharts@ChartSet@@QAE_NH@Z  006e04d0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include

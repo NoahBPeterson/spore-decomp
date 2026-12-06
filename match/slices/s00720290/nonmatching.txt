@@ -9,4 +9,3 @@
 00720d70  70   UninitCopyDual18: complete; aggregate copy uses edi temp vs original edx
 00720dd0  119  MoveCopy34: complete; mixed fld/int copy register allocation differs
 00720ea0  149  CopyFace28: complete; loop register allocation differs
-00720f40  708  cMeshClusterer::MergeEdgeLists: first loop walks fb->mFirstEdge, heap comparator fixed (par->mCost > de->mCost -> HeapifyUp, else HeapifyDown); complete. difftest WEAK (113 valid, 83.8% coverage)

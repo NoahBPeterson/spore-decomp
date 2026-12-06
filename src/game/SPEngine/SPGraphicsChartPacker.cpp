@@ -6,6 +6,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cRectAllocator.h"
 #include <xmmintrin.h>
+#include <math.h>
 
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 struct ClusterVec2 {
@@ -27,7 +28,7 @@ extern "C" void  VecIntResize(int n, void* fill);                               
 extern "C" int   FindVertexElement(int mesh, int usage, int index, int type, int offset);                    // 0x71ddc0
 extern "C" void  VecBoolDoInsertValue(void* a, void* b, int c);
 extern "C" void  VecIntInsertN(void* dst, uint n, void* value);                                              // 0x4cea40
-extern "C" void  ThreadSleep(void* p);
+extern "C" __declspec(noalias) void  ThreadSleep(void* p);
 
 extern int   gGridResolution;   // 0x01532b94
 extern float gChartPackScale;   // 0x01532da4
@@ -152,8 +153,9 @@ extern "C" void  SortHeapKeyLT(SortKeyObj** first, SortKeyObj** last, const Sort
 extern "C" void  Elem16Fill(Elem16* first, Elem16* last, const Elem16* value);                                                        // 0x6de8f0
 extern "C" void  Elem16MoveBack(Elem16* first, Elem16* last, void* dest, void* destEnd, Elem16* p);                                   // 0x6de850
 void QuickSortCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, cRectAreaSort compare);                                              // 0x6dfd00
-extern "C" void  QuickSortKeyGT(void* first, void* last, int cmp);                                                                    // 0x6dfa00
-extern "C" void  QuickSortKeyLT(void* first, void* last, int cmp);                                                                    // 0x6dfa80
+struct KeyCompare { char pad; };
+extern "C" void  QuickSortKeyGT(void* first, void* last, KeyCompare cmp);                                                                    // 0x6dfa00
+extern "C" void  QuickSortKeyLT(void* first, void* last, KeyCompare cmp);                                                                    // 0x6dfa80
 
 struct Elem16Vector {
     Elem16* mpBegin;    // +0x00
@@ -257,8 +259,9 @@ struct Cluster {
 
 struct ChartSet : ClusterMap {
     void ScaleCluster(Cluster* cluster, float factor);  // 0x006dec60
+    void ScaleCluster_6e04d0(Cluster* cluster, float factor);
     bool BuildSpans(Cluster* cluster);                   // 0x006e0030
-    int  RectPackCharts(int flag);
+    bool RectPackCharts(int flag);
     void FillVertices(int* list);
 };
 
@@ -1082,113 +1085,227 @@ bool ChartSet::BuildSpans(Cluster* cluster)
     }
     return true;
 }
+#pragma warning(pop)
 
+struct IntVector_006e04d0 {
+    int*     mpBegin;
+    int*     mpEnd;
+    int*     mpCapacity;
+    void InsertN(int* pos, uint n, const int& value);   // 0x004cea40
+    void Erase(int* first, int* last)
+    {
+        VecBoolDoInsertValue(first, last, (int)((char*)mpEnd - (char*)last));
+        mpEnd = mpEnd - (last - first);
+    }
+    void Clear()
+    {
+        Erase(mpBegin, mpEnd);
+    }
+    void Resize(uint n, const int& value)
+    {
+        uint have = (uint)(mpEnd - mpBegin);
+        if (n > have)
+            InsertN(mpEnd, n - have, value);
+        else
+            Erase(mpBegin + n, mpEnd);
+    }
+};
+
+static inline void MulBy_6e04d0(float& v, float s) { v *= s; }
+
+void ChartSet::ScaleCluster_6e04d0(Cluster* cluster, float factor)
+{
+    if (cluster->mExcluded == '\0')
+    {
+        float linearScale = (float)sqrt((double)factor);
+        VertexStreamDesc& stream = ((VertexStreamDesc*)mpVecBegin)[cluster->mMeshIndex];
+        for (int v = cluster->mStartIndex; v < cluster->mEndIndex; ++v)
+        {
+            float* uv = (float*)(stream.mpVertices + stream.mStride * v);
+            uv[0] = uv[0] * linearScale;
+            uv[1] = uv[1] * linearScale;
+        }
+        int vertCount = (int)(cluster->mVertEnd - cluster->mVertBegin);
+        for (int i = 0; i < vertCount; ++i)
+        {
+            Vector2& v = cluster->mVertBegin[i];
+            v.x = v.x * linearScale;
+            v.y = v.y * linearScale;
+        }
+        MulBy_6e04d0(cluster->mWidth, linearScale);
+        MulBy_6e04d0(cluster->mHeight, linearScale);
+        MulBy_6e04d0(cluster->mAreaWeight, factor);
+    }
+}
+
+#pragma warning(push)
+#pragma warning(disable : 4701)
 // @ 0x006e04d0
-int ChartSet::RectPackCharts(int flag)
+bool ChartSet::RectPackCharts(int flag)
 {
     float invTotalArea = 1.0f / mArea;
-    int count = (int)(mpListEnd - mpListBegin);
+    Cluster**& rEnd0 = mpListEnd;
+    int n0 = (int)(rEnd0 - mpListBegin);
     float weightedSum = 0.0f;
-    for (int i = 0; i < count; ++i)
+    Cluster**& rList1 = mpListBegin;
+    for (int i = 0; i < n0; ++i)
     {
-        Cluster* cl = mpListBegin[i];
+        Cluster* cl = rList1[i];
         weightedSum += (cl->mArea * invTotalArea) * cl->mHeight * cl->mWidth;
     }
 
     float scaleFactor = gChartPackScale / weightedSum;
-    for (int i = 0; i < count; ++i)
+    Cluster**& rList2 = mpListBegin;
+    n0 = (int)(mpListEnd - rList2);
+    for (int i = 0; i < n0; ++i)
     {
         Cluster* cl = mpListBegin[i];
-        ScaleCluster(cl, (cl->mArea * invTotalArea) * scaleFactor);
+        ScaleCluster_6e04d0(cl, (cl->mArea * invTotalArea) * scaleFactor);
     }
 
+    KeyCompare keyCompare;
+    keyCompare.pad = 0;
     if (flag == 0)
-        QuickSortKeyGT(mpListBegin, mpListEnd, 0);
+        QuickSortKeyGT(rList2, rEnd0, keyCompare);
     else
-        QuickSortKeyLT(mpListBegin, mpListEnd, 0);
+        QuickSortKeyLT(rList2, rEnd0, keyCompare);
 
-    ImagePacker* packer = (ImagePacker*)this;
+    int iter;
+    if (gGridResolution & 0x200)
+        iter = (int)(mpListEnd - mpListEnd);
+    else if (gGridResolution & 0x400)
+        iter = (int)(mpListEnd - mpListEnd);
+    else if (gGridResolution & 0x800)
+        iter = (int)(mpListEnd - mpListEnd);
+    else if (gGridResolution & 0x1000)
+        iter = (int)(mpListEnd - mpListEnd);
+    else if (gGridResolution & 0x2000)
+        iter = (int)(mpListEnd - mpListEnd);
+    else if (gGridResolution & 0x4000)
+        iter = (int)(mpListEnd - mpListEnd);
+    else if (gGridResolution & 0x8000)
+        iter = (int)(mpListEnd - mpListEnd);
+    else if (gGridResolution & 0x10000)
+        iter = (int)(mpListEnd - mpListEnd);
+    else if (gGridResolution & 0x20000)
+        iter = (int)(mpListEnd - mpListEnd);
+    else if (gGridResolution & 0x40000)
+        iter = (int)(mpListEnd - mpListEnd);
+    else if (gGridResolution & 0x80000)
+        iter = (int)(mpListEnd - mpListEnd);
+    else if (gGridResolution & 0x100000)
+        iter = (int)(mpListEnd - mpListEnd);
+    else if (gGridResolution & 0x200000)
+        iter = (int)(mpListEnd - mpListEnd);
+    else
+        iter = (int)(mpListEnd - mpListEnd);
+    if ((unsigned)this & 0x200)
+        iter = (int)(mpListEnd - mpListEnd);
+    else if ((unsigned)this & 0x400)
+        iter = (int)(mpListEnd - mpListEnd);
+    else if ((unsigned)this & 0x800)
+        iter = (int)(mpListEnd - mpListEnd);
+    else if ((unsigned)this & 0x1000)
+        iter = (int)(mpListEnd - mpListEnd);
+    else if ((unsigned)this & 0x2000)
+        iter = (int)(mpListEnd - mpListEnd);
+    else if ((unsigned)this & 0x4000)
+        iter = (int)(mpListEnd - mpListEnd);
+    else
+        iter = (int)(mpListEnd - mpListEnd);
     int zeroVal = 0;
-    for (int iter = 0; iter < 0x20; ++iter)
+    bool failed;
+    do
     {
-        VecBoolDoInsertValue(mpVec3Begin, mpVec3End, 0);
-        mpVec3End = mpVec3Begin;
-        uint have = (uint)(mpVec3End - mpVec3Begin);
-        if (have < (uint)gGridResolution)
-        {
-            VecIntInsertN(mpVec3End, gGridResolution - have, &zeroVal);
-        }
-        else
-        {
-            int* pos = mpVec3Begin + gGridResolution;
-            VecBoolDoInsertValue(pos, mpVec3End, 0);
-            mpVec3End = pos;
-        }
+        ((IntVector_006e04d0*)&mpVec3Begin)->Clear();
+        ((IntVector_006e04d0*)&mpVec3Begin)->Resize((uint)gGridResolution, zeroVal);
 
-        int cnt = (int)(mpListEnd - mpListBegin);
-        bool failed = false;
+        int cnt = (int)(mpListEnd - rList1);
         for (int i = 0; i < cnt; ++i)
         {
             Cluster* cl = mpListBegin[i];
             if (cl->mExcluded == '\0' && i < gGridResolution * gGridResolution)
             {
                 BuildSpans(cl);
-                bool ok = (flag == 0) ? packer->BestFit2(cl) : packer->BestFit(cl);
-                if (!ok)
-                {
-                    failed = true;
+                if (flag == 0)
+                    failed = !((ImagePacker*)this)->BestFit2(cl);
+                else
+                    failed = !((ImagePacker*)this)->BestFit(cl);
+                if (failed)
                     break;
-                }
             }
         }
+        int j = 0;
         int sleepArg = 0;
         ThreadSleep(&sleepArg);
+        ++iter;
         if (!failed)
             break;
 
         int cnt2 = (int)(mpListEnd - mpListBegin);
-        for (int j = 0; j < cnt2; ++j)
-            ScaleCluster(mpListBegin[j], gChartPackStep);
-    }
+        for (; j < cnt2; ++j)
+            ScaleCluster_6e04d0(mpListBegin[j], gChartPackStep);
+    } while (iter < 0x20);
 
+    int i = 0;
     int total = (int)(mpListEnd - mpListBegin);
-    for (int i = 0; i < total; ++i)
+    for (; i < total; ++i)
     {
         Cluster* cl = mpListBegin[i];
-        Elem16& elem = ((Elem16*)mpVecBegin)[cl->mMeshIndex];
         if (cl->mExcluded == '\0' && i < gGridResolution * gGridResolution)
         {
-            float inv = 1.0f / (float)gGridResolution;
+            float fRes = (float)gGridResolution;
+            float inv = 1.0f / fRes;
             float du = (float)cl->mOffsetX * inv;
             float dv = (float)cl->mOffsetY * inv;
-            float su = (cl->mWidth < inv) ? (inv / cl->mWidth) : 1.0f;
-            float sv = (cl->mHeight < inv) ? (inv / cl->mHeight) : 1.0f;
+            float su = 1.0f;
+            float sv = 1.0f;
+            if (cl->mWidth < inv)
+                su = inv / cl->mWidth;
+            if (cl->mHeight < inv)
+                sv = inv / cl->mHeight;
+            Elem16& elem = ((Elem16*)mpVecBegin)[cl->mMeshIndex];
             for (int v = cl->mStartIndex; v < cl->mEndIndex; ++v)
             {
                 float* p = (float*)(elem.f4 + (uint)elem.fa * v);
-                p[0] = p[0] * su + du;
-                p[1] = -(p[1] * sv + dv);
-                p[0] = 1.0f - p[0];
+                float* px0 = &p[0];
+                float*& rpx0 = px0;
+                float x = *rpx0;
+                p[1] *= sv;
+                p[0] = x * su;
+                float* p2 = (float*)(elem.f4 + (uint)elem.fa * v);
+                p2[0] += du;
+                float& p2y = p2[1];
+                p2y += dv;
+                float* p3 = (float*)(elem.f4 + (uint)elem.fa * v);
+                float& py = p3[1];
+                py = -py;
+                ((float*)(elem.f4 + (uint)elem.fa * v))[0] = 1.0f - ((float*)(elem.f4 + (uint)elem.fa * v))[0];
             }
-            int uvCount = (int)(cl->mVertEnd - cl->mVertBegin);
+            Vector2* vertEnd = cl->mVertEnd;
+            Vector2* vertBegin = cl->mVertBegin;
+            int uvCount = (int)(vertEnd - vertBegin);
             for (int u = 0; u < uvCount; ++u)
             {
-                cl->mVertBegin[u].x += du;
-                cl->mVertBegin[u].y += dv;
+                Vector2* pVert = &cl->mVertBegin[u];
+                Vector2& v = *pVert;
+                v.x += du;
+                v.y += dv;
             }
         }
         else
         {
+            Elem16& elem = ((Elem16*)mpVecBegin)[cl->mMeshIndex];
             for (int v = cl->mStartIndex; v < cl->mEndIndex; ++v)
             {
-                float* p = (float*)(elem.f4 + (uint)elem.fa * v);
-                p[0] = 0.0f;
-                p[1] = 0.0f;
+                ((float*)(elem.f4 + (uint)elem.fa * v))[1] = 0.0f;
+                ((float*)(elem.f4 + (uint)elem.fa * v))[0] = 0.0f;
             }
         }
     }
-    return 1;
+    return true;
 }
+#pragma warning(pop)
 
 // @ 0x006e09d0
 void SP_RectPackCharts(int* meshes, SP::cClusterRect_s006d_eee0** rectRange, float totalArea, int texSize)

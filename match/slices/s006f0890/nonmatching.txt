@@ -1,4 +1,3 @@
-006f0890  705  complete cEffectsRenderer shutdown; register allocation/store scheduling differ (loop locals, hoisted stores)
 006f0b90  647  complete Render pass; global |= sequences merged by cl (orig keeps separate or's), reg alloc differs; the first IProps::Get out-pointer is carried in the flags argument slot (the original reuses that home), so ours seeds Prop* p from (unsigned)flags instead of reading an uninitialised local; difftest PASS 307 valid 64.8% (flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE)
 006f0fb0  1091  complete AddParticleSet; EH frame/refcount-release layout differs; difftest PASS 317 valid 62.4% (flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE)
 006f13a0  21   complete; orig pushes ebp/edi before the flags fixup (push order only)

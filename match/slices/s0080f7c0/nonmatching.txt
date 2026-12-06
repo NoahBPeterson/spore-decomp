@@ -1,6 +1,5 @@
 0080f7c0  259  complete; frame shape and this-register allocation differ (retail keeps this in esi with a leading push ebx, ours uses ebx/ebp) and begin/end pointer reloads are scheduled differently; size 259 vs 277. flags /O2 /MD /Gy /EHsc /TP /arch:SSE2; difftest WEAK (308 valid, 23.5% coverage).
 0080fac0  319  complete; frame shape (retail sub esp,0x10 with this spilled to [esp+0xc]) and register schedule differ, and the vector push through CountedPtr_00423c40 is ordered differently; size 371 vs 389. flags /O2 /MD /Gy /EHsc /TP /arch:SSE2; difftest WEAK (122 valid, 87.9% coverage).
-0080fc50  203  complete; retail spans a 0x10 frame and keeps the default movss in xmm0 before the null test while ours stores it later and uses a different push/register order; size 250 vs 264. flags /O2 /MD /Gy /EHsc /TP /arch:SSE2; difftest PASS (204 valid, 86.8% coverage).
 008103a0  70  complete; retail materialises the delta in a stack slot ([esp+0xc]=0, [esp+0x10]=count) and tests it with jg, ours folds the clamp into lea/test with the vcall bracket laid out differently; size 65 vs 86. flags /O2 /MD /Gy /EHsc /TP /arch:SSE2; difftest PASS (387 valid, 100.0% coverage).
 00810020  20  complete; ctor register allocation (zero in eax, this in esi) differs
 008100d0  7   complete; derived-vtable store scheduling / pop edi placement differ

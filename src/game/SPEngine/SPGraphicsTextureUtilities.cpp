@@ -966,27 +966,88 @@ uint32_t TryMapBlockFast(const uint32_t* px, uint32_t c0, uint32_t c1, int limit
     return total;
 }
 
+// Isolated helpers for MapBlock (0x007ada40) so sibling unmatched functions stay untouched.
+static __forceinline uint8_t ER_007ada40(uint32_t c){ uint8_t t=(uint8_t)(c>>11); t=(uint8_t)(t<<3); return (uint8_t)(((c>>13)&7)|t); }
+static __forceinline uint8_t EG_007ada40(uint32_t c){ uint8_t t=(uint8_t)(c>>5); t=(uint8_t)(t<<2); return (uint8_t)(((c>>9)&3)|t); }
+static __forceinline uint8_t EB_007ada40(uint32_t c){ uint8_t t=(uint8_t)c; t=(uint8_t)(t<<3); return (uint8_t)(((c>>2)&7)|t); }
+static __forceinline uint32_t Expand565_007ada40(uint32_t c)
+{
+    uint32_t r = ER_007ada40(c);
+    uint32_t g = EG_007ada40(c);
+    uint32_t b = EB_007ada40(c);
+    return ((((0xffffffffu << 8) | r) << 8 | g) << 8) | b;
+}
+static __forceinline void BuildPalette_007ada40(uint32_t* pal, uint32_t c0, uint32_t c1, uint32_t raw0, uint32_t raw1)
+{
+    pal[0] = c0;
+    pal[1] = c1;
+    if (raw0 > raw1) {
+        uint32_t r0 = (uint8_t)(c0 >> 16);
+        uint32_t r1 = (uint8_t)(c1 >> 16);
+        uint32_t g0 = (uint8_t)(c0 >> 8);
+        uint32_t g1 = (uint8_t)(c1 >> 8);
+        uint32_t b0 = (uint8_t)c0;
+        uint32_t b1 = (uint8_t)c1;
+        uint32_t t = (0xffffff00u | ((r1 + r0 * 2) / 3)) << 8;
+        t |= ((g1 + g0 * 2) / 3) & 0xff;
+        t <<= 8;
+        t |= ((b1 + b0 * 2) / 3) & 0xff;
+        pal[2] = t;
+        uint32_t u = (0xffffff00u | ((r0 + r1 * 2) / 3)) << 8;
+        u |= ((g0 + g1 * 2) / 3) & 0xff;
+        u <<= 8;
+        u |= ((b0 + b1 * 2) / 3) & 0xff;
+        pal[3] = u;
+    } else {
+        pal[2] = ((((c1 & 0xfefefe) + (c0 & 0xfefefe)) >> 1) + (c1 & c0 & 0x10101)) | 0xff000000u;
+        pal[3] = 0;
+    }
+}
+static __declspec(noinline) uint32_t MapPixelOpaque_7ad2e0(uint32_t pix, const uint32_t* pal, int* idx)
+{
+    int d0 = (int)(pal[0] & 0xff) - (int)(pal[1] & 0xff);
+    int d1 = (int)((pal[0] >> 8) & 0xff) - (int)((pal[1] >> 8) & 0xff);
+    int d2 = (int)(pal[0] >> 16 & 0xff) - (int)(pal[1] >> 16 & 0xff);
+    int e0 = ((int)(pal[1] & 0xff) - (int)(pix & 0xff)) * 3;
+    int e1 = ((int)((pal[1] >> 8) & 0xff) - (int)((pix >> 8) & 0xff)) * 3;
+    int e2 = ((int)(pal[1] >> 16 & 0xff) - (int)(pix >> 16 & 0xff)) * 3;
+    int best = e0 * e0 + e1 * e1 + e2 * e2;
+    int index = 1;
+    e0 += d0; e1 += d1; e2 += d2;
+    int err = e0 * e0 + e1 * e1 + e2 * e2;
+    if (err < best) { index = 3; best = err; }
+    e0 += d0; e1 += d1; e2 += d2;
+    err = e0 * e0 + e1 * e1 + e2 * e2;
+    if (err < best) { index = 2; best = err; }
+    e0 += d0; e1 += d1; e2 += d2;
+    err = e0 * e0 + e1 * e1 + e2 * e2;
+    if (err < best) { index = 0; best = err; }
+    *idx = index;
+    return (uint32_t)best / 9;
+}
+
 // @ 0x007ada40
 // DXT1 colour block from two RGB565 endpoints: mode 0 builds the four-colour (or three-colour and transparent)
 // palette and maps each pixel with alpha; any other mode maps the opaque pixels against the endpoints alone.
 void MapBlock(const uint32_t* src, uint8_t* dst, uint32_t c0, uint32_t c1, int mode)
 {
     uint32_t pal[4];
-    pal[0] = Expand565(c0);
-    pal[1] = Expand565(c1);
+    pal[0] = Expand565_007ada40(c0);
+    pal[1] = Expand565_007ada40(c1);
     dst[0] = c0;
     dst[2] = c1;
     dst[1] = c0 >> 8;
     dst[3] = c1 >> 8;
+    const uint32_t* p = src;
     if (mode == 0) {
-        BuildPalette(pal, pal[0], pal[1], c0, c1);
+        BuildPalette_007ada40(pal, pal[0], pal[1], c0, c1);
         for (int row = 0; row < 4; row++) {
             uint32_t bits = 0;
             for (int k = 0; k < 8; k += 2) {
                 uint32_t idx = 0;
-                MapPixelTransparent(*src, &idx, pal);
+                MapPixelTransparent(*p, &idx, pal);
                 bits |= idx << k;
-                src++;
+                p++;
             }
             dst[4 + row] = bits;
         }
@@ -995,9 +1056,9 @@ void MapBlock(const uint32_t* src, uint8_t* dst, uint32_t c0, uint32_t c1, int m
             uint32_t bits = 0;
             for (int k = 0; k < 8; k += 2) {
                 int idx = 0;
-                MapPixelOpaque(*src, pal, &idx);
+                MapPixelOpaque_7ad2e0(*p, pal, &idx);
                 bits |= idx << k;
-                src++;
+                p++;
             }
             dst[4 + row] = bits;
         }

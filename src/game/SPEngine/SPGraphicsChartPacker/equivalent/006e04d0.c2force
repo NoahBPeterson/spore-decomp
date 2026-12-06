@@ -1,0 +1,8 @@
+# 0x006e04d0: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsChartPacker.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?RectPackCharts@ChartSet@@QAE_NH@Z k7_43 xmm5
+reg ?RectPackCharts@ChartSet@@QAE_NH@Z local1444 xmm6
+reg ?RectPackCharts@ChartSet@@QAE_NH@Z j ebp
+reg ?RectPackCharts@ChartSet@@QAE_NH@Z local1441 xmm2
+reg ?RectPackCharts@ChartSet@@QAE_NH@Z local1443 xmm4
+reg ?RectPackCharts@ChartSet@@QAE_NH@Z local1442 xmm3
