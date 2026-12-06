@@ -458,25 +458,26 @@ struct LimitStopwatchLocal : public EA::Stopwatch {
 // @ 0x00884100
 unsigned int EA::Messaging::Server::ProcessQueue(unsigned int threshold, unsigned int maxCount, unsigned int timeout)
 {
-    unsigned int total = 0;
     unsigned int count = 0;
+    unsigned int total = 0;
     if (this->mbQueueProcessingEnabled) {
         LimitStopwatchLocal sw(EA::Stopwatch::kUnitsMilliseconds, false);
         reinterpret_cast<EA::LimitStopwatch*>(&sw)->SetTimeLimit(timeout, true);
-        if (maxCount != 0) {
-            do {
-                if (static_cast<MessageDeque&>(this->mQueue.mQueue).count() == 0)
-                    return total;
-                total += this->ProcessQueue();
-                if (threshold < count) {
-                    long long now;
-                    QueryPerformanceCounter(&now);
-                    long long remain = (long long)sw.mnEndTime - now;
-                    if (remain < 0)
-                        return total;
-                }
-                ++count;
-            } while (count < maxCount);
+        for (; count < maxCount; ++count) {
+            MessageDeque& q = static_cast<MessageDeque&>(this->mQueue.mQueue);
+            MessageDequeIter& itB = static_cast<MessageDequeIter&>(q.mItBegin);
+            if (((((unsigned int)(q.mItEnd.mpCurrentArrayPtr - itB.mpCurrentArrayPtr) - 1u) * 8u)
+                + (int)(itB.mpEnd - itB.mpCurrent)
+                + (int)(q.mItEnd.mpCurrent - q.mItEnd.mpBegin)) == 0)
+                break;
+            total += this->ProcessQueue();
+            if (count > threshold) {
+                long long now;
+                QueryPerformanceCounter(&now);
+                long long remain = (long long)sw.mnEndTime - now;
+                if (remain < 0)
+                    break;
+            }
         }
     }
     return total;
