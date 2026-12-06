@@ -60,6 +60,7 @@ struct HashIter {
         }
         return *this;
     }
+    bool operator!=(const HashIter& o) const { return mpNode != o.mpNode; }
 };
 
 struct HashRange {
@@ -74,6 +75,12 @@ public:
     uint32_t   mnBucketCount;                 // +0x08
     HashRange  equal_range(const uint32& key);
     HashIter   begin();                       // 0x00594410
+    HashIter   end() {
+        HashIter r;
+        r.mpNode = mpBucketArray[mnBucketCount];
+        r.mpBucket = &mpBucketArray[mnBucketCount];
+        return r;
+    }
 };
 
 struct CppRandom {
@@ -400,9 +407,13 @@ void AudioSetEvent5(EA::Swarm::cIVisualEffect* event, const void* value);       
 void AudioSetEvent9(EA::Swarm::cIVisualEffect* event, const float* value);          // 0x009fbcd0
 void AudioSetEvent10(EA::Swarm::cIVisualEffect* event, float value);                // 0x009fbcf0
 unsigned int PlaySound(const char* name, nSPCreatureAnim::creature_instance_data* creature,
-                       int soundId, const float* pos, char a, char b, float volume); // 0x009a5090
+                       int soundId, const float* pos, char a, uint32_t b, float volume); // 0x009a5090
 void QuaternionToMatrix(float* out, const float* quat);                             // 0x009a46a0
-float* NormalizeVec3(float* out, const float* v, float* lenOut);                    // 0x009a49d0
+checkerlib::vector_3 NormalizeVec3(const float* v, float* lenOut);                  // 0x009a49d0
+static inline checkerlib::vector_3 operator*(float s, const checkerlib::vector_3& v)
+{
+    return checkerlib::vector_3(s * v.x, s * v.y, s * v.z);
+}
 void DispatchRawFloatEvent(int effectId, float value);                              // 0x00e82690
 IMessageServer* GetMessageServer();                                                 // 0x0067dcc0
 
@@ -491,64 +502,38 @@ void __cdecl HandleEventType(void* manager, nSPCreatureAnim::creature_instance_d
                              creature_event_data* eventData, void* evalCtx)
 {
     const uint32_t eventType = eventData->mEventType;
+    const uint32_t effectId = eventData->mEffectId;
+    const char* const eventName = eventData->mpName;
     const uint32_t mode = eventType & 0x20007;
-
-    if (mode > 0x20000) {
-        if (mode != 0x20001)
-            return;
-        creature_event_message msg;
-        msg.mEffectId = eventData->mEffectId;
-        msg.mpName = eventData->mpName;
-        msg.mpRoot = posCreature != 0 ? posCreature->root : 0;
-        msg.mBoneIdx = posBodyIdx;
-        msg.mEventValue = eventData->mEventValue;
-        msg.mField14 = eventData->mField4c;
-        if (GetMessageServer() != 0)
-            GetMessageServer()->PostMessage(eventData->mEffectId, &msg, 0);
-        return;
-    }
-
-    if (mode == 0x20000) {
-        if (posCreature == 0)
-            return;
-        union {
-            uint32_t bits;
-            float    value;
-        } weight;
-        weight.bits = nSPCreatureAnim::GetEventDataAs32Bits(
-            eventType, &eventData->mField4c, 1, 0, posCreature, posBodyIdx, 0.0f, evalCtx);
-        const uint32_t styleValue = nSPCreatureAnim::GetEventDataAs32Bits(
-            eventType, &eventData->mEventValue, 0, 1, posCreature, posBodyIdx, 0.0f, evalCtx);
-        posCreature->SetStyleWeightForAllGroups(eventData->mpName, styleValue, weight.value);
-        return;
-    }
 
     switch (mode) {
     case 0: {
-        const uint32_t sound = PlaySound(eventData->mpName, posCreature, posBodyIdx, pos, 1,
-                                         static_cast<char>((eventType >> 10) & 1), 0.0f);
+        union { char c; uint32_t i; } flag;
+        flag.c = static_cast<char>((eventType >> 10) & 1);
+        const uint32_t sound = PlaySound(eventName, posCreature, posBodyIdx, pos, 1, flag.i, 0.0f);
         if (sound == 0)
             return;
-        nSPCreatureAnim::creature_effect* ev = AllocateCreatureEffect(owner, effectKey, 1, 0);
+        nSPCreatureAnim::creature_effect* ev = owner->AllocateEffect(effectKey, true, 0);
         ev->Init(sound, posBodyIdx, eventData->mEventId);
-        ev->allow_dupes = true;
-        ev->EventTypeAndFlags = eventType;
+        ev->event_info_valid = true;
+        ev->EventTypeAndFlags = eventData->mEventType;
         ev->EventData0I = eventData->mEventValue;
         ev->EventSourcePosFlags = eventData->mLocFlagsPos;
         ev->EventSourceRotFlags = eventData->mLocFlagsRot;
         ev->EventSourceScaleFlags = eventData->mLocFlagsScale;
-        AssignCreatureRef(ev->source_pos_creature, posCreature);
-        AssignCreatureRef(ev->source_rot_creature, rotCreature);
-        AssignCreatureRef(ev->source_scale_creature, scaleCreature);
-        ev->source_scale_bidx = scaleBodyIdx;
-        ev->source_rot_bidx = rotBodyIdx;
+        ev->source_pos_creature = posCreature;
+        ev->source_rot_creature = rotCreature;
+        ev->source_scale_creature = scaleCreature;
         ev->source_pos_bidx = posBodyIdx;
+        ev->source_rot_bidx = rotBodyIdx;
+        ev->source_scale_bidx = scaleBodyIdx;
         ev->source_pos_random_offset.x = posRandomOffset[0];
         ev->source_pos_random_offset.y = posRandomOffset[1];
         ev->source_pos_random_offset.z = posRandomOffset[2];
-        ev->scale_relation = static_cast<nSPCreatureAnim::creature_effect::scale_relation_t>(scaleRelation);
         ev->rot_relation = static_cast<nSPCreatureAnim::creature_effect::rot_relation_t>(rotRelation);
+        ev->scale_relation = static_cast<nSPCreatureAnim::creature_effect::scale_relation_t>(scaleRelation);
         ev->EventDestinationFlags = 0;
+        _ReadWriteBarrier();
         nSPCreatureAnim::creature_instance_data* oldDest = ev->destination_creature.mpObject;
         if (oldDest != 0) {
             ev->destination_creature.mpObject = 0;
@@ -561,6 +546,87 @@ void __cdecl HandleEventType(void* manager, nSPCreatureAnim::creature_instance_d
         return;
     }
 
+    case 6: {
+        DispatchRawFloatEvent(effectId, nSPCreatureAnim::GetEventDataAsFloat(
+            eventType, &eventData->mEventValue, 0, posCreature, posBodyIdx, 0.0f, evalCtx));
+        return;
+    }
+
+    case 7: {
+        if (posCreature == 0)
+            return;
+        if (posBodyIdx >= posCreature->Bodies.size())
+            return;
+        const float volume = nSPCreatureAnim::GetEventDataAsFloat(
+            eventType, &eventData->mEventValue, 0, posCreature, posBodyIdx, 0.0f, evalCtx);
+        PlayFootstep(manager, posCreature, &posCreature->Bodies[posBodyIdx], volume);
+        return;
+    }
+
+    case 2: {
+        if (posCreature == 0 || posCreature->NumDataEvents == 0 || posCreature->DataEvents == 0)
+            return;
+        if (*posCreature->NumDataEvents >= posCreature->MaxNumDataEvents)
+            return;
+        creature_data_event_record* record = reinterpret_cast<creature_data_event_record*>(
+            reinterpret_cast<unsigned char*>(posCreature->DataEvents) + posCreature->DataEventsStrideBytes * *posCreature->NumDataEvents);
+        record->mEffectId = effectId;
+        record->mBoneIdx = posBodyIdx;
+        record->mValue = eventData->mEventValue;
+        ++*posCreature->NumDataEvents;
+        return;
+    }
+
+    case 4: {
+        HashRange range;
+        EapdHashTable* table;
+        if ((eventType & 0x400000) != 0) {
+            table = GetCreatureEffectsTable(owner);
+            const HashIter e = table->end();
+            const HashIter b = table->begin();
+            range.first = b;
+            range.second = e;
+        } else {
+            const uint32_t key = effectKey;
+            table = GetCreatureEffectsTable(owner);
+            range = table->equal_range(key);
+        }
+        if (range.first.mpNode == table->mpBucketArray[table->mnBucketCount])
+            return;
+        for (HashIter it = range.first; it != range.second; it.Advance()) {
+            nSPCreatureAnim::creature_effect* ev =
+                static_cast<nSPCreatureAnim::creature_effect*>(it.mpNode->mValue);
+            if (ev->id == eventData->mEventId)
+                ev->RefreshWorldState();
+        }
+        return;
+    }
+
+    case 5: {
+        HashRange range;
+        EapdHashTable* table;
+        if ((eventType & 0x400000) != 0) {
+            table = GetCreatureEffectsTable(owner);
+            const HashIter e = table->end();
+            const HashIter b = table->begin();
+            range.first = b;
+            range.second = e;
+        } else {
+            const uint32_t key = effectKey;
+            table = GetCreatureEffectsTable(owner);
+            range = table->equal_range(key);
+        }
+        if (range.first.mpNode == table->mpBucketArray[table->mnBucketCount])
+            return;
+        for (HashIter it = range.first; it != range.second; it.Advance()) {
+            nSPCreatureAnim::creature_effect* ev =
+                static_cast<nSPCreatureAnim::creature_effect*>(it.mpNode->mValue);
+            if (ev->id == eventData->mEventId)
+                ev->EventData0I = eventData->mEventValue;
+        }
+        return;
+    }
+
     case 1: {
         float destPos[3];
         float destDir[3];
@@ -568,66 +634,71 @@ void __cdecl HandleEventType(void* manager, nSPCreatureAnim::creature_instance_d
         float scalar;
         float destOffset[3];
 
-        const uint32_t count = destCount != 0 ? destCount : 1;
         uint32_t bodyId = 0xffffffff;
+        uint32_t count = destCount;
+        if (count == 0)
+            count = 1;
         for (uint32_t i = 0; i < count; ++i) {
             if (destCount != 0) {
+                const uint32_t destFlags = eventData->mLocFlagsDest;
                 if (!nSPCreatureAnim::ContextFilterEventLocationData(
-                        eventData->mLocFlagsDest, i, destBodies, owner->EventFilterBidx, posBodyIdx))
+                        destFlags, i, destBodies, owner->EventFilterBidx, posBodyIdx))
                     continue;
                 bodyId = destBodies[i];
                 nSPCreatureAnim::ComputeEventLocationState(
-                    1, eventType, eventData->mLocFlagsDest, eventData->mEventValue, owner,
+                    1, eventData->mEventType, destFlags, eventData->mEventValue, owner,
                     destCreature, bodyId, destPos, destDir, quatOut, &scalar, destOffset,
                     destPos, destDir, evalCtx);
             }
 
             float mat[9];
-            QuaternionToMatrix(mat, rotQuat);
-
             EA::Swarm::cIVisualEffect* effect = 0;
-            if (EffectsSpawnThunk(manager, eventData->mEffectId, pos, mat, &effect)) {
+            QuaternionToMatrix(mat, rotQuat);
+            if (EffectsSpawnThunk(manager, effectId, pos, mat, &effect)) {
                 AudioSetEvent1(effect, scale);
-                if ((eventType & 0x200000) != 0) {
+                if ((eventData->mEventType & 0x200000) != 0) {
                     EA::Swarm::cTransform info;
                     effect->GetSourceTransform(&info);
                     ++info.mModificationCount;
                     info.mScale = scale;
                     effect->SetSourceTransform(info);
                 }
-                if (posCreature != 0 && (eventType & 0x10000) != 0)
+                if (posCreature != 0 && (eventData->mEventType & 0x10000) != 0)
                     AudioSetEvent5(effect, &posCreature->mIDColor);
 
-                nSPCreatureAnim::creature_effect* ev = AllocateCreatureEffect(owner, effectKey, 1, 0);
+                nSPCreatureAnim::creature_effect* ev = owner->AllocateEffect(effectKey, true, 0);
                 ev->Init(effect, posBodyIdx, eventData->mEventId);
-                ev->allow_dupes = true;
-                ev->EventTypeAndFlags = eventType;
+                ev->event_info_valid = true;
+                ev->EventTypeAndFlags = eventData->mEventType;
                 ev->EventData0I = eventData->mEventValue;
                 ev->EventSourcePosFlags = eventData->mLocFlagsPos;
                 ev->EventSourceRotFlags = eventData->mLocFlagsRot;
                 ev->EventSourceScaleFlags = eventData->mLocFlagsScale;
-                AssignCreatureRef(ev->source_pos_creature, posCreature);
-                AssignCreatureRef(ev->source_rot_creature, rotCreature);
-                AssignCreatureRef(ev->source_scale_creature, scaleCreature);
-                ev->source_scale_bidx = scaleBodyIdx;
-                ev->source_rot_bidx = rotBodyIdx;
+                ev->source_pos_creature = posCreature;
+                ev->source_rot_creature = rotCreature;
+                ev->source_scale_creature = scaleCreature;
                 ev->source_pos_bidx = posBodyIdx;
+                ev->source_rot_bidx = rotBodyIdx;
+                ev->source_scale_bidx = scaleBodyIdx;
                 ev->source_pos_random_offset.x = posRandomOffset[0];
                 ev->source_pos_random_offset.y = posRandomOffset[1];
                 ev->source_pos_random_offset.z = posRandomOffset[2];
-                ev->scale_relation = static_cast<nSPCreatureAnim::creature_effect::scale_relation_t>(scaleRelation);
                 ev->rot_relation = static_cast<nSPCreatureAnim::creature_effect::rot_relation_t>(rotRelation);
+                ev->scale_relation = static_cast<nSPCreatureAnim::creature_effect::scale_relation_t>(scaleRelation);
                 if (destCount != 0) {
                     AudioSetEvent9(effect, destPos);
                     AudioSetEvent10(effect, 1.0f);
                     ev->EventDestinationFlags = eventData->mLocFlagsDest;
-                    AssignCreatureRef(ev->destination_creature, destCreature);
+                    ev->destination_creature = destCreature;
+                    const float dx = destOffset[0];
                     ev->destination_bidx = bodyId;
-                    ev->destination_pos_random_offset.x = destOffset[0];
+                    _ReadWriteBarrier();
+                    ev->destination_pos_random_offset.x = dx;
                     ev->destination_pos_random_offset.y = destOffset[1];
                     ev->destination_pos_random_offset.z = destOffset[2];
                 } else {
                     ev->EventDestinationFlags = 0;
+                    _ReadWriteBarrier();
                     nSPCreatureAnim::creature_instance_data* oldDest = ev->destination_creature.mpObject;
                     if (oldDest != 0) {
                         ev->destination_creature.mpObject = 0;
@@ -645,106 +716,48 @@ void __cdecl HandleEventType(void* manager, nSPCreatureAnim::creature_instance_d
         return;
     }
 
-    case 2: {
-        if (posCreature == 0 || posCreature->NumDataEvents == 0 || posCreature->DataEvents == 0)
-            return;
-        if (*posCreature->NumDataEvents >= posCreature->MaxNumDataEvents)
-            return;
-        unsigned char* base = reinterpret_cast<unsigned char*>(posCreature->DataEvents);
-        creature_data_event_record* record = reinterpret_cast<creature_data_event_record*>(
-            base + posCreature->DataEventsStrideBytes * *posCreature->NumDataEvents);
-        record->mEffectId = eventData->mEffectId;
-        record->mBoneIdx = posBodyIdx;
-        record->mValue = eventData->mEventValue;
-        ++*posCreature->NumDataEvents;
-        return;
-    }
-
     case 3: {
         if (destCreature == 0)
             return;
         for (uint32_t i = 0; i < destCount; ++i) {
-            const uint32_t bodyId = destBodies[i];
             if (!nSPCreatureAnim::ContextFilterEventLocationData(
                     eventData->mLocFlagsDest, i, destBodies, owner->EventFilterBidx, posBodyIdx))
                 continue;
+            const uint32_t bodyId = destBodies[i];
             float value = nSPCreatureAnim::GetEventDataAsFloat(
-                eventType, &eventData->mEventValue, 0, posCreature, posBodyIdx, gHitDefaultForce, evalCtx);
-            value *= gHitForceScale;
-            float normDir[3];
-            const float* n = NormalizeVec3(normDir, dir, 0);
-            checkerlib::vector_3 hit(value * n[0], value * n[1], value * n[2]);
-            HitCreatureBody(destCreature, bodyId, hit, 0, false, gHitBodyScale);
+                eventData->mEventType, &eventData->mEventValue, 0, posCreature, posBodyIdx, gHitDefaultForce, evalCtx) * gHitForceScale;
+            checkerlib::vector_3 hit = value * NormalizeVec3(dir, 0);
+            destCreature->HitBody(bodyId, hit, 0, false, gHitBodyScale);
         }
         return;
     }
 
-    case 4: {
-        EapdHashTable* table = GetCreatureEffectsTable(owner);
-        HashIter first;
-        HashIter second;
-        if ((eventType & 0x400000) != 0) {
-            second.mpNode = table->mpBucketArray[table->mnBucketCount];
-            second.mpBucket = &table->mpBucketArray[table->mnBucketCount];
-            first = table->begin();
-        } else {
-            const HashRange range = table->equal_range(effectKey);
-            first = range.first;
-            second = range.second;
-        }
-        if (first.mpNode == table->mpBucketArray[table->mnBucketCount])
-            return;
-        while (first.mpNode != second.mpNode) {
-            nSPCreatureAnim::creature_effect* ev =
-                static_cast<nSPCreatureAnim::creature_effect*>(first.mpNode->mValue);
-            if (ev->id == eventData->mEventId)
-                RefreshEffectWorldState(ev);
-            first.Advance();
-        }
-        return;
-    }
-
-    case 5: {
-        EapdHashTable* table = GetCreatureEffectsTable(owner);
-        HashIter first;
-        HashIter second;
-        if ((eventType & 0x400000) != 0) {
-            second.mpNode = table->mpBucketArray[table->mnBucketCount];
-            second.mpBucket = &table->mpBucketArray[table->mnBucketCount];
-            first = table->begin();
-        } else {
-            const HashRange range = table->equal_range(effectKey);
-            first = range.first;
-            second = range.second;
-        }
-        if (first.mpNode == table->mpBucketArray[table->mnBucketCount])
-            return;
-        while (first.mpNode != second.mpNode) {
-            nSPCreatureAnim::creature_effect* ev =
-                static_cast<nSPCreatureAnim::creature_effect*>(first.mpNode->mValue);
-            if (ev->id == eventData->mEventId)
-                ev->EventData0I = eventData->mEventValue;
-            first.Advance();
-        }
-        return;
-    }
-
-    case 6: {
-        const float value = nSPCreatureAnim::GetEventDataAsFloat(
-            eventType, &eventData->mEventValue, 0, posCreature, posBodyIdx, 0.0f, evalCtx);
-        DispatchRawFloatEvent(eventData->mEffectId, value);
-        return;
-    }
-
-    case 7: {
+    case 0x20000: {
         if (posCreature == 0)
             return;
-        const uint32_t bodyCount = posCreature->Bodies.size();
-        if (posBodyIdx >= bodyCount)
-            return;
-        const float volume = nSPCreatureAnim::GetEventDataAsFloat(
-            eventType, &eventData->mEventValue, 0, posCreature, posBodyIdx, 0.0f, evalCtx);
-        PlayFootstep(manager, posCreature, &posCreature->Bodies[posBodyIdx], volume);
+        const float zero = 0.0f;
+        const uint32_t weightBits = nSPCreatureAnim::GetEventDataAs32Bits(
+            eventType, &eventData->mField4c, 1, 0, posCreature, posBodyIdx,
+            *reinterpret_cast<const uint32_t*>(&zero), evalCtx);
+        const float weight = *reinterpret_cast<const float*>(&weightBits);
+        posCreature->SetStyleWeightForAllGroups(
+            eventName,
+            nSPCreatureAnim::GetEventDataAs32Bits(
+                eventType, &eventData->mEventValue, 0, 1, posCreature, posBodyIdx, 0u, evalCtx),
+            weight);
+        return;
+    }
+
+    case 0x20001: {
+        creature_event_message msg;
+        msg.mEffectId = effectId;
+        msg.mpName = eventName;
+        msg.mpRoot = posCreature != 0 ? posCreature->mpEventOwner : 0;
+        msg.mBoneIdx = posBodyIdx;
+        msg.mEventValue = eventData->mEventValue;
+        msg.mField14 = eventData->mField4c;
+        if (GetMessageServer() != 0)
+            GetMessageServer()->PostMessage(eventData->mEffectId, &msg, 0);
         return;
     }
 
@@ -760,31 +773,24 @@ void DispatchCreatureEvent(void* manager, nSPCreatureAnim::creature_instance_dat
                            creature_event_data* eventData, void* evalCtx)
 {
     LocData destLoc;
-    LocData posLoc;
-    LocData rotLoc;
-    LocData scaleLoc;
     nSPCreatureAnim::creature_instance_data* destCreature = 0;
-    nSPCreatureAnim::creature_instance_data* posCreature = 0;
-    nSPCreatureAnim::creature_instance_data* rotCreature = 0;
-    nSPCreatureAnim::creature_instance_data* scaleCreature = 0;
-    uint8_t posRandom = 0;
-    uint8_t rotRandom = 0;
-    uint8_t scaleRandom = 0;
-    uint8_t destRandom = 0;
-
-    const void* trackData = reinterpret_cast<const uint8_t*>(trackSlot->mpHeader) + 0x88;
 
     destLoc.count = -1;
     memset(destLoc.items, 0, sizeof(destLoc.items));
-    uint32_t destCount = nSPCreatureAnim::ComputeEventLocationData(
-        eventData->mLocFlagsDest, eventData->mLocDestArgs, trackData,
-        owner, bodyFlags, boneFilter, &destCreature, &destLoc.count, &destRandom);
+    uint32_t destCount;
+    uint8_t scaleRandom;
+    destCount = nSPCreatureAnim::ComputeEventLocationData(
+        eventData->mLocFlagsDest, eventData->mLocDestArgs,
+        reinterpret_cast<const uint8_t*>(trackSlot->mpHeader) + 0x88,
+        owner, bodyFlags, boneFilter, &destCreature, &destLoc.count, &scaleRandom);
 
-    int rotRelation = 0;
+    int rotRelation;
     if (eventData->mLocFlagsPos != eventData->mLocFlagsRot ||
         eventData->mLocPosArgs[0] != eventData->mLocRotArgs[0] ||
         eventData->mLocPosArgs[1] != eventData->mLocRotArgs[1]) {
         rotRelation = 1;
+    } else {
+        rotRelation = 0;
     }
 
     int scaleRelation;
@@ -800,46 +806,63 @@ void DispatchCreatureEvent(void* manager, nSPCreatureAnim::creature_instance_dat
         scaleRelation = 1;
     }
 
-    destRandom = 0;
+    nSPCreatureAnim::creature_instance_data* posCreature = 0;
+    nSPCreatureAnim::creature_instance_data* rotCreature = 0;
+    nSPCreatureAnim::creature_instance_data* scaleCreature = 0;
+    uint8_t posRandom = 0;
+    uint8_t rotRandom = 0;
+    scaleRandom = 0;
+
+    LocData posLoc;
     posLoc.count = -1;
     memset(posLoc.items, 0, sizeof(posLoc.items));
-    scaleLoc.count = -1;
-    memset(scaleLoc.items, 0, sizeof(scaleLoc.items));
+    LocData rotLoc;
     rotLoc.count = -1;
     memset(rotLoc.items, 0, sizeof(rotLoc.items));
+    LocData scaleLoc;
+    scaleLoc.count = -1;
+    memset(scaleLoc.items, 0, sizeof(scaleLoc.items));
 
     uint32_t posCount = nSPCreatureAnim::ComputeEventLocationData(
-        eventData->mLocFlagsPos, eventData->mLocPosArgs, trackData,
+        eventData->mLocFlagsPos, eventData->mLocPosArgs,
+        reinterpret_cast<const uint8_t*>(trackSlot->mpHeader) + 0x88,
         owner, bodyFlags, boneFilter, &posCreature, &posLoc.count, &posRandom);
-    uint32_t rotCount = 1;
-    if (rotRelation != 0) {
+    uint32_t rotCount;
+    if (rotRelation == 0) {
+        rotCount = 1;
+    } else {
         rotCount = nSPCreatureAnim::ComputeEventLocationData(
-            eventData->mLocFlagsRot, eventData->mLocRotArgs, trackData,
+            eventData->mLocFlagsRot, eventData->mLocRotArgs,
+            reinterpret_cast<const uint8_t*>(trackSlot->mpHeader) + 0x88,
             owner, bodyFlags, boneFilter, &rotCreature, &rotLoc.count, &rotRandom);
     }
-    uint32_t scaleCount = 1;
-    if (scaleRelation == 2) {
+    uint32_t scaleCount;
+    if (scaleRelation != 2) {
+        scaleCount = 1;
+    } else {
         scaleCount = nSPCreatureAnim::ComputeEventLocationData(
-            eventData->mLocFlagsScale, eventData->mLocScaleArgs, trackData,
+            eventData->mLocFlagsScale, eventData->mLocScaleArgs,
+            reinterpret_cast<const uint8_t*>(trackSlot->mpHeader) + 0x88,
             owner, bodyFlags, boneFilter, &scaleCreature, &scaleLoc.count, &scaleRandom);
     }
 
-    float scaleValue = 1.0f;
+    float posOffset[3];
+    float rotQuat[4];
     float posVec[3];
     float dirVec[3];
-    float rotQuat[4];
-    float posOffset[3];
+    float scaleValue = 1.0f;
 
     for (uint32_t posIdx = 0; posIdx < posCount; ++posIdx) {
         uint32_t posBodyId = (&posLoc.count)[posIdx];
         uint32_t filterIdx = posRandom != 0 ? posIdx : contextIndex;
+        uint32_t posLocFlags = eventData->mLocFlagsPos;
         if (!nSPCreatureAnim::ContextFilterEventLocationData(
-                eventData->mLocFlagsPos, filterIdx, &posLoc.count, owner->EventFilterBidx, posBodyId))
+                posLocFlags, filterIdx, &posLoc.count, owner->EventFilterBidx, posBodyId))
             continue;
 
         bool usePosDir = ((eventData->mEventType & 0x8000) == 0) || (rotRelation == 0);
         nSPCreatureAnim::ComputeEventLocationState(
-            1, eventData->mEventType, eventData->mLocFlagsPos, eventData->mEventValue,
+            1, eventData->mEventType, posLocFlags, eventData->mEventValue,
             owner, posCreature, posBodyId, posVec,
             usePosDir ? dirVec : 0,
             rotRelation == 0 ? rotQuat : 0,
@@ -847,20 +870,23 @@ void DispatchCreatureEvent(void* manager, nSPCreatureAnim::creature_instance_dat
             posOffset, posVec, dirVec, evalCtx);
 
         for (uint32_t rotIdx = 0; rotIdx < rotCount; ++rotIdx) {
-            uint32_t rotBodyId = posBodyId;
+            uint32_t rotBodyId;
             if (rotRelation == 1) {
                 rotBodyId = (&rotLoc.count)[rotIdx];
                 uint32_t rotFilterIdx = rotRandom != 0 ? rotIdx : contextIndex;
+                uint32_t rotLocFlags = eventData->mLocFlagsRot;
                 if (!nSPCreatureAnim::ContextFilterEventLocationData(
-                        eventData->mLocFlagsRot, rotFilterIdx, &rotLoc.count, owner->EventFilterBidx, posBodyId))
+                        rotLocFlags, rotFilterIdx, &rotLoc.count, owner->EventFilterBidx, posBodyId))
                     continue;
                 nSPCreatureAnim::ComputeEventLocationState(
-                    1, eventData->mEventType, eventData->mLocFlagsRot, eventData->mEventValue,
+                    1, eventData->mEventType, rotLocFlags, eventData->mEventValue,
                     owner, rotCreature, rotBodyId, 0,
                     usePosDir ? 0 : dirVec,
                     rotQuat,
                     scaleRelation == 1 ? &scaleValue : 0,
                     0, posVec, dirVec, evalCtx);
+            } else {
+                rotBodyId = posBodyId;
             }
 
             for (uint32_t scaleIdx = 0; scaleIdx < scaleCount; ++scaleIdx) {
@@ -868,11 +894,12 @@ void DispatchCreatureEvent(void* manager, nSPCreatureAnim::creature_instance_dat
                 if (scaleRelation == 2) {
                     scaleBodyId = (&scaleLoc.count)[scaleIdx];
                     uint32_t scaleFilterIdx = scaleRandom != 0 ? scaleIdx : contextIndex;
+                    uint32_t scaleLocFlags = eventData->mLocFlagsScale;
                     if (!nSPCreatureAnim::ContextFilterEventLocationData(
-                            eventData->mLocFlagsScale, scaleFilterIdx, &scaleLoc.count, owner->EventFilterBidx, posBodyId))
+                            scaleLocFlags, scaleFilterIdx, &scaleLoc.count, owner->EventFilterBidx, posBodyId))
                         continue;
                     nSPCreatureAnim::ComputeEventLocationState(
-                        1, eventData->mEventType, eventData->mLocFlagsScale, eventData->mEventValue,
+                        1, eventData->mEventType, scaleLocFlags, eventData->mEventValue,
                         owner, scaleCreature, scaleBodyId, 0, 0, 0, &scaleValue, 0,
                         posVec, dirVec, evalCtx);
                 } else {

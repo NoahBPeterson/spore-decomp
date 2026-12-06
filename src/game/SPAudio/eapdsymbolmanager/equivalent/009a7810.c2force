@@ -1,0 +1,5 @@
+# 0x009a7810: c2's choices that make cl 15.00 build retail's bytes from eapdsymbolmanager.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?DispatchCreatureEvent@@YAXPAXPAUcreature_instance_data@nSPCreatureAnim@@HHPAUAnimTrackSlot@@IIPAUcreature_event_data@@0@Z t607 eax
+scratch ?DispatchCreatureEvent@@YAXPAXPAUcreature_instance_data@nSPCreatureAnim@@HHPAUAnimTrackSlot@@IIPAUcreature_event_data@@0@Z t383 eax
+scratch ?DispatchCreatureEvent@@YAXPAXPAUcreature_instance_data@nSPCreatureAnim@@HHPAUAnimTrackSlot@@IIPAUcreature_event_data@@0@Z t605 eax

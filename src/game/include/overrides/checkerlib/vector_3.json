@@ -1,0 +1,22 @@
+{
+  "checkerlib::vector_3": {
+    "decl_overrides": [
+      {
+        "decl": "vector_3(float, float, float)",
+        "replace": "vector_3(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}",
+        "evidence": "retail inlines 3-float construction in HandleEventType (0x009a6e60) with no constructor call"
+      },
+      {
+        "decl": "vector_3()",
+        "replace": "vector_3() {}",
+        "evidence": "retail inlines uninitialized default construction in HandleEventType (0x009a6e60)"
+      },
+      {
+        "decl": "vector_3(checkerlib::vector_3::do_not_initialize)",
+        "replace": "vector_3(checkerlib::vector_3::do_not_initialize) {}",
+        "evidence": "retail inlines do_not_initialize tag constructor as a no-op"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout (3 floats, 0xc bytes)"
+  }
+}

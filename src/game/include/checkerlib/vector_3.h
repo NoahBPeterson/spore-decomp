@@ -20,9 +20,9 @@ class vector_3 {
   float GetX() const;                                                    // dev only
   float GetY() const;                                                    // dev only
   float GetZ() const;                                                    // dev only
-  vector_3(float, float, float);                                         // dev only
-  vector_3();                                                            // dev only
-  vector_3(checkerlib::vector_3::do_not_initialize);                     // dev only
+  vector_3(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
+  vector_3() {}
+  vector_3(checkerlib::vector_3::do_not_initialize) {}
   vector_3(checkerlib::vector_3 const &);                                // dev only
   float & operator()(unsigned int);                                      // dev only
   void SetX(float);                                                      // dev only
