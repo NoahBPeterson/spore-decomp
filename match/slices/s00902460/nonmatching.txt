@@ -4,4 +4,3 @@
 00902590  147  AddString: complete; hashtable find/insert temp (pair/iterator) stack layout and ebx/ebp roles differ
 009027b0  155  sReadString: complete; register roles (stream/out) and in-place widen loop schedule differ
 00902950  508  ReadToken: complete; register roles and local slot layout differ (alloc failure faithfully not checked)
-00902d40  186  ReadTokenList: complete; local slot order for header words differs
