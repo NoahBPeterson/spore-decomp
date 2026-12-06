@@ -2957,10 +2957,272 @@ void ExportResourceInitStub() {}
 // @ 0x00469920
 void LoadKeyDefaultStub() {}
 
+struct cBuildErBase {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct cBuildAbBase {
+    virtual void a0();
+    uint32_t mCnt;
+};
+struct cBuildV14 {
+    uint32_t mWords[5];
+    cBuildV14();
+    cBuildV14(const cBuildV14&);
+};
+struct cBuildCreatureObj : cBuildErBase, cBuildAbBase { // 0xb0 bytes
+    cBuildV14 v0c, v20, v34, v48, v5c, v70, v84, v98;
+    uint32_t mId;                                  // +0xac
+    cBuildCreatureObj();                           // 0x004610c0
+};
+typedef cBuildCreatureObj cBuildCreatureAux;
+template <class T>
+struct cIObjectPtr {
+    T* mp;
+    cIObjectPtr() : mp(0) {}
+    cIObjectPtr(T* p) : mp(p)
+    {
+        if (mp)
+            ((IObject*)mp)->AddRef();
+    }
+    ~cIObjectPtr()
+    {
+        if (mp)
+            ((IObject*)mp)->Release();
+    }
+    cIObjectPtr& operator=(T* p)
+    {
+        if (p != mp) {
+            T* old = mp;
+            if (p)
+                ((IObject*)p)->AddRef();
+            mp = p;
+            if (old)
+                ((IObject*)old)->Release();
+        }
+        return *this;
+    }
+    T* get() const { return mp; }
+    T* operator->() const { return mp; }
+};
+struct cThreadedJobObj {                           // 0x1c bytes
+    cThreadedJobObj();                             // 0x0077d1d0
+    uint32_t mHeader;                              // +0x00
+    volatile long mnRefCount;                      // +0x04
+    uint32_t mTail[(0x1c - 8) / 4];
+    void AddRef() { _InterlockedIncrement(&mnRefCount); }
+    void Release();                                // 0x00404f90
+};
+struct cThreadedJobPtr {
+    cThreadedJobObj* mp;
+    cThreadedJobPtr(cThreadedJobObj* p) : mp(p)
+    {
+        if (mp)
+            mp->AddRef();
+    }
+    ~cThreadedJobPtr()
+    {
+        if (mp)
+            mp->Release();
+    }
+    cThreadedJobObj* get() const { return mp; }
+};
+struct cJobSlotRef {
+    void Set(cThreadedJobObj* j);                  // 0x0041d8b0
+};
+struct cAtomicObj {
+    void Release();                                // 0x00402420
+};
+struct cAtomicPtr {
+    cAtomicObj* mp;
+    cAtomicPtr() : mp(0) {}
+    ~cAtomicPtr()
+    {
+        if (mp)
+            mp->Release();
+    }
+    cAtomicObj** Reset();                          // 0x00472b00
+    cAtomicObj** operator&() { return Reset(); }
+    cAtomicObj* get() const { return mp; }
+    operator cAtomicObj*() const { return mp; }
+};
+struct cEditorJob {
+    void Flush();                                  // 0x006909b0
+    int Release();                                 // 0x00690120
+};
+struct cEditorJobPtr {
+    cEditorJob* mp;
+    cEditorJobPtr() : mp(0) {}
+    cEditorJob** Reset();                          // 0x0041d940
+    cEditorJob** operator&() { return Reset(); }
+    cEditorJob* get() const { return mp; }
+};
+union KeyGroupBits {
+    uint32_t raw;
+    struct {
+        uint32_t lo : 16;
+        uint32_t kind : 8;
+        uint32_t cls : 5;
+        uint32_t hi : 3;
+    } f;
+    KeyGroupBits() {}
+    KeyGroupBits(uint32_t v) : raw(v) {}
+};
+inline uint32_t WithGroupClass(uint32_t v, uint32_t c)
+{
+    KeyGroupBits k;
+    k.raw = v;
+    k.f.cls = c;
+    return k.raw;
+}
+struct cTransformVec {
+    cSPTransform* mpBegin;
+    uint32_t mWords[(0xe18 - 4) / 4];
+    __forceinline cTransformVec() { AllocTag t; Construct(t); }
+    void Construct(const AllocTag&);               // 0x00540470
+    void Init();                                   // 0x00472b40
+    void resize(int n);                            // 0x0041e3b0
+    void Free();                                   // 0x0041e090
+    cSPTransform* data() const { return mpBegin; }
+};
+Vec3Copy __cdecl Vec3_MulMat3(const Vec3Copy& v, const cSPMatrix3& m); // 0x0041daf0
+Vec3Copy* __cdecl Vec3_MulFloat(Vec3Copy* v, float s); // 0x0041dba0
+cSPMatrix3* __cdecl Mat3_Inverse(cSPMatrix3* out, const cSPMatrix3* m); // 0x0041ded0
+struct cEditorTransform : public cSPTransform {
+    cEditorTransform();                            // 0x00409930
+    inline void Invert() {
+        mScale = kFloatOne / mScale;
+        cSPMatrix3 tmp;
+        mRotation = *Mat3_Inverse(&tmp, &mRotation);
+        Vec3_MulFloat((Vec3Copy*)&mTranslation, -mScale);
+        *(Vec3Copy*)&mTranslation = Vec3_MulMat3(*(const Vec3Copy*)&mTranslation, mRotation);
+    }
+    void PreScaleBy(float s);                      // 0x00409b30
+    void PreRotateBy(const cSPMatrix3& m);         // 0x006ba870
+    void SetScaleInline(float s)
+    {
+        mScale = s;
+        mModificationCount++;
+    }
+    void SetRotationInline(const cSPMatrix3& m)
+    {
+        mRotation = m;
+        mFlags |= kHasRotation;
+        mModificationCount++;
+    }
+    void SetTranslationInline(const cSPVector3& p)
+    {
+        mTranslation = p;
+        mFlags |= kHasTranslation;
+        mModificationCount++;
+    }
+    void MarkTranslation()
+    {
+        mFlags |= kHasTranslation;
+        mModificationCount++;
+    }
+    void AddTranslationInline(const cSPVector3& v)
+    {
+        Vec3_AddAssign((Vec3Copy*)&mTranslation, (const Vec3Copy*)&v);
+        MarkTranslation();
+    }
+    void AssignTo(cSPTransform* dst);              // 0x00537dc0
+};
+bool PrepareBuildCreature(cRetailSkinPart* ed, cBuildCreatureObj* obj); // 0x0046de70
+void BuildMaterialInfoCall(cThreadedJobObj* job, uint32_t id, cAtomicObj* a, cAtomicObj* b, float f, char c); // 0x004604f0
+void RegisterCreatureModelsCall(uint32_t instance, uint32_t flags, cAtomicObj** a, cAtomicObj** b, void* c); // 0x004615e0
+bool BuildModelResourceCall(uint32_t instance, uint32_t flags, void* a, void* b, int p5, cThreadedJobObj* job,
+                            const void* tag, int mode, void* xforms, cEditorJob** outJob, cEditorJob* inJob); // 0x00467a20
+
+namespace SP { namespace EditorUtils {
+void MakeBabyRuntimeCreature(SP::cRuntimeCreatureResource* a1); // 0x0046a8a0
+}}
+
+static inline void BuildModelWrap(EA::ResourceMan::Key* key, uint32_t flags, void* a, void* b, int p5, cThreadedJobObj* job,
+                                  const void* tag, int mode, void* xforms, cEditorJob** outJob, cEditorJob* inJob)
+{
+    BuildModelResourceCall(key->mInstance, flags, a, b, p5, job, tag, mode, xforms, outJob, inJob);
+    if (0) {}
+}
+static __forceinline cRetailCreatureBlock& BlockAt(cRetailRuntimeCreature* c, int i)
+{
+    return c->mBlocks.mpBegin[i];
+}
+inline uint64_t GetKeyInstance64(const EA::ResourceMan::Key* k) { return k->mInstance; }
+inline AllocTag MakeAllocTag() { return AllocTag(); }
+static __forceinline void SetBabyKey(cRetailRuntimeCreature* c, const EA::ResourceMan::Key& k)
+{
+    *(EA::ResourceMan::Key*)((char*)c + 8) = k;
+}
+
 // @ 0x00469bb0
 void BuildEditorCreature(cRetailSkinPart* ed, EA::ResourceMan::Key* key, int p3, uint32_t p4, uint32_t p5, SP::cJob* p6)
 {
-    (void)ed; (void)key; (void)p3; (void)p4; (void)p5; (void)p6;
+    bool a = false; // isBaby (-0x15)
+    if (p4 != 0 && p5 != 0 && KeyGroupBits(p5).f.kind == 0x62)
+        a = true;
+    cRetailCreatureBlock* s = ((cRetailRuntimeCreature*)ed->GetSkinData())->mBlocks.mpBegin; // srcParts (-0x24)
+    int m14 = ((cRetailRuntimeCreature*)ed->GetSkinData())->mBlocks.size(); // nParts (-0x04)
+    cIObjectPtr<cBuildCreatureObj> q(new ("Editor", 0, 0, 0, 0) cBuildCreatureObj()); // pMain (-0x2c)
+    if (!PrepareBuildCreature(ed, q.get()))
+        return;
+    q.mp->mId = 0xd7be35f9;
+    cIObjectPtr<cBuildCreatureAux> h; // pAux (-0x0c)
+    if (p4 != 0)
+        h = new ("Editor", 0, 0, 0, 0) cBuildCreatureAux(*q.get());
+    cThreadedJobPtr x(new ("Editor", 0, 0, 0, 0) cThreadedJobObj()); // job (-0x14)
+    cAtomicPtr f; // ref1 (-0x28)
+    cAtomicPtr u; // ref2 (-0x20)
+    RegisterCreatureModelsCall(key->mInstance, key->mGroup, &f, &u,
+                               (char*)ed->GetSkinData() + 0x38);
+    BuildMaterialInfoCall(x.get(), key->mType, f, u, gMaterialParam, 0);
+    ((cJobSlotRef*)((char*)ed + 0xb8))->Set(x.get());
+    cEditorJobPtr y; // job3 (-0x10)
+    cEditorJobPtr m15; // job2 (-0x08)
+    cEditorJobPtr n; // job1 (-0x1c)
+    if (a) {
+        uint32_t flags = WithGroupClass(p5, 1);
+        cIObjectPtr<cRetailRuntimeCreature> pBaby(
+            new ("Editor", 0, 0, 0, 0) cRetailRuntimeCreature(*(cRetailRuntimeCreature*)ed->GetSkinData()));
+        cIObjectPtr<cBuildCreatureAux> pBabyAux(new ("Editor", 0, 0, 0, 0) cBuildCreatureAux(*q.get()));
+        SetBabyKey(pBaby.operator->(), EA::ResourceMan::Key((uint32_t)GetKeyInstance64(key), 0x2b978c46, flags));
+        SP::EditorUtils::MakeBabyRuntimeCreature((SP::cRuntimeCreatureResource*)pBaby.get());
+        cTransformVec xf;
+        xf.Init();
+        xf.resize(m14);
+        for (int i = 0; i < m14; i++) {
+            cEditorTransform t;
+            t.SetScaleInline(s[i].mScale);
+            t.SetRotationInline(s[i].mRotation);
+            t.SetTranslationInline(s[i].mTranslation);
+            t.Invert();
+            t.PreScaleBy(BlockAt(pBaby.get(), i).mScale);
+            t.PreRotateBy(BlockAt(pBaby.get(), i).mRotation);
+            t.AddTranslationInline(BlockAt(pBaby.get(), i).mTranslation);
+            xf.mpBegin[i] = t;
+        }
+        BuildModelWrap(key, flags, pBaby.get(), pBabyAux.get(), p3, x.get(), kBuildTag, 1,
+                       xf.data(), &n, (cEditorJob*)p6);
+        p6 = (SP::cJob*)n.get();
+        xf.Free();
+    }
+    if (p4 != 0)
+        BuildModelWrap(key, p4, ed->GetSkinData(), h.get(), p3, x.get(), kBuildTag, 0, 0,
+                       &m15, (cEditorJob*)p6);
+    BuildModelWrap(key, p5, ed->GetSkinData(), q.get(), p3, x.get(), kBuildTag, 1, 0,
+                   &y, m15.get());
+    if (n.mp)
+        n.mp->Flush();
+    if (m15.mp)
+        m15.mp->Flush();
+    if (y.mp)
+        y.mp->Flush();
+    if (n.mp)
+        n.mp->Release();
+    if (m15.mp)
+        m15.mp->Release();
+    if (y.mp)
+        y.mp->Release();
 }
 
 // @ 0x0046a510
@@ -2995,10 +3257,303 @@ void MakeBabyRuntimeCreature(SP::cRuntimeCreatureResource* a1)
 }
 }}
 
+void Matrix3_Abs_Call(const cSPMatrix3& in, cSPMatrix3& out); // 0x0040a0f0
+Vec3Copy __cdecl Vec3_MulMat3_B(const Vec3Copy& v, const cSPMatrix3& m); // 0x0041daf0
+Vec3Copy& __cdecl Vec3_MulFloat_B(Vec3Copy& v, const float& s); // 0x0041dba0
+Vec3Copy __cdecl Vec3_Sub_B(const Vec3Copy& a, const Vec3Copy& b); // 0x0041db10
+Vec3Copy __cdecl Vec3_Add_B(const Vec3Copy& a, const Vec3Copy& b); // 0x0041dc10
+struct cBBoxItem : public cSPBoundingBox {
+    inline void Transform(const cSPTransform& t) {
+        if (t.mFlags & cSPTransform::kHasRotation) {
+            Vec3Copy extent = Vec3_Sub_B(*(Vec3Copy*)&mMax, *(Vec3Copy*)&mMin);
+            Vec3Copy sum = Vec3_Add_B(*(Vec3Copy*)&mMax, *(Vec3Copy*)&mMin);
+            float half = t.mScale * 0.5f;
+            cSPMatrix3 absRot;
+            Matrix3_Abs_Call(t.mRotation, absRot);
+            Vec3_MulFloat_B(extent, half);
+            extent = Vec3_MulMat3_B(extent, absRot);
+            Vec3_MulFloat_B(sum, half);
+            sum = Vec3_MulMat3_B(sum, t.mRotation);
+            Vec3_AddAssign(&sum, (Vec3Copy*)&t.mTranslation);
+            *(Vec3Copy*)&mMin = Vec3_Sub_B(sum, extent);
+            *(Vec3Copy*)&mMax = Vec3_Add_B(sum, extent);
+            Vec3Copy padA = Vec3_Add_B(sum, extent);
+            Vec3Copy padB = Vec3_Sub_B(sum, extent);
+            Vec3Copy padC = Vec3_Add_B(padA, padB);
+            float padD = padC.x;
+            (void)padD;
+        } else {
+            Vec3_MulFloat_B(*(Vec3Copy*)&mMin, t.mScale);
+            Vec3_AddAssign((Vec3Copy*)&mMin, (Vec3Copy*)&t.mTranslation);
+            Vec3_MulFloat_B(*(Vec3Copy*)&mMax, t.mScale);
+            Vec3_AddAssign((Vec3Copy*)&mMax, (Vec3Copy*)&t.mTranslation);
+        }
+    }
+};
+struct cBBoxVec {
+    uint32_t mWords[0x618 / 4];
+    inline cBBoxVec() { AllocTag t; Construct(t); }
+    void Construct(const AllocTag&);               // 0x00540470
+    void Init();                                   // 0x0041da70
+    void reserve(int n);                           // 0x0041e770
+    void push_back(const cSPBoundingBox& b);       // 0x0041e8b0
+    ~cBBoxVec();                                   // 0x0041e730
+};
+struct cBuildObjRuntime : IObject {                // 0xb0 bytes
+    int AddRef();
+    int Release();
+    cBuildObjRuntime();                            // 0x004610c0
+    uint32_t mWords[(0xac - 4) / 4];
+    uint32_t mId;                                  // +0xac
+};
+struct cPropListRefP {
+    SP::cPropertyList* mp;
+    cPropListRefP() : mp(0) {}
+    cPropListRefP& Reset();                        // 0x0041d870
+    inline void ReleaseInline() { if (mp) mp->Release(); }
+    SP::cPropertyList* operator->() const { return mp; }
+    operator SP::cPropertyList**() { return &mp; }
+};
+struct cBuildObjHolder {
+    cBuildObjRuntime* mp;
+    cBuildObjHolder(cBuildObjRuntime* p = 0) : mp(p) { if (mp) mp->AddRef(); }
+    void Destroy();                                // 0x004a9b10
+    inline void ReleaseInline() { if (mp) mp->Release(); }
+    cBuildObjRuntime* get() const { return mp; }
+    cBuildObjRuntime* operator->() const { return mp; }
+};
+struct cThreadedJobInit {                          // 0x1c bytes
+    cThreadedJobInit();                            // 0x0077d1d0
+    uint32_t mHeader;
+    volatile long mnRefCount;                      // +0x04
+    uint32_t mTail[(0x1c - 8) / 4];
+    void AddRef() { _InterlockedIncrement(&mnRefCount); }
+    void Release();                                // 0x00404f90
+};
+struct cRuntimeJobRef {
+    cThreadedJobInit* p;
+    cRuntimeJobRef() : p(0) {}
+    void Destroy();                                // 0x00472520
+    inline void ReleaseInline() { if (p) p->Release(); }
+    cThreadedJobInit* get() const { return p; }
+    cThreadedJobInit* Detach() { cThreadedJobInit* r = p; p = 0; return r; }
+    cRuntimeJobRef& operator=(cThreadedJobInit* j)
+    {
+        if (j != p) {
+            cThreadedJobInit* old = p;
+            if (j)
+                j->AddRef();
+            p = j;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+struct cRuntimeJobSlot {
+    void Set(cThreadedJobInit* j);                 // 0x0041d8b0
+};
+struct cRuntimeCreatureSlot {
+    cRetailRuntimeCreature* mp;
+    cRuntimeCreatureSlot& operator=(cRetailRuntimeCreature* p)
+    {
+        if (p != mp) {
+            cRetailRuntimeCreature* old = mp;
+            if (p)
+                ((IObject*)p)->AddRef();
+            mp = p;
+            if (old)
+                ((IObject*)old)->Release();
+        }
+        return *this;
+    }
+    cRetailRuntimeCreature* operator->() const { return mp; }
+    operator cRetailRuntimeCreature*() const { return mp; }
+};
+struct cRuntimeMWModelSlot {
+    cRetailMWModel* mpObject;
+    cRuntimeMWModelSlot() : mpObject(0) {}
+    ~cRuntimeMWModelSlot() { if (mpObject) ((cCountedModel*)mpObject)->Release(); }
+    cRetailMWModel* get() const { return mpObject; }
+    cRuntimeMWModelSlot& operator=(cRetailMWModel* p)
+    {
+        if (p != mpObject) {
+            cRetailMWModel* const old = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (old)
+                ((cCountedModel*)old)->Release();
+        }
+        return *this;
+    }
+};
+struct cRuntimeModelsVec {
+    cRuntimeMWModelSlot* mpBegin;
+    cRuntimeMWModelSlot* mpEnd;
+    cRuntimeMWModelSlot* mpCap;
+    uint32_t mWords[2];
+    void DoInsert(cRuntimeMWModelSlot* pos, uint32_t n, const cRuntimeMWModelSlot& v);
+    void erase(cRuntimeMWModelSlot* first, cRuntimeMWModelSlot* last);
+    void insert(cRuntimeMWModelSlot* pos, uint32_t n, const cRuntimeMWModelSlot& v) { DoInsert(pos, n, v); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    inline void resize(uint32_t n)
+    {
+        if (n > size()) {
+            insert(mpEnd, n - size(), cRuntimeMWModelSlot());
+        } else {
+            erase(mpBegin + n, mpEnd);
+        }
+    }
+    cRuntimeMWModelSlot& operator[](int i) { return mpBegin[i]; }
+};
+struct cRefSlot {
+    cThreadedRefObj* mp;
+    cRefSlot() : mp(0) {}
+    ~cRefSlot() { if (mp) mp->Release(); }
+};
+struct cRuntimeRefVec {
+    cRefSlot* mpBegin;
+    cRefSlot* mpEnd;
+    cRefSlot* mpCap;
+    uint32_t mWords[2];
+    void DoInsert(cRefSlot* pos, uint32_t n, const cRefSlot& v);
+    void erase(cRefSlot* first, cRefSlot* last);
+    void insert(cRefSlot* pos, uint32_t n, const cRefSlot& v) { DoInsert(pos, n, v); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    inline void resize(uint32_t n)
+    {
+        if (n > size()) {
+            insert(mpEnd, n - size(), cRefSlot());
+        } else {
+            erase(mpBegin + n, mpEnd);
+        }
+    }
+};
+struct cRuntimeMakeOutput {
+    cRuntimeCreatureSlot mCreature;                // +0x00
+    cRuntimeMWModelSlot mpModel;                   // +0x04
+    cRuntimeJobSlot mJob;                          // +0x08
+    uint8_t mPad09[3];                             // +0x09..+0x0b
+    cRuntimeModelsVec mModels;                     // +0x0c..+0x1f
+    cRuntimeRefVec mRefVec;                        // +0x20..+0x33
+    bool mbIsVerbCollection;                       // +0x34
+};
+struct cRuntimeTransform : public cSPTransform {
+    cRuntimeTransform();                           // 0x00409930
+    void MarkScale() { mModificationCount++; }
+    void MarkRotation() { mFlags |= kHasRotation; mModificationCount++; }
+    void MarkTranslation() { mFlags |= kHasTranslation; mModificationCount++; }
+    void SetScaleInline(float s)
+    {
+        mScale = s;
+        MarkScale();
+    }
+    void SetRotationInline(const cSPMatrix3& m)
+    {
+        mRotation = m;
+        MarkRotation();
+    }
+    void SetTranslationInline(const cSPVector3& p)
+    {
+        mTranslation = p;
+        MarkTranslation();
+    }
+};
+struct cIModelHostRetail {
+    virtual void h0(); virtual void h1(); virtual void h2();
+    virtual cRetailMWModel* GetModel(uint32_t a, uint32_t c, int flags); // +0x0c
+};
+struct cICreatorRetail {
+#define CR_PAD4(n) virtual void q##n##a(); virtual void q##n##b(); virtual void q##n##c(); virtual void q##n##d();
+    CR_PAD4(0) CR_PAD4(1) CR_PAD4(2) CR_PAD4(3) CR_PAD4(4) CR_PAD4(5)
+    virtual cIModelHostRetail* GetHost();          // +0x60
+#undef CR_PAD4
+};
+cICreatorRetail* GetCreatorRetail();               // 0x00401010
+struct cIIdGeneratorRetail {
+    virtual void i0();
+    virtual void Generate(EA::ResourceMan::Key* key, uint32_t type, int a, int b, int c, int d); // +0x04
+};
+cIIdGeneratorRetail* GetIDGeneratorRetail();       // 0x0067de60
+
+Vec3Copy __cdecl GetTranslationOffsetCall(cBBoxVec* boxes, SP::cEditorResource* model, cRetailRuntimeCreature* creature); // 0x0046c000
+unsigned int __cdecl InitVerbCollectionCall(void* assetView); // 0x004bb860
+bool __cdecl PrepareBuildRuntimeCall(cRetailSkinPart* ed, cBuildObjRuntime* obj); // 0x0046de70
+void __cdecl LoadKeyDefaultCall(uint32_t a, uint32_t c, int z); // 0x00469920
+void __cdecl BuildRuntimeModelResourceCall(uint32_t a, uint32_t c, void* ctx, cBuildObjRuntime* obj, int z0,
+                                           cThreadedJobInit* job, Vec3Copy* off, int a1, int a2, int a3, int a4); // 0x00467a20
+
+struct cEditorBlockPtrVec {
+    cRetailEditorBlock** mpBegin;
+    cRetailEditorBlock*& operator[](int i) { return mpBegin[i]; }
+};
+static inline cRetailEditorBlock*& BlockSlotAt(cRetailSkinPart* ed, int i) { return (*(cEditorBlockPtrVec*)&ed->mpBlocks)[i]; }
+static inline void RegisterModelInWorld(cRetailMWModel* m) { m->mpWorld->NotifyModel(m, 0); }
 // @ 0x0046aac0
 void BuildRuntimeCreature(cRetailSkinPart* ed, void* out, bool baby, cThreadedRefObj** pJob)
 {
-    (void)ed; (void)out; (void)baby; (void)pJob;
+    ((cRuntimeMakeOutput*)out)->mCreature =
+        new ("Editor", 0, 0, 0, 0) cRetailRuntimeCreature(*(cRetailRuntimeCreature*)ed->GetSkinData());
+    *(AltResourceKey*)((char*)((cRuntimeMakeOutput*)out)->mCreature.operator->() + 8) = AltResourceKey();
+    if (baby)
+        SP::EditorUtils::MakeBabyRuntimeCreature((SP::cRuntimeCreatureResource*)(cRetailRuntimeCreature*)((cRuntimeMakeOutput*)out)->mCreature);
+
+    cRetailCreatureBlock* z = ((cRuntimeMakeOutput*)out)->mCreature->mBlocks.mpBegin; // parts (-0x644)
+    int a = ((cRuntimeMakeOutput*)out)->mCreature->mBlocks.size(); // n (-0x04)
+    cBBoxVec f; // boxes (-0x630)
+    f.Init();
+    f.reserve(a);
+    for (int i = 0; i < a; i++) {
+        cSPBoundingBox x = BlockSlotAt(ed, i)->GetBBox(2, true, false); // bb (-0x69c)
+        cRuntimeTransform y; // xf (-0x684)
+        y.SetScaleInline(z[i].mScale);
+        y.SetRotationInline(z[i].mRotation);
+        y.SetTranslationInline(z[i].mTranslation);
+        ((cBBoxItem*)&x)->Transform(y);
+        f.push_back(x);
+    }
+    Vec3Copy q = GetTranslationOffsetCall(&f, 0, ((cRuntimeMakeOutput*)out)->mCreature); // offset (-0x640)
+
+    EA::ResourceMan::Key n; // key (-0x10)
+    GetIDGeneratorRetail()->Generate(&n, 0xb1b104, 0x62, 0, 0x72, 0);
+
+    cRuntimeJobRef s; // job (-0x14)
+    if (pJob)
+        s = new ("Editor", 0, 0, 0, 0) cThreadedJobInit();
+    cBuildObjHolder m3(new ("Editor", 0, 0, 0, 0) cBuildObjRuntime()); // obj (-0x18)
+    if (!PrepareBuildRuntimeCall(ed, m3.get())) {
+        m3.ReleaseInline();
+        s.ReleaseInline();
+        return;
+    }
+    m3->mId = 0xd7be35f9;
+    cPropListRefP m1; // list (-0x634)
+    LoadKeyDefaultCall(n.mInstance, n.mGroup, 0);
+    GetPropertyManagerRetail()->GetPropertyList(n.mInstance, n.mGroup, m1.Reset());
+    BuildRuntimeModelResourceCall(n.mInstance, n.mGroup, ed->GetSkinData(), m3.get(), 0, s.get(), &q, 0, 0, 0, 0);
+    m1->SetProperty(0x3704e55, cKeyVariant(true));
+    ((cRuntimeMakeOutput*)out)->mpModel = GetCreatorRetail()->GetHost()->GetModel(n.mInstance, n.mGroup, 0);
+    RegisterModelInWorld(((cRuntimeMakeOutput*)out)->mpModel.get());
+    ((cRuntimeMakeOutput*)out)->mJob.Set(s.p);
+
+    for (int y = 0, c = ((cRuntimeMakeOutput*)out)->mCreature->mBlocks.size(); y < c; y++)
+        Vec3_AddAssign((Vec3Copy*)&((cRuntimeMakeOutput*)out)->mCreature->mBlocks.mpBegin[y].mTranslation, &q);
+
+    if (pJob)
+        *pJob = (cThreadedRefObj*)s.Detach();
+    ((cRuntimeMakeOutput*)out)->mModels.resize(a);
+    ((cRuntimeMakeOutput*)out)->mRefVec.resize(a);
+    for (int k = 0; k < a; k++) {
+        if (!BlockSlotAt(ed, k)->IsFlagSet(10)) {
+            ((cRuntimeMakeOutput*)out)->mModels[k] = BlockSlotAt(ed, k)->GetModel();
+        }
+    }
+    bool j = InitVerbCollectionCall((void*)((uint32_t*)ed->GetSkinData())[0x18 / 4]) == 0x3d97a8e4; // isVerb (-0x645)
+    ((cRuntimeMakeOutput*)out)->mbIsVerbCollection = j;
+    m1.ReleaseInline();
+    m3.Destroy();
+    s.Destroy();
 }
 
 // @ 0x0046b460

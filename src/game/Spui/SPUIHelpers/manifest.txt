@@ -72,3 +72,4 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?ComputeBoundingScreenRect@@YAXPAMPAUIWin@@D@Z  008087f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?MeasureOverflow@cPropLayout@@QAEMXZ  00828f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?Create@SFV@@QAE_NH_NI@Z  0082a140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?SPUIHelpers_CreateRolloverFrame@@YAPAUIWin@@PB_WMMMMPAPAU1@DHMI@Z  008093b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

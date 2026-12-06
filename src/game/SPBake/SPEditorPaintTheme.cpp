@@ -153,7 +153,8 @@ struct PropertyListRef {
     SP::cPropertyList* mpObject;
     PropertyListRef() : mpObject(0) {}
     PropertyListRef(SP::cPropertyList* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    ~PropertyListRef() { if (mpObject) mpObject->Release(); }
+    __forceinline PropertyListRef(const PropertyListRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~PropertyListRef() { __assume(1); __assume(1); __assume(1); if (mpObject) mpObject->Release(); }
     SP::cPropertyList** AsOutParam() {
         if (mpObject) {
             SP::cPropertyList* prev = mpObject;
@@ -202,7 +203,7 @@ struct PaletteCursor {
 struct PaletteCursorRef {
     PaletteCursor* mp;
     PaletteCursorRef(PaletteCursor* p) : mp(p) { if (mp) mp->AddRef(); }
-    ~PaletteCursorRef() { if (mp) mp->Release(); }
+    ~PaletteCursorRef() { __assume(1); __assume(1); __assume(1); __assume(1); __assume(1); __assume(1); if (mp) mp->Release(); }
     PaletteCursor* operator->() const { return mp; }
 };
 
@@ -1621,74 +1622,151 @@ bool SP::cSPEditorPaintThemeRetail::ExtractSkinPaintData(SP::cSPEditorModel* mod
     return ExtractFromModel(model);
 }
 
+struct EmptyAlloc004b4930 {
+    EmptyAlloc004b4930() {}
+};
+
+struct PropReqBits_004b4930 {
+    uint32_t a : 8;
+    uint32_t b : 8;
+    uint32_t c : 8;
+    uint32_t d : 6;
+    uint32_t e : 2;
+};
+static __forceinline SP::cPropertyList** OutParam_004b4930(PropertyListRef& l) { return l.AsPPVoidParam(); }
+static __forceinline uint32_t MakePropGroup_004b4930(uint32_t cc, uint32_t bb) {
+    PropReqBits_004b4930 bits;
+    *(uint32_t*)&bits = 0;
+    bits.e = 1;
+    bits.c = cc;
+    bits.b = bb;
+    return *(uint32_t*)&bits;
+}
+
+template <typename T>
+struct SpVecBase_004b4930 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCap;
+    PaintEastl::SpVectorAlloc mAllocator;
+    uint32_t mPad;
+    SpVecBase_004b4930(const EmptyAlloc004b4930&);                          // 0x00540470
+    ~SpVecBase_004b4930()                                                   // 0x00425990
+    {
+        if (mpBegin)
+            mAllocator.deallocate(mpBegin, static_cast<uint32_t>(mpCap - mpBegin) * sizeof(T));
+    }
+};
+
+struct UInt32Vector20 : public SpVecBase_004b4930<uint32_t> {
+    UInt32Vector20(const EmptyAlloc004b4930& a) : SpVecBase_004b4930<uint32_t>(a) {}
+    ~UInt32Vector20() { for (uint32_t* p = mpBegin; p < mpEnd; ++p) {} }
+    inline uint32_t size() const { return static_cast<uint32_t>(mpEnd - mpBegin); }
+    inline uint32_t at(uint32_t i) const { return mpBegin[i]; }
+    void push_back(const uint32_t& value)                                   // 0x00454860
+    {
+        if (mpEnd < mpCap)
+            ::new(mpEnd++) uint32_t(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void DoInsertValue(uint32_t* position, const uint32_t& value);          // 0x004558a0
+};
+
+struct PropertyListVec20 : public SpVecBase_004b4930<PropertyListRef> {
+    PropertyListVec20(const EmptyAlloc004b4930& a) : SpVecBase_004b4930<PropertyListRef>(a) {}
+    ~PropertyListVec20() { DestroyRange(mpBegin, mpEnd); }
+    inline uint32_t size() const { return static_cast<uint32_t>(mpEnd - mpBegin); }
+    inline PropertyListRef& operator[](uint32_t i) { return mpBegin[i]; }
+    void DestroyRange(PropertyListRef* first, PropertyListRef* last)        // 0x004b5fb0
+    {
+        for (; first < last; ++first)
+            first->~PropertyListRef();
+    }
+    void push_back(const PropertyListRef& ref)                              // 0x004b54b0
+    {
+        if (mpEnd < mpCap)
+            ::new(mpEnd++) PropertyListRef(ref);
+        else
+            DoInsertValue(mpEnd, ref);
+    }
+    void DoInsertValue(PropertyListRef* position, const PropertyListRef& value); // 0x004b6000
+};
+
+inline EA::Random::RandomLinearCongruential::RandomLinearCongruential(unsigned int seed) { SetSeed(seed); }
+inline SP::eModelType SP::cSPEditorModel::GetModelType() { return mModelType; }
+inline SP::cSPPaletteItem::eItemType SP::cSPPaletteItem::GetItemType() const { return mItemType; }
+
 // @ 0x004b4930
 bool SP::cSPEditorPaintThemeRetail::ExtractRegionPaintData(SP::cSPEditorModel* model, SP::cSPPalette* palette, uint32_t seed)
 {
-    uint32_t modelKind = InitVerbCollection(model->mModelType);
-    if (SP::cSPEditorPaintTheme::IsRegionPaintType(modelKind))
+    // Locals named to reproduce /Od stack-slot order (od_names.py):
+    // top scope: p30=cursor, v=rng, t32=item, t21=paintIds, n30=props, b=effects, owner=modelKind, obj=paintCount
+    // j-loop:    p14=pick, p6=flags, p10=colorA, p21=pl, n6=flagCount, p22=colorB, p24=next
+    uint32_t owner = InitVerbCollection(model->GetModelType());
+    if (SP::cSPEditorPaintTheme::IsRegionPaintType(owner))
         return ExtractFromModel(model);
-    if (!SP::cSPEditorPaintTheme::IsSkinPaintType(modelKind))
+    if (!SP::cSPEditorPaintTheme::IsSkinPaintType(owner))
         return false;
 
-    eastl::allocator allocEffects;
-    UInt32Vector effects(allocEffects);
+    UInt32Vector20 b((EmptyAlloc004b4930()));
     if (mResourceType == 0x2399be55u) {
-        uint32_t k0 = 0xc862f28fu; effects.push_back(k0);
-        uint32_t k1 = 0x3a53cb54u; effects.push_back(k1);
-        uint32_t k2 = 0xb833bbdau; effects.push_back(k2);
+        b.push_back(0xc862f28fu);
+        b.push_back(0x3a53cb54u);
+        b.push_back(0xb833bbdau);
     } else if (mResourceType == 0x24682294u || mResourceType == 0x476a98c7u) {
-        uint32_t k0 = 0xa294caf0u; effects.push_back(k0);
-        uint32_t k1 = 0xb12297cfu; effects.push_back(k1);
-        uint32_t k2 = 0x4b7b4536u; effects.push_back(k2);
+        b.push_back(0xa294caf0u);
+        b.push_back(0xb12297cfu);
+        b.push_back(0x4b7b4536u);
     }
 
-    eastl::allocator allocProps;
-    PropertyListVec props(allocProps);
-    for (uint32_t i = 0; i < static_cast<uint32_t>(effects.mpEnd - effects.mpBegin); ++i) {
+    PropertyListVec20 n30((EmptyAlloc004b4930()));
+    for (uint32_t i = 0; i < b.size(); ++i) {
         PropertyListRef list;
-        SP::cPropertyManager* mgr = SP_PropertyManager();
-        mgr->GetPropertyList(effects.mpBegin[i], 0x406a6f00u, list.AsPPVoidParam());
+        SP_PropertyManager()->GetPropertyList(b.mpBegin[i], MakePropGroup_004b4930(0x6a, 0x6f), OutParam_004b4930(list));
         if (list.mpObject)
-            props.push_back(list);
+            n30.push_back(list);
     }
 
-    EA::Random::RandomLinearCongruential rng(0xffffffffu);
-    rng.SetSeed(seed);
+    EA::Random::RandomLinearCongruential v(0xffffffffu);
+    v.SetSeed(seed);
 
-    eastl::allocator allocColors;
-    UInt32Vector paintIds(allocColors);
-    PaletteCursorRef cursor(new("Editor", 0, 0, 0, 0) PaletteCursor());
-    if (!cursor.mp)
+    UInt32Vector20 t21((EmptyAlloc004b4930()));
+    PaletteCursorRef p30(new("Editor", 0, 0, 0, 0) PaletteCursor());
+    if (!p30.mp)
         return false;
 
-    cursor.mp->SetPalette(palette);
-    for (SP::cSPPaletteItem* item = cursor->First(0, 0, 0, 0); item; item = cursor->Next(0, 0, 0, 0)) {
-        if (item->mItemType == SP::cSPPaletteItem::kBlockPaint) {
-            uint32_t instanceId = item->mItemKey.mInstance;
-            paintIds.push_back(instanceId);
+    p30.mp->SetPalette(palette);
+    SP::cSPPaletteItem* t32 = p30->First(0, 0, 0, 0);
+    while (t32) {
+        if (t32->GetItemType() == SP::cSPPaletteItem::kBlockPaint) {
+            EA::ResourceMan::Key key = t32->mItemKey;
+            t21.push_back(key.mInstance);
         }
+        t32 = p30->Next(0, 0, 0, 0);
     }
-    cursor.mp->Finish();
+    p30.mp->Finish();
 
-    uint32_t paintCount = static_cast<uint32_t>(paintIds.mpEnd - paintIds.mpBegin);
-    uint32_t propCount = static_cast<uint32_t>(props.mpEnd - props.mpBegin);
-    for (uint32_t j = 0; j < propCount; ++j) {
-        cSPColorRGB colorA = model->GetSkinColor(j);
-        uint32_t next = (j + 1) % propCount;
-        cSPColorRGB colorB = model->GetSkinColor(next);
-        uint32_t pick = 0;
-        if (paintCount != 0)
-            pick = paintIds.mpBegin[rng.RandomUint32Uniform(paintCount)];
-        PropertyListRef pl(props.mpBegin[j]->mpObject);
-        uint8_t* flags = 0;
-        int flagCount = 0;
-        GetPropertyAsBoolArray(pl.mpObject, 0xf21a7bdc, &flagCount, &flags);
-        for (int k = 0; k < flagCount; ++k) {
-            if (flags[k] == 1) {
+    uint32_t obj = t21.size();
+    for (uint32_t j = 0; j < n30.size(); ++j) {
+        const cSPColorRGB& p10 = model->GetSkinColor(j);
+        uint32_t p24 = (j + 1) % n30.size();
+        const cSPColorRGB& p22 = model->GetSkinColor(p24);
+        uint32_t p14 = 0;
+        if (obj > 0) {
+            uint32_t idx = v.RandomUint32Uniform(obj);
+            p14 = t21.at(idx);
+        }
+        PropertyListRef p21(n30[j]);
+        uint8_t* p6 = 0;
+        int n6 = 0;
+        GetPropertyAsBoolArray(p21.mpObject, 0xf21a7bdc, &n6, &p6);
+        for (int k = 0; k < n6; ++k) {
+            if (p6[k] == 1) {
                 SP::tSPEditorPaint entry;
-                entry.mPaint = pick;
-                entry.mColor1 = colorB;
-                entry.mColor2 = colorA;
+                entry.mPaint = p14;
+                entry.mColor1 = p22;
+                entry.mColor2 = p10;
                 mPropTheme[k] = entry;
             }
         }

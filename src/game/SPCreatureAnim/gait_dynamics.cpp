@@ -856,6 +856,7 @@ struct RetailDynamicsFoot {    // retail size 0x108 (vs dev nSPCreatureAnim::dyn
     float  GetDeltaCoordinate(int idx, void* pRoot, Vec4f v);       // 0x009cf7d0
     float  GetDeltaCoordinate(int idx, void* pRoot, Vec3Copy_009cfa90 v, float w); // 0x009cf7d0
     Vec4f* CalcDeltaRootPosition(Vec4f* out, void* pRoot, Vec4f v); // 0x009cfa90
+    float* CalcDeltaRootPosition(float* out, void* pRoot, Vec3Copy_009cfa90 v, float w); // 0x009cfa90
     void   UpdateFootOffset(RetailGaitParams* p);                   // 0x009d42b0
     void   UpdateOrbit(RetailGaitParams* p);                        // 0x009d46d0
     void   Update(RetailGaitParams* p, int unused, float t);        // 0x009d49b0
@@ -2650,46 +2651,58 @@ void HostBC::ComputeFootBounds(float* w, float* h, float* minX, float* maxX, flo
 // @ 0x009d00a0
 void HostD::ComputeRootDeltaPos(float* out, RootMotionInput* p)
 {
-    float ax = 0.0f, ay = 0.0f, az = 0.0f;
+    float ik = 0.0f;
+    float sum[3];
+    sum[0] = 0.0f;
+    float inv = 0.0f;
+    float f1 = 0.0f;
+    float f2 = 0.0f;
+    sum[1] = 0.0f;
+    sum[2] = 0.0f;
+    float k = 0.0f;
+    float fc = 0.0f;
+    float* p1 = &f1c;
+    float*& rp1 = p1;
+    float px = p->f18;
+    float py = p->f14;
+    float pz = p->f10;
     u32 n = static_cast<u32>(end - begin);
+    u32 m = static_cast<u32>((p->f50 - p->f4c) / 0x38);
     for (u32 i = 0; i < n; i++) {
         RetailDynamicsFoot* e = begin[i];
-        Vec4f buf;
-        Vec4f v;
-        v.x = p->f18; v.y = p->f14; v.z = p->f10; v.w = p->f24;
-        Vec4f* r = e->CalcDeltaRootPosition(&buf, this, v);
-        ax = ax + r->x;
-        ay = ay + r->y;
-        az = az + r->z;
+        float buf[3];
+        float* r = e->CalcDeltaRootPosition(buf, this, Vec3Copy_009cfa90(px, py, pz), p->f24);
+        sum[0] += r[0];
+        sum[1] += r[1];
+        sum[2] += r[2];
     }
-    if (n < 2) {
-        int m = (p->f50 - p->f4c) / 0x38;
-        if (m >= 2) {
-            ax = kHalfScale * ax;
-            ay = kHalfScale * ay;
-            az = kHalfScale * az;
-        }
-    } else {
-        float inv = static_cast<float>(1.0 / static_cast<double>(static_cast<int>(n)));
-        float f = 1.0f - f34 * kTurnReduction;
-        ax = ax * inv;
-        ay = ay * inv;
-        az = az * inv;
-        ax = ax * f;
-        ay = ay * f;
-        az = az * f;
+    if (n > 1) {
+        inv = 1.0f / static_cast<float>(n);
+        sum[0] *= inv;
+        sum[1] *= inv;
+        sum[2] *= inv;
+        f1 = 1.0f - f34 * kTurnReduction;
+        sum[0] *= f1;
+        sum[1] *= f1;
+        sum[2] *= f1;
+    } else if (m > 1) {
+        f2 = kHalfScale;
+        sum[0] *= f2;
+        sum[1] *= f2;
+        sum[2] *= f2;
     }
-    float k = kBlendFilterAlpha;
-    float ik = 1.0f - k;
-    ax = ax * ik;
-    ay = ay * ik;
-    az = az * ik;
-    f18 = f18 * k + ax;
-    f1c = f1c * k + ay;
-    f20 = f20 * k + az;
-    out[0] = f18;
-    out[1] = f1c;
-    out[2] = f20;
+    fc = *rp1;
+    k = kBlendFilterAlpha;
+    ik = 1.0f - k;
+    sum[0] *= ik;
+    sum[1] *= ik;
+    sum[2] *= ik;
+    f18 = f18 * k + sum[0];
+    f1c = fc * k + sum[1];
+    f20 = f20 * k + sum[2];
+    out[0] = *(float volatile*)&f18;
+    out[1] = *(float volatile*)&f1c;
+    out[2] = *(float volatile*)&f20;
 }
 
 // @ 0x009d0a40

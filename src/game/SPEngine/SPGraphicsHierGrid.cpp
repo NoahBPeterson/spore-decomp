@@ -64,12 +64,26 @@ struct HashIterator {
     unsigned char mFlag;
 };
 
+struct HashIterator_00a3b2c0 {
+    CellNode* mpNode;
+    CellNode** mpBucket;
+};
+
 // EASTL's insert passes a true_type tag (unique keys) by value: an empty object, which retail spills into the dead
 // `key` argument slot of 0x00703360 before pushing it.
 struct UniqueKeys {};
 
 struct CellMap : public CellHashMap {
     HashIterator* Find(HashIterator* out, const unsigned* key) const;                     // 0x00a3b2c0
+    __declspec(noinline) HashIterator_00a3b2c0* Find_00a3b2c0(HashIterator_00a3b2c0* out, const unsigned* key) const {
+        unsigned b = *key % mnBucketCount;
+        CellNode** buck = mpBucketArray + b;
+        CellNode* n = *buck;
+        while (n && n->mValue.first != *key) n = n->mpNext;
+        out->mpNode = n ? n : mpBucketArray[mnBucketCount];
+        out->mpBucket = buck;
+        return out;
+    } // 0x00a3b2c0
     CellNode* Insert(HashIterator* out, const value_type& value, UniqueKeys unique);       // 0x00702ea0
     HashIterator* Erase(HashIterator* out, CellNode* node, CellNode** bucket);            // 0x007028e0
     void* CloneEntry(CellNode* src);                                                      // 0x00702980
@@ -496,38 +510,33 @@ __declspec(noinline) void __thiscall ObjListWrapper::CopyFrom(const ObjListWrapp
 bool SP::cHierGrid::CullCellList(SP::cFrustumCull& frustum, unsigned int clipFlags, unsigned int cellID, int level)
 {
     SP::cGrid* grid = mGrids.mpBegin + level;
-    unsigned flags = clipFlags;
+    cSPVector3 minCorner, maxCorner;
 
     if (clipFlags & 0x100) {
-        float cs = grid->mCellSize;
-        cSPVector3 minCorner, maxCorner;
-        minCorner.x = static_cast<float>(cellID & 0x3ff) * cs + mOrigin.x - cs;
-        minCorner.y = static_cast<float>((cellID >> 10) & 0x3ff) * cs + mOrigin.y - cs;
-        minCorner.z = static_cast<float>((cellID >> 20) & 0x3ff) * cs + mOrigin.z - cs;
-        float extent = cs * 3.0f;
-        maxCorner.x = minCorner.x + extent;
-        maxCorner.y = minCorner.y + extent;
-        maxCorner.z = minCorner.z + extent;
-        flags = frustum.FrustumTestAABB(minCorner, maxCorner, flags);
+        float x0 = static_cast<float>(static_cast<int>(cellID & 0x3ff)) * grid->mCellSize + mOrigin.x - grid->mCellSize;
+        minCorner.x = x0;
+        float y0 = static_cast<float>(static_cast<int>((cellID >> 10) & 0x3ff)) * grid->mCellSize + mOrigin.y - grid->mCellSize;
+        minCorner.y = y0;
+        float z0 = static_cast<float>(static_cast<int>((cellID >> 20) & 0x3ff)) * grid->mCellSize + mOrigin.z - grid->mCellSize;
+        minCorner.z = z0;
+        maxCorner.x = grid->mCellSize * 3.0f + x0;
+        maxCorner.y = grid->mCellSize * 3.0f + y0;
+        maxCorner.z = grid->mCellSize * 3.0f + z0;
+        clipFlags = frustum.FrustumTestAABB(minCorner, maxCorner, clipFlags);
     }
 
-    if ((flags & 0x40) != 0 && level != 0)
+    if ((clipFlags & 0x40) != 0 && level != 0)
         return true;
 
-    SP::cGrid* curGrid = mGrids.mpBegin + level;
-    unsigned char* mask = curGrid->mMask;
-    bool inCell = false;
-    if (mask != 0) {
-        unsigned h = CellMaskHash(cellID);
-        inCell = (mask[h >> 3] & (1 << (h & 7))) != 0;
-    } else if (curGrid->mCells.mnElementCount != 0) {
-        inCell = HashTableBucketNonEmpty(&curGrid->mCells, &cellID);
-    }
-
+    CellHashMap* cells = &grid->mCells;
+    unsigned char* mask = grid->mMask;
+    bool inCell = mask
+        ? ((mask[CellMaskHash(cellID) >> 3] & (1 << (CellMaskHash(cellID) & 7))) != 0)
+        : (cells->mnElementCount != 0 && HashTableBucketNonEmpty(cells, &cellID));
     if (inCell) {
-        HashIterator found;
-        AsCellMap(curGrid->mCells)->Find(&found, &cellID);
-        CellNode* end = curGrid->mCells.mpBucketArray[curGrid->mCells.mnBucketCount];
+        HashIterator_00a3b2c0 found;
+        AsCellMap(*cells)->Find_00a3b2c0(&found, &cellID);
+        CellNode* end = cells->mpBucketArray[cells->mnBucketCount];
         if (found.mpNode != end) {
             SP::cCellInfo* ci = &found.mpNode->mValue.second;
             eastl::ListNodeBase* anchor = &ci->mObjects.mNode;
@@ -541,10 +550,11 @@ bool SP::cHierGrid::CullCellList(SP::cFrustumCull& frustum, unsigned int clipFla
                 ci->mOctantFlags = 0;
                 return true;
             }
-            SP::cGrid* nextGrid = mGrids.mpBegin + (level + 1);
+            int nextLevel = level + 1;
+            SP::cGrid* nextGrid = mGrids.mpBegin + nextLevel;
             unsigned char childFlags;
             if (nextGrid->mChildMask != 0) {
-                unsigned h = CellMaskHash(cellID);
+                int h = static_cast<int>(CellMaskHash(cellID));
                 childFlags = nextGrid->mMask[h] | nextGrid->mChildMask[h];
             } else {
                 childFlags = ci->mOctantFlags;
@@ -552,10 +562,9 @@ bool SP::cHierGrid::CullCellList(SP::cFrustumCull& frustum, unsigned int clipFla
             if (childFlags != 0) {
                 int childIDs[8];
                 ChildCellIDs(cellID, childIDs);
-                unsigned bit = 1;
-                for (int i = 0; i < 8; i++, bit <<= 1) {
-                    if (bit & childFlags) {
-                        if (!CullCellList(frustum, flags, static_cast<unsigned>(childIDs[i]), level + 1))
+                for (int i = 0; i < 8; i++) {
+                    if ((1 << i) & childFlags) {
+                        if (!CullCellList(frustum, clipFlags, static_cast<unsigned>(childIDs[i]), nextLevel))
                             ci->mOctantFlags &= static_cast<unsigned char>(~(1 << i));
                     }
                 }
@@ -569,18 +578,18 @@ bool SP::cHierGrid::CullCellList(SP::cFrustumCull& frustum, unsigned int clipFla
 
     int childIDs[8];
     ChildCellIDs(cellID, childIDs);
-    SP::cGrid* nextGrid = mGrids.mpBegin + (level + 1);
     unsigned char childMask = 0xff;
+    int nextLevel = level + 1;
+    SP::cGrid* nextGrid = mGrids.mpBegin + nextLevel;
     if (nextGrid->mMask != 0) {
-        unsigned h = CellMaskHash(cellID);
+        int h = static_cast<int>(CellMaskHash(cellID));
         childMask = nextGrid->mChildMask[h] | nextGrid->mMask[h];
     }
     unsigned char bits = 0;
-    unsigned bit = 1;
-    for (int i = 0; i < 8; i++, bit <<= 1) {
-        if ((static_cast<unsigned>(childMask) & bit) == 0)
+    for (int i = 0; i < 8; i++) {
+        if ((static_cast<unsigned>(childMask) & (1 << i)) == 0)
             continue;
-        if (CullCellList(frustum, flags, static_cast<unsigned>(childIDs[i]), level + 1))
+        if (CullCellList(frustum, clipFlags, static_cast<unsigned>(childIDs[i]), nextLevel))
             bits |= static_cast<unsigned char>(1 << i);
     }
     return bits != 0;

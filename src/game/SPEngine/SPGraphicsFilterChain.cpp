@@ -34,6 +34,7 @@ extern "C" void  __cdecl InitFilterSystem();                      // 0x00761dc0
 extern "C" void  __cdecl cViewer_GetTransform(void* out, void* viewer); // 0x007c40f0
 
 void* __cdecl operator new(unsigned sz, const char* tag, int a, int b, int c, int d);
+void  __cdecl operator delete(void* p, const char* tag, int a, int b, int c, int d);
 void* __cdecl operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
                            const char* file, int line);
 inline void* operator new(unsigned, void* p) { return p; }
@@ -386,13 +387,11 @@ typedef bool  (__thiscall *FnViewerBool)(cViewer*);
 typedef void  (__thiscall *FnViewerVoid)(cViewer*);
 typedef void  (__thiscall *FnViewerCtor)(cViewer*);
 typedef void  (__thiscall *FnViewerInit)(cViewer*, int);
-static inline cViewer* AllocAndInitViewer() {
-    cViewer* v = (cViewer*)operator new(sizeof(cViewer), "Graphics", 0, 0, 0, 0);
-    if (v)
-        ((FnViewerCtor)0x007c3f70)(v);
-    ((FnViewerInit)0x007c4dd0)(v, 0);
-    return v;
-}
+struct ViewerObj : cViewer {
+    ViewerObj();            // 0x007c3f70
+    void Init(int a);       // 0x007c4dd0
+};
+#define NEW_VIEWER(dst) do { (dst) = new ("Graphics", 0, 0, 0, 0) ViewerObj(); ((ViewerObj*)(dst))->Init(0); } while (0)
 struct FrustumShim { void SetViewShift(float a, float b); }; // 0x007c4ad0
 typedef void  (__thiscall *FnViewerFrustum)(cViewer*, float, float);
 
@@ -483,17 +482,21 @@ struct ScreenFilterPtrVec {
     cScreenFilter** mpBegin;
     cScreenFilter** mpEnd;
     cScreenFilter** mpCap;
-    void DoInsertValue(cScreenFilter** pos, cScreenFilter* const& v); // 0x006ec4a0
+    __declspec(noalias) void DoInsertValue(cScreenFilter** pos, cScreenFilter* const& v); // 0x006ec4a0
     void push_back(cScreenFilter* const& v) {
         if (mpEnd < mpCap) { cScreenFilter** e = mpEnd++; if (e) *e = v; }
         else DoInsertValue(mpEnd, v);
     }
 };
 
-struct cFilterChain {
-    void* vtbl0;                   // +0x000
-    void* vtbl1;                   // +0x004
-    void* vtbl2;                   // +0x008
+struct ScreenFilterNew : cScreenFilter {
+    ScreenFilterNew();   // 0x006f5ed0
+};
+
+struct FilterBase0 { void* vtbl0; };
+struct FilterListener { void* vtbl1; };
+struct FilterBase2 { void* vtbl2; };
+struct cFilterChain : FilterBase0, FilterListener, FilterBase2 {
     int32_t mRefCount;             // +0x00c
     cShaderDataCustom mCustomSD;   // +0x010 (0x100 bytes)
     Vec3 mColor;                   // +0x110
@@ -901,7 +904,7 @@ void cScreenFilter::RemoveCameraTextures() {
 bool cFilterChain::Init() {
     for (int i = 0; i < 2; ++i) {
         mIndex[i] = -1;
-        cScreenFilter* filter = new ("Graphics", 0, 0, 0, 0) cScreenFilter();
+        ScreenFilterNew* filter = new ("Graphics", 0, 0, 0, 0) ScreenFilterNew();
         filter->mKindSeenWord = 0;
         mFilters.push_back(filter);
     }
@@ -910,14 +913,16 @@ bool cFilterChain::Init() {
     mAlpha = 255.0f;
     mp164 = GetSvc2();
     mp168 = GetSvc3();
-    for (int i = 0; i < 4; ++i) {
-        mViewers[i] = AllocAndInitViewer();
-    }
+    NEW_VIEWER(mViewers[0]);
+    NEW_VIEWER(mViewers[1]);
+    NEW_VIEWER(mViewers[2]);
+    NEW_VIEWER(mViewers[3]);
     for (unsigned i = 0; i < 12; ++i) {
         mFlags[i] = 0;
         mVals[i] = 0.0f;
     }
-    GetMessageServer()->Register(&vtbl1, 0x44edd9c);   // the listener base at +4, as retail
+    cMsgSrv* msg = GetMessageServer();
+    msg->Register(static_cast<FilterListener*>(this), 0x44edd9c);
     return true;
 }
 

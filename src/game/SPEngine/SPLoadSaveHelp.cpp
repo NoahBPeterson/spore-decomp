@@ -31,7 +31,7 @@ extern "C" void* g_vtbl_1403970[];                                            //
 __declspec(noinline) long long ParseInt64Str(const char*, int, int);          // 0x0092d6f0
 __declspec(noinline) void* GetRegManager();                                   // 0x00920090
 
-bool EA_IO_WriteUint32(void*, const void*, int, int);                         // 0x0093aa70
+__declspec(noalias) bool EA_IO_WriteUint32(void*, const void*, int, int); // 0x0093aa70
 bool EA_IO_WriteBytes(void*, const void*, int);
 bool EA_IO_WriteUint16(void*, const void*, int, int);
 void EA_IO_ReadUint64(void*, void*, void*, void*);                            // 0x0093a800
@@ -627,18 +627,25 @@ void VarListSerializer::Init(void* obj, DataSerializerEntry* list, unsigned int 
   }
 }
 
+#define WRITE_U32(s, v) do { \
+  cStreamWriter* __restrict w_ = (s)->GetWriter(); \
+  unsigned int t_ = (v); \
+  cStreamPos* st_ = w_->GetStream(); \
+  EA_IO_WriteUint32(st_, &t_, 1, 0); \
+} while (0)
+
 // @ 0x00692900
 bool VarListSerializer::Serialize(cOutStream* stream)
 {
-  int ok = 1;
   cStreamPos* pos = stream->GetWriter()->GetStream();
-  WriteU32(stream, mSignature);
-  WriteU32(stream, 0);
+  bool ok = true;
+  WRITE_U32(stream, mSignature);
+  WRITE_U32(stream, 0);
   int startPos = pos->Tell(0);
-  WriteU32(stream, 0);
+  WRITE_U32(stream, 0);
   for (int i = 0; i < mSerializableVarCount; ++i) {
-    WriteU32(stream, 0);
-    WriteU32(stream, 0);
+    WRITE_U32(stream, 0);
+    WRITE_U32(stream, 0);
   }
   for (mSerializedVarCount = 0; mSerializedVarCount < mSerializableVarCount; ++mSerializedVarCount) {
     int idx = mSerializedVarCount;
@@ -647,25 +654,25 @@ bool VarListSerializer::Serialize(cOutStream* stream)
     int before = pos->Tell(0);
     if (ser->mpBinderContext == 0) ser->mpBinderContext = mpObject;
     void* value = ser->mpDataBinderFunc(ser);
-    bool r = ser->mpReadFunc(stream, value);
-    info->mbSerialized = (r && stream->IsOk()) ? true : false;
+    bool r = ((bool (*)(cOutStream*, void*))ser->mpWriteFunc)(stream, value);
+    info->mbSerialized = (r && stream->IsOk()) ? 1 : 0;
     ser->mpBinderContext = info->mpBinderContext;
     if (!info->mbSerialized) {
       __debugbreak();
       info->mDataSize = 0;
+      ok = false;
       pos->Seek(before, 0);
-      ok = 0;
       break;
     }
     info->mDataSize = pos->Tell(0) - before;
   }
   int endPos = pos->Tell(0);
   pos->Seek(startPos - 4, 0);
-  WriteU32(stream, endPos - startPos);
-  WriteU32(stream, mSerializedVarCount);
+  WRITE_U32(stream, endPos - startPos);
+  WRITE_U32(stream, mSerializedVarCount);
   for (int i = 0; i < mSerializedVarCount; ++i) {
-    WriteU32(stream, mDataSerializationInfos[i].mId);
-    WriteU32(stream, mDataSerializationInfos[i].mDataSize);
+    WRITE_U32(stream, mDataSerializationInfos[i].mId);
+    WRITE_U32(stream, mDataSerializationInfos[i].mDataSize);
   }
   pos->Seek(endPos, 0);
   return ok && stream->IsOk();

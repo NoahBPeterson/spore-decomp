@@ -18,3 +18,4 @@
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?GridDestroyCount@@YGXPAUcGrid@SP@@0@Z  007035a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?ListInsertRange@@YGXPAU?$ListNode@PAX@eastl@@UListIterator@?A0xd11f783d@@1H@Z  007010b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?LineQuery@cHierGrid@SP@@QAEHABUcSPVector3@@0MHQAPAX@Z  00702860  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?CullCellList@cHierGrid@SP@@QAE_NAAVcFrustumCull@2@IIH@Z  007011d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

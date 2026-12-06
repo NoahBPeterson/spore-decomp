@@ -860,55 +860,98 @@ bool cSPUILayoutResourceFactory::CreateResource(Record *rec, Resource **outRes, 
     return false;
 }
 
+struct TokenIOContextOps {
+    TokenIOContextOps *__thiscall Construct(void *alloc); // 0x009030b0
+    void __thiscall Destroy();                           // 0x00903120
+};
+
+struct LayoutSharedPtr {
+    struct RefBase {
+        virtual void __thiscall ReleaseDelete(int flags);
+        volatile long mnRefCount;
+    };
+    void *vptr;                // +0x00
+    RefBase base2;             // +0x04
+    void *mpAllocator;         // +0x0c
+    void *mpData;              // +0x10
+    u8 mFreeData;              // +0x14
+    u8 mPad[3];                // +0x15..0x17
+
+    LayoutSharedPtr *__thiscall Init(u32 size, const char *name); // 0x0093bca0
+};
+
+static inline void LayoutSharedRelease(LayoutSharedPtr *p)
+{
+    if (p != 0) {
+        LayoutSharedPtr::RefBase *r = &p->base2;
+        long remaining = _InterlockedDecrement(&r->mnRefCount);
+        if (remaining == 0) {
+            _InterlockedExchange(&r->mnRefCount, 1);
+            if (r != 0)
+                r->ReleaseDelete(1);
+        }
+    }
+}
+
+struct LayoutMemoryStreamOps {
+    u8 mPad[0x24];
+    MemoryStream *__thiscall Construct(LayoutSharedPtr *sp, u32 size, const char *name); // 0x0093c270
+};
+
+struct LayoutStreamRefOps {
+    MemoryStream *mpObj;
+    void __thiscall Assign(MemoryStream *p); // 0x00572620
+};
+
+extern bool __cdecl ReadTokenList4(IStream *, Token **, u32, TokenIOContext *); // 0x00902d40
+
 // @ 0x008108a0
 bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *ctx, unsigned int type)
 {
-    if (type != 0x0510a95b)
-        return false;
+    (void)ctx;
+    bool ret = false;
+    if (type == 0x0510a95b) {
     cSPUILayoutResource *res = static_cast<cSPUILayoutResource *>(pa);
     TokenIOContext *oldCtx = res->mpTokenIOContext;
-    res->mpTokenList = 0;
+    Token **pTokenList = &res->mpTokenList;
+    *pTokenList = 0;
     if (oldCtx) {
-        oldCtx->~TokenIOContext();
+        reinterpret_cast<TokenIOContextOps *>(oldCtx)->Destroy();
         operator_delete__(oldCtx);
         res->mpTokenIOContext = 0;
     }
-    const Key &recKey = rec->GetKey();
-    if (recKey.mType != 0x250fe9a2) {
-        void *mem = operator_new(sizeof(TokenIOContext), "UI/cSPUILayoutResource/TokenIOContext", 0, 0, 0, 0);
-        TokenIOContext *tok = mem ? new (mem) TokenIOContext(0) : 0;
-        res->mpTokenIOContext = tok;
-        IStream *st = rec->GetStream();
-        u8 ok = ReadTokenList(st);
-        if (ok)
-            BuildLayoutBinaryStream(res);
-        res->mpTokenIOContext->ClearStrings();
-        return ok != 0;
-    }
-    IStream *stream = rec->GetStream();
-    if (stream)
-        stream->AddRef();
-    u32 size = stream->GetSize();
-    ResourceSharedBuf *buf = static_cast<ResourceSharedBuf *>(
-        ZoneNew(sizeof(ResourceSharedBuf), &g_eastlAllocatorName, 0, 0, 0, 0));
-    ResourceSharedBuf *ref = 0;
-    if (buf) {
-        buf->Init(size);
-        ref = buf;
+    if (rec->GetKey().mType == 0x250fe9a2) {
+        IStream *stream = rec->GetStream();
+        if (stream)
+            stream->AddRef();
+        u32 size = stream->GetSize();
+        LayoutSharedPtr *buf = static_cast<LayoutSharedPtr *>(
+            ZoneNew(sizeof(LayoutSharedPtr), &g_eastlAllocatorName, 0, 0, 0, 0));
+        LayoutSharedPtr *ref = buf ? buf->Init(size, "UI/UILayoutBinary/SharedPointer") : 0;
         if (ref)
-            ref->mRefCount += 1;
-    }
-    u32 got = stream->Read(ref->mpData, size);
-    if (got == size) {
-        void *msMem = operator_new(sizeof(MemoryStream), "UI/UILayoutBinary/MemoryStream", 0, 0, 0, 0);
-        MemoryStream *ms = msMem ? new (msMem) MemoryStream(reinterpret_cast<EA::IO::SharedPointer *>(ref), size) : 0;
-        SetLayoutBinaryStream(ms);
-        *static_cast<u32 *>(ctx) = 1;
+            _InterlockedIncrement(&ref->base2.mnRefCount);
+        u32 got = stream->Read(ref->mpData, size);
+        if (got == size) {
+            LayoutMemoryStreamOps *msMem = static_cast<LayoutMemoryStreamOps *>(
+                operator_new(sizeof(MemoryStream), &g_eastlAllocatorName, 0, 0, 0, 0));
+            MemoryStream *ms = msMem ? msMem->Construct(ref, size, "UI/UILayoutBinary/MemoryStream") : 0;
+            reinterpret_cast<LayoutStreamRefOps *>(&res->mpBinaryStream)->Assign(ms);
+            ret = true;
+        }
+        LayoutSharedRelease(ref);
+        stream->Release();
     } else {
-        SetLayoutBinaryStream(0);
+    TokenIOContextOps *mem = static_cast<TokenIOContextOps *>(
+        operator_new(sizeof(TokenIOContext), "UI/cSPUILayoutResource/TokenIOContext", 0, 0, 0, 0));
+    TokenIOContext *tok = mem ? reinterpret_cast<TokenIOContext *>(mem->Construct(0)) : 0;
+    res->mpTokenIOContext = tok;
+    ret = ReadTokenList4(rec->GetStream(), pTokenList, 8, tok);
+    res->mpTokenIOContext->ClearStrings();
+    if (ret)
+        ret = BuildLayoutBinaryStream(res);
     }
-    stream->Release();
-    return true;
+    }
+    return ret;
 }
 
 // @ 0x00810a50
@@ -1087,7 +1130,7 @@ void *__thiscall LayoutManagerOps::CreateObjects(const Key &key)
 }
 
 // @ 0x00811110
-IWindow *__thiscall LayoutManagerOps::EnsureWorld(u32 a, u32 b)
+__declspec(noinline) IWindow *__thiscall LayoutManagerOps::EnsureWorld(u32 a, u32 b)
 {
     WorldMapNode *it = 0;
     // rbtree find(key) approximated by linear scan of the tree is not possible here;
@@ -1137,6 +1180,53 @@ void *__thiscall LayoutManagerOps::UpdateLayoutOrder(u32 a)
     return 0;
 }
 
+static inline RetailRBNodeBase *FindInTree(WorldMapStorage *t, u32 key)
+{
+    RetailRBNodeBase *anchor = &t->mAnchor;
+    RetailRBNodeBase *cur = t->mAnchor.mpNodeParent;
+    RetailRBNodeBase *lb = anchor;
+    while (cur) {
+        if (!(reinterpret_cast<WorldMapNode *>(cur)->mKey < key)) {
+            lb = cur;
+            cur = cur->mpNodeLeft;
+        } else {
+            cur = cur->mpNodeRight;
+        }
+    }
+    RetailRBNodeBase *endp = &static_cast<RetailRBTree *>(t)->mAnchor;
+    if (lb == endp || key < reinterpret_cast<WorldMapNode *>(lb)->mKey)
+        lb = endp;
+    return lb;
+}
+
+static inline WorldMapNode *FindWorldNodeInline(cSPUILayoutManager *mgr, u32 key)
+{
+    return reinterpret_cast<WorldMapNode *>(FindInTree(&reinterpret_cast<LayoutManagerStorage *>(mgr)->mWorlds, key));
+}
+
+static inline IWindow *GetWorldMainWindowInline(cSPUILayoutManager *mgr, u32 key)
+{
+    WorldMapNode *it = FindWorldNodeInline(mgr, key);
+    WorldMapNode *anchor = reinterpret_cast<WorldMapNode *>(&reinterpret_cast<LayoutManagerStorage *>(mgr)->mWorlds.mAnchor);
+    if (it != anchor) {
+        cSPUILayoutManager::cWorld *w = &it->mWorld;
+        if (w)
+            return w->mpMainWindow;
+    }
+    return 0;
+}
+
+static inline void SetWorldHiddenInline(cSPUILayoutManager *mgr, u32 key)
+{
+    WorldMapNode *it = FindWorldNodeInline(mgr, key);
+    WorldMapNode *anchor = reinterpret_cast<WorldMapNode *>(&reinterpret_cast<LayoutManagerStorage *>(mgr)->mWorlds.mAnchor);
+    if (it != anchor) {
+        cSPUILayoutManager::cWorld *w = &it->mWorld;
+        if (w)
+            UpdateWorldHideCount(*w, 1);
+    }
+}
+
 // @ 0x008115a0
 bool __thiscall LayoutManagerOps::InitMessaging()
 {
@@ -1148,8 +1238,15 @@ bool __thiscall LayoutManagerOps::InitMessaging()
     SP_SetLRUCacheSize(6, 0x40);
     SP_SetLRUCacheSize(8, 0x20);
     extern WorldInitEntry g_defaultWorlds[20]; // 0x01544cc0
-    for (int i = 19; i >= 0; --i)
-        EnsureWorld(g_defaultWorlds[i].mId, g_defaultWorlds[i].mZOrder);
+    for (int off = 0xe4; off > -0xc; off -= 0xc) {
+        WorldInitEntry *e = reinterpret_cast<WorldInitEntry *>(
+            reinterpret_cast<char *>(g_defaultWorlds) + off);
+        EnsureWorld(e->mId, e->mZOrder);
+    }
+    IWindow *win = GetWorldMainWindowInline(this, 0x614de4c);
+    if (win)
+        static_cast<IWindowVtbl *>(win)->SetFillColor(0xff000000);
+    SetWorldHiddenInline(this, 0x614de4c);
     return true;
 }
 

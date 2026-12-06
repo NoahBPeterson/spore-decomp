@@ -33,3 +33,4 @@
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?KillSound@CreatureEffect@nSPCreatureAnim@@QAEXXZ  009c8460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?Elem28FillN@@YAXPAUElem28@nSPCreatureAnim@@KPBU12@@Z  009c89d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?resize@BodyStaticVec@nSPCreatureAnim@@QAEXK@Z  009cb840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?AddMissingFootBodies@nSPCreatureAnim@@YAXPAURetailCreatureStaticData@1@@Z  009cbdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

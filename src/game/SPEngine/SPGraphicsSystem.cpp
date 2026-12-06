@@ -52,7 +52,7 @@ extern "C" void  ReleaseAutoRefElement(void*);                     // 0x00576620
 extern "C" void  DestroyEffectsRendererSystem();                   // 0x006efc10
 extern "C" void  ClearEffectsResources();                          // 0x006f2620
 extern "C" void  DestroyShadowWorld();                             // 0x00782b00
-extern "C" void  ShutdownGraphicsSubsystems();                     // 0x007a8360
+extern "C" __declspec(noinline) void  ShutdownGraphicsSubsystems();                     // 0x007a8360
 extern "C" void  RegisterBufferCheats();                           // 0x006e1010
 extern "C" void  UnregisterGraphicsCheats();                       // 0x007a4320
 extern "C" void  ShutdownTextureSubsystems();                      // 0x006ddc90
@@ -363,6 +363,7 @@ struct BuiltinModelVec {
     void* mEnd;
     void* mCap;
     ~BuiltinModelVec() { Destroy(); }
+    void clear() { ((void(__thiscall*)(void*, void*, void*))VectorErase)(this, mBegin, mEnd); }
     void Destroy(); // 0x00a23920
 };
 __forceinline long RcAtomicAdd(volatile long* p, long v) { return _InterlockedExchangeAdd(p, v); }
@@ -1509,12 +1510,30 @@ void ModelVector::InsertAt(void* position, void* value)
     mpCapacity = (void**)newBegin + newCap;
 }
 
+// local forced-inline copy of ReleaseTexture for Shutdown
+static __forceinline void ReleaseTextureInl(cGraphicsSystemView* self, RcMember& field, RectID& rect)
+{
+    if (field.mp) {
+        ((RenderTargetManager*)self->mRTTManager)->ReleaseRenderTarget(rect.mPageID, rect.mAllocID);
+        cTextureInstance* p = field.mp;
+        if (p) {
+            volatile long* rc = (volatile long*)&p->mRefCount;
+            field.mp = 0;
+            _InterlockedDecrement(rc);
+            if (_InterlockedExchangeAdd(rc, 0) < 1)
+                _InterlockedIncrement(rc);
+            else
+                _InterlockedExchangeAdd(rc, 0);
+        }
+    }
+}
+
 // @ 0x007a6b40
 bool cGraphicsSystemView::Shutdown()
 {
-    if (mInitialized != false) {
+    if (mInitialized) {
         mInitialized = false;
-        ((void(__thiscall*)(void*, void*, void*))VectorErase)(&mBuiltin, mBuiltin.mBegin, mBuiltin.mEnd);
+        mBuiltin.clear();
 
         if (mThumbnailManager) {
             NotifyThumbnailManagerShutdown(0);
@@ -1541,7 +1560,7 @@ bool cGraphicsSystemView::Shutdown()
         }
         DestroyEffectsRendererSystem();
         if (mEffectsResources) {
-            ClearEffectsResources();
+            ((void(__thiscall*)(void*))ClearEffectsResources)(mEffectsResources);
             void* p = mEffectsResources;
             if (p) { mEffectsResources = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
             NotifyEffectsResourcesShutdown(0);
@@ -1560,37 +1579,52 @@ bool cGraphicsSystemView::Shutdown()
         }
         if (mShadowWorld) {
             NotifyShadowWorldShutdown(0);
-            DestroyShadowWorld();
-            void* p = mShadowWorld;
+            ((void(__thiscall*)(void*))DestroyShadowWorld)(mShadowWorld);
+            DtorShadowWorld* p = mShadowWorld.mp;
             if (p) {
+                p = (DtorShadowWorld*)((char*)p + 8);
                 mShadowWorld = 0;
-                void* q = (char*)p + 8;
-                ((void(__thiscall*)(void*))((*(void***)q)[1]))(q);
+                ((DtorReleasable*)p)->Release();
             }
         }
 
-        ReleaseTexture(this, mGIFExportTexture,        mGIFExportRectID, 8);
-        ReleaseTexture(this, mSmallFinalBakedTexture,  mSplatterTextureRectID, 8);
-        ReleaseTexture(this, mAOTexture,               mFinalBakedTextureRectID, 8);
-        ReleaseTexture(this, mFinalBakedTexture,       mSmallFinalBakedTextureRectID, 8);
-        ReleaseTexture(this, mShadowBlurTexture,       mShadowBlurTextureRectID, 8);
-        ReleaseTexture(this, mShadowTexture,           mShadowTextureRectID, 8);
-        ReleaseTexture(this, mDepthTexture,            mDOFTextureRectID, 8);
-        ReleaseTexture(this, mCapturedCubemapTexture,  mNDotLTextureRectID, 0);
-        ReleaseTexture(this, mCameraSnapshotTexture,   mCurrentCubemapFaceRectID, 8);
+        ReleaseTextureInl(this, mGIFExportTexture, mGIFExportRectID);
+        ReleaseTextureInl(this, mSmallFinalBakedTexture, mSplatterTextureRectID);
+        ReleaseTextureInl(this, mAOTexture, mFinalBakedTextureRectID);
+        ReleaseTextureInl(this, mFinalBakedTexture, mSmallFinalBakedTextureRectID);
+        ReleaseTextureInl(this, mShadowBlurTexture, mShadowBlurTextureRectID);
+        ReleaseTextureInl(this, mDepthTexture, mDOFTextureRectID);
+        ReleaseTextureInl(this, mCapturedCubemapTexture, mNDotLTextureRectID);
+
+        {
+            void** __restrict b = mEffectsBuffers;
+            RectID* __restrict r = mEffectsBufferRectIDs;
+            int n = 4;
+            do {
+                if (*b) {
+                    ((RenderTargetManager*)mRTTManager)->ReleaseRenderTarget(r->mPageID, r->mAllocID);
+                    if (n > 1) {
+                        *b = 0;
+                    } else if (n > 2) {
+                        *b = 0;
+                    } else if (n > 3) {
+                        *b = 0;
+                    } else {
+                        *b = 0;
+                    }
+                }
+                ++b;
+                ++r;
+            } while (--n);
+        }
+
+        ReleaseTextureInl(this, mCameraSnapshotTexture, mCurrentCubemapFaceRectID);
         if (mCameraSnapshotZTexture) mCameraSnapshotZTexture = 0;
         if (mField88)                mField88 = 0;
-        ReleaseTexture(this, mLazyBufferObject,        mBakeBufferRectIDs[0], 0);
-        ReleaseTexture(this, mBakeInfoTexture,         mBakeInfoTextureRectID, 8);
-        ReleaseTexture(this, mNMapSpecTexture,         mNMapSpecTextureRectID, 8);
-
-        for (int i = 0; i < 4; ++i) {
-            if (mEffectsBuffers[i]) {
-                ((RenderTargetManager*)mRTTManager)->ReleaseRenderTarget(
-                    mEffectsBufferRectIDs[i - 1].mPageID, mEffectsBufferRectIDs[i - 1].mAllocID);
-                mEffectsBuffers[i] = 0;
-            }
-        }
+        ReleaseTextureInl(this, mLazyBufferObject, mBakeBufferRectIDs[0]);
+        ReleaseTextureInl(this, mBakeInfoTexture, mBakeInfoTextureRectID);
+        ReleaseTextureInl(this, mNMapSpecTexture, mNMapSpecTextureRectID);
+        ReleaseTextureInl(this, mShadowTexture, mShadowTextureRectID);
 
         if (mRTTManager) {
             NotifyRTTManagerShutdown(0);
@@ -1611,8 +1645,16 @@ bool cGraphicsSystemView::Shutdown()
         ShutdownMaterialSubsystems();
 
         for (int i = 3; i != 0; --i) {
-            void* rm = GetManager();
-            ((void(__thiscall*)(void*, int, int))((*(void***)rm)[0x70 / 4]))(rm, 0, 0);
+            if (i > 1) {
+                void* rm = GetManager();
+                ((void(__thiscall*)(void*, int, int))((*(void***)rm)[0x70 / 4]))(rm, 0, 0);
+            } else if (i > 2) {
+                void* rm = GetManager();
+                ((void(__thiscall*)(void*, int, int))((*(void***)rm)[0x70 / 4]))(rm, 0, 0);
+            } else {
+                void* rm = GetManager();
+                ((void(__thiscall*)(void*, int, int))((*(void***)rm)[0x70 / 4]))(rm, 0, 0);
+            }
         }
     }
 

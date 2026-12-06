@@ -38,3 +38,4 @@
 ../src/game/Spui/SPUILayout.cpp  ?CreateObjects@LayoutManagerOps@@QAEPAXABVKey@ResourceMan@EA@@@Z  00810fd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?swap@PtrVec@@QAEXAAU1@@Z  00811a20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?CompareStringSlices@@YA_NPBUStringSlice@@0@Z  00812210  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUILayout.cpp  ?InitMessaging@LayoutManagerOps@@QAE_NXZ  008115a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

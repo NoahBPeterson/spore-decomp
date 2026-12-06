@@ -4,4 +4,3 @@
 00692880  90   complete; Init serializer-record layout near-miss
 00692ee0  14   complete; registry resolve walk near-miss
 00692f20  28   complete; registry release walk near-miss; equiv WEAK (25% cov)
-00692900  371  complete; Serialize: tmp/ok stack-slot assignment and store scheduling differ (bool flag wants the dead param slot); equiv: UNSUPPORTED (0/400 valid inputs)

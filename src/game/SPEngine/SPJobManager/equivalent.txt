@@ -2,3 +2,4 @@
 ../src/game/SPEngine/SPJobManager.cpp  ?AddWaitingJob@cJobManagerExt@@QAEXH@Z  00692080  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?FlushWaiting@cJobManagerExt@@QAEXXZ  006920f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?RunJob@cJobManagerExt@@QAEXPAUMutexScopedLock@@PAVcJobThread@SP@@PAVcJobData@4@@Z  00691d30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?WaitForJobUnderLock@cJobManagerExt@@QAEXPAUMutexScopedLock@@PAVcJobData@SP@@@Z  00692150  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

@@ -1,0 +1,3 @@
+# 0x007a6b40: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsSystem.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?Shutdown@cGraphicsSystemView@@QAE_NXZ p#1 eax

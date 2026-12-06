@@ -1,0 +1,5 @@
+# 0x00723d60: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsMeshJoin.cpp (tools/c2force/c2force.py)
+reg ?ExportSubMeshRemap@@YAXPAUcMeshData@SP@@@Z i esi
+scratch ?ExportSubMeshRemap@@YAXPAUcMeshData@SP@@@Z t944 eax
+order ?ExportSubMeshRemap@@YAXPAUcMeshData@SP@@@Z 0 6 < 5 < 4 < 8 < 7
+order ?ExportSubMeshRemap@@YAXPAUcMeshData@SP@@@Z 1 14 < 12

@@ -138,6 +138,7 @@ bool CreateModelInstanceFromKey(const Key* k, cModelInstance** out, uint32_t fla
 bool RegisterModelResource(void* self, uint32_t id, uint32_t instance);              // 0x00754310
 bool BuildPartModelJob(void* out, void* res);                                        // 0x007542b0
 void ApplyModelFlags(int modelPtr, unsigned char flags);                             // 0x00753dc0
+void ApplyModelFlagsDword(int modelPtr, int flags); // 0x00753dc0
 cPropertyList* CreatePropertyList();                                                 // 0x006a1c40
 void SetPropertyListParent(cPropertyList* list, cPropertyList* parent);              // 0x006a1710
 void VariantSetKey(Variant* v, const Key* k);                                        // 0x00422f40
@@ -168,9 +169,14 @@ void ReleaseJobRef(cJob* job);                                                  
 void SetJobExtra(cJob* job, void* obj);                                              // 0x0068f9b0
 void SubmitJob(cJob* job);                                                           // 0x006909b0
 
-extern char kMeshJobCallbackMain, kMeshJobCallbackFinish, kMeshJobCallbackExtra;      // 0x00757390, 0x00754fe0, 0x007564a0
-extern char kMeshJobCallbackSlotA, kMeshJobCallbackSlotB, kMeshJobCallbackSlotC;     // 0x00757170, 0x00757180, 0x00757190
-extern char kMeshJobCallbackSlotD, kMeshJobCallbackSlotE;                            // 0x00754c00, 0x00756b40
+extern char kMeshJobCallbackMain;   // 0x00757390
+extern char kMeshJobCallbackFinish; // 0x00754fe0
+extern char kMeshJobCallbackExtra;  // 0x007564a0
+extern char kMeshJobCallbackSlotA;  // 0x00757170
+extern char kMeshJobCallbackSlotB;  // 0x00757180
+extern char kMeshJobCallbackSlotC;  // 0x00757190
+extern char kMeshJobCallbackSlotD;  // 0x00754c00
+extern char kMeshJobCallbackSlotE;  // 0x00756b40
 
 // ---- Helpers & Vtable Slot Wrappers ----
 
@@ -508,7 +514,7 @@ struct GraphicsBakeSprites : ObjectHeader, PtrVec {
     GraphicsBakeSprites();
 };
 
-Service* GetServiceHost();
+Service* GetServiceHost(); // 0x0068f4d0
 void ResolveSprites(void* out, PtrVec* vec, int, int);
 void BakeSpriteOne(void* src, void* slot, int level, int arg, int, int);
 
@@ -665,7 +671,28 @@ struct GlyphVec {
     GlyphVec& Assign(const GlyphVec& x);
 };
 
+struct GameModelResourceInit : cGameModelResource {
+    GameModelResourceInit(); // 0x007004d0
+};
+
+struct PLMem {
+    char b[0x38];
+    PLMem(); // 0x006a1c40
+};
+
+struct JobManagerLock {
+    Service* p;
+    JobManagerLock(Service* s) : p(s) { p->Begin(); }
+    ~JobManagerLock() { p->End(); }
+};
+
 struct ModelJobExt {
+    void After(void*);                     // 0x00691380
+    void SetExtra(void*);                  // 0x0068f9b0
+    inline void SetCallback(void* fn, void* data) { ((cJob*)this)->mpCallback = (void(*)())fn; ((cJob*)this)->mpCallbackData = data; }
+    void Submit();                         // 0x006909b0
+    void AssignVecA(const void*);          // 0x0041ebe0
+    void SetParent(void*);                 // 0x006a1710
     void ResizeRefVec(unsigned int);       // 0x0041ee90
     void AssignRefPtr(void*);              // 0x006df280
     void SetRefPtr(void*);                 // 0x0041d8b0
@@ -693,19 +720,19 @@ struct PartHolder {
 struct JobRef {
     cJob* p;
     JobRef() : p(0) {}
-    JobRef(cJob* q) : p(q) { if (p) AddJobRef(p); }
-    ~JobRef() { if (p) ReleaseJobRef(p); }
+    JobRef(cJob* q) : p(q) { if (p) ((ModelJobExt*)p)->AddRefJob(); }
+    ~JobRef() { if (p) ((ModelJobExt*)p)->ReleaseJob(); }
     JobRef& operator=(const JobRef& o) {
         cJob* t = o.p;
         if (t != p) {
-            if (t) AddJobRef(t);
             cJob* old = p;
+            if (t) ((ModelJobExt*)t)->AddRefJob();
             p = t;
-            if (old) ReleaseJobRef(old);
+            if (old) ((ModelJobExt*)old)->ReleaseJob();
         }
         return *this;
     }
-    cJob** operator&() { if (p) { cJob* o = p; p = 0; ReleaseJobRef(o); } return &p; }
+    cJob** operator&() { if (p) { cJob* o = p; p = 0; ((ModelJobExt*)o)->ReleaseJob(); } return &p; }
     cJob* operator->() const { return p; }
 };
 
@@ -760,7 +787,8 @@ struct ModelRegionBuilder {
     char mReservedC6[2];
     char mVecC8[0x14];            // +0xc8
     char mGlyphDC[0x14];          // +0xdc
-    char mOpaqueF0[0x100 - 0xf0];
+    char mOpaqueF0[4];
+    Key mKdKey;                   // +0xf4
     IRefCount* mpKDTree;          // +0x100
     void* mField108;              // +0x108
 
@@ -969,9 +997,12 @@ static inline void RCAddRef(RCObj* p) {
 }
 
 static inline void RCRelease2(RCObj* p) {
-    if (p && _InterlockedDecrement(&p->refcount) == 0) {
-        _InterlockedExchange(&p->refcount, 1);
-        ((void (__thiscall*)(RCObj*, int))(*(void***)p)[0])(p, 1);
+    if (p) {
+        long n = _InterlockedDecrement(&p->refcount);
+        if (n == 0) {
+            _InterlockedExchange(&p->refcount, 1);
+            ((void (__thiscall*)(RCObj*, int))(*(void***)p)[0])(p, 1);
+        }
     }
 }
 
@@ -996,8 +1027,8 @@ template <class T> struct AutoRefCountLocal {
     T** operator&() { if (p) { T* o = p; p = 0; o->Release(); } return &p; }
     T* operator->() const { return p; }
     AutoRefCountLocal& operator=(T* q) {
-        T* old = p;
-        if (q != old) {
+        if (q != p) {
+            T* old = p;
             if (q) q->AddRef();
             p = q;
             if (old) old->Release();
@@ -1929,29 +1960,79 @@ void ModelNoop(void* self)
     (void)self;
 }
 
+struct MeshRefVecOps {
+    int* mBegin;
+    int* mEnd;
+    int* mCapacity;
+    struct RcRef;
+    static void FillN(void** dst, unsigned int n, const RcRef& r);
+    __declspec(noinline) void ResizeMeshRefVec(unsigned int, const RcRef&); // 0x00755570
+};
+
+struct GameModelResourcePtr {
+    cGameModelResource* p;
+    explicit GameModelResourcePtr(cGameModelResource* q) : p(q) { if (p) p->AddRef(); }
+    ~GameModelResourcePtr() { if (p) p->Release(); }
+};
+
+struct MeshRefVecOps::RcRef {
+    void* const p;
+    static int AddRefObj(void* q) { return _InterlockedIncrement((volatile long*)((char*)q + 4)); }
+    explicit RcRef(void* q) : p(q) { AddRefObj(p); }
+    static int ReleaseObj(void* q) {
+        volatile long* rc = (volatile long*)((char*)q + 4);
+        int n = _InterlockedDecrement(rc);
+        if (n == 0) {
+            _InterlockedExchange(rc, 1);
+            ((void(__thiscall*)(void*, int))(*(void***)q)[0])(q, 1);
+        }
+        return n;
+    }
+    ~RcRef() /*dtor*/ {
+        ReleaseObj(p);
+    }
+};
+
+void MeshRefVecOps::FillN(void** dst, unsigned int n, const RcRef& r) {
+    for (; n > 0; --n, ++dst) {
+        *dst = r.p;
+        if (r.p) RcRef::AddRefObj(r.p);
+    }
+}
+
+__declspec(noinline) void MeshRefVecOps::ResizeMeshRefVec(unsigned int newSize, const RcRef& r) {
+    int* endPtr = mEnd;
+    unsigned int curSize = (unsigned int)(endPtr - mBegin);
+    if (newSize > curSize) {
+        FillN((void**)endPtr, newSize - curSize, r);
+        mEnd = endPtr + (newSize - curSize);
+        return;
+    }
+    int* targetEnd = mBegin + newSize;
+    void* rangeEnd = CopyRefPtrRange(endPtr, endPtr, targetEnd);
+    ((ModelJobExt*)this)->ReleaseAutoRefRangeExt(rangeEnd, mEnd);
+    mEnd = (int*)((char*)mEnd + ((endPtr - targetEnd) * -4));
+}
+
 // @ 0x00755810
 char BuildAndRegisterGameModel(int a1, uint32_t id, uint32_t instance, void* refPtr, int elem7cSrc, int glyphSrc)
 {
-    void* mem = operator new(0x140, "Graphics", 0, 0, 0, 0);
-    cGameModelResource* obj = mem ? (cGameModelResource*)ConstructGameModelResource(mem) : 0;
-    obj->AddRef();
+    GameModelResourcePtr holder(new ("Graphics", 0, 0, 0, 0) GameModelResourceInit());
+    cGameModelResource* obj = holder.p;
     BuildGameModelMesh(a1, obj, -1, 0);
     if (refPtr) {
-        void* begin = obj->mMaterialInfo.mpBegin;
-        void* end = obj->mMaterialInfo.mpEnd;
+        eastl::vector<EA::AutoRefCount<SP::cMaterialInfo>, eastl::sp_vector_allocator>& v = obj->mMaterialInfo;
+        EA::AutoRefCount<SP::cMaterialInfo>* begin = v.mpBegin;
+        EA::AutoRefCount<SP::cMaterialInfo>* end = v.mpEnd;
         void* r = CopyRefPtrRange(end, end, begin);
-        ReleaseAutoRefRange(r, end);
-        obj->mMaterialInfo.mpEnd = obj->mMaterialInfo.mpBegin;
-        _InterlockedExchangeAdd((volatile long*)((char*)refPtr + 4), 1);
-        int cnt = (int)(obj->mMeshes[1] - obj->mMeshes[0]) / 4; // mesh count
-        ((RefPtrVector*)&obj->mMaterialInfo)->Resize((unsigned)cnt, (int)refPtr);
-        RefReleaseCore(refPtr);
+        ((ModelJobExt*)&v)->ReleaseAutoRefRangeExt(r, (void*)v.mpEnd);
+        v.mpEnd -= end - begin;
+        const char* const* mm = (const char* const*)obj->mMeshes;
+        ((MeshRefVecOps*)&v)->ResizeMeshRefVec((unsigned)((mm[1] - mm[0]) >> 2), MeshRefVecOps::RcRef(refPtr));
     }
-    if (elem7cSrc) AssignElem7cVec(&obj->mAnimSources, (void*)elem7cSrc);
-    if (glyphSrc) AssignGlyphVec(&obj->mBoneRanges, (void*)glyphSrc);
-    char ok = RegisterModelResource(obj, id, instance);
-    obj->Release();
-    return ok;
+    if (elem7cSrc) ((ModelJobExt*)&obj->mAnimSources)->AssignElem7c((void*)elem7cSrc);
+    if (glyphSrc) ((GlyphVec*)&obj->mBoneRanges)->Assign(*(const GlyphVec*)glyphSrc);
+    return RegisterModelResource(obj, id, instance);
 }
 
 // @ 0x00755c80
@@ -2049,28 +2130,35 @@ bool StartModelBakeTask(int a, int b, JobRef* outJob)
     return false;
 }
 
+// Small inline accessors; the extra temporaries steer retail's scratch-register rotation.
+static PartHolder* SrcOf(void** h) { return (PartHolder*)*h; }
+static int IdI(int v) { return v; }
+static void* IdA(void** h) { return h; }
+
 // @ 0x00756c70
 bool ModelRegionBuilder::BuildKDTree(cJob* job)
 {
     int slot = job->mSlot;
     void** pslot = &mSlotHolders[slot];
-    if (*pslot == 0) {
+    void* cur = *pslot;
+    if (cur == 0) {
         if (mSlotFlags[slot] == 0) {
             ((ModelJobExt*)pslot)->AssignRefPtr(mpSourceHolder);
         } else {
-            PartHolder* ph = new ("Graphics", 0, 0, 0, 0) PartHolder(*(PartHolder**)mpSourceHolder);
+            PartHolder* ph = new ("Graphics", 0, 0, 0, 0) PartHolder(SrcOf(mpSourceHolder));
             ((ModelJobExt*)pslot)->SetRefPtr(ph);
-            ApplyModelFlags((int)*pslot, (unsigned char)mSlotFlags[slot]);
+            ApplyModelFlagsDword((int)*pslot, mSlotFlags[slot]);
         }
     }
+    void* holder = *pslot;
     if (mpKDTree) {
         IRefCount* t = mpKDTree;
         mpKDTree = 0;
         t->Release();
     }
-    BuildKDTreeResource((void**)&mpKDTree, *pslot);
+    BuildKDTreeResource((void**)&mpKDTree, holder);
     if (mpKDTree) {
-        *(Key*)((char*)mpKDTree + 8) = *(Key*)mOpaqueF0;
+        *(Key*)((char*)mpKDTree + 8) = mKdKey;
     }
     return true;
 }
@@ -2080,34 +2168,37 @@ bool ModelRegionBuilder::BuildGameModel(cJob* job)
 {
     int slot = job->mSlot;
     void** pslot = &mSlotHolders[slot];
-    if (*pslot == 0) {
+    void* cur = *pslot;
+    if (cur == 0) {
         if (mSlotFlags[slot] == 0) {
-            ((ModelJobExt*)pslot)->AssignRefPtr(mpSourceHolder);
+            ((ModelJobExt*)pslot)->AssignRefPtr(IdA(mpSourceHolder));
         } else {
-            PartHolder* ph = new ("Graphics", 0, 0, 0, 0) PartHolder(*(PartHolder**)mpSourceHolder);
+            PartHolder* ph = new ("Graphics", 0, 0, 0, 0) PartHolder(SrcOf(mpSourceHolder));
             ((ModelJobExt*)pslot)->SetRefPtr(ph);
-            ApplyModelFlags((int)*pslot, (unsigned char)mSlotFlags[slot]);
+            ApplyModelFlagsDword(IdI((int)*pslot), mSlotFlags[slot]);
         }
     }
-    void* mem = operator new(0x140, "Graphics", 0, 0, 0, 0);
-    cGameModelResource* raw = mem ? (cGameModelResource*)ConstructGameModelResource(mem) : 0;
+    cGameModelResource* raw = new ("Graphics", 0, 0, 0, 0) GameModelResourceInit;
     AutoRefCountLocal<cGameModelResource> obj(raw);
     SetCachingType(4, obj.p);
-    void* ctx = (mFieldB0 == 0) ? 0 : (void*)mVec9c;
-    CopyGameModelSubMesh(*pslot, obj.p, -1, ctx);
+    void* holder = *pslot;
+    if (mFieldB0) CopyGameModelSubMesh(holder, obj.p, -1, mVec9c);
+    else CopyGameModelSubMesh(holder, obj.p, -1, 0);
     if (mField98 != 0) {
-        void* begin = obj.p->mMaterialInfo.mpBegin;
-        void* end = obj.p->mMaterialInfo.mpEnd;
+        typedef EA::AutoRefCount<SP::cMaterialInfo> MatRef;
+        eastl::vector<MatRef, eastl::sp_vector_allocator>& mi = obj.p->mMaterialInfo;
+        MatRef* begin = mi.mpBegin;
+        MatRef* end = mi.mpEnd;
         void* cp = CopyRefPtrRange(end, end, begin);
-        ReleaseAutoRefRange(cp, end);
-        obj.p->mMaterialInfo.mpEnd = obj.p->mMaterialInfo.mpBegin;
-        ((RefPtrVector*)&obj.p->mMaterialInfo)->Resize(
-            (unsigned int)((obj.p->mMeshes[1] - obj.p->mMeshes[0]) >> 2),
+        ((ModelJobExt*)&mi)->ReleaseAutoRefRangeExt(cp, mi.mpEnd);
+        mi.mpEnd -= (end - begin);
+        ((ModelJobExt*)&obj.p->mMaterialInfo)->ResizeMeshRefVec(
+            (unsigned int)((((int*)obj.p->mMeshes)[1] - ((int*)obj.p->mMeshes)[0]) >> 2),
             (int)&mField98);
     }
     if ((mSlotFlags[slot] & 2) == 0) {
-        if (mFieldC4 != 0) AssignElem7cVec(&obj.p->mAnimSources, mVecC8);
-        if (mFieldC5 != 0) AssignGlyphVec(&obj.p->mBoneRanges, mGlyphDC);
+        if (mFieldC4 != 0) ((ModelJobExt*)&obj.p->mAnimSources)->AssignElem7c(mVecC8);
+        if (mFieldC5 != 0) ((ModelJobExt*)&obj.p->mBoneRanges)->AssignGlyphs(mGlyphDC);
     }
     IRefCount* old = mSlotModels[slot];
     if ((IRefCount*)obj.p != old) {
@@ -2115,10 +2206,7 @@ bool ModelRegionBuilder::BuildGameModel(cJob* job)
         mSlotModels[slot] = (IRefCount*)obj.p;
         if (old) old->Release();
     }
-    Key key;
-    key.mInstance = mModelId;
-    key.mType = 0xe6bce5;
-    key.mGroup = mSlotInstanceIds[slot];
+    Key key(mModelId, 0xe6bce5, mSlotInstanceIds[slot]);
     RegisterResourceKey(&key, obj.p);
     return true;
 }
@@ -2131,16 +2219,16 @@ bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_
         PropManager* pm = PropManager::GetImpl();
         pm->GetPropertyList(id3, id4, &list);
         if (!list.p) {
-            list = CreatePropertyList();
+            list = (cPropertyList*)new ("Graphics", 0, 0, 0, 0) PLMem;
             AutoRefCountLocal<cPropertyList> parent(0);
             if (PropManager::GetImpl()->GetPropertyList(0xabf001c6, 0x44a7f6af, &parent))
-                SetPropertyListParent(list.p, parent.p);
+                ((ModelJobExt*)list.p)->SetParent(parent.p);
             ((EditorManager*)PropManager::GetImpl())->SetPropertyList(list.p, id3, id4);
         }
     }
 
     AutoRefCountLocal<MeshJobData> obj(new ("Graphics", 0, 0, 0, 0) MeshJobData);
-    AssignVecA(obj->mVec84, vecSrc);
+    ((ModelJobExt*)obj->mVec84)->AssignVecA(vecSrc);
     {
         RCObj* old = obj->mp98;
         if (rc5 != old) {
@@ -2151,7 +2239,7 @@ bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_
     }
     obj->mbB0 = false;
     if (vec6) {
-        AssignVecA(obj->mVec9c, vec6);
+        ((ModelJobExt*)obj->mVec9c)->AssignVecA(vec6);
         obj->mbB0 = true;
     }
     obj->mSub108 = arg10;
@@ -2160,24 +2248,30 @@ bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_
     if (key) {
         obj->mbF0 = true;
         obj->mKey[0] = key->mInstance;
-        obj->mKey[1] = 0x2f4e681b;
+        obj->mKey[1] = key->mType;
         obj->mKey[2] = key->mGroup;
+        obj->mKey[1] = 0x2f4e681b;
     } else {
         obj->mbF0 = false;
     }
     if (arg8) {
-        AssignElem7cVec(obj->mVecC8, arg8);
+        ((ModelJobExt*)obj->mVecC8)->AssignElem7c(arg8);
         obj->mbC4 = true;
     }
     if (arg9) {
-        AssignGlyphVec(obj->mVecDc, arg9);
+        ((ModelJobExt*)obj->mVecDc)->AssignGlyphs(arg9);
         obj->mbC5 = true;
     }
     obj->mId3 = id3;
     obj->mId4 = id4;
     uint32_t base = id4 & 0xffffff00;
-    for (int i = 0; i < 4; ++i)
-        obj->mIds[i] = base | i;
+    obj->mIds[0] = base;
+    base = (base & 0xffffff01) | 1;
+    obj->mIds[1] = base;
+    base = (base & 0xffffff02) | 2;
+    obj->mIds[2] = base;
+    base = (base & 0xffffff03) | 3;
+    obj->mIds[3] = base;
     obj->mSlotWeight[0] = -1.0f;
     obj->mSlotWeight[1] = 0.0f;
     obj->mSlotWeight[2] = 0.0f;
@@ -2186,138 +2280,132 @@ bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_
     bool found = false;
     for (int i = 0; i < 4; ++i) {
         if (list.p) {
-            Variant* prop;
+            const Variant* prop;
             if (list->GetProperty(0x2e765cf + i, &prop) && prop->mTypeId == Variant::kTypeFloat) {
-                float* v = (prop->mFlags & 0x30) ? (float*)prop->mPointer.mpData : &prop->mFloat;
+                const float* v = (prop->mFlags & 0x30) ? (const float*)prop->mPointer.mpData : &prop->mFloat;
                 found = true;
                 obj->mSlotWeight[i] = *v;
             }
             if (list.p) {
-                Variant* prop2;
+                const Variant* prop2;
                 if (list->GetProperty(0x452027c + i, &prop2) && prop2->mTypeId == Variant::kTypeUint32) {
-                    int* v2 = (prop2->mFlags & 0x30) ? (int*)prop2->mPointer.mpData : &prop2->mInt32;
+                    const int* v2 = (prop2->mFlags & 0x30) ? (const int*)prop2->mPointer.mpData : &prop2->mInt32;
                     obj->mSlotInt[i] = *v2;
                 }
             }
         }
     }
     if (!found) {
+        cPropertyList* appProps = g_AppProperties;
         for (int i = 0; i < 4; ++i) {
-            Variant* prop3;
-            if (g_AppProperties && g_AppProperties->GetProperty(0x2e765cf + i, &prop3) && prop3->mTypeId == Variant::kTypeFloat) {
-                float* v = (prop3->mFlags & 0x30) ? (float*)prop3->mPointer.mpData : &prop3->mFloat;
+            const Variant* prop3;
+            if (appProps && appProps->GetProperty(0x2e765cf + i, &prop3) && prop3->mTypeId == Variant::kTypeFloat) {
+                const float* v = (prop3->mFlags & 0x30) ? (const float*)prop3->mPointer.mpData : &prop3->mFloat;
                 obj->mSlotWeight[i] = *v;
             }
         }
     }
     CopyModelProps6(list.p, obj->mProps, 6);
     {
+        cPropertyList* next = list.p;
         cPropertyList* old = obj->mpList;
-        if (list.p != old) {
-            if (list.p) list.p->AddRef();
-            obj->mpList = list.p;
+        if (next != old) {
+            if (next) next->AddRef();
+            obj->mpList = next;
             if (old) old->Release();
         }
     }
 
-    Service* jm = GetServiceHost();
-    jm->Begin();
+    JobManagerLock jmLock(GetServiceHost());
+    Service* jm = jmLock.p;
     if (((cIJobManager*)jm)->CreateJob(pJob)) {
-        (*pJob)->mpCallback = (void(*)())&kMeshJobCallbackMain;
-        (*pJob)->mpCallbackData = obj.p;
+        ((ModelJobExt*)*pJob)->SetCallback(&kMeshJobCallbackMain, obj.p);
         (*pJob)->mThreadAffinity = 0x80000000;
-        SetJobExtra(*pJob, obj.p);
+        ((ModelJobExt*)*pJob)->SetExtra(obj.p);
         JobRef jobA;
         ((cIJobManager*)jm)->CreateJob(&jobA.p);
-        jobA->mpCallback = (void(*)())&kMeshJobCallbackFinish;
-        jobA->mpCallbackData = obj.p;
-        SetJobExtra(jobA.p, obj.p);
+        ((ModelJobExt*)jobA.p)->SetCallback(&kMeshJobCallbackFinish, obj.p);
+        ((ModelJobExt*)jobA.p)->SetExtra(obj.p);
         jobA->mThreadAffinity = 1;
         JobRef jobB;
-        if (arg9) {
+        if (arg10) {
             ((cIJobManager*)jm)->CreateJob(&jobB.p);
-            jobB->mpCallback = (void(*)())&kMeshJobCallbackExtra;
-            jobB->mpCallbackData = obj.p;
+            ((ModelJobExt*)jobB.p)->SetCallback(&kMeshJobCallbackExtra, obj.p);
             jobB->mThreadAffinity = 1;
-            SetJobExtra(jobB.p, obj.p);
+            ((ModelJobExt*)jobB.p)->SetExtra(obj.p);
         }
         JobRef jobC;
         JobRef jobD;
-        for (int i = 0; i < 4; ++i) {
+        int i = 0;
+        do {
             JobRef prev(*pJob);
             JobRef jobE;
             if (0.0f < obj->mSlotWeight[i]) {
                 ((cIJobManager*)jm)->CreateJob(&jobE.p);
-                jobE->mpCallback = (void(*)())&kMeshJobCallbackSlotA;
-                jobE->mpCallbackData = obj.p;
+                ((ModelJobExt*)jobE.p)->SetCallback(&kMeshJobCallbackSlotA, obj.p);
                 jobE->mSlot = i;
                 jobE->mThreadAffinity = 0x80000000;
-                AddJobAfter(jobE.p, prev.p);
-                SetJobExtra(jobE.p, obj.p);
-                SubmitJob(jobE.p);
+                ((ModelJobExt*)jobE.p)->After(prev.p);
+                ((ModelJobExt*)jobE.p)->SetExtra(obj.p);
+                ((ModelJobExt*)jobE.p)->Submit();
                 prev = jobE;
             }
             if (obj->mSlotWeight[i] != 0.0f) {
                 if (i == 2 && obj->mbF0) {
                     ((cIJobManager*)jm)->CreateJob(&jobC);
-                    jobC->mpCallback = (void(*)())&kMeshJobCallbackSlotB;
-                    jobC->mpCallbackData = obj.p;
+                    ((ModelJobExt*)jobC.p)->SetCallback(&kMeshJobCallbackSlotB, obj.p);
                     jobC->mSlot = 2;
                     jobC->mThreadAffinity = 0x80000000;
-                    SetJobExtra(jobC.p, obj.p);
-                    AddJobAfter(jobC.p, prev.p);
-                    SubmitJob(jobC.p);
+                    ((ModelJobExt*)jobC.p)->SetExtra(obj.p);
+                    ((ModelJobExt*)jobC.p)->After(prev.p);
+                    ((ModelJobExt*)jobC.p)->Submit();
                     prev = jobC;
                 }
                 JobRef jobF;
                 ((cIJobManager*)jm)->CreateJob(&jobF.p);
-                jobF->mpCallback = (void(*)())&kMeshJobCallbackSlotC;
-                jobF->mpCallbackData = obj.p;
+                ((ModelJobExt*)jobF.p)->SetCallback(&kMeshJobCallbackSlotC, obj.p);
                 jobF->mSlot = i;
                 jobF->mThreadAffinity = 1;
-                SetJobExtra(jobF.p, obj.p);
-                AddJobAfter(jobF.p, prev.p);
-                SubmitJob(jobF.p);
+                ((ModelJobExt*)jobF.p)->SetExtra(obj.p);
+                ((ModelJobExt*)jobF.p)->After(prev.p);
+                ((ModelJobExt*)jobF.p)->Submit();
                 prev = jobF;
                 if (i == 0 && obj->mbF0) {
                     ((cIJobManager*)jm)->CreateJob(&jobD);
-                    jobD->mpCallback = (void(*)())&kMeshJobCallbackSlotD;
-                    jobD->mpCallbackData = obj.p;
+                    ((ModelJobExt*)jobD.p)->SetCallback(&kMeshJobCallbackSlotD, obj.p);
                     jobD->mSlot = 0;
                     jobD->mThreadAffinity = 0x80000000;
-                    SetJobExtra(jobD.p, obj.p);
-                    AddJobAfter(jobD.p, prev.p);
+                    ((ModelJobExt*)jobD.p)->SetExtra(obj.p);
+                    ((ModelJobExt*)jobD.p)->After(prev.p);
                     prev = jobD;
                 }
                 if (jobB.p) {
                     JobRef jobG;
                     ((cIJobManager*)jm)->CreateJob(&jobG.p);
-                    jobG->mpCallback = (void(*)())&kMeshJobCallbackSlotE;
-                    jobG->mpCallbackData = obj.p;
+                    ((ModelJobExt*)jobG.p)->SetCallback(&kMeshJobCallbackSlotE, obj.p);
                     jobG->mSlot = i;
                     jobG->mThreadAffinity = 1;
-                    SetJobExtra(jobG.p, obj.p);
-                    AddJobAfter(jobG.p, prev.p);
-                    SubmitJob(jobG.p);
-                    AddJobAfter(jobB.p, jobG.p);
+                    ((ModelJobExt*)jobG.p)->SetExtra(obj.p);
+                    ((ModelJobExt*)jobG.p)->After(prev.p);
+                    ((ModelJobExt*)jobG.p)->Submit();
+                    ((ModelJobExt*)jobB.p)->After(jobG.p);
                 }
-                AddJobAfter(jobA.p, prev.p);
+                ((ModelJobExt*)jobA.p)->After(prev.p);
             }
-        }
+        } while (++i < 4);
         if (jobD.p) {
-            AddJobAfter(jobD.p, jobC.p);
-            SubmitJob(jobD.p);
+            ((ModelJobExt*)jobD.p)->After(jobC.p);
+            ((ModelJobExt*)jobD.p)->Submit();
         }
-        SubmitJob(jobA.p);
+        ((ModelJobExt*)jobA.p)->Submit();
         if (jobB.p) {
-            AddJobAfter(jobB.p, jobA.p);
-            SubmitJob(jobB.p);
-            if (chain) AddJobAfter(chain, jobB.p);
+            ((ModelJobExt*)jobB.p)->After(jobA.p);
+            ((ModelJobExt*)jobB.p)->Submit();
+            if (chain) ((ModelJobExt*)chain)->After(jobB.p);
         } else if (chain) {
-            AddJobAfter(chain, jobA.p);
+            ((ModelJobExt*)chain)->After(jobA.p);
         }
     }
-    jm->End();
     return true;
 }
 

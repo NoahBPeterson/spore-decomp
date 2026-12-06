@@ -205,6 +205,8 @@ class pvector {
   PropPair* insert(PropPair* position, const PropPair& value);                // 0x006a2940
   void DoInsertValue(PropPair* position, const PropPair& value);              // 0x006a22a0
   void DoInsertValues(PropPair* position, unsigned int n, const PropPair& value); // 0x006a2010
+  PropPair* ReallocM(unsigned int n, PropPair* first, PropPair* last);        // 0x006a1d80
+  void DestroyM(PropPair* first, PropPair* last);                             // 0x00685a30
 };
 
 }  // namespace eastl
@@ -1138,33 +1140,37 @@ bool SP::cDirectPropertyList::GetProperty(unsigned int key, EA::Variant** out)
   return cPropertyList::GetProperty(key, out);
 }
 
+PropPair** __cdecl PairsUninitMoveStart5(PropPair** out, PropPair* first, PropPair* last,
+                                          PropPair* dest, PropPair* extra);  // 0x006a1a70
+static __forceinline void UCopyW(eastl::pvector* self, const eastl::pvector& x) {
+  PropPair* tmp = x.mpEnd;
+  PropPair* d = self->mpEnd;
+  _ReadWriteBarrier();
+  PropPair* f = x.mpBegin + (unsigned int)(d - self->mpBegin);
+  PropPair* ex = *(PropPair* volatile*)&tmp;
+  PairsUninitMoveStart5(&tmp, f, tmp, d, ex);
+}
+
 // @ 0x006a1e80
 eastl::pvector& eastl::pvector::operator=(const eastl::pvector& x)
 {
-  if (this == &x) return *this;
+  if (&x == this) return *this;
 
   const unsigned int n = x.size();
 
   if (n > capacity()) {
-    PropPair* p = PairsRealloc(this, 0, n, x.mpBegin, x.mpEnd);
-    PairsDestroy(this, 0, mpBegin, mpEnd);
+    PropPair* p = ReallocM(n, x.mpBegin, x.mpEnd);
+    DestroyM(mpBegin, mpEnd);
     if (mpBegin) EA::Allocator::ZoneObject::operator delete(mpBegin);
     mpCapacity = p + n;
     mpBegin = p;
-    mpEnd = p + n;
-    return *this;
+  } else if (n > size()) {
+    CopyPairs(x.mpBegin, x.mpBegin + size(), mpBegin);
+    UCopyW(this, x);
+  } else {
+    PropPair* const d = CopyPairs(x.mpBegin, x.mpEnd, mpBegin);
+    DestroyM(d, mpEnd);
   }
-
-  const unsigned int cur = size();
-  if (n > cur) {
-    UninitializedCopy(x.mpBegin, x.mpBegin + cur, mpBegin);
-    PairsUninitMoveStart(x.mpBegin + cur, x.mpEnd, mpEnd);
-    mpEnd = mpBegin + n;
-    return *this;
-  }
-
-  UninitializedCopy(x.mpBegin, x.mpEnd, mpBegin);
-  PairsDestroy(this, 0, mpBegin + n, mpEnd);
   mpEnd = mpBegin + n;
   return *this;
 }

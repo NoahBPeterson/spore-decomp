@@ -1,0 +1,4 @@
+# 0x008108a0: c2's choices that make cl 15.00 build retail's bytes from SPUILayout.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?ReadResource@cSPUILayoutResourceFactory@@UAE_NPAVRecord@ResourceMan@EA@@PAVResource@34@PAXI@Z ref ebp
+scratch ?ReadResource@cSPUILayoutResourceFactory@@UAE_NPAVRecord@ResourceMan@EA@@PAVResource@34@PAXI@Z t313 eax

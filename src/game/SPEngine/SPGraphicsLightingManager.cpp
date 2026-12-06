@@ -1078,10 +1078,6 @@ void GetConeZH(float cosAngle, float* zh);                                      
 template <class T> class RefPtr : public EA::AutoRefCount<T> {
 public:
     RefPtr() { this->mpObject = 0; }
-    __forceinline ~RefPtr() {
-        if (this->mpObject)
-            this->mpObject->Release();
-    }
     RefPtr& operator=(T* p) {
         if (p != this->mpObject) {
             T* const pTemp = this->mpObject;
@@ -1231,6 +1227,7 @@ void  __cdecl EFree(void* p) throw();                                           
 void* __cdecl GAlloc(size_t n, unsigned align, int a, const char* name, int b, int c, int d, int e); // 0x00f473d0
 void* operator new(size_t n, unsigned align, int a, const char* name, int b, int c, int d, int e); // 0x00f473d0
 void operator delete(void* p, unsigned align, int a, const char* name, int b, int c, int d, int e); // 0x00f47410
+void operator delete(void* p) throw();                                                               // 0x00f47380
 void __cdecl   InitAtmBuffer(void* p, int zero, int n);          // 0x011e073e
 void* __cdecl  ConfigRangeOp1(void*, void*, void*);              // 0x00708ec0
 void* __cdecl   MessageServer(void);                             // 0x0067dcc0
@@ -1579,13 +1576,15 @@ virtual void v10();
 virtual void v11();
     virtual void EnumKeys(unsigned id, void* span);                             // +0x48
 };
+extern unsigned g_1535b38;   // 0x01535b38
 void __cdecl EFree2(void* p);   // 0x00f47380
 struct PropSpan {
-    void* mpBegin; void* mpEnd; void* mpCap;
+    void* mpBegin; void* mpEnd; void* mpCap; uint32_t mAllocator[2];
+    PropSpan() : mpBegin(0), mpEnd(0), mpCap(0) {}
     ~PropSpan()
     {
         if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            EFree2(mpBegin);
+            operator delete(mpBegin);
     }
 };
 struct LightingMgr {
@@ -3072,7 +3071,9 @@ void cLightingWorld_s0070_8100::DestroyLightingInfo(void* infoPtr)
         int mEnvCacheIdx;
     };
     LightingInfoNode* node = static_cast<LightingInfoNode*>(infoPtr);
-    if (node->mEnvCacheIdx >= 0)
+    bool hasEnv = node->mEnvCacheIdx >= 0;
+    void* entry = infoPtr;
+    if (hasEnv)
         ReleaseLocalCache(node);
     if (node->mLocalCacheIdx >= 0) {
         reinterpret_cast<SlotVec28*>(reinterpret_cast<char*>(this) + 0x608)->ReleaseDestroy(
@@ -3080,8 +3081,9 @@ void cLightingWorld_s0070_8100::DestroyLightingInfo(void* infoPtr)
         node->mLocalCacheIdx = -1;
     }
     node->mReserved20 = -1;
-    LightingInfoLink* next = node->mLink.mpNext;
+    _ReadWriteBarrier();
     LightingInfoLink* prev = node->mLink.mpPrev;
+    LightingInfoLink* next = node->mLink.mpNext;
     prev->mpNext = next;
     next->mpPrev = prev;
     node->mLink.mpNext = 0;
@@ -3093,7 +3095,7 @@ void cLightingWorld_s0070_8100::DestroyLightingInfo(void* infoPtr)
         if (end)
             *end = node;
     } else {
-        freeList->DoInsertValue(end, node);
+        freeList->DoInsertValue(end, entry);
     }
 }
 
@@ -4238,47 +4240,68 @@ bool SP::cLightingManager::Shutdown()
     return 1;
 }
 
+struct HandleMsgPropHold {
+    void* mpProp;
+    HandleMsgPropHold() : mpProp(0) {}
+    ~HandleMsgPropHold()
+    {
+        void* p = mpProp;
+        if (p != 0)
+            ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
+    }
+    void Release()
+    {
+        if (mpProp != 0)
+        {
+            void* p = mpProp;
+            mpProp = 0;
+            ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
+        }
+    }
+};
 // @ 0x0070de90
 char __fastcall cLightingManager_HandleMessage(LightingMsgTarget* self, int, int msg, void* data)
 {
     if (msg != 0xf62def)
         return 0;
     int key = *(int*)((char*)data + 0x10);
-    if (key == *(int*)0x01535b38)
+    if (key == (int)g_1535b38)
     {
         int state = *(int*)((char*)data + 0x18);
         LightingMgr* mgr = (LightingMgr*)((char*)self - 4);
         LConfig* found = 0;
+        int i = 0;
         int count = (int)(self->mConfigs.mpEnd - self->mConfigs.mpBegin);
-        for (int i = 0; i < count; i++)
+        LConfigVec_s0070_de90* vec = &self->mConfigs;
+        for (; i < count; ++i)
         {
-            LConfig* cfg = self->mConfigs.mpBegin + i;
+            LConfig* cfg = vec->mpBegin + i;
             if (cfg->mpPropList.mpObject != 0 && *reinterpret_cast<int*>(reinterpret_cast<char*>(cfg->mpPropList.mpObject) + 8) == state)
             {
-                mgr->FillLightingStateFromConfig(cfg->mpPropList.mpObject, cfg);
-                found = cfg;
+                _ReadWriteBarrier();
+                found = &vec->mpBegin[i];
+                mgr->FillLightingStateFromConfig(vec->mpBegin[i].mpPropList.mpObject, found);
                 break;
             }
         }
         if (found == 0)
         {
+            HandleMsgPropHold prop;
             void* pm = PropertyManager();
-            PropRef prop;
-            prop = 0;
-            if (((PropertyList_s0070_de90*)pm)->GetPropertyByKey(key, state, (PropValue**)&prop.mpProp))
+            prop.Release();
+            if (((PropertyList_s0070_de90*)pm)->GetPropertyByKey(state, key, (PropValue**)&prop.mpProp))
             {
-                {
-                    LConfig tmp;
-                    self->mConfigs.push_back(tmp);
-                }
+                vec->push_back(LConfig());
                 found = self->mConfigs.mpEnd - 1;
                 mgr->FillLightingStateFromConfig(prop.mpProp, found);
             }
         }
         if (found != 0)
         {
-            WorldNode* head = (WorldNode*)&self->mWorlds;
-            for (WorldNode* node = self->mWorlds.mpLeftmost; node != head; node = RBTreeIncrement(node))
+            WorldTree* wt = &self->mWorlds;
+            WorldNode* head = (WorldNode*)wt;
+            WorldNode* node = wt->mpLeftmost;
+            for (; node != head; node = RBTreeIncrement(node))
             {
                 WorldObj* world = (WorldObj*)node->mpWorld;
                 if (world->mpConfig != 0 && world->mpConfig == (void*)found)
@@ -4289,42 +4312,61 @@ char __fastcall cLightingManager_HandleMessage(LightingMsgTarget* self, int, int
     return 1;
 }
 
-// @ 0x0070e060
-void LConfigVec_Resize(LConfigVec_s0070_de90* self, unsigned n)
+static __forceinline void LConfigGrow8(LConfigVec_s0070_de90* self, unsigned n, const LConfig& v)
 {
-    unsigned sz = (unsigned)(self->mpEnd - self->mpBegin);
+    LConfig* end = self->mpEnd;
+    unsigned count = n - (unsigned)(end - self->mpBegin);
+    self->DoInsertValues(end, count, v);
+}
+// @ 0x0070e060
+void LConfigVec_s0070_de90::Resize(unsigned n)
+{
+    unsigned sz = (unsigned)(mpEnd - mpBegin);
     if (n > sz)
     {
-        LConfig tmp;
-        self->DoInsertValues(self->mpEnd, n - (unsigned)(self->mpEnd - self->mpBegin), tmp);
+        LConfigGrow8(this, n, LConfig());
     }
     else
     {
-        self->Erase(self->mpBegin + n, self->mpEnd);
+        Erase(mpBegin + n, mpEnd);
     }
 }
+
+struct ReloadPropHold {
+    void* mpProp;
+    ReloadPropHold() : mpProp(0) {}
+    ~ReloadPropHold()
+    {
+        void* p = mpProp;
+        if (p != 0)
+            ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
+    }
+    void Release()
+    {
+        void* p = mpProp;
+        if (p != 0)
+        {
+            mpProp = 0;
+            ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
+        }
+    }
+};
 
 // @ 0x0070e160
 void LightingMgr::Reload()
 {
     PropSpan span;
-    span.mpBegin = 0; span.mpEnd = 0; span.mpCap = 0;
     void* pm = PropertyManager();
-    ((PropertyList_s0070_de90*)pm)->EnumKeys(*(unsigned*)0x01535b38, (void*)&span);
-    unsigned n = (unsigned)(((char*)span.mpEnd - (char*)span.mpBegin) >> 2);
-    mConfigs.Resize(n);
-    PropRef prop;
-    prop = 0;
-    LConfig* dst = mConfigs.mpBegin;
-    for (unsigned i = 0; i < n; i++)
+    ((PropertyList_s0070_de90*)pm)->EnumKeys(g_1535b38, (void*)&span);
+    ReloadPropHold prop;
+    mConfigs.Resize((unsigned)(((char*)span.mpEnd - (char*)span.mpBegin) >> 2));
+    int n = (int)(((char*)span.mpEnd - (char*)span.mpBegin) >> 2);
+    for (int i = 0; i < n; i++)
     {
-        prop = 0;
-        unsigned key = ((unsigned*)span.mpBegin)[i];
-        if (((PropertyList_s0070_de90*)pm)->GetPropertyByKey(key, *(unsigned*)0x01535b38, (PropValue**)&prop.mpProp))
-            FillLightingStateFromConfig(prop.mpProp, dst);
-        ++dst;
+        prop.Release();
+        if (((PropertyList_s0070_de90*)pm)->GetPropertyByKey(((unsigned*)span.mpBegin)[i], g_1535b38, (PropValue**)&prop.mpProp))
+            FillLightingStateFromConfig(prop.mpProp, mConfigs.mpBegin + i);
     }
-    prop = 0;
 }
 
 // @ 0x0070e280

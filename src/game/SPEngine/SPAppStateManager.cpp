@@ -1462,19 +1462,35 @@ struct cActionsVecPush {
 struct cTransMapView {
     unsigned int* lookup(const unsigned int* key);   // 0x007e30f0
 };
+struct cNameMapView {
+    unsigned int* operator_idx(const eastl::string8* key);   // 0x006a8340
+};
+struct cIdMapView {
+    unsigned int* operator_idx(const unsigned int* key);   // 0x007c3a90
+};
 
 // @ 0x007e5ab0
 void cStateCommand::OnEndBlock(char arg)
 {
     if (arg == 0) {
         int count = (int)mMgr->mActionsList.size();
-        cActionsDtor_007e5a30(&mMgr->mCurrentActions);
+        ((cActionsVecPush*)&mMgr->mActionsList)->push_back(*(cActionsLocal*)&mMgr->mCurrentActions);
         EA::ArgScript::MakeCaseInsensitive(&mMgr->mCurrentName);
-        mMgr->mChainState = mMgr->mCurrentStateID;
-        (void)count;
+        *((cNameMapView*)&mMgr->mStateNameMap)->operator_idx(&mMgr->mCurrentName) = mMgr->mCurrentStateID;
+        *((cIdMapView*)&mMgr->mStateActionsMap)->operator_idx(&mMgr->mCurrentStateID) = count;
+        cStateCommand* __restrict self = this;
+        cAppStateManager* m = self->mMgr;
+        if (m->mChainState != 0xffffffff) {
+            struct { StateActionsNode* node; StateActionsNode** bucket; } it;
+            ((StateActionsMapView*)&mMgr->mStateActionsMap)->find(&it.node, &mMgr->mChainState);
+            if (it.node != (StateActionsNode*)m->mStateActionsMap.mpBucketArray[m->mStateActionsMap.mnBucketCount])
+                ((cActionsLocal*)mMgr->mActionsList.mpBegin)[it.node->mVal].mNextState = mMgr->mCurrentStateID;
+        }
+        cAppStateManager* m_end = *(cAppStateManager* volatile*)&mMgr;
+        m_end->mChainState = m_end->mCurrentStateID;
     }
     mMgr->mOnExit = false;
-    mMgr->mCurrentName.assign(gEmptyStringObj, gEmptyStringObj);
+    ((String8Assign*)&mMgr->mCurrentName)->assign(gEmptyStringObj, gEmptyStringObj);
     mMgr->mCurrentStateID = 0xffffffff;
 }
 

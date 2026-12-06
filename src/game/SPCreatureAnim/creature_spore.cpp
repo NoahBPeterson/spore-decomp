@@ -953,24 +953,24 @@ Elem28* Elem28CopyBack(Elem28* first, Elem28* last, Elem28* dstEnd)
     return dstEnd;
 }
 
+#include <xmmintrin.h>
+static __forceinline float AbsSSE(float v) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(v * v))); }
+static __forceinline float AbsSSE1(float v) { __m128 m = _mm_load_ss(&v); return _mm_cvtss_f32(_mm_sqrt_ss(_mm_mul_ss(m, m))); }
+
 // @ 0x009c8630
 void creature_mesh_instance_data::MinClearance(float* minOut, RetailCreatureStaticData* sd)
 {
     int n = sd->Bodies.mpEnd - sd->Bodies.mpBegin;
-    if (n > 0) {
-        RetailBodyStaticData* b = sd->Bodies.mpBegin;
-        do {
-            if (b->caps.flags0 & 8) {
-                float a0 = Abs(b->rest_parent_rel_orientation.z);
-                float a1 = Abs(b->rest_parent_rel_orientation.w);
-                float a2 = Abs(b->local_half_extents.x);
-                float h = b->rest_center.z - ((b->local_half_extents.y * a1 + b->local_half_extents.z * a2) + b->local_half_extents.x * a0);
-                if (h < *minOut)
-                    *minOut = h;
-            }
-            ++b;
-            --n;
-        } while (n);
+    for (int i = 0; i < n; ++i) {
+        RetailBodyStaticData* b = &sd->Bodies.mpBegin[i];
+        if (b->caps.flags0 & 8) {
+            float a0 = AbsSSE(b->rest_parent_rel_orientation.z);
+            float a1 = AbsSSE(b->rest_parent_rel_orientation.w);
+            float a2 = AbsSSE(b->local_half_extents.x);
+            float h = b->rest_center.z - ((b->local_half_extents.y * a1 + b->local_half_extents.z * a2) + b->local_half_extents.x * a0);
+            if (h < *minOut)
+                *minOut = h;
+        }
     }
 }
 
@@ -984,9 +984,13 @@ void creature_mesh_instance_data::MinClearanceIdx(float* minOut, uint* idxOut, R
         do {
             RetailBodyStaticData* b = base + i;
             if (b->num_children == 0 && (b->caps.flags0 & 2) && !(b->caps.flags0 & 4)) {
-                float h = b->rest_center.z - ((b->local_half_extents.y * Abs(b->rest_parent_rel_orientation.w)
-                                             + b->local_half_extents.z * Abs(b->local_half_extents.x))
-                                            + Abs(b->rest_parent_rel_orientation.z) * b->local_half_extents.x);
+                float a0 = AbsSSE1(b->rest_parent_rel_orientation.z);
+                float a1 = AbsSSE1(b->rest_parent_rel_orientation.w);
+                float a2 = AbsSSE1(b->local_half_extents.x);
+                float t = b->local_half_extents.y * a1;
+                t += b->local_half_extents.z * a2;
+                t += a0 * b->local_half_extents.x;
+                float h = b->rest_center.z - t;
                 if (h < *minOut) {
                     *minOut = h;
                     *idxOut = i;
@@ -2049,32 +2053,30 @@ namespace nSPCreatureAnim {
 void AddMissingFootBodies(RetailCreatureStaticData* sd)
 {
     float best = kFloatMax;
-    float limit = kFloatMax;
-    uint index = 0xffffffff;
 
     creature_mesh_instance_data::MinClearance(&best, sd);
+    float limit = kFloatMax;
+    uint index = 0xffffffff;
     creature_mesh_instance_data::MinClearanceIdx(&limit, &index, sd);
     float prev = limit;
 
-    if (index == 0xffffffff)
-        return;
-    do {
+    while (index != 0xffffffff) {
         if (!(best > limit))
             return;
         if (!((best - prev) * kFootClearanceRatio > limit - prev))
             return;
         RetailBodyStaticData* e = &sd->Bodies.mpBegin[index];
-        index = 0xffffffff;
-        Vec3f p = MakeVec3(0.0f, 0.0f, 0.0f);
+        uint footIdx = 0xffffffff;
+        ZeroVec3 p;
         if (e->caps.flags0 & 2) {
-            creature_mesh_instance_data::BodyToWorld(&p.x, &index, e);
-            if (index != 0xffffffff)
-                AppendSyntheticFootBodies(&p.x, &index, sd);
+            creature_mesh_instance_data::BodyToWorld(&p.x, &footIdx, e);
+            if (footIdx != 0xffffffff)
+                AppendSyntheticFootBodies(&p.x, &footIdx, sd);
         }
         limit = kFloatMax;
         index = 0xffffffff;
         creature_mesh_instance_data::MinClearanceIdx(&limit, &index, sd);
-    } while (index != 0xffffffff);
+    }
 }
 }  // namespace nSPCreatureAnim
 

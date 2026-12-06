@@ -39,3 +39,5 @@
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?DispatchMesh@cModelInstanceRetail@SP@@QAEXPAUcMeshDrawObj@@IHPAUcMeshCtx@@@Z  0073ede0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?GetMeshes@cModelInstanceRetail@SP@@QAE_NPAX@Z  0073eb90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?GetBoneIDs@cModelAnimData@SP@@QAEHPAI@Z  00740740  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetDrawTransform@cModelInstanceRetail@SP@@QAEXPBXPAX@Z  0073eca0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?UpdatePickMesh@cModelInstanceRetail@SP@@QAE_NPAM@Z  007434b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
