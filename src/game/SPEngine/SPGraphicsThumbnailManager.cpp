@@ -249,6 +249,13 @@ extern float g_defaultPosX;   // 0x01635648
     extern float g_defaultPosZ; // 0x01635650
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 void* operator new(unsigned int, const char*, int, int, int, int);   // 0x00f473a0
+enum NoUnwindNew { kNoUnwindNew };
+static __forceinline void* operator new(unsigned int n, const char* name, int a, int b, int c, int d, NoUnwindNew)
+{ return operator new(n, name, a, b, c, d); }
+namespace SP {
+static __forceinline cThumbnailManager::cJobPostFilter* NewJobPostFilter()
+{ return new ("Graphics", 0, 0, 0, 0, kNoUnwindNew) cThumbnailManager::cJobPostFilter(); }
+}
 struct TargetBase {
     struct Tex* tex;                    // +0
     uint32_t flags;                     // +4
@@ -1677,7 +1684,9 @@ struct DilateFilterChain : DilateChainBaseA, DilateChainBaseB {
         mStarted = 0;
         m24 = 0; m28 = 0; m2c = 0; m30 = 0;
     }
-    void AddJob(struct DilatePostFilter* job);                 // 0x7b9750
+    void AddJob(struct DilatePostFilter* job) {
+        reinterpret_cast<cFilterChainJob*>(this)->AddFilter(reinterpret_cast<IRel*>(job));
+    }
 };
 struct DilateRectVec {
     SP::cRenderTargetRectID* mpBegin;
@@ -1712,8 +1721,12 @@ struct DilatePostFilter {
     cSPColorRGBA mClearColor;                                  // +0x98
     uint32_t mTail[15];
     DilatePostFilter();                                        // 0x7b8550
-    void Connect(uint32_t id, SP::cRenderTargetRectID* a, SP::cRenderTargetRectID* b, int flag); // 0x7b9510
-    void Init(int flag);                                       // 0x7b9420
+    void Connect(uint32_t id, SP::cRenderTargetRectID* a, SP::cRenderTargetRectID* b, int flag) {
+        reinterpret_cast<cJobPostFilter*>(this)->Init((int)id, (const int*)a, (const int*)b, flag != 0);
+    }
+    void Init(int flag) {
+        reinterpret_cast<cJobPostFilter*>(this)->Init(flag != 0);
+    }
 };
 struct BehaviorMessageBase {
     virtual void slot_0();
@@ -1722,14 +1735,28 @@ struct BehaviorMessageBase {
     volatile long mRef;
     BehaviorMessageBase() { mRef = 0; }
 };
-struct DilateBehaviorMessage : BehaviorMessageBase {
+struct DilateBehaviorMessageHdr {
+    virtual void slot_0();
+    virtual int AddRef();
+    virtual int Release();
+    volatile long mRef;
     uint32_t mUserData;                                        // +0x08
     uint32_t reserved0c;
     uint32_t mChainPtr;                                        // +0x10
     uint32_t reserved14;
     uint32_t mField18;
     uint32_t mField1c;
-    DilateBehaviorMessage() { mField18 = 0; }
+    DilateBehaviorMessageHdr() { mField18 = 0; }
+};
+struct DilateBehaviorMessageBase : DilateBehaviorMessageHdr {
+    virtual void slot_0();
+    virtual int AddRef();
+    virtual int Release();
+    DilateBehaviorMessageBase() { volatile long* p = &mRef; _InterlockedExchange(p, 0); }
+};
+struct DilateBehaviorMessage : DilateBehaviorMessageBase {
+    virtual void slot_0();
+    DilateBehaviorMessage() {}
 };
 struct DilatePostMsg {
     int kind;
@@ -1746,7 +1773,6 @@ struct DilatePostMsg {
         data = bm;
         id = 0x21d752f;
     }
-    ~DilatePostMsg() { if (data) data->Release(); }
 };
 struct DilateReq {
     uint32_t reserved0[2];
@@ -3657,10 +3683,69 @@ struct cThumbnailManagerSplat {
 // ---- items of slice s007c1c10 end
 
 // ---- items of slice s007ba350 begin
+inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
+struct RectVecPush {
+    SP::cRenderTargetRectID* mpBegin;
+    SP::cRenderTargetRectID* mpEnd;
+    SP::cRenderTargetRectID* mpCapacity;
+    void DoInsertValue(SP::cRenderTargetRectID* pos, const SP::cRenderTargetRectID& val); // 0x006ec390
+    void push_back(const SP::cRenderTargetRectID& v) {
+        SP::cRenderTargetRectID* p = mpEnd;
+        if (p < mpCapacity) {
+            mpEnd = p + 1;
+            if (p) { *p = v; }
+        } else {
+            DoInsertValue(p, v);
+        }
+    }
+};
 namespace SP {
+inline void cThumbnailManager::cJobPostFilter::ClearBeforeDraw(cSPColorRGBA c) { mClearBeforeDraw = true; mClearColor = c; }
+inline void cThumbnailManager::cJobPostFilter::AddAdditionalRaster(const cRenderTargetRectID& id) { reinterpret_cast<RectVecPush*>(&mAdditionalRectIDs)->push_back(id); }
+__declspec(noinline) void cThumbnailManager::cJobPostFilter::SetCustomParamV(unsigned int idx, const cSPVector4& v)
+{
+    int o = (int)idx * 4;
+    mCustomParams[o + 0] = v.x;
+    mCustomParams[o + 1] = v.y;
+    mCustomParams[o + 2] = v.z;
+    mCustomParams[o + 3] = v.w;
+}
+__declspec(noinline) void cThumbnailManager::cJobPostFilter::SetBlurParams(const cSPVector2& a, const cSPVector2& b, const cSPVector2& c, const cSPVector2& d, float strength)
+{
+    mBlurParams[0] = a.x; mBlurParams[1] = a.y;
+    mBlurParams[2] = b.x; mBlurParams[3] = b.y;
+    mBlurParams[4] = c.x; mBlurParams[5] = c.y;
+    mBlurParams[6] = d.x; mBlurParams[7] = d.y;
+    mBlurParams[8] = strength;
+}
+__declspec(noinline) void cThumbnailManager::cJobPostFilter::SetOverrideViewport(int x, int y, int w, int h, int q)
+{
+    mViewX = x; mViewY = y; mViewW = w; mOverrideViewport = true; mViewH = h; mQuadrant = q;
+}
 cTextureManager* TextureManager();                                             // 0x0067dd60
 cRenderer* Renderer();                                                         // 0x0067dd40
-void Renderer_GetCurrentRenderTarget(cRenderer* r, cRenderTargetRectID* out);  // +0xe4
+struct GraphicsSystemSlot57 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
+    virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43();
+    virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47();
+    virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51();
+    virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55();
+    virtual void v56();
+    virtual void GetCurrentRenderTarget(cRenderTargetRectID* out);             // +0xe4 (slot 57)
+};
+static inline void Renderer_GetCurrentRenderTarget(cRenderer* r, cRenderTargetRectID* out)
+{
+    reinterpret_cast<GraphicsSystemSlot57*>(r)->GetCurrentRenderTarget(out);
+}
 void* AllocGraphics(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
 }
 // ---- items of slice s007ba350 end
@@ -5571,11 +5656,7 @@ namespace SP {
 // A post filter, allocated through 0x00f473a0 and constructed in place (0x007b8550). Retail inlines this at each of
 // 0x007ba350's 15 sites with no EH state around the constructor; a `new ("Graphics", ...)` expression here would get
 // one, because this file declares the matching six-argument operator delete.
-static __forceinline cThumbnailManager::cJobPostFilter* NewJobPostFilter()
-{
-    void* mem = AllocGraphics(0xe4, "Graphics", 0, 0, 0, 0);
-    return mem ? ::new (mem) cThumbnailManager::cJobPostFilter() : 0;
-}
+// NewJobPostFilter() moved above operator delete declaration so no EH unwind state is emitted.
 
 // The filters are held as EA::AutoRefCount holds them (AddRef on construction, out of line at 0x00572660 where the
 // compiler does not inline it; Release at scope exit). EA/AutoRefCount.h declares neither, so this file's
@@ -5584,9 +5665,6 @@ typedef RefPtrL<cThumbnailManager::cJobPostFilter> JobPostFilterRef;
 
 // cJobPostFilter's blur setter, a thiscall member at 0x007b2820. SP/cThumbnailManager.h declares neither it nor the
 // blur fields it stores (+0xac to +0xcc; the header's size is 0xac, retail allocates 0xe4).
-struct JobPostFilterBlur : public cThumbnailManager::cJobPostFilter {
-    void SetBlurParams(const cSPVector2& a, const cSPVector2& b, const cSPVector2& c, const cSPVector2& d, float strength); // 0x007b2820
-};
 
 // @ 0x007ba350
 void cThumbnailManager::InitPostProcessEffect(unsigned int type, cFilterChainJob* pChain, bool enable, bool alt, cSPVector2 blurOffset, float blurStrength)
@@ -5603,7 +5681,10 @@ void cThumbnailManager::InitPostProcessEffect(unsigned int type, cFilterChainJob
         if (alt) {
             filter->mMaterialId = 0x88549f64;
             filter->mSrcRectID = srcRect;
-            filter->mDestRectID = (type == 7) ? mThumbRectID : mBlurThumbRectID1;
+            if (type == 7)
+                filter->mDestRectID = mThumbRectID;
+            else
+                filter->mDestRectID = mBlurThumbRectID1;
             filter->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
             filter->mCustomParams[0] = 1.2f;
             filter->mCustomParams[1] = 1.0f;
@@ -5616,7 +5697,10 @@ void cThumbnailManager::InitPostProcessEffect(unsigned int type, cFilterChainJob
         } else {
             filter->mMaterialId = 0x0fa800f3;
             filter->mSrcRectID = srcRect;
-            filter->mDestRectID = (type == 7) ? mThumbRectID : mBlurThumbRectID1;
+            if (type == 7)
+                filter->mDestRectID = mThumbRectID;
+            else
+                filter->mDestRectID = mBlurThumbRectID1;
             filter->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
             filter->mCustomParams[0] = 1.0f;
             filter->mCustomParams[1] = 1.0f;
@@ -5646,19 +5730,25 @@ void cThumbnailManager::InitPostProcessEffect(unsigned int type, cFilterChainJob
             blurH->mCustomParams[1] = -1.0f;
             blurH->mCustomParams[2] = -1.0f;
             blurH->mCustomParams[3] = 0.0f;
-            blurV->mCustomParams[0] = 1.0f;
-            blurV->mCustomParams[1] = -1.0f;
-            blurV->mCustomParams[2] = 1.0f;
-            blurV->mCustomParams[3] = 0.0f;
+            float* pBlurV = blurV->mCustomParams;
+            pBlurV[0] = 1.0f;
+            pBlurV[1] = -1.0f;
+            pBlurV[2] = 1.0f;
+            pBlurV[3] = 0.0f;
 
             combine->Init(false);
             combine->mMaterialId = 0xad3dd399;
             combine->mSrcRectID = mBlurThumbRectID1;
             combine->AddAdditionalRaster(mBlurThumbRectID2);
-            combine->mCustomParams[0] = 1.0f / static_cast<float>(mThumbRaster->m_width);
-            combine->mCustomParams[1] = 1.0f / static_cast<float>(mThumbRaster->m_height);
+            Raster* thumbRaster = mThumbRaster;
+            int w = thumbRaster->m_width;
+            int h = thumbRaster->m_height;
+            float invW = 1.0f / static_cast<float>(w);
+            float invH = 1.0f / static_cast<float>(h);
+            combine->mCustomParams[0] = invW;
             combine->mCustomParams[2] = 0.0f;
             combine->mCustomParams[3] = 0.0f;
+            combine->mCustomParams[1] = invH;
             combine->mDestRectID = mThumbRectID;
             combine->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
 
@@ -5673,13 +5763,19 @@ void cThumbnailManager::InitPostProcessEffect(unsigned int type, cFilterChainJob
             blur->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
             blur->mMaterialId = 0x2a4a174c;
             blur->mSrcRectID = mBlurThumbRectID1;
-            blur->mCustomParams[0] = 1.0f / static_cast<float>(mThumbRaster->m_width);
-            blur->mCustomParams[1] = 1.0f / static_cast<float>(mThumbRaster->m_height);
-            blur->mCustomParams[2] = 0.0f;
-            blur->mCustomParams[3] = 0.0f;
+            Raster* thumbRaster = mThumbRaster;
+            int w = thumbRaster->m_width;
+            int h = thumbRaster->m_height;
+            float invW = 1.0f / static_cast<float>(w);
+            float invH = 1.0f / static_cast<float>(h);
+            float* pBlur = blur->mCustomParams;
+            pBlur[2] = 0.0f;
+            pBlur[3] = 0.0f;
+            pBlur[0] = invW;
+            pBlur[1] = invH;
             blur->mDestRectID = mBlurThumbRectID2;
             cSPVector2 offset(blurOffset.x * -0.2f, blurOffset.y * -0.2f);
-            static_cast<JobPostFilterBlur*>(blur.p)->SetBlurParams(offset, offset, blurOffset, blurOffset, blurStrength);
+            blur->SetBlurParams(offset, offset, blurOffset, blurOffset, blurStrength);
 
             combine->Init(false);
             combine->mMaterialId = 0xda76c2bf;
@@ -5699,7 +5795,8 @@ void cThumbnailManager::InitPostProcessEffect(unsigned int type, cFilterChainJob
             filter->Init(false);
             filter->mMaterialId = 0xf515ba42;
             filter->mSrcRaster = pRaster;
-            filter->mDestRectID = mThumbRectID;
+            cRenderTargetRectID& dstRect = filter->mDestRectID;
+            dstRect = mThumbRectID;
             filter->SetCustomParamV(0, cSPVector4(6.0f, 6.0f, 5.0f, 5.0f));
             filter->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
             pChain->AddFilter(filter);
@@ -5719,15 +5816,9 @@ void cThumbnailManager::InitPostProcessEffect(unsigned int type, cFilterChainJob
         int halfWidth = width / 2;
         int halfHeight = height / 2;
 
-        cRenderTargetRectID id = mRTTMgr->AllocateRect(halfWidth, halfHeight, 0x15, 0, -1, 0);
-        mBlurThumbRectID1 = id;
-        mRTTMgr->SetDebugName(id, "ThumbnailThresholdRTT1");
-        id = mRTTMgr->AllocateRect(halfWidth, halfHeight, 0x15, 0, -1, 0);
-        mBlurThumbRectID2 = id;
-        mRTTMgr->SetDebugName(id, "ThumbnailThresholdRTT2");
-        id = mRTTMgr->AllocateRect(width, height, 0x15, 0, -1, 0);
-        mTempThumbnailBuffer = id;
-        mRTTMgr->SetDebugName(id, "ThumbnailFullsizeTemp");
+        mRTTMgr->SetDebugName(mBlurThumbRectID1 = mRTTMgr->AllocateRect(halfWidth, halfHeight, 0x15, 0, -1, 0), "ThumbnailThresholdRTT1");
+        mRTTMgr->SetDebugName(mBlurThumbRectID2 = mRTTMgr->AllocateRect(halfWidth, halfHeight, 0x15, 0, -1, 0), "ThumbnailThresholdRTT2");
+        mRTTMgr->SetDebugName(mTempThumbnailBuffer = mRTTMgr->AllocateRect(width, height, 0x15, 0, -1, 0), "ThumbnailFullsizeTemp");
 
         JobPostFilterRef threshold1(NewJobPostFilter());
         threshold1->Init(false);
@@ -6149,13 +6240,21 @@ void AmbOccThumbnailMgr::AmbOccDone(AmbOccDoneMsg* msg)
     }
 }
 
+static __forceinline void DilateMemWrite32(void* d, uint32_t v, unsigned n) { memcpy(d, &v, n); }
+
+static __forceinline DilatePostFilter* NewDilateFilter()
+{ return new ("Graphics", 0, 0, 0, 0, kNoUnwindNew) DilatePostFilter(); }
+
 // @ 0x007bbf80
 void DilateThumbnailMgr::DilateStart(DilateReq* req)
 {
-    uint32_t srcPageID = req->mSrcPageID;
     uint32_t userData = req->mUserData;
     uint32_t srcAllocID = req->mSrcAllocID;
+    uint32_t srcPageID = req->mSrcPageID;
     uint32_t propListID = req->mPropListID;
+    SP::cRenderTargetRectID srcRect;
+    srcRect.mAllocID = static_cast<int>(srcAllocID);
+    srcRect.mPageID = static_cast<int>(srcPageID);
     IDilateLayerMgr* mgr = GetDilateLayerMgr();
     IDilateRttMgr* rtt = GetDilateRttMgr();
     SP::cRenderTargetRectID sizeId;
@@ -6164,23 +6263,23 @@ void DilateThumbnailMgr::DilateStart(DilateReq* req)
     rtt->GetRectB0(&sizeId);
     DilatePropertyList* appProps = g_sAppPropertiesDilate;
 
-    ScopedRef<DilateFilterChain> cs(new ("Graphics", 0, 0, 0, 0) DilateFilterChain());
+    ScopedRef<DilateFilterChain> cs(new ("Graphics", 0, 0, 0, 0, kNoUnwindNew) DilateFilterChain());
     if (!cs.mpObject->mStarted) {
         cs.mpObject->mStarted = 1;
         cs.mpObject->m28 = 0;
     }
-    ScopedRef<DilatePostFilter> j1(new ("Graphics", 0, 0, 0, 0) DilatePostFilter());
-    ScopedRef<DilatePostFilter> j2(new ("Graphics", 0, 0, 0, 0) DilatePostFilter());
-    ScopedRef<DilatePostFilter> j3(new ("Graphics", 0, 0, 0, 0) DilatePostFilter());
-    ScopedRef<DilatePostFilter> j4(new ("Graphics", 0, 0, 0, 0) DilatePostFilter());
-    ScopedRef<DilatePostFilter> j5(new ("Graphics", 0, 0, 0, 0) DilatePostFilter());
-    ScopedRef<DilatePostFilter> j6(new ("Graphics", 0, 0, 0, 0) DilatePostFilter());
-    ScopedRef<DilatePostFilter> j7(new ("Graphics", 0, 0, 0, 0) DilatePostFilter());
-    ScopedRef<DilatePostFilter> j8(new ("Graphics", 0, 0, 0, 0) DilatePostFilter());
-    ScopedRef<DilatePostFilter> j9(new ("Graphics", 0, 0, 0, 0) DilatePostFilter());
-    ScopedRef<DilatePostFilter> j10(new ("Graphics", 0, 0, 0, 0) DilatePostFilter());
-    ScopedRef<DilatePostFilter> j11(new ("Graphics", 0, 0, 0, 0) DilatePostFilter());
-    ScopedRef<DilatePostFilter> j12(new ("Graphics", 0, 0, 0, 0) DilatePostFilter());
+    ScopedRef<DilatePostFilter> j1(NewDilateFilter());
+    ScopedRef<DilatePostFilter> j2(NewDilateFilter());
+    ScopedRef<DilatePostFilter> j3(NewDilateFilter());
+    ScopedRef<DilatePostFilter> j4(NewDilateFilter());
+    ScopedRef<DilatePostFilter> j5(NewDilateFilter());
+    ScopedRef<DilatePostFilter> j6(NewDilateFilter());
+    ScopedRef<DilatePostFilter> j7(NewDilateFilter());
+    ScopedRef<DilatePostFilter> j8(NewDilateFilter());
+    ScopedRef<DilatePostFilter> j9(NewDilateFilter());
+    ScopedRef<DilatePostFilter> j10(NewDilateFilter());
+    ScopedRef<DilatePostFilter> j11(NewDilateFilter());
+    ScopedRef<DilatePostFilter> j12(NewDilateFilter());
 
     SP::cRenderTargetRectID pA, pB;
     pA.mPageID = -1; pA.mAllocID = -1;
@@ -6221,21 +6320,23 @@ void DilateThumbnailMgr::DilateStart(DilateReq* req)
         j10.mpObject->Connect(0x65, &pB, &pA, 0);
         j10.mpObject->mClearColor = cSPColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
         j10.mpObject->mClearBeforeDraw = 1;
-        j10.mpObject->mCustomParams[0] = 1.0f;
-        j10.mpObject->mCustomParams[1] = half;
-        j10.mpObject->mCustomParams[2] = 0.0f;
-        j10.mpObject->mCustomParams[3] = 0.0f;
+        float* p10 = j10.mpObject->mCustomParams;
+        p10[0] = 1.0f;
+        p10[1] = half;
+        p10[2] = 0.0f;
+        p10[3] = 0.0f;
         j11.mpObject->Connect(0x65, &pA, &sizeId, 0);
-        j11.mpObject->mClearColor = cSPColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
         j11.mpObject->mClearBeforeDraw = 1;
+        j11.mpObject->mClearColor = cSPColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
         {
             SP::cRenderTargetRectID pC;
+            float* p11 = j11.mpObject->mCustomParams;
+            p11[0] = 1.0f;
+            p11[1] = half;
+            p11[2] = 0.0f;
+            p11[3] = 0.0f;
             pC.mPageID = -1; pC.mAllocID = -1;
             rtt->GetRectAC(&pC);
-            j11.mpObject->mCustomParams[0] = 1.0f;
-            j11.mpObject->mCustomParams[1] = half;
-            j11.mpObject->mCustomParams[2] = 0.0f;
-            j11.mpObject->mCustomParams[3] = 0.0f;
             j2.mpObject->Connect(0xe7, &pC, &pA, 0);
             j2.mpObject->mAdditionalRectIDs.push_back(pC);
             j2.mpObject->mCustomParams[0] = 1.0f;
@@ -6260,10 +6361,7 @@ void DilateThumbnailMgr::DilateStart(DilateReq* req)
             j9.mpObject->mCustomParams[14] = zero;
             j9.mpObject->mCustomParams[15] = 0.0f;
             j9.mpObject->mAdditionalRectIDs.push_back(pA);
-            SP::cRenderTargetRectID targetRect;
-            targetRect.mPageID = static_cast<int>(srcPageID);
-            targetRect.mAllocID = static_cast<int>(srcAllocID);
-            j7.mpObject->Connect(0x4f8e3f8e, &pB, &targetRect, 0);
+            j7.mpObject->Connect(0x4f8e3f8e, &pB, &srcRect, 0);
             j7.mpObject->mClearColor = cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f);
             j7.mpObject->mClearBeforeDraw = 1;
             j7.mpObject->mAdditionalRectIDs.push_back(pC);
@@ -6274,12 +6372,11 @@ void DilateThumbnailMgr::DilateStart(DilateReq* req)
             GetDilateRttMgr()->GetRectC8(&pD);
             j12.mpObject->Init(0);
             j12.mpObject->mMaterialId = 0x88549f64;
-            j12.mpObject->mSrcRectID.mPageID = static_cast<int>(srcPageID);
-            j12.mpObject->mSrcRectID.mAllocID = static_cast<int>(srcAllocID);
+            j12.mpObject->mSrcRectID = srcRect;
             j12.mpObject->mDestRectID = pD;
             j12.mpObject->mCustomParams[0] = 1.2f;
             j12.mpObject->mCustomParams[1] = 1.0f;
-            j12.mpObject->mCustomParams[2] = 0.0f;
+            j12.mpObject->mCustomParams[2] = 1.0f;
             j12.mpObject->mCustomParams[3] = 1.0f;
             j12.mpObject->mCustomParams[4] = 0.0f;
             j12.mpObject->mCustomParams[5] = 1.0f;
@@ -6295,12 +6392,10 @@ void DilateThumbnailMgr::DilateStart(DilateReq* req)
         j3.mpObject->Connect(0xd2, &pB, &pA, 0);
         j4.mpObject->Connect(0xd2, &pA, &pB, 0);
         j10.mpObject->Connect(0x65, &pB, &pA, 0);
-        SP::cRenderTargetRectID targetRect;
-        targetRect.mPageID = static_cast<int>(srcPageID);
-        targetRect.mAllocID = static_cast<int>(srcAllocID);
-        j11.mpObject->Connect(0x65, &pA, &targetRect, 0);
-        j10.mpObject->mClearColor = cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f);
-        j10.mpObject->mClearBeforeDraw = 1;
+        j11.mpObject->Connect(0x65, &pA, &srcRect, 0);
+        DilatePostFilter* jf10 = j10.mpObject;
+        jf10->mClearColor = cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f);
+        jf10->mClearBeforeDraw = 1;
         j10.mpObject->mCustomParams[0] = 1.0f;
         j10.mpObject->mCustomParams[1] = half;
         j10.mpObject->mCustomParams[2] = half;
@@ -6328,12 +6423,10 @@ void DilateThumbnailMgr::DilateStart(DilateReq* req)
         cs.mpObject->AddJob(j11.mpObject);
     }
 
-    DilateBehaviorMessage* bm = new ("Graphics", 0, 0, 0, 0) DilateBehaviorMessage();
-    if (bm)
-        bm->AddRef();
-    bm->mUserData = userData;
-    bm->mChainPtr = reinterpret_cast<uint32_t>(cs.mpObject);
-    DilatePostMsg msg(bm);
+    ScopedRef<DilateBehaviorMessage> bm(new ("Graphics", 0, 0, 0, 0, kNoUnwindNew) DilateBehaviorMessage());
+    DilateMemWrite32(&bm.mpObject->mUserData, userData, sizeof(uint32_t));
+    DilateMemWrite32(&bm.mpObject->mChainPtr, reinterpret_cast<uint32_t>(cs.mpObject), sizeof(uint32_t));
+    DilatePostMsg msg(bm.mpObject);
     mgr->Post(cs.mpObject, 0, &msg);
 }
 

@@ -128,6 +128,7 @@ class cThumbnailManager : public SP::cIThumbnailManager /* +0x0 */, public EA::M
     void Init(unsigned int, SP::cRenderTargetRectID const &, SP::cRenderTargetRectID const &, bool); // dev only
     void Shutdown();                                                       // dev only
     void AddAdditionalRaster(SP::cRenderTargetRectID const &);             // dev only
+    void SetBlurParams(cSPVector2 const &, cSPVector2 const &, cSPVector2 const &, cSPVector2 const &, float); // 0x007b2820
 
    public:  // data (retail offsets)
     unsigned int mMaterialId;                                    // 0x00c exact:s007bced0
@@ -149,8 +150,9 @@ class cThumbnailManager : public SP::cIThumbnailManager /* +0x0 */, public EA::M
     int mQuadrant;                                               // 0x094 (dev 0x090) exact:s007bced0
     cSPColorRGBA mClearColor;                                    // 0x098 (dev 0x094) exact:s007bced0
     bool mPreSetViewport;                                        // 0x0a8 (dev 0x0a4) exact:s007bced0
+    float mBlurParams[14];                                       // 0x0ac..0x0e4 written by SetBlurParams (0x007b2820)
   };
-  // sizeof(cJobPostFilter) expected 0xac (unverified)
+  // sizeof(cJobPostFilter) retail 0xe4 (allocated with 0xe4 at 0x007ba3b7)
 
   // dev size 0x30 -> retail size 0x30 (re-laid from the PDB, unverified in retail)
   class cTimelineImage : public EA::RefCountVTemplate<int> /* +0x0 */ {
