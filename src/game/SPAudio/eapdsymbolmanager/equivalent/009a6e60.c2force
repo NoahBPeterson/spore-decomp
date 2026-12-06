@@ -1,0 +1,4 @@
+# 0x009a6e60: c2's choices that make cl 15.00 build retail's bytes from eapdsymbolmanager.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ?HandleEventType@@YAXPAXPAUcreature_instance_data@nSPCreatureAnim@@111IIIPBM22M2HH1PBHIIPAUcreature_event_data@@0@Z 2 48 < 50
+order ?HandleEventType@@YAXPAXPAUcreature_instance_data@nSPCreatureAnim@@111IIIPBM22M2HH1PBHIIPAUcreature_event_data@@0@Z 42 48 < 52
