@@ -1,0 +1,4 @@
+# 0x00840420: c2's choices that make cl 15.00 build retail's bytes from FileParser.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?FileParser_AddFilePath@@YIXPAHHPADH@Z t609 eax
+scratch ?FileParser_AddFilePath@@YIXPAHHPADH@Z t652 edx
