@@ -1,0 +1,30 @@
+# 0x008b3ae0: c2's choices that make cl 15.00 build retail's bytes from pfrread.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg _PFRBuildChar cur#2 ecx
+reg _PFRBuildChar local18 ebp
+reg _PFRBuildChar local1143 ebx
+reg _PFRBuildChar local1133 ebx
+scratch _PFRBuildChar t302 eax
+scratch _PFRBuildChar t2421 eax
+scratch _PFRBuildChar t2397 eax
+scratch _PFRBuildChar t460 eax
+scratch _PFRBuildChar t1540 ecx
+scratch _PFRBuildChar t2225 ecx
+scratch _PFRBuildChar t382 eax
+scratch _PFRBuildChar t2481 edx
+scratch _PFRBuildChar t2077 edx
+scratch _PFRBuildChar t2219 eax
+scratch _PFRBuildChar t647 ecx
+scratch _PFRBuildChar t1844 edx
+scratch _PFRBuildChar t1842 edx
+scratch _PFRBuildChar t2434 ecx
+scratch _PFRBuildChar t2426 ecx
+scratch _PFRBuildChar t1845 eax
+scratch _PFRBuildChar t1843 eax
+scratch _PFRBuildChar t2437 eax
+scratch _PFRBuildChar t2429 eax
+order _PFRBuildChar 5 10 < 9
+order _PFRBuildChar 7 7 < 4
+order _PFRBuildChar 61 8 < 13
+swap _PFRBuildChar 469
+swap _PFRBuildChar 463
