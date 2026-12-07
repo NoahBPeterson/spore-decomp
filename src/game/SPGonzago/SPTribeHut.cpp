@@ -32,12 +32,14 @@ extern "C" char g_157c4fc[];
 #include "SP/cSpatialObject.h"
 #include "SP/cTribeHut.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cDataSerializerGeneric.h"
 #include "SP/cCommunity.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
 #include "rw/math/vpu/Quaternion.h"
+using SP::cVarListSerializer;
 using rw::math::vpu::Quaternion;
 using SP::cInteractionTarget;
 using SP::cGonzagoTimer;
@@ -362,12 +364,6 @@ virtual void v09();
 virtual void v10();
     virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyList** ppOut); // +0x2c
 };
-struct cVarListSerializer {
-    uint8_t pad00[0xa14];
-    cVarListSerializer(void* owner, const void* key, uint32_t group);          // 00692f90
-    bool Serialize(void* pStream);                                              // 00692900
-    bool Read(void* pStream);                                                   // 00693e10
-};
 struct IStreamWriter {
 virtual void w00();
 virtual void w01();
@@ -447,7 +443,7 @@ struct cSPTimer {
     unsigned long long GetElapsedTime();                                        // 00bc3190
 };
 extern const ResourceKey gDefaultResourceKey;        // 01699a04 (default position)
-extern ResourceKey gSerializableKey;                 // 0157c3d0
+extern SP::cDataSerializerGeneric gSerializableKey[];                 // 0157c3d0
 float   FUN_00bfc490(void* p);                      // 00bfc490
 void  FUN_00bfc720(void* p);                         // 00bfc720
 void  FUN_00c3f2d0(void* p);                         // 00c3f2d0
@@ -537,8 +533,8 @@ virtual void     v19();
     // --- methods
     void  RemoveOwner();                             // 00c9c1b0
     void  SetOwnerIface(void* p);                    // 00c9c250
-    bool  Serialize_Write(void* pStream);            // 00c9c310
-    bool  Serialize_Read(void* pStream);             // 00c9c3c0
+    bool  Serialize_Write(SP::cIObjectDatabaseOStream* pStream);            // 00c9c310
+    bool  Serialize_Read(SP::cIObjectDatabaseIStream* pStream);             // 00c9c3c0
     void  SetupTribeHut(int arg);                    // 00c9c500
     uint32_t GetToolPosition(void* pOut);            // 00c9c5e0
     bool  HasToolNoun();                             // 00c9c2e0
@@ -1008,7 +1004,7 @@ bool cTribeTool::HasToolNoun()
 }
 
 // @ 0x00c9c310
-bool cTribeTool::Serialize_Write(void* pStream)
+bool cTribeTool::Serialize_Write(SP::cIObjectDatabaseOStream* pStream)
 {    struct LocalIO {
         static __forceinline void WriteU32(void* pIO, uint32_t v) {
             EA::IO::WriteUint32(pIO, &v, 1, 0);
@@ -1019,15 +1015,15 @@ bool cTribeTool::Serialize_Write(void* pStream)
     bool ok = ((cGameDataBase*)this)->Write(pStream)
            && ((cSpatialObjectBase*)mSpatial)->Write(pStream)
            && ((cCombatantBase*)mCombatant)->Write(pStream);
-    cVarListSerializer vs(this, &gSerializableKey, 0x1a80d26);
+    SP::cVarListSerializer vs(this, gSerializableKey, 0x1a80d26);
     if (ok) {
-        if (vs.Serialize(pStream))
+        if (vs.Serialize(*pStream))
             return true;
     }
     return false;}
 
 // @ 0x00c9c3c0
-bool cTribeTool::Serialize_Read(void* pStream)
+bool cTribeTool::Serialize_Read(SP::cIObjectDatabaseIStream* pStream)
 {
     uint32_t version;
     IStreamWriter* pWriter = ((ISerializerStream*)pStream)->GetWriterSerializer();
@@ -1036,8 +1032,8 @@ bool cTribeTool::Serialize_Read(void* pStream)
     bool ok = ((cGameDataBase*)this)->Read(pStream)
            && ((cSpatialObjectBase*)mSpatial)->Read(pStream)
            && ((cCombatantBase*)mCombatant)->Read(pStream);
-    cVarListSerializer vs(this, &gSerializableKey, 0x1a80d26);
-    ok = ok && vs.Read(pStream);
+    SP::cVarListSerializer vs(this, gSerializableKey, 0x1a80d26);
+    ok = ok && vs.Serialize(*pStream);
     {
         void* pm = PlanetModel_s00c9_c1b0();
         if (*(void**)((uint8_t*)pm + 0x24) != 0) {

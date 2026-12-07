@@ -12,15 +12,17 @@ extern "C" char g_1473758[];
 #include "SP/cISerializableObject.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cDataSerializerGeneric.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern void*       kSpatialObjectSerializerList;  // 0x0157a1f8
+extern SP::cDataSerializerGeneric kSpatialObjectSerializerList[];  // 0x0157a1f8
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+using SP::cVarListSerializer;
 
 // ---- items of slice s00c87be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void*       kSpatialObjectSerializerList;  // 0x0157a1f8
+extern SP::cDataSerializerGeneric kSpatialObjectSerializerList[];  // 0x0157a1f8
 struct VObj174 {
 virtual void     v000();
 virtual void v004();
@@ -79,14 +81,8 @@ namespace IO {
 bool WriteUint32(void* pStream, const uint32_t* pData, uint32_t nCount, int endian);  // 0x0093aa70
 }
 }
-struct cVarListSerializer {
-    uint32_t mData[0xa14 / 4];
-    cVarListSerializer(void* pObject, void** pList, uint32_t version);  // 0x00692f90
-    bool Serialize(void* pStream);                                      // 0x00692900
-    bool Read(void* pStream);                                           // 0x00693e10
-};
 struct cSpatialObject {
-    void Write(void* pStream);
+    void Write(SP::cIObjectDatabaseOStream* pStream);
 };
 // ---- items of slice s00c87be0 end
 
@@ -416,14 +412,14 @@ Attribute gSpatialObjectAttributes[25];
 // ---- items of slice s01353d90 end
 
 // @ 0x00c88a90
-void cSpatialObject::Write(void* pStream)
+void cSpatialObject::Write(SP::cIObjectDatabaseOStream* pStream)
 {
     VObj174* __restrict writer = ((VObj174*)pStream)->v020();
     uint32_t type = 0x1186577;
     VObj174* pIo = writer->v018();
     EA::IO::WriteUint32(pIo, &type, 1, 0);
-    cVarListSerializer serializer(this, &kSpatialObjectSerializerList, 0x1a80d26);
-    serializer.Serialize(pStream);
+    SP::cVarListSerializer serializer(this, kSpatialObjectSerializerList, 0x1a80d26);
+    serializer.Serialize(*pStream);
 }
 
 // @ 0x00c88e30
