@@ -15,6 +15,7 @@ extern wchar_t gEmptyWString[];     // 0x013ec468
 #include "SP/cSPAssetData.h"
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
+using SP::cString;
 using SP::cSPUIAssetView;
 
 // ---- items of slice s00e1fb20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -462,13 +463,6 @@ struct PanelBase {
     bool BaseOnMessage(uint32 msg, void* p);            // 0x00e18600
 };
 struct TestWin;
-struct cString {
-    char pad[0x10];
-    cString();                                                        // 0x006b5060
-    ~cString();                                                       // 0x006b5240
-    void Load(uint32 fmt, uint32 a, const wchar_t* s);                // 0x006b54b0
-    const wchar_t* GetText();                                         // 0x006b55c0
-};
 struct TestWinEx : TestWin {
     void SetVisibleSlot(uint32 v);            // 0x00e18860
     void SetSlotText(const wchar_t* t);       // 0x00e18890
@@ -1077,7 +1071,7 @@ void TestWinEx::UpdateSlot(uint32 v)
         else
             str.Load(0x8b96f855, 0x625b1b0, L"*Accessories unlocked*");
     }
-    SetSlotText(str.GetText());
+    SetSlotText(str.c_str());
     if (checks != 0) {
         uint32 nNodes = 0;
         for (LNode* n = headNext; (LNode*)&headNext != n; n = n->next) ++nNodes;

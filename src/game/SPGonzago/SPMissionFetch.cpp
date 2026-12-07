@@ -14,6 +14,7 @@
 #include "SP/cVarListSerializer.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGameNounManager.h"
+using SP::cString;
 using SP::cDataSerializationInfo;
 
 struct cKeyVector {                    // eastl::vector<EA::ResourceMan::Key>-like, 0x14 bytes
@@ -201,15 +202,6 @@ public:
     ~WString();                                        // 0x00933960
     WString& operator=(const WString& rhs);            // 0x0057cb60
     void assign(const wchar_t* first, const wchar_t* last); // 0x00423650
-};
-class cString {
-public:
-    uint32_t mnTableId;    // +0x00
-    uint32_t mnKey;        // +0x04
-    const wchar_t* mpText; // +0x08
-    cString();                                  // 0x006b5060
-    ~cString();                                 // 0x006b5240
-    const wchar_t* GetText();                   // 0x006b55c0
 };
 class cFetchSampleVector {
 public:
@@ -1213,7 +1205,7 @@ void cSPMissionFetch_s00c5_3180::GetFetchItemName(WString* pOut)
         cPropertyValue* pValue = 0;
         PropertyManager()->GetProperty(mFetchCommodityKey.mInstance, 0x34d97fa, &pValue);
         GetPropertyAsText(pValue, 0x3068d95d, &text);
-        WString temp(text.GetText());
+        WString temp(text.c_str());
         *pOut = temp;
         temp.~WString();
         text.~cString();
@@ -1224,7 +1216,7 @@ void cSPMissionFetch_s00c5_3180::GetFetchItemName(WString* pOut)
         cPropertyValue* pValue = 0;
         PropertyManager()->GetProperty(mFetchArtifactCargoItemID.mInstance, 0x37d494e, &pValue);
         GetPropertyAsText(pValue, 0x3068d95d, &text);
-        WString temp(text.GetText());
+        WString temp(text.c_str());
         if (pOut != &temp)
             pOut->assign(temp.mpBegin, temp.mpEnd);
         temp.~WString();

@@ -24,6 +24,7 @@ using rw::math::vpu::Vector4;
 using EA::LimitStopwatch;
 using SP::cCameraManager;
 #include "EA/UTFWin/IWinProc.h"
+using SP::cString;
 using EA::UTFWin::IWinProc;
 
 // unnamed retail callees and globals (address in the comment)
@@ -589,7 +590,7 @@ struct CString {
     void  ctor();                                        // 0x6b5060
     void  dtor();                                        // 0x6b5240
     int   Load(u32 a, u32 b, int c);                     // 0x6b54b0
-    u16*  GetText();                                     // 0x6b55c0
+    u16*  c_str();                                     // 0x6b55c0
 };
 struct WString {
     void Assign(const u16* begin, const u16* end);       // 0x423650
@@ -771,12 +772,6 @@ struct WString_s00e4_7520 {                             // eastl::basic_string<w
     const wchar_t* mEnd;                     // +0x04
     const wchar_t* mCapacity;                // +0x08
     void RangeInitialize(const wchar_t* s);  // 0x579a90
-};
-struct cString {                             // SP::cString
-    void* mData[9];                          // 0x24 bytes
-    cString();                               // 0x6b5060
-    ~cString();                              // 0x6b5240
-    const wchar_t* GetText();                // 0x6b55c0
 };
 struct Variant {                             // EA::Variant
     char          mPad[0x10];                // +0x00..+0x0f
@@ -1150,7 +1145,7 @@ struct cString_s00e4_7930 {
     uint32_t b[4];
     cString_s00e4_7930();                 // 0x006b5060
     ~cString_s00e4_7930();                // 0x006b5240
-    const wchar_t* GetText();  // 0x006b55c0
+    const wchar_t* c_str();  // 0x006b55c0
 };
 template <class T> struct RefVec {
     T** begin; T** end; T** cap;
@@ -1319,7 +1314,7 @@ struct CString_s00e4_8bb0 {
     u32_s00e4_8bb0 d[5];
     void ctor();                                                 // 0x6b5060
     void dtor();                                                 // 0x6b5240
-    const wchar_t* GetText();                                    // 0x6b55c0
+    const wchar_t* c_str();                                    // 0x6b55c0
 };
 struct Timeline_s00e4_8bb0 {
     void FUN_00e46600(void* key, int a, int b, int c);           // 0xe46600
@@ -3123,7 +3118,7 @@ void Timeline::FUN_00e47460()
         break;
     }
     {
-        u16* t = cs.GetText();
+        u16* t = cs.c_str();
         u16* e = t;
         while (*e)
             e++;
@@ -3159,7 +3154,7 @@ void PL::FUN_00e47520(int flag, PL* t)
         FUN_00b3d410()->Fn3cf60(t);
 
         WString_s00e4_7520 vec = { 0, 0, 0 };
-        vec.RangeInitialize(s.GetText());
+        vec.RangeInitialize(s.c_str());
 
         Variant var(vec);
         Fn828c30((void*)0x60c6eb8, &var, 1, 0);
@@ -3379,7 +3374,7 @@ void cEditorVerbIconPanel::RefreshUI()
             if (mWinText.p) {
                 cString_s00e4_7930 s;
                 if (GetPropertyAsText(mProps.p, 0x60b3e8e, &s))
-                    mWinText.p->SetCaption(s.GetText());
+                    mWinText.p->SetCaption(s.c_str());
             }
             IWindow_s00e4_7930* w = mLayout.p->FindWindowByID(0x34f77eef, 1);
             if (w) {
@@ -3999,7 +3994,7 @@ void C::RefreshBig(int p2, int p3, int p4)
             s.ctor();
             GetPropertyAsText(props, 0x8f6fc401, &s);
             void* w = *(void**)((char*)this + 0x24);
-            CALL1(w, 0x20, s.GetText());
+            CALL1(w, 0x20, s.c_str());
             s.dtor();
         }
         if (*(void**)((char*)this + 0x28)) {

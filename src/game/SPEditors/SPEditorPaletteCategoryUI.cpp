@@ -35,6 +35,8 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "SP/cSPEditorPaintLikeThis.h"
 #include "SP/cGonzagoSimulator.h"
 #include "EA/UTFWin/Message.h"
+#include "SP/cString.h"
+using SP::cString;
 
 // ---- items of slice s005c1d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
@@ -144,7 +146,7 @@ class cString_s005c_1d70 {
  public:
   cString_s005c_1d70();
   ~cString_s005c_1d70();
-  const wchar_t* GetText();  // 0x006b55c0
+  const wchar_t* c_str();  // 0x006b55c0
   char pad[0x14];
 };
 }
@@ -411,7 +413,7 @@ class cString_s005c_2d30 {
  public:
   cString_s005c_2d30();
   ~cString_s005c_2d30();
-  const wchar_t* GetText();  // 0x006b55c0
+  const wchar_t* c_str();  // 0x006b55c0
   char pad[0x14];
 };
 }
@@ -861,9 +863,6 @@ struct cSPUILayout_s005c_4500 {
   void* FindWindowByID(uint32_t id, int recursive);  // 0x8105b0
   void Shutdown(int a);  // 0x811ad0
 };
-struct cString {
-  const wchar_t* GetText();  // 0x6b55c0
-};
 struct PackInfo_s005c_4500 {
   int id;  // +0
   int pad4;
@@ -1089,7 +1088,7 @@ static void AddPackButton(cSPPaletteCategoryUI_s005c_4500* ui, void* container, 
     vc1(btn, 0x54, p->id);
     vc1((void*)vc0(a, 0x10), 0x104, (int)ui + 4);
     TipString str;
-    str.append(p->name.GetText());
+    str.append(p->name.c_str());
     cSPUITooltipWinProc_s005c_4500* tip = 0;
     void* mem = TooltipAlloc(0x68, 4, "UI/Tooltip", TooltipHeap());
     if (mem) {
@@ -1990,7 +1989,7 @@ int SP::cSPPaletteCategoryUI::GetNumPages()
     for (int j = i + 1; j < numPacks; j++) {
       PackDescription* b = PackageManager()->GetPackDescription(j);
       if (SameDescription(a, b) && a->mKey.mInstance == b->mKey.mInstance && a->mKey.mType == b->mKey.mType &&
-          a->mKey.mGroup == b->mKey.mGroup && wcscmp(a->mName.GetText(), b->mName.GetText()) == 0)
+          a->mKey.mGroup == b->mKey.mGroup && wcscmp(a->mName.c_str(), b->mName.c_str()) == 0)
         numUnique--;
     }
   }
@@ -2009,7 +2008,7 @@ bool cSPPaletteCategoryUI_s005c_1d70::IsPackUnique(int index)
   for (int i = 0; i < index; i++) {
     PackDescription* p = PackageManager()->GetPackDescription(i);
     if (SameDescription(p, target) && KeysEqual(&p->mKey, &target->mKey) &&
-        wcscmp(p->mName.GetText(), target->mName.GetText()) == 0)
+        wcscmp(p->mName.c_str(), target->mName.c_str()) == 0)
       return false;
   }
   return true;
