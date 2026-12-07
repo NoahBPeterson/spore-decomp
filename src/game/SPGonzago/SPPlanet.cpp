@@ -1156,7 +1156,7 @@ static uint popcount32(uint v)
 // ---- items of slice s00b047b0 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-void* FUN_00b047b0(void** param_1, void** param_2, void** param_3, float px, float py, float pz);  // 0x00b047b0 (stays in the slice: not this object's)
+void* FUN_00b047b0(void** first, void** middle, void** last, float px, float py, float pz);  // 0x00b047b0 (stays in the slice: not this object's)
 
 // ---- items of slice s00b09570 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  FUN_00b07140(void *pVec, void *pBegin, void *pEnd);
@@ -1230,7 +1230,7 @@ struct Scatter {
     Fv512 mBig2;      // +0x1188
     Scatter(const Scatter &src);            // ctor
     Scatter &AssignFrom(const Scatter &src); // assign
-    char F09740(u32 param_2);               // 0x00b09740
+    char F09740(u32 pStream);               // 0x00b09740
 };
 struct ScatterE {
     u32     mKey;    // +0x0000
@@ -1296,9 +1296,9 @@ struct Mgr {
     u32   mFlagsB;        // +0x1ba18c
     Scatter *Place(u32 index, int *pOut);                          // 0x00b09830
     void  RemoveAllNouns();                                        // 0x00b09b00
-    Scatter *PlaceIndexed(Scatter *pTree, u32 index, u32 param_3);  // 0x00b09b80
+    Scatter *PlaceIndexed(Scatter *pTree, u32 index, u32 pExtra);  // 0x00b09b80
     void  UpdateFruit(int period);                                 // 0x00b09bf0
-    char  SerializeMgr(u32 param_2);                               // 0x00b0a040
+    char  SerializeMgr(u32 pStream);                               // 0x00b0a040
     void  QueryTrees(float *pPos, void **ppVec, u32 mask, float radius,
                      int sort, float *pSortPos, int needFruit);    // 0x00b0a0c0
 };
@@ -6391,13 +6391,13 @@ void __cdecl sort_and_visit(void** first, void** last, const float* pos)
 }
 
 // @ 0x00b047b0
-void* FUN_00b047b0(void** param_1, void** param_2, void** param_3, float px, float py, float pz)
+void* FUN_00b047b0(void** first, void** middle, void** last, float px, float py, float pz)
 {
-    make_heap_range2(param_1, param_2, HeapPos(px, py, pz));
-    void** it = param_2;
-    while (it < param_3) {
+    make_heap_range2(first, middle, HeapPos(px, py, pz));
+    void** it = middle;
+    while (it < last) {
         float* cur = (float*)*it;
-        float* top = (float*)*param_1;
+        float* top = (float*)*first;
         float dcur = (pz - cur[2]) * (pz - cur[2])
                    + (px - cur[0]) * (px - cur[0])
                    + (py - cur[1]) * (py - cur[1]);
@@ -6406,20 +6406,20 @@ void* FUN_00b047b0(void** param_1, void** param_2, void** param_3, float px, flo
                    + (px - top[0]) * (px - top[0]);
         if (dtop < dcur) {
             *it = top;
-            heap_adjust(param_1, 0, (int)((char*)param_2 - (char*)param_1) >> 2,
+            heap_adjust(first, 0, (int)((char*)middle - (char*)first) >> 2,
                         0, cur, px, py, pz);
         }
         ++it;
     }
-    sort_heap_range2(param_1, param_2, px, py, pz);
-    return param_1;
+    sort_heap_range2(first, middle, px, py, pz);
+    return first;
 }
 
 // @ 0x00b048f0
-int FUN_00b048f0(int param_1, int param_2, int param_3)
+int FUN_00b048f0(int cur, int end, int out)
 {
-    if (param_1 != param_2) {
-        Leaf* leaf = (Leaf*)param_1;
+    if (cur != end) {
+        Leaf* leaf = (Leaf*)cur;
         do {
             void** end;
             void** it;
@@ -6487,12 +6487,12 @@ int FUN_00b048f0(int param_1, int param_2, int param_3)
                     operator_delete(a);
             }
 
-            param_3 += 0x19a8;
-            param_1 += 0x19a8;
+            out += 0x19a8;
+            cur += 0x19a8;
             ++leaf;
-        } while (param_1 != param_2);
+        } while (cur != end);
     }
-    return param_3;
+    return out;
 }
 
 // @ 0x00b04aa0
@@ -6598,7 +6598,7 @@ void VVec::reserve(uint n)
 }
 
 // @ 0x00b04e00
-void __stdcall FUN_00b04e00(void* unused, int* vec, void* param_2)
+void __stdcall FUN_00b04e00(void* unused, int* vec, void* pObj)
 {
     void* first = (void*)vec[0];
     void* last  = (void*)vec[1];
@@ -6606,14 +6606,14 @@ void __stdcall FUN_00b04e00(void* unused, int* vec, void* param_2)
     vec[1] += -((int)((char*)last - (char*)first) >> 2) * 4;
 
     uint count = 0;
-    void* s = (*(void*(**)(void*))(*(int*)param_2 + 0x20))(param_2);
+    void* s = (*(void*(**)(void*))(*(int*)pObj + 0x20))(pObj);
     void* s2 = (*(void*(**)(void*))(*(int*)s + 0x18))(s);
     ReadInt32(s2, &count, 1, 0);
     reserve_tex(vec, count);
 
     uint i = 0;
     while (i < count) {
-        void* t = (*(void*(**)(void*))(*(int*)param_2 + 0x20))(param_2);
+        void* t = (*(void*(**)(void*))(*(int*)pObj + 0x20))(pObj);
         void* t2 = (*(void*(**)(void*))(*(int*)t + 0x18))(t);
         uint v;
         ReadInt32(t2, &v, 1, 0);
@@ -6627,25 +6627,25 @@ void __stdcall FUN_00b04e00(void* unused, int* vec, void* param_2)
         }
         ++i;
     }
-    (*(void(__thiscall**)(void*))(*(int*)param_2 + 0x1c))(param_2);
+    (*(void(__thiscall**)(void*))(*(int*)pObj + 0x1c))(pObj);
 }
 
 // @ 0x00b04ed0
-void RBTree::eraseRange(int* param_2, void* param_3, void* param_4)
+void RBTree::eraseRange(int* pOut, void* pFirst, void* pLast)
 {
     PoolElem* head = (PoolElem*)&this->mAnchor_04;
-    if ((void*)param_3 == *(void**)&this->mAnchor_04.mpRight_04 && param_4 == head) {
+    if ((void*)pFirst == *(void**)&this->mAnchor_04.mpRight_04 && pLast == head) {
         release_node_chain(this->mAnchor_04.mpParent_08);
         this->mAnchor_04.mpParent_08 = 0;
         this->mAnchor_04.mColor_0c = 0;
         this->mnSize_14 = 0;
         this->mAnchor_04.mpRight_04 = (NodeBase*)head;
         this->mAnchor_04.mpLeft_00 = (NodeBase*)head;
-        *param_2 = (int)head;
+        *pOut = (int)head;
         return;
     }
-    PoolElem* cur = (PoolElem*)param_3;
-    if (cur != (PoolElem*)param_4) {
+    PoolElem* cur = (PoolElem*)pFirst;
+    if (cur != (PoolElem*)pLast) {
         do {
             --this->mnSize_14;
             PoolElem* next = (PoolElem*)RBTreeIncrement(cur);
@@ -6661,13 +6661,13 @@ void RBTree::eraseRange(int* param_2, void* param_3, void* param_4)
                 this->mpFree_18 = (int*)cur;
             }
             cur = next;
-        } while (cur != (PoolElem*)param_4);
+        } while (cur != (PoolElem*)pLast);
     }
-    *param_2 = (int)cur;
+    *pOut = (int)cur;
 }
 
 // @ 0x00b04f70
-void RBTree::insert(int* param_2, uint* param_3, uint)
+void RBTree::insert(int* pOut, uint* pKey, uint)
 {
     PoolElem* head = (PoolElem*)&this->mAnchor_04;
     PoolElem* pos  = head;
@@ -6675,8 +6675,8 @@ void RBTree::insert(int* param_2, uint* param_3, uint)
     PoolElem* root = (PoolElem*)this->mAnchor_04.mpParent_08;
     if (root) {
         PoolElem* n = root;
-        uint k1 = param_3[1];
-        uint k0 = param_3[0];
+        uint k1 = pKey[1];
+        uint k0 = pKey[0];
         do {
             pos = n;
             if (n->mKeyB_14 < k1 || (n->mKeyB_14 <= k1 && n->mKeyA_10 <= k0))
@@ -6686,8 +6686,8 @@ void RBTree::insert(int* param_2, uint* param_3, uint)
         } while (n);
     }
     if (pos != head) {
-        if (pos->mKeyB_14 <= param_3[1] &&
-            (param_3[1] != pos->mKeyB_14 || pos->mKeyA_10 <= param_3[0])) {
+        if (pos->mKeyB_14 <= pKey[1] &&
+            (pKey[1] != pos->mKeyB_14 || pos->mKeyA_10 <= pKey[0])) {
             side = 1;
             goto insert;
         }
@@ -6695,10 +6695,10 @@ void RBTree::insert(int* param_2, uint* param_3, uint)
     side = 0;
 insert:
     {
-        PoolElem* nd = (PoolElem*)AllocNode(param_3);
+        PoolElem* nd = (PoolElem*)AllocNode(pKey);
         RBTreeInsert(nd, pos, head, side);
         ++this->mnSize_14;
-        *param_2 = (int)nd;
+        *pOut = (int)nd;
     }
 }
 
@@ -6748,12 +6748,12 @@ void* RBTree::copyNode(PoolElem* src, PoolElem* parent)
 }
 
 // 0x00b051f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b051f0/s00b051f0.cpp
-void FUN_00b051f0(uint param_1, uint param_2)
+void FUN_00b051f0(uint first, uint last)
 {
-    if (param_1 >= param_2)
+    if (first >= last)
         return;
-    uint n = ((param_2 - param_1) - 1) / 0x19a8 + 1;
-    Leaf* leaf = (Leaf*)param_1;
+    uint n = ((last - first) - 1) / 0x19a8 + 1;
+    Leaf* leaf = (Leaf*)first;
     do {
         void** end;
         void** it;
@@ -6827,62 +6827,62 @@ void FUN_00b051f0(uint param_1, uint param_2)
 }
 
 // @ 0x00b05410
-void FUN_00b05410(int param_1, int param_2, int param_3, int param_4)
+void FUN_00b05410(int first, int last, int depthLimit, int compareArg)
 {
-    uint span = (uint)(param_2 - param_1);
-    while ((int)(span & 0xfffffffc) > 0x70 && param_3 > 0) {
-        int* mid = (int*)make_heap_a((void*)param_1,
-                                     (void*)(param_1 + (((param_2 - param_1) >> 2)
-                                                        - ((param_2 - param_1) >> 31) >> 1) * 4),
-                                     (void*)(param_2 - 4), (void*)param_4);
-        int i = (int)sort_partition_a((void*)param_1, (void*)param_2, (void*)*mid, param_4);
-        --param_3;
-        FUN_00b05410(i, param_2, param_3, param_4);
-        span = (uint)(i - param_1);
-        param_2 = i;
+    uint span = (uint)(last - first);
+    while ((int)(span & 0xfffffffc) > 0x70 && depthLimit > 0) {
+        int* mid = (int*)make_heap_a((void*)first,
+                                     (void*)(first + (((last - first) >> 2)
+                                                        - ((last - first) >> 31) >> 1) * 4),
+                                     (void*)(last - 4), (void*)compareArg);
+        int i = (int)sort_partition_a((void*)first, (void*)last, (void*)*mid, compareArg);
+        --depthLimit;
+        FUN_00b05410(i, last, depthLimit, compareArg);
+        span = (uint)(i - first);
+        last = i;
     }
-    if (param_3 == 0)
-        sort_by_distance((void*)param_1, (void*)param_2, (void*)param_2, param_4);
+    if (depthLimit == 0)
+        sort_by_distance((void*)first, (void*)last, (void*)last, compareArg);
 }
 
 // @ 0x00b054a0
-void FUN_00b054a0(int param_1, int param_2, int param_3, int param_4, float px, float py, float pz)
+void FUN_00b054a0(int first, int last, int depthLimit, int compareArg, float px, float py, float pz)
 {
-    int pa = param_4;
-    uint span = (uint)(param_2 - param_1);
-    while ((int)(span & 0xfffffffc) > 0x70 && param_3 > 0) {
-        int* mid = (int*)make_heap_b((void*)param_1,
-                                     (void*)(param_1 + (((param_2 - param_1) >> 2)
-                                                        - ((param_2 - param_1) >> 31) >> 1) * 4),
-                                     (void*)(param_2 - 4), px, py, pz, px, py, pz);
-        int i = (int)sort_partition_b((void*)param_1, (void*)param_2, (void*)*mid);
-        --param_3;
-        FUN_00b054a0(i, param_2, param_3, pa, px, py, pz);
-        span = (uint)(i - param_1);
-        param_2 = i;
+    int pa = compareArg;
+    uint span = (uint)(last - first);
+    while ((int)(span & 0xfffffffc) > 0x70 && depthLimit > 0) {
+        int* mid = (int*)make_heap_b((void*)first,
+                                     (void*)(first + (((last - first) >> 2)
+                                                        - ((last - first) >> 31) >> 1) * 4),
+                                     (void*)(last - 4), px, py, pz, px, py, pz);
+        int i = (int)sort_partition_b((void*)first, (void*)last, (void*)*mid);
+        --depthLimit;
+        FUN_00b054a0(i, last, depthLimit, pa, px, py, pz);
+        span = (uint)(i - first);
+        last = i;
     }
-    if (param_3 == 0)
-        sort_and_visit((void*)param_1, (void*)param_2, (void*)param_2, px, py, pz);
+    if (depthLimit == 0)
+        sort_and_visit((void*)first, (void*)last, (void*)last, px, py, pz);
 }
 
 // @ 0x00b055c0
-void FUN_00b055c0(int param_1, int param_2, int param_3, int param_4, float px, float py, float pz)
+void FUN_00b055c0(int first, int last, int depthLimit, int compareArg, float px, float py, float pz)
 {
-    int pa = param_4;
-    uint span = (uint)(param_2 - param_1);
-    while ((int)(span & 0xfffffffc) > 0x70 && param_3 > 0) {
-        int* mid = (int*)make_heap_c((void*)param_1,
-                                     (void*)(param_1 + (((param_2 - param_1) >> 2)
-                                                        - ((param_2 - param_1) >> 31) >> 1) * 4),
-                                     (void*)(param_2 - 4), px, py, pz, px, py, pz);
-        int i = (int)sort_partition_c((void*)param_1, (void*)param_2, (void*)*mid);
-        --param_3;
-        FUN_00b055c0(i, param_2, param_3, pa, px, py, pz);
-        span = (uint)(i - param_1);
-        param_2 = i;
+    int pa = compareArg;
+    uint span = (uint)(last - first);
+    while ((int)(span & 0xfffffffc) > 0x70 && depthLimit > 0) {
+        int* mid = (int*)make_heap_c((void*)first,
+                                     (void*)(first + (((last - first) >> 2)
+                                                        - ((last - first) >> 31) >> 1) * 4),
+                                     (void*)(last - 4), px, py, pz, px, py, pz);
+        int i = (int)sort_partition_c((void*)first, (void*)last, (void*)*mid);
+        --depthLimit;
+        FUN_00b055c0(i, last, depthLimit, pa, px, py, pz);
+        span = (uint)(i - first);
+        last = i;
     }
-    if (param_3 == 0)
-        FUN_00b047b0((void**)param_1, (void**)param_2, (void**)param_2, px, py, pz);
+    if (depthLimit == 0)
+        FUN_00b047b0((void**)first, (void**)last, (void**)last, px, py, pz);
 }
 
 struct S_00b056e0 { char d[0x24]; };
@@ -6936,15 +6936,15 @@ int* FUN_00b05770(int* srcBegin, int* srcEnd, int* dest, int)
 }
 
 // @ 0x00b057b0
-void FUN_00b057b0(int* param_1)
+void FUN_00b057b0(int* pVec)
 {
-    unsigned int sn = (unsigned int)((param_1[1] - param_1[0]) >> 2);
+    unsigned int sn = (unsigned int)((pVec[1] - pVec[0]) >> 2);
     unsigned int i = 0;
     if (sn <= 0) {
         ;
     } else {
         do {
-            SlottedObj* obj = ((SlottedObj**)param_1[0])[i];
+            SlottedObj* obj = ((SlottedObj**)pVec[0])[i];
             void* sub = obj->mpSub_68;
             if (sub) {
                 obj->mpSub_68 = 0;
@@ -6954,7 +6954,7 @@ void FUN_00b057b0(int* param_1)
             obj->mFlag_7c = 1;
         } while (i < sn);
     }
-    ((VVec*)param_1)->erase((void*)param_1[0], (void*)param_1[1]);
+    ((VVec*)pVec)->erase((void*)pVec[0], (void*)pVec[1]);
 }
 
 // @ 0x00b05800
@@ -8174,11 +8174,11 @@ static inline void  vc_v_p9(void *o, int off) { ((F0v_s00b0_9570)VS_s00b0_9570(o
 static inline void  vc_vu_p9(void *o, int off, u32 a) { ((F1u_p9)VS_s00b0_9570(o, off))(o, a); }
 
 // @ 0x00b09740
-char Scatter::F09740(u32 param_2)
+char Scatter::F09740(u32 pStream)
 {
     char buf[0xa14];
     SP__cVarListSerializer__ctor_p9(buf, this, (const char *)0x01567428, 0x1a80d26);
-    char ok = SP__cVarListSerializer__Serialize_p9(buf, param_2);
+    char ok = SP__cVarListSerializer__Serialize_p9(buf, pStream);
     if (ok != 0) {
         if (mBig0.mpBegin != mBig0.mpEnd) {
             FUN_00b065c0_p9(&mBig0, &mSmall0);
@@ -8318,7 +8318,7 @@ void Mgr::RemoveAllNouns()
 }
 
 // @ 0x00b09b80
-Scatter *Mgr::PlaceIndexed(Scatter *pTreeRaw, u32 index, u32 param_3)
+Scatter *Mgr::PlaceIndexed(Scatter *pTreeRaw, u32 index, u32 pExtra)
 {
     u64 mask = 1ULL << index;
     const TreeBits *pBits = (const TreeBits *)pTreeRaw;
@@ -8331,7 +8331,7 @@ Scatter *Mgr::PlaceIndexed(Scatter *pTreeRaw, u32 index, u32 param_3)
     if (pSub != 0) {
         u32 cnt = FUN_00b058f0_tc(pSub);
         if (index < cnt)
-            pFound = pSub->Place(index, (int *)param_3);
+            pFound = pSub->Place(index, (int *)pExtra);
     }
     return pFound;
 }
@@ -8474,12 +8474,12 @@ void Mgr::UpdateFruit(int period)
 }
 
 // @ 0x00b0a040
-char Mgr::SerializeMgr(u32 param_2)
+char Mgr::SerializeMgr(u32 pStream)
 {
     char buf[0xa14];
     void *pOuter = (char *)this - 4;
     SP__cVarListSerializer__ctor(buf, pOuter, (const char *)0x01567a80, 0x1a80d26);
-    char ok = SP__cVarListSerializer__Serialize(buf, param_2);
+    char ok = SP__cVarListSerializer__Serialize(buf, pStream);
     mFlagsA &= 0xfffffffd;
     mFlagsB = 0x1388;
     if ((mFlagsA & 0x10) != 0) {
