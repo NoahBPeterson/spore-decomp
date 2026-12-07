@@ -549,7 +549,7 @@ virtual void d4();
 virtual void d5();
 virtual void d6();
 virtual void d7();
-                virtual void d8(); virtual void v9(void*, void*); };   // slot 9 (+0x24)
+                virtual void d8(); virtual void v9(void*, void*); virtual void d10(); virtual void v11(void*, void*, void*); };   // slot 9 (+0x24), slot 11 (+0x2c)
 // ---- items of slice s00ad20e0 end
 
 // ---- items of slice s00d57b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1902,6 +1902,12 @@ struct VignetteObj {          // object reached from tag 0x116dd1b
     char pad72[3];
     u8   f75;                 // +0x75
 };
+struct CityObj {
+    void FUN_00d60f00_s00ad_0510(void* city);             // 0x00d60f00
+};
+struct BuildingObj {
+    void FUN_00d5bb30();                       // 0x00d5bb30
+};
 struct cCityVisualizer_s00ad_0510 {
     char        pad00[0x1c];
     void*       msg1c;        // +0x1c
@@ -1909,26 +1915,22 @@ struct cCityVisualizer_s00ad_0510 {
     char        pad2c[0x88 - 0x2c];
     ElemVec     registry;     // +0x88
     int         f_a0;         // +0xa0
-    void*       mp_city;      // +0xa4
+    CityObj*    mp_city;      // +0xa4
     TribeVec    tribes;       // +0xa8
     char        pad_b4[8];
-    void*       p_bc;         // +0xbc
+    BuildingObj* p_bc;        // +0xbc
     FieldC0     field_c0;     // +0xc0
     char        pad_d0[0xe0 - 0xd0];
     FieldE0     hash_e0;      // +0xe0
     u8          f_100;        // +0x100
 
     void* UpdateVignettes(void* tag);   // 0x00ad11f0
+    void FUN_00ad1000(void* tag, int count);   // 0x00ad1000
+    void FUN_00ac8a80(RegList_s00ad_0510* list, int i);   // 0x00ac8a80
+    void FUN_00ad08f0();                       // 0x00ad08f0
 };
 void __fastcall FUN_00ad08f0(cCityVisualizer_s00ad_0510* self, int);  // 0x00ad08f0 (defined below; used by a stub's inline body)
 void __fastcall FUN_00ad1000(cCityVisualizer_s00ad_0510* self, int, void* tag, int count);  // 0x00ad1000 (defined below; used by a stub's inline body)
-struct CityOps {
-    void FUN_00ad1000(void* tag, int count);   // 0x00ad1000
-    void FUN_00ac8a80(RegList_s00ad_0510* list, int i);   // 0x00ac8a80
-    void FUN_00d60f00_s00ad_0510(void* city);             // 0x00d60f00
-    void FUN_00d5bb30();                       // 0x00d5bb30
-    void FUN_00ad08f0();                       // 0x00ad08f0
-};
 extern "C" void*  __cdecl NounManager_s00ad_0510();                                    // 0x00b3d300
 extern "C" void   __fastcall FUN_00d60f00_s00ad_0510(void*, int, void*);               // 0x00d60f00 (SetCity)
 extern "C" int    __cdecl ReadInt32_s00ad_0510(void*, int*, int, int);                 // 0x0093a780
@@ -3688,14 +3690,14 @@ void __fastcall FUN_00ad0bd0(cCityVisualizer_s00ad_0510* self, int)
 {
     void* ms = MessageServer();
     if (ms) {
-        VTC(ms, 0x2c, TC_v3)(ms, self ? &self->msg1c : 0, (void*)0x1a0219e, (void*)-0x270f);
-        VTC(ms, 0x2c, TC_v3)(ms, self ? &self->msg1c : 0, (void*)0x6130eb9, (void*)-0x270f);
+        ((VMsg*)ms)->v11(self ? &self->msg1c : 0, (void*)0x1a0219e, (void*)-0x270f);
+        ((VMsg*)ms)->v11(self ? &self->msg1c : 0, (void*)0x6130eb9, (void*)-0x270f);
     }
     if (self->mp_city)
-        ((CityOps*)self->mp_city)->FUN_00d60f00_s00ad_0510(0);
+        self->mp_city->FUN_00d60f00_s00ad_0510(0);
     if (self->p_bc)
-        ((CityOps*)self->p_bc)->FUN_00d5bb30();
-    ((CityOps*)self)->FUN_00ad08f0();
+        self->p_bc->FUN_00d5bb30();
+    self->FUN_00ad08f0();
 
     Rec20_s00ad_0510* rb = self->rec.begin;
     Rec20_s00ad_0510* re = self->rec.end;
@@ -5198,13 +5200,13 @@ __declspec(noinline) void* cCityVisualizer_s00ad_0510::UpdateVignettes(void* tag
     int count = (int)(list->vec.end - list->vec.begin);
     for (int i = 0; i < count; ++i) {
         if (list->vec.begin[i].flag4 == 0) {
-            ((CityOps*)this)->FUN_00ac8a80(list, i);
+            this->FUN_00ac8a80(list, i);
             return list->vec.begin[i].ptr8;
         }
     }
     if (tag == (void*)0x18eb45e) {
-        ((CityOps*)this)->FUN_00ad1000((void*)0x18eb45e, count * 2);
-        ((CityOps*)this)->FUN_00ac8a80(list, count);
+        this->FUN_00ad1000((void*)0x18eb45e, count * 2);
+        this->FUN_00ac8a80(list, count);
         return list->vec.begin[count].ptr8;
     }
     return 0;
