@@ -13,7 +13,6 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
-using SP::cPlanetModel;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cTribe;
 
@@ -246,6 +245,11 @@ extern Vector3 g_v0169ee40;          // 0x0169ee40, unit Z
 bool  Vector3Equal(const Vector3* a, const Vector3* b);        // 0x004232c0
 bool  Vector3_NotEqual(const Vector3* a, const Vector3* b);    // 0x0041dd30
 void  normalized_safe(Vector3* out, const Vector3* in);        // 0x00449c20
+class cPlanetModel {
+public:
+    void ToSurface(Vector3* out, const Vector3* in);            // 0x00b81630
+    void DirectionToSurfacePosition(Vector3* out, const Vector3* in);  // 0x00b815a0
+};
 cPlanetModel* PlanetModel();                                   // 0x00b3d350
 class Stimuli {
 public:
@@ -697,12 +701,13 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
         cSPCreatureBase* target = ctx->mTarget.mp;
         if (target->mpFieldB54)
         {
-            cSPVector3 spot;
+            Vector3 spot;
             Vector3* p = (Vector3*)loco->v2c();
             if (!target->CanSee(p, &spot))
                 spot = *(Vector3*)loco->v2c();
 
-            cSPVector3 surface = PlanetModel()->DirectionToSurfaceOrWaterPosition(spot);
+            Vector3 surface;
+            PlanetModel()->ToSurface(&surface, &spot);
 
             Vector3 dir;
             Vector3* here = (Vector3*)loco->v2c();

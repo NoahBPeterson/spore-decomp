@@ -25,7 +25,6 @@ extern "C" wchar_t g_1477e3c[];
 #include "Simulator/cSelectionEffectStreamer.h"
 #include "cSPUIPosse.h"
 #include "rw/math/fpu/VectorTemplates.h"
-using SP::cPlanetModel;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cPlanet;
 using SP::cCivilization;
@@ -405,7 +404,7 @@ virtual void s7();
     virtual uint32_t GetTypeId();                                      // slot 8  (+0x20)
 virtual void s9();
 virtual void s10();
-    virtual const cSPVector3* GetPosition();                              // slot 11 (+0x2c)
+    virtual const Vector3* GetPosition();                              // slot 11 (+0x2c)
 virtual void s12();
 virtual void s13();
 virtual void s14();
@@ -450,6 +449,9 @@ virtual void s44();
 struct cSpatialObjectComponent { uint8_t pad[0xb1c]; int m_state; };   // +0xb1c
 struct cViewer {
     void GetCameraLocationInfo(Vector3* pos, Vector3* dir, int a, int b);   // 0x007c3d30
+};
+struct cPlanetModel {
+    const Vector3* FUN_00b7e3b0(Vector3* out, const Vector3* in);          // 0x00b7e3b0
 };
 struct IAppLayer {
 virtual void a0();
@@ -2788,11 +2790,10 @@ void cBillboardRenderer::Render(IVertexSink* sink)
 
         // General case.
         const Vector3* pp = obj->GetPosition();
-        cSPVector3 dirTmp, up;
+        Vector3 dirTmp, up;
         const Vector3* dp;
         if (terrainMode && obj->m_isPlanetSurface) {
-            dirTmp = planet->GetNormal(*pp);
-            dp = &dirTmp;
+            dp = planet->FUN_00b7e3b0(&dirTmp, pp);
         } else {
             float x = pp->x, y = pp->y, z = pp->z;
             float inv = (float)(1.0 / sqrt((double)(z * z + (y * y + x * x) + 1e-08f)));

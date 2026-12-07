@@ -17,7 +17,6 @@
 using SP::cCombatant;
 #include "SP/cCivilization.h"
 #include "rw/math/fpu/VectorTemplates.h"
-using SP::cPlanetModel;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cCivilization;
 
@@ -410,6 +409,7 @@ struct cGameNounManager {
 };
 cGameNounManager* __cdecl NounManager();                          // 0x00B3D300
 struct cCityInfo { bool IsArrowHidden(int); };                    // 0x00BDC4A0
+struct cPlanetModel { void UpdateTerrainPoint(Vector3* pos); };   // 0x00B88590
 cPlanetModel* __cdecl PlanetModel();                              // 0x00B3D350
 extern Vector3 gInvalidScreenPos;                                 // 0x016AC67C
 extern Vector3 gEffectDirection;                                  // 0x016ACC38
@@ -914,23 +914,23 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
             if (count > 0) {
 
                 if (selectionMode == 1 && (anyColonists || anyMilitary)) {
-                    cGameObject* target = 0;
-                    bool haveTarget = true;
+                    cGameObject* target;
                     if (building && !building->mSpatial.IsPlayerOwned() && building->mCombatant.GetDamageState() != 2)
                         target = building->GetOwner();
                     else if (turret && !turret->mSpatial.IsPlayerOwned() && turret->mCombatant.GetDamageState() != 2)
                         target = turret->GetTarget();
                     else
-                        haveTarget = false;
-                    if (haveTarget && target) {
+                        goto noTarget;
+                    if (target) {
                         bool moved = Vector3NotEqual(((cTarget*)target)->GetPosition(), gInvalidScreenPos);
                         if (anyNotLand || moved)
                             cursorMgr->SetLocalCursor(0x3570021);
                     }
                 }
+        noTarget:
                 CastGameBundle(obj);
                 if (!building || !building->mSpatial.IsPlayerOwned()) {
-                    cSPVector3 pos;
+                    Vector3 pos;
                     if (animal) {
                         if ((anyColonists || anyMilitary) && !animal->mbFlagB5E)
                             cursorMgr->SetLocalCursor(0x3570021);
@@ -944,7 +944,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                     }
                     GameView()->GetTerrainPoint(&pos, 0, gInvalidScreenPos);
                     if (!Vector3Equal(pos, gInvalidScreenPos) && !building && !turret && !commodity) {
-                        PlanetModel()->GetContinent(pos);
+                        PlanetModel()->UpdateTerrainPoint(&pos);
                         bool canReach = false;
                         static eastl::vector_s00e3_5370<ObjectRef> sVehicles;
                         terrainCursor->GetSelectedVehicles(&sVehicles);
