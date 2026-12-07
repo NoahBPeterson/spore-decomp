@@ -7,8 +7,8 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ac8d40@cCastingManager@@QAEXH@Z  00ac8d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ac8d60@cCastingManager@@QAE_NH@Z  00ac8d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?Update@NounVisibility@@QAEXHI@Z  00ace5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ad0bd0@@YIXPAUcCityVisualizer_s00ad_0510@@H@Z  00ad0bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityVisualizer.cpp  ?UpdateVignettes@cCityVisualizer_s00ad_0510@@QAEPAXPAX@Z  00ad11f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ad0bd0@@YIXPAVcCastingManager@@H@Z  00ad0bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?UpdateVignettes@cCastingManager@@QAEPAXPAX@Z  00ad11f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?f_2560@cCastingManager@@QAEXH@Z  00ad2560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?f_25e0@cCastingManager@@QAEXPAX0@Z  00ad25e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?DeactivateCitizen@@YGXPAUCCitizen@@@Z  00d57940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

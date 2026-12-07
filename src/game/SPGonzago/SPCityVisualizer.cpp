@@ -452,17 +452,6 @@ typedef void  (__thiscall *TC_v5)(void*, void*, void*, void*, void*);
 #define VTC(obj, off, type) ((type)(*(void***)(obj))[((off) >> 2)])
 extern void* g_15fd918_s00ad_20e0;   // 0x015fd918  (property-list pointer)
 struct Vec3 { float x, y, z; };
-struct RegElem {              // 0x0c bytes
-    int   pad0;
-    uchar flag4;
-    char  pad5[3];
-    void* p8;
-};
-struct RegList {              // returned by the registry lookup
-    char     pad0[8];
-    RegElem* begin;           // +0x08
-    RegElem* end;             // +0x0c
-};
 struct Element14 {            // 0x14-byte element of the +0x20 vector
     float x, y, z;
     float s1, s2;
@@ -472,9 +461,6 @@ struct Vec14 {                // the +0x20 vector
     Element14* end;
     Element14* cap;
     void insert(Element14*, Element14*);  // 0x00acb680
-};
-struct Sub88 {                // embedded registry accessor at +0x88
-    RegList* get(void* ctx);  // 0x00ad0ca0
 };
 struct B1de80 { void* fn2(); };        // 0x00b1de80
 struct Rel    { void release(void*); }; // 0x00c96e80 (this=arg0, 1 stack arg)
@@ -605,6 +591,7 @@ struct CityVisCity {
 struct CityVis {
     void FUN_00d590b0(int eventKind, Vector3* center, float radius);   // 0x00d590b0
     void FUN_00d5bfa0(int b);                   // 0x00d5bfa0
+    void FUN_00d60f00(void* city);              // 0x00d60f00
     void FUN_00d57a60(void* v);                 // 0x00d57a60
     void FUN_00d61880();                        // 0x00d61880
     uint8_t   pad00[0x10];                      // +0x00
@@ -651,6 +638,7 @@ struct AbandonedVisualizer {
     uint32_t m04;                               // +0x04
     uint32_t m08;                               // +0x08
     uint32_t m0C;                               // +0x0c
+    void FUN_00d5bb30();                        // 0x00d5bb30
 };
 struct CVec {
     void**   mpBegin;                           // +0x00
@@ -1681,7 +1669,91 @@ void __fastcall FUN_00e1c7f0(void* pVector, void* unused, IRefCounted** ppRef); 
 struct RawVec3 { uint32_t x, y, z; };
 extern RawVec3 g_NoPosition;                          // 0x0167a39c
 struct CtorNoArg { void FUN_00b5b960(); void FUN_00b95050(); };             // 0x00b5b960 / 0x00b95050
-struct VisCtor   { CityVis* FUN_00d5e730(); void* FUN_00d59580(); };           // 0x00d5e730 / 0x00d59580
+struct VisCtor   { CityVis* FUN_00d5e730(); AbandonedVisualizer* FUN_00d59580(); };           // 0x00d5e730 / 0x00d59580
+struct NounManagerSpawn {
+    NounObj3* CreateNoun(float* pPos, void* profile, uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // 0x00b23940
+};
+// ---- items of slice s00ace5a0 end
+
+// ---- items of slice s00ad0510 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void*  __fastcall CreateNoun(void*, int, void*);                 // 0x00b20c60
+extern "C" void   __fastcall RemoveNoun(void*, int, void*);                 // 0x00b225d0
+extern "C" void   __fastcall FUN_00c8fc50(void*, int, int);                 // 0x00c8fc50
+extern "C" void   __fastcall FUN_00c0bf00(void*, int, int);                 // 0x00c0bf00
+extern "C" void   __fastcall FUN_00d5bb30(void*, int);                      // 0x00d5bb30
+extern "C" void*  __cdecl FUN_00copy_Rec20(void*, void*, void*);            // 0x00951bf0
+extern "C" bool   __cdecl FUN_00b98c00(void*);                              // 0x00b98c00
+extern "C" void*  __cdecl FUN_00acc2d0(void*, void*, void*);                // clear helper (tribe)
+extern "C" void*  __cdecl FUN_00ac9740(void*, void*, void*);                // destroy range
+extern int  g_167a378;        // 0x0167a378
+extern char g_167a390;        // 0x0167a390
+typedef void  (__thiscall *TC_v0)(void*);
+typedef void  (__thiscall *TC_v3)(void*, void*, void*, void*);
+struct RegElem {              // 0x0c-byte entry of a record's vector
+    void* vt;                 // +0x00
+    u8    flag4;              // +0x04
+    char  pad5[3];            // +0x05
+    void* ptr8;               // +0x08
+};
+struct RegVec {               // eastl vector of RegElem (0x14 bytes)
+    RegElem* begin;           // +0x00
+    RegElem* end;             // +0x04
+    RegElem* cap;             // +0x08
+    int      alloc0;          // +0x0c
+    int      alloc1;          // +0x10
+
+    void FUN_00aca9d0(const RegVec* src);   // 0x00aca9d0 (copy-construct)
+    void FUN_00acbd90(const RegVec* src);   // 0x00acbd90 (copy-assign)
+    void FUN_00ac8ec0();                    // 0x00ac8ec0 (destructor)
+};
+struct RegList {              // record payload, starts at element+4
+    void*   vt;               // +0x04  (0x0145a164)
+    u8      b8;               // +0x08
+    u8      b9;               // +0x09
+    char    pad0a[2];         // +0x0a
+    RegVec  vec;              // +0x0c  (0x14 bytes)
+};
+struct Elem20 {               // 0x20-byte sorted-vector element
+    int     key;              // +0x00
+    RegList list;             // +0x04
+};
+struct ElemVec {              // sorted registry vector header (0x18 bytes)
+    Elem20* begin;            // +0x00
+    Elem20* end;              // +0x04
+    Elem20* cap;              // +0x08
+    char    pad0c[8];         // +0x0c
+    u8      less;             // +0x14
+    char    pad15[3];         // +0x15
+
+    RegList* get(int* key);   // 0x00ad0ca0
+    Elem20* FUN_00ad0890(Elem20* pos, Elem20* val);  // 0x00ad0890 (insert)
+};
+struct AutoRef {              // 0x04-byte intrusive reference
+    void* p;
+};
+struct AutoRefVec {           // eastl vector of AutoRef (0x14 bytes)
+    AutoRef* begin;
+    AutoRef* end;
+    AutoRef* cap;
+    int      alloc0;
+    int      alloc1;
+};
+struct TribeEntry {           // 0x18-byte entry of the +0xa8 vector
+    AutoRef    primary;       // +0x00
+    AutoRefVec refs;          // +0x04
+};
+struct TribeVec {             // eastl vector of TribeEntry
+    TribeEntry* begin;
+    TribeEntry* end;
+    TribeEntry* cap;
+};
+struct cCastingManager;
+struct VignetteObj {          // object reached from tag 0x116dd1b
+    char pad00[0x71];
+    u8   f71;                 // +0x71
+    char pad72[3];
+    u8   f75;                 // +0x75
+};
 struct Sub34 {
     int  mFirst;                   // +0x00
     char mRest[0x30];              // +0x04
@@ -1698,18 +1770,13 @@ public:
     Element14* mpInlineCap;        // +0x028
     char     pad02c[0x08];         // +0x02c
     int      mField34;             // +0x034
-    char     mInlineBuf[0x50];     // +0x038
-    uint32_t mField88;             // +0x088
-    uint32_t mField8c;             // +0x08c
-    uint32_t mField90;             // +0x090
-    char     pad094[0x0c];         // +0x094
+    Element14 mInline[4];          // +0x038
+    ElemVec  mRegistry;            // +0x088
     int      mFieldA0;             // +0x0a0
     CityVis* mpCityVisualizer;     // +0x0a4
-    void*    mpTribesBegin;        // +0x0a8
-    void*    mpTribesEnd;          // +0x0ac
-    void*    mpTribesCapacity;     // +0x0b0
+    TribeVec mTribes;              // +0x0a8
     char     pad0b4[0x08];         // +0x0b4
-    void*    mpAbandonedVisualizer;// +0x0bc
+    AbandonedVisualizer* mpAbandonedVisualizer;// +0x0bc
     CellMap  mCells;               // +0x0c0
     CellMap  mCells2;              // +0x0e0
     uint8_t  mField100;            // +0x100
@@ -1761,140 +1828,13 @@ public:
     bool  FUN_00ac8df0(float* p);
     void  FUN_00ac8e90();
     void  FUN_00ace4e0(void* param_2);
-};
-struct NounManagerSpawn {
-    NounObj3* CreateNoun(float* pPos, void* profile, uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // 0x00b23940
-};
-// ---- items of slice s00ace5a0 end
-
-// ---- items of slice s00ad0510 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void*  __fastcall CreateNoun(void*, int, void*);                 // 0x00b20c60
-extern "C" void   __fastcall RemoveNoun(void*, int, void*);                 // 0x00b225d0
-extern "C" void   __fastcall FUN_00c8fc50(void*, int, int);                 // 0x00c8fc50
-extern "C" void   __fastcall FUN_00c0bf00(void*, int, int);                 // 0x00c0bf00
-extern "C" void   __fastcall FUN_00d5bb30(void*, int);                      // 0x00d5bb30
-extern "C" void*  __cdecl FUN_00copy_Rec20(void*, void*, void*);            // 0x00951bf0
-extern "C" bool   __cdecl FUN_00b98c00(void*);                              // 0x00b98c00
-extern "C" void*  __cdecl FUN_00acc2d0(void*, void*, void*);                // clear helper (tribe)
-extern "C" void*  __cdecl FUN_00ac9740(void*, void*, void*);                // destroy range
-extern int  g_167a378;        // 0x0167a378
-extern char g_167a390;        // 0x0167a390
-typedef void  (__thiscall *TC_v0)(void*);
-typedef void  (__thiscall *TC_v3)(void*, void*, void*, void*);
-struct RegElem_s00ad_0510 {              // 0x0c-byte entry of a record's vector
-    void* vt;                 // +0x00
-    u8    flag4;              // +0x04
-    char  pad5[3];            // +0x05
-    void* ptr8;               // +0x08
-};
-struct RegVec {               // eastl vector of RegElem (0x14 bytes)
-    RegElem_s00ad_0510* begin;           // +0x00
-    RegElem_s00ad_0510* end;             // +0x04
-    RegElem_s00ad_0510* cap;             // +0x08
-    int      alloc0;          // +0x0c
-    int      alloc1;          // +0x10
-
-    void FUN_00aca9d0(const RegVec* src);   // 0x00aca9d0 (copy-construct)
-    void FUN_00acbd90(const RegVec* src);   // 0x00acbd90 (copy-assign)
-    void FUN_00ac8ec0();                    // 0x00ac8ec0 (destructor)
-};
-struct RegList_s00ad_0510 {              // record payload, starts at element+4
-    void*   vt;               // +0x04  (0x0145a164)
-    u8      b8;               // +0x08
-    u8      b9;               // +0x09
-    char    pad0a[2];         // +0x0a
-    RegVec  vec;              // +0x0c  (0x14 bytes)
-};
-struct Elem20 {               // 0x20-byte sorted-vector element
-    int     key;              // +0x00
-    RegList_s00ad_0510 list;             // +0x04
-};
-struct ElemVec {              // sorted registry vector header (0x18 bytes)
-    Elem20* begin;            // +0x00
-    Elem20* end;              // +0x04
-    Elem20* cap;              // +0x08
-    char    pad0c[8];         // +0x0c
-    u8      less;             // +0x14
-    char    pad15[3];         // +0x15
-
-    RegList_s00ad_0510* get(int* key);   // 0x00ad0ca0
-    Elem20* FUN_00ad0890(Elem20* pos, Elem20* val);  // 0x00ad0890 (insert)
-};
-struct AutoRef {              // 0x04-byte intrusive reference
-    void* p;
-};
-struct AutoRefVec {           // eastl vector of AutoRef (0x14 bytes)
-    AutoRef* begin;
-    AutoRef* end;
-    AutoRef* cap;
-    int      alloc0;
-    int      alloc1;
-};
-struct TribeEntry {           // 0x18-byte entry of the +0xa8 vector
-    AutoRef    primary;       // +0x00
-    AutoRefVec refs;          // +0x04
-};
-struct TribeVec {             // eastl vector of TribeEntry
-    TribeEntry* begin;
-    TribeEntry* end;
-    TribeEntry* cap;
-};
-struct Rec20_s00ad_0510 {                // 0x14-byte element of the +0x20 vector
-    int v[5];
-};
-struct RecVec {
-    Rec20_s00ad_0510* begin;
-    Rec20_s00ad_0510* end;
-    Rec20_s00ad_0510* cap;
-};
-struct FieldC0 {              // auxiliary record at +0xc0
-    int   a0;
-    void* a4;
-    void* a8;
-    int   ac;
-};
-struct FieldE0 {              // eastl hashtable at +0xe0
-    void* a0;
-    void* a4;
-    void* a8;
-    int   ac;
-};
-struct cCityVisualizer_s00ad_0510;
-struct VignetteObj {          // object reached from tag 0x116dd1b
-    char pad00[0x71];
-    u8   f71;                 // +0x71
-    char pad72[3];
-    u8   f75;                 // +0x75
-};
-struct CityObj {
-    void FUN_00d60f00_s00ad_0510(void* city);             // 0x00d60f00
-};
-struct BuildingObj {
-    void FUN_00d5bb30();                       // 0x00d5bb30
-};
-struct cCityVisualizer_s00ad_0510 {
-    char        pad00[0x1c];
-    void*       msg1c;        // +0x1c
-    RecVec      rec;          // +0x20
-    char        pad2c[0x88 - 0x2c];
-    ElemVec     registry;     // +0x88
-    int         f_a0;         // +0xa0
-    CityObj*    mp_city;      // +0xa4
-    TribeVec    tribes;       // +0xa8
-    char        pad_b4[8];
-    BuildingObj* p_bc;        // +0xbc
-    FieldC0     field_c0;     // +0xc0
-    char        pad_d0[0xe0 - 0xd0];
-    FieldE0     hash_e0;      // +0xe0
-    u8          f_100;        // +0x100
-
     void* UpdateVignettes(void* tag);   // 0x00ad11f0
     void FUN_00ad1000(void* tag, int count);   // 0x00ad1000
-    void FUN_00ac8a80(RegList_s00ad_0510* list, int i);   // 0x00ac8a80
+    void FUN_00ac8a80(RegList* list, int i);   // 0x00ac8a80
     void FUN_00ad08f0();                       // 0x00ad08f0
 };
-void __fastcall FUN_00ad08f0(cCityVisualizer_s00ad_0510* self, int);  // 0x00ad08f0 (defined below; used by a stub's inline body)
-void __fastcall FUN_00ad1000(cCityVisualizer_s00ad_0510* self, int, void* tag, int count);  // 0x00ad1000 (defined below; used by a stub's inline body)
+void __fastcall FUN_00ad08f0(cCastingManager* self, int);  // 0x00ad08f0 (defined below; used by a stub's inline body)
+void __fastcall FUN_00ad1000(cCastingManager* self, int, void* tag, int count);  // 0x00ad1000 (defined below; used by a stub's inline body)
 extern "C" void*  __cdecl NounManager_s00ad_0510();                                    // 0x00b3d300
 extern "C" void   __fastcall FUN_00d60f00_s00ad_0510(void*, int, void*);               // 0x00d60f00 (SetCity)
 extern "C" int    __cdecl ReadInt32_s00ad_0510(void*, int*, int, int);                 // 0x0093a780
@@ -1912,12 +1852,12 @@ extern "C" void   __fastcall FUN_00aca970(TribeEntry*, int, const TribeEntry*); 
 extern "C" void   __fastcall FUN_00acf0b0(TribeVec*, int, const TribeEntry*);   // push_back (grow)
 extern "C" void   __fastcall FUN_00acd920(RegVec*, int, int);               // resize record vector
 extern "C" void   __fastcall FUN_00ad0590(ElemVec*, int, Elem20*, Elem20*); // record insert
-extern "C" void   __fastcall FUN_00ac8a80(cCityVisualizer_s00ad_0510*, int, RegList_s00ad_0510*, int); // erase entry
-extern "C" void   __fastcall FUN_00acd4a0(cCityVisualizer_s00ad_0510*, int);           // reset action circle
-extern "C" void   __fastcall FUN_00accf80(cCityVisualizer_s00ad_0510*, int, void*);    // SetupCultureStages
-extern "C" void   __fastcall FUN_00accd70_s00ad_0510(FieldC0*, int, void*, void*);     // clear field at +0xc0
-extern "C" void   __fastcall FUN_00acc770(cCityVisualizer_s00ad_0510*, int);           // reset field at +0xc0
-extern "C" void   __fastcall FUN_00693230(FieldE0*, int, void*, void*);     // hashtable free buckets
+extern "C" void   __fastcall FUN_00ac8a80(cCastingManager*, int, RegList*, int); // erase entry
+extern "C" void   __fastcall FUN_00acd4a0(cCastingManager*, int);           // reset action circle
+extern "C" void   __fastcall FUN_00accf80(cCastingManager*, int, void*);    // SetupCultureStages
+extern "C" void   __fastcall FUN_00accd70_s00ad_0510(CellMap*, int, void*, uint32_t);     // clear field at +0xc0
+extern "C" void   __fastcall FUN_00acc770(cCastingManager*, int);           // reset field at +0xc0
+extern "C" void   __fastcall FUN_00693230(CellMap*, int, void*, uint32_t);     // hashtable free buckets
 extern u8   g_1565cfc;        // 0x01565cfc
 struct CVarListSerializer {
     char pad[0xa10];
@@ -1926,7 +1866,7 @@ struct CVarListSerializer {
 };
 static void destroyRegVec(RegVec* v)
 {
-    for (RegElem_s00ad_0510* p = v->begin; p != v->end; ++p)
+    for (RegElem* p = v->begin; p != v->end; ++p)
         VTC(p, 0x00, TC_v1)(p, 0);
     if (v->begin)
         EASTL_allocator_deallocate(v->begin);
@@ -3065,17 +3005,17 @@ cCastingManager* cCastingManager::Construct()
     mpVtbl1c = (void*)0x145a1bc;
 
     mField34 = 0;
-    mpInlineBegin = (Element14*)((char*)this + 0x38);
-    mpInlineEnd   = (Element14*)((char*)this + 0x38);
-    mpInlineCap   = (Element14*)((char*)mpInlineBegin + 0x50);
-    mField88 = 0;
-    mField8c = 0;
-    mField90 = 0;
+    mpInlineBegin = mInline;
+    mpInlineEnd   = mInline;
+    mpInlineCap   = mpInlineBegin + 4;
+    mRegistry.begin = 0;
+    mRegistry.end = 0;
+    mRegistry.cap = 0;
     mFieldA0 = -1;
     mpCityVisualizer = 0;
-    mpTribesBegin = 0;
-    mpTribesEnd = 0;
-    mpTribesCapacity = 0;
+    mTribes.begin = 0;
+    mTribes.end = 0;
+    mTribes.cap = 0;
     mpAbandonedVisualizer = 0;
 
     const float kLoad = kOne;
@@ -3575,29 +3515,29 @@ void __cdecl FUN_00ad0710(void* stream, TribeVec* vec)
 }
 
 // @ 0x00ad08f0
-void __fastcall FUN_00ad08f0(cCityVisualizer_s00ad_0510* self, int)
+void __fastcall FUN_00ad08f0(cCastingManager* self, int)
 {
     void* nouns = NounManager_s00ad_0510();
     g_1565cfc = 0;
     g_167a378 = 0;
     FUN_00acd4a0(self, 0);
-    FUN_00accd70_s00ad_0510(&self->field_c0, 0, self->field_c0.a4, self->field_c0.a8);
-    self->field_c0.ac = 0;
+    FUN_00accd70_s00ad_0510(&self->mCells, 0, self->mCells.mpBucketArray, self->mCells.mnBucketCount);
+    self->mCells.mUnused0c = 0;
 
-    int tribeCount = (int)(self->tribes.end - self->tribes.begin);
+    int tribeCount = (int)(self->mTribes.end - self->mTribes.begin);
     for (int i = 0; i < tribeCount; ++i)
-        FUN_00c8fc50(&self->tribes.begin[i], 0, 0);
+        FUN_00c8fc50(&self->mTribes.begin[i], 0, 0);
 
-    TribeEntry* tb = self->tribes.begin;
-    TribeEntry* te = self->tribes.end;
+    TribeEntry* tb = self->mTribes.begin;
+    TribeEntry* te = self->mTribes.end;
     void* cleared = FUN_00acc2d0(te, te, tb);
-    FUN_00aca820_s00ad_0510(&self->tribes, 0, cleared, self->tribes.end);
-    self->tribes.end = (TribeEntry*)((char*)self->tribes.end - tribeCount * 0x18);
+    FUN_00aca820_s00ad_0510(&self->mTribes, 0, cleared, self->mTribes.end);
+    self->mTribes.end = (TribeEntry*)((char*)self->mTribes.end - tribeCount * 0x18);
 
-    for (Elem20* rec = self->registry.begin; rec != self->registry.end; ++rec) {
+    for (Elem20* rec = self->mRegistry.begin; rec != self->mRegistry.end; ++rec) {
         int n = (int)(rec->list.vec.end - rec->list.vec.begin);
         for (int i = 0; i < n; ++i) {
-            RegElem_s00ad_0510* r = &rec->list.vec.begin[i];
+            RegElem* r = &rec->list.vec.begin[i];
             if (r->flag4)
                 FUN_00accf80(self, 0, r->ptr8);
             if (r->ptr8) {
@@ -3608,32 +3548,32 @@ void __fastcall FUN_00ad08f0(cCityVisualizer_s00ad_0510* self, int)
             if (nouns)
                 RemoveNoun(nouns, 0, r->ptr8);
         }
-        RegElem_s00ad_0510* rb = rec->list.vec.begin;
-        RegElem_s00ad_0510* re = rec->list.vec.end;
-        RegElem_s00ad_0510* ri = (RegElem_s00ad_0510*)FUN_00ac9740(re, re, rb);
+        RegElem* rb = rec->list.vec.begin;
+        RegElem* re = rec->list.vec.end;
+        RegElem* ri = (RegElem*)FUN_00ac9740(re, re, rb);
         while (ri < re) {
             VTC(ri, 0x00, TC_v1)(ri, 0);
             ++ri;
         }
-        rec->list.vec.end = (RegElem_s00ad_0510*)((char*)rec->list.vec.end - (int)(re - rb) * 0x0c);
+        rec->list.vec.end = (RegElem*)((char*)rec->list.vec.end - (int)(re - rb) * 0x0c);
     }
 
-    Elem20* eb = self->registry.begin;
-    Elem20* ee = self->registry.end;
+    Elem20* eb = self->mRegistry.begin;
+    Elem20* ee = self->mRegistry.end;
     void* ec = FUN_00accec0_s00ad_0510(ee, ee, eb);
-    FUN_00aca7b0_s00ad_0510(&self->registry, 0, ec, self->registry.end);
-    self->registry.end = (Elem20*)((char*)self->registry.end - (int)(ee - eb) * 0x20);
+    FUN_00aca7b0_s00ad_0510(&self->mRegistry, 0, ec, self->mRegistry.end);
+    self->mRegistry.end = (Elem20*)((char*)self->mRegistry.end - (int)(ee - eb) * 0x20);
 
-    FUN_00693230(&self->hash_e0, 0, self->hash_e0.a4, self->hash_e0.a8);
-    self->hash_e0.ac = 0;
+    FUN_00693230(&self->mCells2, 0, self->mCells2.mpBucketArray, self->mCells2.mnBucketCount);
+    self->mCells2.mUnused0c = 0;
     FUN_00acc770(self, 0);
-    self->f_100 = 0;
+    self->mField100 = 0;
 }
 
 // @ 0x00ad0b30
 bool cCastingManager::Read(SP::cIObjectDatabaseIStream& archive)
 {
-    if (mField88 != mField8c)
+    if (mRegistry.begin != mRegistry.end)
         Reset();
     void* stream = reinterpret_cast<CastingArchive*>(&archive)->GetStreamHolder()->GetStream();
     int version;
@@ -3645,28 +3585,28 @@ bool cCastingManager::Read(SP::cIObjectDatabaseIStream& archive)
 }
 
 // @ 0x00ad0bd0
-void __fastcall FUN_00ad0bd0(cCityVisualizer_s00ad_0510* self, int)
+void __fastcall FUN_00ad0bd0(cCastingManager* self, int)
 {
     void* ms = MessageServer();
     if (ms) {
-        ((VMsg*)ms)->v11(self ? &self->msg1c : 0, (void*)0x1a0219e, (void*)-0x270f);
-        ((VMsg*)ms)->v11(self ? &self->msg1c : 0, (void*)0x6130eb9, (void*)-0x270f);
+        ((VMsg*)ms)->v11(self ? &self->mpVtbl1c : 0, (void*)0x1a0219e, (void*)-0x270f);
+        ((VMsg*)ms)->v11(self ? &self->mpVtbl1c : 0, (void*)0x6130eb9, (void*)-0x270f);
     }
-    if (self->mp_city)
-        self->mp_city->FUN_00d60f00_s00ad_0510(0);
-    if (self->p_bc)
-        self->p_bc->FUN_00d5bb30();
+    if (self->mpCityVisualizer)
+        self->mpCityVisualizer->FUN_00d60f00(0);
+    if (self->mpAbandonedVisualizer)
+        self->mpAbandonedVisualizer->FUN_00d5bb30();
     self->FUN_00ad08f0();
 
-    Rec20_s00ad_0510* rb = self->rec.begin;
-    Rec20_s00ad_0510* re = self->rec.end;
+    Element14* rb = self->mpInlineBegin;
+    Element14* re = self->mpInlineEnd;
     FUN_00copy_Rec20(re, re, rb);
-    self->rec.end = (Rec20_s00ad_0510*)((char*)self->rec.end - (int)(re - rb) * 0x14);
-    self->f_a0 = -1;
+    self->mpInlineEnd = (Element14*)((char*)self->mpInlineEnd - (int)(re - rb) * 0x14);
+    self->mFieldA0 = -1;
 }
 
 // @ 0x00ad0ca0
-RegList_s00ad_0510* ElemVec::get(int* key)
+RegList* ElemVec::get(int* key)
 {
     Elem20* last = end;
     Elem20* it = FUN_00aca1f0_s00ad_0510(begin, last, key, less);
@@ -3787,19 +3727,19 @@ void __cdecl FUN_00ad0d90(void* stream, ElemVec* vec)
 }
 
 // @ 0x00ad1000
-void __fastcall FUN_00ad1000(cCityVisualizer_s00ad_0510* self, int, void* tag, int count)
+void __fastcall FUN_00ad1000(cCastingManager* self, int, void* tag, int count)
 {
     if (count <= 0)
         return;
 
-    RegList_s00ad_0510* list = self->registry.get((int*)&tag);
+    RegList* list = self->mRegistry.get((int*)&tag);
     int have = (int)(list->vec.end - list->vec.begin);
     void* nouns = NounManager_s00ad_0510();
 
     if (have < count) {
         FUN_00acd920(&list->vec, 0, count);
         for (int i = have; i < count; ++i) {
-            RegElem_s00ad_0510* r = &list->vec.begin[i];
+            RegElem* r = &list->vec.begin[i];
             void* noun = CreateNoun(nouns, 0, tag);
             void* old  = r->ptr8;
             if (noun != old) {
@@ -5056,9 +4996,9 @@ void FUN_00d5b9f0();          // 0x00d5b9f0
 // ---- items of slice s00d60ce0 end
 
 // @ 0x00ad11f0
-__declspec(noinline) void* cCityVisualizer_s00ad_0510::UpdateVignettes(void* tag)
+__declspec(noinline) void* cCastingManager::UpdateVignettes(void* tag)
 {
-    RegList_s00ad_0510* list = registry.get((int*)&tag);
+    RegList* list = mRegistry.get((int*)&tag);
     int count = (int)(list->vec.end - list->vec.begin);
     for (int i = 0; i < count; ++i) {
         if (list->vec.begin[i].flag4 == 0) {
@@ -5080,15 +5020,15 @@ void* cCastingManager::findEntry(int a, int b)
     void* ctx[2];
     ctx[0] = (void*)0x18eb45e;
     ctx[1] = this;
-    RegList* list = ((Sub88*)((char*)this + 0x88))->get(ctx);
-    int count = (int)(list->end - list->begin);
+    RegList* list = mRegistry.get((int*)ctx);
+    int count = (int)(list->vec.end - list->vec.begin);
     int idx = -1;
     if (count > 0) {
         for (int i = 0; i < count; i++) {
-            RegElem* e = &list->begin[i];
+            RegElem* e = &list->vec.begin[i];
             if (e->flag4 != 0)
                 continue;
-            void* p = e->p8;
+            void* p = e->ptr8;
             if (p == 0)
                 continue;
             if (((VTag*)p)->v8() != (void*)0x18eb45e)
@@ -5101,7 +5041,7 @@ void* cCastingManager::findEntry(int a, int b)
         }
         if (idx != -1) {
             removeE(list, idx);
-            return list->begin[idx].p8;
+            return list->vec.begin[idx].ptr8;
         }
     }
     int mode = (int)GetCurrentGameMode();
@@ -5109,7 +5049,7 @@ void* cCastingManager::findEntry(int a, int b)
         return 0;
     setup((void*)0x18eb45e, count * 2);
     removeE(list, count);
-    return list->begin[count].p8;
+    return list->vec.begin[count].ptr8;
 }
 
 // @ 0x00ad2200
