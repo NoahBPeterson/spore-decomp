@@ -249,7 +249,7 @@ struct UIMessage {
   int mType;          // +0x8
   int mArg;           // +0xc
   uint32_t pad10, pad14;
-  IWindow* mArg2;     // +0x18
+  IWindow* mpOtherWindow;  // +0x18
 };
 }
 namespace SW {
@@ -5580,20 +5580,20 @@ bool Obj_ecdc70::FUN_00ecdc70()
 }
 
 // @ 0x00ecdcc0
-void __fastcall FUN_00ecdcc0(int param_1)
+void __fastcall FUN_00ecdcc0(int self)
 {
     FUN_005f4750();
     FUN_00401020();
     void* prop = (void*)FUN_0113ae10();
-    void* cand = *(void**)(*(int*)(param_1 + 0x17c) + 0x14);
-    if (cand && *(char*)(*(int*)(param_1 + 0x17c) + 0x31) != 0)
+    void* cand = *(void**)(*(int*)(self + 0x17c) + 0x14);
+    if (cand && *(char*)(*(int*)(self + 0x17c) + 0x31) != 0)
         prop = cand;
-    if (prop && *(char*)(param_1 + 0x16b) != 0) {
+    if (prop && *(char*)(self + 0x16b) != 0) {
         int* wm = SP_WindowManager();
         int* w = (int*)K0(wm, 4);
         float* r = (float*)K0(w, 0x34);
-        cSPUIPropertyLayout_SetPositionAndOffset(prop, *(float*)(param_1 + 0x84),
-            *(float*)(param_1 + 0x88), (r[2] - r[0]) * 0.09375f, (r[3] - r[1]) * -0.025f);
+        cSPUIPropertyLayout_SetPositionAndOffset(prop, *(float*)(self + 0x84),
+            *(float*)(self + 0x88), (r[2] - r[0]) * 0.09375f, (r[3] - r[1]) * -0.025f);
     }
 }
 
@@ -5622,13 +5622,13 @@ struct Target_s00ec_dfc0 {
     virtual void v08();
     virtual ColorStore* Cast(uint32_t id);          // +0x0c
 };
-void __fastcall FUN_00ecdfc0(int param_1)
+void __fastcall FUN_00ecdfc0(int self)
 {
-    if (*(void**)(param_1 + 0x4c) != 0) {
-        float f = *(float*)(param_1 + 0x64);
+    if (*(void**)(self + 0x4c) != 0) {
+        float f = *(float*)(self + 0x64);
         if (0.0f > f)
             f = g_15abee4;
-        Target_s00ec_dfc0* obj = *(Target_s00ec_dfc0* volatile*)(param_1 + 0x4c);
+        Target_s00ec_dfc0* obj = *(Target_s00ec_dfc0* volatile*)(self + 0x4c);
         ColorStore* u = obj ? obj->Cast(0x3349c94) : 0;
         if (u != 0)
             u->Set(f);
@@ -5662,10 +5662,10 @@ void PaletteSwatch_ece140::SetMode(int mode)
 }
 
 // @ 0x00ece3b0
-int FUN_00ece3b0(int* param_1)
+int FUN_00ece3b0(int* pSource)
 {
-    if (param_1 != 0) {
-        int i = ((int(__thiscall*)(void*, int))VTB(param_1, 0xc))(param_1, 0x3349c94);
+    if (pSource != 0) {
+        int i = ((int(__thiscall*)(void*, int))VTB(pSource, 0xc))(pSource, 0x3349c94);
         if (i != 0) {
             int* p = (int*)FUN_01137690(FUN_005f33f0((void*)i));
             if (p != 0) {
@@ -5679,14 +5679,14 @@ int FUN_00ece3b0(int* param_1)
 }
 
 // @ 0x00eceab0
-void FUN_00eceab0(int param_1, int param_2)
+void FUN_00eceab0(int pHolder, int pNewItem)
 {
     // reference-counted palette-item assignment + property push; partial.
-    int* cur = *(int**)(param_1 + 4);
-    if ((int*)param_2 != cur) {
-        if (param_2)
-            ((void(__thiscall*)(void*))(((void**)(param_2))[1]))((void*)param_2);
-        *(int*)(param_1 + 4) = param_2;
+    int* cur = *(int**)(pHolder + 4);
+    if ((int*)pNewItem != cur) {
+        if (pNewItem)
+            ((void(__thiscall*)(void*))(((void**)(pNewItem))[1]))((void*)pNewItem);
+        *(int*)(pHolder + 4) = pNewItem;
         if (cur)
             ((void(__thiscall*)(void*))(((void**)cur)[2]))(cur);
     }
