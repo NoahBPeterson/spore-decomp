@@ -6912,19 +6912,19 @@ extern "C" void* __cdecl FUN_00dff270(void* f, void* l, void* d);               
 extern "C" void  __cdecl FUN_00dfeaa0(void** out, void* f, void* l, void* d, void* o); // 0x00dfeaa0
 extern "C" void  __cdecl FUN_00dff460(void** out, void* f, void* l, void* d, void* o); // 0x00dff460
 struct V188 {
-    void* b; void* e; void* cap;
+    char* mpBegin; char* mpEnd; char* mpCapacity;
     uint8_t mPad0c[8];
     uint32_t mField14;
-    uint8_t mInline[0x498];                          // inline storage of the fixed vector
+    char mInline[0x498];                             // inline storage of the fixed vector
     V188* Assign(V188* other);                       // 0x00dfeb00 ret 4
-    void* Alloc(uint32_t n, void* f, void* l);       // 0x00dfe9e0 ret 0xc
+    char* Alloc(uint32_t n, void* f, void* l);       // 0x00dfe9e0 ret 0xc
     void  Destroy(void* f, void* l);                 // 0x00dfc600 ret 8
 };
 struct V4e0 {
-    void* b; void* e; void* cap;
+    char* mpBegin; char* mpEnd; char* mpCapacity;
     V4e0* Assign(V4e0* other);                       // 0x00dfec50 ret 4
     V4e0* AssignWrap(V4e0* other);                   // 0x00dfed90 ret 4
-    void* Alloc(uint32_t n, void* f, void* l);       // 0x00dfea40 ret 0xc
+    char* Alloc(uint32_t n, void* f, void* l);       // 0x00dfea40 ret 0xc
     void  Destroy(void* f, void* l);                 // 0x00dfc660 ret 8
 };
 struct WStr0dfe {                          // eastl::basic_string<wchar_t>
@@ -19456,74 +19456,71 @@ void** UninitCopy238(void** dstp, int* first, int* last, int val)
 }
 
 // @ 0x00dfeb00
-V188* V188::Assign(V188* other_)
+V188* V188::Assign(V188* other)
 {
-    void** self = (void**)this; int* other = (int*)other_;
-    if (other == (int*)self) {
+    if (other == this) {
         return this;
     }
-    int pOtherBegin = *other;
-    uint32_t nOtherCount = (uint32_t)((other[1] - pOtherBegin) / 0x188);
-    int pSelfBegin = (int)*self;
-    if ((uint32_t)(((int*)self)[2] - pSelfBegin) / 0x188 < nOtherCount) {
-        pSelfBegin = (int)Alloc(nOtherCount, (void*)pOtherBegin, (void*)other[1]);
-        Destroy(*self, (void*)((int*)self)[1]);
-        int p = (int)*self;
+    char* pOtherBegin = other->mpBegin;
+    unsigned nOtherCount = (other->mpEnd - pOtherBegin) / 0x188;
+    char* pSelfBegin = mpBegin;
+    if ((unsigned)(mpCapacity - pSelfBegin) / 0x188 < nOtherCount) {
+        pSelfBegin = Alloc(nOtherCount, pOtherBegin, other->mpEnd);
+        Destroy(mpBegin, mpEnd);
+        char* p = mpBegin;
         if (p != 0 && *(int*)(p - 4) != 0) {
-            EA_Free((void*)p);
+            EA_Free(p);
         }
-        ((int*)self)[1] = nOtherCount * 0x188 + pSelfBegin;
-        *self = (void*)pSelfBegin;
-        ((int*)self)[2] = nOtherCount * 0x188 + pSelfBegin;
+        mpEnd = pSelfBegin + nOtherCount * 0x188;
+        mpBegin = pSelfBegin;
+        mpCapacity = pSelfBegin + nOtherCount * 0x188;
         return this;
     }
-    uint32_t nHaveCount = (uint32_t)(((int*)self)[1] - pSelfBegin) / 0x188;
+    unsigned nHaveCount = (unsigned)(mpEnd - pSelfBegin) / 0x188;
     if (nHaveCount < nOtherCount) {
-        FUN_00dfd250((void*)pOtherBegin, (void*)(nHaveCount * 0x188 + pOtherBegin), (void*)pSelfBegin);
-        other = (int*)other[1];
-        FUN_00dfd4e0(&other, (void*)((((int*)self)[1] - (int)*self) / 0x188 * 0x188 + *other),
-                     other, (void*)((int*)self)[1], other);
-        ((int*)self)[1] = nOtherCount * 0x188 + (int)*self;
+        FUN_00dfd250(pOtherBegin, pOtherBegin + nHaveCount * 0x188, pSelfBegin);
+        int* pOtherIt = (int*)other->mpEnd;
+        FUN_00dfd4e0(&pOtherIt, (void*)((mpEnd - mpBegin) / 0x188 * 0x188 + *pOtherIt),
+                     pOtherIt, mpEnd, pOtherIt);
+        mpEnd = mpBegin + nOtherCount * 0x188;
         return this;
     }
-    void* pCopyEnd = FUN_00dfd250((void*)pOtherBegin, (void*)other[1], (void*)pSelfBegin);
-    Destroy(pCopyEnd, (void*)((int*)self)[1]);
-    ((int*)self)[1] = nOtherCount * 0x188 + (int)*self;
+    void* pCopyEnd = FUN_00dfd250(pOtherBegin, other->mpEnd, pSelfBegin);
+    Destroy(pCopyEnd, mpEnd);
+    mpEnd = mpBegin + nOtherCount * 0x188;
     return this;
 }
 
 // @ 0x00dfec50
-V4e0* V4e0::Assign(V4e0* other_)
+V4e0* V4e0::Assign(V4e0* other)
 {
-    void** self = (void**)this; int* other = (int*)other_;
-    if (other == (int*)self)
+    if (other == this)
         return this;
-    int nEnd = other[1];
-    int nBegin = other[0];
-    int nOther = (nEnd - nBegin) / 0x4e0;
-    int nCapacity = (((int*)self)[2] - (int)*self) / 0x4e0;
-    if ((uint32_t)nOther > (uint32_t)nCapacity) {
-        int pNew = (int)Alloc((uint32_t)nOther, (void*)nBegin, (void*)nEnd);
-        Destroy(*self, (void*)((int*)self)[1]);
-        int p = (int)*self;
+    char* pOtherEnd = other->mpEnd;
+    char* pOtherBegin = other->mpBegin;
+    unsigned nOther = (pOtherEnd - pOtherBegin) / 0x4e0;
+    unsigned nCapacity = (mpCapacity - mpBegin) / 0x4e0;
+    if (nOther > nCapacity) {
+        char* pNew = Alloc(nOther, pOtherBegin, pOtherEnd);
+        Destroy(mpBegin, mpEnd);
+        char* p = mpBegin;
         if (p != 0 && *(int*)(p - 4) != 0)
-            EA_Free((void*)p);
-        *self = (void*)pNew;
-        ((int*)self)[2] = nOther * 0x4e0 + pNew;
+            EA_Free(p);
+        mpBegin = pNew;
+        mpCapacity = pNew + nOther * 0x4e0;
     } else {
-        int nHave = (((int*)self)[1] - (int)*self) / 0x4e0;
-        if ((uint32_t)nOther > (uint32_t)nHave) {
-            FUN_00dfd2c0((void*)nBegin, (void*)(nHave * 0x4e0 + nBegin), (void*)*self);
-            int* pOther = (int*)other_;
-            int nSelf = (((int*)self)[1] - (int)*self) / 0x4e0;
-            FUN_00dfd570(&pOther, (void*)(nSelf * 0x4e0 + nBegin), (void*)nEnd,
-                         (void*)((int*)self)[1], (void*)other_);
+        unsigned nHave = (mpEnd - mpBegin) / 0x4e0;
+        if (nOther > nHave) {
+            FUN_00dfd2c0(pOtherBegin, pOtherBegin + nHave * 0x4e0, mpBegin);
+            V4e0* pOther = other;
+            unsigned nSelf = (mpEnd - mpBegin) / 0x4e0;
+            FUN_00dfd570(&pOther, pOtherBegin + nSelf * 0x4e0, pOtherEnd, mpEnd, other);
         } else {
-            void* pCopyEnd = FUN_00dfd2c0((void*)nBegin, (void*)nEnd, (void*)*self);
-            Destroy(pCopyEnd, (void*)((int*)self)[1]);
+            void* pCopyEnd = FUN_00dfd2c0(pOtherBegin, pOtherEnd, mpBegin);
+            Destroy(pCopyEnd, mpEnd);
         }
     }
-    ((int*)self)[1] = nOther * 0x4e0 + (int)*self;
+    mpEnd = mpBegin + nOther * 0x4e0;
     return this;
 }
 
@@ -19630,11 +19627,11 @@ Elem0dff130* Elem0dff130::Init(Elem0dff130* o)
     mFlag7c = o->mFlag7c;
     mField80 = o->mField80;
     V188* v = &mVec84;
-    uint8_t* buf = v->mInline;   // inline storage
-    v->b = buf;
-    v->e = buf;
+    char* buf = v->mInline;   // inline storage
+    v->mpBegin = buf;
+    v->mpEnd = buf;
     v->mField14 = 0;
-    v->cap = buf + sizeof(v->mInline);
+    v->mpCapacity = buf + sizeof(v->mInline);
     mVec84.Assign(&o->mVec84);
     return this;
 }
