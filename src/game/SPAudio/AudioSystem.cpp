@@ -125,8 +125,39 @@ struct X119 {
     void m2();         // 00926300
 };
 unsigned long long __stdcall GetZero(int);  // 0x00a20690 (defined below; used by a stub's inline body)
+struct V3 { u32 a, b, c; };
+struct Big9 { u32 v[9]; };
 struct Sys {
-    u8 pad[0x200000];
+    void** mpVtbl;                                // +0x00
+    u8     pad04[0x14];
+    int    mRefCount;                             // +0x18
+    u8     pad1c[4];
+    Sub20  mSub20;                                // +0x20
+    u8     pad21[0x67];
+    char   mbDraining;                            // +0x88
+    u8     pad89[0xb];
+    char   mbRunning;                             // +0x94
+    u8     pad95[0x23];
+    Mutex  mMutex;                                // +0xb8
+    u8     padb9[0x214 - 0xb9];
+    Sub214 mSub214;                               // +0x214
+    u8     pad215[0x264 - 0x215];
+    Sub214 mSub264;                               // +0x264
+    u8     pad265[0x304 - 0x265];
+    Sub214 mSub304;                               // +0x304
+    u8     pad305[0x354 - 0x305];
+    Sub214 mSub354;                               // +0x354
+    u8     pad355[0x3f4 - 0x355];
+    volatile unsigned char mbFlushPending;        // +0x3f4
+    u8     pad3f5[3];
+    volatile int mFlushSeq;                       // +0x3f8
+    u8     pad3fc[0x119ba0 - 0x3fc];
+    X119*  mpTick119;                             // +0x119ba0
+    u8     pad119ba4[0x15b6c0 - 0x119ba4];
+    V3     mSlotA[2];                             // +0x15b6c0
+    V3     mSlotB[2];                             // +0x15b6d8
+    Big9   mSlotC[2];                             // +0x15b6f0
+    u8     pad15b738[0x200000 - 0x15b738];
 
     long long GetZero(int);                       // 00a20690
 
@@ -150,8 +181,6 @@ struct Sys {
     void  Tick119(int a, int b);                  // 00a20cf0
     void  Tick119b();                             // 00a20d10
 };
-struct V3 { u32 a, b, c; };
-struct Big9 { u32 v[9]; };
 struct Sound2 {                           // Audio::Sound, 0x1e10 bytes
     Sound2();                             // 0xa1fbb0
     virtual void s0();
@@ -2828,9 +2857,54 @@ struct VoiceVecBase_00a21c00 {
 };
 struct VoiceVec_00a21c00 : VoiceVecBase_00a21c00 { ~VoiceVec_00a21c00(); };
 struct RbTree_00a21dc0 { void* Find(void** out, void* key); };
-struct HashA_00a21eb0 { void Rehash(unsigned a); void* Alloc(unsigned n); };
-struct HashB_00a22060 { void Rehash(unsigned a); void* Alloc(unsigned n); };
-struct HashC_00a22110 { void Rehash(unsigned a); void* Alloc(unsigned n); };
+struct HashNodeA { unsigned mKeyLo; unsigned mWord4; unsigned mKeyHi; unsigned mWordC; HashNodeA* mpNext; };   // next at +0x10
+struct HashNodeB { unsigned mKey; char mPayload[0x1e0]; HashNodeB* mpNext; };                                    // next at +0x1e4
+struct HashNodeC { unsigned mKey; char mPayload[0x20]; HashNodeC* mpNext; };                                     // next at +0x24
+struct HashA_00a21eb0 {
+    unsigned  mWord0;                         // +0x00
+    HashNodeA**     mpBuckets;                         // +0x04
+    unsigned mnBuckets;                         // +0x08
+    unsigned mnElements;                        // +0x0c
+    char     mMid[0xc];                         // +0x10
+    void*    mpFreeList;                        // +0x1c
+    unsigned mWord20;                           // +0x20
+    char*    mpPoolBegin;                       // +0x24
+    char*    mpPoolEnd;                         // +0x28
+    unsigned mWord2c;                           // +0x2c
+    void*    mpInline;                          // +0x30
+    void Rehash(unsigned a);
+    void* Alloc(unsigned n);
+};
+struct HashB_00a22060 {
+    unsigned  mWord0;                         // +0x00
+    HashNodeB**     mpBuckets;                         // +0x04
+    unsigned mnBuckets;                         // +0x08
+    unsigned mnElements;                        // +0x0c
+    char     mMid[0xc];                         // +0x10
+    void*    mpFreeList;                        // +0x1c
+    unsigned mWord20;                           // +0x20
+    char*    mpPoolBegin;                       // +0x24
+    char*    mpPoolEnd;                         // +0x28
+    unsigned mWord2c;                           // +0x2c
+    void*    mpInline;                          // +0x30
+    void Rehash(unsigned a);
+    void* Alloc(unsigned n);
+};
+struct HashC_00a22110 {
+    unsigned  mWord0;                         // +0x00
+    HashNodeC**     mpBuckets;                         // +0x04
+    unsigned mnBuckets;                         // +0x08
+    unsigned mnElements;                        // +0x0c
+    char     mMid[0xc];                         // +0x10
+    void*    mpFreeList;                        // +0x1c
+    unsigned mWord20;                           // +0x20
+    char*    mpPoolBegin;                       // +0x24
+    char*    mpPoolEnd;                         // +0x28
+    unsigned mWord2c;                           // +0x2c
+    void*    mpInline;                          // +0x30
+    void Rehash(unsigned a);
+    void* Alloc(unsigned n);
+};
 struct AudioSys_00a21a80 { void* FindVoice(unsigned tag); };
 struct AudioSys_00a21b20 { bool Command(int a1, int a2, int a3, int a4, int a5); };
 struct AudioSys_00a21b90 { bool Command4(int a1, int a2, int a3, int a4, int a5); };
@@ -3506,6 +3580,7 @@ virtual void v62();
 };
 Voice** RefMapFindOrInsert(U32Table* t, const void* key);                // 0x00a27530
 void*   PoolAlloc(void* pool, int cb);                                   // 0x00a10ef0
+struct SoundStartRecord;
 struct Sys_s00a2_8120 {
 virtual void vs0();
 void vs1();
@@ -3656,7 +3731,7 @@ void vs120();
     U32Table mTexTable;           // +0x15bbf4
 
     bool StartSoundFromCommand(Command& cmd, unsigned id);          // 00a28120
-    bool TryStartSound(char* out, unsigned id, IConfig* cfg,
+    bool TryStartSound(SoundStartRecord* out, unsigned id, IConfig* cfg,
                        Vec3_s00a2_8120* pos, unsigned a5);                     // 00a28450
     void MaintainLRU();                                             // 00a28810
     void AddTextureRef(Key4_s00a2_8120* key);                                  // 00a28a20
@@ -4649,9 +4724,9 @@ EA::Audio::ResourceConfiguration::ResourceConfiguration()
 // @ 0x00a207a0
 int Sys::ReleaseSub()
 {
-    int n = --*(int*)((char*)this + 0x18);
+    int n = --mRefCount;
     if (n <= 0) {
-        *(int*)((char*)this + 0x18) = 1;
+        mRefCount = 1;
         char* full = (char*)this - 4;
         if (full != 0)
             ((Node*)(full + 4))->n0(1);
@@ -4663,20 +4738,20 @@ int Sys::ReleaseSub()
 // @ 0x00a207d0
 bool Sys::Shutdown()
 {
-    if (*(char*)((char*)this + 0x94) == 0)
+    if (mbRunning == 0)
         return false;
-    Mutex* m = (Mutex*)((char*)this + 0xb8);
-    *(char*)((char*)this + 0x94) = 0;
+    Mutex* m = &mMutex;
+    mbRunning = 0;
     int n;
     {
         ScopedLock guard(m, (void*)g_1452970);
-        ((Sub214*)((char*)this + 0x214))->Release();
-        ((Sub214*)((char*)this + 0x264))->Release();
-        ((Sub214*)((char*)this + 0x304))->Release();
-        ((Sub214*)((char*)this + 0x354))->Release();
-        ((void (__thiscall*)(void*, int))((*(void***)this)[0x38 / 4]))(this, 0x435b26d);
-        ((void (__thiscall*)(void*))((*(void***)this)[0x58 / 4]))(this);
-        *(char*)((char*)this + 0x88) = 1;
+        mSub214.Release();
+        mSub264.Release();
+        mSub304.Release();
+        mSub354.Release();
+        ((void (__thiscall*)(void*, int))(mpVtbl[0x38 / 4]))(this, 0x435b26d);
+        ((void (__thiscall*)(void*))(mpVtbl[0x58 / 4]))(this);
+        mbDraining = 1;
         n = m->GetLocation();
         if (n > 0) {
             int k = n;
@@ -4684,7 +4759,7 @@ bool Sys::Shutdown()
                 m->Unlock();
             } while (--k != 0);
         }
-        ((Sub20*)((char*)this + 0x20))->F((void*)g_1452970, 0);
+        mSub20.F((void*)g_1452970, 0);
         if (n > 0) {
             do {
                 m->Lock((void*)g_1452970);
@@ -4701,7 +4776,7 @@ bool Sys::Shutdown()
 // @ 0x00a20910
 bool Sys::Route1(u32 id, int a, int b, float c, int d)
 {
-    void* o = ((void* (__thiscall*)(void*, u32))((*(void***)this)[0x1d4 / 4]))(this, id);
+    void* o = ((void* (__thiscall*)(void*, u32))(mpVtbl[0x1d4 / 4]))(this, id);
     if (o == 0)
         return false;
     ((void (__thiscall*)(void*, int, int, float, int))((*(void***)o)[0x1c / 4]))(o, a, b, c, d);
@@ -4711,7 +4786,7 @@ bool Sys::Route1(u32 id, int a, int b, float c, int d)
 // @ 0x00a20950
 bool Sys::Route2(u32 id, float value)
 {
-    void* o = ((void* (__thiscall*)(void*, u32))((*(void***)this)[0x1d4 / 4]))(this, id);
+    void* o = ((void* (__thiscall*)(void*, u32))(mpVtbl[0x1d4 / 4]))(this, id);
     if (o == 0)
         return false;
     void* s = (char*)o + 4;
@@ -4723,7 +4798,7 @@ bool Sys::Route2(u32 id, float value)
 // @ 0x00a20990
 bool Sys::Route3(u32 id, float a, float b, float c)
 {
-    void* o = ((void* (__thiscall*)(void*, u32))((*(void***)this)[0x1d4 / 4]))(this, id);
+    void* o = ((void* (__thiscall*)(void*, u32))(mpVtbl[0x1d4 / 4]))(this, id);
     if (o == 0)
         return false;
     void* s = (char*)o + 4;
@@ -4737,7 +4812,7 @@ bool Sys::Route3(u32 id, float a, float b, float c)
 // @ 0x00a20a00
 bool Sys::Route4(u32 id, void* a, void* b, void* c)
 {
-    void* o = ((void* (__thiscall*)(void*, u32))((*(void***)this)[0x1d4 / 4]))(this, id);
+    void* o = ((void* (__thiscall*)(void*, u32))(mpVtbl[0x1d4 / 4]))(this, id);
     if (o == 0)
         return false;
     ((void (__thiscall*)(void*, void*, void*, void*))((*(void***)o)[0x64 / 4]))(o, a, b, c);
@@ -4747,33 +4822,33 @@ bool Sys::Route4(u32 id, void* a, void* b, void* c)
 // @ 0x00a20a40
 void Sys::SetSlot(int idx, void* a, void* b)
 {
-    ((V3*)((char*)this + 0x15b6c0))[idx] = *(const V3*)a;
-    ((void (__thiscall*)(void*, int))((*(void***)this)[0x38 / 4]))(this, 0x3992099);
-    ((void (__thiscall*)(void*, int, int))((*(void***)this)[0x40 / 4]))(this, 0x490d2eb, idx);
-    ((void (__thiscall*)(void*, int, void*))((*(void***)this)[0x50 / 4]))(this, 0x3abafae, a);
-    ((void (__thiscall*)(void*, int, void*))((*(void***)this)[0x54 / 4]))(this, 0x39e41fc, b);
-    ((void (__thiscall*)(void*))((*(void***)this)[0x58 / 4]))(this);
+    mSlotA[idx] = *(const V3*)a;
+    ((void (__thiscall*)(void*, int))(mpVtbl[0x38 / 4]))(this, 0x3992099);
+    ((void (__thiscall*)(void*, int, int))(mpVtbl[0x40 / 4]))(this, 0x490d2eb, idx);
+    ((void (__thiscall*)(void*, int, void*))(mpVtbl[0x50 / 4]))(this, 0x3abafae, a);
+    ((void (__thiscall*)(void*, int, void*))(mpVtbl[0x54 / 4]))(this, 0x39e41fc, b);
+    ((void (__thiscall*)(void*))(mpVtbl[0x58 / 4]))(this);
 }
 
 // @ 0x00a20ac0
 void Sys::GetSlot(int idx, void* out, void* big)
 {
-    *(V3*)out = *(V3*)((char*)this + 0x15b6d8 + idx * 0xc);
-    *(Big9*)big = *(Big9*)((char*)this + 0x15b6f0 + idx * 0x24);
+    *(V3*)out = mSlotB[idx];
+    *(Big9*)big = mSlotC[idx];
 }
 
 // @ 0x00a20b20
 void Sys::Add214(void* a, float b)
 {
-    ((Sub214*)((char*)this + 0x214))->Add(a, b);
+    mSub214.Add(a, b);
 }
 
 // @ 0x00a20ba0
 void Sys::Commit214()
 {
-    int x = ((Sub214*)((char*)this + 0x214))->Get();
-    ((void (__thiscall*)(void*, int))((*(void***)this)[0x1e8 / 4]))(this, x);
-    ((Sub214*)((char*)this + 0x214))->Reset();
+    int x = mSub214.Get();
+    ((void (__thiscall*)(void*, int))(mpVtbl[0x1e8 / 4]))(this, x);
+    mSub214.Reset();
 }
 
 // @ 0x00a20be0
@@ -4781,18 +4856,18 @@ void Sys::Flush()
 {
     if (g_166d9fc == 0)
         return;
-    while (*(volatile unsigned char*)((char*)this + 0x3f4)) {
+    while (mbFlushPending) {
         int t = 0;
         ThreadSleep(&t);
     }
     int seq;
     {
-        ScopedLock3 guard((Mutex*)((char*)this + 0xb8), (void*)g_1452970);
-        *(volatile unsigned char*)((char*)this + 0x3f4) = 1;
-        ((Sub264*)((char*)this + 0x264))->F((char*)this + 0x214);
-        seq = *(volatile int*)((char*)this + 0x3f8);
+        ScopedLock3 guard(&mMutex, (void*)g_1452970);
+        mbFlushPending = 1;
+        ((Sub264*)&mSub264)->F(&mSub214);
+        seq = mFlushSeq;
     }
-    while (seq == *(volatile int*)((char*)this + 0x3f8)) {
+    while (seq == mFlushSeq) {
         int t = 0;
         ThreadSleep(&t);
     }
@@ -4807,27 +4882,27 @@ unsigned int __stdcall HashString(const void* s)
 void Sys::Tick119(int a, int b)
 {
     (void)a;
-    X119* p = *(X119**)((char*)this + 0x119ba0);
+    X119* p = mpTick119;
     p->m((void*)b);
 }
 
 // @ 0x00a20d10
 void Sys::Tick119b()
 {
-    X119* p = *(X119**)((char*)this + 0x119ba0);
+    X119* p = mpTick119;
     p->m2();
 }
 
 // @ 0x00a20d20
 void* Sys::SlotA(int idx)
 {
-    return (void*)((char*)this + 0x15b6c0 + idx * 0xc);
+    return (void*)&mSlotA[idx];
 }
 
 // @ 0x00a20d40
 void* Sys::SlotB(int idx)
 {
-    return (void*)((char*)this + 0x15b6d8 + idx * 0xc);
+    return (void*)&mSlotB[idx];
 }
 
 // @ 0x00a20d60
@@ -4933,7 +5008,7 @@ bool Sys::WithinRange(void* a, int b)
     Obj* o = (Obj*)a;
     if (o->Check() != 0)
         return false;
-    void** vt = *(void***)this;
+    void** vt = mpVtbl;
     unsigned int idx = ((unsigned int (__thiscall*)(void*, int))((*(void***)o)[0x44 / 4]))(o, b);
     int got = ((int (__thiscall*)(void*, unsigned int))(vt[0x15c / 4]))(this, idx);
     unsigned int d = (unsigned int)(got - b);
@@ -4946,13 +5021,13 @@ bool Sys::WithinRange(void* a, int b)
 // @ 0x00a210d0
 void Sys::LockB8()
 {
-    ((Mutex*)((char*)this + 0xb8))->Lock((void*)g_1452970);
+    mMutex.Lock((void*)g_1452970);
 }
 
 // @ 0x00a21100
 bool Sys::HasLocation()
 {
-    int n = ((DPF*)((char*)this + 0xb8))->GetLocation();
+    int n = ((DPF*)&mMutex)->GetLocation();
     return n > 0;
 }
 
@@ -5031,34 +5106,34 @@ void** __fastcall resetHead_00a21290(void** self)
 }
 
 // @ 0x00a212b0
-void __stdcall splice_00a212b0(void* a1, void* dummy, void* pos, void* last)
+void __stdcall splice_00a212b0(void* dest, void* dummy, void* pos, void* last)
 {
     if (pos == last) return;
-    char* p1 = (char*)a1;
+    char* p1 = (char*)dest;
     char* p3 = (char*)pos;
     char* p4 = (char*)last;
-    unsigned v = *(unsigned*)(p4 + 0x14);
-    char* q = (v != 0) ? (char*)(v - 0x10) : (char*)0;
+    unsigned lastLink = *(unsigned*)(p4 + 0x14);
+    char* q = (lastLink != 0) ? (char*)(lastLink - 0x10) : (char*)0;
     char* piVar1 = q + 0x10;
     unsigned esi = *(unsigned*)(p3 + 0x14);
     char* ecx = p3 + 0x14;
     *(unsigned*)(*(unsigned*)piVar1 + 4) = esi;
     *(unsigned*)*(unsigned*)ecx = *(unsigned*)piVar1;
-    unsigned v2 = *(unsigned*)(p1 + 0x14);
-    char* iVar2 = (v2 != 0) ? (char*)(v2 - 0x10) : (char*)0;
-    *(unsigned*)(iVar2 + 0x10) = (unsigned)(p3 + 0x10);
-    *(unsigned*)ecx = (unsigned)(iVar2 + 0x10);
+    unsigned destHeadLink = *(unsigned*)(p1 + 0x14);
+    char* destHeadNode = (destHeadLink != 0) ? (char*)(destHeadLink - 0x10) : (char*)0;
+    *(unsigned*)(destHeadNode + 0x10) = (unsigned)(p3 + 0x10);
+    *(unsigned*)ecx = (unsigned)(destHeadNode + 0x10);
     *(unsigned*)piVar1 = (unsigned)(p1 + 0x10);
     *(unsigned*)(p1 + 0x14) = (unsigned)piVar1;
 }
 
 // @ 0x00a21310
-void __stdcall erase_00a21310(void* a1, void* holder)
+void __stdcall erase_00a21310(void* dest, void* holder)
 {
     char* eax_p = (char*)holder;
     unsigned edx = *(unsigned*)eax_p;
     if (edx == (unsigned)holder) return;
-    char* ecx_p = (char*)a1;
+    char* ecx_p = (char*)dest;
     char* ebx_p = (char*)(ecx_p + 0x14);
     unsigned c = *(unsigned*)ebx_p;
     char* ebp_p = (c != 0) ? (char*)(c - 0x10) : (char*)0;
@@ -5067,7 +5142,7 @@ void __stdcall erase_00a21310(void* a1, void* holder)
     char* edi_p = (c2 != 0) ? (char*)(c2 - 0x10) : (char*)0;
     char* edx2 = (esi_0 != 0) ? (char*)(esi_0 + 0x10) : (char*)0;
     *(unsigned*)(ebp_p + 0x10) = (unsigned)edx2;
-    unsigned edx3 = (unsigned)a1;
+    unsigned edx3 = (unsigned)dest;
     char* ecx2 = (char*)(ebp_p + 0x10);
     *(unsigned*)(esi_0 + 0x14) = (unsigned)ecx2;
     char* ecx3 = (char*)(edi_p + 0x10);
@@ -5091,15 +5166,15 @@ bool EA::Audio::Submix::DisconnectFromSubmix()
 }
 
 // @ 0x00a21410
-bool VoiceContainer_s00a2_1130::Connect(int a1, int a2)
+bool VoiceContainer_s00a2_1130::Connect(int pData, int count)
 {
     char* self = (char*)this;
     void* p = TH(self + 0x10)->m_00a34230(0x53747030);
     if (p == 0) return false;
     AutoAudioLock lock;
     int buf[2];
-    buf[0] = a1;
-    buf[1] = a2;
+    buf[0] = pData;
+    buf[1] = count;
     TH(p)->m_0112ccc0(2, buf);
     return true;
 }
@@ -5305,29 +5380,29 @@ void* AudioSys_00a21a80::FindVoice(unsigned tag)
 }
 
 // @ 0x00a21b20
-bool __fastcall command_00a21b20(char* self, void* dummy, int a1, int a2, int a3, int a4, int a5)
+bool __fastcall command_00a21b20(char* self, void* dummy, int index, int pData, int count, int pCallback, int pCallbackArg)
 {
-    if (a2 == 0 || a3 == 0) return false;
-    void* p = VPTR(void*, self, 0x17c, int)(self, a1);
+    if (pData == 0 || count == 0) return false;
+    void* p = VPTR(void*, self, 0x17c, int)(self, index);
     if (p != 0) {
-        if (((VoiceContainer_s00a2_1130*)p)->Connect(a2, a3)) {
+        if (((VoiceContainer_s00a2_1130*)p)->Connect(pData, count)) {
             return true;
         }
     }
-    if (a4 == 0) return false;
-    unsigned n = (unsigned)a3;
+    if (pCallback == 0) return false;
+    unsigned n = (unsigned)count;
     for (unsigned i = 0; i < n; ++i) {
-        void* v = *(void**)(a2 + i * 4);
-        ((void (__cdecl*)(void*, void*))a4)(v, (void*)a5);
+        void* v = *(void**)(pData + i * 4);
+        ((void (__cdecl*)(void*, void*))pCallback)(v, (void*)pCallbackArg);
     }
     return false;
 }
 
 // @ 0x00a21b90
-bool __fastcall command4_00a21b90(char* self, void* dummy, int a1, int a2, int a3, int a4, int a5)
+bool __fastcall command4_00a21b90(char* self, void* dummy, int index, int a2, int a3, int a4, int a5)
 {
     if (a4 == 0) return false;
-    void* p = VPTR(void*, self, 0x17c, int)(self, a1);
+    void* p = VPTR(void*, self, 0x17c, int)(self, index);
     if (p == 0) return false;
     return ((VoiceContainer_s00a2_1130*)p)->Connect4(a2, a3, a4, a5);
 }
@@ -5366,7 +5441,7 @@ void** __fastcall nodeToPayload_00a21c90(void* self, void* dummy, void** out)
 }
 
 // @ 0x00a21cb0
-void* __stdcall listInsert_00a21cb0(void* a1, void* holder, void* newnode)
+void* __stdcall listInsert_00a21cb0(void* pOut, void* holder, void* newnode)
 {
     char* eax_p = (char*)holder;
     char* edx_p = (char*)(eax_p + 0x14);
@@ -5381,8 +5456,8 @@ void* __stdcall listInsert_00a21cb0(void* a1, void* holder, void* newnode)
     *(unsigned*)(ecx_p + 0x14) = (unsigned)eax3;
     char* eax4 = (char*)(eax_p + 0x10);
     *(unsigned*)(ecx_p + 0x10) = (unsigned)eax4;
-    *(unsigned*)a1 = (unsigned)ecx_p;
-    return a1;
+    *(unsigned*)pOut = (unsigned)ecx_p;
+    return pOut;
 }
 
 // @ 0x00a21d00
@@ -5464,38 +5539,36 @@ void* RbTree_00a21dc0::Find(void** out, void* key)
 // @ 0x00a21eb0
 void HashA_00a21eb0::Rehash(unsigned a)
 {
-    char* self = (char*)this;
     int count = (int)a;
-    void* newTable = ((HashA_00a21eb0*)self)->Alloc(a);
+    HashNodeA** newTable = (HashNodeA**)Alloc(a);
     int i = 0;
-    for (i = 0; (unsigned)i < *(unsigned*)(self + 8); ++i) {
-        int* node = *(int**)((char*)*(void**)(self + 4) + i * 4);
+    for (i = 0; (unsigned)i < mnBuckets; ++i) {
+        HashNodeA* node = mpBuckets[i];
         if (node == 0) continue;
         for (;;) {
-            unsigned h = (unsigned)(node[2] ^ node[0]);
-            unsigned bucket = h % a;
-            int* next = (int*)node[4];
-            *(unsigned*)((char*)*(void**)(self + 4) + i * 4) = (unsigned)next;
-            int** head = (int**)((char*)newTable + bucket * 4);
-            node[4] = (int)*head;
+            unsigned bucket = (node->mKeyHi ^ node->mKeyLo) % a;
+            HashNodeA* next = node->mpNext;
+            mpBuckets[i] = next;
+            HashNodeA** head = &newTable[bucket];
+            node->mpNext = *head;
             *head = node;
-            node = *(int**)((char*)*(void**)(self + 4) + i * 4);
+            node = mpBuckets[i];
             if (node == 0) break;
         }
     }
-    if (*(unsigned*)(self + 8) > 1) {
-        void* p = *(void**)(self + 4);
-        if (p != *(void**)(self + 0x30)) {
-            if ((char*)p >= *(char**)(self + 0x24) && (char*)p < *(char**)(self + 0x28)) {
-                *(void**)p = *(void**)(self + 0x1c);
-                *(void**)(self + 0x1c) = p;
+    if (mnBuckets > 1) {
+        void* p = mpBuckets;
+        if (p != mpInline) {
+            if ((char*)p >= mpPoolBegin && (char*)p < mpPoolEnd) {
+                *(void**)p = mpFreeList;
+                mpFreeList = p;
             } else {
                 f_00f47380(p);
             }
         }
     }
-    *(void**)(self + 4) = newTable;
-    *(unsigned*)(self + 8) = (unsigned)count;
+    mpBuckets = newTable;
+    mnBuckets = count;
 }
 
 struct Node_00a21f60 {
@@ -5521,69 +5594,67 @@ void* __stdcall allocRef_00a21f60(void* src)
 // @ 0x00a22060
 void HashB_00a22060::Rehash(unsigned a)
 {
-    char* self = (char*)this;
     int count = (int)a;
-    void* newTable = ((HashB_00a22060*)self)->Alloc(a);
+    HashNodeB** newTable = (HashNodeB**)Alloc(a);
     int i = 0;
-    for (i = 0; (unsigned)i < *(unsigned*)(self + 8); ++i) {
-        int* node = *(int**)((char*)*(void**)(self + 4) + i * 4);
+    for (i = 0; (unsigned)i < mnBuckets; ++i) {
+        HashNodeB* node = mpBuckets[i];
         if (node == 0) continue;
         for (;;) {
-            unsigned bucket = (unsigned)node[0] % a;
-            int* next = *(int**)((char*)node + 0x1e4);
-            *(unsigned*)((char*)*(void**)(self + 4) + i * 4) = (unsigned)next;
-            int** head = (int**)((char*)newTable + bucket * 4);
-            *(unsigned*)((char*)node + 0x1e4) = (unsigned)*head;
+            unsigned bucket = (node->mKey) % a;
+            HashNodeB* next = node->mpNext;
+            mpBuckets[i] = next;
+            HashNodeB** head = &newTable[bucket];
+            node->mpNext = *head;
             *head = node;
-            node = *(int**)((char*)*(void**)(self + 4) + i * 4);
+            node = mpBuckets[i];
             if (node == 0) break;
         }
     }
-    if (*(unsigned*)(self + 8) > 1) {
-        void* p = *(void**)(self + 4);
-        if (p != *(void**)(self + 0x30)
-            && !((char*)p < *(char**)(self + 0x24) || (char*)p >= *(char**)(self + 0x28))) {
+    if (mnBuckets > 1) {
+        void* p = mpBuckets;
+        if (p != mpInline
+            && !((char*)p < mpPoolBegin || (char*)p >= mpPoolEnd)) {
             f_00f47380(p);
         }
     }
-    *(void**)(self + 4) = newTable;
-    *(unsigned*)(self + 8) = (unsigned)count;
+    mpBuckets = newTable;
+    mnBuckets = count;
 }
 
 // @ 0x00a22110
 void HashC_00a22110::Rehash(unsigned a)
 {
-    char* self = (char*)this;
     int count = (int)a;
-    void* newTable = ((HashC_00a22110*)self)->Alloc(a);
+    HashNodeC** newTable = (HashNodeC**)Alloc(a);
     int i = 0;
-    for (i = 0; (unsigned)i < *(unsigned*)(self + 8); ++i) {
-        int* node = *(int**)((char*)*(void**)(self + 4) + i * 4);
+    for (i = 0; (unsigned)i < mnBuckets; ++i) {
+        HashNodeC* node = mpBuckets[i];
         if (node == 0) continue;
         for (;;) {
-            unsigned bucket = (unsigned)node[0] % a;
-            int* next = *(int**)((char*)node + 0x24);
-            *(unsigned*)((char*)*(void**)(self + 4) + i * 4) = (unsigned)next;
-            int** head = (int**)((char*)newTable + bucket * 4);
-            *(unsigned*)((char*)node + 0x24) = (unsigned)*head;
+            unsigned bucket = (node->mKey) % a;
+            HashNodeC* next = node->mpNext;
+            mpBuckets[i] = next;
+            HashNodeC** head = &newTable[bucket];
+            node->mpNext = *head;
             *head = node;
-            node = *(int**)((char*)*(void**)(self + 4) + i * 4);
+            node = mpBuckets[i];
             if (node == 0) break;
         }
     }
-    if (*(unsigned*)(self + 8) > 1) {
-        void* p = *(void**)(self + 4);
-        if (p != *(void**)(self + 0x30)) {
-            if ((char*)p >= *(char**)(self + 0x24) && (char*)p < *(char**)(self + 0x28)) {
-                *(void**)p = *(void**)(self + 0x1c);
-                *(void**)(self + 0x1c) = p;
+    if (mnBuckets > 1) {
+        void* p = mpBuckets;
+        if (p != mpInline) {
+            if ((char*)p >= mpPoolBegin && (char*)p < mpPoolEnd) {
+                *(void**)p = mpFreeList;
+                mpFreeList = p;
             } else {
                 f_00f47380(p);
             }
         }
     }
-    *(void**)(self + 4) = newTable;
-    *(unsigned*)(self + 8) = (unsigned)count;
+    mpBuckets = newTable;
+    mnBuckets = count;
 }
 
 // @ 0x00a22220
@@ -6185,18 +6256,18 @@ RDDCtorView::RDDCtorView() : RDDDriverBase("resman:")
 }
 
 // @ 0x00a24850
-u32 __cdecl ParseResman(const char* param_1, u8* param_2)
+u32 __cdecl ParseResman(const char* pSrc, u8* pDst)
 {
-    char c = *param_1;
+    char c = *pSrc;
     while (c != 0) {
-        char hi = (char)(param_1[1] << 4);
+        char hi = (char)(pSrc[1] << 4);
         c = (char)(c - 0x41);
         c = (char)(c | hi);
-        *param_2 = (u8)c;
-        param_1 = param_1 + 1;
-        c = *param_1;
-        param_1 = param_1 + 1;
-        param_2 = param_2 + 1;
+        *pDst = (u8)c;
+        pSrc = pSrc + 1;
+        c = *pSrc;
+        pSrc = pSrc + 1;
+        pDst = pDst + 1;
     }
     return 1;
 }
@@ -7564,20 +7635,41 @@ bool Sys_s00a2_8120::StartSoundFromCommand(Command& cmd, unsigned id)
     return true;
 }
 
+// the record TryStartSound fills in (the caller's buffer)
+struct SoundStartRecord {
+    bool     mbLimitByDistance;   // +0x00
+    bool     mbIgnoreMaxDistance; // +0x01
+    bool     mbFlag2;             // +0x02
+    float    mfMaxDistance;       // +0x04
+    float    mfMinDistance;       // +0x08
+    float    mfDistanceGain;      // +0x0c
+    float    mfVolume;            // +0x10
+    unsigned mId;                 // +0x14
+    IConfig* mpConfig;            // +0x18
+    unsigned mPriority;           // +0x1c
+    unsigned mOwner;              // +0x20
+    unsigned mGroup;              // +0x24
+    unsigned mPlaylistRef;        // +0x28
+    unsigned mMode;               // +0x2c
+    unsigned mOwnerKey;           // +0x30
+    unsigned mField34;            // +0x34
+    char     mPlaylistTable[4];   // +0x38
+    unsigned mField3c;            // +0x3c
+};
 // @ 0x00a28450
-bool Sys_s00a2_8120::TryStartSound(char* out, unsigned id, IConfig* cfg, Vec3_s00a2_8120* pos, unsigned a5)
+bool Sys_s00a2_8120::TryStartSound(SoundStartRecord* out, unsigned id, IConfig* cfg, Vec3_s00a2_8120* pos, unsigned a5)
 {
-    char* p = out;
-    *(unsigned*)(p + 0x14) = id;
-    *(unsigned*)(p + 0x18) = (unsigned)cfg;
-    cfg->GetBool(0x12d2a4d4, (bool*)(p + 0));
-    cfg->GetBool(0x6dd08218, (bool*)(p + 1));
-    cfg->GetBool(0xba134192, (bool*)(p + 2));
-    if (*(bool*)(p + 0)) {
+    SoundStartRecord* p = out;
+    p->mId = id;
+    p->mpConfig = cfg;
+    cfg->GetBool(0x12d2a4d4, &p->mbLimitByDistance);
+    cfg->GetBool(0x6dd08218, &p->mbIgnoreMaxDistance);
+    cfg->GetBool(0xba134192, &p->mbFlag2);
+    if (p->mbLimitByDistance) {
         float window = 0.0f;
-        if (!cfg->GetFloat(0xf616b72, (float*)(p + 8)))
+        if (!cfg->GetFloat(0xf616b72, &p->mfMinDistance))
             return false;
-        if (!cfg->GetFloat(0x3593710, (float*)(p + 4)))
+        if (!cfg->GetFloat(0x3593710, &p->mfMaxDistance))
             return false;
         if (!pos)
             return false;
@@ -7589,39 +7681,39 @@ bool Sys_s00a2_8120::TryStartSound(char* out, unsigned id, IConfig* cfg, Vec3_s0
         float dz = pos->z - listener->z;
         float dist = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
         dist = (float)fabs((double)dist);
-        if (!*(bool*)(p + 1) && dist > *(float*)(p + 4))
+        if (!p->mbIgnoreMaxDistance && dist > p->mfMaxDistance)
             return false;
         float gain = *(float*)0x01485720;
         cfg->GetFloat(0x2406a047, &gain);
         float fmax = *(float*)0x01485720;
         cfg->GetFloat(0x25df0108, &fmax);
-        if (*(float*)(p + 8) > dist)
+        if (p->mfMinDistance > dist)
             window = gain * *(float*)0x01485720;
         else if (gain == 0.0f)
             window = *(float*)0x01485720;
-        else if (dist > *(float*)(p + 4))
+        else if (dist > p->mfMaxDistance)
             window = *(float*)0x01485720;
         else {
             ResponseCurve curve;
             if (curve.InitFromConfiguration(0x1e4db1eb, cfg))
-                window = gain * curve.GetOutputValue((dist - *(float*)(p + 8)) /
-                                                     (*(float*)(p + 4) - *(float*)(p + 8)));
+                window = gain * curve.GetOutputValue((dist - p->mfMinDistance) /
+                                                     (p->mfMaxDistance - p->mfMinDistance));
             else
                 window = *(float*)0x01485720;
         }
-        *(float*)(p + 0xc) = window;
+        p->mfDistanceGain = window;
     }
-    *(float*)(p + 0x10) = *(float*)0x01485720;
-    cfg->GetFloat(0x393f7f7d, (float*)(p + 0x10));
-    *(unsigned*)(p + 0x1c) = 1;
-    cfg->GetUint32(0xd9ec19d6, (unsigned*)(p + 0x1c));
-    *(unsigned*)(p + 0x24) = 0xee8347b0;
-    cfg->GetId(0x7f28acc, (unsigned*)(p + 0x24));
-    *(unsigned*)(p + 0x28) = (unsigned)AddPlaylistRef(a5, 0);
-    *(unsigned*)(p + 0x2c) = 2;
-    cfg->GetUint32(0xbaf7f4f9, (unsigned*)(p + 0x2c));
-    cfg->GetUint32(0x51997db2, (unsigned*)(p + 0x3c));
-    unsigned* owner = (unsigned*)(p + 0x20);
+    p->mfVolume = *(float*)0x01485720;
+    cfg->GetFloat(0x393f7f7d, &p->mfVolume);
+    p->mPriority = 1;
+    cfg->GetUint32(0xd9ec19d6, &p->mPriority);
+    p->mGroup = 0xee8347b0;
+    cfg->GetId(0x7f28acc, &p->mGroup);
+    p->mPlaylistRef = (unsigned)AddPlaylistRef(a5, 0);
+    p->mMode = 2;
+    cfg->GetUint32(0xbaf7f4f9, &p->mMode);
+    cfg->GetUint32(0x51997db2, &p->mField3c);
+    unsigned* owner = &p->mOwner;
     cfg->GetId(0x701ed91e, owner);
     if (*owner == 0)
         *owner = a5;
@@ -7631,15 +7723,15 @@ bool Sys_s00a2_8120::TryStartSound(char* out, unsigned id, IConfig* cfg, Vec3_s0
     key.b = slot;
     key.c = 0x3055f61;
     key.d = 0x21407ee;
-    *(unsigned*)(p + 0x30) = 0xffffffff;
-    if (FindPlaylistTable(&key, p + 0x38)) {
+    p->mOwnerKey = 0xffffffff;
+    if (FindPlaylistTable(&key, p->mPlaylistTable)) {
         void* o = 0;
         if (GetPlaylistOwner(&key, &o) && o)
-            *(unsigned*)(p + 0x30) = *(unsigned*)((char*)o + 0x14);
+            p->mOwnerKey = *(unsigned*)((char*)o + 0x14);
         if (o)
             ((SndA*)o)->Release();
     } else {
-        *(unsigned*)(p + 0x30) = (unsigned)ReleasePlaylistRef(slot);
+        p->mOwnerKey = (unsigned)ReleasePlaylistRef(slot);
     }
     return true;
 }
@@ -8428,38 +8520,38 @@ bool SysLike::ConnectSubmixTree()
 // @ 0x00a2a150
 int SmallStubs::GetOrInsert(int* key)
 {
-    int local_20;
-    ((HashFindStub*)this)->find(&local_20, key);
+    int foundBucket;
+    ((HashFindStub*)this)->find(&foundBucket, key);
     int endBucket = *(int*)(*(int*)((char*)this + 4) + *(int*)((char*)this + 8) * 4);
-    if (local_20 != endBucket)
-        return local_20 + 4;
-    int local_18[3];
+    if (foundBucket != endBucket)
+        return foundBucket + 4;
+    int inserted[3];
     int k = *key;
-    local_18[0] = 0; local_18[1] = 0; local_18[2] = 0;
+    inserted[0] = 0; inserted[1] = 0; inserted[2] = 0;
     BoolTag tag;
     tag.b = false;
-    Insert(local_18, &k, tag);
-    return local_18[0] + 4;
+    Insert(inserted, &k, tag);
+    return inserted[0] + 4;
 }
 
 // @ 0x00a2aa70
 void SmallStubs::Dtor()
 {
-    char* hb = (char*)this + 4;
-    HashBase* h = (HashBase*)hb;
-    h->DoFreeNodes(*(void**)(hb + 4), *(void**)(hb + 8));
-    void* p = *(void**)(hb + 4);
-    *(void**)(hb + 0xc) = 0;
-    if (*(u32*)(hb + 8) > 1 && p != *(void**)(hb + 0x30)) {
-        if (p < *(void**)(hb + 0x24) || p >= *(void**)(hb + 0x28)) {
+    HashC_00a22110* h = (HashC_00a22110*)((char*)this + 4);
+    ((HashBase*)h)->DoFreeNodes(h->mpBuckets, (void*)h->mnBuckets);
+    void* p = h->mpBuckets;
+    h->mnElements = 0;
+    if (h->mnBuckets > 1 && p != h->mpInline) {
+        if (p < h->mpPoolBegin || p >= h->mpPoolEnd) {
             operator_delete__(p);
         } else {
-            *(void**)p = *(void**)(hb + 0x1c);
-            *(void**)(hb + 0x1c) = p;
+            *(void**)p = h->mpFreeList;
+            h->mpFreeList = p;
             return;
         }
     }
 }
+
 
 // @ 0x00a2ab40
 void Vec12::pushEmpty()
@@ -8504,54 +8596,54 @@ void ZoneVec::push_back(const Zone_s00a2_a020* v)
 }
 
 // @ 0x00a2ac20
-int* SmallStubs::VecIntInsert(int* param_2, int* param_3)
+int* SmallStubs::VecIntInsert(int* pos, int* pValue)
 {
     int* self = (int*)this;
-    int* piVar1 = (int*)self[1];
-    if (piVar1 != (int*)self[2]) {
-        if (param_2 <= param_3 && param_3 < piVar1)
-            param_3 = param_3 + 1;
-        if (piVar1 != 0) {
-            int* piVar2 = (int*)piVar1[-1];
-            *piVar1 = (int)piVar2;
-            if (piVar2 != 0)
-                ((void (__thiscall*)(void*))(*(void***)piVar2)[1])(piVar2);
+    int* pEnd = (int*)self[1];
+    if (pEnd != (int*)self[2]) {
+        if (pos <= pValue && pValue < pEnd)
+            pValue = pValue + 1;
+        if (pEnd != 0) {
+            int* pOldRef = (int*)pEnd[-1];
+            *pEnd = (int)pOldRef;
+            if (pOldRef != 0)
+                ((void (__thiscall*)(void*))(*(void***)pOldRef)[1])(pOldRef);
         }
-        memmove(param_2, (char*)self[1] - 4, (char*)self[1] - (char*)param_2);
-        param_3 = (int*)*param_3;
-        piVar1 = (int*)*param_2;
-        if (param_3 != piVar1) {
-            if (param_3 != 0)
-                ((void (__thiscall*)(void*))(*(void***)param_3)[1])(param_3);
-            *param_2 = (int)param_3;
-            if (piVar1 != 0)
-                ((void (__thiscall*)(void*))(*(void***)piVar1)[2])(piVar1);
+        memmove(pos, (char*)self[1] - 4, (char*)self[1] - (char*)pos);
+        pValue = (int*)*pValue;
+        pEnd = (int*)*pos;
+        if (pValue != pEnd) {
+            if (pValue != 0)
+                ((void (__thiscall*)(void*))(*(void***)pValue)[1])(pValue);
+            *pos = (int)pValue;
+            if (pEnd != 0)
+                ((void (__thiscall*)(void*))(*(void***)pEnd)[2])(pEnd);
         }
         self[1] = self[1] + 4;
-        return param_2;
+        return pos;
     }
-    int local_14 = (int)piVar1 - *self >> 2;
-    if (local_14 == 0) {
-        local_14 = 1;
+    int newCount = (int)pEnd - *self >> 2;
+    if (newCount == 0) {
+        newCount = 1;
     } else {
-        local_14 = local_14 * 2;
+        newCount = newCount * 2;
     }
-    void* local_18 = 0;
-    if (local_14 != 0)
-        local_18 = operator new(local_14 * 4);
-    int size = (int)param_2 - *self;
-    char* pv = (char*)local_18 + size;
+    void* pNewBuf = 0;
+    if (newCount != 0)
+        pNewBuf = operator new(newCount * 4);
+    int size = (int)pos - *self;
+    char* pv = (char*)pNewBuf + size;
     if (pv != 0) {
-        int* q = (int*)*param_3;
+        int* q = (int*)*pValue;
         *(int*)pv = (int)q;
         if (q != 0)
             ((void (__thiscall*)(void*))(*(void***)q)[1])(q);
     }
-    int iVar3 = self[1];
-    memmove((char*)pv + 4, param_2, iVar3 - (int)param_2);
-    self[1] = (int)(pv + 4 + (iVar3 - (int)param_2));
-    *self = (int)local_18;
-    self[2] = (int)((char*)local_18 + local_14 * 4);
+    int tailBytes = self[1];
+    memmove((char*)pv + 4, pos, tailBytes - (int)pos);
+    self[1] = (int)(pv + 4 + (tailBytes - (int)pos));
+    *self = (int)pNewBuf;
+    self[2] = (int)((char*)pNewBuf + newCount * 4);
     return (int*)pv;
 }
 
@@ -8592,17 +8684,17 @@ static inline void ReleaseRef_a2ae90(void** ref)
         ((void (__thiscall*)(void*))(*(void***)*ref)[1])(*ref);
 }
 
-int SmallStubs::EraseRange(int param_2, int param_3)
+int SmallStubs::EraseRange(int firstArg, int lastArg)
 {
-    char* first = (char*)param_2;
-    char* last = (char*)param_3;
+    char* first = (char*)firstArg;
+    char* last = (char*)lastArg;
     char* end = *(char**)((char*)this + 4);
     char* newEnd = (char*)ARCopy(last, end, first);
     char* oldEnd = *(char**)((char*)this + 4);
     for (char* p = newEnd; p < oldEnd; p += 0x14)
         ReleaseRef_a2ae90((void**)(p + 0x10));
     *(int*)((char*)this + 4) -= ((last - first) / 0x14) * 0x14;
-    return param_2;
+    return firstArg;
 }
 
 // @ 0x00a2af30
@@ -9751,21 +9843,21 @@ void* AudioSystem::FUN_00a2e1b0(void* out, void* node, void* parent)
 {
     int* o = (int*)out;
     int* par = (int*)parent;
-    int iVar1 = par[9];
+    int bucketHead = par[9];
     o[1] = (int)parent;
-    *o = iVar1;
-    while (iVar1 == 0) {
+    *o = bucketHead;
+    while (bucketHead == 0) {
         o[1] += 4;
-        iVar1 = *(int*)o[1];
-        *o = iVar1;
+        bucketHead = *(int*)o[1];
+        *o = bucketHead;
     }
-    int* puVar2 = (int*)*par;
-    if (puVar2 == node) {
-        *par = puVar2[9];
+    int* pPrev = (int*)*par;
+    if (pPrev == node) {
+        *par = pPrev[9];
     } else {
-        for (int* puVar3 = (int*)puVar2[9]; puVar3 != node; puVar3 = (int*)puVar3[9])
-            puVar2 = puVar3;
-        puVar2[9] = ((int*)node)[9];
+        for (int* pCur = (int*)pPrev[9]; pCur != node; pCur = (int*)pCur[9])
+            pPrev = pCur;
+        pPrev[9] = ((int*)node)[9];
     }
     operator_delete(node);
     *(int*)((uchar*)this + 0xc) -= 1;
@@ -10431,42 +10523,42 @@ void EA::Audio::System::SetProperty(unsigned int key, float value)
         if (key == 0x194f967c) {
             s[0x97] = (value == 0.0f);
         } else if (key == 0x435b383) {
-            *(float*)(s + 0xa8) = value;
+            mDacOutputMode = value;
             switch ((int)value) {
-            case 0: *(int*)(s + 0xb0) = 1; break;
-            case 2: *(int*)(s + 0xb0) = 4; break;
-            case 3: *(int*)(s + 0xb0) = 6; break;
+            case 0: mNumOutputChannels = 1; break;
+            case 2: mNumOutputChannels = 4; break;
+            case 3: mNumOutputChannels = 6; break;
             default:
-                *(float*)(s + 0xa8) = 1.0f;
-            case 1: *(int*)(s + 0xb0) = 2; break;
+                mDacOutputMode = 1.0f;
+            case 1: mNumOutputChannels = 2; break;
             }
         } else if (key == 0x6a371e0) {
-            *(float*)(s + 0xac) = value;
+            mDacOutputSampleRate = value;
         } else if (key == 0x9cd802a) {
             s[0x98] = (value == 0.0f);
         }
     } else if (key == 0x6df5822d) {
-        *(int*)(s + 0x200) = (int)value;
+        mPerformanceLevel = (int)value;
         void* dst = *(void**)(s + 0x15bb80);
         void* src = *(void**)(s + 0x15bb7c);
         FUN_011e0744(dst, src, 0);
         *(int*)(s + 0x15bb80) += ((int)src - (int)dst >> 2) * -4;
-        int local_18 = 0;
-        void* local_14 = 0;
-        if (*(int*)(s + 0x200) == 1)
-            vc_s00a3_0460<void>(*(void**)(s + 0x1f8), 0x48, 0xdf59188d);
-        else if (*(int*)(s + 0x200) == 2)
-            vc_s00a3_0460<void>(*(void**)(s + 0x1f8), 0x48, 0xb5760a90);
-        (void)local_18; (void)local_14;
-        // default 2-ch allocation path: FUN_0089cb60(local_18) then vector<bool>
-        // DoInsertValue(local_14, local_18*4).
+        int unusedA = 0;
+        void* unusedB = 0;
+        if (mPerformanceLevel == 1)
+            vc_s00a3_0460<void>((void*)mMax2dVoicesAllowed, 0x48, 0xdf59188d);
+        else if (mPerformanceLevel == 2)
+            vc_s00a3_0460<void>((void*)mMax2dVoicesAllowed, 0x48, 0xb5760a90);
+        (void)unusedA; (void)unusedB;
+        // default 2-ch allocation path: FUN_0089cb60(unusedA) then vector<bool>
+        // DoInsertValue(unusedB, unusedA*4).
         void** subs = *(void***)(s + 0x119ba4);
         void** sube = *(void***)(s + 0x119ba8);
         int begin = *(int*)(s + 0x15bb7c);
         int count = (*(int*)(s + 0x15bb80) - begin) >> 2;
         for (; subs != sube; ++subs) {
             void* p = *subs;
-            vc_s00a3_0460<void>(p, 0x20, *(int*)(s + 0x200));
+            vc_s00a3_0460<void>(p, 0x20, mPerformanceLevel);
             (void)begin; (void)count;
         }
     } else if (key == 0x899eb157) {
@@ -10529,31 +10621,31 @@ int FixedMap30e10::ctor(void* a2, void* a3)
 // @ 0x00a30f10
 int NodeMap::eraseKey(u32* key)
 {
-    int iVar1 = mnElementCount;
-    u32 uVar3 = *key % mnBucketCount;
-    u32* puVar4 = (u32*)((char*)mpBuckets + uVar3 * 4);
-    if (*(int*)((char*)mpBuckets + uVar3 * 4) != 0) {
-        u32* puVar2;
+    int countBefore = mnElementCount;
+    u32 bucket = *key % mnBucketCount;
+    u32* ppLink = (u32*)((char*)mpBuckets + bucket * 4);
+    if (*(int*)((char*)mpBuckets + bucket * 4) != 0) {
+        u32* pNode;
         do {
-            puVar2 = (u32*)*puVar4;
-            if (*key == *puVar2)
+            pNode = (u32*)*ppLink;
+            if (*key == *pNode)
                 break;
-            puVar4 = puVar2 + 0x79;
-        } while (puVar2[0x79] != 0);
-        while (*puVar4 != 0 && *key == *(u32*)*puVar4) {
-            u32* puVar2 = (u32*)*puVar4;
-            *puVar4 = puVar2[0x79];
-            FreeNode(puVar2);
+            ppLink = pNode + 0x79;
+        } while (pNode[0x79] != 0);
+        while (*ppLink != 0 && *key == *(u32*)*ppLink) {
+            u32* pNode = (u32*)*ppLink;
+            *ppLink = pNode[0x79];
+            FreeNode(pNode);
             mnElementCount -= 1;
         }
     }
-    return iVar1 - mnElementCount;
+    return countBefore - mnElementCount;
 }
 
 // @ 0x00a31040
-FixedVec11Obj::FixedVec11Obj(int param_2)
+FixedVec11Obj::FixedVec11Obj(int capacity)
 {
-    resize(param_2 + 1);
+    resize(capacity + 1);
     fStart = (u32)mpBegin;
     fEnd = (u32)mpBegin;
     fCount = 0;
