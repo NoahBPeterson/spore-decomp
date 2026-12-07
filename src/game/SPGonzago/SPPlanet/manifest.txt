@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00ac0d80@@YAPAHPAH00@Z  00ac0d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPPlanet.cpp  ?GetFruitHeight@cTreeData_s00af_ef10@SP@@QBEMXZ  00aff240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?GetFruitHeight@cTreeData@SP@@QBEMXZ  00aff240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?GetValue@cKeyedValue@@QAEII@Z  00aff250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Initialize@cFruit@Simulator@@QAEXXZ  00aff280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Cast@cFruit@Simulator@@QAEPAXI@Z  00aff330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -141,14 +141,6 @@ uint32_t CountBits(uint32_t nValue)
     nValue = ((nValue >> 4) + nValue) & 0x0f0f0f0f;
     return (nValue * 0x01010101) >> 24;
 }
-namespace SP {
-class cTreeData_s00af_ef10 {
-public:
-    uint8_t mnPad00[0x74];      // +0x00
-    float mFruitHeight;         // +0x74
-    float GetFruitHeight() const; // 0x00aff240
-};  // namespace SP
-}
 class RotSerial {
 public:
     uint8_t mnPad00[0x38];      // +0x00
@@ -1045,10 +1037,13 @@ void  release_node_chain(void* p);                                         // 0x
 void* GetSpeciesFromID(void* mgr, int id);                                 // 0x00b90410
 uint  FUN_00b8f860(void* species);                                         // 0x00b8f860
 void  reserve_tex(void* vec, uint n);                                      // 0x004e0880
+struct VElem {
+    uint32 mData[0x38 / 4];
+};
 struct VVec {
-    int* mpBegin_00;
-    int* mpEnd_04;
-    int* mpCap_08;
+    VElem* mpBegin_00;
+    VElem* mpEnd_04;
+    VElem* mpCap_08;
     void* erase(void* first, void* last);
     void  reserve(uint n);       // 0x00b04c50
 };
@@ -2351,7 +2346,9 @@ struct PoolNode {                       // carved in 0x20-byte units
 struct PoolOwner {
     uint32    pad00[6];
     PoolNode* freeList;                 // +0x18
-    uint32    pad1c[3];
+    uint32    pad1c;
+    void*     mPoolBegin;               // +0x20
+    void*     mPoolEnd;                 // +0x24
     uint32    chunkSize;                // +0x28
 
     PoolNode* AllocNode(const uint32* src);     // 0x00b03820
@@ -3919,9 +3916,9 @@ int* __cdecl FUN_00ac0d80(int* first, int* last, int* key)
 }
 
 // @ 0x00aff240
-float SP::cTreeData_s00af_ef10::GetFruitHeight() const
+float SP::cTreeData::GetFruitHeight() const
 {
-    return mFruitHeight * 0.25f;
+    return *(const float*)&mGridId * 0.25f;
 }
 
 // @ 0x00aff250
@@ -6308,19 +6305,20 @@ void __cdecl pool_owner_ctor(void* self)
 // @ 0x00b04350
 void PoolOwner::release_node_chain(void* node)
 {
-    while (node != 0) {
-        release_node_chain(*(void**)node);
-        void* next = *(void**)((char*)node + 4);
-        void* ref  = *(void**)((char*)node + 0x18);
+    PoolElem* pNode = (PoolElem*)node;
+    while (pNode != 0) {
+        release_node_chain(pNode->mpLink0_00);
+        PoolElem* next = pNode->mpLink1_04;
+        void* ref = pNode->mPayload_18.mpTarget_00;
         if (ref != 0)
             RefObjCall1(ref);
-        if (node >= *(void**)((char*)this + 0x20) && node < *(void**)((char*)this + 0x24)) {
-            *(void**)node = *(void**)((char*)this + 0x18);
-            *(void**)((char*)this + 0x18) = node;
+        if ((void*)pNode >= mPoolBegin && (void*)pNode < mPoolEnd) {
+            pNode->mpLink0_00 = (PoolElem*)freeList;
+            freeList = (PoolNode*)pNode;
         } else {
-            FUN_00f47380(node);
+            FUN_00f47380(pNode);
         }
-        node = next;
+        pNode = next;
     }
 }
 
@@ -6625,23 +6623,23 @@ void* SimObj::slotAt(uint id, int species, uint idx)
 // @ 0x00b04c50
 void VVec::reserve(uint n)
 {
-    if (n > (uint)(((char*)this->mpCap_08 - (char*)this->mpBegin_00) / 0x38)) {
-        void* mem;
+    if (n > (uint)(mpCap_08 - mpBegin_00)) {
+        VElem* mem;
         if (n != 0)
-            mem = EAAllocate(n * 0x38, g_allocFile_13f09b4, 0, 0,
-                             g_allocName_13ebb38, 0xd1);
+            mem = (VElem*)EAAllocate(n * 0x38, g_allocFile_13f09b4, 0, 0,
+                                     g_allocName_13ebb38, 0xd1);
         else
             mem = 0;
-        vect_copy(this->mpBegin_00, this->mpEnd_04, mem);
-        if (this->mpBegin_00) {
-            int* blk = (int*)((char*)this->mpBegin_00 - 4);
+        vect_copy(mpBegin_00, mpEnd_04, mem);
+        if (mpBegin_00) {
+            int* blk = (int*)mpBegin_00 - 1;
             if (*blk != 0)
-                operator_delete(this->mpBegin_00);
+                operator_delete(mpBegin_00);
         }
-        int oldn = (int)(((char*)this->mpEnd_04 - (char*)this->mpBegin_00) / 0x38);
-        this->mpBegin_00 = (int*)mem;
-        this->mpEnd_04   = (int*)((char*)mem + oldn * 0x38);
-        this->mpCap_08   = (int*)((char*)mem + n * 0x38);
+        int oldn = (int)(mpEnd_04 - mpBegin_00);
+        mpBegin_00 = mem;
+        mpEnd_04   = mem + oldn;
+        mpCap_08   = mem + n;
     }
 }
 
@@ -6933,7 +6931,10 @@ void FUN_00b055c0(int param_1, int param_2, int param_3, int param_4, float px, 
         FUN_00b047b0((void**)param_1, (void**)param_2, (void**)param_2, px, py, pz);
 }
 
-struct S_00b056e0 { char d[0x24]; };
+struct S_00b056e0 : PoolOwner_s00b0_47b0 {
+    const void* mpVtbl;     // +0x00
+    char d[0x20];           // +0x04
+};
 struct R_00b056e0 { S_00b056e0* p; };
 struct I_00b056e0 {
     S_00b056e0* p;
@@ -6946,10 +6947,10 @@ struct I_00b056e0 {
 R_00b056e0* FUN_00b056e0(R_00b056e0* out, I_00b056e0 first, I_00b056e0 last, S_00b056e0* obj)
 {    out->p = obj;
     for (; first != last; ++first, ++out->p) {
-        int* p = (int*)out->p;
+        S_00b056e0* p = out->p;
         if (p) {
-            ((PoolOwner_s00b0_47b0*)p)->rbcontainer_copy(&*first);
-            *p = (int)g_145c660;
+            p->rbcontainer_copy(&*first);
+            p->mpVtbl = g_145c660;
         }
     }
     return out;
@@ -6958,14 +6959,14 @@ R_00b056e0* FUN_00b056e0(R_00b056e0* out, I_00b056e0 first, I_00b056e0 last, S_0
 // @ 0x00b05730
 void FUN_00b05730(int* p, uint n, int src, void*)
 {
-    int* d = p;
+    S_00b056e0* d = (S_00b056e0*)p;
     while (n > 0) {
         if (d) {
-            ((PoolOwner_s00b0_47b0*)d)->rbcontainer_copy((void*)src);
-            *d = (int)g_145c660;
+            d->rbcontainer_copy((void*)src);
+            d->mpVtbl = g_145c660;
         }
         --n;
-        d = (int*)((char*)d + 0x24);
+        ++d;
     }
 }
 
