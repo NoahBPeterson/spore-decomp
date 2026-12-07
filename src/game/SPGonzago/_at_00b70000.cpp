@@ -931,7 +931,10 @@ struct Wrapper {                          // what +0x70 / +0x78 of an EffectRec 
 struct EffectRec {                        // the per-effect record the obstacle manager updates
     char     mPad00[0x34];
     unsigned mFlags;                      // +0x34  bit 0: hidden
-    char     mPad38[0x50 - 0x38];
+    V3       mPos;                        // +0x38
+    float    mRadius;                     // +0x44
+    float    mOuterRadius;                // +0x48
+    float    mHeight;                     // +0x4c
     void*    mpOwner;                     // +0x50
     void*    mpModel;                     // +0x54
     int      mPad58;                      // +0x58
@@ -2777,15 +2780,24 @@ struct T5890 {
     int* FindKey(int* out, int* key);                                      // 0xb74860
     int* Insert3(int* out, const void* in, InsertTag5890 tag);                        // 0xb748e0
 };
-struct T5910 {
-    int* Unlink(int* out, int* node, int* bucket);
-};
 struct PoolNode {                         // a chained-hashtable node; its first word links the free list
     PoolNode* mpFreeLink;                 // +0x00
     char      mPad04[4];
     Inner*    mpValue;                    // +0x08  AutoRefCount payload
     char      mPad0c[4];
     PoolNode* mpNext;                     // +0x10  next node of the bucket chain
+};
+struct T5910 {
+    char      mPad00[0x0c];
+    int       mElementCount;              // +0x0c
+    char      mPad10[0x1c - 0x10];
+    PoolNode* mpFreeList;                 // +0x1c
+    char      mPad20[4];
+    PoolNode* mpPoolBegin;                // +0x24  nodes inside [begin, end) are pooled
+    PoolNode* mpPoolEnd;                  // +0x28
+    char      mPad2c[4];
+    PoolNode* mpSentinel;                 // +0x30
+    int* Unlink(int* out, int* node, int* bucket);
 };
 struct T59b0 {
     char      mPad00[0x1c];
@@ -5060,44 +5072,46 @@ int* T5890::GetOrInsert(unsigned* key)
 }
 
 // @ 0x00b75910
-int* T5910::Unlink(int* out, int* node, int* bucket)
+int* T5910::Unlink(int* out, int* node_, int* bucket_)
 {
+    PoolNode* node = (PoolNode*)node_;
+    PoolNode** bucket = (PoolNode**)bucket_;
     out[1] = (int)bucket;
-    out[0] = node[4];
+    out[0] = (int)node->mpNext;
     while (out[0] == 0) {
         out[1] += 4;
         out[0] = *(int*)out[1];
     }
 
-    int* cur = *(int**)bucket;
+    PoolNode* cur = *bucket;
     if (cur == node) {
-        *(int**)bucket = (int*)cur[4];
+        *bucket = cur->mpNext;
     } else {
-        int* a = (int*)cur[4];
+        PoolNode* a = cur->mpNext;
         while (a != node) {
             cur = a;
-            a = (int*)a[4];
+            a = a->mpNext;
         }
-        cur[4] = a[4];
+        cur->mpNext = a->mpNext;
     }
 
-    if (node[2] != 0) {
-        void** vt = *(void***)node[2];
-        ((FnSub4)vt[1])((void*)node[2]);
+    if (node->mpValue != 0) {
+        void** vt = node->mpValue->vptr;
+        ((FnSub4)vt[1])(node->mpValue);
     }
 
-    if (node != *(int**)((char*)this + 0x30)) {
-        int* lo = *(int**)((char*)this + 0x24);
-        int* hi = *(int**)((char*)this + 0x28);
+    if (node != mpSentinel) {
+        PoolNode* lo = mpPoolBegin;
+        PoolNode* hi = mpPoolEnd;
         if (node >= lo && node < hi) {
-            *node = *(int*)((char*)this + 0x1c);
-            *(int**)((char*)this + 0x1c) = node;
-            --*(int*)((char*)this + 0xc);
+            node->mpFreeLink = mpFreeList;
+            mpFreeList = node;
+            --mElementCount;
             return out;
         }
         operator delete(node);
     }
-    --*(int*)((char*)this + 0xc);
+    --mElementCount;
     return out;
 }
 
@@ -6857,15 +6871,16 @@ void cObstacleManager::Query(V3* dir, PointerVec* out, unsigned mask, float radi
 
     for (int i = 0; i < n; ++i) {
         int o = ((int*)buf.begin)[i];
-        if ((mask & (1u << *(int*)(o + 0x88))) == 0)
+        EffectRec* rec = (EffectRec*)o;
+        if ((mask & (1u << rec->mType)) == 0)
             continue;
-        int w = *(int*)(o + 0x70);
-        if (w != 0 && ((*(unsigned*)(w + 4) >> 15) & 1) == 0)
+        Wrapper* w = rec->mpWrapper;
+        if (w != 0 && ((w->mFlags >> 15) & 1) == 0)
             continue;
-        float dx = dir->x - *(float*)(o + 0x38);
-        float dy = dir->y - *(float*)(o + 0x3c);
-        float dz = dir->z - *(float*)(o + 0x40);
-        float r = *(float*)(o + 0x44) + radius;
+        float dx = dir->x - rec->mPos.x;
+        float dy = dir->y - rec->mPos.y;
+        float dz = dir->z - rec->mPos.z;
+        float r = rec->mRadius + radius;
         if (dx * dx + dy * dy + dz * dz < r * r) {
             int* end = out->end;
             if (end < out->cap) {
