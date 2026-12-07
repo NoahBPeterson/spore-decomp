@@ -3496,7 +3496,13 @@ struct PaletteSwatch_ece140 {
     float mAmount_64;                // +0x64  amount (negative -> default)
     void SetMode(int mode);
 };
-struct Obj_ecdc70 { bool FUN_00ecdc70(); };
+struct Obj_ecdc70 {
+    char pad00[0x84];
+    float mPosX;                    // +0x84
+    char pad88[0x18c - 0x88];
+    int mSwatchWindowId;            // +0x18c
+    bool FUN_00ecdc70();
+};
 struct Vec4_ecdc70 { float x, y, z, w; };
 // ---- items of slice s00ecda80 end
 
@@ -3548,7 +3554,13 @@ typedef void  (__thiscall *FV_vii)(void*, int, int);
 struct ILayout {
     void* FindWindowByID(unsigned, int);   // 0x008105b0
 };
-struct Obj14C0 { void f(int*); };
+struct Obj14C0 {
+    char pad00[0x18];
+    int mParam0, mParam1, mParam2;  // +0x18
+    char pad24[0x4c - 0x24];
+    void* mpTarget;                 // +0x4c
+    void f(int*);
+};
 struct ProfileSlot {            // the slot the profile manager's ids resolve to
     char          pad000[0x170];    // +0x000
     float         f170;         // +0x170
@@ -5539,11 +5551,10 @@ SP::cSPSwatch::cSPSwatch()
 // @ 0x00ecdc70
 bool Obj_ecdc70::FUN_00ecdc70()
 {
-    int param_1 = (int)this;
     if (FUN_005f3060()) {
         Vec4_ecdc70 v;
-        FUN_00805fe0(&v, *(int*)(param_1 + 0x18c));
-        if (*(float*)(param_1 + 0x84) > v.z) {
+        FUN_00805fe0(&v, mSwatchWindowId);
+        if (mPosX > v.z) {
             if (FUN_00efc9c0())
                 return true;
         }
@@ -5683,12 +5694,11 @@ unsigned char cEditorPage::HandleMessage(int msg, void** data)
                     cDualString text;
                     text.Construct();
                     int r = ((Fn2I)(*(void***)mpData)[0x10 / 4])(mpData, (char*)res + 0x4c, 0);
-                    unsigned char* flags = (unsigned char*)((char*)this + 0x3c);
                     if (r == 3) {
-                        flags[0] = 1;
-                        flags[2] = 0;
+                        mFlag3c = 1;
+                        mFlag3e = 0;
                     } else {
-                        flags[0] = 0;
+                        mFlag3c = 0;
                     }
                     text.second.Destroy();
                     text.first.Destroy();
@@ -5697,12 +5707,11 @@ unsigned char cEditorPage::HandleMessage(int msg, void** data)
             return 1;
         }
         case 0x522f9ce:
-            *(unsigned char*)((char*)this + 0x3c) = 0;
+            mFlag3c = 0;
             return 1;
         case 0x78c406b: {
-            unsigned char* flags = (unsigned char*)((char*)this + 0x3c);
-            flags[1] = 1;
-            flags[2] = 1;
+            mFlag3d = 1;
+            mFlag3e = 1;
             break;
         }
         }
@@ -5756,14 +5765,14 @@ void FUN_00ed1460(void)
 // @ 0x00ed14c0
 void Obj14C0::f(int* param)
 {
-    int* p = *(int**)((char*)this + 0x4c);
+    void* p = mpTarget;
     if (p != 0) {
         ((FV_i)(*(void***)p)[0x24 / 4])(p, (int)param);
         FUN_00ece300((char*)this);
     }
-    *(int*)((char*)this + 0x18) = param[0];
-    *(int*)((char*)this + 0x1c) = param[1];
-    *(int*)((char*)this + 0x20) = param[2];
+    mParam0 = param[0];
+    mParam1 = param[1];
+    mParam2 = param[2];
 }
 
 // @ 0x00ed1500
