@@ -95,9 +95,9 @@ struct VCtor {
     };
     VCtor *c0(const float *); VCtor *c1(const float *); VCtor *c2(const float *); VCtor *c3(const float *); VCtor *c4(const float *);
 };
-struct PlaneQ { float x, y, z, d; long double IntersectRay(float *param_2, float *param_3); };
-struct CylinderQ { float ox, oy, oz, dx, dy, dz, radiusSq; long double Intersect(float *param_2, float *param_3); };
-struct RayQ { float ox, oy, oz, radiusSq; long double IntersectRay(float *param_2, float *param_3); };
+struct PlaneQ { float x, y, z, d; long double IntersectRay(float *pStart, float *pEnd); };
+struct CylinderQ { float ox, oy, oz, dx, dy, dz, radiusSq; long double Intersect(float *pStart, float *pEnd); };
+struct RayQ { float ox, oy, oz, radiusSq; long double IntersectRay(float *pStart, float *pEnd); };
 // ---- items of slice s00798d30 end
 
 // ---- items of slice s0079b020 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -756,9 +756,9 @@ struct PtrFixedVec64 {
 // ---- items of slice s0079e950 end
 
 // @ 0x007965c0
-int *__fastcall FUN_007965c0(int *param_1)
+int *__fastcall FUN_007965c0(int *pPose)
 {
-    float *p = (float *)param_1;
+    float *p = (float *)pPose;
     int i;
     for (i = 0; i < 32; ++i) {
         p[i] = 0.0f;
@@ -769,20 +769,20 @@ int *__fastcall FUN_007965c0(int *param_1)
     p[16] = 1.0f;
     p[21] = 1.0f;
     p[26] = 1.0f;
-    param_1[0x20] = 0;
-    param_1[0x21] = 0;
-    param_1[0x22] = 0xc2e4e0;
-    param_1[0x23] = 0;
-    param_1[0x24] = 0;
-    *(char *)(param_1 + 0x25) = 0;
-    return param_1;
+    pPose[0x20] = 0;
+    pPose[0x21] = 0;
+    pPose[0x22] = 0xc2e4e0;
+    pPose[0x23] = 0;
+    pPose[0x24] = 0;
+    *(char *)(pPose + 0x25) = 0;
+    return pPose;
 }
 
 // @ 0x00796650
-void FUN_00796650(StubHandle *param_1)
+void FUN_00796650(StubHandle *pHandle)
 {
-    if (param_1 != 0) {
-        DAT_01634370 = param_1->Method(&DAT_01634374);
+    if (pHandle != 0) {
+        DAT_01634370 = pHandle->Method(&DAT_01634374);
         return;
     }
     DAT_01634370 = 0;
@@ -790,40 +790,40 @@ void FUN_00796650(StubHandle *param_1)
 }
 
 // @ 0x00796680
-void FUN_00796680(int param_1, int param_2, int param_3)
+void FUN_00796680(int callback, int userData, int filterId)
 {
-    DAT_01634378 = param_1;
-    DAT_0163437c = param_2;
-    DAT_01634380 = param_3;
+    DAT_01634378 = callback;
+    DAT_0163437c = userData;
+    DAT_01634380 = filterId;
     return;
 }
 
 // @ 0x007966a0
-void __fastcall FUN_007966a0(int param_1)
+void __fastcall FUN_007966a0(int pObj)
 {
     float *pDst;
-    int iVar1;
+    int count;
 
-    iVar1 = *(int *)(*(int *)(param_1 + 0xc) + 0xc);
-    pDst = *(float **)(*(int *)(param_1 + 8));
-    operator_new__(pDst, 0, iVar1 * 0x30);
-    if (0 < iVar1) {
+    count = *(int *)(*(int *)(pObj + 0xc) + 0xc);
+    pDst = *(float **)(*(int *)(pObj + 8));
+    operator_new__(pDst, 0, count * 0x30);
+    if (0 < count) {
         do {
             pDst[0] = 1.0f;
             pDst[5] = 1.0f;
             pDst[10] = 1.0f;
             pDst = pDst + 12;
-            iVar1 = iVar1 - 1;
-        } while (iVar1 != 0);
+            count = count - 1;
+        } while (count != 0);
     }
     return;
 }
 
 // @ 0x007966f0
-void FUN_007966f0(int param_1)
+void FUN_007966f0(int pMatrix)
 {
-    float s = *(float *)(param_1 + 0x10);
-    float *m = (float *)param_1;
+    float s = *(float *)(pMatrix + 0x10);
+    float *m = (float *)pMatrix;
     DAT_016342f0[0] = m[5] * s;
     DAT_016342f0[4] = m[8] * s;
     DAT_016342f0[8] = m[11] * s;
@@ -844,10 +844,10 @@ void FUN_007966f0(int param_1)
 }
 
 // @ 0x00796800
-void FUN_00796800(int param_1)
+void FUN_00796800(int pMatrix)
 {
-    float s = *(float *)(param_1 + 0x10);
-    float *m = (float *)param_1;
+    float s = *(float *)(pMatrix + 0x10);
+    float *m = (float *)pMatrix;
     DAT_01634330[0] = m[5] * s;
     DAT_01634330[4] = m[8] * s;
     DAT_01634330[8] = m[11] * s;
@@ -2739,29 +2739,29 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
 }
 
 // @ 0x00798d30
-void FUN_00798d30(int param_1, int *param_2)
+void FUN_00798d30(int pPoseOverride, int *pJob)
 {
-    int iVar1;
-    char *puVar2;
+    int pSkeleton;
+    char *pExtraMatrix;
 
-    if (param_1 == 0) {
-        param_1 = param_2[2];
+    if (pPoseOverride == 0) {
+        pPoseOverride = pJob[2];
     }
-    puVar2 = (char *)0x0;
+    pExtraMatrix = (char *)0x0;
     if (DAT_01634384 != 0) {
-        puVar2 = (char *)DAT_01634330;
+        pExtraMatrix = (char *)DAT_01634330;
     }
-    iVar1 = *param_2;
+    pSkeleton = *pJob;
     if (DAT_01634370 == 0) {
-        if (*(int *)(iVar1 + 0x10) == 0x30) {
+        if (*(int *)(pSkeleton + 0x10) == 0x30) {
             FUN_00796ed0();
         } else {
-            FUN_00796910((int *)param_2[4], (int *)param_2[3], iVar1, param_1,
-                         DAT_016342f0, puVar2);
+            FUN_00796910((int *)pJob[4], (int *)pJob[3], pSkeleton, pPoseOverride,
+                         DAT_016342f0, pExtraMatrix);
         }
     } else {
-        FUN_00797a20((int *)param_2[4], (int *)param_2[3], iVar1, param_1,
-                     DAT_016342f0, puVar2, DAT_01634370, DAT_01634374);
+        FUN_00797a20((int *)pJob[4], (int *)pJob[3], pSkeleton, pPoseOverride,
+                     DAT_016342f0, pExtraMatrix, DAT_01634370, DAT_01634374);
     }
     DAT_01634384 = 0;
     DAT_01634370 = 0;
@@ -2804,14 +2804,14 @@ void Mgr::Notify(int param)
 }
 
 // @ 0x00799320
-void FUN_00799320(float *param_1, float *param_2)
+void FUN_00799320(float *pDst, float *pSrc)
 {
-    float fVar5 = (float)(1.0 / sqrt(((double)param_2[0] * param_2[0] + (double)param_2[1] * param_2[1]) +
-                                     ((double)param_2[2] * param_2[2] + (double)param_2[3] * param_2[3])));
-    *param_1 = param_2[0] * fVar5;
-    param_1[1] = param_2[1] * fVar5;
-    param_1[2] = fVar5 * param_2[2];
-    param_1[3] = fVar5 * param_2[3];
+    float invLength = (float)(1.0 / sqrt(((double)pSrc[0] * pSrc[0] + (double)pSrc[1] * pSrc[1]) +
+                                     ((double)pSrc[2] * pSrc[2] + (double)pSrc[3] * pSrc[3])));
+    *pDst = pSrc[0] * invLength;
+    pDst[1] = pSrc[1] * invLength;
+    pDst[2] = invLength * pSrc[2];
+    pDst[3] = invLength * pSrc[3];
     return;
 }
 
@@ -2842,14 +2842,14 @@ AllocThing* AllocThing::alloc(size_t count, int)
 }
 
 // @ 0x007998a0
-long double PlaneQ::IntersectRay(float *param_2, float *param_3)
+long double PlaneQ::IntersectRay(float *pStart, float *pEnd)
 {
     return ((long double)d -
-            ((long double)x * (long double)*param_2 +
-            ((long double)y * (long double)param_2[1] + (long double)z * (long double)param_2[2]))) /
-            ((long double)z * (long double)(param_3[2] - param_2[2]) +
-            ((long double)y * (long double)(param_3[1] - param_2[1]) +
-            (long double)x * (long double)(*param_3 - *param_2)));
+            ((long double)x * (long double)*pStart +
+            ((long double)y * (long double)pStart[1] + (long double)z * (long double)pStart[2]))) /
+            ((long double)z * (long double)(pEnd[2] - pStart[2]) +
+            ((long double)y * (long double)(pEnd[1] - pStart[1]) +
+            (long double)x * (long double)(*pEnd - *pStart)));
 }
 
 // @ 0x00799940
@@ -2872,27 +2872,27 @@ VCtor *VCtor::c1(const float *pSrc)
 }
 
 // @ 0x007999a0
-long double CylinderQ::Intersect(float *param_2, float *param_3)
+long double CylinderQ::Intersect(float *pStart, float *pEnd)
 {
-    float fVar7 = *param_2 - ox;
-    float fVar8 = param_2[1] - oy;
-    float fVar9 = param_2[2] - oz;
-    float fVar10 = *param_3 - ox;
-    float fVar11 = param_3[1] - oy;
-    float fVar12 = param_3[2] - oz;
-    float fVar5 = (dz * fVar9 + dy * fVar8) + dx * fVar7;
-    float fVar6 = (dz * fVar12 + dy * fVar11) + dx * fVar10;
-    float fVar1 = (fVar9 - dz * fVar5);
-    float fVar2 = (fVar8 - dy * fVar5);
-    float fVar3 = (fVar7 - dx * fVar5);
-    double dVar1 = ABS(sqrt((double)fVar3 * fVar3 + (double)fVar2 * fVar2 + (double)fVar1 * fVar1) -
+    float dx0 = *pStart - ox;
+    float dy0 = pStart[1] - oy;
+    float dz0 = pStart[2] - oz;
+    float dx1 = *pEnd - ox;
+    float dy1 = pEnd[1] - oy;
+    float dz1 = pEnd[2] - oz;
+    float along0 = (dz * dz0 + dy * dy0) + dx * dx0;
+    float along1 = (dz * dz1 + dy * dy1) + dx * dx1;
+    float perpZ0 = (dz0 - dz * along0);
+    float perpY0 = (dy0 - dy * along0);
+    float perpX0 = (dx0 - dx * along0);
+    double dist0 = ABS(sqrt((double)perpX0 * perpX0 + (double)perpY0 * perpY0 + (double)perpZ0 * perpZ0) -
                        sqrt((double)radiusSq));
-    float fVar4 = (fVar12 - dz * fVar6);
-    float fVar13 = (fVar11 - dy * fVar6);
-    float fVar14 = (fVar10 - fVar6 * dx);
-    return (long double)dVar1 /
-           (ABS(sqrt((double)fVar4 * fVar4 + (double)fVar13 * fVar13 + (double)fVar14 * fVar14) -
-                sqrt((double)radiusSq)) + (double)dVar1);
+    float perpZ1 = (dz1 - dz * along1);
+    float perpY1 = (dy1 - dy * along1);
+    float perpX1 = (dx1 - along1 * dx);
+    return (long double)dist0 /
+           (ABS(sqrt((double)perpZ1 * perpZ1 + (double)perpY1 * perpY1 + (double)perpX1 * perpX1) -
+                sqrt((double)radiusSq)) + (double)dist0);
 }
 
 // @ 0x00799b00
@@ -2912,20 +2912,20 @@ VCtor *VCtor::c2(const float *pSrc)
 }
 
 // @ 0x00799b50
-long double RayQ::IntersectRay(float *param_2, float *param_3)
+long double RayQ::IntersectRay(float *pStart, float *pEnd)
 {
-    float fVar11 = param_3[2] - param_2[2];
-    float fVar9 = *param_3 - *param_2;
-    float fVar10 = param_3[1] - param_2[1];
-    float fVar6 = param_2[2] - oz;
-    float fVar7 = *param_2 - ox;
-    float fVar8 = param_2[1] - oy;
-    long double fVar5 = (long double)1 / sqrt((long double)((long double)fVar10 * fVar10 +
-                          ((long double)fVar9 * fVar9 + (long double)fVar11 * fVar11)));
-    long double fVar1 = (long double)(((fVar6 * fVar11 + fVar7 * fVar9) + fVar8 * fVar10) * (float)fVar5);
-    return (-fVar1 - sqrt(fVar1 * fVar1 -
-                         (((long double)fVar7 * fVar7 + ((long double)fVar8 * fVar8 +
-                         (long double)fVar6 * fVar6)) - (long double)radiusSq))) * fVar5;
+    float dirZ = pEnd[2] - pStart[2];
+    float dirX = *pEnd - *pStart;
+    float dirY = pEnd[1] - pStart[1];
+    float relZ = pStart[2] - oz;
+    float relX = *pStart - ox;
+    float relY = pStart[1] - oy;
+    long double invLen = (long double)1 / sqrt((long double)((long double)dirY * dirY +
+                          ((long double)dirX * dirX + (long double)dirZ * dirZ)));
+    long double proj = (long double)(((relZ * dirZ + relX * dirX) + relY * dirY) * (float)invLen);
+    return (-proj - sqrt(proj * proj -
+                         (((long double)relX * relX + ((long double)relY * relY +
+                         (long double)relZ * relZ)) - (long double)radiusSq))) * invLen;
 }
 
 // @ 0x00799c30
