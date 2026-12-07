@@ -96,11 +96,7 @@ struct SseVec4 {
     SseVec4() {}
     SseVec4(float x, float y, float z, float w) { v = _mm_set_ps(w, z, y, x); }
 };
-struct cDirectPropertyList {
-    char pad[0x3c];
-    int* mpValues;           // +0x3c
-    bool GetBool(int idx) const { return mpValues[idx] != 0; }
-};
+using SP::cDirectPropertyList;
 extern cDirectPropertyList* g_15fd918;   // sAppProperties 0x015fd918
 struct RwCamera {                        // object returned by FUN_00761380
     SseVec4 mMatrix[4];                  // +0x00
@@ -207,7 +203,7 @@ cRTTBuffer_s0052_88f0::cRTTBuffer_s0052_88f0(uint32_t w, uint32_t h)
     SseVec4 r1 = SseVec4(0.0f, -1.0f, 0.0f, 0.0f);
     SseVec4 r2 = SseVec4(0.0f, 0.0f, 1.0f, 0.0f);
     SseVec4 r3;
-    if (g_15fd918->GetBool(0x44)) {
+    if (g_15fd918->mDirectProps[0x44] != 0) {
         float fx = 0.5f / (float)mWidth + 0.5f;
         float fy = 0.5f / (float)mHeight + 0.5f;
         r3 = SseVec4(fx, fy, -2.0f, fx);
