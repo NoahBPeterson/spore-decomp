@@ -7183,7 +7183,6 @@ struct AllocObj { void* FUN_00de0a90(void* gp, int flag); };
 struct CtxObj { void ShowContextSporepedia(void* info); uint8_t PeekObjFlag(void* p); };
 void* g_16a1344_s00e0_0760;
 void* g_016a15fc;
-struct MgrObj { void* Ctor(); void Dtor(); };
 struct StopwatchObj {
     void  FUN_0093a560(int units, int start);   // EA::Stopwatch::Stopwatch
     void  FUN_0093a1a0_s00e0_0760(int units);              // EA::Stopwatch::SetUnits
@@ -7202,6 +7201,23 @@ struct RefVecObj {
     void* mpBegin;                              // +0x00
     void* mpEnd;                                // +0x04
     void* mpEndCap;                             // +0x08
+};
+struct MgrObj {
+    void* mpVtbl;                               // +0x00
+    uint8_t mb04;                               // +0x04
+    RefVecObj mRefs08;                          // +0x08
+    uint32_t mn14, mn18, mn1c;                  // +0x14
+    StopwatchObj mStopwatch20;                  // +0x20
+    StopwatchObj mStopwatch38;                  // +0x38
+    uint8_t mb50;                               // +0x50
+    RefVecObj mBuf54;                           // +0x54
+    uint32_t mn60, mn64;                        // +0x60
+    int mn68;                                   // +0x68
+    uint32_t mn6c;                              // +0x6c
+    LimitStopwatchObj mLimitStopwatch70;        // +0x70
+    RefVecObj mRefs90;                          // +0x90
+    void* Ctor();
+    void Dtor();
 };
 struct LaunchCtx {                       // stack temp built by 0x00644b10
     uint32_t pad00;                      // +0x00
@@ -20248,44 +20264,41 @@ done1:
 // @ 0x00e008e0
 void* MgrObj::Ctor()
 {
-    void* self = this;
-    *(uint8_t*)((char*)self + 4) = 0;
-    *(void**)self = (void*)0x147f000;
-    *(void**)((char*)self + 8) = 0;
-    *(void**)((char*)self + 0xc) = 0;
-    *(void**)((char*)self + 0x10) = 0;
-    ((StopwatchObj*)((char*)self + 0x20))->FUN_0093a560(0, 0);
-    ((StopwatchObj*)((char*)self + 0x38))->FUN_0093a560(0, 0);
-    *(void**)((char*)self + 0x54) = 0;
-    *(void**)((char*)self + 0x58) = 0;
-    *(void**)((char*)self + 0x5c) = 0;
-    ((LimitStopwatchObj*)((char*)self + 0x70))->FUN_0093a560(0, 0);
-    ((LimitStopwatchObj*)((char*)self + 0x70))->FUN_0093a480(0, 0);
-    *(void**)((char*)self + 0x90) = 0;
-    *(void**)((char*)self + 0x94) = 0;
-    *(void**)((char*)self + 0x98) = 0;
-    *(uint8_t*)((char*)self + 0x50) = 0;
-    *(int*)((char*)self + 0x68) = -1;
-    g_016a15fc = self;
-    return self;
+    mb04 = 0;
+    mpVtbl = (void*)0x147f000;
+    mRefs08.mpBegin = 0;
+    mRefs08.mpEnd = 0;
+    mRefs08.mpEndCap = 0;
+    mStopwatch20.FUN_0093a560(0, 0);
+    mStopwatch38.FUN_0093a560(0, 0);
+    mBuf54.mpBegin = 0;
+    mBuf54.mpEnd = 0;
+    mBuf54.mpEndCap = 0;
+    mLimitStopwatch70.FUN_0093a560(0, 0);
+    mLimitStopwatch70.FUN_0093a480(0, 0);
+    mRefs90.mpBegin = 0;
+    mRefs90.mpEnd = 0;
+    mRefs90.mpEndCap = 0;
+    mb50 = 0;
+    mn68 = -1;
+    g_016a15fc = this;
+    return this;
 }
 
 // @ 0x00e00970
 void MgrObj::Dtor()
 {
-    void* self = this;
-    ((RefVecObj*)((char*)self + 0x90))->FUN_004b5440();
-    void* p = *(void**)((char*)self + 0x54);
+    mRefs90.FUN_004b5440();
+    void* p = mBuf54.mpBegin;
     if (p != 0 && *((int*)p - 1) != 0) {
         EA_Free(p);
     }
-    ((RefVecObj*)((char*)self + 8))->FUN_00de5ee0(*(void**)((char*)self + 8),
-                                                  *(void**)((char*)self + 0xc));
-    p = *(void**)((char*)self + 8);
+    mRefs08.FUN_00de5ee0(mRefs08.mpBegin, mRefs08.mpEnd);
+    p = mRefs08.mpBegin;
     if (p != 0 && *((int*)p - 1) != 0) {
         EA_Free(p);
     }
-    *(void**)self = (void*)0x147dba8;
+    mpVtbl = (void*)0x147dba8;
 }
 
 // @ 0x0136bfb0
