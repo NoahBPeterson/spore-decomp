@@ -6332,9 +6332,9 @@ void __cdecl FUN_00da61e0(cSPCreatureCitizen_s00da_5900* c, int order)
 }
 
 // @ 0x00da6240
-bool __cdecl FUN_00da6240(cSPCreatureCitizen_s00da_5900* c, u32 lo, u32 hi)
+bool __cdecl FUN_00da6240(SP::cSPCreatureCitizen* c, unsigned __int64 flags)
 {
-    c->mpBTree->mStimuli.ClearAll(lo, hi);
+    c->mpBehaviorTreeData->mStimuli.ClearAll(flags);
     c->ForceOrdersUpdate();
     return false;
 }
@@ -6355,7 +6355,7 @@ bool __cdecl FUN_00da6270(cSPCreatureCitizen_s00da_5900* c, int order)
 }
 
 // @ 0x00da63e0
-void __cdecl FUN_00da63e0(cSPCreatureCitizen_s00da_5900* c, cTribe_s00da_5900* tribe)
+void __cdecl FUN_00da63e0(SP::cSPCreatureCitizen* c, SP::cTribe* tribe)
 {
     FUN_00da62d0(c, tribe, 0, 0x80);
     FUN_00da62d0(c, tribe, 0x400, 0);
@@ -6664,9 +6664,9 @@ u8 __cdecl FUN_00da7270(cSPCreatureCitizen* c)
 }
 
 // @ 0x00da72c0
-u8 __cdecl FUN_00da72c0(cSPCreatureCitizen* c)
+u8 __cdecl FUN_00da72c0(SP::cSPCreatureCitizen* c)
 {
-    c->mpBTree->mStimuli.ClearAll(0x4000, 0);
+    c->mpBehaviorTreeData->mStimuli.ClearAll(0x4000);
     return 0;
 }
 
