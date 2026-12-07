@@ -179,8 +179,15 @@ struct COwner {
     int    mIndex;   // +0xc8
     void FUN_00acd4a0();
 };
+struct CSysElem {
+    int m00;
+    char m04[0x14];
+};
 struct CSys {
-    char pad0[0xa0];
+    char pad0[0x8c];
+    CSysElem* mpElemBegin;   // +0x8c
+    CSysElem* mpElemEnd;     // +0x90
+    char pad94[0xa0 - 0x94];
     void* mpA0;      // +0xa0
     byte FUN_00acd6c0(int msg, int* p);
 };
@@ -609,11 +616,13 @@ struct IBehaviorManager {
     virtual void Slot3c(void* a);               // 0x3c
 };
 struct ActionCircle {
+    uint8_t mReserved[0x64];
     void  CtorAC();                             // 0x00afba10
     void  Dtor();                               // 0x00afbad0
     void* SlotAt(uint32_t i);                   // 0x00af9ff0
 };
 struct GonzagoTimer {
+    uint8_t mReserved[0x20];
     void Ctor();                                // 0x00b63890
     void Dtor();                                // 0x00b638b0
 };
@@ -637,16 +646,24 @@ struct CityCircle {
     uint8_t* mBegin50;                          // +0x50
     uint8_t* mEnd54;                            // +0x54
 };
+struct CityVisCity {
+    uint8_t   pad00[0x2a0];
+    uint8_t   mbBusy2A0;                        // +0x2a0
+    uint8_t   pad2A1[0x640 - 0x2a1];
+    int       mKind640;                         // +0x640
+    int       m644;                             // +0x644
+    uint8_t   mbPending648;                     // +0x648
+};
 struct CityVis {
     void FUN_00d590b0(int param_2, Vector3* param_3, float param_4);   // 0x00d590b0
     uint8_t   pad00[0x10];                      // +0x00
-    uint8_t   mTimer[0x20];                      // +0x10 (cGonzagoTimer)
-    uint8_t   mCircle30[0x64];                  // +0x30
-    uint8_t   mCircle94[0x64];                  // +0x94
-    uint8_t   mCircleF8[0x64];                  // +0xf8
-    PtrVec14  mVec15C;                          // +0x15c
-    PtrVec14  mVec170;                          // +0x170
-    uint8_t   pad184[0x8c0];                    // +0x184..+0xa43
+    GonzagoTimer mTimer;                        // +0x10 (cGonzagoTimer)
+    ActionCircle mCircle30;                     // +0x30
+    ActionCircle mCircles[2];                   // +0x94, +0xf8
+    PtrVec14  mVecs[2];                         // +0x15c, +0x170
+    uint8_t   pad184[0x9f4 - 0x184];            // +0x184..+0x9f3
+    uint32_t  mChoiceIndex9F4;                  // +0x9f4
+    uint8_t   pad9F8[0xa44 - 0x9f8];            // +0x9f8..+0xa43
     int32_t   mIndexA44;                        // +0xa44
     uint8_t   mByteA48;                         // +0xa48
     uint8_t   padA49[0x1b];                     // +0xa49..+0xa63
@@ -659,7 +676,7 @@ struct CityVis {
     void**    mpVecADC;                         // +0xadc
     void**    mpVecAE0;                         // +0xae0
     uint8_t   padAE4[0x0c];                     // +0xae4..+0xaef
-    void*     mpCityAF0;                        // +0xaf0
+    CityVisCity* mpCityAF0;                     // +0xaf0
     uint8_t   padAF4[0xc8];                     // +0xaf4..+0xbbb
     void**    mpVecBBC;                         // +0xbbc
     void**    mpVecBC0;                         // +0xbc0
@@ -2531,10 +2548,6 @@ byte CSys::FUN_00acd6c0(int msg, int* p)
         virtual void v7() {}
         virtual int GetId() { return 0; }
     };
-    struct Elem {
-        int m00;
-        char m04[0x14];
-    };
     switch (msg) {
     case 0x1a0219e:
         switch (p[2]) {
@@ -2548,12 +2561,12 @@ byte CSys::FUN_00acd6c0(int msg, int* p)
             IObj* obj = (IObj*)p[4];
             void* v = obj ? (void*)obj->Cast(0x4f396a66) : 0;
             if (v) {
-                Elem* dst = *(Elem**)((char*)this + 0x8c);
-                void* vec = (char*)this + 0x8c;
-                if (dst != *(Elem**)((char*)this + 0x90)) {
+                CSysElem* dst = mpElemBegin;
+                void* vec = &mpElemBegin;
+                if (dst != mpElemEnd) {
                     _ReadWriteBarrier();
-                    ((void (__thiscall*)(void*, void*))FUN_00ac9480)(&dst->m00, &((*(Elem**)((char*)this + 0x90)) - 1)->m00);
-                    ((void (__thiscall*)(void*, void*))FUN_01008600)(dst->m04, ((*(Elem**)((char*)this + 0x90)) - 1)->m04);
+                    ((void (__thiscall*)(void*, void*))FUN_00ac9480)(&dst->m00, &(mpElemEnd - 1)->m00);
+                    ((void (__thiscall*)(void*, void*))FUN_01008600)(dst->m04, (mpElemEnd - 1)->m04);
                     ((void (__thiscall*)(void*))FUN_00acb190)(vec);
                 }
             }
@@ -5635,26 +5648,25 @@ void __fastcall FUN_00d57e20(void* self, void* /*edx*/, char flag)
 }
 
 // @ 0x00d57ef0
-void __fastcall FUN_00d57ef0(void* self, void* /*edx*/, void* arg)
+void __fastcall FUN_00d57ef0(CityVis* self, void* /*edx*/, void* arg)
 {
-  char* p = (char*)self;
-  int e = *(int*)(p + 0xaf0);
-  if (*(char*)(e + 0x648) == 0 || *(char*)(e + 0x2a0) != 0) {
-    *(u32*)(p + 0x9f4) = 0;
+  CityVisCity* e = self->mpCityAF0;
+  if (e->mbPending648 == 0 || e->mbBusy2A0 != 0) {
+    self->mChoiceIndex9F4 = 0;
     return;
   }
-  *(u8*)(e + 0x648) = 0;
+  e->mbPending648 = 0;
   struct Pair_d57ef0 { int a; int b; };
-  Pair_d57ef0 v = *(Pair_d57ef0*)(*(int*)(p + 0xaf0) + 0x640);
+  Pair_d57ef0 v = *(Pair_d57ef0*)&self->mpCityAF0->mKind640;
   switch (v.a) {
     case 0: {
       u32 r = g_randomGlobal.RandomUint32Uniform(3);
-      *(u32*)(p + 0x9f4) = r + 1;
+      self->mChoiceIndex9F4 = r + 1;
       return;
     }
     case 1: {
       u32 r = g_randomGlobal.RandomUint32Uniform(2);
-      *(u32*)(p + 0x9f4) = r + 3;
+      self->mChoiceIndex9F4 = r + 3;
       return;
     }
     default:
@@ -6080,7 +6092,7 @@ void SetUpCitizenBodyScaleRanges(cSpeciesProfile const * obj, float & out, float
 void __fastcall FUN_00d58a80(CityVis* self, void* edx)
 {
     (void)edx;
-    PtrVec14* v = &self->mVec170 + 1;
+    PtrVec14* v = self->mVecs + 2;
     for (int i = 1; i >= 0; --i) {
         --v;
         void** e = v->mpEnd;
@@ -6091,13 +6103,13 @@ void __fastcall FUN_00d58a80(CityVis* self, void* edx)
         if (v->mpBegin && ((uint32_t*)v->mpBegin)[-1] != 0)
             operator_delete_array(v->mpBegin);
     }
-    ActionCircle* c = (ActionCircle*)((char*)self + 0x15c);
+    ActionCircle* c = self->mCircles + 2;
     for (int i = 1; i >= 0; --i) {
-        c = (ActionCircle*)((char*)c - 0x64);
+        --c;
         c->Dtor();
     }
-    ((ActionCircle*)((char*)self + 0x30))->Dtor();
-    ((GonzagoTimer*)((char*)self + 0x10))->Dtor();
+    self->mCircle30.Dtor();
+    self->mTimer.Dtor();
 }
 
 // @ 0x00d58b10
@@ -6512,23 +6524,23 @@ void* FUN_00d598d0(void* begin, void* end, void* out)
 }
 
 // @ 0x00d59940
-void* __fastcall FUN_00d59940(void* self, void* edx)
+CityVis* __fastcall FUN_00d59940(CityVis* self, void* edx)
 {
     (void)edx;
-    ((GonzagoTimer*)((char*)self + 0x10))->Ctor();
-    ((ActionCircle*)((char*)self + 0x30))->CtorAC();
-    ActionCircle* ac = (ActionCircle*)((char*)self + 0x94);
+    self->mTimer.Ctor();
+    self->mCircle30.CtorAC();
+    ActionCircle* ac = self->mCircles;
     int n = 1;
     do {
         ac->CtorAC();
-        ac = (ActionCircle*)((char*)ac + 0x64);
+        ++ac;
     } while (--n >= 0);
-    *(uint32_t*)((char*)self + 0x15c) = 0;
-    *(uint32_t*)((char*)self + 0x160) = 0;
-    *(uint32_t*)((char*)self + 0x164) = 0;
-    *(uint32_t*)((char*)self + 0x170) = 0;
-    *(uint32_t*)((char*)self + 0x174) = 0;
-    *(uint32_t*)((char*)self + 0x178) = 0;
+    self->mVecs[0].mpBegin = 0;
+    self->mVecs[0].mpEnd = 0;
+    self->mVecs[0].mpCap = 0;
+    self->mVecs[1].mpBegin = 0;
+    self->mVecs[1].mpEnd = 0;
+    self->mVecs[1].mpCap = 0;
     return self;
 }
 
