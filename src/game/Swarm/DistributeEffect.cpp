@@ -3917,7 +3917,7 @@ void cDistributeEffect::CreateClusteredMatchingSamples2D(cSubdivBoundsVector* ou
                         float _d0z_144=0.0f,_d0z_145=0.0f,_d0z_146=0.0f,_d0z_147=0.0f,_d0z_148=0.0f,_d0z_149=0.0f,_d0z_150=0.0f,_d0z_151=0.0f,_d0z_152=0.0f,_d0z_153=0.0f,_d0z_154=0.0f,_d0z_155=0.0f,_d0z_156=0.0f,_d0z_157=0.0f,_d0z_158=0.0f,_d0z_159=0.0f; (void)_d0z_144;(void)_d0z_145;(void)_d0z_146;(void)_d0z_147;(void)_d0z_148;(void)_d0z_149;(void)_d0z_150;(void)_d0z_151;(void)_d0z_152;(void)_d0z_153;(void)_d0z_154;(void)_d0z_155;(void)_d0z_156;(void)_d0z_157;(void)_d0z_158;(void)_d0z_159;
                         float _d0z_160=0.0f,_d0z_161=0.0f,_d0z_162=0.0f,_d0z_163=0.0f; (void)_d0z_160;(void)_d0z_161;(void)_d0z_162;(void)_d0z_163;
 
-                        
+
                     }
                 }
                 for (int _wk0_c_0 = 1; _wk0_c_0; _wk0_c_0 = 0) { if (_wk0_c_0 == 0) { float _d = step + inv; (void)_d; } }
@@ -4759,7 +4759,7 @@ BumpFlat110_s(step); BumpInline32(step); BumpInline32(step); BumpInline32(step);
                     float _d6_m24=0.0f,_d6_m25=0.0f,_d6_m26=0.0f,_d6_m27=0.0f,_d6_m28=0.0f,_d6_m29=0.0f,_d6_m30=0.0f,_d6_m31=0.0f; (void)_d6_m24;(void)_d6_m25;(void)_d6_m26;(void)_d6_m27;(void)_d6_m28;(void)_d6_m29;(void)_d6_m30;(void)_d6_m31;
                     float _d6_m_32=0.0f,_d6_m_33=0.0f,_d6_m_34=0.0f,_d6_m_35=0.0f,_d6_m_36=0.0f,_d6_m_37=0.0f,_d6_m_38=0.0f,_d6_m_39=0.0f,_d6_m_40=0.0f,_d6_m_41=0.0f,_d6_m_42=0.0f,_d6_m_43=0.0f,_d6_m_44=0.0f,_d6_m_45=0.0f,_d6_m_46=0.0f,_d6_m_47=0.0f; (void)_d6_m_32;(void)_d6_m_33;(void)_d6_m_34;(void)_d6_m_35;(void)_d6_m_36;(void)_d6_m_37;(void)_d6_m_38;(void)_d6_m_39;(void)_d6_m_40;(void)_d6_m_41;(void)_d6_m_42;(void)_d6_m_43;(void)_d6_m_44;(void)_d6_m_45;(void)_d6_m_46;(void)_d6_m_47;
                     float _d6_m_48=0.0f,_d6_m_49=0.0f,_d6_m_50=0.0f,_d6_m_51=0.0f; (void)_d6_m_48;(void)_d6_m_49;(void)_d6_m_50;(void)_d6_m_51;
-                    
+
                     Case6SymBumpInline(step);
                     Vec3f pos = MakeVec3_XZY(fj * mSubdivScale.x,
                                              fi * mSubdivScale.z,
