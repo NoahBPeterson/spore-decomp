@@ -3030,13 +3030,108 @@ struct PhaseGroupVec {
 };
 // ---- items of slice s009c2ef0 end
 
-// ---- items of slice s009c56c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct XBodySub { void Construct(); };                        // 0x009e3ec0
-struct XGaitSub { void Construct(void* a, void* b); };        // 0x009c1630
+// ---- items of slice s009c56c0 begin (TODO(rewrite): local stubs; the real class cannot be constructed here because its members' constructors are dev only)
+struct XBodySub { char mData[0x12c0]; void Construct(); };    // 0x009e3ec0
+struct XGaitSub { char mData[0x190]; void Construct(void* a, void* b); };  // 0x009c1630
+struct PtrTriple { void* mpBegin; void* mpEnd; void* mpCapacity; };
+struct Vector2 { float x, y; };
+struct GoalPosRot { Vector3 pos; float pos_weight; Quaternion rot; float rot_weight; };
+struct ContextTarget { int TypeAndFlags; int Query; int Reserved[2]; };
+struct WiggleStatic {
+    char pad00[0x1c];
+    Vector3 appendage_rest_pos_rel;     // +0x1c
+    Quaternion appendage_rest_rot_rel;  // +0x28
+    char pad38[4];
+};
+struct HitWiggleInstance {
+    char pad00[8];
+    Vector3 world_vel;                  // +0x08
+    Vector3 world_pos;                  // +0x14
+    Vector3 world_pos_old;              // +0x20
+};
 struct creature_instance_data {
-    char pad00[0x14];
-    int  flags14;                       // +0x14
-    char pad18[0x17b0 - 0x18];
+    void* static_data;                        // +0x0
+    char pad4[0x10];
+    int RefCount;                             // +0x14
+    Vector3 requested_pos;                    // +0x18
+    Vector3 previous_pos;                     // +0x24
+    Vector3 previous_requested_pos;           // +0x30
+    Quaternion requested_rot;                 // +0x3c
+    Quaternion previous_rot;                  // +0x4c
+    Quaternion previous_requested_rot;        // +0x5c
+    float speed_scale;                        // +0x6c
+    float requested_scale;                    // +0x70
+    Vector3 velocity;                         // +0x74
+    Vector3 previous_velocity;                // +0x80
+    Vector3 smoothed_velocity;                // +0x8c
+    Vector3 previous_smoothed_velocity;       // +0x98
+    Vector3 local_velocity;                   // +0xa4
+    Vector3 acceleration;                     // +0xb0
+    Vector3 local_acceleration;               // +0xbc
+    Quaternion delta_rot;                     // +0xc8
+    float angular_speed;                      // +0xd8
+    Vector3 ground_velocity;                  // +0xdc
+    Vector3 ground_pos;                       // +0xe8
+    Vector3 ground_normal;                    // +0xf4
+    Vector3 ground_up;                        // +0x100
+    float ground_height;                      // +0x10c
+    float anim_speed;                         // +0x110
+    float anim_speed_weight;                  // +0x114
+    GoalPosRot goal;                          // +0x118
+    GoalPosRot body_goal;                     // +0x13c
+    GoalPosRot walk_goal;                     // +0x160
+    GoalPosRot walk_goal_delta;               // +0x184
+    char pad1a8[0x90];
+    Quaternion ik_spine_rest_rot;             // +0x238
+    float ik_spine_rest_alpha;                // +0x248
+    PtrTriple ik_constraints;                 // +0x24c
+    char pad258[0xc];
+    Vector2 walk_linear_vel;                  // +0x264
+    float walk_angular_vel;                   // +0x26c
+    char pad270[0x8];
+    Vector3 TargetPos;                        // +0x278
+    Quaternion TargetRot;                     // +0x284
+    void* TargetCreature;                     // +0x294
+    ContextTarget TargetContext;              // +0x298
+    char pad2a8[0x1c];
+    Vector3 mIDColor;                         // +0x2c4
+    char pad2d0[0x14];
+    PtrTriple Bodies;                         // +0x2e4
+    char pad2f0[0x8];
+    XBodySub mGaitRecord;                     // +0x2f8
+    char pad15b8[0x10];
+    PtrTriple mGroups;                        // +0x15c8
+    char pad15d4[0x8];
+    PtrTriple mFeet;                          // +0x15dc
+    char pad15e8[0x8];
+    PtrTriple mVertebrae;                     // +0x15f0
+    char pad15fc[0x8];
+    Vector3 mWalkPositionVelocity;            // +0x1604
+    Vector3 mWalkPrevPositionVelocity;            // +0x1610
+    char pad161c[0x28];
+    Vector3 mPreviousPosition;                // +0x1644
+    Quaternion mPreviousOrientation;          // +0x1650
+    Vector3 mPositionVelocity;               // +0x1660
+    float mAngleVelocity;                     // +0x166c
+    Vector3 mPositionAcceleration;            // +0x1670
+    float mAngleAcceleration;                 // +0x167c
+    char pad1680[0x10];
+    float mWigglesLapseTime;                  // +0x1690
+    PtrTriple mWiggles;                       // +0x1694
+    char pad16a0[0x8];
+    float mHitWiggleRemainingTime;            // +0x16a8
+    float mHitWiggleRootResponseStartTime;    // +0x16ac
+    float mHitWiggleRootResponseRemainingTime;// +0x16b0
+    Vector3 mHitDirectionWorld;               // +0x16b4
+    float mHitStrength;                       // +0x16c0
+    WiggleStatic mHitWiggleStatic;            // +0x16c4
+    HitWiggleInstance mHitWiggle;                // +0x1700
+    WiggleStatic mRootWiggleStatic;           // +0x172c
+    HitWiggleInstance mRootWiggle;               // +0x1768
+    char pad1794[0x4];
+    float mJigglesLapseTime;                  // +0x1798
+    char pad179c[0x4];
+    XGaitSub Effects;                         // +0x17a0
     void Clear(bool);                   // 0x009c4d40
     creature_instance_data();
 };
@@ -8425,198 +8520,198 @@ bool InitCreatureInstance(creature_static_data_s009c_4a30* c, creature_instance_
 creature_instance_data::creature_instance_data()
 {
     char tmp;
-    *(int*)this = 0;
-    *(float*)((char*)this + 0x20) = 0.0f;
-    *(float*)((char*)this + 0x1c) = 0.0f;
-    *(float*)((char*)this + 0x18) = 0.0f;
-    *(float*)((char*)this + 0x2c) = 0.0f;
-    *(float*)((char*)this + 0x28) = 0.0f;
-    *(float*)((char*)this + 0x24) = 0.0f;
-    *(float*)((char*)this + 0x38) = 0.0f;
-    *(float*)((char*)this + 0x34) = 0.0f;
-    *(float*)((char*)this + 0x30) = 0.0f;
-    *(float*)((char*)this + 0x44) = 0.0f;
-    *(float*)((char*)this + 0x40) = 0.0f;
-    *(float*)((char*)this + 0x3c) = 0.0f;
-    *(float*)((char*)this + 0x48) = 1.0f;
-    *(float*)((char*)this + 0x54) = 0.0f;
-    *(float*)((char*)this + 0x50) = 0.0f;
-    *(float*)((char*)this + 0x4c) = 0.0f;
-    *(float*)((char*)this + 0x58) = 1.0f;
-    *(float*)((char*)this + 0x64) = 0.0f;
-    *(float*)((char*)this + 0x60) = 0.0f;
-    *(float*)((char*)this + 0x5c) = 0.0f;
-    *(float*)((char*)this + 0x68) = 1.0f;
-    *(float*)((char*)this + 0x6c) = 1.0f;
-    *(float*)((char*)this + 0x70) = 1.0f;
-    *(float*)((char*)this + 0x7c) = 0.0f;
-    *(float*)((char*)this + 0x78) = 0.0f;
-    *(float*)((char*)this + 0x74) = 0.0f;
-    *(float*)((char*)this + 0x88) = 0.0f;
-    *(float*)((char*)this + 0x84) = 0.0f;
-    *(float*)((char*)this + 0x80) = 0.0f;
-    *(float*)((char*)this + 0x94) = 0.0f;
-    *(float*)((char*)this + 0x90) = 0.0f;
-    *(float*)((char*)this + 0x8c) = 0.0f;
-    *(float*)((char*)this + 0xa0) = 0.0f;
-    *(float*)((char*)this + 0x9c) = 0.0f;
-    *(float*)((char*)this + 0x98) = 0.0f;
-    *(float*)((char*)this + 0xac) = 0.0f;
-    *(float*)((char*)this + 0xa8) = 0.0f;
-    *(float*)((char*)this + 0xa4) = 0.0f;
-    *(float*)((char*)this + 0xb8) = 0.0f;
-    *(float*)((char*)this + 0xb4) = 0.0f;
-    *(float*)((char*)this + 0xb0) = 0.0f;
-    *(float*)((char*)this + 0xc4) = 0.0f;
-    *(float*)((char*)this + 0xc0) = 0.0f;
-    *(float*)((char*)this + 0xbc) = 0.0f;
-    *(float*)((char*)this + 0xd0) = 0.0f;
-    *(float*)((char*)this + 0xcc) = 0.0f;
-    *(float*)((char*)this + 0xc8) = 0.0f;
-    *(float*)((char*)this + 0xd4) = 1.0f;
-    *(float*)((char*)this + 0xe4) = 0.0f;
-    *(float*)((char*)this + 0xe0) = 0.0f;
-    *(float*)((char*)this + 0xdc) = 0.0f;
-    *(float*)((char*)this + 0xf0) = 0.0f;
-    *(float*)((char*)this + 0xec) = 0.0f;
-    *(float*)((char*)this + 0xe8) = 0.0f;
-    *(float*)((char*)this + 0xfc) = 0.0f;
-    *(float*)((char*)this + 0xf8) = 0.0f;
-    *(float*)((char*)this + 0xf4) = 0.0f;
-    *(float*)((char*)this + 0x108) = 0.0f;
-    *(float*)((char*)this + 0x104) = 0.0f;
-    *(float*)((char*)this + 0x100) = 0.0f;
-    *(float*)((char*)this + 0x118) = 0.0f;
-    *(float*)((char*)this + 0x11c) = 0.0f;
-    *(float*)((char*)this + 0x120) = 0.0f;
-    *(float*)((char*)this + 0x124) = 0.0f;
-    *(float*)((char*)this + 0x128) = 0.0f;
-    *(float*)((char*)this + 0x12c) = 0.0f;
-    *(float*)((char*)this + 0x130) = 0.0f;
-    *(float*)((char*)this + 0x134) = 0.0f;
-    *(float*)((char*)this + 0x138) = 0.0f;
-    *(float*)((char*)this + 0x13c) = 0.0f;
-    *(float*)((char*)this + 0x140) = 0.0f;
-    *(float*)((char*)this + 0x144) = 0.0f;
-    *(float*)((char*)this + 0x148) = 0.0f;
-    *(float*)((char*)this + 0x14c) = 0.0f;
-    *(float*)((char*)this + 0x150) = 0.0f;
-    *(float*)((char*)this + 0x154) = 0.0f;
-    *(float*)((char*)this + 0x158) = 0.0f;
-    *(float*)((char*)this + 0x15c) = 0.0f;
-    *(float*)((char*)this + 0x160) = 0.0f;
-    *(float*)((char*)this + 0x164) = 0.0f;
-    *(float*)((char*)this + 0x168) = 0.0f;
-    *(float*)((char*)this + 0x16c) = 0.0f;
-    *(float*)((char*)this + 0x170) = 0.0f;
-    *(float*)((char*)this + 0x174) = 0.0f;
-    *(float*)((char*)this + 0x178) = 0.0f;
-    *(float*)((char*)this + 0x17c) = 0.0f;
-    *(float*)((char*)this + 0x180) = 0.0f;
-    *(float*)((char*)this + 0x184) = 0.0f;
-    *(float*)((char*)this + 0x188) = 0.0f;
-    *(float*)((char*)this + 0x18c) = 0.0f;
-    *(float*)((char*)this + 0x190) = 0.0f;
-    *(float*)((char*)this + 0x194) = 0.0f;
-    *(float*)((char*)this + 0x198) = 0.0f;
-    *(float*)((char*)this + 0x19c) = 0.0f;
-    *(float*)((char*)this + 0x1a0) = 0.0f;
-    *(float*)((char*)this + 0x1a4) = 0.0f;
-    *(float*)((char*)this + 0x240) = 0.0f;
-    *(float*)((char*)this + 0x23c) = 0.0f;
-    *(float*)((char*)this + 0x238) = 0.0f;
-    *(float*)((char*)this + 0x244) = 1.0f;
-    *(float*)((char*)this + 0x268) = 0.0f;
-    *(float*)((char*)this + 0x264) = 0.0f;
-    *(float*)((char*)this + 0x280) = 0.0f;
-    *(float*)((char*)this + 0x27c) = 0.0f;
-    *(float*)((char*)this + 0x278) = 0.0f;
-    *(int*)((char*)this + 0x24c) = 0;
-    *(int*)((char*)this + 0x250) = 0;
-    *(int*)((char*)this + 0x254) = 0;
-    *(float*)((char*)this + 0x28c) = 0.0f;
-    *(float*)((char*)this + 0x288) = 0.0f;
-    *(float*)((char*)this + 0x284) = 0.0f;
-    *(float*)((char*)this + 0x290) = 1.0f;
-    *(int*)((char*)this + 0x294) = 0;
-    *(int*)((char*)this + 0x298) = 0;
-    *(int*)((char*)this + 0x29c) = 0;
-    *(int*)((char*)this + 0x2a0) = 0;
-    *(int*)((char*)this + 0x2a4) = 0;
-    *(float*)((char*)this + 0x2cc) = 0.0f;
-    *(float*)((char*)this + 0x2c8) = 0.0f;
-    *(float*)((char*)this + 0x2c4) = 0.0f;
-    *(int*)((char*)this + 0x2e4) = 0;
-    *(int*)((char*)this + 0x2e8) = 0;
-    *(int*)((char*)this + 0x2ec) = 0;
-    ((XBodySub*)((char*)this + 0x2f8))->Construct();
-    *(float*)((char*)this + 0x160c) = 0.0f;
-    *(float*)((char*)this + 0x1608) = 0.0f;
-    *(float*)((char*)this + 0x1604) = 0.0f;
-    *(float*)((char*)this + 0x1618) = 0.0f;
-    *(float*)((char*)this + 0x1614) = 0.0f;
-    *(float*)((char*)this + 0x1610) = 0.0f;
-    *(float*)((char*)this + 0x164c) = 0.0f;
-    *(float*)((char*)this + 0x1648) = 0.0f;
-    *(float*)((char*)this + 0x1644) = 0.0f;
-    *(int*)((char*)this + 0x15c8) = 0;
-    *(int*)((char*)this + 0x15cc) = 0;
-    *(int*)((char*)this + 0x15d0) = 0;
-    *(float*)((char*)this + 0x1658) = 0.0f;
-    *(float*)((char*)this + 0x1654) = 0.0f;
-    *(float*)((char*)this + 0x1650) = 0.0f;
-    *(float*)((char*)this + 0x165c) = 1.0f;
-    *(int*)((char*)this + 0x15dc) = 0;
-    *(int*)((char*)this + 0x15e0) = 0;
-    *(int*)((char*)this + 0x15e4) = 0;
-    *(float*)((char*)this + 0x1668) = 0.0f;
-    *(float*)((char*)this + 0x1664) = 0.0f;
-    *(float*)((char*)this + 0x1660) = 0.0f;
-    *(int*)((char*)this + 0x15f0) = 0;
-    *(int*)((char*)this + 0x15f4) = 0;
-    *(int*)((char*)this + 0x15f8) = 0;
-    *(float*)((char*)this + 0x1678) = 0.0f;
-    *(float*)((char*)this + 0x1674) = 0.0f;
-    *(float*)((char*)this + 0x1670) = 0.0f;
-    *(float*)((char*)this + 0x16bc) = 0.0f;
-    *(float*)((char*)this + 0x16b8) = 0.0f;
-    *(float*)((char*)this + 0x16b4) = 0.0f;
-    *(float*)((char*)this + 0x16e8) = 0.0f;
-    *(float*)((char*)this + 0x16e4) = 0.0f;
-    *(float*)((char*)this + 0x16e0) = 0.0f;
-    *(float*)((char*)this + 0x16f4) = 0.0f;
-    *(float*)((char*)this + 0x16f0) = 0.0f;
-    *(float*)((char*)this + 0x16ec) = 0.0f;
-    *(float*)((char*)this + 0x16f8) = 1.0f;
-    *(float*)((char*)this + 0x1710) = 0.0f;
-    *(float*)((char*)this + 0x170c) = 0.0f;
-    *(float*)((char*)this + 0x1708) = 0.0f;
-    *(float*)((char*)this + 0x171c) = 0.0f;
-    *(float*)((char*)this + 0x1718) = 0.0f;
-    *(float*)((char*)this + 0x1714) = 0.0f;
-    *(float*)((char*)this + 0x1728) = 0.0f;
-    *(float*)((char*)this + 0x1724) = 0.0f;
-    *(float*)((char*)this + 0x1720) = 0.0f;
-    *(float*)((char*)this + 0x1750) = 0.0f;
-    *(float*)((char*)this + 0x174c) = 0.0f;
-    *(float*)((char*)this + 0x1748) = 0.0f;
-    *(float*)((char*)this + 0x175c) = 0.0f;
-    *(float*)((char*)this + 0x1758) = 0.0f;
-    *(float*)((char*)this + 0x1754) = 0.0f;
-    *(float*)((char*)this + 0x1760) = 1.0f;
-    *(float*)((char*)this + 0x1778) = 0.0f;
-    *(float*)((char*)this + 0x1774) = 0.0f;
-    *(float*)((char*)this + 0x1770) = 0.0f;
-    *(float*)((char*)this + 0x1784) = 0.0f;
-    *(float*)((char*)this + 0x1780) = 0.0f;
-    *(float*)((char*)this + 0x177c) = 0.0f;
-    *(int*)((char*)this + 0x1694) = 0;
-    *(int*)((char*)this + 0x1698) = 0;
-    *(int*)((char*)this + 0x169c) = 0;
-    *(float*)((char*)this + 0x1790) = 0.0f;
-    *(float*)((char*)this + 0x178c) = 0.0f;
-    *(float*)((char*)this + 0x1788) = 0.0f;
-    ((XGaitSub*)((char*)this + 0x17a0))->Construct(&tmp, &tmp);
-    flags14 = 0;
+    static_data = 0;
+    this->requested_pos.z = 0.0f;
+    this->requested_pos.y = 0.0f;
+    this->requested_pos.x = 0.0f;
+    this->previous_pos.z = 0.0f;
+    this->previous_pos.y = 0.0f;
+    this->previous_pos.x = 0.0f;
+    this->previous_requested_pos.z = 0.0f;
+    this->previous_requested_pos.y = 0.0f;
+    this->previous_requested_pos.x = 0.0f;
+    this->requested_rot.z = 0.0f;
+    this->requested_rot.y = 0.0f;
+    this->requested_rot.x = 0.0f;
+    this->requested_rot.w = 1.0f;
+    this->previous_rot.z = 0.0f;
+    this->previous_rot.y = 0.0f;
+    this->previous_rot.x = 0.0f;
+    this->previous_rot.w = 1.0f;
+    this->previous_requested_rot.z = 0.0f;
+    this->previous_requested_rot.y = 0.0f;
+    this->previous_requested_rot.x = 0.0f;
+    this->previous_requested_rot.w = 1.0f;
+    this->speed_scale = 1.0f;
+    this->requested_scale = 1.0f;
+    this->velocity.z = 0.0f;
+    this->velocity.y = 0.0f;
+    this->velocity.x = 0.0f;
+    this->previous_velocity.z = 0.0f;
+    this->previous_velocity.y = 0.0f;
+    this->previous_velocity.x = 0.0f;
+    this->smoothed_velocity.z = 0.0f;
+    this->smoothed_velocity.y = 0.0f;
+    this->smoothed_velocity.x = 0.0f;
+    this->previous_smoothed_velocity.z = 0.0f;
+    this->previous_smoothed_velocity.y = 0.0f;
+    this->previous_smoothed_velocity.x = 0.0f;
+    this->local_velocity.z = 0.0f;
+    this->local_velocity.y = 0.0f;
+    this->local_velocity.x = 0.0f;
+    this->acceleration.z = 0.0f;
+    this->acceleration.y = 0.0f;
+    this->acceleration.x = 0.0f;
+    this->local_acceleration.z = 0.0f;
+    this->local_acceleration.y = 0.0f;
+    this->local_acceleration.x = 0.0f;
+    this->delta_rot.z = 0.0f;
+    this->delta_rot.y = 0.0f;
+    this->delta_rot.x = 0.0f;
+    this->delta_rot.w = 1.0f;
+    this->ground_velocity.z = 0.0f;
+    this->ground_velocity.y = 0.0f;
+    this->ground_velocity.x = 0.0f;
+    this->ground_pos.z = 0.0f;
+    this->ground_pos.y = 0.0f;
+    this->ground_pos.x = 0.0f;
+    this->ground_normal.z = 0.0f;
+    this->ground_normal.y = 0.0f;
+    this->ground_normal.x = 0.0f;
+    this->ground_up.z = 0.0f;
+    this->ground_up.y = 0.0f;
+    this->ground_up.x = 0.0f;
+    this->goal.pos.x = 0.0f;
+    this->goal.pos.y = 0.0f;
+    this->goal.pos.z = 0.0f;
+    this->goal.pos_weight = 0.0f;
+    this->goal.rot.x = 0.0f;
+    this->goal.rot.y = 0.0f;
+    this->goal.rot.z = 0.0f;
+    this->goal.rot.w = 0.0f;
+    this->goal.rot_weight = 0.0f;
+    this->body_goal.pos.x = 0.0f;
+    this->body_goal.pos.y = 0.0f;
+    this->body_goal.pos.z = 0.0f;
+    this->body_goal.pos_weight = 0.0f;
+    this->body_goal.rot.x = 0.0f;
+    this->body_goal.rot.y = 0.0f;
+    this->body_goal.rot.z = 0.0f;
+    this->body_goal.rot.w = 0.0f;
+    this->body_goal.rot_weight = 0.0f;
+    this->walk_goal.pos.x = 0.0f;
+    this->walk_goal.pos.y = 0.0f;
+    this->walk_goal.pos.z = 0.0f;
+    this->walk_goal.pos_weight = 0.0f;
+    this->walk_goal.rot.x = 0.0f;
+    this->walk_goal.rot.y = 0.0f;
+    this->walk_goal.rot.z = 0.0f;
+    this->walk_goal.rot.w = 0.0f;
+    this->walk_goal.rot_weight = 0.0f;
+    this->walk_goal_delta.pos.x = 0.0f;
+    this->walk_goal_delta.pos.y = 0.0f;
+    this->walk_goal_delta.pos.z = 0.0f;
+    this->walk_goal_delta.pos_weight = 0.0f;
+    this->walk_goal_delta.rot.x = 0.0f;
+    this->walk_goal_delta.rot.y = 0.0f;
+    this->walk_goal_delta.rot.z = 0.0f;
+    this->walk_goal_delta.rot.w = 0.0f;
+    this->walk_goal_delta.rot_weight = 0.0f;
+    this->ik_spine_rest_rot.z = 0.0f;
+    this->ik_spine_rest_rot.y = 0.0f;
+    this->ik_spine_rest_rot.x = 0.0f;
+    this->ik_spine_rest_rot.w = 1.0f;
+    this->walk_linear_vel.y = 0.0f;
+    this->walk_linear_vel.x = 0.0f;
+    this->TargetPos.z = 0.0f;
+    this->TargetPos.y = 0.0f;
+    this->TargetPos.x = 0.0f;
+    this->ik_constraints.mpBegin = 0;
+    this->ik_constraints.mpEnd = 0;
+    this->ik_constraints.mpCapacity = 0;
+    this->TargetRot.z = 0.0f;
+    this->TargetRot.y = 0.0f;
+    this->TargetRot.x = 0.0f;
+    this->TargetRot.w = 1.0f;
+    this->TargetCreature = 0;
+    this->TargetContext.TypeAndFlags = 0;
+    this->TargetContext.Query = 0;
+    this->TargetContext.Reserved[0] = 0;
+    this->TargetContext.Reserved[1] = 0;
+    this->mIDColor.z = 0.0f;
+    this->mIDColor.y = 0.0f;
+    this->mIDColor.x = 0.0f;
+    this->Bodies.mpBegin = 0;
+    this->Bodies.mpEnd = 0;
+    this->Bodies.mpCapacity = 0;
+    mGaitRecord.Construct();
+    this->mWalkPositionVelocity.z = 0.0f;
+    this->mWalkPositionVelocity.y = 0.0f;
+    this->mWalkPositionVelocity.x = 0.0f;
+    this->mWalkPrevPositionVelocity.z = 0.0f;
+    this->mWalkPrevPositionVelocity.y = 0.0f;
+    this->mWalkPrevPositionVelocity.x = 0.0f;
+    this->mPreviousPosition.z = 0.0f;
+    this->mPreviousPosition.y = 0.0f;
+    this->mPreviousPosition.x = 0.0f;
+    this->mGroups.mpBegin = 0;
+    this->mGroups.mpEnd = 0;
+    this->mGroups.mpCapacity = 0;
+    this->mPreviousOrientation.z = 0.0f;
+    this->mPreviousOrientation.y = 0.0f;
+    this->mPreviousOrientation.x = 0.0f;
+    this->mPreviousOrientation.w = 1.0f;
+    this->mFeet.mpBegin = 0;
+    this->mFeet.mpEnd = 0;
+    this->mFeet.mpCapacity = 0;
+    this->mPositionVelocity.z = 0.0f;
+    this->mPositionVelocity.y = 0.0f;
+    this->mPositionVelocity.x = 0.0f;
+    this->mVertebrae.mpBegin = 0;
+    this->mVertebrae.mpEnd = 0;
+    this->mVertebrae.mpCapacity = 0;
+    this->mPositionAcceleration.z = 0.0f;
+    this->mPositionAcceleration.y = 0.0f;
+    this->mPositionAcceleration.x = 0.0f;
+    this->mHitDirectionWorld.z = 0.0f;
+    this->mHitDirectionWorld.y = 0.0f;
+    this->mHitDirectionWorld.x = 0.0f;
+    this->mHitWiggleStatic.appendage_rest_pos_rel.z = 0.0f;
+    this->mHitWiggleStatic.appendage_rest_pos_rel.y = 0.0f;
+    this->mHitWiggleStatic.appendage_rest_pos_rel.x = 0.0f;
+    this->mHitWiggleStatic.appendage_rest_rot_rel.z = 0.0f;
+    this->mHitWiggleStatic.appendage_rest_rot_rel.y = 0.0f;
+    this->mHitWiggleStatic.appendage_rest_rot_rel.x = 0.0f;
+    this->mHitWiggleStatic.appendage_rest_rot_rel.w = 1.0f;
+    this->mHitWiggle.world_vel.z = 0.0f;
+    this->mHitWiggle.world_vel.y = 0.0f;
+    this->mHitWiggle.world_vel.x = 0.0f;
+    this->mHitWiggle.world_pos.z = 0.0f;
+    this->mHitWiggle.world_pos.y = 0.0f;
+    this->mHitWiggle.world_pos.x = 0.0f;
+    this->mHitWiggle.world_pos_old.z = 0.0f;
+    this->mHitWiggle.world_pos_old.y = 0.0f;
+    this->mHitWiggle.world_pos_old.x = 0.0f;
+    this->mRootWiggleStatic.appendage_rest_pos_rel.z = 0.0f;
+    this->mRootWiggleStatic.appendage_rest_pos_rel.y = 0.0f;
+    this->mRootWiggleStatic.appendage_rest_pos_rel.x = 0.0f;
+    this->mRootWiggleStatic.appendage_rest_rot_rel.z = 0.0f;
+    this->mRootWiggleStatic.appendage_rest_rot_rel.y = 0.0f;
+    this->mRootWiggleStatic.appendage_rest_rot_rel.x = 0.0f;
+    this->mRootWiggleStatic.appendage_rest_rot_rel.w = 1.0f;
+    this->mRootWiggle.world_vel.z = 0.0f;
+    this->mRootWiggle.world_vel.y = 0.0f;
+    this->mRootWiggle.world_vel.x = 0.0f;
+    this->mRootWiggle.world_pos.z = 0.0f;
+    this->mRootWiggle.world_pos.y = 0.0f;
+    this->mRootWiggle.world_pos.x = 0.0f;
+    this->mWiggles.mpBegin = 0;
+    this->mWiggles.mpEnd = 0;
+    this->mWiggles.mpCapacity = 0;
+    this->mRootWiggle.world_pos_old.z = 0.0f;
+    this->mRootWiggle.world_pos_old.y = 0.0f;
+    this->mRootWiggle.world_pos_old.x = 0.0f;
+    Effects.Construct(&tmp, &tmp);
+    RefCount = 0;
     Clear(true);
 }
