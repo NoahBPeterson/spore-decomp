@@ -125,8 +125,39 @@ struct X119 {
     void m2();         // 00926300
 };
 unsigned long long __stdcall GetZero(int);  // 0x00a20690 (defined below; used by a stub's inline body)
+struct V3 { u32 a, b, c; };
+struct Big9 { u32 v[9]; };
 struct Sys {
-    u8 pad[0x200000];
+    void** mpVtbl;                                // +0x00
+    u8     pad04[0x14];
+    int    mRefCount;                             // +0x18
+    u8     pad1c[4];
+    Sub20  mSub20;                                // +0x20
+    u8     pad21[0x67];
+    char   mbDraining;                            // +0x88
+    u8     pad89[0xb];
+    char   mbRunning;                             // +0x94
+    u8     pad95[0x23];
+    Mutex  mMutex;                                // +0xb8
+    u8     padb9[0x214 - 0xb9];
+    Sub214 mSub214;                               // +0x214
+    u8     pad215[0x264 - 0x215];
+    Sub214 mSub264;                               // +0x264
+    u8     pad265[0x304 - 0x265];
+    Sub214 mSub304;                               // +0x304
+    u8     pad305[0x354 - 0x305];
+    Sub214 mSub354;                               // +0x354
+    u8     pad355[0x3f4 - 0x355];
+    volatile unsigned char mbFlushPending;        // +0x3f4
+    u8     pad3f5[3];
+    volatile int mFlushSeq;                       // +0x3f8
+    u8     pad3fc[0x119ba0 - 0x3fc];
+    X119*  mpTick119;                             // +0x119ba0
+    u8     pad119ba4[0x15b6c0 - 0x119ba4];
+    V3     mSlotA[2];                             // +0x15b6c0
+    V3     mSlotB[2];                             // +0x15b6d8
+    Big9   mSlotC[2];                             // +0x15b6f0
+    u8     pad15b738[0x200000 - 0x15b738];
 
     long long GetZero(int);                       // 00a20690
 
@@ -150,8 +181,6 @@ struct Sys {
     void  Tick119(int a, int b);                  // 00a20cf0
     void  Tick119b();                             // 00a20d10
 };
-struct V3 { u32 a, b, c; };
-struct Big9 { u32 v[9]; };
 struct Sound2 {                           // Audio::Sound, 0x1e10 bytes
     Sound2();                             // 0xa1fbb0
     virtual void s0();
@@ -4649,9 +4678,9 @@ EA::Audio::ResourceConfiguration::ResourceConfiguration()
 // @ 0x00a207a0
 int Sys::ReleaseSub()
 {
-    int n = --*(int*)((char*)this + 0x18);
+    int n = --mRefCount;
     if (n <= 0) {
-        *(int*)((char*)this + 0x18) = 1;
+        mRefCount = 1;
         char* full = (char*)this - 4;
         if (full != 0)
             ((Node*)(full + 4))->n0(1);
@@ -4663,20 +4692,20 @@ int Sys::ReleaseSub()
 // @ 0x00a207d0
 bool Sys::Shutdown()
 {
-    if (*(char*)((char*)this + 0x94) == 0)
+    if (mbRunning == 0)
         return false;
-    Mutex* m = (Mutex*)((char*)this + 0xb8);
-    *(char*)((char*)this + 0x94) = 0;
+    Mutex* m = &mMutex;
+    mbRunning = 0;
     int n;
     {
         ScopedLock guard(m, (void*)g_1452970);
-        ((Sub214*)((char*)this + 0x214))->Release();
-        ((Sub214*)((char*)this + 0x264))->Release();
-        ((Sub214*)((char*)this + 0x304))->Release();
-        ((Sub214*)((char*)this + 0x354))->Release();
-        ((void (__thiscall*)(void*, int))((*(void***)this)[0x38 / 4]))(this, 0x435b26d);
-        ((void (__thiscall*)(void*))((*(void***)this)[0x58 / 4]))(this);
-        *(char*)((char*)this + 0x88) = 1;
+        mSub214.Release();
+        mSub264.Release();
+        mSub304.Release();
+        mSub354.Release();
+        ((void (__thiscall*)(void*, int))(mpVtbl[0x38 / 4]))(this, 0x435b26d);
+        ((void (__thiscall*)(void*))(mpVtbl[0x58 / 4]))(this);
+        mbDraining = 1;
         n = m->GetLocation();
         if (n > 0) {
             int k = n;
@@ -4684,7 +4713,7 @@ bool Sys::Shutdown()
                 m->Unlock();
             } while (--k != 0);
         }
-        ((Sub20*)((char*)this + 0x20))->F((void*)g_1452970, 0);
+        mSub20.F((void*)g_1452970, 0);
         if (n > 0) {
             do {
                 m->Lock((void*)g_1452970);
@@ -4701,7 +4730,7 @@ bool Sys::Shutdown()
 // @ 0x00a20910
 bool Sys::Route1(u32 id, int a, int b, float c, int d)
 {
-    void* o = ((void* (__thiscall*)(void*, u32))((*(void***)this)[0x1d4 / 4]))(this, id);
+    void* o = ((void* (__thiscall*)(void*, u32))(mpVtbl[0x1d4 / 4]))(this, id);
     if (o == 0)
         return false;
     ((void (__thiscall*)(void*, int, int, float, int))((*(void***)o)[0x1c / 4]))(o, a, b, c, d);
@@ -4711,7 +4740,7 @@ bool Sys::Route1(u32 id, int a, int b, float c, int d)
 // @ 0x00a20950
 bool Sys::Route2(u32 id, float value)
 {
-    void* o = ((void* (__thiscall*)(void*, u32))((*(void***)this)[0x1d4 / 4]))(this, id);
+    void* o = ((void* (__thiscall*)(void*, u32))(mpVtbl[0x1d4 / 4]))(this, id);
     if (o == 0)
         return false;
     void* s = (char*)o + 4;
@@ -4723,7 +4752,7 @@ bool Sys::Route2(u32 id, float value)
 // @ 0x00a20990
 bool Sys::Route3(u32 id, float a, float b, float c)
 {
-    void* o = ((void* (__thiscall*)(void*, u32))((*(void***)this)[0x1d4 / 4]))(this, id);
+    void* o = ((void* (__thiscall*)(void*, u32))(mpVtbl[0x1d4 / 4]))(this, id);
     if (o == 0)
         return false;
     void* s = (char*)o + 4;
@@ -4737,7 +4766,7 @@ bool Sys::Route3(u32 id, float a, float b, float c)
 // @ 0x00a20a00
 bool Sys::Route4(u32 id, void* a, void* b, void* c)
 {
-    void* o = ((void* (__thiscall*)(void*, u32))((*(void***)this)[0x1d4 / 4]))(this, id);
+    void* o = ((void* (__thiscall*)(void*, u32))(mpVtbl[0x1d4 / 4]))(this, id);
     if (o == 0)
         return false;
     ((void (__thiscall*)(void*, void*, void*, void*))((*(void***)o)[0x64 / 4]))(o, a, b, c);
@@ -4747,33 +4776,33 @@ bool Sys::Route4(u32 id, void* a, void* b, void* c)
 // @ 0x00a20a40
 void Sys::SetSlot(int idx, void* a, void* b)
 {
-    ((V3*)((char*)this + 0x15b6c0))[idx] = *(const V3*)a;
-    ((void (__thiscall*)(void*, int))((*(void***)this)[0x38 / 4]))(this, 0x3992099);
-    ((void (__thiscall*)(void*, int, int))((*(void***)this)[0x40 / 4]))(this, 0x490d2eb, idx);
-    ((void (__thiscall*)(void*, int, void*))((*(void***)this)[0x50 / 4]))(this, 0x3abafae, a);
-    ((void (__thiscall*)(void*, int, void*))((*(void***)this)[0x54 / 4]))(this, 0x39e41fc, b);
-    ((void (__thiscall*)(void*))((*(void***)this)[0x58 / 4]))(this);
+    mSlotA[idx] = *(const V3*)a;
+    ((void (__thiscall*)(void*, int))(mpVtbl[0x38 / 4]))(this, 0x3992099);
+    ((void (__thiscall*)(void*, int, int))(mpVtbl[0x40 / 4]))(this, 0x490d2eb, idx);
+    ((void (__thiscall*)(void*, int, void*))(mpVtbl[0x50 / 4]))(this, 0x3abafae, a);
+    ((void (__thiscall*)(void*, int, void*))(mpVtbl[0x54 / 4]))(this, 0x39e41fc, b);
+    ((void (__thiscall*)(void*))(mpVtbl[0x58 / 4]))(this);
 }
 
 // @ 0x00a20ac0
 void Sys::GetSlot(int idx, void* out, void* big)
 {
-    *(V3*)out = *(V3*)((char*)this + 0x15b6d8 + idx * 0xc);
-    *(Big9*)big = *(Big9*)((char*)this + 0x15b6f0 + idx * 0x24);
+    *(V3*)out = mSlotB[idx];
+    *(Big9*)big = mSlotC[idx];
 }
 
 // @ 0x00a20b20
 void Sys::Add214(void* a, float b)
 {
-    ((Sub214*)((char*)this + 0x214))->Add(a, b);
+    mSub214.Add(a, b);
 }
 
 // @ 0x00a20ba0
 void Sys::Commit214()
 {
-    int x = ((Sub214*)((char*)this + 0x214))->Get();
-    ((void (__thiscall*)(void*, int))((*(void***)this)[0x1e8 / 4]))(this, x);
-    ((Sub214*)((char*)this + 0x214))->Reset();
+    int x = mSub214.Get();
+    ((void (__thiscall*)(void*, int))(mpVtbl[0x1e8 / 4]))(this, x);
+    mSub214.Reset();
 }
 
 // @ 0x00a20be0
@@ -4781,18 +4810,18 @@ void Sys::Flush()
 {
     if (g_166d9fc == 0)
         return;
-    while (*(volatile unsigned char*)((char*)this + 0x3f4)) {
+    while (mbFlushPending) {
         int t = 0;
         ThreadSleep(&t);
     }
     int seq;
     {
-        ScopedLock3 guard((Mutex*)((char*)this + 0xb8), (void*)g_1452970);
-        *(volatile unsigned char*)((char*)this + 0x3f4) = 1;
-        ((Sub264*)((char*)this + 0x264))->F((char*)this + 0x214);
-        seq = *(volatile int*)((char*)this + 0x3f8);
+        ScopedLock3 guard(&mMutex, (void*)g_1452970);
+        mbFlushPending = 1;
+        ((Sub264*)&mSub264)->F(&mSub214);
+        seq = mFlushSeq;
     }
-    while (seq == *(volatile int*)((char*)this + 0x3f8)) {
+    while (seq == mFlushSeq) {
         int t = 0;
         ThreadSleep(&t);
     }
@@ -4807,27 +4836,27 @@ unsigned int __stdcall HashString(const void* s)
 void Sys::Tick119(int a, int b)
 {
     (void)a;
-    X119* p = *(X119**)((char*)this + 0x119ba0);
+    X119* p = mpTick119;
     p->m((void*)b);
 }
 
 // @ 0x00a20d10
 void Sys::Tick119b()
 {
-    X119* p = *(X119**)((char*)this + 0x119ba0);
+    X119* p = mpTick119;
     p->m2();
 }
 
 // @ 0x00a20d20
 void* Sys::SlotA(int idx)
 {
-    return (void*)((char*)this + 0x15b6c0 + idx * 0xc);
+    return (void*)&mSlotA[idx];
 }
 
 // @ 0x00a20d40
 void* Sys::SlotB(int idx)
 {
-    return (void*)((char*)this + 0x15b6d8 + idx * 0xc);
+    return (void*)&mSlotB[idx];
 }
 
 // @ 0x00a20d60
@@ -4933,7 +4962,7 @@ bool Sys::WithinRange(void* a, int b)
     Obj* o = (Obj*)a;
     if (o->Check() != 0)
         return false;
-    void** vt = *(void***)this;
+    void** vt = mpVtbl;
     unsigned int idx = ((unsigned int (__thiscall*)(void*, int))((*(void***)o)[0x44 / 4]))(o, b);
     int got = ((int (__thiscall*)(void*, unsigned int))(vt[0x15c / 4]))(this, idx);
     unsigned int d = (unsigned int)(got - b);
@@ -4946,13 +4975,13 @@ bool Sys::WithinRange(void* a, int b)
 // @ 0x00a210d0
 void Sys::LockB8()
 {
-    ((Mutex*)((char*)this + 0xb8))->Lock((void*)g_1452970);
+    mMutex.Lock((void*)g_1452970);
 }
 
 // @ 0x00a21100
 bool Sys::HasLocation()
 {
-    int n = ((DPF*)((char*)this + 0xb8))->GetLocation();
+    int n = ((DPF*)&mMutex)->GetLocation();
     return n > 0;
 }
 
