@@ -1034,7 +1034,7 @@ class cSPSwatch_s005f_2780 : public IWinProc_s005f_2780, public EA::RefCountVTem
   bool mBakedAsset;                       // +0xeb
   bool mMouseOverWindow;                  // +0xec
   cImageLayers* mpImageLayers;            // +0xf0
-  uint32_t padf4;
+  uint32_t mLOD;                          // +0xf4 (eLODType)
   uint32_t mImageID;                      // +0xf8
   bool mImageOverlay;                     // +0xfc
   bool mImageSet;                         // +0xfd
@@ -1538,7 +1538,7 @@ class cSPSwatch_s005f_36d0 : public IWinProc_s005f_36d0, public EA::RefCountVTem
   bool mBakedAsset;                       // +0xeb
   bool mMouseOverWindow;                  // +0xec
   cImageLayers_s005f_36d0* mpImageLayers;            // +0xf0
-  uint32_t padf4;
+  uint32_t mLOD;                          // +0xf4 (eLODType)
   uint32_t mImageID;                      // +0xf8
   bool mImageOverlay;                     // +0xfc
   bool mImageSet;                         // +0xfd
@@ -2094,7 +2094,7 @@ class cSPSwatch_s005f_5080 : public IWinProc_s005f_5080, public EA::RefCountVTem
   bool mBakedAsset;                       // +0xeb
   bool mMouseOverWindow;                  // +0xec
   cImageLayers_s005f_5080* mpImageLayers;            // +0xf0
-  uint32_t padf4;
+  uint32_t mLOD;                          // +0xf4 (eLODType)
   uint32_t mImageID;                      // +0xf8
   bool mImageOverlay;                     // +0xfc
   bool mImageSet;                         // +0xfd
@@ -2734,7 +2734,7 @@ class cSPSwatch_s005f_4310 : public IWinProc_s005f_4310, public EA::RefCountVTem
   bool mBakedAsset;                       // +0xeb
   bool mMouseOverWindow;                  // +0xec
   cImageLayers_s005f_4310* mpImageLayers;            // +0xf0
-  uint32_t padf4;
+  uint32_t mLOD;                          // +0xf4 (eLODType)
   uint32_t mImageID;                      // +0xf8
   bool mImageOverlay;                     // +0xfc
   bool mImageSet;                         // +0xfd
@@ -3085,6 +3085,8 @@ struct cMWModel_s005f_5f20 { private:
   uint32_t mFlags;       // +0x4
   uint32_t pad8[14];
   int mRefCount;         // +0x40
+  char pad44[0x90 - 0x44];
+  void* mpProperties;    // +0x90
   void AddRef() { mRefCount++; }
   void Release();
 };
@@ -3292,7 +3294,7 @@ class cSPSwatch_s005f_5f20 : public IWinProc_s005f_5f20, public EA::RefCountVTem
   bool mBakedAsset;                       // +0xeb
   bool mMouseOverWindow;                  // +0xec
   cImageLayers_s005f_5f20* mpImageLayers;            // +0xf0
-  uint32_t padf4;
+  uint32_t mLOD;                          // +0xf4 (eLODType)
   uint32_t mImageID;                      // +0xf8
   bool mImageOverlay;                     // +0xfc
   bool mImageSet;                         // +0xfd
@@ -4450,7 +4452,7 @@ void cSPSwatch_s005f_36d0::InitInternal(IWindow_s005f_36d0* base, IWindow_s005f_
 {
   mIgnoreFocusChange = b5;
   mForceRotation = b6;
-  *(uint32_t*)((char*)this + 0xf4) = a7;
+  mLOD = a7;
   mBaseWindow = base;
   if (mBaseWindow)
     mBaseWindow->AddWinProc((IWinProc_s005f_36d0*)this);
@@ -5133,23 +5135,23 @@ void cSPSwatch_s005f_5f20::InitAdditionalModels()
       cMWModel_s005f_5f20* m = m3DView.AddModel(e->mInstance, e->mGroup);
       if (m == 0)
         continue;
-      ++*(int*)((char*)m + 0x40);
+      ++m->mRefCount;
       if (models->mpEnd < models->mpCapacity) {
         cMWModel_s005f_5f20** slot = models->mpEnd;
         models->mpEnd = models->mpEnd + 1;
         if (slot) {
           *slot = m;
-          ++*(int*)((char*)m + 0x40);
+          ++m->mRefCount;
         }
       } else {
         ((ThisCallExterns*)models)->FUN_00423c40(models->mpEnd, &m);
       }
       if (m) {
-        if (*(int*)((char*)m + 0x40) > 1)
-          --*(int*)((char*)m + 0x40);
+        if (m->mRefCount > 1)
+          --m->mRefCount;
         else
           ((void(__thiscall*)(void*, int))((*(void***)m)[0x170 / 4]))(
-              m, (*(uint32_t*)((char*)m + 4) >> 31) & 1);
+              m, (m->mFlags >> 31) & 1);
       }
     }
   }
@@ -5173,22 +5175,22 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
   char* const s = (char*)this;
   if (!mUseStaticEffects)
     return;
-  void* model = mModel.mpObject;
+  cMWModel_s005f_5f20* model = mModel.mpObject;
   if (model == 0)
     return;
-  void* list = *(void**)((char*)model + 0x90);
+  void* list = model->mpProperties;
   if (list == 0)
     return;
   void** vt = *(void***)list;
   if (!((bool(__thiscall*)(void*, uint32_t))vt[0x1c / 4])(list, 0x2a907b6))
     return;
   model = mModel.mpObject;
-  vt = *(void***)(*(void**)((char*)model + 0x90));
+  vt = *(void***)model->mpProperties;
   if (!((bool(__thiscall*)(void*, uint32_t))vt[0x1c / 4])(
-          *(void**)((char*)model + 0x90), 0x4ff954a))
+          model->mpProperties, 0x4ff954a))
     return;
 
-  void* list2 = *(void**)((char*)mModel.mpObject + 0x90);
+  void* list2 = mModel.mpObject->mpProperties;
   uint32_t cnt = 0;
   void* tr;
   GetPropertyAsTransformArray(list2, 0x2a907b6, &cnt, &tr);
@@ -5212,7 +5214,7 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
     basis.Assign((const void*)0x15f1e14);
     cMWModel_s005f_5f20* m = m3DView.AddModel(*(uint32_t*)e, *(int*)(e + 8));
     if (m)
-      ++*(int*)((char*)m + 0x40);
+      ++m->mRefCount;
     char* trs = (char*)tr2 + i * 0x38;
     SwatchMatrix3 rot;
     rot.Assign(trs + 0x14);
@@ -5234,7 +5236,7 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
       if (slot) {
         *slot = m;
         if (m)
-          ++*(int*)((char*)m + 0x40);
+          ++m->mRefCount;
       }
     } else {
       ((ThisCallExterns*)vec)->FUN_00423c40(vec->mpEnd, &m);
@@ -5249,11 +5251,11 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
       ((ThisCallExterns*)tvec)->FUN_00423960(tvec->mpEnd, &local);
     }
     if (m) {
-      if (*(int*)((char*)m + 0x40) > 1)
-        --*(int*)((char*)m + 0x40);
+      if (m->mRefCount > 1)
+        --m->mRefCount;
       else
         ((void(__thiscall*)(void*, int))((*(void***)m)[0x170 / 4]))(
-            m, (*(uint32_t*)((char*)m + 4) >> 31) & 1);
+            m, (m->mFlags >> 31) & 1);
     }
   }
 }
