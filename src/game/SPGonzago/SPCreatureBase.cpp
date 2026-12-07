@@ -5918,7 +5918,10 @@ public:
     u8   mGonzagoTimer[0xbb0 - 0xb90];   // +0xb90 (cGonzagoTimer)
     u8   mb_bb0;                       // +0xbb0
     u8   mPad_bb1[0xbc0 - 0xbb1];
-    u8   mCurve[0x14];                 // +0xbc0  (SpVector<cCurvePoint>: begin/end/cap/alloc)
+    union {                            // +0xbc0  SpVector<cCurvePoint>: begin/end/cap/alloc
+        u8   mCurve[0x14];
+        struct { void* mpCurveBegin; void* mpCurveEnd; };
+    };
     Vec3f mLastGoalPos;                 // +0xbd4  (last accepted destination)
     u8   mPad_be0[0xbf4 - 0xbe0];
     tNavigationWaypoint* mpGoal_bf4;   // +0xbf4  (inline goal target)
@@ -13437,7 +13440,7 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1c080(u32 a, Vec3f* pPos, Vec3f* pDir, f
     mf_2a0 = t;
     mdw_330 = 0;
 
-    FUN_00ac4570(*(void**)mCurve, *(void**)(mCurve + 4));       // erase the whole curve span
+    FUN_00ac4570(mpCurveBegin, mpCurveEnd);       // erase the whole curve span
 
     if (goal.mpNext && *(int*)((u8*)goal.mpNext - 4) != 0)
         EASTL_deallocate(goal.mpNext);
@@ -13476,7 +13479,7 @@ void cSPCreatureBase_s00c1_bad0::MoveToPointAtSpeed(void* pTarget, Vec3f* pPos, 
     mf_2a0 = t;
     mdw_330 = 0;
 
-    FUN_00ac4570(*(void**)mCurve, *(void**)(mCurve + 4));
+    FUN_00ac4570(mpCurveBegin, mpCurveEnd);
 }
 
 // @ 0x00c1c310
@@ -13622,7 +13625,7 @@ void cSPCreatureBase_s00c1_bad0::MoveToPointAndFacingAtSpeed(void* pOwner, Vec3f
     mf_2a0 = t;
     mdw_330 = 0;
 
-    FUN_00ac4570(*(void**)mCurve, *(void**)(mCurve + 4));
+    FUN_00ac4570(mpCurveBegin, mpCurveEnd);
 }
 
 void  FUN_00c7dba0(void* pSub);                                       // 0x00c7dba0
