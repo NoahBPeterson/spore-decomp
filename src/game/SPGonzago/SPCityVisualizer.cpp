@@ -655,7 +655,7 @@ struct CityVisCity {
     uint8_t   mbPending648;                     // +0x648
 };
 struct CityVis {
-    void FUN_00d590b0(int param_2, Vector3* param_3, float param_4);   // 0x00d590b0
+    void FUN_00d590b0(int eventKind, Vector3* center, float radius);   // 0x00d590b0
     uint8_t   pad00[0x10];                      // +0x00
     GonzagoTimer mTimer;                        // +0x10 (cGonzagoTimer)
     ActionCircle mCircle30;                     // +0x30
@@ -1980,7 +1980,7 @@ static void destroyTribeEntry(TribeEntry* e)
 }
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
 void** __fastcall FUN_00d58510(void* self, void* /*edx*/, void* out, void* obj, float* pos);   // defined at 0x00d58510, called earlier in the TU
-void FUN_00d592e0(int* array, int count, int param_3, int start, IObj* obj, int a6, int a7, int a8);   // defined at 0x00d592e0, called earlier in the TU
+void FUN_00d592e0(int* array, int count, int unusedParam, int start, IObj* obj, int a6, int a7, int a8);   // defined at 0x00d592e0, called earlier in the TU
 void __stdcall FUN_00d595d0(void* begin, void* end);   // defined at 0x00d595d0, called earlier in the TU
 int __cdecl EraseRefValue(RefPtrVector* vec, const RefPtr* pValue);   // defined at 0x00d5aae0, called earlier in the TU
 
@@ -5624,38 +5624,38 @@ void __fastcall FUN_00d57e20(void* self, void* /*edx*/, char flag)
   *(u32*)(p + 0x9f0) = 0;
   if (*(char*)(*(int*)(p + 0xaf0) + 0x2a0) != 0) return;
 
-  int local_4 = 0;
-  char* iVar5 = p + 0x390;
+  int teamIndex = 0;
+  char* pTeamBase = p + 0x390;
   do {
-    char* e = (char*)((void*(__thiscall*)(void*, int))FUN_00bd9e80)(*(void**)(p + 0xaf0), local_4);
+    char* e = (char*)((void*(__thiscall*)(void*, int))FUN_00bd9e80)(*(void**)(p + 0xaf0), teamIndex);
     if (*(int*)(e + 0x78) != 0) {
-      int iVar3 = 0;
+      int channel = 0;
       do {
         if (*(char*)(e + 0x20) == 0) {
-          int iVar4 = *(int*)(e + 8 + iVar3 * 4);
-          int iVar6 = 0;
+          int primary = *(int*)(e + 8 + channel * 4);
+          int secondary = 0;
           if (flag == 0) {
-            iVar4 = *(int*)(e + 0x18 + iVar3 * 4);
-            iVar6 = *(int*)(e + 0x10 + iVar3 * 4);
-            if (iVar4 > 0 && iVar3 == 0) {
-              *(int*)(p + 0x9f0) += iVar4;
+            primary = *(int*)(e + 0x18 + channel * 4);
+            secondary = *(int*)(e + 0x10 + channel * 4);
+            if (primary > 0 && channel == 0) {
+              *(int*)(p + 0x9f0) += primary;
             }
           } else {
-            *(int*)(p + 0x9f0) += iVar4;
-            iVar6 = 0;
+            *(int*)(p + 0x9f0) += primary;
+            secondary = 0;
           }
-          *(int*)(iVar5 + 0x184 + iVar3 * 4) += iVar4;
-          *(int*)(iVar5 + 0x18c + iVar3 * 4) += iVar6;
+          *(int*)(pTeamBase + 0x184 + channel * 4) += primary;
+          *(int*)(pTeamBase + 0x18c + channel * 4) += secondary;
         } else {
-          *(u32*)(iVar5 + 0x184 + iVar3 * 4) = 0;
-          *(u32*)(iVar5 + 0x18c + iVar3 * 4) = 0;
+          *(u32*)(pTeamBase + 0x184 + channel * 4) = 0;
+          *(u32*)(pTeamBase + 0x18c + channel * 4) = 0;
         }
-        ++iVar3;
-      } while (iVar3 < 2);
+        ++channel;
+      } while (channel < 2);
     }
-    ++local_4;
-    iVar5 += 0x198;
-  } while (local_4 < 4);
+    ++teamIndex;
+    pTeamBase += 0x198;
+  } while (teamIndex < 4);
 }
 
 // @ 0x00d57ef0
@@ -6037,10 +6037,10 @@ void __fastcall FUN_00d587e0(void* self, void* /*edx*/, void** base, s32 lo, s32
 namespace SP {
 void SetUpCitizenBodyScaleRanges(cSpeciesProfile const * obj, float & out, float & a3, float & a4)
 {
-  float local_c = *(float*)((char*)obj + 0x554);
-  float local_8 = *(float*)((char*)obj + 0x558);
-  float local_10 = (local_8 <= local_c) ? local_c : local_8;
-  float local_18 = 0.75f;
+  float sizeA = *(float*)((char*)obj + 0x554);
+  float sizeB = *(float*)((char*)obj + 0x558);
+  float maxSize = (sizeB <= sizeA) ? sizeA : sizeB;
+  float threshold = 0.75f;
   float val = *(float*)0x013f08e4;      // default property value
   float e = 0.0f;                        // prop 0x4dbf459 result
   void* holder = 0;
@@ -6086,12 +6086,12 @@ void SetUpCitizenBodyScaleRanges(cSpeciesProfile const * obj, float & out, float
       }
     }
   }
-  if (local_10 <= local_18) {
-    if (val < local_18) {
-      out = val / local_18;
+  if (maxSize <= threshold) {
+    if (val < threshold) {
+      out = val / threshold;
     }
   } else {
-    out = e / local_18;
+    out = e / threshold;
   }
   if (holder != 0) {
     (*(void(__thiscall**)(void*))(*(void***)holder + 1))(holder);
@@ -6272,7 +6272,7 @@ void __fastcall FUN_00d58ea0(CityVis* self, void* edx)
 }
 
 // @ 0x00d590b0
-void CityVis::FUN_00d590b0(int param_2, Vector3* param_3, float param_4)
+void CityVis::FUN_00d590b0(int eventKind, Vector3* center, float radius)
 {
     CityVis* self = this;
     void** p = self->mpVecA64;
@@ -6280,15 +6280,15 @@ void CityVis::FUN_00d590b0(int param_2, Vector3* param_3, float param_4)
     for (; p != end; ++p) {
         Creature* e = (Creature*)*p;
         Vector3* pos = ((ISpat2*)((char*)e + 0xc0))->Get2c();
-        float dx = pos->x - param_3->x;
-        float dy = pos->y - param_3->y;
-        float dz = pos->z - param_3->z;
-        if (sqrtf(dx * dx + dy * dy + dz * dz) < param_4) {
+        float dx = pos->x - center->x;
+        float dy = pos->y - center->y;
+        float dz = pos->z - center->z;
+        if (sqrtf(dx * dx + dy * dy + dz * dz) < radius) {
             void* it = (void*)(uintptr_t)FUN_00bc97f0();
-            *(float*)((char*)it + 0x0c) = param_3->x;
-            *(float*)((char*)it + 0x10) = param_3->y;
-            *(float*)((char*)it + 0x14) = param_3->z;
-            *(int*)((char*)it + 0x18) = param_2;
+            *(float*)((char*)it + 0x0c) = center->x;
+            *(float*)((char*)it + 0x10) = center->y;
+            *(float*)((char*)it + 0x14) = center->z;
+            *(int*)((char*)it + 0x18) = eventKind;
         }
     }
 }
@@ -6364,14 +6364,14 @@ CVec* __fastcall FUN_00d59280(CVec* self, void* edx, int count, void* src)
 }
 
 // @ 0x00d592e0
-void FUN_00d592e0(int* array, int count, int param_3, int start, IObj* obj, int a6, int a7, int a8)
+void FUN_00d592e0(int* array, int count, int unusedParam, int start, IObj* obj, int a6, int a7, int a8)
 {
     int idx = start;
-    int iVar3 = 0;
+    int doubleIdx = 0;
     int childIndex = 0;
     while (true) {
-        iVar3 = idx * 2;
-        childIndex = iVar3 + 2;
+        doubleIdx = idx * 2;
+        childIndex = doubleIdx + 2;
         if (count <= childIndex)
             break;
         void* cl = array[childIndex - 1]
@@ -6379,7 +6379,7 @@ void FUN_00d592e0(int* array, int count, int param_3, int start, IObj* obj, int 
                        : 0;
         void* cr = (void*)((char*)(uintptr_t)array[childIndex] + 0xc0);
         if (FUN_00ac0730_s00d5_8a80(cr, cl) != 0)
-            childIndex = iVar3 + 1;
+            childIndex = doubleIdx + 1;
         void* v1 = (void*)(uintptr_t)array[childIndex];
         void* v2 = (void*)(uintptr_t)array[idx];
         if (v1 != v2) {
@@ -6401,9 +6401,9 @@ void FUN_00d592e0(int* array, int count, int param_3, int start, IObj* obj, int 
             if (v2)
                 ((IObj*)v2)->Slot4();
         }
-        idx = iVar3 + 1;
+        idx = doubleIdx + 1;
     }
-    (void)param_3;
+    (void)unusedParam;
     (void)a6;
     (void)a7;
     (void)a8;
@@ -6555,13 +6555,13 @@ CityVis* __fastcall FUN_00d59940(CityVis* self, void* edx)
 }
 
 // @ 0x00d599a0
-bool __fastcall FUN_00d599a0(CityVis* self, void* edx, void* param_2)
+bool __fastcall FUN_00d599a0(CityVis* self, void* edx, void* pTarget)
 {
     (void)edx;
     void* city = self->mpCityAF0;
     void* q = ((ISpat2*)city)->Get6c();
     (void)q;
-    Vector3* pos = ((ISpat2*)((char*)param_2 + 0xc0))->Get2c();
+    Vector3* pos = ((ISpat2*)((char*)pTarget + 0xc0))->Get2c();
     Vector3 saved = *pos;
     (void)saved;
     return false;
