@@ -2857,9 +2857,51 @@ struct VoiceVecBase_00a21c00 {
 };
 struct VoiceVec_00a21c00 : VoiceVecBase_00a21c00 { ~VoiceVec_00a21c00(); };
 struct RbTree_00a21dc0 { void* Find(void** out, void* key); };
-struct HashA_00a21eb0 { void Rehash(unsigned a); void* Alloc(unsigned n); };
-struct HashB_00a22060 { void Rehash(unsigned a); void* Alloc(unsigned n); };
-struct HashC_00a22110 { void Rehash(unsigned a); void* Alloc(unsigned n); };
+struct HashNodeA { unsigned mKeyLo; unsigned mWord4; unsigned mKeyHi; unsigned mWordC; HashNodeA* mpNext; };   // next at +0x10
+struct HashNodeB { unsigned mKey; char mPayload[0x1e0]; HashNodeB* mpNext; };                                    // next at +0x1e4
+struct HashNodeC { unsigned mKey; char mPayload[0x20]; HashNodeC* mpNext; };                                     // next at +0x24
+struct HashA_00a21eb0 {
+    unsigned  mWord0;                         // +0x00
+    HashNodeA**     mpBuckets;                         // +0x04
+    unsigned mnBuckets;                         // +0x08
+    char     mMid[0x10];                        // +0x0c
+    void*    mpFreeList;                        // +0x1c
+    unsigned mWord20;                           // +0x20
+    char*    mpPoolBegin;                       // +0x24
+    char*    mpPoolEnd;                         // +0x28
+    unsigned mWord2c;                           // +0x2c
+    void*    mpInline;                          // +0x30
+    void Rehash(unsigned a);
+    void* Alloc(unsigned n);
+};
+struct HashB_00a22060 {
+    unsigned  mWord0;                         // +0x00
+    HashNodeB**     mpBuckets;                         // +0x04
+    unsigned mnBuckets;                         // +0x08
+    char     mMid[0x10];                        // +0x0c
+    void*    mpFreeList;                        // +0x1c
+    unsigned mWord20;                           // +0x20
+    char*    mpPoolBegin;                       // +0x24
+    char*    mpPoolEnd;                         // +0x28
+    unsigned mWord2c;                           // +0x2c
+    void*    mpInline;                          // +0x30
+    void Rehash(unsigned a);
+    void* Alloc(unsigned n);
+};
+struct HashC_00a22110 {
+    unsigned  mWord0;                         // +0x00
+    HashNodeC**     mpBuckets;                         // +0x04
+    unsigned mnBuckets;                         // +0x08
+    char     mMid[0x10];                        // +0x0c
+    void*    mpFreeList;                        // +0x1c
+    unsigned mWord20;                           // +0x20
+    char*    mpPoolBegin;                       // +0x24
+    char*    mpPoolEnd;                         // +0x28
+    unsigned mWord2c;                           // +0x2c
+    void*    mpInline;                          // +0x30
+    void Rehash(unsigned a);
+    void* Alloc(unsigned n);
+};
 struct AudioSys_00a21a80 { void* FindVoice(unsigned tag); };
 struct AudioSys_00a21b20 { bool Command(int a1, int a2, int a3, int a4, int a5); };
 struct AudioSys_00a21b90 { bool Command4(int a1, int a2, int a3, int a4, int a5); };
@@ -5494,38 +5536,36 @@ void* RbTree_00a21dc0::Find(void** out, void* key)
 // @ 0x00a21eb0
 void HashA_00a21eb0::Rehash(unsigned a)
 {
-    char* self = (char*)this;
     int count = (int)a;
-    void* newTable = ((HashA_00a21eb0*)self)->Alloc(a);
+    HashNodeA** newTable = (HashNodeA**)Alloc(a);
     int i = 0;
-    for (i = 0; (unsigned)i < *(unsigned*)(self + 8); ++i) {
-        int* node = *(int**)((char*)*(void**)(self + 4) + i * 4);
+    for (i = 0; (unsigned)i < mnBuckets; ++i) {
+        HashNodeA* node = mpBuckets[i];
         if (node == 0) continue;
         for (;;) {
-            unsigned h = (unsigned)(node[2] ^ node[0]);
-            unsigned bucket = h % a;
-            int* next = (int*)node[4];
-            *(unsigned*)((char*)*(void**)(self + 4) + i * 4) = (unsigned)next;
-            int** head = (int**)((char*)newTable + bucket * 4);
-            node[4] = (int)*head;
+            unsigned bucket = (node->mKeyHi ^ node->mKeyLo) % a;
+            HashNodeA* next = node->mpNext;
+            mpBuckets[i] = next;
+            HashNodeA** head = &newTable[bucket];
+            node->mpNext = *head;
             *head = node;
-            node = *(int**)((char*)*(void**)(self + 4) + i * 4);
+            node = mpBuckets[i];
             if (node == 0) break;
         }
     }
-    if (*(unsigned*)(self + 8) > 1) {
-        void* p = *(void**)(self + 4);
-        if (p != *(void**)(self + 0x30)) {
-            if ((char*)p >= *(char**)(self + 0x24) && (char*)p < *(char**)(self + 0x28)) {
-                *(void**)p = *(void**)(self + 0x1c);
-                *(void**)(self + 0x1c) = p;
+    if (mnBuckets > 1) {
+        void* p = mpBuckets;
+        if (p != mpInline) {
+            if ((char*)p >= mpPoolBegin && (char*)p < mpPoolEnd) {
+                *(void**)p = mpFreeList;
+                mpFreeList = p;
             } else {
                 f_00f47380(p);
             }
         }
     }
-    *(void**)(self + 4) = newTable;
-    *(unsigned*)(self + 8) = (unsigned)count;
+    mpBuckets = newTable;
+    mnBuckets = count;
 }
 
 struct Node_00a21f60 {
@@ -5551,69 +5591,67 @@ void* __stdcall allocRef_00a21f60(void* src)
 // @ 0x00a22060
 void HashB_00a22060::Rehash(unsigned a)
 {
-    char* self = (char*)this;
     int count = (int)a;
-    void* newTable = ((HashB_00a22060*)self)->Alloc(a);
+    HashNodeB** newTable = (HashNodeB**)Alloc(a);
     int i = 0;
-    for (i = 0; (unsigned)i < *(unsigned*)(self + 8); ++i) {
-        int* node = *(int**)((char*)*(void**)(self + 4) + i * 4);
+    for (i = 0; (unsigned)i < mnBuckets; ++i) {
+        HashNodeB* node = mpBuckets[i];
         if (node == 0) continue;
         for (;;) {
-            unsigned bucket = (unsigned)node[0] % a;
-            int* next = *(int**)((char*)node + 0x1e4);
-            *(unsigned*)((char*)*(void**)(self + 4) + i * 4) = (unsigned)next;
-            int** head = (int**)((char*)newTable + bucket * 4);
-            *(unsigned*)((char*)node + 0x1e4) = (unsigned)*head;
+            unsigned bucket = (node->mKey) % a;
+            HashNodeB* next = node->mpNext;
+            mpBuckets[i] = next;
+            HashNodeB** head = &newTable[bucket];
+            node->mpNext = *head;
             *head = node;
-            node = *(int**)((char*)*(void**)(self + 4) + i * 4);
+            node = mpBuckets[i];
             if (node == 0) break;
         }
     }
-    if (*(unsigned*)(self + 8) > 1) {
-        void* p = *(void**)(self + 4);
-        if (p != *(void**)(self + 0x30)
-            && !((char*)p < *(char**)(self + 0x24) || (char*)p >= *(char**)(self + 0x28))) {
+    if (mnBuckets > 1) {
+        void* p = mpBuckets;
+        if (p != mpInline
+            && !((char*)p < mpPoolBegin || (char*)p >= mpPoolEnd)) {
             f_00f47380(p);
         }
     }
-    *(void**)(self + 4) = newTable;
-    *(unsigned*)(self + 8) = (unsigned)count;
+    mpBuckets = newTable;
+    mnBuckets = count;
 }
 
 // @ 0x00a22110
 void HashC_00a22110::Rehash(unsigned a)
 {
-    char* self = (char*)this;
     int count = (int)a;
-    void* newTable = ((HashC_00a22110*)self)->Alloc(a);
+    HashNodeC** newTable = (HashNodeC**)Alloc(a);
     int i = 0;
-    for (i = 0; (unsigned)i < *(unsigned*)(self + 8); ++i) {
-        int* node = *(int**)((char*)*(void**)(self + 4) + i * 4);
+    for (i = 0; (unsigned)i < mnBuckets; ++i) {
+        HashNodeC* node = mpBuckets[i];
         if (node == 0) continue;
         for (;;) {
-            unsigned bucket = (unsigned)node[0] % a;
-            int* next = *(int**)((char*)node + 0x24);
-            *(unsigned*)((char*)*(void**)(self + 4) + i * 4) = (unsigned)next;
-            int** head = (int**)((char*)newTable + bucket * 4);
-            *(unsigned*)((char*)node + 0x24) = (unsigned)*head;
+            unsigned bucket = (node->mKey) % a;
+            HashNodeC* next = node->mpNext;
+            mpBuckets[i] = next;
+            HashNodeC** head = &newTable[bucket];
+            node->mpNext = *head;
             *head = node;
-            node = *(int**)((char*)*(void**)(self + 4) + i * 4);
+            node = mpBuckets[i];
             if (node == 0) break;
         }
     }
-    if (*(unsigned*)(self + 8) > 1) {
-        void* p = *(void**)(self + 4);
-        if (p != *(void**)(self + 0x30)) {
-            if ((char*)p >= *(char**)(self + 0x24) && (char*)p < *(char**)(self + 0x28)) {
-                *(void**)p = *(void**)(self + 0x1c);
-                *(void**)(self + 0x1c) = p;
+    if (mnBuckets > 1) {
+        void* p = mpBuckets;
+        if (p != mpInline) {
+            if ((char*)p >= mpPoolBegin && (char*)p < mpPoolEnd) {
+                *(void**)p = mpFreeList;
+                mpFreeList = p;
             } else {
                 f_00f47380(p);
             }
         }
     }
-    *(void**)(self + 4) = newTable;
-    *(unsigned*)(self + 8) = (unsigned)count;
+    mpBuckets = newTable;
+    mnBuckets = count;
 }
 
 // @ 0x00a22220
