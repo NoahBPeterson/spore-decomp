@@ -125,6 +125,16 @@ struct cObjectPool {
     int   Begin();           // 0x00e31100
     void  Reset();           // 0x00b720e0
 };
+// 0x00e66980 is unmatched; it keeps main's text and this pool view
+struct Pool_s00e6_6980 {
+    int   Begin();            // 0x00e31100
+    void* Next(int* it);      // 0x00b72230, ret 4
+    void* GetSafe(int h);     // 0x00b721d0, ret 4
+    void* Get(int h);         // 0x00b72210, ret 4
+    int   Alloc();            // 0x00b72160, ret
+    void  Free(int h);        // 0x00b72260, ret 4
+    void  Reset();            // 0x00b720e0
+};
 extern char* gCellGame;          // 0x016b3c04  SP::cCellGame*
 extern char* gCellUI;            // 0x016b3c0c  SP::cCellUI*
 struct cPart {
@@ -5822,14 +5832,14 @@ void FUN_00e66980(void)
 {
     FUN_007c3ba0(g_16b42b8);
     char* g = gspCellGfx;
-    int it = ((cObjectPool*)(g + 0x168))->Begin();
-    void* o = ((cObjectPool*)(g + 0x168))->Next(&it);
+    int it = ((Pool_s00e6_6980*)(g + 0x168))->Begin();
+    void* o = ((Pool_s00e6_6980*)(g + 0x168))->Next(&it);
     while (o != 0) {
         FUN_00e65ad0(o, 1);            // SP::cPartGfx::Clear(1)
         g = gspCellGfx;
-        o = ((cObjectPool*)(g + 0x168))->Next(&it);
+        o = ((Pool_s00e6_6980*)(g + 0x168))->Next(&it);
     }
-    ((cObjectPool*)(g + 0x168))->Reset();
+    ((Pool_s00e6_6980*)(g + 0x168))->Reset();
     g = gspCellGfx;
     int n = (I(g, 0x161e0) - I(g, 0x161dc)) / 0x74;
     for (int i = 0; i < n; ++i) {

@@ -12588,7 +12588,7 @@ void __fastcall FUN_00deafc0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
 {
     uint32_t oldState;
     FUN_00deacd0(self, dt);
-    oldState = g_kPanelIDs->mn1ec;
+    oldState = PI(0x1ec);
     if (!((cMovieSystem*)FUN_0067cb10())->IsMoviePlaying() && oldState == 6) {
         if (!self->mb11) {
             if (FUN_0060b3c0() == 0) {
