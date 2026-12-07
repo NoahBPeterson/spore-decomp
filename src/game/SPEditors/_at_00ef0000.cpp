@@ -45,6 +45,7 @@ extern int g_15acc34;                                  // 0x015ACC34
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include <string.h>
+#include "EA/AutoRefCount.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cPollinator.h"
@@ -1415,26 +1416,6 @@ struct TextZoomName {                                              // 0x78 bytes
     uint32_t pad[(0x78 - 4) / 4];
 };
 }
-template <class T> struct AutoRefCount_s00ef_50a0 {
-    T* mpObject;
-    AutoRefCount_s00ef_50a0() : mpObject(0) {}
-    AutoRefCount_s00ef_50a0(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    ~AutoRefCount_s00ef_50a0() { if (mpObject) mpObject->Release(); }
-    AutoRefCount_s00ef_50a0& operator=(T* p)
-    {
-        if (p != mpObject) {
-            T* const old = mpObject;
-            if (p)
-                p->AddRef();
-            mpObject = p;
-            if (old)
-                old->Release();
-        }
-        return *this;
-    }
-    T* operator->() const { return mpObject; }
-    operator T*() const { return mpObject; }
-};
 inline void ShowWindow(IWindow* w, bool show)
 {
     if (w)
@@ -1445,31 +1426,31 @@ struct cSPScenarioModeSporepediaLargeAssetView : IWinProc {
     uint32_t pad004[(0x30 - 4) / 4];
     cSPUILayout_s00ef_50a0* mpLayout;                                         // +0x30
     uint32_t pad034;
-    AutoRefCount_s00ef_50a0<IWindow> mWinRoot;                                // +0x38 0xf3c6dc19
-    AutoRefCount_s00ef_50a0<IWindow> mWinAuthor;                              // +0x3c 0x53d6fe2a
-    AutoRefCount_s00ef_50a0<IWindow> mWinDescription;                         // +0x40 0xb456a483
-    AutoRefCount_s00ef_50a0<IWindow> mWinTags;                                // +0x44 0xb456a47a
+    EA::AutoRefCount<IWindow> mWinRoot;                                // +0x38 0xf3c6dc19
+    EA::AutoRefCount<IWindow> mWinAuthor;                              // +0x3c 0x53d6fe2a
+    EA::AutoRefCount<IWindow> mWinDescription;                         // +0x40 0xb456a483
+    EA::AutoRefCount<IWindow> mWinTags;                                // +0x44 0xb456a47a
     uint32_t pad048;
-    AutoRefCount_s00ef_50a0<IWindow> mWinEdit;                                // +0x4c 0x06135298
-    AutoRefCount_s00ef_50a0<IWindow> mWin50;                                  // +0x50 0x06136d30
-    AutoRefCount_s00ef_50a0<IWindow> mWin54;                                  // +0x54 0x0615c7a8
-    AutoRefCount_s00ef_50a0<IWindow> mWin58;                                  // +0x58 0x07b26750
-    AutoRefCount_s00ef_50a0<IWindow> mWinsA[4];                               // +0x5c 0x07cc9c40 + i
-    AutoRefCount_s00ef_50a0<IWindow> mWinsB[4];                               // +0x6c 0x07ccb020 + i
-    AutoRefCount_s00ef_50a0<IWindow> mWin7c;                                  // +0x7c 0x07b15fc0
-    AutoRefCount_s00ef_50a0<IWindow> mWin80;                                  // +0x80 0x07b23b28
-    AutoRefCount_s00ef_50a0<IWindow> mWin84;                                  // +0x84 0x07b173e8
-    AutoRefCount_s00ef_50a0<IWindow> mWin88;                                  // +0x88 0x07b173f0
-    AutoRefCount_s00ef_50a0<IWindow> mWinBakingIndicator;                     // +0x8c 0x3431bd1e
-    AutoRefCount_s00ef_50a0<IWindow> mWinBakingForeground;                    // +0x90 0x34a0979a
-    AutoRefCount_s00ef_50a0<cRenderViewController> mRenderView;               // +0x94
-    AutoRefCount_s00ef_50a0<SP::cSPUIAssetVerbs_s00ef_50a0> mAssetVerbs;                 // +0x98
+    EA::AutoRefCount<IWindow> mWinEdit;                                // +0x4c 0x06135298
+    EA::AutoRefCount<IWindow> mWin50;                                  // +0x50 0x06136d30
+    EA::AutoRefCount<IWindow> mWin54;                                  // +0x54 0x0615c7a8
+    EA::AutoRefCount<IWindow> mWin58;                                  // +0x58 0x07b26750
+    EA::AutoRefCount<IWindow> mWinsA[4];                               // +0x5c 0x07cc9c40 + i
+    EA::AutoRefCount<IWindow> mWinsB[4];                               // +0x6c 0x07ccb020 + i
+    EA::AutoRefCount<IWindow> mWin7c;                                  // +0x7c 0x07b15fc0
+    EA::AutoRefCount<IWindow> mWin80;                                  // +0x80 0x07b23b28
+    EA::AutoRefCount<IWindow> mWin84;                                  // +0x84 0x07b173e8
+    EA::AutoRefCount<IWindow> mWin88;                                  // +0x88 0x07b173f0
+    EA::AutoRefCount<IWindow> mWinBakingIndicator;                     // +0x8c 0x3431bd1e
+    EA::AutoRefCount<IWindow> mWinBakingForeground;                    // +0x90 0x34a0979a
+    EA::AutoRefCount<cRenderViewController> mRenderView;               // +0x94
+    EA::AutoRefCount<SP::cSPUIAssetVerbs_s00ef_50a0> mAssetVerbs;                 // +0x98
     cAssetData*     mpAssetData;                                   // +0x9c
     cAssetMetadata_s00ef_50a0* mpMetadata;                                    // +0xa0
     uint32_t pad0a4;
-    AutoRefCount_s00ef_50a0<cAssetHelperA8> mHelperA8;                        // +0xa8
-    AutoRefCount_s00ef_50a0<UI::TextZoomName> mTagsZoom;                      // +0xac
-    AutoRefCount_s00ef_50a0<UI::TextZoomName> mNameZoom;                      // +0xb0
+    EA::AutoRefCount<cAssetHelperA8> mHelperA8;                        // +0xa8
+    EA::AutoRefCount<UI::TextZoomName> mTagsZoom;                      // +0xac
+    EA::AutoRefCount<UI::TextZoomName> mNameZoom;                      // +0xb0
     uint32_t pad0b4[3];
     bool mIsLoaded;                                                // +0xc0
 
@@ -5501,7 +5482,7 @@ void cSPScenarioModeSporepediaLargeAssetView::Load()
         mRenderView->Attach(mWinRoot);
     }
 
-    AutoRefCount_s00ef_50a0<IWindow> renderWin(mpLayout->FindWindowByID(0x080d8270, true));
+    EA::AutoRefCount<IWindow> renderWin(mpLayout->FindWindowByID(0x080d8270, true));
     if (mWinRoot && renderWin) {
         const Rect& a = renderWin->GetRealArea();
         Rect r = mWinRoot->GetRealArea();
