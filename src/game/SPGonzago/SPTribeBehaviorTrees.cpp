@@ -2453,7 +2453,9 @@ public:
     uint8_t mPad010[0x48];                      // 0x010
     void** mpBuckets;                           // 0x058
     uint32_t mnBucketCount;                     // 0x05c
-    uint8_t mPad060[0x144];                     // 0x060
+    uint8_t mPad060[0xb4 - 0x60];               // 0x060
+    void* mpTarget;                             // 0x0b4
+    uint8_t mPad0b8[0x1a4 - 0xb8];              // 0x0b8
     uint32_t mnGroupHandle;                     // 0x1a4
     uint8_t mPad1a8[0x84];                      // 0x1a8
 };
@@ -11569,7 +11571,7 @@ bool cSocialActionHost::ResolveTarget(cActionState* pState)
     pState->mnAnimation = 0;
     *(uint8_t*)((uint8_t*)pState + 0x14) = 0;
 
-    void* pObject = *(void**)((uint8_t*)this + 0xb4);
+    void* pObject = mpTarget;
     (void)pObject;
     void* pFound = nullptr;
     (void)pFound;
@@ -11686,7 +11688,7 @@ int cSocialActionHost::Update(cActionState* pState)
     switch (pState->mnState) {
     case 0:
         {
-            void* pTarget = *(void**)((uint8_t*)this + 0xb4);
+            void* pTarget = mpTarget;
             (void)pTarget;
             PressBehaviourButton(*(int*)((uint8_t*)pState), 1, 0.0f, 0);
             FinishAction((cSocialActionHost*)this, 0x16);
@@ -11732,7 +11734,7 @@ int cSocialActionHost::Update(cActionState* pState)
             int nAnim = PlayIdleAnimation((cObject*)this, 0, 0x10000000);
             char bFinished = AnimationFinished((cObject*)this, pState->mnAnimation);
             if ((nAnim != 0 && *(int*)((uint8_t*)nAnim + 0x0c) == 2) || bFinished != 0) {
-                void* pTarget = *(void**)((uint8_t*)this + 0xb4);
+                void* pTarget = mpTarget;
                 (void)pTarget;
 
                 void* pListA = nullptr;
@@ -11857,6 +11859,22 @@ uint8_t CancelSocialAction(void* pThis)
     return 1;
 }
 
+struct NearbyEntryView {
+    uint8_t mbActive;                                            // +0x00
+    uint8_t mPad01[7];                                           // +0x01
+    int     mnField08;                                           // +0x08
+    float   mfX;                                                 // +0x0c
+    float   mfY;                                                 // +0x10
+    float   mfZ;                                                 // +0x14
+};
+struct NearbyObjectView {
+    uint8_t mPad00[0x38];                                        // +0x00
+    float   mfX;                                                 // +0x38
+    float   mfY;                                                 // +0x3c
+    float   mfZ;                                                 // +0x40
+    float   mfRadius;                                            // +0x44
+};
+
 // @ 0x00db4a60
 void cSocialActionHost::PlaceTargets(cSocialData* pData, bool bSnap)
 {
@@ -11883,7 +11901,7 @@ void cSocialActionHost::PlaceTargets(cSocialData* pData, bool bSnap)
 
     int nIndex = 0;
     for (;;) {
-        void* pEntry = GetNearbyEntry(nIndex);
+        NearbyEntryView* pEntry = (NearbyEntryView*)GetNearbyEntry(nIndex);
         if (pEntry == nullptr) {
             for (uint32_t* p = pListA; p != pListB; ++p) {
                 if (*(void**)(intptr_t)*p != nullptr)
@@ -11897,12 +11915,12 @@ void cSocialActionHost::PlaceTargets(cSocialData* pData, bool bSnap)
         }
 
         ++nIndex;
-        if (*(uint8_t*)pEntry != 0 && *(int*)((uint8_t*)pEntry + 8) != 0)
+        if (pEntry->mbActive != 0 && pEntry->mnField08 != 0)
             PressBehaviourButton(0, 0, 0.0f, 0);
 
-        float fX = *(float*)((uint8_t*)pEntry + 0x0c);
-        float fY = *(float*)((uint8_t*)pEntry + 0x10);
-        float fZ = *(float*)((uint8_t*)pEntry + 0x14);
+        float fX = pEntry->mfX;
+        float fY = pEntry->mfY;
+        float fZ = pEntry->mfZ;
 
         if (pData->mbSnap != 0) {
             Vec3_s00db_3e90 position;
@@ -11918,11 +11936,11 @@ void cSocialActionHost::PlaceTargets(cSocialData* pData, bool bSnap)
         if (bSnap) {
             if (fWaterHeight * fWaterHeight < fX * fX + fZ * fZ + fY * fY) {
                 for (uint32_t* p = pListA; p != pListB; ++p) {
-                    uint8_t* pObject = (uint8_t*)(intptr_t)*p;
-                    float fRadius = *(float*)(pObject + 0x44);
-                    float dx = fX - *(float*)(pObject + 0x38);
-                    float dy = fY - *(float*)(pObject + 0x3c);
-                    float dz = fZ - *(float*)(pObject + 0x40);
+                    NearbyObjectView* pObject = (NearbyObjectView*)(intptr_t)*p;
+                    float fRadius = pObject->mfRadius;
+                    float dx = fX - pObject->mfX;
+                    float dy = fY - pObject->mfY;
+                    float dz = fZ - pObject->mfZ;
                     if (dx * dx + dz * dz + dy * dy < fRadius * fRadius)
                         PressBehaviourButton(1, 0, 0.0f, 0);
                 }
