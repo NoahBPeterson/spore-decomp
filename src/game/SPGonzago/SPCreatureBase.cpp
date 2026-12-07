@@ -5865,13 +5865,13 @@ public:
     tNavigationWaypoint* mpGoal;          // +0x054
     u8   mPad58[0x194 - 0x58];
     u32  mdw194;                          // +0x194
-    u8   mPad198[0x2a0 - 0x198];
-    f32  mf_2a0;                          // +0x2a0 (loco-relative 0x1e0; current speed)
-    u8   mPad_2a4[0x2b0 - 0x2a4];
-    void* mp_2b0;                         // +0x2b0 (loco-relative 0x1f0)
-    u8   mPad_2b4[0x330 - 0x2b4];
-    u32  mdw_330;                         // +0x330 (loco-relative 0x270)
-    u8   mPad_334[0x4e8 - 0x334];
+    u8   mPad198[0x1e0 - 0x198];
+    f32  mf_2a0;                          // +0x1e0 (+0x2a0 in cSPCreatureBase; current speed)
+    u8   mPad1e4[0x1f0 - 0x1e4];
+    void* mp_2b0;                         // +0x1f0 (+0x2b0 in cSPCreatureBase)
+    u8   mPad1f4[0x270 - 0x1f4];
+    u32  mdw_330;                         // +0x270 (+0x330 in cSPCreatureBase)
+    u8   mPad274[0x4e8 - 0x274];
 
     void Shutdown();                      // 0x00c43f90
 };
@@ -5917,7 +5917,7 @@ public:
     u8   mPad_b58[0xb90 - 0xb58];
     u8   mGonzagoTimer[0xbb0 - 0xb90];   // +0xb90 (cGonzagoTimer)
     u8   mb_bb0;                       // +0xbb0
-    u8   mPad_bb1[1];
+    u8   mPad_bb1[0xbc0 - 0xbb1];
     u8   mCurve[0x14];                 // +0xbc0  (SpVector<cCurvePoint>: begin/end/cap/alloc)
     Vec3f mLastGoalPos;                 // +0xbd4  (last accepted destination)
     u8   mPad_be0[0xbf4 - 0xbe0];
