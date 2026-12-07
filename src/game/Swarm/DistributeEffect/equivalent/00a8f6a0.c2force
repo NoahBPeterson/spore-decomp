@@ -1,0 +1,32 @@
+# 0x00a8f6a0: c2's choices that make cl 15.00 build retail's bytes from DistributeEffect.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z local12309 xmm1
+reg ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z local12501 xmm1
+reg ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z local12477 xmm4
+reg ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z local12306 xmm2
+reg ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z local12378 xmm3
+reg ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z local12478 xmm1
+reg ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z local12379 xmm1
+reg ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z t12176#3 xmm2
+reg ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z t12176#1 xmm2
+reg ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z local12304 xmm1
+reg ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z t12174 xmm2
+reg ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z t12175 xmm1
+reg ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z local12463 xmm1
+slot ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z tv10269 -1060
+slot ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z tv10280 -992
+scratch ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z t11346 edx
+scratch ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z t11349 ecx keep
+order ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z 2 13 < 5 < 1
+order ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z 7 5 < 4
+order ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z 8 2 < 1
+order ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z 33 5 < 4
+order ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z 35 5 < 4
+order ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z 40 8 < 7
+order ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z 60 2 < 1
+order ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z 81 7 < 2
+order ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z 61 8 < 6
+order ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z 59 11 < 3 < 13 < 5
+corder ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z _s0a$ < _sdb$ < _s0b$
+corder ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z _s3b$ < _s3a$
+spill ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z t9818#3
