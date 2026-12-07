@@ -1031,7 +1031,13 @@ bool BlockBlocked(X982* p);
 int PickBlocks(BlockVector_s0049_74e0* blocks, Vector3_s0049_74e0 a, Vector3_s0049_74e0 b, Vector3_s0049_74e0* hitPos, Vector3_s0049_74e0* hitNormal,
                int* hitBlock, bool* flag, int c);                    // 0x004a4840
 struct X982 : cSPEditorBlock_s0049_74e0 {
-    char pad0[0x138 - 4];
+    char pad0[0x48 - 4];
+    Vector3_s0049_74e0 mPosition;          // 0x48
+    char pad54[0xa8 - 0x54];
+    Matrix3_s0049_74e0 mMatrixA8;          // 0xa8
+    char padcc[0xf0 - 0xcc];
+    Matrix3_s0049_74e0 mMatrixF0;          // 0xf0
+    char pad114[0x138 - 0x114];
     float dir[3];                          // 0x138
     char pad144[0x33c - 0x144];
     X982* parent;                          // 0x33c
@@ -9496,9 +9502,9 @@ void FUN_00498230(int p, char flag)
 // @ 0x004982b0
 bool FUN_004982b0(X982* p, char a, float b, char c)
 {
-    Vector3_s0049_74e0 v(*(Vector3_s0049_74e0*)((char*)p + 0x48));
-    Matrix3_s0049_74e0 m1(*(Matrix3_s0049_74e0*)((char*)p + 0xa8));
-    Matrix3_s0049_74e0 m2(*(Matrix3_s0049_74e0*)((char*)p + 0xf0));
+    Vector3_s0049_74e0 v(p->mPosition);
+    Matrix3_s0049_74e0 m1(p->mMatrixA8);
+    Matrix3_s0049_74e0 m2(p->mMatrixF0);
     bool r = FUN_00498470(p, &v, &m1, &m2, a, b, c, 1);
     if (r) {
         p->SetUserOrientation(m2);
@@ -10699,12 +10705,12 @@ void GetAllLimbs(cSPEditorBlock_s0049_fbd0* block, LimbVec<cSPEditorBlock_s0049_
 void FUN_4a02b0(cSPEditorBlock_s0049_fbd0* block, cSPVector3_s0049_fbd0 p, cSPVector3_s0049_fbd0 q)
 {
     cSPVector3_s0049_fbd0 c(block->mPosition);
-    Vector3T_s0049_fbd0 pMinusC, qMinusC, pMinusC2;
+    Vector3T_s0049_fbd0 pMinusC, qMinusC, pOffsetForNormal;
     PodVec v1 = *(PodVec*)FUN_41db10(&pMinusC, &p, &c);
     float len1 = VectorLength((Vector3T_s0049_fbd0*)&v1);
     PodVec v2 = *(PodVec*)FUN_41db10(&qMinusC, &q, &c);
     float len2 = VectorLength((Vector3T_s0049_fbd0*)&v2);
-    PodVec v3 = *(PodVec*)FUN_41db10(&pMinusC2, &p, &c);
+    PodVec v3 = *(PodVec*)FUN_41db10(&pOffsetForNormal, &p, &c);
     Vector3T_s0049_fbd0 n;
     Vector3_Normalize(&n, (Vector3T_s0049_fbd0*)&v3); // 0x00436ce0
     LimbVec<cSPEditorBlock_s0049_fbd0*>* kids = &block->mChildren;
@@ -11903,7 +11909,7 @@ void FUN_4a6ca0(cSPEditorModel_s004a_6690* model, int value)
 }
 
 // 0x004a6d20: not byte-exact; the byte-exact version is the lifted one in match/slices/s004a6d20/s004a6d20.cpp
-void FUN_4a6d20(cSPEditorBlock_s004a_6690* block, BlockVector_s004a_6690* blocks, bool forwardedFlag, cSPEditorSkinManager* skin, int unusedArg5, bool invalid, bool recurseChildren, bool recurseSymmetric)
+void FUN_4a6d20(cSPEditorBlock_s004a_6690* block, BlockVector_s004a_6690* blocks, bool forwardedFlag, cSPEditorSkinManager* skin, int unusedCount, bool invalid, bool recurseChildren, bool recurseSymmetric)
 {
     AutoRefCount_s004a_6690<cSPEditorModel_s004a_6690> model(block->GetEditorModel());
     if (model) {
@@ -12319,10 +12325,10 @@ void TransposeInto(float* src, float* dst)
 }
 
 // @ 0x004a92c0
-void HavokAlignedRoutine(void* unusedArg1, void* unusedArg2)
+void HavokAlignedRoutine(void* unusedThis, void* unusedContext)
 {
-    (void)unusedArg1;
-    (void)unusedArg2;
+    (void)unusedThis;
+    (void)unusedContext;
 }
 
 // 0x004a9610: not byte-exact; the byte-exact version is the lifted one in match/slices/s004a9610/s004a9610.cpp
