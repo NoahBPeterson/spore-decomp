@@ -1764,7 +1764,7 @@ struct IOwned {
     virtual void v78();
     virtual void ShowAll(int a, int b);               // +0x7c
 };
-struct IOwnedAt10 { uint32_t pad00[4]; IOwned mSub; };   // IOwned sub-object at +0x10
+struct IOwnedAt10 { uint32_t mHeader[4]; IOwned mSub; };   // IOwned sub-object at +0x10
 class cLargeAssetView {
 public:
     void* mpVtbl00;                    // +0x00
@@ -1774,7 +1774,7 @@ public:
     void* mp24;                        // +0x24  (cAssetView base vptr)
     void* mp28;                        // +0x28
     int32_t mn2c;                      // +0x2c
-    void* mp30;                        // +0x30  (cSPUILayout*)
+    IOwned* mp30;                      // +0x30  (cSPUILayout*)
     IOwned* mp34;                        // +0x34  (parent IWindow*)
     IOwned* mp38; IOwned* mp3c; IOwned* mp40; IOwned* mp44; IOwned* mp48;
     IOwned* mp4c; IOwned* mp50; IOwned* mp54; IOwned* mp58;
@@ -5593,19 +5593,19 @@ void cLargeAssetView::ClearSelection()
 {
     {
         void* mem = AllocGame(0x18, &g_allocTag13f6b3c, 0, 0, 0, 0);
-        void* pNew;
+        IOwned* pNew;
         if (mem)
-            pNew = DialogCtor(mem);
+            pNew = (IOwned*)DialogCtor(mem);
         else
             pNew = 0;
 
-        void* pOld = mp30;
+        IOwned* pOld = mp30;
         if (pNew != pOld) {
             if (pNew)
-                (*(void (__thiscall**)(void*))((char*)*(void**)pNew + 4))(pNew);
+                pNew->Release();
             mp30 = pNew;
             if (pOld)
-                (*(void (__thiscall**)(void*))((char*)*(void**)pOld + 8))(pOld);
+                pOld->Delete();
         }
 
         EA::ResourceMan::Key k;
@@ -5837,7 +5837,7 @@ void cLargeAssetView::Destroy()
     if (mp34)
         mp34->Release();
     if (mp30)
-        ((IOwned*)mp30)->Delete();
+        mp30->Delete();
 
     mp28 = (void*)&VTABLE_013ec458;
     mpVtbl04 = (void*)g_13eb394;
