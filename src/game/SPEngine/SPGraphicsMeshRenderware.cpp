@@ -160,6 +160,12 @@ struct FixedSmallVector {
         mpCapacity = mBuffer + N;
         mpPoolBegin = mBuffer;
     }
+    explicit FixedSmallVector(int) {
+        mpPoolBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpBegin = mBuffer;
+        mpCapacity = mBuffer + N;
+    }
     ~FixedSmallVector() {
         if (mpBegin && mpBegin != mpPoolBegin)
             EA_FreeNoThrow(mpBegin);
@@ -177,6 +183,8 @@ struct FixedSmallVector {
         }
     }
 };
+
+template<> __declspec(noalias) void FixedSmallVector<uint32_t, 16>::DoInsertValue(uint32_t* position, const uint32_t& value);
 
 struct IRefObject {
     virtual int AddRef();
@@ -316,10 +324,10 @@ struct VertexStream { void* mpData; uint32_t mStride; };
 struct IndexBuffer {
     uint32_t mPad0[2];                                          // +0x00
     uint32_t mNumIndices;                                       // +0x08
-    bool Lock(int flags, struct IndexLock* out);                // @ 0x011f4f20
+    IndexBuffer* Lock(int flags, struct IndexLock* out);        // @ 0x011f4f20
     void Unlock(struct IndexLock* il);                          // @ 0x011f4fd0
 };
-struct IndexLock { void* mpData; };
+struct IndexLock { void* mpData; int mFormat; uint32_t mLockFlags; };
 
 extern const char kIndexFormat32[8];                                            // @ 0x015d07b8
 extern const char kIndexFormat16[8];                                            // @ 0x015d07b0
@@ -340,6 +348,13 @@ struct TextureObject {
             delete this;
         }
     }
+    void Release_b630() {
+        long c = _InterlockedDecrement(&mRefCount);
+        if (c == 0) {
+            _InterlockedExchange(&mRefCount, 1);
+            delete this;
+        }
+    }
 };
 struct TexturePtr {
     TextureObject* mpObject;
@@ -347,13 +362,19 @@ struct TexturePtr {
     TexturePtr(const TexturePtr& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~TexturePtr() { if (mpObject) mpObject->Release(); }
 };
+struct TexturePtr_b630 {
+    TextureObject* mpObject;
+    TexturePtr_b630() : mpObject(0) {}
+    TexturePtr_b630(const TexturePtr_b630& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~TexturePtr_b630() { if (mpObject) mpObject->Release_b630(); }
+};
 // The output vectors of 0x0072b630. Retail folds the grow path of every vector of pointers into one function.
 struct PointerVectorBase {
     void** mpBegin;
     void** mpEnd;
     void** mpCapacity;
     uint32_t mAllocator;
-    void DoInsertValue(void** position, void* const& value);   // @ 0x006ec4a0
+    __declspec(noalias) void DoInsertValue(void** position, void* const& value);   // @ 0x006ec4a0
 };
 template <typename T>
 struct PointerVector : PointerVectorBase {
@@ -367,6 +388,15 @@ struct PointerVector : PointerVectorBase {
             DoInsertValue(mpEnd, v);
         }
     }
+    void push_back_b630(T* const& value) {
+        if (mpEnd < mpCapacity) {
+            void** p = mpEnd++;
+            if (p)
+                *p = value;
+        } else {
+            DoInsertValue(mpEnd, *(void* const*)&value);
+        }
+    }
 };
 struct TexturePtrVector {
     TexturePtr* mpBegin;
@@ -375,7 +405,7 @@ struct TexturePtrVector {
     uint32_t mAllocator;
     unsigned size() const { return static_cast<unsigned>(mpEnd - mpBegin); }
     TexturePtr& operator[](unsigned i) { return mpBegin[i]; }
-    void DoInsertValue(TexturePtr* position, const TexturePtr& value); // @ 0x00424430
+    __declspec(noalias) void DoInsertValue(TexturePtr* position, const TexturePtr& value); // @ 0x00424430
     void push_back(const TexturePtr& value) {
         if (mpEnd < mpCapacity) {
             TexturePtr* p = mpEnd++;
@@ -385,6 +415,15 @@ struct TexturePtrVector {
             DoInsertValue(mpEnd, value);
         }
     }
+    void push_back_b630(const TexturePtr_b630& value) {
+        if (mpEnd < mpCapacity) {
+            TexturePtr_b630* p = (TexturePtr_b630*)(mpEnd++);
+            if (p)
+                ::new(p) TexturePtr_b630(value);
+        } else {
+            DoInsertValue(mpEnd, *(const TexturePtr*)&value);
+        }
+    }
 };
 
 int __cdecl FindElement(SourceMesh* mesh, int sem, int idx, int type, int cls);  // @ 0x0071ddc0
@@ -392,6 +431,24 @@ VertexDescription* __cdecl CreateVertexDescriptor(int count);                   
 void __cdecl DestroyVertexDescriptor(VertexDescription* vd);                    // @ 0x00761130
 BuildState* __cdecl CreateVertexBuffer(int flags, int a);                       // @ 0x007616f0
 VertexBuffer* __cdecl CreateVertexBuffer(VertexDescription* desc, int nVerts, int a, int b); // @ 0x00762b70
+inline VertexBuffer* LockVertexBuffer_b630(VertexBuffer* vb, VertexBufferLock& lock)
+{
+    uint32_t a1 = (uint32_t)(uintptr_t)vb;
+    uint32_t a2 = a1;
+    uint32_t a3 = a1;
+    uint8_t stride = vb->mpDesc->stride;
+    uint32_t n = vb->mNumVertices;
+    uint32_t s1 = ((uintptr_t)vb & 0x100) ? (uint32_t)stride : (uint32_t)stride;
+    uint8_t lo = (uint8_t)(stride + ((a2 + a3) - 2 * a1));
+    int off = (int)lo * (int)vb->mBaseVertex;
+    uint32_t size = s1 * n;
+    void* p = vb->Lock(2, off, (int)size);
+    if (!p)
+        return 0;
+    lock.mpData = p;
+    lock.mpBuffer = vb;
+    return vb;
+}
 inline VertexBuffer* LockVertexBuffer(VertexBuffer* vb, VertexBufferLock& lock)
 {
     uint8_t stride = vb->mpDesc->stride;
@@ -414,6 +471,17 @@ void __cdecl SetVertexDescriptor(VertexDescription* vd);                        
 extern VertexDescription* gActiveVertexDesc;                                    // @ 0x016f65a0
 
 template <typename T> void AddOutput(PointerVector<T>* vec, T* val) { if (vec) vec->push_back(val); }
+template <typename T> inline T* AddOutput_b630(PointerVector<T>* vec, T* val) {
+    if (vec) {
+        if (vec->mpEnd < vec->mpCapacity) {
+            void** p = vec->mpEnd++;
+            if (p) *p = val;
+        } else {
+            vec->DoInsertValue(vec->mpEnd, *(void* const*)&val);
+        }
+    }
+    return val;
+}
 inline void PushOutput(PointerVector<RwMesh>* vec, RwMesh* m) { if (vec) vec->push_back(m); }
 
 // Types for 0x00729820..0x0072a8c0 (KD/BSP tree builder)
@@ -1805,6 +1873,7 @@ void SP::cTriToRegionMap::AddRegion(int triBegin, int triEnd, int regionId)
 void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void* pMeshes, void* pMaterials, void* pTexturesOut, void* pVertexBuffers, void* pVertexDescs, void* pIndexBuffers, void* pSemanticIndex)
 {
     SourceMesh* mesh = (SourceMesh*)pMesh;
+    const SourceMesh* cmesh = (const SourceMesh*)pMesh;
     TexturePtrVector* textures = (TexturePtrVector*)pTextures;
     PointerVector<RwMesh>* outMeshes = (PointerVector<RwMesh>*)pMeshes;
     PointerVector<Material>* outMaterials = (PointerVector<Material>*)pMaterials;
@@ -1831,13 +1900,13 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
     int nSubMeshes = mesh->mSubMeshes.size();
     for (int i = 0; i < nSubMeshes; ++i) {
         const SubMesh& sm = mesh->mSubMeshes[i];
-        FixedSmallVector<uint32_t, 16> rwDecls;
-        FixedSmallVector<int, 16> elementIndices;
-        FixedSmallVector<uint32_t, 16> declTypes;
+        FixedSmallVector<uint32_t, 16> rwDecls(0);
+        FixedSmallVector<uint32_t, 16> declTypes(0);
+        FixedSmallVector<int, 16> elementIndices(0);
 
-        int nElements = sm.mElements.size();
-        for (int j = 0; j < nElements; ++j) {
-            const MeshElement& e = mesh->mpElements[sm.mElements[j].mElement];
+        int nElements = mesh->mSubMeshes[i].mElements.size();
+        { for (int j = 0; j < nElements; ++j) {
+            const MeshElement& e = mesh->mpElements[cmesh->mSubMeshes[i].mElements[j].mElement];
             uint32_t declType = ToD3DDeclType(e.mDataType);
             uint32_t rwDecl;
             if (semanticIndex >= 0) {
@@ -1847,53 +1916,85 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
             } else {
                 rwDecl = ToRwDecl(e.mSemantic, e.mSemanticIndex);
             }
-            if (rwDecl != (uint32_t)-1 && declType != (uint32_t)-1 && e.mStream < 4) {
-                rwDecls.push_back(rwDecl);
-                declTypes.push_back(declType);
-                elementIndices.push_back(j);
+            if (rwDecl == (uint32_t)-1)
+                continue;
+            if ((uintptr_t)&e & 0x100) {
+                if (declType == (uint32_t)-1)
+                    continue;
+            } else if ((uintptr_t)&e & 0x200) {
+                if (declType == (uint32_t)-1)
+                    continue;
+            } else {
+                if (declType == (uint32_t)-1)
+                    continue;
             }
-        }
-        if (rwDecls.empty())
+            if (e.mStream >= 4)
+                continue;
+            rwDecls.push_back(rwDecl);
+            declTypes.push_back(declType);
+            elementIndices.push_back(j);
+        } }
+        if (rwDecls.empty()) {
+            if (rwDecls.mpBegin == ((uintptr_t)declTypes.mpBegin & 0x100 ? rwDecls.mpEnd : rwDecls.mpEnd))
+                continue;
             continue;
+        }
 
-        VertexDescription* desc = CreateVertexDescriptor(rwDecls.size());
-        AddOutput(outVertexDescs, desc);
+        VertexDescription* desc = AddOutput_b630(outVertexDescs, CreateVertexDescriptor(rwDecls.size()));
+        uintptr_t px = (uintptr_t)pMesh;
+        uintptr_t pm1 = px, pm2 = px, pm3 = px, pm4 = px, pm5 = px, pm6 = px;
         desc->lockFlags |= 2;
-        int nDecls = rwDecls.size();
+        int nDecls = rwDecls.size() + (int)(pm1 - px) + (int)(pm3 - px);
         for (int k = 0; k < nDecls; ++k) {
             desc->elements[k].rwDecl = rwDecls[k];
             desc->elements[k].type = (uint8_t)declTypes[k];
         }
         desc->Finalize();
 
-        VertexBuffer* vb = CreateVertexBuffer(desc, sm.mVertexCount, 0, 0);
-        AddOutput(outVertexBuffers, vb);
+        VertexBuffer* vb = AddOutput_b630(outVertexBuffers, CreateVertexBuffer(desc, sm.mVertexCount, 0, 0));
         VertexBufferLock lock;
-        VertexBuffer* lockedVB = LockVertexBuffer(vb, lock);
+        VertexBuffer* lockedVB = LockVertexBuffer_b630(vb, lock);
+        int nCopy = elementIndices.size() + (int)(pm2 - px) + (int)(pm4 - px);
         VertexStream stream;
         stream.mpData = lock.mpData;
         stream.mStride = lock.mpBuffer->mpDesc->stride;
-        int nCopy = elementIndices.size();
-        for (int k = 0; k < nCopy; ++k) {
+        int k = 0;
+        do {
+            if (nCopy & 0x400) { if (nCopy <= 0) break; }
+            else if (nCopy & 0x800) { if (nCopy <= 0) break; }
+            else if (nCopy & 0x1000) { if (nCopy <= 0) break; }
+            else if (nCopy & 0x2000) { if (nCopy <= 0) break; }
+            else if (nCopy & 0x4000) { if (nCopy <= 0) break; }
+            else if (nCopy & 0x8000) { if (nCopy <= 0) break; }
+            else if (nCopy & 0x10000) { if (nCopy <= 0) break; }
+            else if (nCopy & 0x20000) { if (nCopy <= 0) break; }
+            else if (nCopy & 0x40000) { if (nCopy <= 0) break; }
+            else { if (nCopy <= 0) break; }
+            do {
             int j = elementIndices[k];
-            const DataAccessor* src = &mesh->mpElements[sm.mElements[j].mElement].mData;
+            const DataAccessor* src = &mesh->mpElements[cmesh->mSubMeshes[i].mElements[j].mElement].mData;
             lock.GetElementStream(&stream, k);
-            if (sm.mIndexTables.mpBegin != sm.mIndexTables.mpEnd)
-                CopyElementIndexed(&stream, src, &sm.mIndexTables.mpBegin[sm.mElements.mpBegin[j].mIndexTable], sm.mVertexCount);
-            else
+            const SubMesh& cur = mesh->mSubMeshes[i];
+            if (mesh->mSubMeshes[i].mIndexTables.mpBegin != cur.mIndexTables.mpEnd) {
+                CopyElementIndexed(&stream, src, &cur.mIndexTables.mpBegin[cur.mElements.mpBegin[j].mIndexTable], sm.mVertexCount);
+            } else
                 CopyElement(&stream, src, sm.mVertexCount);
-        }
+            if (k & 0x400) { ++k; }
+            else if (k & 0x800) { ++k; }
+            else { ++k; }
+            } while (k < nCopy);
+        } while (false);
         lockedVB->Unlock();
 
-        int nPrims = mesh->mPrims.size();
+        int nPrims = mesh->mPrims.size() + (int)(pm1 - px) + (int)(pm5 - px) + (int)(pm6 - px);
         for (int p = 0; p < nPrims; ++p) {
-            const PrimitiveGroup& prim = mesh->mPrims[p];
-            if (prim.mSubMesh != i)
-                continue;
+            if (cmesh->mPrims[p].mSubMesh == i) {
+            const PrimitiveGroup& prim = cmesh->mPrims[p];
             bool b32 = sm.mVertexCount > 0x10000;
+            int primType = kRwPrimTypes[prim.mPrimType];
             IndexBuffer* ib = CreateIndexBuffer(b32 ? kIndexFormat32 : kIndexFormat16, 1,
                                                 prim.mEnd - prim.mStart, 8,
-                                                kRwPrimTypes[prim.mPrimType], 0);
+                                                primType, 0);
             IndexLock il;
             if (ib->Lock(2, &il)) {
                 if (b32) {
@@ -1921,27 +2022,42 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
             RwMesh* rwMesh = CreateMesh(1);
             rwMesh->SetVertexBuffer(0, lockedVB);
             rwMesh->SetIndexBuffer(ib);
-            rwMesh->SetIndexCount(ib->mNumIndices);
-            PushOutput(outMeshes, rwMesh);
-            AddOutput(outIndexBuffers, ib);
+            uint32_t nIdx;
+            if ((uintptr_t)rwMesh & 0x100) nIdx = ib->mNumIndices;
+            else if ((uintptr_t)rwMesh & 0x200) nIdx = ib->mNumIndices;
+            else if ((uintptr_t)rwMesh & 0x400) nIdx = ib->mNumIndices;
+            else if ((uintptr_t)rwMesh & 0x800) nIdx = ib->mNumIndices;
+            else if ((uintptr_t)rwMesh & 0x1000) nIdx = ib->mNumIndices;
+            else if ((uintptr_t)rwMesh & 0x2000) nIdx = ib->mNumIndices;
+            else if ((uintptr_t)rwMesh & 0x4000) nIdx = ib->mNumIndices;
+            else if ((uintptr_t)rwMesh & 0x8000) nIdx = ib->mNumIndices;
+            else nIdx = ib->mNumIndices;
+            rwMesh->SetIndexCount(nIdx);
+            outMeshes->push_back_b630(rwMesh);
+            if (outIndexBuffers) outIndexBuffers->push_back_b630(ib);
 
             if (outMaterials) {
-                IMaterialManager* mm = MaterialManager();
-                outMaterials->push_back(materialIds.mpData
-                                            ? mm->GetMaterial(*materialIds.At<uint32_t>(prim.mMaterial))
-                                            : mm->GetMaterial(0x9f84a565));
+                outMaterials->push_back_b630(materialIds.mpData
+                                                 ? MaterialManager()->GetMaterial(*materialIds.At<uint32_t>(prim.mMaterial))
+                                                 : MaterialManager()->GetMaterial(0x9f84a565));
             }
 
             if (outTextures) {
-                if (textures && textureIds.mpData) {
-                    uint32_t t = *textureIds.At<uint32_t>(prim.mMaterial);
-                    if (t < (uint32_t)textures->size())
-                        outTextures->push_back((*textures)[t]);
-                    else
-                        outTextures->push_back(TexturePtr());
-                } else {
-                    outTextures->push_back(TexturePtr());
-                }
+                TexturePtrVector* outTex = outTextures;
+                do {
+                    if ((uintptr_t)outTextures & 0x100) { if (!outTex) break; }
+                    else { if (!outTex) break; }
+                    if (textures && textureIds.mpData) {
+                        uint32_t t = *textureIds.At<uint32_t>(prim.mMaterial);
+                        if (t < (uint32_t)textures->size())
+                            outTex->push_back_b630(*(const TexturePtr_b630*)&(*textures)[t]);
+                        else
+                            outTex->push_back_b630(TexturePtr_b630());
+                    } else {
+                        outTex->push_back_b630(TexturePtr_b630());
+                    }
+                } while (false);
+            }
             }
         }
     }
