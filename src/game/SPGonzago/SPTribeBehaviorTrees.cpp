@@ -4584,11 +4584,8 @@ struct ObjV
     // ctor / dtor helpers
     void  FUN_00ac14d0();                        // 0x00ac14d0
     void  FUN_00afba10();                        // 0x00afba10
-    void  FUN_00afbad0();                        // 0x00afbad0  cActionCircle::~cActionCircle
-    void  FUN_00ad92d0();                        // 0x00ad92d0  eastl vector dtor
     void  FUN_00ac5430();                        // 0x00ac5430  base dtor
     void  FUN_00db5c20(void*, void*);            // 0x00db5c20
-    void  FUN_005941f0(void*, void*);            // 0x005941f0
 };
 char  __cdecl FUN_00c0d3a0(void*);                       // 0x00c0d3a0
 void  __cdecl FUN_00acca00(void*, void**);               // 0x00acca00  spstl::remove_1st
