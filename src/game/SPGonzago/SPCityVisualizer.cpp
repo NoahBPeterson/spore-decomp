@@ -90,31 +90,7 @@ extern "C" T3c* __cdecl copy_2130(T3c* first, T3c* last, T3c* dst); // 0x00ac213
 struct CCity { void* GetCivilization(int a); };
 struct CityVis;
 struct IObj_s00ac_7ab0;
-struct CityVisHolder {
-    char  pad0[0x20];
-    float* mpSphereBegin;     // +0x20
-    float* mpSphereEnd;       // +0x24
-    char  pad1[0xa4 - 0x28];
-    CityVis* mpA4;            // +0xa4
-    char  pad2[0xbc - 0xa8];
-    void* mpBC;               // +0xbc
-    char  pad1b[0x12c - 0xc0];
-    int   m12c;               // +0x12c
-    char  pad3[0x160 - 0x130];
-    int   m160;               // +0x160
-    int*  FUN_00ac84d0(int which);
-    void  FUN_00ac86b0(int v);
-    void  FUN_00ac8130();
-    void  FUN_00ac84f0(IObj_s00ac_7ab0* p);
-    void  FUN_00ac8cd0(int a, int b);
-    void  FUN_00ac8d00(int city, int a);
-    void  FUN_00ac8d40(int a);
-    bool  FUN_00ac8d60(int a);
-    bool  FUN_00ac8d80(float* p);
-    bool  FUN_00ac8df0(float* p);
-    void  FUN_00ac8e90();
-    void  FUN_00ace4e0(void* param_2);
-};// ---- items of slice s00ac8d00 end
+// ---- items of slice s00ac8d00 end
 
 // ---- items of slice s00acd4a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  ReadInt32(void* s, void* v, int one, int zero);     // 0x93a780
@@ -1705,7 +1681,12 @@ void __fastcall FUN_00e1c7f0(void* pVector, void* unused, IRefCounted** ppRef); 
 struct RawVec3 { uint32_t x, y, z; };
 extern RawVec3 g_NoPosition;                          // 0x0167a39c
 struct CtorNoArg { void FUN_00b5b960(); void FUN_00b95050(); };             // 0x00b5b960 / 0x00b95050
-struct VisCtor   { void* FUN_00d5e730(); void* FUN_00d59580(); };           // 0x00d5e730 / 0x00d59580
+struct VisCtor   { CityVis* FUN_00d5e730(); void* FUN_00d59580(); };           // 0x00d5e730 / 0x00d59580
+struct Sub34 {
+    int  mFirst;                   // +0x00
+    char mRest[0x30];              // +0x04
+    void FUN_00b95050();           // 0x00b95050
+};
 class cCastingManager {
 public:
     void*    mpVtbl0;              // +0x000
@@ -1723,7 +1704,7 @@ public:
     uint32_t mField90;             // +0x090
     char     pad094[0x0c];         // +0x094
     int      mFieldA0;             // +0x0a0
-    void*    mpCityVisualizer;     // +0x0a4
+    CityVis* mpCityVisualizer;     // +0x0a4
     void*    mpTribesBegin;        // +0x0a8
     void*    mpTribesEnd;          // +0x0ac
     void*    mpTribesCapacity;     // +0x0b0
@@ -1744,8 +1725,8 @@ public:
     void*    mpField11c;           // +0x11c
     void*    mpField120;           // +0x120
     char     pad124[0x08];         // +0x124
-    char     mSub12c[0x34];        // +0x12c
-    char     mSub160[0x34];        // +0x160
+    Sub34    mSub12c;              // +0x12c
+    Sub34    mSub160;              // +0x160
 
     bool Write(SP::cIObjectDatabaseOStream& archive) const;        // 0x00ac8550
     bool Read(SP::cIObjectDatabaseIStream& archive);               // 0x00ad0b30
@@ -1768,6 +1749,18 @@ public:
     void  f_98e0(void* v);                  // 0x00ac98e0
     void  f_8130();                         // 0x00ac8130
     void  f_0bd0();                         // 0x00ad0bd0
+    int*  FUN_00ac84d0(int which);
+    void  FUN_00ac86b0(int v);
+    void  FUN_00ac8130();
+    void  FUN_00ac84f0(IObj_s00ac_7ab0* p);
+    void  FUN_00ac8cd0(int a, int b);
+    void  FUN_00ac8d00(int city, int a);
+    void  FUN_00ac8d40(int a);
+    bool  FUN_00ac8d60(int a);
+    bool  FUN_00ac8d80(float* p);
+    bool  FUN_00ac8df0(float* p);
+    void  FUN_00ac8e90();
+    void  FUN_00ace4e0(void* param_2);
 };
 struct NounManagerSpawn {
     NounObj3* CreateNoun(float* pPos, void* profile, uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // 0x00b23940
@@ -1993,7 +1986,7 @@ void Vec12::DoAssignValues(Vec3f* position, const Vec3f& value)
 }
 
 // 0x00ac8130: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ac8130/s00ac8130.cpp
-void CityVisHolder::FUN_00ac8130()
+void cCastingManager::FUN_00ac8130()
 {
     void* a = operator_new6(0x34, "Simulator", 0, 0, 0, 0);
     void* ta = a ? FUN_00b95050(a) : 0;
@@ -2040,19 +2033,19 @@ void CityVisHolder::FUN_00ac8130()
 }
 
 // @ 0x00ac84d0
-int* CityVisHolder::FUN_00ac84d0(int which)
+int* cCastingManager::FUN_00ac84d0(int which)
 {
-    int* r = &m12c;
-    if (which != 1) r = &m160;
+    int* r = &mSub12c.mFirst;
+    if (which != 1) r = &mSub160.mFirst;
     return r;
 }
 
 // @ 0x00ac84f0
-void CityVisHolder::FUN_00ac84f0(IObj_s00ac_7ab0* p)
+void cCastingManager::FUN_00ac84f0(IObj_s00ac_7ab0* p)
 {
     if (p && p->b20() == (int)0x18eb4b7) {
-        ((CCityVis2*)mpA4)->CitizenNeedsRemoval(p);
-        ((CReceiver*)mpBC)->FUN_00d59200(p);
+        ((CCityVis2*)mpCityVisualizer)->CitizenNeedsRemoval(p);
+        ((CReceiver*)mpAbandonedVisualizer)->FUN_00d59200(p);
     }
 }
 
@@ -2164,57 +2157,57 @@ void __stdcall FUN_00ac8b60(void* self)
 }
 
 // @ 0x00ac8cd0
-void CityVisHolder::FUN_00ac8cd0(int a, int b)
+void cCastingManager::FUN_00ac8cd0(int a, int b)
 {
-    CityVis* g = mpA4;
+    CityVis* g = mpCityVisualizer;
     if (g && (int)g->mpCityAF0 == a) {
         g->FUN_00d5bfa0(b);
     }
 }
 
 // @ 0x00ac8d00
-void CityVisHolder::FUN_00ac8d00(int city, int a)
+void cCastingManager::FUN_00ac8d00(int city, int a)
 {
-    if ((mpA4) && (int)mpA4->mpCityAF0 == city) {
+    if ((mpCityVisualizer) && (int)mpCityVisualizer->mpCityAF0 == city) {
         void* u = ((CCity*)city)->GetCivilization(a);
-        mpA4->FUN_00d57a60(u);
+        mpCityVisualizer->FUN_00d57a60(u);
     }
 }
 
 // @ 0x00ac8d40
-void CityVisHolder::FUN_00ac8d40(int a)
+void cCastingManager::FUN_00ac8d40(int a)
 {
-    CityVis* g = mpA4;
+    CityVis* g = mpCityVisualizer;
     if (g && (int)g->mpCityAF0 == a) {
         g->FUN_00d61880();
     }
 }
 
 // @ 0x00ac8d60
-bool CityVisHolder::FUN_00ac8d60(int a)
+bool cCastingManager::FUN_00ac8d60(int a)
 {
     int r = 0;
-    if (mpA4) {
-        r = (int)mpA4->mpCityAF0;
+    if (mpCityVisualizer) {
+        r = (int)mpCityVisualizer->mpCityAF0;
         if (r == a) return true;
     }
     return false;
 }
 
 // @ 0x00ac8d80
-bool CityVisHolder::FUN_00ac8d80(float* p)
+bool cCastingManager::FUN_00ac8d80(float* p)
 {
-    float* pf = mpSphereBegin;
-    float* end = mpSphereEnd;
+    Element14* pf = mpInlineBegin;
+    Element14* end = mpInlineEnd;
     if (pf != end) {
         float x = p[0], y = p[1], z = p[2];
         do {
-            float dx = x - pf[0];
-            float dy = y - pf[1];
-            float dz = z - pf[2];
+            float dx = x - pf->x;
+            float dy = y - pf->y;
+            float dz = z - pf->z;
             float sum = dx * dx + dy * dy + dz * dz;
-            if (pf[4] > sum) return false;
-            pf += 5;
+            if (pf->s2 > sum) return false;
+            ++pf;
         } while (pf != end);
     }
     return true;
@@ -2705,7 +2698,7 @@ void GonzagoSub2::FUN_00ace320()
 }
 
 // @ 0x00ace4e0
-void CityVisHolder::FUN_00ace4e0(void* param_2)
+void cCastingManager::FUN_00ace4e0(void* param_2)
 {
     int* app = (int*)SP_App_s00ac_d4a0();
     int* a = (int*)(*(int (__thiscall*)(int*))((char*)*app + 0x50))(app);
@@ -2715,7 +2708,7 @@ void CityVisHolder::FUN_00ace4e0(void* param_2)
     void* mgr = SP_NounManager();
     int vec = (int)SP_cGameNounManager_GetGameDataVector(mgr, (void*)0xcd7d10, (void*)0xd3d420, (void*)0xacdff0, (void*)0xb1e500, (void*)0x18c43e8);
     int city = FUN_00ac9310(vec + 4, st1, false);
-    int* g = (int*)mpA4;
+    int* g = (int*)mpCityVisualizer;
     if (city != *(int*)((char*)g + 0xaf0)) {
         FUN_00d60f00(g, city);
     }
@@ -3112,11 +3105,11 @@ cCastingManager* cCastingManager::Construct()
     mpField11c = 0;
     mpField120 = 0;
 
-    ((CtorNoArg*)&mSub12c)->FUN_00b95050();
-    ((CtorNoArg*)&mSub160)->FUN_00b95050();
+    mSub12c.FUN_00b95050();
+    mSub160.FUN_00b95050();
 
     void* pVis = operator_new(0xc88, kCityVisualizerName, 0, 0, 0, 0);
-    void* pCity = pVis ? ((VisCtor*)pVis)->FUN_00d5e730() : 0;
+    CityVis* pCity = pVis ? ((VisCtor*)pVis)->FUN_00d5e730() : 0;
     mpCityVisualizer = pCity;
 
     void* pAband = operator_new(0x18, kAbandonedName, 0, 0, 0, 0);
