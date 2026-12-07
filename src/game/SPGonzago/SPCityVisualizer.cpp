@@ -695,6 +695,12 @@ struct Creature {
     uint32_t  mFB8;                             // +0xfb8
     uint8_t   mFBC;                             // +0xfbc
 };
+struct AbandonedVisualizer {
+    void*    mpVtbl;                            // +0x00
+    uint32_t m04;                               // +0x04
+    uint32_t m08;                               // +0x08
+    uint32_t m0C;                               // +0x0c
+};
 struct CVec {
     void**   mpBegin;                           // +0x00
     void**   mpEnd;                             // +0x04
@@ -823,6 +829,14 @@ struct SPVec {
     void DoInsertPtr(void** pos, void* const& val);        // 0xaea5d0 (ret 8)
     void erase(void* first, void* last);                   // 0xe25bd0 (ret 8)
     void FUN_00b93c60(int count, void* alloc);             // 0x00b93c60 (ret 8)
+};
+struct CitizenVecRec {
+    u32  m00;                                              // +0x00
+    u8   m04;
+    u8   m05;
+    u8   m06;
+    u8   mPad07;
+    SPVec mVec;                                            // +0x08
 };
 struct Elem28 {
     void* mId;                                             // +0x00
@@ -6422,13 +6436,13 @@ void __fastcall FUN_00d59520(CityVis* self, void* edx, Vector3* pos)
 }
 
 // @ 0x00d59580
-void* __fastcall FUN_00d59580(void* self, void* edx)
+AbandonedVisualizer* __fastcall FUN_00d59580(AbandonedVisualizer* self, void* edx)
 {
     (void)edx;
-    *(void**)self = &gAbandonedVtbl;
-    *(uint32_t*)((char*)self + 4) = 0;
-    *(uint32_t*)((char*)self + 8) = 0;
-    *(uint32_t*)((char*)self + 0x0c) = 0;
+    self->mpVtbl = &gAbandonedVtbl;
+    self->m04 = 0;
+    self->m08 = 0;
+    self->m0C = 0;
     return self;
 }
 
@@ -6450,23 +6464,22 @@ void __stdcall FUN_00d595d0(void* begin, void* end)
 }
 
 // @ 0x00d59630
-void* __fastcall FUN_00d59630(void* self, void* edx, void* src)
+CitizenVecRec* __fastcall FUN_00d59630(CitizenVecRec* self, void* edx, CitizenVecRec* src)
 {
     (void)edx;
-    int* s = (int*)src;
-    *(uint32_t*)self = (uint32_t)s[0];
-    *(uint8_t*)((char*)self + 4) = *(uint8_t*)((char*)src + 4);
-    *(uint8_t*)((char*)self + 5) = *(uint8_t*)((char*)src + 5);
-    *(uint8_t*)((char*)self + 6) = *(uint8_t*)((char*)src + 6);
-    void** vec = (void**)((char*)self + 8);
-    ((Thiscall*)vec)->FUN_00b93c60((s[3] - s[2]) >> 2, (void*)((char*)src + 0x14));
+    self->m00 = src->m00;
+    self->m04 = src->m04;
+    self->m05 = src->m05;
+    self->m06 = src->m06;
+    SPVec* vec = &self->mVec;
+    vec->FUN_00b93c60(src->mVec.mEnd - src->mVec.mBegin, &src->mVec.mTag);
     void* out;
-    void* dst = vec[0];
-    void* end = (void*)(uintptr_t)s[3];
+    void* dst = vec->mBegin;
+    void* end = src->mVec.mEnd;
     void* arg5 = *(void* volatile*)&out;
-    void* begin = *(void* volatile*)(s + 2);
+    void* begin = ((const volatile SPVec*)&src->mVec)->mBegin;
     FUN_00829110(&out, begin, end, dst, arg5);
-    vec[1] = out;
+    vec->mEnd = (void**)out;
     return self;
 }
 

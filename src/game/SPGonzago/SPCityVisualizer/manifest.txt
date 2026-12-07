@@ -14,7 +14,7 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?DeactivateCitizen@@YGXPAUCCitizen@@@Z  00d57940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?ComputeVisualizedPopulation@cCityVisualizer_s00d5_6c30@SP@@QAEHXZ  00d57a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d59280@@YIPAUCVec@@PAU1@PAXH1@Z  00d59280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d59580@@YIPAXPAX0@Z  00d59580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d59580@@YIPAUAbandonedVisualizer@@PAU1@PAX@Z  00d59580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d59940@@YIPAUCityVis@@PAU1@PAX@Z  00d59940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d59d00@@YAPAHPAH0UIntrusivePtr@@UVec3@@@Z  00d59d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?Insert8@VecHeader@@QAEPAXPAUElem8@@PBU2@@Z  00d59f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -35,7 +35,7 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?ApplyToAll@CCitizenManager@@QAEXPAUCCitizen@@PAUCCitizenInfo@@@Z  00d57a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?erase@ActionCircleVec@@QAEPAUcActionCircle_s00d5_e730@@PAU2@0@Z  00d5edc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?CountFreeSlots@cActionCircle_s00af_9aa0@SP@@QAEHXZ  00af9f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d59630@@YIPAXPAX00@Z  00d59630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d59630@@YIPAUCitizenVecRec@@PAU1@PAX0@Z  00d59630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?CountOccupiedSlots@cActionCircle_s00af_9aa0@SP@@QAEHXZ  00af9fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ad2200@@YIXPAUcMain@@@Z  00ad2200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00acd6c0@CSys@@QAEEHPAH@Z  00acd6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
