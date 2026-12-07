@@ -1354,18 +1354,7 @@ public:
     virtual void _v30();
     virtual bool DoMessage(uint32_t messageID, void* pMessage);          // 34
 };
-class IWindow {
-public:
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40(); virtual void _v44(); virtual void _v48(); virtual void _v4c();
-    virtual void _v50(); virtual void _v54(); virtual void _v58(); virtual void _v5c();
-    virtual void _v60(); virtual void _v64(); virtual void _v68(); virtual void _v6c();
-    virtual void _v70(); virtual void _v74(); virtual void _v78();
-    virtual void SetEnabled(bool a, bool b);                              // 7c
-};
+using EA::UTFWin::IWindow;
 class cSPUIGlobalUI { public:
     IWindow* FindWindowByID(uint32_t id);                                 // 0x00e012b0
     void SetVisibility(bool visible);                                     // 0x00e01350
@@ -2895,7 +2884,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         }
         IWindow* window = mpGlobalUI->FindWindowByID(0x10ed874);
         if (window)
-            window->SetEnabled(true, true);
+            window->SetFlag(1, true);
         mpGlobalUI->SetVisibility(true);
         return false;
     }
