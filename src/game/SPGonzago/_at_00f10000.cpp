@@ -591,42 +591,54 @@ typedef void  (__thiscall *FnVI)(void*, int);
 typedef void  (__thiscall *FnVII)(void*, int, int);
 extern "C" void* operator_new(uint32_t size, const char* name, int, int, const char*, int); // 0x00f473a0
 extern "C" void* DoInsertValue(void*, void*, uint32_t);      // 0x011e0744
+struct RewardUiRef {                // a reference-counted object (AddRef at +0x00, Release at +0x04)
+    virtual void AddRef();
+    virtual void Release();
+};
+struct RewardUiHolder {             // an object with a refcounted interface at +0x04
+    void*          mpVtbl;
+    struct Iface {
+        virtual void AddRef();
+        virtual void Release();
+        virtual void Destroy();
+    } mIface;
+};
 struct RewardUI {
-    void*    mVtbl;        // +0x00
-    void*    mVtbl04;      // +0x04
-    void*    mVtbl08;      // +0x08
-    uint32_t mField0c;     // +0x0c
-    uint32_t mField10;     // +0x10
-    uint32_t mField14;     // +0x14
-    uint32_t mField18;     // +0x18
-    uint32_t mField1c;     // +0x1c
-    uint32_t mField20;     // +0x20
-    uint32_t mField24;     // +0x24
-    uint32_t mField28;     // +0x28
-    uint32_t mField2c;     // +0x2c
-    uint8_t  mField30[0x70]; // +0x30 .. +0x9f  embedded content-validation summarizer
-    uint32_t mFielda0;     // +0xa0
-    uint32_t mFielda4;     // +0xa4
-    uint32_t mFielda8;     // +0xa8
+    const void* mpVtbl;     // +0x00
+    const void* mpVtbl04;   // +0x04
+    const void* mpVtbl08;   // +0x08
+    uint32_t mField0c;      // +0x0c
+    RewardUiHolder*  mpHolder10;     // +0x10
+    uint32_t mField14;               // +0x14
+    RewardUiHolder::Iface* mpOwned18; // +0x18 (destroyed through its slot 2)
+    RewardUiRef*     mpRef1c;        // +0x1c
+    RewardUiRef*     mpRef20;        // +0x20
+    RewardUiHolder*  mpHolder24;     // +0x24
+    const void* mpVtbl28;            // +0x28
+    uint32_t mField2c;               // +0x2c
+    uint8_t  mField30[0x70];         // +0x30 .. +0x9f  embedded content-validation summarizer
+    uint32_t mpVecBegin;   // +0xa0
+    uint32_t mpVecEnd;     // +0xa4
+    uint32_t mpVecCap;     // +0xa8
     uint32_t mFieldac;     // +0xac
     uint32_t mFieldb0;     // +0xb0
-    uint32_t mFieldb4;     // +0xb4
-    uint32_t mFieldb8;     // +0xb8
-    float    mFbc;         // +0xbc
-    float    mFc0;         // +0xc0
-    float    mFc4;         // +0xc4
-    float    mFc8;         // +0xc8
-    float    mFcc;         // +0xcc
+    RewardUiRef* mpRefB4;  // +0xb4
+    RewardUiRef* mpRefB8;  // +0xb8
+    uint32_t mFbc;         // +0xbc
+    uint32_t mFc0;         // +0xc0
+    uint32_t mFc4;         // +0xc4
+    uint32_t mFc8;         // +0xc8
+    uint32_t mFcc;         // +0xcc
     uint32_t mFieldd0;     // +0xd0
     uint32_t mFieldd4;     // +0xd4
     uint32_t mFieldd8;     // +0xd8
-    uint32_t mFielddc;     // +0xdc
-    uint32_t mFielde0;     // +0xe0
-    uint32_t mFielde4;     // +0xe4
-    uint32_t mFielde8;     // +0xe8
-    uint32_t mFieldec;     // +0xec
-    uint32_t mFieldf0;     // +0xf0
-    uint32_t mFieldf4;     // +0xf4
+    RewardUiRef* mpRefDc;  // +0xdc
+    RewardUiRef* mpRefE0;  // +0xe0
+    void*    mpHandler;    // +0xe4  message handler registration
+    void*    mHandler1;    // +0xe8
+    void*    mHandler2;    // +0xec
+    void*    mHandler3;    // +0xf0
+    void*    mHandler4;    // +0xf4
 
     int  FUN_00f133d0(uint32_t, int*);
     void FUN_00f139f0();
@@ -4483,56 +4495,45 @@ extern "C" void* __fastcall FUN_00f138f0(void* self)
 // @ 0x00f139f0
 void RewardUI::FUN_00f139f0()
 {
-    char* s = (char*)this;
-    *(void**)(s + 0x00) = (void*)g_148c114;
-    *(void**)(s + 0x04) = (void*)g_148c10c;
-    *(void**)(s + 0x08) = (void*)g_148c0fc;
+    mpVtbl = g_148c114;
+    mpVtbl04 = g_148c10c;
+    mpVtbl08 = g_148c0fc;
     _ReadWriteBarrier();
 
-    uint32_t h = *(uint32_t*)(s + 0xe4);
-    if (h) {
-        *(uint32_t*)(s + 0xe4) = 0;
-        EA_Messaging_RemoveHandler((void*)h, *(void**)(s + 0xe8), *(void**)(s + 0xec),
-                                   *(void**)(s + 0xf0), *(void**)(s + 0xf4));
+    void* handler = mpHandler;
+    if (handler) {
+        mpHandler = 0;
+        EA_Messaging_RemoveHandler(handler, mHandler1, mHandler2, mHandler3, mHandler4);
     }
-    void** p38 = *(void***)(s + 0xe0);
-    if (p38)
-        ((FnV)(*(void***)p38)[4 / 4])(p38);
-    void** p37 = *(void***)(s + 0xdc);
-    if (p37)
-        ((FnV)(*(void***)p37)[4 / 4])(p37);
-    void** p2e = *(void***)(s + 0xb8);
-    if (p2e)
-        ((FnV)(*(void***)p2e)[4 / 4])(p2e);
-    void** p2d = *(void***)(s + 0xb4);
-    if (p2d)
-        ((FnV)(*(void***)p2d)[4 / 4])(p2d);
+    if (mpRefE0)
+        mpRefE0->Release();
+    if (mpRefDc)
+        mpRefDc->Release();
+    if (mpRefB8)
+        mpRefB8->Release();
+    if (mpRefB4)
+        mpRefB4->Release();
 
-    *(void**)(s + 0x28) = (void*)g_148c0ec;
-    eastl_vector_dtor(s + 0xa0);
-    FUN_00e0a400(s + 0x30);
-    *(void**)(s + 0x28) = (void*)&vtbl_13ec458;
+    mpVtbl28 = g_148c0ec;
+    eastl_vector_dtor(&mpVecBegin);
+    FUN_00e0a400(mField30);
+    mpVtbl28 = vtbl_13ec458;
     _ReadWriteBarrier();
 
-    void** p9 = *(void***)(s + 0x24);
-    if (p9)
-        ((FnV)(*(void***)((char*)p9 + 4))[8 / 4])((char*)p9 + 4);
-    void** p8 = *(void***)(s + 0x20);
-    if (p8)
-        ((FnV)(*(void***)p8)[4 / 4])(p8);
-    void** p7 = *(void***)(s + 0x1c);
-    if (p7)
-        ((FnV)(*(void***)p7)[4 / 4])(p7);
-    void** p6 = *(void***)(s + 0x18);
-    if (p6)
-        ((FnV)(*(void***)p6)[8 / 4])(p6);
-    void** p4 = *(void***)(s + 0x10);
-    if (p4)
-        ((FnV)(*(void***)((char*)p4 + 4))[8 / 4])((char*)p4 + 4);
+    if (mpHolder24)
+        mpHolder24->mIface.Destroy();
+    if (mpRef20)
+        mpRef20->Release();
+    if (mpRef1c)
+        mpRef1c->Release();
+    if (mpOwned18)
+        mpOwned18->Destroy();
+    if (mpHolder10)
+        mpHolder10->mIface.Destroy();
 
-    *(void**)(s + 0x08) = (void*)&vtbl_13ec458;
-    *(void**)(s + 0x04) = (void*)&vtbl_13eb394;
-    *(void**)(s + 0x00) = (void*)&vtbl_13eb938;
+    mpVtbl08 = vtbl_13ec458;
+    mpVtbl04 = vtbl_13eb394;
+    mpVtbl = vtbl_13eb938;
 }
 
 // @ 0x00f13b10
