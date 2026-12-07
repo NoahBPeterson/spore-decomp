@@ -5914,7 +5914,8 @@ public:
     void* mpBehaviorTreeData;   // +0xb4c
     void* mpInteractor;   // +0xb50
     void* mpAnimCreature;   // +0xb54
-    u8   mPad_b58[0xbb0 - 0xb58];
+    u8   mPad_b58[0xb90 - 0xb58];
+    u8   mGonzagoTimer[0xbb0 - 0xb90];   // +0xb90 (cGonzagoTimer)
     u8   mb_bb0;                       // +0xbb0
     u8   mPad_bb1[1];
     u8   mCurve[0x14];                 // +0xbc0  (SpVector<cCurvePoint>: begin/end/cap/alloc)
@@ -13286,14 +13287,14 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1bbd0()
     *(void**)((u8*)this + 0x5a8) = &g_vtbl_cCombatant;
     *(void**)((u8*)this + 0x670) = &g_vtbl_cSub670;
 
-    void* p = *(void**)((u8*)this + 0xb48);          // +0x2d2 dwords
+    void* p = mpModifiers;          // +0x2d2 dwords
     if (p)
     {
         FUN_00bc9fa0(p);
         EASTL_deallocate(p);
     }
 
-    p = *(void**)((u8*)this + 0xb4c);                // +0x2d3 dwords
+    p = mpBehaviorTreeData;                // +0x2d3 dwords
     if (p)
     {
         FUN_00bcae90(p);
@@ -13381,18 +13382,18 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1bbd0()
     if (p && *(int*)((u8*)p - 4) != 0)
         EASTL_deallocate(p);
 
-    cGonzagoTimer_Destroy((u8*)this + 0xb90);        // +0x2e4 dwords
+    cGonzagoTimer_Destroy(mGonzagoTimer);        // +0x2e4 dwords
 
-    p = *(void**)((u8*)this + 0xb54);                // +0x2d5 dwords (animating creature)
+    p = mpAnimCreature;                // +0x2d5 dwords (animating creature)
     if (p)
         cAnimatingCreature_Release(p);
 
-    p = *(void**)((u8*)this + 0xb50);                // +0x2d4 dwords
+    p = mpInteractor;                // +0x2d4 dwords
     if (p)
         VCall0(p, 0x04);
 
-    p = *(void**)((u8*)this + 0xb38);                // +0x2ce dwords
-    if (((i32)((u8*)*(void**)((u8*)this + 0xb40) - (u8*)p) >> 1) * 2 > 2 && p)
+    p = mpNameBegin;                // +0x2ce dwords
+    if (((i32)((u8*)mpNameEnd - (u8*)p) >> 1) * 2 > 2 && p)
         EASTL_deallocate(p);
 
     FUN_00c7d650();
