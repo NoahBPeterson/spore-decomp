@@ -39,6 +39,7 @@ extern "C" char g_145ef78[];
 #include "SP/cTribePlanner.h"
 #include "SP/cVisiblePlanet.h"
 #include "EA/Messaging/AutoHandler.h"
+using SP::cPlanetModel;
 using EA::UTFWin::Window;
 
 // unnamed retail callees and globals (address in the comment)
@@ -1654,13 +1655,6 @@ struct tVec3 {
     float x;                                    // +0x00
     float y;                                    // +0x04
     float z;                                    // +0x08
-};
-class cPlanetModel {
-public:
-    uint32_t mPad00[9];                         // +0x000 .. +0x023
-    void*    mp024;                             // +0x024 the terrain sphere
-
-    tVec3* DirectionToSurfacePosition(tVec3* pOut, const tVec3& vDir);  // 0x00b815a0
 };
 class cInteractable {
 public:
@@ -3476,20 +3470,19 @@ uint8_t cGameNounManager_s00b2_30b0::FUN_00b23ab0(uint32_t nMsgId, tPlanetEventM
         return 0;
 
     cPlanetModel* pModel = (cPlanetModel*)PlanetModel();
-    if (pModel == 0 || pModel->mp024 == 0)
+    if (pModel == 0 || pModel->mpISphere == 0)
         return 0;
 
-    tVec3 vPosition;
+    cSPVector3 vPosition;
     vPosition.x = pMsg->mf08;
     vPosition.y = pMsg->mf10;
     vPosition.z = pMsg->mf18;
     if (vPosition.x * vPosition.x + vPosition.z * vPosition.z + vPosition.y * vPosition.y > 0.001f)
     {
-        tVec3 vSurface;
-        tVec3* pSurface = pModel->DirectionToSurfacePosition(&vSurface, vPosition);
-        vPosition.x = pSurface->x;
-        vPosition.y = pSurface->y;
-        vPosition.z = pSurface->z;
+        cSPVector3 vSurface = pModel->DirectionToSurfacePosition(vPosition);
+        vPosition.x = vSurface.x;
+        vPosition.y = vSurface.y;
+        vPosition.z = vSurface.z;
     }
 
     float fRadius = pMsg->mf20;
