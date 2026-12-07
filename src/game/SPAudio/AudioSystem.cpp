@@ -7564,20 +7564,41 @@ bool Sys_s00a2_8120::StartSoundFromCommand(Command& cmd, unsigned id)
     return true;
 }
 
+// the record TryStartSound fills in (the caller's buffer)
+struct StartSoundRecord_a28450 {
+    bool     mbLimitByDistance;   // +0x00
+    bool     mbIgnoreMaxDistance; // +0x01
+    bool     mbFlag2;             // +0x02
+    float    mfMaxDistance;       // +0x04
+    float    mfMinDistance;       // +0x08
+    float    mfDistanceGain;      // +0x0c
+    float    mfVolume;            // +0x10
+    unsigned mId;                 // +0x14
+    IConfig* mpConfig;            // +0x18
+    unsigned mPriority;           // +0x1c
+    unsigned mOwner;              // +0x20
+    unsigned mGroup;              // +0x24
+    unsigned mPlaylistRef;        // +0x28
+    unsigned mMode;               // +0x2c
+    unsigned mOwnerKey;           // +0x30
+    unsigned mField34;            // +0x34
+    char     mPlaylistTable[4];   // +0x38
+    unsigned mField3c;            // +0x3c
+};
 // @ 0x00a28450
 bool Sys_s00a2_8120::TryStartSound(char* out, unsigned id, IConfig* cfg, Vec3_s00a2_8120* pos, unsigned a5)
 {
-    char* p = out;
-    *(unsigned*)(p + 0x14) = id;
-    *(unsigned*)(p + 0x18) = (unsigned)cfg;
-    cfg->GetBool(0x12d2a4d4, (bool*)(p + 0));
-    cfg->GetBool(0x6dd08218, (bool*)(p + 1));
-    cfg->GetBool(0xba134192, (bool*)(p + 2));
-    if (*(bool*)(p + 0)) {
+    StartSoundRecord_a28450* p = (StartSoundRecord_a28450*)out;
+    p->mId = id;
+    p->mpConfig = cfg;
+    cfg->GetBool(0x12d2a4d4, &p->mbLimitByDistance);
+    cfg->GetBool(0x6dd08218, &p->mbIgnoreMaxDistance);
+    cfg->GetBool(0xba134192, &p->mbFlag2);
+    if (p->mbLimitByDistance) {
         float window = 0.0f;
-        if (!cfg->GetFloat(0xf616b72, (float*)(p + 8)))
+        if (!cfg->GetFloat(0xf616b72, &p->mfMinDistance))
             return false;
-        if (!cfg->GetFloat(0x3593710, (float*)(p + 4)))
+        if (!cfg->GetFloat(0x3593710, &p->mfMaxDistance))
             return false;
         if (!pos)
             return false;
@@ -7589,39 +7610,39 @@ bool Sys_s00a2_8120::TryStartSound(char* out, unsigned id, IConfig* cfg, Vec3_s0
         float dz = pos->z - listener->z;
         float dist = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
         dist = (float)fabs((double)dist);
-        if (!*(bool*)(p + 1) && dist > *(float*)(p + 4))
+        if (!p->mbIgnoreMaxDistance && dist > p->mfMaxDistance)
             return false;
         float gain = *(float*)0x01485720;
         cfg->GetFloat(0x2406a047, &gain);
         float fmax = *(float*)0x01485720;
         cfg->GetFloat(0x25df0108, &fmax);
-        if (*(float*)(p + 8) > dist)
+        if (p->mfMinDistance > dist)
             window = gain * *(float*)0x01485720;
         else if (gain == 0.0f)
             window = *(float*)0x01485720;
-        else if (dist > *(float*)(p + 4))
+        else if (dist > p->mfMaxDistance)
             window = *(float*)0x01485720;
         else {
             ResponseCurve curve;
             if (curve.InitFromConfiguration(0x1e4db1eb, cfg))
-                window = gain * curve.GetOutputValue((dist - *(float*)(p + 8)) /
-                                                     (*(float*)(p + 4) - *(float*)(p + 8)));
+                window = gain * curve.GetOutputValue((dist - p->mfMinDistance) /
+                                                     (p->mfMaxDistance - p->mfMinDistance));
             else
                 window = *(float*)0x01485720;
         }
-        *(float*)(p + 0xc) = window;
+        p->mfDistanceGain = window;
     }
-    *(float*)(p + 0x10) = *(float*)0x01485720;
-    cfg->GetFloat(0x393f7f7d, (float*)(p + 0x10));
-    *(unsigned*)(p + 0x1c) = 1;
-    cfg->GetUint32(0xd9ec19d6, (unsigned*)(p + 0x1c));
-    *(unsigned*)(p + 0x24) = 0xee8347b0;
-    cfg->GetId(0x7f28acc, (unsigned*)(p + 0x24));
-    *(unsigned*)(p + 0x28) = (unsigned)AddPlaylistRef(a5, 0);
-    *(unsigned*)(p + 0x2c) = 2;
-    cfg->GetUint32(0xbaf7f4f9, (unsigned*)(p + 0x2c));
-    cfg->GetUint32(0x51997db2, (unsigned*)(p + 0x3c));
-    unsigned* owner = (unsigned*)(p + 0x20);
+    p->mfVolume = *(float*)0x01485720;
+    cfg->GetFloat(0x393f7f7d, &p->mfVolume);
+    p->mPriority = 1;
+    cfg->GetUint32(0xd9ec19d6, &p->mPriority);
+    p->mGroup = 0xee8347b0;
+    cfg->GetId(0x7f28acc, &p->mGroup);
+    p->mPlaylistRef = (unsigned)AddPlaylistRef(a5, 0);
+    p->mMode = 2;
+    cfg->GetUint32(0xbaf7f4f9, &p->mMode);
+    cfg->GetUint32(0x51997db2, &p->mField3c);
+    unsigned* owner = &p->mOwner;
     cfg->GetId(0x701ed91e, owner);
     if (*owner == 0)
         *owner = a5;
@@ -7631,15 +7652,15 @@ bool Sys_s00a2_8120::TryStartSound(char* out, unsigned id, IConfig* cfg, Vec3_s0
     key.b = slot;
     key.c = 0x3055f61;
     key.d = 0x21407ee;
-    *(unsigned*)(p + 0x30) = 0xffffffff;
-    if (FindPlaylistTable(&key, p + 0x38)) {
+    p->mOwnerKey = 0xffffffff;
+    if (FindPlaylistTable(&key, p->mPlaylistTable)) {
         void* o = 0;
         if (GetPlaylistOwner(&key, &o) && o)
-            *(unsigned*)(p + 0x30) = *(unsigned*)((char*)o + 0x14);
+            p->mOwnerKey = *(unsigned*)((char*)o + 0x14);
         if (o)
             ((SndA*)o)->Release();
     } else {
-        *(unsigned*)(p + 0x30) = (unsigned)ReleasePlaylistRef(slot);
+        p->mOwnerKey = (unsigned)ReleasePlaylistRef(slot);
     }
     return true;
 }
