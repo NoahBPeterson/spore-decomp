@@ -29,6 +29,7 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cCivilization.h"
 #include "rw/math/fpu/VectorTemplates.h"
+using SP::cPlanetModel;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSPTimer;
@@ -1019,9 +1020,6 @@ PAD_VIRT(45);
     void SetIsVisible(bool b);                                  // 0x00e889f0
     bool IsVisible();                                           // 0x00e88a10
 };
-struct cPlanetModel {
-    void ProjectToSurface(Vector3* dst, const Vector3* src);    // 0x00b81630
-};
 struct cSPSpaceColonyTuning {
     float GetRingHeightOffset();                                // 0x010298b0
     int GetRingSamplePointCount();                              // 0x01029870
@@ -1859,7 +1857,7 @@ void cCityTerritoryView::UpdateSelection()
 
     float innerRing[1503];
     float outerRing[1503];
-    Vector3 inner, outer;
+    cSPVector3 inner, outer;
 
     if (count > 0) {
         const float scale = 100.0f / radius;
@@ -1882,19 +1880,19 @@ void cCityTerritoryView::UpdateSelection()
             const float cs = (float)(cd * (double)scale);
             const float ss = (float)((double)scale * sd);
 
-            Vector3 a;
+            cSPVector3 a;
             a.y = mCenter.y + (((1.0f - (zz + xx) * 2.0f) * s + ((wz + yx) * c) * 2.0f) + (zy - wx) * 0.0f);
             a.x = mCenter.x + (((1.0f - (zz + yy) * 2.0f) * c + ((yx - wz) * s) * 2.0f) + (wy + zx) * 0.0f);
             a.z = mCenter.z + ((((wx + zy) * s + (zx - wy) * c) * 2.0f) + (1.0f - (yy + xx) * 2.0f) * 0.0f);
 
             const float by = (((wz + yx) * cs + (zy - wx) * zeroScaled) * 2.0f + (1.0f - (zz + xx) * 2.0f) * ss);
-            Vector3 b;
+            cSPVector3 b;
             b.x = mCenter.x + (((yx - wz) * ss + (wy + zx) * zeroScaled) * 2.0f + (1.0f - (zz + yy) * 2.0f) * cs);
             b.y = mCenter.y + by;
             b.z = mCenter.z + ((((zx - wy) * cs + (wx + zy) * ss) * 2.0f) + (1.0f - (yy + xx) * 2.0f) * zeroScaled);
 
-            planet->ProjectToSurface(&inner, &a);
-            planet->ProjectToSurface(&outer, &b);
+            inner = planet->DirectionToSurfaceOrWaterPosition(a);
+            outer = planet->DirectionToSurfaceOrWaterPosition(b);
 
             const float inv = (float)(1.0 / sqrt((double)inner.x * inner.x + ((double)inner.y * inner.y + (double)inner.z * inner.z)));
             const float ox = (inner.x * inv) * heightOffset;
