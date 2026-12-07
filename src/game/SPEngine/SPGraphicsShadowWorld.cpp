@@ -76,6 +76,15 @@ extern const float g_BiasScale;     // 0x01633bc4
 extern const bool  g_UseViewWindow; // 0x0153a2ec
 
 struct Vec3 { float x, y, z; };
+
+static __forceinline Vec3 Vec3Mul(const Vec3& v, float s) {
+    Vec3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r;
+}
+struct InvDistBox { float v; };
+static __forceinline void SetVec3(Vec3& out, float px, float py, float pz) {
+    _ReadWriteBarrier();
+    out.x = px; out.y = py; out.z = pz;
+}
 extern const Vec3  g_CameraBase;    // 0x01633bd0
 extern const Vec3  g_AxisUp;        // 0x0153a124
 
@@ -308,7 +317,7 @@ struct BoolFlagHolder {
     void SetFlag(bool b);
 };
 
-extern cPropertyList* g_AppProperties;
+extern cPropertyList* g_AppProperties; // 0x015fd918
 void* Graphics_67dd60();
 void* Graphics_67dda0();
 void* EffectsManager();
@@ -556,8 +565,54 @@ IShadowManager* GetShadowManager();                           // 0x0067dd50
 
 float SampleCurve(int size, const float* curve, float t);     // 0x0077eef0
 float Clamp01(float v);                                       // 0x005a6e00
-void  Transpose(ShadowMat44* out, const ShadowMat44* in);     // 0x006ffdc0
+typedef rw::math::fpu::Matrix44Template<float, 0> ShadowM44Plain;
+struct ShadowPropertyList : cPropertyList {
+    bool GetDescription(unsigned int) const; // 0x006a25a0
+};
+ShadowMat44* Transpose(ShadowMat44* out, const ShadowMat44* in); // 0x006ffdc0
+ShadowM44Plain* TransposePlain(ShadowM44Plain* out, const ShadowM44Plain* in); // 0x006ffdc0
+struct __declspec(align(16)) ShadowM44A : ShadowM44Plain {};
+struct ShadowFocusShift { float a, b, x, y; };
+struct ShadowViewMat34 {
+    rw::math::fpu::Vector4Template<float, 0> xAxis, yAxis, zAxis;
+};
 void  ReportError(int code, int a, int b);                    // 0x00777ae0
+
+struct ShadowVec3 {
+    float x, y, z;
+    ShadowVec3() {}
+    __forceinline ShadowVec3(const ShadowVec3& o) { x = o.x; y = o.y; z = o.z; }
+    __forceinline ShadowVec3(const Vec3& o) { x = o.x; y = o.y; z = o.z; }
+};
+
+struct ShadowVec2 {
+    float y, z;
+    ShadowVec2() {}
+    __forceinline ShadowVec2(const ShadowVec2& o) { y = o.y; z = o.z; }
+};
+static __forceinline ShadowVec2 SVec2Mul(const Vec3& v, float s) {
+    ShadowVec2 r; r.y = v.y * s; r.z = v.z * s; return r;
+}
+static __forceinline ShadowVec2 SVec2Add(const ShadowVec2& a, const Vec3& b) {
+    ShadowVec2 r; r.y = a.y + b.y; r.z = a.z + b.z; return r;
+}
+struct ShadowNegated : Vec3 {
+    __forceinline ShadowNegated(const Vec3& v, int sel) {
+        float nx, ny, nz;
+        if (sel & 1) {
+            nx = -v.x;
+            ny = -v.y;
+            nz = -v.z;
+        } else {
+            nx = -v.x;
+            ny = -v.y;
+            nz = -v.z;
+        }
+        x = nx;
+        y = ny;
+        z = nz;
+    }
+};
 
 struct cShadowXform {
     uint16_t mFlags;                                          // +0x00
@@ -567,6 +622,17 @@ struct cShadowXform {
     Mat33 mRotation;                                          // +0x14
     uint32_t m38[2];
     __forceinline cShadowXform(const Vec3& t, const Mat33& r) : mFlags(0), mModCount(0), mTranslation(t), mScale(1.0f), mRotation(r) {}
+    void LookAlong(const Vec3& up, const Vec3& dir);          // 0x006bac90
+};
+
+struct cShadowXformLocal {
+    uint16_t mFlags;                                          // +0x00
+    uint16_t mModCount;                                       // +0x02
+    ShadowVec3 mTranslation;                                  // +0x04
+    float mScale;                                             // +0x10
+    Mat33 mRotation;                                          // +0x14
+    uint32_t m38[2];
+    __forceinline cShadowXformLocal(const Vec3& t, const Mat33& r) : mFlags(0), mModCount(0), mTranslation(t), mScale(1.0f), mRotation(r) {}
     void LookAlong(const Vec3& up, const Vec3& dir);          // 0x006bac90
 };
 
@@ -587,12 +653,9 @@ struct cShadowUpdater {
     float mOne;                                               // +0x4c
     Vec3 mLightDir;                                           // +0x50
     float mLightBias;                                         // +0x5c
-    float mFocusScaleA;                                       // +0x60
-    float mFocusScaleB;                                       // +0x64
-    float mShiftX;                                            // +0x68
-    float mShiftY;                                            // +0x6c
+    ShadowFocusShift mFocusShift;                             // +0x60..+0x6c
     ShadowMat44 mLightMatrix;                                 // +0x70
-    float mViewMatrix[12];                                    // +0xb0
+    ShadowViewMat34 mViewMatrix;                              // +0xb0
     uint32_t mE0[(0x164 - 0xe0) / 4];
     Vec3 mShadowDirection;                                    // +0x164
     Vec3 mTargetShadowDirection;                              // +0x170
@@ -610,7 +673,6 @@ struct cShadowUpdater {
     float mFocusMin;                                          // +0x1c8
     float mFocusMax;                                          // +0x1cc
     float mCasterRadiusScale;                                 // +0x1d0
-    uint32_t m1d4;
     int mScaleCurveSize; float* mScaleCurve;
     int mStrengthCurveSize; float* mStrengthCurve;
     int mDepthCurveSize; float* mDepthCurve;
@@ -1257,25 +1319,21 @@ static __forceinline int GetPropertyListVersion(cPropertyList* props)
 // @ 0x00780b70
 void cShadowUpdater::UpdateShadows()
 {
-    cPropertyList* props = g_AppProperties;
+    ShadowPropertyList* props = (ShadowPropertyList*)g_AppProperties;
     bool enabled = props->GetDescription(0x276abef) && props->GetDescription(0x276abf0);
     if (enabled != mEnabled) {
-        if (!enabled) {
-            if (mRenderShadow != 0)
-                World()->Cleanup();
-        } else if (mRenderShadow == 0) {
-            World()->Update();
+        if (enabled) {
+            if (mRenderShadow == 0)
+                World()->Update();
+        } else if (mRenderShadow != 0) {
+            World()->Cleanup();
         }
         mEnabled = enabled;
     }
 
-    bool active;
-    if (!mEnabled || !mHasTarget) {
-        active = false;
-    } else {
-        active = true;
+    bool active = mEnabled && mHasTarget;
+    if (active)
         World()->SetLightingWorld();
-    }
     World()->RefreshShadowMaterial();
 
     if (!active || !mUpdateEnabled) {
@@ -1283,9 +1341,10 @@ void cShadowUpdater::UpdateShadows()
         return;
     }
 
-    props = g_AppProperties;
-    if (mCachedVersion != GetPropertyListVersion(props)) {
-        mCachedVersion = GetPropertyListVersion(props);
+    props = (ShadowPropertyList*)g_AppProperties;
+    int modCount;
+    if (mCachedVersion != (props->mParent ? props->mParent->GetModificationCount() : 0) + (modCount = props->mModificationCount)) {
+        mCachedVersion = (props->mParent ? props->mParent->GetModificationCount() : 0) + modCount;
         bool convolution = props->GetDescription(0x276abf8);
         bool flagB = props->GetDescription(0x5879277);
         bool flagD = props->GetDescription(0x65a8c87);
@@ -1296,164 +1355,218 @@ void cShadowUpdater::UpdateShadows()
         }
     }
 
+    const Vec3& targetLoc = mTargetLocation;
     Vec3 toViewer;
-    toViewer.x = mViewerLocation.x - mTargetLocation.x;
-    toViewer.y = mViewerLocation.y - mTargetLocation.y;
-    toViewer.z = mViewerLocation.z - mTargetLocation.z;
-    float dist = (float)sqrt((double)(toViewer.z * toViewer.z + toViewer.y * toViewer.y + toViewer.x * toViewer.x));
+    toViewer.x = mViewerLocation.x - targetLoc.x;
+    toViewer.y = mViewerLocation.y - targetLoc.y;
+    toViewer.z = mViewerLocation.z - targetLoc.z;
+    float dist = (float)sqrt((double)(((toViewer.y * toViewer.y) + toViewer.z * toViewer.z) + toViewer.x * toViewer.x));
     float u = (dist - mRangeMin) / (mRangeMax - mRangeMin);
-    float t = 0.0f;
-    if (0.0f <= u) t = u;
-    if (1.0f <= t) t = 1.0f;
+    float t = SseClamp01(u);
 
     float strength = SampleCurve(mStrengthCurveSize, mStrengthCurve, t);
     float scaleTarget = SampleCurve(mScaleCurveSize, mScaleCurve, t);
-    if (mScaleSnap < fabs((double)(mShadowScale - scaleTarget)))
+    if (fabs((double)(mShadowScale - scaleTarget)) > mScaleSnap)
         mShadowScale = scaleTarget;
 
-    float lerp = mShadowDirLerp;
-    float inv = 1.0f - lerp;
-    float dx = mTargetShadowDirection.x * lerp + mShadowDirection.x * inv;
-    float dy = mTargetShadowDirection.y * lerp + mShadowDirection.y * inv;
-    float dz = mTargetShadowDirection.z * lerp + mShadowDirection.z * inv;
-    float invLen = 1.0f / (float)sqrt((double)(dz * dz + (dy * dy + dx * dx)));
-    mShadowDirection.x = invLen * dx;
-    mShadowDirection.y = invLen * dy;
-    mShadowDirection.z = invLen * dz;
+    const Vec3& sd21 = mShadowDirection;
+    const float* __restrict lp = &mShadowDirLerp;
+    float ax = sd21.x * (1.0f - *lp);
+    float ay = sd21.y * (1.0f - *lp);
+    float az = sd21.z * (1.0f - *lp);
+    float bx = mTargetShadowDirection.x * mShadowDirLerp;
+    float by = mTargetShadowDirection.y * mShadowDirLerp;
+    float bz = mTargetShadowDirection.z * mShadowDirLerp;
+    mShadowDirection.x = bx + ax;
+    mShadowDirection.y = by + ay;
+    mShadowDirection.z = bz + az;
+    float dz = bz + az;
+    float dx = bx + ax;
+    float dy = by + ay;
+    float invLen = 1.0f / (float)sqrt((double)(((dx * dx) + dy * dy) + dz * dz));
+    _ReadWriteBarrier();
+    float nx = invLen * dx;
+    float ny = invLen * dy;
+    float nz = invLen * dz;
+    float ox, oy, oz;
+    if (mConvolution) {
+        ox = nx; oy = ny; oz = nz;
+    } else {
+        ox = nx; oy = ny; oz = nz;
+    }
+    Vec3 nd;
+    nd.x = ox; nd.y = oy; nd.z = oz;
+    mShadowDirection = nd;
 
-    float dot = (mShadowDirection.z * mTargetUp.z + mShadowDirection.y * mTargetUp.y) + mShadowDirection.x * mTargetUp.x;
+    const Vec3& up = mTargetUp;
+    const Vec3& up22 = mTargetUp;
+    const Vec3& sd22 = mShadowDirection;
+    float dot = (sd22.z * up22.z + sd22.y * up22.y) + sd22.x * up22.x;
     float s = (float)fabs((double)dot) * g_DotToStrength;
-    float dotFactor = 0.0f;
-    if (0.0f <= s) dotFactor = s;
-    if (1.0f <= dotFactor) dotFactor = 1.0f;
-    strength = dotFactor * strength;
-    if (dot < mDotSnap)
-        mShadowDirection = mTargetUp;
+    float dotFactor = SseClamp01(s);
+    strength *= dotFactor;
+    if (dot < mDotSnap) {
+        Vec3* __restrict sdDst = &mShadowDirection;
+        const Vec3* __restrict upSrc = &up;
+        *sdDst = *upSrc;
+    }
 
     float casterDist = SampleCurve(mCasterCurveSize, mCasterCurve, t);
     float camDist = SampleCurve(mDepthCurveSize, mDepthCurve, t);
     if (camDist - 0.01f < casterDist)
         casterDist = camDist - 0.01f;
-    float nearLimit = (casterDist <= dist) ? casterDist : dist;
+    float nearLimit = SseMin(dist, casterDist);
 
     float angle = mShadowScale;
-    double tanValue = tan((double)g_FovToTan * 0.0027777778 * angle);
-    float window = (float)(tanValue * camDist);
-    if (nearLimit <= window)
-        nearLimit = window;
-    float farSpan = camDist + casterDist;
+    float window = (float)(tan((double)(angle * (g_FovToTan * 0.0027777778f))) * camDist);
+    nearLimit = SseMax(nearLimit, window);
+    float nearA = camDist - casterDist;
+    float farA = casterDist + camDist;
+    float nearB = camDist - nearLimit;
+    float farB = nearLimit + camDist;
 
-    float along = (mTargetUp.z * toViewer.y + mTargetUp.y * toViewer.z) + mTargetUp.x * toViewer.x;
-    float perpSq = dist * dist - along * along;
-    float perp = (0.0f <= perpSq) ? perpSq : 0.0f;
-    float room = (float)((tanValue * camDist) * mCasterRadiusScale - sqrt((double)perp));
-    float roomClamped = (0.0f <= room) ? room : 0.0f;
-    float invDist = 1.0f / (dist + 1e-06f);
+    const Vec3& upY23 = mTargetUp;
+    float along = (upY23.y * toViewer.y + up.z * toViewer.z) + up.x * toViewer.x;
+    float perpSq = SseMaxZero(dist * dist - along * along);
+    Vec3 uVec = Vec3Mul(up, along);
+    toViewer.x -= uVec.x;
+    toViewer.y -= uVec.y;
+    toViewer.z -= uVec.z;
+    float room = (float)(window * mCasterRadiusScale - sqrt((double)perpSq));
+    float roomClamped = SseMaxZero(room);
     Vec3 aim;
-    aim.x = (-(toViewer.x - mTargetUp.x * along) * roomClamped) * invDist;
-    aim.y = (-(toViewer.y - mTargetUp.y * along) * roomClamped) * invDist;
-    aim.z = (-(toViewer.z - mTargetUp.z * along) * roomClamped) * invDist;
+    InvDistBox invDist = { 0.0f };
+    Vec3 away;
+    away.y = (-toViewer.y) * roomClamped;
+    away.z = (-toViewer.z) * roomClamped;
+    if ((int)this & 1)
+        away.x = (-toViewer.x) * roomClamped;
+    else
+        away.x = (-toViewer.x) * roomClamped;
+    _ReadWriteBarrier();
+    if ((int)this & 2)
+        aim.x = away.x;
+    else
+        aim.x = away.x;
+    aim.y = away.y;
+    aim.z = away.z;
+    invDist.v = 1.0f / (dist + 1e-06f);
+    aim.x *= invDist.v;
+    aim.y *= invDist.v;
+    aim.z *= invDist.v;
     float aimDx = aim.x - mCameraOffset.x;
     float aimDy = aim.y - mCameraOffset.y;
     float aimDz = aim.z - mCameraOffset.z;
-    if (mTargetSnap * mTargetSnap < (aimDz * aimDz + aimDy * aimDy) + aimDx * aimDx)
+    if ((aimDz * aimDz + aimDy * aimDy) + aimDx * aimDx > mTargetSnap * mTargetSnap)
         mCameraOffset = aim;
 
-    RenderConvolutionShadow* rs = mRenderShadow;
-    float bias = (((mShadowDirection.z * mCameraOffset.z + mShadowDirection.y * mCameraOffset.y)
-                   + mCameraOffset.x * mShadowDirection.x)) * g_BiasScale;
-    float nearA = bias + (camDist - casterDist);
-    float farA = bias + farSpan;
-    float nearB = bias + (camDist - nearLimit);
+    const Vec3& sd24 = mShadowDirection;
+    const Vec3& off24 = mCameraOffset;
+    float bias = (((sd24.z * mCameraOffset.z + sd24.y * mCameraOffset.y)
+                   + off24.x * sd24.x)) * g_BiasScale;
+    nearA += bias;
+    farA += bias;
+    nearB += bias;
+    farB += bias;
     float shiftX = 0.0f;
     float shiftY = 0.0f;
 
-    if (!rs->mDoBlur || rs->mCounter % rs->mNumShadowMaps == 0) {
-        if (!mConvolution) {
-            mFocus = 1.0f;
-        } else {
-            float lo = mFocusMin;
-            if (mFocusMax <= lo) {
-                mFocus = SampleCurve(mFocusCurveSize, mFocusCurve, t);
-            } else {
-                float f = Clamp01((dist - lo) / (mFocusMax - lo));
+    if (!mRenderShadow->mDoBlur || mRenderShadow->mCounter % mRenderShadow->mNumShadowMaps == 0) {
+        if (mConvolution) {
+            if (mFocusMax > mFocusMin) {
+                float f = Clamp01((dist - mFocusMin) / (mFocusMax - mFocusMin));
                 mFocus = 1.0f / SampleCurve(mFocusCurveSize, mFocusCurve, f);
+            } else {
+                mFocus = SampleCurve(mFocusCurveSize, mFocusCurve, t);
             }
+        } else {
+            mFocus = 1.0f;
         }
         float invFocus = 1.0f / mFocus;
 
-        cShadowXform xform(g_CameraBase, g_IdentityRot);
-        Vec3 negDir;
-        negDir.x = -mShadowDirection.x;
-        negDir.y = -mShadowDirection.y;
-        negDir.z = -mShadowDirection.z;
-        xform.LookAlong(g_AxisUp, negDir);
+        cShadowXformLocal xform(g_CameraBase, g_IdentityRot);
+        ((cShadowXform*)&xform)->LookAlong(g_AxisUp, ShadowNegated(mShadowDirection, (int)mRenderShadow));
         xform.mFlags |= 4;
         xform.mModCount++;
-        xform.mTranslation.x = ((mShadowDirection.x * camDist + mTargetLocation.x) + mCameraOffset.x) + xform.mTranslation.x;
-        xform.mTranslation.y = (mCameraOffset.y + (mTargetLocation.y + mShadowDirection.y * camDist)) + xform.mTranslation.y;
-        xform.mTranslation.z = (mCameraOffset.z + (mTargetLocation.z + mShadowDirection.z * camDist)) + xform.mTranslation.z;
+        xform.mTranslation.x = xform.mTranslation.x;
+        const Vec3& tl27 = mTargetLocation;
+        float sdX = mShadowDirection.x * camDist;
+        ShadowVec2 v1yz = SVec2Add(SVec2Mul(mShadowDirection, camDist), tl27);
+        float sumX, ny27, nz27;
+        if ((int)this & 4) {
+            sumX = (sdX + tl27.x) + mCameraOffset.x;
+            ny27 = (mCameraOffset.y + v1yz.y) + xform.mTranslation.y;
+            nz27 = (mCameraOffset.z + v1yz.z) + xform.mTranslation.z;
+        } else {
+            sumX = (sdX + tl27.x) + mCameraOffset.x;
+            ny27 = (mCameraOffset.y + v1yz.y) + xform.mTranslation.y;
+            nz27 = (mCameraOffset.z + v1yz.z) + xform.mTranslation.z;
+        }
+        xform.mTranslation.x = sumX + xform.mTranslation.x;
+        xform.mTranslation.y = ny27;
+        xform.mTranslation.z = nz27;
 
-        for (int i = 0; i < rs->mNumShadowMaps; i++) {
-            ShadowViewerWrapper* v = (ShadowViewerWrapper*)&rs->mViewers[i];
-            v->SetTransform(&xform);
-            v->SetNear(bias + nearA);
-            v->SetFar(bias + farA);
+        for (int i = 0; i < mRenderShadow->mNumShadowMaps; i++) {
+            ((ShadowViewerWrapper*)&mRenderShadow->mViewers[i])->SetTransform((cShadowXform*)&xform);
+            ((ShadowViewerWrapper*)&mRenderShadow->mViewers[i])->SetNear(bias + nearA);
+            ((ShadowViewerWrapper*)&mRenderShadow->mViewers[i])->SetFar(bias + farA);
             if (!g_UseViewWindow)
-                v->SetViewAngleY(angle);
+                ((ShadowViewerWrapper*)&mRenderShadow->mViewers[i])->SetViewAngleY(angle);
             else
-                v->SetViewWindow((float)(tanValue * camDist), (float)(tanValue * camDist));
+                ((ShadowViewerWrapper*)&mRenderShadow->mViewers[i])->SetViewWindow(window, window);
             if (i == 0 && mFocus >= 1.5f) {
                 float w, h;
-                v->GetViewWindow(&w, &h);
+                ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->GetViewWindow(&w, &h);
                 w = w * invFocus;
                 h = h * invFocus;
-                v->SetViewScale(w, h);
-                float sx, sy;
-                if (mCasterRadiusScale <= 0.0f) {
-                    sx = 0.0f;
-                    sy = 0.0f;
-                } else {
+                ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->SetViewScale(w, h);
+                ShadowViewerWrapper* v0 = (ShadowViewerWrapper*)&mRenderShadow->mViewers[0];
+                if (mCasterRadiusScale > 0.0f) {
                     Vec3 p0, p1, probe;
-                    v->ProjectPoint(&p0, &mTargetLocation);
-                    probe.x = mTargetLocation.x + mCameraOffset.x;
-                    probe.y = mTargetLocation.y + mCameraOffset.y;
-                    probe.z = mTargetLocation.z + mCameraOffset.z;
-                    v->ProjectPoint(&p1, &probe);
+                    v0->ProjectPoint(&p0, &targetLoc);
+                    const Vec3& off2 = mCameraOffset;
+                    const Vec3& tl2 = mTargetLocation;
+                    SetVec3(probe, tl2.x + off2.x, tl2.y + off2.y, tl2.z + off2.z);
+                    ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->ProjectPoint(&p1, &probe);
                     shiftY = p0.y - p1.y;
                     shiftX = p0.x - p1.x;
-                    sy = -(h * shiftY);
-                    sx = -(w * shiftX);
+                    ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->SetViewShift(-(w * shiftX), -(h * shiftY));
+                } else {
+                    v0->SetViewShift(0.0f, 0.0f);
                 }
-                v->SetViewShift(sx, sy);
             }
         }
         OnShadowsUpdated(mUserParam);
     }
 
-    rs = mRenderShadow;
-    if (!rs->mDoBlur || rs->mCounter % rs->mNumShadowMaps == 1) {
-        float farPlane = bias + (nearLimit + camDist);
-        float nearPlane = nearB;
-        ShadowMat44 tmp;
-        Transpose(&tmp, &rs->mViewers[0].mWorldToClipTransform);
-        mLightMatrix = tmp;
-        Transpose(&tmp, &rs->mViewers[0].mWorldToCameraTransform);
-        for (int k = 0; k < 12; k++)
-            mViewMatrix[k] = ((float*)&tmp)[k];
+    if (!mRenderShadow->mDoBlur || mRenderShadow->mCounter % mRenderShadow->mNumShadowMaps == 1) {
+        ShadowM44A tmp;
+        ShadowM44Plain m = *(ShadowM44Plain*)&mRenderShadow->mViewers[0].mWorldToClipTransform;
+        m = *TransposePlain(&tmp, &m);
+        mLightMatrix.xAxis = m.xAxis;
+        mLightMatrix.yAxis = m.yAxis;
+        mLightMatrix.zAxis = m.zAxis;
+        mLightMatrix.wAxis = m.wAxis;
+        RenderConvolutionShadow* rs2 = mRenderShadow;
+        m = *(ShadowM44Plain*)&rs2->mViewers[0].mWorldToCameraTransform;
+        m = *TransposePlain(&tmp, &m);
+        mViewMatrix.xAxis = m.xAxis;
+        mViewMatrix.yAxis = m.yAxis;
+        mViewMatrix.zAxis = m.zAxis;
 
-        mDepthBase = bias + nearPlane;
+        mDepthBase = bias + nearB;
         mOne = 1.0f;
-        mDepthScale = 1.0f / (farPlane - nearPlane);
+        mDepthScale = 1.0f / (farB - nearB);
         mStrength = strength;
-        mFocusScaleA = 1.0f / mFocus;
-        mFocusScaleB = 1.0f / mFocus;
-        mShiftX = shiftX;
-        mShiftY = shiftY;
+        ShadowFocusShift fs;
+        fs.a = 1.0f / mFocus;
+        fs.b = 1.0f / mFocus;
+        fs.x = shiftX;
+        fs.y = shiftY;
+        mFocusShift = fs;
     }
-    mLightDir.x = mLightDirScale * mShadowDirection.x;
-    mLightDir.y = mShadowDirection.y * mLightDirScale;
-    mLightDir.z = mShadowDirection.z * mLightDirScale;
+    const Vec3& sd = mShadowDirection;
+    SetVec3(mLightDir, mLightDirScale * sd.x, sd.y * mLightDirScale, sd.z * mLightDirScale);
     mLightBias = -(mLightBiasScale * mLightDirScale);
 }
 
