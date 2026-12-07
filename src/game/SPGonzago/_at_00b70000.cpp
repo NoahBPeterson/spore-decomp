@@ -2112,8 +2112,6 @@ struct Mgr {
     char   mPad5488[0x549c - 0x5488];
     float  mCanopyAlphaMultiplier;        // +0x549c
     float  mMaxDistToCanopyAlpha;         // +0x54a0
-    void  FUN_00b7a4a0(float* a, float* b, float r, void* vec, int flag);   // 0x00b7a4a0
-    char  FUN_00b72b60(void* a, float* b, float c, void* d, uint32 e, float* f, char* g);  // 0x00b72b60
     void  FUN_00b76e00(int a, float b);   // 0x00b76e00
     void  Sample(float* camPos, float* entry);
     void  Update(int a, float b);
@@ -7190,7 +7188,7 @@ void Mgr::Sample(float* camPos, float* entry)
         endP[0] = p[0];
         endP[1] = p[1];
         endP[2] = p[2];
-        FUN_00b7a4a0(endP, camP, mAlphaObjectRadiusMultiplier * scale, &v, 0);
+        ((Ext*)this)->FUN_00b7a4a0(endP, camP, mAlphaObjectRadiusMultiplier * scale, &v, 0);
         {
             void* ctx = FUN_00b3d4d0();
             forced = 0;
@@ -7211,7 +7209,7 @@ void Mgr::Sample(float* camPos, float* entry)
                     value = 1.0f;
                     curValue = 0.0f;
                     adjust = 0;
-                    if (FUN_00b72b60(entry, startP, mAlphaObjectRadiusMultiplier * scale,
+                    if (((Ext*)this)->FUN_00b72b60(entry, startP, mAlphaObjectRadiusMultiplier * scale,
                                                    obj, flags, &curValue, &adjust) != 0) {
                         if (forced == 0) {
                             float a, b;
