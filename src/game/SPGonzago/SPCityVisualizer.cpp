@@ -1034,9 +1034,14 @@ static inline cCity_s00d5_d880* AsCity(IGameObject* pObject)
 {
     return (cCity_s00d5_d880*)pObject;
 }
+struct Vector3_s00d5_d880 {
+    float x;
+    float y;
+    float z;
+};
 class cPlanetModel_s00d5_d880 {
 public:
-    Vector3* DirectionToSurfacePosition(Vector3* pOut, const Vector3* pDir);  // 0x00b815a0 (cPlanetModel::DirectionToSurfacePosition)
+    Vector3_s00d5_d880* DirectionToSurfacePosition(Vector3_s00d5_d880* pOut, const Vector3_s00d5_d880* pDir);  // 0x00b815a0 (cPlanetModel::DirectionToSurfacePosition)
 };
 class cActionCircle_s00d5_d880 {
 public:
@@ -1066,7 +1071,7 @@ public:
             operator_delete(mpBegin);
     }
 
-    void push_back(const Vector3& rValue)
+    void push_back(const Vector3_s00d5_d880& rValue)
     {
         if (mpEnd < mpCapacity) {
             *mpEnd = rValue;
@@ -1074,10 +1079,10 @@ public:
         }
     }
 
-    Vector3* mpBegin;           // +0x000
-    Vector3* mpEnd;             // +0x004
-    Vector3* mpCapacity;        // +0x008
-    Vector3 mBuffer[100];       // +0x00c
+    Vector3_s00d5_d880* mpBegin;           // +0x000
+    Vector3_s00d5_d880* mpEnd;             // +0x004
+    Vector3_s00d5_d880* mpCapacity;        // +0x008
+    Vector3_s00d5_d880 mBuffer[100];       // +0x00c
 };
 class IntVector {
 public:
@@ -1090,7 +1095,7 @@ void* __cdecl operator_new(size_t nSize, const char* pName, int32_t nA,
                            int32_t nB, const char* pFile, int32_t nLine);   // 0x00f473a0
 IGameObject* __cdecl EffectsManager();              // 0x0067ddd0
 IGameObject* __cdecl NounManager_s00d5_d880();                 // 0x00b25f40 region
-IGameObject* __cdecl PlanetModel_s00d5_d880(Vector3* pOut, IGameObject* pTarget);       // 0x00b81630
+IGameObject* __cdecl PlanetModel_s00d5_d880(Vector3_s00d5_d880* pOut, IGameObject* pTarget);       // 0x00b81630
 bool __cdecl FUN_00cf74c0();                        // 0x00cf74c0
 bool __cdecl FUN_00cf7a90();                        // 0x00cf7a90
 void __cdecl FUN_00bdf750(IntVector* pIds);         // 0x00bdf750
@@ -1101,11 +1106,11 @@ IGameObject* __cdecl FUN_00bd7f50();                // 0x00bd7f50
 IGameObject* __cdecl FUN_00af9f60();                // 0x00af9f60
 int32_t __cdecl FUN_00afad30(IGameObject* pAgent);  // 0x00afad30
 void __cdecl FUN_00c70110(IGameObject* pObject);    // 0x00c70110
-void __cdecl FUN_00af9cf0(IGameObject* pOwner, const Vector3* pDir, int32_t nA,
+void __cdecl FUN_00af9cf0(IGameObject* pOwner, const Vector3_s00d5_d880* pDir, int32_t nA,
                           void* pOut);              // 0x00af9cf0
 void __cdecl FUN_00afd6d0(uint32_t nA, uint32_t nB, int32_t nC);            // 0x00afd6d0
 double __cdecl RandomDoubleUniform();                                       // 0x00b3d3a0
-extern Vector3 gEmptyPoint;                     // 0x0169ec28
+extern Vector3_s00d5_d880 gEmptyPoint;                     // 0x0169ec28
 class cCityVisualizer_s00d5_d880 {
 public:
     void AllegianceUpdate();            // 0x00d5d880
@@ -7834,7 +7839,7 @@ void cCityVisualizer_s00d5_d880::AllegianceUpdate()
             void* pNoun = (void*)((int32_t*)sirenIds.mpBegin)[i * 2];
             IGameObject* pObject = FUN_00b25f40(pNoun);
             if (pObject != nullptr) {
-                Vector3* pPoint = (Vector3*)FUN_00d5d430((uint8_t*)sirenIds.mpBegin + i * 8);
+                Vector3_s00d5_d880* pPoint = (Vector3_s00d5_d880*)FUN_00d5d430((uint8_t*)sirenIds.mpBegin + i * 8);
                 pPoint->x = *(float*)((uint8_t*)pObject + 0xc4);
                 pPoint->y = *(float*)((uint8_t*)pObject + 0xc8);
                 pPoint->z = *(float*)((uint8_t*)pObject + 0xcc);
@@ -7851,19 +7856,19 @@ void cCityVisualizer_s00d5_d880::AllegianceUpdate()
             int32_t nNoun = *pSiren;
             IGameObject* pObject = *(IGameObject**)(nNoun + 0xff0);
             if (pObject != pEmpire) {
-                Vector3 pos;
+                Vector3_s00d5_d880 pos;
                 pos.x = *(float*)((uint8_t*)pObject + 0xc4);
                 pos.y = *(float*)((uint8_t*)pObject + 0xc8);
                 pos.z = *(float*)((uint8_t*)pObject + 0xcc);
                 float fRadius = *(float*)((uint8_t*)pObject + 0xd0)
                               - *(float*)((uint8_t*)pObject + 0xd4) + 2.0f;
                 float fScale = 1.0f / (float)(sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z) + 1e-08);
-                Vector3 target;
+                Vector3_s00d5_d880 target;
                 target.x = fScale * pos.x * fRadius + pos.x;
                 target.y = fScale * pos.y * fRadius + pos.y;
                 target.z = fScale * pos.z * fRadius + pos.z;
                 positions.push_back(target);
-                targets2.push_back(*(const Vector3*)FUN_00d5d430(&pObject));
+                targets2.push_back(*(const Vector3_s00d5_d880*)FUN_00d5d430(&pObject));
                 nCount = nCount + 1;
             }
             ++pSiren;
@@ -7930,10 +7935,10 @@ void cCityVisualizer_s00d5_d880::UpdateArtifacts()
             if (bHasSlot) {
                 if (mPacking == 0.0f && RandomDoubleUniform() < 0.1) {
                     FUN_00c70110((IGameObject*)pAgent);
-                    Vector3 dir;
+                    Vector3_s00d5_d880 dir;
                     IGameObject* pCircle = mpCity;
                     pCircle->Slot5c();
-                    Vector3 out;
+                    Vector3_s00d5_d880 out;
                     out.x = -dir.x;
                     out.y = -dir.y;
                     out.z = -dir.z;
@@ -7944,10 +7949,10 @@ void cCityVisualizer_s00d5_d880::UpdateArtifacts()
                 }
             } else {
                 IGameObject* pOwner = (IGameObject*)pAgentObject->Slot2c();
-                Vector3 out;
-                Vector3* pSurface = ((cPlanetModel_s00d5_d880*)PlanetModel_s00d5_d880(&out, pOwner))
-                                        ->DirectionToSurfacePosition(&out, (const Vector3*)pOwner->Slot2c());
-                const Vector3* pPos = (const Vector3*)pAgentObject->Slot2c();
+                Vector3_s00d5_d880 out;
+                Vector3_s00d5_d880* pSurface = ((cPlanetModel_s00d5_d880*)PlanetModel_s00d5_d880(&out, pOwner))
+                                        ->DirectionToSurfacePosition(&out, (const Vector3_s00d5_d880*)pOwner->Slot2c());
+                const Vector3_s00d5_d880* pPos = (const Vector3_s00d5_d880*)pAgentObject->Slot2c();
                 float dx = pPos->x - pSurface->x;
                 float dy = pPos->y - pSurface->y;
                 float dz = pPos->z - pSurface->z;
@@ -7973,7 +7978,7 @@ class cSPSimulatorSpaceGame {
 public:
     IGameObject* GetPlayerInventory();
 };
-Vector3* __cdecl FUN_00b81630(const Vector3* pDir, IGameObject* pPlanetModel);  // 0x00b81630
+Vector3_s00d5_d880* __cdecl FUN_00b81630(const Vector3_s00d5_d880* pDir, IGameObject* pPlanetModel);  // 0x00b81630
 void* __cdecl FUN_00ffbe50();                       // 0x00ffbe50
 void __cdecl FUN_00bef8e0();                        // 0x00bef8e0
 int32_t __cdecl FUN_00fc8380();                     // 0x00fc8380
@@ -8013,7 +8018,7 @@ int32_t cCityVisualizer_s00d5_d880::SpaceOnlyTick()
         if (pParent == nullptr)
             goto use_player_inventory;
         pParent = (IGameObject*)((IGameObject*)FUN_01015df0())->Slot00();
-        Vector3* pPos = (Vector3*)pParent->SlotC0();
+        Vector3_s00d5_d880* pPos = (Vector3_s00d5_d880*)pParent->SlotC0();
         mDestX = pPos->x;
         mDestY = pPos->y;
         mDestZ = pPos->z;
@@ -8022,16 +8027,16 @@ int32_t cCityVisualizer_s00d5_d880::SpaceOnlyTick()
         IGameObject* pGame = (IGameObject*)FUN_00ffbe50();
         IGameObject* pInventory = ((cSPSimulatorSpaceGame*)pGame)->GetPlayerInventory();
         IGameObject* pItem = (IGameObject*)pInventory->Slot34();
-        Vector3 pos;
+        Vector3_s00d5_d880 pos;
         IGameObject* pModel = PlanetModel_s00d5_d880(&pos, (IGameObject*)pItem->Slot2c());
-        Vector3* pPoint = (Vector3*)FUN_00b81630(&pos, pModel);
+        Vector3_s00d5_d880* pPoint = (Vector3_s00d5_d880*)FUN_00b81630(&pos, pModel);
         mDestX = pPoint->x;
         mDestY = pPoint->y;
         mDestZ = pPoint->z;
     }
 
     int32_t nPackingMode = -1;
-    Vector3* pCityPos = (Vector3*)mpCity->Slot120();
+    Vector3_s00d5_d880* pCityPos = (Vector3_s00d5_d880*)mpCity->Slot120();
     float dx = pCityPos->x - mDestX;
     float dy = pCityPos->y - mDestY;
     float dz = pCityPos->z - mDestZ;
@@ -8118,7 +8123,7 @@ worship_countdown:
         --mnWorshipCountdown;
     }
 
-    Vector3 outPos;
+    Vector3_s00d5_d880 outPos;
     int32_t nType = 0;
     AsCity(mpCity)->GetCivilization();
     FUN_00bef8e0();
