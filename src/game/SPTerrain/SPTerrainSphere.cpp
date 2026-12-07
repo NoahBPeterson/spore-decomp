@@ -42,10 +42,6 @@ extern "C" char g_16ca404[];
 using SP::cViewer;
 using SP::cDirectPropertyList;
 #include "EA/Audio/Allocator.h"
-#include "rw/math/fpu/VectorTemplates.h"
-typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
-typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
-typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::Audio::Allocator;
 using EA::Variant;
 using rw::graphics::CompiledState;
@@ -544,6 +540,8 @@ extern int g_16f9480;                             // 0x16f9480
 extern int g_15b1200;                             // 0x15b1200
 extern int g_15b1208;                             // 0x15b1208
 extern int g_15b1210;                             // 0x15b1210
+struct Vector3 { float x, y, z; };
+struct Vector2 { float x, y; };
 struct ResKey { uint32_t instance, type, group; };
 struct Transform {
     int16_t mnFlags;
@@ -2319,6 +2317,7 @@ struct CGmeRefCount2 {
     IRefCounted2* mp1c;         // +0x1c
     void Construct(float a, float b, float c, IRefCounted2* p5, IRefCounted2* p6);
 };
+struct Matrix33 { uint8_t pad[0x30]; };
 struct cSPTransform2 {
     uint16_t mFlags;            // +0x00
     uint16_t mModCount;         // +0x02
