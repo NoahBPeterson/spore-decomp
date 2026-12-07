@@ -1730,6 +1730,41 @@ struct tEmbedUI {
     void* mpVtable;                    // +0x00 (view +0x0c)
     uint32_t mn04, mn08, mn0c, mn10, mn14;   // view +0x10..+0x20
 };
+struct IOwned {
+    virtual void v00();
+    virtual void Release();                           // +0x04
+    virtual void Delete();                            // +0x08
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void ShowAll(int a, int b);               // +0x7c
+};
+struct IOwnedAt10 { uint32_t mHeader[4]; IOwned mSub; };   // IOwned sub-object at +0x10
 class cLargeAssetView {
 public:
     void* mpVtbl00;                    // +0x00
@@ -1739,14 +1774,14 @@ public:
     void* mp24;                        // +0x24  (cAssetView base vptr)
     void* mp28;                        // +0x28
     int32_t mn2c;                      // +0x2c
-    void* mp30;                        // +0x30  (cSPUILayout*)
-    void* mp34;                        // +0x34  (parent IWindow*)
-    void* mp38; void* mp3c; void* mp40; void* mp44; void* mp48;
-    void* mp4c; void* mp50; void* mp54; void* mp58;
-    void* map5c[4];                    // +0x5c..+0x68
-    void* map6c[4];                    // +0x6c..+0x78
-    void* mp7c; void* mp80; void* mp84; void* mp88; void* mp8c; void* mp90; void* mp94;
-    void* mp98; void* mp9c; void* mpA0; void* mpA4; void* mpA8; void* mpAC; void* mpB0;
+    IOwned* mp30;                      // +0x30  (cSPUILayout*)
+    IOwned* mp34;                        // +0x34  (parent IWindow*)
+    IOwned* mp38; IOwned* mp3c; IOwned* mp40; IOwned* mp44; IOwned* mp48;
+    IOwned* mp4c; IOwned* mp50; IOwned* mp54; IOwned* mp58;
+    IOwned* map5c[4];                    // +0x5c..+0x68
+    IOwned* map6c[4];                    // +0x6c..+0x78
+    IOwned* mp7c; IOwned* mp80; IOwned* mp84; IOwned* mp88; IOwned* mp8c; IOwned* mp90; IOwned* mp94;
+    IOwned* mp98; IOwnedAt10* mp9c; IOwned* mpA0; IOwned* mpA4; IOwned* mpA8; IOwned* mpAC; IOwned* mpB0;
     int32_t mnB4;                      // +0xb4
     int32_t mnB8;                      // +0xb8
     int32_t mnBC;                      // +0xbc
@@ -3121,7 +3156,8 @@ extern float g_148b6e8, g_15ad2ac, g_13ec4b4, g_1471064, g_1488874;
 extern void* g_15ad348;
 extern char  g_15ad2b0;
 extern char  g_16c7c28[];
-extern int*  g_016c7b88_s00ef_dee0;               // 0x016c7b88 (checklist singleton)
+struct SceneState;
+extern SceneState* g_016c7b88_s00ef_dee0;               // 0x016c7b88 (checklist singleton)
 extern void* gSimulator_s00ef_dee0;               // 0x016c7aa4
 extern void* g_15fd918_s00ef_dee0;                // 0x015fd918
 extern int*  g_15ad298_s00ef_dee0;                // 0x015ad298
@@ -3159,6 +3195,38 @@ struct PluginObj {
     int   FUN_006ffbd0(void*, float);                   // 0x006ffbd0
     void* FUN_0041e920();                               // 0x0041e920
     int   FUN_00efc570(void*, float);                   // 0x00efc570 (sub-object in EAX)
+};
+struct ObjRef : PluginObj { void* mpObj; };                 // handle: pointer in the first word
+struct ObjRef2 : PluginObj { int mLo; int mHi; };           // 8-byte handle
+struct ListItem32 { int mId; int mRest[7]; };
+struct SceneState {                                         // the checklist singleton at 0x016c7b88
+    uint32_t mField00;                                      // +0x00
+    ObjRef mTarget;                                         // +0x04
+    void* mpField08;                                        // +0x08
+    void* mpHover;                                          // +0x0c
+    ObjRef mFocus;                                          // +0x10
+    void* mpField14;                                        // +0x14
+    uint8_t mPad18[8];                                      // +0x18
+    void* mpField20;                                        // +0x20
+    uint8_t mPad24[4];                                      // +0x24
+    void* mpField28;                                        // +0x28
+    void* mpField2c;                                        // +0x2c
+    PluginObj mField30;                                     // +0x30
+    uint8_t mPad31[0x23];                                   // +0x31
+    void* mpField54;                                        // +0x54
+    uint8_t mPad58[0xc];                                    // +0x58
+    char mField64;                                          // +0x64
+    uint8_t mPad65[3];                                      // +0x65
+    int mField68;                                           // +0x68
+    uint8_t mPad6c[0x20];                                   // +0x6c
+    ListItem32* mpItems;                                    // +0x8c
+    ListItem32* mpItemsEnd;                                 // +0x90
+    uint8_t mPad94[0x11];                                   // +0x94
+    char mField_a5;                                         // +0xa5
+    uint8_t mPadA6[2];                                      // +0xa6
+    int mFieldA8;                                           // +0xa8
+    int mFieldAc;                                           // +0xac
+    ObjRef2 mField_b0;                                      // +0xb0
 };
 struct Scene {
     void FUN_00efe8d0(int, int);
@@ -5558,19 +5626,19 @@ void cLargeAssetView::ClearSelection()
 {
     {
         void* mem = AllocGame(0x18, &g_allocTag13f6b3c, 0, 0, 0, 0);
-        void* pNew;
+        IOwned* pNew;
         if (mem)
-            pNew = DialogCtor(mem);
+            pNew = (IOwned*)DialogCtor(mem);
         else
             pNew = 0;
 
-        void* pOld = mp30;
+        IOwned* pOld = mp30;
         if (pNew != pOld) {
             if (pNew)
-                (*(void (__thiscall**)(void*))((char*)*(void**)pNew + 4))(pNew);
+                pNew->Release();
             mp30 = pNew;
             if (pOld)
-                (*(void (__thiscall**)(void*))((char*)*(void**)pOld + 8))(pOld);
+                pOld->Delete();
         }
 
         EA::ResourceMan::Key k;
@@ -5733,77 +5801,76 @@ void cLargeAssetView::Destroy()
         operator_delete__(mpC4);
 
     if (mpB0)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mpB0 + 8))(mpB0);
+        mpB0->Delete();
     if (mpAC)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mpAC + 8))(mpAC);
+        mpAC->Delete();
     if (mpA8)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mpA8 + 4))(mpA8);
+        mpA8->Release();
     if (mpA4)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mpA4 + 4))(mpA4);
+        mpA4->Release();
     if (mpA0)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mpA0 + 4))(mpA0);
+        mpA0->Release();
     if (mp9c) {
-        void* p = (char*)mp9c + 0x10;
-        (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p);
+        mp9c->mSub.Release();
     }
     if (mp98)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp98 + 4))(mp98);
+        mp98->Release();
     if (mp94)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp94 + 4))(mp94);
+        mp94->Release();
     if (mp90)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp90 + 4))(mp90);
+        mp90->Release();
     if (mp8c)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp8c + 4))(mp8c);
+        mp8c->Release();
     if (mp88)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp88 + 4))(mp88);
+        mp88->Release();
     if (mp84)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp84 + 4))(mp84);
+        mp84->Release();
     if (mp80)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp80 + 4))(mp80);
+        mp80->Release();
     if (mp7c)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp7c + 4))(mp7c);
+        mp7c->Release();
 
     {
-        void** pp = &map6c[4];
+        IOwned** pp = &map6c[4];
         int i = 3;
         do {
-            void* q = *--pp;
+            IOwned* q = *--pp;
             if (q)
-                (*(void (__thiscall**)(void*))((char*)*(void**)q + 4))(q);
+                q->Release();
         } while (--i >= 0);
     }
     {
-        void** pp = &map5c[4];
+        IOwned** pp = &map5c[4];
         int i = 3;
         do {
-            void* q = *--pp;
+            IOwned* q = *--pp;
             if (q)
-                (*(void (__thiscall**)(void*))((char*)*(void**)q + 4))(q);
+                q->Release();
         } while (--i >= 0);
     }
 
     if (mp58)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp58 + 4))(mp58);
+        mp58->Release();
     if (mp54)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp54 + 4))(mp54);
+        mp54->Release();
     if (mp50)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp50 + 4))(mp50);
+        mp50->Release();
     if (mp4c)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp4c + 4))(mp4c);
+        mp4c->Release();
     if (mp48)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp48 + 4))(mp48);
+        mp48->Release();
     if (mp44)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp44 + 4))(mp44);
+        mp44->Release();
     if (mp40)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp40 + 4))(mp40);
+        mp40->Release();
     if (mp3c)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp3c + 4))(mp3c);
+        mp3c->Release();
     if (mp38)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp38 + 4))(mp38);
+        mp38->Release();
     if (mp34)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp34 + 4))(mp34);
+        mp34->Release();
     if (mp30)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp30 + 8))(mp30);
+        mp30->Delete();
 
     mp28 = (void*)&VTABLE_013ec458;
     mpVtbl04 = (void*)g_13eb394;
@@ -5897,14 +5964,12 @@ void cLargeAssetView::OnMessage(void* sender, uint32_t msgId)
     if (msgId == 0x5107b1a) {
         cPollinator_s00ef_5dd0* poll = Pollinator_Get();
         if (poll) {
-            void* p48 = mp48;
+            IOwned* p48 = mp48;
             if (p48)
-                (*(void (__thiscall**)(void*, int, int))
-                 ((char*)*(void**)p48 + 0x7c))(p48, 1, 1);
-            void* p44 = mp44;
+                p48->ShowAll(1, 1);
+            IOwned* p44 = mp44;
             if (p44)
-                (*(void (__thiscall**)(void*, int, int))
-                 ((char*)*(void**)p44 + 0x7c))(p44, 1, 0);
+                p44->ShowAll(1, 0);
 
             if (mp98) {
                 ((uint8_t*)&msgId)[0] = 0;      // message id with the low byte cleared
@@ -8596,13 +8661,13 @@ void __cdecl FUN_00efdee0()
 // @ 0x00efe110
 void __cdecl FUN_00efe110()
 {
-    char* g = (char*)g_016c7b88_s00ef_dee0;
-    if (*(char*)(g + 0xa5) == 0) {
+    SceneState* g = g_016c7b88_s00ef_dee0;
+    if (g->mField_a5 == 0) {
         void* m = FUN_0067dd50();
         void* v = (void*)((FN0_i)((*(void***)m)[7]))(m);
-        int dx = *(int*)(g + 0xa8) - *(int*)((char*)v + 8);
-        int dy = *(int*)(g + 0xac) - *(int*)((char*)v + 0xc);
-        *(char*)(g + 0xa5) = (char)(((dx < 0 ? -dx : dx) > 2 || (dy < 0 ? -dy : dy) > 2) ? 1 : 0);
+        int dx = g->mFieldA8 - *(int*)((char*)v + 8);
+        int dy = g->mFieldAc - *(int*)((char*)v + 0xc);
+        g->mField_a5 = (char)(((dx < 0 ? -dx : dx) > 2 || (dy < 0 ? -dy : dy) > 2) ? 1 : 0);
     }
     void* app = FUN_0067dd10();
     void* viewer = (void*)((FN0_i)((*(void***)app)[22]))(app);
@@ -8643,10 +8708,10 @@ void __cdecl FUN_00efe260()
 {
     int* p = g_15ad298_s00ef_dee0;
     ((FN0_i)((*(void***)p)[8]))(p);
-    char* g = (char*)g_016c7b88_s00ef_dee0;
-    void* q = *(void**)(g + 0x10);
+    SceneState* g = g_016c7b88_s00ef_dee0;
+    void* q = g->mFocus.mpObj;
     if (q != 0) {
-        *(void**)(g + 0x10) = 0;
+        g->mFocus.mpObj = 0;
         ((FN0_i)((*(void***)q)[1]))(q);
     }
     void* r = FUN_00eebf80((void*)0);
@@ -8674,23 +8739,23 @@ void __cdecl FUN_00efe310(int flag)
     ((FN0_i)((*(void***)l)[14]))(l);
     void* m = FUN_0067dd50();
     void* vp = (void*)((FN0_i)((*(void***)m)[7]))(m);
-    char* g = (char*)g_016c7b88_s00ef_dee0;
+    SceneState* g = g_016c7b88_s00ef_dee0;
 
     if ((char)flag != 0) {
-        ((PluginObj*)(g + 0xb0))->FUN_0093a480(200, 1);
-        g = (char*)g_016c7b88_s00ef_dee0;
-        *(char*)(g + 0xa5) = 0;
-        *(int*)(g + 0xa8) = *(int*)((char*)vp + 8);
-        *(int*)(g + 0xac) = *(int*)((char*)vp + 0xc);
+        g->mField_b0.FUN_0093a480(200, 1);
+        g = g_016c7b88_s00ef_dee0;
+        g->mField_a5 = 0;
+        g->mFieldA8 = *(int*)((char*)vp + 8);
+        g->mFieldAc = *(int*)((char*)vp + 0xc);
         return;
     }
 
-    int dx = *(int*)(g + 0xa8) - *(int*)((char*)vp + 8);
-    int dy = *(int*)(g + 0xac) - *(int*)((char*)vp + 0xc);
-    if (*(char*)(g + 0xa5) != 0 || (dx < 0 ? -dx : dx) > 2 || (dy < 0 ? -dy : dy) > 2) {
-        if ((*(int*)(g + 0xb0) | *(int*)(g + 0xb4)) == 0)
+    int dx = g->mFieldA8 - *(int*)((char*)vp + 8);
+    int dy = g->mFieldAc - *(int*)((char*)vp + 0xc);
+    if (g->mField_a5 != 0 || (dx < 0 ? -dx : dx) > 2 || (dy < 0 ? -dy : dy) > 2) {
+        if ((g->mField_b0.mLo | g->mField_b0.mHi) == 0)
             return;
-        if (((PluginObj*)(g + 0xb0))->FUN_005ff1c0() != 0)
+        if (g->mField_b0.FUN_005ff1c0() != 0)
             return;
     }
 
@@ -8698,11 +8763,11 @@ void __cdecl FUN_00efe310(int flag)
         ((PluginObj*)o)->FUN_00b148c0(0.0f, 0.0f, 0.0f, 0.0f);
         FUN_00efcbe0(0);
     }
-    g = (char*)g_016c7b88_s00ef_dee0;
-    *(char*)(g + 0xa5) = 1;
-    *(int*)(g + 0xac) = 0;
-    *(int*)(g + 0xa8) = 0;
-    ((PluginObj*)(g + 0xb0))->FUN_0093a2e0();
+    g = g_016c7b88_s00ef_dee0;
+    g->mField_a5 = 1;
+    g->mFieldAc = 0;
+    g->mFieldA8 = 0;
+    g->mField_b0.FUN_0093a2e0();
 }
 
 struct EfeLayout { virtual void f0(); virtual void f1(); virtual void f2(); virtual void* FindWindow(uint32_t id); };
@@ -8758,11 +8823,11 @@ void __cdecl FUN_00efe510(float f)
 // @ 0x00efe5d0
 __declspec(noinline) bool __cdecl FUN_00efe5d0(int v)
 {
-    char* g = (char*)g_016c7b88_s00ef_dee0;
-    int n = (*(int*)(g + 0x90) - *(int*)(g + 0x8c)) >> 5;
-    int** pp = (int**)(g + 0x8c);
+    SceneState* g = g_016c7b88_s00ef_dee0;
+    int n = ((int)g->mpItemsEnd - (int)g->mpItems) >> 5;
+    ListItem32** pp = &g->mpItems;
     for (int i = 0; i < n; i++) {
-        if ((*pp)[i * 8] == v)
+        if ((*pp)[i].mId == v)
             return true;
     }
     return false;
@@ -8882,7 +8947,7 @@ void Scene::FUN_00efe8d0(int a, int b)
     if (b != 2)
         ((FN1_i)((*(void***)this)[8]))(this, b ? a : 0);
     if (first) {
-        void* p = *(void**)((char*)g_016c7b88_s00ef_dee0 + 4);
+        void* p = g_016c7b88_s00ef_dee0->mTarget.mpObj;
         if (p != 0)
             FUN_00efd970(p);
     }
@@ -8891,27 +8956,27 @@ void Scene::FUN_00efe8d0(int a, int b)
 // @ 0x00efe930
 void Scene::FUN_00efe930(void* obj)
 {
-    char* g = (char*)g_016c7b88_s00ef_dee0;
-    if (g == 0 || *(int*)(g + 0x20) == 0)
+    SceneState* g = g_016c7b88_s00ef_dee0;
+    if (g == 0 || (int)g->mpField20 == 0)
         return;
 
     if (obj == 0) {
-        void* p = *(void**)(g + 0x10);
+        void* p = g->mFocus.mpObj;
         if (p != 0) {
-            *(void**)(g + 0x10) = 0;
+            g->mFocus.mpObj = 0;
             ((FN0_i)((*(void***)p)[1]))(p);
         }
         ((FN1_i)((*(void***)this)[6]))(this, 0);
     }
 
     if (FUN_00efc530(obj)) {
-        g = (char*)g_016c7b88_s00ef_dee0;
-        ((PluginObj*)(g + 0x10))->FUN_00b5f950(obj);
+        g = g_016c7b88_s00ef_dee0;
+        g->mFocus.FUN_00b5f950(obj);
         return;
     }
 
-    g = (char*)g_016c7b88_s00ef_dee0;
-    void* old = *(void**)(g + 4);
+    g = g_016c7b88_s00ef_dee0;
+    void* old = g->mTarget.mpObj;
     bool changed = (old != obj);
     if (changed && old != 0) {
         void* o2 = FUN_00b18e00_s00ef_dee0(old);
@@ -8919,45 +8984,47 @@ void Scene::FUN_00efe930(void* obj)
             ((PluginObj*)o2)->FUN_00c8ad30(0x65640a90, 1);
     }
 
+    bool linked = false;
     if (obj != 0) {
         void* r = (void*)((FN1_ir)((*(void***)obj)[3]))(obj, 0x175cdc9);
         if (r != 0) {
             void* v = *(void**)((char*)r + 0x50);
             if (v != 0) {
-                g = (char*)g_016c7b88_s00ef_dee0;
-                ((PluginObj*)(g + 4))->FUN_00b5f950(v);
-                g = (char*)g_016c7b88_s00ef_dee0;
-                ((PluginObj*)(g + 0x10))->FUN_00b5f950(*(void**)(g + 0x28));
-                goto after;
+                g = g_016c7b88_s00ef_dee0;
+                g->mTarget.FUN_00b5f950(v);
+                g = g_016c7b88_s00ef_dee0;
+                g->mFocus.FUN_00b5f950(g->mpField28);
+                linked = true;
             }
         }
     }
 
-    g = (char*)g_016c7b88_s00ef_dee0;
-    ((PluginObj*)(g + 4))->FUN_00b5f950(obj);
-    g = (char*)g_016c7b88_s00ef_dee0;
-    if (*(void**)(g + 0x10) != 0) {
-        void* p = *(void**)(g + 0x10);
-        *(void**)(g + 0x10) = 0;
-        ((FN0_i)((*(void***)p)[1]))(p);
+    if (!linked) {
+        g = g_016c7b88_s00ef_dee0;
+        g->mTarget.FUN_00b5f950(obj);
+        g = g_016c7b88_s00ef_dee0;
+        if (g->mFocus.mpObj != 0) {
+            void* p = g->mFocus.mpObj;
+            g->mFocus.mpObj = 0;
+            ((FN0_i)((*(void***)p)[1]))(p);
+        }
     }
 
-after:
-    g = (char*)g_016c7b88_s00ef_dee0;
+    g = g_016c7b88_s00ef_dee0;
     if (obj == 0) {
-        void* p8 = *(void**)(g + 8);
+        void* p8 = g->mpField08;
         if (p8 != 0) {
-            *(void**)(g + 8) = 0;
+            g->mpField08 = 0;
             ((FN0_i)((*(void***)p8)[1]))(p8);
         }
     }
 
-    g = (char*)g_016c7b88_s00ef_dee0;
-    void* p4 = *(void**)(g + 4);
+    g = g_016c7b88_s00ef_dee0;
+    void* p4 = g->mTarget.mpObj;
     if (p4 != 0)
-        FUN_00eef570(p4, g + 0x8c);
+        FUN_00eef570(p4, &g->mpItems);
     else
-        FUN_00eef4b0(g + 0x8c);
+        FUN_00eef4b0(&g->mpItems);
 
     ((PluginObj*)this)->FUN_00efd020();
 
@@ -8971,7 +9038,7 @@ after:
 // @ 0x00efeaa0
 int __fastcall FUN_00efeaa0(char* p)
 {
-    if (*(int*)((char*)g_016c7b88_s00ef_dee0 + 0xc) == 0 && *(char*)(p + 5) == 0)
+    if (g_016c7b88_s00ef_dee0->mpHover == 0 && *(char*)(p + 5) == 0)
         return 0;
     return 1;
 }
@@ -8980,7 +9047,7 @@ int __fastcall FUN_00efeaa0(char* p)
 bool __stdcall FUN_00efeac0(int unused)
 {
     (void)unused;
-    return *(int*)((char*)g_016c7b88_s00ef_dee0 + 4) != 0;
+    return g_016c7b88_s00ef_dee0->mTarget.mpObj != 0;
 }
 
 // @ 0x00efeae0
@@ -8989,19 +9056,19 @@ bool Scene::FUN_00efeae0(int arg)
     bool bl = false;
     void* o = FUN_00eebf80((void*)arg);
     if (o != 0) {
-        bool flag = (g_15acb40 != 0 && arg != 0 && arg == *(int*)((char*)g_016c7b88_s00ef_dee0 + 0xc));
+        bool flag = (g_15acb40 != 0 && arg != 0 && (void*)arg == g_016c7b88_s00ef_dee0->mpHover);
         bl = ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f41420(o, o, flag, 0);
 
-        char* g = (char*)g_016c7b88_s00ef_dee0;
-        if (g_15acb40 != 0 && arg != 0 && arg == *(int*)(g + 4)) {
-            int* p = *(int**)(g + 0x8c);
-            int* end = *(int**)(g + 0x90);
+        SceneState* g = g_016c7b88_s00ef_dee0;
+        if (g_15acb40 != 0 && arg != 0 && (void*)arg == g->mTarget.mpObj) {
+            ListItem32* p = g->mpItems;
+            ListItem32* end = g->mpItemsEnd;
             while (p != end) {
-                int elem = *p;
+                int elem = p->mId;
                 bl &= ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f41420((void*)elem, o, 0, 1);
                 bl &= ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f3b9e0((void*)elem,
                          FUN_00b18e00_s00ef_dee0(FUN_00f3d780((void*)elem)), 1);
-                p += 8;
+                ++p;
             }
         }
     }
@@ -9043,69 +9110,69 @@ void Scene::FUN_00efebb0(void* arg)
 void Scene::FUN_00efec90(void* arg)
 {
     char flag = 0;
-    char* g = (char*)g_016c7b88_s00ef_dee0;
+    SceneState* g = g_016c7b88_s00ef_dee0;
 
     if (arg != 0) {
         void* r = (void*)((FN1_ir)((*(void***)arg)[3]))(arg, 0x137e8e0);
         if (r != 0) {
-            g = (char*)g_016c7b88_s00ef_dee0;
-            if (*(void**)(g + 0x10) == *(void**)(g + 0x20))
+            g = g_016c7b88_s00ef_dee0;
+            if (g->mFocus.mpObj == g->mpField20)
                 flag = 1;
         }
     }
 
-    g = (char*)g_016c7b88_s00ef_dee0;
-    if (*(void**)(g + 0x10) != *(void**)(g + 0x14)
-        && *(void**)(g + 0x10) != *(void**)(g + 0x28)) {
-        void* p = *(void**)(g + 0x10);
+    g = g_016c7b88_s00ef_dee0;
+    if (g->mFocus.mpObj != g->mpField14
+        && g->mFocus.mpObj != g->mpField28) {
+        void* p = g->mFocus.mpObj;
         void* q = p ? (void*)((FN1_ir)((*(void***)p)[3]))(p, 0x76c67df) : 0;
-        if (!((PluginObj*)(g + 0x30))->FUN_00c64a70(q)
-            && *(void**)(g + 0x10) != *(void**)(g + 0x2c)
+        if (!g->mField30.FUN_00c64a70(q)
+            && g->mFocus.mpObj != g->mpField2c
             && flag == 0
             && g_15acb40 != 0
-            && *(void**)(g + 0x8c) != *(void**)(g + 0x90)) {
-            ((PluginObj*)*(void**)((char*)gSimulator_s00ef_dee0 + 0x74))->FUN_00f3bbd0(*(void**)(g + 4), 0);
+            && g->mpItems != g->mpItemsEnd) {
+            ((PluginObj*)*(void**)((char*)gSimulator_s00ef_dee0 + 0x74))->FUN_00f3bbd0(g->mTarget.mpObj, 0);
             return;
         }
     }
 
-    g = (char*)g_016c7b88_s00ef_dee0;
-    void* old = *(void**)(g + 0xc);
+    g = g_016c7b88_s00ef_dee0;
+    void* old = g->mpHover;
     if (arg != old) {
         if (arg != 0)
             ((FN0_i)((*(void***)arg)[0]))(arg);
-        *(void**)(g + 0xc) = arg;
+        g->mpHover = arg;
         if (old != 0)
             ((FN0_i)((*(void***)old)[1]))(old);
     }
 
-    g = (char*)g_016c7b88_s00ef_dee0;
-    void* p = *(void**)(g + 0x10);
+    g = g_016c7b88_s00ef_dee0;
+    void* p = g->mFocus.mpObj;
     void* q = p ? (void*)((FN1_ir)((*(void***)p)[3]))(p, 0x7a309fb) : 0;
     q = (void*)((FN0_i)((*(void***)q)[22]))(q);
 
     ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f45970();
 
-    g = (char*)g_016c7b88_s00ef_dee0;
-    void* obj = FUN_00eebf80(*(void**)(g + 4));
+    g = g_016c7b88_s00ef_dee0;
+    void* obj = FUN_00eebf80(g->mTarget.mpObj);
     if (obj != 0) {
         char local[12];
         FUN_00eec3d0(local, obj);
         int id = (int)FUN_00eece20(local);
         if (id == 0xe137ff08) {
-            g = (char*)g_016c7b88_s00ef_dee0;
-            if (*(void**)(g + 0x10) == *(void**)(g + 0x20))
+            g = g_016c7b88_s00ef_dee0;
+            if (g->mFocus.mpObj == g->mpField20)
                 ((PluginObj*)*(void**)((char*)gSimulator_s00ef_dee0 + 0xd4))->FUN_00efbbe0(0x3b, 0x3c);
-            else if (*(void**)(g + 0x10) == *(void**)(g + 0x54))
+            else if (g->mFocus.mpObj == g->mpField54)
                 ((PluginObj*)*(void**)((char*)gSimulator_s00ef_dee0 + 0xd4))->FUN_00efbbe0(0x39, 0x3a);
         }
     }
 
-    g = (char*)g_016c7b88_s00ef_dee0;
+    g = g_016c7b88_s00ef_dee0;
     if (flag != 0)
-        FUN_00eef570(*(void**)(g + 4), g + 0x8c);
+        FUN_00eef570(g->mTarget.mpObj, &g->mpItems);
     else
-        FUN_00eef4b0(g + 0x8c);
+        FUN_00eef4b0(&g->mpItems);
 }
 
 // @ 0x00efee60
