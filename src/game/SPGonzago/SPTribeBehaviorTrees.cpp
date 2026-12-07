@@ -1165,6 +1165,7 @@ struct Vec3_s00da_bdf0
 struct Citizen_s00da_bdf0;
 struct CTribe;
 struct CTool;
+typedef CTool* (__thiscall *Fn_acTool)(void*);
 struct CBehaviour;
 struct LayoutMgr_s00da_bdf0;
 struct CTool34                    // secondary object carried at +0x34
@@ -1280,7 +1281,7 @@ struct CTribe
     CTool*    mp260;             // +0x260
     char      pad264[0x100];
 
-    CTool* V_Ac() { return (CTool*)((Fn_p)VT(this, 0xac))(this); }
+    CTool* V_Ac() { return ((Fn_acTool)VT(this, 0xac))(this); }
 
     int   FUN_00c97ca0(int id, Citizen_s00da_bdf0* c);
     int   FUN_00c97c40(int id, Citizen_s00da_bdf0* c);
