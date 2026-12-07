@@ -4995,78 +4995,8 @@ struct XformMsg_s0107_4bb0 {                        // 0x38 bytes; ctor 0x004340
     XformMsg_s0107_4bb0();
     void SetPosition(const float* v);    // 0x00571d40 (ret 4)
 };
-struct Matrix3_s0107_4bb0 { float m[9]; };
-struct IWindow_s0107_4bb0 {
-virtual void s00();
-virtual void s04();
-virtual void s08();
-virtual void s0c();
-    virtual IWindow_s0107_4bb0* Get10();                                        // 0x10
-virtual void s14();
-virtual void s18();
-virtual void s1c();
-virtual void s20();
-virtual void s24();
-virtual void s28();
-virtual void s2c();
-virtual void s30();
-virtual void s34();
-virtual void s38();
-virtual void s3c();
-virtual void s40();
-virtual void s44();
-virtual void s48();
-virtual void s4c();
-virtual void s50();
-virtual void s54();
-virtual void s58();
-virtual void s5c();
-virtual void s60();
-virtual void s64();
-virtual void s68();
-virtual void s6c();
-virtual void s70();
-virtual void s74();
-virtual void s78();
-    virtual void SetVisible(int a, int b);                           // 0x7c
-virtual void s80();
-virtual void s84();
-virtual void s88();
-virtual void s8c();
-virtual void s90();
-virtual void s94();
-virtual void s98();
-virtual void s9c();
-virtual void sA0();
-virtual void sA4();
-virtual void sA8();
-virtual void sAC();
-virtual void sB0();
-virtual void sB4();
-virtual void sB8();
-virtual void sBC();
-virtual void sC0();
-virtual void sC4();
-virtual void sC8();
-virtual void sCC();
-virtual void sD0();
-virtual void sD4();
-virtual void sD8();
-    virtual void FDC(void* p);                                       // 0xdc
-virtual void sE0();
-virtual void sE4();
-virtual void sE8();
-virtual void sEC();
-    virtual IWindow_s0107_4bb0* F0(uint id, int flag);                          // 0xf0
-virtual void sF4();
-virtual void sF8();
-virtual void sFC();
-virtual void s100();
-virtual void s104();
-    virtual void F108(void* p);                                      // 0x108
-};
 struct GlobalUI_s0107_4bb0 {
-    IWindow_s0107_4bb0* FindWindowByID(uint id);    // 0x00e012b0 (ret 4)
+    EA::UTFWin::IWindow* FindWindowByID(uint id);    // 0x00e012b0 (ret 4)
 };
 struct cString_s0107_4bb0 {
     char d[0x14]; const wchar_t* GetText(int flags);    // 0x006b55c0 (ret 4)
@@ -5131,13 +5061,13 @@ virtual void v20();
 virtual void v24();
 virtual void v28();
     virtual float* GetPosition();                                    // 0x2c
-    virtual Matrix3_s0107_4bb0* GetOrientationQ(); };                           // 0x30 (quaternion ptr)
+    virtual Matrix3* GetOrientationQ(); };                           // 0x30 (quaternion ptr)
 struct PlayerInv { char pad[0x34]; Inv34 sub; };
 struct UFOSim {
     PlayerInv* GetPlayerInventory();    // 0x00a1ad60
 };
 UFOSim* __cdecl GetUFOSimulator_s0107_4bb0();                                   // 0x00ffbe50
-Matrix3_s0107_4bb0* __cdecl Matrix3FromQuaternion(void* out, void* q);          // 0x0059c190
+Matrix3* __cdecl Matrix3FromQuaternion(void* out, void* q);          // 0x0059c190
 struct Empire {
     Key3* GetUFOKey();    // 0x00c326b0
 };
@@ -5209,14 +5139,14 @@ struct Layout_s0107_4bb0 {
     virtual void v00();
     virtual void v04();
     virtual void Release();                        // +0x08
-    IWindow_s0107_4bb0* FindWindowByID(uint id, int flag);    // 0x008105b0 (ret 8)
+    EA::UTFWin::IWindow* FindWindowByID(uint id, int flag);    // 0x008105b0 (ret 8)
 };
 struct LayoutHolder {
     Layout_s0107_4bb0* GetBuffer();    // 0x0093b6c0
 };
 struct SpaceGameData { char pad[0x14]; struct UIRoot* ui; };
 struct UIRoot { char pad[0x224]; LayoutHolder* holder; };
-void __cdecl SetWindowImage(IWindow_s0107_4bb0* w, const Key3* key, int idx);   // 0x00807bb0
+void __cdecl SetWindowImage(EA::UTFWin::IWindow* w, const Key3* key, int idx);   // 0x00807bb0
 __declspec(noinline) static void SetUFOImage(const Key3* key)
 {
     Key3 k;
@@ -5226,7 +5156,7 @@ __declspec(noinline) static void SetUFOImage(const Key3* key)
     SpaceGameData* sg = (SpaceGameData*)SpaceGameGet_s0107_4bb0();
     if (sg && sg->ui)
         l = sg->ui->holder->GetBuffer();
-    IWindow_s0107_4bb0* w = l->FindWindowByID(0xb0b00000, 1);
+    EA::UTFWin::IWindow* w = l->FindWindowByID(0xb0b00000, 1);
     SetWindowImage(w, &k, -1);
 }
 struct UIHandler {
@@ -11746,8 +11676,8 @@ bool UIHandler::HandleMessage(uint msgID, void* msg)
     case 0x3ac86ad:
         Outer()->F1067f60(1);
         if (world(2)) {
-            IWindow_s0107_4bb0* w = mGlobalUI->FindWindowByID(0x7ce6631);
-            if (w) w->SetVisible(1, 0);
+            EA::UTFWin::IWindow* w = mGlobalUI->FindWindowByID(0x7ce6631);
+            if (w) w->SetFlag(1, false);
         }
         return false;
     case 0x44f1189: {
@@ -11761,8 +11691,8 @@ bool UIHandler::HandleMessage(uint msgID, void* msg)
     case 0x3ac86b5:
         Outer()->F1067f60(0);
         if (world(2)) {
-            IWindow_s0107_4bb0* w = mGlobalUI->FindWindowByID(0x7ce6631);
-            if (w) w->SetVisible(1, 1);
+            EA::UTFWin::IWindow* w = mGlobalUI->FindWindowByID(0x7ce6631);
+            if (w) w->SetFlag(1, true);
         }
         return false;
     case 0x490d429:
@@ -11866,9 +11796,9 @@ bool UIHandler::HandleMessage(uint msgID, void* msg)
             PlayerInv* inv = GetUFOSimulator_s0107_4bb0()->GetPlayerInventory();
             XformMsg_s0107_4bb0 xf;
             xf.SetPosition(inv->sub.GetPosition());
-            Matrix3_s0107_4bb0 tmp;
-            Matrix3_s0107_4bb0* mat = Matrix3FromQuaternion(&tmp, inv->sub.GetOrientationQ());
-            *(Matrix3_s0107_4bb0*)xf.mat = *mat;
+            Matrix3 tmp;
+            Matrix3* mat = Matrix3FromQuaternion(&tmp, inv->sub.GetOrientationQ());
+            *(Matrix3*)xf.mat = *mat;
             xf.flags |= 2;
             xf.count += 1;
             ref.p->SetTransform(&xf);
