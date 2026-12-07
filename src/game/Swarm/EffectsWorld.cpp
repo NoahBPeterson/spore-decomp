@@ -140,6 +140,19 @@ struct StringOps : public eastl::string8 {
     void Init() { mpBegin = &gEmptyString; mpEnd = &gEmptyString; mpCapacity = &gEmptyStringCap; }
     void Reset() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
     void Destroy() { if (mpCapacity - mpBegin > 1 && mpBegin) ::operator delete(mpBegin); }
+    __declspec(noalias) void Assign(const char* first, const char* last);                           // 0x00454cb0
+};
+
+void EastlSprintf(void* str, const char* fmt, ...);                             // 0x00472fe0
+
+// Plain stand-in for a cEffectInfo temporary: retail inlines its init and cleanup by hand.
+struct EffectInfoStrings {
+    StringOps mName;
+    StringOps mLocation;
+    ~EffectInfoStrings() { mLocation.Destroy(); mName.Destroy(); }
+};
+struct EffectInfoTemp : public EffectInfoStrings {
+    EA::AutoRefCount<cIVisualEffect> mEffect;
 };
 
 static inline bool BitTest(unsigned int w, int n) { return ((w >> n) & 1) != 0; }
@@ -174,7 +187,8 @@ struct NamePair {
 };
 
 struct EffectDescTable {
-    virtual bool UseCollision(unsigned int index, eastl::string8* out);         // slot 0
+    virtual void v00();                                                         // slot 0 (unused: retail calls UseCollision directly)
+    bool UseCollision(unsigned int index, eastl::string8* out);                 // 0x00950ea0
     char mPad04[0x34 - 0x04];
     cVisualEffectDescription* mpRecords;                                        // +0x34
     char mPad38[0x88 - 0x38];
@@ -244,8 +258,12 @@ void __stdcall DestroyRange(cVisualEffect::cComponentRec* first, cVisualEffect::
 cVisualEffect::cComponentRec* CopyTransformRange(cVisualEffect::cComponentRec* first, cVisualEffect::cComponentRec* last, cVisualEffect::cComponentRec* dst); // 0x00a71260
 cVisualEffect::cComponentRec* CopyTransformBackward(cVisualEffect::cComponentRec* first, cVisualEffect::cComponentRec* last, cVisualEffect::cComponentRec* dstEnd); // 0x00a712e0
 cVisualEffect::cComponentRec* UninitializedCopyComponentRecs(cVisualEffect::cComponentRec* first, cVisualEffect::cComponentRec* last, cVisualEffect::cComponentRec* dst); // 0x00a70d60
-void CopyConstructEffectInfo(cIEffectsManager::cEffectInfo* dst);               // 0x00a69b20
-void InsertEffectInfo(cIEffectsManager::cEffectInfo* pos, const cIEffectsManager::cEffectInfo* src); // 0x00a6b150
+struct EffectInfoOps : public cIEffectsManager::cEffectInfo {
+    __declspec(noalias) void CopyConstruct(const EffectInfoTemp* src);                              // 0x00a69b20
+};
+struct EffectInfoVectorOps : public eastl::vector<cIEffectsManager::cEffectInfo, eastl::sp_vector_allocator> {
+    __declspec(noalias) void Insert(cIEffectsManager::cEffectInfo* pos, const EffectInfoTemp* src); // 0x00a6b150
+};
 cTransform* CombineEffectTransform(cTransform* result, const cTransform* local, const cTransform* src); // 0x007d5590
 
 struct cEffectsWorld : public IWorldVtbl, public GmeRefCount {
@@ -1064,49 +1082,52 @@ void cEffectsWorld::GetActiveEffectInfo(EffectInfoVector* out, const char* filte
     StringOps name;
     name.Init();
 
+    unsigned int i = 0;
     const unsigned int count = static_cast<unsigned int>(mActive.mpEnd - mActive.mpBegin);
-    for (unsigned int i = 0; i < count; ++i) {
-        cVisualEffect* const effect = mVE.mpBegin[mActive.mpBegin[i]];
-        if (level < 2 && ((effect->mFlags >> 5) & 1) != 0)
+    for (; i < count; ++i) {
+        const int id = mActive.mpBegin[i];
+        if (level < 2 && BitTest(mVE.mpBegin[id]->mFlags, 5))
             continue;
-        if (level < 1 && ((effect->mFlags >> 6) & 1) != 0)
+        if (level < 1 && BitTest(mVE.mpBegin[id]->mFlags, 6))
             continue;
-        if (level < 2 && ((effect->mFlags >> 9) & 1) == 0)
+        if (level < 2 && !BitTest(mVE.mpBegin[id]->mFlags, 9))
             continue;
-        if (effect->mDescID < 0)
+        if (mVE.mpBegin[id]->mDescID < 0)
             continue;
 
         name.Reset();
-        if (!mManager->mpTables[effect->mDescID >> 24]->UseCollision(
-                static_cast<unsigned int>(effect->mDescID) & 0xffffff, &name)) {
-            name.sprintf("0x%08x", effect->mEffectID);
+        const int desc = mVE.mpBegin[id]->mDescID;
+        int za2 = id;
+        int za3 = id;
+        unsigned int desc_lo;
+        if (za2 & 0x100)
+            desc_lo = static_cast<unsigned int>(desc + ((za2 + za3) - 2 * id)) & 0xffffff;
+        else
+            desc_lo = static_cast<unsigned int>(desc + ((za2 + za3) - 2 * id)) & 0xffffff;
+        EffectDescTable* table;
+        if (desc & 0x100)
+            table = mManager->mpTables[desc >> 24];
+        else
+            table = mManager->mpTables[desc >> 24];
+        if (!table->UseCollision(desc_lo, &name)) {
+            EastlSprintf(&name, "0x%08x", mVE.mpBegin[id]->mEffectID);
         }
         if (filter != 0 && !WildcardMatch(name.mpBegin, filter, false))
             continue;
 
-        cIEffectsManager::cEffectInfo info;
-        static_cast<StringOps&>(info.mName).Init();
-        static_cast<StringOps&>(info.mLocation).Init();
-        info.mEffect.mpObject = 0;
-        info.mName.assign(name.mpBegin, name.mpEnd);
-
-        cIVisualEffect* const old = info.mEffect;
-        if (effect != old) {
-            if (effect) effect->AddRef();
-            info.mEffect.mpObject = effect;
-            if (old) old->Release();
-        }
+        EffectInfoTemp info;
+        info.mName.Init();
+        info.mLocation.Init();
+        info.mName.Assign(name.mpBegin, name.mpEnd);
+        info.mEffect = mVE.mpBegin[za3];
 
         if (out->mpEnd < out->mpCapacity) {
             cIEffectsManager::cEffectInfo* const slot = out->mpEnd;
             out->mpEnd = slot + 1;
-            if (slot) CopyConstructEffectInfo(slot);
+            if (slot) static_cast<EffectInfoOps*>(slot)->CopyConstruct(&info);
         } else {
-            InsertEffectInfo(out->mpEnd, &info);
+            static_cast<EffectInfoVectorOps*>(out)->Insert(out->mpEnd, &info);
         }
-        if (info.mEffect) info.mEffect->Release();
-        static_cast<StringOps&>(info.mLocation).Destroy();
-        static_cast<StringOps&>(info.mName).Destroy();
     }
     name.Destroy();
 }
