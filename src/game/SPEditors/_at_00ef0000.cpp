@@ -238,6 +238,10 @@ struct ITicker;
 struct SNounMgr;
 struct SScenario;
 struct SWorld;
+extern "C" void*  FUN_0067dd10();                                       // 0x67dd10 (goto functions keep their old spelling)
+extern "C" void*  FUN_0067dcc0();                                       // 0x67dcc0
+extern "C" void*  FUN_00b3d250();                                       // 0xb3d250
+extern "C" void*  FUN_00b3d300();                                       // 0xb3d300
 namespace SP {
 IInputMgr* GameInputManager();                         // 0x00B3D250
 IApp* App();                                           // 0x0067DD10
@@ -4341,7 +4345,7 @@ u8 cSim::FUN_00ef16a0(u32 key, int state)
     if (G_15acc34 != 4)
         return 1;
     ((Stub697a*)((char*)this + 0x20))->F(key, state);
-    void* gim = SP::GameInputManager();
+    void* gim = FUN_00b3d250();
     if (VFN(gim, 0x44, TC_cii)(gim, (int)key, state)) {
         if ((key == 0x48 || key == 0x42 || key == 0xbf) && *(int*)((char*)this + 0xd4))
             FUN_00ef72c0(*(void**)((char*)this + 0xd4));
@@ -4364,7 +4368,7 @@ u8 cSim::FUN_00ef16a0(u32 key, int state)
             if (state == 6) {
                 void* ac = FUN_00675250();
                 FUN_00676f20(ac);
-                void* av = FUN_00b1fdb0(SP::NounManager());
+                void* av = FUN_00b1fdb0(FUN_00b3d300());
                 void* sub = (char*)av + 0x5a8;
                 float f = VFN(sub, 0x58, TC_pf)(sub);
                 FUN_00f924e0(f);
@@ -4379,9 +4383,9 @@ u8 cSim::FUN_00ef16a0(u32 key, int state)
         if (*(int*)((char*)this + 0xd0) != 0)
             goto L1900;
         if (key == 0x43 && state == 6) {
-            void* p1 = VFN(SP::App(), 0x50, TC_p)(SP::App());
+            void* p1 = VFN(FUN_0067dd10(), 0x50, TC_p)(FUN_0067dd10());
             u32 s = (u32)VFN(p1, 0x58, TC_p)(p1);
-            void* p2 = VFN(SP::App(), 0x50, TC_p)(SP::App());
+            void* p2 = VFN(FUN_0067dd10(), 0x50, TC_p)(FUN_0067dd10());
             void* c = VFN(p2, 0x4c, TC_pi)(p2, (int)s);
             void* cam = (void*)FUN_00b60a50((int)c);
             FUN_00d272e0(cam);
@@ -4393,7 +4397,7 @@ u8 cSim::FUN_00ef16a0(u32 key, int state)
     } else if (*(int*)((char*)this + 0xcc) == 1) {
         if (key == 0x53) {
             if (state == 2) {
-                void* ms = SP::MessageServer();
+                void* ms = FUN_0067dcc0();
                 VFN(ms, 0x14, TC_viii)(ms, 0x101, 0, 0);
                 return 1;
             }
@@ -4414,7 +4418,7 @@ u8 cSim::FUN_00ef16a0(u32 key, int state)
         return 1;
     }
 L1900:
-    void* gim2 = SP::GameInputManager();
+    void* gim2 = FUN_00b3d250();
     return VFN(gim2, 0x4c, TC_cii)(gim2, (int)key, state);
 }
 
