@@ -897,6 +897,16 @@ typedef void*  (__thiscall* PFN_p)(void*);
 void*   __cdecl SP_NounManager();                       // 0xb3d300
 void*   __cdecl SP_GameTimeManager();                   // 0xb3d380
 void*   __cdecl SP_PlanetModel();                       // 0xb3d350
+struct INoun {
+    virtual void v00();                                // +0x00
+    virtual void v04();                                // +0x04
+    V8 V
+    virtual uint8_t v2c();                             // +0x2c
+    V8 V4
+    virtual void v60(int ms);                          // +0x60
+    uint8_t m04[0x131];
+    uint8_t mFlag135;                                  // +0x135
+};
 struct IObj28 {
     V8 V2
     virtual int v28();                                 // +0x28
@@ -4943,23 +4953,23 @@ void FUN_00ef2b20(float)
 
     int n = (int)(src->mpEnd - src->mpBegin);
     for (int i = 0; i < n; ++i) {
-        void* noun = src->mpBegin[i];
+        INoun* noun = (INoun*)src->mpBegin[i];
         if (noun == 0) continue;
-        if (((uint8_t (__thiscall*)(void*))*(void**)(*(char**)noun + 0x2c))(noun) != 0) continue;
+        if (noun->v2c() != 0) continue;
         if (FUN_00bcc800(noun) <= *(int32_t*)0x15acb44) continue;
-        ((void (__thiscall*)(void*))*(void**)(*(char**)noun + 0))(noun);
+        noun->v00();
         void* item = noun;
         if (end < cap) {
             void** slot = end++;
             if (slot != 0) {
                 *slot = noun;
-                ((void (__thiscall*)(void*))*(void**)(*(char**)noun + 0))(noun);
+                noun->v00();
             }
         } else {
             ((void (__thiscall*)(void*, void**, void**))0xedafd0)(&begin, end, &item);
         }
         if (item != 0)
-            ((void (__thiscall*)(void*))*(void**)(*(char**)item + 4))(item);
+            ((INoun*)item)->v04();
     }
 
     int cnt = (int)(end - begin);
@@ -4968,7 +4978,7 @@ void FUN_00ef2b20(float)
 
     for (void** p = begin; p < end; ++p) {
         if (*p != 0)
-            ((void (__thiscall*)(void*))*(void**)(*(char**)*p + 4))(*p);
+            ((INoun*)*p)->v04();
     }
     if (begin != 0 && begin != local)
         FUN_00f47380(begin);
@@ -4988,13 +4998,13 @@ void FUN_00ef2e90(int ms)
 
     int cnt = (int)(local.mpEnd - local.mpBegin);
     for (int i = 0; i < cnt; ++i) {
-        void* p = local.mpBegin[i];
-        if (p != 0 && *((uint8_t*)p + 0x135) != 0)
-            ((void (__thiscall*)(void*, int))*(void**)(*(char**)p + 0x60))(p, ms);
+        INoun* p = (INoun*)local.mpBegin[i];
+        if (p != 0 && p->mFlag135 != 0)
+            p->v60(ms);
     }
     for (void** p = local.mpBegin; p < local.mpEnd; ++p) {
         if (*p != 0)
-            ((void (__thiscall*)(void*))*(void**)(*(char**)*p + 4))(*p);
+            ((INoun*)*p)->v04();
     }
     if (local.mpBegin != 0 && *((int*)local.mpBegin - 1) != 0)
         FUN_00f47380(local.mpBegin);
