@@ -188,11 +188,6 @@ struct DirectPropertyList {
     virtual bool Get(uint id, IProp** out);            // +0x24
 };
 extern DirectPropertyList* g_15fd918;                  // 0x015FD918
-extern uint8_t g_15acb40;                              // 0x015ACB40
-extern uint8_t g_1569ab8;                              // 0x01569AB8
-extern float g_1688270;                                // 0x01688270
-extern float g_156b5d4;                                // 0x0156B5D4
-extern float g_156b5d8;                                // 0x0156B5D8
 void FUN_00eed090();                                   // 0x00EED090
 struct Obj401010 {
     V4 V2
@@ -228,7 +223,7 @@ struct IInputMgr {
     virtual bool v58(uint id, float x, float y, uint flags);  // +0x58
     virtual uint v5c(uint x, uint y, uint arg);        // +0x5c
     virtual uint8_t v60(uint id, float x, float y, uint flags);  // +0x60
-    uint8_t pad04[0x10c];
+    uint8_t m04[0x10c];
     uint mEnterCount;                                  // +0x110
 };
 struct CCitySim;
@@ -252,7 +247,6 @@ SScenario* ToolManager();                              // 0x00B3D400
 SScenario* SpeciesRelationshipManager();               // 0x00B3D4C0
 }
 extern IInputHost* g_15ad298;                          // 0x015AD298
-extern int g_15acc34;                                  // 0x015ACC34
 extern CToolState g_16c7b34;                           // 0x016C7B34
 extern CEditor* g_16c7aa4;                             // 0x016C7AA4
 extern uint g_16c7aa8;                                 // 0x016C7AA8
@@ -295,12 +289,6 @@ void RemoveHandler(void* server, uint handler, uint msg, uint prio, uint flags);
 // ---- items of slice s00eef810 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern DirectPropertyList* g_15fd918;                  // 0x015FD918
-extern IInputHost* g_15ad298;                          // 0x015AD298
-extern CToolState g_16c7b34;                           // 0x016C7B34
-extern CEditor* g_16c7aa4;                             // 0x016C7AA4
-extern uint g_16c7aa8;                                 // 0x016C7AA8
-extern uint g_16c7aac;                                 // 0x016C7AAC
 extern "C" Vec3* normalized_safe(Vec3* pOut, const Vec3* pIn);   // 0x00449C20
 
 // ---- items of slice s00ef07d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -366,8 +354,6 @@ extern u32         DAT_013f6b68;      // 0x13f6b68 (float bits)
 extern u32         DAT_014007f4;      // 0x14007f4 (float bits)
 extern u8          DAT_0169e37c;      // 0x169e37c
 extern "C" u8     FUN_00805180();                                       // 0x805180 WinB0
-extern "C" void   FUN_008013d0(void* a, u8 b);                          // 0x8013d0 Set40
-extern "C" void   FUN_00801980(void* a, u8 b);                          // 0x801980 Set
 extern "C" void*  FUN_00b3d350(u32 a);                                  // 0xb3d350 SP::PlanetModel
 extern "C" void*  FUN_00f473a0(u32 size, const char* name, int, int, int, int); // 0xf473a0 EAAllocate
 extern "C" void   FUN_00eff790(u32 a);                                  // 0xeff790
@@ -420,7 +406,7 @@ struct IAvatarPart {
     virtual float vc8();                               // +0xc8
 };
 struct SAvatarObj {
-    u8 pad00[0xc0];
+    u8 m00[0xc0];
     IAvatarPart mPart;                                 // +0xc0
     u32 __thiscall C04590();                           // 0xc04590, ret 0
 };
@@ -762,7 +748,6 @@ struct cSim {
     void FUN_00ef1ca0(void);                 // 0xef1ca0
     void FUN_00ef1e00(void);                 // 0xef1e00
     u8   FUN_00ef2370(int);                 // 0xef2370
-    u8   FUN_00ef24d0(void);                 // 0xef24d0
     u8   FUN_00ef25a0(void);                 // 0xef25a0
 };
 #define SETREF(slotExpr, sz, nm, ctor, suboff, addoff, reloff)                          \
@@ -2084,11 +2069,9 @@ struct Stub {  // generic thiscall target carrier (only conventions matter)
     void* FUN_0067caf0(int, int, int, int, int, int, int, int, int, int);
     void* FUN_0067aaf0(int, int, int, int, int, int, int, int, int, int);
     void* FUN_0067cac0(unsigned, int);
-    void* FUN_0067c8c0(unsigned, int);
     void* FindWindowByID(int, int);
     void* GetWindowByID(int);
     void* FUN_00a23d20(int*);
-    void* FUN_00a23ef0(int*, int*);
     void* FUN_00ef7ec0(int);
     void* FUN_00ef7b40();
     void  SetBoolProperty();   // 0x0093a2e0 (cDirectPropertyList)
@@ -2096,7 +2079,6 @@ struct Stub {  // generic thiscall target carrier (only conventions matter)
     void  ReleaseAll();        // 0x00ef7b40
     void* FUN_00ef7b90(void*);
     void* FUN_00ef7a00();
-    void* FUN_00efa0b0(int, int);
     void* FUN_00ef75b0(int, int, int);
     void* FUN_00ef7640(int, int);
     void* FUN_00ef7600(int, int, int);
@@ -3253,9 +3235,9 @@ extern UICtx2* g_UI2;        // 0x016c7b88
 // ---- items of slice s00efd020 end
 
 // ---- items of slice s00efdee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_16c7b98, g_16c7b9c, g_16c7ba0, g_15ad29c, g_16c7b8c_unused;
-extern uint8_t g_16c7b8c, g_16c7b8d, g_15ad344, g_15acb40;
-extern float g_148b6e8, g_15ad2ac, g_13ec4b4, g_1471064, g_1488874;
+extern float g_16c7b98, g_16c7b9c, g_16c7ba0, g_15ad29c;
+extern uint8_t g_16c7b8c, g_16c7b8d, g_15ad344;
+extern float g_148b6e8, g_15ad2ac, g_13ec4b4, g_1471064;
 extern void* g_15ad348;
 extern char  g_15ad2b0;
 extern char  g_16c7c28[];
@@ -3381,9 +3363,7 @@ extern float   g_016c7d20;       // 0x016c7d20
 extern float   g_016c7d24;       // 0x016c7d24
 extern uint8_t g_016065f8;       // 0x016065f8
 extern uint8_t g_015ad298[];     // 0x015ad298
-extern "C" void* __cdecl FUN_00f43420(void*, void*);        // 0x00f43420
 extern "C" void* __cdecl FUN_00f3e8a0(int);                 // 0x00f3e8a0
-extern "C" void* __cdecl FUN_00f44370(int, void*, void*, float); // 0x00f44370
 extern "C" void* __cdecl FUN_00ae66d0(void*);               // 0x00ae66d0
 extern "C" void  __cdecl FUN_00efccd0();                    // 0x00efccd0
 static inline void** Vt(void* p) { return *(void***)p; }
