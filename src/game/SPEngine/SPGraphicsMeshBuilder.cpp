@@ -12,6 +12,14 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 #include <intrin.h>
 #include <stddef.h>
 #include <xmmintrin.h>
+#include "SP/tMDUByte4.h"
+using SP::tMDUByte4;
+#include "SP/cMDBoneTransform.h"
+using SP::cMDBoneTransform;
+#include "SP/cMDFormatEntry.h"
+using SP::cMDFormatEntry;
+#include "SP/cMDPrimitive.h"
+using SP::cMDPrimitive;
 
 // ---- items of slice s00714f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  u32;
@@ -121,7 +129,6 @@ void SpFree(void* p);                                       // 0x00f47380
 // ---- items of slice s00719e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cSPVector2_s0071_9e10 { float x, y; };
 struct cSPVector3_s0071_9e10 { float x, y, z; };
-struct tMDUByte4 { unsigned char a, b, c, d; };
 template <typename T>
 struct spvec {
     T* mpBegin;
@@ -393,7 +400,6 @@ struct bitset11 {
 struct cSPVector2_s0071_ac50 { float x, y; };
 struct cSPVector3_s0071_ac50 { float x, y, z; };
 struct tMDUByte4_s0071_ac50 { unsigned char c[4]; };
-struct cMDBoneTransform { float m[12]; };            // 0x30
 struct cEltArrayRef {
     int mNumElts;                     // +0x0
     unsigned char* mData;             // +0x4
@@ -456,11 +462,6 @@ struct cMDElementArray {
         : mSemantic(o.mSemantic), mNumber(o.mNumber), mType(o.mType), mClass(o.mClass),
           mArray(o.mArray) {}
 };
-struct cMDFormatEntry {
-    short mElts;
-    short mIndices;
-    cMDFormatEntry(short elts, short indices) : mElts(elts), mIndices(indices) {}
-};
 struct IndexArrayFixedVector : fixed_vector_base<cIndexArrayRef, 3> {
     ~IndexArrayFixedVector();   // 0x0041f9b0 (equiv t3)
 };
@@ -479,7 +480,6 @@ struct cMDSection {
     cMDSection() : mNumVertices(0) {}
     cMDSection(const cMDSection& o);      // out of line (0x0042cba0)
 };
-struct cMDPrimitive { int mPrimType, mSection, mStart, mEnd, mSubset; };
 struct cMeshData : RefCountTemplate_s0071_ac50 {
     sp_vector<cMDElementArray> mEltArrays;   // +0x08
     sp_vector<cMDSection> mSections;         // +0x1c
