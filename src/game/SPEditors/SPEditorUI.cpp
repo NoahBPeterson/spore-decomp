@@ -963,7 +963,7 @@ struct Widget {
     virtual void v111();
     virtual void GridSetData(int, int, void* v);
 };
-struct Key { unsigned inst, type, group; };
+using EA::ResourceMan::Key;
 struct Layout {
     Widget* FindWindowByID(int id, int recurse);       // 0x008105b0
     bool Init(const Key* key, int a, unsigned id);     // 0x008120d0
@@ -2177,7 +2177,7 @@ bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
         return false;
     fa0 = (char)a4;
     if (a2) {
-        Key key; key.inst = a2; key.type = 0x510a95b; key.group = a3;
+        Key key; key.mInstance = a2; key.mType = 0x510a95b; key.mGroup = a3;
         if (!mLayout.Init(&key, 1, 0x5b598fa))
             return false;
     }
