@@ -82,12 +82,7 @@ struct IObj4  { uint pad0; IObj m; };                 // IObj's vptr at +0x04
 struct IObj8  { uint pad0[2]; IObj m; };              // +0x08
 struct IObj38 { uint pad0[0x38 / 4]; IObj m; };       // +0x38
 struct IObj3c { uint pad0[0x3c / 4]; IObj m; };       // +0x3c
-struct LocalInputState {
-    uint mData[0x48 / 4];                              // 0x20..0x67 of the editor
-    void OnMouseDown(uint id, float x, float y, uint flags);   // 0x00697AB0
-    void OnMouseUp(uint id, float x, float y, uint flags);     // 0x00697AF0
-};
-void __fastcall InitLocalInputState(LocalInputState* p);       // 0x00697960
+void __fastcall InitLocalInputState(SP::cLocalInputState* p);  // 0x00697960
 struct CSpaceGame;
 class CEditor {
 public:
@@ -99,7 +94,7 @@ public:
     CSpaceGame* mpField14;                             // +0x14
     IObj* mpField18;                                   // +0x18
     IObj* mpField1c;                                   // +0x1c
-    LocalInputState mInput;                            // +0x20
+    SP::cLocalInputState mInput;                       // +0x20
     IObj3c* mpField68;                                 // +0x68
     IObj38* mpField6c;                                 // +0x6c
     IObj* mpField70;                                   // +0x70
@@ -1960,6 +1955,7 @@ struct CSpaceGame {
     u8 m04[0x10];
     CPlayerInventory* mpInventory;                     // +0x14
     void* f_ed4b50(int);                               // 0x00ed4b50
+    void* f_00985e40();                                // 0x00985e40
     CPlayerInventory* GetPlayerInventory();
     CPlayerInventory* GetPlayerInventory3(int, int, int);
     CPlayerInventory* GetPlayerInventory2(int, int);
@@ -2841,8 +2837,6 @@ struct cScenarioTutorials_s00ef_9e40 {
 // ---- items of slice s00efb4e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct efQuat4 { float x, y, z, w; };      // 16-byte orientation block
 extern Vector3 gVecBase[];              // 0x015ad198  (Vector3 table used by FUN_00ef8390)
-struct Simulator_s00ef_b4e0;
-extern Simulator_s00ef_b4e0* gSimulator_s00ef_b4e0;
 typedef int   (__thiscall *FN1_ir)(void*, int);
 typedef void* (__thiscall *FN2_pii)(void*, int, int);
 typedef void* (__thiscall *FN1_pi_s00ef_b4e0)(void*, int);
@@ -2916,7 +2910,6 @@ static __forceinline MapIter HashFind_s00ef_b4e0(char* map, int key)
     it.second = &buckets[count];
     return it;
 }
-struct CSpace { void* f_00985e40(); void* f_00ed4b50(int); };
 struct cSPUILayout_s00ef_b4e0 {
     void* mpVtbl;                                       // +0x000
     void* FindWindowByID(int id, int recursive);        // 0x008105b0
@@ -7641,7 +7634,7 @@ afterWindow:
         ((FN2_ii)((*(void***)w)[0x1f]))(w, 1, 1);
     }
     for (int k = 0; k < *(int*)(self + 0x30); k++) {
-        char* tutorials = *(char**)((char*)gSimulator_s00ef_b4e0 + 0xd4);
+        char* tutorials = (char*)g_16c7aa4->mpFieldD4;
         char* page = tutorials + *(int*)(self + 0x28) * 0x14c;
         MapIter it = HashFind_s00ef_b4e0(page + 0x4a8, k);
         bool changed = it.first != *(void**)(*(int*)(tutorials + 0x60) + *(int*)(tutorials + 100) * 4);
@@ -7714,7 +7707,7 @@ void CUI::f_efbce0()
             FUN_00efcae0();
             float a, c2;
             FUN_00804ed0(&a, &c2);
-            char* sim = (char*)gSimulator_s00ef_b4e0;
+            char* sim = (char*)g_16c7aa4;
             ((void (__thiscall*)(void*, int, float, float, int))(*(void***)sim)[0xc])(sim, 1000, a, c2, 8);
             ((void (__thiscall*)(void*, int, float, float, int))(*(void***)sim)[0xc])(sim, 0x3ea, a, c2, 0x20);
             ((void (__thiscall*)(void*, int, float, float, int))(*(void***)sim)[0xc])(sim, 0x3e9, a, c2, 0x10);
@@ -7736,14 +7729,14 @@ void CUI::f_efbce0()
 void CUI::f_efbdf0()
 {
     char* self = (char*)this;
-    Simulator_s00ef_b4e0* sim = gSimulator_s00ef_b4e0;
+    CEditor* sim = g_16c7aa4;
     if (sim == 0)
         return;
-    char* d4 = *(char**)((char*)sim + 0xd4);
+    char* d4 = (char*)sim->mpFieldD4;
     if (d4 == 0)
         return;
-    CSpace* sp = *(CSpace**)((char*)sim + 0x14);
-    void* r = sp->f_00ed4b50(*(int*)(d4 + 0x34));
+    CSpaceGame* sp = sim->mpField14;
+    void* r = sp->f_ed4b50(*(int*)(d4 + 0x34));
     ((CUI*)r)->f_ef7b00();
     int x = *(int*)(self + 4);
     if (x == 0)
@@ -7778,9 +7771,9 @@ void CUI::f_efbe40(int param_2, int param_3)
     *(int*)(self + 0x34) = param_3;
     *(int*)(self + 0x30) = param_2;
     SetBoolProperty(self + 0x10);
-    char* sim = (char*)gSimulator_s00ef_b4e0;
-    CSpace* sp = *(CSpace**)(sim + 0x14);
-    void* r = sp->f_00ed4b50(0);
+    CEditor* sim = g_16c7aa4;
+    CSpaceGame* sp = sim->mpField14;
+    void* r = sp->f_ed4b50(0);
     (void)r;
 }
 
@@ -7809,8 +7802,8 @@ void CUI::f_efbf00()
 bool CUI::f_efc120(int param_2, int param_3)
 {
     char* self = (char*)this;
-    char* sim = (char*)gSimulator_s00ef_b4e0;
-    CSpace* sp = *(CSpace**)(sim + 0x14);
+    CEditor* sim = g_16c7aa4;
+    CSpaceGame* sp = sim->mpField14;
     int r = (int)sp->f_00985e40();
     if (r != *(int*)(self + 0x2c))
         return false;
@@ -7838,21 +7831,21 @@ bool CUI::f_efc120(int param_2, int param_3)
     if (id == 0x7a27050) {
         void* cm = SP_ConfigManager_s00ef_b4e0();
         ((FN2_ii)((*(void***)cm)[0xb]))(cm, 0x4ea96cb, 0);
-        char* d4 = *(char**)(sim + 0xd4);
+        char* d4 = (char*)sim->mpFieldD4;
         ((CUI*)d4)->f_ef8ed0(0);
         FUN_0067cac0();
         FUN_0067c830(0xe56e9897);
         return false;
     }
     if (id == 0x7a291ce) {
-        char* d4 = *(char**)(sim + 0xd4);
+        char* d4 = (char*)sim->mpFieldD4;
         ((CUI*)d4)->f_efa040();
         return false;
     }
     {
         int a = id - 1;
         int b = *(int*)(self + 0x28);
-        char* d4 = *(char**)(sim + 0xd4);
+        char* d4 = (char*)sim->mpFieldD4;
         ((CUI*)d4)->f_efbe40(a, b);
     }
     return false;
@@ -7985,7 +7978,7 @@ int __stdcall FUN_00efc6e0(void* arg)
             bl = (b1 != 0 || b2 != 0);
         }
     }
-    unsigned ecx = *(unsigned*)((char*)gSimulator_s00ef_c270 + 0x40);
+    unsigned ecx = g_16c7aa4->mInput.mModifiers;
     int eax = 1;
     if (bl) {
         if (1 & (ecx >> 1))
@@ -8029,8 +8022,7 @@ bool __fastcall FUN_00efc7d0(char* p, int pad, int a, int b)
 // @ 0x00efc850
 void __cdecl FUN_00efc850()
 {
-    char* sim = (char*)gSimulator_s00ef_c270;
-    char* o = *(char**)(sim + 0x18);
+    char* o = (char*)g_16c7aa4->mpField18;
     ((TutorialsTarget*)o)->Update();
 }
 
@@ -8059,11 +8051,10 @@ void __cdecl FUN_00efc890()
 // @ 0x00efc8c0
 void __cdecl FUN_00efc8c0(int v)
 {
-    struct Simulator74View { char pad[0x74]; void* mpObj74; };
     void* old = *g_016c7b88;
     *g_016c7b88 = (void*)v;
     if (old != (void*)v)
-        ((FN3_iii)FUN_00f46410)(reinterpret_cast<Simulator74View*>(gSimulator_s00ef_c270)->mpObj74, 1, (int)old, v);
+        ((FN3_iii)FUN_00f46410)(g_16c7aa4->mpField74, 1, (int)old, v);
 }
 
 struct EditorStateReadView {
@@ -8143,7 +8134,7 @@ bool __cdecl FUN_00efca60(char* a)
     if (*(int*)0x15ad298 == 0x16c7c08) {
         if (FUN_00efc530(esi))
             return 1;
-        if (((TF_bp)FUN_00f33620)(*(void**)((char*)gSimulator_s00ef_c270 + 0x18), esi) == 0)
+        if (((TF_bp)FUN_00f33620)(g_16c7aa4->mpField18, esi) == 0)
             return 0;
     }
     return 1;
@@ -8174,7 +8165,7 @@ void __cdecl FUN_00efcae0()
 float __cdecl FUN_00efcb40(void* self)
 {
     float base = g_1441a88;
-    void* eax = FUN_00f3e8a0(*(void**)((char*)gSimulator_s00ef_c270 + 0x74), 0, *(int*)self);
+    void* eax = FUN_00f3e8a0(g_16c7aa4->mpField74, 0, *(int*)self);
     if (eax != 0) {
         int k = *(int*)((char*)eax + 4);
         if (k == 0x2399be55)      base = g_1477fc0;
@@ -8642,7 +8633,7 @@ void __cdecl FUN_00efdee0()
         }
     }
 
-    char* mgr = *(char**)((char*)gSimulator_s00ef_dee0 + 0x74);
+    char* mgr = (char*)g_16c7aa4->mpField74;
     char* base = *(char**)(mgr + 0x10);
     float posA[3];
     float orient[4];
@@ -8668,7 +8659,7 @@ void __cdecl FUN_00efdee0()
         orient[2] = q[2];
         orient[3] = q[3];
         ((PluginObj*)target)->FUN_00b12dd0(posA, orient, 1);
-        void* check = ((PluginObj*)*(void**)((char*)gSimulator_s00ef_dee0 + 0x74))->FUN_00ff3f00();
+        void* check = ((PluginObj*)g_16c7aa4->mpField74)->FUN_00ff3f00();
         if (check != 0)
             FUN_00efcbe0(1);
     } else {
@@ -8752,7 +8743,7 @@ void __cdecl FUN_00efe310(int flag)
     void* o = (void*)((FN1_ir)((*(void***)b)[3]))(b, 0x11966ed);
     if (o == 0)
         return;
-    void* sim = *(void**)((char*)gSimulator_s00ef_dee0 + 0xd4);
+    void* sim = g_16c7aa4->mpFieldD4;
     ((FN2_ii)((*(void***)sim)[4]))(sim, 0xf, 0x10);
     ((PluginObj*)o)->FUN_00b0f950(flag);
     void* l = (void*)g_15ad298_s00ef_dee0;
@@ -8821,7 +8812,7 @@ void __cdecl FUN_00efe4a0(int flag)
     if (o == 0)
         return;
     if (*(char*)((char*)o + 0x319) == 0 && (char)flag == 0)
-        ((CUI*)*(void**)((char*)gSimulator_s00ef_dee0 + 0xd4))->f_efbbe0(0x13, 0x14);
+        ((CUI*)g_16c7aa4->mpFieldD4)->f_efbbe0(0x13, 0x14);
     o->FUN_00b10c40(flag);
     ((EfeInput*)g_15ad298_s00ef_dee0)->Refresh();
 }
@@ -8946,7 +8937,7 @@ struct SurfaceVec_s00ef_e870 { SurfaceRec_s00ef_e870* mpBegin; SurfaceRec_s00ef_
 // @ 0x00efe870
 int __cdecl FUN_00efe870(int* key)
 {
-    char* g = (char*)*(void**)((char*)gSimulator_s00ef_dee0 + 0x74);
+    char* g = (char*)g_16c7aa4->mpField74;
     char* base = *(char**)(g + 0x10);
     SurfaceVec_s00ef_e870& recs = *(SurfaceVec_s00ef_e870*)(base + 0x2bf4);
     SurfaceRec_s00ef_e870* end = recs.mpEnd;
@@ -9101,29 +9092,29 @@ void Scene::FUN_00efebb0(void* arg)
     void* ebx = ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f3e8a0(*(void**)arg);
 
     if (arg == ((PluginObj*)*(void**)((char*)this + 8))->FUN_00ff3f00()) {
-        ((PluginObj*)*(void**)((char*)gSimulator_s00ef_dee0 + 0xd4))->FUN_00efbbe0(4, 5);
+        ((PluginObj*)g_16c7aa4->mpFieldD4)->FUN_00efbbe0(4, 5);
         return;
     }
 
     char local[12];
     void* r = FUN_00eec3d0(local, arg);
     if (*(int*)((char*)r + 4) == 0x2b978c46) {
-        ((PluginObj*)*(void**)((char*)gSimulator_s00ef_dee0 + 0xd4))->FUN_00efbbe0(0x1f, 0x20);
-        ((PluginObj*)*(void**)((char*)gSimulator_s00ef_dee0 + 0xd4))->FUN_00efbbe0(0x43, 0x44);
+        ((PluginObj*)g_16c7aa4->mpFieldD4)->FUN_00efbbe0(0x1f, 0x20);
+        ((PluginObj*)g_16c7aa4->mpFieldD4)->FUN_00efbbe0(0x43, 0x44);
         return;
     }
 
     int id = (int)FUN_00eece20(ebx);
     if (id == 0xb10e526f) {
-        ((PluginObj*)*(void**)((char*)gSimulator_s00ef_dee0 + 0xd4))->FUN_00efbbe0(0x2f, 0x30);
+        ((PluginObj*)g_16c7aa4->mpFieldD4)->FUN_00efbbe0(0x2f, 0x30);
         return;
     }
     if (id == 0xe137ff08) {
-        ((PluginObj*)*(void**)((char*)gSimulator_s00ef_dee0 + 0xd4))->FUN_00efbbe0(0x35, 0x36);
+        ((PluginObj*)g_16c7aa4->mpFieldD4)->FUN_00efbbe0(0x35, 0x36);
         return;
     }
     if (id == 0x5b3d1d0d || id == 0xd37c1045)
-        ((PluginObj*)*(void**)((char*)gSimulator_s00ef_dee0 + 0xd4))->FUN_00efbbe0(0x59, 0x5a);
+        ((PluginObj*)g_16c7aa4->mpFieldD4)->FUN_00efbbe0(0x59, 0x5a);
 }
 
 // @ 0x00efec90
@@ -9151,7 +9142,7 @@ void Scene::FUN_00efec90(void* arg)
             && flag == 0
             && g_15acb40 != 0
             && g->mpItems != g->mpItemsEnd) {
-            ((PluginObj*)*(void**)((char*)gSimulator_s00ef_dee0 + 0x74))->FUN_00f3bbd0(g->mTarget.mpObj, 0);
+            ((PluginObj*)g_16c7aa4->mpField74)->FUN_00f3bbd0(g->mTarget.mpObj, 0);
             return;
         }
     }
@@ -9182,9 +9173,9 @@ void Scene::FUN_00efec90(void* arg)
         if (id == 0xe137ff08) {
             g = g_016c7b88_s00ef_dee0;
             if (g->mFocus.mpObj == g->mpField20)
-                ((PluginObj*)*(void**)((char*)gSimulator_s00ef_dee0 + 0xd4))->FUN_00efbbe0(0x3b, 0x3c);
+                ((PluginObj*)g_16c7aa4->mpFieldD4)->FUN_00efbbe0(0x3b, 0x3c);
             else if (g->mFocus.mpObj == g->mpField54)
-                ((PluginObj*)*(void**)((char*)gSimulator_s00ef_dee0 + 0xd4))->FUN_00efbbe0(0x39, 0x3a);
+                ((PluginObj*)g_16c7aa4->mpFieldD4)->FUN_00efbbe0(0x39, 0x3a);
         }
     }
 
