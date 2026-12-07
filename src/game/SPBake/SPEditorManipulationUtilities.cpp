@@ -637,9 +637,10 @@ struct D961 {
     int size() const { int n = count; return n; }
     int* Find(int* out, int key);
 };
-struct Vec_s0049_56b0 {
-    void** begin;
-    void** end;
+struct SavedTransformBlock;
+struct SavedBlockVec {
+    SavedTransformBlock** begin;
+    SavedTransformBlock** end;
 };
 struct Vector3T {
     float x, y, z;
@@ -9115,27 +9116,38 @@ int* D961::Find(int* out, int key)
 }
 
 // @ 0x004961d0
-void FUN_004961d0(char* save, Vec_s0049_56b0* vec)
+struct SavedTransformBlock {
+    char pad0[0x48];
+    Vector3_s0049_56b0 mPosition;               // +0x48
+    Vector3_s0049_56b0 mSavedPosition;          // +0x54
+    float mMatrix60[9];                         // +0x60
+    float mSavedMatrix84[9];                    // +0x84
+    float mMatrixA8[9];                         // +0xa8
+    float mSavedMatrixCC[9];                    // +0xcc
+    float mMatrixF0[9];                         // +0xf0
+    float mSavedMatrix114[9];                   // +0x114
+};
+void FUN_004961d0(SavedTransformBlock* save, SavedBlockVec* vec)
 {
     if (save != 0) {
-        *(Vector3_s0049_56b0*)(save + 0x54) = *(Vector3_s0049_56b0*)(save + 0x48);
+        save->mSavedPosition = save->mPosition;
         for (int k = 0; k < 9; ++k)
-            ((float*)(save + 0x84))[k] = ((float*)(save + 0x60))[k];
+            save->mSavedMatrix84[k] = save->mMatrix60[k];
         for (int k = 0; k < 9; ++k)
-            ((float*)(save + 0xcc))[k] = ((float*)(save + 0xa8))[k];
+            save->mSavedMatrixCC[k] = save->mMatrixA8[k];
         for (int k = 0; k < 9; ++k)
-            ((float*)(save + 0x114))[k] = ((float*)(save + 0xf0))[k];
+            save->mSavedMatrix114[k] = save->mMatrixF0[k];
     }
     int n = (int)(vec->end - vec->begin);
     for (int i = 0; i < n; ++i) {
-        char* b = (char*)vec->begin[i];
-        *(Vector3_s0049_56b0*)(b + 0x54) = *(Vector3_s0049_56b0*)(b + 0x48);
+        SavedTransformBlock* b = vec->begin[i];
+        b->mSavedPosition = b->mPosition;
         for (int k = 0; k < 9; ++k)
-            ((float*)(b + 0x84))[k] = ((float*)(b + 0x60))[k];
+            b->mSavedMatrix84[k] = b->mMatrix60[k];
         for (int k = 0; k < 9; ++k)
-            ((float*)(b + 0xcc))[k] = ((float*)(b + 0xa8))[k];
+            b->mSavedMatrixCC[k] = b->mMatrixA8[k];
         for (int k = 0; k < 9; ++k)
-            ((float*)(b + 0x114))[k] = ((float*)(b + 0xf0))[k];
+            b->mSavedMatrix114[k] = b->mMatrixF0[k];
     }
 }
 
