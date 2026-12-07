@@ -1,0 +1,8 @@
+# 0x00a17da0: c2's choices that make cl 15.00 build retail's bytes from AudioResourceConfiguration.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?WriteResource@FactoryConfiguration@Audio@EA@@QAE_NPAVResourceConfiguration@23@PAVRecord@ResourceMan@3@PAXI@Z local277#1 ecx
+scratch ?WriteResource@FactoryConfiguration@Audio@EA@@QAE_NPAVResourceConfiguration@23@PAVRecord@ResourceMan@3@PAXI@Z t1104 edx
+scratch ?WriteResource@FactoryConfiguration@Audio@EA@@QAE_NPAVResourceConfiguration@23@PAVRecord@ResourceMan@3@PAXI@Z t1075 eax
+scratch ?WriteResource@FactoryConfiguration@Audio@EA@@QAE_NPAVResourceConfiguration@23@PAVRecord@ResourceMan@3@PAXI@Z t1035 eax
+order ?WriteResource@FactoryConfiguration@Audio@EA@@QAE_NPAVResourceConfiguration@23@PAVRecord@ResourceMan@3@PAXI@Z 14 4 < 1
+order ?WriteResource@FactoryConfiguration@Audio@EA@@QAE_NPAVResourceConfiguration@23@PAVRecord@ResourceMan@3@PAXI@Z 15 3 < 2
