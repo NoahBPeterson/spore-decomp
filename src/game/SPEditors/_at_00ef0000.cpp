@@ -2837,6 +2837,8 @@ struct cScenarioTutorials_s00ef_9e40 {
 // ---- items of slice s00efb4e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct efQuat4 { float x, y, z, w; };      // 16-byte orientation block
 extern Vector3 gVecBase[];              // 0x015ad198  (Vector3 table used by FUN_00ef8390)
+struct Simulator_s00ef_b4e0;
+extern Simulator_s00ef_b4e0* gSimulator_s00ef_b4e0;
 typedef int   (__thiscall *FN1_ir)(void*, int);
 typedef void* (__thiscall *FN2_pii)(void*, int, int);
 typedef void* (__thiscall *FN1_pi_s00ef_b4e0)(void*, int);
@@ -7634,7 +7636,7 @@ afterWindow:
         ((FN2_ii)((*(void***)w)[0x1f]))(w, 1, 1);
     }
     for (int k = 0; k < *(int*)(self + 0x30); k++) {
-        char* tutorials = (char*)g_16c7aa4->mpFieldD4;
+        char* tutorials = *(char**)((char*)gSimulator_s00ef_b4e0 + 0xd4);
         char* page = tutorials + *(int*)(self + 0x28) * 0x14c;
         MapIter it = HashFind_s00ef_b4e0(page + 0x4a8, k);
         bool changed = it.first != *(void**)(*(int*)(tutorials + 0x60) + *(int*)(tutorials + 100) * 4);
