@@ -46,9 +46,9 @@
 ../src/game/SPGonzago/_at_00b70000.cpp  ?FUN_00b74ef0@@YGXH@Z  00b74ef0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?Lookup@ObstacleMgr@@QAEHPAI@Z  00b74f40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?f_00b75750@@YAXPAH0UPosV3@@@Z  00b75750  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00b70000.cpp  ?Init@Rec_s00b7_5820@@QAEPAU1@XZ  00b75820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00b70000.cpp  ?GetOrInsert@Rec_s00b7_5890@@QAEPAHPAI@Z  00b75890  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00b70000.cpp  ?FreeTable@Rec_s00b7_59b0@@QAEXPAHI@Z  00b759b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b70000.cpp  ?Init@TransformRecord@@QAEPAU1@XZ  00b75820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b70000.cpp  ?GetOrInsert@KeyedHashTable@@QAEPAHPAI@Z  00b75890  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b70000.cpp  ?FreeTable@PooledTableAllocator@@QAEXPAHI@Z  00b759b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?f_00b75b80@@YGXPAPAHI@Z  00b75b80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?f_00b75bf0@@YGXPAPAHI@Z  00b75bf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?f_00b75c60@@YAXPAUV3@@00P6AD00@Z@Z  00b75c60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

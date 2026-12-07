@@ -2754,7 +2754,7 @@ struct T5240 {
     int* AllocNode3(unsigned* key);                                        // 0xb74b60
     void DoFreeNodes(int p);                                               // 0xc76610
 };
-struct Rec_s00b7_5820 {
+struct TransformRecord {
     short    mKind;                       // +0x00
     short    mFlags;                      // +0x02
     float    mX, mY, mZ;                  // +0x04
@@ -2767,7 +2767,7 @@ struct Rec_s00b7_5820 {
     char     mPad58[0x60 - 0x58];
     int      mCount;                      // +0x60
     char     mStorage[0xc00];             // +0x64
-    Rec_s00b7_5820* Init();
+    TransformRecord* Init();
 };
 struct ResourceKey5890 { unsigned instance, type, group; };
 struct MappedValue5890 {
@@ -2780,7 +2780,7 @@ struct ResourcePair5890 {
     ResourcePair5890(const ResourceKey5890& k, const MappedValue5890& v) : key(k), value(v) {}
 };
 struct InsertTag5890 {};
-struct Rec_s00b7_5890 {
+struct KeyedHashTable {
     int       mPad00;                     // +0x00
     int*      mpBuckets;                  // +0x04
     int       mBucketCount;               // +0x08
@@ -2795,7 +2795,7 @@ struct PoolNode {                         // a chained-hashtable node; its first
     char      mPad0c[4];
     PoolNode* mpNext;                     // +0x10  next node of the bucket chain
 };
-struct Rec_s00b7_5910 {
+struct PooledHashTable {
     char      mPad00[0x0c];
     int       mElementCount;              // +0x0c
     char      mPad10[0x1c - 0x10];
@@ -2807,7 +2807,7 @@ struct Rec_s00b7_5910 {
     PoolNode* mpSentinel;                 // +0x30
     int* Unlink(int* out, int* node, int* bucket);
 };
-struct Rec_s00b7_59b0 {
+struct PooledTableAllocator {
     char      mPad00[0x1c];
     PoolNode* mpFreeList;                 // +0x1c
     char      mPad20[4];
@@ -2818,14 +2818,14 @@ struct Rec_s00b7_59b0 {
     void FreeTable(int* buckets, unsigned n);
 };
 struct E18_s00b7_4f80 { float f0, f1, f2, f3; char c; int i; };
-struct Rec_s00b7_5a30 {
+struct E18Vector {
     E18_s00b7_4f80* mpBegin;              // +0x00
     E18_s00b7_4f80* mpEnd;                // +0x04
     E18_s00b7_4f80* mpCapEnd;             // +0x08
     void Insert(E18_s00b7_4f80* pos, E18_s00b7_4f80* value);
 };
 struct E16 { float x, y, z; char c; char pad[3]; };
-struct Rec_s00b7_5dc0 {
+struct E16Vector {
     char* mpBegin;                        // +0x00
     char* mpEnd;                          // +0x04
     char* mpCapEnd;                       // +0x08
@@ -5049,7 +5049,7 @@ void f_00b757b0(int* begin, int* end, V3 pos)
 }
 
 // @ 0x00b75820
-Rec_s00b7_5820* Rec_s00b7_5820::Init()
+TransformRecord* TransformRecord::Init()
 {
     mKind = 0;
     mFlags = 0;
@@ -5068,7 +5068,7 @@ Rec_s00b7_5820* Rec_s00b7_5820::Init()
 }
 
 // @ 0x00b75890
-int* Rec_s00b7_5890::GetOrInsert(unsigned* key)
+int* KeyedHashTable::GetOrInsert(unsigned* key)
 {
     int local[3];
     FindKey(local, (int*)key);
@@ -5080,7 +5080,7 @@ int* Rec_s00b7_5890::GetOrInsert(unsigned* key)
 }
 
 // @ 0x00b75910
-int* Rec_s00b7_5910::Unlink(int* out, int* node_, int* bucket_)
+int* PooledHashTable::Unlink(int* out, int* node_, int* bucket_)
 {
     PoolNode* node = (PoolNode*)node_;
     PoolNode** bucket = (PoolNode**)bucket_;
@@ -5124,7 +5124,7 @@ int* Rec_s00b7_5910::Unlink(int* out, int* node_, int* bucket_)
 }
 
 // @ 0x00b759b0
-void Rec_s00b7_59b0::FreeTable(int* buckets, unsigned n)
+void PooledTableAllocator::FreeTable(int* buckets, unsigned n)
 {
     PoolNode** const table = (PoolNode**)buckets;
     for (unsigned i = 0; i < n; ++i) {
@@ -5152,7 +5152,7 @@ void Rec_s00b7_59b0::FreeTable(int* buckets, unsigned n)
 }
 
 // @ 0x00b75a30
-void Rec_s00b7_5a30::Insert(E18_s00b7_4f80* pos, E18_s00b7_4f80* value)
+void E18Vector::Insert(E18_s00b7_4f80* pos, E18_s00b7_4f80* value)
 {
     E18_s00b7_4f80* mEnd = mpEnd;
     E18_s00b7_4f80* mCapEnd = mpCapEnd;
@@ -5272,7 +5272,7 @@ void f_00b75c60(V3* a, V3* b, V3* buf, CmpV3 cmp)
 }
 
 // @ 0x00b75dc0
-void Rec_s00b7_5dc0::Insert(char* at, unsigned n, const void* value)
+void E16Vector::Insert(char* at, unsigned n, const void* value)
 {
     char* mEnd = mpEnd;
     char* mCapEnd = mpCapEnd;
