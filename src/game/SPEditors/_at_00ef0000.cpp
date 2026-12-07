@@ -83,7 +83,7 @@ struct IObj8  { uint pad0[2]; IObj m; };              // +0x08
 struct IObj38 { uint pad0[0x38 / 4]; IObj m; };       // +0x38
 struct IObj3c { uint pad0[0x3c / 4]; IObj m; };       // +0x3c
 void __fastcall InitLocalInputState(SP::cLocalInputState* p);  // 0x00697960
-struct CSpaceGame;
+struct cScenarioNode;
 class CEditor {
 public:
     const void* volatile mpVtbl0;                      // +0x00
@@ -91,7 +91,7 @@ public:
     const void* volatile mpVtbl2;                      // +0x08
     uint volatile mField0c;                            // +0x0c
     IObj3c* mpField10;                                 // +0x10
-    CSpaceGame* mpField14;                             // +0x14
+    cScenarioNode* mpField14;                          // +0x14
     IObj* mpField18;                                   // +0x18
     IObj* mpField1c;                                   // +0x1c
     SP::cLocalInputState mInput;                       // +0x20
@@ -822,12 +822,24 @@ struct cModelStore {
     uint8_t  pad228[0x2c50 - 0x2c28];
     int32_t  mField2c50;   // +0x2c50
 };
+struct CPlayerInventory;
 struct cScenarioNode {
-    uint8_t       pad00[0x10];
+    V2
+    virtual void v2();
+    uint8_t       m04[0x0c];
     cModelStore*  mpStore;    // +0x10
-    uint8_t       mField14;   // +0x14
-    uint8_t       pad15[0x84 - 0x15];
+    union {
+        uint8_t           mField14;      // +0x14
+        CPlayerInventory* mpInventory;   // +0x14
+    };
+    uint8_t       m18[0x84 - 0x18];
     uint8_t       mField84;   // +0x84
+    void* f_ed4b50(int);                               // 0x00ed4b50
+    void* f_00985e40();                                // 0x00985e40
+    CPlayerInventory* GetPlayerInventory();
+    CPlayerInventory* GetPlayerInventory3(int, int, int);
+    CPlayerInventory* GetPlayerInventory2(int, int);
+    void* f_00641770();
     void    F3C2C0();                 // 0xf3c2c0
     uint8_t F40370();                 // 0xf40370
     void    F427C0();                 // 0xf427c0
@@ -1938,18 +1950,6 @@ struct CPlayerInventory {
     CPlayerInventory* GetPlayerInventory();
     CPlayerInventory* GetPlayerInventory3(int, int, int); // 0x00a1ad60
     CPlayerInventory* GetPlayerInventory2(int, int);
-};
-struct CSpaceGame {
-    V2
-    virtual void v2();
-    u8 m04[0x10];
-    CPlayerInventory* mpInventory;                     // +0x14
-    void* f_ed4b50(int);                               // 0x00ed4b50
-    void* f_00985e40();                                // 0x00985e40
-    CPlayerInventory* GetPlayerInventory();
-    CPlayerInventory* GetPlayerInventory3(int, int, int);
-    CPlayerInventory* GetPlayerInventory2(int, int);
-    void* f_00641770();
 };
 struct CResource {
     void* GetAllocator();   // 0x007f54d0 (equiv t2)
@@ -4874,7 +4874,7 @@ void PlanetFlow::AdvanceStage()
     switch (this->mStage) {
     case 0:
         if (this->mCounter == 0) {
-            cScenarioNode* node = (cScenarioNode*)g_16c7aa4->mpField14;
+            cScenarioNode* node = g_16c7aa4->mpField14;
             if (node != 0)
                 this->mFlag = (node->FED5330(0x7eaf739u) == 0);
             else
@@ -4904,7 +4904,7 @@ void PlanetFlow::AdvanceStage()
         break;
     case 3: {
         this->RebuildModels();
-        cScenarioNode* node = (cScenarioNode*)g_16c7aa4->mpField14;
+        cScenarioNode* node = g_16c7aa4->mpField14;
         if (node != 0) {
             FUN_00ef0b80();
             node->FED5400(0x7eaf739u);
@@ -6463,7 +6463,7 @@ void __cdecl FUN_00ef73c0()
 // @ 0x00ef75b0
 void CAssetView::sub_ef75b0(int category, int a, int b)
 {
-    CSpaceGame* sg = g_16c7aa4->mpField14;
+    cScenarioNode* sg = g_16c7aa4->mpField14;
     CPlayerInventory* inv = sg->mpInventory;
     if (inv != 0) {
         CPlayerInventory* pinv = inv->GetPlayerInventory();
@@ -6477,7 +6477,7 @@ void CAssetView::sub_ef75b0(int category, int a, int b)
 // @ 0x00ef7600
 void CAssetView::sub_ef7600(int category, int a, int b)
 {
-    CSpaceGame* sg = g_16c7aa4->mpField14;
+    cScenarioNode* sg = g_16c7aa4->mpField14;
     char* o = (char*)sg->f_00641770();
     if (o != 0 && *(int*)(o + 0x28) == category) {
         sub_efa0b0(a, 0);
@@ -6488,7 +6488,7 @@ void CAssetView::sub_ef7600(int category, int a, int b)
 // @ 0x00ef7640
 void CAssetView::sub_ef7640(int category, char flag)
 {
-    CSpaceGame* sg = g_16c7aa4->mpField14;
+    cScenarioNode* sg = g_16c7aa4->mpField14;
     CPlayerInventory* inv = sg->mpInventory;
     if (inv != 0) {
         CPlayerInventory* pinv = inv->GetPlayerInventory();
@@ -6507,7 +6507,7 @@ void CAssetView::sub_ef7640(int category, char flag)
 // @ 0x00ef76a0
 void CAssetView::sub_ef76a0(int category, char flag)
 {
-    CSpaceGame* sg = g_16c7aa4->mpField14;
+    cScenarioNode* sg = g_16c7aa4->mpField14;
     char* o = (char*)sg->f_00641770();
     if (o != 0 && *(int*)(o + 0x28) == category) {
         CPlayerInventory* x = *(CPlayerInventory**)(o + 0x20);
@@ -6546,7 +6546,7 @@ bool __cdecl FUN_00ef76f0()
 // @ 0x00ef7740
 int __cdecl FUN_00ef7740()
 {
-    CSpaceGame* sg = g_16c7aa4->mpField14;
+    cScenarioNode* sg = g_16c7aa4->mpField14;
     CPlayerInventory* inv = sg->mpInventory;
     if (inv != 0) {
         CPlayerInventory* a = inv->GetPlayerInventory3(0, 0, 0);
@@ -6563,7 +6563,7 @@ int __cdecl FUN_00ef7740()
 // @ 0x00ef7780
 int __fastcall FUN_00ef7780(char* p)
 {
-    CSpaceGame* sg = g_16c7aa4->mpField14;
+    cScenarioNode* sg = g_16c7aa4->mpField14;
     CPlayerInventory* inv = sg->mpInventory;
     if (inv != 0) {
         int arg = *(int*)(p + 0x44);
@@ -6583,7 +6583,7 @@ int __fastcall FUN_00ef7780(char* p)
 // @ 0x00ef77d0
 int __cdecl FUN_00ef77d0()
 {
-    CSpaceGame* sg = g_16c7aa4->mpField14;
+    cScenarioNode* sg = g_16c7aa4->mpField14;
     CPlayerInventory* inv = sg->mpInventory;
     if (inv != 0) {
         CPlayerInventory* a = inv->GetPlayerInventory3(1, 0, 0);
@@ -6601,7 +6601,7 @@ int __cdecl FUN_00ef77d0()
 void __fastcall FUN_00ef7810(char* p, char param)
 {
     *(int*)(p + 0x44) = -1;
-    CSpaceGame* sg = g_16c7aa4->mpField14;
+    cScenarioNode* sg = g_16c7aa4->mpField14;
     CPlayerInventory* inv = sg->mpInventory;
     if (inv == 0)
         return;
@@ -6825,7 +6825,7 @@ void __fastcall FUN_00ef7ce0(char* p)
 {
     if (*(int*)(p + 4) == -1)
         return;
-    CSpaceGame* sg = g_16c7aa4->mpField14;
+    cScenarioNode* sg = g_16c7aa4->mpField14;
     void* r = sg->f_ed4b50(*(int*)(p + 4));
     ((CScenarioTutorialsChecklistUI*)r)->sub_ef7a00();
 }
@@ -7725,7 +7725,7 @@ void CUI::f_efbdf0()
     char* d4 = (char*)sim->mpFieldD4;
     if (d4 == 0)
         return;
-    CSpaceGame* sp = sim->mpField14;
+    cScenarioNode* sp = sim->mpField14;
     void* r = sp->f_ed4b50(*(int*)(d4 + 0x34));
     ((CUI*)r)->f_ef7b00();
     int x = *(int*)(self + 4);
@@ -7762,7 +7762,7 @@ void CUI::f_efbe40(int param_2, int param_3)
     *(int*)(self + 0x30) = param_2;
     SetBoolProperty(self + 0x10);
     CEditor* sim = g_16c7aa4;
-    CSpaceGame* sp = sim->mpField14;
+    cScenarioNode* sp = sim->mpField14;
     void* r = sp->f_ed4b50(0);
     (void)r;
 }
@@ -7793,7 +7793,7 @@ bool CUI::f_efc120(int param_2, int param_3)
 {
     char* self = (char*)this;
     CEditor* sim = g_16c7aa4;
-    CSpaceGame* sp = sim->mpField14;
+    cScenarioNode* sp = sim->mpField14;
     int r = (int)sp->f_00985e40();
     if (r != *(int*)(self + 0x2c))
         return false;
