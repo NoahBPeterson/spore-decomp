@@ -82,7 +82,7 @@ extern float  gOne_1485720, gHalf_1471064, gQuarter_13eb8a0,
 extern float  gVec_16b3c28[4];
 extern float  gVec_15a7c4c[4];
 extern "C" void  __cdecl SP_FluidParticlesSampleVelMagnitude(void* fluid, float* out); // 0xe4e590
-extern "C" void* __cdecl SP_FluidParticlesSampleVelocity(float* out, void* fluid, float* in); // 0xe4e3c0
+extern "C" float* __cdecl SP_FluidParticlesSampleVelocity(float* out, void* fluid, float* in); // 0xe4e3c0
 struct CellList {
   int   Head();       // 0xb72160
   char* Find(int id); // 0xb72210
@@ -190,7 +190,7 @@ void  FUN_00e4f550_();                                  // 0x00e4f550 (cell tuni
 void SP_sActivateGfx();  // 0x00e55120 (stays in the slice: not this object's)
 
 // ---- items of slice s00e558c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void*  __cdecl FUN_00b72210(int);
+extern "C" int __cdecl FUN_00b72210(int);
 extern "C" bool   __cdecl FUN_00e83380(void*, unsigned int, float*);
 extern "C" void   __cdecl FUN_00e82130();
 extern "C" void   __cdecl FUN_00743b50();
@@ -1121,7 +1121,7 @@ struct RbTree {
     void find(void** out, const unsigned* key);            // 0x00e5c780
     void* operatorIndex(const int* key);                   // 0x00badea0 eastl::map<K,int>::operator[]
 };
-extern "C" void* FUN_00e4cce0_s00e6_5ad0(int idx);                     // 0x00e4cce0  (layer-catalog entry)
+extern "C" int FUN_00e4cce0_s00e6_5ad0(int idx);                     // 0x00e4cce0  (layer-catalog entry)
 extern "C" void  __fastcall FUN_00743b50_s00e6_5ad0(void* ref);        // 0x00743b50
 extern "C" void  __fastcall FUN_00e82130_s00e6_5ad0(void* ref);        // 0x00e82130
 extern "C" void* CreateEffectSafe_s00e6_5ad0(void* world, u32 id, int flags, void* out); // 0x00628450
@@ -1307,7 +1307,7 @@ int* GetCellResource(ResourceKey key);                       // 0x00e679e0
 int  GetScaleDifferenceWithPlayer(void* cell);               // 0x00e57340
 int  FUN_00e573e0(void* cell, void* other);                  // 0x00e573e0
 float* FUN_00e5fc90(void* out, void* cell, int a, int b);    // 0x00e5fc90
-void* sChooseRandomLookatTarget(void* cell, int a2, int a3, int* out);
+int sChooseRandomLookatTarget(void* cell, int a2, int a3, int* out);
 void FUN_00e68000(void* cell, int a, void* out);
 void Matrix33_ctor(void* self, const void* src);               // 0x0041cb40
 bool CreateEffectSafe(void* world, uint32 id, int flags, int** ppEffect);
@@ -2812,7 +2812,7 @@ extern "C" void  FUN_00e72530(void* p, int a, void* v);             // 0x00e7253
 extern "C" void  FUN_00e79320(void* self, int b, float f);          // 0x00e79320 sOnEatEater
 struct cTriggerMgr_s00e7_ce10 { void setModal(int a); };                 // 0x00ad7e40 thiscall
 struct cSPUILayout_s00e7_ce10 { void* FindWindowByID(u32 id, int flag); };// 0x008105b0 thiscall
-extern "C" void* FUN_00e52910_s00e7_ce10(int handle);                          // 0x00e52910 resolve handle
+extern "C" int* FUN_00e52910_s00e7_ce10(int handle);                          // 0x00e52910 resolve handle
 extern "C" void  FUN_00e57170_s00e7_ce10(int id, float v);                     // 0x00e57170 set
 extern "C" void  FUN_00e394f0(u32 id, void* a, void* b, void* c, void* d); // 0x00e394f0
 extern "C" void  FUN_00e5c8e0_s00e7_ce10(void* self);                          // 0x00e5c8e0 spawn
@@ -2893,7 +2893,7 @@ struct Manager_s00e7_f630 {                         // the +0x54 runtime object 
 static Manager_s00e7_f630* manager_s00e7_f630()      { return (Manager_s00e7_f630*)(gCellGame + 0x54); }
 void  FUN_00e64a00(void);               // 0x00e64a00
 void  FUN_00e82d40(void);               // 0x00e82d40
-void* EffectsManager_s00e7_f630(void);             // 0x0067ddd0
+void** EffectsManager_s00e7_f630(void);             // 0x0067ddd0
 typedef void (__thiscall *Vfn2i)(void*, int, int);
 #define VTBL(o) (*(void***)(o))
 // ---- items of slice s00e7f630 end
@@ -3077,7 +3077,7 @@ float* __stdcall FUN_00e51870(float* out, float* in)
   local[0] = in[0];
   local[1] = in[1];
   local[2] = in[2];
-  float* r = (float*)SP_FluidParticlesSampleVelocity(tmp, *(void**)((char*)gCellGame_16b3c04 + 0x4108), local);
+  float* r = SP_FluidParticlesSampleVelocity(tmp, *(void**)((char*)gCellGame_16b3c04 + 0x4108), local);
   out[0] = r[0];
   out[1] = r[1];
   out[2] = r[2];
@@ -3458,12 +3458,12 @@ bool FUN_00e558c0(float* p1, float* p2, float* p3, float* p4, float p5, float p6
         vx *= s; vy *= s; vz *= s;
         if (s < 1.5258789e-05f) ok = false;
     }
-    float* vp = (float*)SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(g_CellGame + 0x4108)), p2);
+    float* vp = SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(g_CellGame + 0x4108)), p2);
     float ex = p3[0] - vp[0], ey = p3[1] - vp[1], ez = p3[2] - vp[2];
     if (sqrtf(ey * ey + (ez * ez + ex * ex)) <= dist || (char)p8 == 0) {
         float t = FUN_00e513d0(0x3f000000, 0x40400000, dist, 0, 0x3f800000);
         dist = t;
-        vp = (float*)SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(g_CellGame + 0x4108)), p2);
+        vp = SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(g_CellGame + 0x4108)), p2);
         ex = ((vx * p5) * dist) * p6 + vp[0];
         ez = vp[2] + ((vz * p5) * dist) * p6;
         ey = vp[1] + ((vy * p5) * dist) * p6;
@@ -3498,12 +3498,12 @@ void FUN_00e55c40(float* p1, float* p2, float* p3, float* p4, float p5, float p6
         float s = (float)FUN_00e55770(p8);
         vx *= s; vy *= s; vz *= s;
     }
-    float* vp = (float*)SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(g_CellGame + 0x4108)), p2);
+    float* vp = SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(g_CellGame + 0x4108)), p2);
     float ex = p3[0] - vp[0], ey = p3[1] - vp[1], ez = p3[2] - vp[2];
     if (sqrtf(ey * ey + (ez * ez + ex * ex)) <= dist) {
         float t = FUN_00e513d0(0x3f000000, 0x40400000, dist, 0x3f000000, 0x3f800000);
         dist = t;
-        vp = (float*)SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(g_CellGame + 0x4108)), p2);
+        vp = SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(g_CellGame + 0x4108)), p2);
         ex = vp[0] + ((vx * dist) * p5) * p6;
         ey = vp[1] + ((vy * dist) * p5) * p6;
         ez = vp[2] + ((vz * dist) * p5) * p6;
@@ -3527,7 +3527,7 @@ void FUN_00e55f60(float* p1, float* p2, float* p3, float p4, int p5, float* out)
     float dlen = sqrtf(d2);
     float m = (p4 <= dlen) ? p4 : dlen;
     float ux = m * (inv * dx), uy = m * (dy * inv), uz = m * (inv * dz);
-    float* vp = (float*)SP_FluidParticlesSampleVelocity(0, (void*)(*(int*)(g_CellGame + 0x4108)), p1);
+    float* vp = SP_FluidParticlesSampleVelocity(0, (void*)(*(int*)(g_CellGame + 0x4108)), p1);
     out[0] = (vp[0] + ux) - p2[0];
     out[1] = (vp[1] + uy) - p2[1];
     out[2] = (vp[2] + uz) - p2[2];
@@ -3566,7 +3566,7 @@ double FUN_00e56200(int self)
     int k = *(int*)(self + 0x1b0);
     if (0x11 < k && (k < 0x15 || k == 0x30)) {
         if (*(int*)(self + 0x248) != 0 && *(int*)(self + 0xfc) != 0) {
-            int cell = (int)FUN_00b72210(*(int*)(self + 0x248));
+            int cell = FUN_00b72210(*(int*)(self + 0x248));
             if (*(int*)(cell + 0x24) != 0) {
                 float out;
                 if (FUN_00e83380(*(void**)(cell + 0x24), 0x98c942b4, &out) == false) {
@@ -3596,7 +3596,7 @@ double FUN_00e56300(int self)
     if (k < 0x12 || (0x14 < k && k != 0x30))
         return (double)*(float*)(self + 0x1c0);
     if (*(int*)(self + 0x248) != 0 && *(int*)(self + 0xfc) != 0) {
-        int cell = (int)FUN_00b72210(*(int*)(self + 0x248));
+        int cell = FUN_00b72210(*(int*)(self + 0x248));
         int q = *(int*)(cell + 0x24);
         if (q != 0 && *(int*)(q + 0x54) != 0) {
             float out;
@@ -3659,7 +3659,7 @@ float FUN_00e56510(SomeObj* obj)
 void FUN_00e56560(float* out, int* self)
 {
     if (self[0x92] != 0 && self[0x3f] != 0) {
-        int cell = (int)FUN_00b72210(self[0x92]);
+        int cell = FUN_00b72210(self[0x92]);
         if (*(int*)(cell + 0x24) != 0) {
             float q = 0.0f;
             FUN_00e83380(*(void**)(cell + 0x24), 0x98c942b6, &q);
@@ -5693,17 +5693,17 @@ void FUN_00e665c0(int map, int id)
             case 2: {
                 int sub = I(base, 0x24);
                 if (sub == 0) {
-                    FUN_00e663b0(map, (int)FUN_00e4cce0_s00e6_5ad0(10));
-                    FUN_00e663b0(map, (int)FUN_00e4cce0_s00e6_5ad0(0xb));
-                    FUN_00e663b0(map, (int)FUN_00e4cce0_s00e6_5ad0(0xc));
+                    FUN_00e663b0(map, FUN_00e4cce0_s00e6_5ad0(10));
+                    FUN_00e663b0(map, FUN_00e4cce0_s00e6_5ad0(0xb));
+                    FUN_00e663b0(map, FUN_00e4cce0_s00e6_5ad0(0xc));
                 } else if (sub == 1) {
-                    FUN_00e663b0(map, (int)FUN_00e4cce0_s00e6_5ad0(0xd));
-                    FUN_00e663b0(map, (int)FUN_00e4cce0_s00e6_5ad0(0xe));
-                    FUN_00e663b0(map, (int)FUN_00e4cce0_s00e6_5ad0(0xf));
+                    FUN_00e663b0(map, FUN_00e4cce0_s00e6_5ad0(0xd));
+                    FUN_00e663b0(map, FUN_00e4cce0_s00e6_5ad0(0xe));
+                    FUN_00e663b0(map, FUN_00e4cce0_s00e6_5ad0(0xf));
                 } else if (sub == 2) {
-                    FUN_00e663b0(map, (int)FUN_00e4cce0_s00e6_5ad0(0x10));
-                    FUN_00e663b0(map, (int)FUN_00e4cce0_s00e6_5ad0(0x11));
-                    FUN_00e663b0(map, (int)FUN_00e4cce0_s00e6_5ad0(0x12));
+                    FUN_00e663b0(map, FUN_00e4cce0_s00e6_5ad0(0x10));
+                    FUN_00e663b0(map, FUN_00e4cce0_s00e6_5ad0(0x11));
+                    FUN_00e663b0(map, FUN_00e4cce0_s00e6_5ad0(0x12));
                 }
                 break;
             }
@@ -5752,11 +5752,11 @@ void FUN_00e666f0(void)
         FUN_00e82130_s00e6_5ad0(ref2);
     }
 
-    FUN_00e663b0((int)&lm.anchor, (int)FUN_00e4cce0_s00e6_5ad0(1));
-    FUN_00e663b0((int)&lm.anchor, (int)FUN_00e4cce0_s00e6_5ad0(2));
-    FUN_00e663b0((int)&lm.anchor, (int)FUN_00e4cce0_s00e6_5ad0(4));
-    FUN_00e663b0((int)&lm.anchor, (int)FUN_00e4cce0_s00e6_5ad0(8));
-    FUN_00e4fc20((int)&lm.anchor, (int)FUN_00e4cce0_s00e6_5ad0(7));
+    FUN_00e663b0((int)&lm.anchor, FUN_00e4cce0_s00e6_5ad0(1));
+    FUN_00e663b0((int)&lm.anchor, FUN_00e4cce0_s00e6_5ad0(2));
+    FUN_00e663b0((int)&lm.anchor, FUN_00e4cce0_s00e6_5ad0(4));
+    FUN_00e663b0((int)&lm.anchor, FUN_00e4cce0_s00e6_5ad0(8));
+    FUN_00e4fc20((int)&lm.anchor, FUN_00e4cce0_s00e6_5ad0(7));
 
     FUN_00e82130_s00e6_5ad0(ref);
 
@@ -6993,7 +6993,7 @@ void FUN_00e6b370(void* cell)
             I(cell, 0x128) <= I(I(game, 0x5190), 0x74)) {
             I(cell, 0x118) = state;
             I(cell, 0x11c) = lookKind;
-            I(cell, 0x120) = (int)sChooseRandomLookatTarget(cell, lookKind, state, (int*)((char*)cell + 0x124));
+            I(cell, 0x120) = sChooseRandomLookatTarget(cell, lookKind, state, (int*)((char*)cell + 0x124));
             int t = I(I(gCellGame, 0x5190), 0x74);
             uint32 r = gRandomLCG.RandomUint32Uniform(1000);
             I(cell, 0x128) = (int)(r + 500 + t);
@@ -10579,7 +10579,7 @@ void FUN_00e7d760(void* self, int a, int b, float f)
     char ref[4];
     FUN_00743b50(ref);
     void* ent = (void*)FUN_00e4cc40(I(self, 0x108), ref);
-    int* e = (int*)FUN_00e52910_s00e7_ce10((int)ent);
+    int* e = FUN_00e52910_s00e7_ce10((int)ent);
     switch (*e) {
     case 0x1006:
         FUN_00e79320(self, b, f);
@@ -11052,7 +11052,7 @@ void FUN_00e7fc00(void)
 
     manager_s00e7_f630()->Reset();
 
-    void** em = (void**)EffectsManager_s00e7_f630();
+    void** em = EffectsManager_s00e7_f630();
     ((Vfn2i)VTBL(em)[0x98 / 4])(em, 7, 0);
 
     FUN_00e64a00();
