@@ -7772,9 +7772,9 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
   LocomotionExec* o = (LocomotionExec*)this;
   uint8_t* sub58 = (uint8_t*)this + 0x58;
   uint8_t* subc0 = (uint8_t*)this + 0xc0;
-  char vtbl58Result = (*(char(__thiscall*)(void*))((*(void***)subc0)[0x58/4]))(subc0);
-  bool targetFlag388 = false;
-  if (o->mE84 != 0 && o->mE84->m388 != 0) targetFlag388 = true;
+  char cVar4 = (*(char(__thiscall*)(void*))((*(void***)subc0)[0x58/4]))(subc0);
+  bool bVar3 = false;
+  if (o->mE84 != 0 && o->mE84->m388 != 0) bVar3 = true;
   (*(void(__thiscall*)(void*))((*(void***)this)[0x20/4]))(this);
   *p5 = -1;
   *p4 = 0x2481de5;
@@ -7790,7 +7790,7 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
       }
     }
     if (o->m110 & 0x1000) {
-      if (targetFlag388) return;
+      if (bVar3) return;
       float v = (*(float(__thiscall*)(void*))((*(void***)subc0)[0xc8/4]))(subc0);
       *p4 = (v <= gF_146a330) ? 0x2e6ea7d : 0x293bb70;
       return;
@@ -7824,11 +7824,11 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
       }
     }
   }
-  if (targetFlag388) goto L957;
+  if (bVar3) goto L957;
   if (((C_s00c0_bd70*)this)->C0bb90()) { *p4 = 0x2481deb; return; }
   if (o->mB48->FindSlot(0, 0, this, 0) != -1) { *p4 = 0x4adc8db; return; }
 L957:
-  if (vtbl58Result != 0 && gF_1687a10 > o->mBbc) { *p4 = 0x54ac987; return; }
+  if (cVar4 != 0 && gF_1687a10 > o->mBbc) { *p4 = 0x54ac987; return; }
   {
     Global169e370* r = (Global169e370*)FUN_00d2e340();
     if ((a0 != 0 && f98 != 0) ||
@@ -8178,23 +8178,23 @@ void __thiscall CCB_s00c0_ce80::UpdateHunger(float param)
     if (!(*(char(__thiscall**)(void*))((*(void***)((char*)this + 0xc0))[0x58 / 4]))((char*)this + 0xc0)) return;
     if (((G32((char*)this + 0xb58) >> 8) & 1) != 0) return;
     if (SP_GetCurrentGameMode() == (void*)0x1654c10) return;
-    F_timer* hungerTimer = (F_timer*)((char*)this + 0xb90);
-    float newHunger;
-    if (hungerTimer->IsRunning()) {
-        long long u = hungerTimer->GetElapsedTime();
+    F_timer* pcVar1 = (F_timer*)((char*)this + 0xb90);
+    float fVar6;
+    if (pcVar1->IsRunning()) {
+        long long u = pcVar1->GetElapsedTime();
         if ((int)((unsigned long long)u >> 32) == 0 && G32((char*)this + 0xb8c) > (uint32_t)u) {
-            newHunger = GF(0x1687a00);
+            fVar6 = GF(0x1687a00);
         } else goto LAB_d4b5;
     } else {
     LAB_d4b5:
-        if (!hungerTimer->IsRunning() && GF((char*)this + 0xbbc) == GF(0x1687a00)) {
-            if (*(int*)((char*)this + 0xb34) == 1) hungerTimer->Restart();
+        if (!pcVar1->IsRunning() && GF((char*)this + 0xbbc) == GF(0x1687a00)) {
+            if (*(int*)((char*)this + 0xb34) == 1) pcVar1->Restart();
             goto LAB_d511;
         }
-        hungerTimer->Stop();
-        newHunger = GF((char*)this + 0xbb8) * param + GF((char*)this + 0xbbc);
+        pcVar1->Stop();
+        fVar6 = GF((char*)this + 0xbb8) * param + GF((char*)this + 0xbbc);
     }
-    ((F_c0b9d0*)this)->f(newHunger);
+    ((F_c0b9d0*)this)->f(fVar6);
 LAB_d511:
     if (GF((char*)this + 0xbbc) < 1.0f) {
         void* vt = *(void**)((char*)this + 0x5a8);
