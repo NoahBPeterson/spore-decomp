@@ -3176,8 +3176,9 @@ class cSPSwatch_s005f_5f20 : public IWinProc_s005f_5f20, public EA::RefCountVTem
   virtual void* CastInterface(uint32_t typeID);
   virtual bool DoMessage(IWindow_s005f_5f20* window, const Message_s005f_5f20& message);
   PV(5) PV(6) PV(7) PV(8)
-  virtual void Vt24(void* key);                   // +0x24
-  PV(10) PV(11) PV(12)
+  PV(9)
+  virtual void SetModelKey(Key_s005f_5f20* key);  // +0x28
+  PV(11) PV(12)
   virtual IWindow_s005f_5f20* GetWindow();                   // +0x34
   PV(14) PV(15)
   virtual void OnMouseDown();                     // +0x40
@@ -5031,16 +5032,15 @@ void cSPSwatch_s005f_5080::ShutDownModel()
 namespace SP {
 void cSPSwatch_s005f_5f20::SetModel(Key_s005f_5f20* key)
 {
-  char* const s = (char*)this;
   if (*key == mModelKey)
     return;
 
   ShutDownModel();
-  ((void(__thiscall*)(void*, void*))((*(void***)s)[0x28 / 4]))(s, key);
-  *(uint8_t*)(s + 0x163) = 0;
-  *(uint8_t*)(s + 0x161) = 0;
-  *(uint8_t*)(s + 0x162) = 0;
-  if (*(uint32_t*)(s + 0x60) != 0) {
+  SetModelKey(key);
+  mIsModelBaked = false;
+  mModelLoaded = false;
+  mModelLoadStarted = false;
+  if (mModelWindow.mpObject != 0) {
     bool baked = false;
     if (!FUN_00401d90(key)) {
       void* mgr = FUN_00401010();
@@ -5057,22 +5057,22 @@ void cSPSwatch_s005f_5f20::SetModel(Key_s005f_5f20* key)
     void* rm = ResourceManGetManager();
     bool ok = ((bool(__thiscall*)(void*, Key_s005f_5f20*, int, int, int, int, int))
                    ((*(void***)rm)[0xc / 4]))(rm, &res, 0, 0, 0, 0, 0);
-    if (ok && *(uint8_t*)(s + 0x16c) == 0)
-      SPUIHelpers::SetWindowImage(*(IWindow_s005f_5f20**)(s + 0x60), &res, -1);
-    bool noCam = (*(uint8_t*)(s + 0x16c) != 0);
-    *(float*)(s + 0xc4) = 0.0f;
-    *(float*)(s + 0xc0) = 1.0f;
+    if (ok && !mUseEditorCameraController)
+      SPUIHelpers::SetWindowImage(mModelWindow.mpObject, &res, -1);
+    bool noCam = mUseEditorCameraController;
+    mCurrentWindowAlpha = 0.0f;
+    mTargetWindowAlpha = 1.0f;
     if (!noCam)
-      SetWindowAlpha(*(IWindow_s005f_5f20**)(s + 0x60), 0.0f);
+      SetWindowAlpha(mModelWindow.mpObject, 0.0f);
     if (baked)
-      *(uint8_t*)(s + 0x163) = 1;
+      mIsModelBaked = true;
   }
-  if (*(uint8_t*)(s + 0xe8) == 0 && *(uint8_t*)(s + 0xe9) == 0)
+  if (!mLoadModelOnDemand && !mNeverLoadModel)
     LoadModel(mModelKey);
-  *(uint8_t*)(s + 0x169) = 0;
-  uint32_t cam = GetThumbnailCameraID(*(uint32_t*)(s + 0x50), 0);
-  *(uint32_t*)(s + 0x174) = cam;
-  *(uint8_t*)(s + 0x160) = 0;
+  mWantToRenderModel = false;
+  uint32_t cam = GetThumbnailCameraID(mModelKey.mType, 0);
+  mCamera = cam;
+  mHasBeenFramed = false;
 }
 }  // namespace SP
 
