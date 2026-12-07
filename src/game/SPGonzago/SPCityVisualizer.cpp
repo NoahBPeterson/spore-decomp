@@ -1210,18 +1210,13 @@ struct Elem1CVec {
     void DoInsertValue(Elem1C* pos, Elem1C* value);     // 0xd5e5c0
     void push_back();
 };
-struct cActionCircle_s00d5_e730 {                                  // 100-byte element
-    uint32_t m00;
-    char     pad[96];
-    ~cActionCircle_s00d5_e730();                                   // 0xafbad0
-};
 struct ActionCircleVec {
-    cActionCircle_s00d5_e730* mBegin;                              // +0x00
-    cActionCircle_s00d5_e730* mEnd;                                // +0x04
-    cActionCircle_s00d5_e730* mCap;                                // +0x08
-    cActionCircle_s00d5_e730* erase(cActionCircle_s00d5_e730* first, cActionCircle_s00d5_e730* last);
+    SP::cActionCircle* mBegin;                              // +0x00
+    SP::cActionCircle* mEnd;                                // +0x04
+    SP::cActionCircle* mCap;                                // +0x08
+    SP::cActionCircle* erase(SP::cActionCircle* first, SP::cActionCircle* last);
 };
-cActionCircle_s00d5_e730* FUN_00d5d530(cActionCircle_s00d5_e730* first, cActionCircle_s00d5_e730* last, cActionCircle_s00d5_e730* result); // 0xd5d530
+SP::cActionCircle* FUN_00d5d530(SP::cActionCircle* first, SP::cActionCircle* last, SP::cActionCircle* result); // 0xd5d530
 // ---- items of slice s00d5e730 end
 
 // ---- items of slice s00d5fb60 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -8216,15 +8211,15 @@ void Elem1CVec::push_back()
 }
 
 // @ 0x00d5edc0
-cActionCircle_s00d5_e730* ActionCircleVec::erase(cActionCircle_s00d5_e730* first, cActionCircle_s00d5_e730* last)
+SP::cActionCircle* ActionCircleVec::erase(SP::cActionCircle* first, SP::cActionCircle* last)
 {
-    cActionCircle_s00d5_e730* oldEnd = mEnd;
-    cActionCircle_s00d5_e730* newEnd = FUN_00d5d530(last, oldEnd, first);
-    cActionCircle_s00d5_e730* e = mEnd;
-    cActionCircle_s00d5_e730* it = newEnd;
+    SP::cActionCircle* oldEnd = mEnd;
+    SP::cActionCircle* newEnd = FUN_00d5d530(last, oldEnd, first);
+    SP::cActionCircle* e = mEnd;
+    SP::cActionCircle* it = newEnd;
     if (newEnd < e) {
         do {
-            it->~cActionCircle_s00d5_e730();
+            it->~cActionCircle();
             ++it;
         } while (it < e);
     }
