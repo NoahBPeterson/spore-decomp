@@ -3887,103 +3887,6 @@ void __fastcall FUN_00ad1000(cCityVisualizer_s00ad_0510* self, int, void* tag, i
 // unnamed retail callees and globals that name local stubs (address in the comment)
 // ---- items of slice s00ad0510 end
 
-// ---- items of slice s00af9aa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-class IRefCounted_s00af_9aa0 {
- public:
-  virtual int AddRef();
-  virtual int Release();
-};
-}
-namespace EA {
-template <class T>
-class AutoRefCount_s00af_9aa0 {
- public:
-  T* mpObject;
-  AutoRefCount_s00af_9aa0() : mpObject(0) {}
-  AutoRefCount_s00af_9aa0(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-  AutoRefCount_s00af_9aa0(const AutoRefCount_s00af_9aa0& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
-  ~AutoRefCount_s00af_9aa0() { if (mpObject) mpObject->Release(); }
-  AutoRefCount_s00af_9aa0& operator=(T* p) {
-    if (p != mpObject) {
-      T* const old = mpObject;
-      if (p) p->AddRef();
-      mpObject = p;
-      if (old) old->Release();
-    }
-    return *this;
-  }
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
-};
-}
-namespace SP {
-struct cSPVector3_s00af_9aa0 { float mX, mY, mZ; };
-}
-namespace SP {
-struct cSPQuaternion_s00af_9aa0 { float x, y, z, w; };
-}
-namespace SP {
-class cGameData_s00af_9aa0 : public EA::IRefCounted_s00af_9aa0 {};
-}
-namespace SP {
-class cInteractionAgent_s00af_9aa0 : public EA::IRefCounted_s00af_9aa0 {};
-}
-namespace SP {
-class cActionCircle_s00af_9aa0 {
- public:
-  class tSlot { public:
-    bool mOccupied;                                 // +0x0
-    char _pad0[3];
-    EA::AutoRefCount_s00af_9aa0<cGameData_s00af_9aa0> mpReservingNoun;    // +0x4
-    unsigned int mReservingId;                      // +0x8
-    cSPVector3_s00af_9aa0 mPos;                                // +0xc
-
-    void Reserve(cGameData_s00af_9aa0* noun);                  // 0xafa030
-    void ReserveId(unsigned int id);                // 0xafa070
-    void Clear();                                   // 0xafa0a0
-    tSlot* CopyConstruct(const tSlot* src);         // 0xafa110
-    tSlot* Assign(const tSlot* src);                // 0xafa230
-  };
-
-  cSPVector3_s00af_9aa0 mFacing;                               // +0x0
-  float mRadius;                                    // +0xc
-  float mSlotRadius;                                // +0x10
-  cSPVector3_s00af_9aa0 mCenter;                               // +0x14
-  float mAltitude;                                  // +0x20
-  int mPacking;                                     // +0x24
-  bool mbRelative;                                  // +0x28
-  char _pad28[3];
-  cSPQuaternion_s00af_9aa0 mOrientation;                       // +0x2c
-  struct SlotVec {                                  // eastl::sp_vector<Agent> at +0x3c
-    EA::AutoRefCount_s00af_9aa0<cInteractionAgent_s00af_9aa0>* mpBegin;
-    EA::AutoRefCount_s00af_9aa0<cInteractionAgent_s00af_9aa0>* mpEnd;
-    EA::AutoRefCount_s00af_9aa0<cInteractionAgent_s00af_9aa0>* mpCapacity;
-    int mAllocator[2];
-  } mAgents;
-  struct SlotVector {                               // eastl::sp_vector<tSlot> at +0x50
-    tSlot* mpBegin;
-    tSlot* mpEnd;
-    tSlot* mpCapacity;
-    int mAllocator[2];
-  } mSlots;
-
-  void SetAtCenter(const cSPVector3_s00af_9aa0* center, float radius, const cSPVector3_s00af_9aa0* facing, float altitude);  // 0xaf9cf0
-  void SetRelative(const cSPVector3_s00af_9aa0* center, const cSPQuaternion_s00af_9aa0* orient, float radius);              // 0xaf9d60
-  int IsNonDefault() const;                          // 0xaf9ee0
-  tSlot* FindFreeSlot();                             // 0xaf9f30
-  int CountFreeSlots();                              // 0xaf9f60
-  int CountOccupiedSlots();                          // 0xaf9fa0
-  tSlot* SlotAt(unsigned int index);                 // 0xaf9ff0
-  int FindClosestFreeSlot(const cSPVector3_s00af_9aa0* p);      // 0xafa5d0
-  int FindClosestFreeSlotWeighted(const cSPVector3_s00af_9aa0* p, const cSPVector3_s00af_9aa0* q, float weight);  // 0xafa7c0
-};
-}
-using SP::cSPVector3_s00af_9aa0;
-using SP::cSPQuaternion_s00af_9aa0;
-using SP::cActionCircle_s00af_9aa0;
-using SP::cGameData_s00af_9aa0;
-// ---- items of slice s00af9aa0 end
 
 // ---- items of slice s00beb6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vector3_s00be_b6d0 {
@@ -5383,7 +5286,7 @@ void cMain::f_25e0(void* a, void* b)
 }
 
 // @ 0x00af9f60
-int SP::cActionCircle_s00af_9aa0::CountFreeSlots()
+int SP::cActionCircle::OpenSlotCount() const
 {
   int count = 0;
   int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
@@ -5399,7 +5302,7 @@ int SP::cActionCircle_s00af_9aa0::CountFreeSlots()
 }
 
 // @ 0x00af9fa0
-int SP::cActionCircle_s00af_9aa0::CountOccupiedSlots()
+int SP::cActionCircle::ReservedSlotCount() const
 {
   int count = 0;
   int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
