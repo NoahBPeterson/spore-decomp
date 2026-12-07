@@ -1977,6 +1977,26 @@ struct cSwatch3DView_s005f_5080 {
 };
 }
 namespace SP {
+struct KeyVec {
+  Key_s005f_5080* mpBegin;
+  Key_s005f_5080* mpEnd;
+  Key_s005f_5080* mpCapacity;
+  void push_back(const Key_s005f_5080& v);                 // 0x005f58f0
+  void DoInsertValue(Key_s005f_5080* pos, const Key_s005f_5080& v);   // 0x4e3e10
+  void clear() { mpEnd = mpBegin; }
+};
+}
+namespace SP {
+struct RefVec {
+  AutoRefCount_s005f_5080<cMWModel_s005f_5080>* mpBegin;
+  AutoRefCount_s005f_5080<cMWModel_s005f_5080>* mpEnd;
+  AutoRefCount_s005f_5080<cMWModel_s005f_5080>* mpCapacity;
+  void clear();  // 0x005f5970
+  void DoDestroyValues(AutoRefCount_s005f_5080<cMWModel_s005f_5080>* first, AutoRefCount_s005f_5080<cMWModel_s005f_5080>* last);  // 0x5f3680
+  void DoInsertValue(AutoRefCount_s005f_5080<cMWModel_s005f_5080>* pos, cMWModel_s005f_5080** value);  // 0x423c40
+};
+}
+namespace SP {
 class cSPSwatch_s005f_5080 : public IWinProc_s005f_5080, public EA::RefCountVTemplate_s005f_5080<int>, public EA::Messaging::IHandler_s005f_5080 {
  public:
   virtual int AddRef();
@@ -2072,9 +2092,16 @@ class cSPSwatch_s005f_5080 : public IWinProc_s005f_5080, public EA::RefCountVTem
   uint32_t mImageID;                      // +0xf8
   bool mImageOverlay;                     // +0xfc
   bool mImageSet;                         // +0xfd
-  uint32_t pad100[6];
+  uint32_t pad100;
+  RefVec mModelList104;                   // +0x104
+  uint32_t pad110[2];
   AutoRefCount_s005f_5080<cMWModel_s005f_5080> mModel;          // +0x118
-  uint32_t pad11c[17];
+  RefVec mModelList11c;                   // +0x11c
+  uint32_t pad128[2];
+  RefVec mModelList130;                   // +0x130
+  uint32_t pad13c[3];
+  KeyVec mModelKeys;                      // +0x148
+  uint32_t pad154[3];
   bool mHasBeenFramed;                    // +0x160
   bool mModelLoaded;                      // +0x161
   bool mModelLoadStarted;                 // +0x162
@@ -2132,26 +2159,6 @@ class cRefCountedModel2 {
 class cSPBoundingBox {
  public:
   cRefCountedModel2* GetModelManager();  // 0x006c10e0
-};
-}
-namespace SP {
-struct KeyVec {
-  Key_s005f_5080* mpBegin;
-  Key_s005f_5080* mpEnd;
-  Key_s005f_5080* mpCapacity;
-  void push_back(const Key_s005f_5080& v);                 // 0x005f58f0
-  void DoInsertValue(Key_s005f_5080* pos, const Key_s005f_5080& v);   // 0x4e3e10
-  void clear() { mpEnd = mpBegin; }
-};
-}
-namespace SP {
-struct RefVec {
-  AutoRefCount_s005f_5080<cMWModel_s005f_5080>* mpBegin;
-  AutoRefCount_s005f_5080<cMWModel_s005f_5080>* mpEnd;
-  AutoRefCount_s005f_5080<cMWModel_s005f_5080>* mpCapacity;
-  void clear();  // 0x005f5970
-  void DoDestroyValues(AutoRefCount_s005f_5080<cMWModel_s005f_5080>* first, AutoRefCount_s005f_5080<cMWModel_s005f_5080>* last);  // 0x5f3680
-  void DoInsertValue(AutoRefCount_s005f_5080<cMWModel_s005f_5080>* pos, cMWModel_s005f_5080** value);  // 0x423c40
 };
 }
 namespace SP {
@@ -4907,14 +4914,14 @@ void cSPSwatch_s005f_5080::RotateModel(uint32_t flags)
 namespace SP {
 void cSPSwatch_s005f_5080::AddModelKey(const Key_s005f_5080& key)
 {
-  Key_s005f_5080* p = *(Key_s005f_5080**)((char*)this + 0x14c);
-  KeyVec& v = *(KeyVec*)((char*)this + 0x148);
-  if (p < v.mpCapacity) {
-    v.mpEnd = p + 1;
+  Key_s005f_5080* p = mModelKeys.mpEnd;
+  KeyVec& keys = mModelKeys;
+  if (p < keys.mpCapacity) {
+    keys.mpEnd = p + 1;
     if (p)
       *p = key;
   } else {
-    v.DoInsertValue(p, key);
+    keys.DoInsertValue(p, key);
   }
 }
 }  // namespace SP
@@ -5014,13 +5021,13 @@ namespace SP {
 void cSPSwatch_s005f_5080::ShutDownModel()
 {
   mModel = (cMWModel_s005f_5080*)0;
-  ((RefVec*)((char*)this + 0x11c))->clear();
-  ((RefVec*)((char*)this + 0x130))->clear();
-  ((RefVec*)((char*)this + 0x104))->clear();
-  ((KeyVec*)((char*)this + 0x148))->clear();
-  void* effect = *(void**)((char*)this + 0xf0);
+  mModelList11c.clear();
+  mModelList130.clear();
+  mModelList104.clear();
+  mModelKeys.clear();
+  cImageLayers_s005f_5080* effect = mpImageLayers;
   if (effect) {
-    *(void**)((char*)this + 0xf0) = 0;
+    mpImageLayers = 0;
     ((cAnimWorld_s005f_5080*)effect)->Release();
   }
   m3DView.RemoveAllModels();
