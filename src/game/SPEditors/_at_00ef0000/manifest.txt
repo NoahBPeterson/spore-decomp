@@ -78,7 +78,7 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef7740@@YAHXZ  00ef7740  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef77d0@@YAHXZ  00ef77d0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc8f0@@YAHXZ  00efc8f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef7950@@YIXPAD@Z  00ef7950  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef7950@@YIXPAUCScenarioTutorialsChecklistUI@@@Z  00ef7950  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc530@@YA_NPAH@Z  00efc530  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ??0cScenarioTutorials@@QAE@XZ  00ef9d90  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?f_eff230@UI_s00ef_ee60@@QAEXPAX@Z  00eff230  /O2 /MD /Gy /TP /Isrc/game/include
@@ -87,7 +87,7 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef0b30@@YAXXZ  00ef0b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efcd90@@YAHXZ  00efcd90  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?GlobalMwVector_Clear@@YAXXZ  00ef29c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef7900@@YIIPAD@Z  00ef7900  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef7900@@YIIPAUCScenarioTutorialsChecklistUI@@@Z  00ef7900  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef1990@@YAHURecordIter_ef1990@@PAI1@Z  00ef1990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efe870@@YAHPAH@Z  00efe870  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef09f0@Strategy@@QAEEIMMI@Z  00ef09f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
