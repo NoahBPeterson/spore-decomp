@@ -2341,6 +2341,7 @@ struct cCellGame_s00e7_4a20 {
     cCellSerializableData_s00e7_4a20* mpSerializableData;   // +0x5190
 };
 extern cCellGame_s00e7_4a20* gspCellGame_s00e7_4a20;            // 016b3c04
+static __forceinline cCell_s00e7_4a20* GetPoolCell(int id) { return (cCell_s00e7_4a20*)gspCellGame_s00e7_4a20->mCells.Get(id); }
 cCellDef* GetCellDef(int defId, cDefRef* ref);                 // 00e4cc40 -> 00e823a0
 float FUN_004df2d0(const void* p);                             // 004df2d0 (cdecl, x87 return)
 float FUN_00e4f9d0(int defId);                                 // 00e4f9d0 (static in the cell TU: xmm0 return)
@@ -8614,7 +8615,7 @@ int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId
     }
 
     int id = gspCellGame_s00e7_4a20->mCells.Alloc();
-    cCell_s00e7_4a20* cell = (cCell_s00e7_4a20*)gspCellGame_s00e7_4a20->mCells.Get(id);
+    cCell_s00e7_4a20* cell = GetPoolCell(id);
     cell->mActive = 1;
     cell->mPosition = *pos;
     cell->mField1d0 = 0.0f;
