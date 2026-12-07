@@ -18,6 +18,8 @@ extern const float    kZeroPoint1;                           // 0x01488874  (0.1
 #include "SP/cGonzagoTimer.h"
 #include "SP/cSpatialObject.h"
 #include "EA/Swarm/cIVisualEffect.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::Swarm::cIVisualEffect;
 using SP::cGonzagoTimer;
 
@@ -248,7 +250,6 @@ public:
     uint32_t mType;                          // +0x4
     uint32_t mGroup;                         // +0x8
 };
-struct Matrix33 { float m[9]; };
 struct XformMsg {
     uint16_t mFlags;                         // +0x00  bit 2 translation, bit 1 rotation
     uint16_t mModCount;                      // +0x02
