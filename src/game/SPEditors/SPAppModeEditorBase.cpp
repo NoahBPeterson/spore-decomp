@@ -6849,30 +6849,6 @@ struct wstring_s0059_1fa0 {
 }
 int WStr_Format(eastl::wstring_s0059_1fa0* out, const wchar_t* fmt, ...);   // 0x0041e050
 namespace EA {
-template <class T> struct AutoRefCount_s0059_1fa0 {
-    T* mpObject;
-    AutoRefCount_s0059_1fa0() : mpObject(0) {}
-    AutoRefCount_s0059_1fa0(T* p);                                     // 0x0061df40 / 0x00572660 (out of line)
-    ~AutoRefCount_s0059_1fa0() { if (mpObject) mpObject->Release(); }
-    AutoRefCount_s0059_1fa0& operator=(T* p);                          // 0x00572620 (out of line)
-    T** AsPPTypeParam();                                    // 0x00a16f40
-    T* operator->() const { return mpObject; }
-    operator T*() const { return mpObject; }
-    // inline `= NULL`
-    __forceinline void Clear() {
-        T* p = mpObject;
-        if (p) {
-            mpObject = 0;
-            p->Release();
-        }
-    }
-};
-}
-using EA::AutoRefCount_s0059_1fa0;
-typedef Vector3 Vector3_s0057_af00;
-typedef Vector3 Vector3_s0059_1fa0;
-typedef ResourceKey ResourceKey_s0059_1fa0;
-namespace EA {
 }
 namespace SP {
 class cString_s0059_1fa0 {
@@ -7055,7 +7031,7 @@ namespace SP {
 IResourceManager_s0059_1fa0* GetManager_s0059_1fa0();                             // 0x0067dcd0
 }
 namespace SP {
-cEditorResource_s0059_1fa0* interface_cast_cEditorResource(AutoRefCount_s0059_1fa0<Resource_s0059_1fa0>* res);   // 0x00421eb0
+cEditorResource_s0059_1fa0* interface_cast_cEditorResource(EA::AutoRefCount<Resource_s0059_1fa0>* res);   // 0x00421eb0
 }
 namespace SP {
 uint32_t RemapTypeId(uint32_t typeID);                      // 0x00432f10
@@ -7401,7 +7377,7 @@ public:
     uint32_t padd0;
     cSPEditorBlock_s0059_1fa0* mSelectedBlock;                         // +0xd4
     uint32_t padd8;
-    AutoRefCount_s0059_1fa0<cSPEditorBlock_s0059_1fa0> mToBeSelectedBlock;        // +0xdc
+    EA::AutoRefCount<cSPEditorBlock_s0059_1fa0> mToBeSelectedBlock;        // +0xdc
     uint32_t pade0[(0x150 - 0xe0) / 4];
     cSPEditorSkinManager_s0059_1fa0* mSkinManager;                     // +0x150
     cSPEditorSkinManager_s0059_1fa0* mSaveSkinManager;                 // +0x154
@@ -7410,7 +7386,7 @@ public:
     uint32_t pad1a4;
     int mTransitionState;                                   // +0x1a8
     uint32_t pad1ac[(0x1cc - 0x1ac) / 4];
-    AutoRefCount_s0059_1fa0<cEditorLaunchData_s0059_1fa0> mLaunchData;            // +0x1cc
+    EA::AutoRefCount<cEditorLaunchData_s0059_1fa0> mLaunchData;            // +0x1cc
     ResourceKey mParentModelKey;                            // +0x1d0
     uint32_t pad1dc[(0x20c - 0x1dc) / 4];
     wchar_t mCurrencyChar;                                  // +0x20c
@@ -7433,7 +7409,7 @@ public:
     cAnimatedBaby_s0059_1fa0* mAnimatedBabiesBegin;                    // +0x36c
     cAnimatedBaby_s0059_1fa0* mAnimatedBabiesEnd;                      // +0x370
     uint32_t pad374[(0x380 - 0x374) / 4];
-    AutoRefCount_s0059_1fa0<cEditorAnimEvent> mpAnimEvent;             // +0x380
+    EA::AutoRefCount<cEditorAnimEvent> mpAnimEvent;             // +0x380
     uint32_t pad384;
     int mPendingSaveAction;                                 // +0x388
     int mSaveState;                                         // +0x38c
@@ -10164,8 +10140,8 @@ EditorPickResult cAppModeEditorBase_s0057_af00::Pick(float x, float y, bool bBlo
 
     float t = 0.0f;
     int hitIndex = -1;
-    Vector3_s0057_af00 rayStart;
-    Vector3_s0057_af00 rayEnd;
+    Vector3 rayStart;
+    Vector3 rayEnd;
     App_s0057_af00()->GetViewer()->GetCameraRay(x, y, &rayStart, &rayEnd);
 
     if (!bBlocksOnly) {
@@ -10266,16 +10242,16 @@ EditorPickResult cAppModeEditorBase_s0057_af00::Pick(float x, float y, bool bBlo
             blockSettings.requiredGroupFlags.set(ModelManager_s0057_af00()->GetGroupFlag(kGroupRigblock, 0));
             if (mbPickVertebrae)
                 blockSettings.requiredGroupFlags.set(ModelManager_s0057_af00()->GetGroupFlag(kGroupVertebra, 0));
-            Vector3_s0057_af00 rigblockHit;
+            Vector3 rigblockHit;
             cMWModel_s0057_af00* pRigblockModel = mpMainModelWorld->FindFirstModelAlongLine(rayStart, rayEnd, &t, &rigblockHit, 0, blockSettings, &blockPick.mHitIndex, 0);
 
             bool bSkinHitLod1 = false;
             bool bSkinHit = false;
             float skinDistance = -1.0f;
-            Vector3_s0057_af00 skinPos;
-            Vector3_s0057_af00 skinNormal;
+            Vector3 skinPos;
+            Vector3 skinNormal;
             if (mpSkinManager && !bBallConnectorPicked) {
-                Vector3_s0057_af00 dir = SP::normalized_safe(rayEnd - rayStart);
+                Vector3 dir = SP::normalized_safe(rayEnd - rayStart);
                 bSkinHitLod1 = mpSkinManager->PickSkin(1, rayStart, dir, &skinPos, &skinNormal, &skinDistance, true);
                 bSkinHit = bSkinHitLod1;
                 if (!bSkinHitLod1)
@@ -13579,7 +13555,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         goto finishSave;
 
     case 0x022d308b: {
-        ResourceKey_s0059_1fa0 key;
+        ResourceKey key;
         key.instanceID = 0;
         key.typeID = 0;
         key.groupID = 0;
@@ -13606,7 +13582,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         SplitPath(mEditorModel->GetFileName(), 0, 0, fileName, 0, 4);
         eastl::wstring_s0059_1fa0 path;
         WStr_Format(&path, L"%ls/%ls.xsf", dir, fileName);
-        ResourceKey_s0059_1fa0 key = mEditorModel->mKey;
+        ResourceKey key = mEditorModel->mKey;
         ExportBakedModelToXMF(mEditorModel, dir, &key);
         if (mUI) {
             eastl::wstring_s0059_1fa0 text;
@@ -13654,7 +13630,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
             mReplaceBlockRollover->Show(text.GetText((int)cost, true));
             const Rect& area = WindowManager_s0059_1fa0()->GetMainWindow()->GetArea();
             float offsetX = (area.x2 - area.x1) * 0.0125f;
-            Vector3_s0059_1fa0 pos = gRolloverDefaultPos;
+            Vector3 pos = gRolloverDefaultPos;
             float offsetY = (area.y2 - area.y1) * -0.016666668f;
             if (block) {
                 BoundingBox_s0059_1fa0 bbox;
@@ -13678,7 +13654,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         MsgAbility* msg = (MsgAbility*)pMessage;
         cAbility* ability = msg->mpAbility;
         if (mVerbIconTray == GetVerbTrayCollection(msg->mpSource) && ability && ability->mAnimationID) {
-            AutoRefCount_s0059_1fa0<cSPEditorAnimatedEventInfo_s0059_1fa0> info(new ("Editor", 0, 0, 0, 0) cSPEditorAnimatedEventInfo_s0059_1fa0());
+            EA::AutoRefCount<cSPEditorAnimatedEventInfo_s0059_1fa0> info(new ("Editor", 0, 0, 0, 0) cSPEditorAnimatedEventInfo_s0059_1fa0());
             info->MessageSend(0x248dca26, 0, mEditorModel, mBrainLevel, 0, 0.0f, 0, ability->mAnimationID, 1.0f);
         } else if (ability && !ability->mAnimationID) {
             // debug report (the assert that consumed it is compiled out)
@@ -13690,8 +13666,8 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
 
     case 0x05132389: {
         // a model file was dropped on the editor window
-        ResourceKey_s0059_1fa0** ppKey = ((MsgFileDrop*)pMessage)->mppKey;
-        ResourceKey_s0059_1fa0 key;
+        ResourceKey** ppKey = ((MsgFileDrop*)pMessage)->mppKey;
+        ResourceKey key;
         key.instanceID = 0;
         key.typeID = 0;
         key.groupID = 0;
@@ -13710,7 +13686,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
                 return false;
             }
             IResourceManager_s0059_1fa0* resMgr = GetManager_s0059_1fa0();
-            AutoRefCount_s0059_1fa0<Resource_s0059_1fa0> res;
+            EA::AutoRefCount<Resource_s0059_1fa0> res;
             if (!resMgr) return false;
             if (resMgr->GetResource(key, res.AsPPTypeParam(), 0, 0, 0, 0)) {
                 cEditorResource_s0059_1fa0* edRes = interface_cast_cEditorResource(&res);
@@ -13824,7 +13800,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         if (!block || !effectID) return false;
         BoundingBox_s0059_1fa0 bb;
         block->GetBBox(&bb, 0, 0, 0);
-        Vector3_s0059_1fa0 center;
+        Vector3 center;
         center.x = (bb.mMin.x + bb.mMax.x) * 0.5f;
         center.y = (bb.mMax.y + bb.mMin.y) * 0.5f;
         float cz = (bb.mMax.z + bb.mMin.z) * 0.5f;
@@ -13882,7 +13858,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         // a block is being removed: drop every reference to it
         cSPEditorBlock_s0059_1fa0* block = ((MsgBlock*)pMessage)->mpBlock;
         if (block == mRolloverBlock) SetRolloverBlock(0, -1);
-        if (block == mToBeSelectedBlock) mToBeSelectedBlock.Clear();
+        if (block == mToBeSelectedBlock) mToBeSelectedBlock.Reset();
         if (block == mSelectedBlock) SetSelectedBlock(0, true);
         return false;
     }
@@ -13890,7 +13866,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
     case 0x90e08f60: {
         // paint a region with a color (or a whole paint theme)
         MsgPaint* msg = (MsgPaint*)pMessage;
-        Vector3_s0059_1fa0 color;
+        Vector3 color;
         ColorFromRGB(&color, msg->mColor);
         cSPEditorSkinManager_s0059_1fa0* skinMgr = mSkinManager;
         if (skinMgr && skinMgr->GetSkin(1) && mEditorModel) {
@@ -13910,7 +13886,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
                 cCategoryInfo info;
                 mpPaintPaletteUI->GetCategoryInfo(&info);
                 if (info.mPropID) {
-                    AutoRefCount_s0059_1fa0<cSPEditorPaintTheme_s0059_1fa0> theme(new ("Editor", 0, 0, 0, 0) cSPEditorPaintTheme_s0059_1fa0());
+                    EA::AutoRefCount<cSPEditorPaintTheme_s0059_1fa0> theme(new ("Editor", 0, 0, 0, 0) cSPEditorPaintTheme_s0059_1fa0());
                     theme->SetSource(mSaveExtension);
                     theme->ReadFromProp(info.mPropID);
                     theme->WriteToProp(mEditorModel, region);
@@ -13965,7 +13941,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
     case 0xf058b0f2: {
         // money earned/spent: float a "+<amount>" effect at the given world point
         MsgMoney* msg = (MsgMoney*)pMessage;
-        Vector3_s0059_1fa0 pos;
+        Vector3 pos;
         pos.x = msg->x;
         pos.y = msg->y;
         pos.z = msg->z;
@@ -13977,29 +13953,29 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         if (!GetPropertyAsKeyInstance(mCurrentConfigProperties, 0xd3a86351, &effectID)) return false;
         GetEditorEffectsWorld()->StopEffect(0x3f1bf52, 0);
 
-        Vector3_s0059_1fa0 camPos, camDir;
+        Vector3 camPos, camDir;
         App_s0059_1fa0()->GetViewer()->GetCameraLocationInfo(&camPos, &camDir, 0, 0);
         Plane plane;
         plane.n.x = -camDir.x;
         plane.n.y = -camDir.y;
         plane.n.z = -camDir.z;
-        Vector3_s0059_1fa0 p;
+        Vector3 p;
         p.x = camPos.x + height * camDir.x;
         p.y = camPos.y + camDir.y * height;
         p.z = camPos.z + camDir.z * height;
         plane.d = -(p.x * plane.n.x + p.z * plane.n.z + p.y * plane.n.y);
 
-        Vector3_s0059_1fa0 rayOrigin, rayDir;
+        Vector3 rayOrigin, rayDir;
         App_s0059_1fa0()->GetViewer()->GetCameraRayOrigin(&rayOrigin, &rayDir);
-        Vector3_s0059_1fa0 toPoint;
+        Vector3 toPoint;
         toPoint.x = pos.x - rayOrigin.x;
         toPoint.y = pos.y - rayOrigin.y;
         toPoint.z = pos.z - rayOrigin.z;
-        Vector3_s0059_1fa0 normalized;
+        Vector3 normalized;
         rayDir = *Vector3_Normalize(&normalized, &toPoint);
         float t;
         if (IntersectRayPlane(&rayOrigin, &rayDir, &plane, &t)) {
-            AutoRefCount_s0059_1fa0<IVisualEffect> effect;
+            EA::AutoRefCount<IVisualEffect> effect;
             EffectsManager_s0059_1fa0()->CreateVisualEffect(0xa0b518b8, 0, effect.AsPPTypeParam());
             if (effect) {
                 XformMsg xform;
@@ -14012,7 +13988,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
                 currency[0] = mCurrencyChar;
                 SetMoneyString((double)amount, moneyText, 40, L"%-F%-p", currency);
                 moneyText[39] = 0;
-                AutoRefCount_s0059_1fa0<cEffectText> text(new ("Editor", 0, 0, 0, 0) cEffectText());
+                EA::AutoRefCount<cEffectText> text(new ("Editor", 0, 0, 0, 0) cEffectText());
                 cEffectText* t2 = text;
                 WStr_Format(&t2->mText, L"%lc%ls", L'+', moneyText);
                 effect->SetParam(8, t2);
