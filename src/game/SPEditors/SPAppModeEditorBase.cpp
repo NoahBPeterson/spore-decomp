@@ -64,7 +64,6 @@ static inline float InlineSqrt(float x) { return (float)sqrt((double)x); }
 #include "SP/cSPEditorHandleDeform.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Variant.h"
-#include "EA/AutoRefCount.h"
 #include "SP/cCameraManager.h"
 #include "SP/cCreatureCameraBase.h"
 #include "SP/cIApp.h"
@@ -1019,6 +1018,12 @@ namespace eastl {
 template <typename T> inline const T& max(const T& a, const T& b) { return (a < b) ? b : a; }
 }
 namespace EA {
+template <typename T>
+struct AutoRefCount_s0057_44b0 {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
 }
 namespace EA {
 namespace Random {
@@ -1284,11 +1289,11 @@ class cAppModeEditorBase_s0057_44b0 {
 public:
     char pad0[0x20];
     cIApp_s0057_44b0* mApp;                                    // +0x20
-    EA::AutoRefCount<cPropertyList_s0057_44b0> mCurrentConfigProperties;   // +0x24
+    EA::AutoRefCount_s0057_44b0<cPropertyList_s0057_44b0> mCurrentConfigProperties;   // +0x24
     char pad28[0x78 - 0x28];
-    EA::AutoRefCount<cSPEditorUI_s0057_44b0> mUI;              // +0x78
+    EA::AutoRefCount_s0057_44b0<cSPEditorUI_s0057_44b0> mUI;              // +0x78
     char pad7c[0x98 - 0x7c];
-    EA::AutoRefCount<cSPEditorModel_s0057_44b0> mEditorSaveModel;   // +0x98
+    EA::AutoRefCount_s0057_44b0<cSPEditorModel_s0057_44b0> mEditorSaveModel;   // +0x98
     char pad9c[0x150 - 0x9c];
     cSPEditorResourceFactory_s0057_44b0* mSaveLoadFactory;     // +0x150
     char pad154[0x1cc - 0x154];
@@ -1310,7 +1315,7 @@ public:
     char pad368[0x3c4 - 0x368];
     cSPEditorUIPanel* mPanel;                       // +0x3c4
     char pad3c8[0x434 - 0x3c8];
-    EA::AutoRefCount<cSPEditorBudget_s0057_44b0> mBudget;      // +0x434
+    EA::AutoRefCount_s0057_44b0<cSPEditorBudget_s0057_44b0> mBudget;      // +0x434
     char pad438[0x4b0 - 0x438];
     bool mUnk4b0;                                   // +0x4b0
     char pad4b1[6];
@@ -1385,6 +1390,27 @@ extern ResourceKey kLayerKeyB;   // 0x0150d09c
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
 void operator delete(void* p);                                              // 0x00f47380
 namespace EA {
+template <typename T>
+struct AutoRefCount_s0057_6140 {
+    T* mpObject;
+    AutoRefCount_s0057_6140() : mpObject(0) {}
+    AutoRefCount_s0057_6140(const AutoRefCount_s0057_6140& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+    AutoRefCount_s0057_6140& operator=(T* p)
+    {
+        if (p != mpObject) {
+            T* const pTemp = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+    AutoRefCount_s0057_6140& operator=(const AutoRefCount_s0057_6140& x);
+};
 }
 namespace EA {
 struct RefCountTemplate_s0057_6140 {
@@ -1631,7 +1657,7 @@ public:
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30();
-    virtual bool OpenRecord(const ResourceKey& key, EA::AutoRefCount<cSaveRecord>* record, int access, int disposition, int a, int b);   // +0x34
+    virtual bool OpenRecord(const ResourceKey& key, EA::AutoRefCount_s0057_6140<cSaveRecord>* record, int access, int disposition, int a, int b);   // +0x34
 };
 }
 namespace SP {
@@ -1711,7 +1737,7 @@ public:
     cOwnedObjectPtr mTestEnvironmentModel;                                   // +0xa8
     cOwnedObjectPtr mBackgroundModel;                                        // +0xac
     char padb0[0x15c - 0xb0];
-    EA::AutoRefCount<IRefCounted> mTextureFactory;                           // +0x15c
+    EA::AutoRefCount_s0057_6140<IRefCounted> mTextureFactory;                           // +0x15c
     char pad160[0x1cc - 0x160];
     cEditorLaunchData_s0057_6140* mLaunchData;                                          // +0x1cc
     char pad1d0[0x2b0 - 0x1d0];
@@ -1747,7 +1773,7 @@ namespace SP {
 extern ResourceKey kEditorSaveKey;                                           // 0x0150cfa0
 }
 namespace SP {
-extern EA::AutoRefCount<IRefCounted> sEditorResource;                       // 0x015eebec
+extern EA::AutoRefCount_s0057_6140<IRefCounted> sEditorResource;                       // 0x015eebec
 }
 namespace SP {
 void ShutdownEditorSubsystem();                                              // 0x00563de0
@@ -2478,6 +2504,11 @@ struct IUnknown32 {
     virtual void v08();
     virtual void* Cast(uint32_t iid);      // +0x0c
 };
+template <class T> struct AutoRefCount_s0057_af00 {
+    T* mpObject;
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+};
 struct cSPEditorBlock_s0057_af00;
 struct cMWModel_s0057_af00;
 struct cSPEditorHandle_s0057_af00 {                   // obtained from cMWModel::mpOwner (IID 0x50a1fe5)
@@ -2489,13 +2520,13 @@ struct cSPEditorHandle_s0057_af00 {                   // obtained from cMWModel:
     int GetHandleState();                  // 0x0047ec20
 };
 enum { kHandleTypeBallConnector = 0x50e8e23 };
-template <class T> __forceinline T* interface_cast_inline(const EA::AutoRefCount<IUnknown32>& p)
+template <class T> __forceinline T* interface_cast_inline(const AutoRefCount_s0057_af00<IUnknown32>& p)
 {
     return p ? (T*)p->Cast(T::kIID) : 0;
 }
 namespace SP {
 namespace EditorUtils {
-cSPEditorHandle_s0057_af00* GetBoneForHandle(const EA::AutoRefCount<IUnknown32>& owner);   // 0x004aa030 (interface_cast<cSPEditorHandle*>)
+cSPEditorHandle_s0057_af00* GetBoneForHandle(const AutoRefCount_s0057_af00<IUnknown32>& owner);   // 0x004aa030 (interface_cast<cSPEditorHandle*>)
 }
 }
 namespace SP {
@@ -2508,7 +2539,7 @@ namespace EditorUtils {
 bool IsBlockLocked(cSPEditorBlock_s0057_af00* block);                                   // 0x004a6120
 }
 }
-cSPEditorBlock_s0057_af00* interface_cast_block(const EA::AutoRefCount<IUnknown32>& p);     // 0x004aa2a0 (interface_cast<cSPEditorBlock*>)
+cSPEditorBlock_s0057_af00* interface_cast_block(const AutoRefCount_s0057_af00<IUnknown32>& p);     // 0x004aa2a0 (interface_cast<cSPEditorBlock*>)
 enum {
     kAttrIsVertebra = 7,
     kAttrIsPlantRoot = 8,
@@ -2530,7 +2561,7 @@ struct cMWModel_s0057_af00 {
     char pad0[0x44];
     bitset64 mGroupFlags;                  // +0x44
     char pad4c[0x64 - 0x4c];
-    EA::AutoRefCount<IUnknown32> mpOwner;      // +0x64
+    AutoRefCount_s0057_af00<IUnknown32> mpOwner;      // +0x64
 };
 enum {
     kGroupDeformHandle = 0x1ba53ea,
@@ -2730,6 +2761,27 @@ class AtomicInt_s0057_bfb0 { public:
 }
 }
 namespace EA {
+template <typename T>
+class AutoRefCount_s0057_bfb0 {
+public:
+    T* mpObject;
+    AutoRefCount_s0057_bfb0() : mpObject(0) {}
+    AutoRefCount_s0057_bfb0(const AutoRefCount_s0057_bfb0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount_s0057_bfb0() { if (mpObject) mpObject->Release(); }
+    AutoRefCount_s0057_bfb0& operator=(T* p)
+    {
+        if (p != mpObject) {
+            T* const pTemp = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    AutoRefCount_s0057_bfb0& operator=(const AutoRefCount_s0057_bfb0& x) { return operator=(x.mpObject); }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
 }
 namespace EA {
 template <typename T>
@@ -2926,7 +2978,7 @@ public:
     virtual int Release();
     char pad_4[0x8];
     uint32_t m0c;                         // +0xc
-    EA::AutoRefCount<cRefObject> m10;     // +0x10
+    EA::AutoRefCount_s0057_bfb0<cRefObject> m10;     // +0x10
     uint32_t m14;                         // +0x14
     EA::ResourceMan::Key_s0057_bfb0 mKey;            // +0x18
     char pad_24[0x44 - 0x24];
@@ -3030,7 +3082,7 @@ public:
     bool mIsPainted;  // +0x4b2
     bool mIsModelDirty;  // +0x4b3
     char pad_4b4[0x8];
-    EA::AutoRefCount<cEditorLaunchState> mLaunchState;  // +0x4bc
+    EA::AutoRefCount_s0057_bfb0<cEditorLaunchState> mLaunchState;  // +0x4bc
     char pad_4c0[0x18];
     bool* mpTrayStates;  // +0x4d8
     char pad_4dc[0x2c];
@@ -3084,7 +3136,7 @@ public:
 };
 }
 namespace SP {
-void GetEditorBlocks(void* blockList, sp_vector<EA::AutoRefCount<cSPEditorBlock_s0057_bfb0> >& out);   // 0x00491900
+void GetEditorBlocks(void* blockList, sp_vector<EA::AutoRefCount_s0057_bfb0<cSPEditorBlock_s0057_bfb0> >& out);   // 0x00491900
 }
 namespace EA {
 namespace IO {
@@ -3214,6 +3266,26 @@ struct Matrix3_s0057_d710 {
     Matrix3_s0057_d710(const Matrix3_s0057_d710& o);
 };
 struct Matrix3Data { float m[9]; };
+template <typename T>
+struct AutoRefCount_s0057_d710 {
+    T* mpObject;
+    AutoRefCount_s0057_d710() : mpObject(0) {}
+    AutoRefCount_s0057_d710(const AutoRefCount_s0057_d710& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount_s0057_d710() { if (mpObject) mpObject->Release(); }
+    AutoRefCount_s0057_d710& operator=(T* p) {
+        if (p != mpObject) {
+            T* const pTemp = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
 struct cMWModel {
     char pad0[4];
     uint32_t mFlags;                    // +0x04
@@ -3307,7 +3379,7 @@ struct cAppSystem {
     virtual cViewer* GetViewer();                                 // slot 22 (+0x58)
 };
 cAppSystem* App_s0057_d710();                                                // 0x0067dd10
-bool LoadEditorModel(const ResourceKey& key, EA::AutoRefCount<cEditorModel_s0057_d710>& out, int flags);  // 0x004badd0
+bool LoadEditorModel(const ResourceKey& key, AutoRefCount_s0057_d710<cEditorModel_s0057_d710>& out, int flags);  // 0x004badd0
 cSPEditorBlock* FindRootBlock(cSPEditorBlock* block);              // 0x004a5db0
 bool IsSymmetryAllowed(int symmetryIndex, int side, int flags);   // 0x004a7ea0
 void SnapBlockPosition(cSPEditorBlock* block, float z, int a, int b);  // 0x0049d1f0
@@ -4938,6 +5010,26 @@ public:
 
 // ---- items of slice s00587a20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #undef VS
+template <class T>
+class AutoRefCount_s0058_7a20 {
+public:
+    T* mpObject;
+
+    AutoRefCount_s0058_7a20& operator=(T* pObject)
+    {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
 class RefCountTemplate_s0058_7a20 {
 public:
     virtual ~RefCountTemplate_s0058_7a20();
@@ -5170,7 +5262,7 @@ class cEditorResultsMessage : public IRefCounted4 {
 public:
     uint32_t pad04[2];
     uint32_t mCallerID;                     // +0c
-    EA::AutoRefCount<IRefCounted0> mpCallerData;  // +10
+    AutoRefCount_s0058_7a20<IRefCounted0> mpCallerData;  // +10
     uint32_t mModelID;                      // +14
     ResourceKey mModelKey;                  // +18
     uint32_t pad24[8];
@@ -5404,87 +5496,87 @@ namespace SP {
 class cAppModeEditorBase_s0058_7a20 : public cIAppMode_s0058_7a20 {
 public:
     uint32_t pad004[29];
-    /* 078h */ EA::AutoRefCount<cSPEditorUI_s0058_7a20> mpEditorUI;
-    /* 07Ch */ EA::AutoRefCount<cSPPlayMode_s0058_7a20> mpPlayMode;
+    /* 078h */ AutoRefCount_s0058_7a20<cSPEditorUI_s0058_7a20> mpEditorUI;
+    /* 07Ch */ AutoRefCount_s0058_7a20<cSPPlayMode_s0058_7a20> mpPlayMode;
     /* 080h */ ILightingWorld* mpLightingWorld;
     /* 084h */ IModelWorld_s0058_7a20* mpMainModelWorld;
     /* 088h */ IModelWorld_s0058_7a20* mSaveModelWorld;
     /* 08Ch */ IModelWorld_s0058_7a20* mpBackgroundModelWorld;
     /* 090h */ void* mpPhysicsWorld;
     /* 094h */ IEffectsWorld* mpEffectWorld;
-    /* 098h */ EA::AutoRefCount<cSPEditorModel_s0058_7a20> mpEditorModel;
-    /* 09Ch */ EA::AutoRefCount<cSPEditorModel_s0058_7a20> mpEditorSaveModel;
-    /* 0A0h */ EA::AutoRefCount<cMWModel_s0058_7a20> mpPedestalModel;
-    /* 0A4h */ EA::AutoRefCount<cMWModel_s0058_7a20> mpTestEnvironmentModel;
-    /* 0A8h */ EA::AutoRefCount<cMWModel_s0058_7a20> mpBackgroundModel;
-    /* 0ACh */ EA::AutoRefCount<cMWModel_s0058_7a20> mpPlayModeBackgroundModel;
+    /* 098h */ AutoRefCount_s0058_7a20<cSPEditorModel_s0058_7a20> mpEditorModel;
+    /* 09Ch */ AutoRefCount_s0058_7a20<cSPEditorModel_s0058_7a20> mpEditorSaveModel;
+    /* 0A0h */ AutoRefCount_s0058_7a20<cMWModel_s0058_7a20> mpPedestalModel;
+    /* 0A4h */ AutoRefCount_s0058_7a20<cMWModel_s0058_7a20> mpTestEnvironmentModel;
+    /* 0A8h */ AutoRefCount_s0058_7a20<cMWModel_s0058_7a20> mpBackgroundModel;
+    /* 0ACh */ AutoRefCount_s0058_7a20<cMWModel_s0058_7a20> mpPlayModeBackgroundModel;
     uint32_t pad0B0[8];
-    /* 0D0h */ EA::AutoRefCount<IRefCounted4> mpUndoQueue;
-    /* 0D4h */ EA::AutoRefCount<cSPEditorBlock_s0058_7a20> mpPreviousSelectedBlock;
+    /* 0D0h */ AutoRefCount_s0058_7a20<IRefCounted4> mpUndoQueue;
+    /* 0D4h */ AutoRefCount_s0058_7a20<cSPEditorBlock_s0058_7a20> mpPreviousSelectedBlock;
     uint32_t pad0D8[3];
-    /* 0E4h */ EA::AutoRefCount<cSPEditorHandle_s0058_7a20> mpRolloverHandle;
+    /* 0E4h */ AutoRefCount_s0058_7a20<cSPEditorHandle_s0058_7a20> mpRolloverHandle;
     /* 0E8h */ bool mTorsoUIState;
     /* 0E9h */ bool mbTorsoInEffectsMask;
     uint8_t pad0EA[2];
     uint32_t pad0EC[22];
     /* 144h */ bool field_144;
     uint8_t pad145[3];
-    /* 148h */ EA::AutoRefCount<cEditorTool> mpTool;
-    /* 14Ch */ EA::AutoRefCount<cSPEditorSpine_s0058_7a20> mpSpine;
-    /* 150h */ EA::AutoRefCount<cSPResourceFactory> mpSaveLoadFactory;
-    /* 154h */ EA::AutoRefCount<cSPResourceFactory> mpTextureFactory;
+    /* 148h */ AutoRefCount_s0058_7a20<cEditorTool> mpTool;
+    /* 14Ch */ AutoRefCount_s0058_7a20<cSPEditorSpine_s0058_7a20> mpSpine;
+    /* 150h */ AutoRefCount_s0058_7a20<cSPResourceFactory> mpSaveLoadFactory;
+    /* 154h */ AutoRefCount_s0058_7a20<cSPResourceFactory> mpTextureFactory;
     uint32_t pad158[21];
-    /* 1ACh */ EA::AutoRefCount<ILightingWorld> mpUILayerOldLightingWorld;
+    /* 1ACh */ AutoRefCount_s0058_7a20<ILightingWorld> mpUILayerOldLightingWorld;
     uint32_t pad1B0[7];
-    /* 1CCh */ EA::AutoRefCount<cEditorLaunchData_s0058_7a20> mpLaunchData;
+    /* 1CCh */ AutoRefCount_s0058_7a20<cEditorLaunchData_s0058_7a20> mpLaunchData;
     uint32_t pad1D0[15];
     uint8_t pad20C[2];
     /* 20Eh */ bool mbBackgroundMusic;
     uint8_t pad20F[1];
     uint32_t pad210[33];
-    /* 294h */ EA::AutoRefCount<IShadowWorld> mpShadowWorld;
+    /* 294h */ AutoRefCount_s0058_7a20<IShadowWorld> mpShadowWorld;
     uint32_t pad298[1];
-    /* 29Ch */ EA::AutoRefCount<cSPEditorPaintTheme_s0058_7a20> mDefaultPaintTheme;
-    /* 2A0h */ EA::AutoRefCount<cSPEditorPaintTheme_s0058_7a20> mCurrentPaintTheme;
-    /* 2A4h */ EA::AutoRefCount<cSPVerbTrayCollection_s0058_7a20> mVerbIconTray;
+    /* 29Ch */ AutoRefCount_s0058_7a20<cSPEditorPaintTheme_s0058_7a20> mDefaultPaintTheme;
+    /* 2A0h */ AutoRefCount_s0058_7a20<cSPEditorPaintTheme_s0058_7a20> mCurrentPaintTheme;
+    /* 2A4h */ AutoRefCount_s0058_7a20<cSPVerbTrayCollection_s0058_7a20> mVerbIconTray;
     uint32_t pad2A8[2];
     /* 2B0h */ bool mIsActive;
     uint8_t pad2B1[3];
     uint32_t pad2B4[39];
-    /* 350h */ EA::AutoRefCount<cSPEditorBudget_s0058_7a20> mpBudget;
-    /* 354h */ EA::AutoRefCount<cSPEditorComplexityMeter_s0058_7a20> mpComplexityMeter;
-    /* 358h */ EA::AutoRefCount<cSPEditorNaming_s0058_7a20> mpNaming;
-    /* 35Ch */ EA::AutoRefCount<cSPEditorStatsPanel> mpStatsPanel;
-    /* 360h */ EA::AutoRefCount<cSPEditorAnimatedCreatureManager_s0058_7a20> mpAnimCreatureManager;
+    /* 350h */ AutoRefCount_s0058_7a20<cSPEditorBudget_s0058_7a20> mpBudget;
+    /* 354h */ AutoRefCount_s0058_7a20<cSPEditorComplexityMeter_s0058_7a20> mpComplexityMeter;
+    /* 358h */ AutoRefCount_s0058_7a20<cSPEditorNaming_s0058_7a20> mpNaming;
+    /* 35Ch */ AutoRefCount_s0058_7a20<cSPEditorStatsPanel> mpStatsPanel;
+    /* 360h */ AutoRefCount_s0058_7a20<cSPEditorAnimatedCreatureManager_s0058_7a20> mpAnimCreatureManager;
     /* 364h */ int field_364;
     /* 368h */ int field_368;
     uint32_t pad36C[5];
-    /* 380h */ EA::AutoRefCount<IRefCounted4> mpCreationController;
+    /* 380h */ AutoRefCount_s0058_7a20<IRefCounted4> mpCreationController;
     /* 384h */ bool field_384;
     /* 385h */ bool field_385;
     uint8_t pad386[2];
     uint32_t pad388[12];
-    /* 3B8h */ EA::AutoRefCount<cSPPalette_s0058_7a20> mpPaintPalette;
-    /* 3BCh */ EA::AutoRefCount<cSPPaletteUI_s0058_7a20> mpPaintPaletteUI;
-    /* 3C0h */ EA::AutoRefCount<cSPPalette_s0058_7a20> mpPartsPalette;
-    /* 3C4h */ EA::AutoRefCount<cSPPaletteUI_s0058_7a20> mpPartsPaletteUI;
+    /* 3B8h */ AutoRefCount_s0058_7a20<cSPPalette_s0058_7a20> mpPaintPalette;
+    /* 3BCh */ AutoRefCount_s0058_7a20<cSPPaletteUI_s0058_7a20> mpPaintPaletteUI;
+    /* 3C0h */ AutoRefCount_s0058_7a20<cSPPalette_s0058_7a20> mpPartsPalette;
+    /* 3C4h */ AutoRefCount_s0058_7a20<cSPPaletteUI_s0058_7a20> mpPartsPaletteUI;
     uint32_t pad3C8[28];
     /* 438h */ uint64_t mnActivateTime;
     /* 440h */ uint64_t mnModelStartTime;
     /* 448h */ uint64_t mnTotalActiveTime;
     /* 450h */ int field_450;
     uint32_t pad454[16];
-    /* 494h */ EA::AutoRefCount<cRollover> mpSellBackRollover;
-    /* 498h */ EA::AutoRefCount<cRollover> mpSellBackRollover2;
-    /* 49Ch */ EA::AutoRefCount<cRollover> mpMessageRollover;
-    /* 4A0h */ EA::AutoRefCount<cRollover> mpDetachedRollover;
-    /* 4A4h */ EA::AutoRefCount<cRollover> mpDetachedRollover2;
+    /* 494h */ AutoRefCount_s0058_7a20<cRollover> mpSellBackRollover;
+    /* 498h */ AutoRefCount_s0058_7a20<cRollover> mpSellBackRollover2;
+    /* 49Ch */ AutoRefCount_s0058_7a20<cRollover> mpMessageRollover;
+    /* 4A0h */ AutoRefCount_s0058_7a20<cRollover> mpDetachedRollover;
+    /* 4A4h */ AutoRefCount_s0058_7a20<cRollover> mpDetachedRollover2;
     uint32_t pad4A8[3];
     uint8_t pad4B4[2];
     /* 4B6h */ bool field_4B6;
     uint8_t pad4B7[1];
     uint32_t pad4B8[1];
-    /* 4BCh */ EA::AutoRefCount<IRefCounted4> mpCameraController;
+    /* 4BCh */ AutoRefCount_s0058_7a20<IRefCounted4> mpCameraController;
     uint32_t pad4C0[4];
     /* 4D0h */ float field_4D0;
     uint32_t pad4D4[64];
@@ -5788,9 +5880,38 @@ public:
 };
 }
 namespace SP {
+template<class T> struct AutoRefCount_s0058_be50 {
+    T* mpObject;
+    AutoRefCount_s0058_be50() : mpObject(0) {}
+    AutoRefCount_s0058_be50(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount_s0058_be50() { if (mpObject) mpObject->Release(); }
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+    AutoRefCount_s0058_be50& operator=(T* pObject)
+    {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+    T** ReleaseAndGetAddressOf()
+    {
+        if (mpObject) {
+            T* const pTemp = mpObject;
+            mpObject = 0;
+            pTemp->Release();
+        }
+        return &mpObject;
+    }
+};
 }
 namespace SP {
-typedef EA::AutoRefCount<cPropertyList_s0058_be50> PropertyListPtr;
+typedef AutoRefCount_s0058_be50<cPropertyList_s0058_be50> PropertyListPtr;
 }
 namespace SP {
 template<class T> struct RefPtr {           // intrusive pointer member (only read here)
@@ -5806,7 +5927,7 @@ public:
     virtual bool GetPropertyListRaw(uint32_t instanceID, uint32_t groupID, cPropertyList_s0058_be50** ppList);  // 0x2c
     bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyListPtr& list)
     {
-        return GetPropertyListRaw(instanceID, groupID, list.AsPPTypeParam());
+        return GetPropertyListRaw(instanceID, groupID, list.ReleaseAndGetAddressOf());
     }
 };
 }
@@ -6362,7 +6483,7 @@ public:
     RefPtr<cSPEditorAnimatedCreatureManager_s0058_be50> mpAnimCreatureManager;  // +0x360
     uint32_t mAnimatingCreatureID;                  // +0x364
     uint32_t pad368[6];
-    EA::AutoRefCount<cSPEditorAnimatedEventInfo_s0058_be50> mpAnimEvent;  // +0x380
+    AutoRefCount_s0058_be50<cSPEditorAnimatedEventInfo_s0058_be50> mpAnimEvent;  // +0x380
     uint8_t pad384;
     bool mbModelBalanced;                           // +0x385
     uint8_t pad386[2];
@@ -6511,6 +6632,23 @@ struct IResource {
     virtual int Release();
     virtual void v08();
     virtual void* Cast(uint32_t typeID);                         // +0x0c
+};
+template<class T> struct AutoRefCount_s0058_d430 {
+    T* mpObject;
+    AutoRefCount_s0058_d430() : mpObject(0) {}
+    explicit AutoRefCount_s0058_d430(T* p) : mpObject(p) { if (p) p->AddRef(); }
+    ~AutoRefCount_s0058_d430() { if (mpObject) mpObject->Release(); }
+    __forceinline T** AsPointer() {
+        if (mpObject) {
+            T* p = mpObject;
+            mpObject = 0;
+            p->Release();
+        }
+        return &mpObject;
+    }
+    T* get() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+    operator bool() const { return mpObject != 0; }
 };
 struct IResourceFilter {
     virtual ~IResourceFilter() {}
@@ -6849,7 +6987,26 @@ struct wstring_s0059_1fa0 {
 }
 int WStr_Format(eastl::wstring_s0059_1fa0* out, const wchar_t* fmt, ...);   // 0x0041e050
 namespace EA {
+template <class T> struct AutoRefCount_s0059_1fa0 {
+    T* mpObject;
+    AutoRefCount_s0059_1fa0() : mpObject(0) {}
+    AutoRefCount_s0059_1fa0(T* p);                                     // 0x0061df40 / 0x00572660 (out of line)
+    ~AutoRefCount_s0059_1fa0() { if (mpObject) mpObject->Release(); }
+    AutoRefCount_s0059_1fa0& operator=(T* p);                          // 0x00572620 (out of line)
+    T** AsPPTypeParam();                                    // 0x00a16f40
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+    // inline `= NULL`
+    __forceinline void Clear() {
+        T* p = mpObject;
+        if (p) {
+            mpObject = 0;
+            p->Release();
+        }
+    }
+};
 }
+using EA::AutoRefCount_s0059_1fa0;
 namespace SP {
 class cString_s0059_1fa0 {
 public:
@@ -7031,7 +7188,7 @@ namespace SP {
 IResourceManager_s0059_1fa0* GetManager_s0059_1fa0();                             // 0x0067dcd0
 }
 namespace SP {
-cEditorResource_s0059_1fa0* interface_cast_cEditorResource(EA::AutoRefCount<Resource_s0059_1fa0>* res);   // 0x00421eb0
+cEditorResource_s0059_1fa0* interface_cast_cEditorResource(AutoRefCount_s0059_1fa0<Resource_s0059_1fa0>* res);   // 0x00421eb0
 }
 namespace SP {
 uint32_t RemapTypeId(uint32_t typeID);                      // 0x00432f10
@@ -7377,7 +7534,7 @@ public:
     uint32_t padd0;
     cSPEditorBlock_s0059_1fa0* mSelectedBlock;                         // +0xd4
     uint32_t padd8;
-    EA::AutoRefCount<cSPEditorBlock_s0059_1fa0> mToBeSelectedBlock;        // +0xdc
+    AutoRefCount_s0059_1fa0<cSPEditorBlock_s0059_1fa0> mToBeSelectedBlock;        // +0xdc
     uint32_t pade0[(0x150 - 0xe0) / 4];
     cSPEditorSkinManager_s0059_1fa0* mSkinManager;                     // +0x150
     cSPEditorSkinManager_s0059_1fa0* mSaveSkinManager;                 // +0x154
@@ -7386,7 +7543,7 @@ public:
     uint32_t pad1a4;
     int mTransitionState;                                   // +0x1a8
     uint32_t pad1ac[(0x1cc - 0x1ac) / 4];
-    EA::AutoRefCount<cEditorLaunchData_s0059_1fa0> mLaunchData;            // +0x1cc
+    AutoRefCount_s0059_1fa0<cEditorLaunchData_s0059_1fa0> mLaunchData;            // +0x1cc
     ResourceKey mParentModelKey;                            // +0x1d0
     uint32_t pad1dc[(0x20c - 0x1dc) / 4];
     wchar_t mCurrencyChar;                                  // +0x20c
@@ -7409,7 +7566,7 @@ public:
     cAnimatedBaby_s0059_1fa0* mAnimatedBabiesBegin;                    // +0x36c
     cAnimatedBaby_s0059_1fa0* mAnimatedBabiesEnd;                      // +0x370
     uint32_t pad374[(0x380 - 0x374) / 4];
-    EA::AutoRefCount<cEditorAnimEvent> mpAnimEvent;             // +0x380
+    AutoRefCount_s0059_1fa0<cEditorAnimEvent> mpAnimEvent;             // +0x380
     uint32_t pad384;
     int mPendingSaveAction;                                 // +0x388
     int mSaveState;                                         // +0x38c
@@ -9241,11 +9398,11 @@ template <> int eastl::basic_string_s0057_6140<wchar_t>::compare(const wchar_t* 
 }
 
 // @ 0x005769d0
-void uninitialized_fill_n_ref(EA::AutoRefCount<IRefCounted>* dest, size_t n, const EA::AutoRefCount<IRefCounted>& value)
+void uninitialized_fill_n_ref(EA::AutoRefCount_s0057_6140<IRefCounted>* dest, size_t n, const EA::AutoRefCount_s0057_6140<IRefCounted>& value)
 {
-    EA::AutoRefCount<IRefCounted>* cur = dest;
+    EA::AutoRefCount_s0057_6140<IRefCounted>* cur = dest;
     for (; n > 0; --n, ++cur)
-        ::new(cur) EA::AutoRefCount<IRefCounted>(value);
+        ::new(cur) EA::AutoRefCount_s0057_6140<IRefCounted>(value);
 }
 
 // @ 0x00576a10
@@ -9389,7 +9546,7 @@ bool SP::cAppModeEditorBase_s0057_6140::Shutdown()
 
     SP::cSaveArea* area = SP::GetSaveArea(SP::kEditorSaveArea);
     if (area) {
-        EA::AutoRefCount<SP::cSaveRecord> record;
+        EA::AutoRefCount_s0057_6140<SP::cSaveRecord> record;
         if (area->OpenRecord(SP::kEditorSaveKey, &record, 2, 2, 1, 0)) {
             record->GetStream()->Write(mSaveData, 8);
             record->Close();
@@ -10385,7 +10542,7 @@ EditorPickResult cAppModeEditorBase_s0057_af00::Pick(float x, float y, bool bBlo
 namespace SP {
 void cAppModeEditorBase_s0057_bfb0::RefreshBlockTray()
 {
-    sp_vector<EA::AutoRefCount<cSPEditorBlock_s0057_bfb0> > blocks;
+    sp_vector<EA::AutoRefCount_s0057_bfb0<cSPEditorBlock_s0057_bfb0> > blocks;
     GetEditorBlocks(mEditorSaveModel->mBlocks, blocks);
 
     int maxCount = 0;
@@ -10396,7 +10553,7 @@ void cAppModeEditorBase_s0057_bfb0::RefreshBlockTray()
 
     size_t count = blocks.size();
     for (size_t i = 0; i < count; ++i) {
-        EA::AutoRefCount<cSPEditorBlock_s0057_bfb0> block = blocks[i];
+        EA::AutoRefCount_s0057_bfb0<cSPEditorBlock_s0057_bfb0> block = blocks[i];
         if (!m2f6 || IsBlockAllowed(block))
             mpBlockTray->AddBlock(block);
     }
@@ -10674,7 +10831,7 @@ bool cAppModeEditorBase_s0057_d710::FUN_0057d710(const ResourceKey& key, cSPEdit
     int side = (int)sign;
     bool bCenter = side == 0;
 
-    EA::AutoRefCount<cSPEditorBlock> block;
+    AutoRefCount_s0057_d710<cSPEditorBlock> block;
     if (!bAssembly) {
         ResourceKey blockKey = key;
         ResourceKey rightKey = key;
@@ -10715,7 +10872,7 @@ bool cAppModeEditorBase_s0057_d710::FUN_0057d710(const ResourceKey& key, cSPEdit
         block->SetScaleA(block->GetDefaultScale(false));
         block->SetScaleB(block->GetDefaultScale(false));
     } else {
-        EA::AutoRefCount<cEditorModel_s0057_d710> assembly;
+        AutoRefCount_s0057_d710<cEditorModel_s0057_d710> assembly;
         if (LoadEditorModel(key, assembly, 0)) {
             if (!assembly)
                 return false;
@@ -10732,7 +10889,7 @@ bool cAppModeEditorBase_s0057_d710::FUN_0057d710(const ResourceKey& key, cSPEdit
                 if (IsSymmetryAllowed(block->GetSymmetryIndex(), side, 0))
                     SnapBlockPosition(block, block->mPositionZ, 0, 1);
                 {
-                    BlockVector<EA::AutoRefCount<cSPEditorBlock> > blocks(count);
+                    BlockVector<AutoRefCount_s0057_d710<cSPEditorBlock> > blocks(count);
                     for (int i = 0; i < count; i++) {
                         blocks[i] = assembly->GetBlock(i);
                         mEditorSaveModel->AddBlock(blocks[i], true);
@@ -13004,10 +13161,10 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
     if (mbStopDeleteEffects) {
         if (mpMainModelWorld && mpMainModelWorld->GetPendingLoadCount() > 0)
             return;
-        EA::AutoRefCount<cSPEditorEffect> effect(EditorEffects()->Get(0xb8deeb8b));
+        AutoRefCount_s0058_be50<cSPEditorEffect> effect(EditorEffects()->Get(0xb8deeb8b));
         if (effect)
             effect->Stop(false);
-        EA::AutoRefCount<cSPEditorEffect> deleteEffect(EditorEffects()->Get(mDeleteEffectID));
+        AutoRefCount_s0058_be50<cSPEditorEffect> deleteEffect(EditorEffects()->Get(mDeleteEffectID));
         if (deleteEffect)
             deleteEffect->Stop(false);
         mbStopDeleteEffects = false;
@@ -13351,7 +13508,7 @@ void SP::cAppModeEditorBase::NewModel(bool a)
 // @ 0x0058d430
 void cEditorCheat::Execute(EA::ArgScript::cArguments_s0058_d430* args)
 {
-    EA::AutoRefCount<cEditorCheat> self(this);
+    AutoRefCount_s0058_d430<cEditorCheat> self(this);
     int count;
     const char** argv = args->MainArguments(count, 0, 0x7fffffff);
 
@@ -13365,9 +13522,9 @@ void cEditorCheat::Execute(EA::ArgScript::cArguments_s0058_d430* args)
             return;
         }
         FixupModelKey(key);
-        EA::AutoRefCount<IResource> res;
+        AutoRefCount_s0058_d430<IResource> res;
         cEditorModelResource* model;
-        if (!GetManager_s0058_d430()->GetResource(&key, res.AsPPTypeParam(), 0, 0, 0, 0) || !res ||
+        if (!GetManager_s0058_d430()->GetResource(&key, res.AsPointer(), 0, 0, 0, 0) || !res ||
             !(model = (cEditorModelResource*)res->Cast(0x3c609f8))) {
             EA::ArgScript::Output(mParser, "unable to load model resource\n");
         } else {
@@ -13451,9 +13608,9 @@ void cEditorCheat::Execute(EA::ArgScript::cArguments_s0058_d430* args)
             GetManager_s0058_d430()->GetFileName(&modelKey, &fileName);
             GetResourceDisplayName(&modelKey, &fileName, 0);
             FixupModelKey(modelKey);
-            EA::AutoRefCount<IResource> res;
+            AutoRefCount_s0058_d430<IResource> res;
             cEditorModelResource* model;
-            if (!GetManager_s0058_d430()->GetResource(&modelKey, res.AsPPTypeParam(), 0, 0, 0, 0) || !res ||
+            if (!GetManager_s0058_d430()->GetResource(&modelKey, res.AsPointer(), 0, 0, 0, 0) || !res ||
                 !(model = (cEditorModelResource*)res->Cast(0x3c609f8))) {
                 EA::ArgScript::Output(mParser, "unable to load model resource\n");
                 return;
@@ -13461,8 +13618,8 @@ void cEditorCheat::Execute(EA::ArgScript::cArguments_s0058_d430* args)
             ResourceKey nameKey = model->mKey;
             nameKey.typeID = 0x30bdee3;
             cLocalizedName* name = 0;
-            EA::AutoRefCount<IResource> nameRes;
-            if (GetManager_s0058_d430()->GetResource(&nameKey, nameRes.AsPPTypeParam(), 0, 0, 0, 0))
+            AutoRefCount_s0058_d430<IResource> nameRes;
+            if (GetManager_s0058_d430()->GetResource(&nameKey, nameRes.AsPointer(), 0, 0, 0, 0))
                 name = nameRes ? (cLocalizedName*)nameRes->Cast(0x30bdee3) : 0;
             EA::ArgScript::Output(mParser, "Validating filename: '%ls', resource name: ", fileName.c_str());
             if (name)
@@ -13496,7 +13653,7 @@ void cEditorCheat::Execute(EA::ArgScript::cArguments_s0058_d430* args)
         }
     } else if (count == 1 && !_stricmp(argv[0], "dumpGeomInfo")) {
         for (int index = 0x61; index < 0x67; ++index) {
-            EA::AutoRefCount<cPropertyList> props(new("Editor", 0, 0, 0, 0) cPropertyList());
+            AutoRefCount_s0058_d430<cPropertyList> props(new("Editor", 0, 0, 0, 0) cPropertyList());
             uint32_t groupBits = (uint32_t)(uint8_t)index << 16;
             props->mResourceKey.instanceID = 0x6cc3c0c9;
             props->mResourceKey.typeID = 0xb1b104;
@@ -13507,10 +13664,10 @@ void cEditorCheat::Execute(EA::ArgScript::cArguments_s0058_d430* args)
             ResourceKeyVector keys;
             GetManager_s0058_d430()->GetResourceKeyList(&keys, &filter, 0);
             FloatVector values(keys.size());
-            EA::AutoRefCount<cPropertyList> geomProps;
+            AutoRefCount_s0058_d430<cPropertyList> geomProps;
             int numKeys = keys.size();
             for (int i = 0; i < numKeys; ++i) {
-                if (!PropertyManager_s0058_d430()->GetPropertyList(keys[i].instanceID, keys[i].groupID, geomProps.AsPPTypeParam()))
+                if (!PropertyManager_s0058_d430()->GetPropertyList(keys[i].instanceID, keys[i].groupID, geomProps.AsPointer()))
                     continue;
                 ResourceKey modelKey;
                 modelKey.instanceID = 0;
@@ -13518,8 +13675,8 @@ void cEditorCheat::Execute(EA::ArgScript::cArguments_s0058_d430* args)
                 modelKey.groupID = 0;
                 if (!GetPropertyAsKey(geomProps.get(), 0xf9efbb, &modelKey))
                     continue;
-                EA::AutoRefCount<IResource> res;
-                if (GetManager_s0058_d430()->GetResource(&modelKey, res.AsPPTypeParam(), 0, 0, 0, 0)) {
+                AutoRefCount_s0058_d430<IResource> res;
+                if (GetManager_s0058_d430()->GetResource(&modelKey, res.AsPointer(), 0, 0, 0, 0)) {
                     VertexVector geometry;
                     ReadGeometry(res ? res->Cast(0x2f4e681b) : 0, &geometry);
                     values[i] = ComputeGeometryMetric(&geometry);
@@ -13654,7 +13811,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         MsgAbility* msg = (MsgAbility*)pMessage;
         cAbility* ability = msg->mpAbility;
         if (mVerbIconTray == GetVerbTrayCollection(msg->mpSource) && ability && ability->mAnimationID) {
-            EA::AutoRefCount<cSPEditorAnimatedEventInfo_s0059_1fa0> info(new ("Editor", 0, 0, 0, 0) cSPEditorAnimatedEventInfo_s0059_1fa0());
+            AutoRefCount_s0059_1fa0<cSPEditorAnimatedEventInfo_s0059_1fa0> info(new ("Editor", 0, 0, 0, 0) cSPEditorAnimatedEventInfo_s0059_1fa0());
             info->MessageSend(0x248dca26, 0, mEditorModel, mBrainLevel, 0, 0.0f, 0, ability->mAnimationID, 1.0f);
         } else if (ability && !ability->mAnimationID) {
             // debug report (the assert that consumed it is compiled out)
@@ -13686,7 +13843,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
                 return false;
             }
             IResourceManager_s0059_1fa0* resMgr = GetManager_s0059_1fa0();
-            EA::AutoRefCount<Resource_s0059_1fa0> res;
+            AutoRefCount_s0059_1fa0<Resource_s0059_1fa0> res;
             if (!resMgr) return false;
             if (resMgr->GetResource(key, res.AsPPTypeParam(), 0, 0, 0, 0)) {
                 cEditorResource_s0059_1fa0* edRes = interface_cast_cEditorResource(&res);
@@ -13858,7 +14015,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         // a block is being removed: drop every reference to it
         cSPEditorBlock_s0059_1fa0* block = ((MsgBlock*)pMessage)->mpBlock;
         if (block == mRolloverBlock) SetRolloverBlock(0, -1);
-        if (block == mToBeSelectedBlock) mToBeSelectedBlock.Reset();
+        if (block == mToBeSelectedBlock) mToBeSelectedBlock.Clear();
         if (block == mSelectedBlock) SetSelectedBlock(0, true);
         return false;
     }
@@ -13886,7 +14043,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
                 cCategoryInfo info;
                 mpPaintPaletteUI->GetCategoryInfo(&info);
                 if (info.mPropID) {
-                    EA::AutoRefCount<cSPEditorPaintTheme_s0059_1fa0> theme(new ("Editor", 0, 0, 0, 0) cSPEditorPaintTheme_s0059_1fa0());
+                    AutoRefCount_s0059_1fa0<cSPEditorPaintTheme_s0059_1fa0> theme(new ("Editor", 0, 0, 0, 0) cSPEditorPaintTheme_s0059_1fa0());
                     theme->SetSource(mSaveExtension);
                     theme->ReadFromProp(info.mPropID);
                     theme->WriteToProp(mEditorModel, region);
@@ -13975,7 +14132,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         rayDir = *Vector3_Normalize(&normalized, &toPoint);
         float t;
         if (IntersectRayPlane(&rayOrigin, &rayDir, &plane, &t)) {
-            EA::AutoRefCount<IVisualEffect> effect;
+            AutoRefCount_s0059_1fa0<IVisualEffect> effect;
             EffectsManager_s0059_1fa0()->CreateVisualEffect(0xa0b518b8, 0, effect.AsPPTypeParam());
             if (effect) {
                 XformMsg xform;
@@ -13988,7 +14145,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
                 currency[0] = mCurrencyChar;
                 SetMoneyString((double)amount, moneyText, 40, L"%-F%-p", currency);
                 moneyText[39] = 0;
-                EA::AutoRefCount<cEffectText> text(new ("Editor", 0, 0, 0, 0) cEffectText());
+                AutoRefCount_s0059_1fa0<cEffectText> text(new ("Editor", 0, 0, 0, 0) cEffectText());
                 cEffectText* t2 = text;
                 WStr_Format(&t2->mText, L"%lc%ls", L'+', moneyText);
                 effect->SetParam(8, t2);
