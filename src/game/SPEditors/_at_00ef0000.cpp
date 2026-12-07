@@ -2020,6 +2020,22 @@ struct CVec {
 };
 struct Vec3f { float x, y, z; };
 struct CScenarioTutorialsChecklistUI {
+    void* mpVtbl0;                          // +0x00
+    void* mpVtbl1;                          // +0x04
+    int mField08;                           // +0x08
+    IRefCounted_s00ef_6db0* mpWin0c;        // +0x0c
+    CSPUILayout* mpLayout;                  // +0x10
+    IRefCounted_s00ef_6db0* mpWin14;        // +0x14
+    IRefCounted_s00ef_6db0* mpWin18;        // +0x18
+    IRefCounted_s00ef_6db0* mpWin1c;        // +0x1c
+    IRefCounted_s00ef_6db0* mpTray;         // +0x20
+    uint8_t mField24;                       // +0x24
+    uint8_t mExpanded;                      // +0x25
+    uint16_t mField26;                      // +0x26
+    int mField28;                           // +0x28
+    int mField2c;                           // +0x2c
+    int mField30;                           // +0x30
+    int mField34;                           // +0x34
     void sub_ef79d0();
     void sub_ef7a00();
     void sub_ef7a80();
@@ -6648,62 +6664,61 @@ int __cdecl FUN_00ef78c0()
 }
 
 // @ 0x00ef7900
-unsigned __fastcall FUN_00ef7900(char* p)
+unsigned __fastcall FUN_00ef7900(CScenarioTutorialsChecklistUI* p)
 {
     int z = 0;
-    *(void**)(p + 4) = g_13ec458;
+    p->mpVtbl1 = g_13ec458;
     _ReadWriteBarrier();
-    *(int*)(p + 8) = z;
-    *(void**)p = g_148b59c;
-    *(void**)(p + 4) = g_148b58c;
+    p->mField08 = z;
+    p->mpVtbl0 = g_148b59c;
+    p->mpVtbl1 = g_148b58c;
     _ReadWriteBarrier();
-    *(int*)(p + 0xc) = z;
-    *(int*)(p + 0x10) = z;
-    *(int*)(p + 0x14) = z;
-    *(int*)(p + 0x18) = z;
-    *(int*)(p + 0x1c) = z;
-    *(int*)(p + 0x20) = z;
-    *(uint8_t*)(p + 0x24) = (uint8_t)z;
+    p->mpWin0c = 0;
+    p->mpLayout = 0;
+    p->mpWin14 = 0;
+    p->mpWin18 = 0;
+    p->mpWin1c = 0;
+    p->mpTray = 0;
+    p->mField24 = (uint8_t)z;
     int m = -1;
-    *(uint8_t*)(p + 0x25) = 1;
-    *(int*)(p + 0x28) = m;
-    *(int*)(p + 0x34) = m;
+    p->mExpanded = 1;
+    p->mField28 = m;
+    p->mField34 = m;
     return (unsigned)(size_t)p;
 }
 
 // @ 0x00ef7950
-void __fastcall FUN_00ef7950(char* p)
+void __fastcall FUN_00ef7950(CScenarioTutorialsChecklistUI* p)
 {
-    *(void**)p = &gVtbl_A;
-    *(void**)(p + 4) = &gVtbl_B;
+    p->mpVtbl0 = &gVtbl_A;
+    p->mpVtbl1 = &gVtbl_B;
     _ReadWriteBarrier();
-    if (*(void**)(p + 0x20) != 0)
-        ((IRefCounted_s00ef_6db0*)*(void**)(p + 0x20))->v1();
-    if (*(void**)(p + 0x1c) != 0)
-        ((IRefCounted_s00ef_6db0*)*(void**)(p + 0x1c))->v1();
-    if (*(void**)(p + 0x18) != 0)
-        ((IRefCounted_s00ef_6db0*)*(void**)(p + 0x18))->v1();
-    if (*(void**)(p + 0x14) != 0)
-        ((IRefCounted_s00ef_6db0*)*(void**)(p + 0x14))->v1();
-    if (*(void**)(p + 0x10) != 0)
-        ((IRefCounted_s00ef_6db0*)*(void**)(p + 0x10))->v2();
-    if (*(void**)(p + 0xc) != 0)
-        ((IRefCounted_s00ef_6db0*)*(void**)(p + 0xc))->v1();
-    *(void**)p = &gVtbl_C;
+    if (p->mpTray != 0)
+        p->mpTray->v1();
+    if (p->mpWin1c != 0)
+        p->mpWin1c->v1();
+    if (p->mpWin18 != 0)
+        p->mpWin18->v1();
+    if (p->mpWin14 != 0)
+        p->mpWin14->v1();
+    if (p->mpLayout != 0)
+        p->mpLayout->v2();
+    if (p->mpWin0c != 0)
+        p->mpWin0c->v1();
+    p->mpVtbl0 = &gVtbl_C;
     _ReadWriteBarrier();
-    *(void**)(p + 4) = &gVtbl_D;
+    p->mpVtbl1 = &gVtbl_D;
 }
 
 // @ 0x00ef79d0
 void CScenarioTutorialsChecklistUI::sub_ef79d0()
 {
-    char* p = (char*)this;
-    CSPUILayout* L = *(CSPUILayout**)(p + 0x10);
+    CSPUILayout* L = mpLayout;
     if (L != 0) {
         L->Shutdown(1);
-        L = *(CSPUILayout**)(p + 0x10);
+        L = mpLayout;
         if (L != 0) {
-            *(void**)(p + 0x10) = 0;
+            mpLayout = 0;
             L->v2();
         }
     }
@@ -6711,60 +6726,60 @@ void CScenarioTutorialsChecklistUI::sub_ef79d0()
 
 // @ 0x00ef7a00
 void CScenarioTutorialsChecklistUI::sub_ef7a00()
-{    char* p = (char*)this;
-    if (*(char*)(p + 0x25) == 0) {
-        void* tray = *(void**)(p + 0x20);
+{
+    if (mExpanded == 0) {
+        void* tray = mpTray;
         ((FN2_ii)((*(void***)tray)[10]))(tray, 4, 1);
         SP::cString s(0xf3108302u, 0x07a248a0u, 0);
-        tray = *(void**)(p + 0x20);
+        tray = mpTray;
         ((void (__cdecl*)(void*, const wchar_t*, int, int))&SetTooltipText)(
             ((FN0_p)((*(void***)tray)[4]))(tray),
             s.c_str(), -1, 1);
-        AnchorWindowToWindow(*(void**)(p + 0xc), *(void**)(p + 0x14), 0x11, 0);
-        *(char*)(p + 0x25) = 1;
-    }}
+        AnchorWindowToWindow(mpWin0c, mpWin14, 0x11, 0);
+        mExpanded = 1;
+    }
+}
 
 // @ 0x00ef7a80
 void CScenarioTutorialsChecklistUI::sub_ef7a80()
-{    char* p = (char*)this;
-    if (*(char*)(p + 0x25) != 0) {
-        void* tray = *(void**)(p + 0x20);
+{
+    if (mExpanded != 0) {
+        void* tray = mpTray;
         ((FN2_ii)((*(void***)tray)[10]))(tray, 1, 1);
         SP::cString s(0xf3108302u, 0x07a24898u, 0);
-        tray = *(void**)(p + 0x20);
+        tray = mpTray;
         ((void (__cdecl*)(void*, const wchar_t*, int, int))&SetTooltipText)(
             ((FN0_p)((*(void***)tray)[4]))(tray),
             s.c_str(), -1, 1);
-        AnchorWindowToWindow(*(void**)(p + 0xc), *(void**)(p + 0x14), 0x18, 0);
-        *(char*)(p + 0x25) = 0;
-    }}
+        AnchorWindowToWindow(mpWin0c, mpWin14, 0x18, 0);
+        mExpanded = 0;
+    }
+}
 
 // @ 0x00ef7b00
 void CScenarioTutorialsChecklistUI::sub_ef7b00()
 {
-    char* p = (char*)this;
-    void* w = *(void**)(p + 0x14);
+    void* w = mpWin14;
     void* r = ((FN2_pi)((*(void***)w)[0x3c]))(w, (void*)0x07a27050, 1);
     if (r != 0)
         ((FN2_ii)((*(void***)r)[0x1f]))(r, 2, 1);
-    w = *(void**)(p + 0x1c);
+    w = mpWin1c;
     ((FN2_ii)((*(void***)w)[0x1f]))(w, 1, 1);
 }
 
 // @ 0x00ef7b40
 void CScenarioTutorialsChecklistUI::sub_ef7b40()
 {
-    char* p = (char*)this;
-    int id = *(int*)(p + 0x34);
+    int id = mField34;
     if (id == -1)
         return;
-    CSPUILayout* L = *(CSPUILayout**)(p + 0x10);
+    CSPUILayout* L = mpLayout;
     void* w = L->FindWindowByID(id + 1000, 1);
     w = ((FN0_p)((*(void***)w)[4]))(w);
     ((FN2_ii)((*(void***)w)[0x1f]))(w, 2, 0);
     ((CDirectPropertyList*)g_16c7b60)->SetBoolProperty();
     g_15acef0 = -1;
-    *(int*)(p + 0x34) = -1;
+    mField34 = -1;
 }
 
 // @ 0x00ef7c00
