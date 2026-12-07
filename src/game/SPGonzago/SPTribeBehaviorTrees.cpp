@@ -529,7 +529,7 @@ struct cSPCreatureCitizen : Crt {
     int     FUN_c0ee60();                                        // 0x00c0ee60
     char    FUN_bc9b50();                                        // 0x00bc9b50
     cSPCreatureCitizen* FUN_bc9b10();                            // 0x00bc9b10
-    char    FUN_c0b780();                                        // 0x00c0b780
+    char    IsSomething();                                       // 0x00c0b780 (name not known)
     char    Proximity(void* t, float a, float b);                // 0x00c0d560
     u32     InterruptAnimation(u32 id, int a, int b);            // 0x00c12310
     void    PlayAnimation(u32 id, int a, int b);                 // 0x00c12190
@@ -7065,7 +7065,7 @@ float TribeMemberStateFraction(Creature* pCreature, int state)
 float10 FUN_00da8960(cSPCreatureCitizen* self, int a2, int a3, int a4, behavior_stimuli* stimuli, char* out)
 {
     AnimPlayRes* anim = self->mpBTree->mStimuli.Play(0x4000000, 0);
-    if (self->FUN_c0b780()) {
+    if (self->IsSomething()) {
         cSPCreatureCitizen* animal = (cSPCreatureCitizen*)GetAnimalFromStimulus(anim);
         if (animal && animal->mbDead != 0 && animal->mfB84 > 0.0f) {
             if (stimuli)
