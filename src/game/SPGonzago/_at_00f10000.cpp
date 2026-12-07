@@ -430,7 +430,6 @@ struct Host {
   void FUN_00f12a60();
   Host* FUN_00f12b00(unsigned flags);
   void FUN_00f12b50(cSPPaletteItem* item);
-  void FUN_00f12de0();
   void FUN_00f12eb0();
   bool FUN_00f12fc0(void* unused, void* msg);
 };
@@ -4091,44 +4090,60 @@ void Host::FUN_00f12b50(cSPPaletteItem* item)
     ((WinObj8*)w)->SetKey(0x7f1fe63, self + 0xc);
 }
 
+struct PaletteScreen {
+    const void* mpVtbl;       // +0x00
+    const void* mpVtbl04;     // +0x04
+    uint32_t    mField08;     // +0x08
+    const void* mpVtbl0c;     // +0x0c
+    SubUI* mp10;              // +0x10
+    SubUI* mp14;              // +0x14
+    SubUI* mp18;              // +0x18
+    SubUI* mp1c;              // +0x1c
+    SubUI* mp20;              // +0x20
+    PageVec mPages;           // +0x24 (the page list, 0x14 bytes)
+    uint8_t mPagesRest[0x13];
+    SubUI* mp38;              // +0x38 (aligned below)
+    uint8_t mField3c[0x0c];   // +0x3c .. +0x47
+    int mHandlerKey;          // +0x48
+    int mHandlerArg0;         // +0x4c
+    int mHandlerArg1;         // +0x50
+    int mHandlerArg2;         // +0x54
+    int mHandlerArg3;         // +0x58
+    void FUN_00f12de0();
+};
+
 // @ 0x00f12de0
-void Host::FUN_00f12de0()
+void PaletteScreen::FUN_00f12de0()
 {
-    *(void**)((char*)this + 0x00) = (void*)&vtbl_148c0e4;
-    *(void**)((char*)this + 0x04) = (void*)&vtbl_148c0d4;
-    *(void**)((char*)this + 0x0c) = (void*)&vtbl_148c0b8;
+    mpVtbl = vtbl_148c0e4;
+    mpVtbl04 = vtbl_148c0d4;
+    mpVtbl0c = vtbl_148c0b8;
     _ReadWriteBarrier();
-    int h = *(int*)((char*)this + 0x48);
+    int h = mHandlerKey;
     if (h) {
-        int a = *(int*)((char*)this + 0x4c);
-        int b = *(int*)((char*)this + 0x50);
-        int c = *(int*)((char*)this + 0x54);
-        int d = *(int*)((char*)this + 0x58);
-        *(int*)((char*)this + 0x48) = 0;
+        int a = mHandlerArg0;
+        int b = mHandlerArg1;
+        int c = mHandlerArg2;
+        int d = mHandlerArg3;
+        mHandlerKey = 0;
         EAMessaging_RemoveHandler(h, a, b, c, d);
     }
-    SubUI* p38 = *(SubUI**)((char*)this + 0x38);
-    if (p38)
-        p38->Release();
-    ((PageVec*)((char*)this + 0x24))->Clear();
-    SubUI* p20 = *(SubUI**)((char*)this + 0x20);
-    if (p20)
-        p20->vv2();
-    SubUI* p1c = *(SubUI**)((char*)this + 0x1c);
-    if (p1c)
-        p1c->Release();
-    SubUI* p18 = *(SubUI**)((char*)this + 0x18);
-    if (p18)
-        p18->vv3();
-    SubUI* p14 = *(SubUI**)((char*)this + 0x14);
-    if (p14)
-        p14->vv2();
-    SubUI* p10 = *(SubUI**)((char*)this + 0x10);
-    if (p10)
-        p10->vv2();
-    *(void**)((char*)this + 0x0c) = (void*)&vtbl_13eb938;
-    *(void**)((char*)this + 0x04) = (void*)&vtbl_13ec458;
-    *(void**)((char*)this + 0x00) = (void*)&vtbl_13eb394;
+    if (mp38)
+        mp38->Release();
+    mPages.Clear();
+    if (mp20)
+        mp20->vv2();
+    if (mp1c)
+        mp1c->Release();
+    if (mp18)
+        mp18->vv3();
+    if (mp14)
+        mp14->vv2();
+    if (mp10)
+        mp10->vv2();
+    mpVtbl0c = vtbl_13eb938;
+    mpVtbl04 = vtbl_13ec458;
+    mpVtbl = vtbl_13eb394;
 }
 
 // @ 0x00f12eb0
