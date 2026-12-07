@@ -4,6 +4,7 @@
 
 #define _VA_LIST_DEFINED   // the slices' own va_list typedef wins over <vadefs.h> (rewrite.py)
 #include "game/types.h"
+#include "EA/AutoRefCount.h"
 #include "rw/graphics/VertexDescriptor.h"
 #include "sse_helpers.h"
 #include "EA/Audio/ConfigurationAggregate.h"
@@ -1006,22 +1007,7 @@ inline float GetFloatValue(PropertyList_s004d_92b0* pList, uint32_t id, float de
 }
 // Max: the vetted SseMax in sse_helpers.h
 
-template <class T>
-struct AutoRefCount {
-    T* mpObject;
-    AutoRefCount& operator=(T* pObject)
-    {
-        if (pObject != mpObject) {
-            T* const pTemp = mpObject;
-            if (pObject)
-                pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp)
-                pTemp->Release();
-        }
-        return *this;
-    }
-};
+using EA::AutoRefCount;
 struct UIntVector {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
