@@ -4568,20 +4568,20 @@ LAB_009b79ca:
 // LoadGaitRecord (0x009b78c0) is a __thiscall member in retail (ecx = instance, no edx).
 struct GaitLoader_s009b_7b10 { char FUN_009b78c0(int group, int a, int b); };
 // @ 0x009b7b10
-char __fastcall FUN_009b7b10(int param_1, int dummy, int param_2, int param_3)
+char __fastcall FUN_009b7b10(int pInstance, int dummy, int styleName, int slot)
 {
     (void)dummy;
-    char uVar3 = 1;
-    int* piVar2 = GetPoliticalID(param_1 + 0x15b8);
-    int iVar1 = (piVar2[1] - *piVar2) / 0x104;
-    int iVar4 = 0;
-    if (0 < iVar1) {
+    char ok = 1;
+    int* pGroups = GetPoliticalID(pInstance + 0x15b8);
+    int numGroups = (pGroups[1] - *pGroups) / 0x104;
+    int group = 0;
+    if (0 < numGroups) {
         do {
-            uVar3 = ((GaitLoader_s009b_7b10*)param_1)->FUN_009b78c0(iVar4, param_2, param_3);
-            iVar4 = iVar4 + 1;
-        } while (iVar4 < iVar1);
+            ok = ((GaitLoader_s009b_7b10*)pInstance)->FUN_009b78c0(group, styleName, slot);
+            group = group + 1;
+        } while (group < numGroups);
     }
-    return uVar3;
+    return ok;
 }
 
 // @ 0x009b7b70
@@ -4710,15 +4710,15 @@ void __fastcall FUN_009b7da0(int param_1, int dummy, float param_2)
 }
 
 // @ 0x009b8250
-void __fastcall FUN_009b8250(int param_1, int dummy, float param_2)
+void __fastcall FUN_009b8250(int pInstance, int dummy, float elapsed)
 {
     (void)dummy;
-    int* piVar3 = FUN_00a09f50(param_1 + 0x15b8);
-    unsigned n = (unsigned)((piVar3[1] - *piVar3) / 0x108);
-    for (unsigned i = 0; i < n; i++) {
-        int eax = *(int*)(*piVar3 + 0x58 + i * 0x108) * 700 + *(int*)(param_1 + 0x2e4);
-        float fVar1 = *(float*)(eax + 0x48);
-        if (fVar1 < param_2) *(float*)(eax + 0x4c) = param_2 - fVar1;
+    int* pFeet = FUN_00a09f50(pInstance + 0x15b8);
+    unsigned numFeet = (unsigned)((pFeet[1] - *pFeet) / 0x108);
+    for (unsigned i = 0; i < numFeet; i++) {
+        int pBody = *(int*)(*pFeet + 0x58 + i * 0x108) * 700 + *(int*)(pInstance + 0x2e4);
+        float limit = *(float*)(pBody + 0x48);
+        if (limit < elapsed) *(float*)(pBody + 0x4c) = elapsed - limit;
     }
 }
 
