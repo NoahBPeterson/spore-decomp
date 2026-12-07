@@ -2153,7 +2153,7 @@ virtual void  pad10();
 };
 u32* __cdecl FUN_00c16090(u32* a1, u32* a2, u32* a3);       // 0xc16090
 bool __cdecl FUN_00c160c0(void* a1);                        // 0xc160c0
-struct DetachThunk { bool DetachBodyEffectById(void* handle, void* arg3); }; // 0xc15150
+struct DetachThunk { bool DetachBodyEffectById(void* handle, void* slotArg); }; // 0xc15150
 SlotMessageVtbl* __cdecl MessageServer_s00c1_5310();                   // 0x67dcc0
 void __cdecl SlotMessage_Destruct(void* p);                 // 0x421cf0
 u8   __cdecl EA_IO_WriteUint32(void* stream, u32* val, s32 count, s32 a4); // 0x93aa70
@@ -3337,7 +3337,7 @@ public:
     char         mBuffer4c[0x30]; // +0x4c
     char         mPad7c[4];      // +0x7c
 
-    cCreatureDataBlock* FUN_00c1f580(void* param2, void* param3);   // 0x00c1f580
+    cCreatureDataBlock* FUN_00c1f580(void* resourceArg, void* resourceRef);   // 0x00c1f580
     void FUN_00b5d220(uint n);                                  // 0x00b5d220
     void FUN_00c142a0(void* a1, void* a2, void* a3, void* a4, void* a5,
                       void* a6, void* a7);                      // 0x00c142a0
@@ -3966,14 +3966,14 @@ struct CB_s00c0_53b0 {
     uint8_t  pad1[0x1000 - 0xb5c];
     float    mField1000;                 // +0x1000
 
-    void func74h(int param_2, int param_3);     // 0x00c053b0
+    void func74h(int a, int b);     // 0x00c053b0
     void func58h(float dt);                     // 0x00c05810
-    void func5a8h(int param_2);                 // 0x00c05a80
+    void func5a8h(int value);                 // 0x00c05a80
     float func5bf0();                           // 0x00c05bf0
-    char func5d40(int param_2);                 // 0x00c05d40
+    char func5d40(int value);                 // 0x00c05d40
     void func6500();                            // 0x00c06500
-    float GetRankThunk(int param_2);            // 0x00c06320
-    void  RankForward(int param_2);             // 0x00c06340
+    float GetRankThunk(int value);            // 0x00c06320
+    void  RankForward(int value);             // 0x00c06340
 };
 // ---- items of slice s00c053b0 end
 
@@ -4604,7 +4604,7 @@ static inline void* vp1(void* p, int off, void* a) { return (*(VP1*)(*(char**)p 
 static inline void  vv2(void* p, int off, void* a, void* b) { (*(VF2*)(*(char**)p + off))(p, a, b); }
 struct CCM_s00c0_9410
 {
-	void FUN_00c09410(int param_2);
+	void FUN_00c09410(int timeArg);
 };
 // ---- items of slice s00c09410 end
 
@@ -4649,7 +4649,7 @@ int CCB_d050(void* creature, float f);                                         /
 float CCM_e4f0(void* creature);                                                // 0x00c0e4f0
 bool C_C5b0(void* self, int id, int* out);                                     // 0x00c0c5b0
 void C_QuatHalf(void* self, float f);                                          // 0x00c0c4b0
-void FUN_00c10250(void* self, int handle, int arg3, void* layer);              // 0x00c10250
+void FUN_00c10250(void* self, int handle, int slotArg, void* layer);              // 0x00c10250
 void FUN_00c111b0();                                                           // 0x00c111b0
 void* FUN_009cb300(void* instanceData, int id, int a, int b);                  // 0x009cb300  AddEffect
 void FUN_009caa40(void* effect, int partIdx, int a, int b);                    // 0x009caa40  effect::Init
@@ -4803,7 +4803,7 @@ struct CreatureBase {
     // 00c11f50
     bool CreateBodyEffect(int partIdx, void* effect, void* obj, uint32_t id);
     // 00c12190
-    int PlayAnimation(uint32_t id, bool arg2, int arg3);
+    int PlayAnimation(uint32_t id, bool stopCurrent, int slotArg);
     // 00c122c0
     void PlayAnimationRange(uint32_t id, float a, float b);
 
@@ -4863,7 +4863,7 @@ virtual void m3c();
 };
 cAnimationManager* AnimationManager();                       // 0x0067cb20
 __declspec(noalias) void ResolveAnimation(void* self, uint32_t id, uint32_t* out); // 0x00c0c5b0 (cdecl)
-void FUN_00c10250(void* self, uint32_t bits, int arg2, void* handle); // 0x00c10250 (cdecl)
+void FUN_00c10250(void* self, uint32_t bits, int slotArg, void* handle); // 0x00c10250 (cdecl)
 struct TargetSlot
 {
     char  pad0[4];
@@ -4903,7 +4903,7 @@ public:
     uint32_t mAnimLength;                                    // +0xe88 (raw float bits)
     int      mCurrentAnim;                                   // +0xe8c
 
-    uint32_t InterruptAnimation(uint32_t animID, int arg2, char arg3);  // 0x00c12310 (cSPCreatureBase::InterruptAnimation)
+    uint32_t InterruptAnimation(uint32_t animID, int slotArg, char pausePlayback);  // 0x00c12310 (cSPCreatureBase::InterruptAnimation)
     uint32_t FUN_00c12410(const uint32_t* pMask, float range, char a3,
                           char a4, char a5, char a6, char a7);
 };
@@ -5222,23 +5222,23 @@ struct CreatureBase_s00c1_4350 {
     // 00c14590..00c15270
     int  AnimationAction(uint32_t id, int mode);
     void UpdateLocomotionAnimation();
-    void UpdateLocomotion(int param2);
-    int  PlayAnimationWithTarget(uint32_t id, void* target, int arg4);
-    int  PlayAnimationWithTargetObj(uint32_t id, void* target, int arg5);
-    int  InterruptAnimationWithTarget(uint32_t id, void* target, int arg4);
-    int  InterruptAnimationWithTargetObj(uint32_t id, void* target, int arg5);
+    void UpdateLocomotion(int useStopMode);
+    int  PlayAnimationWithTarget(uint32_t id, void* target, int slotArg);
+    int  PlayAnimationWithTargetObj(uint32_t id, void* target, int slotArg);
+    int  InterruptAnimationWithTarget(uint32_t id, void* target, int slotArg);
+    int  InterruptAnimationWithTargetObj(uint32_t id, void* target, int slotArg);
     void DoHitGround();
     void OnStartSwimming();
     void NotifySummarizer();
-    int  WaitForAnimEventOrEnd(int event, uint32_t* out, int arg4, int arg5);
+    int  WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot);
     void* CreateBodyEffectByIndex(int partIdx, uint32_t visualEffectId, uint32_t id);
-    bool DetachBodyEffectById(void* handle, void* arg3);
+    bool DetachBodyEffectById(void* handle, void* slotArg2);
     void DetachAllBodyEffects();
     void SetBodyEffectParam(uint32_t param);
 
     // external callees that are thiscall on the creature
-    int  PlayAnimation(uint32_t id, int arg2, int arg3);        // 0x00c12190
-    int  InterruptAnimation(uint32_t id, int arg2, int arg3);   // 0x00c12310
+    int  PlayAnimation(uint32_t id, int slotArg, int slotArg2);        // 0x00c12190
+    int  InterruptAnimation(uint32_t id, int slotArg, int slotArg2);   // 0x00c12310
     int  FUN_00c0e040();                                        // 0x00c0e040
     void FUN_00c0c630(int a, int* b, int* c, int* d);           // 0x00c0c630
     int  FUN_00c0e2c0(int a);                                   // 0x00c0e2c0
@@ -5959,25 +5959,25 @@ void __cdecl FUN_00c06630(P* base, P* first, P* last, P key)
 // @ 0x00c066a0
 void* __cdecl FUN_00c066a0(char* c, P* value, float f, uint8_t b1, uint8_t b2)
 {
-    int local_8 = 0, local_4 = 0;
-    char local_14[12];
-    int iVar2 = *(int*)(c + 0x18);
-    if (iVar2 + 0x14 == *(int*)(c + 0x20)) {
-        local_8 = 0; local_4 = 0;
-        ((Pool*)c)->Alloc(local_14);
+    int tmpHead = 0, tmpTail = 0;
+    char allocTmp[12];
+    int slotAddr = *(int*)(c + 0x18);
+    if (slotAddr + 0x14 == *(int*)(c + 0x20)) {
+        tmpHead = 0; tmpTail = 0;
+        ((Pool*)c)->Alloc(allocTmp);
     } else {
-        *(int*)(c + 0x18) = iVar2 + 0x14;
-        if (iVar2 != 0) { *(int*)(iVar2 + 0xc) = 0; *(int*)(iVar2 + 0x10) = 0; }
+        *(int*)(c + 0x18) = slotAddr + 0x14;
+        if (slotAddr != 0) { *(int*)(slotAddr + 0xc) = 0; *(int*)(slotAddr + 0x10) = 0; }
     }
-    iVar2 = *(int*)(c + 0x18);
-    if (iVar2 == *(int*)(c + 0x1c)) iVar2 = *(int*)(*(int*)(c + 0x24) - 4) + 0xa0;
-    void* old = *(void**)(iVar2 - 8);
+    slotAddr = *(int*)(c + 0x18);
+    if (slotAddr == *(int*)(c + 0x1c)) slotAddr = *(int*)(*(int*)(c + 0x24) - 4) + 0xa0;
+    void* old = *(void**)(slotAddr - 8);
     if (value != old) {
         if (value) ((VObj*)value)->v0();
-        *(void**)(iVar2 - 8) = value;
+        *(void**)(slotAddr - 8) = value;
         if (old) ((VObj*)old)->v1();
     }
-    char* r = (char*)(iVar2 - 0x14);
+    char* r = (char*)(slotAddr - 0x14);
     *(float*)r = f;
     r[4] = b1;
     r[5] = b2;
@@ -5987,15 +5987,15 @@ void* __cdecl FUN_00c066a0(char* c, P* value, float f, uint8_t b1, uint8_t b2)
 // @ 0x00c06750
 void* __cdecl FUN_00c06750(char* c, P value, float f, uint8_t b1, uint8_t b2)
 {
-    int local_8 = 0, local_4 = 0;
-    char local_14[12];
-    int iVar2 = *(int*)(c + 0x18);
-    if (iVar2 + 0x14 == *(int*)(c + 0x20)) {
-        local_8 = 0; local_4 = 0;
-        ((Pool*)c)->Alloc(local_14);
+    int tmpHead = 0, tmpTail = 0;
+    char allocTmp[12];
+    int slotAddr = *(int*)(c + 0x18);
+    if (slotAddr + 0x14 == *(int*)(c + 0x20)) {
+        tmpHead = 0; tmpTail = 0;
+        ((Pool*)c)->Alloc(allocTmp);
     } else {
-        *(int*)(c + 0x18) = iVar2 + 0x14;
-        if (iVar2 != 0) { *(int*)(iVar2 + 0xc) = 0; *(int*)(iVar2 + 0x10) = 0; }
+        *(int*)(c + 0x18) = slotAddr + 0x14;
+        if (slotAddr != 0) { *(int*)(slotAddr + 0xc) = 0; *(int*)(slotAddr + 0x10) = 0; }
     }
     int at = *(int*)(c + 0x18);
     int end = *(int*)(c + 0x1c);
@@ -6698,7 +6698,7 @@ void cGameData_s00c0_80b0::RemoveOwner()
 }
 
 // @ 0x00c09410
-void CCM_s00c0_9410::FUN_00c09410(int param_2)
+void CCM_s00c0_9410::FUN_00c09410(int timeArg)
 {
 	char* self = (char*)this;
 	if (*(int*)(*(int*)(self + 0xb4c)) == 0)
@@ -6707,82 +6707,82 @@ void CCM_s00c0_9410::FUN_00c09410(int param_2)
 	void* nounMgr = FUN_00b3d300();
 	int* avatar = (int*)((M*)nounMgr)->FUN_00b1fdb0();
 
-	int bVar6 = 0;
-	int bVar7 = 0;
-	int* piVar18 = 0;
-	char cVar8 = 0;
+	int greetDirect = 0;
+	int greetIndirect = 0;
+	int* pTarget = 0;
+	char canGreet = 0;
 
 	if (*(char*)(self + 0xb5e) == 0 && avatar != 0)
 	{
-		float fVar20 = FUN_00d38a30(1, this);
-		float fVar21 = FUN_00d38a30(2, this);
-		float fVar22 = ((M*)this)->FUN_00c0e4f0() * fVar21;
-		float fVar23 = ((M*)this)->FUN_00c0c010();
-		void* piVar1 = self + 0xc0;
-		float cosVal = (float)cos(fVar23 * 0.008726646f);
+		float scaleA = FUN_00d38a30(1, this);
+		float scaleB = FUN_00d38a30(2, this);
+		float viewRange = ((M*)this)->FUN_00c0e4f0() * scaleB;
+		float fovDegrees = ((M*)this)->FUN_00c0c010();
+		void* pLocoSub = self + 0xc0;
+		float cosVal = (float)cos(fovDegrees * 0.008726646f);
 
 		float outv[4];
-		vv1(piVar1, 0x5c, outv);
-		float* pfVar12 = (float*)vp0(piVar1, 0x2c);
-		float fThis74 = vf0(piVar1, 0x74);
-		piVar18 = (int*)(int)fThis74;
+		vv1(pLocoSub, 0x5c, outv);
+		float* selfPos = (float*)vp0(pLocoSub, 0x2c);
+		float fThis74 = vf0(pLocoSub, 0x74);
+		pTarget = (int*)(int)fThis74;
 
-		float* pfVar13 = (float*)vp0((char*)avatar + 0xc0, 0x2c);
-		float fDx = pfVar13[0] - pfVar12[0];
-		float fDy = pfVar13[1] - pfVar12[1];
-		float fDz = pfVar13[2] - pfVar12[2];
+		float* avatarPos = (float*)vp0((char*)avatar + 0xc0, 0x2c);
+		float fDx = avatarPos[0] - selfPos[0];
+		float fDy = avatarPos[1] - selfPos[1];
+		float fDz = avatarPos[2] - selfPos[2];
 		float fLen = FUN_00c02690(&fDx);
 		float fAv74 = vf0((char*)avatar + 0xc0, 0x74);
 
 		float fGap = fLen - (fAv74 + fThis74);
-		float fStack_10 = 0.0f;
+		float distance = 0.0f;
 		if (0.0f <= fGap)
-			fStack_10 = fGap;
+			distance = fGap;
 
 		float fDot = outv[0] * fDx + outv[1] * fDy + outv[2] * fDz;
 
-		cVar8 = ((M*)avatar)->FUN_00c0c130();
-		if (cVar8 != 0 || fVar22 < fStack_10 || fDot < cosVal)
-			cVar8 = 0;
+		canGreet = ((M*)avatar)->FUN_00c0c130();
+		if (canGreet != 0 || viewRange < distance || fDot < cosVal)
+			canGreet = 0;
 		else
-			cVar8 = 1;
+			canGreet = 1;
 
-		char cVar9 = ((M*)this)->FUN_00c0d560(avatar, fVar20, fStack_10);
+		char withinGreetRange = ((M*)this)->FUN_00c0d560(avatar, scaleA, distance);
 
-		if (cVar8 == 0 && cVar9 == 0)
+		if (canGreet == 0 && withinGreetRange == 0)
 		{
-			cVar8 = (char)vi0(piVar1, 0x58);
-			if (cVar8 == 0 && (cVar8 = (char)vi0(self, 0xd0)) == 0 &&
-				(cVar8 = ((M*)avatar)->FUN_00c0c130()) != 0)
+			canGreet = (char)vi0(pLocoSub, 0x58);
+			if (canGreet == 0 && (canGreet = (char)vi0(self, 0xd0)) == 0 &&
+				(canGreet = ((M*)avatar)->FUN_00c0c130()) != 0)
 			{
-				float fVar2 = (float)avatar[0x400];
+				float avatarRadius = (float)avatar[0x400];
 				float fB = ((M*)this)->FUN_00c0c040();
-				int bVar5;
-				if (fVar2 <= 1.5258789e-05f || (fB * fVar20 + fVar2) <= fStack_10)
-					bVar5 = 0;
+				int inReach;
+				if (avatarRadius <= 1.5258789e-05f || (fB * scaleA + avatarRadius) <= distance)
+					inReach = 0;
 				else
-					bVar5 = 1;
-				int bVar4;
-				if (fVar22 < fStack_10 || fDot < cosVal)
-					bVar4 = 0;
+					inReach = 1;
+				int inView;
+				if (viewRange < distance || fDot < cosVal)
+					inView = 0;
 				else
-					bVar4 = 1;
-				int iVar14 = ((M*)avatar)->FUN_00c0c140();
-				if ((bVar5 || bVar4) && iVar14 != -1)
+					inView = 1;
+				int targetHandle = ((M*)avatar)->FUN_00c0c140();
+				if ((inReach || inView) && targetHandle != -1)
 				{
-					iVar14 = (int)vp1(avatar, 0xb4, (void*)iVar14);
-					if (iVar14 != 0 &&
-						(bVar5 || (bVar4 && fStack_10 < *(float*)(iVar14 + 0xa8))))
+					targetHandle = (int)vp1(avatar, 0xb4, (void*)targetHandle);
+					if (targetHandle != 0 &&
+						(inReach || (inView && distance < *(float*)(targetHandle + 0xa8))))
 					{
-						bVar7 = 1;
-						piVar18 = avatar;
-						bVar6 = 0;
-						if (bVar4)
+						greetIndirect = 1;
+						pTarget = avatar;
+						greetDirect = 0;
+						if (inView)
 						{
 							int t = ((*(unsigned*)((char*)avatar + 0xb58)) >> 9) & 1;
-							float fBound = ((M*)(void*)iVar14)->FUN_004d3d70(t);
-							if (fStack_10 < fBound)
-								bVar6 = 1;
+							float fBound = ((M*)(void*)targetHandle)->FUN_004d3d70(t);
+							if (distance < fBound)
+								greetDirect = 1;
 						}
 					}
 				}
@@ -6793,22 +6793,22 @@ void CCM_s00c0_9410::FUN_00c09410(int param_2)
 			char* cnt = self + 0x1034;
 			if (*(int*)(self + 0x103c) != *(int*)(self + 0x104c))
 			{
-				int iVar14 = (int)((M*)cnt)->FUN_00c05e80();
-				if (*(int*)(iVar14 + 0x10) == (int)avatar)
+				int pFrontEntry = (int)((M*)cnt)->FUN_00c05e80();
+				if (*(int*)(pFrontEntry + 0x10) == (int)avatar)
 					((M*)cnt)->FUN_00c05ea0();
 			}
 			void* vEnd = *(void**)(self + 0x1128);
-			void* uVar16 = FUN_00c04820(*(void**)(self + 0x1124), vEnd,
+			void* pNewEnd = FUN_00c04820(*(void**)(self + 0x1124), vEnd,
 										 (void*)FUN_00c02790, vEnd);
-			((M*)(self + 0x1124))->FUN_00c06bf0(uVar16);
-			void* res67 = FUN_00c06750(cnt, avatar, fStack_10, cVar8, 0);
+			((M*)(self + 0x1124))->FUN_00c06bf0(pNewEnd);
+			void* res67 = FUN_00c06750(cnt, avatar, distance, canGreet, 0);
 			((M*)(self + 0x1124))->FUN_00c072f0(&res67);
 			FUN_00c07320(*(void**)(self + 0x1124), *(void**)(self + 0x1128),
-						 (void*)param_2);
-			bVar6 = 1;
+						 (void*)timeArg);
+			greetDirect = 1;
 			((M*)(void*)(*(int*)(self + 0xb4c) + 8))->FUN_00bc97f0(0x4000000, 0,
 																	0x40a00000f, avatar);
-			piVar18 = avatar;
+			pTarget = avatar;
 		}
 	}
 
@@ -6816,19 +6816,19 @@ void CCM_s00c0_9410::FUN_00c09410(int param_2)
 	if (avatar != 0)
 	{
 		void* creature = (void*)(*(int*)(self + 0xb4c) + 8);
-		int iVar14 = ((M*)creature)->FUN_00bc96a0(0x4000000, 0);
-		if (iVar14 == 0)
+		int stimulus = ((M*)creature)->FUN_00bc96a0(0x4000000, 0);
+		if (stimulus == 0)
 			*(char*)(self + 0xfb9) = 1;
-		if (bVar6)
+		if (greetDirect)
 		{
-			if (piVar18 != 0 && ((M*)piVar18)->FUN_00c0c130() != 0)
-				((M*)creature)->FUN_00bc97f0(0, 8, 0x41200000f, piVar18);
+			if (pTarget != 0 && ((M*)pTarget)->FUN_00c0c130() != 0)
+				((M*)creature)->FUN_00bc97f0(0, 8, 0x41200000f, pTarget);
 			*(int*)(self + 0x101c) = 1;
 		}
-		else if (bVar7)
+		else if (greetIndirect)
 		{
-			if (piVar18 != 0 && ((M*)piVar18)->FUN_00c0c130() != 0)
-				((M*)creature)->FUN_00bc97f0(0x100, 0, 0x41200000f, piVar18);
+			if (pTarget != 0 && ((M*)pTarget)->FUN_00c0c130() != 0)
+				((M*)creature)->FUN_00bc97f0(0x100, 0, 0x41200000f, pTarget);
 			*(int*)(self + 0x101c) = 2;
 		}
 		else
@@ -6839,32 +6839,32 @@ void CCM_s00c0_9410::FUN_00c09410(int param_2)
 
 	// LAB_00c098a5
 	{
-		int iVar14 = *(int*)(self + 0xeac);
-		unsigned uVar19 = ((unsigned)*(int*)(self + 0xb58) >> 8 & 1)
+		int moodState = *(int*)(self + 0xeac);
+		unsigned orderFlags = ((unsigned)*(int*)(self + 0xb58) >> 8 & 1)
 			| ((((*(unsigned*)(self + 0x110) & 0x100) != 0x100) ? 0xffffe000u : 0u) + 0x2000u)
 			| *(unsigned*)(*(int*)(self + 0xb4c) + 0x5fc);
-		if (iVar14 == 0)
-			uVar19 |= 0x40000u;
-		else if (iVar14 == 1)
-			uVar19 |= 0x80000u;
-		else if (iVar14 == 2)
-			uVar19 |= 0x100000u;
+		if (moodState == 0)
+			orderFlags |= 0x40000u;
+		else if (moodState == 1)
+			orderFlags |= 0x80000u;
+		else if (moodState == 2)
+			orderFlags |= 0x100000u;
 
 		void* agentOrderMgr = *(void**)(self + 0xb48);
 		int slot1 = (int)((M*)agentOrderMgr)->FUN_00bca0c0(1, 1, 0, 0);
 		int slot2 = (int)((M*)agentOrderMgr)->FUN_00bca0c0(2, 1, 0, 0);
 		void* creature = (void*)(*(int*)(self + 0xb4c) + 8);
-		void* uVar16 = ((M*)creature)->FUN_00bc9980((float)param_2);
+		void* stimulusHandle = ((M*)creature)->FUN_00bc9980((float)timeArg);
 		void* gtMgr = FUN_00b3d380();
-		long long uVar25 = ((M*)gtMgr)->FUN_00b316c0();
-		double dTime = (double)(uVar25 & 0x7fffffffffffffffLL) * 0.0010000000474974513;
-		int* puVar3 = *(int**)(self + 0xb4c);
-		ForwardWalkTree((float)param_2, dTime, (void*)puVar3[0], self,
-					 (void*)(puVar3 + 0x74), (void*)puVar3[0x17a],
-					 (void*)(uVar19
+		long long rawGameTime = ((M*)gtMgr)->FUN_00b316c0();
+		double dTime = (double)(rawGameTime & 0x7fffffffffffffffLL) * 0.0010000000474974513;
+		int* pOrderCtx = *(int**)(self + 0xb4c);
+		ForwardWalkTree((float)timeArg, dTime, (void*)pOrderCtx[0], self,
+					 (void*)(pOrderCtx + 0x74), (void*)pOrderCtx[0x17a],
+					 (void*)(orderFlags
 							 | (slot1 != -1 ? 0x2000000u : 0u)
 							 | (slot2 != -1 ? 0x4000000u : 0u)),
-					 uVar16);
+					 stimulusHandle);
 	}
 }
 
@@ -6872,17 +6872,17 @@ void CCM_s00c0_9410::FUN_00c09410(int param_2)
 extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, int flagB)
 {
 	char* p2 = (char*)profile;
-	int* piVar4 = (int*)FUN_0067cb40();
-	int* piVar12 = (int*)(p2 + 0x504);
-	vv2(piVar4, 0x58, piVar12, (void*)1);
+	int* pObject = (int*)FUN_0067cb40();
+	int* pProfileSlot = (int*)(p2 + 0x504);
+	vv2(pObject, 0x58, pProfileSlot, (void*)1);
 
 	int useFallback = 1;
 	if (flagB != 0)
 	{
-		int* p = (int*)((M*)FUN_00b3d480())->FUN_00ad20e0(profile, (void*)piVar12);
+		int* p = (int*)((M*)FUN_00b3d480())->FUN_00ad20e0(profile, (void*)pProfileSlot);
 		if (p != 0 && vp0(p, 0x20) == (void*)0x18eb45e)
 		{
-			piVar4 = p;
+			pObject = p;
 			useFallback = 0;
 		}
 	}
@@ -6891,56 +6891,56 @@ extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, in
 		void* nounMgr = FUN_00b3d300();
 		int* p = (int*)((M*)nounMgr)->FUN_00b20c60(0x18eb45e);
 		if (p == 0)
-			piVar4 = 0;
+			pObject = 0;
 		else
-			piVar4 = (int*)vp1(p, 0xc, (void*)0xd0036e08);
+			pObject = (int*)vp1(p, 0xc, (void*)0xd0036e08);
 	}
 
-	*(int*)((char*)piVar4 + 0xb34) = (int)piVar12;
-	if (*(int*)((char*)piVar4 + 0x1674) != 0)
-		((M*)(void*)*(int*)((char*)piVar4 + 0x1674))->FUN_00c6b440(piVar4);
+	*(int*)((char*)pObject + 0xb34) = (int)pProfileSlot;
+	if (*(int*)((char*)pObject + 0x1674) != 0)
+		((M*)(void*)*(int*)((char*)pObject + 0x1674))->FUN_00c6b440(pObject);
 	{
-		int* piVar13 = (int*)*(int*)((char*)piVar4 + 0x1674);
-		if (piVar12 != piVar13)
+		int* pOldSlot = (int*)*(int*)((char*)pObject + 0x1674);
+		if (pProfileSlot != pOldSlot)
 		{
-			if (piVar12 != 0)
-				vv0(piVar12, 0);
-			*(int*)((char*)piVar4 + 0x1674) = (int)piVar12;
-			if (piVar13 != 0)
-				vv0(piVar13, 4);
+			if (pProfileSlot != 0)
+				vv0(pProfileSlot, 0);
+			*(int*)((char*)pObject + 0x1674) = (int)pProfileSlot;
+			if (pOldSlot != 0)
+				vv0(pOldSlot, 4);
 		}
 	}
 
-	int iVar7 = (int)((M*)FUN_00401090())->FUN_004df420();
-	if (piVar12 != 0)
+	int avatarProfile = (int)((M*)FUN_00401090())->FUN_004df420();
+	if (pProfileSlot != 0)
 	{
-		void* uVar8;
-		if (profile == (int*)iVar7)
-			uVar8 = ((M*)FUN_00401090())->FUN_004e01b0();
+		void* e84Value;
+		if (profile == (int*)avatarProfile)
+			e84Value = ((M*)FUN_00401090())->FUN_004e01b0();
 		else
-			uVar8 = ((M*)FUN_00401090())->FUN_004e0050(*(int*)(p2 + 0x58c),
+			e84Value = ((M*)FUN_00401090())->FUN_004e0050(*(int*)(p2 + 0x58c),
 													   *(int*)(p2 + 0x5f4));
-		((M*)piVar4)->FUN_00c0c180(uVar8);
+		((M*)pObject)->FUN_00c0c180(e84Value);
 	}
 	if (flagA != 0)
 	{
-		((M*)FUN_00b3d300())->FUN_00b1fd50(piVar4);
+		((M*)FUN_00b3d300())->FUN_00b1fd50(pObject);
 		void* setting = FUN_00401090();
-		if (profile != (int*)iVar7)
+		if (profile != (int*)avatarProfile)
 			((M*)setting)->FUN_004df3e0(profile);
 	}
 
-	char cVar3 = ((M*)piVar4)->FUN_00c037c0(profile, (void*)flagA, 0);
-	if (cVar3 == 0)
+	char loadOk = ((M*)pObject)->FUN_00c037c0(profile, (void*)flagA, 0);
+	if (loadOk == 0)
 	{
-		((M*)FUN_00b3d300())->FUN_00b225d0(piVar4);
+		((M*)FUN_00b3d300())->FUN_00b225d0(pObject);
 		return 0;
 	}
 
-	cVar3 = ((M*)piVar4)->FUN_00c0c0e0();
-	if (cVar3 != 0)
+	char isFlag388 = ((M*)pObject)->FUN_00c0c0e0();
+	if (isFlag388 != 0)
 	{
-		*(float*)((char*)piVar4 + 0x2a8) = g_015d96b8;
+		*(float*)((char*)pObject + 0x2a8) = g_015d96b8;
 		int gm = (int)FUN_00b5b800();
 		int key = 0;
 		if (gm == 0x1654c01)
@@ -6955,69 +6955,69 @@ extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, in
 	}
 
 	// LAB_00c09b8c
-	((M*)piVar4)->FUN_00c0d9b0();
-	if (piVar12 != 0)
+	((M*)pObject)->FUN_00c0d9b0();
+	if (pProfileSlot != 0)
 	{
-		int iVar14 = (int)((M*)piVar4)->FUN_00c0c1a0();
-		if (iVar14 == 0)
+		int slotValue = (int)((M*)pObject)->FUN_00c0c1a0();
+		if (slotValue == 0)
 		{
-			int* q = *(int**)((char*)piVar4 + 0xb20);
-			iVar14 = (int)FUN_00c02710((*(float*)((char*)q + 0x5b0)
+			int* q = *(int**)((char*)pObject + 0xb20);
+			slotValue = (int)FUN_00c02710((*(float*)((char*)q + 0x5b0)
 										+ *(float*)((char*)q + 0x56c)) * 0.1f);
 		}
 		else
 		{
-			iVar14 = *(int*)(iVar14 + 0x330);
+			slotValue = *(int*)(slotValue + 0x330);
 		}
-		*(int*)((char*)piVar4 + 0xb88) = iVar14;
+		*(int*)((char*)pObject + 0xb88) = slotValue;
 
-		int* pv = piVar4;
-		vv0(piVar4, 0);
-		int* puVar10 = *(int**)(p2 + 0x548);
-		int* piVar13;
-		if (puVar10 < *(int**)(p2 + 0x54c))
+		int* pv = pObject;
+		vv0(pObject, 0);
+		int* pVecEnd = *(int**)(p2 + 0x548);
+		int* pStored;
+		if (pVecEnd < *(int**)(p2 + 0x54c))
 		{
-			*(int**)(p2 + 0x548) = puVar10 + 1;
-			piVar13 = piVar4;
-			if (puVar10 != 0)
+			*(int**)(p2 + 0x548) = pVecEnd + 1;
+			pStored = pObject;
+			if (pVecEnd != 0)
 			{
-				*puVar10 = (int)piVar4;
-				vv0(piVar4, 0);
+				*pVecEnd = (int)pObject;
+				vv0(pObject, 0);
 			}
 		}
 		else
 		{
-			FUN_00aea5d0(puVar10, &pv);
-			piVar13 = pv;
+			FUN_00aea5d0(pVecEnd, &pv);
+			pStored = pv;
 		}
-		if (piVar13 != 0)
-			vv0(piVar13, 4);
+		if (pStored != 0)
+			vv0(pStored, 4);
 	}
 
 	if (flagA == 0)
 	{
-		vv1((char*)piVar4 + 0x5a8, 0x2c, (void*)1);
-		float fVar1 = *(float*)((char*)piVar4 + 0x5e0);
-		float fVar14 = RandomRange(g_01687a54, g_01687a58);
-		((M*)((char*)piVar4 + 0x5a8))->FUN_00f924e0(fVar14 * fVar1);
-		if (piVar12 != 0 && *(int*)(p2 + 0x660) != 1 &&
+		vv1((char*)pObject + 0x5a8, 0x2c, (void*)1);
+		float baseValue = *(float*)((char*)pObject + 0x5e0);
+		float randomScale = RandomRange(g_01687a54, g_01687a58);
+		((M*)((char*)pObject + 0x5a8))->FUN_00f924e0(randomScale * baseValue);
+		if (pProfileSlot != 0 && *(int*)(p2 + 0x660) != 1 &&
 			(int)FUN_00b5b800() != 0x1654c10)
 		{
-			int uVar8 = (int)((M*)piVar4)->FUN_00c0c1a0();
-			float fVar14b = FUN_00c033d0((void*)uVar8);
-			int iVar9;
+			int pSpecies = (int)((M*)pObject)->FUN_00c0c1a0();
+			float durationScale = FUN_00c033d0((void*)pSpecies);
+			int maxCount;
 			if (*(int*)(p2 + 0x5f8) < 1 || *(char*)(p2 + 0x588) != 0)
 			{
-				iVar9 = 0;
+				maxCount = 0;
 			}
 			else
 			{
-				float fStack_2c = (float)*(int*)(p2 + 0x5f8) * fVar14b;
-				iVar9 = (int)fStack_2c;
-				if ((float)iVar9 < fStack_2c)
-					iVar9 = iVar9 + 1;
+				float scaledCount = (float)*(int*)(p2 + 0x5f8) * durationScale;
+				maxCount = (int)scaledCount;
+				if ((float)maxCount < scaledCount)
+					maxCount = maxCount + 1;
 			}
-			if (0 < iVar9)
+			if (0 < maxCount)
 			{
 				int iVar7b = 0;
 				for (int* it = *(int**)(p2 + 0x544); it != *(int**)(p2 + 0x548); ++it)
@@ -7025,16 +7025,16 @@ extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, in
 					if (*it != 0 && (*(unsigned char*)(*it + 0xb58) & 1) != 0)
 						iVar7b = iVar7b + 1;
 				}
-				*(int*)((char*)piVar4 + 0xb58) |= (unsigned)(iVar7b < iVar9);
+				*(int*)((char*)pObject + 0xb58) |= (unsigned)(iVar7b < maxCount);
 			}
 		}
 	}
 	else
 	{
-		vv1((char*)piVar4 + 0x5a8, 0x2c, 0);
+		vv1((char*)pObject + 0x5a8, 0x2c, 0);
 	}
 
-	vv1((char*)piVar4 + 0xc0, 0x38, (void*)a1);
+	vv1((char*)pObject + 0xc0, 0x38, (void*)a1);
 
 	float fAngle = g_01571278 * g_01471064;
 	float s1 = (float)sin(fAngle);
@@ -7067,35 +7067,35 @@ extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, in
 	q[2] = r2;
 	q[3] = r3;
 
-	float fStack_24 = f44;
+	float cosAngle = f44;
 	float w[4];
-	void* puVar10 = FUN_0059aed0(q, (void*)a1, w);
+	void* pRotated = FUN_0059aed0(q, (void*)a1, w);
 
-	float uStack_3c = ((float*)puVar10)[0];
-	float uStack_38 = ((float*)puVar10)[1];
-	float uStack_34 = ((float*)puVar10)[2];
+	float rotX = ((float*)pRotated)[0];
+	float rotY = ((float*)pRotated)[1];
+	float rotZ = ((float*)pRotated)[2];
 	void* planetModel = FUN_00b3d350();
-	float auStack_20[6];
-	((M*)planetModel)->FUN_00b7f250(auStack_20, (void*)a1, &uStack_3c);
-	vv1((char*)piVar4 + 0xc0, 0x3c, auStack_20);
+	float outTransform[6];
+	((M*)planetModel)->FUN_00b7f250(outTransform, (void*)a1, &rotX);
+	vv1((char*)pObject + 0xc0, 0x3c, outTransform);
 
-	((M*)piVar4)->FUN_00c0fb80(a1, (int)&fStack_24);
-	((M*)piVar4)->FUN_00c0bbe0();
-	((M*)piVar4)->FUN_00c042e0();
-	vv0(piVar4, 0x54);
-	*(int*)((char*)piVar4 + 0x2b0) = 0;
+	((M*)pObject)->FUN_00c0fb80(a1, (int)&cosAngle);
+	((M*)pObject)->FUN_00c0bbe0();
+	((M*)pObject)->FUN_00c042e0();
+	vv0(pObject, 0x54);
+	*(int*)((char*)pObject + 0x2b0) = 0;
 	void* behaviorMgr = FUN_00b3d260();
-	vv1(behaviorMgr, 0x38, (char*)piVar4 + 0x58);
+	vv1(behaviorMgr, 0x38, (char*)pObject + 0x58);
 
 	if (flagA != 0)
 	{
-		*(char*)((char*)piVar4 + 0xbd) = 0;
-		int iVar = *(int*)((char*)piVar4 + 0xb54);
+		*(char*)((char*)pObject + 0xbd) = 0;
+		int iVar = *(int*)((char*)pObject + 0xb54);
 		if (iVar != 0)
 			*(int*)(iVar + 0x54) = 2;
 	}
-	FUN_00c035f0(piVar4);
-	return piVar4;
+	FUN_00c035f0(pObject);
+	return pObject;
 }
 
 // @ 0x00c0b000
@@ -7772,9 +7772,9 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
   LocomotionExec* o = (LocomotionExec*)this;
   uint8_t* sub58 = (uint8_t*)this + 0x58;
   uint8_t* subc0 = (uint8_t*)this + 0xc0;
-  char cVar4 = (*(char(__thiscall*)(void*))((*(void***)subc0)[0x58/4]))(subc0);
-  bool bVar3 = false;
-  if (o->mE84 != 0 && o->mE84->m388 != 0) bVar3 = true;
+  char vtbl58Result = (*(char(__thiscall*)(void*))((*(void***)subc0)[0x58/4]))(subc0);
+  bool targetFlag388 = false;
+  if (o->mE84 != 0 && o->mE84->m388 != 0) targetFlag388 = true;
   (*(void(__thiscall*)(void*))((*(void***)this)[0x20/4]))(this);
   *p5 = -1;
   *p4 = 0x2481de5;
@@ -7790,7 +7790,7 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
       }
     }
     if (o->m110 & 0x1000) {
-      if (bVar3) return;
+      if (targetFlag388) return;
       float v = (*(float(__thiscall*)(void*))((*(void***)subc0)[0xc8/4]))(subc0);
       *p4 = (v <= gF_146a330) ? 0x2e6ea7d : 0x293bb70;
       return;
@@ -7824,11 +7824,11 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
       }
     }
   }
-  if (bVar3) goto L957;
+  if (targetFlag388) goto L957;
   if (((C_s00c0_bd70*)this)->C0bb90()) { *p4 = 0x2481deb; return; }
   if (o->mB48->FindSlot(0, 0, this, 0) != -1) { *p4 = 0x4adc8db; return; }
 L957:
-  if (cVar4 != 0 && gF_1687a10 > o->mBbc) { *p4 = 0x54ac987; return; }
+  if (vtbl58Result != 0 && gF_1687a10 > o->mBbc) { *p4 = 0x54ac987; return; }
   {
     Global169e370* r = (Global169e370*)FUN_00d2e340();
     if ((a0 != 0 && f98 != 0) ||
@@ -7946,22 +7946,22 @@ int __thiscall C_s00c0_bd70::RelationIndex(int idx, char b)
 float __thiscall CCB_s00c0_ce80::ce80(int index, int flag)
 {
     if (index == 0) return 0.0f;
-    int iVar2 = ((F_ce30*)this)->f(index, flag);
+    int speedState = ((F_ce30*)this)->f(index, flag);
     void* gm = SP_GetCurrentGameMode();
-    float local_4;
+    float baseSpeed;
     if (gm == (void*)0x1654c10) {   // needs the dword at 0x1654c10 (DAT_01654c10)
-        void* r = FUN_00c03260(this, iVar2);
-        local_4 = ((F_f31500*)r)->f();
+        void* r = FUN_00c03260(this, speedState);
+        baseSpeed = ((F_f31500*)r)->f();
     } else {
-        local_4 = GF(0x15d9650 + iVar2 * 4);
+        baseSpeed = GF(0x15d9650 + speedState * 4);
     }
     if ((*(char(__thiscall*)(void*))((*(void***)((char*)this + 0xc0))[0x58 / 4]))((char*)this + 0xc0)) {
-        float p = local_4;
-        if (iVar2 + 1U < 6) p = GF(0x15d9654 + iVar2 * 4);
-        else if (iVar2 != 0) p = GF(0x15d964c + iVar2 * 4);
-        return fabsf(local_4 - p) * GF(0x1471064) + local_4;
+        float p = baseSpeed;
+        if (speedState + 1U < 6) p = GF(0x15d9654 + speedState * 4);
+        else if (speedState != 0) p = GF(0x15d964c + speedState * 4);
+        return fabsf(baseSpeed - p) * GF(0x1471064) + baseSpeed;
     }
-    return local_4;
+    return baseSpeed;
 }
 
 // @ 0x00c0cf50
@@ -7999,44 +7999,44 @@ void __thiscall CCB_s00c0_ce80::cff0(int param)
 int __thiscall CCB::d050(float param)
 {
     int idx = 3;
-    int iVar1 = 0;
+    int speedIndex = 0;
     do {
-        if (iVar1 != 1) {
+        if (speedIndex != 1) {
             float f;
             if (mbSprinting != 0)
                 f = ce80(2, 1) + GF((int)g_150c900);
             else
-                f = ce80(iVar1, 0);
+                f = ce80(speedIndex, 0);
             if (f >= param) {
-                idx = iVar1;
+                idx = speedIndex;
                 break;
             }
         }
-        ++iVar1;
-    } while (iVar1 < 4);
+        ++speedIndex;
+    } while (speedIndex < 4);
     return idx;
 }
 
 // @ 0x00c0d0c0
-void __thiscall CCB_s00c0_ce80::d0c0(uint32_t param_2, char param_3)
+void __thiscall CCB_s00c0_ce80::d0c0(uint32_t modifierBit, char enable)
 {
-    bool bVar3;
-    if (param_2 < 8) {
-        uint32_t bit = 1u << (param_2 & 0x1f);
-        bVar3 = (mSpeedModifierFlags & bit) != 0;
-        if (param_3 == 0) mSpeedModifierFlags &= ~bit;
+    bool wasSet;
+    if (modifierBit < 8) {
+        uint32_t bit = 1u << (modifierBit & 0x1f);
+        wasSet = (mSpeedModifierFlags & bit) != 0;
+        if (enable == 0) mSpeedModifierFlags &= ~bit;
         else mSpeedModifierFlags |= bit;
-    } else bVar3 = false;
-    if (param_3 == bVar3) return;
-    int iVar1 = (param_3 == 0 || bVar3) ? -1 : 1;
+    } else wasSet = false;
+    if (enable == wasSet) return;
+    int delta = (enable == 0 || wasSet) ? -1 : 1;
     int* pfa0 = &mSpeedStateBuff;
-    switch (param_2) {
-    case 0: *pfa0 += iVar1; break;
-    case 1: case 2: case 3: *pfa0 -= iVar1; break;
-    case 4: iVar1 = -iVar1 * 2; *pfa0 += iVar1; break;
-    case 5: *pfa0 += (int)mProfile->bite_level * iVar1; break;
-    case 6: iVar1 = -iVar1 * 4; *pfa0 += iVar1; break;
-    case 7: *pfa0 += iVar1 * 2; break;
+    switch (modifierBit) {
+    case 0: *pfa0 += delta; break;
+    case 1: case 2: case 3: *pfa0 -= delta; break;
+    case 4: delta = -delta * 2; *pfa0 += delta; break;
+    case 5: *pfa0 += (int)mProfile->bite_level * delta; break;
+    case 6: delta = -delta * 4; *pfa0 += delta; break;
+    case 7: *pfa0 += delta * 2; break;
     }
     float v;
     if (mbSprinting == 0) v = ce80(mSpeedState, 0);
@@ -8052,13 +8052,13 @@ void __thiscall CCB_s00c0_ce80::d1e0(int param)
 }
 
 // @ 0x00c0d200
-void __thiscall CCB_s00c0_ce80::d200(int param_2, int param_3)
+void __thiscall CCB_s00c0_ce80::d200(int otherCreature, int animSlot)
 {
     if (mAnimCreature != 0) {
-        void* eax = *(void**)((char*)param_2 + 0xb54);
+        void* eax = *(void**)((char*)otherCreature + 0xb54);
         if (eax != 0) {
             void* ths = (void*)mAnimCreature.get();
-            if (param_3 != -1) ((F_a062a0*)ths)->f((int)eax, param_3);
+            if (animSlot != -1) ((F_a062a0*)ths)->f((int)eax, animSlot);
             else ((F_a06250*)ths)->f((int)eax);
         }
     }
@@ -8069,11 +8069,11 @@ void __thiscall CCB_s00c0_ce80::d240()
 {
     void* p = (void*)mAnimCreature.get();
     if (p != 0) {
-        float local_14 = *(float*)((char*)p + 0x3c) * GF(0x1473c70);
+        float scaledSpeed = *(float*)((char*)p + 0x3c) * GF(0x1473c70);
         float r = (*(float(__thiscall*)(void*))((*(void***)((char*)this + 0xc0))[0x74 / 4]))((char*)this + 0xc0);
         float af[2]; af[0] = r;
-        float* pf = &local_14;
-        if (local_14 <= r) pf = af;
+        float* pf = &scaledSpeed;
+        if (scaledSpeed <= r) pf = af;
         float neg = -(*pf);
         *(uint32_t*)((char*)p + 0x154) = 1;
         void* q = (void*)mAnimCreature.get();
@@ -8091,13 +8091,13 @@ void __thiscall CCB_s00c0_ce80::d240()
 }
 
 // @ 0x00c0d310
-float* __thiscall CCB_s00c0_ce80::d310(float* param_2, int param_3)
+float* __thiscall CCB_s00c0_ce80::d310(float* outPos, int unusedArg)
 {
     float* pu = (float*)(*(void*(__thiscall*)(void*))((*(void***)((char*)this + 0x8c))[0x2c / 4]))((char*)this + 0x8c);
-    param_2[0] = pu[0];
-    param_2[1] = pu[1];
-    param_2[2] = pu[2];
-    return param_2;
+    outPos[0] = pu[0];
+    outPos[1] = pu[1];
+    outPos[2] = pu[2];
+    return outPos;
 }
 
 // Bounded retail views: the bundle container is the creature's +0x34 base,
@@ -8155,17 +8155,17 @@ void CreatureBundleOwnerView::OnAddItem(CreatureBundleView* bundle)
 }
 
 // @ 0x00c0d3a0
-void __cdecl FUN_00c0d3a0(int param_1)
+void __cdecl FUN_00c0d3a0(int creature)
 {
-    if (*(void**)(param_1 + 0xb4c) != 0 && **(int**)(param_1 + 0xb4c) != 0) {
+    if (*(void**)(creature + 0xb4c) != 0 && **(int**)(creature + 0xb4c) != 0) {
         if (FUN_00b3d230() != 0) {
             if (SP_GameTimeManager() != 0) {
                 void* g = SP_GameTimeManager();
                 unsigned long long u = (unsigned long long)((F_b316c0*)g)->f();
-                void* pu = *(void**)(param_1 + 0xb4c);
+                void* pu = *(void**)(creature + 0xb4c);
                 double d = 0.0;
                 if ((long long)u < 0) d = (double)(long long)u; else d = (double)u;
-                FUN_00bc86e0(d * 0.001f, pu, (void*)param_1, (char*)pu + 0x1d0,
+                FUN_00bc86e0(d * 0.001f, pu, (void*)creature, (char*)pu + 0x1d0,
                              *(int*)((char*)pu + 0x5e8), *(int*)((char*)pu + 0x5fc));
             }
         }
@@ -8178,23 +8178,23 @@ void __thiscall CCB_s00c0_ce80::UpdateHunger(float param)
     if (!(*(char(__thiscall**)(void*))((*(void***)((char*)this + 0xc0))[0x58 / 4]))((char*)this + 0xc0)) return;
     if (((G32((char*)this + 0xb58) >> 8) & 1) != 0) return;
     if (SP_GetCurrentGameMode() == (void*)0x1654c10) return;
-    F_timer* pcVar1 = (F_timer*)((char*)this + 0xb90);
-    float fVar6;
-    if (pcVar1->IsRunning()) {
-        long long u = pcVar1->GetElapsedTime();
+    F_timer* hungerTimer = (F_timer*)((char*)this + 0xb90);
+    float newHunger;
+    if (hungerTimer->IsRunning()) {
+        long long u = hungerTimer->GetElapsedTime();
         if ((int)((unsigned long long)u >> 32) == 0 && G32((char*)this + 0xb8c) > (uint32_t)u) {
-            fVar6 = GF(0x1687a00);
+            newHunger = GF(0x1687a00);
         } else goto LAB_d4b5;
     } else {
     LAB_d4b5:
-        if (!pcVar1->IsRunning() && GF((char*)this + 0xbbc) == GF(0x1687a00)) {
-            if (*(int*)((char*)this + 0xb34) == 1) pcVar1->Restart();
+        if (!hungerTimer->IsRunning() && GF((char*)this + 0xbbc) == GF(0x1687a00)) {
+            if (*(int*)((char*)this + 0xb34) == 1) hungerTimer->Restart();
             goto LAB_d511;
         }
-        pcVar1->Stop();
-        fVar6 = GF((char*)this + 0xbb8) * param + GF((char*)this + 0xbbc);
+        hungerTimer->Stop();
+        newHunger = GF((char*)this + 0xbb8) * param + GF((char*)this + 0xbbc);
     }
-    ((F_c0b9d0*)this)->f(fVar6);
+    ((F_c0b9d0*)this)->f(newHunger);
 LAB_d511:
     if (GF((char*)this + 0xbbc) < 1.0f) {
         void* vt = *(void**)((char*)this + 0x5a8);
@@ -8230,7 +8230,7 @@ bool __thiscall CCB_s00c0_ce80::d560(SP::cSPCreatureBase* other, float scale, fl
 }
 
 // @ 0x00c0d660
-void __thiscall CCB_s00c0_ce80::d660(float* param_2)
+void __thiscall CCB_s00c0_ce80::d660(float* outPos)
 {
     int* pi = ((F_d9030*)mProfile)->f(mAnimCreature);
     if (pi[0] == pi[1]) {
@@ -8242,40 +8242,40 @@ void __thiscall CCB_s00c0_ce80::d660(float* param_2)
         float* p1 = (float*)(*(void*(__thiscall*)(void*))((*(void***)self)[0x2c / 4]))(self);
         float inv = 1.0f / sqrtf(p1[0] * p1[0] + p1[1] * p1[1] + p1[2] * p1[2] + GF(0x13ec4b8));
         float* p2 = (float*)(*(void*(__thiscall*)(void*))((*(void***)self)[0x2c / 4]))(self);
-        param_2[0] = p2[0] + (p1[0] * inv) * fv + fwd[0] * GF(0x13ec4b0);
-        param_2[1] = p2[1] + (p1[1] * inv) * fv + fwd[1] * GF(0x13ec4b0);
-        param_2[2] = p2[2] + (p1[2] * inv) * fv + fwd[2] * GF(0x13ec4b0);
+        outPos[0] = p2[0] + (p1[0] * inv) * fv + fwd[0] * GF(0x13ec4b0);
+        outPos[1] = p2[1] + (p1[1] * inv) * fv + fwd[1] * GF(0x13ec4b0);
+        outPos[2] = p2[2] + (p1[2] * inv) * fv + fwd[2] * GF(0x13ec4b0);
     } else {
-        int iVar9 = *(int*)((char*)mAnimCreature.get() + 0x17c);
+        int animDataBefore = *(int*)((char*)mAnimCreature.get() + 0x17c);
         int* pu = ((F_d9030*)mProfile)->f(mAnimCreature);
-        int iVar10 = *(int*)((char*)mAnimCreature.get() + 0x17c);
-        float local_c[3];
-        float* pf = FUN_0099c1a0(local_c, (void*)(iVar10 + 0x3c),
-                                  (void*)(*(int*)(*pu) * 0x2bc + *(int*)(iVar10 + 0x2e4) + 0x10));
-        param_2[0] = pf[0] + GF(iVar9 + 0x18);
-        param_2[1] = pf[1] + GF(iVar9 + 0x1c);
-        param_2[2] = pf[2] + GF(iVar9 + 0x20);
+        int animDataAfter = *(int*)((char*)mAnimCreature.get() + 0x17c);
+        float tmpPos[3];
+        float* pf = FUN_0099c1a0(tmpPos, (void*)(animDataAfter + 0x3c),
+                                  (void*)(*(int*)(*pu) * 0x2bc + *(int*)(animDataAfter + 0x2e4) + 0x10));
+        outPos[0] = pf[0] + GF(animDataBefore + 0x18);
+        outPos[1] = pf[1] + GF(animDataBefore + 0x1c);
+        outPos[2] = pf[2] + GF(animDataBefore + 0x20);
     }
 }
 
 // @ 0x00c0d860
-void __thiscall CCB_s00c0_ce80::d860(float* param_2)
+void __thiscall CCB_s00c0_ce80::d860(float* outPos)
 {
     float* pf = ((F_a048a0*)mAnimCreature.get())->f();
     float f1 = pf[0], f2 = pf[1], f3 = pf[2];
     float inv = 1.0f / sqrtf(f1 * f1 + f2 * f2 + f3 * f3 + GF(0x13ec4b8));
-    char* iVar8 = (char*)(*(void*(__thiscall*)(void*))((*(void***)((char*)this + 0xc0))[0x68 / 4]))((char*)this + 0xc0);
-    float f9 = GF(iVar8 + 0x14) + GF(0x13ec480);
-    param_2[0] = pf[0] + (f1 * inv) * f9;
-    param_2[1] = pf[1] + (f2 * inv) * f9;
-    param_2[2] = pf[2] + (f3 * inv) * f9;
+    char* bodyBounds = (char*)(*(void*(__thiscall*)(void*))((*(void***)((char*)this + 0xc0))[0x68 / 4]))((char*)this + 0xc0);
+    float f9 = GF(bodyBounds + 0x14) + GF(0x13ec480);
+    outPos[0] = pf[0] + (f1 * inv) * f9;
+    outPos[1] = pf[1] + (f2 * inv) * f9;
+    outPos[2] = pf[2] + (f3 * inv) * f9;
 }
 
 // @ 0x00c0d950
-void __thiscall CCB_s00c0_ce80::d950(char param_2)
+void __thiscall CCB_s00c0_ce80::d950(char useStyle)
 {
-    mbShouldUseMovementStyle = (unsigned char)param_2;   // an unsigned char member: a bool member would normalise it (setne) and grow the function
-    *(uint8_t*)((char*)mAnimCreature.get() + 0x84) = (uint8_t)param_2;
+    mbShouldUseMovementStyle = (unsigned char)useStyle;   // an unsigned char member: a bool member would normalise it (setne) and grow the function
+    *(uint8_t*)((char*)mAnimCreature.get() + 0x84) = (uint8_t)useStyle;
 }
 
 // @ 0x00c0d970
@@ -8285,10 +8285,10 @@ struct IdentityColorTarget {
     IdentityColorRGB color;   // +0x74
     float alpha;              // +0x80
 };
-void __thiscall CCB_s00c0_ce80::d970(float* param_2)
+void __thiscall CCB_s00c0_ce80::d970(float* color)
 {
     IdentityColorTarget* t = (IdentityColorTarget*)mAnimCreature.get();
-    t->color = *(IdentityColorRGB*)param_2;
+    t->color = *(IdentityColorRGB*)color;
     t = (IdentityColorTarget*)mAnimCreature.get();
     t->alpha = 1.0f;
 }
@@ -8302,14 +8302,14 @@ void __thiscall CCB_s00c0_ce80::d9b0()
     float x = GF((char*)b + 0x554) * f;
     float y = GF((char*)b + 0x558) * f;
     float z = GF((char*)b + 0x55c);
-    float fVar4 = x * -0.5f;
-    float fVar5 = y * -0.5f;
-    float fVar2 = z * f;
+    float minX = x * -0.5f;
+    float minY = y * -0.5f;
+    float maxZ = z * f;
     void* self = (char*)this + 0xc0;
     float r = (*(float(__thiscall*)(void*))((*(void***)self)[0x34 / 4]))(self);
     float vec[6];
-    vec[0] = fVar4; vec[1] = fVar5; vec[2] = 0.0f;
-    vec[3] = -fVar4; vec[4] = -fVar5; vec[5] = fVar2;
+    vec[0] = minX; vec[1] = minY; vec[2] = 0.0f;
+    vec[3] = -minX; vec[4] = -minY; vec[5] = maxZ;
     (*(void(__thiscall*)(void*, float*, float))((*(void***)self)[0x64 / 4]))(self, vec, 1.0f);
     G32((char*)self + 0x50) |= 0x20;
     GF((char*)this + 0x124) = r;
@@ -8347,33 +8347,33 @@ int __thiscall CCB_s00c0_ce80::db60()
 }
 
 // @ 0x00c0db80
-float __cdecl FUN_00c0db80(float param_1, int param_2)
+float __cdecl FUN_00c0db80(float amount, int creature)
 {
     void* a = FUN_00b3d320(SP_GetCurrentGameMode());
     void* t = ((F_b1daf0*)a)->f();
-    float local_c = GF(0x13ec4d0);
-    float local_4 = GF(0x1486114);
-    float local_10 = GF(0x1488874);
-    float fVar7 = local_4;
+    float factorA = GF(0x13ec4d0);
+    float factorB = GF(0x1486114);
+    float factorC = GF(0x1488874);
+    float reserveFraction = factorB;
     if (t != 0) {
         void* h = 0;
         if (((F_terrain*)t)->q(0x7422b3b, &h) && *(short*)((char*)h + 0x12) == 0xd)
-            local_c = *((F_41ea70*)h)->f();
+            factorA = *((F_41ea70*)h)->f();
         h = 0;
         if (((F_terrain*)t)->q(0x760c17c, &h) && *(short*)((char*)h + 0x12) == 0xd) {
-            local_4 = *((F_41ea70*)h)->f();
-            fVar7 = local_4;
+            factorB = *((F_41ea70*)h)->f();
+            reserveFraction = factorB;
         }
         h = 0;
         if (((F_terrain*)t)->q(0x760c181, &h) && *(short*)((char*)h + 0x12) == 0xd)
-            local_10 = *((F_41ea70*)h)->f();
+            factorC = *((F_41ea70*)h)->f();
     }
-    float fVar8 = local_10 * param_1 * fVar7 * local_c + GF(param_2 + 0xe58);
-    float* pf5 = (float*)(param_2 + 0xe58);
-    float* pf6 = (float*)(param_2 + 0xe5c);
-    *pf5 = fVar8;
-    if (fVar8 > *pf6) *pf5 = *pf6;
-    return param_1 - fVar7 * param_1;
+    float newReserve = factorC * amount * reserveFraction * factorA + GF(creature + 0xe58);
+    float* pf5 = (float*)(creature + 0xe58);
+    float* pf6 = (float*)(creature + 0xe5c);
+    *pf5 = newReserve;
+    if (newReserve > *pf6) *pf5 = *pf6;
+    return amount - reserveFraction * amount;
 }
 
 struct CreatureModePropertyManager {
@@ -8405,40 +8405,40 @@ float __cdecl FUN_00c0dcb0(float size)
 }
 
 // @ 0x00c0dd40
-void __thiscall CCB_s00c0_ce80::dd40(float* param_2)
+void __thiscall CCB_s00c0_ce80::dd40(float* pVec)
 {
-    ((F_c88670*)this)->f(param_2);
+    ((F_c88670*)this)->f(pVec);
     char* eax = *(char**)((char*)this + 0xa94);
     if (eax != 0) {
-        *(int*)(eax + 4) = *(int*)param_2;
-        *(int*)(eax + 8) = *(int*)((char*)param_2 + 4);
-        *(int*)(eax + 0xc) = *(int*)((char*)param_2 + 8);
+        *(int*)(eax + 4) = *(int*)pVec;
+        *(int*)(eax + 8) = *(int*)((char*)pVec + 4);
+        *(int*)(eax + 0xc) = *(int*)((char*)pVec + 8);
     }
 }
 
 // @ 0x00c0dd70
-void __thiscall CCB_s00c0_ce80::dd70(float* param_2, float param_3)
+void __thiscall CCB_s00c0_ce80::dd70(float* pVec, float scale)
 {
     char* p = (char*)mAnimCreature.get();
     if (p != 0) {
-        *(int*)(p + 0x44) = *(int*)param_2;
-        *(int*)(p + 0x48) = *(int*)((char*)param_2 + 4);
-        *(int*)(p + 0x4c) = *(int*)((char*)param_2 + 8);
+        *(int*)(p + 0x44) = *(int*)pVec;
+        *(int*)(p + 0x48) = *(int*)((char*)pVec + 4);
+        *(int*)(p + 0x4c) = *(int*)((char*)pVec + 8);
         char* q = (char*)mAnimCreature.get();
-        *(float*)(q + 0x40) = param_3;
+        *(float*)(q + 0x40) = scale;
     }
 }
 
 // @ 0x00c0ddb0
-void __thiscall CCM_s00c0_ddb0::ddb0(float* param_2)
+void __thiscall CCM_s00c0_ddb0::ddb0(float* pVec)
 {
-    ((F_58*)this)->f(param_2);
+    ((F_58*)this)->f(pVec);
     char* p = *(char**)((char*)this + 0xa94);
     if (p != 0) {
-        *(int*)(p + 0x10) = *(int*)((char*)param_2 + 4);
-        GF(p + 0x14) = -param_2[0];
-        *(int*)(p + 0x18) = *(int*)((char*)param_2 + 0xc);
-        GF(p + 0x1c) = -param_2[2];
+        *(int*)(p + 0x10) = *(int*)((char*)pVec + 4);
+        GF(p + 0x14) = -pVec[0];
+        *(int*)(p + 0x18) = *(int*)((char*)pVec + 0xc);
+        GF(p + 0x1c) = -pVec[2];
     }
 }
 
@@ -8466,15 +8466,15 @@ void* __thiscall CCM_s00c0_ddb0::dfd0(int param)
 }
 
 // @ 0x00c0e000
-char __thiscall CCM_s00c0_ddb0::e000(int param_2, int param_3)
+char __thiscall CCM_s00c0_ddb0::e000(int animId, int newValue)
 {
     char ok = 0;
     CCMInner* p = (CCMInner*)mAnimCreature.get();
     if (p != 0) {
         F_cab60* t = p->mpTable_17c;
-        char* r = (char*)t->f(param_2);
-        if (r != 0 && param_3 != -1) {
-            *(int*)(r + 8) = param_3;
+        char* r = (char*)t->f(animId);
+        if (r != 0 && newValue != -1) {
+            *(int*)(r + 8) = newValue;
             ok = 1;
         }
     }
@@ -8485,21 +8485,21 @@ char __thiscall CCM_s00c0_ddb0::e000(int param_2, int param_3)
 void* __thiscall CCM::e040()
 {
     char* c = (char*)mAnimCreature.get();
-    uint32_t local_4 = 0;
+    uint32_t animHandle = 0;
     if (c != 0) {
         void* vt = *(void**)c;
         ((void(__thiscall*)(void*, void*, int, int, int))(*(void**)((char*)vt + 0x58)))(
-            c, &local_4, 0, 0, 0);
+            c, &animHandle, 0, 0, 0);
     }
-    return (void*)local_4;
+    return (void*)animHandle;
 }
 
 // @ 0x00c0e070
-bool __thiscall CCM_s00c0_ddb0::e070(int param_2)
+bool __thiscall CCM_s00c0_ddb0::e070(int animId)
 {    char* c = (char*)mAnimCreature.get();
     if (c != 0 && *(int*)(c + 0x184) != 0) {
         _ReadWriteBarrier();
-        char* r = (char*)FUN_009ff6f0(*(void**)(c + 0x184), (void*)param_2);
+        char* r = (char*)FUN_009ff6f0(*(void**)(c + 0x184), (void*)animId);
         if (r != 0) return *(int*)(r + 0xc0) != 0;
         return 0;
     }
@@ -8507,36 +8507,36 @@ bool __thiscall CCM_s00c0_ddb0::e070(int param_2)
 }
 
 // @ 0x00c0e0c0
-bool __thiscall CCM::e0c0(int param_2)
+bool __thiscall CCM::e0c0(int animId)
 {
     char* c = (char*)mAnimCreature.get();
     if (c == 0) return 0;
-    uint32_t local_4 = 0;
+    uint32_t currentAnim = 0;
     void* vt = *(void**)c;
     ((void(__thiscall*)(void*, void*, int, int, int))(*(void**)((char*)vt + 0x58)))(
-        c, &local_4, 0, 0, 0);
-    if ((int)local_4 == param_2) return 1;
-    if (!((F_a02b40*)c)->f(param_2)) return 0;
+        c, &currentAnim, 0, 0, 0);
+    if ((int)currentAnim == animId) return 1;
+    if (!((F_a02b40*)c)->f(animId)) return 0;
     return 1;
 }
 
 // @ 0x00c0e120
-char __thiscall CCM_s00c0_ddb0::e120(int param_2)
+char __thiscall CCM_s00c0_ddb0::e120(int animId)
 {
     char* p = *(char**)((char*)mAnimCreature.get() + 0x184);
     for (int i = 0; i < 0x10; ++i) {
         int v = ((int*)(p + 0xf4c))[i];
-        if (v != -1 && *(int*)(v * 0xf0 + (int)p + 0xe0) == param_2) return 1;
+        if (v != -1 && *(int*)(v * 0xf0 + (int)p + 0xe0) == animId) return 1;
     }
     return 0;
 }
 
 // @ 0x00c0e170
-char __thiscall CCM_s00c0_ddb0::e170(int param_2)
+char __thiscall CCM_s00c0_ddb0::e170(int animId)
 {
     char* pi = (char*)mAnimCreature.get();
     if (pi == 0) return 1;
-    if (param_2 == 0) {
+    if (animId == 0) {
         char* r = (char*)FUN_009ff6f0(*(void**)(pi + 0x184), mMostRecentAnimHandle);
         if (r != 0) {
             if (*(int*)(r + 0xc0) == 0) return 0;
@@ -8552,8 +8552,8 @@ char __thiscall CCM_s00c0_ddb0::e170(int param_2)
         (*(void(__thiscall**)(void*, void*, int, int, int))(*(void**)((char*)vt + 0x58)))(
             pi, &local, 0, 0, 0);
         if (local != 0) {
-            if (param_2 != (int)local) {
-                return ((F_a02b40*)pi)->f(param_2) == 0;
+            if (animId != (int)local) {
+                return ((F_a02b40*)pi)->f(animId) == 0;
             }
             if (((F_a04940*)pi)->f(0)) return 1;
             if (((F_a02b20*)pi)->f(0)) return 1;
@@ -8567,16 +8567,16 @@ char __thiscall CCM_s00c0_ddb0::e170(int param_2)
 }
 
 // @ 0x00c0e2c0
-char __thiscall CCM_s00c0_ddb0::e2c0(int param_2)
+char __thiscall CCM_s00c0_ddb0::e2c0(int animId)
 {
     char* c = (char*)mAnimCreature.get();
     if (c == 0 || *(int*)(c + 0x184) == 0) return 1;
-    char* r = (char*)FUN_009ff6f0(*(void**)(c + 0x184), (void*)param_2);
+    char* r = (char*)FUN_009ff6f0(*(void**)(c + 0x184), (void*)animId);
     if (r == 0) return 1;
     if (*(int*)(r + 0xc0) == 0) return 0;
-    if (((F_a04940*)c)->f(param_2)) return 1;
-    if (((F_a02b20*)c)->f(param_2)) return 1;
-    if (((F_a04990*)c)->f(param_2)) {
+    if (((F_a04940*)c)->f(animId)) return 1;
+    if (((F_a02b20*)c)->f(animId)) return 1;
+    if (((F_a04990*)c)->f(animId)) {
         if (((F_a049f0*)c)->f((int)mMostRecentAnimHandle) >= 1.0f) return 1;
     }
     return 0;
@@ -8586,26 +8586,26 @@ char __thiscall CCM_s00c0_ddb0::e2c0(int param_2)
 void* __thiscall CCM::e370()
 {
     char* c = (char*)mAnimCreature.get();
-    uint32_t local_4 = 0;
+    uint32_t outValue = 0;
     if (c != 0) {
         void* vt = *(void**)c;
         ((void(__thiscall*)(void*, int, int, void*, int))(*(void**)((char*)vt + 0x58)))(
-            c, 0, 0, &local_4, 0);
+            c, 0, 0, &outValue, 0);
     }
-    return (void*)local_4;
+    return (void*)outValue;
 }
 
 // @ 0x00c0e3a0
 float __thiscall CCM_s00c0_ddb0::e3a0()
 {
     char* c = (char*)mAnimCreature.get();
-    float local_4 = 0.0f;
+    float outValue = 0.0f;
     if (c != 0) {
         void* vt = *(void**)c;
         ((void(__thiscall*)(void*, void*, void*, int, int))(*(void**)((char*)vt + 0x58)))(
-            c, 0, &local_4, 0, 0);
+            c, 0, &outValue, 0, 0);
     }
-    return local_4;
+    return outValue;
 }
 
 // @ 0x00c0e3d0
@@ -8613,14 +8613,14 @@ char __thiscall CCM_s00c0_ddb0::e3d0()
 {
     char* c = *(char**)((char*)this + 0xa94);
     if (c == 0) return 1;
-    uint32_t local_4 = 0;
+    uint32_t outValue = 0;
     void* vt = *(void**)c;
     ((void(__thiscall*)(void*, void*, int, int, int))(*(void**)((char*)vt + 0x58)))(
-        c, &local_4, 0, 0, 0);
-    if (local_4 != 0) {
+        c, &outValue, 0, 0, 0);
+    if (outValue != 0) {
         void* lm = FUN_0067cb20();
         char* r = (char*)((void*(__thiscall*)(void*, uint32_t))(*(void**)((char*)*(void**)lm + 0x40)))(
-            lm, local_4);
+            lm, outValue);
         if (r != 0) return *(char*)(r + 0x1d);
     }
     return 1;
@@ -8631,14 +8631,14 @@ char __thiscall CCM_s00c0_ddb0::e420()
 {
     void* lm = FUN_0067cb20();
     char* c = (char*)mAnimCreature.get();
-    uint32_t local_4 = 0;
+    uint32_t outValue = 0;
     if (c != 0) {
         void* vt = *(void**)c;
         ((void(__thiscall*)(void*, void*, int, int, int))(*(void**)((char*)vt + 0x58)))(
-            c, &local_4, 0, 0, 0);
+            c, &outValue, 0, 0, 0);
     }
     char* r = (char*)((void*(__thiscall*)(void*, uint32_t))(*(void**)((char*)*(void**)lm + 0x40)))(
-        lm, local_4);
+        lm, outValue);
     return (r != 0 && *(char*)(r + 0x1c) != 0) ? 1 : 0;
 }
 
@@ -8691,25 +8691,25 @@ void* __thiscall CCM_s00c0_ddb0::e580()
 }
 
 // @ 0x00c0e5f0
-void __thiscall CCM_s00c0_ddb0::e5f0(float param_2)
+void __thiscall CCM_s00c0_ddb0::e5f0(float newValue)
 {
     char* p = *(char**)((char*)this + 0xa94);
     if (p != 0) {
-        GF(p + 0x3c) = param_2;
+        GF(p + 0x3c) = newValue;
         SP_GetCurrentGameMode();
     }
-    if (param_2 != GF((char*)this + 0x64)) {
-        GF((char*)this + 0x64) = param_2;
-        GF((char*)this + 0x7c) = param_2;
+    if (newValue != GF((char*)this + 0x64)) {
+        GF((char*)this + 0x64) = newValue;
+        GF((char*)this + 0x7c) = newValue;
         ((F_d9b0*)((char*)this - 0xc0))->f();
     }
 }
 
 // @ 0x00c0e640
-void __thiscall CCM_s00c0_ddb0::e640(int param_2)
+void __thiscall CCM_s00c0_ddb0::e640(int value)
 {
     char* p = (char*)mAnimCreature.get();
-    if (p != 0) *(int*)(p + 0x170) = param_2;
+    if (p != 0) *(int*)(p + 0x170) = value;
 }
 
 // @ 0x00c0e660
@@ -8722,11 +8722,11 @@ int __thiscall CCM::e660()
 }
 
 // @ 0x00c0e680
-int __thiscall CCM_s00c0_ddb0::e680(int param_2)
+int __thiscall CCM_s00c0_ddb0::e680(int index)
 {
-    if (param_2 == -1) return 0;
+    if (index == -1) return 0;
     char* b = (char*)mProfile;
-    return *(int*)(*(int*)(b + 0x6d4) + param_2 * 4);
+    return *(int*)(*(int*)(b + 0x6d4) + index * 4);
 }
 
 // @ 0x00c0e6a0
@@ -8742,11 +8742,11 @@ int __thiscall CCM_s00c0_ddb0::e6a0()
     void* a = (*(void*(__thiscall**)(void*, int))(*(void**)((char*)gd + 0x4c)))(gd, 1);
     void* b = (*(void*(__thiscall**)(void*, void*))(*(void**)((char*)pi + 0x4c)))(pi, a);
     void* rm = FUN_00b3d2c0(b);
-    int iVar8 = ((F_d00a70*)rm)->f();
+    int relationLevel = ((F_d00a70*)rm)->f();
     char c1 = (*(char(__thiscall**)(void*))((*(void***)this)[0xd4 / 4]))(this);
-    if (iVar8 == 1) { if (c1 == 0) return 3; }
-    else if (iVar8 == 2) { if (c1 == 0) return 2; }
-    else if (iVar8 == 3 && c1 == 0) return 1;
+    if (relationLevel == 1) { if (c1 == 0) return 3; }
+    else if (relationLevel == 2) { if (c1 == 0) return 2; }
+    else if (relationLevel == 3 && c1 == 0) return 1;
     return u;
 }
 
@@ -8754,8 +8754,8 @@ void* __cdecl FUN_00ac8960(void*);           // 0x00ac8960
 struct F_c04790 { int __thiscall f(); };      // 0x00c04790
 
 // @ 0x00c0e8d0
-char __thiscall CCM_s00c0_ddb0::e8d0(int param_2, int param_3) {
-    SP::cSPCreatureBase* other = (SP::cSPCreatureBase*)param_2;
+char __thiscall CCM_s00c0_ddb0::e8d0(int otherAddr, int relationKind) {
+    SP::cSPCreatureBase* other = (SP::cSPCreatureBase*)otherAddr;
     CB* creature = (CB*)this;
     if ((mProfile == other->mProfile && SP_GetCurrentGameMode() != (void*)0x1654c10)
         || (((mGeneralFlags >> 8) & 1) != 0
@@ -8765,7 +8765,7 @@ char __thiscall CCM_s00c0_ddb0::e8d0(int param_2, int param_3) {
         if (((mGeneralFlags >> 9) & 1) != 0 && ((other->mGeneralFlags >> 8) & 1) != 0)
             return 1;
     } else {
-        char c1 = (*(char(__thiscall**)(void*, int))((*(void***)this)[0xd0 / 4]))(this, param_3);
+        char c1 = (*(char(__thiscall**)(void*, int))((*(void***)this)[0xd0 / 4]))(this, relationKind);
         if (c1 != 0 && ((other->mGeneralFlags >> 8) & 1) != 0) return 1;
     }
     F_ba3f90* ebx = (F_ba3f90*)FUN_00b3d4c0();
@@ -8774,7 +8774,7 @@ char __thiscall CCM_s00c0_ddb0::e8d0(int param_2, int param_3) {
         if (SP_GetCurrentGameMode() == (void*)0x1654c10
             && ((other->mGeneralFlags >> 9) & 1) == 0
             && ((mGeneralFlags >> 9) & 1) == 0) {
-            char* s = (char*)FUN_00ac8960((void*)param_2);
+            char* s = (char*)FUN_00ac8960((void*)otherAddr);
             char* d = (char*)FUN_00ac8960((void*)this);
             if (s == 0 || d == 0) return 0;
             int x = ((F_c04790*)s)->f();
@@ -8782,28 +8782,28 @@ char __thiscall CCM_s00c0_ddb0::e8d0(int param_2, int param_3) {
             if (x != y || y == 1) return 0;
             return 1;
         }
-        switch (param_3) {
+        switch (relationKind) {
         case 3:
-            if (ebx->f(&mSpeciesKey, creature, (unsigned int)param_2) == 3) return 1;
+            if (ebx->f(&mSpeciesKey, creature, (unsigned int)otherAddr) == 3) return 1;
             /* fallthrough */
         case 4:
-            if (ebx->f(&mSpeciesKey, creature, (unsigned int)param_2) == 4) return 1;
+            if (ebx->f(&mSpeciesKey, creature, (unsigned int)otherAddr) == 4) return 1;
             /* fallthrough */
         case 6:
-            return ebx->f(&mSpeciesKey, creature, (unsigned int)param_2) == 6;
+            return ebx->f(&mSpeciesKey, creature, (unsigned int)otherAddr) == 6;
         default:
             return 0;
         }
     }
-    switch (param_3) {
+    switch (relationKind) {
     case 3:
-        if (ebx->f(&other->mSpeciesKey, creature, (unsigned int)param_2) == 3) return 1;
+        if (ebx->f(&other->mSpeciesKey, creature, (unsigned int)otherAddr) == 3) return 1;
         /* fallthrough */
     case 4:
-        if (ebx->f(&other->mSpeciesKey, creature, (unsigned int)param_2) == 4) return 1;
+        if (ebx->f(&other->mSpeciesKey, creature, (unsigned int)otherAddr) == 4) return 1;
         /* fallthrough */
     case 6:
-        return ebx->f(&other->mSpeciesKey, creature, (unsigned int)param_2) == 6;
+        return ebx->f(&other->mSpeciesKey, creature, (unsigned int)otherAddr) == 6;
     default:
         return 0;
     }
@@ -9236,10 +9236,10 @@ void* __thiscall CAN::fa70(uint32_t mask, uint32_t* pIndex)
 }
 
 // @ 0x00c0fae0
-void __thiscall CAN::fae0(int param_2)
+void __thiscall CAN::fae0(int bindingAddr)
 {
-    if (param_2 == 0) return;
-    AnimBinding* b = (AnimBinding*)param_2;
+    if (bindingAddr == 0) return;
+    AnimBinding* b = (AnimBinding*)bindingAddr;
     int v = b->handle;
     if (v != 0) {
         void* c = this->animCtx;
@@ -9259,10 +9259,10 @@ void __thiscall CAN::fae0(int param_2)
 }
 
 // @ 0x00c0fb40
-void __thiscall CAN::fb40(int param_2)
+void __thiscall CAN::fb40(int bindingAddr)
 {
-    if (param_2 == 0) return;
-    AnimBinding* b = (AnimBinding*)param_2;
+    if (bindingAddr == 0) return;
+    AnimBinding* b = (AnimBinding*)bindingAddr;
     int v = b->handle;
     if (v == 0) return;
     void* c = this->animCtx;
@@ -9314,16 +9314,16 @@ void __cdecl WriteCreatureStateRecords(SP::cIObjectDatabaseOStream* output,
 }
 
 // @ 0x00c0fc10
-char __cdecl FUN_00c0fc10(int param_1, int* param_2)
+char __cdecl FUN_00c0fc10(int arg, int* bindingList)
 {
-    AnimBinding* p = (AnimBinding*)param_2[0];
-    AnimBinding* end = (AnimBinding*)param_2[1];
+    AnimBinding* p = (AnimBinding*)bindingList[0];
+    AnimBinding* end = (AnimBinding*)bindingList[1];
     while (p != end) {
         if (p != 0) {
             void* q = p->target;
             void (__thiscall *fn)(void*, int) =
                 (void (__thiscall *)(void*, int))(*(int**)q)[0x1c / 4];
-            fn(q, param_1);
+            fn(q, arg);
         }
         ++p;
     }
@@ -9416,10 +9416,10 @@ struct Bits88Set_s00c0_fcf0 {
 };
 
 // @ 0x00c0fcf0
-int* __cdecl FUN_00c0fcf0(int* piface, int param_2)
+int* __cdecl FUN_00c0fcf0(int* piface, int bitsAddr)
 {
     SerIface_s00c0_fda0* iface = (SerIface_s00c0_fda0*)piface;
-    Bits88Set_s00c0_fcf0& bits = *(Bits88Set_s00c0_fcf0*)param_2;
+    Bits88Set_s00c0_fcf0& bits = *(Bits88Set_s00c0_fcf0*)bitsAddr;
     int count;
     void* st = iface->GetSer()->GetStream();
     FUN_0093a780(st, &count, 1, 0);
@@ -9452,10 +9452,10 @@ static inline void WriteU32_s00c0_fda0(void* s, uint32_t v)
 }
 
 // @ 0x00c0fda0
-int* __cdecl FUN_00c0fda0(int* piface, int param_2)
+int* __cdecl FUN_00c0fda0(int* piface, int bitsAddr)
 {
     SerIface_s00c0_fda0* iface = (SerIface_s00c0_fda0*)piface;
-    const Bits88_s00c0_fda0& bits = *(const Bits88_s00c0_fda0*)param_2;
+    const Bits88_s00c0_fda0& bits = *(const Bits88_s00c0_fda0*)bitsAddr;
     WriteU32_s00c0_fda0(iface->GetSer()->GetStream(), 0x58);
     for (int i = 0; i < 0x58; ++i) {
         bool t = bits.test(i);
@@ -9528,25 +9528,25 @@ struct AnimBindingRec_s00c0_ffc0 {   // 0x24-byte binding record
 };
 
 // @ 0x00c0ffc0
-void* __cdecl FUN_00c0ffc0(int param_1, int param_2, int* param_3)
+void* __cdecl FUN_00c0ffc0(int srcBegin, int srcEnd, int* destEnd)
 {
-    if (param_2 != param_1) {
-        AnimBindingRec_s00c0_ffc0* dest = (AnimBindingRec_s00c0_ffc0*)param_3;
+    if (srcEnd != srcBegin) {
+        AnimBindingRec_s00c0_ffc0* dest = (AnimBindingRec_s00c0_ffc0*)destEnd;
         do {
-            param_2 -= 0x24;
+            srcEnd -= 0x24;
             --dest;
-            *dest = *(AnimBindingRec_s00c0_ffc0*)param_2;
-        } while (param_2 != param_1);
+            *dest = *(AnimBindingRec_s00c0_ffc0*)srcEnd;
+        } while (srcEnd != srcBegin);
         return dest;
     }
-    return param_3;
+    return destEnd;
 }
 
 // @ 0x00c10050
-void __cdecl FUN_00c10050(uint32_t param_1, int param_2, int param_3, int param_4, char param_5)
+void __cdecl FUN_00c10050(uint32_t packedSlots, int packedStopSlots, int animTable, int animId, char skipStop)
 {
-    if (param_3 == 0) return;
-    AnimFbcObj* a = (AnimFbcObj*)((AnimParamObj*)param_3)->sub;
+    if (animTable == 0) return;
+    AnimFbcObj* a = (AnimFbcObj*)((AnimParamObj*)animTable)->sub;
     if (a == 0) return;
     Anim2c0Obj* b = (Anim2c0Obj*)a->sub;
     if (b == 0) return;
@@ -9557,59 +9557,59 @@ void __cdecl FUN_00c10050(uint32_t param_1, int param_2, int param_3, int param_
     if (finder == 0) ctx = 0;
     else ctx = (CAN*)((int (__thiscall *)(void*, int))(*(int**)finder)[0xc / 4])(finder, 0xce9f6639);
 
-    uint32_t local_40[16];
-    local_40[0] = 0; local_40[1] = 1;
-    local_40[2] = 0; local_40[3] = 2;
-    local_40[4] = 0; local_40[5] = 3;
-    local_40[6] = 0; local_40[7] = 4;
-    uint32_t uVar7 = 0;
-    if (param_1 != 0xffffffff) {
-        uint32_t uVar4 = param_1;
+    uint32_t slotArgs[16];
+    slotArgs[0] = 0; slotArgs[1] = 1;
+    slotArgs[2] = 0; slotArgs[3] = 2;
+    slotArgs[4] = 0; slotArgs[5] = 3;
+    slotArgs[6] = 0; slotArgs[7] = 4;
+    uint32_t slotCount = 0;
+    if (packedSlots != 0xffffffff) {
+        uint32_t remaining = packedSlots;
         do {
-            local_40[uVar7 * 2] = uVar4 & 0xff;
-            ++uVar7;
-            if (uVar7 >= 4) break;
-            uint32_t t = uVar4 >> 8;
-            uVar4 = uVar4 >> 8;
+            slotArgs[slotCount * 2] = remaining & 0xff;
+            ++slotCount;
+            if (slotCount >= 4) break;
+            uint32_t t = remaining >> 8;
+            remaining = remaining >> 8;
             if ((char)t == -1) break;
         } while (1);
     }
-    uint32_t uVar6 = 0;
-    int* piVar3 = (int*)FUN_009ff6f0((void*)param_3, (void*)param_4);
-    if (piVar3 != 0 && *piVar3 != 0) {
-        int iVar5 = *(int*)(*piVar3 + 8);
-        if (iVar5 != 0 && uVar7 != 0) {
-            if (*(uint32_t*)(iVar5 + 0x18) < 2) {
-                if (*(int*)(iVar5 + 0x14) == 2) {
+    uint32_t slotIndex = 0;
+    int* animEntry = (int*)FUN_009ff6f0((void*)animTable, (void*)animId);
+    if (animEntry != 0 && *animEntry != 0) {
+        int animInfo = *(int*)(*animEntry + 8);
+        if (animInfo != 0 && slotCount != 0) {
+            if (*(uint32_t*)(animInfo + 0x18) < 2) {
+                if (*(int*)(animInfo + 0x14) == 2) {
                     CANCtx* cc = (CANCtx*)ctx->animCtx;
                     int remap = (int)cc->remapTable;
                     int arr = *(int*)(remap + 0x2e4);
-                    AnimSlotSrc* elem = (AnimSlotSrc*)*(void**)(arr + local_40[0] * 700);
-                    if (0.0f < elem->weight) uVar6 = 1;
+                    AnimSlotSrc* elem = (AnimSlotSrc*)*(void**)(arr + slotArgs[0] * 700);
+                    if (0.0f < elem->weight) slotIndex = 1;
                 } else {
-                    uVar6 = 0;
+                    slotIndex = 0;
                 }
             } else {
                 void* c2 = ctx->animCtx;
                 char* extra = 0;
                 uint32_t rr = ((uint32_t (__thiscall *)(void*, int, uint32_t*, uint32_t, void*))
-                               (*(int**)c2)[0x68 / 4])(c2, param_4, local_40, uVar7, &extra);
-                if (rr < *(uint32_t*)(*(int*)(*piVar3 + 8) + 0x14)) uVar6 = rr;
+                               (*(int**)c2)[0x68 / 4])(c2, animId, slotArgs, slotCount, &extra);
+                if (rr < *(uint32_t*)(*(int*)(*animEntry + 8) + 0x14)) slotIndex = rr;
             }
         }
     }
     void* c3 = ctx->animCtx;
-    ((void (__thiscall *)(void*, int, uint32_t))(*(int**)c3)[0x3c / 4])(c3, param_4, uVar6);
-    if (param_5 == 0 && param_2 != -1) {
-        uint32_t val = (uint32_t)param_2;
+    ((void (__thiscall *)(void*, int, uint32_t))(*(int**)c3)[0x3c / 4])(c3, animId, slotIndex);
+    if (skipStop == 0 && packedStopSlots != -1) {
+        uint32_t val = (uint32_t)packedStopSlots;
         for (int i = 0; i < 4; ++i) {
             uint32_t local = 0;
             char* e = ((F_f9b0*)ctx)->f((int)(val & 0xff), &local);
             if (e != 0 && *(int*)(e + 4) != 0) {
-                local_40[6] = local;
-                local_40[7] = (uint32_t)param_4;
-                local_40[8] = 0;
-                ((AnimPlayCtx*)ctx->playCtx)->Play(5, 0, (void*)ctx, GF(0x146a32c), &local_40[6], 0);
+                slotArgs[6] = local;
+                slotArgs[7] = (uint32_t)animId;
+                slotArgs[8] = 0;
+                ((AnimPlayCtx*)ctx->playCtx)->Play(5, 0, (void*)ctx, GF(0x146a32c), &slotArgs[6], 0);
             }
             uint32_t t = val >> 8;
             val = val >> 8;
@@ -9631,67 +9631,67 @@ void __cdecl FUN_00c10230(int a1, int a2, int a3, int a4)
 }
 
 // @ 0x00c10250
-void __cdecl FUN_00c10250(int param_1, int param_2, uint32_t param_3, int param_4)
+void __cdecl FUN_00c10250(int creature, int animHandle, uint32_t slotA, int request)
 {
-    CAN* self = (CAN*)param_1;
-    if (*(int*)(param_4 + 0x24) != 0) {
+    CAN* self = (CAN*)creature;
+    if (*(int*)(request + 0x24) != 0) {
         uint32_t u = 0xffffffff;
-        char* p = (char*)self->fa70(*(uint32_t*)(param_4 + 0x24), 0);
+        char* p = (char*)self->fa70(*(uint32_t*)(request + 0x24), 0);
         if (p != 0) u = *(uint32_t*)p;
-        if (u != param_3 && u != 0xffffffff) param_3 = u;
+        if (u != slotA && u != 0xffffffff) slotA = u;
     }
-    char* c = *(char**)(param_1 + 0xb54);
-    int iVar1 = *(int*)(c + 0x17c);
-    uint32_t cnt = (uint32_t)((*(int*)(iVar1 + 0x2e8) - *(int*)(iVar1 + 0x2e4)) / 700);
-    if (cnt <= param_3) param_3 = 0xffffffff;
+    char* c = *(char**)(creature + 0xb54);
+    int animData = *(int*)(c + 0x17c);
+    uint32_t cnt = (uint32_t)((*(int*)(animData + 0x2e8) - *(int*)(animData + 0x2e4)) / 700);
+    if (cnt <= slotA) slotA = 0xffffffff;
     uint32_t u2 = 0xffffffff;
-    if (*(int*)(param_4 + 0x20) != 0) {
-        char* p2 = (char*)self->fa70(*(uint32_t*)(param_4 + 0x20), 0);
+    if (*(int*)(request + 0x20) != 0) {
+        char* p2 = (char*)self->fa70(*(uint32_t*)(request + 0x20), 0);
         if (p2 != 0 && *(uint32_t*)p2 != 0xffffffff) u2 = *(uint32_t*)p2 | 0xffffff00;
     }
-    param_3 |= 0xffffff00;
-    char* c2 = *(char**)(param_1 + 0xb54);
+    slotA |= 0xffffff00;
+    char* c2 = *(char**)(creature + 0xb54);
     void* vt = *(void**)c2;
-    (*(void(__thiscall**)(void*, int, void*))((char*)vt + 0x48))(c2, param_2, (void*)FUN_00c10230);
-    (*(void(__thiscall**)(void*, int, uint32_t, uint32_t))((char*)vt + 0x4c))(c2, param_2, param_3, u2);
+    (*(void(__thiscall**)(void*, int, void*))((char*)vt + 0x48))(c2, animHandle, (void*)FUN_00c10230);
+    (*(void(__thiscall**)(void*, int, uint32_t, uint32_t))((char*)vt + 0x4c))(c2, animHandle, slotA, u2);
 }
 
 // @ 0x00c10330
-void __cdecl FUN_00c10330(int param_1, int param_2, int param_3, uint32_t param_4, int param_5, uint32_t param_6)
+void __cdecl FUN_00c10330(int creature, int animHandle, int slotsA, uint32_t countA, int slotsB, uint32_t countB)
 {
-    uint32_t uVar8 = 0xffffffff;
-    uint32_t local_4 = 4;
-    uint32_t* pu = &local_4;
-    if (param_4 < 5) pu = &param_4;
-    uint32_t uVar5 = 0;
+    uint32_t maskA = 0xffffffff;
+    uint32_t maxCount = 4;
+    uint32_t* pu = &maxCount;
+    if (countA < 5) pu = &countA;
+    uint32_t idx = 0;
     if (*pu != 0) {
-        char bVar6 = 0;
+        char shift = 0;
         do {
-            int iVar1 = (int)(uVar5 * 4);
-            char bVar2 = bVar6 & 0x1f;
-            char bVar3 = bVar6 & 0x1f;
-            ++uVar5;
-            bVar6 = (char)(bVar6 + 8);
-            uVar8 = ((uint32_t)*(uint8_t*)(param_3 + iVar1) << bVar3) | (~(0xffu << bVar2) & uVar8);
-        } while (uVar5 < *pu);
+            int byteOff = (int)(idx * 4);
+            char clearShift = shift & 0x1f;
+            char setShift = shift & 0x1f;
+            ++idx;
+            shift = (char)(shift + 8);
+            maskA = ((uint32_t)*(uint8_t*)(slotsA + byteOff) << setShift) | (~(0xffu << clearShift) & maskA);
+        } while (idx < *pu);
     }
-    uint32_t uVar7 = 0xffffffff;
-    uVar5 = 0;
-    if (param_6 != 0) {
-        char bVar6 = 0;
+    uint32_t maskB = 0xffffffff;
+    idx = 0;
+    if (countB != 0) {
+        char shift = 0;
         do {
-            int iVar1 = (int)(uVar5 * 4);
-            char bVar2 = bVar6 & 0x1f;
-            char bVar3 = bVar6 & 0x1f;
-            ++uVar5;
-            bVar6 = (char)(bVar6 + 8);
-            uVar7 = ((uint32_t)*(uint8_t*)(param_5 + iVar1) << bVar3) | (~(0xffu << bVar2) & uVar7);
-        } while (uVar5 < param_6);
+            int byteOff = (int)(idx * 4);
+            char clearShift = shift & 0x1f;
+            char setShift = shift & 0x1f;
+            ++idx;
+            shift = (char)(shift + 8);
+            maskB = ((uint32_t)*(uint8_t*)(slotsB + byteOff) << setShift) | (~(0xffu << clearShift) & maskB);
+        } while (idx < countB);
     }
-    char* c = *(char**)(param_1 + 0xb54);
+    char* c = *(char**)(creature + 0xb54);
     void* vt = *(void**)c;
-    (*(void(__thiscall**)(void*, int, void*))((char*)vt + 0x48))(c, param_2, (void*)FUN_00c10230);
-    (*(void(__thiscall**)(void*, int, uint32_t, uint32_t))((char*)vt + 0x4c))(c, param_2, uVar8, uVar7);
+    (*(void(__thiscall**)(void*, int, void*))((char*)vt + 0x48))(c, animHandle, (void*)FUN_00c10230);
+    (*(void(__thiscall**)(void*, int, uint32_t, uint32_t))((char*)vt + 0x4c))(c, animHandle, maskA, maskB);
 }
 
 // @ 0x00c103f0
@@ -9706,31 +9706,31 @@ void __cdecl FUN_00c103f0(void)
     }
     int* pm = (int*)FUN_0067de30();
     intptr_t base = (intptr_t)G32(0x168d900);
-    uint32_t uVar5 = 0;
-    int iVar3 = 0;
+    uint32_t tableOffset = 0;
+    int byteOffset = 0;
     do {
-        if (G32(0x1572008 + uVar5) != 0) {
-            int* piVar1 = *(int**)(base + iVar3);
-            int* puVar4 = (int*)(base + iVar3);
-            if (piVar1 != 0) {
-                *puVar4 = 0;
-                (*(void(__thiscall**)(void*))((*(void***)piVar1)[1]))((void*)piVar1);
+        if (G32(0x1572008 + tableOffset) != 0) {
+            int* pOldObj = *(int**)(base + byteOffset);
+            int* pSlot = (int*)(base + byteOffset);
+            if (pOldObj != 0) {
+                *pSlot = 0;
+                (*(void(__thiscall**)(void*))((*(void***)pOldObj)[1]))((void*)pOldObj);
             }
             (*(void(__thiscall**)(void*, int, int, void*))((char*)*(void**)pm + 0x2c))(
-                pm, (int)G32(0x1572008 + uVar5), (int)G32(0x157200c + uVar5), puVar4);
+                pm, (int)G32(0x1572008 + tableOffset), (int)G32(0x157200c + tableOffset), pSlot);
         }
-        uVar5 += 8;
-        iVar3 += 4;
-    } while (uVar5 < 0x38);
+        tableOffset += 8;
+        byteOffset += 4;
+    } while (tableOffset < 0x38);
     intptr_t base2 = (intptr_t)G32(0x168d900);
-    int* piVar1 = *(int**)(base2 + 0x1c);
-    int* puVar4 = (int*)(base2 + 0x1c);
-    if (piVar1 != 0) {
-        *puVar4 = 0;
-        (*(void(__thiscall**)(void*))((*(void***)piVar1)[1]))((void*)piVar1);
+    int* pOldObj = *(int**)(base2 + 0x1c);
+    int* pSlot = (int*)(base2 + 0x1c);
+    if (pOldObj != 0) {
+        *pSlot = 0;
+        (*(void(__thiscall**)(void*))((*(void***)pOldObj)[1]))((void*)pOldObj);
     }
     (*(void(__thiscall**)(void*, uint32_t, uint32_t, void*))((char*)*(void**)pm + 0x2c))(
-        pm, 0x3bd27948u, 0x623d3400u, puVar4);
+        pm, 0x3bd27948u, 0x623d3400u, pSlot);
 }
 
 // @ 0x00c104d0
@@ -9835,12 +9835,12 @@ bool CreatureBase::funcC0h(CreatureBase* other, float angle, float range)
 }
 
 // @ 0x00c11690
-void* FUN_00c11690(CreatureBase* self, void* arg1, void* obj, uint32_t id)
+void* FUN_00c11690(CreatureBase* self, void* unusedArg, void* obj, uint32_t id)
 {
     void* ref = 0;
     cEffectsManager* mgr = EffectsManager_s00c1_1410();
     void* effect = 0;
-    (void)arg1;
+    (void)unusedArg;
     if (!mgr->CreateVisualEffect(id, 0, &ref))
         return 0;
     effect = ref;
@@ -10038,7 +10038,7 @@ void DetachBodyEffect(cCreatureEffect* rec, bool release)
 }
 
 // @ 0x00c12190
-int CreatureBase::PlayAnimation(uint32_t id, bool arg2, int arg3)
+int CreatureBase::PlayAnimation(uint32_t id, bool stopCurrent, int slotArg)
 {
     int layerID = id;
     C_C5b0(this, (int)id, &layerID);
@@ -10056,7 +10056,7 @@ int CreatureBase::PlayAnimation(uint32_t id, bool arg2, int arg3)
             return 0;
         anim = mpAnimatedCreature;
         bool wasPlaying = FUN_00a04990(anim, 0);
-        if (arg2)
+        if (stopCurrent)
             FUN_00a02bc0(mpAnimatedCreature);
         anim = mpAnimatedCreature;
         handle = (int)anim->V08(layerID, 0);
@@ -10064,7 +10064,7 @@ int CreatureBase::PlayAnimation(uint32_t id, bool arg2, int arg3)
         anim->V18((void*)handle);
         anim->V40((void*)handle, id);
         anim->V3C((void*)handle, 0);
-        FUN_00c10250(this, handle, arg3, layer);
+        FUN_00c10250(this, handle, slotArg, layer);
         if (((char*)layer)[0x1c] != 1)
             mpMostRecentAnimHandle = (void*)handle;
     }
@@ -10082,7 +10082,7 @@ void CreatureBase::PlayAnimationRange(uint32_t id, float a, float b)
 }
 
 // @ 0x00c12310
-uint32_t cSPCreatureBase_s00c1_2310::InterruptAnimation(uint32_t animID, int arg2, char arg3)
+uint32_t cSPCreatureBase_s00c1_2310::InterruptAnimation(uint32_t animID, int slotArg, char pausePlayback)
 {
     uint32_t length = 0;
     if (mpAnimCreature) {
@@ -10094,13 +10094,13 @@ uint32_t cSPCreatureBase_s00c1_2310::InterruptAnimation(uint32_t animID, int arg
 
         length = mpAnimCreature->GetLength(layerID, 0);
         mpAnimCreature->SetLength(length, 1);
-        if (arg3)
+        if (pausePlayback)
             mpAnimCreature->SetPause(length, 0.0f);
         mpAnimCreature->a18(length);
         mpAnimCreature->a40(length, animID);
         mpAnimCreature->a3c(length, 0);
 
-        FUN_00c10250(this, length, arg2, handle);
+        FUN_00c10250(this, length, slotArg, handle);
         if (*(char*)((char*)handle + 0x1c) != 1)
             mAnimLength = length;
     }
@@ -10886,7 +10886,7 @@ void CreatureBase_s00c1_4350::UpdateLocomotionAnimation()
 }
 
 // @ 0x00c14750
-void CreatureBase_s00c1_4350::UpdateLocomotion(int param2)
+void CreatureBase_s00c1_4350::UpdateLocomotion(int useStopMode)
 {
     if (mbB5E)                     // +0xb5e
         return;
@@ -10908,14 +10908,14 @@ void CreatureBase_s00c1_4350::UpdateLocomotion(int param2)
     int local4 = cur;
     int localC = cur;
     int local8 = -1;
-    FUN_00c0c630(param2, &local4, &localC, &local8);
+    FUN_00c0c630(useStopMode, &local4, &localC, &local8);
 
     int got = localC;
     if (cur == got)
         return;
 
     bool q = FUN_00a02b40(mpAnimatedCreature, got);
-    char mode = (char)param2;
+    char mode = (char)useStopMode;
     if (!q || mode != 0) {
         AnimationAction(got, mode != 0 ? 1 : 0);
         if (local8 != -1) {
@@ -10952,17 +10952,17 @@ bool ReleaseEffectRef(uint32_t* self)
 }
 
 // @ 0x00c14910
-int CreatureBase_s00c1_4350::PlayAnimationWithTarget(uint32_t id, void* target, int arg4)
+int CreatureBase_s00c1_4350::PlayAnimationWithTarget(uint32_t id, void* target, int slotArg)
 {
-    int h = PlayAnimation(id, 1, arg4);
+    int h = PlayAnimation(id, 1, slotArg);
     AddSetAnimationTargetModifier3(this, h, target);
     return h;
 }
 
 // 0x00c14940: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c14940/s00c14940.cpp
-int CreatureBase_s00c1_4350::PlayAnimationWithTargetObj(uint32_t id, void* target, int arg5)
+int CreatureBase_s00c1_4350::PlayAnimationWithTargetObj(uint32_t id, void* target, int slotArg)
 {
-    int h = PlayAnimation(id, 1, arg5);
+    int h = PlayAnimation(id, 1, slotArg);
     if (target != 0) {
         void* r = (*(void*(__thiscall**)(void*, uint32_t))(*(uint32_t*)target + 0xb8))(target, 0xee3f516e);
         if (r != 0)
@@ -10972,9 +10972,9 @@ int CreatureBase_s00c1_4350::PlayAnimationWithTargetObj(uint32_t id, void* targe
 }
 
 // 0x00c149c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c149c0/s00c149c0.cpp
-int CreatureBase_s00c1_4350::InterruptAnimationWithTargetObj(uint32_t id, void* target, int arg5)
+int CreatureBase_s00c1_4350::InterruptAnimationWithTargetObj(uint32_t id, void* target, int slotArg)
 {
-    int h = InterruptAnimation(id, arg5, 0);
+    int h = InterruptAnimation(id, slotArg, 0);
     if (target != 0) {
         void* r = (*(void*(__thiscall**)(void*, uint32_t))(*(uint32_t*)target + 0xb8))(target, 0xee3f516e);
         if (r != 0)
@@ -11160,14 +11160,14 @@ void* __fastcall LookupTextStyle(void* self, void* /*edx*/, uint32_t key)
 }
 
 // @ 0x00c14ef0
-int CreatureBase_s00c1_4350::WaitForAnimEventOrEnd(int event, uint32_t* out, int arg4, int arg5)
+int CreatureBase_s00c1_4350::WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot)
 {
     *out = 0xffffffff;
     int ret;
-    if (arg5 != 0) {
-        ret = FUN_00c0e2c0(arg5);
+    if (otherSlot != 0) {
+        ret = FUN_00c0e2c0(otherSlot);
     } else {
-        int a = (arg4 == -1) ? 0 : arg4;
+        int a = (stopSlot == -1) ? 0 : stopSlot;
         ret = FUN_00c0e170(a);
     }
     cAnimatedCreature_s00c1_4350* anim = mpAnimatedCreature;
@@ -11244,14 +11244,14 @@ void* CreatureBase_s00c1_4350::CreateBodyEffectByIndex(int partIdx, uint32_t vis
 }
 
 // 0x00c15150: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c15150/s00c15150.cpp
-bool CreatureBase_s00c1_4350::DetachBodyEffectById(void* handle, void* arg3)
+bool CreatureBase_s00c1_4350::DetachBodyEffectById(void* handle, void* effectId)
 {
     if (mpAnimatedCreature == 0)
         return false;
     void* rec = FUN_009cab60(handle);
     if (rec == 0)
         return false;
-    DetachBodyEffect(rec, arg3 != 0);
+    DetachBodyEffect(rec, effectId != 0);
     FUN_009cb460(rec);
     return true;
 }
@@ -11509,7 +11509,7 @@ float cSPCreatureBase_s00c1_5310::FUN_00c15970()
 // @ 0x00c159c0
 u8 cSPCreatureBase_s00c1_5310::FUN_00c159c0(u32 a2, u32 a3, u8 a4)
 {
-  u8 cVar1 = 0;
+  u8 changed = 0;
   if ((u32)((this->mNeighborEnd_e44 - this->mNeighborBegin_e40) / 0x24) <= a3)
     return 0;
   tEntry* pEntry = (tEntry*)(this->mNeighborBegin_e40 + a3 * 0x24);
@@ -11526,17 +11526,17 @@ u8 cSPCreatureBase_s00c1_5310::FUN_00c159c0(u32 a2, u32 a3, u8 a4)
     u8 doAssign = (pObj == 0) ? 1 : (a4 == 0);
     if (doAssign) {
       FUN_00c70110((void*)a2);
-      cVar1 = 1;
+      changed = 1;
     }
   }
   {
     tEntry* pe = (tEntry*)(this->mNeighborBegin_e40 + a3 * 0x24);
     u32 v = pe->mId_00;
     if (v == 0xffffffff)
-      return cVar1;
-    if (cVar1 != 0) {
-      cVar1 = (u8)FUN_00c11f50(this, v, 0, a2, a2);
-      if (cVar1 != 0) {
+      return changed;
+    if (changed != 0) {
+      changed = (u8)FUN_00c11f50(this, v, 0, a2, a2);
+      if (changed != 0) {
         u32 pGrasp = FUN_00c0dfb0_();
         void* pAnimWorld = this->mpAnimWorld_b54;
         u32* pArr = *(u32**)((u8*)pAnimWorld + 0x17c);
@@ -11779,20 +11779,20 @@ float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2)
       f3 = *FUN_0041ea70(prop3);
   }
 
-  float local_10 = 100.0f;
+  float unusedDefault = 100.0f;
   float v = f3 * a2;                    // xmm0
   float prod = v * f2 * f1;             // xmm4
   if (prod > self->mWaveF_e58)
     f1 = ((1.0f / f1) / f2) * self->mWaveF_e58;
   float clamp = f1;                     // xmm0 holds the clamp here
   float waveArg = clamp * f2 * f1;
-  (void)local_10;
+  (void)unusedDefault;
   self->FUN_00c15dc0(waveArg);
   return a2 - f1;
 }
 
 // @ 0x00c16340
-double FUN_00c16340(float param_1, TerrainObj* param_2)
+double FUN_00c16340(float amount, TerrainObj* creature)
 {
     GameModeObj* p = FUN_00b3d320_s00c1_6340()->Fn1(FUN_00b5b800_s00c1_6340(), 1);
     float f = 100.0f;
@@ -11802,12 +11802,12 @@ double FUN_00c16340(float param_1, TerrainObj* param_2)
             f = *out->GetFloat();
         }
     }
-    float v = param_1;
-    if (f * param_1 > param_2->f_e58) {
-        v = param_2->f_e58 / f;
+    float v = amount;
+    if (f * amount > creature->f_e58) {
+        v = creature->f_e58 / f;
     }
-    param_2->ApplyWave(v * f);
-    return (double)param_1 - (double)v;
+    creature->ApplyWave(v * f);
+    return (double)amount - (double)v;
 }
 
 // @ 0x00c17350
@@ -13280,8 +13280,8 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1c080(u32 a, Vec3_s00c1_bad0* pPos, Vec3
     goal.mf58    = 0.0f;
     goal.mf60    = f2;                     // +0x60
     goal.mf64    = _BigFloat;              // +0x64
-    goal.mf68    = 4.0f;                   // +0x68 literal (local_10)
-    goal.mf6c    = _DivOneFifty;           // +0x6c (local_c)
+    goal.mf68    = 4.0f;                   // +0x68 literal (waypointFlags)
+    goal.mf6c    = _DivOneFifty;           // +0x6c (waypointDist)
     goal.mb5c    = 0;
     goal.mf30    = 0.0f;
     goal.mpNext  = 0;
@@ -14478,7 +14478,7 @@ unsigned int cSPCreatureBase::Attack(unsigned int nAttackIndex, unsigned int* pn
 #undef PV16
 
 // @ 0x00c1f580
-cCreatureDataBlock* cCreatureDataBlock::FUN_00c1f580(void* param2, void* param3)
+cCreatureDataBlock* cCreatureDataBlock::FUN_00c1f580(void* resourceArg, void* resourceRef)
 {
     eastl_fixed_pool_base pool;
 
@@ -14491,7 +14491,7 @@ cCreatureDataBlock* cCreatureDataBlock::FUN_00c1f580(void* param2, void* param3)
     pool.mpField14 = &mpField34;
 
     void* resource = FUN_00921340(5);
-    FUN_00c142a0(resource, param2, &param3, &param3, param3, &param3, &pool);
+    FUN_00c142a0(resource, resourceArg, &resourceRef, &resourceRef, resourceRef, &resourceRef, &pool);
 
     mRange10 = cRange(10000.0f, 2.0f);
     mField18 = 0;
@@ -14912,30 +14912,30 @@ void cCreaturePart::FUN_00c1ffb0(char enable)
 }
 
 // @ 0x00c201a0
-void* cCreatureFactory::FUN_00c201a0(char flag, void* param2, void* param3)
+void* cCreatureFactory::FUN_00c201a0(char flag, void* factoryArg, void* objectKey)
 {
     cFactoryObject* created;
 
     if (flag != 0) {
-        cFactoryObject* found = (cFactoryObject*)FUN_00c14e70(param3);
+        cFactoryObject* found = (cFactoryObject*)FUN_00c14e70(objectKey);
         if (found == 0 || !found->o10()) {
-            FUN_00c17350(param3, 0);
-            created = (cFactoryObject*)FUN_00c1d120(param2, param3);
+            FUN_00c17350(objectKey, 0);
+            created = (cFactoryObject*)FUN_00c1d120(factoryArg, objectKey);
             if (created != 0) {
                 created->o08(0);
             }
             return created;
         }
     } else {
-        FUN_00c17350(param3, 0);
+        FUN_00c17350(objectKey, 0);
     }
     return 0;
 }
 
 // @ 0x00c20210
-void cCreatureFactory::FUN_00c20210(void* param1, void* param2)
+void cCreatureFactory::FUN_00c20210(void* enableArg, void* objectKey)
 {
-    FUN_00c201a0((char)param1, param2, param2);
+    FUN_00c201a0((char)enableArg, objectKey, objectKey);
 }
 
 // @ 0x00c22010
