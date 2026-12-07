@@ -5926,14 +5926,27 @@ public:
     void* FUN_00c41ec0();                                                    // 0x00c41ec0
 
     // ---- fields at absolute offsets >= 0x5e8 (the bases above already cover 0x000..0x5e7) ----
-    u8   mPad_5e8[0xbb0 - 0x5e8];
+    u8   mPad_5e8[0x670 - 0x5e8];
+    void* mpVtbl670;   // +0x670
+    u8   mPad_674[0xb38 - 0x674];
+    void* mpNameBegin;   // +0xb38
+    u8   mPad_b3c[0xb40 - 0xb3c];
+    void* mpNameEnd;   // +0xb40
+    u8   mPad_b44[0xb48 - 0xb44];
+    void* mpModifiers;   // +0xb48
+    void* mpBehaviorTreeData;   // +0xb4c
+    void* mpInteractor;   // +0xb50
+    void* mpAnimCreature;   // +0xb54
+    u8   mPad_b58[0xbb0 - 0xb58];
     u8   mb_bb0;                       // +0xbb0
     u8   mPad_bb1[1];
     u8   mCurve[0x14];                 // +0xbc0  (SpVector<cCurvePoint>: begin/end/cap/alloc)
     Vec3_s00c1_bad0 mLastGoalPos;                 // +0xbd4  (last accepted destination)
     u8   mPad_be0[0xbf4 - 0xbe0];
     tNavigationWaypoint* mpGoal_bf4;   // +0xbf4  (inline goal target)
-    u8   mPad_bf8[0xf84 - 0xbf8];
+    u8   mPad_bf8[0xc28 - 0xbf8];
+    void* mpBufferC28;   // +0xc28
+    u8   mPad_c2c[0xf84 - 0xc2c];
     ListHead mRenderList;              // +0xf84  (eastl::list sentinel)
     u8   mPad_f8c[0xf98 - 0xf8c];
     void* mp_f98;                      // +0xf98
@@ -13272,16 +13285,16 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1bbd0()
     *(void**)((u8*)this + 0x194) = &g_vtbl_cLocoSub2;
     *(void**)((u8*)this + 0x590) = &g_vtbl_cSPCreatureBase2;
     *(void**)((u8*)this + 0x5a8) = &g_vtbl_cCombatant;
-    *(void**)((u8*)this + 0x670) = &g_vtbl_cSub670;
+    this->mpVtbl670 = &g_vtbl_cSub670;
 
-    void* p = *(void**)((u8*)this + 0xb48);          // +0x2d2 dwords
+    void* p = this->mpModifiers;          // +0x2d2 dwords
     if (p)
     {
         FUN_00bc9fa0(p);
         EASTL_deallocate(p);
     }
 
-    p = *(void**)((u8*)this + 0xb4c);                // +0x2d3 dwords
+    p = this->mpBehaviorTreeData;                // +0x2d3 dwords
     if (p)
     {
         FUN_00bcae90(p);
@@ -13361,7 +13374,7 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1bbd0()
                     (void**)((u8*)this + 0x26d4),
                     *(void**)((u8*)this + 0x26b8), *(void**)((u8*)this + 0x26bc));
 
-    p = *(void**)((u8*)this + 0xc28);                // +0x30a dwords
+    p = this->mpBufferC28;                // +0x30a dwords
     if (p && *(int*)((u8*)p - 4) != 0)
         EASTL_deallocate(p);
 
@@ -13371,16 +13384,16 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1bbd0()
 
     cGonzagoTimer_Destroy((u8*)this + 0xb90);        // +0x2e4 dwords
 
-    p = *(void**)((u8*)this + 0xb54);                // +0x2d5 dwords (animating creature)
+    p = this->mpAnimCreature;                // +0x2d5 dwords (animating creature)
     if (p)
         cAnimatingCreature_Release(p);
 
-    p = *(void**)((u8*)this + 0xb50);                // +0x2d4 dwords
+    p = this->mpInteractor;                // +0x2d4 dwords
     if (p)
         VCall0(p, 0x04);
 
-    p = *(void**)((u8*)this + 0xb38);                // +0x2ce dwords
-    if (((i32)((u8*)*(void**)((u8*)this + 0xb40) - (u8*)p) >> 1) * 2 > 2 && p)
+    p = this->mpNameBegin;                // +0x2ce dwords
+    if (((i32)((u8*)this->mpNameEnd - (u8*)p) >> 1) * 2 > 2 && p)
         EASTL_deallocate(p);
 
     FUN_00c7d650();
@@ -13623,7 +13636,7 @@ void cSPCreatureBase_s00c1_bad0::Shutdown()
     ((cLocomotiveObject_s00c1_bad0*)((u8*)this + 0xc0))->Shutdown();
     FUN_00c7dba0((u8*)this + 0x670);
 
-    void* pAnim = *(void**)((u8*)this + 0xb54);
+    void* pAnim = this->mpAnimCreature;
     if (pAnim && *(void**)pAnim)
     {
         if ((i32)VCall(pAnim, 0x70))
@@ -13634,7 +13647,7 @@ void cSPCreatureBase_s00c1_bad0::Shutdown()
             (*(void(__thiscall**)(void*, void*))((u8*)*(void**)pInner + 0x3c))(pInner, pAnim);
             if (pAnim)
             {
-                *(void**)((u8*)this + 0xb54) = 0;
+                this->mpAnimCreature = 0;
                 cAnimatingCreature_Release(pAnim);
             }
         }
