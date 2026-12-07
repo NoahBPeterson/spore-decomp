@@ -5946,11 +5946,33 @@ public:
     tNavigationWaypoint* mpGoal_bf4;   // +0xbf4  (inline goal target)
     u8   mPad_bf8[0xc28 - 0xbf8];
     void* mpBufferC28;   // +0xc28
-    u8   mPad_c2c[0xf84 - 0xc2c];
+    u8* mp_c2c;   // +0xc2c
+    u8   mPad_c30[0xf84 - 0xc30];
     ListHead mRenderList;              // +0xf84  (eastl::list sentinel)
     u8   mPad_f8c[0xf98 - 0xf8c];
     void* mp_f98;                      // +0xf98
     void* mp_f9c;                      // +0xf9c
+    u8   mPad_fa0[0x15b8 - 0xfa0];
+    void* mp_15b8;   // +0x15b8
+    u8   mPad_15bc[0x15e0 - 0x15bc];
+    void* mp_15e0;   // +0x15e0
+    u8   mPad_15e4[0x1640 - 0x15e4];
+    void* mp_1640;   // +0x1640
+    void* mp_1644;   // +0x1644
+    u8   mPad_1648[0x1a10 - 0x1648];
+    void* mp_1a10;   // +0x1a10
+    u8   mPad_1a14[0x2698 - 0x1a14];
+    void* mp_2698;   // +0x2698
+    void* mp_269c;   // +0x269c
+    u8   mPad_26a0[0x26b8 - 0x26a0];
+    void* mp_26b8;   // +0x26b8
+    void* mp_26bc;   // +0x26bc
+    u8   mPad_26c0[0x2b78 - 0x26c0];
+    void* mp_2b78;   // +0x2b78
+    void* mp_2b7c;   // +0x2b7c
+    u8   mPad_2b80[0x2b98 - 0x2b80];
+    void* mp_2b98;   // +0x2b98
+    void* mp_2b9c;   // +0x2b9c
 };
 void  FUN_00c1b790(tNavigationWaypoint* pGoal, void* pSrc);          // 0x00c1b790
 void  FUN_00b47520(void* p);                                          // 0x00b47520
@@ -13349,30 +13371,30 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1bbd0()
     if (p && *(int*)((u8*)p - 4) != 0)
         EASTL_deallocate(p);
 
-    p = *(void**)((u8*)this + 0x15b8);               // +0x39f dwords
+    p = this->mp_15b8;               // +0x39f dwords
     if (p)
         VCall0(p, 0x64);
 
-    FUN_00c144b0(*(void**)((u8*)this + 0x1640), *(void**)((u8*)this + 0x1644));
-    p = *(void**)((u8*)this + 0x1640);               // +0x390 dwords
+    FUN_00c144b0(this->mp_1640, this->mp_1644);
+    p = this->mp_1640;               // +0x390 dwords
     if (p && *(int*)((u8*)p - 4) != 0)
         EASTL_deallocate(p);
 
-    p = *(void**)((u8*)this + 0x15e0);               // +0x389 dwords
+    p = this->mp_15e0;               // +0x389 dwords
     if (p && *(int*)((u8*)p - 4) != 0)
         EASTL_deallocate(p);
 
-    DoNukeSubtree(*(void**)((u8*)this + 0x1a10));    // +0x385 dwords (rbtree root)
+    DoNukeSubtree(this->mp_1a10);    // +0x385 dwords (rbtree root)
 
-    FUN_00a24480(*(void**)((u8*)this + 0x2b78), *(void**)((u8*)this + 0x2b7c));
-    FreeLooseBuffer(*(void**)((u8*)this + 0x2b78), *(void**)((u8*)this + 0x2b7c),
+    FUN_00a24480(this->mp_2b78, this->mp_2b7c);
+    FreeLooseBuffer(this->mp_2b78, this->mp_2b7c,
                     (void**)((u8*)this + 0x2bb4),
-                    *(void**)((u8*)this + 0x2b98), *(void**)((u8*)this + 0x2b9c));
+                    this->mp_2b98, this->mp_2b9c);
 
-    FUN_00a24480(*(void**)((u8*)this + 0x2698), *(void**)((u8*)this + 0x269c));
-    FreeLooseBuffer(*(void**)((u8*)this + 0x2698), *(void**)((u8*)this + 0x269c),
+    FUN_00a24480(this->mp_2698, this->mp_269c);
+    FreeLooseBuffer(this->mp_2698, this->mp_269c,
                     (void**)((u8*)this + 0x26d4),
-                    *(void**)((u8*)this + 0x26b8), *(void**)((u8*)this + 0x26bc));
+                    this->mp_26b8, this->mp_26bc);
 
     p = this->mpBufferC28;                // +0x30a dwords
     if (p && *(int*)((u8*)p - 4) != 0)
@@ -13664,9 +13686,9 @@ void cSPCreatureBase_s00c1_bad0::Shutdown()
 
     // eastl vector compact: memmove(begin, end, begin), then shrink end.
     u8* pBegin = *(u8**)((u8*)this + 0xc28);
-    u8* pEnd   = *(u8**)((u8*)this + 0xc2c);
+    u8* pEnd   = this->mp_c2c;
     FUN_011e0744((void*)pBegin, (const void*)pEnd, (size_t)(u32)(pEnd - pBegin));
-    *(u8**)((u8*)this + 0xc2c) += ((i32)(pBegin - pEnd) >> 4) * 16;
+    this->mp_c2c += ((i32)(pBegin - pEnd) >> 4) * 16;
 
     // Walk the render list at +0xf84; first reset each entry, then delete each node.
     u8* pSentinel = (u8*)this + 0xf84;
