@@ -898,7 +898,7 @@ struct Sub58_s00da_a530 {
 struct PosObj {
     PVN(0) PVN(1) PVN(2) PVN(3) PVN(4) PVN(5) PVN(6) PVN(7) PVN(8) PVN(9) PVN(10)
     virtual Vec3* v2c();                         // +0x2c
-    PVN(12) PVN(13) PVN(14) PVN(15) PVN(16) PVN(17) PVN(18) PVN(19) PVN(20) PVN(21)
+    PVN(12) PVN(13) PVN(14) PVN(15) PVN(16) PVN(17) virtual char v48();                          /* +0x48 */ PVN(19) PVN(20) PVN(21)
     virtual int32_t v58();                       // +0x58
     PVN(23) PVN(24) PVN(25) PVN(26) PVN(27) PVN(28)
     virtual float v74();                         // +0x74
@@ -5323,7 +5323,6 @@ extern "C" unsigned char g_00ae72d0[];
 extern "C" unsigned char g_00b1e500[];
 extern "C" unsigned char g_00cd7d10[];
 extern "C" unsigned char g_00d3d420[];
-extern "C" void* FUN_00b21340(void*, void*, void*, void*, void*, void*);
 extern "C" void* FUN_00d997e0();
 struct PointerList {
     void** mpBegin;     // +0
@@ -5341,6 +5340,9 @@ struct cVehiclePartB {
     void* mpRecorded;
 };
 struct cVehicleLayout : cVehiclePartA, cVehiclePartB {
+};
+struct cNounDirectory {
+    GameObjectRef* FUN_00b21340(void* a, void* b, void* c, void* d, void* e);   // 0x00b21340 (thiscall, ret 0x14)
 };
 typedef bool  (__thiscall* FnBoolVoid)(void*);
 typedef void* (__thiscall* FnPtrInt)(void*, int);
@@ -13433,22 +13435,19 @@ cHealOtherData& cHealOtherData::operator=(const cHealOtherData& src)
 }  // namespace SP
 
 // @ 0x00dba2f0
-float FUN_00dba2f0(void* owner, void* unused2, void* unused3, void* unused4, void* stimuli, unsigned char* found)
+float FUN_00dba2f0(Creature_s00da_a530* owner, void* unused2, void* unused3, void* unused4, behavior_stimuli* stimuli, unsigned char* found)
 {
-    char* self = (char*)owner + 0xc0;
-    if (!((FnBoolVoid)((void**)*(void***)self)[0x48 / 4])(self))
+    PosObj* loco = &owner->mC0;
+    if (!loco->v48())
         return 0.0f;
 
-    void* nouns = FUN_00b3d300();
-    GameObjectRef* data = (GameObjectRef*)TCS(void*, (void*, void*, void*, void*, void*, void*),
-                                            FUN_00b21340)(
-        nouns, (void*)g_00cd7d10, (void*)g_00d3d420, (void*)g_00ae72d0,
-        (void*)g_00b1e500, (void*)0x18c6de8);
+    cNounDirectory* nouns = (cNounDirectory*)FUN_00b3d300();
+    GameObjectRef* data = nouns->FUN_00b21340(g_00cd7d10, g_00d3d420, g_00ae72d0, g_00b1e500, (void*)0x18c6de8);
     PointerList* objects = &data->mObjects;
     if (objects->mpBegin == objects->mpEnd)
         return 0.0f;
 
-    PointerList* list = (PointerList*)TCS(void*, (void*), FUN_00c420d0)(self);
+    PointerList* list = (PointerList*)loco->FUN_00c420d0();
     void** it = list->mpBegin;
     void** end = list->mpEnd;
     while (it != end) {
@@ -13458,9 +13457,9 @@ float FUN_00dba2f0(void* owner, void* unused2, void* unused3, void* unused4, voi
             vehicle = ((FnPtrInt)((void**)*(void***)obj)[0xb8 / 4])(obj, 0x137e8e0);
         if (vehicle) {
             if (stimuli)
-                TCS(void*, (void*), FUN_00d997e0)(stimuli);
+                stimuli->GetAny();
             cVehiclePartB* part = (cVehiclePartB*)(cVehicleLayout*)vehicle;
-            *(void**)((char*)stimuli + 4) = part;
+            stimuli->mTarget = part;
             *found = 1;
             return 1.0f;
         }
