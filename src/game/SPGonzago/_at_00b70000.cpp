@@ -1706,6 +1706,12 @@ struct Sim_s00b7_94e0 {
     void Teardown();                                   // 0xb781d0
 };
 struct Sub {
+    char mPad00[0x20];
+    int  mHandle;                         // +0x20  message handler registration
+    int  mHandlerArg0;                    // +0x24
+    int  mHandlerArg1;                    // +0x28
+    int  mHandlerArg2;                    // +0x2c
+    int  mHandlerArg3;                    // +0x30
     void Detach();                                     // 0xb79a60
 };
 // Node of ObstacleMultimap: retail copies a whole 0xc70-byte object (NewNode, 0xb78020) and chains it at +0xc70.
@@ -2065,7 +2071,7 @@ virtual void q6();
 virtual void q7();
 virtual void q8();
 virtual void q9();
-    virtual void* FUN_00000050();    // slot 20 (+0x50)
+    virtual void* GetHost();         // slot 20 (+0x50)
 };
 struct VtHost {                      // SP::App::something
 virtual void r0();
@@ -2075,7 +2081,7 @@ virtual void r3();
 virtual void r4();
 virtual void r5();
 virtual void r6();
-    virtual void* FUN_0000001c();    // slot 7 (+0x1c)
+    virtual void* GetViewer();       // slot 7 (+0x1c)
 };
 struct Vec18 { float v[6]; };
 struct SampleVec {
@@ -2087,6 +2093,12 @@ struct SampleVec {
     void*   buf[0x100];
 };
 struct Mgr {
+    char   mPad00[0x1c];
+    uint8  mFlags;                        // +0x1c  bit 2: pooled update
+    char   mPad1d[0x4908 - 0x1d];
+    Vec18* mpPendingBegin;                // +0x4908  entries waiting for a sample
+    Vec18* mpPendingEnd;                  // +0x490c
+    void  FUN_00b76e00(int a, float b);   // 0x00b76e00
     void  Sample(float* camPos, float* entry);
     void  Update(int a, float b);
     char  SerializeIt(void* arg);
@@ -2755,6 +2767,9 @@ struct ResourcePair5890 {
 };
 struct InsertTag5890 {};
 struct T5890 {
+    int       mPad00;                     // +0x00
+    int*      mpBuckets;                  // +0x04
+    int       mBucketCount;               // +0x08
     int* GetOrInsert(unsigned* key);
     int* FindKey(int* out, int* key);                                      // 0xb74860
     int* Insert3(int* out, const void* in, InsertTag5890 tag);                        // 0xb748e0
@@ -3184,18 +3199,18 @@ void FUN_00b71680(void* serial, MotiveMap* map)
     void* stream = writer->GetStream();
     WriteUint32(stream, &count, 1, 0);
 
-    void* node = map->m_begin;
-    void* const end = (char*)map + 4;
-    for (; node != end; node = FUN_00921580(node)) {
+    TreeNode* node = (TreeNode*)map->m_begin;
+    TreeNode* const end = (TreeNode*)&map->m_end;
+    for (; node != end; node = (TreeNode*)FUN_00921580(node)) {
         void* value = 0;
-        void* ref = *(void**)((char*)node + 0x10);
+        void* ref = node->m_ref10;
         if (ref)
             value = ((void* (__thiscall*)(void*, int))VTFN(ref, 0xb8 / 4))(ref, 0x179c807);
         ((void (__thiscall*)(void*, void*))VTFN(serial, 0x2c / 4))(serial, value);
         ((void (__thiscall*)(void*))VTFN(serial, 0x1c / 4))(serial);
 
         value = 0;
-        ref = *(void**)((char*)node + 0x14);
+        ref = node->m_ref14;
         if (ref)
             value = ((void* (__thiscall*)(void*, int))VTFN(ref, 0x0c / 4))(ref, 0x179c807);
         ((void (__thiscall*)(void*, void*))VTFN(serial, 0x2c / 4))(serial, value);
@@ -5004,9 +5019,8 @@ T5820* T5820::Init()
 int* T5890::GetOrInsert(unsigned* key)
 {
     int local[3];
-    ((T5890*)this)->FindKey(local, (int*)key);
-    if (local[0] == *(int*)(*(int*)((char*)this + 4)
-                            + *(int*)((char*)this + 8) * 4)) {
+    FindKey(local, (int*)key);
+    if (local[0] == mpBuckets[mBucketCount]) {
         ResourcePair5890 value(*(ResourceKey5890*)key, MappedValue5890());
         Insert3(local, &value, InsertTag5890());
     }
@@ -6686,11 +6700,10 @@ void* cObstacleManager::Construct()
 // @ 0x00b79a60
 void Sub::Detach()
 {
-    int h = *(int*)((char*)this + 0x20);
+    int h = mHandle;
     if (h != 0) {
-        *(int*)((char*)this + 0x20) = 0;
-        RemoveHandler(h, *(int*)((char*)this + 0x24), *(int*)((char*)this + 0x28),
-                      *(int*)((char*)this + 0x2c), *(int*)((char*)this + 0x30));
+        mHandle = 0;
+        RemoveHandler(h, mHandlerArg0, mHandlerArg1, mHandlerArg2, mHandlerArg3);
     }
     ((Sim_s00b7_94e0*)((char*)this - 4))->Teardown();
 }
@@ -7188,37 +7201,36 @@ void Mgr::Sample(float* camPos, float* entry)
 // @ 0x00b7b590
 void Mgr::Update(int a, float b)
 {
-    char* self = (char*)this;
-    if (*(int*)(self + 0x4908) != *(int*)(self + 0x490c)) {
+    if (mpPendingBegin != mpPendingEnd) {
         void* app  = FUN_0067dd10();
-        void* host = ((VtApp*)app)->FUN_00000050();
-        void* view = ((VtHost*)host)->FUN_0000001c();
+        void* host = ((VtApp*)app)->GetHost();
+        void* view = ((VtHost*)host)->GetViewer();
         if (view != 0) {
             float cam[3] = { DAT_01687ad4, DAT_01687ad8, DAT_01687adc };
             float v1[3]  = { DAT_01687ad4, DAT_01687ad8, DAT_01687adc };
             float v2[3]  = { DAT_01687ad4, DAT_01687ad8, DAT_01687adc };
             float v3[3]  = { DAT_01687ad4, DAT_01687ad8, DAT_01687adc };
-            float* p;
-            float* e;
+            Vec18* p;
+            Vec18* e;
             ((Ext*)view)->FUN_007c3d30(cam, v1, v2, v3);
-            p = *(float**)(self + 0x4908);
-            e = *(float**)(self + 0x490c);
+            p = mpPendingBegin;
+            e = mpPendingEnd;
             if (p != e) {
                 do {
-                    if (((p[0] != DAT_01687ad4) || (p[1] != DAT_01687ad8) || (p[2] != DAT_01687adc))
-                        && (p[3] != 0.0f)) {
-                        ((Mgr*)this)->Sample(cam, p);
+                    if (((p->v[0] != DAT_01687ad4) || (p->v[1] != DAT_01687ad8) || (p->v[2] != DAT_01687adc))
+                        && (p->v[3] != 0.0f)) {
+                        Sample(cam, p->v);
                     }
-                    p += 6;
-                } while (p != *(float**)(self + 0x490c));
+                    p++;
+                } while (p != mpPendingEnd);
             }
-            ((Ext*)self)->FUN_00b76e00(a, b);
+            FUN_00b76e00(a, b);
         }
         {
-            Vec18* begin = (Vec18*)*(uint32*)(self + 0x4908);
-            Vec18* end   = (Vec18*)*(uint32*)(self + 0x490c);
+            Vec18* begin = mpPendingBegin;
+            Vec18* end   = mpPendingEnd;
             FUN_00720250_s00b7_b070(end, end, begin);
-            *(Vec18**)(self + 0x490c) += -(end - begin);
+            mpPendingEnd += -(end - begin);
         }
     }
 }
@@ -7231,7 +7243,7 @@ char Mgr::SerializeIt(void* arg)
     char  r;
     ((Ext*)&ser)->FUN_00692f90(mgr, DAT_0156b478, 0x1a80d26);
     r = ((Ext*)&ser)->FUN_00693e10(arg);
-    if ((*(uint8*)((char*)this + 0x1c) & 4) != 0) {
+    if ((mFlags & 4) != 0) {
         ((Ext*)mgr)->FUN_00b7a710();
     } else {
         ((Ext*)mgr)->FUN_00b77aa0();
