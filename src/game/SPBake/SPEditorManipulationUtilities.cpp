@@ -2191,7 +2191,6 @@ void FUN_4a1070(cSPEditorBlock_s0049_fbd0*);
 void FUN_4a29a0(cSPEditorBlock_s0049_fbd0*, void*, void*);
 extern PodVec g_vec015d64d8;         // 0x15d64d8
 void GetAllLimbs(cSPEditorBlock_s0049_fbd0* block, LimbVec<cSPEditorBlock_s0049_fbd0*>* out, bool unique);
-    void Vector3_Normalize(...); // 0x00436ce0
 // ---- items of slice s0049fbd0 end
 
 // ---- items of slice s004a1a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5746,11 +5745,11 @@ struct VecM33 {
 // ---- items of slice s004aa760 end
 
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
-Matrix3Like* CopyMatrixRange(Matrix3Like* param_1, Matrix3Like* param_2, Matrix3Like* param_3);   // defined at 0x004ab4d0, called earlier in the TU
+Matrix3Like* CopyMatrixRange(Matrix3Like* first, Matrix3Like* last, Matrix3Like* dest);   // defined at 0x004ab4d0, called earlier in the TU
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-Big34* CopyBig34Range(Big34* param_1, Big34* param_2, Big34* param_3);  // 0x004ab530 (stays in the slice: not this object's)
-M36* CopyM36Range(M36* param_1, M36* param_2, M36* param_3);  // 0x004ab280 (stays in the slice: not this object's)
+Big34* CopyBig34Range(Big34* first, Big34* last, Big34* dest);  // 0x004ab530 (stays in the slice: not this object's)
+M36* CopyM36Range(M36* first, M36* last, M36* dest);  // 0x004ab280 (stays in the slice: not this object's)
 
 // ---- items of slice s004ab690 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString16[];                                         // 0x01667bac
@@ -9395,8 +9394,8 @@ bool FUN_004974e0(X982* p, Vec3O_s0049_74e0 v, Vec3O_s0049_74e0* outHit, bool* o
                                         Vector3_s0049_74e0 nn(hitNormal);
                                         *(Vec3P_s0049_74e0*)p->dir = *(Vec3P_s0049_74e0*)&nn;
                                         *(Vec3P_s0049_74e0*)outHit = *(Vec3P_s0049_74e0*)&hitPos;
-                                        Vector3_s0049_74e0 negTmp2;
-                                        p->MoveTo(hitBlock, hitPos, *Vec_Negate(&negTmp2, &hitNormal), flag);
+                                        Vector3_s0049_74e0 negatedNormal;
+                                        p->MoveTo(hitBlock, hitPos, *Vec_Negate(&negatedNormal, &hitNormal), flag);
                                         r = true;
                                     } else {
                                         r = false;
@@ -9705,7 +9704,7 @@ Block* FUN_00498f10(Block* blk, Vec3_s0049_8470 origin, Vec3_s0049_8470 dir, Aut
 }
 
 // @ 0x00499410
-Block* FUN_00499410(Entity* e, Vector3_s0049_9410 org, Vector3_s0049_9410 dir, AutoRefCountSkinMgr skin, Vector3_s0049_9410* outPt, Vector3_s0049_9410* outN, unsigned arg30)
+Block* FUN_00499410(Entity* e, Vector3_s0049_9410 org, Vector3_s0049_9410 dir, AutoRefCountSkinMgr skin, Vector3_s0049_9410* outPt, Vector3_s0049_9410* outN, unsigned pickFlags)
 {
     AutoRefCountRefObj u(e->GetRefObj());
     Block* p30 = 0;
@@ -9715,7 +9714,7 @@ Block* FUN_00499410(Entity* e, Vector3_s0049_9410 org, Vector3_s0049_9410 dir, A
     Vector3_s0049_9410 t24;
     Vector3_s0049_9410 v33;
     if (!e->TestFlag(11))
-        obj = PickBlockForPinning(e, arg30, org, dir, &t24, &v33, &v28, 0);
+        obj = PickBlockForPinning(e, pickFlags, org, dir, &t24, &v33, &v28, 0);
     p30 = obj;
     *outPt = t24;
     *outN = v33;
@@ -10363,6 +10362,8 @@ float ClampAndSetScale(cSPEditorBlock_s0049_cfd0* block, float value, bool clamp
 bool FUN_49dd20(cSPEditorBlock_s0049_cfd0* block, void* param, bool b)
 { (void)block; (void)param; (void)b; return false; }
 
+enum { kAxisX, kAxisY, kAxisZ };
+
 // @ 0x0049de30
 void FUN_49de30(cSPEditorBlock_s0049_de30* block, float newScale, float oldScale, BlockVector_s0049_de30* blocks, bool flag)
 {
@@ -10459,14 +10460,14 @@ cSPMatrix3_s0049_de30 FUN_49e880(cSPEditorBlock_s0049_de30* block, cSPMatrix3_s0
     v0 = normalized_safe(v0);
     if (v0.x * v0.x + v0.y * v0.y + v0.z * v0.z > 0.9f && v1.x * v1.x + v1.y * v1.y + v1.z * v1.z > 0.9f) {
         switch (a) {
-        case 0: v2 = normalized_safe(Cross(v1, v0)); break;
-        case 1: v2 = normalized_safe(Cross(v0, v1)); break;
-        case 2: v2 = normalized_safe(Cross(v0, v1)); break;
+        case kAxisX: v2 = normalized_safe(Cross(v1, v0)); break;
+        case kAxisY: v2 = normalized_safe(Cross(v0, v1)); break;
+        case kAxisZ: v2 = normalized_safe(Cross(v0, v1)); break;
         }
         switch (c) {
-        case 0: v0 = normalized_safe(Cross(v1, v2)); break;
-        case 1: v0 = normalized_safe(Cross(v1, v2)); break;
-        case 2:
+        case kAxisX: v0 = normalized_safe(Cross(v1, v2)); break;
+        case kAxisY: v0 = normalized_safe(Cross(v1, v2)); break;
+        case kAxisZ:
             if (b < a) v0 = normalized_safe(Cross(v1, v2));
             else v0 = normalized_safe(Cross(v2, v1));
             break;
@@ -10683,12 +10684,12 @@ void GetAllLimbs(cSPEditorBlock_s0049_fbd0* block, LimbVec<cSPEditorBlock_s0049_
 void FUN_4a02b0(cSPEditorBlock_s0049_fbd0* block, cSPVector3_s0049_fbd0 p, cSPVector3_s0049_fbd0 q)
 {
     cSPVector3_s0049_fbd0 c(block->mPosition);
-    Vector3T_s0049_fbd0 tmp1, tmp2, tmp3;
-    PodVec v1 = *(PodVec*)FUN_41db10(&tmp1, &p, &c);
+    Vector3T_s0049_fbd0 pMinusC, qMinusC, pMinusC2;
+    PodVec v1 = *(PodVec*)FUN_41db10(&pMinusC, &p, &c);
     float len1 = VectorLength((Vector3T_s0049_fbd0*)&v1);
-    PodVec v2 = *(PodVec*)FUN_41db10(&tmp2, &q, &c);
+    PodVec v2 = *(PodVec*)FUN_41db10(&qMinusC, &q, &c);
     float len2 = VectorLength((Vector3T_s0049_fbd0*)&v2);
-    PodVec v3 = *(PodVec*)FUN_41db10(&tmp3, &p, &c);
+    PodVec v3 = *(PodVec*)FUN_41db10(&pMinusC2, &p, &c);
     Vector3T_s0049_fbd0 n;
     Vector3_Normalize(&n, (Vector3T_s0049_fbd0*)&v3); // 0x00436ce0
     LimbVec<cSPEditorBlock_s0049_fbd0*>* kids = &block->mChildren;
@@ -10702,14 +10703,14 @@ void FUN_4a02b0(cSPEditorBlock_s0049_fbd0* block, cSPVector3_s0049_fbd0 p, cSPVe
             RepinBlockToTorso(blk, *(cSPVector3_s0049_fbd0*)&q2, cSPMatrix3_s0049_fbd0(blk->mTorsoMat), false);
         } else if (block->mFlags.test(0xa)) {
             cSPVector3_s0049_fbd0 bp(blk->mPosition);
-            Vector3T_s0049_fbd0 tmp4, tmp5, tmp6;
-            PodVec d = *(PodVec*)FUN_41db10(&tmp4, &bp, &c);
+            Vector3T_s0049_fbd0 bpMinusC, scaledAxis, repinPos;
+            PodVec d = *(PodVec*)FUN_41db10(&bpMinusC, &bp, &c);
             float dot = d.x * n.x + d.y * n.y + d.z * n.z;
             float ratio = dot / len1;
             float scaled = ratio * len2;
             float diff = scaled - dot;
-            cSPVector3_s0049_fbd0 w(*FUN_41dca0(&tmp5, &n, &diff));
-            PodVec r = *(PodVec*)FUN_41dc10(&tmp6, &bp, &w);
+            cSPVector3_s0049_fbd0 w(*FUN_41dca0(&scaledAxis, &n, &diff));
+            PodVec r = *(PodVec*)FUN_41dc10(&repinPos, &bp, &w);
             RepinBlockToTorso(blk, *(cSPVector3_s0049_fbd0*)&r, cSPMatrix3_s0049_fbd0(*(const Mat3B*)&blk->mTorsoMat), false);
         }
     }
@@ -11249,8 +11250,8 @@ rwMat3 FUN_4a25f0(rwMat3 m, int mode)
         rwVec3* l = Vec3Lerp(&tmp, &base, &kBlendAxis, a);
         dir = *l;
     }
-    rwVec3 tmp2;
-    rwVec3 x(*Vec3Cross(&tmp2, &up, &dir));
+    rwVec3 crossTmp;
+    rwVec3 x(*Vec3Cross(&crossTmp, &up, &dir));
     rwVec3 z;
     if (Vec3Length(&x) < kDegenerateEps) {
         rwVec3 t3;
@@ -11887,7 +11888,7 @@ void FUN_4a6ca0(cSPEditorModel_s004a_6690* model, int value)
 }
 
 // 0x004a6d20: not byte-exact; the byte-exact version is the lifted one in match/slices/s004a6d20/s004a6d20.cpp
-void FUN_4a6d20(cSPEditorBlock_s004a_6690* block, BlockVector_s004a_6690* blocks, bool param3, cSPEditorSkinManager* skin, int param5, bool invalid, bool recurseChildren, bool recurseSymmetric)
+void FUN_4a6d20(cSPEditorBlock_s004a_6690* block, BlockVector_s004a_6690* blocks, bool forwardedFlag, cSPEditorSkinManager* skin, int unusedArg5, bool invalid, bool recurseChildren, bool recurseSymmetric)
 {
     AutoRefCount_s004a_6690<cSPEditorModel_s004a_6690> model(block->GetEditorModel());
     if (model) {
@@ -11897,15 +11898,15 @@ void FUN_4a6d20(cSPEditorBlock_s004a_6690* block, BlockVector_s004a_6690* blocks
         valid = invalid ? false : block->FUN_43fc20(0);
         block->SetValid(valid, skin);
         if (recurseSymmetric && block->GetSymmetricBlock())
-            FUN_4a6d20(block->GetSymmetricBlock(), 0, param3, skin, 0, invalid, 0, 0);
+            FUN_4a6d20(block->GetSymmetricBlock(), 0, forwardedFlag, skin, 0, invalid, 0, 0);
         if (blocks) {
             int nList = blocks->size();
             for (int i = 0; i < nList; i++)
-                FUN_4a6d20((*blocks)[i], 0, param3, skin, 0, invalid, 0, 1);
+                FUN_4a6d20((*blocks)[i], 0, forwardedFlag, skin, 0, invalid, 0, 1);
         } else if (recurseChildren) {
             BlockVector_s004a_6690& children = block->mChildren;
             for (int i = 0, n = children.size(); i < n; i++)
-                FUN_4a6d20(children[i], 0, param3, skin, 0, invalid, 1, 1);
+                FUN_4a6d20(children[i], 0, forwardedFlag, skin, 0, invalid, 1, 1);
         }
         model->FUN_4adc20(symmetry);
     }
@@ -12031,26 +12032,26 @@ bool SameKey(ResKeySource* a, ResKeySource* b)
 }
 
 // 0x004a7c90: not byte-exact; the byte-exact version is the lifted one in match/slices/s004a7c90/s004a7c90.cpp
-void GatherBlocks(cSPEditorBlock_s004a_7c30* param_1, UIntVector* param_2)
+void GatherBlocks(cSPEditorBlock_s004a_7c30* block, UIntVector* outBlocks)
 {
-    if (param_1 == 0) return;
-    cSPEditorModel_s004a_7c30* model = param_1->mEditorModel;
+    if (block == 0) return;
+    cSPEditorModel_s004a_7c30* model = block->mEditorModel;
     if (model == 0) return;
     int i = 0;
     int count = model->GetBlockCount();
     for (; i < count; ++i) {
         cSPEditorBlock_s004a_7c30* blk = model->GetBlock(i);
-        if (blk == 0 || blk == param_1) continue;
-        if (!SameKey((ResKeySource*)blk, (ResKeySource*)param_1)) continue;
-        param_2->push_back((uint32_t)blk);
+        if (blk == 0 || blk == block) continue;
+        if (!SameKey((ResKeySource*)blk, (ResKeySource*)block)) continue;
+        outBlocks->push_back((uint32_t)blk);
         if (!model->FUN_004adc40()) continue;
         uint32_t v = (uint32_t)blk->mLinked;
         if (v == 0) continue;
-        uint32_t* it = param_2->mpBegin;
-        uint32_t* end = param_2->mpEnd;
+        uint32_t* it = outBlocks->mpBegin;
+        uint32_t* end = outBlocks->mpEnd;
         while (it != end && *it != v) ++it;
         if (it == end) {
-            param_2->push_back(v);
+            outBlocks->push_back(v);
         }
     }
 }
@@ -12090,7 +12091,7 @@ bool AdjacentDir(int a, int b, unsigned char flipped)
 }
 
 // @ 0x004a7f30
-void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30* b, unsigned int param_2, unsigned char p3)
+void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30* b, unsigned int uiState, unsigned char p3)
 {
     if (b->GetModel() != 0 && b->GetModel()->FUN_004adc40() && !b->IsFlagSet(0x39)) {
         int item = b->CalculateSymmetrySign();
@@ -12215,13 +12216,13 @@ bool PostXformEffect(unsigned int id, char* src, void** out)
 }
 
 // @ 0x004a89e0
-void* BuildSomeMatrix(void* param_1, void* param_2, void* param_3)
+void* BuildSomeMatrix(void* result, void* axis, void* unusedArg)
 {
     float v0[3], v1[3], v2[3], v3[3], v4[3], v5[3], v6[3], v7[3];
     char b1[12], b2[12];
-    void* q = FUN_00422020(b1, param_2);
+    void* q = FUN_00422020(b1, axis);
     v0[0] = ((float*)q)[0]; v0[1] = ((float*)q)[1]; v0[2] = ((float*)q)[2];
-    FUN_004098a0(param_3);
+    FUN_004098a0(unusedArg);
     q = FUN_0044e460(b2, v0, v1);
     v2[0] = ((float*)q)[0]; v2[1] = ((float*)q)[1]; v2[2] = ((float*)q)[2];
     if ((double)0.005 <= FUN_0040ae50(v2)) {
@@ -12229,7 +12230,7 @@ void* BuildSomeMatrix(void* param_1, void* param_2, void* param_3)
     }
     FUN_00449cc0(v7);
     (void)v3; (void)v4; (void)v5; (void)v6;
-    return param_1;
+    return result;
 }
 
 // @ 0x004a8d70
@@ -12241,17 +12242,17 @@ M3::M3(float a, float b, float c, float d, float e, float f, float g, float h, f
 }
 
 // 0x004a8e10: not byte-exact; the byte-exact version is the lifted one in match/slices/s004a8e10/s004a8e10.cpp
-void* BuildFacingMatrix(void* param_1, void* param_2, unsigned char param_3)
+void* BuildFacingMatrix(void* result, void* axis, unsigned char flipX)
 {
     float f1[3];
     float u1[3];
     char buf1[12];
     char buf2[12];
-    float* a = (float*)UncheckedIdl0(buf1, (void*)0x015d63f4, param_2);
+    float* a = (float*)UncheckedIdl0(buf1, (void*)0x015d63f4, axis);
     f1[0] = a[0]; f1[1] = a[1]; f1[2] = a[2];
-    float* b = (float*)UncheckedIdl0(buf2, (void*)0x015d6324, param_2);
+    float* b = (float*)UncheckedIdl0(buf2, (void*)0x015d6324, axis);
     u1[0] = b[0]; u1[1] = b[1]; u1[2] = b[2];
-    if (param_3 == 0) {
+    if (flipX == 0) {
         *(uint32_t*)&f1[0] ^= 0x80000000u;
         *(uint32_t*)&u1[0] ^= 0x80000000u;
     }
@@ -12259,77 +12260,77 @@ void* BuildFacingMatrix(void* param_1, void* param_2, unsigned char param_3)
         *(uint32_t*)&f1[2] ^= 0x80000000u;
         *(uint32_t*)&u1[2] ^= 0x80000000u;
     }
-    Matrix3FromFacingAndUp(param_1, f1, u1);
-    return param_1;
+    Matrix3FromFacingAndUp(result, f1, u1);
+    return result;
 }
 
 // @ 0x004a8f40
-V3_s004a_89e0* NegateX(V3_s004a_89e0* param_1, V3_s004a_89e0* param_2)
+V3_s004a_89e0* NegateX(V3_s004a_89e0* result, V3_s004a_89e0* src)
 {
     V3_s004a_89e0 v;
-    v.x = param_2->x;
-    v.y = param_2->y;
-    v.z = param_2->z;
+    v.x = src->x;
+    v.y = src->y;
+    v.z = src->z;
     v[0] *= -1.0f;
-    param_1->x = v.x;
-    param_1->y = v.y;
-    param_1->z = v.z;
-    return param_1;
+    result->x = v.x;
+    result->y = v.y;
+    result->z = v.z;
+    return result;
 }
 
 // @ 0x004a8fc0
-void TransposeInto(float* param_1, float* param_2)
+void TransposeInto(float* src, float* dst)
 {
-    float v1 = param_1[1];
-    float v2 = param_1[2];
-    float v3 = param_1[3];
-    float v4 = param_1[4];
-    float v5 = param_1[5];
-    float v6 = param_1[6];
-    float v7 = param_1[7];
-    float v8 = param_1[8];
-    param_2[0] = param_1[0];
-    param_2[1] = v1;
-    param_2[2] = v2;
-    param_2[3] = 0.0f;
-    param_2[4] = v3;
-    param_2[5] = v4;
-    param_2[6] = v5;
-    param_2[7] = 0.0f;
-    param_2[8] = v6;
-    param_2[9] = v7;
-    param_2[10] = v8;
-    param_2[11] = 0.0f;
+    float v1 = src[1];
+    float v2 = src[2];
+    float v3 = src[3];
+    float v4 = src[4];
+    float v5 = src[5];
+    float v6 = src[6];
+    float v7 = src[7];
+    float v8 = src[8];
+    dst[0] = src[0];
+    dst[1] = v1;
+    dst[2] = v2;
+    dst[3] = 0.0f;
+    dst[4] = v3;
+    dst[5] = v4;
+    dst[6] = v5;
+    dst[7] = 0.0f;
+    dst[8] = v6;
+    dst[9] = v7;
+    dst[10] = v8;
+    dst[11] = 0.0f;
 }
 
 // @ 0x004a92c0
-void HavokAlignedRoutine(void* param_1, void* param_2)
+void HavokAlignedRoutine(void* unusedArg1, void* unusedArg2)
 {
-    (void)param_1;
-    (void)param_2;
+    (void)unusedArg1;
+    (void)unusedArg2;
 }
 
 // 0x004a9610: not byte-exact; the byte-exact version is the lifted one in match/slices/s004a9610/s004a9610.cpp
-void ConvertToMatrix(void* param_1, void* param_2)
+void ConvertToMatrix(void* quat, void* outMatrix)
 {
     float f[4];
-    float* p = (float*)param_1;
+    float* p = (float*)quat;
     f[0] = p[0]; f[1] = p[1]; f[2] = p[2]; f[3] = p[3];
     char tmp[36];
     void* m = FUN_004a9b40(tmp, f);
     char out[36];
     Matrix3Assign(out, m);
     float* src = (float*)out;
-    float* dst = (float*)param_2;
+    float* dst = (float*)outMatrix;
     for (int i = 0; i < 9; ++i) dst[i] = src[i];
 }
 
 // @ 0x004a96d0
-bool AllChildrenNoFlag(cSPEditorBlock_s004a_89e0* param_1)
+bool AllChildrenNoFlag(cSPEditorBlock_s004a_89e0* block)
 {
-    if (param_1 == 0) return false;
-    if (!param_1->IsFlagSet(0xb)) return false;
-    BlockVec_s004a_89e0& v = param_1->mChildren;
+    if (block == 0) return false;
+    if (!block->IsFlagSet(0xb)) return false;
+    BlockVec_s004a_89e0& v = block->mChildren;
     int i = 0;
     int n = v.mpEnd - v.mpBegin;
     for (; i < n; ++i) {
@@ -12340,12 +12341,12 @@ bool AllChildrenNoFlag(cSPEditorBlock_s004a_89e0* param_1)
 }
 
 // @ 0x004a9840
-cSPEditorBlock_s004a_89e0* GetFirstFootBlock(cSPEditorBlock_s004a_89e0* param_1)
+cSPEditorBlock_s004a_89e0* GetFirstFootBlock(cSPEditorBlock_s004a_89e0* block)
 {
-    if (param_1 == 0) return 0;
-    if (param_1->IsFlagSet(0x2d)) return param_1;
+    if (block == 0) return 0;
+    if (block->IsFlagSet(0x2d)) return block;
     else {
-        BlockVec_s004a_89e0& v = param_1->mChildren;
+        BlockVec_s004a_89e0& v = block->mChildren;
         for (int i = 0, n = v.size(); i < n; ++i) {
             cSPEditorBlock_s004a_89e0* r = GetFirstFootBlock(v[i]);
             if (r != 0) return r;
@@ -12701,9 +12702,9 @@ void VecM33::Insert(cSPMatrix3_s004a_a760* position, const cSPMatrix3_s004a_a760
 }
 
 // @ 0x004ab130
-void DequeBase::PushFront(void* param_2)
+void DequeBase::PushFront(void* pValue)
 {
-    void* v = *(void**)param_2;
+    void* v = *(void**)pValue;
     if (begin_.node == map) {
         ReallocNodeMap(1, 0);
     }
@@ -12727,17 +12728,17 @@ DequeIt* DequeIt::Inc()
 }
 
 // 0x004ab4d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004ab4d0/s004ab4d0.cpp
-Matrix3Like* CopyMatrixRange(Matrix3Like* param_1, Matrix3Like* param_2, Matrix3Like* param_3)
+Matrix3Like* CopyMatrixRange(Matrix3Like* first, Matrix3Like* last, Matrix3Like* dest)
 {
-    Matrix3Like* local_48 = param_3;
-    for (Matrix3Like* local_44 = param_1; local_44 != param_2;
-         local_44 = (Matrix3Like*)((char*)local_44 + 0x34)) {
-        if (local_48 != 0) {
-            new (local_48) Matrix3Like(*local_44);
+    Matrix3Like* out = dest;
+    for (Matrix3Like* it = first; it != last;
+         it = (Matrix3Like*)((char*)it + 0x34)) {
+        if (out != 0) {
+            new (out) Matrix3Like(*it);
         }
-        local_48 = (Matrix3Like*)((char*)local_48 + 0x34);
+        out = (Matrix3Like*)((char*)out + 0x34);
     }
-    return local_48;
+    return out;
 }
 
 // @ 0x004abaf0
