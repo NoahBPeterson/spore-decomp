@@ -598,18 +598,18 @@ struct Simulator_cFruit {
     Simulator_cFruit();
 };
 struct cFruitOps1 {
-    u8    pad00[0xa5];  // +0x00
+    u8    mnPad00[0xa5];  // +0x00
     u8    mbFlagA5;     // +0xa5
-    u8    padA6[0xa2];  // +0xa6
+    u8    mnPadA6[0xa2];  // +0xa6
     u32   mFlags148;    // +0x148
-    u8    pad14c[0x20]; // +0x14c
+    u8    mnPad14c[0x20]; // +0x14c
     u32   mState;       // +0x16c
     void Enable(void* arg);
 };
 struct cFruitOps2 {
-    u8    pad00[0x148]; // +0x00
+    u8    mnPad00[0x148]; // +0x00
     u32   mFlags148;    // +0x148
-    u8    pad14c[0x1c]; // +0x14c
+    u8    mnPad14c[0x1c]; // +0x14c
     u32   mState168;    // +0x168
     u32   mState;       // +0x16c
     void Disable(void* arg);
