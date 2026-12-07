@@ -431,7 +431,17 @@ struct Vector3 {
     Vector3() {}
     Vector3(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
     Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
+    float Length() const { return (float)sqrt(x * x + y * y + z * z); }
+    float Dot(const Vector3& o) const { return x * o.x + y * o.y + z * o.z; }
+    Vector3 operator/(float f) const { float inv = 1.0f / f; return Vector3(x * inv, y * inv, z * inv); }
+    Vector3& operator+=(const Vector3& o) { x += o.x; y += o.y; z += o.z; return *this; }
+    Vector3 Normalized() const { return *this / Length(); }
+    Vector3 operator-() const { return Vector3(-x, -y, -z); }
+    Vector3 operator*(float f) const { return Vector3(x * f, y * f, z * f); }
+    Vector3 operator+(const Vector3& o) const { return Vector3(x + o.x, y + o.y, z + o.z); }
+    Vector3 operator-(const Vector3& o) const { return Vector3(x - o.x, y - o.y, z - o.z); }
 };
+inline Vector3 operator*(float s, const Vector3& v) { return Vector3(s * v.x, s * v.y, s * v.z); }
 struct Point3 { float x, y, z; };
 extern const Vector3 kDefaultNormal;   // 0x15e5024
 struct CollisionFilter {
@@ -593,24 +603,14 @@ inline float RandomRangeClamped(float a, float b)
         d = lo;
     return (float)d;
 }
-struct Vector3_s0057_3520 {
-    float x, y, z;
-    Vector3_s0057_3520() {}
-    Vector3_s0057_3520(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
-    Vector3_s0057_3520(const Vector3_s0057_3520& o) : x(o.x), y(o.y), z(o.z) {}
-    Vector3_s0057_3520 operator+(const Vector3_s0057_3520& o) const { return Vector3_s0057_3520(x + o.x, y + o.y, z + o.z); }
-    Vector3_s0057_3520 operator-(const Vector3_s0057_3520& o) const { return Vector3_s0057_3520(x - o.x, y - o.y, z - o.z); }
-    Vector3_s0057_3520 operator*(float s) const { return Vector3_s0057_3520(x * s, y * s, z * s); }
-};
-inline Vector3_s0057_3520 operator*(float s, const Vector3_s0057_3520& v) { return Vector3_s0057_3520(s * v.x, s * v.y, s * v.z); }
-struct BoundingBox { Vector3_s0057_3520 mMin; Vector3_s0057_3520 mMax; };
+struct BoundingBox { Vector3 mMin; Vector3 mMax; };
 struct RectF {
     float mLeft, mTop, mRight, mBottom;
     RectF(const RectF& r) : mLeft(r.mLeft), mTop(r.mTop), mRight(r.mRight), mBottom(r.mBottom) {}
 };
 struct ICollider_s0057_3520 {
     PV8 PV
-    virtual int Raycast(const Vector3_s0057_3520* start, const Vector3_s0057_3520* end, int a, Vector3_s0057_3520* hit, Vector3_s0057_3520* normal,
+    virtual int Raycast(const Vector3* start, const Vector3* end, int a, Vector3* hit, Vector3* normal,
                         CollisionFilter* filter, int b, int c);   // +0x24
 };
 struct IObject {
@@ -712,7 +712,7 @@ namespace SP {
 IWindowManager_s0057_3520* WindowManager_s0057_3520();
 }
 namespace SP {
-struct cViewer_s0057_3520 { void ScreenToWorld(float x, float y, Vector3_s0057_3520* nearPt, Vector3_s0057_3520* farPt); };   // 0x7c4510
+struct cViewer_s0057_3520 { void ScreenToWorld(float x, float y, Vector3* nearPt, Vector3* farPt); };   // 0x7c4510
 }
 namespace SP {
 struct IApp {
@@ -821,7 +821,7 @@ namespace SP {
 struct cSymmetry_s0057_3520 { bool IsReady(); };       // 0x5ca920
 }
 namespace SP {
-struct cUndo { bool Raycast(int a, Vector3_s0057_3520 origin, Vector3_s0057_3520 dir, Vector3_s0057_3520* hitPos, Vector3_s0057_3520* hitNormal, int b, int c); };   // 0x4c4a30
+struct cUndo { bool Raycast(int a, Vector3 origin, Vector3 dir, Vector3* hitPos, Vector3* hitNormal, int b, int c); };   // 0x4c4a30
 }
 namespace SP {
 struct cLimitsData_s0057_3520 { char pad0[0x6d]; bool mbOverLimit; };
@@ -873,7 +873,7 @@ namespace SP {
 void __cdecl PlayEditorEvent(uint32_t id);                       // 0x4a88d0
 }
 namespace SP {
-void __cdecl ProjectToScreen(const Vector3_s0057_3520& pt, float& x, float& y);   // 0x4a3760
+void __cdecl ProjectToScreen(const Vector3& pt, float& x, float& y);   // 0x4a3760
 }
 namespace SP {
 namespace cSPUISpace {
@@ -999,18 +999,13 @@ static const uint32_t kEditorMessageIds[] = { 0x68cd252 };
 
 // ---- items of slice s005744b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma warning(disable:4035)
-struct Vector3_s0057_44b0 {
-    float x, y, z;
-    Vector3_s0057_44b0() {}
-    Vector3_s0057_44b0(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
-};
 struct ResourceKey {
     uint32_t instanceID;
     uint32_t typeID;
     uint32_t groupID;
     ResourceKey() : instanceID(0), typeID(0), groupID(0) {}
 };
-struct BoundingBox_s0057_44b0 { Vector3_s0057_44b0 lower; Vector3_s0057_44b0 upper; };
+struct BoundingBox_s0057_44b0 { Vector3 lower; Vector3 upper; };
 namespace eastl {
 template <size_t N>
 class bitset { public:
@@ -1145,8 +1140,8 @@ namespace EditorUtils {
 namespace SP {
 class cViewer_s0057_44b0 {
 public:
-    void GetCameraLocationInfo(Vector3_s0057_44b0* pos, Vector3_s0057_44b0* dir, int a, int b);   // 0x007c3d30
-    void GetCameraTransform(Vector3_s0057_44b0* a, Vector3_s0057_44b0* b);                         // 0x007c4900
+    void GetCameraLocationInfo(Vector3* pos, Vector3* dir, int a, int b);   // 0x007c3d30
+    void GetCameraTransform(Vector3* a, Vector3* b);                         // 0x007c4900
 };
 }
 namespace SP {
@@ -1157,14 +1152,14 @@ class cCameraList {
 public:
     virtual void v00(); virtual void v04(); virtual void v08();
     virtual class cCreatureCameraBase_s0057_44b0* GetCamera(uint32_t id);              // +0x0c
-    void GetCameraValues(float* a, float* b, float* c, Vector3_s0057_44b0* v);        // 0x005a2260
+    void GetCameraValues(float* a, float* b, float* c, Vector3* v);        // 0x005a2260
 };
 }
 namespace SP {
 class cCreatureCameraBase_s0057_44b0 {
 public:
     void SetCreature(void* creature);                                       // 0x00627060
-    void SetInitialCameraValues(float a, float b, float c, const Vector3_s0057_44b0& v); // 0x00626b50
+    void SetInitialCameraValues(float a, float b, float c, const Vector3& v); // 0x00626b50
     void SetCallback(void (*cb)(void*), void* data);                         // 0x00625350
 };
 }
@@ -1394,12 +1389,6 @@ extern ResourceKey kLayerKeyB;   // 0x0150d09c
 // ---- items of slice s00576140 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
 void operator delete(void* p);                                              // 0x00f47380
-struct Vector3_s0057_6140 {
-    float x, y, z;
-    Vector3_s0057_6140() {}
-    Vector3_s0057_6140(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
-};
-inline Vector3_s0057_6140 operator-(const Vector3_s0057_6140& a, const Vector3_s0057_6140& b) { return Vector3_s0057_6140(a.x - b.x, a.y - b.y, a.z - b.z); }
 struct ResourceKey_s0057_6140 {
     uint32_t instanceID;
     uint32_t typeID;
@@ -1590,10 +1579,10 @@ struct Matrix3 {
     Matrix3() {}
     Matrix3(const Matrix3& x);                                              // 0x0041cb40
 };
-Matrix3& MakeRotation(Matrix3& out, const Vector3_s0057_6140& axis, float angle);    // 0x00453b20
+Matrix3& MakeRotation(Matrix3& out, const Vector3& axis, float angle);    // 0x00453b20
 struct BoundingBox_s0057_6140 {
-    Vector3_s0057_6140 lower;
-    Vector3_s0057_6140 upper;
+    Vector3 lower;
+    Vector3 upper;
     BoundingBox_s0057_6140();
 };
 namespace SP {
@@ -1777,7 +1766,7 @@ public:
     cSPEditorModel_s0057_6140* SaveModel() { return (cSPEditorModel_s0057_6140*)mEditorSaveModel.mpObject; }
     int GetEditorCategory();
     void UpdateBackgroundLayer();
-    uint32_t PickHover(const Vector3_s0057_6140& pos);
+    uint32_t PickHover(const Vector3& pos);
     bool Shutdown();
     void AddDNA();                                                           // 0x00575f70
 };
@@ -2481,19 +2470,12 @@ extern Vector3_s0057_ae10 gConst;   // 0x0150cc08
 
 // ---- items of slice s0057af00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define FLT_MAX_VALUE 3.402823466e+38F
-struct Vector3_s0057_af00 {
-    float x, y, z;
-    Vector3_s0057_af00() {}
-    Vector3_s0057_af00(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
-    Vector3_s0057_af00(const Vector3_s0057_af00& v) : x(v.x), y(v.y), z(v.z) {}
-};
-inline Vector3_s0057_af00 operator-(const Vector3_s0057_af00& a, const Vector3_s0057_af00& b) { return Vector3_s0057_af00(a.x - b.x, a.y - b.y, a.z - b.z); }
-inline Vector3_s0057_af00 Lerp(const Vector3_s0057_af00& a, const Vector3_s0057_af00& b, float t)
+inline Vector3 Lerp(const Vector3& a, const Vector3& b, float t)
 {
-    return Vector3_s0057_af00((b.x - a.x) * t + a.x, (b.y - a.y) * t + a.y, (b.z - a.z) * t + a.z);
+    return Vector3((b.x - a.x) * t + a.x, (b.y - a.y) * t + a.y, (b.z - a.z) * t + a.z);
 }
 namespace SP {
- Vector3_s0057_af00 normalized_safe(const Vector3_s0057_af00& v);   // 0x00449c20
+ Vector3 normalized_safe(const Vector3& v);   // 0x00449c20
 }
 struct bitset64 {                          // eastl::bitset<64>
     uint32_t mWord[2];
@@ -2554,7 +2536,7 @@ cSPEditorHandle_s0057_af00* GetBoneForHandle(const AutoRefCount_s0057_af00<IUnkn
 }
 namespace SP {
 namespace EditorUtils {
-cSPEditorBlock_s0057_af00* GetBlockForBallConnector(cMWModel_s0057_af00* model, Vector3_s0057_af00 pos);     // 0x00496bb0
+cSPEditorBlock_s0057_af00* GetBlockForBallConnector(cMWModel_s0057_af00* model, Vector3 pos);     // 0x00496bb0
 }
 }
 namespace SP {
@@ -2618,12 +2600,12 @@ struct IModelWorld {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20();
-    virtual cMWModel_s0057_af00* FindFirstModelAlongLine(const Vector3_s0057_af00& p1, const Vector3_s0057_af00& p2, float* pFactor,
-                                              Vector3_s0057_af00* pIntersection, Vector3_s0057_af00* pUnk, FilterSettings& settings,
+    virtual cMWModel_s0057_af00* FindFirstModelAlongLine(const Vector3& p1, const Vector3& p2, float* pFactor,
+                                              Vector3* pIntersection, Vector3* pUnk, FilterSettings& settings,
                                               int* pHitIndex, int* pUnk2);           // +0x24
 };
 struct cViewer_s0057_af00 {
-    void GetCameraRay(float x, float y, Vector3_s0057_af00* pStart, Vector3_s0057_af00* pEnd);   // 0x007c4510
+    void GetCameraRay(float x, float y, Vector3* pStart, Vector3* pEnd);   // 0x007c4510
 };
 struct cIApp_s0057_af00 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -2636,9 +2618,9 @@ struct cIApp_s0057_af00 {
 };
 struct cSPEditorSkinManager_s0057_af00 {
     void* GetSkin(int index);              // 0x004c49e0
-    bool PickSkin(int lod, Vector3_s0057_af00 start, Vector3_s0057_af00 dir, Vector3_s0057_af00* pPos, Vector3_s0057_af00* pNormal,
+    bool PickSkin(int lod, Vector3 start, Vector3 dir, Vector3* pPos, Vector3* pNormal,
                   float* pDistance, bool bUnk);                              // 0x004c4a30
-    cSPEditorBlock_s0057_af00* GetBlockAtSkinPoint(int lod, Vector3_s0057_af00 pos);              // 0x004c4d30
+    cSPEditorBlock_s0057_af00* GetBlockAtSkinPoint(int lod, Vector3 pos);              // 0x004c4d30
 };
 namespace SP {
 IModelManager_s0057_af00* ModelManager_s0057_af00();             // 0x0067dd80
@@ -2649,7 +2631,7 @@ cIApp_s0057_af00* App_s0057_af00();                              // 0x0067dd10
 struct EditorPickResult {
     cSPEditorBlock_s0057_af00* mpBlock;               // +0x00
     cMWModel_s0057_af00* mpModel;                     // +0x04
-    Vector3_s0057_af00 mPosition;                     // +0x08
+    Vector3 mPosition;                     // +0x08
     bool mbSkin;                           // +0x14
     int mHitIndex;                         // +0x18
     EditorPickResult() : mpBlock(0), mpModel(0), mPosition(0.0f, 0.0f, 0.0f), mbSkin(false), mHitIndex(-1) {}
@@ -3285,23 +3267,9 @@ struct ResourceKey_s0057_d710 {
     uint32_t typeID;
     uint32_t groupID;
 };
-struct Vector3_s0057_d710 {
-    float x, y, z;
-    Vector3_s0057_d710() {}
-    Vector3_s0057_d710(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3_s0057_d710(const Vector3_s0057_d710& o) : x(o.x), y(o.y), z(o.z) {}
-    float Length() const { return (float)sqrt(x * x + y * y + z * z); }
-    float Dot(const Vector3_s0057_d710& o) const { return x * o.x + y * o.y + z * o.z; }
-    Vector3_s0057_d710 operator/(float f) const { float inv = 1.0f / f; return Vector3_s0057_d710(x * inv, y * inv, z * inv); }
-    Vector3_s0057_d710& operator+=(const Vector3_s0057_d710& o) { x += o.x; y += o.y; z += o.z; return *this; }
-    Vector3_s0057_d710 Normalized() const { return *this / Length(); }
-    Vector3_s0057_d710 operator-() const { return Vector3_s0057_d710(-x, -y, -z); }
-    Vector3_s0057_d710 operator*(float f) const { return Vector3_s0057_d710(x * f, y * f, z * f); }
-    Vector3_s0057_d710 operator+(const Vector3_s0057_d710& o) const { return Vector3_s0057_d710(x + o.x, y + o.y, z + o.z); }
-};
-extern const Vector3_s0057_d710 kVector3Zero;     // 0x015e4f18
-extern const Vector3_s0057_d710 kPlaneAxis;       // 0x015e504c
-extern const Vector3_s0057_d710 kUpAxis;          // 0x015e50a4
+extern const Vector3 kVector3Zero;     // 0x015e4f18
+extern const Vector3 kPlaneAxis;       // 0x015e504c
+extern const Vector3 kUpAxis;          // 0x015e50a4
 struct Matrix3_s0057_d710 {
     float m[9];
     Matrix3_s0057_d710() {}
@@ -3412,8 +3380,8 @@ struct cPropManager {
 cPropManager* PropManager_s0057_d710();                                      // 0x00401010
 bool GetPropertyAsKey(cPropertyList_s0057_d710* list, uint32_t id, ResourceKey_s0057_d710& out);  // 0x006a1250
 struct cViewer {
-    void GetCameraLocationInfo(Vector3_s0057_d710* pos, Vector3_s0057_d710* dir, void* a, void* b);   // 0x007c3d30
-    void GetWorldRayFromScreenCoords(float x, float y, Vector3_s0057_d710& origin, Vector3_s0057_d710& dir);  // 0x007c4730
+    void GetCameraLocationInfo(Vector3* pos, Vector3* dir, void* a, void* b);   // 0x007c3d30
+    void GetWorldRayFromScreenCoords(float x, float y, Vector3& origin, Vector3& dir);  // 0x007c4730
 };
 struct cAppSystem {
     PADV(0) PADV(1) PADV(2) PADV(3) PADV(4) PADV(5) PADV(6) PADV(7) PADV(8) PADV(9) PADV(10)
@@ -3427,7 +3395,7 @@ bool IsSymmetryAllowed(int symmetryIndex, int side, int flags);   // 0x004a7ea0
 void SnapBlockPosition(cSPEditorBlock* block, float z, int a, int b);  // 0x0049d1f0
 void FUN_004a0bf0(cSPEditorBlock* block);                          // 0x004a0bf0
 Matrix3_s0057_d710 MirrorMatrix(const Matrix3_s0057_d710& m, int axis);                  // 0x004a8e10
-void RepinBlockToTorso(cSPEditorBlock* block, Vector3_s0057_d710 pos, Matrix3Data orientation, bool b);  // 0x0049fbd0
+void RepinBlockToTorso(cSPEditorBlock* block, Vector3 pos, Matrix3Data orientation, bool b);  // 0x0049fbd0
 void* operator new[](unsigned int n, const char* name, int flags, unsigned int debugFlags,
                      const char* file, int line);                 // 0x00f473a0
 #define EASTL_ALLOCATOR_FILE \
@@ -4255,12 +4223,6 @@ extern "C" void* memcpy(void* dst, const void* src, size_t n);
 extern "C" size_t strlen(const char* s);
 #pragma intrinsic(strlen)
 namespace SP {
-struct Vector3_s0058_2250 {
-    float x, y, z;
-    Vector3_s0058_2250() {}
-    Vector3_s0058_2250(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3_s0058_2250(const Vector3_s0058_2250& v) : x(v.x), y(v.y), z(v.z) {}
-};
 }
 namespace SP {
 extern char gEmptyString_s0058_2250[1];                          // 0x01667bac
@@ -4351,7 +4313,7 @@ struct cSPEditorBlock_s0058_2250 {
     uint32_t pad04[(0x28 - 0x04) / 4];
     cBlockModelLink* mpLink;                          // +0x28
     uint32_t pad2c[(0x48 - 0x2c) / 4];
-    Vector3_s0058_2250 mPosition;                                // +0x48
+    Vector3 mPosition;                                // +0x48
     uint32_t pad54[(0x1d0 - 0x54) / 4];
     float mTwist;                                     // +0x1d0
     float pad1d4;
@@ -4454,7 +4416,7 @@ namespace SP {
 void ScaleBlock(cSPEditorBlock_s0058_2250* block, float amount);                 // 0x004a5b30
 }
 namespace SP {
-Vector3_s0058_2250 GetBlockCenter(cSPEditorBlock_s0058_2250* block);                        // 0x004a5d10
+Vector3 GetBlockCenter(cSPEditorBlock_s0058_2250* block);                        // 0x004a5d10
 }
 namespace SP {
 float GetBlockRadius(cSPEditorBlock_s0058_2250* block);                          // 0x004a5c40
@@ -4472,10 +4434,10 @@ namespace SP {
 void SnapBlock(cSPEditorBlock_s0058_2250* b, int, int, int, int, int, int, int); // 0x004a6d20
 }
 namespace SP {
-cSPEditorBlock_s0058_2250* FindClosestSymmetry(Vector3_s0058_2250 point, cSPEditorBlock_s0058_2250* block);  // 0x0049c570
+cSPEditorBlock_s0058_2250* FindClosestSymmetry(Vector3 point, cSPEditorBlock_s0058_2250* block);  // 0x0049c570
 }
 namespace SP {
-void PlaceSymmetric(cSPEditorBlock_s0058_2250* block, Vector3_s0058_2250 pos, Vector3_s0058_2250 dir,
+void PlaceSymmetric(cSPEditorBlock_s0058_2250* block, Vector3 pos, Vector3 dir,
                     cSPEditorSkinManager_s0058_2250* skin, bool keepZ, float eps);  // 0x0049d6b0
 }
 namespace SP {
@@ -4511,24 +4473,18 @@ public:
 // ---- items of slice s00582fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kAngleScale;                                  // 0x015e50a0
 extern const float kCreatureSpeed;                               // 0x015e4f9c
-struct Vector3_s0058_2fe0 {
-    float x, y, z;
-    Vector3_s0058_2fe0() {}
-    Vector3_s0058_2fe0(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
-    Vector3_s0058_2fe0(const Vector3_s0058_2fe0& v) : x(v.x), y(v.y), z(v.z) {}
-};
 struct Matrix3_s0058_2fe0 {
-    Vector3_s0058_2fe0 row[3];
+    Vector3 row[3];
     Matrix3_s0058_2fe0(const Matrix3_s0058_2fe0& m);                                   // 0x0041cb40
 };
-extern const Vector3_s0058_2fe0 kVecDefault;                                // 0x015e4f18
-extern const Vector3_s0058_2fe0 kAxisUp;                                    // 0x015e5024
-extern const Vector3_s0058_2fe0 kApproachDir;                               // 0x015e50a4
+extern const Vector3 kVecDefault;                                // 0x015e4f18
+extern const Vector3 kAxisUp;                                    // 0x015e5024
+extern const Vector3 kApproachDir;                               // 0x015e50a4
 float RandomFloatRange(float lo, float hi);                      // 0x00572a10
 float RandomFloat(float range);                                  // 0x00572a60
-Matrix3_s0058_2fe0 MakeRotation(const Vector3_s0058_2fe0& axis, float angle);          // 0x00453b20
-float SignedAngle(const Vector3_s0058_2fe0& a, const Vector3_s0058_2fe0& b, const Vector3_s0058_2fe0& axis, bool c);  // 0x0069b760
-Vector3_s0058_2fe0 GetModelCenter(struct cSPEditorModel_s0058_2fe0* pModel);           // 0x0046bfd0
+Matrix3_s0058_2fe0 MakeRotation(const Vector3& axis, float angle);          // 0x00453b20
+float SignedAngle(const Vector3& a, const Vector3& b, const Vector3& axis, bool c);  // 0x0069b760
+Vector3 GetModelCenter(struct cSPEditorModel_s0058_2fe0* pModel);           // 0x0046bfd0
 bool FUN_004a0ac0(struct cSPEditorModel_s0058_2fe0* pModel);                // 0x004a0ac0
 struct cSPEditorModel_s0058_2fe0 {
     uint32_t pad00[0x10 / 4];
@@ -4593,9 +4549,9 @@ struct cSPEditorAnimatedCreatureManager_s0058_2fe0 {
     void FUN_0059d180(uint32_t id, int v);                                    // 0x0059d180
     cCreatureStructure_s0058_2fe0* GetCreatureStructure(uint32_t id);                    // 0x0059cac0
     void FUN_0059d1e0(uint32_t id, bool b);                                   // 0x0059d1e0
-    bool GetCreaturePosition(uint32_t id, Vector3_s0058_2fe0* pOut);                     // 0x0059d110
+    bool GetCreaturePosition(uint32_t id, Vector3* pOut);                     // 0x0059d110
     void FUN_0059d060(uint32_t id, bool b);                                   // 0x0059d060
-    void SetCreatureTargetPosition(uint32_t id, Vector3_s0058_2fe0 pos, bool a, bool b); // 0x0059cf00
+    void SetCreatureTargetPosition(uint32_t id, Vector3 pos, bool a, bool b); // 0x0059cf00
     void SetCreatureTargetAngle(uint32_t id, float angle, bool a);            // 0x0059cea0
     void SetCreatureSpeeds(uint32_t id, float a, float b);                    // 0x0059d0b0
     void PlayAnimation(uint32_t id, uint32_t anim);                           // 0x0059cb10
@@ -4613,13 +4569,13 @@ struct IMessageManager_s0058_2fe0 {
 };
 IMessageManager_s0058_2fe0* MessageManager();                                            // 0x00401050
 struct cCreatureLayout {
-    void FUN_0062ad70(const Vector3_s0058_2fe0* pTarget, uint32_t id, int index, float size, Vector3_s0058_2fe0 offset);  // 0x0062ad70
+    void FUN_0062ad70(const Vector3* pTarget, uint32_t id, int index, float size, Vector3 offset);  // 0x0062ad70
 };
 struct cPaintCreatureRec {
     uint32_t mCreatureId;                                        // +0x00
     float m04;                                                   // +0x04
     float mApproachDistance;                                     // +0x08
-    Vector3_s0058_2fe0 mOffset;                                             // +0x0c
+    Vector3 mOffset;                                             // +0x0c
     bool mb18, mb19, mb1a, mb1b, mb1c;                           // +0x18
     float m20, m24, m28;                                         // +0x20
     int m2c;                                                     // +0x2c
@@ -5902,17 +5858,9 @@ public:
 extern const float kInvalidAbilityValue;   // @ 0x150cea8
 // RoundToInt: the vetted SseRoundToInt in sse_helpers.h
 
-struct Vector3_s0058_be50 {
-    float x, y, z;
-    Vector3_s0058_be50() {}
-    Vector3_s0058_be50(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3_s0058_be50(const Vector3_s0058_be50& v) : x(v.x), y(v.y), z(v.z) {}
-};
-inline Vector3_s0058_be50 operator+(const Vector3_s0058_be50& a, const Vector3_s0058_be50& b) { return Vector3_s0058_be50(a.x + b.x, a.y + b.y, a.z + b.z); }
-inline Vector3_s0058_be50 operator*(const Vector3_s0058_be50& a, float s) { return Vector3_s0058_be50(a.x * s, a.y * s, a.z * s); }
-extern const Vector3_s0058_be50 kTransformZero;       // @ 0x15e4fd4
-extern const Vector3_s0058_be50 kCameraFocusDefault;  // @ 0x15e4f18
-extern const Vector3_s0058_be50 kShadowDirection;     // @ 0x150cd50
+extern const Vector3 kTransformZero;       // @ 0x15e4fd4
+extern const Vector3 kCameraFocusDefault;  // @ 0x15e4f18
+extern const Vector3 kShadowDirection;     // @ 0x150cd50
 struct Matrix3_s0058_be50 {
     float m[9];
     Matrix3_s0058_be50(const Matrix3_s0058_be50& o);             // @ 0x41cb40 (out of line)
@@ -5921,17 +5869,17 @@ extern const Matrix3_s0058_be50 kTransformIdentity;   // @ 0x15e5114
 struct cSPTransform_s0058_be50 {
     uint16_t mFlags;
     uint16_t mModificationCount;
-    Vector3_s0058_be50 mTranslation;
+    Vector3 mTranslation;
     float mScale;
     Matrix3_s0058_be50 mRotation;
     __forceinline cSPTransform_s0058_be50()
         : mFlags(0), mModificationCount(0), mTranslation(kTransformZero), mScale(1.0f),
           mRotation(kTransformIdentity) {}
-    void SetTranslation(const Vector3_s0058_be50& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
+    void SetTranslation(const Vector3& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
 };
 struct cSPBoundingBox_s0058_be50 {
-    Vector3_s0058_be50 mMin, mMax;
-    Vector3_s0058_be50 GetCenter() const { return (mMin + mMax) * 0.5f; }
+    Vector3 mMin, mMax;
+    Vector3 GetCenter() const { return (mMin + mMax) * 0.5f; }
 };
 namespace EA {
 class Stopwatch_s0058_be50 {
@@ -6013,7 +5961,7 @@ namespace SP {
 bool GetPropertyAsKeyInstance(const cPropertyList_s0058_be50* list, uint32_t id, uint32_t* value);  // @ 0x6a12a0
 }
 namespace SP {
-bool GetPropertyAsVector3(const cPropertyList_s0058_be50* list, uint32_t id, Vector3_s0058_be50* value);       // @ 0x6a1110
+bool GetPropertyAsVector3(const cPropertyList_s0058_be50* list, uint32_t id, Vector3* value);       // @ 0x6a1110
 }
 namespace SP {
 class cDirectPropertyList_s0058_be50 {
@@ -6361,7 +6309,7 @@ cEditorTactilityManager* EditorTactilityManager();                    // @ 0x401
 namespace SP {
 class cEditorCameraController {
 public:
-    void SetCameraOffsetPosition(Vector3_s0058_be50 position, bool instant);     // @ 0x5a2010
+    void SetCameraOffsetPosition(Vector3 position, bool instant);     // @ 0x5a2010
     void DoAutoZoom(cSPEditorModel_s0058_be50* model, int deltaMS);              // @ 0x5a33c0
 };
 }
@@ -6390,7 +6338,7 @@ public:
 namespace SP {
 class cSPEditorAnimatedCreatureManager_s0058_be50 {
 public:
-    bool GetCreaturePosition(uint32_t creatureID, Vector3_s0058_be50* position);  // @ 0x59d110
+    bool GetCreaturePosition(uint32_t creatureID, Vector3* position);  // @ 0x59d110
     void Update(int deltaMS);                                         // @ 0x59d610
     bool IsAnimationPlaying(uint32_t creatureID, uint32_t animID);    // @ 0x59cc40
 };
@@ -6416,7 +6364,7 @@ cAchievementNotifier* AchievementNotifier();                          // @ 0x67c
 namespace SP {
 class cViewer_s0058_be50 {
 public:
-    void GetCameraLocationInfo(Vector3_s0058_be50* position, Vector3_s0058_be50* direction, Vector3_s0058_be50* up, Vector3_s0058_be50* right) const;  // @ 0x7c3d30
+    void GetCameraLocationInfo(Vector3* position, Vector3* direction, Vector3* up, Vector3* right) const;  // @ 0x7c3d30
 };
 }
 namespace SP {
@@ -6443,10 +6391,10 @@ public:
     PADV(0) PADV(1) PADV(2)
     virtual void Update();                                            // 0x0c
     PADV(4) PADV(5) PADV(6) PADV(7) PADV(8) PADV(9) PADV(10) PADV(11)
-    virtual void SetDirection(const Vector3_s0058_be50* direction);              // 0x30
+    virtual void SetDirection(const Vector3* direction);              // 0x30
     PADV(13)
-    virtual void SetCentreOfInterest(const Vector3_s0058_be50* centre, const Vector3_s0058_be50* direction);  // 0x38
-    virtual void SetEffectiveViewer(const Vector3_s0058_be50* cameraPosition);   // 0x3c
+    virtual void SetCentreOfInterest(const Vector3* centre, const Vector3* direction);  // 0x38
+    virtual void SetEffectiveViewer(const Vector3* cameraPosition);   // 0x3c
     PADV(16) PADV(17) PADV(18)
     virtual uint32_t GetType();                                       // 0x4c
 };
@@ -7011,11 +6959,6 @@ volatile int g_s56_sink;
 // ---- items of slice s005b94b0 end
 
 // ---- items of slice s00591fa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s0059_1fa0 {
-    float x, y, z;
-    Vector3_s0059_1fa0() {}
-    Vector3_s0059_1fa0(const Vector3_s0059_1fa0& v) : x(v.x), y(v.y), z(v.z) {}
-};
 struct ResourceKey_s0059_1fa0 {
     uint32_t instanceID, typeID, groupID;
 };
@@ -7032,10 +6975,10 @@ inline Flags128 MakeFlags128(uint32_t mask) {
     return f;
 }
 struct BoundingBox_s0059_1fa0 {
-    Vector3_s0059_1fa0 mMin, mMax;
+    Vector3 mMin, mMax;
 };
 struct Plane {
-    Vector3_s0059_1fa0 n;
+    Vector3 n;
     float d;
 };
 struct Rect {
@@ -7133,8 +7076,8 @@ IMessageServer_s0059_1fa0* MessageServer_s0059_1fa0();                          
 namespace SP {
 class cViewer_s0059_1fa0 {
 public:
-    void GetCameraLocationInfo(Vector3_s0059_1fa0* pos, Vector3_s0059_1fa0* dir, int a, int b);   // 0x007c3d30
-    void GetCameraRayOrigin(Vector3_s0059_1fa0* origin, Vector3_s0059_1fa0* dir);                 // 0x007c4900
+    void GetCameraLocationInfo(Vector3* pos, Vector3* dir, int a, int b);   // 0x007c3d30
+    void GetCameraRayOrigin(Vector3* origin, Vector3* dir);                 // 0x007c4900
 };
 }
 namespace SP {
@@ -7285,7 +7228,7 @@ public:
     uint32_t pad0[0xc / 4];
     ResourceKey_s0059_1fa0 mKey;                                       // +0x0c
     const wchar_t* GetFileName();                           // 0x004ae000
-    void SetRegionColor(int region, Vector3_s0059_1fa0 color);         // 0x004add30
+    void SetRegionColor(int region, Vector3 color);         // 0x004add30
 };
 }
 namespace SP {
@@ -7294,7 +7237,7 @@ public:
     virtual void v00(); virtual void v04();
     virtual void Release();                                 // +0x08
     uint32_t pad4[(0x144 - 4) / 4];
-    Vector3_s0059_1fa0 mPosition;                                      // +0x144
+    Vector3 mPosition;                                      // +0x144
     BoundingBox_s0059_1fa0* GetBBox(BoundingBox_s0059_1fa0* out, int a, int b, int c);   // 0x0044ae00
 };
 }
@@ -7316,7 +7259,7 @@ public:
     void SetSource(uint32_t source);                        // 0x004b26e0
     void ReadFromProp(uint32_t propID);                     // 0x004b2bb0
     void WriteToProp(cSPEditorModel_s0059_1fa0* model, int region);    // 0x004b2f80
-    void SetRegionColor(Vector3_s0059_1fa0 color, int region);         // 0x004b3c70
+    void SetRegionColor(Vector3 color, int region);         // 0x004b3c70
 };
 }
 namespace SP {
@@ -7375,7 +7318,7 @@ public:
 };
 }
 namespace SP {
-void WorldToScreen(const Vector3_s0059_1fa0* pos, float* x, float* y);    // 0x004a3760
+void WorldToScreen(const Vector3* pos, float* x, float* y);    // 0x004a3760
 }
 namespace SP {
 class cSPPlayMode_s0059_1fa0 {
@@ -7462,11 +7405,11 @@ namespace SP {
 struct XformMsg {
     uint16_t mFlags;
     uint16_t mChangeCount;
-    Vector3_s0059_1fa0 mPosition;                                      // +0x04
+    Vector3 mPosition;                                      // +0x04
     float mScale;                                           // +0x10
     float mRotation[9];
     XformMsg();                                             // 0x00434040
-    void SetPosition(const Vector3_s0059_1fa0& v) { mFlags |= 4; mChangeCount++; mPosition = v; }
+    void SetPosition(const Vector3& v) { mFlags |= 4; mChangeCount++; mPosition = v; }
     void SetScale(float s) { mChangeCount++; mScale = s; }
 };
 }
@@ -7517,16 +7460,16 @@ namespace SP {
 cEffectsWorld_s0059_1fa0* GetEditorEffectsWorld();                     // 0x00401050
 }
 namespace SP {
-bool IntersectRayPlane(const Vector3_s0059_1fa0* origin, const Vector3_s0059_1fa0* dir, const Plane* plane, float* t);  // 0x0044e640
+bool IntersectRayPlane(const Vector3* origin, const Vector3* dir, const Plane* plane, float* t);  // 0x0044e640
 }
 namespace SP {
-Vector3_s0059_1fa0* Vector3_Normalize(Vector3_s0059_1fa0* out, const Vector3_s0059_1fa0* v);  // 0x00436ce0
+Vector3* Vector3_Normalize(Vector3* out, const Vector3* v);  // 0x00436ce0
 }
 namespace SP {
 void PlayUISound(uint32_t soundID);                         // 0x004a88d0
 }
 namespace SP {
-void ColorFromRGB(Vector3_s0059_1fa0* out, uint32_t rgb);              // 0x00576ab0
+void ColorFromRGB(Vector3* out, uint32_t rgb);              // 0x00576ab0
 }
 namespace SP {
 void SplitPath(const wchar_t* path, wchar_t* drive, wchar_t* dir, wchar_t* fname, wchar_t* ext, int flags);  // 0x00930180
@@ -7553,7 +7496,7 @@ namespace SP {
 extern Flags128 gAllValidity;                               // 0x015dac10
 }
 namespace SP {
-extern Vector3_s0059_1fa0 gRolloverDefaultPos;                         // 0x015e4f18
+extern Vector3 gRolloverDefaultPos;                         // 0x015e4f18
 }
 namespace SP {
 class cConfigMessage {
@@ -8546,7 +8489,7 @@ void cAppModeEditorBase_s0057_3520::ShowBlockAbilities(cEditorBlock* block)
             cEditorBlock* active = mActiveBlock.mpObject;
             BoundingBox tmp;
             const BoundingBox& bbox = active->GetBBox(&tmp, 0, 0, 0);
-            Vector3_s0057_3520 center = (bbox.mMax + bbox.mMin) * 0.5f;
+            Vector3 center = (bbox.mMax + bbox.mMin) * 0.5f;
             float screenX, screenY;
             ProjectToScreen(center, screenX, screenY);
             layout->SetPositionAndOffset(screenX, screenY, (area.mRight - area.mLeft) * 0.025f, (area.mBottom - area.mTop) * 0.0f);
@@ -8664,14 +8607,14 @@ cEditorBlock* cAppModeEditorBase_s0057_3520::GetSelectableBlock()
 namespace SP {
 bool cAppModeEditorBase_s0057_3520::IsMousedOverModel(float x, float y)
 {
-    Vector3_s0057_3520 nearPt, farPt;
+    Vector3 nearPt, farPt;
     App()->GetViewer()->ScreenToWorld(x, y, &nearPt, &farPt);
     cUndo* undo = mpUndo;
     if (undo) {
-        Vector3_s0057_3520 dir = farPt - nearPt;
+        Vector3 dir = farPt - nearPt;
         const float len = sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z + 1e-8f);
         const float inv = 1.0f / len;
-        Vector3_s0057_3520 hitPos, hitNormal;
+        Vector3 hitPos, hitNormal;
         if (undo->Raycast(1, nearPt, inv * dir, &hitPos, &hitNormal, 0, 1))
             return true;
     }
@@ -9035,9 +8978,9 @@ void SP::cAppModeEditorBase_s0057_44b0::PurchaseBlock(cSPEditorBlock_s0057_44b0*
             mCurrentConfigProperties->GetProperty(0xb3a88b0b, prop);
         uint32_t instance = 0;
         if (SP::GetPropertyAsKeyInstance(mCurrentConfigProperties, 0xd3a86350, &instance)) {
-            Vector3_s0057_44b0 pos, dir;
+            Vector3 pos, dir;
             SP::App_s0057_44b0()->GetViewer()->GetCameraLocationInfo(&pos, &dir, 0, 0);
-            Vector3_s0057_44b0 a, b;
+            Vector3 a, b;
             SP::App_s0057_44b0()->GetViewer()->GetCameraTransform(&a, &b);
         }
     }
@@ -9095,7 +9038,7 @@ struct EditorBaseLifetime {
 void SP::cAppModeEditorBase_s0057_44b0::SwitchToPlayModeCamera()
 {
     float a, b, c;
-    Vector3_s0057_44b0 v;
+    Vector3 v;
     SP::cCameraList* cams = SP::App_s0057_44b0()->GetCameraManager()->GetCameras();
     cams->GetCameraValues(&a, &b, &c, &v);
     SP::App_s0057_44b0()->GetCameraManager()->SetActiveCameraID(0x3d437f9);
@@ -9497,7 +9440,7 @@ cEditorSnapshot* uninitialized_copy_snapshot(const cEditorSnapshot* first, const
 }
 
 // @ 0x00576ab0
-Vector3_s0057_6140* ColorToVector3(Vector3_s0057_6140* out, uint32_t color)
+Vector3* ColorToVector3(Vector3* out, uint32_t color)
 {
     out->x = (float)((color >> 16) & 0xff) * (1.0f / 255.0f);
     out->y = (float)((color >> 8) & 0xff) * (1.0f / 255.0f);
@@ -9506,7 +9449,7 @@ Vector3_s0057_6140* ColorToVector3(Vector3_s0057_6140* out, uint32_t color)
 }
 
 // @ 0x00576b00
-Matrix3 RotationMatrix(const Vector3_s0057_6140& axis, float angle)
+Matrix3 RotationMatrix(const Vector3& axis, float angle)
 {
     Matrix3 m;
     return MakeRotation(m, axis, angle);
@@ -9515,8 +9458,8 @@ Matrix3 RotationMatrix(const Vector3_s0057_6140& axis, float angle)
 // @ 0x00576b40
 BoundingBox_s0057_6140::BoundingBox_s0057_6140()
 {
-    lower = Vector3_s0057_6140(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
-    upper = Vector3_s0057_6140(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
+    lower = Vector3(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
+    upper = Vector3(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
 }
 
 // @ 0x00576bb0
@@ -10380,8 +10323,8 @@ EditorPickResult cAppModeEditorBase_s0057_af00::Pick(float x, float y, bool bBlo
 
     float t = 0.0f;
     int hitIndex = -1;
-    Vector3_s0057_af00 rayStart;
-    Vector3_s0057_af00 rayEnd;
+    Vector3 rayStart;
+    Vector3 rayEnd;
     App_s0057_af00()->GetViewer()->GetCameraRay(x, y, &rayStart, &rayEnd);
 
     if (!bBlocksOnly) {
@@ -10482,16 +10425,16 @@ EditorPickResult cAppModeEditorBase_s0057_af00::Pick(float x, float y, bool bBlo
             blockSettings.requiredGroupFlags.set(ModelManager_s0057_af00()->GetGroupFlag(kGroupRigblock, 0));
             if (mbPickVertebrae)
                 blockSettings.requiredGroupFlags.set(ModelManager_s0057_af00()->GetGroupFlag(kGroupVertebra, 0));
-            Vector3_s0057_af00 rigblockHit;
+            Vector3 rigblockHit;
             cMWModel_s0057_af00* pRigblockModel = mpMainModelWorld->FindFirstModelAlongLine(rayStart, rayEnd, &t, &rigblockHit, 0, blockSettings, &blockPick.mHitIndex, 0);
 
             bool bSkinHitLod1 = false;
             bool bSkinHit = false;
             float skinDistance = -1.0f;
-            Vector3_s0057_af00 skinPos;
-            Vector3_s0057_af00 skinNormal;
+            Vector3 skinPos;
+            Vector3 skinNormal;
             if (mpSkinManager && !bBallConnectorPicked) {
-                Vector3_s0057_af00 dir = SP::normalized_safe(rayEnd - rayStart);
+                Vector3 dir = SP::normalized_safe(rayEnd - rayStart);
                 bSkinHitLod1 = mpSkinManager->PickSkin(1, rayStart, dir, &skinPos, &skinNormal, &skinDistance, true);
                 bSkinHit = bSkinHitLod1;
                 if (!bSkinHitLod1)
@@ -10881,14 +10824,14 @@ bool cAppModeEditorBase_s0057_d710::FUN_0057d710(const ResourceKey_s0057_d710& k
             bUsePlaneAxis = *prop->GetBool();
     }
 
-    Vector3_s0057_d710 camPos;
-    Vector3_s0057_d710 camDir;
+    Vector3 camPos;
+    Vector3 camDir;
     App_s0057_d710()->GetViewer()->GetCameraLocationInfo(&camPos, &camDir, 0, 0);
-    Vector3_s0057_d710 planePoint = camPos;
+    Vector3 planePoint = camPos;
     mEditorSaveModel->GetScale();
     planePoint += camDir.Normalized() * camPos.Length() * 0.9f;
-    Vector3_s0057_d710 planeNormal = -camDir;
-    Vector3_s0057_d710 horizDir = Vector3_s0057_d710(camDir.x, camDir.y, 0.0f).Normalized();
+    Vector3 planeNormal = -camDir;
+    Vector3 horizDir = Vector3(camDir.x, camDir.y, 0.0f).Normalized();
     float upDot = fabsf(horizDir.Dot(kUpAxis));
     if (bUsePlaneAxis && upDot < 0.8f) {
         planeNormal = kPlaneAxis;
@@ -10896,10 +10839,10 @@ bool cAppModeEditorBase_s0057_d710::FUN_0057d710(const ResourceKey_s0057_d710& k
     }
     float planeD = -planeNormal.Dot(planePoint);
 
-    Vector3_s0057_d710 rayOrigin;
-    Vector3_s0057_d710 rayDir;
+    Vector3 rayOrigin;
+    Vector3 rayDir;
     App_s0057_d710()->GetViewer()->GetWorldRayFromScreenCoords(screenX, screenY, rayOrigin, rayDir);
-    Vector3_s0057_d710 hit = kVector3Zero;
+    Vector3 hit = kVector3Zero;
     float denom = rayDir.Dot(planeNormal);
     if (denom != 0.0f) {
         float t = -(rayOrigin.Dot(planeNormal) + planeD) / denom;
@@ -11837,7 +11780,7 @@ bool cAppModeEditorBase_s0058_2250::OnBlockWheel(cSPEditorBlock_s0058_2250* bloc
                 return false;
             amount *= 0.5f;
             ScaleBlock(block, amount);
-            Vector3_s0058_2250 center = GetBlockCenter(block);
+            Vector3 center = GetBlockCenter(block);
             float radius = GetBlockRadius(block);
 
             intrusive_ptr_s0058_2250<cSPEditorBlock_s0058_2250> p = GetScaleParent(block);
@@ -11910,7 +11853,7 @@ bool cAppModeEditorBase_s0058_2250::OnBlockWheel(cSPEditorBlock_s0058_2250* bloc
             int count = blocks.size();
             for (int i = 0; i < count; ++i) {
                 cSPEditorBlock_s0058_2250* sym = FindClosestSymmetry(blocks[i]->mPosition, mpSkeleton->mpSymmetryRoot);
-                Vector3_s0058_2250 symPos = GetBlockCenter(sym);
+                Vector3 symPos = GetBlockCenter(sym);
                 cSPEditorBlock_s0058_2250* cur = blocks[i];
                 float dx = cur->mPosition.x - symPos.x;
                 float dy = cur->mPosition.y - symPos.y;
@@ -11919,7 +11862,7 @@ bool cAppModeEditorBase_s0058_2250::OnBlockWheel(cSPEditorBlock_s0058_2250* bloc
                     dz = 0.0f;
                 float len = sqrtf(dx * dx + dy * dy + dz * dz + 1e-8f);
                 float invLen = 1.0f / len;
-                PlaceSymmetric(cur, symPos, Vector3_s0058_2250(invLen * dx, invLen * dy, dz * invLen),
+                PlaceSymmetric(cur, symPos, Vector3(invLen * dx, invLen * dy, dz * invLen),
                                mpSkinManager, keepZ, 0.1f);
             }
 
@@ -12069,8 +12012,8 @@ bool cAppModeEditorBase_s0058_2fe0::RunSkinPaintOnEditorModel(int kind, void* pE
                         if (kind == 1) {
                             if (!pExisting)
                                 pCreature->m3c = 0.45f;
-                            Vector3_s0058_2fe0 target = kVecDefault;
-                            Vector3_s0058_2fe0 pos;
+                            Vector3 target = kVecDefault;
+                            Vector3 pos;
                             if (mpCreatureMgr->GetCreaturePosition(mTorsoCreatureId, &pos)) {
                                 cEditorCreature* pTorso = mpCreatureMgr->GetCreature(mTorsoCreatureId);
                                 float size = pTorso->mpExtra->mSize * 1.5f;
@@ -12101,8 +12044,8 @@ bool cAppModeEditorBase_s0058_2fe0::RunSkinPaintOnEditorModel(int kind, void* pE
                                                        mRecs.mpBegin[idx].mOffset);
                                 mpCreatureMgr->SetCreatureTargetPosition(*pId, target, true, true);
 
-                                Vector3_s0058_2fe0 negDir(-kApproachDir.x, -kApproachDir.y, -kApproachDir.z);
-                                Vector3_s0058_2fe0 diff(pos.x - target.x, pos.y - target.y, pos.z - target.z);
+                                Vector3 negDir(-kApproachDir.x, -kApproachDir.y, -kApproachDir.z);
+                                Vector3 diff(pos.x - target.x, pos.y - target.y, pos.z - target.z);
                                 mpCreatureMgr->SetCreatureTargetAngle(
                                     *pId, -SignedAngle(diff, negDir, kAxisUp, true), true);
                                 mpCreatureMgr->SetCreatureSpeeds(*pId, 0.75f, kCreatureSpeed * 0.75f);
@@ -12126,13 +12069,13 @@ bool cAppModeEditorBase_s0058_2fe0::RunSkinPaintOnEditorModel(int kind, void* pE
                         }
 
                         if (kind == 0) {
-                            Vector3_s0058_2fe0 c = GetModelCenter(mpEditorSaveModel);
-                            mpCreatureMgr->SetCreatureTargetPosition(*pId, Vector3_s0058_2fe0(-c.x, -c.y, -c.z), true, false);
+                            Vector3 c = GetModelCenter(mpEditorSaveModel);
+                            mpCreatureMgr->SetCreatureTargetPosition(*pId, Vector3(-c.x, -c.y, -c.z), true, false);
                             if (mEditorMode == 0 || mEditorMode == 1)
                                 mpCreatureMgr->SetCreaturePreserveHeight(*pId, true);
                         } else if (kind == 2) {
-                            Vector3_s0058_2fe0 c = GetModelCenter(mpEditorSaveModel);
-                            mpCreatureMgr->SetCreatureTargetPosition(*pId, Vector3_s0058_2fe0(-c.x, -c.y, -c.z), true, false);
+                            Vector3 c = GetModelCenter(mpEditorSaveModel);
+                            mpCreatureMgr->SetCreatureTargetPosition(*pId, Vector3(-c.x, -c.y, -c.z), true, false);
                             mpCreatureMgr->SetCreaturePreserveHeight(*pId, true);
                         }
                     }
@@ -13505,7 +13448,7 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
         cEditorCameraController* camera = cameraManager->GetCamera(0x029da727);
         if (camera) {
             if (mMode == kModePlay) {
-                Vector3_s0058_be50 position;
+                Vector3 position;
                 if (mpAnimCreatureManager->GetCreaturePosition(mAnimatingCreatureID, &position))
                     camera->SetCameraOffsetPosition(position, false);
             } else {
@@ -13561,16 +13504,16 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
 
     if (mpShadowWorld && mpShadowWorld->GetType() == 0x05e51c99) {
         if (mMode == kModePlay) {
-            Vector3_s0058_be50 position;
+            Vector3 position;
             if (mpAnimCreatureManager->GetCreaturePosition(mAnimatingCreatureID, &position))
                 mpShadowWorld->SetCentreOfInterest(&position, &kShadowDirection);
         } else {
             mpShadowWorld->SetCentreOfInterest(&kCameraFocusDefault, &kShadowDirection);
         }
-        Vector3_s0058_be50 cameraPosition;
+        Vector3 cameraPosition;
         App_s0058_be50()->GetRenderer()->GetMainViewer()->GetCameraLocationInfo(&cameraPosition, 0, 0, 0);
         mpShadowWorld->SetEffectiveViewer(&cameraPosition);
-        Vector3_s0058_be50 direction = kShadowDirection;
+        Vector3 direction = kShadowDirection;
         GetPropertyAsVector3(mpLightingWorld->GetPropertyList(), 0x0100eab8, &direction);
         mpShadowWorld->SetDirection(&direction);
         mpShadowWorld->Update();
@@ -13870,7 +13813,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
             mReplaceBlockRollover->Show(text.GetText((int)cost, true));
             const Rect& area = WindowManager_s0059_1fa0()->GetMainWindow()->GetArea();
             float offsetX = (area.x2 - area.x1) * 0.0125f;
-            Vector3_s0059_1fa0 pos = gRolloverDefaultPos;
+            Vector3 pos = gRolloverDefaultPos;
             float offsetY = (area.y2 - area.y1) * -0.016666668f;
             if (block) {
                 BoundingBox_s0059_1fa0 bbox;
@@ -14040,7 +13983,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         if (!block || !effectID) return false;
         BoundingBox_s0059_1fa0 bb;
         block->GetBBox(&bb, 0, 0, 0);
-        Vector3_s0059_1fa0 center;
+        Vector3 center;
         center.x = (bb.mMin.x + bb.mMax.x) * 0.5f;
         center.y = (bb.mMax.y + bb.mMin.y) * 0.5f;
         float cz = (bb.mMax.z + bb.mMin.z) * 0.5f;
@@ -14106,7 +14049,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
     case 0x90e08f60: {
         // paint a region with a color (or a whole paint theme)
         MsgPaint* msg = (MsgPaint*)pMessage;
-        Vector3_s0059_1fa0 color;
+        Vector3 color;
         ColorFromRGB(&color, msg->mColor);
         cSPEditorSkinManager_s0059_1fa0* skinMgr = mSkinManager;
         if (skinMgr && skinMgr->GetSkin(1) && mEditorModel) {
@@ -14181,7 +14124,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
     case 0xf058b0f2: {
         // money earned/spent: float a "+<amount>" effect at the given world point
         MsgMoney* msg = (MsgMoney*)pMessage;
-        Vector3_s0059_1fa0 pos;
+        Vector3 pos;
         pos.x = msg->x;
         pos.y = msg->y;
         pos.z = msg->z;
@@ -14193,25 +14136,25 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         if (!GetPropertyAsKeyInstance(mCurrentConfigProperties, 0xd3a86351, &effectID)) return false;
         GetEditorEffectsWorld()->StopEffect(0x3f1bf52, 0);
 
-        Vector3_s0059_1fa0 camPos, camDir;
+        Vector3 camPos, camDir;
         App_s0059_1fa0()->GetViewer()->GetCameraLocationInfo(&camPos, &camDir, 0, 0);
         Plane plane;
         plane.n.x = -camDir.x;
         plane.n.y = -camDir.y;
         plane.n.z = -camDir.z;
-        Vector3_s0059_1fa0 p;
+        Vector3 p;
         p.x = camPos.x + height * camDir.x;
         p.y = camPos.y + camDir.y * height;
         p.z = camPos.z + camDir.z * height;
         plane.d = -(p.x * plane.n.x + p.z * plane.n.z + p.y * plane.n.y);
 
-        Vector3_s0059_1fa0 rayOrigin, rayDir;
+        Vector3 rayOrigin, rayDir;
         App_s0059_1fa0()->GetViewer()->GetCameraRayOrigin(&rayOrigin, &rayDir);
-        Vector3_s0059_1fa0 toPoint;
+        Vector3 toPoint;
         toPoint.x = pos.x - rayOrigin.x;
         toPoint.y = pos.y - rayOrigin.y;
         toPoint.z = pos.z - rayOrigin.z;
-        Vector3_s0059_1fa0 normalized;
+        Vector3 normalized;
         rayDir = *Vector3_Normalize(&normalized, &toPoint);
         float t;
         if (IntersectRayPlane(&rayOrigin, &rayDir, &plane, &t)) {
