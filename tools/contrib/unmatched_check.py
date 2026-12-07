@@ -993,11 +993,19 @@ def analyse_tree(tools, files, sizes, jobs, log, covered_at_head=None, obj_dir=N
         for va, n in bind.items():
             if n and n not in bound:
                 bound[n] = va
-        def claim(name, own, T=tools.T, notes=d["notes"]):
+        quals = None
+        if tools.T and hasattr(tools.T, "object_quals"):
+            try:
+                quals = tools.T.object_quals(coff)     # the qualified-name evidence's overload guard (targets.claim)
+            except Exception:           # noqa: BLE001
+                quals = None
+
+        def claim(name, own, T=tools.T, notes=d["notes"], quals=quals):
             va = None
             if T:
                 try:
-                    va = T.claim(name, own if own is not None else -1)[0]
+                    va = (T.claim(name, own if own is not None else -1, quals=quals) if quals is not None
+                          else T.claim(name, own if own is not None else -1))[0]
                 except Exception:       # noqa: BLE001
                     va = None
             return va if va is not None else notes.lookup(name, own)
