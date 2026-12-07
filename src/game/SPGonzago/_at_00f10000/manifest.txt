@@ -8,8 +8,8 @@
 ../src/game/SPGonzago/_at_00f10000.cpp  ?FUN_00f128f0@Host@@QAEXXZ  00f128f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f10000.cpp  ?FUN_00f12970@Host@@QAEXXZ  00f12970  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f10000.cpp  ?FUN_00f12a60@Host@@QAEXXZ  00f12a60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00f10000.cpp  ?FUN_00f12b00@Host@@QAEPAU1@I@Z  00f12b00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00f10000.cpp  ?FUN_00f12de0@Host@@QAEXXZ  00f12de0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?FUN_00f12b00@cScenarioUnlockItemUI@@QAEPAU1@I@Z  00f12b00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?FUN_00f12de0@PaletteScreen@@QAEXXZ  00f12de0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f10000.cpp  _FUN_00f13330@8  00f13330  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f10000.cpp  @FUN_00f13370@12  00f13370  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f10000.cpp  @FUN_00f13890@4  00f13890  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
