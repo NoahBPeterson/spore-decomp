@@ -643,6 +643,19 @@ struct RewardUI {
     int  FUN_00f133d0(uint32_t, int*);
     void FUN_00f139f0();
 };
+struct RewardUiRefHolder {            // an object holding a refcounted interface at +0x10
+    uint8_t        mPad[0x10];
+    RewardUiRef    mRef;
+};
+struct ScreenListener {
+    const void* mpVtbl;                    // +0x00
+    const void* mpVtbl04;                  // +0x04
+    uint32_t    mField08;                  // +0x08
+    RewardUiHolder::Iface* mpOwned0c;      // +0x0c
+    uint32_t    mField10[3];               // +0x10 .. +0x1b
+    RewardUiRef* mpRef1c;                  // +0x1c
+    RewardUiRefHolder* mpRefHolder20;      // +0x20
+};
 // ---- items of slice s00f13330 end
 
 // ---- items of slice s00f145a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4263,25 +4276,21 @@ extern "C" uint8_t __stdcall FUN_00f13330(uint32_t msg, int* data)
 }
 
 // @ 0x00f13370
-extern "C" void* __fastcall FUN_00f13370(void* self, int, uint8_t freeFlag)
+extern "C" ScreenListener* __fastcall FUN_00f13370(ScreenListener* self, int, uint8_t freeFlag)
 {
-    char* s = (char*)self;
-    *(void**)(s + 0x00) = (void*)g_148c09c;
-    *(void**)(s + 0x04) = (void*)g_148c08c;
+    self->mpVtbl = g_148c09c;
+    self->mpVtbl04 = g_148c08c;
     _ReadWriteBarrier();
-    void** p20 = *(void***)(s + 0x20);
-    if (p20)
-        ((FnV)(*(void***)((char*)p20 + 0x10))[4 / 4])((char*)p20 + 0x10);
-    void** p1c = *(void***)(s + 0x1c);
-    if (p1c)
-        ((FnV)(*(void***)p1c)[4 / 4])(p1c);
-    void** p0c = *(void***)(s + 0x0c);
-    if (p0c)
-        ((FnV)(*(void***)p0c)[8 / 4])(p0c);
-    *(void**)(s + 0x04) = (void*)&vtbl_13ec458;
-    *(void**)(s + 0x00) = (void*)&vtbl_13eb938;
+    if (self->mpRefHolder20)
+        self->mpRefHolder20->mRef.Release();
+    if (self->mpRef1c)
+        self->mpRef1c->Release();
+    if (self->mpOwned0c)
+        self->mpOwned0c->Destroy();
+    self->mpVtbl04 = vtbl_13ec458;
+    self->mpVtbl = vtbl_13eb938;
     if (freeFlag & 1)
-        operator_delete(s);
+        operator_delete(self);
     return self;
 }
 
