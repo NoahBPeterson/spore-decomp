@@ -2038,6 +2038,7 @@ struct Bone {                       // stride 0x468; only the used fields are mo
     unsigned char mJiggle;          // +0x370
     unsigned char pad7[0x3];
     float mAvgSegLen;               // +0x374
+    unsigned char mUnmodelled[0x468 - 0x378];
 };
 }
 namespace nSPCreatureAnim {
@@ -3644,8 +3645,8 @@ void Solver_UpdateSegment(Solver* self, void* unk, Solver* a)
 float nSPCreatureAnim::Solver::DistX(float k, int i0, int i1)
 {
     Solver* self = this;
-    const float* pa = &((Bone*)((char*)self->mBones + i0 * 0x468))->mOffsetX;
-    const float* pb = &((Bone*)((char*)self->mBones + i1 * 0x468))->mOffsetX;
+    const float* pa = &self->mBones[i0].mOffsetX;
+    const float* pb = &self->mBones[i1].mOffsetX;
     float ax = pa[0];
     float bx = pb[0];
     float az = pa[2];
@@ -3660,8 +3661,8 @@ float nSPCreatureAnim::Solver::DistX(float k, int i0, int i1)
 float nSPCreatureAnim::Solver::DistY(float k, int i0, int i1)
 {
     Solver* self = this;
-    const float* pa = &((Bone*)((char*)self->mBones + i0 * 0x468))->mOffsetX;
-    const float* pb = &((Bone*)((char*)self->mBones + i1 * 0x468))->mOffsetX;
+    const float* pa = &self->mBones[i0].mOffsetX;
+    const float* pb = &self->mBones[i1].mOffsetX;
     float ay = pa[1];
     float by = pb[1];
     float az = pa[2];
@@ -3676,8 +3677,8 @@ float nSPCreatureAnim::Solver::DistY(float k, int i0, int i1)
 float nSPCreatureAnim::Solver::SqX(float k, int i0, int i1)
 {
     Solver* self = this;
-    Bone* a = (Bone*)((char*)self->mBones + i0 * 0x468);
-    Bone* b = (Bone*)((char*)self->mBones + i1 * 0x468);
+    Bone* a = &self->mBones[i0];
+    Bone* b = &self->mBones[i1];
     float d = a->mOffsetX - b->mOffsetX;
     return k * (d * d * k);
 }
@@ -3686,8 +3687,8 @@ float nSPCreatureAnim::Solver::SqX(float k, int i0, int i1)
 float nSPCreatureAnim::Solver::SqY(float k, int i0, int i1)
 {
     Solver* self = this;
-    Bone* a = (Bone*)((char*)self->mBones + i0 * 0x468);
-    Bone* b = (Bone*)((char*)self->mBones + i1 * 0x468);
+    Bone* a = &self->mBones[i0];
+    Bone* b = &self->mBones[i1];
     float d = a->mOffsetY - b->mOffsetY;
     return k * (d * d * k);
 }
@@ -3726,7 +3727,7 @@ float nSPCreatureAnim::Solver::SegmentLengthSum(Bone* bone)
 float nSPCreatureAnim::Solver::AverageSegment()
 {
     Solver* self = this;
-    int count = (int)((self->mBonesEnd - self->mBones) / 0x468);
+    int count = (int)(self->mBonesEnd - self->mBones);
     float accum = 0.0f;
     int used = 0;
     if (count != 0) {
@@ -3736,7 +3737,7 @@ float nSPCreatureAnim::Solver::AverageSegment()
                 accum = SegmentLengthSum2(b) + accum;
                 ++used;
             }
-            b = (Bone*)((char*)b + 0x468);
+            ++b;
         } while (--count != 0);
         if (used != 0)
             accum = accum / (float)used;
@@ -3769,27 +3770,27 @@ float* Bone_AddScaledVectors(float* out, Bone* b, float k)
 void nSPCreatureAnim::Solver::BuildOrderPairs()
 {
     Solver* self = this;
-    Bone* b = (Bone*)((char*)self->mBones + self->mRootIndex * 0x468);
+    Bone* b = &self->mBones[self->mRootIndex];
     int idx = 0;
     while (b->mPrevIndex != 0) {
         Bone* cur = b;
         *(Bone**)((char*)self->mOrderPairs + idx * 8) = cur;
         *(int*)((char*)self->mOrderPairs + idx * 8 + 4) = 0;
-        b = (Bone*)((char*)self->mBones + cur->mNextIndex * 0x468);
+        b = &self->mBones[cur->mNextIndex];
         ++idx;
     }
     idx = idx * 4;
     for (;;) {
         *(Bone**)((char*)self->mOrderPairs + idx * 2) = b;
         unsigned int n = (unsigned int)b->mChildCount;
-        Bone* c = (Bone*)((char*)self->mBones + b->mChildFirst * 0x468);
+        Bone* c = &self->mBones[b->mChildFirst];
         int found = 0;
         if (n != 0) {
             do {
                 if ((c->mFlags150 & 8) != 0 && c != b)
                     break;
                 ++found;
-                c = (Bone*)((char*)c + 0x468);
+                ++c;
             } while ((unsigned int)found < n);
         }
         if ((unsigned int)found == n || c == 0)
