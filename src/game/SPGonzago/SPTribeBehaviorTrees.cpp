@@ -10732,6 +10732,15 @@ void FUN_00db2410(void *pCreature, u32 a2, u32 a3, u32 a4, u32 a5, TaskCtx *pCtx
         vc_v(pCtx->mpRefA, 4);
 }
 
+struct GoalInfoView {
+    char mPad00[0x5c];
+    int  mField5c;                                               // +0x5c
+};
+struct ActiveStatView {
+    char  mPad00[0x38];
+    float mfValue38;                                             // +0x38
+};
+
 // @ 0x00db24c0
 char SP__TRIBE_REPAIR_Tick(void *pCreature, TaskCtx *pCtx, float dt)
 {
@@ -10748,18 +10757,18 @@ char SP__TRIBE_REPAIR_Tick(void *pCreature, TaskCtx *pCtx, float dt)
 
     if (pCtx->mFlag1c) {
         void *pObj = pCtx->mpRefB;
-        void *pPos = ((F0p)VS((char *)pObj + 0x34, 0x2c))((char *)pObj + 0x34);
-        tPosX = *(float *)pPos;
-        tPosY = *(float *)((char *)pPos + 4);
-        tPosZ = *(float *)((char *)pPos + 8);
+        Vec3 *pPos = (Vec3 *)((F0p)VS((char *)pObj + 0x34, 0x2c))((char *)pObj + 0x34);
+        tPosX = pPos->x;
+        tPosY = pPos->y;
+        tPosZ = pPos->z;
         tRadius = ((float (__thiscall *)(void *))VS((char *)pObj + 0x34, 0x74))((char *)pObj + 0x34);
         pActive = (pObj != 0) ? ((F0p)VS(pObj, 0x58))(pObj) : 0;
     } else {
         void *pObj = pCtx->mpRefA;
-        void *pPos = ((F0p)VS((char *)pObj + 0x34, 0x2c))((char *)pObj + 0x34);
-        tPosX = *(float *)pPos;
-        tPosY = *(float *)((char *)pPos + 4);
-        tPosZ = *(float *)((char *)pPos + 8);
+        Vec3 *pPos = (Vec3 *)((F0p)VS((char *)pObj + 0x34, 0x2c))((char *)pObj + 0x34);
+        tPosX = pPos->x;
+        tPosY = pPos->y;
+        tPosZ = pPos->z;
         tRadius = ((float (__thiscall *)(void *))VS((char *)pObj + 0x34, 0x74))((char *)pObj + 0x34);
         pActive = (pObj != 0) ? (char *)pObj + 0x120 : 0;
     }
@@ -10781,7 +10790,7 @@ char SP__TRIBE_REPAIR_Tick(void *pCreature, TaskCtx *pCtx, float dt)
     case 0: {
         FUN_00c25480(pCreature, (!bl) + 0x13, 0);
         void *pInfo = FUN_00c41ec0_s00db_2060((char *)pCreature + 0xc0);
-        char doMove = (*(int *)((char *)pInfo + 0x5c) == 0);
+        char doMove = (((GoalInfoView *)pInfo)->mField5c == 0);
         if (!doMove) {
             float *pAim = (float *)FUN_00c423c0_s00db_2060(pInfo);
             float ax = pAim[0] - tPosX;
@@ -10794,10 +10803,10 @@ char SP__TRIBE_REPAIR_Tick(void *pCreature, TaskCtx *pCtx, float dt)
             float spd1 = *(float *)0x1470f1c;
             MoveToPointAtSpeed(pCreature, 2, (void *)&tPosX, 1.0f, spd1);
         }
-        void *pPos2 = ((F0p)VS(pLoco, 0x2c))(pLoco);
-        float bx = *(float *)pPos2 - tPosX;
-        float by = *(float *)((char *)pPos2 + 4) - tPosY;
-        float bz = *(float *)((char *)pPos2 + 8) - tPosZ;
+        Vec3 *pPos2 = (Vec3 *)((F0p)VS(pLoco, 0x2c))(pLoco);
+        float bx = pPos2->x - tPosX;
+        float by = pPos2->y - tPosY;
+        float bz = pPos2->z - tPosZ;
         if (bx * bx + by * by + bz * bz < reachSq)
             pCtx->mState = 2;
         break;
@@ -10896,9 +10905,9 @@ char SP__TRIBE_REPAIR_Tick(void *pCreature, TaskCtx *pCtx, float dt)
             pCtx->mState = 3;
         }
         float f = FUN_00bfc490_s00db_2060(pActive);
-        if (f != 1.0f && pActive && *(float *)((char *)pActive + 0x38) > 0.0f) {
+        if (f != 1.0f && pActive && ((ActiveStatView *)pActive)->mfValue38 > 0.0f) {
             float a = ((float (__thiscall *)(void *))VS(pActive, 0x58))(pActive);
-            float b = *(float *)((char *)pActive + 0x38);
+            float b = ((ActiveStatView *)pActive)->mfValue38;
             float c = ((float (__thiscall *)(void *))VS(pActive, 0x58))(pActive);
             float v = (c * *(float *)0x1581284) * dt + b;
             float *pMin = (a <= v) ? &a : &v;
