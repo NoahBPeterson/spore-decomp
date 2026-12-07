@@ -871,14 +871,14 @@ void FUN_00796800(int pMatrix)
 // @ 0x00796910
 int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer,float *pViewMatrix,float *pExtraMatrix)
 {
-  unsigned int uVar1;
+  unsigned int boneCount;
   int iVar2;
   float fVar3;
   float *pfVar4;
-  unsigned int uVar5;
+  unsigned int boneFlag;
   float *pfVar6;
   float *pfVar7;
-  unsigned int uVar8;
+  unsigned int boneIndex;
   float fVar9;
   float fVar10;
   float fVar11;
@@ -895,7 +895,7 @@ int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float fVar22;
   float fVar23;
   float fVar24;
-  int local_11e8;
+  int matrixByteOffset;
   float viewRow0X;
   float viewRow0Y;
   float viewRow0Z;
@@ -1021,9 +1021,9 @@ int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   viewRow3Y = pViewMatrix[0xd];
   viewRow3Z = pViewMatrix[0xe];
   viewRow3W = pViewMatrix[0xf];
-  uVar1 = *(unsigned int *)(pSkeleton + 0x14);
-  uVar8 = 0;
-  if (uVar1 != 0) {
+  boneCount = *(unsigned int *)(pSkeleton + 0x14);
+  boneIndex = 0;
+  if (boneCount != 0) {
     sqrt2X = 1.4142135;
     sqrt2Y = 1.4142135;
     sqrt2Z = 1.4142135;
@@ -1040,10 +1040,10 @@ int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
     oneY = 1.0;
     oneZ = 1.0;
     oneW = 1.0;
-    local_11e8 = 0;
+    matrixByteOffset = 0;
     pfVar6 = spill4 + 75;
     do {
-      pfVar4 = ((FrameAtProc)FUN_011fda50)((void*)pSkeleton, uVar8);
+      pfVar4 = ((FrameAtProc)FUN_011fda50)((void*)pSkeleton, boneIndex);
       fVar9 = sqrt2X * *pfVar4;
       fVar10 = sqrt2Y * pfVar4[1];
       fVar11 = sqrt2Z * pfVar4[2];
@@ -1083,11 +1083,11 @@ int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
                     viewRow3Z * oneZ;
       boneRow3W = ((fVar10 * viewRow1W + fVar9 * viewRow0W) + fVar11 * viewRow2W) +
                     viewRow3W * oneW;
-      iVar2 = *(int *)(pOutputs[2] + uVar8 * 4);
+      iVar2 = *(int *)(pOutputs[2] + boneIndex * 4);
       if ((DAT_01634380 == -1) || (DAT_01634380 == iVar2)) {
         (*DAT_01634378_s0079_6910)(iVar2,&boneRow0X,0,DAT_0163437c);
       }
-      pfVar4 = (float *)(*pBoneMatrices + local_11e8);
+      pfVar4 = (float *)(*pBoneMatrices + matrixByteOffset);
       fVar9 = *pfVar4;
       fVar10 = pfVar4[1];
       fVar11 = pfVar4[2];
@@ -1187,9 +1187,9 @@ int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       pfVar7[7] = fStack_10fc;
       pfVar7[4] = fStack_110c;
       pfVar7[0xb] = fStack_10f8;
-      uVar5 = *(unsigned int *)(iVar2 + uVar8 * 4) & 3;
+      boneFlag = *(unsigned int *)(iVar2 + boneIndex * 4) & 3;
       pfVar4 = pfVar6;
-      if (uVar5 == 0) {
+      if (boneFlag == 0) {
         viewRow0X = boneRow0X;
         viewRow0Y = boneRow0Y;
         viewRow0Z = boneRow0Z;
@@ -1207,7 +1207,7 @@ int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
         viewRow3Z = boneRow3Z;
         viewRow3W = boneRow3W;
       }
-      else if (uVar5 == 1) {
+      else if (boneFlag == 1) {
         viewRow0X = pfVar6[-0x10];
         viewRow0Y = pfVar6[-0xf];
         viewRow0Z = pfVar6[-0xe];
@@ -1226,7 +1226,7 @@ int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
         viewRow3Z = pfVar6[-2];
         viewRow3W = pfVar6[-1];
       }
-      else if (uVar5 == 2) {
+      else if (boneFlag == 2) {
         *pfVar6 = viewRow0X;
         pfVar6[1] = viewRow0Y;
         pfVar6[2] = viewRow0Z;
@@ -1261,8 +1261,8 @@ int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
         viewRow3Z = boneRow3Z;
         viewRow3W = boneRow3W;
       }
-      local_11e8 = local_11e8 + 0x40;
-      uVar8 = uVar8 + 1;
+      matrixByteOffset = matrixByteOffset + 0x40;
+      boneIndex = boneIndex + 1;
       pfVar7 = pfVar7 + 0xc;
       pfVar6 = pfVar4;
       fStack_1120 = fStack_1130;
@@ -1297,7 +1297,7 @@ int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       fStack_105c = fStack_112c;
       fStack_1058 = fStack_1128;
       fStack_1054 = fStack_1124;
-    } while (uVar8 < uVar1);
+    } while (boneIndex < boneCount);
   }
   return 1;
 }
@@ -1307,10 +1307,10 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
 {
   int iVar1;
   float *pfVar2;
-  unsigned int uVar3;
+  unsigned int boneFlag;
   float *pfVar4;
   float *pfVar5;
-  unsigned int uVar6;
+  unsigned int boneIndex;
   float fVar7;
   float fVar8;
   float fVar9;
@@ -1329,7 +1329,7 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float fVar22;
   float fVar23;
   float *local_1734;
-  int local_1730;
+  int matrixByteOffset;
   float local_172c;
   float local_1728;
   float local_1724;
@@ -1337,7 +1337,7 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float fStack_171c;
   float fStack_1718;
   float fStack_1714;
-  unsigned int local_1704;
+  unsigned int boneCount;
   float local_1700;
   float fStack_16fc;
   float fStack_16f8;
@@ -1522,8 +1522,8 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   viewRow3Y = pViewMatrix[0xd];
   viewRow3Z = pViewMatrix[0xe];
   viewRow3W = pViewMatrix[0xf];
-  local_1704 = *(unsigned int *)(pSkeleton + 0x14);
-  uVar6 = 0;
+  boneCount = *(unsigned int *)(pSkeleton + 0x14);
+  boneIndex = 0;
   {
     unsigned int fill = 0xCCCCCCCCu;
     for (int i = 0; i < 32; i++) ((unsigned int *)cacheInverse.guard)[i] = fill;
@@ -1534,7 +1534,7 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   fStack_166c = 1.0;
   fStack_1668 = 1.0;
   fStack_1664 = 1.0;
-  if (local_1704 != 0) {
+  if (boneCount != 0) {
     sqrt2X = 1.4142135;
     sqrt2Y = 1.4142135;
     sqrt2Z = 1.4142135;
@@ -1551,11 +1551,11 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
     fStack_171c = 1.0;
     fStack_1718 = 1.0;
     fStack_1714 = 1.0;
-    local_1730 = 0;
+    matrixByteOffset = 0;
     pfVar4 = cacheMatrix.data;
     do {
       typedef float *(__thiscall *FrameAtFn)(void *, unsigned int);
-      pfVar2 = ((FrameAtFn)FUN_011fda50)((void *)pSkeleton, uVar6);
+      pfVar2 = ((FrameAtFn)FUN_011fda50)((void *)pSkeleton, boneIndex);
       local_172c = pfVar2[7];
       local_1728 = pfVar2[8];
       local_1724 = pfVar2[9];
@@ -1645,12 +1645,12 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
                     fStack_1718 * viewRow3Z;
       fStack_16c4 = ((fVar16 * viewRow1W + fVar10 * viewRow0W) + fVar7 * viewRow2W) +
                     fStack_1714 * viewRow3W;
-      iVar1 = *(int *)(pOutputs[2] + uVar6 * 4);
+      iVar1 = *(int *)(pOutputs[2] + boneIndex * 4);
       fStack_14e4 = fStack_14e8;
       if ((DAT_01634380 == -1) || (DAT_01634380 == iVar1)) {
         (*DAT_01634378_s0079_6ed0)(iVar1,&local_1700,&local_172c,DAT_0163437c);
       }
-      pfVar2 = (float *)(*pBoneMatrices + local_1730);
+      pfVar2 = (float *)(*pBoneMatrices + matrixByteOffset);
       fVar7 = *pfVar2;
       fVar8 = pfVar2[1];
       fVar9 = pfVar2[2];
@@ -1750,8 +1750,8 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       pfVar5[7] = fStack_15ac;
       pfVar5[4] = fStack_162c;
       pfVar5[0xb] = fStack_15a8;
-      uVar3 = *(unsigned int *)(iVar1 + uVar6 * 4) & 3;
-      if (uVar3 == 0) {
+      boneFlag = *(unsigned int *)(iVar1 + boneIndex * 4) & 3;
+      if (boneFlag == 0) {
         fStack_15c0 = local_172c;
         fStack_15bc = local_1728;
         fStack_15b8 = local_1724;
@@ -1786,7 +1786,7 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
         pfVar2 = pfVar4;
         fStack_1664 = fStack_1668;
       }
-      else if (uVar3 == 1) {
+      else if (boneFlag == 1) {
         viewRow0X = pfVar4[-0x10];
         viewRow0Y = pfVar4[-0xf];
         viewRow0Z = pfVar4[-0xe];
@@ -1812,7 +1812,7 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       }
       else {
         pfVar2 = pfVar4;
-        if (uVar3 == 2) {
+        if (boneFlag == 2) {
           pfVar4[8] = viewRow2X;
           pfVar4[9] = viewRow2Y;
           pfVar4[10] = viewRow4X;
@@ -1870,8 +1870,8 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
           fStack_1664 = fStack_1668;
         }
       }
-      local_1730 = local_1730 + 0x40;
-      uVar6 = uVar6 + 1;
+      matrixByteOffset = matrixByteOffset + 0x40;
+      boneIndex = boneIndex + 1;
       pfVar5 = pfVar5 + 0xc;
       pfVar4 = pfVar2;
       fStack_15f0 = fStack_1610;
@@ -1906,7 +1906,7 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       fStack_151c = fStack_160c;
       fStack_1518 = fStack_1608;
       fStack_1514 = fStack_1604;
-    } while (uVar6 < local_1704);
+    } while (boneIndex < boneCount);
   }
   return 1;
 }
@@ -1918,7 +1918,7 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float fVar2;
   float fVar3;
   float *pfVar4;
-  unsigned int uVar5;
+  unsigned int boneFlag;
   float *pfVar6;
   float *pfVar7;
   float *pfVar8;
@@ -1941,9 +1941,9 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float local_1830;
   float local_182c;
   float local_1828;
-  int local_1824;
+  int boneIndex;
   float *local_17f0;
-  int local_17e0;
+  int matrixByteOffset;
   float local_17c0;
   float local_17bc;
   float local_17b8;
@@ -1961,7 +1961,7 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float fStack_1780;
   float fStack_177c;
   float fStack_1778;
-  int local_1774;
+  int boneCount;
   float viewRow0X;
   float viewRow0Y;
   float viewRow0Z;
@@ -2163,7 +2163,7 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   viewRow0Y = pViewMatrix[1];
   viewRow0Z = pViewMatrix[2];
   viewRow0W = pViewMatrix[3];
-  local_1774 = *(int *)(pSkeleton + 0x14);
+  boneCount = *(int *)(pSkeleton + 0x14);
   viewRow1X = pViewMatrix[4];
   viewRow1Y = pViewMatrix[5];
   viewRow1Z = pViewMatrix[6];
@@ -2179,8 +2179,8 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   local_1830 = 1.0;
   local_182c = 1.0;
   local_1828 = 1.0;
-  local_1824 = 0;
-  if (0 < local_1774) {
+  boneIndex = 0;
+  if (0 < boneCount) {
     sqrt2X = 1.4142135;
     sqrt2Y = 1.4142135;
     sqrt2Z = 1.4142135;
@@ -2199,12 +2199,12 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
     oneY = 1.0;
     oneZ = 1.0;
     oneW = 1.0;
-    local_17e0 = 0;
+    matrixByteOffset = 0;
     pfVar6 = spill9;
     pfVar8 = spill10;
     do {
       if (*(int *)(pSkeleton + 0x10) == 0x30) {
-        pfVar4 = (float *)FUN_011fda50(local_1824);
+        pfVar4 = (float *)FUN_011fda50(boneIndex);
         fVar11 = *pfVar4;
         fVar13 = pfVar4[1];
         fVar15 = pfVar4[2];
@@ -2219,7 +2219,7 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
         local_17a4 = pfVar4[0xb];
       }
       else {
-        pfVar4 = (float *)FUN_011fda50(local_1824);
+        pfVar4 = (float *)FUN_011fda50(boneIndex);
         fVar11 = *pfVar4;
         fVar13 = pfVar4[1];
         fVar15 = pfVar4[2];
@@ -2492,7 +2492,7 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
                     viewRow3Z * oneZ;
       fStack_16f4 = ((fVar18 * viewRow1W + fVar10 * viewRow0W) + fVar12 * viewRow2W) +
                     viewRow3W * oneW;
-      iVar1 = *(int *)(pOutputs[2] + local_1824 * 4);
+      iVar1 = *(int *)(pOutputs[2] + boneIndex * 4);
       local_1798 = local_17b4;
       local_1794 = local_17b0;
       local_1790 = local_17ac;
@@ -2500,7 +2500,7 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       if ((DAT_01634380 == -1) || (DAT_01634380 == iVar1)) {
         (*DAT_01634378_s0079_7a20)(iVar1,&local_1730,&local_17b4,DAT_0163437c);
       }
-      pfVar4 = (float *)(*pBoneMatrices + local_17e0);
+      pfVar4 = (float *)(*pBoneMatrices + matrixByteOffset);
       fVar11 = pfVar4[6];
       fVar13 = *pfVar4;
       fVar15 = pfVar4[1];
@@ -2600,8 +2600,8 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       pfVar7[7] = fStack_1678;
       pfVar7[8] = fStack_1618;
       pfVar7[9] = fStack_15d8;
-      uVar5 = *(unsigned int *)(iVar1 + local_1824 * 4) & 3;
-      if (uVar5 == 0) {
+      boneFlag = *(unsigned int *)(iVar1 + boneIndex * 4) & 3;
+      if (boneFlag == 0) {
         viewRow0X = local_1730;
         viewRow0Y = fStack_172c;
         viewRow0Z = fStack_1728;
@@ -2624,7 +2624,7 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
         viewRow3Z = fStack_16f8;
         viewRow3W = fStack_16f4;
       }
-      else if (uVar5 == 1) {
+      else if (boneFlag == 1) {
         viewRow0X = pfVar8[-0x10];
         viewRow0Y = pfVar8[-0xf];
         viewRow0Z = pfVar8[-0xe];
@@ -2650,7 +2650,7 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       else {
         pfVar4 = pfVar6;
         pfVar9 = pfVar8;
-        if (uVar5 == 2) {
+        if (boneFlag == 2) {
           *pfVar8 = viewRow0X;
           pfVar8[1] = viewRow0Y;
           pfVar8[2] = viewRow0Z;
@@ -2695,8 +2695,8 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
           viewRow3W = fStack_16f4;
         }
       }
-      local_17e0 = local_17e0 + 0x40;
-      local_1824 = local_1824 + 1;
+      matrixByteOffset = matrixByteOffset + 0x40;
+      boneIndex = boneIndex + 1;
       local_17f0 = local_17f0 + 0x28;
       pfVar7 = pfVar7 + 0xc;
       pfVar6 = pfVar4;
@@ -2733,7 +2733,7 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       fStack_155c = fStack_167c;
       fStack_1558 = fStack_1678;
       fStack_1554 = fStack_1674;
-    } while (local_1824 < local_1774);
+    } while (boneIndex < boneCount);
   }
   return 1;
 }
