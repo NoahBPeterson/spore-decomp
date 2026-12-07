@@ -645,7 +645,6 @@ extern "C" int   G_15accec;        // 0x15accec
 extern "C" int   G_15accf0;        // 0x15accf0
 extern "C" int   G_15acce0;        // 0x15acce0
 extern "C" char  G_15accf8[];      // 0x15accf8
-extern "C" int*  G_16c7aa4;        // 0x16c7aa4
 extern "C" void* G_16c7b30;        // 0x16c7b30  record factory RefPtr
 extern "C" void* G_13effa8[];      // 0x13effa8  base record vtbl
 extern "C" void* G_148b0b4[];      // 0x148b0b4  derived record vtbl
@@ -932,15 +931,6 @@ struct Field18 { void F32440(int); };                    // 0xf32440
 struct Bag     { void FBA3350(); };                      // 0xba3350
 struct C801360 { void Show(); void Hide(); };            // 0x801360 / 0x801380
 struct PlanetModel { void ComputeContinents(); };         // 0xb87dc0
-struct SpaceMgr {
-    uint8_t       pad00[0x14];
-    cScenarioNode* mpNode;   // +0x14
-    uint8_t       pad18[0x74 - 0x18];
-    void*         mpStore74;  // +0x74
-    uint8_t       pad78[0xcc - 0x78];
-    int32_t       mMode;     // +0xcc
-};
-#define GMGR (*(SpaceMgr**)&g_16c7aa4)
 // ---- items of slice s00ef26c0 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -2933,7 +2923,6 @@ extern uint8_t g_16c7d18;              // 0x016c7d18
 extern float  g_16c7b98, g_16c7b9c, g_16c7ba0;  // Vector3 globals
 extern float  g_15ad338, g_15ad33c, g_15ad340, g_15ad29c;
 extern float  g_1485720, g_1471064, g_13ec4d0, g_1477fc0, g_1441a88;
-extern void*  gSimulator_s00ef_c270;              // 0x016c7aa4
 extern void*  g_15fd918_s00ef_c270;               // 0x015fd918
 int   __cdecl SP_App();
 void* __cdecl FUN_00d20430(int);
@@ -3238,7 +3227,6 @@ extern char  g_15ad2b0;
 extern char  g_16c7c28[];
 struct SceneState;
 extern SceneState* g_016c7b88_s00ef_dee0;               // 0x016c7b88 (checklist singleton)
-extern void* gSimulator_s00ef_dee0;               // 0x016c7aa4
 extern void* g_15fd918_s00ef_dee0;                // 0x015fd918
 extern int*  g_15ad298_s00ef_dee0;                // 0x015ad298
 typedef int  (__thiscall *FN2_ip_s00ef_dee0)(void*, int, void*);
@@ -4562,7 +4550,7 @@ void cSim::FUN_00ef1ca0(void)
     *(u32*)((char*)this + 0x10) = 0;
     FUN_00ef1c40();
     *(u32*)((char*)this + 4) = 0;
-    void* a = *(void**)((char*)G_16c7aa4 + 0x74);
+    void* a = g_16c7aa4->mpField74;
     *(void**)((char*)this + 0x14) = a;
     char* b = (char*)*(void**)((char*)a + 0x10);
     u32 cnt = *(u32*)(b + 0x2c24);
@@ -4775,7 +4763,7 @@ void PlanetFlow::RebuildModels()
         }
     }
 
-    if (GMGR->mMode == 2 && flag != 0) {
+    if (g_16c7aa4->mFieldCc == 2 && flag != 0) {
         MWVec* v = &this->mModels;
         AutoRefCount* begin = v->mpBegin;
         AutoRefCount* end = v->mpEnd;
@@ -4784,7 +4772,7 @@ void PlanetFlow::RebuildModels()
         int n = (int)((char*)end - (char*)begin);
         v->mpEnd = (AutoRefCount*)((char*)v->mpEnd + (-(n >> 2)) * 4);
 
-        cModelStore* store = (cModelStore*)(*(void**)((uint8_t*)GMGR->mpStore74 + 0x10));
+        cModelStore* store = (cModelStore*)(*(void**)((uint8_t*)g_16c7aa4->mpField74 + 0x10));
         void* start;
         if (store->mIndex < 0x3fffffffu)
             start = (uint8_t*)store->mpBegin + (uint32_t)store->mIndex * 0x238;
@@ -4830,12 +4818,12 @@ void PlanetFlow::RebuildModels()
     this->mpNode->F3C2C0();
     if (this->mpNode->mField14 != 0) {
         uint8_t r = this->mpNode->F40370();
-        if (GMGR->mMode == 1) {
+        if (g_16c7aa4->mFieldCc == 1) {
             this->mpNode->F427C0();
-        } else if (GMGR->mMode == 2 && r == 0) {
+        } else if (g_16c7aa4->mFieldCc == 2 && r == 0) {
             this->mpNode->F45FD0(2, 0, 0);
         }
-    } else if (GMGR->mMode == 1) {
+    } else if (g_16c7aa4->mFieldCc == 1) {
         this->mpNode->F427C0();
     }
 
@@ -4886,7 +4874,7 @@ void PlanetFlow::AdvanceStage()
     switch (this->mStage) {
     case 0:
         if (this->mCounter == 0) {
-            cScenarioNode* node = GMGR->mpNode;
+            cScenarioNode* node = (cScenarioNode*)g_16c7aa4->mpField14;
             if (node != 0)
                 this->mFlag = (node->FED5330(0x7eaf739u) == 0);
             else
@@ -4916,7 +4904,7 @@ void PlanetFlow::AdvanceStage()
         break;
     case 3: {
         this->RebuildModels();
-        cScenarioNode* node = GMGR->mpNode;
+        cScenarioNode* node = (cScenarioNode*)g_16c7aa4->mpField14;
         if (node != 0) {
             FUN_00ef0b80();
             node->FED5400(0x7eaf739u);
