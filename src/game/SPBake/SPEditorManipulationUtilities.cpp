@@ -2097,19 +2097,23 @@ void RepinBlockToTorso(cSPEditorBlock_s0049_a2a0* block, Vector3_s0049_a2a0 posi
 
 // ---- items of slice s0049fbd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_zero;                 // 0x1485378
-struct Vector3T_s0049_fbd0 {
+struct Vector3TCopyIn {
     float x, y, z;
-    Vector3T_s0049_fbd0() {}
-    Vector3T_s0049_fbd0(const Vector3T_s0049_fbd0& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector3TCopyIn() {}
+    Vector3TCopyIn(const Vector3TCopyIn& v) : x(v.x), y(v.y), z(v.z) {}
+    float& operator[](int i) { return (&x)[i]; }
+    const float& operator[](int i) const { return (&x)[i]; }
+    float Dot2(const Vector3TCopyIn& o) const { return o.x * x + o.y * y + o.z * z; }
+    float Dot_s004a_0b70(const Vector3TCopyIn& o) const { return x * o.x + y * o.y + z * o.z; }
 };
 struct Matrix33T_s0049_fbd0 {
-    Vector3T_s0049_fbd0 xAxis, yAxis, zAxis;
+    Vector3TCopyIn xAxis, yAxis, zAxis;
     Matrix33T_s0049_fbd0() {}
     Matrix33T_s0049_fbd0(const Matrix33T_s0049_fbd0& m) : xAxis(m.xAxis), yAxis(m.yAxis), zAxis(m.zAxis) {}
 };
-struct cSPVector3_s0049_fbd0 : Vector3T_s0049_fbd0 {               // out-of-line copy ctor (Vector3Template copy)
+struct cSPVector3_s0049_fbd0 : Vector3TCopyIn {               // out-of-line copy ctor (Vector3Template copy)
     cSPVector3_s0049_fbd0() {}
-    cSPVector3_s0049_fbd0(const Vector3T_s0049_fbd0& v);              // 0x4098a0
+    cSPVector3_s0049_fbd0(const Vector3TCopyIn& v);              // 0x4098a0
     cSPVector3_s0049_fbd0(const cSPVector3_s0049_fbd0& v);            // 0x4098a0
 };
 struct Mat3B;
@@ -2150,7 +2154,7 @@ struct cSPEditorBlock_s0049_fbd0 {
     char pad0[0x28 - 4];
     cSPEditorModel_s0049_fbd0* mEditorModel;                // +0x28
     char pad1[0x48 - 0x2c];
-    Vector3T_s0049_fbd0 mPosition;                          // +0x48
+    Vector3TCopyIn mPosition;                          // +0x48
     char pad2[0x60 - 0x54];
     Matrix33T_s0049_fbd0 mOrientation;                      // +0x60
     char pad3[0xa8 - 0x84];
@@ -2189,16 +2193,16 @@ struct RefBlockVec {
 };
 cSPEditorBlock_s0049_fbd0* FUN_4a5a70(cSPEditorModel_s0049_fbd0* m);
 cSPEditorBlock_s0049_fbd0* FUN_4a5970(cSPEditorBlock_s0049_fbd0* b);
-Vector3T_s0049_fbd0* FUN_41db10(Vector3T_s0049_fbd0* out, const Vector3T_s0049_fbd0* a, const Vector3T_s0049_fbd0* b);   // a - b
-Vector3T_s0049_fbd0* FUN_41dc10(Vector3T_s0049_fbd0* out, const Vector3T_s0049_fbd0* a, const Vector3T_s0049_fbd0* b);   // a - b
-Vector3T_s0049_fbd0* FUN_41dca0(Vector3T_s0049_fbd0* out, const Vector3T_s0049_fbd0* a, const float* s);      // a * s
-float VectorLength(const Vector3T_s0049_fbd0* v);                       // 0x40ae50
-void Vector3_Normalize(Vector3T_s0049_fbd0* out, const Vector3T_s0049_fbd0* in);   // 0x436ce0
+Vector3TCopyIn* FUN_41db10(Vector3TCopyIn* out, const Vector3TCopyIn* a, const Vector3TCopyIn* b);   // a - b
+Vector3TCopyIn* FUN_41dc10(Vector3TCopyIn* out, const Vector3TCopyIn* a, const Vector3TCopyIn* b);   // a - b
+Vector3TCopyIn* FUN_41dca0(Vector3TCopyIn* out, const Vector3TCopyIn* a, const float* s);      // a * s
+float VectorLength(const Vector3TCopyIn* v);                       // 0x40ae50
+void Vector3_Normalize(Vector3TCopyIn* out, const Vector3TCopyIn* in);   // 0x436ce0
 void FUN_49efc0(cSPEditorBlock_s0049_fbd0*, cSPVector3_s0049_fbd0, cSPVector3_s0049_fbd0, cSPMatrix3_s0049_fbd0, cSPMatrix3_s0049_fbd0, LimbVec<cSPEditorBlock_s0049_fbd0*>*);
-void FUN_49efc0(cSPEditorBlock_s0049_fbd0*, Vector3T_s0049_fbd0, Vector3T_s0049_fbd0, Mat3Id, Matrix33T_s0049_fbd0, LimbVec<cSPEditorBlock_s0049_fbd0*>*);
+void FUN_49efc0(cSPEditorBlock_s0049_fbd0*, Vector3TCopyIn, Vector3TCopyIn, Mat3Id, Matrix33T_s0049_fbd0, LimbVec<cSPEditorBlock_s0049_fbd0*>*);
 bool FUN_49dd20(cSPEditorBlock_s0049_fbd0*, LimbVec<cSPEditorBlock_s0049_fbd0*>*, int);
 void RepinBlockToTorso(cSPEditorBlock_s0049_fbd0* block, cSPVector3_s0049_fbd0 t, cSPMatrix3_s0049_fbd0 r, bool flag);
-void* FUN_4a3dc0(cSPEditorBlock_s0049_fbd0*, void*, cSPVector3_s0049_fbd0, cSPVector3_s0049_fbd0, Vector3T_s0049_fbd0*);
+void* FUN_4a3dc0(cSPEditorBlock_s0049_fbd0*, void*, cSPVector3_s0049_fbd0, cSPVector3_s0049_fbd0, Vector3TCopyIn*);
 void FUN_4a1070(cSPEditorBlock_s0049_fbd0*);
 void FUN_4a29a0(cSPEditorBlock_s0049_fbd0*, void*, void*);
 extern PodVec g_vec015d64d8;         // 0x15d64d8
@@ -2208,16 +2212,10 @@ void GetAllLimbs(cSPEditorBlock_s0049_fbd0* block, LimbVec<cSPEditorBlock_s0049_
 // ---- items of slice s004a1a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kSnapScale;                   // 0x013ef578 (1.3f)
 extern const float kDegenerateEps;            // 0x013ef4c4 (1/65536)
-struct Vector3T_s004a_1a70 {
-    float x, y, z;
-    Vector3T_s004a_1a70() {}
-    Vector3T_s004a_1a70(const Vector3T_s004a_1a70& v) : x(v.x), y(v.y), z(v.z) {}
-    float& operator[](int i) { return (&x)[i]; }
-    const float& operator[](int i) const { return (&x)[i]; }
-};
-struct cSPVector3_s004a_1a70 : Vector3T_s004a_1a70 {
+
+struct cSPVector3_s004a_1a70 : Vector3TCopyIn {
     cSPVector3_s004a_1a70() {}
-    cSPVector3_s004a_1a70(const Vector3T_s004a_1a70& v) : Vector3T_s004a_1a70(v) {}
+    cSPVector3_s004a_1a70(const Vector3TCopyIn& v) : Vector3TCopyIn(v) {}
 };
 template<class T> struct AutoRefCount_s004a_1a70 {
     T* mpObject;
@@ -2454,29 +2452,23 @@ bool __fastcall GetResourceTypeFromModelType_(PickVec* v);               // @ 0x
 // ---- items of slice s004a3dc0 end
 
 // ---- items of slice s004a9920 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3T_s004a_9920 {                               // rw::math::fpu::Vector3Template<float,0>
-    float x, y, z;
-    Vector3T_s004a_9920() {}
-    Vector3T_s004a_9920(const Vector3T_s004a_9920& v) : x(v.x), y(v.y), z(v.z) {}
-    float& operator[](int i) { return (&x)[i]; }
-    const float& operator[](int i) const { return (&x)[i]; }
-};
+
 struct Matrix33T_s004a_9920 {                              // rw::math::fpu::Matrix33Template<float,0>
     Matrix33T_s004a_9920() {}
-    Matrix33T_s004a_9920(const Matrix33T_s004a_9920& m) { xAxis = Vector3T_s004a_9920(m.xAxis); yAxis = Vector3T_s004a_9920(m.yAxis); zAxis = Vector3T_s004a_9920(m.zAxis); }   // emitted out of line @ 0x41cb40
-    Vector3T_s004a_9920 xAxis, yAxis, zAxis;
+    Matrix33T_s004a_9920(const Matrix33T_s004a_9920& m) { xAxis = Vector3TCopyIn(m.xAxis); yAxis = Vector3TCopyIn(m.yAxis); zAxis = Vector3TCopyIn(m.zAxis); }   // emitted out of line @ 0x41cb40
+    Vector3TCopyIn xAxis, yAxis, zAxis;
 };
 struct cSPMatrix3_s004a_9920 : Matrix33T_s004a_9920 {
     static const cSPMatrix3_s004a_9920 IDENTITY;           // @ 0x15d5908
 };
-struct cSPVector3_s004a_9920 : Vector3T_s004a_9920 {
+struct cSPVector3_s004a_9920 : Vector3TCopyIn {
     cSPVector3_s004a_9920() {}
-    cSPVector3_s004a_9920(const Vector3T_s004a_9920& v) : Vector3T_s004a_9920(v) {}
-    cSPVector3_s004a_9920& operator=(const Vector3T_s004a_9920& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    cSPVector3_s004a_9920(const Vector3TCopyIn& v) : Vector3TCopyIn(v) {}
+    cSPVector3_s004a_9920& operator=(const Vector3TCopyIn& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
-Vector3T_s004a_9920 operator*(const Vector3T_s004a_9920& v, const Matrix33T_s004a_9920& m);   // @ 0x41daf0
-Vector3T_s004a_9920 operator-(const Vector3T_s004a_9920& v);                       // @ 0x422020
-Vector3T_s004a_9920 operator+(const Vector3T_s004a_9920& a, const Vector3T_s004a_9920& b);    // @ 0x41dc10
+Vector3TCopyIn operator*(const Vector3TCopyIn& v, const Matrix33T_s004a_9920& m);   // @ 0x41daf0
+Vector3TCopyIn operator-(const Vector3TCopyIn& v);                       // @ 0x422020
+Vector3TCopyIn operator+(const Vector3TCopyIn& a, const Vector3TCopyIn& b);    // @ 0x41dc10
 struct cSPTransform_s004a_9920 {
     uint16_t mFlags;
     uint16_t mModificationCount;
@@ -2487,7 +2479,7 @@ struct cSPTransform_s004a_9920 {
     const cSPMatrix3_s004a_9920& GetRotation() const { return mRotation; }
     void SetRotation(const cSPMatrix3_s004a_9920& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
     void SetScale(float s) { mScale = s; mModificationCount++; }
-    void PreRotate(const Vector3T_s004a_9920& axis, float angle);       // @ 0x6baba0
+    void PreRotate(const Vector3TCopyIn& axis, float angle);       // @ 0x6baba0
 };
 template<class T> struct AutoRefCount_s004a_9920 {
     T* mpObject;
@@ -2571,7 +2563,7 @@ namespace SP {
 struct Quaternion { float x, y, z, w; };
 }
 namespace SP {
-inline void Set(Vector3T_s004a_9920& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+inline void Set(Vector3TCopyIn& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
 }
 namespace SP {
 void* EASTLAlloc(void* allocator, unsigned int n, unsigned int align, unsigned int flags);   // @ 0x42dee0
@@ -2653,16 +2645,16 @@ struct cSPEditorPart;
 
 // ---- items of slice s0048d010 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(fabs_s0048_d010)
-struct Vector3T_s0048_d010 {
+struct Vector3TNoCopy {
     float x, y, z;
-    Vector3T_s0048_d010() {}
+    Vector3TNoCopy() {}
     float& operator[](int i) { return (&x)[i]; }
     const float& operator[](int i) const { return (&x)[i]; }
 };
-struct cSPVector3_s0048_d010 : Vector3T_s0048_d010 {
+struct cSPVector3_s0048_d010 : Vector3TNoCopy {
     cSPVector3_s0048_d010() {}
-    __forceinline cSPVector3_s0048_d010(const Vector3T_s0048_d010& v) { x = v.x; y = v.y; z = v.z; }
-    cSPVector3_s0048_d010& operator=(const Vector3T_s0048_d010& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    __forceinline cSPVector3_s0048_d010(const Vector3TNoCopy& v) { x = v.x; y = v.y; z = v.z; }
+    cSPVector3_s0048_d010& operator=(const Vector3TNoCopy& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
 class hkMemory { public:
     virtual void _v0();
@@ -2840,8 +2832,8 @@ struct cSPEditorBlock_s0048_d010 {
     void SetCollisionFilterInfo(int info);      // @ 0x451e50
 };
 struct BlockList;
-Vector3T_s0048_d010 operator*(const float& s, const Vector3T_s0048_d010& v);              // @ 0x41de40
-Vector3T_s0048_d010 operator+(const Vector3T_s0048_d010& a, const Vector3T_s0048_d010& b);           // @ 0x41dc10
+Vector3TNoCopy operator*(const float& s, const Vector3TNoCopy& v);              // @ 0x41de40
+Vector3TNoCopy operator+(const Vector3TNoCopy& a, const Vector3TNoCopy& b);           // @ 0x41dc10
 void PrepareBlockForStacking(cSPEditorBlock_s0048_d010* block, BlockList& piles, int a, int b, int c);   // @ 0x4a6690
 void ToHkRotation(const Matrix3_s0048_d010& m, hkRotation_s0048_d010& out);               // @ 0x4a8fc0
 __forceinline hkVector4_s0048_d010 ToHkVector4_s0048_d010(const cSPVector3_s0048_d010& v)
@@ -2868,20 +2860,15 @@ struct Vec4T {
     float& operator[](int i) { return (&x)[i]; }
     const float& operator[](int i) const { return (&x)[i]; }
 };
-struct Vector3T_s0048_dcd0 {
-    float x, y, z;
-    Vector3T_s0048_dcd0() {}
-    float& operator[](int i) { return (&x)[i]; }
-    const float& operator[](int i) const { return (&x)[i]; }
-};
-struct Vector3Val : Vector3T_s0048_dcd0 {
+
+struct Vector3Val : Vector3TNoCopy {
     Vector3Val() {}
     Vector3Val(const Vector3Val& v);                                    // @ 0x4098a0
 };
-struct cSPVector3_s0048_dcd0 : Vector3T_s0048_dcd0 {
+struct cSPVector3_s0048_dcd0 : Vector3TNoCopy {
     cSPVector3_s0048_dcd0() {}
-    __forceinline cSPVector3_s0048_dcd0(const Vector3T_s0048_dcd0& v) { x = v.x; y = v.y; z = v.z; }
-    cSPVector3_s0048_dcd0& operator=(const Vector3T_s0048_dcd0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    __forceinline cSPVector3_s0048_dcd0(const Vector3TNoCopy& v) { x = v.x; y = v.y; z = v.z; }
+    cSPVector3_s0048_dcd0& operator=(const Vector3TNoCopy& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
 struct hkBool_s0048_dcd0 {
     char m_bool;
@@ -3055,9 +3042,9 @@ struct cSPEditorBlock_s0048_dcd0 {
     hkRigidBody_s0048_dcd0* mpRigidBody;                   // +0x18c
     Matrix3_s0048_dcd0 GetNeutralOrientation(Vector3Val direction);    // @ 0x4494b0 (ret 0x10)
 };
-Vector3T_s0048_dcd0 operator*(const float& s, const Vector3T_s0048_dcd0& v);              // @ 0x41de40
-Vector3T_s0048_dcd0 operator+(const Vector3T_s0048_dcd0& a, const Vector3T_s0048_dcd0& b);           // @ 0x41dc10
-float VectorLength(const Vector3T_s0048_dcd0& v);                              // @ 0x40ae50
+Vector3TNoCopy operator*(const float& s, const Vector3TNoCopy& v);              // @ 0x41de40
+Vector3TNoCopy operator+(const Vector3TNoCopy& a, const Vector3TNoCopy& b);           // @ 0x41dc10
+float VectorLength(const Vector3TNoCopy& v);                              // @ 0x40ae50
 void PrepareBlockForStacking(cSPEditorBlock_s0048_dcd0* block, BlockList& piles, int a, int b, int c);   // @ 0x4a6690
 void ToHkRotation(const Matrix3_s0048_dcd0& m, hkRotation_s0048_dcd0& out);               // @ 0x4a8fc0
 __forceinline cSPVector3_s0048_dcd0 ToSPVector3_s0048_dcd0(const hkVector4_s0048_dcd0& v)
@@ -3535,21 +3522,17 @@ struct cSPEditorModel;
 // ---- items of slice s0049c210 end
 
 // ---- items of slice s0049cfd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3T_s0049_cfd0 {
-    float x, y, z;
-    Vector3T_s0049_cfd0() {}
-    Vector3T_s0049_cfd0(const Vector3T_s0049_cfd0& v) : x(v.x), y(v.y), z(v.z) {}
-};
+
 struct Matrix33T_s0049_cfd0 {
-    Vector3T_s0049_cfd0 xAxis, yAxis, zAxis;
+    Vector3TCopyIn xAxis, yAxis, zAxis;
     Matrix33T_s0049_cfd0() {}
     Matrix33T_s0049_cfd0(const Matrix33T_s0049_cfd0& m) : xAxis(m.xAxis), yAxis(m.yAxis), zAxis(m.zAxis) {}
 };
-struct cSPVector3_s0049_cfd0 : Vector3T_s0049_cfd0 {
+struct cSPVector3_s0049_cfd0 : Vector3TCopyIn {
     cSPVector3_s0049_cfd0() {}
-    cSPVector3_s0049_cfd0(const Vector3T_s0049_cfd0& v) : Vector3T_s0049_cfd0(v) {}
+    cSPVector3_s0049_cfd0(const Vector3TCopyIn& v) : Vector3TCopyIn(v) {}
     cSPVector3_s0049_cfd0& operator=(const cSPVector3_s0049_cfd0& v) { x = v.x; y = v.y; z = v.z; return *this; }
-    cSPVector3_s0049_cfd0& operator=(const Vector3T_s0049_cfd0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    cSPVector3_s0049_cfd0& operator=(const Vector3TCopyIn& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
 struct cSPMatrix3_s0049_cfd0 : Matrix33T_s0049_cfd0 {
     cSPMatrix3_s0049_cfd0() {}
@@ -3575,20 +3558,20 @@ void ScaleVector(cSPVector3_s0049_cfd0* v, const float& s);                  // 
 // ---- items of slice s0049cfd0 end
 
 // ---- items of slice s0049ecf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3T_s0049_ecf0 {
+struct Vector3TCopyOut {
     float x, y, z;
-    Vector3T_s0049_ecf0() {}
-    Vector3T_s0049_ecf0(const Vector3T_s0049_ecf0& v);                 // @ 0x4098a0
+    Vector3TCopyOut() {}
+    Vector3TCopyOut(const Vector3TCopyOut& v);                 // @ 0x4098a0
 };
 struct Matrix33T_s0049_ecf0 {
-    Vector3T_s0049_ecf0 xAxis, yAxis, zAxis;
+    Vector3TCopyOut xAxis, yAxis, zAxis;
     Matrix33T_s0049_ecf0() {}
     Matrix33T_s0049_ecf0(const Matrix33T_s0049_ecf0& m);               // @ 0x41cb40
 };
-struct cSPVector3_s0049_ecf0 : Vector3T_s0049_ecf0 {
+struct cSPVector3_s0049_ecf0 : Vector3TCopyOut {
     cSPVector3_s0049_ecf0() {}
-    cSPVector3_s0049_ecf0(const cSPVector3_s0049_ecf0& v) : Vector3T_s0049_ecf0(v) {}
-    cSPVector3_s0049_ecf0& operator=(const Vector3T_s0049_ecf0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    cSPVector3_s0049_ecf0(const cSPVector3_s0049_ecf0& v) : Vector3TCopyOut(v) {}
+    cSPVector3_s0049_ecf0& operator=(const Vector3TCopyOut& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
 struct cSPMatrix3_s0049_ecf0 : Matrix33T_s0049_ecf0 {
     cSPMatrix3_s0049_ecf0() {}
@@ -3614,21 +3597,17 @@ struct cSomeTracker {
 };
 Matrix33T_s0049_ecf0 M33_Transpose(const Matrix33T_s0049_ecf0& m);                              // @ 0x41ded0
 Matrix33T_s0049_ecf0 operator*(const Matrix33T_s0049_ecf0& a, const Matrix33T_s0049_ecf0& b);              // @ 0x41de20
-Vector3T_s0049_ecf0 operator*(const cSPVector3_s0049_ecf0& v, const Matrix33T_s0049_ecf0& m);              // @ 0x41daf0
-Vector3T_s0049_ecf0 operator-(const Vector3T_s0049_ecf0& a, const Vector3T_s0049_ecf0& b);                 // @ 0x41db10
-Vector3T_s0049_ecf0 operator+(const Vector3T_s0049_ecf0& a, const Vector3T_s0049_ecf0& b);                 // @ 0x41dc10
+Vector3TCopyOut operator*(const cSPVector3_s0049_ecf0& v, const Matrix33T_s0049_ecf0& m);              // @ 0x41daf0
+Vector3TCopyOut operator-(const Vector3TCopyOut& a, const Vector3TCopyOut& b);                 // @ 0x41db10
+Vector3TCopyOut operator+(const Vector3TCopyOut& a, const Vector3TCopyOut& b);                 // @ 0x41dc10
 // ---- items of slice s0049ecf0 end
 
 // ---- items of slice s0049efc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3T_s0049_efc0 {
-    float x, y, z;
-    Vector3T_s0049_efc0() {}
-    Vector3T_s0049_efc0(const Vector3T_s0049_efc0& v);                         // 0x004098a0
-};
-struct cSPVector3_s0049_efc0 : Vector3T_s0049_efc0 {
+
+struct cSPVector3_s0049_efc0 : Vector3TCopyOut {
     cSPVector3_s0049_efc0() {}
     cSPVector3_s0049_efc0(const cSPVector3_s0049_efc0& v) { x = v.x; y = v.y; z = v.z; }
-    cSPVector3_s0049_efc0(const Vector3T_s0049_efc0& v) { x = v.x; y = v.y; z = v.z; }
+    cSPVector3_s0049_efc0(const Vector3TCopyOut& v) { x = v.x; y = v.y; z = v.z; }
 };
 struct Matrix33T_s0049_efc0 {
     float m[3][3];
@@ -3640,14 +3619,14 @@ struct Matrix3L : Matrix33T_s0049_efc0 {
 struct cSPMatrix3_s0049_efc0 : Matrix33T_s0049_efc0 {
     cSPMatrix3_s0049_efc0(const Matrix33T_s0049_efc0& o) : Matrix33T_s0049_efc0(o) {}
 };
-Vector3T_s0049_efc0 operator-(const Vector3T_s0049_efc0& a, const Vector3T_s0049_efc0& b);     // 0x0041db10
-Vector3T_s0049_efc0 operator+(const Vector3T_s0049_efc0& a, const Vector3T_s0049_efc0& b);     // 0x0041dc10
-Vector3T_s0049_efc0 operator*(const Vector3T_s0049_efc0& v, const Matrix33T_s0049_efc0& m);    // 0x0041daf0
+Vector3TCopyOut operator-(const Vector3TCopyOut& a, const Vector3TCopyOut& b);     // 0x0041db10
+Vector3TCopyOut operator+(const Vector3TCopyOut& a, const Vector3TCopyOut& b);     // 0x0041dc10
+Vector3TCopyOut operator*(const Vector3TCopyOut& v, const Matrix33T_s0049_efc0& m);    // 0x0041daf0
 Matrix33T_s0049_efc0 operator*(const Matrix33T_s0049_efc0& a, const Matrix33T_s0049_efc0& b);  // 0x0041de20
 Matrix33T_s0049_efc0 Inverse(const Matrix33T_s0049_efc0& m);                        // 0x0041ded0
-Vector3T_s0049_efc0 Mirror(const Vector3T_s0049_efc0& v);                           // 0x004a8f40 (x -> -x)
+Vector3TCopyOut Mirror(const Vector3TCopyOut& v);                           // 0x004a8f40 (x -> -x)
 Matrix33T_s0049_efc0 MirrorMatrix(const Matrix33T_s0049_efc0& m, int axis);         // 0x004a8e10
-extern const Vector3T_s0049_efc0 kZeroVector_s0049_efc0;                            // 0x015d64d8
+extern const Vector3TCopyOut kZeroVector_s0049_efc0;                            // 0x015d64d8
 template<class T> struct AutoRefCount_s0049_efc0 {
     T* mp;
     AutoRefCount_s0049_efc0(T* p) : mp(p) { if (mp) mp->AddRef(); }
@@ -3701,7 +3680,7 @@ struct cSPEditorModel_s0049_efc0 : RefObj {
 };
 struct cMWModel : RefObj {
     char pad4[0xc - 4];
-    Vector3T_s0049_efc0 mOffset;                                    // +0x0c
+    Vector3TCopyOut mOffset;                                    // +0x0c
 };
 struct cSPEditorBlock_s0049_efc0 : RefObj {
     char pad0[0x28 - 4];
@@ -3718,7 +3697,7 @@ struct cSPEditorBlock_s0049_efc0 : RefObj {
     bitset_s0049_efc0<60> mFlags;                                   // +0xdc8
 
     int GetSymmetryIndex();                              // 0x0044f220
-    void SetPosition(const Vector3T_s0049_efc0& pos, bool notify);  // 0x00448e90
+    void SetPosition(const Vector3TCopyOut& pos, bool notify);  // 0x00448e90
     void SetOrientation(const Matrix33T_s0049_efc0& m, bool notify);   // 0x00449420
 };
 void BuildPileList(cSPEditorBlock_s0049_efc0* block, BlockVec_s0049_efc0* list, bool b);            // 0x0048c790
@@ -3727,20 +3706,14 @@ bool GetSymmetricPile(cSPEditorBlock_s0049_efc0* block, BlockVec_s0049_efc0* lis
 
 // ---- items of slice s004a0b70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_ModelWorld;                                     // @ 0x15d60f4
-struct Vector3T_s004a_0b70 {
-    float x, y, z;
-    Vector3T_s004a_0b70() {}
-    Vector3T_s004a_0b70(const Vector3T_s004a_0b70& v) : x(v.x), y(v.y), z(v.z) {}
-    float Dot2(const Vector3T_s004a_0b70& o) const { return o.x * x + o.y * y + o.z * z; }
-    float Dot_s004a_0b70(const Vector3T_s004a_0b70& o) const { return x * o.x + y * o.y + z * o.z; }
-};
-inline float Dot_s004a_0b70(const Vector3T_s004a_0b70& u, const Vector3T_s004a_0b70& v) { return u.x * v.x + u.y * v.y + u.z * v.z; }
-struct cSPVector3_s004a_0b70 : Vector3T_s004a_0b70 {
+
+inline float Dot_s004a_0b70(const Vector3TCopyIn& u, const Vector3TCopyIn& v) { return u.x * v.x + u.y * v.y + u.z * v.z; }
+struct cSPVector3_s004a_0b70 : Vector3TCopyIn {
     cSPVector3_s004a_0b70() {}
-    cSPVector3_s004a_0b70(const Vector3T_s004a_0b70& v) : Vector3T_s004a_0b70(v) {}
+    cSPVector3_s004a_0b70(const Vector3TCopyIn& v) : Vector3TCopyIn(v) {}
 };
-Vector3T_s004a_0b70 operator-(const Vector3T_s004a_0b70& a, const Vector3T_s004a_0b70& b);   // @ 0x41db10
-float VectorLength(const Vector3T_s004a_0b70& v);                       // @ 0x40ae50
+Vector3TCopyIn operator-(const Vector3TCopyIn& a, const Vector3TCopyIn& b);   // @ 0x41db10
+float VectorLength(const Vector3TCopyIn& v);                       // @ 0x40ae50
 template<int N> struct bitset_s004a_0b70 {
     uint32_t mWord[(N + 31) / 32];
     bool test(uint32_t i) const {
@@ -3821,9 +3794,9 @@ struct cSPEditorBlock_s004a_0b70 {
     char pad1[0x28 - 0x1c];
     cSPEditorModel_s004a_0b70* mEditorModel;                // +0x28
     char pad2[0x48 - 0x2c];
-    Vector3T_s004a_0b70 mPosition;                          // +0x48
+    Vector3TCopyIn mPosition;                          // +0x48
     char pad3[0x60 - 0x54];
-    Vector3T_s004a_0b70 mAxes[3];                           // +0x60
+    Vector3TCopyIn mAxes[3];                           // +0x60
     char pad4[0x33c - 0x84];
     cSPEditorBlock_s004a_0b70* mSocketConnector;            // +0x33c
     vector_s004a_0b70<AutoRefCount_s004a_0b70<cSPEditorBlock_s004a_0b70> > mChildren;           // +0x340
@@ -3850,8 +3823,8 @@ struct cSPEditorBlock_s004a_0b70 {
     float GetScaleF();                                       // @ 0x435c00
     int GetSomeId();                                         // @ 0x4511d0
     void Attach(cSPEditorBlock_s004a_0b70* b);                          // @ 0x438700
-    void SetOrientation(Vector3T_s004a_0b70* p, int a);                 // @ 0x449420
-    void SetPosition(Vector3T_s004a_0b70* p, int a);                    // @ 0x448e90
+    void SetOrientation(Vector3TCopyIn* p, int a);                 // @ 0x449420
+    void SetPosition(Vector3TCopyIn* p, int a);                    // @ 0x448e90
     float GetAnim();                                         // @ 0x43eed0
     void SetAnim(float f);                                   // @ 0x43eb50
     bool Near(float a, float b);                             // @ 0x43bcf0
@@ -4858,23 +4831,23 @@ Vec3_s0048_0320 operator*(const Vec3_s0048_0320& a, const float& s);            
 // ---- items of slice s00480320 end
 
 // ---- items of slice s00485b90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3T_s0048_5b90 {
+struct Vector3TCopyOutAssignOut {
     float x, y, z;
-    Vector3T_s0048_5b90() {}
-    Vector3T_s0048_5b90(const Vector3T_s0048_5b90& v);                                    // 0x004098A0
-    Vector3T_s0048_5b90& operator=(const Vector3T_s0048_5b90& v);                         // 0x004098A0
+    Vector3TCopyOutAssignOut() {}
+    Vector3TCopyOutAssignOut(const Vector3TCopyOutAssignOut& v);                                    // 0x004098A0
+    Vector3TCopyOutAssignOut& operator=(const Vector3TCopyOutAssignOut& v);                         // 0x004098A0
     float& operator[](int i) { return (&x)[i]; }
 };
-struct cSPVector3_s0048_5b90 : Vector3T_s0048_5b90 {
+struct cSPVector3_s0048_5b90 : Vector3TCopyOutAssignOut {
     cSPVector3_s0048_5b90() {}
-    cSPVector3_s0048_5b90(const cSPVector3_s0048_5b90& v) : Vector3T_s0048_5b90(v) {}
-    cSPVector3_s0048_5b90(const Vector3T_s0048_5b90& v)
+    cSPVector3_s0048_5b90(const cSPVector3_s0048_5b90& v) : Vector3TCopyOutAssignOut(v) {}
+    cSPVector3_s0048_5b90(const Vector3TCopyOutAssignOut& v)
     {
         x = v.x;
         y = v.y;
         z = v.z;
     }
-    cSPVector3_s0048_5b90& operator=(const Vector3T_s0048_5b90& v)
+    cSPVector3_s0048_5b90& operator=(const Vector3TCopyOutAssignOut& v)
     {
         x = v.x;
         y = v.y;
@@ -4883,9 +4856,9 @@ struct cSPVector3_s0048_5b90 : Vector3T_s0048_5b90 {
     }
 };
 struct Matrix33T_s0048_5b90 {
-    Vector3T_s0048_5b90 xAxis;
-    Vector3T_s0048_5b90 yAxis;
-    Vector3T_s0048_5b90 zAxis;
+    Vector3TCopyOutAssignOut xAxis;
+    Vector3TCopyOutAssignOut yAxis;
+    Vector3TCopyOutAssignOut zAxis;
     Matrix33T_s0048_5b90() {}
     Matrix33T_s0048_5b90(const Matrix33T_s0048_5b90& m);                                  // 0x0041CB40
 };
@@ -4893,13 +4866,13 @@ struct cSPMatrix3_s0048_5b90 : Matrix33T_s0048_5b90 {
     cSPMatrix3_s0048_5b90() {}
     cSPMatrix3_s0048_5b90(const cSPMatrix3_s0048_5b90& m);                                // 0x00449CC0
 };
-Vector3T_s0048_5b90 operator-(const Vector3T_s0048_5b90& a, const Vector3T_s0048_5b90& b);           // 0x0041DB10
-Vector3T_s0048_5b90 operator+(const Vector3T_s0048_5b90& a, const Vector3T_s0048_5b90& b);           // 0x0041DC10
-Vector3T_s0048_5b90 operator*(const Vector3T_s0048_5b90& v, const float& s);              // 0x0041DCA0
-Vector3T_s0048_5b90 operator*(const float& s, const Vector3T_s0048_5b90& v);              // 0x0041DE40
-Vector3T_s0048_5b90 operator/(const Vector3T_s0048_5b90& v, const float& s);              // 0x00453880
-float VectorLength(const Vector3T_s0048_5b90& v);                              // 0x0040AE50
-Vector3T_s0048_5b90 normalized_safe(const Vector3T_s0048_5b90& v);                        // 0x00449C20
+Vector3TCopyOutAssignOut operator-(const Vector3TCopyOutAssignOut& a, const Vector3TCopyOutAssignOut& b);           // 0x0041DB10
+Vector3TCopyOutAssignOut operator+(const Vector3TCopyOutAssignOut& a, const Vector3TCopyOutAssignOut& b);           // 0x0041DC10
+Vector3TCopyOutAssignOut operator*(const Vector3TCopyOutAssignOut& v, const float& s);              // 0x0041DCA0
+Vector3TCopyOutAssignOut operator*(const float& s, const Vector3TCopyOutAssignOut& v);              // 0x0041DE40
+Vector3TCopyOutAssignOut operator/(const Vector3TCopyOutAssignOut& v, const float& s);              // 0x00453880
+float VectorLength(const Vector3TCopyOutAssignOut& v);                              // 0x0040AE50
+Vector3TCopyOutAssignOut normalized_safe(const Vector3TCopyOutAssignOut& v);                        // 0x00449C20
 template<class T> struct AutoRefCount_s0048_5b90 {
     T* mpObject;
     operator T*() const { return mpObject; }
@@ -4948,7 +4921,7 @@ struct cSPEditorBlock_s0048_5b90 {
     char pad00[0x28];
     cSPEditorModel_s0048_5b90* mEditorModel;                                   // +0x28
     char pad2c[0x48 - 0x2c];
-    Vector3T_s0048_5b90 mPosition;                                             // +0x48
+    Vector3TCopyOutAssignOut mPosition;                                             // +0x48
     char pad1[0xa8 - 0x54];
     cSPMatrix3_s0048_5b90 mOrientation;                                        // +0xa8
     char pad2[0x340 - 0xcc];
@@ -4979,7 +4952,7 @@ struct RotationRing {
     void  UpdateBig(float rA, float rB);            // 0x4860b0
     Mat33 FUN_00488600(int index);                  // 0x488600
 };
-static inline float Dot_s0048_5b90(const Vector3T_s0048_5b90& a, const Vector3T_s0048_5b90& b)
+static inline float Dot_s0048_5b90(const Vector3TCopyOutAssignOut& a, const Vector3TCopyOutAssignOut& b)
 {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
@@ -4994,24 +4967,18 @@ inline float fabsf_s0048_5b90(float x) { return (float)fabs_s0048_5b90((double)x
 // ---- items of slice s00485b90 end
 
 // ---- items of slice s00486910 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3T_s0048_6910 {                               // rw::math::fpu::Vector3Template<float,0>
-    float x, y, z;
-    Vector3T_s0048_6910() {}
-    Vector3T_s0048_6910(const Vector3T_s0048_6910& v) : x(v.x), y(v.y), z(v.z) {}
-    float& operator[](int i) { return (&x)[i]; }
-    const float& operator[](int i) const { return (&x)[i]; }
-};
-struct cSPVector3_s0048_6910 : Vector3T_s0048_6910 {
+
+struct cSPVector3_s0048_6910 : Vector3TCopyIn {
     cSPVector3_s0048_6910() {}
-    cSPVector3_s0048_6910(const Vector3T_s0048_6910& v) : Vector3T_s0048_6910(v) {}
-    cSPVector3_s0048_6910& operator=(const Vector3T_s0048_6910& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    cSPVector3_s0048_6910(const Vector3TCopyIn& v) : Vector3TCopyIn(v) {}
+    cSPVector3_s0048_6910& operator=(const Vector3TCopyIn& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
-Vector3T_s0048_6910 operator-(const Vector3T_s0048_6910& a, const Vector3T_s0048_6910& b);    // @ 0x41db10
-Vector3T_s0048_6910 operator+(const Vector3T_s0048_6910& a, const Vector3T_s0048_6910& b);    // @ 0x41dc10
-Vector3T_s0048_6910 operator*(const Vector3T_s0048_6910& v, const float& s);       // @ 0x41dca0
-bool operator!=(const Vector3T_s0048_6910& a, const Vector3T_s0048_6910& b);       // @ 0x41dd30
-float VectorLength(const Vector3T_s0048_6910& v);                       // @ 0x40ae50
-cSPVector3_s0048_6910 normalized_safe(const Vector3T_s0048_6910& v);               // @ 0x449c20
+Vector3TCopyIn operator-(const Vector3TCopyIn& a, const Vector3TCopyIn& b);    // @ 0x41db10
+Vector3TCopyIn operator+(const Vector3TCopyIn& a, const Vector3TCopyIn& b);    // @ 0x41dc10
+Vector3TCopyIn operator*(const Vector3TCopyIn& v, const float& s);       // @ 0x41dca0
+bool operator!=(const Vector3TCopyIn& a, const Vector3TCopyIn& b);       // @ 0x41dd30
+float VectorLength(const Vector3TCopyIn& v);                       // @ 0x40ae50
+cSPVector3_s0048_6910 normalized_safe(const Vector3TCopyIn& v);               // @ 0x449c20
 template<class T> struct vector_s0048_6910 {
     T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator[2];   // +0x14
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
@@ -5115,28 +5082,22 @@ class cSPEditorLimbJoint_s0048_6910 { public:
 // ---- items of slice s00486910 end
 
 // ---- items of slice s00487850 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3T_s0048_7850 {                               // rw::math::fpu::Vector3Template<float,0>
-    float x, y, z;
-    Vector3T_s0048_7850() {}
-    Vector3T_s0048_7850(const Vector3T_s0048_7850& v) : x(v.x), y(v.y), z(v.z) {}
-    float& operator[](int i) { return (&x)[i]; }
-    const float& operator[](int i) const { return (&x)[i]; }
-};
+
 struct Matrix33T_s0048_7850 {
-    Vector3T_s0048_7850 xAxis, yAxis, zAxis;
+    Vector3TCopyIn xAxis, yAxis, zAxis;
 };
-struct cSPVector3_s0048_7850 : Vector3T_s0048_7850 {
+struct cSPVector3_s0048_7850 : Vector3TCopyIn {
     cSPVector3_s0048_7850() {}
-    cSPVector3_s0048_7850(const Vector3T_s0048_7850& v) : Vector3T_s0048_7850(v) {}
-    cSPVector3_s0048_7850& operator=(const Vector3T_s0048_7850& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    cSPVector3_s0048_7850(const Vector3TCopyIn& v) : Vector3TCopyIn(v) {}
+    cSPVector3_s0048_7850& operator=(const Vector3TCopyIn& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
-Vector3T_s0048_7850 operator-(const Vector3T_s0048_7850& v);                        // @ 0x422020 (negate)
-Vector3T_s0048_7850 operator-(const Vector3T_s0048_7850& a, const Vector3T_s0048_7850& b);    // @ 0x41db10
-Vector3T_s0048_7850 operator+(const Vector3T_s0048_7850& a, const Vector3T_s0048_7850& b);    // @ 0x41dc10
-Vector3T_s0048_7850 operator*(const Vector3T_s0048_7850& v, const float& s);       // @ 0x41dca0
-cSPVector3_s0048_7850 Normalize(const Vector3T_s0048_7850& v);                     // @ 0x436ce0
-cSPVector3_s0048_7850 Cross(const Vector3T_s0048_7850& a, const Vector3T_s0048_7850& b);      // @ 0x44e460
-float Dot3(const Vector3T_s0048_7850& v);                               // @ 0x4885d0
+Vector3TCopyIn operator-(const Vector3TCopyIn& v);                        // @ 0x422020 (negate)
+Vector3TCopyIn operator-(const Vector3TCopyIn& a, const Vector3TCopyIn& b);    // @ 0x41db10
+Vector3TCopyIn operator+(const Vector3TCopyIn& a, const Vector3TCopyIn& b);    // @ 0x41dc10
+Vector3TCopyIn operator*(const Vector3TCopyIn& v, const float& s);       // @ 0x41dca0
+cSPVector3_s0048_7850 Normalize(const Vector3TCopyIn& v);                     // @ 0x436ce0
+cSPVector3_s0048_7850 Cross(const Vector3TCopyIn& a, const Vector3TCopyIn& b);      // @ 0x44e460
+float Dot3(const Vector3TCopyIn& v);                               // @ 0x4885d0
 extern cSPVector3_s0048_7850 DAT_015d5db8;                              // @ 0x15d5db8
 extern cSPVector3_s0048_7850 DAT_015d5e00;                              // @ 0x15d5e00
 template<class T> struct vector_s0048_7850 {
@@ -5980,19 +5941,13 @@ class cSPEditorModel_s004a_b690 : public cISPEditorNameProvider_s004a_b690, publ
 // ---- items of slice s004ab690 end
 
 // ---- items of slice s004ac610 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3T_s004a_c610 {                               // rw::math::fpu::Vector3Template<float,0>
-    float x, y, z;
-    Vector3T_s004a_c610() {}
-    Vector3T_s004a_c610(const Vector3T_s004a_c610& v) : x(v.x), y(v.y), z(v.z) {}
-    float& operator[](int i) { return (&x)[i]; }
-    const float& operator[](int i) const { return (&x)[i]; }
-};
+
 struct Matrix33T_s004a_c610 {                              // rw::math::fpu::Matrix33Template<float,0>
-    Vector3T_s004a_c610 xAxis, yAxis, zAxis;
+    Vector3TCopyIn xAxis, yAxis, zAxis;
 };
-Vector3T_s004a_c610 operator*(const Vector3T_s004a_c610& v, const Matrix33T_s004a_c610& m);   // @ 0x41daf0
-Vector3T_s004a_c610 operator-(const Vector3T_s004a_c610& v);                       // @ 0x422020
-Vector3T_s004a_c610 operator+(const Vector3T_s004a_c610& a, const Vector3T_s004a_c610& b);    // @ 0x41dc10
+Vector3TCopyIn operator*(const Vector3TCopyIn& v, const Matrix33T_s004a_c610& m);   // @ 0x41daf0
+Vector3TCopyIn operator-(const Vector3TCopyIn& v);                       // @ 0x422020
+Vector3TCopyIn operator+(const Vector3TCopyIn& a, const Vector3TCopyIn& b);    // @ 0x41dc10
 template<class T> struct AutoRefCount_s004a_c610 {
     T* mpObject;
     ~AutoRefCount_s004a_c610() { if (mpObject) mpObject->Release(); }
@@ -6133,21 +6088,15 @@ class cSPEditorModel_s004a_c610 { public:
 // ---- items of slice s004ac610 end
 
 // ---- items of slice s0048c0f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3T_s0048_c0f0 {
-    float x, y, z;
-    Vector3T_s0048_c0f0() {}
-    Vector3T_s0048_c0f0(const Vector3T_s0048_c0f0& v) : x(v.x), y(v.y), z(v.z) {}
-    float& operator[](int i) { return (&x)[i]; }
-    const float& operator[](int i) const { return (&x)[i]; }
-};
-struct cSPVector3_s0048_c0f0 : Vector3T_s0048_c0f0 {
+
+struct cSPVector3_s0048_c0f0 : Vector3TCopyIn {
     cSPVector3_s0048_c0f0() {}
-    cSPVector3_s0048_c0f0(const Vector3T_s0048_c0f0& v) : Vector3T_s0048_c0f0(v) {}
-    cSPVector3_s0048_c0f0& operator=(const Vector3T_s0048_c0f0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    cSPVector3_s0048_c0f0(const Vector3TCopyIn& v) : Vector3TCopyIn(v) {}
+    cSPVector3_s0048_c0f0& operator=(const Vector3TCopyIn& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
 struct cSPBoundingBox_s0048_c0f0 { cSPVector3_s0048_c0f0 mMin, mMax; };
-Vector3T_s0048_c0f0 operator+(const Vector3T_s0048_c0f0& a, const Vector3T_s0048_c0f0& b);    // @ 0x41dc10
-Vector3T_s0048_c0f0 operator-(const Vector3T_s0048_c0f0& v);                       // @ 0x422020
+Vector3TCopyIn operator+(const Vector3TCopyIn& a, const Vector3TCopyIn& b);    // @ 0x41dc10
+Vector3TCopyIn operator-(const Vector3TCopyIn& v);                       // @ 0x422020
 template<class T> struct vector_s0048_c0f0 {
     T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator[2];
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
@@ -6249,19 +6198,13 @@ void BuildPileList(cSPEditorBlock_s0048_c0f0* block, vector_s0048_c0f0<cSPEditor
 // ---- items of slice s0048c0f0 end
 
 // ---- items of slice s00480e90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3T_s0048_0e90 {                               // rw::math::fpu::Vector3Template<float,0>
-    float x, y, z;
-    Vector3T_s0048_0e90() {}
-    Vector3T_s0048_0e90(const Vector3T_s0048_0e90& v) : x(v.x), y(v.y), z(v.z) {}
-    float& operator[](int i) { return (&x)[i]; }
-    const float& operator[](int i) const { return (&x)[i]; }
-};
+
 struct Vec3Row { float x, y, z; };              // a matrix row (plain data)
-struct cSPVector3_s0048_0e90 : Vector3T_s0048_0e90 {
+struct cSPVector3_s0048_0e90 : Vector3TCopyIn {
     cSPVector3_s0048_0e90() {}
-    cSPVector3_s0048_0e90(const Vector3T_s0048_0e90& v) : Vector3T_s0048_0e90(v) {}
+    cSPVector3_s0048_0e90(const Vector3TCopyIn& v) : Vector3TCopyIn(v) {}
     cSPVector3_s0048_0e90(const Vec3Row& r) { x = r.x; y = r.y; z = r.z; }
-    cSPVector3_s0048_0e90& operator=(const Vector3T_s0048_0e90& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    cSPVector3_s0048_0e90& operator=(const Vector3TCopyIn& v) { x = v.x; y = v.y; z = v.z; return *this; }
     float SquaredLength() const { return x * x + y * y + z * z; }
 };
 struct Matrix33T_s0048_0e90 {                              // rw::math::fpu::Matrix33Template<float,0>
@@ -6282,11 +6225,11 @@ struct Matrix33Base {
 struct MatrixArgB : Matrix33Base {
     MatrixArgB(const Matrix33T_s0048_0e90& m) { *(Matrix33T_s0048_0e90*)this = m; }
 };
-struct Vec3C_s0048_0e90 : Vector3T_s0048_0e90 {                       // Vector3 with an out-of-line copy ctor
-    Vec3C_s0048_0e90(const Vector3T_s0048_0e90& v);                                // @ 0x4098a0
+struct Vec3C_s0048_0e90 : Vector3TCopyIn {                       // Vector3 with an out-of-line copy ctor
+    Vec3C_s0048_0e90(const Vector3TCopyIn& v);                                // @ 0x4098a0
 };
-extern const Vector3T_s0048_0e90 kZeroVector_s0048_0e90;                           // @ 0x15d4fd8
-float Vec3Dot(const Vector3T_s0048_0e90& a, const Vector3T_s0048_0e90& b);         // @ 0x455cc0
+extern const Vector3TCopyIn kZeroVector_s0048_0e90;                           // @ 0x15d4fd8
+float Vec3Dot(const Vector3TCopyIn& a, const Vector3TCopyIn& b);         // @ 0x455cc0
 struct cSPPlane_s0048_0e90 {
     float a, b, c, d;
     cSPPlane_s0048_0e90& Set(float a, float b, float c, float d);       // @ 0x44e410
@@ -6298,16 +6241,16 @@ struct cSPPlane_s0048_0e90 {
     }
 };
 struct cSPBoundingBox_s0048_0e90 { cSPVector3_s0048_0e90 mMin, mMax; };
-Vector3T_s0048_0e90 Vec3Scale(const Vector3T_s0048_0e90& v, const float& s);       // @ 0x41dca0
-Vector3T_s0048_0e90 AddVec3(const Vector3T_s0048_0e90& a, const Vector3T_s0048_0e90& b);      // @ 0x41dc10
-Vector3T_s0048_0e90 Vec3Sub(const Vector3T_s0048_0e90& a, const Vector3T_s0048_0e90& b);      // @ 0x41db10
-Vector3T_s0048_0e90 Vec3MulMat(const Vector3T_s0048_0e90& v, const Matrix33T_s0048_0e90& m);  // @ 0x41daf0
-Vector3T_s0048_0e90 Vec3MulMatA(const cSPVector3_s0048_0e90& v, const MatrixArgA& m);  // @ 0x41daf0
-Vector3T_s0048_0e90 Vec3MulMatB(const cSPVector3_s0048_0e90& v, const MatrixArgB& m);  // @ 0x41daf0
+Vector3TCopyIn Vec3Scale(const Vector3TCopyIn& v, const float& s);       // @ 0x41dca0
+Vector3TCopyIn AddVec3(const Vector3TCopyIn& a, const Vector3TCopyIn& b);      // @ 0x41dc10
+Vector3TCopyIn Vec3Sub(const Vector3TCopyIn& a, const Vector3TCopyIn& b);      // @ 0x41db10
+Vector3TCopyIn Vec3MulMat(const Vector3TCopyIn& v, const Matrix33T_s0048_0e90& m);  // @ 0x41daf0
+Vector3TCopyIn Vec3MulMatA(const cSPVector3_s0048_0e90& v, const MatrixArgA& m);  // @ 0x41daf0
+Vector3TCopyIn Vec3MulMatB(const cSPVector3_s0048_0e90& v, const MatrixArgB& m);  // @ 0x41daf0
 cSPMatrix3_s0048_0e90 Mat3Transpose(const Matrix33T_s0048_0e90& m);                // @ 0x41ded0
-Vector3T_s0048_0e90 Vec3Normalize(const Vector3T_s0048_0e90& v);                   // @ 0x436ce0 (out of line here)
-float PlaneDistance(const cSPPlane_s0048_0e90& plane, const Vector3T_s0048_0e90& point);  // @ 0x44e5d0
-inline bool RayPlaneIntersect(const Vector3T_s0048_0e90& origin, const Vector3T_s0048_0e90& dir, const cSPPlane_s0048_0e90& plane, float* t)  // @ 0x44e640
+Vector3TCopyIn Vec3Normalize(const Vector3TCopyIn& v);                   // @ 0x436ce0 (out of line here)
+float PlaneDistance(const cSPPlane_s0048_0e90& plane, const Vector3TCopyIn& point);  // @ 0x44e5d0
+inline bool RayPlaneIntersect(const Vector3TCopyIn& origin, const Vector3TCopyIn& dir, const cSPPlane_s0048_0e90& plane, float* t)  // @ 0x44e640
 {
     float denom = dir[0] * plane[0] + dir[1] * plane[1] + dir[2] * plane[2];
     if (denom == 0.0f)
@@ -6320,7 +6263,7 @@ inline bool RayPlaneIntersect(const Vector3T_s0048_0e90& origin, const Vector3T_
 struct cSPTransform_s0048_0e90 {
     uint16_t mFlags;
     uint16_t mModificationCount;
-    Vector3T_s0048_0e90 mTranslation;
+    Vector3TCopyIn mTranslation;
     float mScale;
     cSPMatrix3_s0048_0e90 mRotation;
     cSPTransform_s0048_0e90(const cSPTransform_s0048_0e90& t);                     // @ 0x40ce80
@@ -6458,7 +6401,7 @@ typedef eastl::vector_s0048_0e90<AutoRefCount_s0048_0e90<cSPEditorBlock_s0048_0e
 }
 namespace SP {
 namespace EditorUtils {
-    cSPEditorBlock_s0048_0e90* PickBlocks(BlockVector_s0048_0e90& ignore, Vector3T_s0048_0e90 origin, Vector3T_s0048_0e90 direction,
+    cSPEditorBlock_s0048_0e90* PickBlocks(BlockVector_s0048_0e90& ignore, Vector3TCopyIn origin, Vector3TCopyIn direction,
                                cSPVector3_s0048_0e90& hitPoint, cSPVector3_s0048_0e90& hitNormal, int* triangleIndex,
                                bool& useHull, cMWPickInfo::tLevel* level);      // @ 0x4a4840
 }
@@ -6470,12 +6413,12 @@ namespace EditorUtils {
 }
 namespace SP {
 namespace EditorUtils {
-    cSPMatrix3_s0048_0e90 GetTriangleOrientation(cSPVector3_s0048_0e90 a, Vector3T_s0048_0e90 b, Vector3T_s0048_0e90 c);   // @ 0x499f10
+    cSPMatrix3_s0048_0e90 GetTriangleOrientation(cSPVector3_s0048_0e90 a, Vector3TCopyIn b, Vector3TCopyIn c);   // @ 0x499f10
 }
 }
 namespace SP {
 namespace EditorUtils {
-    cSPVector3_s0048_0e90 CalculateBarycentricCoordinates(cSPVector3_s0048_0e90 a, Vector3T_s0048_0e90 b, Vector3T_s0048_0e90 c,
+    cSPVector3_s0048_0e90 CalculateBarycentricCoordinates(cSPVector3_s0048_0e90 a, Vector3TCopyIn b, Vector3TCopyIn c,
                                                cSPVector3_s0048_0e90 point);               // @ 0x499b40
 }
 }
@@ -6516,10 +6459,10 @@ class cSPEditorHandleDeform_s0048_0e90 { public:
     char pad118[0x138 - 0x118];
     cSPVector3_s0048_0e90 mTriangleHitPoint;               // +0x138
     cSPVector3_s0048_0e90 mDirectionAxis;                  // +0x144
-    Vector3T_s0048_0e90 mOriginalTriangleDirection;        // +0x150
+    Vector3TCopyIn mOriginalTriangleDirection;        // +0x150
     cSPVector3_s0048_0e90 mStartOffset;                    // +0x15c
     char pad168[0x174 - 0x168];
-    Vector3T_s0048_0e90 mBasePositionOffset;               // +0x174
+    Vector3TCopyIn mBasePositionOffset;               // +0x174
     char pad180[0x188 - 0x180];
     cSPEditorTrianglePinningInfo_s0048_0e90 mTriangleInfo; // +0x188
 
@@ -7019,7 +6962,7 @@ void RotationRing::UpdateBig(float rA, float rB)
         if (m->mSkin != 0)
             continue;
         cSPVector3_s0048_5b90 p(m->mPosition);
-        cSPVector3_s0048_5b90 result((const Vector3T_s0048_5b90&)p);
+        cSPVector3_s0048_5b90 result((const Vector3TCopyOutAssignOut&)p);
         cSPVector3_s0048_5b90 pa(p - a);
         float lenA = VectorLength(pa);
         cSPVector3_s0048_5b90 pb(p - b);
@@ -7036,19 +6979,19 @@ void RotationRing::UpdateBig(float rA, float rB)
         } else if (t > dist) {
             cSPVector3_s0048_5b90 d(p - b);
             float r = rB / radB;
-            Vector3T_s0048_5b90 tmp;
+            Vector3TCopyOutAssignOut tmp;
             tmp = d * r;
-            (Vector3T_s0048_5b90&)result = b + tmp;
+            (Vector3TCopyOutAssignOut&)result = b + tmp;
         } else {
-            Vector3T_s0048_5b90 e;
+            Vector3TCopyOutAssignOut e;
             e = p - (w + a);
             float f = t / dist;
             float rr = Lerp(radA, radB, f);
             float pp = Lerp(rA, rB, f);
             float k = pp / rr;
-            Vector3T_s0048_5b90 scaled;
+            Vector3TCopyOutAssignOut scaled;
             scaled = e * k;
-            (Vector3T_s0048_5b90&)result = (w + a) + scaled;
+            (Vector3TCopyOutAssignOut&)result = (w + a) + scaled;
         }
         if (m->mFlags.test(15))
             result[0] = kZero;
@@ -7170,7 +7113,7 @@ cSPVector3_s0048_7850 cSPEditorLimbJoint_s0048_7850::GetUpVector(bool b)
 
 // @ 0x004885d0
 namespace SP {
-float Dot3(const Vector3T_s0048_7850& v)
+float Dot3(const Vector3TCopyIn& v)
 {
     return (v.x * v.x + v.y * v.y) + v.z * v.z;
 }
@@ -10548,12 +10491,12 @@ void FUN_49ef80(cSomeTracker* self, cSPVector3_s0049_ecf0* vecs)
 }
 
 // @ 0x0049efc0
-void MoveBlocks(cSPEditorBlock_s0049_efc0* root, Vector3T_s0049_efc0 oldPos, Vector3T_s0049_efc0 newPos, Matrix33T_s0049_efc0 oldRot, Matrix33T_s0049_efc0 newRot, BlockVec_s0049_efc0* blocks)
+void MoveBlocks(cSPEditorBlock_s0049_efc0* root, Vector3TCopyOut oldPos, Vector3TCopyOut newPos, Matrix33T_s0049_efc0 oldRot, Matrix33T_s0049_efc0 newRot, BlockVec_s0049_efc0* blocks)
 {
     Matrix3L invOld = Inverse(oldRot);
     Matrix3L deltaRot = invOld * newRot;
     bool haveSocket = false;
-    Vector3T_s0049_efc0 socketPos(kZeroVector_s0049_efc0);
+    Vector3TCopyOut socketPos(kZeroVector_s0049_efc0);
     if (root->mpSocketConnectorModel) {
         socketPos = root->mpSocketConnectorModel->mOffset;
         haveSocket = true;
@@ -10618,7 +10561,7 @@ void RepinBlockToTorso(cSPEditorBlock_s0049_fbd0* block, cSPVector3_s0049_fbd0 t
     cSPVector3_s0049_fbd0 oldPos(block->mPosition);
     cSPMatrix3_s0049_fbd0 oldMat(block->mOrientation);
     Mat3Id parentMat;
-    Vector3T_s0049_fbd0 parentPos;
+    Vector3TCopyIn parentPos;
     if (block->mParent) {
         cSPEditorBlock_s0049_fbd0* p = block->mParent;
         parentPos = p->mPosition;
@@ -10632,7 +10575,7 @@ void RepinBlockToTorso(cSPEditorBlock_s0049_fbd0* block, cSPVector3_s0049_fbd0 t
         block->FUN_449420(&r, 1);
     }
     FUN_49efc0(block, oldPos, block->mPosition, oldMat, block->mOrientation, &block->mChildren);
-    Vector3T_s0049_fbd0 zero;
+    Vector3TCopyIn zero;
     zero.x = 0; zero.y = 0; zero.z = 0;
     char alloc;
     RefBlockVec touched(alloc);
@@ -10706,14 +10649,14 @@ void GetAllLimbs(cSPEditorBlock_s0049_fbd0* block, LimbVec<cSPEditorBlock_s0049_
 void FUN_4a02b0(cSPEditorBlock_s0049_fbd0* block, cSPVector3_s0049_fbd0 p, cSPVector3_s0049_fbd0 q)
 {
     cSPVector3_s0049_fbd0 c(block->mPosition);
-    Vector3T_s0049_fbd0 pMinusC, qMinusC, pOffsetForNormal;
+    Vector3TCopyIn pMinusC, qMinusC, pOffsetForNormal;
     PodVec v1 = *(PodVec*)FUN_41db10(&pMinusC, &p, &c);
-    float len1 = VectorLength((Vector3T_s0049_fbd0*)&v1);
+    float len1 = VectorLength((Vector3TCopyIn*)&v1);
     PodVec v2 = *(PodVec*)FUN_41db10(&qMinusC, &q, &c);
-    float len2 = VectorLength((Vector3T_s0049_fbd0*)&v2);
+    float len2 = VectorLength((Vector3TCopyIn*)&v2);
     PodVec v3 = *(PodVec*)FUN_41db10(&pOffsetForNormal, &p, &c);
-    Vector3T_s0049_fbd0 n;
-    Vector3_Normalize(&n, (Vector3T_s0049_fbd0*)&v3); // 0x00436ce0
+    Vector3TCopyIn n;
+    Vector3_Normalize(&n, (Vector3TCopyIn*)&v3); // 0x00436ce0
     LimbVec<cSPEditorBlock_s0049_fbd0*>* kids = &block->mChildren;
     int i = 0;
     int cnt = kids->e - kids->b;
@@ -10725,7 +10668,7 @@ void FUN_4a02b0(cSPEditorBlock_s0049_fbd0* block, cSPVector3_s0049_fbd0 p, cSPVe
             RepinBlockToTorso(blk, *(cSPVector3_s0049_fbd0*)&q2, cSPMatrix3_s0049_fbd0(blk->mTorsoMat), false);
         } else if (block->mFlags.test(0xa)) {
             cSPVector3_s0049_fbd0 bp(blk->mPosition);
-            Vector3T_s0049_fbd0 bpMinusC, scaledAxis, repinPos;
+            Vector3TCopyIn bpMinusC, scaledAxis, repinPos;
             PodVec d = *(PodVec*)FUN_41db10(&bpMinusC, &bp, &c);
             float dot = d.x * n.x + d.y * n.y + d.z * n.z;
             float ratio = dot / len1;
@@ -10739,7 +10682,7 @@ void FUN_4a02b0(cSPEditorBlock_s0049_fbd0* block, cSPVector3_s0049_fbd0 p, cSPVe
 }
 
 // @ 0x004a06c0
-Vector3T_s0049_fbd0* FUN_4a06c0(Vector3T_s0049_fbd0* ret, cSPEditorBlock_s0049_fbd0* block)
+Vector3TCopyIn* FUN_4a06c0(Vector3TCopyIn* ret, cSPEditorBlock_s0049_fbd0* block)
 {
     if (block == 0) {
         ret->x = g_zero;
@@ -10756,13 +10699,13 @@ Vector3T_s0049_fbd0* FUN_4a06c0(Vector3T_s0049_fbd0* ret, cSPEditorBlock_s0049_f
         ret->z = z;
         return ret;
     } else if (block->mFlags.test(0x1f)) {
-        Vector3T_s0049_fbd0 pos;
+        Vector3TCopyIn pos;
         pos.x = block->mPosition.x; pos.y = block->mPosition.y; pos.z = block->mPosition.z;
-        Vector3T_s0049_fbd0 bb;
+        Vector3TCopyIn bb;
         float* pb = block->GetBBox((float*)&bb, 0, 0, 0);
         bb.x = pb[0]; bb.y = pb[1]; bb.z = pb[2];
-        Vector3T_s0049_fbd0 tmp;
-        Vector3T_s0049_fbd0* r = FUN_41db10(&tmp, &pos, &bb);
+        Vector3TCopyIn tmp;
+        Vector3TCopyIn* r = FUN_41db10(&tmp, &pos, &bb);
         *ret = *r;
         return ret;
     } else {
@@ -10774,13 +10717,13 @@ Vector3T_s0049_fbd0* FUN_4a06c0(Vector3T_s0049_fbd0* ret, cSPEditorBlock_s0049_f
 }
 
 // @ 0x004a0900
-bool FUN_4a0900(cSPEditorBlock_s0049_fbd0* block, void* p2, cSPVector3_s0049_fbd0 a, cSPVector3_s0049_fbd0 b, Vector3T_s0049_fbd0* out)
+bool FUN_4a0900(cSPEditorBlock_s0049_fbd0* block, void* p2, cSPVector3_s0049_fbd0 a, cSPVector3_s0049_fbd0 b, Vector3TCopyIn* out)
 {
     cSPEditorModel_s0049_fbd0* model = block->mEditorModel;
     bool result = false;
-    Vector3T_s0049_fbd0 pos;
+    Vector3TCopyIn pos;
     pos.x = block->mPosition.x; pos.y = block->mPosition.y; pos.z = block->mPosition.z;
-    Vector3T_s0049_fbd0 off;
+    Vector3TCopyIn off;
     void* hit = FUN_4a3dc0(block, p2, a, b, &off);
     if (hit == 0) {
         if (block->mFlags.test(0xc)) {
@@ -10793,8 +10736,8 @@ bool FUN_4a0900(cSPEditorBlock_s0049_fbd0* block, void* p2, cSPVector3_s0049_fbd
         void* sock = block->mSocketConnector;
         if (hit != sock) {
             FUN_4a29a0(block, p2, hit);
-            Vector3T_s0049_fbd0 tmp;
-            Vector3T_s0049_fbd0* r = FUN_41db10(&tmp, &block->mPosition, &off);
+            Vector3TCopyIn tmp;
+            Vector3TCopyIn* r = FUN_41db10(&tmp, &block->mPosition, &off);
             *out = *r;
         } else {
             *(PodVec*)out = g_vec015d64d8;
@@ -11166,7 +11109,7 @@ bool FUN_4a2350(cSPEditorBlock_s004a_1a70* editor, cSPEditorBlock_s004a_1a70* sr
         {
             bool changed;
             if (src != 0) {
-                *(Vector3T_s004a_1a70*)outPos = src->mPosition;
+                *(Vector3TCopyIn*)outPos = src->mPosition;
                 *(Mat9*)outMat = *(Mat9*)src->mBaseOrientation;
                 parent = src->GetParent();
                 if (editor->mParent != parent) {
@@ -12463,10 +12406,10 @@ Matrix33T_s004a_9920& QuaternionToMatrix(Matrix33T_s004a_9920& mat, const Quater
 
 // @ 0x004a9d20
 namespace SP {
-Vector3T_s004a_9920& operator/=(Vector3T_s004a_9920& v, const float& s)
+Vector3TCopyIn& operator/=(Vector3TCopyIn& v, const float& s)
 {
     float inv = 1.0f / s;
-    Vector3T_s004a_9920 r;
+    Vector3TCopyIn r;
     r.x = v.x * inv; r.y = v.y * inv; r.z = v.z * inv;
     v.x = r.x; v.y = r.y; v.z = r.z;
     return v;
