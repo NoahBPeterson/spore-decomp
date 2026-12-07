@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include <intrin.h>
 #include <math.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cError.h"
 #include <new>
@@ -20,7 +22,6 @@ struct CSplitCtor { int *copy(int *src); };
 // ---- items of slice s007e06b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 struct Matrix33 { float m[9]; void Assign(const Matrix33& o); };
-struct Vector3 { float v[3]; float& operator[](int i) { return v[i]; } };
 struct VtblObj;
 struct cSPTransform_s007e_06b0 {
     uint16_t mFlags;        // +0x00
@@ -169,12 +170,12 @@ void cSplitControllerEffect::AddInstance(int a, void* b)
     float my = -(f6c * s);
     float mz = -(f70 * s);
     Vector3 shift;
-    shift.v[0] = rot.m[0] * mx + rot.m[3] * my + rot.m[6] * mz;
-    shift.v[1] = rot.m[1] * mx + rot.m[4] * my + rot.m[7] * mz;
-    shift.v[2] = rot.m[2] * mx + rot.m[5] * my + rot.m[8] * mz;
-    t->mTranslation[0] += shift.v[0];
-    t->mTranslation[1] += shift.v[1];
-    t->mTranslation[2] += shift.v[2];
+    shift.x = rot.m[0] * mx + rot.m[3] * my + rot.m[6] * mz;
+    shift.y = rot.m[1] * mx + rot.m[4] * my + rot.m[7] * mz;
+    shift.z = rot.m[2] * mx + rot.m[5] * my + rot.m[8] * mz;
+    t->mTranslation[0] += shift.x;
+    t->mTranslation[1] += shift.y;
+    t->mTranslation[2] += shift.z;
     t->mFlags |= 4;
     ++t->mModCount;
 

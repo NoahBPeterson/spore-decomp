@@ -47,6 +47,7 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/StackAllocator.h"
+#include "eastl/list.h"
 typedef EA::Allocator::StackAllocator::Block Block;
 #pragma intrinsic(sqrt)
 
@@ -151,8 +152,7 @@ struct LayoutMgr
     bool LookupB(void* entity, int key, float* out);
     bool LookupC(void* entity, int key, float* out);
 };
-struct ListNode { ListNode* next; ListNode* prev; u8 str[0x10]; };  // 0x18
-struct ListHead { ListNode* next; ListNode* prev; };               // 0x08
+struct ListHead { eastl::ListNodeBase* next; eastl::ListNodeBase* prev; };               // 0x08
 struct TimerOwner
 {
     u32 vtable;      // +0x00 = 0x0145c1bc

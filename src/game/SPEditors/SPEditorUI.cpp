@@ -963,7 +963,7 @@ struct Widget {
     virtual void v111();
     virtual void GridSetData(int, int, void* v);
 };
-struct Key { unsigned inst, type, group; };
+using EA::ResourceMan::Key;
 struct Layout {
     Widget* FindWindowByID(int id, int recurse);       // 0x008105b0
     bool Init(const Key* key, int a, unsigned id);     // 0x008120d0
@@ -1339,13 +1339,7 @@ struct string16 {
     string16 substr(unsigned int position, unsigned int n) const;         // 0x00453d20
     string16& operator=(const string16& x);                               // 0x0057cb60
 };
-struct cString {
-    uint32_t mData[4];
-    cString();                                                            // 0x006b5060
-    ~cString();                                                           // 0x006b5240
-    void Load(uint32_t tableID, uint32_t instanceID, const char16* pDefault);  // 0x006b54b0
-    const char16* GetText();                                              // 0x006b55c0
-};
+using SP::cString;
 class IHandlerForward {
 public:
     virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
@@ -1354,18 +1348,7 @@ public:
     virtual void _v30();
     virtual bool DoMessage(uint32_t messageID, void* pMessage);          // 34
 };
-class IWindow {
-public:
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40(); virtual void _v44(); virtual void _v48(); virtual void _v4c();
-    virtual void _v50(); virtual void _v54(); virtual void _v58(); virtual void _v5c();
-    virtual void _v60(); virtual void _v64(); virtual void _v68(); virtual void _v6c();
-    virtual void _v70(); virtual void _v74(); virtual void _v78();
-    virtual void SetEnabled(bool a, bool b);                              // 7c
-};
+using EA::UTFWin::IWindow;
 class cSPUIGlobalUI { public:
     IWindow* FindWindowByID(uint32_t id);                                 // 0x00e012b0
     void SetVisibility(bool visible);                                     // 0x00e01350
@@ -2177,7 +2160,7 @@ bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
         return false;
     fa0 = (char)a4;
     if (a2) {
-        Key key; key.inst = a2; key.type = 0x510a95b; key.group = a3;
+        Key key; key.mInstance = a2; key.mType = 0x510a95b; key.mGroup = a3;
         if (!mLayout.Init(&key, 1, 0x5b598fa))
             return false;
     }
@@ -2895,7 +2878,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         }
         IWindow* window = mpGlobalUI->FindWindowByID(0x10ed874);
         if (window)
-            window->SetEnabled(true, true);
+            window->SetFlag(1, true);
         mpGlobalUI->SetVisibility(true);
         return false;
     }
@@ -3048,7 +3031,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         }
         cString text;
         text.Load(0xd7f9d626, textID, L"*error message*");
-        TextDisplayHost()->GetTextDisplay()->ShowText(text.GetText(), 0);
+        TextDisplayHost()->GetTextDisplay()->ShowText(text.c_str(), 0);
         mDialogState = 6;
         CalloutMessageBox(&gCalloutTarget, &kCalloutError);
         return true;

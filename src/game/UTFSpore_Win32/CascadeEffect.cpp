@@ -15,12 +15,7 @@ extern float g_1488874;   // 0.1f
 #define FB(o, off) (*(uint8_t*)((uint8_t*)(o) + (off)))
 #define FF(o, off) (*(float*)((uint8_t*)(o) + (off)))
 
-// The embedded Stopwatch at +0x18. The ctor of S_9675c0 (non-matching) calls it
-// through this local stand-in spelling, so it is kept rather than EA::Stopwatch.
-struct Stopwatch {
-    void* __thiscall Ctor(int, int);   // 0x93a560
-    void  __thiscall SetUnits(int);    // 0x93a1a0
-};
+#include "EA/Stopwatch.h"
 struct S_93a3a0 { double __thiscall m(); };   // 0x93a3a0
 struct S_571e80 { void   __thiscall m(); };   // 0x571e80
 struct S_93a2e0 { void   __thiscall m(); };   // 0x93a2e0
@@ -178,13 +173,9 @@ struct __declspec(novtable) CascadeMid_009675c0 : CascadeBase0_009675c0, Cascade
     float m10;
     CascadeMid_009675c0() : m10(0.0f) {}
 };
-struct StopwatchMem_009675c0 {
-    uint32_t mPad[6];
-    StopwatchMem_009675c0() { ((Stopwatch*)this)->Ctor(0, 0); }
-};
 struct CascadeImpl_009675c0 : CascadeMid_009675c0 {
     float m14;
-    StopwatchMem_009675c0 mSw;
+    EA::Stopwatch mSw;
     uint32_t m30;
     uint32_t m34;
     uint8_t m38;
@@ -198,11 +189,12 @@ struct CascadeImpl_009675c0 : CascadeMid_009675c0 {
 // @ 0x009675c0 ??0CascadeImpl_009675c0@@QAE@XZ
 CascadeImpl_009675c0::CascadeImpl_009675c0()
     : m14(0.1f)
+    , mSw(0, false)
     , m30(0)
     , m38(0)
     , m39(0)
 {
-    ((Stopwatch*)&mSw)->SetUnits(4);
+    mSw.SetUnits(4);
 }
 
 void* S_9675c0::m()

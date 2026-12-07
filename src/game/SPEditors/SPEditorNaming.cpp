@@ -91,21 +91,7 @@ struct cResourceFilter {
   // @ 0x005BF8C0
   bool IsValid(const EA::ResourceMan::Key_s005b_eaf0& unused, const EA::ResourceMan::Key_s005b_eaf0* key);
 };
-class IWindow {
- public:
-  PV(0) PV(1) PV(2)
-  virtual IDrawable* Cast(uint32_t typeID);                     // +0xc
-  virtual IWindow* GetParent();                                 // +0x10
-  PV(5) PV(6) PV(7) PV(8) PV(9)
-  virtual uint32_t GetFlags();                                  // +0x28
-  PV(11) PV(12) PV(13)
-  virtual void Revalidate();                                    // +0x38
-  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30)
-  virtual void SetFlag(int flag, bool value);                   // +0x7c
-  virtual void SetCaption(const wchar_t* text);                 // +0x80
-  PV(33) PV(34) PV(35)
-  virtual void Refresh();                                       // +0x90
-};
+using EA::UTFWin::IWindow;
 class cSPUILayout_s005b_eaf0 {
  public:
   IWindow* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
@@ -527,13 +513,13 @@ void cSPEditorNaming_s005b_eaf0::SetDisplayText(const wchar_t* text)
   IWindow* window = mHandler.mLayout->FindWindowByID(0xd0e6d04b, true);
   if (window) {
     if (wcslen(text) == 0)
-      window->SetCaption(mNamePrompt.mpBegin);
+      window->SetText(mNamePrompt.mpBegin);
     else
-      window->SetCaption(text);
+      window->SetText(text);
   }
   window = mHandler.mLayout->FindWindowByID(0xc7ceb1bd, true);
   if (window)
-    window->SetCaption(text);
+    window->SetText(text);
 }
 }  // namespace SP
 
@@ -548,7 +534,7 @@ bool cSPEditorNaming_s005b_eaf0::Handler::HandleMessage(uint32_t messageID, void
         const wchar_t* text = nameMsg->mpText;
         IWindow* window = mLayout->FindWindowByID(0xaddc11ef, true);
         if (window)
-          window->SetCaption(text);
+          window->SetText(text);
         return true;
       }
       break;
@@ -578,7 +564,7 @@ bool cSPEditorNaming_s005b_eaf0::Handler::HandleMessage(uint32_t messageID, void
         const wchar_t* text = nameMsg->mpText;
         IWindow* window = mLayout->FindWindowByID(0x5415e48, true);
         if (window)
-          window->SetCaption(text);
+          window->SetText(text);
         return true;
       }
       break;

@@ -32,6 +32,8 @@
 #include "cSPTransform.h"
 #include <xmmintrin.h>
 #include "EA/COM/IUnknown32.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::COM::IUnknown32;
 
 // ---- items of slice s00438440 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1588,9 +1590,6 @@ struct Vector3_s0044_1440 {
     Vector3_s0044_1440() {}
     Vector3_s0044_1440(float a, float b, float c) : x(a), y(b), z(c) {}
     float& operator[](int i) { return (&x)[i]; }
-};
-struct Matrix33 {
-    float m[9];
 };
 struct Matrix3_s0044_1440 {
     Vector3_s0044_1440 m[3];

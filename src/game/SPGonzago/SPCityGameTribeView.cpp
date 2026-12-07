@@ -18,6 +18,8 @@ extern const float    kZeroPoint1;                           // 0x01488874  (0.1
 #include "SP/cGonzagoTimer.h"
 #include "SP/cSpatialObject.h"
 #include "EA/Swarm/cIVisualEffect.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::Swarm::cIVisualEffect;
 using SP::cGonzagoTimer;
 
@@ -242,13 +244,7 @@ extern cSimSingleton* gSimSingleton;                         // 0x0167a60c
 // ---- items of slice s00e93c60 end
 
 // ---- items of slice s00e92ca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class Key {                                  // EA::ResourceMan::Key  (0xc)
-public:
-    uint32_t mInstance;                      // +0x0
-    uint32_t mType;                          // +0x4
-    uint32_t mGroup;                         // +0x8
-};
-struct Matrix33 { float m[9]; };
+using EA::ResourceMan::Key;
 struct XformMsg {
     uint16_t mFlags;                         // +0x00  bit 2 translation, bit 1 rotation
     uint16_t mModCount;                      // +0x02
@@ -380,7 +376,7 @@ cTribeView_s00e9_2ca0::cTribeView_s00e9_2ca0()
 {
     Vec3 v = { 0.0f, 1.0f, 0.0f };
     mColor = v;
-    Key key = { 0xd749c1, 0, 0x5c4fce4c };
+    Key key(0xd749c1, 0, 0x5c4fce4c);
     mModelKey = key;
 }
 

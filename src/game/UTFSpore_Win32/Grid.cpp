@@ -22,6 +22,7 @@
 #include "EA/Text/Typesetter.h"
 #include "EA/UTFWinControls/IScrollbarDrawable.h"
 #include "EA/UTFWin/IDrawable.h"
+typedef EA::UTFWinControls::IWinGrid::CellCoordinates CellCoordinates;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // ---- items of slice s0096f3f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2468,7 +2469,6 @@ struct CellData_s0097_3dd0 {
     void* pExtraData;             // 0x14
     unsigned int nCellFlags;      // 0x18
 };
-struct CellCoordinates { int nColumn; int nRow; };
 struct Rect_s0097_3dd0 { int left, top, right, bottom; };
 struct VGrid {                        // ecx = IWinGrid (= WinGrid+0x20c)
 virtual void p00();
