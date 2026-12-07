@@ -14,6 +14,7 @@ extern "C" char g_13ffc00[];
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
 #include <intrin.h>
+using EA::UTFWin::IWindow;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __fastcall cSPUILayout_Ctor(void* self);
@@ -76,40 +77,6 @@ struct cSPUIAssetVerbs {
 
 // ---- items of slice s00656c70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_ControlIDs[6];
-struct IWindow {
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v0a();
-virtual void v0b();
-virtual void v0c();
-virtual void v0d();
-  virtual int GetControlID();            // 0x38
-virtual void v0f();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v1a();
-  virtual void SetControlID(int id);     // 0x6c
-virtual void v1c();
-virtual void v1d();
-virtual void v1e();
-  virtual void SetFlag(int flag, bool value); // 0x7c
-};
 struct ResKey { int a; uint32_t typeID; };
 struct IItem {
 virtual void v00();
@@ -186,7 +153,7 @@ struct Panel {
     IWindow* w2 = m14->FindWindowByID(0x668ada0, true);
     if (w1 && w2) {
       w1->SetFlag(1, !v);
-      w2->SetControlID(w1->GetControlID());
+      w2->SetPhysicalArea(w1->GetPhysicalArea());
       w2->SetFlag(1, v);
     }
   }
