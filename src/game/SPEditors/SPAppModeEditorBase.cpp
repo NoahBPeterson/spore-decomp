@@ -1005,6 +1005,10 @@ struct ResourceKey {
     uint32_t groupID;
     ResourceKey() : instanceID(0), typeID(0), groupID(0) {}
 };
+// 0x0057af00 and 0x00591fa0 have gotos, so their text stays as on main, with these names:
+typedef Vector3 Vector3_s0057_af00;
+typedef Vector3 Vector3_s0059_1fa0;
+typedef ResourceKey ResourceKey_s0059_1fa0;
 struct BoundingBox_s0057_44b0 { Vector3 lower; Vector3 upper; };
 namespace eastl {
 template <size_t N>
@@ -10281,8 +10285,6 @@ void cAppModeEditorBase::UpdateAnimatedCreature()
     }
 }
 
-typedef Vector3 Vector3_s0057_af00;            // 0x0057af00 has a goto, so its text stays as on main
-
 // @ 0x0057af00
 namespace SP {
 EditorPickResult cAppModeEditorBase_s0057_af00::Pick(float x, float y, bool bBlocksOnly)
@@ -13691,9 +13693,6 @@ void cEditorCheat::Execute(EA::ArgScript::cArguments_s0058_d430* args)
         EA::ArgScript::Output(mParser, GetDescription(1));
     }
 }
-
-typedef Vector3 Vector3_s0059_1fa0;            // 0x00591fa0 has gotos, so its text stays as on main
-typedef ResourceKey ResourceKey_s0059_1fa0;
 
 // @ 0x00591fa0
 namespace SP {
