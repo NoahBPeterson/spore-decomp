@@ -59,6 +59,7 @@ using eastl::allocator;
 using SP::cSPUIAssetBrowserCallback;
 #include "EA/Messaging/IHandlerRC.h"
 #include "rw/math/fpu/VectorTemplates.h"
+using EA::Variant;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Messaging::IHandlerRC;
 using EA::Random::RandomLinearCongruential;
@@ -5890,15 +5891,6 @@ struct GalaxyEvent {
     uint32_t type;          // +0x08
     uint32_t field0c;       // +0x0c
     uint32_t data;          // +0x10
-};
-struct Variant {
-    uint32_t data[4];       // +0x00
-    uint16_t flags;         // +0x10
-    uint16_t type;          // +0x12
-    Variant(const bool& b) : flags(0), type(0) { Store((bool*)&b); }
-    void Store(bool* p);                        // 0x00422e20
-    void Free(int a);                           // 0x0093db80
-    ~Variant() { if (flags & 4) Free(0); }
 };
 struct IPrefs {
     PV4 PV

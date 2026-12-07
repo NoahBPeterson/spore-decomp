@@ -16,6 +16,7 @@ extern "C" char g_147f604[];
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cSpeciesProfile.h"
+#include "cRefObject.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern const float g_FloatOne;                               // 0x01485720  1.0f
@@ -29,10 +30,6 @@ char  __cdecl FUN_00807690(void* window, int32_t refresh);    // 0x00807690
 extern const float g_FloatOne;                               // 0x01485720  1.0f
 extern wchar_t gEmptyString16[];                             // 0x01667bac  eastl::gEmptyString16
 struct cGrid;
-struct cRefObject {                                          // refcounted object, release at +0x04
-    PV(0)
-    virtual void Release();                                  // +0x04
-};
 struct cGameObject {                                          // the caller's object (slot +0x0c query)
     PV(0) PV(1) PV(2)
     virtual void* v3(uint32_t kind);                          // +0x0c

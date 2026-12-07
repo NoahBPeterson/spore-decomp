@@ -30,6 +30,9 @@ extern "C" char g_1567e48[];
 #include "SP/cSPEditorSpeciesManager.h"
 using SP::cSPTimer;
 #include "eastl/allocator.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using eastl::sp_vector_allocator;
 
 // ---- items of slice s00bea930 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -127,11 +130,6 @@ extern char  g13ec4b8;      // 0x013ec4b8  float 1e-8f
 extern float g14853e0;      // 0x014853e0  4.0f
 extern float g168c420, g168c424, g168c428;   // 0x0168c420 invalid position
 extern float g1468fd4;      // 0x01468fd4  FLT_MAX
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct SpVector {
     Vector3* mpBegin;
     Vector3* mpEnd;
@@ -671,7 +669,6 @@ struct Vector3_s00be_eb70 {
     Vector3_s00be_eb70(const Vector3_s00be_eb70& o) : x(o.x), y(o.y), z(o.z) {}
     Vector3_s00be_eb70(float a, float b, float c) : x(a), y(b), z(c) {}
 };
-struct Quaternion { float x, y, z, w; };
 extern Vector3_s00be_eb70 g_PointOffsets[8];   // 0x01469150
 struct SpVector_s00be_eb70 {
     Vector3_s00be_eb70* mpBegin;

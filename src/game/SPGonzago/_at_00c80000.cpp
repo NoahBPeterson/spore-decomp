@@ -34,6 +34,8 @@ extern "C" void* memcpy(void*, const void*, unsigned int);
 #include "EA/Text/Font.h"
 #include "SP/cSolarSystem.h"
 #include "EA/UTFWin/Transform.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::UTFWin::Transform;
 using SP::cCombatant;
 
@@ -928,15 +930,6 @@ struct Effect {
     virtual void e3c();
     virtual void e40();
     virtual void e44(int, void*, int);  // +0x44
-};
-struct Matrix33 {
-    float m0, m1, m2, m3, m4, m5, m6, m7, m8;
-    void Assign(const float* src);   // 0x0041cb40
-    void CopyFrom(const Matrix33& o) {
-        m0 = o.m0; m1 = o.m1; m2 = o.m2;
-        m3 = o.m3; m4 = o.m4; m5 = o.m5;
-        m6 = o.m6; m7 = o.m7; m8 = o.m8;
-    }
 };
 struct EffectVec {
     EffectInfo* pBegin;      // +0x00

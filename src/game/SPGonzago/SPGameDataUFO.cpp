@@ -46,6 +46,8 @@ using SP::cVarListSerializer;
 using EA::Messaging::IHandler;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "eastl/list.h"
+using eastl::ListNodeBase;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
@@ -475,10 +477,6 @@ extern float gF_13ec5b4;
 typedef unsigned int   U32;
 typedef unsigned char  U8;
 typedef unsigned short U16;
-struct ListNodeBase {
-    ListNodeBase* mpNext;   // +0
-    ListNodeBase* mpPrev;   // +4
-};
 struct CollisionInfo {
     int      mNounID;       // +0
     Vector3  mPosition;     // +4

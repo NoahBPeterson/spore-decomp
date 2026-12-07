@@ -15,6 +15,8 @@ extern "C" char g_1486b1c[];
 #include "SP/cSpatialObject.h"
 #include <float.h>
 #include <string.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using SP::cRotationRing;
 
 // ---- items of slice s00e90e00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -155,7 +157,6 @@ void cSpatialObjectView::BaseInit()
 // ---- items of slice s00e90e00 end
 
 // ---- items of slice s00e91ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Matrix33 { float m[9]; };
 
 uint32_t __cdecl SPIDFromName(const char* name);                        // 0x00571cf0
 

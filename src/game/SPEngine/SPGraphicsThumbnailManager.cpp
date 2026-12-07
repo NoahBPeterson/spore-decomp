@@ -35,6 +35,11 @@ typedef SP::cRenderTargetRectID RectID;
 #include "EA/Thread/AtomicInt.h"
 #include "cSPVector3.h"
 #include "cSPVector4.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef SP::cThumbnailManager::cGameThumbJobInfo cGameThumbJobInfo;
+#include "EA/Messaging/IHandlerRC.h"
+using EA::Messaging::IHandlerRC;
 using EA::Messaging::IHandler;
 using SP::cIThumbnailManager;
 
@@ -216,7 +221,6 @@ struct cShowTexturesLayer {
 // ---- items of slice s007b3a70 end
 
 // ---- items of slice s007b49f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3 { float x, y, z; };
 struct Bounds6 {
     Vector3 mn;
     Vector3 mx;
@@ -1929,17 +1933,6 @@ struct cCSAJobInfo : EA::RefCountTemplate_s007b_ced0<int> {
     ILayerDraw* mExtraLayer;                       // +0x54
     void Shutdown();
 };
-struct cGameThumbJobInfo : EA::RefCountTemplate_s007b_ced0<int> {
-    unsigned mRes;                                 // +0x08
-    unsigned mGroup;                               // +0x0c
-    unsigned mInstance;                            // +0x10
-    int mRectId0;                                  // +0x14
-    int mRectId1;                                  // +0x18
-    unsigned mWidth;                               // +0x1c
-    unsigned mHeight;                              // +0x20
-    EA::AutoRefCount_s007b_ced0<cFilterChainJob_s007b_ced0> mPostProcessLayer;   // +0x24
-    void Shutdown();
-};
 struct cPaletteThumbnailJob {
     char pad0[0xc];
     bool mInitialized;                             // +0x0c
@@ -3410,9 +3403,6 @@ inline void* operator new(size_t size, const char* name, int a, int b, int c, in
 // ---- items of slice s007c0780 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct DoneMsg;
 struct cThumbnailManagerBase { virtual void v0(); };
-struct IHandlerRC {
-    virtual bool HandleMessage(unsigned int msgId, void* arg);
-};
 struct cThumbnailManager_s007c_0780 : cThumbnailManagerBase, IHandlerRC {
     void ThumbnailDone(DoneMsg* msg);  // 0x007bf610 (cThumbnailManager::ThumbnailDone)
     void FUN_007bf720(void* arg);

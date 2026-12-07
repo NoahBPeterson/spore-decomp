@@ -2,6 +2,8 @@
 
 #include "game/types.h"
 #include "hkMonitorStreamAnalyzer.h"
+#include "EA/UTFWin/IRenderable.h"
+using EA::UTFWin::IRenderable;
 typedef hkMonitorStreamAnalyzer::Node Node;
 
 typedef uint8_t u8;
@@ -15,12 +17,6 @@ struct Chunk { Chunk* next; int count; ChunkItem items[kChunkCapacity]; };
 struct RectF { float x0, y0, x1, y1; };
 struct Xform { float m[17]; };                                  // 0x44 bytes (Matrix43)
 struct RenderCtx;
-struct IRenderable {
-    virtual void AddRef();                                          // +0
-    virtual void Release();                                         // +4
-    virtual void r2();
-    virtual void Render(RenderCtx* c);                              // +0xc
-};
 struct IRenderMode {
     virtual void m0();
     virtual void m1();

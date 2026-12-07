@@ -28,6 +28,8 @@ extern "C" char g_1524c60[];
 #include "SP/cSPPlayMode.h"
 #include "SP/cSPPlayModeAnimation.h"
 #include "SP/cSPPlayModeSubModeBase.h"
+#include "EA/UTFWin/IWindow.h"
+using EA::UTFWin::IWindow;
 using SP::cString;
 
 // ---- items of slice s0063d9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -219,75 +221,6 @@ struct AutoRef {
         }
         return *this;
     }
-};
-struct IWindow {   // UTFWin window (slots used by this module)
-    virtual int AddRef();
-    virtual int Release();
-virtual void s02();
-virtual void s03();
-virtual void s04();
-virtual void s05();
-virtual void s06();
-    virtual uint32_t GetControlID();   // +0x1C
-virtual void s08();
-virtual void s09();
-virtual uint32_t GetFlags();
-virtual void s11();
-virtual void s12();
-virtual void s13();
-virtual void s14();
-virtual void s15();
-virtual void s16();
-virtual void s17();
-virtual void s18();
-virtual void s19();
-virtual void s20();
-virtual void s21();
-virtual void s22();
-virtual void s23();
-virtual void s24();
-virtual void s25();
-virtual void s26();
-virtual void s27();
-virtual void s28();
-virtual void s29();
-virtual void s30();
-    virtual void SetFlag(int flag, int on);                    // +0x7C
-    virtual void SetCaption(const wchar_t* text);              // +0x80
-virtual void s33();
-virtual void s34();
-virtual void s35();
-virtual void s36();
-virtual void s37();
-virtual void s38();
-virtual void s39();
-virtual void s40();
-virtual void s41();
-virtual void s42();
-virtual void s43();
-virtual void s44();
-virtual void s45();
-virtual void s46();
-virtual void s47();
-virtual void s48();
-virtual void s49();
-virtual void s50();
-virtual void s51();
-virtual void s52();
-virtual void s53();
-virtual void s54();
-virtual void s55();
-virtual void s56();
-virtual void s57();
-virtual void s58();
-virtual void s59();
-    virtual IWindow* FindWindowByID(uint32_t id, bool recurse);   // +0xF0
-virtual void s61();
-virtual void s62();
-virtual void s63();
-virtual void s64();
-virtual void s65();
-    virtual void RemoveWinProc(void* proc);                       // +0x108
 };
 void  EndModal(IWindow* w, int a, int b);           // 0x00809C50 (cdecl)
 struct Stopwatch {

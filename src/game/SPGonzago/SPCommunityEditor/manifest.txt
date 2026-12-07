@@ -16,8 +16,8 @@
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d096e0@cCommunityEditor_s00d0_91c0@@QAE_NPAX@Z  00d096e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d09710@cCommunityEditor_s00d0_91c0@@QAE_NPAX@Z  00d09710  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d09740@cCommunityEditor_s00d0_91c0@@QAE_NPAX@Z  00d09740  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCommunityEditor.cpp  ?GetCommunityCenter@cCommunityEditor_s00d0_91c0@@QAEPBUVector3@@XZ  00d09960  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCommunityEditor.cpp  ?SnapPointToPlanetIfNecessary@cCommunityEditor_s00d0_91c0@@QAEPAUVector3@@PAU2@MMMPAVcSpatialObject@@@Z  00d09f00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?GetCommunityCenter@cCommunityEditor_s00d0_91c0@@QAEPBV?$Vector3Template@M$0A@@fpu@math@rw@@XZ  00d09960  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?SnapPointToPlanetIfNecessary@cCommunityEditor_s00d0_91c0@@QAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@MMMPAVcSpatialObject@@@Z  00d09f00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?SetManipulatedObject@cCommunityEditor_s00d0_91c0@@QAEXPAVcSpatialObject@@@Z  00d09f60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?RefreshTooltip@cCommunityEditor_s00d0_a160@@QAEXXZ  00d0a390  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?HidePlacementCursor@cCommunityEditor_s00d0_a160@@QAEXXZ  00d0a5b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

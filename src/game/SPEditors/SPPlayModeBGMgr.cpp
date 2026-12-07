@@ -26,6 +26,7 @@
 #include "SP/cVisiblePlanet.h"
 using SP::cString;
 #include "EA/COM/IRefCount.h"
+using SP::cSPPlayModeUI;
 using EA::COM::IRefCount;
 using SP::cSPPlayModeBGInfo;
 using SP::cIGonzagoSubsystem;
@@ -33,13 +34,6 @@ using SP::cGonzagoSubsystem;
 
 // ---- items of slice s0062e7e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 using EA::UTFWin::IWindow;
-struct cSPPlayModeUI {
-  IWindow* FindPlayModeUIWindow(uint32_t id);
-  void SetUIGroupVisible(uint32_t group, bool visible);
-  bool IsUIGroupEnabled(uint32_t group);
-  void SetAnimButtonsEnabled(bool enabled);
-  void SetExpansionAnimButtonsEnabled(bool enabled);
-};
 struct GlobalPageInfo { uint32_t pad[8]; uint32_t page; uint32_t pageCount; };  // +0x20, +0x24
 extern GlobalPageInfo* gPageInfo;          // 0x015f7cf4
 struct BGInfoVector { void** mpBegin; void** mpEnd; void** mpCapacity; uint32_t mAllocator; };

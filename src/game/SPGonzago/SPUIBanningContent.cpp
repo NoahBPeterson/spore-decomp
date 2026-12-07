@@ -29,6 +29,7 @@ extern "C" char g_147f5f4[];
 #include "SP/cSpeciesProfile.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGrid.h"
+#include "cRefObject.h"
 
 // ---- items of slice s00dd0230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl GetMessageServer67dcc0();                 // 0x0067dcc0 (SP::MessageServer)
@@ -573,10 +574,6 @@ struct cSPUILayout_s00e0_94f0;
 extern cSPUILayout_s00e0_94f0* g_pSpyglassLayout;                       // 0x015a4bc0
 extern cSPUIWindow* g_pSpyglassTopWindow;                    // 0x015a4bc4
 extern cSPUIWindow* g_pSpyglassTextWindow;                   // 0x015a4bc8
-struct cRefObject {                                          // refcounted object, release at +0x04
-    PV(0)
-    virtual void Release();                                  // +0x04
-};
 struct cRefObject2 {                                         // refcounted object, addref +0x04/release +0x08
     PV(0)
     virtual void AddRef();                                   // +0x04

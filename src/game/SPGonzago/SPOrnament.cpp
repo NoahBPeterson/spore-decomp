@@ -44,6 +44,9 @@ extern "C" char g_146c56c[];
 #include "SP/cTotemPole.h"
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/UTFWin/ISerializer.h"
+using EA::UTFWin::ISerializer;
+using SP::cVarListSerializer;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::ResourceMan::Key;
 
@@ -82,29 +85,7 @@ public:
     virtual void GetStream2();             // 0x24
     virtual void ReadBlock(void* pDest, uint nCount);   // 0x34
 };
-class ISerializer {
-public:
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual bool Serialize(void* pData);
-    virtual int GetFields(int nFlags);
-    virtual IOStream* GetStream();
-    virtual void ReadBlock(void* pDest, int nCount);
-};
 void WriteUint32(IOStream* pStream, void* pSource, int nCount, int bFlag);
-class cVarListSerializer {
-public:
-    cVarListSerializer(void* pOwner, const void* pFields, int nFlags);
-    bool Serialize(void* pData);
-    int GetFields(int nFlags);
-    uint8_t mPad00[0x414];
-};
 class cSpatialObject : public IRefCounted {
 public:
     virtual void v14();

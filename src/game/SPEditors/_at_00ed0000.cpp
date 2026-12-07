@@ -13,6 +13,8 @@
 #include "EA/UTFWin/IWindow.h"
 extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
 #include "SP/cString.h"
+#include "EA/Text/Typesetter.h"
+typedef EA::Text::Typesetter::RunInfo RunInfo;
 using SP::cString;
 
 // ---- items of slice s00ed1880 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1132,7 +1134,6 @@ struct cScenarioEditModeScriptActsBarUI {
 };
 extern uint32_t SPUIHelpers_GetImageFromTexture(int, int, int, int); // 0x008060d0
 extern void SPUIHelpers_SetDrawableImage(void*, uint32_t, int);      // 0x008068d0
-struct RunInfo { uint32_t d[4]; };
 struct MsgServer_00edbd30 {
 virtual void v0();
 virtual void v1();

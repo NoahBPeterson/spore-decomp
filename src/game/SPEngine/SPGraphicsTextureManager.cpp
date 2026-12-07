@@ -34,6 +34,7 @@ inline rw::core::arena::ArenaExportedObject::ArenaExportedObject()
 inline rw::core::arena::ArenaExportedObject::~ArenaExportedObject() {}
 #include "rw/graphics/ActiveState.h"
 #include "rw/graphics/Raster.h"
+#include "EA/Swarm/cFastParticlesEffect.h"
 
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -424,10 +425,6 @@ private:
     char mData[0x20];
 };
 
-class IntrusiveList {
-private:
-    char mData[0x8];
-};
 
 class TextureDeque {
 public:

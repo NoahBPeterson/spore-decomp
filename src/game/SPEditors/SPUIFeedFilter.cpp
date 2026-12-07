@@ -17,6 +17,8 @@ extern "C" char g_14000b8[];
 #include "SP/FunctionalMatch/Constraint.h"
 #include <new>
 #include "SP/cString.h"
+#include "EA/ResourceMan/Key.h"
+using EA::ResourceMan::Key;
 
 // ---- items of slice s0065ea00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void(__thiscall* FnP)(void*);
@@ -207,11 +209,6 @@ struct AreaInner {
     char pad6[2];
     float f8, f0c, f10, f14;
     uint32_t m18, m1c;
-};
-struct Key {
-    uint32_t mInstance;    // +0x00
-    uint32_t mType;        // +0x04
-    uint32_t mGroup;       // +0x08
 };
 Key*  __cdecl KeyLowerBound(Key* first, Key* last, const Key* key);   // 0x00660430
 bool  __cdecl KeyContains(Key* first, Key* last, const Key* key);     // 0x00660650

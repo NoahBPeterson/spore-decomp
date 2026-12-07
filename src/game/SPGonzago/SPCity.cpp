@@ -73,6 +73,7 @@ using SP::cAnimatingCreature;
 using SP::cDirectPropertyList;
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using EA::ResourceMan::Key;
 
@@ -488,11 +489,6 @@ extern const float   kEmitScale;                            // 0x01468468
 extern const float   kSqrtEpsilon;                          // 0x013ec4b8
 extern const float   kGrowStep;                             // 0x013eeda0
 extern const char    kDefaultCivilizationData;              // 0x0156e14c
-struct Vector3 {
-    float x;                                                // +0x00
-    float y;                                                // +0x04
-    float z;                                                // +0x08
-};
 struct ResourceKey {
     uint32_t mInstanceID;                                   // +0x00
     uint32_t mGroupID;                                      // +0x04

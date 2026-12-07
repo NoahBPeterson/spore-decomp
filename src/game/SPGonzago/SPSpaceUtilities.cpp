@@ -20,6 +20,7 @@ extern const float   kOne;              // 0x01485720  1.0f
 #include <xmmintrin.h>
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
+#include "cRefObject.h"
 
 // ---- items of slice s010433e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float   kEps;              // 0x013ec4b8  1e-8f
@@ -249,11 +250,6 @@ struct FloatVector {
             DoPushBack(mpEnd, &fValue);
         }
     }
-};
-class cRefObject {
-public:
-    virtual void AddRef();                              // +0x00
-    virtual void Release();                             // +0x04
 };
 class cSpeciesProfile_s0104_33e0;
 class cCreature {

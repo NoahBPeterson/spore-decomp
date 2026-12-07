@@ -8,6 +8,8 @@
 #include <new>
 #include <math.h>
 #include <xmmintrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 
 // unnamed retail callees and globals (address in the comment)
 extern const float gZero3[3];        // 0x01638f7c
@@ -16,7 +18,6 @@ extern const float gOne;             // 0x01485720
 // ---- items of slice s007e06b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 void  __cdecl EFree(void* p);                       // 0x00f47380 EASTL_allocator_deallocate
-struct Matrix33 { float m[9]; void Assign(const Matrix33& o); };
 struct VtblObj;
 struct cSPTransform_s007e_06b0 {
     uint16_t mFlags;        // +0x00

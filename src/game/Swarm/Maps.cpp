@@ -10,25 +10,12 @@ extern "C" char g_14575d8[];
 #include <math.h>
 #include <intrin.h>
 #include <xmmintrin.h>
+#include "EA/IO/IStream.h"
+using EA::IO::IStream;
 
 // ---- items of slice s00a77c80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);  // 0xf473a0
 void* operator new[](size_t size, const char* pName, int a, int b, const char* file, int line);
-struct IStream {
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-virtual void s5();
-virtual void s6();
-virtual void s7();
-virtual void s8();
-virtual void s9();
-virtual void s10();
-virtual void s11();
-    virtual int Read(void* dst, uint32_t size);   // +0x30
-};
 bool ReadUInt64(void* s, void* p, unsigned n, int endian);   // 0x93a800
 bool ReadInt32(void* s, void* p, unsigned n, int endian);    // 0x93a780
 bool ReadBytes(void* s, void* p, unsigned n);                // 0x93a6c0

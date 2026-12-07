@@ -8,6 +8,7 @@
 #include <intrin.h>
 #include <string.h>
 #include <emmintrin.h>
+using EA::Allocator::ICoreAllocator;
 
 // Callees and globals owned by other translation units (address in the comment).
 extern "C" void DoInsertValue(void* dst, void* src, int count);   // 0x11e0744
@@ -23,13 +24,6 @@ extern "C" void jpeg_destroy(void*);                              // 0x850370
 typedef unsigned char u8;
 
 // rw::movie::ICoreAllocator, as the object spells it (see the slice's local copy).
-struct ICoreAllocator {
-    virtual ~ICoreAllocator();
-    virtual void* Alloc(unsigned int size, const char* name, unsigned int flags);
-    virtual void* Alloc(unsigned int size, const char* name, unsigned int flags,
-                        unsigned int align, unsigned int alignOffset);
-    virtual void  Free(void* p, unsigned int size);
-};
 
 // rw::movie::VideoEncoder_Jpeg (retail member offsets).
 struct VideoEncoder_Jpeg {

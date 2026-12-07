@@ -6,6 +6,8 @@ extern "C" char g_14996d4[];
 #include <intrin.h>
 #include "SP/cSPCreatureCitizen.h"
 #include <math.h>
+#include "SP/cEmpire.h"
+using SP::cEmpire;
 
 // Retail tuning constants loaded from the game's data segments.
 extern float g_1;        // 0x01485720
@@ -39,9 +41,6 @@ struct cEmpire;
 struct Tribe { int GetUniverse(); };                    // 0x00fe42a0
 struct cGameData { Tribe* GetPlayerTribe(); };          // 0x00bfc5f0
 void* SpaceGameGet();                                   // 0x01002bd0
-struct cEmpire {
-    char pad[0x84];
-};
 struct VtableDtor2 {
     virtual void e00();
     virtual void e04();

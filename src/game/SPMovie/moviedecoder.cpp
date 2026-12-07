@@ -5,6 +5,8 @@
 // rename rewrites the namespace prefix of qualified names); see work/migrate/report_s00fc8450_moviedecoder.md.
 
 #include "game/types.h"
+#include "EA/Allocator/ICoreAllocator.h"
+using EA::Allocator::ICoreAllocator;
 
 typedef unsigned int uint;
 
@@ -13,12 +15,6 @@ inline void* operator new(unsigned int, void* place) { return place; }   // plac
 // ---------------------------------------------------------------------------------------------
 // allocator interface used by MovieDecoder (vtable +0x04 = Alloc, +0x0c = Free)
 // ---------------------------------------------------------------------------------------------
-struct ICoreAllocator {
-    virtual void  v00();
-    virtual void* Alloc(unsigned int size, const char* name, int flags, int align, void* extra); // +0x04
-    virtual void  v08();
-    virtual void  Free(void* ptr, int flags);                                                    // +0x0c
-};
 
 unsigned int ThreadMemSize();       // 0x00922bf0 (4)
 unsigned int SemaphoreMemSize();    // 0x009227f0 (0x10)

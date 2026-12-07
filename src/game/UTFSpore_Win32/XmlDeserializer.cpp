@@ -22,6 +22,7 @@ using EA::UTFWin::SerTypeInfo;
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/UTFWin/ISerializable.h"
+typedef EA::Allocator::StackAllocator::Bookmark Bookmark;
 using EA::UTFWin::ISerializable;
 using EA::Allocator::StackAllocator;
 using EA::UTFWinTools::SerCollection;
@@ -55,11 +56,6 @@ struct ObjectList {
     void Reserve(unsigned n);                               // @ 0x82C650
     void push_back(const AutoRefCount<IUnknown32>& v);      // @ 0x82CCF0
     void push_back_null();                                  // @ 0x82CCB0
-};
-struct Bookmark {
-    Bookmark* mpPrev;       // +0x00
-    char* mpAddress;        // +0x04
-    char* mpObjectEnd;      // +0x08
 };
 struct AllocVBase { virtual void a0(); };
 struct TempAllocator : AllocVBase, StackAllocator {};

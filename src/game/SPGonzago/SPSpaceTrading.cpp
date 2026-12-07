@@ -33,6 +33,7 @@ inline void* operator new(size_t, void* p) { return p; }   // placement new kept
 #include "SP/cGonzagoSubsystem.h"
 using SP::cGonzagoSubsystem;
 #include "rw/math/vpu/Vector3.h"
+using EA::Random::RandomLinearCongruential;
 using rw::math::vpu::Vector3;
 using SP::cGonzagoTimer;
 using SP::cSPTimer;
@@ -517,7 +518,6 @@ void* RBTreeDecrement(void* node);                                           // 
 void  RemoveHandler(void* server, void* handler, void* ids, uint32_t count,
                     uint32_t index);                                          // 0x00571db0 EA::Messaging::RemoveHandler
 void  DoNukeSubtree(void* node);                                             // 0x009a9600
-struct RandomLinearCongruential { uint32_t RandomUint32Uniform(int n); };      // 0x00a68fb0
 void  FUN_00ae2ed0(void* rng, void* out);                                    // 0x00ae2ed0
 void  FUN_00eeee80(void* pos, void* value);                                  // 0x00eeee80
 void* FUN_00c463d0(void* p1, int a, float b);                                // 0x00c463d0
