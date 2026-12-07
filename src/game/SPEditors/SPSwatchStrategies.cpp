@@ -2093,14 +2093,14 @@ class cSPSwatch_s005f_5080 : public IWinProc_s005f_5080, public EA::RefCountVTem
   bool mImageOverlay;                     // +0xfc
   bool mImageSet;                         // +0xfd
   uint32_t pad100;
-  RefVec mModelList104;                   // +0x104
+  RefVec mAdditionalModels;                   // +0x104
   uint32_t pad110[2];
   AutoRefCount_s005f_5080<cMWModel_s005f_5080> mModel;          // +0x118
-  RefVec mModelList11c;                   // +0x11c
+  RefVec mStaticEffects;                   // +0x11c
   uint32_t pad128[2];
-  RefVec mModelList130;                   // +0x130
+  RefVec mStaticEffectsTransforms;                   // +0x130
   uint32_t pad13c[3];
-  KeyVec mModelKeys;                      // +0x148
+  KeyVec mAdditionalModelKeys;                      // +0x148
   uint32_t pad154[3];
   bool mHasBeenFramed;                    // +0x160
   bool mModelLoaded;                      // +0x161
@@ -3175,6 +3175,20 @@ class cSwatch3DView_s005f_5f20 { public:
 };
 }
 namespace SP {
+struct ModelPtrVec {
+  cMWModel_s005f_5f20** mpBegin;
+  cMWModel_s005f_5f20** mpEnd;
+  cMWModel_s005f_5f20** mpCapacity;
+};
+}
+namespace SP {
+struct KeyVec_s005f_5f20 {
+  Key_s005f_5f20* mpBegin;
+  Key_s005f_5f20* mpEnd;
+  Key_s005f_5f20* mpCapacity;
+};
+}
+namespace SP {
 class cSPSwatch_s005f_5f20 : public IWinProc_s005f_5f20, public EA::RefCountVTemplate_s005f_5f20<int>, public EA::Messaging::IHandler_s005f_5f20 {
  public:
   virtual int AddRef();
@@ -3276,9 +3290,16 @@ class cSPSwatch_s005f_5f20 : public IWinProc_s005f_5f20, public EA::RefCountVTem
   uint32_t mImageID;                      // +0xf8
   bool mImageOverlay;                     // +0xfc
   bool mImageSet;                         // +0xfd
-  uint32_t pad100[6];
+  uint32_t pad100;
+  ModelPtrVec mAdditionalModels;          // +0x104
+  uint32_t pad110[2];
   AutoRefCount_s005f_5f20<cMWModel_s005f_5f20> mModel;          // +0x118
-  uint32_t pad11c[17];
+  ModelPtrVec mStaticEffects;             // +0x11c
+  uint32_t pad128[2];
+  ModelPtrVec mStaticEffectsTransforms;   // +0x130
+  uint32_t pad13c[3];
+  KeyVec_s005f_5f20 mAdditionalModelKeys; // +0x148
+  uint32_t pad154[3];
   bool mHasBeenFramed;                    // +0x160
   bool mModelLoaded;                      // +0x161
   bool mModelLoadStarted;                 // +0x162
@@ -3421,20 +3442,6 @@ struct ThisCallExterns {
   void FUN_005f3680(void* a, void* b);       // 0x005f3680
   void FUN_00423c40(void* pos, void* value); // 0x00423c40
   void FUN_00423960(void* a, void* b);       // 0x00423960
-};
-}
-namespace SP {
-struct ModelPtrVec {
-  cMWModel_s005f_5f20** mpBegin;
-  cMWModel_s005f_5f20** mpEnd;
-  cMWModel_s005f_5f20** mpCapacity;
-};
-}
-namespace SP {
-struct KeyVec_s005f_5f20 {
-  Key_s005f_5f20* mpBegin;
-  Key_s005f_5f20* mpEnd;
-  Key_s005f_5f20* mpCapacity;
 };
 }
 namespace SP {
@@ -4914,8 +4921,8 @@ void cSPSwatch_s005f_5080::RotateModel(uint32_t flags)
 namespace SP {
 void cSPSwatch_s005f_5080::AddModelKey(const Key_s005f_5080& key)
 {
-  Key_s005f_5080* p = mModelKeys.mpEnd;
-  KeyVec& keys = mModelKeys;
+  Key_s005f_5080* p = mAdditionalModelKeys.mpEnd;
+  KeyVec& keys = mAdditionalModelKeys;
   if (p < keys.mpCapacity) {
     keys.mpEnd = p + 1;
     if (p)
@@ -5021,10 +5028,10 @@ namespace SP {
 void cSPSwatch_s005f_5080::ShutDownModel()
 {
   mModel = (cMWModel_s005f_5080*)0;
-  mModelList11c.clear();
-  mModelList130.clear();
-  mModelList104.clear();
-  mModelKeys.clear();
+  mStaticEffects.clear();
+  mStaticEffectsTransforms.clear();
+  mAdditionalModels.clear();
+  mAdditionalModelKeys.clear();
   cImageLayers_s005f_5080* effect = mpImageLayers;
   if (effect) {
     mpImageLayers = 0;
@@ -5087,8 +5094,7 @@ void cSPSwatch_s005f_5f20::SetModel(Key_s005f_5f20* key)
 namespace SP {
 void cSPSwatch_s005f_5f20::InitAdditionalModels()
 {
-  char* const s = (char*)this;
-  ModelPtrVec* models = (ModelPtrVec*)(s + 0x104);
+  ModelPtrVec* models = &mAdditionalModels;
   uint32_t count = (uint32_t)(models->mpEnd - models->mpBegin);
   for (uint32_t i = 0; i < count; i++)
     m3DView.RemoveModel(models->mpBegin[i]);
@@ -5099,7 +5105,7 @@ void cSPSwatch_s005f_5f20::InitAdditionalModels()
   ((ThisCallExterns*)models)->FUN_005f3680(res, models->mpEnd);
   models->mpEnd -= (uint32_t)(last - first);
 
-  KeyVec_s005f_5f20* keys = (KeyVec_s005f_5f20*)(s + 0x148);
+  KeyVec_s005f_5f20* keys = &mAdditionalModelKeys;
   uint32_t n = (uint32_t)(keys->mpEnd - keys->mpBegin);
   if (n != 0) {
     for (uint32_t i = 0; i < (uint32_t)(keys->mpEnd - keys->mpBegin); i++) {
@@ -5147,9 +5153,9 @@ namespace SP {
 void cSPSwatch_s005f_5f20::InitStaticEffects()
 {
   char* const s = (char*)this;
-  if (*(uint8_t*)(s + 0x165) == 0)
+  if (!mUseStaticEffects)
     return;
-  void* model = *(void**)(s + 0x118);
+  void* model = mModel.mpObject;
   if (model == 0)
     return;
   void* list = *(void**)((char*)model + 0x90);
@@ -5158,13 +5164,13 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
   void** vt = *(void***)list;
   if (!((bool(__thiscall*)(void*, uint32_t))vt[0x1c / 4])(list, 0x2a907b6))
     return;
-  model = *(void**)(s + 0x118);
+  model = mModel.mpObject;
   vt = *(void***)(*(void**)((char*)model + 0x90));
   if (!((bool(__thiscall*)(void*, uint32_t))vt[0x1c / 4])(
           *(void**)((char*)model + 0x90), 0x4ff954a))
     return;
 
-  void* list2 = *(void**)((char*)(*(void**)(s + 0x118)) + 0x90);
+  void* list2 = *(void**)((char*)mModel.mpObject + 0x90);
   uint32_t cnt = 0;
   void* tr;
   GetPropertyAsTransformArray(list2, 0x2a907b6, &cnt, &tr);
@@ -5172,12 +5178,12 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
   void* tr2;
   FUN_006a0ae0(list2, 0x4ff954a, &cnt2, &tr2);
 
-  int n = (*(int*)(s + 0x120) - *(int*)(s + 0x11c)) >> 2;
+  int n = mStaticEffects.mpEnd - mStaticEffects.mpBegin;
   for (int i = 0; i < n; i++)
-    m3DView.RemoveModel((cMWModel_s005f_5f20*)*(void**)(*(int*)(s + 0x11c) + i * 4));
+    m3DView.RemoveModel(mStaticEffects.mpBegin[i]);
 
-  ((ThisCallExterns*)(s + 0x11c))->FUN_005f5970();
-  ((ThisCallExterns*)(s + 0x130))->FUN_005f5930();
+  ((ThisCallExterns*)&mStaticEffects)->FUN_005f5970();
+  ((ThisCallExterns*)&mStaticEffectsTransforms)->FUN_005f5930();
 
   uint32_t total = *(uint32_t*)&tr;
   for (uint32_t i = 0; i < total; i++) {
@@ -5203,7 +5209,7 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
     basis.m[6] = 3;
     FUN_00537dc0((char*)s + 0x24, (const void*)&basis);
     ComposeTransforms((char*)s + 0x24, (const void*)&local);
-    ModelPtrVec* vec = (ModelPtrVec*)(s + 0x11c);
+    ModelPtrVec* vec = &mStaticEffects;
     if (vec->mpEnd < vec->mpCapacity) {
       cMWModel_s005f_5f20** slot = vec->mpEnd;
       vec->mpEnd = vec->mpEnd + 1;
@@ -5215,7 +5221,7 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
     } else {
       ((ThisCallExterns*)vec)->FUN_00423c40(vec->mpEnd, &m);
     }
-    ModelPtrVec* tvec = (ModelPtrVec*)(s + 0x130);
+    ModelPtrVec* tvec = &mStaticEffectsTransforms;
     if (tvec->mpEnd < tvec->mpCapacity) {
       char* slot = (char*)tvec->mpEnd;
       tvec->mpEnd = tvec->mpEnd + 1;
