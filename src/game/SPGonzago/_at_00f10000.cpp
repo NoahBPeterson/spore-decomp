@@ -37,6 +37,7 @@ extern "C" char g_148be14[];
 #include <math.h>
 #include <stdlib.h>
 #include "EA/ResourceMan/Key.h"
+using SP::cSPPaletteItem;
 using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
@@ -166,9 +167,6 @@ class cSPUILayout_s00f1_14a0 : public CObj { public:
     bool SetParentWin(IWin* parent, bool b, u32 id);           // 0x008121b0
     IWin* FindWindowByID(u32 id, bool recursive);              // 0x008105b0
     char pad[0x18 - 0x0c];
-};
-struct cSPPaletteItem : CObj {
-    char pad[0x54 - 0x0c];
 };
 struct cSPPaletteItemUI {
     char pad[0x20];

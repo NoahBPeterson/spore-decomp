@@ -69,6 +69,7 @@ extern void*  g_1474a5c[];                             // 0x01474a5c table
 #include "SP/cDataSerializationInfo.h"
 #include "SP/cSPSpaceToolData.h"
 #include "rw/math/fpu/VectorTemplates.h"
+using SP::cVarListSerializer;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cString;
 using SP::cSPTimer;
@@ -508,11 +509,6 @@ virtual void y14();
 virtual void y18();
 virtual void y1c();
     virtual cArchiveStream* Slot20();       // +0x20
-};
-struct cVarListSerializer {
-    uint32_t mPad[(0xa14) / 4];             // +0x000 (retail object; contents not modelled)
-    cVarListSerializer(void* owner, uint32_t key, const char* name);   // 0x00692f90
-    bool Serialize(cArchive* ar);                                      // 0x00692900
 };
 struct cVehicle : Vt05 {
     virtual void* Slot14();                 // +0x14

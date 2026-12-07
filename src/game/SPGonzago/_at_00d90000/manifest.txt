@@ -11,7 +11,7 @@
 ../src/game/SPGonzago/_at_00d90000.cpp  ?IsAnimRunning@@YAHPAVcAnimState@@@Z  00d99550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d90000.cpp  ?RingNodeMatches@@YA_NPAUcTreeRing@@PBI@Z  00d995c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d90000.cpp  ?ForwardWalkTree@@YAXMNPAX00000@Z  00d995f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00d90000.cpp  ?MakeStimulusDesc@@YAXIIPBUVector3@@PAUsStimulusDesc@@@Z  00d996b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?MakeStimulusDesc@@YAXIIPBV?$Vector3Template@M$0A@@fpu@math@rw@@PAUsStimulusDesc@@@Z  00d996b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d90000.cpp  ?CopyStimulusFlat@@YAXPBUsStimulusFlat@@PAUsStimulusRotated@@@Z  00d996e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d90000.cpp  ?AssignStimulus@@YAXPBUsStimulusRecord@@PAUsStimulusAssignment@@@Z  00d99730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d90000.cpp  ?GetStimulusCreature@@YAPAVcSPCreatureBase@@PAUcStimulusContext@@@Z  00d99a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

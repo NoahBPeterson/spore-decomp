@@ -30,6 +30,7 @@ extern "C" char g_145c748[];
 #include "SP/cGonzagoSubsystem.h"
 #include "SP/cHierGrid.h"
 #include "SP/cCityData.h"
+#include "cRefObject.h"
 
 // ---- items of slice s00afef10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t gVarListDataFruit[];     // 0x01567860
@@ -86,11 +87,6 @@ bool WriteUint64(IStream_s00af_ef10* pStream, const uint64_t* pValue, int32_t nC
                  int32_t nFlags); // 0x0093ab10
 }
 }
-class cRefObject {
-public:
-    virtual void AddRef();      // +0x00
-    virtual void Release();     // +0x04
-};
 template <class T>
 class AutoRefCount {
 public:

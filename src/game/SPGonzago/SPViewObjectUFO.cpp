@@ -34,16 +34,13 @@ using SP::cPlanet;
 using SP::cSPMission;
 #include "SP/cSPObjectTemplateDB.h"
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+using SP::cPropertyList;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef SP::cSPObjectTemplateDB::AssetInfo AssetInfo;
 
 // ---- items of slice s00e98bd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
-struct Vector3 {
-    float x;
-    float y;
-    float z;
-};
 struct Key {
     uint32_t m_nGroup;
     uint32_t m_nType;
@@ -847,18 +844,6 @@ struct Variant {
     void Set(int type, int a, const void* data, int size, int count);    // 0x0093dd80 (ret 0x14)
     void Destruct(int arg);                                             // 0x0093db80 (ret 4)
     void SetU32(const uint32_t* value);                                  // 0x00422eb0 (ret 4)
-};
-class cPropertyList {
-public:
-    cPropertyList();                                                     // 0x006a1c40
-    virtual void AddRef();                                               // 0x00
-    virtual void Release();                                              // 0x04
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-    virtual void SetProperty(uint32_t id, const Variant* value);         // 0x14 (ret 8)
-    void SetParent(cPropertyList* parent);                               // 0x006a1710 (ret 4)
-    uint32_t mData[(0x38 - 4) / 4];
 };
 class cPropertyManager_s00e9_a7c0 {
 public:

@@ -1,13 +1,10 @@
 #include "game/types.h"
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
+using EA::Variant;
 
 // The tuning values are read out of the property list through the variant's typed
 // int accessor (0x0041e990), which the generated EA::Variant header does not declare.
-struct Variant : EA::Variant
-{
-	int* GetInt();                                             // 0x0041e990
-};
 template <typename T> inline const T& MinInt(const T& a, const T& b) { return (b < a) ? b : a; }
 
 class cTerraformTuning

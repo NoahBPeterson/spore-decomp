@@ -43,6 +43,7 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "SP/cTelemetry.h"
 #include "SP/cTelemetryItem.h"
 #include "rw/math/fpu/VectorTemplates.h"
+using EA::Random::RandomLinearCongruential;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cGameNounManager;
 #pragma warning(disable: 4035)
@@ -1235,7 +1236,6 @@ public:
     int mnRef;                       // +0x04
 };
 struct RefPair { void* mpObject; char pad04[0x24]; void* mpExtra; };  // stride 0x2c
-struct RandomLinearCongruential { uint32_t RandomUint32Uniform(uint32_t n); }; // 0x00a68fb0
 class RbtNode { public: RbtNode* mpLeft; RbtNode* mpRight; };
 class RbtreeMap
 {

@@ -132,6 +132,8 @@ using EA::COM::IRefCount;
 using SP::cLocalInputState;
 using EA::Messaging::IHandlerRC;
 #include "eastl/map.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using eastl::rbtree_node_base;
 using EA::Stopwatch;
 
@@ -423,7 +425,6 @@ namespace Hash {
 struct cEditorLimitsCheat {
     const char* GetDescription(int mode) const;
 };
-struct Vector2 { float x, y; };
 struct Vector3 {
     float x, y, z;
     Vector3() {}

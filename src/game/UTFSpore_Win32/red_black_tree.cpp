@@ -1,4 +1,6 @@
 #include "game/types.h"
+#include "eastl/map.h"
+using eastl::rbtree_node_base;
 
 // EASTL's red-black tree routines.  The node type and its colour constants are
 // declared here: retail's mangled names spell the node unqualified, i.e. in the
@@ -12,12 +14,6 @@
 
 struct RBNode { RBNode* mpRight; RBNode* mpLeft; RBNode* mpParent; };
 
-struct rbtree_node_base {
-    rbtree_node_base* mpNodeRight;
-    rbtree_node_base* mpNodeLeft;
-    rbtree_node_base* mpNodeParent;
-    char              mColor;
-};
 
 namespace eastl {
 enum { kRBTreeColorRed = 0, kRBTreeColorBlack = 1 };

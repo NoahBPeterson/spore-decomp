@@ -29,6 +29,8 @@
 #include "SP/cSPPlayModeSubModeMovie.h"
 #include "cSPUILayout.h"
 #include "EA/COM/IRefCount.h"
+#include "EA/Internet/HTTPClient.h"
+typedef EA::Internet::HTTPClient::Job Job;
 using EA::COM::IRefCount;
 using SP::cSPPlayModeUI;
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _rotl)
@@ -172,7 +174,6 @@ struct WStr {
   void AllocateSelf(int n);
   void Append(const short* first, const short* last);
 };
-struct Job { void GetStatus(); };
 static inline void** VTw(void* p) { return *(void***)p; }
 static inline void FreeArray(void* p) { if (p && *(int*)((char*)p - 4)) EA_Free(p); }
 static inline void ReleaseObj(void* p) { if (p) ((RefObj*)p)->s1(); }

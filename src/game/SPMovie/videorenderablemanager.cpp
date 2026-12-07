@@ -6,6 +6,8 @@
 #include "EA/Thread/Mutex.h"
 #include <new>
 #include <intrin.h>
+#include "EA/Allocator/ICoreAllocator.h"
+using EA::Allocator::ICoreAllocator;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void EA_Thread_Mutex_dtor(void*);   // 0x922130
@@ -46,13 +48,6 @@ public:
 };
 }
 }
-struct ICoreAllocator {
-    virtual ~ICoreAllocator();                                     // +0x00
-    // cl places overloaded virtuals in reverse order: the 5-argument Alloc is +0x04.
-    virtual void* Alloc(u32 size, const char* name, int flags);   // +0x08
-    virtual void* Alloc(u32 size, const char* name, int flags, int align, int alignOffset);  // +0x04 (ret 0x14)
-    virtual void  Free(void* p, int size);                         // +0x0c
-};
 namespace rw {
  class SList {
 public:

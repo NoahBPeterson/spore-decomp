@@ -22,6 +22,8 @@ extern "C" char g_1675ff8[];
 #include "SP/cString.h"
 using EA::Swarm::cEffectParams;
 #include "cSPUIAnimator.h"
+#include "EA/IO/IStream.h"
+using EA::IO::IStream;
 typedef cSPUIAnimator::cAnimationInfo cAnimationInfo;
 typedef EA::Swarm::cEffectParams::cParamRec cParamRec;
 using EA::Random::RandomLinearCongruential;
@@ -35,23 +37,6 @@ void WriteUint16(void*, const uint16_t&, int, int);   // 0x0093a9d0
 void WriteUint32(void*, const uint32_t&, int, int);   // 0x0093aa70
 void WriteFloat32(void*, const float&, int, int);     // 0x0093aa70
 void WriteByte(void*, const uint8_t&, int);           // 0x0093a9a0  (operator<<)
-struct IStream {
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-virtual void s5();
-virtual void s6();
-virtual void s7();
-virtual void s8();
-virtual void s9();
-virtual void s10();
-virtual void s11();
-virtual void s12();
-virtual void s13();
-    virtual void Write(void*, int);   // slot 14 (0x38)
-};
 // ---- items of slice s007cf310 end
 
 // ---- items of slice s007d03f0 begin (TODO(rewrite): local stubs, replace by canonical classes)

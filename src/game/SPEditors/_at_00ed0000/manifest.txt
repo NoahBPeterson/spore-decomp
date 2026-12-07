@@ -30,7 +30,7 @@
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edb6c0@ActsBarUI@@QAEXXZ  00edb6c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edb730@ActsBarUI@@QAEXXZ  00edb730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edb9b0@ActsBarUI@@QAEXH@Z  00edb9b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00ed0000.cpp  ?do_copy@@YAPAURunInfo@@PAU1@00@Z  00edba80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?do_copy@@YAPAURunInfo@Typesetter@Text@EA@@PAU1234@00@Z  00edba80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?dtor@cScenarioEditModeScriptActsBarUI@@QAEXXZ  00edbcb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edbd30@cScenarioEditModeScriptActsBarUI@@QAEXH@Z  00edbd30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edbdd0@cScenarioEditModeScriptActsBarUI@@QAEXH@Z  00edbdd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

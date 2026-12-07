@@ -27,7 +27,7 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?IDFromName16@@YAIPB_W@Z  00572c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?GetSize@BlockPtrVector@@QAEHXZ  00572c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?GetDescription@cEditorLimitsCheat@@QBEPBDH@Z  00572cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPAppModeEditorBase.cpp  ?EditorGroundHeight@@YAMPAUcEditorGround@@ABUVector2@@@Z  00572f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?EditorGroundHeight@@YAMPAUcEditorGround@@ABV?$Vector2Template@M$0A@@fpu@math@rw@@@Z  00572f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?IsLimitAllowed@cEditor@@QAE_NXZ  00573050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ReleaseRefs@cEditor@@QAEXXZ  005732f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?HideCreature@cEditor@@QAEXXZ  00573330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -19,6 +19,11 @@ extern "C" char g_1476a7c[];   // "UI/PosseItem"
 #include <ctype.h>
 #include <intrin.h>
 #include "SP/cString.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
 using SP::cString;
 
 // ---- items of slice s00cc7fa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -117,14 +122,6 @@ struct IntVec {                                 // 8-byte range stored inside a 
     int32_t mBegin;                             // +0x00
     int32_t mEnd;                               // +0x04
     uint32_t Size() const { return (uint32_t)((mEnd - mBegin) >> 3); }
-};
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
-};
-struct Vector4 {
-    float x, y, z, w;
 };
 inline float MinF(float a, float b) { return b > a ? a : b; }
 inline float MaxF(float a, float b) { return a > b ? a : b; }
@@ -727,10 +724,6 @@ struct cTDS {
 
 // ---- items of slice s00572580 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(sqrt)
-struct IRefCount {
-    virtual int AddRef();     // +0x00
-    virtual int Release();    // +0x04
-};
 struct IRefCountPtr {
     IRefCount* mp;
     IRefCountPtr(IRefCount* p);

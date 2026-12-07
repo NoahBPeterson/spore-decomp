@@ -36,6 +36,7 @@ extern "C" char g_1458714[];
 #include "EA/Swarm/cFastParticlesEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Random/RandomLinearCongruential.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::Random::RandomLinearCongruential;
@@ -48,7 +49,6 @@ extern float g16786dc, g16786e0, g16786e4;         // 0x016786dc/e0/e4 colour ba
 typedef uint32_t u32;
 typedef uint8_t  u8;
 typedef uint16_t u16;
-struct Vector3 { float x, y, z; };
 struct FloatVec  { float*    mpBegin; float*    mpEnd; float*    mpCapacity; u32 mAlloc[2]; };
 struct Vec3Vec   { Vector3*  mpBegin; Vector3*  mpEnd; Vector3*  mpCapacity; u32 mAlloc[2]; };
 extern "C" void  __cdecl operator_delete(void* p);                                       // 0x00f47380

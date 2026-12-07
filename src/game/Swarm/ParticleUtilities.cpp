@@ -15,6 +15,8 @@ extern "C" char g_14582ec[];
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
 #include "EA/ArgScript/cIParser.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00a7b370 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3 { float x, y, z; };
@@ -222,7 +224,6 @@ extern const char* kPath_01554b18;
 extern const char* kPath_01554b1c;
 extern const char* kPath_01554b20;
 extern const char* kPath_01554b24;
-struct Vector3 { float x, y, z; };
 inline Vector3 operator-(const Vector3& a, const Vector3& b) {
     Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r;
 }

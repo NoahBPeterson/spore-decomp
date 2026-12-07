@@ -21,6 +21,8 @@
 #include <math.h>
 #include <stddef.h>
 #include <intrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cActionCircle;
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -235,9 +237,6 @@ extern "C" void FUN_00b1e500();
 
 // ---- items of slice s00d990a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VSLOT(n) virtual void _v##n();
-struct Vector3 {
-    float x, y, z;
-};
 class cPlanetModel;
 cPlanetModel* PlanetModel_s00d9_90a0();                                          // 0x00b3d350
 class cPlanetModel {

@@ -16,7 +16,7 @@
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?find@TAC40@@QAEPAXPAH@Z  0103ac40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?f_af90@TSx@@QAEXPAX0@Z  0103af90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?dtor@VecDtor@@QAEXXZ  0103b0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTrading.cpp  ?random_shuffle@@YAXPAUResourceKey@@0PAURandomLinearCongruential@@@Z  0103b3e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?random_shuffle@@YAXPAUResourceKey@@0PAVRandomLinearCongruential@Random@EA@@@Z  0103b3e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_0103be80@@YAPAUEntry24@@PAU1@00@Z  0103be80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?CopyKeyVecRange@@YAPAUKeyVecEntry@@PAU1@00@Z  0103c8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?CopyKeyVecRangeBackward@@YAPAUKeyVecEntry@@PAU1@00@Z  0103c8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

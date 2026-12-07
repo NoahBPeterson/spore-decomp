@@ -33,6 +33,8 @@
 #include "SP/cSPEditorAnimatedCreatureData.h"
 #include "SP/cSPPlayMode_Creature.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/RefCountVTemplate.h"
+using EA::RefCountVTemplate;
 using EA::UTFWin::IWindow;
 using SP::cSPPlayModeUI;
 using SP::cString;
@@ -576,13 +578,6 @@ class cSPPlayModeAnimation_s0062_da00__ui {
 
 // ---- items of slice s0062e7e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct ResourceKey;
-struct RefCountVTemplate {
-  int mRefCount;
-  RefCountVTemplate() : mRefCount(0) {}
-  virtual ~RefCountVTemplate() {}
-  virtual int AddRef() { return ++mRefCount; }
-  virtual int Release();
-};
 struct UITooltip_s0062_e7e0 {
   void SetText(const wchar_t* text, int a, int b);    // cSPUITooltipWinProc::SetText
 };

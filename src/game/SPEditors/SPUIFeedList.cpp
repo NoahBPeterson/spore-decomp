@@ -10,29 +10,10 @@
 #include "SP/cSPUIFeedList.h"
 #include <intrin.h>
 #include "SP/cSPUIFeedListCategory.h"
+#include "EA/UTFWin/IWindow.h"
+using EA::UTFWin::IWindow;
 
 // ---- items of slice s00661d10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct IWindow {
-    virtual void      s00(); virtual int Release();
-    virtual void      s02(); virtual IWindow* FindWindow(uint32_t id);
-    virtual IWindow*  GetSomething(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void      s08(); virtual void s09(); virtual uint32_t GetFlags(); virtual void s11();
-    virtual void      s12(); virtual float* GetArea(); virtual void s14(); virtual void s15();
-    virtual void      s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void      s20(); virtual void s21(); virtual void s22(); virtual void s23();
-    virtual void      s24(); virtual void SetLocation(float, float); virtual void s26();
-    virtual void      s27(); virtual void s28(); virtual void s29(); virtual void s30();
-    virtual void      SetFlag(int, bool); virtual void s32(); virtual void s33(); virtual void s34();
-    virtual void      s35(); virtual void s36(); virtual void s37(); virtual void s38();
-    virtual void      s39(); virtual void s40(); virtual void s41(); virtual void s42();
-    virtual void      s43(); virtual void s44(); virtual void s45(); virtual void s46();
-    virtual void      s47(); virtual void s48(); virtual void s49(); virtual void s50();
-    virtual void      s51(); virtual void s52(); virtual void s53(); virtual void s54();
-    virtual void      s55(); virtual void s56(IWindow*); virtual void s57(); virtual void s58();
-    virtual void      s59(); virtual IWindow* FindWindowByID(uint32_t id, bool recurse);
-    virtual void      s61(); virtual void s62(); virtual void s63(); virtual void s64();
-    virtual void      SetReloadCallback(void*); virtual void AttachProc(void*);
-};
 
 struct ObjX { float* FUN_006665e0(void* out); float FUN_00c37480(); };
 void __cdecl EA_RemoveHandler(void* h, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // 0x00571db0

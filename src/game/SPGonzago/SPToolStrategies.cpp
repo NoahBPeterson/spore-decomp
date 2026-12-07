@@ -39,6 +39,7 @@ extern "C" char g_16e1b14[];
 using SP::cSPMission;
 #include "EA/Text/Typesetter.h"
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 typedef EA::Text::Typesetter::Item Item;
@@ -438,11 +439,6 @@ extern void   FUN_00cc0870(float f, void* a, void* b); // 0xcc0870
 extern float gProjectileMinDistance2;       // 0x0149af90
 extern uint32_t gAimHandleName;             // 0x013f94d4
 extern uint32_t gMissileHandleName;         // 0x017f243b
-struct Vector3 {
-    float x;
-    float y;
-    float z;
-};
 struct Matrix3Rows {
     float m[9];
 };

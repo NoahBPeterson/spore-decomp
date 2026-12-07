@@ -31,6 +31,8 @@ extern float g_defaultColorB;   // 0x15a89c8
 using EA::ResourceMan::Key;
 using SP::cSpatialObject;
 #include "EA/Swarm/cIVisualEffect.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::Swarm::cIVisualEffect;
 using SP::cGonzagoTimer;
 
@@ -133,7 +135,6 @@ public:
     uint32_t mGroup;                         // +0x8
 };
 struct Vec3 { float x, y, z; };
-struct Matrix33 { float m[9]; };
 struct XformMsg_s00e9_2ca0 {
     uint16_t mFlags;                         // +0x00  bit 2 translation, bit 1 rotation
     uint16_t mModCount;                      // +0x02

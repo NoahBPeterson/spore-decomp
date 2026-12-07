@@ -12,6 +12,8 @@
 #include <math.h>
 #include <stddef.h>
 #include "rw/math/vpu/Vector3.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using rw::math::vpu::Vector3;
 using SP::cGameNounManager;
 using SP::cStarManager;
@@ -38,7 +40,6 @@ inline Vector3 operator-(const Vector3& a, const Vector3& b)
     r.z = a.z - b.z;
     return r;
 }
-struct Matrix33 { float m[9]; };                 // 0x24 bytes
 struct ResourceKey {
     uint32_t mInstanceID;                        // +0x00
     uint32_t mTypeID;                            // +0x04

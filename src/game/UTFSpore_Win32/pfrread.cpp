@@ -388,19 +388,7 @@ extern "C" void   PeekInt16(InputStream* in, void* dst, int n);                 
 extern "C" void   glyph_AddPoint(GlyphClass* g, int x, int y, int onCurve);              // 0x008b0320
 extern "C" void   glyph_CloseContour(GlyphClass* g);                                     // 0x008afde0
 extern "C" void   Delete_GlyphClass(GlyphClass* g);                                      // 0x008b0280
-static __declspec(noinline) void SetupTrans(PFRClass* p, int b, int a, int c, int d); // 0x008b1db0
-// @ 0x008b1db0 (retail: this in esi, a in eax, b in ecx, c / d on the stack)
-static __declspec(noinline) void SetupTrans(PFRClass* p, int b, int a, int c, int d)
-{
-    p->tcb[4] += util_FixMul(p->tcb[0], b) + util_FixMul(p->tcb[2], a);
-    p->tcb[5] += util_FixMul(p->tcb[3], a) + util_FixMul(p->tcb[1], b);
-    if ((p->tcb[0] | p->tcb[1] | p->tcb[2] | p->tcb[3]) != 0) {
-        p->tcb[0] = util_FixMul(p->tcb[0], c);
-        p->tcb[2] = util_FixMul(p->tcb[2], d);
-        p->tcb[1] = util_FixMul(p->tcb[1], c);
-        p->tcb[3] = util_FixMul(p->tcb[3], d);
-    }
-}
+extern "C" void   SetupTrans(PFRClass* pfr, int sx, int sy, int tx, int ty);             // 0x008b1db0
 // @ 0x008b1e60 (retail: this in esi, x in eax, y / outx / outy on the stack)
 static __declspec(noinline) void TransformPoint(PFRClass* p, int x, int y, int* ox, int* oy)
 {
@@ -422,70 +410,24 @@ uint16 cNibbleReader_ReadPacked(NibSrcTC* reader);                              
 static int FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY);                     // 0x008b10a0
 void   PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCharCtx_t* charCtx, char raw, int scaleMode); // 0x008b2250
 void   PFR_ExtractStrokes(PFRClass* font, uint8** cursor, void* target);                 // 0x008b2630
-extern "C" void FUN_008b2630(PFRClass* font, uint8** cursor, PFRRec* target, int* offsetHint); // 0x008b2630
 static void cNibbleReader_ReadXY(uint16 mode, PFROutline* outline, NibSrcTC* reader, int16* out); // 0x008b2be0
 static void ProcessExtraStrokes(PFROutline* outline, PFRClass* pfr, uint8* runs);                   // 0x008b2da0
 static void ProcessExtraEdgesHints(PFROutline* outline, PFRClass* pfr, uint8* data);                // 0x008b3040
-static __declspec(noinline) void ProcessExtraHints(PFROutline* self, PFRClass* volatile pfr, uint8** cursor);          // 0x008b3390
+static void ProcessExtraHints(PFROutline* self, PFRClass* pfr, uint8** cursor);              // 0x008b3390
 extern "C" uint16 tsi_PFRGetGlyphIndex(PFRClass* obj, uint key);                         // 0x008b3400
 
-static __forceinline void TransformPfrCoordFixed(PFRClass* c, int x16, int y16, int* ox, int* oy)
+static inline void TransformPfrCoord(PFRClass* c, int x, int y, int* ox, int* oy)
 {
-    int a = util_FixMul(y16, c->tcb[2]) + util_FixMul(x16, c->tcb[0]);
-    int b = util_FixMul(x16, c->tcb[1]) + util_FixMul(y16, c->tcb[3]);
-    *ox = c->tcb[4] + a;
+    int a = util_FixMul(y << 16, c->tcb[2]) + util_FixMul(x << 16, c->tcb[0]);
+    int b = util_FixMul(x << 16, c->tcb[1]) + util_FixMul(y << 16, c->tcb[3]);
+    *ox = a + c->tcb[4];
     *oy = c->tcb[5] + b;
 }
 
-static __forceinline void TransformPfrCoordFixed_yx_xy(PFRClass* c, int y16, int x16, int* ox, int* oy)
+static inline uint8* SkipItems(uint8* cur, uint32 n)
 {
-    int a = util_FixMul(x16, c->tcb[0]) + util_FixMul(y16, c->tcb[2]);
-    int b = util_FixMul(x16, c->tcb[1]);
-    b += util_FixMul(y16, c->tcb[3]);
-    *ox = c->tcb[4] + a;
-    *oy = c->tcb[5] + b;
-}
-
-static __forceinline void TransformPfrCoordFixed_yx_yx(PFRClass* c, int y16, int x16, int* ox, int* oy)
-{
-    int a = util_FixMul(x16, c->tcb[0]) + util_FixMul(y16, c->tcb[2]);
-    int b = util_FixMul(x16, c->tcb[1]) + util_FixMul(y16, c->tcb[3]);
-    *ox = c->tcb[4] + a;
-    *oy = c->tcb[5] + b;
-}
-
-static __forceinline void TransformPfrCoord_yx_xy(PFRClass* c, int x, int y, int* ox, int* oy)
-{
-    TransformPfrCoordFixed_yx_xy(c, y << 16, x << 16, ox, oy);
-}
-
-static __forceinline void TransformPfrCoord_yx_yx(PFRClass* c, int x, int y, int* ox, int* oy)
-{
-    TransformPfrCoordFixed_yx_yx(c, y << 16, x << 16, ox, oy);
-}
-
-static __forceinline void TransformPointInline(PFRClass* p, int x, int y, int* ox, int* oy)
-{
-    int a = util_FixMul(x, p->tcb[0]) + util_FixMul(y, p->tcb[2]);
-    int b = util_FixMul(x, p->tcb[1]) + util_FixMul(y, p->tcb[3]);
-    *ox = p->tcb[4] + a;
-    *oy = p->tcb[5] + b;
-}
-
-static __forceinline void TransformPfrCoord(PFRClass* c, int x, int y, int* ox, int* oy)
-{
-    TransformPfrCoordFixed(c, x << 16, y << 16, ox, oy);
-}
-
-static inline uint8* SkipItems(uint8* cur)
-{
-    uint16 n = *cur++;
-    if ((int16)0 < (int16)n) {
-        uint32 c = n;
-        do {
-            cur += *cur + 2;
-        } while (--c != 0);
-    }
+    for (; n != 0; --n)
+        cur += *cur + 2;
     return cur;
 }
 
@@ -1089,7 +1031,7 @@ static void ProcessExtraEdgesHints(PFROutline* outline, PFRClass* pfr, uint8* da
 }
 
 // @ 0x008b3390
-static __declspec(noinline) void ProcessExtraHints(PFROutline* self, PFRClass* volatile pfr, uint8** cursor)
+static void ProcessExtraHints(PFROutline* self, PFRClass* pfr, uint8** cursor)
 {
     uint8* p = *cursor;
     uint16 n = *p++;
@@ -1364,220 +1306,117 @@ static void ReadGpsSegment(T2KPointSet* pts, PFRState* st, int16* out, int16* ty
     }
 }
 
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
-
-struct PFRPt6Scalars {
-    int16 p0, p1, p2, p3, p4, p5;
-};
-
 // @ 0x008b3ae0
 extern "C" void PFRBuildChar(PFRClass* pfr, uint8* data, int offsetHint, uint16 dataLen, int sx, int sy, int tx, int ty, PFROutline* out)
 {
-    uint8 flags = *data;
     uint8* cur = data + 1;
+    uint8 flags = *data;
     PFRRec rec;
-    struct Int16Box { int16 v; };
-    struct T2KPointSetNoGS {
-        int16 nx;
-        Int16Box xs[0x40];
-        int16 ny;
-        Int16Box ys[0x40];
-        int16 curX;
-        int16 curY;
-        uint16 out1;
-        uint16 out0;
-    } pts;
+    T2KPointSet pts;
 
-    if ((flags & 0x80) != 0) {
-        uint16 n;
+    if ((int8)flags < 0) {
         if (flags & 0x40) {
-            cur = SkipItems(cur);
-            flags &= 0x3f;
-            n = flags;
-        } else {
-            flags &= 0x3f;
-            n = flags;
+            uint32 n = *cur;
+            cur = SkipItems(cur + 1, n);
         }
-        int k = (int16)(int)n;
-        if (k > 0) {
-            int count = k;
-            do {
-                FUN_008b2630(pfr, &cur, &rec, &offsetHint);
-                int off = rec.offset;
-                Seek_InputStream(pfr->in, pfr->firstGpsOffset + off);
-                uint32 sz = rec.size & 0xffff;
-                uint8* buf = static_cast<uint8*>(tsi_AllocMem(pfr->mem, sz));
-                PeekInt16(pfr->in, buf, sz);
-                PFRBuildChar(pfr, buf, off, (uint16)rec.size, rec.v[0], rec.v[2], rec.v[1], rec.v[3], out);
-                tsi_DeAllocMem(pfr->mem, buf);
-            } while (--count != 0);
+        int count = (int16)(flags & 0x3f);
+        for (; count > 0; --count) {
+            PFR_ExtractStrokes(pfr, &cur, &rec);
+            int off = rec.offset;
+            Seek_InputStream(pfr->in, pfr->firstGpsOffset + off);
+            uint32 sz = rec.size & 0xffff;
+            uint8* buf = static_cast<uint8*>(tsi_AllocMem(pfr->mem, sz));
+            PeekInt16(pfr->in, buf, sz);
+            PFRBuildChar(pfr, buf, off, (uint16)rec.size, rec.v[0], rec.v[2], rec.v[1], rec.v[3], out);
+            tsi_DeAllocMem(pfr->mem, buf);
         }
         return;
     }
 
+    (void)offsetHint;
     GlyphClass* g = pfr->glyph;
     pts.ny = 0; pts.curX = 0; pts.nx = 0; pts.curY = 0;
-    ReadPFRPointSet(pfr, flags, &cur, (T2KPointSet*)&pts);
+    ReadPFRPointSet(pfr, flags, &cur, &pts);
 
     uint8* extra = 0;
     if (flags & 8) {
         extra = cur;
-        cur = SkipItems(cur);
+        cur = SkipItems(cur + 1, *cur);
     }
 
     rec.v[0] = pfr->tcb[0]; rec.v[1] = pfr->tcb[1]; rec.v[2] = pfr->tcb[2]; rec.v[3] = pfr->tcb[3];
     rec.offset = pfr->tcb[4]; rec.size = pfr->tcb[5];
-    SetupTrans(pfr, tx, ty, sx, sy);
+    SetupTrans(pfr, sx, sy, tx, ty);
 
     if (out != 0) {
-        int ox, oy;
         if (extra != 0)
             ProcessExtraHints(out, pfr, &extra);
 
-        PFROutline* o1 = out; PFROutline* o2 = out; PFROutline* o3 = out;
-        PFROutline* o4 = out; PFROutline* o5 = out; PFROutline* o6 = out;
-        if (o1 != 0 && o2 != 0 && o3 != 0 && o4 != 0 && o5 != 0 && o6 != 0 &&
-            o1 != 0 && o2 != 0 && o3 != 0 && o4 != 0 && o5 != 0 && o6 != 0) {
-        if (pts.nx > 0) {
-            int add = pts.nx;
-            if (out->cntXPts + add >= out->capXPts) {
-                out->capXPts += (pts.nx < 0x14) ? 0x14 : add;
-                out->xPts = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->xPts, out->capXPts * 2));
-            }
-            if (out->cntXPts + (out->cntXSet + add) >= out->capXAll) {
-                if (pts.nx < 0x14)
-                    add = 0x14;
-                out->capXAll += (uint16)out->cntXSet + add;
-                out->xAll = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->xAll, out->capXAll * 2));
-            }
-            _ReadWriteBarrier();
-            int nx = pts.nx;
-            _ReadWriteBarrier();
-            int i = 0;
-            if (nx > 0) {
-                do {
-                    TransformPoint(pfr, pts.xs[i].v << 16, 1, &ox, &oy);
-                    out->xPts[out->cntXPts + i] = (int16)(ox >> 16);
-                    out->xAll[out->cntXSet + out->cntXPts + i] = pfr->glyph->pointCount;
-                    i++;
-                } while (i < pts.nx);
-            }
-        } else {
+        int16 n = pts.nx;
+        if (n < 1) {
             out->xAll[out->cntXPts + out->cntXSet] = -999;
-            if (out->cntXSet + 1 >= out->capXSet) {
-                int16* arr = out->xSetArr;
+            if (out->capXSet <= out->cntXSet + 1) {
                 out->capXSet += 0x14;
-                out->xSetArr = static_cast<int16*>(tsi_ReAllocMem(out->mem, arr, out->capXSet * 2));
+                out->xSetArr = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->xSetArr, out->capXSet * 2));
             }
             out->xSetArr[out->cntXSet] = pfr->glyph->pointCount;
             out->cntXSet++;
+        } else {
+            if (out->capXPts <= out->cntXPts + n) {
+                int16 add = (n < 0x14) ? 0x14 : n;
+                out->capXPts += add;
+                out->xPts = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->xPts, out->capXPts * 2));
+            }
+            if (out->capXAll <= out->cntXPts + out->cntXSet + n) {
+                int16 add = (n < 0x14) ? 0x14 : n;
+                out->capXAll += out->cntXSet + add;
+                out->xAll = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->xAll, out->capXAll * 2));
+            }
+            for (int i = 0; i < pts.nx; i++) {
+                int ox, oy;
+                TransformPoint(pfr, pts.xs[i] << 16, 1, &ox, &oy);
+                out->xPts[out->cntXPts + i] = (int16)(ox >> 16);
+                out->xAll[out->cntXSet + out->cntXPts + i] = pfr->glyph->pointCount;
+            }
         }
         out->cntXPts += pts.nx;
 
-        if (pts.ny > 0) {
-            int add = pts.ny;
-            if (out->cntYPts + add >= out->capYPts) {
-                out->capYPts += (pts.ny < 0x14) ? 0x14 : add;
-                out->yPts = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->yPts, out->capYPts * 2));
-            }
-            if (out->cntYPts + (out->cntYSet + add) >= out->capYAll) {
-                if (pts.ny < 0x14)
-                    add = 0x14;
-                out->capYAll += (uint16)out->cntYSet + add;
-                out->yAll = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->yAll, out->capYAll * 2));
-            }
-            _ReadWriteBarrier();
-            int ny = pts.ny;
-            _ReadWriteBarrier();
-            int i = 0;
-            if (ny > 0) {
-                do {
-                    TransformPoint(pfr, 1, pts.ys[i].v << 16, &ox, &oy);
-                    out->yPts[out->cntYPts + i] = (int16)(oy >> 16);
-                    out->yAll[out->cntYSet + out->cntYPts + i] = pfr->glyph->pointCount;
-                    i++;
-                } while (i < pts.ny);
-            }
-        } else {
-            out->yAll[out->cntYPts + out->cntYSet] = -999;
-            if (out->cntYSet + 1 >= out->capYSet) {
+        n = pts.ny;
+        if (n < 1) {
+            out->yAll[out->cntYSet + out->cntYPts] = -999;
+            if (out->capYSet <= out->cntYSet + 1) {
                 out->capYSet += 0x14;
                 out->ySetArr = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->ySetArr, out->capYSet * 2));
             }
             out->ySetArr[out->cntYSet] = pfr->glyph->pointCount;
             out->cntYSet++;
+        } else {
+            if (out->capYPts <= out->cntYPts + n) {
+                int16 add = (n < 0x14) ? 0x14 : n;
+                out->capYPts += add;
+                out->yPts = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->yPts, out->capYPts * 2));
+            }
+            if (out->capYAll <= out->cntYPts + out->cntYSet + n) {
+                int16 add = (n < 0x14) ? 0x14 : n;
+                out->capYAll += out->cntYSet + add;
+                out->yAll = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->yAll, out->capYAll * 2));
+            }
+            for (int i = 0; i < pts.ny; i++) {
+                int ox, oy;
+                TransformPoint(pfr, 1, pts.ys[i] << 16, &ox, &oy);
+                out->yPts[out->cntYPts + i] = (int16)(oy >> 16);
+                out->yAll[out->cntYPts + out->cntYSet + i] = pfr->glyph->pointCount;
+            }
         }
         out->cntYPts += pts.ny;
         out->numChars++;
-        }
     }
 
-    int a1, b1, a2, b2, a3, b3;
-    int x1, y1;
-    bool finishType1 = false;
-    if (pfr->pfrType > 0) {
-        uint8* end = data + (dataLen - 1);
-        PFRState st;
-        PFRPt6Scalars ptStorage;
-        int16* pt = &ptStorage.p0;
-        pts.out1 = 0; pts.out0 = 0; pts.curX = 0; pts.curY = 0;
-        st.cur = cur;
-        st.flag = 0;
-        int16 type = -1;
+    if (pfr->pfrType == 0) {
         pfr->contourOpen = 0;
-        while (st.cur < end || (st.cur == end && st.flag == 0)) {
-            ReadGpsSegment((T2KPointSet*)&pts, &st, pt, &type);
-            switch (type) {
-            case 0: {
-                if (pfr->contourOpen)
-                    glyph_CloseContour(g);
-                int x, y;
-                TransformPfrCoord_yx_xy(pfr, pt[0], pt[1], &x, &y);
-                a1 = (uint16)(x >> 16);
-                b1 = (uint16)(y >> 16);
-                glyph_AddPoint(g, (int16)a1, (int16)b1, 1);
-                pfr->contourOpen = 1;
-                break;
-            }
-            case 1: {
-                int px = util_FixMul(sx, pt[0] << 16);
-                px += tx;
-                y1 = util_FixMul(sy, pt[1] << 16) + ty;
-                px += util_FixMul(y1, pfr->fontMatrix[1]);
-                util_FixMul(px, pfr->xyScale);
-                util_FixMul(y1, pfr->xyScale);
-                TransformPfrCoordFixed_yx_xy(pfr, pt[1] << 16, pt[0] << 16, &x1, &y1);
-                a1 = (uint16)(x1 >> 16);
-                b1 = (uint16)(y1 >> 16);
-                glyph_AddPoint(g, (int16)a1, (int16)b1, 1);
-                break;
-            }
-            case 2: {
-                int x1, y1, x2, y2, x3, y3;
-                TransformPfrCoord_yx_yx(pfr, pt[0], pt[1], &x1, &y1);
-                a1 = (uint16)(x1 >> 16);
-                b1 = (uint16)(y1 >> 16);
-                TransformPfrCoord(pfr, pt[2], pt[3], &x2, &y2);
-                a2 = (uint16)(x2 >> 16);
-                b2 = (uint16)(y2 >> 16);
-                TransformPfrCoord(pfr, pt[4], pt[5], &x3, &y3);
-                a3 = (uint16)(x3 >> 16);
-                b3 = (uint16)(y3 >> 16);
-                glyph_AddPoint(g, (int16)a1, (int16)b1, 0);
-                glyph_AddPoint(g, (int16)a2, (int16)b2, 0);
-                glyph_AddPoint(g, (int16)a3, (int16)b3, 1);
-                break;
-            }
-            }
-        }
-        finishType1 = true;
-    } else {
-        int x2, y2, x3, y3;
-        pfr->contourOpen = 0;
-        for (bool run = true; run; ) {
-            flags = *cur++;
-            switch (flags >> 4) {
+        for (;;) {
+            uint32 b = *cur++;
+            switch (b >> 4) {
             case 0:
                 if (pfr->contourOpen) {
                     glyph_CloseContour(g);
@@ -1585,113 +1424,131 @@ extern "C" void PFRBuildChar(PFRClass* pfr, uint8* data, int offsetHint, uint16 
                 }
                 pfr->tcb[0] = rec.v[0]; pfr->tcb[1] = rec.v[1]; pfr->tcb[2] = rec.v[2]; pfr->tcb[3] = rec.v[3];
                 pfr->tcb[4] = rec.offset; pfr->tcb[5] = rec.size;
-                run = false;
+                return;
+            case 1: {
+                int16 a, c;
+                int ox, oy;
+                tsi_ReadGlyphCoord(&cur, (uint8)b, &pts, &a, &c);
+                TransformPoint(pfr, a << 16, c << 16, &ox, &oy);
+                glyph_AddPoint(g, (int16)(ox >> 16), (int16)(oy >> 16), 1);
                 break;
-            case 1:
-                tsi_ReadGlyphCoord(&cur, flags, (T2KPointSet*)&pts, (int16*)&a1, (int16*)&b1);
-                TransformPoint(pfr, (int16)a1 << 16, (int16)b1 << 16, &x1, &y1);
-                a1 = (uint16)(x1 >> 16);
-                b1 = (uint16)(y1 >> 16);
-                glyph_AddPoint(g, (int16)a1, (int16)b1, 1);
+            }
+            case 2: {
+                int ox, oy;
+                pts.curX = pts.xs[b & 0xf];
+                TransformPoint(pfr, pts.curX << 16, pts.curY << 16, &ox, &oy);
+                glyph_AddPoint(g, (int16)(ox >> 16), (int16)(oy >> 16), 1);
                 break;
-            case 2:
-                a1 = (uint16)pts.xs[flags & 0xf].v;
-                pts.curX = (int16)a1;
-                TransformPoint(pfr, (int16)a1 << 16, pts.curY << 16, &x1, &y1);
-                a1 = (uint16)(x1 >> 16);
-                b1 = (uint16)(y1 >> 16);
-                glyph_AddPoint(g, (int16)a1, (int16)b1, 1);
+            }
+            case 3: {
+                int ox, oy;
+                pts.curY = pts.ys[b & 0xf];
+                TransformPoint(pfr, pts.curX << 16, pts.curY << 16, &ox, &oy);
+                glyph_AddPoint(g, (int16)(ox >> 16), (int16)(oy >> 16), 1);
                 break;
-            case 3:
-                b1 = (uint16)pts.ys[flags & 0xf].v;
-                pts.curY = (int16)b1;
-                TransformPoint(pfr, pts.curX << 16, (int16)b1 << 16, &x1, &y1);
-                a1 = (uint16)(x1 >> 16);
-                b1 = (uint16)(y1 >> 16);
-                glyph_AddPoint(g, (int16)a1, (int16)b1, 1);
-                break;
+            }
             case 4:
-                tsi_ReadGlyphCoord(&cur, flags, (T2KPointSet*)&pts, (int16*)&a1, (int16*)&b1);
+            case 5: {
+                int16 a, c;
+                int ox, oy;
+                tsi_ReadGlyphCoord(&cur, (uint8)b, &pts, &a, &c);
                 if (pfr->contourOpen)
                     glyph_CloseContour(g);
-                TransformPoint(pfr, (int16)a1 << 16, (int16)b1 << 16, &x1, &y1);
-                a1 = (uint16)(x1 >> 16);
-                b1 = (uint16)(y1 >> 16);
-                glyph_AddPoint(g, (int16)a1, (int16)b1, 1);
+                TransformPoint(pfr, a << 16, c << 16, &ox, &oy);
+                glyph_AddPoint(g, (int16)(ox >> 16), (int16)(oy >> 16), 1);
                 pfr->contourOpen = 1;
                 break;
-            case 5:
-                tsi_ReadGlyphCoord(&cur, flags, (T2KPointSet*)&pts, (int16*)&a1, (int16*)&b1);
-                if (pfr->contourOpen)
-                    glyph_CloseContour(g);
-                TransformPoint(pfr, (int16)a1 << 16, (int16)b1 << 16, &x1, &y1);
-                a1 = (uint16)(x1 >> 16);
-                b1 = (uint16)(y1 >> 16);
-                glyph_AddPoint(g, (int16)a1, (int16)b1, 1);
-                pfr->contourOpen = 1;
+            }
+            case 6: {
+                int16 a1, b1, a2, b2, a3, b3;
+                int x1, y1, x2, y2, x3, y3;
+                tsi_ReadGlyphCoord(&cur, 0xe, &pts, &a1, &b1);
+                tsi_ReadGlyphCoord(&cur, 8, &pts, &a2, &b2);
+                tsi_ReadGlyphCoord(&cur, 0xb, &pts, &a3, &b3);
+                TransformPoint(pfr, a1 << 16, b1 << 16, &x1, &y1);
+                TransformPoint(pfr, a2 << 16, b2 << 16, &x2, &y2);
+                TransformPoint(pfr, a3 << 16, b3 << 16, &x3, &y3);
+                glyph_AddPoint(g, (int16)(x1 >> 16), (int16)(y1 >> 16), 0);
+                glyph_AddPoint(g, (int16)(x2 >> 16), (int16)(y2 >> 16), 0);
+                glyph_AddPoint(g, (int16)(x3 >> 16), (int16)(y3 >> 16), 1);
                 break;
-            case 6:
-                tsi_ReadGlyphCoord(&cur, 0xe, (T2KPointSet*)&pts, (int16*)&a1, (int16*)&b1);
-                tsi_ReadGlyphCoord(&cur, 8, (T2KPointSet*)&pts, (int16*)&a2, (int16*)&b2);
-                tsi_ReadGlyphCoord(&cur, 0xb, (T2KPointSet*)&pts, (int16*)&a3, (int16*)&b3);
-                TransformPoint(pfr, (int16)a1 << 16, (int16)b1 << 16, &x1, &y1);
-                a1 = (uint16)(x1 >> 16);
-                b1 = (uint16)(y1 >> 16);
-                TransformPoint(pfr, (int16)a2 << 16, (int16)b2 << 16, &x2, &y2);
-                a2 = (uint16)(x2 >> 16);
-                b2 = (uint16)(y2 >> 16);
-                TransformPoint(pfr, (int16)a3 << 16, (int16)b3 << 16, &x3, &y3);
-                a3 = (uint16)(x3 >> 16);
-                b3 = (uint16)(y3 >> 16);
-                glyph_AddPoint(g, (int16)a1, (int16)b1, 0);
-                glyph_AddPoint(g, (int16)a2, (int16)b2, 0);
-                glyph_AddPoint(g, (int16)a3, (int16)b3, 1);
+            }
+            case 7: {
+                int16 a1, b1, a2, b2, a3, b3;
+                int x1, y1, x2, y2, x3, y3;
+                tsi_ReadGlyphCoord(&cur, 0xb, &pts, &a1, &b1);
+                tsi_ReadGlyphCoord(&cur, 2, &pts, &a2, &b2);
+                tsi_ReadGlyphCoord(&cur, 0xe, &pts, &a3, &b3);
+                TransformPoint(pfr, a1 << 16, b1 << 16, &x1, &y1);
+                TransformPoint(pfr, a2 << 16, b2 << 16, &x2, &y2);
+                TransformPoint(pfr, a3 << 16, b3 << 16, &x3, &y3);
+                glyph_AddPoint(g, (int16)(x1 >> 16), (int16)(y1 >> 16), 0);
+                glyph_AddPoint(g, (int16)(x2 >> 16), (int16)(y2 >> 16), 0);
+                glyph_AddPoint(g, (int16)(x3 >> 16), (int16)(y3 >> 16), 1);
                 break;
-            case 7:
-                tsi_ReadGlyphCoord(&cur, 0xb, (T2KPointSet*)&pts, (int16*)&a1, (int16*)&b1);
-                tsi_ReadGlyphCoord(&cur, 2, (T2KPointSet*)&pts, (int16*)&a2, (int16*)&b2);
-                tsi_ReadGlyphCoord(&cur, 0xe, (T2KPointSet*)&pts, (int16*)&a3, (int16*)&b3);
-                TransformPoint(pfr, (int16)a1 << 16, (int16)b1 << 16, &x1, &y1);
-                a1 = (uint16)(x1 >> 16);
-                b1 = (uint16)(y1 >> 16);
-                TransformPoint(pfr, (int16)a2 << 16, (int16)b2 << 16, &x2, &y2);
-                a2 = (uint16)(x2 >> 16);
-                b2 = (uint16)(y2 >> 16);
-                TransformPoint(pfr, (int16)a3 << 16, (int16)b3 << 16, &x3, &y3);
-                a3 = (uint16)(x3 >> 16);
-                b3 = (uint16)(y3 >> 16);
-                glyph_AddPoint(g, (int16)a1, (int16)b1, 0);
-                glyph_AddPoint(g, (int16)a2, (int16)b2, 0);
-                glyph_AddPoint(g, (int16)a3, (int16)b3, 1);
+            }
+            default: {
+                int16 a1, b1, a2, b2, a3, b3;
+                int x1, y1, x2, y2, x3, y3;
+                tsi_ReadGlyphCoord(&cur, (uint8)b, &pts, &a1, &b1);
+                uint8 b2byte = *cur++;
+                tsi_ReadGlyphCoord(&cur, b2byte, &pts, &a2, &b2);
+                tsi_ReadGlyphCoord(&cur, b2byte >> 4, &pts, &a3, &b3);
+                TransformPfrCoord(pfr, a1, b1, &x1, &y1);
+                TransformPfrCoord(pfr, a2, b2, &x2, &y2);
+                TransformPfrCoord(pfr, a3, b3, &x3, &y3);
+                glyph_AddPoint(g, (int16)(x1 >> 16), (int16)(y1 >> 16), 0);
+                glyph_AddPoint(g, (int16)(x2 >> 16), (int16)(y2 >> 16), 0);
+                glyph_AddPoint(g, (int16)(x3 >> 16), (int16)(y3 >> 16), 1);
                 break;
-            default:
-                tsi_ReadGlyphCoord(&cur, flags, (T2KPointSet*)&pts, (int16*)&a1, (int16*)&b1);
-                flags = *cur++;
-                tsi_ReadGlyphCoord(&cur, flags, (T2KPointSet*)&pts, (int16*)&a2, (int16*)&b2);
-                tsi_ReadGlyphCoord(&cur, (uint8)(flags >> 4), (T2KPointSet*)&pts, (int16*)&a3, (int16*)&b3);
-                TransformPointInline(pfr, (int16)a1 << 16, (int16)b1 << 16, &x1, &y1);
-                a1 = (uint16)(x1 >> 16);
-                b1 = (uint16)(y1 >> 16);
-                TransformPointInline(pfr, (int16)a2 << 16, (int16)b2 << 16, &x2, &y2);
-                a2 = (uint16)(x2 >> 16);
-                b2 = (uint16)(y2 >> 16);
-                TransformPointInline(pfr, (int16)a3 << 16, (int16)b3 << 16, &x3, &y3);
-                a3 = (uint16)(x3 >> 16);
-                b3 = (uint16)(y3 >> 16);
-                glyph_AddPoint(g, (int16)a1, (int16)b1, 0);
-                glyph_AddPoint(g, (int16)a2, (int16)b2, 0);
-                glyph_AddPoint(g, (int16)a3, (int16)b3, 1);
-                break;
+            }
             }
         }
     }
-    if (finishType1) {
-        pfr->tcb[0] = rec.v[0]; pfr->tcb[1] = rec.v[1]; pfr->tcb[2] = rec.v[2]; pfr->tcb[3] = rec.v[3];
-        pfr->tcb[4] = rec.offset; pfr->tcb[5] = rec.size;
-        if (pfr->contourOpen) {
-            glyph_CloseContour(g);
-            pfr->contourOpen = 0;
+
+    uint8* end = data + (dataLen - 1);
+    PFRState st;
+    int16 pt[6];
+    pts.out0 = 0; pts.out1 = 0; pts.curX = 0; pts.curY = 0;
+    st.cur = cur;
+    st.flag = 0;
+    int16 type = -1;
+    pfr->contourOpen = 0;
+    while (st.cur < end || (st.cur == end && st.flag == 0)) {
+        ReadGpsSegment(&pts, &st, pt, &type);
+        if ((int16)type == 0) {
+            if (pfr->contourOpen)
+                glyph_CloseContour(g);
+            int x, y;
+            TransformPfrCoord(pfr, pt[0], pt[1], &x, &y);
+            glyph_AddPoint(g, (int16)(x >> 16), (int16)(y >> 16), 1);
+            pfr->contourOpen = 1;
+        } else if ((int16)type == 1) {
+            int x16 = pt[0] << 16;
+            int y16 = pt[1] << 16;
+            int px = util_FixMul(sx, x16) + tx;
+            int py = util_FixMul(sy, y16) + ty;
+            int t2 = util_FixMul(py, pfr->fontMatrix[1]);
+            util_FixMul(px + t2, pfr->xyScale);
+            util_FixMul(py, pfr->xyScale);
+            int x, y;
+            TransformPfrCoord(pfr, pt[0], pt[1], &x, &y);
+            glyph_AddPoint(g, (int16)(x >> 16), (int16)(y >> 16), 1);
+        } else if ((int16)type == 2) {
+            int x1, y1, x2, y2, x3, y3;
+            TransformPfrCoord(pfr, pt[0], pt[1], &x1, &y1);
+            TransformPfrCoord(pfr, pt[2], pt[3], &x2, &y2);
+            TransformPfrCoord(pfr, pt[4], pt[5], &x3, &y3);
+            glyph_AddPoint(g, (int16)(x1 >> 16), (int16)(y1 >> 16), 0);
+            glyph_AddPoint(g, (int16)(x2 >> 16), (int16)(y2 >> 16), 0);
+            glyph_AddPoint(g, (int16)(x3 >> 16), (int16)(y3 >> 16), 1);
         }
+    }
+    pfr->tcb[0] = rec.v[0]; pfr->tcb[1] = rec.v[1]; pfr->tcb[2] = rec.v[2]; pfr->tcb[3] = rec.v[3];
+    pfr->tcb[4] = rec.offset; pfr->tcb[5] = rec.size;
+    if (pfr->contourOpen) {
+        glyph_CloseContour(g);
+        pfr->contourOpen = 0;
     }
 }
 
