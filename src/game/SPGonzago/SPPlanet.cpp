@@ -9613,7 +9613,7 @@ void PlanetCls::FUN_00c73cf0(int flag)
 {
     if (mPData == 0) return;
     void* k;
-    k = ((ComCtxRef*)mPData)->GetCommContext();
+    k = mPData->GetCommContext();
     PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[0];
@@ -9648,7 +9648,7 @@ void PlanetCls::FUN_00c73cf0(int flag)
 char PlanetCls::SetSpeciesAsScanned(void* key)
 {
     void* local[2];
-    local[0] = ((ComCtxRef*)mPData)->GetCommContext();
+    local[0] = mPData->GetCommContext();
     PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&local[0]);
     EaMap* m = &node->mMaps[0];
@@ -9664,7 +9664,7 @@ char PlanetCls::SetSpeciesAsScanned(void* key)
 char PlanetCls::IsSpeciesScanned(void* key)
 {
     void* local[2];
-    local[0] = ((ComCtxRef*)mPData)->GetCommContext();
+    local[0] = mPData->GetCommContext();
     PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&local[0]);
     EaMap* m = &node->mMaps[1];
@@ -9680,7 +9680,7 @@ char PlanetCls::IsSpeciesScanned(void* key)
 void PlanetCls::FUN_00c73f80(void* key)
 {
     void* k;
-    k = ((ComCtxRef*)mPData)->GetCommContext();
+    k = mPData->GetCommContext();
     PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[1];
@@ -9693,7 +9693,7 @@ void PlanetCls::FUN_00c73f80(void* key)
 char PlanetCls::FUN_00c741a0(void* key)
 {
     void* local[2];
-    local[0] = ((ComCtxRef*)mPData)->GetCommContext();
+    local[0] = mPData->GetCommContext();
     PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&local[0]);
     EaMap* m = &node->mMaps[2];
@@ -9709,7 +9709,7 @@ char PlanetCls::FUN_00c741a0(void* key)
 char PlanetCls::FUN_00c74400(void* key)
 {
     void* local[2];
-    local[0] = ((ComCtxRef*)mPData)->GetCommContext();
+    local[0] = mPData->GetCommContext();
     PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&local[0]);
     EaMap* m = &node->mMaps[3];
@@ -9731,7 +9731,7 @@ char PlanetCls::FUN_00c74550(unsigned* key)
         ((Notifier*)FUN_00b3d4f0(x))->Notify();
     }
     void* k;
-    k = ((ComCtxRef*)mPData)->GetCommContext();
+    k = mPData->GetCommContext();
     PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     char* mp = (char*)node + 0x68;
@@ -9750,7 +9750,7 @@ void PlanetCls::FUN_00c745d0(char flag, void* key)
         if (e != end)
             ((VecEraser*)vec)->eraseElem(e);
         void* k;
-        k = ((ComCtxRef*)mPData)->GetCommContext();
+        k = mPData->GetCommContext();
         PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
         ScanNode* node = (ScanNode*)s->mScanned.find(&k);
         char* mp = (char*)node + 8;
@@ -9762,7 +9762,7 @@ void PlanetCls::FUN_00c745d0(char flag, void* key)
 void PlanetCls::FUN_00c74690(void* key, char b2, char b3)
 {
     void* k;
-    k = ((ComCtxRef*)mPData)->GetCommContext();
+    k = mPData->GetCommContext();
     PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[0];
@@ -9798,14 +9798,14 @@ void PlanetCls::FUN_00c74730(void* k1, void* k2)
         }
         if (SetSpeciesAsScanned(a1)) {
             void* k;
-            k = ((ComCtxRef*)mPData)->GetCommContext();
+            k = mPData->GetCommContext();
             PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
             ScanNode* node = (ScanNode*)s->mScanned.find(&k);
             *(char*)node->mMaps[0].insert(a2) = 1;
         }
         {
             void* k;
-            k = ((ComCtxRef*)mPData)->GetCommContext();
+            k = mPData->GetCommContext();
             PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
             ScanNode* node = (ScanNode*)s->mScanned.find(&k);
             ((PlanetCls*)((char*)node + 8))->FUN_00c73350((int*)a1);
