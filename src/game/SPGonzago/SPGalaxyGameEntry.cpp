@@ -275,17 +275,17 @@ public:
     uint32_t me0;            // +0x0e0
 
     uint32_t __thiscall FUN_00de0910(uint32_t key);
-    void     __thiscall FUN_00de0a30(uint32_t param_1, void* param_2);
+    void     __thiscall FUN_00de0a30(uint32_t nKey, void* pData);
     void     __thiscall FUN_00de0ae0(uint32_t arg);
-    void     __thiscall FUN_00de0bc0(uint32_t param_2, uint32_t param_3, uint32_t param_4);
-    void     __thiscall FUN_00de0e90(uint32_t param_1, uint32_t* param_2, int param_3);
+    void     __thiscall FUN_00de0bc0(uint32_t nModeKey, uint32_t nContext, uint32_t nUserData);
+    void     __thiscall FUN_00de0e90(uint32_t nKey, uint32_t* pValues, int nCount);
     void     __thiscall FUN_00de0f90();
-    bool     __thiscall FUN_00de10a0(uint32_t key, uint32_t* param_2);
+    bool     __thiscall FUN_00de10a0(uint32_t key, uint32_t* pValues);
     void     __thiscall FUN_00de11a0();
     void     __thiscall FUN_00de1320();
-    void     __thiscall FUN_00de1330(uint32_t param_1);
-    void     __thiscall FUN_00de13d0(uint32_t param_1, uint32_t param_2);
-    void     __thiscall FUN_00de1600(uint32_t* param_1);
+    void     __thiscall FUN_00de1330(uint32_t nKey);
+    void     __thiscall FUN_00de13d0(uint32_t nKey, uint32_t nArg);
+    void     __thiscall FUN_00de1600(uint32_t* pValues);
     char UpdateCameraFromProperty(void* prop);      // 0x00dddd20
     char PropFetch(uint32_t a, uint32_t b);         // 0x00ddddf0
 };
@@ -699,13 +699,13 @@ struct cGalaxyGameEntryImpl_s00de_5040 {
     char       mPad260[0x271 - 0x260];
     char       mb271;              // +0x271  network-activity indicator preference
 
-    void  UpdateLoginButton(char param2);  // 0x00de5040
+    void  UpdateLoginButton(char bShowName);  // 0x00de5040
     void  FUN_00de5260(void);           // 0x00de5260
     void  FUN_00de52d0(void);           // 0x00de52d0
     void  FUN_00de5300(void);           // 0x00de5300
     void  FUN_00de5330(char p);         // 0x00de5330
     void  FUN_00de53d0(char p);         // 0x00de53d0
-    void  ShowGalaxy(char param2);      // 0x00de5470
+    void  ShowGalaxy(char bShow);      // 0x00de5470
     OutKey3* FUN_00de56f0(OutKey3& pOut, KeyNode* key); // 0x00de56f0
     RbIter57 FUN_00de57b0(RbNode57* parent, Key2* key, char flag); // 0x00de57b0
     void  FUN_00de4910(void);           // 0x00de4910
@@ -3819,7 +3819,7 @@ struct WinA {
     void FUN_00df6700(void* param);
     void FUN_00df6740();
     bool FUN_00df6850(RefVt* param);
-    bool FUN_00df68c0(uint32_t msg, void* param3);
+    bool FUN_00df68c0(uint32_t msg, void* pMsgArg);
 };
 struct WinB {
     char      pad008[8];
@@ -6483,9 +6483,9 @@ extern "C" void  __fastcall FUN_00423650(void* self, int dummy, void* b, void* e
 extern "C" void* __fastcall FUN_00c06b10(void* self, int dummy, const void* src); // 0x00c06b10
 extern "C" void* __fastcall FUN_006b5430(void* self, int dummy, const void* src); // 0x006b5430
 extern "C" void* __cdecl UninitCopyD(void* out, const void* first, const void* last,
-                                     void* dest, const void* arg5);   // 0x00dfb8e0
+                                     void* dest, const void* pAlloc);   // 0x00dfb8e0
 extern "C" void* __cdecl placeCopy20(void** cur, void* first, void* last, void* dst,
-                                     const void* arg5);               // 0x00c04920
+                                     const void* pAlloc);               // 0x00c04920
 extern "C" void  __fastcall FUN_00dfaaf0(void* self, int dummy, void* first, void* last); // 0x00dfaaf0
 extern "C" void* __fastcall FUN_00dfc1e0(void* self, int dummy, unsigned n, void* first,
                                          void* last);                 // 0x00dfc1e0
@@ -7101,7 +7101,7 @@ struct cSPUISpace {
     Any3         mAny3A4;                           // +0x0a4
     uint32_t     mPad0b0[(0x168 - 0xb0) / 4];
     WString_s00df_e460      mStr168;                           // +0x168
-    char DoMessage(int arg1, GGUIMsg* msg);         // 0x00dfe460 ret 8
+    char DoMessage(int nUnused, GGUIMsg* msg);         // 0x00dfe460 ret 8
     void Fn9990();                                  // 0x00df9990
     void Fn9ef0();                                  // 0x00df9ef0
     void Fn9e60();                                  // 0x00df9e60
@@ -8681,7 +8681,7 @@ struct UI_s00df_a5c0 : GgeNewScenario {
     void FUN_ae50();             // 0xdfae50
     void FUN_ae90();             // 0xdfae90
     void FUN_af80();             // 0xdfaf80
-    void FUN_b040(int key, int arg2); // 0xdfb040
+    void FUN_b040(int key, int nUnused); // 0xdfb040
     void FUN_b0d0(char unused);  // 0xdfb0d0
     void FUN_b430(int a);        // 0xdfb430
     void FUN_b450();             // 0xdfb450
@@ -8868,7 +8868,7 @@ struct Obj2 {
     char getProp(uint32_t a, void* b, void** out);   // vtable slot 0x24
 };
 struct SmallReg { void* vt0; void* volatile vt1; int a; int b; };
-struct ArgScript { void* vt; int pad[3]; int arg10; int arg14; };
+struct ArgScript { void* vt; int pad[3]; int mField10; int mField14; };
 struct ArgSpec {
     ArgSpec(int);   // 0x0083a9f0 (equiv t3)
     void ConstructSpec(const char*, const char*, int, const char*,
@@ -8921,7 +8921,7 @@ struct CamCtl {
     float f30, f34, f38, f3c;
     float f40, f44, f48, f4c;
     float f50, f54, f58, f5c, f60, f64, f68;
-    void init(void* arg2, const Vec3* v);
+    void init(void* pOwner, const Vec3* v);
     void Integrate(float dt);
     void Update(int dt, int unused);
     char Set2(int a, float v1, float v2, int unused);
@@ -9142,7 +9142,7 @@ ArgScript* MakeLevelCheats(ArgScript* self, int arg)
 {
     FUN_0083c800();
     self->vt = (void*)0x147d41c;
-    self->arg10 = arg;
+    self->mField10 = arg;
     new ((ArgSpec*)((char*)self + 0x14)) ArgSpec(1);
     ((ArgSpec*)((char*)self + 0x14))->ConstructSpec(
         "Level Cheats", "-unlock^", 0, "Unlocks all game levels",
@@ -9424,20 +9424,20 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0ae0(uint32_t arg)
 }
 
 // @ 0x00de0bc0
-void __thiscall cGalaxyGameEntryImpl::FUN_00de0bc0(uint32_t param_2, uint32_t param_3, uint32_t param_4)
+void __thiscall cGalaxyGameEntryImpl::FUN_00de0bc0(uint32_t nModeKey, uint32_t nContext, uint32_t nUserData)
 {
-    if (param_2 == md4) {
+    if (nModeKey == md4) {
         m38 = 0x156276d1;
-    } else if (param_2 == md8) {
+    } else if (nModeKey == md8) {
         m38 = 0x9adf00a9;
-    } else if (param_2 == mdc) {
+    } else if (nModeKey == mdc) {
         m38 = 0x37e82da1;
     } else {
-        if (param_2 != me0)
+        if (nModeKey != me0)
             return;
         m38 = 0xa56567f7;
     }
-    m3c = param_2;
+    m3c = nModeKey;
 
     cEditorLaunchData* pEd1;
     {
@@ -9521,7 +9521,7 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0bc0(uint32_t param_2, uint32_t pa
             pCVS4 = ((cContentValidationSummarizer*)pRaw)->FUN_00de0a90(this, 1);
     }
 
-    FUN_00de5d00(param_2, kGUI_PanelIDs, 0, param_3, param_4, pCVS4, pEd2);
+    FUN_00de5d00(nModeKey, kGUI_PanelIDs, 0, nContext, nUserData, pCVS4, pEd2);
 }
 
 // @ 0x00de1710
@@ -9641,16 +9641,16 @@ LAB_00de1982:
 }
 
 // @ 0x00de1a90
-void SG::FUN_00de1a90(int param_2)
+void SG::FUN_00de1a90(int nArg)
 {
     int self = (int)this;
     if (*(int*)(self + 0x38) != 0) {
-        void* piVar1 = EA_Audio_GetSystemAT();
-        int uVar5 = (piVar1 != 0)
-                        ? ((int(__thiscall*)(void*))((void**)(*(int**)piVar1))[0x20 / 4])(piVar1)
+        void* pAudio = EA_Audio_GetSystemAT();
+        int nAudioState = (pAudio != 0)
+                        ? ((int(__thiscall*)(void*))((void**)(*(int**)pAudio))[0x20 / 4])(pAudio)
                         : 0;
-        SP_cSPUISpace_KillSetiEffects(0x8e82b51c, uVar5);
-        ((SG*)self)->FUN_00de13d0(*(int*)(self + 0x38), param_2);
+        SP_cSPUISpace_KillSetiEffects(0x8e82b51c, nAudioState);
+        ((SG*)self)->FUN_00de13d0(*(int*)(self + 0x38), nArg);
     }
 }
 
@@ -9796,269 +9796,269 @@ caseD_4096dd1:
 }
 
 // @ 0x00de1e50
-void SG::FUN_00de1e50(float param_2, float param_3, int param_4)
+void SG::FUN_00de1e50(float fScreenX, float fScreenY, int nKey)
 {
     int self = (int)this;
-    int iVar1;
-    char cVar2;
-    int* piVar3;
-    unsigned uVar4;
-    int uVar5;
-    int* puVar6;
-    unsigned uVar7;
-    int local_14;
-    int uStack_10;
-    int* local_c;
-    float local_8[2];
+    int nBucketHead;
+    char bInside;
+    int* pWindow;
+    unsigned nIndex;
+    unsigned nCount;
+    unsigned nFlags;
+    int nAudioState;
+    int* pNode;
+    int nActiveWindowId;
+    int* ppBucket;
+    float ptLocal[2];
 
     *(char*)(self + 0x60) = 0;
-    local_14 = 0;
+    nActiveWindowId = 0;
     if (*(int*)(self + 0x70) != 0) {
-        local_c = *(int**)(self + 0x24);
-        puVar6 = (int*)*local_c;
-        if (puVar6 == 0) {
-            local_c = local_c + 1;
-            iVar1 = (int)*local_c;
-            while (iVar1 == 0) {
-                local_c = local_c + 1;
-                iVar1 = (int)*local_c;
+        ppBucket = *(int**)(self + 0x24);
+        pNode = (int*)*ppBucket;
+        if (pNode == 0) {
+            ppBucket = ppBucket + 1;
+            nBucketHead = (int)*ppBucket;
+            while (nBucketHead == 0) {
+                ppBucket = ppBucket + 1;
+                nBucketHead = (int)*ppBucket;
             }
-            puVar6 = (int*)*local_c;
+            pNode = (int*)*ppBucket;
         }
-        if (puVar6 != (int*)*(int*)(*(int*)(self + 0x24) + *(int*)(self + 0x28) * 4)) {
+        if (pNode != (int*)*(int*)(*(int*)(self + 0x24) + *(int*)(self + 0x28) * 4)) {
             do {
-                piVar3 = ((Layout_s00de_1710*)*(void**)(self + 0x70))->FindWindowByID(*puVar6, 1);
-                if (piVar3 != 0) {
+                pWindow = ((Layout_s00de_1710*)*(void**)(self + 0x70))->FindWindowByID(*pNode, 1);
+                if (pWindow != 0) {
                     ((void(__thiscall*)(void*, float, float, float*))(
-                        (void**)(*(int**)piVar3))[200 / 4])(piVar3, param_2, param_3, local_8);
-                    cVar2 = ((char(__thiscall*)(void*, float, float))(
-                        (void**)(*(int**)piVar3))[0xbc / 4])(piVar3, local_8[0], local_8[1]);
-                    if (cVar2 == 0 || *(char*)(self + 0x60) != 0) {
-                        uVar7 = 0;
-                        uVar4 = (unsigned)((puVar6[2] - puVar6[1]) >> 2);
-                        if (uVar4 != 0) {
+                        (void**)(*(int**)pWindow))[200 / 4])(pWindow, fScreenX, fScreenY, ptLocal);
+                    bInside = ((char(__thiscall*)(void*, float, float))(
+                        (void**)(*(int**)pWindow))[0xbc / 4])(pWindow, ptLocal[0], ptLocal[1]);
+                    if (bInside == 0 || *(char*)(self + 0x60) != 0) {
+                        nIndex = 0;
+                        nCount = (unsigned)((pNode[2] - pNode[1]) >> 2);
+                        if (nCount != 0) {
                             do {
-                                piVar3 = ((Layout_s00de_1710*)*(void**)(self + 0x70))
-                                             ->FindWindowByID(*(int*)(puVar6[1] + uVar7 * 4), 1);
-                                if (piVar3 != 0) {
+                                pWindow = ((Layout_s00de_1710*)*(void**)(self + 0x70))
+                                             ->FindWindowByID(*(int*)(pNode[1] + nIndex * 4), 1);
+                                if (pWindow != 0) {
                                     ((void(__thiscall*)(void*, int, int))(
-                                        (void**)(*(int**)piVar3))[0x7c / 4])(piVar3, 1, 0);
+                                        (void**)(*(int**)pWindow))[0x7c / 4])(pWindow, 1, 0);
                                 }
-                                uVar7 = uVar7 + 1;
-                            } while (uVar7 < uVar4);
+                                nIndex = nIndex + 1;
+                            } while (nIndex < nCount);
                         }
                     } else {
-                        uVar4 = ((unsigned(__thiscall*)(void*))((void**)(*(int**)piVar3))[0x28 / 4])(
-                            piVar3);
-                        if ((uVar4 & 1) != 0) {
-                            local_14 = ((int(__thiscall*)(void*))((void**)(*(int**)piVar3))[0x1c / 4])(
-                                piVar3);
+                        nFlags = ((unsigned(__thiscall*)(void*))((void**)(*(int**)pWindow))[0x28 / 4])(
+                            pWindow);
+                        if ((nFlags & 1) != 0) {
+                            nActiveWindowId = ((int(__thiscall*)(void*))((void**)(*(int**)pWindow))[0x1c / 4])(
+                                pWindow);
                         }
-                        uVar4 = 0;
-                        uVar7 = (unsigned)((puVar6[2] - puVar6[1]) >> 2);
-                        if (uVar7 != 0) {
+                        nIndex = 0;
+                        nCount = (unsigned)((pNode[2] - pNode[1]) >> 2);
+                        if (nCount != 0) {
                             do {
-                                if (*(int*)(puVar6[1] + uVar4 * 4) != 0 &&
-                                    (piVar3 = ((Layout_s00de_1710*)*(void**)(self + 0x70))
-                                                  ->FindWindowByID(*(int*)(puVar6[1] + uVar4 * 4), 1),
-                                     piVar3 != 0)) {
+                                if (*(int*)(pNode[1] + nIndex * 4) != 0 &&
+                                    (pWindow = ((Layout_s00de_1710*)*(void**)(self + 0x70))
+                                                  ->FindWindowByID(*(int*)(pNode[1] + nIndex * 4), 1),
+                                     pWindow != 0)) {
                                     ((void(__thiscall*)(void*, int, int))(
-                                        (void**)(*(int**)piVar3))[0x7c / 4])(piVar3, 1, 1);
+                                        (void**)(*(int**)pWindow))[0x7c / 4])(pWindow, 1, 1);
                                     *(char*)(self + 0x60) = 1;
                                 }
-                                uVar4 = uVar4 + 1;
-                            } while (uVar4 < uVar7);
+                                nIndex = nIndex + 1;
+                            } while (nIndex < nCount);
                         }
                     }
                 }
-                puVar6 = (int*)puVar6[6];
-                while (puVar6 == 0) {
-                    int** piVarTmp = (int**)(local_c + 1);
-                    local_c = local_c + 1;
-                    puVar6 = (int*)*piVarTmp;
+                pNode = (int*)pNode[6];
+                while (pNode == 0) {
+                    int** piVarTmp = (int**)(ppBucket + 1);
+                    ppBucket = ppBucket + 1;
+                    pNode = (int*)*piVarTmp;
                 }
-            } while (puVar6 != (int*)*(int*)(*(int*)(self + 0x24) + *(int*)(self + 0x28) * 4));
+            } while (pNode != (int*)*(int*)(*(int*)(self + 0x24) + *(int*)(self + 0x28) * 4));
         }
-        if (*(char*)(self + 0x60) == 0 && param_4 != 0) {
-            ((HT*)(self + 0x20))->find(local_8, &param_4);
-            puVar6 = (int*)*(int*)local_8;
-            if ((int)puVar6 != *(int*)(*(int*)(self + 0x24) + *(int*)(self + 0x28) * 4)) {
-                uVar4 = 0;
-                uVar7 = (unsigned)((puVar6[2] - puVar6[1]) >> 2);
-                if (uVar7 != 0) {
+        if (*(char*)(self + 0x60) == 0 && nKey != 0) {
+            ((HT*)(self + 0x20))->find(ptLocal, &nKey);
+            pNode = (int*)*(int*)ptLocal;
+            if ((int)pNode != *(int*)(*(int*)(self + 0x24) + *(int*)(self + 0x28) * 4)) {
+                nIndex = 0;
+                nCount = (unsigned)((pNode[2] - pNode[1]) >> 2);
+                if (nCount != 0) {
                     do {
-                        piVar3 = ((Layout_s00de_1710*)*(void**)(self + 0x70))
-                                     ->FindWindowByID(*(int*)(puVar6[1] + uVar4 * 4), 1);
-                        if (piVar3 != 0) {
+                        pWindow = ((Layout_s00de_1710*)*(void**)(self + 0x70))
+                                     ->FindWindowByID(*(int*)(pNode[1] + nIndex * 4), 1);
+                        if (pWindow != 0) {
                             ((void(__thiscall*)(void*, int, int))(
-                                (void**)(*(int**)piVar3))[0x7c / 4])(piVar3, 1, 1);
+                                (void**)(*(int**)pWindow))[0x7c / 4])(pWindow, 1, 1);
                             *(char*)(self + 0x60) = 1;
                         }
-                        uVar4 = uVar4 + 1;
-                    } while (uVar4 < uVar7);
+                        nIndex = nIndex + 1;
+                    } while (nIndex < nCount);
                 }
             }
         }
     }
-    if (local_14 != *(int*)(self + 100) && local_14 != 0) {
-        piVar3 = EA_Audio_GetSystemAT();
-        if (piVar3 == 0) {
-            uVar5 = 0;
+    if (nActiveWindowId != *(int*)(self + 100) && nActiveWindowId != 0) {
+        pWindow = EA_Audio_GetSystemAT();
+        if (pWindow == 0) {
+            nAudioState = 0;
         } else {
-            uVar5 = ((int(__thiscall*)(void*))((void**)(*(int**)piVar3))[0x20 / 4])(piVar3);
+            nAudioState = ((int(__thiscall*)(void*))((void**)(*(int**)pWindow))[0x20 / 4])(pWindow);
         }
-        piVar3 = EA_Audio_GetSystemAT();
-        if (piVar3 != 0) {
-            ((void(__thiscall*)(void*, int))((void**)(*(int**)piVar3))[0x38 / 4])(piVar3, 0x3475365);
-            ((void(__thiscall*)(void*, int, int))((void**)(*(int**)piVar3))[0x40 / 4])(
-                piVar3, 0x3475381, 0xd607a5a7);
-            ((void(__thiscall*)(void*, int, int))((void**)(*(int**)piVar3))[0x40 / 4])(
-                piVar3, 0x3475385, uVar5);
-            ((void(__thiscall*)(void*))((void**)(*(int**)piVar3))[0x58 / 4])(piVar3);
+        pWindow = EA_Audio_GetSystemAT();
+        if (pWindow != 0) {
+            ((void(__thiscall*)(void*, int))((void**)(*(int**)pWindow))[0x38 / 4])(pWindow, 0x3475365);
+            ((void(__thiscall*)(void*, int, int))((void**)(*(int**)pWindow))[0x40 / 4])(
+                pWindow, 0x3475381, 0xd607a5a7);
+            ((void(__thiscall*)(void*, int, int))((void**)(*(int**)pWindow))[0x40 / 4])(
+                pWindow, 0x3475385, nAudioState);
+            ((void(__thiscall*)(void*))((void**)(*(int**)pWindow))[0x58 / 4])(pWindow);
         }
     }
-    *(int*)(self + 100) = local_14;
+    *(int*)(self + 100) = nActiveWindowId;
 }
 
 // @ 0x00de20e0
-void SG::FUN_00de20e0(int param_2)
+void SG::FUN_00de20e0(int nSelectedId)
 {
     int self = (int)this;
     if (*(int*)(self + 0x70) != 0) {
-        int* piVar4 = *(int**)(self + 0x24);
-        int* piVar3 = (int*)*piVar4;
-        if (piVar3 == 0) {
-            piVar4 = piVar4 + 1;
-            int iVar1 = (int)*piVar4;
-            while (iVar1 == 0) {
-                piVar4 = piVar4 + 1;
-                iVar1 = (int)*piVar4;
+        int* ppBucket = *(int**)(self + 0x24);
+        int* pNode = (int*)*ppBucket;
+        if (pNode == 0) {
+            ppBucket = ppBucket + 1;
+            int nBucketHead = (int)*ppBucket;
+            while (nBucketHead == 0) {
+                ppBucket = ppBucket + 1;
+                nBucketHead = (int)*ppBucket;
             }
-            piVar3 = (int*)*piVar4;
+            pNode = (int*)*ppBucket;
         }
-        if (piVar3 != (int*)*(int*)(*(int*)(self + 0x24) + *(int*)(self + 0x28) * 4)) {
+        if (pNode != (int*)*(int*)(*(int*)(self + 0x24) + *(int*)(self + 0x28) * 4)) {
             do {
-                int* piVar2 = ((Layout_s00de_1710*)*(void**)(self + 0x70))->FindWindowByID(*piVar3, 1);
-                if (piVar2 != 0 &&
-                    (piVar2 = (int*)((int(__thiscall*)(void*, int))(
-                        (void**)(*(int**)piVar2))[0xc / 4])(piVar2, 0x8ed27e7a),
-                     piVar2 != 0)) {
-                    bool bEq = (*piVar3 == param_2);
-                    ((void(__thiscall*)(void*, int, int))((void**)(*(int**)piVar2))[0x28 / 4])(
-                        piVar2, 4, bEq);
+                int* pWindow = ((Layout_s00de_1710*)*(void**)(self + 0x70))->FindWindowByID(*pNode, 1);
+                if (pWindow != 0 &&
+                    (pWindow = (int*)((int(__thiscall*)(void*, int))(
+                        (void**)(*(int**)pWindow))[0xc / 4])(pWindow, 0x8ed27e7a),
+                     pWindow != 0)) {
+                    bool bEq = (*pNode == nSelectedId);
+                    ((void(__thiscall*)(void*, int, int))((void**)(*(int**)pWindow))[0x28 / 4])(
+                        pWindow, 4, bEq);
                 }
-                piVar3 = (int*)piVar3[6];
-                while (piVar3 == 0) {
-                    piVar3 = (int*)*(piVar4 + 1);
-                    piVar4 = piVar4 + 1;
+                pNode = (int*)pNode[6];
+                while (pNode == 0) {
+                    pNode = (int*)*(ppBucket + 1);
+                    ppBucket = ppBucket + 1;
                 }
-            } while (piVar3 != (int*)*(int*)(*(int*)(self + 0x24) + *(int*)(self + 0x28) * 4));
+            } while (pNode != (int*)*(int*)(*(int*)(self + 0x24) + *(int*)(self + 0x28) * 4));
         }
     }
 }
 
 // @ 0x00de2180
-void SG::FUN_00de2180(float param_2, float param_3, int param_4)
+void SG::FUN_00de2180(float fScreenX, float fScreenY, int nActiveKey)
 {
     int self = (int)this;
-    char cVar1;
-    int* piVar2;
-    unsigned uVar3;
-    int iVar4;
-    unsigned uVar5;
-    int* piVar6;
-    int* puVar7;
-    int uVar8;
-    int* local_c;
-    float local_8[2];
+    char bInside;
+    int* pWindow;
+    unsigned nIndex;
+    int nHoverKey;
+    unsigned nCount;
+    int* ppBucketCur;
+    int* pNode;
+    int bEnabled;
+    int* ppBucket;
+    float ptLocal[2];
 
-    ((SG*)self)->FUN_00de1e50(param_2, param_3, param_4);
-    ((SG*)self)->FUN_00de20e0(param_4);
-    param_4 = 0;
+    ((SG*)self)->FUN_00de1e50(fScreenX, fScreenY, nActiveKey);
+    ((SG*)self)->FUN_00de20e0(nActiveKey);
+    nActiveKey = 0;
     if (*(int*)(self + 0x70) != 0) {
-        piVar2 = *(int**)(self + 4);
-        puVar7 = (int*)*piVar2;
-        local_c = piVar2;
-        if (puVar7 == 0) {
-            local_c = piVar2 + 1;
-            iVar4 = (int)*local_c;
-            while (iVar4 == 0) {
-                local_c = local_c + 1;
-                iVar4 = (int)*local_c;
+        pWindow = *(int**)(self + 4);
+        pNode = (int*)*pWindow;
+        ppBucket = pWindow;
+        if (pNode == 0) {
+            ppBucket = pWindow + 1;
+            nHoverKey = (int)*ppBucket;
+            while (nHoverKey == 0) {
+                ppBucket = ppBucket + 1;
+                nHoverKey = (int)*ppBucket;
             }
-            puVar7 = (int*)*local_c;
+            pNode = (int*)*ppBucket;
         }
-        iVar4 = 0;
-        piVar6 = local_c;
-        if (puVar7 != (int*)piVar2[*(int*)(self + 8)]) {
+        nHoverKey = 0;
+        ppBucketCur = ppBucket;
+        if (pNode != (int*)pWindow[*(int*)(self + 8)]) {
             do {
-                piVar2 = ((Layout_s00de_1710*)*(void**)(self + 0x70))->FindWindowByID(*puVar7, 1);
-                if (piVar2 != 0) {
+                pWindow = ((Layout_s00de_1710*)*(void**)(self + 0x70))->FindWindowByID(*pNode, 1);
+                if (pWindow != 0) {
                     ((void(__thiscall*)(void*, float, float, float*))(
-                        (void**)(*(int**)piVar2))[200 / 4])(piVar2, param_2, param_3, local_8);
-                    cVar1 = ((char(__thiscall*)(void*, float, float))(
-                        (void**)(*(int**)piVar2))[0xbc / 4])(piVar2, local_8[0], local_8[1]);
-                    if (cVar1 == 0) {
-                        uVar3 = 0;
-                        uVar5 = (unsigned)((puVar7[2] - puVar7[1]) >> 2);
-                        piVar6 = local_c;
-                        if (uVar5 != 0) {
+                        (void**)(*(int**)pWindow))[200 / 4])(pWindow, fScreenX, fScreenY, ptLocal);
+                    bInside = ((char(__thiscall*)(void*, float, float))(
+                        (void**)(*(int**)pWindow))[0xbc / 4])(pWindow, ptLocal[0], ptLocal[1]);
+                    if (bInside == 0) {
+                        nIndex = 0;
+                        nCount = (unsigned)((pNode[2] - pNode[1]) >> 2);
+                        ppBucketCur = ppBucket;
+                        if (nCount != 0) {
                             do {
-                                piVar2 = ((Layout_s00de_1710*)*(void**)(self + 0x70))
-                                             ->FindWindowByID(*(int*)(puVar7[1] + uVar3 * 4), 1);
-                                if (piVar2 != 0) {
+                                pWindow = ((Layout_s00de_1710*)*(void**)(self + 0x70))
+                                             ->FindWindowByID(*(int*)(pNode[1] + nIndex * 4), 1);
+                                if (pWindow != 0) {
                                     ((void(__thiscall*)(void*, int, int))(
-                                        (void**)(*(int**)piVar2))[0x7c / 4])(piVar2, 1, 0);
+                                        (void**)(*(int**)pWindow))[0x7c / 4])(pWindow, 1, 0);
                                 }
-                                uVar3 = uVar3 + 1;
-                            } while (uVar3 < uVar5);
+                                nIndex = nIndex + 1;
+                            } while (nIndex < nCount);
                         }
-                    } else if ((int)((puVar7[2] - puVar7[1]) >> 2) != 0) {
-                        piVar2 = ((Layout_s00de_1710*)*(void**)(self + 0x70))->FindWindowByID((int)puVar7[1], 1);
-                        uVar3 = ((unsigned(__thiscall*)(void*))((void**)(*(int**)piVar2))[0x28 / 4])(
-                            piVar2);
-                        if ((uVar3 & 1) != 0) {
-                            param_4 = (int)puVar7[1];
-                            *(int*)(self + 0x6c) = param_4;
+                    } else if ((int)((pNode[2] - pNode[1]) >> 2) != 0) {
+                        pWindow = ((Layout_s00de_1710*)*(void**)(self + 0x70))->FindWindowByID((int)pNode[1], 1);
+                        nIndex = ((unsigned(__thiscall*)(void*))((void**)(*(int**)pWindow))[0x28 / 4])(
+                            pWindow);
+                        if ((nIndex & 1) != 0) {
+                            nActiveKey = (int)pNode[1];
+                            *(int*)(self + 0x6c) = nActiveKey;
                         }
                     }
                 }
-                puVar7 = (int*)puVar7[6];
-                while (puVar7 == 0) {
-                    int** piVarTmp = (int**)(piVar6 + 1);
-                    piVar6 = piVar6 + 1;
-                    local_c = piVar6;
-                    puVar7 = (int*)*piVarTmp;
+                pNode = (int*)pNode[6];
+                while (pNode == 0) {
+                    int** ppNext = (int**)(ppBucketCur + 1);
+                    ppBucketCur = ppBucketCur + 1;
+                    ppBucket = ppBucketCur;
+                    pNode = (int*)*ppNext;
                 }
-                iVar4 = param_4;
-            } while (puVar7 != (int*)*(int*)(*(int*)(self + 4) + *(int*)(self + 8) * 4));
+                nHoverKey = nActiveKey;
+            } while (pNode != (int*)*(int*)(*(int*)(self + 4) + *(int*)(self + 8) * 4));
         }
         if (*(int*)(self + 0x68) != 0 &&
-            (piVar2 = ((Layout_s00de_1710*)*(void**)(self + 0x70))->FindWindowByID(*(int*)(self + 0x68), 1),
-             piVar2 != 0)) {
-            if (iVar4 == 0 || iVar4 == *(int*)(self + 0x68)) {
-                uVar8 = 1;
+            (pWindow = ((Layout_s00de_1710*)*(void**)(self + 0x70))->FindWindowByID(*(int*)(self + 0x68), 1),
+             pWindow != 0)) {
+            if (nHoverKey == 0 || nHoverKey == *(int*)(self + 0x68)) {
+                bEnabled = 1;
             } else {
-                uVar8 = 0;
+                bEnabled = 0;
             }
-            ((void(__thiscall*)(void*, int, int))((void**)(*(int**)piVar2))[0x7c / 4])(piVar2, 1,
-                                                                                        uVar8);
+            ((void(__thiscall*)(void*, int, int))((void**)(*(int**)pWindow))[0x7c / 4])(pWindow, 1,
+                                                                                        bEnabled);
         }
     }
 }
 
 // @ 0x00de2350
-extern "C" void __stdcall FUN_00de2350(int* param_1, unsigned param_2)
+extern "C" void __stdcall FUN_00de2350(int* ppBuckets, unsigned nBuckets)
 {
-    for (unsigned uVar3 = 0; uVar3 < param_2; uVar3++) {
-        int iVar2 = param_1[uVar3];
-        while (iVar2 != 0) {
-            int iVar1 = iVar2;
-            iVar2 = *(int*)(iVar1 + 0x18);
-            SP_cString_dtor((void*)(iVar1 + 4));
-            operator_delete((void*)iVar1);
+    for (unsigned nBucket = 0; nBucket < nBuckets; nBucket++) {
+        int nNext = ppBuckets[nBucket];
+        while (nNext != 0) {
+            int nNode = nNext;
+            nNext = *(int*)(nNode + 0x18);
+            SP_cString_dtor((void*)(nNode + 4));
+            operator_delete((void*)nNode);
         }
-        param_1[uVar3] = 0;
+        ppBuckets[nBucket] = 0;
     }
 }
 
@@ -10693,16 +10693,16 @@ void __cdecl FUN_00de3be0(AnimObj* p)
 }
 
 // @ 0x00de3c70
-void __cdecl FUN_00de3c70(void* param1, f32* param2, f32* param3)
+void __cdecl FUN_00de3c70(void* pContext, f32* pOutX, f32* pOutY)
 {
     void* app = SP_App();
     void* x = ((FnPP)(*(void***)app)[0x58 / 4])(app);
     Vec3f local;
-    ((CursorCtx*)x)->GetInfo(&local, param1);
+    ((CursorCtx*)x)->GetInfo(&local, pContext);
     Vec4f area;
     SPUIHelpers_GetMainWindowArea(&area);
-    *param2 = ((area.z - area.x) * (local.x + 1.0f)) * 0.5f;
-    *param3 = (1.0f - (local.y + 1.0f) * 0.5f) * (area.w - area.y);
+    *pOutX = ((area.z - area.x) * (local.x + 1.0f)) * 0.5f;
+    *pOutY = (1.0f - (local.y + 1.0f) * 0.5f) * (area.w - area.y);
 }
 
 // @ 0x00de3d00
@@ -11322,7 +11322,7 @@ void __cdecl FUN_00de4f50(tSimContainer* pObj, uint32_t nMask)
 }
 
 // @ 0x00de5040
-void cGalaxyGameEntryImpl_s00de_5040::UpdateLoginButton(char param2)
+void cGalaxyGameEntryImpl_s00de_5040::UpdateLoginButton(char bShowName)
 {
     Wnd* pWin = ((cGlobalUI*)mpGlobalUI)->FindWindowByID(0x4810f47);
     cAuth* pAuth = PollenAuthManager();
@@ -11330,7 +11330,7 @@ void cGalaxyGameEntryImpl_s00de_5040::UpdateLoginButton(char param2)
         return;
     if (pAuth == 0)
         return;
-    if (param2 != 0 && pAuth->a22() && !pAuth->a09()) {
+    if (bShowName != 0 && pAuth->a22() && !pAuth->a09()) {
         WString16_s00de_5040 str;
         ConvertToString16(&str, pAuth->a14());
         pWin->w32(str.mpBegin);
@@ -11402,9 +11402,9 @@ void cGalaxyGameEntryImpl_s00de_5040::FUN_00de5300(void)
 }
 
 // @ 0x00de5330
-void cGalaxyGameEntryImpl_s00de_5040::FUN_00de5330(char param2)
+void cGalaxyGameEntryImpl_s00de_5040::FUN_00de5330(char bEnable)
 {
-    if (param2 != 0) {
+    if (bEnable != 0) {
         cGalaxyHandle** field = (cGalaxyHandle**)&mpHandleA;
         if (mpHandleA != 0)
             return;
@@ -11433,9 +11433,9 @@ void cGalaxyGameEntryImpl_s00de_5040::FUN_00de5330(char param2)
 }
 
 // @ 0x00de53d0
-void cGalaxyGameEntryImpl_s00de_5040::FUN_00de53d0(char param2)
+void cGalaxyGameEntryImpl_s00de_5040::FUN_00de53d0(char bEnable)
 {
-    if (param2 != 0) {
+    if (bEnable != 0) {
         cGalaxyHandle** field = (cGalaxyHandle**)&mpHandleB;
         if (mpHandleB != 0)
             return;
@@ -11466,9 +11466,9 @@ void cGalaxyGameEntryImpl_s00de_5040::FUN_00de53d0(char param2)
 }
 
 // @ 0x00de5470
-void cGalaxyGameEntryImpl_s00de_5040::ShowGalaxy(char param2)
+void cGalaxyGameEntryImpl_s00de_5040::ShowGalaxy(char bShow)
 {
-    if (param2 != 0) {
+    if (bShow != 0) {
         if (mb100 == 0) {
             mHandle160.Create((cGalaxyManager*)mpManager, 0xef572ebb);
             if (mHandle160.mpHandle != 0)
@@ -11495,7 +11495,7 @@ void cGalaxyGameEntryImpl_s00de_5040::ShowGalaxy(char param2)
         mHandle170.Stop(1);
         FUN_00df5f40_s00de_5040()->FUN_00df9510();
     }
-    mb100 = param2;
+    mb100 = bShow;
 }
 
 // @ 0x00de56f0
@@ -16317,28 +16317,28 @@ bool WinA::FUN_00df6850(RefVt* param)
 }
 
 // @ 0x00df68c0
-bool WinA::FUN_00df68c0(uint32_t msg, void* param3)
+bool WinA::FUN_00df68c0(uint32_t msg, void* pMsgArg)
 {
     if (msg == 0x5120263) {
         m50 = 1;
         return true;
     }
     if (msg == 0x7be7df5) {
-        if (((MsgArg*)param3)->m08 == 5) {
+        if (((MsgArg*)pMsgArg)->m08 == 5) {
             Transform34 tf;
             FUN_00409930(&tf);
             FUN_005aa530(&tf);
             FUN_00ddab00(FUN_00dd9190_1(&tf));
             FUN_00ddb760((Obj*)FUN_00dd9190_0());
         }
-        if (((MsgArg*)param3)->m08 == 4) {
+        if (((MsgArg*)pMsgArg)->m08 == 4) {
             ((PanelMgr*)g_p16a1344)->FUN_00de9ec0();
             ((PanelMgr*)g_p16a1344)->FUN_00de5330(0);
         }
         return true;
     }
     if (msg == 0x7c3cd3d) {
-        if (((MsgArg*)param3)->m08 == 5) {
+        if (((MsgArg*)pMsgArg)->m08 == 5) {
             FUN_00dda090(FUN_00dd9190_2((void*)2, (void*)1));
         }
         return true;
@@ -17485,7 +17485,7 @@ void FUN_00dfa370()
 }
 
 // @ 0x00dfa460
-void GGUI::FUN_00dfa460(int* param_2, unsigned char param_3)
+void GGUI::FUN_00dfa460(int* pPosition, unsigned char bFlag)
 {
     kGUI_PanelIDs_s00df_9650->Fn53d0(0);
     Obj4C* obj = 0;
@@ -17512,13 +17512,13 @@ void GGUI::FUN_00dfa460(int* param_2, unsigned char param_3)
     }
     d.m0c = a;
     d.m38 = this ? (void*)&mBase8 : 0;
-    d.m18 = param_2[0];
-    d.m1c = param_2[1];
-    d.m20 = param_2[2];
+    d.m18 = pPosition[0];
+    d.m1c = pPosition[1];
+    d.m20 = pPosition[2];
     d.m00 = 0x32ece105;
     d.m30 = (void*)0x00ad0e52;
     d.m11 = 1;
-    d.m24 = param_3;
+    d.m24 = bFlag;
     if (obj != (Obj4C*)d.m44) {
         if (obj != 0)
             obj->FnV4();
@@ -17914,9 +17914,9 @@ void UI_s00df_a5c0::FUN_af80()
 }
 
 // @ 0x00dfb040
-void UI_s00df_a5c0::FUN_b040(int key, int arg2)
+void UI_s00df_a5c0::FUN_b040(int key, int nUnused)
 {
-    (void)arg2;
+    (void)nUnused;
     if (mbTransition != 0)
         return;
     if (key != 0x1b)
@@ -19328,9 +19328,9 @@ void SP::cSPUIMissions::UpdateMissionFieldsSpace()
 }
 
 // @ 0x00dfe460
-char cSPUISpace::DoMessage(int arg1, GGUIMsg* msg)
+char cSPUISpace::DoMessage(int nUnused, GGUIMsg* msg)
 {
-    (void)arg1;
+    (void)nUnused;
     if (msg->mType08 == 0x287259f6) {
         if (mMode20 != 0xb && !g_pEditorGlobals->mpActive1c->IsActive()) {
             switch (msg->mpObj->CommandId()) {
@@ -19503,33 +19503,33 @@ V188* V188::Assign(V188* other_)
     if (other == (int*)self) {
         return this;
     }
-    int iVar1 = *other;
-    uint32_t uVar2 = (uint32_t)((other[1] - iVar1) / 0x188);
-    int iVar5 = (int)*self;
-    if ((uint32_t)(((int*)self)[2] - iVar5) / 0x188 < uVar2) {
-        iVar5 = (int)Alloc(uVar2, (void*)iVar1, (void*)other[1]);
+    int pOtherBegin = *other;
+    uint32_t nOtherCount = (uint32_t)((other[1] - pOtherBegin) / 0x188);
+    int pSelfBegin = (int)*self;
+    if ((uint32_t)(((int*)self)[2] - pSelfBegin) / 0x188 < nOtherCount) {
+        pSelfBegin = (int)Alloc(nOtherCount, (void*)pOtherBegin, (void*)other[1]);
         Destroy(*self, (void*)((int*)self)[1]);
         int p = (int)*self;
         if (p != 0 && *(int*)(p - 4) != 0) {
             EA_Free((void*)p);
         }
-        ((int*)self)[1] = uVar2 * 0x188 + iVar5;
-        *self = (void*)iVar5;
-        ((int*)self)[2] = uVar2 * 0x188 + iVar5;
+        ((int*)self)[1] = nOtherCount * 0x188 + pSelfBegin;
+        *self = (void*)pSelfBegin;
+        ((int*)self)[2] = nOtherCount * 0x188 + pSelfBegin;
         return this;
     }
-    uint32_t uVar3 = (uint32_t)(((int*)self)[1] - iVar5) / 0x188;
-    if (uVar3 < uVar2) {
-        FUN_00dfd250((void*)iVar1, (void*)(uVar3 * 0x188 + iVar1), (void*)iVar5);
+    uint32_t nHaveCount = (uint32_t)(((int*)self)[1] - pSelfBegin) / 0x188;
+    if (nHaveCount < nOtherCount) {
+        FUN_00dfd250((void*)pOtherBegin, (void*)(nHaveCount * 0x188 + pOtherBegin), (void*)pSelfBegin);
         other = (int*)other[1];
         FUN_00dfd4e0(&other, (void*)((((int*)self)[1] - (int)*self) / 0x188 * 0x188 + *other),
                      other, (void*)((int*)self)[1], other);
-        ((int*)self)[1] = uVar2 * 0x188 + (int)*self;
+        ((int*)self)[1] = nOtherCount * 0x188 + (int)*self;
         return this;
     }
-    void* uVar6 = FUN_00dfd250((void*)iVar1, (void*)other[1], (void*)iVar5);
-    Destroy(uVar6, (void*)((int*)self)[1]);
-    ((int*)self)[1] = uVar2 * 0x188 + (int)*self;
+    void* pCopyEnd = FUN_00dfd250((void*)pOtherBegin, (void*)other[1], (void*)pSelfBegin);
+    Destroy(pCopyEnd, (void*)((int*)self)[1]);
+    ((int*)self)[1] = nOtherCount * 0x188 + (int)*self;
     return this;
 }
 
