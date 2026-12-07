@@ -75,8 +75,26 @@ struct AllocThing {
 
     AllocThing* alloc(size_t count, int extra);
 };
-struct Mgr { void Notify(int param); };
-struct VCtor { VCtor *c0(int *); VCtor *c1(int *); VCtor *c2(int *); VCtor *c3(int *); VCtor *c4(int *); };
+struct Mgr {
+    int mUnk0, mUnk4, mUnk8;
+    VObj **mpBegin;
+    VObj **mpEnd;
+    void Notify(int param);
+};
+struct VCtor {
+    int *mpVtbl;
+    int mRefCount;
+    int mDataSize;
+    float mData[4];
+    union {
+        int mFlag;                  // the 4-float variants end here
+        struct {
+            float mData4[3];        // the 7-float variants continue here
+            int mFlagLong;
+        };
+    };
+    VCtor *c0(const float *); VCtor *c1(const float *); VCtor *c2(const float *); VCtor *c3(const float *); VCtor *c4(const float *);
+};
 struct PlaneQ { float x, y, z, d; long double IntersectRay(float *param_2, float *param_3); };
 struct CylinderQ { float ox, oy, oz, dx, dy, dz, radiusSq; long double Intersect(float *param_2, float *param_3); };
 struct RayQ { float ox, oy, oz, radiusSq; long double IntersectRay(float *param_2, float *param_3); };
@@ -2773,14 +2791,14 @@ void FUN_00798d30(int param_1, int *param_2)
 // @ 0x007990e0
 void Mgr::Notify(int param)
 {
-    VObj **puVar1;
+    VObj **ppObserver;
 
-    puVar1 = *(VObj ***)((char *)this + 0xc);
-    if (puVar1 != *(VObj ***)((char *)this + 0x10)) {
+    ppObserver = mpBegin;
+    if (ppObserver != mpEnd) {
         do {
-            (*puVar1)->f1(param);
-            puVar1 = puVar1 + 1;
-        } while (puVar1 != *(VObj ***)((char *)this + 0x10));
+            (*ppObserver)->f1(param);
+            ppObserver = ppObserver + 1;
+        } while (ppObserver != mpEnd);
     }
     return;
 }
@@ -2798,19 +2816,18 @@ void FUN_00799320(float *param_1, float *param_2)
 }
 
 // @ 0x007997f0
-VCtor *VCtor::c0(int *param_2)
+VCtor *VCtor::c0(const float *pSrc)
 {
-    int *param_1 = (int *)this;
-    param_1[0] = (int)&V_13ebc60;
-    param_1[1] = 0;
-    param_1[2] = 4;
-    *(float *)(param_1 + 3) = *(float *)param_2;
-    *(float *)(param_1 + 4) = *(float *)(param_2 + 1);
-    *(float *)(param_1 + 5) = *(float *)(param_2 + 2);
-    *(float *)(param_1 + 6) = *(float *)(param_2 + 3);
+    mpVtbl = &V_13ebc60;
+    mRefCount = 0;
+    mDataSize = 4;
+    mData[0] = pSrc[0];
+    mData[1] = pSrc[1];
+    mData[2] = pSrc[2];
+    mData[3] = pSrc[3];
     _ReadWriteBarrier();
-    param_1[0] = (int)&V_140f558;
-    param_1[7] = 1;
+    mpVtbl = &V_140f558;
+    mFlag = 1;
     return this;
 }
 
@@ -2836,22 +2853,21 @@ long double PlaneQ::IntersectRay(float *param_2, float *param_3)
 }
 
 // @ 0x00799940
-VCtor *VCtor::c1(int *param_2)
+VCtor *VCtor::c1(const float *pSrc)
 {
-    int *param_1 = (int *)this;
-    param_1[0] = (int)&V_13ebc60;
-    param_1[1] = 0;
-    param_1[2] = 4;
-    *(float *)(param_1 + 3) = *(float *)param_2;
-    *(float *)(param_1 + 4) = *(float *)(param_2 + 1);
-    *(float *)(param_1 + 5) = *(float *)(param_2 + 2);
-    *(float *)(param_1 + 6) = *(float *)(param_2 + 3);
-    *(float *)(param_1 + 7) = *(float *)(param_2 + 4);
-    *(float *)(param_1 + 8) = *(float *)(param_2 + 5);
-    *(float *)(param_1 + 9) = *(float *)(param_2 + 6);
+    mpVtbl = &V_13ebc60;
+    mRefCount = 0;
+    mDataSize = 4;
+    mData[0] = pSrc[0];
+    mData[1] = pSrc[1];
+    mData[2] = pSrc[2];
+    mData[3] = pSrc[3];
+    mData4[0] = pSrc[4];
+    mData4[1] = pSrc[5];
+    mData4[2] = pSrc[6];
     _ReadWriteBarrier();
-    param_1[0] = (int)&V_140f560;
-    param_1[10] = 1;
+    mpVtbl = &V_140f560;
+    mFlagLong = 1;
     return this;
 }
 
@@ -2880,19 +2896,18 @@ long double CylinderQ::Intersect(float *param_2, float *param_3)
 }
 
 // @ 0x00799b00
-VCtor *VCtor::c2(int *param_2)
+VCtor *VCtor::c2(const float *pSrc)
 {
-    int *param_1 = (int *)this;
-    param_1[0] = (int)&V_13ebc60;
-    param_1[1] = 0;
-    param_1[2] = 4;
-    *(float *)(param_1 + 3) = *(float *)param_2;
-    *(float *)(param_1 + 4) = *(float *)(param_2 + 1);
-    *(float *)(param_1 + 5) = *(float *)(param_2 + 2);
-    *(float *)(param_1 + 6) = *(float *)(param_2 + 3);
+    mpVtbl = &V_13ebc60;
+    mRefCount = 0;
+    mDataSize = 4;
+    mData[0] = pSrc[0];
+    mData[1] = pSrc[1];
+    mData[2] = pSrc[2];
+    mData[3] = pSrc[3];
     _ReadWriteBarrier();
-    param_1[0] = (int)&V_140f568;
-    param_1[7] = 1;
+    mpVtbl = &V_140f568;
+    mFlag = 1;
     return this;
 }
 
@@ -2914,37 +2929,35 @@ long double RayQ::IntersectRay(float *param_2, float *param_3)
 }
 
 // @ 0x00799c30
-VCtor *VCtor::c3(int *param_2)
+VCtor *VCtor::c3(const float *pSrc)
 {
-    int *param_1 = (int *)this;
-    param_1[0] = (int)&V_13ebc60;
-    param_1[1] = 0;
-    param_1[2] = 4;
-    *(float *)(param_1 + 3) = *(float *)param_2;
-    *(float *)(param_1 + 4) = *(float *)(param_2 + 1);
-    *(float *)(param_1 + 5) = *(float *)(param_2 + 2);
-    *(float *)(param_1 + 6) = *(float *)(param_2 + 3);
+    mpVtbl = &V_13ebc60;
+    mRefCount = 0;
+    mDataSize = 4;
+    mData[0] = pSrc[0];
+    mData[1] = pSrc[1];
+    mData[2] = pSrc[2];
+    mData[3] = pSrc[3];
     _ReadWriteBarrier();
-    param_1[0] = (int)&V_140f570;
+    mpVtbl = &V_140f570;
     return this;
 }
 
 // @ 0x00799c70
-VCtor *VCtor::c4(int *param_2)
+VCtor *VCtor::c4(const float *pSrc)
 {
-    int *param_1 = (int *)this;
-    param_1[0] = (int)&V_13ebc60;
-    param_1[1] = 0;
-    param_1[2] = 4;
-    *(float *)(param_1 + 3) = *(float *)param_2;
-    *(float *)(param_1 + 4) = *(float *)(param_2 + 1);
-    *(float *)(param_1 + 5) = *(float *)(param_2 + 2);
-    *(float *)(param_1 + 6) = *(float *)(param_2 + 3);
-    *(float *)(param_1 + 7) = *(float *)(param_2 + 4);
-    *(float *)(param_1 + 8) = *(float *)(param_2 + 5);
-    *(float *)(param_1 + 9) = *(float *)(param_2 + 6);
+    mpVtbl = &V_13ebc60;
+    mRefCount = 0;
+    mDataSize = 4;
+    mData[0] = pSrc[0];
+    mData[1] = pSrc[1];
+    mData[2] = pSrc[2];
+    mData[3] = pSrc[3];
+    mData4[0] = pSrc[4];
+    mData4[1] = pSrc[5];
+    mData4[2] = pSrc[6];
     _ReadWriteBarrier();
-    param_1[0] = (int)&V_140f578;
+    mpVtbl = &V_140f578;
     return this;
 }
 
