@@ -734,6 +734,8 @@ struct Op {
 void* __cdecl FUN_0067ddd0();
 void* __cdecl FUN_00921580(void* node);
 extern "C" void EASTL_allocator_deallocate(void* p);   // 0x00f47380
+void __cdecl FUN_00f47380(void* p);                      // 0x00f47380 (same function, kept for the gotos)
+void* __cdecl FUN_00f473a0(uint32 size, const char* name, int, int, const char* file, int line); // 0x00f473a0
 void __cdecl FUN_011e07ef(void (*fn)());
 uint32 __cdecl FUN_011e08d0(uint32 hi, uint32 lo, int sh);
 void  __cdecl FUN_011e06e0(uint32* out, int sh);   // returns edx:eax
@@ -6687,7 +6689,7 @@ void RBTree::eraseRange(int* pOut, void* pFirst, void* pLast)
 }
 
 // @ 0x00b04f70
-void RBTree::insert(int* pOut, uint* pKey, uint)
+void RBTree::insert(int* param_2, uint* param_3, uint)
 {
     PoolElem* head = (PoolElem*)&this->mAnchor_04;
     PoolElem* pos  = head;
@@ -6695,8 +6697,8 @@ void RBTree::insert(int* pOut, uint* pKey, uint)
     PoolElem* root = (PoolElem*)this->mAnchor_04.mpParent_08;
     if (root) {
         PoolElem* n = root;
-        uint k1 = pKey[1];
-        uint k0 = pKey[0];
+        uint k1 = param_3[1];
+        uint k0 = param_3[0];
         do {
             pos = n;
             if (n->mKeyB_14 < k1 || (n->mKeyB_14 <= k1 && n->mKeyA_10 <= k0))
@@ -6706,8 +6708,8 @@ void RBTree::insert(int* pOut, uint* pKey, uint)
         } while (n);
     }
     if (pos != head) {
-        if (pos->mKeyB_14 <= pKey[1] &&
-            (pKey[1] != pos->mKeyB_14 || pos->mKeyA_10 <= pKey[0])) {
+        if (pos->mKeyB_14 <= param_3[1] &&
+            (param_3[1] != pos->mKeyB_14 || pos->mKeyA_10 <= param_3[0])) {
             side = 1;
             goto insert;
         }
@@ -6715,10 +6717,10 @@ void RBTree::insert(int* pOut, uint* pKey, uint)
     side = 0;
 insert:
     {
-        PoolElem* nd = (PoolElem*)AllocNode(pKey);
+        PoolElem* nd = (PoolElem*)AllocNode(param_3);
         RBTreeInsert(nd, pos, head, side);
         ++this->mnSize_14;
-        *pOut = (int)nd;
+        *param_2 = (int)nd;
     }
 }
 
@@ -7163,7 +7165,7 @@ void EffectVec::F06190(EffectRec* pos, EffectRec* value)
     } else {
         n = 1;
     }
-    nb = (EffectRec*)EASTL_allocator_allocate(n << 5, "Simulator", 0, 0,
+    nb = (EffectRec*)FUN_00f473a0(n << 5, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
 have_nb:
@@ -7176,7 +7178,7 @@ have_nb:
     EffectRec* e2 = end;
     void* ret = FUN_00b027b0(pos, e2, (char*)mid + 0x20);
     FUN_00b01470(pos, e2, (char*)mid + 0x20);
-    if (old != 0 && *(int*)((char*)old - 4) != 0) EASTL_allocator_deallocate(old);
+    if (old != 0 && *(int*)((char*)old - 4) != 0) FUN_00f47380(old);
     begin = nb;
     end   = (EffectRec*)ret;
     cap   = (EffectRec*)((char*)nb + n * 0x20);
