@@ -4249,7 +4249,7 @@ void Simulator_cObstacle::FUN_00b73f30(float f, int arg)
 }
 
 // @ 0x00b74130
-void __fastcall FUN_00b74130(int self)
+void __fastcall FUN_00b74130(cObstacleManager* self)
 {
     int* s1 = (int*)SP_GetActiveTerrainSphere();
     if (s1 == 0) return;
@@ -4269,7 +4269,7 @@ void __fastcall FUN_00b74130(int self)
     if (*p <= a2 && a2 != *p) p = &a2;
     float fv = *p;
 
-    HierGrid* g = *(HierGrid**)(self + 0x55a4);
+    HierGrid* g = (HierGrid*)self->mpHierGrid;
     if (g->mBegin != g->mEnd) g->Shutdown();
 
     if (x0 <= x1) {
@@ -4280,13 +4280,13 @@ void __fastcall FUN_00b74130(int self)
         int b1 = 0; for (int v = i1; v != 0; v >>= 1) b1++;
         int i2 = (int)hi; if ((float)i2 < hi) i2++;
         int b2 = 0; for (int v = i2; v != 0; v >>= 1) b2++;
-        int iVar2 = 0;
-        if (0 < b1 - 1) iVar2 = b1 - 1;
-        int iVar5 = 7;
-        if (b2 - 1 < 7) iVar5 = b2 - 1;
-        if (iVar5 < iVar2) iVar5 = iVar2;
+        int minLevel = 0;
+        if (0 < b1 - 1) minLevel = b1 - 1;
+        int maxLevel = 7;
+        if (b2 - 1 < 7) maxLevel = b2 - 1;
+        if (maxLevel < minLevel) maxLevel = minLevel;
         Vec3f v; v.x = x0; v.y = y0; v.z = z0;
-        g->Init(v, fv, iVar2, iVar5);
+        g->Init(v, fv, minLevel, maxLevel);
     }
 }
 
@@ -5310,25 +5310,37 @@ void __cdecl FUN_00b76020(void** base, void** cur, void** end, Vec3_s00b7_5f70 p
 }
 
 // @ 0x00b76160
-void __fastcall FUN_00b76160(char* self)
+struct ObstacleComp {                     // component of an obstacle object, reached through ObstacleObj::mpComp
+    char mPad00[8];
+    int  mKey[3];                         // +0x08  resource key
+};
+struct ObstacleObj {                      // an obstacle noun as the manager sees it
+    char          mPad00[4];
+    unsigned      mFlags;                 // +0x04  bit 0: visible, bit 15: has a component to replace
+    char          mTransform[0x40 - 0x08];// +0x08
+    int           mRefCount;              // +0x40
+    char          mPad44[0x90 - 0x44];
+    ObstacleComp* mpComp;                 // +0x90
+};
+void __fastcall FUN_00b76160(cObstacleManager* self)
 {
-    int n = (*(int*)(self + 0x55ac) - *(int*)(self + 0x55a8)) >> 2;
+    int n = self->mModelsAwaitingLoad.end - self->mModelsAwaitingLoad.begin;
     for (int i = 0; i < n; ++i) {
-        int e = ((int*)*(int*)(self + 0x55a8))[i];
+        ObstacleObj* e = (ObstacleObj*)self->mModelsAwaitingLoad.begin[i];
         if (!e) continue;
-        int comp = *(int*)(e + 0x90);
+        ObstacleComp* comp = e->mpComp;
         if (!comp) continue;
-        if (!((*(unsigned*)(e + 4) >> 0xf) & 1)) continue;
+        if (!((e->mFlags >> 0xf) & 1)) continue;
         int local40 = 0;
         if (!((VObj24*)comp)->Slot24(0x4ce873a, &local40)) continue;
-        if (*(unsigned short*)(local40 + 0x12) != 0xa) continue;
+        if (((PropId*)local40)->kind != 0xa) continue;
         if (*((PropId*)local40)->GetUInt() != 0x153f84a3) continue;
 
-        int* piVar3 = (int*)(comp + 8);
+        int* piVar3 = comp->mKey;
         int s28 = piVar3[0], s24 = piVar3[1], s20 = piVar3[2];
         int ai30[2];
-        ((C74860*)(self + 0x56c0))->Find(ai30, piVar3);
-        if (ai30[0] == *(int*)(*(int*)(self + 0x56c4) + *(int*)(self + 0x56c8) * 4)) {
+        ((C74860*)&self->mHashHeaderAt56c0)->Find(ai30, piVar3);
+        if (ai30[0] == self->mHashHeaderAt56c0.mpBucketArray[self->mHashHeaderAt56c0.mnBucketCount]) {
             if (((CRandomGlob*)&g_1601760)->RandomDoubleUniform() <= (double)g_1464fdc) {
                 FUN_0102c7f0(&s28, 0);
             } else {
@@ -5337,7 +5349,7 @@ void __fastcall FUN_00b76160(char* self)
                 int* key = ((CEmpire*)emp)->GetUFOKey();
                 s28 = key[0]; s24 = key[1]; s20 = key[2];
             }
-            int* dst = ((C75890*)(self + 0x56c0))->InsertKey(piVar3);
+            int* dst = ((C75890*)&self->mHashHeaderAt56c0)->InsertKey(piVar3);
             dst[0] = s28; dst[1] = s24; dst[2] = s20;
         } else {
             s28 = *(int*)(ai30[0] + 0xc);
@@ -5353,14 +5365,14 @@ void __fastcall FUN_00b76160(char* self)
             CGonzago* gw = (CGonzago*)SP_GonzagoModelWorld();
             int created = gw->g0c(ai30[0], s28, 4);
             if (created) {
-                ++*(int*)(created + 0x40);
-                *(unsigned*)(e + 4) &= ~1u;
+                ++((ObstacleObj*)created)->mRefCount;
+                e->mFlags &= ~1u;
                 unsigned char flag = 0;
-                FUN_00407190(*(void**)(e + 0x90), 0x3eb2e21, &flag);
-                ((C537dc0*)(created + 8))->Assign((void*)(e + 8));
+                FUN_00407190(e->mpComp, 0x3eb2e21, &flag);
+                ((C537dc0*)(created + 8))->Assign(e->mTransform);
                 ((C72520*)(created + 8))->Rotate(0.0f, g_14650a4, 0.0f);
-                ((C478db0*)&((int*)*(int*)(self + 0x55a8))[i])->Assign((void*)created);
-                int* sub = (int*)*(int*)(created + 0x90);
+                ((C478db0*)&self->mModelsAwaitingLoad.begin[i])->Assign((void*)created);
+                int* sub = (int*)((ObstacleObj*)created)->mpComp;
                 Var v;
                 Var* vp = ((C5dd750*)&v)->SetBool(&flag);
                 ((CSubObj*)sub)->v14(0x3eb2e21, vp);
