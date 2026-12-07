@@ -1571,7 +1571,8 @@ static void AddConstraint(cConstraintList* pList, uint32_t nId, int32_t nValue)
 // ---- items of slice s00de9a00 end
 
 // ---- items of slice s00dea870 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const uint32_t* const g_kPanelIDs;              // 0x016a1344
+struct cGalaxyUIState;
+extern cGalaxyUIState* const g_kPanelIDs;              // 0x016a1344
 extern uint32_t DAT_01654c01;
 extern uint32_t DAT_01654c02;
 extern uint32_t DAT_01654c04;
@@ -1697,6 +1698,35 @@ void* __cdecl FUN_00810000_s00de_a870(void* mem);                 // 0x00810000 
 void  __cdecl FUN_00807bb0(void* wnd, const void* pRect, int a); // 0x00807bb0 SetWindowImage
 void  __cdecl FUN_004df310(void* self, const void* key); // 0x004df310
 void* __cdecl FUN_0041ea70(void* pProp);               // 0x0041ea70 GetPropertyAsFloat
+struct CbObj;
+struct cTitleSeqStep {                                  // one step of the title sequence
+    uint32_t mPanelID;                                  // +0x00
+    float mfFirstDelay;                                 // +0x04
+    float mfSecondDelay;                                // +0x08
+};
+struct cGalaxyUIState {                                 // the object behind kGUI_PanelIDs (0x016a1344)
+    uint8_t mPad000[0x108];                             // +0x000
+    int32_t mn108;                                      // +0x108
+    uint8_t mPad10c[0x38];                              // +0x10c
+    cSPUILayout mLayout144;                             // +0x144
+    cEffectsWorldSub* mpEffectsWorld;                   // +0x15c
+    uint8_t mPad160[0x24];                              // +0x160
+    cSPUIGlobalUI_s00de_a870* mpGlobalUI;               // +0x184
+    uint8_t mPad188[0x10];                              // +0x188
+    CbObj* mp198;                                       // +0x198
+    uint8_t mPad19c[0x10];                              // +0x19c
+    cIVisualEffect* mpVisualEffect;                     // +0x1ac
+    uint8_t mPad1b0[0x3c];                              // +0x1b0
+    int32_t mn1ec;                                      // +0x1ec
+    uint8_t mPad1f0[2];                                 // +0x1f0
+    uint8_t mb1f2;                                      // +0x1f2
+    uint8_t mb1f3;                                      // +0x1f3
+    uint8_t mb1f4;                                      // +0x1f4
+    uint8_t mPad1f5[3];                                 // +0x1f5
+    uint8_t mPad1f8[8];                                 // +0x1f8
+    uint32_t mn200;                                     // +0x200
+    cTitleSeqStep mSteps[6];                            // +0x204
+};
 inline uint32_t& PI(uint32_t off) { return *(uint32_t*)((char*)g_kPanelIDs + off); }
 inline uint8_t& PIB(uint32_t off)  { return *(uint8_t*)((char*)g_kPanelIDs + off); }
 inline void*&   PIP(uint32_t off)  { return *(void**)((char*)g_kPanelIDs + off); }
@@ -12440,10 +12470,10 @@ void __fastcall FUN_00deac20(cGalaxyGameEntryImpl_s00de_a870* self)
     FUN_00dea730();
     if (local.mFlag) {
         cGalaxyGameEntryImpl_PlayOpeningMovie(self);
-        PI(0x1ec) = 2;
+        g_kPanelIDs->mn1ec = 2;
     } else {
         FUN_00dea560();
-        PI(0x1ec) = 6;
+        g_kPanelIDs->mn1ec = 6;
         ((cMessageServer_s00de_a870*)FUN_0067dcc0())->SendMessage(0x66f8f25, 0, 0, 0);
     }
     if (pKeep != 0) {
@@ -12460,19 +12490,19 @@ void __fastcall FUN_00deacd0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
     cSPUILayout_s00de_a870* ui = self->mp14;
     if (ui == 0)
         return;
-    switch (PI(0x200)) {
+    switch (g_kPanelIDs->mn200) {
     case 1: {
         uint8_t step;
         if (FUN_00805180())
             self->mf1c = self->mf1c - dt;
         if (self->mf1c > 0.0f)
             return;
-        if (!PIB(0x1f2))
+        if (!g_kPanelIDs->mb1f2)
             return;
-        PIB(0x1f2) = 0;
+        g_kPanelIDs->mb1f2 = 0;
         {
             IWindow* w = ui->FindWindowByID(
-                *(uint32_t*)((char*)g_kPanelIDs + (self->mb24 + 0x2b) * 12), 1);
+                g_kPanelIDs->mSteps[self->mb24].mPanelID, 1);
             if (w != 0)
                 w->PlayAnim(1, self->mb24 != 2);
         }
@@ -12484,16 +12514,16 @@ void __fastcall FUN_00deacd0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
             w->PlayAnim(1, 0);
         }
         if (self->mb24 == 5)
-            PIB(0x1f4) = 1;
-        PI(0x200) = 2;
+            g_kPanelIDs->mb1f4 = 1;
+        g_kPanelIDs->mn200 = 2;
         return;
     }
     case 2: {
         uint8_t step;
-        if (PIB(0x1f4)) {
+        if (g_kPanelIDs->mb1f4) {
             if (!((cMovieSystem*)FUN_0067cb10())->IsMoviePlaying()) {
                 FUN_00dea560();
-                PI(0x200) = 0;
+                g_kPanelIDs->mn200 = 0;
             }
         }
         if (FUN_00805180())
@@ -12505,17 +12535,17 @@ void __fastcall FUN_00deacd0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
             break;
         if (step != 0) {
             IWindow* w = ui->FindWindowByID(
-                *(uint32_t*)((char*)g_kPanelIDs + (step + 0x2b) * 12), 1);
+                g_kPanelIDs->mSteps[step].mPanelID, 1);
             if (w != 0)
                 w->PlayAnim(1, 0);
         }
         if (self->mb24 == 2) {
             self->mb24 = 6;
-            PIB(0x1f3) = 1;
+            g_kPanelIDs->mb1f3 = 1;
         } else {
             self->mb24 = step + 1;
         }
-        PI(0x200) = 3;
+        g_kPanelIDs->mn200 = 3;
         return;
     }
     case 3:
@@ -12523,23 +12553,23 @@ void __fastcall FUN_00deacd0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
             self->mf20 = self->mf20 - dt;
             return;
         }
-        PI(0x200) = 4;
+        g_kPanelIDs->mn200 = 4;
         return;
     case 4: {
         uint8_t step;
         if (self->mb24 == 6) {
             if (!((cMovieSystem*)FUN_0067cb10())->IsMoviePlaying()) {
                 FUN_00dea560();
-                PI(0x200) = 0;
+                g_kPanelIDs->mn200 = 0;
                 return;
             }
         }
         step = self->mb24;
         if (step >= 6)
             return;
-        self->mf18 = *(float*)((char*)g_kPanelIDs + step * 12 + 0x20c);
-        self->mf1c = *(float*)((char*)g_kPanelIDs + step * 12 + 0x208);
-        PIB(0x1f2) = 1;
+        self->mf18 = g_kPanelIDs->mSteps[step].mfSecondDelay;
+        self->mf1c = g_kPanelIDs->mSteps[step].mfFirstDelay;
+        g_kPanelIDs->mb1f2 = 1;
         if (step == 1)
             self->mf20 = 1.0f;
         if (step == 5) {
@@ -12548,7 +12578,7 @@ void __fastcall FUN_00deacd0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
                 w->PlayAnim(1, 0);
             FUN_00deac20(self);
         }
-        PI(0x200) = 1;
+        g_kPanelIDs->mn200 = 1;
         return;
     }
     default:
@@ -12561,7 +12591,7 @@ void __fastcall FUN_00deafc0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
 {
     uint32_t oldState;
     FUN_00deacd0(self, dt);
-    oldState = PI(0x1ec);
+    oldState = g_kPanelIDs->mn1ec;
     if (!((cMovieSystem*)FUN_0067cb10())->IsMoviePlaying() && oldState == 6) {
         if (!self->mb11) {
             if (FUN_0060b3c0() == 0) {
@@ -12589,28 +12619,27 @@ void __fastcall FUN_00deafc0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
 // @ 0x00deb0b0
 void __fastcall FUN_00deb0b0(cGalaxyGameEntryImpl_s00de_a870* self)
 {
-    // kGUI+0x204..0x248 : 6 x { panelID, float, float }
-    *(uint32_t*)((char*)g_kPanelIDs + 0x208) = 0;
-    *(uint32_t*)((char*)g_kPanelIDs + 0x20c) = 0x3dcccccd;
-    *(uint32_t*)((char*)g_kPanelIDs + 0x204) = 0x670a3f8;
-    *(uint32_t*)((char*)g_kPanelIDs + 0x214) = 0;
-    *(uint32_t*)((char*)g_kPanelIDs + 0x218) = 0x40833333;
-    *(uint32_t*)((char*)g_kPanelIDs + 0x210) = 0x5b82b38;
-    *(uint32_t*)((char*)g_kPanelIDs + 0x220) = 0;
-    *(uint32_t*)((char*)g_kPanelIDs + 0x224) = 0x3f000000;
-    *(uint32_t*)((char*)g_kPanelIDs + 0x21c) = 0x670a3f8;
-    *(uint32_t*)((char*)g_kPanelIDs + 0x22c) = 0;
-    *(uint32_t*)((char*)g_kPanelIDs + 0x230) = 0x40900000;
-    *(uint32_t*)((char*)g_kPanelIDs + 0x228) = 0x5bfdc38;
-    *(uint32_t*)((char*)g_kPanelIDs + 0x238) = 0;
-    *(uint32_t*)((char*)g_kPanelIDs + 0x23c) = 0x40900000;
-    *(uint32_t*)((char*)g_kPanelIDs + 0x234) = 0x5bfdc68;
-    *(uint32_t*)((char*)g_kPanelIDs + 0x244) = 0x41280000;
-    *(uint32_t*)((char*)g_kPanelIDs + 0x248) = 0x40900000;
-    *(uint32_t*)((char*)g_kPanelIDs + 0x240) = 0x66f3c30;
+    g_kPanelIDs->mSteps[0].mfFirstDelay = 0.0f;
+    g_kPanelIDs->mSteps[0].mfSecondDelay = 0.1f;
+    g_kPanelIDs->mSteps[0].mPanelID = 0x670a3f8;
+    g_kPanelIDs->mSteps[1].mfFirstDelay = 0.0f;
+    g_kPanelIDs->mSteps[1].mfSecondDelay = 4.1f;
+    g_kPanelIDs->mSteps[1].mPanelID = 0x5b82b38;
+    g_kPanelIDs->mSteps[2].mfFirstDelay = 0.0f;
+    g_kPanelIDs->mSteps[2].mfSecondDelay = 0.5f;
+    g_kPanelIDs->mSteps[2].mPanelID = 0x670a3f8;
+    g_kPanelIDs->mSteps[3].mfFirstDelay = 0.0f;
+    g_kPanelIDs->mSteps[3].mfSecondDelay = 4.5f;
+    g_kPanelIDs->mSteps[3].mPanelID = 0x5bfdc38;
+    g_kPanelIDs->mSteps[4].mfFirstDelay = 0.0f;
+    g_kPanelIDs->mSteps[4].mfSecondDelay = 4.5f;
+    g_kPanelIDs->mSteps[4].mPanelID = 0x5bfdc68;
+    g_kPanelIDs->mSteps[5].mfFirstDelay = 10.5f;
+    g_kPanelIDs->mSteps[5].mfSecondDelay = 4.5f;
+    g_kPanelIDs->mSteps[5].mPanelID = 0x66f3c30;
 
     if (FUN_00e01380())
-        ((cSPUIGlobalUI_s00de_a870*)PIP(0x184))->SetVisibility(false);
+        ((cSPUIGlobalUI_s00de_a870*)g_kPanelIDs->mpGlobalUI)->SetVisibility(false);
 
     cSPUILayout_s00de_a870* pNew = (cSPUILayout_s00de_a870*)EAAllocate(0x18, "UI/SporeTitleSeq", 0, 0, 0, 0);
     if (pNew != 0)
@@ -12638,13 +12667,13 @@ void __fastcall FUN_00deb0b0(cGalaxyGameEntryImpl_s00de_a870* self)
 
     if (self->mp14 != 0) {
         uint32_t step = self->mb24;
-        self->mf18 = *(float*)((char*)g_kPanelIDs + step * 12 + 0x20c);
-        self->mf1c = *(float*)((char*)g_kPanelIDs + step * 12 + 0x208);
+        self->mf18 = g_kPanelIDs->mSteps[step].mfSecondDelay;
+        self->mf1c = g_kPanelIDs->mSteps[step].mfFirstDelay;
         self->mf20 = 0.0f;
-        PIB(0x1f3) = 0;
-        PIB(0x1f4) = 0;
-        PIB(0x1f2) = 1;
-        PI(0x200) = 1;
+        g_kPanelIDs->mb1f3 = 0;
+        g_kPanelIDs->mb1f4 = 0;
+        g_kPanelIDs->mb1f2 = 1;
+        g_kPanelIDs->mn200 = 1;
 
         SetWindowImageFn img;
         img.a = (void*)0x38f538d6;
@@ -12708,9 +12737,9 @@ void __fastcall FUN_00deb4a0(cGalaxyGameEntryImpl_s00de_a870* self)
         srv->AddHandler(handler, 0x8085c4c);
     }
     *(uint8_t*)((char*)self + 0xd) = 0;
-    if (PI(0x1ec) == 1)
+    if (g_kPanelIDs->mn1ec == 1)
         FUN_00deb0b0(self);
-    ((cSPUIGlobalUI_s00de_a870*)PIP(0x184))->SetVisibility(false);
+    ((cSPUIGlobalUI_s00de_a870*)g_kPanelIDs->mpGlobalUI)->SetVisibility(false);
     {
         void* mgr = FUN_00b3d4d0();
         if (FUN_00ad7e20(mgr) == 0)
@@ -12772,14 +12801,14 @@ void* cGalaxyGameEntryDeb::DestroyDeb(unsigned int flags)
 // @ 0x00deb6d0
 void __fastcall FUN_00deb6d0(void* self)
 {
-    if (PI(0x108) != 0xc)
+    if (g_kPanelIDs->mn108 != 0xc)
         return;
     *(uint32_t*)((char*)self + 0xc) = 0;
-    if (PIP(0x198) != 0) {
-        ((CbObj*)PIP(0x198))->Stop();
+    if (g_kPanelIDs->mp198 != 0) {
+        ((CbObj*)g_kPanelIDs->mp198)->Stop();
         Vec3g zero = {0.0f, 0.0f, 0.0f};
         Vec3g dir = zero;
-        ((CbInner*)((char*)PIP(0x198) + 4))->Send(0x2ca298e9, &dir);
+        ((CbInner*)((char*)g_kPanelIDs->mp198 + 4))->Send(0x2ca298e9, &dir);
     }
     ((TrigMgrShim*)(void*)g_kPanelIDs)->Func(2, 0);
 }
