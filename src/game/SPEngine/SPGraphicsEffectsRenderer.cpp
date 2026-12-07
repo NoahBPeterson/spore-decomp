@@ -21,7 +21,9 @@ extern "C" char g_13ef094[];
 #include "rw/graphics/GlobalState.h"
 #include "SP/cEffectsCameraManager.h"
 #include "rw/graphics/EmbeddedState.h"
+#include "rw/graphics/CompiledState.h"
 #include "SP/cFrustumCull.h"
+#include "cSPVector3.h"
 #include "rw/graphics/VertexBuffer.h"
 #include "rw/graphics/ActiveState.h"
 #include "rw/core/arena/Arena.h"
@@ -29,12 +31,16 @@ extern "C" char g_13ef094[];
 #include "SP/cEffectsRendererSystem.h"
 
 using rw::core::arena::Arena;
+using rw::graphics::CompiledState;
 using rw::graphics::EmbeddedState;
 using rw::graphics::VertexBuffer;
 using SP::cEffectsRendererSystem;
+
 using SP::cFrustumCull;
 using SP::cModel_X16F_C4F;
 using SP::cTextRenderer;
+
+inline rw::graphics::VertexBuffer::BatchIterator::BatchIterator() {}
 using SP::cViewer;
 
 extern "C" void* SP_CursorManager();  // 0x0067dd50
@@ -1771,6 +1777,9 @@ struct ModelInstance {
 static inline int VertexBuffer_Lock(VertexBuffer* vb, int type, void** ppData, int* pStart, int start, int count) {
     return ((int (__thiscall*)(VertexBuffer*, int, void**, int*, int, int))0x006dd250)(vb, type, ppData, pStart, start, count);
 }
+struct VertexBuffer_006eae40 {
+    __declspec(noalias) VertexBuffer* Lock(unsigned int, VertexBuffer::BatchIterator&, unsigned int&, unsigned int, unsigned int); // 0x006dd250
+};
 static inline void VertexBuffer_Unlock(VertexBuffer* vb) {
     ((void (__thiscall*)(VertexBuffer*))0x011f36a0)(vb);
 }
@@ -1823,6 +1832,9 @@ struct ModelBase {                                                  // SP::cEffe
 static inline uint FrustumCull_TestSphere(cFrustumCull* fc, const V3* mn, const V3* mx, int flags) {
     return ((uint (__thiscall*)(cFrustumCull*, const V3*, const V3*, int))0x00700120)(fc, mn, mx, flags);
 }
+struct FrustumCull_006eae40 {
+    uint FrustumTestAABB(const cSPVector3& mn, const cSPVector3& mx, unsigned int flags) const; // 0x00700120
+};
 struct AppConfig { uint8_t mReserved0[0xc]; int m0c; uint8_t mReserved10[0xe0 - 0x10]; float mMinAlpha; };
 struct AppProps { uint8_t mReserved[0x3c]; AppConfig* mConfig; };
 extern AppProps* sAppProperties;                                    // 0x015fd918
@@ -4339,10 +4351,14 @@ void S6::mad40(int idx, void* xf)
     }
 }
 
+struct Ident4x4_006eae40 { Vector4 r[4]; };
+
 // @ 0x006eae40
 int EffectsRenderer::ReleaseAndDrawModelBuffer()
 {
     if (mBufferedCount != 0) {
+        int a2 = (int)(size_t)this;
+        int a3 = (int)(size_t)this;
         SetBlendMode(0x60005);
         g_renderStateDirty |= 0x60100;
         g_16f921c = 1;
@@ -4351,21 +4367,88 @@ int EffectsRenderer::ReleaseAndDrawModelBuffer()
 
         if (mCurrentVDesc == 0 || mBufferedCount < mMinInstancingCount) {
             // Not enough instances to be worth hardware instancing: cull and draw each one.
-            Box3 box = *(Box3*)&mModel->mBoxMin;
-            V3 neg(-box.mMin.x, -box.mMin.y, -box.mMin.z);
+            const Box3* pBox = (const Box3*)&mModel->mBoxMin;
+            Box3 box = *pBox;
+            if ((size_t)this & 0x200) {
+                box.mMin.x = pBox->mMin.x;
+                box.mMin.y = pBox->mMin.y;
+                box.mMin.z = pBox->mMin.z;
+            } else {
+                box.mMin.x = pBox->mMin.x;
+                box.mMin.y = pBox->mMin.y;
+                box.mMin.z = pBox->mMin.z;
+            }
+            if ((size_t)this & 0x100) {
+                box.mMax.x = pBox->mMax.x;
+                box.mMax.y = pBox->mMax.y;
+                box.mMax.z = pBox->mMax.z;
+            } else {
+                box.mMax.x = pBox->mMax.x;
+                box.mMax.y = pBox->mMax.y;
+                box.mMax.z = pBox->mMax.z;
+            }
             if (mList != 0) {
+                V3 neg(-box.mMin.x, -box.mMin.y, -box.mMin.z);
                 V3 ext(Max(neg.x, box.mMax.x), Max(neg.y, box.mMax.y), Max(neg.z, box.mMax.z));
-                float minAlpha = sAppProperties->mConfig->mMinAlpha;
-                for (int i = 0; i < mBufferedCount; i++) {
+                float minAlpha0 = sAppProperties->mConfig->mMinAlpha;
+                float minAlpha;
+                if ((size_t)this & 0x400) {
+                    minAlpha = minAlpha0;
+                } else {
+                    minAlpha = (&minAlpha0)[(a2 + a3) - 2 * (int)(size_t)this];
+                }
+                for (int i = 0; i < ((EffectsRenderer*)a3)->mBufferedCount; i++) {
                     RenderCtx* g = g_pCtx;
                     const ModelInstance& inst = g->mInstances[i];
                     if (*(float*)&inst.mColor[3] > minAlpha) {
-                        float r = sqrtf(inst.mRow[0].z * inst.mRow[0].z + inst.mRow[0].y * inst.mRow[0].y +
-                                        inst.mRow[0].x * inst.mRow[0].x);
-                        V3 t = *(V3*)&inst.mRow[3];
-                        V3 mn(t.x - ext.x * r, t.y - ext.y * r, t.z - ext.z * r);
-                        V3 mx(ext.x * r + t.x, ext.y * r + t.y, ext.z * r + t.z);
-                        if ((FrustumCull_TestSphere(&mFrustum, &mn, &mx, 0x200) & 0x40) == 0) {
+                        cSPVector3 t;
+                        float tx = inst.mRow[3].x;
+                        float ty = inst.mRow[3].y;
+                        float ty2;
+                        if ((size_t)g & 0x100) {
+                            ty2 = ty;
+                        } else {
+                            ty2 = (&ty)[(a2 + a3) - 2 * (int)(size_t)this];
+                        }
+                        float r0x = inst.mRow[0].x;
+                        float r0y = inst.mRow[0].y;
+                        float r0z = inst.mRow[0].z;
+                        float r = sqrtf(r0x * r0x + r0y * r0y + r0z * r0z);
+                        float tz = inst.mRow[3].z;
+                        t.z = tz;
+                        float r2;
+                        if ((size_t)g & 0x800) {
+                            r2 = r;
+                        } else {
+                            r2 = (&r)[(a2 + a3) - 2 * (int)(size_t)this];
+                        }
+                        float rx = ext.x * r2;
+                        float ry = ext.y * r2;
+                        float rz = ext.z * r2;
+                        float mnx = tx - rx;
+                        float mny = ty2 - ry;
+                        float mnz = tz - rz;
+                        cSPVector3 mn;
+                        cSPVector3 mx;
+                        if ((size_t)g & 0x200) {
+                            mx.x = rx + tx;
+                            mx.y = ry + ty;
+                        } else {
+                            mx.x = rx + tx;
+                            mx.y = ry + ty;
+                        }
+                        const cSPVector3* pt = &t;
+                        const cSPVector3*& rpt = pt;
+                        const float* pz = &rpt->z + ((a2 + a3) - 2 * (int)(size_t)this);
+                        mx.z = rz + *pz;
+                        mn.x = mnx;
+                        mn.y = mny;
+                        if ((size_t)g & 0x400) {
+                            mn.z = mnz;
+                        } else {
+                            mn.z = mnz;
+                        }
+                        if ((((const FrustumCull_006eae40*)&((EffectsRenderer*)a2)->mFrustum)->FrustumTestAABB(mn, mx, 0x200) & 0x40) == 0) {
                             const ModelInstance& cur = g_pCtx->mInstances[i];
                             EffectsDispatch(&cur, 2);
                             g_softStateDirty |= 0x10;
@@ -4375,18 +4458,37 @@ int EffectsRenderer::ReleaseAndDrawModelBuffer()
                     }
                 }
             } else {
+                V3 neg(-box.mMin.x, -box.mMin.y, -box.mMin.z);
                 V3 ext(Max(neg.x, box.mMax.x), Max(neg.y, box.mMax.y), Max(neg.z, box.mMax.z));
                 float minAlpha = sAppProperties->mConfig->mMinAlpha;
-                for (int i = 0; i < mBufferedCount; i++) {
+                for (int i = 0; i < ((EffectsRenderer*)a3)->mBufferedCount; i++) {
                     RenderCtx* g = g_pCtx;
                     const ModelInstance& inst = g->mInstances[i];
                     if (*(float*)&inst.mColor[3] > minAlpha) {
-                        float r = sqrtf(inst.mRow[0].z * inst.mRow[0].z + inst.mRow[0].y * inst.mRow[0].y +
-                                        inst.mRow[0].x * inst.mRow[0].x);
-                        V3 t = *(V3*)&inst.mRow[3];
-                        V3 mn(t.x - ext.x * r, t.y - ext.y * r, t.z - ext.z * r);
-                        V3 mx(ext.x * r + t.x, ext.y * r + t.y, ext.z * r + t.z);
-                        if ((FrustumCull_TestSphere(&mFrustum, &mn, &mx, 0x200) & 0x40) == 0) {
+                        float r0x = inst.mRow[0].x;
+                        float r0y = inst.mRow[0].y;
+                        float r0z = inst.mRow[0].z;
+                        float r = sqrtf(r0x * r0x + r0y * r0y + r0z * r0z);
+                        cSPVector3 t;
+                        float tx = inst.mRow[3].x;
+                        float ty = inst.mRow[3].y;
+                        float tz = inst.mRow[3].z;
+                        t.z = tz;
+                        float ty2;
+                        if ((size_t)g & 0x100) {
+                            ty2 = ty;
+                        } else {
+                            ty2 = (&ty)[(a2 + a3) - 2 * (int)(size_t)this];
+                        }
+                        float rx = ext.x * r;
+                        float ry = ext.y * r;
+                        float rz = ext.z * r;
+                        const cSPVector3* pt = &t;
+                        const cSPVector3*& rpt = pt;
+                        const float* pz = &rpt->z + ((a2 + a3) - 2 * (int)(size_t)this);
+                        cSPVector3 mn(tx - rx, ty2 - ry, tz - rz);
+                        cSPVector3 mx(rx + tx, ry + ty, rz + *pz);
+                        if ((((const FrustumCull_006eae40*)&((EffectsRenderer*)a2)->mFrustum)->FrustumTestAABB(mn, mx, 0x200) & 0x40) == 0) {
                             const ModelInstance& cur = g_pCtx->mInstances[i];
                             EffectsDispatch(&cur, 2);
                             g_softStateDirty |= 0x10;
@@ -4399,22 +4501,22 @@ int EffectsRenderer::ReleaseAndDrawModelBuffer()
         } else {
             // Hardware instancing: pack every queued transform into the instance vertex buffer
             // and draw them with one call.
-            int i;
             if (g_pCtx->mUsed + mBufferedCount > 0x9c4)
                 g_pCtx->mUsed = 0;
             if (!mCanUseInstancing)
                 g_pCtx->mUsed = 0;
-            int start = g_pCtx->mUsed;
-            void* data;
+            unsigned start = g_pCtx->mUsed;
+            VertexBuffer::BatchIterator it;
             int lockType = 6;
             if (start != 0)
                 lockType = 10;
-            if (!VertexBuffer_Lock(g_pCtx->mVB, lockType, &data, &start, start, mBufferedCount))
+            if (!((VertexBuffer_006eae40*)g_pCtx->mVB)->Lock(lockType, it, start, start, mBufferedCount))
                 return 0;
             g_pCtx->mUsed += mBufferedCount;
 
-            float* dst = (float*)data;
-            for (i = 0; i < mBufferedCount; i++, dst += 13) {
+            float* dst = (float*)it.m_lockedBuffer;
+            int i;
+            for (i = 0; i < mBufferedCount; dst += 13, i++) {
                 const ModelInstance& m = g_pCtx->mInstances[i];
                 dst[0] = GetRow(m, 0).x;
                 dst[1] = GetRow(m, 1).x;
@@ -4430,39 +4532,51 @@ int EffectsRenderer::ReleaseAndDrawModelBuffer()
                 dst[11] = GetRow(m, 3).z;
                 *(uint*)&dst[12] = ColorRGBAToU32(&m.mColor);
             }
-            VertexBuffer_Unlock(g_pCtx->mVB);
+            g_pCtx->mVB->Unlock();
 
             DispatchPair* entry = mModel->mDispatchBegin;
             if (entry != mModel->mDispatchEnd) {
                 PushShaderDataNull();
+                CompiledState* __restrict state = (CompiledState*)entry->mpHolder->mpState;
                 DrawData* draw = entry->mpData;
-                EmbeddedState* state = entry->mpHolder->mpState;
-                g_pCtx->mState->mField1c = 0;
-                g_pCtx->mState->mField20 = draw->mpField24->mField0c;
+                int f0c = draw->mpField24->mField0c;
+                RenderState* rs = g_pCtx->mState;
+                rs->mField1c = 0;
+                rs->mField20 = f0c;
                 g_pCtx->mState->SetA(draw->mField08);
                 g_pCtx->mState->SetB(draw->mField18);
                 g_pCtx->mState->SetC(0, (int)draw->mpField24);
 
-                struct { Vector4 r[4]; } ident = {
-                    { Vector4(1.0f, 0.0f, 0.0f, 0.0f), Vector4(0.0f, 1.0f, 0.0f, 0.0f),
-                      Vector4(0.0f, 0.0f, 1.0f, 0.0f), Vector4(0.0f, 0.0f, 0.0f, 0.0f) } };
+                Ident4x4_006eae40 ident;
+                if ((size_t)draw & 0x100) {
+                    ident.r[0].m = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+                    ident.r[1].m = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+                    ident.r[2].m = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+                    ident.r[3].m = _mm_setzero_ps();
+                } else {
+                    ident.r[0].m = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+                    ident.r[1].m = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+                    ident.r[2].m = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+                    ident.r[3].m = _mm_setzero_ps();
+                }
                 if (state->m_softStateDirty & 1)
-                    EmbeddedState_SetTransform3(state, &ident, 4, 1);
+                    state->D3D9SetTransform((const rw::math::vpu::Matrix44Affine*)&ident, (rw::math::vpu::MatrixType)4, 1);
                 else
                     EffectsDispatch(&ident, 4);
                 g_softStateDirty |= 0x10;
                 g_color = g_whiteColor;
                 SetVertexDescriptor(mCurrentVDesc);
                 SetShaderData(state);
-                EmbeddedState_Dispatch(state);
+                state->Dispatch();
                 if (entry->mpShader)
                     entry->mpShader->Push();
                 VertexDescriptorChange(mCurrentVDesc);
                 g_d3dDevice->SetStreamSourceFreq(0, mBufferedCount | 0x40000000);
                 g_d3dDevice->SetStreamSourceFreq(1, 0x80000001);
+                RenderState* drawState = g_pCtx->mState;
                 VertexBuffer* vb = g_pCtx->mVB;
                 vb->m_base = start;
-                g_pCtx->mState->Draw();
+                drawState->Draw();
                 vb->m_base = 0;
                 g_d3dDevice->SetStreamSourceFreq(0, 1);
                 g_d3dDevice->SetStreamSourceFreq(1, 1);
@@ -4471,10 +4585,10 @@ int EffectsRenderer::ReleaseAndDrawModelBuffer()
         }
         mBufferedCount = 0;
     }
-    if (mFlag160 == 0)
-        mCounter36c++;
-    else
+    if (mFlag160 != 0)
         mCounter370++;
+    else
+        mCounter36c++;
     return 0;
 }
 
