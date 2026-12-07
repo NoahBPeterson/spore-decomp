@@ -15,6 +15,7 @@
 #include "cSPTransform.h"
 #include "cSPUIAnimator.h"
 #include "cSPVector3.h"
+#include "sse_helpers.h"
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
@@ -24,7 +25,7 @@ using EA::COM::IUnknown32;
 using SP::cIModelWorld;
 using SP::cMWModel;
 using SP::cPropertyList;
-typedef cSPUIAnimator::cAnimationInfo cAnimationInfo;
+struct cAnimationInfo { float mPhase, mRate, mScale; };
 
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define ALLOC_NAME "App"
@@ -46,6 +47,8 @@ struct cEffectMessage {
     uint32_t mPadc;         // +0x0c
     uint32_t mKey;          // +0x10
 };
+
+struct cEffectMessageL : cEffectMessage { uint32_t mPad14; };
 
 struct cMessageServer {
     virtual void m0();
@@ -313,6 +316,8 @@ struct ListVector {
     cSplitInstanceList* mpBegin;
     cSplitInstanceList* mpEnd;
     cSplitInstanceList* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const cSplitInstanceList& operator[](unsigned i) const { return mpBegin[i]; }
     void DoInsertValues(cSplitInstanceList* position, size_type n, const cSplitInstanceList& value);  // 0x007d72e0
     void resize(size_type n);                                                                         // 0x007d7560
     void erase(cSplitInstanceList* first, cSplitInstanceList* last);                                  // 0x007d7280
@@ -330,14 +335,36 @@ struct cSplitManager : GmeRefCount {
 
 struct AnimVec5 {
     cAnimationInfo* mpBegin; cAnimationInfo* mpEnd; cAnimationInfo* mpCapacity; int mAlloc, mAlloc2;
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     ~AnimVec5() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
 };
-struct CtrlVec5 : CtrlVec { int mAlloc2; };
+struct CtrlVec5 : CtrlVec {
+    int mAlloc2;
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
 
+#pragma float_control(precise, off, push)
+struct FloatVec {
+    float* mpBegin;
+    float* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    float operator[](unsigned i) const { return mpBegin[i]; }
+    bool CheckSingle(unsigned& last, float& first) const {
+        last = (unsigned)(mpEnd - mpBegin) - 1;
+        if (last == 0) {
+            first = mpBegin[0];
+            return true;
+        }
+        return false;
+    }
+};
+
+#pragma float_control(pop)
 struct EffectDesc {  // 0x2c-stride
     char m_00[0x08];
-    float* mpValueBegin;        // +0x08
-    float* mpValueEnd;          // +0x0c
+    FloatVec mValues;           // +0x08..+0x0f
     char m_10[0x10];
     float mRate;                // +0x20
     int mId;                    // +0x24
@@ -724,36 +751,35 @@ char cGameModelEffect::HandleNotify(int kind, void* pa)
     return changed;
 }
 
+#pragma float_control(precise, off, push)
 // @ 0x007d4dd0
 void cGameModelEffect::UpdateTick(float dt, float lod, int time)
 {
-    bool needsUpdate = false;
-    cSplitController* hbase = mSplitControllers.mpBegin;
-    cSplitController* hend = mSplitControllers.mpEnd;
-    if (hbase == hend) {
-        needsUpdate = true;
-    } else {
-        int n = (int)(hend - hbase);
-        bool anyChanged = false;
-        for (int i = 0; i < n; ++i) {
-            GmeIComponent* h = hbase[i].mComponent;
-            if (((char (__thiscall*)(GmeIComponent*))(*(void***)h)[0x10 / 4])(h)) {
-                anyChanged = true;
-                ((void (__thiscall*)(GmeIComponent*, float, float, int))(*(void***)h)[0x14 / 4])(h, dt, lod, time);
+    if (!mSplitControllers.empty()) {
+        bool idle = true;
+        unsigned n = mSplitControllers.size();
+        if (n > 0) {
+            int t = time;
+            for (unsigned i = 0; i < n; ++i) {
+                GmeIComponent* h = mSplitControllers.mpBegin[i].mComponent;
+                if (((char (__thiscall*)(GmeIComponent*))(*(void***)h)[0x10 / 4])(h)) {
+                    h = mSplitControllers.mpBegin[i].mComponent;
+                    idle = false;
+                    ((void (__thiscall*)(GmeIComponent*, float, float, int))(*(void***)h)[0x14 / 4])(h, dt, lod, t);
+                }
             }
         }
-        if (anyChanged) {
-            needsUpdate = true;
-        } else {
-            cSplitManager* mgr = mSplitManager.mpObject;
-            unsigned cnt = (unsigned)(mgr->mSplitClientList.mpEnd - mgr->mSplitClientList.mpBegin);
-            for (unsigned i = 0; i < cnt; ++i) {
-                if (mgr->mSplitClientList.mpBegin[i].mExtra != 0) {
-                    needsUpdate = true;
+        if (idle) {
+            unsigned i = 0;
+            bool any = false;
+            unsigned cnt = mSplitManager.mpObject->mSplitClientList.size();
+            for (; i < cnt; ++i) {
+                if (mSplitManager.mpObject->mSplitClientList[i].mExtra != 0) {
+                    any = true;
                     break;
                 }
             }
-            if (!needsUpdate) {
+            if (!any) {
                 ((void (__thiscall*)(cGameModelEffect*, int))(*(void***)this)[0xc / 4])(this, 1);
                 return;
             }
@@ -761,109 +787,104 @@ void cGameModelEffect::UpdateTick(float dt, float lod, int time)
     }
 
     cMWModel* tgt = mGameModel.mpObject;
-    tgt->mTransform = *(cSPTransform*)&mComponentXform;
-    // Retail SP::cMWModel has 64-bit mGroups (+0x44..+0x4b), shifting mColor/mAlpha to +0x4c..+0x58.
-    float* colorAlpha = (float*)((char*)tgt + 0x4c);
-    colorAlpha[0] = mGameModelColor[0];
-    colorAlpha[1] = mGameModelColor[1];
-    colorAlpha[2] = mGameModelColor[2];
-    colorAlpha[3] = mGameModelAlpha;
-    MWModelFlags(tgt) |= 2;
+    mGameModel.mpObject->mTransform = *(cSPTransform*)&mComponentXform;
+    {
+        cSPColorRGB& c = mGameModel.mpObject->mColor;
+        c.x = mGameModelColor[0];
+        c.y = mGameModelColor[1];
+        c.z = mGameModelColor[2];
+    }
+    mGameModel.mpObject->mAlpha = mGameModelAlpha;
+    MWModelFlags(mGameModel.mpObject) |= 2;
 
     if (mLODSizeScale[0] != 1.0f || mLODSizeScale[1] != 1.0f) {
-        tgt = mGameModel.mpObject;
-        tgt->mTransform.mFlags |= 1;
-        tgt->mTransform.mModificationCount += 1;
-        float df = mLODSizeScale[1] - mLODSizeScale[0];
-        float sf = df * lod + mLODSizeScale[0];
-        tgt->mTransform.mScale = sf * tgt->mTransform.mScale;
+        cSPTransform* __restrict xf = &mGameModel.mpObject->mTransform;
+        xf->mFlags |= 1;
+        xf->mModificationCount++;
+        float s0 = mLODSizeScale[0];
+        float df = mLODSizeScale[1] - s0;
+        float sf = df * lod + s0;
+        xf->mScale = sf * xf->mScale;
     }
     tgt = mGameModel.mpObject;
     {
         float dg = mLODAlphaScale[1] - mLODAlphaScale[0];
         float sg = dg * lod + mLODAlphaScale[0];
-        *(float*)((char*)tgt + 0x58) = sg * *(float*)((char*)tgt + 0x58);
+        tgt->mAlpha = sg * tgt->mAlpha;
     }
 
-    if (mAnimationInfo.mpBegin != mAnimationInfo.mpEnd && ((MWModelFlags(tgt) >> 14) & 1)) {
-        int count = (int)(mAnimationInfo.mpEnd - mAnimationInfo.mpBegin);
-        float dx = mLastLocation[0] - mComponentXform.mTranslation[0];
-        float dy = mLastLocation[1] - mComponentXform.mTranslation[1];
-        float dz = mLastLocation[2] - mComponentXform.mTranslation[2];
-        float dist = (float)(sqrt((double)dx * dx + (double)dy * dy + (double)dz * dz)
-                             / (double)mComponentXform.mScale);
-        if (count != 0) {
-            cIModelWorld* notify = mGameModelWorld;
-            EffectDesc* descBase = mDesc->mpDescs;
-            for (int i = 0; i < count; ++i) {
-                float* pf = (float*)&mAnimationInfo.mpBegin[i];
-                EffectDesc* d = &descBase[i];
-                float rate = d->mRate;
-                float step = (0.0f < rate) ? (rate * dist) : dt;
-                float v = step * pf[1] + pf[0];
-                pf[0] = v;
-                if (1.0f < v) {
-                    if (d->mMode == 1) {
-                        pf[0] = 1.0f;
-                    } else if (d->mMode == 2) {
-                        pf[0] = 1.0f;
-                        ((void (__thiscall*)(cGameModelEffect*, int))(*(void***)this)[0xc / 4])(this, 0);
-                    } else {
-                        pf[0] = 0.0f;
-                        double fv = cConfigManagerUnnamedB90((float*)d);
-                        pf[1] = (fv <= 0.0) ? 0.0f : 1.0f / (float)fv;
-                    }
-                }
-                if (!mIsLoaded) {
-                    ((void (__thiscall*)(cIModelWorld*, cMWModel*, int, int, float, int))(*(void***)notify)[0x70 / 4])(
-                        notify, mGameModel.mpObject, d->mId, 3, 0.0f, 0);
-                }
-                float outA;
-                ((void (__thiscall*)(cIModelWorld*, cMWModel*, int, float*, float*, int))(*(void***)notify)[0x80 / 4])(
-                    notify, mGameModel.mpObject, d->mId, &outA, (float*)&time, 0);
-                float w = pf[0];
-                float* vals = d->mpValueBegin;
-                int idx = (int)(d->mpValueEnd - d->mpValueBegin) - 1;
-                float out;
-                if (idx == 0) {
-                    out = vals[0];
+    if (!mAnimationInfo.empty() && ((unsigned char)(MWModelFlags(mGameModel.mpObject) >> 14) & 1)) {
+        unsigned count = mAnimationInfo.size();
+        double dx = (double)mLastLocation[0] - (double)mComponentXform.mTranslation[0];
+        double dy = (double)mLastLocation[1] - (double)mComponentXform.mTranslation[1];
+        double dz = (double)mLastLocation[2] - (double)mComponentXform.mTranslation[2];
+        double sq = dx * dx;
+        sq += dy * dy;
+        sq += dz * dz;
+        float dist = (float)(sqrt(sq) / (double)mComponentXform.mScale);
+        for (unsigned i = 0; i < count; ++i) {
+            float* pf = (float*)&mAnimationInfo.mpBegin[i];
+            float rate = mDesc->mpDescs[i].mRate;
+            float v = ((0.0f < rate) ? (rate * dist) : dt) * pf[1] + pf[0];
+            pf[0] = v;
+            if (1.0f < v) {
+                if (mDesc->mpDescs[i].mMode == 1) {
+                    pf[0] = 1.0f;
+                } else if (mDesc->mpDescs[i].mMode == 2) {
+                    pf[0] = 1.0f;
+                    ((void (__thiscall*)(cGameModelEffect*, int))(*(void***)this)[0xc / 4])(this, 0);
                 } else {
-                    float fi = (float)idx;
-                    if (idx < 0)
-                        fi += 4294967296.0f;
-                    w = fi * w;
-                    idx = (int)w;
-                    float frac = w - (float)idx;
-                    if (frac <= 0.0f) {
-                        out = vals[idx];
-                    } else {
-                        float lo = vals[idx];
-                        float hi = vals[idx + 1];
-                        out = (hi - lo) * frac + lo;
-                    }
+                    pf[0] = 0.0f;
+                    EffectDesc* d2 = &mDesc->mpDescs[i];
+                    float fv = (float)cConfigManagerUnnamedB90((float*)d2);
+                    if (fv > 0.0f)
+                        pf[1] = 1.0f / fv;
+                    else
+                        pf[1] = 0.0f;
                 }
-                float dtVal = *(float*)&time - outA;
-                float arg = pf[2] * out * dtVal;
-                ((void (__thiscall*)(cIModelWorld*, cMWModel*, int, float, int))(*(void***)notify)[0x74 / 4])(
-                    notify, mGameModel.mpObject, d->mId, arg, 0);
             }
+            EffectDesc* d = &mDesc->mpDescs[i];
+            if (!mIsLoaded) {
+                ((void (__thiscall*)(cIModelWorld*, cMWModel*, int, int, float, int))(*(void***)mGameModelWorld)[0x70 / 4])(
+                    mGameModelWorld, mGameModel.mpObject, d->mId, 3, 0.0f, 0);
+            }
+            float outA;
+            ((void (__thiscall*)(cIModelWorld*, cMWModel*, int, float*, float*, int))(*(void***)mGameModelWorld)[0x80 / 4])(
+                mGameModelWorld, mGameModel.mpObject, d->mId, &outA, (float*)&time, 0);
+            float dtVal = *(float*)&time - outA;
+            float w = pf[0];
+            unsigned last;
+            float out;
+            if (!d->mValues.CheckSingle(last, out)) {
+                w = (float)last * w;
+                int idx = SseTruncToInt(w);
+                float frac = w - (float)idx;
+                if (frac > 0.0f) {
+                    float lo = d->mValues[idx];
+                    float hi = d->mValues[idx + 1];
+                    out = (hi - lo) * frac + lo;
+                } else {
+                    out = d->mValues[idx];
+                }
+            }
+            float arg = pf[2] * out * dtVal;
+                ((void (__thiscall*)(cIModelWorld*, cMWModel*, int, float, int))(*(void***)mGameModelWorld)[0x74 / 4])(
+                    mGameModelWorld, mGameModel.mpObject, d->mId, arg, 0);
         }
-        mLastLocation[0] = mComponentXform.mTranslation[0];
-        mLastLocation[1] = mComponentXform.mTranslation[1];
-        mLastLocation[2] = mComponentXform.mTranslation[2];
+        memcpy(mLastLocation, mComponentXform.mTranslation, sizeof(mLastLocation));
     }
 
     if (!mIsLoaded) {
         cMWModel* t2 = mGameModel.mpObject;
-        if ((MWModelFlags(t2) >> 14) & 1) {
-            ((void (__thiscall*)(cMWModel*, int))(*(void***)t2)[0x16c / 4])(t2, 1);
-            if ((mDesc->mFlags >> 2) & 1) {
+        if ((unsigned char)(MWModelFlags(t2) >> 14) & 1) {
+            ((void (__thiscall*)(cIModelWorld*, cMWModel*, int))(*(void***)t2->mWorld)[0x16c / 4])(t2->mWorld, t2, 1);
+            if ((unsigned char)(mDesc->mFlags >> 2) & 1) {
                 cMessageServer* srv = GetServer();
                 if (srv) {
-                    cEffectMessage p;
-                    p.mpSource = t2;
-                    p.mEventType = 1;
+                    cEffectMessageL p;
+                    p.mpSource = mGameModel.mpObject;
                     p.mKey = 0;
+                    p.mEventType = 1;
                     srv->Send(mDesc->mMessageId, &p, 0);
                 }
             }
@@ -871,6 +892,8 @@ void cGameModelEffect::UpdateTick(float dt, float lod, int time)
         }
     }
 }
+
+#pragma float_control(pop)
 
 struct ObjRefD : ObjRef { ObjRefD() { mpObject = 0; } using ObjRef::operator=; ~ObjRefD() { if (mpObject) mpObject->Release(); } };
 struct XfInit {
