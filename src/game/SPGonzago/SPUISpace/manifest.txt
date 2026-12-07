@@ -48,7 +48,7 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01068610@@YAPAUBlk28@@PAU1@00@Z  01068610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_010687a0@@YAXXZ  010687a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?Destroy@Blk28@@QAEPAU1@E@Z  010687d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01068800@@YGXPAXI0I@Z  01068800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01068800@@YGXPAVIWindow@UTFWin@EA@@IPAXI@Z  01068800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01068f70@Space@@QAEXXZ  01068f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106a970@cSPUISpace_s0106_a0a0@@QAEXXZ  0106a970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106aab0@cSPUISpace_s0106_a0a0@@QAEXI@Z  0106aab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -89,7 +89,7 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0107abb0@cToolWidget@SP@@QAEXXZ  0107abb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?fn_bbc870@@YGXPAHHHPAX@Z  00bbc870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_010666b0@SPUISpace@@QAEXXZ  010666b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUISpace.cpp  ?erase@Blk28Vec@@QAEPAUBlk28_s0106_ea40@@PAU2@0@Z  0106eb40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?erase@Blk28Vec@@QAEPAUBlk28@@PAU2@0@Z  0106eb40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01066780@SpaceZoom@@QAE_NHPAUInputEvent@@@Z  01066780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?SetToolTip@cSPUISpace_s0106_78e0@@QAEXPAX0000@Z  01067c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01067720@cSPUISpace_s0106_6a40@SP@@QAEXPAXUSPUIPos2@@D@Z  01067720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
