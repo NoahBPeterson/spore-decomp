@@ -2,8 +2,8 @@
 ../src/game/SPGonzago/SPAudioCityMusicLoadSave.cpp  ?Destroy@cCityMusicLoadSave_s00ea_28f0@@QAEXXZ  00ea29b0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicLoadSave.cpp  ?LoadKeyAndClear@LoadSaveIface8@@QAEXPAULoadSaveKey@@@Z  00ea2a30  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicLoadSave.cpp  ?Load@cCityMusicLoadSave@RetailCityMusic@@QAEXXZ  00ea20a0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicLoadSave.cpp  ?StartDialog@cCityMusicLoadSave@@QAEXPAVIWindow@@@Z  00ea20d0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicLoadSave.cpp  ?StopDialog@cCityMusicLoadSave@@QAEXPAVIWindow@@@Z  00ea2120  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicLoadSave.cpp  ?StartDialog@cCityMusicLoadSave@@QAEXPAVIWindow@UTFWin@EA@@@Z  00ea20d0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicLoadSave.cpp  ?StopDialog@cCityMusicLoadSave@@QAEXPAVIWindow@UTFWin@EA@@@Z  00ea2120  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicLoadSave.cpp  ?SetMusic@cCityMusicLoadSave@@QAEXPAVcPlayerCityMusic@@@Z  00ea23a0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicLoadSave.cpp  ?QueryKey@cCityMusicLoadSave@@QAEPAXI@Z  00ea22c0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicLoadSave.cpp  ?Init@cCityMusicLoadSave@RetailCityMusic@@QAE_NXZ  00ea2310  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
