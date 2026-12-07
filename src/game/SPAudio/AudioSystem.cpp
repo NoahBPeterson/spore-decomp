@@ -10482,42 +10482,42 @@ void EA::Audio::System::SetProperty(unsigned int key, float value)
         if (key == 0x194f967c) {
             s[0x97] = (value == 0.0f);
         } else if (key == 0x435b383) {
-            *(float*)(s + 0xa8) = value;
+            mDacOutputMode = value;
             switch ((int)value) {
-            case 0: *(int*)(s + 0xb0) = 1; break;
-            case 2: *(int*)(s + 0xb0) = 4; break;
-            case 3: *(int*)(s + 0xb0) = 6; break;
+            case 0: mNumOutputChannels = 1; break;
+            case 2: mNumOutputChannels = 4; break;
+            case 3: mNumOutputChannels = 6; break;
             default:
-                *(float*)(s + 0xa8) = 1.0f;
-            case 1: *(int*)(s + 0xb0) = 2; break;
+                mDacOutputMode = 1.0f;
+            case 1: mNumOutputChannels = 2; break;
             }
         } else if (key == 0x6a371e0) {
-            *(float*)(s + 0xac) = value;
+            mDacOutputSampleRate = value;
         } else if (key == 0x9cd802a) {
             s[0x98] = (value == 0.0f);
         }
     } else if (key == 0x6df5822d) {
-        *(int*)(s + 0x200) = (int)value;
+        mPerformanceLevel = (int)value;
         void* dst = *(void**)(s + 0x15bb80);
         void* src = *(void**)(s + 0x15bb7c);
         FUN_011e0744(dst, src, 0);
         *(int*)(s + 0x15bb80) += ((int)src - (int)dst >> 2) * -4;
-        int local_18 = 0;
-        void* local_14 = 0;
-        if (*(int*)(s + 0x200) == 1)
-            vc_s00a3_0460<void>(*(void**)(s + 0x1f8), 0x48, 0xdf59188d);
-        else if (*(int*)(s + 0x200) == 2)
-            vc_s00a3_0460<void>(*(void**)(s + 0x1f8), 0x48, 0xb5760a90);
-        (void)local_18; (void)local_14;
-        // default 2-ch allocation path: FUN_0089cb60(local_18) then vector<bool>
-        // DoInsertValue(local_14, local_18*4).
+        int unusedA = 0;
+        void* unusedB = 0;
+        if (mPerformanceLevel == 1)
+            vc_s00a3_0460<void>((void*)mMax2dVoicesAllowed, 0x48, 0xdf59188d);
+        else if (mPerformanceLevel == 2)
+            vc_s00a3_0460<void>((void*)mMax2dVoicesAllowed, 0x48, 0xb5760a90);
+        (void)unusedA; (void)unusedB;
+        // default 2-ch allocation path: FUN_0089cb60(unusedA) then vector<bool>
+        // DoInsertValue(unusedB, unusedA*4).
         void** subs = *(void***)(s + 0x119ba4);
         void** sube = *(void***)(s + 0x119ba8);
         int begin = *(int*)(s + 0x15bb7c);
         int count = (*(int*)(s + 0x15bb80) - begin) >> 2;
         for (; subs != sube; ++subs) {
             void* p = *subs;
-            vc_s00a3_0460<void>(p, 0x20, *(int*)(s + 0x200));
+            vc_s00a3_0460<void>(p, 0x20, mPerformanceLevel);
             (void)begin; (void)count;
         }
     } else if (key == 0x899eb157) {
