@@ -1,0 +1,30 @@
+# 0x006f54a0: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsFilterChain.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z t942#1 ebp
+reg ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z k16 edx
+reg ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z w ecx
+reg ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z h#1 ecx
+reg ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z h#2 edx
+reg ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z local510 edx
+slot ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z @3 40
+slot ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z @1 24
+slot ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z @4 8
+slot ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z @5 -56
+slot ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z @6 40
+slot ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z @8 8
+slot ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z @9 -48
+slot ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z @10 40
+slot ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z @13 24
+slot ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z @14 40
+slot ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z @15 16
+slot ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z @20 40
+slot ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z @21 12
+slot ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z @22 40
+slot ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z @23 16
+scratch ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z t600 eax
+scratch ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z t450 edx
+scratch ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z t1272 eax
+scratch ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z t1264 ebx
+order ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z 22 13 < 12
+order ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z 26 23 < 34 < 21 < 35
+order ?RenderFilter@cFilterChain@@QAEX_K0HPBXHHF@Z 30 1 < 2
