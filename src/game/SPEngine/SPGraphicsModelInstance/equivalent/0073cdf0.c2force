@@ -1,0 +1,6 @@
+# 0x0073cdf0: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsModelInstance.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FillTransform@cModelInstanceRetail@SP@@QAE_NPAM@Z t130 xmm1
+reg ?FillTransform@cModelInstanceRetail@SP@@QAE_NPAM@Z t498 xmm1
+order ?FillTransform@cModelInstanceRetail@SP@@QAE_NPAM@Z 15 6 < 2 < 7 < 8 < 9 < 10 < 1
+spill ?FillTransform@cModelInstanceRetail@SP@@QAE_NPAM@Z local445
