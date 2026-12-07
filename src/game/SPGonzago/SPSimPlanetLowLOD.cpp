@@ -2,11 +2,13 @@
 // Object file: SPGonzago/SPSimPlanetLowLOD.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/cDataSerializerGeneric.h"
+
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_00faed90();
-extern "C" char g_1579ae8[];
-extern "C" char g_1579ba0[];
-extern "C" char g_1579c58[];
+extern "C" SP::cDataSerializerGeneric g_1579ae8[];
+extern "C" SP::cDataSerializerGeneric g_1579ba0[];
+extern "C" SP::cDataSerializerGeneric g_1579c58[];
 extern "C" char g_1694bac[];
 extern "C" char g_1694bb0[];
 extern "C" char g_1694bb4[];
@@ -32,6 +34,7 @@ extern "C" char g_1694bb4[];
 #include "SP/cSolarSystem.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribe.h"
+using SP::cVarListSerializer;
 
 // ---- items of slice s00c7f060 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -293,15 +296,9 @@ struct cTargetList {
     void ClearOne();                        // 0x00c7dc20
     bool UpdateTarget(void* target);        // 0x00c7d240
     void Update();                          // 0x00c7dcb0
-    bool Write(void* stream);               // 0x00c7dfe0
-    bool Read(void* stream);                // 0x00c7e0a0
+    bool Write(SP::cIObjectDatabaseOStream* stream);               // 0x00c7dfe0
+    bool Read(SP::cIObjectDatabaseIStream* stream);                // 0x00c7e0a0
     void* Get(int* idx);                    // 0x00c7e1a0
-};
-struct cVarListSerializer {
-    char m[0xa14];
-    cVarListSerializer* Construct(void* src, void* generic, unsigned id);   // 0x00692f90
-    bool Serialize(void* stream);                                          // 0x00692900
-    bool Serialize2(void* stream);                                         // 0x00693e10
 };
 // ---- items of slice s00c7d120 end
 
@@ -782,23 +779,21 @@ struct ResourceKey {
 // ---- items of slice s00c830f0 end
 
 // @ 0x00c7dfe0
-bool cTargetList::Write(void* stream)
+bool cTargetList::Write(SP::cIObjectDatabaseOStream* stream)
 {
-    cVarListSerializer ser1;
-    cVarListSerializer ser2;
-    ser1.Construct(this, (void*)g_1579c58, 0x1a80d26u);
-    bool ok = ser1.Serialize(stream);
+    SP::cVarListSerializer ser1(this, g_1579c58, 0x1a80d26u);
+    bool ok = ser1.Serialize(*stream);
     if (ok) {
         char* p = (char*)this + 0x04;
         for (int i = 0; i < 3; ++i) {
-            ser2.Construct(p, (void*)g_1579ae8, 0x1a80d26u);
-            ser2.Serialize(stream);
+            SP::cVarListSerializer ser2(p, g_1579ae8, 0x1a80d26u);
+            ser2.Serialize(*stream);
             p += 0x10;
         }
         p = (char*)this + 0x34;
         for (int i = 0; i < 2; ++i) {
-            ser2.Construct(p, (void*)g_1579ba0, 0x1a80d26u);
-            ser2.Serialize(stream);
+            SP::cVarListSerializer ser2(p, g_1579ba0, 0x1a80d26u);
+            ser2.Serialize(*stream);
             p += 0x10;
         }
     }
@@ -806,23 +801,21 @@ bool cTargetList::Write(void* stream)
 }
 
 // @ 0x00c7e0a0
-bool cTargetList::Read(void* stream)
+bool cTargetList::Read(SP::cIObjectDatabaseIStream* stream)
 {
-    cVarListSerializer ser1;
-    cVarListSerializer ser2;
-    ser1.Construct(this, (void*)g_1579c58, 0x1a80d26u);
-    bool ok = ser1.Serialize2(stream);
+    SP::cVarListSerializer ser1(this, g_1579c58, 0x1a80d26u);
+    bool ok = ser1.Serialize(*stream);
     if (ok) {
         char* p = (char*)this + 0x04;
         for (int i = 0; i < 3; ++i) {
-            ser2.Construct(p, (void*)g_1579ae8, 0x1a80d26u);
-            ser2.Serialize2(stream);
+            SP::cVarListSerializer ser2(p, g_1579ae8, 0x1a80d26u);
+            ser2.Serialize(*stream);
             p += 0x10;
         }
         p = (char*)this + 0x34;
         for (int i = 0; i < 2; ++i) {
-            ser2.Construct(p, (void*)g_1579ba0, 0x1a80d26u);
-            ser2.Serialize2(stream);
+            SP::cVarListSerializer ser2(p, g_1579ba0, 0x1a80d26u);
+            ser2.Serialize(*stream);
             p += 0x10;
         }
     }

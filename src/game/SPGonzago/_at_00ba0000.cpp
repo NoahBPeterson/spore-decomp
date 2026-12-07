@@ -11,6 +11,8 @@ extern "C" char g_1465d78[];
 extern "C" char g_1465dc8[];
 
 #include "game/types.h"
+#include "SP/cVarListSerializer.h"
+#include "SP/cDataSerializerGeneric.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cITerrainSphere.h"
 #include "SP/cPlanetRecord.h"
@@ -24,6 +26,7 @@ extern "C" char g_1465dc8[];
 #include "eastl/map.h"
 using eastl::rbtree_node_base;
 #include "EA/IO/IStream.h"
+using SP::cVarListSerializer;
 using EA::IO::IStream;
 
 extern "C" void _ReadWriteBarrier();
@@ -719,12 +722,7 @@ struct PosseReload {
 };
 void* __cdecl FUN_00bc3e60(unsigned, int, int);            // 0xbc3e60
 void  __cdecl FUN_00ac4440(void*, void*, void*);           // 0xac4440
-struct cVarListSerializer {
-  char storage[0xa14];
-  void __thiscall Init(const void* base, void* desc, unsigned count);   // 0x692f90 (ctor)
-  void __thiscall Serialize(void* obj);                                // 0x692900
-};
-extern "C" char g_156c370[];   // 0x156c370 cDataSerializerGeneric table
+extern "C" SP::cDataSerializerGeneric g_156c370[];   // 0x156c370 cDataSerializerGeneric table
 struct SaveIO_ba2670 {
   virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
   virtual void v10(); virtual void v14();
@@ -741,7 +739,7 @@ struct CGZTimer { void __thiscall Dtor(); };
 static inline void Release(void* p) { if (p) (*(void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
 struct W {
   void __thiscall Run_00ba2590(void* obj);
-  void __thiscall Run_00ba2670(void* p);
+  void __thiscall Run_00ba2670(SP::cIObjectDatabaseOStream* p);
   void __thiscall Run_00ba2750();
   void __thiscall Run_00ba2ca0(void* p2);
   char __thiscall Run_00ba2d80(void* p2);
@@ -2163,12 +2161,11 @@ void __thiscall W::Run_00ba2590(void* obj)
 }
 
 // @ 0x00ba2670
-void __thiscall W::Run_00ba2670(void* p)
+void __thiscall W::Run_00ba2670(SP::cIObjectDatabaseOStream* p)
 {
   WriteU32_ba2670(((SaveSrc_ba2670*)p)->GetIO()->GetWriter(), 0xf2dcc8bc);
-  cVarListSerializer ser;
-  ser.Init((char*)this - 4, g_156c370, 0x1a80d26);
-  ser.Serialize(p);
+  SP::cVarListSerializer ser((char*)this - 4, g_156c370, 0x1a80d26);
+  ser.Serialize(*p);
 }
 
 // @ 0x00ba2750

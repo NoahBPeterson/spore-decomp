@@ -9,6 +9,7 @@
 #include "SP/cInteractableObject.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cDataSerializerGeneric.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" wchar_t g_146cd68[];      // 0x0146cd68  L"IntercityRoadMesh"
@@ -18,6 +19,7 @@ extern "C" unsigned int wcslen(const wchar_t* p);
 #include <math.h>
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
+using SP::cVarListSerializer;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::ResourceMan::Key;
 using SP::cCombatant;
@@ -28,7 +30,7 @@ typedef signed   int     i32;
 typedef unsigned char    u8;
 typedef float            f32;
 extern "C" f32 g_1485720;            // 0x01485720  (_HK_REAL_ONE)
-extern "C" u8  g_15740d8;            // 0x015740d8
+extern "C" SP::cDataSerializerGeneric g_15740d8[];            // 0x015740d8
 extern "C" wchar_t g_146cd68[];      // 0x0146cd68  L"IntercityRoadMesh"
 extern "C" u8  g_1667bac;            // 0x01667bac  eastl gEmptyString16
 // 0x00b18460: the base object's Cast (thiscall, ret 4).
@@ -174,18 +176,12 @@ struct cInterCityRoad : cGameData {
 
     cInterCityRoad();                                         // 0x00c40f10
     void  Dtor_00c41040();
-    bool  WriteRoad(void* stream);                            // 0x00c40d40
-    bool  ReadRoad(void* stream);                             // 0x00c40de0
+    bool  WriteRoad(SP::cIObjectDatabaseOStream* stream);                            // 0x00c40d40
+    bool  ReadRoad(SP::cIObjectDatabaseIStream* stream);                             // 0x00c40de0
     void  RemoveOwner_00c412f0();                             // 0x00c412f0
 };
 struct cCityDisplayStrategy {
     void AddResourceNodes();                                  // 0x00b8bba0
-};
-struct cVarListSerializer {
-    u32  mData[0xa14 / 4];
-    void Ctor(void* owner, void* a, u32 b);                   // 0x00692f90
-    bool Serialize(void* stream);                             // 0x00692900
-    bool Read(void* stream);                                  // 0x00693e10
 };
 struct StreamSub {
     void* GetIO() { return (**(void* (__thiscall**)(void*))(*(void***)this + 6))(this); }
@@ -203,7 +199,7 @@ struct SpVecSP3 {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" f32 g_1485720;            // 0x01485720  (_HK_REAL_ONE)
-extern "C" u8  g_15740d8;            // 0x015740d8
+extern "C" SP::cDataSerializerGeneric g_15740d8[];            // 0x015740d8
 extern "C" u8  g_1667bac;            // 0x01667bac  eastl gEmptyString16
 
 // ---- items of slice s00c41360 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -391,7 +387,7 @@ struct RoadArchive {
 };
 
 // @ 0x00c40d40
-bool cInterCityRoad::WriteRoad(void* stream)
+bool cInterCityRoad::WriteRoad(SP::cIObjectDatabaseOStream* stream)
 {
     RoadStreamHolder* __restrict sub = ((RoadArchive*)stream)->GetStreamHolder();
     u32 tag = 0x2bca14b;
@@ -402,15 +398,14 @@ bool cInterCityRoad::WriteRoad(void* stream)
         ok = true;
     else
         ok = false;
-    cVarListSerializer ser;
-    ser.Ctor(this, &g_15740d8, 0x1a80d26);
-    if (ser.Serialize(stream) && ok)
+    SP::cVarListSerializer ser(this, g_15740d8, 0x1a80d26);
+    if (ser.Serialize(*stream) && ok)
         return true;
     return false;
 }
 
 // @ 0x00c40de0
-bool cInterCityRoad::ReadRoad(void* stream)
+bool cInterCityRoad::ReadRoad(SP::cIObjectDatabaseIStream* stream)
 {
     RoadStreamHolder* __restrict sub = ((RoadArchive*)stream)->GetStreamHolder();
     u32 tag;
@@ -421,10 +416,9 @@ bool cInterCityRoad::ReadRoad(void* stream)
         ok = true;
     else
         ok = false;
-    cVarListSerializer ser;
-    ser.Ctor(this, &g_15740d8, 0x1a80d26);
+    SP::cVarListSerializer ser(this, g_15740d8, 0x1a80d26);
     if (ok) {
-        if (ser.Read(stream))
+        if (ser.Serialize(*stream))
             return true;
     }
     return false;
