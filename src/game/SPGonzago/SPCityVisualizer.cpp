@@ -515,38 +515,6 @@ virtual void  d7();
     virtual void* v8();       // +0x20
 };
 struct ElemObj { int get(); };   // 0x00c0b760 (ecx = element)
-struct cMain {
-    char    pad00[0x1c];
-    void*   msg1c;             // +0x1c  (message target)
-    Element14* vecBegin;       // +0x20
-    Element14* vecEnd;         // +0x24
-    Element14* vecCap;         // +0x28
-    char    pad2c[0x88 - 0x2c];
-    char    sub88[4];          // +0x88  (Sub88 accessor)
-    char    pad8c[0xa0 - 0x8c];
-    int     f_a0;              // +0xa0
-    char    padA4[0xbc - 0xa4];
-    void*   p_bc;              // +0xbc
-    char    padC0[0x100 - 0xc0];
-    char    f_100;             // +0x100
-    char    f_101;             // +0x101
-
-    void* findEntry(int a, int b);          // 0x00ad20e0
-    void  init100();                        // 0x00ad2200
-    void  f_23c0(void* tag, int a, int b);  // 0x00ad23c0
-    void  f_2560(int arg);                  // 0x00ad2560
-    void  f_25e0(void* a, void* b);         // 0x00ad25e0
-    void  setup(void* tag, int cap);        // 0x00ad1000
-    void  removeE(RegList* list, int idx);  // 0x00ac8a80
-    void  f_12a0();                         // 0x00ad12a0
-    void  f_e4e0(void* arg);                // 0x00ace4e0
-    void  f_f4c0(int a, int b);             // 0x00acf4c0
-    void  f_e5a0(int a, int b);             // 0x00ace5a0
-    void  f_98e0(void* v);                  // 0x00ac98e0
-    void  f_8130();                         // 0x00ac8130
-    void  f_0bd0();                         // 0x00ad0bd0
-    void  release(void* obj);               // 0x00c96e80
-};
 struct cViewer2 { void GetCameraLocationInfo(Vec3*, int, int, int); }; // 0x007c3d30
 struct VMsg   { virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3();
 virtual void d4();
@@ -1744,9 +1712,9 @@ public:
     void*    mpVtbl4;              // +0x004
     char     pad008[0x14];         // +0x008
     void*    mpVtbl1c;             // +0x01c
-    void*    mpInlineBegin;        // +0x020
-    void*    mpInlineEnd;          // +0x024
-    void*    mpInlineCap;          // +0x028
+    Element14* mpInlineBegin;      // +0x020
+    Element14* mpInlineEnd;        // +0x024
+    Element14* mpInlineCap;        // +0x028
     char     pad02c[0x08];         // +0x02c
     int      mField34;             // +0x034
     char     mInlineBuf[0x50];     // +0x038
@@ -1786,6 +1754,20 @@ public:
     void  InsertTribe(cTribeEntry* pos, const cTribeEntry& value);  // (unused helper slot)
     void  CastNoun(NounObj3* pNoun, char bFlag);                   // 0x00acebd0
     void  SpawnHerdFromProfile(Vec3* pPos, void* pMgr);            // 0x00acf3e0
+    void* findEntry(int a, int b);          // 0x00ad20e0
+    void  init100();                        // 0x00ad2200
+    void  f_23c0(void* tag, int a, int b);  // 0x00ad23c0
+    void  f_2560(int arg);                  // 0x00ad2560
+    void  f_25e0(void* a, void* b);         // 0x00ad25e0
+    void  setup(void* tag, int cap);        // 0x00ad1000
+    void  removeE(RegList* list, int idx);  // 0x00ac8a80
+    void  f_12a0();                         // 0x00ad12a0
+    void  f_e4e0(void* arg);                // 0x00ace4e0
+    void  f_f4c0(int a, int b);             // 0x00acf4c0
+    void  f_e5a0(int a, int b);             // 0x00ace5a0
+    void  f_98e0(void* v);                  // 0x00ac98e0
+    void  f_8130();                         // 0x00ac8130
+    void  f_0bd0();                         // 0x00ad0bd0
 };
 struct NounManagerSpawn {
     NounObj3* CreateNoun(float* pPos, void* profile, uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // 0x00b23940
@@ -3090,9 +3072,9 @@ cCastingManager* cCastingManager::Construct()
     mpVtbl1c = (void*)0x145a1bc;
 
     mField34 = 0;
-    mpInlineBegin = (char*)this + 0x38;
-    mpInlineEnd   = (char*)this + 0x38;
-    mpInlineCap   = (char*)mpInlineBegin + 0x50;
+    mpInlineBegin = (Element14*)((char*)this + 0x38);
+    mpInlineEnd   = (Element14*)((char*)this + 0x38);
+    mpInlineCap   = (Element14*)((char*)mpInlineBegin + 0x50);
     mField88 = 0;
     mField8c = 0;
     mField90 = 0;
@@ -5100,7 +5082,7 @@ __declspec(noinline) void* cCityVisualizer_s00ad_0510::UpdateVignettes(void* tag
 }
 
 // @ 0x00ad20e0
-void* cMain::findEntry(int a, int b)
+void* cCastingManager::findEntry(int a, int b)
 {
     void* ctx[2];
     ctx[0] = (void*)0x18eb45e;
@@ -5138,9 +5120,9 @@ void* cMain::findEntry(int a, int b)
 }
 
 // @ 0x00ad2200
-void __fastcall FUN_00ad2200(cMain* self)
+void __fastcall FUN_00ad2200(cCastingManager* self)
 {
-    if (self->f_100 != 0)
+    if (self->mField100 != 0)
         return;
     if (GetCurrentGameMode() != (void*)0x1654c01) {
         if ((g_167a4b8 & 1) == 0) {
@@ -5157,14 +5139,14 @@ void __fastcall FUN_00ad2200(cMain* self)
         self->setup((void*)0x18eb4b7, (cap <= other) ? other : cap);
     }
     self->setup((void*)0x18eb45e, g_1565d00);
-    self->f_100 = 1;
+    self->mField100 = 1;
     int m1 = (int)GetCurrentGameMode();
     void* m2 = GetCurrentGameModeAlt();
     int c = (m1 == 0x1654c01 || m1 == 0x1654c02) ? 1 : 0;
-    self->f_101 = (char)c;
-    if (self->f_101 == 0) {
+    self->mField101 = (char)c;
+    if (self->mField101 == 0) {
         int c2 = ((int)m2 == 0x1654c01 || (int)m2 == 0x1654c02) ? 1 : 0;
-        self->f_101 = (char)c2;
+        self->mField101 = (char)c2;
     }
     g_167a37c = 0;
     g_167a380 = 0;
@@ -5193,7 +5175,7 @@ void* __cdecl FUN_00ad2320(void* param)
 }
 
 // @ 0x00ad23c0
-void cMain::f_23c0(void* tag, int a, int b)
+void cCastingManager::f_23c0(void* tag, int a, int b)
 {
     void* app = App();
     void* x = VTC(app, 0x50, TC_p0)(app);
@@ -5207,12 +5189,12 @@ void cMain::f_23c0(void* tag, int a, int b)
     tmp.x = cam.x; tmp.y = cam.y; tmp.z = cam.z;
     tmp.s1 = f1 * f1; tmp.s2 = f2 * f2;
 
-    if (vecEnd < vecCap) {
-        vecEnd = (Element14*)((char*)vecEnd + 0x14);
+    if (mpInlineEnd < mpInlineCap) {
+        mpInlineEnd = (Element14*)((char*)mpInlineEnd + 0x14);
     } else {
-        ((Vec14*)((char*)this + 0x20))->insert(vecEnd, &tmp);
+        ((Vec14*)&mpInlineBegin)->insert(mpInlineEnd, &tmp);
     }
-    Element14* e = (Element14*)((char*)vecEnd - 0x14);
+    Element14* e = (Element14*)((char*)mpInlineEnd - 0x14);
     e->x = cam.x; e->y = cam.y; e->z = cam.z;
     e->s1 = f1 * f1; e->s2 = f2 * f2;
 
@@ -5224,49 +5206,49 @@ void cMain::f_23c0(void* tag, int a, int b)
         f_e5a0(a, b);
     } else if (tag == (void*)0x1654c04) {
         f_e4e0((void*)b);
-        if (p_bc)
-            ((VMsg*)p_bc)->v9((void*)b, 0);
+        if (mpAbandonedVisualizer)
+            ((VMsg*)mpAbandonedVisualizer)->v9((void*)b, 0);
         f_12a0();
         f_f4c0(a, b);
     } else {
         if (GetUniverseContext() == 0) {
             f_e4e0((void*)b);
-            if (p_bc)
-                ((VMsg*)p_bc)->v9((void*)b, 0);
+            if (mpAbandonedVisualizer)
+                ((VMsg*)mpAbandonedVisualizer)->v9((void*)b, 0);
             f_12a0();
             f_f4c0(a, b);
         }
     }
 
-    Element14* sb = vecBegin;
-    Element14* se = vecEnd;
+    Element14* sb = mpInlineBegin;
+    Element14* se = mpInlineEnd;
     FUN_00951bf0(se, se, sb);
     int count = (int)((char*)se - (char*)sb) / 20;
-    vecEnd = (Element14*)((char*)vecEnd - count * 20);
+    mpInlineEnd = (Element14*)((char*)mpInlineEnd - count * 20);
 }
 
 // @ 0x00ad2560
-void cMain::f_2560(int arg)
+void cCastingManager::f_2560(int arg)
 {
-    if (arg == f_a0)
+    if (arg == mFieldA0)
         return;
-    if (f_a0 != -1)
+    if (mFieldA0 != -1)
         f_0bd0();
     void* ms = MessageServer();
     if (ms != 0) {
-        ((VMsg*)ms)->v9((char*)this + 0x1c, (void*)0x1a0219e);
-        ((VMsg*)ms)->v9((char*)this + 0x1c, (void*)0x6130eb9);
+        ((VMsg*)ms)->v9(&mpVtbl1c, (void*)0x1a0219e);
+        ((VMsg*)ms)->v9(&mpVtbl1c, (void*)0x6130eb9);
     }
     void* t = FUN_00b3d320();
     void* v = ((B1de80*)t)->fn2();
     f_98e0(v);
     f_8130();
     FUN_00ad2200(this);
-    f_a0 = arg;
+    mFieldA0 = arg;
 }
 
 // @ 0x00ad25e0
-void cMain::f_25e0(void* a, void* b)
+void cCastingManager::f_25e0(void* a, void* b)
 {
     if (GetCurrentGameMode() == (void*)0x1654c10)
         return;
