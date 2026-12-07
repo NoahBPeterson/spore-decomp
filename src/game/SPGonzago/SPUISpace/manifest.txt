@@ -8,9 +8,9 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?StoreEmpty@KeySink@@QAIXXZ  00bbc4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?PlanetTerraformDist@@YGHPAX@Z  00bbc670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?PlanetTerraformAtLeast@@YG_NHPAX@Z  00bbc6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00bbca30@TObj@@QAE?AUKey12_bbca30@@HH@Z  00bbca30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00bbcda0@@YG_NHH@Z  00bbcda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00bbce00@@YG_NHH@Z  00bbce00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00bbca30@TObj@@QAE?AUKey12_bbca30@@HPAUPlanetRecord@@@Z  00bbca30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00bbcda0@@YG_NHPAUPlanetRecord@@@Z  00bbcda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00bbce00@@YG_NHPAUPlanetRecord@@@Z  00bbce00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?BuildBakeOffset@@YAXMMPAM@Z  01065a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?ShowBakeTimeSplash_01065ab0@cSPUISpace@@QAEXXZ  01065ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?HideBakeTimeSplash_01065af0@cSPUISpace@@QAEXXZ  01065af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -100,6 +100,6 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01066230@SPUISpace@@QAEXD@Z  01066230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106b220@cSPUISpace_s0106_ada0@@QAEXPAX@Z  0106b220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?SetupFoodwebWindows@cSPUISpace_s0107_1a00@SP@@QAEXH@Z  01071c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00bbcb90@TObj@@QAEDHH@Z  00bbcb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00bbcb90@TObj@@QAEDHPAUPlanetRecord@@@Z  00bbcb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_010678e0@cSPUISpace_s0106_78e0@@QAEXXZ  010678e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01067f60@cSPUISpace_s0106_78e0@@QAEXI@Z  01067f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

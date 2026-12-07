@@ -124,15 +124,19 @@ struct DrawObj {
 };
 DrawObj* GetDrawObj();                 // 0xb3d3b0
 struct PlanetRecord {
-    uint8_t  pad_0000[0xb0];
+    uint8_t  pad_0000[0x2c];
+    uint32_t mFlags;                   // +0x2c  (0x800: record lists the species ids at +0xbc instead of the profiles at +0xd0)
+    uint8_t  pad_0030[0xb0 - 0x30];
     float    unk_b0;                   // +0xb0
     float    unk_b4;                   // +0xb4
     uint32_t unk_b8;                   // +0xb8
-    int      p_bc;                     // +0xbc  (species id array begin)
-    int      p_c0;                     // +0xc0  (species id array end)
+    int      mSpeciesIdsBegin;         // +0xbc  (species id array begin)
+    int      mSpeciesIdsEnd;           // +0xc0  (species id array end)
     uint8_t  pad_c4[0xc];
-    int      p_d0;                     // +0xd0  (profile array begin)
-    int      p_d4;                     // +0xd4  (profile array end)
+    int      mProfilesBegin;           // +0xd0  (profile array begin)
+    int      mProfilesEnd;             // +0xd4  (profile array end)
+    uint8_t  pad_d8[0x13c - 0xd8];
+    PlanetRecord* mpPlanetData;        // +0x13c (the record the key helpers read; same layout)
     float GetField64();                // 0xc71d30
     void  SetField64(float v);         // 0xc71da0
 };
@@ -2411,15 +2415,15 @@ public:
 
     // ---- slice targets -------------------------------------------------------
     int*  FUN_00bbca30(int* out, int index, int planet);   // 0xbbca30 (as the callers here spell it)
-    Key12_bbca30 FUN_00bbca30(int index, int planet);     // 0xbbca30 (the key is returned by value)
+    Key12_bbca30 FUN_00bbca30(int index, PlanetRecord* planet);     // 0xbbca30 (the key is returned by value)
     void  FUN_00bbcb10(void* key, void* planet);           // 0xbbcb10
-    char  FUN_00bbcb90(int param_1, int param_2);          // 0xbbcb90
+    char  FUN_00bbcb90(int index, PlanetRecord* pRecord);          // 0xbbcb90
     void  FUN_00bbcf00(void* planet, float f2, float f3, int param_4);  // 0xbbcf00
     void  FUN_00bbd0a0(int delta);                         // 0xbbd0a0
     int*  FUN_00bbd0e0(int* node, int param_3, int** param_4);  // 0xbbd0e0
 };
-bool __stdcall FUN_00bbcda0(int param_1, int param_2);     // 0xbbcda0
-bool __stdcall FUN_00bbce00(int param_1, int param_2);     // 0xbbce00
+bool __stdcall FUN_00bbcda0(int count, PlanetRecord* pRecord);     // 0xbbcda0
+bool __stdcall FUN_00bbce00(int count, PlanetRecord* pRecord);     // 0xbbce00
 // ---- items of slice s00bbca30 end
 
 // ---- items of slice s01065c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -6283,12 +6287,12 @@ void __stdcall fn_bbc870(int* out, int n, int code, void* rec)
 
     SpeciesMgr* mgr = FUN_00b3d420();
 
-    int count = (r->p_c0 - r->p_bc) / 0xc;
+    int count = (r->mSpeciesIdsEnd - r->mSpeciesIdsBegin) / 0xc;
     int off = 0;
     idx = 0;
     if (count > 0) {
         do {
-            int* entry = (int*)(r->p_bc + off);
+            int* entry = (int*)(r->mSpeciesIdsBegin + off);
             SpeciesProfile* prof = mgr->FUN_00b90410(entry);
             if (prof != 0) {
                 if (prof->EmblemType() == code) {
@@ -6321,17 +6325,17 @@ void __stdcall fn_bbc950(int* out, int a, int b, void* rec)
 
     GetSetting9_s00bb_b9d0();
 
-    int count = (int)((r->p_d4 - r->p_d0) / 0xc);
+    int count = (int)((r->mProfilesEnd - r->mProfilesBegin) / 0xc);
     int target = a * 2 - 1 + b;
     int off = 0;
     if (count > 0) {
         do {
-            SpeciesProfile* prof = (SpeciesProfile*)GetSpeciesProfile(r->p_d0 + off);
+            SpeciesProfile* prof = (SpeciesProfile*)GetSpeciesProfile(r->mProfilesBegin + off);
             if (prof != 0) {
                 if (prof->field_608 == 0)
                     ++found;
                 if (found == target) {
-                    int* src = (int*)(r->p_d0 + off);
+                    int* src = (int*)(r->mProfilesBegin + off);
                     out[0] = src[0];
                     out[1] = src[1];
                     out[2] = src[2];
@@ -6349,16 +6353,17 @@ void __stdcall fn_bbc950(int* out, int a, int b, void* rec)
 }
 
 // @ 0x00bbca30
-Key12_bbca30 TObj::FUN_00bbca30(int index, int planet)
+Key12_bbca30 TObj::FUN_00bbca30(int index, PlanetRecord* planet)
 {
+    PlanetRecord* rec = planet;
     if (planet == 0) {
-        planet = *(int*)((char*)FUN_01021260() + 0x13c);        // ActivePlanet(); ->+0x13c
+        rec = GetActivePlanet()->mpPlanetData;
     }
     int count = 0;
     TObj* mgr = (TObj*)FUN_00401090();
-    int n = (*(int*)(planet + 0xd4) - *(int*)(planet + 0xd0)) / 0xc;
+    int n = (rec->mProfilesEnd - rec->mProfilesBegin) / 0xc;
     for (int i = 0; i < n; i++) {
-        void* e = (void*)(*(int*)(planet + 0xd0) + i * 0xc);
+        void* e = (void*)(rec->mProfilesBegin + i * 0xc);
         TObj* p = (TObj*)mgr->F_4df550(e);
         if (p != 0) {
             if (*(uint32_t*)((char*)p + 0x608) > 0) {
@@ -6369,101 +6374,102 @@ Key12_bbca30 TObj::FUN_00bbca30(int index, int planet)
             }
         }
     }
-    return *(const Key12_bbca30*)&DAT_0168a488;
+    return *(const Key12_bbca30*)&g_dw168a488;
 }
 
 // @ 0x00bbcb90
-char TObj::FUN_00bbcb90(int param_1, int param_2)
+char TObj::FUN_00bbcb90(int index, PlanetRecord* pRecord)
 {
-    int iVar3 = param_2;
-    if (param_2 == 0) {
-        iVar3 = (int)FUN_01021260();
+    PlanetRecord* rec = pRecord;
+    if (pRecord == 0) {
+        rec = GetActivePlanet();
     }
-    int iVar1 = *(int*)(iVar3 + 0x13c);
-    int k1[3], k2[3], k3[3];
-    F_bbc870(k1, param_1, (void*)0x6d60a1cc, iVar1);
-    F_bbc540(k1, (void*)iVar3);
-    F_bbc870(k2, param_1, (void*)0x29c388a, iVar1);
-    F_bbc540(k2, (void*)iVar3);
-    F_bbc870(k3, param_1, (void*)0x3a8be428, iVar1);
-    F_bbc540(k3, (void*)iVar3);
-    bool flag = !(k1[0] == (int)DAT_0168a488 && k1[1] == (int)DAT_0168a48c && k1[2] == (int)DAT_0168a490 &&
-                 k2[0] == (int)DAT_0168a488 && k2[1] == (int)DAT_0168a48c && k2[2] == (int)DAT_0168a490 &&
-                 k3[0] == (int)DAT_0168a488 && k3[1] == (int)DAT_0168a48c && k3[2] == (int)DAT_0168a490);
-    if ((*(uint32_t*)(iVar1 + 0x2c) & 0x800) == 0) {
-        int kc[3], k18[3], k24[3];
-        FUN_00bbca30(kc, param_1, iVar1);
-        FUN_00bbcb10(kc, (void*)iVar3);
-        F_bbc950(k18, param_1, 1, iVar1);
-        FUN_00bbcb10(k18, (void*)iVar3);
-        F_bbc950(k24, param_1, 0, iVar1);
-        FUN_00bbcb10(k24, (void*)iVar3);
-        if (flag)
-            return flag;
-        if (k24[0] == (int)DAT_0168a488 && k24[1] == (int)DAT_0168a48c && k24[2] == (int)DAT_0168a490 &&
-            k18[0] == (int)DAT_0168a488 && k18[1] == (int)DAT_0168a48c && k18[2] == (int)DAT_0168a490 &&
-            !EA_ResKeyNeq(kc, &DAT_0168a488))
+    PlanetRecord* planetData = rec->mpPlanetData;
+    int planet = (int)planetData;
+    int kRed[3], kBlue[3], kGreen[3];
+    F_bbc870(kRed, index, (void*)0x6d60a1cc, planet);
+    F_bbc540(kRed, rec);
+    F_bbc870(kBlue, index, (void*)0x29c388a, planet);
+    F_bbc540(kBlue, rec);
+    F_bbc870(kGreen, index, (void*)0x3a8be428, planet);
+    F_bbc540(kGreen, rec);
+    bool anySlotFilled = !(kRed[0] == (int)g_dw168a488 && kRed[1] == (int)g_dw168a48c && kRed[2] == (int)g_dw168a490 &&
+                 kBlue[0] == (int)g_dw168a488 && kBlue[1] == (int)g_dw168a48c && kBlue[2] == (int)g_dw168a490 &&
+                 kGreen[0] == (int)g_dw168a488 && kGreen[1] == (int)g_dw168a48c && kGreen[2] == (int)g_dw168a490);
+    if ((planetData->mFlags & 0x800) == 0) {
+        int kSpecies[3], kProfileA[3], kProfileB[3];
+        FUN_00bbca30(kSpecies, index, planet);
+        FUN_00bbcb10(kSpecies, rec);
+        F_bbc950(kProfileA, index, 1, planet);
+        FUN_00bbcb10(kProfileA, rec);
+        F_bbc950(kProfileB, index, 0, planet);
+        FUN_00bbcb10(kProfileB, rec);
+        if (anySlotFilled)
+            return anySlotFilled;
+        if (kProfileB[0] == (int)g_dw168a488 && kProfileB[1] == (int)g_dw168a48c && kProfileB[2] == (int)g_dw168a490 &&
+            kProfileA[0] == (int)g_dw168a488 && kProfileA[1] == (int)g_dw168a48c && kProfileA[2] == (int)g_dw168a490 &&
+            !EA_ResKeyNeq(kSpecies, &g_dw168a488))
             return 0;
         return 1;
     }
-    return flag;
+    return anySlotFilled;
 }
 
 // @ 0x00bbcda0
-bool __stdcall FUN_00bbcda0(int param_1, int param_2)
+bool __stdcall FUN_00bbcda0(int count, PlanetRecord* pRecord)
 {
-    if (param_2 == 0) {
-        param_2 = (int)FUN_010212a0();
+    if (pRecord == 0) {
+        pRecord = GetActivePlanetRecord();
     }
-    int v;
-    if ((*(uint32_t*)(param_2 + 0x2c) & 0x800) != 0) {
-        v = *(int*)(param_2 + 0xc0) - *(int*)(param_2 + 0xbc);
+    int listBytes;
+    if ((pRecord->mFlags & 0x800) != 0) {
+        listBytes = pRecord->mSpeciesIdsEnd - pRecord->mSpeciesIdsBegin;
     } else {
-        v = *(int*)(param_2 + 0xd4) - *(int*)(param_2 + 0xd0);
+        listBytes = pRecord->mProfilesEnd - pRecord->mProfilesBegin;
     }
-    return v / 0xc >= param_1 * 3;
+    return listBytes / 0xc >= count * 3;
 }
 
 // @ 0x00bbce00
-bool __stdcall FUN_00bbce00(int param_1, int param_2)
+bool __stdcall FUN_00bbce00(int count, PlanetRecord* pRecord)
 {
-    if (param_2 == 0) {
-        param_2 = (int)FUN_010212a0();
+    if (pRecord == 0) {
+        pRecord = GetActivePlanetRecord();
     }
-    int v = *(int*)(param_2 + 0xc0) - *(int*)(param_2 + 0xbc);
-    return v / 0xc >= param_1 * 3;
+    int listBytes = pRecord->mSpeciesIdsEnd - pRecord->mSpeciesIdsBegin;
+    return listBytes / 0xc >= count * 3;
 }
 
 // @ 0x00bbce40
-int __stdcall FUN_00bbce40(int param_1)
+int __stdcall FUN_00bbce40(PlanetRecord* pRecord)
 {
-    if (param_1 == 0) {
-        param_1 = (int)FUN_010212a0();
+    if (pRecord == 0) {
+        pRecord = GetActivePlanetRecord();
     }
-    int iVar2 = param_1;
-    if (param_1 == 0) {
-        iVar2 = (int)FUN_010212a0();
+    PlanetRecord* recForDist = pRecord;
+    if (pRecord == 0) {
+        recForDist = GetActivePlanetRecord();
     }
-    iVar2 = FUN_00fc2080(*(float*)(iVar2 + 0xb0), *(float*)(iVar2 + 0xb4));
-    if (iVar2 > 0) {
-        int iVar4 = iVar2 * 3;
+    int tier = FUN_00fc2080(recForDist->unk_b0, recForDist->unk_b4);
+    if (tier > 0) {
+        int needed = tier * 3;
         do {
-            int iVar3 = param_1;
-            if (param_1 == 0) {
-                iVar3 = (int)FUN_010212a0();
+            PlanetRecord* recForCount = pRecord;
+            if (pRecord == 0) {
+                recForCount = GetActivePlanetRecord();
             }
-            int iVar1;
-            if ((*(uint32_t*)(iVar3 + 0x2c) & 0x800) != 0) {
-                iVar1 = (*(int*)(iVar3 + 0xc0) - *(int*)(iVar3 + 0xbc)) / 0xc;
+            int available;
+            if ((recForCount->mFlags & 0x800) != 0) {
+                available = (recForCount->mSpeciesIdsEnd - recForCount->mSpeciesIdsBegin) / 0xc;
             } else {
-                iVar1 = (*(int*)(iVar3 + 0xd4) - *(int*)(iVar3 + 0xd0)) / 0xc;
+                available = (recForCount->mProfilesEnd - recForCount->mProfilesBegin) / 0xc;
             }
-            if (iVar1 >= iVar4) {
-                return iVar2;
+            if (available >= needed) {
+                return tier;
             }
-            iVar2--;
-            iVar4 -= 3;
-        } while (iVar2 > 0);
+            tier--;
+            needed -= 3;
+        } while (tier > 0);
     }
     return 0;
 }
@@ -6472,7 +6478,7 @@ int __stdcall FUN_00bbce40(int param_1)
 void TObj::FUN_00bbcf00(void* planet, float f2, float f3, int param_4)
 {
     TObj* pl = (TObj*)planet;
-    int uVar7 = *(int*)((char*)planet + 0x13c);
+    int planetData = *(int*)((char*)planet + 0x13c);
     pl->F_c70a00(f2);
     pl->F_c70a50(f3);
     float t0 = pl->F_c71d30();
@@ -6502,7 +6508,7 @@ void TObj::FUN_00bbcf00(void* planet, float f2, float f3, int param_4)
                 TObj* ent = (TObj*)pl->F_c71e30();
                 if (ent != 0) {
                     if (ent->F_c308b0() != 0) {
-                        if (this->F_bbc670(uVar7) > 0) {
+                        if (this->F_bbc670(planetData) > 0) {
                             int id = FUN_01021090();
                             TObj* av = (TObj*)((TObj*)FUN_01002bd0(id))->F_b1fdb0();
                             av->F_ffaa90();
