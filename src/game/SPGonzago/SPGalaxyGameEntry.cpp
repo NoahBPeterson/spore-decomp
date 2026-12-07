@@ -6965,6 +6965,7 @@ struct CStr {
     WStr0dfe mText;                                  // +0x2c
     void Assign(void* o);                            // 0x006b5430 thiscall ret 4
     void Destroy();                                  // 0x00f280f0 thiscall, ??1CStr@@QAE@XZ
+    CStr* AssignFrom(CStr* other);                   // 0x00dfae00 ret 4
 };
 struct Block32 { uint32_t d[8]; };      // 32 bytes copied as one struct (rep movsd)
 struct ElemA {                                       // 0x2788-class
@@ -8639,7 +8640,24 @@ cStarManager_s00df_8730* StarManager_s00df_8730();                              
 // ---- items of slice s00df8730 end
 
 // ---- items of slice s00dfa5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_panels;        // 0x016a1344
+struct cPanelRoot {
+    uint32_t mVtbl00;                // +0x000
+    uint32_t mHandler04;             // +0x004 (message-handler subobject)
+    uint8_t  mPad08[0xc1];           // +0x008
+    uint8_t  mb0c9;                  // +0x0c9
+    uint8_t  mPad0ca[0x3e];          // +0x0ca
+    int32_t  m108;                   // +0x108
+    uint8_t  mPad10c[0x38];          // +0x10c
+    uint8_t  mLayout144[0x18];       // +0x144 cSPUILayout subobject (continues to +0x184)
+    void*    mpManager15c;           // +0x15c
+    uint8_t  mPad160[0x24];          // +0x160
+    void*    mpGlobalUI184;          // +0x184
+    uint8_t  mPad188[0x10];          // +0x188
+    void*    mpState198;             // +0x198
+    uint8_t  mPad19c[0x5c];          // +0x19c
+    int32_t  mMode1f8;               // +0x1f8
+};
+extern cPanelRoot* g_panels;        // 0x016a1344
 extern void* g_editor;        // 0x016c7aa4
 extern float g_one;           // 0x013ec468 (wstring empty)
 extern int  g_arr15a4318[];      // 0x015a4318 (32 panel ids)
@@ -8677,7 +8695,6 @@ struct UI_s00df_a5c0 : GgeNewScenario {
     void FUN_a460(void* a, int b); // 0xdfa460
     void FUN_aca0(int* pos);     // 0xdfaca0
     void FUN_ad50(int* pos);     // 0xdfad50
-    UI_s00df_a5c0*  FUN_ae00(void* other);  // 0xdfae00
     void FUN_ae50();             // 0xdfae50
     void FUN_ae90();             // 0xdfae90
     void FUN_af80();             // 0xdfaf80
@@ -17590,7 +17607,7 @@ void UI_s00df_a5c0::FUN_a710(char on)
         }
     }
     if (on != 0) {
-        void* mgr = *(void**)((char*)g_panels + 0x15c);
+        void* mgr = g_panels->mpManager15c;
         if (mgr != 0) {
             void* o = *vt;
             if (o != 0) {
@@ -17620,7 +17637,7 @@ void UI_s00df_a5c0::FUN_a790(char on)
         }
     }
     if (on != 0) {
-        void* mgr = *(void**)((char*)g_panels + 0x15c);
+        void* mgr = g_panels->mpManager15c;
         if (mgr != 0) {
             void* o = *vt;
             if (o != 0) {
@@ -17644,7 +17661,7 @@ void UI_s00df_a5c0::FUN_a810()
     for (unsigned int i = 0; i < 0x80; i += 4) {
         void* w = lay->FindWindowByID(*(unsigned int*)((char*)g_arr15a4318 + i), 1);
         if (w != 0) {
-            void* cb = g_panels ? (char*)g_panels + 4 : 0;
+            void* cb = g_panels ? (void*)&g_panels->mHandler04 : 0;
             w = lay->FindWindowByID(*(unsigned int*)((char*)g_arr15a4318 + i), 1);
             ((void(__thiscall*)(void*, void*))(*(void***)w)[0x108 / 4])(w, cb);
         }
@@ -17682,7 +17699,7 @@ void UI_s00df_a5c0::FUN_a930()
             value = *(char*)((Obj_s00df_a5c0*)prop)->M_41e920();
     }
     bool saved = false;
-    if (*(int*)((char*)g_panels + 0x1f8) == 1 && value != 0) {
+    if (g_panels->mMode1f8 == 1 && value != 0) {
         saved = true;
         VariantX v;
         v.mFlags = 0;
@@ -17761,7 +17778,7 @@ void UI_s00df_a5c0::FUN_ab20(bool enable)
     ((cStringX*)buf)->Ctor(0x3dade1bb, 0x7eb5184, 0);
     if (w != 0) {
         bool on;
-        if (*(int*)((char*)g_panels + 0x1f8) == 0) {
+        if (g_panels->mMode1f8 == 0) {
             void* app = AppSystem();
             on = ((unsigned char(__thiscall*)(void*))(*(void***)app)[0x54 / 4])(app);
         } else {
@@ -17774,7 +17791,7 @@ void UI_s00df_a5c0::FUN_ab20(bool enable)
     w = mLayout.FindWindowByID(0x74d0932, 1);
     if (w != 0) {
         bool on;
-        if (*(int*)((char*)g_panels + 0x1f8) == 0) {
+        if (g_panels->mMode1f8 == 0) {
             void* app = AppSystem();
             on = ((unsigned char(__thiscall*)(void*))(*(void***)app)[0x54 / 4])(app);
         } else {
@@ -17832,22 +17849,17 @@ void UI_s00df_a5c0::FUN_ad50(int* pos)
 }
 
 // @ 0x00dfae00
-UI_s00df_a5c0* UI_s00df_a5c0::FUN_ae00(void* other)
+CStr* CStr::AssignFrom(CStr* other)
 {
-    char* o = (char*)other;
-    ((CStr_s00df_a5c0*)this)->Assign(other);
-    {
-        void** src = (void**)(o + 0x14);
-        if ((void*)src != (void*)((char*)this + 0x14))
-            ((WStrAssign*)((char*)this + 0x14))->assign(src[0], src[1]);
-    }
-    *(int*)((char*)this + 0x24) = *(int*)(o + 0x24);
-    *(int*)((char*)this + 0x28) = *(int*)(o + 0x28);
-    {
-        void** src = (void**)(o + 0x2c);
-        if ((void*)src != (void*)((char*)this + 0x2c))
-            ((WStrAssign*)((char*)this + 0x2c))->assign(src[0], src[1]);
-    }
+    Assign(other);
+    WStr0dfe* srcName = &other->mName;
+    if (srcName != &mName)
+        mName.Assign(srcName->mpBegin, srcName->mpEnd);
+    mField24 = other->mField24;
+    mField28 = other->mField28;
+    WStr0dfe* srcText = &other->mText;
+    if (srcText != &mText)
+        mText.Assign(srcText->mpBegin, srcText->mpEnd);
     return this;
 }
 
@@ -17859,7 +17871,7 @@ void UI_s00df_a5c0::FUN_ae50()
     mState = 10;
     mbTransition = 1;
     mDelayFrames = 10;
-    ((cSPUILayoutX*)((char*)g_panels + 0x144))->SetVisibility(0);
+    ((cSPUILayoutX*)((char*)g_panels->mLayout144))->SetVisibility(0);
     FUN_9be0();
 }
 
@@ -17870,14 +17882,14 @@ void UI_s00df_a5c0::FUN_ae90()
     for (unsigned int i = 0; i < 0x80; i += 4) {
         void* w = lay->FindWindowByID(*(unsigned int*)((char*)g_arr15a4318 + i), 1);
         if (w != 0) {
-            void* cb = g_panels ? (char*)g_panels + 4 : 0;
+            void* cb = g_panels ? (void*)&g_panels->mHandler04 : 0;
             w = lay->FindWindowByID(*(unsigned int*)((char*)g_arr15a4318 + i), 1);
             ((void(__thiscall*)(void*, void*))(*(void***)w)[0x104 / 4])(w, cb);
         }
     }
-    void* gui = *(void**)((char*)g_panels + 0x184);
+    void* gui = g_panels->mpGlobalUI184;
     ((cSPUIGlobalUIX*)gui)->SetVisibility(0);
-    void* w = ((cSPUILayoutX*)((char*)g_panels + 0x144))->FindWindowByID(0x615a5ff, 1);
+    void* w = ((cSPUILayoutX*)((char*)g_panels->mLayout144))->FindWindowByID(0x615a5ff, 1);
     if (w != 0)
         ((void(__thiscall*)(void*, int, int))(*(void***)w)[0x7c / 4])(w, 1, 0);
     FUN_a930();
@@ -17887,7 +17899,7 @@ void UI_s00df_a5c0::FUN_ae90()
     default:
         mNextState = 9;
         mState = 0xb;
-        ((Obj_s00df_a5c0*)*(void**)((char*)g_panels + 0x198))->M_de07a0(1.0f);
+        ((Obj_s00df_a5c0*)g_panels->mpState198)->M_de07a0(1.0f);
     }
 }
 
@@ -17931,7 +17943,7 @@ void UI_s00df_a5c0::FUN_b040(int key, int nUnused)
             r = 0;
         }
         KillSetiEffects2((void*)0xebadb118, r);
-        ((Obj_s00df_a5c0*)*(void**)((char*)g_panels + 0x198))->M_de0890();
+        ((Obj_s00df_a5c0*)g_panels->mpState198)->M_de0890();
         ((Obj_s00df_a5c0*)g_panels)->M_de86d0(2, 0);
         ((Obj_s00df_a5c0*)g_panels)->M_de5330(1);
     } else {
@@ -17950,10 +17962,9 @@ void UI_s00df_a5c0::FUN_b0d0(char unused)
     void* ab = AssetBrowser_s00df_a5c0();
     if (*(char*)((char*)ab + 0x1c) == 0)
         return;
-    char* gp = (char*)g_panels;
-    if (*(char*)(gp + 0xc9) == 0)
+    if (g_panels->mb0c9 == 0)
         return;
-    if (*(int*)(gp + 0x108) != 0xd)
+    if (g_panels->m108 != 0xd)
         return;
     ((AssetBrowserT*)AssetBrowser_s00df_a5c0())->Update();
     FUN_9ad0();
@@ -18074,7 +18085,7 @@ void UI_s00df_a5c0::FUN_b470(int a)
     (void)a;
     ((Obj_s00df_a5c0*)g_panels)->M_de5470(0);
     FUN_a710(1);
-    void* w = ((Obj_s00df_a5c0*)((char*)g_panels + 0x144))->M_8105b0(0x615a5ff, 1);
+    void* w = ((Obj_s00df_a5c0*)((char*)g_panels->mLayout144))->M_8105b0(0x615a5ff, 1);
     if (w != 0)
         ((void(__thiscall*)(void*, int, int))(*(void***)w)[0x7c / 4])(w, 1, 0);
     int mode = mState;
@@ -18111,7 +18122,7 @@ void UI_s00df_a5c0::FUN_b470(int a)
         FUN_ab20(true);
         break;
     }
-    ((cSPUIGlobalUIX*)*(void**)((char*)g_panels + 0x184))->SetVisibility(0);
+    ((cSPUIGlobalUIX*)g_panels->mpGlobalUI184)->SetVisibility(0);
     FUN_00ddb760(FUN_00dd9190());
     FUN_a370();
 }
