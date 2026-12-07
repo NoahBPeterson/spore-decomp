@@ -4465,7 +4465,7 @@ void cSPSwatch_s005f_36d0::InitInternal(IWindow_s005f_36d0* base, IWindow_s005f_
   mLOD = a7;
   mBaseWindow = base;
   if (mBaseWindow)
-    mBaseWindow->AddWinProc((IWinProc_s005f_36d0*)this);
+    mBaseWindow->AddWinProc(this);
   mModelWindow = modelWindow;
   EA::Messaging::Server_s005f_36d0* server = MessageServer_s005f_36d0();
   if (server)
