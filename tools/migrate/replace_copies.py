@@ -14,12 +14,21 @@ and logged with the reason: a layout or namespace disagreement between the copy 
 
 Only .cpp files with a manifest are touched (local .h files are included by several units; files without matched rows
 have nothing the gate can check). The result is plain edits in the working tree: review, then commit.
+
+A manifest row's symbol often spells the copy's name, e.g. `?IsAgentDefault@cInteraction@@QAE_NPAUcInteractionAgent@@@Z`
+for a global `struct cInteractionAgent`, where the real class is `SP::cInteractionAgent`. Removing the copy then only
+renames the function, and the gate cannot find the row's symbol in the object. When that happens, each missing symbol is
+paired with the object's function whose undecorated name (undname.exe) is the same once the replaced classes'
+namespaces and the struct/class keywords are dropped. When every missing symbol has exactly one such partner, the rows
+are rewritten to it (manifest.txt and equivalent.txt) and the gate runs again; the bytes must still match.
 """
 import argparse, json, os, re, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path[:0] = [os.path.join(ROOT, "tools", "site")]
+sys.path[:0] = [os.path.join(ROOT, "tools", "site"), os.path.join(ROOT, "tools", "matching")]
 import burndown as BD   # noqa: E402
+import run_all as R     # noqa: E402
+from cmpobj import parse_coff   # noqa: E402
 
 INC = os.path.join(ROOT, "src", "game", "include")
 _MASK = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
@@ -127,6 +136,80 @@ def apply(text, picks, hdr):
     return text
 
 
+UNDNAME = os.path.join(ROOT, "work", "toolchain", "vc9sp1", "VC", "bin", "undname.exe")
+_UND = re.compile(r'Undecoration of :- "(.*)"\r?\nis :- "(.*)"')
+
+
+def undecorate(names):
+    """{mangled: undecorated}, through the toolchain's undname.exe under wine (one process per 200 names)"""
+    out, names = {}, sorted(set(names))
+    for i in range(0, len(names), 200):
+        r = subprocess.run(["wine", UNDNAME] + names[i:i + 200], capture_output=True, text=True,
+                           env=dict(os.environ, WINEDEBUG="-all"))
+        out.update(_UND.findall(r.stdout))
+    return out
+
+
+def normal(und, names):
+    """an undecorated name with the struct/class/union/enum keywords dropped and every namespace or class qualifier
+    of the replaced classes removed (rw::math::fpu::Vector3Template<float,0> is the local Vector3)"""
+    und = re.sub(r"\b(?:struct|class|union|enum) ", "", und)
+    und = re.sub(r"\brw::math::fpu::(\w+)Template<float,0>", r"\1", und)
+    for n in names:
+        und = re.sub(r"(?:\b\w+::)+(?=%s\b)" % re.escape(n), "", und)
+    return und
+
+
+def rename_rows(path, names):
+    """{old symbol: new symbol} for the rows of this file's manifest / equivalent list whose symbol the object no
+    longer defines, when each pairs with exactly one new function symbol (see the docstring); None when not all do"""
+    d = os.path.join(ROOT, os.path.splitext(path)[0])
+    lists = [f for f in (os.path.join(d, "manifest.txt"), os.path.join(d, "equivalent.txt")) if os.path.exists(f)]
+    rows = R.read_rows(lists, "")
+    have, missing, fresh = {r[1] for r in rows}, [], set()
+    for key in sorted({(r[0], r[3]) for r in rows}):
+        _k, obj, _log = R.compile_one(key)
+        if obj is None:
+            return None
+        syms = parse_coff(obj)[1]
+        miss = [r[1] for r in rows if (r[0], r[3]) == key and R.resolve(syms, r[1]) is None]
+        missing += miss
+        if miss:
+            fresh |= {s for s in syms if s.startswith("?") and s not in have}
+    if not missing:
+        return {}
+    und = undecorate(missing + sorted(fresh))
+    by = {}
+    for s in fresh:
+        if s in und:
+            by.setdefault(normal(und[s], names), []).append(s)
+    out = {}
+    for m in missing:
+        c = by.get(normal(und.get(m, m), names), [])
+        if len(c) != 1:
+            return None
+        out[m] = c[0]
+    return out
+
+
+def rewrite_rows(path, ren):
+    d = os.path.join(ROOT, os.path.splitext(path)[0])
+    for f in (os.path.join(d, "manifest.txt"), os.path.join(d, "equivalent.txt")):
+        if os.path.exists(f):
+            lines = open(f).read().split("\n")
+            for i, l in enumerate(lines):
+                p = l.split()
+                if len(p) >= 3 and not l.lstrip().startswith("#") and p[1] in ren:
+                    lines[i] = l.replace(p[1], ren[p[1]], 1)
+            open(f, "w").write("\n".join(lines))
+
+
+def row_lists(path):
+    d = os.path.join(ROOT, os.path.splitext(path)[0])
+    return {f: open(f).read() for f in (os.path.join(d, "manifest.txt"), os.path.join(d, "equivalent.txt"))
+            if os.path.exists(f)}
+
+
 def gate(path, jobs):
     d = os.path.splitext(path)[0]
     args = [os.path.join(d, "manifest.txt")]
@@ -135,7 +218,8 @@ def gate(path, jobs):
     r = subprocess.run([VENV, os.path.join(ROOT, "tools", "ci", "gate.py")] + args + ["--jobs", str(jobs)],
                        cwd=ROOT, capture_output=True, text=True)
     tail = (r.stdout + r.stderr).strip().splitlines()
-    why = next((l for l in tail if "error C" in l), None) or next((l for l in reversed(tail) if "functions match" in l), "")
+    why = next((l for l in tail if "error C" in l), None) or next((l for l in tail if "not found in the object" in l), None) \
+        or next((l for l in reversed(tail) if "functions match" in l), "")
     return r.returncode == 0, why.strip()[:200]
 
 
@@ -153,9 +237,22 @@ def one_file(path, hdr, jobs, dry, log):
         log({"file": path, "skipped": "the gate fails before any change: " + why})
         return len(cand), 0
 
+    lists = row_lists(path)
+
     def trial(picks):
+        for f, t in lists.items():
+            open(f, "w").write(t)
         open(full, "w", encoding="utf-8").write(apply(orig, picks, hdr))
-        return gate(path, jobs)
+        ok, why = gate(path, jobs)
+        if not ok and "not found in the object" in why:
+            ren = rename_rows(path, [c[0] for c in picks])
+            if ren:
+                rewrite_rows(path, ren)
+                ok, why = gate(path, jobs)
+                if not ok:
+                    for f, t in lists.items():
+                        open(f, "w").write(t)
+        return ok, why
 
     ok, why = trial(cand)
     kept = list(cand) if ok else []
@@ -172,7 +269,12 @@ def one_file(path, hdr, jobs, dry, log):
                 if trial(good + [c])[0]:
                     good.append(c)
             kept = good
-    open(full, "w", encoding="utf-8").write(apply(orig, kept, hdr) if kept else orig)
+    if kept:
+        trial(kept)                              # leaves the rows as this set needs them
+    else:
+        open(full, "w", encoding="utf-8").write(orig)
+        for f, t in lists.items():
+            open(f, "w").write(t)
     if kept:
         log({"file": path, "replaced": [c[0] for c in kept]})
     return len(cand), len(kept)
