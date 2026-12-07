@@ -390,15 +390,15 @@ void hkWorldObject_s0108_2350::addProperty(uint32_t key, hkPropertyValue_s0108_2
 
 // @ 0x01082600
 hkPropertyValue_s0108_2350 hkWorldObject_s0108_2350::editProperty(uint32_t key, hkPropertyValue_s0108_2350 value)
-{
-    for (int i = 0; i < m_properties.m_size; ++i) {
+{    for (int i = 0; i < m_properties.m_size; ++i) {
         if (m_properties.m_data[i].m_key == key) {
             hkPropertyValue_s0108_2350 old = m_properties.m_data[i].m_value;
             m_properties.m_data[i].m_value = value;
             return old;
         }
     }
-    hkPropertyValue_s0108_2350 none; none.m_lo = 0; none.m_hi = 0;
+    hkPropertyValue_s0108_2350 none;
+    *(unsigned long long*)&none = 0;
     return none;
 }
 

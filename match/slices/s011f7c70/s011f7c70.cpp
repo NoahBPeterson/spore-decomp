@@ -209,7 +209,7 @@ void __cdecl FUN_011f81d0(void)
 int __cdecl FUN_011f8160(void)
 {
     u32 u = (u32)g_171247c;
-    if (u < 3 && g_shaders[u] != 0) {
+    if (u <= 2 && g_shaders[u] != 0) {
         int r;
         do {
             void* s = g_shaders[u];

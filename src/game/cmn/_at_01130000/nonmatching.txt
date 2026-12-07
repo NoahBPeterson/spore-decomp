@@ -22,5 +22,4 @@
 0113fca0 74 F_0113fca0 (decoder object init) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS (400 valid, 100% coverage)
 0113fd00 36 F_0113fd00 (set per-voice format byte) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK (9.4% coverage)
 0113fdd0 134 F_0113fdd0 (set per-voice channel volume) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK (8.6% coverage)
-0113fec0 24 F_0113fec0 (recompute voice gains) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK (184 valid, 100% coverage)
 0113ff00 183 F_0113ff00 (set per-voice pitch) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK (6.8% coverage)
