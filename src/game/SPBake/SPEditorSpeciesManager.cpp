@@ -4,6 +4,7 @@
 
 #define _VA_LIST_DEFINED   // the slices' own va_list typedef wins over <vadefs.h> (rewrite.py)
 #include "game/types.h"
+#include "rw/graphics/VertexDescriptor.h"
 #include "sse_helpers.h"
 #include "EA/Audio/ConfigurationAggregate.h"
 #include "SP/FunctionalMatch/DeclareParam.h"
@@ -2734,7 +2735,7 @@ struct fixed_vector_u8 {
     ~fixed_vector_u8();
 };
 }
-struct VertexDescriptor { uint8_t pad[0xF]; uint8_t mStride; };
+using rw::graphics::VertexDescriptor;
 extern VertexDescriptor* gpActiveVertexDescriptor;   // 0x016F65A0
 void* LockVertexBuffer(uint32_t handle);             // 0x011FD7E0
 struct VertexRange {
@@ -3394,7 +3395,7 @@ int LockVertexRange(uint32_t handle, VertexRange* range)
     uint8_t* data = (uint8_t*)LockVertexBuffer(handle);
     if (data) {
         range->mpData = data;
-        uint8_t stride = gpActiveVertexDescriptor->mStride;
+        uint8_t stride = gpActiveVertexDescriptor->m_stride;
         range->mpCurrent = stride * range->mIndex + range->mpData;
         return 1;
     }
