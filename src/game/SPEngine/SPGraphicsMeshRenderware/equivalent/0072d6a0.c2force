@@ -1,0 +1,19 @@
+# 0x0072d6a0: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsMeshRenderware.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z st edx
+scratch ?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z t2172 ecx
+scratch ?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z t2170 edx
+scratch ?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z t2089 ecx
+scratch ?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z t2143 eax
+scratch ?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z t768 eax
+order ?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z 5 3 < 2
+order ?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z 8 2 < 1
+order ?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z 10 4 < 3
+order ?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z 79 3 < 2
+swap ?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z 411
+swap ?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z 438
+swap ?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z 457
+scratch ?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z t2091 ecx
+scratch ?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z t507 eax
+order ?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z 14 6 < 1 < 8 < 10 < 4 < 2
+order ?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z 53 14 < 4

@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z  0072d6a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
