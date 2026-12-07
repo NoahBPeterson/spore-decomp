@@ -1029,7 +1029,8 @@ struct HashTable34 {
 // ---- items of slice s00de9a00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_nSavedGameLimit;      // 0x016a1088 number of games to keep
 extern uint32_t g_gameFlags[8];         // 0x016a1848 bit set of live game entries
-extern uint8_t* g_pPanelIDs;            // 0x016a1344 the global UI panel block
+struct cGalaxyUIState;
+extern cGalaxyUIState* g_pPanelIDs;     // 0x016a1344 the global UI panel block
 extern void*    g_pAppPreferences;      // 0x015fd91c the app's preference list
 extern uint8_t  g_cDefaultChar;         // 0x015d9c70 fallback byte for unknown value types
 extern uint8_t  g_bGalaxyIntroA;        // 0x016a0e08
@@ -1538,21 +1539,6 @@ public:
     void FUN_00dea560();                                        // 0x00dea560
     void FUN_00dea600(uint32_t nId, uint32_t nData);            // 0x00dea600
 };
-class cPanelIDs_s00de_9a00 {
-public:
-    uint8_t     mPad000[0x144];                 // +0x000
-    cSPUILayout_s00de_9a00 mLayout144;                     // +0x144 (0x34 bytes)
-    uint32_t    mPad178[0x74 / 4];              // +0x178 .. +0x1eb
-    int32_t     mn1ec;                          // +0x1ec
-    uint8_t     mPad1f0[2];                     // +0x1f0 .. +0x1f1
-    uint8_t     mb1f2;                          // +0x1f2
-    uint8_t     mb1f3;                          // +0x1f3
-    uint8_t     mb1f4;                          // +0x1f4
-    uint8_t     mPad1f5[3];                     // +0x1f5
-    uint32_t    mPad1f8[4];                     // +0x1f8 .. +0x207
-    float       mf208;                          // +0x208
-    float       mf20c;                          // +0x20c
-};
 static void AddConstraint(cConstraintList* pList, uint32_t nId, int32_t nValue)
 {
     cConstraint c(nId, 0, nValue);
@@ -1621,18 +1607,11 @@ virtual void v14();
 virtual void v15();
     virtual void StopMovies(int);                              // +0x40
 };
-struct IWindow {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-    virtual void PlayAnim(int a, int b);                       // +0x7c
-};
 class cSPUILayout_s00de_a870 {
 public:
     bool Init(const wchar_t* name, int a, char b, int c, uint32_t d); // 0x00812160
     void SetVisibility(bool v);                                       // 0x00810590
-    IWindow* FindWindowByID(uint32_t id, int a);                      // 0x008105b0
+    EA::UTFWin::IWindow* FindWindowByID(uint32_t id, int a);          // 0x008105b0
 };
 class cSPUIGlobalUI_s00de_a870 {
 public:
@@ -1673,7 +1652,6 @@ struct ModalShim { void SetModal(int a); };            // 0x00ad7e40  thiscall, 
 char  __cdecl FUN_00805180();                          // 0x00805180
 void* __cdecl FUN_00401090();                          // 0x00401090
 char  __cdecl FUN_00e01380();                          // 0x00e01380
-struct TrigMgrShim { void Func(int a, int b); };         // 0x00de86d0  ret 8, this in ecx
 void  __cdecl FUN_00dea560();                          // 0x00dea560
 void  __cdecl FUN_00dea730();                          // 0x00dea730
 void  __fastcall FUN_00dea7b0(void* self, void* list); // 0x00dea7b0  ret 4, self in ecx
@@ -1726,6 +1704,7 @@ struct cGalaxyUIState {                                 // the object behind kGU
     uint8_t mPad1f8[8];                                 // +0x1f8
     uint32_t mn200;                                     // +0x200
     cTitleSeqStep mSteps[6];                            // +0x204
+    void Func(int a, int b);                            // 0x00de86d0  ret 8
 };
 inline uint32_t& PI(uint32_t off) { return *(uint32_t*)((char*)g_kPanelIDs + off); }
 inline uint8_t& PIB(uint32_t off)  { return *(uint8_t*)((char*)g_kPanelIDs + off); }
@@ -1735,8 +1714,9 @@ struct cGalaxyGameEntryImpl_s00de_a870 {
 virtual void vf1();
 virtual void vf2();
 virtual void vf3();
-    char pad[8];                   // +0x04..0x0b
-    void* mp0c;                    // +0x0c
+    char pad04[4];                 // +0x04
+    uint32_t mHandler08;           // +0x08 the message handler registered with the message server
+    uint8_t mb0c;                  // +0x0c
     uint8_t mb0d;                  // +0x0d
     uint8_t mb0e;                  // +0x0e
     uint8_t mb0f;                  // +0x0f
@@ -1850,6 +1830,7 @@ struct CbInner {
     virtual void Send(uint32_t id, void* p);     // +0x04
 };
 struct CbObj {
+    CbInner mInner;                               // +0x04
 virtual void v0();
 virtual void v1();
 virtual void v2();
@@ -12208,7 +12189,7 @@ void cGalaxyGameEntryImpl_s00de_9a00::FUN_00dea420()
         pServer->v2c(this != 0 ? (void*)&this->mHandler08 : 0, 0x8085c4c, -9999);
     }
 
-    ((cPanelIDs_s00de_9a00*)g_pPanelIDs)->mLayout144.SetVisibility(1);
+    g_pPanelIDs->mLayout144.SetVisibility(1);
 }
 
 // @ 0x00dea500
@@ -12225,7 +12206,7 @@ void cPaintSystem::FUN_00dea560()
     this->mb24 = 6;
     this->mf18 = 0.0f;
 
-    cPanelIDs_s00de_9a00* pPanels = (cPanelIDs_s00de_9a00*)g_pPanelIDs;
+    cGalaxyUIState* pPanels = g_pPanelIDs;
     if (pPanels->mb1f3 != 0)
     {
         pPanels->mb1f3 = 0;
@@ -12257,7 +12238,7 @@ void cPaintSystem::FUN_00dea600(uint32_t nId, uint32_t nData)
 
     if (nId == 0x1b)
     {
-        if (((cUIObject*)AppSystem())->v54() == 0 && ((cPanelIDs_s00de_9a00*)g_pPanelIDs)->mb1f4 != 0)
+        if (((cUIObject*)AppSystem())->v54() == 0 && g_pPanelIDs->mb1f4 != 0)
         {
             this->FUN_00e00650(nId, nData);
             return;
@@ -12269,16 +12250,16 @@ void cPaintSystem::FUN_00dea600(uint32_t nId, uint32_t nData)
                 if (((cUIObject*)AppSystem())->v54() != 0)
                 {
                     this->FUN_00dea560();
-                    ((cPanelIDs_s00de_9a00*)g_pPanelIDs)->mn1ec = 6;
+                    g_pPanelIDs->mn1ec = 6;
                     ((cUIObject*)MessageServer())->v18(0x66f8f25, 0, 0, 0);
                     this->FUN_00e00650(nId, nData);
                     return;
                 }
                 this->mb24 = 0;
-                this->mf18 = ((cPanelIDs_s00de_9a00*)g_pPanelIDs)->mf20c;
-                this->mf1c = ((cPanelIDs_s00de_9a00*)g_pPanelIDs)->mf208;
+                this->mf18 = g_pPanelIDs->mSteps[0].mfSecondDelay;
+                this->mf1c = g_pPanelIDs->mSteps[0].mfFirstDelay;
                 this->mf20 = 0.0f;
-                ((cPanelIDs_s00de_9a00*)g_pPanelIDs)->mb1f2 = 1;
+                g_pPanelIDs->mb1f2 = 1;
             }
         }
     }
@@ -12501,17 +12482,17 @@ void __fastcall FUN_00deacd0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
             return;
         g_kPanelIDs->mb1f2 = 0;
         {
-            IWindow* w = ui->FindWindowByID(
+            EA::UTFWin::IWindow* w = ui->FindWindowByID(
                 g_kPanelIDs->mSteps[self->mb24].mPanelID, 1);
             if (w != 0)
-                w->PlayAnim(1, self->mb24 != 2);
+                w->SetFlag(1, self->mb24 != 2);
         }
         if (self->mb24 == 0) {
-            IWindow* w = ui->FindWindowByID(0x67763d0, 1);
-            w->PlayAnim(1, 1);
+            EA::UTFWin::IWindow* w = ui->FindWindowByID(0x67763d0, 1);
+            w->SetFlag(1, 1);
         } else if (self->mb24 == 2) {
-            IWindow* w = ui->FindWindowByID(0x67763d0, 1);
-            w->PlayAnim(1, 0);
+            EA::UTFWin::IWindow* w = ui->FindWindowByID(0x67763d0, 1);
+            w->SetFlag(1, 0);
         }
         if (self->mb24 == 5)
             g_kPanelIDs->mb1f4 = 1;
@@ -12534,10 +12515,10 @@ void __fastcall FUN_00deacd0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
         if (step >= 6)
             break;
         if (step != 0) {
-            IWindow* w = ui->FindWindowByID(
+            EA::UTFWin::IWindow* w = ui->FindWindowByID(
                 g_kPanelIDs->mSteps[step].mPanelID, 1);
             if (w != 0)
-                w->PlayAnim(1, 0);
+                w->SetFlag(1, 0);
         }
         if (self->mb24 == 2) {
             self->mb24 = 6;
@@ -12573,9 +12554,9 @@ void __fastcall FUN_00deacd0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
         if (step == 1)
             self->mf20 = 1.0f;
         if (step == 5) {
-            IWindow* w = ui->FindWindowByID(0x5bfe3a8, 1);
+            EA::UTFWin::IWindow* w = ui->FindWindowByID(0x5bfe3a8, 1);
             if (w != 0)
-                w->PlayAnim(1, 0);
+                w->SetFlag(1, 0);
             FUN_00deac20(self);
         }
         g_kPanelIDs->mn200 = 1;
@@ -12658,9 +12639,9 @@ void __fastcall FUN_00deb0b0(cGalaxyGameEntryImpl_s00de_a870* self)
     void* pLoc = FUN_0067de40();
     if (FUN_006ab760(*(void**)(*(char**)pLoc + 0x14), L"zh-cn")) {
         self->mb24 = 3;
-        IWindow* w = self->mp14->FindWindowByID(0x5bfe3a8, 1);
+        EA::UTFWin::IWindow* w = self->mp14->FindWindowByID(0x5bfe3a8, 1);
         if (w != 0)
-            w->PlayAnim(1, 1);
+            w->SetFlag(1, 1);
     } else {
         self->mb24 = 5;
     }
@@ -12679,10 +12660,10 @@ void __fastcall FUN_00deb0b0(cGalaxyGameEntryImpl_s00de_a870* self)
         img.a = (void*)0x38f538d6;
         img.b = 0x2f7d0004;
         img.c = 0x8a7be0c0;
-        IWindow* w1 = self->mp14->FindWindowByID(0x79035d0, 1);
+        EA::UTFWin::IWindow* w1 = self->mp14->FindWindowByID(0x79035d0, 1);
         if (w1 != 0)
             FUN_00807bb0(w1, &img, -1);
-        IWindow* w2 = self->mp14->FindWindowByID(0x79035c8, 1);
+        EA::UTFWin::IWindow* w2 = self->mp14->FindWindowByID(0x79035c8, 1);
         if (w2 != 0)
             FUN_00807bb0(w2, &img, -1);
 
@@ -12698,12 +12679,12 @@ void __fastcall FUN_00deb0b0(cGalaxyGameEntryImpl_s00de_a870* self)
                     if (c != 0) {
                         void* pL = FUN_0067de40();
                         if (FUN_006ab760(*(void**)(*(char**)pL + 0x14), L"en-us")) {
-                            IWindow* w3 = self->mp14->FindWindowByID(0x5b8bd48, 1);
+                            EA::UTFWin::IWindow* w3 = self->mp14->FindWindowByID(0x5b8bd48, 1);
                             if (w3 != 0)
-                                w3->PlayAnim(1, 1);
-                            IWindow* w4 = self->mp14->FindWindowByID(0x66f6ef0, 1);
+                                w3->SetFlag(1, 1);
+                            EA::UTFWin::IWindow* w4 = self->mp14->FindWindowByID(0x66f6ef0, 1);
                             if (w4 != 0)
-                                w4->PlayAnim(1, 1);
+                                w4->SetFlag(1, 1);
                         }
                     }
                 }
@@ -12725,18 +12706,18 @@ void __fastcall FUN_00deb4a0(cGalaxyGameEntryImpl_s00de_a870* self)
     void* pMsg = FUN_0067dcc0();
     if (pMsg != 0) {
         cMessageServer_s00de_a870* srv = (cMessageServer_s00de_a870*)pMsg;
-        void* handler = (self != 0) ? (void*)((char*)self + 8) : 0;
+        void* handler = (self != 0) ? (void*)&self->mHandler08 : 0;
         srv->AddHandler(handler, 0x67c75bd6);
-        handler = (self != 0) ? (void*)((char*)self + 8) : 0;
+        handler = (self != 0) ? (void*)&self->mHandler08 : 0;
         srv->AddHandler(handler, 0x634297ad);
-        handler = (self != 0) ? (void*)((char*)self + 8) : 0;
+        handler = (self != 0) ? (void*)&self->mHandler08 : 0;
         srv->AddHandler(handler, 0x275a9c8c);
-        handler = (self != 0) ? (void*)((char*)self + 8) : 0;
+        handler = (self != 0) ? (void*)&self->mHandler08 : 0;
         srv->AddHandler(handler, 0xeda117de);
-        handler = (self != 0) ? (void*)((char*)self + 8) : 0;
+        handler = (self != 0) ? (void*)&self->mHandler08 : 0;
         srv->AddHandler(handler, 0x8085c4c);
     }
-    *(uint8_t*)((char*)self + 0xd) = 0;
+    self->mb0d = 0;
     if (g_kPanelIDs->mn1ec == 1)
         FUN_00deb0b0(self);
     ((cSPUIGlobalUI_s00de_a870*)g_kPanelIDs->mpGlobalUI)->SetVisibility(false);
@@ -12745,7 +12726,7 @@ void __fastcall FUN_00deb4a0(cGalaxyGameEntryImpl_s00de_a870* self)
         if (FUN_00ad7e20(mgr) == 0)
             ((ModalShim*)FUN_00b3d4d0())->SetModal(1);
     }
-    ((cSPUILayout_s00de_a870*)((char*)g_kPanelIDs + 0x144))->SetVisibility(false);
+    g_kPanelIDs->mLayout144.SetVisibility(false);
 }
 
 // @ 0x00deb5d0
@@ -12805,12 +12786,12 @@ void __fastcall FUN_00deb6d0(void* self)
         return;
     *(uint32_t*)((char*)self + 0xc) = 0;
     if (g_kPanelIDs->mp198 != 0) {
-        ((CbObj*)g_kPanelIDs->mp198)->Stop();
+        g_kPanelIDs->mp198->Stop();
         Vec3g zero = {0.0f, 0.0f, 0.0f};
         Vec3g dir = zero;
-        ((CbInner*)((char*)g_kPanelIDs->mp198 + 4))->Send(0x2ca298e9, &dir);
+        g_kPanelIDs->mp198->mInner.Send(0x2ca298e9, &dir);
     }
-    ((TrigMgrShim*)(void*)g_kPanelIDs)->Func(2, 0);
+    g_kPanelIDs->Func(2, 0);
 }
 
 // @ 0x00deb770
