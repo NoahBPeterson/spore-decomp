@@ -3535,6 +3535,7 @@ virtual void v62();
 };
 Voice** RefMapFindOrInsert(U32Table* t, const void* key);                // 0x00a27530
 void*   PoolAlloc(void* pool, int cb);                                   // 0x00a10ef0
+struct SoundStartRecord;
 struct Sys_s00a2_8120 {
 virtual void vs0();
 void vs1();
@@ -3685,7 +3686,7 @@ void vs120();
     U32Table mTexTable;           // +0x15bbf4
 
     bool StartSoundFromCommand(Command& cmd, unsigned id);          // 00a28120
-    bool TryStartSound(char* out, unsigned id, IConfig* cfg,
+    bool TryStartSound(SoundStartRecord* out, unsigned id, IConfig* cfg,
                        Vec3_s00a2_8120* pos, unsigned a5);                     // 00a28450
     void MaintainLRU();                                             // 00a28810
     void AddTextureRef(Key4_s00a2_8120* key);                                  // 00a28a20
@@ -7594,7 +7595,7 @@ bool Sys_s00a2_8120::StartSoundFromCommand(Command& cmd, unsigned id)
 }
 
 // the record TryStartSound fills in (the caller's buffer)
-struct StartSoundRecord_a28450 {
+struct SoundStartRecord {
     bool     mbLimitByDistance;   // +0x00
     bool     mbIgnoreMaxDistance; // +0x01
     bool     mbFlag2;             // +0x02
@@ -7615,9 +7616,9 @@ struct StartSoundRecord_a28450 {
     unsigned mField3c;            // +0x3c
 };
 // @ 0x00a28450
-bool Sys_s00a2_8120::TryStartSound(char* out, unsigned id, IConfig* cfg, Vec3_s00a2_8120* pos, unsigned a5)
+bool Sys_s00a2_8120::TryStartSound(SoundStartRecord* out, unsigned id, IConfig* cfg, Vec3_s00a2_8120* pos, unsigned a5)
 {
-    StartSoundRecord_a28450* p = (StartSoundRecord_a28450*)out;
+    SoundStartRecord* p = out;
     p->mId = id;
     p->mpConfig = cfg;
     cfg->GetBool(0x12d2a4d4, &p->mbLimitByDistance);
