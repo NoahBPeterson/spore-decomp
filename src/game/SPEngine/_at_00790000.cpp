@@ -1172,7 +1172,6 @@ int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       uWord5 = *(unsigned int *)(word2 + uWord8 * 4) & 3;
       pElem4 = pElem6;
       if (uWord5 == 0) {
-LAB_00796e53:
         vec1X = vec5X;
         vec1Y = vec5Y;
         vec1Z = vec5Z;
@@ -1227,7 +1226,22 @@ LAB_00796e53:
         pElem6[0xd] = vec4Y;
         pElem6[0xe] = vec4Z;
         pElem6[0xf] = vec4W;
-        goto LAB_00796e53;
+        vec1X = vec5X;
+        vec1Y = vec5Y;
+        vec1Z = vec5Z;
+        vec1W = vec5W;
+        vec2X = vec6X;
+        vec2Y = vec6Y;
+        vec2Z = vec6Z;
+        vec2W = vec6W;
+        vec3X = vec7X;
+        vec3Y = vec7Y;
+        vec3Z = vec7Z;
+        vec3W = vec7W;
+        vec4X = vec8X;
+        vec4Y = vec8Y;
+        vec4Z = vec8Z;
+        vec4W = vec8W;
       }
       iSpill1 = iSpill1 + 0x40;
       uWord8 = uWord8 + 1;
@@ -1732,7 +1746,6 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
         vec19Y = vec1Y;
         vec19Z = vec1Z;
         vec19W = vec1X;
-LAB_007979e3:
         vec11W = vec6W;
         vec11Z = vec6Z;
         vec11Y = vec6Y;
@@ -1816,7 +1829,27 @@ LAB_007979e3:
           vec14Y = vec1Y;
           vec14Z = vec1Z;
           vec14W = vec1X;
-          goto LAB_007979e3;
+          vec11W = vec6W;
+          vec11Z = vec6Z;
+          vec11Y = vec6Y;
+          vec11X = vec6X;
+          vec10W = vec5W;
+          vec10Z = vec5Z;
+          vec10Y = vec5Y;
+          vec10X = vec5X;
+          vec9W = vec4W;
+          vec9Z = vec4Z;
+          vec9Y = vec4Y;
+          vec9X = vec4X;
+          vec8W = vec3W;
+          vec8Z = vec3Z;
+          vec8Y = vec3Y;
+          vec8X = vec3X;
+          vec12Y = 1.0 / vec1Y;
+          vec12X = 1.0 / vec1X;
+          vec12Z = 1.0 / vec1Z;
+          pElem2 = pElem4;
+          vec12W = vec12Z;
         }
       }
       iSpill2 = iSpill2 + 0x40;
@@ -2551,7 +2584,6 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       pElem7[9] = vec29Z;
       uWord5 = *(unsigned int *)(word1 + iSpill1 * 4) & 3;
       if (uWord5 == 0) {
-LAB_00798c60:
         vec6X = vec10X;
         vec6Y = vec10Y;
         vec6Z = vec10Z;
@@ -2622,7 +2654,27 @@ LAB_00798c60:
           pElem6[2] = vec1Z;
           pElem8 = pElem8 + 0x10;
           pElem6 = pElem6 + 3;
-          goto LAB_00798c60;
+          vec6X = vec10X;
+          vec6Y = vec10Y;
+          vec6Z = vec10Z;
+          vec6W = vec10W;
+          vec7X = vec11X;
+          vec7Y = vec11Y;
+          vec7Z = vec11Z;
+          vec7W = vec11W;
+          vec8X = vec12X;
+          vec8Y = vec12Y;
+          vec8Z = vec12Z;
+          vec8W = vec12W;
+          pElem4 = pElem6;
+          pElem9 = pElem8;
+          vec1X = 1.0 / vec2W;
+          vec1Y = 1.0 / vec3X;
+          vec1Z = 1.0 / vec3Y;
+          vec9X = vec13X;
+          vec9Y = vec13Y;
+          vec9Z = vec13Z;
+          vec9W = vec13W;
         }
       }
       iSpill3 = iSpill3 + 0x40;
