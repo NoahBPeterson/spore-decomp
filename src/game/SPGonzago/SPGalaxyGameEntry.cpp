@@ -4540,10 +4540,61 @@ void  __cdecl EA_Variant_Destruct(void*, int);              // EA::Variant::Dest
 void  __cdecl EA_Stopwatch_SetUnits(void*, int);            // 0x0093a1a0
 void  __fastcall SP_cString_dtor(void*);                   // 0x006b5240
 int*  __cdecl FUN_00dd9190(int, int);                       // 0x00dd9190  __stdcall
+struct SGGroup {                                        // one entry of a window-group hash table
+    int mKey;                                           // +0x00
+    int* mpWindowIDsBegin;                              // +0x04 vector of window ids
+    int* mpWindowIDsEnd;                                // +0x08
+    int* mpWindowIDsCapacity;                           // +0x0c
+    const char* mpAllocName;                            // +0x10
+    unsigned mAllocFlags;                               // +0x14
+    SGGroup* mpNext;                                    // +0x18
+};
 struct HT {
+    unsigned m00;                                           // +0x00
+    SGGroup** mpBuckets;                                    // +0x04
+    unsigned mnBuckets;                                     // +0x08
+    unsigned m0c;                                           // +0x0c
+    unsigned m10;                                           // +0x10
+    unsigned m14;                                           // +0x14
+    unsigned m18;                                           // +0x18
+    unsigned m1c;                                           // +0x1c
     void find(void*, void*);                                // 0x00aea1b0  eastl hashtable::find
 };
+class cAudioSystemAT {                                  // EA::Audio::GetSystemAT() (0x00a206f0)
+public:
+    virtual void v00();
+    virtual void v01();
+    virtual void v02();
+    virtual void v03();
+    virtual void v04();
+    virtual void v05();
+    virtual void v06();
+    virtual void v07();
+    virtual unsigned int GetHandle();                   // 0x20
+    virtual void v09();
+    virtual void v0a();
+    virtual void v0b();
+    virtual void v0c();
+    virtual void v0d();
+    virtual void BeginEvent(int nEventID);              // 0x38
+    virtual void v0f();
+    virtual void SetEventParam(int nKey, int nValue);   // 0x40
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void PostEvent();                           // 0x58
+};
 struct SG {
+    HT mHoverGroups;                                        // +0x00
+    HT mWindowGroups;                                       // +0x20
+    unsigned m40, m44, m48, m4c, m50, m54, m58, m5c;        // +0x40
+    char mbAnyShown;                                        // +0x60
+    int mnActiveWindowId;                                   // +0x64
+    int mnHoverWindowId;                                    // +0x68
+    int mnActiveKey;                                        // +0x6c
+    cSPUILayout* mpLayout;                                  // +0x70
     void  FUN_00de11a0();                                   // 0x00de11a0
     char  FUN_00de13d0(int, int);                           // 0x00de13d0
     void  FUN_00de0ae0(int);                                // 0x00de0ae0  $E441
@@ -6140,18 +6191,6 @@ public:
 class cPushMatrixOwner {
 public:
   void PushMatrix(const void* p);                      // 0x00ddfb50
-};
-class cAudioSystemAT {
-public:
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-  virtual u32  GetHandle();                            // 0x20
 };
 struct cSpaceGame {
   char pad00[0x24];
@@ -9815,101 +9854,92 @@ caseD_4096dd1:
 // @ 0x00de1e50
 void SG::FUN_00de1e50(float fScreenX, float fScreenY, int nKey)
 {
-    int self = (int)this;
-    int nBucketHead;
-    char bInside;
-    int* pWindow;
+    SGGroup* pNode;
+    SGGroup** ppBucket;
+    EA::UTFWin::IWindow* pWindow;
     unsigned nIndex;
     unsigned nCount;
-    unsigned nFlags;
-    int nAudioState;
-    int* pNode;
     int nActiveWindowId;
-    int* ppBucket;
-    float ptLocal[2];
+    int nAudioState;
+    union {
+        float ptLocal[2];
+        SGGroup* pFound;
+    };
 
-    *(char*)(self + 0x60) = 0;
+    mbAnyShown = 0;
     nActiveWindowId = 0;
-    if (*(int*)(self + 0x70) != 0) {
-        ppBucket = *(int**)(self + 0x24);
-        pNode = (int*)*ppBucket;
+    if (mpLayout != 0) {
+        ppBucket = mWindowGroups.mpBuckets;
+        pNode = *ppBucket;
         if (pNode == 0) {
             ppBucket = ppBucket + 1;
-            nBucketHead = (int)*ppBucket;
-            while (nBucketHead == 0) {
+            SGGroup* pBucketHead = *ppBucket;
+            while (pBucketHead == 0) {
                 ppBucket = ppBucket + 1;
-                nBucketHead = (int)*ppBucket;
+                pBucketHead = *ppBucket;
             }
-            pNode = (int*)*ppBucket;
+            pNode = *ppBucket;
         }
-        if (pNode != (int*)*(int*)(*(int*)(self + 0x24) + *(int*)(self + 0x28) * 4)) {
+        if (pNode != mWindowGroups.mpBuckets[mWindowGroups.mnBuckets]) {
             do {
-                pWindow = ((Layout_s00de_1710*)*(void**)(self + 0x70))->FindWindowByID(*pNode, 1);
+                pWindow = mpLayout->FindWindowByID(pNode->mKey, true);
                 if (pWindow != 0) {
                     ((void(__thiscall*)(void*, float, float, float*))(
                         (void**)(*(int**)pWindow))[200 / 4])(pWindow, fScreenX, fScreenY, ptLocal);
-                    bInside = ((char(__thiscall*)(void*, float, float))(
+                    bool bInside = ((char(__thiscall*)(void*, float, float))(
                         (void**)(*(int**)pWindow))[0xbc / 4])(pWindow, ptLocal[0], ptLocal[1]);
-                    if (bInside == 0 || *(char*)(self + 0x60) != 0) {
+                    if (!bInside || mbAnyShown != 0) {
                         nIndex = 0;
-                        nCount = (unsigned)((pNode[2] - pNode[1]) >> 2);
+                        nCount = pNode->mpWindowIDsEnd - pNode->mpWindowIDsBegin;
                         if (nCount != 0) {
                             do {
-                                pWindow = ((Layout_s00de_1710*)*(void**)(self + 0x70))
-                                             ->FindWindowByID(*(int*)(pNode[1] + nIndex * 4), 1);
+                                pWindow = mpLayout->FindWindowByID(pNode->mpWindowIDsBegin[nIndex], true);
                                 if (pWindow != 0) {
-                                    ((void(__thiscall*)(void*, int, int))(
-                                        (void**)(*(int**)pWindow))[0x7c / 4])(pWindow, 1, 0);
+                                    pWindow->SetFlag(1, false);
                                 }
                                 nIndex = nIndex + 1;
                             } while (nIndex < nCount);
                         }
                     } else {
-                        nFlags = ((unsigned(__thiscall*)(void*))((void**)(*(int**)pWindow))[0x28 / 4])(
-                            pWindow);
+                        unsigned nFlags = pWindow->GetFlags();
                         if ((nFlags & 1) != 0) {
-                            nActiveWindowId = ((int(__thiscall*)(void*))((void**)(*(int**)pWindow))[0x1c / 4])(
-                                pWindow);
+                            nActiveWindowId = pWindow->GetId();
                         }
                         nIndex = 0;
-                        nCount = (unsigned)((pNode[2] - pNode[1]) >> 2);
+                        nCount = pNode->mpWindowIDsEnd - pNode->mpWindowIDsBegin;
                         if (nCount != 0) {
                             do {
-                                if (*(int*)(pNode[1] + nIndex * 4) != 0 &&
-                                    (pWindow = ((Layout_s00de_1710*)*(void**)(self + 0x70))
-                                                  ->FindWindowByID(*(int*)(pNode[1] + nIndex * 4), 1),
+                                if (pNode->mpWindowIDsBegin[nIndex] != 0 &&
+                                    (pWindow = mpLayout->FindWindowByID(pNode->mpWindowIDsBegin[nIndex], true),
                                      pWindow != 0)) {
-                                    ((void(__thiscall*)(void*, int, int))(
-                                        (void**)(*(int**)pWindow))[0x7c / 4])(pWindow, 1, 1);
-                                    *(char*)(self + 0x60) = 1;
+                                    pWindow->SetFlag(1, true);
+                                    mbAnyShown = 1;
                                 }
                                 nIndex = nIndex + 1;
                             } while (nIndex < nCount);
                         }
                     }
                 }
-                pNode = (int*)pNode[6];
+                pNode = pNode->mpNext;
                 while (pNode == 0) {
-                    int** piVarTmp = (int**)(ppBucket + 1);
+                    SGGroup** ppNext = ppBucket + 1;
                     ppBucket = ppBucket + 1;
-                    pNode = (int*)*piVarTmp;
+                    pNode = *ppNext;
                 }
-            } while (pNode != (int*)*(int*)(*(int*)(self + 0x24) + *(int*)(self + 0x28) * 4));
+            } while (pNode != mWindowGroups.mpBuckets[mWindowGroups.mnBuckets]);
         }
-        if (*(char*)(self + 0x60) == 0 && nKey != 0) {
-            ((HT*)(self + 0x20))->find(ptLocal, &nKey);
-            pNode = (int*)*(int*)ptLocal;
-            if ((int)pNode != *(int*)(*(int*)(self + 0x24) + *(int*)(self + 0x28) * 4)) {
+        if (mbAnyShown == 0 && nKey != 0) {
+            mWindowGroups.find(&pFound, &nKey);
+            pNode = pFound;
+            if (pNode != mWindowGroups.mpBuckets[mWindowGroups.mnBuckets]) {
                 nIndex = 0;
-                nCount = (unsigned)((pNode[2] - pNode[1]) >> 2);
+                nCount = pNode->mpWindowIDsEnd - pNode->mpWindowIDsBegin;
                 if (nCount != 0) {
                     do {
-                        pWindow = ((Layout_s00de_1710*)*(void**)(self + 0x70))
-                                     ->FindWindowByID(*(int*)(pNode[1] + nIndex * 4), 1);
+                        pWindow = mpLayout->FindWindowByID(pNode->mpWindowIDsBegin[nIndex], true);
                         if (pWindow != 0) {
-                            ((void(__thiscall*)(void*, int, int))(
-                                (void**)(*(int**)pWindow))[0x7c / 4])(pWindow, 1, 1);
-                            *(char*)(self + 0x60) = 1;
+                            pWindow->SetFlag(1, true);
+                            mbAnyShown = 1;
                         }
                         nIndex = nIndex + 1;
                     } while (nIndex < nCount);
@@ -9917,59 +9947,55 @@ void SG::FUN_00de1e50(float fScreenX, float fScreenY, int nKey)
             }
         }
     }
-    if (nActiveWindowId != *(int*)(self + 100) && nActiveWindowId != 0) {
-        pWindow = EA_Audio_GetSystemAT();
-        if (pWindow == 0) {
+    if (nActiveWindowId != mnActiveWindowId && nActiveWindowId != 0) {
+        cAudioSystemAT* pAudio = (cAudioSystemAT*)EA_Audio_GetSystemAT();
+        if (pAudio == 0) {
             nAudioState = 0;
         } else {
-            nAudioState = ((int(__thiscall*)(void*))((void**)(*(int**)pWindow))[0x20 / 4])(pWindow);
+            nAudioState = pAudio->GetHandle();
         }
-        pWindow = EA_Audio_GetSystemAT();
-        if (pWindow != 0) {
-            ((void(__thiscall*)(void*, int))((void**)(*(int**)pWindow))[0x38 / 4])(pWindow, 0x3475365);
-            ((void(__thiscall*)(void*, int, int))((void**)(*(int**)pWindow))[0x40 / 4])(
-                pWindow, 0x3475381, 0xd607a5a7);
-            ((void(__thiscall*)(void*, int, int))((void**)(*(int**)pWindow))[0x40 / 4])(
-                pWindow, 0x3475385, nAudioState);
-            ((void(__thiscall*)(void*))((void**)(*(int**)pWindow))[0x58 / 4])(pWindow);
+        pAudio = (cAudioSystemAT*)EA_Audio_GetSystemAT();
+        if (pAudio != 0) {
+            pAudio->BeginEvent(0x3475365);
+            pAudio->SetEventParam(0x3475381, 0xd607a5a7);
+            pAudio->SetEventParam(0x3475385, nAudioState);
+            pAudio->PostEvent();
         }
     }
-    *(int*)(self + 100) = nActiveWindowId;
+    mnActiveWindowId = nActiveWindowId;
 }
 
 // @ 0x00de20e0
 void SG::FUN_00de20e0(int nSelectedId)
 {
-    int self = (int)this;
-    if (*(int*)(self + 0x70) != 0) {
-        int* ppBucket = *(int**)(self + 0x24);
-        int* pNode = (int*)*ppBucket;
+    if (mpLayout != 0) {
+        SGGroup** ppBucket = mWindowGroups.mpBuckets;
+        SGGroup* pNode = *ppBucket;
         if (pNode == 0) {
             ppBucket = ppBucket + 1;
-            int nBucketHead = (int)*ppBucket;
-            while (nBucketHead == 0) {
+            SGGroup* pBucketHead = *ppBucket;
+            while (pBucketHead == 0) {
                 ppBucket = ppBucket + 1;
-                nBucketHead = (int)*ppBucket;
+                pBucketHead = *ppBucket;
             }
-            pNode = (int*)*ppBucket;
+            pNode = *ppBucket;
         }
-        if (pNode != (int*)*(int*)(*(int*)(self + 0x24) + *(int*)(self + 0x28) * 4)) {
+        if (pNode != mWindowGroups.mpBuckets[mWindowGroups.mnBuckets]) {
             do {
-                int* pWindow = ((Layout_s00de_1710*)*(void**)(self + 0x70))->FindWindowByID(*pNode, 1);
+                EA::UTFWin::IWindow* pWindow = mpLayout->FindWindowByID(pNode->mKey, true);
                 if (pWindow != 0 &&
-                    (pWindow = (int*)((int(__thiscall*)(void*, int))(
-                        (void**)(*(int**)pWindow))[0xc / 4])(pWindow, 0x8ed27e7a),
+                    (pWindow = (EA::UTFWin::IWindow*)pWindow->AsInterface((EA::COM::InterfaceId)0x8ed27e7a),
                      pWindow != 0)) {
-                    bool bEq = (*pNode == nSelectedId);
+                    bool bEq = (pNode->mKey == nSelectedId);
                     ((void(__thiscall*)(void*, int, int))((void**)(*(int**)pWindow))[0x28 / 4])(
                         pWindow, 4, bEq);
                 }
-                pNode = (int*)pNode[6];
+                pNode = pNode->mpNext;
                 while (pNode == 0) {
-                    pNode = (int*)*(ppBucket + 1);
+                    pNode = *(ppBucket + 1);
                     ppBucket = ppBucket + 1;
                 }
-            } while (pNode != (int*)*(int*)(*(int*)(self + 0x24) + *(int*)(self + 0x28) * 4));
+            } while (pNode != mWindowGroups.mpBuckets[mWindowGroups.mnBuckets]);
         }
     }
 }
@@ -9977,89 +10003,77 @@ void SG::FUN_00de20e0(int nSelectedId)
 // @ 0x00de2180
 void SG::FUN_00de2180(float fScreenX, float fScreenY, int nActiveKey)
 {
-    int self = (int)this;
-    char bInside;
-    int* pWindow;
+    EA::UTFWin::IWindow* pWindow;
     unsigned nIndex;
     int nHoverKey;
     unsigned nCount;
-    int* ppBucketCur;
-    int* pNode;
-    int bEnabled;
-    int* ppBucket;
+    SGGroup** ppBucketCur;
+    SGGroup* pNode;
+    SGGroup** ppBucket;
     float ptLocal[2];
 
-    ((SG*)self)->FUN_00de1e50(fScreenX, fScreenY, nActiveKey);
-    ((SG*)self)->FUN_00de20e0(nActiveKey);
+    FUN_00de1e50(fScreenX, fScreenY, nActiveKey);
+    FUN_00de20e0(nActiveKey);
     nActiveKey = 0;
-    if (*(int*)(self + 0x70) != 0) {
-        pWindow = *(int**)(self + 4);
-        pNode = (int*)*pWindow;
-        ppBucket = pWindow;
+    if (mpLayout != 0) {
+        SGGroup** ppBuckets = mHoverGroups.mpBuckets;
+        pNode = *ppBuckets;
+        ppBucket = ppBuckets;
         if (pNode == 0) {
-            ppBucket = pWindow + 1;
+            ppBucket = ppBuckets + 1;
             nHoverKey = (int)*ppBucket;
             while (nHoverKey == 0) {
                 ppBucket = ppBucket + 1;
                 nHoverKey = (int)*ppBucket;
             }
-            pNode = (int*)*ppBucket;
+            pNode = *ppBucket;
         }
         nHoverKey = 0;
         ppBucketCur = ppBucket;
-        if (pNode != (int*)pWindow[*(int*)(self + 8)]) {
+        if (pNode != ppBuckets[mHoverGroups.mnBuckets]) {
             do {
-                pWindow = ((Layout_s00de_1710*)*(void**)(self + 0x70))->FindWindowByID(*pNode, 1);
+                pWindow = mpLayout->FindWindowByID(pNode->mKey, true);
                 if (pWindow != 0) {
                     ((void(__thiscall*)(void*, float, float, float*))(
                         (void**)(*(int**)pWindow))[200 / 4])(pWindow, fScreenX, fScreenY, ptLocal);
-                    bInside = ((char(__thiscall*)(void*, float, float))(
+                    bool bInside = ((char(__thiscall*)(void*, float, float))(
                         (void**)(*(int**)pWindow))[0xbc / 4])(pWindow, ptLocal[0], ptLocal[1]);
-                    if (bInside == 0) {
+                    if (!bInside) {
                         nIndex = 0;
-                        nCount = (unsigned)((pNode[2] - pNode[1]) >> 2);
+                        nCount = pNode->mpWindowIDsEnd - pNode->mpWindowIDsBegin;
                         ppBucketCur = ppBucket;
                         if (nCount != 0) {
                             do {
-                                pWindow = ((Layout_s00de_1710*)*(void**)(self + 0x70))
-                                             ->FindWindowByID(*(int*)(pNode[1] + nIndex * 4), 1);
+                                pWindow = mpLayout->FindWindowByID(pNode->mpWindowIDsBegin[nIndex], true);
                                 if (pWindow != 0) {
-                                    ((void(__thiscall*)(void*, int, int))(
-                                        (void**)(*(int**)pWindow))[0x7c / 4])(pWindow, 1, 0);
+                                    pWindow->SetFlag(1, false);
                                 }
                                 nIndex = nIndex + 1;
                             } while (nIndex < nCount);
                         }
-                    } else if ((int)((pNode[2] - pNode[1]) >> 2) != 0) {
-                        pWindow = ((Layout_s00de_1710*)*(void**)(self + 0x70))->FindWindowByID((int)pNode[1], 1);
-                        nIndex = ((unsigned(__thiscall*)(void*))((void**)(*(int**)pWindow))[0x28 / 4])(
-                            pWindow);
+                    } else if ((((int)pNode->mpWindowIDsEnd - (int)pNode->mpWindowIDsBegin) >> 2) != 0) {
+                        pWindow = mpLayout->FindWindowByID((int)(size_t)pNode->mpWindowIDsBegin, true);
+                        nIndex = pWindow->GetFlags();
                         if ((nIndex & 1) != 0) {
-                            nActiveKey = (int)pNode[1];
-                            *(int*)(self + 0x6c) = nActiveKey;
+                            nActiveKey = (int)(size_t)pNode->mpWindowIDsBegin;
+                            mnActiveKey = nActiveKey;
                         }
                     }
                 }
-                pNode = (int*)pNode[6];
+                pNode = pNode->mpNext;
                 while (pNode == 0) {
-                    int** ppNext = (int**)(ppBucketCur + 1);
+                    SGGroup** ppNext = ppBucketCur + 1;
                     ppBucketCur = ppBucketCur + 1;
                     ppBucket = ppBucketCur;
-                    pNode = (int*)*ppNext;
+                    pNode = *ppNext;
                 }
                 nHoverKey = nActiveKey;
-            } while (pNode != (int*)*(int*)(*(int*)(self + 4) + *(int*)(self + 8) * 4));
+            } while (pNode != mHoverGroups.mpBuckets[mHoverGroups.mnBuckets]);
         }
-        if (*(int*)(self + 0x68) != 0 &&
-            (pWindow = ((Layout_s00de_1710*)*(void**)(self + 0x70))->FindWindowByID(*(int*)(self + 0x68), 1),
+        if (mnHoverWindowId != 0 &&
+            (pWindow = mpLayout->FindWindowByID(mnHoverWindowId, true),
              pWindow != 0)) {
-            if (nHoverKey == 0 || nHoverKey == *(int*)(self + 0x68)) {
-                bEnabled = 1;
-            } else {
-                bEnabled = 0;
-            }
-            ((void(__thiscall*)(void*, int, int))((void**)(*(int**)pWindow))[0x7c / 4])(pWindow, 1,
-                                                                                        bEnabled);
+            pWindow->SetFlag(1, nHoverKey == 0 || nHoverKey == mnHoverWindowId);
         }
     }
 }
