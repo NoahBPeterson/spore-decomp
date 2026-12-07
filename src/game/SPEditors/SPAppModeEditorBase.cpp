@@ -10281,6 +10281,8 @@ void cAppModeEditorBase::UpdateAnimatedCreature()
     }
 }
 
+typedef Vector3 Vector3_s0057_af00;            // 0x0057af00 has a goto, so its text stays as on main
+
 // @ 0x0057af00
 namespace SP {
 EditorPickResult cAppModeEditorBase_s0057_af00::Pick(float x, float y, bool bBlocksOnly)
@@ -10297,8 +10299,8 @@ EditorPickResult cAppModeEditorBase_s0057_af00::Pick(float x, float y, bool bBlo
 
     float t = 0.0f;
     int hitIndex = -1;
-    Vector3 rayStart;
-    Vector3 rayEnd;
+    Vector3_s0057_af00 rayStart;
+    Vector3_s0057_af00 rayEnd;
     App_s0057_af00()->GetViewer()->GetCameraRay(x, y, &rayStart, &rayEnd);
 
     if (!bBlocksOnly) {
@@ -10399,16 +10401,16 @@ EditorPickResult cAppModeEditorBase_s0057_af00::Pick(float x, float y, bool bBlo
             blockSettings.requiredGroupFlags.set(ModelManager_s0057_af00()->GetGroupFlag(kGroupRigblock, 0));
             if (mbPickVertebrae)
                 blockSettings.requiredGroupFlags.set(ModelManager_s0057_af00()->GetGroupFlag(kGroupVertebra, 0));
-            Vector3 rigblockHit;
+            Vector3_s0057_af00 rigblockHit;
             cMWModel_s0057_af00* pRigblockModel = mpMainModelWorld->FindFirstModelAlongLine(rayStart, rayEnd, &t, &rigblockHit, 0, blockSettings, &blockPick.mHitIndex, 0);
 
             bool bSkinHitLod1 = false;
             bool bSkinHit = false;
             float skinDistance = -1.0f;
-            Vector3 skinPos;
-            Vector3 skinNormal;
+            Vector3_s0057_af00 skinPos;
+            Vector3_s0057_af00 skinNormal;
             if (mpSkinManager && !bBallConnectorPicked) {
-                Vector3 dir = SP::normalized_safe(rayEnd - rayStart);
+                Vector3_s0057_af00 dir = SP::normalized_safe(rayEnd - rayStart);
                 bSkinHitLod1 = mpSkinManager->PickSkin(1, rayStart, dir, &skinPos, &skinNormal, &skinDistance, true);
                 bSkinHit = bSkinHitLod1;
                 if (!bSkinHitLod1)
