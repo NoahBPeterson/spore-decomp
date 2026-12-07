@@ -914,6 +914,9 @@ struct Hashtable2 {
     HashNode2* EndNode();
 };
 struct Hashtable3 {
+    char         mPad00[4];
+    int*         mpBuckets;               // +0x04
+    unsigned int mBucketCount;            // +0x08
     int* Find(int* out, unsigned int* key);   // 0xb74740
     void* FindNode(void* node, int* key, unsigned int hash);  // 0xb72f10
 };
@@ -2796,10 +2799,16 @@ struct T59b0 {
 };
 struct E18_s00b7_4f80 { float f0, f1, f2, f3; char c; int i; };
 struct T5a30 {
+    E18_s00b7_4f80* mpBegin;              // +0x00
+    E18_s00b7_4f80* mpEnd;                // +0x04
+    E18_s00b7_4f80* mpCapEnd;             // +0x08
     void Insert(E18_s00b7_4f80* pos, E18_s00b7_4f80* value);
 };
 struct E16 { float x, y, z; char c; char pad[3]; };
 struct T5dc0 {
+    char* mpBegin;                        // +0x00
+    char* mpEnd;                          // +0x04
+    char* mpCapEnd;                       // +0x08
     void Insert(char* at, unsigned n, const void* value);
 };
 // ---- items of slice s00b74f80 end
@@ -4319,51 +4328,70 @@ void* __fastcall FUN_00b74370(int self)
 }
 
 // @ 0x00b74400
+struct SpawnedEffectObj {                 // the effect object the model world creates
+    char     mPad00[4];
+    unsigned mFlags;                      // +0x04
+    char     mPad08[2];
+    short    mUseCount;                   // +0x0a
+    char     mPad0c[0x18 - 0x0c];
+    int      mScale;                      // +0x18  float bits
+    char     mPad1c[0x44 - 0x1c];
+    unsigned mTypeBits[2];                // +0x44  64-bit set of model types
+    char     mPad4c[0x58 - 0x4c];
+    float    mAlpha;                      // +0x58
+};
+struct EffectDesc {                       // what FUN_00b73e70 hands back
+    char mPad00[4];
+    char mSub04[0x10 - 0x04];             // +0x04
+    int  mScale;                          // +0x10
+    char mSub14[1];                       // +0x14
+};
 unsigned char __stdcall FUN_00b74400(int self)
 {
+    EffectRec* rec = (EffectRec*)self;
     int* world = (int*)SP_GonzagoModelWorld();
     if (world == 0) return 0;
     (*(void(__thiscall**)(int*))*world)(world);
-    int id = *(int*)(self + 0x74);
-    if (id == 0 || id == 0x2ebcd6a6) id = *(int*)(self + 0x6c);
+    int id = rec->mIdA;
+    if (id == 0 || id == 0x2ebcd6a6) id = rec->mIdB;
     unsigned char result = 0;
     if (world != 0) {
-        if (id != 0 && id != 0x2ebcd6a6 && *(int*)(self + 0x58) != 0 &&
-            *(int*)(self + 0x88) != 3 && *(int*)(self + 0x88) != 4 &&
-            *(int*)(self + 0x78) == 0) {
+        if (id != 0 && id != 0x2ebcd6a6 && rec->mPad58 != 0 &&
+            rec->mType != 3 && rec->mType != 4 &&
+            rec->mpInstance == 0) {
             void* a = g_1687ad0 == 0 ? (void*)g_156b424 : (void*)g_156b470;
-            int* obj = (int*)(*(int*(__thiscall**)(int*, int, void*, int))(*(int*)world + 0xc))(world, id, a, 0);
+            SpawnedEffectObj* obj = (SpawnedEffectObj*)(*(int*(__thiscall**)(int*, int, void*, int))(*(int*)world + 0xc))(world, id, a, 0);
             if (obj != 0) {
-                *(float*)((char*)obj + 0x58) = *(float*)((char*)self + 0x68);
-                *(unsigned int*)((char*)obj + 4) |= 2;
-                *(int*)((char*)obj + 0x44) = 0;
-                *(int*)((char*)obj + 0x48) = 0;
+                obj->mAlpha = rec->mAlpha;
+                obj->mFlags |= 2;
+                obj->mTypeBits[0] = 0;
+                obj->mTypeBits[1] = 0;
                 int* mm = (int*)SP_ModelManager();
                 unsigned int bit = (*(unsigned int(__thiscall**)(int*, int, int))(*(int*)mm + 0x28))(mm, 0x420b420, 0);
                 if (bit < 0x40) {
-                    *(unsigned int*)((char*)obj + 0x44 + (bit >> 5) * 4) |= 1u << (bit & 0x1f);
+                    obj->mTypeBits[bit >> 5] |= 1u << (bit & 0x1f);
                 }
-                int* d = (int*)FUN_00b73e70(self);
-                FUN_00571d40((char*)d + 4);
-                FUN_00571d20((char*)d + 0x14);
+                EffectDesc* d = (EffectDesc*)FUN_00b73e70(self);
+                FUN_00571d40(d->mSub04);
+                FUN_00571d20(d->mSub14);
                 result = 1;
-                *(int*)((char*)obj + 0x18) = *(int*)((char*)d + 0x10);
-                *(short*)((char*)obj + 10) += 1;
-                if ((*(unsigned char*)(self + 0x34) & 4) != 0) {
-                    *(short*)((char*)obj + 10) += 1;
-                    *(int*)((char*)obj + 0x18) = 0x3f800000;
+                obj->mScale = d->mScale;
+                obj->mUseCount += 1;
+                if ((*(unsigned char*)&rec->mFlags & 4) != 0) {
+                    obj->mUseCount += 1;
+                    obj->mScale = 0x3f800000;
                 }
                 FUN_00478db0(obj);
-                *(unsigned int*)(self + 0x34) |= 1;
-                if (*(int*)(self + 0x54) == 0) {
-                    if (*(int*)(self + 0x70) != 0) {
-                        *(unsigned int*)(*(int*)(self + 0x70) + 4) &= 0xfffffffe;
-                        int* w2 = *(int**)(self + 0x70);
-                        int* in = (int*)*w2;
-                        ((Fn16c)((void**)in)[0x16c / 4])(in, w2, 0);
+                rec->mFlags |= 1;
+                if (rec->mpModel == 0) {
+                    if (rec->mpWrapper != 0) {
+                        rec->mpWrapper->mFlags &= 0xfffffffe;
+                        Wrapper* w2 = rec->mpWrapper;
+                        Inner* in = w2->impl;
+                        ((Fn16c)in->vptr[0x16c / 4])(in, w2, 0);
                     }
                 } else {
-                    ((Fn_vif)FUN_00a887b0)((void*)*(int*)(self + 0x54), *(int*)(self + 0x5c), 0.0f);
+                    ((Fn_vif)FUN_00a887b0)(rec->mpModel, rec->mModelIndex, 0.0f);
                 }
             }
         }
@@ -4434,8 +4462,8 @@ int* Hashtable3::Find(int* out, unsigned int* key)
 {
     unsigned int k2 = key[2];
     unsigned int h = key[0] ^ k2;
-    unsigned int bi = h % *(unsigned int*)((char*)this + 8);
-    int* bucket = (int*)(*(int*)((char*)this + 4) + bi * 4);
+    unsigned int bi = h % mBucketCount;
+    int* bucket = mpBuckets + bi;
     void* node = FindNode((void*)*bucket, (int*)key, h);
     if (node != 0) {
         unsigned int* p = *(unsigned int**)((char*)node + 0xc70);
@@ -4453,7 +4481,7 @@ int* Hashtable3::Find(int* out, unsigned int* key)
         out[3] = (int)slot;
         return out;
     }
-    int* endb = (int*)(*(int*)((char*)this + 4) + *(int*)((char*)this + 8) * 4);
+    int* endb = mpBuckets + mBucketCount;
     int v = *endb;
     out[0] = v;
     out[1] = (int)endb;
@@ -4918,45 +4946,49 @@ void f_00b75570(V3* p1, V3* first, V3* p2, V3* last, V3* dst, CmpV3 cmp)
 }
 
 // @ 0x00b75620
-void f_00b75620(int** first, int** last, int* pivot, float x, float y, float z)
+struct ObstaclePos {                      // the position of an obstacle
+    char  mPad00[0x38];
+    float x, y, z;                        // +0x38
+};
+void f_00b75620(ObstaclePos** first, ObstaclePos** last, ObstaclePos* pivot, float x, float y, float z)
 {
     for (;;) {
-        int* v;
+        ObstaclePos* v;
         for (;;) {
             v = *first;
-            float dv = (y - *(float*)((char*)v + 0x3c))
-                     * (y - *(float*)((char*)v + 0x3c))
-                     + (z - *(float*)((char*)v + 0x40))
-                     * (z - *(float*)((char*)v + 0x40))
-                     + (x - *(float*)((char*)v + 0x38))
-                     * (x - *(float*)((char*)v + 0x38));
-            float dp = (y - *(float*)((char*)pivot + 0x3c))
-                     * (y - *(float*)((char*)pivot + 0x3c))
-                     + (z - *(float*)((char*)pivot + 0x40))
-                     * (z - *(float*)((char*)pivot + 0x40))
-                     + (x - *(float*)((char*)pivot + 0x38))
-                     * (x - *(float*)((char*)pivot + 0x38));
+            float dv = (y - v->y)
+                     * (y - v->y)
+                     + (z - v->z)
+                     * (z - v->z)
+                     + (x - v->x)
+                     * (x - v->x);
+            float dp = (y - pivot->y)
+                     * (y - pivot->y)
+                     + (z - pivot->z)
+                     * (z - pivot->z)
+                     + (x - pivot->x)
+                     * (x - pivot->x);
             if (dp <= dv)
                 break;
             ++first;
         }
 
-        float dp = (y - *(float*)((char*)pivot + 0x3c))
-                 * (y - *(float*)((char*)pivot + 0x3c))
-                 + (z - *(float*)((char*)pivot + 0x40))
-                 * (z - *(float*)((char*)pivot + 0x40))
-                 + (x - *(float*)((char*)pivot + 0x38))
-                 * (x - *(float*)((char*)pivot + 0x38));
-        int* w;
+        float dp = (y - pivot->y)
+                 * (y - pivot->y)
+                 + (z - pivot->z)
+                 * (z - pivot->z)
+                 + (x - pivot->x)
+                 * (x - pivot->x);
+        ObstaclePos* w;
         float dw;
         do {
             w = *--last;
-            dw = (y - *(float*)((char*)w + 0x3c))
-               * (y - *(float*)((char*)w + 0x3c))
-               + (z - *(float*)((char*)w + 0x40))
-               * (z - *(float*)((char*)w + 0x40))
-               + (x - *(float*)((char*)w + 0x38))
-               * (x - *(float*)((char*)w + 0x38));
+            dw = (y - w->y)
+               * (y - w->y)
+               + (z - w->z)
+               * (z - w->z)
+               + (x - w->x)
+               * (x - w->x);
         } while (dw > dp);
 
         if (first >= last)
@@ -5100,9 +5132,9 @@ void T59b0::FreeTable(int* buckets, unsigned n)
 // @ 0x00b75a30
 void T5a30::Insert(E18_s00b7_4f80* pos, E18_s00b7_4f80* value)
 {
-    E18_s00b7_4f80* mEnd = *(E18_s00b7_4f80**)((char*)this + 4);
-    E18_s00b7_4f80* mCapEnd = *(E18_s00b7_4f80**)((char*)this + 8);
-    E18_s00b7_4f80* mBegin = *(E18_s00b7_4f80**)((char*)this + 0);
+    E18_s00b7_4f80* mEnd = mpEnd;
+    E18_s00b7_4f80* mCapEnd = mpCapEnd;
+    E18_s00b7_4f80* mBegin = mpBegin;
 
     if (mEnd != mCapEnd) {
         if (value >= pos && value < mEnd)
@@ -5111,7 +5143,7 @@ void T5a30::Insert(E18_s00b7_4f80* pos, E18_s00b7_4f80* value)
             *mEnd = mEnd[-1];
         FUN_00cc8b50(pos, mEnd - 1, mEnd);
         *pos = *value;
-        *(E18_s00b7_4f80**)((char*)this + 4) = mEnd + 1;
+        mpEnd = mEnd + 1;
         return;
     }
 
@@ -5133,9 +5165,9 @@ void T5a30::Insert(E18_s00b7_4f80* pos, E18_s00b7_4f80* value)
     if (mBegin != 0 && *(int*)((char*)mBegin - 4) != 0)
         operator delete(mBegin);
 
-    *(E18_s00b7_4f80**)((char*)this + 4) = dst;
-    *(E18_s00b7_4f80**)((char*)this + 0) = nb;
-    *(E18_s00b7_4f80**)((char*)this + 8) = (E18_s00b7_4f80*)((char*)nb + size * 0x18);
+    mpEnd = dst;
+    mpBegin = nb;
+    mpCapEnd = (E18_s00b7_4f80*)((char*)nb + size * 0x18);
 }
 
 // @ 0x00b75b80
@@ -5220,9 +5252,9 @@ void f_00b75c60(V3* a, V3* b, V3* buf, CmpV3 cmp)
 // @ 0x00b75dc0
 void T5dc0::Insert(char* at, unsigned n, const void* value)
 {
-    char* mEnd = *(char**)((char*)this + 4);
-    char* mCapEnd = *(char**)((char*)this + 8);
-    char* mBegin = *(char**)((char*)this + 0);
+    char* mEnd = mpEnd;
+    char* mCapEnd = mpCapEnd;
+    char* mBegin = mpBegin;
 
     unsigned avail = (unsigned)(mCapEnd - mEnd) >> 4;
     if (n > avail) {
@@ -5237,9 +5269,9 @@ void T5dc0::Insert(char* at, unsigned n, const void* value)
         char* dst = FUN_00b739f0(at, mEnd, mid + n * 0x10);
         if (mBegin != 0 && *(int*)(mBegin - 4) != 0)
             operator delete(mBegin);
-        *(char**)((char*)this + 4) = dst;
-        *(char**)((char*)this + 0) = nb;
-        *(char**)((char*)this + 8) = nb + size * 0x10;
+        mpEnd = dst;
+        mpBegin = nb;
+        mpCapEnd = nb + size * 0x10;
         return;
     }
 
@@ -5257,16 +5289,16 @@ void T5dc0::Insert(char* at, unsigned n, const void* value)
     if (n < elemsAfter) {
         char* dst = mEnd - n * 0x10;
         FUN_00b73890((void**)&value, dst, mEnd, mEnd, at);
-        *(char**)((char*)this + 4) = mEnd + n * 0x10;
+        mpEnd = mEnd + n * 0x10;
         FUN_00edba80(at, dst, mEnd + n * 0x10);
         FUN_00898580(at, at + n * 0x10, &local);
     } else {
         char* oldEnd = mEnd;
         FUN_00b738e0(mEnd, n - elemsAfter, &local);
-        *(char**)((char*)this + 4) = mEnd + (n - elemsAfter) * 0x10;
+        mpEnd = mEnd + (n - elemsAfter) * 0x10;
         FUN_00b73890((void**)&at, at, oldEnd, mEnd + (n - elemsAfter) * 0x10,
                       at);
-        *(char**)((char*)this + 4) = mEnd
+        mpEnd = mEnd
             + (n - elemsAfter) * 0x10 + elemsAfter * 0x10;
         FUN_00898580(at, oldEnd, &local);
     }
