@@ -7,7 +7,6 @@
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
-typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cError.h"
 #include <new>
@@ -22,7 +21,7 @@ struct CSplitCtor { int *copy(int *src); };
 
 // ---- items of slice s007e06b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
-void Matrix3_Assign(void* dst, const void* src);     // 0x0041cb40
+struct Matrix33 { float m[9]; void Assign(const Matrix33& o); };
 struct VtblObj;
 struct cSPTransform_s007e_06b0 {
     uint16_t mFlags;        // +0x00
@@ -145,7 +144,7 @@ cSplitControllerEffect::cSplitControllerEffect(void* owner)
     mTransform.mTranslation[1] = gZero3[1];
     mTransform.mTranslation[2] = gZero3[2];
     mTransform.mScale = gOne;
-    ((void(__thiscall*)(void*, const void*))Matrix3_Assign)(&mTransform.mRotation, &gIdentity33);
+    mTransform.mRotation.Assign(gIdentity33);
 }
 
 // @ 0x007e10c0
@@ -160,7 +159,7 @@ void cSplitControllerEffect::AddInstance(int a, void* b)
     local.mTranslation[1] = src->mTranslation[1];
     local.mTranslation[2] = src->mTranslation[2];
     local.mScale = src->mScale;
-    ((void(__thiscall*)(void*, const void*))Matrix3_Assign)(&local.mRotation, &src->mRotation);
+    local.mRotation.Assign(src->mRotation);
 
     ((PreTransformFn)FUN_00537f40)(&local, (void*)a);
     *t = local;
@@ -171,9 +170,9 @@ void cSplitControllerEffect::AddInstance(int a, void* b)
     float my = -(f6c * s);
     float mz = -(f70 * s);
     Vector3 shift;
-    shift.x = rot.xAxis.x * mx + rot.yAxis.x * my + rot.zAxis.x * mz;
-    shift.y = rot.xAxis.y * mx + rot.yAxis.y * my + rot.zAxis.y * mz;
-    shift.z = rot.xAxis.z * mx + rot.yAxis.z * my + rot.zAxis.z * mz;
+    shift.x = rot.m[0] * mx + rot.m[3] * my + rot.m[6] * mz;
+    shift.y = rot.m[1] * mx + rot.m[4] * my + rot.m[7] * mz;
+    shift.z = rot.m[2] * mx + rot.m[5] * my + rot.m[8] * mz;
     t->mTranslation[0] += shift.x;
     t->mTranslation[1] += shift.y;
     t->mTranslation[2] += shift.z;
