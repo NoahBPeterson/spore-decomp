@@ -1868,7 +1868,7 @@ extern void* vtbl_UIBehaviorMessage[];  // 0x013eb844
 extern const char gStateNameTable[];            // 0x01654c00
 extern const uint32_t kResetWindowIDs[5];       // 0x0147e51c
 extern const uint32_t kButtonWindowIDs[6];      // 0x0147e4d8
-extern const uint32_t kWindowFlagParam;         // 0x013ec468
+extern const wchar_t kWindowFlagParam[];         // 0x013ec468
 extern const float kfZoomDuration;              // 0x015a2df4
 extern const wchar_t* const gpSporePathBegin;   // 0x015689a8
 extern const uint32_t kAssetKey;                // 0x015a3e90
@@ -1885,19 +1885,6 @@ void operator delete[](void* p);                            // 0x00f47380
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
 #define PV16 PV8 PV8
-struct IWindow_s00de_b840 {
-    PV8 PV2 PV
-    virtual uint32_t GetState();                        // +0x2c
-    PV8 PV8 PV2 PV
-    virtual void SetFlag(int flag, int value);          // +0x7c
-    virtual void SetParam(const void* param);            // +0x80
-};
-class cSPUILayout_s00de_b840 {
-public:
-    uint32_t pad[3];
-    IWindow_s00de_b840* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
-    void SetVisibility(bool visible);                       // 0x00810590
-};
 class cSPUIGlobalUI {
 public:
     uint32_t pad[3];
@@ -1982,8 +1969,7 @@ struct GGEGlobal {
     uint8_t pad110[0x30];
     bool mb140;                 // +0x140
     uint8_t pad141[3];
-    cSPUILayout_s00de_b840 mLayout;        // +0x144
-    uint8_t pad150[0x0c];
+    cSPUILayout mLayout;        // +0x144
     IEffectStore* mpEffectStore;    // +0x15c
     uint8_t pad160[0x24];
     cSPUIGlobalUI* mpGlobalUI;      // +0x184
@@ -2050,7 +2036,7 @@ struct cGameInfo {
     uint32_t mA8;               // +0xa8
     bool mbAC;                  // +0xac
     uint8_t padAD[0x0b];
-    cSPUILayout_s00de_b840* mpLayout;      // +0xb8
+    cSPUILayout* mpLayout;      // +0xb8
     cStarRecord* GetStarRecord();   // 0x00de4610
 };
 struct cTerrainSphere {
@@ -2080,8 +2066,8 @@ struct cGalaxyGameEntryUIStateMachine {
     int mCountdown;             // +0x08
     cGameInfo* mpGameInfo;      // +0x0c
     uint8_t pad10[0x18];
-    cSPUILayout_s00de_b840 mLayout;        // +0x28
-    uint8_t pad34[0x50];
+    cSPUILayout mLayout;        // +0x28
+    uint8_t pad40[0x44];
     struct PlayEntry {
         uint8_t pad00[0xac];
         uint32_t mAC;           // +0xac
@@ -13128,7 +13114,7 @@ void cGalaxyGameEntryUIStateMachine::Update(int arg)
 // @ 0x00dec360
 void CloseAssetBrowserUI()
 {
-    IWindow_s00de_b840* pWindow = gpGGE->mLayout.FindWindowByID(0x615a5ff, true);
+    EA::UTFWin::IWindow* pWindow = gpGGE->mLayout.FindWindowByID(0x615a5ff, true);
     if (pWindow)
         pWindow->SetFlag(1, 0);
     gpGGE->MoveTo(1);
@@ -13162,9 +13148,9 @@ void cGalaxyGameEntryUIStateMachine::SetDeferredWindow(uint32_t id, void* param)
 void cGalaxyGameEntryUIStateMachine::ResetGameUI()
 {
     for (uint32_t i = 0; i < 5; ++i) {
-        IWindow_s00de_b840* pWindow = mLayout.FindWindowByID(kResetWindowIDs[i], true);
+        EA::UTFWin::IWindow* pWindow = mLayout.FindWindowByID(kResetWindowIDs[i], true);
         if (pWindow)
-            pWindow->SetParam(&kWindowFlagParam);
+            pWindow->SetText(kWindowFlagParam);
     }
 }
 
@@ -13195,9 +13181,9 @@ void cGalaxyGameEntryUIStateMachine::ResetButtons()
 // @ 0x00dec540
 bool cGalaxyGameEntryUIStateMachine::IsAssetWindowOn(uint32_t id)
 {
-    IWindow_s00de_b840* pWindow = mLayout.FindWindowByID(id, true);
+    EA::UTFWin::IWindow* pWindow = mLayout.FindWindowByID(id, true);
     if (pWindow)
-        return (pWindow->GetState() >> 2) & 1;
+        return ((unsigned int)pWindow->GetState() >> 2) & 1;
     return false;
 }
 
