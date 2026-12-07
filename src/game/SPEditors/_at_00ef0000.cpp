@@ -897,7 +897,11 @@ typedef void*  (__thiscall* PFN_p)(void*);
 void*   __cdecl SP_NounManager();                       // 0xb3d300
 void*   __cdecl SP_GameTimeManager();                   // 0xb3d380
 void*   __cdecl SP_PlanetModel();                       // 0xb3d350
-void*   __cdecl FUN_00401010_s00ef_26c0();                         // 0x401010
+struct IObj28 {
+    V8 V2
+    virtual int v28();                                 // +0x28
+};
+IObj28* __cdecl FUN_00401010_s00ef_26c0();                         // 0x401010
 void*   __cdecl FUN_00eeca30(void* p);                  // 0xeeca30
 uint32_t __cdecl FUN_00ef1990(void* first, void* last, void* self); // 0xef1990
 void    __cdecl FUN_00ef0b80();                         // 0xef0b80
@@ -926,6 +930,10 @@ struct cGameNounManager {
     void ProcessPending();                                          // 0xb22960
     NounVec* GetGameDataVector(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e); // 0xb21340
     void RemoveNoun(void* noun);                                    // 0xb225d0
+};
+struct IObjAc {
+    V16 V16 V8 V2 V
+    virtual void* vac();                               // +0xac
 };
 struct PropObj {
 virtual void q00();
@@ -4757,7 +4765,7 @@ void PlanetFlow::RebuildModels()
         if (props != 0) {
             void* out = 0;
             if (props->Query(0x50caab1u, &out) != 0 &&
-                *(uint16_t*)((uint8_t*)out + 0x12) == 1) {
+                ((IProp*)out)->mType == 1) {
                 flag = (uint8_t)*FUN_0041e920(out);
             }
         }
@@ -4785,9 +4793,9 @@ void PlanetFlow::RebuildModels()
         void* vend = store->mpEnd;
         if (it != vend) {
             for (;;) {
-                void* obj = FUN_00eeca30((uint8_t*)it + 4);
+                IObjAc* obj = (IObjAc*)FUN_00eeca30((uint8_t*)it + 4);
                 if (obj != 0) {
-                    void* model = ((PFN_p)*(void**)(*(char**)obj + 0xac))(obj);
+                    void* model = obj->vac();
                     if (model != 0) {
                         cMWModel* mod = (cMWModel*)model;
                         mod->AddRef();
@@ -4890,8 +4898,8 @@ void PlanetFlow::AdvanceStage()
         }
         break;
     case 1: {
-        void* o = FUN_00401010_s00ef_26c0();
-        int r = ((int (__thiscall*)(void*))*(void**)(*(char**)o + 0x28))(o);
+        IObj28* o = FUN_00401010_s00ef_26c0();
+        int r = o->v28();
         if (r == 0)
             this->mStage++;
         break;
