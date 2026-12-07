@@ -1659,43 +1659,6 @@ void  FUN_00c723d0_local(void* self);                               // 0x00c723d
 void  FUN_00c8b2e0_00(void);                                        // 0x00c8b2e0
 void* FUN_00d01260(void* a, void* b, void* c, int d);               // 0x00d01260
 void  FUN_004b5440(void* p);                                        // 0x004b5440
-struct PlanetCls_s00c7_2c60 {
-    void AddDebugInfo_00c72c60(void* str);
-    void AddDebugInfo_00c72ce0(void* str);
-    bool FUN_00c72d70(int key);  // 0x00c72d70 (PlanetCls::FUN_00c72d70)
-    void FUN_00c72dd0(int v);  // 0x00c72dd0 (PlanetCls::FUN_00c72dd0)
-    void FUN_00c72e10(char* pd);  // 0x00c72e10 (PlanetCls::FUN_00c72e10)
-    bool FUN_00c73250();  // 0x00c73250 (PlanetCls::FUN_00c73250)
-    void FUN_00c73270(int* key);  // 0x00c73270 (PlanetCls::FUN_00c73270)
-    void FUN_00c732c0(int* key);  // 0x00c732c0 (PlanetCls::FUN_00c732c0)
-    void FUN_00c73310();  // 0x00c73310 (PlanetCls::FUN_00c73310)
-    void FUN_00c73330();  // 0x00c73330 (PlanetCls::FUN_00c73330)
-    int FUN_00c73350(int* key);  // 0x00c73350 (PlanetCls::FUN_00c73350)
-    void FUN_00c733b0();  // 0x00c733b0 (PlanetCls::FUN_00c733b0)
-    void** FUN_00c73520(void** out);  // 0x00c73520 (PlanetCls::FUN_00c73520)
-    int* FUN_00c735e0(int* key);  // 0x00c735e0 (PlanetCls::FUN_00c735e0)
-    void FUN_00c73680();  // 0x00c73680 (PlanetCls::FUN_00c73680)
-    void FUN_00c73b60();  // 0x00c73b60 (PlanetCls::FUN_00c73b60)
-};
-struct PlanetCls {
-    void AddDebugInfo_00c72c60(void* str);
-    void AddDebugInfo_00c72ce0(void* str);
-    bool FUN_00c72d70(int key);
-    void FUN_00c72dd0(int v);
-    void FUN_00c72e10(char* pd);
-    bool FUN_00c73250();
-    void FUN_00c73270(int* key);
-    void FUN_00c732c0(int* key);
-    void FUN_00c73310();
-    void FUN_00c73330();
-    int FUN_00c73350(int* key);
-    void FUN_00c733b0();
-    void** FUN_00c73520(void** out);
-    int* FUN_00c735e0(int* key);
-    void FUN_00c72d00(void* r, void* k);   // 0x00c72d00 thiscall
-    void FUN_00c73680();
-    void FUN_00c73b60();
-};
 // ---- items of slice s00c72c60 end
 
 // ---- items of slice s00c73cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1719,7 +1682,7 @@ struct EaMap {
     void  find(void* out, void* key);   // 0x00c729b0  thiscall, ret 8
     void* insert(void* key);            // 0x00ba4520  thiscall, ret 4
 };
-struct EaVec { void* begin; void* end; };  // two-pointer eastl vector
+struct EaVec { void* begin; void* end; void* cap; };  // eastl vector
 struct Key12 { unsigned k0, k1, k2; };
 inline bool KeyLess(const void* a, const void* b)
 {
@@ -1730,13 +1693,18 @@ inline bool KeyLess(const void* a, const void* b)
     return x[1] < y[1];
 }
 struct ComCtxRef {                 // the planet data reached through cPlanet::+0x13c
-    char  mPad00[0xbc];            // +0x000
+    char  mPad00[0xb0];            // +0x000
+    int*  mVehBegin;               // +0x0b0  vehicle vector begin
+    int*  mVehEnd;                 // +0x0b4
+    char  mPadB8[0xbc - 0xb8];     // +0x0b8
     EaVec mVecBC;                  // +0x0bc  scanned-key vector A (12-byte records)
-    char  mPadC4[0xd0 - 0xc4];     // +0x0c4
+    char  mPadC8[0xd0 - 0xc8];     // +0x0c8
     EaVec mVecD0;                  // +0x0d0  scanned-key vector B
-    char  mPadD8[0x15c - 0xd8];    // +0x0d8
+    char  mPadDC[0xe4 - 0xdc];     // +0x0dc
+    EaVec mVecE4;                  // +0x0e4
+    char  mPadF0[0x15c - 0xf0];    // +0x0f0
     EaVec mCivVec;                 // +0x15c  vector<cCivData*>
-    char  mPad164[0x184 - 0x164];  // +0x164
+    char  mPad168[0x184 - 0x168];  // +0x168
     void* mCommCtx;                // +0x184
     void* GetCommContext();        // 0x00ce6950  returns mCommCtx
 };
@@ -1755,12 +1723,53 @@ struct ScanNode {                  // rbtree node of ComCtxRef's +0x11c0 map
     char mPad80[0xa2 - 0x80];      // +0x080
     unsigned char mFlagA2;         // +0x0a2
 };
-struct PlanetCls_s00c7_3cb0 {                 // SP::cPlanet / current terrain sphere
-    char       mPad00[0x13c];      // +0x000
+struct PlanetCls {
+    void* mpVtbl;                  // +0x000
+    char  mPad04[0xd4 - 0x04];     // +0x004
+    void* mpVtblD4;                // +0x0d4
+    void* mpVtblD8;                // +0x0d8
+    char  mPadDC[0x100 - 0xdc];    // +0x0dc
+    RefCountedA* m100;             // +0x100
+    char  mPad104[0x138 - 0x104];  // +0x104
+    int*  m138;                    // +0x138
     ComCtxRef* mPData;             // +0x13c
-    char       mPad140[0x11c0 - 0x140]; // +0x140
-    EaMap      mScanned;           // +0x11c0
+    char  mPad140[0x148 - 0x140];  // +0x140
+    u32   m148;                    // +0x148
+    u32   m14c;                    // +0x14c
+    u32   m150;                    // +0x150
+    RefCountedA* m154;             // +0x154
+    char  mPad158[0x15c - 0x158];  // +0x158
+    int*  m15c;                    // +0x15c
+    char  mPad160[4];              // +0x160
+    int*  m164;                    // +0x164
+    char  mPad168[0x170 - 0x168];  // +0x168
+    void** m170;                   // +0x170
+    void** m174;                   // +0x174
+    char  mPad178[0x188 - 0x178];  // +0x178
+    RefCountedA* m188;             // +0x188
+    void* m18c;                    // +0x18c
+    char  mPad190[0x1c0 - 0x190];  // +0x190
+    void* m1c0;                    // +0x1c0
+    char  mPad1c4[0x11c0 - 0x1c4]; // +0x1c4
+    EaMap mScanned;                // +0x11c0
 
+    void AddDebugInfo_00c72c60(void* str);
+    void AddDebugInfo_00c72ce0(void* str);
+    bool FUN_00c72d70(int key);
+    void FUN_00c72dd0(int v);
+    void FUN_00c72e10(char* pd);
+    bool FUN_00c73250();
+    void FUN_00c73270(int* key);
+    void FUN_00c732c0(int* key);
+    void FUN_00c73310();
+    void FUN_00c73330();
+    int FUN_00c73350(int* key);
+    void FUN_00c733b0();
+    void** FUN_00c73520(void** out);
+    int* FUN_00c735e0(int* key);
+    void FUN_00c72d00(void* r, void* k);   // 0x00c72d00 thiscall
+    void FUN_00c73680();
+    void FUN_00c73b60();
     void* FUN_00c73cb0(void* key);                 // +0x20 entry of a scanned map 0x00c73cb0
     void* FUN_00c73cd0(void* key);                 // +0x68 entry of a scanned map 0x00c73cd0
     void  FUN_00c73cf0(int flag);                 // scan the two key vectors into maps[0] 0x00c73cf0
@@ -1779,8 +1788,6 @@ struct PlanetCls_s00c7_3cb0 {                 // SP::cPlanet / current terrain s
     void  FUN_00c74650();  // 0x00c74650 (PlanetCls::FUN_00c74650)
     void  FUN_00c74690(void* key, char b2, char b3);
     void  FUN_00c74730(void* k1, void* k2);
-    int   FUN_00c73350(int* key);                  // defined in slice s00c72c60 0x00c73350
-    void* FUN_00c735e0(void* key);                 // defined in slice s00c72c60 0x00c735e0
 };
 // ---- items of slice s00c73cb0 end
 
@@ -9174,10 +9181,8 @@ void SP::cVisiblePlanet::AddDebugInfo(eastl::basic_string<char, eastl::allocator
 // @ 0x00c72d70
 bool PlanetCls::FUN_00c72d70(int key)
 {
-    char* s = (char*)this;
-    int* end = *(int**)(s + 0x11c4);
-    int* r = (int*)FUN_00c72540(*(void**)(s + 0x11c0), end, &key,
-                                *(unsigned char*)(s + 0x11d4));
+    int* end = (int*)mScanned.end;
+    int* r = (int*)FUN_00c72540(mScanned.begin, end, &key, mScanned.mCmp14);
     if (r == end || (unsigned)key < (unsigned)*r || r == (int*)((char*)r + 0xb0))
         r = end;
     if (r != end)
@@ -9188,11 +9193,10 @@ bool PlanetCls::FUN_00c72d70(int key)
 // @ 0x00c72dd0
 void PlanetCls::FUN_00c72dd0(int v)
 {
-    char* p = *(char**)((char*)this + 0x13c);
-    int* vec = (int*)(p + 0xe4);
-    int* cur = (int*)vec[1];
-    if (cur < (int*)vec[2]) {
-        vec[1] = (int)(cur + 1);
+    EaVec* vec = &mPData->mVecE4;
+    int* cur = (int*)vec->end;
+    if (cur < (int*)vec->cap) {
+        vec->end = cur + 1;
         if (cur != 0) {
             *cur = v;
             return;
@@ -9313,17 +9317,16 @@ bool PlanetCls::FUN_00c73250()
 {
     return ((PlanetCls*)((TerrainSphere_00f67d90*)SP_NounManager_00b3d300())
                 ->GetCurrentTerrainSphere())
-        ->FUN_00c72d70((int)((CommRef_00ce6950*)*(void**)((char*)this + 0x13c))->GetCommContext());
+        ->FUN_00c72d70((int)mPData->GetCommContext());
 }
 
 // @ 0x00c73270
 void PlanetCls::FUN_00c73270(int* key)
 {
-    char* p = *(char**)((char*)this + 0x13c);
-    int* vec = (int*)(p + 0xbc);
-    int* cur = (int*)vec[1];
-    if (cur < (int*)vec[2]) {
-        vec[1] = (int)(cur + 3);
+    EaVec* vec = &mPData->mVecBC;
+    int* cur = (int*)vec->end;
+    if (cur < (int*)vec->cap) {
+        vec->end = cur + 3;
         if (cur != 0) {
             cur[0] = key[0];
             cur[1] = key[1];
@@ -9338,11 +9341,10 @@ void PlanetCls::FUN_00c73270(int* key)
 // @ 0x00c732c0
 void PlanetCls::FUN_00c732c0(int* key)
 {
-    char* p = *(char**)((char*)this + 0x13c);
-    int* vec = (int*)(p + 0xd0);
-    int* cur = (int*)vec[1];
-    if (cur < (int*)vec[2]) {
-        vec[1] = (int)(cur + 3);
+    EaVec* vec = &mPData->mVecD0;
+    int* cur = (int*)vec->end;
+    if (cur < (int*)vec->cap) {
+        vec->end = cur + 3;
         if (cur != 0) {
             cur[0] = key[0];
             cur[1] = key[1];
@@ -9357,14 +9359,14 @@ void PlanetCls::FUN_00c732c0(int* key)
 // @ 0x00c73310
 void PlanetCls::FUN_00c73310()
 {
-    EaVec3* v = (EaVec3*)(*(char**)((char*)this + 0x13c) + 0xbc);
+    EaVec3* v = (EaVec3*)&mPData->mVecBC;
     v->erase(v->begin, v->end);
 }
 
 // @ 0x00c73330
 void PlanetCls::FUN_00c73330()
 {
-    EaVec3* v = (EaVec3*)(*(char**)((char*)this + 0x13c) + 0xd0);
+    EaVec3* v = (EaVec3*)&mPData->mVecD0;
     v->erase(v->begin, v->end);
 }
 
@@ -9390,66 +9392,64 @@ int PlanetCls::FUN_00c73350(int* key)
 // @ 0x00c733b0
 void PlanetCls::FUN_00c733b0()
 {
-    char* s = (char*)this;
-    void* p = *(void**)(s + 0x188);
-    if (p != 0) {
+    RefCountedA* pRef = m188;
+    if (pRef != 0) {
         void* nm = SP_NounManager_00b3d300();
-        cGameNounManager_RemoveNoun_00b225d0(nm, p);
-        p = *(void**)(s + 0x188);
-        if (p != 0) {
-            *(void**)(s + 0x188) = 0;
-            ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
+        cGameNounManager_RemoveNoun_00b225d0(nm, pRef);
+        pRef = m188;
+        if (pRef != 0) {
+            m188 = 0;
+            pRef->Release();
         }
     }
-    p = *(void**)(s + 0x154);
-    if (p != 0) {
+    pRef = m154;
+    if (pRef != 0) {
         void* nm = SP_NounManager_00b3d300();
-        cGameNounManager_RemoveNoun_00b225d0(nm, p);
-        p = *(void**)(s + 0x154);
-        if (p != 0) {
-            *(void**)(s + 0x154) = 0;
-            ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
+        cGameNounManager_RemoveNoun_00b225d0(nm, pRef);
+        pRef = m154;
+        if (pRef != 0) {
+            m154 = 0;
+            pRef->Release();
         }
     }
-    p = *(void**)(s + 0x18c);
+    void* p = m18c;
     if (p != 0) {
         void* nm = SP_NounManager_00b3d300();
         cGameNounManager_RemoveNoun_00b225d0(nm, (char*)p + 0xd4);
-        p = *(void**)(s + 0x18c);
+        p = m18c;
         if (p != 0) {
-            *(void**)(s + 0x18c) = 0;
+            m18c = 0;
             ((void(__thiscall*)(void*))(*(void***)p)[0xc0 / 4])(p);
         }
     }
-    p = *(void**)(s + 0x1c0);
+    p = m1c0;
     if (p != 0) {
-        *(void**)(s + 0x1c0) = 0;
+        m1c0 = 0;
         ((void(__thiscall*)(void*))(*(void***)p)[0xc0 / 4])(p);
     }
-    p = *(void**)(s + 0x13c);
+    p = mPData;
     if (p != 0) {
-        *(void**)(s + 0x13c) = 0;
+        mPData = 0;
         ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
     }
-    *(uint32_t*)(s + 0x148) = g_01693efc;
-    *(uint32_t*)(s + 0x14c) = g_01693f00;
-    *(uint32_t*)(s + 0x150) = g_01693f04;
-    p = *(void**)(s + 0x13c);
+    m148 = g_01693efc;
+    m14c = g_01693f00;
+    m150 = g_01693f04;
+    p = mPData;
     if (p != 0) {
-        *(void**)(s + 0x13c) = 0;
+        mPData = 0;
         ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
     }
-    char* v = s + 0x170;
-    for (int* it = *(int**)v; it != *(int**)(s + 0x174); ++it) {
-        void* o = (void*)*it;
+    for (void** it = m170; it != m174; ++it) {
+        void* o = *it;
         ((void(__thiscall*)(void*, int))(*(void***)o)[0xc / 4])(o, 1);
     }
-    FUN_00533500(*(void**)v, *(void**)(s + 0x174));
+    FUN_00533500(m170, m174);
     FUN_00c723d0_local(this);
-    p = *(void**)(s + 0x100);
-    if (p != 0) {
-        *(void**)(s + 0x100) = 0;
-        ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
+    if (m100 != 0) {
+        RefCountedA* pOld = m100;
+        m100 = 0;
+        pOld->Release();
     }
     FUN_00c8b2e0_00();
 }
@@ -9599,24 +9599,24 @@ void PlanetCls::FUN_00c73b60()
 }
 
 // @ 0x00c73cb0
-void* PlanetCls_s00c7_3cb0::FUN_00c73cb0(void* key)
+void* PlanetCls::FUN_00c73cb0(void* key)
 {
     return (char*)mScanned.find(&key) + 0x20;
 }
 
 // @ 0x00c73cd0
-void* PlanetCls_s00c7_3cb0::FUN_00c73cd0(void* key)
+void* PlanetCls::FUN_00c73cd0(void* key)
 {
     return (char*)mScanned.find(&key) + 0x68;
 }
 
 // @ 0x00c73cf0
-void PlanetCls_s00c7_3cb0::FUN_00c73cf0(int flag)
+void PlanetCls::FUN_00c73cf0(int flag)
 {
     if (mPData == 0) return;
     void* k;
     k = ((ComCtxRef*)mPData)->GetCommContext();
-    PlanetCls_s00c7_3cb0* s = (PlanetCls_s00c7_3cb0*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[0];
     for (Key12* it = (Key12*)mPData->mVecBC.begin; it != (Key12*)mPData->mVecBC.end;
@@ -9647,11 +9647,11 @@ void PlanetCls_s00c7_3cb0::FUN_00c73cf0(int flag)
 }
 
 // @ 0x00c73ea0
-char PlanetCls_s00c7_3cb0::SetSpeciesAsScanned(void* key)
+char PlanetCls::SetSpeciesAsScanned(void* key)
 {
     void* local[2];
     local[0] = ((ComCtxRef*)mPData)->GetCommContext();
-    PlanetCls_s00c7_3cb0* s = (PlanetCls_s00c7_3cb0*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&local[0]);
     EaMap* m = &node->mMaps[0];
     m->find(&local[0], key);
@@ -9663,11 +9663,11 @@ char PlanetCls_s00c7_3cb0::SetSpeciesAsScanned(void* key)
 }
 
 // @ 0x00c73f10
-char PlanetCls_s00c7_3cb0::IsSpeciesScanned(void* key)
+char PlanetCls::IsSpeciesScanned(void* key)
 {
     void* local[2];
     local[0] = ((ComCtxRef*)mPData)->GetCommContext();
-    PlanetCls_s00c7_3cb0* s = (PlanetCls_s00c7_3cb0*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&local[0]);
     EaMap* m = &node->mMaps[1];
     m->find(&local[0], key);
@@ -9679,11 +9679,11 @@ char PlanetCls_s00c7_3cb0::IsSpeciesScanned(void* key)
 }
 
 // @ 0x00c73f80
-void PlanetCls_s00c7_3cb0::FUN_00c73f80(void* key)
+void PlanetCls::FUN_00c73f80(void* key)
 {
     void* k;
     k = ((ComCtxRef*)mPData)->GetCommContext();
-    PlanetCls_s00c7_3cb0* s = (PlanetCls_s00c7_3cb0*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[1];
     if (!IsSpeciesScanned(key))
@@ -9692,11 +9692,11 @@ void PlanetCls_s00c7_3cb0::FUN_00c73f80(void* key)
 }
 
 // @ 0x00c741a0
-char PlanetCls_s00c7_3cb0::FUN_00c741a0(void* key)
+char PlanetCls::FUN_00c741a0(void* key)
 {
     void* local[2];
     local[0] = ((ComCtxRef*)mPData)->GetCommContext();
-    PlanetCls_s00c7_3cb0* s = (PlanetCls_s00c7_3cb0*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&local[0]);
     EaMap* m = &node->mMaps[2];
     m->find(&local[0], key);
@@ -9708,11 +9708,11 @@ char PlanetCls_s00c7_3cb0::FUN_00c741a0(void* key)
 }
 
 // @ 0x00c74400
-char PlanetCls_s00c7_3cb0::FUN_00c74400(void* key)
+char PlanetCls::FUN_00c74400(void* key)
 {
     void* local[2];
     local[0] = ((ComCtxRef*)mPData)->GetCommContext();
-    PlanetCls_s00c7_3cb0* s = (PlanetCls_s00c7_3cb0*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&local[0]);
     EaMap* m = &node->mMaps[3];
     m->find(&local[0], key);
@@ -9724,7 +9724,7 @@ char PlanetCls_s00c7_3cb0::FUN_00c74400(void* key)
 }
 
 // @ 0x00c74550
-char PlanetCls_s00c7_3cb0::FUN_00c74550(unsigned* key)
+char PlanetCls::FUN_00c74550(unsigned* key)
 {
     char r = FUN_00c744e0(key);
     if (r == 0) {
@@ -9734,15 +9734,15 @@ char PlanetCls_s00c7_3cb0::FUN_00c74550(unsigned* key)
     }
     void* k;
     k = ((ComCtxRef*)mPData)->GetCommContext();
-    PlanetCls_s00c7_3cb0* s = (PlanetCls_s00c7_3cb0*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     char* mp = (char*)node + 0x68;
-    *(char*)((PlanetCls_s00c7_3cb0*)mp)->FUN_00c735e0(key) = 1;
+    *(char*)((PlanetCls*)mp)->FUN_00c735e0((int*)key) = 1;
     return r;
 }
 
 // @ 0x00c745d0
-void PlanetCls_s00c7_3cb0::FUN_00c745d0(char flag, void* key)
+void PlanetCls::FUN_00c745d0(char flag, void* key)
 {
     ComCtxRef* pd = mPData;
     if (pd != 0) {
@@ -9753,19 +9753,19 @@ void PlanetCls_s00c7_3cb0::FUN_00c745d0(char flag, void* key)
             ((VecEraser*)vec)->eraseElem(e);
         void* k;
         k = ((ComCtxRef*)mPData)->GetCommContext();
-        PlanetCls_s00c7_3cb0* s = (PlanetCls_s00c7_3cb0*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
+        PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
         ScanNode* node = (ScanNode*)s->mScanned.find(&k);
         char* mp = (char*)node + 8;
-        ((PlanetCls_s00c7_3cb0*)mp)->FUN_00c73350((int*)key);
+        ((PlanetCls*)mp)->FUN_00c73350((int*)key);
     }
 }
 
 // @ 0x00c74690
-void PlanetCls_s00c7_3cb0::FUN_00c74690(void* key, char b2, char b3)
+void PlanetCls::FUN_00c74690(void* key, char b2, char b3)
 {
     void* k;
     k = ((ComCtxRef*)mPData)->GetCommContext();
-    PlanetCls_s00c7_3cb0* s = (PlanetCls_s00c7_3cb0*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[0];
     if (b3 != 0 && b2 != 0) {
@@ -9786,7 +9786,7 @@ done:
 }
 
 // @ 0x00c74730
-void PlanetCls_s00c7_3cb0::FUN_00c74730(void* k1, void* k2)
+void PlanetCls::FUN_00c74730(void* k1, void* k2)
 {
     unsigned* a1 = (unsigned*)k1;
     unsigned* a2 = (unsigned*)k2;
@@ -9801,16 +9801,16 @@ void PlanetCls_s00c7_3cb0::FUN_00c74730(void* k1, void* k2)
         if (SetSpeciesAsScanned(a1)) {
             void* k;
             k = ((ComCtxRef*)mPData)->GetCommContext();
-            PlanetCls_s00c7_3cb0* s = (PlanetCls_s00c7_3cb0*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
+            PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
             ScanNode* node = (ScanNode*)s->mScanned.find(&k);
             *(char*)node->mMaps[0].insert(a2) = 1;
         }
         {
             void* k;
             k = ((ComCtxRef*)mPData)->GetCommContext();
-            PlanetCls_s00c7_3cb0* s = (PlanetCls_s00c7_3cb0*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
+            PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
             ScanNode* node = (ScanNode*)s->mScanned.find(&k);
-            ((PlanetCls_s00c7_3cb0*)((char*)node + 8))->FUN_00c73350((int*)a1);
+            ((PlanetCls*)((char*)node + 8))->FUN_00c73350((int*)a1);
         }
     }
 }
