@@ -1374,12 +1374,21 @@ class cModelWorld_s005f_36d0 {
 };
 }
 namespace SP {
+struct Matrix3 { float m[9]; };
+}
+namespace SP {
 class cMWModel_s005f_36d0 {
  public:
   cModelWorld_s005f_36d0* mpWorld;  // +0x0
   uint32_t mFlags;       // +0x4
-  uint32_t pad8[14];
+  uint16_t mDirtyFlags;  // +0x8
+  uint16_t mModificationCount;  // +0xa
+  uint32_t mOffsetBits[3];  // +0xc
+  float mScale;          // +0x18
+  Matrix3 mTransform;    // +0x1c
   int mRefCount;         // +0x40
+  char pad44[0x90 - 0x44];
+  void* mpProperties;    // +0x90
   void AddRef() { mRefCount++; }
   void Release();
 };
@@ -1673,9 +1682,6 @@ void FUN_008eb830(void* self, void* v);  // 0x008eb830
 }
 namespace SP {
 struct cSPTransform { uint32_t pad[16]; };
-}
-namespace SP {
-struct Matrix3 { float m[9]; };
 }
 namespace SP {
 void* FUN_005766b0(int v);                                  // 0x005766b0
@@ -4521,27 +4527,27 @@ void cSPSwatch_s005f_36d0::UpdateBakingTransform()
 {
   if (!mUseEditorCameraController)
     return;
-  if (*(void**)((char*)this + 0xf0) != 0)
+  if (mpImageLayers != 0)
     return;
   if (!mBakedAsset)
     return;
   if (!mModel)
     return;
   cMWModel_s005f_36d0* model = mModel;
-  int p = *(int*)((char*)model + 0x90);
+  void* p = model->mpProperties;
   float scale = 1.0f;
-  if (p && GetFloatProperty((void*)p, 0xfba611, &scale) && scale > 0.0f) {
-    *(uint16_t*)((char*)model + 0xa) += 1;
-    *(float*)((char*)model + 0x18) = 1.0f / scale;
+  if (p && GetFloatProperty(p, 0xfba611, &scale) && scale > 0.0f) {
+    model->mModificationCount += 1;
+    model->mScale = 1.0f / scale;
   }
   cSPTransform t;
   FUN_00409930(&t);
   FUN_006baa70(DAT_0151c568);
   Matrix3 mtx;
   Matrix3_Assign(&mtx, &t);
-  *(uint16_t*)((char*)model + 8) |= 2;
-  *(Matrix3*)((char*)model + 0x1c) = mtx;
-  *(uint16_t*)((char*)model + 0xa) += 1;
+  model->mDirtyFlags |= 2;
+  model->mTransform = mtx;
+  model->mModificationCount += 1;
   uint32_t v[3];
   v[0] = *(uint32_t*)&DAT_015f1ce4;
   v[1] = *(uint32_t*)&DAT_015f1ce8;
@@ -4556,14 +4562,14 @@ void cSPSwatch_s005f_36d0::UpdateBakingTransform()
     FUN_006c10e0();
     FUN_004ad330();
   }
-  *(uint16_t*)((char*)model + 8) |= 4;
-  *(uint16_t*)((char*)model + 0xa) += 1;
+  model->mDirtyFlags |= 4;
+  model->mModificationCount += 1;
   v[0] ^= 0x80000000;
   v[1] ^= 0x80000000;
   v[2] ^= 0x80000000;
-  *(uint32_t*)((char*)model + 0xc) = v[0];
-  *(uint32_t*)((char*)model + 0x10) = v[1];
-  *(uint32_t*)((char*)model + 0x14) = v[2];
+  model->mOffsetBits[0] = v[0];
+  model->mOffsetBits[1] = v[1];
+  model->mOffsetBits[2] = v[2];
   FUN_004a9ae0();
 }
 }  // namespace SP
