@@ -2104,6 +2104,16 @@ struct Mgr {
     char   mPad1d[0x4908 - 0x1d];
     Vec18* mpPendingBegin;                // +0x4908  entries waiting for a sample
     Vec18* mpPendingEnd;                  // +0x490c
+    char   mPad4910[0x49e0 - 0x4910];
+    ObstacleHashHeader mAlphaMap;         // +0x49e0
+    char   mPad5a00[0x5480 - 0x4a00];
+    float  mAlphaObjectRadiusMultiplier;  // +0x5480
+    float  mOcclusionMinAlpha;            // +0x5484
+    char   mPad5488[0x549c - 0x5488];
+    float  mCanopyAlphaMultiplier;        // +0x549c
+    float  mMaxDistToCanopyAlpha;         // +0x54a0
+    void  FUN_00b7a4a0(float* a, float* b, float r, void* vec, int flag);   // 0x00b7a4a0
+    char  FUN_00b72b60(void* a, float* b, float c, void* d, uint32 e, float* f, char* g);  // 0x00b72b60
     void  FUN_00b76e00(int a, float b);   // 0x00b76e00
     void  Sample(float* camPos, float* entry);
     void  Update(int a, float b);
@@ -7117,7 +7127,6 @@ void cSpawner::ResetLights()
 // @ 0x00b7b070
 void Mgr::Sample(float* camPos, float* entry)
 {
-    char* self = (char*)this;
     float tmp[3], tgt[3], startP[3], camP[3], endP[3];
     float dx, dy, dz, scale, radius2, len, inv, f8;
     float value, curValue;
@@ -7157,10 +7166,10 @@ void Mgr::Sample(float* camPos, float* entry)
         float f9 = endP[0] - tgt[0];
         float f6 = endP[1] - tgt[1];
         float f7 = endP[2] - tgt[2];
-        radius2 = *(float*)(self + 0x54a0) * *(float*)(self + 0x54a0);
+        radius2 = mMaxDistToCanopyAlpha * mMaxDistToCanopyAlpha;
         v.begin = v.buf;
         inv = 1.0f / sqrtf((f6 * f6 + (f7 * f7 + f9 * f9)) + DAT_013ec4b8);
-        f8 = *(float*)(self + 0x5480);
+        f8 = mAlphaObjectRadiusMultiplier;
         len = sqrtf((dy + DAT_013ec4b8) * (dy + DAT_013ec4b8) +
                     ((dx + DAT_013ec4b8) * (dx + DAT_013ec4b8) +
                      (dz + DAT_013ec4b8) * (dz + DAT_013ec4b8)));
@@ -7181,7 +7190,7 @@ void Mgr::Sample(float* camPos, float* entry)
         endP[0] = p[0];
         endP[1] = p[1];
         endP[2] = p[2];
-        ((Ext*)this)->FUN_00b7a4a0(endP, camP, *(float*)(self + 0x5480) * scale, &v, 0);
+        FUN_00b7a4a0(endP, camP, mAlphaObjectRadiusMultiplier * scale, &v, 0);
         {
             void* ctx = FUN_00b3d4d0();
             forced = 0;
@@ -7202,7 +7211,7 @@ void Mgr::Sample(float* camPos, float* entry)
                     value = 1.0f;
                     curValue = 0.0f;
                     adjust = 0;
-                    if (((Ext*)this)->FUN_00b72b60(entry, startP, *(float*)(self + 0x5480) * scale,
+                    if (FUN_00b72b60(entry, startP, mAlphaObjectRadiusMultiplier * scale,
                                                    obj, flags, &curValue, &adjust) != 0) {
                         if (forced == 0) {
                             float a, b;
@@ -7211,14 +7220,14 @@ void Mgr::Sample(float* camPos, float* entry)
                                 float ddy = tgt[1] - *(float*)((char*)obj + 0x3c);
                                 float ddz = tgt[2] - *(float*)((char*)obj + 0x40);
                                 if (((ddz * ddz + ddy * ddy) + ddx * ddx) <= radius2) {
-                                    a = *(float*)(self + 0x549c) * *(float*)(self + 0x5484);
+                                    a = mCanopyAlphaMultiplier * mOcclusionMinAlpha;
                                     b = 1.0f;
                                 } else {
-                                    a = *(float*)(self + 0x5484);
+                                    a = mOcclusionMinAlpha;
                                     b = curValue;
                                 }
                             } else {
-                                a = *(float*)(self + 0x5484);
+                                a = mOcclusionMinAlpha;
                                 b = curValue;
                             }
                             value = (a - 1.0f) * b + 1.0f;
@@ -7233,9 +7242,9 @@ void Mgr::Sample(float* camPos, float* entry)
                         void*  node = 0;
                         void*  key  = (void*)obj;
                         float* slot;
-                        node = ((Ext*)(self + 0x49e0))->FUN_00645ed0(&node, &key);
-                        if (node == *(void**)(*(int*)(self + 0x49e4) + *(int*)(self + 0x49e8) * 4)) {
-                            slot = ((Ext*)(self + 0x49e0))->FUN_00b76400(&key);
+                        node = ((Ext*)&mAlphaMap)->FUN_00645ed0(&node, &key);
+                        if (node == (void*)mAlphaMap.mpBucketArray[mAlphaMap.mnBucketCount]) {
+                            slot = ((Ext*)&mAlphaMap)->FUN_00b76400(&key);
                             *slot = value;
                         } else {
                             float* nv = &value;
