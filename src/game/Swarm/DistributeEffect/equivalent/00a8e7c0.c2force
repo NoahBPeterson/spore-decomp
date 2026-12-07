@@ -1,0 +1,17 @@
+# 0x00a8e7c0: c2's choices that make cl 15.00 build retail's bytes from DistributeEffect.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?CreateRandomSamples@cDistributeEffect@Swarm@EA@@QAEXHHH@Z k7_2284#1 xmm6
+reg ?CreateRandomSamples@cDistributeEffect@Swarm@EA@@QAEXHHH@Z k7_2284#2 xmm6
+reg ?CreateRandomSamples@cDistributeEffect@Swarm@EA@@QAEXHHH@Z local2252 xmm0
+reg ?CreateRandomSamples@cDistributeEffect@Swarm@EA@@QAEXHHH@Z local2253 xmm7
+reg ?CreateRandomSamples@cDistributeEffect@Swarm@EA@@QAEXHHH@Z local2254 xmm5
+reg ?CreateRandomSamples@cDistributeEffect@Swarm@EA@@QAEXHHH@Z local2257 xmm5
+reg ?CreateRandomSamples@cDistributeEffect@Swarm@EA@@QAEXHHH@Z local2306 xmm4
+reg ?CreateRandomSamples@cDistributeEffect@Swarm@EA@@QAEXHHH@Z local2335 xmm0
+reg ?CreateRandomSamples@cDistributeEffect@Swarm@EA@@QAEXHHH@Z local2336 xmm7
+reg ?CreateRandomSamples@cDistributeEffect@Swarm@EA@@QAEXHHH@Z local2337 xmm5
+reg ?CreateRandomSamples@cDistributeEffect@Swarm@EA@@QAEXHHH@Z local2340 xmm5
+reg ?CreateRandomSamples@cDistributeEffect@Swarm@EA@@QAEXHHH@Z local2349 xmm4
+reg ?CreateRandomSamples@cDistributeEffect@Swarm@EA@@QAEXHHH@Z local2369 xmm2
+order ?CreateRandomSamples@cDistributeEffect@Swarm@EA@@QAEXHHH@Z 7 51 < 45 < 52 < 47
+order ?CreateRandomSamples@cDistributeEffect@Swarm@EA@@QAEXHHH@Z 26 51 < 45 < 52 < 47
