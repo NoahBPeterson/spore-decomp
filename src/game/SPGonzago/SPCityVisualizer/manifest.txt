@@ -16,7 +16,7 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d59280@@YIPAUCVec@@PAU1@PAXH1@Z  00d59280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d59580@@YIPAUAbandonedVisualizer@@PAU1@PAX@Z  00d59580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d59940@@YIPAUCityVis@@PAU1@PAX@Z  00d59940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d59d00@@YAPAHPAH0UIntrusivePtr@@UVec3@@@Z  00d59d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d59d00@@YAPAHPAH0UIntrusivePtr@@UOriginCompare@@@Z  00d59d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?Insert8@VecHeader@@QAEPAXPAUElem8@@PBU2@@Z  00d59f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?insert@Vec4Vector@@QAEPAUVec4@@PAU2@ABU2@@Z  00d5ad40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ??4cActionCircle_s00d5_ccf0@@QAEAAU0@ABU0@@Z  00d5d4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

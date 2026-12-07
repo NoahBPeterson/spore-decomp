@@ -6613,11 +6613,11 @@ float __stdcall cFollowBehavior_Approach(void* pThis, const void* pTarget, float
 }
 
 // @ 0x00d59d00
-int* __cdecl FUN_00d59d00(int* first, int* last, IntrusivePtr pOwner, Vec3 origin)
+int* __cdecl FUN_00d59d00(int* first, int* last, IntrusivePtr pOwner, OriginCompare origin)
 {
     for (;;)
     {
-        while (((OriginCompare*)&origin)->Compare(PosOf(first),
+        while (origin.Compare(PosOf(first),
                                                   pOwner.mpPtr ? (void*)((char*)pOwner.mpPtr + 0xc0) : 0))
         {
             ++first;
@@ -6627,7 +6627,7 @@ int* __cdecl FUN_00d59d00(int* first, int* last, IntrusivePtr pOwner, Vec3 origi
             --last;
             void* elemPos = PosOf(last);
             void* ownerPos = pOwner.mpPtr ? (void*)((char*)pOwner.mpPtr + 0xc0) : 0;
-            if (!((OriginCompare*)&origin)->Compare(ownerPos, elemPos))
+            if (!origin.Compare(ownerPos, elemPos))
                 break;
         }
         if (first >= last)
