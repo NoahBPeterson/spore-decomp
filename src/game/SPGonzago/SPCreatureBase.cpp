@@ -13307,16 +13307,16 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1bbd0()
     *(void**)((u8*)this + 0x194) = &g_vtbl_cLocoSub2;
     *(void**)((u8*)this + 0x590) = &g_vtbl_cSPCreatureBase2;
     *(void**)((u8*)this + 0x5a8) = &g_vtbl_cCombatant;
-    this->mpVtbl670 = &g_vtbl_cSub670;
+    *(void**)((u8*)this + 0x670) = &g_vtbl_cSub670;
 
-    void* p = this->mpModifiers;          // +0x2d2 dwords
+    void* p = *(void**)((u8*)this + 0xb48);          // +0x2d2 dwords
     if (p)
     {
         FUN_00bc9fa0(p);
         EASTL_deallocate(p);
     }
 
-    p = this->mpBehaviorTreeData;                // +0x2d3 dwords
+    p = *(void**)((u8*)this + 0xb4c);                // +0x2d3 dwords
     if (p)
     {
         FUN_00bcae90(p);
@@ -13371,32 +13371,32 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1bbd0()
     if (p && *(int*)((u8*)p - 4) != 0)
         EASTL_deallocate(p);
 
-    p = this->mp_15b8;               // +0x39f dwords
+    p = *(void**)((u8*)this + 0x15b8);               // +0x39f dwords
     if (p)
         VCall0(p, 0x64);
 
-    FUN_00c144b0(this->mp_1640, this->mp_1644);
-    p = this->mp_1640;               // +0x390 dwords
+    FUN_00c144b0(*(void**)((u8*)this + 0x1640), *(void**)((u8*)this + 0x1644));
+    p = *(void**)((u8*)this + 0x1640);               // +0x390 dwords
     if (p && *(int*)((u8*)p - 4) != 0)
         EASTL_deallocate(p);
 
-    p = this->mp_15e0;               // +0x389 dwords
+    p = *(void**)((u8*)this + 0x15e0);               // +0x389 dwords
     if (p && *(int*)((u8*)p - 4) != 0)
         EASTL_deallocate(p);
 
-    DoNukeSubtree(this->mp_1a10);    // +0x385 dwords (rbtree root)
+    DoNukeSubtree(*(void**)((u8*)this + 0x1a10));    // +0x385 dwords (rbtree root)
 
-    FUN_00a24480(this->mp_2b78, this->mp_2b7c);
-    FreeLooseBuffer(this->mp_2b78, this->mp_2b7c,
+    FUN_00a24480(*(void**)((u8*)this + 0x2b78), *(void**)((u8*)this + 0x2b7c));
+    FreeLooseBuffer(*(void**)((u8*)this + 0x2b78), *(void**)((u8*)this + 0x2b7c),
                     (void**)((u8*)this + 0x2bb4),
-                    this->mp_2b98, this->mp_2b9c);
+                    *(void**)((u8*)this + 0x2b98), *(void**)((u8*)this + 0x2b9c));
 
-    FUN_00a24480(this->mp_2698, this->mp_269c);
-    FreeLooseBuffer(this->mp_2698, this->mp_269c,
+    FUN_00a24480(*(void**)((u8*)this + 0x2698), *(void**)((u8*)this + 0x269c));
+    FreeLooseBuffer(*(void**)((u8*)this + 0x2698), *(void**)((u8*)this + 0x269c),
                     (void**)((u8*)this + 0x26d4),
-                    this->mp_26b8, this->mp_26bc);
+                    *(void**)((u8*)this + 0x26b8), *(void**)((u8*)this + 0x26bc));
 
-    p = this->mpBufferC28;                // +0x30a dwords
+    p = *(void**)((u8*)this + 0xc28);                // +0x30a dwords
     if (p && *(int*)((u8*)p - 4) != 0)
         EASTL_deallocate(p);
 
@@ -13406,16 +13406,16 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1bbd0()
 
     cGonzagoTimer_Destroy((u8*)this + 0xb90);        // +0x2e4 dwords
 
-    p = this->mpAnimCreature;                // +0x2d5 dwords (animating creature)
+    p = *(void**)((u8*)this + 0xb54);                // +0x2d5 dwords (animating creature)
     if (p)
         cAnimatingCreature_Release(p);
 
-    p = this->mpInteractor;                // +0x2d4 dwords
+    p = *(void**)((u8*)this + 0xb50);                // +0x2d4 dwords
     if (p)
         VCall0(p, 0x04);
 
-    p = this->mpNameBegin;                // +0x2ce dwords
-    if (((i32)((u8*)this->mpNameEnd - (u8*)p) >> 1) * 2 > 2 && p)
+    p = *(void**)((u8*)this + 0xb38);                // +0x2ce dwords
+    if (((i32)((u8*)*(void**)((u8*)this + 0xb40) - (u8*)p) >> 1) * 2 > 2 && p)
         EASTL_deallocate(p);
 
     FUN_00c7d650();
@@ -13658,7 +13658,7 @@ void cSPCreatureBase_s00c1_bad0::Shutdown()
     ((cLocomotiveObject_s00c1_bad0*)((u8*)this + 0xc0))->Shutdown();
     FUN_00c7dba0((u8*)this + 0x670);
 
-    void* pAnim = this->mpAnimCreature;
+    void* pAnim = *(void**)((u8*)this + 0xb54);
     if (pAnim && *(void**)pAnim)
     {
         if ((i32)VCall(pAnim, 0x70))
@@ -13669,7 +13669,7 @@ void cSPCreatureBase_s00c1_bad0::Shutdown()
             (*(void(__thiscall**)(void*, void*))((u8*)*(void**)pInner + 0x3c))(pInner, pAnim);
             if (pAnim)
             {
-                this->mpAnimCreature = 0;
+                *(void**)((u8*)this + 0xb54) = 0;
                 cAnimatingCreature_Release(pAnim);
             }
         }
@@ -13686,9 +13686,9 @@ void cSPCreatureBase_s00c1_bad0::Shutdown()
 
     // eastl vector compact: memmove(begin, end, begin), then shrink end.
     u8* pBegin = *(u8**)((u8*)this + 0xc28);
-    u8* pEnd   = this->mp_c2c;
+    u8* pEnd   = *(u8**)((u8*)this + 0xc2c);
     FUN_011e0744((void*)pBegin, (const void*)pEnd, (size_t)(u32)(pEnd - pBegin));
-    this->mp_c2c += ((i32)(pBegin - pEnd) >> 4) * 16;
+    *(u8**)((u8*)this + 0xc2c) += ((i32)(pBegin - pEnd) >> 4) * 16;
 
     // Walk the render list at +0xf84; first reset each entry, then delete each node.
     u8* pSentinel = (u8*)this + 0xf84;

@@ -9076,14 +9076,15 @@ void* D95fe0::Ctor()
 {
     // reconstructed skeleton: vtable stores + inplace-buffer init
     this->vptr = &g_vtbl_13ef55c;
-    mField4 = 0x7f7fffee;
-    mpData = mInline;
-    mSize = 0;
-    mCapacityAndFlags = 0x80000008;
+    *(int*)((char*)this + 4) = 0x7f7fffee;
+    void** buf = (void**)((char*)this + 0x10);
+    buf[0] = (void*)((char*)this + 0x30);
+    buf[1] = 0;
+    buf[2] = (void*)0x80000008;
     for (int i = 8; i > 0; --i) {
     }
-    mSize = 0;
-    mField4 = 0x7f7fffee;
+    *(int*)((char*)this + 0x14) = 0;
+    *(int*)((char*)this + 4) = 0x7f7fffee;
     return this;
 }
 

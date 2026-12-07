@@ -869,16 +869,16 @@ void FUN_00796800(int pMatrix)
 }
 
 // @ 0x00796910
-int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer,float *pViewMatrix,float *pExtraMatrix)
+int FUN_00796910(int *param_1,int *param_2,int param_3,int *param_4,float *param_5,float *param_6)
 {
-  unsigned int boneCount;
+  unsigned int uVar1;
   int iVar2;
   float fVar3;
   float *pfVar4;
-  unsigned int boneFlag;
+  unsigned int uVar5;
   float *pfVar6;
   float *pfVar7;
-  unsigned int boneIndex;
+  unsigned int uVar8;
   float fVar9;
   float fVar10;
   float fVar11;
@@ -895,47 +895,47 @@ int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float fVar22;
   float fVar23;
   float fVar24;
-  int matrixByteOffset;
-  float viewRow0X;
-  float viewRow0Y;
-  float viewRow0Z;
-  float viewRow0W;
-  float viewRow1X;
-  float viewRow1Y;
-  float viewRow1Z;
-  float viewRow1W;
-  float viewRow2X;
-  float viewRow2Y;
-  float viewRow4X;
-  float viewRow2W;
-  float viewRow3X;
-  float viewRow3Y;
-  float viewRow3Z;
-  float viewRow3W;
-  float boneRow0X;
-  float boneRow0Y;
-  float boneRow0Z;
-  float boneRow0W;
-  float boneRow1X;
-  float boneRow1Y;
-  float boneRow1Z;
-  float boneRow1W;
-  float boneRow2X;
-  float boneRow2Y;
-  float boneRow2Z;
-  float boneRow2W;
-  float boneRow3X;
-  float boneRow3Y;
-  float boneRow3Z;
-  float boneRow3W;
+  int local_11e8;
+  float local_11e0;
+  float fStack_11dc;
+  float fStack_11d8;
+  float fStack_11d4;
+  float local_11d0;
+  float fStack_11cc;
+  float fStack_11c8;
+  float fStack_11c4;
+  float local_11c0;
+  float fStack_11bc;
+  float fStack_11b8;
+  float fStack_11b4;
+  float local_11b0;
+  float fStack_11ac;
+  float fStack_11a8;
+  float fStack_11a4;
+  float local_11a0;
+  float fStack_119c;
+  float fStack_1198;
+  float fStack_1194;
+  float local_1190;
+  float fStack_118c;
+  float fStack_1188;
+  float fStack_1184;
+  float local_1180;
+  float fStack_117c;
+  float fStack_1178;
+  float fStack_1174;
+  float local_1170;
+  float fStack_116c;
+  float fStack_1168;
+  float fStack_1164;
   float fStack_1160;
   float fStack_115c;
   float fStack_1158;
   float fStack_1154;
-  float oneX;
-  float oneY;
-  float oneZ;
-  float oneW;
+  float local_1150;
+  float fStack_114c;
+  float fStack_1148;
+  float fStack_1144;
   float fStack_1140;
   float fStack_113c;
   float fStack_1138;
@@ -976,18 +976,18 @@ int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float fStack_10ac;
   float fStack_10a8;
   float fStack_10a4;
-  float zeroX;
-  float zeroY;
-  float zeroZ;
-  int zeroW;
-  float sqrt2X;
-  float sqrt2Y;
-  float sqrt2Z;
-  float sqrt2W;
-  float halfX;
-  float halfY;
-  float halfZ;
-  int halfW;
+  float local_10a0;
+  float fStack_109c;
+  float fStack_1098;
+  int uStack_1094;
+  float local_1090;
+  float fStack_108c;
+  float fStack_1088;
+  float fStack_1084;
+  float local_1080;
+  float fStack_107c;
+  float fStack_1078;
+  int uStack_1074;
   float fStack_1070;
   float fStack_106c;
   float fStack_1068;
@@ -1000,57 +1000,57 @@ int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float fStack_102c;
   float fStack_1028;
   float fStack_1024;
-  float spill4 [1007];
+  float local_fd0 [1007];
   int uStack_14;
   
   uStack_14 = 0x796920;
-  pfVar7 = (float *)*pRootBuffer;
-  viewRow0X = *pViewMatrix;
-  viewRow0Y = pViewMatrix[1];
-  viewRow0Z = pViewMatrix[2];
-  viewRow0W = pViewMatrix[3];
-  viewRow1X = pViewMatrix[4];
-  viewRow1Y = pViewMatrix[5];
-  viewRow1Z = pViewMatrix[6];
-  viewRow1W = pViewMatrix[7];
-  viewRow2X = pViewMatrix[8];
-  viewRow2Y = pViewMatrix[9];
-  viewRow4X = pViewMatrix[10];
-  viewRow2W = pViewMatrix[0xb];
-  viewRow3X = pViewMatrix[0xc];
-  viewRow3Y = pViewMatrix[0xd];
-  viewRow3Z = pViewMatrix[0xe];
-  viewRow3W = pViewMatrix[0xf];
-  boneCount = *(unsigned int *)(pSkeleton + 0x14);
-  boneIndex = 0;
-  if (boneCount != 0) {
-    sqrt2X = 1.4142135;
-    sqrt2Y = 1.4142135;
-    sqrt2Z = 1.4142135;
-    sqrt2W = 1.4142135;
-    zeroX = 0.0;
-    zeroY = 0.0;
-    zeroZ = 0.0;
-    zeroW = 0;
-    halfX = 0.5;
-    halfY = 0.5;
-    halfZ = 0.5;
-    halfW = 0x3f000000;
-    oneX = 1.0;
-    oneY = 1.0;
-    oneZ = 1.0;
-    oneW = 1.0;
-    matrixByteOffset = 0;
-    pfVar6 = spill4 + 75;
+  pfVar7 = (float *)*param_4;
+  local_11e0 = *param_5;
+  fStack_11dc = param_5[1];
+  fStack_11d8 = param_5[2];
+  fStack_11d4 = param_5[3];
+  local_11d0 = param_5[4];
+  fStack_11cc = param_5[5];
+  fStack_11c8 = param_5[6];
+  fStack_11c4 = param_5[7];
+  local_11c0 = param_5[8];
+  fStack_11bc = param_5[9];
+  fStack_11b8 = param_5[10];
+  fStack_11b4 = param_5[0xb];
+  local_11b0 = param_5[0xc];
+  fStack_11ac = param_5[0xd];
+  fStack_11a8 = param_5[0xe];
+  fStack_11a4 = param_5[0xf];
+  uVar1 = *(unsigned int *)(param_3 + 0x14);
+  uVar8 = 0;
+  if (uVar1 != 0) {
+    local_1090 = 1.4142135;
+    fStack_108c = 1.4142135;
+    fStack_1088 = 1.4142135;
+    fStack_1084 = 1.4142135;
+    local_10a0 = 0.0;
+    fStack_109c = 0.0;
+    fStack_1098 = 0.0;
+    uStack_1094 = 0;
+    local_1080 = 0.5;
+    fStack_107c = 0.5;
+    fStack_1078 = 0.5;
+    uStack_1074 = 0x3f000000;
+    local_1150 = 1.0;
+    fStack_114c = 1.0;
+    fStack_1148 = 1.0;
+    fStack_1144 = 1.0;
+    local_11e8 = 0;
+    pfVar6 = local_fd0 + 75;
     do {
-      pfVar4 = ((FrameAtProc)FUN_011fda50)((void*)pSkeleton, boneIndex);
-      fVar9 = sqrt2X * *pfVar4;
-      fVar10 = sqrt2Y * pfVar4[1];
-      fVar11 = sqrt2Z * pfVar4[2];
-      fVar12 = sqrt2W * pfVar4[3];
-      fVar13 = (zeroX - fVar9) * fVar9 + halfX;
-      fVar14 = (zeroY - fVar10) * fVar10 + halfY;
-      fVar15 = (zeroZ - fVar11) * fVar11 + halfZ;
+      pfVar4 = ((FrameAtProc)FUN_011fda50)((void*)param_3, uVar8);
+      fVar9 = local_1090 * *pfVar4;
+      fVar10 = fStack_108c * pfVar4[1];
+      fVar11 = fStack_1088 * pfVar4[2];
+      fVar12 = fStack_1084 * pfVar4[3];
+      fVar13 = (local_10a0 - fVar9) * fVar9 + local_1080;
+      fVar14 = (fStack_109c - fVar10) * fVar10 + fStack_107c;
+      fVar15 = (fStack_1098 - fVar11) * fVar11 + fStack_1078;
       fVar16 = fVar12 * fVar11 + fVar10 * fVar9;
       fVar18 = fVar12 * fVar9 + fVar11 * fVar10;
       fVar20 = fVar12 * fVar10 + fVar9 * fVar11;
@@ -1063,63 +1063,63 @@ int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       fVar9 = pfVar4[4];
       fVar10 = pfVar4[5];
       fVar11 = pfVar4[6];
-      boneRow0X = (fVar16 * viewRow1X + fVar14 * viewRow0X) + fVar12 * viewRow2X;
-      boneRow0Y = (fVar16 * viewRow1Y + fVar14 * viewRow0Y) + fVar12 * viewRow2Y;
-      boneRow0Z = (fVar16 * viewRow1Z + fVar14 * viewRow0Z) + fVar12 * viewRow4X;
-      boneRow0W = (fVar16 * viewRow1W + fVar14 * viewRow0W) + fVar12 * viewRow2W;
-      boneRow1X = (fVar13 * viewRow1X + fVar22 * viewRow0X) + fVar18 * viewRow2X;
-      boneRow1Y = (fVar13 * viewRow1Y + fVar22 * viewRow0Y) + fVar18 * viewRow2Y;
-      boneRow1Z = (fVar13 * viewRow1Z + fVar22 * viewRow0Z) + fVar18 * viewRow4X;
-      boneRow1W = (fVar13 * viewRow1W + fVar22 * viewRow0W) + fVar18 * viewRow2W;
-      boneRow2X = (fVar23 * viewRow1X + fVar20 * viewRow0X) + fVar24 * viewRow2X;
-      boneRow2Y = (fVar23 * viewRow1Y + fVar20 * viewRow0Y) + fVar24 * viewRow2Y;
-      boneRow2Z = (fVar23 * viewRow1Z + fVar20 * viewRow0Z) + fVar24 * viewRow4X;
-      boneRow2W = (fVar23 * viewRow1W + fVar20 * viewRow0W) + fVar24 * viewRow2W;
-      boneRow3X = ((fVar10 * viewRow1X + fVar9 * viewRow0X) + fVar11 * viewRow2X) +
-                   viewRow3X * oneX;
-      boneRow3Y = ((fVar10 * viewRow1Y + fVar9 * viewRow0Y) + fVar11 * viewRow2Y) +
-                    viewRow3Y * oneY;
-      boneRow3Z = ((fVar10 * viewRow1Z + fVar9 * viewRow0Z) + fVar11 * viewRow4X) +
-                    viewRow3Z * oneZ;
-      boneRow3W = ((fVar10 * viewRow1W + fVar9 * viewRow0W) + fVar11 * viewRow2W) +
-                    viewRow3W * oneW;
-      iVar2 = *(int *)(pOutputs[2] + boneIndex * 4);
+      local_11a0 = (fVar16 * local_11d0 + fVar14 * local_11e0) + fVar12 * local_11c0;
+      fStack_119c = (fVar16 * fStack_11cc + fVar14 * fStack_11dc) + fVar12 * fStack_11bc;
+      fStack_1198 = (fVar16 * fStack_11c8 + fVar14 * fStack_11d8) + fVar12 * fStack_11b8;
+      fStack_1194 = (fVar16 * fStack_11c4 + fVar14 * fStack_11d4) + fVar12 * fStack_11b4;
+      local_1190 = (fVar13 * local_11d0 + fVar22 * local_11e0) + fVar18 * local_11c0;
+      fStack_118c = (fVar13 * fStack_11cc + fVar22 * fStack_11dc) + fVar18 * fStack_11bc;
+      fStack_1188 = (fVar13 * fStack_11c8 + fVar22 * fStack_11d8) + fVar18 * fStack_11b8;
+      fStack_1184 = (fVar13 * fStack_11c4 + fVar22 * fStack_11d4) + fVar18 * fStack_11b4;
+      local_1180 = (fVar23 * local_11d0 + fVar20 * local_11e0) + fVar24 * local_11c0;
+      fStack_117c = (fVar23 * fStack_11cc + fVar20 * fStack_11dc) + fVar24 * fStack_11bc;
+      fStack_1178 = (fVar23 * fStack_11c8 + fVar20 * fStack_11d8) + fVar24 * fStack_11b8;
+      fStack_1174 = (fVar23 * fStack_11c4 + fVar20 * fStack_11d4) + fVar24 * fStack_11b4;
+      local_1170 = ((fVar10 * local_11d0 + fVar9 * local_11e0) + fVar11 * local_11c0) +
+                   local_11b0 * local_1150;
+      fStack_116c = ((fVar10 * fStack_11cc + fVar9 * fStack_11dc) + fVar11 * fStack_11bc) +
+                    fStack_11ac * fStack_114c;
+      fStack_1168 = ((fVar10 * fStack_11c8 + fVar9 * fStack_11d8) + fVar11 * fStack_11b8) +
+                    fStack_11a8 * fStack_1148;
+      fStack_1164 = ((fVar10 * fStack_11c4 + fVar9 * fStack_11d4) + fVar11 * fStack_11b4) +
+                    fStack_11a4 * fStack_1144;
+      iVar2 = *(int *)(param_2[2] + uVar8 * 4);
       if ((DAT_01634380 == -1) || (DAT_01634380 == iVar2)) {
-        (*DAT_01634378_s0079_6910)(iVar2,&boneRow0X,0,DAT_0163437c);
+        (*DAT_01634378_s0079_6910)(iVar2,&local_11a0,0,DAT_0163437c);
       }
-      pfVar4 = (float *)(*pBoneMatrices + matrixByteOffset);
+      pfVar4 = (float *)(*param_1 + local_11e8);
       fVar9 = *pfVar4;
       fVar10 = pfVar4[1];
       fVar11 = pfVar4[2];
       fVar12 = pfVar4[6];
       fVar13 = pfVar4[4];
-      fVar14 = (fVar9 * boneRow0X + fVar10 * boneRow1X) + fVar11 * boneRow2X;
-      fVar15 = (fVar9 * boneRow0Y + fVar10 * boneRow1Y) + fVar11 * boneRow2Y;
-      fVar16 = (fVar9 * boneRow0Z + fVar10 * boneRow1Z) + fVar11 * boneRow2Z;
-      fVar18 = (fVar9 * boneRow0W + fVar10 * boneRow1W) + fVar11 * boneRow2W;
+      fVar14 = (fVar9 * local_11a0 + fVar10 * local_1190) + fVar11 * local_1180;
+      fVar15 = (fVar9 * fStack_119c + fVar10 * fStack_118c) + fVar11 * fStack_117c;
+      fVar16 = (fVar9 * fStack_1198 + fVar10 * fStack_1188) + fVar11 * fStack_1178;
+      fVar18 = (fVar9 * fStack_1194 + fVar10 * fStack_1184) + fVar11 * fStack_1174;
       fVar9 = pfVar4[5];
       fVar10 = pfVar4[9];
       fVar11 = pfVar4[10];
-      fVar20 = (fVar13 * boneRow0X + fVar9 * boneRow1X) + fVar12 * boneRow2X;
-      fVar22 = (fVar13 * boneRow0Y + fVar9 * boneRow1Y) + fVar12 * boneRow2Y;
-      fVar23 = (fVar13 * boneRow0Z + fVar9 * boneRow1Z) + fVar12 * boneRow2Z;
-      fVar24 = (fVar13 * boneRow0W + fVar9 * boneRow1W) + fVar12 * boneRow2W;
+      fVar20 = (fVar13 * local_11a0 + fVar9 * local_1190) + fVar12 * local_1180;
+      fVar22 = (fVar13 * fStack_119c + fVar9 * fStack_118c) + fVar12 * fStack_117c;
+      fVar23 = (fVar13 * fStack_1198 + fVar9 * fStack_1188) + fVar12 * fStack_1178;
+      fVar24 = (fVar13 * fStack_1194 + fVar9 * fStack_1184) + fVar12 * fStack_1174;
       fVar9 = pfVar4[8];
       fVar12 = pfVar4[0xc];
       fVar13 = pfVar4[0xd];
-      fVar17 = (fVar9 * boneRow0X + fVar10 * boneRow1X) + fVar11 * boneRow2X;
-      fVar19 = (fVar9 * boneRow0Y + fVar10 * boneRow1Y) + fVar11 * boneRow2Y;
-      fVar21 = (fVar9 * boneRow0Z + fVar10 * boneRow1Z) + fVar11 * boneRow2Z;
-      fVar10 = (fVar9 * boneRow0W + fVar10 * boneRow1W) + fVar11 * boneRow2W;
+      fVar17 = (fVar9 * local_11a0 + fVar10 * local_1190) + fVar11 * local_1180;
+      fVar19 = (fVar9 * fStack_119c + fVar10 * fStack_118c) + fVar11 * fStack_117c;
+      fVar21 = (fVar9 * fStack_1198 + fVar10 * fStack_1188) + fVar11 * fStack_1178;
+      fVar10 = (fVar9 * fStack_1194 + fVar10 * fStack_1184) + fVar11 * fStack_1174;
       fVar9 = pfVar4[0xe];
-      fStack_1100 = ((fVar12 * boneRow0X + fVar13 * boneRow1X) + fVar9 * boneRow2X) +
-                    boneRow3X * oneX;
-      fStack_10fc = ((fVar12 * boneRow0Y + fVar13 * boneRow1Y) + fVar9 * boneRow2Y) +
-                    boneRow3Y * oneY;
-      fStack_10f8 = ((fVar12 * boneRow0Z + fVar13 * boneRow1Z) + fVar9 * boneRow2Z) +
-                    boneRow3Z * oneZ;
-      fStack_10f4 = ((fVar12 * boneRow0W + fVar13 * boneRow1W) + fVar9 * boneRow2W) +
-                    boneRow3W * oneW;
+      fStack_1100 = ((fVar12 * local_11a0 + fVar13 * local_1190) + fVar9 * local_1180) +
+                    local_1170 * local_1150;
+      fStack_10fc = ((fVar12 * fStack_119c + fVar13 * fStack_118c) + fVar9 * fStack_117c) +
+                    fStack_116c * fStack_114c;
+      fStack_10f8 = ((fVar12 * fStack_1198 + fVar13 * fStack_1188) + fVar9 * fStack_1178) +
+                    fStack_1168 * fStack_1148;
+      fStack_10f4 = ((fVar12 * fStack_1194 + fVar13 * fStack_1184) + fVar9 * fStack_1174) +
+                    fStack_1164 * fStack_1144;
       fStack_1110 = fVar14;
       fStack_110c = fVar15;
       fStack_1108 = fVar16;
@@ -1132,19 +1132,19 @@ int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       fStack_112c = fVar19;
       fStack_1128 = fVar21;
       fStack_1124 = fVar10;
-      if (pExtraMatrix != (float *)0x0) {
-        fVar9 = *pExtraMatrix;
-        fVar11 = pExtraMatrix[1];
-        fVar12 = pExtraMatrix[2];
-        fVar13 = pExtraMatrix[4];
-        fVar3 = pExtraMatrix[6];
+      if (param_6 != (float *)0x0) {
+        fVar9 = *param_6;
+        fVar11 = param_6[1];
+        fVar12 = param_6[2];
+        fVar13 = param_6[4];
+        fVar3 = param_6[6];
         fStack_1110 = (fVar11 * fVar20 + fVar9 * fVar14) + fVar12 * fVar17;
         fStack_110c = (fVar11 * fVar22 + fVar9 * fVar15) + fVar12 * fVar19;
         fStack_1108 = (fVar11 * fVar23 + fVar9 * fVar16) + fVar12 * fVar21;
         fStack_1104 = (fVar11 * fVar24 + fVar9 * fVar18) + fVar12 * fVar10;
-        fVar9 = pExtraMatrix[5];
-        fVar11 = pExtraMatrix[9];
-        fVar12 = pExtraMatrix[8];
+        fVar9 = param_6[5];
+        fVar11 = param_6[9];
+        fVar12 = param_6[8];
         fStack_1140 = (fVar9 * fVar20 + fVar13 * fVar14) + fVar3 * fVar17;
         fStack_113c = (fVar9 * fVar22 + fVar13 * fVar15) + fVar3 * fVar19;
         fStack_1138 = (fVar9 * fVar23 + fVar13 * fVar16) + fVar3 * fVar21;
@@ -1153,28 +1153,28 @@ int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
         fStack_115c = fVar11 * fVar22 + fVar12 * fVar15;
         fStack_1158 = fVar11 * fVar23 + fVar12 * fVar16;
         fStack_1154 = fVar11 * fVar24 + fVar12 * fVar18;
-        fVar9 = pExtraMatrix[10];
+        fVar9 = param_6[10];
         fStack_1130 = fStack_1160 + fVar9 * fVar17;
         fStack_112c = fStack_115c + fVar9 * fVar19;
         fStack_1128 = fStack_1158 + fVar9 * fVar21;
         fStack_1124 = fStack_1154 + fVar9 * fVar10;
-        fVar9 = pExtraMatrix[0xd];
-        fVar11 = pExtraMatrix[0xc];
-        fVar12 = pExtraMatrix[0xe];
+        fVar9 = param_6[0xd];
+        fVar11 = param_6[0xc];
+        fVar12 = param_6[0xe];
         fStack_1100 = ((fVar9 * fVar20 + fVar11 * fVar14) + fVar12 * fVar17) +
-                      fStack_1100 * oneX;
+                      fStack_1100 * local_1150;
         fStack_10fc = ((fVar9 * fVar22 + fVar11 * fVar15) + fVar12 * fVar19) +
-                      fStack_10fc * oneY;
+                      fStack_10fc * fStack_114c;
         fStack_10f8 = ((fVar9 * fVar23 + fVar11 * fVar16) + fVar12 * fVar21) +
-                      fStack_10f8 * oneZ;
+                      fStack_10f8 * fStack_1148;
         fStack_10f4 = ((fVar9 * fVar24 + fVar11 * fVar18) + fVar12 * fVar10) +
-                      fStack_10f4 * oneW;
+                      fStack_10f4 * fStack_1144;
         fStack_1030 = fStack_1130;
         fStack_102c = fStack_112c;
         fStack_1028 = fStack_1128;
         fStack_1024 = fStack_1124;
       }
-      iVar2 = *pOutputs;
+      iVar2 = *param_2;
       pfVar7[8] = fStack_1108;
       pfVar7[1] = fStack_1140;
       pfVar7[5] = fStack_113c;
@@ -1187,82 +1187,68 @@ int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       pfVar7[7] = fStack_10fc;
       pfVar7[4] = fStack_110c;
       pfVar7[0xb] = fStack_10f8;
-      boneFlag = *(unsigned int *)(iVar2 + boneIndex * 4) & 3;
+      uVar5 = *(unsigned int *)(iVar2 + uVar8 * 4) & 3;
       pfVar4 = pfVar6;
-      if (boneFlag == 0) {
-        viewRow0X = boneRow0X;
-        viewRow0Y = boneRow0Y;
-        viewRow0Z = boneRow0Z;
-        viewRow0W = boneRow0W;
-        viewRow1X = boneRow1X;
-        viewRow1Y = boneRow1Y;
-        viewRow1Z = boneRow1Z;
-        viewRow1W = boneRow1W;
-        viewRow2X = boneRow2X;
-        viewRow2Y = boneRow2Y;
-        viewRow4X = boneRow2Z;
-        viewRow2W = boneRow2W;
-        viewRow3X = boneRow3X;
-        viewRow3Y = boneRow3Y;
-        viewRow3Z = boneRow3Z;
-        viewRow3W = boneRow3W;
+      if (uVar5 == 0) {
+LAB_00796e53:
+        local_11e0 = local_11a0;
+        fStack_11dc = fStack_119c;
+        fStack_11d8 = fStack_1198;
+        fStack_11d4 = fStack_1194;
+        local_11d0 = local_1190;
+        fStack_11cc = fStack_118c;
+        fStack_11c8 = fStack_1188;
+        fStack_11c4 = fStack_1184;
+        local_11c0 = local_1180;
+        fStack_11bc = fStack_117c;
+        fStack_11b8 = fStack_1178;
+        fStack_11b4 = fStack_1174;
+        local_11b0 = local_1170;
+        fStack_11ac = fStack_116c;
+        fStack_11a8 = fStack_1168;
+        fStack_11a4 = fStack_1164;
       }
-      else if (boneFlag == 1) {
-        viewRow0X = pfVar6[-0x10];
-        viewRow0Y = pfVar6[-0xf];
-        viewRow0Z = pfVar6[-0xe];
-        viewRow0W = pfVar6[-0xd];
+      else if (uVar5 == 1) {
+        local_11e0 = pfVar6[-0x10];
+        fStack_11dc = pfVar6[-0xf];
+        fStack_11d8 = pfVar6[-0xe];
+        fStack_11d4 = pfVar6[-0xd];
         pfVar4 = pfVar6 + -0x10;
-        viewRow1X = pfVar6[-0xc];
-        viewRow1Y = pfVar6[-0xb];
-        viewRow1Z = pfVar6[-10];
-        viewRow1W = pfVar6[-9];
-        viewRow2X = pfVar6[-8];
-        viewRow2Y = pfVar6[-7];
-        viewRow4X = pfVar6[-6];
-        viewRow2W = pfVar6[-5];
-        viewRow3X = pfVar6[-4];
-        viewRow3Y = pfVar6[-3];
-        viewRow3Z = pfVar6[-2];
-        viewRow3W = pfVar6[-1];
+        local_11d0 = pfVar6[-0xc];
+        fStack_11cc = pfVar6[-0xb];
+        fStack_11c8 = pfVar6[-10];
+        fStack_11c4 = pfVar6[-9];
+        local_11c0 = pfVar6[-8];
+        fStack_11bc = pfVar6[-7];
+        fStack_11b8 = pfVar6[-6];
+        fStack_11b4 = pfVar6[-5];
+        local_11b0 = pfVar6[-4];
+        fStack_11ac = pfVar6[-3];
+        fStack_11a8 = pfVar6[-2];
+        fStack_11a4 = pfVar6[-1];
       }
-      else if (boneFlag == 2) {
-        *pfVar6 = viewRow0X;
-        pfVar6[1] = viewRow0Y;
-        pfVar6[2] = viewRow0Z;
-        pfVar6[3] = viewRow0W;
-        pfVar6[4] = viewRow1X;
-        pfVar6[5] = viewRow1Y;
-        pfVar6[6] = viewRow1Z;
-        pfVar6[7] = viewRow1W;
-        pfVar6[8] = viewRow2X;
-        pfVar6[9] = viewRow2Y;
-        pfVar6[10] = viewRow4X;
-        pfVar6[0xb] = viewRow2W;
+      else if (uVar5 == 2) {
+        *pfVar6 = local_11e0;
+        pfVar6[1] = fStack_11dc;
+        pfVar6[2] = fStack_11d8;
+        pfVar6[3] = fStack_11d4;
+        pfVar6[4] = local_11d0;
+        pfVar6[5] = fStack_11cc;
+        pfVar6[6] = fStack_11c8;
+        pfVar6[7] = fStack_11c4;
+        pfVar6[8] = local_11c0;
+        pfVar6[9] = fStack_11bc;
+        pfVar6[10] = fStack_11b8;
+        pfVar6[0xb] = fStack_11b4;
         pfVar4 = pfVar6 + 0x10;
-        pfVar6[0xc] = viewRow3X;
-        pfVar6[0xd] = viewRow3Y;
-        pfVar6[0xe] = viewRow3Z;
-        pfVar6[0xf] = viewRow3W;
-        viewRow0X = boneRow0X;
-        viewRow0Y = boneRow0Y;
-        viewRow0Z = boneRow0Z;
-        viewRow0W = boneRow0W;
-        viewRow1X = boneRow1X;
-        viewRow1Y = boneRow1Y;
-        viewRow1Z = boneRow1Z;
-        viewRow1W = boneRow1W;
-        viewRow2X = boneRow2X;
-        viewRow2Y = boneRow2Y;
-        viewRow4X = boneRow2Z;
-        viewRow2W = boneRow2W;
-        viewRow3X = boneRow3X;
-        viewRow3Y = boneRow3Y;
-        viewRow3Z = boneRow3Z;
-        viewRow3W = boneRow3W;
+        pfVar6[0xc] = local_11b0;
+        pfVar6[0xd] = fStack_11ac;
+        pfVar6[0xe] = fStack_11a8;
+        pfVar6[0xf] = fStack_11a4;
+        goto LAB_00796e53;
       }
-      matrixByteOffset = matrixByteOffset + 0x40;
-      boneIndex = boneIndex + 1;
+      local_11e8 = local_11e8 + 0x40;
+      uVar8 = uVar8 + 1;
       pfVar7 = pfVar7 + 0xc;
       pfVar6 = pfVar4;
       fStack_1120 = fStack_1130;
@@ -1297,20 +1283,20 @@ int FUN_00796910(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       fStack_105c = fStack_112c;
       fStack_1058 = fStack_1128;
       fStack_1054 = fStack_1124;
-    } while (boneIndex < boneCount);
+    } while (uVar8 < uVar1);
   }
   return 1;
 }
 
 // @ 0x00796ed0
-int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer,float *pViewMatrix,float *pExtraMatrix)
+int FUN_00796ed0(int *param_1,int *param_2,int param_3,int *param_4,float *param_5,float *param_6)
 {
   int iVar1;
   float *pfVar2;
-  unsigned int boneFlag;
+  unsigned int uVar3;
   float *pfVar4;
   float *pfVar5;
-  unsigned int boneIndex;
+  unsigned int uVar6;
   float fVar7;
   float fVar8;
   float fVar9;
@@ -1329,7 +1315,7 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float fVar22;
   float fVar23;
   float *local_1734;
-  int matrixByteOffset;
+  int local_1730;
   float local_172c;
   float local_1728;
   float local_1724;
@@ -1337,7 +1323,7 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float fStack_171c;
   float fStack_1718;
   float fStack_1714;
-  unsigned int boneCount;
+  unsigned int local_1704;
   float local_1700;
   float fStack_16fc;
   float fStack_16f8;
@@ -1358,22 +1344,22 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float fStack_16bc;
   float fStack_16b8;
   float fStack_16b4;
-  float viewRow0X;
-  float viewRow0Y;
-  float viewRow0Z;
-  float viewRow0W;
-  float viewRow1X;
-  float viewRow1Y;
-  float viewRow1Z;
-  float viewRow1W;
-  float viewRow2X;
-  float viewRow2Y;
-  float viewRow4X;
-  float viewRow2W;
-  float viewRow3X;
-  float viewRow3Y;
-  float viewRow3Z;
-  float viewRow3W;
+  float local_16b0;
+  float fStack_16ac;
+  float fStack_16a8;
+  float fStack_16a4;
+  float local_16a0;
+  float fStack_169c;
+  float fStack_1698;
+  float fStack_1694;
+  float local_1690;
+  float fStack_168c;
+  float fStack_1688;
+  float fStack_1684;
+  float local_1680;
+  float fStack_167c;
+  float fStack_1678;
+  float fStack_1674;
   float local_1670;
   float fStack_166c;
   float fStack_1668;
@@ -1414,10 +1400,10 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float fStack_15dc;
   float fStack_15d8;
   float fStack_15d4;
-  float zeroX;
-  float zeroY;
-  float zeroZ;
-  float zeroW;
+  float local_15d0;
+  float fStack_15cc;
+  float fStack_15c8;
+  float fStack_15c4;
   float fStack_15c0;
   float fStack_15bc;
   float fStack_15b8;
@@ -1426,18 +1412,18 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float fStack_15ac;
   float fStack_15a8;
   float fStack_15a4;
-  float sqrt2X;
-  float sqrt2Y;
-  float sqrt2Z;
-  float sqrt2W;
+  float local_15a0;
+  float fStack_159c;
+  float fStack_1598;
+  float fStack_1594;
   float fStack_1590;
   float fStack_158c;
   float fStack_1588;
   float fStack_1584;
-  float halfX;
-  float halfY;
-  float halfZ;
-  int halfW;
+  float local_1580;
+  float fStack_157c;
+  float fStack_1578;
+  int uStack_1574;
   float fStack_1570;
   float fStack_156c;
   float fStack_1568;
@@ -1505,25 +1491,25 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   int uStack_14;
   
   uStack_14 = 0x796ee0;
-  pfVar5 = (float *)*pRootBuffer;
-  viewRow0X = *pViewMatrix;
-  viewRow0Y = pViewMatrix[1];
-  viewRow0Z = pViewMatrix[2];
-  viewRow0W = pViewMatrix[3];
-  viewRow1X = pViewMatrix[4];
-  viewRow1Y = pViewMatrix[5];
-  viewRow1Z = pViewMatrix[6];
-  viewRow1W = pViewMatrix[7];
-  viewRow2X = pViewMatrix[8];
-  viewRow2Y = pViewMatrix[9];
-  viewRow4X = pViewMatrix[10];
-  viewRow2W = pViewMatrix[0xb];
-  viewRow3X = pViewMatrix[0xc];
-  viewRow3Y = pViewMatrix[0xd];
-  viewRow3Z = pViewMatrix[0xe];
-  viewRow3W = pViewMatrix[0xf];
-  boneCount = *(unsigned int *)(pSkeleton + 0x14);
-  boneIndex = 0;
+  pfVar5 = (float *)*param_4;
+  local_16b0 = *param_5;
+  fStack_16ac = param_5[1];
+  fStack_16a8 = param_5[2];
+  fStack_16a4 = param_5[3];
+  local_16a0 = param_5[4];
+  fStack_169c = param_5[5];
+  fStack_1698 = param_5[6];
+  fStack_1694 = param_5[7];
+  local_1690 = param_5[8];
+  fStack_168c = param_5[9];
+  fStack_1688 = param_5[10];
+  fStack_1684 = param_5[0xb];
+  local_1680 = param_5[0xc];
+  fStack_167c = param_5[0xd];
+  fStack_1678 = param_5[0xe];
+  fStack_1674 = param_5[0xf];
+  local_1704 = *(unsigned int *)(param_3 + 0x14);
+  uVar6 = 0;
   {
     unsigned int fill = 0xCCCCCCCCu;
     for (int i = 0; i < 32; i++) ((unsigned int *)cacheInverse.guard)[i] = fill;
@@ -1534,38 +1520,38 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   fStack_166c = 1.0;
   fStack_1668 = 1.0;
   fStack_1664 = 1.0;
-  if (boneCount != 0) {
-    sqrt2X = 1.4142135;
-    sqrt2Y = 1.4142135;
-    sqrt2Z = 1.4142135;
-    sqrt2W = 1.4142135;
-    halfX = 0.5;
-    halfY = 0.5;
-    halfZ = 0.5;
-    halfW = 0x3f000000;
-    zeroX = 0.0;
-    zeroY = 0.0;
-    zeroZ = 0.0;
-    zeroW = 0.0;
+  if (local_1704 != 0) {
+    local_15a0 = 1.4142135;
+    fStack_159c = 1.4142135;
+    fStack_1598 = 1.4142135;
+    fStack_1594 = 1.4142135;
+    local_1580 = 0.5;
+    fStack_157c = 0.5;
+    fStack_1578 = 0.5;
+    uStack_1574 = 0x3f000000;
+    local_15d0 = 0.0;
+    fStack_15cc = 0.0;
+    fStack_15c8 = 0.0;
+    fStack_15c4 = 0.0;
     local_1720 = 1.0;
     fStack_171c = 1.0;
     fStack_1718 = 1.0;
     fStack_1714 = 1.0;
-    matrixByteOffset = 0;
+    local_1730 = 0;
     pfVar4 = cacheMatrix.data;
     do {
       typedef float *(__thiscall *FrameAtFn)(void *, unsigned int);
-      pfVar2 = ((FrameAtFn)FUN_011fda50)((void *)pSkeleton, boneIndex);
+      pfVar2 = ((FrameAtFn)FUN_011fda50)((void *)param_3, uVar6);
       local_172c = pfVar2[7];
       local_1728 = pfVar2[8];
       local_1724 = pfVar2[9];
-      fVar7 = sqrt2X * *pfVar2;
-      fVar8 = sqrt2Y * pfVar2[1];
-      fVar9 = sqrt2Z * pfVar2[2];
-      fVar10 = sqrt2W * pfVar2[3];
-      fStack_14fc = (zeroX - fVar7) * fVar7 + halfX;
-      fVar16 = (zeroY - fVar8) * fVar8 + halfY;
-      fVar18 = (zeroZ - fVar9) * fVar9 + halfZ;
+      fVar7 = local_15a0 * *pfVar2;
+      fVar8 = fStack_159c * pfVar2[1];
+      fVar9 = fStack_1598 * pfVar2[2];
+      fVar10 = fStack_1594 * pfVar2[3];
+      fStack_14fc = (local_15d0 - fVar7) * fVar7 + local_1580;
+      fVar16 = (fStack_15cc - fVar8) * fVar8 + fStack_157c;
+      fVar18 = (fStack_15c8 - fVar9) * fVar9 + fStack_1578;
       fStack_14f4 = fVar10 * fVar9 + fVar8 * fVar7;
       fStack_14f8 = fVar10 * fVar7 + fVar9 * fVar8;
       local_14f0 = fVar10 * fVar8 + fVar7 * fVar9;
@@ -1575,82 +1561,82 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       fStack_14e8 = fVar16 + fStack_14fc;
       fVar16 = fVar18 + fVar16;
       fStack_14fc = fStack_14fc + fVar18;
-      fVar7 = (local_172c * fVar16 + zeroY * local_1500) + zeroZ * local_14f0;
-      fVar8 = (local_172c * fStack_14f4 + zeroY * fStack_14fc) + zeroZ * fStack_14ec;
-      fVar9 = (local_172c * fVar22 + zeroY * fStack_14f8) + zeroZ * fStack_14e8;
-      fVar15 = (zeroX * fVar16 + local_1728 * local_1500) + zeroZ * local_14f0;
-      fVar17 = (zeroX * fStack_14f4 + local_1728 * fStack_14fc) + zeroZ * fStack_14ec;
-      fVar19 = (zeroX * fVar22 + local_1728 * fStack_14f8) + zeroZ * fStack_14e8;
-      fVar20 = (zeroX * fVar16 + zeroY * local_1500) + local_1724 * local_14f0;
-      fVar21 = (zeroX * fStack_14f4 + zeroY * fStack_14fc) + local_1724 * fStack_14ec;
-      fVar23 = (zeroX * fVar22 + zeroY * fStack_14f8) + local_1724 * fStack_14e8;
-      fVar10 = ((zeroX * fVar16 + zeroY * local_1500) + zeroZ * local_14f0) +
-               local_1720 * zeroX;
-      fVar16 = ((zeroX * fStack_14f4 + zeroY * fStack_14fc) + zeroZ * fStack_14ec)
-               + fStack_171c * zeroY;
-      fVar18 = ((zeroX * fVar22 + zeroY * fStack_14f8) + zeroZ * fStack_14e8) +
-               fStack_1718 * zeroZ;
-      fVar22 = (fVar8 * zeroX + fVar7 * local_1670) + fVar9 * zeroX;
-      fVar11 = (fVar8 * fStack_166c + fVar7 * zeroY) + fVar9 * zeroY;
-      fVar12 = (fVar8 * zeroZ + fVar7 * zeroZ) + fVar9 * fStack_1668;
-      fVar13 = (fVar17 * zeroX + fVar15 * local_1670) + fVar19 * zeroX;
-      fVar14 = (fVar17 * fStack_166c + fVar15 * zeroY) + fVar19 * zeroY;
-      fVar15 = (fVar17 * zeroZ + fVar15 * zeroZ) + fVar19 * fStack_1668;
-      local_1430 = (fVar21 * zeroX + fVar20 * local_1670) + fVar23 * zeroX;
-      fStack_142c = (fVar21 * fStack_166c + fVar20 * zeroY) + fVar23 * zeroY;
-      fStack_1428 = (fVar21 * zeroZ + fVar20 * zeroZ) + fVar23 * fStack_1668;
-      fStack_1424 = (fVar21 * zeroW + fVar20 * zeroW) + fVar23 * zeroW;
-      fVar7 = ((fVar16 * zeroX + fVar10 * local_1670) + fVar18 * zeroX) +
-              local_1720 * zeroX;
-      fVar8 = ((fVar16 * fStack_166c + fVar10 * zeroY) + fVar18 * zeroY) +
-              fStack_171c * zeroY;
-      fVar9 = ((fVar16 * zeroZ + fVar10 * zeroZ) + fVar18 * fStack_1668) +
-              fStack_1718 * zeroZ;
+      fVar7 = (local_172c * fVar16 + fStack_15cc * local_1500) + fStack_15c8 * local_14f0;
+      fVar8 = (local_172c * fStack_14f4 + fStack_15cc * fStack_14fc) + fStack_15c8 * fStack_14ec;
+      fVar9 = (local_172c * fVar22 + fStack_15cc * fStack_14f8) + fStack_15c8 * fStack_14e8;
+      fVar15 = (local_15d0 * fVar16 + local_1728 * local_1500) + fStack_15c8 * local_14f0;
+      fVar17 = (local_15d0 * fStack_14f4 + local_1728 * fStack_14fc) + fStack_15c8 * fStack_14ec;
+      fVar19 = (local_15d0 * fVar22 + local_1728 * fStack_14f8) + fStack_15c8 * fStack_14e8;
+      fVar20 = (local_15d0 * fVar16 + fStack_15cc * local_1500) + local_1724 * local_14f0;
+      fVar21 = (local_15d0 * fStack_14f4 + fStack_15cc * fStack_14fc) + local_1724 * fStack_14ec;
+      fVar23 = (local_15d0 * fVar22 + fStack_15cc * fStack_14f8) + local_1724 * fStack_14e8;
+      fVar10 = ((local_15d0 * fVar16 + fStack_15cc * local_1500) + fStack_15c8 * local_14f0) +
+               local_1720 * local_15d0;
+      fVar16 = ((local_15d0 * fStack_14f4 + fStack_15cc * fStack_14fc) + fStack_15c8 * fStack_14ec)
+               + fStack_171c * fStack_15cc;
+      fVar18 = ((local_15d0 * fVar22 + fStack_15cc * fStack_14f8) + fStack_15c8 * fStack_14e8) +
+               fStack_1718 * fStack_15c8;
+      fVar22 = (fVar8 * local_15d0 + fVar7 * local_1670) + fVar9 * local_15d0;
+      fVar11 = (fVar8 * fStack_166c + fVar7 * fStack_15cc) + fVar9 * fStack_15cc;
+      fVar12 = (fVar8 * fStack_15c8 + fVar7 * fStack_15c8) + fVar9 * fStack_1668;
+      fVar13 = (fVar17 * local_15d0 + fVar15 * local_1670) + fVar19 * local_15d0;
+      fVar14 = (fVar17 * fStack_166c + fVar15 * fStack_15cc) + fVar19 * fStack_15cc;
+      fVar15 = (fVar17 * fStack_15c8 + fVar15 * fStack_15c8) + fVar19 * fStack_1668;
+      local_1430 = (fVar21 * local_15d0 + fVar20 * local_1670) + fVar23 * local_15d0;
+      fStack_142c = (fVar21 * fStack_166c + fVar20 * fStack_15cc) + fVar23 * fStack_15cc;
+      fStack_1428 = (fVar21 * fStack_15c8 + fVar20 * fStack_15c8) + fVar23 * fStack_1668;
+      fStack_1424 = (fVar21 * fStack_15c4 + fVar20 * fStack_15c4) + fVar23 * fStack_15c4;
+      fVar7 = ((fVar16 * local_15d0 + fVar10 * local_1670) + fVar18 * local_15d0) +
+              local_1720 * local_15d0;
+      fVar8 = ((fVar16 * fStack_166c + fVar10 * fStack_15cc) + fVar18 * fStack_15cc) +
+              fStack_171c * fStack_15cc;
+      fVar9 = ((fVar16 * fStack_15c8 + fVar10 * fStack_15c8) + fVar18 * fStack_1668) +
+              fStack_1718 * fStack_15c8;
       fStack_16b4 = pfVar2[4];
       local_16c0 = pfVar2[4];
       fStack_16bc = pfVar2[5];
       fStack_16b8 = pfVar2[6];
-      fVar17 = (fVar11 * zeroX + fVar22 * local_1720) + fVar12 * zeroX;
-      fVar19 = (fVar11 * fStack_171c + fVar22 * zeroY) + fVar12 * zeroY;
-      fVar20 = (fVar11 * zeroZ + fVar22 * zeroZ) + fVar12 * fStack_1718;
-      fVar18 = (fVar14 * zeroX + fVar13 * local_1720) + fVar15 * zeroX;
-      fVar22 = (fVar14 * fStack_171c + fVar13 * zeroY) + fVar15 * zeroY;
-      fVar11 = (fVar14 * zeroZ + fVar13 * zeroZ) + fVar15 * fStack_1718;
-      fVar12 = (fStack_142c * zeroX + local_1430 * local_1720) + fStack_1428 * zeroX;
-      fVar13 = (fStack_142c * fStack_171c + local_1430 * zeroY) + fStack_1428 * zeroY;
-      fVar14 = (fStack_142c * zeroZ + local_1430 * zeroZ) + fStack_1428 * fStack_1718;
-      fVar10 = ((fVar8 * zeroX + fVar7 * local_1720) + fVar9 * zeroX) +
+      fVar17 = (fVar11 * local_15d0 + fVar22 * local_1720) + fVar12 * local_15d0;
+      fVar19 = (fVar11 * fStack_171c + fVar22 * fStack_15cc) + fVar12 * fStack_15cc;
+      fVar20 = (fVar11 * fStack_15c8 + fVar22 * fStack_15c8) + fVar12 * fStack_1718;
+      fVar18 = (fVar14 * local_15d0 + fVar13 * local_1720) + fVar15 * local_15d0;
+      fVar22 = (fVar14 * fStack_171c + fVar13 * fStack_15cc) + fVar15 * fStack_15cc;
+      fVar11 = (fVar14 * fStack_15c8 + fVar13 * fStack_15c8) + fVar15 * fStack_1718;
+      fVar12 = (fStack_142c * local_15d0 + local_1430 * local_1720) + fStack_1428 * local_15d0;
+      fVar13 = (fStack_142c * fStack_171c + local_1430 * fStack_15cc) + fStack_1428 * fStack_15cc;
+      fVar14 = (fStack_142c * fStack_15c8 + local_1430 * fStack_15c8) + fStack_1428 * fStack_1718;
+      fVar10 = ((fVar8 * local_15d0 + fVar7 * local_1720) + fVar9 * local_15d0) +
                local_1720 * local_16c0;
-      fVar16 = ((fVar8 * fStack_171c + fVar7 * zeroY) + fVar9 * zeroY) +
+      fVar16 = ((fVar8 * fStack_171c + fVar7 * fStack_15cc) + fVar9 * fStack_15cc) +
                fStack_171c * fStack_16bc;
-      fVar7 = ((fVar8 * zeroZ + fVar7 * zeroZ) + fVar9 * fStack_1718) +
+      fVar7 = ((fVar8 * fStack_15c8 + fVar7 * fStack_15c8) + fVar9 * fStack_1718) +
               fStack_1718 * fStack_16b8;
-      local_1700 = (fVar19 * viewRow1X + fVar17 * viewRow0X) + fVar20 * viewRow2X;
-      fStack_16fc = (fVar19 * viewRow1Y + fVar17 * viewRow0Y) + fVar20 * viewRow2Y;
-      fStack_16f8 = (fVar19 * viewRow1Z + fVar17 * viewRow0Z) + fVar20 * viewRow4X;
-      fStack_16f4 = (fVar19 * viewRow1W + fVar17 * viewRow0W) + fVar20 * viewRow2W;
-      local_16f0 = (fVar22 * viewRow1X + fVar18 * viewRow0X) + fVar11 * viewRow2X;
-      fStack_16ec = (fVar22 * viewRow1Y + fVar18 * viewRow0Y) + fVar11 * viewRow2Y;
-      fStack_16e8 = (fVar22 * viewRow1Z + fVar18 * viewRow0Z) + fVar11 * viewRow4X;
-      fStack_16e4 = (fVar22 * viewRow1W + fVar18 * viewRow0W) + fVar11 * viewRow2W;
-      local_16e0 = (fVar13 * viewRow1X + fVar12 * viewRow0X) + fVar14 * viewRow2X;
-      fStack_16dc = (fVar13 * viewRow1Y + fVar12 * viewRow0Y) + fVar14 * viewRow2Y;
-      fStack_16d8 = (fVar13 * viewRow1Z + fVar12 * viewRow0Z) + fVar14 * viewRow4X;
-      fStack_16d4 = (fVar13 * viewRow1W + fVar12 * viewRow0W) + fVar14 * viewRow2W;
-      local_16d0 = ((fVar16 * viewRow1X + fVar10 * viewRow0X) + fVar7 * viewRow2X) +
-                   local_1720 * viewRow3X;
-      fStack_16cc = ((fVar16 * viewRow1Y + fVar10 * viewRow0Y) + fVar7 * viewRow2Y) +
-                    fStack_171c * viewRow3Y;
-      fStack_16c8 = ((fVar16 * viewRow1Z + fVar10 * viewRow0Z) + fVar7 * viewRow4X) +
-                    fStack_1718 * viewRow3Z;
-      fStack_16c4 = ((fVar16 * viewRow1W + fVar10 * viewRow0W) + fVar7 * viewRow2W) +
-                    fStack_1714 * viewRow3W;
-      iVar1 = *(int *)(pOutputs[2] + boneIndex * 4);
+      local_1700 = (fVar19 * local_16a0 + fVar17 * local_16b0) + fVar20 * local_1690;
+      fStack_16fc = (fVar19 * fStack_169c + fVar17 * fStack_16ac) + fVar20 * fStack_168c;
+      fStack_16f8 = (fVar19 * fStack_1698 + fVar17 * fStack_16a8) + fVar20 * fStack_1688;
+      fStack_16f4 = (fVar19 * fStack_1694 + fVar17 * fStack_16a4) + fVar20 * fStack_1684;
+      local_16f0 = (fVar22 * local_16a0 + fVar18 * local_16b0) + fVar11 * local_1690;
+      fStack_16ec = (fVar22 * fStack_169c + fVar18 * fStack_16ac) + fVar11 * fStack_168c;
+      fStack_16e8 = (fVar22 * fStack_1698 + fVar18 * fStack_16a8) + fVar11 * fStack_1688;
+      fStack_16e4 = (fVar22 * fStack_1694 + fVar18 * fStack_16a4) + fVar11 * fStack_1684;
+      local_16e0 = (fVar13 * local_16a0 + fVar12 * local_16b0) + fVar14 * local_1690;
+      fStack_16dc = (fVar13 * fStack_169c + fVar12 * fStack_16ac) + fVar14 * fStack_168c;
+      fStack_16d8 = (fVar13 * fStack_1698 + fVar12 * fStack_16a8) + fVar14 * fStack_1688;
+      fStack_16d4 = (fVar13 * fStack_1694 + fVar12 * fStack_16a4) + fVar14 * fStack_1684;
+      local_16d0 = ((fVar16 * local_16a0 + fVar10 * local_16b0) + fVar7 * local_1690) +
+                   local_1720 * local_1680;
+      fStack_16cc = ((fVar16 * fStack_169c + fVar10 * fStack_16ac) + fVar7 * fStack_168c) +
+                    fStack_171c * fStack_167c;
+      fStack_16c8 = ((fVar16 * fStack_1698 + fVar10 * fStack_16a8) + fVar7 * fStack_1688) +
+                    fStack_1718 * fStack_1678;
+      fStack_16c4 = ((fVar16 * fStack_1694 + fVar10 * fStack_16a4) + fVar7 * fStack_1684) +
+                    fStack_1714 * fStack_1674;
+      iVar1 = *(int *)(param_2[2] + uVar6 * 4);
       fStack_14e4 = fStack_14e8;
       if ((DAT_01634380 == -1) || (DAT_01634380 == iVar1)) {
         (*DAT_01634378_s0079_6ed0)(iVar1,&local_1700,&local_172c,DAT_0163437c);
       }
-      pfVar2 = (float *)(*pBoneMatrices + matrixByteOffset);
+      pfVar2 = (float *)(*param_1 + local_1730);
       fVar7 = *pfVar2;
       fVar8 = pfVar2[1];
       fVar9 = pfVar2[2];
@@ -1691,31 +1677,31 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       fStack_165c = fStack_146c;
       fStack_1658 = fStack_1468;
       fStack_1654 = fStack_1464;
-      if (pExtraMatrix != (float *)0x0) {
-        fVar7 = *pExtraMatrix;
-        fVar8 = pExtraMatrix[1];
-        fVar9 = pExtraMatrix[2];
+      if (param_6 != (float *)0x0) {
+        fVar7 = *param_6;
+        fVar8 = param_6[1];
+        fVar9 = param_6[2];
         fStack_14d0 = (fVar8 * fStack_1480 + fVar7 * fStack_1630) + fVar9 * fStack_1470;
         fStack_14cc = (fVar8 * fStack_147c + fVar7 * fStack_162c) + fVar9 * fStack_146c;
         fStack_14c8 = (fVar8 * fStack_1478 + fVar7 * fStack_1628) + fVar9 * fStack_1468;
         fStack_14c4 = (fVar8 * fStack_1474 + fVar7 * fStack_1624) + fVar9 * fStack_1464;
-        fVar7 = pExtraMatrix[5];
-        fVar8 = pExtraMatrix[4];
-        fVar9 = pExtraMatrix[6];
+        fVar7 = param_6[5];
+        fVar8 = param_6[4];
+        fVar9 = param_6[6];
         fStack_14c0 = (fVar7 * fStack_1480 + fVar8 * fStack_1630) + fVar9 * fStack_1470;
         fStack_14bc = (fVar7 * fStack_147c + fVar8 * fStack_162c) + fVar9 * fStack_146c;
         fStack_14b8 = (fVar7 * fStack_1478 + fVar8 * fStack_1628) + fVar9 * fStack_1468;
         fStack_14b4 = (fVar7 * fStack_1474 + fVar8 * fStack_1624) + fVar9 * fStack_1464;
-        fVar7 = pExtraMatrix[9];
-        fVar8 = pExtraMatrix[8];
-        fVar9 = pExtraMatrix[10];
+        fVar7 = param_6[9];
+        fVar8 = param_6[8];
+        fVar9 = param_6[10];
         fStack_14b0 = (fVar7 * fStack_1480 + fVar8 * fStack_1630) + fVar9 * fStack_1470;
         fStack_14ac = (fVar7 * fStack_147c + fVar8 * fStack_162c) + fVar9 * fStack_146c;
         fStack_14a8 = (fVar7 * fStack_1478 + fVar8 * fStack_1628) + fVar9 * fStack_1468;
         fStack_14a4 = (fVar7 * fStack_1474 + fVar8 * fStack_1624) + fVar9 * fStack_1464;
-        fVar7 = pExtraMatrix[0xd];
-        fVar8 = pExtraMatrix[0xc];
-        fVar9 = pExtraMatrix[0xe];
+        fVar7 = param_6[0xd];
+        fVar8 = param_6[0xc];
+        fVar9 = param_6[0xe];
         fStack_15b0 = ((fVar7 * fStack_1480 + fVar8 * fStack_1630) + fVar9 * fStack_1470) +
                       local_1720 * fStack_15b0;
         fStack_15ac = ((fVar7 * fStack_147c + fVar8 * fStack_162c) + fVar9 * fStack_146c) +
@@ -1737,7 +1723,7 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
         fStack_1658 = fStack_14a8;
         fStack_1654 = fStack_14a4;
       }
-      iVar1 = *pOutputs;
+      iVar1 = *param_2;
       pfVar5[8] = fStack_1628;
       pfVar5[1] = fStack_1610;
       pfVar5[5] = fStack_160c;
@@ -1750,8 +1736,8 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       pfVar5[7] = fStack_15ac;
       pfVar5[4] = fStack_162c;
       pfVar5[0xb] = fStack_15a8;
-      boneFlag = *(unsigned int *)(iVar1 + boneIndex * 4) & 3;
-      if (boneFlag == 0) {
+      uVar3 = *(unsigned int *)(iVar1 + uVar6 * 4) & 3;
+      if (uVar3 == 0) {
         fStack_15c0 = local_172c;
         fStack_15bc = local_1728;
         fStack_15b8 = local_1724;
@@ -1764,46 +1750,47 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
         fStack_15fc = local_1728;
         fStack_15f8 = local_1724;
         fStack_15f4 = local_172c;
-        viewRow3W = fStack_16c4;
-        viewRow3Z = fStack_16c8;
-        viewRow3Y = fStack_16cc;
-        viewRow3X = local_16d0;
-        viewRow2W = fStack_16d4;
-        viewRow4X = fStack_16d8;
-        viewRow2Y = fStack_16dc;
-        viewRow2X = local_16e0;
-        viewRow1W = fStack_16e4;
-        viewRow1Z = fStack_16e8;
-        viewRow1Y = fStack_16ec;
-        viewRow1X = local_16f0;
-        viewRow0W = fStack_16f4;
-        viewRow0Z = fStack_16f8;
-        viewRow0Y = fStack_16fc;
-        viewRow0X = local_1700;
+LAB_007979e3:
+        fStack_1674 = fStack_16c4;
+        fStack_1678 = fStack_16c8;
+        fStack_167c = fStack_16cc;
+        local_1680 = local_16d0;
+        fStack_1684 = fStack_16d4;
+        fStack_1688 = fStack_16d8;
+        fStack_168c = fStack_16dc;
+        local_1690 = local_16e0;
+        fStack_1694 = fStack_16e4;
+        fStack_1698 = fStack_16e8;
+        fStack_169c = fStack_16ec;
+        local_16a0 = local_16f0;
+        fStack_16a4 = fStack_16f4;
+        fStack_16a8 = fStack_16f8;
+        fStack_16ac = fStack_16fc;
+        local_16b0 = local_1700;
         fStack_166c = 1.0 / local_1728;
         local_1670 = 1.0 / local_172c;
         fStack_1668 = 1.0 / local_1724;
         pfVar2 = pfVar4;
         fStack_1664 = fStack_1668;
       }
-      else if (boneFlag == 1) {
-        viewRow0X = pfVar4[-0x10];
-        viewRow0Y = pfVar4[-0xf];
-        viewRow0Z = pfVar4[-0xe];
-        viewRow0W = pfVar4[-0xd];
+      else if (uVar3 == 1) {
+        local_16b0 = pfVar4[-0x10];
+        fStack_16ac = pfVar4[-0xf];
+        fStack_16a8 = pfVar4[-0xe];
+        fStack_16a4 = pfVar4[-0xd];
         pfVar2 = pfVar4 + -0x10;
-        viewRow1X = pfVar4[-0xc];
-        viewRow1Y = pfVar4[-0xb];
-        viewRow1Z = pfVar4[-10];
-        viewRow1W = pfVar4[-9];
-        viewRow2X = pfVar4[-8];
-        viewRow2Y = pfVar4[-7];
-        viewRow4X = pfVar4[-6];
-        viewRow2W = pfVar4[-5];
-        viewRow3X = pfVar4[-4];
-        viewRow3Y = pfVar4[-3];
-        viewRow3Z = pfVar4[-2];
-        viewRow3W = pfVar4[-1];
+        local_16a0 = pfVar4[-0xc];
+        fStack_169c = pfVar4[-0xb];
+        fStack_1698 = pfVar4[-10];
+        fStack_1694 = pfVar4[-9];
+        local_1690 = pfVar4[-8];
+        fStack_168c = pfVar4[-7];
+        fStack_1688 = pfVar4[-6];
+        fStack_1684 = pfVar4[-5];
+        local_1680 = pfVar4[-4];
+        fStack_167c = pfVar4[-3];
+        fStack_1678 = pfVar4[-2];
+        fStack_1674 = pfVar4[-1];
         local_1670 = local_1734[-4];
         fStack_166c = local_1734[-3];
         fStack_1668 = local_1734[-2];
@@ -1812,23 +1799,23 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       }
       else {
         pfVar2 = pfVar4;
-        if (boneFlag == 2) {
-          pfVar4[8] = viewRow2X;
-          pfVar4[9] = viewRow2Y;
-          pfVar4[10] = viewRow4X;
-          pfVar4[0xb] = viewRow2W;
-          pfVar4[0xc] = viewRow3X;
-          pfVar4[0xd] = viewRow3Y;
-          pfVar4[0xe] = viewRow3Z;
-          pfVar4[0xf] = viewRow3W;
-          *pfVar4 = viewRow0X;
-          pfVar4[1] = viewRow0Y;
-          pfVar4[2] = viewRow0Z;
-          pfVar4[3] = viewRow0W;
-          pfVar4[4] = viewRow1X;
-          pfVar4[5] = viewRow1Y;
-          pfVar4[6] = viewRow1Z;
-          pfVar4[7] = viewRow1W;
+        if (uVar3 == 2) {
+          pfVar4[8] = local_1690;
+          pfVar4[9] = fStack_168c;
+          pfVar4[10] = fStack_1688;
+          pfVar4[0xb] = fStack_1684;
+          pfVar4[0xc] = local_1680;
+          pfVar4[0xd] = fStack_167c;
+          pfVar4[0xe] = fStack_1678;
+          pfVar4[0xf] = fStack_1674;
+          *pfVar4 = local_16b0;
+          pfVar4[1] = fStack_16ac;
+          pfVar4[2] = fStack_16a8;
+          pfVar4[3] = fStack_16a4;
+          pfVar4[4] = local_16a0;
+          pfVar4[5] = fStack_169c;
+          pfVar4[6] = fStack_1698;
+          pfVar4[7] = fStack_1694;
           *local_1734 = local_1670;
           local_1734[1] = fStack_166c;
           local_1734[2] = fStack_1668;
@@ -1847,31 +1834,11 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
           fStack_164c = local_1728;
           fStack_1648 = local_1724;
           fStack_1644 = local_172c;
-          viewRow3W = fStack_16c4;
-          viewRow3Z = fStack_16c8;
-          viewRow3Y = fStack_16cc;
-          viewRow3X = local_16d0;
-          viewRow2W = fStack_16d4;
-          viewRow4X = fStack_16d8;
-          viewRow2Y = fStack_16dc;
-          viewRow2X = local_16e0;
-          viewRow1W = fStack_16e4;
-          viewRow1Z = fStack_16e8;
-          viewRow1Y = fStack_16ec;
-          viewRow1X = local_16f0;
-          viewRow0W = fStack_16f4;
-          viewRow0Z = fStack_16f8;
-          viewRow0Y = fStack_16fc;
-          viewRow0X = local_1700;
-          fStack_166c = 1.0 / local_1728;
-          local_1670 = 1.0 / local_172c;
-          fStack_1668 = 1.0 / local_1724;
-          pfVar2 = pfVar4;
-          fStack_1664 = fStack_1668;
+          goto LAB_007979e3;
         }
       }
-      matrixByteOffset = matrixByteOffset + 0x40;
-      boneIndex = boneIndex + 1;
+      local_1730 = local_1730 + 0x40;
+      uVar6 = uVar6 + 1;
       pfVar5 = pfVar5 + 0xc;
       pfVar4 = pfVar2;
       fStack_15f0 = fStack_1610;
@@ -1906,19 +1873,19 @@ int FUN_00796ed0(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       fStack_151c = fStack_160c;
       fStack_1518 = fStack_1608;
       fStack_1514 = fStack_1604;
-    } while (boneIndex < boneCount);
+    } while (uVar6 < local_1704);
   }
   return 1;
 }
 
 // @ 0x00797a20
-int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer,float *pViewMatrix,float *pExtraMatrix, int pBlendInfo)
+int FUN_00797a20(int *param_1,int *param_2,int param_3,int *param_4,float *param_5,float *param_6, int param_7)
 {
   int iVar1;
   float fVar2;
   float fVar3;
   float *pfVar4;
-  unsigned int boneFlag;
+  unsigned int uVar5;
   float *pfVar6;
   float *pfVar7;
   float *pfVar8;
@@ -1941,9 +1908,9 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float local_1830;
   float local_182c;
   float local_1828;
-  int boneIndex;
+  int local_1824;
   float *local_17f0;
-  int matrixByteOffset;
+  int local_17e0;
   float local_17c0;
   float local_17bc;
   float local_17b8;
@@ -1961,23 +1928,23 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float fStack_1780;
   float fStack_177c;
   float fStack_1778;
-  int boneCount;
-  float viewRow0X;
-  float viewRow0Y;
-  float viewRow0Z;
-  float viewRow0W;
-  float viewRow1X;
-  float viewRow1Y;
-  float viewRow1Z;
-  float viewRow1W;
-  float viewRow2X;
-  float viewRow2Y;
-  float viewRow4X;
-  float viewRow2W;
-  float viewRow3X;
-  float viewRow3Y;
-  float viewRow3Z;
-  float viewRow3W;
+  int local_1774;
+  float local_1770;
+  float fStack_176c;
+  float fStack_1768;
+  float fStack_1764;
+  float local_1760;
+  float fStack_175c;
+  float fStack_1758;
+  float fStack_1754;
+  float local_1750;
+  float fStack_174c;
+  float fStack_1748;
+  float fStack_1744;
+  float local_1740;
+  float fStack_173c;
+  float fStack_1738;
+  float fStack_1734;
   float local_1730;
   float fStack_172c;
   float fStack_1728;
@@ -2002,10 +1969,10 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float fStack_16dc;
   float fStack_16d8;
   float fStack_16d4;
-  float oneX;
-  float oneY;
-  float oneZ;
-  float oneW;
+  float local_16d0;
+  float fStack_16cc;
+  float fStack_16c8;
+  float fStack_16c4;
   float local_16b0;
   float fStack_16ac;
   float fStack_16a8;
@@ -2026,26 +1993,26 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float fStack_165c;
   float fStack_1658;
   float fStack_1654;
-  float zeroX;
-  float zeroY;
-  float zeroZ;
-  float zeroW;
+  float local_1650;
+  float fStack_164c;
+  float fStack_1648;
+  float fStack_1644;
   float fStack_1640;
   float fStack_163c;
   float fStack_1638;
   float fStack_1634;
-  float sqrt2X;
-  float sqrt2Y;
-  float sqrt2Z;
-  float sqrt2W;
+  float local_1630;
+  float fStack_162c;
+  float fStack_1628;
+  float fStack_1624;
   float fStack_1620;
   float fStack_161c;
   float fStack_1618;
   float fStack_1614;
-  float halfX;
-  float halfY;
-  float halfZ;
-  int halfW;
+  float local_1610;
+  float fStack_160c;
+  float fStack_1608;
+  int uStack_1604;
   float fStack_1600;
   float fStack_15fc;
   float fStack_15f8;
@@ -2154,57 +2121,57 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
   float fStack_132c;
   float fStack_1328;
   float fStack_1324;
-  float spill9 [205];
-  float spill10 [1007];
+  float local_1304 [205];
+  float local_fd0 [1007];
   int uStack_14;
   
   uStack_14 = 0x797a30;
-  viewRow0X = *pViewMatrix;
-  viewRow0Y = pViewMatrix[1];
-  viewRow0Z = pViewMatrix[2];
-  viewRow0W = pViewMatrix[3];
-  boneCount = *(int *)(pSkeleton + 0x14);
-  viewRow1X = pViewMatrix[4];
-  viewRow1Y = pViewMatrix[5];
-  viewRow1Z = pViewMatrix[6];
-  viewRow1W = pViewMatrix[7];
-  viewRow2X = pViewMatrix[8];
-  viewRow2Y = pViewMatrix[9];
-  viewRow4X = pViewMatrix[10];
-  viewRow2W = pViewMatrix[0xb];
-  viewRow3X = pViewMatrix[0xc];
-  viewRow3Y = pViewMatrix[0xd];
-  viewRow3Z = pViewMatrix[0xe];
-  viewRow3W = pViewMatrix[0xf];
+  local_1770 = *param_5;
+  fStack_176c = param_5[1];
+  fStack_1768 = param_5[2];
+  fStack_1764 = param_5[3];
+  local_1774 = *(int *)(param_3 + 0x14);
+  local_1760 = param_5[4];
+  fStack_175c = param_5[5];
+  fStack_1758 = param_5[6];
+  fStack_1754 = param_5[7];
+  local_1750 = param_5[8];
+  fStack_174c = param_5[9];
+  fStack_1748 = param_5[10];
+  fStack_1744 = param_5[0xb];
+  local_1740 = param_5[0xc];
+  fStack_173c = param_5[0xd];
+  fStack_1738 = param_5[0xe];
+  fStack_1734 = param_5[0xf];
   local_1830 = 1.0;
   local_182c = 1.0;
   local_1828 = 1.0;
-  boneIndex = 0;
-  if (0 < boneCount) {
-    sqrt2X = 1.4142135;
-    sqrt2Y = 1.4142135;
-    sqrt2Z = 1.4142135;
-    sqrt2W = 1.4142135;
-    pfVar7 = (float *)(*pRootBuffer + 8);
-    halfX = 0.5;
-    halfY = 0.5;
-    halfZ = 0.5;
-    halfW = 0x3f000000;
-    local_17f0 = (float *)(pBlendInfo + 0x24);
-    zeroX = 0.0;
-    zeroY = 0.0;
-    zeroZ = 0.0;
-    zeroW = 0.0;
-    oneX = 1.0;
-    oneY = 1.0;
-    oneZ = 1.0;
-    oneW = 1.0;
-    matrixByteOffset = 0;
-    pfVar6 = spill9;
-    pfVar8 = spill10;
+  local_1824 = 0;
+  if (0 < local_1774) {
+    local_1630 = 1.4142135;
+    fStack_162c = 1.4142135;
+    fStack_1628 = 1.4142135;
+    fStack_1624 = 1.4142135;
+    pfVar7 = (float *)(*param_4 + 8);
+    local_1610 = 0.5;
+    fStack_160c = 0.5;
+    fStack_1608 = 0.5;
+    uStack_1604 = 0x3f000000;
+    local_17f0 = (float *)(param_7 + 0x24);
+    local_1650 = 0.0;
+    fStack_164c = 0.0;
+    fStack_1648 = 0.0;
+    fStack_1644 = 0.0;
+    local_16d0 = 1.0;
+    fStack_16cc = 1.0;
+    fStack_16c8 = 1.0;
+    fStack_16c4 = 1.0;
+    local_17e0 = 0;
+    pfVar6 = local_1304;
+    pfVar8 = local_fd0;
     do {
-      if (*(int *)(pSkeleton + 0x10) == 0x30) {
-        pfVar4 = (float *)FUN_011fda50(boneIndex);
+      if (*(int *)(param_3 + 0x10) == 0x30) {
+        pfVar4 = (float *)FUN_011fda50(local_1824);
         fVar11 = *pfVar4;
         fVar13 = pfVar4[1];
         fVar15 = pfVar4[2];
@@ -2219,7 +2186,7 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
         local_17a4 = pfVar4[0xb];
       }
       else {
-        pfVar4 = (float *)FUN_011fda50(boneIndex);
+        pfVar4 = (float *)FUN_011fda50(local_1824);
         fVar11 = *pfVar4;
         fVar13 = pfVar4[1];
         fVar15 = pfVar4[2];
@@ -2260,14 +2227,14 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       local_17ac = local_17f0[1] * local_17ac;
       local_17b4 = local_17f0[-1] * local_17b4;
       local_17b0 = local_17b0 * *local_17f0;
-      fVar10 = sqrt2X * local_16e0;
-      fVar12 = sqrt2Y * fStack_16dc;
-      fVar14 = sqrt2Z * fStack_16d8;
-      fVar15 = sqrt2W *
+      fVar10 = local_1630 * local_16e0;
+      fVar12 = fStack_162c * fStack_16dc;
+      fVar14 = fStack_1628 * fStack_16d8;
+      fVar15 = fStack_1624 *
                (fVar16 * local_17f0[-2] - ((fVar19 * fVar15 + fVar18 * fVar13) + fVar17 * fVar11));
-      fVar16 = (zeroX - fVar10) * fVar10 + halfX;
-      fVar17 = (zeroY - fVar12) * fVar12 + halfY;
-      fVar18 = (zeroZ - fVar14) * fVar14 + halfZ;
+      fVar16 = (local_1650 - fVar10) * fVar10 + local_1610;
+      fVar17 = (fStack_164c - fVar12) * fVar12 + fStack_160c;
+      fVar18 = (fStack_1648 - fVar14) * fVar14 + fStack_1608;
       fVar11 = fVar15 * fVar14 + fVar12 * fVar10;
       fVar13 = fVar15 * fVar10 + fVar14 * fVar12;
       local_1370 = fVar15 * fVar12 + fVar10 * fVar14;
@@ -2277,68 +2244,68 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       fStack_1368 = fVar17 + fVar16;
       fVar17 = fVar18 + fVar17;
       fVar16 = fVar16 + fVar18;
-      fVar10 = (local_17b4 * fVar17 + zeroY * fVar20) + zeroZ * local_1370;
-      fVar18 = (local_17b4 * fVar11 + zeroY * fVar16) + zeroZ * fStack_136c;
-      fVar19 = (local_17b4 * fVar12 + zeroY * fVar13) + zeroZ * fStack_1368;
-      local_16b0 = (zeroX * fVar17 + local_17b0 * fVar20) + zeroZ * local_1370;
-      fStack_16ac = (zeroX * fVar11 + local_17b0 * fVar16) + zeroZ * fStack_136c;
-      fStack_16a8 = (zeroX * fVar12 + local_17b0 * fVar13) + zeroZ * fStack_1368;
-      fStack_16a4 = (zeroX * fVar20 + local_17b0 * fVar11) + zeroZ * fStack_1368;
-      local_16a0 = (zeroX * fVar17 + zeroY * fVar20) + local_17ac * local_1370;
-      fStack_169c = (zeroX * fVar11 + zeroY * fVar16) + local_17ac * fStack_136c;
-      fStack_1698 = (zeroX * fVar12 + zeroY * fVar13) + local_17ac * fStack_1368;
-      fStack_1694 = (zeroX * fVar20 + zeroY * fVar11) + local_17ac * fStack_1368;
-      fVar15 = ((zeroY * fVar20 + zeroX * fVar17) + zeroZ * local_1370) +
-               zeroX * oneX;
-      fVar11 = ((zeroY * fVar16 + zeroX * fVar11) + zeroZ * fStack_136c) +
-               zeroY * oneY;
-      fVar13 = ((zeroY * fVar13 + zeroX * fVar12) + zeroZ * fStack_1368) +
-               zeroZ * oneZ;
+      fVar10 = (local_17b4 * fVar17 + fStack_164c * fVar20) + fStack_1648 * local_1370;
+      fVar18 = (local_17b4 * fVar11 + fStack_164c * fVar16) + fStack_1648 * fStack_136c;
+      fVar19 = (local_17b4 * fVar12 + fStack_164c * fVar13) + fStack_1648 * fStack_1368;
+      local_16b0 = (local_1650 * fVar17 + local_17b0 * fVar20) + fStack_1648 * local_1370;
+      fStack_16ac = (local_1650 * fVar11 + local_17b0 * fVar16) + fStack_1648 * fStack_136c;
+      fStack_16a8 = (local_1650 * fVar12 + local_17b0 * fVar13) + fStack_1648 * fStack_1368;
+      fStack_16a4 = (local_1650 * fVar20 + local_17b0 * fVar11) + fStack_1648 * fStack_1368;
+      local_16a0 = (local_1650 * fVar17 + fStack_164c * fVar20) + local_17ac * local_1370;
+      fStack_169c = (local_1650 * fVar11 + fStack_164c * fVar16) + local_17ac * fStack_136c;
+      fStack_1698 = (local_1650 * fVar12 + fStack_164c * fVar13) + local_17ac * fStack_1368;
+      fStack_1694 = (local_1650 * fVar20 + fStack_164c * fVar11) + local_17ac * fStack_1368;
+      fVar15 = ((fStack_164c * fVar20 + local_1650 * fVar17) + fStack_1648 * local_1370) +
+               local_1650 * local_16d0;
+      fVar11 = ((fStack_164c * fVar16 + local_1650 * fVar11) + fStack_1648 * fStack_136c) +
+               fStack_164c * fStack_16cc;
+      fVar13 = ((fStack_164c * fVar13 + local_1650 * fVar12) + fStack_1648 * fStack_1368) +
+               fStack_1648 * fStack_16c8;
       if (*(char *)(local_17f0 + 5) == '\0') {
-        fVar16 = (fVar18 * zeroX + fVar10 * local_1830) + fVar19 * zeroX;
-        fVar17 = (fVar18 * local_182c + fVar10 * zeroY) + fVar19 * zeroY;
-        fVar10 = (fVar18 * zeroZ + fVar10 * zeroZ) + fVar19 * local_1828;
-        local_1480 = (fStack_16ac * zeroX + local_16b0 * local_1830) + fStack_16a8 * zeroX
+        fVar16 = (fVar18 * local_1650 + fVar10 * local_1830) + fVar19 * local_1650;
+        fVar17 = (fVar18 * local_182c + fVar10 * fStack_164c) + fVar19 * fStack_164c;
+        fVar10 = (fVar18 * fStack_1648 + fVar10 * fStack_1648) + fVar19 * local_1828;
+        local_1480 = (fStack_16ac * local_1650 + local_16b0 * local_1830) + fStack_16a8 * local_1650
         ;
-        fStack_147c = (fStack_16ac * local_182c + local_16b0 * zeroY) +
-                      fStack_16a8 * zeroY;
-        fStack_1478 = (fStack_16ac * zeroZ + local_16b0 * zeroZ) +
+        fStack_147c = (fStack_16ac * local_182c + local_16b0 * fStack_164c) +
+                      fStack_16a8 * fStack_164c;
+        fStack_1478 = (fStack_16ac * fStack_1648 + local_16b0 * fStack_1648) +
                       fStack_16a8 * local_1828;
-        fStack_1474 = (fStack_16ac * zeroW + local_16b0 * zeroW) +
-                      fStack_16a8 * zeroW;
-        local_1470 = (fStack_169c * zeroX + local_16a0 * local_1830) + fStack_1698 * zeroX
+        fStack_1474 = (fStack_16ac * fStack_1644 + local_16b0 * fStack_1644) +
+                      fStack_16a8 * fStack_1644;
+        local_1470 = (fStack_169c * local_1650 + local_16a0 * local_1830) + fStack_1698 * local_1650
         ;
-        fStack_146c = (fStack_169c * local_182c + local_16a0 * zeroY) +
-                      fStack_1698 * zeroY;
-        fStack_1468 = (fStack_169c * zeroZ + local_16a0 * zeroZ) +
+        fStack_146c = (fStack_169c * local_182c + local_16a0 * fStack_164c) +
+                      fStack_1698 * fStack_164c;
+        fStack_1468 = (fStack_169c * fStack_1648 + local_16a0 * fStack_1648) +
                       fStack_1698 * local_1828;
-        fStack_1464 = (fStack_169c * zeroW + local_16a0 * zeroW) +
-                      fStack_1698 * zeroW;
-        fVar12 = ((fVar11 * zeroX + fVar15 * local_1830) + fVar13 * zeroX) +
-                 zeroX * oneX;
-        fVar14 = ((fVar11 * local_182c + fVar15 * zeroY) + fVar13 * zeroY) +
-                 zeroY * oneY;
-        fVar20 = ((fVar11 * zeroZ + fVar15 * zeroZ) + fVar13 * local_1828) +
-                 zeroZ * oneZ;
-        fVar22 = (fVar17 * zeroX + fVar16 * oneX) + fVar10 * zeroX;
-        fVar23 = (fVar17 * oneY + fVar16 * zeroY) + fVar10 * zeroY;
-        fVar24 = (fVar17 * zeroZ + fVar16 * zeroZ) + fVar10 * oneZ;
-        fVar11 = (fStack_147c * zeroX + local_1480 * oneX) + fStack_1478 * zeroX;
-        fVar13 = (fStack_147c * oneY + local_1480 * zeroY) + fStack_1478 * zeroY;
-        fVar15 = (fStack_147c * zeroZ + local_1480 * zeroZ) + fStack_1478 * oneZ;
-        fStack_1434 = (fStack_147c * zeroW + local_1480 * zeroW) +
-                      fStack_1478 * zeroW;
-        fVar16 = (fStack_146c * zeroX + local_1470 * oneX) + fStack_1468 * zeroX;
-        fVar17 = (fStack_146c * oneY + local_1470 * zeroY) + fStack_1468 * zeroY;
-        fVar19 = (fStack_146c * zeroZ + local_1470 * zeroZ) + fStack_1468 * oneZ;
-        fStack_1424 = (fStack_146c * zeroW + local_1470 * zeroW) +
-                      fStack_1468 * zeroW;
-        fVar10 = ((fVar14 * zeroX + fVar12 * oneX) + fVar20 * zeroX) +
-                 (local_17f0[2] * (local_17f0[-9] + local_17c0)) * oneX;
-        fVar18 = ((fVar14 * oneY + fVar12 * zeroY) + fVar20 * zeroY) +
-                 (local_17f0[3] * (local_17f0[-8] + local_17bc)) * oneY;
-        fVar12 = ((fVar14 * zeroZ + fVar12 * zeroZ) + fVar20 * oneZ) +
-                 (local_17f0[4] * (local_17f0[-7] + local_17b8)) * oneZ;
+        fStack_1464 = (fStack_169c * fStack_1644 + local_16a0 * fStack_1644) +
+                      fStack_1698 * fStack_1644;
+        fVar12 = ((fVar11 * local_1650 + fVar15 * local_1830) + fVar13 * local_1650) +
+                 local_1650 * local_16d0;
+        fVar14 = ((fVar11 * local_182c + fVar15 * fStack_164c) + fVar13 * fStack_164c) +
+                 fStack_164c * fStack_16cc;
+        fVar20 = ((fVar11 * fStack_1648 + fVar15 * fStack_1648) + fVar13 * local_1828) +
+                 fStack_1648 * fStack_16c8;
+        fVar22 = (fVar17 * local_1650 + fVar16 * local_16d0) + fVar10 * local_1650;
+        fVar23 = (fVar17 * fStack_16cc + fVar16 * fStack_164c) + fVar10 * fStack_164c;
+        fVar24 = (fVar17 * fStack_1648 + fVar16 * fStack_1648) + fVar10 * fStack_16c8;
+        fVar11 = (fStack_147c * local_1650 + local_1480 * local_16d0) + fStack_1478 * local_1650;
+        fVar13 = (fStack_147c * fStack_16cc + local_1480 * fStack_164c) + fStack_1478 * fStack_164c;
+        fVar15 = (fStack_147c * fStack_1648 + local_1480 * fStack_1648) + fStack_1478 * fStack_16c8;
+        fStack_1434 = (fStack_147c * fStack_1644 + local_1480 * fStack_1644) +
+                      fStack_1478 * fStack_1644;
+        fVar16 = (fStack_146c * local_1650 + local_1470 * local_16d0) + fStack_1468 * local_1650;
+        fVar17 = (fStack_146c * fStack_16cc + local_1470 * fStack_164c) + fStack_1468 * fStack_164c;
+        fVar19 = (fStack_146c * fStack_1648 + local_1470 * fStack_1648) + fStack_1468 * fStack_16c8;
+        fStack_1424 = (fStack_146c * fStack_1644 + local_1470 * fStack_1644) +
+                      fStack_1468 * fStack_1644;
+        fVar10 = ((fVar14 * local_1650 + fVar12 * local_16d0) + fVar20 * local_1650) +
+                 (local_17f0[2] * (local_17f0[-9] + local_17c0)) * local_16d0;
+        fVar18 = ((fVar14 * fStack_16cc + fVar12 * fStack_164c) + fVar20 * fStack_164c) +
+                 (local_17f0[3] * (local_17f0[-8] + local_17bc)) * fStack_16cc;
+        fVar12 = ((fVar14 * fStack_1648 + fVar12 * fStack_1648) + fVar20 * fStack_16c8) +
+                 (local_17f0[4] * (local_17f0[-7] + local_17b8)) * fStack_16c8;
         local_1440 = fVar11;
         fStack_143c = fVar13;
         fStack_1438 = fVar15;
@@ -2350,52 +2317,52 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
         fVar16 = local_17f0[0x1b];
         fVar17 = local_17f0[0x1d];
         fVar12 = local_17f0[0x1c];
-        fVar14 = (fVar18 * zeroX + fVar10 * fVar16) + fVar19 * zeroX;
-        fVar20 = (fVar18 * fVar12 + fVar10 * zeroY) + fVar19 * zeroY;
-        fVar10 = (fVar18 * zeroZ + fVar10 * zeroZ) + fVar19 * fVar17;
-        local_1540 = (fStack_16ac * zeroX + local_16b0 * fVar16) + fStack_16a8 * zeroX;
-        fStack_153c = (fStack_16ac * fVar12 + local_16b0 * zeroY) + fStack_16a8 * zeroY;
-        fStack_1538 = (fStack_16ac * zeroZ + local_16b0 * zeroZ) + fStack_16a8 * fVar17;
-        fStack_1534 = (fStack_16ac * zeroW + local_16b0 * zeroW) +
-                      fStack_16a8 * zeroW;
-        local_1530 = (fStack_169c * zeroX + local_16a0 * fVar16) + fStack_1698 * zeroX;
-        fStack_152c = (fStack_169c * fVar12 + local_16a0 * zeroY) + fStack_1698 * zeroY;
-        fStack_1528 = (fStack_169c * zeroZ + local_16a0 * zeroZ) + fStack_1698 * fVar17;
-        fStack_1524 = (fStack_169c * zeroW + local_16a0 * zeroW) +
-                      fStack_1698 * zeroW;
-        fVar18 = ((fVar11 * zeroX + fVar15 * fVar16) + fVar13 * zeroX) +
-                 zeroX * oneX;
-        fVar19 = ((fVar11 * fVar12 + fVar15 * zeroY) + fVar13 * zeroY) +
-                 zeroY * oneY;
-        fVar17 = ((fVar11 * zeroZ + fVar15 * zeroZ) + fVar13 * fVar17) +
-                 zeroZ * oneZ;
-        fVar22 = (fVar20 * zeroX + fVar14 * oneX) + fVar10 * zeroX;
-        fVar23 = (fVar20 * oneY + fVar14 * zeroY) + fVar10 * zeroY;
-        local_16f0 = (fVar20 * zeroZ + fVar14 * zeroZ) + fVar10 * oneZ;
-        fVar12 = (fStack_153c * zeroX + local_1540 * oneX) + fStack_1538 * zeroX;
-        fVar14 = (fStack_153c * oneY + local_1540 * zeroY) + fStack_1538 * zeroY;
-        fVar20 = (fStack_153c * zeroZ + local_1540 * zeroZ) + fStack_1538 * oneZ;
-        local_1660 = zeroX;
-        fStack_165c = zeroY;
-        fStack_1658 = oneZ;
-        fStack_1654 = zeroW;
-        local_1330 = (fStack_152c * zeroX + local_1530 * oneX) + fStack_1528 * zeroX
+        fVar14 = (fVar18 * local_1650 + fVar10 * fVar16) + fVar19 * local_1650;
+        fVar20 = (fVar18 * fVar12 + fVar10 * fStack_164c) + fVar19 * fStack_164c;
+        fVar10 = (fVar18 * fStack_1648 + fVar10 * fStack_1648) + fVar19 * fVar17;
+        local_1540 = (fStack_16ac * local_1650 + local_16b0 * fVar16) + fStack_16a8 * local_1650;
+        fStack_153c = (fStack_16ac * fVar12 + local_16b0 * fStack_164c) + fStack_16a8 * fStack_164c;
+        fStack_1538 = (fStack_16ac * fStack_1648 + local_16b0 * fStack_1648) + fStack_16a8 * fVar17;
+        fStack_1534 = (fStack_16ac * fStack_1644 + local_16b0 * fStack_1644) +
+                      fStack_16a8 * fStack_1644;
+        local_1530 = (fStack_169c * local_1650 + local_16a0 * fVar16) + fStack_1698 * local_1650;
+        fStack_152c = (fStack_169c * fVar12 + local_16a0 * fStack_164c) + fStack_1698 * fStack_164c;
+        fStack_1528 = (fStack_169c * fStack_1648 + local_16a0 * fStack_1648) + fStack_1698 * fVar17;
+        fStack_1524 = (fStack_169c * fStack_1644 + local_16a0 * fStack_1644) +
+                      fStack_1698 * fStack_1644;
+        fVar18 = ((fVar11 * local_1650 + fVar15 * fVar16) + fVar13 * local_1650) +
+                 local_1650 * local_16d0;
+        fVar19 = ((fVar11 * fVar12 + fVar15 * fStack_164c) + fVar13 * fStack_164c) +
+                 fStack_164c * fStack_16cc;
+        fVar17 = ((fVar11 * fStack_1648 + fVar15 * fStack_1648) + fVar13 * fVar17) +
+                 fStack_1648 * fStack_16c8;
+        fVar22 = (fVar20 * local_1650 + fVar14 * local_16d0) + fVar10 * local_1650;
+        fVar23 = (fVar20 * fStack_16cc + fVar14 * fStack_164c) + fVar10 * fStack_164c;
+        local_16f0 = (fVar20 * fStack_1648 + fVar14 * fStack_1648) + fVar10 * fStack_16c8;
+        fVar12 = (fStack_153c * local_1650 + local_1540 * local_16d0) + fStack_1538 * local_1650;
+        fVar14 = (fStack_153c * fStack_16cc + local_1540 * fStack_164c) + fStack_1538 * fStack_164c;
+        fVar20 = (fStack_153c * fStack_1648 + local_1540 * fStack_1648) + fStack_1538 * fStack_16c8;
+        local_1660 = local_1650;
+        fStack_165c = fStack_164c;
+        fStack_1658 = fStack_16c8;
+        fStack_1654 = fStack_1644;
+        local_1330 = (fStack_152c * local_1650 + local_1530 * local_16d0) + fStack_1528 * local_1650
         ;
-        fStack_132c = (fStack_152c * oneY + local_1530 * zeroY) +
-                      fStack_1528 * zeroY;
-        fStack_1328 = (fStack_152c * zeroZ + local_1530 * zeroZ) +
-                      fStack_1528 * oneZ;
-        fStack_1324 = (fStack_152c * zeroW + local_1530 * zeroW) +
-                      fStack_1528 * zeroW;
+        fStack_132c = (fStack_152c * fStack_16cc + local_1530 * fStack_164c) +
+                      fStack_1528 * fStack_164c;
+        fStack_1328 = (fStack_152c * fStack_1648 + local_1530 * fStack_1648) +
+                      fStack_1528 * fStack_16c8;
+        fStack_1324 = (fStack_152c * fStack_1644 + local_1530 * fStack_1644) +
+                      fStack_1528 * fStack_1644;
         fVar11 = local_17f0[0xf];
         fVar13 = local_17f0[0x10];
         fVar15 = local_17f0[0x11];
-        fVar16 = ((fVar19 * zeroX + fVar18 * oneX) + fVar17 * zeroX) +
-                 (local_17f0[-9] + local_17c0) * oneX;
-        fVar10 = ((fVar19 * oneY + fVar18 * zeroY) + fVar17 * zeroY) +
-                 (local_17f0[-8] + local_17bc) * oneY;
-        fVar17 = ((fVar19 * zeroZ + fVar18 * zeroZ) + fVar17 * oneZ) +
-                 (local_17f0[-7] + local_17b8) * oneZ;
+        fVar16 = ((fVar19 * local_1650 + fVar18 * local_16d0) + fVar17 * local_1650) +
+                 (local_17f0[-9] + local_17c0) * local_16d0;
+        fVar10 = ((fVar19 * fStack_16cc + fVar18 * fStack_164c) + fVar17 * fStack_164c) +
+                 (local_17f0[-8] + local_17bc) * fStack_16cc;
+        fVar17 = ((fVar19 * fStack_1648 + fVar18 * fStack_1648) + fVar17 * fStack_16c8) +
+                 (local_17f0[-7] + local_17b8) * fStack_16c8;
         fVar18 = (fVar22 * local_17f0[0xb] + fVar23 * fVar11) + local_16f0 * local_17f0[0x13];
         fVar19 = (fVar22 * local_17f0[0xc] + fVar23 * fVar13) + local_16f0 * local_17f0[0x14];
         fVar22 = (fVar22 * local_17f0[0xd] + fVar23 * fVar15) + local_16f0 * local_17f0[0x15];
@@ -2413,55 +2380,55 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
         fStack_14a4 = (local_1330 * local_17f0[0xe] + fStack_132c * local_17f0[0x12]) +
                       fStack_1328 * local_17f0[0x16];
         fVar11 = ((fVar16 * local_17f0[0xb] + fVar10 * fVar11) + fVar17 * local_17f0[0x13]) +
-                 local_17f0[0x17] * oneX;
+                 local_17f0[0x17] * local_16d0;
         fVar13 = ((fVar16 * local_17f0[0xc] + fVar10 * fVar13) + fVar17 * local_17f0[0x14]) +
-                 local_17f0[0x18] * oneY;
+                 local_17f0[0x18] * fStack_16cc;
         fVar15 = ((fVar16 * local_17f0[0xd] + fVar10 * fVar15) + fVar17 * local_17f0[0x15]) +
-                 local_17f0[0x19] * oneZ;
-        fVar16 = (fVar19 * zeroX + fVar18 * local_1830) + fVar22 * zeroX;
-        fVar10 = (fVar19 * local_182c + fVar18 * zeroY) + fVar22 * zeroY;
-        fVar17 = (fVar19 * zeroZ + fVar18 * zeroZ) + fVar22 * local_1828;
-        local_1500 = (fStack_14bc * zeroX + local_14c0 * local_1830) + fStack_14b8 * zeroX
+                 local_17f0[0x19] * fStack_16c8;
+        fVar16 = (fVar19 * local_1650 + fVar18 * local_1830) + fVar22 * local_1650;
+        fVar10 = (fVar19 * local_182c + fVar18 * fStack_164c) + fVar22 * fStack_164c;
+        fVar17 = (fVar19 * fStack_1648 + fVar18 * fStack_1648) + fVar22 * local_1828;
+        local_1500 = (fStack_14bc * local_1650 + local_14c0 * local_1830) + fStack_14b8 * local_1650
         ;
-        fStack_14fc = (fStack_14bc * local_182c + local_14c0 * zeroY) +
-                      fStack_14b8 * zeroY;
-        fStack_14f8 = (fStack_14bc * zeroZ + local_14c0 * zeroZ) +
+        fStack_14fc = (fStack_14bc * local_182c + local_14c0 * fStack_164c) +
+                      fStack_14b8 * fStack_164c;
+        fStack_14f8 = (fStack_14bc * fStack_1648 + local_14c0 * fStack_1648) +
                       fStack_14b8 * local_1828;
-        fStack_14f4 = (fStack_14bc * zeroW + local_14c0 * zeroW) +
-                      fStack_14b8 * zeroW;
-        local_14f0 = (fStack_14ac * zeroX + local_14b0 * local_1830) + fStack_14a8 * zeroX
+        fStack_14f4 = (fStack_14bc * fStack_1644 + local_14c0 * fStack_1644) +
+                      fStack_14b8 * fStack_1644;
+        local_14f0 = (fStack_14ac * local_1650 + local_14b0 * local_1830) + fStack_14a8 * local_1650
         ;
-        fStack_14ec = (fStack_14ac * local_182c + local_14b0 * zeroY) +
-                      fStack_14a8 * zeroY;
-        fStack_14e8 = (fStack_14ac * zeroZ + local_14b0 * zeroZ) +
+        fStack_14ec = (fStack_14ac * local_182c + local_14b0 * fStack_164c) +
+                      fStack_14a8 * fStack_164c;
+        fStack_14e8 = (fStack_14ac * fStack_1648 + local_14b0 * fStack_1648) +
                       fStack_14a8 * local_1828;
-        fStack_14e4 = (fStack_14ac * zeroW + local_14b0 * zeroW) +
-                      fStack_14a8 * zeroW;
-        fVar12 = ((fVar13 * zeroX + fVar11 * local_1830) + fVar15 * zeroX) +
-                 zeroX * oneX;
-        fVar14 = ((fVar13 * local_182c + fVar11 * zeroY) + fVar15 * zeroY) +
-                 zeroY * oneY;
-        fVar20 = ((fVar13 * zeroZ + fVar11 * zeroZ) + fVar15 * local_1828) +
-                 zeroZ * oneZ;
-        fVar22 = (fVar10 * zeroX + fVar16 * oneX) + fVar17 * zeroX;
-        fVar23 = (fVar10 * oneY + fVar16 * zeroY) + fVar17 * zeroY;
-        fVar24 = (fVar10 * zeroZ + fVar16 * zeroZ) + fVar17 * oneZ;
-        fVar11 = (fStack_14fc * zeroX + local_1500 * oneX) + fStack_14f8 * zeroX;
-        fVar13 = (fStack_14fc * oneY + local_1500 * zeroY) + fStack_14f8 * zeroY;
-        fVar15 = (fStack_14fc * zeroZ + local_1500 * zeroZ) + fStack_14f8 * oneZ;
-        fStack_13f4 = (fStack_14fc * zeroW + local_1500 * zeroW) +
-                      fStack_14f8 * zeroW;
-        fVar16 = (fStack_14ec * zeroX + local_14f0 * oneX) + fStack_14e8 * zeroX;
-        fVar17 = (fStack_14ec * oneY + local_14f0 * zeroY) + fStack_14e8 * zeroY;
-        fVar19 = (fStack_14ec * zeroZ + local_14f0 * zeroZ) + fStack_14e8 * oneZ;
-        fStack_13e4 = (fStack_14ec * zeroW + local_14f0 * zeroW) +
-                      fStack_14e8 * zeroW;
-        fVar10 = ((fVar14 * zeroX + fVar12 * oneX) + fVar20 * zeroX) +
-                 local_17f0[6] * oneX;
-        fVar18 = ((fVar14 * oneY + fVar12 * zeroY) + fVar20 * zeroY) +
-                 local_17f0[7] * oneY;
-        fVar12 = ((fVar14 * zeroZ + fVar12 * zeroZ) + fVar20 * oneZ) +
-                 local_17f0[8] * oneZ;
+        fStack_14e4 = (fStack_14ac * fStack_1644 + local_14b0 * fStack_1644) +
+                      fStack_14a8 * fStack_1644;
+        fVar12 = ((fVar13 * local_1650 + fVar11 * local_1830) + fVar15 * local_1650) +
+                 local_1650 * local_16d0;
+        fVar14 = ((fVar13 * local_182c + fVar11 * fStack_164c) + fVar15 * fStack_164c) +
+                 fStack_164c * fStack_16cc;
+        fVar20 = ((fVar13 * fStack_1648 + fVar11 * fStack_1648) + fVar15 * local_1828) +
+                 fStack_1648 * fStack_16c8;
+        fVar22 = (fVar10 * local_1650 + fVar16 * local_16d0) + fVar17 * local_1650;
+        fVar23 = (fVar10 * fStack_16cc + fVar16 * fStack_164c) + fVar17 * fStack_164c;
+        fVar24 = (fVar10 * fStack_1648 + fVar16 * fStack_1648) + fVar17 * fStack_16c8;
+        fVar11 = (fStack_14fc * local_1650 + local_1500 * local_16d0) + fStack_14f8 * local_1650;
+        fVar13 = (fStack_14fc * fStack_16cc + local_1500 * fStack_164c) + fStack_14f8 * fStack_164c;
+        fVar15 = (fStack_14fc * fStack_1648 + local_1500 * fStack_1648) + fStack_14f8 * fStack_16c8;
+        fStack_13f4 = (fStack_14fc * fStack_1644 + local_1500 * fStack_1644) +
+                      fStack_14f8 * fStack_1644;
+        fVar16 = (fStack_14ec * local_1650 + local_14f0 * local_16d0) + fStack_14e8 * local_1650;
+        fVar17 = (fStack_14ec * fStack_16cc + local_14f0 * fStack_164c) + fStack_14e8 * fStack_164c;
+        fVar19 = (fStack_14ec * fStack_1648 + local_14f0 * fStack_1648) + fStack_14e8 * fStack_16c8;
+        fStack_13e4 = (fStack_14ec * fStack_1644 + local_14f0 * fStack_1644) +
+                      fStack_14e8 * fStack_1644;
+        fVar10 = ((fVar14 * local_1650 + fVar12 * local_16d0) + fVar20 * local_1650) +
+                 local_17f0[6] * local_16d0;
+        fVar18 = ((fVar14 * fStack_16cc + fVar12 * fStack_164c) + fVar20 * fStack_164c) +
+                 local_17f0[7] * fStack_16cc;
+        fVar12 = ((fVar14 * fStack_1648 + fVar12 * fStack_1648) + fVar20 * fStack_16c8) +
+                 local_17f0[8] * fStack_16c8;
         fStack_16ec = local_16f0;
         fStack_16e8 = local_16f0;
         fStack_16e4 = local_16f0;
@@ -2472,27 +2439,27 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
         fStack_13ec = fVar17;
         fStack_13e8 = fVar19;
       }
-      local_1730 = (fVar23 * viewRow1X + fVar22 * viewRow0X) + fVar24 * viewRow2X;
-      fStack_172c = (fVar23 * viewRow1Y + fVar22 * viewRow0Y) + fVar24 * viewRow2Y;
-      fStack_1728 = (fVar23 * viewRow1Z + fVar22 * viewRow0Z) + fVar24 * viewRow4X;
-      fStack_1724 = (fVar23 * viewRow1W + fVar22 * viewRow0W) + fVar24 * viewRow2W;
-      local_1720 = (fVar13 * viewRow1X + fVar11 * viewRow0X) + fVar15 * viewRow2X;
-      fStack_171c = (fVar13 * viewRow1Y + fVar11 * viewRow0Y) + fVar15 * viewRow2Y;
-      fStack_1718 = (fVar13 * viewRow1Z + fVar11 * viewRow0Z) + fVar15 * viewRow4X;
-      fStack_1714 = (fVar13 * viewRow1W + fVar11 * viewRow0W) + fVar15 * viewRow2W;
-      local_1710 = (fVar17 * viewRow1X + fVar16 * viewRow0X) + fVar19 * viewRow2X;
-      fStack_170c = (fVar17 * viewRow1Y + fVar16 * viewRow0Y) + fVar19 * viewRow2Y;
-      fStack_1708 = (fVar17 * viewRow1Z + fVar16 * viewRow0Z) + fVar19 * viewRow4X;
-      fStack_1704 = (fVar17 * viewRow1W + fVar16 * viewRow0W) + fVar19 * viewRow2W;
-      local_1700 = ((fVar18 * viewRow1X + fVar10 * viewRow0X) + fVar12 * viewRow2X) +
-                   viewRow3X * oneX;
-      fStack_16fc = ((fVar18 * viewRow1Y + fVar10 * viewRow0Y) + fVar12 * viewRow2Y) +
-                    viewRow3Y * oneY;
-      fStack_16f8 = ((fVar18 * viewRow1Z + fVar10 * viewRow0Z) + fVar12 * viewRow4X) +
-                    viewRow3Z * oneZ;
-      fStack_16f4 = ((fVar18 * viewRow1W + fVar10 * viewRow0W) + fVar12 * viewRow2W) +
-                    viewRow3W * oneW;
-      iVar1 = *(int *)(pOutputs[2] + boneIndex * 4);
+      local_1730 = (fVar23 * local_1760 + fVar22 * local_1770) + fVar24 * local_1750;
+      fStack_172c = (fVar23 * fStack_175c + fVar22 * fStack_176c) + fVar24 * fStack_174c;
+      fStack_1728 = (fVar23 * fStack_1758 + fVar22 * fStack_1768) + fVar24 * fStack_1748;
+      fStack_1724 = (fVar23 * fStack_1754 + fVar22 * fStack_1764) + fVar24 * fStack_1744;
+      local_1720 = (fVar13 * local_1760 + fVar11 * local_1770) + fVar15 * local_1750;
+      fStack_171c = (fVar13 * fStack_175c + fVar11 * fStack_176c) + fVar15 * fStack_174c;
+      fStack_1718 = (fVar13 * fStack_1758 + fVar11 * fStack_1768) + fVar15 * fStack_1748;
+      fStack_1714 = (fVar13 * fStack_1754 + fVar11 * fStack_1764) + fVar15 * fStack_1744;
+      local_1710 = (fVar17 * local_1760 + fVar16 * local_1770) + fVar19 * local_1750;
+      fStack_170c = (fVar17 * fStack_175c + fVar16 * fStack_176c) + fVar19 * fStack_174c;
+      fStack_1708 = (fVar17 * fStack_1758 + fVar16 * fStack_1768) + fVar19 * fStack_1748;
+      fStack_1704 = (fVar17 * fStack_1754 + fVar16 * fStack_1764) + fVar19 * fStack_1744;
+      local_1700 = ((fVar18 * local_1760 + fVar10 * local_1770) + fVar12 * local_1750) +
+                   local_1740 * local_16d0;
+      fStack_16fc = ((fVar18 * fStack_175c + fVar10 * fStack_176c) + fVar12 * fStack_174c) +
+                    fStack_173c * fStack_16cc;
+      fStack_16f8 = ((fVar18 * fStack_1758 + fVar10 * fStack_1768) + fVar12 * fStack_1748) +
+                    fStack_1738 * fStack_16c8;
+      fStack_16f4 = ((fVar18 * fStack_1754 + fVar10 * fStack_1764) + fVar12 * fStack_1744) +
+                    fStack_1734 * fStack_16c4;
+      iVar1 = *(int *)(param_2[2] + local_1824 * 4);
       local_1798 = local_17b4;
       local_1794 = local_17b0;
       local_1790 = local_17ac;
@@ -2500,7 +2467,7 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       if ((DAT_01634380 == -1) || (DAT_01634380 == iVar1)) {
         (*DAT_01634378_s0079_7a20)(iVar1,&local_1730,&local_17b4,DAT_0163437c);
       }
-      pfVar4 = (float *)(*pBoneMatrices + matrixByteOffset);
+      pfVar4 = (float *)(*param_1 + local_17e0);
       fVar11 = pfVar4[6];
       fVar13 = *pfVar4;
       fVar15 = pfVar4[1];
@@ -2526,13 +2493,13 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       fVar11 = pfVar4[0xc];
       fVar13 = pfVar4[0xe];
       fStack_15e0 = ((fVar16 * local_1720 + fVar11 * local_1730) + fVar13 * local_1710) +
-                    local_1700 * oneX;
+                    local_1700 * local_16d0;
       fStack_15dc = ((fVar16 * fStack_171c + fVar11 * fStack_172c) + fVar13 * fStack_170c) +
-                    fStack_16fc * oneY;
+                    fStack_16fc * fStack_16cc;
       fStack_15d8 = ((fVar16 * fStack_1718 + fVar11 * fStack_1728) + fVar13 * fStack_1708) +
-                    fStack_16f8 * oneZ;
+                    fStack_16f8 * fStack_16c8;
       fStack_15d4 = ((fVar16 * fStack_1714 + fVar11 * fStack_1724) + fVar13 * fStack_1704) +
-                    fStack_16f4 * oneW;
+                    fStack_16f4 * fStack_16c4;
       fStack_1640 = fVar17;
       fStack_163c = fVar18;
       fStack_1638 = fVar19;
@@ -2545,39 +2512,39 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       fStack_161c = fVar24;
       fStack_1618 = fVar21;
       fStack_1614 = fVar15;
-      if (pExtraMatrix != (float *)0x0) {
-        fVar11 = *pExtraMatrix;
-        fVar13 = pExtraMatrix[1];
-        fVar16 = pExtraMatrix[2];
-        fVar2 = pExtraMatrix[4];
-        fVar3 = pExtraMatrix[5];
+      if (param_6 != (float *)0x0) {
+        fVar11 = *param_6;
+        fVar13 = param_6[1];
+        fVar16 = param_6[2];
+        fVar2 = param_6[4];
+        fVar3 = param_6[5];
         fStack_1640 = (fVar11 * fVar17 + fVar13 * fVar14) + fVar16 * fVar23;
         fStack_163c = (fVar11 * fVar18 + fVar13 * fVar20) + fVar16 * fVar24;
         fStack_1638 = (fVar11 * fVar19 + fVar13 * fVar22) + fVar16 * fVar21;
         fStack_1634 = (fVar11 * fVar12 + fVar13 * fVar10) + fVar16 * fVar15;
-        fVar11 = pExtraMatrix[6];
+        fVar11 = param_6[6];
         fStack_1680 = (fVar2 * fVar17 + fVar3 * fVar14) + fVar11 * fVar23;
         fStack_167c = (fVar2 * fVar18 + fVar3 * fVar20) + fVar11 * fVar24;
         fStack_1678 = (fVar2 * fVar19 + fVar3 * fVar22) + fVar11 * fVar21;
         fStack_1674 = (fVar2 * fVar12 + fVar3 * fVar10) + fVar11 * fVar15;
-        fVar11 = pExtraMatrix[8];
-        fVar13 = pExtraMatrix[9];
-        fVar16 = pExtraMatrix[10];
+        fVar11 = param_6[8];
+        fVar13 = param_6[9];
+        fVar16 = param_6[10];
         fStack_1620 = (fVar11 * fVar17 + fVar13 * fVar14) + fVar16 * fVar23;
         fStack_161c = (fVar11 * fVar18 + fVar13 * fVar20) + fVar16 * fVar24;
         fStack_1618 = (fVar11 * fVar19 + fVar13 * fVar22) + fVar16 * fVar21;
         fStack_1614 = (fVar11 * fVar12 + fVar13 * fVar10) + fVar16 * fVar15;
-        fVar11 = pExtraMatrix[0xc];
-        fVar13 = pExtraMatrix[0xd];
-        fVar16 = pExtraMatrix[0xe];
+        fVar11 = param_6[0xc];
+        fVar13 = param_6[0xd];
+        fVar16 = param_6[0xe];
         fStack_15e0 = ((fVar11 * fVar17 + fVar13 * fVar14) + fVar16 * fVar23) +
-                      fStack_15e0 * oneX;
+                      fStack_15e0 * local_16d0;
         fStack_15dc = ((fVar11 * fVar18 + fVar13 * fVar20) + fVar16 * fVar24) +
-                      fStack_15dc * oneY;
+                      fStack_15dc * fStack_16cc;
         fStack_15d8 = ((fVar11 * fVar19 + fVar13 * fVar22) + fVar16 * fVar21) +
-                      fStack_15d8 * oneZ;
+                      fStack_15d8 * fStack_16c8;
         fStack_15d4 = ((fVar11 * fVar12 + fVar13 * fVar10) + fVar16 * fVar15) +
-                      fStack_15d4 * oneW;
+                      fStack_15d4 * fStack_16c4;
         fStack_13c0 = fStack_1680;
         fStack_13bc = fStack_167c;
         fStack_13b8 = fStack_1678;
@@ -2587,7 +2554,7 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
         fStack_13a8 = fStack_1618;
         fStack_13a4 = fStack_1614;
       }
-      iVar1 = *pOutputs;
+      iVar1 = *param_2;
       pfVar7[-2] = fStack_1640;
       pfVar7[-1] = fStack_1680;
       *pfVar7 = fStack_1620;
@@ -2600,103 +2567,84 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       pfVar7[7] = fStack_1678;
       pfVar7[8] = fStack_1618;
       pfVar7[9] = fStack_15d8;
-      boneFlag = *(unsigned int *)(iVar1 + boneIndex * 4) & 3;
-      if (boneFlag == 0) {
-        viewRow0X = local_1730;
-        viewRow0Y = fStack_172c;
-        viewRow0Z = fStack_1728;
-        viewRow0W = fStack_1724;
-        viewRow1X = local_1720;
-        viewRow1Y = fStack_171c;
-        viewRow1Z = fStack_1718;
-        viewRow1W = fStack_1714;
-        viewRow2X = local_1710;
-        viewRow2Y = fStack_170c;
-        viewRow4X = fStack_1708;
-        viewRow2W = fStack_1704;
+      uVar5 = *(unsigned int *)(iVar1 + local_1824 * 4) & 3;
+      if (uVar5 == 0) {
+LAB_00798c60:
+        local_1770 = local_1730;
+        fStack_176c = fStack_172c;
+        fStack_1768 = fStack_1728;
+        fStack_1764 = fStack_1724;
+        local_1760 = local_1720;
+        fStack_175c = fStack_171c;
+        fStack_1758 = fStack_1718;
+        fStack_1754 = fStack_1714;
+        local_1750 = local_1710;
+        fStack_174c = fStack_170c;
+        fStack_1748 = fStack_1708;
+        fStack_1744 = fStack_1704;
         pfVar4 = pfVar6;
         pfVar9 = pfVar8;
         local_1830 = 1.0 / local_17b4;
         local_182c = 1.0 / local_17b0;
         local_1828 = 1.0 / local_17ac;
-        viewRow3X = local_1700;
-        viewRow3Y = fStack_16fc;
-        viewRow3Z = fStack_16f8;
-        viewRow3W = fStack_16f4;
+        local_1740 = local_1700;
+        fStack_173c = fStack_16fc;
+        fStack_1738 = fStack_16f8;
+        fStack_1734 = fStack_16f4;
       }
-      else if (boneFlag == 1) {
-        viewRow0X = pfVar8[-0x10];
-        viewRow0Y = pfVar8[-0xf];
-        viewRow0Z = pfVar8[-0xe];
-        viewRow0W = pfVar8[-0xd];
+      else if (uVar5 == 1) {
+        local_1770 = pfVar8[-0x10];
+        fStack_176c = pfVar8[-0xf];
+        fStack_1768 = pfVar8[-0xe];
+        fStack_1764 = pfVar8[-0xd];
         local_1830 = pfVar6[-3];
         pfVar9 = pfVar8 + -0x10;
         pfVar4 = pfVar6 + -3;
-        viewRow1X = pfVar8[-0xc];
-        viewRow1Y = pfVar8[-0xb];
-        viewRow1Z = pfVar8[-10];
-        viewRow1W = pfVar8[-9];
+        local_1760 = pfVar8[-0xc];
+        fStack_175c = pfVar8[-0xb];
+        fStack_1758 = pfVar8[-10];
+        fStack_1754 = pfVar8[-9];
         local_182c = pfVar6[-2];
-        viewRow2X = pfVar8[-8];
-        viewRow2Y = pfVar8[-7];
-        viewRow4X = pfVar8[-6];
-        viewRow2W = pfVar8[-5];
-        viewRow3X = pfVar8[-4];
-        viewRow3Y = pfVar8[-3];
-        viewRow3Z = pfVar8[-2];
-        viewRow3W = pfVar8[-1];
+        local_1750 = pfVar8[-8];
+        fStack_174c = pfVar8[-7];
+        fStack_1748 = pfVar8[-6];
+        fStack_1744 = pfVar8[-5];
+        local_1740 = pfVar8[-4];
+        fStack_173c = pfVar8[-3];
+        fStack_1738 = pfVar8[-2];
+        fStack_1734 = pfVar8[-1];
         local_1828 = pfVar6[-1];
       }
       else {
         pfVar4 = pfVar6;
         pfVar9 = pfVar8;
-        if (boneFlag == 2) {
-          *pfVar8 = viewRow0X;
-          pfVar8[1] = viewRow0Y;
-          pfVar8[2] = viewRow0Z;
-          pfVar8[3] = viewRow0W;
+        if (uVar5 == 2) {
+          *pfVar8 = local_1770;
+          pfVar8[1] = fStack_176c;
+          pfVar8[2] = fStack_1768;
+          pfVar8[3] = fStack_1764;
           *pfVar6 = local_1830;
-          pfVar8[4] = viewRow1X;
-          pfVar8[5] = viewRow1Y;
-          pfVar8[6] = viewRow1Z;
-          pfVar8[7] = viewRow1W;
+          pfVar8[4] = local_1760;
+          pfVar8[5] = fStack_175c;
+          pfVar8[6] = fStack_1758;
+          pfVar8[7] = fStack_1754;
           pfVar6[1] = local_182c;
-          pfVar8[8] = viewRow2X;
-          pfVar8[9] = viewRow2Y;
-          pfVar8[10] = viewRow4X;
-          pfVar8[0xb] = viewRow2W;
-          pfVar8[0xc] = viewRow3X;
-          pfVar8[0xd] = viewRow3Y;
-          pfVar8[0xe] = viewRow3Z;
-          pfVar8[0xf] = viewRow3W;
+          pfVar8[8] = local_1750;
+          pfVar8[9] = fStack_174c;
+          pfVar8[10] = fStack_1748;
+          pfVar8[0xb] = fStack_1744;
+          pfVar8[0xc] = local_1740;
+          pfVar8[0xd] = fStack_173c;
+          pfVar8[0xe] = fStack_1738;
+          pfVar8[0xf] = fStack_1734;
           pfVar6[2] = local_1828;
           pfVar8 = pfVar8 + 0x10;
           pfVar6 = pfVar6 + 3;
-          viewRow0X = local_1730;
-          viewRow0Y = fStack_172c;
-          viewRow0Z = fStack_1728;
-          viewRow0W = fStack_1724;
-          viewRow1X = local_1720;
-          viewRow1Y = fStack_171c;
-          viewRow1Z = fStack_1718;
-          viewRow1W = fStack_1714;
-          viewRow2X = local_1710;
-          viewRow2Y = fStack_170c;
-          viewRow4X = fStack_1708;
-          viewRow2W = fStack_1704;
-          pfVar4 = pfVar6;
-          pfVar9 = pfVar8;
-          local_1830 = 1.0 / local_17b4;
-          local_182c = 1.0 / local_17b0;
-          local_1828 = 1.0 / local_17ac;
-          viewRow3X = local_1700;
-          viewRow3Y = fStack_16fc;
-          viewRow3Z = fStack_16f8;
-          viewRow3W = fStack_16f4;
+          goto LAB_00798c60;
         }
       }
-      matrixByteOffset = matrixByteOffset + 0x40;
-      boneIndex = boneIndex + 1;
+      local_17e0 = local_17e0 + 0x40;
+      local_1824 = local_1824 + 1;
       local_17f0 = local_17f0 + 0x28;
       pfVar7 = pfVar7 + 0xc;
       pfVar6 = pfVar4;
@@ -2733,7 +2681,7 @@ int FUN_00797a20(int *pBoneMatrices,int *pOutputs,int pSkeleton,int *pRootBuffer
       fStack_155c = fStack_167c;
       fStack_1558 = fStack_1678;
       fStack_1554 = fStack_1674;
-    } while (boneIndex < boneCount);
+    } while (local_1824 < local_1774);
   }
   return 1;
 }
