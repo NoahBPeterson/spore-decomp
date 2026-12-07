@@ -18,7 +18,6 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
-using SP::cString;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cStarManager;
 
@@ -230,6 +229,10 @@ struct Variant {  // EA::Variant
     unsigned short mTypeId;
     void Set(int type, int kind, void* p, int size, int copy);   // 0x0093dd80
     void Destruct(int);   // 0x0093db80
+};
+struct cString {
+    char d[0x14];
+    const wchar_t* GetText();   // 0x006b55c0
 };
 struct IWindow {
 virtual void v00();
@@ -673,7 +676,7 @@ struct cString_s00e2_b9d0   // SP::cString, 0x14 bytes
     cString_s00e2_b9d0();                                                                      // 0x006b5060
     cString_s00e2_b9d0(uint32_t tableID, uint32_t instanceID, const wchar_t* defaultText);   // 0x006b5770 (ret 0xc)
     ~cString_s00e2_b9d0();                                                                    // 0x006b5240
-    const wchar_t* c_str();                                                      // 0x006b55c0
+    const wchar_t* GetText();                                                      // 0x006b55c0
 };
 namespace civroll {
 void* ea_operator_new(uint32_t size, const char* name, int flags, int align, const char* file, int line);  // 0x00f473a0
@@ -1716,29 +1719,29 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
         if (mode == &kGameModeB && otherCiv && otherCiv != playerCiv) {
             float f = RelationshipManager()->CalculateRelationshipPersonality(otherCiv, playerCiv);
             if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
-                AddRow(this, rows, mPersonality[playerCiv->Index()].c_str(), f);
+                AddRow(this, rows, mPersonality[playerCiv->Index()].GetText(), f);
                 rows++;
             }
             f = RelationshipManager()->Relation2(otherCiv, playerCiv);
             if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
-                AddRow(this, rows, mTooManyCities.c_str(), f);
+                AddRow(this, rows, mTooManyCities.GetText(), f);
                 rows++;
             }
             f = RelationshipManager()->CalculateRelationshipCityProximity(otherCiv, playerCiv);
             if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
-                AddRow(this, rows, mTooClose.c_str(), f);
+                AddRow(this, rows, mTooClose.GetText(), f);
                 rows++;
             }
             f = RelationshipManager()->Relation4(otherCiv, playerCiv);
             if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
-                AddRow(this, rows, mNemesis.c_str(), f);
+                AddRow(this, rows, mNemesis.GetText(), f);
                 rows++;
             }
         }
         if (pass == 0 && mode == &kGameModeC) {
             if (empireId == myEmpire) goto next_pass;
             if (rel < 0.0f && NounManager()->GetCurrentTerrainSphere()->Check()) {
-                AddRow(this, rows, mTerrain.c_str(), -rel);
+                AddRow(this, rows, mTerrain.GetText(), -rel);
                 rows++;
             }
         }
@@ -1749,7 +1752,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
             if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
                 id = *it;
                 WStr s;
-                MakeWStr(s, LookupString(&id)->c_str());
+                MakeWStr(s, LookupString(&id)->GetText());
                 SendText(this, rows, s, f);
                 rows++;
             }
