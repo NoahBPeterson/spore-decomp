@@ -7015,7 +7015,7 @@ extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, in
 	int useFallback = 1;
 	if (flagB != 0)
 	{
-		int* p = (int*)((M*)FUN_00b3d480())->FUN_00ad20e0(profile, (void*)pProfileSlot);
+		int* p = (int*)((M*)FUN_00b3d480())->FUN_00ad20e0(profile, pProfileSlot);
 		if (p != 0 && vp0(p, 0x20) == (void*)0x18eb45e)
 		{
 			pObject = p;
@@ -7670,15 +7670,15 @@ int __thiscall C_s00c0_bd70::C0bd70(void* fields)
 {
   int sum = ((GameDataFields*)this)->GetFieldValues(fields);
   {
-    cVarListSerializer v((char*)this + 0x34, (void*)g_15816b8, 0x1a80d26);
+    cVarListSerializer v((char*)this + 0x34, g_15816b8, 0x1a80d26);
     sum += v.GetFields(fields);
   }
   sum += ((LocoFields*)((char*)this + 0xc0))->GetFieldValues(fields);
   {
-    cVarListSerializer v((char*)this + 0x5a8, (void*)g_1570858, 0x1a80d26);
+    cVarListSerializer v((char*)this + 0x5a8, g_1570858, 0x1a80d26);
     sum += v.GetFields(fields);
   }
-  cVarListSerializer v3(this, (void*)g_1571798, 0x1a80d26);
+  cVarListSerializer v3(this, g_1571798, 0x1a80d26);
   sum += v3.GetFields(fields);
   return sum;
 }
@@ -9788,7 +9788,7 @@ void __cdecl FUN_00c10250(int creature, int animHandle, uint32_t slotA, int requ
     slotA |= 0xffffff00;
     char* c2 = *(char**)(creature + 0xb54);
     void* vt = *(void**)c2;
-    (*(void(__thiscall**)(void*, int, void*))((char*)vt + 0x48))(c2, animHandle, (void*)FUN_00c10230);
+    (*(void(__thiscall**)(void*, int, void*))((char*)vt + 0x48))(c2, animHandle, FUN_00c10230);
     (*(void(__thiscall**)(void*, int, uint32_t, uint32_t))((char*)vt + 0x4c))(c2, animHandle, slotA, u2);
 }
 
@@ -9826,7 +9826,7 @@ void __cdecl FUN_00c10330(int creature, int animHandle, int slotsA, uint32_t cou
     }
     char* c = *(char**)(creature + 0xb54);
     void* vt = *(void**)c;
-    (*(void(__thiscall**)(void*, int, void*))((char*)vt + 0x48))(c, animHandle, (void*)FUN_00c10230);
+    (*(void(__thiscall**)(void*, int, void*))((char*)vt + 0x48))(c, animHandle, FUN_00c10230);
     (*(void(__thiscall**)(void*, int, uint32_t, uint32_t))((char*)vt + 0x4c))(c, animHandle, maskA, maskB);
 }
 
@@ -9850,7 +9850,7 @@ void __cdecl FUN_00c103f0(void)
             int* pSlot = (int*)(base + byteOffset);
             if (pOldObj != 0) {
                 *pSlot = 0;
-                (*(void(__thiscall**)(void*))((*(void***)pOldObj)[1]))((void*)pOldObj);
+                (*(void(__thiscall**)(void*))((*(void***)pOldObj)[1]))(pOldObj);
             }
             (*(void(__thiscall**)(void*, int, int, void*))((char*)*(void**)pm + 0x2c))(
                 pm, (int)G32(0x1572008 + tableOffset), (int)G32(0x157200c + tableOffset), pSlot);
@@ -9863,7 +9863,7 @@ void __cdecl FUN_00c103f0(void)
     int* pSlot = (int*)(base2 + 0x1c);
     if (pOldObj != 0) {
         *pSlot = 0;
-        (*(void(__thiscall**)(void*))((*(void***)pOldObj)[1]))((void*)pOldObj);
+        (*(void(__thiscall**)(void*))((*(void***)pOldObj)[1]))(pOldObj);
     }
     (*(void(__thiscall**)(void*, uint32_t, uint32_t, void*))((char*)*(void**)pm + 0x2c))(
         pm, 0x3bd27948u, 0x623d3400u, pSlot);
@@ -11185,7 +11185,7 @@ bool ReadGameData(cGameData_s00c1_4350* self, void* stream)
     *(uint8_t*)((char*)self + 0xbd) = v1 != 0;
 
     FUN_00bc9ac0(stream);
-    FUN_00c3c10Serializer((char*)self, stream);
+    FUN_00c3c10Serializer(self, stream);
     uint32_t ver = self->GetID();
     (void)ver;
     return ok;
@@ -11804,7 +11804,7 @@ void* __cdecl FUN_00c15e50_impl(void* a1, SerRecord* a2)
   p = s->mpVtbl->Slot20();
   u32 b = (a2->mbFlag18 != 0) ? 1 : 0;
   EA_StreamWrite(p, (s32)&b, 1);
-  return (void*)a1;
+  return a1;
 }
 
 // @ 0x00c15f60
@@ -12150,7 +12150,7 @@ bool cSPCreatureBase_s00c1_7350::GetBodyPartPosition(float* outPos, uint32_t kin
     cBodyAnim* anim = mBody->mAnim;
     if (world) {
         cBodyPart* bp = anim->mpBodyParts + partIndex;
-        FUN_0099c1a0((void*)&local.x, (const void*)anim->mOrientation, (const void*)bp->mPosition);
+        FUN_0099c1a0((void*)&local.x, anim->mOrientation, bp->mPosition);
         outPos[0] = local.x + anim->mPosX;
         outPos[1] = local.y + anim->mPosY;
         outPos[2] = local.z + anim->mPosZ;
@@ -13251,7 +13251,7 @@ tNavigationWaypoint* cSPCreatureBase_s00c1_bad0::FUN_00c1bad0(tNavigationWaypoin
     pGoal->mf64     = _DivOneFifty;        // +0x64
     pGoal->mf68     = 1.0f;                // +0x68
     pGoal->mf6c     = 0.0f;                // +0x6c
-    pGoal->mp70     = (void*)pPathOwner;   // +0x70
+    pGoal->mp70     = pPathOwner;   // +0x70
     pGoal->mb3c     = 0;                   // +0x3c
     pGoal->mb5c     = 0;                   // +0x5c
 
@@ -13883,7 +13883,7 @@ void cSPCreatureBase_s00c1_c9f0::FUN_00c1cf20()
         }
     }
 
-    mTable_cc8.FreeBuckets((cVObj**)mTable_cc8.mppBuckets, mTable_cc8.mnBucketCount);
+    mTable_cc8.FreeBuckets(mTable_cc8.mppBuckets, mTable_cc8.mnBucketCount);
     mTable_cc8.mppBuckets = 0;
     mTable_cc8.mnBucketCount = 0;
     mTable_cc8.mnSize = 0;
@@ -13901,7 +13901,7 @@ void cSPCreatureBase_s00c1_c9f0::FUN_00c1cf20()
             p = pNext;
         }
     }
-    mTable_d68.FreeBuckets((cVObj**)mTable_d68.mppBuckets, mTable_d68.mnBucketCount);
+    mTable_d68.FreeBuckets(mTable_d68.mppBuckets, mTable_d68.mnBucketCount);
     mTable_d68.mppBuckets = 0;
     mTable_d68.mnBucketCount = 0;
     mTable_d68.mnSize = 0;
@@ -13910,19 +13910,19 @@ void cSPCreatureBase_s00c1_c9f0::FUN_00c1cf20()
     // tear down the +0xe08 rbtree
     {
         cRBTree* pTree = &mTree_e08;
-        cRBNode* pNode = (cRBNode*)pTree->mAnchor.mpParent;
+        cRBNode* pNode = pTree->mAnchor.mpParent;
         pTree->mAnchor.mpParent = (cRBNode*)&pTree->mAnchor;
         if (pNode != (cRBNode*)&pTree->mAnchor) {
             for (;;) {
-                cRBNode* pNext = (cRBNode*)pNode->mpRight;
+                cRBNode* pNext = pNode->mpRight;
                 if (pNode->mpRight == 0) {
-                    cRBNode* pParent = (cRBNode*)pNode->mpParent;
-                    if ((cRBNode*)pNode == (cRBNode*)pParent->mpParent)
+                    cRBNode* pParent = pNode->mpParent;
+                    if ((cRBNode*)pNode == pParent->mpParent)
                         break;
                     pNode->mpRight = 0;
                     pNode = pParent;
                     pNode = (cRBNode*)&pTree->mAnchor;
-                    if (pNode != (cRBNode*)pTree->mAnchor.mpParent)
+                    if (pNode != pTree->mAnchor.mpParent)
                         ;
                 } else {
                     pNode = pNext;
@@ -13964,7 +13964,7 @@ cVObj* cSPCreatureBase_s00c1_c9f0::FUN_00c1d120(u32 a, u32 b)
     mat.Assign(&DAT_0168d964);
 
     void* pObj = (void*)((char*)this + 0xc0);
-    u32* pFree = (u32*)(*(void**)((char*)pObj));
+    u32* pFree = (u32*)(*(void**)(pObj));
     (void)pFree;
     {
         cVObj* sub = &mSub_0c0;
@@ -14244,7 +14244,7 @@ uint Creature::ChooseAbility(AbilityMask* mask, Creature* target, float dist, bo
         } else {
             owner = 0;
         }
-        if ((void*)owner == (void*)this) {
+        if ((void*)owner == this) {
             Body_s00c1_d640* tb = &tc->mBody;
             Body_s00c1_d640* mb = &mBody;
             float d = DistanceBetweenBodies(mb->GetPos(), mb->GetRadius(), tb->GetBodyPos(), tb->GetRadius(), true);
@@ -14693,7 +14693,7 @@ void cUIntVector_s00c1_f580::insert(void* position, const uint* first, const uin
         if (after <= count) {
             // The run reaches past the old end: the input tail moves into the
             // free room, then the old tail slides up behind it.
-            FUN_00bc4030((uint*)first + after, (uint*)last, pEnd);
+            FUN_00bc4030((uint*)first + after, last, pEnd);
             mpEnd = pEnd + (count - after);
 
             memmove((void*)mpEnd, (const void*)position, (size_t)((char*)pEnd - (char*)position));
