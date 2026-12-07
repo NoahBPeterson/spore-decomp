@@ -520,6 +520,8 @@ struct cSPCreatureCitizen : Crt {
     u32       mFlagsB58;                                         // +0xb58
     char      mPadb5c[0xb5e - 0xb5c];
     u8        mbDead;                                            // +0xb5e
+    char      mPadb5f[0xb84 - 0xb5f];
+    float     mfB84;                                             // +0xb84
 
     cTribe* GetTribe();                                          // 0x00c22f50
     int     FUN_c22dc0();                                        // 0x00c22dc0
@@ -527,6 +529,7 @@ struct cSPCreatureCitizen : Crt {
     int     FUN_c0ee60();                                        // 0x00c0ee60
     char    FUN_bc9b50();                                        // 0x00bc9b50
     cSPCreatureCitizen* FUN_bc9b10();                            // 0x00bc9b10
+    char    FUN_c0b780();                                        // 0x00c0b780
     char    Proximity(void* t, float a, float b);                // 0x00c0d560
     u32     InterruptAnimation(u32 id, int a, int b);            // 0x00c12310
     void    PlayAnimation(u32 id, int a, int b);                 // 0x00c12190
@@ -769,9 +772,15 @@ struct Stimuli
     void  GetAny();              // 0x00d997e0 thiscall
 };
 void* GetAnimalFromStimulus(void* s);                 // 0x00d99980
-struct CreatureBase_s00da_8630 { bool IsSomething(); };          // 0x00c0b780 thiscall -> bool
 void* FUN_00d998d0(void* anim, uint id);              // 0x00d998d0
-void  FUN_00da6270(int self, int a);                  // 0x00da6270
+struct cWatchedObject : Crt {
+    u8   mPad004[0xa9 - sizeof(Crt)];
+    u8   mFlagA9;                                                // +0xa9
+    u8   mPadAa[0x21c - 0xaa];
+    int  mField21c;                                              // +0x21c
+};
+bool  FUN_00da6270(cSPCreatureCitizen* c, int order);  // 0x00da6270 (cdecl)
+
 // ---- items of slice s00da8630 end
 
 // ---- items of slice s00da9600 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5731,7 +5740,9 @@ struct AnimCtlSub {
 };
 struct AnimPool;
 struct AnimCtl_s00db_09c0 {
-    char       pad00[0x600];     // +0x08 is the behaviour object AnimCtlSub
+    char       pad00[8];
+    AnimCtlSub mSub;             // +0x08 the behaviour object
+    char       pad09[0x600 - 0x08 - sizeof(AnimCtlSub)];
     AnimPool*  mpPool;           // +0x600
     void __thiscall FUN_00bcb430();                                       // 0x00bcb430
 };
@@ -5755,7 +5766,7 @@ struct AnimPool {
     char       pad14[0x18 - 0x14];
     uint32_t   mi18;             // +0x18
     char       pad1c[0x20 - 0x1c];
-    PoolEntry  mEntries;         // +0x20, inline array of mi18 entries
+    PoolEntry  mEntries[1];      // +0x20, inline array of mi18 entries
     char       pad2c[0x1a4 - 0x20 - sizeof(PoolEntry)];
     PoolNode   mNode;            // +0x1a4
     PoolNode* GetNode() { return &mNode; }
@@ -7046,31 +7057,27 @@ float TribeMemberStateFraction(Creature* pCreature, int state)
     return (float)count / (unsigned)(members->mEnd - members->mBegin);
 }
 
-struct AnimalHead_da8960 { char pad[0x5a8]; };
-struct AnimalLink_da8960 { int m0; };
-struct AnimalObj_da8960 : AnimalHead_da8960, AnimalLink_da8960 {};
-
 // @ 0x00da8960
-float10 FUN_00da8960(int self, int a2, int a3, int a4, void* stimuli, char* out)
+float10 FUN_00da8960(cSPCreatureCitizen* self, int a2, int a3, int a4, behavior_stimuli* stimuli, char* out)
 {
-    void* anim = ((PlayObj*)((char*)*(void**)(self + 0xb4c) + 8))->Play(0x4000000, 0);
-    if (((CreatureBase_s00da_8630*)self)->IsSomething()) {
-        void* s = GetAnimalFromStimulus(anim);
-        if (s && *(char*)((char*)s + 0xb5e) != 0 && *(float*)((char*)s + 0xb84) > 0.0f) {
+    AnimPlayRes* anim = self->mpBTree->mStimuli.Play(0x4000000, 0);
+    if (self->FUN_c0b780()) {
+        cSPCreatureCitizen* animal = (cSPCreatureCitizen*)GetAnimalFromStimulus(anim);
+        if (animal && animal->mbDead != 0 && animal->mfB84 > 0.0f) {
             if (stimuli)
-                ((Stimuli*)stimuli)->GetAny();
-            *(AnimalLink_da8960**)((char*)stimuli + 4) = (AnimalObj_da8960*)s;
+                stimuli->GetAny();
+            stimuli->mTarget = static_cast<Combatant*>(reinterpret_cast<StimulusCombatantCitizen*>(animal));
             *out = 1;
             return (float10)1;
         }
     }
-    int* p = (int*)FUN_00d998d0(anim, 0x2a0349a);
-    if (p && *(char*)((char*)p + 0xa9) != 0) {
-        bool b = ((bool(__thiscall*)(void*))(*(int*)(p[0] + 0x2c)))(p);
-        if (!b && p[0x87] == 0) {
+    cWatchedObject* watched = (cWatchedObject*)FUN_00d998d0(anim, 0x2a0349a);
+    if (watched && watched->mFlagA9 != 0) {
+        bool b = watched->v2c();
+        if (!b && watched->mField21c == 0) {
             if (stimuli)
-                ((Stimuli*)stimuli)->GetAny();
-            *(int*)((char*)stimuli + 8) = (int)p;
+                stimuli->GetAny();
+            stimuli->mValue = watched;
             *out = 1;
             return (float10)1;
         }
@@ -10059,23 +10066,23 @@ void __cdecl FUN_00db09c0(Citizen_s00db_09c0* c, int, int, int, int, EatState* s
     } else if (st->mPhase == 5) {
         c->GetTribe()->FindSpot(0xd, st->mSpot);
     } else {
-        if (((Spatial_s00db_09c0*)((char*)c + 0xc0))->IsBundle())
+        if (c->mLoco.IsBundle())
             ((Tribe_s00db_09c0*)st->mpTarget)->FindSpot(0xd, st->mSpot);
     }
 
     AnimPool* pool = c->mpAnim->mpPool;
     if (pool != 0) {
-        AnimNode* anim = ((AnimCtlSub*)((char*)c->mpAnim + 8))->Play(0, 0x80);
+        AnimNode* anim = c->mpAnim->mSub.Play(0, 0x80);
         if (anim != 0) {
             // The pool keeps its entries in the inline array at +0x20 (stride 0xc),
             // and every entry but this citizen's own is retargeted at the new clip.
             for (uint32_t i = 0; i < pool->mi18; i++) {
-                PoolEntry* e = (PoolEntry*)((char*)&pool->mEntries + i * 0xc);
+                PoolEntry* e = &pool->mEntries[i];
                 if (e->mbActive) {
                     IRef_s00db_09c0* obj = e->mpObj;
                     if (obj != (IRef_s00db_09c0*)c) {
-                        AnimCtl_s00db_09c0* other = *(AnimCtl_s00db_09c0**)((char*)obj + 0xb4c);
-                        ((AnimCtlSub*)((char*)other + 8))->Stim(
+                        AnimCtl_s00db_09c0* other = ((Citizen_s00db_09c0*)obj)->mpAnim;
+                        other->mSub.Stim(
                             0, 0x80, anim->mf08, anim->mWho);
                     }
                 }
