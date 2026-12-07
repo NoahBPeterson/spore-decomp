@@ -88,6 +88,7 @@ struct LocalInputState {
     void OnMouseUp(uint id, float x, float y, uint flags);     // 0x00697AF0
 };
 void __fastcall InitLocalInputState(LocalInputState* p);       // 0x00697960
+struct CSpaceGame;
 class CEditor {
 public:
     const void* volatile mpVtbl0;                      // +0x00
@@ -95,7 +96,7 @@ public:
     const void* volatile mpVtbl2;                      // +0x08
     uint volatile mField0c;                            // +0x0c
     IObj3c* mpField10;                                 // +0x10
-    IObj* mpField14;                                   // +0x14
+    CSpaceGame* mpField14;                             // +0x14
     IObj* mpField18;                                   // +0x18
     IObj* mpField1c;                                   // +0x1c
     LocalInputState mInput;                            // +0x20
@@ -130,6 +131,7 @@ public:
     IObj* mpFieldD8;                                   // +0xd8
     uint8_t mFlagDc;                                   // +0xdc
 
+    bool f_ef00d0();                                   // 0x00EF00D0 (ignores its receiver)
     CEditor* Construct();                              // 0x00EF02F0
     void Destroy();                                    // 0x00EF0400
     bool OnMouseDown(uint id, float x, float y, uint flags);   // 0x00EF0670
@@ -1914,8 +1916,6 @@ extern void* gVtbl_B;   // 0x0148b58c
 extern void* gVtbl_C;   // 0x013eb938
 extern void* gVtbl_D;   // 0x013ec458
 extern void* gVtbl_E;   // 0x0148b584
-struct Simulator_s00ef_6db0;
-extern Simulator_s00ef_6db0* gSimulator;          // 0x016c7aa4
 void __cdecl FreeNode(void*);                                // 0x00f47380
 typedef int   (__thiscall *FN0_i)(void*);
 typedef void  (__thiscall *FN1_i)(void*, int);
@@ -1951,6 +1951,11 @@ struct CPlayerInventory {
     CPlayerInventory* GetPlayerInventory2(int, int);
 };
 struct CSpaceGame {
+    V2
+    virtual void v2();
+    u8 m04[0x10];
+    CPlayerInventory* mpInventory;                     // +0x14
+    void* f_ed4b50(int);                               // 0x00ed4b50
     CPlayerInventory* GetPlayerInventory();
     CPlayerInventory* GetPlayerInventory3(int, int, int);
     CPlayerInventory* GetPlayerInventory2(int, int);
@@ -1958,12 +1963,6 @@ struct CSpaceGame {
 };
 struct CResource {
     void* GetAllocator();   // 0x007f54d0 (equiv t2)
-};
-struct Simulator_s00ef_6db0 {
-    bool f_ef00d0();
-};
-struct CSpaceSim {
-    void* f_ed4b50(int);
 };
 struct CDirectPropertyList {
     void SetBoolProperty();
@@ -6436,8 +6435,7 @@ void __cdecl FUN_00ef73c0()
         g_16c7b84 |= 1;
         *(void**)g_16c7b80 = &gVtbl_E;
     }
-    Simulator_s00ef_6db0* sim = gSimulator;
-    int mode = *(int*)((char*)sim + 0xd0);
+    int mode = g_16c7aa4->mFieldD0;
     void* prefs = gAppPreferences;
     bool bIsSingle = (mode == 1 || mode == 2);
     bool bConfig = false;
@@ -6478,9 +6476,8 @@ void __cdecl FUN_00ef73c0()
 // @ 0x00ef75b0
 void CAssetView::sub_ef75b0(int category, int a, int b)
 {
-    Simulator_s00ef_6db0* sim = gSimulator;
-    CSpaceGame* sg = *(CSpaceGame**)((char*)sim + 0x14);
-    CPlayerInventory* inv = *(CPlayerInventory**)((char*)sg + 0x14);
+    CSpaceGame* sg = g_16c7aa4->mpField14;
+    CPlayerInventory* inv = sg->mpInventory;
     if (inv != 0) {
         CPlayerInventory* pinv = inv->GetPlayerInventory();
         if (pinv->FindCategoryIndex() == category) {
@@ -6493,8 +6490,7 @@ void CAssetView::sub_ef75b0(int category, int a, int b)
 // @ 0x00ef7600
 void CAssetView::sub_ef7600(int category, int a, int b)
 {
-    Simulator_s00ef_6db0* sim = gSimulator;
-    CSpaceGame* sg = *(CSpaceGame**)((char*)sim + 0x14);
+    CSpaceGame* sg = g_16c7aa4->mpField14;
     char* o = (char*)sg->f_00641770();
     if (o != 0 && *(int*)(o + 0x28) == category) {
         sub_efa0b0(a, 0);
@@ -6505,9 +6501,8 @@ void CAssetView::sub_ef7600(int category, int a, int b)
 // @ 0x00ef7640
 void CAssetView::sub_ef7640(int category, char flag)
 {
-    Simulator_s00ef_6db0* sim = gSimulator;
-    CSpaceGame* sg = *(CSpaceGame**)((char*)sim + 0x14);
-    CPlayerInventory* inv = *(CPlayerInventory**)((char*)sg + 0x14);
+    CSpaceGame* sg = g_16c7aa4->mpField14;
+    CPlayerInventory* inv = sg->mpInventory;
     if (inv != 0) {
         CPlayerInventory* pinv = inv->GetPlayerInventory();
         if (pinv->FindCategoryIndex() == category) {
@@ -6525,8 +6520,7 @@ void CAssetView::sub_ef7640(int category, char flag)
 // @ 0x00ef76a0
 void CAssetView::sub_ef76a0(int category, char flag)
 {
-    Simulator_s00ef_6db0* sim = gSimulator;
-    CSpaceGame* sg = *(CSpaceGame**)((char*)sim + 0x14);
+    CSpaceGame* sg = g_16c7aa4->mpField14;
     char* o = (char*)sg->f_00641770();
     if (o != 0 && *(int*)(o + 0x28) == category) {
         CPlayerInventory* x = *(CPlayerInventory**)(o + 0x20);
@@ -6542,17 +6536,16 @@ void CAssetView::sub_ef76a0(int category, char flag)
 // @ 0x00ef76f0
 bool __cdecl FUN_00ef76f0()
 {
-    Simulator_s00ef_6db0* sim = gSimulator;
-    char* s = (char*)sim;
+    CEditor* sim = g_16c7aa4;
     char r = (char)sim->f_ef00d0();
     if (r == 0) {
-        int mode = *(int*)(s + 0xcc);
+        int mode = sim->mFieldCc;
         if (mode == 1) {
-            char* o = *(char**)(s + 0x14);
+            char* o = (char*)sim->mpField14;
             if (o == 0 || *(char*)(o + 0x94) == 0)
                 return false;
         } else if (mode == 2) {
-            char* o = *(char**)(s + 0x6c);
+            char* o = (char*)sim->mpField6c;
             if (o == 0 || *(char*)(o + 0x59) == 0)
                 return false;
         } else {
@@ -6566,9 +6559,8 @@ bool __cdecl FUN_00ef76f0()
 // @ 0x00ef7740
 int __cdecl FUN_00ef7740()
 {
-    Simulator_s00ef_6db0* sim = gSimulator;
-    CSpaceGame* sg = *(CSpaceGame**)((char*)sim + 0x14);
-    CPlayerInventory* inv = *(CPlayerInventory**)((char*)sg + 0x14);
+    CSpaceGame* sg = g_16c7aa4->mpField14;
+    CPlayerInventory* inv = sg->mpInventory;
     if (inv != 0) {
         CPlayerInventory* a = inv->GetPlayerInventory3(0, 0, 0);
         CPlayerInventory* b = a->f5cae30();
@@ -6584,9 +6576,8 @@ int __cdecl FUN_00ef7740()
 // @ 0x00ef7780
 int __fastcall FUN_00ef7780(char* p)
 {
-    Simulator_s00ef_6db0* sim = gSimulator;
-    CSpaceGame* sg = *(CSpaceGame**)((char*)sim + 0x14);
-    CPlayerInventory* inv = *(CPlayerInventory**)((char*)sg + 0x14);
+    CSpaceGame* sg = g_16c7aa4->mpField14;
+    CPlayerInventory* inv = sg->mpInventory;
     if (inv != 0) {
         int arg = *(int*)(p + 0x44);
         if (arg == -1)
@@ -6605,9 +6596,8 @@ int __fastcall FUN_00ef7780(char* p)
 // @ 0x00ef77d0
 int __cdecl FUN_00ef77d0()
 {
-    Simulator_s00ef_6db0* sim = gSimulator;
-    CSpaceGame* sg = *(CSpaceGame**)((char*)sim + 0x14);
-    CPlayerInventory* inv = *(CPlayerInventory**)((char*)sg + 0x14);
+    CSpaceGame* sg = g_16c7aa4->mpField14;
+    CPlayerInventory* inv = sg->mpInventory;
     if (inv != 0) {
         CPlayerInventory* a = inv->GetPlayerInventory3(1, 0, 0);
         CPlayerInventory* b = a->f5cae30();
@@ -6624,9 +6614,8 @@ int __cdecl FUN_00ef77d0()
 void __fastcall FUN_00ef7810(char* p, char param)
 {
     *(int*)(p + 0x44) = -1;
-    Simulator_s00ef_6db0* sim = gSimulator;
-    CSpaceGame* sg = *(CSpaceGame**)((char*)sim + 0x14);
-    CPlayerInventory* inv = *(CPlayerInventory**)((char*)sg + 0x14);
+    CSpaceGame* sg = g_16c7aa4->mpField14;
+    CPlayerInventory* inv = sg->mpInventory;
     if (inv == 0)
         return;
     CPlayerInventory* a = inv->GetPlayerInventory2(0, 0);
@@ -6642,7 +6631,7 @@ void __fastcall FUN_00ef7810(char* p, char param)
         else
             id = ((FN1_pi)((*(void***)((char*)x + 0xc))[3]))((char*)x + 0xc, 0x722de63);
         void* alloc = ((CResource*)id)->GetAllocator();
-        void* mgr = *(void**)((char*)gSimulator + 0x74);
+        void* mgr = g_16c7aa4->mpField74;
         void* r = FUN_00f3e8a0(mgr, alloc);
         if (r != 0) {
             *(int*)(p + 0x44) = i;
@@ -6655,8 +6644,7 @@ void __fastcall FUN_00ef7810(char* p, char param)
 // @ 0x00ef78c0
 int __cdecl FUN_00ef78c0()
 {
-    char* sim = (char*)gSimulator;
-    CAllocMgr* mgr = *(CAllocMgr**)(sim + 0x74);
+    CAllocMgr* mgr = (CAllocMgr*)g_16c7aa4->mpField74;
     void* a = FUN_00efc520_s00ef_6db0();
     CMgrResult* r = (CMgrResult*)mgr->f_00f3be60(a);
     int* q = (int*)((char*)r + 0x84);
@@ -6850,8 +6838,7 @@ void __fastcall FUN_00ef7ce0(char* p)
 {
     if (*(int*)(p + 4) == -1)
         return;
-    Simulator_s00ef_6db0* sim = gSimulator;
-    CSpaceSim* sg = *(CSpaceSim**)((char*)sim + 0x14);
+    CSpaceGame* sg = g_16c7aa4->mpField14;
     void* r = sg->f_ed4b50(*(int*)(p + 4));
     ((CScenarioTutorialsChecklistUI*)r)->sub_ef7a00();
 }
