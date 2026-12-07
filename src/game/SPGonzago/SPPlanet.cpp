@@ -501,21 +501,11 @@ void  GridRebuildProxy(void* self);                                      // 0x00
 struct CTransformAssignOps {
     void* Assign(const void* src);                    // 0x00537dc0
 };
-static f32 g_167af5c_s00b0_1690 = 0.0f;             // 0x0167af5c
-static f32 g_167af60_s00b0_1690 = 0.0f;             // 0x0167af60
-static f32 g_167af64_s00b0_1690 = 0.0f;             // 0x0167af64
-static u32 g_167b550_s00b0_1690 = 0;                // 0x0167b550
-static f32 g_167af5c = 0.0f;             // 0x0167af5c
-static f32 g_167af60 = 0.0f;             // 0x0167af60
-static f32 g_167af64 = 0.0f;             // 0x0167af64
-static u32 g_167b550 = 0;                // 0x0167b550
 static f32 g_1567398 = 0.0f;             // 0x01567398
 static f32 g_156739c = 0.0f;             // 0x0156739c
 static f32 g_15673a0 = 0.0f;             // 0x015673a0
-static u32 g_15673a4_s00b0_1690 = 0;                // 0x015673a4
 static u32 g_15673c0 = 0, g_15673c4 = 0; // 0x015673c0 / 0x015673c4
 static u32 g_15673c8 = 0, g_15673cc = 0; // 0x015673c8 / 0x015673cc
-static u32 g_15673a4 = 0;                // 0x015673a4
 static inline void** vtbl(const void* p) { return *(void***)p; }
 static inline u8*    at(void* p, int o)  { return (u8*)p + o; }
 static inline void  vcall0(void* obj, int off) { (*(void(__thiscall**)(void*))((char*)vtbl(obj) + off))(obj); }
@@ -2359,7 +2349,6 @@ extern "C" void   FUN_00b02710(void* a, void* b, void* c, void* d, void* e);  //
 extern "C" void   FUN_005f4e10(void* first, void* last, void* dst);      // 4-byte copy-back
 extern "C" void   FUN_006782c0(void* first, void* last, void* dst);      // 4-byte copy-back
 extern "C" void   FUN_011e0744(void* self, void* value, int n);          // vector<bool>::DoInsertValue
-extern float g_167af5c, g_167af60, g_167af64;   // default placement (Vec3)
 extern float g_156741c;                          // default orientation
 extern uint32_t g_15673b8;                       // list capacity limit
 template<class T> static inline T& At(void* p, unsigned o) { return *(T*)((char*)p + o); }
@@ -2369,6 +2358,7 @@ struct Vector3 {
     Vector3(float ax, float ay, float az) { x = ax; y = ay; z = az; }
     Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
 };
+extern const Vector3 g_167af5c;       // 0x0167af5c (zero vector)
 typedef void  (__thiscall *F0v)(void*);
 typedef int   (__thiscall *F0i)(void*);
 typedef void* (__thiscall *F0p)(void*);
@@ -2777,7 +2767,6 @@ struct ResourceKey { uint32_t instanceID, typeID, groupID; };
 #define PV2 PV PV
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
-extern const Vector3 g_167af5c_s00b0_8670;            // 0x0167af5c
 extern const ResourceKey g_1567410;        // 0x01567410
 struct cSpatialObject
 {
@@ -2879,7 +2868,7 @@ void ItemManager::Update(uint32_t dt)   // @ 0x00B08670
 {
     ItemVector sorted;
     Vector3 refPos;
-    FUN_00b3d240()->GetPos(&refPos, 1, g_167af5c_s00b0_8670);
+    FUN_00b3d240()->GetPos(&refPos, 1, g_167af5c);
 
     Item_s00b0_8670** it = mpBegin;
     if (it != mpEnd)
@@ -4773,9 +4762,9 @@ Simulator_cTreeData::Simulator_cTreeData()
     this->vtbl8 = (void*)0x0145c668;
     this->f0e = 0;
     this->f0c = 0;
-    this->f10 = g_167af5c;
-    this->f14 = g_167af60;
-    this->f18 = g_167af64;
+    this->f10 = g_167af5c.x;
+    this->f14 = g_167af5c.y;
+    this->f18 = g_167af5c.z;
     this->f1c = 1.0f;
     M3(&this->m20[0])->Assign((const void*)0x0167b554);
     this->f48 = 0;
@@ -5200,9 +5189,9 @@ void GridOwner::Rebuild()
     void* ts2 = SP_GetActiveTerrainSphere();
     void* s = (*(void*(__thiscall**)(void*))((char*)vtbl(ts2) + 0xc))(ts2);
     f32 r = (*(f32*)((u8*)s + 0x38) * *(f32*)((u8*)s + 0x54) + *(f32*)((u8*)s + 0x34)) + 50.0f;
-    f32 x0 = g_167af5c - r, x1 = g_167af5c + r;
-    f32 y0 = g_167af60 - r, y1 = g_167af60 + r;
-    f32 z0 = g_167af64 - r, z1 = g_167af64 + r;
+    f32 x0 = g_167af5c.x - r, x1 = g_167af5c.x + r;
+    f32 y0 = g_167af5c.y - r, y1 = g_167af5c.y + r;
+    f32 z0 = g_167af5c.z - r, z1 = g_167af5c.z + r;
     f32 v[5];
     v[0] = x0;  v[1] = y0;  v[2] = z0;  v[3] = y1;  v[4] = z1;
     v[0] = x1;
@@ -5357,11 +5346,11 @@ void* GetDefaultValue_A(void)
 {
     if ((g_167bb88 & 1) == 0) {
         g_167bb88 |= 1;
-        g_167bb50.mPosition[0] = g_167af5c_s00b0_1690;
+        g_167bb50.mPosition[0] = g_167af5c.x;
         g_167bb50.mFlags = 0;
         g_167bb50.mFlags2 = 0;
-        g_167bb50.mPosition[1] = g_167af60_s00b0_1690;
-        g_167bb50.mPosition[2] = g_167af64_s00b0_1690;
+        g_167bb50.mPosition[1] = g_167af5c.y;
+        g_167bb50.mPosition[2] = g_167af5c.z;
         g_167bb50.mScale = 1.0f;
         M3(g_167bb50.mRotation)->Assign(&g_167b554);
     }
@@ -7026,9 +7015,9 @@ uint SimObj::curEntryBits()
 // @ 0x00b05a00
 Vector3* XformObj::F05a00(Vector3* out, uint32_t index)
 {
-    out->x = g_167af5c;
-    out->y = g_167af60;
-    out->z = g_167af64;
+    out->x = g_167af5c.x;
+    out->y = g_167af5c.y;
+    out->z = g_167af5c.z;
     uint32_t n = Count();
     if (index < n) {
         Vector3 tmp;
@@ -7902,8 +7891,8 @@ Item_s00b0_8670* ItemManager::FUN_00b08e90()
     else
     {
         Camera* cam = (Camera*)((Viewer*)App()->v50())->v1c();
-        Vector3 camPos = g_167af5c_s00b0_8670;
-        Vector3 camUp = g_167af5c_s00b0_8670;
+        Vector3 camPos = g_167af5c;
+        Vector3 camUp = g_167af5c;
         if (cam)
             cam->GetCameraLocationInfo(&camPos, &camUp, 0, 0);
         Item_s00b0_8670** end = mpEnd;
@@ -8033,7 +8022,7 @@ void cCreatureHitBoxes::FUN_00b091d0()
             ModelInst* inst = mList.mpBegin[i];
             inst->mData1c = g_167b554;
             inst->mF18 = g_1485720;
-            inst->mPos = g_167af5c_s00b0_8670;
+            inst->mPos = g_167af5c;
             inst->mWord08 = 0;
             inst->mWord0a = 0;
             inst->mField04 &= ~1u;
