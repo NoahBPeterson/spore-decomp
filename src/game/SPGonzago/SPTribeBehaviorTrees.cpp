@@ -1748,9 +1748,15 @@ struct SlotTable {
     int* mpBase;                             // +0x000
     int  FUN_00daed20(int idx);
 };
+struct StimuliMgr_s00da_e980 {
+    int  PlayIdleAnimation(int, int);        // 0x00bc96a0
+    void FUN_00bc97f0(int, int, float, void*);
+};
 struct Holder {
     void* FirstPending();                    // 0x00bca2c0 (thiscall)
-    char  pad000[0x600];
+    char  pad000[8];
+    StimuliMgr_s00da_e980 mStimuli;          // +0x008
+    char  pad009[0x600 - 0x008 - sizeof(StimuliMgr_s00da_e980)];
     void* mp600;                             // +0x600 (tribe behaviour-tree node state)
 };
 struct TribeObj;
@@ -1820,10 +1826,6 @@ struct RelMgr_s00da_e980 {
 struct NounMgrX {
     int   GetPlayerEmpireOrMinus1();
     void* SetGameDataOwner2();
-};
-struct StimuliMgr_s00da_e980 {
-    int  PlayIdleAnimation(int, int);        // 0x00bc96a0
-    void FUN_00bc97f0(int, int, float, void*);
 };
 struct RandObj {
     uint32_t Next(uint32_t);                 // 0x00a68fb0
@@ -9421,7 +9423,7 @@ uint8_t __cdecl FUN_00dae980(CC* self, int a1, int a2, int a3, int a4, int* a5)
                 st->mMode = 2;
             return 1;
         case 2:
-            ((StimuliMgr_s00da_e980*)((char*)self->mpB4C + 8))->FUN_00bc97f0(0, 0x20, g_147c218, 0);
+            self->mpB4C->mStimuli.FUN_00bc97f0(0, 0x20, g_147c218, 0);
             return FUN_00da6270(self, 0x16);
         default:
             return 1;
@@ -9452,13 +9454,13 @@ uint8_t __cdecl FUN_00dae980(CC* self, int a1, int a2, int a3, int a4, int* a5)
                 for (int* p = l1->mpBegin; p != l1->mpEnd; ++p) {
                     CC* o = (CC*)*p;
                     FUN_00da63e0(o, pt);
-                    ((StimuliMgr_s00da_e980*)((char*)o->mpB4C + 8))->FUN_00bc97f0(0, 0x400000, g_1486110, pt);
+                    o->mpB4C->mStimuli.FUN_00bc97f0(0, 0x400000, g_1486110, pt);
                 }
                 PtrList* l2 = pt->Slot36();
                 for (int* p = l2->mpBegin; p != l2->mpEnd; ++p) {
                     CC* o = (CC*)*p;
                     FUN_00da63e0(o, self->GetTribe());
-                    ((StimuliMgr_s00da_e980*)((char*)o->mpB4C + 8))->FUN_00bc97f0(0, 0x400000, g_1486110, self->GetTribe());
+                    o->mpB4C->mStimuli.FUN_00bc97f0(0, 0x400000, g_1486110, self->GetTribe());
                 }
             }
         }
@@ -9604,7 +9606,7 @@ uint8_t __cdecl FUN_00daf2e0(CC* self, int a1, int a2, int a3, int a4, StateFlee
 
     switch (a5->mMode) {
     case 0: {
-        int pStimulus = ((StimuliMgr_s00da_e980*)((char*)self->mpB4C + 8))->PlayIdleAnimation(0, 0x8000);
+        int pStimulus = self->mpB4C->mStimuli.PlayIdleAnimation(0, 0x8000);
         int id;
         if (pStimulus != 0 && *(int*)(pStimulus + 0xc) == 0x5f0abb4) {
             id = 0x5f0abb4;
