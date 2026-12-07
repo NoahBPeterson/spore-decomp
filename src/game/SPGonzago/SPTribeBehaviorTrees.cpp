@@ -4842,6 +4842,7 @@ public:
     AutoRefCount_s00db_6e60<T>* mpEnd;                                      // +0x04
     AutoRefCount_s00db_6e60<T>* mpEndOfStorage;                             // +0x08
     void DoInsertValue(AutoRefCount_s00db_6e60<T>* pos, const AutoRefCount_s00db_6e60<T>& value);   // 0x00bab900 (ret 8)
+    void FUN_00ad92d0();                                         // 0x00ad92d0 eastl vector dtor
     __forceinline void push_back(const AutoRefCount_s00db_6e60<T>& value)
     {
         if (mpEnd < mpEndOfStorage) {
@@ -4871,12 +4872,23 @@ public:
     cInfoNode* mpNode;                                           // +0x00
     void* mpBucket;                                              // +0x04
 };
+struct cFreeListNode {
+    cFreeListNode* mpNext;                                           // +0x00
+};
 class cEntityInfoMap {                                           // eastl::hash_map<cLocomotiveObject*, cEntityInfo>
 public:
     int32_t mnBucketCount;                                       // +0x00
     cInfoNode** mppBucketArray;                                  // +0x04
-    int32_t mnBucket;                                            // +0x08
-    uint32_t mPad0c[7];                                          // +0x0c (element count, rehash policy)
+    uint32_t mnBucket;                                            // +0x08
+    uint32_t mnElementCount;                                     // +0x0c
+    uint32_t mPad10[3];                                          // +0x10 (rehash policy)
+    cFreeListNode* mpFreeList;                                       // +0x1c
+    uint32_t mPad20;                                             // +0x20
+    cFreeListNode* mpPoolBegin;                                      // +0x24
+    cFreeListNode* mpPoolEnd;                                        // +0x28
+    uint32_t mPad2c;                                             // +0x2c
+    cFreeListNode* mpInlineBuckets;                                  // +0x30
+    void FUN_005941f0(cInfoNode** buckets, uint32_t bucketCount);  // 0x005941f0
     cMovementIterator find(cLocomotiveObject_s00db_6e60* const& key);       // 0x00db4780 (ret 8)
     cMovementIterator erase(cMovementIterator it);               // 0x00db3da0 (ret 0xc)
     cEntityInfo* FindOrAdd(cLocomotiveObject_s00db_6e60* const& key);       // 0x00db5cf0 (ret 4)
@@ -4892,6 +4904,7 @@ public:
         float mPos[3];                                           // +0x0c
         void Clear();                                            // 0x00afa0a0
     };
+    void FUN_00afbad0();                                         // 0x00afbad0 cActionCircle::~cActionCircle
     uint32_t mPad00[0x50 / 4];                                   // +0x00
     tSlot* mpSlotBegin;                                          // +0x50
     uint32_t mSlotCount;                                         // +0x54
@@ -4906,13 +4919,15 @@ struct Vector3_s00db_6e60 {
 };
 class cGroupMovement_s00db_6e60 {                                           // the group object (retail layout)
 public:
-    uint32_t mPad00[2];                                          // +0x000
+    void* mpVtable;                                              // +0x000
+    uint32_t mPad04;                                             // +0x004
     cCurveVector mCurve;                                         // +0x008
     uint32_t mPad14[2];                                          // +0x014
     AutoRefVector<cLocomotiveObject_s00db_6e60> mEntities;                  // +0x01c
     uint32_t mPad28[(0x54 - 0x28) / 4];                          // +0x028
     cEntityInfoMap mInfoMap;                                     // +0x054
-    uint32_t mPad7c[(0x190 - 0x7c) / 4];                         // +0x07c
+    uint32_t mPad88[(0x18c - 0x88) / 4];                         // +0x088
+    IEffect* mpEffect18c;                                        // +0x18c (an owned reference)
     IEffect* mpObject;                                           // +0x190 (an owned reference)
     Vector3_s00db_6e60 mGoal;                                               // +0x194
     uint32_t mPad1a0[(0x1cc - 0x1a0) / 4];                       // +0x1a0
@@ -12449,53 +12464,32 @@ void* __fastcall FUN_00db6c50(void* self_)
 }
 
 // @ 0x00db6db0
-void __fastcall FUN_00db6db0(void* self_)
+void __fastcall FUN_00db6db0(cGroupMovement_s00db_6e60* self)
 {
-    char* self = (char*)self_;
+    self->mpVtable = g_147c2c4;
+    self->mActionCircle.FUN_00afbad0();
+    if (self->mpObject != 0)
+        self->mpObject->Release();
+    if (self->mpEffect18c != 0)
+        self->mpEffect18c->Release();
 
-    *(void**)self = VTABLE_147C2C4;
-    ((ObjV*)(self + 0x1d4))->FUN_00afbad0();
-
-    {
-        void* o = *(void**)(self + 0x190);
-        if (o != 0)
-            ((FnV0)(*(void***)o)[0xc0 / 4])(o);
-    }
-    {
-        void* o = *(void**)(self + 0x18c);
-        if (o != 0)
-            ((FnV0)(*(void***)o)[0xc0 / 4])(o);
-    }
-
-    {
-        char* s  = self + 0x54;
-        ObjV* so = (ObjV*)s;
-        void* a1 = *(void**)((char*)so + 4);
-        void* a2 = *(void**)((char*)so + 8);
-        void* p;
-        so->FUN_005941f0(a1, a2);
-        p = *(void**)(s + 0x04);
-        *(u32*)(s + 0x0c) = 0;
-        if (*(u32*)(s + 0x08) > 1 && p != *(void**)(s + 0x30))
-        {
-            if (p < *(void**)(s + 0x24) || p >= *(void**)(s + 0x28))
-            {
-                FUN_00f47380(p);
-            }
-            else
-            {
-                *(void**)p = *(void**)(s + 0x1c);
-                *(void**)(s + 0x1c) = p;
-            }
+    cEntityInfoMap& map = self->mInfoMap;
+    map.FUN_005941f0(map.mppBucketArray, map.mnBucket);
+    cFreeListNode* buckets = (cFreeListNode*)map.mppBucketArray;
+    map.mnElementCount = 0;
+    if (map.mnBucket > 1 && buckets != map.mpInlineBuckets) {
+        if (buckets < map.mpPoolBegin || buckets >= map.mpPoolEnd) {
+            FUN_00f47380(buckets);
+        } else {
+            buckets->mpNext = map.mpFreeList;
+            map.mpFreeList = buckets;
         }
     }
 
-    ((ObjV*)(self + 0x1c))->FUN_00ad92d0();
-    {
-        void* p2 = *(void**)(self + 0x08);
-        if (p2 != 0 && *(u32*)((char*)p2 - 4) != 0)
-            FUN_00f47380(p2);
-    }
+    self->mEntities.FUN_00ad92d0();
+    cCurvePoint* points = self->mCurve.mpBegin;
+    if (points != 0 && ((uint32_t*)points)[-1] != 0)
+        FUN_00f47380(points);
     ((ObjV*)self)->FUN_00ac5430();
 }
 

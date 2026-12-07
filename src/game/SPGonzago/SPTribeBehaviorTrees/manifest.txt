@@ -82,7 +82,7 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?AllocNode@cResizableObjectPoolT@@QAEXPAUcPoolNode@@@Z  00db3e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?ReleaseSocialTargetState@@YAXPAX0000PAUcActionState@@@Z  00db40f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?CancelSocialAction@@YAEPAX@Z  00db4a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db6db0@@YIXPAX@Z  00db6db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db6db0@@YIXPAVcGroupMovement_s00db_6e60@@@Z  00db6db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db6e60@cGroupMovement_s00db_6e60@@QAEX_N@Z  00db6e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db7b60@@YAXPAUPlayer@@HHHHPAUMessage@@@Z  00db7b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db7d60@IdleBlock_s00db7d60@@QAEPAUVec3_s00db7d60@@PAU2@PBU2@@Z  00db7d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
