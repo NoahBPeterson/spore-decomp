@@ -249,7 +249,7 @@ struct UIMessage {
   int mType;          // +0x8
   int mArg;           // +0xc
   uint32_t pad10, pad14;
-  IWindow* mArg2;     // +0x18
+  IWindow* mpOtherWindow;  // +0x18
 };
 }
 namespace SW {
@@ -500,7 +500,6 @@ cAppLike* App();  // 0x0067dd10
 // ---- items of slice s005f16d0 end
 
 // ---- items of slice s005f2780 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#define PV_s005f_2780(n) virtual void pv##n();
 namespace EA {
 template <typename T>
 class AutoRefCount_s005f_2780 {
@@ -610,26 +609,26 @@ namespace EA {
 namespace UTFWin {
 class IWindow_s005f_2780 : public COM::IUnknown32_s005f_2780 {
  public:
-  PV_s005f_2780(3)
+  PV(3)
   virtual IWindow_s005f_2780* GetParent();                     // +0x10
-  PV_s005f_2780(5) PV_s005f_2780(6) PV_s005f_2780(7) PV_s005f_2780(8) PV_s005f_2780(9)
+  PV(5) PV(6) PV(7) PV(8) PV(9)
   virtual uint32_t GetFlags();                      // +0x28
-  PV_s005f_2780(11) PV_s005f_2780(12) PV_s005f_2780(13)
+  PV(11) PV(12) PV(13)
   virtual const RectT_s005f_2780& GetRealArea();               // +0x38
-  PV_s005f_2780(15) PV_s005f_2780(16) PV_s005f_2780(17) PV_s005f_2780(18) PV_s005f_2780(19) PV_s005f_2780(20) PV_s005f_2780(21) PV_s005f_2780(22)
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22)
   virtual void SetShadeColor(uint32_t color);       // +0x5c
-  PV_s005f_2780(24) PV_s005f_2780(25) PV_s005f_2780(26)
+  PV(24) PV(25) PV(26)
   virtual void SetArea(const RectT_s005f_2780& area);          // +0x6c
-  PV_s005f_2780(28) PV_s005f_2780(29)
+  PV(28) PV(29)
   virtual void SetCursorID(uint32_t id);            // +0x78
   virtual void SetFlag(int flag, bool value);       // +0x7c
   virtual void SetCaption(const wchar_t* caption);  // +0x80
-  PV_s005f_2780(33) PV_s005f_2780(34) PV_s005f_2780(35) PV_s005f_2780(36) PV_s005f_2780(37) PV_s005f_2780(38) PV_s005f_2780(39) PV_s005f_2780(40) PV_s005f_2780(41)
+  PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41)
   virtual int IsAnimationDone();                    // +0xa8
-  PV_s005f_2780(43) PV_s005f_2780(44) PV_s005f_2780(45) PV_s005f_2780(46) PV_s005f_2780(47)
+  PV(43) PV(44) PV(45) PV(46) PV(47)
   virtual Point2D GlobalToLocal(Point2D p);         // +0xc0
-  PV_s005f_2780(49) PV_s005f_2780(50) PV_s005f_2780(51) PV_s005f_2780(52) PV_s005f_2780(53) PV_s005f_2780(54) PV_s005f_2780(55) PV_s005f_2780(56) PV_s005f_2780(57) PV_s005f_2780(58)
-  PV_s005f_2780(59) PV_s005f_2780(60) PV_s005f_2780(61) PV_s005f_2780(62) PV_s005f_2780(63) PV_s005f_2780(64)
+  PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58)
+  PV(59) PV(60) PV(61) PV(62) PV(63) PV(64)
   virtual void AddWinProc(IWinProc_s005f_2780* proc);     // +0x104
   virtual void RemoveWinProc(IWinProc_s005f_2780* proc);  // +0x108
 };
@@ -674,11 +673,11 @@ namespace EA {
 namespace Messaging {
 class Server_s005f_2780 {
  public:
-  PV_s005f_2780(0) PV_s005f_2780(1) PV_s005f_2780(2) PV_s005f_2780(3) PV_s005f_2780(4)
+  PV(0) PV(1) PV(2) PV(3) PV(4)
   virtual void MessageSend(uint32_t messageID, void* message, IHandler_s005f_2780* handler);  // +0x14 0x008853b0
-  PV_s005f_2780(6) PV_s005f_2780(7) PV_s005f_2780(8)
+  PV(6) PV(7) PV(8)
   virtual void AddHandler(IHandler_s005f_2780* handler, uint32_t messageID);  // +0x24
-  PV_s005f_2780(10)
+  PV(10)
   virtual void RemoveHandler(IHandler_s005f_2780* handler, uint32_t messageID, int priority);  // +0x2c 0x00883aa0
 };
 }
@@ -710,7 +709,7 @@ EA::Messaging::Server_s005f_2780* MessageServer();  // 0x0067dcc0
 namespace SP {
 class cSPEditorEconomy_s005f_2780 {
  public:
-  PV_s005f_2780(0) PV_s005f_2780(1)
+  PV(0) PV(1)
   virtual bool IsItemAvailable(const Key_s005f_2780* key);                   // +0x8
   virtual bool CanAfford(int currency, int cost);                 // +0xc
   virtual int GetItemStatus(const Key_s005f_2780* key, struct cItemCostInfo* info);  // +0x10
@@ -748,7 +747,7 @@ cSPSwatchManager* SwatchManager();  // 0x00401020
 namespace SP {
 class cICameraController_s005f_2780 {
  public:
-  PV_s005f_2780(0) PV_s005f_2780(1) PV_s005f_2780(2) PV_s005f_2780(3) PV_s005f_2780(4) PV_s005f_2780(5) PV_s005f_2780(6) PV_s005f_2780(7) PV_s005f_2780(8)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
   virtual void OnMouseEnter(bool inside);                              // +0x24
   virtual bool OnKeyDown(uint32_t key, uint32_t modifiers);            // +0x28
   virtual bool OnKeyUp(uint32_t key, uint32_t modifiers);              // +0x2c
@@ -761,27 +760,27 @@ class cICameraController_s005f_2780 {
 namespace SP {
 class cICamera {
  public:
-  PV_s005f_2780(0) PV_s005f_2780(1) PV_s005f_2780(2)
+  PV(0) PV(1) PV(2)
   virtual cICameraController_s005f_2780* Cast(uint32_t typeID);  // +0xc
 };
 }
 namespace SP {
 class cICameraManager_s005f_2780 {
  public:
-  PV_s005f_2780(0) PV_s005f_2780(1) PV_s005f_2780(2) PV_s005f_2780(3) PV_s005f_2780(4) PV_s005f_2780(5) PV_s005f_2780(6) PV_s005f_2780(7) PV_s005f_2780(8) PV_s005f_2780(9) PV_s005f_2780(10) PV_s005f_2780(11) PV_s005f_2780(12) PV_s005f_2780(13)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
   virtual cICamera* GetActiveCamera();  // +0x38
 };
 }
 namespace SP {
 class IWindowManager {
  public:
-  PV_s005f_2780(0)
+  PV(0)
   virtual IWindow_s005f_2780* GetMainWindow();                    // +0x4
-  PV_s005f_2780(2) PV_s005f_2780(3) PV_s005f_2780(4) PV_s005f_2780(5) PV_s005f_2780(6) PV_s005f_2780(7) PV_s005f_2780(8) PV_s005f_2780(9) PV_s005f_2780(10) PV_s005f_2780(11) PV_s005f_2780(12) PV_s005f_2780(13) PV_s005f_2780(14)
+  PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
   virtual Point2D GetMousePosition();                  // +0x3c
-  PV_s005f_2780(16) PV_s005f_2780(17) PV_s005f_2780(18)
+  PV(16) PV(17) PV(18)
   virtual void SetFocus(int which, IWindow_s005f_2780* window);   // +0x4c
-  PV_s005f_2780(20)
+  PV(20)
   virtual IWindow_s005f_2780* GetFocus(int which);                // +0x54
   virtual void SetCapture(int which, IWindow_s005f_2780* window); // +0x58
   virtual void ReleaseCapture(int which, IWindow_s005f_2780* window);  // +0x5c
@@ -872,16 +871,16 @@ struct cItemCostInfo {
 namespace SP {
 class cModelWorld_s005f_2780 {
  public:
-  PV_s005f_2780(0) PV_s005f_2780(1) PV_s005f_2780(2) PV_s005f_2780(3) PV_s005f_2780(4) PV_s005f_2780(5) PV_s005f_2780(6) PV_s005f_2780(7) PV_s005f_2780(8) PV_s005f_2780(9) PV_s005f_2780(10) PV_s005f_2780(11) PV_s005f_2780(12) PV_s005f_2780(13) PV_s005f_2780(14)
-  PV_s005f_2780(15) PV_s005f_2780(16) PV_s005f_2780(17) PV_s005f_2780(18) PV_s005f_2780(19) PV_s005f_2780(20) PV_s005f_2780(21) PV_s005f_2780(22) PV_s005f_2780(23) PV_s005f_2780(24)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24)
   virtual int GetEffectCount(class cMWModel_s005f_2780* model);  // +0x64
-  PV_s005f_2780(26) PV_s005f_2780(27)
+  PV(26) PV(27)
   virtual void StartEffect(cMWModel_s005f_2780* model, uint32_t effectID, int a, float b, int index);  // +0x70
-  PV_s005f_2780(29) PV_s005f_2780(30) PV_s005f_2780(31) PV_s005f_2780(32) PV_s005f_2780(33) PV_s005f_2780(34) PV_s005f_2780(35) PV_s005f_2780(36) PV_s005f_2780(37) PV_s005f_2780(38) PV_s005f_2780(39) PV_s005f_2780(40) PV_s005f_2780(41) PV_s005f_2780(42)
-  PV_s005f_2780(43) PV_s005f_2780(44) PV_s005f_2780(45) PV_s005f_2780(46) PV_s005f_2780(47) PV_s005f_2780(48) PV_s005f_2780(49) PV_s005f_2780(50) PV_s005f_2780(51) PV_s005f_2780(52) PV_s005f_2780(53) PV_s005f_2780(54) PV_s005f_2780(55) PV_s005f_2780(56)
-  PV_s005f_2780(57) PV_s005f_2780(58) PV_s005f_2780(59) PV_s005f_2780(60) PV_s005f_2780(61) PV_s005f_2780(62) PV_s005f_2780(63) PV_s005f_2780(64) PV_s005f_2780(65) PV_s005f_2780(66) PV_s005f_2780(67) PV_s005f_2780(68) PV_s005f_2780(69) PV_s005f_2780(70)
-  PV_s005f_2780(71) PV_s005f_2780(72) PV_s005f_2780(73) PV_s005f_2780(74) PV_s005f_2780(75) PV_s005f_2780(76) PV_s005f_2780(77) PV_s005f_2780(78) PV_s005f_2780(79) PV_s005f_2780(80) PV_s005f_2780(81) PV_s005f_2780(82) PV_s005f_2780(83) PV_s005f_2780(84)
-  PV_s005f_2780(85) PV_s005f_2780(86) PV_s005f_2780(87) PV_s005f_2780(88) PV_s005f_2780(89) PV_s005f_2780(90) PV_s005f_2780(91)
+  PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42)
+  PV(43) PV(44) PV(45) PV(46) PV(47) PV(48) PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56)
+  PV(57) PV(58) PV(59) PV(60) PV(61) PV(62) PV(63) PV(64) PV(65) PV(66) PV(67) PV(68) PV(69) PV(70)
+  PV(71) PV(72) PV(73) PV(74) PV(75) PV(76) PV(77) PV(78) PV(79) PV(80) PV(81) PV(82) PV(83) PV(84)
+  PV(85) PV(86) PV(87) PV(88) PV(89) PV(90) PV(91)
   virtual void DestroyModel(class cMWModel_s005f_2780* model, bool immediate);  // +0x170
 };
 }
@@ -899,13 +898,13 @@ class cMWModel_s005f_2780 {
 namespace SP {
 class cImageLayers {
  public:
-  PV_s005f_2780(0) PV_s005f_2780(1)
+  PV(0) PV(1)
   virtual uint32_t AddLayer(uint32_t imageID, int flags);  // +0x8
   virtual void SetLayerVisible(uint32_t layer, bool on);   // +0xc
   virtual void SetLayerScaled(uint32_t layer, bool on);    // +0x10
-  PV_s005f_2780(5)
+  PV(5)
   virtual void Refresh(uint32_t layer);                    // +0x18
-  PV_s005f_2780(7)
+  PV(7)
   virtual void SetLayerTiled(uint32_t layer, bool on);     // +0x20
   virtual void SetLayerAlpha(uint32_t layer, float alpha); // +0x24
   uint32_t pad4[0x18];
@@ -928,9 +927,9 @@ class cSwatchTexture {
 namespace SP {
 class cSwatchRenderer {
  public:
-  PV_s005f_2780(0) PV_s005f_2780(1) PV_s005f_2780(2) PV_s005f_2780(3) PV_s005f_2780(4) PV_s005f_2780(5) PV_s005f_2780(6) PV_s005f_2780(7) PV_s005f_2780(8) PV_s005f_2780(9) PV_s005f_2780(10) PV_s005f_2780(11) PV_s005f_2780(12) PV_s005f_2780(13) PV_s005f_2780(14)
-  PV_s005f_2780(15) PV_s005f_2780(16) PV_s005f_2780(17) PV_s005f_2780(18) PV_s005f_2780(19) PV_s005f_2780(20) PV_s005f_2780(21) PV_s005f_2780(22) PV_s005f_2780(23) PV_s005f_2780(24) PV_s005f_2780(25) PV_s005f_2780(26) PV_s005f_2780(27) PV_s005f_2780(28)
-  PV_s005f_2780(29) PV_s005f_2780(30) PV_s005f_2780(31) PV_s005f_2780(32) PV_s005f_2780(33)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28)
+  PV(29) PV(30) PV(31) PV(32) PV(33)
   virtual void SetTexture(void* texture);  // +0x88
 };
 }
@@ -962,17 +961,17 @@ class cSPSwatch_s005f_2780 : public IWinProc_s005f_2780, public EA::RefCountVTem
   virtual void* Cast(uint32_t typeID) const;
   virtual void* CastInterface(uint32_t typeID);
   virtual bool DoMessage(IWindow_s005f_2780* window, const Message_s005f_2780& message);
-  PV_s005f_2780(5) PV_s005f_2780(6) PV_s005f_2780(7) PV_s005f_2780(8) PV_s005f_2780(9) PV_s005f_2780(10) PV_s005f_2780(11) PV_s005f_2780(12)
+  PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12)
   virtual IWindow_s005f_2780* GetWindow();                   // +0x34
-  PV_s005f_2780(14) PV_s005f_2780(15)
+  PV(14) PV(15)
   virtual void OnMouseDown();                     // +0x40
   virtual bool IsDragging();                      // +0x44
   virtual void OnMouseEnter();                    // +0x48
   virtual void OnMouseLeave();                    // +0x4c
   virtual void OnClick();                         // +0x50
-  PV_s005f_2780(21)
+  PV(21)
   virtual float GetTargetZoom();                  // +0x58
-  PV_s005f_2780(23) PV_s005f_2780(24)
+  PV(23) PV(24)
   virtual void ReloadModel();                     // +0x64
   virtual bool HandleMessage(uint32_t messageID, void* message);
 
@@ -1035,7 +1034,7 @@ class cSPSwatch_s005f_2780 : public IWinProc_s005f_2780, public EA::RefCountVTem
   bool mBakedAsset;                       // +0xeb
   bool mMouseOverWindow;                  // +0xec
   cImageLayers* mpImageLayers;            // +0xf0
-  uint32_t padf4;
+  uint32_t mLOD;                          // +0xf4 (eLODType)
   uint32_t mImageID;                      // +0xf8
   bool mImageOverlay;                     // +0xfc
   bool mImageSet;                         // +0xfd
@@ -1114,7 +1113,6 @@ template void eastl::vector_s005f_2780<AutoRefCount_s005f_2780<SP::cMWModel_s005
 // ---- items of slice s005f2780 end
 
 // ---- items of slice s005f36d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#define PV_s005f_36d0(n) virtual void pv##n();
 namespace EA {
 template <typename T>
 class AutoRefCount_s005f_36d0 {
@@ -1213,26 +1211,26 @@ namespace EA {
 namespace UTFWin {
 class IWindow_s005f_36d0 : public COM::IUnknown32_s005f_36d0 {
  public:
-  PV_s005f_36d0(3)
+  PV(3)
   virtual IWindow_s005f_36d0* GetParent();                     // +0x10
-  PV_s005f_36d0(5) PV_s005f_36d0(6) PV_s005f_36d0(7) PV_s005f_36d0(8) PV_s005f_36d0(9)
+  PV(5) PV(6) PV(7) PV(8) PV(9)
   virtual uint32_t GetFlags();                      // +0x28
-  PV_s005f_36d0(11) PV_s005f_36d0(12) PV_s005f_36d0(13)
+  PV(11) PV(12) PV(13)
   virtual const RectT_s005f_36d0& GetRealArea();               // +0x38
-  PV_s005f_36d0(15) PV_s005f_36d0(16) PV_s005f_36d0(17) PV_s005f_36d0(18) PV_s005f_36d0(19) PV_s005f_36d0(20) PV_s005f_36d0(21) PV_s005f_36d0(22)
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22)
   virtual void SetShadeColor(uint32_t color);       // +0x5c
-  PV_s005f_36d0(24) PV_s005f_36d0(25) PV_s005f_36d0(26)
+  PV(24) PV(25) PV(26)
   virtual void SetArea(const RectT_s005f_36d0& area);          // +0x6c
-  PV_s005f_36d0(28) PV_s005f_36d0(29)
+  PV(28) PV(29)
   virtual void SetCursorID(uint32_t id);            // +0x78
   virtual void SetFlag(int flag, bool value);       // +0x7c
   virtual void SetCaption(const wchar_t* caption);  // +0x80
-  PV_s005f_36d0(33) PV_s005f_36d0(34) PV_s005f_36d0(35) PV_s005f_36d0(36) PV_s005f_36d0(37) PV_s005f_36d0(38) PV_s005f_36d0(39) PV_s005f_36d0(40) PV_s005f_36d0(41)
+  PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41)
   virtual int IsAnimationDone();                    // +0xa8
-  PV_s005f_36d0(43) PV_s005f_36d0(44) PV_s005f_36d0(45) PV_s005f_36d0(46) PV_s005f_36d0(47)
+  PV(43) PV(44) PV(45) PV(46) PV(47)
   virtual Point2D_s005f_36d0 GlobalToLocal(Point2D_s005f_36d0 p);         // +0xc0
-  PV_s005f_36d0(49) PV_s005f_36d0(50) PV_s005f_36d0(51) PV_s005f_36d0(52) PV_s005f_36d0(53) PV_s005f_36d0(54) PV_s005f_36d0(55) PV_s005f_36d0(56) PV_s005f_36d0(57) PV_s005f_36d0(58)
-  PV_s005f_36d0(59) PV_s005f_36d0(60) PV_s005f_36d0(61) PV_s005f_36d0(62) PV_s005f_36d0(63) PV_s005f_36d0(64)
+  PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58)
+  PV(59) PV(60) PV(61) PV(62) PV(63) PV(64)
   virtual void AddWinProc(IWinProc_s005f_36d0* proc);     // +0x104
   virtual void RemoveWinProc(IWinProc_s005f_36d0* proc);  // +0x108
 };
@@ -1272,11 +1270,11 @@ namespace EA {
 namespace Messaging {
 class Server_s005f_36d0 {
  public:
-  PV_s005f_36d0(0) PV_s005f_36d0(1) PV_s005f_36d0(2) PV_s005f_36d0(3) PV_s005f_36d0(4)
+  PV(0) PV(1) PV(2) PV(3) PV(4)
   virtual void MessageSend(uint32_t messageID, void* message, IHandler_s005f_36d0* handler);  // +0x14 0x008853b0
-  PV_s005f_36d0(6) PV_s005f_36d0(7) PV_s005f_36d0(8)
+  PV(6) PV(7) PV(8)
   virtual void AddHandler(IHandler_s005f_36d0* handler, uint32_t messageID);  // +0x24
-  PV_s005f_36d0(10)
+  PV(10)
   virtual void RemoveHandler(IHandler_s005f_36d0* handler, uint32_t messageID, int priority);  // +0x2c 0x00883aa0
 };
 }
@@ -1319,7 +1317,7 @@ cSPSwatchManager_s005f_36d0* SwatchManager_s005f_36d0();  // 0x00401020
 namespace SP {
 class cICameraController_s005f_36d0 {
  public:
-  PV_s005f_36d0(0) PV_s005f_36d0(1) PV_s005f_36d0(2) PV_s005f_36d0(3) PV_s005f_36d0(4) PV_s005f_36d0(5) PV_s005f_36d0(6) PV_s005f_36d0(7) PV_s005f_36d0(8)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
   virtual void OnMouseEnter(bool inside);                              // +0x24
   virtual bool OnKeyDown(uint32_t key, uint32_t modifiers);            // +0x28
   virtual bool OnKeyUp(uint32_t key, uint32_t modifiers);              // +0x2c
@@ -1332,7 +1330,7 @@ class cICameraController_s005f_36d0 {
 namespace SP {
 class cICamera_s005f_36d0 {
  public:
-  PV_s005f_36d0(0) PV_s005f_36d0(1) PV_s005f_36d0(2)
+  PV(0) PV(1) PV(2)
   virtual cICameraController_s005f_36d0* Cast(uint32_t typeID);  // +0xc
 };
 }
@@ -1342,9 +1340,9 @@ class cViewer_s005f_36d0;
 namespace SP {
 class cICameraManager_s005f_36d0 {
  public:
-  PV_s005f_36d0(0) PV_s005f_36d0(1) PV_s005f_36d0(2) PV_s005f_36d0(3) PV_s005f_36d0(4) PV_s005f_36d0(5) PV_s005f_36d0(6)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6)
   virtual cViewer_s005f_36d0* GetActiveViewer();  // +0x1c
-  PV_s005f_36d0(8) PV_s005f_36d0(9) PV_s005f_36d0(10) PV_s005f_36d0(11) PV_s005f_36d0(12) PV_s005f_36d0(13)
+  PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
   virtual cICamera_s005f_36d0* GetActiveCamera();  // +0x38
 };
 }
@@ -1362,26 +1360,35 @@ cInputManager_s005f_36d0* InputManager_s005f_36d0();  // 0x00804500
 namespace SP {
 class cModelWorld_s005f_36d0 {
  public:
-  PV_s005f_36d0(0) PV_s005f_36d0(1) PV_s005f_36d0(2) PV_s005f_36d0(3) PV_s005f_36d0(4) PV_s005f_36d0(5) PV_s005f_36d0(6) PV_s005f_36d0(7) PV_s005f_36d0(8) PV_s005f_36d0(9) PV_s005f_36d0(10) PV_s005f_36d0(11) PV_s005f_36d0(12) PV_s005f_36d0(13) PV_s005f_36d0(14)
-  PV_s005f_36d0(15) PV_s005f_36d0(16) PV_s005f_36d0(17) PV_s005f_36d0(18) PV_s005f_36d0(19) PV_s005f_36d0(20) PV_s005f_36d0(21) PV_s005f_36d0(22) PV_s005f_36d0(23) PV_s005f_36d0(24)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24)
   virtual int GetEffectCount(class cMWModel_s005f_36d0* model);  // +0x64
-  PV_s005f_36d0(26) PV_s005f_36d0(27)
+  PV(26) PV(27)
   virtual void StartEffect(cMWModel_s005f_36d0* model, uint32_t effectID, int a, float b, int index);  // +0x70
-  PV_s005f_36d0(29) PV_s005f_36d0(30) PV_s005f_36d0(31) PV_s005f_36d0(32) PV_s005f_36d0(33) PV_s005f_36d0(34) PV_s005f_36d0(35) PV_s005f_36d0(36) PV_s005f_36d0(37) PV_s005f_36d0(38) PV_s005f_36d0(39) PV_s005f_36d0(40) PV_s005f_36d0(41) PV_s005f_36d0(42)
-  PV_s005f_36d0(43) PV_s005f_36d0(44) PV_s005f_36d0(45) PV_s005f_36d0(46) PV_s005f_36d0(47) PV_s005f_36d0(48) PV_s005f_36d0(49) PV_s005f_36d0(50) PV_s005f_36d0(51) PV_s005f_36d0(52) PV_s005f_36d0(53) PV_s005f_36d0(54) PV_s005f_36d0(55) PV_s005f_36d0(56)
-  PV_s005f_36d0(57) PV_s005f_36d0(58) PV_s005f_36d0(59) PV_s005f_36d0(60) PV_s005f_36d0(61) PV_s005f_36d0(62) PV_s005f_36d0(63) PV_s005f_36d0(64) PV_s005f_36d0(65) PV_s005f_36d0(66) PV_s005f_36d0(67) PV_s005f_36d0(68) PV_s005f_36d0(69) PV_s005f_36d0(70)
-  PV_s005f_36d0(71) PV_s005f_36d0(72) PV_s005f_36d0(73) PV_s005f_36d0(74) PV_s005f_36d0(75) PV_s005f_36d0(76) PV_s005f_36d0(77) PV_s005f_36d0(78) PV_s005f_36d0(79) PV_s005f_36d0(80) PV_s005f_36d0(81) PV_s005f_36d0(82) PV_s005f_36d0(83) PV_s005f_36d0(84)
-  PV_s005f_36d0(85) PV_s005f_36d0(86) PV_s005f_36d0(87) PV_s005f_36d0(88) PV_s005f_36d0(89) PV_s005f_36d0(90) PV_s005f_36d0(91)
+  PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42)
+  PV(43) PV(44) PV(45) PV(46) PV(47) PV(48) PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56)
+  PV(57) PV(58) PV(59) PV(60) PV(61) PV(62) PV(63) PV(64) PV(65) PV(66) PV(67) PV(68) PV(69) PV(70)
+  PV(71) PV(72) PV(73) PV(74) PV(75) PV(76) PV(77) PV(78) PV(79) PV(80) PV(81) PV(82) PV(83) PV(84)
+  PV(85) PV(86) PV(87) PV(88) PV(89) PV(90) PV(91)
   virtual void DestroyModel(class cMWModel_s005f_36d0* model, bool immediate);  // +0x170
 };
+}
+namespace SP {
+struct Matrix3 { float m[9]; };
 }
 namespace SP {
 class cMWModel_s005f_36d0 {
  public:
   cModelWorld_s005f_36d0* mpWorld;  // +0x0
   uint32_t mFlags;       // +0x4
-  uint32_t pad8[14];
+  uint16_t mDirtyFlags;  // +0x8
+  uint16_t mModificationCount;  // +0xa
+  uint32_t mOffsetBits[3];  // +0xc
+  float mScale;          // +0x18
+  Matrix3 mTransform;    // +0x1c
   int mRefCount;         // +0x40
+  char pad44[0x90 - 0x44];
+  void* mpProperties;    // +0x90
   void AddRef() { mRefCount++; }
   void Release();
 };
@@ -1389,13 +1396,13 @@ class cMWModel_s005f_36d0 {
 namespace SP {
 class cImageLayers_s005f_36d0 {
  public:
-  PV_s005f_36d0(0) PV_s005f_36d0(1)
+  PV(0) PV(1)
   virtual uint32_t AddLayer(uint32_t imageID, int flags);  // +0x8
   virtual void SetLayerVisible(uint32_t layer, bool on);   // +0xc
   virtual void SetLayerScaled(uint32_t layer, bool on);    // +0x10
-  PV_s005f_36d0(5)
+  PV(5)
   virtual void Refresh(uint32_t layer);                    // +0x18
-  PV_s005f_36d0(7)
+  PV(7)
   virtual void SetLayerTiled(uint32_t layer, bool on);     // +0x20
   virtual void SetLayerAlpha(uint32_t layer, float alpha); // +0x24
   uint32_t pad4[0x18];
@@ -1422,9 +1429,9 @@ class cSwatchTexture_s005f_36d0 {
 namespace SP {
 class cSwatchRenderer_s005f_36d0 {
  public:
-  PV_s005f_36d0(0) PV_s005f_36d0(1) PV_s005f_36d0(2) PV_s005f_36d0(3) PV_s005f_36d0(4) PV_s005f_36d0(5) PV_s005f_36d0(6) PV_s005f_36d0(7) PV_s005f_36d0(8) PV_s005f_36d0(9) PV_s005f_36d0(10) PV_s005f_36d0(11) PV_s005f_36d0(12) PV_s005f_36d0(13) PV_s005f_36d0(14)
-  PV_s005f_36d0(15) PV_s005f_36d0(16) PV_s005f_36d0(17) PV_s005f_36d0(18) PV_s005f_36d0(19) PV_s005f_36d0(20) PV_s005f_36d0(21) PV_s005f_36d0(22) PV_s005f_36d0(23) PV_s005f_36d0(24) PV_s005f_36d0(25) PV_s005f_36d0(26) PV_s005f_36d0(27) PV_s005f_36d0(28)
-  PV_s005f_36d0(29) PV_s005f_36d0(30) PV_s005f_36d0(31) PV_s005f_36d0(32) PV_s005f_36d0(33)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28)
+  PV(29) PV(30) PV(31) PV(32) PV(33)
   virtual void SetTexture(void* texture);  // +0x88
 };
 }
@@ -1451,17 +1458,17 @@ class cSPSwatch_s005f_36d0 : public IWinProc_s005f_36d0, public EA::RefCountVTem
   virtual void* Cast(uint32_t typeID) const;
   virtual void* CastInterface(uint32_t typeID);
   virtual bool DoMessage(IWindow_s005f_36d0* window, const Message_s005f_36d0& message);
-  PV_s005f_36d0(5) PV_s005f_36d0(6) PV_s005f_36d0(7) PV_s005f_36d0(8) PV_s005f_36d0(9) PV_s005f_36d0(10) PV_s005f_36d0(11) PV_s005f_36d0(12)
+  PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12)
   virtual IWindow_s005f_36d0* GetWindow();                   // +0x34
-  PV_s005f_36d0(14) PV_s005f_36d0(15)
+  PV(14) PV(15)
   virtual void OnMouseDown();                     // +0x40
   virtual bool IsDragging();                      // +0x44
   virtual void OnMouseEnter();                    // +0x48
   virtual void OnMouseLeave();                    // +0x4c
   virtual void OnClick();                         // +0x50
-  PV_s005f_36d0(21)
+  PV(21)
   virtual float GetTargetZoom();                  // +0x58
-  PV_s005f_36d0(23) PV_s005f_36d0(24)
+  PV(23) PV(24)
   virtual void ReloadModel();                     // +0x64
   virtual bool HandleMessage(uint32_t messageID, void* message);
 
@@ -1531,7 +1538,7 @@ class cSPSwatch_s005f_36d0 : public IWinProc_s005f_36d0, public EA::RefCountVTem
   bool mBakedAsset;                       // +0xeb
   bool mMouseOverWindow;                  // +0xec
   cImageLayers_s005f_36d0* mpImageLayers;            // +0xf0
-  uint32_t padf4;
+  uint32_t mLOD;                          // +0xf4 (eLODType)
   uint32_t mImageID;                      // +0xf8
   bool mImageOverlay;                     // +0xfc
   bool mImageSet;                         // +0xfd
@@ -1589,26 +1596,26 @@ class cAnimWorld : public cRefObject {
 namespace SP {
 class cSwatchWindow {
  public:
-  PV_s005f_36d0(0) PV_s005f_36d0(1) PV_s005f_36d0(2) PV_s005f_36d0(3) PV_s005f_36d0(4) PV_s005f_36d0(5) PV_s005f_36d0(6) PV_s005f_36d0(7) PV_s005f_36d0(8)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
   virtual void Vt24(float t, void* buffer);  // +0x24
-  PV_s005f_36d0(10) PV_s005f_36d0(11)
+  PV(10) PV(11)
   virtual cRefObject* Vt30(uint32_t a, void* b, const void* c, const void* d, int e);  // +0x30
-  PV_s005f_36d0(13) PV_s005f_36d0(14) PV_s005f_36d0(15)
+  PV(13) PV(14) PV(15)
   virtual void Vt40(cRefObject* a, void* b, int c);  // +0x40
 };
 }
 namespace SP {
 class cCameraVt {
  public:
-  PV_s005f_36d0(0) PV_s005f_36d0(1) PV_s005f_36d0(2) PV_s005f_36d0(3) PV_s005f_36d0(4) PV_s005f_36d0(5) PV_s005f_36d0(6) PV_s005f_36d0(7) PV_s005f_36d0(8) PV_s005f_36d0(9) PV_s005f_36d0(10) PV_s005f_36d0(11) PV_s005f_36d0(12)
-  PV_s005f_36d0(13) PV_s005f_36d0(14) PV_s005f_36d0(15) PV_s005f_36d0(16) PV_s005f_36d0(17) PV_s005f_36d0(18)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12)
+  PV(13) PV(14) PV(15) PV(16) PV(17) PV(18)
   virtual int GetType();  // +0x4c
 };
 }
 namespace SP {
 class cResourceManager {
  public:
-  PV_s005f_36d0(0) PV_s005f_36d0(1) PV_s005f_36d0(2)
+  PV(0) PV(1) PV(2)
   virtual bool FindResource(uint32_t id, void** out, int, int, int, int);  // +0xc
 };
 }
@@ -1618,7 +1625,7 @@ cResourceManager* ResourceGetManager();  // 0x0067dcd0
 namespace SP {
 class cPropertyManager_s005f_36d0 {
  public:
-  PV_s005f_36d0(0) PV_s005f_36d0(1) PV_s005f_36d0(2) PV_s005f_36d0(3) PV_s005f_36d0(4) PV_s005f_36d0(5) PV_s005f_36d0(6) PV_s005f_36d0(7) PV_s005f_36d0(8) PV_s005f_36d0(9) PV_s005f_36d0(10)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
   virtual bool GetConfigProperty(int config, uint32_t key, void** prop, bool* flag);  // +0x2c
 };
 }
@@ -1677,9 +1684,6 @@ namespace SP {
 struct cSPTransform { uint32_t pad[16]; };
 }
 namespace SP {
-struct Matrix3 { float m[9]; };
-}
-namespace SP {
 void* FUN_005766b0(int v);                                  // 0x005766b0
 }
 namespace SP {
@@ -1704,7 +1708,6 @@ void FUN_004a9ae0();                                        // 0x004a9ae0
 // ---- items of slice s005f36d0 end
 
 // ---- items of slice s005f5080 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#define PV_s005f_5080(n) virtual void pv##n();
 namespace EA {
 template <typename T>
 class AutoRefCount_s005f_5080 {
@@ -1804,26 +1807,26 @@ namespace EA {
 namespace UTFWin {
 class IWindow_s005f_5080 : public COM::IUnknown32_s005f_5080 {
  public:
-  PV_s005f_5080(3)
+  PV(3)
   virtual IWindow_s005f_5080* GetParent();                     // +0x10
-  PV_s005f_5080(5) PV_s005f_5080(6) PV_s005f_5080(7) PV_s005f_5080(8) PV_s005f_5080(9)
+  PV(5) PV(6) PV(7) PV(8) PV(9)
   virtual uint32_t GetFlags();                      // +0x28
-  PV_s005f_5080(11) PV_s005f_5080(12) PV_s005f_5080(13)
+  PV(11) PV(12) PV(13)
   virtual const RectT_s005f_5080& GetRealArea();               // +0x38
-  PV_s005f_5080(15) PV_s005f_5080(16) PV_s005f_5080(17) PV_s005f_5080(18) PV_s005f_5080(19) PV_s005f_5080(20) PV_s005f_5080(21) PV_s005f_5080(22)
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22)
   virtual void SetShadeColor(uint32_t color);       // +0x5c
-  PV_s005f_5080(24) PV_s005f_5080(25) PV_s005f_5080(26)
+  PV(24) PV(25) PV(26)
   virtual void SetArea(const RectT_s005f_5080& area);          // +0x6c
-  PV_s005f_5080(28) PV_s005f_5080(29)
+  PV(28) PV(29)
   virtual void SetCursorID(uint32_t id);            // +0x78
   virtual void SetFlag(int flag, bool value);       // +0x7c
   virtual void SetCaption(const wchar_t* caption);  // +0x80
-  PV_s005f_5080(33) PV_s005f_5080(34) PV_s005f_5080(35) PV_s005f_5080(36) PV_s005f_5080(37) PV_s005f_5080(38) PV_s005f_5080(39) PV_s005f_5080(40) PV_s005f_5080(41)
+  PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41)
   virtual int IsAnimationDone();                    // +0xa8
-  PV_s005f_5080(43) PV_s005f_5080(44) PV_s005f_5080(45) PV_s005f_5080(46) PV_s005f_5080(47)
+  PV(43) PV(44) PV(45) PV(46) PV(47)
   virtual Point2D_s005f_5080 GlobalToLocal(Point2D_s005f_5080 p);         // +0xc0
-  PV_s005f_5080(49) PV_s005f_5080(50) PV_s005f_5080(51) PV_s005f_5080(52) PV_s005f_5080(53) PV_s005f_5080(54) PV_s005f_5080(55) PV_s005f_5080(56) PV_s005f_5080(57) PV_s005f_5080(58)
-  PV_s005f_5080(59) PV_s005f_5080(60) PV_s005f_5080(61) PV_s005f_5080(62) PV_s005f_5080(63) PV_s005f_5080(64)
+  PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58)
+  PV(59) PV(60) PV(61) PV(62) PV(63) PV(64)
   virtual void AddWinProc(IWinProc_s005f_5080* proc);     // +0x104
   virtual void RemoveWinProc(IWinProc_s005f_5080* proc);  // +0x108
 };
@@ -1887,16 +1890,16 @@ cInputManager_s005f_5080* InputManager_s005f_5080();  // 0x00804500
 namespace SP {
 class cModelWorld_s005f_5080 {
  public:
-  PV_s005f_5080(0) PV_s005f_5080(1) PV_s005f_5080(2) PV_s005f_5080(3) PV_s005f_5080(4) PV_s005f_5080(5) PV_s005f_5080(6) PV_s005f_5080(7) PV_s005f_5080(8) PV_s005f_5080(9) PV_s005f_5080(10) PV_s005f_5080(11) PV_s005f_5080(12) PV_s005f_5080(13) PV_s005f_5080(14)
-  PV_s005f_5080(15) PV_s005f_5080(16) PV_s005f_5080(17) PV_s005f_5080(18) PV_s005f_5080(19) PV_s005f_5080(20) PV_s005f_5080(21) PV_s005f_5080(22) PV_s005f_5080(23) PV_s005f_5080(24)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24)
   virtual int GetEffectCount(class cMWModel_s005f_5080* model);  // +0x64
-  PV_s005f_5080(26) PV_s005f_5080(27)
+  PV(26) PV(27)
   virtual void StartEffect(cMWModel_s005f_5080* model, uint32_t effectID, int a, float b, int index);  // +0x70
-  PV_s005f_5080(29) PV_s005f_5080(30) PV_s005f_5080(31) PV_s005f_5080(32) PV_s005f_5080(33) PV_s005f_5080(34) PV_s005f_5080(35) PV_s005f_5080(36) PV_s005f_5080(37) PV_s005f_5080(38) PV_s005f_5080(39) PV_s005f_5080(40) PV_s005f_5080(41) PV_s005f_5080(42)
-  PV_s005f_5080(43) PV_s005f_5080(44) PV_s005f_5080(45) PV_s005f_5080(46) PV_s005f_5080(47) PV_s005f_5080(48) PV_s005f_5080(49) PV_s005f_5080(50) PV_s005f_5080(51) PV_s005f_5080(52) PV_s005f_5080(53) PV_s005f_5080(54) PV_s005f_5080(55) PV_s005f_5080(56)
-  PV_s005f_5080(57) PV_s005f_5080(58) PV_s005f_5080(59) PV_s005f_5080(60) PV_s005f_5080(61) PV_s005f_5080(62) PV_s005f_5080(63) PV_s005f_5080(64) PV_s005f_5080(65) PV_s005f_5080(66) PV_s005f_5080(67) PV_s005f_5080(68) PV_s005f_5080(69) PV_s005f_5080(70)
-  PV_s005f_5080(71) PV_s005f_5080(72) PV_s005f_5080(73) PV_s005f_5080(74) PV_s005f_5080(75) PV_s005f_5080(76) PV_s005f_5080(77) PV_s005f_5080(78) PV_s005f_5080(79) PV_s005f_5080(80) PV_s005f_5080(81) PV_s005f_5080(82) PV_s005f_5080(83) PV_s005f_5080(84)
-  PV_s005f_5080(85) PV_s005f_5080(86) PV_s005f_5080(87) PV_s005f_5080(88) PV_s005f_5080(89) PV_s005f_5080(90) PV_s005f_5080(91)
+  PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42)
+  PV(43) PV(44) PV(45) PV(46) PV(47) PV(48) PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56)
+  PV(57) PV(58) PV(59) PV(60) PV(61) PV(62) PV(63) PV(64) PV(65) PV(66) PV(67) PV(68) PV(69) PV(70)
+  PV(71) PV(72) PV(73) PV(74) PV(75) PV(76) PV(77) PV(78) PV(79) PV(80) PV(81) PV(82) PV(83) PV(84)
+  PV(85) PV(86) PV(87) PV(88) PV(89) PV(90) PV(91)
   virtual void DestroyModel(class cMWModel_s005f_5080* model, bool immediate);  // +0x170
 };
 }
@@ -1914,13 +1917,13 @@ class cMWModel_s005f_5080 {
 namespace SP {
 class cImageLayers_s005f_5080 {
  public:
-  PV_s005f_5080(0) PV_s005f_5080(1)
+  PV(0) PV(1)
   virtual uint32_t AddLayer(uint32_t imageID, int flags);  // +0x8
   virtual void SetLayerVisible(uint32_t layer, bool on);   // +0xc
   virtual void SetLayerScaled(uint32_t layer, bool on);    // +0x10
-  PV_s005f_5080(5)
+  PV(5)
   virtual void Refresh(uint32_t layer);                    // +0x18
-  PV_s005f_5080(7)
+  PV(7)
   virtual void SetLayerTiled(uint32_t layer, bool on);     // +0x20
   virtual void SetLayerAlpha(uint32_t layer, float alpha); // +0x24
   uint32_t pad4[0x18];
@@ -1956,9 +1959,9 @@ class vector {
 namespace SP {
 class cSwatchRenderer_s005f_5080 {
  public:
-  PV_s005f_5080(0) PV_s005f_5080(1) PV_s005f_5080(2) PV_s005f_5080(3) PV_s005f_5080(4) PV_s005f_5080(5) PV_s005f_5080(6) PV_s005f_5080(7) PV_s005f_5080(8) PV_s005f_5080(9) PV_s005f_5080(10) PV_s005f_5080(11) PV_s005f_5080(12) PV_s005f_5080(13) PV_s005f_5080(14)
-  PV_s005f_5080(15) PV_s005f_5080(16) PV_s005f_5080(17) PV_s005f_5080(18) PV_s005f_5080(19) PV_s005f_5080(20) PV_s005f_5080(21) PV_s005f_5080(22) PV_s005f_5080(23) PV_s005f_5080(24) PV_s005f_5080(25) PV_s005f_5080(26) PV_s005f_5080(27) PV_s005f_5080(28)
-  PV_s005f_5080(29) PV_s005f_5080(30) PV_s005f_5080(31) PV_s005f_5080(32) PV_s005f_5080(33)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28)
+  PV(29) PV(30) PV(31) PV(32) PV(33)
   virtual void SetTexture(void* texture);  // +0x88
 };
 }
@@ -1980,6 +1983,26 @@ struct cSwatch3DView_s005f_5080 {
 };
 }
 namespace SP {
+struct KeyVec {
+  Key_s005f_5080* mpBegin;
+  Key_s005f_5080* mpEnd;
+  Key_s005f_5080* mpCapacity;
+  void push_back(const Key_s005f_5080& v);                 // 0x005f58f0
+  void DoInsertValue(Key_s005f_5080* pos, const Key_s005f_5080& v);   // 0x4e3e10
+  void clear() { mpEnd = mpBegin; }
+};
+}
+namespace SP {
+struct RefVec {
+  AutoRefCount_s005f_5080<cMWModel_s005f_5080>* mpBegin;
+  AutoRefCount_s005f_5080<cMWModel_s005f_5080>* mpEnd;
+  AutoRefCount_s005f_5080<cMWModel_s005f_5080>* mpCapacity;
+  void clear();  // 0x005f5970
+  void DoDestroyValues(AutoRefCount_s005f_5080<cMWModel_s005f_5080>* first, AutoRefCount_s005f_5080<cMWModel_s005f_5080>* last);  // 0x5f3680
+  void DoInsertValue(AutoRefCount_s005f_5080<cMWModel_s005f_5080>* pos, cMWModel_s005f_5080** value);  // 0x423c40
+};
+}
+namespace SP {
 class cSPSwatch_s005f_5080 : public IWinProc_s005f_5080, public EA::RefCountVTemplate_s005f_5080<int>, public EA::Messaging::IHandler_s005f_5080 {
  public:
   virtual int AddRef();
@@ -1987,19 +2010,19 @@ class cSPSwatch_s005f_5080 : public IWinProc_s005f_5080, public EA::RefCountVTem
   virtual void* Cast(uint32_t typeID) const;
   virtual void* CastInterface(uint32_t typeID);
   virtual bool DoMessage(IWindow_s005f_5080* window, const Message_s005f_5080& message);
-  PV_s005f_5080(5) PV_s005f_5080(6) PV_s005f_5080(7) PV_s005f_5080(8)
+  PV(5) PV(6) PV(7) PV(8)
   virtual void Vt24(void* key);                   // +0x24
-  PV_s005f_5080(10) PV_s005f_5080(11) PV_s005f_5080(12)
+  PV(10) PV(11) PV(12)
   virtual IWindow_s005f_5080* GetWindow();                   // +0x34
-  PV_s005f_5080(14) PV_s005f_5080(15)
+  PV(14) PV(15)
   virtual void OnMouseDown();                     // +0x40
   virtual bool IsDragging();                      // +0x44
   virtual void OnMouseEnter();                    // +0x48
   virtual void OnMouseLeave();                    // +0x4c
   virtual void OnClick();                         // +0x50
-  PV_s005f_5080(21)
+  PV(21)
   virtual float GetTargetZoom();                  // +0x58
-  PV_s005f_5080(23) PV_s005f_5080(24)
+  PV(23) PV(24)
   virtual void ReloadModel();                     // +0x64
   virtual bool HandleMessage(uint32_t messageID, void* message);
 
@@ -2071,13 +2094,20 @@ class cSPSwatch_s005f_5080 : public IWinProc_s005f_5080, public EA::RefCountVTem
   bool mBakedAsset;                       // +0xeb
   bool mMouseOverWindow;                  // +0xec
   cImageLayers_s005f_5080* mpImageLayers;            // +0xf0
-  uint32_t padf4;
+  uint32_t mLOD;                          // +0xf4 (eLODType)
   uint32_t mImageID;                      // +0xf8
   bool mImageOverlay;                     // +0xfc
   bool mImageSet;                         // +0xfd
-  uint32_t pad100[6];
+  uint32_t pad100;
+  RefVec mAdditionalModels;                   // +0x104
+  uint32_t pad110[2];
   AutoRefCount_s005f_5080<cMWModel_s005f_5080> mModel;          // +0x118
-  uint32_t pad11c[17];
+  RefVec mStaticEffects;                   // +0x11c
+  uint32_t pad128[2];
+  RefVec mStaticEffectsTransforms;                   // +0x130
+  uint32_t pad13c[3];
+  KeyVec mAdditionalModelKeys;                      // +0x148
+  uint32_t pad154[3];
   bool mHasBeenFramed;                    // +0x160
   bool mModelLoaded;                      // +0x161
   bool mModelLoadStarted;                 // +0x162
@@ -2129,7 +2159,7 @@ void DoDestroyValues_ref(AutoRefCount_s005f_5080<cMWModel_s005f_5080>* first, Au
 namespace SP {
 class cRefCountedModel2 {
  public:
-  PV_s005f_5080(0) PV_s005f_5080(1) PV_s005f_5080(2)
+  PV(0) PV(1) PV(2)
   virtual cMWModel_s005f_5080* MakeModel(uint32_t a, uint32_t b, int c);  // +0xc
 };
 class cSPBoundingBox {
@@ -2138,29 +2168,9 @@ class cSPBoundingBox {
 };
 }
 namespace SP {
-struct KeyVec {
-  Key_s005f_5080* mpBegin;
-  Key_s005f_5080* mpEnd;
-  Key_s005f_5080* mpCapacity;
-  void push_back(const Key_s005f_5080& v);                 // 0x005f58f0
-  void DoInsertValue(Key_s005f_5080* pos, const Key_s005f_5080& v);   // 0x4e3e10
-  void clear() { mpEnd = mpBegin; }
-};
-}
-namespace SP {
-struct RefVec {
-  AutoRefCount_s005f_5080<cMWModel_s005f_5080>* mpBegin;
-  AutoRefCount_s005f_5080<cMWModel_s005f_5080>* mpEnd;
-  AutoRefCount_s005f_5080<cMWModel_s005f_5080>* mpCapacity;
-  void clear();  // 0x005f5970
-  void DoDestroyValues(AutoRefCount_s005f_5080<cMWModel_s005f_5080>* first, AutoRefCount_s005f_5080<cMWModel_s005f_5080>* last);  // 0x5f3680
-  void DoInsertValue(AutoRefCount_s005f_5080<cMWModel_s005f_5080>* pos, cMWModel_s005f_5080** value);  // 0x423c40
-};
-}
-namespace SP {
 class cSwatchWindow_s005f_5080 {
  public:
-  PV_s005f_5080(0) PV_s005f_5080(1) PV_s005f_5080(2) PV_s005f_5080(3) PV_s005f_5080(4) PV_s005f_5080(5) PV_s005f_5080(6) PV_s005f_5080(7) PV_s005f_5080(8) PV_s005f_5080(9) PV_s005f_5080(10) PV_s005f_5080(11) PV_s005f_5080(12) PV_s005f_5080(13) PV_s005f_5080(14)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
   virtual void Vt3c(void* p);  // +0x3c
 };
 }
@@ -2187,7 +2197,6 @@ void KeyVec::push_back(const Key_s005f_5080& v) {
 // ---- items of slice s005f4310 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
                    const char* file, int line);  // 0x00f473a0
-#define PV_s005f_4310(n) virtual void pv##n();
 namespace EA {
 template <typename T>
 class AutoRefCount_s005f_4310 {
@@ -2303,28 +2312,28 @@ namespace EA {
 namespace UTFWin {
 class IWindow_s005f_4310 : public COM::IUnknown32_s005f_4310 {
  public:
-  PV_s005f_4310(3)
+  PV(3)
   virtual IWindow_s005f_4310* GetParent();                     // +0x10
-  PV_s005f_4310(5) PV_s005f_4310(6) PV_s005f_4310(7) PV_s005f_4310(8) PV_s005f_4310(9)
+  PV(5) PV(6) PV(7) PV(8) PV(9)
   virtual uint32_t GetFlags();                      // +0x28
-  PV_s005f_4310(11) PV_s005f_4310(12)
+  PV(11) PV(12)
   virtual const RectT_s005f_4310& GetWindowArea();             // +0x34
   virtual const RectT_s005f_4310& GetRealArea();               // +0x38
-  PV_s005f_4310(15) PV_s005f_4310(16) PV_s005f_4310(17) PV_s005f_4310(18) PV_s005f_4310(19) PV_s005f_4310(20) PV_s005f_4310(21) PV_s005f_4310(22)
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22)
   virtual void SetShadeColor(uint32_t color);       // +0x5c
-  PV_s005f_4310(24) PV_s005f_4310(25) PV_s005f_4310(26)
+  PV(24) PV(25) PV(26)
   virtual void SetArea(const RectT_s005f_4310& area);          // +0x6c
-  PV_s005f_4310(28) PV_s005f_4310(29)
+  PV(28) PV(29)
   virtual void SetCursorID(uint32_t id);            // +0x78
   virtual void SetFlag(int flag, bool value);       // +0x7c
   virtual void SetCaption(const wchar_t* caption);  // +0x80
-  PV_s005f_4310(33) PV_s005f_4310(34) PV_s005f_4310(35) PV_s005f_4310(36) PV_s005f_4310(37) PV_s005f_4310(38) PV_s005f_4310(39) PV_s005f_4310(40) PV_s005f_4310(41)
+  PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41)
   virtual int IsAnimationDone();                    // +0xa8
-  PV_s005f_4310(43) PV_s005f_4310(44) PV_s005f_4310(45) PV_s005f_4310(46) PV_s005f_4310(47)
+  PV(43) PV(44) PV(45) PV(46) PV(47)
   virtual Point2D_s005f_4310 GlobalToLocal(Point2D_s005f_4310 p);         // +0xc0
-  PV_s005f_4310(49) PV_s005f_4310(50) PV_s005f_4310(51) PV_s005f_4310(52) PV_s005f_4310(53) PV_s005f_4310(54) PV_s005f_4310(55) PV_s005f_4310(56) PV_s005f_4310(57) PV_s005f_4310(58)
+  PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58)
   virtual void AddChild(IWindow_s005f_4310* child);            // +0xec
-  PV_s005f_4310(60) PV_s005f_4310(61) PV_s005f_4310(62) PV_s005f_4310(63) PV_s005f_4310(64)
+  PV(60) PV(61) PV(62) PV(63) PV(64)
   virtual void AddWinProc(IWinProc_s005f_4310* proc);     // +0x104
   virtual void RemoveWinProc(IWinProc_s005f_4310* proc);  // +0x108
 };
@@ -2364,11 +2373,11 @@ namespace EA {
 namespace Messaging {
 class Server_s005f_4310 {
  public:
-  PV_s005f_4310(0) PV_s005f_4310(1) PV_s005f_4310(2) PV_s005f_4310(3) PV_s005f_4310(4)
+  PV(0) PV(1) PV(2) PV(3) PV(4)
   virtual void MessageSend(uint32_t messageID, void* message, IHandler_s005f_4310* handler);  // +0x14 0x008853b0
-  PV_s005f_4310(6) PV_s005f_4310(7) PV_s005f_4310(8)
+  PV(6) PV(7) PV(8)
   virtual void AddHandler(IHandler_s005f_4310* handler, uint32_t messageID);  // +0x24
-  PV_s005f_4310(10)
+  PV(10)
   virtual void RemoveHandler(IHandler_s005f_4310* handler, uint32_t messageID, int priority);  // +0x2c 0x00883aa0
 };
 }
@@ -2437,7 +2446,7 @@ EA::Messaging::Server_s005f_4310* MessageServer_s005f_4310();  // 0x0067dcc0
 namespace SP {
 class cSPEditorEconomy_s005f_4310 {
  public:
-  PV_s005f_4310(0) PV_s005f_4310(1)
+  PV(0) PV(1)
   virtual bool IsItemAvailable(const Key_s005f_4310* key);                   // +0x8
   virtual bool CanAfford(int currency, int cost);                 // +0xc
   virtual int GetItemStatus(const Key_s005f_4310* key, struct cItemCostInfo_s005f_4310* info);  // +0x10
@@ -2465,7 +2474,7 @@ struct cSPPaletteInfo_s005f_4310 : public EA::RefCountTemplate_s005f_4310<int> {
 }
 namespace SP {
 class cSPPaletteItemRollover_s005f_4310 { public:
-  PV_s005f_4310(0) PV_s005f_4310(1) PV_s005f_4310(2) PV_s005f_4310(3) PV_s005f_4310(4) PV_s005f_4310(5) PV_s005f_4310(6) PV_s005f_4310(7) PV_s005f_4310(8) PV_s005f_4310(9)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
   virtual void Update(void* layout, const Key_s005f_4310* key, void* info);  // +0x28
   void Hide();                     // 0x005ed6c0
   void FUN_005ed320(int a);        // 0x005ed320
@@ -2486,7 +2495,7 @@ cSPSwatchManager_s005f_4310* SwatchManager_s005f_4310();  // 0x00401020
 namespace SP {
 class cICameraController_s005f_4310 {
  public:
-  PV_s005f_4310(0) PV_s005f_4310(1) PV_s005f_4310(2) PV_s005f_4310(3) PV_s005f_4310(4) PV_s005f_4310(5) PV_s005f_4310(6) PV_s005f_4310(7) PV_s005f_4310(8)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
   virtual void OnMouseEnter(bool inside);                              // +0x24
   virtual bool OnKeyDown(uint32_t key, uint32_t modifiers);            // +0x28
   virtual bool OnKeyUp(uint32_t key, uint32_t modifiers);              // +0x2c
@@ -2499,27 +2508,27 @@ class cICameraController_s005f_4310 {
 namespace SP {
 class cICamera_s005f_4310 {
  public:
-  PV_s005f_4310(0) PV_s005f_4310(1) PV_s005f_4310(2)
+  PV(0) PV(1) PV(2)
   virtual cICameraController_s005f_4310* Cast(uint32_t typeID);  // +0xc
 };
 }
 namespace SP {
 class cICameraManager_s005f_4310 {
  public:
-  PV_s005f_4310(0) PV_s005f_4310(1) PV_s005f_4310(2) PV_s005f_4310(3) PV_s005f_4310(4) PV_s005f_4310(5) PV_s005f_4310(6) PV_s005f_4310(7) PV_s005f_4310(8) PV_s005f_4310(9) PV_s005f_4310(10) PV_s005f_4310(11) PV_s005f_4310(12) PV_s005f_4310(13)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
   virtual cICamera_s005f_4310* GetActiveCamera();  // +0x38
 };
 }
 namespace SP {
 class IWindowManager_s005f_4310 {
  public:
-  PV_s005f_4310(0)
+  PV(0)
   virtual IWindow_s005f_4310* GetMainWindow();                    // +0x4
-  PV_s005f_4310(2) PV_s005f_4310(3) PV_s005f_4310(4) PV_s005f_4310(5) PV_s005f_4310(6) PV_s005f_4310(7) PV_s005f_4310(8) PV_s005f_4310(9) PV_s005f_4310(10) PV_s005f_4310(11) PV_s005f_4310(12) PV_s005f_4310(13) PV_s005f_4310(14)
+  PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
   virtual void GetMousePosition(Point2D_s005f_4310* out);         // +0x3c
-  PV_s005f_4310(16) PV_s005f_4310(17) PV_s005f_4310(18)
+  PV(16) PV(17) PV(18)
   virtual void SetFocus(int which, IWindow_s005f_4310* window);   // +0x4c
-  PV_s005f_4310(20)
+  PV(20)
   virtual IWindow_s005f_4310* GetFocus(int which);                // +0x54
   virtual void SetCapture(int which, IWindow_s005f_4310* window); // +0x58
   virtual void ReleaseCapture(int which, IWindow_s005f_4310* window);  // +0x5c
@@ -2560,16 +2569,16 @@ struct cItemCostInfo_s005f_4310 {
 namespace SP {
 class cModelWorld_s005f_4310 {
  public:
-  PV_s005f_4310(0) PV_s005f_4310(1) PV_s005f_4310(2) PV_s005f_4310(3) PV_s005f_4310(4) PV_s005f_4310(5) PV_s005f_4310(6) PV_s005f_4310(7) PV_s005f_4310(8) PV_s005f_4310(9) PV_s005f_4310(10) PV_s005f_4310(11) PV_s005f_4310(12) PV_s005f_4310(13) PV_s005f_4310(14)
-  PV_s005f_4310(15) PV_s005f_4310(16) PV_s005f_4310(17) PV_s005f_4310(18) PV_s005f_4310(19) PV_s005f_4310(20) PV_s005f_4310(21) PV_s005f_4310(22) PV_s005f_4310(23) PV_s005f_4310(24)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24)
   virtual int GetEffectCount(struct cMWModel_s005f_4310* model);  // +0x64
-  PV_s005f_4310(26) PV_s005f_4310(27)
+  PV(26) PV(27)
   virtual void StartEffect(cMWModel_s005f_4310* model, uint32_t effectID, int a, float b, int index);  // +0x70
-  PV_s005f_4310(29) PV_s005f_4310(30) PV_s005f_4310(31) PV_s005f_4310(32) PV_s005f_4310(33) PV_s005f_4310(34) PV_s005f_4310(35) PV_s005f_4310(36) PV_s005f_4310(37) PV_s005f_4310(38) PV_s005f_4310(39) PV_s005f_4310(40) PV_s005f_4310(41) PV_s005f_4310(42)
-  PV_s005f_4310(43) PV_s005f_4310(44) PV_s005f_4310(45) PV_s005f_4310(46) PV_s005f_4310(47) PV_s005f_4310(48) PV_s005f_4310(49) PV_s005f_4310(50) PV_s005f_4310(51) PV_s005f_4310(52) PV_s005f_4310(53) PV_s005f_4310(54) PV_s005f_4310(55) PV_s005f_4310(56)
-  PV_s005f_4310(57) PV_s005f_4310(58) PV_s005f_4310(59) PV_s005f_4310(60) PV_s005f_4310(61) PV_s005f_4310(62) PV_s005f_4310(63) PV_s005f_4310(64) PV_s005f_4310(65) PV_s005f_4310(66) PV_s005f_4310(67) PV_s005f_4310(68) PV_s005f_4310(69) PV_s005f_4310(70)
-  PV_s005f_4310(71) PV_s005f_4310(72) PV_s005f_4310(73) PV_s005f_4310(74) PV_s005f_4310(75) PV_s005f_4310(76) PV_s005f_4310(77) PV_s005f_4310(78) PV_s005f_4310(79) PV_s005f_4310(80) PV_s005f_4310(81) PV_s005f_4310(82) PV_s005f_4310(83) PV_s005f_4310(84)
-  PV_s005f_4310(85) PV_s005f_4310(86) PV_s005f_4310(87) PV_s005f_4310(88) PV_s005f_4310(89) PV_s005f_4310(90) PV_s005f_4310(91)
+  PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42)
+  PV(43) PV(44) PV(45) PV(46) PV(47) PV(48) PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56)
+  PV(57) PV(58) PV(59) PV(60) PV(61) PV(62) PV(63) PV(64) PV(65) PV(66) PV(67) PV(68) PV(69) PV(70)
+  PV(71) PV(72) PV(73) PV(74) PV(75) PV(76) PV(77) PV(78) PV(79) PV(80) PV(81) PV(82) PV(83) PV(84)
+  PV(85) PV(86) PV(87) PV(88) PV(89) PV(90) PV(91)
   virtual void DestroyModel(struct cMWModel_s005f_4310* model, bool immediate);  // +0x170
 };
 }
@@ -2587,13 +2596,13 @@ struct cMWModel_s005f_4310 { private:
 namespace SP {
 class cImageLayers_s005f_4310 {
  public:
-  PV_s005f_4310(0) PV_s005f_4310(1)
+  PV(0) PV(1)
   virtual uint32_t AddLayer(uint32_t imageID, int flags);  // +0x8
   virtual void SetLayerVisible(uint32_t layer, bool on);   // +0xc
   virtual void SetLayerScaled(uint32_t layer, bool on);    // +0x10
-  PV_s005f_4310(5)
+  PV(5)
   virtual void Refresh(uint32_t layer);                    // +0x18
-  PV_s005f_4310(7)
+  PV(7)
   virtual void SetLayerTiled(uint32_t layer, bool on);     // +0x20
   virtual void SetLayerAlpha(uint32_t layer, float alpha); // +0x24
   uint32_t pad4[0x18];
@@ -2618,9 +2627,9 @@ class cSwatchTexture_s005f_4310 {
 namespace SP {
 class cSwatchRenderer_s005f_4310 {
  public:
-  PV_s005f_4310(0) PV_s005f_4310(1) PV_s005f_4310(2) PV_s005f_4310(3) PV_s005f_4310(4) PV_s005f_4310(5) PV_s005f_4310(6) PV_s005f_4310(7) PV_s005f_4310(8) PV_s005f_4310(9) PV_s005f_4310(10) PV_s005f_4310(11) PV_s005f_4310(12) PV_s005f_4310(13) PV_s005f_4310(14)
-  PV_s005f_4310(15) PV_s005f_4310(16) PV_s005f_4310(17) PV_s005f_4310(18) PV_s005f_4310(19) PV_s005f_4310(20) PV_s005f_4310(21) PV_s005f_4310(22) PV_s005f_4310(23) PV_s005f_4310(24) PV_s005f_4310(25) PV_s005f_4310(26) PV_s005f_4310(27) PV_s005f_4310(28)
-  PV_s005f_4310(29) PV_s005f_4310(30) PV_s005f_4310(31) PV_s005f_4310(32) PV_s005f_4310(33)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28)
+  PV(29) PV(30) PV(31) PV(32) PV(33)
   virtual void SetTexture(void* texture);  // +0x88
 };
 }
@@ -2645,19 +2654,19 @@ class cSPSwatch_s005f_4310 : public IWinProc_s005f_4310, public EA::RefCountVTem
   virtual void* Cast(uint32_t typeID) const;
   virtual void* CastInterface(uint32_t typeID);
   virtual bool DoMessage(IWindow_s005f_4310* window, const Message_s005f_4310& message);
-  PV_s005f_4310(5) PV_s005f_4310(6) PV_s005f_4310(7) PV_s005f_4310(8)
+  PV(5) PV(6) PV(7) PV(8)
   virtual void Vt24(void* key);                   // +0x24
-  PV_s005f_4310(10) PV_s005f_4310(11) PV_s005f_4310(12)
+  PV(10) PV(11) PV(12)
   virtual IWindow_s005f_4310* GetWindow();                   // +0x34
-  PV_s005f_4310(14) PV_s005f_4310(15)
+  PV(14) PV(15)
   virtual void OnMouseDown();                     // +0x40
   virtual bool IsDragging();                      // +0x44
   virtual void OnMouseEnter();                    // +0x48
   virtual void OnMouseLeave();                    // +0x4c
   virtual void OnClick();                         // +0x50
-  PV_s005f_4310(21)
+  PV(21)
   virtual float GetTargetZoom();                  // +0x58
-  PV_s005f_4310(23) PV_s005f_4310(24)
+  PV(23) PV(24)
   virtual void ReloadModel();                     // +0x64
   virtual bool HandleMessage(uint32_t messageID, void* message);
 
@@ -2725,7 +2734,7 @@ class cSPSwatch_s005f_4310 : public IWinProc_s005f_4310, public EA::RefCountVTem
   bool mBakedAsset;                       // +0xeb
   bool mMouseOverWindow;                  // +0xec
   cImageLayers_s005f_4310* mpImageLayers;            // +0xf0
-  uint32_t padf4;
+  uint32_t mLOD;                          // +0xf4 (eLODType)
   uint32_t mImageID;                      // +0xf8
   bool mImageOverlay;                     // +0xfc
   bool mImageSet;                         // +0xfd
@@ -2802,7 +2811,7 @@ namespace SP {
 namespace Audio {
 class ISystemAT {
  public:
-  PV_s005f_4310(0) PV_s005f_4310(1) PV_s005f_4310(2) PV_s005f_4310(3) PV_s005f_4310(4) PV_s005f_4310(5) PV_s005f_4310(6) PV_s005f_4310(7)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7)
   virtual int FUN_00a206f0();  // +0x20
 };
 }
@@ -2871,7 +2880,6 @@ void FUN_0080dda0(void* a, int b);   // 0x0080dda0
 namespace SP {
 void FUN_0080dfc0(void* a);          // 0x0080dfc0
 }
-#define PV_s005f_5f20(n) virtual void pv##n();
 namespace EA {
 template <typename T>
 class AutoRefCount_s005f_5f20 {
@@ -2971,26 +2979,26 @@ namespace EA {
 namespace UTFWin {
 class IWindow_s005f_5f20 : public COM::IUnknown32_s005f_5f20 {
  public:
-  PV_s005f_5f20(3)
+  PV(3)
   virtual IWindow_s005f_5f20* GetParent();                     // +0x10
-  PV_s005f_5f20(5) PV_s005f_5f20(6) PV_s005f_5f20(7) PV_s005f_5f20(8) PV_s005f_5f20(9)
+  PV(5) PV(6) PV(7) PV(8) PV(9)
   virtual uint32_t GetFlags();                      // +0x28
-  PV_s005f_5f20(11) PV_s005f_5f20(12) PV_s005f_5f20(13)
+  PV(11) PV(12) PV(13)
   virtual const RectT_s005f_5f20& GetRealArea();               // +0x38
-  PV_s005f_5f20(15) PV_s005f_5f20(16) PV_s005f_5f20(17) PV_s005f_5f20(18) PV_s005f_5f20(19) PV_s005f_5f20(20) PV_s005f_5f20(21) PV_s005f_5f20(22)
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22)
   virtual void SetShadeColor(uint32_t color);       // +0x5c
-  PV_s005f_5f20(24) PV_s005f_5f20(25) PV_s005f_5f20(26)
+  PV(24) PV(25) PV(26)
   virtual void SetArea(const RectT_s005f_5f20& area);          // +0x6c
-  PV_s005f_5f20(28) PV_s005f_5f20(29)
+  PV(28) PV(29)
   virtual void SetCursorID(uint32_t id);            // +0x78
   virtual void SetFlag(int flag, bool value);       // +0x7c
   virtual void SetCaption(const wchar_t* caption);  // +0x80
-  PV_s005f_5f20(33) PV_s005f_5f20(34) PV_s005f_5f20(35) PV_s005f_5f20(36) PV_s005f_5f20(37) PV_s005f_5f20(38) PV_s005f_5f20(39) PV_s005f_5f20(40) PV_s005f_5f20(41)
+  PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41)
   virtual int IsAnimationDone();                    // +0xa8
-  PV_s005f_5f20(43) PV_s005f_5f20(44) PV_s005f_5f20(45) PV_s005f_5f20(46) PV_s005f_5f20(47)
+  PV(43) PV(44) PV(45) PV(46) PV(47)
   virtual Point2D_s005f_5f20 GlobalToLocal(Point2D_s005f_5f20 p);         // +0xc0
-  PV_s005f_5f20(49) PV_s005f_5f20(50) PV_s005f_5f20(51) PV_s005f_5f20(52) PV_s005f_5f20(53) PV_s005f_5f20(54) PV_s005f_5f20(55) PV_s005f_5f20(56) PV_s005f_5f20(57) PV_s005f_5f20(58)
-  PV_s005f_5f20(59) PV_s005f_5f20(60) PV_s005f_5f20(61) PV_s005f_5f20(62) PV_s005f_5f20(63) PV_s005f_5f20(64)
+  PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58)
+  PV(59) PV(60) PV(61) PV(62) PV(63) PV(64)
   virtual void AddWinProc(IWinProc_s005f_5f20* proc);     // +0x104
   virtual void RemoveWinProc(IWinProc_s005f_5f20* proc);  // +0x108
 };
@@ -3057,16 +3065,16 @@ cInputManager_s005f_5f20* InputManager_s005f_5f20();  // 0x00804500
 namespace SP {
 class cModelWorld_s005f_5f20 {
  public:
-  PV_s005f_5f20(0) PV_s005f_5f20(1) PV_s005f_5f20(2) PV_s005f_5f20(3) PV_s005f_5f20(4) PV_s005f_5f20(5) PV_s005f_5f20(6) PV_s005f_5f20(7) PV_s005f_5f20(8) PV_s005f_5f20(9) PV_s005f_5f20(10) PV_s005f_5f20(11) PV_s005f_5f20(12) PV_s005f_5f20(13) PV_s005f_5f20(14)
-  PV_s005f_5f20(15) PV_s005f_5f20(16) PV_s005f_5f20(17) PV_s005f_5f20(18) PV_s005f_5f20(19) PV_s005f_5f20(20) PV_s005f_5f20(21) PV_s005f_5f20(22) PV_s005f_5f20(23) PV_s005f_5f20(24)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24)
   virtual int GetEffectCount(struct cMWModel_s005f_5f20* model);  // +0x64
-  PV_s005f_5f20(26) PV_s005f_5f20(27)
+  PV(26) PV(27)
   virtual void StartEffect(cMWModel_s005f_5f20* model, uint32_t effectID, int a, float b, int index);  // +0x70
-  PV_s005f_5f20(29) PV_s005f_5f20(30) PV_s005f_5f20(31) PV_s005f_5f20(32) PV_s005f_5f20(33) PV_s005f_5f20(34) PV_s005f_5f20(35) PV_s005f_5f20(36) PV_s005f_5f20(37) PV_s005f_5f20(38) PV_s005f_5f20(39) PV_s005f_5f20(40) PV_s005f_5f20(41) PV_s005f_5f20(42)
-  PV_s005f_5f20(43) PV_s005f_5f20(44) PV_s005f_5f20(45) PV_s005f_5f20(46) PV_s005f_5f20(47) PV_s005f_5f20(48) PV_s005f_5f20(49) PV_s005f_5f20(50) PV_s005f_5f20(51) PV_s005f_5f20(52) PV_s005f_5f20(53) PV_s005f_5f20(54) PV_s005f_5f20(55) PV_s005f_5f20(56)
-  PV_s005f_5f20(57) PV_s005f_5f20(58) PV_s005f_5f20(59) PV_s005f_5f20(60) PV_s005f_5f20(61) PV_s005f_5f20(62) PV_s005f_5f20(63) PV_s005f_5f20(64) PV_s005f_5f20(65) PV_s005f_5f20(66) PV_s005f_5f20(67) PV_s005f_5f20(68) PV_s005f_5f20(69) PV_s005f_5f20(70)
-  PV_s005f_5f20(71) PV_s005f_5f20(72) PV_s005f_5f20(73) PV_s005f_5f20(74) PV_s005f_5f20(75) PV_s005f_5f20(76) PV_s005f_5f20(77) PV_s005f_5f20(78) PV_s005f_5f20(79) PV_s005f_5f20(80) PV_s005f_5f20(81) PV_s005f_5f20(82) PV_s005f_5f20(83) PV_s005f_5f20(84)
-  PV_s005f_5f20(85) PV_s005f_5f20(86) PV_s005f_5f20(87) PV_s005f_5f20(88) PV_s005f_5f20(89) PV_s005f_5f20(90) PV_s005f_5f20(91)
+  PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42)
+  PV(43) PV(44) PV(45) PV(46) PV(47) PV(48) PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56)
+  PV(57) PV(58) PV(59) PV(60) PV(61) PV(62) PV(63) PV(64) PV(65) PV(66) PV(67) PV(68) PV(69) PV(70)
+  PV(71) PV(72) PV(73) PV(74) PV(75) PV(76) PV(77) PV(78) PV(79) PV(80) PV(81) PV(82) PV(83) PV(84)
+  PV(85) PV(86) PV(87) PV(88) PV(89) PV(90) PV(91)
   virtual void DestroyModel(struct cMWModel_s005f_5f20* model, bool immediate);  // +0x170
 };
 }
@@ -3077,6 +3085,8 @@ struct cMWModel_s005f_5f20 { private:
   uint32_t mFlags;       // +0x4
   uint32_t pad8[14];
   int mRefCount;         // +0x40
+  char pad44[0x90 - 0x44];
+  void* mpProperties;    // +0x90
   void AddRef() { mRefCount++; }
   void Release();
 };
@@ -3084,13 +3094,13 @@ struct cMWModel_s005f_5f20 { private:
 namespace SP {
 class cImageLayers_s005f_5f20 {
  public:
-  PV_s005f_5f20(0) PV_s005f_5f20(1)
+  PV(0) PV(1)
   virtual uint32_t AddLayer(uint32_t imageID, int flags);  // +0x8
   virtual void SetLayerVisible(uint32_t layer, bool on);   // +0xc
   virtual void SetLayerScaled(uint32_t layer, bool on);    // +0x10
-  PV_s005f_5f20(5)
+  PV(5)
   virtual void Refresh(uint32_t layer);                    // +0x18
-  PV_s005f_5f20(7)
+  PV(7)
   virtual void SetLayerTiled(uint32_t layer, bool on);     // +0x20
   virtual void SetLayerAlpha(uint32_t layer, float alpha); // +0x24
   uint32_t pad4[0x18];
@@ -3147,9 +3157,9 @@ class vector_s005f_5f20 {
 namespace SP {
 class cSwatchRenderer_s005f_5f20 {
  public:
-  PV_s005f_5f20(0) PV_s005f_5f20(1) PV_s005f_5f20(2) PV_s005f_5f20(3) PV_s005f_5f20(4) PV_s005f_5f20(5) PV_s005f_5f20(6) PV_s005f_5f20(7) PV_s005f_5f20(8) PV_s005f_5f20(9) PV_s005f_5f20(10) PV_s005f_5f20(11) PV_s005f_5f20(12) PV_s005f_5f20(13) PV_s005f_5f20(14)
-  PV_s005f_5f20(15) PV_s005f_5f20(16) PV_s005f_5f20(17) PV_s005f_5f20(18) PV_s005f_5f20(19) PV_s005f_5f20(20) PV_s005f_5f20(21) PV_s005f_5f20(22) PV_s005f_5f20(23) PV_s005f_5f20(24) PV_s005f_5f20(25) PV_s005f_5f20(26) PV_s005f_5f20(27) PV_s005f_5f20(28)
-  PV_s005f_5f20(29) PV_s005f_5f20(30) PV_s005f_5f20(31) PV_s005f_5f20(32) PV_s005f_5f20(33)
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28)
+  PV(29) PV(30) PV(31) PV(32) PV(33)
   virtual void SetTexture(void* texture);  // +0x88
 };
 }
@@ -3173,6 +3183,20 @@ class cSwatch3DView_s005f_5f20 { public:
 };
 }
 namespace SP {
+struct ModelPtrVec {
+  cMWModel_s005f_5f20** mpBegin;
+  cMWModel_s005f_5f20** mpEnd;
+  cMWModel_s005f_5f20** mpCapacity;
+};
+}
+namespace SP {
+struct KeyVec_s005f_5f20 {
+  Key_s005f_5f20* mpBegin;
+  Key_s005f_5f20* mpEnd;
+  Key_s005f_5f20* mpCapacity;
+};
+}
+namespace SP {
 class cSPSwatch_s005f_5f20 : public IWinProc_s005f_5f20, public EA::RefCountVTemplate_s005f_5f20<int>, public EA::Messaging::IHandler_s005f_5f20 {
  public:
   virtual int AddRef();
@@ -3180,19 +3204,20 @@ class cSPSwatch_s005f_5f20 : public IWinProc_s005f_5f20, public EA::RefCountVTem
   virtual void* Cast(uint32_t typeID) const;
   virtual void* CastInterface(uint32_t typeID);
   virtual bool DoMessage(IWindow_s005f_5f20* window, const Message_s005f_5f20& message);
-  PV_s005f_5f20(5) PV_s005f_5f20(6) PV_s005f_5f20(7) PV_s005f_5f20(8)
-  virtual void Vt24(void* key);                   // +0x24
-  PV_s005f_5f20(10) PV_s005f_5f20(11) PV_s005f_5f20(12)
+  PV(5) PV(6) PV(7) PV(8)
+  PV(9)
+  virtual void SetModelKey(Key_s005f_5f20* key);  // +0x28
+  PV(11) PV(12)
   virtual IWindow_s005f_5f20* GetWindow();                   // +0x34
-  PV_s005f_5f20(14) PV_s005f_5f20(15)
+  PV(14) PV(15)
   virtual void OnMouseDown();                     // +0x40
   virtual bool IsDragging();                      // +0x44
   virtual void OnMouseEnter();                    // +0x48
   virtual void OnMouseLeave();                    // +0x4c
   virtual void OnClick();                         // +0x50
-  PV_s005f_5f20(21)
+  PV(21)
   virtual float GetTargetZoom();                  // +0x58
-  PV_s005f_5f20(23) PV_s005f_5f20(24)
+  PV(23) PV(24)
   virtual void ReloadModel();                     // +0x64
   virtual bool HandleMessage(uint32_t messageID, void* message);
 
@@ -3269,13 +3294,20 @@ class cSPSwatch_s005f_5f20 : public IWinProc_s005f_5f20, public EA::RefCountVTem
   bool mBakedAsset;                       // +0xeb
   bool mMouseOverWindow;                  // +0xec
   cImageLayers_s005f_5f20* mpImageLayers;            // +0xf0
-  uint32_t padf4;
+  uint32_t mLOD;                          // +0xf4 (eLODType)
   uint32_t mImageID;                      // +0xf8
   bool mImageOverlay;                     // +0xfc
   bool mImageSet;                         // +0xfd
-  uint32_t pad100[6];
+  uint32_t pad100;
+  ModelPtrVec mAdditionalModels;          // +0x104
+  uint32_t pad110[2];
   AutoRefCount_s005f_5f20<cMWModel_s005f_5f20> mModel;          // +0x118
-  uint32_t pad11c[17];
+  ModelPtrVec mStaticEffects;             // +0x11c
+  uint32_t pad128[2];
+  ModelPtrVec mStaticEffectsTransforms;   // +0x130
+  uint32_t pad13c[3];
+  KeyVec_s005f_5f20 mAdditionalModelKeys; // +0x148
+  uint32_t pad154[3];
   bool mHasBeenFramed;                    // +0x160
   bool mModelLoaded;                      // +0x161
   bool mModelLoadStarted;                 // +0x162
@@ -3318,10 +3350,20 @@ namespace SP {
 bool  FUN_00401d90(const void* a);                          // 0x00401d90
 }
 namespace SP {
-void* FUN_00401010();                                       // 0x00401010
+class cSwatchBakeManager {
+ public:
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6)
+  virtual bool QueueBake(const Key_s005f_5f20* key, int priority);  // +0x1c
+};
+cSwatchBakeManager* FUN_00401010();                         // 0x00401010
 }
 namespace SP {
-void* ResourceManGetManager();                              // 0x0067dcd0
+class cSwatchResourceManager {
+ public:
+  PV(0) PV(1) PV(2)
+  virtual bool GetResource(Key_s005f_5f20* key, int a, int b, int c, int d, int e);  // +0xc
+};
+cSwatchResourceManager* ResourceManGetManager();                  // 0x0067dcd0
 }
 namespace SP {
 void  SetWindowAlpha(IWindow_s005f_5f20* w, float a);                  // 0x00804fc0
@@ -3421,31 +3463,17 @@ struct ThisCallExterns {
 };
 }
 namespace SP {
-struct ModelPtrVec {
-  cMWModel_s005f_5f20** mpBegin;
-  cMWModel_s005f_5f20** mpEnd;
-  cMWModel_s005f_5f20** mpCapacity;
-};
-}
-namespace SP {
-struct KeyVec_s005f_5f20 {
-  Key_s005f_5f20* mpBegin;
-  Key_s005f_5f20* mpEnd;
-  Key_s005f_5f20* mpCapacity;
-};
-}
-namespace SP {
 class cRefVt {
  public:
-  PV_s005f_5f20(0)
+  PV(0)
   virtual void Vt4();   // +0x04
   virtual void Vt8();   // +0x08
-  PV_s005f_5f20(3) PV_s005f_5f20(4) PV_s005f_5f20(5) PV_s005f_5f20(6) PV_s005f_5f20(7)
+  PV(3) PV(4) PV(5) PV(6) PV(7)
   virtual void Vt20();  // +0x20
-  PV_s005f_5f20(9) PV_s005f_5f20(10) PV_s005f_5f20(11) PV_s005f_5f20(12) PV_s005f_5f20(13) PV_s005f_5f20(14) PV_s005f_5f20(15) PV_s005f_5f20(16)
+  PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16)
   virtual void Vt44();  // +0x44
-  PV_s005f_5f20(18) PV_s005f_5f20(19) PV_s005f_5f20(20) PV_s005f_5f20(21) PV_s005f_5f20(22) PV_s005f_5f20(23) PV_s005f_5f20(24) PV_s005f_5f20(25) PV_s005f_5f20(26) PV_s005f_5f20(27) PV_s005f_5f20(28) PV_s005f_5f20(29) PV_s005f_5f20(30)
-  PV_s005f_5f20(31) PV_s005f_5f20(32) PV_s005f_5f20(33)
+  PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30)
+  PV(31) PV(32) PV(33)
   virtual void Vt88();  // +0x88
 };
 }
@@ -3486,7 +3514,13 @@ struct PaletteSwatch_ece140 {
     float mAmount_64;                // +0x64  amount (negative -> default)
     void SetMode(int mode);
 };
-struct Obj_ecdc70 { bool FUN_00ecdc70(); };
+struct Obj_ecdc70 {
+    char pad00[0x84];
+    float mPosX;                    // +0x84
+    char pad88[0x18c - 0x88];
+    int mSwatchWindowId;            // +0x18c
+    bool FUN_00ecdc70();
+};
 struct Vec4_ecdc70 { float x, y, z, w; };
 // ---- items of slice s00ecda80 end
 
@@ -3538,7 +3572,13 @@ typedef void  (__thiscall *FV_vii)(void*, int, int);
 struct ILayout {
     void* FindWindowByID(unsigned, int);   // 0x008105b0
 };
-struct Obj14C0 { void f(int*); };
+struct Obj14C0 {
+    char pad00[0x18];
+    int mParam0, mParam1, mParam2;  // +0x18
+    char pad24[0x4c - 0x24];
+    void* mpTarget;                 // +0x4c
+    void f(int*);
+};
 struct ProfileSlot {            // the slot the profile manager's ids resolve to
     char          pad000[0x170];    // +0x000
     float         f170;         // +0x170
@@ -3667,7 +3707,7 @@ struct cEditorPage : public cPageRefCountInterface, public cPageMessageHandler, 
     void* mpLayout;                         // 0x10
     void* mpWinMeter;                       // 0x14
     void* mpWinFrame;                       // 0x18
-    void* mpWinSlider;                      // 0x1c
+    EA::UTFWin::IWindow* mpWinSlider;       // 0x1c
     void* mpData;                           // 0x20
     float mRect[4];                         // 0x24
     float mPercent;                         // 0x34
@@ -4422,10 +4462,10 @@ void cSPSwatch_s005f_36d0::InitInternal(IWindow_s005f_36d0* base, IWindow_s005f_
 {
   mIgnoreFocusChange = b5;
   mForceRotation = b6;
-  *(uint32_t*)((char*)this + 0xf4) = a7;
+  mLOD = a7;
   mBaseWindow = base;
   if (mBaseWindow)
-    mBaseWindow->AddWinProc((IWinProc_s005f_36d0*)this);
+    mBaseWindow->AddWinProc(this);
   mModelWindow = modelWindow;
   EA::Messaging::Server_s005f_36d0* server = MessageServer_s005f_36d0();
   if (server)
@@ -4499,27 +4539,27 @@ void cSPSwatch_s005f_36d0::UpdateBakingTransform()
 {
   if (!mUseEditorCameraController)
     return;
-  if (*(void**)((char*)this + 0xf0) != 0)
+  if (mpImageLayers != 0)
     return;
   if (!mBakedAsset)
     return;
   if (!mModel)
     return;
   cMWModel_s005f_36d0* model = mModel;
-  int p = *(int*)((char*)model + 0x90);
+  void* p = model->mpProperties;
   float scale = 1.0f;
-  if (p && GetFloatProperty((void*)p, 0xfba611, &scale) && scale > 0.0f) {
-    *(uint16_t*)((char*)model + 0xa) += 1;
-    *(float*)((char*)model + 0x18) = 1.0f / scale;
+  if (p && GetFloatProperty(p, 0xfba611, &scale) && scale > 0.0f) {
+    model->mModificationCount += 1;
+    model->mScale = 1.0f / scale;
   }
   cSPTransform t;
   FUN_00409930(&t);
   FUN_006baa70(DAT_0151c568);
   Matrix3 mtx;
   Matrix3_Assign(&mtx, &t);
-  *(uint16_t*)((char*)model + 8) |= 2;
-  *(Matrix3*)((char*)model + 0x1c) = mtx;
-  *(uint16_t*)((char*)model + 0xa) += 1;
+  model->mDirtyFlags |= 2;
+  model->mTransform = mtx;
+  model->mModificationCount += 1;
   uint32_t v[3];
   v[0] = *(uint32_t*)&DAT_015f1ce4;
   v[1] = *(uint32_t*)&DAT_015f1ce8;
@@ -4534,14 +4574,14 @@ void cSPSwatch_s005f_36d0::UpdateBakingTransform()
     FUN_006c10e0();
     FUN_004ad330();
   }
-  *(uint16_t*)((char*)model + 8) |= 4;
-  *(uint16_t*)((char*)model + 0xa) += 1;
+  model->mDirtyFlags |= 4;
+  model->mModificationCount += 1;
   v[0] ^= 0x80000000;
   v[1] ^= 0x80000000;
   v[2] ^= 0x80000000;
-  *(uint32_t*)((char*)model + 0xc) = v[0];
-  *(uint32_t*)((char*)model + 0x10) = v[1];
-  *(uint32_t*)((char*)model + 0x14) = v[2];
+  model->mOffsetBits[0] = v[0];
+  model->mOffsetBits[1] = v[1];
+  model->mOffsetBits[2] = v[2];
   FUN_004a9ae0();
 }
 }  // namespace SP
@@ -4803,7 +4843,7 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnMouseDown()
   }
 
   if (mInterfaceID == 0x5e71ab9b)
-    pv24();
+    _pv24();
 }
 }  // namespace SP
 
@@ -4911,14 +4951,14 @@ void cSPSwatch_s005f_5080::RotateModel(uint32_t flags)
 namespace SP {
 void cSPSwatch_s005f_5080::AddModelKey(const Key_s005f_5080& key)
 {
-  Key_s005f_5080* p = *(Key_s005f_5080**)((char*)this + 0x14c);
-  KeyVec& v = *(KeyVec*)((char*)this + 0x148);
-  if (p < v.mpCapacity) {
-    v.mpEnd = p + 1;
+  Key_s005f_5080* p = mAdditionalModelKeys.mpEnd;
+  KeyVec& keys = mAdditionalModelKeys;
+  if (p < keys.mpCapacity) {
+    keys.mpEnd = p + 1;
     if (p)
       *p = key;
   } else {
-    v.DoInsertValue(p, key);
+    keys.DoInsertValue(p, key);
   }
 }
 }  // namespace SP
@@ -5018,13 +5058,13 @@ namespace SP {
 void cSPSwatch_s005f_5080::ShutDownModel()
 {
   mModel = (cMWModel_s005f_5080*)0;
-  ((RefVec*)((char*)this + 0x11c))->clear();
-  ((RefVec*)((char*)this + 0x130))->clear();
-  ((RefVec*)((char*)this + 0x104))->clear();
-  ((KeyVec*)((char*)this + 0x148))->clear();
-  void* effect = *(void**)((char*)this + 0xf0);
+  mStaticEffects.clear();
+  mStaticEffectsTransforms.clear();
+  mAdditionalModels.clear();
+  mAdditionalModelKeys.clear();
+  cImageLayers_s005f_5080* effect = mpImageLayers;
   if (effect) {
-    *(void**)((char*)this + 0xf0) = 0;
+    mpImageLayers = 0;
     ((cAnimWorld_s005f_5080*)effect)->Release();
   }
   m3DView.RemoveAllModels();
@@ -5036,20 +5076,19 @@ void cSPSwatch_s005f_5080::ShutDownModel()
 namespace SP {
 void cSPSwatch_s005f_5f20::SetModel(Key_s005f_5f20* key)
 {
-  char* const s = (char*)this;
   if (*key == mModelKey)
     return;
 
   ShutDownModel();
-  ((void(__thiscall*)(void*, void*))((*(void***)s)[0x28 / 4]))(s, key);
-  *(uint8_t*)(s + 0x163) = 0;
-  *(uint8_t*)(s + 0x161) = 0;
-  *(uint8_t*)(s + 0x162) = 0;
-  if (*(uint32_t*)(s + 0x60) != 0) {
+  SetModelKey(key);
+  mIsModelBaked = false;
+  mModelLoaded = false;
+  mModelLoadStarted = false;
+  if (mModelWindow.mpObject != 0) {
     bool baked = false;
     if (!FUN_00401d90(key)) {
-      void* mgr = FUN_00401010();
-      if (((bool(__thiscall*)(void*, void*, int))((*(void***)mgr)[0x1c / 4]))(mgr, key, 1)) {
+      cSwatchBakeManager* mgr = FUN_00401010();
+      if (mgr->QueueBake(key, 1)) {
         baked = true;
       }
     }
@@ -5059,25 +5098,24 @@ void cSPSwatch_s005f_5f20::SetModel(Key_s005f_5f20* key)
       baked = false;
     Key_s005f_5f20 res = *key;
     res.mType = 0x2f7d0004;
-    void* rm = ResourceManGetManager();
-    bool ok = ((bool(__thiscall*)(void*, Key_s005f_5f20*, int, int, int, int, int))
-                   ((*(void***)rm)[0xc / 4]))(rm, &res, 0, 0, 0, 0, 0);
-    if (ok && *(uint8_t*)(s + 0x16c) == 0)
-      SPUIHelpers::SetWindowImage(*(IWindow_s005f_5f20**)(s + 0x60), &res, -1);
-    bool noCam = (*(uint8_t*)(s + 0x16c) != 0);
-    *(float*)(s + 0xc4) = 0.0f;
-    *(float*)(s + 0xc0) = 1.0f;
+    cSwatchResourceManager* rm = ResourceManGetManager();
+    bool ok = rm->GetResource(&res, 0, 0, 0, 0, 0);
+    if (ok && !mUseEditorCameraController)
+      SPUIHelpers::SetWindowImage(mModelWindow.mpObject, &res, -1);
+    bool noCam = mUseEditorCameraController;
+    mCurrentWindowAlpha = 0.0f;
+    mTargetWindowAlpha = 1.0f;
     if (!noCam)
-      SetWindowAlpha(*(IWindow_s005f_5f20**)(s + 0x60), 0.0f);
+      SetWindowAlpha(mModelWindow.mpObject, 0.0f);
     if (baked)
-      *(uint8_t*)(s + 0x163) = 1;
+      mIsModelBaked = true;
   }
-  if (*(uint8_t*)(s + 0xe8) == 0 && *(uint8_t*)(s + 0xe9) == 0)
+  if (!mLoadModelOnDemand && !mNeverLoadModel)
     LoadModel(mModelKey);
-  *(uint8_t*)(s + 0x169) = 0;
-  uint32_t cam = GetThumbnailCameraID(*(uint32_t*)(s + 0x50), 0);
-  *(uint32_t*)(s + 0x174) = cam;
-  *(uint8_t*)(s + 0x160) = 0;
+  mWantToRenderModel = false;
+  uint32_t cam = GetThumbnailCameraID(mModelKey.mType, 0);
+  mCamera = cam;
+  mHasBeenFramed = false;
 }
 }  // namespace SP
 
@@ -5085,8 +5123,7 @@ void cSPSwatch_s005f_5f20::SetModel(Key_s005f_5f20* key)
 namespace SP {
 void cSPSwatch_s005f_5f20::InitAdditionalModels()
 {
-  char* const s = (char*)this;
-  ModelPtrVec* models = (ModelPtrVec*)(s + 0x104);
+  ModelPtrVec* models = &mAdditionalModels;
   uint32_t count = (uint32_t)(models->mpEnd - models->mpBegin);
   for (uint32_t i = 0; i < count; i++)
     m3DView.RemoveModel(models->mpBegin[i]);
@@ -5097,7 +5134,7 @@ void cSPSwatch_s005f_5f20::InitAdditionalModels()
   ((ThisCallExterns*)models)->FUN_005f3680(res, models->mpEnd);
   models->mpEnd -= (uint32_t)(last - first);
 
-  KeyVec_s005f_5f20* keys = (KeyVec_s005f_5f20*)(s + 0x148);
+  KeyVec_s005f_5f20* keys = &mAdditionalModelKeys;
   uint32_t n = (uint32_t)(keys->mpEnd - keys->mpBegin);
   if (n != 0) {
     for (uint32_t i = 0; i < (uint32_t)(keys->mpEnd - keys->mpBegin); i++) {
@@ -5107,23 +5144,23 @@ void cSPSwatch_s005f_5f20::InitAdditionalModels()
       cMWModel_s005f_5f20* m = m3DView.AddModel(e->mInstance, e->mGroup);
       if (m == 0)
         continue;
-      ++*(int*)((char*)m + 0x40);
+      ++m->mRefCount;
       if (models->mpEnd < models->mpCapacity) {
         cMWModel_s005f_5f20** slot = models->mpEnd;
         models->mpEnd = models->mpEnd + 1;
         if (slot) {
           *slot = m;
-          ++*(int*)((char*)m + 0x40);
+          ++m->mRefCount;
         }
       } else {
         ((ThisCallExterns*)models)->FUN_00423c40(models->mpEnd, &m);
       }
       if (m) {
-        if (*(int*)((char*)m + 0x40) > 1)
-          --*(int*)((char*)m + 0x40);
+        if (m->mRefCount > 1)
+          --m->mRefCount;
         else
           ((void(__thiscall*)(void*, int))((*(void***)m)[0x170 / 4]))(
-              m, (*(uint32_t*)((char*)m + 4) >> 31) & 1);
+              m, (m->mFlags >> 31) & 1);
       }
     }
   }
@@ -5145,24 +5182,24 @@ namespace SP {
 void cSPSwatch_s005f_5f20::InitStaticEffects()
 {
   char* const s = (char*)this;
-  if (*(uint8_t*)(s + 0x165) == 0)
+  if (!mUseStaticEffects)
     return;
-  void* model = *(void**)(s + 0x118);
+  cMWModel_s005f_5f20* model = mModel.mpObject;
   if (model == 0)
     return;
-  void* list = *(void**)((char*)model + 0x90);
+  void* list = model->mpProperties;
   if (list == 0)
     return;
   void** vt = *(void***)list;
   if (!((bool(__thiscall*)(void*, uint32_t))vt[0x1c / 4])(list, 0x2a907b6))
     return;
-  model = *(void**)(s + 0x118);
-  vt = *(void***)(*(void**)((char*)model + 0x90));
+  model = mModel.mpObject;
+  vt = *(void***)model->mpProperties;
   if (!((bool(__thiscall*)(void*, uint32_t))vt[0x1c / 4])(
-          *(void**)((char*)model + 0x90), 0x4ff954a))
+          model->mpProperties, 0x4ff954a))
     return;
 
-  void* list2 = *(void**)((char*)(*(void**)(s + 0x118)) + 0x90);
+  void* list2 = mModel.mpObject->mpProperties;
   uint32_t cnt = 0;
   void* tr;
   GetPropertyAsTransformArray(list2, 0x2a907b6, &cnt, &tr);
@@ -5170,12 +5207,12 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
   void* tr2;
   FUN_006a0ae0(list2, 0x4ff954a, &cnt2, &tr2);
 
-  int n = (*(int*)(s + 0x120) - *(int*)(s + 0x11c)) >> 2;
+  int n = mStaticEffects.mpEnd - mStaticEffects.mpBegin;
   for (int i = 0; i < n; i++)
-    m3DView.RemoveModel((cMWModel_s005f_5f20*)*(void**)(*(int*)(s + 0x11c) + i * 4));
+    m3DView.RemoveModel(mStaticEffects.mpBegin[i]);
 
-  ((ThisCallExterns*)(s + 0x11c))->FUN_005f5970();
-  ((ThisCallExterns*)(s + 0x130))->FUN_005f5930();
+  ((ThisCallExterns*)&mStaticEffects)->FUN_005f5970();
+  ((ThisCallExterns*)&mStaticEffectsTransforms)->FUN_005f5930();
 
   uint32_t total = *(uint32_t*)&tr;
   for (uint32_t i = 0; i < total; i++) {
@@ -5186,7 +5223,7 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
     basis.Assign((const void*)0x15f1e14);
     cMWModel_s005f_5f20* m = m3DView.AddModel(*(uint32_t*)e, *(int*)(e + 8));
     if (m)
-      ++*(int*)((char*)m + 0x40);
+      ++m->mRefCount;
     char* trs = (char*)tr2 + i * 0x38;
     SwatchMatrix3 rot;
     rot.Assign(trs + 0x14);
@@ -5201,19 +5238,19 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
     basis.m[6] = 3;
     FUN_00537dc0((char*)s + 0x24, (const void*)&basis);
     ComposeTransforms((char*)s + 0x24, (const void*)&local);
-    ModelPtrVec* vec = (ModelPtrVec*)(s + 0x11c);
+    ModelPtrVec* vec = &mStaticEffects;
     if (vec->mpEnd < vec->mpCapacity) {
       cMWModel_s005f_5f20** slot = vec->mpEnd;
       vec->mpEnd = vec->mpEnd + 1;
       if (slot) {
         *slot = m;
         if (m)
-          ++*(int*)((char*)m + 0x40);
+          ++m->mRefCount;
       }
     } else {
       ((ThisCallExterns*)vec)->FUN_00423c40(vec->mpEnd, &m);
     }
-    ModelPtrVec* tvec = (ModelPtrVec*)(s + 0x130);
+    ModelPtrVec* tvec = &mStaticEffectsTransforms;
     if (tvec->mpEnd < tvec->mpCapacity) {
       char* slot = (char*)tvec->mpEnd;
       tvec->mpEnd = tvec->mpEnd + 1;
@@ -5223,11 +5260,11 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
       ((ThisCallExterns*)tvec)->FUN_00423960(tvec->mpEnd, &local);
     }
     if (m) {
-      if (*(int*)((char*)m + 0x40) > 1)
-        --*(int*)((char*)m + 0x40);
+      if (m->mRefCount > 1)
+        --m->mRefCount;
       else
         ((void(__thiscall*)(void*, int))((*(void***)m)[0x170 / 4]))(
-            m, (*(uint32_t*)((char*)m + 4) >> 31) & 1);
+            m, (m->mFlags >> 31) & 1);
     }
   }
 }
@@ -5531,11 +5568,10 @@ SP::cSPSwatch::cSPSwatch()
 // @ 0x00ecdc70
 bool Obj_ecdc70::FUN_00ecdc70()
 {
-    int param_1 = (int)this;
     if (FUN_005f3060()) {
         Vec4_ecdc70 v;
-        FUN_00805fe0(&v, *(int*)(param_1 + 0x18c));
-        if (*(float*)(param_1 + 0x84) > v.z) {
+        FUN_00805fe0(&v, mSwatchWindowId);
+        if (mPosX > v.z) {
             if (FUN_00efc9c0())
                 return true;
         }
@@ -5544,20 +5580,20 @@ bool Obj_ecdc70::FUN_00ecdc70()
 }
 
 // @ 0x00ecdcc0
-void __fastcall FUN_00ecdcc0(int param_1)
+void __fastcall FUN_00ecdcc0(int self)
 {
     FUN_005f4750();
     FUN_00401020();
     void* prop = (void*)FUN_0113ae10();
-    void* cand = *(void**)(*(int*)(param_1 + 0x17c) + 0x14);
-    if (cand && *(char*)(*(int*)(param_1 + 0x17c) + 0x31) != 0)
+    void* cand = *(void**)(*(int*)(self + 0x17c) + 0x14);
+    if (cand && *(char*)(*(int*)(self + 0x17c) + 0x31) != 0)
         prop = cand;
-    if (prop && *(char*)(param_1 + 0x16b) != 0) {
+    if (prop && *(char*)(self + 0x16b) != 0) {
         int* wm = SP_WindowManager();
         int* w = (int*)K0(wm, 4);
         float* r = (float*)K0(w, 0x34);
-        cSPUIPropertyLayout_SetPositionAndOffset(prop, *(float*)(param_1 + 0x84),
-            *(float*)(param_1 + 0x88), (r[2] - r[0]) * 0.09375f, (r[3] - r[1]) * -0.025f);
+        cSPUIPropertyLayout_SetPositionAndOffset(prop, *(float*)(self + 0x84),
+            *(float*)(self + 0x88), (r[2] - r[0]) * 0.09375f, (r[3] - r[1]) * -0.025f);
     }
 }
 
@@ -5586,13 +5622,13 @@ struct Target_s00ec_dfc0 {
     virtual void v08();
     virtual ColorStore* Cast(uint32_t id);          // +0x0c
 };
-void __fastcall FUN_00ecdfc0(int param_1)
+void __fastcall FUN_00ecdfc0(int self)
 {
-    if (*(void**)(param_1 + 0x4c) != 0) {
-        float f = *(float*)(param_1 + 0x64);
+    if (*(void**)(self + 0x4c) != 0) {
+        float f = *(float*)(self + 0x64);
         if (0.0f > f)
             f = g_15abee4;
-        Target_s00ec_dfc0* obj = *(Target_s00ec_dfc0* volatile*)(param_1 + 0x4c);
+        Target_s00ec_dfc0* obj = *(Target_s00ec_dfc0* volatile*)(self + 0x4c);
         ColorStore* u = obj ? obj->Cast(0x3349c94) : 0;
         if (u != 0)
             u->Set(f);
@@ -5626,10 +5662,10 @@ void PaletteSwatch_ece140::SetMode(int mode)
 }
 
 // @ 0x00ece3b0
-int FUN_00ece3b0(int* param_1)
+int FUN_00ece3b0(int* pSource)
 {
-    if (param_1 != 0) {
-        int i = ((int(__thiscall*)(void*, int))VTB(param_1, 0xc))(param_1, 0x3349c94);
+    if (pSource != 0) {
+        int i = ((int(__thiscall*)(void*, int))VTB(pSource, 0xc))(pSource, 0x3349c94);
         if (i != 0) {
             int* p = (int*)FUN_01137690(FUN_005f33f0((void*)i));
             if (p != 0) {
@@ -5643,14 +5679,14 @@ int FUN_00ece3b0(int* param_1)
 }
 
 // @ 0x00eceab0
-void FUN_00eceab0(int param_1, int param_2)
+void FUN_00eceab0(int pHolder, int pNewItem)
 {
     // reference-counted palette-item assignment + property push; partial.
-    int* cur = *(int**)(param_1 + 4);
-    if ((int*)param_2 != cur) {
-        if (param_2)
-            ((void(__thiscall*)(void*))(((void**)(param_2))[1]))((void*)param_2);
-        *(int*)(param_1 + 4) = param_2;
+    int* cur = *(int**)(pHolder + 4);
+    if ((int*)pNewItem != cur) {
+        if (pNewItem)
+            ((void(__thiscall*)(void*))(((void**)(pNewItem))[1]))((void*)pNewItem);
+        *(int*)(pHolder + 4) = pNewItem;
         if (cur)
             ((void(__thiscall*)(void*))(((void**)cur)[2]))(cur);
     }
@@ -5666,7 +5702,7 @@ struct SwatchWinFinder_ed10b0 {
 // @ 0x00ed01a0
 unsigned char cEditorPage::HandleMessage(int msg, void** data)
 {
-    if (((Fn0B)(*(void***)mpWinSlider)[0x28 / 4])(mpWinSlider) & 1) {
+    if (mpWinSlider->GetFlags() & 1) {
         switch (msg) {
         case 0x522f9cd: {
             if (*data) {
@@ -5675,12 +5711,11 @@ unsigned char cEditorPage::HandleMessage(int msg, void** data)
                     cDualString text;
                     text.Construct();
                     int r = ((Fn2I)(*(void***)mpData)[0x10 / 4])(mpData, (char*)res + 0x4c, 0);
-                    unsigned char* flags = (unsigned char*)((char*)this + 0x3c);
                     if (r == 3) {
-                        flags[0] = 1;
-                        flags[2] = 0;
+                        mFlag3c = 1;
+                        mFlag3e = 0;
                     } else {
-                        flags[0] = 0;
+                        mFlag3c = 0;
                     }
                     text.second.Destroy();
                     text.first.Destroy();
@@ -5689,12 +5724,11 @@ unsigned char cEditorPage::HandleMessage(int msg, void** data)
             return 1;
         }
         case 0x522f9ce:
-            *(unsigned char*)((char*)this + 0x3c) = 0;
+            mFlag3c = 0;
             return 1;
         case 0x78c406b: {
-            unsigned char* flags = (unsigned char*)((char*)this + 0x3c);
-            flags[1] = 1;
-            flags[2] = 1;
+            mFlag3d = 1;
+            mFlag3e = 1;
             break;
         }
         }
@@ -5748,14 +5782,14 @@ void FUN_00ed1460(void)
 // @ 0x00ed14c0
 void Obj14C0::f(int* param)
 {
-    int* p = *(int**)((char*)this + 0x4c);
+    void* p = mpTarget;
     if (p != 0) {
         ((FV_i)(*(void***)p)[0x24 / 4])(p, (int)param);
         FUN_00ece300((char*)this);
     }
-    *(int*)((char*)this + 0x18) = param[0];
-    *(int*)((char*)this + 0x1c) = param[1];
-    *(int*)((char*)this + 0x20) = param[2];
+    mParam0 = param[0];
+    mParam1 = param[1];
+    mParam2 = param[2];
 }
 
 // @ 0x00ed1500
