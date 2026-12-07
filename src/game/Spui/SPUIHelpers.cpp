@@ -2702,37 +2702,61 @@ float* SPUIHelpers_GetBoundingScreenRect(float* out, IWin* w, char useChildren)
     return out;
 }
 
+void AnchorWindowToScreenOOL(float* rect, IWin* win, int flags, IWin* other); // 0x008070d0
+
 // @ 0x00808d40
 bool SPUIHelpers_UpdateRolloverFrame(IWin* w, float p2, float p3, float p4, float p5, bool showAll, float scale)
 {
     if (w == 0)
         return false;
     IWinOwner* owner = w->GetOwnerByID(0x4a61af0);
-    IUILayoutHolder* h;
-    if (owner == 0 || (h = owner->GetLayoutHolder(0x4a61af0)) == 0)
+    Ref<IUILayoutHolder> holder(owner ? owner->GetLayoutHolder(0x4a61af0) : 0);
+    if (holder.p == 0)
         return false;
-    Ref<IUILayoutHolder> holder(h);
-    cSPUILayout* lay = &h->layout;
+    cSPUILayout* lay = &holder->layout;
 
     float rect[4] = { p2 - 0.5f, p3 - 0.5f, p2 + 0.5f, p3 + 0.5f };
     Ref<IWin> win1(LayoutFindWin(lay, 0x4aa0748, false));
     win1->SetSize(1.0f, 1.0f);
-    AnchorWindowToScreen(rect, win1.p, 0x300, 0);
+    AnchorWindowToScreenOOL(rect, win1.p, 0x300, 0);
     Ref<IWin> win2(LayoutFindWin(lay, 0x4a61af0, true));
     Ref<IWin> win3(LayoutFindWin(lay, 0x4a612b0, true));
 
     Vec4* r2 = win2->GetArea();
     float A[4] = { r2->x, r2->y, r2->z, r2->w };
     Vec4* r3 = win3->GetArea();
-    float dw = 0.0f, dh = 0.0f;
-    if (p4 > 0.0f) dw = p4 - (r3->z - r3->x);
-    if (p5 > 0.0f) dh = p5 - (r3->w - r3->y);
-    win2->SetSize((A[2] - A[0]) + dw, (A[3] - A[1]) + dh);
+    float B[4] = { r3->x, r3->y, r3->z, r3->w };
+    float dw;
+    if (p4 > 0.0f) {
+        if (reinterpret_cast<size_t>(r3) & 0x100)
+            dw = p4 - (B[2] - B[0]);
+        else
+            dw = p4 - (B[2] - B[0]);
+    } else {
+        dw = 0.0f;
+    }
+    float dh;
+    if (p5 > 0.0f) {
+        if (reinterpret_cast<size_t>(r3) & 0x100)
+            dh = p5 - (B[3] - B[1]);
+        else
+            dh = p5 - (B[3] - B[1]);
+    } else {
+        dh = 0.0f;
+    }
+    win2->SetSize((((A[2] - A[0]))) + dw, (A[3] - A[1]) + dh);
 
     float M[4];
     GetMainWindowArea(M);
-    for (int id = 1; id <= 8; ++id)
-        win2->FindWindowByID(id, 1)->SetFlag(1, 0);
+    Ref<IWin> cur;
+    win2->FindWindowByID(1, 1)->SetFlag(1, 0);
+    win2->FindWindowByID(2, 1)->SetFlag(1, 0);
+    win2->FindWindowByID(3, 1)->SetFlag(1, 0);
+    win2->FindWindowByID(4, 1)->SetFlag(1, 0);
+    win2->FindWindowByID(5, 1)->SetFlag(1, 0);
+    win2->FindWindowByID(6, 1)->SetFlag(1, 0);
+    win2->FindWindowByID(7, 1)->SetFlag(1, 0);
+    win2->FindWindowByID(8, 1)->SetFlag(1, 0);
 
     RolloverSlot tbl[8] = {
         { 7, 0x102, -1.0f, 0.0f },
@@ -2744,33 +2768,42 @@ bool SPUIHelpers_UpdateRolloverFrame(IWin* w, float p2, float p3, float p4, floa
         { 2, 0x24, 0.707107f, 0.707107f },
         { 4, 0x44, 0.707107f, -0.707107f },
     };
-    Ref<IWin> cur;
     for (int i = 0; i < 8; ++i) {
-        cur = win2->FindWindowByID(tbl[i].idx, 1);
-        switch (tbl[i].idx) {
+        RolloverSlot* s = &tbl[i];
+        cur = win2->FindWindowByID(s->idx, 1);
+        int za2 = (int)(size_t)cur.p;
+        int za3 = (int)(size_t)cur.p;
+        int anchorFlags = 0;
+        switch (s->idx) {
         case 3: case 7:
-            AnchorTo(win2, cur, 0x900);
+            anchorFlags = 0x900;
             break;
         case 1: case 5:
-            AnchorTo(win2, cur, 0x600);
+            anchorFlags = 0x600;
             break;
         default:
             break;
         }
+        if (anchorFlags)
+            AnchorTo(win2, cur, anchorFlags);
         if (scale > gRolloverMinScale) {
-            float x = p4 - scale * tbl[i].fy;
-            float y = tbl[i].fx * scale + p5;
-            rect[0] = x - 0.5f;
-            rect[1] = y - 0.5f;
-            rect[2] = x + 0.5f;
-            rect[3] = y + 0.5f;
+            float x;
+            if (za2 & 0x100)
+                x = p2 - scale * s->fy;
+            else
+                x = p2 - scale * s->fy;
+            float y = s->fx * scale + p3;
+            RectF rf(x - 0.5f, y - 0.5f, x + 0.5f, y + 0.5f);
+            *reinterpret_cast<RectF*>(rect) = rf;
         }
-        AnchorWindowToScreen(rect, cur.p, tbl[i].flags, win2.p);
+        AnchorWindowToScreenOOL(rect, (IWin*)za3, s->flags, win2.p);
         ComputeBoundingScreenRect(A, win2, 0);
         float r0 = A[0] > M[0] ? M[0] : A[0];
         float r1 = A[1] > M[1] ? M[1] : A[1];
-        float r2v = M[2] > A[2] ? M[2] : A[2];
-        float r3v = M[3] > A[3] ? M[3] : A[3];
+        float a2v = *(&A[2] + ((za2 + za3) - 2 * (int)(size_t)cur.p));
+        float r2v = M[2] > a2v ? M[2] : a2v;
+        float r3v = A[3];
+        if (M[3] > r3v) r3v = M[3];
         if (r0 == M[0] && r1 == M[1] && r2v == M[2] && r3v == M[3])
             break;
     }

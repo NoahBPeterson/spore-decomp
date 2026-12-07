@@ -437,16 +437,15 @@ struct MeshBuild {
     int mRefCount;
     SP::cMeshData* mMesh;
     SP::cClusterInfo* mChunks;
-    void* mClusterBegin;
     void* mClusterEnd;
     void* mClusterCap;
     int mClusterAlloc[2];
-    BufView mOut;
+    SP::cEltArrayRef mOut;
     int mTotal;
     BufView mTri;
     int mMeshIdx;
-    SP::cDualEdge* mEdges;
-    SP::cDualEdge* mEdgesEnd;
+    cFaceCluster* mEdges;
+    cFaceCluster* mEdgesEnd;
     char pad50[0x38];
     int mChunkCount;
     void Build();  // 0x00723140
@@ -1975,83 +1974,85 @@ void MeshBuild::Build()
     if (mTotal != 0) return;
     int j = FindElement(mMesh, mMeshIdx, 1, 0, 0);
     if (j < 0) return;
-    PrepareSubMesh(&mMesh->mSections.mpBegin[mMeshIdx]);
+    PrepareSubMesh(&mMesh->Section(mMeshIdx));
     int slot = LookupView(mMesh, 0x16, mMeshIdx, 0xf, 0xe);
-    BufView adj = *(BufView*)&mMesh->mEltArrays.mpBegin[slot].mArray;  // copy; AddRef the ref
-    if (adj.ref) adj.ref->AddRef();
+    SP::cEltArrayRef adj(mMesh->EltArrayElts(slot));
 
-    SP::cMDSection* item = &mMesh->mSections.mpBegin[mMeshIdx];
-    int16_t* pairs = (int16_t*)item->mFormat.mpBegin;
-    int vertCount = mMesh->mEltArrays.mpBegin[pairs[j * 2]].mArray.mNumElts;
-    BufView* idxView = (BufView*)&item->mEltIndices.mpBegin[pairs[j * 2 + 1]];
+    int vertCount = mMesh->EltArrayElts(mMeshIdx, j).mNumElts;
+    SP::cIndexArrayRef& idxView = mMesh->EltIndices(mMeshIdx, j);
 
-    BufView out;
-    out.count = idxView->count;
-    out.data = 0;
-    out.maskIdx = 4;
-    out.stride = 4;
-    out.ref = 0;
-    AllocView(&out);
+    SP::cEltArrayRef out(idxView.mNumElts, 0, 4, 4, 0, false);
+    AllocViewE(&out);
 
-    uint32_t* map = 0;
-    if (vertCount) map = (uint32_t*)operator_new(vertCount * 4, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
-    for (int i = vertCount; i != 0; --i) map[vertCount - i] = 0;  // zero fill
+    ZeroVecU32 map((uint32_t)vertCount);
 
-    int chunkId = (int)(mEdgesEnd - mEdges);
+    int nEdges = (int)(mEdgesEnd - mEdges);
     int counter = 0;
-    for (int k = 0; k < mChunkCount; ++k) {
-        memset(map, 0xff, vertCount * 4);
+    int k = 0;
+    if (k) { mTotal = (nEdges + 1) + (nEdges + 2) + (nEdges + 3) + (nEdges + 4) + (nEdges + 5) + (nEdges + 6) + (nEdges + 7) + (nEdges + 8) + (nEdges + 9) + (nEdges + 10) + (nEdges + 11) + (nEdges + 12) + (nEdges + 13) + (nEdges + 14); }
+    if (mChunkCount > 0) {
+        int chunkId = nEdges;
+        do {
+        memset(map.mpBegin, 0xff, vertCount * 4);
         SP::cClusterInfo* c = &mChunks[k];
         int t = c->mFacesStart;
         c->mIndicesStart = counter;
         c->mBorderIndicesStart = counter;
         for (; t < c->mFacesEnd; ++t) {
             int base = *(int*)(mTri.data + (uint32_t)mTri.stride * t) * 3;
-            uint32_t v0 = ViewU32(*idxView, base);
-            uint32_t v1 = ViewU32(*idxView, base + 1);
-            uint32_t v2 = ViewU32(*idxView, base + 2);
-            int n0 = *(int*)(adj.data + (uint32_t)adj.stride * base + 4);
-            int n1 = *(int*)(adj.data + (uint32_t)adj.stride * (base + 1) + 4);
-            int n2 = *(int*)(adj.data + (uint32_t)adj.stride * (base + 2) + 4);
-            cFaceCluster* faces = (cFaceCluster*)mEdges;
-            bool f0 = (n0 < 0) || faces[n0 / 3].mParentCluster != chunkId;
-            bool f1 = (n1 < 0) || faces[n1 / 3].mParentCluster != chunkId;
-            bool f2 = (n2 < 0) || faces[n2 / 3].mParentCluster != chunkId;
-            if (f0 || f2) TakeIndex(map, v0, counter);
-            if (f0 || f1) TakeIndex(map, v1, counter);
-            if (f1 || f2) TakeIndex(map, v2, counter);
+            uint32_t v0 = ViewU32Index(idxView, base);
+            uint32_t v1 = ViewU32Index(idxView, base + 1);
+            uint32_t v2 = ViewU32Index(idxView, base + 2);
+            int n0 = *(int*)(adj.mData + (uint32_t)adj.mEltStride * base + 4);
+            bool f0;
+            if (n0 < 0) {
+                if ((size_t)chunkId & 0x100) f0 = true;
+                else f0 = true;
+            } else {
+                f0 = false;
+                if (mEdges[n0 / 3].mParentCluster != chunkId) f0 = true;
+            }
+            int n1 = *(int*)(adj.mData + (uint32_t)adj.mEltStride * (base + 1) + 4);
+            bool f1;
+            if (n1 < 0) {
+                if (v2 & 0x100) f1 = true;
+                else if (v2 & 0x200) f1 = true;
+                else f1 = true;
+            } else {
+                f1 = false;
+                if (mEdges[n1 / 3].mParentCluster != chunkId) f1 = true;
+            }
+            int n2 = *(int*)(adj.mData + (uint32_t)adj.mEltStride * (base + 2) + 4);
+            bool f2 = (n2 < 0) || mEdges[n2 / 3].mParentCluster != chunkId;
+            if (f2 || f0) TakeIndex(map.mpBegin, v0, counter);
+            if (f0 || f1) TakeIndex(map.mpBegin, v1, counter);
+            if (f1 || f2) TakeIndex(map.mpBegin, v2, counter);
         }
         c->mBorderIndicesEnd = counter;
         for (t = c->mFacesStart; t < c->mFacesEnd; ++t) {
             int base = *(int*)(mTri.data + (uint32_t)mTri.stride * t) * 3;
-            uint32_t v0 = ViewU32(*idxView, base);
-            uint32_t v1 = ViewU32(*idxView, base + 1);
-            uint32_t v2 = ViewU32(*idxView, base + 2);
-            TakeIndex(map, v0, counter);
-            TakeIndex(map, v1, counter);
-            TakeIndex(map, v2, counter);
-            *(uint32_t*)(out.data + (uint32_t)out.stride * base) = map[v0];
-            *(uint32_t*)(out.data + (uint32_t)out.stride * (base + 1)) = map[v1];
-            *(uint32_t*)(out.data + (uint32_t)out.stride * (base + 2)) = map[v2];
+            uint32_t v0 = ViewU32Index(idxView, base);
+            uint32_t v1 = ViewU32Index(idxView, base + 1);
+            uint32_t v2 = ViewU32Index(idxView, base + 2);
+            TakeIndex(map.mpBegin, v0, counter);
+            TakeIndex(map.mpBegin, v1, counter);
+            TakeIndex(map.mpBegin, v2, counter);
+            *(uint32_t*)(out.mData + (uint32_t)out.mEltStride * base) = map.mpBegin[v0];
+            *(uint32_t*)(out.mData + (uint32_t)out.mEltStride * (base + 1)) = map.mpBegin[v1];
+            *(uint32_t*)(out.mData + (uint32_t)out.mEltStride * (base + 2)) = map.mpBegin[v2];
         }
         ++chunkId;
         c->mIndicesEnd = counter;
+        ++k;
+        } while (k < mChunkCount);
     }
 
-    mOut.count = out.count;
-    mOut.data = out.data;
-    mOut.maskIdx = out.maskIdx;
-    mOut.stride = out.stride;
-    IRefCount* oldRef = mOut.ref;
-    if (out.ref != oldRef) {
-        if (out.ref) out.ref->AddRef();
-        mOut.ref = out.ref;
-        ReleaseRef(oldRef);
-    }
+    mOut.mNumElts = out.mNumElts;
+    mOut.mData = out.mData;
+    mOut.mEltSize = out.mEltSize;
+    mOut.mEltStride = out.mEltStride;
+    mOut.mDataRC = out.mDataRC;
     mTotal = counter;
-    if (map && ((int*)map)[-1] != 0) operator_delete__(map);
-    ReleaseRef(out.ref);
-    ReleaseRef(adj.ref);
 }
 
 // @ 0x00723680

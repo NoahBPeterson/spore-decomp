@@ -763,6 +763,10 @@ struct GmeVBView {
     GmeVBView() : mGroupId(0), mOffset(0), mFormat(0), mStride(0), mVB(0) {}
     GmeVBView(uint32_t g, uint32_t off, uint16_t fmt, uint16_t st, const RefPtr<IRefObject>& vb)
     : mGroupId(g), mOffset(off), mFormat(fmt), mStride(st), mVB(vb) {}
+    __forceinline GmeVBView& operator=(const GmeVBView& o) {
+        mGroupId = o.mGroupId; mOffset = o.mOffset; mFormat = o.mFormat; mStride = o.mStride; mVB = o.mVB;
+        return *this;
+    }
 };
 struct GmeElem32 {
     uint32_t mType; uint32_t mUsage; uint32_t mFormat; uint32_t mCategory;
@@ -772,12 +776,30 @@ struct GmeElem32 {
     : mType(t), mUsage(u), mFormat(f), mCategory(c), mView(v) {}
 };
 struct GmeElem20 { uint32_t mKind, mSection, mStart, mEnd, mIndex; };
-struct GmePair16 { uint16_t lo, hi; };
+struct GmePair16 { int16_t lo, hi; };
 struct GmeU32Vec {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap;
     uint32_t mAllocator[2];
     GmeU32Vec() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    void Insert(uint32_t* pos, unsigned n, const uint32_t& val);  // @ 0x0071e870
+    __declspec(noalias) void Insert(uint32_t* pos, unsigned n, const uint32_t& val);  // @ 0x0071e870
+    __forceinline void erase(uint32_t* first, uint32_t* last) {
+        uint32_t* end = mpEnd;
+        uint32_t* pos = first;
+        for (uint32_t* src = last; src != end; ++src, ++pos)
+            *pos = *src;
+        for (; pos != end; ++pos) ;
+        mpEnd -= (last - first);
+    }
+    __forceinline void resize(unsigned n) {
+        unsigned have = (unsigned)(mpEnd - mpBegin);
+        if (n > have) {
+            GmePair16 z = {0, 0};
+            unsigned diff = n - have;
+            Insert(mpEnd, diff, *(uint32_t*)&z);
+        } else {
+            erase(mpBegin + n, mpEnd);
+        }
+    }
 };
 struct GmeSection {                                             // 0x8c bytes
     GmeVBView mIB;                                              // +0x00
@@ -789,21 +811,21 @@ struct GmeElemVec {
     GmeElem32* mpBegin; GmeElem32* mpEnd; GmeElem32* mpCap;
     uint32_t mAllocator[2];
     GmeElemVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    void Resize(int n);                                         // @ 0x00475260
-    void PushBack(const GmeElem32& e);                          // @ 0x0041f7d0
+    __declspec(noalias) void Resize(int n);                                         // @ 0x00475260
+    __declspec(noalias) void PushBack(const GmeElem32& e);                          // @ 0x0041f7d0
 };
 struct GmeSectionVec {
     GmeSection* mpBegin; GmeSection* mpEnd; GmeSection* mpCap;
     uint32_t mAllocator[2];
     GmeSectionVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    void PushDefault();                                         // @ 0x00475430
+    __declspec(noalias) void PushDefault();                                         // @ 0x00475430
 };
 struct GmeRangeVec {
     GmeElem20* mpBegin; GmeElem20* mpEnd; GmeElem20* mpCap;
     uint32_t mAllocator[2];
     GmeRangeVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    void DoInsertValue(GmeElem20* pos, const GmeElem20& v);    // @ 0x00428900
-    void push_back(const GmeElem20& v) {
+    __declspec(noalias) void DoInsertValue(GmeElem20* pos, const GmeElem20& v);    // @ 0x00428900
+    __forceinline void push_back(const GmeElem20& v) {
         if (mpEnd < mpCap) {
             GmeElem20* p = mpEnd++;
             if (p)
@@ -817,8 +839,8 @@ struct GmeIdVec {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap;
     uint32_t mAllocator[2];
     GmeIdVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    void DoInsertValue(uint32_t* pos, const uint32_t& v);      // @ 0x004558a0
-    void push_back(const uint32_t& v) {
+    __declspec(noalias) void DoInsertValue(uint32_t* pos, const uint32_t& v);      // @ 0x004558a0
+    void push_back(uint32_t v) {
         if (mpEnd < mpCap) {
             uint32_t* p = mpEnd++;
             if (p)
@@ -840,16 +862,20 @@ struct GmeModel : GmeRefCount {                                 // 0x58 bytes
     GmeRangeVec mRanges;                                        // +0x30
     GmeU32Vec mSpare;                                           // +0x44
     void AddRef() { _InterlockedExchangeAdd(&mRef, 1); }
-    void Release() {
-        if (_InterlockedDecrement(&mRef) == 0) {
+    long Release() {
+        __assume(this != 0);
+        long c = _InterlockedDecrement(&mRef);
+        if (c == 0) {
             _InterlockedExchange(&mRef, 1);
             delete this;
+            return 0;
         }
+        return c;
     }
 };
 struct GmeModelPtrVec {
     RefPtr<GmeModel>* mpBegin; RefPtr<GmeModel>* mpEnd; RefPtr<GmeModel>* mpCap;
-    void DoInsertValue(RefPtr<GmeModel>* pos, const RefPtr<GmeModel>& v); // @ 0x00424430
+    __declspec(noalias) void DoInsertValue(RefPtr<GmeModel>* pos, const RefPtr<GmeModel>& v); // @ 0x00424430
     void push_back(const RefPtr<GmeModel>& v) {
         if (mpEnd < mpCap) {
             RefPtr<GmeModel>* p = mpEnd++;
@@ -905,7 +931,7 @@ struct FixedBoolVec {
     uint32_t mAllocator;
     char* mpFixed;                                              // +0x10
     uint32_t mPad14;
-    char mBuffer[16];
+    uint32_t mBuf0, mBuf1, mBuf2, mBuf3;
     FixedBoolVec(int n, const char& value);                     // @ 0x0072c1e0
     ~FixedBoolVec() {
         if (mpBegin && mpBegin != mpFixed)
@@ -2150,20 +2176,24 @@ void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, GmeModelP
         GmeVertexGroup* grp = first->mGroup;
         if (!grp || !src0) continue;
 
-        RefPtr<GmeModel> pModel(new ("Graphics", 0, 0, 0, 0) GmeModel);
-        RefPtr<GmeRes> pRes(new ("Graphics", 0, 0, 0, 0) GmeRes);
+        GmeModel* model = new ("Graphics", 0, 0, 0, 0) GmeModel;
+        RefPtr<GmeModel> pModel(model);
+        GmeRes* res = new ("Graphics", 0, 0, 0, 0) GmeRes;
+        RefPtr<GmeRes> pRes(res);
 
-        RefPtr<IRefObject> vb;
         int k = 0;
+        RefPtr<IRefObject> vb;
         int base = (int)LockVertexBufferData((VBi*)grp, dev, (void**)&vb);
         GmeVertexHdr* hdr = grp->mHdr;
-        pModel.mpObject->mElems.Resize(hdr->mCount);
-        uint32_t grpId = grp->mId;
-        uint32_t stream = hdr->mStream;
+        model->mElems.Resize(hdr->mCount);
         int count = hdr->mCount;
+        uint32_t stream = hdr->mStream;
+        uint32_t grpId = grp->mId;
         if (count > 0) {
+            int off = 0;
+            int rem = count;
             const uint8_t* q = (const uint8_t*)hdr + 0x1f;
-            for (int elemIdx = 0; elemIdx < count; ++elemIdx, q += 12) {
+            do {
                 uint8_t sz;
                 switch (q[-3]) {
                 case 0: case 4: case 5: case 6: case 8: case 9: case 0xb: case 0xd: case 0xe: case 0xf:
@@ -2174,20 +2204,22 @@ void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, GmeModelP
                 case 3: sz = 0x10; break;
                 default: sz = 0;
                 }
-                GmeElem32* e = &pModel.mpObject->mElems.mpBegin[elemIdx];
-                e->mView = GmeVBView(grpId, (uint32_t)*(const uint16_t*)(q - 5) + base, sz, (uint16_t)stream, vb);
-                e->mType = ElementTypeFromRwFormat(*(const uint32_t*)(q + 1));
-                e->mUsage = *q;
-                e->mFormat = FormatSizeFromRwType(q[-3]);
+                uint16_t vo = *(const uint16_t*)(q - 5);
+                (*(GmeElem32*)((char*)model->mElems.mpBegin + off)).mView = GmeVBView(grpId, (uint32_t)vo + base, sz, (uint16_t)stream, vb);
+                (*(GmeElem32*)((char*)model->mElems.mpBegin + off)).mType = ElementTypeFromRwFormat(*(const uint32_t*)(q + 1));
+                (*(GmeElem32*)((char*)model->mElems.mpBegin + off)).mUsage = *q;
+                (*(GmeElem32*)((char*)model->mElems.mpBegin + off)).mFormat = FormatSizeFromRwType(q[-3]);
                 uint32_t cat;
-                switch (e->mType) {
+                switch ((*(GmeElem32*)((char*)model->mElems.mpBegin + off)).mType) {
                 case 1: case 9: case 10: case 0xc: cat = 0; break;
                 case 2: case 0xd: cat = 1; break;
                 case 3: case 4: case 5: case 8: case 0x10: case 0x11: cat = 2; break;
                 default: cat = 0xe;
                 }
-                e->mCategory = cat;
-            }
+                (*(GmeElem32*)((char*)model->mElems.mpBegin + off)).mCategory = cat;
+                q += 12;
+                off += 0x20;
+            } while (--rem);
         }
 
         for (int j = i; j < n; ++j) {
@@ -2197,24 +2229,20 @@ void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, GmeModelP
             GmeMeshSrc* src = itj->mSrc;
             if (!src) continue;
 
-            unsigned secIdx = (unsigned)(pModel.mpObject->mSections.mpEnd - pModel.mpObject->mSections.mpBegin);
-            pModel.mpObject->mSections.PushDefault();
-            GmeSection* sec = pModel.mpObject->mSections.mpBegin + secIdx;
-            unsigned need = (unsigned)(pModel.mpObject->mElems.mpEnd - pModel.mpObject->mElems.mpBegin);
-            unsigned have = (unsigned)(sec->mV.mpEnd - sec->mV.mpBegin);
-            if (need > have) {
-                GmePair16 z = {0, 0};
-                sec->mV.Insert(sec->mV.mpEnd, need - have, *(uint32_t*)&z);
-            } else {
-                sec->mV.mpEnd = sec->mV.mpBegin + need;
-            }
+            unsigned secIdx = (unsigned)(model->mSections.mpEnd - model->mSections.mpBegin);
+            model->mSections.PushDefault();
+            GmeSection* sec = model->mSections.mpBegin + secIdx;
+            unsigned need = (unsigned)(model->mElems.mpEnd - model->mElems.mpBegin);
+            sec->mV.resize(need);
+            int m = 0;
             if ((int)need > 0) {
                 GmePair16 pr;
-                pr.hi = 0xffff;
-                for (int m = 0; m < (int)need; ++m) {
+                pr.hi = -1;
+                do {
                     pr.lo = (uint16_t)m;
                     sec->mV.mpBegin[m] = *(uint32_t*)&pr;
-                }
+                    ++m;
+                } while (m < (int)need);
             }
 
             uint32_t handle = src->mHandle;
@@ -2223,35 +2251,43 @@ void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, GmeModelP
             sec->mGroupId = grp->mId;
             sec->mIB = GmeVBView(handle, base2, 2, 2, vb2);
             for (int m = j; m < n; ++m) {
+                if (done.mpBegin[m]) continue;
                 GmeBatchItem* itm = items[m];
-                if (!done.mpBegin[m] && itm->mSrc == src && itm->mGroup == grp) {
-                    uint32_t kind;
-                    switch (src->mPrim) {
-                    case 1: kind = 1; break;
-                    case 2: kind = 2; break;
-                    case 3: kind = 3; break;
-                    default: kind = 4; break;
-                    case 5: kind = 5; break;
-                    case 6: kind = 6; break;
-                    }
+                if (itm->mSrc == src && itm->mGroup == grp) {
                     GmeElem20 e;
-                    e.mKind = kind;
+                    switch (src->mPrim) {
+                    case 1: e.mKind = 1; break;
+                    case 2: e.mKind = 2; break;
+                    case 3: e.mKind = 3; break;
+                    default: e.mKind = 4; break;
+                    case 5: e.mKind = 5; break;
+                    case 6: e.mKind = 6; break;
+                    }
+                    uint32_t st = itm->mStart;
+                    uint32_t cnt = itm->mCount;
+                    e.mEnd = cnt + st;
                     e.mSection = secIdx;
-                    e.mStart = itm->mStart;
-                    e.mEnd = itm->mCount + itm->mStart;
                     e.mIndex = k++;
-                    pModel.mpObject->mRanges.push_back(e);
-                    pRes.mpObject->mIds.push_back(ids[m]);
+                    GmeRangeVec* ranges = &model->mRanges;
+                    if (((size_t)vb2.mpObject & 0x100) != 0) {
+                        e.mStart = st;
+                    } else if (((size_t)vb2.mpObject & 0x200) != 0) {
+                        e.mStart = st;
+                    } else {
+                        e.mStart = st;
+                    }
+                    ranges->push_back(e);
+                    res->mIds.push_back(ids[m]);
                     done.mpBegin[m] = 1;
                 }
             }
         }
 
-        if (pModel.mpObject->mRanges.mpBegin != pModel.mpObject->mRanges.mpEnd) {
-            pModel.mpObject->mElems.PushBack(GmeElem32(0x15, 0, 6, 8, pRes.mpObject->GetView()));
-            GmeElem32* last = pModel.mpObject->mElems.mpEnd - 1;
+        if (model->mRanges.mpBegin != model->mRanges.mpEnd) {
+            model->mElems.PushBack(GmeElem32(0x15, 0, 6, 8, res->GetView()));
+            GmeElem32* last = model->mElems.mpEnd - 1;
             RefPtr<GmeMatList> mat;
-            CollectMaterials(pRes.mpObject->mIds.mpBegin, (int)(pRes.mpObject->mIds.mpEnd - pRes.mpObject->mIds.mpBegin), &mat);
+            CollectMaterials(res->mIds.mpBegin, (int)(res->mIds.mpEnd - res->mIds.mpBegin), &mat);
             if (mat.mpObject) {
                 mat.mpObject->Remove(last->mView.mVB.mpObject);
                 last->mView.mVB = mat.mpObject;

@@ -15,7 +15,6 @@
 00721bb0 73 ChartHash::FindI: complete; register allocation differs
 00721c30 208 InsertI: complete; schedule:/other: retail keeps the hash and the bucket index across the allocator call in stack slots (`mov [esp+0x20],edx`) and re-divides `edi` by the (possibly grown) capacity afterwards, which ours recomputes instead; body ~208 vs 278 bytes with the same calls.
 007221c0 246 cMeshClusterer::CollapseEdges: complete; heap/offset schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00723140 1094 complete MeshBuild::Build vertex-remap loop; register/scheduling and EH differences; difftest WEAK (7.9% coverage: FindElement on random meshes rarely finds the element; after mapping kEastlAllocFile 0x13ebb38 and operator_delete__ 0xf47380)
 00723680 102 complete IntVecObj(n) ctor; base-class ctor chain / EH state not reproduced; difftest PASS
 00723930 212 complete ChartRec copy ctor; EH prolog/state stores missing
 00723af0 16 schedule: complete vector<cSPTransform>::DoAssign; retail stores cap before end in the grow path and loads the UninitCopyXform tag/out-argument addresses in a different order (mov edx,[esp+0x24]; push edx; push [esi+4]; mov eax,[esp+0x2c]; push eax; lea ecx,[esp+0x30]).
