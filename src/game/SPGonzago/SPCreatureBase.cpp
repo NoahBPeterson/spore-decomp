@@ -13437,7 +13437,7 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1c080(u32 a, Vec3f* pPos, Vec3f* pDir, f
     mf_2a0 = t;
     mdw_330 = 0;
 
-    FUN_00ac4570(mCurve, *(void**)(mCurve + 4));       // erase the whole curve span
+    FUN_00ac4570(*(void**)mCurve, *(void**)(mCurve + 4));       // erase the whole curve span
 
     if (goal.mpNext && *(int*)((u8*)goal.mpNext - 4) != 0)
         EASTL_deallocate(goal.mpNext);
@@ -13476,7 +13476,7 @@ void cSPCreatureBase_s00c1_bad0::MoveToPointAtSpeed(void* pTarget, Vec3f* pPos, 
     mf_2a0 = t;
     mdw_330 = 0;
 
-    FUN_00ac4570(mCurve, *(void**)(mCurve + 4));
+    FUN_00ac4570(*(void**)mCurve, *(void**)(mCurve + 4));
 }
 
 // @ 0x00c1c310
@@ -13622,7 +13622,7 @@ void cSPCreatureBase_s00c1_bad0::MoveToPointAndFacingAtSpeed(void* pOwner, Vec3f
     mf_2a0 = t;
     mdw_330 = 0;
 
-    FUN_00ac4570(mCurve, *(void**)(mCurve + 4));
+    FUN_00ac4570(*(void**)mCurve, *(void**)(mCurve + 4));
 }
 
 void  FUN_00c7dba0(void* pSub);                                       // 0x00c7dba0
