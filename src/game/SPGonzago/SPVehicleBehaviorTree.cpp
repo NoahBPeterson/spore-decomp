@@ -3053,7 +3053,7 @@ bool Node6e30(cVehicle* self, int, int, int, int)
         self->mGameData.SetAttackTarget(t);
         return true;
     }
-    FUN_00cabe70(self);
+    self->FUN_00cabe70();
     return false;
 }
 
@@ -3884,7 +3884,7 @@ uint32_t FUN_00dcbe00(BehaviorObj* self, TimerCtx* ctx, float dt)
 }
 
 // @ 0x00dcbeb0
-uint32_t FUN_00dcbeb0(BehaviorObj* self)
+bool FUN_00dcbeb0(BehaviorObj* self)
 {
   if (self->mLoco.IsNearGoal()) {
     ((Stimuli*)((uint8_t*)self->mpObjAf0 + 8))->ClearAll(0x1000, 0);
@@ -3895,7 +3895,7 @@ uint32_t FUN_00dcbeb0(BehaviorObj* self)
     return 1;
   }
   if ((self->mFlags2a4 & 4) != 0)
-    FUN_00cacbe0(self);
+    self->FUN_00cacbe0();
   return 1;
 }
 

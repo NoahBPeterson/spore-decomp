@@ -16,6 +16,11 @@ extern "C" char g_16e8114[];
 #include "game/types.h"
 #include "rw/audio/core/System.h"
 
+// Declared here rather than through <intrin.h>: this file is also built with VC 2003 for its /vc71 rows, and the
+// stand-in intrin.h that build uses (match/include/vc71) does not name it (as in s01080450.cpp).
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // unnamed retail callees and globals (address in the comment)
 extern uint8_t g_numStreams;              // 0x016e7bfe  number of stream slots
 extern int8_t  g_numTimers;               // 0x016e7c1d  number of timer callbacks
@@ -1003,10 +1008,10 @@ int* __stdcall FUN_01133a60(int*& p)
 
 // @ 0x01133a80
 void Collection::FUN_01133a80(CollNode* n)
-{
-	Collection* c = this;
-	if (n == c->mUsedHead)
-		c->mUsedHead = n->pnext;
+{	Collection* c = this;
+	CollNode* head = c->mUsedHead;
+	if (n == head)
+		c->mUsedHead = head->pnext;
 	if (n->pprev != 0)
 		n->pprev->pnext = n->pnext;
 	if (n->pnext != 0)
@@ -1016,6 +1021,7 @@ void Collection::FUN_01133a80(CollNode* n)
 	if (c->mFreeHead != 0)
 		c->mFreeHead->pprev = n;
 	c->mFreeHead = n;
+	_ReadWriteBarrier();
 	c->mSize--;
 }
 

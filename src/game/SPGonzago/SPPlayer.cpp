@@ -2911,12 +2911,16 @@ void cPlayer::NoteAdventureCompleted(SP::cEmpire* empire, uint32_t adventureID)
 
 // @ 0x00c75e70
 void __cdecl WriteTimerSequence(ISerializer* pWriter, cVector<cTimerPair>& items)
-{
-    U32 nCount = (U32)(items.mpEnd - items.mpBegin);
-    IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nCount, 1, 0);
+{    U32 n = (U32)(items.mpEnd - items.mpBegin);
+    ISerializerStream* __restrict holder = pWriter->GetStreamHolder();
+    U32 value = n;
+    EA_IO_Stream* pStream = holder->GetStream();
+    IO_WriteUint32(pStream, &value, 1, 0);
     for (cTimerPair* pItem = items.mpBegin, *pEnd = items.mpEnd; pItem != pEnd; ++pItem) {
-        U32 nId = pItem->mId;
-        IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nId, 1, 0);
+        holder = pWriter->GetStreamHolder();
+        value = pItem->mId;
+        pStream = holder->GetStream();
+        IO_WriteUint32(pStream, &value, 1, 0);
         pItem->mTimer.Write(pWriter);
     }
     pWriter->EndItem();
@@ -2944,12 +2948,16 @@ void __cdecl WriteEmbassyMap(ISerializer* pWriter, cEmbassyMap& map)
 
 // @ 0x00c76010
 void __cdecl WriteKeyBoolMap(ISerializer* pWriter, cVector<cKeyBoolPair>& items)
-{
-    U32 nCount = (U32)(items.mpEnd - items.mpBegin);
-    IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nCount, 1, 0);
+{    U32 n = (U32)(items.mpEnd - items.mpBegin);
+    ISerializerStream* __restrict holder = pWriter->GetStreamHolder();
+    U32 value = n;
+    EA_IO_Stream* pStream = holder->GetStream();
+    IO_WriteUint32(pStream, &value, 1, 0);
     for (cKeyBoolPair* pItem = items.mpBegin, *pEnd = items.mpEnd; pItem != pEnd; ++pItem) {
-        U32 nKey = pItem->mKey;
-        IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nKey, 1, 0);
+        holder = pWriter->GetStreamHolder();
+        value = pItem->mKey;
+        pStream = holder->GetStream();
+        IO_WriteUint32(pStream, &value, 1, 0);
         pWriter->EndItem();
         pItem->mValue.Write(pWriter);
         pWriter->EndItem();

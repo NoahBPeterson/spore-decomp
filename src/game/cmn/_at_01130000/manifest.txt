@@ -8,3 +8,4 @@
 ../src/game/cmn/_at_01130000.cpp  ?F_0113f1c0@@YAHH@Z  0113f1c0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/cmn/_at_01130000.cpp  ?SNDSTRMI_destroyall@@YAHXZ  01132b50  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/cmn/_at_01130000.cpp  ?F_0113fec0@@YAXH@Z  0113fec0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/cmn/_at_01130000.cpp  ?FUN_01133a80@Collection@@QAEXPAUCollNode@@@Z  01133a80  /O2 /MD /Gy /TP /Isrc/game/include

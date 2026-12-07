@@ -147,7 +147,7 @@ public:
     virtual hkBool isCollisionEnabled(const void* input, const void* a, const void* b,
                                       const void* collection, uint32_t key) const;   // 0x01129af0
     virtual hkBool isCollisionEnabled(const void* input, const void* b,
-                                      const void* collection, uint32_t key) const;   // 0x01129b40
+                                      uint32_t key) const;   // 0x01129b40
     virtual hkBool isCollisionEnabled(const void* input, const hkCollidable& c) const;
     virtual void entityAddedCallback(hkEntity* e);
     virtual void entityRemovedCallback(hkEntity* e);   // 0x011293c0
@@ -637,12 +637,10 @@ hkBool hkGroupCollisionFilter::isCollisionEnabled(const void* input, const void*
 // adjusted from the +0x10 interface subobject.
 // @ 0x01129b40
 hkBool hkGroupCollisionFilter::isCollisionEnabled(const void* input, const void* b,
-                                                  const void* /*collection*/, uint32_t key) const
-{
-    uint32_t group = ((const hkShapeCollVtbl*)b)->getCollisionFilterInfo(key);
+                                                  uint32_t key) const
+{    uint32_t group = ((const hkShapeCollVtbl*)b)->getCollisionFilterInfo(key);
     const unsigned char* root = (const unsigned char*)input;
-    return ((const hkGroupCollisionFilter*)((const char*)this - 0x10))
-        ->isCollisionEnabled_core(*(const uint32_t*)(root + 0x20), group);
+    return this->isCollisionEnabled_core(*(const uint32_t*)(root + 0x20), group);
 }
 
 // ---------------------------------------------------------------- 01129c70 / 01129cc0 / 01129d20
