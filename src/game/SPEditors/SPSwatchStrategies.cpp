@@ -3350,10 +3350,20 @@ namespace SP {
 bool  FUN_00401d90(const void* a);                          // 0x00401d90
 }
 namespace SP {
-void* FUN_00401010();                                       // 0x00401010
+class cSwatchBakeManager {
+ public:
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6)
+  virtual bool QueueBake(const Key_s005f_5f20* key, int priority);  // +0x1c
+};
+cSwatchBakeManager* FUN_00401010();                         // 0x00401010
 }
 namespace SP {
-void* ResourceManGetManager();                              // 0x0067dcd0
+class cSwatchResourceManager {
+ public:
+  PV(0) PV(1) PV(2)
+  virtual bool GetResource(Key_s005f_5f20* key, int a, int b, int c, int d, int e);  // +0xc
+};
+cSwatchResourceManager* ResourceManGetManager();                  // 0x0067dcd0
 }
 namespace SP {
 void  SetWindowAlpha(IWindow_s005f_5f20* w, float a);                  // 0x00804fc0
@@ -3697,7 +3707,7 @@ struct cEditorPage : public cPageRefCountInterface, public cPageMessageHandler, 
     void* mpLayout;                         // 0x10
     void* mpWinMeter;                       // 0x14
     void* mpWinFrame;                       // 0x18
-    void* mpWinSlider;                      // 0x1c
+    EA::UTFWin::IWindow* mpWinSlider;       // 0x1c
     void* mpData;                           // 0x20
     float mRect[4];                         // 0x24
     float mPercent;                         // 0x34
@@ -5077,8 +5087,8 @@ void cSPSwatch_s005f_5f20::SetModel(Key_s005f_5f20* key)
   if (mModelWindow.mpObject != 0) {
     bool baked = false;
     if (!FUN_00401d90(key)) {
-      void* mgr = FUN_00401010();
-      if (((bool(__thiscall*)(void*, void*, int))((*(void***)mgr)[0x1c / 4]))(mgr, key, 1)) {
+      cSwatchBakeManager* mgr = FUN_00401010();
+      if (mgr->QueueBake(key, 1)) {
         baked = true;
       }
     }
@@ -5088,9 +5098,8 @@ void cSPSwatch_s005f_5f20::SetModel(Key_s005f_5f20* key)
       baked = false;
     Key_s005f_5f20 res = *key;
     res.mType = 0x2f7d0004;
-    void* rm = ResourceManGetManager();
-    bool ok = ((bool(__thiscall*)(void*, Key_s005f_5f20*, int, int, int, int, int))
-                   ((*(void***)rm)[0xc / 4]))(rm, &res, 0, 0, 0, 0, 0);
+    cSwatchResourceManager* rm = ResourceManGetManager();
+    bool ok = rm->GetResource(&res, 0, 0, 0, 0, 0);
     if (ok && !mUseEditorCameraController)
       SPUIHelpers::SetWindowImage(mModelWindow.mpObject, &res, -1);
     bool noCam = mUseEditorCameraController;
@@ -5693,7 +5702,7 @@ struct SwatchWinFinder_ed10b0 {
 // @ 0x00ed01a0
 unsigned char cEditorPage::HandleMessage(int msg, void** data)
 {
-    if (((Fn0B)(*(void***)mpWinSlider)[0x28 / 4])(mpWinSlider) & 1) {
+    if (mpWinSlider->GetFlags() & 1) {
         switch (msg) {
         case 0x522f9cd: {
             if (*data) {
