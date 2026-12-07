@@ -249,4 +249,6 @@ pure regenerate after a generator fix gets a maintainer's `header-regenerated` l
 - `docs/codegen.md`: how the 2008 and 2003 compilers turn source into the shapes you see in a diff, and which source
   choices move them. Read it once; it saves many builds.
 - `docs/matching.md`: matching workflow, flags, and the `/vc71` code.
+- `docs/phase2.md`: the phase 2 cleanup loop by hand, the one command that checks a change the way CI does
+  (`tools/contrib/phase2_verify.py`), and the edits that get a cleanup reverted.
 - `tools/ci/fingerprint.py`: exactly what the check compares.
