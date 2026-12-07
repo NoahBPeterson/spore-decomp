@@ -1894,32 +1894,6 @@ struct vec2c  { Elem2c*  mpBegin; Elem2c*  mpEnd; };
 
 // ---- items of slice s009b3e40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace nSPCreatureAnim {
-struct wiggle_static_data_s009b_3e40 {
-    int   a0, a1, a2, a3;              // +0x00
-    float f[10];                       // +0x10
-    uint8_t c;                         // +0x38
-    uint8_t pad_39[3];
-    wiggle_static_data_s009b_3e40& operator=(const wiggle_static_data_s009b_3e40& o)
-    {
-        a0 = o.a0; a1 = o.a1; a2 = o.a2; a3 = o.a3;
-        f[0] = o.f[0]; f[1] = o.f[1]; f[2] = o.f[2]; f[3] = o.f[3]; f[4] = o.f[4];
-        f[5] = o.f[5]; f[6] = o.f[6]; f[7] = o.f[7]; f[8] = o.f[8]; f[9] = o.f[9];
-        c = o.c;
-        return *this;
-    }
-};
-}
-namespace nSPCreatureAnim {
-struct wiggle_instance_data_s009b_3e40 {
-    void*   wiggle;                    // +0x00
-    uint8_t flag4;                     // +0x04
-    uint8_t flag5;                     // +0x05
-    uint8_t pad_06[2];
-    float   f[9];                      // +0x08
-    wiggle_instance_data_s009b_3e40& operator=(const wiggle_instance_data_s009b_3e40& o);   // 0x009b4230
-};
-}
-namespace nSPCreatureAnim {
 struct xform12 {
     float m[9];                        // +0x00
     float v[3];                        // +0x24
@@ -3300,13 +3274,14 @@ nSPCreatureAnim::xform12& nSPCreatureAnim::xform12::operator=(const nSPCreatureA
 }
 
 // @ 0x009b4230
-nSPCreatureAnim::wiggle_instance_data_s009b_3e40& nSPCreatureAnim::wiggle_instance_data_s009b_3e40::operator=(const nSPCreatureAnim::wiggle_instance_data_s009b_3e40& o)
+nSPCreatureAnim::creature_body_wiggle_instance_data& nSPCreatureAnim::creature_body_wiggle_instance_data::operator=(const nSPCreatureAnim::creature_body_wiggle_instance_data& o)
 {
-    wiggle = o.wiggle;
-    flag4 = o.flag4;
-    flag5 = o.flag5;
-    f[0] = o.f[0]; f[1] = o.f[1]; f[2] = o.f[2]; f[3] = o.f[3]; f[4] = o.f[4];
-    f[5] = o.f[5]; f[6] = o.f[6]; f[7] = o.f[7]; f[8] = o.f[8];
+    static_data = o.static_data;
+    enabled = o.enabled;
+    force_override = o.force_override;
+    float* dst = &world_vel.x; const float* src = &o.world_vel.x;
+    dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2]; dst[3] = src[3]; dst[4] = src[4];
+    dst[5] = src[5]; dst[6] = src[6]; dst[7] = src[7]; dst[8] = src[8];
     return *this;
 }
 
@@ -3325,30 +3300,31 @@ nSPCreatureAnim::Transform30_s009b_3e40* CopyTransform30Guarded(nSPCreatureAnim:
 }
 
 // @ 0x009b4350
-nSPCreatureAnim::wiggle_static_data_s009b_3e40* CopyWigglesGuarded(nSPCreatureAnim::wiggle_static_data_s009b_3e40* first, nSPCreatureAnim::wiggle_static_data_s009b_3e40* last, nSPCreatureAnim::wiggle_static_data_s009b_3e40* result)
-{    for (; first != last; ++first, ++result)
+nSPCreatureAnim::creature_body_wiggle_static_data* CopyWigglesGuarded(nSPCreatureAnim::creature_body_wiggle_static_data* first, nSPCreatureAnim::creature_body_wiggle_static_data* last, nSPCreatureAnim::creature_body_wiggle_static_data* result)
+{
+    for (; first != last; ++first, ++result)
         if (result) {
-            result->a0 = first->a0; result->a1 = first->a1;
-            result->a2 = first->a2; result->a3 = first->a3;
-            result->f[0] = first->f[0]; result->f[1] = first->f[1]; result->f[2] = first->f[2];
-            float* d = result->f + 3; float* s = first->f + 3;
-            d[0] = s[0]; d[1] = s[1]; d[2] = s[2];
-            d[3] = s[3]; d[4] = s[4]; d[5] = s[5]; d[6] = s[6];
-            result->c = first->c;
+            result->bidx = first->bidx; result->root_bidx = first->root_bidx;
+            result->root_child_bidx = first->root_child_bidx; result->appendage_num_bones = first->appendage_num_bones;
+            result->appendage_length = first->appendage_length; result->appendage_distance_from_root = first->appendage_distance_from_root; result->body_mass = first->body_mass;
+            float* dst = &result->appendage_rest_pos_rel.x; float* src = &first->appendage_rest_pos_rel.x;
+            dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
+            dst[3] = src[3]; dst[4] = src[4]; dst[5] = src[5]; dst[6] = src[6];
+            result->symmetric = first->symmetric;
         }
     return result;
 }
 
 // @ 0x009b43f0
-nSPCreatureAnim::wiggle_static_data_s009b_3e40* CopyWiggles(nSPCreatureAnim::wiggle_static_data_s009b_3e40* first, nSPCreatureAnim::wiggle_static_data_s009b_3e40* last, nSPCreatureAnim::wiggle_static_data_s009b_3e40* result)
+nSPCreatureAnim::creature_body_wiggle_static_data* CopyWiggles(nSPCreatureAnim::creature_body_wiggle_static_data* first, nSPCreatureAnim::creature_body_wiggle_static_data* last, nSPCreatureAnim::creature_body_wiggle_static_data* result)
 {
     for (; first != last; ++first, ++result) {
-        result->a0 = first->a0; result->a1 = first->a1;
-        result->a2 = first->a2; result->a3 = first->a3;
-        float* d = result->f; float* s = first->f;
-        d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3]; d[4] = s[4];
-        d[5] = s[5]; d[6] = s[6]; d[7] = s[7]; d[8] = s[8]; d[9] = s[9];
-        result->c = first->c;
+        result->bidx = first->bidx; result->root_bidx = first->root_bidx;
+        result->root_child_bidx = first->root_child_bidx; result->appendage_num_bones = first->appendage_num_bones;
+        float* dst = &result->appendage_length; float* src = &first->appendage_length;
+        dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2]; dst[3] = src[3]; dst[4] = src[4];
+        dst[5] = src[5]; dst[6] = src[6]; dst[7] = src[7]; dst[8] = src[8]; dst[9] = src[9];
+        result->symmetric = first->symmetric;
     }
     return result;
 }
@@ -3422,17 +3398,18 @@ nSPCreatureAnim::Transform30_s009b_3e40* CopyTransform30Backward(nSPCreatureAnim
 }
 
 // @ 0x009b4870
-nSPCreatureAnim::wiggle_static_data_s009b_3e40* CopyWigglesBackward(nSPCreatureAnim::wiggle_static_data_s009b_3e40* first, nSPCreatureAnim::wiggle_static_data_s009b_3e40* last, nSPCreatureAnim::wiggle_static_data_s009b_3e40* result)
-{    while (last != first) {
+nSPCreatureAnim::creature_body_wiggle_static_data* CopyWigglesBackward(nSPCreatureAnim::creature_body_wiggle_static_data* first, nSPCreatureAnim::creature_body_wiggle_static_data* last, nSPCreatureAnim::creature_body_wiggle_static_data* result)
+{
+    while (last != first) {
         --last;
         --result;
-        result->a0 = last->a0; result->a1 = last->a1;
-        result->a2 = last->a2; result->a3 = last->a3;
-        result->f[0] = last->f[0]; result->f[1] = last->f[1]; result->f[2] = last->f[2];
-        float* d = result->f + 3; float* s = last->f + 3;
-        d[0] = s[0]; d[1] = s[1]; d[2] = s[2];
-        d[3] = s[3]; d[4] = s[4]; d[5] = s[5]; d[6] = s[6];
-        result->c = last->c;
+        result->bidx = last->bidx; result->root_bidx = last->root_bidx;
+        result->root_child_bidx = last->root_child_bidx; result->appendage_num_bones = last->appendage_num_bones;
+        result->appendage_length = last->appendage_length; result->appendage_distance_from_root = last->appendage_distance_from_root; result->body_mass = last->body_mass;
+        float* dst = &result->appendage_rest_pos_rel.x; float* src = &last->appendage_rest_pos_rel.x;
+        dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
+        dst[3] = src[3]; dst[4] = src[4]; dst[5] = src[5]; dst[6] = src[6];
+        result->symmetric = last->symmetric;
     }
     return result;
 }
@@ -3445,30 +3422,30 @@ void CopyXform12Guarded(nSPCreatureAnim::xform12* first, nSPCreatureAnim::xform1
 }
 
 // @ 0x009b4990
-nSPCreatureAnim::wiggle_instance_data_s009b_3e40* CopyWiggleInstancesGuarded(nSPCreatureAnim::wiggle_instance_data_s009b_3e40* first, nSPCreatureAnim::wiggle_instance_data_s009b_3e40* last, nSPCreatureAnim::wiggle_instance_data_s009b_3e40* result)
+nSPCreatureAnim::creature_body_wiggle_instance_data* CopyWiggleInstancesGuarded(nSPCreatureAnim::creature_body_wiggle_instance_data* first, nSPCreatureAnim::creature_body_wiggle_instance_data* last, nSPCreatureAnim::creature_body_wiggle_instance_data* result)
 {
     for (; first != last; ++first, ++result)
         if (result) {
-            result->wiggle = first->wiggle;
-            result->flag4 = first->flag4;
-            result->flag5 = first->flag5;
-            float* d = result->f; float* s = first->f;
-            d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3]; d[4] = s[4];
-            d[5] = s[5]; d[6] = s[6]; d[7] = s[7]; d[8] = s[8];
+            result->static_data = first->static_data;
+            result->enabled = first->enabled;
+            result->force_override = first->force_override;
+            float* dst = &result->world_vel.x; float* src = &first->world_vel.x;
+            dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2]; dst[3] = src[3]; dst[4] = src[4];
+            dst[5] = src[5]; dst[6] = src[6]; dst[7] = src[7]; dst[8] = src[8];
         }
     return result;
 }
 
 // @ 0x009b4a20
-nSPCreatureAnim::wiggle_instance_data_s009b_3e40* CopyWiggleInstances(nSPCreatureAnim::wiggle_instance_data_s009b_3e40* first, nSPCreatureAnim::wiggle_instance_data_s009b_3e40* last, nSPCreatureAnim::wiggle_instance_data_s009b_3e40* result)
+nSPCreatureAnim::creature_body_wiggle_instance_data* CopyWiggleInstances(nSPCreatureAnim::creature_body_wiggle_instance_data* first, nSPCreatureAnim::creature_body_wiggle_instance_data* last, nSPCreatureAnim::creature_body_wiggle_instance_data* result)
 {
     for (; first != last; ++first, ++result) {
-        result->wiggle = first->wiggle;
-        result->flag4 = first->flag4;
-        result->flag5 = first->flag5;
-        float* d = result->f; float* s = first->f;
-        d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3]; d[4] = s[4];
-        d[5] = s[5]; d[6] = s[6]; d[7] = s[7]; d[8] = s[8];
+        result->static_data = first->static_data;
+        result->enabled = first->enabled;
+        result->force_override = first->force_override;
+        float* dst = &result->world_vel.x; float* src = &first->world_vel.x;
+        dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2]; dst[3] = src[3]; dst[4] = src[4];
+        dst[5] = src[5]; dst[6] = src[6]; dst[7] = src[7]; dst[8] = src[8];
     }
     return result;
 }
@@ -3485,17 +3462,17 @@ nSPCreatureAnim::bone_xform_s009b_3e40* CopyBoneXformsBackward(nSPCreatureAnim::
 }
 
 // @ 0x009b4b10
-nSPCreatureAnim::wiggle_instance_data_s009b_3e40* CopyWiggleInstancesBackward(nSPCreatureAnim::wiggle_instance_data_s009b_3e40* first, nSPCreatureAnim::wiggle_instance_data_s009b_3e40* last, nSPCreatureAnim::wiggle_instance_data_s009b_3e40* result)
+nSPCreatureAnim::creature_body_wiggle_instance_data* CopyWiggleInstancesBackward(nSPCreatureAnim::creature_body_wiggle_instance_data* first, nSPCreatureAnim::creature_body_wiggle_instance_data* last, nSPCreatureAnim::creature_body_wiggle_instance_data* result)
 {
     while (last != first) {
         --last;
         --result;
-        result->wiggle = last->wiggle;
-        result->flag4 = last->flag4;
-        result->flag5 = last->flag5;
-        float* d = result->f; float* s = last->f;
-        d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3]; d[4] = s[4];
-        d[5] = s[5]; d[6] = s[6]; d[7] = s[7]; d[8] = s[8];
+        result->static_data = last->static_data;
+        result->enabled = last->enabled;
+        result->force_override = last->force_override;
+        float* dst = &result->world_vel.x; float* src = &last->world_vel.x;
+        dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2]; dst[3] = src[3]; dst[4] = src[4];
+        dst[5] = src[5]; dst[6] = src[6]; dst[7] = src[7]; dst[8] = src[8];
     }
     return result;
 }
