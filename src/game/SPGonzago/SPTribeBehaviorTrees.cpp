@@ -10560,24 +10560,36 @@ void __cdecl FUN_00db1fb0(Citizen_s00db_10d0* c, int, int, int, int, StDom* st)
         pRef->Release();
 }
 
+struct CreatureAnimView {
+    char  mPad00[0xb4c];
+    char* mpAnimOwner;                                           // +0xb4c
+};
+struct IdlePlayResult {
+    char mPad00[0x0c];
+    int  mKind;                                                  // +0x0c
+    char mPad10[0x04];
+    u32  mAnimA;                                                 // +0x14
+    int  mAnimB;                                                 // +0x18
+};
+
 // @ 0x00db2060
 char FUN_00db2060(void *pCreature, TaskCtx *pCtx)
 {
-    void *pAnimMgr = (char *)*(void **)((char *)pCreature + 0xb4c) + 8;
-    void *pPlay = PlayIdleAnimation(pAnimMgr, 0x10000, 0);
+    void *pAnimMgr = ((CreatureAnimView *)pCreature)->mpAnimOwner + 8;
+    IdlePlayResult *pPlay = (IdlePlayResult *)PlayIdleAnimation(pAnimMgr, 0x10000, 0);
     if (pPlay == 0)
         return 0;
 
-    char isVariantA = (*(int *)((char *)pPlay + 0xc) == 1);
+    char isVariantA = (pPlay->mKind == 1);
     pCtx->mFlag1c = isVariantA;
-    u32 animA = *(u32 *)((char *)pPlay + 0x14);
+    u32 animA = pPlay->mAnimA;
     pCtx->mState = animA;
-    pCtx->mState = *(int *)((char *)pPlay + 0x18);
+    pCtx->mState = pPlay->mAnimB;
 
     u32 chosen;
     if (isVariantA != 0) {
         InterruptAnimation(pCreature, animA, 0xffffffff, 0);
-        chosen = *(u32 *)((char *)pPlay + 0x18);
+        chosen = pPlay->mAnimB;
     } else {
         chosen = 0x2481e14;
     }
@@ -10621,6 +10633,11 @@ char FUN_00db2060(void *pCreature, TaskCtx *pCtx)
     return 1;
 }
 
+struct TaskOwnerView {
+    char  mPad00[0x08];
+    void* mpOwner;                                               // +0x08
+};
+
 // @ 0x00db21b0
 char FUN_00db21b0(void *pCreature, u32 a2, u32 a3, u32 a4, u32 a5, TaskCtx *pCtx, void *pTask, u32 a8, u32 a9)
 {
@@ -10631,7 +10648,7 @@ char FUN_00db21b0(void *pCreature, u32 a2, u32 a3, u32 a4, u32 a5, TaskCtx *pCtx
         pCtx->mpRefC = 0;
     }
 
-    void *pAnimMgr = (char *)*(void **)((char *)pCreature + 0xb4c) + 8;
+    void *pAnimMgr = ((CreatureAnimView *)pCreature)->mpAnimOwner + 8;
     void *pPlay = PlayIdleAnimation(pAnimMgr, 0x1000000, 0);
     void *pRef1 = pPlay;
     pCtx->mState = 1;
@@ -10641,13 +10658,13 @@ char FUN_00db21b0(void *pCreature, u32 a2, u32 a3, u32 a4, u32 a5, TaskCtx *pCtx
     void *pRef3 = FUN_00d998d0(pPlay, 0x4f396a66);
 
     if (pTask != 0) {
-        void *pOwner = *(void **)((char *)pTask + 8);
+        void *pOwner = ((TaskOwnerView *)pTask)->mpOwner;
         if (pOwner == 0)
             RefStore(&pCtx->mpRefB, 0);
         else
             RefStore(&pCtx->mpRefB, ((F1u_p)VS(pOwner, 0xc))(pOwner, 0x116d858));
 
-        pOwner = *(void **)((char *)pTask + 8);
+        pOwner = ((TaskOwnerView *)pTask)->mpOwner;
         if (pOwner == 0)
             RefStore(&pCtx->mpRefA, 0);
         else
@@ -10675,10 +10692,10 @@ char FUN_00db21b0(void *pCreature, u32 a2, u32 a3, u32 a4, u32 a5, TaskCtx *pCtx
 
     ((F3p)VS(pCreature, 0x84))(pCreature, pUse, (void *)1, (int)3);
 
-    void *pPos = ((F0p)VS((char *)pUse + 0x34, 0x2c))((char *)pUse + 0x34);
-    pCtx->mPosX = *(float *)pPos;
-    pCtx->mPosY = *(float *)((char *)pPos + 4);
-    pCtx->mPosZ = *(float *)((char *)pPos + 8);
+    Vec3 *pPos = (Vec3 *)((F0p)VS((char *)pUse + 0x34, 0x2c))((char *)pUse + 0x34);
+    pCtx->mPosX = pPos->x;
+    pCtx->mPosY = pPos->y;
+    pCtx->mPosZ = pPos->z;
     pCtx->mSpotIndex = -1;
     pCtx->mTimer = 0.0f;
     pCtx->mFlag1d = 0;
@@ -10899,17 +10916,33 @@ char SP__TRIBE_REPAIR_Tick(void *pCreature, TaskCtx *pCtx, float dt)
     return 1;
 }
 
+struct EffectSourceList {
+    char  mPad00[0x14];
+    void** mpBegin;                                              // +0x14
+    void** mpEnd;                                                // +0x18
+};
+struct EffectSource {
+    char  mPad00[0x10];
+    float mX;                                                    // +0x10
+    float mY;                                                    // +0x14
+    float mZ;                                                    // +0x18
+    char  mPad1c[0x04];
+    u32   mBody[9];                                              // +0x20
+    char  mPad44[0x58 - 0x44];
+    u32   mKey;                                                  // +0x58
+};
+
 // @ 0x00db2c00
 void FUN_00db2c00(void *pThis)
 {
-    void **pIt = *(void ***)((char *)pThis + 0x14);
-    void **pEnd = *(void ***)((char *)pThis + 0x18);
+    void **pIt = ((EffectSourceList *)pThis)->mpBegin;
+    void **pEnd = ((EffectSourceList *)pThis)->mpEnd;
     if (pIt == pEnd)
         return;
 
     do {
-        void *pObj = *pIt;
-        u32 key = *(u32 *)((char *)pObj + 0x58);
+        EffectSource *pObj = (EffectSource *)*pIt;
+        u32 key = pObj->mKey;
         u32 effectId = 0;
         if (key == 0x29c388a)
             effectId = *(u32 *)0x0159d564;
@@ -10944,9 +10977,9 @@ void FUN_00db2c00(void *pThis)
             float base[3];
             FUN_00b02b90(base, 0);
 
-            float px = *(float *)((char *)pObj + 0x10);
-            float py = *(float *)((char *)pObj + 0x14);
-            float pz = *(float *)((char *)pObj + 0x18);
+            float px = pObj->mX;
+            float py = pObj->mY;
+            float pz = pObj->mZ;
             float dx = px - base[0];
             float dy = py - base[1];
             float dz = pz - base[2];
@@ -10960,7 +10993,7 @@ void FUN_00db2c00(void *pThis)
             blk.mPosY = fy;
             blk.mPosZ = fz;
             for (int k = 0; k < 9; k++)
-                blk.mBody[k] = *(u32 *)((char *)pObj + 0x20 + k * 4);
+                blk.mBody[k] = pObj->mBody[k];
             blk.mCount += 2;
             blk.mFlags |= 4;
             blk.mFlags |= 2;
