@@ -1339,13 +1339,7 @@ struct string16 {
     string16 substr(unsigned int position, unsigned int n) const;         // 0x00453d20
     string16& operator=(const string16& x);                               // 0x0057cb60
 };
-struct cString {
-    uint32_t mData[4];
-    cString();                                                            // 0x006b5060
-    ~cString();                                                           // 0x006b5240
-    void Load(uint32_t tableID, uint32_t instanceID, const char16* pDefault);  // 0x006b54b0
-    const char16* GetText();                                              // 0x006b55c0
-};
+using SP::cString;
 class IHandlerForward {
 public:
     virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
@@ -3037,7 +3031,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         }
         cString text;
         text.Load(0xd7f9d626, textID, L"*error message*");
-        TextDisplayHost()->GetTextDisplay()->ShowText(text.GetText(), 0);
+        TextDisplayHost()->GetTextDisplay()->ShowText(text.c_str(), 0);
         mDialogState = 6;
         CalloutMessageBox(&gCalloutTarget, &kCalloutError);
         return true;
