@@ -387,6 +387,24 @@ namespace Swarm {
 Vec2f SquareToCircle(Vec2f p);                                                                       // 0x00a7c630
 void CubeToSphereSurface(float* out, const float* p);                                                // 0x00a88400
 void SquareToRing(float* out, float u, float v, float innerRadius);                                  // 0x00a88490
+struct Vec2Sret : public Vec2f {
+    Vec2Sret() {}
+    Vec2Sret(float px, float py) { x = px; y = py; }
+    Vec2Sret(const Vec2Sret& o) { x = o.x; y = o.y; }
+};
+Vec2Sret SquareToCircleRet(Vec2Sret p);                                                              // 0x00a7c630
+__declspec(noinline) Vec2Sret SquareToRingRet(Vec2Sret p, float innerRadius)                         // 0x00a88490
+{
+    Vec2Sret out;
+    SquareToRing(&out.x, p.x, p.y, innerRadius);
+    return out;
+}
+__declspec(noinline) Vec3f CubeToSphereSurfaceRet(const Vec3f& p)                                    // 0x00a88400
+{
+    Vec3f out;
+    CubeToSphereSurface(&out.x, &p.x);
+    return out;
+}
 void EffectPropagateParams(EA::Swarm::cEffectParams* params, EA::Swarm::cIComponent* component);     // 0x00a88640
 
 struct cHalton2D {
@@ -2505,6 +2523,63 @@ void cDistributeEffect::CreateSamples2D(int count, int first, int last)
     }
 }
 
+static inline void FastSinCos2(float a, float& s, float& c)
+{
+    float t = a * gSinCosInvStep + 12582912.0f;
+    union { float f; int i; } bits;
+    bits.f = t;
+    int i = (bits.i & 0xf) * 2;
+    float s0 = gSinCosTable[i];
+    float c0 = 0.0f;
+    float r = a - static_cast<float>(bits.i - 0x4b400000) * gSinCosStep;
+    c0 = gSinCosTable[i + 1];
+    c = c0 - (c0 * r * 0.5f + s0) * r;
+    s = (c0 - s0 * r * 0.5f) * r + s0;
+}
+
+static __forceinline Vec3f RotateByMatrix2(const Vec3f& v, const Mat33f& m)
+{
+    return MakeVec3((m.zAxis.x * v.z + m.xAxis.x * v.x) + m.yAxis.x * v.y,
+                    (m.zAxis.y * v.z + m.xAxis.y * v.x) + m.yAxis.y * v.y,
+                    (m.zAxis.z * v.z + m.yAxis.z * v.y) + m.xAxis.z * v.x);
+}
+
+static __forceinline void PushBackSimple(cDistributeEffect* eff, const cDistributeSample& value)
+{
+    cDistributeSample* pEnd = eff->mSamples.mpEnd;
+    cDistributeSampleVector& vec = eff->mSamples;
+    if (pEnd < vec.mpCapacity) {
+        vec.mpEnd = pEnd + 1;
+        if (pEnd)
+            ::new (pEnd) cDistributeSample(value);
+    } else {
+        vec.DoInsertValue(pEnd, value);
+    }
+}
+
+static __forceinline bool IsTransformId(float descScale, const cTransform& descTransform)
+{
+    if (descScale != 1.0f)
+        return false;
+    if (descTransform.mFlags & (cTransform::kHasRotation | cTransform::kHasTranslation))
+        return false;
+    return true;
+}
+
+static __forceinline void FinishClusteredSample(cDistributeEffect* eff, const cTransform& sampleTransform,
+                                                float descScale, const cTransform& descTransform, int i)
+{
+    if (!IsTransformId(descScale, descTransform)) {
+        cTransform t(sampleTransform);
+        t.PreTransformBy(descTransform);
+        EA::Swarm::cSampleBuf sb;
+        eff->mSamples.push_back(*sb.Init(t, i));
+    } else {
+        EA::Swarm::cSampleBuf sb;
+        PushBackSimple(eff, *sb.Init(sampleTransform, i));
+    }
+}
+
 // @ 0x00a8dea0
 void cDistributeEffect::CreateClusteredSamples2D(int count, int first, int last)
 {
@@ -2516,17 +2591,19 @@ void cDistributeEffect::CreateClusteredSamples2D(int count, int first, int last)
     sampleTransform.SetRotation(tf.mRotation);
     sampleTransform.SetScale(mSizeScale);
 
-    int n = mDesc->mNumClusters;
-    int base = mDesc->mClusterStart;
-    int seedIndex = mDesc->mSeed + first;
+    const cDistributeDescription* __restrict desc0 = mDesc;
+    int n = desc0->mNumClusters;
+    int seedIndex = desc0->mSeed + first;
+    cHalton2D cellGen(0);
+    cHalton2D subGen(0);
+    int base = desc0->mClusterStart;
     int cell = seedIndex / n;
-    cHalton2D cellGen;
-    cHalton2D subGen;
-    cellGen.Seed(seedIndex % n + base);
+    cellGen.Seed(base + seedIndex % n);
     unsigned step = 0x50000000 / n;
     unsigned phase = (seedIndex - cell * n) * step;
-    subGen.Seed((phase >> 24) + cell * 5);
+    unsigned subIdx = (phase >> 24) + cell * 5;
     phase &= 0xfffffff;
+    subGen.Seed(subIdx);
     bool bReseed = ((mDesc->mFlags >> 13) & 1) != 0;
     float invN = 1.0f / static_cast<float>(n);
 
@@ -2542,60 +2619,73 @@ void cDistributeEffect::CreateClusteredSamples2D(int count, int first, int last)
             }
         }
         phase += step;
-        float dx = subGen.mValue.x - 0.5f;
-        float dy = subGen.mValue.y - 0.5f;
+        float dy = 0.0f;
+        float dx = 0.0f;
+        dx = subGen.mValue.x - 0.5f;
+        dy = subGen.mValue.y - 0.5f;
         while (phase & 0xf0000000) {
             subGen.Next();
             phase -= 0x10000000;
         }
 
-        float radius = SampleCurveRange(mDesc->mClusterSizeCurve.mpBegin, mDesc->mClusterSizeCurve.mpEnd,
-                                        static_cast<float>(static_cast<unsigned>(cellGen.mIndex - base)) * invN) * 0.5f;
-        if (dx * dx + dy * dy > radius * radius)
+        float t = static_cast<float>(static_cast<unsigned>(cellGen.mIndex - base)) * invN;
+        float radius = SampleCurve1P(mDesc->mClusterSizeCurve, t) * 0.5f;
+        if (((dx * dx)) + ((dy * dy)) > ((radius * radius)))
             continue;
 
-        Vec2f p;
-        p.x = dx * mDesc->mClusterScale + cellGen.mValue.x;
-        p.y = cellGen.mValue.y + dy * mDesc->mClusterScale;
-        switch (mDesc->mSourceType) {
+        cDistributeDescription* __restrict desc = mDesc;
+        float cx = cellGen.mValue.x;
+        float tx = dx * desc->mClusterScale;
+        float dyScaled = dy * desc->mClusterScale;
+        Vec2Sret p(tx + cx, 0.0f);
+        float py = cellGen.mValue.y + dyScaled;
+        p.y = py;
+        switch (desc->mSourceType) {
         case 0:
-            p = MakeVec2(p.x * 2.0f - kVector2One.x, p.y * 2.0f - kVector2One.y);
+            static_cast<Vec2f&>(p) = MakeVec2(p.x * 2.0f - kVector2One.x, py * 2.0f - kVector2One.y);
             break;
         case 1:
-            p = EA::Swarm::SquareToCircle(p);
+            p = EA::Swarm::SquareToCircleRet(Vec2Sret(p.x, py));
             break;
-        case 2: {
-            float ring[2];
-            EA::Swarm::SquareToRing(ring, p.x, p.y, mDesc->mRingInnerRadius);
-            p = MakeVec2(ring[0], ring[1]);
+        case 2:
+            p = EA::Swarm::SquareToRingRet(Vec2Sret(p.x, py), desc->mRingInnerRadius);
             break;
         }
-        }
 
-        Vec3f pos = MakeVec3(mSubdivScale.x * p.x + mSubdivOffset.x,
-                             mSubdivScale.y * p.y + mSubdivOffset.y,
-                             mSubdivScale.z * 0.0f + mSubdivOffset.z);
+        Vec3f pos = MakeVec3(p.x * mSubdivScale.x,
+                             mSubdivScale.y * p.y,
+                             mSubdivScale.z * 0.0f);
+        pos.x += mSubdivOffset.x;
+        pos.y += mSubdivOffset.y;
+        pos.z += mSubdivOffset.z;
 
-        if (mFlags & 0x10) {
+        uint32_t flags = mFlags;
+        if (static_cast<unsigned char>((flags >> 4) & 1)) {
             float z = pos.x;
             float angle = pos.y * 3.14159265f;
             float r = sqrtf(1.0f - z * z);
             float s, c;
-            FastSinCos(angle, s, c);
+            FastSinCos2(angle, s, c);
             pos = MakeVec3(c * r, s * r, z);
-        } else if (mFlags & 0x20) {
-            float out[3];
-            float in[3] = { pos.x, pos.y, pos.z };
-            EA::Swarm::CubeToSphereSurface(out, in);
-            pos = MakeVec3(out[0], out[1], out[2]);
+        } else if (static_cast<unsigned char>((flags >> 5) & 1)) {
+            pos = EA::Swarm::CubeToSphereSurfaceRet(pos);
         }
 
         if (tf.mFlags & cTransform::kHasRotation)
-            pos = RotateByMatrix(pos, tf.mRotation);
-        pos.x = tf.mTranslation.x + tf.mScale * pos.x;
-        pos.y = tf.mTranslation.y + pos.y * tf.mScale;
-        pos.z = tf.mTranslation.z + pos.z * tf.mScale;
-        AddSample(sampleTransform, pos, i, count);
+            pos = RotateByMatrix2(pos, tf.mRotation);
+        pos.y *= tf.mScale;
+        pos.x *= tf.mScale;
+        pos.z *= tf.mScale;
+        pos.y += tf.mTranslation.y;
+        pos.x += tf.mTranslation.x;
+        pos.z += tf.mTranslation.z;
+        if (mEmitMap && ProjectSample(&pos, i, count))
+            continue;
+        if (mPinMap)
+            MapSample(&pos);
+        sampleTransform.SetTranslation(pos);
+        cDistributeDescription* __restrict desc2 = mDesc;
+        FinishClusteredSample(this, sampleTransform, desc2->mTransform.mScale, desc2->mTransform, i);
     }
 }
 
