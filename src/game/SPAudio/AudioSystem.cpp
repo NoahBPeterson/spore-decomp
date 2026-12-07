@@ -2864,7 +2864,8 @@ struct HashA_00a21eb0 {
     unsigned  mWord0;                         // +0x00
     HashNodeA**     mpBuckets;                         // +0x04
     unsigned mnBuckets;                         // +0x08
-    char     mMid[0x10];                        // +0x0c
+    unsigned mnElements;                        // +0x0c
+    char     mMid[0xc];                         // +0x10
     void*    mpFreeList;                        // +0x1c
     unsigned mWord20;                           // +0x20
     char*    mpPoolBegin;                       // +0x24
@@ -2878,7 +2879,8 @@ struct HashB_00a22060 {
     unsigned  mWord0;                         // +0x00
     HashNodeB**     mpBuckets;                         // +0x04
     unsigned mnBuckets;                         // +0x08
-    char     mMid[0x10];                        // +0x0c
+    unsigned mnElements;                        // +0x0c
+    char     mMid[0xc];                         // +0x10
     void*    mpFreeList;                        // +0x1c
     unsigned mWord20;                           // +0x20
     char*    mpPoolBegin;                       // +0x24
@@ -2892,7 +2894,8 @@ struct HashC_00a22110 {
     unsigned  mWord0;                         // +0x00
     HashNodeC**     mpBuckets;                         // +0x04
     unsigned mnBuckets;                         // +0x08
-    char     mMid[0x10];                        // +0x0c
+    unsigned mnElements;                        // +0x0c
+    char     mMid[0xc];                         // +0x10
     void*    mpFreeList;                        // +0x1c
     unsigned mWord20;                           // +0x20
     char*    mpPoolBegin;                       // +0x24
@@ -8534,21 +8537,21 @@ int SmallStubs::GetOrInsert(int* key)
 // @ 0x00a2aa70
 void SmallStubs::Dtor()
 {
-    char* hb = (char*)this + 4;
-    HashBase* h = (HashBase*)hb;
-    h->DoFreeNodes(*(void**)(hb + 4), *(void**)(hb + 8));
-    void* p = *(void**)(hb + 4);
-    *(void**)(hb + 0xc) = 0;
-    if (*(u32*)(hb + 8) > 1 && p != *(void**)(hb + 0x30)) {
-        if (p < *(void**)(hb + 0x24) || p >= *(void**)(hb + 0x28)) {
+    HashC_00a22110* h = (HashC_00a22110*)((char*)this + 4);
+    ((HashBase*)h)->DoFreeNodes(h->mpBuckets, (void*)h->mnBuckets);
+    void* p = h->mpBuckets;
+    h->mnElements = 0;
+    if (h->mnBuckets > 1 && p != h->mpInline) {
+        if (p < h->mpPoolBegin || p >= h->mpPoolEnd) {
             operator_delete__(p);
         } else {
-            *(void**)p = *(void**)(hb + 0x1c);
-            *(void**)(hb + 0x1c) = p;
+            *(void**)p = h->mpFreeList;
+            h->mpFreeList = p;
             return;
         }
     }
 }
+
 
 // @ 0x00a2ab40
 void Vec12::pushEmpty()
