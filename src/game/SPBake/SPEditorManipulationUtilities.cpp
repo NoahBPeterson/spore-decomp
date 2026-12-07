@@ -188,7 +188,7 @@ struct cSPEditorBlock_s0049_0a70 : RefObj {
     cSPEditorBlock_s0049_0a70* GetLink3e0() const { return mLink3e0; }
     cSPEditorBlock_s0049_0a70* GetLink3e4() const { return mLink3e4; }
     int GetWeight() const { return mWeight; }
-    void FUN_0044e7c0(int x);          // @ 0x44e7c0
+    void SetSnapType(int x);          // @ 0x44e7c0
     uint32_t Word(uint32_t i) const { return mFlags[i >> 5]; }
     bool TestFlag(uint32_t i) const {
         if (i < 0x3c) return (Word(i) & (1u << (i % 32))) != 0;
@@ -895,7 +895,7 @@ struct Matrix3_s0049_6d30 {
     Matrix3_s0049_6d30() {}
     Matrix3_s0049_6d30(const Matrix3_s0049_6d30& src);   // copy ctor, 0x41cb40
 };
-char FUN_004a7e60(void* p);
+char BlockBlocked(void* p);
 struct X973 {
     char pad[0xdc8];
     uint32_t flags;                       // 0xdc8
@@ -1021,7 +1021,7 @@ Vector3_s0049_74e0* Vec_NegateO(Vector3_s0049_74e0* out, Vec3O_s0049_74e0* in); 
 Vector3_s0049_74e0 Vec_Normalize(const Vector3_s0049_74e0& in);                            // 0x00436ce0
 float VectorLength(Vector3_s0049_74e0* v);                                      // 0x0040ae50
 Vec3O_s0049_74e0 Vec_Normalize2(const Vec3O_s0049_74e0& in);                               // 0x00436ce0
-bool FUN_004a7e60(X982* p);
+bool BlockBlocked(X982* p);
 int PickBlocks(BlockVector_s0049_74e0* blocks, Vector3_s0049_74e0 a, Vector3_s0049_74e0 b, Vector3_s0049_74e0* hitPos, Vector3_s0049_74e0* hitNormal,
                int* hitBlock, bool* flag, int c);                    // 0x004a4840
 struct X982 : cSPEditorBlock_s0049_74e0 {
@@ -1045,7 +1045,7 @@ struct X982 : cSPEditorBlock_s0049_74e0 {
     bool FUN_0043bd50(Vec3O_s0049_74e0 v, float f);   // 0x0043bd50
     bool FUN_0043bd50(Vector3_s0049_74e0 v, float f); // 0x0043bd50 (inline-copied argument)
     bool FUN_0043bc70(float a, float b);   // 0x0043bc70
-    void FUN_0043ffa0(Matrix3_s0049_74e0 m);          // 0x0043ffa0
+    void SetUserOrientation(Matrix3_s0049_74e0 m);          // 0x0043ffa0
     void MoveTo(int a, Vector3_s0049_74e0 b, Vector3_s0049_74e0 c, char d);  // 0x00436fa0
 };
 void RepinBlockToTorso(X982* p, Vector3_s0049_74e0 v, Matrix3_s0049_74e0 m, int a);        // 0x0049fbd0
@@ -1094,7 +1094,7 @@ struct RefCountV {
 struct Model {                                  // SP::cSPEditorModel (retail layout: vptr, then refcount base at +4)
     virtual void m0();
     RefCountV rc;
-    bool FUN_004adc40();                        // 0x004adc40
+    bool UsingSymmetry();                        // 0x004adc40
 };
 template <class T> struct AutoRefModel {
     T* mp;
@@ -1550,7 +1550,7 @@ struct UIntVector {
 };
 struct cSPEditorModel_s004a_7c30 {
     char pad0[0x18];
-    bool FUN_004adc40();             // +0x0
+    bool UsingSymmetry();             // +0x0
     int  GetBlockCount();            // 0x4accf0
     cSPEditorBlock_s004a_7c30* GetBlock(int i); // 0x4accb0
 };
@@ -2153,13 +2153,13 @@ struct cSPEditorBlock_s0049_fbd0 {
     cSPEditorModel_s0049_fbd0* GetEditorModel() { return mEditorModel; }
     void FUN_448e90(cSPVector3_s0049_fbd0* v, int a);       // @ 0x448e90
     void FUN_449420(Matrix33T_s0049_fbd0* m, int a);        // @ 0x449420
-    void FUN_43ffa0(cSPMatrix3_s0049_fbd0 m);               // @ 0x43ffa0
+    void SetUserOrientation(cSPMatrix3_s0049_fbd0 m);               // @ 0x43ffa0
     float* GetBBox(float* out, int, int, int);   // @ 0x44ae00
 };
 struct cSPEditorModel_s0049_fbd0 {
     cSPEditorBlock_s0049_fbd0* GetBlock(int i);             // @ 0x4accb0
     int GetBlockCount();                         // @ 0x4accf0
-    bool FUN_4adc40();                           // @ 0x4adc40
+    bool UsingSymmetry();                           // @ 0x4adc40
     float FUN_4adaa0();                          // @ 0x4adaa0
 };
 struct cSPEditorLimbStructure {
@@ -2383,7 +2383,7 @@ struct cSPEditorModel_s004a_3dc0 {
     cSPEditorBlock_s004a_3dc0* GetBlock(int i);             // @ 0x4accb0
     int GetBlockCount();                         // @ 0x4accf0
     float GetScale();                            // @ 0x4adaa0
-    bool  FUN_4adc40();                          // @ 0x4adc40
+    bool  UsingSymmetry();                          // @ 0x4adc40
 };
 struct cSPEditorBlock_s004a_3dc0 {
     virtual void _v0();
@@ -3761,7 +3761,7 @@ struct UIntVector_s004a_0b70 {
 };
 struct cSPEditorBlock_s004a_0b70;
 struct cSPEditorModel_s004a_0b70 {
-    bool FUN_4adc40();                                       // 0x4adc40 (returns byte +0x4f)
+    bool UsingSymmetry();                                       // 0x4adc40 (returns byte +0x4f)
     cSPEditorBlock_s004a_0b70* GetBlock(int i);                         // @ 0x4accb0
     int GetBlockCount();                                     // @ 0x4accf0
     float GetScale();                                        // @ 0x4adaa0
@@ -3850,7 +3850,7 @@ struct cSPEditorBlock_s004a_0b70 {
 void* __cdecl operator new(unsigned sz, const char* name, int a, int b, int c, int d);  // @ 0xf473a0
 void __cdecl SetSymmetricBlocksUIState(cSPEditorBlock_s004a_0b70* b, int a, int c);   // @ 0x4a7f30
 void __cdecl DeleteInvalidBlocks(cSPEditorBlock_s004a_0b70* b, int a);                // @ 0x4a6f10
-bool __cdecl FUN_4a7e60(cSPEditorBlock_s004a_0b70* b);
+bool __cdecl BlockBlocked(cSPEditorBlock_s004a_0b70* b);
 bool __cdecl FUN_4a7dd0(cSPEditorBlock_s004a_0b70* b);
 // ---- items of slice s004a0b70 end
 
@@ -3987,7 +3987,7 @@ int CountSnapBlocks(cSPEditorBlock_s004a_29a0* b, int flag); // 0x00491350
 cSPMatrix3_s004a_29a0 BuildSymmetricOrientation(cSPMatrix3_s004a_29a0 m, int mode);   // 0x004a25f0
 void RepinBlockToTorso(cSPEditorBlock_s004a_29a0* b, Vec3_s004a_29a0 pos, cSPMatrix3_s004a_29a0 m, int flag);   // 0x0049fbd0
 void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_29a0* b, int a, int c);   // 0x004a7f30
-bool FUN_4a7e60(cSPEditorBlock_s004a_29a0* b);               // 0x004a7e60
+bool BlockBlocked(cSPEditorBlock_s004a_29a0* b);               // 0x004a7e60
 bool FUN_4a7dd0(cSPEditorBlock_s004a_29a0* b);               // 0x004a7dd0
 // ---- items of slice s004a29a0 end
 
@@ -4232,7 +4232,7 @@ struct cSPEditorBlock_s004a_6690 {
 struct cSPEditorModel_s004a_6690 : cSPEditorModelBase, RefCountTemplate_s004a_6690 {      // RefCountTemplate at +4
     cSPEditorBlock_s004a_6690* GetBlock(int i);                                // 0x4accb0
     int GetBlockCount();                                            // 0x4accf0
-    bool FUN_4adc40();                                              // 0x4adc40
+    bool UsingSymmetry();                                              // 0x4adc40
     void FUN_4adc20(int v);                                         // 0x4adc20
     cSPEditorPhysicsWorld_s004a_6690* GetPhysicsWorld();                       // 0x004ad450
 };
@@ -8297,7 +8297,7 @@ float GetAlignmentPosition(cSPEditorBlock_s0049_0a70* self, Mgr* mgr, Vec3 v, Ma
     Matrix3 t16(m);
     float v25 = -1.0f;
     int n23 = -2;
-    self->FUN_0044e7c0(n23);
+    self->SetSnapType(n23);
     v25 = FUN_00492e70(self, &t29, &t16, &n23, t4, flag);
 
     if (p40 != -1.0f || value != -1.0f) {
@@ -8326,7 +8326,7 @@ float GetAlignmentPosition(cSPEditorBlock_s0049_0a70* self, Mgr* mgr, Vec3 v, Ma
         if (idx == -1.0f && v25 != -1.0f) {
             dst.y = t29[1];
             dst.x = t29[0];
-            self->FUN_0044e7c0(n23);
+            self->SetSnapType(n23);
             hi = t16;
             t23 = v25;
         } else if (v25 == -1.0f && idx != -1.0f) {
@@ -9316,7 +9316,7 @@ char FUN_004973f0(X973* p, void* mat, float f, char flag)
             if ((p->flags & 1) == 0) {
                 result = 1;
             } else {
-                if (FUN_004a7e60(p) || flag)
+                if (BlockBlocked(p) || flag)
                     result = 1;
             }
         }
@@ -9407,7 +9407,7 @@ bool FUN_004974e0(X982* p, Vec3O_s0049_74e0 v, Vec3O_s0049_74e0* outHit, bool* o
                 }
                 if (r) {
                     if (p->GetFlag(0)) {
-                        if (FUN_004a7e60(p) || force)
+                        if (BlockBlocked(p) || force)
                             r = true;
                         else
                             r = false;
@@ -9486,7 +9486,7 @@ bool FUN_004982b0(X982* p, char a, float b, char c)
     Matrix3_s0049_74e0 m2(*(Matrix3_s0049_74e0*)((char*)p + 0xf0));
     bool r = FUN_00498470(p, &v, &m1, &m2, a, b, c, 1);
     if (r) {
-        p->FUN_0043ffa0(m2);
+        p->SetUserOrientation(m2);
         RepinBlockToTorso(p, v, m1, 0);
     }
     return r;
@@ -9507,7 +9507,7 @@ void FUN_004983d0(X982* p, uint8_t flag)
 // @ 0x00498470
 bool FUN_00498470(Block* blk, P3* pos, Matrix3_s0049_8470* m1, Matrix3_s0049_8470* m2, bool e, float f, uint8_t g, char h)
 {
-    if (blk != 0 && (blk->mSocketBlock || g != 0) && blk->mEditorModel && blk->mEditorModel->FUN_004adc40()) {
+    if (blk != 0 && (blk->mSocketBlock || g != 0) && blk->mEditorModel && blk->mEditorModel->UsingSymmetry()) {
         bool is15 = blk->mFlags.test(0xf);
         bool b1 = true;
         P3 outPos;
@@ -9546,7 +9546,7 @@ bool FUN_00498470(Block* blk, P3* pos, Matrix3_s0049_8470* m1, Matrix3_s0049_847
 bool FUN_004986d0(Block* blk)
 {
     if (blk != 0) {
-        bool ok = blk->mEditorModel ? blk->mEditorModel->FUN_004adc40() : false;
+        bool ok = blk->mEditorModel ? blk->mEditorModel->UsingSymmetry() : false;
         if (!ok)
             return false;
         if (blk->mFlags.test(0xf) && !blk->mSocketBlock) {
@@ -10604,7 +10604,7 @@ void RepinBlockToTorso(cSPEditorBlock_s0049_fbd0* block, cSPVector3_s0049_fbd0 t
     }
     block->FUN_448e90(&t, 1);
     if (flag) {
-        block->FUN_43ffa0(r);
+        block->SetUserOrientation(r);
         block->FUN_449420(&block->mTorsoMat, 1);
     } else {
         block->FUN_449420(&r, 1);
@@ -10615,7 +10615,7 @@ void RepinBlockToTorso(cSPEditorBlock_s0049_fbd0* block, cSPVector3_s0049_fbd0 t
     char alloc;
     RefBlockVec touched(alloc);
     if (block->mParent) {
-        if (block->mEditorModel->FUN_4adc40()) {
+        if (block->mEditorModel->UsingSymmetry()) {
             if (FUN_49dd20(block->mParent, (LimbVec<cSPEditorBlock_s0049_fbd0*>*)&touched, 0)) {
                 FUN_49efc0(block->mParent, parentPos, block->mParent->mPosition,
                            parentMat, block->mParent->mOrientation, (LimbVec<cSPEditorBlock_s0049_fbd0*>*)&touched);
@@ -10881,7 +10881,7 @@ void FUN_4a1070(cSPEditorBlock_s004a_0b70* block)
     cSPEditorHandle* handle = block->mHandle;
     block->SetBooleanAttribute(0xc, false);
     handle->SetActive(true, false);
-    if (model->FUN_4adc40()) {
+    if (model->UsingSymmetry()) {
         cSPEditorBlock_s004a_0b70* sym = block->mSymmetricBlock;
         if (sym && sym->mHandle) {
             sym->mHandle->SetActive(true, false);
@@ -10939,7 +10939,7 @@ void FUN_4a1070(cSPEditorBlock_s004a_0b70* block)
             SetSymmetricBlocksUIState(nb, 0, 0);
         }
     }
-    if (socket && socket->mFlags.test(0xb) && FUN_4a7e60(socket) && !FUN_4a7dd0(socket)) {
+    if (socket && socket->mFlags.test(0xb) && BlockBlocked(socket) && !FUN_4a7dd0(socket)) {
         cSPEditorLimbStructure_s004a_0b70 limbA;
         cSPEditorLimbStructure_s004a_0b70 limbB;
         limbA.Build(socket, 0, 1);
@@ -11372,7 +11372,7 @@ void SnapBlockToSocket(cSPEditorBlock_s004a_29a0* block, int unused, cSPEditorBl
                 pin->mModel->SetState(1, 0);
         }
         SetSymmetricBlocksUIState(block, 0, 0);
-        if (target->GetBooleanAttribute(0xb) && FUN_4a7e60(target) && !FUN_4a7dd0(target)) {
+        if (target->GetBooleanAttribute(0xb) && BlockBlocked(target) && !FUN_4a7dd0(target)) {
             cSPEditorLimbStructure_s004a_29a0 limb;
             cSPEditorLimbStructure_s004a_29a0 pinLimb;
             limb.Init(block, 0, 0);
@@ -11463,7 +11463,7 @@ cSPEditorBlock_s004a_3dc0* FUN_4a3dc0(cSPEditorBlock_s004a_3dc0* block, BlockVec
                 if (it == exclude->mpEnd) {
                     cSPEditorBlock_s004a_3dc0* parent = other->mParent;
                     bool proceed = false;
-                    if (!model->FUN_4adc40() || !parent) {
+                    if (!model->UsingSymmetry() || !parent) {
                         proceed = true;
                     } else {
                         cSPEditorBlock_s004a_3dc0** it2 = exclude->mpBegin;
@@ -11823,7 +11823,7 @@ void AssignCollisionGroups(cSPEditorBlock_s004a_6690* block, BlockVector_s004a_6
 {
     AutoRefCount_s004a_6690<cSPEditorModel_s004a_6690> model(block->GetEditorModel());
     if (model) {
-        bool symmetry = model->FUN_4adc40();
+        bool symmetry = model->UsingSymmetry();
         for (int i = 0, size = model->GetBlockCount(); i < size; i++) {
             cSPEditorBlock_s004a_6690* b = model->GetBlock(i);
             b->SetCollisionGroup(grpAll);
@@ -11876,7 +11876,7 @@ void AssignCollisionGroups(cSPEditorBlock_s004a_6690* block, BlockVector_s004a_6
 // @ 0x004a6ca0
 void FUN_4a6ca0(cSPEditorModel_s004a_6690* model, int value)
 {
-    bool saved = model->FUN_4adc40();
+    bool saved = model->UsingSymmetry();
     model->FUN_4adc20(0);
     int t14 = 0;
     int tmp = model->GetBlockCount();
@@ -11893,7 +11893,7 @@ void FUN_4a6d20(cSPEditorBlock_s004a_6690* block, BlockVector_s004a_6690* blocks
     AutoRefCount_s004a_6690<cSPEditorModel_s004a_6690> model(block->GetEditorModel());
     if (model) {
         bool valid;
-        bool symmetry = model->FUN_4adc40();
+        bool symmetry = model->UsingSymmetry();
         model->FUN_4adc20(0);
         valid = invalid ? false : block->FUN_43fc20(0);
         block->SetValid(valid, skin);
@@ -12044,7 +12044,7 @@ void GatherBlocks(cSPEditorBlock_s004a_7c30* block, UIntVector* outBlocks)
         if (blk == 0 || blk == block) continue;
         if (!SameKey((ResKeySource*)blk, (ResKeySource*)block)) continue;
         outBlocks->push_back((uint32_t)blk);
-        if (!model->FUN_004adc40()) continue;
+        if (!model->UsingSymmetry()) continue;
         uint32_t v = (uint32_t)blk->mLinked;
         if (v == 0) continue;
         uint32_t* it = outBlocks->mpBegin;
@@ -12093,7 +12093,7 @@ bool AdjacentDir(int a, int b, unsigned char flipped)
 // @ 0x004a7f30
 void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30* b, unsigned int uiState, unsigned char p3)
 {
-    if (b->GetModel() != 0 && b->GetModel()->FUN_004adc40() && !b->IsFlagSet(0x39)) {
+    if (b->GetModel() != 0 && b->GetModel()->UsingSymmetry() && !b->IsFlagSet(0x39)) {
         int item = b->CalculateSymmetrySign();
         cSPEditorBlock_s004a_7c30* p13 = b->GetParent2();
         if (b->IsFlagSet(0x23)) {
