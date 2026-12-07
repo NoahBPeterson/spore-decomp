@@ -10390,6 +10390,11 @@ void __cdecl FUN_00db16d0(Citizen_s00db_10d0* c, int, int, int, int, StEatD* st)
         p0c->Release();
 }
 
+struct TribeStockView {
+    char  mPad00[0x2c0];
+    float mfStock;                                               // +0x2c0
+};
+
 // @ 0x00db1790
 int __cdecl FUN_00db1790(Citizen_s00db_10d0* c, float lim, int, int, int, StEat* st)
 {
@@ -10401,10 +10406,10 @@ int __cdecl FUN_00db1790(Citizen_s00db_10d0* c, float lim, int, int, int, StEat*
     VAny* tool = (VAny*)o->Call30();
     if (tool == 0)
         return FUN_00da6270(c, 0xd);
-    char* t = (char*)tool->Query0c(0x4f396a66);
+    TribeStockView* t = (TribeStockView*)tool->Query0c(0x4f396a66);
     if (t == 0)
         return FUN_00da6270(c, 0xd);
-    if (lim > *(float*)(t + 0x2c0))
+    if (lim > t->mfStock)
         return FUN_00da6270(c, 0xd);
 
     switch (st->m00) {
@@ -10451,8 +10456,8 @@ int __cdecl FUN_00db1790(Citizen_s00db_10d0* c, float lim, int, int, int, StEat*
         if (!c->WaitForAnimEventOrEnd(0xbfa50b5a, &ev, -1, 0, 1))
             break;
         float a = ((VAny*)&c->mLoco)->Call38(4);
-        float b = *(float*)(t + 0x2c0);        float use = (b > a) ? b : a;
-        *(float*)(t + 0x2c0) = *(float*)(t + 0x2c0) - use;
+        float b = t->mfStock;        float use = (b > a) ? b : a;
+        t->mfStock = t->mfStock - use;
         Ctx()->FUN_00ac7ab0(use, (void*)&c->mLoco, 4);
         st->m00 = 5;
         break;
