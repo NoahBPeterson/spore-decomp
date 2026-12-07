@@ -4024,16 +4024,139 @@ struct VErase { P* mpBegin; P* mpEnd; P* mpCapacity;
 struct V32 { E32* mpBegin; E32* mpEnd; E32* mpCapacity;
     void __thiscall push_back(E32* p);
     void __thiscall insert(E32* pos, E32* val); };
-struct CCAnimal { char pad[0x1700]; void __thiscall Ctor(); };
-struct CCBeh { char pad[0x1700]; void __thiscall funcC4h(); };
-struct CCCh { char pad[0x1700]; void __thiscall funcCCh(int a); };
-struct CTick { char pad[0x1700]; void __thiscall Tick(); };
+struct CCAnimal {
+  uint32_t m_0;
+  uint32_t m_4;
+  char pad8[0x34 - 0x8];
+  uint32_t m_34;
+  char pad38[0x58 - 0x38];
+  uint32_t m_58;
+  char pad5c[0xc0 - 0x5c];
+  uint32_t m_c0;
+  char padc4[0x194 - 0xc4];
+  uint32_t m_194;
+  char pad198[0x2b0 - 0x198];
+  uint32_t m_2b0;
+  char pad2b4[0x590 - 0x2b4];
+  uint32_t m_590;
+  char pad594[0x5a8 - 0x594];
+  uint32_t m_5a8;
+  char pad5ac[0x670 - 0x5ac];
+  uint32_t m_670;
+  char pad674[0xfb8 - 0x674];
+  char mb_fb8;
+  char mb_fb9;
+  char padfba[0x1000 - 0xfba];
+  float mf_1000;
+  uint32_t m_1004;
+  uint32_t m_1008;
+  uint32_t m_100c;
+  float mf_1010;
+  float mf_1014;
+  float mf_1018;
+  uint32_t m_101c;
+  uint32_t m_1020;
+  uint32_t m_1024;
+  uint32_t m_1028;
+  char pad102c[0x108c - 0x102c];
+  uint32_t m_108c;
+  uint32_t m_1090;
+  uint32_t m_1094;
+  char pad1098[0x10a0 - 0x1098];
+  uint32_t m_10a0;
+  char pad10a4[0x1124 - 0x10a4];
+  uint32_t m_1124;
+  uint32_t m_1128;
+  uint32_t m_112c;
+  char pad1130[0x1138 - 0x1130];
+  uint32_t m_1138;
+  char pad113c[0x133c - 0x113c];
+  uint32_t m_133c;
+  uint32_t m_1340;
+  uint32_t m_1344;
+  char pad1348[0x1350 - 0x1348];
+  uint32_t m_1350;
+  char pad1354[0x13d4 - 0x1354];
+  uint32_t m_13d4;
+  uint32_t m_13d8;
+  uint32_t m_13dc;
+  char pad13e0[0x13e8 - 0x13e0];
+  uint32_t m_13e8;
+  char pad13ec[0x140c - 0x13ec];
+  uint32_t m_140c;
+  uint32_t m_1410;
+  uint32_t m_1414;
+  char pad1418[0x1420 - 0x1418];
+  uint32_t m_1420;
+  char pad1424[0x1624 - 0x1424];
+  uint32_t m_1624;
+  char pad1628[0x1648 - 0x1628];
+  uint32_t m_1648;
+  uint32_t m_164c;
+  uint32_t m_1650;
+  float mf_1654;
+  float mf_1658;
+  float mf_165c;
+  float mf_1660;
+  uint32_t m_1664;
+  uint32_t m_1668;
+  char pad166c[0x166d - 0x166c];
+  char mb_166d;
+  char pad166e[0x1670 - 0x166e];
+  uint32_t m_1670;
+  uint32_t m_1674;
+  uint32_t m_1678;
+  float mf_167c;
+  uint32_t m_1680;
+  uint32_t m_1684;
+  uint32_t m_1688;
+  float mf_168c;
+  float mf_1690;
+  float mf_1694;
+  uint32_t m_1698;
+  float mf_169c;
+  char pad16a0[0x1700 - 0x16a0]; void __thiscall Ctor(); };
+struct CCBeh {
+  char pad0[0x1700 - 0x0]; void __thiscall funcC4h(); };
+struct CCCh {
+  char pad0[0xe38 - 0x0];
+  char mb_e38;
+  char pade39[0x1000 - 0xe39];
+  float mf_1000;
+  char pad1004[0x101c - 0x1004];
+  uint32_t m_101c;
+  char pad1020[0x1024 - 0x1020];
+  int m_1024;
+  char pad1028[0x1678 - 0x1028];
+  uint32_t m_1678;
+  char pad167c[0x1700 - 0x167c]; void __thiscall funcCCh(int a); };
+struct CTick {
+  char pad0[0x18 - 0x0];
+  void* mp_18;
+  char pad1c[0x32c - 0x1c];
+  float mf_32c;
+  char pad330[0x5e0 - 0x330];
+  float mf_5e0;
+  char pad5e4[0xb4c - 0x5e4];
+  void* mp_b4c;
+  char padb50[0xb58 - 0xb50];
+  uint32_t m_b58;
+  char padb5c[0xb5e - 0xb5c];
+  char mb_b5e;
+  char padb5f[0x1700 - 0xb5f]; void __thiscall Tick(); };
 struct V32B { E32* mpBegin; E32* mpEnd; E32* mpCapacity;
     void __thiscall push_back(E32* p); };
 struct V4Stub { P* a; P* b; P* c; void __thiscall insert(P*, P*); }; // 0x00b96600
 struct V4 { P* mpBegin; P* mpEnd; P* mpCapacity;
     void __thiscall push_back(P* p); };
-struct CSetId { char pad[0x1700]; void __thiscall set(int id); };
+struct CSetId {
+  char pad0[0xe8c - 0x0];
+  int m_e8c;
+  int m_e90;
+  float mf_e94;
+  char pade98[0xe9c - 0xe98];
+  int m_e9c;
+  char padea0[0x1700 - 0xea0]; void __thiscall set(int id); };
 // ---- items of slice s00c06630 end
 
 // ---- items of slice s00c07480 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -6020,78 +6143,78 @@ void __thiscall CCAnimal::Ctor()
 {
     char* self = (char*)this;
     ((BaseCtor*)self)->ctor();
-    *(uint32_t*)(self + 0x000) = 0x146a0e0;
-    *(uint32_t*)(self + 0x004) = 0x146a0cc;
-    *(uint32_t*)(self + 0x034) = 0x146a088;
-    *(uint32_t*)(self + 0x058) = 0x146a020;
-    *(uint32_t*)(self + 0x0c0) = 0x1469f20;
-    *(uint32_t*)(self + 0x194) = 0x1469f14;
-    *(uint32_t*)(self + 0x590) = 0x1469ef8;
-    *(uint32_t*)(self + 0x5a8) = 0x1469e90;
-    *(uint32_t*)(self + 0x670) = 0x1469e74;
-    self[0xfb8] = 0; self[0xfb9] = 0;
+    this->m_0 = 0x146a0e0;
+    this->m_4 = 0x146a0cc;
+    this->m_34 = 0x146a088;
+    this->m_58 = 0x146a020;
+    this->m_c0 = 0x1469f20;
+    this->m_194 = 0x1469f14;
+    this->m_590 = 0x1469ef8;
+    this->m_5a8 = 0x1469e90;
+    this->m_670 = 0x1469e74;
+    this->mb_fb8 = 0; this->mb_fb9 = 0;
     ((Gonzago*)(self + 0xfc0))->ctor();
     ((Gonzago*)(self + 0xfe0))->ctor();
-    *(float*)(self + 0x1000) = 0.0f;
-    *(uint32_t*)(self + 0x1004) = 0;
-    *(uint32_t*)(self + 0x1008) = 0;
-    *(uint32_t*)(self + 0x100c) = 0;
-    *(float*)(self + 0x1010) = *(float*)0x157126c;
-    *(float*)(self + 0x1014) = *(float*)0x1571270;
-    *(float*)(self + 0x1018) = *(float*)0x1571274;
-    *(uint32_t*)(self + 0x101c) = 0;
-    *(uint32_t*)(self + 0x1020) = 0;
-    *(uint32_t*)(self + 0x1024) = 0;
-    *(uint32_t*)(self + 0x1028) = 0;
+    this->mf_1000 = 0.0f;
+    this->m_1004 = 0;
+    this->m_1008 = 0;
+    this->m_100c = 0;
+    this->mf_1010 = *(float*)0x157126c;
+    this->mf_1014 = *(float*)0x1571270;
+    this->mf_1018 = *(float*)0x1571274;
+    this->m_101c = 0;
+    this->m_1020 = 0;
+    this->m_1024 = 0;
+    this->m_1028 = 0;
     for (int i = 0; i < 0x28; i += 4) *(uint32_t*)(self + 0x1034 + i) = 0;
     FUN_00ac4190(0);
     for (int i = 0; i < 0x28; i += 4) *(uint32_t*)(self + 0x1060 + i) = 0;
     FUN_00ac4190(0);
-    *(uint32_t*)(self + 0x108c) = (uint32_t)(self + 0x10a4);
-    *(uint32_t*)(self + 0x1090) = (uint32_t)(self + 0x10a4);
-    *(uint32_t*)(self + 0x1094) = (uint32_t)(self + 0x1124);
-    *(uint32_t*)(self + 0x10a0) = 0;
-    *(uint32_t*)(self + 0x1124) = (uint32_t)(self + 0x113c);
-    *(uint32_t*)(self + 0x1128) = (uint32_t)(self + 0x113c);
-    *(uint32_t*)(self + 0x112c) = (uint32_t)(self + 0x133c);
-    *(uint32_t*)(self + 0x1138) = 0;
-    *(uint32_t*)(self + 0x1350) = 0;
-    *(uint32_t*)(self + 0x133c) = (uint32_t)(self + 0x1354);
-    *(uint32_t*)(self + 0x1340) = (uint32_t)(self + 0x1354);
-    *(uint32_t*)(self + 0x1344) = (uint32_t)(self + 0x13d4);
-    *(uint32_t*)(self + 0x13d4) = (uint32_t)(self + 0x13ec);
-    *(uint32_t*)(self + 0x13d8) = (uint32_t)(self + 0x13ec);
-    *(uint32_t*)(self + 0x13dc) = (uint32_t)(self + 0x140c);
-    *(uint32_t*)(self + 0x13e8) = 0;
-    *(uint32_t*)(self + 0x140c) = (uint32_t)(self + 0x1424);
-    *(uint32_t*)(self + 0x1410) = (uint32_t)(self + 0x1424);
-    *(uint32_t*)(self + 0x1420) = 0;
-    *(uint32_t*)(self + 0x1414) = (uint32_t)(self + 0x1624);
-    *(uint32_t*)(self + 0x1624) = 0;
+    this->m_108c = (uint32_t)(self + 0x10a4);
+    this->m_1090 = (uint32_t)(self + 0x10a4);
+    this->m_1094 = (uint32_t)(self + 0x1124);
+    this->m_10a0 = 0;
+    this->m_1124 = (uint32_t)(self + 0x113c);
+    this->m_1128 = (uint32_t)(self + 0x113c);
+    this->m_112c = (uint32_t)(self + 0x133c);
+    this->m_1138 = 0;
+    this->m_1350 = 0;
+    this->m_133c = (uint32_t)(self + 0x1354);
+    this->m_1340 = (uint32_t)(self + 0x1354);
+    this->m_1344 = (uint32_t)(self + 0x13d4);
+    this->m_13d4 = (uint32_t)(self + 0x13ec);
+    this->m_13d8 = (uint32_t)(self + 0x13ec);
+    this->m_13dc = (uint32_t)(self + 0x140c);
+    this->m_13e8 = 0;
+    this->m_140c = (uint32_t)(self + 0x1424);
+    this->m_1410 = (uint32_t)(self + 0x1424);
+    this->m_1420 = 0;
+    this->m_1414 = (uint32_t)(self + 0x1624);
+    this->m_1624 = 0;
     ((Gonzago*)(self + 0x1628))->ctor();
-    *(uint32_t*)(self + 0x1648) = 0;
-    *(uint32_t*)(self + 0x164c) = 0;
-    *(uint32_t*)(self + 0x1650) = 1;
-    *(float*)(self + 0x1654) = 0.0f;
-    *(float*)(self + 0x1658) = 0.0f;
-    *(float*)(self + 0x165c) = 0.0f;
-    *(float*)(self + 0x1660) = 0.0f;
-    *(uint32_t*)(self + 0x1664) = 5;
-    *(uint32_t*)(self + 0x1668) = 0;
-    self[0x166d] = 0;
-    *(uint32_t*)(self + 0x1670) = 0;
-    *(uint32_t*)(self + 0x1674) = 0;
-    *(uint32_t*)(self + 0x1678) = 0;
-    *(float*)(self + 0x167c) = 0.0f;
-    *(uint32_t*)(self + 0x1680) = 0;
-    *(uint32_t*)(self + 0x1684) = 0;
-    *(uint32_t*)(self + 0x1688) = 0;
-    *(float*)(self + 0x168c) = 0.0f;
-    *(float*)(self + 0x1690) = 0.0f;
-    *(float*)(self + 0x1694) = 0.0f;
-    *(uint32_t*)(self + 0x1698) = 0;
-    *(float*)(self + 0x169c) = 0.0f;
-    *(uint32_t*)(self + 0x2b0) = 0;
+    this->m_1648 = 0;
+    this->m_164c = 0;
+    this->m_1650 = 1;
+    this->mf_1654 = 0.0f;
+    this->mf_1658 = 0.0f;
+    this->mf_165c = 0.0f;
+    this->mf_1660 = 0.0f;
+    this->m_1664 = 5;
+    this->m_1668 = 0;
+    this->mb_166d = 0;
+    this->m_1670 = 0;
+    this->m_1674 = 0;
+    this->m_1678 = 0;
+    this->mf_167c = 0.0f;
+    this->m_1680 = 0;
+    this->m_1684 = 0;
+    this->m_1688 = 0;
+    this->mf_168c = 0.0f;
+    this->mf_1690 = 0.0f;
+    this->mf_1694 = 0.0f;
+    this->m_1698 = 0;
+    this->mf_169c = 0.0f;
+    this->m_2b0 = 0;
     void* eax = FUN_00b3d310();
     void* v = FUN_00c06000();
     ((Fn421b0*)(self + 0xc0))->f(v);
@@ -6201,7 +6324,7 @@ void __thiscall CCBeh::funcC4h()
 void __thiscall CTick::Tick()
 {
     char* self = (char*)this;
-    if (((*(uint32_t*)(self + 0xb58) >> 9) & 1) != 0) return;
+    if (((this->m_b58 >> 9) & 1) != 0) return;
     void* ebp = 0;
     void* gm = SP_GetCurrentGameMode();
     if (gm == (void*)0x1654c10) {
@@ -6219,18 +6342,18 @@ void __thiscall CTick::Tick()
     void* vt = *(void**)self;
     int v;
     v = (*(int(__thiscall**)(void*,void*))((*(void***)(self + 0xc0))[0x2c/4]))((void*)(self + 0xc0), (void*)(self + 0x1648));
-    FUN_00d9a290(edi, *(void**)(self + 0x18), (void*)v);
+    FUN_00d9a290(edi, this->mp_18, (void*)v);
     edi = self + 0x5a8;
     ((Fnbfc470*)edi)->f(*(uint8_t*)((char*)ebp + 1));
     if (*(uint8_t*)((char*)ebp + 2) != 0) {
         if (((Fn8e7f80*)edi)->f() != 2) {
-            float f = *(float*)(self + 0x5e0) + *(float*)0x1485720;
+            float f = this->mf_5e0 + *(float*)0x1485720;
             (*(void(__thiscall**)(void*,float,int,int,void*,int))((*(void***)edi)[0x18/4]))(
                 edi, f, -1, 2, (void*)0x168d8c4, 0);
             ((Fnbfc460*)edi)->f(2);
             bool b = ((Fnc0c0e0*)self)->f(-1, 1);
             ((Fnc12310*)self)->f((int)(0x5807346 - (b ? 1 : 0)));
-            self[0xb5e] = 1;
+            this->mb_b5e = 1;
         }
     } else {
         int n = *(int*)((char*)*(void**)((char*)*(void**)0x16c7aa4 + 0x78) + 0xb8);
@@ -6238,7 +6361,7 @@ void __thiscall CTick::Tick()
             void* d = FUN_00b18530(self);
             if (d != 0 && *(uint8_t*)((char*)*(int*)((char*)d + 0x70) + n * 0x4e0 - 0x4de) == 1) {
                 (*(void(__thiscall**)(void*,int))((*(void***)edi)[0x2c/4]))(edi, 0);
-                self[0xb5e] = 0;
+                this->mb_b5e = 0;
             }
         }
     }
@@ -6246,20 +6369,20 @@ void __thiscall CTick::Tick()
         int n = *(int*)((char*)*(void**)((char*)*(void**)0x16c7aa4 + 0x78) + 0xb8);
         if (n <= 0) {
             ((Fnc7dc20*)(self + 0x670))->f();
-            void* fl = *(void**)(self + 0xb4c);
+            void* fl = this->mp_b4c;
             bool b = ((Fnc0c0e0*)self)->f(-1, 1);
             *(int*)((char*)fl + 0x5fc) |= ((b ? -1 : 0) & 0x80);
         } else {
             void* d = FUN_00b18530(self);
             void* e = (char*)*(int*)((char*)d + 0x70) + n * 0x4e0 - 0x4e0;
             if (((Fnf25080*)ebp)->f(e)) {
-                FUN_00bc97f0((char*)*(void**)(self + 0xb4c) + 8, 0x8000000, 0, *(float*)0x1469e30, 0);
+                FUN_00bc97f0((char*)this->mp_b4c + 8, 0x8000000, 0, *(float*)0x1469e30, 0);
             }
         }
     }
-    void* fl = *(void**)(self + 0xb4c);
+    void* fl = this->mp_b4c;
     *(int*)((char*)fl + 0x5fc) &= 0xfdfffff;
-    fl = *(void**)(self + 0xb4c);
+    fl = this->mp_b4c;
     *(int*)((char*)fl + 0x5fc) &= 0xfffdffff;
     if (*(uint8_t*)((char*)ebp + 0x4c8) == 0) {
         switch (*(int*)((char*)ebp + 0x4ac)) {
@@ -6270,17 +6393,17 @@ void __thiscall CTick::Tick()
         case 5: *(int*)((char*)fl + 0x5fc) |= 0x20000000; break;
         }
         if (*(int*)((char*)ebp + 0x4b8) == 1) {
-            fl = *(void**)(self + 0xb4c);
+            fl = this->mp_b4c;
             *(int*)((char*)fl + 0x5fc) |= 0x20000;
         }
     }
     int r = (*(int(__thiscall**)(void*))((*(void***)self)[0xd8/4]))(self);
     if (r > 4) {
-        fl = *(void**)(self + 0xb4c);
+        fl = this->mp_b4c;
         *(int*)((char*)fl + 0x5fc) |= 0x200;
     }
     (*(void(__thiscall**)(void*))((*(void***)(self + 0xc0))[0xf4/4]))((void*)(self + 0xc0));
-    *(float*)(self + 0x32c) = *(float*)((char*)ebp + 0x484);
+    this->mf_32c = *(float*)((char*)ebp + 0x484);
 }
 
 // @ 0x00c072b0
@@ -6303,15 +6426,15 @@ void __thiscall V4::push_back(P* p)
 void __thiscall CSetId::set(int id)
 {
     char* self = (char*)this;
-    *(int*)(self + 0xe8c) = id;
+    this->m_e8c = id;
     if (id == -1) {
-        *(int*)(self + 0xe90) = -1;
-        *(float*)(self + 0xe94) = 0.0f;
+        this->m_e90 = -1;
+        this->mf_e94 = 0.0f;
         P* end = *(P**)(self + 0xe9c);
         P* beg = *(P**)(self + 0xe98);
         memmove(beg, end, (char*)end - (char*)end);
         int d = (int)end - (int)beg; d >>= 2; d = -d; d += d; d += d;
-        *(int*)(self + 0xe9c) += d;
+        this->m_e9c += d;
     }
 }
 
@@ -6320,20 +6443,20 @@ void __thiscall CCCh::funcCCh(int a)
 {
     char* self = (char*)this;
     ((Fn1c9f0*)self)->f(a);
-    self[0xe38] = 0;
+    this->mb_e38 = 0;
     ((SPTimer*)(self + 0xfc0))->Restart();
     ((Fn3170*)(self + 0xfe0))->f();
-    *(float*)(self + 0x1000) = 0.0f;
+    this->mf_1000 = 0.0f;
     _ReadWriteBarrier();
     {
         P* const last = *(P**)(self + 0x1024);
         P* const first = *(P**)(self + 0x1020);
         memmove(first, last, (char*)*(P**)(self + 0x1024) - (char*)last);
         int d = (int)last - (int)first; d >>= 2; d = -d; d += d; d += d;
-        *(int*)(self + 0x1024) += d;
+        this->m_1024 += d;
     }
-    *(uint32_t*)(self + 0x1678) = 0;
-    *(uint32_t*)(self + 0x101c) = 0;
+    this->m_1678 = 0;
+    this->m_101c = 0;
 }
 
 // @ 0x00c07480
