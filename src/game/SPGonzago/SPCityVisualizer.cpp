@@ -4168,14 +4168,10 @@ virtual void v54();
 virtual void v58();
     virtual const Vec3* GetDirection(Vec3* out);       // +0x5c
 };
-struct IRefCounted_s00d5_9b00 {
-    virtual void AddRef();                 // slot 0
-    virtual void Release();                // slot 1
-};
 struct IntrusivePtr {
-    IRefCounted_s00d5_9b00* mpPtr;
+    IRefCounted* mpPtr;
     IntrusivePtr() : mpPtr(0) {}
-    IntrusivePtr(IRefCounted_s00d5_9b00* p) : mpPtr(p) { if (mpPtr) mpPtr->AddRef(); }
+    IntrusivePtr(IRefCounted* p) : mpPtr(p) { if (mpPtr) mpPtr->AddRef(); }
     IntrusivePtr(const IntrusivePtr& o) : mpPtr(o.mpPtr) { if (mpPtr) mpPtr->AddRef(); }
     ~IntrusivePtr() { if (mpPtr) mpPtr->Release(); }
     IntrusivePtr& operator=(const IntrusivePtr& o)
@@ -4183,7 +4179,7 @@ struct IntrusivePtr {
         if (mpPtr != o.mpPtr)
         {
             if (o.mpPtr) o.mpPtr->AddRef();
-            IRefCounted_s00d5_9b00* old = mpPtr;
+            IRefCounted* old = mpPtr;
             mpPtr = o.mpPtr;
             if (old) old->Release();
         }
