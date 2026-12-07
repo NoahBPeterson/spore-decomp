@@ -20,6 +20,7 @@
 #include "cSPVector3.h"
 #include "SP/cCellUI.h"
 #include "SP/eCellAnimation.h"
+#include "SP/cCellInteraction.h"
 // keep the canonical SP/cCellMode.h out of this TU: its SP::cCellMode would redefine the slice-local
 // `namespace SP { class cCellMode { char pad0[9]; char f9, fa; int Activate(); }; }` stub that the
 // landed 0x00e552f0 body (Activate) uses at +0x9/+0xa (C2011).  No landed body here names the
@@ -10162,137 +10163,137 @@ void FUN_00e7b9b0(int hA, int hB, float t)
 }
 
 // @ 0x00e7ba30
-int FUN_00e7ba30(void* m, float t)
+int FUN_00e7ba30(SP::cCellInteraction* m, float t)
 {
-    switch (I(m, 0x24)) {
-    case 1:
-        FUN_00e69a90(I(m, 0x28), I(m, 0x2c), I(m, 0x30), I(m, 0x38), F(m, 0xc), t);
+    switch (m->type) {
+    case SP::I_EATING:
+        FUN_00e69a90(m->idCell1, m->idCell2, m->cell1Part, m->param1, m->timers[0], t);
         break;
-    case 2:
-        FUN_00e59010(I(m, 0x28), I(m, 0x2c), I(m, 0x38), F(m, 0xc) <= 0.0f,
-                     F(m, 0x20) - F(m, 0x1c), (char*)m + 0x48);
+    case SP::I_DAMAGE:
+        FUN_00e59010(m->idCell1, m->idCell2, m->param1, m->timers[0] <= 0.0f,
+                     m->durationTotal - m->endTimer, &m->vparam1);
         break;
-    case 3:
-        FUN_00e76360((char*)m + 0x28, I(m, 0x38), I(m, 0x70), I(m, 0x3c),
-                     (char*)m + 0x48, (char*)m + 0x54, (char*)m + 0x60, I(m, 0x40),
-                     F(m, 0x20) - F(m, 0x1c), I(m, 0x44), I(m, 0x78), t);
+    case SP::I_SPAWNING:
+        FUN_00e76360((char*)m + 0x28, m->param1, I(m, 0x70), m->param2,
+                     &m->vparam1, &m->vparam2, &m->qparam1, I(m, 0x40),
+                     m->durationTotal - m->endTimer, I(m, 0x44), m->uparam1, t);
         break;
-    case 4:
-        FUN_00e59560(I(m, 0x2c), I(m, 0x30), I(m, 0x30), (int*)m);
+    case SP::I_CHOMPING:
+        FUN_00e59560(m->idCell2, m->cell1Part, m->cell1Part, (int*)m);
         break;
-    case 5:
-        FUN_00e59260(I(m, 0x28));
+    case SP::I_BREAKING:
+        FUN_00e59260(m->idCell1);
         break;
-    case 6:
-        FUN_00e59170(I(m, 0x28), t);
+    case SP::I_DYING:
+        FUN_00e59170(m->idCell1, t);
         break;
-    case 7:
-        FUN_00e59500(I(m, 0x28));
+    case SP::I_DEATH_EATEN:
+        FUN_00e59500(m->idCell1);
         break;
-    case 8:
-        FUN_00e57c30(I(m, 0x28), I(m, 0x2c), I(m, 0x38), t);
+    case SP::I_EAT_FAIL:
+        FUN_00e57c30(m->idCell1, m->idCell2, m->param1, t);
         break;
-    case 9:
-        FUN_00e57a60(I(m, 0x28), I(m, 0x2c), I(m, 0x30), I(m, 0x38), (char*)m + 0x48);
+    case SP::I_GLANCE:
+        FUN_00e57a60(m->idCell1, m->idCell2, m->cell1Part, m->param1, &m->vparam1);
         break;
-    case 10:
-        FUN_00e592f0(I(m, 0x28), I(m, 0x2c), I(m, 0x30), (char*)m + 0x48, (char*)m + 0x54);
+    case SP::I_ATTACK:
+        FUN_00e592f0(m->idCell1, m->idCell2, m->cell1Part, &m->vparam1, &m->vparam2);
         break;
-    case 11:
-        FUN_00e57b50(I(m, 0x28), I(m, 0x30), I(m, 0x38), (char*)m + 0x48);
+    case SP::I_JOUST:
+        FUN_00e57b50(m->idCell1, m->cell1Part, m->param1, &m->vparam1);
         break;
-    case 12:
-        FUN_00e579c0(I(m, 0x28), I(m, 0x2c));
+    case SP::I_SCARED:
+        FUN_00e579c0(m->idCell1, m->idCell2);
         break;
-    case 13:
-        FUN_00e57c90(I(m, 0x28), I(m, 0x2c));
+    case SP::I_MAD:
+        FUN_00e57c90(m->idCell1, m->idCell2);
         break;
-    case 14:
-        FUN_00e593b0(I(m, 0x28), I(m, 0x2c), I(m, 0x30), (char*)m + 0x48);
+    case SP::I_POKE:
+        FUN_00e593b0(m->idCell1, m->idCell2, m->cell1Part, &m->vparam1);
         break;
-    case 15:
-        FUN_00e599b0(I(m, 0x28));
+    case SP::I_GROW:
+        FUN_00e599b0(m->idCell1);
         break;
-    case 16:
-        FUN_00e7b8a0((char*)m + 0x70, F(m, 0x1c), t);
+    case SP::I_BOMB:
+        FUN_00e7b8a0((char*)&m->pparam1, m->endTimer, t);
         break;
-    case 17:
-        FUN_00e58890(I(m, 0x28), I(m, 0x2c), I(m, 0x30));
+    case SP::I_ZAP:
+        FUN_00e58890(m->idCell1, m->idCell2, m->cell1Part);
         break;
-    case 18:
-        FUN_00e69e00(I(m, 0x28), I(m, 0x2c), I(m, 0x30), F(m, 0xc), t);
+    case SP::I_EATING_PROB_LIQUID:
+        FUN_00e69e00(m->idCell1, m->idCell2, m->cell1Part, m->timers[0], t);
         break;
-    case 19:
-        FUN_00e69c10(I(m, 0x28), I(m, 0x2c), I(m, 0x30), F(m, 0xc), t);
+    case SP::I_EATING_PROB_CREATURE:
+        FUN_00e69c10(m->idCell1, m->idCell2, m->cell1Part, m->timers[0], t);
         break;
-    case 20:
-        FUN_00e59710(I(m, 0x28), I(m, 0x2c), I(m, 0x30), F(m, 0xc), F(m, 0x10), t);
+    case SP::I_EXPEL:
+        FUN_00e59710(m->idCell1, m->idCell2, m->cell1Part, m->timers[0], m->timers[1], t);
         break;
-    case 21:
-        FUN_00e59640(I(m, 0x28), I(m, 0x2c), I(m, 0x30), I(m, 0x38), (char*)m + 0x48);
+    case SP::I_APPROACH:
+        FUN_00e59640(m->idCell1, m->idCell2, m->cell1Part, m->param1, &m->vparam1);
         break;
-    case 25:
-        FUN_00e58ae0(I(m, 0x28));
+    case SP::I_DESTROY_POISON:
+        FUN_00e58ae0(m->idCell1);
         break;
-    case 26:
-        FUN_00e58bf0(I(m, 0x28), F(m, 0x20) - F(m, 0x1c), F(m, 0x20));
+    case SP::I_HATCH_ICE:
+        FUN_00e58bf0(m->idCell1, m->durationTotal - m->endTimer, m->durationTotal);
         break;
-    case 27:
-        FUN_00e5ec70(I(m, 0x28), F(m, 0x1c));
+    case SP::I_HATCH_EGG:
+        FUN_00e5ec70(m->idCell1, m->endTimer);
         break;
-    case 28:
-        FUN_00e5ec10(I(m, 0x28));
+    case SP::I_PLAYER_DEATH:
+        FUN_00e5ec10(m->idCell1);
         break;
-    case 29:
-        FUN_00e591c0(I(m, 0x28), t);
+    case SP::I_GOTO_EDITOR:
+        FUN_00e591c0(m->idCell1, t);
         break;
-    case 30:
-        FUN_00e598e0(I(m, 0x28), F(m, 0x1c));
+    case SP::I_GOTO_CREATURE:
+        FUN_00e598e0(m->idCell1, m->endTimer);
         break;
-    case 31:
+    case SP::I_PICKUP:
         FUN_00e59a30();
         break;
-    case 32:
-        FUN_00e59a70(I(m, 0x28));
+    case SP::I_DIGEST:
+        FUN_00e59a70(m->idCell1);
         break;
-    case 33:
-        FUN_00e571f0(I(m, 0x28), I(m, 0x38));
+    case SP::I_CILIA_FLIP:
+        FUN_00e571f0(m->idCell1, m->param1);
         break;
-    case 34:
-        FUN_00e5ed50(I(m, 0x28), (char*)m + 0x48, (char*)m + 0x60, F(m, 0x1c), F(m, 0x20));
+    case SP::I_CINEMATIC:
+        FUN_00e5ed50(m->idCell1, &m->vparam1, &m->qparam1, m->endTimer, m->durationTotal);
         break;
-    case 36:
-        FUN_00e5f160(I(m, 0x28), I(m, 0x2c), m, t);
+    case SP::I_EDITOR_BUTTON_HINT:
+        FUN_00e5f160(m->idCell1, m->idCell2, m, t);
         break;
     case 38:
-        FUN_00e59b50(I(m, 0x28), I(m, 0x30), (char*)m + 0x48);
+        FUN_00e59b50(m->idCell1, m->cell1Part, &m->vparam1);
         break;
     case 39:
-        FUN_00e59af0(I(m, 0x28), I(m, 0x30));
+        FUN_00e59af0(m->idCell1, m->cell1Part);
         break;
     case 40:
-        FUN_00e59af0(I(m, 0x28), I(m, 0x30));
+        FUN_00e59af0(m->idCell1, m->cell1Part);
         break;
     case 41:
-        FUN_00e6a090(I(m, 0x28), I(m, 0x2c), I(m, 0x30), F(m, 0xc), t);
+        FUN_00e6a090(m->idCell1, m->idCell2, m->cell1Part, m->timers[0], t);
         break;
     case 42:
-        FUN_00e59470(I(m, 0x28));
+        FUN_00e59470(m->idCell1);
         break;
     case 43:
-        FUN_00e532e0((char*)m + 0x74, F(m, 0x20) - F(m, 0x1c));
+        FUN_00e532e0((char*)m + 0x74, m->durationTotal - m->endTimer);
         break;
     case 44:
-        FUN_00e56820(F(m, 0x20) - F(m, 0x1c), F(m, 0x20));
+        FUN_00e56820(m->durationTotal - m->endTimer, m->durationTotal);
         break;
     case 45:
         FUN_00e75c30(t);
         break;
     case 46:
-        FUN_00e53d50(F(m, 0x20) - F(m, 0x1c), F(m, 0xc));
+        FUN_00e53d50(m->durationTotal - m->endTimer, m->timers[0]);
         break;
     case 47:
-        FUN_00e53c70(m, F(m, 0x1c), t);
+        FUN_00e53c70(m, m->endTimer, t);
         break;
     case 48:
         FUN_00e569b0();
@@ -10301,7 +10302,7 @@ int FUN_00e7ba30(void* m, float t)
         FUN_00e569b0();
         break;
     case 50:
-        FUN_00e57dc0(I(m, 0x28));
+        FUN_00e57dc0(m->idCell1);
         break;
     default:
         break;
@@ -10838,152 +10839,152 @@ int FUN_00e7e020(void* self, void* p, int a2, int a3)
 }
 
 // @ 0x00e7e130
-void sDoEnd(void* self, float dt, int a2, int a3)
+void sDoEnd(SP::cCellInteraction* self, float dt, int a2, int a3)
 {
-    if (B_s00e7_dd90(self, 8) == 0 && P(self, 4) != 0 && (int8_t)a3 == 0) {
-        ((void (*)(void*, float))P(self, 4))(self, dt);
-        B_s00e7_dd90(self, 8) = 1;
+    if (self->contactFired == 0 && self->contact != 0 && (int8_t)a3 == 0) {
+        ((void (*)(void*, float))self->contact)(self, dt);
+        self->contactFired = 1;
     }
 
-    switch (I(self, 0x24)) {
-    case 1:
-        FUN_00e7d800(I(self, 0x28), I(self, 0x38), I(self, 0x3c), B_s00e7_dd90(self, 8), dt);
-        manager()->Remove(I(self, 0));
+    switch (self->type) {
+    case SP::I_EATING:
+        FUN_00e7d800(self->idCell1, self->param1, self->param2, self->contactFired, dt);
+        manager()->Remove(self->id);
         return;
-    case 2:
-        FUN_00e7a770(I(self, 0x28), I(self, 0x2c), I(self, 0x3c), B_s00e7_dd90(self, 0x74),
-                     I(self, 0x38), dt);
-        manager()->Remove(I(self, 0));
+    case SP::I_DAMAGE:
+        FUN_00e7a770(self->idCell1, self->idCell2, self->param2, self->bparam1,
+                     self->param1, dt);
+        manager()->Remove(self->id);
         return;
-    case 5: {
-        int u = I(self, 0x28);
-        manager()->Remove(I(self, 0));
+    case SP::I_BREAKING: {
+        int u = self->idCell1;
+        manager()->Remove(self->id);
         FUN_00e7add0(u, a2, dt);
         return;
     }
-    case 6:
-        FUN_00e59150(I(self, 0x28), dt);
-        manager()->Remove(I(self, 0));
+    case SP::I_DYING:
+        FUN_00e59150(self->idCell1, dt);
+        manager()->Remove(self->id);
         return;
-    case 7: {
-        int u1 = I(self, 0x28);
-        int u2 = I(self, 0x3c);
-        manager()->Remove(I(self, 0));
+    case SP::I_DEATH_EATEN: {
+        int u1 = self->idCell1;
+        int u2 = self->param2;
+        manager()->Remove(self->id);
         FUN_00e7b410(u1, a2, u2);
         return;
     }
-    case 0xf:
-        registry()->Get(I(self, 0x28));
-        manager()->Remove(I(self, 0));
+    case SP::I_GROW:
+        registry()->Get(self->idCell1);
+        manager()->Remove(self->id);
         return;
-    case 0x10: {
-        void* h = P(self, 0x70);
+    case SP::I_BOMB: {
+        void* h = self->pparam1;
         if (h != 0) {
             int inner = I(h, 0x10);
             if (inner != 0 && inner != I(h, 0x20))
                 operator_delete__((void*)inner);
             operator_delete__(h);
-            manager()->Remove(I(self, 0));
+            manager()->Remove(self->id);
             return;
         }
         break;
     }
-    case 0x12:
-        FUN_00e7df40(I(self, 0x28), I(self, 0x2c), I(self, 0x3c), dt);
-        manager()->Remove(I(self, 0));
+    case SP::I_EATING_PROB_LIQUID:
+        FUN_00e7df40(self->idCell1, self->idCell2, self->param2, dt);
+        manager()->Remove(self->id);
         return;
-    case 0x13:
-        FUN_00e7dd90(I(self, 0x28), I(self, 0x2c), I(self, 0x30), I(self, 0x3c), dt);
-        manager()->Remove(I(self, 0));
+    case SP::I_EATING_PROB_CREATURE:
+        FUN_00e7dd90(self->idCell1, self->idCell2, self->cell1Part, self->param2, dt);
+        manager()->Remove(self->id);
         return;
-    case 0x14:
-        FUN_00e7dbd0(I(self, 0x28), I(self, 0x2c), I(self, 0x30), I(self, 0x3c), dt);
-        manager()->Remove(I(self, 0));
+    case SP::I_EXPEL:
+        FUN_00e7dbd0(self->idCell1, self->idCell2, self->cell1Part, self->param2, dt);
+        manager()->Remove(self->id);
         return;
-    case 0x1a:
-        FUN_00e7a160(I(self, 0x28));
-        manager()->Remove(I(self, 0));
+    case SP::I_HATCH_ICE:
+        FUN_00e7a160(self->idCell1);
+        manager()->Remove(self->id);
         return;
-    case 0x1b:
+    case SP::I_HATCH_EGG:
         FUN_00e7cbb0(a2, a3);
-        manager()->Remove(I(self, 0));
+        manager()->Remove(self->id);
         return;
-    case 0x1c:
+    case SP::I_PLAYER_DEATH:
         FUN_00e50400(a2);
-        manager()->Remove(I(self, 0));
+        manager()->Remove(self->id);
         return;
-    case 0x1d:
-        manager()->Remove(I(self, 0));
+    case SP::I_GOTO_EDITOR:
+        manager()->Remove(self->id);
         FUN_00e50940(dt, a2);
         return;
-    case 0x1e:
+    case SP::I_GOTO_CREATURE:
         FUN_00e72ac0();
-        manager()->Remove(I(self, 0));
+        manager()->Remove(self->id);
         return;
-    case 0x1f:
+    case SP::I_PICKUP:
         FUN_00e62440();
-        manager()->Remove(I(self, 0));
+        manager()->Remove(self->id);
         return;
-    case 0x21:
-        sDigestion_End(I(self, 0x28), dt);
-        manager()->Remove(I(self, 0));
+    case SP::I_CILIA_FLIP:
+        sDigestion_End(self->idCell1, dt);
+        manager()->Remove(self->id);
         return;
-    case 0x22:
-        FUN_00e5ed20(I(self, 0x28), (char*)self + 0x60);
-        manager()->Remove(I(self, 0));
+    case SP::I_CINEMATIC:
+        FUN_00e5ed20(self->idCell1, &self->qparam1);
+        manager()->Remove(self->id);
         return;
-    case 0x24:
-        FUN_00e794f0(I(self, 0x28), I(self, 0x2c), dt, a2);
-        manager()->Remove(I(self, 0));
+    case SP::I_EDITOR_BUTTON_HINT:
+        FUN_00e794f0(self->idCell1, self->idCell2, dt, a2);
+        manager()->Remove(self->id);
         return;
     case 0x25:
         FUN_00e7cb90();
-        manager()->Remove(I(self, 0));
+        manager()->Remove(self->id);
         return;
     case 0x28:
-        FUN_00e59ab0(I(self, 0x28));
-        manager()->Remove(I(self, 0));
+        FUN_00e59ab0(self->idCell1);
+        manager()->Remove(self->id);
         return;
     case 0x29:
-        FUN_00e7b9b0(I(self, 0x28), I(self, 0x2c), dt);
-        manager()->Remove(I(self, 0));
+        FUN_00e7b9b0(self->idCell1, self->idCell2, dt);
+        manager()->Remove(self->id);
         return;
     case 0x2a:
-        FUN_00e7b240(I(self, 0x28), dt);
-        manager()->Remove(I(self, 0));
+        FUN_00e7b240(self->idCell1, dt);
+        manager()->Remove(self->id);
         return;
     case 0x2b:
-        FUN_00e7d720(B_s00e7_dd90(self, 0x74));
-        manager()->Remove(I(self, 0));
+        FUN_00e7d720(self->bparam1);
+        manager()->Remove(self->id);
         return;
     case 0x2c:
         FUN_00e567c0();
-        manager()->Remove(I(self, 0));
+        manager()->Remove(self->id);
         return;
     case 0x2d:
         FUN_00e78de0();
-        manager()->Remove(I(self, 0));
+        manager()->Remove(self->id);
         return;
     case 0x2f:
         FUN_00e53c20();
-        manager()->Remove(I(self, 0));
+        manager()->Remove(self->id);
         return;
     case 0x30:
         FUN_00e5daf0();
-        manager()->Remove(I(self, 0));
+        manager()->Remove(self->id);
         return;
     case 0x31:
         FUN_00e56950();
-        manager()->Remove(I(self, 0));
+        manager()->Remove(self->id);
         return;
     case 0x32:
         FUN_00e57d10(I(self, 0x28), I(self, 0x40), I(self, 0x44));
-        manager()->Remove(I(self, 0));
+        manager()->Remove(self->id);
         return;
     default:
         break;
     }
-    manager()->Remove(I(self, 0));
+    manager()->Remove(self->id);
 }
 
 // @ 0x00e7e6c0
