@@ -3008,104 +3008,150 @@ struct PhaseGroupVec {
 struct XBodySub { char mData[0x12c0]; void Construct(); };    // 0x009e3ec0
 struct XGaitSub { char mData[0x190]; void Construct(void* a, void* b); };  // 0x009c1630
 struct PtrTriple { void* mpBegin; void* mpEnd; void* mpCapacity; };
-struct Vector2 { float x, y; };
 struct GoalPosRot { Vector3 pos; float pos_weight; Quaternion rot; float rot_weight; };
 struct ContextTarget { int TypeAndFlags; int Query; int Reserved[2]; };
 struct WiggleStatic {
-    char pad00[0x1c];
+    unsigned long bidx, root_bidx, root_child_bidx, appendage_num_bones;   // +0x00
+    float appendage_length, appendage_distance_from_root, body_mass;       // +0x10
     Vector3 appendage_rest_pos_rel;     // +0x1c
     Quaternion appendage_rest_rot_rel;  // +0x28
-    char pad38[4];
+    bool symmetric;                     // +0x38
+    char mReserved39[3];
 };
 struct HitWiggleInstance {
-    char pad00[8];
+    void* static_data;                  // +0x00
+    bool enabled, force_override;       // +0x04
+    char mReserved06[2];
     Vector3 world_vel;                  // +0x08
     Vector3 world_pos;                  // +0x14
     Vector3 world_pos_old;              // +0x20
 };
 struct creature_instance_data {
-    void* static_data;                        // +0x0
-    char pad4[0x10];
-    int RefCount;                             // +0x14
-    Vector3 requested_pos;                    // +0x18
-    Vector3 previous_pos;                     // +0x24
-    Vector3 previous_requested_pos;           // +0x30
-    Quaternion requested_rot;                 // +0x3c
-    Quaternion previous_rot;                  // +0x4c
-    Quaternion previous_requested_rot;        // +0x5c
-    float speed_scale;                        // +0x6c
-    float requested_scale;                    // +0x70
-    Vector3 velocity;                         // +0x74
-    Vector3 previous_velocity;                // +0x80
-    Vector3 smoothed_velocity;                // +0x8c
-    Vector3 previous_smoothed_velocity;       // +0x98
-    Vector3 local_velocity;                   // +0xa4
-    Vector3 acceleration;                     // +0xb0
-    Vector3 local_acceleration;               // +0xbc
-    Quaternion delta_rot;                     // +0xc8
-    float angular_speed;                      // +0xd8
-    Vector3 ground_velocity;                  // +0xdc
-    Vector3 ground_pos;                       // +0xe8
-    Vector3 ground_normal;                    // +0xf4
-    Vector3 ground_up;                        // +0x100
-    float ground_height;                      // +0x10c
-    float anim_speed;                         // +0x110
-    float anim_speed_weight;                  // +0x114
-    GoalPosRot goal;                          // +0x118
-    GoalPosRot body_goal;                     // +0x13c
-    GoalPosRot walk_goal;                     // +0x160
-    GoalPosRot walk_goal_delta;               // +0x184
-    char pad1a8[0x90];
-    Quaternion ik_spine_rest_rot;             // +0x238
-    float ik_spine_rest_alpha;                // +0x248
-    PtrTriple ik_constraints;                 // +0x24c
-    char pad258[0xc];
-    Vector2 walk_linear_vel;                  // +0x264
-    float walk_angular_vel;                   // +0x26c
-    char pad270[0x8];
-    Vector3 TargetPos;                        // +0x278
-    Quaternion TargetRot;                     // +0x284
-    void* TargetCreature;                     // +0x294
-    ContextTarget TargetContext;              // +0x298
-    char pad2a8[0x1c];
-    Vector3 mIDColor;                         // +0x2c4
-    char pad2d0[0x14];
-    PtrTriple Bodies;                         // +0x2e4
-    char pad2f0[0x8];
-    XBodySub mGaitRecord;                     // +0x2f8
-    char pad15b8[0x10];
-    PtrTriple mGroups;                        // +0x15c8
-    char pad15d4[0x8];
-    PtrTriple mFeet;                          // +0x15dc
-    char pad15e8[0x8];
-    PtrTriple mVertebrae;                     // +0x15f0
-    char pad15fc[0x8];
-    Vector3 mWalkPositionVelocity;            // +0x1604
-    Vector3 mWalkPrevPositionVelocity;            // +0x1610
-    char pad161c[0x28];
-    Vector3 mPreviousPosition;                // +0x1644
-    Quaternion mPreviousOrientation;          // +0x1650
-    Vector3 mPositionVelocity;               // +0x1660
-    float mAngleVelocity;                     // +0x166c
-    Vector3 mPositionAcceleration;            // +0x1670
-    float mAngleAcceleration;                 // +0x167c
-    char pad1680[0x10];
-    float mWigglesLapseTime;                  // +0x1690
-    PtrTriple mWiggles;                       // +0x1694
-    char pad16a0[0x8];
-    float mHitWiggleRemainingTime;            // +0x16a8
-    float mHitWiggleRootResponseStartTime;    // +0x16ac
-    float mHitWiggleRootResponseRemainingTime;// +0x16b0
-    Vector3 mHitDirectionWorld;               // +0x16b4
-    float mHitStrength;                       // +0x16c0
-    WiggleStatic mHitWiggleStatic;            // +0x16c4
-    HitWiggleInstance mHitWiggle;                // +0x1700
-    WiggleStatic mRootWiggleStatic;           // +0x172c
-    HitWiggleInstance mRootWiggle;               // +0x1768
-    char pad1794[0x4];
-    float mJigglesLapseTime;                  // +0x1798
-    char pad179c[0x4];
-    XGaitSub Effects;                         // +0x17a0
+    void* static_data;                          // +0x0
+    void* mpEventOwner;                         // +0x4
+    void* root;                                 // +0x8
+    bool is_active;                             // +0xc
+    char mReservedd[0x3];
+    unsigned long mUpdatePhase;                 // +0x10
+    int RefCount;                               // +0x14
+    Vector3 requested_pos;                      // +0x18
+    Vector3 previous_pos;                       // +0x24
+    Vector3 previous_requested_pos;             // +0x30
+    Quaternion requested_rot;                   // +0x3c
+    Quaternion previous_rot;                    // +0x4c
+    Quaternion previous_requested_rot;          // +0x5c
+    float speed_scale;                          // +0x6c
+    float requested_scale;                      // +0x70
+    Vector3 velocity;                           // +0x74
+    Vector3 previous_velocity;                  // +0x80
+    Vector3 smoothed_velocity;                  // +0x8c
+    Vector3 previous_smoothed_velocity;         // +0x98
+    Vector3 local_velocity;                     // +0xa4
+    Vector3 acceleration;                       // +0xb0
+    Vector3 local_acceleration;                 // +0xbc
+    Quaternion delta_rot;                       // +0xc8
+    float angular_speed;                        // +0xd8
+    Vector3 ground_velocity;                    // +0xdc
+    Vector3 ground_pos;                         // +0xe8
+    Vector3 ground_normal;                      // +0xf4
+    Vector3 ground_up;                          // +0x100
+    float ground_height;                        // +0x10c
+    float anim_speed;                           // +0x110
+    float anim_speed_weight;                    // +0x114
+    GoalPosRot goal;                            // +0x118
+    GoalPosRot body_goal;                       // +0x13c
+    GoalPosRot walk_goal;                       // +0x160
+    GoalPosRot walk_goal_delta;                 // +0x184
+    bool mbGoalPosReset;                        // +0x1a8
+    bool mbGoalRotReset;                        // +0x1a9
+    char mReserved1aa[0x2];
+    int ik_update_count;                        // +0x1ac
+    char mReserved1b0[0x8];
+    unsigned char mBodyGoalBits[0x40];          // +0x1b8
+    unsigned char mBodyGoalBitsDefault[0x40];   // +0x1f8
+    Quaternion ik_spine_rest_rot;               // +0x238
+    float ik_spine_rest_alpha;                  // +0x248
+    PtrTriple ik_constraints;                   // +0x24c
+    char mReserved258[0x8];
+    bool WalkingEnabled;                        // +0x260
+    bool IsWalking;                             // +0x261
+    bool WalkInPlace;                           // +0x262
+    bool mbWalkStateReset;                      // +0x263
+    float walk_linear_vel[2];                  // +0x264
+    float walk_angular_vel;                     // +0x26c
+    bool do_footstep_effects;                   // +0x270
+    char mReserved271[0x3];
+    int TargetMode;                             // +0x274
+    Vector3 TargetPos;                          // +0x278
+    Quaternion TargetRot;                       // +0x284
+    void* TargetCreature;                       // +0x294
+    ContextTarget TargetContext;                // +0x298
+    unsigned long EventCondition4CC;            // +0x2a8
+    unsigned long EventFilterBidx;              // +0x2ac
+    void* DataEvents;                           // +0x2b0
+    unsigned long DataEventsStrideBytes;        // +0x2b4
+    unsigned long* NumDataEvents;               // +0x2b8
+    unsigned long MaxNumDataEvents;             // +0x2bc
+    void* mesh_data;                            // +0x2c0
+    Vector3 mIDColor;                           // +0x2c4
+    int mBrainLevel;                            // +0x2d0
+    bool mIsAdult;                              // +0x2d4
+    bool mIsEpic;                               // +0x2d5
+    bool mIsAvatar;                             // +0x2d6
+    char mReserved2d7[0x1];
+    int mCellType;                              // +0x2d8
+    int mCellSize;                              // +0x2dc
+    bool mCanPlayFootstep;                      // +0x2e0
+    char mReserved2e1[0x3];
+    PtrTriple Bodies;                           // +0x2e4
+    char mReserved2f0[0x8];
+    XBodySub mGaitRecord;                       // +0x2f8
+    int mWalkMotionState;                       // +0x15b8
+    int mWalkPrevMotionState;                   // +0x15bc
+    float mWalkFilteredLenPosVel;               // +0x15c0
+    float mWalkFilteredAngVel;                  // +0x15c4
+    PtrTriple mGroups;                          // +0x15c8
+    char mReserved15d4[0x8];
+    PtrTriple mFeet;                            // +0x15dc
+    char mReserved15e8[0x8];
+    PtrTriple mVertebrae;                       // +0x15f0
+    char mReserved15fc[0x8];
+    Vector3 mWalkPositionVelocity;              // +0x1604
+    Vector3 mWalkPrevPositionVelocity;          // +0x1610
+    char mReserved161c[0x24];
+    unsigned long mNumFeet;                     // +0x1640
+    Vector3 mPreviousPosition;                  // +0x1644
+    Quaternion mPreviousOrientation;            // +0x1650
+    Vector3 mPositionVelocity;                  // +0x1660
+    float mAngleVelocity;                       // +0x166c
+    Vector3 mPositionAcceleration;              // +0x1670
+    float mAngleAcceleration;                   // +0x167c
+    bool mMoveRoots;                            // +0x1680
+    char mReserved1681[0x3];
+    int mSpeedState;                            // +0x1684
+    void* mGroundSamplerData;                   // +0x1688
+    bool mHeightAdjustmentEnabled;              // +0x168c
+    bool mGroundProjectionEnabled;              // +0x168d
+    bool mWigglesEnabled;                       // +0x168e
+    char mReserved168f[0x1];
+    float mWigglesLapseTime;                    // +0x1690
+    PtrTriple mWiggles;                         // +0x1694
+    char mReserved16a0[0x8];
+    float mHitWiggleRemainingTime;              // +0x16a8
+    float mHitWiggleRootResponseStartTime;      // +0x16ac
+    float mHitWiggleRootResponseRemainingTime;  // +0x16b0
+    Vector3 mHitDirectionWorld;                 // +0x16b4
+    float mHitStrength;                         // +0x16c0
+    WiggleStatic mHitWiggleStatic;              // +0x16c4
+    HitWiggleInstance mHitWiggle;               // +0x1700
+    WiggleStatic mRootWiggleStatic;             // +0x172c
+    HitWiggleInstance mRootWiggle;              // +0x1768
+    bool mJigglesEnabled;                       // +0x1794
+    char mReserved1795[0x3];
+    float mJigglesLapseTime;                    // +0x1798
+    bool mJigglesSpringDeadZoneEnabled;         // +0x179c
+    char mReserved179d[0x3];
+    XGaitSub Effects;                           // +0x17a0
     void Clear(bool);                   // 0x009c4d40
     creature_instance_data();
 };
@@ -8598,8 +8644,8 @@ creature_instance_data::creature_instance_data()
     this->ik_spine_rest_rot.y = 0.0f;
     this->ik_spine_rest_rot.x = 0.0f;
     this->ik_spine_rest_rot.w = 1.0f;
-    this->walk_linear_vel.y = 0.0f;
-    this->walk_linear_vel.x = 0.0f;
+    this->walk_linear_vel[1] = 0.0f;
+    this->walk_linear_vel[0] = 0.0f;
     this->TargetPos.z = 0.0f;
     this->TargetPos.y = 0.0f;
     this->TargetPos.x = 0.0f;
