@@ -7123,10 +7123,8 @@ float10 InitNearHutForReaction(Citizen_s00da_bdf0* self, Stimuli* stimuli, char*
 }
 
 // @ 0x00da9220
-bool FUN_00da9220(int self, void* stimuli, char* out, int a4, int a5)
+bool FUN_00da9220(Creature_s00da_a530* c, behavior_stimuli_s00da_a530* st, char* out, int a4, int a5)
 {
-    Creature_s00da_a530* c = (Creature_s00da_a530*)self;
-    behavior_stimuli_s00da_a530* st = (behavior_stimuli_s00da_a530*)stimuli;
     AnimPlayRes_s00da_a530* ent = c->mpB4C->mStimuli.Play(a4, a5);
     if (ent) {
         if ((g_flag169f3b4 & 1) == 0) {
@@ -7144,8 +7142,8 @@ bool FUN_00da9220(int self, void* stimuli, char* out, int a4, int a5)
             if (st != 0)
                 st->GetAny();
             *out = 1;
-            st->mF18 = *(uint32_t*)&ent->mF0c;
-            st->mF1c = *(void**)&ent->mF10;
+            st->mF18 = ent->mF0c.u;
+            st->mF1c = ent->mF10.p;
             *(Vec3*)&st->mF0c = *(Vec3*)&ent->mF14;
             c->mpB4C->mStimuli.ClearAll(a4, a5);
             return 1;
@@ -7156,17 +7154,17 @@ bool FUN_00da9220(int self, void* stimuli, char* out, int a4, int a5)
 }
 
 // @ 0x00da9330
-float10 f00da9330(int a1, int a2, int a3, int a4, int a5, int a6)
+float10 f00da9330(Creature_s00da_a530* c, int a2, int a3, int a4, behavior_stimuli_s00da_a530* st, char* out)
 {
-    if (FUN_00da9220(a1, (void*)a5, (char*)a6, 0, 1))
+    if (FUN_00da9220(c, st, out, 0, 1))
         return (float10)1;
     return (float10)0;
 }
 
 // @ 0x00da9360
-float10 f00da9360(int a1, int a2, int a3, int a4, int a5, int a6)
+float10 f00da9360(Creature_s00da_a530* c, int a2, int a3, int a4, behavior_stimuli_s00da_a530* st, char* out)
 {
-    if (FUN_00da9220(a1, (void*)a5, (char*)a6, 0, 4))
+    if (FUN_00da9220(c, st, out, 0, 4))
         return (float10)1;
     return (float10)0;
 }
