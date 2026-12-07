@@ -2047,54 +2047,128 @@ void cDistributeEffect::Stream_Quad_V3F_C4B_T2F(cModelStreamRenderer* stream)
     ++mRenderCount;
 }
 
+struct XfCopy_00a8aec0 {
+    unsigned short mFlags;
+    unsigned short mModificationCount;
+    Vec3f mTranslation;
+    float mScale;
+    Mat33f mRotation;
+};
+
+static __forceinline void CopyXf_00a8aec0(XfCopy_00a8aec0& d, const EA::Swarm::cTransform& s)
+{
+    d.mFlags = s.mFlags;
+    d.mModificationCount = s.mModificationCount;
+    d.mTranslation.x = s.mTranslation.x;
+    d.mTranslation.y = s.mTranslation.y;
+    d.mTranslation.z = s.mTranslation.z;
+    d.mScale = s.mScale;
+    Vec3f r0;
+    r0.x = s.mRotation.xAxis.x; r0.y = s.mRotation.xAxis.y; r0.z = s.mRotation.xAxis.z;
+    Vec3f r1;
+    r1.x = s.mRotation.yAxis.x; r1.y = s.mRotation.yAxis.y; r1.z = s.mRotation.yAxis.z;
+    d.mRotation.xAxis = r0;
+    d.mRotation.yAxis = r1;
+    Vec3f r2;
+    r2.x = s.mRotation.zAxis.x; r2.y = s.mRotation.zAxis.y; r2.z = s.mRotation.zAxis.z;
+    d.mRotation.zAxis = r2;
+}
+
+static __forceinline void AdvanceVertex_00a8aec0(uint8_t*& pPos, uint8_t*& pNrm, uint8_t*& pCol, uint8_t*& pTex, int stride)
+{
+    pPos += stride;
+    pNrm += stride;
+    pCol += stride;
+    pTex += stride;
+}
+
+static __forceinline void WriteVertex2_00a8aec0(uint8_t*& pPos, uint8_t*& pNrm, uint8_t*& pCol, uint8_t*& pTex,
+                                                const int& stride, const OutRow& pos, const OutRow& nrm,
+                                                uint32_t color, const T2F& uv)
+{
+    *static_cast<Vec3f*>(static_cast<void*>(pPos)) = pos.v;
+    *static_cast<uint32_t*>(static_cast<void*>(pPos + 12)) = *reinterpret_cast<const uint32_t*>(&pos.w);
+
+    *static_cast<Vec3f*>(static_cast<void*>(pNrm)) = nrm.v;
+    *static_cast<uint32_t*>(static_cast<void*>(pNrm + 12)) = *reinterpret_cast<const uint32_t*>(&nrm.w);
+
+    *static_cast<uint32_t*>(static_cast<void*>(pCol)) = color;
+
+    *static_cast<T2F*>(static_cast<void*>(pTex)) = uv;
+
+    AdvanceVertex_00a8aec0(pPos, pNrm, pCol, pTex, stride);
+}
+
 // @ 0x00a8aec0
 namespace EA { namespace Swarm {
 void Stream_Quad_V4F_N4F_C4B_T2F(cDistributeEffect* effect, cITextureParticleRenderer* stream, uint8_t* offsets)
 {
     int remaining = static_cast<int>(effect->mRenderSamples.size());
-    float inv = 1.0f / static_cast<float>(effect->mTargetSampleCount);
     int sampleIndex = 0;
+    float inv = 1.0f / static_cast<float>(effect->mTargetSampleCount);
 
-    T2F uv0; uv0.u = 0.0f; uv0.v = 0.0f;
-    T2F uv1; uv1.u = 1.0f; uv1.v = 0.0f;
-    T2F uv2; uv2.u = 1.0f; uv2.v = 1.0f;
-    T2F uv3; uv3.u = 0.0f; uv3.v = 1.0f;
+    if (remaining > 0) {
+        T2F uv0; uv0.u = 0.0f; uv0.v = 0.0f;
+        T2F uv1; uv1.u = 1.0f; uv1.v = 0.0f;
+        T2F uv2; uv2.u = 1.0f; uv2.v = 1.0f;
+        T2F uv3; uv3.u = 0.0f; uv3.v = 1.0f;
 
-    while (remaining > 0) {
-        uint8_t* buffer;
-        int stride;
-        int n = stream->GetBuffer(remaining, &buffer, &stride);
+        do {
+            uint8_t* buffer;
+            int stride;
+            int n = stream->GetBuffer(remaining, &buffer, &stride);
 
-        uint8_t* pPos = buffer + offsets[0];
-        uint8_t* pNrm = buffer + offsets[1];
-        uint8_t* pCol = buffer + offsets[2];
-        uint8_t* pTex = buffer + offsets[3];
+            uint8_t* pPos = buffer + offsets[0];
+            uint8_t* pNrm = buffer + offsets[1];
+            uint8_t* pCol = buffer + offsets[2];
+            uint8_t* pTex = buffer + offsets[3];
 
-        if (n > 0) {
-            cDistributeSample* sample = effect->mRenderSamples.mpBegin + sampleIndex;
-            sampleIndex += n;
-            for (int k = 0; k < n; ++k) {
-                cTransform xf(sample->mTransform);
-                xf.PostTransformBy(effect->mRigidTransform);
+            if (n > 0) {
+                for (int k = 0; k < n; ++k) {
+                    cDistributeSample* sample = &effect->mRenderSamples.mpBegin[sampleIndex];
+                    XfCopy_00a8aec0 xfRaw;
+                    CopyXf_00a8aec0(xfRaw, sample->mTransform);
+                    cTransform& xf = reinterpret_cast<cTransform&>(xfRaw);
+                    xf.PostTransformBy(effect->mRigidTransform);
 
-                float t = (static_cast<float>(sample->mNumber) + 0.5f) * inv;
+                    Vec4f c = sample->mColorAlpha;
+                    OutRow posRow;
+                    posRow.v = xf.mTranslation;
+                    posRow.w = (static_cast<float>(sample->mNumber) + 0.5f) * inv;
+                    ++sampleIndex;
+                    uint32_t nx = *reinterpret_cast<const volatile uint32_t*>(&xf.mRotation.zAxis.x);
+                    OutRow nrmRow;
+                    nrmRow.v = xf.mRotation.zAxis;
+                    nrmRow.w = xf.mScale;
+                    uint32_t px = *reinterpret_cast<const volatile uint32_t*>(&xf.mTranslation.x);
+                    uint8_t r = SseSaturate255ToByte(c.x);
+                    uint8_t g = SseSaturate255ToByte(c.y);
+                    uint8_t b = SseSaturate255ToByte(c.z);
+                    uint8_t a = SseSaturate255ToByte(c.w);
 
-                uint8_t r = ColorToByte(sample->mColorAlpha.x);
-                uint8_t g = ColorToByte(sample->mColorAlpha.y);
-                uint8_t b = ColorToByte(sample->mColorAlpha.z);
-                uint8_t a = ColorToByte(sample->mColorAlpha.w);
-                uint32_t color = ((((static_cast<uint32_t>(a) << 8 | r) << 8) | g) << 8) | b;
+                    *static_cast<uint32_t*>(static_cast<void*>(pPos)) = px;
+                    *static_cast<uint32_t*>(static_cast<void*>(pPos + 4)) = *reinterpret_cast<const uint32_t*>(&posRow.v.y);
+                    *static_cast<uint32_t*>(static_cast<void*>(pPos + 8)) = *reinterpret_cast<const uint32_t*>(&posRow.v.z);
+                    *static_cast<uint32_t*>(static_cast<void*>(pPos + 12)) = *reinterpret_cast<const uint32_t*>(&posRow.w);
+                    *static_cast<uint32_t*>(static_cast<void*>(pNrm)) = nx;
+                    *static_cast<uint32_t*>(static_cast<void*>(pNrm + 4)) = *reinterpret_cast<const uint32_t*>(&nrmRow.v.y);
+                    *static_cast<uint32_t*>(static_cast<void*>(pNrm + 8)) = *reinterpret_cast<const uint32_t*>(&nrmRow.v.z);
 
-                WriteVertex(pPos, pNrm, pCol, pTex, stride, xf, t, color, uv0);
-                WriteVertex(pPos, pNrm, pCol, pTex, stride, xf, t, color, uv1);
-                WriteVertex(pPos, pNrm, pCol, pTex, stride, xf, t, color, uv2);
-                WriteVertex(pPos, pNrm, pCol, pTex, stride, xf, t, color, uv3);
-                ++sample;
+                    uint32_t color = ((((static_cast<uint32_t>(a) << 8 | r) << 8) | g) << 8) | b;
+
+                    *static_cast<uint32_t*>(static_cast<void*>(pNrm + 12)) = *reinterpret_cast<const uint32_t*>(&nrmRow.w);
+                    *static_cast<uint32_t*>(static_cast<void*>(pCol)) = color;
+                    *static_cast<T2F*>(static_cast<void*>(pTex)) = uv0;
+                    AdvanceVertex_00a8aec0(pPos, pNrm, pCol, pTex, stride);
+                    WriteVertex2_00a8aec0(pPos, pNrm, pCol, pTex, stride, posRow, nrmRow, color, uv1);
+                    WriteVertex2_00a8aec0(pPos, pNrm, pCol, pTex, stride, posRow, nrmRow, color, uv2);
+                    WriteVertex2_00a8aec0(pPos, pNrm, pCol, pTex, stride, posRow, nrmRow, color, uv3);
+                }
             }
-        }
 
-        stream->ReleaseAndDrawBuffer();
-        remaining -= n;
+            stream->ReleaseAndDrawBuffer();
+            remaining -= n;
+        } while (remaining > 0);
     }
 }
 }}  // namespace EA::Swarm

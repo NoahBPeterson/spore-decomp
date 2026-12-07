@@ -1,0 +1,7 @@
+# 0x00a8aec0: c2's choices that make cl 15.00 build retail's bytes from DistributeEffect.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?Stream_Quad_V4F_N4F_C4B_T2F@Swarm@EA@@YAXPAVcDistributeEffect@12@PAVcITextureParticleRenderer@12@PAE@Z nx esi
+scratch ?Stream_Quad_V4F_N4F_C4B_T2F@Swarm@EA@@YAXPAVcDistributeEffect@12@PAVcITextureParticleRenderer@12@PAE@Z t212 edx
+scratch ?Stream_Quad_V4F_N4F_C4B_T2F@Swarm@EA@@YAXPAVcDistributeEffect@12@PAVcITextureParticleRenderer@12@PAE@Z t559 edx
+scratch ?Stream_Quad_V4F_N4F_C4B_T2F@Swarm@EA@@YAXPAVcDistributeEffect@12@PAVcITextureParticleRenderer@12@PAE@Z t215 edx
+order ?Stream_Quad_V4F_N4F_C4B_T2F@Swarm@EA@@YAXPAVcDistributeEffect@12@PAVcITextureParticleRenderer@12@PAE@Z 5 17 < 34

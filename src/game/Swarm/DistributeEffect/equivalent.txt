@@ -4,3 +4,4 @@
 ../src/game/Swarm/DistributeEffect.cpp  ?CreateRandomSamples@cDistributeEffect@Swarm@EA@@QAEXHHH@Z  00a8e7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?CreateClusteredSamples2D@cDistributeEffect@Swarm@EA@@QAEXHHH@Z  00a8dea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z  00a8f6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?Stream_Quad_V4F_N4F_C4B_T2F@Swarm@EA@@YAXPAVcDistributeEffect@12@PAVcITextureParticleRenderer@12@PAE@Z  00a8aec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
