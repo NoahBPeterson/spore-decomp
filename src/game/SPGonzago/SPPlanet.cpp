@@ -1819,10 +1819,7 @@ struct PlanetCls_s00c7_3cb0 {                 // SP::cPlanet / current terrain s
 // ---- items of slice s00c73cb0 end
 
 // ---- items of slice s01315a50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace eastl {
- struct string8_s0131_5a50; 
-}
-typedef eastl::string8_s0131_5a50 string8_s0131_5a50;
+typedef eastl::string8 string8;
 namespace Simulator {
 class ISerializerReadStream;
 }
@@ -1839,7 +1836,7 @@ namespace Simulator {
 typedef bool  (*WriteFunction_t)(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-typedef void  (*ReadTextFunction_t)(const string8_s0131_5a50&, void*);
+typedef void  (*ReadTextFunction_t)(const string8&, void*);
 }
 namespace Simulator {
 typedef void  (*WriteTextFunction_t)(char*, void*);
@@ -1963,7 +1960,7 @@ namespace Simulator {
 template<typename T> bool Write4(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-template<typename T> void ReadTextInt(const string8_s0131_5a50& text, void* pData);
+template<typename T> void ReadTextInt(const string8& text, void* pData);
 }
 namespace Simulator {
 template<typename T> bool AlwaysValid();
@@ -1990,7 +1987,7 @@ namespace Simulator {
 bool Write_00bca960(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-void ReadText_00c2e4e0(const string8_s0131_5a50& text, void* pData);
+void ReadText_00c2e4e0(const string8& text, void* pData);
 }
 namespace Simulator {
 void WriteText_00692fb0(char* pBuffer, void* pData);
@@ -2192,13 +2189,13 @@ namespace Simulator {
 bool Write_00ac88f0(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-void ReadText_00692fd0(const string8_s0131_5a50& text, void* pData);
+void ReadText_00692fd0(const string8& text, void* pData);
 }
 namespace Simulator {
-void ReadText_00693150(const string8_s0131_5a50& text, void* pData);
+void ReadText_00693150(const string8& text, void* pData);
 }
 namespace Simulator {
-void ReadText_006930b0(const string8_s0131_5a50& text, void* pData);
+void ReadText_006930b0(const string8& text, void* pData);
 }
 namespace Simulator {
 void WriteText_00694ec0(char* pBuffer, void* pData);
@@ -5378,7 +5375,7 @@ void* WrapperOps::Wrap(u32* src, void* inner)
 }
 
 // The function-local static of SP::GetDefaultValue<cSPTransform>: its init guard and the value itself.
-struct DefaultTransform_s00b0_24a0 {
+struct DefaultTransform {
     u16 mFlags;                  // +0x00 (0x0167bb50)
     u16 mFlags2;                 // +0x02
     f32 mPosition[3];            // +0x04
@@ -5386,7 +5383,7 @@ struct DefaultTransform_s00b0_24a0 {
     char mRotation[0x24];        // +0x14 (Matrix3)
 };
 extern "C" u32 g_167bb88;                               // 0x0167bb88
-extern "C" DefaultTransform_s00b0_24a0 g_167bb50;       // 0x0167bb50
+extern "C" DefaultTransform g_167bb50;       // 0x0167bb50
 // @ 0x00b024a0
 void* GetDefaultValue_A(void)
 {
@@ -10352,12 +10349,12 @@ bool Write_00ac88f0_t3(ISerializerWriteStream*, void*);
 bool Write_00ae3450_t3(ISerializerWriteStream*, void*);
 bool Write_00aca730_t3(ISerializerWriteStream*, void*);
 bool Write_00b00390_t3(ISerializerWriteStream*, void*);
-void ReadText_006930f0_t3(const string8_s0131_5a50&, void*);
-void ReadText_006930b0_t3(const string8_s0131_5a50&, void*);
-void ReadText_00693090_t3(const string8_s0131_5a50&, void*);
-void ReadText_00692ff0_t3(const string8_s0131_5a50&, void*);
-void ReadText_00693150_t3(const string8_s0131_5a50&, void*);
-void ReadText_00c2e4e0_t3(const string8_s0131_5a50&, void*);
+void ReadText_006930f0_t3(const string8&, void*);
+void ReadText_006930b0_t3(const string8&, void*);
+void ReadText_00693090_t3(const string8&, void*);
+void ReadText_00692ff0_t3(const string8&, void*);
+void ReadText_00693150_t3(const string8&, void*);
+void ReadText_00c2e4e0_t3(const string8&, void*);
 void WriteText_00695010_t3(char*, void*);
 void WriteText_00694fc0_t3(char*, void*);
 void WriteText_00694f00_t3(char*, void*);
