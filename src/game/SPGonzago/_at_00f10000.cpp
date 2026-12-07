@@ -471,7 +471,6 @@ struct cStringObj {                                     // SP::cString (0x14 byt
 void* SPUI_SetWindowAreaToParent(void* win);            // 0x806bf0
 char FUN_005c6730f(void* p);                            // 0x5c6730
 char FUN_005c65f0f(void* p);                            // 0x5c65f0
-#define PV_s00f1_2340(n) virtual void pv##n();
 struct CatUI {                                   // cSPPaletteCategoryUI
   void Shutdown();                               // 0x5c4e40
   void Init(void* cat, void* win, void* info);   // 0x5c53c0
@@ -486,12 +485,7 @@ struct Cat {                                     // cSPPaletteCategory
   cSPPaletteCategory* GetSubCategory(int index); // 0x5cae30
 };
 struct ObjUI {                                   // the window object at pageUI+0x10
-  PV_s00f1_2340(0) PV_s00f1_2340(1) PV_s00f1_2340(2) PV_s00f1_2340(3) PV_s00f1_2340(4) PV_s00f1_2340(5) PV_s00f1_2340(6) PV_s00f1_2340(7) PV_s00f1_2340(8) PV_s00f1_2340(9)
-  PV_s00f1_2340(10) PV_s00f1_2340(11) PV_s00f1_2340(12) PV_s00f1_2340(13) PV_s00f1_2340(14) PV_s00f1_2340(15) PV_s00f1_2340(16) PV_s00f1_2340(17) PV_s00f1_2340(18) PV_s00f1_2340(19)
-  PV_s00f1_2340(20) PV_s00f1_2340(21) PV_s00f1_2340(22) PV_s00f1_2340(23) PV_s00f1_2340(24) PV_s00f1_2340(25) PV_s00f1_2340(26) PV_s00f1_2340(27) PV_s00f1_2340(28) PV_s00f1_2340(29)
-  PV_s00f1_2340(30) PV_s00f1_2340(31) PV_s00f1_2340(32) PV_s00f1_2340(33) PV_s00f1_2340(34) PV_s00f1_2340(35) PV_s00f1_2340(36) PV_s00f1_2340(37) PV_s00f1_2340(38) PV_s00f1_2340(39)
-  PV_s00f1_2340(40) PV_s00f1_2340(41) PV_s00f1_2340(42) PV_s00f1_2340(43) PV_s00f1_2340(44) PV_s00f1_2340(45) PV_s00f1_2340(46) PV_s00f1_2340(47) PV_s00f1_2340(48) PV_s00f1_2340(49)
-  PV_s00f1_2340(50) PV_s00f1_2340(51) PV_s00f1_2340(52) PV_s00f1_2340(53) PV_s00f1_2340(54) PV_s00f1_2340(55) PV_s00f1_2340(56) PV_s00f1_2340(57) PV_s00f1_2340(58) PV_s00f1_2340(59)
+  PV16 PV16 PV16 PV8 PV4
   virtual void* Get(unsigned id, int a, void* out);   // +0xf0
 };
 struct PageUI { char pad[0x10]; ObjUI* mObj; };       // cSPPalettePageUI
@@ -503,60 +497,43 @@ struct EvObj {                       // ev: release is the 3rd slot
 struct GObjX {                       // objects with AddRef(0)/Release(4) and +0x104
   virtual void AddRef();             // +0x00
   virtual void Release();            // +0x04
-  PV_s00f1_2340(2) PV_s00f1_2340(3) PV_s00f1_2340(4) PV_s00f1_2340(5) PV_s00f1_2340(6) PV_s00f1_2340(7) PV_s00f1_2340(8) PV_s00f1_2340(9)
-  PV_s00f1_2340(10) PV_s00f1_2340(11) PV_s00f1_2340(12) PV_s00f1_2340(13) PV_s00f1_2340(14) PV_s00f1_2340(15) PV_s00f1_2340(16) PV_s00f1_2340(17) PV_s00f1_2340(18) PV_s00f1_2340(19)
-  PV_s00f1_2340(20) PV_s00f1_2340(21) PV_s00f1_2340(22) PV_s00f1_2340(23) PV_s00f1_2340(24) PV_s00f1_2340(25) PV_s00f1_2340(26) PV_s00f1_2340(27) PV_s00f1_2340(28) PV_s00f1_2340(29)
-  PV_s00f1_2340(30) PV_s00f1_2340(31) PV_s00f1_2340(32) PV_s00f1_2340(33) PV_s00f1_2340(34) PV_s00f1_2340(35) PV_s00f1_2340(36) PV_s00f1_2340(37) PV_s00f1_2340(38) PV_s00f1_2340(39)
-  PV_s00f1_2340(40) PV_s00f1_2340(41) PV_s00f1_2340(42) PV_s00f1_2340(43) PV_s00f1_2340(44) PV_s00f1_2340(45) PV_s00f1_2340(46) PV_s00f1_2340(47) PV_s00f1_2340(48) PV_s00f1_2340(49)
-  PV_s00f1_2340(50) PV_s00f1_2340(51) PV_s00f1_2340(52) PV_s00f1_2340(53) PV_s00f1_2340(54) PV_s00f1_2340(55) PV_s00f1_2340(56) PV_s00f1_2340(57) PV_s00f1_2340(58) PV_s00f1_2340(59)
-  PV_s00f1_2340(60) PV_s00f1_2340(61) PV_s00f1_2340(62) PV_s00f1_2340(63) PV_s00f1_2340(64)
+  PV16 PV16 PV16 PV8 PV4 PV2 PV
   virtual void SetHandler(void* p);  // +0x104
 };
 struct SubRec {                      // the object at (subcategory + 0x1c)
-  PV_s00f1_2340(0) PV_s00f1_2340(1) PV_s00f1_2340(2) PV_s00f1_2340(3) PV_s00f1_2340(4) PV_s00f1_2340(5) PV_s00f1_2340(6) PV_s00f1_2340(7) PV_s00f1_2340(8) PV_s00f1_2340(9)
-  PV_s00f1_2340(10) PV_s00f1_2340(11) PV_s00f1_2340(12) PV_s00f1_2340(13) PV_s00f1_2340(14) PV_s00f1_2340(15) PV_s00f1_2340(16) PV_s00f1_2340(17) PV_s00f1_2340(18) PV_s00f1_2340(19)
-  PV_s00f1_2340(20) PV_s00f1_2340(21) PV_s00f1_2340(22) PV_s00f1_2340(23) PV_s00f1_2340(24) PV_s00f1_2340(25) PV_s00f1_2340(26) PV_s00f1_2340(27) PV_s00f1_2340(28) PV_s00f1_2340(29)
-  PV_s00f1_2340(30) PV_s00f1_2340(31) PV_s00f1_2340(32) PV_s00f1_2340(33) PV_s00f1_2340(34) PV_s00f1_2340(35) PV_s00f1_2340(36) PV_s00f1_2340(37) PV_s00f1_2340(38) PV_s00f1_2340(39)
-  PV_s00f1_2340(40) PV_s00f1_2340(41) PV_s00f1_2340(42) PV_s00f1_2340(43) PV_s00f1_2340(44) PV_s00f1_2340(45) PV_s00f1_2340(46) PV_s00f1_2340(47) PV_s00f1_2340(48) PV_s00f1_2340(49)
-  PV_s00f1_2340(50) PV_s00f1_2340(51) PV_s00f1_2340(52) PV_s00f1_2340(53) PV_s00f1_2340(54) PV_s00f1_2340(55) PV_s00f1_2340(56) PV_s00f1_2340(57) PV_s00f1_2340(58) PV_s00f1_2340(59)
+  PV16 PV16 PV16 PV8 PV4
   virtual WinObj* Make(unsigned id, int a);   // +0xf0
 };
 struct Page {                        // cSPPalettePage
   cSPPaletteItem* GetItem(int index);         // 0x5c7f00
 };
 struct PropVal {                     // a property value object
-  PV_s00f1_2340(0) PV_s00f1_2340(1) PV_s00f1_2340(2) PV_s00f1_2340(3) PV_s00f1_2340(4) PV_s00f1_2340(5) PV_s00f1_2340(6) PV_s00f1_2340(7) PV_s00f1_2340(8) PV_s00f1_2340(9)
+  PV8 PV2
   virtual void* M28(unsigned key);            // +0x28
   void* GetTPTR();                            // 0x454b10
 };
 struct PropMgr {                     // SP::PropertyManager()
-  PV_s00f1_2340(0) PV_s00f1_2340(1) PV_s00f1_2340(2) PV_s00f1_2340(3) PV_s00f1_2340(4) PV_s00f1_2340(5) PV_s00f1_2340(6) PV_s00f1_2340(7) PV_s00f1_2340(8) PV_s00f1_2340(9) PV_s00f1_2340(10)
+  PV8 PV2 PV
   virtual char Get(unsigned a, unsigned b, void* out);   // +0x2c
 };
 struct EObj {                        // message source / property objects
-  PV_s00f1_2340(0) PV_s00f1_2340(1) PV_s00f1_2340(2) PV_s00f1_2340(3)
+  PV4
   virtual EObj* Child();                      // +0x10
-  PV_s00f1_2340(5) PV_s00f1_2340(6)
+  PV2
   virtual unsigned GetType();                 // +0x1c
-  PV_s00f1_2340(8) PV_s00f1_2340(9) PV_s00f1_2340(10) PV_s00f1_2340(11) PV_s00f1_2340(12) PV_s00f1_2340(13)
+  PV4 PV2
   virtual float* GetRect();                   // +0x38
-  PV_s00f1_2340(15) PV_s00f1_2340(16) PV_s00f1_2340(17) PV_s00f1_2340(18) PV_s00f1_2340(19) PV_s00f1_2340(20) PV_s00f1_2340(21) PV_s00f1_2340(22) PV_s00f1_2340(23) PV_s00f1_2340(24)
-  PV_s00f1_2340(25) PV_s00f1_2340(26) PV_s00f1_2340(27) PV_s00f1_2340(28) PV_s00f1_2340(29) PV_s00f1_2340(30) PV_s00f1_2340(31) PV_s00f1_2340(32) PV_s00f1_2340(33) PV_s00f1_2340(34)
-  PV_s00f1_2340(35) PV_s00f1_2340(36) PV_s00f1_2340(37) PV_s00f1_2340(38) PV_s00f1_2340(39) PV_s00f1_2340(40) PV_s00f1_2340(41) PV_s00f1_2340(42) PV_s00f1_2340(43) PV_s00f1_2340(44)
+  PV16 PV8 PV4 PV2
   virtual EObj* GetByType(unsigned id);       // +0xb4
-  PV_s00f1_2340(46) PV_s00f1_2340(47)
+  PV2
   virtual void vc0(float* out, float a, float b);   // +0xc0
 };
 struct WinObj8 {                     // a window with the +0xb8 slot
-  PV_s00f1_2340(0) PV_s00f1_2340(1) PV_s00f1_2340(2) PV_s00f1_2340(3) PV_s00f1_2340(4) PV_s00f1_2340(5) PV_s00f1_2340(6) PV_s00f1_2340(7) PV_s00f1_2340(8) PV_s00f1_2340(9)
-  PV_s00f1_2340(10) PV_s00f1_2340(11) PV_s00f1_2340(12) PV_s00f1_2340(13) PV_s00f1_2340(14) PV_s00f1_2340(15) PV_s00f1_2340(16) PV_s00f1_2340(17) PV_s00f1_2340(18) PV_s00f1_2340(19)
-  PV_s00f1_2340(20) PV_s00f1_2340(21) PV_s00f1_2340(22) PV_s00f1_2340(23) PV_s00f1_2340(24) PV_s00f1_2340(25) PV_s00f1_2340(26) PV_s00f1_2340(27) PV_s00f1_2340(28) PV_s00f1_2340(29)
-  PV_s00f1_2340(30) PV_s00f1_2340(31) PV_s00f1_2340(32) PV_s00f1_2340(33) PV_s00f1_2340(34) PV_s00f1_2340(35) PV_s00f1_2340(36) PV_s00f1_2340(37) PV_s00f1_2340(38) PV_s00f1_2340(39)
-  PV_s00f1_2340(40) PV_s00f1_2340(41) PV_s00f1_2340(42) PV_s00f1_2340(43) PV_s00f1_2340(44) PV_s00f1_2340(45)
+  PV16 PV16 PV8 PV4 PV2
   virtual void SetKey(unsigned id, void* p);  // +0xb8
 };
 struct PLayout {                     // cSPUIPropertyLayout
-  PV_s00f1_2340(0) PV_s00f1_2340(1) PV_s00f1_2340(2) PV_s00f1_2340(3) PV_s00f1_2340(4) PV_s00f1_2340(5) PV_s00f1_2340(6) PV_s00f1_2340(7)
+  PV8
   virtual void v20();                         // +0x20
   void* GetRootWindow();                      // 0x828100
   void SetPositionAndOffset(float a, float b, float c, float d);  // 0x8283a0
