@@ -168,8 +168,15 @@ class cSPUILayout_s00f1_14a0 : public CObj { public:
     IWin* FindWindowByID(u32 id, bool recursive);              // 0x008105b0
     char pad[0x18 - 0x0c];
 };
-struct cSPPaletteItemUI {
-    char pad[0x20];
+struct PIB2 { void SetPaletteItem(void* item); };       // 0x5c6ec0
+struct PIB : PIB2 { void Dtor(); };                     // 0x5c6c50
+struct cSPPaletteItemUI : PIB {
+    const void* mpVtbl;          // +0x00
+    cSPPaletteItem* mpPaletteItem; // +0x04
+    uint32_t    mField08;        // +0x08
+    const void* mpVtbl0c;        // +0x0c
+    const void* mpVtbl10;        // +0x10
+    uint32_t    mField14[3];     // +0x14 .. +0x1f
     void Init(void* a, void* b, void* c, void* d);   // 0x005c6ca0
     void Shutdown();                                 // 0x005c6d20
     cSPPaletteItemUI();                              // 0x005c6bf0
@@ -195,6 +202,8 @@ struct cScenarioUnlockItemUI : cSPPaletteItemUI {
 
     void Init(void* a, void* b, void* c, cSPPaletteItem* d);   // 0x00f12140
     void Shutdown();                                            // 0x00f12270
+    cScenarioUnlockItemUI* FUN_00f12b00(unsigned flags);        // 0x00f12b00
+    void SetPaletteItem(cSPPaletteItem* item);                  // 0x00f12b50
 };
 extern u32   g_148be90[];                     // 0x0148be90 26 registered message ids
 extern const char g_148bfc8[];                // 0x0148bfc8 "TriggerConfigScenarioMode"
@@ -428,13 +437,10 @@ struct Host {
   void FUN_00f128f0();
   void FUN_00f12970();
   void FUN_00f12a60();
-  void FUN_00f12b50(cSPPaletteItem* item);
   void FUN_00f12eb0();
   bool FUN_00f12fc0(void* unused, void* msg);
 };
 struct PageVec { void Clear(); };                       // 0xf12ac0
-struct PIB { void Dtor(); };                            // 0x5c6c50
-struct PIB2 { void SetPaletteItem(void* item); };       // 0x5c6ec0
 struct ConnDialog { ConnDialog* ctor(); };              // 0x810000
 struct Obj1c {                                          // the object at +0x1c
   virtual void AddRef();        // +0x00
@@ -3982,28 +3988,17 @@ void Host::FUN_00f12a60()
         w->Release();
 }
 
-struct ScenarioPaletteItemUI : PIB {
-    const void* mpVtbl;       // +0x00
-    uint32_t    mField04[2];  // +0x04 .. +0x0b
-    const void* mpVtbl0c;     // +0x0c
-    const void* mpVtbl10;     // +0x10
-    uint32_t    mField14[3];  // +0x14 .. +0x1f
-    SubUI* mp20;              // +0x20
-    SubUI* mp24;              // +0x24
-    ScenarioPaletteItemUI* FUN_00f12b00(unsigned flags);
-};
-
 // @ 0x00f12b00
-ScenarioPaletteItemUI* ScenarioPaletteItemUI::FUN_00f12b00(unsigned flags)
+cScenarioUnlockItemUI* cScenarioUnlockItemUI::FUN_00f12b00(unsigned flags)
 {
     mpVtbl = vtbl_148c034;
     mpVtbl0c = vtbl_148c018;
     mpVtbl10 = vtbl_148c008;
     _ReadWriteBarrier();
-    if (mp24)
-        mp24->vv2();
-    if (mp20)
-        mp20->vv2();
+    if (mpItem.mp)
+        mpItem.mp->Release();
+    if (mpLayout.mp)
+        mpLayout.mp->Release();
     Dtor();
     if (flags & 1)
         EAAllocate_free(this);
@@ -4011,31 +4006,29 @@ ScenarioPaletteItemUI* ScenarioPaletteItemUI::FUN_00f12b00(unsigned flags)
 }
 
 // @ 0x00f12b50
-void Host::FUN_00f12b50(cSPPaletteItem* item)
+void cScenarioUnlockItemUI::SetPaletteItem(cSPPaletteItem* item)
 {
-    ((PIB2*)this)->SetPaletteItem(item);
-    char* self = (char*)this;
-    char* it = (char*)item;
+    PIB2::SetPaletteItem(item);
     int local20 = 0;
     int l18 = 0;
     int l1c = 0;
     cStringObj cs;
-    int type = *(int*)(it + 0x24);
+    int type = item->mItemType;
     PropVal* local24 = 0;
     if (type == (int)0xe03db96) {
-        char* key = *(char**)(self + 4) + 0xc;
+        const Key& key = mpPaletteItem->mItemKey;
         PropMgr* pm = (PropMgr*)SP_PropertyManager();
         PropVal* dead = local24;
         if (dead) {
             local24 = 0;
             ((GObjX*)dead)->Release();
         }
-        if (pm->Get(*(unsigned*)key, *(unsigned*)(key + 8), &local24)) {
+        if (pm->Get(key.mInstance, key.mGroup, &local24)) {
             PropVal* pv = (PropVal*)local24->M28(0x7e5b81e);
             unsigned* pe = (unsigned*)pv->GetTPTR();
-            *(unsigned*)(self + 0x28) = pe[0];
-            *(unsigned*)(self + 0x2c) = pe[1];
-            *(unsigned*)(self + 0x30) = pe[2];
+            m28 = pe[0];
+            m2c = pe[1];
+            m30 = pe[2];
             PropVal* tmp2 = 0;
             PropMgr* pm2 = (PropMgr*)SP_PropertyManager();
             PropVal* dead2 = tmp2;
@@ -4043,7 +4036,7 @@ void Host::FUN_00f12b50(cSPPaletteItem* item)
                 tmp2 = 0;
                 ((GObjX*)dead2)->Release();
             }
-            if (pm2->Get(*(unsigned*)(self + 0x28), *(unsigned*)(self + 0x30), &tmp2))
+            if (pm2->Get(m28, m30, &tmp2))
                 GetPropertyAsKey(item, 0xd4d959e2, &local20);
             PropVal* rel = tmp2;
             if (rel) {
@@ -4052,19 +4045,19 @@ void Host::FUN_00f12b50(cSPPaletteItem* item)
             }
         }
     } else if (type == (int)0x4d7d9be4) {
-        char* key = *(char**)(self + 4) + 0xc;
+        const Key& key = mpPaletteItem->mItemKey;
         PropMgr* pm = (PropMgr*)SP_PropertyManager();
         PropVal* dead = local24;
         if (dead) {
             local24 = 0;
             ((GObjX*)dead)->Release();
         }
-        if (pm->Get(*(unsigned*)key, *(unsigned*)(key + 8), &local24)) {
+        if (pm->Get(key.mInstance, key.mGroup, &local24)) {
             PropVal* pv = (PropVal*)local24->M28(0x7e5b81e);
             unsigned* pe = (unsigned*)pv->GetTPTR();
-            *(unsigned*)(self + 0x28) = pe[0];
-            *(unsigned*)(self + 0x2c) = pe[1];
-            *(unsigned*)(self + 0x30) = pe[2];
+            m28 = pe[0];
+            m2c = pe[1];
+            m30 = pe[2];
             PropVal* tmp2 = 0;
             PropMgr* pm2 = (PropMgr*)SP_PropertyManager();
             PropVal* dead2 = tmp2;
@@ -4072,7 +4065,7 @@ void Host::FUN_00f12b50(cSPPaletteItem* item)
                 tmp2 = 0;
                 ((GObjX*)dead2)->Release();
             }
-            if (pm2->Get(*(unsigned*)(self + 0x28), *(unsigned*)(self + 0x30), &tmp2))
+            if (pm2->Get(m28, m30, &tmp2))
                 GetPropertyAsKey(item, 0x54d95162, &local20);
             PropVal* rel = tmp2;
             if (rel) {
@@ -4081,21 +4074,21 @@ void Host::FUN_00f12b50(cSPPaletteItem* item)
             }
         }
     } else if (type == (int)0xa2e50993) {
-        local20 = *(int*)(it + 0x18);
-        l18 = *(int*)(it + 0x1c);
-        l1c = *(int*)(it + 0x20);
-        *(int*)(self + 0x28) = *(int*)(it + 0xc);
-        *(int*)(self + 0x2c) = *(int*)(it + 0x10);
-        *(int*)(self + 0x30) = *(int*)(it + 0x14);
+        local20 = item->mThumbnailKey.mInstance;
+        l18 = item->mThumbnailKey.mType;
+        l1c = item->mThumbnailKey.mGroup;
+        m28 = item->mItemKey.mInstance;
+        m2c = item->mItemKey.mType;
+        m30 = item->mItemKey.mGroup;
     }
     if (local24)
         ((GObjX*)local24)->Release();
-    WinObj* w = ((cSPUILayout_s00f1_2340*)(*(void**)(self + 0x20)))->FindWindowByID(
-        *(unsigned*)(*(char**)(self + 4) + 0x24), true);
+    WinObj* w = ((cSPUILayout_s00f1_2340*)(mpLayout.mp))->FindWindowByID(
+        mpPaletteItem->mItemType, true);
     if (w)
         w->SetVisible(1, 1);
     f_00807cb0(w, &local20, 0);
-    ((WinObj8*)w)->SetKey(0x7f1fe63, self + 0xc);
+    ((WinObj8*)w)->SetKey(0x7f1fe63, &mpVtbl0c);
 }
 
 struct PaletteScreen {
