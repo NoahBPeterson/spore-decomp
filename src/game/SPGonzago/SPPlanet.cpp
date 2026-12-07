@@ -606,9 +606,20 @@ struct Simulator_cFruit {
     Simulator_cFruit();
 };
 struct cFruitOps1 {
+    u8    pad00[0xa5];  // +0x00
+    u8    mbFlagA5;     // +0xa5
+    u8    padA6[0xa2];  // +0xa6
+    u32   mFlags148;    // +0x148
+    u8    pad14c[0x20]; // +0x14c
+    u32   mState;       // +0x16c
     void Enable(void* arg);
 };
 struct cFruitOps2 {
+    u8    pad00[0x148]; // +0x00
+    u32   mFlags148;    // +0x148
+    u8    pad14c[0x1c]; // +0x14c
+    u32   mState168;    // +0x168
+    u32   mState;       // +0x16c
     void Disable(void* arg);
 };
 struct Simulator_cFruitGroup {
@@ -621,20 +632,39 @@ struct Simulator_cFruitGroup {
     u32   f50;        // +0x50
     u32   f54;        // +0x54
     u8    pad58[0x48];
-    u32   fa0;        // +0xa0
-    u32   fa4;        // +0xa4
+    void* fa0;        // +0xa0
+    u32*  fa4;        // +0xa4
     u8    padA8[0xf4];
-    u32   f19c;       // +0x19c
+    u32*  f19c;       // +0x19c
     u8    pad1a0[0x24];
-    u32   f1c4;       // +0x1c4
+    void* f1c4;       // +0x1c4
     u8    pad1c8[8];
-    u32   f1d0;       // +0x1d0
+    void* f1d0;       // +0x1d0
     ~Simulator_cFruitGroup();
 };
 struct cFruitGroupOps_s00b0_1690 {
     void SetEffect(u32 mode, u8 force);
 };
+struct RefCountedA {
+    virtual void AddRef();      // +0x00
+    virtual void Release();     // +0x04
+};
+struct RefCountedB {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12();
+    virtual void AddRef();      // +0x34
+    virtual void Release();     // +0x38
+};
 struct RefRecordOps {
+    u32 mField00;               // +0x00
+    u32 mPad04;                 // +0x04
+    u32 mField08;               // +0x08
+    u32 mField0c;               // +0x0c
+    RefCountedA* mpRefA;        // +0x10
+    RefCountedB* mpRefB;        // +0x14
+    u32 mField18;               // +0x18
     void* Assign(const void* src);
 };
 struct RefRecordOps2 {
@@ -1753,6 +1783,10 @@ struct NounMgr {                   // SP::NounManager() result
     void* GetCurrentTerrainSphere();   // 0x00f67d90  returns this->+0x74
     void* FUN_00b25f40(int id);        // 0x00b25f40
     void  RemoveNoun(void* noun);      // 0x00b225d0
+};
+struct ScanEntry {                 // value node of an EaMap<Key12, char>
+    Key12 mKey;                    // +0x00
+    char  mbScanned;               // +0x0c
 };
 struct ScanNode {                  // rbtree node of ComCtxRef's +0x11c0 map
     char mPad00[8];                // +0x000
@@ -4884,54 +4918,53 @@ Simulator_cFruit::Simulator_cFruit()
 void cFruitOps1::Enable(void* arg)
 {
     FUN_00c3ff10(arg);
-    *(u32*)((u8*)this + 0x148) |= 2;
-    *(u8*)((u8*)this + 0xa5) = 1;
-    *(u32*)((u8*)this + 0x16c) = 3;
+    mFlags148 |= 2;
+    mbFlagA5 = 1;
+    mState = 3;
 }
 
 // @ 0x00b01a00
 void cFruitOps2::Disable(void* arg)
 {
     FUN_00c3fad0(arg);
-    *(u32*)((u8*)this + 0x148) &= 0xfffffffd;
-    if (*(u32*)((u8*)this + 0x16c) != 2) {
-        *(u32*)((u8*)this + 0x168) = 0;
-        *(u32*)((u8*)this + 0x16c) = 2;
+    mFlags148 &= 0xfffffffd;
+    if (mState != 2) {
+        mState168 = 0;
+        mState = 2;
     }
 }
 
 // @ 0x00b01a40
 Simulator_cFruitGroup::~Simulator_cFruitGroup()
 {
-    Simulator_cFruitGroup* self = this;
-    *(void**)self = (void*)g_145c748;
-    self->vtbl4 = (void*)g_145c738;
-    self->vtbl34 = (void*)g_145c71c;
-    self->f4c = 0;
-    self->f54 = 0;
+    vtbl = g_145c748;
+    vtbl4 = g_145c738;
+    vtbl34 = g_145c71c;
+    f4c = 0;
+    f54 = 0;
     _ReadWriteBarrier();
-    void* p1 = (void*)self->f1d0;
+    void* p1 = f1d0;
     if (p1 != 0) {
         vcall0(p1, 4);
     }
-    void* p2 = (void*)self->f1c4;
+    void* p2 = f1c4;
     if (p2 != 0) {
         vcall0(p2, 4);
     }
-    u32 a = self->f19c;
-    if (a != 0 && *(u32*)(a - 4) != 0) {
-        op_delete_array((void*)a);
+    u32* a = f19c;
+    if (a != 0 && a[-1] != 0) {
+        op_delete_array(a);
     }
-    u32 b = self->fa4;
-    if (b != 0 && *(u32*)(b - 4) != 0) {
-        op_delete_array((void*)b);
+    u32* b = fa4;
+    if (b != 0 && b[-1] != 0) {
+        op_delete_array(b);
     }
-    void* p3 = (void*)self->fa0;
+    void* p3 = fa0;
     if (p3 != 0) {
         vcall0(p3, 4);
     }
-    ((Op*)at(self, 0x34))->M0520();
-    ((Op*)self)->M184c0();
+    ((Op*)&vtbl34)->M0520();
+    ((Op*)this)->M184c0();
 }
 
 // @ 0x00b01b50
@@ -5000,38 +5033,33 @@ void cFruitGroupOps_s00b0_1690::SetEffect(u32 mode, u8 force)
 // @ 0x00b01cb0
 void* RefRecordOps::Assign(const void* src)
 {
-    u8* self = (u8*)this;
-    const u8* s = (const u8*)src;
-    *(u32*)(self + 0x10) = 0;
-    *(u32*)(self + 0x14) = 0;
-    *(u32*)(self + 0) = *(u32*)(s + 0);
-    *(u32*)(self + 8) = *(u32*)(s + 8);
-    *(u32*)(self + 0xc) = *(u32*)(s + 0xc);
-    void* p1 = *(void**)(s + 0x10);
+    const RefRecordOps* pSrc = (const RefRecordOps*)src;
+    mpRefA = 0;
+    mpRefB = 0;
+    mField00 = pSrc->mField00;
+    mField08 = pSrc->mField08;
+    mField0c = pSrc->mField0c;
+    RefCountedA* pNewA = pSrc->mpRefA;
     _ReadWriteBarrier();
-    void* old1 = *(void**)(self + 0x10);
-    if (p1 != old1) {
-        if (p1 != 0) {
-            (*(void(__thiscall**)(void*))((char*)vtbl(p1) + 0))(p1);
-        }
-        *(void**)(self + 0x10) = p1;
-        if (old1 != 0) {
-            (*(void(__thiscall**)(void*))((char*)vtbl(old1) + 4))(old1);
-        }
+    RefCountedA* pOldA = mpRefA;
+    if (pNewA != pOldA) {
+        if (pNewA != 0)
+            pNewA->AddRef();
+        mpRefA = pNewA;
+        if (pOldA != 0)
+            pOldA->Release();
     }
-    void* p2 = *(void**)(s + 0x14);
-    void* old2 = *(void**)(self + 0x14);
-    if (p2 != old2) {
-        if (p2 != 0) {
-            (*(void(__thiscall**)(void*))((char*)vtbl(p2) + 0x34))(p2);
-        }
-        *(void**)(self + 0x14) = p2;
-        if (old2 != 0) {
-            (*(void(__thiscall**)(void*))((char*)vtbl(old2) + 0x38))(old2);
-        }
+    RefCountedB* pNewB = pSrc->mpRefB;
+    RefCountedB* pOldB = mpRefB;
+    if (pNewB != pOldB) {
+        if (pNewB != 0)
+            pNewB->AddRef();
+        mpRefB = pNewB;
+        if (pOldB != 0)
+            pOldB->Release();
     }
-    *(u32*)(self + 0x18) = *(u32*)(s + 0x18);
-    return self;
+    mField18 = pSrc->mField18;
+    return this;
 }
 
 // 0x00b01d30: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b01d30/s00b01d30.cpp
@@ -9676,10 +9704,10 @@ char PlanetCls_s00c7_3cb0::SetSpeciesAsScanned(void* key)
     ScanNode* node = (ScanNode*)s->mScanned.find(&local[0]);
     EaMap* m = &node->mMaps[0];
     m->find(&local[0], key);
-    char* cur = (char*)local[0];
-    if (cur == (char*)local[1]) cur = (char*)m->end;
-    char* end = (char*)m->end;
-    if (cur != end) return *(char*)(cur + 0xc);
+    ScanEntry* cur = (ScanEntry*)local[0];
+    if (cur == (ScanEntry*)local[1]) cur = (ScanEntry*)m->end;
+    ScanEntry* end = (ScanEntry*)m->end;
+    if (cur != end) return cur->mbScanned;
     return 0;
 }
 
@@ -9692,10 +9720,10 @@ char PlanetCls_s00c7_3cb0::IsSpeciesScanned(void* key)
     ScanNode* node = (ScanNode*)s->mScanned.find(&local[0]);
     EaMap* m = &node->mMaps[1];
     m->find(&local[0], key);
-    char* cur = (char*)local[0];
-    if (cur == (char*)local[1]) cur = (char*)m->end;
-    char* end = (char*)m->end;
-    if (cur != end) return *(char*)(cur + 0xc);
+    ScanEntry* cur = (ScanEntry*)local[0];
+    if (cur == (ScanEntry*)local[1]) cur = (ScanEntry*)m->end;
+    ScanEntry* end = (ScanEntry*)m->end;
+    if (cur != end) return cur->mbScanned;
     return 0;
 }
 
@@ -9721,10 +9749,10 @@ char PlanetCls_s00c7_3cb0::FUN_00c741a0(void* key)
     ScanNode* node = (ScanNode*)s->mScanned.find(&local[0]);
     EaMap* m = &node->mMaps[2];
     m->find(&local[0], key);
-    char* cur = (char*)local[0];
-    if (cur == (char*)local[1]) cur = (char*)m->end;
-    char* end = (char*)m->end;
-    if (cur != end) return *(char*)(cur + 0xc);
+    ScanEntry* cur = (ScanEntry*)local[0];
+    if (cur == (ScanEntry*)local[1]) cur = (ScanEntry*)m->end;
+    ScanEntry* end = (ScanEntry*)m->end;
+    if (cur != end) return cur->mbScanned;
     return 0;
 }
 
@@ -9737,10 +9765,10 @@ char PlanetCls_s00c7_3cb0::FUN_00c74400(void* key)
     ScanNode* node = (ScanNode*)s->mScanned.find(&local[0]);
     EaMap* m = &node->mMaps[3];
     m->find(&local[0], key);
-    char* cur = (char*)local[0];
-    if (cur == (char*)local[1]) cur = (char*)m->end;
-    char* end = (char*)m->end;
-    if (cur != end) return *(char*)(cur + 0xc);
+    ScanEntry* cur = (ScanEntry*)local[0];
+    if (cur == (ScanEntry*)local[1]) cur = (ScanEntry*)m->end;
+    ScanEntry* end = (ScanEntry*)m->end;
+    if (cur != end) return cur->mbScanned;
     return 0;
 }
 
