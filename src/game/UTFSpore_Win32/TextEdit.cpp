@@ -1074,8 +1074,12 @@ void EA::UTFWinControls::WinTextEdit::NotifyTextChanged()
     m.src = mCommandId;
     m.type = 0x18;
     m.w4 = mControlId;
-    m.length = SseTruncToInt(static_cast<float>(TextLength()));
-    m.text = mText.mpBegin;
+    const int len = SseTruncToInt(static_cast<float>(TextLength()));
+    _ReadWriteBarrier();
+    const wchar_t* text = mText.mpBegin;
+    _ReadWriteBarrier();
+    m.length = len;
+    m.text = text;
     AsWindowIface()->Notify(&m);
 }
 

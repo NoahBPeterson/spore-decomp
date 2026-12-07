@@ -1360,12 +1360,13 @@ void F_0113fec0(int a)
 {
     Sub_1140650(a);
     int i = 0;
-    if ((int)NCH > 0) {
+    if (g_numChannels > 0) {
         do {
             F_01140a70(a, i);
             i++;
-        } while (i < (int)NCH);
+        } while (i < g_numChannels);
     }
+
 }
 
 // @ 0x0113ff00
