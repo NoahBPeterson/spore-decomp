@@ -1730,6 +1730,41 @@ struct tEmbedUI {
     void* mpVtable;                    // +0x00 (view +0x0c)
     uint32_t mn04, mn08, mn0c, mn10, mn14;   // view +0x10..+0x20
 };
+struct IOwned {
+    virtual void v00();
+    virtual void Release();                           // +0x04
+    virtual void Delete();                            // +0x08
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void ShowAll(int a, int b);               // +0x7c
+};
+struct IOwnedAt10 { uint32_t pad00[4]; IOwned mSub; };   // IOwned sub-object at +0x10
 class cLargeAssetView {
 public:
     void* mpVtbl00;                    // +0x00
@@ -1740,13 +1775,13 @@ public:
     void* mp28;                        // +0x28
     int32_t mn2c;                      // +0x2c
     void* mp30;                        // +0x30  (cSPUILayout*)
-    void* mp34;                        // +0x34  (parent IWindow*)
-    void* mp38; void* mp3c; void* mp40; void* mp44; void* mp48;
-    void* mp4c; void* mp50; void* mp54; void* mp58;
-    void* map5c[4];                    // +0x5c..+0x68
-    void* map6c[4];                    // +0x6c..+0x78
-    void* mp7c; void* mp80; void* mp84; void* mp88; void* mp8c; void* mp90; void* mp94;
-    void* mp98; void* mp9c; void* mpA0; void* mpA4; void* mpA8; void* mpAC; void* mpB0;
+    IOwned* mp34;                        // +0x34  (parent IWindow*)
+    IOwned* mp38; IOwned* mp3c; IOwned* mp40; IOwned* mp44; IOwned* mp48;
+    IOwned* mp4c; IOwned* mp50; IOwned* mp54; IOwned* mp58;
+    IOwned* map5c[4];                    // +0x5c..+0x68
+    IOwned* map6c[4];                    // +0x6c..+0x78
+    IOwned* mp7c; IOwned* mp80; IOwned* mp84; IOwned* mp88; IOwned* mp8c; IOwned* mp90; IOwned* mp94;
+    IOwned* mp98; IOwnedAt10* mp9c; IOwned* mpA0; IOwned* mpA4; IOwned* mpA8; IOwned* mpAC; IOwned* mpB0;
     int32_t mnB4;                      // +0xb4
     int32_t mnB8;                      // +0xb8
     int32_t mnBC;                      // +0xbc
@@ -5733,77 +5768,76 @@ void cLargeAssetView::Destroy()
         operator_delete__(mpC4);
 
     if (mpB0)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mpB0 + 8))(mpB0);
+        mpB0->Delete();
     if (mpAC)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mpAC + 8))(mpAC);
+        mpAC->Delete();
     if (mpA8)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mpA8 + 4))(mpA8);
+        mpA8->Release();
     if (mpA4)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mpA4 + 4))(mpA4);
+        mpA4->Release();
     if (mpA0)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mpA0 + 4))(mpA0);
+        mpA0->Release();
     if (mp9c) {
-        void* p = (char*)mp9c + 0x10;
-        (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p);
+        mp9c->mSub.Release();
     }
     if (mp98)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp98 + 4))(mp98);
+        mp98->Release();
     if (mp94)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp94 + 4))(mp94);
+        mp94->Release();
     if (mp90)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp90 + 4))(mp90);
+        mp90->Release();
     if (mp8c)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp8c + 4))(mp8c);
+        mp8c->Release();
     if (mp88)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp88 + 4))(mp88);
+        mp88->Release();
     if (mp84)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp84 + 4))(mp84);
+        mp84->Release();
     if (mp80)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp80 + 4))(mp80);
+        mp80->Release();
     if (mp7c)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp7c + 4))(mp7c);
+        mp7c->Release();
 
     {
-        void** pp = &map6c[4];
+        IOwned** pp = &map6c[4];
         int i = 3;
         do {
-            void* q = *--pp;
+            IOwned* q = *--pp;
             if (q)
-                (*(void (__thiscall**)(void*))((char*)*(void**)q + 4))(q);
+                q->Release();
         } while (--i >= 0);
     }
     {
-        void** pp = &map5c[4];
+        IOwned** pp = &map5c[4];
         int i = 3;
         do {
-            void* q = *--pp;
+            IOwned* q = *--pp;
             if (q)
-                (*(void (__thiscall**)(void*))((char*)*(void**)q + 4))(q);
+                q->Release();
         } while (--i >= 0);
     }
 
     if (mp58)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp58 + 4))(mp58);
+        mp58->Release();
     if (mp54)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp54 + 4))(mp54);
+        mp54->Release();
     if (mp50)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp50 + 4))(mp50);
+        mp50->Release();
     if (mp4c)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp4c + 4))(mp4c);
+        mp4c->Release();
     if (mp48)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp48 + 4))(mp48);
+        mp48->Release();
     if (mp44)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp44 + 4))(mp44);
+        mp44->Release();
     if (mp40)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp40 + 4))(mp40);
+        mp40->Release();
     if (mp3c)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp3c + 4))(mp3c);
+        mp3c->Release();
     if (mp38)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp38 + 4))(mp38);
+        mp38->Release();
     if (mp34)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp34 + 4))(mp34);
+        mp34->Release();
     if (mp30)
-        (*(void (__thiscall**)(void*))((char*)*(void**)mp30 + 8))(mp30);
+        ((IOwned*)mp30)->Delete();
 
     mp28 = (void*)&VTABLE_013ec458;
     mpVtbl04 = (void*)g_13eb394;
@@ -5897,14 +5931,12 @@ void cLargeAssetView::OnMessage(void* sender, uint32_t msgId)
     if (msgId == 0x5107b1a) {
         cPollinator_s00ef_5dd0* poll = Pollinator_Get();
         if (poll) {
-            void* p48 = mp48;
+            IOwned* p48 = mp48;
             if (p48)
-                (*(void (__thiscall**)(void*, int, int))
-                 ((char*)*(void**)p48 + 0x7c))(p48, 1, 1);
-            void* p44 = mp44;
+                p48->ShowAll(1, 1);
+            IOwned* p44 = mp44;
             if (p44)
-                (*(void (__thiscall**)(void*, int, int))
-                 ((char*)*(void**)p44 + 0x7c))(p44, 1, 0);
+                p44->ShowAll(1, 0);
 
             if (mp98) {
                 ((uint8_t*)&msgId)[0] = 0;      // message id with the low byte cleared
