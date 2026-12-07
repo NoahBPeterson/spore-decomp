@@ -70,6 +70,7 @@ typedef unsigned int uint;
 #define V3 V2 V
 #define V4 V2 V2
 #define V8 V4 V4
+#define V16 V8 V8
 struct IObj {
     virtual void v0();
     virtual void v1();
@@ -205,16 +206,51 @@ struct IInputHost {
     virtual void v28();                                // +0x28
     V4
     virtual bool v3c();                                // +0x3c
-    V4
+    V
+    virtual void v44(uint key);                        // +0x44
+    V
+    virtual void v4c(uint key, uint state);            // +0x4c
     virtual void v50(uint id, float x, float y, uint flags);  // +0x50
     virtual bool v54(uint id, float x, float y, uint flags);  // +0x54
+    virtual void v58(uint x, uint y, uint arg);        // +0x58
+    virtual void v5c(uint id, float x, float y, uint flags);  // +0x5c
 };
 struct IInputMgr {
-    V8 V8 V4 V
+    V4 V2 V
+    virtual void v1c();                                // +0x1c
+    V4 V2
+    virtual void v38(int mode);                        // +0x38
+    V2 V
+    virtual void v48(uint key);                        // +0x48
+    V
+    virtual uint v50(uint key, uint state);            // +0x50
     virtual bool v54(uint id, float x, float y, uint flags);  // +0x54
     virtual bool v58(uint id, float x, float y, uint flags);  // +0x58
+    virtual uint v5c(uint x, uint y, uint arg);        // +0x5c
+    virtual uint8_t v60(uint id, float x, float y, uint flags);  // +0x60
+    uint8_t pad04[0x10c];
+    uint mEnterCount;                                  // +0x110
 };
+struct CCitySim;
+struct CSimSingleton;
+struct IApp;
+struct IMsgSrv;
+struct IEffects;
+struct ITicker;
+struct SNounMgr;
+struct SScenario;
+struct SWorld;
+namespace SP {
 IInputMgr* GameInputManager();                         // 0x00B3D250
+IApp* App();                                           // 0x0067DD10
+IMsgSrv* MessageServer();                              // 0x0067DCC0
+IEffects* EffectsManager();                            // 0x0067DDD0
+ITicker* SimTicker();                                  // 0x00B3D330
+SNounMgr* NounManager();                               // 0x00B3D300
+SWorld* GameTimeManager();                             // 0x00B3D380
+SScenario* ToolManager();                              // 0x00B3D400
+SScenario* SpeciesRelationshipManager();               // 0x00B3D4C0
+}
 extern IInputHost* g_15ad298;                          // 0x015AD298
 extern int g_15acc34;                                  // 0x015ACC34
 extern CToolState g_16c7b34;                           // 0x016C7B34
@@ -268,22 +304,11 @@ extern uint g_16c7aac;                                 // 0x016C7AAC
 extern "C" Vec3* normalized_safe(Vec3* pOut, const Vec3* pIn);   // 0x00449C20
 
 // ---- items of slice s00ef07d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void*       DAT_015ad298;      // 0x15ad298 input manager singleton
-extern void*       DAT_016c7aa4;      // 0x16c7aa4 app/message context
-extern void*       DAT_0167a690;      // 0x167a690 cCitySimulator singleton
-extern void*       DAT_0168d824;      // 0x168d824 SimSingleton
-extern "C" void*  FUN_0067dd10();                                       // 0x67dd10 SP::App
-extern "C" void*  FUN_0067dcc0();                                       // 0x67dcc0 SP::MessageServer
-extern "C" void*  FUN_0067ddd0();                                       // 0x67ddd0 SP::EffectsManager
+extern CCitySim*       DAT_0167a690;      // 0x167a690 cCitySimulator singleton
+extern CSimSingleton*  DAT_0168d824;      // 0x168d824 SimSingleton
 extern "C" void*  FUN_0067cab0();                                       // 0x67cab0
-extern "C" void*  FUN_00b3d330();                                       // 0xb3d330 SP::SimTicker
-extern "C" void*  FUN_00b3d250();                                       // 0xb3d250 SP::GameInputManager
-extern "C" void*  FUN_00b3d300();                                       // 0xb3d300 SP_NounManager
-extern "C" void*  FUN_00b3d230();                                       // 0xb3d230 (no-arg getter)
-extern "C" void*  FUN_00b3d240();                                       // 0xb3d240 (no-arg getter)
-extern "C" void*  FUN_00b3d380();                                       // 0xb3d380 (no-arg getter)
-extern "C" void*  FUN_00b3d400();                                       // 0xb3d400
-extern "C" void*  FUN_00b3d4c0();                                       // 0xb3d4c0
+extern "C" SNounMgr*  FUN_00b3d230();                                       // 0xb3d230 (no-arg getter)
+extern "C" SScenario*  FUN_00b3d240();                                       // 0xb3d240 (no-arg getter)
 void* PosseSim_Instance();  // 0xd539d0 SP::cPosseSimulator::Instance
 extern "C" void   FUN_00ec94d0();                                       // 0xec94d0
 extern "C" void   FUN_00f0c290();                                       // 0xf0c290
@@ -307,7 +332,8 @@ extern "C" void   FUN_00f20440();                                       // 0xf20
 extern "C" void   FUN_00ebfc20();                                       // 0xebfc20
 extern "C" void   FUN_00f039a0(int a);                                  // 0xf039a0
 extern "C" void   __fastcall FUN_00b18dd0(void* m);                     // 0xb18dd0
-extern "C" void*  FUN_00b1fdb0(void* mgr);                              // 0xb1fdb0 GetAvatar
+struct SAvatarObj;
+extern "C" SAvatarObj*  FUN_00b1fdb0(void* mgr);                        // 0xb1fdb0 GetAvatar
 extern "C" void   FUN_00f31830(void* out, void* a, void* b);            // 0xf31830
 void RefreshUITooltips();  // 0xb6c280
 extern "C" void   FUN_00eeff80();                                       // 0xeeff80
@@ -349,12 +375,10 @@ extern "C" void   FUN_00eeffc0(u32 a, u32 b);                           // 0xeef
 extern "C" void   FUN_00571db0(void* h, u32 a, u32 b, u32 c, u32 d);    // 0x571db0 EA::Messaging::RemoveHandler
 extern u8          DAT_0169e380;      // 0x169e380
 extern u8          DAT_0169e381;      // 0x169e381
-struct CInputState {
+struct CInputState : SP::cLocalInputState {
     void __thiscall ResetIf(u32 k);                            // 0x697a10
-    void __thiscall OnKeyUp(u32 a, u32 b);                     // 0x697a80
     void __thiscall OnMouseWheel(float x, float y, u32 arg);   // 0x697b20
     void __thiscall OnMouseMove(u32 a, float b, float c, u32 d); // 0x697b40
-    void __thiscall Reset();                                   // 0x697980
 };
 struct SHandle {
     void __thiscall B2F7B0();      // 0xb2f7b0
@@ -379,16 +403,33 @@ struct SCtrl {
     void __thiscall F19130();                          // 0xf19130
     void __thiscall F1F180();                          // 0xf1f180
 };
+struct SWriter {
+    u32 __thiscall GetBuffer2();       // 0x93b6c0
+};
 struct SCtrl6C {
+    u8 m00[0x5c];
+    SWriter* mpBuffer;                                 // +0x5c inner buffer
     void __thiscall F10030(int b);                     // 0xf10030, ret 4
     void __thiscall F0F8F0();                          // 0xf0f8f0
+};
+struct IAvatarPart {
+    V16 V8 V2 V
+    virtual void v6c(float* out);                      // +0x6c
+    virtual float v70(int a, int b, int c);            // +0x70
+    V16 V4 V
+    virtual float vc8();                               // +0xc8
+};
+struct SAvatarObj {
+    u8 pad00[0xc0];
+    IAvatarPart mPart;                                 // +0xc0
+    u32 __thiscall C04590();                           // 0xc04590, ret 0
 };
 struct SNounMgr {
     u8* __thiscall F67D90();                           // 0xf67d90, ret 0
     void __thiscall B20FB0();                          // 0xb20fb0, ret 0
     void __thiscall B5E9A0(u32 a);                     // 0xb5e9a0, ret 4
     void __thiscall B5CDE0(u32 a);                     // 0xb5cde0, ret 4
-    void* __thiscall B1FDB0();                         // 0xb1fdb0 GetAvatar
+    SAvatarObj* __thiscall B1FDB0();                   // 0xb1fdb0 GetAvatar
     void __thiscall B22930(u32 a);                     // 0xb22930, ret 4
     void __thiscall B1FD50(u32 a);                     // 0xb1fd50, ret 4
     void __thiscall B225D0(u32 a);                     // 0xb225d0, ret 4
@@ -404,7 +445,7 @@ struct CSimSingleton {
     void __thiscall C2E4E0();                          // 0xc2e4e0, no-op thiscall
 };
 struct SSimCtor {
-    void* __thiscall F30BC0();                         // 0xf30bc0, ret 0
+    CSimSingleton* __thiscall F30BC0();                // 0xf30bc0, ret 0
 };
 struct SScenario {
     void __thiscall B33CE0(u32 v);                     // 0xb33ce0, ret 4
@@ -418,29 +459,92 @@ struct SWorld {
     void __thiscall B32280(u32 a);                     // 0xb32280, ret 4
     void __thiscall B32450(u32 a);                     // 0xb32450, ret 4
 };
-struct SAvatar {
-    u32  __thiscall C04590();                          // 0xc04590, ret 0
+struct IObj68 {
+    V4
+    virtual void v10(u32 a);                           // +0x10
+    V2
+    virtual void v1c();                                // +0x1c
+    virtual void v20();                                // +0x20
 };
-struct SMovie {
-    u8    m00[0x5c];
-    void* mp5c;                        // +0x5c inner buffer
+struct IFinder {
+    V3
+    virtual void* vc(u32 id);                          // +0x0c
 };
-struct SWriter {
-    u32 __thiscall GetBuffer2();       // 0x93b6c0
+struct IViewer {
+    V3
+    virtual void vc(float* cam, float* facing, float* up, int flags);  // +0x0c
+};
+struct ICreature {
+    V8
+    virtual void v20(int a, IViewer* viewer);          // +0x20
+    V
+    virtual void v28(u32 a);                           // +0x28
+    virtual void v2c(u32 a);                           // +0x2c
+    V4 V
+    virtual void v44(float* cam, float* q, int a, int b, int c);  // +0x44
+};
+struct ICreatureFinder {
+    V3
+    virtual ICreature* vc(u32 id);                     // +0x0c
+};
+struct IAppSub {
+    V4 V2 V
+    virtual IViewer* v1c();                            // +0x1c
+    V4 V2
+    virtual ICreatureFinder* v38();                    // +0x38
+    V
+    virtual IFinder* v40(u32 id);                      // +0x40
+};
+struct IApp {
+    V16 V4
+    virtual IAppSub* v50();                            // +0x50
+};
+struct IMsgNode {
+    V3
+    virtual u32 vc(u32 id);                            // +0x0c
+};
+struct IMsgSrv {
+    V16 V2
+    virtual IMsgNode* v48(int a);                      // +0x48
+    V8 V4 V2
+    virtual void* v84();                               // +0x84
+};
+struct IEffObj {
+    V8 V4 V2
+    virtual void v38();                                // +0x38
+};
+struct IEffects {
+    V16 V4 V2 V
+    virtual IEffObj* v5c();                            // +0x5c
+    V8 V4 V2
+    virtual void v98(int a, int b);                    // +0x98
+};
+struct ITicker {
+    V16 V4
+    virtual void v50(void* sim);                       // +0x50
+    virtual void v54(void* sim);                       // +0x54
+};
+struct IWinMgrCursor {
+    V
+    virtual void* v04();                               // +0x04
+    V16 V2 V
+    virtual void* v54(int a);                          // +0x54
+    V
+    virtual void v5c(int a, void* w);                  // +0x5c
 };
 class Strategy {
 public:
     u8        pad00[0x10];
-    void*     mp10;                 // +0x10 held simulation object
-    void*     mp14;                 // +0x14
-    void*     mp18;                 // +0x18
+    SHandle*  mp10;                 // +0x10 held simulation object
+    SHandle*  mp14;                 // +0x14
+    SHandle*  mp18;                 // +0x18
     u8        pad1c[4];
-    u8        mInputState[0x48];    // +0x20 embedded SP::cLocalInputState
-    void*     mp68;                 // +0x68
-    void*     mp6c;                 // +0x6c
+    CInputState mInput;             // +0x20 embedded SP::cLocalInputState
+    IObj68*   mp68;                 // +0x68
+    SCtrl6C*  mp6c;                 // +0x6c
     void*     mp70;                 // +0x70
-    void*     mp74;                 // +0x74
-    void*     mp78;                 // +0x78
+    SCtrl*    mp74;                 // +0x74
+    SCtrl*    mp78;                 // +0x78
     void*     mp7c;                 // +0x7c
     void*     mp80;                 // +0x80
     u32       m84, m88, m8c, m90;   // +0x84.. handler args
@@ -448,7 +552,8 @@ public:
     u32       mac;                  // +0xac
     u32       mb0, mb4;             // +0xb0, +0xb4
     u32       mb8, mbc, mc0, mc4;   // +0xb8.. +0xc4
-    u8        padc8[4];
+    SHandle   mTagHolder;           // +0xc8
+    u8        padc9[3];
     u32       mcc;                  // +0xcc mode (0/1/2)
     u32       md0;                  // +0xd0
     void*     mpd4;                 // +0xd4
@@ -475,11 +580,9 @@ public:
 };
 static __forceinline void FUN_00ef0bkey()
 {
-    void* app = FUN_0067dd10();
-    void* a2 = ((void*(__thiscall*)(void*))(*((char**)((char*)*(void**)app + 0x50))))(app);
-    void* a3 = ((void*(__thiscall*)(void*, u32))(*((char**)((char*)*(void**)a2 + 0x40))))(a2, 0xebb801);
-    if (a3 != 0) {
-        void* r = (void*)((u32(__thiscall*)(void*, u32))(*((char**)((char*)*(void**)a3 + 0xc))))(a3, 0x11966ed);
+    IFinder* finder = SP::App()->v50()->v40(0xebb801);
+    if (finder != 0) {
+        void* r = finder->vc(0x11966ed);
         if (r != 0)
             FUN_00b0f6f0(r);
     }
@@ -3631,7 +3734,7 @@ bool CEditor::OnMouseDown(uint id, float x, float y, uint flags)
         g_15ad298->v28();
     mInput.OnMouseDown(id, x, y, flags);
     g_15ad298->v50(id, x, y, flags);
-    bool r = GameInputManager()->v54(id, x, y, flags);
+    bool r = SP::GameInputManager()->v54(id, x, y, flags);
     if (flags & 0x38)
         g_16c7b34.Enable();
     return r;
@@ -3644,7 +3747,7 @@ bool CEditor::OnMouseUp(uint id, float x, float y, uint flags)
         return 1;
     mInput.OnMouseUp(id, x, y, flags);
     g_15ad298->v54(id, x, y, flags);
-    bool r = GameInputManager()->v58(id, x, y, flags);
+    bool r = SP::GameInputManager()->v58(id, x, y, flags);
     if ((flags & 0x38) == 0) {
         g_16c7b34.Disable();
         g_16c7b34.Reset();
@@ -3655,38 +3758,28 @@ bool CEditor::OnMouseUp(uint id, float x, float y, uint flags)
 // @ 0x00ef07d0
 void __thiscall Strategy::FUN_00ef07d0(u32 k)
 {
-    Strategy* this_ = this;
     if (DAT_015acc34 != 4)
         return;
 
-    ((CInputState*)((char*)this_ + 0x20))->ResetIf(k);
+    mInput.ResetIf(k);
 
-    void* im = DAT_015ad298;
-    ((void(__thiscall*)(void*, u32))(*((char**)((char*)*(void**)im + 0x44))))(im, k);
+    g_15ad298->v44(k);
 
-    void* wm = FUN_0067dcc0();
-    u8 has = ((void*(__thiscall*)(void*))(*((char**)((char*)*(void**)wm + 0x84))))(wm) != 0;
+    SP::MessageServer()->v84();
     u8 b = FUN_00805180();
-    void* w2 = FUN_0067dcc0();
-    void* p = ((void*(__thiscall*)(void*, int))(*((char**)((char*)*(void**)w2 + 0x48))))(w2, 0);
+    IMsgNode* node = SP::MessageServer()->v48(0);
     bool hit = false;
-    if (p != 0 &&
-        ((u32(__thiscall*)(void*, u32))(*((char**)((char*)*(void**)p + 0xc))))(p, 0xcf428691) != 0)
+    if (node != 0 && node->vc(0xcf428691) != 0)
         hit = true;
-    if (hit || !(u8)k || b) {
-        void* gm = FUN_00b3d250();
-        ((void(__thiscall*)(void*, u32))(*((char**)((char*)*(void**)gm + 0x48))))(gm, k);
-    }
+    if (hit || !(u8)k || b)
+        SP::GameInputManager()->v48(k);
 
     if ((u8)k)
         return;
 
-    void* im2 = DAT_015ad298;
-    if (((u8(__thiscall*)(void*))(*((char**)((char*)*(void**)im2 + 0x3c))))(im2)) {
-        void* im3 = DAT_015ad298;
-        ((void(__thiscall*)(void*))(*((char**)((char*)*(void**)im3 + 0x28))))(im3);
-        void* gm = FUN_00b3d250();
-        ((void(__thiscall*)(void*, int))(*((char**)((char*)*(void**)gm + 0x38))))(gm, 3);
+    if (g_15ad298->v3c()) {
+        g_15ad298->v28();
+        SP::GameInputManager()->v38(3);
     }
     FUN_00eeff80();
     FUN_00ef0060();
@@ -3695,20 +3788,16 @@ void __thiscall Strategy::FUN_00ef07d0(u32 k)
 // @ 0x00ef08b0
 u8 __thiscall Strategy::FUN_00ef08b0(u32 a, u32 b)
 {
-    Strategy* this_ = this;
     if (DAT_015acc34 != 4)
         return 1;
-    ((CInputState*)((char*)this_ + 0x20))->OnKeyUp(a, b);
-    void* im = DAT_015ad298;
-    ((void(__thiscall*)(void*, u32, u32))(*((char**)((char*)*(void**)im + 0x4c))))(im, a, b);
-    void* gm = FUN_00b3d250();
-    return ((u32(__thiscall*)(void*, u32, u32))(*((char**)((char*)*(void**)gm + 0x50))))(gm, a, b);
+    mInput.OnKeyUp(a, b);
+    g_15ad298->v4c(a, b);
+    return SP::GameInputManager()->v50(a, b);
 }
 
 // @ 0x00ef0900
 u8 __thiscall Strategy::FUN_00ef0900(u32 x, u32 y, u32 arg)
 {
-    Strategy* this_ = this;
     if (DAT_015acc34 != 4)
         return 1;
 
@@ -3723,80 +3812,68 @@ u8 __thiscall Strategy::FUN_00ef0900(u32 x, u32 y, u32 arg)
     DAT_015acd10 = y;
     DAT_015acd0c = arg;
 
-    ((CInputState*)((char*)this_ + 0x20))->OnMouseWheel(x, y, arg);
-    void* im = DAT_015ad298;
-    ((void(__thiscall*)(void*, u32, u32, u32))(*((char**)((char*)*(void**)im + 0x58))))(im, x, y, arg);
+    mInput.OnMouseWheel(x, y, arg);
+    g_15ad298->v58(x, y, arg);
     FUN_00eeffc0(arg, 0);
-    void* gm = FUN_00b3d250();
-    return ((u32(__thiscall*)(void*, u32, u32, u32))(*((char**)((char*)*(void**)gm + 0x5c))))(gm, x, y, arg);
+    return SP::GameInputManager()->v5c(x, y, arg);
 }
 
 // @ 0x00ef09f0
 u8 __thiscall Strategy::FUN_00ef09f0(u32 a, float b, float c, u32 d)
 {
-    Strategy* this_ = this;
     if (DAT_015acc34 != 4)
         return 1;
-    ((CInputState*)((char*)this_ + 0x20))->OnMouseMove(a, b, c, d);
-    void* im = DAT_015ad298;
-    ((void(__thiscall*)(void*, u32, float, float, u32))(*((char**)((char*)*(void**)im + 0x5c))))(im, a, b, c, d);
-    void* gm = FUN_00b3d250();
-    return ((u8(__thiscall*)(void*, u32, float, float, u32))(*((char**)((char*)*(void**)gm + 0x60))))(gm, a, b, c, d);
+    mInput.OnMouseMove(a, b, c, d);
+    g_15ad298->v5c(a, b, c, d);
+    return SP::GameInputManager()->v60(a, b, c, d);
 }
 
 // @ 0x00ef0a70
 void __thiscall Strategy::FUN_00ef0a70(u32 a)
 {
-    Strategy* this_ = this;
-    void* gm = FUN_00b3d250();
-    *(u32*)((char*)gm + 0x110) += 1;
+    IInputMgr* gm = SP::GameInputManager();
+    gm->mEnterCount += 1;
 
     FUN_00eff790(a);
     FUN_00c2e4e0();
     FUN_00c2e4e0();
-    ((SHandle*)this_->mp10)->Eda130();
-    ((SHandle*)this_->mp14)->Ed6a10();
+    mp10->Eda130();
+    mp14->Ed6a10();
 
-    ((SHandle*)((char*)this_ + 0xc8))->B2F7E0(0x5e51bb6);
+    mTagHolder.B2F7E0(0x5e51bb6);
     RefreshUITooltips();
     ((SHandle*)FUN_00b3d350())->B7E1D0(0x8000000);
-    ((SHandle*)this_->mp18)->F32440(1);
-    ((SHandle*)*(void**)((char*)DAT_016c7aa4 + 0xd4))->Ef72b0();
+    mp18->F32440(1);
+    ((SHandle*)g_16c7aa4->mpFieldD4)->Ef72b0();
     FUN_00ef0bkey();
 
-    ((CInputState*)((char*)this_ + 0x20))->Reset();
+    mInput.Reset();
 }
 
 // @ 0x00ef0b30
 void __cdecl FUN_00ef0b30()
 {
     FUN_00ef0bkey();
-    void* gm = FUN_00b3d250();
-    return ((void(__thiscall*)(void*))(*((char**)((char*)*(void**)gm + 0x1c))))(gm);
+    SP::GameInputManager()->v1c();
 }
 
 // @ 0x00ef0b80
 void __thiscall Strategy::FUN_00ef0b80()
 {
-    Strategy* this_ = this;
     FUN_00ef0bkey();
-    ((CInputState*)((char*)this_ + 0x20))->Reset();
+    mInput.Reset();
 
-    typedef void* (__cdecl *Getter)();
-    void* gm = FUN_00b3d250();
-    ((void(__thiscall*)(void*))(*((char**)((char*)*(void**)gm + 0x1c))))(gm);
-    gm = FUN_00b3d250();
-    ((void(__thiscall*)(void*, int))(*((char**)((char*)*(void**)gm + 0x38))))(gm, 0);
-    gm = FUN_00b3d250();
-    FUN_00b18dd0(gm);
+    SP::GameInputManager()->v1c();
+    SP::GameInputManager()->v38(0);
+    FUN_00b18dd0(SP::GameInputManager());
 
     if (DAT_016c7b34 != 0) {
-        void* wm = SP_WindowManager();
-        void* r1 = ((void*(__thiscall*)(void*))(*((char**)((char*)*(void**)wm + 4))))(wm);
-        void* r2 = ((void*(__thiscall*)(void*, int))(*((char**)((char*)*(void**)wm + 0x54))))(wm, 1);
-        if (r2 == r1)
-            ((void(__thiscall*)(void*, int, void*))(*((char**)((char*)*(void**)wm + 0x5c))))(wm, 1, r1);
-        *(char*)&DAT_016c7b34 = 0;
+        IWinMgrCursor* wm = (IWinMgrCursor*)SP_WindowManager();
+        void* current = wm->v04();
+        void* focus = wm->v54(1);
+        if (focus == current)
+            wm->v5c(1, current);
+        DAT_016c7b34 = 0;
     }
     if (DAT_016c7b35 != 0) {
         if (DAT_016c7b36 != 0)
@@ -3811,60 +3888,50 @@ void __thiscall Strategy::FUN_00ef0b80()
 // @ 0x00ef0c80
 void __thiscall Strategy::FUN_00ef0c80()
 {
-    Strategy* this_ = this;
-    ((SHandle*)((char*)this_ + 0xc8))->B2F7B0();
-    ((SHandle*)this_->mp14)->Ed4e90();
-    ((SHandle*)this_->mp14)->Ed6b00();
-    ((SHandle*)this_->mp10)->Eda9a0();
+    mTagHolder.B2F7B0();
+    mp14->Ed4e90();
+    mp14->Ed6b00();
+    mp10->Eda9a0();
     FUN_00f20440();
     FUN_00ebfc20();
     FUN_00f039a0(0);
-    void* gm = FUN_00b3d250();
-    *(u32*)((char*)gm + 0x110) -= 1;
+    IInputMgr* gm = SP::GameInputManager();
+    gm->mEnterCount -= 1;
 }
 
 // 0x00ef0cd0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ef0cd0/s00ef0cd0.cpp
 void __thiscall Strategy::FUN_00ef0cd0()
 {
-    Strategy* this_ = this;
     float cam[4];
     float facing[4];
     float up[4];
     float q[4];
 
-    void* app = FUN_0067dd10();
-    void* a2 = ((void*(__thiscall*)(void*))(*((char**)((char*)*(void**)app + 0x50))))(app);
-    void* viewer = ((void*(__thiscall*)(void*))(*((char**)((char*)*(void**)a2 + 0x1c))))(a2);
+    IViewer* viewer = SP::App()->v50()->v1c();
 
-    ((void(__thiscall*)(void*, void*, void*, void*, int))(*((char**)((char*)*(void**)viewer + 0xc))))
-        (viewer, cam, facing, up, 0);
+    viewer->vc(cam, facing, up, 0);
     FUN_00f31830(q, facing, up);
 
-    ((SNounMgr*)FUN_00b3d230())->B5CDE0(0xb03af999);
+    FUN_00b3d230()->B5CDE0(0xb03af999);
 
-    app = FUN_0067dd10();
-    a2 = ((void*(__thiscall*)(void*))(*((char**)((char*)*(void**)app + 0x50))))(app);
-    void* cam2 = ((void*(__thiscall*)(void*))(*((char**)((char*)*(void**)a2 + 0x38))))(a2);
-    void* creature = 0;
-    if (cam2 != 0)
-        creature = ((void*(__thiscall*)(void*, u32))(*((char**)((char*)*(void**)cam2 + 0xc))))(cam2, 0x2a7ecd2);
+    ICreatureFinder* creatureFinder = SP::App()->v50()->v38();
+    ICreature* creature = 0;
+    if (creatureFinder != 0)
+        creature = creatureFinder->vc(0x2a7ecd2);
 
     if (viewer != 0 && creature != 0) {
-        ((void(__thiscall*)(void*, void*, void*, int, int, int))(*((char**)((char*)*(void**)creature + 0x44))))
-            (creature, cam, q, 0, 0, 0);
-        ((void(__thiscall*)(void*, u32))(*((char**)((char*)*(void**)creature + 0x28))))(creature, DAT_013f6b68);
-        ((void(__thiscall*)(void*, u32))(*((char**)((char*)*(void**)creature + 0x2c))))(creature, DAT_014007f4);
-        ((void(__thiscall*)(void*, int, void*))(*((char**)((char*)*(void**)creature + 0x20))))(creature, 0, viewer);
+        creature->v44(cam, q, 0, 0, 0);
+        creature->v28(DAT_013f6b68);
+        creature->v2c(DAT_014007f4);
+        creature->v20(0, viewer);
     }
 }
 
 // @ 0x00ef0dc0
 u32 __thiscall Strategy::FUN_00ef0dc0()
 {
-    Strategy* this_ = this;
-    void* p = this_->mp6c;
-    if (p != 0)
-        return ((SWriter*)((SMovie*)p)->mp5c)->GetBuffer2();
+    if (mp6c != 0)
+        return mp6c->mpBuffer->GetBuffer2();
     return 0;
 }
 
@@ -3872,29 +3939,28 @@ u32 __thiscall Strategy::FUN_00ef0dc0()
 void __thiscall Strategy::FUN_00ef0de0(u32 a)
 {
     Strategy* this_ = this;
-    void* nm = FUN_00b3d300();
-    void* avatar = FUN_00b1fdb0(nm);
+    SNounMgr* nm = SP::NounManager();
+    SAvatarObj* avatar = FUN_00b1fdb0(nm);
 
-    void* p = this_->mp68;
+    IObj68* p = this_->mp68;
     if (p != 0)
-        ((void(__thiscall*)(void*, u32))(*((char**)((char*)*(void**)p + 0x10))))(p, a);
+        p->v10(a);
 
     if (this_->mp68 != 0) {
         if (DAT_0169e381 != 0 && DAT_0169e380 != 0) {
-            void* q = (char*)avatar + 0xc0;
-            DAT_0169e384 = ((float(__thiscall*)(void*))(*((char**)((char*)*(void**)q + 0xc8))))(q);
-        } else {
+            IAvatarPart* q = &avatar->mPart;
+            DAT_0169e384 = q->vc8();
+        } else
             DAT_0169e384 = 0.0f;
-        }
     }
 
     if (avatar != 0) {
         void* s = FUN_00b3d3c0_0();
         if (s != 0) {
-            void* base = (char*)avatar + 0xc0;
+            IAvatarPart* part = &avatar->mPart;
             float v[3];
-            ((void(__thiscall*)(void*, float*))(*((char**)((char*)*(void**)base + 0x6c))))(base, v);
-            float r = ((float(__thiscall*)(void*, int, int, int))(*((char**)((char*)*(void**)base + 0x70))))(base, 7, 1, 0);
+            part->v6c(v);
+            float r = part->v70(7, 1, 0);
             FUN_00b3d3c0_1(v, r);
             FUN_00b76d20(v, r, 7, 1, 0);
         }
@@ -3904,189 +3970,181 @@ void __thiscall Strategy::FUN_00ef0de0(u32 a)
 // @ 0x00ef0ee0
 void __thiscall Strategy::FUN_00ef0ee0()
 {
-    Strategy* this_ = this;
-    SNounMgr* nm = (SNounMgr*)FUN_00b3d300();
+    SNounMgr* nm = SP::NounManager();
     if (nm->F67D90() == 0) {
-        SNounMgr* nm2 = (SNounMgr*)FUN_00b3d300();
+        SNounMgr* nm2 = SP::NounManager();
         nm2->B20FB0();
     }
 
     FUN_00ef0cd0_f();
 
-    ((SHandle*)((char*)this_ + 0xc8))->B2F7E0(0x5e51bb6);
+    mTagHolder.B2F7E0(0x5e51bb6);
     FUN_00c2e4e0();
     InitButtonTable();
     FUN_00f084a0();
-    ((SCtrl*)this_->mp78)->ResetProgress();
+    mp78->ResetProgress();
 
-    { void* p = this_->mp68; ((void(__thiscall*)(void*))(*((char**)((char*)*(void**)p + 0x1c))))(p); }
+    mp68->v1c();
 
-    ((SCtrl6C*)this_->mp6c)->F10030(0);
-    ((SCtrl*)this_->mp78)->F1F180();
+    mp6c->F10030(0);
+    mp78->F1F180();
 
-    SNounMgr* n3 = (SNounMgr*)FUN_00b3d230();
+    SNounMgr* n3 = FUN_00b3d230();
     n3->B5E9A0(0);
     FUN_00d491b0(1);
 
-    void* tick = FUN_00b3d330();
+    ITicker* tick = SP::SimTicker();
 
-    void* city = DAT_0167a690;
+    CCitySim* city = DAT_0167a690;
     if (city == 0) {
-        void* p = FUN_00f473a0(0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
+        CCitySim* p = (CCitySim*)FUN_00f473a0(0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0) {
-            ((CCitySim*)p)->Ctor();
+            p->Ctor();
             city = p;
         } else
             city = 0;
         DAT_0167a690 = city;
     }
-    ((CCitySim*)city)->AE7350();
+    city->AE7350();
 
     city = DAT_0167a690;
     if (city == 0) {
-        void* p = FUN_00f473a0(0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
+        CCitySim* p = (CCitySim*)FUN_00f473a0(0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0) {
-            ((CCitySim*)p)->Ctor();
+            p->Ctor();
             city = p;
         } else
             city = 0;
         DAT_0167a690 = city;
     }
-    ((void(__thiscall*)(void*, void*))(*((char**)((char*)*(void**)tick + 0x50))))(tick, city);
+    tick->v50(city);
 
-    void* sim = DAT_0168d824;
+    CSimSingleton* sim = DAT_0168d824;
     if (sim == 0) {
-        void* p = FUN_00f473a0(0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
+        SSimCtor* p = (SSimCtor*)FUN_00f473a0(0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0)
-            sim = ((SSimCtor*)p)->F30BC0();
+            sim = p->F30BC0();
         else
             sim = 0;
         DAT_0168d824 = sim;
     }
-    ((CSimSingleton*)sim)->C2E4E0();
+    sim->C2E4E0();
 
     sim = DAT_0168d824;
     if (sim == 0) {
-        void* p = FUN_00f473a0(0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
+        SSimCtor* p = (SSimCtor*)FUN_00f473a0(0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0)
-            sim = ((SSimCtor*)p)->F30BC0();
+            sim = p->F30BC0();
         else
             sim = 0;
         DAT_0168d824 = sim;
     }
-    ((void(__thiscall*)(void*, void*))(*((char**)((char*)*(void**)tick + 0x50))))(tick, sim);
+    tick->v50(sim);
 
-    ((SScenario*)FUN_00b3d4c0())->C2E4E0();
-    ((SScenario*)FUN_00b3d240())->B33CE0(0xd39010);
-    ((SScenario*)FUN_00b3d240())->B33CF0(0xef00e0);
+    SP::SpeciesRelationshipManager()->C2E4E0();
+    FUN_00b3d240()->B33CE0(0xd39010);
+    FUN_00b3d240()->B33CF0(0xef00e0);
 
-    void* app = FUN_0067dd10();
-    void* a2 = ((void*(__thiscall*)(void*))(*((char**)((char*)*(void**)app + 0x50))))(app);
-    void* a3 = ((void*(__thiscall*)(void*, u32))(*((char**)((char*)*(void**)a2 + 0x40))))(a2, 0xebb801);
-    if (a3 != 0) {
-        void* r = (void*)((u32(__thiscall*)(void*, u32))(*((char**)((char*)*(void**)a3 + 0xc))))(a3, 0x11966ed);
+    IFinder* finder = SP::App()->v50()->v40(0xebb801);
+    if (finder != 0) {
+        void* r = finder->vc(0x11966ed);
         if (r != 0)
             FUN_00b0f6f0(r);
     }
 
-    ((CInputState*)((char*)this_ + 0x20))->Reset();
+    mInput.Reset();
 }
 
 // @ 0x00ef10c0
 void __thiscall Strategy::FUN_00ef10c0()
 {
-    Strategy* this_ = this;
-
-    ((SScenario*)FUN_00b3d240())->B33CE0(0);
-    ((SScenario*)FUN_00b3d240())->B33CF0(0);
+    FUN_00b3d240()->B33CE0(0);
+    FUN_00b3d240()->B33CF0(0);
 
     DAT_0169e37c = 0;
 
-    ((SScenario*)FUN_00b3d400())->E180D0();
+    SP::ToolManager()->E180D0();
     RefreshUITooltips();
-    ((SScenario*)FUN_00b3d4c0())->BA3310();
+    SP::SpeciesRelationshipManager()->BA3310();
 
     {
-    void* tick = FUN_00b3d330();
+    ITicker* tick = SP::SimTicker();
 
-    void* sim = DAT_0168d824;
+    CSimSingleton* sim = DAT_0168d824;
     if (sim == 0) {
-        void* p = FUN_00f473a0(0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
+        SSimCtor* p = (SSimCtor*)FUN_00f473a0(0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0)
-            sim = ((SSimCtor*)p)->F30BC0();
+            sim = p->F30BC0();
         else
             sim = 0;
         DAT_0168d824 = sim;
     }
-    ((CSimSingleton*)sim)->F311C0();
+    sim->F311C0();
 
     sim = DAT_0168d824;
     if (sim == 0) {
-        void* p = FUN_00f473a0(0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
+        SSimCtor* p = (SSimCtor*)FUN_00f473a0(0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0)
-            sim = ((SSimCtor*)p)->F30BC0();
+            sim = p->F30BC0();
         else
             sim = 0;
         DAT_0168d824 = sim;
     }
-    ((void(__thiscall*)(void*, void*))(*((char**)((char*)*(void**)tick + 0x54))))(tick, sim);
+    tick->v54(sim);
 
-    void* city = DAT_0167a690;
+    CCitySim* city = DAT_0167a690;
     if (city == 0) {
-        void* p = FUN_00f473a0(0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
+        CCitySim* p = (CCitySim*)FUN_00f473a0(0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0) {
-            ((CCitySim*)p)->Ctor();
+            p->Ctor();
             city = p;
         } else
             city = 0;
         DAT_0167a690 = city;
     }
-    ((CCitySim*)city)->AE6570();
+    city->AE6570();
 
     city = DAT_0167a690;
     if (city == 0) {
-        void* p = FUN_00f473a0(0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
+        CCitySim* p = (CCitySim*)FUN_00f473a0(0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0) {
-            ((CCitySim*)p)->Ctor();
+            p->Ctor();
             city = p;
         } else
             city = 0;
         DAT_0167a690 = city;
     }
-    ((void(__thiscall*)(void*, void*))(*((char**)((char*)*(void**)tick + 0x54))))(tick, city);
+    tick->v54(city);
     }
 
-    ((SCtrl*)this_->mp78)->F19130();
-    ((SCtrl6C*)this_->mp6c)->F0F8F0();
+    mp78->F19130();
+    mp6c->F0F8F0();
 
-    { void* p = this_->mp68; ((void(__thiscall*)(void*))(*((char**)((char*)*(void**)p + 0x20))))(p); }
+    mp68->v20();
 
-    ((SHandle*)((char*)this_ + 0xc8))->B2F7B0();
+    mTagHolder.B2F7B0();
 
-    ((SNounMgr*)FUN_00b3d230())->B5CDE0(0);
+    FUN_00b3d230()->B5CDE0(0);
 
-    SNounMgr* nm = (SNounMgr*)FUN_00b3d300();
-    void* avatar = nm->B1FDB0();
+    SAvatarObj* avatar = SP::NounManager()->B1FDB0();
 
-    ((SNounMgr*)FUN_00b3d300())->B22930(((SAvatar*)avatar)->C04590());
-    ((SNounMgr*)FUN_00b3d300())->B1FD50(0);
-    ((SNounMgr*)FUN_00b3d300())->B225D0((u32)avatar);
+    SP::NounManager()->B22930(avatar->C04590());
+    SP::NounManager()->B1FD50(0);
+    SP::NounManager()->B225D0((u32)avatar);
 
     FUN_00f096c0();
     FreeButtonTable();
     FUN_00f24390();
 
-    if (this_->md0 != 2)
-        ((SNounMgr*)FUN_00b3d300())->B23610();
+    if (md0 != 2)
+        SP::NounManager()->B23610();
 
-    if (((SWorld*)FUN_00b3d380())->B320D0(0x4bf38a8) > 0)
-        ((SWorld*)FUN_00b3d380())->B32280(0x4bf38a8);
+    if (SP::GameTimeManager()->B320D0(0x4bf38a8) > 0)
+        SP::GameTimeManager()->B32280(0x4bf38a8);
 
-    ((SWorld*)FUN_00b3d380())->B32450(0);
+    SP::GameTimeManager()->B32450(0);
 
-    void* fx = FUN_0067ddd0();
-    void* o = ((void*(__thiscall*)(void*))(*((char**)((char*)*(void**)fx + 0x5c))))(fx);
-    ((void(__thiscall*)(void*))(*((char**)((char*)*(void**)o + 0x38))))(o);
+    SP::EffectsManager()->v5c()->v38();
 }
 
 // @ 0x00ef12d0
@@ -4099,14 +4157,14 @@ void __thiscall Strategy::FUN_00ef12d0(int mode)
     if (cur == 1 && mode == 2) {
         FUN_00ef0c80();
         this_->mcc = 2;
-        ((SCtrl*)this_->mp74)->SetMode(2, 0, 0);
+        this_->mp74->SetMode(2, 0, 0);
         FUN_00ef0ee0();
         return;
     }
     if (cur == 2 && mode == 1) {
         FUN_00ef10c0();
         this_->mcc = 1;
-        ((SCtrl*)this_->mp74)->SetMode(1, 0, 0);
+        this_->mp74->SetMode(1, 0, 0);
         FUN_00ef0a70(0);
         return;
     }
@@ -4116,43 +4174,40 @@ void __thiscall Strategy::FUN_00ef12d0(int mode)
 // @ 0x00ef1360
 void __thiscall Strategy::FUN_00ef1360()
 {
-    Strategy* this_ = this;
-    if (this_->mcc == 1)
+    if (mcc == 1)
         return;
-    if (this_->mcc == 2) {
+    if (mcc == 2) {
         FUN_00ef10c0();
-        this_->mcc = 1;
-        ((SCtrl*)this_->mp74)->SetMode(1, 0, 0);
+        mcc = 1;
+        mp74->SetMode(1, 0, 0);
         FUN_00ef0a70(0);
         return;
     }
-    this_->mcc = 1;
+    mcc = 1;
 }
 
 // @ 0x00ef13b0
 void __thiscall Strategy::FUN_00ef13b0(int dummy)
 {
-    Strategy* this_ = this;
     (void)dummy;
-    if (this_->mcc == 2)
+    if (mcc == 2)
         return;
-    if (this_->mcc == 1) {
+    if (mcc == 1) {
         FUN_00ef0c80();
-        this_->mcc = 2;
-        ((SCtrl*)this_->mp74)->SetMode(2, 0, 0);
+        mcc = 2;
+        mp74->SetMode(2, 0, 0);
         FUN_00ef0ee0();
         return;
     }
-    this_->mcc = 2;
+    mcc = 2;
 }
 
 // @ 0x00ef1400
 void __thiscall Strategy::FUN_00ef1400()
 {
-    Strategy* this_ = this;
     FUN_00ef10c0();
-    ((SCtrl*)this_->mp74)->SetMode(2, 0, 0);
-    ((SCtrl*)this_->mp78)->ResetProgress();
+    mp74->SetMode(2, 0, 0);
+    mp78->ResetProgress();
     FUN_00ef0ee0();
 }
 
@@ -4171,7 +4226,7 @@ u8 __stdcall FUN_00ef1430(u32 a, u32 pev)
 void __thiscall Strategy::FUN_00ef1460()
 {
     Strategy* this_ = this;
-    void* tick = FUN_00b3d330();
+    void* tick = SP::SimTicker();
     void* ps = PosseSim_Instance();
     ((void(__thiscall*)(void*, void*))(*((char**)((char*)*(void**)tick + 0x54))))(tick, ps);
 
@@ -4292,8 +4347,7 @@ void __thiscall Strategy::FUN_00ef1460()
 // @ 0x00ef1660
 void __thiscall Strategy::FUN_00ef1660()
 {
-    Strategy* this_ = this;
-    switch (this_->mcc) {
+    switch (mcc) {
     case 1:
         FUN_00ef0c80();
         break;
@@ -4302,8 +4356,7 @@ void __thiscall Strategy::FUN_00ef1660()
         break;
     }
 
-    void* em = FUN_0067ddd0();
-    ((void(__thiscall*)(void*, int, int))(*((char**)((char*)*(void**)em + 0x98))))(em, 8, 0);
+    SP::EffectsManager()->v98(8, 0);
 }
 
 // @ 0x00ef16a0
@@ -4312,7 +4365,7 @@ u8 cSim::FUN_00ef16a0(u32 key, int state)
     if (G_15acc34 != 4)
         return 1;
     ((Stub697a*)((char*)this + 0x20))->F(key, state);
-    void* gim = FUN_00b3d250();
+    void* gim = SP::GameInputManager();
     if (VFN(gim, 0x44, TC_cii)(gim, (int)key, state)) {
         if ((key == 0x48 || key == 0x42 || key == 0xbf) && *(int*)((char*)this + 0xd4))
             FUN_00ef72c0(*(void**)((char*)this + 0xd4));
@@ -4335,7 +4388,7 @@ u8 cSim::FUN_00ef16a0(u32 key, int state)
             if (state == 6) {
                 void* ac = FUN_00675250();
                 FUN_00676f20(ac);
-                void* av = FUN_00b1fdb0(FUN_00b3d300());
+                void* av = FUN_00b1fdb0(SP::NounManager());
                 void* sub = (char*)av + 0x5a8;
                 float f = VFN(sub, 0x58, TC_pf)(sub);
                 FUN_00f924e0(f);
@@ -4350,9 +4403,9 @@ u8 cSim::FUN_00ef16a0(u32 key, int state)
         if (*(int*)((char*)this + 0xd0) != 0)
             goto L1900;
         if (key == 0x43 && state == 6) {
-            void* p1 = VFN(FUN_0067dd10(), 0x50, TC_p)(FUN_0067dd10());
+            void* p1 = VFN(SP::App(), 0x50, TC_p)(SP::App());
             u32 s = (u32)VFN(p1, 0x58, TC_p)(p1);
-            void* p2 = VFN(FUN_0067dd10(), 0x50, TC_p)(FUN_0067dd10());
+            void* p2 = VFN(SP::App(), 0x50, TC_p)(SP::App());
             void* c = VFN(p2, 0x4c, TC_pi)(p2, (int)s);
             void* cam = (void*)FUN_00b60a50((int)c);
             FUN_00d272e0(cam);
@@ -4364,7 +4417,7 @@ u8 cSim::FUN_00ef16a0(u32 key, int state)
     } else if (*(int*)((char*)this + 0xcc) == 1) {
         if (key == 0x53) {
             if (state == 2) {
-                void* ms = FUN_0067dcc0();
+                void* ms = SP::MessageServer();
                 VFN(ms, 0x14, TC_viii)(ms, 0x101, 0, 0);
                 return 1;
             }
@@ -4385,7 +4438,7 @@ u8 cSim::FUN_00ef16a0(u32 key, int state)
         return 1;
     }
 L1900:
-    void* gim2 = FUN_00b3d250();
+    void* gim2 = SP::GameInputManager();
     return VFN(gim2, 0x4c, TC_cii)(gim2, (int)key, state);
 }
 
@@ -4588,7 +4641,7 @@ void cSim::FUN_00ef1e00(void)
     *(u8*)((char*)tick + 0x24) = 0;
     char* base = (char*)this;
     void* self = base ? base + 4 : 0;
-    void* server = FUN_0067dcc0();
+    void* server = SP::MessageServer();
     *(void**)(base + 0x80) = server;
     *(void**)(base + 0x84) = self;
     *(void**)(base + 0x88) = (void*)G_148b018;
@@ -4658,7 +4711,7 @@ void cSim::FUN_00ef1e00(void)
     ((Stub12d*)base)->F(G_15accec);
     void* posse = PosseSim_Instance();
     VFN(posse, 0x1c, TC_v)(posse);
-    void* ticker = FUN_00b3d330();
+    void* ticker = SP::SimTicker();
     void** slot = *(void***)ticker + 0x14;
     void* arg = PosseSim_Instance();
     ((TC_vp)*slot)(ticker, arg);
@@ -4693,13 +4746,13 @@ u8 cSim::FUN_00ef2370(int unused)
     void* a = FUN_0067de40();
     void* b = VFN(a, 0x20, TC_p)(a);
     VFN(b, 0x1c, TC_vp)(b, p7c);
-    void* ms = FUN_0067dcc0();
+    void* ms = SP::MessageServer();
     VFN(ms, 0x28, TC_vpiii)(ms, (void*)&LAB_00ef2330, 0, 0x212d3e7, 0, -1);
     void* local[2];
     local[0] = (void*)0x4249453;
     local[1] = (void*)0x7fb11b4;
     void* self = (char*)this + 4;
-    void* server = FUN_0067dcc0();
+    void* server = SP::MessageServer();
     p94 = server;
     p98 = self;
     p9c = &local[0];
@@ -4720,11 +4773,11 @@ u8 cSim::FUN_00ef25a0(void)
     ((TriggerMgr*)t)->FUN_00adf390();
     int s = GetSetting5(0x4cf52822);
     ((Setter*)s)->FUN_0045b150();
-    void* em = FUN_0067ddd0();
+    void* em = SP::EffectsManager();
     VFN(em, 0x98, TC_vii)(em, 8, 1);
-    ((GTM*)FUN_00b3d380())->FUN_00b316d0(1.0f, G_1470f1c, G_14853e0, G_14853e0);
+    ((GTM*)SP::GameTimeManager())->FUN_00b316d0(1.0f, G_1470f1c, G_14853e0, G_14853e0);
     bDC = 1;
-    GTM* g = (GTM*)FUN_00b3d380();
+    GTM* g = (GTM*)SP::GameTimeManager();
     g->FUN_00b32220(0x4bf38a7);
     ((cSim*)G_15acc30)->FUN_00ef1ca0();
     return 1;
@@ -4988,7 +5041,7 @@ void PlayMode::TickFull(int ms)
 {
     FUN_00ef2c70(ms);
     FUN_00ef2e90(ms);
-    ((Bag*)FUN_00b3d4c0())->FBA3350();
+    ((Bag*)SP::SpeciesRelationshipManager())->FBA3350();
     ((Field18*)this->mpField18)->F32440(0);
 }
 
@@ -8080,7 +8133,7 @@ int __cdecl FUN_00efc910()
 static bool __cdecl FUN_00efc930(Vec3* out)
 {
     int a3, a2;
-    void* app = FUN_0067dd10();
+    void* app = SP::App();
     void* x = ((FN_v58)((*(void***)app)[0x16]))(app, &a2, &a3);
     void* y = FUN_007c4900(x, 0);
     (void)y;
@@ -8095,7 +8148,7 @@ bool __cdecl FUN_00efc9c0()
 {
     int a0 = 0, a1 = 0, a2 = 0, a3 = 0;
     Vec3 v;
-    void* app = FUN_0067dd10();
+    void* app = SP::App();
     void* x = ((FN_v58)((*(void***)app)[0x16]))(app, &a0, &a1);
     void* y = FUN_007c4900(x, 0);
     (void)y;
@@ -8172,7 +8225,7 @@ float __cdecl FUN_00efcb40(void* self)
 // @ 0x00efcbe0
 void __cdecl FUN_00efcbe0(void* self, int arg)
 {
-    void* eax = FUN_0067dd10();
+    void* eax = SP::App();
     eax = ((void*(__thiscall*)(void*))((*(void***)eax)[0x14]))(eax);
     eax = ((void*(__thiscall*)(void*))((*(void***)eax)[0xe]))(eax);
     if (eax == 0)
@@ -8609,7 +8662,7 @@ void __cdecl FUN_00efdee0()
     void* obj = FUN_00b3d230();
     ((PluginObj*)obj)->FUN_00b5cde0(0xebb801);
 
-    void* app = FUN_0067dd10();
+    void* app = SP::App();
     void* a = (void*)((FN0_i)((*(void***)app)[20]))(app);
     void* b = (void*)((FN0_i)((*(void***)a)[16]))(a);
 
@@ -8669,7 +8722,7 @@ void __cdecl FUN_00efe110()
         int dy = g->mFieldAc - *(int*)((char*)v + 0xc);
         g->mField_a5 = (char)(((dx < 0 ? -dx : dx) > 2 || (dy < 0 ? -dy : dy) > 2) ? 1 : 0);
     }
-    void* app = FUN_0067dd10();
+    void* app = SP::App();
     void* viewer = (void*)((FN0_i)((*(void***)app)[22]))(app);
     float cam[2];
     char a[4];
@@ -8724,7 +8777,7 @@ void __cdecl FUN_00efe260()
 // @ 0x00efe310
 void __cdecl FUN_00efe310(int flag)
 {
-    void* app = FUN_0067dd10();
+    void* app = SP::App();
     void* a = (void*)((FN0_i)((*(void***)app)[20]))(app);
     void* b = (void*)((FN0_i)((*(void***)a)[14]))(a);
     if (b == 0)
@@ -8872,7 +8925,7 @@ int __cdecl FUN_00efe6a0(int param)
     if (g_16c7b8c != 0 && *(uint8_t*)((char*)o + 0x78) != 0)
         return 2;
 
-    void* app = FUN_0067dd10();
+    void* app = SP::App();
     void* viewer = (void*)((FN0_i)((*(void***)app)[22]))(app);
     float vecA[3];
     float vecB[3];
@@ -9029,7 +9082,7 @@ void Scene::FUN_00efe930(void* obj)
     ((PluginObj*)this)->FUN_00efd020();
 
     if (changed) {
-        void* o3 = FUN_00b3d250();
+        void* o3 = SP::GameInputManager();
         int val = (obj != 0) ? (int)0xd7614d9d : (int)0x91247de4;
         ((FN2_ii)((*(void***)o3)[25]))(o3, val, 1);
     }
@@ -9492,7 +9545,7 @@ void UI_s00ef_ee60::f_eff600(int arg)
         return;
 
     // Lookup chain: the intermediate results are used unguarded, exactly as in the retail code.
-    void* a = FUN_0067dd10();
+    void* a = SP::App();
     void* a2 = VCall0D(a, 0x50);
     void* w = VCall0D(a2, 0x38);
     if (w == 0)
@@ -9510,7 +9563,7 @@ void UI_s00ef_ee60::f_eff600(int arg)
 
     ((void (__thiscall*)(void*, void*))Vt(this)[0x20 / 4])(this, *(void**)r);
 
-    void* b = FUN_0067dd10();
+    void* b = SP::App();
     void* b2 = VCall0D(b, 0x50);
     void* w2 = VCall0D(b2, 0x38);
     if (w2 == 0)
