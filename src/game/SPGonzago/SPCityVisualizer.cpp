@@ -1436,7 +1436,10 @@ MapNode* __cdecl FUN_00aca1f0(MapNode* begin, MapNode* end, int* key, int mode);
 void* __cdecl FUN_00b3d260();
 void* __cdecl FUN_00b3d310();
 struct CStage {
-    uchar mPad00[0x24];               // +0x000 (vtable pointer and unknown fields)
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual int  GetType();           // +0x20
+    uchar mPad04[0x20];               // +0x004..+0x023 (unknown fields)
     int   mKey24;                     // +0x024
     uchar mPad28[0x49];               // +0x028..+0x070
     uchar mFlag71;                    // +0x071
@@ -1521,7 +1524,7 @@ struct VO {
     bool  FUN_00accf80(void* p);
     void  FUN_00acd210();
     void  FUN_00acd2d0(void* p);
-    void  FUN_00acd410(void* p);
+    void  FUN_00acd410(struct CStage* p);
     void  FUN_00ac84f0(void* p);   // 0x00ac84f0, defined in another slice
     int*  FUN_00acbd90(int* other);   // 0x00acbd90 (vector copy-assign; `this` is the vector)
 };
@@ -2465,28 +2468,23 @@ void VO::FUN_00acd2d0(void* p)
 }
 
 // The staged object's type query is virtual slot 8 (+0x20).
-struct ITypedObj_acd410 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual int  GetType();                                  // +0x20
-};
 
 // @ 0x00acd410
-void VO::FUN_00acd410(void* p)
+void VO::FUN_00acd410(CStage* p)
 {
-    switch (((ITypedObj_acd410*)p)->GetType()) {
+    switch (p->GetType()) {
     case 0x18eb45e: {
-        int key = ((CStage*)p)->mKey24;
+        int key = p->mKey24;
         mCountMap.erase(&key);
         break;
     }
     case 0x18eb4b7:
-        if (((CStage*)p)->hasA()) {
+        if (p->hasA()) {
             FUN_00ac84f0(p);
             FUN_00accf80(p);
             return;
         }
-        if (((CStage*)p)->hasB()) {
+        if (p->hasB()) {
             FUN_00acc610(p);
             FUN_00accf80(p);
             return;
