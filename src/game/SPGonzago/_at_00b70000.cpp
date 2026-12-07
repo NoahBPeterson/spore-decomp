@@ -1518,7 +1518,7 @@ void* EAAllocate(u32 size, const char* name, int a, int b, const char* file, int
 void  FUN_00b746a0(void* out, void* src);        // 0x00b746a0
 void  FUN_00b75240(void* out, void* val, u32 flags);  // 0x00b75240
 void  FUN_00b764e0(void* a, int b, int c, int d, int e);  // 0x00b764e0
-void  FUN_00b77b60(void* self, int a, int b);    // 0x00b77b60
+void  __stdcall FUN_00b77b60(void* self, int a, int b);    // 0x00b77b60
 void  FUN_00b759b0(void* a, void* b);            // 0x00b759b0
 void  FUN_00b75b80(void* a, void* b);            // 0x00b75b80
 void  FUN_00b75bf0(void* a, void* b);            // 0x00b75bf0
@@ -6041,84 +6041,84 @@ void Spawner::ClearTable(HashTable* pTable, u32 keyLo, u32 keyHi)
 }
 
 // @ 0x00b77db0
-u8 FUN_00b77db0(void* param_1, u32 param_2)
+u8 FUN_00b77db0(void* pSim, u32 msgId)
 {
-  int iVar4 = PI(param_1, 0x10);
-  u32 local_2c = PU(param_1, 0x30);
-  int iVar8 = PI(param_1, 0x18);
-  int iVar6 = PI(param_1, 0x20);
-  u8 local_35 = 0;
-  bool bVar3 = (param_2 == 0x25630b7) || (param_2 == 0x477c00d) || (param_2 == 0x2e9977e);
-  u8 cl = (param_2 == 0x31018b9);
-  if (iVar8 == 0) return 0;
-  if (iVar8 == (int)0x2ebcd6a6) return 0;
-  int local_28;
-  int local_24;
-  if (bVar3) {
+  int quantity = PI(pSim, 0x10);
+  u32 stateBits = PU(pSim, 0x30);
+  int entityId = PI(pSim, 0x18);
+  int altQuantity = PI(pSim, 0x20);
+  u8 handled = 0;
+  bool isChangeMsg = (msgId == 0x25630b7) || (msgId == 0x477c00d) || (msgId == 0x2e9977e);
+  u8 isCaptureMsg = (msgId == 0x31018b9);
+  if (entityId == 0) return 0;
+  if (entityId == (int)0x2ebcd6a6) return 0;
+  int quantityArg;
+  int quantityHigh;
+  if (isChangeMsg) {
     void* pm = FUN_00b3d3b0();
-    int x = (int)FUN_00b2b1e0(pm);
-    if (x == 0) return 0;
-    void* s = FUN_00b3d420((void*)x);
+    int ownerRaw = (int)FUN_00b2b1e0(pm);
+    if (ownerRaw == 0) return 0;
+    void* s = FUN_00b3d420((void*)ownerRaw);
     void* sp = FUN_00b90410(s);
     if (sp == 0) return 0;
-    local_24 = FUN_00b8f860();
-    iVar4 = iVar6;
+    quantityHigh = FUN_00b8f860();
+    quantity = altQuantity;
   } else {
-    if (!cl) return 0;
+    if (!isCaptureMsg) return 0;
     void* tm = FUN_00b3d3b0();
-    int iVar5 = PI(tm, 0x17c);
-    u32 uVar9 = (PI(tm, 0x180) - iVar5) / 0x24;
-    u32 uVar7 = 0;
-    if (uVar9 == 0) return 0;
-    while ((PI(iVar5, 4) != iVar8) && (PI(iVar5, 8) != iVar8)) {
-      ++uVar7;
-      iVar5 += 0x24;
-      if (uVar9 <= uVar7) return 0;
+    int entryPtr = PI(tm, 0x17c);
+    u32 entryCount = (PI(tm, 0x180) - entryPtr) / 0x24;
+    u32 entryIndex = 0;
+    if (entryCount == 0) return 0;
+    while ((PI(entryPtr, 4) != entityId) && (PI(entryPtr, 8) != entityId)) {
+      ++entryIndex;
+      entryPtr += 0x24;
+      if (entryCount <= entryIndex) return 0;
     }
-    if ((PU(iVar5, 0x20) & 1) == 0) return 0;
-    local_24 = iVar4 >> 0x1f;
+    if ((PU(entryPtr, 0x20) & 1) == 0) return 0;
+    quantityHigh = quantity >> 0x1f;
   }
-  int local_34[2];
-  if (iVar4 != 0 || local_24 != 0) {
-    local_35 = 1;
-    local_28 = iVar4;
-    if ((local_2c & 1) == 0) {
-      local_34[0] = PI(PP(param_1, 0x18), 0);  // (reconstructed placeholder for the spilled base)
-      local_2c = local_34[0] + 0x38;
-      FUN_00b746a0(PS(param_1, 0x14), &local_28);
-      int iVar6b = PI(param_1, 0x1c);
-      int iVar8b = PI(param_1, 0x20);
-      if (iVar8b != PI(param_1, 0x24)) {
+  int result[2];
+  if (quantity != 0 || quantityHigh != 0) {
+    handled = 1;
+    quantityArg = quantity;
+    if ((stateBits & 1) == 0) {
+      result[0] = PI(PP(pSim, 0x18), 0);  // (reconstructed placeholder for the spilled base)
+      stateBits = result[0] + 0x38;
+      FUN_00b746a0(PS(pSim, 0x14), &quantityArg);
+      int bucketPtr = PI(pSim, 0x1c);
+      int nodePtr = PI(pSim, 0x20);
+      if (nodePtr != PI(pSim, 0x24)) {
         do {
-          int* piVar1 = *(int**)(iVar8b + 8);
-          if (piVar1 != 0) ((void(__thiscall*)(void*))(*(void***)piVar1)[0])(piVar1);
-          int* piVar2 = (int*)piVar1[0x15];
-          if (piVar2 != 0) {
-            piVar1[0x15] = 0;
-            ((void(__thiscall*)(void*))(*(void***)piVar2)[0x38 / 4])(piVar2);
+          int* pObject = *(int**)(nodePtr + 8);
+          if (pObject != 0) ((void(__thiscall*)(void*))(*(void***)pObject)[0])(pObject);
+          int* pAttached = (int*)pObject[0x15];
+          if (pAttached != 0) {
+            pObject[0x15] = 0;
+            ((void(__thiscall*)(void*))(*(void***)pAttached)[0x38 / 4])(pAttached);
           }
-          piVar1[0x16] = 0;
-          int stk[3];
-          stk[0] = local_24;
-          stk[1] = iVar4;
-          stk[2] = (int)piVar1;
-          ((void(__thiscall*)(void*))(*(void***)piVar1)[0])(piVar1);
-          FUN_00b75240(local_34, stk, param_2 & 0xffffff00);
-          if (stk[2] != 0) ((void(__thiscall*)(void*))(*(void***)stk[2])[1])((void*)stk[2]);
-          ((void(__thiscall*)(void*))(*(void***)piVar1)[1])(piVar1);
-          iVar8b = PI(iVar8b, 0x10);
-          while (iVar8b == 0) {
-            iVar6b += 4;
-            iVar8b = PI(iVar6b, 0);
+          pObject[0x16] = 0;
+          int ref[3];
+          ref[0] = quantityHigh;
+          ref[1] = quantity;
+          ref[2] = (int)pObject;
+          ((void(__thiscall*)(void*))(*(void***)pObject)[0])(pObject);
+          FUN_00b75240(result, ref, msgId & 0xffffff00);
+          if (ref[2] != 0) ((void(__thiscall*)(void*))(*(void***)ref[2])[1])((void*)ref[2]);
+          ((void(__thiscall*)(void*))(*(void***)pObject)[1])(pObject);
+          nodePtr = PI(nodePtr, 0x10);
+          while (nodePtr == 0) {
+            bucketPtr += 4;
+            nodePtr = PI(bucketPtr, 0);
           }
-        } while (iVar8b != PI(param_1, 0x24));
+        } while (nodePtr != PI(pSim, 0x24));
       }
-      FUN_00b764e0(PS(param_1, 0x14), iVar8b, PI(param_1, 0x1c), PI(param_1, 0x24), PI(param_1, 0x18));
+      FUN_00b764e0(PS(pSim, 0x14), nodePtr, PI(pSim, 0x1c), PI(pSim, 0x24), PI(pSim, 0x18));
       return 1;
     }
-    FUN_00b77b60((void*)(local_34[0] + 0x38), iVar4, local_24);
+    FUN_00b77b60((void*)(result[0] + 0x38), quantity, quantityHigh);
   }
-  return local_35;
+  return handled;
 }
 
 // @ 0x00b78020
@@ -6152,90 +6152,90 @@ void* Sim_s00b7_7db0::FUN_00b78080(void* param_1)
 }
 
 // @ 0x00b780d0
-int Sim_s00b7_7db0::FUN_00b780d0(int* param_1, int* param_2)
+int Sim_s00b7_7db0::FUN_00b780d0(int* pIn, int* pOut)
 {
-  int iVar5 = (param_1[1] - *param_1) / 0xc;
-  if (0 < iVar5) {
-    FUN_00b77940((void*)*param_1, (void*)param_1[1], (void*)FUN_00b72290);
-    void* uVar4 = FUN_00b72dc0((void*)*param_1, (void*)param_1[1], (void*)FUN_00b725a0);
-    ((SpVec*)param_1)->FUN_0050f740(uVar4, (void*)param_1[1]);
-    int iVar5b = param_1[1];
-    int iVar1 = *param_1;
+  int count = (pIn[1] - *pIn) / 0xc;
+  if (0 < count) {
+    FUN_00b77940((void*)*pIn, (void*)pIn[1], (void*)FUN_00b72290);
+    void* uniqueIt = FUN_00b72dc0((void*)*pIn, (void*)pIn[1], (void*)FUN_00b725a0);
+    ((SpVec*)pIn)->FUN_0050f740(uniqueIt, (void*)pIn[1]);
+    int uniqueEnd = pIn[1];
+    int uniqueBegin = *pIn;
     void* f1 = FUN_00921240((void*)FUN_00b72560);
-    FUN_00b768d0((void*)iVar1, (void*)iVar5b, f1);
-    int iVar2 = param_1[1];
-    int iVar3 = *param_1;
+    FUN_00b768d0((void*)uniqueBegin, (void*)uniqueEnd, f1);
+    int sortedEnd = pIn[1];
+    int sortedBegin = *pIn;
     void* f2 = FUN_00921240((void*)FUN_00b72580);
-    FUN_00b768d0((void*)iVar3, (void*)iVar2, f2);
-    ((SpVec*)param_2)->FUN_00473810((iVar5b - iVar1) / 0xc + 1);
-    iVar5 = FUN_00699a10((const float*)*param_1, (param_1[1] - *param_1) / 0xc, (float*)*param_2);
+    FUN_00b768d0((void*)sortedBegin, (void*)sortedEnd, f2);
+    ((SpVec*)pOut)->FUN_00473810((uniqueEnd - uniqueBegin) / 0xc + 1);
+    count = FUN_00699a10((const float*)*pIn, (pIn[1] - *pIn) / 0xc, (float*)*pOut);
   }
-  ((SpVec*)param_2)->FUN_00473810(iVar5);
-  return (param_2[1] - *param_2) / 0xc;
+  ((SpVec*)pOut)->FUN_00473810(count);
+  return (pOut[1] - *pOut) / 0xc;
 }
 
 // @ 0x00b781d0
-void __fastcall FUN_00b781d0(void* param_1)
+void __fastcall FUN_00b781d0(cObstacleManager* self)
 {
-  // two hashtable-like containers at +0x38 / +0x2094, cleared via FUN_00b77b60 then FUN_00b759b0
-  FUN_00b77b60(PS(param_1, 0x38), 0, 0);
-  FUN_00b77b60(PS(param_1, 0x2094), 0, 0);
-  ((Cnt*)((char*)param_1 + 0x38))->FUN_00b759b0(((Cnt*)((char*)param_1 + 0x38))->mEnd,
-                                                   ((Cnt*)((char*)param_1 + 0x38))->mBeg);
-  *(int*)((char*)param_1 + 0x44) = 0;
-  ((Cnt*)((char*)param_1 + 0x2094))->FUN_00b759b0(((Cnt*)((char*)param_1 + 0x2094))->mEnd,
-                                                   ((Cnt*)((char*)param_1 + 0x2094))->mBeg);
-  *(int*)((char*)param_1 + 0x20a0) = 0;
-  ((Cnt*)((char*)param_1 + 0x54a8))->FUN_00b75b80(((Cnt*)((char*)param_1 + 0x54a8))->mEnd,
-                                                   ((Cnt*)((char*)param_1 + 0x54a8))->mBeg);
-  *(int*)((char*)param_1 + 0x54b4) = 0;
-  ((Cnt*)((char*)param_1 + 0x54c8))->FUN_00b75bf0(((Cnt*)((char*)param_1 + 0x54c8))->mEnd,
-                                                   ((Cnt*)((char*)param_1 + 0x54c8))->mBeg);
-  *(int*)((char*)param_1 + 0x54d4) = 0;
-  ((Cnt*)((char*)param_1 + 0x54e8))->FUN_00b75bf0(((Cnt*)((char*)param_1 + 0x54e8))->mEnd,
-                                                   ((Cnt*)((char*)param_1 + 0x54e8))->mBeg);
-  *(int*)((char*)param_1 + 0x54f4) = 0;
-  // eastl vector<AutoRefCount<cMWModel>> at +0x55a8: do_copy + DoDestroyValues
+  // two hashtable-like containers (the obstacle maps), cleared via FUN_00b77b60 then FUN_00b759b0
+  FUN_00b77b60(&self->mObstacleMap, 0, 0);
+  FUN_00b77b60(&self->mRemovedObstacleMap, 0, 0);
+  Cnt* const obstacleMap = (Cnt*)&self->mObstacleMap;
+  obstacleMap->FUN_00b759b0(obstacleMap->mBeg, obstacleMap->mEnd);
+  obstacleMap->mCount = 0;
+  Cnt* const removedMap = (Cnt*)&self->mRemovedObstacleMap;
+  removedMap->FUN_00b759b0(removedMap->mBeg, removedMap->mEnd);
+  removedMap->mCount = 0;
+  Cnt* const obstacleFootprints = (Cnt*)&self->mObstacleModelFootprints;
+  obstacleFootprints->FUN_00b75b80(obstacleFootprints->mBeg, obstacleFootprints->mEnd);
+  obstacleFootprints->mCount = 0;
+  Cnt* const gameFootprints = (Cnt*)&self->mGameModelFootprints;
+  gameFootprints->FUN_00b75bf0(gameFootprints->mBeg, gameFootprints->mEnd);
+  gameFootprints->mCount = 0;
+  Cnt* const terrainFootprints = (Cnt*)&self->mTerrainModelFootprints;
+  terrainFootprints->FUN_00b75bf0(terrainFootprints->mBeg, terrainFootprints->mEnd);
+  terrainFootprints->mCount = 0;
+  // eastl vector<AutoRefCount<cMWModel>> of models awaiting load: do_copy + DoDestroyValues
   {
-    int beg = PI(param_1, 0x55a8);
-    int end = PI(param_1, 0x55ac);
-    ((EaVec*)PS(param_1, 0x55a8))->FUN_005f4e10((void*)end, (void*)end, (void*)beg);
-    ((EaVec*)PS(param_1, 0x55a8))->FUN_005f3680(((EaVec*)PS(param_1, 0x55a8))->mEnd,
-                                                 ((EaVec*)PS(param_1, 0x55a8))->mEnd);
-    *(int*)((char*)param_1 + 0x55ac) += ((end - beg) >> 2) * -4;
+    ModelRefVector* const models = &self->mModelsAwaitingLoad;
+    int beg = (int)models->begin;
+    int end = (int)models->end;
+    ((EaVec*)models)->FUN_005f4e10((void*)end, (void*)end, (void*)beg);
+    ((EaVec*)models)->FUN_005f3680(((EaVec*)models)->mEnd, ((EaVec*)models)->mEnd);
+    models->end -= (end - beg) >> 2;
   }
-  ((Cnt*)((char*)param_1 + 0x56c0))->FUN_00b73070(((Cnt*)((char*)param_1 + 0x56c0))->mEnd,
-                                                   ((Cnt*)((char*)param_1 + 0x56c0))->mBeg);
-  *(int*)((char*)param_1 + 0x56cc) = 0;
-  // eastl vector<Vertex3D> at +0x4908 (stride 0x18): CopyVertex3D + shrink
+  Cnt* const hashHeader56c0 = (Cnt*)&self->mHashHeaderAt56c0;
+  hashHeader56c0->FUN_00b73070(hashHeader56c0->mBeg, hashHeader56c0->mEnd);
+  hashHeader56c0->mCount = 0;
+  // eastl vector<Vertex3D> of alpha objects (stride 0x18): CopyVertex3D + shrink
   {
-    int beg = PI(param_1, 0x4908);
-    int end = PI(param_1, 0x490c);
+    int beg = (int)self->mAlphaObjectManagementData.begin;
+    int end = (int)self->mAlphaObjectManagementData.end;
     FUN_00720250((void*)end, (void*)end, (void*)beg);
     int d = (end - beg) / 0x18;                     // element count (stride 0x18)
-    *(int*)((char*)param_1 + 0x490c) -= d * 0x18;   // end -= count * stride
+    self->mAlphaObjectManagementData.end -= d;      // end -= count
   }
-  ((Cnt*)((char*)param_1 + 0x49e0))->FUN_00a1b6c0(((Cnt*)((char*)param_1 + 0x49e0))->mEnd,
-                                                    ((Cnt*)((char*)param_1 + 0x49e0))->mBeg);
-  *(int*)((char*)param_1 + 0x49ec) = 0;
-  ((Cnt*)((char*)param_1 + 0x4f30))->FUN_00a24480(((Cnt*)((char*)param_1 + 0x4f30))->mEnd,
-                                                   ((Cnt*)((char*)param_1 + 0x4f30))->mBeg);
-  *(int*)((char*)param_1 + 0x4f3c) = 0;
-  ((Cnt*)((char*)param_1 + 0x55a4))->FUN_00704060();
+  Cnt* const alphaMap = (Cnt*)&self->mObstaclesAlphaMap;
+  alphaMap->FUN_00a1b6c0(alphaMap->mBeg, alphaMap->mEnd);
+  alphaMap->mCount = 0;
+  Cnt* const alphaMapAt4f30 = (Cnt*)&self->mObstaclesAlphaMapAt4f30;
+  alphaMapAt4f30->FUN_00a24480(alphaMapAt4f30->mBeg, alphaMapAt4f30->mEnd);
+  alphaMapAt4f30->mCount = 0;
+  ((Cnt*)&self->mpHierGrid)->FUN_00704060();
   {
-    int* p = (int*)PI(param_1, 0x40f0);
-    int* e = (int*)PI(param_1, 0x40f4);
+    int* p = self->mObstaclePool.begin;
+    int* e = self->mObstaclePool.end;
     if (p != e) {
       do {
         u32 id = (u32)*p;
         ((GameNounMgr*)FUN_00b3d300(id))->FUN_00b225d0((void*)id);
-        if (p + 1 < (int*)PI(param_1, 0x40f4))
-          FUN_006782c0((void*)(p + 1), (void*)PI(param_1, 0x40f4), (void*)p);
-        *(int*)((char*)param_1 + 0x40f4) -= 4;
-        int* last = *(int**)PI(param_1, 0x40f4);
+        if (p + 1 < self->mObstaclePool.end)
+          FUN_006782c0((void*)(p + 1), (void*)self->mObstaclePool.end, (void*)p);
+        self->mObstaclePool.end -= 1;
+        int* last = *(int**)self->mObstaclePool.end;
         if (*last != 0)
           ((void(__thiscall*)(void*))(*(void***)*last)[1])((void*)*last);
-      } while (p != (int*)PI(param_1, 0x40f4));
+      } while (p != self->mObstaclePool.end);
     }
   }
 }
