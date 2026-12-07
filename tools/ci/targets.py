@@ -9,6 +9,12 @@ A name is checked against the address it claims itself, never against other uses
 per slice, and the linker folds identical code, so "every use agrees" would misfire):
   hex-name  an address written into the identifier (FUN_00abcdef, g_15b7458, vtbl_13eb938): it must be the target
   symbols   the exact mangled name on one address in symbols/*.txt, symbols/slices/*.txt or a manifest row
+  qualified the demangled qualified name (`SP::cPlanetModel::GetNormal`, with a scope) on exactly one address in
+            symbols/pdb_names.json, the development build's names placed on retail addresses, when the object has no
+            other symbol with that qualified name (no overload to confuse it with). Like target_audit.py's evidence of
+            the same name, it is weaker than an exact mangled name: a disagreement is reported as `weak`, not a
+            failure. It lets source call a method by the header's name (the dev build's) where it used to call
+            FUN_00abcdef, and keeps the call bound to its address for this check and tools/contrib/unmatched_check.py.
 A name carrying the checked function's own address (a placeholder like U_01351e60_5_30) is no evidence. Anything
 else is not checked (imports, CRT helpers, data local to the object, names with no recorded address).
 
@@ -17,14 +23,15 @@ checked against the same place in retail's function (audit A4): a table whose en
 identical bodies in another order, would otherwise match.
 
 Per relocation: agree, folded (retail uses a byte-identical copy of the named function, by the fingerprints), thunk
-(retail calls a one-instruction `jmp` to the named function), disagree, reordered (the expected addresses at swapped
+(retail calls a one-instruction `jmp` to the named function), weak (a qualified-name claim that disagrees: shown by
+target_audit.py, not a failure), disagree, reordered (the expected addresses at swapped
 places, proved harmless: stores that make the same writes in another order, or the operands of a commutative
 operation; see reorder()) or swapped (the expected addresses at swapped places where the order can matter, such as
 two call arguments: a failure).
 tools/ci/target_audit.py is the fuller maintainer version (more name evidence, needs the game image).
 """
-import glob, hashlib, os, re, struct, sys
-from collections import defaultdict
+import glob, hashlib, json, os, re, struct, sys
+from collections import Counter, defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path[:0] = [os.path.join(ROOT, "tools", "difftest"), os.path.join(ROOT, "tools", "matching")]
@@ -35,6 +42,7 @@ from coff import Coff, REL_DIR32, REL_REL32          # noqa: E402
 HEX_RE = re.compile(r"(?<![0-9A-Fa-f])(?:0x)?([0-9A-Fa-f]{6,8})(?![0-9A-Za-z])")
 IMAGE_LO, IMAGE_HI = 0x00401000, 0x02000000
 _INDEX = None
+_PDB_QUAL = None
 
 
 def ident(name):
@@ -113,8 +121,38 @@ def index(sid=None):
     return per[sid]
 
 
-def claim(name, own, sid=None):
-    """(address the name claims, how) or (None, None)"""
+def pdb_qual():
+    """qualified name -> {va} from symbols/pdb_names.json (the dev build's names on retail addresses)"""
+    global _PDB_QUAL
+    if _PDB_QUAL is None:
+        q = defaultdict(set)
+        p = os.path.join(ROOT, "symbols", "pdb_names.json")
+        if os.path.exists(p):
+            for k, v in json.load(open(p, encoding="utf-8")).items():
+                try:
+                    q[v["name"]].add(int(k, 16))
+                except (KeyError, TypeError, ValueError):
+                    pass
+        _PDB_QUAL = q
+    return _PDB_QUAL
+
+
+def qualified(name):
+    """'SP::cPlanetModel::GetNormal' for an MSVC-mangled method or scoped function, else None (slice.demangle_qual;
+    templates and unscoped names are not used: a bare name says too little)"""
+    from slice import demangle_qual
+    q = demangle_qual(name) if name.startswith("?") else None
+    return q if q and "::" in q else None
+
+
+def object_quals(coff):
+    """Counter of the qualified names of the object's mangled symbols (claim()'s overload guard)"""
+    return Counter(q for q in (qualified(s.name) for s in coff.syms.values() if s.name.startswith("?")) if q)
+
+
+def claim(name, own, sid=None, quals=None):
+    """(address the name claims, how) or (None, None). `quals`: object_quals() of the object the name is used in;
+    without it the qualified-name evidence is not used."""
     va = hex_claim(name, own)
     if va is not None:
         return va, "hex-name"
@@ -123,6 +161,14 @@ def claim(name, own, sid=None):
         va = next(iter(vas))
         if va != own:
             return va, "symbols"
+    if not vas and quals is not None:
+        q = qualified(name)
+        if q and quals.get(q, 0) == 1:
+            pv = pdb_qual().get(q, ())
+            if len(pv) == 1:
+                va = next(iter(pv))
+                if va != own:
+                    return va, "qualified"
     return None, None
 
 
@@ -245,6 +291,7 @@ def check(fp, obj, fname, fps=None, src=None):
     va = int(fp["va"], 16)
     sec = coff.sections[fsym.secno - 1]
     lo, hi = fsym.value, fsym.value + fp["size"]
+    quals = object_quals(coff)
     out = []
     for off, si, typ in sec.relocs:
         o = off - lo
@@ -262,7 +309,7 @@ def check(fp, obj, fname, fps=None, src=None):
             out.append((o, s.name, same_target(fps, va + at, actual) if fps else
                         "agree" if va + at == actual else "disagree", va + at, actual, "label"))
             continue
-        want, how = claim(s.name, va, slice_of(src))
+        want, how = claim(s.name, va, slice_of(src), quals)
         if want is None:
             continue
         if typ == REL_DIR32:
@@ -270,6 +317,8 @@ def check(fp, obj, fname, fps=None, src=None):
         else:   # REL32: target = S + A - (P + 4)
             actual = (va + o + 4 + disp - ours) & 0xFFFFFFFF
         verdict = same_target(fps, want, actual) if fps else "agree" if want == actual else "disagree"
+        if verdict == "disagree" and how == "qualified":
+            verdict = "weak"            # the dev build's name, placed by inference: evidence, not proof
         out.append((o, s.name, verdict, want, actual, how))
     code = sec.data[lo:hi]
     relocated = {off - lo + k for off, _si, typ in sec.relocs if lo <= off < hi and typ in (REL_DIR32, REL_REL32)
