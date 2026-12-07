@@ -19,6 +19,7 @@
 #include <string.h>
 #include "cSPVector3.h"
 #include "SP/cCellUI.h"
+#include "SP/eCellAnimation.h"
 // keep the canonical SP/cCellMode.h out of this TU: its SP::cCellMode would redefine the slice-local
 // `namespace SP { class cCellMode { char pad0[9]; char f9, fa; int Activate(); }; }` stub that the
 // landed 0x00e552f0 body (Activate) uses at +0x9/+0xa (C2011).  No landed body here names the
@@ -3839,8 +3840,8 @@ char FUN_00e57a60(unsigned int id, unsigned int id2, int a2, int state, float* v
   *(char*)(p + 0x178) = 1;
   *(char*)(p + 0x17f) = 1;
   switch (*(int*)(p + 0x18c)) {
-    case 0: case 0x12: case 0x13: case 0x14: case 0x15: case 0x16:
-    case 0x2f: case 0x30: case 0x32: case 0x33:
+    case SP::ANIM_IDLE: case SP::ANIM_MOVE: case SP::ANIM_MOVE_SCARED: case SP::ANIM_MOVE_MAD: case SP::ANIM_SCARED: case SP::ANIM_MAD:
+    case SP::ANIM_MOVE_START: case SP::ANIM_PICKUP: case SP::ANIM_MOVE_BANK_RIGHT: case 0x33:
       *(int*)(p + 0x18c) = state;
       struct Vec3Local {
         float x, y, z;
@@ -3863,8 +3864,8 @@ char FUN_00e57b50(unsigned int id, unsigned int id2, int state, float* vec)
   *(char*)(p + 0x178) = 1;
   *(char*)(p + 0x17f) = 1;
   switch (*(int*)(p + 0x18c)) {
-    case 0: case 0x12: case 0x13: case 0x14: case 0x15: case 0x16:
-    case 0x32: case 0x33:
+    case SP::ANIM_IDLE: case SP::ANIM_MOVE: case SP::ANIM_MOVE_SCARED: case SP::ANIM_MOVE_MAD: case SP::ANIM_SCARED: case SP::ANIM_MAD:
+    case SP::ANIM_MOVE_BANK_RIGHT: case 0x33:
       *(int*)(p + 0x18c) = state;
       struct Vec3Local {
         float x, y, z;
@@ -4232,8 +4233,8 @@ bool FUN_00e58890(int id1, int id2, int a)
   c2[0x17c] = 1;
   FUN_00e57a10(c2, a);
   switch (*(int*)(c1 + 0x18c)) {
-    case 0: case 1: case 0x12: case 0x13: case 0x14: case 0x15:
-    case 0x16: case 0x1d: case 0x30:
+    case SP::ANIM_IDLE: case SP::ANIM_DIGEST_FILTER: case SP::ANIM_MOVE: case SP::ANIM_MOVE_SCARED: case SP::ANIM_MOVE_MAD: case SP::ANIM_SCARED:
+    case SP::ANIM_MAD: case SP::ANIM_GROW: case SP::ANIM_PICKUP:
       *(int*)(c1 + 0x18c) = 0x1e;
       FUN_00e57a10(c1, a);
   }
@@ -4390,21 +4391,21 @@ bool FUN_00e59010(int id, int a, int b, char flag, float f, float* v)
   c[0x188] = 1;
   if (flag) {
     switch (*(int*)(c + 0x18c)) {
-      case 0: case 1: case 2: case 3: case 4: case 5: case 0xb: case 0xc:
-      case 0xd: case 0x12: case 0x13: case 0x14: case 0x15: case 0x16: case 0x18:
-      case 0x19: case 0x1c: case 0x1e: case 0x28: case 0x2f: case 0x30: case 0x31:
+      case SP::ANIM_IDLE: case SP::ANIM_DIGEST_FILTER: case SP::ANIM_DIGEST_MANDIBLE: case SP::ANIM_DIGEST_PROB: case SP::ANIM_ATTACK_SPIKE: case SP::ANIM_ATTACK_JAW: case SP::ANIM_EAT_FILTER: case SP::ANIM_EAT_JAW:
+      case SP::ANIM_EAT_PROB: case SP::ANIM_MOVE: case SP::ANIM_MOVE_SCARED: case SP::ANIM_MOVE_MAD: case SP::ANIM_SCARED: case SP::ANIM_MAD: case SP::ANIM_EAT_FAIL_FILTER:
+      case SP::ANIM_EAT_FAIL_JAW: case SP::ANIM_POKE_SPIKE: case SP::ANIM_ZAP: case SP::ANIM_POISON_SPEW: case SP::ANIM_MOVE_START: case SP::ANIM_PICKUP: case SP::ANIM_MOVE_BANK_LEFT:
         switch (b) {
-          case 1: case 2:
+          case SP::ANIM_DIGEST_FILTER: case SP::ANIM_DIGEST_MANDIBLE:
             if (k1488874 > f) *(int*)(c + 0x190) = a;
             *(int*)(c + 0x18c) = 0xe;
             break;
-          case 3:
+          case SP::ANIM_DIGEST_PROB:
             *(int*)(c + 0x18c) = 0xf;
             return true;
-          case 4:
+          case SP::ANIM_ATTACK_SPIKE:
             *(int*)(c + 0x18c) = 0x10;
             break;
-          case 5:
+          case SP::ANIM_ATTACK_JAW:
             *(int*)(c + 0x18c) = 0x11;
             break;
           default:
@@ -4471,9 +4472,9 @@ bool FUN_00e59260(int id)
   char* c = (char*)CellsPool().GetSafe(id);
   if (!c) return false;
   switch (*(int*)(c + 0x18c)) {
-    case 0: case 1: case 4: case 5: case 0xb: case 0xc: case 0xe: case 0xf:
-    case 0x10: case 0x11: case 0x12: case 0x15: case 0x16: case 0x28: case 0x2f:
-    case 0x30:
+    case SP::ANIM_IDLE: case SP::ANIM_DIGEST_FILTER: case SP::ANIM_ATTACK_SPIKE: case SP::ANIM_ATTACK_JAW: case SP::ANIM_EAT_FILTER: case SP::ANIM_EAT_JAW: case SP::ANIM_GET_HIT_ELEC: case SP::ANIM_GET_HIT_POISON:
+    case SP::ANIM_GET_HIT_SPIKE: case SP::ANIM_GET_HIT_MANDIBLE: case SP::ANIM_MOVE: case SP::ANIM_SCARED: case SP::ANIM_MAD: case SP::ANIM_POISON_SPEW: case SP::ANIM_MOVE_START:
+    case SP::ANIM_PICKUP:
       *(int*)(c + 0x18c) = 8;
   }
   c[0x178] = 1;
@@ -4490,8 +4491,8 @@ bool FUN_00e592f0(int id, int a, int b, int c2, int* v)
   c[0x178] = 1;
   c[0x17f] = 1;
   switch (*(int*)(c + 0x18c)) {
-    case 0: case 2: case 4: case 5: case 0x12: case 0x13: case 0x14: case 0x15:
-    case 0x16: case 0x21: case 0x28: case 0x30: case 0x32: case 0x33:
+    case SP::ANIM_IDLE: case SP::ANIM_DIGEST_MANDIBLE: case SP::ANIM_ATTACK_SPIKE: case SP::ANIM_ATTACK_JAW: case SP::ANIM_MOVE: case SP::ANIM_MOVE_SCARED: case SP::ANIM_MOVE_MAD: case SP::ANIM_SCARED:
+    case SP::ANIM_MAD: case SP::ANIM_PROB_FOOD_EXPEL: case SP::ANIM_POISON_SPEW: case SP::ANIM_PICKUP: case SP::ANIM_MOVE_BANK_RIGHT: case 0x33:
       *(int*)(c + 0x18c) = 4;
       *(int*)(c + 0x1a0) = v[0];
       *(int*)(c + 0x1a4) = v[1];
@@ -4509,7 +4510,7 @@ bool FUN_00e593b0(int id, int a, int b, int* v)
   c[0x178] = 1;
   c[0x17f] = 1;
   switch (*(int*)(c + 0x18c)) {
-    case 0: case 0x12: case 0x13: case 0x14: case 0x15: case 0x16: case 0x30:
+    case SP::ANIM_IDLE: case SP::ANIM_MOVE: case SP::ANIM_MOVE_SCARED: case SP::ANIM_MOVE_MAD: case SP::ANIM_SCARED: case SP::ANIM_MAD: case SP::ANIM_PICKUP:
       *(int*)(c + 0x18c) = 0x1c;
       *(int*)(c + 0x1a0) = v[0];
       *(int*)(c + 0x1a4) = v[1];
@@ -4527,7 +4528,7 @@ bool FUN_00e59470(int id)
   if (c[0x112] != 0) return false;
   c[0x178] = 1;
   switch (*(int*)(c + 0x18c)) {
-    case 0: case 0x12: case 0x15: case 0x16: case 0x1d: case 0x30:
+    case SP::ANIM_IDLE: case SP::ANIM_MOVE: case SP::ANIM_SCARED: case SP::ANIM_MAD: case SP::ANIM_GROW: case SP::ANIM_PICKUP:
       *(int*)(c + 0x18c) = 0x3d;
   }
   return true;
@@ -4556,8 +4557,8 @@ static bool FUN_00e59560(int id, int other, int b, int* v)
   if (!c) return false;
   if (c[0x112] != 0) return false;
   switch (*(int*)(c + 0x18c)) {
-    case 0: case 4: case 5: case 0x12: case 0x13: case 0x14: case 0x15:
-    case 0x16: case 0x1c: case 0x30: case 0x32: case 0x33:
+    case SP::ANIM_IDLE: case SP::ANIM_ATTACK_SPIKE: case SP::ANIM_ATTACK_JAW: case SP::ANIM_MOVE: case SP::ANIM_MOVE_SCARED: case SP::ANIM_MOVE_MAD: case SP::ANIM_SCARED:
+    case SP::ANIM_MAD: case SP::ANIM_POKE_SPIKE: case SP::ANIM_PICKUP: case SP::ANIM_MOVE_BANK_RIGHT: case 0x33:
       *(int*)(c + 0x18c) = 5;
       *(int*)(c + 0x1a0) = v[0];
       *(int*)(c + 0x1a4) = v[1];
@@ -4581,9 +4582,9 @@ bool FUN_00e59640(int id, int a, int b, int state, int* v)
   *(int*)(c + 0x184) = a;
   *(char*)(c + 0x178) = 1;
   switch (*(int*)(c + 0x18c)) {
-    case 0: case 3: case 0xb: case 0xc: case 0xd: case 0x12:
-    case 0x15: case 0x16: case 0x1a: case 0x1d: case 0x20: case 0x21:
-    case 0x22: case 0x30:
+    case SP::ANIM_IDLE: case SP::ANIM_DIGEST_PROB: case SP::ANIM_EAT_FILTER: case SP::ANIM_EAT_JAW: case SP::ANIM_EAT_PROB: case SP::ANIM_MOVE:
+    case SP::ANIM_SCARED: case SP::ANIM_MAD: case SP::ANIM_GLANCE_JAW: case SP::ANIM_GROW: case SP::ANIM_PROB_STUN: case SP::ANIM_PROB_FOOD_EXPEL:
+    case SP::ANIM_PROB_SOURCE_EXPEL: case SP::ANIM_PICKUP:
       *(int*)(c + 0x18c) = state;
       *(int*)(c + 0x1a0) = v[0];
       *(int*)(c + 0x1a4) = v[1];
@@ -4610,8 +4611,8 @@ bool FUN_00e59710(int id, int id2, int a, int b, float t)
   *(char*)(c1 + 0x188) = 1;
   *(int*)(c2 + 0x184) = *(int*)c1;
   switch (*(int*)(c1 + 0x18c)) {
-    case 0: case 0xb: case 0xc: case 0xd: case 0x12: case 0x13: case 0x14:
-    case 0x15: case 0x16: case 0x1d: case 0x30: case 0x32: case 0x33:
+    case SP::ANIM_IDLE: case SP::ANIM_EAT_FILTER: case SP::ANIM_EAT_JAW: case SP::ANIM_EAT_PROB: case SP::ANIM_MOVE: case SP::ANIM_MOVE_SCARED: case SP::ANIM_MOVE_MAD:
+    case SP::ANIM_SCARED: case SP::ANIM_MAD: case SP::ANIM_GROW: case SP::ANIM_PICKUP: case SP::ANIM_MOVE_BANK_RIGHT: case 0x33:
       if (t > kf1485378) {
         *(int*)(c1 + 0x18c) = 0xd;
         FUN_00e57a10(c1, a);
@@ -4658,9 +4659,9 @@ static bool FUN_00e598e0(int id, float t)
   c[0x188] = 1;
   if (d > kf1485378) {
     switch (*(int*)(c + 0x18c)) {
-      case 0: case 7: case 8: case 9: case 0xb: case 0xc: case 0xd:
-      case 0xf: case 0x10: case 0x12: case 0x1d: case 0x29: case 0x2b:
-      case 0x2c: case 0x2d: case 0x2e: case 0x30: case 0x31: case 0x41:
+      case SP::ANIM_IDLE: case SP::ANIM_DEATH: case SP::ANIM_DEATH_BREAK: case SP::ANIM_DEATH_EATEN: case SP::ANIM_EAT_FILTER: case SP::ANIM_EAT_JAW: case SP::ANIM_EAT_PROB:
+      case SP::ANIM_GET_HIT_POISON: case SP::ANIM_GET_HIT_SPIKE: case SP::ANIM_MOVE: case SP::ANIM_GROW: case SP::ANIM_LAY_EGG: case SP::ANIM_HATCH_ICE:
+      case SP::ANIM_GOTO_EDITOR: case SP::ANIM_GOTO_CREATURE: case SP::ANIM_CILIA_FLIP: case SP::ANIM_PICKUP: case SP::ANIM_MOVE_BANK_LEFT: case 0x41:
       case 0x42:
         *(int*)(c + 0x18c) = 0x29;
     }
@@ -4676,8 +4677,8 @@ static bool FUN_00e599b0(int id)
   if (!c) return false;
   c[0x178] = 1;
   switch (*(int*)(c + 0x18c)) {
-    case 7: case 8: case 9: case 0xb: case 0xc: case 0xd: case 0x21:
-    case 0x22: case 0x29: case 0x2b: case 0x2c: case 0x2d: case 0x2e:
+    case SP::ANIM_DEATH: case SP::ANIM_DEATH_BREAK: case SP::ANIM_DEATH_EATEN: case SP::ANIM_EAT_FILTER: case SP::ANIM_EAT_JAW: case SP::ANIM_EAT_PROB: case SP::ANIM_PROB_FOOD_EXPEL:
+    case SP::ANIM_PROB_SOURCE_EXPEL: case SP::ANIM_LAY_EGG: case SP::ANIM_HATCH_ICE: case SP::ANIM_GOTO_EDITOR: case SP::ANIM_GOTO_CREATURE: case SP::ANIM_CILIA_FLIP:
       break;
     default:
       *(int*)(c + 0x18c) = 0x1d;
@@ -4750,7 +4751,7 @@ bool FUN_00e59b50(int id, int a, int* v)
   c[0x178] = 1;
   c[0x17f] = 1;
   switch (*(int*)(c + 0x18c)) {
-    case 0: case 0x12: case 0x13: case 0x14: case 0x15: case 0x16: case 0x30:
+    case SP::ANIM_IDLE: case SP::ANIM_MOVE: case SP::ANIM_MOVE_SCARED: case SP::ANIM_MOVE_MAD: case SP::ANIM_SCARED: case SP::ANIM_MAD: case SP::ANIM_PICKUP:
       *(int*)(c + 0x18c) = 0x1c;
       *(int*)(c + 0x1a0) = v[0];
       *(int*)(c + 0x1a4) = v[1];
@@ -6759,9 +6760,9 @@ int FUN_00e69a90(int idA, int idB, int kind, float duration, float startTime)
     if (!cellA || *(char*)(cellA + 0x112) != 0) return 0;
     int newState = (kind == 2) ? 0xc : 0xb;
     switch (*(int*)(cellA + 0x18c)) {
-        case 0: case 1: case 2: case 3: case 0x12: case 0x13: case 0x14:
-        case 0x15: case 0x16: case 0x18: case 0x19: case 0x1a: case 0x1b:
-        case 0x1d: case 0x28: case 0x30: case 0x32: case 0x33:
+        case SP::ANIM_IDLE: case SP::ANIM_DIGEST_FILTER: case SP::ANIM_DIGEST_MANDIBLE: case SP::ANIM_DIGEST_PROB: case SP::ANIM_MOVE: case SP::ANIM_MOVE_SCARED: case SP::ANIM_MOVE_MAD:
+        case SP::ANIM_SCARED: case SP::ANIM_MAD: case SP::ANIM_EAT_FAIL_FILTER: case SP::ANIM_EAT_FAIL_JAW: case SP::ANIM_GLANCE_JAW: case SP::ANIM_GLANCE_SPIKE:
+        case SP::ANIM_GROW: case SP::ANIM_POISON_SPEW: case SP::ANIM_PICKUP: case SP::ANIM_MOVE_BANK_RIGHT: case 0x33:
             *(int*)(cellA + 0x18c) = newState;
             FUN_00e57a10((char*)cellA, idA);
     }
@@ -6803,14 +6804,14 @@ int FUN_00e69c10(int idA, int idB, int kind, float duration, float startTime)
     *(uint8_t*)((int)cellB + 0x179) = 1;
     *(uint8_t*)(cellB + 0x62) = 1;
     switch (cellA[99]) {
-        case 0: case 0xb: case 0xc: case 0xd: case 0x12: case 0x13:
-        case 0x14: case 0x15: case 0x16: case 0x1d: case 0x30: case 0x32: case 0x33:
+        case SP::ANIM_IDLE: case SP::ANIM_EAT_FILTER: case SP::ANIM_EAT_JAW: case SP::ANIM_EAT_PROB: case SP::ANIM_MOVE: case SP::ANIM_MOVE_SCARED:
+        case SP::ANIM_MOVE_MAD: case SP::ANIM_SCARED: case SP::ANIM_MAD: case SP::ANIM_GROW: case SP::ANIM_PICKUP: case SP::ANIM_MOVE_BANK_RIGHT: case 0x33:
             cellA[99] = 0xd;
             FUN_00e57a10((char*)cellA, kind);
     }
     switch (cellB[99]) {
-        case 0: case 0xb: case 0xc: case 0xd: case 0x12: case 0x13: case 0x14:
-        case 0x15: case 0x16: case 0x1a: case 0x1d: case 0x20: case 0x21: case 0x30:
+        case SP::ANIM_IDLE: case SP::ANIM_EAT_FILTER: case SP::ANIM_EAT_JAW: case SP::ANIM_EAT_PROB: case SP::ANIM_MOVE: case SP::ANIM_MOVE_SCARED: case SP::ANIM_MOVE_MAD:
+        case SP::ANIM_SCARED: case SP::ANIM_MAD: case SP::ANIM_GLANCE_JAW: case SP::ANIM_GROW: case SP::ANIM_PROB_STUN: case SP::ANIM_PROB_FOOD_EXPEL: case SP::ANIM_PICKUP:
             *(uint8_t*)(cellB + 1) = 1;
             cellB[99] = 0x20;
     }
@@ -6838,7 +6839,7 @@ int FUN_00e69e00(int idA, int idB, int kind, float duration, float startTime)
     *(uint8_t*)(cellB + 0x17f) = 1;
     *(uint8_t*)(cellB + 0x179) = 1;
     switch (*(int*)(cellA + 0x18c)) {
-        case 0: case 0x12: case 0x15: case 0x16: case 0x1d: case 0x30: case 0x32: case 0x33:
+        case SP::ANIM_IDLE: case SP::ANIM_MOVE: case SP::ANIM_SCARED: case SP::ANIM_MAD: case SP::ANIM_GROW: case SP::ANIM_PICKUP: case SP::ANIM_MOVE_BANK_RIGHT: case 0x33:
             *(int*)(cellA + 0x18c) = 0xd;
             FUN_00e57a10((char*)cellA, kind);
     }
@@ -6895,7 +6896,7 @@ bool FUN_00e6a090(int idA, int idB, int kind, float duration, float startTime)
     *(char*)(cellB + 0x17c) = one;
     *(char*)(cellB + 0x179) = one;
     switch (*(int*)(cellA + 0x18c)) {
-        case 0: case 0x12: case 0x15: case 0x16: case 0x1d: case 0x30:
+        case SP::ANIM_IDLE: case SP::ANIM_MOVE: case SP::ANIM_SCARED: case SP::ANIM_MAD: case SP::ANIM_GROW: case SP::ANIM_PICKUP:
             *(int*)(cellA + 0x18c) = 0x3b;
             FUN_00e57a10((char*)cellA, kind);
     }
@@ -6976,13 +6977,13 @@ void FUN_00e6b370(void* cell)
 
         int state = I(cell, 0x18c);
         switch (state) {
-        case 0:
-        case 0x12:
-        case 0x13:
-        case 0x14:
-        case 0x15:
-        case 0x16:
-        case 0x30:
+        case SP::ANIM_IDLE:
+        case SP::ANIM_MOVE:
+        case SP::ANIM_MOVE_SCARED:
+        case SP::ANIM_MOVE_MAD:
+        case SP::ANIM_SCARED:
+        case SP::ANIM_MAD:
+        case SP::ANIM_PICKUP:
             break;
         default:
             state = -1;
@@ -7779,12 +7780,12 @@ static void StepCell(Cell_s00e6_e8c0* self, float a1, float a2, float a3, unsign
 
     bool pickMode = false;
     switch (self->mState) {
-    case 0:
-    case 0x12:
-    case 0x30:
+    case SP::ANIM_IDLE:
+    case SP::ANIM_MOVE:
+    case SP::ANIM_PICKUP:
         pickMode = true;
         break;
-    case 0x28:
+    case SP::ANIM_POISON_SPEW:
         if (self->mIndex == gspCellGame_s00e6_e8c0->mAvatarCellIndex)
             pickMode = true;
         break;
