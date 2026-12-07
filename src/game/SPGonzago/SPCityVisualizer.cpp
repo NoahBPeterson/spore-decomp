@@ -4231,6 +4231,18 @@ static inline void* PosOf(const int* pSlot)
 // ---- items of slice s00d59b00 end
 
 // ---- items of slice s00d5b0c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+template <class R> static inline R VC0_s00d5_b0c0(void* o, int slot) {
+    typedef R(__thiscall * Fn)(void*);
+    return ((Fn)(*(void***)o)[slot])(o);
+}
+template <class R, class A> static inline R VC1_s00d5_b0c0(void* o, int slot, A a) {
+    typedef R(__thiscall * Fn)(void*, A);
+    return ((Fn)(*(void***)o)[slot])(o, a);
+}
+struct Timer_s00d5_b0c0 {
+    u64  GetElapsedTime();          // 0x00bc3190
+    void Restart();                 // 0x00bc3130
+};
 extern const float g_14853e0;                   // 0x014853e0  decal scale
 struct AudioSystem {
 virtual void v00();
@@ -6953,15 +6965,15 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
         if (delta > 2.0f) {
             F<int>(this, 0xb20) = 5;
             F<u32>(this, 0xb48) = 3000;
-            ((Timer*)((char*)this + 0xb28))->Restart();
+            ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
         } else if (delta < -2.0f) {
             F<int>(this, 0xb20) = 6;
             F<u32>(this, 0xb48) = 3000;
-            ((Timer*)((char*)this + 0xb28))->Restart();
+            ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
         } else if (F<int>(this, 0x38c) != 0) {
             F<int>(this, 0xb20) = 7;
             F<u32>(this, 0xb48) = 2000;
-            ((Timer*)((char*)this + 0xb28))->Restart();
+            ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
         }
         if (CITY->FUN_00c004c0(0)) noise = 4;
     }
@@ -6991,7 +7003,7 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
         }
         {
             haveVec = true;
-            Vec3* p = VC0<Vec3*>((char*)c2 + 0x100, 0x2c / 4);
+            Vec3* p = VC0_s00d5_b0c0<Vec3*>((char*)c2 + 0x100, 0x2c / 4);
             ((u32*)&v)[0] = ((u32*)p)[0]; ((u32*)&v)[1] = ((u32*)p)[1]; ((u32*)&v)[2] = ((u32*)p)[2];
         }
     } else {
@@ -7025,20 +7037,20 @@ noVec:
         bool indoors = (mode == 1 || mode == 2);
         F<int>(this, 0xb20) = F<int>(CITY, 0x29c) + 8;
         F<u32>(this, 0xb48) = 10000;
-        ((Timer*)((char*)this + 0xb28))->Restart();
+        ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
         AudioSystem* at = GetSystemAT();
         u32 nh = at ? at->Create() : 0;
         F<u32>(this, 0xb50) = nh;
         if (indoors) {
             KillSetiEffects(g_tab147ba00[F<int>(CITY, 0x29c)], nh);
             F<bool>(this, 0xb54) = true;
-        } else if (!VC0<bool>((char*)CITY + 0x120, 0x58 / 4)) {
+        } else if (!VC0_s00d5_b0c0<bool>((char*)CITY + 0x120, 0x58 / 4)) {
             CITY->FUN_00bd9480(&tmp);
             Start3dSoundByName(g_tab147b9f4[F<int>(CITY, 0x29c)], F<u32>(this, 0xb50), tmp.x, tmp.y, tmp.z);
         }
     }
 
-    u64 elapsed = ((Timer*)((char*)this + 0xb28))->GetElapsedTime();
+    u64 elapsed = ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->GetElapsedTime();
     if (elapsed < (u64)F<u32>(this, 0xb48) && F<int>(this, 0xb20) != 0)
         noise = F<int>(this, 0xb20);
     else
@@ -7052,7 +7064,7 @@ noVec:
         if (noise != 0) {
             Vec3* pos;
             if (haveVec) pos = &v;
-            else pos = VC1<Vec3*, Vec3*>(CITY, 0x58 / 4, &tmp);
+            else pos = VC1_s00d5_b0c0<Vec3*, Vec3*>(CITY, 0x58 / 4, &tmp);
             ((Creature_s00d5_b0c0*)F<void*>(F<void*>(this, 0xa64), 0))->StartIndependentSound(g_tab01583e6c[noise], pos, hv);
         }
     }
