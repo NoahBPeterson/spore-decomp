@@ -1,3 +1,2 @@
-00808d40  300  complete UpdateRolloverFrame, 43 calls/43 in the same order (flags /O2 /MD /Gy /TP /arch:SSE2 /fp:fast, no EH): frame size matches; xmm register assignment for rect staging and ebp table-pointer base differ
 00808b20 frame: complete rollover-frame placement; retail saves ebx up front with the other callee-saved registers so M sits at +0x48, c2 shrink-wraps ebx and every offset shifts
 00809670  76  complete fixed_node_allocator list ctor (temporary pool + member pool, sentinel self-link); zero-register / store scheduling differs [equiv: PASS (395 valid, 100% coverage)]
