@@ -6928,10 +6928,7 @@ void FUN_00b055c0(int param_1, int param_2, int param_3, int param_4, float px, 
         FUN_00b047b0((void**)param_1, (void**)param_2, (void**)param_2, px, py, pz);
 }
 
-struct S_00b056e0 : PoolOwner_s00b0_47b0 {
-    const void* mpVtbl;     // +0x00
-    char d[0x20];           // +0x04
-};
+struct S_00b056e0 { char d[0x24]; };
 struct R_00b056e0 { S_00b056e0* p; };
 struct I_00b056e0 {
     S_00b056e0* p;
@@ -6944,10 +6941,10 @@ struct I_00b056e0 {
 R_00b056e0* FUN_00b056e0(R_00b056e0* out, I_00b056e0 first, I_00b056e0 last, S_00b056e0* obj)
 {    out->p = obj;
     for (; first != last; ++first, ++out->p) {
-        S_00b056e0* p = out->p;
+        int* p = (int*)out->p;
         if (p) {
-            p->rbcontainer_copy(&*first);
-            p->mpVtbl = g_145c660;
+            ((PoolOwner_s00b0_47b0*)p)->rbcontainer_copy(&*first);
+            *p = (int)g_145c660;
         }
     }
     return out;
@@ -6956,14 +6953,14 @@ R_00b056e0* FUN_00b056e0(R_00b056e0* out, I_00b056e0 first, I_00b056e0 last, S_0
 // @ 0x00b05730
 void FUN_00b05730(int* p, uint n, int src, void*)
 {
-    S_00b056e0* d = (S_00b056e0*)p;
+    int* d = p;
     while (n > 0) {
         if (d) {
-            d->rbcontainer_copy((void*)src);
-            d->mpVtbl = g_145c660;
+            ((PoolOwner_s00b0_47b0*)d)->rbcontainer_copy((void*)src);
+            *d = (int)g_145c660;
         }
         --n;
-        ++d;
+        d = (int*)((char*)d + 0x24);
     }
 }
 
