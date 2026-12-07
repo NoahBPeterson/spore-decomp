@@ -202,8 +202,8 @@ extern float g_1687a0c;         // threshold
 extern float g_1473c70;         // 10.0f
 extern float g_1486110;         // 5.0f
 extern "C" void* __cdecl FUN_00d999d0(void*);
-extern "C" void* __cdecl FUN_00d998d0(void*, int);
-extern "C" void* __cdecl FUN_00d99a10(void*);
+extern "C" void* __cdecl QueryStimulus(void*, int);
+extern "C" void* __cdecl GetStimulusCreature(void*);
 extern "C" void* __cdecl GetExtinguishAnchor(void*);
 extern "C" void* __cdecl FUN_00d99980(void*);
 extern "C" void* __cdecl FUN_00d99500(void*);
@@ -7611,7 +7611,7 @@ float __cdecl FUN_00d7a6b0(CB* cb)
 {
   int r = BS(cb)->Play(0, 0x100);
   if (r != 0) {
-    int* p = (int*)FUN_00d998d0((void*)r, 0x61494bd);
+    int* p = (int*)QueryStimulus((void*)r, 0x61494bd);
     if (p != 0 && p[0x108 / 4] >= 2 && p[0x108 / 4] <= 4) return 1.0f;
   }
   return 0.0f;
@@ -7650,7 +7650,7 @@ bool __cdecl FUN_00d7a700(void* a, CB* b)
 // @ 0x00d7a780
 float __cdecl FUN_00d7a780(CB* cb)
 {
-  int r = (int)GetExtinguishAnchor(FUN_00d99a10((void*)BS(cb)->Play(0x400, 0)));
+  int r = (int)GetExtinguishAnchor(GetStimulusCreature((void*)BS(cb)->Play(0x400, 0)));
   if (r != 0) return 1.0f;
   BS(cb)->ClearAll(0x400, 0);
   return 0.0f;
@@ -7662,7 +7662,7 @@ float __cdecl FUN_00d7a7d0(CB* cb, int, int, uint flags, void* st, char* out)
   if (flags & 0x80000000) return 0.0f;
   int* p = (int*)BS(cb)->Play(0x400, 0);
   if (p != 0 && p[3] != 3) {
-    void* v = GetExtinguishAnchor(FUN_00d99a10((void*)p));
+    void* v = GetExtinguishAnchor(GetStimulusCreature((void*)p));
     if (v != 0) {
       if (st != 0) ((Stimuli*)st)->GetAny();
       *out = 1;
@@ -7679,7 +7679,7 @@ float __cdecl FUN_00d7a850(CB* cb, int, int, uint, void* st, char* out)
 {
   int r = BS(cb)->Play(0x400, 0);
   if (r != 0) {
-    CB* v = (CB*)FUN_00d99a10((void*)r);
+    CB* v = (CB*)GetStimulusCreature((void*)r);
     if (v != 0) {
       CB* w = (CB*)((void* (__thiscall*)(CB*))(*(void***)v)[0xc / 4])(v);
       if (w != 0) {
@@ -7753,7 +7753,7 @@ float __cdecl FUN_00d7aad0(CB* cb)
 {
   int r = BS(cb)->Play(0, 0x4000);
   if (r != 0) {
-    if ((int)GetExtinguishAnchor(FUN_00d99a10((void*)r)) != 0) return 1.0f;
+    if ((int)GetExtinguishAnchor(GetStimulusCreature((void*)r)) != 0) return 1.0f;
   }
   return 0.0f;
 }
@@ -7763,7 +7763,7 @@ float __cdecl FUN_00d7ab10(CB* cb, int, int, uint, void* st, char* out)
 {
   int pr = BS(cb)->Play(0, 0x4000);
   if (pr == 0) return 0.0f;
-  int* v = (int*)GetExtinguishAnchor(FUN_00d99a10((void*)pr));
+  int* v = (int*)GetExtinguishAnchor(GetStimulusCreature((void*)pr));
   if (v != 0) {
     void* p = ((void* (__thiscall*)(void*))(*(void***)v)[8 / 4])(v);
     float d = FUN_00d99ac0((char*)cb + 0xc0, p, 1);
@@ -7788,7 +7788,7 @@ float __cdecl FUN_00d7ac10(CB* cb, int, int, uint, void* st, char* out)
 {
   int p = BS(cb)->Play(0, 0x4000);
   if (p != 0) {
-    int r = (int)GetExtinguishAnchor(FUN_00d99a10((void*)p));
+    int r = (int)GetExtinguishAnchor(GetStimulusCreature((void*)p));
     if (r != 0) {
       if (st != 0) ((Stimuli*)st)->GetAny();
       *out = 1;
@@ -8191,7 +8191,7 @@ bool __cdecl FUN_00d7b7a0(cSPCreatureBase* pCreature, uint32_t, uint32_t, uint32
 {
     tStimulus* pStim = (tStimulus*)pCreature->mpBehaviorTree->mStimuli.Play(0x20000, 0);
     cAnimalNoun* pNoun = 0;
-    if (pStim != 0 && (pNoun = (cAnimalNoun*)FUN_00d998d0(pStim, 0x1b92b27)) != 0)
+    if (pStim != 0 && (pNoun = (cAnimalNoun*)QueryStimulus(pStim, 0x1b92b27)) != 0)
     {
         if ((pCreature->mnFlags >> 9) & 1)
         {
@@ -9509,7 +9509,7 @@ float FUN_00d7e290(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint
 {
     void* slot = ((cSelf*)&a1->mpB4c->mStimuli)->FUN_00bc96a0(0x400, 0);
 
-    cGameObj* found = (cGameObj*)GetExtinguishAnchor(FUN_00d99a10(slot));
+    cGameObj* found = (cGameObj*)GetExtinguishAnchor(GetStimulusCreature(slot));
     if (found != 0)
     {
         cGameObj* cur = ((cVtV5c*)found)->v5c(TAG_CREATURE_TARGET);
@@ -12338,7 +12338,7 @@ u8 FUN_00d870b0(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState*
     cAnimObj* anim = (cAnimObj*)MOPS(&creature->mB4C->mStimuli)->FUN_00bc96a0(0x200000, 0);
     if (anim == 0)
         return 0;
-    cAnimObj* obj = (cAnimObj*)FUN_00d998d0(anim, 0x1b92b27);
+    cAnimObj* obj = (cAnimObj*)QueryStimulus(anim, 0x1b92b27);
     if (obj == 0)
         return 0;
     if (obj->mA9 == 0)
@@ -12393,7 +12393,7 @@ u8 FUN_00d87200(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState*
     cAnimObj* anim = (cAnimObj*)MOPS(&creature->mB4C->mStimuli)->FUN_00bc96a0(0x200000, 0);
     if (anim == 0)
         return 0;
-    cAnimObj* obj = (cAnimObj*)FUN_00d998d0(anim, 0x1b92b27);
+    cAnimObj* obj = (cAnimObj*)QueryStimulus(anim, 0x1b92b27);
     if (obj == 0)
         return 0;
     if (obj->mA9 == 0)
@@ -12445,7 +12445,7 @@ u8 FUN_00d87320(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState*
     state->m30 = 0xffffffff;
     cAnimObj* anim = (cAnimObj*)MOPS(&creature->mB4C->mStimuli)->FUN_00bc96a0(1, 0);
     if (anim) {
-        cAnimObj* o1 = (cAnimObj*)FUN_00d998d0(anim, 0x2c9cc8e);
+        cAnimObj* o1 = (cAnimObj*)QueryStimulus(anim, 0x2c9cc8e);
         void* prev = state->m8.p;
         if (o1 != prev) {
             if (o1)
@@ -12455,7 +12455,7 @@ u8 FUN_00d87320(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState*
                 ((void (__thiscall*)(void*))VT(prev)[4 / 4])(prev);
         }
         if (state->m8.p == 0) {
-            cAnimObj* o2 = (cAnimObj*)FUN_00d998d0(anim, 0x581147f);
+            cAnimObj* o2 = (cAnimObj*)QueryStimulus(anim, 0x581147f);
             void* prev2 = state->m1C.p;
             if (o2 != prev2) {
                 if (o2)
@@ -12503,7 +12503,7 @@ u8 FUN_00d87320(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState*
 void FUN_00d874e0(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState* state)
 {
     cAnimObj* anim = (cAnimObj*)MOPS(&creature->mB4C->mStimuli)->FUN_00bc96a0(1, 0);
-    cAnimObj* obj = anim ? (cAnimObj*)FUN_00d998d0(anim, 0x2c9cc8e) : 0;
+    cAnimObj* obj = anim ? (cAnimObj*)QueryStimulus(anim, 0x2c9cc8e) : 0;
     if (state->m1C.p != 0 || obj == 0 || obj == (cAnimObj*)state->m8.p)
         MOPS(&creature->mB4C->mStimuli)->FUN_00bc98f0(1, 0);
 
