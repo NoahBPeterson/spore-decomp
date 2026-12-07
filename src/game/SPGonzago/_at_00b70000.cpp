@@ -872,19 +872,24 @@ struct HierGrid {
 };
 void* SP_GetActiveTerrainSphere();                          // 0xf48aa0
 struct Simulator_cObstacle;
+struct Inner { void** vptr; };            // first word is the vtable pointer
 struct Node3View {
     int f0;                  // +0x00 (doubles as the free-list link)
     int f4;                  // +0x04
-    int f8;                  // +0x08 (sub-object with a vtable)
+    int       f8;            // +0x08 (sub-object with a vtable)
     int fC;                  // +0x0c
     int f10;                 // +0x10
 };
 struct Node2View {
     int f0;                  // +0x00 (doubles as the free-list link)
-    int f4;                  // +0x04 (sub-object with a vtable)
+    int       f4;            // +0x04 (sub-object with a vtable)
     int f8;                  // +0x08
 };
 struct Simulator_cObstacle {
+    char     mPad00[0x1c];
+    void*    mpFreeNode;                  // +0x1c  head of the free-node list
+    char     mPad20[0x2c - 0x20];
+    unsigned mNodeSize;                   // +0x2c
     void* AllocNode3(int* src);   // 0xb74b60
     void* AllocNode2(int* src);   // 0xb74bc0
     void FUN_00b73f30(float f, int arg);   // 0xb73f30
@@ -909,11 +914,40 @@ struct Hashtable2 {
     HashNode2* EndNode();
 };
 struct Hashtable3 {
+    char         mPad00[4];
+    int*         mpBuckets;               // +0x04
+    unsigned int mBucketCount;            // +0x08
     int* Find(int* out, unsigned int* key);   // 0xb74740
     void* FindNode(void* node, int* key, unsigned int hash);  // 0xb72f10
 };
-struct Inner { void** vptr; };            // first word is the vtable pointer
-struct Wrapper { Inner* impl; };          // what +0x78 points at
+struct Wrapper {                          // what +0x70 / +0x78 of an EffectRec point at
+    Inner*   impl;                        // +0x00
+    unsigned mFlags;                      // +0x04
+    char     mPad08[0x40 - 0x08];
+    int      mRefCount;                   // +0x40
+    char     mPad44[0x58 - 0x44];
+    float    mAlpha;                      // +0x58
+};
+struct EffectRec {                        // the per-effect record the obstacle manager updates
+    char     mPad00[0x34];
+    unsigned mFlags;                      // +0x34  bit 0: hidden
+    V3       mPos;                        // +0x38
+    float    mRadius;                     // +0x44
+    float    mOuterRadius;                // +0x48
+    float    mHeight;                     // +0x4c
+    void*    mpOwner;                     // +0x50
+    void*    mpModel;                     // +0x54
+    int      mPad58;                      // +0x58
+    int      mModelIndex;                 // +0x5c
+    char     mPad60[0x68 - 0x60];
+    float    mAlpha;                      // +0x68
+    int      mIdB;                        // +0x6c
+    Wrapper* mpWrapper;                   // +0x70
+    int      mIdA;                        // +0x74
+    Wrapper* mpInstance;                  // +0x78
+    char     mSub7c[0x88 - 0x7c];         // +0x7c
+    int      mType;                       // +0x88
+};
 typedef void (__thiscall *Fn16c)(void* self, void* owner, int a);
 typedef void (__thiscall *Fn170)(void* self, void* owner, bool a);
 typedef void (__thiscall *Fn_vif)(void* self, int a, float f);
@@ -930,6 +964,10 @@ struct DescBlock {
 extern DescBlock g_desc;         // 0x1688114
 extern Mat3 g_mtx;               // 0x1688128
 struct ObstacleMgr {
+    char       mPad00[0x38];
+    Hashtable2 mIdTable;                  // +0x38  keyed by two words, values are obstacles
+    char       mPad44[0x56c0 - 0x44];
+    Hashtable2 mNameTable;                // +0x56c0
     int Lookup(unsigned int* key);   // 0xb74f40
     int FindById(unsigned int* a, int b, int id);  // 0xb74e90
 };
@@ -1486,7 +1524,7 @@ void* EAAllocate(u32 size, const char* name, int a, int b, const char* file, int
 void  FUN_00b746a0(void* out, void* src);        // 0x00b746a0
 void  FUN_00b75240(void* out, void* val, u32 flags);  // 0x00b75240
 void  FUN_00b764e0(void* a, int b, int c, int d, int e);  // 0x00b764e0
-void  FUN_00b77b60(void* self, int a, int b);    // 0x00b77b60
+void  __stdcall FUN_00b77b60(void* self, int a, int b);    // 0x00b77b60
 void  FUN_00b759b0(void* a, void* b);            // 0x00b759b0
 void  FUN_00b75b80(void* a, void* b);            // 0x00b75b80
 void  FUN_00b75bf0(void* a, void* b);            // 0x00b75bf0
@@ -1674,6 +1712,12 @@ struct Sim_s00b7_94e0 {
     void Teardown();                                   // 0xb781d0
 };
 struct Sub {
+    char mPad00[0x20];
+    int  mHandle;                         // +0x20  message handler registration
+    int  mHandlerArg0;                    // +0x24
+    int  mHandlerArg1;                    // +0x28
+    int  mHandlerArg2;                    // +0x2c
+    int  mHandlerArg3;                    // +0x30
     void Detach();                                     // 0xb79a60
 };
 // Node of ObstacleMultimap: retail copies a whole 0xc70-byte object (NewNode, 0xb78020) and chains it at +0xc70.
@@ -2033,7 +2077,7 @@ virtual void q6();
 virtual void q7();
 virtual void q8();
 virtual void q9();
-    virtual void* FUN_00000050();    // slot 20 (+0x50)
+    virtual void* GetHost();         // slot 20 (+0x50)
 };
 struct VtHost {                      // SP::App::something
 virtual void r0();
@@ -2043,7 +2087,7 @@ virtual void r3();
 virtual void r4();
 virtual void r5();
 virtual void r6();
-    virtual void* FUN_0000001c();    // slot 7 (+0x1c)
+    virtual void* GetViewer();       // slot 7 (+0x1c)
 };
 struct Vec18 { float v[6]; };
 struct SampleVec {
@@ -2055,6 +2099,20 @@ struct SampleVec {
     void*   buf[0x100];
 };
 struct Mgr {
+    char   mPad00[0x1c];
+    uint8  mFlags;                        // +0x1c  bit 2: pooled update
+    char   mPad1d[0x4908 - 0x1d];
+    Vec18* mpPendingBegin;                // +0x4908  entries waiting for a sample
+    Vec18* mpPendingEnd;                  // +0x490c
+    char   mPad4910[0x49e0 - 0x4910];
+    ObstacleHashHeader mAlphaMap;         // +0x49e0
+    char   mPad5a00[0x5480 - 0x4a00];
+    float  mAlphaObjectRadiusMultiplier;  // +0x5480
+    float  mOcclusionMinAlpha;            // +0x5484
+    char   mPad5488[0x549c - 0x5488];
+    float  mCanopyAlphaMultiplier;        // +0x549c
+    float  mMaxDistToCanopyAlpha;         // +0x54a0
+    void  FUN_00b76e00(int a, float b);   // 0x00b76e00
     void  Sample(float* camPos, float* entry);
     void  Update(int a, float b);
     char  SerializeIt(void* arg);
@@ -2643,8 +2701,6 @@ typedef void* (__thiscall *Fn20)(void* self);
 typedef void* (__thiscall *Fn18)(void* self);
 typedef void (__thiscall *Fn1c)(void* self);
 typedef void (__thiscall *FnSub4)(void* self);
-extern char g_13ebb38_s00b7_4f80;                 // 0x13ebb38 allocator file string
-struct Mat3_s00b7_4f80 { void Assign(const void* m); };                               // 0x41cb40
 void* __stdcall FUN_00b3d3b0(unsigned key, int a, int b);                  // 0xb3d3b0
 int __fastcall FUN_00b2a690(void* p);                                      // 0xb2a690
 unsigned __cdecl FUN_005939d0(unsigned a0, unsigned a1, unsigned b0,
@@ -2698,8 +2754,20 @@ struct T5240 {
     int* AllocNode3(unsigned* key);                                        // 0xb74b60
     void DoFreeNodes(int p);                                               // 0xc76610
 };
-struct T5820 {
-    T5820* Init();
+struct TransformRecord {
+    short    mKind;                       // +0x00
+    short    mFlags;                      // +0x02
+    float    mX, mY, mZ;                  // +0x04
+    float    mScale;                      // +0x10
+    Mat3     mMatrix;                     // +0x14
+    char     mPad15[0x4c - 0x15];
+    char*    mpBegin;                     // +0x4c
+    char*    mpEnd;                       // +0x50
+    char*    mpCapacity;                  // +0x54
+    char     mPad58[0x60 - 0x58];
+    int      mCount;                      // +0x60
+    char     mStorage[0xc00];             // +0x64
+    TransformRecord* Init();
 };
 struct ResourceKey5890 { unsigned instance, type, group; };
 struct MappedValue5890 {
@@ -2712,23 +2780,55 @@ struct ResourcePair5890 {
     ResourcePair5890(const ResourceKey5890& k, const MappedValue5890& v) : key(k), value(v) {}
 };
 struct InsertTag5890 {};
-struct T5890 {
+struct KeyedHashTable {
+    int       mPad00;                     // +0x00
+    int*      mpBuckets;                  // +0x04
+    int       mBucketCount;               // +0x08
     int* GetOrInsert(unsigned* key);
     int* FindKey(int* out, int* key);                                      // 0xb74860
     int* Insert3(int* out, const void* in, InsertTag5890 tag);                        // 0xb748e0
 };
-struct T5910 {
+struct PoolNode {                         // a chained-hashtable node; its first word links the free list
+    PoolNode* mpFreeLink;                 // +0x00
+    char      mPad04[4];
+    Inner*    mpValue;                    // +0x08  AutoRefCount payload
+    char      mPad0c[4];
+    PoolNode* mpNext;                     // +0x10  next node of the bucket chain
+};
+struct PooledHashTable {
+    char      mPad00[0x0c];
+    int       mElementCount;              // +0x0c
+    char      mPad10[0x1c - 0x10];
+    PoolNode* mpFreeList;                 // +0x1c
+    char      mPad20[4];
+    PoolNode* mpPoolBegin;                // +0x24  nodes inside [begin, end) are pooled
+    PoolNode* mpPoolEnd;                  // +0x28
+    char      mPad2c[4];
+    PoolNode* mpSentinel;                 // +0x30
     int* Unlink(int* out, int* node, int* bucket);
 };
-struct T59b0 {
+struct PooledTableAllocator {
+    char      mPad00[0x1c];
+    PoolNode* mpFreeList;                 // +0x1c
+    char      mPad20[4];
+    PoolNode* mpPoolBegin;                // +0x24  nodes inside [begin, end) are pooled
+    PoolNode* mpPoolEnd;                  // +0x28
+    char      mPad2c[4];
+    PoolNode* mpSentinel;                 // +0x30
     void FreeTable(int* buckets, unsigned n);
 };
 struct E18_s00b7_4f80 { float f0, f1, f2, f3; char c; int i; };
-struct T5a30 {
+struct E18Vector {
+    E18_s00b7_4f80* mpBegin;              // +0x00
+    E18_s00b7_4f80* mpEnd;                // +0x04
+    E18_s00b7_4f80* mpCapEnd;             // +0x08
     void Insert(E18_s00b7_4f80* pos, E18_s00b7_4f80* value);
 };
 struct E16 { float x, y, z; char c; char pad[3]; };
-struct T5dc0 {
+struct E16Vector {
+    char* mpBegin;                        // +0x00
+    char* mpEnd;                          // +0x04
+    char* mpCapEnd;                       // +0x08
     void Insert(char* at, unsigned n, const void* value);
 };
 // ---- items of slice s00b74f80 end
@@ -3128,18 +3228,18 @@ void FUN_00b71680(void* serial, MotiveMap* map)
     void* stream = writer->GetStream();
     WriteUint32(stream, &count, 1, 0);
 
-    void* node = map->m_begin;
-    void* const end = (char*)map + 4;
-    for (; node != end; node = FUN_00921580(node)) {
+    TreeNode* node = (TreeNode*)map->m_begin;
+    TreeNode* const end = (TreeNode*)&map->m_end;
+    for (; node != end; node = (TreeNode*)FUN_00921580(node)) {
         void* value = 0;
-        void* ref = *(void**)((char*)node + 0x10);
+        void* ref = node->m_ref10;
         if (ref)
             value = ((void* (__thiscall*)(void*, int))VTFN(ref, 0xb8 / 4))(ref, 0x179c807);
         ((void (__thiscall*)(void*, void*))VTFN(serial, 0x2c / 4))(serial, value);
         ((void (__thiscall*)(void*))VTFN(serial, 0x1c / 4))(serial);
 
         value = 0;
-        ref = *(void**)((char*)node + 0x14);
+        ref = node->m_ref14;
         if (ref)
             value = ((void* (__thiscall*)(void*, int))VTFN(ref, 0x0c / 4))(ref, 0x179c807);
         ((void (__thiscall*)(void*, void*))VTFN(serial, 0x2c / 4))(serial, value);
@@ -4120,12 +4220,12 @@ void* __fastcall FUN_00b73e70(int self)
 // @ 0x00b73f30
 void Simulator_cObstacle::FUN_00b73f30(float f, int arg)
 {
-    int self = (int)this;
-    *(float*)(self + 0x68) = f;
+    EffectRec* rec = (EffectRec*)this;
+    rec->mAlpha = f;
     if (arg == 0) {
-        if (*(int*)(self + 0x78) != 0 && g_1687ad0 == 0) {
-            *(float*)(*(int*)(self + 0x78) + 0x58) = f;
-            *(unsigned int*)(*(int*)(self + 0x78) + 4) |= 2;
+        if (rec->mpInstance != 0 && g_1687ad0 == 0) {
+            rec->mpInstance->mAlpha = f;
+            rec->mpInstance->mFlags |= 2;
         }
     } else if (*(int*)(arg + 0x10) != 0) {
         if (g_1687ad0 == 0) {
@@ -4136,15 +4236,15 @@ void Simulator_cObstacle::FUN_00b73f30(float f, int arg)
             ((Fn_vf)FUN_00c3e240)(*(void**)(arg + 0x10), 0.0f);
         }
     }
-    if ((*(unsigned char*)(self + 0x34) & 1) == 0 && *(int*)(self + 0x54) != 0)
-        ((Fn_vif)FUN_00a887b0)((void*)*(int*)(self + 0x54), *(int*)(self + 0x5c), 1.0f);
+    if ((*(unsigned char*)&rec->mFlags & 1) == 0 && rec->mpModel != 0)
+        ((Fn_vif)FUN_00a887b0)(rec->mpModel, rec->mModelIndex, 1.0f);
 
-    if (*(int*)(self + 0x88) != 3 && *(int*)(self + 0x88) != 4) {
-        void* p = FUN_00b3d420_p((void*)(self + 0x7c));
+    if (rec->mType != 3 && rec->mType != 4) {
+        void* p = FUN_00b3d420_p(rec->mSub7c);
         void* sp = FUN_00b90410(p);
         if (sp != 0) sp = FUN_00b8f860(sp);
         else sp = 0;
-        void* obj = FUN_00b3d440_3(sp, *(void**)(self + 0x50), *(void**)(self + 0x5c));
+        void* obj = FUN_00b3d440_3(sp, rec->mpOwner, (void*)rec->mModelIndex);
         void* esi = FUN_00b03320(obj);
         if (esi != 0) {
             void* pa;
@@ -4163,8 +4263,8 @@ void Simulator_cObstacle::FUN_00b73f30(float f, int arg)
                             if (((unsigned int)m & *(unsigned int*)((char*)ebx + 0x48)) ||
                                 ((unsigned int)(m >> 32) & *(unsigned int*)((char*)ebx + 0x4c))) {
                                 float v;
-                                if (g_1687ad0 == 0) v = *(float*)(self + 0x68);
-                                else { v = 1.0f; if (*(float*)(self + 0x68) != 1.0f) v = 0.0f; }
+                                if (g_1687ad0 == 0) v = rec->mAlpha;
+                                else { v = 1.0f; if (rec->mAlpha != 1.0f) v = 0.0f; }
                                 ((Fn_vif)FUN_00a887b0)(
                                     *(void**)((char*)pa + 0x2c),
                                     *(int*)(*(int*)((char*)esi + 0x19c) + i * 4), v);
@@ -4178,7 +4278,7 @@ void Simulator_cObstacle::FUN_00b73f30(float f, int arg)
 }
 
 // @ 0x00b74130
-void __fastcall FUN_00b74130(int self)
+void __fastcall FUN_00b74130(cObstacleManager* self)
 {
     int* s1 = (int*)SP_GetActiveTerrainSphere();
     if (s1 == 0) return;
@@ -4198,7 +4298,7 @@ void __fastcall FUN_00b74130(int self)
     if (*p <= a2 && a2 != *p) p = &a2;
     float fv = *p;
 
-    HierGrid* g = *(HierGrid**)(self + 0x55a4);
+    HierGrid* g = (HierGrid*)self->mpHierGrid;
     if (g->mBegin != g->mEnd) g->Shutdown();
 
     if (x0 <= x1) {
@@ -4209,13 +4309,13 @@ void __fastcall FUN_00b74130(int self)
         int b1 = 0; for (int v = i1; v != 0; v >>= 1) b1++;
         int i2 = (int)hi; if ((float)i2 < hi) i2++;
         int b2 = 0; for (int v = i2; v != 0; v >>= 1) b2++;
-        int iVar2 = 0;
-        if (0 < b1 - 1) iVar2 = b1 - 1;
-        int iVar5 = 7;
-        if (b2 - 1 < 7) iVar5 = b2 - 1;
-        if (iVar5 < iVar2) iVar5 = iVar2;
+        int minLevel = 0;
+        if (0 < b1 - 1) minLevel = b1 - 1;
+        int maxLevel = 7;
+        if (b2 - 1 < 7) maxLevel = b2 - 1;
+        if (maxLevel < minLevel) maxLevel = minLevel;
         Vec3f v; v.x = x0; v.y = y0; v.z = z0;
-        g->Init(v, fv, iVar2, iVar5);
+        g->Init(v, fv, minLevel, maxLevel);
     }
 }
 
@@ -4248,51 +4348,70 @@ void* __fastcall FUN_00b74370(int self)
 }
 
 // @ 0x00b74400
+struct SpawnedEffectObj {                 // the effect object the model world creates
+    char     mPad00[4];
+    unsigned mFlags;                      // +0x04
+    char     mPad08[2];
+    short    mUseCount;                   // +0x0a
+    char     mPad0c[0x18 - 0x0c];
+    int      mScale;                      // +0x18  float bits
+    char     mPad1c[0x44 - 0x1c];
+    unsigned mTypeBits[2];                // +0x44  64-bit set of model types
+    char     mPad4c[0x58 - 0x4c];
+    float    mAlpha;                      // +0x58
+};
+struct EffectDesc {                       // what FUN_00b73e70 hands back
+    char mPad00[4];
+    char mSub04[0x10 - 0x04];             // +0x04
+    int  mScale;                          // +0x10
+    char mSub14[1];                       // +0x14
+};
 unsigned char __stdcall FUN_00b74400(int self)
 {
+    EffectRec* rec = (EffectRec*)self;
     int* world = (int*)SP_GonzagoModelWorld();
     if (world == 0) return 0;
     (*(void(__thiscall**)(int*))*world)(world);
-    int id = *(int*)(self + 0x74);
-    if (id == 0 || id == 0x2ebcd6a6) id = *(int*)(self + 0x6c);
+    int id = rec->mIdA;
+    if (id == 0 || id == 0x2ebcd6a6) id = rec->mIdB;
     unsigned char result = 0;
     if (world != 0) {
-        if (id != 0 && id != 0x2ebcd6a6 && *(int*)(self + 0x58) != 0 &&
-            *(int*)(self + 0x88) != 3 && *(int*)(self + 0x88) != 4 &&
-            *(int*)(self + 0x78) == 0) {
+        if (id != 0 && id != 0x2ebcd6a6 && rec->mPad58 != 0 &&
+            rec->mType != 3 && rec->mType != 4 &&
+            rec->mpInstance == 0) {
             void* a = g_1687ad0 == 0 ? (void*)g_156b424 : (void*)g_156b470;
-            int* obj = (int*)(*(int*(__thiscall**)(int*, int, void*, int))(*(int*)world + 0xc))(world, id, a, 0);
+            SpawnedEffectObj* obj = (SpawnedEffectObj*)(*(int*(__thiscall**)(int*, int, void*, int))(*(int*)world + 0xc))(world, id, a, 0);
             if (obj != 0) {
-                *(float*)((char*)obj + 0x58) = *(float*)((char*)self + 0x68);
-                *(unsigned int*)((char*)obj + 4) |= 2;
-                *(int*)((char*)obj + 0x44) = 0;
-                *(int*)((char*)obj + 0x48) = 0;
+                obj->mAlpha = rec->mAlpha;
+                obj->mFlags |= 2;
+                obj->mTypeBits[0] = 0;
+                obj->mTypeBits[1] = 0;
                 int* mm = (int*)SP_ModelManager();
                 unsigned int bit = (*(unsigned int(__thiscall**)(int*, int, int))(*(int*)mm + 0x28))(mm, 0x420b420, 0);
                 if (bit < 0x40) {
-                    *(unsigned int*)((char*)obj + 0x44 + (bit >> 5) * 4) |= 1u << (bit & 0x1f);
+                    obj->mTypeBits[bit >> 5] |= 1u << (bit & 0x1f);
                 }
-                int* d = (int*)FUN_00b73e70(self);
-                FUN_00571d40((char*)d + 4);
-                FUN_00571d20((char*)d + 0x14);
+                EffectDesc* d = (EffectDesc*)FUN_00b73e70(self);
+                FUN_00571d40(d->mSub04);
+                FUN_00571d20(d->mSub14);
                 result = 1;
-                *(int*)((char*)obj + 0x18) = *(int*)((char*)d + 0x10);
-                *(short*)((char*)obj + 10) += 1;
-                if ((*(unsigned char*)(self + 0x34) & 4) != 0) {
-                    *(short*)((char*)obj + 10) += 1;
-                    *(int*)((char*)obj + 0x18) = 0x3f800000;
+                obj->mScale = d->mScale;
+                obj->mUseCount += 1;
+                if ((*(unsigned char*)&rec->mFlags & 4) != 0) {
+                    obj->mUseCount += 1;
+                    obj->mScale = 0x3f800000;
                 }
                 FUN_00478db0(obj);
-                *(unsigned int*)(self + 0x34) |= 1;
-                if (*(int*)(self + 0x54) == 0) {
-                    if (*(int*)(self + 0x70) != 0) {
-                        *(unsigned int*)(*(int*)(self + 0x70) + 4) &= 0xfffffffe;
-                        int* w2 = *(int**)(self + 0x70);
-                        int* in = (int*)*w2;
-                        ((Fn16c)((void**)in)[0x16c / 4])(in, w2, 0);
+                rec->mFlags |= 1;
+                if (rec->mpModel == 0) {
+                    if (rec->mpWrapper != 0) {
+                        rec->mpWrapper->mFlags &= 0xfffffffe;
+                        Wrapper* w2 = rec->mpWrapper;
+                        Inner* in = w2->impl;
+                        ((Fn16c)in->vptr[0x16c / 4])(in, w2, 0);
                     }
                 } else {
-                    ((Fn_vif)FUN_00a887b0)((void*)*(int*)(self + 0x54), *(int*)(self + 0x5c), 0.0f);
+                    ((Fn_vif)FUN_00a887b0)(rec->mpModel, rec->mModelIndex, 0.0f);
                 }
             }
         }
@@ -4304,20 +4423,21 @@ unsigned char __stdcall FUN_00b74400(int self)
 // @ 0x00b74590
 void __stdcall FUN_00b74590(int self)
 {
-    Wrapper* pw = *(Wrapper**)(self + 0x78);
+    EffectRec* rec = (EffectRec*)self;
+    Wrapper* pw = rec->mpInstance;
     if (pw != 0) {
         Inner* in = pw->impl;
         ((Fn16c)in->vptr[0x16c / 4])(in, pw, 0);
-        pw = *(Wrapper**)(self + 0x78);
+        pw = rec->mpInstance;
         if (pw != 0) {
-            *(int*)(self + 0x78) = 0;
-            if (*(int*)((char*)pw + 0x40) > 1) {
-                *(int*)((char*)pw + 0x40) -= 1;
+            rec->mpInstance = 0;
+            if (pw->mRefCount > 1) {
+                pw->mRefCount -= 1;
                 return;
             }
             in = pw->impl;
             ((Fn170)in->vptr[0x170 / 4])(in, pw,
-                ((unsigned int)*(int*)((char*)pw + 4) >> 0x1f) != 0);
+                (pw->mFlags >> 0x1f) != 0);
         }
     }
 }
@@ -4362,8 +4482,8 @@ int* Hashtable3::Find(int* out, unsigned int* key)
 {
     unsigned int k2 = key[2];
     unsigned int h = key[0] ^ k2;
-    unsigned int bi = h % *(unsigned int*)((char*)this + 8);
-    int* bucket = (int*)(*(int*)((char*)this + 4) + bi * 4);
+    unsigned int bi = h % mBucketCount;
+    int* bucket = mpBuckets + bi;
     void* node = FindNode((void*)*bucket, (int*)key, h);
     if (node != 0) {
         unsigned int* p = *(unsigned int**)((char*)node + 0xc70);
@@ -4381,7 +4501,7 @@ int* Hashtable3::Find(int* out, unsigned int* key)
         out[3] = (int)slot;
         return out;
     }
-    int* endb = (int*)(*(int*)((char*)this + 4) + *(int*)((char*)this + 8) * 4);
+    int* endb = mpBuckets + mBucketCount;
     int v = *endb;
     out[0] = v;
     out[1] = (int)endb;
@@ -4406,44 +4526,57 @@ void FUN_00b749c0(float* a, float* b, float x, float y, float z)
 }
 
 // @ 0x00b74a60
+struct BucketIter {                       // iterator over the buckets of a chained hashtable
+    int    mPad0;                         // +0x00
+    int**  mpBucket;                      // +0x04
+    int    mEndIndex;                     // +0x08
+    unsigned mSize;                       // +0x0c
+};
+struct ChainNode {                        // a node of the table written below
+    char       mKey[0xc];                 // +0x00
+    char       mValue[0xc];               // +0x0c
+    ChainNode* mpNext;                    // +0x18
+};
 void FUN_00b74a60(int* m, int* it)
 {
-    const unsigned int size = (unsigned int)it[3];
-    cDevice* __restrict writer = (cDevice*)((IStream*)m)->Slot8();
+    BucketIter* iter = (BucketIter*)it;
+    IStream* const stream = (IStream*)m;
+    const unsigned int size = iter->mSize;
+    cDevice* __restrict writer = (cDevice*)stream->Slot8();
     unsigned int k3 = size;
-    int* ser = (int*)writer->GetStream();
+    void* ser = writer->GetStream();
     WriteUint32_s00b7_3e70(ser, &k3, 1, 0);
-    int* bucket = (int*)it[1];
-    int* node = (int*)*bucket;
-    int* slot = bucket;
+    ChainNode** bucket = (ChainNode**)iter->mpBucket;
+    ChainNode* node = *bucket;
+    ChainNode** slot = bucket;
     if (node == 0) {
         slot = bucket + 1;
         while (*slot == 0) slot++;
-        node = (int*)*slot;
+        node = *slot;
     }
-    int* end = (int*)(bucket[it[2]]);
+    ChainNode* end = bucket[iter->mEndIndex];
     while (node != end) {
-        FUN_00ae2e40(m, (int)node);
-        (*(void(__thiscall**)(int*))(*(int*)m + 0x1c))(m);
-        FUN_00ae2e40(m, (int)node + 0xc);
-        (*(void(__thiscall**)(int*))(*(int*)m + 0x1c))(m);
-        node = *(int**)((char*)node + 0x18);
+        FUN_00ae2e40(m, (int)node->mKey);
+        stream->Slot7();
+        FUN_00ae2e40(m, (int)node->mValue);
+        stream->Slot7();
+        node = node->mpNext;
         if (node == 0) {
-            do { slot++; node = (int*)*slot; } while (node == 0);
+            do { slot++; node = *slot; } while (node == 0);
         }
     }
-    (*(void(__thiscall**)(int*))(*(int*)m + 0x1c))(m);
+    stream->Slot7();
 }
 
 // @ 0x00b74b60
 void* Simulator_cObstacle::AllocNode3(int* src)
 {
-    Node3View* node = *(Node3View**)((char*)this + 0x1c);
+    Node3View* node = (Node3View*)mpFreeNode;
     if (node != 0) {
-        *(int**)((char*)this + 0x1c) = (int*)node->f0;
+        mpFreeNode = (void*)node->f0;
     } else {
-        const int nodeSize = *(int*)((char*)this + 0x2c);
-        node = (Node3View*)EAAllocate(nodeSize, "Simulator", 0, 0, (int)&g_13ebb38, 0xd1);
+        const int nodeSize = mNodeSize;
+        node = (Node3View*)EAAllocate(nodeSize, "Simulator", 0, 0, g_13ebb38, 0xd1);
     }
     if (node != 0) {
         node->f0 = src[0];
@@ -4461,12 +4594,12 @@ void* Simulator_cObstacle::AllocNode3(int* src)
 // @ 0x00b74bc0
 void* Simulator_cObstacle::AllocNode2(int* src)
 {
-    Node2View* node = *(Node2View**)((char*)this + 0x1c);
+    Node2View* node = (Node2View*)mpFreeNode;
     if (node != 0) {
-        *(int**)((char*)this + 0x1c) = (int*)node->f0;
+        mpFreeNode = (void*)node->f0;
     } else {
-        uint32_t nodeSize = *(uint32_t*)((char*)this + 0x2c);
-        node = (Node2View*)EAAllocate(nodeSize, "Simulator", 0, 0, (int)g_13ebb38, 0xd1);
+        uint32_t nodeSize = mNodeSize;
+        node = (Node2View*)EAAllocate(nodeSize, "Simulator", 0, 0, g_13ebb38, 0xd1);
     }
     if (node != 0) {
         node->f0 = src[0];
@@ -4554,22 +4687,28 @@ void FUN_00b74d60(int* base, void* b, int n, int i, void* cmp, float x, float y,
 }
 
 // @ 0x00b74e90
+struct ObstacleRec { char mPad00[0x5c]; int mId; };               // +0x5c
+struct ObstacleNode {                     // node of ObstacleMgr::mIdTable
+    char          mPad00[8];
+    ObstacleRec*  mpObstacle;             // +0x08
+    char          mPad0c[4];
+    ObstacleNode* mpNext;                 // +0x10
+};
 int ObstacleMgr::FindById(unsigned int* a, int b, int id)
 {
     Iter2 it;
-    Hashtable2* ht = (Hashtable2*)((char*)this + 0x38);
-    ht->Find((int*)&it, (unsigned int*)&a);
-    int* cur = it.cur;
-    int* end = it.end;
-    int* bucket = it.bucket;
+    mIdTable.Find((int*)&it, (unsigned int*)&a);
+    ObstacleNode* cur = (ObstacleNode*)it.cur;
+    ObstacleNode* end = (ObstacleNode*)it.end;
+    ObstacleNode** bucket = (ObstacleNode**)it.bucket;
     while (cur != end) {
-        int obj = *(int*)((char*)cur + 8);
-        if (*(int*)(obj + 0x5c) == id)
-            return obj;
-        cur = *(int**)((char*)cur + 0x10);
+        ObstacleRec* obj = cur->mpObstacle;
+        if (obj->mId == id)
+            return (int)obj;
+        cur = cur->mpNext;
         while (cur == 0) {
             bucket++;
-            cur = (int*)*bucket;
+            cur = *bucket;
         }
     }
     return 0;
@@ -4578,17 +4717,18 @@ int ObstacleMgr::FindById(unsigned int* a, int b, int id)
 // @ 0x00b74ef0
 void __stdcall FUN_00b74ef0(int self)
 {
+    EffectRec* rec = (EffectRec*)self;
     FUN_00b74590(self);
-    *(volatile unsigned int*)(self + 0x34) &= 0xfffffffe;
-    int c = *(int*)(self + 0x54);
-    if (c != 0) {
-        ((Fn_vif)FUN_00a887b0)((void*)c, *(int*)(self + 0x5c), 1.0f);
+    *(volatile unsigned int*)&rec->mFlags &= 0xfffffffe;
+    void* model = rec->mpModel;
+    if (model != 0) {
+        ((Fn_vif)FUN_00a887b0)(model, rec->mModelIndex, 1.0f);
         return;
     }
-    Wrapper* pw = *(Wrapper**)(self + 0x70);
+    Wrapper* pw = rec->mpWrapper;
     if (pw != 0) {
-        *(unsigned int*)((char*)pw + 4) |= 1;
-        pw = *(Wrapper**)(self + 0x70);
+        pw->mFlags |= 1;
+        pw = rec->mpWrapper;
         Inner* in = pw->impl;
         ((Fn16c)in->vptr[0x16c / 4])(in, pw, 1);
     }
@@ -4598,7 +4738,7 @@ void __stdcall FUN_00b74ef0(int self)
 int ObstacleMgr::Lookup(unsigned int* key)
 {
     int local[2];
-    Hashtable2* ht = (Hashtable2*)((char*)this + 0x56c0);
+    Hashtable2* ht = &mNameTable;
     ((C74860*)ht)->Find(&local[0], (int*)key);
     if (local[0] != ht->mBegin[ht->mCount])
         return local[0] + 0xc;
@@ -4608,37 +4748,37 @@ int ObstacleMgr::Lookup(unsigned int* key)
 // @ 0x00b74f80
 void Mgr_s00b7_4f80::Notify(int rec_, float dt, int unused)
 {
-    char* rec = (char*)rec_;
+    EffectRec* rec = (EffectRec*)rec_;
     if (rec == 0)
         return;
 
     char bl = (dt != g_1485720) ? 1 : 0;
 
     unsigned key;
-    switch (*(int*)(rec + 0x88)) {
+    switch (rec->mType) {
     case 0:  key = 0x3a8be428; break;
     case 1:  key = 0x29c388a;  break;
     case 2:  key = 0x6d60a1cc; break;
     default: key = 0;          break;
     }
 
-    int iv = FUN_00b2a690(FUN_00b3d3b0(key, *(int*)(rec + 0x50),
-                                       *(int*)(rec + 0x5c)));
+    int iv = FUN_00b2a690(FUN_00b3d3b0(key, (int)rec->mpOwner,
+                                       rec->mModelIndex));
     char dl = g_1687ad0;
 
-    if (*(int*)(rec + 0x78) != 0) {
-        if (*(float*)(rec + 0x68) == g_1485720 || (dl == 0 && iv != 0)) {
+    if (rec->mpInstance != 0) {
+        if (rec->mAlpha == g_1485720 || (dl == 0 && iv != 0)) {
             FUN_00b74590(rec_);
-            float saved = *(float*)(rec + 0x68);
+            float saved = rec->mAlpha;
             if (iv == 0) {
-                *(unsigned*)(rec + 0x34) &= ~1u;
-                if (*(int*)(rec + 0x54) != 0) {
-                    FUN_00a887b0(*(int*)(rec + 0x5c), 1.0f);
+                rec->mFlags &= ~1u;
+                if (rec->mpModel != 0) {
+                    FUN_00a887b0(rec->mModelIndex, 1.0f);
                 } else {
-                    Wrapper* pw = *(Wrapper**)(rec + 0x70);
+                    Wrapper* pw = rec->mpWrapper;
                     if (pw != 0) {
-                        *(unsigned*)((char*)pw + 4) |= 1u;
-                        ((Fn16c)((Inner*)pw->impl)->vptr[0x16c / 4])
+                        pw->mFlags |= 1u;
+                        ((Fn16c)pw->impl->vptr[0x16c / 4])
                             (pw->impl, pw, 1);
                     }
                 }
@@ -4647,45 +4787,45 @@ void Mgr_s00b7_4f80::Notify(int rec_, float dt, int unused)
         }
     } else if (bl) {
         if (dl != 0 || iv == 0) {
-            int type = *(int*)(rec + 0x88);
+            int type = rec->mType;
             if (type == 4 || type == 3) {
-                *(unsigned*)(rec + 0x34) |= 1u;
-                if (*(int*)(rec + 0x54) != 0) {
-                    FUN_00a887b0(*(int*)(rec + 0x5c), 0.0f);
+                rec->mFlags |= 1u;
+                if (rec->mpModel != 0) {
+                    FUN_00a887b0(rec->mModelIndex, 0.0f);
                 } else {
-                    Wrapper* pw = *(Wrapper**)(rec + 0x70);
+                    Wrapper* pw = rec->mpWrapper;
                     if (pw != 0) {
-                        *(unsigned*)((char*)pw + 4) &= ~1u;
-                        ((Fn16c)((Inner*)pw->impl)->vptr[0x16c / 4])
+                        pw->mFlags &= ~1u;
+                        ((Fn16c)pw->impl->vptr[0x16c / 4])
                             (pw->impl, pw, 0);
                     }
                 }
             } else if (FUN_00b74400(rec_) == 0) {
-                *(unsigned*)(rec + 0x34) &= ~1u;
-                if (*(int*)(rec + 0x54) != 0) {
-                    FUN_00a887b0(*(int*)(rec + 0x5c), 1.0f);
+                rec->mFlags &= ~1u;
+                if (rec->mpModel != 0) {
+                    FUN_00a887b0(rec->mModelIndex, 1.0f);
                 } else {
-                    Wrapper* pw = *(Wrapper**)(rec + 0x70);
+                    Wrapper* pw = rec->mpWrapper;
                     if (pw != 0) {
-                        *(unsigned*)((char*)pw + 4) |= 1u;
-                        ((Fn16c)((Inner*)pw->impl)->vptr[0x16c / 4])
+                        pw->mFlags |= 1u;
+                        ((Fn16c)pw->impl->vptr[0x16c / 4])
                             (pw->impl, pw, 1);
                     }
                 }
             }
-            ((Rec*)rec)->FUN_00b73f30(*(float*)(rec + 0x68), iv);
+            ((Rec*)rec)->FUN_00b73f30(rec->mAlpha, iv);
         }
     }
 
     if (g_1687ad0 == 0) {
-        dt = (dt - *(float*)(rec + 0x68))
+        dt = (dt - rec->mAlpha)
              * *(float*)((char*)this + 0x5488)
-             + *(float*)(rec + 0x68);
+             + rec->mAlpha;
         if (fabsf(dt - g_1485720) < g_13eb960)
             dt = g_1485720;
     }
 
-    if (*(float*)(rec + 0x68) != dt)
+    if (rec->mAlpha != dt)
         ((Rec*)rec)->FUN_00b73f30(dt, iv);
 }
 
@@ -4826,45 +4966,49 @@ void f_00b75570(V3* p1, V3* first, V3* p2, V3* last, V3* dst, CmpV3 cmp)
 }
 
 // @ 0x00b75620
-void f_00b75620(int** first, int** last, int* pivot, float x, float y, float z)
+struct ObstaclePos {                      // the position of an obstacle
+    char  mPad00[0x38];
+    float x, y, z;                        // +0x38
+};
+void f_00b75620(ObstaclePos** first, ObstaclePos** last, ObstaclePos* pivot, float x, float y, float z)
 {
     for (;;) {
-        int* v;
+        ObstaclePos* v;
         for (;;) {
             v = *first;
-            float dv = (y - *(float*)((char*)v + 0x3c))
-                     * (y - *(float*)((char*)v + 0x3c))
-                     + (z - *(float*)((char*)v + 0x40))
-                     * (z - *(float*)((char*)v + 0x40))
-                     + (x - *(float*)((char*)v + 0x38))
-                     * (x - *(float*)((char*)v + 0x38));
-            float dp = (y - *(float*)((char*)pivot + 0x3c))
-                     * (y - *(float*)((char*)pivot + 0x3c))
-                     + (z - *(float*)((char*)pivot + 0x40))
-                     * (z - *(float*)((char*)pivot + 0x40))
-                     + (x - *(float*)((char*)pivot + 0x38))
-                     * (x - *(float*)((char*)pivot + 0x38));
+            float dv = (y - v->y)
+                     * (y - v->y)
+                     + (z - v->z)
+                     * (z - v->z)
+                     + (x - v->x)
+                     * (x - v->x);
+            float dp = (y - pivot->y)
+                     * (y - pivot->y)
+                     + (z - pivot->z)
+                     * (z - pivot->z)
+                     + (x - pivot->x)
+                     * (x - pivot->x);
             if (dp <= dv)
                 break;
             ++first;
         }
 
-        float dp = (y - *(float*)((char*)pivot + 0x3c))
-                 * (y - *(float*)((char*)pivot + 0x3c))
-                 + (z - *(float*)((char*)pivot + 0x40))
-                 * (z - *(float*)((char*)pivot + 0x40))
-                 + (x - *(float*)((char*)pivot + 0x38))
-                 * (x - *(float*)((char*)pivot + 0x38));
-        int* w;
+        float dp = (y - pivot->y)
+                 * (y - pivot->y)
+                 + (z - pivot->z)
+                 * (z - pivot->z)
+                 + (x - pivot->x)
+                 * (x - pivot->x);
+        ObstaclePos* w;
         float dw;
         do {
             w = *--last;
-            dw = (y - *(float*)((char*)w + 0x3c))
-               * (y - *(float*)((char*)w + 0x3c))
-               + (z - *(float*)((char*)w + 0x40))
-               * (z - *(float*)((char*)w + 0x40))
-               + (x - *(float*)((char*)w + 0x38))
-               * (x - *(float*)((char*)w + 0x38));
+            dw = (y - w->y)
+               * (y - w->y)
+               + (z - w->z)
+               * (z - w->z)
+               + (x - w->x)
+               * (x - w->x);
         } while (dw > dp);
 
         if (first >= last)
@@ -4905,31 +5049,30 @@ void f_00b757b0(int* begin, int* end, V3 pos)
 }
 
 // @ 0x00b75820
-T5820* T5820::Init()
+TransformRecord* TransformRecord::Init()
 {
-    *(short*)((char*)this + 0) = 0;
-    *(short*)((char*)this + 2) = 0;
-    *(float*)((char*)this + 4) = g_1687ad4;
-    *(float*)((char*)this + 8) = g_1687ad8;
-    *(float*)((char*)this + 0xc) = g_1687adc;
-    *(float*)((char*)this + 0x10) = g_1485720;
-    ((Mat3_s00b7_4f80*)((char*)this + 0x14))->Assign(&g_16880f0);
+    mKind = 0;
+    mFlags = 0;
+    mX = g_1687ad4;
+    mY = g_1687ad8;
+    mZ = g_1687adc;
+    mScale = g_1485720;
+    mMatrix.Assign(&g_16880f0);
 
-    char* p = (char*)this + 0x64;
-    *(char**)((char*)this + 0x4c) = p;
-    *(char**)((char*)this + 0x50) = p;
-    *(char**)((char*)this + 0x54) = p + 0xc00;
-    *(int*)((char*)this + 0x60) = 0;
+    char* p = mStorage;
+    mpBegin = p;
+    mpEnd = p;
+    mpCapacity = p + 0xc00;
+    mCount = 0;
     return this;
 }
 
 // @ 0x00b75890
-int* T5890::GetOrInsert(unsigned* key)
+int* KeyedHashTable::GetOrInsert(unsigned* key)
 {
     int local[3];
-    ((T5890*)this)->FindKey(local, (int*)key);
-    if (local[0] == *(int*)(*(int*)((char*)this + 4)
-                            + *(int*)((char*)this + 8) * 4)) {
+    FindKey(local, (int*)key);
+    if (local[0] == mpBuckets[mBucketCount]) {
         ResourcePair5890 value(*(ResourceKey5890*)key, MappedValue5890());
         Insert3(local, &value, InsertTag5890());
     }
@@ -4937,81 +5080,83 @@ int* T5890::GetOrInsert(unsigned* key)
 }
 
 // @ 0x00b75910
-int* T5910::Unlink(int* out, int* node, int* bucket)
+int* PooledHashTable::Unlink(int* out, int* node_, int* bucket_)
 {
+    PoolNode* node = (PoolNode*)node_;
+    PoolNode** bucket = (PoolNode**)bucket_;
     out[1] = (int)bucket;
-    out[0] = node[4];
+    out[0] = (int)node->mpNext;
     while (out[0] == 0) {
         out[1] += 4;
         out[0] = *(int*)out[1];
     }
 
-    int* cur = *(int**)bucket;
+    PoolNode* cur = *bucket;
     if (cur == node) {
-        *(int**)bucket = (int*)cur[4];
+        *bucket = cur->mpNext;
     } else {
-        int* a = (int*)cur[4];
+        PoolNode* a = cur->mpNext;
         while (a != node) {
             cur = a;
-            a = (int*)a[4];
+            a = a->mpNext;
         }
-        cur[4] = a[4];
+        cur->mpNext = a->mpNext;
     }
 
-    if (node[2] != 0) {
-        void** vt = *(void***)node[2];
-        ((FnSub4)vt[1])((void*)node[2]);
+    if (node->mpValue != 0) {
+        void** vt = node->mpValue->vptr;
+        ((FnSub4)vt[1])(node->mpValue);
     }
 
-    if (node != *(int**)((char*)this + 0x30)) {
-        int* lo = *(int**)((char*)this + 0x24);
-        int* hi = *(int**)((char*)this + 0x28);
+    if (node != mpSentinel) {
+        PoolNode* lo = mpPoolBegin;
+        PoolNode* hi = mpPoolEnd;
         if (node >= lo && node < hi) {
-            *node = *(int*)((char*)this + 0x1c);
-            *(int**)((char*)this + 0x1c) = node;
-            --*(int*)((char*)this + 0xc);
+            node->mpFreeLink = mpFreeList;
+            mpFreeList = node;
+            --mElementCount;
             return out;
         }
         operator delete(node);
     }
-    --*(int*)((char*)this + 0xc);
+    --mElementCount;
     return out;
 }
 
 // @ 0x00b759b0
-void T59b0::FreeTable(int* buckets, unsigned n)
+void PooledTableAllocator::FreeTable(int* buckets, unsigned n)
 {
+    PoolNode** const table = (PoolNode**)buckets;
     for (unsigned i = 0; i < n; ++i) {
-        int* p = *(int**)((char*)buckets + i * 4);
+        PoolNode* p = table[i];
         while (p != 0) {
-            int* node = p;
-            p = (int*)node[4];
-            int* sub = (int*)node[2];
-            if (sub != 0) {
-                void** vt = *(void***)sub;
-                ((FnSub4)vt[1])(sub);
+            PoolNode* node = p;
+            p = node->mpNext;
+            Inner* value = node->mpValue;
+            if (value != 0) {
+                ((FnSub4)value->vptr[1])(value);
             }
-            if (node != *(int**)((char*)this + 0x30)) {
-                int* lo = *(int**)((char*)this + 0x24);
-                int* hi = *(int**)((char*)this + 0x28);
+            if (node != mpSentinel) {
+                PoolNode* lo = mpPoolBegin;
+                PoolNode* hi = mpPoolEnd;
                 if (node >= lo && node < hi) {
-                    *node = *(int*)((char*)this + 0x1c);
-                    *(int**)((char*)this + 0x1c) = node;
+                    node->mpFreeLink = mpFreeList;
+                    mpFreeList = node;
                 } else {
                     operator delete(node);
                 }
             }
         }
-        *(int**)((char*)buckets + i * 4) = 0;
+        table[i] = 0;
     }
 }
 
 // @ 0x00b75a30
-void T5a30::Insert(E18_s00b7_4f80* pos, E18_s00b7_4f80* value)
+void E18Vector::Insert(E18_s00b7_4f80* pos, E18_s00b7_4f80* value)
 {
-    E18_s00b7_4f80* mEnd = *(E18_s00b7_4f80**)((char*)this + 4);
-    E18_s00b7_4f80* mCapEnd = *(E18_s00b7_4f80**)((char*)this + 8);
-    E18_s00b7_4f80* mBegin = *(E18_s00b7_4f80**)((char*)this + 0);
+    E18_s00b7_4f80* mEnd = mpEnd;
+    E18_s00b7_4f80* mCapEnd = mpCapEnd;
+    E18_s00b7_4f80* mBegin = mpBegin;
 
     if (mEnd != mCapEnd) {
         if (value >= pos && value < mEnd)
@@ -5020,7 +5165,7 @@ void T5a30::Insert(E18_s00b7_4f80* pos, E18_s00b7_4f80* value)
             *mEnd = mEnd[-1];
         FUN_00cc8b50(pos, mEnd - 1, mEnd);
         *pos = *value;
-        *(E18_s00b7_4f80**)((char*)this + 4) = mEnd + 1;
+        mpEnd = mEnd + 1;
         return;
     }
 
@@ -5031,7 +5176,7 @@ void T5a30::Insert(E18_s00b7_4f80* pos, E18_s00b7_4f80* value)
     unsigned size = cap2 != 0 ? cap2 : 0;
 
     E18_s00b7_4f80* nb = size != 0
-        ? (E18_s00b7_4f80*)EAAllocate(size * 0x18, "Simulator", 0, 0, &g_13ebb38_s00b7_4f80, 0xd1)
+        ? (E18_s00b7_4f80*)EAAllocate(size * 0x18, "Simulator", 0, 0, g_13ebb38, 0xd1)
         : 0;
 
     E18_s00b7_4f80* mid = (E18_s00b7_4f80*)FUN_00b73780((char*)mBegin, (char*)pos, (char*)nb);
@@ -5042,42 +5187,56 @@ void T5a30::Insert(E18_s00b7_4f80* pos, E18_s00b7_4f80* value)
     if (mBegin != 0 && *(int*)((char*)mBegin - 4) != 0)
         operator delete(mBegin);
 
-    *(E18_s00b7_4f80**)((char*)this + 4) = dst;
-    *(E18_s00b7_4f80**)((char*)this + 0) = nb;
-    *(E18_s00b7_4f80**)((char*)this + 8) = (E18_s00b7_4f80*)((char*)nb + size * 0x18);
+    mpEnd = dst;
+    mpBegin = nb;
+    mpCapEnd = (E18_s00b7_4f80*)((char*)nb + size * 0x18);
 }
 
 // @ 0x00b75b80
+struct BucketNodeA {                      // node of a chained table whose chain link sits at +0xc70
+    char         mPad00[0x58];
+    int*         mpArray;                 // +0x58  new[] block, element count in the word before it
+    char         mPad5c[0xc70 - 0x5c];
+    BucketNodeA* mpNext;                  // +0xc70
+};
 void __stdcall f_00b75b80(int** buckets, unsigned n)
 {
+    BucketNodeA** const table = (BucketNodeA**)buckets;
     for (unsigned i = 0; i < n; ++i) {
-        int* p = buckets[i];
+        BucketNodeA* p = table[i];
         while (p != 0) {
-            int* node = p;
-            p = *(int**)((char*)node + 0xc70);
-            int* sub = *(int**)((char*)node + 0x58);
-            if (sub != 0 && *(int*)((char*)sub - 4) != 0)
+            BucketNodeA* node = p;
+            p = node->mpNext;
+            int* sub = node->mpArray;
+            if (sub != 0 && sub[-1] != 0)
                 operator delete(sub);
             operator delete(node);
         }
-        buckets[i] = 0;
+        table[i] = 0;
     }
 }
 
 // @ 0x00b75bf0
+struct BucketNodeB {                      // same shape with the array at +0x50 and the link at +0xc68
+    char         mPad00[0x50];
+    int*         mpArray;                 // +0x50
+    char         mPad54[0xc68 - 0x54];
+    BucketNodeB* mpNext;                  // +0xc68
+};
 void __stdcall f_00b75bf0(int** buckets, unsigned n)
 {
+    BucketNodeB** const table = (BucketNodeB**)buckets;
     for (unsigned i = 0; i < n; ++i) {
-        int* p = buckets[i];
+        BucketNodeB* p = table[i];
         while (p != 0) {
-            int* node = p;
-            p = *(int**)((char*)node + 0xc68);
-            int* sub = *(int**)((char*)node + 0x50);
-            if (sub != 0 && *(int*)((char*)sub - 4) != 0)
+            BucketNodeB* node = p;
+            p = node->mpNext;
+            int* sub = node->mpArray;
+            if (sub != 0 && sub[-1] != 0)
                 operator delete(sub);
             operator delete(node);
         }
-        buckets[i] = 0;
+        table[i] = 0;
     }
 }
 
@@ -5113,11 +5272,11 @@ void f_00b75c60(V3* a, V3* b, V3* buf, CmpV3 cmp)
 }
 
 // @ 0x00b75dc0
-void T5dc0::Insert(char* at, unsigned n, const void* value)
+void E16Vector::Insert(char* at, unsigned n, const void* value)
 {
-    char* mEnd = *(char**)((char*)this + 4);
-    char* mCapEnd = *(char**)((char*)this + 8);
-    char* mBegin = *(char**)((char*)this + 0);
+    char* mEnd = mpEnd;
+    char* mCapEnd = mpCapEnd;
+    char* mBegin = mpBegin;
 
     unsigned avail = (unsigned)(mCapEnd - mEnd) >> 4;
     if (n > avail) {
@@ -5125,16 +5284,16 @@ void T5dc0::Insert(char* at, unsigned n, const void* value)
         unsigned cap2 = n0 != 0 ? n0 * 2 : 1;
         unsigned size = (n0 + n < cap2) ? cap2 : (n0 + n);
         char* nb = size != 0
-            ? (char*)EAAllocate(size * 0x10, "Simulator", 0, 0, &g_13ebb38_s00b7_4f80, 0xd1)
+            ? (char*)EAAllocate(size * 0x10, "Simulator", 0, 0, g_13ebb38, 0xd1)
             : 0;
         char* mid = FUN_00b739f0(mBegin, at, nb);
         FUN_00b738e0(mid, n, value);
         char* dst = FUN_00b739f0(at, mEnd, mid + n * 0x10);
         if (mBegin != 0 && *(int*)(mBegin - 4) != 0)
             operator delete(mBegin);
-        *(char**)((char*)this + 4) = dst;
-        *(char**)((char*)this + 0) = nb;
-        *(char**)((char*)this + 8) = nb + size * 0x10;
+        mpEnd = dst;
+        mpBegin = nb;
+        mpCapEnd = nb + size * 0x10;
         return;
     }
 
@@ -5152,16 +5311,16 @@ void T5dc0::Insert(char* at, unsigned n, const void* value)
     if (n < elemsAfter) {
         char* dst = mEnd - n * 0x10;
         FUN_00b73890((void**)&value, dst, mEnd, mEnd, at);
-        *(char**)((char*)this + 4) = mEnd + n * 0x10;
+        mpEnd = mEnd + n * 0x10;
         FUN_00edba80(at, dst, mEnd + n * 0x10);
         FUN_00898580(at, at + n * 0x10, &local);
     } else {
         char* oldEnd = mEnd;
         FUN_00b738e0(mEnd, n - elemsAfter, &local);
-        *(char**)((char*)this + 4) = mEnd + (n - elemsAfter) * 0x10;
+        mpEnd = mEnd + (n - elemsAfter) * 0x10;
         FUN_00b73890((void**)&at, at, oldEnd, mEnd + (n - elemsAfter) * 0x10,
                       at);
-        *(char**)((char*)this + 4) = mEnd
+        mpEnd = mEnd
             + (n - elemsAfter) * 0x10 + elemsAfter * 0x10;
         FUN_00898580(at, oldEnd, &local);
     }
@@ -5205,25 +5364,37 @@ void __cdecl FUN_00b76020(void** base, void** cur, void** end, Vec3_s00b7_5f70 p
 }
 
 // @ 0x00b76160
-void __fastcall FUN_00b76160(char* self)
+struct ObstacleComp {                     // component of an obstacle object, reached through ObstacleObj::mpComp
+    char mPad00[8];
+    int  mKey[3];                         // +0x08  resource key
+};
+struct ObstacleObj {                      // an obstacle noun as the manager sees it
+    char          mPad00[4];
+    unsigned      mFlags;                 // +0x04  bit 0: visible, bit 15: has a component to replace
+    char          mTransform[0x40 - 0x08];// +0x08
+    int           mRefCount;              // +0x40
+    char          mPad44[0x90 - 0x44];
+    ObstacleComp* mpComp;                 // +0x90
+};
+void __fastcall FUN_00b76160(cObstacleManager* self)
 {
-    int n = (*(int*)(self + 0x55ac) - *(int*)(self + 0x55a8)) >> 2;
+    int n = self->mModelsAwaitingLoad.end - self->mModelsAwaitingLoad.begin;
     for (int i = 0; i < n; ++i) {
-        int e = ((int*)*(int*)(self + 0x55a8))[i];
+        ObstacleObj* e = (ObstacleObj*)self->mModelsAwaitingLoad.begin[i];
         if (!e) continue;
-        int comp = *(int*)(e + 0x90);
+        ObstacleComp* comp = e->mpComp;
         if (!comp) continue;
-        if (!((*(unsigned*)(e + 4) >> 0xf) & 1)) continue;
+        if (!((e->mFlags >> 0xf) & 1)) continue;
         int local40 = 0;
         if (!((VObj24*)comp)->Slot24(0x4ce873a, &local40)) continue;
-        if (*(unsigned short*)(local40 + 0x12) != 0xa) continue;
+        if (((PropId*)local40)->kind != 0xa) continue;
         if (*((PropId*)local40)->GetUInt() != 0x153f84a3) continue;
 
-        int* piVar3 = (int*)(comp + 8);
+        int* piVar3 = comp->mKey;
         int s28 = piVar3[0], s24 = piVar3[1], s20 = piVar3[2];
         int ai30[2];
-        ((C74860*)(self + 0x56c0))->Find(ai30, piVar3);
-        if (ai30[0] == *(int*)(*(int*)(self + 0x56c4) + *(int*)(self + 0x56c8) * 4)) {
+        ((C74860*)&self->mHashHeaderAt56c0)->Find(ai30, piVar3);
+        if (ai30[0] == self->mHashHeaderAt56c0.mpBucketArray[self->mHashHeaderAt56c0.mnBucketCount]) {
             if (((CRandomGlob*)&g_1601760)->RandomDoubleUniform() <= (double)g_1464fdc) {
                 FUN_0102c7f0(&s28, 0);
             } else {
@@ -5232,7 +5403,7 @@ void __fastcall FUN_00b76160(char* self)
                 int* key = ((CEmpire*)emp)->GetUFOKey();
                 s28 = key[0]; s24 = key[1]; s20 = key[2];
             }
-            int* dst = ((C75890*)(self + 0x56c0))->InsertKey(piVar3);
+            int* dst = ((C75890*)&self->mHashHeaderAt56c0)->InsertKey(piVar3);
             dst[0] = s28; dst[1] = s24; dst[2] = s20;
         } else {
             s28 = *(int*)(ai30[0] + 0xc);
@@ -5248,14 +5419,14 @@ void __fastcall FUN_00b76160(char* self)
             CGonzago* gw = (CGonzago*)SP_GonzagoModelWorld();
             int created = gw->g0c(ai30[0], s28, 4);
             if (created) {
-                ++*(int*)(created + 0x40);
-                *(unsigned*)(e + 4) &= ~1u;
+                ++((ObstacleObj*)created)->mRefCount;
+                e->mFlags &= ~1u;
                 unsigned char flag = 0;
-                FUN_00407190(*(void**)(e + 0x90), 0x3eb2e21, &flag);
-                ((C537dc0*)(created + 8))->Assign((void*)(e + 8));
+                FUN_00407190(e->mpComp, 0x3eb2e21, &flag);
+                ((C537dc0*)(created + 8))->Assign(e->mTransform);
                 ((C72520*)(created + 8))->Rotate(0.0f, g_14650a4, 0.0f);
-                ((C478db0*)&((int*)*(int*)(self + 0x55a8))[i])->Assign((void*)created);
-                int* sub = (int*)*(int*)(created + 0x90);
+                ((C478db0*)&self->mModelsAwaitingLoad.begin[i])->Assign((void*)created);
+                int* sub = (int*)((ObstacleObj*)created)->mpComp;
                 Var v;
                 Var* vp = ((C5dd750*)&v)->SetBool(&flag);
                 ((CSubObj*)sub)->v14(0x3eb2e21, vp);
@@ -5936,84 +6107,84 @@ void Spawner::ClearTable(HashTable* pTable, u32 keyLo, u32 keyHi)
 }
 
 // @ 0x00b77db0
-u8 FUN_00b77db0(void* param_1, u32 param_2)
+u8 FUN_00b77db0(void* pSim, u32 msgId)
 {
-  int iVar4 = PI(param_1, 0x10);
-  u32 local_2c = PU(param_1, 0x30);
-  int iVar8 = PI(param_1, 0x18);
-  int iVar6 = PI(param_1, 0x20);
-  u8 local_35 = 0;
-  bool bVar3 = (param_2 == 0x25630b7) || (param_2 == 0x477c00d) || (param_2 == 0x2e9977e);
-  u8 cl = (param_2 == 0x31018b9);
-  if (iVar8 == 0) return 0;
-  if (iVar8 == (int)0x2ebcd6a6) return 0;
-  int local_28;
-  int local_24;
-  if (bVar3) {
+  int quantity = PI(pSim, 0x10);
+  u32 stateBits = PU(pSim, 0x30);
+  int entityId = PI(pSim, 0x18);
+  int altQuantity = PI(pSim, 0x20);
+  u8 handled = 0;
+  bool isChangeMsg = (msgId == 0x25630b7) || (msgId == 0x477c00d) || (msgId == 0x2e9977e);
+  u8 isCaptureMsg = (msgId == 0x31018b9);
+  if (entityId == 0) return 0;
+  if (entityId == (int)0x2ebcd6a6) return 0;
+  int quantityArg;
+  int quantityHigh;
+  if (isChangeMsg) {
     void* pm = FUN_00b3d3b0();
-    int x = (int)FUN_00b2b1e0(pm);
-    if (x == 0) return 0;
-    void* s = FUN_00b3d420((void*)x);
+    int ownerRaw = (int)FUN_00b2b1e0(pm);
+    if (ownerRaw == 0) return 0;
+    void* s = FUN_00b3d420((void*)ownerRaw);
     void* sp = FUN_00b90410(s);
     if (sp == 0) return 0;
-    local_24 = FUN_00b8f860();
-    iVar4 = iVar6;
+    quantityHigh = FUN_00b8f860();
+    quantity = altQuantity;
   } else {
-    if (!cl) return 0;
+    if (!isCaptureMsg) return 0;
     void* tm = FUN_00b3d3b0();
-    int iVar5 = PI(tm, 0x17c);
-    u32 uVar9 = (PI(tm, 0x180) - iVar5) / 0x24;
-    u32 uVar7 = 0;
-    if (uVar9 == 0) return 0;
-    while ((PI(iVar5, 4) != iVar8) && (PI(iVar5, 8) != iVar8)) {
-      ++uVar7;
-      iVar5 += 0x24;
-      if (uVar9 <= uVar7) return 0;
+    int entryPtr = PI(tm, 0x17c);
+    u32 entryCount = (PI(tm, 0x180) - entryPtr) / 0x24;
+    u32 entryIndex = 0;
+    if (entryCount == 0) return 0;
+    while ((PI(entryPtr, 4) != entityId) && (PI(entryPtr, 8) != entityId)) {
+      ++entryIndex;
+      entryPtr += 0x24;
+      if (entryCount <= entryIndex) return 0;
     }
-    if ((PU(iVar5, 0x20) & 1) == 0) return 0;
-    local_24 = iVar4 >> 0x1f;
+    if ((PU(entryPtr, 0x20) & 1) == 0) return 0;
+    quantityHigh = quantity >> 0x1f;
   }
-  int local_34[2];
-  if (iVar4 != 0 || local_24 != 0) {
-    local_35 = 1;
-    local_28 = iVar4;
-    if ((local_2c & 1) == 0) {
-      local_34[0] = PI(PP(param_1, 0x18), 0);  // (reconstructed placeholder for the spilled base)
-      local_2c = local_34[0] + 0x38;
-      FUN_00b746a0(PS(param_1, 0x14), &local_28);
-      int iVar6b = PI(param_1, 0x1c);
-      int iVar8b = PI(param_1, 0x20);
-      if (iVar8b != PI(param_1, 0x24)) {
+  int result[2];
+  if (quantity != 0 || quantityHigh != 0) {
+    handled = 1;
+    quantityArg = quantity;
+    if ((stateBits & 1) == 0) {
+      result[0] = PI(PP(pSim, 0x18), 0);  // (reconstructed placeholder for the spilled base)
+      stateBits = result[0] + 0x38;
+      FUN_00b746a0(PS(pSim, 0x14), &quantityArg);
+      int bucketPtr = PI(pSim, 0x1c);
+      int nodePtr = PI(pSim, 0x20);
+      if (nodePtr != PI(pSim, 0x24)) {
         do {
-          int* piVar1 = *(int**)(iVar8b + 8);
-          if (piVar1 != 0) ((void(__thiscall*)(void*))(*(void***)piVar1)[0])(piVar1);
-          int* piVar2 = (int*)piVar1[0x15];
-          if (piVar2 != 0) {
-            piVar1[0x15] = 0;
-            ((void(__thiscall*)(void*))(*(void***)piVar2)[0x38 / 4])(piVar2);
+          int* pObject = *(int**)(nodePtr + 8);
+          if (pObject != 0) ((void(__thiscall*)(void*))(*(void***)pObject)[0])(pObject);
+          int* pAttached = (int*)pObject[0x15];
+          if (pAttached != 0) {
+            pObject[0x15] = 0;
+            ((void(__thiscall*)(void*))(*(void***)pAttached)[0x38 / 4])(pAttached);
           }
-          piVar1[0x16] = 0;
-          int stk[3];
-          stk[0] = local_24;
-          stk[1] = iVar4;
-          stk[2] = (int)piVar1;
-          ((void(__thiscall*)(void*))(*(void***)piVar1)[0])(piVar1);
-          FUN_00b75240(local_34, stk, param_2 & 0xffffff00);
-          if (stk[2] != 0) ((void(__thiscall*)(void*))(*(void***)stk[2])[1])((void*)stk[2]);
-          ((void(__thiscall*)(void*))(*(void***)piVar1)[1])(piVar1);
-          iVar8b = PI(iVar8b, 0x10);
-          while (iVar8b == 0) {
-            iVar6b += 4;
-            iVar8b = PI(iVar6b, 0);
+          pObject[0x16] = 0;
+          int ref[3];
+          ref[0] = quantityHigh;
+          ref[1] = quantity;
+          ref[2] = (int)pObject;
+          ((void(__thiscall*)(void*))(*(void***)pObject)[0])(pObject);
+          FUN_00b75240(result, ref, msgId & 0xffffff00);
+          if (ref[2] != 0) ((void(__thiscall*)(void*))(*(void***)ref[2])[1])((void*)ref[2]);
+          ((void(__thiscall*)(void*))(*(void***)pObject)[1])(pObject);
+          nodePtr = PI(nodePtr, 0x10);
+          while (nodePtr == 0) {
+            bucketPtr += 4;
+            nodePtr = PI(bucketPtr, 0);
           }
-        } while (iVar8b != PI(param_1, 0x24));
+        } while (nodePtr != PI(pSim, 0x24));
       }
-      FUN_00b764e0(PS(param_1, 0x14), iVar8b, PI(param_1, 0x1c), PI(param_1, 0x24), PI(param_1, 0x18));
+      FUN_00b764e0(PS(pSim, 0x14), nodePtr, PI(pSim, 0x1c), PI(pSim, 0x24), PI(pSim, 0x18));
       return 1;
     }
-    FUN_00b77b60((void*)(local_34[0] + 0x38), iVar4, local_24);
+    FUN_00b77b60((void*)(result[0] + 0x38), quantity, quantityHigh);
   }
-  return local_35;
+  return handled;
 }
 
 // @ 0x00b78020
@@ -6047,26 +6218,26 @@ void* Sim_s00b7_7db0::FUN_00b78080(void* param_1)
 }
 
 // @ 0x00b780d0
-int Sim_s00b7_7db0::FUN_00b780d0(int* param_1, int* param_2)
+int Sim_s00b7_7db0::FUN_00b780d0(int* pIn, int* pOut)
 {
-  int iVar5 = (param_1[1] - *param_1) / 0xc;
-  if (0 < iVar5) {
-    FUN_00b77940((void*)*param_1, (void*)param_1[1], (void*)FUN_00b72290);
-    void* uVar4 = FUN_00b72dc0((void*)*param_1, (void*)param_1[1], (void*)FUN_00b725a0);
-    ((SpVec*)param_1)->FUN_0050f740(uVar4, (void*)param_1[1]);
-    int iVar5b = param_1[1];
-    int iVar1 = *param_1;
+  int count = (pIn[1] - *pIn) / 0xc;
+  if (0 < count) {
+    FUN_00b77940((void*)*pIn, (void*)pIn[1], (void*)FUN_00b72290);
+    void* uniqueIt = FUN_00b72dc0((void*)*pIn, (void*)pIn[1], (void*)FUN_00b725a0);
+    ((SpVec*)pIn)->FUN_0050f740(uniqueIt, (void*)pIn[1]);
+    int uniqueEnd = pIn[1];
+    int uniqueBegin = *pIn;
     void* f1 = FUN_00921240((void*)FUN_00b72560);
-    FUN_00b768d0((void*)iVar1, (void*)iVar5b, f1);
-    int iVar2 = param_1[1];
-    int iVar3 = *param_1;
+    FUN_00b768d0((void*)uniqueBegin, (void*)uniqueEnd, f1);
+    int sortedEnd = pIn[1];
+    int sortedBegin = *pIn;
     void* f2 = FUN_00921240((void*)FUN_00b72580);
-    FUN_00b768d0((void*)iVar3, (void*)iVar2, f2);
-    ((SpVec*)param_2)->FUN_00473810((iVar5b - iVar1) / 0xc + 1);
-    iVar5 = FUN_00699a10((const float*)*param_1, (param_1[1] - *param_1) / 0xc, (float*)*param_2);
+    FUN_00b768d0((void*)sortedBegin, (void*)sortedEnd, f2);
+    ((SpVec*)pOut)->FUN_00473810((uniqueEnd - uniqueBegin) / 0xc + 1);
+    count = FUN_00699a10((const float*)*pIn, (pIn[1] - *pIn) / 0xc, (float*)*pOut);
   }
-  ((SpVec*)param_2)->FUN_00473810(iVar5);
-  return (param_2[1] - *param_2) / 0xc;
+  ((SpVec*)pOut)->FUN_00473810(count);
+  return (pOut[1] - *pOut) / 0xc;
 }
 
 // @ 0x00b781d0
@@ -6595,11 +6766,10 @@ void* cObstacleManager::Construct()
 // @ 0x00b79a60
 void Sub::Detach()
 {
-    int h = *(int*)((char*)this + 0x20);
+    int h = mHandle;
     if (h != 0) {
-        *(int*)((char*)this + 0x20) = 0;
-        RemoveHandler(h, *(int*)((char*)this + 0x24), *(int*)((char*)this + 0x28),
-                      *(int*)((char*)this + 0x2c), *(int*)((char*)this + 0x30));
+        mHandle = 0;
+        RemoveHandler(h, mHandlerArg0, mHandlerArg1, mHandlerArg2, mHandlerArg3);
     }
     ((Sim_s00b7_94e0*)((char*)this - 4))->Teardown();
 }
@@ -6709,15 +6879,16 @@ void cObstacleManager::Query(V3* dir, PointerVec* out, unsigned mask, float radi
 
     for (int i = 0; i < n; ++i) {
         int o = ((int*)buf.begin)[i];
-        if ((mask & (1u << *(int*)(o + 0x88))) == 0)
+        EffectRec* rec = (EffectRec*)o;
+        if ((mask & (1u << rec->mType)) == 0)
             continue;
-        int w = *(int*)(o + 0x70);
-        if (w != 0 && ((*(unsigned*)(w + 4) >> 15) & 1) == 0)
+        Wrapper* w = rec->mpWrapper;
+        if (w != 0 && ((w->mFlags >> 15) & 1) == 0)
             continue;
-        float dx = dir->x - *(float*)(o + 0x38);
-        float dy = dir->y - *(float*)(o + 0x3c);
-        float dz = dir->z - *(float*)(o + 0x40);
-        float r = *(float*)(o + 0x44) + radius;
+        float dx = dir->x - rec->mPos.x;
+        float dy = dir->y - rec->mPos.y;
+        float dz = dir->z - rec->mPos.z;
+        float r = rec->mRadius + radius;
         if (dx * dx + dy * dy + dz * dz < r * r) {
             int* end = out->end;
             if (end < out->cap) {
@@ -6954,7 +7125,6 @@ void cSpawner::ResetLights()
 // @ 0x00b7b070
 void Mgr::Sample(float* camPos, float* entry)
 {
-    char* self = (char*)this;
     float tmp[3], tgt[3], startP[3], camP[3], endP[3];
     float dx, dy, dz, scale, radius2, len, inv, f8;
     float value, curValue;
@@ -6994,10 +7164,10 @@ void Mgr::Sample(float* camPos, float* entry)
         float f9 = endP[0] - tgt[0];
         float f6 = endP[1] - tgt[1];
         float f7 = endP[2] - tgt[2];
-        radius2 = *(float*)(self + 0x54a0) * *(float*)(self + 0x54a0);
+        radius2 = mMaxDistToCanopyAlpha * mMaxDistToCanopyAlpha;
         v.begin = v.buf;
         inv = 1.0f / sqrtf((f6 * f6 + (f7 * f7 + f9 * f9)) + DAT_013ec4b8);
-        f8 = *(float*)(self + 0x5480);
+        f8 = mAlphaObjectRadiusMultiplier;
         len = sqrtf((dy + DAT_013ec4b8) * (dy + DAT_013ec4b8) +
                     ((dx + DAT_013ec4b8) * (dx + DAT_013ec4b8) +
                      (dz + DAT_013ec4b8) * (dz + DAT_013ec4b8)));
@@ -7018,7 +7188,7 @@ void Mgr::Sample(float* camPos, float* entry)
         endP[0] = p[0];
         endP[1] = p[1];
         endP[2] = p[2];
-        ((Ext*)this)->FUN_00b7a4a0(endP, camP, *(float*)(self + 0x5480) * scale, &v, 0);
+        ((Ext*)this)->FUN_00b7a4a0(endP, camP, mAlphaObjectRadiusMultiplier * scale, &v, 0);
         {
             void* ctx = FUN_00b3d4d0();
             forced = 0;
@@ -7039,7 +7209,7 @@ void Mgr::Sample(float* camPos, float* entry)
                     value = 1.0f;
                     curValue = 0.0f;
                     adjust = 0;
-                    if (((Ext*)this)->FUN_00b72b60(entry, startP, *(float*)(self + 0x5480) * scale,
+                    if (((Ext*)this)->FUN_00b72b60(entry, startP, mAlphaObjectRadiusMultiplier * scale,
                                                    obj, flags, &curValue, &adjust) != 0) {
                         if (forced == 0) {
                             float a, b;
@@ -7048,14 +7218,14 @@ void Mgr::Sample(float* camPos, float* entry)
                                 float ddy = tgt[1] - *(float*)((char*)obj + 0x3c);
                                 float ddz = tgt[2] - *(float*)((char*)obj + 0x40);
                                 if (((ddz * ddz + ddy * ddy) + ddx * ddx) <= radius2) {
-                                    a = *(float*)(self + 0x549c) * *(float*)(self + 0x5484);
+                                    a = mCanopyAlphaMultiplier * mOcclusionMinAlpha;
                                     b = 1.0f;
                                 } else {
-                                    a = *(float*)(self + 0x5484);
+                                    a = mOcclusionMinAlpha;
                                     b = curValue;
                                 }
                             } else {
-                                a = *(float*)(self + 0x5484);
+                                a = mOcclusionMinAlpha;
                                 b = curValue;
                             }
                             value = (a - 1.0f) * b + 1.0f;
@@ -7070,9 +7240,9 @@ void Mgr::Sample(float* camPos, float* entry)
                         void*  node = 0;
                         void*  key  = (void*)obj;
                         float* slot;
-                        node = ((Ext*)(self + 0x49e0))->FUN_00645ed0(&node, &key);
-                        if (node == *(void**)(*(int*)(self + 0x49e4) + *(int*)(self + 0x49e8) * 4)) {
-                            slot = ((Ext*)(self + 0x49e0))->FUN_00b76400(&key);
+                        node = ((Ext*)&mAlphaMap)->FUN_00645ed0(&node, &key);
+                        if (node == (void*)mAlphaMap.mpBucketArray[mAlphaMap.mnBucketCount]) {
+                            slot = ((Ext*)&mAlphaMap)->FUN_00b76400(&key);
                             *slot = value;
                         } else {
                             float* nv = &value;
@@ -7097,37 +7267,36 @@ void Mgr::Sample(float* camPos, float* entry)
 // @ 0x00b7b590
 void Mgr::Update(int a, float b)
 {
-    char* self = (char*)this;
-    if (*(int*)(self + 0x4908) != *(int*)(self + 0x490c)) {
+    if (mpPendingBegin != mpPendingEnd) {
         void* app  = FUN_0067dd10();
-        void* host = ((VtApp*)app)->FUN_00000050();
-        void* view = ((VtHost*)host)->FUN_0000001c();
+        void* host = ((VtApp*)app)->GetHost();
+        void* view = ((VtHost*)host)->GetViewer();
         if (view != 0) {
             float cam[3] = { DAT_01687ad4, DAT_01687ad8, DAT_01687adc };
             float v1[3]  = { DAT_01687ad4, DAT_01687ad8, DAT_01687adc };
             float v2[3]  = { DAT_01687ad4, DAT_01687ad8, DAT_01687adc };
             float v3[3]  = { DAT_01687ad4, DAT_01687ad8, DAT_01687adc };
-            float* p;
-            float* e;
+            Vec18* p;
+            Vec18* e;
             ((Ext*)view)->FUN_007c3d30(cam, v1, v2, v3);
-            p = *(float**)(self + 0x4908);
-            e = *(float**)(self + 0x490c);
+            p = mpPendingBegin;
+            e = mpPendingEnd;
             if (p != e) {
                 do {
-                    if (((p[0] != DAT_01687ad4) || (p[1] != DAT_01687ad8) || (p[2] != DAT_01687adc))
-                        && (p[3] != 0.0f)) {
-                        ((Mgr*)this)->Sample(cam, p);
+                    if (((p->v[0] != DAT_01687ad4) || (p->v[1] != DAT_01687ad8) || (p->v[2] != DAT_01687adc))
+                        && (p->v[3] != 0.0f)) {
+                        Sample(cam, p->v);
                     }
-                    p += 6;
-                } while (p != *(float**)(self + 0x490c));
+                    p++;
+                } while (p != mpPendingEnd);
             }
-            ((Ext*)self)->FUN_00b76e00(a, b);
+            FUN_00b76e00(a, b);
         }
         {
-            Vec18* begin = (Vec18*)*(uint32*)(self + 0x4908);
-            Vec18* end   = (Vec18*)*(uint32*)(self + 0x490c);
+            Vec18* begin = mpPendingBegin;
+            Vec18* end   = mpPendingEnd;
             FUN_00720250_s00b7_b070(end, end, begin);
-            *(Vec18**)(self + 0x490c) += -(end - begin);
+            mpPendingEnd += -(end - begin);
         }
     }
 }
@@ -7140,7 +7309,7 @@ char Mgr::SerializeIt(void* arg)
     char  r;
     ((Ext*)&ser)->FUN_00692f90(mgr, DAT_0156b478, 0x1a80d26);
     r = ((Ext*)&ser)->FUN_00693e10(arg);
-    if ((*(uint8*)((char*)this + 0x1c) & 4) != 0) {
+    if ((mFlags & 4) != 0) {
         ((Ext*)mgr)->FUN_00b7a710();
     } else {
         ((Ext*)mgr)->FUN_00b77aa0();
