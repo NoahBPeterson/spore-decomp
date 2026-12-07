@@ -1861,8 +1861,9 @@ extern const float kTwo;          // 0x01470f1c  2.0f
 extern const float kFive;         // 0x01486110  5.0f
 extern uint8_t    DAT_01654c02;   // 0x01654c02
 extern "C" void* FUN_00b3d260();                       // 0x00b3d260 BehaviourManager
-extern "C" void* __stdcall FUN_00cd3440(uint32_t guid); // 0x00cd3440
-extern "C" void* __stdcall FUN_00cd40b0(uint32_t guid); // 0x00cd40b0 Instance
+class cTribeModeStrategy;
+extern "C" cTribeModeStrategy* __stdcall FUN_00cd3440(uint32_t guid); // 0x00cd3440
+extern "C" cTribeModeStrategy* __stdcall FUN_00cd40b0(uint32_t guid); // 0x00cd40b0 Instance
 #define PV_s00da_f820(n) virtual void pv##n();
 class IWin;
 extern IWin*      g_pPropertyMgr; // 0x0158128c
@@ -1994,9 +1995,12 @@ struct HealState {                     // SP::TRIBE_HEAL_SELF_Tick arg 6
     float    m08;                      // +0x08
     cTribe_s00da_f820*  m0c;                      // +0x0c
 };
+struct RefTribe {
+    cTribe_s00da_f820* mpRef;
+};
 struct CharState {                     // FUN_00dafc80 arg 6
     int32_t m00;                       // +0x00
-    RefText m04;                       // +0x04
+    RefTribe m04;                       // +0x04
     Vector3 m08;                       // +0x08
     uint8_t m14;                       // +0x14
     uint8_t pad15[3];
@@ -2011,7 +2015,7 @@ struct GetState {                      // FUN_00dafc00 arg 6
 };
 struct DeactState {                    // TRIBE_GET_TOOL_Deactivate arg 6
     uint8_t pad00[4];                  // +0x00..+0x04
-    RefText m04;                       // +0x04
+    RefTribe m04;                       // +0x04
     uint8_t pad08[0xc];                // +0x08..+0x14
     uint8_t m14;                       // +0x14
     uint8_t pad15[3];
@@ -9476,16 +9480,16 @@ uint8_t __cdecl FUN_00dae980(CC* self, int a1, int a2, int a3, int a4, int* a5)
 // @ 0x00daeca0
 uint8_t __cdecl FUN_00daeca0(CC* self, int a1, int a2, int a3, int a4, Out* a5)
 {
-    int* p = (int*)self->mpB4C->FirstPending();
-    if (p != 0 && *p == 0x16) {
-        char* q = (char*)p + 0x39;
-        uint16_t s = *(uint16_t*)(q + 0x12);
+    OrderRec* order = (OrderRec*)self->mpB4C->FirstPending();
+    if (order != 0 && order->mField00 == 0x16) {
+        OrderSub39* sub = &order->mSub39;
+        uint16_t s = sub->mField12;
         int32_t* src;
         if (s == 0x0a || s == 0x10) {
-            if ((*(uint8_t*)(q + 0x10) & 0x30) != 0)
-                src = *(int32_t**)q;
+            if ((sub->mByte10 & 0x30) != 0)
+                src = (int32_t*)sub->mField00;
             else
-                src = (int32_t*)(s ? q : 0);
+                src = (int32_t*)(s ? sub : 0);
         } else {
             src = (int32_t*)&SP::g_15d1164;
         }
@@ -9869,11 +9873,11 @@ char FUN_00dafc80(cCreature* a1, void* a2, void* a3, void* a4, void* a5, CharSta
         IWin* nb = o != 0 ? o->pv3(0x116d858) : (IWin*)0;
         RefAssign((void**)&a6->m04.mpRef, nb);
     }
-    ((cTribe_s00da_f820*)a6->m04.mpRef)->FUN_00c9d010();
-    Vector3* p = ((cTribe_s00da_f820*)a6->m04.mpRef)->m34.pv11();
+    a6->m04.mpRef->FUN_00c9d010();
+    Vector3* p = a6->m04.mpRef->m34.pv11();
     a6->m08 = *p;
     a6->m14 = 0;
-    a1->pv33(a6->m04.mpRef != 0 ? (void*)&((cTribe_s00da_f820*)a6->m04.mpRef)->m120 : 0, 1, 0);
+    a1->pv33(a6->m04.mpRef != 0 ? (void*)&a6->m04.mpRef->m120 : 0, 1, 0);
     a1->FUN_00c14750(1);
     return 1;
 }
@@ -9885,16 +9889,16 @@ void FUN_00dafd90(cCreature* a1, void* a2, void* a3, void* a4, void* a5, DeactSt
     a1->FUN_00c17350(0x55559ef, 0);
     a1->pv33(0, 0, 0);
     if (a6->m04.mpRef != 0)
-        ((cTribe_s00da_f820*)a6->m04.mpRef)->FUN_00c9d020();
+        a6->m04.mpRef->FUN_00c9d020();
     if (a6->m14 != 0 && FUN_00b5b800() == &DAT_01654c02 && a1->mLoco_c0.pv22() != 0)
     {
-        if (((cTribeModeStrategy*)FUN_00cd3440(0x7d7315c8))->FUN_00b6fa60() != 0)
-            ((cTribeModeStrategy*)FUN_00cd40b0(0x7d7315c8))->FUN_00cd6980();
+        if (FUN_00cd3440(0x7d7315c8)->FUN_00b6fa60() != 0)
+            FUN_00cd40b0(0x7d7315c8)->FUN_00cd6980();
     }
     cTribe_s00da_f820* t = a1->GetTribe();
     if (t != 0 && a6->m18 >= 0)
-        t->FindSpot(((cTribe_s00da_f820*)a6->m04.mpRef)->pv22(), a6->m18);
-    cTribe_s00da_f820* s = (cTribe_s00da_f820*)a6->m04.mpRef;
+        t->FindSpot(a6->m04.mpRef->pv22(), a6->m18);
+    cTribe_s00da_f820* s = a6->m04.mpRef;
     if (s != 0)
         s->pv1();
 }
@@ -11536,20 +11540,27 @@ struct SocialTargetRef {             // refcounted target: slot 0 is the deletin
     int mnRefCount;                   // +0x04
 };
 
+struct cSocialTargetState {
+    uint8_t mPad00[0x0c];                       // 0x00
+    SocialTargetRef* mpTarget;                  // 0x0c
+    uint8_t mPad10[0x04];                       // 0x10
+    void* mpBlock;                              // 0x14 (array block, element count stored just before it)
+};
+
 // @ 0x00db40f0
-void ReleaseSocialTargetState(void*, void*, void*, void*, void*, cActionState* pState)
+void ReleaseSocialTargetState(void*, void*, void*, void*, void*, cSocialTargetState* pState)
 {
     if (pState == nullptr)
         return;
 
-    void* pBlock = *(void**)((uint8_t*)pState + 0x14);
+    void* pBlock = pState->mpBlock;
     if (pBlock != nullptr) {
-        int nRefs = *(int*)((uint8_t*)pBlock - 4);
+        int nRefs = ((int*)pBlock)[-1];
         if (nRefs != 0)
             operator_delete__(pBlock);
     }
 
-    SocialTargetRef* pTarget = *(SocialTargetRef**)((uint8_t*)pState + 0x0c);
+    SocialTargetRef* pTarget = pState->mpTarget;
     if (pTarget == nullptr)
         return;
     int nRefs = pTarget->mnRefCount;
