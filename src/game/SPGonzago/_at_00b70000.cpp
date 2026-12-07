@@ -6241,67 +6241,67 @@ int Sim_s00b7_7db0::FUN_00b780d0(int* pIn, int* pOut)
 }
 
 // @ 0x00b781d0
-void __fastcall FUN_00b781d0(cObstacleManager* self)
+void __fastcall FUN_00b781d0(void* param_1)
 {
-  // two hashtable-like containers (the obstacle maps), cleared via FUN_00b77b60 then FUN_00b759b0
-  FUN_00b77b60(&self->mObstacleMap, 0, 0);
-  FUN_00b77b60(&self->mRemovedObstacleMap, 0, 0);
-  Cnt* const obstacleMap = (Cnt*)&self->mObstacleMap;
-  obstacleMap->FUN_00b759b0(obstacleMap->mBeg, obstacleMap->mEnd);
-  obstacleMap->mCount = 0;
-  Cnt* const removedMap = (Cnt*)&self->mRemovedObstacleMap;
-  removedMap->FUN_00b759b0(removedMap->mBeg, removedMap->mEnd);
-  removedMap->mCount = 0;
-  Cnt* const obstacleFootprints = (Cnt*)&self->mObstacleModelFootprints;
-  obstacleFootprints->FUN_00b75b80(obstacleFootprints->mBeg, obstacleFootprints->mEnd);
-  obstacleFootprints->mCount = 0;
-  Cnt* const gameFootprints = (Cnt*)&self->mGameModelFootprints;
-  gameFootprints->FUN_00b75bf0(gameFootprints->mBeg, gameFootprints->mEnd);
-  gameFootprints->mCount = 0;
-  Cnt* const terrainFootprints = (Cnt*)&self->mTerrainModelFootprints;
-  terrainFootprints->FUN_00b75bf0(terrainFootprints->mBeg, terrainFootprints->mEnd);
-  terrainFootprints->mCount = 0;
-  // eastl vector<AutoRefCount<cMWModel>> of models awaiting load: do_copy + DoDestroyValues
+  // two hashtable-like containers at +0x38 / +0x2094, cleared via FUN_00b77b60 then FUN_00b759b0
+  FUN_00b77b60(PS(param_1, 0x38), 0, 0);
+  FUN_00b77b60(PS(param_1, 0x2094), 0, 0);
+  ((Cnt*)((char*)param_1 + 0x38))->FUN_00b759b0(((Cnt*)((char*)param_1 + 0x38))->mEnd,
+                                                   ((Cnt*)((char*)param_1 + 0x38))->mBeg);
+  *(int*)((char*)param_1 + 0x44) = 0;
+  ((Cnt*)((char*)param_1 + 0x2094))->FUN_00b759b0(((Cnt*)((char*)param_1 + 0x2094))->mEnd,
+                                                   ((Cnt*)((char*)param_1 + 0x2094))->mBeg);
+  *(int*)((char*)param_1 + 0x20a0) = 0;
+  ((Cnt*)((char*)param_1 + 0x54a8))->FUN_00b75b80(((Cnt*)((char*)param_1 + 0x54a8))->mEnd,
+                                                   ((Cnt*)((char*)param_1 + 0x54a8))->mBeg);
+  *(int*)((char*)param_1 + 0x54b4) = 0;
+  ((Cnt*)((char*)param_1 + 0x54c8))->FUN_00b75bf0(((Cnt*)((char*)param_1 + 0x54c8))->mEnd,
+                                                   ((Cnt*)((char*)param_1 + 0x54c8))->mBeg);
+  *(int*)((char*)param_1 + 0x54d4) = 0;
+  ((Cnt*)((char*)param_1 + 0x54e8))->FUN_00b75bf0(((Cnt*)((char*)param_1 + 0x54e8))->mEnd,
+                                                   ((Cnt*)((char*)param_1 + 0x54e8))->mBeg);
+  *(int*)((char*)param_1 + 0x54f4) = 0;
+  // eastl vector<AutoRefCount<cMWModel>> at +0x55a8: do_copy + DoDestroyValues
   {
-    ModelRefVector* const models = &self->mModelsAwaitingLoad;
-    int beg = (int)models->begin;
-    int end = (int)models->end;
-    ((EaVec*)models)->FUN_005f4e10((void*)end, (void*)end, (void*)beg);
-    ((EaVec*)models)->FUN_005f3680(((EaVec*)models)->mEnd, ((EaVec*)models)->mEnd);
-    models->end -= (end - beg) >> 2;
+    int beg = PI(param_1, 0x55a8);
+    int end = PI(param_1, 0x55ac);
+    ((EaVec*)PS(param_1, 0x55a8))->FUN_005f4e10((void*)end, (void*)end, (void*)beg);
+    ((EaVec*)PS(param_1, 0x55a8))->FUN_005f3680(((EaVec*)PS(param_1, 0x55a8))->mEnd,
+                                                 ((EaVec*)PS(param_1, 0x55a8))->mEnd);
+    *(int*)((char*)param_1 + 0x55ac) += ((end - beg) >> 2) * -4;
   }
-  Cnt* const hashHeader56c0 = (Cnt*)&self->mHashHeaderAt56c0;
-  hashHeader56c0->FUN_00b73070(hashHeader56c0->mBeg, hashHeader56c0->mEnd);
-  hashHeader56c0->mCount = 0;
-  // eastl vector<Vertex3D> of alpha objects (stride 0x18): CopyVertex3D + shrink
+  ((Cnt*)((char*)param_1 + 0x56c0))->FUN_00b73070(((Cnt*)((char*)param_1 + 0x56c0))->mEnd,
+                                                   ((Cnt*)((char*)param_1 + 0x56c0))->mBeg);
+  *(int*)((char*)param_1 + 0x56cc) = 0;
+  // eastl vector<Vertex3D> at +0x4908 (stride 0x18): CopyVertex3D + shrink
   {
-    int beg = (int)self->mAlphaObjectManagementData.begin;
-    int end = (int)self->mAlphaObjectManagementData.end;
+    int beg = PI(param_1, 0x4908);
+    int end = PI(param_1, 0x490c);
     FUN_00720250((void*)end, (void*)end, (void*)beg);
     int d = (end - beg) / 0x18;                     // element count (stride 0x18)
-    self->mAlphaObjectManagementData.end -= d;      // end -= count
+    *(int*)((char*)param_1 + 0x490c) -= d * 0x18;   // end -= count * stride
   }
-  Cnt* const alphaMap = (Cnt*)&self->mObstaclesAlphaMap;
-  alphaMap->FUN_00a1b6c0(alphaMap->mBeg, alphaMap->mEnd);
-  alphaMap->mCount = 0;
-  Cnt* const alphaMapAt4f30 = (Cnt*)&self->mObstaclesAlphaMapAt4f30;
-  alphaMapAt4f30->FUN_00a24480(alphaMapAt4f30->mBeg, alphaMapAt4f30->mEnd);
-  alphaMapAt4f30->mCount = 0;
-  ((Cnt*)&self->mpHierGrid)->FUN_00704060();
+  ((Cnt*)((char*)param_1 + 0x49e0))->FUN_00a1b6c0(((Cnt*)((char*)param_1 + 0x49e0))->mEnd,
+                                                    ((Cnt*)((char*)param_1 + 0x49e0))->mBeg);
+  *(int*)((char*)param_1 + 0x49ec) = 0;
+  ((Cnt*)((char*)param_1 + 0x4f30))->FUN_00a24480(((Cnt*)((char*)param_1 + 0x4f30))->mEnd,
+                                                   ((Cnt*)((char*)param_1 + 0x4f30))->mBeg);
+  *(int*)((char*)param_1 + 0x4f3c) = 0;
+  ((Cnt*)((char*)param_1 + 0x55a4))->FUN_00704060();
   {
-    int* p = self->mObstaclePool.begin;
-    int* e = self->mObstaclePool.end;
+    int* p = (int*)PI(param_1, 0x40f0);
+    int* e = (int*)PI(param_1, 0x40f4);
     if (p != e) {
       do {
         u32 id = (u32)*p;
         ((GameNounMgr*)FUN_00b3d300(id))->FUN_00b225d0((void*)id);
-        if (p + 1 < self->mObstaclePool.end)
-          FUN_006782c0((void*)(p + 1), (void*)self->mObstaclePool.end, (void*)p);
-        self->mObstaclePool.end -= 1;
-        int* last = *(int**)self->mObstaclePool.end;
+        if (p + 1 < (int*)PI(param_1, 0x40f4))
+          FUN_006782c0((void*)(p + 1), (void*)PI(param_1, 0x40f4), (void*)p);
+        *(int*)((char*)param_1 + 0x40f4) -= 4;
+        int* last = *(int**)PI(param_1, 0x40f4);
         if (*last != 0)
           ((void(__thiscall*)(void*))(*(void***)*last)[1])((void*)*last);
-      } while (p != self->mObstaclePool.end);
+      } while (p != (int*)PI(param_1, 0x40f4));
     }
   }
 }
