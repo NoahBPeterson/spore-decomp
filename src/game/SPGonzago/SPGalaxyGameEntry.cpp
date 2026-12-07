@@ -11794,12 +11794,12 @@ void __fastcall FUN_00de6170(CGGEUserData* p)
 
     if (p->mpHandler != 0) {
         void* handler = p->mpHandler;
-        void* arg0 = p->mHandlerArg0;
-        void* arg1 = p->mHandlerArg1;
-        void* arg2 = p->mHandlerArg2;
-        void* arg3 = p->mHandlerArg3;
+        void* pCookieA = p->mHandlerArg0;
+        void* pCookieB = p->mHandlerArg1;
+        void* pCookieC = p->mHandlerArg2;
+        void* pCookieD = p->mHandlerArg3;
         p->mpHandler = 0;
-        EA_Messaging_RemoveHandler(handler, arg0, arg1, arg2, arg3);
+        EA_Messaging_RemoveHandler(handler, pCookieA, pCookieB, pCookieC, pCookieD);
     }
 
     p->mpVtbl04 = (void*)0x13eb938;
@@ -19560,8 +19560,8 @@ V4e0* V4e0::Assign(V4e0* other_)
             FUN_00dfd570(&pOther, (void*)(nSelf * 0x4e0 + nBegin), (void*)nEnd,
                          (void*)((int*)self)[1], (void*)other_);
         } else {
-            void* uVar6 = FUN_00dfd2c0((void*)nBegin, (void*)nEnd, (void*)*self);
-            Destroy(uVar6, (void*)((int*)self)[1]);
+            void* pCopyEnd = FUN_00dfd2c0((void*)nBegin, (void*)nEnd, (void*)*self);
+            Destroy(pCopyEnd, (void*)((int*)self)[1]);
         }
     }
     ((int*)self)[1] = nOther * 0x4e0 + (int)*self;
