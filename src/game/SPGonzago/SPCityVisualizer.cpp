@@ -916,7 +916,6 @@ void __cdecl FUN_00d57800(void* effect, cCityVisualizer* viz, void* profile, int
 void __cdecl FUN_00d5aae0(void* container, void** out, void* val);                      // 0x00d5aae0
 void __cdecl FUN_00d5bb50(void* a, void* b, float f0, float f1, float f2);               // 0x00d5bb50
 void __cdecl FUN_00829110(void* out, void* first, void* last, void* dest, void* param);  // 0x00829110
-void __cdecl FUN_00f47380(void* p);                                                      // 0x00f47380 (operator delete[])
 struct VecBuilder {                                          // 0x00b93c60 (thiscall, 2 args, ret 8)
     void* mBegin;                                          // +0x00
     void* mEnd;                                            // +0x04
@@ -1914,7 +1913,6 @@ struct CityOps {
 extern "C" void*  __cdecl NounManager_s00ad_0510();                                    // 0x00b3d300
 extern "C" void   __fastcall FUN_00d60f00_s00ad_0510(void*, int, void*);               // 0x00d60f00 (SetCity)
 extern "C" int    __cdecl ReadInt32_s00ad_0510(void*, int*, int, int);                 // 0x0093a780
-extern "C" void*  __cdecl FUN_00f473a0(uint, const char*, int, int, const char*, int); // operator new
 extern "C" Elem20* __cdecl FUN_00aca1f0_s00ad_0510(Elem20*, Elem20*, int*, u8);        // lower_bound
 extern "C" Elem20* __fastcall FUN_00ad0890(void*, int, Elem20*, Elem20*);   // record insert
 extern "C" Elem20* __cdecl FUN_00acbb20(Elem20*, Elem20*, Elem20*);         // move-construct range
@@ -1946,7 +1944,7 @@ static void destroyRegVec(RegVec* v)
     for (RegElem_s00ad_0510* p = v->begin; p != v->end; ++p)
         VTC(p, 0x00, TC_v1)(p, 0);
     if (v->begin)
-        FUN_00f47380(v->begin);
+        EASTL_allocator_deallocate(v->begin);
     v->begin = 0;
     v->end = 0;
     v->cap = 0;
@@ -1959,7 +1957,7 @@ static void destroyTribeEntry(TribeEntry* e)
         if (p->p)
             VTC(p->p, 0x04, TC_v0)(p->p);
     if (e->refs.begin && ((int*)e->refs.begin)[-1] != 0)
-        FUN_00f47380(e->refs.begin);
+        EASTL_allocator_deallocate(e->refs.begin);
 }
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
 void** __fastcall FUN_00d58510(void* self, void* /*edx*/, void* out, void* obj, float* pos);   // defined at 0x00d58510, called earlier in the TU
@@ -3531,7 +3529,7 @@ void __fastcall FUN_00ad0590(ElemVec* self, int, Elem20* pos, Elem20* val)
 
     Elem20* buf = 0;
     if (newcap) {
-        buf = (Elem20*)FUN_00f473a0((uint)newcap * 0x20, "Simulator", 0, 0,
+        buf = (Elem20*)EASTL_allocator_allocate((uint)newcap * 0x20, "Simulator", 0, 0,
                                     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                                     0xd1);
     }
@@ -3548,7 +3546,7 @@ void __fastcall FUN_00ad0590(ElemVec* self, int, Elem20* pos, Elem20* val)
     Elem20* newEnd = FUN_00acbb20(pos, last, mid + 1);
     FUN_00aca2f0(pos, last, mid + 1);
     if (self->begin)
-        FUN_00f47380(self->begin);
+        EASTL_allocator_deallocate(self->begin);
     self->end   = newEnd;
     self->begin = buf;
     self->cap   = buf + newcap;
@@ -3873,7 +3871,6 @@ void __fastcall FUN_00ad1000(cCityVisualizer_s00ad_0510* self, int, void* tag, i
 // ---- items of slice s00ad0510 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" void*  __cdecl FUN_00f473a0(uint, const char*, int, int, const char*, int); // operator new
 // ---- items of slice s00ad0510 end
 
 // ---- items of slice s00af9aa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -7580,7 +7577,7 @@ void cCityVisualizer::FUN_00d5bfa0(char enable)
             }
             --curCnt;
         }
-        if (vec.mBegin && ((ArrayHeader*)vec.mBegin)[-1].mAlloc != 0) FUN_00f47380(vec.mBegin);
+        if (vec.mBegin && ((ArrayHeader*)vec.mBegin)[-1].mAlloc != 0) EASTL_allocator_deallocate(vec.mBegin);
     }
     int k = mCity->FUN_00bd8160();
     int cnt3 = (int)(mCitizenEnd - mCitizenBegin);
@@ -7667,7 +7664,7 @@ void cCityVisualizer::FUN_00d5c620(void* vec, int count)
     for (void** it = (void**)tmp.mBegin; it < (void**)out; ++it) {
         if (*it) ((RefCount*)*it)->Release();
     }
-    if (tmp.mBegin && ((ArrayHeader*)tmp.mBegin)[-1].mAlloc != 0) FUN_00f47380(tmp.mBegin);
+    if (tmp.mBegin && ((ArrayHeader*)tmp.mBegin)[-1].mAlloc != 0) EASTL_allocator_deallocate(tmp.mBegin);
 }
 
 // @ 0x00d5c720
