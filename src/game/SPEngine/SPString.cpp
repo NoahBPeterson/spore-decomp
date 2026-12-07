@@ -13,77 +13,10 @@
 #include "SP/cSPPlayModeSubModeAction.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cJob.h"
+#include "EA/UTFWin/IWindow.h"
+using EA::UTFWin::IWindow;
 
 // ---- items of slice s00637f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class IWindow {
-public:
-    virtual int AddRef();
-    virtual int Release();
-    virtual void v2();
-    virtual IWindow* Cast(uint32_t type);
-    virtual IWindow* GetParent();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual uint32_t GetFlags();
-    virtual void v11();
-    virtual void v12();
-    virtual void v13();
-    virtual float* GetRealArea();
-    virtual void v15();
-    virtual void v16();
-    virtual void v17();
-    virtual void v18();
-    virtual void v19();
-    virtual void v20();
-    virtual void v21();
-    virtual void v22();
-    virtual void SetShadeColor(uint32_t c);
-    virtual void v24();
-    virtual void SetLocation(float x, float y);
-    virtual void v26();
-    virtual void SetLayoutArea(const float* rect);
-    virtual void SetLayoutLocation(float x, float y);
-    virtual void SetLayoutSize(float w, float hgt);
-    virtual void v30();
-    virtual void SetFlag(int flag, bool v);
-    virtual void SetCaption(const wchar_t* s);
-    virtual void v33();
-    virtual void v34();
-    virtual void v35();
-    virtual int Invalidate();
-    virtual void v37();
-    virtual void v38();
-    virtual void v39();
-    virtual void v40();
-    virtual void v41();
-    virtual void v42();
-    virtual void v43();
-    virtual void v44();
-    virtual void v45();
-    virtual void v46();
-    virtual void v47();
-    virtual void v48();
-    virtual void v49();
-    virtual void v50();
-    virtual void v51();
-    virtual void v52();
-    virtual void v53();
-    virtual void AddWindow(IWindow* w);
-    virtual void RemoveWindow(IWindow* w);
-    virtual void v56();
-    virtual void v57();
-    virtual void v58();
-    virtual void v59();
-    virtual IWindow* FindWindowByID(uint32_t id, bool recursive);
-    virtual void v61();
-    virtual void v62();
-    virtual void v63();
-    virtual void v64();
-    virtual void AddWinProc(void* p);
-};
 struct cString_s0063_7f80 {
     cString_s0063_7f80();                                                          // 0x006B5060
     void Load(uint32_t tableID, uint32_t instanceID, const wchar_t* fallback);   // 0x006B54B0
@@ -103,7 +36,6 @@ void EASTL_deallocate(void* p);                                         // 0x00F
 namespace SPUIHelpers {
 void AutoSizeWindowForText(IWindow* w, bool a, bool b);                 // 0x00806E40
 }
-struct Rect4 { float l, t, r, b; };
 struct cPaletteStub { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void SetEnabled(int a); };
 namespace SP {
 class cSPEditorUI_s0063_7f80 { public: IWindow* FindWindowByID(uint32_t id); };    // 0x005DC310
@@ -309,38 +241,38 @@ void SP::cSPPlayModeUI_s0063_7f80::LayoutYouTubeUploadButton()
         }
     }
     if (wb) {
-        wb->SetCaption(after.mpBegin);
+        wb->SetText(after.mpBegin);
         SPUIHelpers::AutoSizeWindowForText(wb, false, false);
     }
-    float* ra = wa->GetRealArea();
-    float baseX = ra[0];
+    const EA::RectT<float>& ra = wa->GetPhysicalArea();
+    float baseX = ra.mLeft;
     IWindow* spanWin;
     if (!iconFirst) {
-        Rect4 aR = {ra[0], ra[1], ra[2], ra[3]};
-        float* rb = wb->GetRealArea();
-        Rect4 bR = {rb[0], rb[1], rb[2], rb[3]};
-        Rect4 nb = {aR.l, bR.t, (bR.r - bR.l) + aR.l, (bR.b - bR.t) + bR.t};
-        wb->SetLayoutArea(&nb.l);
-        float right = wb->GetRealArea()[2] + 3.0f;
-        Rect4 na = {right, aR.t, (aR.r - aR.l) + right, (aR.b - aR.t) + aR.t};
-        wa->SetLayoutArea(&na.l);
-        baseX = wb->GetRealArea()[0];
+        EA::RectT<float> aR = {ra.mLeft, ra.mTop, ra.mRight, ra.mBottom};
+        const EA::RectT<float>& rb = wb->GetPhysicalArea();
+        EA::RectT<float> bR = {rb.mLeft, rb.mTop, rb.mRight, rb.mBottom};
+        EA::RectT<float> nb = {aR.mLeft, bR.mTop, (bR.mRight - bR.mLeft) + aR.mLeft, (bR.mBottom - bR.mTop) + bR.mTop};
+        wb->SetPhysicalArea(nb);
+        float right = wb->GetPhysicalArea().mRight + 3.0f;
+        EA::RectT<float> na = {right, aR.mTop, (aR.mRight - aR.mLeft) + right, (aR.mBottom - aR.mTop) + aR.mTop};
+        wa->SetPhysicalArea(na);
+        baseX = wb->GetPhysicalArea().mLeft;
         spanWin = wa;
     } else {
         spanWin = wb;
     }
-    float spanRight = spanWin->GetRealArea()[2];
+    float spanRight = spanWin->GetPhysicalArea().mRight;
     IWindow* container = mApp->mpEditorUI->FindWindowByID(0x5b5ef50);
-    float* rc = container->GetRealArea();
-    float shift = (spanRight + baseX) * 0.5f - (rc[2] - rc[0]) * 0.5f;
-    float* r1 = wa->GetRealArea();
-    Rect4 ra2 = {r1[0], r1[1], r1[2], r1[3]};
-    float* r2 = wb->GetRealArea();
-    Rect4 rb2 = {r2[0], r2[1], r2[2], r2[3]};
-    Rect4 sa = {ra2.l - shift, ra2.t, (ra2.r - ra2.l) + (ra2.l - shift), (ra2.b - ra2.t) + ra2.t};
-    wa->SetLayoutArea(&sa.l);
-    Rect4 sb = {rb2.l - shift, rb2.t, (rb2.r - rb2.l) + (rb2.l - shift), (rb2.b - rb2.t) + rb2.t};
-    wb->SetLayoutArea(&sb.l);
+    const EA::RectT<float>& rc = container->GetPhysicalArea();
+    float shift = (spanRight + baseX) * 0.5f - (rc.mRight - rc.mLeft) * 0.5f;
+    const EA::RectT<float>& r1 = wa->GetPhysicalArea();
+    EA::RectT<float> ra2 = {r1.mLeft, r1.mTop, r1.mRight, r1.mBottom};
+    const EA::RectT<float>& r2 = wb->GetPhysicalArea();
+    EA::RectT<float> rb2 = {r2.mLeft, r2.mTop, r2.mRight, r2.mBottom};
+    EA::RectT<float> sa = {ra2.mLeft - shift, ra2.mTop, (ra2.mRight - ra2.mLeft) + (ra2.mLeft - shift), (ra2.mBottom - ra2.mTop) + ra2.mTop};
+    wa->SetPhysicalArea(sa);
+    EA::RectT<float> sb = {rb2.mLeft - shift, rb2.mTop, (rb2.mRight - rb2.mLeft) + (rb2.mLeft - shift), (rb2.mBottom - rb2.mTop) + rb2.mTop};
+    wb->SetPhysicalArea(sb);
     if (((text.mpCapacity - text.mpBegin) & ~1) > 2 && text.mpBegin) EASTL_deallocate(text.mpBegin);
     (void)marker; (void)before;
 }
