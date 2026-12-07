@@ -13690,6 +13690,9 @@ void cEditorCheat::Execute(EA::ArgScript::cArguments_s0058_d430* args)
     }
 }
 
+typedef Vector3 Vector3_s0059_1fa0;            // 0x00591fa0 has gotos, so its text stays as on main
+typedef ResourceKey ResourceKey_s0059_1fa0;
+
 // @ 0x00591fa0
 namespace SP {
 bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMessage)
@@ -13712,7 +13715,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         goto finishSave;
 
     case 0x022d308b: {
-        ResourceKey key;
+        ResourceKey_s0059_1fa0 key;
         key.instanceID = 0;
         key.typeID = 0;
         key.groupID = 0;
@@ -13739,7 +13742,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         SplitPath(mEditorModel->GetFileName(), 0, 0, fileName, 0, 4);
         eastl::wstring_s0059_1fa0 path;
         WStr_Format(&path, L"%ls/%ls.xsf", dir, fileName);
-        ResourceKey key = mEditorModel->mKey;
+        ResourceKey_s0059_1fa0 key = mEditorModel->mKey;
         ExportBakedModelToXMF(mEditorModel, dir, &key);
         if (mUI) {
             eastl::wstring_s0059_1fa0 text;
@@ -13787,7 +13790,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
             mReplaceBlockRollover->Show(text.GetText((int)cost, true));
             const Rect& area = WindowManager_s0059_1fa0()->GetMainWindow()->GetArea();
             float offsetX = (area.x2 - area.x1) * 0.0125f;
-            Vector3 pos = gRolloverDefaultPos;
+            Vector3_s0059_1fa0 pos = gRolloverDefaultPos;
             float offsetY = (area.y2 - area.y1) * -0.016666668f;
             if (block) {
                 BoundingBox_s0059_1fa0 bbox;
@@ -13823,8 +13826,8 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
 
     case 0x05132389: {
         // a model file was dropped on the editor window
-        ResourceKey** ppKey = ((MsgFileDrop*)pMessage)->mppKey;
-        ResourceKey key;
+        ResourceKey_s0059_1fa0** ppKey = ((MsgFileDrop*)pMessage)->mppKey;
+        ResourceKey_s0059_1fa0 key;
         key.instanceID = 0;
         key.typeID = 0;
         key.groupID = 0;
@@ -13957,7 +13960,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         if (!block || !effectID) return false;
         BoundingBox_s0059_1fa0 bb;
         block->GetBBox(&bb, 0, 0, 0);
-        Vector3 center;
+        Vector3_s0059_1fa0 center;
         center.x = (bb.mMin.x + bb.mMax.x) * 0.5f;
         center.y = (bb.mMax.y + bb.mMin.y) * 0.5f;
         float cz = (bb.mMax.z + bb.mMin.z) * 0.5f;
@@ -14023,7 +14026,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
     case 0x90e08f60: {
         // paint a region with a color (or a whole paint theme)
         MsgPaint* msg = (MsgPaint*)pMessage;
-        Vector3 color;
+        Vector3_s0059_1fa0 color;
         ColorFromRGB(&color, msg->mColor);
         cSPEditorSkinManager_s0059_1fa0* skinMgr = mSkinManager;
         if (skinMgr && skinMgr->GetSkin(1) && mEditorModel) {
@@ -14098,7 +14101,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
     case 0xf058b0f2: {
         // money earned/spent: float a "+<amount>" effect at the given world point
         MsgMoney* msg = (MsgMoney*)pMessage;
-        Vector3 pos;
+        Vector3_s0059_1fa0 pos;
         pos.x = msg->x;
         pos.y = msg->y;
         pos.z = msg->z;
@@ -14110,25 +14113,25 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         if (!GetPropertyAsKeyInstance(mCurrentConfigProperties, 0xd3a86351, &effectID)) return false;
         GetEditorEffectsWorld()->StopEffect(0x3f1bf52, 0);
 
-        Vector3 camPos, camDir;
+        Vector3_s0059_1fa0 camPos, camDir;
         App_s0059_1fa0()->GetViewer()->GetCameraLocationInfo(&camPos, &camDir, 0, 0);
         Plane plane;
         plane.n.x = -camDir.x;
         plane.n.y = -camDir.y;
         plane.n.z = -camDir.z;
-        Vector3 p;
+        Vector3_s0059_1fa0 p;
         p.x = camPos.x + height * camDir.x;
         p.y = camPos.y + camDir.y * height;
         p.z = camPos.z + camDir.z * height;
         plane.d = -(p.x * plane.n.x + p.z * plane.n.z + p.y * plane.n.y);
 
-        Vector3 rayOrigin, rayDir;
+        Vector3_s0059_1fa0 rayOrigin, rayDir;
         App_s0059_1fa0()->GetViewer()->GetCameraRayOrigin(&rayOrigin, &rayDir);
-        Vector3 toPoint;
+        Vector3_s0059_1fa0 toPoint;
         toPoint.x = pos.x - rayOrigin.x;
         toPoint.y = pos.y - rayOrigin.y;
         toPoint.z = pos.z - rayOrigin.z;
-        Vector3 normalized;
+        Vector3_s0059_1fa0 normalized;
         rayDir = *Vector3_Normalize(&normalized, &toPoint);
         float t;
         if (IntersectRayPlane(&rayOrigin, &rayDir, &plane, &t)) {
