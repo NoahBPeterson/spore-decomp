@@ -9781,18 +9781,17 @@ void PlanetCls::FUN_00c74690(void* key, char b2, char b3)
     EaMap* m = &node->mMaps[0];
     if (b3 != 0 && b2 != 0) {
         if (!SetSpeciesAsScanned(key)) {
-            void* e;
             unsigned t = *(unsigned*)((char*)key + 4);
+            void* e = 0;
             if (t != 0x2b978c46) {
-                if (t != 0x438f6347) goto done;
-                e = FUN_00ba57f0(key, 2);
+                if (t == 0x438f6347)
+                    e = FUN_00ba57f0(key, 2);
             } else {
                 e = FUN_00ba5650(key, 2);
             }
             if (e) ((Notifier*)FUN_00b3d4f0(e))->Notify();
         }
     }
-done:
     *(char*)m->insert(key) = b2;
 }
 
