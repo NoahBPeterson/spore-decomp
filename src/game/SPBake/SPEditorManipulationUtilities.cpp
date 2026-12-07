@@ -613,21 +613,26 @@ struct D95 {
 struct D960 {
     void* vptr;
     char pad[0xc];
-    void* data;                               // 0x10
-    char pad2[4];
-    int cap;                                  // 0x18
+    HkArrayForDelete mArray;                  // 0x10
     inline void Dtor();
     void* Del(unsigned flags);
 };
 struct D95fe0 {
     void* vptr;
-    char pad[0x200];
+    int mField4;                              // +0x04
+    char pad8[0x10 - 8];
+    void* mpData;                             // +0x10 (hkArray data)
+    int mSize;                                // +0x14
+    int mCapacityAndFlags;                    // +0x18
+    char pad1c[0x30 - 0x1c];
+    char mInline[0x204 - 0x30];               // +0x30 inline storage
     void* Ctor();
 };
 struct D961 {
     struct Value { int first, second; };
+    struct Entry { int key; int pad; Value value; };
     char pad[0x4c];
-    void** data;                              // 0x4c
+    Entry* data;                              // 0x4c
     int count;                                // 0x50
     int size() const { int n = count; return n; }
     int* Find(int* out, int key);
@@ -2663,9 +2668,8 @@ class hkMemory { public:
 extern hkMemory* g_hkMemory;                    // @ 0x16e4178
 inline hkMemory* GetHkMemoryForDelete() { return g_hkMemory; }
 struct HkObj {
-    char data0[4];
-    float mField4;                              // +0x04
-    char data1[0x20 - 8];
+    float mHead[4];                             // +0x00
+    float mBody[4];                             // +0x10
     float mArray[4];                            // +0x20
     int mField30;                               // +0x30
     char rest[0x40 - 0x34];
@@ -7720,12 +7724,12 @@ void* HkObj::F_48dbb0(unsigned flags)
 // @ 0x0048dc50
 void* HkObj::F_48dc50(HkObj* src)
 {
-    *(float*)((char*)this + 0x0) = *(float*)((char*)src + 0x0);
-    *(float*)((char*)this + 0x4) = *(float*)((char*)src + 0x4);
-    *(float*)((char*)this + 0x8) = *(float*)((char*)src + 0x8);
-    *(float*)((char*)this + 0xc) = *(float*)((char*)src + 0xc);
-    float* d = (float*)((char*)src + 0x10);
-    float* s = (float*)((char*)this + 0x10);
+    mHead[0] = src->mHead[0];
+    mHead[1] = src->mHead[1];
+    mHead[2] = src->mHead[2];
+    mHead[3] = src->mHead[3];
+    float* d = src->mBody;
+    float* s = mBody;
     s[0] = d[0]; s[1] = d[1]; s[2] = d[2]; s[3] = d[3];
     return this;
 }
@@ -9065,15 +9069,14 @@ void* D95fe0::Ctor()
 {
     // reconstructed skeleton: vtable stores + inplace-buffer init
     this->vptr = &g_vtbl_13ef55c;
-    *(int*)((char*)this + 4) = 0x7f7fffee;
-    void** buf = (void**)((char*)this + 0x10);
-    buf[0] = (void*)((char*)this + 0x30);
-    buf[1] = 0;
-    buf[2] = (void*)0x80000008;
+    mField4 = 0x7f7fffee;
+    mpData = mInline;
+    mSize = 0;
+    mCapacityAndFlags = 0x80000008;
     for (int i = 8; i > 0; --i) {
     }
-    *(int*)((char*)this + 0x14) = 0;
-    *(int*)((char*)this + 4) = 0x7f7fffee;
+    mSize = 0;
+    mField4 = 0x7f7fffee;
     return this;
 }
 
@@ -9091,7 +9094,7 @@ void* D960::Del(unsigned flags)
 void D960::Dtor()
 {
     this->vptr = &g_vtbl_13ef55c;
-    ((HkArrayForDelete*)((char*)this + 0x10))->Destroy();
+    mArray.Destroy();
     this->vptr = &g_vtbl_13ef534;
 }
 
@@ -9100,8 +9103,8 @@ int* D961::Find(int* out, int key)
 {
     Value empty;
     for (int i = 0; i < size(); ++i) {
-        if (*(int*)((char*)this->data + i * 0x10) == key) {
-            *(Value*)out = *(Value*)((char*)this->data + i * 0x10 + 8);
+        if (data[i].key == key) {
+            *(Value*)out = data[i].value;
             return out;
         }
     }
