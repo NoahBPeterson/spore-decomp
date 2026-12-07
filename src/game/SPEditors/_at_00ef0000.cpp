@@ -4766,7 +4766,7 @@ void PlanetFlow::RebuildModels()
             void* out = 0;
             if (props->Query(0x50caab1u, &out) != 0 &&
                 ((IProp*)out)->mType == 1) {
-                flag = (uint8_t)*FUN_0041e920(out);
+                flag = *FUN_0041e920(out);
             }
         }
     }
@@ -4778,7 +4778,7 @@ void PlanetFlow::RebuildModels()
         void* p = FUN_005f4e10(end, end, begin);
         FUN_005f3680(p, end);
         int n = (int)((char*)end - (char*)begin);
-        v->mpEnd = (AutoRefCount*)((char*)v->mpEnd + (-(n >> 2)) * 4);
+        v->mpEnd += -(n >> 2);
 
         cModelStore* store = (cModelStore*)(*(void**)((uint8_t*)g_16c7aa4->mpField74 + 0x10));
         void* start;
