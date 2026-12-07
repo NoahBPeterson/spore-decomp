@@ -45,7 +45,6 @@ using SP::cCommunity;
 using SP::cPropertyList;
 #include "EA/UTFWin/IWinProc.h"
 #include "rw/math/fpu/VectorTemplates.h"
-using EA::Variant;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::UTFWin::IWinProc;
 
@@ -3208,6 +3207,16 @@ struct XformMsg_s00cd_bb10 {
     void SetPosition_00571d40(const Vector3_s00cd_bb10& v);
     void SetRotation(const Matrix3_s00cd_bb10& m) { rot = m; flags |= 2; ++count; }
     void SetScale(float s)             { scale = s; ++count; }
+};
+struct Variant {
+    uint32_t mData[4];
+    uint16_t mFlags;
+    uint16_t mType;
+    Variant(void* p);                    // 0x00b19c80
+    Variant(const int& v);               // 0x005bf350
+    Variant(const uint32_t* key);        // 0x00b19970 (ResourceKey)
+    void Destruct(bool reset);           // 0x0093db80
+    ~Variant() { if (mFlags & 4) Destruct(false); }
 };
 struct ResourceKey { uint32_t instance, type, group; };
 struct cGameObject {

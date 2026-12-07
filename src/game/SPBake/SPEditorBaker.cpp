@@ -41,7 +41,6 @@ extern bool gbLoadExtraResources;  // 0x015D115C
 #include "rw/graphics/EmbeddedState.h"
 #include "EA/Stopwatch.h"
 #include "EA/ResourceMan/Resource.h"
-using EA::Variant;
 using EA::ResourceMan::Resource;
 using EA::IO::FileStream;
 #pragma intrinsic(memcmp)
@@ -3684,6 +3683,19 @@ struct ResourceKey_s0041_7600 {
 inline uint32_t KeyGroupTag_s0041_7600(uint32_t v) { uint32_t r = v; return (r >> 16) & 0xff; }
 inline uint32_t KeyFlags_s0041_7600(uint32_t v) { uint32_t r = v; return (r >> 24) & 0x1f; }
 inline uint32_t KeyWithFlags(uint32_t v, uint32_t n) { ((GroupBits*)&v)->flags = n; return v; }
+struct Variant {
+    uint32_t data[4];
+    uint16_t flags;
+    uint16_t type;
+    Variant(const bool& b) : flags(0), type(0) {
+        type = 1;
+        flags = 2;
+        Store((bool*)&b);
+    }
+    void Store(bool* p);        // 0x00422e20
+    void Free(int a);           // 0x0093db80
+    ~Variant() { if (flags & 4) Free(0); }
+};
 struct IResource : IRefCounted {
     virtual void v2(); virtual void v3(); virtual void v4();
     virtual void SetProperty(uint32_t id, const Variant& v);      // +0x14

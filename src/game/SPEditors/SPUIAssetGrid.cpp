@@ -17,7 +17,6 @@
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "EA/COM/IRefCount.h"
-using EA::Stopwatch;
 using EA::COM::IRefCount;
 inline void* __cdecl operator new(size_t, void* p) { return p; }   // placement new (restore: the <new> suite is hidden by the guard)
 
@@ -635,6 +634,20 @@ void RemoveHandler(IMsgServer* server, void* handler, const unsigned int* ids, i
 void __cdecl GetBoundingScreenRect(Rect* out, IWindow_s0065_15a0* w, int flags);   // @ 0x808d20
 AssetView* __fastcall AssetView_ctor(void* mem);                        // @ 0x657f70 (thiscall)
 ILayout* __fastcall Layout_ctor(void* mem);                             // @ 0x810000 (thiscall)
+struct Stopwatch {
+    unsigned long long mStart;      // +0x00
+    unsigned long long mElapsed;    // +0x08
+    int mMode;                      // +0x10
+    int mUnits;                     // +0x14
+    Stopwatch(int units, int a);                                         // @ 0x93a560
+    void Start() {
+        unsigned long long t;
+        if (mMode == 1) t = __rdtsc();
+        else QueryPerformanceCounter((long long*)&t);
+        mStart = t;
+        mElapsed = 0;
+    }
+};
 struct GridVec_s0065_15a0 {
     GridEntry_s0065_15a0* mpBegin;
     GridEntry_s0065_15a0* mpEnd;

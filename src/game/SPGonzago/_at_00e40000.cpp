@@ -24,7 +24,6 @@ using rw::math::vpu::Vector4;
 using EA::LimitStopwatch;
 using SP::cCameraManager;
 #include "EA/UTFWin/IWinProc.h"
-using EA::Variant;
 using EA::UTFWin::IWinProc;
 
 // unnamed retail callees and globals (address in the comment)
@@ -778,6 +777,13 @@ struct cString {                             // SP::cString
     cString();                               // 0x6b5060
     ~cString();                              // 0x6b5240
     const wchar_t* GetText();                // 0x6b55c0
+};
+struct Variant {                             // EA::Variant
+    char          mPad[0x10];                // +0x00..+0x0f
+    unsigned char mFlags;                    // +0x10
+    char          mPad2[3];                  // +0x11..+0x13
+    Variant(const WString_s00e4_7520& src);             // 0x5a74a0
+    void Destruct(bool free);                // 0x93db80
 };
 struct A8Inner {                             // descriptor reached through +0xa8
     int   m00;                               // +0x00
