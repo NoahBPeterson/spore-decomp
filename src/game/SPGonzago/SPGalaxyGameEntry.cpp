@@ -23,6 +23,7 @@ extern "C" char g_1667bae[];
 #include "SP/cGameInfo.h"
 #include "SP/cPropertyList.h"
 #include "cSPUILayout.h"
+#include "EA/UTFWin/IWindow.h"
 #include "eastl/map.h"
 #include "SP/cStarManager.h"
 #include "EA/Variant.h"
@@ -6761,8 +6762,6 @@ struct VecC { void F(unsigned a, unsigned b); }; // 0x00dfc600 thiscall ret8
 struct Obj4 { void F_bba0(); };             // 0x00dfbba0 thiscall
 struct VecB { void F_b850(unsigned a, unsigned b); }; // 0x00dfb850 thiscall ret8
 struct UI2 {
-    void M_d8a0();              // 0x00dfd8a0 thiscall
-    void F_de90();              // 0xdfde90
     void* F_e170(int* p);       // 0xdfe170
     UI2(const UI2& s);          // 0x00dfdfe0 thiscall ret4
 };
@@ -6885,7 +6884,7 @@ struct GGUI_s00df_d5b0 {                                   // Simulator UI base 
     unsigned mCount;                            // +0x030
     int      mCur;                              // +0x034
     char     pad038[0x10];                      // +0x038..+0x047
-    char     mLayout[0x18];                     // +0x048 (SPUILayout; only &mLayout is used)
+    cSPUILayout mLayout;                        // +0x048
     char     pad060[0x1c];                      // +0x060..+0x07b
     char     m7c;                               // +0x07c
     char     m7d;                               // +0x07d
@@ -6896,7 +6895,7 @@ struct GGUI_s00df_d5b0 {                                   // Simulator UI base 
     int      mA4;                               // +0x0a4
     int      mA8;                               // +0x0a8
     int      mAC;                               // +0x0ac
-    char     mB0[0x10];                         // +0x0b0..+0x0bf
+    unsigned mB0[4];                            // +0x0b0..+0x0bf
     Slot_s00df_d5b0     mSlots[3];                         // +0x0c0..+0x167
     WString_s00df_d5b0  mName;                             // +0x168..+0x177
     void FUN_00df97e0_GGUI();                   // 0x00df97e0
@@ -6909,6 +6908,7 @@ struct cEditorModeUI : GGUI_s00df_d5b0 {                   // editor-mode templa
     void Setup();                               // 0x00dfd5b0
     void RebuildPanel();                        // 0x00dfd8a0
     void Setup2();                              // 0x00dfdc50
+    void SelectEmptySlots();                    // 0x00dfde90
 };
 }
 namespace SP {
@@ -19138,31 +19138,32 @@ void Simulator::cEditorModeUI::Setup2()
 }
 
 // @ 0x00dfde90
-void UI2::F_de90()
+void Simulator::cEditorModeUI::SelectEmptySlots()
 {
     for (unsigned int i = 0; i < 3; ++i) {
-        if (((char*)this)[0xe0 + i * 0x38] == 0) {
-            *(int*)((char*)this + 0x34) = i;
-            M_d8a0();
+        if (mSlots[i].state == 0) {
+            mCur = i;
+            RebuildPanel();
         }
     }
-    *(unsigned char*)((char*)this + 0x7e) = 1;
+    m7e = 1;
     // The "was any slot empty" flag: retail keeps it in a single byte (mov byte
     // [esp+0x10],0 / ,1) and pushes that byte's stack dword to the window.
-    bool local = false;
+    bool anyEmpty = false;
     // Retail tests the slot count in memory for the guard and then reloads it
     // for the countdown; the volatile read keeps the two loads apart.
-    if (*(unsigned int*)((char*)this + 0x30) > 0) {
-        unsigned int n = *(volatile unsigned int*)((char*)this + 0x30);
-        char* p = (char*)this + 0xe0;
+    volatile unsigned int& liveCount = mCount;
+    if (mCount > 0) {
+        unsigned int n = liveCount;
+        char* pState = &mSlots[0].state;
         do {
-            if (*p == 0) local = true;
-            p += 0x38;
+            if (*pState == 0) anyEmpty = true;
+            pState += sizeof(Slot_s00df_d5b0);
         } while (--n != 0);
     }
-    void* w = ((Lay*)((char*)this + 0x48))->FindWindowByID(0x7ccc115, 1);
+    EA::UTFWin::IWindow* w = mLayout.FindWindowByID(0x7ccc115, true);
     if (w != 0)
-        ((void(__thiscall*)(void*, int, bool))(*(void***)w)[0x7c / 4])(w, 2, local);
+        w->SetFlag(2, anyEmpty);
 }
 
 // @ 0x00dfdf10
@@ -19280,13 +19281,12 @@ void SP::cSPUIMissions::UpdateMissionFieldsSpace()
     mA4 = 0;
     mA8 = 0;
     mAC = 0;
-    *(unsigned*)&mB0[0] = 0;
-    *(unsigned*)&mB0[4] = 0;
-    *(unsigned*)&mB0[8] = 0;
+    mB0[0] = 0;
+    mB0[1] = 0;
+    mB0[2] = 0;
 
     unsigned table[8] = { 0x7ca16b4, 0, 0x7bfce80, 1, 0x7ca3288, 0, 0x7ca46c1, 0 };
 
-    char* lay = mLayout;
     for (int i = 0; i < 3; ++i) {
         Slot_s00df_d5b0& sl = mSlots[i];
         sl.x = 0;
@@ -19294,34 +19294,32 @@ void SP::cSPUIMissions::UpdateMissionFieldsSpace()
         sl.z = 0;
         sl.state = 0;
 
-        void* win = ((Lay*)lay)->FindWindowByID((int)g_147ebe0[i], 1);
+        EA::UTFWin::IWindow* win = mLayout.FindWindowByID(g_147ebe0[i], true);
         if (win != 0) {
-            void* box = ((void*(__thiscall*)(void*, unsigned))(*(void***)win)[0xc / 4])
-                          (win, 0x8ed27e7a);
+            void* box = win->AsInterface((EA::COM::InterfaceId)0x8ed27e7a);
             if (box != 0) {
                 ((void(__thiscall*)(void*, int, int))(*(void***)box)[0x28 / 4])(box, 4, 0);
-                void* panel = ((void*(__thiscall*)(void*))(*(void***)box)[0x10 / 4])(box);
-                ((void(__thiscall*)(void*, int, int))(*(void***)panel)[0x7c / 4])(panel, 0x10, 1);
+                EA::UTFWin::IWindow* panel = ((EA::UTFWin::IWindow*(__thiscall*)(void*))(*(void***)box)[0x10 / 4])(box);
+                panel->SetFlag(0x10, true);
             }
         }
-        win = ((Lay*)lay)->FindWindowByID((int)g_147ebec[i], 1);
+        win = mLayout.FindWindowByID(g_147ebec[i], true);
         if (win != 0)
-            ((void(__thiscall*)(void*, int, int))(*(void***)win)[0x7c / 4])(win, 2, 1);
+            win->SetFlag(2, true);
     }
 
     for (int i = 0; i < 8; i += 2) {
-        void* win = ((Lay*)lay)->FindWindowByID((int)table[i], 1);
-        ((void(__thiscall*)(void*, int, int))(*(void***)win)[0x7c / 4])
-            (win, 1, table[i + 1] != 0);
+        EA::UTFWin::IWindow* win = mLayout.FindWindowByID(table[i], true);
+        win->SetFlag(1, table[i + 1] != 0);
     }
 
-    void* win = ((Lay*)lay)->FindWindowByID(0x7ccdc3b, 1);
+    EA::UTFWin::IWindow* win = mLayout.FindWindowByID(0x7ccdc3b, true);
     if (win != 0)
-        ((void(__thiscall*)(void*, unsigned))(*(void***)win)[0x80 / 4])(win, 0x13ec468);
+        win->SetText((const wchar_t*)0x13ec468);
 
-    win = ((Lay*)lay)->FindWindowByID(0x7e0bb68, 1);
+    win = mLayout.FindWindowByID(0x7e0bb68, true);
     if (win != 0)
-        ((void(__thiscall*)(void*, int, int))(*(void***)win)[0x7c / 4])(win, 1, 0);
+        win->SetFlag(1, false);
 
     FUN_00df9b30_GGUI(0);
     m7e = 1;
