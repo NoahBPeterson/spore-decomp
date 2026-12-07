@@ -225,13 +225,13 @@ struct InputChannel {
     InputObject* mpHead;        // +0x04
 
     InputChannel() {}
-    InputChannel(InputObject* entry);                             // 0x00a646f0
+    __declspec(noalias) InputChannel(InputObject* entry);         // 0x00a646f0
     InputChannel(const InputChannel& other) : mType(other.mType), mpHead(other.mpHead) {}
-    ~InputChannel();                                              // 0x00a64710
+    __declspec(noalias) ~InputChannel();                          // 0x00a64710
 
     InputChannel* Init(InputObject* entry);                       // 0x00a646f0
     __declspec(noinline) void ResetAndClear();                    // 0x00a64710
-    bool Push(InputObject* node);                                 // 0x00a64730
+    __declspec(noinline) bool Push(InputObject* node);            // 0x00a64730
     bool Remove(InputObject* node);                               // 0x00a64750
     bool IsEmpty() const;                                         // 0x00a647a0
     __declspec(noinline) bool MakeFloatHandler(float value);      // 0x00a648a0
@@ -313,6 +313,9 @@ struct InputHashNode {
 struct InputHashIter {
     InputHashNode*  mpNode;     // +0x00
     InputHashNode** mpBucket;   // +0x04
+    InputHashIter() {}
+    InputHashIter(InputHashNode* n, InputHashNode** b) : mpNode(n), mpBucket(b) {}
+    bool operator!=(const InputHashIter& o) const { return mpNode != o.mpNode; }
 };
 
 struct InputInsertResult {
@@ -320,6 +323,8 @@ struct InputInsertResult {
     InputHashNode** mpBucket;   // +0x04
     uint8_t         mbInserted; // +0x08
 };
+
+struct FalseTag {};
 
 struct InputHashTableBase {
     uint32_t        mFunctors;       // +0x00
@@ -336,10 +341,14 @@ struct InputHashTableBase {
     void           DisposeArray(InputHashNode** arr, uint32_t n);                                      // 0x00a64c50
     InputHashIter* EraseNode(InputHashIter* out, InputHashNode* node, InputHashNode** bucket);         // 0x00a64cf0
     InputInsertResult* Insert(InputInsertResult* out, const InputHashNode* pair, const uint32_t* pKey); // 0x00a64d70
-    void           FindNode(InputHashIter* out, const uint32_t* key);                                  // 0x00685f30
+    __declspec(noalias) InputInsertResult Insert(const InputChannelPair& v, FalseTag force);           // 0x00a64d70
+    InputInsertResult InsertDefault(const InputChannelPair& v) { return Insert(v, FalseTag()); }
+    __declspec(noalias) void FindNode(InputHashIter* out, const uint32_t* key);                       // 0x00685f30
     InputHashIter  Find(const uint32_t& key);                                                          // 0x00685f30
+    InputHashIter  End() const { InputHashNode** b = mpBucketArray + mnBucketCount; return InputHashIter(*b, b); }
     InputHashIter  Erase(InputHashIter it);                                                            // 0x00a68430
-    InputInsertResult InsertPair(const InputChannelPair& v, bool force);                               // 0x00a684e0
+    __declspec(noalias) InputInsertResult InsertPair(const InputChannelPair& v, FalseTag force);       // 0x00a684e0
+    InputInsertResult InsertPairDefault(const InputChannelPair& v) { return InsertPair(v, FalseTag()); }
 };
 
 struct InputHashTable {
@@ -507,7 +516,7 @@ public:
     InputHashTableBase* mpTable;    // +0x04
     InputAddListener*   mpListener; // +0x08
 
-    uint32_t AddGroup(InputObject* group);             // 0x00a65070
+    bool     AddGroup(InputObject* group);             // 0x00a65070
     bool     AddEntry(InputObject* entry);             // 0x00a68990
 };
 
@@ -884,7 +893,7 @@ __declspec(noinline) void InputChannel::ResetAndClear()
 
 // @ 0x00a64730
 namespace EA { namespace Audio { namespace Eapd {
-bool InputChannel::Push(InputObject* node)
+__declspec(noinline) bool InputChannel::Push(InputObject* node)
 {
     bool ok = false;
     if (node->mType == mType) {
@@ -1218,28 +1227,19 @@ InputHashTable::~InputHashTable()
 
 // @ 0x00a65070
 namespace EA { namespace Audio { namespace Eapd {
-uint32_t InputGroupAdder::AddGroup(InputObject* group)
+bool InputGroupAdder::AddGroup(InputObject* group)
 {
     uint32_t key = group->mKey;
     InputHashTableBase* map = mpTable;
     InputHashIter it;
-    map->FindNode(&it, &key);
-    if (map->mpBucketArray[map->mnBucketCount] == it.mpNode)
-    {
-        InputChannel entry;
-        entry.Init(group);
-        InputHashNode pair;
-        pair.mKey     = key;
-        pair.mChannel = entry;
-        pair.mpNext   = 0;
-        InputInsertResult res;
-        map->Insert(&res, &pair, 0);
-        entry.ResetAndClear();
-        if (mpListener)
-            mpListener->OnAdd(group->mType, key, group->mNameArg);
-        return 1;
-    }
-    return it.mpNode->mChannel.Push(group);
+    uint32_t k = key;
+    map->FindNode(&it, &k);
+    if (map->End() != it)
+        return it.mpNode->mChannel.Push(group);
+    mpTable->InsertDefault(InputChannelPair(key, InputChannel(group)));
+    if (mpListener)
+        mpListener->OnAdd(group->mType, key, group->mNameArg);
+    return true;
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -1352,10 +1352,10 @@ bool FixedHashtableAllocator::InitBucketsEx(uint32_t size, uint32_t a1, uint32_t
 {
     if (mpBucketBuffer)
     {
-        mInitAllocator.Free(mpBucketBuffer);
+        mInitAllocator.mpVtbl->Free(&mInitAllocator, mpBucketBuffer);
         mpBucketBuffer = 0;
     }
-    uint32_t n = static_cast<uint32_t>(static_cast<uint64_t>(static_cast<float>(size) * 1.3333334f));
+    uint32_t n = static_cast<uint32_t>(static_cast<float>(size) * 1.3333334f);
     mnBucketCount = n;
     if (n < 3)
         mnBucketCount = 3;
@@ -1366,9 +1366,10 @@ bool FixedHashtableAllocator::InitBucketsEx(uint32_t size, uint32_t a1, uint32_t
         return Init(0x14, size + 1, a1, a2);
     if (Init(0x14, size, a1, a2))
     {
-        void* buf = mInitAllocator.Alloc(mnBucketCount * 4);
+        void* buf = mInitAllocator.mpVtbl->Alloc(&mInitAllocator, mnBucketCount * 4);
         mpBucketBuffer = buf;
-        return buf != 0;
+        bool res = (buf != 0);
+        return res;
     }
     return false;
 }
@@ -1697,14 +1698,12 @@ bool InputGroupAdder::AddEntry(InputObject* entry)
 {
     uint32_t key = entry->mKey;
     InputHashTableBase* t = mpTable;
-    InputHashIter it = t->Find(key);
-    if (t->mpBucketArray[t->mnBucketCount] != it.mpNode)
+    InputHashIter it;
+    uint32_t k = key;
+    t->FindNode(&it, &k);
+    if (t->End() != it)
         return it.mpNode->mChannel.Push(entry);
-    {
-        InputChannel ch(entry);
-        InputChannelPair v(key, ch);
-        t->InsertPair(v, false);
-    }
+    mpTable->InsertPairDefault(InputChannelPair(key, InputChannel(entry)));
     if (mpListener)
         mpListener->OnAdd(entry->mType, key, entry->mNameArg);
     return true;

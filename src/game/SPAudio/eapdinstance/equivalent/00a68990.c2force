@@ -1,0 +1,7 @@
+# 0x00a68990: c2's choices that make cl 15.00 build retail's bytes from eapdinstance.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?AddEntry@InputGroupAdder@Eapd@Audio@EA@@QAE_NPAUInputObject@234@@Z t ebx
+reg ?AddEntry@InputGroupAdder@Eapd@Audio@EA@@QAE_NPAUInputObject@234@@Z key ebp
+order ?AddEntry@InputGroupAdder@Eapd@Audio@EA@@QAE_NPAUInputObject@234@@Z 2 5 < 6 < 7 < 8
+spill ?AddEntry@InputGroupAdder@Eapd@Audio@EA@@QAE_NPAUInputObject@234@@Z k0
+unspill ?AddEntry@InputGroupAdder@Eapd@Audio@EA@@QAE_NPAUInputObject@234@@Z k1

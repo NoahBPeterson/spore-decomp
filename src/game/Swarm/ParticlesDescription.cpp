@@ -331,6 +331,10 @@ struct cParticleBBox {
     Vec3 mMax;
     void Set(float a, float b, float c);                            // 0x00a9a1c0
     void SetSymmetric(float s);                                     // 0x006e9910
+    void From(const Vec3& v);                                       // 0x00a93c60
+    inline void Inflate3(float dx, float dy, float dz, float s);
+    inline void Inflate2(const Vec2& e, float s, float& dy_ref);
+    inline void Translate(const Vec3& __restrict v, float s);
     void ExpandToMin();                                             // helper slot
     void SetToPoint(const Vec3& v) { mMin = v; mMax = v; }
     inline void Inflate(const Vec3& e, float s);
@@ -355,7 +359,10 @@ struct cParticlesDescription : GmeRefCount {
         };
         Vec2             mSpeed;                // +0x044
     };
-    float            mShape[6];             // +0x04c
+    union {
+        float            mShape[6];             // +0x04c
+        cParticleBBox    mShapeBox;             // +0x04c
+    };
     float            mRingThickness;        // +0x064
     SimpleVectorF    mRateCurve;            // +0x068
     float            mLoopTime;             // +0x07c
@@ -580,9 +587,6 @@ struct cParticleCommandBase : EA::ArgScript::cCommandT<EA::Swarm::cParticleParse
     }
 };
 
-struct cParticleSourceCommand : cParticleCommandBase {
-    virtual void Execute(EA::ArgScript::cArguments& args);
-};
 struct cParticleRandomWalkCommand : cParticleCommandBase {
     virtual void Execute(EA::ArgScript::cArguments& args);
 };
@@ -643,6 +647,11 @@ struct cParticlePhysicsCommand : cParticleCommandBase {
 
 }  // namespace
 
+struct cParticleSourceCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+
+
 struct cParticleEmitCommand : EA::ArgScript::cCommandT<EA::Swarm::cParticleParseState> {
     EA::ArgScript::cArgScriptParser* Parser() const
     {
@@ -692,6 +701,75 @@ inline void EA::Swarm::cParticleBBox::Inflate(const Vec3& e, float s)
 }
 
 extern float gSentinel_15653e0;                     // 0x015653e0
+
+inline void EA::Swarm::cParticleBBox::Inflate2(const Vec2& e, float s, float& dy_ref)
+{
+    if (mMin.x != s && mMin.x != -s) {
+        float ly = mMin.y;
+        float lx = mMin.x;
+        float dx = e.x;
+        _ReadWriteBarrier();
+        mMin.x = lx - dx;
+        dy_ref = e.y;
+        _ReadWriteBarrier();
+        mMin.y = ly - dy_ref;
+        float lz = mMin.z;
+        _ReadWriteBarrier();
+        mMin.z = lz;
+        float hx = mMax.x;
+        _ReadWriteBarrier();
+        mMax.x = hx + dx;
+        float hy = mMax.y;
+        mMax.y = hy + dy_ref;
+        float hz = mMax.z;
+        _ReadWriteBarrier();
+        mMax.z = hz;
+    }
+}
+
+inline void EA::Swarm::cParticleBBox::Inflate3(float dx, float dy, float dz, float s)
+{
+    if (mMin.x != s && mMin.x != -s) {
+        float lx = mMin.x;
+        float* pfx = &dx;
+        float*& rpfx = pfx;
+        float fx = *rpfx;
+        _ReadWriteBarrier();
+        mMin.x = lx - fx;
+        _ReadWriteBarrier();
+        mMin.y -= fx;
+        float lz = mMin.z;
+        _ReadWriteBarrier();
+        mMin.z = lz - dz;
+        float hx = mMax.x;
+        _ReadWriteBarrier();
+        mMax.x = hx + fx;
+        float hy = mMax.y;
+        _ReadWriteBarrier();
+        mMax.y = hy + fx;
+        float hz = mMax.z;
+        _ReadWriteBarrier();
+        mMax.z = hz + dz;
+    }
+}
+
+inline void EA::Swarm::cParticleBBox::Translate(const Vec3& __restrict v, float s)
+{
+    if (mMin.x != s && mMin.x != -s) {
+        float vx = v.x;
+        mMin.x = vx + mMin.x;
+        float hx = vx + mMax.x;
+        float vy = v.y;
+        mMin.y = vy + mMin.y;
+        float hy = vy + mMax.y;
+        float vz = v.z;
+        mMin.z = vz + mMin.z;
+        float hz = vz + mMax.z;
+        mMax.x = hx;
+        mMax.y = hy;
+        mMax.z = hz;
+    }
+}
 
 struct Rec7 {
     uint32_t w0, w1, w2, w3, w4, w5, w6;            // 0x00..0x18
@@ -1141,101 +1219,110 @@ cParticlesDescription::cParticlesDescription()
 
 // @ 0x00aa3a30
 namespace {
+
+struct BoxWrap4_3a30 {
+    cParticleBBox* b;
+    BoxWrap4_3a30() {}
+    BoxWrap4_3a30(cParticleBBox* p) : b(p) {}
+    BoxWrap4_3a30(const BoxWrap4_3a30& o) : b(o.b) {}
+};
+struct StoreShape4_3a30 {
+    void operator()(cParticleBBox& __restrict dst, BoxWrap4_3a30 src, BoxWrap4_3a30) const {
+        const cParticleBBox* __restrict sb = src.b;
+        dst.mMax = sb->mMax;
+        dst.mMin = sb->mMin;
+    }
+};
+
+}  // namespace
+
 void cParticleSourceCommand::Execute(EA::ArgScript::cArguments& args)
 {
     args.MainArguments(0);
 
+    float dy_top = 0.0f;
     cParticleBBox box;
-    box.mMin.x = gShapeDefault[0];
-    box.mMin.y = gShapeDefault[1];
-    box.mMin.z = gShapeDefault[2];
-    box.mMax.x = gShapeDefault[0];
-    box.mMax.y = gShapeDefault[1];
-    box.mMax.z = gShapeDefault[2];
-
-    cParticlesDescription& desc = mState->mDesc;
-    desc.mFlags &= ~0x10u;
+    float x0 = gShapeDefault[0];
+    float y0 = gShapeDefault[1];
+    float z0 = gShapeDefault[2];
+    mState->mDesc.mFlags &= ~0x10u;
+    box.mMin.x = x0;
+    box.mMin.y = y0;
+    box.mMin.z = z0;
+    box.mMax.x = x0;
+    box.mMax.y = y0;
+    box.mMax.z = z0;
 
     if (!args.HasFlag("point")) {
         const char* const* a;
         if ((a = args.OptionArguments("square", 1)) != 0) {
             float f = Parser()->ParseFloat(a[0]);
-            if (box.mMin.x != FLT_MAX && box.mMin.x != -FLT_MAX) {
-                box.mMin.x -= f;
-                box.mMin.y -= f;
-                box.mMax.x += f;
-                box.mMax.y += f;
-            }
+            box.Inflate3(f, f, 0.0f, kBoxSentinel);
         } else if ((a = args.OptionArguments("quad", 1)) != 0) {
             Vec2 q;
             Parser()->ParseVector2(&q.x, a[0]);
-            if (box.mMin.x != FLT_MAX && box.mMin.x != -FLT_MAX) {
-                box.mMin.x -= q.x;
-                box.mMin.y -= q.y;
-                box.mMax.x += q.x;
-                box.mMax.y += q.y;
-            }
+            box.Inflate2(q, kBoxSentinel, dy_top);
         } else if ((a = args.OptionArguments("cube", 1)) != 0) {
             float f = Parser()->ParseFloat(a[0]);
             box.SetSymmetric(f);
-        } else if ((a = args.OptionArguments("box", 1)) != 0) {
-            Parser()->ParseVector3(&box.mMin.x, a[0]);
-            box.mMax = box.mMin;
-        } else if ((a = args.OptionArguments("circle", 1)) != 0) {
-            desc.mFlags |= 0x10u;
-            float f = Parser()->ParseFloat(a[0]);
-            box.Set(f, f, 0.0f);
-        } else if ((a = args.OptionArguments("sphere", 1)) != 0) {
-            desc.mFlags |= 0x10u;
-            float f = Parser()->ParseFloat(a[0]);
-            box.SetSymmetric(f);
-        } else if ((a = args.OptionArguments("ellipse", 1)) != 0) {
-            desc.mFlags |= 0x10u;
-            Parser()->ParseVector3(&box.mMin.x, a[0]);
-            box.mMax = box.mMin;
-        } else if ((a = args.OptionArguments("ellipsoid", 1)) != 0) {
-            desc.mFlags |= 0x10u;
-            Parser()->ParseVector3(&box.mMin.x, a[0]);
-            box.mMax = box.mMin;
-        } else if ((a = args.OptionArguments("ring", 2)) != 0) {
-            float f = Parser()->ParseFloat(a[0]);
-            desc.mRingThickness = ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
-            box.Set(f, f, 0.0f);
-        } else if ((a = args.OptionArguments("torus", 2)) != 0) {
-            Parser()->ParseVector3(&box.mMin.x, a[0]);
-            desc.mRingThickness = ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
-            box.mMax = box.mMin;
+        } else {
+            Vec3 tmp;
+            bool doFrom = true;
+            bool doParseV3 = false;
+            if ((a = args.OptionArguments("box", 1)) != 0) {
+                doParseV3 = true;
+            } else if ((a = args.OptionArguments("circle", 1)) != 0) {
+                mState->mDesc.mFlags |= 0x10u;
+                float f = Parser()->ParseFloat(a[0]);
+                box.Set(f, f, 0.0f);
+                doFrom = false;
+            } else if ((a = args.OptionArguments("sphere", 1)) != 0) {
+                mState->mDesc.mFlags |= 0x10u;
+                float f = Parser()->ParseFloat(a[0]);
+                box.SetSymmetric(f);
+                doFrom = false;
+            } else if ((a = args.OptionArguments("ellipse", 1)) != 0) {
+                mState->mDesc.mFlags |= 0x10u;
+                doParseV3 = true;
+            } else if ((a = args.OptionArguments("ellipsoid", 1)) != 0) {
+                mState->mDesc.mFlags |= 0x10u;
+                doParseV3 = true;
+            } else if ((a = args.OptionArguments("ring", 2)) != 0) {
+                float f = Parser()->ParseFloat(a[0]);
+                mState->mDesc.mRingThickness = ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
+                box.Set(f, f, 0.0f);
+                doFrom = false;
+            } else if ((a = args.OptionArguments("torus", 2)) != 0) {
+                Parser()->ParseVector3(&tmp.x, a[0]);
+                mState->mDesc.mRingThickness = ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
+            } else {
+                doFrom = false;
+            }
+            if (doParseV3)
+                Parser()->ParseVector3(&tmp.x, a[0]);
+            if (doFrom)
+                box.From(tmp);
         }
     }
 
     const char* const* off = args.OptionArguments("offset", 1);
     if (off != 0) {
         Vec3 o;
-        Parser()->ParseVector3(&o.x, off[0]);
-        if (box.mMin.x != FLT_MAX && box.mMin.x != -FLT_MAX) {
-            box.mMin.x += o.x;
-            box.mMin.y += o.y;
-            box.mMin.z += o.z;
-            box.mMax.x += o.x;
-            box.mMax.y += o.y;
-            box.mMax.z += o.z;
-        }
+        const Vec3* __restrict po = reinterpret_cast<const Vec3*>(Parser()->ParseVector3(&o.x, off[0]));
+        box.Translate(*po, kBoxSentinel);
     }
 
-    desc.mShape[0] = box.mMin.x;
-    desc.mShape[1] = box.mMin.y;
-    desc.mShape[2] = box.mMin.z;
-    desc.mShape[3] = box.mMax.x;
-    desc.mShape[4] = box.mMax.y;
-    desc.mShape[5] = box.mMax.z;
+    {
+        StoreShape4_3a30 storeShape;
+        cParticleBBox* __restrict pDst = &mState->mDesc.mShapeBox;
+        storeShape(*pDst, BoxWrap4_3a30(&box), BoxWrap4_3a30(&box));
+    }
 
     if (args.HasFlag("scaleParticles"))
-        desc.mFlags |= 0x800u;
+        mState->mDesc.mFlags |= 0x800u;
     if (args.HasFlag("resetIncoming"))
-        desc.mFlags |= 0x4000000u;
+        mState->mDesc.mFlags |= 0x4000000u;
 }
-
-}  // namespace
 
 static inline Vec2 MakeEmitRange(float v, float w)
 {

@@ -14,6 +14,7 @@ extern "C" void _ReadWriteBarrier(void);
 extern "C" void* __cdecl EASTL_allocator_allocate(unsigned n, const char* name, int, int, const char* file, int line); // 0x00f473a0
 extern "C" void  __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
+void* __cdecl FPStrCopy(void* dst, const void* src, unsigned n); // 0x011e0744
 extern "C" void* __cdecl memset(void*, int, unsigned);
 extern "C" unsigned __int64 __rdtsc(void);
 extern char gEmptyString[]; // 0x01667bac
@@ -61,6 +62,8 @@ extern void* g_pfnTable;             // 0x01668f20
 extern void* g_pfnReadDirectory;     // 0x00fcc210
 extern char  g_vtbl_143e540;         // primary vtable
 extern char  g_vtbl_13fc474;         // base vtable
+extern char  g_vtbl_141b838;
+extern void __cdecl FileMessageCallback(void*, void*, void*, void*, void*); // 0x0083f580
 
 typedef void* HANDLE;
 typedef unsigned long DWORD;
@@ -696,19 +699,265 @@ void __fastcall FileParser_ClearFilePaths(int* self)
     HashResetNotifyStub((void*)((char*)self + 0x28));
 }
 
+// Local string types with the retail inline constructor / destructor (eastl/string.h has none).
+extern "C" unsigned __cdecl strlen(const char*);
+#pragma intrinsic(strlen)
+struct FPStr8 : eastl::string8 {
+    FPStr8() { mpBegin = gEmptyString; mpEnd = gEmptyString; mpCapacity = gEmptyString + 1; }
+    __forceinline FPStr8(const char* p)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        char* b = 0;
+        const char* last = p + strlen(p);
+        unsigned len = (unsigned)(last - p);
+        unsigned n = len + 1;
+        char* b2;
+        if (n > 1) {
+            b = (char*)EASTL_allocator_allocate(n, g_allocName, 0, 0, g_allocFile, 0xd1);
+            mpCapacity = (char*)(n + (unsigned)b);
+            b2 = b;
+            mpBegin = b;
+            mpEnd = b;
+        } else {
+            b = gEmptyString;
+            mpCapacity = gEmptyString + 1;
+            b2 = gEmptyString;
+            mpBegin = b;
+            mpEnd = b;
+        }
+        FPStrCopy(b, p, len);
+        mpEnd = (char*)(b2 - p + last);
+        *mpEnd = 0;
+    }
+    __forceinline FPStr8(const char* p, const char* last)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        unsigned n = (unsigned)(last - p) + 1;
+        char* b;
+        if (n > 1)
+            b = (char*)EASTL_allocator_allocate(n, g_allocName, 0, 0, g_allocFile, 0xd1);
+        else
+            b = gEmptyString;
+        mpBegin = b;
+        mpEnd = b;
+        mpCapacity = b + n;
+        memcpy(b, p, n - 1);
+        mpEnd = (char*)(b - p + last);
+        *mpEnd = 0;
+    }
+    ~FPStr8()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+};
+
+struct FPWStr16 {
+    unsigned short* mpBegin;
+    unsigned short* mpEnd;
+    unsigned short* mpCapacity;
+    unsigned        mAllocator;
+    ~FPWStr16()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+};
+FPWStr16 __cdecl FP_ConvertToString16(FPStr8* src); // 0x0093c6d0
+
+struct FPSpecStr {
+    FPStr8         mPath;
+    unsigned short mFlags;
+    unsigned short mReserved12;
+};
+
+struct FPWatcherObj {
+    void*        mpVtbl;       // +0x00
+    char         mData[0x23c];
+    int          mRefCount;    // +0x240
+    void Construct();                      // 0x0092f960
+    FPWatcherObj() { Construct(); mpVtbl = &g_vtbl_141b838; mRefCount = 0; }
+    static void* operator new(unsigned n, const char* name, int a, int b, const char* file, int line)
+    {
+        return EASTL_allocator_allocate(n, name, a, b, file, line);
+    }
+    static void operator delete(void* p, const char*, int, int, const char*, int)
+    {
+        EASTL_allocator_deallocate(p);
+    }
+    void Setup();                          // 0x008de220
+    void SetOwner(void* cb, void* owner);  // 0x0092f5d0
+    bool SetPath(const unsigned short* p); // 0x0092fa50
+    bool SetFlags(unsigned f);             // 0x0092fa90
+    bool SetShareMode(unsigned f);         // 0x0092fac0
+    bool Start();                          // 0x0092faf0
+};
+
+struct FPWatcherPtr {
+    FPWatcherObj* p;
+    FPWatcherPtr(FPWatcherObj* o) : p(o) { if (p) ++p->mRefCount; }
+    ~FPWatcherPtr()
+    {
+        if (p) {
+            int rc = p->mRefCount;
+            _ReadWriteBarrier();
+            int n = rc - 1;
+            p->mRefCount = n;
+            if (n == 0) {
+                p->mRefCount = 1;
+                ((void(__thiscall*)(FPWatcherObj*, int))(*(void***)p)[0])(p, 1);
+            }
+        }
+    }
+    __declspec(noalias) __declspec(noinline) void Assign(const FPWatcherPtr& other)
+    {
+        FPWatcherObj* n = other.p;
+        FPWatcherObj* o = p;
+        if (n != o) {
+            if (n) ++n->mRefCount;
+            p = n;
+            if (o && --o->mRefCount == 0) {
+                o->mRefCount = 1;
+                ((void(__thiscall*)(FPWatcherObj*, int))(*(void***)o)[0])(o, 1);
+            }
+        }
+    }
+};
+
+struct FPWatcherMapOps : HashmapFileNotifyThis_83ff30 {
+    __declspec(noinline) FileNotifyIter_83ff30 FindNoalias(const void* key) // 0x007e2ea0
+    {
+        const FPStr8* k = (const FPStr8*)key;
+        unsigned h = 0x811c9dc5u;
+        for (const char* p = k->mpBegin; p != k->mpEnd; ++p)
+            h = (h * 0x01000193u) ^ (unsigned char)*p;
+        int* slot = mpBuckets + (h % mnBuckets);
+        for (int* n = (int*)*slot; n; n = (int*)n[5]) {
+            const FPStr8* nk = (const FPStr8*)n;
+            unsigned len = (unsigned)(k->mpEnd - k->mpBegin);
+            if ((unsigned)(nk->mpEnd - nk->mpBegin) == len) {
+                unsigned i = 0;
+                while (i < len && nk->mpBegin[i] == k->mpBegin[i]) ++i;
+                if (i == len)
+                    return FileNotifyIter_83ff30((int)n, (int)slot);
+            }
+        }
+        return end();
+    }
+    struct RehashRes_840420 { unsigned char need; unsigned char pad[3]; unsigned newCount; };
+    struct RehashPol_840420 { __declspec(noalias) void GetRehashRequired(RehashRes_840420* out, unsigned buckets, unsigned elems, unsigned add); }; // 0x00921440
+    __declspec(restrict) __declspec(noalias) static void* __cdecl SlotAlloc(unsigned n, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
+    __declspec(noalias) static void __cdecl SlotFree(void* p); // 0x00f47380
+    __declspec(noinline) static unsigned KeyLen_840420(const void* key)
+    {
+        const FPStr8* k = (const FPStr8*)key;
+        return (unsigned)(k->mpEnd - k->mpBegin);
+    }
+    __declspec(noinline) static unsigned KeyHash_840420(const void* key, unsigned len)
+    {
+        const FPStr8* k = (const FPStr8*)key;
+        unsigned h = 0x811c9dc5u;
+        for (unsigned i = 0; i < len; ++i)
+            h = (h * 0x01000193u) ^ (unsigned char)k->mpBegin[i];
+        return h;
+    }
+    __declspec(noinline) static char KeyChar_840420(const void* key, unsigned i)
+    {
+        return ((const FPStr8*)key)->mpBegin[i];
+    }
+    __declspec(noalias) __declspec(noinline) FPWatcherPtr* Slot(const void* key) // 0x0083ff30
+    {
+        FileNotifyIter_83ff30 it = FindNoalias(key);
+        if (it.node != end().node)
+            return (FPWatcherPtr*)(it.node + 0x10);
+        unsigned len = KeyLen_840420(key);
+        char* b = len ? (char*)SlotAlloc(len + 1, g_allocName, 0, 0, g_allocFile, 0xd1) : gEmptyString;
+        unsigned h = KeyHash_840420(key, len);
+        if (len) {
+            for (unsigned i = 0; i < len; ++i) b[i] = KeyChar_840420(key, i);
+            b[len] = 0;
+        }
+        RehashRes_840420 rr;
+        unsigned* mapU = (unsigned*)this;
+        ((RehashPol_840420*)((char*)this + 0x10))->GetRehashRequired(&rr, (unsigned)mnBuckets, mapU[3], 1);
+        int* node = (int*)SlotAlloc(0x18, g_allocName, 0, 0, g_allocFile, 0xd1);
+        node[0] = (int)b;
+        node[1] = (int)(b + len);
+        node[2] = (int)(b + len + 1);
+        node[3] = 0;
+        node[4] = 0;
+        node[5] = 0;
+        if (rr.need) {
+            int** newB = (int**)SlotAlloc((rr.newCount + 1) * 4, g_allocName, 0, 0, g_allocFile, 0xd1);
+            for (unsigned i = 0; i < rr.newCount; ++i) newB[i] = 0;
+            newB[rr.newCount] = (int*)newB;
+            for (unsigned i = 0; i < (unsigned)mnBuckets; ++i) {
+                int* cur = (int*)mpBuckets[i];
+                while (cur) {
+                    int* nxt = (int*)cur[5];
+                    const char* cs = (const char*)cur[0];
+                    const char* ce = (const char*)cur[1];
+                    unsigned ch = 0x811c9dc5u;
+                    for (const char* p = cs; p != ce; ++p)
+                        ch = (ch * 0x01000193u) ^ (unsigned char)*p;
+                    unsigned bi = ch % rr.newCount;
+                    cur[5] = (int)newB[bi];
+                    newB[bi] = cur;
+                    cur = nxt;
+                }
+            }
+            if ((unsigned)mnBuckets > 1)
+                SlotFree(mpBuckets);
+            mpBuckets = (int*)newB;
+            mnBuckets = (int)rr.newCount;
+        }
+        unsigned bi = h % (unsigned)mnBuckets;
+        node[5] = mpBuckets[bi];
+        mpBuckets[bi] = (int)node;
+        ++mapU[3];
+        return (FPWatcherPtr*)(node + 4);
+    }
+};
+
+struct FPSpecVecOps : FPSpecVec {
+    void PushBack(const FPSpecStr* spec);    // 0x008401a0
+};
+
+extern "C" __declspec(noalias) void __cdecl GetDirectoryName8(const char* fullPath, FPStr8* out); // 0x008428b0
+
 // @ 0x00840420
 void __fastcall FileParser_AddFilePath(int* self, int, char* path, int flags)
 {
-    eastl::string8 s;
-    s.mpBegin = gEmptyString;
-    s.mpEnd = gEmptyString;
-    s.mpCapacity = gEmptyString + 1;
-    const char* end = path;
-    while (*end) ++end;
-    s.assign(path, end);
-    MakeCaseInsensitive2(path, &s);
-    (void)self;
-    (void)flags;
+    cFileParser* fp = (cFileParser*)self;
+    FPSpecStr spec;
+    spec.mPath.assign(path, path + strlen(path));
+    spec.mFlags = (unsigned short)flags;
+    ((FPSpecVecOps*)&fp->mSpecs)->PushBack(&spec);
+    flags &= 0xfffb;
+    if ((flags & 6) != 0) {
+        FPStr8 dir;
+        GetDirectoryName8(spec.mPath.mpBegin, &dir);
+        FPWatcherMapOps* m = (FPWatcherMapOps*)&fp->mWatchers;
+        const char* dn = dir.mpBegin;
+        if (m->FindNoalias(&dir).node == m->end().node) {
+            const FPWatcherPtr w(new (g_allocName, 0, 0, 0, 0) FPWatcherObj);
+            if (w.p) {
+                w.p->Setup();
+                w.p->SetOwner((void*)&FileMessageCallback, fp);
+                FPStr8 tmp(dn);
+                w.p->SetPath(FP_ConvertToString16(&tmp).mpBegin);
+                w.p->SetFlags(8);
+                w.p->SetShareMode(5);
+                w.p->Start();
+                m->Slot(&dir)->Assign(w);
+            }
+        }
+    }
+    fp->mFilesModified = 1;
 }
 
 // @ 0x00840700
