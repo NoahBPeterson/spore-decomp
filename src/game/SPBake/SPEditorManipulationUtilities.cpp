@@ -2249,17 +2249,17 @@ struct Bitset60 {
 };
 class cSPEditorBlock_s004a_1a70;
 typedef AutoRefCount_s004a_1a70<cSPEditorBlock_s004a_1a70> BlockRef_s004a_1a70;
-struct Alloc_s004a_1a70 {
-    Alloc_s004a_1a70() {}
-    Alloc_s004a_1a70(const Alloc_s004a_1a70& o);                              // 0x00429360
+struct AllocCopyOut {
+    AllocCopyOut() {}
+    AllocCopyOut(const AllocCopyOut& o);                              // 0x00429360
 };
 struct BlockVec_s004a_1a70 {
     BlockRef_s004a_1a70* mpBegin;
     BlockRef_s004a_1a70* mpEnd;
     BlockRef_s004a_1a70* mpCapEnd;
-    Alloc_s004a_1a70 mAlloc;
-    BlockVec_s004a_1a70(const Alloc_s004a_1a70& a);                          // 0x00540470 (out-of-line ctor)
-    BlockVec_s004a_1a70() : mpBegin(0), mpEnd(0), mpCapEnd(0), mAlloc(Alloc_s004a_1a70()) {}
+    AllocCopyOut mAlloc;
+    BlockVec_s004a_1a70(const AllocCopyOut& a);                          // 0x00540470 (out-of-line ctor)
+    BlockVec_s004a_1a70() : mpBegin(0), mpEnd(0), mpCapEnd(0), mAlloc(AllocCopyOut()) {}
     ~BlockVec_s004a_1a70();                                       // 0x00453eb0
     void push_back(const BlockRef_s004a_1a70& r);                 // 0x004541f0
     void DoDestroy(BlockRef_s004a_1a70* first, BlockRef_s004a_1a70* last);   // 0x00454280
@@ -2369,7 +2369,7 @@ Vec3_s004a_3dc0* __cdecl FUN_0041dc10(Vec3_s004a_3dc0* out, const Vec3_s004a_3dc
 Vec3_s004a_3dc0* __cdecl FUN_0041db10(Vec3_s004a_3dc0* out, const Vec3_s004a_3dc0* a, const Vec3_s004a_3dc0* b); // @ 0x41db10 (a - b)
 float __cdecl VectorLength(const Vec3_s004a_3dc0* v);                           // @ 0x40ae50
 bool __fastcall FUN_0044c030(void* block);                           // @ 0x44c030
-struct cMWModel_s004a_3dc0 {
+struct cMWModelNoCopy {
     char pad0[0xc];
     Vec3_s004a_3dc0 mPos;                      // +0xc
     char pad18[0x40 - 0x18];
@@ -2379,10 +2379,10 @@ struct cMWModel_s004a_3dc0 {
 };
 void __fastcall CountedRelease(void* p);                             // @ 0x40f360
 struct RefPtr {
-    cMWModel_s004a_3dc0* p;
-    RefPtr(cMWModel_s004a_3dc0* q) : p(q) { if (p) p->AddRef(); }
+    cMWModelNoCopy* p;
+    RefPtr(cMWModelNoCopy* q) : p(q) { if (p) p->AddRef(); }
     ~RefPtr() { if (p) CountedRelease(p); }
-    cMWModel_s004a_3dc0* get() const { return p; }
+    cMWModelNoCopy* get() const { return p; }
 };
 struct cSPEditorBlock_s004a_3dc0;
 struct BlockVec_s004a_3dc0 { cSPEditorBlock_s004a_3dc0** mpBegin; cSPEditorBlock_s004a_3dc0** mpEnd; cSPEditorBlock_s004a_3dc0*& operator[](int i) { cSPEditorBlock_s004a_3dc0** p = mpBegin + i; return *p; } };
@@ -2404,8 +2404,8 @@ struct cSPEditorBlock_s004a_3dc0 {
     char pad348[0x3e0 - 0x348];
     cSPEditorBlock_s004a_3dc0* mParent;                     // +0x3e0
     char pad3e4[0x3f0 - 0x3e4];
-    cMWModel_s004a_3dc0* mModel;                            // +0x3f0
-    cMWModel_s004a_3dc0* GetModel() { return mModel; }
+    cMWModelNoCopy* mModel;                            // +0x3f0
+    cMWModelNoCopy* GetModel() { return mModel; }
     char pad3f4[0xdc8 - 0x3f4];
     Bits60 mFlags;                               // +0xdc8
     cSPEditorBlock_s004a_3dc0* GetField33c() { return mField33c; }
@@ -3734,11 +3734,11 @@ template<class T> struct vector_s004a_0b70 {
     void push_back(const T& v);                              // @ 0x454860
     ~vector_s004a_0b70();                                               // @ 0x425990
 };
-struct UIntVector_s004a_0b70 {
+struct UIntVectorNoCopy {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator[2];
     void AllocatorInit(struct SPAllocTmp* tmp);              // 0x429360
     void push_back(const uint32_t& v);                       // 0x454860
-    ~UIntVector_s004a_0b70();                                           // 0x425990
+    ~UIntVectorNoCopy();                                           // 0x425990
 };
 struct cSPEditorBlock_s004a_0b70;
 struct cSPEditorModel_s004a_0b70 {
@@ -10824,7 +10824,7 @@ void FUN_4a1070(cSPEditorBlock_s004a_0b70* block)
     bool anyUnsnapped = false;
     cSPEditorBlock_s004a_0b70* liveBlock = 0;
     cSPEditorHandle* firstHandle = 0;
-    UIntVector_s004a_0b70 selected;
+    UIntVectorNoCopy selected;
     selected.mpBegin = 0; selected.mpEnd = 0; selected.mpCapacity = 0;
     SPAllocTmp allocTmp;
     selected.AllocatorInit(&allocTmp);
@@ -10923,7 +10923,7 @@ void FUN_4a1a70(void* unused, cSPEditorBlock_s004a_1a70* block)
             void* ctx = FUN_00401060();
             if (ctx) {
                 rwVec3 v(*(rwVec3*)&block->mField144);
-                Alloc_s004a_1a70 al;
+                AllocCopyOut al;
                 BlockVec_s004a_1a70 vec(al);
                 {
                     BlockRef_s004a_1a70 r(block);
