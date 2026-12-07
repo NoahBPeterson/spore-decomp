@@ -1748,7 +1748,8 @@ struct PlanetCls {
     char  mPad178[0x188 - 0x178];  // +0x178
     RefCountedA* m188;             // +0x188
     void* m18c;                    // +0x18c
-    char  mPad190[0x1c0 - 0x190];  // +0x190
+    char  mPad190[0x198 - 0x190];  // +0x190
+    char  m198[0x1c0 - 0x198];     // +0x198 (cGonzagoTimer)
     void* m1c0;                    // +0x1c0
     char  mPad1c4[0x11c0 - 0x1c4]; // +0x1c4
     EaMap mScanned;                // +0x11c0
@@ -9211,12 +9212,13 @@ void PlanetCls::FUN_00c72e10(char* pd)
 {
     void* self = this;
     (void)self;
-    int nVeh = *(int**)(pd + 0xb4) - *(int**)(pd + 0xb0);
+    ComCtxRef* pData = (ComCtxRef*)pd;
+    int nVeh = pData->mVehEnd - pData->mVehBegin;
 
     char* vehMap[3] = {0, 0, 0};
     if (nVeh > 0) {
         for (int i = 0; i < nVeh; ++i) {
-            int v = (*(int**)(pd + 0xb0))[i];
+            int v = pData->mVehBegin[i];
             void* raw = EASTL_allocator_allocate(0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
             void* node = raw ? FUN_00ff0db0(v) : 0;
             FUN_00a110b0((void*)v, node);
@@ -9256,7 +9258,7 @@ void PlanetCls::FUN_00c72e10(char* pd)
     void* raw = EASTL_allocator_allocate(0x50, "Simulator/cCivData", 0, 0, 0, 0);
     void* civ = raw ? FUN_00ff3220(pd, &vehMap[0], &cityMap[0]) : 0;
     FUN_00b8eec0(civ);
-    int n = *(int**)(pd + 0xb4) - *(int**)(pd + 0xb0);
+    int n = pData->mVehEnd - pData->mVehBegin;
     for (int i = 0; i < n; ++i)
         FUN_00c9eae0(civ);
 
@@ -9458,11 +9460,11 @@ void PlanetCls::FUN_00c733b0()
 void** PlanetCls::FUN_00c73520(void** out)
 {
     out[0] = 0; out[1] = 0; out[2] = 0;
-    char* p = *(char**)((char*)this + 0x13c);
-    int n = *(int**)(p + 0x160) - *(int**)(p + 0x15c);
+    ComCtxRef* p = mPData;
+    int n = (int*)p->mCivVec.end - (int*)p->mCivVec.begin;
     if (n > 0) {
         for (int i = 0; i < n; ++i) {
-            void* civ = ((void**)*(void**)(p + 0x15c))[i];
+            void* civ = ((void**)p->mCivVec.begin)[i];
             PtrPair* cities = (PtrPair*)((CivData_005c65e0*)civ)->GetCities();
             int m = cities->end - cities->begin;
             for (int j = 0; j < m; ++j) {
@@ -9506,50 +9508,47 @@ int* PlanetCls::FUN_00c735e0(int* key)
 // @ 0x00c73680
 void PlanetCls::FUN_00c73680()
 {
-    char* s = (char*)this;
-    *(void**)s = &vtbl_CPlanet_014725d8;
-    *(void**)(s + 0xd4) = &vtbl_CPlanet_gd_01472580;
-    *(void**)(s + 0xd8) = &vtbl_CPlanet_d8_01472570;
+    mpVtbl = &vtbl_CPlanet_014725d8;
+    mpVtblD4 = &vtbl_CPlanet_gd_01472580;
+    mpVtblD8 = &vtbl_CPlanet_d8_01472570;
     void* sm = SP_StarManager_00b3d2a0();
     FUN_00ba70d0(sm);
     FUN_00c733b0();
 
-    void* p = *(void**)(s + 0x1c0);
+    void* p = m1c0;
     if (p != 0)
         ((void(__thiscall*)(void*))(*(void***)p)[0xc0 / 4])(p);
-    cGonzagoTimer_dtor_00b638b0(s + 0x198);
-    p = *(void**)(s + 0x18c);
+    cGonzagoTimer_dtor_00b638b0(m198);
+    p = m18c;
     if (p != 0)
         ((void(__thiscall*)(void*))(*(void***)p)[0xc0 / 4])(p);
-    p = *(void**)(s + 0x188);
-    if (p != 0)
-        ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
-    FUN_004b5440(s + 0x170);
+    if (m188 != 0)
+        m188->Release();
+    FUN_004b5440(&m170);
     {
-        int* a = *(int**)(s + 0x15c);
-        int* b = *(int**)(s + 0x164);
+        int* a = m15c;
+        int* b = m164;
         int d = ((char*)b - (char*)a) & 0xfffffffe;
         if (d > 2 && a != 0)
             EASTL_allocator_deallocate(a);
     }
-    p = *(void**)(s + 0x154);
+    if (m154 != 0)
+        m154->Release();
+    p = mPData;
     if (p != 0)
         ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
-    p = *(void**)(s + 0x13c);
-    if (p != 0)
-        ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
-    int* m = *(int**)(s + 0x138);
+    int* m = m138;
     if (m != 0) {
         if (m[0x40 / 4] > 1) {
             m[0x40 / 4] -= 1;
-            cGameData_dtor_00b184c0(s + 0xd4);
+            cGameData_dtor_00b184c0(&mpVtblD4);
             FUN_00c8a420();
             return;
         }
         unsigned f = (unsigned)m[1] >> 31;
         ((void(__thiscall*)(void*, unsigned))(*(void***)m)[0x170 / 4])(m, f);
     }
-    cGameData_dtor_00b184c0(s + 0xd4);
+    cGameData_dtor_00b184c0(&mpVtblD4);
     FUN_00c8a420();
 }
 
@@ -9568,9 +9567,8 @@ void FUN_00c737a0(void* self, void* a, void* b)
 // @ 0x00c73b60
 void PlanetCls::FUN_00c73b60()
 {
-    char* s = (char*)this;
-    FUN_00b8de60(*(void**)(s + 0x13c));
-    FUN_00b8df20(*(void**)(s + 0x13c));
+    FUN_00b8de60(mPData);
+    FUN_00b8df20(mPData);
 
     void* nm = SP_NounManager_00b3d300();
     void* vec = SP_cGameNounManager_GetGameDataVector(nm, (void*)0x00b21080, (void*)0x00d3d420,
@@ -9594,7 +9592,7 @@ void PlanetCls::FUN_00c73b60()
         void* raw = EASTL_allocator_allocate(0x18, "Simulator/cTribeData", 0, 0, 0, 0);
         void* td = raw ? cTribeData_ctor_00ff0610(v) : 0;
         FUN_00c8ea30((void*)v, td);
-        FUN_00b8ef00(*(void**)(s + 0x13c), td);
+        FUN_00b8ef00(mPData, td);
     }
 }
 
