@@ -1,0 +1,12 @@
+# 0x00723140: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsMeshJoin.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?Build@MeshBuild@@QAEXXZ t1426 ecx
+scratch ?Build@MeshBuild@@QAEXXZ t1427 eax
+scratch ?Build@MeshBuild@@QAEXXZ t1422 edx
+scratch ?Build@MeshBuild@@QAEXXZ t1435 ecx
+scratch ?Build@MeshBuild@@QAEXXZ t1520 eax
+scratch ?Build@MeshBuild@@QAEXXZ t1372 edx
+scratch ?Build@MeshBuild@@QAEXXZ t196 eax
+order ?Build@MeshBuild@@QAEXXZ 10 12 < 13 < 11
+order ?Build@MeshBuild@@QAEXXZ 31 6 < 1
+corder ?Build@MeshBuild@@QAEXXZ _f0$21113 < _f1$21123 < _counter$ < _chunkId$21095 < tv1506 < _t$21100
