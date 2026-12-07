@@ -87,25 +87,34 @@ struct Vec12 {
 extern "C" T3c* __cdecl copy_2130(T3c* first, T3c* last, T3c* dst); // 0x00ac2130
 
 // ---- items of slice s00ac8d00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct CGSub { void FUN_00d57a60(void* v); };
-struct CGSub2 { void FUN_00d61880(); };
 struct CCity { void* GetCivilization(int a); };
-struct CT {
+struct CityVis;
+struct IObj_s00ac_7ab0;
+struct CityVisHolder {
     char  pad0[0x20];
     float* mpSphereBegin;     // +0x20
     float* mpSphereEnd;       // +0x24
     char  pad1[0xa4 - 0x28];
-    void* mpA4;               // +0xa4
+    CityVis* mpA4;            // +0xa4
     char  pad2[0xbc - 0xa8];
     void* mpBC;               // +0xbc
+    char  pad1b[0x12c - 0xc0];
+    int   m12c;               // +0x12c
+    char  pad3[0x160 - 0x130];
+    int   m160;               // +0x160
+    int*  FUN_00ac84d0(int which);
+    void  FUN_00ac86b0(int v);
+    void  FUN_00ac8130();
+    void  FUN_00ac84f0(IObj_s00ac_7ab0* p);
+    void  FUN_00ac8cd0(int a, int b);
     void  FUN_00ac8d00(int city, int a);
     void  FUN_00ac8d40(int a);
     bool  FUN_00ac8d60(int a);
     bool  FUN_00ac8d80(float* p);
     bool  FUN_00ac8df0(float* p);
     void  FUN_00ac8e90();
-};
-// ---- items of slice s00ac8d00 end
+    void  FUN_00ace4e0(void* param_2);
+};// ---- items of slice s00ac8d00 end
 
 // ---- items of slice s00acd4a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  ReadInt32(void* s, void* v, int one, int zero);     // 0x93a780
@@ -234,11 +243,6 @@ virtual void g04();
 virtual void g08();
 virtual void g0c();
     void FUN_00ace320();
-};
-struct CCityOwner {
-    char pad0[0xa4];
-    void* mpA4;      // +0xa4
-    void FUN_00ace4e0(void* param_2);
 };
 // ---- items of slice s00acd4a0 end
 
@@ -656,6 +660,9 @@ struct CityVisCity {
 };
 struct CityVis {
     void FUN_00d590b0(int eventKind, Vector3* center, float radius);   // 0x00d590b0
+    void FUN_00d5bfa0(int b);                   // 0x00d5bfa0
+    void FUN_00d57a60(void* v);                 // 0x00d57a60
+    void FUN_00d61880();                        // 0x00d61880
     uint8_t   pad00[0x10];                      // +0x00
     GonzagoTimer mTimer;                        // +0x10 (cGonzagoTimer)
     ActionCircle mCircle30;                     // +0x30
@@ -1338,24 +1345,8 @@ struct IObj_s00ac_7ab0 {                                  // +0x00 arg char, +0x
     virtual void  b1c();
     virtual int   b20();
 };
-struct CVis {
-    char  pad0[0xa4];
-    void* mpA4;                 // +0xa4
-    char  pad1[0xbc - 0xa8];
-    void* mpBC;                 // +0xbc
-    char  pad1b[0x12c - 0xc0];
-    int   m12c;                 // +0x12c
-    char  pad2[0x160 - 0x130];
-    int   m160;                 // +0x160
-    int*  FUN_00ac84d0(int which);
-    void  FUN_00ac86b0(int v);
-    void  FUN_00ac8130();
-    void  FUN_00ac84f0(IObj_s00ac_7ab0* p);
-    void  FUN_00ac8cd0(int a, int b);
-};
 struct CCityVis2 { void CitizenNeedsRemoval(IObj_s00ac_7ab0* p); };
 struct CReceiver  { void FUN_00d59200(IObj_s00ac_7ab0* p); };
-struct CG         { void FUN_00d5bfa0(int b); };
 struct CDirectPropertyList {
     void GetIntProperty(int id);          // 0x6a2660
 };
@@ -2020,7 +2011,7 @@ void Vec12::DoAssignValues(Vec3f* position, const Vec3f& value)
 }
 
 // 0x00ac8130: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ac8130/s00ac8130.cpp
-void CVis::FUN_00ac8130()
+void CityVisHolder::FUN_00ac8130()
 {
     void* a = operator_new6(0x34, "Simulator", 0, 0, 0, 0);
     void* ta = a ? FUN_00b95050(a) : 0;
@@ -2067,15 +2058,15 @@ void CVis::FUN_00ac8130()
 }
 
 // @ 0x00ac84d0
-int* CVis::FUN_00ac84d0(int which)
+int* CityVisHolder::FUN_00ac84d0(int which)
 {
-    int* r = (int*)((char*)this + 0x12c);
-    if (which != 1) r = (int*)((char*)this + 0x160);
+    int* r = &m12c;
+    if (which != 1) r = &m160;
     return r;
 }
 
 // @ 0x00ac84f0
-void CVis::FUN_00ac84f0(IObj_s00ac_7ab0* p)
+void CityVisHolder::FUN_00ac84f0(IObj_s00ac_7ab0* p)
 {
     if (p && p->b20() == (int)0x18eb4b7) {
         ((CCityVis2*)mpA4)->CitizenNeedsRemoval(p);
@@ -2191,45 +2182,45 @@ void __stdcall FUN_00ac8b60(void* self)
 }
 
 // @ 0x00ac8cd0
-void CVis::FUN_00ac8cd0(int a, int b)
+void CityVisHolder::FUN_00ac8cd0(int a, int b)
 {
-    void* g = mpA4;
-    if (g && *(int*)((char*)g + 0xaf0) == a) {
-        ((CG*)g)->FUN_00d5bfa0(b);
+    CityVis* g = mpA4;
+    if (g && (int)g->mpCityAF0 == a) {
+        g->FUN_00d5bfa0(b);
     }
 }
 
 // @ 0x00ac8d00
-void CT::FUN_00ac8d00(int city, int a)
+void CityVisHolder::FUN_00ac8d00(int city, int a)
 {
-    if ((mpA4) && *(int*)((char*)(mpA4) + 0xaf0) == city) {
+    if ((mpA4) && (int)mpA4->mpCityAF0 == city) {
         void* u = ((CCity*)city)->GetCivilization(a);
-        ((CGSub*)(mpA4))->FUN_00d57a60(u);
+        mpA4->FUN_00d57a60(u);
     }
 }
 
 // @ 0x00ac8d40
-void CT::FUN_00ac8d40(int a)
+void CityVisHolder::FUN_00ac8d40(int a)
 {
-    void* g = mpA4;
-    if (g && *(int*)((char*)g + 0xaf0) == a) {
-        ((CGSub2*)g)->FUN_00d61880();
+    CityVis* g = mpA4;
+    if (g && (int)g->mpCityAF0 == a) {
+        g->FUN_00d61880();
     }
 }
 
 // @ 0x00ac8d60
-bool CT::FUN_00ac8d60(int a)
+bool CityVisHolder::FUN_00ac8d60(int a)
 {
     int r = 0;
     if (mpA4) {
-        r = *(int*)((char*)mpA4 + 0xaf0);
+        r = (int)mpA4->mpCityAF0;
         if (r == a) return true;
     }
     return false;
 }
 
 // @ 0x00ac8d80
-bool CT::FUN_00ac8d80(float* p)
+bool CityVisHolder::FUN_00ac8d80(float* p)
 {
     float* pf = mpSphereBegin;
     float* end = mpSphereEnd;
@@ -2732,7 +2723,7 @@ void GonzagoSub2::FUN_00ace320()
 }
 
 // @ 0x00ace4e0
-void CCityOwner::FUN_00ace4e0(void* param_2)
+void CityVisHolder::FUN_00ace4e0(void* param_2)
 {
     int* app = (int*)SP_App_s00ac_d4a0();
     int* a = (int*)(*(int (__thiscall*)(int*))((char*)*app + 0x50))(app);
