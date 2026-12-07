@@ -24,6 +24,8 @@ extern "C" char g_1499a30[];
 #include "SP/cStarRecord.h"
 #include <math.h>
 #include <intrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // unnamed retail callees and globals (address in the comment)
 extern float gCityRadius;               // 0x015b7d08
@@ -191,9 +193,6 @@ extern cSerializerList gRouteManagerSerializerList;     // 0x015b7fe0
 
 // ---- items of slice s010393a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VSLOT(n) virtual void _v##n();
-struct Vector3 {
-    float x, y, z;
-};
 struct IMessageServer {
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4)
     virtual void SendMSG(uint32_t id, void* msg, void* target);              // +0x14

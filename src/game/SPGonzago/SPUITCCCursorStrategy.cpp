@@ -16,15 +16,12 @@
 #include "cSPUILayout.h"
 using SP::cCombatant;
 #include "SP/cCivilization.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cCivilization;
 
 // ---- items of slice s00e35370 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PAD_VIRT(n) virtual void _v##n()
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct Rectangle { float x1, y1, x2, y2; };
 bool __cdecl Vector3NotEqual(const Vector3& a, const Vector3& b);   // 0x0041DD30
 bool __cdecl Vector3Equal(const Vector3& a, const Vector3& b);      // 0x004232C0

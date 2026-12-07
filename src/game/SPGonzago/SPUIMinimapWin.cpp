@@ -15,6 +15,9 @@
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/Draw2D.h"
 #include "EA/UTFWin/IWindow.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void*  __cdecl memcpy(void*, const void*, unsigned int);
@@ -367,7 +370,6 @@ extern const wchar_t g_147fb74[];                    // L"MinimapIcons"
 extern const wchar_t g_147fb4c[];                    // L"ui_material_minimap"
 extern const unsigned g_147f678[];                   // message id table
 extern const char g_147fad0[], g_147fabc[], g_147fb90[], g_147fb38[], g_13f6b3c[];
-struct Vector3 { float x, y, z; };
 static inline void Release(void* p) {
     if (p) ((void(__thiscall*)(void*))(*(void***)p)[4 / 4])(p);
 }
@@ -1427,9 +1429,6 @@ static __forceinline uint32_t PickImageID(uint32_t f, uint32_t mode, uint32_t in
 // ---- items of slice s00e100e0 end
 
 // ---- items of slice s00e10e30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector2 {
-    float x, y;
-};
 struct Vector3_s00e1_0e30 {
     float x, y, z;
     Vector3_s00e1_0e30() {}

@@ -56,6 +56,8 @@ extern int g_15acc34;                                  // 0x015ACC34
 #include "SP/cViewer.h"
 using SP::cString;
 #include "EA/UTFWin/IWinProc.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::UTFWin::IWinProc;
 using EA::Stopwatch;
 
@@ -2717,7 +2719,6 @@ struct cScenarioTutorials_s00ef_9e40 {
 // ---- items of slice s00ef9e40 end
 
 // ---- items of slice s00efb4e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3 { float x, y, z; };
 struct efQuat4 { float x, y, z, w; };      // 16-byte orientation block
 extern Vector3 gVecBase[];              // 0x015ad198  (Vector3 table used by FUN_00ef8390)
 struct Simulator_s00ef_b4e0;

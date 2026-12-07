@@ -27,6 +27,8 @@ extern "C" char g_147b278[];
 #include <intrin.h>
 using SP::cVarListSerializer;
 #include "rw/math/vpu/Quaternion.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
 // unnamed retail callees and globals (address in the comment)
@@ -808,7 +810,6 @@ extern "C" bool  __cdecl FUN_00d9a360(void* out12, float* dir);     // 0x00d9a36
 extern "C" void* __cdecl FUN_00a0a360(void*** vecBegin, void** end, void** valuePtr);  // 0x00a0a360
 extern "C" void  FUN_00d502f0(void* self);                                  // 0x00d502f0
 struct cSPVector2_s00d5_0380 { float x, y; };      // SP::cSPVector2 (struct, 8 bytes)
-struct Vector3    { float x, y, z; };
 struct VecMapU32_s00d5_0380 {
     u32* mpBegin;   // +0x00
     u32* mpEnd;     // +0x04

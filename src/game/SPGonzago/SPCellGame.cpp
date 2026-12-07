@@ -27,6 +27,8 @@
 #include "SP/cSPFluidParticles.h"
 #include "SP/cCellMode.h"
 #include "rw/math/vpu/Vector2.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Vector2;
 
 // unnamed retail callees and globals (address in the comment)
@@ -1267,7 +1269,6 @@ extern float gFar;                    // 0x013f0620 = 10000.0f
 typedef uint8_t  uint8;
 typedef uint16_t uint16;
 typedef uint32_t uint32;
-struct Vector3 { float x, y, z; };
 #define B_s00e6_b370(p,o) (*(uint8*)((char*)(p) + (o)))
 extern char* gspCellGame_s00e6_b370;             // 0x016b3c04
 struct Registry {                     // cSPObjectPool at gspCellGame + 0x1c (thiscall)

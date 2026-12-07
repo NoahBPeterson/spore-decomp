@@ -17,18 +17,14 @@ extern "C" char g_13f6b3c[];
 #include <float.h>
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cModelInstance;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // ---- items of slice s00e8e0d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(unsigned int, void* p) throw() { return p; }
 void* __cdecl operator_new(unsigned size, const char* file, int a, int b, int c, int d);  // 0xf473a0
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
-    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct cSPTransform_s00e8_e0d0;
 struct IRefCounted {
     virtual void v00();

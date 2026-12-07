@@ -44,6 +44,9 @@ extern "C" char g_15d115d[];
 #include "EA/Swarm/cIEffectsWorld.h"
 using nSPCreatureAnim::queued_blender;
 #include "rw/math/vpu/Vector4.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using rw::math::vpu::Vector4;
 
 // ---- items of slice s00a01810 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -393,8 +396,6 @@ extern bool g_cullByPlane;          // 0x01551a91
 extern bool g_cullBySphere;         // 0x01551a90
 extern const float kMinusBoxHalf;   // 0x01448bc8 (-0.15)
 template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
-struct Vector3 { float x, y, z; };
-struct Quaternion { float x, y, z, w; };
 struct Matrix3 { Matrix3() {} float m[9]; };
 struct Color4f { float r, g, b, a; };
 struct ColorARGB { uint8_t b, g, r, a; };

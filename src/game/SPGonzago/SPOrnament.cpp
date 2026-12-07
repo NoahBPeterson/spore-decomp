@@ -43,6 +43,8 @@ extern "C" char g_146c56c[];
 #include "SP/cTerrainSphere.h"
 #include "SP/cTotemPole.h"
 #include "EA/ResourceMan/Key.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
@@ -352,7 +354,6 @@ struct cInteractiveOrnament_s00c4_04c0 : cInteractableObject_s00c4_04c0 {
 // ---- items of slice s00c404c0 end
 
 // ---- items of slice s00c68280 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3 { float x, y, z; };
 struct Vec {
     int** begin;
     int** end;

@@ -14,11 +14,10 @@
 #include "SP/cSpatialObject.h"
 #include <math.h>
 #include <intrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00d990a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3 {
-    float x, y, z;
-};
 extern Vector3 gStimulusDefaultVec;
 struct behavior_stimuli {
     int32_t mStimulusID;                                              // +0x00

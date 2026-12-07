@@ -27,6 +27,9 @@ extern "C" char g_148f598[];
 #include "SP/cTerrainMapSet.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using EA::Random::RandomLinearCongruential;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
@@ -407,8 +410,6 @@ extern GateList g_gateList;               // 0x015B0E48
 typedef unsigned char  uint8;
 typedef unsigned short uint16;
 typedef unsigned int   uint32;
-struct Vector3 { float x, y, z; };
-struct Vector2 { float x, y; };
 struct Matrix3 { float m[9]; Matrix3* Assign(const Matrix3* src); };   // 0x0041cb40
 struct cTransform {                       // EA::Swarm::cTransform, 0x38
     uint16 mFlags;

@@ -27,6 +27,8 @@ using SP::cDefaultAoEArea;
 using SP::cGameNounManager;
 using SP::cSPSpaceToolData;
 #include "rw/math/vpu/Quaternion.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
 extern "C" void _ReadWriteBarrier();
@@ -203,7 +205,6 @@ static inline void* PM_BuildSurfaceOrientation(float* a, float* b) {
 static inline void PM_Construct(void* pm, float* out, float* dir) {
     ((void (__thiscall*)(void*, float*, float*))0x00b3d350)(pm, out, dir);
 }
-struct Vector3 { float x, y, z; };
 struct Matrix33 {
     float m[9];
     void Ctor(const void* init);                     // 0x0041cb40

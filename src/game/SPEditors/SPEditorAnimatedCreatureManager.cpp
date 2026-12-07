@@ -37,6 +37,8 @@ extern float gAnim2_5;      // 0x013f6488
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorModel.h"
 #include <string.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
 // ---- items of slice s0059acb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float gAnimB0;       // 0x013f561c
@@ -441,7 +443,6 @@ struct Matrix33T {
     Matrix33T() {}
     Matrix33T& operator=(const Matrix33T& o);     // out of line @ 0x0041cb40
 };
-struct Quaternion { float x, y, z, w; };
 typedef eastl::rbtree_s0059_b4b0<unsigned int, EA::AutoRefCount_s0059_b4b0<SP::cSPEditorAnimatedCreatureData_s0059_b4b0> > CreatureMap;
 typedef EA::AutoRefCount_s0059_b4b0<SP::cSPEditorAnimatedEventInfo_s0059_b4b0> EventRef;
 SP::cSPVector3 Normalize(const SP::cSPVector3& v);                                          // 0x00436ce0

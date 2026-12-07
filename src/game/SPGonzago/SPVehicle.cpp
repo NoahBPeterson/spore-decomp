@@ -68,6 +68,8 @@ extern void*  g_1474a5c[];                             // 0x01474a5c table
 #include "SP/cTribe.h"
 #include "SP/cDataSerializationInfo.h"
 #include "SP/cSPSpaceToolData.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cString;
 using SP::cSPTimer;
 using SP::cLocomotiveObject;
@@ -1125,7 +1127,6 @@ struct Vector3_s00ca_46c0 {
     Vector3_s00ca_46c0() {}
     Vector3_s00ca_46c0(float a, float b, float c) : x(a), y(b), z(c) {}
 };
-struct Quaternion { float x, y, z, w; };
 extern Vector3_s00ca_46c0 g_AxisYaw;   // 0x0169a28c
 extern Vector3_s00ca_46c0 g_AxisPitch; // 0x0169a298
 extern Vector3_s00ca_46c0 g_AxisRoll;  // 0x0169a2a4

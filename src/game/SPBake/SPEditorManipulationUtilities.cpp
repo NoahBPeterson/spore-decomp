@@ -60,6 +60,8 @@ extern "C" double __cdecl fabs(double);
 using EA::COM::IRefCount;
 using EA::ResourceMan::Key;
 #include "EA/Text/Typesetter.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 typedef EA::Text::Typesetter::Item Item;
 
 // ---- items of slice s00435d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3075,9 +3077,6 @@ struct Vector3R : Vector3_s0048_e590 {};
 struct RwVector3 {
     float x, y, z;
     RwVector3(const RwVector3& o);  // 0x004098a0
-};
-struct Matrix33 {
-    float m[9];
 };
 struct Matrix3_s0048_e590 {
     Vector3_s0048_e590 m[3];

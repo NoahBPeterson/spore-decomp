@@ -44,6 +44,8 @@ using SP::cGameNounManager;
 using SP::cCommunity;
 using SP::cPropertyList;
 #include "EA/UTFWin/IWinProc.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::UTFWin::IWinProc;
 
 // ---- items of slice s00ccfc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1910,7 +1912,6 @@ struct Vector3 {
     Vector3& operator=(const Vector3& o) { x = o.x; y = o.y; z = o.z; return *this; }
     void Normalize_00fb8db0();
 };
-struct Vector4 { float x, y, z, w; };
 struct Matrix3 { Vector3 r[3]; };
 struct BoundingBox { Vector3 lower, upper; };
 struct Property {

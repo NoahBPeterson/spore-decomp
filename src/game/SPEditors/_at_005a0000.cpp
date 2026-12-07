@@ -42,6 +42,8 @@ extern char vtbl_5a2300_b;
 #include "cSPVector3.h"
 #include "SP/cSPEditorTuning.h"
 #include <intrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cLocalInputState;
 #pragma intrinsic(fabs)
 
@@ -336,7 +338,6 @@ struct Vector3_s005a_8d20 {
     Vector3_s005a_8d20 operator-(const Vector3_s005a_8d20& b) const { return Vector3_s005a_8d20(x - b.x, y - b.y, z - b.z); }
     float Dot(const Vector3_s005a_8d20& b) const { return x * b.x + y * b.y + z * b.z; }
 };
-struct Quaternion { float x, y, z, w; };
 struct Matrix3 {
     float m[9];
     Matrix3& SetRotation(const Quaternion& q);   // 0x0041CB40

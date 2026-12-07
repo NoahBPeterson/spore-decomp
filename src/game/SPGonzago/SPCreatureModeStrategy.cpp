@@ -42,6 +42,8 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "SP/cSpeciesProfile.h"
 #include "SP/cTelemetry.h"
 #include "SP/cTelemetryItem.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cGameNounManager;
 #pragma warning(disable: 4035)
 #pragma warning(default: 4035)
@@ -369,7 +371,6 @@ extern float g_0169e140;   // 0x0169e140  last-seen avatar y
 extern float g_0169e144;   // 0x0169e144  last-seen avatar z
 #pragma pack(push, 4)
 #pragma pack(pop)
-struct Vector2 { float x, y; };
 struct Vector3_s00d2_dd20 { float x, y, z; };
 struct CreatureModeState {
     int           mSelectedIndex;   // +0x00

@@ -27,6 +27,8 @@
 #include <intrin.h>
 using SP::cSolarSystem;
 #include "rw/math/vpu/Quaternion.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 #pragma warning(disable: 4100)
 
@@ -554,7 +556,6 @@ extern const float   kDist5;           // 0x015b6894  5.0f
 extern const float   kNearTargetDist;  // 0x015b6898  state-6 approach threshold
 extern const float   kNearPosDist;     // 0x01477fc0  300.0f
 extern const float   kOrbitSpeed;      // 0x016dc720  per-UFO orbit angle seed scale
-struct Vector3 { float x, y, z; };
 extern const Vector3 kYAxis;           // 0x015b64c4  (0,1,0)
 extern const Vector3 kZAxis;           // 0x015b64d0  (0,0,1)
 extern float g_1495390;                // 0x01495390  orientation tolerance

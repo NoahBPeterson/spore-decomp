@@ -12,6 +12,8 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 #include <intrin.h>
 #include <stddef.h>
 #include <xmmintrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00713e40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl EastlNew(uint32_t n, const char* name, int flags, int dbg, const char* file, int line); // 0xF473A0
@@ -882,9 +884,6 @@ struct Vec3_s0071_c900 {
 typedef void (__thiscall* FnP)(IVt*, const Vec3_s0071_c900&);
 typedef void (__thiscall* FnPi)(IVt*, const Vec3_s0071_c900&, int);
 typedef void (__thiscall* FnPv)(IVt*, const void*);
-struct Vector3 {
-    float x, y, z;
-};
 extern const Vector3 g_axisX;      // 0x01536700
 extern const Vector3 g_axisY;      // 0x0153670c
 extern const Vector3 g_axisZ;      // 0x01536718

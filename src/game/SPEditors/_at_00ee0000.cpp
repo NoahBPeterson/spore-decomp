@@ -57,6 +57,8 @@ extern "C" char g_16c780c[];
 #include "SP/cHerd.h"
 #include "SP/cVehicle.h"
 #include "EA/UTFWin/IWinProc.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::UTFWin::IWinProc;
 
 // ---- items of slice s00edfed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2737,7 +2739,6 @@ struct ResourceKey_s00ee_de20 {
     ResourceKey_s00ee_de20() {}
     ResourceKey_s00ee_de20(uint32_t i, uint32_t t, uint32_t g) : instanceID(i), typeID(t), groupID(g) {}
 };
-struct Vector3 { float x, y, z; };
 struct Quaternion;
 #define SLOT(n) virtual void s##n();
 struct Spatial {

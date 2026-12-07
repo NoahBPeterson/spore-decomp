@@ -27,6 +27,8 @@ extern "C" char g_1667bae[];
 #include <math.h>
 #include <intrin.h>
 #include "SP/cPlanet.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cTexturePreload;
 #pragma warning(disable : 4100)
 
@@ -516,7 +518,6 @@ void* FUN_00dd22f0();                                        // 0x00dd22f0
 
 // ---- items of slice s00dd30d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_01654c05;
-struct Vector4 { float x, y, z, w; };
 struct cRGB    { unsigned char r, g, b, a; };
 class cUIWindow;
 class cCity;

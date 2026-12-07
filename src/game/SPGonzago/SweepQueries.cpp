@@ -45,6 +45,8 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cSPEditorAnimatedCreatureData.h"
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #pragma intrinsic(sqrt)
 
 
@@ -646,7 +648,6 @@ extern const float kDefaultPointX;     // 0x016e42d0
 extern const float kDefaultPointY;     // 0x016e42d4
 extern const float kDefaultPointZ;     // 0x016e42d8
 extern const float kDefaultPointW;     // 0x016e42dc
-struct Vector3 { float x, y, z; };
 extern Vector3 gInvalidVec_s00af_7c60;   // 0x0167ae24 sentinel vector
 struct Transform {
     uint16_t mFlags;        // +0x00

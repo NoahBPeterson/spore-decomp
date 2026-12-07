@@ -13,6 +13,8 @@
 #include "SP/cModelWorld.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cSPCreatureCitizen.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSpatialObject;
 
 // ---- items of slice s00d70080 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -213,7 +215,6 @@ extern "C" double __cdecl sqrt(double x);
 #pragma intrinsic(sqrt)
 #define PV_s00d7_5400(n) virtual void pv##n();
 class IWin;
-struct Vector3 { float x, y, z; };
 class cGameObject;
 class cObject;
 class IWin {

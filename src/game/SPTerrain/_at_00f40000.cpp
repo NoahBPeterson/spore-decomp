@@ -16,6 +16,8 @@ extern const float k9999;                            // 0x0148e61c (9999.0f)
 #include <string.h>
 #include <intrin.h>
 #include "rw/math/vpu/Vector2.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Vector2;
 using EA::Swarm::cTransform;
 
@@ -24,7 +26,6 @@ typedef unsigned char  uint8;
 typedef unsigned short uint16;
 typedef unsigned int   uint32;
 typedef unsigned __int64 uint64;
-struct Vector3 { float x, y, z; };
 struct Matrix3 { float m[9]; Matrix3* Assign(const Matrix3* src); };   // 0x0041cb40
 struct FloatVector {                       // eastl::vector<float, sp_vector_allocator> 0x14
     float* mpBegin;

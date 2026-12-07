@@ -47,6 +47,8 @@ using SP::cSPPaletteUI;
 using SP::cGameNounManager;
 using SP::cSPEditorBudget;
 #include "EA/ResourceMan/Key.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using EA::ResourceMan::Key;
 
 // ---- items of slice s004215f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -355,7 +357,6 @@ struct ResourceKey {                                      // EA::ResourceMan::Ke
     uint32_t instanceID, typeID, groupID;
 };
 struct Vector3 { float x, y, z; };
-struct Quaternion { float x, y, z, w; };
 extern Vector3 g_Vector3Zero;                             // 0x0169d58c
 template <class T> struct sp_vector {                     // vector<T, sp_vector_allocator>
     T* mpBegin; T* mpEnd; T* mpCapacity; const char* mAllocName;

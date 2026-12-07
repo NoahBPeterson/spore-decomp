@@ -46,6 +46,8 @@
 #include <float.h>
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cSPEditorBlock.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #pragma pack(push, 4)
 #pragma pack(pop)
 
@@ -585,7 +587,6 @@ extern float sTuning_150c8dc;               // 0x3e7cf53b
 extern uint32_t sTuning_150c8e0;            // 0x0435d996 (seconds -> ms)
 extern float sTuning_150c904;               // 0x5c74d18b
 struct Vector2_s004d_2450 { float x, y; };
-struct Vector3 { float x, y, z; };
 enum PropertyType {
     kPropBool = 1,
     kPropUInt32 = 10,

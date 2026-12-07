@@ -31,6 +31,8 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include <stddef.h>
 #include <string.h>
 #include <intrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cCivilization;
 
 // ---- items of slice s00befc40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1509,7 +1511,6 @@ extern Rand sMathRandom_s00bf_bbf0;                       // 0x1601760
 extern "C" void cSpatialObject_LocalToWorldTransform(void* self, const void* m); // 0x00C897E0
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct Vector3 { float x, y, z; };                              // 0x0c
 struct Matrix3 { float m[9]; };                                 // 0x24 (column-major rows)
 struct SpVec3 {                                                 // eastl-style vector of Vector3
     Vector3* begin;                                             // +0x00

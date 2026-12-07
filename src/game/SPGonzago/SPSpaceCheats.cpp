@@ -25,6 +25,8 @@ extern "C" char g_1495c98[];
 #include "SP/cSPGameDataUFO.h"
 using SP::cSPGameDataUFO;
 #include "rw/math/vpu/Quaternion.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
 // ---- items of slice s01021e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -286,7 +288,6 @@ void* operator new[](size_t size, const char* pName, int flags, unsigned debugFl
 void  operator delete[](void* p);                                                                                  // 0x00F47380
 extern "C" size_t __cdecl strlen(const char* p);
 #define EASTL_SIM_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-struct Vector3 { float x, y, z; };
 namespace Math {
 struct Vector3 : public ::Vector3 {
     Vector3(const ::Vector3& v);                                // 0x004098A0

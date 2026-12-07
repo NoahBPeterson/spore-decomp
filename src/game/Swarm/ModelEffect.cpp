@@ -12,6 +12,9 @@ extern "C" char g_1565550[];
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // 0x011e0744
 
@@ -40,12 +43,6 @@ extern char g_vtbl_GmeIComponent[];                                             
 extern char g_vtbl_GmeRefCount[];                                                 // 0x013ef094
 extern char g_vtbl_cModelEffect[];                                                // 0x01458ce8
 extern char g_vtbl_cModelEffectRefCount[];                                        // 0x01458ce4
-struct Vector2 {
-    float x, y;
-    Vector2() {}
-    Vector2(const Vector2& v) : x(v.x), y(v.y) {}
-};
-struct Vector3 { float x, y, z; };
 extern Vector3 g_defaultTranslation;                                             // 0x016791a4
 struct cAnimationCurve;
 template<class P>

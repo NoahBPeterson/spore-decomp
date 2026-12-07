@@ -16,6 +16,8 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #include <string.h>
 #include <intrin.h>
 #include <float.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #pragma intrinsic(_InterlockedExchangeAdd)
 
 // ---- items of slice s00fac5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -69,9 +71,6 @@ extern "C" void  FUN_00fad0f0(void* dst, void* first, void* last);
 extern "C" void  FUN_00fad0a0(void* a, void* b, void* c);
 typedef unsigned short u16;
 typedef unsigned int   u32;
-struct Vector4 {
-    float x, y, z, w;
-};
 struct Matrix33 {
     float m[9];
     void  Assign(const Matrix33& src);

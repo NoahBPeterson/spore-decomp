@@ -17,6 +17,8 @@ extern "C" void _ReadWriteBarrier(void);
 #include "cSPUIAnimationSequence.h"
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cTribe.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cStarManager;
 
 // ---- items of slice s00e2cb00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -217,7 +219,6 @@ extern char kGameModeA;   // 0x01654c02
     extern char kGameModeB; // 0x01654c04
     extern char kGameModeC; // 0x01654c05
 extern wchar_t gEmptyW[2];   // 0x01667bac
-struct Vector2 { float x, y; };
 struct WStr {  // eastl::basic_string<wchar_t> (begin, end, capacity-end)
     wchar_t *b, *e, *cap;
     void RangeInitialize(const wchar_t* s);   // 0x00579a90

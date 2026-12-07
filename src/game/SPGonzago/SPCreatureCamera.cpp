@@ -18,6 +18,9 @@
 #include <float.h>
 #include <new>
 #include "sse_helpers.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGameNounManager;
 using SP::cLocalInputState;
 
@@ -1099,16 +1102,6 @@ extern void* g_vtblCam2;                 // 0x0147a388
 extern uint8_t g_vtblBase0[];            // 0x013eb938 (destructor base vptr, this+0x00)
 extern uint8_t g_vtblBase1[];            // 0x013eb394 (destructor base vptr, this+0x04)
 extern uint8_t g_vtblBase2[];            // 0x013ec458 (destructor base vptr, this+0x08)
-struct Vector2 {
-    float x, y;
-    Vector2() {}
-    Vector2(const Vector2& o) : x(o.x), y(o.y) {}
-};
-struct Vector3 {                         // user copy ctor: float copies go through movss
-    float x, y, z;
-    Vector3() {}
-    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct SPVector3 { float x, y, z; };     // POD: copies are dword moves
 struct SPQuaternion { float x, y, z, w; };
 struct Matrix3_s00d2_8900 {

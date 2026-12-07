@@ -72,6 +72,8 @@ typedef SP::cCity::tCultureTargetInfo tCultureTargetInfo;
 using SP::cAnimatingCreature;
 using SP::cDirectPropertyList;
 #include "EA/ResourceMan/Key.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
@@ -490,12 +492,6 @@ struct Vector3 {
     float x;                                                // +0x00
     float y;                                                // +0x04
     float z;                                                // +0x08
-};
-struct Quaternion {
-    float x;                                                // +0x00
-    float y;                                                // +0x04
-    float z;                                                // +0x08
-    float w;                                                // +0x0c
 };
 struct ResourceKey {
     uint32_t mInstanceID;                                   // +0x00

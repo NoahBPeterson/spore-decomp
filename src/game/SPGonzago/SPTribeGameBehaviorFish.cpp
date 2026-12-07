@@ -28,6 +28,8 @@ extern const float kFishC;         // 0x0169eee8
 #include "SP/cGameData.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cReservationGrid.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00d71f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char byte;
@@ -457,7 +459,6 @@ static float Bits(int b) { return *(float*)&b; }
 #pragma intrinsic(sqrt)
 #define PV(n) virtual void pv##n();
 class IWin;
-struct Vector3 { float x, y, z; };
 class cGameObject;
 class cObject;
 class IWin {

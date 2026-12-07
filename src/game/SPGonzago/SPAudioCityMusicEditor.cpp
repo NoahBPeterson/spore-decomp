@@ -15,6 +15,8 @@ extern uint32_t     gListBase1440aec; // 0x01440aec
 #include "EA/COM/IRefCount.h"
 using EA::COM::IRefCount;
 #include "EA/Audio/IConfiguration.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Audio::IConfiguration;
 using SP::cGameNounManager;
 
@@ -30,11 +32,6 @@ typedef unsigned int uint;
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
 #define PV16 PV8 PV8
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
-};
 struct IWnd {
     virtual void AddRef();                        // 0x00
     virtual void Release();                       // 0x04

@@ -14,6 +14,8 @@
 #include "eastl/map.h"
 using eastl::rbtree_node_base;
 #include "EA/COM/IRefCount.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
 
 // unnamed retail callees and globals (address in the comment)
@@ -168,7 +170,6 @@ struct WString {
     wchar_t* mpCapacity; // +0x08
     uint32_t mAllocator; // +0x0c
 };
-struct Vector3 { float x, y, z; };
 class RefCountBase {
  public:
     virtual ~RefCountBase() {}

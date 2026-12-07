@@ -24,6 +24,8 @@ extern "C" wchar_t g_1477e3c[];
 #include "Simulator/cCityDisplayStrategy.h"
 #include "Simulator/cSelectionEffectStreamer.h"
 #include "cSPUIPosse.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cPlanet;
 using SP::cCivilization;
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -382,7 +384,6 @@ struct EventLogObj { void __thiscall Apply(float a, float b); };
 // ---- items of slice s00cea090 end
 
 // ---- items of slice s00ceb710 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3 { float x, y, z; };
 struct Matrix3 { float m[9]; };
 struct Transform {
     uint16_t m_flags;      // +0

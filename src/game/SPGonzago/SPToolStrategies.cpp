@@ -38,6 +38,9 @@ extern "C" char g_16e1b14[];
 #include "SP/cCityVisualizer.h"
 using SP::cSPMission;
 #include "EA/Text/Typesetter.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 typedef EA::Text::Typesetter::Item Item;
 
 // ---- items of slice s010527f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1221,8 +1224,6 @@ inline float Distance(const Vector3_s0105_b960& a, const Vector3_s0105_b960& b)
 {
     return Length(a - b);
 }
-struct Quaternion { float x, y, z, w; };
-struct Matrix33 { float m[9]; };                 // 0x24 bytes
 inline bool KeyEquals(const ResourceKey& a, const ResourceKey& b)
 {
     return a.mInstanceID == b.mInstanceID && a.mTypeID == b.mTypeID && a.mGroupID == b.mGroupID;
