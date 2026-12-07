@@ -1280,7 +1280,7 @@ struct CTribe
     CTool*    mp260;             // +0x260
     char      pad264[0x100];
 
-    void* V_Ac() { return ((Fn_p)VT(this, 0xac))(this); }
+    CTool* V_Ac() { return (CTool*)((Fn_p)VT(this, 0xac))(this); }
 
     int   FUN_00c97ca0(int id, Citizen_s00da_bdf0* c);
     int   FUN_00c97c40(int id, Citizen_s00da_bdf0* c);
@@ -5089,6 +5089,8 @@ struct Session {
   unsigned int numSlots; // 0x18
   char pad1c[4];
   Slot slots[1];         // 0x20
+  char pad2c[0x1a4 - 0x20 - sizeof(Slot)];
+  SubState sub;          // 0x1a4
   Player* FUN_00bc9b10();
 };
 struct Game {
@@ -8416,12 +8418,10 @@ void FUN_00dac730(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, St73
     {
         if (self->GetTribe() != 0)
         {
-            CTribe* t = self->GetTribe();
-            CTool* o = (CTool*)((Fn_ac)VT(t, 0xac))(t);
+            CTool* o = self->GetTribe()->V_Ac();
             if (o != 0)
             {
-                CTribe* t2 = self->GetTribe();
-                CTool* o2 = (CTool*)((Fn_ac)VT(t2, 0xac))(t2);
+                CTool* o2 = self->GetTribe()->V_Ac();
                 int* q = &o2->m21c;
                 (*q)--;
             }
@@ -9522,12 +9522,10 @@ int SlotTable::FUN_00daed20(int idx)
 
 // @ 0x00daeea0
 void __stdcall FUN_00daeea0(Slot250* a, Slot250* b)
-{    typedef void (__thiscall *SlotFn0)(void*, u32);
-    for (; a < b; a = (Slot250*)((char*)a + 0x250)) {
-        if (((u8)((uint32_t)a->mFlags >> 31) & 1) == 0) {
-            SlotFn0 fn = *(SlotFn0*)*(void**)&a->mObj;
-            fn(&a->mObj, 0);
-        }
+{
+    for (; a < b; ++a) {
+        if (((u8)((uint32_t)a->mFlags >> 31) & 1) == 0)
+            a->mObj.Slot0(0);
     }
 }
 
@@ -12608,7 +12606,7 @@ void FUN_00db7b60(Player* self, int a2, int a3, int a4, int a5, Message* msg)
   Game* game = self->game;
   Session* session = game->session;
   if (session) {
-    SubState* sub = (SubState*)((char*)session + 0x1a4);
+    SubState* sub = &session->sub;
     if (msg->type >= 1 && msg->type <= 4) {
       Info* info = game->channel.FUN_00bc96a0(0, 0x80);
       if (info) {
