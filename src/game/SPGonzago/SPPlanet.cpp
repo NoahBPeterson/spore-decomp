@@ -733,7 +733,7 @@ struct Op {
 };
 void* __cdecl FUN_0067ddd0();
 void* __cdecl FUN_00921580(void* node);
-void __cdecl FUN_00f47380(void* p);
+extern "C" void EASTL_allocator_deallocate(void* p);   // 0x00f47380
 void __cdecl FUN_011e07ef(void (*fn)());
 uint32 __cdecl FUN_011e08d0(uint32 hi, uint32 lo, int sh);
 void  __cdecl FUN_011e06e0(uint32* out, int sh);   // returns edx:eax
@@ -1616,7 +1616,7 @@ struct VecBase_00acb810 { void GrowInsert(void* pos, void* v); };         // 0x0
 void* SP_StarManager_00b3d2a0(void* p);                             // 0x00b3d2a0
 void* cStarManager_GetEmpireByID_00ba9370(void* sm);                // 0x00ba9370
 void* cEmpire_DebugArchetype_00c30eb0(void* e);                     // 0x00c30eb0
-void* FUN_00f473a0(int size, const char* file, int a, int b, int c, int d); // 0x00f473a0
+extern "C" void* EASTL_allocator_allocate(uint32 size, const char* name, int, int, const char* file, int line); // 0x00f473a0
 void* FUN_00c72540(void* a, void* b, void* c, int d);               // 0x00c72540
 void* FUN_00bef6c0(void);                                           // 0x00bef6c0
 void* FUN_00ff0db0(int v);                                          // 0x00ff0db0
@@ -2278,7 +2278,6 @@ struct BigElem80 {
     void CopyConstructFrom(const BigElem80& src);  // 0x00b03680
     void CopyAssignFrom(const BigElem80& src);     // 0x00b03740
 };
-void* __cdecl FUN_00f473a0(uint32 size, const char* name, int, int, const char* file, int line);
 void  __cdecl FUN_00b02930(void*, int, int, int, void*, float, float, float);
 void  __cdecl FUN_00b02930(void*, int, int, int, void*, HeapPos);
 void  __cdecl FUN_00b02a40(void*, int, int, int, void*, float, float, float);
@@ -5530,7 +5529,7 @@ cFruitView* cFruitView::ScopedDtor(uint8 del)
     }
     ((Op*)this)->Me92660();
     if (del & 1)
-        FUN_00f47380(this);
+        EASTL_allocator_deallocate(this);
     return this;
 }
 
@@ -5915,7 +5914,7 @@ PoolNode* PoolOwner::AllocNode(const uint32* src)
     if (node != 0) {
         freeList = node->next;
     } else {
-        node = (PoolNode*)FUN_00f473a0(chunkSize, g_allocFile_13f09b4, 0, 0,
+        node = (PoolNode*)EASTL_allocator_allocate(chunkSize, g_allocFile_13f09b4, 0, 0,
                                        g_allocName_13ebb38, 0xd1);
     }
     float* dst = &node->f10;
@@ -5939,7 +5938,7 @@ PoolNode* PoolOwner::AllocNodeTiny(const uint32* src)
     if (node != 0) {
         freeList = node->next;
     } else {
-        node = (PoolNode*)FUN_00f473a0(chunkSize, g_allocFile_13f09b4, 0, 0,
+        node = (PoolNode*)EASTL_allocator_allocate(chunkSize, g_allocFile_13f09b4, 0, 0,
                                        g_allocName_13ebb38, 0xd1);
     }
     uint32* d = (uint32*)&node->f10;
@@ -6270,7 +6269,7 @@ void PoolOwner::release_node_chain(void* node)
             pNode->mpLink0_00 = (PoolElem*)freeList;
             freeList = (PoolNode*)pNode;
         } else {
-            FUN_00f47380(pNode);
+            EASTL_allocator_deallocate(pNode);
         }
         pNode = next;
     }
@@ -6288,7 +6287,7 @@ void PoolOwner::erase_tree_node(void** out, void* node)
         *out = next;
         return;
     }
-    FUN_00f47380(node);
+    EASTL_allocator_deallocate(node);
     *out = next;
 }
 
@@ -6328,7 +6327,7 @@ void __cdecl node_free_walk(void* self, void* node)
             *(void**)node = *(void**)((char*)self + 0x18);
             *(void**)((char*)self + 0x18) = node;
         } else {
-            FUN_00f47380(node);
+            EASTL_allocator_deallocate(node);
         }
         node = next;
     }
@@ -7041,7 +7040,7 @@ EffectVec* EffectVec::F05c60(EffectVec* other)
         EffectRec* nb = allocateCopy(otherN, ob, oe);
         destroyRange(begin, end);
         EffectRec* old = begin;
-        if (old != 0 && *(int*)((char*)old - 4) != 0) FUN_00f47380(old);
+        if (old != 0 && *(int*)((char*)old - 4) != 0) EASTL_allocator_deallocate(old);
         end   = (EffectRec*)((char*)nb + otherN * 0x20);
         cap   = (EffectRec*)((char*)nb + otherN * 0x20);
         begin = nb;
@@ -7143,7 +7142,7 @@ void EffectVec::F06190(EffectRec* pos, EffectRec* value)
     } else {
         n = 1;
     }
-    nb = (EffectRec*)FUN_00f473a0(n << 5, "Simulator", 0, 0,
+    nb = (EffectRec*)EASTL_allocator_allocate(n << 5, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
 have_nb:
@@ -7156,7 +7155,7 @@ have_nb:
     EffectRec* e2 = end;
     void* ret = FUN_00b027b0(pos, e2, (char*)mid + 0x20);
     FUN_00b01470(pos, e2, (char*)mid + 0x20);
-    if (old != 0 && *(int*)((char*)old - 4) != 0) FUN_00f47380(old);
+    if (old != 0 && *(int*)((char*)old - 4) != 0) EASTL_allocator_deallocate(old);
     begin = nb;
     end   = (EffectRec*)ret;
     cap   = (EffectRec*)((char*)nb + n * 0x20);
@@ -7181,7 +7180,7 @@ void FUN_00b065c0(RefVec* out, RefVec* src)
     unsigned off = 0;
     do {
         char* e  = (char*)out->begin + off;
-        void* td = FUN_00f473a0(0x80, "Simulator/cTreeData_BackwardsCompatibility", 0, 0, 0, 0);
+        void* td = EASTL_allocator_allocate(0x80, "Simulator/cTreeData_BackwardsCompatibility", 0, 0, 0, 0);
         if (td != 0) td = ((CTreeData*)td)->ctor();
         void** slot = (void**)((char*)src->begin + i * 4);
         void* old = *slot;
@@ -9214,7 +9213,7 @@ void PlanetCls::FUN_00c72e10(char* pd)
     if (nVeh > 0) {
         for (int i = 0; i < nVeh; ++i) {
             int v = (*(int**)(pd + 0xb0))[i];
-            void* raw = FUN_00f473a0(0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
+            void* raw = EASTL_allocator_allocate(0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
             void* node = raw ? FUN_00ff0db0(v) : 0;
             FUN_00a110b0((void*)v, node);
             if (vehMap[1] < vehMap[2]) {
@@ -9234,7 +9233,7 @@ void PlanetCls::FUN_00c72e10(char* pd)
     if (nCity > 0) {
         for (int i = 0; i < nCity; ++i) {
             int v = *(int*)(((int*)civVec)[0] + i * 4);
-            void* raw = FUN_00f473a0(0xc4, "Simulator/cCityData", 0, 0, 0, 0);
+            void* raw = EASTL_allocator_allocate(0xc4, "Simulator/cCityData", 0, 0, 0, 0);
             void* city = raw ? FUN_00ff23b0(v) : 0;
             void* name = ((void*(__thiscall*)(void*))(*(void***)(v + 0x34))[1])((void*)(v + 0x34));
             WStr_Assign(&cityMap[0], (const uint16_t*)name);
@@ -9250,7 +9249,7 @@ void PlanetCls::FUN_00c72e10(char* pd)
         }
     }
 
-    void* raw = FUN_00f473a0(0x50, "Simulator/cCivData", 0, 0, 0, 0);
+    void* raw = EASTL_allocator_allocate(0x50, "Simulator/cCivData", 0, 0, 0, 0);
     void* civ = raw ? FUN_00ff3220(pd, &vehMap[0], &cityMap[0]) : 0;
     FUN_00b8eec0(civ);
     int n = *(int**)(pd + 0xb4) - *(int**)(pd + 0xb0);
@@ -9258,9 +9257,9 @@ void PlanetCls::FUN_00c72e10(char* pd)
         FUN_00c9eae0(civ);
 
     if (cityMap[0] && *(int*)(cityMap[0] - 4) != 0)
-        FUN_00f47380(cityMap[0]);
+        EASTL_allocator_deallocate(cityMap[0]);
     if (vehMap[0] && *(int*)(vehMap[0] - 4) != 0)
-        FUN_00f47380(vehMap[0]);
+        EASTL_allocator_deallocate(vehMap[0]);
 }
 
 // @ 0x00c731a0
@@ -9531,7 +9530,7 @@ void PlanetCls::FUN_00c73680()
         int* b = *(int**)(s + 0x164);
         int d = ((char*)b - (char*)a) & 0xfffffffe;
         if (d > 2 && a != 0)
-            FUN_00f47380(a);
+            EASTL_allocator_deallocate(a);
     }
     p = *(void**)(s + 0x154);
     if (p != 0)
@@ -9592,7 +9591,7 @@ void PlanetCls::FUN_00c73b60()
     int n2 = *(int**)((char*)vec2 + 8) - *(int**)((char*)vec2 + 4);
     for (int i = 0; i < n2; ++i) {
         int v = *(int*)(*(int**)((char*)vec2 + 4) + i * 4);
-        void* raw = FUN_00f473a0(0x18, "Simulator/cTribeData", 0, 0, 0, 0);
+        void* raw = EASTL_allocator_allocate(0x18, "Simulator/cTribeData", 0, 0, 0, 0);
         void* td = raw ? cTribeData_ctor_00ff0610(v) : 0;
         FUN_00c8ea30((void*)v, td);
         FUN_00b8ef00(*(void**)(s + 0x13c), td);
