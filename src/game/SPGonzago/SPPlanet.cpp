@@ -5027,7 +5027,7 @@ void cFruitGroupOps_s00b0_1690::SetEffect(u32 mode, u8 force)
 // @ 0x00b01cb0
 void* RefRecordOps::Assign(const void* src)
 {
-    const RefRecordOps* pSrc = (const RefRecordOps*)src;
+    const RefRecordOps* pSrc = static_cast<const RefRecordOps*>(src);
     mpRefA = 0;
     mpRefB = 0;
     mField00 = pSrc->mField00;
@@ -6302,7 +6302,7 @@ void __cdecl pool_owner_ctor(void* self)
 // @ 0x00b04350
 void PoolOwner::release_node_chain(void* node)
 {
-    PoolElem* pNode = (PoolElem*)node;
+    PoolElem* pNode = static_cast<PoolElem*>(node);
     while (pNode != 0) {
         release_node_chain(pNode->mpLink0_00);
         PoolElem* next = pNode->mpLink1_04;
@@ -6623,8 +6623,8 @@ void VVec::reserve(uint n)
     if (n > (uint)(mpCap_08 - mpBegin_00)) {
         VElem* mem;
         if (n != 0)
-            mem = (VElem*)EAAllocate(n * 0x38, g_allocFile_13f09b4, 0, 0,
-                                     g_allocName_13ebb38, 0xd1);
+            mem = static_cast<VElem*>(EAAllocate(n * 0x38, g_allocFile_13f09b4, 0, 0,
+                                                 g_allocName_13ebb38, 0xd1));
         else
             mem = 0;
         vect_copy(mpBegin_00, mpEnd_04, mem);
