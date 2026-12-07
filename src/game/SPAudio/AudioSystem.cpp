@@ -5061,34 +5061,34 @@ void** __fastcall resetHead_00a21290(void** self)
 }
 
 // @ 0x00a212b0
-void __stdcall splice_00a212b0(void* a1, void* dummy, void* pos, void* last)
+void __stdcall splice_00a212b0(void* dest, void* dummy, void* pos, void* last)
 {
     if (pos == last) return;
-    char* p1 = (char*)a1;
+    char* p1 = (char*)dest;
     char* p3 = (char*)pos;
     char* p4 = (char*)last;
-    unsigned v = *(unsigned*)(p4 + 0x14);
-    char* q = (v != 0) ? (char*)(v - 0x10) : (char*)0;
+    unsigned lastLink = *(unsigned*)(p4 + 0x14);
+    char* q = (lastLink != 0) ? (char*)(lastLink - 0x10) : (char*)0;
     char* piVar1 = q + 0x10;
     unsigned esi = *(unsigned*)(p3 + 0x14);
     char* ecx = p3 + 0x14;
     *(unsigned*)(*(unsigned*)piVar1 + 4) = esi;
     *(unsigned*)*(unsigned*)ecx = *(unsigned*)piVar1;
-    unsigned v2 = *(unsigned*)(p1 + 0x14);
-    char* iVar2 = (v2 != 0) ? (char*)(v2 - 0x10) : (char*)0;
-    *(unsigned*)(iVar2 + 0x10) = (unsigned)(p3 + 0x10);
-    *(unsigned*)ecx = (unsigned)(iVar2 + 0x10);
+    unsigned destHeadLink = *(unsigned*)(p1 + 0x14);
+    char* destHeadNode = (destHeadLink != 0) ? (char*)(destHeadLink - 0x10) : (char*)0;
+    *(unsigned*)(destHeadNode + 0x10) = (unsigned)(p3 + 0x10);
+    *(unsigned*)ecx = (unsigned)(destHeadNode + 0x10);
     *(unsigned*)piVar1 = (unsigned)(p1 + 0x10);
     *(unsigned*)(p1 + 0x14) = (unsigned)piVar1;
 }
 
 // @ 0x00a21310
-void __stdcall erase_00a21310(void* a1, void* holder)
+void __stdcall erase_00a21310(void* dest, void* holder)
 {
     char* eax_p = (char*)holder;
     unsigned edx = *(unsigned*)eax_p;
     if (edx == (unsigned)holder) return;
-    char* ecx_p = (char*)a1;
+    char* ecx_p = (char*)dest;
     char* ebx_p = (char*)(ecx_p + 0x14);
     unsigned c = *(unsigned*)ebx_p;
     char* ebp_p = (c != 0) ? (char*)(c - 0x10) : (char*)0;
@@ -5097,7 +5097,7 @@ void __stdcall erase_00a21310(void* a1, void* holder)
     char* edi_p = (c2 != 0) ? (char*)(c2 - 0x10) : (char*)0;
     char* edx2 = (esi_0 != 0) ? (char*)(esi_0 + 0x10) : (char*)0;
     *(unsigned*)(ebp_p + 0x10) = (unsigned)edx2;
-    unsigned edx3 = (unsigned)a1;
+    unsigned edx3 = (unsigned)dest;
     char* ecx2 = (char*)(ebp_p + 0x10);
     *(unsigned*)(esi_0 + 0x14) = (unsigned)ecx2;
     char* ecx3 = (char*)(edi_p + 0x10);
@@ -5121,15 +5121,15 @@ bool EA::Audio::Submix::DisconnectFromSubmix()
 }
 
 // @ 0x00a21410
-bool VoiceContainer_s00a2_1130::Connect(int a1, int a2)
+bool VoiceContainer_s00a2_1130::Connect(int pData, int count)
 {
     char* self = (char*)this;
     void* p = TH(self + 0x10)->m_00a34230(0x53747030);
     if (p == 0) return false;
     AutoAudioLock lock;
     int buf[2];
-    buf[0] = a1;
-    buf[1] = a2;
+    buf[0] = pData;
+    buf[1] = count;
     TH(p)->m_0112ccc0(2, buf);
     return true;
 }
@@ -5335,29 +5335,29 @@ void* AudioSys_00a21a80::FindVoice(unsigned tag)
 }
 
 // @ 0x00a21b20
-bool __fastcall command_00a21b20(char* self, void* dummy, int a1, int a2, int a3, int a4, int a5)
+bool __fastcall command_00a21b20(char* self, void* dummy, int index, int pData, int count, int pCallback, int pCallbackArg)
 {
-    if (a2 == 0 || a3 == 0) return false;
-    void* p = VPTR(void*, self, 0x17c, int)(self, a1);
+    if (pData == 0 || count == 0) return false;
+    void* p = VPTR(void*, self, 0x17c, int)(self, index);
     if (p != 0) {
-        if (((VoiceContainer_s00a2_1130*)p)->Connect(a2, a3)) {
+        if (((VoiceContainer_s00a2_1130*)p)->Connect(pData, count)) {
             return true;
         }
     }
-    if (a4 == 0) return false;
-    unsigned n = (unsigned)a3;
+    if (pCallback == 0) return false;
+    unsigned n = (unsigned)count;
     for (unsigned i = 0; i < n; ++i) {
-        void* v = *(void**)(a2 + i * 4);
-        ((void (__cdecl*)(void*, void*))a4)(v, (void*)a5);
+        void* v = *(void**)(pData + i * 4);
+        ((void (__cdecl*)(void*, void*))pCallback)(v, (void*)pCallbackArg);
     }
     return false;
 }
 
 // @ 0x00a21b90
-bool __fastcall command4_00a21b90(char* self, void* dummy, int a1, int a2, int a3, int a4, int a5)
+bool __fastcall command4_00a21b90(char* self, void* dummy, int index, int a2, int a3, int a4, int a5)
 {
     if (a4 == 0) return false;
-    void* p = VPTR(void*, self, 0x17c, int)(self, a1);
+    void* p = VPTR(void*, self, 0x17c, int)(self, index);
     if (p == 0) return false;
     return ((VoiceContainer_s00a2_1130*)p)->Connect4(a2, a3, a4, a5);
 }
@@ -5396,7 +5396,7 @@ void** __fastcall nodeToPayload_00a21c90(void* self, void* dummy, void** out)
 }
 
 // @ 0x00a21cb0
-void* __stdcall listInsert_00a21cb0(void* a1, void* holder, void* newnode)
+void* __stdcall listInsert_00a21cb0(void* pOut, void* holder, void* newnode)
 {
     char* eax_p = (char*)holder;
     char* edx_p = (char*)(eax_p + 0x14);
@@ -5411,8 +5411,8 @@ void* __stdcall listInsert_00a21cb0(void* a1, void* holder, void* newnode)
     *(unsigned*)(ecx_p + 0x14) = (unsigned)eax3;
     char* eax4 = (char*)(eax_p + 0x10);
     *(unsigned*)(ecx_p + 0x10) = (unsigned)eax4;
-    *(unsigned*)a1 = (unsigned)ecx_p;
-    return a1;
+    *(unsigned*)pOut = (unsigned)ecx_p;
+    return pOut;
 }
 
 // @ 0x00a21d00
@@ -6215,18 +6215,18 @@ RDDCtorView::RDDCtorView() : RDDDriverBase("resman:")
 }
 
 // @ 0x00a24850
-u32 __cdecl ParseResman(const char* param_1, u8* param_2)
+u32 __cdecl ParseResman(const char* pSrc, u8* pDst)
 {
-    char c = *param_1;
+    char c = *pSrc;
     while (c != 0) {
-        char hi = (char)(param_1[1] << 4);
+        char hi = (char)(pSrc[1] << 4);
         c = (char)(c - 0x41);
         c = (char)(c | hi);
-        *param_2 = (u8)c;
-        param_1 = param_1 + 1;
-        c = *param_1;
-        param_1 = param_1 + 1;
-        param_2 = param_2 + 1;
+        *pDst = (u8)c;
+        pSrc = pSrc + 1;
+        c = *pSrc;
+        pSrc = pSrc + 1;
+        pDst = pDst + 1;
     }
     return 1;
 }
@@ -8479,18 +8479,18 @@ bool SysLike::ConnectSubmixTree()
 // @ 0x00a2a150
 int SmallStubs::GetOrInsert(int* key)
 {
-    int local_20;
-    ((HashFindStub*)this)->find(&local_20, key);
+    int foundBucket;
+    ((HashFindStub*)this)->find(&foundBucket, key);
     int endBucket = *(int*)(*(int*)((char*)this + 4) + *(int*)((char*)this + 8) * 4);
-    if (local_20 != endBucket)
-        return local_20 + 4;
-    int local_18[3];
+    if (foundBucket != endBucket)
+        return foundBucket + 4;
+    int inserted[3];
     int k = *key;
-    local_18[0] = 0; local_18[1] = 0; local_18[2] = 0;
+    inserted[0] = 0; inserted[1] = 0; inserted[2] = 0;
     BoolTag tag;
     tag.b = false;
-    Insert(local_18, &k, tag);
-    return local_18[0] + 4;
+    Insert(inserted, &k, tag);
+    return inserted[0] + 4;
 }
 
 // @ 0x00a2aa70
@@ -8555,54 +8555,54 @@ void ZoneVec::push_back(const Zone_s00a2_a020* v)
 }
 
 // @ 0x00a2ac20
-int* SmallStubs::VecIntInsert(int* param_2, int* param_3)
+int* SmallStubs::VecIntInsert(int* pos, int* pValue)
 {
     int* self = (int*)this;
-    int* piVar1 = (int*)self[1];
-    if (piVar1 != (int*)self[2]) {
-        if (param_2 <= param_3 && param_3 < piVar1)
-            param_3 = param_3 + 1;
-        if (piVar1 != 0) {
-            int* piVar2 = (int*)piVar1[-1];
-            *piVar1 = (int)piVar2;
-            if (piVar2 != 0)
-                ((void (__thiscall*)(void*))(*(void***)piVar2)[1])(piVar2);
+    int* pEnd = (int*)self[1];
+    if (pEnd != (int*)self[2]) {
+        if (pos <= pValue && pValue < pEnd)
+            pValue = pValue + 1;
+        if (pEnd != 0) {
+            int* pOldRef = (int*)pEnd[-1];
+            *pEnd = (int)pOldRef;
+            if (pOldRef != 0)
+                ((void (__thiscall*)(void*))(*(void***)pOldRef)[1])(pOldRef);
         }
-        memmove(param_2, (char*)self[1] - 4, (char*)self[1] - (char*)param_2);
-        param_3 = (int*)*param_3;
-        piVar1 = (int*)*param_2;
-        if (param_3 != piVar1) {
-            if (param_3 != 0)
-                ((void (__thiscall*)(void*))(*(void***)param_3)[1])(param_3);
-            *param_2 = (int)param_3;
-            if (piVar1 != 0)
-                ((void (__thiscall*)(void*))(*(void***)piVar1)[2])(piVar1);
+        memmove(pos, (char*)self[1] - 4, (char*)self[1] - (char*)pos);
+        pValue = (int*)*pValue;
+        pEnd = (int*)*pos;
+        if (pValue != pEnd) {
+            if (pValue != 0)
+                ((void (__thiscall*)(void*))(*(void***)pValue)[1])(pValue);
+            *pos = (int)pValue;
+            if (pEnd != 0)
+                ((void (__thiscall*)(void*))(*(void***)pEnd)[2])(pEnd);
         }
         self[1] = self[1] + 4;
-        return param_2;
+        return pos;
     }
-    int local_14 = (int)piVar1 - *self >> 2;
-    if (local_14 == 0) {
-        local_14 = 1;
+    int newCount = (int)pEnd - *self >> 2;
+    if (newCount == 0) {
+        newCount = 1;
     } else {
-        local_14 = local_14 * 2;
+        newCount = newCount * 2;
     }
-    void* local_18 = 0;
-    if (local_14 != 0)
-        local_18 = operator new(local_14 * 4);
-    int size = (int)param_2 - *self;
-    char* pv = (char*)local_18 + size;
+    void* pNewBuf = 0;
+    if (newCount != 0)
+        pNewBuf = operator new(newCount * 4);
+    int size = (int)pos - *self;
+    char* pv = (char*)pNewBuf + size;
     if (pv != 0) {
-        int* q = (int*)*param_3;
+        int* q = (int*)*pValue;
         *(int*)pv = (int)q;
         if (q != 0)
             ((void (__thiscall*)(void*))(*(void***)q)[1])(q);
     }
-    int iVar3 = self[1];
-    memmove((char*)pv + 4, param_2, iVar3 - (int)param_2);
-    self[1] = (int)(pv + 4 + (iVar3 - (int)param_2));
-    *self = (int)local_18;
-    self[2] = (int)((char*)local_18 + local_14 * 4);
+    int tailBytes = self[1];
+    memmove((char*)pv + 4, pos, tailBytes - (int)pos);
+    self[1] = (int)(pv + 4 + (tailBytes - (int)pos));
+    *self = (int)pNewBuf;
+    self[2] = (int)((char*)pNewBuf + newCount * 4);
     return (int*)pv;
 }
 
@@ -8643,17 +8643,17 @@ static inline void ReleaseRef_a2ae90(void** ref)
         ((void (__thiscall*)(void*))(*(void***)*ref)[1])(*ref);
 }
 
-int SmallStubs::EraseRange(int param_2, int param_3)
+int SmallStubs::EraseRange(int firstArg, int lastArg)
 {
-    char* first = (char*)param_2;
-    char* last = (char*)param_3;
+    char* first = (char*)firstArg;
+    char* last = (char*)lastArg;
     char* end = *(char**)((char*)this + 4);
     char* newEnd = (char*)ARCopy(last, end, first);
     char* oldEnd = *(char**)((char*)this + 4);
     for (char* p = newEnd; p < oldEnd; p += 0x14)
         ReleaseRef_a2ae90((void**)(p + 0x10));
     *(int*)((char*)this + 4) -= ((last - first) / 0x14) * 0x14;
-    return param_2;
+    return firstArg;
 }
 
 // @ 0x00a2af30
@@ -9802,21 +9802,21 @@ void* AudioSystem::FUN_00a2e1b0(void* out, void* node, void* parent)
 {
     int* o = (int*)out;
     int* par = (int*)parent;
-    int iVar1 = par[9];
+    int bucketHead = par[9];
     o[1] = (int)parent;
-    *o = iVar1;
-    while (iVar1 == 0) {
+    *o = bucketHead;
+    while (bucketHead == 0) {
         o[1] += 4;
-        iVar1 = *(int*)o[1];
-        *o = iVar1;
+        bucketHead = *(int*)o[1];
+        *o = bucketHead;
     }
-    int* puVar2 = (int*)*par;
-    if (puVar2 == node) {
-        *par = puVar2[9];
+    int* pPrev = (int*)*par;
+    if (pPrev == node) {
+        *par = pPrev[9];
     } else {
-        for (int* puVar3 = (int*)puVar2[9]; puVar3 != node; puVar3 = (int*)puVar3[9])
-            puVar2 = puVar3;
-        puVar2[9] = ((int*)node)[9];
+        for (int* pCur = (int*)pPrev[9]; pCur != node; pCur = (int*)pCur[9])
+            pPrev = pCur;
+        pPrev[9] = ((int*)node)[9];
     }
     operator_delete(node);
     *(int*)((uchar*)this + 0xc) -= 1;
@@ -10580,31 +10580,31 @@ int FixedMap30e10::ctor(void* a2, void* a3)
 // @ 0x00a30f10
 int NodeMap::eraseKey(u32* key)
 {
-    int iVar1 = mnElementCount;
-    u32 uVar3 = *key % mnBucketCount;
-    u32* puVar4 = (u32*)((char*)mpBuckets + uVar3 * 4);
-    if (*(int*)((char*)mpBuckets + uVar3 * 4) != 0) {
-        u32* puVar2;
+    int countBefore = mnElementCount;
+    u32 bucket = *key % mnBucketCount;
+    u32* ppLink = (u32*)((char*)mpBuckets + bucket * 4);
+    if (*(int*)((char*)mpBuckets + bucket * 4) != 0) {
+        u32* pNode;
         do {
-            puVar2 = (u32*)*puVar4;
-            if (*key == *puVar2)
+            pNode = (u32*)*ppLink;
+            if (*key == *pNode)
                 break;
-            puVar4 = puVar2 + 0x79;
-        } while (puVar2[0x79] != 0);
-        while (*puVar4 != 0 && *key == *(u32*)*puVar4) {
-            u32* puVar2 = (u32*)*puVar4;
-            *puVar4 = puVar2[0x79];
-            FreeNode(puVar2);
+            ppLink = pNode + 0x79;
+        } while (pNode[0x79] != 0);
+        while (*ppLink != 0 && *key == *(u32*)*ppLink) {
+            u32* pNode = (u32*)*ppLink;
+            *ppLink = pNode[0x79];
+            FreeNode(pNode);
             mnElementCount -= 1;
         }
     }
-    return iVar1 - mnElementCount;
+    return countBefore - mnElementCount;
 }
 
 // @ 0x00a31040
-FixedVec11Obj::FixedVec11Obj(int param_2)
+FixedVec11Obj::FixedVec11Obj(int capacity)
 {
-    resize(param_2 + 1);
+    resize(capacity + 1);
     fStart = (u32)mpBegin;
     fEnd = (u32)mpBegin;
     fCount = 0;
