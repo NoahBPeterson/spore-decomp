@@ -6225,42 +6225,55 @@ void __cdecl walk_tree_dump2(void* tree, const char* label)
 }
 
 // @ 0x00b04270
+template <int N>
+struct FixedPtrVec {
+    void* mBegin;       // +0x00
+    void* mEnd;         // +0x04
+    void* mCap;         // +0x08
+    u32   mUnk[2];      // +0x0c
+    u32   mFlag;        // +0x14
+    char  mData[N];     // +0x18  inline storage
+};
+struct PoolOwnerCtorLayout {
+    char  mPad00[0x20];             // +0x000
+    u32   m20[9];                   // +0x020
+    FixedPtrVec<0x40> mVec44;       // +0x044
+    FixedPtrVec<0x40> mVec9c;       // +0x09c
+    FixedPtrVec<0x40> mVecF4;       // +0x0f4
+    char  mPad14c[0x158 - 0x14c];   // +0x14c
+    FixedPtrVec<0x800> mVec158;     // +0x158
+    FixedPtrVec<0x800> mVec970;     // +0x970
+    FixedPtrVec<0x800> mVec1188;    // +0x1188
+};
 void __cdecl pool_owner_ctor(void* self)
 {
-    uint32* p = (uint32*)self;
-    p[0x20 / 4] = 0;
-    p[0x24 / 4] = 0;
-    p[0x28 / 4] = 0;
-    p[0x2c / 4] = 0;
-    p[0x30 / 4] = 0;
-    p[0x34 / 4] = 0;
-    p[0x38 / 4] = 0;
-    p[0x3c / 4] = 0;
-    p[0x40 / 4] = 0;
-    p[0x58 / 4] = 0;
-    *(void**)((char*)self + 0x44) = (char*)self + 0x5c;
-    *(void**)((char*)self + 0x48) = (char*)self + 0x5c;
-    *(void**)((char*)self + 0x4c) = (char*)self + 0x5c + 0x40;
-    p[0xb0 / 4] = 0;
-    *(void**)((char*)self + 0x9c) = (char*)self + 0xb4;
-    *(void**)((char*)self + 0xa0) = (char*)self + 0xb4;
-    *(void**)((char*)self + 0xa4) = (char*)self + 0xb4 + 0x40;
-    p[0x108 / 4] = 0;
-    *(void**)((char*)self + 0xf4) = (char*)self + 0x10c;
-    *(void**)((char*)self + 0xf8) = (char*)self + 0x10c;
-    *(void**)((char*)self + 0xfc) = (char*)self + 0x10c + 0x40;
-    p[0x16c / 4] = 0;
-    *(void**)((char*)self + 0x158) = (char*)self + 0x170;
-    *(void**)((char*)self + 0x15c) = (char*)self + 0x170;
-    *(void**)((char*)self + 0x160) = (char*)self + 0x170 + 0x800;
-    *(void**)((char*)self + 0x970) = (char*)self + 0x988;
-    *(void**)((char*)self + 0x974) = (char*)self + 0x988;
-    p[0x984 / 4] = 0;
-    *(void**)((char*)self + 0x978) = (char*)self + 0x988 + 0x800;
-    p[0x119c / 4] = 0;
-    *(void**)((char*)self + 0x1188) = (char*)self + 0x11a0;
-    *(void**)((char*)self + 0x118c) = (char*)self + 0x11a0;
-    *(void**)((char*)self + 0x1190) = (char*)self + 0x11a0 + 0x800;
+    PoolOwnerCtorLayout* p = (PoolOwnerCtorLayout*)self;
+    for (int i = 0; i < 9; ++i)
+        p->m20[i] = 0;
+    p->mVec44.mFlag = 0;
+    p->mVec44.mBegin = p->mVec44.mData;
+    p->mVec44.mEnd = p->mVec44.mData;
+    p->mVec44.mCap = p->mVec44.mData + 0x40;
+    p->mVec9c.mFlag = 0;
+    p->mVec9c.mBegin = p->mVec9c.mData;
+    p->mVec9c.mEnd = p->mVec9c.mData;
+    p->mVec9c.mCap = p->mVec9c.mData + 0x40;
+    p->mVecF4.mFlag = 0;
+    p->mVecF4.mBegin = p->mVecF4.mData;
+    p->mVecF4.mEnd = p->mVecF4.mData;
+    p->mVecF4.mCap = p->mVecF4.mData + 0x40;
+    p->mVec158.mFlag = 0;
+    p->mVec158.mBegin = p->mVec158.mData;
+    p->mVec158.mEnd = p->mVec158.mData;
+    p->mVec158.mCap = p->mVec158.mData + 0x800;
+    p->mVec970.mBegin = p->mVec970.mData;
+    p->mVec970.mEnd = p->mVec970.mData;
+    p->mVec970.mFlag = 0;
+    p->mVec970.mCap = p->mVec970.mData + 0x800;
+    p->mVec1188.mFlag = 0;
+    p->mVec1188.mBegin = p->mVec1188.mData;
+    p->mVec1188.mEnd = p->mVec1188.mData;
+    p->mVec1188.mCap = p->mVec1188.mData + 0x800;
 }
 
 // @ 0x00b04350
