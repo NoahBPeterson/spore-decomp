@@ -9,6 +9,7 @@
 #include "EA/Stopwatch.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/cTransform.h"
+using EA::Swarm::cTransform;
 #include <stdio.h>
 using SP::cPropertyList;
 
@@ -165,18 +166,6 @@ struct tLerpVector3 {
 };
 }
 struct cSPMatrix3_s007d_a2d0 : rw::math::fpu::Matrix33Template_s007d_a2d0 {};   // size 0x24
-struct cTransform {
-    uint16_t mFlags;                 // +0x0
-    uint16_t mModificationCount;     // +0x2
-    cSPVector3_s007d_a2d0 mTranslation;         // +0x4
-    float mScale;                    // +0x10
-    rw::math::fpu::Matrix33Template_s007d_a2d0 mRotation;  // +0x14
-    cTransform();                            // 0x00409930
-    void SetRotation(const cSPMatrix3_s007d_a2d0&);     // 0x005b51b0
-    void RotateY(float);                     // 0x004099b0
-    void PreRotateX(float);                  // 0x005a2d90
-    void Rotate(float);                      // 0x006b9050
-};
 namespace SP {
 class cMouseCameraController_s007d_a2d0 {
 public:
@@ -576,7 +565,7 @@ void SP::cMouseCameraController_s007d_a2d0::Update(int a, void* ed)
     t.mTranslation.y = g_subjectOrigin[1];
     t.mTranslation.z = g_subjectOrigin[2];
     t.mScale = 1.0f;
-    t.mRotation.Assign(g_identity3);
+    ((void(__thiscall*)(void*, const void*))Matrix3_Assign)(&t.mRotation, &g_identity3);
 
     BuildTransform(&t);
     ((cViewerArg*)ed)->ApplyTransformToScene(&t);
