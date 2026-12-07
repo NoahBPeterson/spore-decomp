@@ -10,6 +10,7 @@
 #include "SP/cVarListSerializer.h"
 #include "EA/Variant.h"
 #include <intrin.h>
+using SP::cString;
 
 // unnamed retail callees and globals (address in the comment)
 extern const uint32_t g_badgeEventIds[];        // 0x01494214 (the ten tracked badge event ids)
@@ -119,18 +120,6 @@ public:
     wchar_t* mpCapacity;                // +0x08
     eastlWString& assign(const wchar_t* pFirst, const wchar_t* pLast);        // 0x00423650
     const wchar_t* c_str() const { return mpBegin; }
-};
-class cString {
-public:
-    void* mpTableResource;             // +0x00
-    eastlWString* mpLocalString;        // +0x04
-    wchar_t* mpSourceCStr;              // +0x08
-    uint32_t mPlaceholderId;           // +0x0c
-    bool mbHasTokens;                  // +0x10
-    bool mField11;                     // +0x11
-    cString();                                                     // 0x006b5060
-    ~cString();                                                    // 0x006b5240
-    const wchar_t* GetText() const;                                // 0x006b55c0
 };
 struct tHashNode {
     tHashNode*   mpNext;                // +0x00
@@ -1004,7 +993,7 @@ void cSPBadgeManager::GetBadgeName(uint32_t nBadge, eastlWString& strOut) const
         return;
     cString text;
     GetPropertyAsText(pList, 0x043b3dc0, &text);
-    const wchar_t* pszText = text.GetText();
+    const wchar_t* pszText = text.c_str();
     strOut.assign(pszText, pszText + WStrLen(pszText));
 }
 
@@ -1021,7 +1010,7 @@ void cSPBadgeManager::GetBadgeDescription(uint32_t nBadge, eastlWString& strOut)
         return;
     cString text;
     GetPropertyAsText(pList, 0x066e4315, &text);
-    const wchar_t* pszText = text.GetText();
+    const wchar_t* pszText = text.c_str();
     strOut.assign(pszText, pszText + WStrLen(pszText));
 }
 
@@ -1042,7 +1031,7 @@ void cSPBadgeManager::GetBadgeHintActionString(uint32_t nBadge, eastlWString& st
     uint32_t propertyId = (*ppEvent != mEventCounts.end() && (*ppEvent)->mValue <= 1)
                         ? 0x04a37dfb : 0x04a37dfc;
     GetPropertyAsText(pList, propertyId, &text);
-    const wchar_t* pszText = text.GetText();
+    const wchar_t* pszText = text.c_str();
     strOut.assign(pszText, pszText + WStrLen(pszText));
 }
 
@@ -1060,7 +1049,7 @@ void cSPBadgeManager::FUN_00fe4900(uint32_t nBadge, eastlWString& strOut) const
     *(uint32_t*)((char*)g_pSpaceTokenTranslator + 0x44) = nBadge;
     cString text;
     GetPropertyAsText(pList, 0x063c233b, &text);
-    const wchar_t* pszText = text.GetText();
+    const wchar_t* pszText = text.c_str();
     strOut.assign(pszText, pszText + WStrLen(pszText));
 }
 
@@ -1068,7 +1057,7 @@ void cSPBadgeManager::FUN_00fe4900(uint32_t nBadge, eastlWString& strOut) const
 void cSPBadgeManager::FUN_00fe49a0(uint32_t nBadge, eastlWString& strOut) const
 {
     *(uint32_t*)((char*)g_pSpaceTokenTranslator + 0x44) = nBadge;
-    const wchar_t* pszText = mHintText.GetText();
+    const wchar_t* pszText = mHintText.c_str();
     strOut.assign(pszText, pszText + WStrLen(pszText));
 }
 
