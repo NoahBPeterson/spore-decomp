@@ -101,6 +101,17 @@ struct Vec3 {
     Vec3() {}
     Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {}
 };
+// Float triple with the arithmetic the cell code uses (the copies go field by field, like retail).
+struct Vector3f {
+    float x, y, z;
+    Vector3f() {}
+    Vector3f(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vector3f operator+(const Vector3f& v) const { return Vector3f(x + v.x, y + v.y, z + v.z); }
+    Vector3f operator-(const Vector3f& v) const { return Vector3f(x - v.x, y - v.y, z - v.z); }
+    Vector3f operator*(float f) const { return Vector3f(x * f, y * f, z * f); }
+    Vector3f& operator-=(const Vector3f& v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
+    Vector3f& operator*=(float f) { x *= f; y *= f; z *= f; return *this; }
+};
 struct cPart {
     uint8_t active;       // 0x00
     uint8_t pad0[3];
@@ -1069,9 +1080,8 @@ typedef uint32_t u32;
 #define I(p,o) (*(int*)((char*)(p) + (o)))
 #define B(p,o) (*(u8*)((char*)(p) + (o)))
 #define VT(p)  (*(void***)(p))
-struct Vec3_s00e6_5ad0 { float x, y, z; };
 extern char*  gspCellGame_s00e6_5ad0;        // 0x016b3c04
-extern Vec3_s00e6_5ad0   gCellWorldCenter;   // 0x016b3c28
+extern Vector3   gCellWorldCenter;   // 0x016b3c28
 struct Pool_s00e6_5ad0 {
     void* GetSafe(int h);      // 0x00b721d0, thiscall ret 4
     void* Get(int h);          // 0x00b72210, thiscall ret 4
@@ -1104,7 +1114,7 @@ void FUN_00e66280(int a, int b);
 void FUN_00e663b0(int map, int key);
 void FUN_00e665c0(int map, int id);
 struct EffEntry { int a, b, type; int pad; };
-struct EffDesc { u16 a, b; Vec3_s00e6_5ad0 pos; float scale; float m[9]; };
+struct EffDesc { u16 a, b; Vector3 pos; float scale; float m[9]; };
 // ---- items of slice s00e65ad0 end
 
 // ---- items of slice s00e66980 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1131,9 +1141,7 @@ extern "C" void  FUN_00e61b90(int flag, int zero, void* pos, int* key); // custo
 extern "C" void  FUN_00e84150(int a, int b, void* out);           // 0x00e84150
 #define F(p,o) (*(float*)((char*)(p) + (o)))
 #define P(p,o) (*(void**)((char*)(p) + (o)))
-struct Vec3_s00e6_6980 { float x, y, z; };
 extern char*  gspCellGame_s00e6_6980;         // 0x016b3c04
-extern Vec3_s00e6_6980   gCellWorldCenter_s00e6_6980;    // 0x016b3c28
 struct Pool_s00e6_6980 {
     int   Begin();            // 0x00e31100
     void* Next(int* it);      // 0x00b72230, ret 4
@@ -1187,7 +1195,7 @@ struct Mat3 { float m[9]; void Assign(const void* src); };  // 0x0041cb40
 struct EffDesc_s00e6_6980 {
     u16   a;        // +0x00
     u16   b;        // +0x02
-    Vec3_s00e6_6980  pos;      // +0x04
+    Vector3  pos;      // +0x04
     float scale;    // +0x10
     Mat3  rot;      // +0x14
 };
@@ -1336,15 +1344,10 @@ struct IntVec {
 
 // ---- items of slice s00e6cbd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char gCellSpawnTableTag[];   // 0x016ae800
-struct Vector3_s00e6_cbd0 {
-    float x, y, z;
-    Vector3_s00e6_cbd0() {}
-    Vector3_s00e6_cbd0(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
-};
 struct Matrix3 { float m[9]; };
-inline Vector3_s00e6_cbd0 operator*(const Vector3_s00e6_cbd0& v, const Matrix3& mm)
+inline Vector3f operator*(const Vector3f& v, const Matrix3& mm)
 {
-    return Vector3_s00e6_cbd0(v.x * mm.m[0] + v.y * mm.m[3] + v.z * mm.m[6],
+    return Vector3f(v.x * mm.m[0] + v.y * mm.m[3] + v.z * mm.m[6],
                    v.x * mm.m[1] + v.y * mm.m[4] + v.z * mm.m[7],
                    v.x * mm.m[2] + v.y * mm.m[5] + v.z * mm.m[8]);
 }
@@ -1366,7 +1369,7 @@ struct CellInfo {
     char pad0[0x1214];
     int mField1214;   // 0x1214
     char pad1218[0x1238 - 0x1218];
-    Vector3_s00e6_cbd0 mVec1238; // 0x1238
+    Vector3f mVec1238; // 0x1238
     float mScale1244; // 0x1244
     char pad1248[0x1284 - 0x1248];
     int mField1284;   // 0x1284
@@ -1388,11 +1391,11 @@ struct cCell {
     char pad04[0x48 - 0x4];
     short mFlags;        // 0x48
     char pad4a[0x4c - 0x4a];
-    Vector3_s00e6_cbd0 mPosition;   // 0x4c
+    Vector3f mPosition;   // 0x4c
     float mRadius;       // 0x58
     Matrix3 mOrient;     // 0x5c
     char pad80[0x90 - 0x80];
-    Vector3_s00e6_cbd0 mVelocity;   // 0x90
+    Vector3f mVelocity;   // 0x90
     char pad9c[0xfc - 0x9c];
     CellKey mKey;        // 0xfc
     int mType;           // 0x108
@@ -1521,29 +1524,19 @@ int FUN_00e6cbd0(int handle, int a2, unsigned a3, char* outA, char* outB);
 // ---- items of slice s00e6db70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // FloorToInt: the vetted SseFloorToInt in sse_helpers.h
 
-struct Vector3_s00e6_db70 {
-    float x, y, z;
-    Vector3_s00e6_db70() {}
-    Vector3_s00e6_db70(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
-    Vector3_s00e6_db70 operator+(const Vector3_s00e6_db70& v) const { return Vector3_s00e6_db70(x + v.x, y + v.y, z + v.z); }
-    Vector3_s00e6_db70 operator-(const Vector3_s00e6_db70& v) const { return Vector3_s00e6_db70(x - v.x, y - v.y, z - v.z); }
-    Vector3_s00e6_db70 operator*(float f) const { return Vector3_s00e6_db70(x * f, y * f, z * f); }
-    Vector3_s00e6_db70& operator-=(const Vector3_s00e6_db70& v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
-    Vector3_s00e6_db70& operator*=(float f) { x *= f; y *= f; z *= f; return *this; }
-};
 struct Matrix3_s00e6_db70 {
-    Vector3_s00e6_db70 m[3];
+    Vector3f m[3];
 };
-inline Vector3_s00e6_db70 operator*(const Vector3_s00e6_db70& v, const Matrix3_s00e6_db70& m)
+inline Vector3f operator*(const Vector3f& v, const Matrix3_s00e6_db70& m)
 {
-    return Vector3_s00e6_db70(v.x * m.m[0].x + v.y * m.m[1].x + v.z * m.m[2].x,
+    return Vector3f(v.x * m.m[0].x + v.y * m.m[1].x + v.z * m.m[2].x,
                    v.x * m.m[0].y + v.y * m.m[1].y + v.z * m.m[2].y,
                    v.x * m.m[0].z + v.y * m.m[1].z + v.z * m.m[2].z);
 }
 struct TransformMsg {
     short mType;        // +0x00
     short mFlags;       // +0x02
-    Vector3_s00e6_db70 mPosition;  // +0x04
+    Vector3f mPosition;  // +0x04
     float mScale;       // +0x10
     Matrix3_s00e6_db70 mOrient;    // +0x14
 };
@@ -1635,14 +1628,14 @@ struct ObjectPool_s00e6_db70 {
 struct cCell_s00e6_db70 {
     int mHandle;            // +0x000
     uint32_t pad04;
-    Vector3_s00e6_db70 mTarget;        // +0x008
+    Vector3f mTarget;        // +0x008
     uint32_t pad14[(0x48 - 0x14) / 4];
     short mFlags;           // +0x048
     short mVersion;         // +0x04a
-    Vector3_s00e6_db70 mPosition;      // +0x04c
+    Vector3f mPosition;      // +0x04c
     float mRadius;          // +0x058
     uint32_t pad5c[(0x90 - 0x5c) / 4];
-    Vector3_s00e6_db70 mVelocity;      // +0x090
+    Vector3f mVelocity;      // +0x090
     uint32_t pad9c[(0xb4 - 0x9c) / 4];
     float mSize;            // +0x0b4
     float mMass;            // +0x0b8
@@ -1651,13 +1644,13 @@ struct cCell_s00e6_db70 {
     uint32_t padc4[(0x108 - 0xc4) / 4];
     int mType;              // +0x108
     uint32_t pad10c[(0x1c4 - 0x10c) / 4];
-    Vector3_s00e6_db70 mGoal;          // +0x1c4
+    Vector3f mGoal;          // +0x1c4
     uint32_t pad1d0[(0x35c - 0x1d0) / 4];
     int mEffectGroup;       // +0x35c
     int mEffect;            // +0x360
     int mObstacle;          // +0x364
 
-    void SetPosition(const Vector3_s00e6_db70& v) {
+    void SetPosition(const Vector3f& v) {
         mFlags |= 4;
         mPosition = v;
         mVersion++;
@@ -1678,7 +1671,7 @@ struct cBackgroundTile {
 };
 struct cCellEffectPositions {
     uint32_t pad0;
-    Vector3_s00e6_db70 mPositions[0x5dc];          // +0x00004
+    Vector3f mPositions[0x5dc];          // +0x00004
     uint32_t pad[(0x18e74 - 0x4654) / 4];
     int mActive[0x5dc];                 // +0x18e74
 };
@@ -1710,9 +1703,9 @@ struct cCellGfx {
 };
 struct cCellCameraState {
     uint32_t pad[0x48 / 4];
-    Vector3_s00e6_db70 mPosition;     // +0x48
-    Vector3_s00e6_db70 mTarget;       // +0x54
-    Vector3_s00e6_db70 mOffset;       // +0x60
+    Vector3f mPosition;     // +0x48
+    Vector3f mTarget;       // +0x54
+    Vector3f mOffset;       // +0x60
 };
 struct cCellStageInfo {
     int mLevel;            // +0x00
@@ -1722,18 +1715,18 @@ struct cCellStageInfo {
 extern cCellGame_s00e6_db70* gspCellGame_s00e6_db70;              // 0x016b3c04
 extern cCellGfx* gspCellGfx_s00e6_db70;                // 0x016b3c08
 extern cCellCameraState* gspCellCamera;     // 0x016b3c0c
-extern Vector3_s00e6_db70 gCellWorldCenter_s00e6_db70;            // 0x016b3c28
+extern Vector3f gCellWorldCenter_s00e6_db70;            // 0x016b3c28
 extern Matrix3_s00e6_db70 gCellWorldOrient;            // 0x016b3c60
 extern Matrix3_s00e6_db70 gCellTileOrient;             // 0x016b3dac
 extern const float kLevelSize_s00e6_db70[];            // 0x01483bd0
 extern const cCellStageInfo kCellStages[];  // 0x01483c14
 extern const cCellStageInfo kCellEditorStage;   // 0x01483e60
-void SnapToGrid(Vector3_s00e6_db70& v, float grid);   // 0x00e4f920 (in place: floor(v / grid) * grid)
+void SnapToGrid(Vector3f& v, float grid);   // 0x00e4f920 (in place: floor(v / grid) * grid)
 void CellRescaleEffects();                                          // 0x00e86b60
 float GetCellScaleFactor(int type);                                 // 0x00e4f9d0
 void CellUpdateSpeed(cCell_s00e6_db70* pCell);                                 // 0x00e5a1a0
-void GetCellBounds(cCell_s00e6_db70* pCell, Vector3_s00e6_db70* pCenter, float* pRadius); // 0x00e6d790
-int CellMoveEffect(int group, const Vector3_s00e6_db70* pCenter, float radius, int handle);   // 0x00e868f0
+void GetCellBounds(cCell_s00e6_db70* pCell, Vector3f* pCenter, float* pRadius); // 0x00e6d790
+int CellMoveEffect(int group, const Vector3f* pCenter, float radius, int handle);   // 0x00e868f0
 void MoveObstacle(int grid, int obstacle, const Vector2* pMin, const Vector2* pMax); // 0x00bbc2f0 (thunk to 0x00bbbe60)
 inline const cCellStageInfo* GetCellStage(int stage)
 {
@@ -1764,16 +1757,15 @@ inline float GetLevelScale(int d)
 // ---- items of slice s00e6e8c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float kQuarterPi;                      // 0x015a7c1c
 extern float kPi;                             // 0x015a7c24
-struct Vec3_s00e6_e8c0 { float x, y, z; };
 struct Cell_s00e6_e8c0 {
     int   mIndex;                 // +0x00 index in gspCellGame->mCells
     char  mDone;                  // +0x04 set once the cell has (almost) reached its target
     char  pad05[3];
-    Vec3_s00e6_e8c0  mPos;                   // +0x08
+    Vector3  mPos;                   // +0x08
     char  pad14[0x4c - 0x14];
-    Vec3_s00e6_e8c0  mTarget;                // +0x4c (the position it is moving toward)
+    Vector3  mTarget;                // +0x4c (the position it is moving toward)
     char  pad58[0x90 - 0x58];
-    Vec3_s00e6_e8c0  mHeading;               // +0x90 current v
+    Vector3  mHeading;               // +0x90 current v
     char  pad9c[0xb8 - 0x9c];
     float mVelocityScale;         // +0xb8
     char  padbc[0x17e - 0xbc];
@@ -1785,7 +1777,7 @@ struct Cell_s00e6_e8c0 {
     float mTurnRateB;             // +0x198 (flags & 4)
     float mTurnRateC;             // +0x19c (flags & 2)
     char  pad1a0[0x1c4 - 0x1a0];
-    Vec3_s00e6_e8c0  mAccum;                 // +0x1c4 accumulated displacement
+    Vector3  mAccum;                 // +0x1c4 accumulated displacement
     char  pad1d0[0x248 - 0x1d0];
     int   mHasPath;               // +0x248
     char  pad24c[0x358 - 0x24c];
@@ -1812,8 +1804,8 @@ struct CellScales {               // 0x00e4ce40 result
     float f54;
 };
 extern const float kLevelSize_s00e6_e8c0[];              // 0x01483bd0
-extern Vec3_s00e6_e8c0 kFallbackDir;                     // 0x016b3c28
-void  CellDelta(Vec3_s00e6_e8c0* out, Cell_s00e6_e8c0* self);                                    // 0x00e56560
+extern Vector3 kFallbackDir;                     // 0x016b3c28
+void  CellDelta(Vector3* out, Cell_s00e6_e8c0* self);                                    // 0x00e56560
 float CellSpeedFactor(Cell_s00e6_e8c0* self, unsigned flags, float dist);             // 0x00e56b50 (XMM0 in the original)
 float CellLevelRatio(Cell_s00e6_e8c0* self);                                          // 0x00e56450
 float CellTurnLimit(Cell_s00e6_e8c0* self);                                           // 0x00e56510
@@ -1821,21 +1813,21 @@ float CellTurnAngle(Cell_s00e6_e8c0* self);                                     
 void  CellStartTurn(Cell_s00e6_e8c0* self);                                           // 0x00e6ee10
 void  CellApplyTurn(Cell_s00e6_e8c0* self, float rate, float angle);                  // 0x00e61e20
 bool  CellCanTurn(Cell_s00e6_e8c0* self, float angle);                                // 0x00e56ae0
-void  CellSteerA(const Vec3_s00e6_e8c0* pos2, Vec3_s00e6_e8c0* v, const Vec3_s00e6_e8c0* pos, float a2, float a1, Vec3_s00e6_e8c0* out);   // 0x00e55f60
-const Vec3_s00e6_e8c0* CellFacing(Vec3_s00e6_e8c0* out, Cell_s00e6_e8c0* self);                             // 0x00e5eb20
+void  CellSteerA(const Vector3* pos2, Vector3* v, const Vector3* pos, float a2, float a1, Vector3* out);   // 0x00e55f60
+const Vector3* CellFacing(Vector3* out, Cell_s00e6_e8c0* self);                             // 0x00e5eb20
 float CellSteerRateB(Cell_s00e6_e8c0* self);                                          // 0x00e56200
 float CellSteerRateC(Cell_s00e6_e8c0* self);                                          // 0x00e56300
-bool  CellSteerB(const Vec3_s00e6_e8c0* facing, const Vec3_s00e6_e8c0* pos2, Vec3_s00e6_e8c0* v, const Vec3_s00e6_e8c0* pos,
-                 float a2, float s, float a3, int flag, float a1, Vec3_s00e6_e8c0* out);   // 0x00e558c0
-bool  CellSteerC(const Vec3_s00e6_e8c0* facing, const Vec3_s00e6_e8c0* pos2, Vec3_s00e6_e8c0* v, const Vec3_s00e6_e8c0* pos,
-                 float a2, float s, float a3, int flag, float a1, Vec3_s00e6_e8c0* out);   // 0x00e55c40
-void  CellMove(Cell_s00e6_e8c0* self, const Vec3_s00e6_e8c0* v);                                 // 0x00e560d0
+bool  CellSteerB(const Vector3* facing, const Vector3* pos2, Vector3* v, const Vector3* pos,
+                 float a2, float s, float a3, int flag, float a1, Vector3* out);   // 0x00e558c0
+bool  CellSteerC(const Vector3* facing, const Vector3* pos2, Vector3* v, const Vector3* pos,
+                 float a2, float s, float a3, int flag, float a1, Vector3* out);   // 0x00e55c40
+void  CellMove(Cell_s00e6_e8c0* self, const Vector3* v);                                 // 0x00e560d0
 CellScales* GetCellScales(cHandleRef* tmp);                                // 0x00e4ce40
 float CellScaleById(uint32 id, float ratio);                               // 0x00e837c0
 int   __fastcall SP_sGetSourceLevel(void* unused, int level);              // 0x00e4ee60 (level in EDX)
-const Vec3_s00e6_e8c0* NormalizedSafe(Vec3_s00e6_e8c0* out, const Vec3_s00e6_e8c0* in);                     // 0x00449c20
-float Dot3(const Vec3_s00e6_e8c0* a, const Vec3_s00e6_e8c0* b);                                  // 0x00455cc0
-static __forceinline Vec3_s00e6_e8c0 Scaled(const Vec3_s00e6_e8c0& v, float s) { Vec3_s00e6_e8c0 r = { v.x * s, v.y * s, v.z * s }; return r; }
+const Vector3* NormalizedSafe(Vector3* out, const Vector3* in);                     // 0x00449c20
+float Dot3(const Vector3* a, const Vector3* b);                                  // 0x00455cc0
+static __forceinline Vector3 Scaled(const Vector3& v, float s) { Vector3 r = { v.x * s, v.y * s, v.z * s }; return r; }
 // ---- items of slice s00e6e8c0 end
 
 // ---- items of slice s00e71520 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1971,13 +1963,6 @@ void FUN_00e72fb0(int* param_1, int param_2);  // 0x00e72fb0 (stays in the slice
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 #pragma intrinsic(_InterlockedExchange)
 typedef uint64_t uint64;
-struct Vector3_s00e7_3f60 {
-    float x, y, z;
-    Vector3_s00e7_3f60() {}
-    Vector3_s00e7_3f60(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
-    Vector3_s00e7_3f60 operator+(const Vector3_s00e7_3f60& b) const { return Vector3_s00e7_3f60(x + b.x, y + b.y, z + b.z); }
-    Vector3_s00e7_3f60 operator*(float f) const { return Vector3_s00e7_3f60(x * f, y * f, z * f); }
-};
 // Clamp: the vetted SseClamp in sse_helpers.h
 
 // Saturate: the vetted SseSaturate in sse_helpers.h
@@ -2089,7 +2074,7 @@ inline const cCellScaleInfo* GetCellScaleInfo(int level)
 struct cSPTransform_s00e7_3f60 {                         // 0x38 bytes
     uint16 mFlags;                            // +0x00
     uint16 mModificationCount;                // +0x02
-    Vector3_s00e7_3f60 mTranslation;                     // +0x04
+    Vector3f mTranslation;                     // +0x04
     float mScale;                             // +0x10
     float mRotation[9];                       // +0x14
 };
@@ -2099,7 +2084,7 @@ struct cCell_s00e7_3f60 {                                // SP::cSPCell / Simula
     cSPTransform_s00e7_3f60 mTransform;                  // +0x048
     float mRelativeElevation;                 // +0x080
     uint32 pad084[3];
-    Vector3_s00e7_3f60 mVelocity;                        // +0x090
+    Vector3f mVelocity;                        // +0x090
     uint32 pad09c;
     float mOpacity;                           // +0x0a0
     uint32 pad0a4[7];
@@ -2189,8 +2174,8 @@ struct cSPFluidParticles_s00e7_3f60 {
     char field_1bd60[0x1c210 - 0x1bd60];      // +0x1bd60
     char field_1c210[4];                      // +0x1c210
 };
-struct cCellUI_s00e7_3f60 { uint32 pad[0x48 / 4]; Vector3_s00e7_3f60 mCursorPosition; };   // +0x48
-struct cBoundingBox { Vector3_s00e7_3f60 lower; Vector3_s00e7_3f60 upper; };
+struct cCellUI_s00e7_3f60 { uint32 pad[0x48 / 4]; Vector3f mCursorPosition; };   // +0x48
+struct cBoundingBox { Vector3f lower; Vector3f upper; };
 extern cCellGame_s00e7_3f60* gspCellGame_s00e7_3f60;                // 0x016b3c04
 extern cCellGfx_s00e7_3f60* gspCellGfx_s00e7_3f60;                  // 0x016b3c08
 extern cCellUI_s00e7_3f60* gspCellUI;                    // 0x016b3c0c
@@ -2203,7 +2188,7 @@ void SetGlobalAudioParameter(uint32 id, float value);                 // 0x00e82
 float FUN_00e5bfa0();                                                  // 0x00e5bfa0
 float FUN_00e5be80();                                                  // 0x00e5be80
 namespace SP {
-float FluidParticlesSampleVelMagnitude(void* fluid, const Vector3_s00e7_3f60& pos);   // 0x00e4e590
+float FluidParticlesSampleVelMagnitude(void* fluid, const Vector3f& pos);   // 0x00e4e590
 }
 namespace SP {
 void UpdateCollectableVisibility(cCellGfxObject* gfx, int scale);     // 0x00e4f860
@@ -2286,11 +2271,6 @@ inline bool IsCursorMode() { int mode = GetUIState()->mMode; return mode == 1 ||
 // ---- items of slice s00e74a20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float kTwoPi;                      // 016b3dd0 (runtime-initialised)
 #pragma intrinsic(sin, cos)
-struct Vector3f {                         // copies per float (movss)
-    float x, y, z;
-    Vector3f() {}
-    Vector3f(float a, float b, float c) : x(a), y(b), z(c) {}
-};
 struct Quat {
     Vector3 v;
     float w;
@@ -2792,10 +2772,8 @@ void        FUN_00e76360(void* a, int b, int c, int d, void* e, void* f, void* g
 
 // ---- items of slice s00e7b0a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define B_s00e7_b0a0(p,o) (*(uint8*)((char*)(p) + (o)))
-struct Vec3_s00e7_b0a0 { float x, y, z; };
 extern char*  gspCellGame_s00e7_b0a0;       // 0x016b3c04
 extern char*  gspCellUI_s00e7_b0a0;         // 0x016b3c0c
-extern Vec3_s00e7_b0a0   gCellWorldCenter_s00e7_b0a0;  // 0x016b3c28
 struct cObjectPool_s00e7_b0a0 {                    // cSPObjectPoolT<T,N>
     void* GetSafe(int h);               // 0x00b721d0  (thiscall, ret 4)
     void* Get(int h);                   // 0x00b72210  (thiscall, ret 4)
@@ -2823,9 +2801,9 @@ struct cCellMessage {
     int     a3c;       // +0x3c
     float   f40;       // +0x40
     float   f44;       // +0x44
-    Vec3_s00e7_b0a0    v48;       // +0x48
-    Vec3_s00e7_b0a0    v54;       // +0x54
-    Vec3_s00e7_b0a0    v60;       // +0x60
+    Vector3    v48;       // +0x48
+    Vector3    v54;       // +0x54
+    Vector3    v60;       // +0x60
     int     a6c;       // +0x6c
     int     a70;       // +0x70
     uint8   b74;       // +0x74
@@ -2884,10 +2862,8 @@ extern "C" void* FUN_00e63d60(void* self, void* pos, void* val);    // EASTL ins
 extern "C" char  FUN_00e509d0(int a, void* b);                      // 0x00e509d0 mode
 extern "C" void  FUN_00e72530(void* p, int a, void* v);             // 0x00e72530
 extern "C" void  FUN_00e79320(void* self, int b, float f);          // 0x00e79320 sOnEatEater
-struct Vec3_s00e7_ce10 { float x, y, z; };
 extern char*  gspCellGame_s00e7_ce10;             // 0x016b3c04
 extern char*  gspCellUI_s00e7_ce10;               // 0x016b3c0c
-extern Vec3_s00e7_ce10   gCellWorldCenter_s00e7_ce10;        // 0x016b3c28
 struct Pool_s00e7_ce10 {
     void* GetSafe(int h);        // 0x00b721d0, thiscall ret 4
     void* Get(int h);            // 0x00b72210, thiscall ret 4
@@ -3002,8 +2978,7 @@ char FUN_00e81120(int msg, uint8_s00e8_0ba0 flags);  // 0x00e81120 (stays in the
 // ---- items of slice s0137d820 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float gFMax;            // 0x014851e8  ( 3.4028235e38)
 extern float gFMin;            // 0x013f51ac  (-3.4028235e38)
-struct Vec3_s0137_d820 { float x, y, z; };
-struct cSPBoundingBox_s0137_d820 { Vec3_s0137_d820 min; Vec3_s0137_d820 max; };
+struct cSPBoundingBox_s0137_d820 { Vector3 min; Vector3 max; };
 extern cSPBoundingBox_s0137_d820 gCellGameExtents;            // 0x016b3c88
 extern cSPBoundingBox_s0137_d820 gCellGameBackgroundExtents;  // 0x016b3ca0
 // ---- items of slice s0137d820 end
@@ -6099,13 +6074,13 @@ void FUN_00e671c0(void* cellp)
     *(float*)(m + 0x40) = 0.0f;
     *(float*)(m + 0x44) = 0.0f;
     float* sp = (float*)src;
-    if (sp == 0) sp = &gCellWorldCenter_s00e6_6980.x;
+    if (sp == 0) sp = &gCellWorldCenter.x;
     *(int*)(m + 0x48) = I(sp, 0);
     *(int*)(m + 0x4c) = I(sp, 4);
     *(int*)(m + 0x50) = I(sp, 8);
-    *(int*)(m + 0x54) = I(&gCellWorldCenter_s00e6_6980, 0);
-    *(int*)(m + 0x58) = I(&gCellWorldCenter_s00e6_6980, 4);
-    *(int*)(m + 0x5c) = I(&gCellWorldCenter_s00e6_6980, 8);
+    *(int*)(m + 0x54) = I(&gCellWorldCenter, 0);
+    *(int*)(m + 0x58) = I(&gCellWorldCenter, 4);
+    *(int*)(m + 0x5c) = I(&gCellWorldCenter, 8);
     *(int*)(m + 0x60) = I(g_15a7c4c, 0);
     *(int*)(m + 0x64) = I(g_15a7c4c, 4);
     *(int*)(m + 0x68) = I(g_15a7c4c, 8);
@@ -6174,9 +6149,9 @@ void FUN_00e67510(int world, int* ppEffect, int a3, int a4, int a5, int a6, char
         EffDesc_s00e6_6980 d;
         d.a = 0;
         d.b = 0;
-        d.pos.x = gCellWorldCenter_s00e6_6980.x;
-        d.pos.y = gCellWorldCenter_s00e6_6980.y;
-        d.pos.z = gCellWorldCenter_s00e6_6980.z;
+        d.pos.x = gCellWorldCenter.x;
+        d.pos.y = gCellWorldCenter.y;
+        d.pos.z = gCellWorldCenter.z;
         d.scale = g_one_1485720;
         d.rot.Assign((void*)&g_16b3dac);
         FUN_00e84150(a5, a6, &d);
@@ -6832,7 +6807,7 @@ static void FUN_00e5f4d0(int handle, float dist, float to, const float* target)
     if (dist == 0.0f) return;
     cCell* cell = (cCell*)gspCellGame->mCells.Get(handle);
     float t = (float)FUN_01041cd0(0, to, dist);
-    Vector3_s00e6_cbd0 pos;
+    Vector3f pos;
     pos.x = cell->mPosition.x + (target[0] - cell->mPosition.x) * t;
     pos.y = cell->mPosition.y + (target[1] - cell->mPosition.y) * t;
     pos.z = cell->mPosition.z + (target[2] - cell->mPosition.z) * t;
@@ -7598,7 +7573,7 @@ float FUN_00e6d6d0(cCell* c)
 }
 
 // @ 0x00e6d790
-void FUN_00e6d790(cCell* c, Vector3_s00e6_cbd0* center, float* radius)
+void FUN_00e6d790(cCell* c, Vector3f* center, float* radius)
 {
     if (c->mPoolHandle == 0) {
         center->x = c->mPosition.x;
@@ -7613,7 +7588,7 @@ void FUN_00e6d790(cCell* c, Vector3_s00e6_cbd0* center, float* radius)
     center->y = info->mVec1238.y;
     center->z = info->mVec1238.z;
     if (c->mFlags & 2) {
-        Vector3_s00e6_cbd0 v = *center;
+        Vector3f v = *center;
         *center = v * c->mOrient;
     }
     center->x = center->x * c->mRadius;
@@ -7677,7 +7652,7 @@ void FUN_00e6dae0(cCell* c)
 {
     if (c->mObstacle == -1)
         return;
-    Vector3_s00e6_cbd0 center;
+    Vector3f center;
     float radius;
     FUN_00e6d790(c, &center, &radius);
     float vmaxx = center.x + radius;
@@ -7689,9 +7664,9 @@ void FUN_00e6dae0(cCell* c)
 }
 
 // @ 0x00e6db70
-void CellRecenterWorld(const Vector3_s00e6_db70& newCenter, float scale)
+void CellRecenterWorld(const Vector3f& newCenter, float scale)
 {
-    Vector3_s00e6_db70 center = newCenter;
+    Vector3f center = newCenter;
     if (center.z * center.z + center.y * center.y + center.x * center.x > 1000000.0f)
         SnapToGrid(center, 1000.0f);
     else
@@ -7703,7 +7678,7 @@ void CellRecenterWorld(const Vector3_s00e6_db70& newCenter, float scale)
     cCellEffectPositions* pEffects = gspCellGame_s00e6_db70->mpEffectPositions;
     for (int i = 0; i < 0x5dc; i++) {
         if (pEffects->mActive[i]) {
-            Vector3_s00e6_db70& p = pEffects->mPositions[i];
+            Vector3f& p = pEffects->mPositions[i];
             p.x = (p.x - center.x) * invScale;
             p.y = (p.y - center.y) * invScale;
             p.z = (p.z - center.z) * invScale;
@@ -7721,7 +7696,7 @@ void CellRecenterWorld(const Vector3_s00e6_db70& newCenter, float scale)
 
     int index = gspCellGame_s00e6_db70->mCells.Begin();
     for (cCell_s00e6_db70* pCell = (cCell_s00e6_db70*)gspCellGame_s00e6_db70->mCells.Next(&index); pCell; pCell = (cCell_s00e6_db70*)gspCellGame_s00e6_db70->mCells.Next(&index)) {
-        Vector3_s00e6_db70 pos = (pCell->mPosition - center) * invScale;
+        Vector3f pos = (pCell->mPosition - center) * invScale;
         float radius = pCell->mRadius;
         pCell->mModifier.AccumulateScaled(&msg);
         pCell->SetPosition(pos);
@@ -7736,12 +7711,12 @@ void CellRecenterWorld(const Vector3_s00e6_db70& newCenter, float scale)
         }
         CellUpdateSpeed(pCell);
 
-        Vector3_s00e6_db70 boundsCenter;
+        Vector3f boundsCenter;
         float boundsRadius;
         GetCellBounds(pCell, &boundsCenter, &boundsRadius);
         pCell->mEffect = CellMoveEffect(pCell->mEffectGroup, &boundsCenter, boundsRadius, pCell->mHandle);
         if (pCell->mObstacle != -1) {
-            Vector3_s00e6_db70 c;
+            Vector3f c;
             float r;
             GetCellBounds(pCell, &c, &r);
             Vector2 vMax(c.x + r, c.y + r);
@@ -7784,8 +7759,8 @@ void CellRecenterWorld(const Vector3_s00e6_db70& newCenter, float scale)
             float y1 = (pTile->mY + 1) * levelSize - border;
             float s = 1.0f / (gspCellGame_s00e6_db70->mCellSize /
                 (GetLevelScale(level - GetCellStage(gspCellGame_s00e6_db70->mpLevelInfo->mStage)->mLevel) * 0.85f));
-            Vector3_s00e6_db70 vMin = Vector3_s00e6_db70(x0, y0, 0.0f) * s;
-            Vector3_s00e6_db70 vMax = Vector3_s00e6_db70(x1, y1, 0.0f) * s;
+            Vector3f vMin = Vector3f(x0, y0, 0.0f) * s;
+            Vector3f vMax = Vector3f(x1, y1, 0.0f) * s;
 
             TransformMsg tileMsg;
             tileMsg.mOrient = gCellTileOrient;
@@ -7806,7 +7781,7 @@ void CellRecenterWorld(const Vector3_s00e6_db70& newCenter, float scale)
 // @ 0x00e6eec0
 static void StepCell(Cell_s00e6_e8c0* self, float a1, float a2, float a3, unsigned flags, int mode)
 {
-    Vec3_s00e6_e8c0 v;                       // per-step delta; later reused as the steering vector
+    Vector3 v;                       // per-step delta; later reused as the steering vector
     CellDelta(&v, self);
     self->mAccum.x = self->mAccum.x + v.x;
     self->mAccum.y = v.y + self->mAccum.y;
@@ -7814,8 +7789,8 @@ static void StepCell(Cell_s00e6_e8c0* self, float a1, float a2, float a3, unsign
     if (self->mDone)
         return;
 
-    const Vec3_s00e6_e8c0* pos = &self->mPos;
-    const Vec3_s00e6_e8c0* target = &self->mTarget;
+    const Vector3* pos = &self->mPos;
+    const Vector3* target = &self->mTarget;
     double ddx = (double)pos->x - target->x;
     double ddy = (double)pos->y - target->y;
     double ddz = (double)pos->z - target->z;
@@ -7887,11 +7862,11 @@ static void StepCell(Cell_s00e6_e8c0* self, float a1, float a2, float a3, unsign
     }
 
     float scale = CellTurnLimit(self);
-    Vec3_s00e6_e8c0 n1, n2;
+    Vector3 n1, n2;
     if (flags & 8) {
         CellSteerA(target, &self->mHeading, pos, a2, a1, &v);
-        const Vec3_s00e6_e8c0* p = NormalizedSafe(&n1, &v);
-        const Vec3_s00e6_e8c0* q = CellFacing(&n2, self);
+        const Vector3* p = NormalizedSafe(&n1, &v);
+        const Vector3* q = CellFacing(&n2, self);
         float dot = q->z * p->z + (q->y * p->y + q->x * p->x);
         if ((float)fabs(dot) < 0.9f)
             v = kFallbackDir;
@@ -7907,8 +7882,8 @@ static void StepCell(Cell_s00e6_e8c0* self, float a1, float a2, float a3, unsign
                 self->mState = 0;
         }
         v = Scaled(v, scale);
-        const Vec3_s00e6_e8c0* p = NormalizedSafe(&n1, &v);
-        const Vec3_s00e6_e8c0* h = NormalizedSafe(&n2, &self->mHeading);
+        const Vector3* p = NormalizedSafe(&n1, &v);
+        const Vector3* h = NormalizedSafe(&n2, &self->mHeading);
         float dot = Dot3(h, p);
         self->mTurnRateB = (float)(sqrt((double)(v.x * v.x + v.y * v.y + v.z * v.z)) * dot
                                    + 1.5258789e-05f);
@@ -8551,7 +8526,7 @@ void sUpdateGfx()
 
         IMessageServer* server = EA::Messaging::GetServer();
         if (server) {
-            Vector3_s00e7_3f60 pos;
+            Vector3f pos;
             if (IsCursorMode())
                 pos = gspCellUI->mCursorPosition;
             else
@@ -9987,10 +9962,10 @@ bool FUN_00e7b0a0(int hA, int hB, void* p3, float* dir, int e, float t)
         return false;
     B_s00e7_b0a0(pa, 0x178) = 1;
     B_s00e7_b0a0(pb, 0x178) = 1;
-    Vec3_s00e7_b0a0 d;
+    Vector3 d;
     if (FUN_00e57340(pb) >= 3) {
         if (FUN_00e52960()) {
-            Vec3_s00e7_b0a0 tv = { dir[0], dir[1], dir[2] };
+            Vector3 tv = { dir[0], dir[1], dir[2] };
             d.x = -tv.x;
             d.y = -tv.y;
             d.z = -tv.z;
@@ -10004,7 +9979,7 @@ bool FUN_00e7b0a0(int hA, int hB, void* p3, float* dir, int e, float t)
     }
     if (FUN_00e52960()) {
         if (I(pb, 0x244) > FUN_00e58980(pa, pb)) {
-            Vec3_s00e7_b0a0 tv = { dir[0], dir[1], dir[2] };
+            Vector3 tv = { dir[0], dir[1], dir[2] };
             d.x = -tv.x;
             d.y = -tv.y;
             d.z = -tv.z;
@@ -10037,10 +10012,10 @@ bool FUN_00e7b280(void* m, float t)
         return false;
     if (B_s00e7_b0a0(pb, 0x17c) != 0)
         return false;
-    Vec3_s00e7_b0a0 d;
+    Vector3 d;
     if (FUN_00e57340(pb) >= 3) {
         if (FUN_00e52960()) {
-            Vec3_s00e7_b0a0 tv = { F(m, 0x48), F(m, 0x4c), F(m, 0x50) };
+            Vector3 tv = { F(m, 0x48), F(m, 0x4c), F(m, 0x50) };
             d.x = -tv.x;
             d.y = -tv.y;
             d.z = -tv.z;
@@ -10053,7 +10028,7 @@ bool FUN_00e7b280(void* m, float t)
     }
     if (FUN_00e52960()) {
         if (I(pb, 0x244) > FUN_00e58980(pa, pb)) {
-            Vec3_s00e7_b0a0 tv = { F(m, 0x48), F(m, 0x4c), F(m, 0x50) };
+            Vector3 tv = { F(m, 0x48), F(m, 0x4c), F(m, 0x50) };
             d.x = -tv.x;
             d.y = -tv.y;
             d.z = -tv.z;
@@ -10157,12 +10132,12 @@ void FUN_00e7b630(void* self, void* other)
     m->a3c = 0;
     m->f40 = 0.0f;
     m->f44 = 0.0f;
-    m->v48.x = gCellWorldCenter_s00e7_b0a0.x;
-    m->v48.y = gCellWorldCenter_s00e7_b0a0.y;
-    m->v48.z = gCellWorldCenter_s00e7_b0a0.z;
-    m->v54.x = gCellWorldCenter_s00e7_b0a0.x;
-    m->v54.y = gCellWorldCenter_s00e7_b0a0.y;
-    m->v54.z = gCellWorldCenter_s00e7_b0a0.z;
+    m->v48.x = gCellWorldCenter.x;
+    m->v48.y = gCellWorldCenter.y;
+    m->v48.z = gCellWorldCenter.z;
+    m->v54.x = gCellWorldCenter.x;
+    m->v54.y = gCellWorldCenter.y;
+    m->v54.z = gCellWorldCenter.z;
     m->v60.x = g_15a7c4c[0];
     m->v60.y = g_15a7c4c[1];
     m->v60.z = g_15a7c4c[2];
@@ -10756,12 +10731,12 @@ void FUN_00e7d880(int* a1, int* a2, int a3)
     I(m, 0x3c) = 0;
     F(m, 0x40) = 0.0f;
     F(m, 0x44) = 0.0f;
-    I(m, 0x48) = I(&gCellWorldCenter_s00e7_ce10, 0);
-    I(m, 0x4c) = I(&gCellWorldCenter_s00e7_ce10, 4);
-    I(m, 0x50) = I(&gCellWorldCenter_s00e7_ce10, 8);
-    I(m, 0x54) = I(&gCellWorldCenter_s00e7_ce10, 0);
-    I(m, 0x58) = I(&gCellWorldCenter_s00e7_ce10, 4);
-    I(m, 0x5c) = I(&gCellWorldCenter_s00e7_ce10, 8);
+    I(m, 0x48) = I(&gCellWorldCenter, 0);
+    I(m, 0x4c) = I(&gCellWorldCenter, 4);
+    I(m, 0x50) = I(&gCellWorldCenter, 8);
+    I(m, 0x54) = I(&gCellWorldCenter, 0);
+    I(m, 0x58) = I(&gCellWorldCenter, 4);
+    I(m, 0x5c) = I(&gCellWorldCenter, 8);
     I(m, 0x60) = I(g_15a7c4c, 0);
     I(m, 0x64) = I(g_15a7c4c, 4);
     I(m, 0x68) = I(g_15a7c4c, 8);
@@ -11190,18 +11165,18 @@ void __fastcall FUN_00e82130(int* it)
 // @ 0x0137ed40
 void FUN_0137ed40(void)
 {
-    Vec3_s0137_d820 mn; mn.x = gFMax; mn.y = gFMax; mn.z = gFMax;
+    Vector3 mn; mn.x = gFMax; mn.y = gFMax; mn.z = gFMax;
     gCellGameExtents.min = mn;
-    Vec3_s0137_d820 mx; mx.x = gFMin; mx.y = gFMin; mx.z = gFMin;
+    Vector3 mx; mx.x = gFMin; mx.y = gFMin; mx.z = gFMin;
     gCellGameExtents.max = mx;
 }
 
 // @ 0x0137edc0
 void FUN_0137edc0(void)
 {
-    Vec3_s0137_d820 mn; mn.x = gFMax; mn.y = gFMax; mn.z = gFMax;
+    Vector3 mn; mn.x = gFMax; mn.y = gFMax; mn.z = gFMax;
     gCellGameBackgroundExtents.min = mn;
-    Vec3_s0137_d820 mx; mx.x = gFMin; mx.y = gFMin; mx.z = gFMin;
+    Vector3 mx; mx.x = gFMin; mx.y = gFMin; mx.z = gFMin;
     gCellGameBackgroundExtents.max = mx;
 }
 
