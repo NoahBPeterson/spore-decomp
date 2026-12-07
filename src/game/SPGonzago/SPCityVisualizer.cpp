@@ -1167,14 +1167,6 @@ extern float g_PosX;  // 0x169ec28 (invalid-position sentinel)
     extern float g_PosY; // 0x0169ec2c
     extern float g_PosZ; // 0x0169ec30
 template <class T> static inline T& F(void* p, int off) { return *(T*)((char*)p + off); }
-template <class R> static inline R VC0_s00d5_fb60(void* o, int slot) {
-    typedef R(__thiscall * Fn)(void*);
-    return ((Fn)(*(void***)o)[slot])(o);
-}
-template <class R, class A> static inline R VC1_s00d5_fb60(void* o, int slot, A a) {
-    typedef R(__thiscall * Fn)(void*, A);
-    return ((Fn)(*(void***)o)[slot])(o, a);
-}
 template <class R, class A, class B> static inline R VC2(void* o, int slot, A a, B b) {
     typedef R(__thiscall * Fn)(void*, A, B);
     return ((Fn)(*(void***)o)[slot])(o, a, b);
@@ -4244,18 +4236,6 @@ static inline void* PosOf(const int* pSlot)
 
 // ---- items of slice s00d5b0c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_14853e0;                   // 0x014853e0  decal scale
-template <class R> static inline R VC0_s00d5_b0c0(void* o, int slot) {
-    typedef R(__thiscall * Fn)(void*);
-    return ((Fn)(*(void***)o)[slot])(o);
-}
-template <class R, class A> static inline R VC1_s00d5_b0c0(void* o, int slot, A a) {
-    typedef R(__thiscall * Fn)(void*, A);
-    return ((Fn)(*(void***)o)[slot])(o, a);
-}
-struct Timer_s00d5_b0c0 {
-    u64  GetElapsedTime();          // 0x00bc3190
-    void Restart();                 // 0x00bc3130
-};
 struct AudioSystem {
 virtual void v00();
 virtual void v04();
@@ -4778,14 +4758,6 @@ extern float g_eps_13ec4b8;   // 0x013ec4b8
 extern float g_c1470f1c;      // 0x01470f1c
 extern float g_c1471064;      // 0x01471064
 extern float g_c147b9a4;      // 0x0147b9a4
-template <class R> static inline R VC0_s00d6_0ce0(void* o, int slot) {
-    typedef R(__thiscall * Fn)(void*);
-    return ((Fn)(*(void***)o)[slot])(o);
-}
-template <class R, class A> static inline R VC1_s00d6_0ce0(void* o, int slot, A a) {
-    typedef R(__thiscall * Fn)(void*, A);
-    return ((Fn)(*(void***)o)[slot])(o, a);
-}
 struct IRef {
     virtual void AddRef();
     virtual void Release();
@@ -4804,9 +4776,6 @@ template <class T> struct SpVec {
 IRef** CopyRefs(IRef** first, IRef** last, IRef** dst);      // 0x006782c0
 Rec18* CopyRec18(Rec18* first, Rec18* last, Rec18* dst);     // 0x00afa430
 struct Rec18Dtor { void FUN_007455d0(); };                   // 0x007455d0 (thiscall on the element)
-struct Timer_s00d6_0ce0 {
-    void Restart();                     // 0x00bc3130
-};
 struct Timer2 { void FUN_00bc3170(); }; // 0x00bc3170
 struct SimA { void FUN_00accf80(void* creature); };   // ret 4
 SimA* FUN_00b3d480_s00d6_0ce0();                                   // 0x00b3d480 (no args)
@@ -6988,15 +6957,15 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
         if (delta > 2.0f) {
             F<int>(this, 0xb20) = 5;
             F<u32>(this, 0xb48) = 3000;
-            ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
+            ((Timer*)((char*)this + 0xb28))->Restart();
         } else if (delta < -2.0f) {
             F<int>(this, 0xb20) = 6;
             F<u32>(this, 0xb48) = 3000;
-            ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
+            ((Timer*)((char*)this + 0xb28))->Restart();
         } else if (F<int>(this, 0x38c) != 0) {
             F<int>(this, 0xb20) = 7;
             F<u32>(this, 0xb48) = 2000;
-            ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
+            ((Timer*)((char*)this + 0xb28))->Restart();
         }
         if (CITY->FUN_00c004c0(0)) noise = 4;
     }
@@ -7026,7 +6995,7 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
         }
         {
             haveVec = true;
-            Vec3* p = VC0_s00d5_b0c0<Vec3*>((char*)c2 + 0x100, 0x2c / 4);
+            Vec3* p = VC0<Vec3*>((char*)c2 + 0x100, 0x2c / 4);
             ((u32*)&v)[0] = ((u32*)p)[0]; ((u32*)&v)[1] = ((u32*)p)[1]; ((u32*)&v)[2] = ((u32*)p)[2];
         }
     } else {
@@ -7060,20 +7029,20 @@ noVec:
         bool indoors = (mode == 1 || mode == 2);
         F<int>(this, 0xb20) = F<int>(CITY, 0x29c) + 8;
         F<u32>(this, 0xb48) = 10000;
-        ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
+        ((Timer*)((char*)this + 0xb28))->Restart();
         AudioSystem* at = GetSystemAT();
         u32 nh = at ? at->Create() : 0;
         F<u32>(this, 0xb50) = nh;
         if (indoors) {
             KillSetiEffects(g_tab147ba00[F<int>(CITY, 0x29c)], nh);
             F<bool>(this, 0xb54) = true;
-        } else if (!VC0_s00d5_b0c0<bool>((char*)CITY + 0x120, 0x58 / 4)) {
+        } else if (!VC0<bool>((char*)CITY + 0x120, 0x58 / 4)) {
             CITY->FUN_00bd9480(&tmp);
             Start3dSoundByName(g_tab147b9f4[F<int>(CITY, 0x29c)], F<u32>(this, 0xb50), tmp.x, tmp.y, tmp.z);
         }
     }
 
-    u64 elapsed = ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->GetElapsedTime();
+    u64 elapsed = ((Timer*)((char*)this + 0xb28))->GetElapsedTime();
     if (elapsed < (u64)F<u32>(this, 0xb48) && F<int>(this, 0xb20) != 0)
         noise = F<int>(this, 0xb20);
     else
@@ -7087,7 +7056,7 @@ noVec:
         if (noise != 0) {
             Vec3* pos;
             if (haveVec) pos = &v;
-            else pos = VC1_s00d5_b0c0<Vec3*, Vec3*>(CITY, 0x58 / 4, &tmp);
+            else pos = VC1<Vec3*, Vec3*>(CITY, 0x58 / 4, &tmp);
             ((Creature_s00d5_b0c0*)F<void*>(F<void*>(this, 0xa64), 0))->StartIndependentSound(g_tab01583e6c[noise], pos, hv);
         }
     }
@@ -7214,7 +7183,7 @@ void Viz_s00d5_b0c0::FUN_00d5b9f0()
             pts.push_back(e->mPosition);
     }
 
-    void* cityInfo = VC0_s00d5_b0c0<void*>(CITY, 0x6c / 4);
+    void* cityInfo = VC0<void*>(CITY, 0x6c / 4);
     float radius = *(float*)((char*)cityInfo + 0x258);
 
     Vec3 center1, center2;
@@ -8061,7 +8030,7 @@ void Viz::Update(u64 t)
             for (u32 i = 0; i < (u32)((F<int>(this, 0xa68) - F<int>(this, 0xa64)) >> 2); i++) {
                 void* cr = F<void**>(this, 0xa64)[i];
                 FUN_00b4b040(cr ? (char*)cr + 0xc0 : 0, (u32)t, 1);
-                VC1_s00d5_fb60<void, u32>(cr, 24, (u32)t);
+                VC1<void, u32>(cr, 24, (u32)t);
             }
             n = (F<int>(this, 0xa68) - F<int>(this, 0xa64)) >> 2;
             void* p = FUN_00b33f40();
@@ -8112,10 +8081,10 @@ void Viz::Update(u64 t)
     float speed;
     void* owner = F<void*>(F<void*>(this, 0xaf0), 0x298);
     if (owner) {
-        Vec3* pp = VC0_s00d5_fb60<Vec3*>(owner, 11);
+        Vec3* pp = VC0<Vec3*>(owner, 11);
         pos.x = pp->x; pos.y = pp->y; pos.z = pp->z;
         owner = F<void*>(F<void*>(this, 0xaf0), 0x298);
-        F<float>(this, 0xa24) = VC0_s00d5_fb60<float>(owner, 29);
+        F<float>(this, 0xa24) = VC0<float>(owner, 29);
         float d = dt;
         if (F<float>(this, 0xa14) == g_PosX && F<float>(this, 0xa18) == g_PosY && F<float>(this, 0xa1c) == g_PosZ) {
             speed = 0.0f;
@@ -8143,7 +8112,7 @@ void Viz::Update(u64 t)
     if (dt > 0.0f) {
         for (int i = 0; i < n; i++) {
             void* cr = F<void**>(this, 0xa64)[i];
-            if (!VC0_s00d5_fb60<bool>(cr, 11)) {
+            if (!VC0<bool>(cr, 11)) {
                 StimSet_s00d5_fb60* st = (StimSet_s00d5_fb60*)(F<char*>(cr, 0xb4c) + 8);
                 if (F<bool>(this, 0xaf6))
                     st->FUN_00bc97f0(1, 0, FLT_MAX, 0);
@@ -8152,7 +8121,7 @@ void Viz::Update(u64 t)
                 void* c1 = F<void*>(this, 0xaf0);
                 int m = (F<int>(c1, 0x2a8) - F<int>(c1, 0x2a4)) / 20;
                 void* sub = (char*)cr + 0xc0;
-                Vec3* sp = VC0_s00d5_fb60<Vec3*>(sub, 11);
+                Vec3* sp = VC0<Vec3*>(sub, 11);
                 Vec3 q;
                 q.x = sp->x; q.y = sp->y; q.z = sp->z;
                 for (int j = 0; j < m; j++) {
@@ -8185,7 +8154,7 @@ void Viz::Update(u64 t)
                     void* head = SP_SpaceGameGet()->GetAvatar()->FUN_00ff5b80();
                     for (float** node = *(float***)head; node != (float**)head; node = (float**)*node) {
                         void* rp = (char*)F<void*>(this, 0xaf0) + 0x120;
-                        Vec3* r = VC0_s00d5_fb60<Vec3*>(rp, 11);
+                        Vec3* r = VC0<Vec3*>(rp, 11);
                         float dx = ((float*)node)[3] - r->x;
                         float dz = ((float*)node)[5] - r->z;
                         float dy = ((float*)node)[4] - r->y;
@@ -8197,7 +8166,7 @@ void Viz::Update(u64 t)
                                 s->z = ((float*)node)[5];
                             }
                             float prob = 0.7f;
-                            if (VC0_s00d5_fb60<int>(cr, 38) != 5) prob = 0.1387f;
+                            if (VC0<int>(cr, 38) != 5) prob = 0.1387f;
                             double v = sMathRandom.RandomDoubleUniform() * 100.0;
                             if (v < 100.0) {
                                 if (v < 0.0) v = 0.0;
@@ -8283,12 +8252,12 @@ void Viz::Update(u64 t)
         void* effMgrOwner = FUN_00b3d480_s00d5_fb60();
         void* profile = F<City*>(this, 0xaf0)->FUN_00bd9e40();
         void* civ = F<City*>(this, 0xaf0)->GetCivilization();
-        int civv = VC0_s00d5_fb60<int>(civ, 19);
+        int civv = VC0<int>(civ, 19);
         if (!profile) profile = FUN_00401090_s00d5_fb60()->GetAvatarProfile();
         float s1 = 1.0f, s2 = 0.2f, s3 = 1.5f;
         SP_SetUpCitizenBodyScaleRanges(profile, &s1, &s2, &s3);
         void* rp = (char*)F<void*>(this, 0xaf0) + 0x120;
-        Vec3* rv = VC0_s00d5_fb60<Vec3*>(rp, 11);
+        Vec3* rv = VC0<Vec3*>(rp, 11);
         Vec3 rpos;
         rpos.x = rv->x; rpos.y = rv->y; rpos.z = rv->z;
 
@@ -8303,22 +8272,22 @@ void Viz::Update(u64 t)
                 }
                 void* mgr = ((EffMgr*)effMgrOwner)->FUN_00ad11f0(0x18eb4b7);
                 if (mgr) {
-                    void* eff = VC1_s00d5_fb60<void*, u32>(mgr, 3, 0x4f176642);
+                    void* eff = VC1<void*, u32>(mgr, 3, 0x4f176642);
                     if (eff) {
                         FUN_00d57800(eff, this, profile, civv, k, &rpos, s1, s2, s3);
-                        VC0_s00d5_fb60<void>(eff, 0);                    // AddRef (temp AutoRefCount)
+                        VC0<void>(eff, 0);                    // AddRef (temp AutoRefCount)
                         void* tmp = eff;
                         void** endp = F<void**>(vecs, 0);
                         if (endp < F<void**>(vecs, 4)) {
                             F<void**>(vecs, 0) = endp + 1;
                             if (endp) {
                                 *endp = eff;
-                                VC0_s00d5_fb60<void>(eff, 0);            // AddRef
+                                VC0<void>(eff, 0);            // AddRef
                             }
                         } else {
                             FUN_00aea5d0_push(vecs - 4, endp, &tmp);
                         }
-                        if (tmp) VC0_s00d5_fb60<void>(tmp, 1);           // Release temp
+                        if (tmp) VC0<void>(tmp, 1);           // Release temp
                         F<int>(gate, 0) = 100;
                         tm->Restart();
                     }
@@ -8371,7 +8340,7 @@ void Viz::Update(u64 t)
     F<bool>(this, 8) = false;
     void* old = F<void*>(this, 0x38c);
     F<void*>(this, 0x38c) = 0;
-    if (old) VC0_s00d5_fb60<void>(old, 48);
+    if (old) VC0<void>(old, 48);
 }
 
 // @ 0x00d60ce0
@@ -8389,8 +8358,8 @@ void Viz_s00d6_0ce0::UpdateSlotCircles()
         void* occ = ((SlotElem*)slot)->GetOccupant();
         float radius;
         if (occ) {
-            void* item = VC1_s00d6_0ce0<void*, u32>(occ, 3, 0x1186577);
-            if (item) radius = VC0_s00d6_0ce0<float>(item, 29);
+            void* item = VC1<void*, u32>(occ, 3, 0x1186577);
+            if (item) radius = VC0<float>(item, 29);
             else radius = base;
         } else {
             radius = base;
@@ -8464,7 +8433,7 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
             int m = inst->mpEnd - inst->mpBegin;
             for (int i = 0; i < m; ++i) {
                 char* c = inst->mpBegin[i];
-                VC1_s00d6_0ce0<void, int>(c, 18, -1);
+                VC1<void, int>(c, 18, -1);
                 char* t = F<char*>(c, 0xb54);
                 if (t) {
                     char* u = F<char*>(t, 0x180);
@@ -8484,7 +8453,7 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
             IRef* o = F<IRef*>(this, 0x38c);
             F<IRef*>(this, 0x38c) = 0;
             if (o)
-                VC0_s00d6_0ce0<void>(o, 48);
+                VC0<void>(o, 48);
 
             // sound list
             char* sounds = (char*)this + 0xb00;
@@ -8553,7 +8522,7 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
                 IRef* b2 = F<IRef*>(this, 0xa58);
                 F<IRef*>(this, 0xa58) = 0;
                 if (b2)
-                    VC0_s00d6_0ce0<void>(b2, 25);
+                    VC0<void>(b2, 25);
                 F<u32>(this, 0xa60) = 0;
                 F<u32>(this, 0xa5c) = 0;
             }
@@ -8561,10 +8530,10 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
         City_s00d6_0ce0* cur = F<City_s00d6_0ce0*>(this, 0xaf0);
         if (city != cur) {
             if (city)
-                VC0_s00d6_0ce0<void>(city, 0);
+                VC0<void>(city, 0);
             F<City_s00d6_0ce0*>(this, 0xaf0) = city;
             if (cur)
-                VC0_s00d6_0ce0<void>(cur, 1);
+                VC0<void>(cur, 1);
         }
     }
 
@@ -8574,7 +8543,7 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
     City_s00d6_0ce0* c = F<City_s00d6_0ce0*>(this, 0xaf0);
     u32 want = c->GetCreatureCount();
     F<float>(this, 0xb58) = F<City_s00d6_0ce0*>(this, 0xaf0)->FUN_00bd7d00();
-    ((Timer_s00d6_0ce0*)((char*)this + 0xb28))->Restart();
+    ((Timer*)((char*)this + 0xb28))->Restart();
     F<u32>(this, 0xb20) = 0;
     ((CountVec*)((char*)this + 0x364))->FUN_01011cc0(F<City_s00d6_0ce0*>(this, 0xaf0)->GetMembers());
     ((CountVec*)((char*)this + 0x378))->FUN_01011cc0(F<City_s00d6_0ce0*>(this, 0xaf0)->FUN_00bd8130());
@@ -8582,7 +8551,7 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
     F<u32>(this, 0xa28) = 0;
     F<u32>(this, 0xa30) = 0;
     F<u32>(this, 0xc38) = 1;
-    ((Timer_s00d6_0ce0*)((char*)this + 0xc40))->Restart();
+    ((Timer*)((char*)this + 0xc40))->Restart();
     F<char>(this, 0xa40) = 0;
     FUN_00d5c8c0();
     F<u32>(this, 0x158) = g_PosX_s00d6_0ce0;
@@ -8617,7 +8586,7 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
     UpdateSlotCircles();
     SetupVignetteSpots(0);
     UpdateArtifacts();
-    ((Timer_s00d6_0ce0*)((char*)this + 0xc68))->Restart();
+    ((Timer*)((char*)this + 0xc68))->Restart();
     FUN_00d5c720();
 
     {
@@ -8649,7 +8618,7 @@ void Viz_s00d6_0ce0::LayoutChanged()
 
     IRef* old = F<IRef*>(this, 0x38c);
     F<IRef*>(this, 0x38c) = 0;
-    if (old) VC0_s00d6_0ce0<void>(old, 48);
+    if (old) VC0<void>(old, 48);
 
     int flag = 4;
     City_s00d6_0ce0* city = F<City_s00d6_0ce0*>(this, 0xaf0);
@@ -8668,9 +8637,9 @@ void Viz_s00d6_0ce0::LayoutChanged()
             IRef* obj = *it ? (IRef*)(*it + 0x34) : 0;
             IRef* prev = F<IRef*>(this, 0x38c);
             if (obj != prev) {
-                if (obj) VC0_s00d6_0ce0<void>(obj, 47);
+                if (obj) VC0<void>(obj, 47);
                 F<IRef*>(this, 0x38c) = obj;
-                if (prev) VC0_s00d6_0ce0<void>(prev, 48);
+                if (prev) VC0<void>(prev, 48);
             }
             flag = 0xc;
         }
@@ -8688,9 +8657,9 @@ void Viz_s00d6_0ce0::LayoutChanged()
             IRef* obj = *it ? (IRef*)(*it + 0x70) : 0;
             IRef* prev = F<IRef*>(this, 0x38c);
             if (obj != prev) {
-                if (obj) VC0_s00d6_0ce0<void>(obj, 47);
+                if (obj) VC0<void>(obj, 47);
                 F<IRef*>(this, 0x38c) = obj;
-                if (prev) VC0_s00d6_0ce0<void>(prev, 48);
+                if (prev) VC0<void>(prev, 48);
             }
         }
     }
@@ -8698,13 +8667,13 @@ void Viz_s00d6_0ce0::LayoutChanged()
     char* obj = F<char*>(this, 0x38c);
     if (obj) {
         Vec3f tmp;
-        Vec3f* p = VC1_s00d6_0ce0<Vec3f*, Vec3f*>(obj, 23, &tmp);
+        Vec3f* p = VC1<Vec3f*, Vec3f*>(obj, 23, &tmp);
         Vec3f neg;
         neg.x = -p->x;
         neg.y = -p->y;
         neg.z = -p->z;
-        float r = VC1_s00d6_0ce0<float, Vec3f*>(obj, 29, &neg) + 1.0f;
-        Vec3f* ctr = VC1_s00d6_0ce0<Vec3f*, float>(obj, 11, r);
+        float r = VC1<float, Vec3f*>(obj, 29, &neg) + 1.0f;
+        Vec3f* ctr = VC1<Vec3f*, float>(obj, 11, r);
         ACircle* circ = (ACircle*)((char*)this + 0x1bc);
         circ->SetAtCenter(ctr, r, &neg, 0.0f);
         circ->FUN_00afd6d0(g_c1470f1c, g_c1471064, flag);
