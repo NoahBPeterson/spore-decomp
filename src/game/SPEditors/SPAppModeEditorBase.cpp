@@ -145,6 +145,7 @@ using EA::Stopwatch;
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
 #define PV16 PV8 PV8
+#define PADV(n) virtual void _v##n();
 namespace EA {
 namespace Audio {
 struct SystemAT {
@@ -3279,7 +3280,6 @@ struct cVector4 {
 };
 extern cVector4 gTorsoColor;   // 0x0150ce40 (x,y,z,w)
 void* FUN_00401060();
-#define PV_s0057_d710(n) virtual void pv##n();
 struct ResourceKey_s0057_d710 {
     uint32_t instanceID;
     uint32_t typeID;
@@ -3401,12 +3401,12 @@ struct Property_s0057_d710 {
     bool* GetBool();                    // 0x0041e920
 };
 struct cPropertyList_s0057_d710 {
-    PV_s0057_d710(0) PV_s0057_d710(1) PV_s0057_d710(2) PV_s0057_d710(3) PV_s0057_d710(4) PV_s0057_d710(5) PV_s0057_d710(6) PV_s0057_d710(7) PV_s0057_d710(8)
+    PADV(0) PADV(1) PADV(2) PADV(3) PADV(4) PADV(5) PADV(6) PADV(7) PADV(8)
     virtual bool GetProperty(uint32_t id, Property_s0057_d710*& prop);       // slot 9 (+0x24)
 };
 struct cPropManager {
-    PV_s0057_d710(0) PV_s0057_d710(1) PV_s0057_d710(2) PV_s0057_d710(3) PV_s0057_d710(4) PV_s0057_d710(5) PV_s0057_d710(6) PV_s0057_d710(7) PV_s0057_d710(8) PV_s0057_d710(9) PV_s0057_d710(10)
-    PV_s0057_d710(11) PV_s0057_d710(12) PV_s0057_d710(13) PV_s0057_d710(14) PV_s0057_d710(15) PV_s0057_d710(16) PV_s0057_d710(17) PV_s0057_d710(18) PV_s0057_d710(19) PV_s0057_d710(20) PV_s0057_d710(21)
+    PADV(0) PADV(1) PADV(2) PADV(3) PADV(4) PADV(5) PADV(6) PADV(7) PADV(8) PADV(9) PADV(10)
+    PADV(11) PADV(12) PADV(13) PADV(14) PADV(15) PADV(16) PADV(17) PADV(18) PADV(19) PADV(20) PADV(21)
     virtual cPropertyList_s0057_d710* GetPropertyList(uint32_t instance, uint32_t group);  // slot 22 (+0x58)
 };
 cPropManager* PropManager_s0057_d710();                                      // 0x00401010
@@ -3416,8 +3416,8 @@ struct cViewer {
     void GetWorldRayFromScreenCoords(float x, float y, Vector3_s0057_d710& origin, Vector3_s0057_d710& dir);  // 0x007c4730
 };
 struct cAppSystem {
-    PV_s0057_d710(0) PV_s0057_d710(1) PV_s0057_d710(2) PV_s0057_d710(3) PV_s0057_d710(4) PV_s0057_d710(5) PV_s0057_d710(6) PV_s0057_d710(7) PV_s0057_d710(8) PV_s0057_d710(9) PV_s0057_d710(10)
-    PV_s0057_d710(11) PV_s0057_d710(12) PV_s0057_d710(13) PV_s0057_d710(14) PV_s0057_d710(15) PV_s0057_d710(16) PV_s0057_d710(17) PV_s0057_d710(18) PV_s0057_d710(19) PV_s0057_d710(20) PV_s0057_d710(21)
+    PADV(0) PADV(1) PADV(2) PADV(3) PADV(4) PADV(5) PADV(6) PADV(7) PADV(8) PADV(9) PADV(10)
+    PADV(11) PADV(12) PADV(13) PADV(14) PADV(15) PADV(16) PADV(17) PADV(18) PADV(19) PADV(20) PADV(21)
     virtual cViewer* GetViewer();                                 // slot 22 (+0x58)
 };
 cAppSystem* App_s0057_d710();                                                // 0x0067dd10
@@ -5902,7 +5902,6 @@ public:
 extern const float kInvalidAbilityValue;   // @ 0x150cea8
 // RoundToInt: the vetted SseRoundToInt in sse_helpers.h
 
-#define PV_s0058_be50(n) virtual void _v##n();
 struct Vector3_s0058_be50 {
     float x, y, z;
     Vector3_s0058_be50() {}
@@ -5996,7 +5995,7 @@ template<class T> struct RefPtr {           // intrusive pointer member (only re
 namespace SP {
 class cIPropertyManager_s0058_be50 {
 public:
-    PV_s0058_be50(0) PV_s0058_be50(1) PV_s0058_be50(2) PV_s0058_be50(3) PV_s0058_be50(4) PV_s0058_be50(5) PV_s0058_be50(6) PV_s0058_be50(7) PV_s0058_be50(8) PV_s0058_be50(9) PV_s0058_be50(10)
+    PADV(0) PADV(1) PADV(2) PADV(3) PADV(4) PADV(5) PADV(6) PADV(7) PADV(8) PADV(9) PADV(10)
     virtual bool GetPropertyListRaw(uint32_t instanceID, uint32_t groupID, cPropertyList_s0058_be50** ppList);  // 0x2c
     bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyListPtr& list)
     {
@@ -6060,7 +6059,7 @@ public:
 namespace SP {
 class cSPEditorHandleBase {
 public:
-    PV_s0058_be50(0) PV_s0058_be50(1) PV_s0058_be50(2)
+    PADV(0) PADV(1) PADV(2)
     virtual void* Cast(uint32_t typeID);                              // 0x0c
 };
 }
@@ -6113,13 +6112,13 @@ class cSPEditorEffect {
 public:
     virtual void AddRef();                                            // 0x00
     virtual void Release();                                           // 0x04
-    PV_s0058_be50(2) PV_s0058_be50(3)
+    PADV(2) PADV(3)
     virtual bool IsRunning();                                         // 0x10
-    PV_s0058_be50(5)
+    PADV(5)
     virtual void SetTransform(cSPTransform_s0058_be50* t);                       // 0x18
-    PV_s0058_be50(7)
+    PADV(7)
     virtual void GetTransform(cSPTransform_s0058_be50* t);                       // 0x20
-    PV_s0058_be50(9) PV_s0058_be50(10)
+    PADV(9) PADV(10)
     virtual void Stop(bool hardStop);                                 // 0x2c
 };
 }
@@ -6174,21 +6173,21 @@ cSPUICursorManager* CursorManager_s0058_be50();                                 
 namespace SP {
 class cSPEditorManipulator {
 public:
-    PV_s0058_be50(0) PV_s0058_be50(1) PV_s0058_be50(2) PV_s0058_be50(3) PV_s0058_be50(4) PV_s0058_be50(5) PV_s0058_be50(6) PV_s0058_be50(7) PV_s0058_be50(8)
+    PADV(0) PADV(1) PADV(2) PADV(3) PADV(4) PADV(5) PADV(6) PADV(7) PADV(8)
     virtual void Update(float delta);                                 // 0x24
 };
 }
 namespace SP {
 class cEditorLimits {
 public:
-    PV_s0058_be50(0) PV_s0058_be50(1) PV_s0058_be50(2) PV_s0058_be50(3) PV_s0058_be50(4) PV_s0058_be50(5) PV_s0058_be50(6) PV_s0058_be50(7) PV_s0058_be50(8) PV_s0058_be50(9) PV_s0058_be50(10) PV_s0058_be50(11) PV_s0058_be50(12)
+    PADV(0) PADV(1) PADV(2) PADV(3) PADV(4) PADV(5) PADV(6) PADV(7) PADV(8) PADV(9) PADV(10) PADV(11) PADV(12)
     virtual bool CanAfford(cSPEditorBlock_s0058_be50* block);                    // 0x34
 };
 }
 namespace SP {
 class cIModelWorld_s0058_be50 {
 public:
-    PV_s0058_be50(0) PV_s0058_be50(1) PV_s0058_be50(2) PV_s0058_be50(3)
+    PADV(0) PADV(1) PADV(2) PADV(3)
     virtual int GetPendingLoadCount();                                // 0x10
 };
 }
@@ -6230,11 +6229,11 @@ struct cRectArea {
 };
 class IWindow_s0058_be50 {
 public:
-    PV_s0058_be50(0) PV_s0058_be50(1) PV_s0058_be50(2) PV_s0058_be50(3) PV_s0058_be50(4) PV_s0058_be50(5) PV_s0058_be50(6) PV_s0058_be50(7) PV_s0058_be50(8) PV_s0058_be50(9) PV_s0058_be50(10) PV_s0058_be50(11) PV_s0058_be50(12) PV_s0058_be50(13)
+    PADV(0) PADV(1) PADV(2) PADV(3) PADV(4) PADV(5) PADV(6) PADV(7) PADV(8) PADV(9) PADV(10) PADV(11) PADV(12) PADV(13)
     virtual const float* GetArea();                                   // 0x38
-    PV_s0058_be50(15) PV_s0058_be50(16) PV_s0058_be50(17) PV_s0058_be50(18) PV_s0058_be50(19) PV_s0058_be50(20) PV_s0058_be50(21) PV_s0058_be50(22) PV_s0058_be50(23) PV_s0058_be50(24) PV_s0058_be50(25) PV_s0058_be50(26)
+    PADV(15) PADV(16) PADV(17) PADV(18) PADV(19) PADV(20) PADV(21) PADV(22) PADV(23) PADV(24) PADV(25) PADV(26)
     virtual void SetArea(const float* area);                          // 0x6c
-    PV_s0058_be50(28) PV_s0058_be50(29) PV_s0058_be50(30)
+    PADV(28) PADV(29) PADV(30)
     virtual void SetFlag(int flag, bool value);                       // 0x7c
 };
 }
@@ -6315,9 +6314,9 @@ struct AbilityValueList {                   // a plain array buffer released thr
 namespace SP {
 class cSPVerbTrayCollection_s0058_be50 {
 public:
-    PV_s0058_be50(0) PV_s0058_be50(1) PV_s0058_be50(2) PV_s0058_be50(3) PV_s0058_be50(4)
+    PADV(0) PADV(1) PADV(2) PADV(3) PADV(4)
     virtual void SetIcons(VerbIconList* icons);                       // 0x14
-    PV_s0058_be50(6)
+    PADV(6)
     virtual void Update(int deltaMS);                                 // 0x1c
     int GetTrayCount();                                               // @ 0x605930
     float GetTotalHeight();                                           // @ 0x6058b0
@@ -6352,7 +6351,7 @@ void ComputeVehicleAbilities(AbilityValueList* values, VerbIconList* icons, void
 namespace SP {
 class cEditorTactilityManager {
 public:
-    PV_s0058_be50(0) PV_s0058_be50(1)
+    PADV(0) PADV(1)
     virtual void Update(int deltaMS);                                 // 0x08
 };
 }
@@ -6369,22 +6368,22 @@ public:
 namespace SP {
 class cCameraManager_s0058_be50 {
 public:
-    PV_s0058_be50(0) PV_s0058_be50(1) PV_s0058_be50(2)
+    PADV(0) PADV(1) PADV(2)
     virtual cEditorCameraController* GetCamera(uint32_t id);          // 0x0c
 };
 }
 namespace SP {
 class cGameModeManager {
 public:
-    PV_s0058_be50(0) PV_s0058_be50(1) PV_s0058_be50(2) PV_s0058_be50(3) PV_s0058_be50(4) PV_s0058_be50(5) PV_s0058_be50(6) PV_s0058_be50(7) PV_s0058_be50(8) PV_s0058_be50(9) PV_s0058_be50(10) PV_s0058_be50(11) PV_s0058_be50(12) PV_s0058_be50(13)
+    PADV(0) PADV(1) PADV(2) PADV(3) PADV(4) PADV(5) PADV(6) PADV(7) PADV(8) PADV(9) PADV(10) PADV(11) PADV(12) PADV(13)
     virtual cCameraManager_s0058_be50* GetCameraManager();                       // 0x38
 };
 }
 namespace SP {
 class cIGameModeOwner {
 public:
-    PV_s0058_be50(0) PV_s0058_be50(1) PV_s0058_be50(2) PV_s0058_be50(3) PV_s0058_be50(4) PV_s0058_be50(5) PV_s0058_be50(6) PV_s0058_be50(7) PV_s0058_be50(8) PV_s0058_be50(9) PV_s0058_be50(10) PV_s0058_be50(11) PV_s0058_be50(12) PV_s0058_be50(13) PV_s0058_be50(14)
-    PV_s0058_be50(15) PV_s0058_be50(16) PV_s0058_be50(17) PV_s0058_be50(18) PV_s0058_be50(19)
+    PADV(0) PADV(1) PADV(2) PADV(3) PADV(4) PADV(5) PADV(6) PADV(7) PADV(8) PADV(9) PADV(10) PADV(11) PADV(12) PADV(13) PADV(14)
+    PADV(15) PADV(16) PADV(17) PADV(18) PADV(19)
     virtual cGameModeManager* GetGameModeManager();                   // 0x50
 };
 }
@@ -6423,15 +6422,15 @@ public:
 namespace SP {
 class cRenderer_s0058_be50 {
 public:
-    PV_s0058_be50(0) PV_s0058_be50(1) PV_s0058_be50(2) PV_s0058_be50(3) PV_s0058_be50(4) PV_s0058_be50(5) PV_s0058_be50(6)
+    PADV(0) PADV(1) PADV(2) PADV(3) PADV(4) PADV(5) PADV(6)
     virtual cViewer_s0058_be50* GetMainViewer();                                 // 0x1c
 };
 }
 namespace SP {
 class cIApp_s0058_be50 {
 public:
-    PV_s0058_be50(0) PV_s0058_be50(1) PV_s0058_be50(2) PV_s0058_be50(3) PV_s0058_be50(4) PV_s0058_be50(5) PV_s0058_be50(6) PV_s0058_be50(7) PV_s0058_be50(8) PV_s0058_be50(9) PV_s0058_be50(10) PV_s0058_be50(11) PV_s0058_be50(12) PV_s0058_be50(13) PV_s0058_be50(14)
-    PV_s0058_be50(15) PV_s0058_be50(16) PV_s0058_be50(17) PV_s0058_be50(18) PV_s0058_be50(19)
+    PADV(0) PADV(1) PADV(2) PADV(3) PADV(4) PADV(5) PADV(6) PADV(7) PADV(8) PADV(9) PADV(10) PADV(11) PADV(12) PADV(13) PADV(14)
+    PADV(15) PADV(16) PADV(17) PADV(18) PADV(19)
     virtual cRenderer_s0058_be50* GetRenderer();                                 // 0x50
 };
 }
@@ -6441,28 +6440,28 @@ cIApp_s0058_be50* App_s0058_be50();                                             
 namespace SP {
 class cShadowWorld_s0058_be50 {
 public:
-    PV_s0058_be50(0) PV_s0058_be50(1) PV_s0058_be50(2)
+    PADV(0) PADV(1) PADV(2)
     virtual void Update();                                            // 0x0c
-    PV_s0058_be50(4) PV_s0058_be50(5) PV_s0058_be50(6) PV_s0058_be50(7) PV_s0058_be50(8) PV_s0058_be50(9) PV_s0058_be50(10) PV_s0058_be50(11)
+    PADV(4) PADV(5) PADV(6) PADV(7) PADV(8) PADV(9) PADV(10) PADV(11)
     virtual void SetDirection(const Vector3_s0058_be50* direction);              // 0x30
-    PV_s0058_be50(13)
+    PADV(13)
     virtual void SetCentreOfInterest(const Vector3_s0058_be50* centre, const Vector3_s0058_be50* direction);  // 0x38
     virtual void SetEffectiveViewer(const Vector3_s0058_be50* cameraPosition);   // 0x3c
-    PV_s0058_be50(16) PV_s0058_be50(17) PV_s0058_be50(18)
+    PADV(16) PADV(17) PADV(18)
     virtual uint32_t GetType();                                       // 0x4c
 };
 }
 namespace SP {
 class cLightingWorld_s0058_be50 {
 public:
-    PV_s0058_be50(0) PV_s0058_be50(1) PV_s0058_be50(2) PV_s0058_be50(3) PV_s0058_be50(4) PV_s0058_be50(5) PV_s0058_be50(6) PV_s0058_be50(7) PV_s0058_be50(8) PV_s0058_be50(9) PV_s0058_be50(10) PV_s0058_be50(11) PV_s0058_be50(12) PV_s0058_be50(13)
+    PADV(0) PADV(1) PADV(2) PADV(3) PADV(4) PADV(5) PADV(6) PADV(7) PADV(8) PADV(9) PADV(10) PADV(11) PADV(12) PADV(13)
     virtual cPropertyList_s0058_be50* GetPropertyList();                         // 0x38
 };
 }
 namespace SP {
 class cSPEditorAnimatedEventInfo_s0058_be50 {
 public:
-    PV_s0058_be50(0)
+    PADV(0)
     virtual int AddRef();                                             // 0x04
     virtual int Release();                                            // 0x08
 };
@@ -6489,8 +6488,8 @@ enum { kTransitionWaiting = 1, kTransitionDone = 0 };
 namespace SP {
 class cAppModeEditorBase_s0058_be50 {
 public:
-    PV_s0058_be50(0) PV_s0058_be50(1) PV_s0058_be50(2) PV_s0058_be50(3) PV_s0058_be50(4) PV_s0058_be50(5) PV_s0058_be50(6) PV_s0058_be50(7) PV_s0058_be50(8) PV_s0058_be50(9) PV_s0058_be50(10) PV_s0058_be50(11) PV_s0058_be50(12) PV_s0058_be50(13) PV_s0058_be50(14)
-    PV_s0058_be50(15) PV_s0058_be50(16)
+    PADV(0) PADV(1) PADV(2) PADV(3) PADV(4) PADV(5) PADV(6) PADV(7) PADV(8) PADV(9) PADV(10) PADV(11) PADV(12) PADV(13) PADV(14)
+    PADV(15) PADV(16)
     virtual int GetEditorID();                                        // 0x44
     virtual void HandleSimulationUpdate(float delta1, float delta2);  // 0x0058be50 (SP::cAppModeEditorBase::HandleSimulationUpdate)
 
