@@ -24,6 +24,7 @@
 #include <string.h>
 using SP::cSPTimer;
 #include "rw/math/vpu/Vector3.h"
+using SP::cString;
 using rw::math::vpu::Vector3;
 
 // unnamed retail callees and globals (address in the comment)
@@ -48,20 +49,6 @@ struct WString {
         if ((((u32)((const char*)mCap - (const char*)mBegin)) & 0xfffffffeu) > 2 && mBegin != 0)
             delete[] (wchar_t*)mBegin;
     }
-};
-struct cString {
-    u32 m00;        // +0x00
-    u32 m04;        // +0x04
-    u32 m08;        // +0x08
-    u32 m0c;        // +0x0c
-    u16 m10;        // +0x10
-    u16 m12;        // +0x12
-
-    cString();                                         // 0x006b5060
-    cString(u32 a, u32 b, const wchar_t* text);        // 0x006b5770
-    u8  Load(u32 a, u32 b, int c);                     // 0x006b54b0
-    const wchar_t* GetText();                          // 0x006b55c0
-    ~cString();                                        // 0x006b5240
 };
 struct EStr {
     wchar_t* mBegin;    // +0x00
@@ -970,35 +957,35 @@ EStr* FUN_00b6b4c0(EStr* result, void* obj)
         cString s(0xad56080c, 0x564e650, L"~Pet");
         cTextObj* t = FUN_0067de40()->r20();
         t->v30(&s, &ctx.mKey, 1);
-        result->Construct(s.GetText());
+        result->Construct(s.c_str());
         return result;
     }
     if (creature->FUN_00c0b770() == 0) {
         cString s(0xad56080c, 0xb32fe522, L"~Baby");
         cTextObj* t = FUN_0067de40()->r20();
         t->v30(&s, &ctx.mKey, 1);
-        result->Construct(s.GetText());
+        result->Construct(s.c_str());
         return result;
     }
     if (creature->Flag388()) {
         cString s(0xad56080c, 0x595b72b, L"~Epic");
         cTextObj* t = FUN_0067de40()->r20();
         t->v30(&s, &ctx.mKey, 1);
-        result->Construct(s.GetText());
+        result->Construct(s.c_str());
         return result;
     }
     if (creature->Flag389()) {
         cString s(0xad56080c, 0x94acb6f7, L"~MiniBoss");
         cTextObj* t = FUN_0067de40()->r20();
         t->v30(&s, &ctx.mKey, 1);
-        result->Construct(s.GetText());
+        result->Construct(s.c_str());
         return result;
     }
     if ((creature->mFlagsB58 & 1) != 0) {
         cString s(0xad56080c, 0xf32fe51b, L"~Alpha");
         cTextObj* t = FUN_0067de40()->r20();
         t->v30(&s, &ctx.mKey, 1);
-        result->Construct(s.GetText());
+        result->Construct(s.c_str());
         ctx.Destroy();
         return result;
     }

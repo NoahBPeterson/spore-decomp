@@ -14,15 +14,12 @@
 #include "SP/cSPMission.h"
 #include "SP/cSPPlanetaryArtifact.h"
 #include "EA/UTFWin/IWindow.h"
+using SP::cString;
 using EA::UTFWin::IWindow;
 using SP::cPropertyList;
 
 // ---- items of slice s01074bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
-struct cString {
-    char d[0x14]; const wchar_t* GetText(int flags);    // 0x006b55c0 (ret 4)
-    void Load(uint a, const wchar_t* b, int c);         // 0x006b54b0 (ret 0xc)
-};
 struct Layout {
     virtual void v00();
     virtual void v04();
@@ -171,10 +168,10 @@ public:
 void cTrading::F1075490()
 {
     mFlag11C = 0;
-    mStrB4.Load(0x2db6dad3, (const wchar_t*)0x679ed24, 0);
-    mStrC8.Load(0x2db6dad3, (const wchar_t*)0x679eac6, 0);
-    mStrDC.Load(0x2db6dad3, (const wchar_t*)0x679eac5, 0);
-    mStrF0.Load(0xba5c1bf, (const wchar_t*)0xa0bb7099, 0);
+    mStrB4.Load(0x2db6dad3, 0x679ed24, 0);
+    mStrC8.Load(0x2db6dad3, 0x679eac6, 0);
+    mStrDC.Load(0x2db6dad3, 0x679eac5, 0);
+    mStrF0.Load(0xba5c1bf, 0xa0bb7099, 0);
 }
 
 // @ 0x0107bcc0

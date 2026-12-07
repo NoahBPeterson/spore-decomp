@@ -12,6 +12,7 @@
 #include "SP/cString.h"
 #include <string.h>
 #include "EA/DateTime/DateTime.h"
+using SP::cString;
 
 // ---- items of slice s00665d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Obj184 {
@@ -442,13 +443,6 @@ void __cdecl SetWindowAlpha(IWin* w, float a);                                  
 void __cdecl SetWindowImage(IWin* w, const void* key, int index);                                       // 0x00807bb0
 extern const cSPColorRGBA kColorDefaultA;            // 0x01527678
 extern const cSPColorRGBA kColorDefaultB;            // 0x015275e8
-struct cString {
-    char pad[0x14];
-    cString();                                                      // 0x006b5060
-    ~cString();                                                     // 0x006b5240
-    void Load(uint32_t tableId, uint32_t stringId, const wchar_t* def);   // 0x006b54b0
-    const wchar_t* GetText();                                       // 0x006b55c0
-};
 struct NumberHolder { char pad[0x38]; int mCount; };
 extern NumberHolder* gNumberHolder;                  // 0x015ee298
 inline void* operator new(unsigned, void* p) { return p; }
@@ -556,7 +550,7 @@ struct CStr {                               // SP::cString (0x14 bytes)
   char d[0x14];
   CStr();                                   // 0x006b5060
   ~CStr();                                  // 0x006b5240
-  wchar_t* GetText();                       // 0x006b55c0
+  wchar_t* c_str();                       // 0x006b55c0
 };
 struct Prop_s0066_9f50 {
   char pad[0x12];
@@ -1602,7 +1596,7 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
         gNumberHolder->mCount = self->mCount;
         cString s;
         s.Load(0x21671745, 0xf4c87cf6 + (self->mCount != 1), L"*Num Subscribers*");
-        self->mWinB8->SetCaption(s.GetText());
+        self->mWinB8->SetCaption(s.c_str());
     }
 
     AssignWin(&self->mWinA8, self->mLayout->FindWindowByID(0xb48e225b, 1));
@@ -1718,10 +1712,10 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
     if (typeKey != 0xffffffff) {
       CStr text1;
       if (GetPropertyAsText(propList, 0x744717c5, &text1))
-        s18.Append(text1.GetText());
+        s18.Append(text1.c_str());
       CStr text2;
       if (GetPropertyAsText(propList, 0x5af1baf, &text2))
-        s40.Append(text2.GetText());
+        s40.Append(text2.c_str());
       GetBoolProp(propList, 0x74b839b7, &b16);
       GetBoolProp(propList, 0x744717c8, &bc0);
       GetPropertyAsKey(propList, 0xf4906970, &key78);
