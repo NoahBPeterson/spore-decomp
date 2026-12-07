@@ -207,7 +207,7 @@ extern "C" void* __cdecl GetStimulusCreature(void*);
 extern "C" void* __cdecl GetExtinguishAnchor(void*);
 extern "C" void* __cdecl FUN_00d99980(void*);
 extern "C" void* __cdecl FUN_00d99500(void*);
-extern "C" float __cdecl FUN_00d99ac0(void*, void*, int);
+extern "C" float __cdecl ComputeBodyDistance(void*, void*, int);
 extern "C" float __cdecl FUN_00d38a30(int, void*);
 extern "C" void* __cdecl FUN_00ac80d0(void*, void*);
 extern "C" void* __cdecl FUN_00b3d300();
@@ -2270,7 +2270,7 @@ namespace SP {
 cPlanetModel_s00d8_24a0* __cdecl PlanetModel_s00d8_24a0();                             // 0xb3d350
 }
 namespace SP {
-float __cdecl FUN_00d99ac0(Loco_s00d8_24a0* a, Loco_s00d8_24a0* b, bool c);           // 0xd99ac0
+float __cdecl ComputeBodyDistance(Loco_s00d8_24a0* a, Loco_s00d8_24a0* b, bool c);           // 0xd99ac0
 }
 namespace SP {
 float __cdecl FUN_00c29530(const Vec3Pod* p, const Vec3Pod* v, float s);   // 0xc29530
@@ -3401,7 +3401,7 @@ struct COps_s00d8_85a0 {
 #define MOPS_s00d8_85a0(p) ((COps_s00d8_85a0*)(p))
 void  __cdecl FUN_00d88c70(void* node, void* creature); // 0x00d88c70
 void  __cdecl FUN_00d7d540(void*, f32, f32, void*);    // 0x00d7d540 StayBetween
-f32   __cdecl FUN_00d99ac0_s00d8_85a0(void*, void*, u32);         // 0x00d99ac0
+f32   __cdecl ComputeBodyDistance_s00d8_85a0(void*, void*, u32);         // 0x00d99ac0
 f32   __cdecl FUN_00d38a30_s00d8_85a0(u32, void*);                // 0x00d38a30
 void* __cdecl FUN_00b3d350(Vec3Pod*, Vec3Pod*);              // 0x00b3d350 PlanetModel
 void* __cdecl FUN_0059aed0(void*, void*);              // 0x0059aed0
@@ -7722,7 +7722,7 @@ float __cdecl FUN_00d7a920(CB* cb, int, int, uint, void* st, char* out)
   if (!cb->Prox(v, d, 0.0f) &&
       !((bool (__thiscall*)(CB*, void*, float, float))(*(void***)cb)[0xc0 / 4])(cb, v, d, 0.0f))
     return 0.0f;
-  float dd = FUN_00d99ac0((char*)v + 0xc0, (char*)cb + 0xc0, 1);
+  float dd = ComputeBodyDistance((char*)v + 0xc0, (char*)cb + 0xc0, 1);
   float thr = FUN_00d38a30(5, cb);
   if (thr < dd) return 0.0f;
   if (st != 0) ((Stimuli*)st)->GetAny();
@@ -7766,7 +7766,7 @@ float __cdecl FUN_00d7ab10(CB* cb, int, int, uint, void* st, char* out)
   int* v = (int*)GetExtinguishAnchor(GetStimulusCreature((void*)pr));
   if (v != 0) {
     void* p = ((void* (__thiscall*)(void*))(*(void***)v)[8 / 4])(v);
-    float d = FUN_00d99ac0((char*)cb + 0xc0, p, 1);
+    float d = ComputeBodyDistance((char*)cb + 0xc0, p, 1);
     if (d <= g_1473c70) return 0.0f;
     if (st != 0) ((Stimuli*)st)->GetAny();
     *(float*)((char*)st + 8) = ((float (__thiscall*)(void*))(*(void***)v)[0xc / 4])(v);
@@ -7893,7 +7893,7 @@ float __cdecl FUN_00d7aed0(CB* cb, int, int, uint, void* st, char* out)
     float f1 = FUN_00d38a30(1, cb);
     void* __restrict pA = (char*)a + 0xc0;
     void* __restrict pCb = (char*)cb + 0xc0;
-    float d = FUN_00d99ac0(pCb, pA, 1);
+    float d = ComputeBodyDistance(pCb, pA, 1);
     bool bProx = cb->Prox(a, f1, d);
     if (!bProx && !((CBVirtuals_d7a700*)cb)->IsInRange(a, f2, d))
       return 0.0f;
@@ -10175,7 +10175,7 @@ bool MOVE_WITHIN_RANGE_Tick(void* pSelf, double, uint32_t flags, uint32_t, behav
         slack = (R * R > d2) ? R - sqrtf(d2) : 0.0f;
     } else {
         float sc = FUN_00d38a30(0, c);
-        dist = FUN_00d99ac0(loco, avatarObj, tune->mKind != 1);
+        dist = ComputeBodyDistance(loco, avatarObj, tune->mKind != 1);
         slack = (tune->mF4 + tune->mA8) * sc;
         minDist = tune->GetBound((c->mFlagsB58 >> 9) & 1);
         target = *avatarObj->GetPosition();
@@ -10686,7 +10686,7 @@ bool __cdecl POSSE_IDLE_Tick(cSPCreatureBase_s00d8_24a0* self, int, int, int, in
 {
     bool isCreatureGame = GetCurrentGameMode() == &g_GameModeCreature;
     cSPCreatureBase_s00d8_24a0* avatar = NounManager_s00d8_24a0()->GetAvatar();
-    float dist = FUN_00d99ac0(avatar ? &avatar->mLoco : 0, self ? &self->mLoco : 0, true);
+    float dist = ComputeBodyDistance(avatar ? &avatar->mLoco : 0, self ? &self->mLoco : 0, true);
     Loco_s00d8_24a0* aloco = &avatar->mLoco;
     const Vec3Pod* avatarPos = aloco->GetPosition();
     float far2 = g_PosseFollowDist * 2.0f;
@@ -12807,7 +12807,7 @@ u8 __cdecl FUN_00d885a0(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, PosseNode* nod
     if (!MOPS_s00d8_85a0(p1)->FUN_00c0e0c0(0x2481dfc))
         MOPS_s00d8_85a0(p1)->PlayAnimationWithTargetObj(0x2481dfc, (u8*)t + 0xc0, -1, -1);
 
-    FUN_00d99ac0_s00d8_85a0((u8*)p1 + 0xc0, (u8*)t + 0xc0, 1);
+    ComputeBodyDistance_s00d8_85a0((u8*)p1 + 0xc0, (u8*)t + 0xc0, 1);
 
     if (node->mTimer >= 0.0f) {
         if (node->mFlagD != 0) {
@@ -14052,7 +14052,7 @@ float FUN_00d8bb70(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, cBeha
 
     cCreatureBase_s00d8_b220* pTarget = (cCreatureBase_s00d8_b220*)self->GetTargetAsCreature();
     if (pTarget != 0 && pTarget->mpSpecies != self->mpSpecies && pTarget->mbDeadB5E == 0) {
-        float distance = FUN_00d99ac0(&pTarget->mLoco, &self->mLoco, 1);
+        float distance = ComputeBodyDistance(&pTarget->mLoco, &self->mLoco, 1);
         float range = FUN_00d38a30(5, self);
         if (distance <= range) {
             if (pStimuli != 0)
@@ -15389,7 +15389,7 @@ float __cdecl SP_ALLY_IN_NEED_FIGHT_Decide(cCreature_s00d8_e8d0* c, u32 a2, u32 
                 return 0.0f;
             if (!c->FUN_c0b810(watched))
                 return 0.0f;
-            float d = FUN_00d99ac0((char*)watched + 0xc0, (char*)c + 0xc0, 1);
+            float d = ComputeBodyDistance((char*)watched + 0xc0, (char*)c + 0xc0, 1);
             if (*(float*)0x01582ebc <= d)
                 return 0.0f;
         }
@@ -15410,7 +15410,7 @@ float __cdecl SP_ALLY_IN_NEED_FIGHT_Decide(cCreature_s00d8_e8d0* c, u32 a2, u32 
                     if (c->FUN_c0e8d0(item, 4))
                         continue;
                     void* itemPos = (item == 0) ? 0 : (void*)((char*)item + 0xc0);
-                    float d = FUN_00d99ac0((char*)c + 0xc0, itemPos, 1);
+                    float d = ComputeBodyDistance((char*)c + 0xc0, itemPos, 1);
                     if (d < *(float*)0x01582ebc)
                         cand.push_back((int)item);
                 }
