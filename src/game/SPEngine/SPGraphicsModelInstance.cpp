@@ -2485,58 +2485,75 @@ bool SP::cModelInstanceRetail::FillTransform(float* out)
 
     SP::cSkinBinding* skin = (SP::cSkinBinding*)mResourceInfo.b.mpBegin;
     if (skin != 0 && skin->mInfo != 0) {
-        if (skin->mBlender == 0) {
-            skin->mInfo->Notify();
-        } else {
+        if (skin->mBlender != 0) {
             void** vt = skin->mBlender->mVptr4;
             ((void(__thiscall*)(void*))vt[3])(skin->mBlender);
             *(SP::cAnimBlender**)skin->mInfo = skin->mBlender;
             skin->mInfo->Commit();
+        } else {
+            skin->mInfo->Notify();
         }
     }
 
     cDeformQuery q;
-    q.mObj = 0;
-    q.m04 = -1;
-    q.m08 = -1;
-    q.m0c = 0;
-    q.m10 = -1;
-    q.m14 = 0;
-
-    if (!((cDeformReader*)mResourceInfo.a.mAlloc[0])->Get(&q) || q.m0c != 3)
+    if (!((cDeformReader*)mResourceInfo.a.mAlloc[0])->Get(&q))
+        return false;
+    if (q.m0c != 3)
         return false;
 
-    for (int i = 0; i < 9; ++i)
-        out[i] = 0.0f;
+    memset(out, 0, 9 * sizeof(float));
 
-    cBoneMatrixBlock* block = (cBoneMatrixBlock*)mResourceInfo.a.mAlloc[1];
     for (int i = 0; i < 3; ++i) {
-        float v[3];
-        if (!q.Find(v, 3, i, 1, -1))
+        cSkinVertex sv;
+        if (!q.Find(sv.pos, 3, i, 1, -1))
             return false;
 
-        uint32_t idx[4];
-        float w[4];
-        if (SkinCollect((cModelSet*)&q, i, idx, w)) {
-            SP::cMDBoneTransform* bones = *block->mpBindInfo->mBoneMatrices;
-            float r0 = 0.0f, r1 = 0.0f, r2 = 0.0f;
-            for (int k = 0; k < 4; ++k) {
-                const SP::cMDBoneTransform& bm = bones[idx[k]];
-                float ox = bm.m0.x * v[0] + bm.m0.y * v[1] + bm.m0.z * v[2] + bm.m0.w;
-                float oy = bm.m1.x * v[0] + bm.m1.y * v[1] + bm.m1.z * v[2] + bm.m1.w;
-                float oz = bm.m2.x * v[0] + bm.m2.y * v[1] + bm.m2.z * v[2] + bm.m2.w;
-                float ww = w[k];
-                r0 += ox * ww;
-                r1 += oy * ww;
-                r2 += oz * ww;
+        if (SkinCollect((cModelSet*)&q, i, (uint32_t*)sv.boneIdx, sv.weight)) {
+            int k = 0;
+            SP::cMDBoneTransform* bones = *((cBoneMatrixBlock*)mResourceInfo.a.mAlloc[1])->mpBindInfo->mBoneMatrices;
+            float zero = 0.0f;
+            struct Wrap4 { float v; };
+            Wrap4 m0z = { zero }, m0y = { zero }, m0w = { zero };
+            Wrap4 m1z = { zero }, m1y = { zero }, m1w = { zero };
+            Wrap4 m2z = { zero }, m2y = { zero }, m2w = { zero };
+            Wrap4 dw = { zero };
+            float ww = zero;
+            float ow;
+            cSPVector4 r(zero, zero, zero, zero);
+            if ((i & 0x100) != 0) {
+                ow = (sv.pos[0] + sv.pos[1] + sv.pos[2]) * zero + kOne;
+            } else {
+                ow = (sv.pos[0] + sv.pos[1] + sv.pos[2]) * zero + kOne;
             }
-            out[3 * i + 0] = r0;
-            out[3 * i + 1] = r1;
-            out[3 * i + 2] = r2;
+            do {
+                uint32_t idx = sv.boneIdx[k];
+                const SP::cMDBoneTransform& bm = bones[idx];
+                m0y.v = bm.m0.y; m0z.v = bm.m0.z; m0w.v = bm.m0.w;
+                m1y.v = bm.m1.y; m1z.v = bm.m1.z; m1w.v = bm.m1.w;
+                m2y.v = bm.m2.y; m2z.v = bm.m2.z; m2w.v = bm.m2.w;
+                float px0 = bm.m0.x * sv.pos[0];
+                float px1 = bm.m1.x * sv.pos[0];
+                float px2 = bm.m2.x * sv.pos[0];
+                float ox = ((sv.pos[1] * m0y.v + sv.pos[2] * m0z.v) + px0) + m0w.v;
+                float oy = ((sv.pos[1] * m1y.v + sv.pos[2] * m1z.v) + px1) + m1w.v;
+                float oz = ((sv.pos[1] * m2y.v + sv.pos[2] * m2z.v) + px2) + m2w.v;
+                ww = sv.weight[k];
+                float rx0 = r.x;
+                float dx = ox * ww;
+                float dy = oy * ww;
+                float dz = oz * ww;
+                dw.v = ow * ww;
+                float nx = dx + rx0;
+                float ny = r.y + dy;
+                float nz = r.z + dz;
+                r.x = nx;
+                r.y = ny;
+                r.z = nz;
+                *(volatile float*)&r.w = r.w + dw.v;
+            } while (++k < 4);
+            *(cSPVector3*)&out[3 * i] = cSPVector3(r.x, r.y, r.z);
         } else {
-            out[3 * i + 0] = v[0];
-            out[3 * i + 1] = v[1];
-            out[3 * i + 2] = v[2];
+            *(cSPVector3*)&out[3 * i] = *(cSPVector3*)sv.pos;
         }
     }
 
