@@ -23,6 +23,7 @@ extern "C" char g_13f6b3c[];
 #include <stddef.h>
 using EA::UTFWin::Image;
 #include "EA/UTFWin/IRenderable.h"
+using EA::UTFWin::IWindow;
 using EA::UTFWin::IRenderable;
 extern const float gRotationAngle;
 
@@ -268,72 +269,6 @@ struct IViewBehavior2 : public IUnknown32 {
 struct IViewEffect : public IUnknown32 {
     virtual void Stop(bool bImmediate);      // +0x0c
     virtual void v10();                      // +0x10
-};
-struct IWindow : public IUnknown32 {
-    virtual void* Cast(uint type);           // +0x0c
-virtual void v10();
-virtual void v14();
-virtual void v18();
-    virtual uint GetControlID();             // +0x1c
-virtual void v20();
-virtual void v24();
-    virtual bool IsVisible();                // +0x28
-virtual void v2c();
-    virtual uint GetShadeColor();                          // +0x30
-virtual void v34();
-virtual void v38();
-virtual void v3c();
-virtual void v40();
-virtual void v44();
-virtual void v48();
-virtual void v4c();
-virtual void v50();
-virtual void v54();
-virtual void v58();
-    virtual void SetShadeColor(uint color);                // +0x5c
-virtual void v60();
-virtual void v64();
-virtual void v68();
-virtual void v6c();
-virtual void v70();
-virtual void v74();
-virtual void v78();
-    virtual void SetFlag(int flag, bool value);            // +0x7c
-    virtual void SetCaption(const wchar_t* text);          // +0x80
-virtual void v84();
-virtual void v88();
-virtual void v8c();
-    virtual void Refresh();                                // +0x90
-virtual void v94();
-virtual void v98();
-virtual void v9c();
-virtual void va0();
-virtual void va4();
-virtual void va8();
-virtual void vac();
-virtual void vb0();
-virtual void vb4();
-virtual void vb8();
-virtual void vbc();
-virtual void vc0();
-virtual void vc4();
-virtual void vc8();
-virtual void vcc();
-virtual void vd0();
-virtual void vd4();
-virtual void vd8();
-virtual void vdc();
-virtual void ve0();
-virtual void ve4();
-virtual void ve8();
-virtual void vec();
-virtual void vf0();
-virtual void vf4();
-virtual void vf8();
-virtual void vfc();
-virtual void v100();
-    virtual void SetLayoutArea(void* area);                // +0x104
-    virtual void SetWinProc(IWinProc* proc);               // +0x108
 };
 class cSPUILayout_s00e3_3270 : public RefCountVTemplate {
  public:
@@ -1116,10 +1051,10 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
 
         if (mbRebuild) {
             IWindow* pBar = mLayout.FindWindowByID(0x562bd40, true);
-            pBar->Refresh();
+            pBar->Invalidate();
         }
     } else if (pMessage->mMessageID == 0x0d) {              // kMsgRender
-        if (pWindow->GetControlID() != 0x562bd40)
+        if (pWindow->GetId() != 0x562bd40)
             return false;
 
         RenderCtx* pCtx = pMessage->mpRenderContext;
@@ -1375,7 +1310,7 @@ void cSPUISocialRainbow_s00e3_3270::StartFill(int nSide, int nSegments, float fM
         pBarWindow = mLayout.FindWindowByID(0x562c170, true);
     else if (nSide == 0)
         pBarWindow = mLayout.FindWindowByID(0x562c1b8, true);
-    if (!pBarWindow->IsVisible())
+    if (!pBarWindow->GetFlags())
         pBarWindow->SetFlag(1, true);
 
     side.mArcSizeTarget = side.mArcSize + fAmount;
