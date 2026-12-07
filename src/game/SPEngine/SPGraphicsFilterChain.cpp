@@ -254,6 +254,12 @@ struct HtIter {
     void* mpBucket;
 };
 
+struct HtIter2 {
+    HtNode* mpNode;
+    void* mpBucket;
+    HtIter2(HtNode* n, void* b) : mpNode(n), mpBucket(b) {}
+};
+
 struct SlotHash {
     int mUnused00;
     SlotNode** mArray; // +0x04 (+0x10 in cScreenFilter)
@@ -263,6 +269,25 @@ struct SlotHash {
     int mMaxLoad;
 
     HtNode* EndNode() const { return (HtNode*)mArray[mCount]; }
+    __forceinline SlotNode* DoFindNode(SlotNode* pNode, const uint16_t& key) const {
+        for (; pNode; pNode = pNode->mNext) {
+            if (key == pNode->mKey) return pNode;
+        }
+        return 0;
+    }
+    __forceinline bool Contains(const uint16_t& key) const {
+        int cnt = mCount;
+        unsigned bucketIdx = key % (unsigned)cnt;
+        int _k1 = (int)bucketIdx;
+        int _k2 = (int)bucketIdx;
+        const SlotHash* self = (const SlotHash*)((const char*)this + ((_k1 + _k2) - 2 * (int)bucketIdx));
+        SlotNode** arr = self->mArray;
+        SlotNode** bucket = &arr[bucketIdx];
+        SlotNode* pNode = DoFindNode(*bucket, key);
+        HtNode* node = (pNode ? HtIter2((HtNode*)pNode, (void*)bucket) : HtIter2((HtNode*)arr[cnt], (void*)&arr[cnt])).mpNode;
+        _ReadWriteBarrier();
+        return node != EndNode();
+    }
     int32_t* FindOrInsert(uint16_t* key);           // 0x006f65d0
     void Clear() { ReleaseBuckets(mArray, mCount); mField18 = 0; }
     void ReleaseBuckets(void* array, int n);        // 0x00693230
@@ -366,7 +391,7 @@ struct cScreenFilter {
     bool AddCameraTexture(unsigned short w, unsigned short h, int* pIndex); // 0x006f6830
     void RemoveCameraTextures();                                            // 0x006f6910
     void Apply(int a, int b, uint8_t c, void* d);                               // 0x006f5260
-    void Resolve(uint32_t a, int b);                                        // 0x006f8260
+    bool Resolve(RKey k);                                                   // 0x006f8260
     void ClearResources();                                                  // 0x006f8190
     bool CreateScreenFilterInternal(FilterDesc* d);                         // 0x006f87f0
 };
@@ -1188,142 +1213,136 @@ void cFilterChain::ApplyFilters(FilterDesc* d, uint16_t count, int* p4, int p5) 
 // @ 0x006f87f0
 bool cScreenFilter::CreateScreenFilterInternal(FilterDesc* d) {
     RemoveCameraTextures();
-    mHash.ReleaseBuckets(mHash.mArray, mHash.mCount);
-    mHash.mField18 = 0;
-    *(int*)mKindSeen = 0;
+    mHash.Clear();
+    mKindSeenWord = 0;
 
     uint16_t* info = GetSvc1()->GetViewportInfo();
     uint16_t vpWidth = info[0];
     uint16_t vpHeight = info[2];
 
-    int out = 0;
-    if (!AddCameraTexture(vpWidth, vpHeight, &out)) {
-        mSlot = 0xffff;
-    } else {
+    int out;
+    if (AddCameraTexture(vpWidth, vpHeight, &out)) {
         mSlot = (uint16_t)out;
+    } else {
+        mSlot = 0xffff;
     }
 
-    if (d->mBegin == d->mEnd)
+    FilterElem* end = d->mEnd; FilterElem* begin = d->mBegin; if (begin == end)
         return true;
-    uint16_t counter = (uint16_t)(d->mEnd - d->mBegin);
-    if (counter == 0)
-        return true;
+    uint16_t counter = (uint16_t)(end - begin);
 
     for (uint16_t idx = 0; idx < counter; ++idx) {
-        FilterElem* e = &d->mBegin[idx];
-        uint8_t dest = e->mDest;
-        uint32_t srcLo = e->mSourceLo;
-        int srcHi = (int)e->mSourceHi;
-        TexIndexBlock* tb = (TexIndexBlock*)e->mBufBegin;
+        uint8_t dest = d->mBegin[idx].mDest;
+        uint64_t src = *(const uint64_t*)&d->mBegin[idx].mSourceLo;
+        uint32_t srcLo = (uint32_t)src;
+        int _z1 = (int)(size_t)d;
+        int _z2 = (int)(size_t)d;
+        int srcHi = (int)(src >> 32);
 
-        SlotNode* node = mHash.mArray[(srcLo & 0xffff) % (uint32_t)mHash.mCount];
-        SlotNode* endNode = mHash.mArray[mHash.mCount];
-        while (node != 0) {
-            if ((uint16_t)srcLo == node->mKey) break;
-            node = node->mNext;
-        }
-        bool sourceKnown = ((node ? node : endNode) != endNode);
-
-        SlotNode* dnode = mHash.mArray[((uint32_t)dest) % (uint32_t)mHash.mCount];
-        while (dnode != 0) {
-            if ((uint16_t)dest == dnode->mKey) break;
-            dnode = dnode->mNext;
-        }
-        bool destKnown = ((dnode ? dnode : endNode) != endNode);
+        bool sourceKnown = false;
+        bool destKnown = false;
+        if (mHash.Contains((uint16_t)srcLo))
+            sourceKnown = true;
+        _ReadWriteBarrier();
+        if (mHash.Contains((uint16_t)dest))
+            destKnown = true;
 
         if (!sourceKnown) {
-            uint64_t v = ((uint64_t)(uint32_t)srcHi << 32) | (uint32_t)srcLo;
-            if ((v - 0x20) < 0x20) {
-                int* entry = (int*)((char*)d->mScaleTable + (srcLo & 0xffff) * 8 - 0x100);
-                int scale = entry[0];
-                int tex = entry[1];
-                int created = 0;
+            if ((src - 0x20) <= 0x1f) {
+                struct ScaleEntry6f87f0 { int scale; int tex; };
+                ScaleEntry6f87f0 se = ((ScaleEntry6f87f0*)d->mScaleTable)[(uint16_t)srcLo - 0x20];
+                int scale = se.scale;
+                int tex = se.tex;
                 if (scale != 0) {
-                    if (AddCameraTexture((unsigned short)(vpWidth / scale), (unsigned short)(vpHeight / scale), &created)) {
-                        uint16_t key = (uint16_t)srcLo;
-                        *mHash.FindOrInsert(&key) = created;
+                    int created;
+                    if (AddCameraTexture(vpWidth / scale, vpHeight / scale, &created)) {
+                        int _b1 = (int)(size_t)d->mBegin;
+                        int _b2 = (int)(size_t)d->mBegin;
+                        int key = (uint16_t)(srcLo + ((_b1 + _b2) - 2 * (int)(size_t)d->mBegin));
+                        *mHash.FindOrInsert((uint16_t*)&key) = created;
                     }
                 } else {
-                    if (AddCameraTexture((unsigned short)tex, (unsigned short)tex, &created)) {
-                        uint16_t key = (uint16_t)srcLo;
-                        *mHash.FindOrInsert(&key) = created;
+                    int created;
+                    if (AddCameraTexture(tex, tex, &created)) {
+                        int _s1 = (int)(size_t)d->mScaleTable;
+                        int _s2 = (int)(size_t)d->mScaleTable;
+                        int key = (uint16_t)(srcLo + ((_s1 + _s2) - 2 * (int)(size_t)d->mScaleTable));
+                        *mHash.FindOrInsert((uint16_t*)&key) = created;
                     }
                 }
             } else {
-                if (srcHi > 0 || srcLo >= 0x40) {
-                    Resolve(srcLo, srcHi);
+                if (src >= 0x40) {
+                    { RKey rk; rk.lo = srcLo; rk.hi = srcHi; Resolve(rk); }
                 }
             }
         }
 
-        if (!destKnown && (uint8_t)(dest - 0x20) < 0x20) {
-            int* entry = (int*)((char*)d->mScaleTable + (uint32_t)dest * 8 - 0x100);
-            int scale = entry[0];
-            int tex = entry[1];
-            int created = 0;
-            if (scale != 0) {
-                if (AddCameraTexture((unsigned short)(vpWidth / scale), (unsigned short)(vpHeight / scale), &created)) {
-                    uint16_t key = dest;
-                    *mHash.FindOrInsert(&key) = created;
+        if (!destKnown && (uint8_t)(dest - 0x20) <= 0x1f) {
+            struct ScaleEntry6f87f0 { int scale; int tex; };
+            ScaleEntry6f87f0 se = ((ScaleEntry6f87f0*)d->mScaleTable)[(uint8_t)dest - 0x20];
+            if (se.scale != 0) {
+                int created;
+                if (AddCameraTexture(vpWidth / se.scale, vpHeight / se.scale, &created)) {
+                    int key = (uint16_t)(dest + ((_z1 + _z2) - 2 * (int)(size_t)d));
+                    *mHash.FindOrInsert((uint16_t*)&key) = created;
                 }
             } else {
-                if (AddCameraTexture((unsigned short)tex, (unsigned short)tex, &created)) {
-                    uint16_t key = dest;
-                    *mHash.FindOrInsert(&key) = created;
+                int created;
+                if (AddCameraTexture(se.tex, se.tex, &created)) {
+                    int key = (uint16_t)(dest + ((_z1 + _z2) - 2 * (int)(size_t)d));
+                    *mHash.FindOrInsert((uint16_t*)&key) = created;
                 }
             }
         }
 
-        int32_t* texTable = d->mTextureTable;
-        switch (e->mFlags) {
-        case 0: {
-            int ti = tb->mIdx6;
-            if (ti != 0xff) {
-                int a = texTable[ti * 2];
-                int b = texTable[ti * 2 + 1];
-                if (!(b == 0 && a <= 5)) Resolve((uint32_t)a, b);
-            }
-            break;
-        }
+        switch (d->mBegin[idx].mFlags) {
         case 2: {
-            int ti = tb->mIdx0;
-            if (ti != 0xff) Resolve((uint32_t)texTable[ti * 2], texTable[ti * 2 + 1]);
-            ti = tb->mIdx6;
-            if (ti != 0xff) Resolve((uint32_t)texTable[ti * 2], texTable[ti * 2 + 1]);
-            break;
-        }
-        case 3: {
-            int ti = tb->mIdx2;
-            if (ti != 0xff) Resolve((uint32_t)texTable[ti * 2], texTable[ti * 2 + 1]);
+            uint16_t ti = d->mBegin[idx].mBufBegin[0];
+            if (ti != 0xff) Resolve(((const RKey*)d->mTextureTable)[ti]);
+            ti = d->mBegin[idx].mBufBegin[6];
+            if (ti != 0xff) Resolve(((const RKey*)d->mTextureTable)[ti]);
             break;
         }
         case 10:
         case 13: {
-            int ti = tb->mIdx0;
-            if (ti != 0xff) Resolve((uint32_t)texTable[ti * 2], texTable[ti * 2 + 1]);
+            uint16_t ti = d->mBegin[idx].mBufBegin[0];
+            if (ti != 0xff) Resolve(((const RKey*)d->mTextureTable)[ti]);
+            break;
+        }
+        case 0: {
+            uint16_t ti = d->mBegin[idx].mBufBegin[6];
+            if (ti != 0xff) {
+                u64 k = ((const u64*)d->mTextureTable)[ti];
+                if (k > 5) Resolve(*(const RKey*)&k);
+            }
+            break;
+        }
+        case 3: {
+            uint16_t ti = d->mBegin[idx].mBufBegin[2];
+            if (ti != 0xff) Resolve(((const RKey*)d->mTextureTable)[ti]);
             break;
         }
         case 16: {
-            int ti = tb->mIdx1;
-            if (ti != 0xff) Resolve((uint32_t)texTable[ti * 2], texTable[ti * 2 + 1]);
-            ti = tb->mIdx2;
-            if (ti != 0xff) Resolve((uint32_t)texTable[ti * 2], texTable[ti * 2 + 1]);
-            ti = tb->mIdx3;
-            if (ti != 0xff) Resolve((uint32_t)texTable[ti * 2], texTable[ti * 2 + 1]);
-            ti = tb->mIdx4;
-            if (ti != 0xff) Resolve((uint32_t)texTable[ti * 2], texTable[ti * 2 + 1]);
+            uint16_t ti = d->mBegin[idx].mBufBegin[1];
+            if (ti != 0xff) Resolve(((const RKey*)d->mTextureTable)[ti]);
+            ti = d->mBegin[idx].mBufBegin[2];
+            if (ti != 0xff) Resolve(((const RKey*)d->mTextureTable)[ti]);
+            ti = d->mBegin[idx].mBufBegin[3];
+            if (ti != 0xff) Resolve(((const RKey*)d->mTextureTable)[ti]);
+            ti = d->mBegin[idx].mBufBegin[4];
+            if (ti != 0xff) Resolve(((const RKey*)d->mTextureTable)[ti]);
             break;
         }
         case 17: {
-            int ti = tb->mIdx0;
+            uint16_t ti = d->mBegin[idx].mBufBegin[0];
             if (ti != 0xff) mStrength = d->mStrengthTable[ti];
-            if (tb->mIdx1 != 0) {
+            if (d->mBegin[idx].mBufBegin[1] != 0) {
                 mField04 = 0;
-            } else if (tb->mIdx2 != 0) {
+            } else if (d->mBegin[idx].mBufBegin[2] != 0) {
                 mField04 = 1;
             }
-            ti = tb->mIdx3;
-            if (ti != 0xff) Resolve((uint32_t)texTable[ti * 2], texTable[ti * 2 + 1]);
+            ti = d->mBegin[idx].mBufBegin[3];
+            if (ti != 0xff) Resolve(((const RKey*)d->mTextureTable)[ti]);
             break;
         }
         default: break;
