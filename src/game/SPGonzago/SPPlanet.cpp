@@ -31,6 +31,9 @@ extern "C" char g_145c748[];
 #include "SP/cHierGrid.h"
 #include "SP/cCityData.h"
 #include "cRefObject.h"
+#include "EA/IO/IStream.h"
+#include "EA/Messaging/IHandler.h"
+#include "EA/Messaging/Server.h"
 
 // ---- items of slice s00afef10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t gVarListDataFruit[];     // 0x01567860
@@ -61,14 +64,10 @@ public:
     uint32_t z;     // +0x08
     cZeroVector3() : x(0), y(0), z(0) {}
 };
-class IStream_s00af_ef10 {
-public:
-    uint8_t mnPad00[0x04];  // +0x00
-};
 class IAVIStream {
 public:
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5)
-    virtual IStream_s00af_ef10* GetStream();   // +0x18
+    virtual EA::IO::IStream* GetStream();   // +0x18
 };
 class cOutStream {
 public:
@@ -76,14 +75,19 @@ public:
     virtual IAVIStream* GetIO();    // +0x20
 };
 namespace EA {
+namespace Messaging {
+Server* GetServer(); // 0x00883860
+}
+}
+namespace EA {
 namespace IO {
-bool WriteUint32(IStream_s00af_ef10* pStream, const uint32_t* pValue, int32_t nCount,
+bool WriteUint32(EA::IO::IStream* pStream, const uint32_t* pValue, int32_t nCount,
                  int32_t nFlags); // 0x0093aa70
 }
 }
 namespace EA {
 namespace IO {
-bool WriteUint64(IStream_s00af_ef10* pStream, const uint64_t* pValue, int32_t nCount,
+bool WriteUint64(EA::IO::IStream* pStream, const uint64_t* pValue, int32_t nCount,
                  int32_t nFlags); // 0x0093ab10
 }
 }
@@ -144,8 +148,8 @@ uint32_t CountBits(uint32_t nValue)
 class RotSerial {
 public:
     uint8_t mnPad00[0x38];      // +0x00
-    void Load(IStream_s00af_ef10* pStream);  // 0x006b9230
-    void Save(IStream_s00af_ef10* pStream);  // 0x006b9190
+    void Load(EA::IO::IStream* pStream);  // 0x006b9230
+    void Save(EA::IO::IStream* pStream);  // 0x006b9190
 };
 class cRotList {
 public:
@@ -356,45 +360,17 @@ public:
     uint32_t mField18;                  // +0x18
     void Reset();                       // 0x00b00150
 };
-namespace EA {
-namespace Messaging {
-class Server_s00af_ef10;
-}
-}
-namespace EA {
-namespace Messaging {
-class IHandler_s00af_ef10 {
-public:
-    uint8_t mnPad00[0x04];              // +0x00
-};
-}
-}
-namespace EA {
-namespace Messaging {
-Server_s00af_ef10* GetServer(); // 0x00883860
-}
-}
-namespace EA {
-namespace Messaging {
-class Server_s00af_ef10 {
-public:
-    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
-    VSLOT(8)
-    virtual void AddHandler(IHandler_s00af_ef10* pHandler, uint32_t nMessageId); // +0x24
-};
-}
-}
 class cSPEditorAnimatedCreatureData_s00af_ef10 {
 public:
     uint8_t mnPad00[0x04];              // +0x00
     void SetLastAnimationPlayed(uint32_t nAnimation); // 0x007cd950
     void ResetAnimation();                            // 0x007cd960
 };
-class cFruitEditorData : public EA::Messaging::IHandler_s00af_ef10 {
+class cFruitEditorData : public EA::Messaging::IHandler {
 public:
     uint8_t mnPad00[0x1c];              // +0x00004
-    EA::Messaging::Server_s00af_ef10* mpServer;    // +0x00020
-    EA::Messaging::IHandler_s00af_ef10* mpHandler; // +0x00024
+    EA::Messaging::Server* mpServer;    // +0x00020
+    EA::Messaging::IHandler* mpHandler; // +0x00024
     uint32_t* mpIdArray;                // +0x00028
     uint32_t mnIdCount;                 // +0x0002c
     int32_t mnPriority;                 // +0x00030
@@ -3981,7 +3957,7 @@ bool Simulator::cFruit::Write(cOutStream* pStream)
 {
     uint32_t nType = 0x2c9cc8e;
     IAVIStream* pIO = pStream->GetIO();
-    IStream_s00af_ef10* pOut = pIO->GetStream();
+    EA::IO::IStream* pOut = pIO->GetStream();
     EA::IO::WriteUint32(pOut, &nType, 1, 0);
     bool bResult = BaseWrite(pStream);
     cVarListSerializer_s00af_ef10 serializer(this, gVarListDataFruit, 0x1a80d26);
@@ -4019,7 +3995,7 @@ bool cFruitGameData::WriteData(cOutStream* pStream)
 {
     uint32_t nType = 0x2e9688e;
     IAVIStream* pIO = pStream->GetIO();
-    IStream_s00af_ef10* pOut = pIO->GetStream();
+    EA::IO::IStream* pOut = pIO->GetStream();
     EA::IO::WriteUint32(pOut, &nType, 1, 0);
     bool bResult = Write(pStream);
     cVarListSerializer_s00af_ef10 serializer(this, gVarListDataGame, 0x1a80d26);
@@ -4054,7 +4030,7 @@ bool WriteUint64Value(cOutStream* pStream, const uint64_t* pValue)
 {
     IAVIStream* pIO = pStream->GetIO();
     uint64_t nValue = *pValue;
-    IStream_s00af_ef10* pStream2 = pIO->GetStream();
+    EA::IO::IStream* pStream2 = pIO->GetStream();
     EA::IO::WriteUint64(pStream2, &nValue, 1, 0);
     return true;
 }
@@ -4243,13 +4219,13 @@ void cSplitSerializer::Reset()
 // @ 0x00b001b0
 void cFruitEditorData::OnCreated()
 {
-    EA::Messaging::Server_s00af_ef10* pServer = EA::Messaging::GetServer();
+    EA::Messaging::Server* pServer = EA::Messaging::GetServer();
     mpServer = pServer;
     mpHandler = this;
     mpIdArray = gFruitMessageIds;
     mnIdCount = 4;
     mnPriority = 0;
-    EA::Messaging::IHandler_s00af_ef10* pHandler = this;
+    EA::Messaging::IHandler* pHandler = this;
     if (pServer != 0 && pHandler != 0) {
         for (uint32_t i = 0; i < 4; ++i)
             pServer->AddHandler(pHandler, gFruitMessageIds[i]);
@@ -4293,7 +4269,7 @@ void WriteItemList(cSerializeMgr* pMgr, const cSerializeItemList* pList)
 {
     IAVIStream* pIO = pMgr->GetIO();
     uint32_t nCount = (uint32_t)(pList->mpEnd - pList->mpBegin);
-    IStream_s00af_ef10* pStream = pIO->GetStream();
+    EA::IO::IStream* pStream = pIO->GetStream();
     EA::IO::WriteUint32(pStream, &nCount, 1, 0);
     cSerializeItem* pItem = pList->mpBegin;
     cSerializeItem* pEnd = pList->mpEnd;
@@ -4320,7 +4296,7 @@ void WriteRotationList(cSerializeMgr* pMgr, const cRotList* pList)
 {
     uint32_t nCount = (uint32_t)((pList->mpEnd - pList->mpBegin));
     IAVIStream* pIO = pMgr->GetIO();
-    IStream_s00af_ef10* pStream = pIO->GetStream();
+    EA::IO::IStream* pStream = pIO->GetStream();
     EA::IO::WriteUint32(pStream, &nCount, 1, 0);
     RotSerial* pItem = pList->mpBegin;
     RotSerial* pEnd = pList->mpEnd;
