@@ -20,6 +20,7 @@ extern const float kRotConstF;     // 0x01471064
 #include <math.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+using SP::cPlanetModel;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00d71f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -238,11 +239,6 @@ bool  Vector3Equal(const Vector3* a, const Vector3* b);        // 0x004232c0
 bool  Vector3_NotEqual(const Vector3* a, const Vector3* b);    // 0x0041dd30
 void  normalized_safe(Vector3* out, const Vector3* in);        // 0x00449c20
 
-class cPlanetModel {
-public:
-    void ToSurface(Vector3* out, const Vector3* in);            // 0x00b81630
-    void DirectionToSurfacePosition(Vector3* out, const Vector3* in);  // 0x00b815a0
-};
 cPlanetModel* PlanetModel();                                   // 0x00b3d350
 
 // ---------------------------------------------------------------------------
@@ -673,13 +669,12 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
         cSPCreatureBase* target = ctx->mTarget.mp;
         if (target->mpFieldB54)
         {
-            Vector3 spot;
+            cSPVector3 spot;
             Vector3* p = (Vector3*)loco->v2c();
             if (!target->CanSee(p, &spot))
                 spot = *(Vector3*)loco->v2c();
 
-            Vector3 surface;
-            PlanetModel()->ToSurface(&surface, &spot);
+            cSPVector3 surface = PlanetModel()->DirectionToSurfaceOrWaterPosition(spot);
 
             Vector3 dir;
             Vector3* here = (Vector3*)loco->v2c();
@@ -882,12 +877,11 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
                 dirN.x = -dirN.x;
                 dirN.y = -dirN.y;
                 dirN.z = -dirN.z;
-                Vector3 dest;
+                cSPVector3 dest;
                 dest.x = selfPos->x + dirN.x * 10.0f;
                 dest.y = selfPos->y + dirN.y * 10.0f;
                 dest.z = selfPos->z + dirN.z * 10.0f;
-                Vector3 surf;
-                PlanetModel()->DirectionToSurfacePosition(&surf, &dest);
+                cSPVector3 surf = PlanetModel()->DirectionToSurfacePosition(dest);
                 self->MoveToPointAndFacingAtSpeed(2, &surf, &dirN, 1.0f, 2.0f);
                 ctx->mTimer = 0.0f;
             }
