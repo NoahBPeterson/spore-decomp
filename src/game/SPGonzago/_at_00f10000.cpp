@@ -428,7 +428,6 @@ struct Host {
   void FUN_00f128f0();
   void FUN_00f12970();
   void FUN_00f12a60();
-  Host* FUN_00f12b00(unsigned flags);
   void FUN_00f12b50(cSPPaletteItem* item);
   void FUN_00f12eb0();
   bool FUN_00f12fc0(void* unused, void* msg);
@@ -3983,20 +3982,29 @@ void Host::FUN_00f12a60()
         w->Release();
 }
 
+struct ScenarioPaletteItemUI : PIB {
+    const void* mpVtbl;       // +0x00
+    uint32_t    mField04[2];  // +0x04 .. +0x0b
+    const void* mpVtbl0c;     // +0x0c
+    const void* mpVtbl10;     // +0x10
+    uint32_t    mField14[3];  // +0x14 .. +0x1f
+    SubUI* mp20;              // +0x20
+    SubUI* mp24;              // +0x24
+    ScenarioPaletteItemUI* FUN_00f12b00(unsigned flags);
+};
+
 // @ 0x00f12b00
-Host* Host::FUN_00f12b00(unsigned flags)
+ScenarioPaletteItemUI* ScenarioPaletteItemUI::FUN_00f12b00(unsigned flags)
 {
-    *(void**)((char*)this + 0x00) = (void*)&vtbl_148c034;
-    *(void**)((char*)this + 0x0c) = (void*)&vtbl_148c018;
-    *(void**)((char*)this + 0x10) = (void*)&vtbl_148c008;
+    mpVtbl = vtbl_148c034;
+    mpVtbl0c = vtbl_148c018;
+    mpVtbl10 = vtbl_148c008;
     _ReadWriteBarrier();
-    SubUI* a = *(SubUI**)((char*)this + 0x24);
-    if (a)
-        a->vv2();
-    SubUI* b = *(SubUI**)((char*)this + 0x20);
-    if (b)
-        b->vv2();
-    ((PIB*)this)->Dtor();
+    if (mp24)
+        mp24->vv2();
+    if (mp20)
+        mp20->vv2();
+    Dtor();
     if (flags & 1)
         EAAllocate_free(this);
     return this;
