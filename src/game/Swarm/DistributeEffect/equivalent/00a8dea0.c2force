@@ -1,0 +1,14 @@
+# 0x00a8dea0: c2's choices that make cl 15.00 build retail's bytes from DistributeEffect.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?CreateClusteredSamples2D@cDistributeEffect@Swarm@EA@@QAEXHHH@Z local1427#1 xmm3
+reg ?CreateClusteredSamples2D@cDistributeEffect@Swarm@EA@@QAEXHHH@Z k7_1509 xmm2
+reg ?CreateClusteredSamples2D@cDistributeEffect@Swarm@EA@@QAEXHHH@Z local1432 xmm3
+scratch ?CreateClusteredSamples2D@cDistributeEffect@Swarm@EA@@QAEXHHH@Z t130 eax
+order ?CreateClusteredSamples2D@cDistributeEffect@Swarm@EA@@QAEXHHH@Z 29 3 < 2 < 11 < 8
+order ?CreateClusteredSamples2D@cDistributeEffect@Swarm@EA@@QAEXHHH@Z 2 21 < 36 < 29 < 26 < 28 < 22 < 34 < 32 < 35 < 37 < 40 < 41 < 42 < 78 < 73
+swap ?CreateClusteredSamples2D@cDistributeEffect@Swarm@EA@@QAEXHHH@Z 239
+swap ?CreateClusteredSamples2D@cDistributeEffect@Swarm@EA@@QAEXHHH@Z 245
+swap ?CreateClusteredSamples2D@cDistributeEffect@Swarm@EA@@QAEXHHH@Z 274
+swap ?CreateClusteredSamples2D@cDistributeEffect@Swarm@EA@@QAEXHHH@Z 279
+swap ?CreateClusteredSamples2D@cDistributeEffect@Swarm@EA@@QAEXHHH@Z 287
+swap ?CreateClusteredSamples2D@cDistributeEffect@Swarm@EA@@QAEXHHH@Z 289
