@@ -6936,6 +6936,9 @@ extern "C" void  __cdecl FUN_00dfeaa0(void** out, void* f, void* l, void* d, voi
 extern "C" void  __cdecl FUN_00dff460(void** out, void* f, void* l, void* d, void* o); // 0x00dff460
 struct V188 {
     void* b; void* e; void* cap;
+    uint8_t mPad0c[8];
+    uint32_t mField14;
+    uint8_t mInline[0x498];                          // inline storage of the fixed vector
     V188* Assign(V188* other);                       // 0x00dfeb00 ret 4
     void* Alloc(uint32_t n, void* f, void* l);       // 0x00dfe9e0 ret 0xc
     void  Destroy(void* f, void* l);                 // 0x00dfc600 ret 8
@@ -6947,21 +6950,61 @@ struct V4e0 {
     void* Alloc(uint32_t n, void* f, void* l);       // 0x00dfea40 ret 0xc
     void  Destroy(void* f, void* l);                 // 0x00dfc660 ret 8
 };
+struct WStr0dfe {                          // eastl::basic_string<wchar_t>
+    const wchar_t* mpBegin;
+    const wchar_t* mpEnd;
+    const wchar_t* mpCapacity;
+    void* mpAllocator;
+    WStr0dfe& Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650 assign(first, last)
+};
 struct CStr {
-    uint8_t mData[0x3c];                             // own storage, 0x3c bytes
+    uint8_t mHead[0x14];                             // own storage, 0x3c bytes in all
+    WStr0dfe mName;                                  // +0x14
+    uint32_t mField24;
+    uint32_t mField28;
+    WStr0dfe mText;                                  // +0x2c
     void Assign(void* o);                            // 0x006b5430 thiscall ret 4
     void Destroy();                                  // 0x00f280f0 thiscall, ??1CStr@@QAE@XZ
 };
+struct Block32 { uint32_t d[8]; };      // 32 bytes copied as one struct (rep movsd)
 struct ElemA {                                       // 0x2788-class
     void* CopyAssign(void* o);                       // 0x00dfedb0 ret 4
     void* CopyCtor(void* o);                         // 0x00dff1a0 ret 4
 };
-struct ElemB {                                       // 0x27e8-class
-    void* CopyCtor(void* o);                         // 0x00dfee80 ret 4
-    void* Init(void* o);                             // 0x00dff130 ret 4
-};
 struct Buf3c {
-    void Copy(void* o);                              // 0x00dfb280 thiscall ret 4
+    uint8_t mData[0x3c];
+    void Copy(void* o);                               // 0x00dfb280 thiscall ret 4
+};
+struct ElemB {                                       // 0x27e8-class
+    Block32  mBlock00;                               // +0x0000
+    uint8_t  mFlag20;                                // +0x0020
+    uint32_t mField24;                               // +0x0024
+    Block32  mBlock28;                               // +0x0028
+    uint32_t mField48;                               // +0x0048
+    uint8_t  mPad4c[4];
+    Block32  mBlock50;                               // +0x0050
+    V4e0     mItems70;                               // +0x0070
+    uint8_t  mPad7c[0x270c];
+    CStr     mTail;                                  // +0x2788
+    uint32_t mField27c4;
+    uint32_t mField27c8;
+    uint32_t mField27cc;
+    uint32_t mField27d0;
+    uint32_t mPad27d4;
+    uint32_t mField27d8;
+    uint32_t mField27dc;
+    uint8_t  mPad27e0[8];
+    ElemB* CopyCtor(ElemB* o);                       // 0x00dfee80 ret 4
+};
+struct Elem0dff130 {                                 // record with two Buf3c and an inline vector
+    Buf3c    mBuf00;
+    Buf3c    mBuf3c;
+    uint32_t mField78;
+    uint8_t  mFlag7c;
+    uint8_t  mPad7d[3];
+    uint32_t mField80;
+    V188     mVec84;                                 // +0x84
+    Elem0dff130* Init(Elem0dff130* o);               // 0x00dff130 ret 4
 };
 struct Any3 {                                       // three-word command payload
     uint32_t a, b, c;
@@ -19561,43 +19604,36 @@ void* ElemA::CopyAssign(void* o)
     return s;
 }
 
-struct WStr0dfe {                          // eastl::basic_string<wchar_t>
-    const wchar_t* mpBegin;
-    const wchar_t* mpEnd;
-    WStr0dfe& Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650 assign(first, last)
-};
 // @ 0x00dfee80
-void* ElemB::CopyCtor(void* o)
+ElemB* ElemB::CopyCtor(ElemB* o)
 {
-    struct Block32 { uint32_t d[8]; };      // 32 bytes copied as one struct (rep movsd)
-    void* s = this;
-    *(Block32*)s = *(Block32*)o;
-    *(uint8_t*)((char*)s + 0x20) = *(uint8_t*)((char*)o + 0x20);
-    *(uint32_t*)((char*)s + 0x24) = *(uint32_t*)((char*)o + 0x24);
-    *(Block32*)((char*)s + 0x28) = *(Block32*)((char*)o + 0x28);
-    *(uint32_t*)((char*)s + 0x48) = *(uint32_t*)((char*)o + 0x48);
-    *(Block32*)((char*)s + 0x50) = *(Block32*)((char*)o + 0x50);
-    ((V4e0*)((char*)s + 0x70))->Assign((V4e0*)((char*)o + 0x70));
-    char* src = (char*)o + 0x2788;           // the trailing string block
-    char* dst = (char*)s + 0x2788;
-    ((CStr*)dst)->Assign(src);
-    WStr0dfe* srcName = (WStr0dfe*)(src + 0x14);
-    WStr0dfe* dstName = (WStr0dfe*)(dst + 0x14);
+    mBlock00 = o->mBlock00;
+    mFlag20 = o->mFlag20;
+    mField24 = o->mField24;
+    mBlock28 = o->mBlock28;
+    mField48 = o->mField48;
+    mBlock50 = o->mBlock50;
+    mItems70.Assign(&o->mItems70);
+    CStr* src = &o->mTail;                   // the trailing string block
+    CStr* dst = &mTail;
+    dst->Assign(src);
+    WStr0dfe* srcName = &src->mName;
+    WStr0dfe* dstName = &dst->mName;
     if (srcName != dstName)
         dstName->Assign(srcName->mpBegin, srcName->mpEnd);
-    *(uint32_t*)(dst + 0x24) = *(uint32_t*)(src + 0x24);
-    *(uint32_t*)(dst + 0x28) = *(uint32_t*)(src + 0x28);
-    WStr0dfe* srcText = (WStr0dfe*)(src + 0x2c);
-    WStr0dfe* dstText = (WStr0dfe*)(dst + 0x2c);
+    dst->mField24 = src->mField24;
+    dst->mField28 = src->mField28;
+    WStr0dfe* srcText = &src->mText;
+    WStr0dfe* dstText = &dst->mText;
     if (srcText != dstText)
         dstText->Assign(srcText->mpBegin, srcText->mpEnd);
-    *(uint32_t*)((char*)s + 0x27c4) = *(uint32_t*)((char*)o + 0x27c4);
-    *(uint32_t*)((char*)s + 0x27c8) = *(uint32_t*)((char*)o + 0x27c8);
-    *(uint32_t*)((char*)s + 0x27cc) = *(uint32_t*)((char*)o + 0x27cc);
-    *(uint32_t*)((char*)s + 0x27d0) = *(uint32_t*)((char*)o + 0x27d0);
-    *(uint32_t*)((char*)s + 0x27d8) = *(uint32_t*)((char*)o + 0x27d8);
-    *(uint32_t*)((char*)s + 0x27dc) = *(uint32_t*)((char*)o + 0x27dc);
-    return s;
+    mField27c4 = o->mField27c4;
+    mField27c8 = o->mField27c8;
+    mField27cc = o->mField27cc;
+    mField27d0 = o->mField27d0;
+    mField27d8 = o->mField27d8;
+    mField27dc = o->mField27dc;
+    return this;
 }
 
 // @ 0x00dfef70
@@ -19627,22 +19663,21 @@ void cUISpaceRes::Destroy()
 }
 
 // @ 0x00dff130
-void* ElemB::Init(void* o)
+Elem0dff130* Elem0dff130::Init(Elem0dff130* o)
 {
-    void* s = this;
-    ((Buf3c*)s)->Copy(o);
-    ((Buf3c*)((char*)s + 0x3c))->Copy((char*)o + 0x3c);
-    *(uint32_t*)((char*)s + 0x78) = *(uint32_t*)((char*)o + 0x78);
-    *(uint8_t*)((char*)s + 0x7c) = *(uint8_t*)((char*)o + 0x7c);
-    *(uint32_t*)((char*)s + 0x80) = *(uint32_t*)((char*)o + 0x80);
-    V188* v = (V188*)((char*)s + 0x84);
-    char* buf = (char*)v + 0x18;   // inline storage
+    mBuf00.Copy(&o->mBuf00);
+    mBuf3c.Copy(&o->mBuf3c);
+    mField78 = o->mField78;
+    mFlag7c = o->mFlag7c;
+    mField80 = o->mField80;
+    V188* v = &mVec84;
+    uint8_t* buf = v->mInline;   // inline storage
     v->b = buf;
     v->e = buf;
-    *(uint32_t*)((char*)v + 0x14) = 0;
-    v->cap = buf + 0x498;
-    v->Assign((V188*)((char*)o + 0x84));
-    return s;
+    v->mField14 = 0;
+    v->cap = buf + sizeof(v->mInline);
+    mVec84.Assign(&o->mVec84);
+    return this;
 }
 
 // 0x00dff1a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00dff1a0/s00dff1a0.cpp
