@@ -147,6 +147,14 @@ using EA::Stopwatch;
 #define PV8 PV4 PV4
 #define PV16 PV8 PV8
 #define PADV(n) virtual void _v##n();
+enum EditorModelType {   // resource type ids of the editable model kinds
+    kModelTypeCreature = 0x3d97a8e4,
+    kModelTypeVehicle = 0x2399be55,
+    kModelTypeUFO = 0x24682294,
+    kModelTypeBuilding = 0x2b978c46,
+    kModelTypeCell = 0x438f6347,
+    kModelTypeFlora = 0x476a98c7,
+};
 namespace EA {
 namespace Audio {
 struct SystemAT {
@@ -6668,23 +6676,23 @@ extern ValidityBits kValidityWarning;                            // 0x015daa40
 uint32_t GetModelGroup(uint32_t type);                           // 0x00572110
 __declspec(noinline) uint32_t GetModelGroup(uint32_t type) {
     switch (type) {
-    case 0x3d97a8e4: return kGroupCreature;
-    case 0x2399be55: return kGroupVehicle;
-    case 0x24682294: return kGroupUFO;
-    case 0x438f6347: return kGroupCell;
-    case 0x476a98c7: return kGroupFlora;
+    case kModelTypeCreature: return kGroupCreature;
+    case kModelTypeVehicle: return kGroupVehicle;
+    case kModelTypeUFO: return kGroupUFO;
+    case kModelTypeCell: return kGroupCell;
+    case kModelTypeFlora: return kGroupFlora;
     default:         return kGroupBuilding;
     }
 }
 __forceinline void FixupModelKey(ResourceKey& key) {
     if (key.groupID == 0xffffffff) {
         switch (key.typeID) {
-        case 0x3d97a8e4: key.groupID = kGroupCreature; break;
-        case 0x2399be55: key.groupID = kGroupVehicle; break;
-        case 0x24682294: key.groupID = kGroupUFO; break;
-        case 0x2b978c46: key.groupID = kGroupBuilding; break;
-        case 0x438f6347: key.groupID = kGroupCell; break;
-        case 0x476a98c7: key.groupID = kGroupFlora; break;
+        case kModelTypeCreature: key.groupID = kGroupCreature; break;
+        case kModelTypeVehicle: key.groupID = kGroupVehicle; break;
+        case kModelTypeUFO: key.groupID = kGroupUFO; break;
+        case kModelTypeBuilding: key.groupID = kGroupBuilding; break;
+        case kModelTypeCell: key.groupID = kGroupCell; break;
+        case kModelTypeFlora: key.groupID = kGroupFlora; break;
         }
     }
     if (key.typeID == 0x1a99b06b && (key.groupID & 0xc0000000) == 0x40000000)
@@ -7823,16 +7831,16 @@ uint32_t __cdecl LookupByHash(uint32_t hash)
     if (hash <= 0x3d97a8e4) {
         if (hash != 0x3d97a8e4) {
             switch (hash) {
-            case 0x2399be55: return g_value7c;
-            case 0x24682294: return g_value80;
+            case kModelTypeVehicle: return g_value7c;
+            case kModelTypeUFO: return g_value80;
             default: return g_value78;
             }
         }
         return g_value74;
     }
     switch (hash) {
-    case 0x438f6347: return g_value88;
-    case 0x476a98c7: return g_value84;
+    case kModelTypeCell: return g_value88;
+    case kModelTypeFlora: return g_value84;
     default: return g_value78;
     }
 }
