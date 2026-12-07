@@ -1716,7 +1716,7 @@ virtual void vf2();
 virtual void vf3();
     char pad04[4];                 // +0x04
     uint32_t mHandler08;           // +0x08 the message handler registered with the message server
-    uint8_t mb0c;                  // +0x0c
+    void* mp0c;                    // +0x0c
     uint8_t mb0d;                  // +0x0d
     uint8_t mb0e;                  // +0x0e
     uint8_t mb0f;                  // +0x0f
@@ -12722,27 +12722,27 @@ void __fastcall FUN_00deb4a0(cGalaxyGameEntryImpl_s00de_a870* self)
     void* pMsg = FUN_0067dcc0();
     if (pMsg != 0) {
         cMessageServer_s00de_a870* srv = (cMessageServer_s00de_a870*)pMsg;
-        void* handler = (self != 0) ? (void*)&self->mHandler08 : 0;
+        void* handler = (self != 0) ? (void*)((char*)self + 8) : 0;
         srv->AddHandler(handler, 0x67c75bd6);
-        handler = (self != 0) ? (void*)&self->mHandler08 : 0;
+        handler = (self != 0) ? (void*)((char*)self + 8) : 0;
         srv->AddHandler(handler, 0x634297ad);
-        handler = (self != 0) ? (void*)&self->mHandler08 : 0;
+        handler = (self != 0) ? (void*)((char*)self + 8) : 0;
         srv->AddHandler(handler, 0x275a9c8c);
-        handler = (self != 0) ? (void*)&self->mHandler08 : 0;
+        handler = (self != 0) ? (void*)((char*)self + 8) : 0;
         srv->AddHandler(handler, 0xeda117de);
-        handler = (self != 0) ? (void*)&self->mHandler08 : 0;
+        handler = (self != 0) ? (void*)((char*)self + 8) : 0;
         srv->AddHandler(handler, 0x8085c4c);
     }
-    self->mb0d = 0;
-    if (g_kPanelIDs->mn1ec == 1)
+    *(uint8_t*)((char*)self + 0xd) = 0;
+    if (PI(0x1ec) == 1)
         FUN_00deb0b0(self);
-    ((cSPUIGlobalUI_s00de_a870*)g_kPanelIDs->mpGlobalUI)->SetVisibility(false);
+    ((cSPUIGlobalUI_s00de_a870*)PIP(0x184))->SetVisibility(false);
     {
         void* mgr = FUN_00b3d4d0();
         if (FUN_00ad7e20(mgr) == 0)
             ((ModalShim*)FUN_00b3d4d0())->SetModal(1);
     }
-    g_kPanelIDs->mLayout144.SetVisibility(false);
+    ((cSPUILayout_s00de_a870*)((char*)g_kPanelIDs + 0x144))->SetVisibility(false);
 }
 
 // @ 0x00deb5d0
