@@ -1748,15 +1748,16 @@ struct SlotTable {
     int* mpBase;                             // +0x000
     int  FUN_00daed20(int idx);
 };
-struct StimuliMgr_s00da_e980 {
+struct StimuliBlock {
     int  PlayIdleAnimation(int, int);        // 0x00bc96a0
     void FUN_00bc97f0(int, int, float, void*);
 };
+typedef StimuliBlock StimuliMgr_s00da_e980;
 struct Holder {
     void* FirstPending();                    // 0x00bca2c0 (thiscall)
     char  pad000[8];
-    StimuliMgr_s00da_e980 mStimuli;          // +0x008
-    char  pad009[0x600 - 0x008 - sizeof(StimuliMgr_s00da_e980)];
+    StimuliBlock mStimuli;                   // +0x008
+    char  pad009[0x600 - 0x008 - sizeof(StimuliBlock)];
     void* mp600;                             // +0x600 (tribe behaviour-tree node state)
 };
 struct TribeObj;
