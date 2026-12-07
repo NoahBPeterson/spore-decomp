@@ -1147,7 +1147,7 @@ typedef float (__thiscall *Fn_f) (void*);
 typedef void* (__thiscall *Fn_p1)(void*, void*);
 typedef float (__thiscall *Fn_f1)(void*, float);
 typedef void* (__thiscall *Fn_ac)(void*);
-struct NormalizableVec3
+struct Vec3_s00da_bdf0
 {
     float x, y, z;
 
@@ -1189,7 +1189,7 @@ struct C41Obj
     char pad00[0x5c];
     int  m5c;                    // +0x5c
 
-    NormalizableVec3* FUN_00c423c0();        // this = object returned by FUN_00c41ec0
+    Vec3_s00da_bdf0* FUN_00c423c0();        // this = object returned by FUN_00c41ec0
 };
 struct CLoco                     // secondary base of Citizen at +0xc0
 {
@@ -1239,9 +1239,9 @@ struct Citizen_s00da_bdf0 : CreatureBase, CLoco
     void    FUN_00c14750(int a);
     void    FUN_00c0ba10();
     bool    FUN_00c25480(int a, int b);
-    void    MoveToPointAtSpeed(int mode, const NormalizableVec3* point, float s1, float s2);
-    void    MoveToPointAndFacingAtSpeed(int mode, const NormalizableVec3* point,
-                                        const NormalizableVec3* facing, float s1, float s2);
+    void    MoveToPointAtSpeed(int mode, const Vec3_s00da_bdf0* point, float s1, float s2);
+    void    MoveToPointAndFacingAtSpeed(int mode, const Vec3_s00da_bdf0* point,
+                                        const Vec3_s00da_bdf0* facing, float s1, float s2);
     int     FUN_00c22820();
     void    PlayAnimationWithTarget(unsigned anim, void* target, int a, int b);
     bool    WaitForAnimEventOrEnd(unsigned id, bool* out, int a, int b, int c);
@@ -1276,9 +1276,9 @@ struct CTribe
     int   FUN_00c97ca0(int id, Citizen_s00da_bdf0* c);
     int   FUN_00c97c40(int id, Citizen_s00da_bdf0* c);
     void  FUN_00c97d40(int id, Citizen_s00da_bdf0* c);
-    void  FUN_00c979e0(NormalizableVec3* out, int id, Citizen_s00da_bdf0* c);
-    void  FUN_00c97b10(NormalizableVec3* out, int id, Citizen_s00da_bdf0* c);
-    NormalizableVec3* FUN_00c986d0(int id, int* out, Citizen_s00da_bdf0* c);
+    void  FUN_00c979e0(Vec3_s00da_bdf0* out, int id, Citizen_s00da_bdf0* c);
+    void  FUN_00c97b10(Vec3_s00da_bdf0* out, int id, Citizen_s00da_bdf0* c);
+    Vec3_s00da_bdf0* FUN_00c986d0(int id, int* out, Citizen_s00da_bdf0* c);
 };
 struct CBehaviour
 {
@@ -1314,7 +1314,7 @@ bool        FUN_00da6270(Citizen_s00da_bdf0* self, int a);    // cdecl
 CXY*        FUN_00cc8b10(Citizen_s00da_bdf0* self);           // __stdcall
 LayoutMgr_s00da_bdf0*  FUN_00af13b0(Citizen_s00da_bdf0* self, int a, int b); // __stdcall
 extern "C" void* __stdcall FUN_00b3d310_s00da_bdf0(CLoco* p);
-NormalizableVec3 normalized_safe(const NormalizableVec3& v);               // struct return (hidden ptr)
+Vec3_s00da_bdf0 normalized_safe(const Vec3_s00da_bdf0& v);               // struct return (hidden ptr)
 struct C580Ref
 {
     virtual void r00();
@@ -1686,37 +1686,37 @@ extern float    g_1486110, g_169f3b8_s00da_e980, g_169f3bc, g_169f3c0;
 extern float    g_13eecd8, g_1470f1c;
 extern uint32_t g_1581288;
 extern uint8_t  g_1581374;
-#define PadSlotV(n) virtual void v##n();
+#define PV_s00da_e980(n) virtual void v##n();
 struct PtrList { int* mpBegin; int* mpEnd; };
 struct GObj {
     virtual void Slot0();                    // 0x00
     virtual void Release();                  // 0x04
-    PadSlotV(2) PadSlotV(3) PadSlotV(4)
+    PV_s00da_e980(2) PV_s00da_e980(3) PV_s00da_e980(4)
     virtual void Slot5();                    // 0x14
-    PadSlotV(6)
+    PV_s00da_e980(6)
     virtual int32_t Slot7();                 // 0x1c
-    PadSlotV(8) PadSlotV(9)
+    PV_s00da_e980(8) PV_s00da_e980(9)
     virtual GObj* Slot10();                  // 0x28
     virtual Vec3* Slot11();                  // 0x2c
-    PadSlotV(12)
+    PV_s00da_e980(12)
     virtual void Slot13();                   // 0x34
-    PadSlotV(14) PadSlotV(15) PadSlotV(16) PadSlotV(17) PadSlotV(18)
+    PV_s00da_e980(14) PV_s00da_e980(15) PV_s00da_e980(16) PV_s00da_e980(17) PV_s00da_e980(18)
     virtual void* Slot19();                   // 0x4c
-    PadSlotV(20) PadSlotV(21)
+    PV_s00da_e980(20) PV_s00da_e980(21)
     virtual uint8_t Slot22();                // 0x58
     virtual GObj* Slot23(int);               // 0x5c
     virtual float Slot24f();                 // 0x60
-    PadSlotV(25) PadSlotV(26) PadSlotV(27) PadSlotV(28)
+    PV_s00da_e980(25) PV_s00da_e980(26) PV_s00da_e980(27) PV_s00da_e980(28)
     virtual float Slot29f();                 // 0x74
-    PadSlotV(30) PadSlotV(31) PadSlotV(32)
+    PV_s00da_e980(30) PV_s00da_e980(31) PV_s00da_e980(32)
     virtual void Slot33(void*, int, int);    // 0x84
-    PadSlotV(34) PadSlotV(35)
+    PV_s00da_e980(34) PV_s00da_e980(35)
     virtual PtrList* Slot36();               // 0x90
-    PadSlotV(37) PadSlotV(38) PadSlotV(39) PadSlotV(40) PadSlotV(41) PadSlotV(42) PadSlotV(43) PadSlotV(44)
+    PV_s00da_e980(37) PV_s00da_e980(38) PV_s00da_e980(39) PV_s00da_e980(40) PV_s00da_e980(41) PV_s00da_e980(42) PV_s00da_e980(43) PV_s00da_e980(44)
     virtual int32_t Slot45(int);             // 0xb4
     virtual GObj* Slot46(int);               // 0xb8
-    PadSlotV(47) PadSlotV(48) PadSlotV(49) PadSlotV(50) PadSlotV(51) PadSlotV(52) PadSlotV(53) PadSlotV(54) PadSlotV(55) PadSlotV(56)
-    PadSlotV(57) PadSlotV(58)
+    PV_s00da_e980(47) PV_s00da_e980(48) PV_s00da_e980(49) PV_s00da_e980(50) PV_s00da_e980(51) PV_s00da_e980(52) PV_s00da_e980(53) PV_s00da_e980(54) PV_s00da_e980(55) PV_s00da_e980(56)
+    PV_s00da_e980(57) PV_s00da_e980(58)
     virtual void Slot59();                   // 0xec
 
     void Func_c17350(int, int);
@@ -1724,8 +1724,8 @@ struct GObj {
     uint8_t  IsNearGoal();                   // 0x00c42e20 (thiscall, non-virtual)
 };
 struct Sub5 {
-    PadSlotV(0) PadSlotV(1) PadSlotV(2) PadSlotV(3) PadSlotV(4) PadSlotV(5) PadSlotV(6) PadSlotV(7) PadSlotV(8) PadSlotV(9) PadSlotV(10)
-    PadSlotV(11) PadSlotV(12) PadSlotV(13) PadSlotV(14) PadSlotV(15) PadSlotV(16) PadSlotV(17) PadSlotV(18) PadSlotV(19) PadSlotV(20) PadSlotV(21)
+    PV_s00da_e980(0) PV_s00da_e980(1) PV_s00da_e980(2) PV_s00da_e980(3) PV_s00da_e980(4) PV_s00da_e980(5) PV_s00da_e980(6) PV_s00da_e980(7) PV_s00da_e980(8) PV_s00da_e980(9) PV_s00da_e980(10)
+    PV_s00da_e980(11) PV_s00da_e980(12) PV_s00da_e980(13) PV_s00da_e980(14) PV_s00da_e980(15) PV_s00da_e980(16) PV_s00da_e980(17) PV_s00da_e980(18) PV_s00da_e980(19) PV_s00da_e980(20) PV_s00da_e980(21)
     virtual float Slot22f();                 // 0x58
 };
 struct VObj0 { virtual void Slot0(int); };   // slot 0 takes one argument here
@@ -1854,49 +1854,49 @@ extern uint8_t    DAT_01654c02;   // 0x01654c02
 extern "C" void* FUN_00b3d260();                       // 0x00b3d260 BehaviourManager
 extern "C" void* __stdcall FUN_00cd3440(uint32_t guid); // 0x00cd3440
 extern "C" void* __stdcall FUN_00cd40b0(uint32_t guid); // 0x00cd40b0 Instance
-#define PadSlotPv(n) virtual void pv##n();
+#define PV_s00da_f820(n) virtual void pv##n();
 class IWin;
 extern IWin*      g_pPropertyMgr; // 0x0158128c
 extern "C" double GetPropFloat(IWin* mgr, uint32_t id, float def); // 0x004e1c70 cdecl
 struct Vector3 { float x, y, z; };
 class IWin {
  public:
-    PadSlotPv(0)                                      // +0x00 AddRef
-    PadSlotPv(1)                                      // +0x04 Release
+    PV_s00da_f820(0)                                      // +0x00 AddRef
+    PV_s00da_f820(1)                                      // +0x04 Release
 };
 class cLoco : public IWin {                    // creature +0xc0
  public:
-    PadSlotPv(2) PadSlotPv(3) PadSlotPv(4) PadSlotPv(5) PadSlotPv(6) PadSlotPv(7) PadSlotPv(8) PadSlotPv(9) PadSlotPv(10)
+    PV_s00da_f820(2) PV_s00da_f820(3) PV_s00da_f820(4) PV_s00da_f820(5) PV_s00da_f820(6) PV_s00da_f820(7) PV_s00da_f820(8) PV_s00da_f820(9) PV_s00da_f820(10)
     virtual float* pv11();                     // +0x2c  world position
-    PadSlotPv(12) PadSlotPv(13) PadSlotPv(14) PadSlotPv(15) PadSlotPv(16) PadSlotPv(17) PadSlotPv(18) PadSlotPv(19) PadSlotPv(20) PadSlotPv(21)
+    PV_s00da_f820(12) PV_s00da_f820(13) PV_s00da_f820(14) PV_s00da_f820(15) PV_s00da_f820(16) PV_s00da_f820(17) PV_s00da_f820(18) PV_s00da_f820(19) PV_s00da_f820(20) PV_s00da_f820(21)
     virtual char   pv22();                     // +0x58
-    PadSlotPv(23) PadSlotPv(24) PadSlotPv(25) PadSlotPv(26) PadSlotPv(27) PadSlotPv(28) PadSlotPv(29) PadSlotPv(30) PadSlotPv(31) PadSlotPv(32)
-    PadSlotPv(33) PadSlotPv(34) PadSlotPv(35) PadSlotPv(36) PadSlotPv(37) PadSlotPv(38) PadSlotPv(39) PadSlotPv(40) PadSlotPv(41) PadSlotPv(42)
-    PadSlotPv(43) PadSlotPv(44) PadSlotPv(45) PadSlotPv(46) PadSlotPv(47) PadSlotPv(48) PadSlotPv(49) PadSlotPv(50) PadSlotPv(51) PadSlotPv(52)
-    PadSlotPv(53) PadSlotPv(54) PadSlotPv(55) PadSlotPv(56) PadSlotPv(57) PadSlotPv(58)
+    PV_s00da_f820(23) PV_s00da_f820(24) PV_s00da_f820(25) PV_s00da_f820(26) PV_s00da_f820(27) PV_s00da_f820(28) PV_s00da_f820(29) PV_s00da_f820(30) PV_s00da_f820(31) PV_s00da_f820(32)
+    PV_s00da_f820(33) PV_s00da_f820(34) PV_s00da_f820(35) PV_s00da_f820(36) PV_s00da_f820(37) PV_s00da_f820(38) PV_s00da_f820(39) PV_s00da_f820(40) PV_s00da_f820(41) PV_s00da_f820(42)
+    PV_s00da_f820(43) PV_s00da_f820(44) PV_s00da_f820(45) PV_s00da_f820(46) PV_s00da_f820(47) PV_s00da_f820(48) PV_s00da_f820(49) PV_s00da_f820(50) PV_s00da_f820(51) PV_s00da_f820(52)
+    PV_s00da_f820(53) PV_s00da_f820(54) PV_s00da_f820(55) PV_s00da_f820(56) PV_s00da_f820(57) PV_s00da_f820(58)
     virtual void   pv59();                     // +0xec
-    PadSlotPv(60) PadSlotPv(61)
+    PV_s00da_f820(60) PV_s00da_f820(61)
     virtual char   pv62();                     // +0xf8
     char FUN_00c42e20();                       // 0x00c42e20 IsNearGoal
 };
 class cM120 : public IWin {                    // object +0x120
  public:
-    PadSlotPv(2) PadSlotPv(3) PadSlotPv(4) PadSlotPv(5) PadSlotPv(6) PadSlotPv(7) PadSlotPv(8) PadSlotPv(9) PadSlotPv(10)
+    PV_s00da_f820(2) PV_s00da_f820(3) PV_s00da_f820(4) PV_s00da_f820(5) PV_s00da_f820(6) PV_s00da_f820(7) PV_s00da_f820(8) PV_s00da_f820(9) PV_s00da_f820(10)
     virtual float* pv11();                     // +0x2c
-    PadSlotPv(12) PadSlotPv(13) PadSlotPv(14) PadSlotPv(15) PadSlotPv(16) PadSlotPv(17) PadSlotPv(18) PadSlotPv(19) PadSlotPv(20) PadSlotPv(21)
-    PadSlotPv(22) PadSlotPv(23)
+    PV_s00da_f820(12) PV_s00da_f820(13) PV_s00da_f820(14) PV_s00da_f820(15) PV_s00da_f820(16) PV_s00da_f820(17) PV_s00da_f820(18) PV_s00da_f820(19) PV_s00da_f820(20) PV_s00da_f820(21)
+    PV_s00da_f820(22) PV_s00da_f820(23)
     virtual double pv24();                     // +0x60
 };
 class cSpat34 : public IWin {                  // object +0x34
  public:
-    PadSlotPv(2) PadSlotPv(3) PadSlotPv(4) PadSlotPv(5) PadSlotPv(6) PadSlotPv(7) PadSlotPv(8) PadSlotPv(9) PadSlotPv(10)
+    PV_s00da_f820(2) PV_s00da_f820(3) PV_s00da_f820(4) PV_s00da_f820(5) PV_s00da_f820(6) PV_s00da_f820(7) PV_s00da_f820(8) PV_s00da_f820(9) PV_s00da_f820(10)
     virtual Vector3* pv11();                   // +0x2c
 };
 class cM5a8 : public IWin {                    // creature +0x5a8
  public:
-    PadSlotPv(2) PadSlotPv(3) PadSlotPv(4) PadSlotPv(5) PadSlotPv(6) PadSlotPv(7) PadSlotPv(8) PadSlotPv(9) PadSlotPv(10)
-    PadSlotPv(11) PadSlotPv(12) PadSlotPv(13) PadSlotPv(14) PadSlotPv(15) PadSlotPv(16) PadSlotPv(17) PadSlotPv(18) PadSlotPv(19) PadSlotPv(20)
-    PadSlotPv(21)
+    PV_s00da_f820(2) PV_s00da_f820(3) PV_s00da_f820(4) PV_s00da_f820(5) PV_s00da_f820(6) PV_s00da_f820(7) PV_s00da_f820(8) PV_s00da_f820(9) PV_s00da_f820(10)
+    PV_s00da_f820(11) PV_s00da_f820(12) PV_s00da_f820(13) PV_s00da_f820(14) PV_s00da_f820(15) PV_s00da_f820(16) PV_s00da_f820(17) PV_s00da_f820(18) PV_s00da_f820(19) PV_s00da_f820(20)
+    PV_s00da_f820(21)
     virtual double pv22();                     // +0x58
     void PartialRepair(float f);               // 0x00bfd1a0
 };
@@ -1912,16 +1912,16 @@ class cOrderMgr : public IWin {                // creature +0xb4c
 };
 class cTribe_s00da_f820 : public IWin {                   // beast / tribe node object
  public:
-    PadSlotPv(2)
+    PV_s00da_f820(2)
     virtual IWin*  pv3(uint32_t id);           // +0x0c
-    PadSlotPv(4) PadSlotPv(5) PadSlotPv(6) PadSlotPv(7) PadSlotPv(8) PadSlotPv(9) PadSlotPv(10)
-    PadSlotPv(11) PadSlotPv(12) PadSlotPv(13) PadSlotPv(14) PadSlotPv(15) PadSlotPv(16) PadSlotPv(17) PadSlotPv(18) PadSlotPv(19) PadSlotPv(20)
-    PadSlotPv(21)
+    PV_s00da_f820(4) PV_s00da_f820(5) PV_s00da_f820(6) PV_s00da_f820(7) PV_s00da_f820(8) PV_s00da_f820(9) PV_s00da_f820(10)
+    PV_s00da_f820(11) PV_s00da_f820(12) PV_s00da_f820(13) PV_s00da_f820(14) PV_s00da_f820(15) PV_s00da_f820(16) PV_s00da_f820(17) PV_s00da_f820(18) PV_s00da_f820(19) PV_s00da_f820(20)
+    PV_s00da_f820(21)
     virtual IWin*  pv22();                     // +0x58
-    PadSlotPv(23)
+    PV_s00da_f820(23)
     virtual double pv24();                     // +0x60
-    PadSlotPv(25) PadSlotPv(26) PadSlotPv(27) PadSlotPv(28) PadSlotPv(29) PadSlotPv(30) PadSlotPv(31) PadSlotPv(32)
-    PadSlotPv(33) PadSlotPv(34) PadSlotPv(35) PadSlotPv(36) PadSlotPv(37) PadSlotPv(38) PadSlotPv(39) PadSlotPv(40) PadSlotPv(41) PadSlotPv(42)
+    PV_s00da_f820(25) PV_s00da_f820(26) PV_s00da_f820(27) PV_s00da_f820(28) PV_s00da_f820(29) PV_s00da_f820(30) PV_s00da_f820(31) PV_s00da_f820(32)
+    PV_s00da_f820(33) PV_s00da_f820(34) PV_s00da_f820(35) PV_s00da_f820(36) PV_s00da_f820(37) PV_s00da_f820(38) PV_s00da_f820(39) PV_s00da_f820(40) PV_s00da_f820(41) PV_s00da_f820(42)
     virtual void*  pv43();                     // +0xac
     uint8_t  pad04[0x30];                      // +0x04..+0x34
     cSpat34  m34;                              // +0x34
@@ -1948,10 +1948,10 @@ struct RefText {
 };
 class cCreature : public IWin {                // cSPCreatureCitizen
  public:
-    PadSlotPv(2) PadSlotPv(3) PadSlotPv(4) PadSlotPv(5) PadSlotPv(6) PadSlotPv(7) PadSlotPv(8) PadSlotPv(9) PadSlotPv(10)
-    PadSlotPv(11) PadSlotPv(12) PadSlotPv(13) PadSlotPv(14) PadSlotPv(15) PadSlotPv(16) PadSlotPv(17) PadSlotPv(18) PadSlotPv(19) PadSlotPv(20)
-    PadSlotPv(21) PadSlotPv(22) PadSlotPv(23) PadSlotPv(24) PadSlotPv(25) PadSlotPv(26) PadSlotPv(27) PadSlotPv(28) PadSlotPv(29) PadSlotPv(30)
-    PadSlotPv(31) PadSlotPv(32)
+    PV_s00da_f820(2) PV_s00da_f820(3) PV_s00da_f820(4) PV_s00da_f820(5) PV_s00da_f820(6) PV_s00da_f820(7) PV_s00da_f820(8) PV_s00da_f820(9) PV_s00da_f820(10)
+    PV_s00da_f820(11) PV_s00da_f820(12) PV_s00da_f820(13) PV_s00da_f820(14) PV_s00da_f820(15) PV_s00da_f820(16) PV_s00da_f820(17) PV_s00da_f820(18) PV_s00da_f820(19) PV_s00da_f820(20)
+    PV_s00da_f820(21) PV_s00da_f820(22) PV_s00da_f820(23) PV_s00da_f820(24) PV_s00da_f820(25) PV_s00da_f820(26) PV_s00da_f820(27) PV_s00da_f820(28) PV_s00da_f820(29) PV_s00da_f820(30)
+    PV_s00da_f820(31) PV_s00da_f820(32)
     virtual void pv33(void* a, int b, int c);  // +0x84
     uint8_t  pad04[0xbc];                      // +0x04..+0xc0
     cLoco    mLoco_c0;                         // +0xc0
@@ -2024,7 +2024,7 @@ struct A7Obj {                       // owner object passed as arg 7
 };
 class cBehaviorMgr : public IWin {             // SP::BehaviorManager()
  public:
-    PadSlotPv(2) PadSlotPv(3)
+    PV_s00da_f820(2) PV_s00da_f820(3)
     virtual uint32_t pv4();                    // +0x10
 };
 // ---- items of slice s00daf820 end
@@ -2151,31 +2151,31 @@ extern const float kProbeStep;                                  // 0x01470f1c
 extern const float kInvalidPos;                                  // 0x0169f3b8
 extern const char  kAllocFile[];                                 // 0x013ebb38
 extern const char  kAllocTag[];                                  // 0x013f09b4
-#define PadSlotPv(n) virtual void pv##n();
+#define PV_s00db_2fd0(n) virtual void pv##n();
 struct Vector3f { float x, y, z; };
 class cPropSet;
 enum { kPoolSlotStride = 0x250 };                                // bytes per pool slot
 class IWin_s00db_2fd0 {
  public:
-    PadSlotPv(0)
+    PV_s00db_2fd0(0)
     virtual void  Release();                                     // +0x04
     virtual void  pv02(int a);                                   // +0x08
     virtual void* pv03(int index);                               // +0x0c
     virtual char  pv04();                                        // +0x10
-    PadSlotPv(5)
+    PV_s00db_2fd0(5)
     virtual void  pv06(void* msg);                               // +0x18
-    PadSlotPv(7) PadSlotPv(8) PadSlotPv(9) PadSlotPv(10)
+    PV_s00db_2fd0(7) PV_s00db_2fd0(8) PV_s00db_2fd0(9) PV_s00db_2fd0(10)
     virtual void* pv11();                                        // +0x2c
     virtual void* pv12();                                        // +0x30
     virtual void* pv13();                                        // +0x34
     virtual void  pv14(void* p);                                 // +0x38
-    PadSlotPv(15) PadSlotPv(16) PadSlotPv(17) PadSlotPv(18) PadSlotPv(19) PadSlotPv(20) PadSlotPv(21) PadSlotPv(22)
+    PV_s00db_2fd0(15) PV_s00db_2fd0(16) PV_s00db_2fd0(17) PV_s00db_2fd0(18) PV_s00db_2fd0(19) PV_s00db_2fd0(20) PV_s00db_2fd0(21) PV_s00db_2fd0(22)
     virtual void* pv23(float* out);                              // +0x5c
-    PadSlotPv(24) PadSlotPv(25) PadSlotPv(26) PadSlotPv(27)
+    PV_s00db_2fd0(24) PV_s00db_2fd0(25) PV_s00db_2fd0(26) PV_s00db_2fd0(27)
     virtual double pv28();                                       // +0x70
-    PadSlotPv(29) PadSlotPv(30) PadSlotPv(31) PadSlotPv(32)
+    PV_s00db_2fd0(29) PV_s00db_2fd0(30) PV_s00db_2fd0(31) PV_s00db_2fd0(32)
     virtual void  pv33();                                        // +0x84
-    PadSlotPv(34) PadSlotPv(35) PadSlotPv(36) PadSlotPv(37) PadSlotPv(38) PadSlotPv(39) PadSlotPv(40) PadSlotPv(41) PadSlotPv(42) PadSlotPv(43) PadSlotPv(44)
+    PV_s00db_2fd0(34) PV_s00db_2fd0(35) PV_s00db_2fd0(36) PV_s00db_2fd0(37) PV_s00db_2fd0(38) PV_s00db_2fd0(39) PV_s00db_2fd0(40) PV_s00db_2fd0(41) PV_s00db_2fd0(42) PV_s00db_2fd0(43) PV_s00db_2fd0(44)
     virtual cPropSet* pv45(void* a);                             // +0xb4
 
     void FUN_00bcb960(int a);                                    // 0x00bcb960
@@ -2204,7 +2204,7 @@ class cPlanetModel {
 };
 class cSimLoco {
  public:
-    PadSlotPv(0) PadSlotPv(1) PadSlotPv(2) PadSlotPv(3) PadSlotPv(4) PadSlotPv(5) PadSlotPv(6) PadSlotPv(7) PadSlotPv(8) PadSlotPv(9) PadSlotPv(10)
+    PV_s00db_2fd0(0) PV_s00db_2fd0(1) PV_s00db_2fd0(2) PV_s00db_2fd0(3) PV_s00db_2fd0(4) PV_s00db_2fd0(5) PV_s00db_2fd0(6) PV_s00db_2fd0(7) PV_s00db_2fd0(8) PV_s00db_2fd0(9) PV_s00db_2fd0(10)
     virtual void* pv11(float a, void* b, float c, int d, int e); // +0x2c
     virtual void* pv12();                                        // +0x30
 
@@ -2227,7 +2227,7 @@ class cSPCreatureBase : public IWin_s00db_2fd0 {
 };
 class cEffectsManager {
  public:
-    PadSlotPv(0) PadSlotPv(1) PadSlotPv(2) PadSlotPv(3) PadSlotPv(4) PadSlotPv(5) PadSlotPv(6) PadSlotPv(7) PadSlotPv(8) PadSlotPv(9) PadSlotPv(10)
+    PV_s00db_2fd0(0) PV_s00db_2fd0(1) PV_s00db_2fd0(2) PV_s00db_2fd0(3) PV_s00db_2fd0(4) PV_s00db_2fd0(5) PV_s00db_2fd0(6) PV_s00db_2fd0(7) PV_s00db_2fd0(8) PV_s00db_2fd0(9) PV_s00db_2fd0(10)
     virtual char AddEffect(int id, int a, void* out);             // +0x2c
 };
 class XformMsg {
@@ -2327,7 +2327,7 @@ extern void* gSocialQueryManager;
 extern void* gPlanetModelPointer;
 extern float gMaxFloat;
 typedef int intptr_t;
-struct Position3 {
+struct Vec3_s00db_3e90 {
     float mX;
     float mY;
     float mZ;
@@ -2376,7 +2376,7 @@ struct cObject {
 };
 class cPlanetModel_s00db_3e90 {
 public:
-    Position3* DirectionToSurfacePosition(Position3* pOut, const Position3* pDirection);  // 0x00b815a0 (cPlanetModel::DirectionToSurfacePosition)
+    Vec3_s00db_3e90* DirectionToSurfacePosition(Vec3_s00db_3e90* pOut, const Vec3_s00db_3e90* pDirection);  // 0x00b815a0 (cPlanetModel::DirectionToSurfacePosition)
     float GetWaterHeight();  // 0x00b7e390 (cPlanetModel::GetWaterHeight)
 };
 class cBehaviorStimuli_s00db_3e90 {
@@ -2483,8 +2483,8 @@ char SpendTribePoints(int nCost, int nMode);
 float RandomRange(float fMin, float fMax);
 float GetCreativeCreatureRate();
 void SetSocialTargetPointers(cBehaviorStimuli_s00db_3e90* pStimuli, int nValue);
-void AddSocialTarget(cObject* pObject, uint32_t nKey, const Position3* pPosition,
-                     const Position3* pDirection, cObject* pOwner, const Position3* pFacing);
+void AddSocialTarget(cObject* pObject, uint32_t nKey, const Vec3_s00db_3e90* pPosition,
+                     const Vec3_s00db_3e90* pDirection, cObject* pOwner, const Vec3_s00db_3e90* pFacing);
 float GetNearbyRadius(cObject* pObject);
 void* GetNearbyEntry(int nIndex);
 int GetCombatantDamageState(cObject* pCombatant);
@@ -3689,7 +3689,7 @@ static double ClampRadius(double v)
     return v;
 }
 namespace SP {
-struct Float3 {
+struct Vec3_s00da_dce0 {
     float x, y, z;
 };
 }
@@ -3731,7 +3731,7 @@ struct RefA {
     virtual void AddRef();                                          // +0x00
     virtual void Release();                                         // +0x04
     PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-    virtual const Float3* GetPosition();                              // +0x2c
+    virtual const Vec3_s00da_dce0* GetPosition();                              // +0x2c
 };
 }
 namespace SP {
@@ -3866,7 +3866,7 @@ public:
     bool     AnimationFinished(uint32_t handle);                    // 0x00c12400
     uint32_t PlayAnimationWithTargetObj(uint32_t id, void* target, int a, int b);    // 0x00c14940
     uint32_t InterruptAnimationWithTargetObj(uint32_t id, void* target, int a, int b); // 0x00c149c0
-    void     MoveToPointAtSpeed(int mode, const Float3* pos, float a, float b);        // 0x00c1c1d0
+    void     MoveToPointAtSpeed(int mode, const Vec3_s00da_dce0* pos, float a, float b);        // 0x00c1c1d0
     void     ForceOrdersUpdate();                                   // 0x00c26450
     cTribe_s00da_dce0*  GetTribe();                                            // 0x00c22f50
     bool     IsLeader();                                            // 0x00c232d0
@@ -4072,7 +4072,7 @@ namespace SP {
 struct ChaseBlock {                                                 // pursuit of one target
     uint32_t mState;                                                // +0x00
     float    mfTimer;                                               // +0x04
-    Float3     mPos;                                                  // +0x08
+    Vec3_s00da_dce0     mPos;                                                  // +0x08
     uint32_t mHandle;                                               // +0x14
 };
 }
@@ -4122,15 +4122,15 @@ extern void* g_pProps1581288;                          // 0x1581288
 extern const float kF13ebc5c;                          // 0x013ebc5c
 extern const float kF147c218;                          // 0x0147c218
 struct Vec3_s00db_0130 { float x, y, z; Vec3_s00db_0130() {} Vec3_s00db_0130(float a, float b, float c) : x(a), y(b), z(c) {} };
-#define PadSlotPv(n) virtual void pv##n();
+#define PV_s00db_0130(n) virtual void pv##n();
 struct IRef { virtual void AddRef(); virtual void Release(); };
 struct Spatial_s00db_0130 {
-    PadSlotPv(0) PadSlotPv(1) PadSlotPv(2) PadSlotPv(3) PadSlotPv(4) PadSlotPv(5) PadSlotPv(6) PadSlotPv(7) PadSlotPv(8) PadSlotPv(9) PadSlotPv(10)
+    PV_s00db_0130(0) PV_s00db_0130(1) PV_s00db_0130(2) PV_s00db_0130(3) PV_s00db_0130(4) PV_s00db_0130(5) PV_s00db_0130(6) PV_s00db_0130(7) PV_s00db_0130(8) PV_s00db_0130(9) PV_s00db_0130(10)
     virtual const Vec3_s00db_0130* GetPosition();                 // +0x2c
-    PadSlotPv(12) PadSlotPv(13) PadSlotPv(14) PadSlotPv(15) PadSlotPv(16) PadSlotPv(17) PadSlotPv(18) PadSlotPv(19) PadSlotPv(20) PadSlotPv(21)
+    PV_s00db_0130(12) PV_s00db_0130(13) PV_s00db_0130(14) PV_s00db_0130(15) PV_s00db_0130(16) PV_s00db_0130(17) PV_s00db_0130(18) PV_s00db_0130(19) PV_s00db_0130(20) PV_s00db_0130(21)
     virtual bool vf58();                               // +0x58
     virtual const Vec3_s00db_0130* GetOffset(Vec3_s00db_0130* out);          // +0x5c
-    PadSlotPv(24) PadSlotPv(25) PadSlotPv(26) PadSlotPv(27) PadSlotPv(28)
+    PV_s00db_0130(24) PV_s00db_0130(25) PV_s00db_0130(26) PV_s00db_0130(27) PV_s00db_0130(28)
     virtual float GetRadius();                         // +0x74
     char* __thiscall FUN_00cee330();                   // bundle query: returns the first bundle entry or 0
 };
@@ -4143,8 +4143,8 @@ struct TargetHolder {
     void __thiscall Assign(void* p);                   // 0x00c35d50, ret 4
 };
 struct Tribe_s00db_0130 {
-    PadSlotPv(0) PadSlotPv(1) PadSlotPv(2) PadSlotPv(3) PadSlotPv(4) PadSlotPv(5) PadSlotPv(6) PadSlotPv(7) PadSlotPv(8) PadSlotPv(9) PadSlotPv(10) PadSlotPv(11) PadSlotPv(12) PadSlotPv(13)
-    PadSlotPv(14) PadSlotPv(15) PadSlotPv(16) PadSlotPv(17) PadSlotPv(18) PadSlotPv(19) PadSlotPv(20) PadSlotPv(21) PadSlotPv(22) PadSlotPv(23) PadSlotPv(24)
+    PV_s00db_0130(0) PV_s00db_0130(1) PV_s00db_0130(2) PV_s00db_0130(3) PV_s00db_0130(4) PV_s00db_0130(5) PV_s00db_0130(6) PV_s00db_0130(7) PV_s00db_0130(8) PV_s00db_0130(9) PV_s00db_0130(10) PV_s00db_0130(11) PV_s00db_0130(12) PV_s00db_0130(13)
+    PV_s00db_0130(14) PV_s00db_0130(15) PV_s00db_0130(16) PV_s00db_0130(17) PV_s00db_0130(18) PV_s00db_0130(19) PV_s00db_0130(20) PV_s00db_0130(21) PV_s00db_0130(22) PV_s00db_0130(23) PV_s00db_0130(24)
     virtual void vf64();                               // +0x64
     uint32_t pad04[(0x120 - 4) / 4];
     Spatial_s00db_0130  mPos;                                     // +0x120
@@ -4173,9 +4173,9 @@ struct MgrB48 {
     void __thiscall FUN_00bca810(int a, int b, Citizen_s00db_0130* c, float f, int d, int e);   // ret 0x18
 };
 struct Citizen_s00db_0130 {
-    PadSlotPv(0) PadSlotPv(1) PadSlotPv(2) PadSlotPv(3) PadSlotPv(4) PadSlotPv(5) PadSlotPv(6) PadSlotPv(7) PadSlotPv(8) PadSlotPv(9) PadSlotPv(10) PadSlotPv(11) PadSlotPv(12) PadSlotPv(13)
-    PadSlotPv(14) PadSlotPv(15) PadSlotPv(16) PadSlotPv(17) PadSlotPv(18) PadSlotPv(19) PadSlotPv(20) PadSlotPv(21) PadSlotPv(22) PadSlotPv(23) PadSlotPv(24) PadSlotPv(25) PadSlotPv(26)
-    PadSlotPv(27) PadSlotPv(28) PadSlotPv(29) PadSlotPv(30) PadSlotPv(31) PadSlotPv(32)
+    PV_s00db_0130(0) PV_s00db_0130(1) PV_s00db_0130(2) PV_s00db_0130(3) PV_s00db_0130(4) PV_s00db_0130(5) PV_s00db_0130(6) PV_s00db_0130(7) PV_s00db_0130(8) PV_s00db_0130(9) PV_s00db_0130(10) PV_s00db_0130(11) PV_s00db_0130(12) PV_s00db_0130(13)
+    PV_s00db_0130(14) PV_s00db_0130(15) PV_s00db_0130(16) PV_s00db_0130(17) PV_s00db_0130(18) PV_s00db_0130(19) PV_s00db_0130(20) PV_s00db_0130(21) PV_s00db_0130(22) PV_s00db_0130(23) PV_s00db_0130(24) PV_s00db_0130(25) PV_s00db_0130(26)
+    PV_s00db_0130(27) PV_s00db_0130(28) PV_s00db_0130(29) PV_s00db_0130(30) PV_s00db_0130(31) PV_s00db_0130(32)
     virtual void vf84(void* part, int a, int b);       // +0x84
     Tribe_s00db_0130* __thiscall GetTribe();                      // 0x00c22f50
     uint32_t pad04[(0x34 - 4) / 4];
@@ -4293,45 +4293,45 @@ extern float       k157206c, k1572070;
 extern void*       g_p1e1c;                            // 0x0158128c
 extern const char  kDomesticate[];                     // 0x0147c260
 extern float       k1485720;                           // 0x01485720
-#define PadSlotPv(n) virtual void pv##n();
+#define PV_s00db_10d0(n) virtual void pv##n();
 struct Vec3_s00db_10d0 { float x, y, z; Vec3_s00db_10d0() {} Vec3_s00db_10d0(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct VAny {
     virtual IRef* AddRef0();                           // 0x00
     virtual void  Rel4();                              // 0x04
-    PadSlotPv(2)
+    PV_s00db_10d0(2)
     virtual IRef* Query0c(uint32_t id);                // 0x0c
-    PadSlotPv(4)
+    PV_s00db_10d0(4)
     virtual IRef* Query14(uint32_t id);                // 0x14
     virtual void  AddRef18();                          // 0x18
     virtual void  Rel1c();                             // 0x1c
-    PadSlotPv(8) PadSlotPv(9) PadSlotPv(10)
+    PV_s00db_10d0(8) PV_s00db_10d0(9) PV_s00db_10d0(10)
     virtual void* Call2c();                            // 0x2c
     virtual void* Call30();                            // 0x30
-    PadSlotPv(13)
+    PV_s00db_10d0(13)
     virtual float Call38(int a);                       // 0x38
-    PadSlotPv(15) PadSlotPv(16) PadSlotPv(17) PadSlotPv(18) PadSlotPv(19) PadSlotPv(20) PadSlotPv(21) PadSlotPv(22)
+    PV_s00db_10d0(15) PV_s00db_10d0(16) PV_s00db_10d0(17) PV_s00db_10d0(18) PV_s00db_10d0(19) PV_s00db_10d0(20) PV_s00db_10d0(21) PV_s00db_10d0(22)
     virtual IRef* Query5c(uint32_t id);                // 0x5c
-    PadSlotPv(24) PadSlotPv(25) PadSlotPv(26) PadSlotPv(27) PadSlotPv(28)
+    PV_s00db_10d0(24) PV_s00db_10d0(25) PV_s00db_10d0(26) PV_s00db_10d0(27) PV_s00db_10d0(28)
     virtual float GetRadius();                         // 0x74
-    PadSlotPv(30) PadSlotPv(31) PadSlotPv(32) PadSlotPv(33) PadSlotPv(34) PadSlotPv(35) PadSlotPv(36) PadSlotPv(37) PadSlotPv(38) PadSlotPv(39)
-    PadSlotPv(40) PadSlotPv(41) PadSlotPv(42) PadSlotPv(43) PadSlotPv(44) PadSlotPv(45) PadSlotPv(46) PadSlotPv(47) PadSlotPv(48) PadSlotPv(49)
-    PadSlotPv(50) PadSlotPv(51) PadSlotPv(52) PadSlotPv(53) PadSlotPv(54)
+    PV_s00db_10d0(30) PV_s00db_10d0(31) PV_s00db_10d0(32) PV_s00db_10d0(33) PV_s00db_10d0(34) PV_s00db_10d0(35) PV_s00db_10d0(36) PV_s00db_10d0(37) PV_s00db_10d0(38) PV_s00db_10d0(39)
+    PV_s00db_10d0(40) PV_s00db_10d0(41) PV_s00db_10d0(42) PV_s00db_10d0(43) PV_s00db_10d0(44) PV_s00db_10d0(45) PV_s00db_10d0(46) PV_s00db_10d0(47) PV_s00db_10d0(48) PV_s00db_10d0(49)
+    PV_s00db_10d0(50) PV_s00db_10d0(51) PV_s00db_10d0(52) PV_s00db_10d0(53) PV_s00db_10d0(54)
     virtual void  CallDc(void* p);                     // 0xdc
-    PadSlotPv(56) PadSlotPv(57) PadSlotPv(58)
+    PV_s00db_10d0(56) PV_s00db_10d0(57) PV_s00db_10d0(58)
     virtual void  CallEc();                            // 0xec
 };
 struct VSpatial {
-    PadSlotPv(0) PadSlotPv(1) PadSlotPv(2) PadSlotPv(3) PadSlotPv(4) PadSlotPv(5) PadSlotPv(6) PadSlotPv(7) PadSlotPv(8) PadSlotPv(9) PadSlotPv(10)
+    PV_s00db_10d0(0) PV_s00db_10d0(1) PV_s00db_10d0(2) PV_s00db_10d0(3) PV_s00db_10d0(4) PV_s00db_10d0(5) PV_s00db_10d0(6) PV_s00db_10d0(7) PV_s00db_10d0(8) PV_s00db_10d0(9) PV_s00db_10d0(10)
     virtual const Vec3_s00db_10d0* GetPosition();                 // +0x2c
-    PadSlotPv(12) PadSlotPv(13) PadSlotPv(14) PadSlotPv(15) PadSlotPv(16) PadSlotPv(17) PadSlotPv(18) PadSlotPv(19) PadSlotPv(20) PadSlotPv(21)
+    PV_s00db_10d0(12) PV_s00db_10d0(13) PV_s00db_10d0(14) PV_s00db_10d0(15) PV_s00db_10d0(16) PV_s00db_10d0(17) PV_s00db_10d0(18) PV_s00db_10d0(19) PV_s00db_10d0(20) PV_s00db_10d0(21)
     virtual bool vf58();                               // +0x58
     virtual const Vec3_s00db_10d0* GetOffset(Vec3_s00db_10d0* out);          // +0x5c
-    PadSlotPv(24) PadSlotPv(25) PadSlotPv(26) PadSlotPv(27) PadSlotPv(28)
+    PV_s00db_10d0(24) PV_s00db_10d0(25) PV_s00db_10d0(26) PV_s00db_10d0(27) PV_s00db_10d0(28)
     virtual float GetRadius();                         // +0x74
-    PadSlotPv(30) PadSlotPv(31) PadSlotPv(32) PadSlotPv(33) PadSlotPv(34) PadSlotPv(35) PadSlotPv(36) PadSlotPv(37) PadSlotPv(38) PadSlotPv(39)    PadSlotPv(40) PadSlotPv(41) PadSlotPv(42) PadSlotPv(43) PadSlotPv(44) PadSlotPv(45) PadSlotPv(46) PadSlotPv(47) PadSlotPv(48) PadSlotPv(49)
-    PadSlotPv(50) PadSlotPv(51) PadSlotPv(52) PadSlotPv(53) PadSlotPv(54)
+    PV_s00db_10d0(30) PV_s00db_10d0(31) PV_s00db_10d0(32) PV_s00db_10d0(33) PV_s00db_10d0(34) PV_s00db_10d0(35) PV_s00db_10d0(36) PV_s00db_10d0(37) PV_s00db_10d0(38) PV_s00db_10d0(39)    PV_s00db_10d0(40) PV_s00db_10d0(41) PV_s00db_10d0(42) PV_s00db_10d0(43) PV_s00db_10d0(44) PV_s00db_10d0(45) PV_s00db_10d0(46) PV_s00db_10d0(47) PV_s00db_10d0(48) PV_s00db_10d0(49)
+    PV_s00db_10d0(50) PV_s00db_10d0(51) PV_s00db_10d0(52) PV_s00db_10d0(53) PV_s00db_10d0(54)
     virtual void vfDC(void* p);                        // +0xdc
-    PadSlotPv(56) PadSlotPv(57) PadSlotPv(58)
+    PV_s00db_10d0(56) PV_s00db_10d0(57) PV_s00db_10d0(58)
     virtual void vfEC();                               // +0xec
     int    __thiscall IsNearGoal();                    // 0x00c42e20
 };
@@ -4366,9 +4366,9 @@ struct Tribe_s00db_10d0;
 struct Citizen_s00db_10d0 {
     virtual void AddRef();
     virtual void Release();
-    PadSlotPv(0) PadSlotPv(1) PadSlotPv(2) PadSlotPv(3) PadSlotPv(4) PadSlotPv(5) PadSlotPv(6) PadSlotPv(7) PadSlotPv(8) PadSlotPv(9) PadSlotPv(10) PadSlotPv(11) PadSlotPv(12) PadSlotPv(13)
-    PadSlotPv(14) PadSlotPv(15) PadSlotPv(16) PadSlotPv(17) PadSlotPv(18) PadSlotPv(19) PadSlotPv(20) PadSlotPv(21) PadSlotPv(22) PadSlotPv(23) PadSlotPv(24) PadSlotPv(25) PadSlotPv(26)
-    PadSlotPv(27) PadSlotPv(28) PadSlotPv(29) PadSlotPv(30)
+    PV_s00db_10d0(0) PV_s00db_10d0(1) PV_s00db_10d0(2) PV_s00db_10d0(3) PV_s00db_10d0(4) PV_s00db_10d0(5) PV_s00db_10d0(6) PV_s00db_10d0(7) PV_s00db_10d0(8) PV_s00db_10d0(9) PV_s00db_10d0(10) PV_s00db_10d0(11) PV_s00db_10d0(12) PV_s00db_10d0(13)
+    PV_s00db_10d0(14) PV_s00db_10d0(15) PV_s00db_10d0(16) PV_s00db_10d0(17) PV_s00db_10d0(18) PV_s00db_10d0(19) PV_s00db_10d0(20) PV_s00db_10d0(21) PV_s00db_10d0(22) PV_s00db_10d0(23) PV_s00db_10d0(24) PV_s00db_10d0(25) PV_s00db_10d0(26)
+    PV_s00db_10d0(27) PV_s00db_10d0(28) PV_s00db_10d0(29) PV_s00db_10d0(30)
     virtual void vf84(void* part, int a, int b);       // +0x84
     virtual void vf88();
     virtual void vf8c();
@@ -4416,8 +4416,8 @@ struct Citizen_s00db_10d0 {
     void   __thiscall FUN_00c950f0(Citizen_s00db_10d0* c);        // 0x00c950f0
 };
 struct Tribe_s00db_10d0 {
-    PadSlotPv(0) PadSlotPv(1) PadSlotPv(2) PadSlotPv(3) PadSlotPv(4) PadSlotPv(5) PadSlotPv(6) PadSlotPv(7) PadSlotPv(8) PadSlotPv(9) PadSlotPv(10) PadSlotPv(11) PadSlotPv(12) PadSlotPv(13)
-    PadSlotPv(14) PadSlotPv(15)
+    PV_s00db_10d0(0) PV_s00db_10d0(1) PV_s00db_10d0(2) PV_s00db_10d0(3) PV_s00db_10d0(4) PV_s00db_10d0(5) PV_s00db_10d0(6) PV_s00db_10d0(7) PV_s00db_10d0(8) PV_s00db_10d0(9) PV_s00db_10d0(10) PV_s00db_10d0(11) PV_s00db_10d0(12) PV_s00db_10d0(13)
+    PV_s00db_10d0(14) PV_s00db_10d0(15)
     void* __thiscall GetToolOfType(int type);          // 0x00c8f6e0
     void  __thiscall FindSpot(int type, int id);       // 0x00c98750
     void  __thiscall ReleaseSpot(int type, void* ref);// 0x00c97d40
@@ -5141,7 +5141,7 @@ extern float gGroupMinSpeed;   // 0x01572070
 extern float gGroupMaxSpeed;   // 0x0157206c
 #pragma intrinsic(sqrt)
 inline float sqrtf_s00db_86a0(float x) { return (float)sqrt((double)x); }
-#define PadSlotPad(n) virtual void pad##n();
+#define PV_s00db_86a0(n) virtual void pad##n();
 struct Matrix3 {
     float m[3][3];
 };
@@ -5170,7 +5170,7 @@ struct WaypointVector {   // eastl::vector<Waypoint>
     Waypoint& operator[](int i) { return mpBegin[i]; }
 };
 struct CastIface {   // result of Cast(0x017f243b)
-    PadSlotPad(0) PadSlotPad(1) PadSlotPad(2) PadSlotPad(3) PadSlotPad(4) PadSlotPad(5) PadSlotPad(6) PadSlotPad(7) PadSlotPad(8) PadSlotPad(9) PadSlotPad(10)
+    PV_s00db_86a0(0) PV_s00db_86a0(1) PV_s00db_86a0(2) PV_s00db_86a0(3) PV_s00db_86a0(4) PV_s00db_86a0(5) PV_s00db_86a0(6) PV_s00db_86a0(7) PV_s00db_86a0(8) PV_s00db_86a0(9) PV_s00db_86a0(10)
     virtual bool IsBusy();   // 0x2c
 };
 struct LocoState {
@@ -5186,19 +5186,19 @@ struct Creature_s00db_86a0 {   // SP::cSPCreatureBase (Cast 0xce9f6639)
     void MoveToPointAtSpeed(int how, const Vector3* pos, float a, float b);   // 0x00c1c1d0
 };
 struct Object_s00db_86a0 {
-    PadSlotPad(0) PadSlotPad(1) PadSlotPad(2) PadSlotPad(3) PadSlotPad(4) PadSlotPad(5) PadSlotPad(6) PadSlotPad(7) PadSlotPad(8) PadSlotPad(9) PadSlotPad(10)
+    PV_s00db_86a0(0) PV_s00db_86a0(1) PV_s00db_86a0(2) PV_s00db_86a0(3) PV_s00db_86a0(4) PV_s00db_86a0(5) PV_s00db_86a0(6) PV_s00db_86a0(7) PV_s00db_86a0(8) PV_s00db_86a0(9) PV_s00db_86a0(10)
     virtual const Vector3* GetPosition();      // 0x2c
-    PadSlotPad(12) PadSlotPad(13) PadSlotPad(14) PadSlotPad(15) PadSlotPad(16) PadSlotPad(17) PadSlotPad(18) PadSlotPad(19) PadSlotPad(20) PadSlotPad(21)
+    PV_s00db_86a0(12) PV_s00db_86a0(13) PV_s00db_86a0(14) PV_s00db_86a0(15) PV_s00db_86a0(16) PV_s00db_86a0(17) PV_s00db_86a0(18) PV_s00db_86a0(19) PV_s00db_86a0(20) PV_s00db_86a0(21)
     virtual bool v58(int);                     // 0x58
-    PadSlotPad(23) PadSlotPad(24) PadSlotPad(25) PadSlotPad(26) PadSlotPad(27) PadSlotPad(28) PadSlotPad(29) PadSlotPad(30) PadSlotPad(31) PadSlotPad(32)
-    PadSlotPad(33) PadSlotPad(34) PadSlotPad(35) PadSlotPad(36) PadSlotPad(37) PadSlotPad(38) PadSlotPad(39) PadSlotPad(40) PadSlotPad(41) PadSlotPad(42)
-    PadSlotPad(43) PadSlotPad(44) PadSlotPad(45)
+    PV_s00db_86a0(23) PV_s00db_86a0(24) PV_s00db_86a0(25) PV_s00db_86a0(26) PV_s00db_86a0(27) PV_s00db_86a0(28) PV_s00db_86a0(29) PV_s00db_86a0(30) PV_s00db_86a0(31) PV_s00db_86a0(32)
+    PV_s00db_86a0(33) PV_s00db_86a0(34) PV_s00db_86a0(35) PV_s00db_86a0(36) PV_s00db_86a0(37) PV_s00db_86a0(38) PV_s00db_86a0(39) PV_s00db_86a0(40) PV_s00db_86a0(41) PV_s00db_86a0(42)
+    PV_s00db_86a0(43) PV_s00db_86a0(44) PV_s00db_86a0(45)
     virtual void* Cast(uint32_t id);           // 0xb8 0x00bef670
-    PadSlotPad(47)
+    PV_s00db_86a0(47)
     virtual void vc0();                        // 0xc0
-    PadSlotPad(49) PadSlotPad(50) PadSlotPad(51) PadSlotPad(52) PadSlotPad(53) PadSlotPad(54) PadSlotPad(55)
+    PV_s00db_86a0(49) PV_s00db_86a0(50) PV_s00db_86a0(51) PV_s00db_86a0(52) PV_s00db_86a0(53) PV_s00db_86a0(54) PV_s00db_86a0(55)
     virtual void MoveTo(const Vector3* pos, float a, float b, int c);   // 0xe0
-    PadSlotPad(57) PadSlotPad(58)
+    PV_s00db_86a0(57) PV_s00db_86a0(58)
     virtual void StopMoving();                 // 0xec
 
     char fpad4[0x75 - 4];
@@ -5208,8 +5208,8 @@ struct Object_s00db_86a0 {
     bool IsNearGoal();                         // 0x00c42e20
 };
 struct ObjectView {
-    PadSlotPad(0) PadSlotPad(1) PadSlotPad(2) PadSlotPad(3) PadSlotPad(4) PadSlotPad(5) PadSlotPad(6) PadSlotPad(7) PadSlotPad(8) PadSlotPad(9) PadSlotPad(10)
-    PadSlotPad(11) PadSlotPad(12) PadSlotPad(13) PadSlotPad(14) PadSlotPad(15) PadSlotPad(16) PadSlotPad(17) PadSlotPad(18) PadSlotPad(19) PadSlotPad(20) PadSlotPad(21)
+    PV_s00db_86a0(0) PV_s00db_86a0(1) PV_s00db_86a0(2) PV_s00db_86a0(3) PV_s00db_86a0(4) PV_s00db_86a0(5) PV_s00db_86a0(6) PV_s00db_86a0(7) PV_s00db_86a0(8) PV_s00db_86a0(9) PV_s00db_86a0(10)
+    PV_s00db_86a0(11) PV_s00db_86a0(12) PV_s00db_86a0(13) PV_s00db_86a0(14) PV_s00db_86a0(15) PV_s00db_86a0(16) PV_s00db_86a0(17) PV_s00db_86a0(18) PV_s00db_86a0(19) PV_s00db_86a0(20) PV_s00db_86a0(21)
     virtual bool v58();                        // 0x58
 };
 struct PlanetModel_s00db_86a0 {
@@ -5349,17 +5349,17 @@ extern const float kF13eedb8;   // 0x013eedb8
 extern char kMoveName[];        // "Move" 0x0147c2d8
 extern char kStrA[];            // 0x01581234
 extern char kStrB[];            // 0x0158123c
-struct CopyableVec3 {
+struct Vec3_s00db_e140 {
     float x, y, z;
-    CopyableVec3() {}
-    CopyableVec3(const CopyableVec3& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3_s00db_e140() {}
+    Vec3_s00db_e140(const Vec3_s00db_e140& v) : x(v.x), y(v.y), z(v.z) {}
 };
 #define SLOT(n) virtual void s##n();
 struct SpatialObj {
     SLOT(0) SLOT(1) SLOT(2)
     virtual void* Cast(uint32_t typeId);                       // +0xc
     SLOT(4) SLOT(5) SLOT(6) SLOT(7) SLOT(8) SLOT(9) SLOT(10)
-    virtual const CopyableVec3* GetPosition();                         // +0x2c
+    virtual const Vec3_s00db_e140* GetPosition();                         // +0x2c
     SLOT(12) SLOT(13) SLOT(14) SLOT(15) SLOT(16) SLOT(17) SLOT(18) SLOT(19) SLOT(20) SLOT(21)
     SLOT(22) SLOT(23) SLOT(24) SLOT(25) SLOT(26) SLOT(27) SLOT(28)
     virtual float GetRadius();                                 // +0x74
@@ -5479,7 +5479,7 @@ virtual void s7();
 struct MoveParams {
     char pad0[8];
     SpatialObj* mpTarget;       // +8
-    CopyableVec3 mDest;                 // +0xc
+    Vec3_s00db_e140 mDest;                 // +0xc
     uint32_t mA;                // +0x18
     int mB;                     // +0x1c
     uint32_t mC;                // +0x20
@@ -5498,16 +5498,16 @@ struct MoveResult {
 struct MoveBlock {
     Creature_s00db_e140* mpCreature;
     SpatialObj* mpTarget;
-    CopyableVec3 mDest;
+    Vec3_s00db_e140 mDest;
 };
-extern const CopyableVec3 kNoDest;      // 0x0169f3b8
+extern const Vec3_s00db_e140 kNoDest;      // 0x0169f3b8
 MoveFinder* __cdecl FUN_00bc9b00_s00db_e140();                             // behaviour manager (global)
 BoundsHelper* __cdecl FUN_00b3d2b0_s00db_e140();
 BoundsHelper* __cdecl FUN_00b3d480_s00db_e140();
 NounMgr* __cdecl NounManager_s00db_e140();                                 // 0x00b3d300
 float __cdecl FUN_004df2d0(const char* v);
 bool __cdecl FUN_00da6270(Citizen* c, int state);
-struct Vec3Holder { const CopyableVec3* FUN_00cce910(); };              // thiscall on rec+0x39
+struct Vec3Holder { const Vec3_s00db_e140* FUN_00cce910(); };              // thiscall on rec+0x39
 static const uint32_t kNounCitizen = 0x18eb4b7;
 const char kAllocatorFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -7077,8 +7077,8 @@ float10 InitNearHutForReaction(Citizen_s00da_bdf0* self, Stimuli* stimuli, char*
     if (tool == 0)
         return (float10)0;
 
-    NormalizableVec3* a = (NormalizableVec3*)((Fn_p)VT((char*)self + 0xc0, 0x2c))((char*)self + 0xc0);
-    NormalizableVec3* b = (NormalizableVec3*)((Fn_p)VT((char*)tool + 0x34, 0x2c))((char*)tool + 0x34);
+    Vec3_s00da_bdf0* a = (Vec3_s00da_bdf0*)((Fn_p)VT((char*)self + 0xc0, 0x2c))((char*)self + 0xc0);
+    Vec3_s00da_bdf0* b = (Vec3_s00da_bdf0*)((Fn_p)VT((char*)tool + 0x34, 0x2c))((char*)tool + 0x34);
 
     float dx = b->x - a->x;
     float dy = b->y - a->y;
@@ -8111,7 +8111,7 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
     case 4:
         {
             CTribe* t = self->GetTribe();
-            NormalizableVec3 vec;
+            Vec3_s00da_bdf0 vec;
             t->FUN_00c979e0(&vec, 0xd, self);
 
             CLoco* loco = static_cast<CLoco*>(self);
@@ -8119,8 +8119,8 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
             bool far = true;
             if (obj->m5c != 0)
             {
-                NormalizableVec3* pp = obj->FUN_00c423c0();
-                NormalizableVec3  d;
+                Vec3_s00da_bdf0* pp = obj->FUN_00c423c0();
+                Vec3_s00da_bdf0  d;
                 d.x = pp->x - vec.x;
                 d.y = pp->y - vec.y;
                 d.z = pp->z - vec.z;
@@ -8142,17 +8142,17 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
                 int v = t->FUN_00c97ca0(0xd, self);
                 st->mi00 = v;
 
-                NormalizableVec3 vec2;
+                Vec3_s00da_bdf0 vec2;
                 t->FUN_00c97b10(&vec2, 0xd, self);
 
                 CTool* tool = self->GetTribe()->mp260;
-                NormalizableVec3*  cam  = (NormalizableVec3*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
+                Vec3_s00da_bdf0*  cam  = (Vec3_s00da_bdf0*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
 
-                NormalizableVec3 dir;
+                Vec3_s00da_bdf0 dir;
                 dir.x = cam->x - vec2.x;
                 dir.y = cam->y - vec2.y;
                 dir.z = cam->z - vec2.z;
-                NormalizableVec3 n = normalized_safe(dir);
+                Vec3_s00da_bdf0 n = normalized_safe(dir);
 
                 self->MoveToPointAndFacingAtSpeed(2, &vec2, &n,
                                                   DAT_01572070, DAT_0157206c);
@@ -8186,7 +8186,7 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
                 if ((nb->mi10 >> 1) <= nb->mi1a4 &&
                     static_cast<CLoco&>(*self).IsNearGoal())
                 {
-                    NormalizableVec3* pt = t->FUN_00c986d0(0xd, &st->mi10, self);
+                    Vec3_s00da_bdf0* pt = t->FUN_00c986d0(0xd, &st->mi10, self);
                     if (st->mi10 < 0)
                         return true;
 
@@ -8194,15 +8194,15 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
                     t->FUN_00c97d40(0xd, self);
 
                     CTool* tool = self->GetTribe()->mp260;
-                    NormalizableVec3*  cam  = (NormalizableVec3*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
+                    Vec3_s00da_bdf0*  cam  = (Vec3_s00da_bdf0*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
 
-                    NormalizableVec3 dir;
+                    Vec3_s00da_bdf0 dir;
                     dir.x = pt->x - cam->x;
                     dir.y = pt->y - cam->y;
                     dir.z = pt->z - cam->z;
-                    NormalizableVec3 n = normalized_safe(dir);
+                    Vec3_s00da_bdf0 n = normalized_safe(dir);
 
-                    NormalizableVec3 neg;
+                    Vec3_s00da_bdf0 neg;
                     neg.x = -n.x;
                     neg.y = -n.y;
                     neg.z = -n.z;
@@ -8230,17 +8230,17 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
         movement:
             {
                 CTribe* t2 = self->GetTribe();
-                NormalizableVec3 vec;
+                Vec3_s00da_bdf0 vec;
                 t2->FUN_00c97b10(&vec, 0xd, self);
 
                 CTool* tool = t2->mp260;
-                NormalizableVec3*  cam  = (NormalizableVec3*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
+                Vec3_s00da_bdf0*  cam  = (Vec3_s00da_bdf0*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
 
-                NormalizableVec3 dir;
+                Vec3_s00da_bdf0 dir;
                 dir.x = cam->x - vec.x;
                 dir.y = cam->y - vec.y;
                 dir.z = cam->z - vec.z;
-                NormalizableVec3 n = normalized_safe(dir);
+                Vec3_s00da_bdf0 n = normalized_safe(dir);
 
                 self->MoveToPointAndFacingAtSpeed(2, &vec, &n,
                                                   DAT_01572070, DAT_0157206c);
@@ -8271,7 +8271,7 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
                     FUN_00cc8b10(self)->FUN_00cc5170();
 
                 CTribe* t = self->GetTribe();
-                NormalizableVec3*  p = (NormalizableVec3*)((Fn_p)VT(&t->m120, 0x2c))(&t->m120);
+                Vec3_s00da_bdf0*  p = (Vec3_s00da_bdf0*)((Fn_p)VT(&t->m120, 0x2c))(&t->m120);
                 self->MoveToPointAtSpeed(2, p, 7.5f, 10.0f);
                 st->mi08 = 7;
                 return true;
@@ -8290,7 +8290,7 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
                 FUN_00cc8b10(self)->FUN_00cc5170();
 
             CTribe* t = self->GetTribe();
-            NormalizableVec3*  p = (NormalizableVec3*)((Fn_p)VT(&t->m120, 0x2c))(&t->m120);
+            Vec3_s00da_bdf0*  p = (Vec3_s00da_bdf0*)((Fn_p)VT(&t->m120, 0x2c))(&t->m120);
             self->MoveToPointAtSpeed(2, p, 7.5f, 10.0f);
             st->mi08 = 7;
             return true;
@@ -8359,15 +8359,15 @@ bool FUN_00dac630(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, St63
     float sp = ((Fn_f)VT(qp, 0x74))(qp);
 
     float tmp[3];
-    NormalizableVec3* dir = (NormalizableVec3*)((Fn_p1)VT(qp, 0x5c))(qp, tmp);
+    Vec3_s00da_bdf0* dir = (Vec3_s00da_bdf0*)((Fn_p1)VT(qp, 0x5c))(qp, tmp);
 
     float sx = dir->x * sp;
     float sy = dir->y * sp;
     float sz = dir->z * sp;
 
-    NormalizableVec3* pos = (NormalizableVec3*)((Fn_p)VT(qp, 0x2c))(qp);
+    Vec3_s00da_bdf0* pos = (Vec3_s00da_bdf0*)((Fn_p)VT(qp, 0x2c))(qp);
 
-    NormalizableVec3 dst;
+    Vec3_s00da_bdf0 dst;
     dst.x = pos->x + sx;
     dst.y = pos->y + sy;
     dst.z = pos->z + sz;
@@ -8431,7 +8431,7 @@ bool FUN_00dac7e0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, Hive
     case 1:
         {
             CTribe* t = self->GetTribe();
-            NormalizableVec3 vec;
+            Vec3_s00da_bdf0 vec;
             t->FUN_00c979e0(&vec, 0xc, self);
 
             CLoco* loco = static_cast<CLoco*>(self);
@@ -8439,8 +8439,8 @@ bool FUN_00dac7e0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, Hive
             bool far = true;
             if (obj->m5c != 0)
             {
-                NormalizableVec3* pp = obj->FUN_00c423c0();
-                NormalizableVec3  d;
+                Vec3_s00da_bdf0* pp = obj->FUN_00c423c0();
+                Vec3_s00da_bdf0  d;
                 d.x = pp->x - vec.x;
                 d.y = pp->y - vec.y;
                 d.z = pp->z - vec.z;
@@ -8496,7 +8496,7 @@ bool FUN_00dac7e0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, Hive
                 CTribe* t2 = self->GetTribe();
                 float s = ((Fn_f)VT(loco, 0x74))(loco);
 
-                NormalizableVec3 vec;
+                Vec3_s00da_bdf0 vec;
                 t2->FUN_00c97b10(&vec, 0xc, self);
                 self->MoveToPointAtSpeed(2, &vec, s + DAT_01572070, s + s);
                 return true;
@@ -8517,14 +8517,14 @@ bool FUN_00dac7e0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, Hive
 
             CTribe* t = self->GetTribe();
             CTool* tool = (CTool*)((Fn_ac)VT(t, 0xac))(t);
-            NormalizableVec3*  p = (NormalizableVec3*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
+            Vec3_s00da_bdf0*  p = (Vec3_s00da_bdf0*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
             self->MoveToPointAtSpeed(2, p, DAT_01572070, DAT_0157206c);
             st->mi08 = 4;
 
             t = self->GetTribe();
             tool = (CTool*)((Fn_ac)VT(t, 0xac))(t);
-            NormalizableVec3* toolp = (NormalizableVec3*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
-            NormalizableVec3* locop = (NormalizableVec3*)((Fn_p)VT(loco, 0x2c))(loco);
+            Vec3_s00da_bdf0* toolp = (Vec3_s00da_bdf0*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
+            Vec3_s00da_bdf0* locop = (Vec3_s00da_bdf0*)((Fn_p)VT(loco, 0x2c))(loco);
 
             float dx = toolp->x - locop->x;
             float dy = toolp->y - locop->y;
@@ -8560,8 +8560,8 @@ bool FUN_00dac7e0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, Hive
 
             CTribe* t = self->GetTribe();
             CTool* tool = (CTool*)((Fn_ac)VT(t, 0xac))(t);
-            NormalizableVec3* toolp = (NormalizableVec3*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
-            NormalizableVec3* locop = (NormalizableVec3*)((Fn_p)VT(loco, 0x2c))(loco);
+            Vec3_s00da_bdf0* toolp = (Vec3_s00da_bdf0*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
+            Vec3_s00da_bdf0* locop = (Vec3_s00da_bdf0*)((Fn_p)VT(loco, 0x2c))(loco);
 
             float dx = locop->x - toolp->x;
             float dy = locop->y - toolp->y;
@@ -8593,8 +8593,8 @@ bool FUN_00dac7e0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, Hive
                 CLoco* loco = static_cast<CLoco*>(self);
                 float s = ((Fn_f)VT(loco, 0x74))(loco);
 
-                NormalizableVec3 v;
-                NormalizableVec3* r = (NormalizableVec3*)((Fn_p1)VT(t, 0xac))(t, &v);
+                Vec3_s00da_bdf0 v;
+                Vec3_s00da_bdf0* r = (Vec3_s00da_bdf0*)((Fn_p1)VT(t, 0xac))(t, &v);
                 r->FUN_00c8ef20();
 
                 self->MoveToPointAtSpeed(2, &v, s + s, s + s);
@@ -9062,7 +9062,7 @@ bool FUN_00dae0b0(cSPCreatureBase_s00da_dce0* c, int, int, int, int, ChaseBlock*
         goto fail;
 
     {
-        const Float3* p = tgt->mLoco.GetPosition();
+        const Vec3_s00da_dce0* p = tgt->mLoco.GetPosition();
         float dx = p->x - st->mPos.x;
         float dy = p->y - st->mPos.y;
         float dz = p->z - st->mPos.z;
@@ -9128,7 +9128,7 @@ uint32_t TRIBE_VIGNETTE_Activate(cSPCreatureBase_s00da_dce0* c, int, int, int, i
         if (list != 0) {
             uint32_t count = (uint32_t)((char*)list->end - (char*)list->begin) / 0x7b4;
             if (index < count) {
-                Float3 tmp;
+                Vec3_s00da_dce0 tmp;
                 void* a = tribe->mSub.Slot5c(&tmp);
                 void* b = tribe->mSub.Slot2c(a);
                 uint32_t elem = (uint32_t)((char*)list->begin + index * 0x7b4);
@@ -11453,8 +11453,8 @@ bool cSocialActionHost::CheckSocialTarget(cSocialTarget* pTarget)
     if (pOther != nullptr) {
         if (pObject->Call(0x20) == pOther->Call(0x20)) {
             if (pObject->Call(0x4c) == pOther->Call(0x4c)) {
-                Position3* pMine = (Position3*)pObject->Call(0x2c);
-                Position3* pTheirs = (Position3*)pOther->Call(0x2c);
+                Vec3_s00db_3e90* pMine = (Vec3_s00db_3e90*)pObject->Call(0x2c);
+                Vec3_s00db_3e90* pTheirs = (Vec3_s00db_3e90*)pOther->Call(0x2c);
                 float fDx = pTheirs->mX - pMine->mX;
                 float fDy = pTheirs->mY - pMine->mY;
                 float fDz = pTheirs->mZ - pMine->mZ;
@@ -11689,21 +11689,21 @@ int cSocialActionHost::Update(cActionState* pState)
                             continue;
 
                         void* pAnimTarget = *(void**)((uint8_t*)pOwner + 0x3c);
-                        Position3* pMine = (Position3*)pEntry->Call(0x2c);
-                        Position3* pOwnerPos = (Position3*)((cObject*)this)->Call(0x2c);
-                        Position3 direction;
+                        Vec3_s00db_3e90* pMine = (Vec3_s00db_3e90*)pEntry->Call(0x2c);
+                        Vec3_s00db_3e90* pOwnerPos = (Vec3_s00db_3e90*)((cObject*)this)->Call(0x2c);
+                        Vec3_s00db_3e90 direction;
                         direction.mX = pOwnerPos->mX - pMine->mX;
                         direction.mY = pOwnerPos->mY - pMine->mY;
                         direction.mZ = pOwnerPos->mZ - pMine->mZ;
 
-                        Position3 normalised;
+                        Vec3_s00db_3e90 normalised;
                         Matrix3FromQuaternion((float*)&normalised, (const Vec4*)&direction);
                         void* pFacing = (void*)0x4c;
                         (void)pFacing;
                         ((cObject*)this)->Call(0x4c, &normalised);
                         AddSocialTarget(pEntry, (uint32_t)(intptr_t)pAnimTarget,
-                                        (const Position3*)&normalised, (const Position3*)&normalised,
-                                        (cObject*)this, (const Position3*)&normalised);
+                                        (const Vec3_s00db_3e90*)&normalised, (const Vec3_s00db_3e90*)&normalised,
+                                        (cObject*)this, (const Vec3_s00db_3e90*)&normalised);
 
                         void* pResult;
                         if (SpendTribePoints(0x10, 0x10000) != 0)
@@ -11801,7 +11801,7 @@ void cSocialActionHost::PlaceTargets(cSocialData* pData, bool bSnap)
     (void)pListB;
 
     if (bSnap)
-        AddSocialTarget((cObject*)pOwner, 0x1f, (const Position3*)&pData->mfX, nullptr,
+        AddSocialTarget((cObject*)pOwner, 0x1f, (const Vec3_s00db_3e90*)&pData->mfX, nullptr,
                         nullptr, nullptr);
 
     float rotation[9];
@@ -11834,11 +11834,11 @@ void cSocialActionHost::PlaceTargets(cSocialData* pData, bool bSnap)
         float fZ = *(float*)((uint8_t*)pEntry + 0x14);
 
         if (pData->mbSnap != 0) {
-            Position3 position;
+            Vec3_s00db_3e90 position;
             position.mX = pData->mfX + (rotation[0] * fX + rotation[6] * fY + rotation[3] * fZ);
             position.mY = pData->mfY + (rotation[1] * fX + rotation[7] * fY + rotation[4] * fZ);
             position.mZ = pData->mfZ + (rotation[2] * fX + rotation[5] * fY + rotation[8] * fZ);
-            Position3* pSurface = pPlanet->DirectionToSurfacePosition(&position, &position);
+            Vec3_s00db_3e90* pSurface = pPlanet->DirectionToSurfacePosition(&position, &position);
             fX = pSurface->mX;
             fY = pSurface->mY;
             fZ = pSurface->mZ;
@@ -13729,7 +13729,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
     } else {
         citizen = 0;
     }
-    CopyableVec3 dest(kNoDest);
+    Vec3_s00db_e140 dest(kNoDest);
     float f18 = 0.0f;
     float f10 = kF1572070;
     float f14 = kF1572070;
@@ -13784,7 +13784,7 @@ haveTarget:
             if (o2) FUN_00b3d480_s00db_e140()->FUN_00acd2d0(o2);
         }
     } else if (rec && rec->mType == (uint32_t)res->mState && *(uint16_t*)((char*)rec + 0x4b) == 0x31) {
-        CopyableVec3 tmp(*((Vec3Holder*)((char*)rec + 0x39))->FUN_00cce910());
+        Vec3_s00db_e140 tmp(*((Vec3Holder*)((char*)rec + 0x39))->FUN_00cce910());
         dest = tmp;
     } else {
         if (dest.x == kNoDest.x && dest.y == kNoDest.y && dest.z == kNoDest.z) {
