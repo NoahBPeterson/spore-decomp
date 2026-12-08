@@ -2318,7 +2318,6 @@ extern const cSPVector3_s004a_1a70 kSnapZero;               // 0x015d64d8
 extern rwVec3 kUpAxis;                        // 0x015d6370
 extern rwVec3 kBlendAxis;                     // 0x015d6324
 rwVec3* Vec3Normalize(rwVec3* out, const rwVec3* in);              // 0x436ce0
-rwVec3 Vec3Normalized(const rwVec3& in);                           // 0x436ce0 (by-value form)
 rwVec3* Vec3Negate(rwVec3* out, const rwVec3* in);                 // 0x422020
 rwVec3* Vec3Cross(rwVec3* out, const rwVec3* a, const rwVec3* b);  // 0x454c00
 rwVec3* Vec3Lerp(rwVec3* out, const rwVec3* a, const rwVec3* b, float t);   // 0x413cc0
@@ -3987,15 +3986,11 @@ struct Vector3T_s004a_5970 {                               // rw::math::fpu::Vec
     float& operator[](int i) { return (&x)[i]; }
     const float& operator[](int i) const { return (&x)[i]; }
 };
-struct Matrix33T_s004a_5970 {                              // rw::math::fpu::Matrix33Template<float,0>
-    Vector3T_s004a_5970 xAxis, yAxis, zAxis;
-};
 struct cSPVector3_s004a_5970 : Vector3T_s004a_5970 {
     cSPVector3_s004a_5970() {}
     cSPVector3_s004a_5970(const Vector3T_s004a_5970& v) : Vector3T_s004a_5970(v) {}
     cSPVector3_s004a_5970& operator=(const Vector3T_s004a_5970& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
-Vector3T_s004a_5970 operator*(const Vector3T_s004a_5970& v, const Matrix33T_s004a_5970& m);   // @ 0x41daf0
 Vector3T_s004a_5970 operator-(const Vector3T_s004a_5970& v);                       // @ 0x422020
 Vector3T_s004a_5970 operator+(const Vector3T_s004a_5970& a, const Vector3T_s004a_5970& b);    // @ 0x41dc10
 template<class T> struct AutoRefCount_s004a_5970 {
@@ -4813,14 +4808,6 @@ class cSPEditorHandleDeform_s0048_0320 : public cSPEditorHandle_s0048_0320 { pub
     void SetPickData();                                         // 0x00480cf0
 };
 }
-struct Vec3_s0048_0320 {
-    float x, y, z;
-    Vec3_s0048_0320() {}
-    Vec3_s0048_0320(const Vec3_s0048_0320& o) : x(o.x), y(o.y), z(o.z) {}
-    Vec3_s0048_0320& operator=(const Vec3_s0048_0320& o) { x = o.x; y = o.y; z = o.z; return *this; }
-};
-Vec3_s0048_0320 operator-(const Vec3_s0048_0320& a, const Vec3_s0048_0320& b);               // @ 0x0041db10
-Vec3_s0048_0320 operator*(const Vec3_s0048_0320& a, const float& s);              // @ 0x0041dca0
 // ---- items of slice s00480320 end
 
 // ---- items of slice s00485b90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5493,16 +5480,12 @@ struct Vector3T_s0048_a4e0 {                               // rw::math::fpu::Vec
     float& operator[](int i) { return (&x)[i]; }
     const float& operator[](int i) const { return (&x)[i]; }
 };
-struct Matrix33T_s0048_a4e0 {                              // rw::math::fpu::Matrix33Template<float,0>
-    Vector3T_s0048_a4e0 xAxis, yAxis, zAxis;
-};
 struct cSPVector3_s0048_a4e0 : Vector3T_s0048_a4e0 {
     cSPVector3_s0048_a4e0() {}
     cSPVector3_s0048_a4e0(const cSPVector3_s0048_a4e0& v) { x = v.x; y = v.y; z = v.z; }
     cSPVector3_s0048_a4e0(const Vector3T_s0048_a4e0& v) { x = v.x; y = v.y; z = v.z; }
     cSPVector3_s0048_a4e0& operator=(const Vector3T_s0048_a4e0& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
-Vector3T_s0048_a4e0 operator*(const Vector3T_s0048_a4e0& v, const Matrix33T_s0048_a4e0& m);   // @ 0x41daf0
 Vector3T_s0048_a4e0 operator-(const Vector3T_s0048_a4e0& v);                       // @ 0x422020
 Vector3T_s0048_a4e0 operator+(const Vector3T_s0048_a4e0& a, const Vector3T_s0048_a4e0& b);    // @ 0x41dc10
 float VectorLength(const Vector3T_s0048_a4e0& v);                       // @ 0x40ae50
@@ -5946,19 +5929,6 @@ class cSPEditorModel_s004a_b690 : public cISPEditorNameProvider_s004a_b690, publ
 // ---- items of slice s004ab690 end
 
 // ---- items of slice s004ac610 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3T_s004a_c610 {                               // rw::math::fpu::Vector3Template<float,0>
-    float x, y, z;
-    Vector3T_s004a_c610() {}
-    Vector3T_s004a_c610(const Vector3T_s004a_c610& v) : x(v.x), y(v.y), z(v.z) {}
-    float& operator[](int i) { return (&x)[i]; }
-    const float& operator[](int i) const { return (&x)[i]; }
-};
-struct Matrix33T_s004a_c610 {                              // rw::math::fpu::Matrix33Template<float,0>
-    Vector3T_s004a_c610 xAxis, yAxis, zAxis;
-};
-Vector3T_s004a_c610 operator*(const Vector3T_s004a_c610& v, const Matrix33T_s004a_c610& m);   // @ 0x41daf0
-Vector3T_s004a_c610 operator-(const Vector3T_s004a_c610& v);                       // @ 0x422020
-Vector3T_s004a_c610 operator+(const Vector3T_s004a_c610& a, const Vector3T_s004a_c610& b);    // @ 0x41dc10
 template<class T> struct CtorSlots_s004a_c610 { static void Reserve() {} static void ReserveClear() {} };
 template<class T> struct EA::AutoRefCount;
 template<class T> struct CtorSlots_s004a_c610<EA::AutoRefCount<T> > { static void Reserve() { ScratchSlots<1>(); } static void ReserveClear() { ScratchSlots<3>(); } };
