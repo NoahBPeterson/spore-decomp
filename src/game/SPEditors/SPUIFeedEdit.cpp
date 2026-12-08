@@ -2278,7 +2278,7 @@ EA::ResourceMan::Key cSPUIFeedEditAssetView::GetThumbnailBackdrop(unsigned int i
 // @ 0x0065c6f0
 unsigned int SP::cSPUIFeedEditAssetView::GetEventMask() const
 {
-  return (uint32_t)(*(int*)((char*)this + 0x44)) | 0xfffffffd;
+  return mTickMask | 0xfffffffd;
 }
 
 // @ 0x0065c730
@@ -2312,38 +2312,38 @@ void SP::cSPUIFeedEditAssetView::SetMode(SP::cSPUIFeedEditAssetView::Mode mode)
 {
   if (mode == kModeNormal) {
     mfBlinkStart = 0.0f;
-    (*(FnP2)Vslot(mpAssetWin, 0x7c))(mpAssetWin, 1, 1);
-    (*(FnP2)Vslot(mpBackdropWin, 0x7c))(mpBackdropWin, 1, 1);
-    (*(FnP2)Vslot(mpGlowWin, 0x7c))(mpGlowWin, 1, 0);
-    (*(FnP2)Vslot(mpEmptyWin, 0x7c))(mpEmptyWin, 1, 0);
-    (*(FnP2)Vslot(mpButtonWin, 0x7c))(mpButtonWin, 1, 0);
+    mpAssetWin->SetFlag(1, true);
+    mpBackdropWin->SetFlag(1, true);
+    mpGlowWin->SetFlag(1, false);
+    mpEmptyWin->SetFlag(1, false);
+    mpButtonWin->SetFlag(1, false);
   } else if (mode == kModeFlash) {
     mfBlinkStart = GetElapsedSeconds_f();
-    (*(FnP2)Vslot(mpAssetWin, 0x7c))(mpAssetWin, 1, 1);
-    (*(FnP2)Vslot(mpBackdropWin, 0x7c))(mpBackdropWin, 1, 1);
-    (*(FnP2)Vslot(mpGlowWin, 0x7c))(mpGlowWin, 1, 1);
-    (*(FnP2)Vslot(mpEmptyWin, 0x7c))(mpEmptyWin, 1, 0);
-    (*(FnP2)Vslot(mpButtonWin, 0x7c))(mpButtonWin, 1, 0);
+    mpAssetWin->SetFlag(1, true);
+    mpBackdropWin->SetFlag(1, true);
+    mpGlowWin->SetFlag(1, true);
+    mpEmptyWin->SetFlag(1, false);
+    mpButtonWin->SetFlag(1, false);
     if (mpRootWin && mTickMask == 0) {
       mTickMask = 2;
-      (*(FnPv)Vslot(mpRootWin, 0x104))(mpRootWin, this);
+      mpRootWin->AddProc(this);
     }
   } else if (mode == kModeSelected) {
     mfBlinkStart = 0.0f;
-    (*(FnP2)Vslot(mpAssetWin, 0x7c))(mpAssetWin, 1, 1);
-    (*(FnP2)Vslot(mpBackdropWin, 0x7c))(mpBackdropWin, 1, 1);
-    (*(FnP2)Vslot(mpGlowWin, 0x7c))(mpGlowWin, 1, 1);
-    (*(FnP2)Vslot(mpEmptyWin, 0x7c))(mpEmptyWin, 1, 0);
-    (*(FnP2)Vslot(mpButtonWin, 0x7c))(mpButtonWin, 1, 1);
+    mpAssetWin->SetFlag(1, true);
+    mpBackdropWin->SetFlag(1, true);
+    mpGlowWin->SetFlag(1, true);
+    mpEmptyWin->SetFlag(1, false);
+    mpButtonWin->SetFlag(1, true);
   } else {
     mfBlinkStart = 0.0f;
-    (*(FnP2)Vslot(mpAssetWin, 0x7c))(mpAssetWin, 1, 0);
-    (*(FnP2)Vslot(mpBackdropWin, 0x7c))(mpBackdropWin, 1, 0);
-    (*(FnP2)Vslot(mpGlowWin, 0x7c))(mpGlowWin, 1, 0);
-    (*(FnP2)Vslot(mpEmptyWin, 0x7c))(mpEmptyWin, 1, 1);
-    (*(FnP2)Vslot(mpButtonWin, 0x7c))(mpButtonWin, 1, 0);
+    mpAssetWin->SetFlag(1, false);
+    mpBackdropWin->SetFlag(1, false);
+    mpGlowWin->SetFlag(1, false);
+    mpEmptyWin->SetFlag(1, true);
+    mpButtonWin->SetFlag(1, false);
   }
-  (*(FnP)Vslot(mpRootWin, 0x90))(mpRootWin);
+  mpRootWin->Invalidate();
   mnMode = mode;
 }
 
