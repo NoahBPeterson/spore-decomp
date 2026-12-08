@@ -3304,82 +3304,97 @@ void cPropertyManagerRetail::DestroySelf()
     m.DestroyDtMgr::~DestroyDtMgr();
 }
 
+struct W16Inl;
+struct W8Inl {
+    char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAllocator;
+    ~W8Inl()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin != 0)
+            OperatorDelete_00f47380(mpBegin);
+    }
+};
+struct W16Inl {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
+    W16Inl(const wchar_t* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; Init(p); }
+    void Init(const wchar_t* p);                                // 0x00579a90 (thiscall)
+    void Append(const wchar_t* first, const wchar_t* last);     // 0x00429580 (thiscall)
+    __forceinline void Append(const wchar_t* p)
+    {
+        const wchar_t* e = p;
+        while (*e)
+            ++e;
+        Append(p, p + (size_t)(e - p));
+    }
+    ~W16Inl()
+    {
+        if (((((char*)mpCapacity - (char*)mpBegin) & -2) > 2) && mpBegin != 0)
+            OperatorDelete_00f47380(mpBegin);
+    }
+};
+struct StreamRefInl {
+    void* p;
+    StreamRefInl(void* q) { p = q; if (p != 0) ((void(__thiscall*)(void*))VFN(p, 4))(p); }
+    ~StreamRefInl() { if (p != 0) ((void(__thiscall*)(void*))VFN(p, 8))(p); }
+};
+struct StreamBufferInl {
+    uint32_t mData[13];
+    void Ctor(uint32_t size, uint32_t b, void* file);   // 0x093b530 (thiscall)
+    void Dtor();                                        // 0x093b5a0 (thiscall)
+    StreamBufferInl(uint32_t size, uint32_t b, void* file) { Ctor(size, b, file); }
+    ~StreamBufferInl() { Dtor(); }
+};
+W8Inl ConvertW16ToW8(W16Inl* in);                               // 0x0093c570
+
 // @ 0x006ab120
 bool cPropertyManager::ReadResource(EA::ResourceMan::Record* obj, EA::ResourceMan::Resource* res, void* a3, unsigned int a4)
 {
     (void)a3; (void)a4;
+    cPropertyList* propList = (cPropertyList*)res;
+    bool ok = false;
     void* v = ((void*(__thiscall*)(void*))VFN(obj, 0x1c))(obj);
-    if (v == 0) {
-        void* r = ((void*(__thiscall*)(void*))VFN(obj, 0x18))(obj);
-        return ((bool(__thiscall*)(void*, void*))VFN(res, 0x3c))(res, r);
-    }
+    void* node;
+    if (v != 0 && (node = ((void*(__thiscall*)(void*, uint32_t))VFN((char*)v + 4, 0xc))((char*)v + 4, 0x226a1de)) != 0) {
+        wchar_t wbuf[256];
+        if (((bool(__thiscall*)(void*, void*))VFN(node, 0x64))(node, ((void*(__thiscall*)(void*, void*))VFN(obj, 0x10))(obj, wbuf))) {
 
-    void* sub = *(void**)((char*)v + 4);
-    void* node = ((void*(__thiscall*)(void*, uint32_t))VFN(sub, 0xc))(sub, 0x226a1de);
-    if (node == 0) {
-        void* r = ((void*(__thiscall*)(void*))VFN(obj, 0x18))(obj);
-        return ((bool(__thiscall*)(void*, void*))VFN(res, 0x3c))(res, r);
-    }
+        void* sw = ((void*(__thiscall*)(void*))VFN(node, 0x28))(node);
+        W16Inl w((const wchar_t*)sw);
+        w.Append(wbuf);
 
-    void* local18 = *(void**)node;
-    wchar_t wbuf[256];
-    void* w0 = ((void*(__thiscall*)(void*, void*))VFN(obj, 0x10))(obj, wbuf);
-    if (!((char(__thiscall*)(void*, void*))VFN(local18, 0x64))(local18, w0))
-        return false;
+        W8Inl c = ConvertW16ToW8(&w);
 
-    void* sw = ((void*(__thiscall*)(void*))VFN(node, 0x28))(node);
-    String16Local w;
-    w.mpBegin = 0; w.mpEnd = 0; w.mpCapacity = 0; w.mAllocator = 0;
-    ((void (__thiscall*)(String16Local*, const wchar_t*))0x00579a90)(&w, (const wchar_t*)sw);
-    wchar_t* we = wbuf;
-    while (*we)
-        we++;
-    w.append(wbuf, we);
+        StreamRefInl fileRef(((void*(__thiscall*)(void*))VFN(obj, 0x18))(obj));
+        void* file = fileRef.p;
 
-    String8Local c;
-    c.mpBegin = 0; c.mpEnd = 0; c.mpCapacity = 0; c.mAllocator = 0;
-    EA::ConvertToString8(&c, &w);
+        EA::ArgScript::cIParser* parser = *(EA::ArgScript::cIParser**)&mParser;
+        ((String8Local*)&mArrayName)->clear();
 
-    void* file = ((void*(__thiscall*)(void*))VFN(obj, 0x18))(obj);
-    local18 = file;
-    if (file != 0)
-        ((void(__thiscall*)(void*))VFN(file, 4))(file);
+        if (file != 0) {
+            ((void(__thiscall*)(void*))VFN(res, 0x48))(res);
+            mBlockCommentDepth = 0;
 
-    EA::ArgScript::cIParser* parser = *(EA::ArgScript::cIParser**)&mFileParser;
-    ((String8Local*)&mArrayName)->clear();
-
-    if (file != 0) {
-        ((void(__thiscall*)(void*, void*, void*))VFN(res, 0x48))(res, parser, file);
-        mBlockCommentDepth = 0;
-
-        StreamBuffer sb;
-        sb.Ctor(0x2000, 0, file);
-        char buf[0x2000];
-        for (;;) {
-            uint32_t got = ReadLine(&sb, buf, 0x2000);
-            if (got >= 0xfffffffe)
-                break;
-            ((cPropertyManager*)((char*)this - 4))->ParseAndAddProperty(buf, parser, (cPropertyList*)res);
+            int lineNo = 1;
+            StreamBufferInl sb(0x2000, 0, file);
+            char buf[0x2000];
+            while (ReadLine(&sb, buf, 0x2000) < 0xfffffffe) {
+                try {
+                    ParseAndAddProperty(buf, parser, propList);
+                } catch (...) {
+                }
+                lineNo++;
+            }
         }
-        sb.Dtor();
+
+        HMap* h = (HMap*)&mLocalPropertyNameToIDMap;
+        h->DoFreeNodesH(h->mpBuckets, h->mnBucketCount);
+        h->mnElementCount = 0;
+
+        ok = true;
+        }
+    } else {
+        ok = ((bool(__thiscall*)(void*, void*))VFN(res, 0x3c))(res, ((void*(__thiscall*)(void*))VFN(obj, 0x18))(obj));
     }
-
-    HMap* h = (HMap*)&mLocalPropertyNameToIDMap;
-    h->DoFreeNodesH(h->mpBuckets, h->mnBucketCount);
-    h->mnElementCount = 0;
-
-    if (file != 0) {
-        ((void(__thiscall*)(void*, uint32_t))VFN(file, 8))(file, 0);
-        ((void(__thiscall*)(void*))VFN(file, 4))(file);
-    }
-
-    if (c.mpBegin != 0 && (c.mpCapacity - c.mpBegin) > 1)
-        OperatorDelete_00f47380(c.mpBegin);
-
-    if (w.mpBegin != 0) {
-        if ((((char*)w.mpCapacity - (char*)w.mpBegin) & 0xfffffffe) > 2)
-            OperatorDelete_00f47380(w.mpBegin);
-        ((cPropertyList*)res)->mModificationCount += 1;
-    }
-    return false;
+    if (ok)
+        propList->mModificationCount += 1;
+    return ok;
 }

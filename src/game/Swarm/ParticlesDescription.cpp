@@ -1895,111 +1895,116 @@ void cParticleRotateCommand::Execute(EA::ArgScript::cArguments& args)
         mState->mDesc.mRotationOffset = Parser()->ParseFloat(*off);
 }
 
+static inline Vec3& AddVec3(Vec3& dst, const Vec3& rhs)
+{
+    dst.x += rhs.x;
+    dst.y += rhs.y;
+    dst.z += rhs.z;
+    return dst;
+}
+
 // @ 0x00aa5de0
 void cParticleForceCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    args.MainArguments(0, 0, 0);
-    cParticlesDescription& desc = mState->mDesc;
+    args.MainArguments(0);
 
-    if (args.HasFlag("reset")) {
-        desc.mForceVec.x = kDefaultGravity[0];
-        desc.mForceVec.y = kDefaultGravity[1];
-        desc.mForceVec.z = kDefaultGravity[2];
-    }
+    if (args.HasFlag("reset"))
+        mState->mDesc.mForceVec = gDefaultVector;
 
     {
         const char* const* g = args.OptionArguments("gravity", 1);
-        if (g)
-            desc.mForceVec.z = desc.mForceVec.z - Parser()->ParseFloat(*g);
+        if (g) {
+            Vec3 gv;
+            gv.x = 0.0f;
+            gv.y = 0.0f;
+            gv.z = -Parser()->ParseFloat(*g);
+            AddVec3(mState->mDesc.mForceVec, gv);
+        }
     }
 
+    int cnt;
     {
-        int cnt = 0;
         const char* const* dir = args.OptionArguments("wind", &cnt, 1, 0x7fffffff);
         if (dir) {
             float tmp[3];
             float* v = Parser()->ParseVector3(tmp, *dir);
-            float inv = 1.0f / FastSqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-08f);
-            float x = v[0] * inv, y = v[1] * inv, z = v[2] * inv;
+            int za2 = (int)(size_t)this;
+            int za3 = (int)(size_t)this;
+            float inv = 1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-08f);
+            float w[3];
+            float* v0p = (float*)((char*)v + ((za2 + za3) - 2 * (int)(size_t)this));
+            w[0] = v0p[0] * inv;
+            w[1] = v[1] * inv;
+            w[2] = v[2] * inv;
             if (cnt > 1) {
-                float s = Parser()->ParseFloat(dir[1]);
-                x *= s; y *= s; z *= s;
+                float s = ((cParticleForceCommand*)za3)->Parser()->ParseFloat(dir[1]);
+                w[0] *= s;
+                w[1] *= s;
+                w[2] *= s;
             }
-            desc.mForceVec.x += x;
-            desc.mForceVec.y += y;
-            desc.mForceVec.z += z;
+            int d0 = cnt;
+            Vec3* fv = &((cParticleForceCommand*)za2)->mState->mDesc.mForceVec;
+            fv->x = w[0] + fv->x;
+            fv->y = w[1] + fv->y;
+            fv->z = w[2] + fv->z;
         }
     }
 
     {
         const char* const* ww = args.OptionArguments("worldWind", 1);
         if (ww)
-            desc.mWorldWind = Parser()->ParseFloat(*ww);
+            mState->mDesc.mWorldWind = Parser()->ParseFloat(*ww);
     }
     {
         const char* const* wg = args.OptionArguments("worldGravity", 1);
         if (wg)
-            desc.mWorldGravity = Parser()->ParseFloat(*wg);
+            mState->mDesc.mWorldGravity = Parser()->ParseFloat(*wg);
     }
     {
-        int cnt = 0;
         const char* const* air = args.OptionArguments("bomb", &cnt, 1, 2);
         if (air) {
-            desc.mBombStrength = Parser()->ParseFloat(*air);
-            if (cnt > 1) {
-                float tmp[3];
-                float* v = Parser()->ParseVector3(tmp, air[1]);
-                desc.mBombOffset.x = v[0];
-                desc.mBombOffset.y = v[1];
-                desc.mBombOffset.z = v[2];
-            }
+            mState->mDesc.mBombStrength = Parser()->ParseFloat(*air);
+            if (cnt > 1)
+                mState->mDesc.mBombOffset = mParser->ParseVector3(air[1]);
         }
     }
     {
-        int cnt = 0;
-        const char* const* bf = args.OptionArguments("drag", &cnt, 1, 2);
+        const char* const* bf = args.OptionArguments("drag", 1);
         if (bf)
-            desc.mDrag = Parser()->ParseFloat(*bf);
+            mState->mDesc.mDrag = Parser()->ParseFloat(*bf);
     }
 
-    int have = 0;
-    const char* const* rest = 0;
-    {
-        int cnt = 0;
-        const char* const* at = args.OptionArguments("attractor", &cnt, 3, 0x7fffffff);
-        if (at) {
-            float tmp[3];
-            float* v = Parser()->ParseVector3(tmp, *at);
-            desc.mAttractorPos.x = v[0];
-            desc.mAttractorPos.y = v[1];
-            desc.mAttractorPos.z = v[2];
-            have = cnt - 1;
-            rest = at + 1;
-        } else {
-            int c2 = 0;
-            rest = args.OptionArguments("presetAttractor", &c2, 2, 0x7fffffff);
-            if (!rest)
-                return;
-            have = c2;
-        }
+    bool hasAttractor = false;
+    const char* const* rest = args.OptionArguments("attractor", &cnt, 3, 0x7fffffff);
+    if (rest) {
+        mState->mDesc.mAttractorPos = mParser->ParseVector3(*rest);
+        --cnt;
+        ++rest;
+        hasAttractor = true;
+    }
+    if (!rest) {
+        rest = args.OptionArguments("presetAttractor", &cnt, 2, 0x7fffffff);
+        if (!rest)
+            return;
     }
 
-    desc.mAttractorRange = Parser()->ParseFloat(*rest);
-    desc.mAttractorCurve.clear();
+    mState->mDesc.mAttractorRange = Parser()->ParseFloat(*rest);
+    mState->mDesc.mAttractorCurve.clear();
 
-    for (int i = 1; i < have; ++i)
-        desc.mAttractorCurve.push_back(Parser()->ParseFloat(rest[i]));
+    for (int i = 1; i < cnt; ++i)
+        mState->mDesc.mAttractorCurve.push_back(Parser()->ParseFloat(rest[i]));
 
-    desc.mFlags |= 0x800000;
-    if (have > 0)
-        desc.mFlags |= 0x1000000;
+    mState->mDesc.mFlags |= 0x800000;
+    uint32_t& flags = mState->mDesc.mFlags;
+    if (hasAttractor)
+        flags |= 0x1000000;
     else
-        desc.mFlags &= ~0x1000000u;
+        flags &= ~0x1000000u;
 
     {
         const char* const* kr = args.OptionArguments("killRange", 1);
         if (kr)
-            desc.mKillRange = Parser()->ParseFloat(*kr);
+            mState->mDesc.mKillRange = Parser()->ParseFloat(*kr);
     }
 }
 
