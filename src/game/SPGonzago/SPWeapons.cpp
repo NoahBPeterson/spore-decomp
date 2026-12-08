@@ -131,7 +131,20 @@ struct CSubCast {
     void* __thiscall Cast_00bfc380(int type);   // 0x00bfc380
     void* __thiscall Cast_00ac0320(int type);   // 0x00ac0320
 };
-struct CObj3760 {
+struct CProjectileCastBase {
+    CSubCast mSub00;
+    char     pad01[0x33];
+    CSubCast mSub34;                  // +0x34
+    char     pad35[0x108 - 0x35];
+    char     mAt108;                  // +0x108
+    char     pad109[0x11c - 0x109];
+    CSubCast mSub11c;                 // +0x11c
+    char     pad11d[0x504 - 0x11d];
+    char     mAt504;                  // +0x504
+    char     pad505[0x518 - 0x505];
+    CSubCast mSub518;                 // +0x518
+};
+struct CObj3760 : CProjectileCastBase {
     void* __thiscall Cast(int type);
 };
 struct CArtilleryProjectile {
@@ -149,7 +162,7 @@ struct CFlakProjectile {
     cLocomotiveObject mLoco;       // +0x34
     void __thiscall Write(IStream* s);
 };
-struct CObj3ad0 {
+struct CObj3ad0 : CProjectileCastBase {
     void* __thiscall Cast(int type);
 };
 struct CCulturalProjectile {
@@ -157,7 +170,7 @@ struct CCulturalProjectile {
     cLocomotiveObject mLoco;       // +0x34
     void __thiscall Write(IStream* s);
 };
-struct CObj3c80 {
+struct CObj3c80 : CProjectileCastBase {
     void* __thiscall Cast(int type);
 };
 struct CResourceProjectile {
@@ -165,7 +178,7 @@ struct CResourceProjectile {
     cSpatialObject mSpatial;     // +0x34
     void __thiscall Write(IStream* s);
 };
-struct CObj3e20 {
+struct CObj3e20 : CProjectileCastBase {
     void* __thiscall Cast(int type);
 };
 struct CDefaultAoEArea {
@@ -286,14 +299,12 @@ virtual void g60();
 virtual void g64();
     void Write(cOutStream* s);                                               // 0x00b18590
 };
-struct IStream_s00cb_44b0 { virtual void i00(); virtual void i04(); virtual void i08(); virtual void i0c();
-                 virtual void i10(); virtual void i14(); virtual void i18(); };
 struct GetStreamObj { virtual void w00(); virtual void w04(); virtual void w08(); virtual void w0c();
 virtual void w10();
 virtual void w14();
 virtual void w18();
 virtual void w1c();
-                      virtual IStream_s00cb_44b0* GetStream(); };                    // +0x18
+                      virtual void* GetStream(); };                    // +0x18
 void  cLocomotiveObject_Write(cLocomotiveObject_s00cb_44b0* o, cOutStream* s);          // 0x00c448a0
 void  cLocomotiveObject_Shutdown(cLocomotiveObject_s00cb_44b0* o);                      // 0x00c43f90
 Vector3* cLocomotiveObject_GetVelocity(cLocomotiveObject_s00cb_44b0* o);                // 0x00d20610
@@ -2906,15 +2917,15 @@ void* CObj3760::Cast(int type)
 {
     if (type != 0x1428a48) {
         if (type != 0x142db2a) {
-            void* r = ((CSubCast*)((char*)this + 0x34))->Cast_00c41d00(type);
+            void* r = mSub34.Cast_00c41d00(type);
             if (r == 0) {
-                r = ((CSubCast*)this)->Cast_00b18460(type);
+                r = mSub00.Cast_00b18460(type);
                 if (r == 0)
-                    r = ((CSubCast*)((char*)this + 0x34))->Cast_00c884f0(type);
+                    r = mSub34.Cast_00c884f0(type);
             }
             return r;
         }
-        return this ? (char*)this + 0x504 : 0;
+        return this ? &mAt504 : 0;
     }
     return this;
 }
@@ -2966,20 +2977,20 @@ void* CObj3ad0::Cast(int type)
 {
     if (type != 0x142db2a) {
         if (type != 0x244d3c0) {
-            void* r = ((CSubCast*)((char*)this + 0x34))->Cast_00c41d00(type);
+            void* r = mSub34.Cast_00c41d00(type);
             if (r == 0) {
-                r = ((CSubCast*)this)->Cast_00b18460(type);
+                r = mSub00.Cast_00b18460(type);
                 if (r == 0) {
-                    r = ((CSubCast*)((char*)this + 0x34))->Cast_00c884f0(type);
+                    r = mSub34.Cast_00c884f0(type);
                     if (r == 0)
-                        r = ((CSubCast*)((char*)this + 0x518))->Cast_00bfc380(type);
+                        r = mSub518.Cast_00bfc380(type);
                 }
             }
             return r;
         }
         return this;
     }
-    return this ? (char*)this + 0x504 : 0;
+    return this ? &mAt504 : 0;
 }
 
 // @ 0x00cb3b70
@@ -2999,17 +3010,17 @@ void* CObj3c80::Cast(int type)
 {
     if (type != 0x142db2a) {
         if (type != 0x24630ce) {
-            void* r = ((CSubCast*)((char*)this + 0x34))->Cast_00c884f0(type);
+            void* r = mSub34.Cast_00c884f0(type);
             if (r == 0) {
-                r = ((CSubCast*)this)->Cast_00b18460(type);
+                r = mSub00.Cast_00b18460(type);
                 if (r == 0)
-                    r = ((CSubCast*)((char*)this + 0x11c))->Cast_00ac0320(type);
+                    r = mSub11c.Cast_00ac0320(type);
             }
             return r;
         }
         return this;
     }
-    return this ? (char*)this + 0x108 : 0;
+    return this ? &mAt108 : 0;
 }
 
 // @ 0x00cb3d20
@@ -3029,14 +3040,14 @@ void* CObj3e20::Cast(int type)
 {
     if (type != 0x142db2a) {
         if (type != 0x4167194) {
-            void* r = ((CSubCast*)this)->Cast_00b18460(type);
+            void* r = mSub00.Cast_00b18460(type);
             if (r == 0)
-                r = ((CSubCast*)((char*)this + 0x34))->Cast_00c884f0(type);
+                r = mSub34.Cast_00c884f0(type);
             return r;
         }
         return this;
     }
-    return this ? (char*)this + 0x108 : 0;
+    return this ? &mAt108 : 0;
 }
 
 // @ 0x00cb3e90
@@ -5320,56 +5331,6 @@ void TObj::FUN_00cb9650()
 }
 
 // @ 0x00cb9780
-struct RC_s00cb9780 {
-    virtual void f00();
-    virtual void f04();
-    virtual void f08();
-    virtual void f0c();
-    virtual void f10();
-    virtual void f14();
-    virtual void f18();
-    virtual void f1c();
-    virtual void f20();
-    virtual void f24();
-    virtual void f28();
-    virtual void f2c();
-    virtual void f30();
-    virtual void f34();
-    virtual void f38();
-    virtual void f3c();
-    virtual void f40();
-    virtual void f44();
-    virtual void f48();
-    virtual void f4c();
-    virtual void f50();
-    virtual void f54();
-    virtual void f58();
-    virtual void f5c();
-    virtual void f60();
-    virtual void f64();
-    virtual void f68();
-    virtual void f6c();
-    virtual void f70();
-    virtual void f74();
-    virtual void f78();
-    virtual void f7c();
-    virtual void f80();
-    virtual void f84();
-    virtual void f88();
-    virtual void f8c();
-    virtual void f90();
-    virtual void f94();
-    virtual void f98();
-    virtual void f9c();
-    virtual void fa0();
-    virtual void fa4();
-    virtual void fa8();
-    virtual void fac();
-    virtual void fb0();
-    virtual void fb4();
-    virtual void fb8();
-    virtual void AddRef();   // +0xbc
-};
 TObj::Iter TObj::FUN_00cb9780(void* pNodeParent, void** pValue, char bForceToLeft)
 {
     int side;
@@ -5386,7 +5347,7 @@ TObj::Iter TObj::FUN_00cb9780(void* pNodeParent, void** pValue, char bForceToLef
         void* val = *pValue;
         *slot = val;
         if (val != 0) {
-            ((RC_s00cb9780*)val)->AddRef();
+            ((void(__thiscall*)(void*))VF(val, 0xbc))(val);
         }
     }
     FUN_009216a0(node, pNodeParent, (char*)this + 4, side);
