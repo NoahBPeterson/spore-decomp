@@ -426,15 +426,6 @@ struct string16 {
     }
     const wchar_t* c_str() const { return mpBegin; }
 };
-namespace SP {
-class cString_s00ee_16f0 {
-public:
-    cString_s00ee_16f0(uint32_t tableID, uint32_t instanceID, int flags);            // 0x006b5770
-    ~cString_s00ee_16f0();                                                           // 0x006b5240
-    const wchar_t* GetText();                                             // 0x006b55c0
-    uint32_t mData[5];                                                    // retail size 0x14 (frame layout; dev PDB says 0x1c)
-};
-}
 struct TutorialStep {                 // 0x4e0-byte record
     bool     mbDone;                  // +0x000
     bool     mbFlag1;                 // +0x001
@@ -621,13 +612,6 @@ struct Mgrs {
 #define VC1(p,off,a)    (((int (__thiscall*)(void*,int))   VTP(p)[(off)/4])((void*)(p),(int)(a)))
 #define VC2(p,off,a,b)  (((int (__thiscall*)(void*,int,int))VTP(p)[(off)/4])((void*)(p),(int)(a),(int)(b)))
 #define VC3(p,off,a,b,c)(((int (__thiscall*)(void*,int,int,int))VTP(p)[(off)/4])((void*)(p),(int)(a),(int)(b),(int)(c)))
-struct cString_s00ee_2860 {
-    cString_s00ee_2860();                              // 0x006b5060
-    ~cString_s00ee_2860();                             // 0x006b5240
-    void Load(u32 tableId, u32 instanceId, int def);   // 0x006b54b0
-    const wchar_t* GetText();               // 0x006b55c0
-    u32 mData[5];                           // retail size 0x14
-};
 struct WString {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAllocator;
     void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
@@ -675,7 +659,7 @@ struct NounMgr { void* GetAvatar(); };                      // 0x00b1fdb0
 struct Ed14 { unsigned F6c0200(); };
 
 bool __cdecl f00edf370(int p1, int* p2, int p3);
-void __cdecl f00ee2860(int p1, cString_s00ee_2860* p2, cString_s00ee_2860* p3);
+void __cdecl f00ee2860(int p1, SP::cString* p2, SP::cString* p3);
 struct TextBuf { u32 m[5]; };                             // text container (retail frame 0x19c, object at +0x14)
 class IWindow_s00ee_2860;
 struct PaletteItem;
@@ -735,16 +719,6 @@ public:
     PV16 PV8 PV2 PV
     virtual IWindow_s00ee_2860* FindWindowByID(uint32_t id, bool recursive) throw();         // +0xf0
 };
-namespace SP {
-class cString_s00ee_2860 {
-public:
-    cString_s00ee_2860() throw();                                                            // 0x006b5060
-    cString_s00ee_2860(uint32_t tableID, uint32_t instanceID, int flags) throw();            // 0x006b5770
-    ~cString_s00ee_2860() throw();                                                           // 0x006b5240
-    const wchar_t* GetText() throw();                                             // 0x006b55c0
-    uint32_t mData[5];                                                    // retail size 0x14
-};
-}
 struct PaletteItem {
     int     mType;          // +0x00 (index into kTypeImageInstance)
     int     mID;            // +0x04 (tutorial id, -1 none)
@@ -1077,15 +1051,6 @@ public:
     IWindow_s00ee_4390* FindWindow(uint32_t id);                                     // 0x00810620
 };
 cLayoutRoot* __cdecl LayoutRoot();                                        // 0x0080fee0
-namespace SP {
-class cString_s00ee_4390 {
-public:
-    cString_s00ee_4390();                                                            // 0x006b5060
-    ~cString_s00ee_4390();                                                           // 0x006b5240
-    const wchar_t* GetText();                                             // 0x006b55c0
-    uint32_t mData[5];                   // retail size 0x14 (dev PDB says 0x1c)
-};
-}
 struct ChoiceVector {
     uint32_t mHeader[6];
     void*    mpBegin;                // +0x18
@@ -1208,7 +1173,7 @@ bool  __cdecl IsSlotID(uint32_t id);                                      // 0x0
 bool  __cdecl IsButtonChecked(IWindow_s00ee_4390* w);                                // 0x00edcf30
 void  __cdecl ListChoices(ChoiceVector* v, uint32_t id, int selected);    // 0x00edd310
 bool  __cdecl IsChoiceAvailable(ChoiceVector* v, int set, int index);     // 0x00edd370
-void  __cdecl GetChoiceName(ChoiceVector* v, int selected, SP::cString_s00ee_4390* name); // 0x00edd020
+void  __cdecl GetChoiceName(ChoiceVector* v, int selected, SP::cString* name); // 0x00edd020
 bool  __cdecl AssignString(void* dst, const wchar_t** text);              // 0x00edfce0
 bool  __cdecl AssignBool(bool* dst, bool* value);                         // 0x00edfd30
 bool  __cdecl AssignFromTable(int* dst, int index, const uint32_t* table, const uint32_t* count); // 0x00edfd70
@@ -3443,8 +3408,8 @@ void TutorialPanel::Refresh()
                 SetPageLabel(pageLabel, tut->mPage);
                 SetButtonEnabled(prevButton, mode > 0);
                 SetButtonEnabled(nextButton, mode < count - 1);
-                SP::cString_s00ee_16f0 title(0xefdb68ec, 0x96a94d76, 0);
-                SetWindowText(titleText, title.GetText());
+                SP::cString title(0xefdb68ec, 0x96a94d76, 0);
+                SetWindowText(titleText, title.c_str());
             }
         }
 
@@ -3693,13 +3658,13 @@ void TutorialPanel::Refresh()
 }
 
 // @ 0x00ee2860
-void __cdecl f00ee2860(int p1, cString_s00ee_2860* p2, cString_s00ee_2860* p3)
+void __cdecl f00ee2860(int p1, SP::cString* p2, SP::cString* p3)
 {
     TipObj* tip = G7C();
     if (tip == 0)
         return;
 
-    cString_s00ee_2860 s;
+    SP::cString s;
     s.Load(0x21851ebe, 0x7d91076, 0);
 
     u32 k = *(u32*)((char*)p1 + 0x184);
@@ -3711,13 +3676,13 @@ void __cdecl f00ee2860(int p1, cString_s00ee_2860* p2, cString_s00ee_2860* p3)
             s.Load(0x21851ebe, kTooltipIds[k], 0);
     }
 
-    const wchar_t* a = s.GetText();
+    const wchar_t* a = s.c_str();
     tip->mText.assign(a, a + CharStrlen(a));
 
     u32 id;
     if (p2 != 0)
     {
-        const wchar_t* c = p2->GetText();
+        const wchar_t* c = p2->c_str();
         tip->mHint.assign(c, c + CharStrlen(c));
         id = 0x7d91137;
     }
@@ -3931,10 +3896,10 @@ void __cdecl f00ee3430(int key, void* self, char flag)
 
     if (!ok)
     {
-        cString_s00ee_2860 s2;
+        SP::cString s2;
         f00ee2860((int)&s, 0, &s2);
         GD4()->F67C830(0xf81dec23);
-        s2.~cString_s00ee_2860();
+        s2.~cString();
     }
 
     ((void (__thiscall*)(void*))FUN_00dfbb60)(&s);
@@ -4405,7 +4370,7 @@ bool SP::cScenarioEditModeBehaviorUI::HandleUIMessage(IWindow_s00ee_4390* window
                                   GetScenarioData()->GetActIndex(ScenarioTutorials_GetActive())))
                 break;
             mpPieMenu->RemoveAllItems();
-            SP::cString_s00ee_4390 name;
+            SP::cString name;
             ChoiceVector choices;
             int set = GetCurrentBehaviorSet();
             mPieSet = set;
@@ -4423,7 +4388,7 @@ bool SP::cScenarioEditModeBehaviorUI::HandleUIMessage(IWindow_s00ee_4390* window
                     color = ColorRGBToU32(ColorRGB(1.0f, 1.0f, 1.0f));
                 else
                     color = ColorRGBToU32(ColorRGB(1.0f, 0.0f, 0.0f));
-                mpPieMenu->AddItem(kChoiceIcons[id], name.GetText(), color, enabled);
+                mpPieMenu->AddItem(kChoiceIcons[id], name.c_str(), color, enabled);
             }
             mpPieMenu->SetCallback(OnPieMenuChoice, this);
             void* object = GetObjectByID(data->GetItemObjectID(selected));
