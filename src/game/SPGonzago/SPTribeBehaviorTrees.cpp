@@ -6436,17 +6436,16 @@ u8 __cdecl FUN_00da6b10(cSPCreatureCitizen* a, cSPCreatureCitizen* b)
     u8 set = 0;
     int id1 = a->v4c();
     int id2 = b->v4c();
-    if (id1 == id2)
-        goto done;
-    if (b->mpOrders->FindSlot(0, 2, 0, 0) != -1 ||
-        b->mpOrders->FindSlot(1, 2, 0, 0) != -1 ||
-        b->mpBTree->mKey1d8 == 0xd59a3b60)
-        set = true;
-    u32 v = ((RelMgr*)FUN_00b3d2c0(id1, id2, 1))->FUN_d00a70();
-    if (set || v > 1)
-        return 0;
-    return 1;
-done:
+    if (id1 != id2) {
+        if (b->mpOrders->FindSlot(0, 2, 0, 0) != -1 ||
+            b->mpOrders->FindSlot(1, 2, 0, 0) != -1 ||
+            b->mpBTree->mKey1d8 == 0xd59a3b60)
+            set = true;
+        u32 v = ((RelMgr*)FUN_00b3d2c0(id1, id2, 1))->FUN_d00a70();
+        if (set || v > 1)
+            return 0;
+        return 1;
+    }
     return set;
 }
 
