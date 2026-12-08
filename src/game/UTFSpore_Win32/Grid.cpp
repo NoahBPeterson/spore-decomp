@@ -2754,6 +2754,8 @@ struct IWinGrid {
     char pad000[0xa4];
     int  mnMaxSelectionCount;                                  // +0xa4
     eastl::list<CellCoordinates> mCurrentSelection;        // +0xa8
+    char pad0b4[0x114 - 0xa8 - sizeof(eastl::list<CellCoordinates>)];
+    SparseMatrix_s0097_3dd0 mCells;                        // +0x114
     int  GetSelectionCount();
     bool GetSelection(CellCoordinates* out, int* count);
     bool SetSelection(int col, int row);
@@ -6244,7 +6246,7 @@ bool IWinGrid::SetSelection(int col, int row)
 // @ 0x00974510
 bool IWinGrid::GetCellUsedRange(Rect_s0097_3dd0* rect)
 {
-    SparseMatrix_s0097_3dd0* m = (SparseMatrix_s0097_3dd0*)((char*)this + 0x114);
+    SparseMatrix_s0097_3dd0* m = &mCells;
     int row;
     int minCol = m->GetMinUsedColAndRow(&row);
     if (minCol != (int)0x80000000) {
@@ -6265,7 +6267,7 @@ bool IWinGrid::GetCellUsedRange(Rect_s0097_3dd0* rect)
 // @ 0x009745b0
 bool IWinGrid::GetCellType(int col, int row, int* out)
 {
-    SparseMatrix_s0097_3dd0* m = (SparseMatrix_s0097_3dd0*)((char*)this + 0x114);
+    SparseMatrix_s0097_3dd0* m = &mCells;
     void** p = 0;
     if (m->GetCellPtr(col, row, &p))
         *out = ((CellData_s0097_3dd0*)*p)->nCellType;
@@ -6317,7 +6319,7 @@ bool IWinGrid::GetRowCellFormatExtra(int row, CellFormatExtra_s0097_3dd0** out)
 // @ 0x00974980
 bool IWinGrid::GetCellTextValue(int col, int row, void** out)
 {
-    SparseMatrix_s0097_3dd0* m = (SparseMatrix_s0097_3dd0*)((char*)this + 0x114);
+    SparseMatrix_s0097_3dd0* m = &mCells;
     void** p;
     if (m->GetCellPtr(col, row, &p) && ((CellData_s0097_3dd0*)*p)->nCellType == 2
         && ((CellData_s0097_3dd0*)*p)->pCellData) {
@@ -6330,7 +6332,7 @@ bool IWinGrid::GetCellTextValue(int col, int row, void** out)
 // @ 0x009749d0
 bool IWinGrid::GetCellImage(int col, int row, void** out)
 {
-    SparseMatrix_s0097_3dd0* m = (SparseMatrix_s0097_3dd0*)((char*)this + 0x114);
+    SparseMatrix_s0097_3dd0* m = &mCells;
     void** p;
     if (m->GetCellPtr(col, row, &p) && ((CellData_s0097_3dd0*)*p)->nCellType == 4) {
         void* img = ((CellData_s0097_3dd0*)*p)->pCellData;
@@ -6344,7 +6346,7 @@ bool IWinGrid::GetCellImage(int col, int row, void** out)
 // @ 0x00974a20
 bool IWinGrid::GetCellWindow(int col, int row, void** out)
 {
-    SparseMatrix_s0097_3dd0* m = (SparseMatrix_s0097_3dd0*)((char*)this + 0x114);
+    SparseMatrix_s0097_3dd0* m = &mCells;
     void** p;
     if (m->GetCellPtr(col, row, &p) && ((CellData_s0097_3dd0*)*p)->nCellType == 1) {
         *out = ((CellData_s0097_3dd0*)*p)->pCellData;
@@ -6403,7 +6405,7 @@ void EA::UTFWinControls::WinGrid::PlaceAllCellWindows()
 // @ 0x00974bf0
 int IWinGrid::GetCellExtraData(int col, int row)
 {
-    SparseMatrix_s0097_3dd0* m = (SparseMatrix_s0097_3dd0*)((char*)this + 0x114);
+    SparseMatrix_s0097_3dd0* m = &mCells;
     void** p;
     if (m->GetCellPtr(col, row, &p) && *p)
         return (int)((CellData_s0097_3dd0*)*p)->pExtraData;
