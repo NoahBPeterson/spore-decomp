@@ -68,19 +68,6 @@ using EA::Variant;
 // ---- items of slice s00bbf630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  uint;
 extern "C" void* EAAllocate(uint size, const char* name, int a, int b, void* site, int line); // 0x00f473a0
-extern "C" void  operator_delete__(void* p);                                                   // 0x00f47380
-extern "C" void* FUN_006782c0(void* first, void* last, void* result);                          // 0x006782c0
-extern "C" void  FUN_00829110(void* dest, void* first, void* last, void* a, void* b);          // 0x00829110
-extern "C" void* FUN_00b93c60(void* self, int n, void* alloc);                                 // 0x00b93c60
-extern "C" void* FUN_00bbc700(void* a, void* b, float x, float y, float z);                    // 0x00bbc700
-extern "C" void* FUN_00c6fe00(void* p);                                                        // 0x00c6fe00
-extern "C" void* FUN_0102f810(void* p);                                                        // 0x0102f810
-extern "C" float FUN_0102f8c0(void* p);                                                        // 0x0102f8c0
-extern "C" void* FUN_00472b80(void* out, void* m, float a);                                    // 0x00472b80
-extern "C" void* FUN_01021260();                                                               // 0x01021260 GetActivePlanet
-extern "C" void* FUN_010212a0();                                                               // 0x010212a0 GetActivePlanetRecord
-extern "C" void* FUN_01021370();                                                               // 0x01021370 GetPlayerHomePlanet
-extern "C" void* FUN_0067de30();                                                               // 0x0067de30 PropertyManager
 extern "C" float g_kEpsilon;   // 0x014666c0
 struct Property {
     void*    mpData;      // +0x00
@@ -203,7 +190,6 @@ struct GameDataVector {
     void**   mpBegin;   // +0x04
     void**   mpEnd;     // +0x08
 };
-extern "C" void* FUN_00b3d300();   // 0x00b3d300 SP::NounManager
 struct cGameNounManager {
     void* GetGameDataVector(void* a, void* b, void* c, void* d, uint32_t type);  // 0x00b21340
     void  RemoveNoun(void* noun);                                                // 0x00b225d0
@@ -242,7 +228,6 @@ struct PlanetRecord {
     void   FUN_00c72dd0(void* node);  // 0x00c72dd0
     void*  FUN_00b8de30();       // 0x00b8de30
 };
-extern "C" void* FUN_00b3d350();   // 0x00b3d350 SP::PlanetModel
 struct PropMgr {
 virtual void d00();
 virtual void d01();
@@ -326,7 +311,6 @@ void FUN_00bc0000(void* planet);
 // ---- items of slice s00bbf630 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" void* EAAllocate(uint size, const char* name, int a, int b, void* site, int line); // 0x00f473a0
 
 // ---- items of slice s00bc1690 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float  kFlt156cfb8;                                      // 0x0156CFB8
@@ -1979,8 +1963,9 @@ struct IRefCount_s00bc_a040 {
     virtual void vtbl28();                      // vtbl+0x28
     virtual int  vtbl2c();                      // vtbl+0x2c
 };
+typedef IRefCount_s00bc_a040 AgentRef;
 // the queue object a manager reads its orders from
-struct AgentQueue : IRefCount_s00bc_a040 {
+struct AgentQueue : AgentRef {
     char     m04[0x0c];
     u32      mActiveCount;     // +0x10
     u32      mCurrent;         // +0x14
@@ -2032,8 +2017,8 @@ struct AgentSlot {
     void        (*mpOnStart)(void*);         // +0x30
     void        (*mpOnStop)(void*);          // +0x34
     bool        (*mpOnTick)(void*, float);   // +0x38
-    IRefCount_s00bc_a040* mpRef1;            // +0x3c
-    IRefCount_s00bc_a040* mpRef2;            // +0x40
+    AgentRef*     mpRef1;                    // +0x3c
+    AgentRef*     mpRef2;                    // +0x40
 };
 struct cAgentOrderManager {
     AgentSlot       mSlots[8];           // +0x000
@@ -2059,6 +2044,7 @@ struct cAgentOrderManager {
     char*           mFree1;              // +0x64c
     char            mPad650[0x0c];
     char*           mArrayBegin;         // +0x65c
+    char            mPad660[4];
     char*           mArrayEnd;           // +0x664
 
     void  DeactivateSlot(int id);
@@ -2614,12 +2600,12 @@ void FUN_00bc1700(void* first, void* last)
     int n = (int)((char*)last - (char*)first) / 0xc;
     if (n > 1) {
         int i = ((n - 2) >> 1) + 1;
-        char* p = (char*)first + i * 0xc;
+        Record12* p = (Record12*)first + i;
         do {
-            uint32_t v0 = *(uint32_t*)(p - 4);
-            uint32_t v1 = *(uint32_t*)(p - 0xc);
-            uint32_t v2 = *(uint32_t*)(p - 8);
-            p -= 0xc;
+            uint32_t v0 = p[-1].mInstance;
+            uint32_t v1 = p[-1].mType;
+            uint32_t v2 = p[-1].mGroup;
+            p -= 1;
             --i;
             FUN_00af0d40(&i);
             FUN_00bc0740(first, 0, n, i, v1, v2, v0);
@@ -2669,28 +2655,29 @@ void FUN_00bc1830(void* first, void* mid, void* last, HeapCompare)
 
     // Selection pass: walk the tail and, whenever its key exceeds the first
     // record's key, swap it to the front and re-heapify.
-    char* p = (char*)mid;
-    while (p < (char*)last) {
+    Record12* p = (Record12*)mid;
+    Record12* head = (Record12*)first;
+    while (p < (Record12*)last) {
         uint32_t* ka = ((RcKeyAccessor*)&key)->GetKey(p);
         uint32_t* kb = ((RcKeyAccessor*)&key)->GetKey(first);
         if (*kb < *ka) {
-            uint32_t v0 = *(uint32_t*)(p + 8);
-            uint32_t v1 = *(uint32_t*)(p + 0);
-            uint32_t v2 = *(uint32_t*)(p + 4);
-            *(uint32_t*)(p + 0) = *(uint32_t*)first;
-            *(uint32_t*)(p + 4) = *(uint32_t*)((char*)first + 4);
-            *(uint32_t*)(p + 8) = *(uint32_t*)((char*)first + 8);
+            uint32_t v0 = p->mInstance;
+            uint32_t v1 = p->mType;
+            uint32_t v2 = p->mGroup;
+            p->mType = head->mType;
+            p->mGroup = head->mGroup;
+            p->mInstance = head->mInstance;
             uint32_t node2[7];
             ((RcMapNode*)node2)->FUN_00af0d40(&key);
             int cnt = (int)((char*)mid - (char*)first) / 0xc;
             FUN_00bc0740(first, 0, cnt, 0, v1, v2, v0);
         }
-        p += 0xc;
+        p += 1;
     }
 
     uint32_t node3[7];
     ((RcMapNode*)node3)->FUN_00af0d40(&key);
-    void* root = *(void**)((char*)node3 + 0x18);
+    void* root = (void*)node3[6];
     FUN_00bc17a0(first, mid, 0, 0, 0, root);
 }
 
@@ -5028,8 +5015,8 @@ void __cdecl Grid_WalkInsert(void* a1, double a2, void* a3, char* host, char* ob
 {
     bool done = false;
     GridNode* hostNode = (GridNode*)host;
-    GridWalkRec* rec = (GridWalkRec*)obj;
     do {
+        GridWalkRec* rec = (GridWalkRec*)obj;
         switch (hostNode->mKind) {
         case 1: {
             char* owner = hostNode->mpOwner;
@@ -5068,7 +5055,7 @@ void __cdecl Grid_WalkInsert(void* a1, double a2, void* a3, char* host, char* ob
             break;
         }
         Grid_NewArray(rec, 0xff, 0x2c);
-        rec++;
+        obj += 0xac;
     } while (!done);
 }
 
@@ -6121,7 +6108,7 @@ void cAgentOrderManager::Tick(float dt)
     if (live == 0) {
         return;
     }
-    AgentSlot* slot = mSlots;
+    char* slot = (char*)this + 0x38;
     u32 i = 0;
     do {
         if (i >= 8) {
@@ -6129,20 +6116,20 @@ void cAgentOrderManager::Tick(float dt)
         }
         u32 bit = 1u << i;
         if (live & bit) {
-            float v = slot->mTimeLeft - dt;
+            float v = *(float*)(slot - 0x0c) - dt;
             live &= ~bit;
-            slot->mTimeLeft = v;
+            *(float*)(slot - 0x0c) = v;
             if (!(0.0f <= v)) {
-                DeactivateSlot((int)(slot->mHandle | (i << 16)));
+                DeactivateSlot((int)(*(u16*)(slot - 0x18) | (i << 16)));
             } else {
-                bool (*cb)(void*, float) = slot->mpOnTick;
-                if (cb != 0 && !cb(slot, dt)) {
-                    DeactivateSlot((int)(slot->mHandle | (i << 16)));
+                bool (*cb)(void*, float) = *(bool(**)(void*, float))(slot);
+                if (cb != 0 && !cb(slot - 0x38, dt)) {
+                    DeactivateSlot((int)(*(u16*)(slot - 0x18) | (i << 16)));
                 }
             }
         }
         ++i;
-        slot++;
+        slot += 0x44;
     } while (live != 0);
 }
 
