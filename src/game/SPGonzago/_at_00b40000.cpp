@@ -2856,7 +2856,8 @@ typedef char  (__fastcall* FnC3P)(void* self, int edx, uint a, uint b, void** ou
 struct World70_s00b4_c270 {
     int    f0;                  // +0x00  tick counter
     void*  f4;                  // +0x04
-    char   pad8[0x34];
+    char   mRecords[0x1c];      // +0x08  collision-record pool
+    char   pad24[0x18];
     char   iter3c[0x1c];        // +0x3c  container walked by 0x00e31100 / 0x00b72230
     HT_s00b4_c270     ht58;                // +0x58
     char   pad68[0x10];
@@ -2864,12 +2865,22 @@ struct World70_s00b4_c270 {
 };
 extern World70_s00b4_c270* g_167eb70_s00b4_c270;      // 0x0167eb70
 struct Sim_s00b4_c270 {
-    char  pad0[0x20];
+    uint  mVtbl0;               // +0x00  subsystem vtable slots, rewritten while tearing down
+    uint  mVtbl4;               // +0x04
+    uint  mVtbl8;               // +0x08
+    char  pad0c[0x14];
     uint  mMode;                // +0x20  0 = sandbox, 1 = tick the world, else plain update
     uchar mEnabled;             // +0x24
-    char  pad25[0x0b];
+    uchar mFlag25;              // +0x25
+    uchar mFlag26;              // +0x26
+    uchar mFlag27;              // +0x27
+    uchar mFlag28;              // +0x28
+    char  pad29[3];
+    int   mField2c;             // +0x2c
     uchar mFlag30;              // +0x30
-    char  pad31[0x2f];
+    char  pad31[0x0b];
+    int   mCurrentMode;         // +0x3c
+    char  pad40[0x20];
     uint* mpObjBegin;           // +0x60  live scene objects (eastl::vector)
     uint* mpObjEnd;             // +0x64
     char  pad68[0x418];
@@ -6132,46 +6143,46 @@ void __cdecl FUN_00b4c0e0(float f)
 // @ 0x00b4c170
 void __fastcall FUN_00b4c170(void* self, int /*edx*/, int mode)
 {
-    char* s = (char*)self;
-    if (*(int*)(s + 0x3c) == mode) return;
+    Sim_s00b4_c270* sim = (Sim_s00b4_c270*)self;
+    if (sim->mCurrentMode == mode) return;
 
-    *(uchar*)(s + 0x24) = 1;
-    *(int*)(s + 0x2c) = 1;
+    sim->mEnabled = 1;
+    sim->mField2c = 1;
     g_167eb88 = 0;
 
     switch (mode) {
     case 0x01654c01:
-        *(int*)(s + 0x20) = 0;
-        *(uchar*)(s + 0x25) = 1;
-        *(uchar*)(s + 0x26) = 0;
-        *(uchar*)(s + 0x27) = 1;
-        *(uchar*)(s + 0x28) = 0;
+        sim->mMode = 0;
+        sim->mFlag25 = 1;
+        sim->mFlag26 = 0;
+        sim->mFlag27 = 1;
+        sim->mFlag28 = 0;
         g_1569ab8 = 1;
-        *(int*)(s + 0x2c) = 0;
+        sim->mField2c = 0;
         break;
     case 0x01654c02:
-        *(int*)(s + 0x20) = 1;
+        sim->mMode = 1;
         break;
     case 0x01654c10:
-        *(int*)(s + 0x20) = 0;
-        *(uchar*)(s + 0x25) = 1;
-        *(uchar*)(s + 0x26) = 1;
-        *(uchar*)(s + 0x27) = 0;
-        *(uchar*)(s + 0x28) = 1;
+        sim->mMode = 0;
+        sim->mFlag25 = 1;
+        sim->mFlag26 = 1;
+        sim->mFlag27 = 0;
+        sim->mFlag28 = 1;
         g_1569ab8 = (g_15acb40 == 0);
-        *(int*)(s + 0x2c) = 0;
+        sim->mField2c = 0;
         break;
     case 0x01654c00:
     case 0x01654c04:
     case 0x01654c05:
     case 0x01654c06:
     default:
-        *(int*)(s + 0x20) = 2;
+        sim->mMode = 2;
         break;
     }
 
     FUN_00b4b910((uint)mode);
-    *(int*)(s + 0x3c) = mode;
+    sim->mCurrentMode = mode;
 
     switch (mode) {
     case 0x01654c00:
@@ -6551,19 +6562,20 @@ void Sim_s00b4_c270::cbf0(void* obj, int mode)
 // @ 0x00b4ccc0
 void __fastcall FUN_00b4ccc0(void* self)
 {
+    Sim_s00b4_c270* sim = (Sim_s00b4_c270*)self;
     char* s = (char*)self;
 
-    *(uint*)(s + 0) = 0x1461230;
-    *(uint*)(s + 4) = 0x14611e0;
-    *(uint*)(s + 8) = 0x14611dc;
+    sim->mVtbl0 = 0x1461230;
+    sim->mVtbl4 = 0x14611e0;
+    sim->mVtbl8 = 0x14611dc;
 
     FUN_00b4d8c0();
 
     if (g_167eb70_s00b4_c270 != 0) {
         World70_s00b4_c270* w = g_167eb70_s00b4_c270;
-        FUN_00b720e0((char*)w + 0x3c);
-        FUN_00b720e0((char*)w + 8);
-        FUN_00bbb100(*(void**)((char*)g_167eb70_s00b4_c270 + 4));
+        FUN_00b720e0(w->iter3c);
+        FUN_00b720e0(w->mRecords);
+        FUN_00bbb100(g_167eb70_s00b4_c270->f4);
         w = g_167eb70_s00b4_c270;
         if (w != 0) {
             FUN_00b45170(w);
@@ -6596,7 +6608,7 @@ void __fastcall FUN_00b4ccc0(void* self)
         }
     }
 
-    FUN_00ad92d0(s + 0x60);             // ~eastl::vector
+    FUN_00ad92d0(&sim->mpObjBegin);             // ~eastl::vector
 
     // hashtable at +0x40
     {
@@ -6608,7 +6620,7 @@ void __fastcall FUN_00b4ccc0(void* self)
 
     FUN_00b5b9a0(s + 4);                // ~SP::cGonzagoSubsystem
 
-    *(uint*)(s + 0) = 0x13eb394;
+    sim->mVtbl0 = 0x13eb394;
 }
 
 // @ 0x00b4ce30
