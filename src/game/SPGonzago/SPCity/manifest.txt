@@ -79,7 +79,7 @@
 ../src/game/SPGonzago/SPCity.cpp  ?OverwriteNounsFromNounManager@City@@QAEII@Z  00be7370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?sub_bea930@Sim_s00be_a930@@QAEXXZ  00bea930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?GetClassId@@YAIHH@Z  00bebc90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCity.cpp  ?PointInsideWall@cCityWalls_s00be_b6d0@@QAEIABUVector3_s00be_b6d0@@@Z  00bec0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?PointInsideWall@cCityWalls_s00be_b6d0@@QAEIABV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00bec0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_0132cb50@@YAXXZ  0132cb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00be4a10@S@@QAEXPAX@Z  00be4a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?SetLog@cSPPlanetNoun@@QAEXPAX@Z  00be1150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -98,7 +98,7 @@
 ../src/game/SPGonzago/SPCity.cpp  ?Flatten5dc@CityFlatten@@QAEXPAUPairVec@@@Z  00bdf880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?RebuildAnalysisFromStream@@YAXPAUIStreamProvider@@PAUAnalysisVec@@@Z  00be0b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?AddAnalysis@cAnalysisOwner@@QAEXABUAnalysisInfo@@_J@Z  00be06c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCity.cpp  ?EmitBubbleAt@cCommunity_s00bd_fd30@@QAEXPBUVec3_s00bd_fd30@@MH@Z  00bdff50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?EmitBubbleAt@cCommunity_s00bd_fd30@@QAEXPBUPoint3@@MH@Z  00bdff50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdd580@@YAPAPAUCElement@@PAPAU1@UCElementRange@@PAU1@@Z  00bdd580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?PushVec308@cSPPlanetNoun@@QAEXPAX@Z  00be1e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdc7b0@@YA?AUObjectOutputIterator@@UObjectInputIterator@@0U1@I@Z  00bdc7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

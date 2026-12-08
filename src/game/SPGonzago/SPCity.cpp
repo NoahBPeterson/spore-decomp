@@ -3416,6 +3416,7 @@ struct cCombatLinks {
     LinkVec mLinks;                                         // +0x684
     void BuildLinks();                                      // 0x00be0020
 };
+typedef Point3 Vec3_s00bd_fd30;
 static __forceinline Point3 Normalized(const Point3& d)
 {
     float inv = (float)(1.0 / sqrt(d.x * d.x + d.y * d.y + d.z * d.z + 1e-8f));
@@ -8650,14 +8651,14 @@ void cCombatLinks::BuildLinks()
             l->b = j;
             l->f0 = f0; l->f1 = f1; l->f2 = f2; l->f3 = f3; l->f4 = f4; l->f5 = f5;
 
-            Point3 pa = *ha->pos.GetPos();
-            Point3 pb = *hb->pos.GetPos();
-            Point3 d1 = Point3(pb.x - pa.x, pb.y - pa.y, pb.z - pa.z);
+            Vec3_s00bd_fd30 pa = *ha->pos.GetPos();
+            Vec3_s00bd_fd30 pb = *hb->pos.GetPos();
+            Vec3_s00bd_fd30 d1 = Vec3_s00bd_fd30(pb.x - pa.x, pb.y - pa.y, pb.z - pa.z);
             l->da = Normalized(d1);
             l->pa.x = pa.x + l->da.x;
             l->pa.y = l->da.y + pa.y;
             l->pa.z = l->da.z + pa.z;
-            Point3 d2 = Point3(pa.x - pb.x, pa.y - pb.y, pa.z - pb.z);
+            Vec3_s00bd_fd30 d2 = Vec3_s00bd_fd30(pa.x - pb.x, pa.y - pb.y, pa.z - pb.z);
             l->db = Normalized(d2);
             l->pb.x = pb.x + l->db.x;
             l->pb.y = l->db.y + pb.y;
@@ -8667,8 +8668,8 @@ void cCombatLinks::BuildLinks()
             PointVec* nrm = ha->GetNormals();
             if (pts->mpBegin != pts->mpEnd) {
                 int k = NearestIndex(pts, &pb);
-                Point3 p = pts->mpBegin[k];
-                Point3 q = nrm->mpBegin[k];
+                Vec3_s00bd_fd30 p = pts->mpBegin[k];
+                Vec3_s00bd_fd30 q = nrm->mpBegin[k];
                 l->pa = p;
                 l->da = q;
             }
@@ -8676,8 +8677,8 @@ void cCombatLinks::BuildLinks()
             PointVec* nrm2 = hb->GetNormals();
             if (pts2->mpBegin != pts2->mpEnd) {
                 int k = NearestIndex(pts2, &pa);
-                Point3 p = pts2->mpBegin[k];
-                Point3 q = nrm2->mpBegin[k];
+                Vec3_s00bd_fd30 p = pts2->mpBegin[k];
+                Vec3_s00bd_fd30 q = nrm2->mpBegin[k];
                 l->pb = p;
                 l->db = q;
             }
