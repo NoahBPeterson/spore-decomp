@@ -37,29 +37,26 @@ using SP::cCivilization;
 
 // ---- items of slice s00befc40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
-void* __cdecl SP_NounManager();                        // 0x00b3d300
+struct NounMgrStub;
+struct CommMgrStub;
+NounMgrStub* __cdecl SP_NounManager();                        // 0x00b3d300
 void* __cdecl SP_RelationshipManager();                // 0x00b3d2c0
-void* __cdecl SP_CommManager();                        // 0x00b3d4a0
+CommMgrStub* __cdecl SP_CommManager();                        // 0x00b3d4a0
 void* __cdecl SP_ActivePlanet();                       // 0x01021260
 struct PhaseRatioStub { float FUN_00bfdea0(); };        // 0x00bfdea0 (ret 0)
 void  __cdecl FUN_00be9850(int a, int b);              // 0x00be9850 ret 8
-struct NoopStub { void FUN_00bef850(); };               // 0x00bef850 ret 0
+struct CStub;
+struct CivList { CStub** begin; CStub** end; };
 struct NounMgrStub {
     void* FUN_00b21410(void* a);                       // 0x00b21410 ret 4
     int   FUN_00b20790(int id);                        // 0x00b20790 ClassifyById ret 4
     void  FUN_00b23560(void* a);                       // 0x00b23560 ret 4
-    void* FUN_00b25f40(int id);                        // 0x00b25f40 ret 4
-    void* FUN_00b25ca0();                              // 0x00b25ca0 GetCivilizationList ret 0
-    void* FUN_00b25fb0();                              // 0x00b25fb0 GetPlayerCivilization ret 0
-};
-struct CityStub {
-    int FUN_00bd8210();                                // 0x00bd8210 GetContinent ret 0
-    int FUN_00bd81d0();                                // 0x00bd81d0 GetVehicleSpecialty ret 0
-    int FUN_00bd9bf0();                                // 0x00bd9bf0 GetCivilization ret 0
-    void* FUN_00bd92d0();                              // 0x00bd92d0 ret 0
-    u8  FUN_00bdb880(int a);                           // 0x00bdb880 ret 4
+    CStub* FUN_00b25f40(int id);                       // 0x00b25f40 ret 4
+    CivList* FUN_00b25ca0();                           // 0x00b25ca0 GetCivilizationList ret 0
+    CStub* FUN_00b25fb0();                             // 0x00b25fb0 GetPlayerCivilization ret 0
 };
 struct TimerStub {
+    char pad00[0x20];                                  // the object is 0x20 bytes (array stride)
     void      FUN_00bc3130();                          // 0x00bc3130 cSPTimer::Restart
     void      FUN_00bc3170();                          // 0x00bc3170 reset
     long long FUN_00bc3190();                          // 0x00bc3190 GetElapsedTime
@@ -85,124 +82,6 @@ struct CommEventMgrStub {
     void FUN_00cf9040(int a, int b, int c, void* d);   // 0x00cf9040 ret 0x10
 };
 void* __cdecl FUN_00cf74c0(int a, int b, int c, void* d); // 0x00cf74c0 ret 0x10
-struct RefObj {
-    virtual void AddRef();           // +0x00
-    virtual void Release();          // +0x04
-};
-struct CivObject {
-    void** vt;                                         // +0x00 (+0x48 get-id, +0x4c get-specialty)
-    char pad04[0x8d - 0x04];
-    u8   m8d;                                          // +0x8d
-    char pad8e[0x1ec - 0x8e];
-    int  m1ec;                                         // +0x1ec
-    char pad1f0[0x234 - 0x1f0];
-    int  m234;                                         // +0x234
-};
-struct CityObj {
-    void** vt;
-    char pad04[0x120 - 0x04];
-    void* m120;                                        // +0x120
-};
-struct CStub {
-    void** vt;                                         // +0x00
-    char pad04[0x38 - 0x04];
-    void* m38;                                         // +0x38
-    char pad3c[0x40 - 0x3c];
-    int  m40;                                          // +0x40
-    char pad44[0x89 - 0x44];
-    u8   m89;                                          // +0x89
-    u8   m8a;                                          // +0x8a
-    char pad8b[0x98 - 0x8b];
-    float m98;                                         // +0x98
-    int  m9c;                                          // +0x9c city-vector begin
-    int  ma0;                                          // +0xa0 city-vector end
-    char pada4[0xc4 - 0xa4];
-    float mc4;                                         // +0xc4
-    float mc8;                                         // +0xc8
-    float mcc;                                         // +0xcc
-    char pad_d0[0x274 - 0xd0];
-    void* m274;                                        // +0x274
-    char pad278[0x2a0 - 0x278];
-    int     m2a0;                                      // +0x2a0
-    RefObj* m2a4;                                      // +0x2a4
-    RefObj* m2a8;                                      // +0x2a8
-    RefObj* m2ac;                                      // +0x2ac
-    char    m2b0[0x20];                                // +0x2b0 cSPTimer
-    RefObj* m2d0;                                      // +0x2d0
-    char    pad2d4[0x2d8 - 0x2d4];
-    char    m2d8[0x20];                                // +0x2d8 cSPTimer
-    RefObj* m2f8;                                      // +0x2f8
-    char    pad2fc[0x300 - 0x2fc];
-    char    m300[0x20];                                // +0x300 cSPTimer
-    char    m320;                                      // +0x320
-    char    pad321[0x328 - 0x321];
-    char    m328[0x20];                                // +0x328 cSPTimer
-    char    m348;                                      // +0x348
-    char    pad349[0x350 - 0x349];
-    char    m350[0x20];                                // +0x350 cSPTimer
-    char    m370;                                      // +0x370
-    char    pad371[0x378 - 0x371];
-    char    m378[0x20];                                // +0x378 cSPTimer
-    char    m398;                                      // +0x398
-    char    pad399[0x3a0 - 0x399];
-    char    m3a0[0x20];                                // +0x3a0 cSPTimer
-    char    m3c0;                                      // +0x3c0
-    char    pad3c1[0x3c8 - 0x3c1];
-    char    m3c8[0x20];                                // +0x3c8 cSPTimer
-    char    m3e8;                                      // +0x3e8
-    char    pad3e9[0x3f0 - 0x3e9];
-    char    m3f0[0x20];                                // +0x3f0 cSPTimer
-    char    pad410[0x434 - 0x410];
-    unsigned m434;                                     // +0x434
-    void*    m438;                                     // +0x438
-    int      m43c;                                     // +0x43c
-    void*    m440;                                     // +0x440
-    int      m444;                                     // +0x444
-    float    m448;                                     // +0x448
-
-    void  FUN_00befc40(CivObject* src);                // 0x00befc40
-    void  FUN_00befd80(float f, u8 flag);              // 0x00befd80
-    void* FUN_00befee0(float* pos, int skip);          // 0x00befee0
-    u8    FUN_00beff90(float* pos, int specialty);     // 0x00beff90
-    u8    FUN_00bf00a0(int continent, int specialty);  // 0x00bf00a0
-    u8    FUN_00bf0110(void* a, int city);            // 0x00bf0110
-    u8    FUN_00bf0130(CStub* other);                  // 0x00bf0130
-    int   FUN_00bf01f0(int specialty, u8 flag);        // 0x00bf01f0
-    int   FUN_00bf0260(int arg);                       // 0x00bf0260
-    void  FUN_00bf02b0(void* arg, int b, int c, int d); // 0x00bf02b0
-    void  FUN_00bf0330(void* city);                    // 0x00bf0330
-    void  FUN_00bf03e0(CivObject* city, float f);      // 0x00bf03e0
-    void  FUN_00bf04c0(u8 enable);                     // 0x00bf04c0
-    float FUN_00bf0640(CivObject* object);             // 0x00bf0640
-    float FUN_00bf06d0(int arg);                       // 0x00bf06d0
-    void  FUN_00bf0710(int index, RefObj* a, RefObj* b);// 0x00bf0710
-    void  FUN_00bf07c0();                              // 0x00bf07c0
-    void  FUN_00bf0810();                                // 0x00bf0810
-    void  FUN_00bf08b0();                              // 0x00bf08b0
-    void  FUN_00bf0a60(RefObj* p);                     // 0x00bf0a60
-    void  FUN_00bf0b00(RefObj* p);                     // 0x00bf0b00
-    void  FUN_00bf0b70(RefObj* p);                     // 0x00bf0b70
-
-    int cityCount() { return (ma0 - m9c) >> 2; }
-};
-static inline void timerReset(void* p) { ((TimerStub*)p)->FUN_00bc3170(); }
-extern float g_1485720;                                // 0x1485720 1.0f
-extern float g_146935c;                                // 0x146935c 1200.0f
-extern float g_1471064;                                // 0x1471064
-extern void* g_169d3c8;                                // 0x169d3c8 CommEventMgr
-extern int   g_1570840[256];                           // 0x1570840 tuning weights
-// ---- items of slice s00befc40 end
-
-// ---- items of slice s00bf0be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3 { float x, y, z; };
-struct SPTimer
-{
-    unsigned __int64 GetElapsedTime();   // 0x00bc3190
-    void Restart();                      // 0x00bc3130
-    char IsRunning();                    // 0x00feba90
-    uint32_t pad00[0x20 / 4];            // the object is 0x20 bytes (array stride)
-};
-struct TimerOwner { int FUN_0104bde0(); };                 // 0x0104bde0 (ret, int)
 class RCObject
 {
 public:
@@ -227,6 +106,164 @@ virtual void  v44();
 virtual void  v48();
     virtual int   GetPoliticalID();                          // +0x4c
 };
+struct RefObj {
+    virtual void AddRef();           // +0x00
+    virtual void Release();          // +0x04
+};
+struct CivObject {
+    void** vt;                                         // +0x00 (+0x48 get-id, +0x4c get-specialty)
+    char pad04[0x8d - 0x04];
+    u8   m8d;                                          // +0x8d
+    char pad8e[0x1ec - 0x8e];
+    int  m1ec;                                         // +0x1ec
+    char pad1f0[0x234 - 0x1f0];
+    int  m234;                                         // +0x234
+};
+struct CityObj {
+    void** vt;
+    char pad04[0x120 - 0x04];
+    void* m120;                                        // +0x120
+    char pad124[0x519 - 0x124];
+    u8   mCounterConvBusy;                             // +0x519
+
+    int FUN_00bd8210();                                // 0x00bd8210 GetContinent ret 0
+    int FUN_00bd81d0();                                // 0x00bd81d0 GetVehicleSpecialty ret 0
+    int FUN_00bd9bf0();                                // 0x00bd9bf0 GetCivilization ret 0
+    void* FUN_00bd92d0();                              // 0x00bd92d0 ret 0
+    u8  FUN_00bdb880(int a);                           // 0x00bdb880 ret 4
+};
+struct CStub {
+    void** vt;                                         // +0x00
+    void** vt04;                                       // +0x04
+    char pad08[0x34 - 0x08];
+    void** vt34;                                       // +0x34
+    void** vt38;                                       // +0x38
+    void** vt3c;                                       // +0x3c
+    int  m40;                                          // +0x40
+    char pad44[0x6c - 0x44];
+    char m6c[0x0c];                                    // +0x6c rbtree header
+    void* volatile m78;                                // +0x78 rbtree root
+    char pad7c[0x89 - 0x7c];
+    u8   m89;                                          // +0x89
+    u8   m8a;                                          // +0x8a
+    char pad8b[0x98 - 0x8b];
+    float m98;                                         // +0x98
+    CityObj** mpCities;                                // +0x9c city-vector begin
+    CityObj** mpCitiesEnd;                             // +0xa0 city-vector end
+    char pada4[0xb0 - 0xa4];
+    char mb0[0xc4 - 0xb0];                             // +0xb0 vector
+    float mc4;                                         // +0xc4
+    float mc8;                                         // +0xc8
+    float mcc;                                         // +0xcc
+    char pad_d0[0xd4 - 0xd0];
+    char md4[0xe8 - 0xd4];                             // +0xd4
+    TimerStub mTimers[12];                             // +0xe8 cGonzagoTimer array
+    char pad268[0x274 - 0x268];
+    RefObj* m274;                                      // +0x274
+    char* m278;                                        // +0x278 small vector begin
+    char pad27c[0x280 - 0x27c];
+    char* m280;                                        // +0x280 small vector end
+    char pad284[0x288 - 0x284];
+    char* m288;                                        // +0x288 small vector begin
+    char pad28c[0x290 - 0x28c];
+    char* m290;                                        // +0x290 small vector end
+    char pad294[0x2a0 - 0x294];
+    int     m2a0;                                      // +0x2a0
+    RefObj* m2a4;                                      // +0x2a4
+    RefObj* m2a8;                                      // +0x2a8
+    RefObj* m2ac;                                      // +0x2ac
+    TimerStub m2b0;                                // +0x2b0 cSPTimer
+    RefObj* m2d0;                                      // +0x2d0
+    char    pad2d4[0x2d8 - 0x2d4];
+    TimerStub m2d8;                                // +0x2d8 cSPTimer
+    RefObj* m2f8;                                      // +0x2f8
+    char    pad2fc[0x300 - 0x2fc];
+    TimerStub m300;                                // +0x300 cSPTimer
+    char    m320;                                      // +0x320
+    char    pad321[0x328 - 0x321];
+    TimerStub m328;                                // +0x328 cSPTimer
+    char    m348;                                      // +0x348
+    char    pad349[0x350 - 0x349];
+    TimerStub m350;                                // +0x350 cSPTimer
+    char    m370;                                      // +0x370
+    char    pad371[0x378 - 0x371];
+    TimerStub m378;                                // +0x378 cSPTimer
+    char    m398;                                      // +0x398
+    char    pad399[0x3a0 - 0x399];
+    TimerStub m3a0;                                // +0x3a0 cSPTimer
+    char    m3c0;                                      // +0x3c0
+    char    pad3c1[0x3c8 - 0x3c1];
+    TimerStub m3c8;                                // +0x3c8 cSPTimer
+    char    m3e8;                                      // +0x3e8
+    char    pad3e9[0x3f0 - 0x3e9];
+    TimerStub m3f0;                                // +0x3f0 cSPTimer
+    char m410[0x0c];                                   // +0x410 keyed map
+    void* volatile m41c;                               // +0x41c map root
+    char pad420[0x42c - 0x420];
+    void* volatile m42c;                               // +0x42c owned serializer
+    char pad430[0x434 - 0x430];
+    unsigned m434;                                     // +0x434
+    void*    m438;                                     // +0x438
+    int      m43c;                                     // +0x43c
+    void*    m440;                                     // +0x440
+    int      m444;                                     // +0x444
+    float    m448;                                     // +0x448
+    char     pad44c[0x454 - 0x44c];
+    RefObj*  m454;                                     // +0x454
+    RefObj*  m458;                                     // +0x458
+    RefObj*  m45c;                                     // +0x45c
+    RefObj*  m460;                                     // +0x460
+    RefObj*  m464;                                     // +0x464
+    RefObj*  m468;                                     // +0x468
+    RefObj*  m46c;                                     // +0x46c
+    char     m470[0x20];                               // +0x470
+    char     m490[0x14];                               // +0x490
+    RefObj* volatile m4a4;                             // +0x4a4
+
+    void  FUN_00befc40(CivObject* src);                // 0x00befc40
+    void  FUN_00befd80(float f, u8 flag);              // 0x00befd80
+    void* FUN_00befee0(float* pos, int skip);          // 0x00befee0
+    u8    FUN_00beff90(float* pos, int specialty);     // 0x00beff90
+    u8    FUN_00bf00a0(int continent, int specialty);  // 0x00bf00a0
+    u8    FUN_00bf0110(CityObj* a, int city);            // 0x00bf0110
+    u8    FUN_00bf0130(CStub* other);                  // 0x00bf0130
+    int   FUN_00bf01f0(int specialty, u8 flag);        // 0x00bf01f0
+    int   FUN_00bf0260(int arg);                       // 0x00bf0260
+    void  FUN_00bf02b0(int id, int b, int c, int d); // 0x00bf02b0
+    void  FUN_00bf0330(void* city);                    // 0x00bf0330
+    void  FUN_00bf03e0(CivObject* city, float f);      // 0x00bf03e0
+    void  FUN_00bf04c0(u8 enable);                     // 0x00bf04c0
+    float FUN_00bf0640(CivObject* object);             // 0x00bf0640
+    float FUN_00bf06d0(int arg);                       // 0x00bf06d0
+    void  FUN_00bf0710(int index, RefObj* a, RefObj* b);// 0x00bf0710
+    void  FUN_00bf07c0();                              // 0x00bf07c0
+    void  FUN_00bf0810();                                // 0x00bf0810
+    void  FUN_00bf08b0();                              // 0x00bf08b0
+    void  FUN_00bef850();                              // 0x00bef850 ret 0
+    bool  IsDestroyed() { return ((RCObject*)this)->IsDestroyed(); }
+    void  FUN_00bf0a60(RefObj* p);                     // 0x00bf0a60
+    void  FUN_00bf0b00(RefObj* p);                     // 0x00bf0b00
+    void  FUN_00bf0b70(RefObj* p);                     // 0x00bf0b70
+
+    int cityCount() { return mpCitiesEnd - mpCities; }
+};
+extern float g_1485720;                                // 0x1485720 1.0f
+extern float g_146935c;                                // 0x146935c 1200.0f
+extern float g_1471064;                                // 0x1471064
+extern void* g_169d3c8;                                // 0x169d3c8 CommEventMgr
+extern int   g_1570840[256];                           // 0x1570840 tuning weights
+// ---- items of slice s00befc40 end
+
+// ---- items of slice s00bf0be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct Vec3 { float x, y, z; };
+struct SPTimer
+{
+    unsigned __int64 GetElapsedTime();   // 0x00bc3190
+    void Restart();                      // 0x00bc3130
+    char IsRunning();                    // 0x00feba90
+    uint32_t pad00[0x20 / 4];            // the object is 0x20 bytes (array stride)
+};
+struct TimerOwner { int FUN_0104bde0(); };                 // 0x0104bde0 (ret, int)
 struct SpatialSub { void* vptr; };                       // slots 0x2c = GetPosition, 0x50 = v50
 class cCivilization;
 class cNounEntity
@@ -443,7 +480,7 @@ public:
 };
 struct StarRecord
 {
-    int   vptr;                            // +0x00
+    void* vptr;                            // +0x00
     int   pad04;                           // +0x04
     int   f08;                             // +0x08
     int   f0c;                             // +0x0c
@@ -519,12 +556,12 @@ extern "C" float DAT_0168c51c;      // 0x0168c51c
 extern "C" int   DAT_018ea2cc;      // 0x018ea2cc
 extern "C" short DAT_0145ba48[];    // 0x0145ba48  L"EA::ResourceMan::Key"
 extern "C" char  DAT_013f6254;      // 0x013f6254  empty wchar buffer
-extern "C" int   vtbl_014693b8[];   // 0x014693b8
-extern "C" int   vtbl_014693a4[];   // 0x014693a4
-extern "C" int   vtbl_0146938c[];   // 0x0146938c
-extern "C" int   vtbl_0146937c[];   // 0x0146937c
-extern "C" int   vtbl_01469360[];   // 0x01469360
-extern "C" int   vtbl_013eb394[];   // 0x013eb394
+extern "C" void* vtbl_014693b8[];   // 0x014693b8
+extern "C" void* vtbl_014693a4[];   // 0x014693a4
+extern "C" void* vtbl_0146938c[];   // 0x0146938c
+extern "C" void* vtbl_0146937c[];   // 0x0146937c
+extern "C" void* vtbl_01469360[];   // 0x01469360
+extern "C" void* vtbl_013eb394[];   // 0x013eb394
 void* __cdecl    do_copy(void* first, void* last, void* dst);                  // 0x006782c0
 void* __cdecl    EAAllocate(uint size, const char* file, int a, int b, const char* alloc, int line); // 0x00f473a0
 void* __cdecl    SP_BehaviorManager();                                         // 0x00b3d260
@@ -1756,19 +1793,19 @@ u8 CStub::FUN_00bf00a0(int continent, int specialty)
 {
     int n = cityCount();
     for (int i = 0; i < n; ++i) {
-        CityObj* city = (CityObj*)*(int*)(m9c + i * 4);
-        if (((CityStub*)city)->FUN_00bd8210() == continent) {
+        CityObj* city = mpCities[i];
+        if (city->FUN_00bd8210() == continent) {
             if (specialty == -1) return 1;
-            if (((CityStub*)city)->FUN_00bd81d0() == specialty) return 1;
+            if (city->FUN_00bd81d0() == specialty) return 1;
         }
     }
     return 0;
 }
 
 // @ 0x00bf0110
-u8 CStub::FUN_00bf0110(void* a, int city)
+u8 CStub::FUN_00bf0110(CityObj* a, int city)
 {
-    return FUN_00bf00a0(((CityStub*)a)->FUN_00bd8210(), city);
+    return FUN_00bf00a0(a->FUN_00bd8210(), city);
 }
 
 // @ 0x00bf0130
@@ -1778,10 +1815,10 @@ u8 CStub::FUN_00bf0130(CStub* other)
     int i = 0;
     if (nA > 0) {
         do {
-            int contA = ((CityStub*)*(int*)(m9c + i * 4))->FUN_00bd8210();
+            int contA = mpCities[i]->FUN_00bd8210();
             int nB = other->cityCount();
             for (int j = 0; j < nB; ++j) {
-                if (((CityStub*)*(int*)(other->m9c + j * 4))->FUN_00bd8210() == contA)
+                if (other->mpCities[j]->FUN_00bd8210() == contA)
                     return 1;
             }
             ++i;
@@ -1796,10 +1833,10 @@ int CStub::FUN_00bf01f0(int specialty, u8 flag)
     int count = 0;
     int n = cityCount();
     for (int i = 0; i < n; ++i) {
-        CityObj* city = (CityObj*)*(int*)(m9c + i * 4);
+        CityObj* city = mpCities[i];
         if (city == 0) continue;
-        if (((CityStub*)city)->FUN_00bd81d0() != specialty) continue;
-        if (flag != 0 && *(u8*)((char*)city + 0x519) != 0) continue;
+        if (city->FUN_00bd81d0() != specialty) continue;
+        if (flag != 0 && city->mCounterConvBusy != 0) continue;
         ++count;
     }
     return count;
@@ -1811,31 +1848,31 @@ int CStub::FUN_00bf0260(int arg)
     int count = 0;
     int n = cityCount();
     for (int i = 0; i < n; ++i) {
-        CityObj* city = (CityObj*)*(int*)(m9c + i * 4);
+        CityObj* city = mpCities[i];
         if (city == 0) continue;
-        if (((CityStub*)city)->FUN_00bdb880(arg)) ++count;
+        if (city->FUN_00bdb880(arg)) ++count;
     }
     return count;
 }
 
 // @ 0x00bf02b0
-void CStub::FUN_00bf02b0(void* arg, int b, int c, int d)
+void CStub::FUN_00bf02b0(int id, int b, int c, int d)
 {
     (void)b; (void)c; (void)d;
-    void* src = ((NounMgrStub*)SP_NounManager())->FUN_00b25f40((int)arg);
-    void* player = ((NounMgrStub*)SP_NounManager())->FUN_00b25fb0();
+    CStub* src = SP_NounManager()->FUN_00b25f40(id);
+    CStub* player = SP_NounManager()->FUN_00b25fb0();
 
-    if ((**(u8(__thiscall**)(CStub*))(*(void***)this + 0x2c / 4))(this)) return;
+    if (IsDestroyed()) return;
     if (src == 0) return;
-    if ((**(u8(__thiscall**)(void*))(*(void***)src + 0x2c / 4))(src)) return;
+    if (src->IsDestroyed()) return;
 
     if (this == player) {
-        *(u8*)((char*)src + 0x398) = 1;
-        ((TimerStub*)((char*)src + 0x3a0))->FUN_00bc3130();
+        src->m398 = 1;
+        src->m3a0.FUN_00bc3130();
         return;
     }
     if (src == player)
-        ((NoopStub*)this)->FUN_00bef850();
+        FUN_00bef850();
 }
 
 // 0x00bf0330: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bf0330/s00bf0330.cpp
@@ -1845,11 +1882,11 @@ void CStub::FUN_00bf0330(void* city)
     if (m434 <= 4) return;
     if (m438 != 0) return;
 
-    void* cm = SP_CommManager();
+    CommMgrStub* cm = SP_CommManager();
     m434 = 0;
     m438 = city;
 
-    void* edi = ((CityStub*)city)->FUN_00bd92d0();
+    void* edi = ((CityObj*)city)->FUN_00bd92d0();
     if (edi == 0) edi = (void*)(**(int(__thiscall**)(CStub*, int))(*(void***)this + 0xc / 4))(this, 0x17f243b);
     else {
         void* r = (**(void*(__thiscall**)(void*, int))(*(void***)edi + 0xc / 4))(edi, 0x17f243b);
@@ -1859,7 +1896,7 @@ void CStub::FUN_00bf0330(void* city)
 
     void* planet = SP_ActivePlanet();
     void* ctx = ((StarRefStub*)((char*)planet + 0x13c))->FUN_00ce6950(0xdbf385bf, 0x832b3aa4, 0);
-    ((CommMgrStub*)cm)->FUN_00aeb760((int)edi, city, ctx, 0xdbf385bf, 0x832b3aa4, 0);
+    cm->FUN_00aeb760((int)edi, city, ctx, 0xdbf385bf, 0x832b3aa4, 0);
 }
 
 // @ 0x00bf03e0
@@ -1871,7 +1908,7 @@ void CStub::FUN_00bf03e0(CivObject* city, float f)
         return;
     }
 
-    void* cm = SP_CommManager();
+    CommMgrStub* cm = SP_CommManager();
     void* mgr = g_169d3c8;
     ((TuningStub*)mgr)->FUN_00cfe7a0(0, 0x7d00);
     ((TuningStub*)mgr)->FUN_00cfe7a0(1, 0x5dc0);
@@ -1883,8 +1920,8 @@ void CStub::FUN_00bf03e0(CivObject* city, float f)
 
     void* planet = SP_ActivePlanet();
     void* ctx = ((StarRefStub*)((char*)planet + 0x13c))->FUN_00ce6950(0xdbf385bf, 0xe05d0481, 0);
-    int civ = ((CityStub*)city)->FUN_00bd9bf0();
-    ((CommMgrStub*)cm)->FUN_00aeb760(civ, city, ctx, 0xdbf385bf, 0xe05d0481, 0);
+    int civ = ((CityObj*)city)->FUN_00bd9bf0();
+    cm->FUN_00aeb760(civ, city, ctx, 0xdbf385bf, 0xe05d0481, 0);
     m440 = city;
 }
 
@@ -1947,7 +1984,7 @@ float CStub::FUN_00bf0640(CivObject* object)
 // @ 0x00bf06d0
 float CStub::FUN_00bf06d0(int arg)
 {
-    int n = (ma0 - m9c) >> 2;
+    int n = cityCount();
     float weight = (float)(n * 600 + 0x578);
     float t = ((PhaseRatioStub*)(size_t)arg)->FUN_00bfdea0();
     return (t + g_1485720) * g_1471064 * weight;
@@ -1956,8 +1993,8 @@ float CStub::FUN_00bf06d0(int arg)
 // @ 0x00bf0710
 void CStub::FUN_00bf0710(int index, RefObj* a, RefObj* b)
 {
-    void* cm = SP_CommManager();
-    if (((CommMgrStub*)cm)->FUN_00ae9f10(this)) return;
+    CommMgrStub* cm = SP_CommManager();
+    if (cm->FUN_00ae9f10(this)) return;
     bool ok = (m2a0 == -1);
     if (!ok) ok = (g_1570840[index] >= g_1570840[m2a0]);
     if (!ok) return;
@@ -1994,8 +2031,8 @@ void CStub::FUN_00bf07c0()
 // @ 0x00bf0810
 void CStub::FUN_00bf0810()
 {
-    void* cm = SP_CommManager();
-    if (((CommMgrStub*)cm)->FUN_00ae9390()) return;
+    CommMgrStub* cm = SP_CommManager();
+    if (cm->FUN_00ae9390()) return;
 
     int index = m2a0;
     RefObj* pa = m2a4;
@@ -2008,7 +2045,7 @@ void CStub::FUN_00bf0810()
     case 2:
         what = (int)0x2ab3e3ad;
         m3e8 = 0;
-        timerReset(m3f0);
+        m3f0.FUN_00bc3170();
         break;
     default:
         pa = (RefObj*)this;
@@ -2018,7 +2055,7 @@ void CStub::FUN_00bf0810()
 
     void* planet = SP_ActivePlanet();
     StarRefNoArgStub* ctx = (StarRefNoArgStub*)*(void**)((char*)planet + 0x13c);
-    ((CommMgrStub*)cm)->FUN_00aeb760((int)pa, pb, ctx->FUN_00ce6950(), 0xdbf385bf, what, 0);
+    cm->FUN_00aeb760((int)pa, pb, ctx->FUN_00ce6950(), 0xdbf385bf, what, 0);
 }
 
 // @ 0x00bf08b0
@@ -2026,61 +2063,61 @@ void CStub::FUN_00bf08b0()
 {
     long long t;
 
-    t = ((TimerStub*)m2b0)->FUN_00bc3190();
+    t = m2b0.FUN_00bc3190();
     if ((unsigned)(t >> 32) != 0 || (unsigned)t > 0x927c0) {
         RefObj* vm2ac = m2ac; if (vm2ac) { m2ac = 0; vm2ac->Release(); }
-        ((TimerStub*)m2b0)->FUN_00bc3170();
+        m2b0.FUN_00bc3170();
     }
 
-    t = ((TimerStub*)m2d8)->FUN_00bc3190();
+    t = m2d8.FUN_00bc3190();
     if ((unsigned)(t >> 32) != 0 || (unsigned)t > 0x927c0) {
         RefObj* vm2d0 = m2d0; if (vm2d0) { m2d0 = 0; vm2d0->Release(); }
-        ((TimerStub*)m2d8)->FUN_00bc3170();
+        m2d8.FUN_00bc3170();
     }
 
-    t = ((TimerStub*)m300)->FUN_00bc3190();
+    t = m300.FUN_00bc3190();
     if ((unsigned)(t >> 32) != 0 || (unsigned)t > 0x927c0) {
         RefObj* vm2f8 = m2f8; if (vm2f8) { m2f8 = 0; vm2f8->Release(); }
-        ((TimerStub*)m300)->FUN_00bc3170();
+        m300.FUN_00bc3170();
     }
 
-    t = ((TimerStub*)m328)->FUN_00bc3190();
+    t = m328.FUN_00bc3190();
     if ((unsigned)(t >> 32) != 0 || (unsigned)t > 0x927c0) {
         m320 = 0;
-        ((TimerStub*)m328)->FUN_00bc3170();
+        m328.FUN_00bc3170();
     }
 
-    t = ((TimerStub*)m350)->FUN_00bc3190();
+    t = m350.FUN_00bc3190();
     if ((unsigned)(t >> 32) != 0 || (unsigned)t > 0x927c0) {
         m348 = 0;
-        ((TimerStub*)m350)->FUN_00bc3170();
+        m350.FUN_00bc3170();
     }
 
-    t = ((TimerStub*)m378)->FUN_00bc3190();
+    t = m378.FUN_00bc3190();
     if ((unsigned)(t >> 32) != 0 || (unsigned)t > 0x927c0) {
         m370 = 0;
-        ((TimerStub*)m378)->FUN_00bc3170();
+        m378.FUN_00bc3170();
     }
 
-    t = ((TimerStub*)m3a0)->FUN_00bc3190();
+    t = m3a0.FUN_00bc3190();
     if ((unsigned)(t >> 32) != 0 || (unsigned)t > 0x927c0) {
         m398 = 0;
-        ((TimerStub*)m3a0)->FUN_00bc3170();
+        m3a0.FUN_00bc3170();
     }
 
-    t = ((TimerStub*)m3c8)->FUN_00bc3190();
+    t = m3c8.FUN_00bc3190();
     if ((unsigned)(t >> 32) != 0 || (unsigned)t > 0x927c0) {
         m3c0 = 0;
-        ((TimerStub*)m3c8)->FUN_00bc3170();
+        m3c8.FUN_00bc3170();
     }
 
     if (m3e8 == 0 || m2a0 == 2) {
-        t = ((TimerStub*)m3f0)->FUN_00bc3190();
+        t = m3f0.FUN_00bc3190();
         if ((unsigned)(t >> 32) == 0 && (unsigned)t <= 0x927c0)
             return;
     }
     m3e8 = 0;
-    ((TimerStub*)m3f0)->FUN_00bc3170();
+    m3f0.FUN_00bc3170();
 }
 
 // @ 0x00bf0a60
@@ -2089,28 +2126,28 @@ void CStub::FUN_00bf0a60(RefObj* p)
     if (m2ac == p) {
         RefObj* v = m2ac;
         if (v) { m2ac = 0; v->Release(); }
-        ((TimerStub*)m2b0)->FUN_00bc3170();
+        m2b0.FUN_00bc3170();
     }
     if (m2d0 == p) {
         RefObj* v = m2d0;
         if (v) { m2d0 = 0; v->Release(); }
-        ((TimerStub*)m2d8)->FUN_00bc3170();
+        m2d8.FUN_00bc3170();
     }
     if (m2f8 == p) {
         RefObj* v = m2f8;
         if (v) { m2f8 = 0; v->Release(); }
-        ((TimerStub*)m300)->FUN_00bc3170();
+        m300.FUN_00bc3170();
     }
 }
 
 // @ 0x00bf0b00
 void CStub::FUN_00bf0b00(RefObj* p)
 {
-    int* list = (int*)((NounMgrStub*)SP_NounManager())->FUN_00b25ca0();
-    int* it = (int*)*list;
-    int* end = (int*)list[1];
+    CivList* list = SP_NounManager()->FUN_00b25ca0();
+    CStub** it = list->begin;
+    CStub** end = list->end;
     for (; it != end; ++it)
-        ((CStub*)*it)->FUN_00bf0a60(p);
+        (*it)->FUN_00bf0a60(p);
 
     RefObj* old = m2ac;
     if (p != old) {
@@ -2118,17 +2155,17 @@ void CStub::FUN_00bf0b00(RefObj* p)
         m2ac = p;
         if (old) old->Release();
     }
-    ((TimerStub*)m2b0)->FUN_00bc3130();
+    m2b0.FUN_00bc3130();
 }
 
 // @ 0x00bf0b70
 void CStub::FUN_00bf0b70(RefObj* p)
 {
-    int* list = (int*)((NounMgrStub*)SP_NounManager())->FUN_00b25ca0();
-    int* it = (int*)*list;
-    int* end = (int*)list[1];
+    CivList* list = SP_NounManager()->FUN_00b25ca0();
+    CStub** it = list->begin;
+    CStub** end = list->end;
     for (; it != end; ++it)
-        ((CStub*)*it)->FUN_00bf0a60(p);
+        (*it)->FUN_00bf0a60(p);
 
     RefObj* old = m2d0;
     if (p != old) {
@@ -2136,7 +2173,7 @@ void CStub::FUN_00bf0b70(RefObj* p)
         m2d0 = p;
         if (old) old->Release();
     }
-    ((TimerStub*)m2d8)->FUN_00bc3130();
+    m2d8.FUN_00bc3130();
 }
 
 // @ 0x00bf1d90
@@ -2458,7 +2495,7 @@ StarRecord* StarCopyCtorRange(StarRecord** out, StarRecord* first, StarRecord* l
         {
             if (dst != 0)
             {
-                dst->vptr = (int)g_1465d54;
+                dst->vptr = g_1465d54;
                 dst->pad04 = 0;
                 dst->f08 = src->f08;
                 dst->f0c = src->f0c;
@@ -2466,7 +2503,7 @@ StarRecord* StarCopyCtorRange(StarRecord** out, StarRecord* first, StarRecord* l
                 dst->f14 = src->f14;
                 dst->f18 = src->f18;
                 dst->f1c = src->f1c;
-                dst->vptr = (int)g_1464450;
+                dst->vptr = g_1464450;
                 _ReadWriteBarrier();
                 src = cursor;
             }
@@ -2480,62 +2517,60 @@ StarRecord* StarCopyCtorRange(StarRecord** out, StarRecord* first, StarRecord* l
 }
 
 // @ 0x00bf28b0
-void StarAssignForward(void* dst, void* last, void* src)
+void StarAssignForward(StarRecord* dst, StarRecord* last, StarRecord* src)
 {
-    for (; dst != last; dst = (char*)dst + 0x20)
+    for (; dst != last; ++dst)
     {
-        *(int*)((char*)dst + 8) = *(int*)((char*)src + 8);
-        *(int*)((char*)dst + 0xc) = *(int*)((char*)src + 0xc);
-        *(int*)((char*)dst + 0x10) = *(int*)((char*)src + 0x10);
-        *(int*)((char*)dst + 0x14) = *(int*)((char*)src + 0x14);
-        *(byte*)((char*)dst + 0x18) = *(byte*)((char*)src + 0x18);
-        *(int*)((char*)dst + 0x1c) = *(int*)((char*)src + 0x1c);
+        dst->f08 = src->f08;
+        dst->f0c = src->f0c;
+        dst->f10 = src->f10;
+        dst->f14 = src->f14;
+        dst->f18 = src->f18;
+        dst->f1c = src->f1c;
     }
 }
 
 // @ 0x00bf28f0
-void StarFillN(void* dst, uint n, void* src)
+void StarFillN(StarRecord* dst, uint n, StarRecord* src)
 {
     if (n <= 0)
         return;
-    StarRecord* d = (StarRecord*)((char*)dst + 8);
-    StarRecord* s = (StarRecord*)src;
+    StarRecord* rec = dst;
     do
     {
-        StarRecord* rec = (StarRecord*)((char*)d - 8);
         if (rec != 0)
         {
-            rec->vptr = (int)g_1465d54;
+            rec->vptr = g_1465d54;
             rec->pad04 = 0;
-            rec->f08 = s->f08;
-            rec->f0c = s->f0c;
-            rec->f10 = s->f10;
-            rec->f14 = s->f14;
-            rec->f18 = s->f18;
-            rec->f1c = s->f1c;
-            rec->vptr = (int)g_1464450;
+            rec->f08 = src->f08;
+            rec->f0c = src->f0c;
+            rec->f10 = src->f10;
+            rec->f14 = src->f14;
+            rec->f18 = src->f18;
+            rec->f1c = src->f1c;
+            rec->vptr = g_1464450;
         }
         --n;
-        d = (StarRecord*)((char*)d + 0x20);
+        ++rec;
     } while (n > 0);
 }
 
 // @ 0x00bf2960
 StarRecord* StarCopyCtorRange2(StarRecord* first, StarRecord* last, StarRecord* dst)
 {
-    for (; first != last; first = (StarRecord*)((char*)first + 0x20), dst = (StarRecord*)((char*)dst + 0x20))
+    for (; first != last; ++first, ++dst)
     {
         if (dst != 0)
         {
-            *(int*)((char*)dst + 0) = (int)g_1465d54;
-            *(int*)((char*)dst + 4) = 0;
-            *(int*)((char*)dst + 8) = *(int*)((char*)first + 8);
-            *(int*)((char*)dst + 0xc) = *(int*)((char*)first + 0xc);
-            *(int*)((char*)dst + 0x10) = *(int*)((char*)first + 0x10);
-            *(int*)((char*)dst + 0x14) = *(int*)((char*)first + 0x14);
-            *(byte*)((char*)dst + 0x18) = *(byte*)((char*)first + 0x18);
-            *(int*)((char*)dst + 0x1c) = *(int*)((char*)first + 0x1c);
-            *(int*)((char*)dst + 0) = (int)g_1464450;
+            dst->vptr = g_1465d54;
+            dst->pad04 = 0;
+            dst->f08 = first->f08;
+            dst->f0c = first->f0c;
+            dst->f10 = first->f10;
+            dst->f14 = first->f14;
+            dst->f18 = first->f18;
+            dst->f1c = first->f1c;
+            dst->vptr = g_1464450;
         }
     }
     return dst;
@@ -2544,14 +2579,14 @@ StarRecord* StarCopyCtorRange2(StarRecord* first, StarRecord* last, StarRecord* 
 // @ 0x00bf29c0
 StarRecord* StarAssignForward2(StarRecord* first, StarRecord* last, StarRecord* dst)
 {
-    for (; first != last; first = (StarRecord*)((char*)first + 0x20), dst = (StarRecord*)((char*)dst + 0x20))
+    for (; first != last; ++first, ++dst)
     {
-        *(int*)((char*)dst + 8) = *(int*)((char*)first + 8);
-        *(int*)((char*)dst + 0xc) = *(int*)((char*)first + 0xc);
-        *(int*)((char*)dst + 0x10) = *(int*)((char*)first + 0x10);
-        *(int*)((char*)dst + 0x14) = *(int*)((char*)first + 0x14);
-        *(byte*)((char*)dst + 0x18) = *(byte*)((char*)first + 0x18);
-        *(int*)((char*)dst + 0x1c) = *(int*)((char*)first + 0x1c);
+        dst->f08 = first->f08;
+        dst->f0c = first->f0c;
+        dst->f10 = first->f10;
+        dst->f14 = first->f14;
+        dst->f18 = first->f18;
+        dst->f1c = first->f1c;
     }
     return dst;
 }
@@ -2561,8 +2596,8 @@ StarRecord* StarAssignBackward(StarRecord* last, StarRecord* first, StarRecord* 
 {
     while (first != last)
     {
-        first = (StarRecord*)((char*)first - 0x20);
-        dstEnd = (StarRecord*)((char*)dstEnd - 0x20);
+        --first;
+        --dstEnd;
         dstEnd->f08 = first->f08;
         dstEnd->f0c = first->f0c;
         dstEnd->f10 = first->f10;
@@ -2941,105 +2976,104 @@ void __fastcall FUN_00bf34f0(int* self, int dummy, int* map)
 }
 
 // @ 0x00bf36f0
-void __fastcall FUN_00bf36f0(int* self)
+void __fastcall FUN_00bf36f0(CStub* self)
 {
-	int* p = (int*)self[0x10b];
-	int* sub = (int*)((char*)self + 0x3c);
+	void* p = self->m42c;
 
-	self[0] = (int)vtbl_014693b8;
-	self[1] = (int)vtbl_014693a4;
-	self[0xd] = (int)vtbl_0146938c;
-	self[0xe] = (int)vtbl_0146937c;
-	self[0xf] = (int)vtbl_01469360;
+	self->vt = vtbl_014693b8;
+	self->vt04 = vtbl_014693a4;
+	self->vt34 = vtbl_0146938c;
+	self->vt38 = vtbl_0146937c;
+	self->vt3c = vtbl_01469360;
 
 	if (p != 0)
 	{
-		SetSerializer_or_release((void*)p);
+		SetSerializer_or_release(p);
 		operator_delete(p);
 	}
-	*(volatile int*)(self + 0x10b) = 0;
-	int* q = (int*)*(volatile int*)(self + 0x129);
+	self->m42c = 0;
+	RefObj* q = self->m4a4;
 
 	if (q != 0)
-		(*(T0*)(*(int*)q + 4))((void*)q);
-	FUN_00bf1b60((void*)((char*)self + 0x490));
-	FUN_005c7f10((void*)((char*)self + 0x470));
+		q->Release();
+	FUN_00bf1b60(self->m490);
+	FUN_005c7f10(self->m470);
 
-	if ((int*)self[0x11b] != 0)
-		(*(T0*)(*(int*)self[0x11b] + 4))((void*)self[0x11b]);
-	if ((int*)self[0x11a] != 0)
-		(*(T0*)(*(int*)self[0x11a] + 4))((void*)self[0x11a]);
-	if ((int*)self[0x119] != 0)
-		(*(T0*)(*(int*)self[0x119] + 4))((void*)self[0x119]);
-	if ((int*)self[0x118] != 0)
-		(*(T0*)(*(int*)self[0x118] + 4))((void*)self[0x118]);
-	if ((int*)self[0x117] != 0)
-		(*(T0*)(*(int*)self[0x117] + 4))((void*)self[0x117]);
-	if ((int*)self[0x116] != 0)
-		(*(T0*)(*(int*)self[0x116] + 4))((void*)self[0x116]);
-	if ((int*)self[0x115] != 0)
-		(*(T0*)(*(int*)self[0x115] + 4))((void*)self[0x115]);
+	if (self->m46c != 0)
+		self->m46c->Release();
+	if (self->m468 != 0)
+		self->m468->Release();
+	if (self->m464 != 0)
+		self->m464->Release();
+	if (self->m460 != 0)
+		self->m460->Release();
+	if (self->m45c != 0)
+		self->m45c->Release();
+	if (self->m458 != 0)
+		self->m458->Release();
+	if (self->m454 != 0)
+		self->m454->Release();
 
-	Eng* eng = (Eng*)((char*)self + 0x410);
-	eng->Eb6280((void*)*(volatile int*)(self + 0x107));
+	Eng* eng = (Eng*)self->m410;
+	eng->Eb6280(self->m41c);
 
-	cGonzagoTimer_dtor((void*)((char*)self + 0x3f0));
-	cGonzagoTimer_dtor((void*)((char*)self + 0x3c8));
-	cGonzagoTimer_dtor((void*)((char*)self + 0x3a0));
-	cGonzagoTimer_dtor((void*)((char*)self + 0x378));
-	cGonzagoTimer_dtor((void*)((char*)self + 0x350));
-	cGonzagoTimer_dtor((void*)((char*)self + 0x328));
-	cGonzagoTimer_dtor((void*)((char*)self + 0x300));
+	cGonzagoTimer_dtor(&self->m3f0);
+	cGonzagoTimer_dtor(&self->m3c8);
+	cGonzagoTimer_dtor(&self->m3a0);
+	cGonzagoTimer_dtor(&self->m378);
+	cGonzagoTimer_dtor(&self->m350);
+	cGonzagoTimer_dtor(&self->m328);
+	cGonzagoTimer_dtor(&self->m300);
 
-	if ((int*)self[0xbe] != 0)
-		(*(T0*)(*(int*)self[0xbe] + 4))((void*)self[0xbe]);
+	if (self->m2f8 != 0)
+		self->m2f8->Release();
 
-	cGonzagoTimer_dtor((void*)((char*)self + 0x2d8));
+	cGonzagoTimer_dtor(&self->m2d8);
 
-	if ((int*)self[0xb4] != 0)
-		(*(T0*)(*(int*)self[0xb4] + 4))((void*)self[0xb4]);
+	if (self->m2d0 != 0)
+		self->m2d0->Release();
 
-	cGonzagoTimer_dtor((void*)((char*)self + 0x2b0));
+	cGonzagoTimer_dtor(&self->m2b0);
 
-	if ((int*)self[0xab] != 0)
-		(*(T0*)(*(int*)self[0xab] + 4))((void*)self[0xab]);
-	if ((int*)self[0xaa] != 0)
-		(*(T0*)(*(int*)self[0xaa] + 4))((void*)self[0xaa]);
-	if ((int*)self[0xa9] != 0)
-		(*(T0*)(*(int*)self[0xa9] + 4))((void*)self[0xa9]);
+	if (self->m2ac != 0)
+		self->m2ac->Release();
+	if (self->m2a8 != 0)
+		self->m2a8->Release();
+	if (self->m2a4 != 0)
+		self->m2a4->Release();
 
-	int e = self[0xa2];
-	if ((int)((self[0xa4] - e) & 0xfffffffe) > 2 && e != 0)
-		operator_delete((void*)e);
+	char* e = self->m288;
+	if (((self->m290 - e) & ~1) > 2 && e != 0)
+		operator_delete(e);
 
-	e = self[0x9e];
-	if ((int)((self[0xa0] - e) & 0xfffffffe) > 2 && e != 0)
-		operator_delete((void*)e);
+	e = self->m278;
+	if (((self->m280 - e) & ~1) > 2 && e != 0)
+		operator_delete(e);
 
-	if ((int*)self[0x9d] != 0)
-		(*(T0*)(*(int*)self[0x9d] + 4))((void*)self[0x9d]);
+	if (self->m274 != 0)
+		self->m274->Release();
 
-	cGonzagoTimer_dtor((void*)((char*)self + 0x248));
-	cGonzagoTimer_dtor((void*)((char*)self + 0x228));
-	cGonzagoTimer_dtor((void*)((char*)self + 0x208));
-	cGonzagoTimer_dtor((void*)((char*)self + 0x1e8));
-	cGonzagoTimer_dtor((void*)((char*)self + 0x1c8));
-	cGonzagoTimer_dtor((void*)((char*)self + 0x1a8));
-	cGonzagoTimer_dtor((void*)((char*)self + 0x188));
-	cGonzagoTimer_dtor((void*)((char*)self + 0x168));
-	cGonzagoTimer_dtor((void*)((char*)self + 0x148));
-	cGonzagoTimer_dtor((void*)((char*)self + 0x128));
-	cGonzagoTimer_dtor((void*)((char*)self + 0x108));
-	cGonzagoTimer_dtor((void*)((char*)self + 0xe8));
+	cGonzagoTimer_dtor(&self->mTimers[11]);
+	cGonzagoTimer_dtor(&self->mTimers[10]);
+	cGonzagoTimer_dtor(&self->mTimers[9]);
+	cGonzagoTimer_dtor(&self->mTimers[8]);
+	cGonzagoTimer_dtor(&self->mTimers[7]);
+	cGonzagoTimer_dtor(&self->mTimers[6]);
+	cGonzagoTimer_dtor(&self->mTimers[5]);
+	cGonzagoTimer_dtor(&self->mTimers[4]);
+	cGonzagoTimer_dtor(&self->mTimers[3]);
+	cGonzagoTimer_dtor(&self->mTimers[2]);
+	cGonzagoTimer_dtor(&self->mTimers[1]);
+	cGonzagoTimer_dtor(&self->mTimers[0]);
 
-	FUN_00aed92d0((void*)((char*)self + 0xd4));
-	FUN_00ae6970((void*)((char*)self + 0xb0));
-	FUN_00ae6970((void*)((char*)self + 0x9c));
-	Eng* sub2 = (Eng*)((char*)self + 0x6c);
-	sub2->NukeSubtree((void*)*(volatile int*)(self + 0x1e));
-	FUN_00b6edf0((void*)sub);
-	self[0xe] = (int)vtbl_013eb394;
-	cGameData_dtor((void*)self);
+	FUN_00aed92d0(self->md4);
+	FUN_00ae6970(self->mb0);
+	FUN_00ae6970(&self->mpCities);
+	Eng* sub2 = (Eng*)self->m6c;
+	sub2->NukeSubtree(self->m78);
+	FUN_00b6edf0(&self->vt3c);
+	self->vt38 = vtbl_013eb394;
+	cGameData_dtor(self);
 }
 
 // @ 0x00bf3b50

@@ -1,18 +1,18 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf00a0@CStub@@QAEEHH@Z  00bf00a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf0110@CStub@@QAEEPAXH@Z  00bf0110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf0110@CStub@@QAEEPAUCityObj@@H@Z  00bf0110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf01f0@CStub@@QAEHHE@Z  00bf01f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf0260@CStub@@QAEHH@Z  00bf0260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf06d0@CStub@@QAEMH@Z  00bf06d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf2660@cGameData@@QAEPAXH@Z  00bf2660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?CallSlot1cForEach@@YA_NPAX0@Z  00bf2670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bf0000.cpp  ?StarAssignForward@@YAXPAX00@Z  00bf28b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bf0000.cpp  ?StarFillN@@YAXPAXI0@Z  00bf28f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?StarAssignForward@@YAXPAUStarRecord@@00@Z  00bf28b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?StarFillN@@YAXPAUStarRecord@@I0@Z  00bf28f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?StarCopyCtorRange2@@YAPAUStarRecord@@PAU1@00@Z  00bf2960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?StarAssignForward2@@YAPAUStarRecord@@PAU1@00@Z  00bf29c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?StarAssignBackward@@YAPAUStarRecord@@PAU1@00@Z  00bf2a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf3420@@YIHPAHHH@Z  00bf3420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf36f0@@YIXPAH@Z  00bf36f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf36f0@@YIXPAUCStub@@@Z  00bf36f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf3c50@@YIXHHH@Z  00bf3c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf71d0@AI@@QAEXXZ  00bf71d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?GetNoun@cCommunity_s00bf_d9f0@@QAEPAXXZ  00bfdf80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -47,7 +47,7 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bff290@CommodityNode@@QAEXH@Z  00bff290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf1f40@cCivilization_s00bf_1ba0@@QAEXPAX@Z  00bf1f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf7760@AI@@QAEXI@Z  00bf7760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf02b0@CStub@@QAEXPAXHHH@Z  00bf02b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf02b0@CStub@@QAEXHHHH@Z  00bf02b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?SetupScenery@cCommunity_s00bf_d9f0@@QAEXXZ  00bfe530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?EnsureTimer@cCommunity_s00bf_d9f0@@QAEXPAX@Z  00bfddc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?RemoveAllCities@cCommunityEditor@@QAEXPAVcCity_s00bf_4170@@@Z  00bf4e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
