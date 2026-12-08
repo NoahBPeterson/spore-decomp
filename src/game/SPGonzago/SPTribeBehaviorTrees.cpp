@@ -7192,66 +7192,57 @@ void f00da94c0(int self)
 // @ 0x00da9600
 F10 __cdecl FUN_00da9600(void* p)
 {
-  int* piVar2 = (int*)FUN_00c22f50(p);
-  if (piVar2 == 0) return 0.0f;
+  int* pOwner = (int*)FUN_00c22f50(p);
+  if (pOwner == 0) return 0.0f;
 
-  int pi48 = piVar2[0x48];
-  float* pfVar3 = ((TFV)(*(void***)pi48)[0x2c / 4])((void*)pi48);
-  F10 fVar13 = ((TFF)(*(void***)piVar2)[0x60 / 4])((void*)piVar2);
-  int iVar4 = ((TFI)(*(void***)piVar2)[0x4c / 4])((void*)piVar2);
+  int pOwnerXform = pOwner[0x48];
+  float* pOwnerPos = ((TFV)(*(void***)pOwnerXform)[0x2c / 4])((void*)pOwnerXform);
+  F10 fRadius = ((TFF)(*(void***)pOwner)[0x60 / 4])((void*)pOwner);
+  int ownerId = ((TFI)(*(void***)pOwner)[0x4c / 4])((void*)pOwner);
 
-  int* piTmp = (int*)FUN_00c420d0();
-  int* piEnd = (int*)piTmp[1];
-  int* piCur = (int*)*piTmp;
-  if (piCur != piEnd) {
-    do {
-      void* uVar6;
-      if ((void*)*piCur == 0) {
-        uVar6 = 0;
-      } else {
-        void* obj = (void*)*piCur;
-        uVar6 = (void*)((TFVU)(*(void***)obj)[0xb8 / 4])(obj, 0xce9f6639);
-      }
-      int* piVar7 = (int*)FUN_00d99470(uVar6);
-      if (piVar7 != 0) {
-        int iVar8 = ((TFI)(*(void***)piVar7)[0x4c / 4])((void*)piVar7);
-        if (iVar8 != iVar4) {
-          char cVar1 = (char)FUN_00c0d560(piVar7, 1.0f, 0.0f);
-          if (cVar1 == 0) {
-            cVar1 = ((TFCFF)(*(void***)p)[0xc0 / 4])(p, 1.0f, 0.0f);
-            if (cVar1 == 0) goto LAB_00da97b3;
-          }
-          void* puVar9 = ((TFV)(*(void***)piVar7)[0x20 / 4])((void*)piVar7);
-          float fVar14;
-          if (puVar9 == (void*)0x018eb45e) {
-            int pi30 = piVar7[0x30];
-            float* pfVar10 = ((TFV)(*(void***)pi30)[0x2c / 4])((void*)pi30);
-            fVar14 = ((pfVar10[1] - pfVar3[1]) * (pfVar10[1] - pfVar3[1]) +
-                      (*pfVar10 - *pfVar3) * (*pfVar10 - *pfVar3)) +
-                     (pfVar10[2] - pfVar3[2]) * (pfVar10[2] - pfVar3[2]);
-          } else {
-            void* puVar11 = ((TFV)(*(void***)piVar7)[0x20 / 4])((void*)piVar7);
-            if (puVar11 != (void*)0x018eb4b7) goto LAB_00da97b3;
-            char cVar2 = (char)FUN_00da6b10(p, piVar7);
-            if (cVar2 == 0) goto LAB_00da97b3;
-            int pi30 = piVar7[0x30];
-            float* pfVar10 = ((TFV)(*(void***)pi30)[0x2c / 4])((void*)pi30);
-            fVar14 = ((pfVar10[2] - pfVar3[2]) * (pfVar10[2] - pfVar3[2]) +
-                      (pfVar10[1] - pfVar3[1]) * (pfVar10[1] - pfVar3[1])) +
-                     (*pfVar10 - *pfVar3) * (*pfVar10 - *pfVar3);
-          }
-          // LAB_00da97a8:
-          if (fVar14 < fVar13 * fVar13) {
-            void* pcVar12 = FUN_00c22f50(p);
-            FUN_00c8f470(pcVar12, 0, 0x4000, 0x40a00000, piVar7);
-            break;
-          }
-        }
-      }
-    LAB_00da97b3:
-      piCur = piCur + 1;
-      if (piCur == piEnd) return 0.0f;
-    } while (1);
+  int* pList = (int*)FUN_00c420d0();
+  int* pEnd = (int*)pList[1];
+  for (int* pCur = (int*)*pList; pCur != pEnd; pCur = pCur + 1) {
+    void* pStimulus;
+    if ((void*)*pCur == 0) {
+      pStimulus = 0;
+    } else {
+      void* obj = (void*)*pCur;
+      pStimulus = (void*)((TFVU)(*(void***)obj)[0xb8 / 4])(obj, 0xce9f6639);
+    }
+    int* pCandidate = (int*)FUN_00d99470(pStimulus);
+    if (pCandidate == 0) continue;
+    int candidateId = ((TFI)(*(void***)pCandidate)[0x4c / 4])((void*)pCandidate);
+    if (candidateId == ownerId) continue;
+    char bNear = (char)FUN_00c0d560(pCandidate, 1.0f, 0.0f);
+    if (bNear == 0) {
+      bNear = ((TFCFF)(*(void***)p)[0xc0 / 4])(p, 1.0f, 0.0f);
+      if (bNear == 0) continue;
+    }
+    void* pKind = ((TFV)(*(void***)pCandidate)[0x20 / 4])((void*)pCandidate);
+    float fDistSq;
+    if (pKind == (void*)0x018eb45e) {
+      int pCandXform = pCandidate[0x30];
+      float* pCandPos = ((TFV)(*(void***)pCandXform)[0x2c / 4])((void*)pCandXform);
+      fDistSq = ((pCandPos[1] - pOwnerPos[1]) * (pCandPos[1] - pOwnerPos[1]) +
+                 (*pCandPos - *pOwnerPos) * (*pCandPos - *pOwnerPos)) +
+                (pCandPos[2] - pOwnerPos[2]) * (pCandPos[2] - pOwnerPos[2]);
+    } else {
+      void* pKind2 = ((TFV)(*(void***)pCandidate)[0x20 / 4])((void*)pCandidate);
+      if (pKind2 != (void*)0x018eb4b7) continue;
+      char bRelated = (char)FUN_00da6b10(p, pCandidate);
+      if (bRelated == 0) continue;
+      int pCandXform = pCandidate[0x30];
+      float* pCandPos = ((TFV)(*(void***)pCandXform)[0x2c / 4])((void*)pCandXform);
+      fDistSq = ((pCandPos[2] - pOwnerPos[2]) * (pCandPos[2] - pOwnerPos[2]) +
+                 (pCandPos[1] - pOwnerPos[1]) * (pCandPos[1] - pOwnerPos[1])) +
+                (*pCandPos - *pOwnerPos) * (*pCandPos - *pOwnerPos);
+    }
+    if (fDistSq < fRadius * fRadius) {
+      void* pTribe = FUN_00c22f50(p);
+      FUN_00c8f470(pTribe, 0, 0x4000, 0x40a00000, pCandidate);
+      break;
+    }
   }
   return 0.0f;
 }
@@ -7309,14 +7300,13 @@ F10 __cdecl FUN_00da9a00(void* p, u32, u32, u8 param_4, void* stim, u8* outflag)
   void* tribe = FUN_00c22f50(p);
   F10 fVar5 = (F10)FUN_00da82f0(tribe, 0x569236e);
   int iVar4 = FUN_00c22dc0(p);
-  if (iVar4 == 7) goto LAB_00da9a97;
-  if ((param_4 & 1) == 0) {
+  bool bTrigger = (iVar4 == 7);
+  if (!bTrigger && (param_4 & 1) == 0) {
     iVar4 = FUN_00c8f6e0(tribe, 7);
-    if (iVar4 == 0 && (float)fVar5 < fStack_4) goto LAB_00da9a97;
+    bTrigger = (iVar4 == 0 && (float)fVar5 < fStack_4);
   }
-  return 0.0f;
+  if (!bTrigger) return 0.0f;
 
-LAB_00da9a97:
   if ((param_4 & 1) == 0) {
     if (stim != 0) {
       FUN_00d997e0(stim);
@@ -7347,16 +7337,14 @@ F10 __cdecl FUN_00da9ad0(void* p, u32, u32, u8 param_4)
   void* mgr = FUN_00af13b0(p, 5, &fStack_4);
   if ((char)((TClookup)FUN_00af0bd0)(mgr, 5, &fStack_4) == 0) return 0.0f;
 
-  if (FUN_00c22dc0(p) == 8) goto LAB_00da9bb0;
-  if ((param_4 & 1) != 0) return 0.0f;
-  if (FUN_00c8f6e0(tribe, 8) != 0) return 0.0f;
-  {
+  if (FUN_00c22dc0(p) != 8) {
+    if ((param_4 & 1) != 0) return 0.0f;
+    if (FUN_00c8f6e0(tribe, 8) != 0) return 0.0f;
     void* q = (void*)*(u32*)0x0169ef30;
     u32 uVar8 = ((TFU)(*(void***)q)[0x1c / 4])(q);
     F10 fVar6 = (F10)FUN_00da83b0(tribe, (void*)uVar8);
     if (fVar6 >= (F10)fStack_4) return 0.0f;
   }
-LAB_00da9bb0:
   {
     u32 q = *(u32*)0x0169ef30;
     float fv = *(float*)0x0147c218;
@@ -7382,18 +7370,14 @@ F10 __cdecl FUN_00da9c10(void* p, u32, u32, u8 param_4)
   void* mgr = FUN_00af13b0(p, 3, &fStack);
   if ((char)((TClookup)FUN_00af0bd0)(mgr, 3, &fStack) == 0) return 0.0f;
 
-  if (((TCi_p)FUN_00c22dd0)(p) == 1) goto LAB_00da9c93;
-  {
-    void* tribe = ((TCp_p)FUN_00c22f50)(p);
-    char cVar2 = (char)((TCi_pu)FUN_00c8f730)(tribe, 1);
-    if ((param_4 & 1) == 0 && cVar2 != 0) {
-      F10 fVar5 = (F10)FUN_00da82f0(tribe, 0x5218bb3);
-      if (fVar5 < (F10)(float)(int)fStack) goto LAB_00da9c93;
-    }
+  if (((TCi_p)FUN_00c22dd0)(p) == 1) return 1.0f;
+  void* tribe = ((TCp_p)FUN_00c22f50)(p);
+  char cVar2 = (char)((TCi_pu)FUN_00c8f730)(tribe, 1);
+  if ((param_4 & 1) == 0 && cVar2 != 0) {
+    F10 fVar5 = (F10)FUN_00da82f0(tribe, 0x5218bb3);
+    if (fVar5 < (F10)(float)(int)fStack) return 1.0f;
   }
   return 0.0f;
-LAB_00da9c93:
-  return 1.0f;
 }
 
 // @ 0x00da9ca0
@@ -7574,27 +7558,26 @@ F10 __cdecl FUN_00daa170(int* p, u32, u32, u32, void* stim, u8* outflag)
         if ((fVar11 * fVar11 + fVar10 * fVar10) + fVar9 * fVar9 <= 1.0f) {
           FUN_00b3d2c0();
           int iVar4b = ((TFI)(*(void***)p)[0x4c / 4])((void*)p);
-          if (iVar4b == iVar6) goto LAB_00daa278;
-          if (FUN_00d00a70((void*)iVar4b, (void*)iVar6, 1) > 2) goto LAB_00daa278;
-          if (FUN_00d00a70((void*)iVar6, (void*)iVar4b, 1) > 2) goto LAB_00daa278;
+          if (iVar4b == iVar6 ||
+              FUN_00d00a70((void*)iVar4b, (void*)iVar6, 1) > 2 ||
+              FUN_00d00a70((void*)iVar6, (void*)iVar4b, 1) > 2) {
+            if (stim != 0) {
+              FUN_00d997e0(stim);
+            }
+            *outflag = 1;
+            *(void**)((char*)stim + 0x0) = pvVar1;
+            *(int**)((char*)stim + 0x4) = piVar5 + 0x16a;
+            *(void**)((char*)stim + 0x8) = pvVar2;
+            *(void**)((char*)stim + 0xc) = pvVar3;
+            FUN_00bc98f0((void*)(p[0x2d3] + 8), 0x400000, 0);
+            return 1.0f;
+          }
         }
       }
     }
   }
   FUN_00bc98f0((void*)(p[0x2d3] + 8), 0x400000, 0);
   return 0.0f;
-
-LAB_00daa278:
-  if (stim != 0) {
-    FUN_00d997e0(stim);
-  }
-  *outflag = 1;
-  *(void**)((char*)stim + 0x0) = pvVar1;
-  *(int**)((char*)stim + 0x4) = piVar5 + 0x16a;
-  *(void**)((char*)stim + 0x8) = pvVar2;
-  *(void**)((char*)stim + 0xc) = pvVar3;
-  FUN_00bc98f0((void*)(p[0x2d3] + 8), 0x400000, 0);
-  return 1.0f;
 }
 
 // @ 0x00daa2f0
@@ -8211,7 +8194,24 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
             if (st->mi00 == 0)
             {
                 if (changed)
-                    goto movement;
+                {
+                    CTribe* t2 = self->GetTribe();
+                    Vec3_s00da_bdf0 vec;
+                    t2->FUN_00c97b10(&vec, 0xd, self);
+
+                    CTool* tool = t2->mp260;
+                    Vec3_s00da_bdf0*  cam  = (Vec3_s00da_bdf0*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
+
+                    Vec3_s00da_bdf0 dir;
+                    dir.x = cam->x - vec.x;
+                    dir.y = cam->y - vec.y;
+                    dir.z = cam->z - vec.z;
+                    Vec3_s00da_bdf0 n = normalized_safe(dir);
+
+                    self->MoveToPointAndFacingAtSpeed(2, &vec, &n,
+                                                      DAT_01572070, DAT_0157206c);
+                    return true;
+                }
 
                 if ((nb->mi10 >> 1) <= nb->mi1a4 &&
                     static_cast<CLoco&>(*self).IsNearGoal())
@@ -8243,21 +8243,8 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
                     return true;
                 }
             }
-            else if (changed)
-            {
-                goto movement;
-            }
-
-            if (st->mi00 == 0 && (self->m330 & 1) != 0)
-            {
-                st->mi00 = -1;
-                t->FUN_00c97d40(0xd, self);
-                st->mi08 = 0;
-                return true;
-            }
-            break;
-
-        movement:
+            else
+            if (changed)
             {
                 CTribe* t2 = self->GetTribe();
                 Vec3_s00da_bdf0 vec;
@@ -8276,6 +8263,15 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
                                                   DAT_01572070, DAT_0157206c);
                 return true;
             }
+
+            if (st->mi00 == 0 && (self->m330 & 1) != 0)
+            {
+                st->mi00 = -1;
+                t->FUN_00c97d40(0xd, self);
+                st->mi08 = 0;
+                return true;
+            }
+            break;
         }
 
     case 6:
@@ -8500,26 +8496,7 @@ bool FUN_00dac7e0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, Hive
             if (changed)
                 st->mi04 = v;
 
-            if (st->mi04 == 0)
-            {
-                if (changed)
-                    goto movement;
-
-                if (loco->IsNearGoal() || (self->m330 & 1) != 0)
-                {
-                    st->mi04 = -1;
-                    t->FUN_00c97d40(0xc, self);
-                    st->mi08 = 3;
-                    return true;
-                }
-            }
-            else if (changed)
-            {
-                goto movement;
-            }
-            break;
-
-        movement:
+            if (changed)
             {
                 CTribe* t2 = self->GetTribe();
                 float s = ((Fn_f)VT(loco, 0x74))(loco);
@@ -8529,6 +8506,18 @@ bool FUN_00dac7e0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, Hive
                 self->MoveToPointAtSpeed(2, &vec, s + DAT_01572070, s + s);
                 return true;
             }
+
+            if (st->mi04 == 0)
+            {
+                if (loco->IsNearGoal() || (self->m330 & 1) != 0)
+                {
+                    st->mi04 = -1;
+                    t->FUN_00c97d40(0xc, self);
+                    st->mi08 = 3;
+                    return true;
+                }
+            }
+            break;
         }
 
     case 3:
@@ -8895,6 +8884,7 @@ unsigned TRIBE_DOMESTICATE_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int,
         const Vec3_s00da_cd40* self = c->mLoco.GetPosition();
         float radius = animal->mLoco.GetRadius() + c->mLoco.GetRadius();
         void* goal = FUN_00c41ec0(&c->mLoco);
+        bool bGoalFar = false;
         if (*(int*)((char*)goal + 0x5c)) {
             const Vec3_s00da_cd40* mine = c->mLoco.GetPosition();
             const Vec3_s00da_cd40* theirs = (const Vec3_s00da_cd40*)FUN_00c423c0(goal);
@@ -8902,10 +8892,9 @@ unsigned TRIBE_DOMESTICATE_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int,
             float dy = theirs->y - mine->y;
             float dz = theirs->z - mine->z;
             float d = radius + 2.0f;
-            if (d * d < dx * dx + dy * dy + dz * dz)
-                goto near;
+            bGoalFar = d * d < dx * dx + dy * dy + dz * dz;
         }
-        {
+        if (!bGoalFar) {
             float r = -(RandomFloatRange(0.0f, 1.0f) + radius);
             const Vec3_s00da_cd40* facing = c->mLoco.GetFacing();
             Vec3_s00da_cd40 off(facing->x * r, facing->y * r, facing->z * r);
@@ -8915,7 +8904,6 @@ unsigned TRIBE_DOMESTICATE_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int,
             PlanetModel()->DirectionToSurfacePosition(&surf, &target);
             c->MoveToPointAtSpeed(2, &surf, 1.0f, 2.0f);
         }
-    near:
         if (!(animal->mLoco.IsNearGoal() || (animal->mFlags330 & 1))
             || !(c->mLoco.IsNearGoal() || (c->mFlags330 & 1)))
             return 1;
@@ -9086,50 +9074,44 @@ namespace SP {
 bool FUN_00dae0b0(cSPCreatureBase_s00da_dce0* c, int, int, int, int, ChaseBlock* st, float dt)
 {
     cSPCreatureBase_s00da_dce0* tgt = (cSPCreatureBase_s00da_dce0*)c->GetTargetAsCreature();
-    if (tgt == 0 || tgt->IsTargetable() || tgt->mb135 == 0)
-        goto fail;
-
-    {
+    if (tgt != 0 && !tgt->IsTargetable() && tgt->mb135 != 0) {
         const Vec3_s00da_dce0* p = tgt->mLoco.GetPosition();
         float dx = p->x - st->mPos.x;
         float dy = p->y - st->mPos.y;
         float dz = p->z - st->mPos.z;
         float d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 > g_1485720_s00da_dce0)
-            goto fail;
-    }
-
-    switch (st->mState) {
-    case 0: {
-        c->FUN_00c0d0c0(6, 1);
-        float height = c->mLoco.GetSpeed() * FUN_00572a10(1.0f, g_1486114)
-                       + tgt->mLoco.GetSpeed();
-        float dist = c->mLoco.GetDistance();
-        c->MoveToPointAtSpeed(2, &st->mPos, dist, height + dist);
-        st->mState = 1;
-        break;
-    }
-    case 1:
-        if (c->mLoco.IsNearGoal()) {
-            st->mfTimer -= dt;
-            if (st->mfTimer < 0.0f) {
-                st->mHandle = c->PlayAnimationWithTargetObj(0x2c3900c, &tgt->mLoco, -1, -1);
-                st->mState = 2;
+        if (!(d2 > g_1485720_s00da_dce0)) {
+            switch (st->mState) {
+            case 0: {
+                c->FUN_00c0d0c0(6, 1);
+                float height = c->mLoco.GetSpeed() * FUN_00572a10(1.0f, g_1486114)
+                               + tgt->mLoco.GetSpeed();
+                float dist = c->mLoco.GetDistance();
+                c->MoveToPointAtSpeed(2, &st->mPos, dist, height + dist);
+                st->mState = 1;
+                break;
             }
+            case 1:
+                if (c->mLoco.IsNearGoal()) {
+                    st->mfTimer -= dt;
+                    if (st->mfTimer < 0.0f) {
+                        st->mHandle = c->PlayAnimationWithTargetObj(0x2c3900c, &tgt->mLoco, -1, -1);
+                        st->mState = 2;
+                    }
+                }
+                break;
+            case 2:
+                if (c->AnimationFinished(st->mHandle)) {
+                    st->mState = 1;
+                    st->mfTimer = FUN_00572a10(1.0f, g_1470f1c_s00da_dce0);
+                }
+                break;
+            default:
+                break;
+            }
+            return true;
         }
-        break;
-    case 2:
-        if (c->AnimationFinished(st->mHandle)) {
-            st->mState = 1;
-            st->mfTimer = FUN_00572a10(1.0f, g_1470f1c_s00da_dce0);
-        }
-        break;
-    default:
-        break;
     }
-    return true;
-
-fail:
     c->mpBehavior->mStimuli.SetStimulus(0, 0x20, g_147c218_s00da_dce0, 0);
     return false;
 }
@@ -10177,18 +10159,20 @@ int __cdecl FUN_00db10d0(Citizen_s00db_10d0* c, int, int, int, int aa, StEat* st
             aa &= 8;
     }
 
+    bool bTargetAdopted = false;
     if (st->mp14 != 0) {
         VAny* mr = (VAny*)st->mp0c;
         int got = mr ? (int)mr->Query14(0x135b1e8) : 0;
+        bool bRejected = false;
         if (got != (int)Ctx()->GetContainer() && st->mp0c != 0) {
             if (((VAny*)st->mp0c)->Query14(0x4f396a66) != 0)
-                goto lab1279;
+                bRejected = true;
         }
-        {
+        if (!bRejected) {
+            bTargetAdopted = true;
             const Vec3_s00db_10d0* p = ((VSpatial*)((char*)st->mp14 + 0x34))->GetPosition();
             st->vec24 = *p;
-        }
-        {
+
             IRef* o = *(IRef**)((char*)st->mp14 + 0x128);
             IRef* old = st->mp0c;
             if (o != old) {
@@ -10196,8 +10180,7 @@ int __cdecl FUN_00db10d0(Citizen_s00db_10d0* c, int, int, int, int aa, StEat* st
                 st->mp0c = o;
                 if (old) ((VAny*)old)->Rel1c();
             }
-        }
-        {
+
             char* v = (char*)st->mp14;
             if (*(int*)(v + 0x12c) == 5) {
                 Citizen_s00db_10d0* prev = *(Citizen_s00db_10d0**)(v + 0x120);
@@ -10208,13 +10191,9 @@ int __cdecl FUN_00db10d0(Citizen_s00db_10d0* c, int, int, int, int aa, StEat* st
                 }
             }
         }
-        goto lab12bc;
     }
 
-lab1279:
-    if (c->mBundle.Get() != 0)
-        goto lab12bc;
-    {
+    if (!bTargetAdopted && c->mBundle.Get() == 0) {
         IRef* o = (IRef*)Ctx()->GetContainer();
         IRef* old = st->mp0c;
         if (o != old) {
@@ -10224,7 +10203,6 @@ lab1279:
         }
     }
 
-lab12bc:
     if (aa & 2) {
         c->SetStealthed(1, 0);
         if (c->FUN_00c23750() != 0) {
@@ -10256,14 +10234,12 @@ void __cdecl FUN_00db1390(Citizen_s00db_10d0* c, int, int, int ea, int, StEat* s
     if (c->OrdersLocked() == 0) {
         c->SetFacing(k169f3b8, k169f3bc, k169f3c0);
         c->SetOrdersLocked(1);
-        if (bundle == 0)
-            goto lab142d;
-        c->FUN_00c23300(bundle, -1);
+        if (bundle != 0)
+            c->FUN_00c23300(bundle, -1);
     }
     if (bundle != 0 && *(float*)((char*)bundle + 0x134) == k1485378)
         Ctx()->FUN_00ac79e0(c != 0 ? c->mBundle.Get() : 0, c != 0 ? (char*)c + 0x34 : 0);
 
-lab142d:
     if (ea & 2) {
         c->SetStealthed(0, 0);
         c->SetSprinting(0);
@@ -11983,110 +11959,112 @@ char __cdecl FUN_00db5e80(void* creature_, void* tribe_)
     int   count    = 0;
     char* herd;
 
-    herd = (char*)((ObjV*)tribe_)->FUN_00c8fee0();
-    if (herd == 0)
+    do
     {
-        ((ObjV*)tribe_)->FUN_00c8fef0();
         herd = (char*)((ObjV*)tribe_)->FUN_00c8fee0();
         if (herd == 0)
-            goto L_c2;
-    }
-    if ((char*)((ObjV*)creature_)->FUN_00c04590() == herd)
-        goto L_c2;
-
-    {
-        char* it  = *(char**)(herd + 0x40);
-        char* end = *(char**)(herd + 0x44);
-        ret = 1;
-        if (it != end)
         {
-            do
+            ((ObjV*)tribe_)->FUN_00c8fef0();
+            herd = (char*)((ObjV*)tribe_)->FUN_00c8fee0();
+            if (herd == 0)
+                break;
+        }
+        if ((char*)((ObjV*)creature_)->FUN_00c04590() == herd)
+            break;
+
+        {
+            char* it  = *(char**)(herd + 0x40);
+            char* end = *(char**)(herd + 0x44);
+            ret = 1;
+            if (it != end)
             {
-                char* e = *(char**)it;
-                if (e[0xb5e] == 0)
+                do
                 {
-                    count++;
-                    if (*(float*)(e + 0xb20) == *(float*)(creature + 0xb20))
-                        ret = 0;
+                    char* e = *(char**)it;
+                    if (e[0xb5e] == 0)
+                    {
+                        count++;
+                        if (*(float*)(e + 0xb20) == *(float*)(creature + 0xb20))
+                            ret = 0;
+                    }
+                    it += 4;
+                } while (it != end);
+                if (ret == 0)
+                {
+                    evt = 0xbea77fd3;
+                    break;
                 }
-                it += 4;
-            } while (it != end);
-            if (ret == 0)
+            }
+            if (!((u32)count < G1581270))
             {
-                evt = 0xbea77fd3;
-                goto L_c2;
+                evt = 0xab6fe2a9;
+                break;
             }
         }
-        if (!((u32)count < G1581270))
-        {
-            evt = 0xab6fe2a9;
-            goto L_c2;
-        }
-    }
 
-    evt = 0x4f7d2332;
-    FUN_00c0d3a0(creature_);
-    FUN_00acca00((char*)((ObjV*)creature_)->FUN_00c04590() + 0x40, (void**)&creature_);
-    ((ObjV*)creature_)->FUN_00c045a0(herd);
+        evt = 0x4f7d2332;
+        FUN_00c0d3a0(creature_);
+        FUN_00acca00((char*)((ObjV*)creature_)->FUN_00c04590() + 0x40, (void**)&creature_);
+        ((ObjV*)creature_)->FUN_00c045a0(herd);
 
-    {   // eastl::vector<EA::AutoRefCount<cSPCreatureBase>>::push_back at herd+0x40
-        void*  keep = creature_;
-        void** pos;
-        void*  rel;
-        if (creature_ != 0)
-            ((FnV0)(*(void***)creature_)[0])(creature_);          // AddRef
-        pos = *(void***)(herd + 0x44);
-        rel = creature_;
-        if (pos < *(void***)(herd + 0x48))
-        {
-            *(void***)(herd + 0x44) = pos + 1;
-            if (pos != 0)
+        {   // eastl::vector<EA::AutoRefCount<cSPCreatureBase>>::push_back at herd+0x40
+            void*  keep = creature_;
+            void** pos;
+            void*  rel;
+            if (creature_ != 0)
+                ((FnV0)(*(void***)creature_)[0])(creature_);          // AddRef
+            pos = *(void***)(herd + 0x44);
+            rel = creature_;
+            if (pos < *(void***)(herd + 0x48))
             {
-                *pos = creature_;
-                if (creature_ != 0)
-                    ((FnV0)(*(void***)creature_)[0])(creature_);  // AddRef
+                *(void***)(herd + 0x44) = pos + 1;
+                if (pos != 0)
+                {
+                    *pos = creature_;
+                    if (creature_ != 0)
+                        ((FnV0)(*(void***)creature_)[0])(creature_);  // AddRef
+                }
+            }
+            else
+            {
+                ((ObjV*)(herd + 0x40))->FUN_00aea5d0(pos, &keep);
+                rel = keep;
+            }
+            if (rel != 0)
+                ((FnV0)(*(void***)rel)[1])(rel);                      // Release
+        }
+
+        ((ObjV*)creature_)->FUN_00c042e0();
+        {
+            u32 u12 = FUN_00b6f0c0(*(u32*)(tribe + 0x234));
+            ((FnV1)(*(void***)creature_)[0xe4 / 4])(creature_, (void*)u12);
+            ((ObjV*)creature_)->FUN_00c0d950(1);
+            u32 u13 = ((FnU0)(*(void***)tribe_)[0x4c / 4])(tribe_);
+            ((FnV1)(*(void***)creature_)[0x48 / 4])(creature_, (void*)u13);
+        }
+        ((ObjV*)FUN_00cd40b0_s00db_5e80((void*)0x84f037b0))->FUN_00cd6980((void*)0x84f037b0);
+
+        if (((FnC0)(*(void***)(tribe + 0x120))[0x58 / 4])(tribe + 0x120) != 0)
+        {
+            u32 n = ((ObjV*)FUN_00675250(0x9073fca4))->FUN_006766e0(0x9073fca4);
+            if ((u32)(count + 1) >= n)
+                ((ObjV*)FUN_00675250(0x9073fca4))->FUN_00676710(0x9073fca4);
+
+            {
+                u32 loc0 = 0;
+                u32 loc1 = 0;
+                u32 loc2 = 0;
+                u32 bc   = ((ObjV*)creature_)->FUN_00c0bc00(&loc0, *(u32*)(tribe + 0x234), 0, 0);
+                void* prof = (char*)((ObjV*)creature_)->FUN_00c0bbd0() + 0x504;
+                void* r12  = (char*)((ObjV*)tribe_)->FUN_00c8e820(0) + 0x504;
+                void* prop;
+                FUN_00e398e0(0x7a7d8111, r12, (void*)bc);
+                prop = FUN_0067cb30(0x3110f7cf, prof);
+                ((ObjV*)prop)->FUN_0060d860(0x3110f7cf, prof);
             }
         }
-        else
-        {
-            ((ObjV*)(herd + 0x40))->FUN_00aea5d0(pos, &keep);
-            rel = keep;
-        }
-        if (rel != 0)
-            ((FnV0)(*(void***)rel)[1])(rel);                      // Release
-    }
+    } while (0);
 
-    ((ObjV*)creature_)->FUN_00c042e0();
-    {
-        u32 u12 = FUN_00b6f0c0(*(u32*)(tribe + 0x234));
-        ((FnV1)(*(void***)creature_)[0xe4 / 4])(creature_, (void*)u12);
-        ((ObjV*)creature_)->FUN_00c0d950(1);
-        u32 u13 = ((FnU0)(*(void***)tribe_)[0x4c / 4])(tribe_);
-        ((FnV1)(*(void***)creature_)[0x48 / 4])(creature_, (void*)u13);
-    }
-    ((ObjV*)FUN_00cd40b0_s00db_5e80((void*)0x84f037b0))->FUN_00cd6980((void*)0x84f037b0);
-
-    if (((FnC0)(*(void***)(tribe + 0x120))[0x58 / 4])(tribe + 0x120) != 0)
-    {
-        u32 n = ((ObjV*)FUN_00675250(0x9073fca4))->FUN_006766e0(0x9073fca4);
-        if ((u32)(count + 1) >= n)
-            ((ObjV*)FUN_00675250(0x9073fca4))->FUN_00676710(0x9073fca4);
-
-        {
-            u32 loc0 = 0;
-            u32 loc1 = 0;
-            u32 loc2 = 0;
-            u32 bc   = ((ObjV*)creature_)->FUN_00c0bc00(&loc0, *(u32*)(tribe + 0x234), 0, 0);
-            void* prof = (char*)((ObjV*)creature_)->FUN_00c0bbd0() + 0x504;
-            void* r12  = (char*)((ObjV*)tribe_)->FUN_00c8e820(0) + 0x504;
-            void* prop;
-            FUN_00e398e0(0x7a7d8111, r12, (void*)bc);
-            prop = FUN_0067cb30(0x3110f7cf, prof);
-            ((ObjV*)prop)->FUN_0060d860(0x3110f7cf, prof);
-        }
-    }
-
-L_c2:
     if (((FnC0)(*(void***)(tribe + 0x120))[0x58 / 4])(tribe + 0x120) != 0)
     {
         u32   a;
@@ -13381,6 +13359,7 @@ bool TRIBE_HEAL_OTHER_Tick(cSPCreatureCitizen_s00db_9380* c, int, int, int, int,
             c->mpEnv->mMotion.Play(0, 0x20, gHealTimeLimit, 0);
         }
 
+        bool bMisaligned = false;
         if (CreatureStateCode(pSubject)) {
             float fCosLimit = cosf(GetPropertyT(gpTribeProperties, 0x362cc818, 45.0f) * kHalfDegree);
             const Vec3_s00db_9380* pSubjPos = pSubj->GetPosition();
@@ -13393,15 +13372,13 @@ bool TRIBE_HEAL_OTHER_Tick(cSPCreatureCitizen_s00db_9380* c, int, int, int, int,
             pSubj->GetFacing(&subjFacing);
             float fDot = toSelfDir.z * -subjFacing.z + toSelfDir.y * -subjFacing.y
                        + toSelfDir.x * -subjFacing.x;
-            if (fDot <= fCosLimit)
-                goto Move_Closer;
+            bMisaligned = fDot <= fCosLimit;
         }
 
-        if (fSeparation <= (fMaxRange - fStartFraction) * 0.75f + fStartFraction)
+        if (!bMisaligned && fSeparation <= (fMaxRange - fStartFraction) * 0.75f + fStartFraction)
             return true;
     }
 
-Move_Closer:
     {
         Vec3_s00db_9380 surf;
         PlanetModel_s00db_9380()->DirectionToSurfacePosition(&surf, &approach, 1.0f, 2.0f);
@@ -13634,24 +13611,21 @@ uint32_t FUN_00dbab60(void* param_1, void* arg0, void* arg1, void* arg2, void* a
         return FUN_00da6270_s00db_ab60(param_1, 0xf);
 
     // actor validation: a specific "tribe" component id (0x4f396a66)
-    if (arg0 != 0 && FUN_00d998d0_s00db_ab60(arg0, 0x4f396a66) != 0)
-        goto active;
+    bool bActive = FUN_00d998d0_s00db_ab60(arg0, 0x4f396a66) != 0;
 
-    if (*(int*)arg1 < 4 || DAT_01581374 != 0) {
+    if (!bActive && (*(int*)arg1 < 4 || DAT_01581374 != 0)) {
         FUN_00b3d2c0(0.0f);
         int n = (int)FUN_00d00780(0.0f);
-        if (n > 1)
-            goto active;
+        bActive = n > 1;
     }
     // distance/score test against the blackboard target (squared distance
     // compared with 1.0f) -> return 0 when out of range
-    {
+    if (!bActive) {
         float dx = 0.0f;
         if (1.0f < dx * dx)
             return 0;
     }
 
-active:
     // score-based selection: best target gives the animation/route
     if (arg0 != 0) {
         // if ((cVar3 != 0) && (param_1 == pcVar9)) { cTribeModeStrategy::Instance();
@@ -13659,7 +13633,7 @@ active:
     }
 
     switch (*(int*)arg1) {
-    case 0:  goto out;
+    case 0:  return 1;
     case 1:  SP_normalized_safe(0, 0, 1.0f, 2.0f);
              cSPCreatureBase_MoveToPointAndFacingAtSpeed(param_1, 2, 0, 0.0f, 0, 0);
              return 1;
@@ -13677,7 +13651,6 @@ active:
              return 1;
     default: break;
     }
-out:
     return 1;
 }
 
@@ -13809,28 +13782,29 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
     SpatialObj* target = 0;
     int ebp = 0;
 
+    bool bHaveTarget = false;
     if (self->GetNounID() == kNounCitizen) {
         AnimEntry* r = self->mpAnimMgr->mSub.PlayIdleAnimation(0x80, 0);
         if (r) {
             f10 = r->mValue;
             target = r->mpObject;
-            goto haveTarget;
-        }
-        r = self->mpAnimMgr->mSub.PlayIdleAnimation(0, 0x8000000);
-        if (r) {
-            f10 = r->mValue;
-            target = r->mpObject;
-            goto haveTarget;
+            bHaveTarget = true;
+        } else {
+            r = self->mpAnimMgr->mSub.PlayIdleAnimation(0, 0x8000000);
+            if (r) {
+                f10 = r->mValue;
+                target = r->mpObject;
+                bHaveTarget = true;
+            }
         }
     }
-    if (mp) {
+    if (!bHaveTarget && mp) {
         target = mp->mpTarget;
         dest = mp->mDest;
         f18 = (float)mp->mA;
         ebp = mp->mB;
         if (mp->mC > 0) f1c = (float)mp->mC;
     }
-haveTarget:
     AnimRecord* const rec = self->mpAnimMgr->FUN_00bca2c0();
     SpatialObj* const tgt = target ? (SpatialObj*)target->Cast(0x1186577) : 0;
     res->mState = 4;
@@ -13838,6 +13812,7 @@ haveTarget:
         int t = rec->mType;
         if (t == 4 || t == 0x1c) res->mState = t;
     }
+    bool bCheckDest = true;
     if (tgt) {
         SpatialObj* const old = res->mpObject;
         if (tgt != old) {
@@ -13863,10 +13838,9 @@ haveTarget:
             if (!citizen) return false;
             return FUN_00da6270((Citizen*)citizen, res->mState);
         }
-        goto haveDest;
+        bCheckDest = false;
     }
-    if (dest.x == kNoDest.x && dest.y == kNoDest.y && dest.z == kNoDest.z) return false;
-haveDest:
+    if (bCheckDest && dest.x == kNoDest.x && dest.y == kNoDest.y && dest.z == kNoDest.z) return false;
     if (citizen) {
         CreatureSub* const sub = &citizen->mSub34;
         if (sub->FUN_00cee330()) {
@@ -13959,10 +13933,6 @@ haveDest:
 bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
 {
     MinimapMsg* msg = (MinimapMsg*)pMessage;
-    IWindow* attackWin;
-    IconMapIterator attackIt;
-    uint32 attackID;
-    uint32 attackColor;
 
     switch (messageID) {
     case 0x19d6324:
@@ -14011,9 +13981,8 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
         if (!(it->mFlags & 1)) {
             BringToFront(pWin);
         }
-        attackWin = pWin; attackIt = it; attackID = key + 1; attackColor = color;
-        goto show_attack;
-        break;
+        ShowAttackIcon(pWin, it, key + 1, color, 0x5e51b8c, 10.0f, 2.0f);
+        return false;
     }
 
     case 0x30aa01b: {
@@ -14037,8 +14006,8 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
             if (!(it->mFlags & 1)) {
                 BringToFront(pWin);
             }
-            attackWin = pWin; attackIt = it; attackID = key + 1; attackColor = color;
-        goto show_attack;
+            ShowAttackIcon(pWin, it, key + 1, color, 0x5e51b8c, 10.0f, 2.0f);
+            return false;
         } else {
             IconMapIterator it = mIconInfos.find(key);
             if (it == mIconInfos.end()) break;
@@ -14047,8 +14016,8 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
             if (!(it->mFlags & 1)) {
                 BringToFront(pWin);
             }
-            attackWin = pWin; attackIt = it; attackID = key + 1; attackColor = color;
-        goto show_attack;
+            ShowAttackIcon(pWin, it, key + 1, color, 0x5e51b8c, 10.0f, 2.0f);
+            return false;
         }
         break;
     }
@@ -14153,9 +14122,8 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
         if (!(it->mFlags & 1)) {
             BringToFront(pWin);
         }
-        attackWin = pWin; attackIt = it; attackID = key + 1; attackColor = color;
-        goto show_attack;
-        break;
+        ShowAttackIcon(pWin, it, key + 1, color, 0x5e51b8c, 10.0f, 2.0f);
+        return false;
     }
 
     case 0x58b817b: {
@@ -14220,20 +14188,14 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
         if (!(it->mFlags & 1)) {
             BringToFront(pWin);
         }
-        attackWin = pWin; attackIt = it; attackID = key + 1; attackColor = color;
-        goto show_attack;
-        break;
+        ShowAttackIcon(pWin, it, key + 1, color, 0x5e51b8c, 10.0f, 2.0f);
+        return false;
     }
 
     case 0x66603cd:
         gMinimapFeedbackFlags[msg->mKey].mbSeen = true;
         break;
     }
-    return false;
-
-show_attack:
-    // the common attack-icon tail shared by 0x354b9e8, 0x30aa01b, 0x55d55d9 and 0x5c3bed8
-    ShowAttackIcon(attackWin, attackIt, attackID, attackColor, 0x5e51b8c, 10.0f, 2.0f);
     return false;
 }
 
