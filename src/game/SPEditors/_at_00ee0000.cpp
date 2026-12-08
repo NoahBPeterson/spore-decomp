@@ -54,6 +54,7 @@ extern "C" char g_16c780c[];
 #include <string.h>
 #include "EA/Variant.h"
 #include <algorithm>
+#include <new>
 #include "SP/cHerd.h"
 #include "SP/cVehicle.h"
 #include "EA/UTFWin/IWinProc.h"
@@ -1957,26 +1958,6 @@ static inline R vcallR(T* p) {
 
 // ---- items of slice s00ee9840 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Entry;
-class cSPUILayout_s00ee_9840;
-struct IHost;
-struct IHost {
-    void SetOwner(void* p);
-};
-struct IWinButton {
-    virtual void V00() {} virtual void V04() {} virtual void V08() {} virtual void V0c() {}
-    virtual void V10() {} virtual void V14() {} virtual void V18() {} virtual void V1c() {}
-    virtual uint32_t GetState() { return 0; }                  // 0x20
-};
-class cSPUILayout_s00ee_9840 { public:
-    virtual void V0() {}
-    virtual void AddRef() {}                                   // 0x04
-    virtual void Release() {}                                  // 0x08
-    cSPUILayout_s00ee_9840* Ctor();                                       // 0x810000
-    uint8_t  Init(const void* pKey, uint8_t a, uint32_t id);   // 0x8120d0
-    uint8_t  SetParentWin(EA::UTFWin::IWindow* pWin, uint8_t a, uint32_t id); // 0x8121b0
-    EA::UTFWin::IWindow* FindWindowByID(uint32_t id, uint8_t recurse);     // 0x8105b0
-    void     Shutdown(uint32_t a);                             // 0x811ad0
-};
 struct IRefObj {
     EA::UTFWin::IWinProc* AsWinProc() { return (EA::UTFWin::IWinProc*)((uint8_t*)this + 4); }
     virtual void V0() {}
@@ -2037,7 +2018,7 @@ struct TutorialsUI_s00ee_9840 {
     void ToggleHint(int a, int b);              // 0xefbbe0
 };
 uint32_t ColorRGBToU32(const float* pColor); // 0x458a40
-IWinButton* InterfaceCast_IWinButton(EA::UTFWin::IWindow* p); // 0x5ca960
+EA::UTFWinControls::IWinButton* InterfaceCast_IWinButton(EA::UTFWin::IWindow* p); // 0x5ca960
 void*  GetSpeciesManager();                  // 0x401090
 struct SpeciesMgr;
 struct ProfileVector {
@@ -2108,7 +2089,7 @@ struct Entry {
     EA::UTFWin::IWindow* mWinB;       // +0x18
     EA::UTFWin::IWindow* mWinSlider;  // +0x1c  (gradient handle)
     EA::UTFWin::IWindow* mWinHandle;  // +0x20
-    cSPUILayout_s00ee_9840* mLayout; // +0x24
+    cSPUILayout* mLayout; // +0x24
     IRefObj* mPoints;     // +0x28
     uint8_t  mPressed;    // +0x2c
     float    mPos;        // +0x30  (normalized 0..1)
@@ -2182,7 +2163,7 @@ struct View {
     EA::UTFWin::IWindow* mWinB;          // +0x18
     EA::UTFWin::IWindow* mWinRenderWindow;      // +0x1c
     EA::UTFWin::IWindow* mWinBakingIndicator;   // +0x20
-    cSPUILayout_s00ee_9840* mLayout;    // +0x24
+    cSPUILayout* mLayout;    // +0x24
     void*    mMsgServer;     // +0x28
     void*    mMsgTarget;     // +0x2c
     void*    mMsgIds;        // +0x30 -> 0x148ad44 (3 u32 ids)
@@ -6123,10 +6104,10 @@ uint8_t MsgHandler::Handle(EA::UTFWin::IWindow* sender, Msg* msg)
             return result;
         }
         case 0x16b1858d: {
-            IWinButton* btn = InterfaceCast_IWinButton(sender);
+            EA::UTFWinControls::IWinButton* btn = InterfaceCast_IWinButton(sender);
             if (btn != 0) {
                 KillSetiEffects(0xe76c9b4f, GetRecorderState_s00ee_9840());
-                uint32_t v = btn->GetState();
+                uint32_t v = btn->GetButtonState();
                 ((Host*)((uint8_t*)this - 8))->Fn8240((v >> 2) & 1);
             }
             break;
@@ -6198,7 +6179,7 @@ void Entry::Dtor()
     *(void* volatile*)((uint8_t*)this + 4) = (void*)g_148aca8;
     IRefObj* pts = *(IRefObj* volatile*)&this->mPoints;
     if (pts != 0)  pts->Release();
-    if (this->mLayout != 0)  ((cSPUILayout_s00ee_9840*)this->mLayout)->Release();
+    if (this->mLayout != 0)  this->mLayout->Release();
     if (this->mWinHandle != 0) this->mWinHandle->Release();
     if (this->mWinSlider != 0) this->mWinSlider->Release();
     if (this->mWinB != 0)      this->mWinB->Release();
@@ -6266,7 +6247,7 @@ void Entry::Shutdown()
         this->mOwner = 0;
         p->Release();
     }
-    if (this->mLayout != 0) this->mLayout->Shutdown(1u);
+    if (this->mLayout != 0) this->mLayout->Shutdown(true);
 }
 
 // @ 0x00ee9e90
@@ -6300,7 +6281,7 @@ void Entry::SetColor(ColorRGB_s00ee_9840 color)
     }
     TutorialsUI_s00ee_9840* ui = *(TutorialsUI_s00ee_9840**)(*(int*)&g_16c7aa4 + 0xd4);
     ui->ToggleHint(0x96, 0x97);
-    cSPUILayout_s00ee_9840* lay = this->mLayout;
+    cSPUILayout* lay = this->mLayout;
     uint32_t c = ColorRGBToU32(&this->mColor.r);
     EA::UTFWin::IWindow* w = lay->FindWindowByID(0x7e099a4, 1);
     if (w != 0) w->SetShadeColor(c);
@@ -6376,17 +6357,17 @@ uint8_t Entry::Init(EA::UTFWin::IWindow* pOwner, float pos, float r, float g, fl
 
     if (this->mOwner != 0) {
         void* p = EAAllocate(0x18, (const char*)0x13f6b3c, 0, 0, 0, 0);
-        cSPUILayout_s00ee_9840* lay = p ? ((cSPUILayout_s00ee_9840*)p)->Ctor() : 0;
+        cSPUILayout* lay = p ? new (p) cSPUILayout() : 0;
         if (lay != this->mLayout) {
             if (lay != 0) lay->AddRef();
-            cSPUILayout_s00ee_9840* oldl = this->mLayout;
+            cSPUILayout* oldl = this->mLayout;
             this->mLayout = lay;
             if (oldl != 0) oldl->Release();
         }
-        if (!this->mLayout->Init((const void*)0x15ac864, 0, 0x5b598fa)) {
-            this->mLayout->Shutdown(1u);
+        if (!this->mLayout->Init(*(const EA::ResourceMan::Key*)0x15ac864, false, 0x5b598fa)) {
+            this->mLayout->Shutdown(true);
             if (this->mLayout != 0) {
-                cSPUILayout_s00ee_9840* q = this->mLayout;
+                cSPUILayout* q = this->mLayout;
                 this->mLayout = 0;
                 q->Release();
             }
