@@ -2396,7 +2396,7 @@ struct SurfObj {
     void FUN_00c9ff40(void* v, void* a, void* b);              // surface query -> two floats
 };
 void* __cdecl SP_normalized_safe(void* out, float* v);
-bool __cdecl FUN_006a0ae0(void* param_1, void* alloc, int* outCount, void** outData);
+bool __cdecl FUN_006a0ae0(void* propList, void* alloc, int* outCount, void** outData);
 // ---- items of slice s00eeb770 end
 
 // ---- items of slice s00eed3f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3068,14 +3068,14 @@ bool __cdecl f_ee0d70(Container* c, Elem_s00ee_0d70* e, int value)
 }
 
 // @ 0x00ee0eb0
-bool __cdecl f_ee0eb0(Container* c, Elem_s00ee_0d70* e, void* p3, int arg4, unsigned id)
+bool __cdecl f_ee0eb0(Container* c, Elem_s00ee_0d70* e, void* p3, int value, unsigned id)
 {
     bool r = false;
-    if (FUN_00eddf30(e, p3, (void*)arg4, (void*)id)) {
+    if (FUN_00eddf30(e, p3, (void*)value, (void*)id)) {
         switch (id) {
-        case 0x742bdb0: r = f_ee0af0(c, e, arg4); break;
-        case 0x742bdc0: r = f_ee0c30(c, e, arg4); break;
-        case 0x742bdd0: r = f_ee0d70(c, e, arg4); break;
+        case 0x742bdb0: r = f_ee0af0(c, e, value); break;
+        case 0x742bdc0: r = f_ee0c30(c, e, value); break;
+        case 0x742bdd0: r = f_ee0d70(c, e, value); break;
         }
     }
     return r;
@@ -3165,7 +3165,7 @@ void __cdecl f_ee1140(int key, char value)
         operator_delete(v.begin);
 }
 // @ 0x00ee1200
-void __cdecl f_ee1200(int key, int arg2)
+void __cdecl f_ee1200(int key, int value)
 {
     IntVec v;
     v.begin = 0; v.end = 0; v.cap = 0;
@@ -3174,7 +3174,7 @@ void __cdecl f_ee1200(int key, int arg2)
         if (*it != 0) {
             IObj* r = (IObj*)(*it)->Query(0x13f94d4);
             if (r != 0)
-                r->FUN_00bfc470(arg2);
+                r->FUN_00bfc470(value);
         }
     }
     for (IObj** q = (IObj**)v.begin; q < (IObj**)v.end; ++q) {
@@ -3256,14 +3256,14 @@ void __fastcall f_ee12c0(CCLarge2* c)
 }
 
 // @ 0x00ee1510
-void __cdecl f_ee1510(int key, float param_2)
+void __cdecl f_ee1510(int key, float increment)
 {
     IntVec v;
     v.begin = 0; v.end = 0; v.cap = 0;
     g_16c7aa4_s00ee_0d70->f74->FUN_00f40d00(key, &v);
     static const float kMin = 1.5258789e-05f;
-    if (param_2 < kMin)
-        param_2 = kMin;
+    if (increment < kMin)
+        increment = kMin;
     for (IObj** it = (IObj**)v.begin; it != (IObj**)v.end; ++it) {
         IObj* obj = (*it == 0) ? 0 : (IObj*)(*it)->Query(0x1186577);
         if (!obj->FUN_00c88940(0xb78987ff)) {
@@ -3271,7 +3271,7 @@ void __cdecl f_ee1510(int key, float param_2)
             obj->FUN_00c88a00(0xb78987ff);
         }
         float f = obj->GetFloat();
-        obj->FUN_00c8a020(0xb78987ff, f + param_2);
+        obj->FUN_00c8a020(0xb78987ff, f + increment);
     }
     for (IObj** q = (IObj**)v.begin; q < (IObj**)v.end; ++q) {
         if (*q != 0)
@@ -6810,7 +6810,7 @@ void View::SetPoints(int* pPositions, int* pColors)
 }
 
 // @ 0x00eeb770
-void __fastcall f_00eeb770(CCList* c, int dummy, int param_2, char param_3)
+void __fastcall f_00eeb770(CCList* c, int dummy, int context, char bNotify)
 {
     (void)dummy;
     if (c->begin != c->end) {
@@ -6818,7 +6818,7 @@ void __fastcall f_00eeb770(CCList* c, int dummy, int param_2, char param_3)
         do {
             ListEntry* e = *it;
             ListEntry* tmp = e;
-            e->v24(param_2);
+            e->v24(context);
             if (e->flag != 0) {
                 e->v20();
                 ListEntry** p = c->begin;
@@ -6841,7 +6841,7 @@ void __fastcall f_00eeb770(CCList* c, int dummy, int param_2, char param_3)
                     b->v40(0x03475385, (unsigned)u);
                     b->v58();
                 }
-                if (param_3 != 0) {
+                if (bNotify != 0) {
                     MsgObj* m = GetMsgServer();
                     m->v14(0xd69290d7, 0, 0);
                 }
@@ -6932,18 +6932,18 @@ void __cdecl f_00eebf90(int p1, int p2)
 }
 
 // @ 0x00eebfc0
-bool __cdecl f_00eebfc0(int param_1, int* param_2)
+bool __cdecl f_00eebfc0(int propList, int* key)
 {
     bool found = false;
     int cnt;
     void* data;
-    if (FUN_006a0ae0((void*)param_1, g_016c7a58, &cnt, &data)) {
+    if (FUN_006a0ae0((void*)propList, g_016c7a58, &cnt, &data)) {
         int n = cnt;
         int* p = (int*)data;
         for (int i = 0; i < n; i++) {
             if (found)
                 break;
-            if (p[0] == param_2[0] && p[1] == param_2[1] && p[2] == param_2[2])
+            if (p[0] == key[0] && p[1] == key[1] && p[2] == key[2])
                 found = true;
             else
                 found = false;
@@ -7063,15 +7063,15 @@ Vec3i __cdecl f_00eec3d0(int* in)
 }
 
 // @ 0x00eec440
-void __cdecl f_00eec440(int* param_1)
+void __cdecl f_00eec440(int* pEntry)
 {
-    void* a = g_16c7aa4_s00ee_b770->f74->FUN_00f3d780(param_1);
+    void* a = g_16c7aa4_s00ee_b770->f74->FUN_00f3d780(pEntry);
     if (a == 0)
         return;
     PhysObj* obj = (PhysObj*)a;
     if (obj->QueryInterface(0x01186577) == 0)
         return;
-    void* body = g_16c7aa4_s00ee_b770->f74->FUN_00f3e8a0(*param_1);
+    void* body = g_16c7aa4_s00ee_b770->f74->FUN_00f3e8a0(*pEntry);
     if (body == 0)
         return;
     if (!((BodyObj*)body)->FUN_00f25680())
@@ -7081,17 +7081,17 @@ void __cdecl f_00eec440(int* param_1)
         return;
 
     float tmp[2];
-    ((SurfObj*)(void*)r)->FUN_00c9ff40((float*)param_1 + 1, &tmp[0], &tmp[1]);
+    ((SurfObj*)(void*)r)->FUN_00c9ff40((float*)pEntry + 1, &tmp[0], &tmp[1]);
     float norm[3];
-    float* dir = (float*)SP_normalized_safe(norm, (float*)param_1 + 1);
+    float* dir = (float*)SP_normalized_safe(norm, (float*)pEntry + 1);
     float scale = tmp[0];
     float sx = dir[0] * scale;
     float sy = dir[1] * scale;
     float sz = dir[2] * scale;
-    ((float*)param_1)[1] = sx;
-    ((float*)param_1)[2] = sy;
-    ((float*)param_1)[3] = sz;
-    ((float*)param_1)[0x88] = tmp[1];
+    ((float*)pEntry)[1] = sx;
+    ((float*)pEntry)[2] = sy;
+    ((float*)pEntry)[3] = sz;
+    ((float*)pEntry)[0x88] = tmp[1];
 }
 
 // @ 0x00eec540
@@ -7204,53 +7204,53 @@ float __cdecl f00eed3f0(cNoun* key, float value, char flagA, char flagB, float* 
 // @ 0x00eed720
 void __cdecl f00eed720(cNoun* noun, SpinOwner* owner, SpinOut* out)
 {
-    char cVar1 = DAT_015acb40;
+    char bGlobalFlag = DAT_015acb40;
     Mgr* mgr = DAT_016c7aa4_s00ee_d3f0->mManager;
-    int  uVar8;
-    bool bVar9;
+    int  iconSentinel;
+    bool bSpinFlag;
     int  state = 1;
 
     if (noun != mgr->fn3f00()) {
         cNoun* asset = mgr->fn3e8a0(noun->mInstanceID);
         if (FUN_00eece20_s00ee_d3f0(asset) != 0xe34e8a60) {
             if (owner->mField71 == 0) {
-                uVar8 = 1;
-                bVar9 = true;
+                iconSentinel = 1;
+                bSpinFlag = true;
             } else {
-                uVar8 = 0;
-                bVar9 = false;
+                iconSentinel = 0;
+                bSpinFlag = false;
             }
             PropRef38* prop = (PropRef38*)VC1(owner, 0xb8, 0x175cdc9);
             if (prop != 0 && prop->mType == 9)
-                bVar9 = true;
+                bSpinFlag = true;
             state = asset->fn255d0() == 0;
             if (asset != 0 && asset->fn25680()) {
-                uVar8 = 0;
-                bVar9 = false;
+                iconSentinel = 0;
+                bSpinFlag = false;
                 if (asset->fn256e0())
                     state = 0;
                 else if (asset->fn256a0())
                     state = 3;
             }
         } else {
-            uVar8 = 0;
-            bVar9 = true;
+            iconSentinel = 0;
+            bSpinFlag = true;
         }
     } else {
-        uVar8 = 0;
-        bVar9 = true;
+        iconSentinel = 0;
+        bSpinFlag = true;
     }
 
     out->mFlags |= 2;
-    if (cVar1)
+    if (bGlobalFlag)
         out->mFlags |= 0x10;
     else
         out->mFlags &= ~0x10u;
-    out->mField04 = uVar8;
+    out->mField04 = iconSentinel;
     out->mState = state;
     out->mValue = noun->mField220;
     out->mFlags2 = 0;
-    if (bVar9)
+    if (bSpinFlag)
         out->mFlags2 |= 0x10;
     else
         out->mFlags2 &= ~0x10u;
@@ -7305,31 +7305,31 @@ int __cdecl f00eed8c0(const EA::ResourceMan::Key* key)
 }
 
 // @ 0x00eed920
-bool __cdecl f00eed920(int param1, int param2)
+bool __cdecl f00eed920(int listId, int value)
 {
     int* local = 0;
-    bool ok = FUN_005bf0e0(param1, &local) && FUN_005bf7c0(local, param2);
+    bool ok = FUN_005bf0e0(listId, &local) && FUN_005bf7c0(local, value);
     if (local != 0)
         VC0(local, 4);
     return ok;
 }
 
 // @ 0x00eed970
-bool __cdecl f00eed970(int param1, int param2)
+bool __cdecl f00eed970(int listId, int key)
 {
     int* local = 0;
-    bool ok = FUN_005bf0e0(param1, &local) && FUN_00eebfc0(local, param2);
+    bool ok = FUN_005bf0e0(listId, &local) && FUN_00eebfc0(local, key);
     if (local != 0)
         VC0(local, 4);
     return ok;
 }
 
 // @ 0x00eed9c0
-bool __cdecl f00eed9c0(int param1, int param2)
+bool __cdecl f00eed9c0(int listId, int value)
 {
     int* local = 0;
-    if (FUN_005bf0e0(param1, &local)) {
-        FUN_00eec760(local, param2);
+    if (FUN_005bf0e0(listId, &local)) {
+        FUN_00eec760(local, value);
         if (local != 0)
             VC0(local, 4);
         return true;
@@ -7656,17 +7656,17 @@ void __cdecl FUN_00eee530(float* p1, float* p2, float* p3, float* p4, float* out
 }
 
 // @ 0x00eee760
-void __cdecl FUN_00eee760(void* arg1, ListRange* list)
+void __cdecl FUN_00eee760(void* target, ListRange* list)
 {
     {
         void* gsv = *(void**)((char*)gpGameState + 0x74);   // loaded into a dead local by the original
         (void)gsv;
     }
-    if (!arg1)
+    if (!target)
         return;
     if (list->pBegin == list->pEnd)
         return;
-    void* pv = FUN_00f3d780(arg1);
+    void* pv = FUN_00f3d780(target);
     void* edi;
     if (pv)
         edi = (void*)((Noun*)pv)->Cast(0x1186577);
@@ -7702,14 +7702,14 @@ void __cdecl FUN_00eee760(void* arg1, ListRange* list)
 }
 
 // @ 0x00eeea50
-bool __cdecl FUN_00eeea50(AssetRef* arg1, ExtCall* outStr)
+bool __cdecl FUN_00eeea50(AssetRef* asset, ExtCall* outStr)
 {
     bool bl = false;
-    if (FUN_004bbe20((void*)arg1->type, 1)) {
+    if (FUN_004bbe20((void*)asset->type, 1)) {
         ResKey3 key;
-        key.a = arg1->p0;
+        key.a = asset->p0;
         key.b = 0x30bdee3;
-        key.c = arg1->p2;
+        key.c = asset->p2;
         void* slot = 0;
         ResMgr* mgr = (ResMgr*)FUN_0067dcd0();
         mgr->Slot3(&key, &slot, 0, 0, 0, 0);
@@ -7729,7 +7729,7 @@ bool __cdecl FUN_00eeea50(AssetRef* arg1, ExtCall* outStr)
         }
         return bl;
     }
-    if (arg1->type != (void*)0xb1b104)
+    if (asset->type != (void*)0xb1b104)
         return bl;
     CSString cs;
     ((ExtCall*)&cs)->FUN_006b5060();
@@ -7737,7 +7737,7 @@ bool __cdecl FUN_00eeea50(AssetRef* arg1, ExtCall* outStr)
         void* slot = 0;
         PropMgr_s00ee_de20* pm = FUN_0067de30_s00ee_de20();
         bool ok = ((bool(__thiscall*)(void*, uint32_t, uint32_t, IPropList_s00ee_de20**))(*(void***)pm)[0x2c / 4])
-            (pm, (uint32_t)arg1->p0, (uint32_t)arg1->p2, (IPropList_s00ee_de20**)&slot);
+            (pm, (uint32_t)asset->p0, (uint32_t)asset->p2, (IPropList_s00ee_de20**)&slot);
         if (ok) {
             if (FUN_006a1360(slot, 0x71e9bd1, &cs)) {
                 outStr->FUN_005c3d90(((ExtCall*)&cs)->FUN_006b55c0());
