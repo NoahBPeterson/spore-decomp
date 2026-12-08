@@ -871,52 +871,35 @@ void FUN_00796800(int pMatrix)
 // @ 0x00796910
 int FUN_00796910(int *pBindMats,int *pBoneInfo,int pPose,int *ppOut,float *pRootMat,float *pPostMat)
 {
+  int boneByteOffset;
   float curMat[16];
   float boneMat[16];
-  float sqrt2Vec[4];
-  float zeroVec[4];
-  float halfVec[4];
+  float row2Part[4];
   float oneVec[4];
-  float row0[4];
   float row1[4];
   float row2[4];
-  float trans[4];
-  float row2Part[4];
   float deadRow2[4];
+  float row0[4];
+  float trans[4];
   float deadRow1[4];
   float deadTrans[4];
   float deadRow1b[4];
   float deadTrans2[4];
   float deadRow0[4];
+  float zeroVec[4];
+  float sqrt2Vec[4];
+  float halfVec[4];
   float deadRow0b[4];
   float deadRow2b[4];
   float deadRow2c[4];
-  float matStack[1007];
-  int boneByteOffset;
+  float matStack[1061];  // matrix push/pop stack; sized so the frame is retail's 0x11e4 bytes
+  float *pStackNext;
   unsigned int boneCount;
   int boneFlags;
-  float fVar3;
-  float *pfVar4;
   unsigned int stackOp;
   float *pStackTop;
   float *pOut;
   unsigned int boneIndex;
-  float fVar9;
-  float fVar10;
-  float fVar11;
-  float fVar12;
-  float fVar13;
-  float fVar14;
-  float fVar15;
-  float fVar16;
-  float fVar17;
-  float fVar18;
-  float fVar19;
-  float fVar20;
-  float fVar21;
-  float fVar22;
-  float fVar23;
-  float fVar24;
   
   pOut = (float *)*ppOut;
   curMat[0] = *pRootMat;
@@ -957,131 +940,131 @@ int FUN_00796910(int *pBindMats,int *pBoneInfo,int pPose,int *ppOut,float *pRoot
     boneByteOffset = 0;
     pStackTop = matStack + 75;
     do {
-      pfVar4 = ((FrameAtProc)FUN_011fda50)((void*)pPose, boneIndex);
-      fVar9 = sqrt2Vec[0] * *pfVar4;
-      fVar10 = sqrt2Vec[1] * pfVar4[1];
-      fVar11 = sqrt2Vec[2] * pfVar4[2];
-      fVar12 = sqrt2Vec[3] * pfVar4[3];
-      fVar13 = (zeroVec[0] - fVar9) * fVar9 + halfVec[0];
-      fVar14 = (zeroVec[1] - fVar10) * fVar10 + halfVec[1];
-      fVar15 = (zeroVec[2] - fVar11) * fVar11 + halfVec[2];
-      fVar16 = fVar12 * fVar11 + fVar10 * fVar9;
-      fVar18 = fVar12 * fVar9 + fVar11 * fVar10;
-      fVar20 = fVar12 * fVar10 + fVar9 * fVar11;
-      fVar22 = fVar10 * fVar9 - fVar12 * fVar11;
-      fVar23 = fVar11 * fVar10 - fVar12 * fVar9;
-      fVar12 = fVar9 * fVar11 - fVar12 * fVar10;
-      fVar24 = fVar14 + fVar13;
-      fVar14 = fVar15 + fVar14;
-      fVar13 = fVar13 + fVar15;
-      fVar9 = pfVar4[4];
-      fVar10 = pfVar4[5];
-      fVar11 = pfVar4[6];
-      boneMat[0] = (fVar16 * curMat[4] + fVar14 * curMat[0]) + fVar12 * curMat[8];
-      boneMat[1] = (fVar16 * curMat[5] + fVar14 * curMat[1]) + fVar12 * curMat[9];
-      boneMat[2] = (fVar16 * curMat[6] + fVar14 * curMat[2]) + fVar12 * curMat[10];
-      boneMat[3] = (fVar16 * curMat[7] + fVar14 * curMat[3]) + fVar12 * curMat[11];
-      boneMat[4] = (fVar13 * curMat[4] + fVar22 * curMat[0]) + fVar18 * curMat[8];
-      boneMat[5] = (fVar13 * curMat[5] + fVar22 * curMat[1]) + fVar18 * curMat[9];
-      boneMat[6] = (fVar13 * curMat[6] + fVar22 * curMat[2]) + fVar18 * curMat[10];
-      boneMat[7] = (fVar13 * curMat[7] + fVar22 * curMat[3]) + fVar18 * curMat[11];
-      boneMat[8] = (fVar23 * curMat[4] + fVar20 * curMat[0]) + fVar24 * curMat[8];
-      boneMat[9] = (fVar23 * curMat[5] + fVar20 * curMat[1]) + fVar24 * curMat[9];
-      boneMat[10] = (fVar23 * curMat[6] + fVar20 * curMat[2]) + fVar24 * curMat[10];
-      boneMat[11] = (fVar23 * curMat[7] + fVar20 * curMat[3]) + fVar24 * curMat[11];
-      boneMat[12] = ((fVar10 * curMat[4] + fVar9 * curMat[0]) + fVar11 * curMat[8]) +
-                   curMat[12] * oneVec[0];
-      boneMat[13] = ((fVar10 * curMat[5] + fVar9 * curMat[1]) + fVar11 * curMat[9]) +
+      float *pBone = ((FrameAtProc)FUN_011fda50)((void*)pPose, boneIndex);
+      float qx = sqrt2Vec[0] * pBone[0];
+      float qy = sqrt2Vec[1] * pBone[1];
+      float qz = sqrt2Vec[2] * pBone[2];
+      float qw = sqrt2Vec[3] * pBone[3];
+      float diagX = (zeroVec[0] - qx) * qx + halfVec[0];
+      float diagY = (zeroVec[1] - qy) * qy + halfVec[1];
+      float diagZ = (zeroVec[2] - qz) * qz + halfVec[2];
+      float rot01 = qw * qz + qy * qx;
+      float rot12 = qw * qx + qz * qy;
+      float rot20 = qw * qy + qx * qz;
+      float rot10 = qy * qx - qw * qz;
+      float rot21 = qz * qy - qw * qx;
+      float rot02 = qx * qz - qw * qy;
+      float rot22 = diagY + diagX;
+      float rot00 = diagZ + diagY;
+      float rot11 = diagX + diagZ;
+      float tx = pBone[4];
+      float ty = pBone[5];
+      float tz = pBone[6];
+      boneMat[0] = (rot01 * curMat[4] + rot00 * curMat[0]) + rot02 * curMat[8];
+      boneMat[1] = (rot01 * curMat[5] + rot00 * curMat[1]) + rot02 * curMat[9];
+      boneMat[2] = (rot01 * curMat[6] + rot00 * curMat[2]) + rot02 * curMat[10];
+      boneMat[3] = (rot01 * curMat[7] + rot00 * curMat[3]) + rot02 * curMat[11];
+      boneMat[4] = (rot11 * curMat[4] + rot10 * curMat[0]) + rot12 * curMat[8];
+      boneMat[5] = (rot11 * curMat[5] + rot10 * curMat[1]) + rot12 * curMat[9];
+      boneMat[6] = (rot11 * curMat[6] + rot10 * curMat[2]) + rot12 * curMat[10];
+      boneMat[7] = (rot11 * curMat[7] + rot10 * curMat[3]) + rot12 * curMat[11];
+      boneMat[8] = (rot21 * curMat[4] + rot20 * curMat[0]) + rot22 * curMat[8];
+      boneMat[9] = (rot21 * curMat[5] + rot20 * curMat[1]) + rot22 * curMat[9];
+      boneMat[10] = (rot21 * curMat[6] + rot20 * curMat[2]) + rot22 * curMat[10];
+      boneMat[11] = (rot21 * curMat[7] + rot20 * curMat[3]) + rot22 * curMat[11];
+      boneMat[12] = ((ty * curMat[4] + tx * curMat[0]) + tz * curMat[8]) +
+                    curMat[12] * oneVec[0];
+      boneMat[13] = ((ty * curMat[5] + tx * curMat[1]) + tz * curMat[9]) +
                     curMat[13] * oneVec[1];
-      boneMat[14] = ((fVar10 * curMat[6] + fVar9 * curMat[2]) + fVar11 * curMat[10]) +
+      boneMat[14] = ((ty * curMat[6] + tx * curMat[2]) + tz * curMat[10]) +
                     curMat[14] * oneVec[2];
-      boneMat[15] = ((fVar10 * curMat[7] + fVar9 * curMat[3]) + fVar11 * curMat[11]) +
+      boneMat[15] = ((ty * curMat[7] + tx * curMat[3]) + tz * curMat[11]) +
                     curMat[15] * oneVec[3];
       boneFlags = *(int *)(pBoneInfo[2] + boneIndex * 4);
       if ((DAT_01634380 == -1) || (DAT_01634380 == boneFlags)) {
         (*DAT_01634378_s0079_6910)(boneFlags,&boneMat[0],0,DAT_0163437c);
       }
-      pfVar4 = (float *)(*pBindMats + boneByteOffset);
-      fVar9 = *pfVar4;
-      fVar10 = pfVar4[1];
-      fVar11 = pfVar4[2];
-      fVar12 = pfVar4[6];
-      fVar13 = pfVar4[4];
-      fVar14 = (fVar9 * boneMat[0] + fVar10 * boneMat[4]) + fVar11 * boneMat[8];
-      fVar15 = (fVar9 * boneMat[1] + fVar10 * boneMat[5]) + fVar11 * boneMat[9];
-      fVar16 = (fVar9 * boneMat[2] + fVar10 * boneMat[6]) + fVar11 * boneMat[10];
-      fVar18 = (fVar9 * boneMat[3] + fVar10 * boneMat[7]) + fVar11 * boneMat[11];
-      fVar9 = pfVar4[5];
-      fVar10 = pfVar4[9];
-      fVar11 = pfVar4[10];
-      fVar20 = (fVar13 * boneMat[0] + fVar9 * boneMat[4]) + fVar12 * boneMat[8];
-      fVar22 = (fVar13 * boneMat[1] + fVar9 * boneMat[5]) + fVar12 * boneMat[9];
-      fVar23 = (fVar13 * boneMat[2] + fVar9 * boneMat[6]) + fVar12 * boneMat[10];
-      fVar24 = (fVar13 * boneMat[3] + fVar9 * boneMat[7]) + fVar12 * boneMat[11];
-      fVar9 = pfVar4[8];
-      fVar12 = pfVar4[0xc];
-      fVar13 = pfVar4[0xd];
-      fVar17 = (fVar9 * boneMat[0] + fVar10 * boneMat[4]) + fVar11 * boneMat[8];
-      fVar19 = (fVar9 * boneMat[1] + fVar10 * boneMat[5]) + fVar11 * boneMat[9];
-      fVar21 = (fVar9 * boneMat[2] + fVar10 * boneMat[6]) + fVar11 * boneMat[10];
-      fVar10 = (fVar9 * boneMat[3] + fVar10 * boneMat[7]) + fVar11 * boneMat[11];
-      fVar9 = pfVar4[0xe];
-      trans[0] = ((fVar12 * boneMat[0] + fVar13 * boneMat[4]) + fVar9 * boneMat[8]) +
+      float *pBind = (float *)(*pBindMats + boneByteOffset);
+      float b00 = pBind[0];
+      float b01 = pBind[1];
+      float b02 = pBind[2];
+      float b12 = pBind[6];
+      float b10 = pBind[4];
+      float w00 = (b00 * boneMat[0] + b01 * boneMat[4]) + b02 * boneMat[8];
+      float w01 = (b00 * boneMat[1] + b01 * boneMat[5]) + b02 * boneMat[9];
+      float w02 = (b00 * boneMat[2] + b01 * boneMat[6]) + b02 * boneMat[10];
+      float w03 = (b00 * boneMat[3] + b01 * boneMat[7]) + b02 * boneMat[11];
+      float b11 = pBind[5];
+      float b21 = pBind[9];
+      float b22 = pBind[10];
+      float w10 = (b10 * boneMat[0] + b11 * boneMat[4]) + b12 * boneMat[8];
+      float w11 = (b10 * boneMat[1] + b11 * boneMat[5]) + b12 * boneMat[9];
+      float w12 = (b10 * boneMat[2] + b11 * boneMat[6]) + b12 * boneMat[10];
+      float w13 = (b10 * boneMat[3] + b11 * boneMat[7]) + b12 * boneMat[11];
+      float b20 = pBind[8];
+      float b30 = pBind[0xc];
+      float b31 = pBind[0xd];
+      float w20 = (b20 * boneMat[0] + b21 * boneMat[4]) + b22 * boneMat[8];
+      float w21 = (b20 * boneMat[1] + b21 * boneMat[5]) + b22 * boneMat[9];
+      float w22 = (b20 * boneMat[2] + b21 * boneMat[6]) + b22 * boneMat[10];
+      float w23 = (b20 * boneMat[3] + b21 * boneMat[7]) + b22 * boneMat[11];
+      float b32 = pBind[0xe];
+      trans[0] = ((b30 * boneMat[0] + b31 * boneMat[4]) + b32 * boneMat[8]) +
                     boneMat[12] * oneVec[0];
-      trans[1] = ((fVar12 * boneMat[1] + fVar13 * boneMat[5]) + fVar9 * boneMat[9]) +
+      trans[1] = ((b30 * boneMat[1] + b31 * boneMat[5]) + b32 * boneMat[9]) +
                     boneMat[13] * oneVec[1];
-      trans[2] = ((fVar12 * boneMat[2] + fVar13 * boneMat[6]) + fVar9 * boneMat[10]) +
+      trans[2] = ((b30 * boneMat[2] + b31 * boneMat[6]) + b32 * boneMat[10]) +
                     boneMat[14] * oneVec[2];
-      trans[3] = ((fVar12 * boneMat[3] + fVar13 * boneMat[7]) + fVar9 * boneMat[11]) +
+      trans[3] = ((b30 * boneMat[3] + b31 * boneMat[7]) + b32 * boneMat[11]) +
                     boneMat[15] * oneVec[3];
-      row0[0] = fVar14;
-      row0[1] = fVar15;
-      row0[2] = fVar16;
-      row0[3] = fVar18;
-      row1[0] = fVar20;
-      row1[1] = fVar22;
-      row1[2] = fVar23;
-      row1[3] = fVar24;
-      row2[0] = fVar17;
-      row2[1] = fVar19;
-      row2[2] = fVar21;
-      row2[3] = fVar10;
+      row0[0] = w00;
+      row0[1] = w01;
+      row0[2] = w02;
+      row0[3] = w03;
+      row1[0] = w10;
+      row1[1] = w11;
+      row1[2] = w12;
+      row1[3] = w13;
+      row2[0] = w20;
+      row2[1] = w21;
+      row2[2] = w22;
+      row2[3] = w23;
       if (pPostMat != (float *)0x0) {
-        fVar9 = *pPostMat;
-        fVar11 = pPostMat[1];
-        fVar12 = pPostMat[2];
-        fVar13 = pPostMat[4];
-        fVar3 = pPostMat[6];
-        row0[0] = (fVar11 * fVar20 + fVar9 * fVar14) + fVar12 * fVar17;
-        row0[1] = (fVar11 * fVar22 + fVar9 * fVar15) + fVar12 * fVar19;
-        row0[2] = (fVar11 * fVar23 + fVar9 * fVar16) + fVar12 * fVar21;
-        row0[3] = (fVar11 * fVar24 + fVar9 * fVar18) + fVar12 * fVar10;
-        fVar9 = pPostMat[5];
-        fVar11 = pPostMat[9];
-        fVar12 = pPostMat[8];
-        row1[0] = (fVar9 * fVar20 + fVar13 * fVar14) + fVar3 * fVar17;
-        row1[1] = (fVar9 * fVar22 + fVar13 * fVar15) + fVar3 * fVar19;
-        row1[2] = (fVar9 * fVar23 + fVar13 * fVar16) + fVar3 * fVar21;
-        row1[3] = (fVar9 * fVar24 + fVar13 * fVar18) + fVar3 * fVar10;
-        row2Part[0] = fVar11 * fVar20 + fVar12 * fVar14;
-        row2Part[1] = fVar11 * fVar22 + fVar12 * fVar15;
-        row2Part[2] = fVar11 * fVar23 + fVar12 * fVar16;
-        row2Part[3] = fVar11 * fVar24 + fVar12 * fVar18;
-        fVar9 = pPostMat[10];
-        row2[0] = row2Part[0] + fVar9 * fVar17;
-        row2[1] = row2Part[1] + fVar9 * fVar19;
-        row2[2] = row2Part[2] + fVar9 * fVar21;
-        row2[3] = row2Part[3] + fVar9 * fVar10;
-        fVar9 = pPostMat[0xd];
-        fVar11 = pPostMat[0xc];
-        fVar12 = pPostMat[0xe];
-        trans[0] = ((fVar9 * fVar20 + fVar11 * fVar14) + fVar12 * fVar17) +
+        float p00 = pPostMat[0];
+        float p01 = pPostMat[1];
+        float p02 = pPostMat[2];
+        float p10 = pPostMat[4];
+        float p12 = pPostMat[6];
+        row0[0] = (p01 * w10 + p00 * w00) + p02 * w20;
+        row0[1] = (p01 * w11 + p00 * w01) + p02 * w21;
+        row0[2] = (p01 * w12 + p00 * w02) + p02 * w22;
+        row0[3] = (p01 * w13 + p00 * w03) + p02 * w23;
+        float p11 = pPostMat[5];
+        float p21 = pPostMat[9];
+        float p20 = pPostMat[8];
+        row1[0] = (p11 * w10 + p10 * w00) + p12 * w20;
+        row1[1] = (p11 * w11 + p10 * w01) + p12 * w21;
+        row1[2] = (p11 * w12 + p10 * w02) + p12 * w22;
+        row1[3] = (p11 * w13 + p10 * w03) + p12 * w23;
+        row2Part[0] = p21 * w10 + p20 * w00;
+        row2Part[1] = p21 * w11 + p20 * w01;
+        row2Part[2] = p21 * w12 + p20 * w02;
+        row2Part[3] = p21 * w13 + p20 * w03;
+        float p22 = pPostMat[10];
+        row2[0] = row2Part[0] + p22 * w20;
+        row2[1] = row2Part[1] + p22 * w21;
+        row2[2] = row2Part[2] + p22 * w22;
+        row2[3] = row2Part[3] + p22 * w23;
+        float p31 = pPostMat[0xd];
+        float p30 = pPostMat[0xc];
+        float p32 = pPostMat[0xe];
+        trans[0] = ((p31 * w10 + p30 * w00) + p32 * w20) +
                       trans[0] * oneVec[0];
-        trans[1] = ((fVar9 * fVar22 + fVar11 * fVar15) + fVar12 * fVar19) +
+        trans[1] = ((p31 * w11 + p30 * w01) + p32 * w21) +
                       trans[1] * oneVec[1];
-        trans[2] = ((fVar9 * fVar23 + fVar11 * fVar16) + fVar12 * fVar21) +
+        trans[2] = ((p31 * w12 + p30 * w02) + p32 * w22) +
                       trans[2] * oneVec[2];
-        trans[3] = ((fVar9 * fVar24 + fVar11 * fVar18) + fVar12 * fVar10) +
+        trans[3] = ((p31 * w13 + p30 * w03) + p32 * w23) +
                       trans[3] * oneVec[3];
         deadRow2c[0] = row2[0];
         deadRow2c[1] = row2[1];
@@ -1102,7 +1085,7 @@ int FUN_00796910(int *pBindMats,int *pBoneInfo,int pPose,int *ppOut,float *pRoot
       pOut[4] = row0[1];
       pOut[0xb] = trans[2];
       stackOp = *(unsigned int *)(boneFlags + boneIndex * 4) & 3;
-      pfVar4 = pStackTop;
+      pStackNext = pStackTop;
       if (stackOp == 2) {
         *pStackTop = curMat[0];
         pStackTop[1] = curMat[1];
@@ -1116,7 +1099,7 @@ int FUN_00796910(int *pBindMats,int *pBoneInfo,int pPose,int *ppOut,float *pRoot
         pStackTop[9] = curMat[9];
         pStackTop[10] = curMat[10];
         pStackTop[0xb] = curMat[11];
-        pfVar4 = pStackTop + 0x10;
+        pStackNext = pStackTop + 0x10;
         pStackTop[0xc] = curMat[12];
         pStackTop[0xd] = curMat[13];
         pStackTop[0xe] = curMat[14];
@@ -1145,7 +1128,7 @@ int FUN_00796910(int *pBindMats,int *pBoneInfo,int pPose,int *ppOut,float *pRoot
         curMat[1] = pStackTop[-0xf];
         curMat[2] = pStackTop[-0xe];
         curMat[3] = pStackTop[-0xd];
-        pfVar4 = pStackTop + -0x10;
+        pStackNext = pStackTop + -0x10;
         curMat[4] = pStackTop[-0xc];
         curMat[5] = pStackTop[-0xb];
         curMat[6] = pStackTop[-10];
@@ -1162,7 +1145,7 @@ int FUN_00796910(int *pBindMats,int *pBoneInfo,int pPose,int *ppOut,float *pRoot
       boneByteOffset = boneByteOffset + 0x40;
       boneIndex = boneIndex + 1;
       pOut = pOut + 0xc;
-      pStackTop = pfVar4;
+      pStackTop = pStackNext;
       deadRow2[0] = row2[0];
       deadRow2[1] = row2[1];
       deadRow2[2] = row2[2];

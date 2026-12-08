@@ -2,7 +2,7 @@
 007965c0 143 complete store sequence; returns `this` in eax like the original; compiler schedules the identity-matrix stores differently flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 007966f0 130 complete scaled-matrix store; SIMD transpose schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00796800 237 complete scaled-matrix store; float multiply must use SSE not x87 (subnormal double rounding), flags /O2 /MD /Gy /EHsc /TP /arch:SSE2
-00796910 2741 complete Ghidra transcription of FUN_00796910; hand-scheduled SSE matrix kernel, MSVC keeps a spilled scratch/frame (4221 bytes vs 1460); equiv FAIL only signed zero (-0.0 vs +0.0, 0 ULP) at first-iteration outputs 4a430000/4a430014, 5/107 valid flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
+00796910 3347 complete transcription of FUN_00796910 (goto removed, matrices named); hand-scheduled SSE matrix kernel, MSVC keeps a spilled scratch/frame (4221 bytes vs 1460); equiv FAIL only signed zero (-0.0 vs +0.0, 0 ULP) at first-iteration outputs 4a430000/4a430014, 5/107 valid flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00796ed0 5826 complete reconstruction of FUN_00796ed0; hand-scheduled SSE matrix kernel (emits 6301 bytes vs 2882); flags /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast; difftest PASS (240 valid inputs, 98.0% coverage, no mismatch; replay None)
 00797a20 5746 complete Ghidra transcription of FUN_00797a20; hand-scheduled SSE spherical-harmonic kernel (emits 6587 bytes vs 4873); equiv WEAK (767 valid inputs, 3.3% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00798d30 122 complete equivalence PASS; SSE identity rebuild / call dispatch schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
