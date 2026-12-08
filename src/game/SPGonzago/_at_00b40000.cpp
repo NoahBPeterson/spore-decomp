@@ -2864,6 +2864,19 @@ struct World70_s00b4_c270 {
 };
 extern World70_s00b4_c270* g_167eb70_s00b4_c270;      // 0x0167eb70
 struct Sim_s00b4_c270 {
+    char  pad0[0x20];
+    uint  mMode;                // +0x20  0 = sandbox, 1 = tick the world, else plain update
+    uchar mEnabled;             // +0x24
+    char  pad25[0x0b];
+    uchar mFlag30;              // +0x30
+    char  pad31[0x2f];
+    uint* mpObjBegin;           // +0x60  live scene objects (eastl::vector)
+    uint* mpObjEnd;             // +0x64
+    char  pad68[0x418];
+    void** mpObjTable;          // +0x480 object hashtable buckets
+    uint  mObjTableCount;       // +0x484
+    char  pad488[0x104c];
+    int   mReentry;             // +0x14d4
     void  tick(uint param);                             // 0x00b4c270
     void  fwd(int unused, uint n);                      // 0x00b4c5e0
     void  cmd(uint key1, uint key2, float f);           // 0x00b4c600
@@ -6175,7 +6188,6 @@ void __fastcall FUN_00b4c170(void* self, int /*edx*/, int mode)
 // @ 0x00b4c270
 void Sim_s00b4_c270::tick(uint param)
 {
-    char* s = (char*)this;
     float dt = (float)param * g_13f9428;
 
     if (FUN_01021260() != 0) {
@@ -6185,13 +6197,13 @@ void Sim_s00b4_c270::tick(uint param)
         if (ice <= v) g_167eb74 = 0;
     }
 
-    if (*(int*)(s + 0x20) == 0 && g_167ecd0 != 0) FUN_00b54b80();
+    if (mMode == 0 && g_167ecd0 != 0) FUN_00b54b80();
 
-    if (*(char*)(s + 0x24) == 0) return;
+    if (mEnabled == 0) return;
 
     FUN_00db90c0(dt);
 
-    switch (*(uint*)(s + 0x20)) {
+    switch (mMode) {
     case 0:
         if (g_167ecd0 != 0) ((Recv*)this)->FUN_00b57c40(param);
         break;
@@ -6202,8 +6214,8 @@ void Sim_s00b4_c270::tick(uint param)
 
         // 1. every live object that is not yet registered in ht58 gets added.
         {
-            uint* it  = *(uint**)(s + 0x60);
-            uint* end = *(uint**)(s + 0x64);
+            uint* it  = mpObjBegin;
+            uint* end = mpObjEnd;
             for (; it != end; ++it) {
                 void* o = (void*)*it;
                 if (o != 0 && *(char*)((char*)o + 0x75) != 0) {
@@ -6211,18 +6223,18 @@ void Sim_s00b4_c270::tick(uint param)
                     uint key = (uint)o;
                     w->ht58.find(&r, &key);
                     if (r.node == w->ht58.arr[w->ht58.count])
-                        FUN_00b4a720(o, param, *(uchar*)(s + 0x30), 1);
+                        FUN_00b4a720(o, param, mFlag30, 1);
                 }
             }
         }
 
         // 2. sweep the +0x480 hashtable; flagged entries are retired once.
         {
-            void**  base   = *(void***)(s + 0x480);
+            void**  base   = mpObjTable;
             char*   it     = (char*)base[0];
             void**  bucket = base;
             if (it == 0) { ++bucket; while (*bucket == 0) ++bucket; it = (char*)*bucket; }
-            char* end = (char*)base[*(uint*)(s + 0x484)];
+            char* end = (char*)base[mObjTableCount];
             for (; it != end; ) {
                 char* o = *(char**)it;
                 uint  flags = *(uint*)(o + 0x50);
@@ -6237,8 +6249,8 @@ void Sim_s00b4_c270::tick(uint param)
 
         // 3. same retirement pass over the object vector.
         {
-            uint* it  = *(uint**)(s + 0x60);
-            uint* end = *(uint**)(s + 0x64);
+            uint* it  = mpObjBegin;
+            uint* end = mpObjEnd;
             for (; it != end; ++it) {
                 char* o = (char*)*it;
                 uint  flags = *(uint*)(o + 0x50);
@@ -6249,7 +6261,7 @@ void Sim_s00b4_c270::tick(uint param)
 
         // 4. the +0x3c container: drive every matching entry.
         {
-            Recv*  ctr = (Recv*)((char*)g_167eb70_s00b4_c270 + 0x3c);
+            Recv*  ctr = (Recv*)g_167eb70_s00b4_c270->iter3c;
             uint   it[2];
             it[0] = (uint)FUN_00e31100(ctr);
             for (void* e = ctr->FUN_00b72230(it); e != 0; e = ctr->FUN_00b72230(it)) {
@@ -6280,7 +6292,7 @@ void Sim_s00b4_c270::tick(uint param)
                 } else {
                     b = (((VObj48*)o)->v48() == 0);
                 }
-                FUN_00b4a720(o, param, *(uchar*)(s + 0x30), (int)b);
+                FUN_00b4a720(o, param, mFlag30, (int)b);
                 FUN_00b3dbb0(e);
                 if (b == 0) ((Recv*)e)->FUN_00b45ca0(dt);
             }
@@ -6294,12 +6306,12 @@ void Sim_s00b4_c270::tick(uint param)
     }
 
     default: {
-        uint* it  = *(uint**)(s + 0x60);
-        uint* end = *(uint**)(s + 0x64);
+        uint* it  = mpObjBegin;
+        uint* end = mpObjEnd;
         for (; it != end; ++it) {
             void* o = (void*)*it;
             if (o != 0 && *(char*)((char*)o + 0x75) != 0)
-                FUN_00b4a720(o, param, *(uchar*)(s + 0x30), 1);
+                FUN_00b4a720(o, param, mFlag30, 1);
         }
         break;
     }
@@ -6317,13 +6329,11 @@ void Sim_s00b4_c270::fwd(int /*unused*/, uint n)
 // @ 0x00b4c600
 void Sim_s00b4_c270::cmd(uint key1, uint key2, float f)
 {
-    char* s = (char*)this;
-
-    if (*(int*)(s + 0x20) == 0) {
+    if (mMode == 0) {
         FUN_00b57bf0(key1, key2, f);
         return;
     }
-    if (*(int*)(s + 0x20) != 1) return;
+    if (mMode != 1) return;
 
     World70_s00b4_c270* w = g_167eb70_s00b4_c270;
     Iter i1, i2;
@@ -6707,9 +6717,7 @@ uchar __fastcall FUN_00b4cee0(void* self, int /*edx*/, uint msg, char* data)
 // @ 0x00b4d140
 void Sim_s00b4_c270::d140()
 {
-    char* s = (char*)this;
-
-    if (*(int*)(s + 0x14d4) != 0) return;
+    if (mReentry != 0) return;
 
     void* pmgr = FUN_0067de30();
 
