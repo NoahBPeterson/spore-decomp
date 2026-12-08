@@ -8230,19 +8230,19 @@ Rec_s00a0_bcf0* ItemVec_s00a0_bcf0::DoInsertValue(Rec_s00a0_bcf0* position, cons
         if (end != 0) {
             // Construct the slot one past the end from the last live element, then
             // shift [position, end-1) one to the right and store `value` at position.
-            RecConstruct(end, (Rec_s00a0_bcf0*)((char*)end - 0x1c));
+            RecConstruct(end, end - 1);
         }
-        FUN_00a096e0(position, (Rec_s00a0_bcf0*)((char*)end - 0x1c), end);
+        FUN_00a096e0(position, end - 1, end);
         position->f0 = ((Rec_s00a0_bcf0*)&value)->f0;
         position->f4 = ((Rec_s00a0_bcf0*)&value)->f4;
         position->f8 = ((Rec_s00a0_bcf0*)&value)->f8;
         if (&position->s != &((Rec_s00a0_bcf0*)&value)->s)
             position->s.Assign(((Rec_s00a0_bcf0*)&value)->s.begin, ((Rec_s00a0_bcf0*)&value)->s.end);
-        mpEnd = (Rec_s00a0_bcf0*)((char*)mpEnd + 0x1c);
+        mpEnd = mpEnd + 1;
         return 0;
     }
 
-    uint nOld = (uint)(((char*)end - (char*)mpBegin) / 0x1c);
+    uint nOld = (uint)(end - mpBegin);
     uint nCap;
     if (nOld == 0)
         nCap = 1;
@@ -8260,23 +8260,23 @@ Rec_s00a0_bcf0* ItemVec_s00a0_bcf0::DoInsertValue(Rec_s00a0_bcf0* position, cons
     if (pos != 0)
         RecConstruct(pos, (const Rec_s00a0_bcf0*)&value);
     Rec_s00a0_bcf0* oldEnd = mpEnd;
-    Rec_s00a0_bcf0* newEnd = FUN_00a095f0(position, oldEnd, (Rec_s00a0_bcf0*)((char*)pos + 0x1c));
-    FUN_00a09630(position, oldEnd, (Rec_s00a0_bcf0*)((char*)pos + 0x1c));
+    Rec_s00a0_bcf0* newEnd = FUN_00a095f0(position, oldEnd, pos + 1);
+    FUN_00a09630(position, oldEnd, pos + 1);
     begin = mpBegin;
     if (begin != 0 && ((int*)begin)[-1] != 0)
         operator_delete__(begin);
     mpEnd = newEnd;
     mpBegin = pNew;
-    mpCapacity = (Rec_s00a0_bcf0*)((char*)pNew + nCap * 0x1c);
+    mpCapacity = pNew + nCap;
     return 0;
 }
 
 // @ 0x00a0be60
 void ItemVec_s00a0_bcf0::DoInsertValues(Rec_s00a0_bcf0* position, uint n, const Rec_s00a0_bcf0& value)
 {
-    uint size = (uint)(((char*)mpEnd - (char*)mpBegin) / 0x1c);
+    uint size = (uint)(mpEnd - mpBegin);
     if (n > size) {
-        uint newCap = (uint)(((char*)mpEnd - (char*)mpBegin) / 0x1c) * 2;
+        uint newCap = (uint)(mpEnd - mpBegin) * 2;
         if (size == 0)
             newCap = 1;
         uint need = size + n;
@@ -8291,7 +8291,7 @@ void ItemVec_s00a0_bcf0::DoInsertValues(Rec_s00a0_bcf0* position, uint n, const 
         Rec_s00a0_bcf0* pos = FUN_00a095f0(begin, position, pNew);
         FUN_00a09630(begin, position, pNew);
         FUN_00a09cc0(pos, n, value);
-        Rec_s00a0_bcf0* mid = (Rec_s00a0_bcf0*)((char*)pos + n * 0x1c);
+        Rec_s00a0_bcf0* mid = pos + n;
         Rec_s00a0_bcf0* oldEnd = mpEnd;
         Rec_s00a0_bcf0* newEnd = FUN_00a095f0(position, oldEnd, mid);
         FUN_00a09630(position, oldEnd, mid);
@@ -8300,7 +8300,7 @@ void ItemVec_s00a0_bcf0::DoInsertValues(Rec_s00a0_bcf0* position, uint n, const 
             operator_delete__(begin);
         mpEnd = newEnd;
         mpBegin = pNew;
-        mpCapacity = (Rec_s00a0_bcf0*)((char*)pNew + need * 0x1c);
+        mpCapacity = pNew + need;
         return;
     }
     if (n == 0)
@@ -8310,21 +8310,21 @@ void ItemVec_s00a0_bcf0::DoInsertValues(Rec_s00a0_bcf0* position, uint n, const 
     FUN_00a09560(&buf, (Rec_s00a0_bcf0*)&value, (Rec_s00a0_bcf0*)((char*)&value + 0x1c), 0);
 
     Rec_s00a0_bcf0* end = mpEnd;
-    uint have = (uint)(((char*)end - (char*)position) / 0x1c);
+    uint have = (uint)(end - position);
     Rec_s00a0_bcf0* src;
     if (n < have) {
         // Shift the tail right, then overwrite the gap with `value`.
-        src = (Rec_s00a0_bcf0*)((char*)end - n * 0x1c);
+        src = end - n;
         FUN_00a09560(&buf, src, end, end);
-        mpEnd = (Rec_s00a0_bcf0*)((char*)mpEnd + n * 0x1c);
+        mpEnd = mpEnd + n;
         FUN_00a096e0(position, src, end);
-        src = (Rec_s00a0_bcf0*)((char*)position + n * 0x1c);
+        src = position + n;
     } else {
         FUN_00a09cc0(end, n - have, buf.p ? *buf.p : value);
         Rec_s00a0_bcf0* oldEnd = mpEnd;
-        mpEnd = (Rec_s00a0_bcf0*)((char*)mpEnd + (n - have) * 0x1c);
+        mpEnd = mpEnd + (n - have);
         FUN_00a09560(&buf, position, oldEnd, (Rec_s00a0_bcf0*)mpEnd);
-        mpEnd = (Rec_s00a0_bcf0*)((char*)mpEnd + have * 0x1c);
+        mpEnd = mpEnd + have;
         src = position;
     }
     FUN_00a095a0(position, src, (const Rec_s00a0_bcf0*)&value);
@@ -8336,28 +8336,28 @@ void ItemVec_s00a0_bcf0::DoInsertValues(Rec_s00a0_bcf0* position, uint n, const 
 SubItemVec* __cdecl ConstructSubCursor(SubItemVec* out, const Sub_s00a0_bcf0* first, const Sub_s00a0_bcf0* last, Sub_s00a0_bcf0* init)
 {
     out->mpBegin = init;
-    for (; first != last; first = (const Sub_s00a0_bcf0*)((const char*)first + 0x18)) {
+    for (; first != last; first = first + 1) {
         Sub_s00a0_bcf0* d = out->mpBegin;
         if (d != 0) {
-            uint n = (uint)(((char*)first->items.mpEnd - (char*)first->items.mpBegin) / 0x1c);
+            uint n = (uint)(first->items.mpEnd - first->items.mpBegin);
             Rec_s00a0_bcf0* buf;
             if (n == 0)
                 buf = 0;
             else
                 buf = (Rec_s00a0_bcf0*)EAAllocate(n * 0x1c, "EASTL", 0, 0, kEastlFile, 0xd1);
-            d->items.mpCapacity = (Rec_s00a0_bcf0*)((char*)buf + n * 0x1c);
+            d->items.mpCapacity = buf + n;
             d->items.mpBegin = buf;
             d->items.mpEnd = buf;
             for (Rec_s00a0_bcf0* s = first->items.mpBegin; s != first->items.mpEnd; ++s) {
                 Rec_s00a0_bcf0* dst = d->items.mpEnd;
                 if (dst != 0)
                     RecCloneInline(dst, s);
-                d->items.mpEnd = (Rec_s00a0_bcf0*)((char*)dst + 0x1c);
+                d->items.mpEnd = dst + 1;
             }
-            d->items.mpEnd = (Rec_s00a0_bcf0*)((char*)buf + n * 0x1c);
+            d->items.mpEnd = buf + n;
             d->f14 = first->f14;
         }
-        out->mpBegin = (Sub_s00a0_bcf0*)((char*)out->mpBegin + 0x18);
+        out->mpBegin = out->mpBegin + 1;
     }
     return out;
 }
