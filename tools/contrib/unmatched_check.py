@@ -219,6 +219,17 @@ def parse_rows(texts, cpp):
     return status
 
 
+def rows_anywhere(repo, ref):
+    """addresses with a manifest or equivalent row in any row file at ref (whatever source the row names)"""
+    out = git(repo, "grep", "-h", "-I", "", ref, "--", "*manifest.txt", "*equivalent.txt")
+    vas = set()
+    for line in out.split("\n"):
+        p = line.split("#", 1)[0].split()
+        if len(p) >= 3 and re.fullmatch(r"[0-9a-fA-F]{6,8}", p[2]):
+            vas.add(int(p[2], 16))
+    return vas
+
+
 def markers(text):
     """addresses of the line-start `// @ 0xVA` markers (not `(source in ...)` pointers)"""
     out = []
@@ -1321,7 +1332,8 @@ ORDER = ("away from retail", "unplaced name", "missing at head", "no longer comp
          "compiles at head only")
 
 
-def compare(files, base, head, sizes, retail):
+def compare(files, base, head, sizes, retail, covered_elsewhere=frozenset()):
+    """covered_elsewhere: addresses with a manifest or equivalent row anywhere at head (any source file)"""
     results = []
     for f in files:
         b, h = base.get(f), head.get(f)
@@ -1337,6 +1349,11 @@ def compare(files, base, head, sizes, retail):
                 r["result"] = "covered"
                 continue
             if not in_h:
+                if va in covered_elsewhere:
+                    # the function now has a manifest/equivalent row in another source (a lifted slice, a move):
+                    # the gate checks it there
+                    r["result"] = "covered"
+                    continue
                 r["result"], r["why"] = "missing at head", "no `// @` marker or row at head"
                 continue
             if not in_b:
@@ -1503,6 +1520,7 @@ def main(argv=None):
     for f in files:
         st = parse_rows({n: trees[1].read(row_dir(f) + "/" + n) for n in ROW_FILES}, f)
         covered[f] = {va for va, k in st.items() if k in COVERED}
+    covered_elsewhere = rows_anywhere(a.repo, a.head_sha)
     for t in trees:
         t.close()
     if a.only:
@@ -1537,7 +1555,7 @@ def main(argv=None):
             shutil.rmtree(tree)
     finally:
         shutil.rmtree(os.path.join(tmp, "tree") if a.obj_dir else tmp, ignore_errors=True)
-    results = compare(files, data["base"], data["head"], sizes, retail)
+    results = compare(files, data["base"], data["head"], sizes, retail, covered_elsewhere)
     report(results, files, a, retail is not None, sys.stdout)
     if a.json:
         c = counts_of(results)
