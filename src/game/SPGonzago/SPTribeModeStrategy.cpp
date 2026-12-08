@@ -219,9 +219,6 @@ struct CIcon {                                                // tribe icon widg
     void FUN_00b16270();                                      // 0x00b16270
 };
 struct CTribeMode {
-    char FUN_00cd4c70(int a);                                 // 0x00cd4c70
-    bool FUN_00cd54f0();                                      // 0x00cd54f0
-    void FUN_00cd53e0();                                      // 0x00cd53e0
     void FUN_00cd50b0(int a, void* m);                        // 0x00cd50b0
 };
 struct CExt33cf0 { void* call(); };                           // 0x00b33cf0
@@ -357,7 +354,8 @@ class cTribeModeStrategy {
 public:
     uint32_t pad00[1];             // +0x00
     int      mState4;              // +0x04  (read by FUN_00cd6800's switch, s00cd6800)
-    uint32_t pad08[6];             // +0x08..+0x1f
+    uint32_t mHandler08;           // +0x08  (this+8 is the handler registered with the messaging server)
+    uint32_t pad0c[5];             // +0x0c..+0x1f
     unsigned char* mTribePathsBegin; // +0x20  (vector<path> begin)
     unsigned char* mTribePathsEnd;   // +0x24
     uint32_t pad28[6];             // +0x28..+0x3f
@@ -375,7 +373,9 @@ public:
     void* mp_1dc;                  // +0x1dc
     uint32_t pad1e0[0x12];         // +0x1e0..+0x227
     unsigned char mb_228;          // +0x228
-    unsigned char pad229[0x12];    // +0x229..+0x23a
+    unsigned char pad229[7];       // +0x229..+0x22f
+    void* mp_230;                  // +0x230
+    uint32_t pad234[2];            // +0x234..+0x23b
     void* mp_23c;                  // +0x23c
     void* mp_240;                  // +0x240
     uint32_t pad244[1];            // +0x244..+0x247
@@ -384,7 +384,7 @@ public:
     unsigned char mb_24a;          // +0x24a
     unsigned char pad24b[5];       // +0x24b..+0x24f
     cRefBase* mpObj250;            // +0x250
-    void* mp_254;                  // +0x254
+    cRefBase* mp_254;              // +0x254
     uint32_t pad258[0x4f];         // +0x258..+0x393
     void* mp_394;                  // +0x394  mission manager / next strategy
     void* mp_398;                  // +0x398  effect object (s00cd68d0's Teardown)
@@ -395,6 +395,14 @@ public:
     unsigned char mb_3a3;          // +0x3a3  (read by F_cd5e40's GetTribeCursorID path)
     unsigned char pad3a4[4];       // +0x3a4..+0x3a7 (the earlier landing's trailing pad)
 
+    char          Init(int);                       // 0x00cd4c70
+    void          SetTrackHut(char enable);        // 0x00cd4bc0
+    char          FUN_00cd4d50();                  // 0x00cd4d50
+    void          NotifyDataCreated(CIdLookup* obj);    // 0x00cd5010
+    void          NotifyDataDestroyed(CIdLookup* obj);  // 0x00cd5070
+    void          FUN_00cd53e0();                  // 0x00cd53e0
+    void          FUN_00cd54c0();                  // 0x00cd54c0
+    bool          FUN_00cd54f0();                  // 0x00cd54f0
     unsigned char F_cd5550();
     bool          Write(Stream* s);
     void          F_cd56e0();
@@ -3936,7 +3944,8 @@ struct cTribeIconPanel {
 struct cTribeUIRoot {
     virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3();
     virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7();
-    virtual void _v8(); virtual void _v9(); virtual void _v10(); virtual void _v11();
+    virtual void* SetHandler(int id, void* handler);          // +0x20
+    virtual void _v9(); virtual void _v10(); virtual void _v11();
     virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
     virtual cTribeIconPanel* FindPanel(int id);               // +0x40
 };
@@ -3947,6 +3956,21 @@ struct cSporeApp {
     virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
     virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19();
     virtual cTribeUIRoot* GetUIRoot();                        // +0x50
+};
+struct cMessagingServer {
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3();
+    virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7();
+    virtual void _v8();
+    virtual void AddHandler(void* handler, int messageId);    // +0x24
+};
+struct cTestSystemList {
+    char pad00[0x70];
+    void* mpListHead;                                         // +0x70 (points at itself while the list is empty)
+};
+struct cTerrainSphereExtents {
+    char pad00[0x10f0];
+    float mValue10f0;                                         // +0x10f0
+    float mValue10f4;                                         // +0x10f4
 };
 struct cTribeSpeciesSource {                                  // the sub-object at a tribe's +0x120
     virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3();
@@ -5014,12 +5038,12 @@ NOINLINE void __fastcall FUN_00cd4b70(cTribeModeStrategy* self, int, int v)
 }
 
 // @ 0x00cd4bc0
-NOINLINE void __fastcall FUN_00cd4bc0(cTribeModeStrategy* self, int, char v)
+NOINLINE void cTribeModeStrategy::SetTrackHut(char v)
 {
     void* cam = GetCameraCtl();
     if (cam && ((CameraCtl*)GetCameraCtl())->mMode390)
         v = 0;
-    self->mb_249 = v;
+    mb_249 = v;
     if (!v)
         return;
     char* tribe = (char*)((CActor_s00cd_45c0*)NounManager())->FUN_00bfc5f0();
@@ -5036,40 +5060,37 @@ NOINLINE void __fastcall FUN_00cd4bc0(cTribeModeStrategy* self, int, char v)
 }
 
 // @ 0x00cd4c70
-char CTribeMode::FUN_00cd4c70(int)
+char cTribeModeStrategy::Init(int)
 {
-    char* self = (char*)this;
-    void* app = App();
-    app = (*(void*(__fastcall**)(void*))(*(int*)app + 0x50))(app);
-    ((TC2v)VSLOT(app, 0x20))(app, 0x4c6a8d6, (void*)FUN_00bc36d0);
-    void* server = FUN_00883860();
-    void* h = self ? (void*)(self + 8) : 0;
-    *(void**)(self + 0x1cc) = server;
-    *(void**)(self + 0x1d0) = h;
-    *(void**)(self + 0x1d4) = &g_arr14774d8;
-    *(uint32_t*)(self + 0x1d8) = 0x15;
-    *(uint32_t*)(self + 0x1dc) = 0;
+    ((cSporeApp*)App())->GetUIRoot()->SetHandler(0x4c6a8d6, (void*)FUN_00bc36d0);
+    cMessagingServer* server = (cMessagingServer*)FUN_00883860();
+    void* h = this ? (void*)&mHandler08 : 0;
+    mp_1cc = server;
+    mp_1d0 = h;
+    mp_1d4 = &g_arr14774d8;
+    mp_1d8 = (void*)0x15;
+    mp_1dc = 0;
     if (server && h) {
         unsigned int i = 0;
         do {
             int v = *(uint32_t*)((char*)g_arr14774d8 + i);
-            ((TCvi)VSLOT(server, 0x24))(server, h, v);
+            server->AddHandler(h, v);
             i += 4;
         } while (i < 0x54);
     }
     if (g_appProps) {
-        int st;
-        if (((TC2b)VSLOT(g_appProps, 0x24))(g_appProps, 0x64a44a8, &st)) {
-            if (*(short*)(st + 0x12) == 1)
-                self[0x3a1] = *(char*)FUN_0041e920((void*)st);
+        RefObj* st;
+        if (((PropObj*)g_appProps)->GetProp(0x64a44a8, &st)) {
+            if (((PropValue*)st)->mType == 1)
+                mb_3a1 = *(char*)FUN_0041e920(st);
         }
     }
-    self[0x3a2] = 0;
+    mb_3a2 = 0;
     return 1;
 }
 
 // @ 0x00cd4d50
-NOINLINE char __fastcall FUN_00cd4d50(cTribeModeStrategy* self, int)
+NOINLINE char cTribeModeStrategy::FUN_00cd4d50()
 {
     void* a = FUN_00b3d3c0();
     ((CExt72880*)a)->call();
@@ -5077,7 +5098,7 @@ NOINLINE char __fastcall FUN_00cd4d50(cTribeModeStrategy* self, int)
     ((CExt33ce0*)c)->call();
     void* d = FUN_00b3d240((int)&FUN_00cd46d0);
     ((CExt33cf0*)d)->call();
-    self->Timer_Reset();
+    Timer_Reset();
     return 1;
 }
 
@@ -5159,32 +5180,32 @@ NOINLINE void FUN_00cd4f90()
 }
 
 // @ 0x00cd5010
-NOINLINE void __fastcall FUN_00cd5010(cTribeModeStrategy* self, int, CIdLookup* obj)
+NOINLINE void cTribeModeStrategy::NotifyDataCreated(CIdLookup* obj)
 {
-    if (!self->mp_240)
+    if (!mp_240)
         return;
     if (!obj)
         return;
     void* a = obj->get(0x4f176642);
     if (a) {
-        ((CDisplayStrategy*)self->mp_240)->attach(a);
+        ((CDisplayStrategy*)mp_240)->attach(a);
         return;
     }
     void* b = obj->get(0x1b92b27);
     if (b)
-        ((CDisplayStrategy*)self->mp_240)->SetNestIcon(b, 1);
+        ((CDisplayStrategy*)mp_240)->SetNestIcon(b, 1);
 }
 
 // @ 0x00cd5070
-NOINLINE void __fastcall FUN_00cd5070(cTribeModeStrategy* self, int, CIdLookup* obj)
+NOINLINE void cTribeModeStrategy::NotifyDataDestroyed(CIdLookup* obj)
 {
-    if (!self->mp_240)
+    if (!mp_240)
         return;
     if (!obj)
         return;
     void* a = obj->get(0x4f176642);
     if (a)
-        ((CDisplayStrategy*)self->mp_240)->detach(a);
+        ((CDisplayStrategy*)mp_240)->detach(a);
 }
 
 // @ 0x00cd50b0
@@ -5282,60 +5303,59 @@ NOINLINE void* __stdcall FUN_00cd52e0(void* a, float b, float c, float d)
 }
 
 // @ 0x00cd53e0
-NOINLINE void CTribeMode::FUN_00cd53e0()
+NOINLINE void cTribeModeStrategy::FUN_00cd53e0()
 {
-    char* self = (char*)this;
-    if (((!g_testSystem || *(void**)((char*)g_testSystem + 0x70) == (char*)g_testSystem + 0x70) ||
-         *(void**)(self + 0x230) != (void*)0x1654c08) &&
-        *(void**)(self + 0x254) == 0) {
+    cTestSystemList* ts = (cTestSystemList*)g_testSystem;
+    if (((!ts || ts->mpListHead == (void*)&ts->mpListHead) ||
+         mp_230 != (void*)0x1654c08) &&
+        mp_254 == 0) {
         void* p = FUN_00f473a0(0x34, "Simulator", 0, 0, 0, 0);
-        void* tp = p ? (void*)((CTexPreload*)p)->ctor(-1) : 0;
-        void* old = *(void**)(self + 0x254);
+        cRefBase* tp = p ? (cRefBase*)((CTexPreload*)p)->ctor(-1) : 0;
+        cRefBase* old = mp_254;
         if (tp != old) {
             if (tp)
-                (*(void(__fastcall**)(void*))(*(int*)tp))(tp);
-            *(void**)(self + 0x254) = tp;
+                tp->AddRef();
+            mp_254 = tp;
             if (old)
-                (*(void(__fastcall**)(void*))(*(int*)old + 4))(old);
+                old->Release();
         }
-        ((CTexPreload*)*(void**)(self + 0x254))->preloadListVoid(g_propList1581288);
+        ((CTexPreload*)mp_254)->preloadListVoid(g_propList1581288);
         uint32_t keybuf[3];
         keybuf[1] = 0xefbda3ff;
         keybuf[2] = 0x40464100;
         uint32_t i = 0;
         do {
             keybuf[0] = *(uint32_t*)((char*)g_arr157f528 + i);
-            ((CTexPreload*)*(void**)(self + 0x254))->preloadListKey(keybuf);
+            ((CTexPreload*)mp_254)->preloadListKey(keybuf);
             i += 4;
         } while (i < 0x58);
     }
 }
 
 // @ 0x00cd54c0
-NOINLINE void __fastcall FUN_00cd54c0(cTribeModeStrategy* self, int)
+NOINLINE void cTribeModeStrategy::FUN_00cd54c0()
 {
-    cRefBase* p = (cRefBase*)self->mp_254;
+    cRefBase* p = mp_254;
     if (!p)
         return;
     ((CTexPreload*)p)->clear();
-    p = (cRefBase*)self->mp_254;
+    p = mp_254;
     if (!p)
         return;
-    self->mp_254 = 0;
+    mp_254 = 0;
     p->Release();
 }
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00cd54f0
-NOINLINE bool CTribeMode::FUN_00cd54f0()
+NOINLINE bool cTribeModeStrategy::FUN_00cd54f0()
 {
-    char* self = (char*)this;
-    char* sp = (char*)((CExtF67D90*)NounManager())->call();
-    if (!sp || *(int*)(self + 0x40) == *(int*)(self + 0x44))
+    cTerrainSphereExtents* sp = (cTerrainSphereExtents*)((CExtF67D90*)NounManager())->call();
+    if (!sp || mPtr_40 == mPtr_44)
         return false;
-    float* b = (float*)(sp + 0x10f4);
-    float* a = (float*)(sp + 0x10f0);
+    float* b = &sp->mValue10f4;
+    float* a = &sp->mValue10f0;
     float* large = a;
     if (*a > *b) {
         _ReadWriteBarrier();
