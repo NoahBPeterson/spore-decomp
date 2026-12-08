@@ -361,17 +361,20 @@ public:
     uint32_t pad28[6];             // +0x28..+0x3f
     unsigned char* mPtr_40;        // +0x40
     unsigned char* mPtr_44;        // +0x44
-    uint32_t pad48[0x55];          // +0x48..+0x19b
+    uint32_t pad48[0x54];          // +0x48..+0x197
+    bool mbAllowAllObjects;        // +0x198
+    unsigned char pad199[3];       // +0x199..+0x19b
     cRefBase* mpObj19c;            // +0x19c
     uint32_t pad1a0[2];            // +0x1a0..+0x1a7
-    uint32_t pad1a8[8];            // +0x1a8..+0x1c7 (the cSPTimer at +0x1a8 is reached by Timer_Reset())
+    cSPTimer mTimer1a8;            // +0x1a8
     void* mp_1c8;                  // +0x1c8
     void* mp_1cc;                  // +0x1cc  (first RemoveHandler arg)
     void* mp_1d0;                  // +0x1d0
     void* mp_1d4;                  // +0x1d4
     void* mp_1d8;                  // +0x1d8
     void* mp_1dc;                  // +0x1dc
-    uint32_t pad1e0[0x12];         // +0x1e0..+0x227
+    cLocalInputState_s00cd_7530 mInput1e0;   // +0x1e0
+    uint32_t pad220[2];            // +0x220..+0x227
     unsigned char mb_228;          // +0x228
     unsigned char pad229[7];       // +0x229..+0x22f
     void* mp_230;                  // +0x230
@@ -420,11 +423,11 @@ public:
     void          RaiseEvent(uint32_t eventHash);     // 0x00cd6980 (the slice's SignalTribeEvent)
 
     // the embedded cSPTimer at +0x1a8 (s00cd68d0's Teardown calls Reset); cSPTimer is defined later in this file
-    void Timer_Reset() { ((cSPTimer*)((char*)this + 0x1a8))->Reset(); }
+    void Timer_Reset() { mTimer1a8.Reset(); }
     // the ID->object hashtable at +0xa8 (s00cd6e40's HasObject); SP::TribeObjectTable is its slice-defined view
     SP::TribeObjectTable& Objects() { return *(SP::TribeObjectTable*)((char*)this + 0xa8); }
-    bool AllowAllObjects() { return *(bool*)((char*)this + 0x198) != 0; }           // s00cd6ef0's gate at +0x198
-    cLocalInputState_s00cd_7530* mInput7530() { return (cLocalInputState_s00cd_7530*)((char*)this + 0x1e0); }  // s00cd7530's input state
+    bool AllowAllObjects() { return mbAllowAllObjects; }           // s00cd6ef0's gate at +0x198
+    cLocalInputState_s00cd_7530* mInput7530() { return &mInput1e0; }  // s00cd7530's input state
 };
 struct TribePath {
     unsigned char* mpBegin;  // +0x00
@@ -3955,6 +3958,37 @@ struct cTribeSpeciesSource {                                  // the sub-object 
     virtual void* GetSpecies(int index);                      // +0x2c
 };
 
+struct cTribeMemberVec {
+    CListNode** mpBegin;
+    CListNode** mpEnd;
+};
+struct cTribeVirtuals {
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8();
+    virtual void _v9(); virtual void _v10(); virtual void _v11(); virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15(); virtual void _v16(); virtual void _v17();
+    virtual void _v18(); virtual void _v19(); virtual void _v20(); virtual void _v21(); virtual void _v22(); virtual void _v23(); virtual void _v24(); virtual void _v25(); virtual void _v26();
+    virtual void _v27(); virtual void _v28(); virtual void _v29(); virtual void _v30(); virtual void _v31(); virtual void _v32(); virtual void _v33(); virtual void _v34(); virtual void _v35();
+    virtual cTribeMemberVec* GetMembers();                    // +0x90
+};
+struct cTribeUIHolder {
+    char pad00[0x4c];
+    CWinMgr* mpWinMgr;                                        // +0x4c
+};
+struct cTribeWindow {
+    virtual void _v0(); virtual void _v1(); virtual void _v2();
+    virtual cTribeWindow* FindChild(int id);                  // +0x0c
+    virtual void* GetHandle();                                // +0x10
+    virtual void _v5(); virtual void _v6(); virtual void _v7();
+    virtual int GetFlags();                                   // +0x20
+    virtual void _v9();
+    virtual void SetFlag(int flag, int on);                   // +0x28
+};
+struct cTribeModeVirtuals {
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8();
+    virtual void _v9(); virtual void _v10(); virtual void _v11(); virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15(); virtual void _v16(); virtual void _v17();
+    virtual void _v18(); virtual void _v19(); virtual void _v20(); virtual void _v21(); virtual void _v22(); virtual void _v23(); virtual void _v24(); virtual void _v25(); virtual void _v26();
+    virtual cTribeUIHolder* GetUI();                          // +0x6c
+};
+
 // @ 0x00cceae0
 u32 cSPUITCCCursorStrategy::FUN_00cceae0(void* obj, u32 mode, void* arg3)
 {
@@ -5139,15 +5173,15 @@ NOINLINE void FUN_00cd4f90()
 {
     if (!((CActor_s00cd_45c0*)NounManager())->FUN_00bfc5f0())
         return;
-    char* tribe = (char*)((CActor_s00cd_45c0*)NounManager())->FUN_00bfc5f0();
-    int* v = (int*)(*(void*(__fastcall**)(char*))(*(int*)tribe + 0x90))(tribe);
-    int** it = (int**)v[0];
-    if (it != (int**)v[1]) {
+    cTribeVirtuals* tribe = (cTribeVirtuals*)((CActor_s00cd_45c0*)NounManager())->FUN_00bfc5f0();
+    cTribeMemberVec* v = tribe->GetMembers();
+    CListNode** it = v->mpBegin;
+    if (it != v->mpEnd) {
         do {
-            CListNode* a = (CListNode*)*it;
+            CListNode* a = *it;
             ((TC1v)VSLOT(&a->mSub, 0x54))(&a->mSub, 0);
             ++it;
-        } while (it != (int**)v[1]);
+        } while (it != v->mpEnd);
     }
     void* c1 = GetGameTerrainCursor();
     (*(void(__fastcall**)(void*))(*(int*)c1 + 0x74))(c1);
@@ -5231,27 +5265,27 @@ NOINLINE void CTribeMode::FUN_00cd50b0(int, void* memberv)
 // @ 0x00cd5200
 NOINLINE void FUN_00cd5200()
 {
-    char* ui = (char*)(*(void*(__fastcall**)(void*))(*(int*)g_crew + 0x6c))(g_crew);
-    char* w1;
+    cTribeUIHolder* ui = ((cTribeModeVirtuals*)g_crew)->GetUI();
+    cTribeWindow* w1;
     {
-        void* w = ((CWinMgr*)*(void**)(ui + 0x4c))->FindWindowByID(0x562a141);
-        w1 = w ? (char*)(*(void*(__thiscall**)(void*, int))(*(int*)w + 0x0c))(w, 0x8ed27e7a) : 0;
+        cTribeWindow* w = (cTribeWindow*)ui->mpWinMgr->FindWindowByID(0x562a141);
+        w1 = w ? w->FindChild(0x8ed27e7a) : 0;
     }
-    char* w2;
+    cTribeWindow* w2;
     {
-        void* w = ((CWinMgr*)*(void**)(ui + 0x4c))->FindWindowByID(0x562a0f7);
-        w2 = w ? (char*)(*(void*(__thiscall**)(void*, int))(*(int*)w + 0x0c))(w, 0x8ed27e7a) : 0;
+        cTribeWindow* w = (cTribeWindow*)ui->mpWinMgr->FindWindowByID(0x562a0f7);
+        w2 = w ? w->FindChild(0x8ed27e7a) : 0;
     }
     cString str;
-    char al = (char)(*(int(__thiscall**)(char*))(*(int*)w1 + 0x20))(w1);
+    char al = (char)w1->GetFlags();
     if ((al & 4) != 0) {
-        (*(void(__thiscall**)(char*, int, int))(*(int*)w2 + 0x28))(w2, 4, 1);
+        w2->SetFlag(4, 1);
         str.Load(0xc0152a6d, 0x615ffa8, 0);
     } else {
-        (*(void(__thiscall**)(char*, int, int))(*(int*)w2 + 0x28))(w2, 4, 0);
+        w2->SetFlag(4, 0);
         str.Load(0xc0152a6d, 0x615ffa7, 0);
     }
-    FUN_00e806de0((*(void*(__thiscall**)(char*))(*(int*)w1 + 0x10))(w1), str.GetText(), -1, 1);
+    FUN_00e806de0(w1->GetHandle(), str.GetText(), -1, 1);
 }
 
 // @ 0x00cd52e0
