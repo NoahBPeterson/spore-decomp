@@ -2974,23 +2974,16 @@ void SplitPlane::SplitTriangles(SplitModel* model, SplitRange* rng, UShortVec* o
         int s1 = ((mEq.z * v1[2] + mEq.y * v1[1] + mEq.x * v1[0]) > mEq.d) == mSide;
         int s2 = ((mEq.z * v2[2] + mEq.y * v2[1] + mEq.x * v2[0]) > mEq.d) == mSide;
         int sum = s1 + s2 + s0;
-        uint16_t first;
+        bool emit = false;
         if (sum % 3 == 0) {
-            if (s0 == sum % 3)
-                goto next;
-            first = FetchIndex16(ib, i);
-            goto emit;
-        }
-        switch (mMode) {
+            emit = s0 != sum % 3;
+        } else switch (mMode) {
         case 0:
-            first = FetchIndex16(ib, i);
-            goto emit;
+            emit = true;
+            break;
         case 2:
-            if (sum > 1) {
-                first = FetchIndex16(ib, i);
-                goto emit;
-            }
-            goto next;
+            emit = sum > 1;
+            break;
         case 3: {
             int sub = rng->mSub;
             uint32_t base = (uint32_t)(ctx->mVerts.mpEnd - ctx->mVerts.mpBegin);
@@ -3034,16 +3027,17 @@ void SplitPlane::SplitTriangles(SplitModel* model, SplitRange* rng, UShortVec* o
                 ctx->AddIndex((uint16_t)(base + 2));
                 ctx->AddIndex((uint16_t)(base + 3));
             }
-            goto next;
+            break;
         }
         default:
-            goto next;
+            break;
         }
-    emit:
-        out->push_back(first);
-        out->push_back(FetchIndex16(ib, i + 1));
-        out->push_back(FetchIndex16(ib, i + 2));
-    next:
+        if (emit) {
+            uint16_t first = FetchIndex16(ib, i);
+            out->push_back(first);
+            out->push_back(FetchIndex16(ib, i + 1));
+            out->push_back(FetchIndex16(ib, i + 2));
+        }
         i += 3;
     } while (i < rng->mEnd);
 }
@@ -3275,23 +3269,23 @@ void SplitPlane2::SplitTriangles(SplitModel_s0079_d190* model, SplitRange* rng, 
         int s1 = (mEq.z * v1[2] + mEq.y * v1[1] + mEq.x * v1[0]) > mEq.d;
         int s2 = (mEq.z * v2[2] + mEq.y * v2[1] + mEq.x * v2[0]) > mEq.d;
         int sum = s2 + s1 + s0;
+        UShortVec_s0079_d190* whole = 0;
         if (sum % 3 == 0) {
             // whole triangle on one side
-            if (s0 == sum % 3)
-                goto emitBelow;
-            goto emitAbove;
-        }
-        switch (mMode) {
+            whole = (s0 == sum % 3) ? below : above;
+        } else switch (mMode) {
         case 0:
-            goto emitAbove;
+            whole = above;
+            break;
         case 1:
-            goto emitBelow;
+            whole = below;
+            break;
         case 2: {
             UShortVec_s0079_d190* dst = sum > 1 ? above : below;
             dst->push_back_call(FetchIndex16_s0079_d190(ib, i));
             dst->push_back_call(FetchIndex16_s0079_d190(ib, i + 1));
             dst->push_back_call(FetchIndex16_s0079_d190(ib, i + 2));
-            continue;
+            break;
         }
         case 3: {
             int baseA = ctxAbove->VertexCount();
@@ -3369,20 +3363,16 @@ void SplitPlane2::SplitTriangles(SplitModel_s0079_d190* model, SplitRange* rng, 
             quad->AddIndex((uint16_t)base);
             quad->AddIndex((uint16_t)(base + 2));
             quad->AddIndex((uint16_t)(base + 3));
-            continue;
+            break;
         }
         default:
-            continue;
+            break;
         }
-    emitAbove:
-        above->push_back(FetchIndex16_s0079_d190(ib, i));
-        above->push_back(FetchIndex16_s0079_d190(ib, i + 1));
-        above->push_back(FetchIndex16_s0079_d190(ib, i + 2));
-        continue;
-    emitBelow:
-        below->push_back(FetchIndex16_s0079_d190(ib, i));
-        below->push_back(FetchIndex16_s0079_d190(ib, i + 1));
-        below->push_back(FetchIndex16_s0079_d190(ib, i + 2));
+        if (whole) {
+            whole->push_back(FetchIndex16_s0079_d190(ib, i));
+            whole->push_back(FetchIndex16_s0079_d190(ib, i + 1));
+            whole->push_back(FetchIndex16_s0079_d190(ib, i + 2));
+        }
     }
 }
 
