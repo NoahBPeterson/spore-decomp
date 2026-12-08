@@ -359,7 +359,7 @@ extern "C" void*  __cdecl SP_MessageServer();                                   
 extern "C" void*  __cdecl SP_GetCurrentGameMode();                                  // 0x00b5b800
 extern "C" void   __cdecl SP_GetPropertyAsKeyInstance(void* obj, int key, void* out); // 0x006a12a0
 extern "C" char   __cdecl SP_GetPropertyAsText(void* obj, int key, void* out);        // 0x006a1360
-extern "C" bool   __cdecl GetBoolProperty(int obj, int key, void* out);             // 0x00407190
+extern "C" bool   __cdecl GetBoolProperty(void* obj, int key, void* out);             // 0x00407190
 extern "C" void   __cdecl SetGlobalProperty(int key, float v);                      // 0x005ca880
 extern "C" float  __cdecl FUN_005a6e00(float v);                                   // 0x005a6e00 Clamp01
 extern "C" void*  __cdecl f_b3d410(int a);                                          // 0x00b3d410
@@ -381,74 +381,29 @@ struct Object_s00e4_5760 {
 };
 struct Rect  { float x, y, z, w; };
 struct Point { float x; float y; };
-struct IWindow_s00e4_5760 : Object_s00e4_5760 {
-    virtual void pad0c();                              // +0x0c
-    virtual IWindow_s00e4_5760* GetParent();                      // +0x10
-    virtual void pad14();                              // +0x14
-    virtual void pad18();                              // +0x18
-    virtual void pad1c();                              // +0x1c
-    virtual void pad20();                              // +0x20
-    virtual void pad24();                              // +0x24
-    virtual void pad28();                              // +0x28
-    virtual void pad2c();                              // +0x2c
-    virtual void pad30();                              // +0x30
-    virtual const Rect* GetArea();                     // +0x34
-    virtual const Rect* GetRealArea();                 // +0x38
-    virtual void pad3c();                              // +0x3c
-    virtual void pad40();                              // +0x40
-    virtual void pad44();                              // +0x44
-    virtual void pad48();                              // +0x48
-    virtual void pad4c();                              // +0x4c
-    virtual void pad50();                              // +0x50
-    virtual void pad54();                              // +0x54
-    virtual void pad58();                              // +0x58
-    virtual void SetShadeColor(uint32_t c);            // +0x5c
-    virtual void pad60();                              // +0x60
-    virtual void pad64();                              // +0x64
-    virtual void pad68();                              // +0x68
-    virtual void SetLayoutArea(const Rect& r);         // +0x6c
-    virtual void SetLayoutLocation(float x, float y);  // +0x70
-    virtual void pad74();                              // +0x74
-    virtual void pad78();                              // +0x78
-    virtual void SetEnabled(int a, int b);             // +0x7c
-    virtual void pad80();                              // +0x80
-    virtual void pad84();                              // +0x84
-    virtual void pad88();                              // +0x88
-    virtual void pad8c();                              // +0x8c
-    virtual void pad90();                              // +0x90
-    virtual void pad94();                              // +0x94
-    virtual void pad98();                              // +0x98
-    virtual void pad9c();                              // +0x9c
-    virtual void padA0();                              // +0xa0
-    virtual void padA4();                              // +0xa4
-    virtual void padA8();                              // +0xa8
-    virtual void padAc();                              // +0xac
-    virtual void padB0();                              // +0xb0
-    virtual void padB4();                              // +0xb4
-    virtual void padB8();                              // +0xb8
-    virtual void padBc();                              // +0xbc
-    virtual Point ToGlobalCoordinates(Point p);        // +0xc0
-    virtual Point ToLocalCoordinates(Point p);         // +0xc4
-    virtual void padC8();                              // +0xc8
-    virtual void padCc();                              // +0xcc
-    virtual void padD0();                              // +0xd0
-    virtual void padD4();                              // +0xd4
-    virtual void AddWindow(IWindow_s00e4_5760* w);                // +0xd8
-    virtual void RemoveWindow(IWindow_s00e4_5760* w);             // +0xdc
-};
-struct IRectOwner : IWindow_s00e4_5760 {
-    // vtable +0x38 is IWindow::GetRealArea
-};
 class cSPUILayout_s00e4_5760 : public Object_s00e4_5760 { public:
-    IWindow_s00e4_5760* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
+    EA::UTFWin::IWindow* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
     bool     Init();                                        // 0x00828250
     void     FUN_00827fa0(int key, int val);                // 0x00827fa0
     void*    AsInterface(int id);                           // 0x00828020
-    IWindow_s00e4_5760* GetRootWindow();                               // 0x00828100
+    EA::UTFWin::IWindow* GetRootWindow();                               // 0x00828100
 };
 class cSPUIPropertyLayout_s00e4_5760 : public cSPUILayout_s00e4_5760 { public:
+    void*                   mpVtbl1;                        // +0x04
+    uint8_t                 pad08[4];                       // +0x08
+    cSPUILayout_s00e4_5760  mLayout;                        // +0x0c embedded layout subobject
+    uint8_t                 pad10[0x10];                    // +0x10
+    EA::UTFWin::IWindow*     mpWin20;                        // +0x20
+    uint8_t                 pad24[0x40];                    // +0x24
+    void*                   mpProps;                        // +0x64
+    uint8_t                 pad68[0x10];                    // +0x68
+    EA::UTFWin::IWindow*     mpTitleWin;                     // +0x78
+    EA::UTFWin::IWindow*     mpWin7c;                        // +0x7c
+    EA::UTFWin::IWindow*     mpWin80;                        // +0x80
+    uint8_t                 pad84[0x20];                    // +0x84
+    void*                   mpPopup;                        // +0xa4
     void SetRootWindowId(uint32_t id);                      // 0x00c87bc0
-    char InitLayout(int* param);                            // 0x00e462c0
+    char InitLayout(EA::UTFWin::IWindow* pParent);                            // 0x00e462c0
     uint32_t OnLayoutMessage(int a, int* msg);              // 0x00e463d0
 };
 struct AnimatorS { void Update(); };                        // 0x007f63b0
@@ -461,26 +416,29 @@ struct ColorRGB_s00e4_61c0 {
     float r, g, b;
     ColorRGB_s00e4_61c0(float r_, float g_, float b_) : r(r_), g(g_), b(b_) {}
 };
+struct ObjA8;
 struct cSPUITimeline_s00e4_5760 {
     uint8_t       pad000[0x0c];             // +0x00
     cSPUILayout_s00e4_5760*  mpLayout0c;               // +0x0c
     cSPUIPropertyLayout_s00e4_5760* mpLayout10;        // +0x10
     cSPUIPropertyLayout_s00e4_5760* mpLayout14;        // +0x14
     uint8_t       pad018[0x08];             // +0x18
-    IWindow_s00e4_5760*      mpWin20;                  // +0x20
+    EA::UTFWin::IWindow*      mpWin20;                  // +0x20
     uint8_t       pad024[0x14];             // +0x24
-    IWindow_s00e4_5760*      mpWindow1;                // +0x38
+    EA::UTFWin::IWindow*      mpWindow1;                // +0x38
     uint8_t       pad03c[0x0c];             // +0x3c
-    IWindow_s00e4_5760*      mpWindow2;                // +0x48
+    EA::UTFWin::IWindow*      mpWindow2;                // +0x48
     uint8_t       pad04c[0x04];             // +0x4c
-    void*         mpField50;                // +0x50
-    IRectOwner*   mpView54;                 // +0x54
-    IRectOwner*   mpView58;                 // +0x58
-    uint8_t       pad05c[0x28];             // +0x5c
+    ColorRGB_s00e4_61c0* mpField50;         // +0x50
+    EA::UTFWin::IWindow*   mpView54;                 // +0x54
+    EA::UTFWin::IWindow*   mpView58;                 // +0x58
+    uint8_t       pad05c[8];                // +0x5c
+    void*         mpProps;                  // +0x64
+    uint8_t       pad068[0x1c];             // +0x68
     float         m_f84;                    // +0x84
     float         m_f88;                    // +0x88
     uint8_t       pad08c[0x1c];             // +0x8c
-    uint32_t      m_fieldA8;                // +0xa8
+    ObjA8*        mpEntry;                  // +0xa8
     uint8_t       pad0ac[0x30];             // +0xac
     float         m_f_dc;                   // +0xdc
     uint8_t       mb_e0;                    // +0xe0
@@ -542,9 +500,21 @@ struct VisNode;                                             // 0x00e46020 (membe
 void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj);  // 0x00e45e90
 struct PropLayoutCtor;                                     // 0x00e46260 (member: Construct)
 struct VecContainer {
+    uint8_t pad00[0xc0];                                    // +0x00
+    eastl::vector<int> mIds;                                // +0xc0
     bool IsMember(int id);                                  // 0x00e45fe0
 };
 struct VisNode {
+    uint8_t pad00[0x10];                                    // +0x00
+    cSPUILayout_s00e4_5760* mpLayout10;                     // +0x10
+    cSPUILayout_s00e4_5760* mpLayout14;                     // +0x14
+    uint8_t pad18[8];                                       // +0x18
+    EA::UTFWin::IWindow* mpWin20;                            // +0x20
+    uint8_t pad24[0x48];                                    // +0x24
+    char mbVisible;                                         // +0x6c
+    uint8_t pad6d[0x53];                                    // +0x6d
+    VisNode** mpChildBegin;                                 // +0xc0
+    VisNode** mpChildEnd;                                   // +0xc4
     void SetVisibleRecursive(char on);                      // 0x00e46020
 };
 struct PropLayoutCtor {
@@ -565,7 +535,7 @@ extern "C" float  DAT_013f4fd0;         // 0x13f4fd0
 extern "C" float  DAT_013f6a30;         // 0x13f6a30
 extern "C" float  DAT_01485720;         // 0x1485720
 extern "C" float  DAT_01471064;         // 0x1471064
-extern "C" void*  gEmptyString16;       // 0x1667bac
+extern "C" unsigned short gEmptyString16;       // 0x1667bac
 #pragma intrinsic(_ReadWriteBarrier)
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -573,8 +543,16 @@ typedef unsigned int   u32;
 void  __cdecl operator_delete(void* p);                                      // 0xf47380  ??3
 struct CPL_s00e4_6600 { void dtor(); };                                                 // 0x828670  ??1CPL
 struct CPL { void dtor(); void ctor(); };                                    // 0x828670 ??1CPL, 0x8286d0 ??0CPL
-struct Helper4b { void dtor(); };                                            // 0x4b5440
-struct EaVector { int dtor(); };                                             // 0xae6970
+struct Helper4b {
+    uint32_t mWord[3];
+    void dtor();
+};                                            // 0x4b5440
+struct EaVector {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCap;
+    int dtor();
+};                                             // 0xae6970
 struct PropObj {
     u8* GetBool();      // 0x41e920  Property::GetBool
 };
@@ -593,6 +571,9 @@ struct CString {
     u16*  c_str();                                     // 0x6b55c0
 };
 struct WString {
+    u16* mpBegin;                                        // +0x00
+    u16* mpEnd;                                          // +0x04
+    u16* mpCap;                                          // +0x08
     void Assign(const u16* begin, const u16* end);       // 0x423650
 };
 void* __cdecl SP_PropertyManager();                                          // 0x67de30
@@ -621,7 +602,9 @@ struct TimelineWin {
     virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
     virtual Vec2 Transform(Vec2 v); // +0xc0
 };
-extern "C" u32    DAT_01667bae;         // 0x1667bae
+extern "C" unsigned short DAT_01667bae;        // 0x1667bae
+struct ObjA8;
+struct IPropList;
 struct Timeline;
 struct Timeline {
     u8  pad00[0x10];
@@ -630,7 +613,8 @@ struct Timeline {
     u8  pad18[4];
     void* p1c;      // +0x1c
     void* p20;      // +0x20
-    u8  pad24[0x44];
+    u8  pad24[0x40];
+    IPropList* mpProps;   // +0x64
     u32 id68;       // +0x68
     u8  b6c;        // +0x6c
     u8  b6d;        // +0x6d
@@ -641,14 +625,12 @@ struct Timeline {
     float f7c;      // +0x7c
     float f80;      // +0x80
     float f84;      // +0x84
-    void* p88;      // +0x88
-    void* p8c;      // +0x8c
-    u32   u90;      // +0x90
+    WString mText;  // +0x88
     u8  pad94[0x14];
-    void* pa8;      // +0xa8
+    ObjA8* pa8;     // +0xa8
     u8  padac[0x14];
-    void* pc0;      // +0xc0   vector begin
-    void* pc4;      // +0xc4   vector end
+    Timeline** pc0; // +0xc0   vector begin
+    Timeline** pc4; // +0xc4   vector end
     u32   ucc;      // +0xc8
     u8  padd0[8];
     u32   ud4;      // +0xd4
@@ -679,74 +661,6 @@ struct Timeline {
     void  FUN_00e47460();
     float FUN_00e460d0();   // 0xe460d0
     void  FUN_00e48fa0(void* a, float b, u32 c, float d);   // 0xe48fa0
-};
-struct SPUIPropertyLayout {
-    void* vtbl0;    // +0x00
-    void* vtbl1;    // +0x04
-    u32   u08;      // +0x08
-    u32   u0c;      // +0x0c
-    u32   u10;      // +0x10
-    u32   u14;      // +0x14
-    u32   u18;      // +0x18
-    u32   u1c;      // +0x1c
-    u32   u20;      // +0x20
-    u32   u24;      // +0x24
-    u32   u28;      // +0x28
-    u32   u2c;      // +0x2c
-    u32   u30;      // +0x30
-    u8    pad34[8];
-    u32   u3c;      // +0x3c
-    u32   u40;      // +0x40
-    u32   u44;      // +0x44
-    u8    pad48[8];
-    u32   u50;      // +0x50
-    u32   u54;      // +0x54
-    u32   u58;      // +0x58
-    u8    pad5c[8];
-    u32   u64;      // +0x64
-    u32   u68;      // +0x68
-    u8    b6c;      // +0x6c
-    u8    b6d;      // +0x6d
-    u8    pad6e[2];
-    float f70;      // +0x70
-    float f74;      // +0x74
-    u8    pad78[0x10];
-    u32   u88;      // +0x88
-    u32   u8c;      // +0x8c
-    u32   u90;      // +0x90
-    u8    pad94[4];
-    u32   u98;      // +0x98
-    u32   u9c;      // +0x9c
-    u32   ua0;      // +0xa0
-    u32   ua4;      // +0xa4
-    u32   ua8;      // +0xa8
-    u32   uac;      // +0xac
-    u32   ub0;      // +0xb0
-    u32   ub4;      // +0xb4
-    u8    padb8[8];
-    u32   uc0;      // +0xc0
-    u32   uc4;      // +0xc4
-    u32   uc8;      // +0xc8
-    u8    padcc[8];
-    u32   ud4;      // +0xd4
-    u32   ud8;      // +0xd8
-    float fdc;      // +0xdc
-    u8    be0;      // +0xe0
-    u8    pade1[3];
-    u32   ue4;      // +0xe4
-    u8    padf0[4];
-    u8    bec;      // +0xec
-    u8    bed;      // +0xed
-    u8    padee[2];
-    u32   uf0;      // +0xf0
-    u8    bf4;      // +0xf4
-    u8    padf5[0x13];
-    u8    b108;     // +0x108
-    u8    b109;     // +0x109
-
-    void* FUN_00e471e0();           // ctor body (returns this in eax)
-    void  FUN_00e47300();           // dtor body
-    void* FUN_00e47180(u8 flags);   // deleting destructor
 };
 #define VTOBJ(o)  (*(void***)(o))
 // ---- items of slice s00e46600 end
@@ -783,6 +697,10 @@ struct Variant {                             // EA::Variant
 struct A8Inner {                             // descriptor reached through +0xa8
     int   m00;                               // +0x00
     float m04;                               // +0x04
+    u32   m08;                               // +0x08
+    u32   m0C;                               // +0x0c
+    u32   m10;                               // +0x10
+    u32   m14;                               // +0x14
 };
 struct ObjA8 {                               // per-property timeline entry
     char     mPad[0x0c];                     // +0x00..+0x0b
@@ -847,6 +765,69 @@ struct AutoRef {
     PL* mpObject;
     AutoRef(PL* p) : mpObject(p) { if (p) p->AddRef(); }
     ~AutoRef() { if (mpObject) mpObject->Release(); }
+};
+struct SPUIPropertyLayout {
+    void*    mpVtbl0;                  // +0x00
+    void*    mpVtbl1;                  // +0x04
+    u32      mField08;                       // +0x08
+    Object*  mpChildA;                       // +0x0c
+    Object*  mpChildB;                       // +0x10
+    Object*  mpChildC;                       // +0x14
+    u32      mField18;                       // +0x18
+    Object*  mpOwnerA;                       // +0x1c
+    Object*  mpOwnerB;                       // +0x20
+    Object*  mpOwnerC;                       // +0x24
+    Helper4b mHelper;                        // +0x28
+    u8       pad34[8];                       // +0x34
+    EaVector mVecA;                          // +0x3c
+    u8       pad48[8];                       // +0x48
+    int*     mpCounted;                      // +0x50 array whose count sits at [-1]
+    u32      mField54;                       // +0x54
+    u32      mField58;                       // +0x58
+    u8       pad5c[8];                       // +0x5c
+    Object*  mpOwnerD;                       // +0x64
+    u32      mField68;                       // +0x68
+    u8       mbFlag6c;                       // +0x6c
+    u8       mbFlag6d;                       // +0x6d
+    u8       pad6e[2];                       // +0x6e
+    float    mField70;                       // +0x70
+    float    mField74;                       // +0x74
+    Object*  mpOwnerE;                       // +0x78
+    Object*  mpOwnerF;                       // +0x7c
+    Object*  mpOwnerG;                       // +0x80
+    u8       pad84[4];                       // +0x84
+    u16*     mpTextBegin;                    // +0x88
+    u16*     mpTextEnd;                      // +0x8c
+    u16*     mpTextCap;                      // +0x90
+    u8       pad94[4];                       // +0x94
+    Object*  mpOwnerH;                       // +0x98
+    cTwoBaseObj* mpHolder;                   // +0x9c
+    Object*  mpOwnerI;                       // +0xa0
+    Object*  mpOwnerJ;                       // +0xa4
+    ObjA8*   mpEntry;                        // +0xa8
+    PtrVec   mEntries;                       // +0xac
+    u8       padb8[8];                       // +0xb8
+    EaVector mVecB;                          // +0xc0
+    u8       padcc[8];                       // +0xcc
+    u32      mFieldD4;                       // +0xd4
+    u32      mFieldD8;                       // +0xd8
+    float    mFieldDC;                       // +0xdc
+    u8       mbFlagE0;                       // +0xe0
+    u8       padE1[3];                       // +0xe1
+    u32      mFieldE4;                       // +0xe4
+    u8       padE8[4];                       // +0xe8
+    u8       mbFlagEC;                       // +0xec
+    u8       mbFlagED;                       // +0xed
+    u8       padEE[2];                       // +0xee
+    u32      mFieldF0;                       // +0xf0
+    u8       mbFlagF4;                       // +0xf4
+    u8       padF5[0x13];                    // +0xf5
+    u8       mbFlag108;                      // +0x108
+    u8       mbFlag109;                      // +0x109
+
+    void* FUN_00e471e0();           // ctor body (returns this in eax)
+    void  FUN_00e47300();           // dtor body
+    void* FUN_00e47180(u8 flags);   // deleting destructor
 };
 void* __cdecl operator_new(unsigned size, const char* name, int, int, int, int); // 0xf473a0
 void  __cdecl FUN_00806e40(void* win, int a, int b);             // 0x806e40
@@ -1338,6 +1319,23 @@ struct KeyMgr { void* Resolve(void* key); };                     // 0xe3ec20
 struct LayoutObj { void* GetF1(void* out, void* child); };       // 0xe40010
 struct C;
 struct C {
+    uint8_t   pad00[0x0c];                                       // +0x00
+    LayoutRef mLayout;                                           // +0x0c
+    uint8_t   pad10[8];                                          // +0x10
+    uint32_t  mLayoutKey;                                        // +0x18
+    void*     mpParentWin;                                       // +0x1c
+    uint8_t   pad20[0x44];                                       // +0x20
+    void*     mpProps;                                           // +0x64
+    int       mId;                                               // +0x68
+    uint8_t   mbVisible;                                         // +0x6c
+    uint8_t   mbSetup;                                           // +0x6d
+    uint8_t   pad6e[0x3a];                                       // +0x6e
+    int       mOwner;                                            // +0xa8
+    uint8_t   padac[0x14];                                       // +0xac
+    C**       mpChildBegin;                                      // +0xc0
+    C**       mpChildEnd;                                        // +0xc4
+    uint8_t   padc8[0x1c];                                       // +0xc8
+    uint32_t  mKeyInstance;                                      // +0xe4
     void Shutdown();                                             // 0xe48bb0
     void Setup();                                                // 0xe48dc0
     void Load(int a, int b, int c, int d);                       // 0xe48eb0
@@ -2332,9 +2330,9 @@ void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj)
 
 // @ 0x00e45fe0
 bool VecContainer::IsMember(int id)
-{    int count = (int)((eastl::vector<int>*)((char*)this + 0xc0))->size();
+{    int count = (int)mIds.size();
     for (int i = 0; i < count; i++) {
-        if ((*(eastl::vector<int>*)((char*)this + 0xc0))[i] == id) {
+        if (mIds[i] == id) {
             return true;
         }
     }
@@ -2344,30 +2342,26 @@ bool VecContainer::IsMember(int id)
 // @ 0x00e46020
 void VisNode::SetVisibleRecursive(char on)
 {
-    char* self = (char*)this;
-    self[0x6c] = on;
-    uint32_t flag = (*(int*)(self + 0xc0) == *(int*)(self + 0xc4)) ? (uint32_t)(uint8_t)on : 0u;
-    int* p20 = *(int**)(self + 0x20);
-    if (p20 != 0)
-        ((void(__thiscall*)(int*, int, uint32_t))*(void**)(*p20 + 0x7c))(p20, 1, flag);
-    cSPUILayout_s00e4_5760* p10 = *(cSPUILayout_s00e4_5760**)(self + 0x10);
-    if (p10 != 0) {
-        int* w = (int*)p10->FindWindowByID(0x55541be1, true);
+    mbVisible = on;
+    uint32_t flag = (mpChildBegin == mpChildEnd) ? (uint32_t)(uint8_t)on : 0u;
+    if (mpWin20 != 0)
+        mpWin20->SetFlag(1, flag != 0);
+    if (mpLayout10 != 0) {
+        EA::UTFWin::IWindow* w = mpLayout10->FindWindowByID(0x55541be1, true);
         if (w != 0)
-            ((void(__thiscall*)(int*, int, uint32_t))*(void**)(*w + 0x7c))(w, 1, flag);
+            w->SetFlag(1, flag != 0);
     }
-    cSPUILayout_s00e4_5760* p14 = *(cSPUILayout_s00e4_5760**)(self + 0x14);
-    if (p14 != 0) {
-        int* w = (int*)p14->FindWindowByID(0x355430a0, true);
+    if (mpLayout14 != 0) {
+        EA::UTFWin::IWindow* w = mpLayout14->FindWindowByID(0x355430a0, true);
         if (w != 0)
-            ((void(__thiscall*)(int*, int, uint32_t))*(void**)(*w + 0x7c))(w, 1, flag);
+            w->SetFlag(1, flag != 0);
     }
-    int count = (int)(*(int*)(self + 0xc4) - *(int*)(self + 0xc0)) >> 2;
+    int count = (int)(mpChildEnd - mpChildBegin);
     int i = 0;
     if (count > 0) {
-        int* arr = *(int**)(self + 0xc0);
+        VisNode** arr = mpChildBegin;
         do {
-            ((VisNode*)*(char**)(arr + i * 4))->SetVisibleRecursive(on);
+            arr[i * 4]->SetVisibleRecursive(on);
             ++i;
         } while (i < count);
     }
@@ -2380,12 +2374,12 @@ float cSPUITimeline_s00e4_5760::FUN_00e460d0()
     if (mb_e0 != 0)
         return m_f_dc;
     float v;
-    if (*(int*)((char*)this + 0xa8) != 0)
-        v = *(float*)(*(int*)(*(int*)((char*)this + 0xa8) + 0xc) + 4);
+    if (mpEntry != 0)
+        v = mpEntry->m0C->m04;
     else
         v = 0.0f;
 
-    if (FUN_00b3d410() != 0 && *(int*)((char*)this + 0xe4) != (int)0xbeb528cb)
+    if (FUN_00b3d410() != 0 && m_fieldE4 != 0xbeb528cbu)
         return (float)((TimelineD_s00e4_60d0*)FUN_00b3d410())->FUN_00e37d70(v);
     return v;
 }
@@ -2393,24 +2387,24 @@ float cSPUITimeline_s00e4_5760::FUN_00e460d0()
 // @ 0x00e46140
 char cSPUITimeline_s00e4_5760::FUN_00e46140(void* out)
 {    char res = 0;
-    int obj = *(int*)((char*)this + 0x64);
+    void* obj = mpProps;
     if (obj != 0) {
         if (mb108 != 0)
-            res = SP_GetPropertyAsText((void*)obj, 0xd5624e29, out);
+            res = SP_GetPropertyAsText(obj, 0xd5624e29, out);
         else
-            res = SP_GetPropertyAsText((void*)obj, 0x66e8f2d2, out);
+            res = SP_GetPropertyAsText(obj, 0x66e8f2d2, out);
     }
     return res;}
 
 // @ 0x00e46180
 char cSPUITimeline_s00e4_5760::FUN_00e46180(void* out)
 {    char res = 0;
-    int obj = *(int*)((char*)this + 0x64);
+    void* obj = mpProps;
     if (obj != 0) {
         if (mb108 != 0)
-            res = SP_GetPropertyAsText((void*)obj, 0xd5624e2a, out);
+            res = SP_GetPropertyAsText(obj, 0xd5624e2a, out);
         else
-            res = SP_GetPropertyAsText((void*)obj, 0x74f7a11b, out);
+            res = SP_GetPropertyAsText(obj, 0x74f7a11b, out);
     }
     return res;}
 
@@ -2419,7 +2413,7 @@ ColorRGB_s00e4_61c0 cSPUITimeline_s00e4_5760::GetItemColor(uint32_t idx)
 {
     ColorRGB_s00e4_61c0 color(DAT_015a5a88, DAT_015a5a8c, DAT_015a5a90);
     if (idx <= 2)
-        color = ((ColorRGB_s00e4_61c0*)*(int*)((char*)this + 0x50))[idx];
+        color = mpField50[idx];
     return color;
 }
 
@@ -2442,81 +2436,57 @@ cSPUIPropertyLayout_s00e4_5760* PropLayoutCtor::Construct()
 {
     cSPUIPropertyLayout_s00e4_5760* self = (cSPUIPropertyLayout_s00e4_5760*)this;
     ((CPL*)self)->ctor();
-    *(void**)((char*)self + 0x00) = &PTR_AddRef_01482370;
-    *(void**)((char*)self + 0x04) = &PTR_FUN_01482360;
-    *(uint32_t*)((char*)self + 0x78) = 0;
-    *(uint32_t*)((char*)self + 0x7c) = 0;
-    *(uint32_t*)((char*)self + 0x80) = 0;
+    *(void**)self = &PTR_AddRef_01482370;
+    self->mpVtbl1 = &PTR_FUN_01482360;
+    self->mpTitleWin = 0;
+    self->mpWin7c = 0;
+    self->mpWin80 = 0;
     self->FUN_00827fa0(0x5adf0be7, DAT_015a5b30);
     self->SetRootWindowId(0x94e2c6d2);
     return self;
 }
 
-struct IPropWin_e462 {   // UTFWin::IWindow slots used by InitLayout
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual int GetParent();                                   // +0x10
-    virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
-    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
-    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
-    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
-    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
-    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
-    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
-    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
-    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
-    virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc();
-    virtual void vd0(); virtual void vd4();
-    virtual void AddWindow(IPropWin_e462* w);                  // +0xd8
-};
-
 // @ 0x00e462c0
-char cSPUIPropertyLayout_s00e4_5760::InitLayout(int* param)
+char cSPUIPropertyLayout_s00e4_5760::InitLayout(EA::UTFWin::IWindow* pParent)
 {
-    cSPUIPropertyLayout_s00e4_5760* self = this;
-    char c = self->Init();
+    char c = Init();
     if (c != 0) {
-        self->AsInterface(0);
-        cSPUILayout_s00e4_5760* lay = (cSPUILayout_s00e4_5760*)((char*)self + 0xc);
-        int* w;
-        int* old;
+        AsInterface(0);
 
-        w = (int*)lay->FindWindowByID(0x94e2c6d2, true);
-        old = *(int**)((char*)self + 0x78);
-        if (w != old) {
-            if (w != 0)
-                ((void(__thiscall*)(int*))*(void**)*w)(w);
-            *(int**)((char*)self + 0x78) = w;
-            if (old != 0)
-                ((void(__thiscall*)(int*))*(void**)(*old + 4))(old);
+        EA::UTFWin::IWindow* pWin = mLayout.FindWindowByID(0x94e2c6d2, true);
+        EA::UTFWin::IWindow* pOld = mpTitleWin;
+        if (pWin != pOld) {
+            if (pWin != 0)
+                pWin->AddRef();
+            mpTitleWin = pWin;
+            if (pOld != 0)
+                pOld->Release();
         }
-        if (*(IPropWin_e462**)((char*)self + 0x78) != 0 && param != 0) {
-            if ((*(IPropWin_e462**)((char*)self + 0x78))->GetParent() == 0)
-                ((IPropWin_e462*)param)->AddWindow(*(IPropWin_e462**)((char*)self + 0x78));
-        }
-        w = (int*)lay->FindWindowByID(0x674b828, true);
-        old = *(int**)((char*)self + 0x7c);
-        if (w != old) {
-            if (w != 0)
-                ((void(__thiscall*)(int*))*(void**)*w)(w);
-            *(int**)((char*)self + 0x7c) = w;
-            if (old != 0)
-                ((void(__thiscall*)(int*))*(void**)(*old + 4))(old);
-        }
-        if (*(int**)((char*)self + 0x7c) != 0) {
-            int* p7c = *(int**)((char*)self + 0x7c);
-            ((void(__thiscall*)(int*, int, int))*(void**)(*p7c + 0x7c))(p7c, 1, 0);
+        if (mpTitleWin != 0 && pParent != 0) {
+            if (mpTitleWin->GetParent() == 0)
+                pParent->ChildAdd(mpTitleWin);
         }
 
-        w = (int*)lay->FindWindowByID(0x60c6eb8, true);
-        old = *(int**)((char*)self + 0x80);
-        if (w != old) {
-            if (w != 0)
-                ((void(__thiscall*)(int*))*(void**)*w)(w);
-            *(int**)((char*)self + 0x80) = w;
-            if (old != 0)
-                ((void(__thiscall*)(int*))*(void**)(*old + 4))(old);
+        pWin = mLayout.FindWindowByID(0x674b828, true);
+        pOld = mpWin7c;
+        if (pWin != pOld) {
+            if (pWin != 0)
+                pWin->AddRef();
+            mpWin7c = pWin;
+            if (pOld != 0)
+                pOld->Release();
+        }
+        if (mpWin7c != 0)
+            mpWin7c->SetFlag(1, false);
+
+        pWin = mLayout.FindWindowByID(0x60c6eb8, true);
+        pOld = mpWin80;
+        if (pWin != pOld) {
+            if (pWin != 0)
+                pWin->AddRef();
+            mpWin80 = pWin;
+            if (pOld != 0)
+                pOld->Release();
         }
     }
     return c;
@@ -2525,7 +2495,6 @@ char cSPUIPropertyLayout_s00e4_5760::InitLayout(int* param)
 // @ 0x00e463d0
 uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
 {
-    uint8_t* self = (uint8_t*)this;
     uint32_t result = 0;
     switch (*(uint32_t*)((char*)msg + 8)) {
     case 6: case 7: case 8: case 9: {
@@ -2533,7 +2502,7 @@ uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
         if (*(int*)(v + 0x3c) == 0)
             break;
         int uVar2 = *(int*)((char*)msg + 0xc);
-        int* piVar3 = *(int**)(self + 0x20);
+        int* piVar3 = (int*)mpWin20;
         int uVar1 = *(int*)((char*)msg + 0x10);
         int iVar7 = (int)f_b3d410(0);
         int* piVar4 = *(int**)(iVar7 + 0x3c);
@@ -2549,21 +2518,21 @@ uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
     }
     case 0x1b: {
         uint8_t flag = 0;
-        result = (uint32_t)GetBoolProperty(*(int*)(self + 0x64), 0x95503503, &flag);
+        result = (uint32_t)GetBoolProperty(mpProps, 0x95503503, &flag);
         if ((char)result != 0 && flag != 0) {
-            if (*(int*)(self + 0xa4) == 0) {
+            if (mpPopup == 0) {
                 int* p1 = *(int**)((char*)msg + 4);
                 int v = ((int(__thiscall*)(int*))*(void**)(*p1 + 0x1c))(p1);
                 if (v == 0x94e2c6d2) {
                     int* eax = (int*)f_b3d410(1);
-                    FUN_00e3b390(eax, (int)(uintptr_t)self, (int)(uintptr_t)p1);
+                    FUN_00e3b390(eax, (int)(uintptr_t)this, (int)(uintptr_t)p1);
                 }
             } else {
-                FUN_005e4560(*(void**)(self + 0xa4), *(void**)(self + 0x20));
-                cSPUIPropertyLayout_s00e4_5760* pcVar6 = (cSPUIPropertyLayout_s00e4_5760*)FUN_005e2cb0(*(void**)(self + 0xa4));
+                FUN_005e4560(mpPopup, mpWin20);
+                cSPUIPropertyLayout_s00e4_5760* pcVar6 = (cSPUIPropertyLayout_s00e4_5760*)FUN_005e2cb0(mpPopup);
                 if (pcVar6 != 0) {
                     void* root = pcVar6->GetRootWindow();
-                    FUN_00808b20(*(void**)(self + 0x20), root, 0);
+                    FUN_00808b20(mpWin20, root, 0);
                 }
             }
         }
@@ -2572,10 +2541,10 @@ uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
     }
     case 0x1c: {
         uint8_t flag = 0;
-        result = (uint32_t)GetBoolProperty(*(int*)(self + 0x64), 0x95503503, &flag);
+        result = (uint32_t)GetBoolProperty(mpProps, 0x95503503, &flag);
         if ((char)result != 0 && flag != 0) {
-            if (*(int*)(self + 0xa4) != 0) {
-                FUN_005e2ca0(*(void**)(self + 0xa4));
+            if (mpPopup != 0) {
+                FUN_005e2ca0(mpPopup);
                 result &= 0xffffff00u;
                 break;
             }
@@ -2583,7 +2552,7 @@ uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
             int v = ((int(__thiscall*)(int*))*(void**)(*p1 + 0x1c))(p1);
             if (v == 0x94e2c6d2) {
                 int* eax = (int*)f_b3d410(0);
-                FUN_00e3b390(eax, (int)(uintptr_t)self, (int)(uintptr_t)p1);
+                FUN_00e3b390(eax, (int)(uintptr_t)this, (int)(uintptr_t)p1);
             }
         }
         result &= 0xffffff00u;
@@ -2927,16 +2896,16 @@ Vec2 Timeline::FUN_00e470a0()
 bool Timeline::FUN_00e47100(void* out)
 {
     u32* o = (u32*)out;
-    void* c = *(void**)((char*)this + 0x64);
-    void* prop;
+    IPropList* c = mpProps;
+    Prop* prop;
     if (c != 0
-        && *(u32*)((char*)this + 0xa8) != 0
-        && ((char (__thiscall*)(void*, u32, void*))(*(void***)c)[0x24 / 4])(c, 0xb5147b8c, &prop)
-        && *(u16*)((char*)prop + 0x12) == 1
+        && pa8 != 0
+        && c->GetProperty(0xb5147b8c, &prop)
+        && (u16)prop->type == 1
         && *((PropObj*)prop)->GetBool() != 0) {
-        o[0] = *(u32*)((char*)*(void**)((char*)*(void**)((char*)this + 0xa8) + 0xc) + 0x10);
-        o[2] = *(u32*)((char*)*(void**)((char*)*(void**)((char*)this + 0xa8) + 0xc) + 0x14);
-        o[1] = *(u32*)((char*)*(void**)((char*)*(void**)((char*)this + 0xa8) + 0xc) + 0xc);
+        o[0] = pa8->m0C->m10;
+        o[2] = pa8->m0C->m14;
+        o[1] = pa8->m0C->m0C;
         return true;
     }
     return false;
@@ -2945,22 +2914,15 @@ bool Timeline::FUN_00e47100(void* out)
 // @ 0x00e47180
 void* SPUIPropertyLayout::FUN_00e47180(u8 flags)
 {
-    *(volatile void**)((char*)this + 0) = &PTR_AddRef_01482370;
-    *(volatile void**)((char*)this + 4) = &PTR_FUN_01482360;
+    mpVtbl0 = &PTR_AddRef_01482370;
+    mpVtbl1 = &PTR_FUN_01482360;
     _ReadWriteBarrier();
-    void* c;
-    c = *(void**)((char*)this + 0x80);
-    if (c != 0) {
-        ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-    }
-    c = *(void**)((char*)this + 0x7c);
-    if (c != 0) {
-        ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-    }
-    c = *(void**)((char*)this + 0x78);
-    if (c != 0) {
-        ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-    }
+    if (mpOwnerG != 0)
+        mpOwnerG->Release();
+    if (mpOwnerF != 0)
+        mpOwnerF->Release();
+    if (mpOwnerE != 0)
+        mpOwnerE->Release();
     ((CPL_s00e4_6600*)this)->dtor();
     if (flags & 1)
         operator_delete(this);
@@ -2970,137 +2932,105 @@ void* SPUIPropertyLayout::FUN_00e47180(u8 flags)
 // @ 0x00e471e0
 void* SPUIPropertyLayout::FUN_00e471e0()
 {
-    u32 z = 0;
-    *(volatile void**)((char*)this + 4) = &PTR_AddRef_013ec458;
+    mpVtbl1 = &PTR_AddRef_013ec458;
     _ReadWriteBarrier();
-    *(u32*)((char*)this + 8) = z;
-    *(void**)((char*)this + 0) = &PTR_AddRef_014823a8;
-    *(void**)((char*)this + 4) = &PTR_FUN_01482398;
-    *(u32*)((char*)this + 0x0c) = z;
-    *(u32*)((char*)this + 0x10) = z;
-    *(u32*)((char*)this + 0x14) = z;
-    *(u32*)((char*)this + 0x18) = z;
-    *(u32*)((char*)this + 0x1c) = z;
-    *(u32*)((char*)this + 0x20) = z;
-    *(u32*)((char*)this + 0x24) = z;
-    *(u32*)((char*)this + 0x28) = z;
-    *(u32*)((char*)this + 0x2c) = z;
-    *(u32*)((char*)this + 0x30) = z;
-    *(u32*)((char*)this + 0x3c) = z;
-    *(u32*)((char*)this + 0x40) = z;
-    *(u32*)((char*)this + 0x44) = z;
-    *(u32*)((char*)this + 0x50) = z;
-    *(u32*)((char*)this + 0x54) = z;
-    *(u32*)((char*)this + 0x58) = z;
-    *(u32*)((char*)this + 0x64) = z;
-    *(u32*)((char*)this + 0x68) = z;
-    *(u8*)((char*)this + 0x6c) = 1;
-    *(u8*)((char*)this + 0x6d) = 0;
-    *(float*)((char*)this + 0x70) = 0.0f;
-    *(float*)((char*)this + 0x74) = 0.0f;
-    *(u32*)((char*)this + 0x90) = (u32)&DAT_01667bae;
-    *(void**)((char*)this + 0x88) = &gEmptyString16;
-    *(void**)((char*)this + 0x8c) = &gEmptyString16;
-    *(u32*)((char*)this + 0x98) = z;
-    *(u32*)((char*)this + 0x9c) = z;
-    *(u32*)((char*)this + 0xa0) = z;
-    *(u32*)((char*)this + 0xa4) = z;
-    *(u32*)((char*)this + 0xa8) = z;
-    *(u32*)((char*)this + 0xac) = z;
-    *(u32*)((char*)this + 0xb0) = z;
-    *(u32*)((char*)this + 0xb4) = z;
-    *(u32*)((char*)this + 0xc0) = z;
-    *(u32*)((char*)this + 0xc4) = z;
-    *(u32*)((char*)this + 0xc8) = z;
-    *(u32*)((char*)this + 0xd4) = z;
-    *(u32*)((char*)this + 0xd8) = z;
-    *(float*)((char*)this + 0xdc) = 0.0f;
-    *(u8*)((char*)this + 0xe0) = 0;
-    *(u32*)((char*)this + 0xe4) = z;
-    *(u8*)((char*)this + 0xec) = 0;
-    *(u8*)((char*)this + 0xed) = 0;
-    *(u32*)((char*)this + 0xf0) = z;
-    *(u8*)((char*)this + 0xf4) = 0;
-    *(u8*)((char*)this + 0x108) = 0;
-    *(u8*)((char*)this + 0x109) = 0;
+    mField08 = 0;
+    mpVtbl0 = &PTR_AddRef_014823a8;
+    mpVtbl1 = &PTR_FUN_01482398;
+    mpChildA = 0;
+    mpChildB = 0;
+    mpChildC = 0;
+    mField18 = 0;
+    mpOwnerA = 0;
+    mpOwnerB = 0;
+    mpOwnerC = 0;
+    mHelper.mWord[0] = 0;
+    mHelper.mWord[1] = 0;
+    mHelper.mWord[2] = 0;
+    mVecA.mpBegin = 0;
+    mVecA.mpEnd = 0;
+    mVecA.mpCap = 0;
+    mpCounted = 0;
+    mField54 = 0;
+    mField58 = 0;
+    mpOwnerD = 0;
+    mField68 = 0;
+    mbFlag6c = 1;
+    mbFlag6d = 0;
+    mField70 = 0.0f;
+    mField74 = 0.0f;
+    mpTextCap = &DAT_01667bae;
+    mpTextBegin = &gEmptyString16;
+    mpTextEnd = &gEmptyString16;
+    mpOwnerH = 0;
+    mpHolder = 0;
+    mpOwnerI = 0;
+    mpOwnerJ = 0;
+    mpEntry = 0;
+    mEntries.mBegin = 0;
+    mEntries.mEnd = 0;
+    mEntries.mCap = 0;
+    mVecB.mpBegin = 0;
+    mVecB.mpEnd = 0;
+    mVecB.mpCap = 0;
+    mFieldD4 = 0;
+    mFieldD8 = 0;
+    mFieldDC = 0.0f;
+    mbFlagE0 = 0;
+    mFieldE4 = 0;
+    mbFlagEC = 0;
+    mbFlagED = 0;
+    mFieldF0 = 0;
+    mbFlagF4 = 0;
+    mbFlag108 = 0;
+    mbFlag109 = 0;
     return this;
 }
 
 // @ 0x00e47300
 void SPUIPropertyLayout::FUN_00e47300()
 {
-    *(volatile void**)((char*)this + 0) = &PTR_AddRef_014823a8;
-    *(volatile void**)((char*)this + 4) = &PTR_FUN_01482398;
-    ((EaVector*)((char*)this + 0xc0))->dtor();
-    {
-        u32 v = *(u32*)((char*)this + 0xac);
-        if (v != 0 && *(int*)(v - 4) != 0)
-            operator_delete((void*)v);
+    mpVtbl0 = &PTR_AddRef_014823a8;
+    mpVtbl1 = &PTR_FUN_01482398;
+    mVecB.dtor();
+    if (mEntries.mBegin != 0 && mEntries.mBegin[-1] != 0)
+        operator_delete(mEntries.mBegin);
+    if (mpOwnerJ != 0)
+        mpOwnerJ->Release();
+    if (mpOwnerI != 0)
+        mpOwnerI->Release();
+    if (mpHolder != 0) {
+        RefCountBase* second = &mpHolder->mSecond;
+        second->Release();
     }
+    if (mpOwnerH != 0)
+        mpOwnerH->Release();
     {
-        void* c = *(void**)((char*)this + 0xa4);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
+        u32 bytes = ((u32)mpTextCap - (u32)mpTextBegin) & 0xfffffffe;
+        if ((int)bytes > 2 && mpTextBegin != 0)
+            operator_delete(mpTextBegin);
     }
-    {
-        void* c = *(void**)((char*)this + 0xa0);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-    }
-    {
-        u32 v = *(u32*)((char*)this + 0x9c);
-        if (v != 0) {
-            void* c = (void*)(v + 0x10);
-            ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-        }
-    }
-    {
-        void* c = *(void**)((char*)this + 0x98);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-    }
-    {
-        u32 a = *(u32*)((char*)this + 0x88);
-        u32 b = *(u32*)((char*)this + 0x90);
-        u32 d = (b - a) & 0xfffffffe;
-        if ((int)d > 2 && a != 0)
-            operator_delete((void*)a);
-    }
-    {
-        void* c = *(void**)((char*)this + 0x64);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-    }
-    {
-        u32 v = *(u32*)((char*)this + 0x50);
-        if (v != 0 && *(int*)(v - 4) != 0)
-            operator_delete((void*)v);
-    }
-    ((EaVector*)((char*)this + 0x3c))->dtor();
-    ((Helper4b*)((char*)this + 0x28))->dtor();
-    {
-        void* c = *(void**)((char*)this + 0x24);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-    }
-    {
-        void* c = *(void**)((char*)this + 0x20);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-    }
-    {
-        void* c = *(void**)((char*)this + 0x1c);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-    }
-    {
-        void* c = *(void**)((char*)this + 0x14);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[2])(c);
-    }
-    {
-        void* c = *(void**)((char*)this + 0x10);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[2])(c);
-    }
-    {
-        void* c = *(void**)((char*)this + 0x0c);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[2])(c);
-    }
-    *(volatile void**)((char*)this + 0) = &PTR_AddRef_013eb938;
+    if (mpOwnerD != 0)
+        mpOwnerD->Release();
+    if (mpCounted != 0 && mpCounted[-1] != 0)
+        operator_delete(mpCounted);
+    mVecA.dtor();
+    mHelper.dtor();
+    if (mpOwnerC != 0)
+        mpOwnerC->Release();
+    if (mpOwnerB != 0)
+        mpOwnerB->Release();
+    if (mpOwnerA != 0)
+        mpOwnerA->Release();
+    if (mpChildC != 0)
+        mpChildC->Delete();
+    if (mpChildB != 0)
+        mpChildB->Delete();
+    if (mpChildA != 0)
+        mpChildA->Delete();
+    mpVtbl0 = &PTR_AddRef_013eb938;
     _ReadWriteBarrier();
-    *(volatile void**)((char*)this + 4) = &PTR_AddRef_013ec458;
+    mpVtbl1 = &PTR_AddRef_013ec458;
 }
 
 // @ 0x00e47460
@@ -3108,7 +3038,7 @@ void Timeline::FUN_00e47460()
 {
     CString cs;
     cs.ctor();
-    u32 k = *(u32*)((char*)this + 0xe8);
+    u32 k = ue8;
     switch (k) {
     case 0x976f6445:
         cs.Load(0x8c509d6c, 0x555450a5, 0);
@@ -3123,12 +3053,12 @@ void Timeline::FUN_00e47460()
         while (*e)
             e++;
         int n = (int)(e - t);
-        ((WString*)((char*)this + 0x88))->Assign(t, t + n);
+        mText.Assign(t, t + n);
     }
     {
-        int n = (*(int*)((char*)this + 0xc4) - *(int*)((char*)this + 0xc0)) >> 2;
+        int n = (int)(pc4 - pc0);
         for (int i = 0; i < n; i++) {
-            Timeline* c = *(Timeline**)(*(int*)((char*)this + 0xc0) + i * 4);
+            Timeline* c = pc0[i];
             c->FUN_00e47460();
         }
     }
@@ -3751,56 +3681,54 @@ void C::Shutdown()
 // @ 0x00e48dc0
 void C::Setup()
 {
-    if (!*(u8*)((char*)this + 0x6d)) {
-        if (*(void**)((char*)this + 0x1c) && *(void**)((char*)this + 0x18)) {
+    if (!mbSetup) {
+        if (mpParentWin && mLayoutKey) {
             void* mem = EAAllocate(0x18, (const char*)&DAT_013f6b3c, 0, 0, 0, 0);
             CSpuiLayout* lay = mem ? (CSpuiLayout*)LayoutCtor(mem) : 0;
-            ((LayoutRef*)((char*)this + 0xc))->Set(lay);
+            mLayout.Set(lay);
 
             Key3_s00e4_8bb0 k;
-            k.a = *(u32_s00e4_8bb0*)((char*)this + 0x18);
+            k.a = mLayoutKey;
             k.b = 0x510a95b;
             k.c = g_015a5b30_s00e4_8bb0;
-            (*(CSpuiLayout**)((char*)this + 0xc))->Init(&k, 1, 0x5b598fa);
-            (*(CSpuiLayout**)((char*)this + 0xc))->SetParentWin(
-                *(void**)((char*)this + 0x1c), 1, 0x5b598fa);
-            (*(CSpuiLayout**)((char*)this + 0xc))->SetReloadCallback(&ReloadCB, this);
+            mLayout.p->Init(&k, 1, 0x5b598fa);
+            mLayout.p->SetParentWin(mpParentWin, 1, 0x5b598fa);
+            mLayout.p->SetReloadCallback(&ReloadCB, this);
             RefreshUI();
         }
-        *(u8*)((char*)this + 0x6d) = 1;
+        mbSetup = 1;
     }
 
-    int n = (*(int**)((char*)this + 0xc4) - *(int**)((char*)this + 0xc0));
+    int n = (int)(mpChildEnd - mpChildBegin);
     for (int i = 0; i < n; i++) {
-        C* child = (C*)(*(int**)((char*)this + 0xc0))[i];
+        C* child = mpChildBegin[i];
         child->Setup();
     }
-    SetVisibleRecursive(*(u8*)((char*)this + 0x6c));
+    SetVisibleRecursive(mbVisible);
 }
 
 // @ 0x00e48eb0
 void C::Load(int a, int b, int c, int d)
 {
     void* pm = PropertyManager_s00e4_8bb0();
-    void** slot = (void**)((char*)this + 0x64);
-    void* old = *slot;
+    void* old = mpProps;
     if (old) {
-        *slot = 0;
+        mpProps = 0;
         CALL0(old, 1);
     }
-    CALLG3(pm, 11, b, (int)0xe1d7164f, slot);
-    GetPropertyAsKeyInstance(*slot, 0x91ad064, (void*)((char*)this + 0xe4));
-    void* k = *(void**)((KeyMgr*)a)->Resolve((void*)((char*)this + 0xe4));
+    CALLG3(pm, 11, b, (int)0xe1d7164f, &mpProps);
+    GetPropertyAsKeyInstance(mpProps, 0x91ad064, &mKeyInstance);
+    void* k = *(void**)((KeyMgr*)a)->Resolve(&mKeyInstance);
     ((Timeline_s00e4_8bb0*)this)->FUN_00e46600(k, b, c, d);
 }
 
 // @ 0x00e48f30
 void C::SetOwner(int a, int b, int c, int d)
 {
-    *(int*)((char*)this + 0xa8) = b;
+    mOwner = b;
     if (b) {
         b = *(int*)(*(int*)(b + 0xc));
-        *(int*)((char*)this + 0x68) = b;
+        mId = b;
         Load(a, b, c, d);
         return;
     }
@@ -3810,9 +3738,9 @@ void C::SetOwner(int a, int b, int c, int d)
 void C::ShutdownRecursive()
 {
     Shutdown();
-    int n = (*(int**)((char*)this + 0xc4) - *(int**)((char*)this + 0xc0));
+    int n = (int)(mpChildEnd - mpChildBegin);
     for (int i = 0; i < n; i++) {
-        C* child = (C*)(*(int**)((char*)this + 0xc0))[i];
+        C* child = mpChildBegin[i];
         child->ShutdownRecursive();
     }
 }
@@ -4147,17 +4075,17 @@ void BlkVec::Init(u32_s00e4_8bb0 n)
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
 
-    *(int* volatile*)((char*)this + 0x14) = (int*)pb;
-    int v = *(int*)pb;
-    *(volatile int*)((char*)this + 0xc) = v;
-    *(volatile int*)((char*)this + 0x10) = v + 0xc0;
-    *(volatile int*)((char*)this + 8) = *(volatile int*)((char*)this + 0xc);
-    *(int* volatile*)((char*)this + 0x24) = (int*)(pe - 1);
-    v = *(int*)(pe - 1);
-    *(volatile int*)((char*)this + 0x1c) = v;
-    *(volatile int*)((char*)this + 0x20) = v + 0xc0;
-    *(volatile int*)((char*)this + 0x18) =
-        *(volatile int*)((char*)this + 0x1c) + (int)(n & 0xf) * 0xc;}
+    volatile BlkVec* vb = this;
+    vb->cur = (int)pb;
+    int v = (int)*pb;
+    vb->firstObj = v;
+    vb->firstEnd = v + 0xc0;
+    vb->pad08 = vb->firstObj;
+    vb->end = (int)(pe - 1);
+    v = (int)*(pe - 1);
+    vb->lastObj = v;
+    vb->lastEnd = v + 0xc0;
+    vb->pad18 = vb->lastObj + (int)(n & 0xf) * 0xc;}
 
 // @ 0x00e49a40
 void cUnlockPanel::FUN_00e49a40(IRefCounted* mission)
