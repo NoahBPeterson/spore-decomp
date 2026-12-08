@@ -34,7 +34,7 @@
 ../src/game/SPEditors/_at_00ee0000.cpp  ?NotifyChanged@Entry@@QAEXXZ  00eea260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?OnClick@Entry@@QAEXHH@Z  00eea2f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?Entry_PosGreater@@YAHPAUEntry@@0@Z  00eea760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEditors/_at_00ee0000.cpp  ?FindByWinID@View@@QAEPAUEntry_s00ee_a7c0@@PAX@Z  00eea8b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?FindByWinID@View@@QAEPAUEntry@@PAX@Z  00eea8b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?HasWin@View@@QAEEPAX@Z  00eea8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?DoMessage@View@@QAEEIPAX@Z  00eeaa40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f_00eebf80@@YAHPAUXGet@@@Z  00eebf80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
