@@ -7142,15 +7142,15 @@ void EffectVec::F06190(EffectRec* pos, EffectRec* value)
     EffectRec* e = end;
     if (e != cap) {
         if (value >= pos && value < e) {
-            value = (EffectRec*)((char*)value + 0x20);
+            value = value + 1;
         }
-        if (e != 0) e->copyFrom(*(EffectRec*)((char*)e - 0x20));
-        FUN_00b02b50(pos, (char*)end - 0x20, end);
+        if (e != 0) e->copyFrom(*(e - 1));
+        FUN_00b02b50(pos, end - 1, end);
         pos->construct(*value);
-        end = (EffectRec*)((char*)end + 0x20);
+        end = end + 1;
         return;
     }
-    int n = (int)((char*)end - (char*)begin) >> 5;
+    int n = (int)(end - begin);
     EffectRec* nb = 0;
     n = (n != 0) ? n * 2 : 1;
     if (n != 0) {
@@ -7165,12 +7165,12 @@ void EffectVec::F06190(EffectRec* pos, EffectRec* value)
         mid->copyFrom(*value);
     }
     EffectRec* e2 = end;
-    void* ret = FUN_00b027b0(pos, e2, (char*)mid + 0x20);
-    FUN_00b01470(pos, e2, (char*)mid + 0x20);
-    if (old != 0 && *(int*)((char*)old - 4) != 0) FUN_00f47380(old);
+    void* ret = FUN_00b027b0(pos, e2, mid + 1);
+    FUN_00b01470(pos, e2, mid + 1);
+    if (old != 0 && ((int*)old)[-1] != 0) FUN_00f47380(old);
     begin = nb;
     end   = (EffectRec*)ret;
-    cap   = (EffectRec*)((char*)nb + n * 0x20);
+    cap   = nb + n;
 }
 
 // @ 0x00b065c0
