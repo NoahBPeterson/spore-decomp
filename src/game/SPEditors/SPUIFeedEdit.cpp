@@ -1189,6 +1189,7 @@ struct Container;
 void* __cdecl FUN_0092a7a0(void*, int);                            // 0x0092a7a0 Schedule
 void* __cdecl FUN_00929c60(void*);                                 // 0x00929c60 Cancel
 void* __cdecl FUN_00571db0(void*, void*, void*, void*, void*);     // 0x00571db0 RemoveHandler
+void* __cdecl FUN_00571db0(void*, void*, void*, unsigned int, void*);        // 0x00571db0 RemoveHandler
 void* __cdecl FUN_005cb180(void*, char);                           // 0x005cb180 SetVisible
 struct Container {
     char   pad00[8];
@@ -1884,6 +1885,7 @@ struct SyncPage {                                 // cEditorPage
     virtual int  Release();                       // +0x04
     SyncPage();                                                       // 0x00ed02c0
     void Init(IWinS* win, void* param);                               // 0x00ed0400
+    void FUN_00ed0660();                                              // 0x00ed0660
     u32 mPad[0x54 / 4];                           // retail size 0x58
 };
 struct SyncChecklist {                            // cScenarioTutorialsChecklistUI
@@ -1891,6 +1893,7 @@ struct SyncChecklist {                            // cScenarioTutorialsChecklist
     virtual int  Release();                       // +0x04
     SyncChecklist();                                                  // 0x00ef7900
     void SelectCategory(IWinS* win, int which);                       // 0x00efb9c0
+    void FUN_00ef79d0();                                              // 0x00ef79d0
     u32 mPad[0x34 / 4];                           // retail size 0x38
 };
 struct SyncScenarioObj {                          // 0xa0 object built by 0x00ed2e40
@@ -1898,6 +1901,7 @@ struct SyncScenarioObj {                          // 0xa0 object built by 0x00ed
     virtual int  AddRef();                        // +0x04
     virtual int  Release();                       // +0x08
     SyncScenarioObj();                                                // 0x00ed2e40
+    void FUN_00ed2f30();                                              // 0x00ed2f30
     bool Setup();                                                     // 0x00ed3c00
     u32 mPad[0x9c / 4];                           // retail size 0xa0
 };
@@ -1907,6 +1911,7 @@ struct SyncC40 {                                  // 0x40 object built by 0x00ee
     virtual int  Release();                       // +0x08
     virtual void pv3();                           // +0x0c
     virtual bool Init(int arg);                   // +0x10
+    virtual void Shutdown();                      // +0x14
     SyncC40();                                                        // 0x00ee9180
     u32 mPad[0x3c / 4];                           // retail size 0x40
 };
@@ -1916,6 +1921,7 @@ struct SyncScriptUI {                             // cScenarioEditModeScriptUI
     virtual int  Release();                       // +0x08
     SyncScriptUI();                                                   // 0x00edd580
     bool Init();                                                      // 0x00ee3940
+    void FUN_00ee12c0();                                              // 0x00ee12c0
     u32 mPad[0x108 / 4];                          // retail size 0x10c
 };
 struct SyncMeter {                                // 0xe0 object built by 0x00edaf10
@@ -1923,12 +1929,14 @@ struct SyncMeter {                                // 0xe0 object built by 0x00ed
     virtual int  Release();                       // +0x04
     SyncMeter();                                                      // 0x00edaf10
     void SetWindow(IWinS* win);                                       // 0x00edb4c0
+    void FUN_00edb6c0();                                              // 0x00edb6c0
     u32 mPad[0xdc / 4];                           // retail size 0xe0
 };
 struct SyncOptions {                              // cSPUIGlobalOptions
     virtual int  AddRef();                        // +0x00
     virtual int  Release();                       // +0x04
     SyncOptions();                                                    // 0x00e00ec0
+    void FUN_00e02e10();                                              // 0x00e02e10
     u32 mPad[0x54 / 4];                           // retail size 0x58
 };
 struct SyncPosse {                                // 0x20c object built by 0x00e25710
@@ -1936,7 +1944,8 @@ struct SyncPosse {                                // 0x20c object built by 0x00e
     virtual int  Release();                       // +0x04
     PV20 PV5 PV5 PV1                              // slots 2..32
     virtual bool SetDatum(const void* datum);     // +0x84
-    PV1 PV1
+    virtual void Shutdown();                      // +0x88
+    PV1
     virtual void SetRange(float lo, float hi, int a, int b);          // +0x90
     PV5 PV1 PV1 PV1 PV1                           // slots 37..45
     virtual void SetCaption(const wchar_t* text); // +0xb8
@@ -1965,6 +1974,12 @@ struct SyncHandlerReg {                           // inline registration block a
     void* mpFunc;                                 // +0x78
     u32   mFlags;                                 // +0x7c
     void* mExtra;                                 // +0x80
+};
+struct SyncObj84 {
+    virtual void pv0();                           // +0x00
+    virtual void pv1();                           // +0x04
+    virtual void pv2();                           // +0x08
+    virtual void Reset(int arg);                  // +0x0c
 };
 template <class T> struct SyncRef12 {             // AddRef slot1 / Release slot2
     T* mpObject;
@@ -2023,10 +2038,13 @@ struct Panel_s00ed_57e0 {
     SyncRef01<SyncOptions>     mOptions;          // +0x44
     char        mPad48[0x28];                     // +0x48
     SyncHandlerReg mHandler;                      // +0x70
-    char        mPad84[0x10];                     // +0x84
+    SyncObj84*  mpObj84;                          // +0x84
+    char        mPad88[0xc];                      // +0x88
     u8          mField94;                         // +0x94
 
     void SetPage(u32 page);                       // 0x00ed5890
+    void FUN_00ed5890(u32 page);                  // 0x00ed5890
+    void FUN_00ed4c70(int arg);                   // 0x00ed4c70
     bool SyncState();                             // 0x00ed5d70
 };
 // ---- items of slice s00ed57e0 end
@@ -4824,141 +4842,89 @@ bool Panel_s00ed_57e0::SyncState()
 }
 
 // @ 0x00ed63a0
-void __fastcall FUN_00ed63a0(void* self_)
+void __fastcall FUN_00ed63a0(Panel_s00ed_57e0* self)
 {
-    char* self = (char*)self_;
+    if (self->mpObj84 != 0)
+        self->mpObj84->Reset(0);
 
-    if (*(void**)(self + 0x84) != 0)
-        ((FnV1)(*(void***)*(void**)(self + 0x84))[0xc / 4])(*(void**)(self + 0x84), 0);
+    self->FUN_00ed4c70(1);
 
-    ((ObjV*)self)->FUN_00ed4c70(1);
-
-    void* h = *(void**)(self + 0x70);
+    void* h = self->mHandler.mpServer;
     if (h != 0)
     {
-        *(u32*)(self + 0x70) = 0;
-        FUN_00571db0(h, *(void**)(self + 0x74), *(void**)(self + 0x78),
-                     *(void**)(self + 0x7c), *(void**)(self + 0x80));
+        self->mHandler.mpServer = 0;
+        FUN_00571db0(h, self->mHandler.mpObject, self->mHandler.mpFunc, self->mHandler.mFlags,
+                     self->mHandler.mExtra);
     }
 
-    if (*(void**)(self + 0x44) != 0)
+    if (self->mOptions.mpObject != 0)
     {
-        ((ObjV*)*(void**)(self + 0x44))->FUN_00e02e10();
-        void* p = *(void**)(self + 0x44);
-        if (p != 0)
-        {
-            *(u32*)(self + 0x44) = 0;
-            ((FnV0)(*(void***)p)[4 / 4])(p);
-        }
+        self->mOptions->FUN_00e02e10();
+        self->mOptions = 0;
     }
 
-    if (*(void**)(self + 0x14) != 0)
+    if (self->mScn.mpObject != 0)
     {
-        ((ObjV*)*(void**)(self + 0x14))->FUN_00ed2f30();
-        void* p = *(void**)(self + 0x14);
-        if (p != 0)
-        {
-            *(u32*)(self + 0x14) = 0;
-            ((FnV0)(*(void***)p)[8 / 4])(p);
-        }
+        self->mScn->FUN_00ed2f30();
+        self->mScn = 0;
     }
 
-    if (*(void**)(self + 0x28) != 0)
+    if (self->mC40.mpObject != 0)
     {
-        ((FnV0)(*(void***)*(void**)(self + 0x28))[0x14 / 4])(*(void**)(self + 0x28));
-        void* p = *(void**)(self + 0x28);
-        if (p != 0)
-        {
-            *(u32*)(self + 0x28) = 0;
-            ((FnV0)(*(void***)p)[8 / 4])(p);
-        }
+        self->mC40->Shutdown();
+        self->mC40 = 0;
     }
 
-    if (*(void**)(self + 0x18) != 0)
+    if (self->mScriptUI.mpObject != 0)
     {
-        ((ObjV*)*(void**)(self + 0x18))->FUN_00ee12c0();
-        void* p = *(void**)(self + 0x18);
-        if (p != 0)
-        {
-            *(u32*)(self + 0x18) = 0;
-            ((FnV0)(*(void***)p)[8 / 4])(p);
-        }
+        self->mScriptUI->FUN_00ee12c0();
+        self->mScriptUI = 0;
     }
 
-    if (*(void**)(self + 0x2c) != 0)
+    if (self->mMeter.mpObject != 0)
     {
-        ((ObjV*)*(void**)(self + 0x2c))->FUN_00edb6c0();
-        void* p = *(void**)(self + 0x2c);
-        if (p != 0)
-        {
-            *(u32*)(self + 0x2c) = 0;
-            ((FnV0)(*(void***)p)[4 / 4])(p);
-        }
+        self->mMeter->FUN_00edb6c0();
+        self->mMeter = 0;
     }
 
-    if (*(void**)(self + 0x30) != 0)
+    if (self->mPageWorld.mpObject != 0)
     {
-        ((ObjV*)*(void**)(self + 0x30))->FUN_00ed0660();
-        void* p = *(void**)(self + 0x30);
-        if (p != 0)
-        {
-            *(u32*)(self + 0x30) = 0;
-            ((FnV0)(*(void***)p)[4 / 4])(p);
-        }
+        self->mPageWorld->FUN_00ed0660();
+        self->mPageWorld = 0;
     }
 
-    if (*(void**)(self + 0x34) != 0)
+    if (self->mPageTerra.mpObject != 0)
     {
-        ((ObjV*)*(void**)(self + 0x34))->FUN_00ed0660();
-        void* p = *(void**)(self + 0x34);
-        if (p != 0)
-        {
-            *(u32*)(self + 0x34) = 0;
-            ((FnV0)(*(void***)p)[4 / 4])(p);
-        }
+        self->mPageTerra->FUN_00ed0660();
+        self->mPageTerra = 0;
     }
 
     {
-        char* slot = self + 0x38;
-        for (int i = 0; i < 2; ++i, slot += 4)
+        SyncRef01<SyncChecklist>* slot = &self->mCheck1;
+        for (int i = 0; i < 2; ++i, ++slot)
         {
-            if (*(void**)slot != 0)
+            if (slot->mpObject != 0)
             {
-                ((ObjV*)*(void**)slot)->FUN_00ef79d0();
-                void* p = *(void**)slot;
-                if (p != 0)
-                {
-                    *(u32*)slot = 0;
-                    ((FnV0)(*(void***)p)[4 / 4])(p);
-                }
+                (*slot)->FUN_00ef79d0();
+                *slot = 0;
             }
         }
     }
 
-    if (*(void**)(self + 0x40) != 0)
+    if (self->mPosse.mpObject != 0)
     {
-        ((FnV0)(*(void***)*(void**)(self + 0x40))[0x88 / 4])(*(void**)(self + 0x40));
-        void* p = *(void**)(self + 0x40);
-        if (p != 0)
-        {
-            *(u32*)(self + 0x40) = 0;
-            ((FnV0)(*(void***)p)[4 / 4])(p);
-        }
+        self->mPosse->Shutdown();
+        self->mPosse = 0;
     }
 
-    if (*(void**)(self + 0x24) != 0)
+    if (self->mLayout.mpObject != 0)
     {
-        ((ObjV*)*(void**)(self + 0x24))->FUN_00811ad0(1);
-        void* p = *(void**)(self + 0x24);
-        if (p != 0)
-        {
-            *(u32*)(self + 0x24) = 0;
-            ((FnV0)(*(void***)p)[8 / 4])(p);
-        }
+        self->mLayout->Shutdown(1);
+        self->mLayout = 0;
     }
 
-    ((ObjV*)self)->FUN_00ed5890(0xffffffff);
-    *(u32*)(self + 0x20) = 0xffffffff;
+    self->FUN_00ed5890(0xffffffff);
+    self->mField20 = 0xffffffff;
 }
 
 // 0x00ed6540: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ed6540/s00ed6540.cpp
