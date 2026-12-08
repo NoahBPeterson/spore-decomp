@@ -1882,29 +1882,29 @@ LAB_007979e3:
 int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pRootMatrix,float *pPostMatrix, int pSkeleton)
 {
   int tableEntry;
-  float scratchA;
-  float scratchB;
+  float postRow1X;
+  float postRow1Y;
   float *nextScaleStack;
   unsigned int stackOp;
   float *scaleStack;
   float *outMatrix;
   float *matrixStack;
   float *nextMatrixStack;
-  float scratchC;
-  float scratchD;
-  float scratchE;
-  float scratchF;
-  float scratchG;
-  float scratchH;
-  float scratchI;
-  float scratchJ;
-  float scratchK;
-  float scratchL;
-  float scratchM;
-  float scratchN;
-  float scratchO;
-  float scratchP;
-  float scratchQ;
+  float scaledQuatX;
+  float srcQuatX;
+  float scaledQuatY;
+  float srcQuatY;
+  float scaledQuatZ;
+  float srcQuatZ;
+  float srcQuatW;
+  float offsetQuatX;
+  float offsetQuatY;
+  float offsetQuatZ;
+  float crossAccX;
+  float poseRow2Z;
+  float rowAccX;
+  float rowAccY;
+  float rowAccZ;
   float invScaleX;
   float invScaleY;
   float invScaleZ;
@@ -2172,10 +2172,10 @@ int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pR
     do {
       if (*(int *)(pJob + 0x10) == 0x30) {
         nextScaleStack = (float *)FUN_011fda50(itemIndex);
-        scratchD = *nextScaleStack;
-        scratchF = nextScaleStack[1];
-        scratchH = nextScaleStack[2];
-        scratchI = nextScaleStack[3];
+        srcQuatX = *nextScaleStack;
+        srcQuatY = nextScaleStack[1];
+        srcQuatZ = nextScaleStack[2];
+        srcQuatW = nextScaleStack[3];
         boneXformPosX = nextScaleStack[4];
         boneXformPosY = nextScaleStack[5];
         boneXformPosZ = nextScaleStack[6];
@@ -2187,10 +2187,10 @@ int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pR
       }
       else {
         nextScaleStack = (float *)FUN_011fda50(itemIndex);
-        scratchD = *nextScaleStack;
-        scratchF = nextScaleStack[1];
-        scratchH = nextScaleStack[2];
-        scratchI = nextScaleStack[3];
+        srcQuatX = *nextScaleStack;
+        srcQuatY = nextScaleStack[1];
+        srcQuatZ = nextScaleStack[2];
+        srcQuatW = nextScaleStack[3];
         boneXformPosX = nextScaleStack[4];
         boneXformPosY = nextScaleStack[5];
         boneXformPosZ = nextScaleStack[6];
@@ -2216,55 +2216,55 @@ int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pR
         posCopyDZ = boneXformPosZ;
         posCopyDW = posCopyBW;
       }
-      scratchJ = boneInfo[-5];
-      scratchK = boneInfo[-4];
-      scratchL = boneInfo[-3];
-      scratchC = boneInfo[-2];
-      rotQuatX = (scratchL * scratchF - scratchK * scratchH) + (scratchC * scratchD + scratchI * scratchJ);
-      rotQuatY = (scratchJ * scratchH - scratchL * scratchD) + (scratchC * scratchF + scratchI * scratchK);
-      rotQuatZ = (scratchK * scratchD - scratchJ * scratchF) + (scratchC * scratchH + scratchI * scratchL);
-      rotQuatW = (scratchJ * scratchD - scratchJ * scratchD) + (scratchC * scratchD + scratchI * scratchJ);
+      offsetQuatX = boneInfo[-5];
+      offsetQuatY = boneInfo[-4];
+      offsetQuatZ = boneInfo[-3];
+      scaledQuatX = boneInfo[-2];
+      rotQuatX = (offsetQuatZ * srcQuatY - offsetQuatY * srcQuatZ) + (scaledQuatX * srcQuatX + srcQuatW * offsetQuatX);
+      rotQuatY = (offsetQuatX * srcQuatZ - offsetQuatZ * srcQuatX) + (scaledQuatX * srcQuatY + srcQuatW * offsetQuatY);
+      rotQuatZ = (offsetQuatY * srcQuatX - offsetQuatX * srcQuatY) + (scaledQuatX * srcQuatZ + srcQuatW * offsetQuatZ);
+      rotQuatW = (offsetQuatX * srcQuatX - offsetQuatX * srcQuatX) + (scaledQuatX * srcQuatX + srcQuatW * offsetQuatX);
       boneXformScaleZ = boneInfo[1] * boneXformScaleZ;
       boneXformScaleX = boneInfo[-1] * boneXformScaleX;
       boneXformScaleY = boneXformScaleY * *boneInfo;
-      scratchC = sqrt2X * rotQuatX;
-      scratchE = sqrt2Y * rotQuatY;
-      scratchG = sqrt2Z * rotQuatZ;
-      scratchH = sqrt2W *
-               (scratchI * boneInfo[-2] - ((scratchL * scratchH + scratchK * scratchF) + scratchJ * scratchD));
-      scratchI = (zerosX - scratchC) * scratchC + halvesX;
-      scratchJ = (zerosY - scratchE) * scratchE + halvesY;
-      scratchK = (zerosZ - scratchG) * scratchG + halvesZ;
-      scratchD = scratchH * scratchG + scratchE * scratchC;
-      scratchF = scratchH * scratchC + scratchG * scratchE;
-      crossVecX = scratchH * scratchE + scratchC * scratchG;
-      scratchM = scratchE * scratchC - scratchH * scratchG;
-      crossVecY = scratchG * scratchE - scratchH * scratchC;
-      scratchE = scratchC * scratchG - scratchH * scratchE;
-      crossVecZ = scratchJ + scratchI;
-      scratchJ = scratchK + scratchJ;
-      scratchI = scratchI + scratchK;
-      scratchC = (boneXformScaleX * scratchJ + zerosY * scratchM) + zerosZ * crossVecX;
-      scratchK = (boneXformScaleX * scratchD + zerosY * scratchI) + zerosZ * crossVecY;
-      scratchL = (boneXformScaleX * scratchE + zerosY * scratchF) + zerosZ * crossVecZ;
-      rotRow1X = (zerosX * scratchJ + boneXformScaleY * scratchM) + zerosZ * crossVecX;
-      rotRow1Y = (zerosX * scratchD + boneXformScaleY * scratchI) + zerosZ * crossVecY;
-      rotRow1Z = (zerosX * scratchE + boneXformScaleY * scratchF) + zerosZ * crossVecZ;
-      rotRow1W = (zerosX * scratchM + boneXformScaleY * scratchD) + zerosZ * crossVecZ;
-      rotRow2X = (zerosX * scratchJ + zerosY * scratchM) + boneXformScaleZ * crossVecX;
-      rotRow2Y = (zerosX * scratchD + zerosY * scratchI) + boneXformScaleZ * crossVecY;
-      rotRow2Z = (zerosX * scratchE + zerosY * scratchF) + boneXformScaleZ * crossVecZ;
-      rotRow2W = (zerosX * scratchM + zerosY * scratchD) + boneXformScaleZ * crossVecZ;
-      scratchH = ((zerosY * scratchM + zerosX * scratchJ) + zerosZ * crossVecX) +
+      scaledQuatX = sqrt2X * rotQuatX;
+      scaledQuatY = sqrt2Y * rotQuatY;
+      scaledQuatZ = sqrt2Z * rotQuatZ;
+      srcQuatZ = sqrt2W *
+               (srcQuatW * boneInfo[-2] - ((offsetQuatZ * srcQuatZ + offsetQuatY * srcQuatY) + offsetQuatX * srcQuatX));
+      srcQuatW = (zerosX - scaledQuatX) * scaledQuatX + halvesX;
+      offsetQuatX = (zerosY - scaledQuatY) * scaledQuatY + halvesY;
+      offsetQuatY = (zerosZ - scaledQuatZ) * scaledQuatZ + halvesZ;
+      srcQuatX = srcQuatZ * scaledQuatZ + scaledQuatY * scaledQuatX;
+      srcQuatY = srcQuatZ * scaledQuatX + scaledQuatZ * scaledQuatY;
+      crossVecX = srcQuatZ * scaledQuatY + scaledQuatX * scaledQuatZ;
+      crossAccX = scaledQuatY * scaledQuatX - srcQuatZ * scaledQuatZ;
+      crossVecY = scaledQuatZ * scaledQuatY - srcQuatZ * scaledQuatX;
+      scaledQuatY = scaledQuatX * scaledQuatZ - srcQuatZ * scaledQuatY;
+      crossVecZ = offsetQuatX + srcQuatW;
+      offsetQuatX = offsetQuatY + offsetQuatX;
+      srcQuatW = srcQuatW + offsetQuatY;
+      scaledQuatX = (boneXformScaleX * offsetQuatX + zerosY * crossAccX) + zerosZ * crossVecX;
+      offsetQuatY = (boneXformScaleX * srcQuatX + zerosY * srcQuatW) + zerosZ * crossVecY;
+      offsetQuatZ = (boneXformScaleX * scaledQuatY + zerosY * srcQuatY) + zerosZ * crossVecZ;
+      rotRow1X = (zerosX * offsetQuatX + boneXformScaleY * crossAccX) + zerosZ * crossVecX;
+      rotRow1Y = (zerosX * srcQuatX + boneXformScaleY * srcQuatW) + zerosZ * crossVecY;
+      rotRow1Z = (zerosX * scaledQuatY + boneXformScaleY * srcQuatY) + zerosZ * crossVecZ;
+      rotRow1W = (zerosX * crossAccX + boneXformScaleY * srcQuatX) + zerosZ * crossVecZ;
+      rotRow2X = (zerosX * offsetQuatX + zerosY * crossAccX) + boneXformScaleZ * crossVecX;
+      rotRow2Y = (zerosX * srcQuatX + zerosY * srcQuatW) + boneXformScaleZ * crossVecY;
+      rotRow2Z = (zerosX * scaledQuatY + zerosY * srcQuatY) + boneXformScaleZ * crossVecZ;
+      rotRow2W = (zerosX * crossAccX + zerosY * srcQuatX) + boneXformScaleZ * crossVecZ;
+      srcQuatZ = ((zerosY * crossAccX + zerosX * offsetQuatX) + zerosZ * crossVecX) +
                zerosX * onesX;
-      scratchD = ((zerosY * scratchI + zerosX * scratchD) + zerosZ * crossVecY) +
+      srcQuatX = ((zerosY * srcQuatW + zerosX * srcQuatX) + zerosZ * crossVecY) +
                zerosY * onesY;
-      scratchF = ((zerosY * scratchF + zerosX * scratchE) + zerosZ * crossVecZ) +
+      srcQuatY = ((zerosY * srcQuatY + zerosX * scaledQuatY) + zerosZ * crossVecZ) +
                zerosZ * onesZ;
       if (*(char *)(boneInfo + 5) == '\0') {
-        scratchI = (scratchK * zerosX + scratchC * invScaleX) + scratchL * zerosX;
-        scratchJ = (scratchK * invScaleY + scratchC * zerosY) + scratchL * zerosY;
-        scratchC = (scratchK * zerosZ + scratchC * zerosZ) + scratchL * invScaleZ;
+        srcQuatW = (offsetQuatY * zerosX + scaledQuatX * invScaleX) + offsetQuatZ * zerosX;
+        offsetQuatX = (offsetQuatY * invScaleY + scaledQuatX * zerosY) + offsetQuatZ * zerosY;
+        scaledQuatX = (offsetQuatY * zerosZ + scaledQuatX * zerosZ) + offsetQuatZ * invScaleZ;
         scaledRowCX = (rotRow1Y * zerosX + rotRow1X * invScaleX) + rotRow1Z * zerosX
         ;
         scaledRowCY = (rotRow1Y * invScaleY + rotRow1X * zerosY) +
@@ -2281,67 +2281,67 @@ int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pR
                       rotRow2Z * invScaleZ;
         scaledRowDW = (rotRow2Y * zerosW + rotRow2X * zerosW) +
                       rotRow2Z * zerosW;
-        scratchE = ((scratchD * zerosX + scratchH * invScaleX) + scratchF * zerosX) +
+        scaledQuatY = ((srcQuatX * zerosX + srcQuatZ * invScaleX) + srcQuatY * zerosX) +
                  zerosX * onesX;
-        scratchG = ((scratchD * invScaleY + scratchH * zerosY) + scratchF * zerosY) +
+        scaledQuatZ = ((srcQuatX * invScaleY + srcQuatZ * zerosY) + srcQuatY * zerosY) +
                  zerosY * onesY;
-        scratchM = ((scratchD * zerosZ + scratchH * zerosZ) + scratchF * invScaleZ) +
+        crossAccX = ((srcQuatX * zerosZ + srcQuatZ * zerosZ) + srcQuatY * invScaleZ) +
                  zerosZ * onesZ;
-        scratchO = (scratchJ * zerosX + scratchI * onesX) + scratchC * zerosX;
-        scratchP = (scratchJ * onesY + scratchI * zerosY) + scratchC * zerosY;
-        scratchQ = (scratchJ * zerosZ + scratchI * zerosZ) + scratchC * onesZ;
-        scratchD = (scaledRowCY * zerosX + scaledRowCX * onesX) + scaledRowCZ * zerosX;
-        scratchF = (scaledRowCY * onesY + scaledRowCX * zerosY) + scaledRowCZ * zerosY;
-        scratchH = (scaledRowCY * zerosZ + scaledRowCX * zerosZ) + scaledRowCZ * onesZ;
+        rowAccX = (offsetQuatX * zerosX + srcQuatW * onesX) + scaledQuatX * zerosX;
+        rowAccY = (offsetQuatX * onesY + srcQuatW * zerosY) + scaledQuatX * zerosY;
+        rowAccZ = (offsetQuatX * zerosZ + srcQuatW * zerosZ) + scaledQuatX * onesZ;
+        srcQuatX = (scaledRowCY * zerosX + scaledRowCX * onesX) + scaledRowCZ * zerosX;
+        srcQuatY = (scaledRowCY * onesY + scaledRowCX * zerosY) + scaledRowCZ * zerosY;
+        srcQuatZ = (scaledRowCY * zerosZ + scaledRowCX * zerosZ) + scaledRowCZ * onesZ;
         outRowAW = (scaledRowCY * zerosW + scaledRowCX * zerosW) +
                       scaledRowCZ * zerosW;
-        scratchI = (scaledRowDY * zerosX + scaledRowDX * onesX) + scaledRowDZ * zerosX;
-        scratchJ = (scaledRowDY * onesY + scaledRowDX * zerosY) + scaledRowDZ * zerosY;
-        scratchL = (scaledRowDY * zerosZ + scaledRowDX * zerosZ) + scaledRowDZ * onesZ;
+        srcQuatW = (scaledRowDY * zerosX + scaledRowDX * onesX) + scaledRowDZ * zerosX;
+        offsetQuatX = (scaledRowDY * onesY + scaledRowDX * zerosY) + scaledRowDZ * zerosY;
+        offsetQuatZ = (scaledRowDY * zerosZ + scaledRowDX * zerosZ) + scaledRowDZ * onesZ;
         outRowBW = (scaledRowDY * zerosW + scaledRowDX * zerosW) +
                       scaledRowDZ * zerosW;
-        scratchC = ((scratchG * zerosX + scratchE * onesX) + scratchM * zerosX) +
+        scaledQuatX = ((scaledQuatZ * zerosX + scaledQuatY * onesX) + crossAccX * zerosX) +
                  (boneInfo[2] * (boneInfo[-9] + boneXformPosX)) * onesX;
-        scratchK = ((scratchG * onesY + scratchE * zerosY) + scratchM * zerosY) +
+        offsetQuatY = ((scaledQuatZ * onesY + scaledQuatY * zerosY) + crossAccX * zerosY) +
                  (boneInfo[3] * (boneInfo[-8] + boneXformPosY)) * onesY;
-        scratchE = ((scratchG * zerosZ + scratchE * zerosZ) + scratchM * onesZ) +
+        scaledQuatY = ((scaledQuatZ * zerosZ + scaledQuatY * zerosZ) + crossAccX * onesZ) +
                  (boneInfo[4] * (boneInfo[-7] + boneXformPosZ)) * onesZ;
-        outRowAX = scratchD;
-        outRowAY = scratchF;
-        outRowAZ = scratchH;
-        outRowBX = scratchI;
-        outRowBY = scratchJ;
-        outRowBZ = scratchL;
+        outRowAX = srcQuatX;
+        outRowAY = srcQuatY;
+        outRowAZ = srcQuatZ;
+        outRowBX = srcQuatW;
+        outRowBY = offsetQuatX;
+        outRowBZ = offsetQuatZ;
       }
       else {
-        scratchI = boneInfo[0x1b];
-        scratchJ = boneInfo[0x1d];
-        scratchE = boneInfo[0x1c];
-        scratchG = (scratchK * zerosX + scratchC * scratchI) + scratchL * zerosX;
-        scratchM = (scratchK * scratchE + scratchC * zerosY) + scratchL * zerosY;
-        scratchC = (scratchK * zerosZ + scratchC * zerosZ) + scratchL * scratchJ;
-        localRowAX = (rotRow1Y * zerosX + rotRow1X * scratchI) + rotRow1Z * zerosX;
-        localRowAY = (rotRow1Y * scratchE + rotRow1X * zerosY) + rotRow1Z * zerosY;
-        localRowAZ = (rotRow1Y * zerosZ + rotRow1X * zerosZ) + rotRow1Z * scratchJ;
+        srcQuatW = boneInfo[0x1b];
+        offsetQuatX = boneInfo[0x1d];
+        scaledQuatY = boneInfo[0x1c];
+        scaledQuatZ = (offsetQuatY * zerosX + scaledQuatX * srcQuatW) + offsetQuatZ * zerosX;
+        crossAccX = (offsetQuatY * scaledQuatY + scaledQuatX * zerosY) + offsetQuatZ * zerosY;
+        scaledQuatX = (offsetQuatY * zerosZ + scaledQuatX * zerosZ) + offsetQuatZ * offsetQuatX;
+        localRowAX = (rotRow1Y * zerosX + rotRow1X * srcQuatW) + rotRow1Z * zerosX;
+        localRowAY = (rotRow1Y * scaledQuatY + rotRow1X * zerosY) + rotRow1Z * zerosY;
+        localRowAZ = (rotRow1Y * zerosZ + rotRow1X * zerosZ) + rotRow1Z * offsetQuatX;
         localRowAW = (rotRow1Y * zerosW + rotRow1X * zerosW) +
                       rotRow1Z * zerosW;
-        localRowBX = (rotRow2Y * zerosX + rotRow2X * scratchI) + rotRow2Z * zerosX;
-        localRowBY = (rotRow2Y * scratchE + rotRow2X * zerosY) + rotRow2Z * zerosY;
-        localRowBZ = (rotRow2Y * zerosZ + rotRow2X * zerosZ) + rotRow2Z * scratchJ;
+        localRowBX = (rotRow2Y * zerosX + rotRow2X * srcQuatW) + rotRow2Z * zerosX;
+        localRowBY = (rotRow2Y * scaledQuatY + rotRow2X * zerosY) + rotRow2Z * zerosY;
+        localRowBZ = (rotRow2Y * zerosZ + rotRow2X * zerosZ) + rotRow2Z * offsetQuatX;
         localRowBW = (rotRow2Y * zerosW + rotRow2X * zerosW) +
                       rotRow2Z * zerosW;
-        scratchK = ((scratchD * zerosX + scratchH * scratchI) + scratchF * zerosX) +
+        offsetQuatY = ((srcQuatX * zerosX + srcQuatZ * srcQuatW) + srcQuatY * zerosX) +
                  zerosX * onesX;
-        scratchL = ((scratchD * scratchE + scratchH * zerosY) + scratchF * zerosY) +
+        offsetQuatZ = ((srcQuatX * scaledQuatY + srcQuatZ * zerosY) + srcQuatY * zerosY) +
                  zerosY * onesY;
-        scratchJ = ((scratchD * zerosZ + scratchH * zerosZ) + scratchF * scratchJ) +
+        offsetQuatX = ((srcQuatX * zerosZ + srcQuatZ * zerosZ) + srcQuatY * offsetQuatX) +
                  zerosZ * onesZ;
-        scratchO = (scratchM * zerosX + scratchG * onesX) + scratchC * zerosX;
-        scratchP = (scratchM * onesY + scratchG * zerosY) + scratchC * zerosY;
-        splatX = (scratchM * zerosZ + scratchG * zerosZ) + scratchC * onesZ;
-        scratchE = (localRowAY * zerosX + localRowAX * onesX) + localRowAZ * zerosX;
-        scratchG = (localRowAY * onesY + localRowAX * zerosY) + localRowAZ * zerosY;
-        scratchM = (localRowAY * zerosZ + localRowAX * zerosZ) + localRowAZ * onesZ;
+        rowAccX = (crossAccX * zerosX + scaledQuatZ * onesX) + scaledQuatX * zerosX;
+        rowAccY = (crossAccX * onesY + scaledQuatZ * zerosY) + scaledQuatX * zerosY;
+        splatX = (crossAccX * zerosZ + scaledQuatZ * zerosZ) + scaledQuatX * onesZ;
+        scaledQuatY = (localRowAY * zerosX + localRowAX * onesX) + localRowAZ * zerosX;
+        scaledQuatZ = (localRowAY * onesY + localRowAX * zerosY) + localRowAZ * zerosY;
+        crossAccX = (localRowAY * zerosZ + localRowAX * zerosZ) + localRowAZ * onesZ;
         tailVecX = zerosX;
         tailVecY = zerosY;
         tailVecZ = onesZ;
@@ -2354,40 +2354,40 @@ int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pR
                       localRowBZ * onesZ;
         rowTmpW = (localRowBY * zerosW + localRowBX * zerosW) +
                       localRowBZ * zerosW;
-        scratchD = boneInfo[0xf];
-        scratchF = boneInfo[0x10];
-        scratchH = boneInfo[0x11];
-        scratchI = ((scratchL * zerosX + scratchK * onesX) + scratchJ * zerosX) +
+        srcQuatX = boneInfo[0xf];
+        srcQuatY = boneInfo[0x10];
+        srcQuatZ = boneInfo[0x11];
+        srcQuatW = ((offsetQuatZ * zerosX + offsetQuatY * onesX) + offsetQuatX * zerosX) +
                  (boneInfo[-9] + boneXformPosX) * onesX;
-        scratchC = ((scratchL * onesY + scratchK * zerosY) + scratchJ * zerosY) +
+        scaledQuatX = ((offsetQuatZ * onesY + offsetQuatY * zerosY) + offsetQuatX * zerosY) +
                  (boneInfo[-8] + boneXformPosY) * onesY;
-        scratchJ = ((scratchL * zerosZ + scratchK * zerosZ) + scratchJ * onesZ) +
+        offsetQuatX = ((offsetQuatZ * zerosZ + offsetQuatY * zerosZ) + offsetQuatX * onesZ) +
                  (boneInfo[-7] + boneXformPosZ) * onesZ;
-        scratchK = (scratchO * boneInfo[0xb] + scratchP * scratchD) + splatX * boneInfo[0x13];
-        scratchL = (scratchO * boneInfo[0xc] + scratchP * scratchF) + splatX * boneInfo[0x14];
-        scratchO = (scratchO * boneInfo[0xd] + scratchP * scratchH) + splatX * boneInfo[0x15];
-        parentRowAX = (scratchE * boneInfo[0xb] + scratchG * scratchD) + scratchM * boneInfo[0x13];
-        parentRowAY = (scratchE * boneInfo[0xc] + scratchG * scratchF) + scratchM * boneInfo[0x14];
-        parentRowAZ = (scratchE * boneInfo[0xd] + scratchG * scratchH) + scratchM * boneInfo[0x15];
-        parentRowAW = (scratchE * boneInfo[0xe] + scratchG * boneInfo[0x12]) +
-                      scratchM * boneInfo[0x16];
-        parentRowBX = (rowTmpX * boneInfo[0xb] + rowTmpY * scratchD) +
+        offsetQuatY = (rowAccX * boneInfo[0xb] + rowAccY * srcQuatX) + splatX * boneInfo[0x13];
+        offsetQuatZ = (rowAccX * boneInfo[0xc] + rowAccY * srcQuatY) + splatX * boneInfo[0x14];
+        rowAccX = (rowAccX * boneInfo[0xd] + rowAccY * srcQuatZ) + splatX * boneInfo[0x15];
+        parentRowAX = (scaledQuatY * boneInfo[0xb] + scaledQuatZ * srcQuatX) + crossAccX * boneInfo[0x13];
+        parentRowAY = (scaledQuatY * boneInfo[0xc] + scaledQuatZ * srcQuatY) + crossAccX * boneInfo[0x14];
+        parentRowAZ = (scaledQuatY * boneInfo[0xd] + scaledQuatZ * srcQuatZ) + crossAccX * boneInfo[0x15];
+        parentRowAW = (scaledQuatY * boneInfo[0xe] + scaledQuatZ * boneInfo[0x12]) +
+                      crossAccX * boneInfo[0x16];
+        parentRowBX = (rowTmpX * boneInfo[0xb] + rowTmpY * srcQuatX) +
                      rowTmpZ * boneInfo[0x13];
-        parentRowBY = (rowTmpX * boneInfo[0xc] + rowTmpY * scratchF) +
+        parentRowBY = (rowTmpX * boneInfo[0xc] + rowTmpY * srcQuatY) +
                       rowTmpZ * boneInfo[0x14];
-        parentRowBZ = (rowTmpX * boneInfo[0xd] + rowTmpY * scratchH) +
+        parentRowBZ = (rowTmpX * boneInfo[0xd] + rowTmpY * srcQuatZ) +
                       rowTmpZ * boneInfo[0x15];
         parentRowBW = (rowTmpX * boneInfo[0xe] + rowTmpY * boneInfo[0x12]) +
                       rowTmpZ * boneInfo[0x16];
-        scratchD = ((scratchI * boneInfo[0xb] + scratchC * scratchD) + scratchJ * boneInfo[0x13]) +
+        srcQuatX = ((srcQuatW * boneInfo[0xb] + scaledQuatX * srcQuatX) + offsetQuatX * boneInfo[0x13]) +
                  boneInfo[0x17] * onesX;
-        scratchF = ((scratchI * boneInfo[0xc] + scratchC * scratchF) + scratchJ * boneInfo[0x14]) +
+        srcQuatY = ((srcQuatW * boneInfo[0xc] + scaledQuatX * srcQuatY) + offsetQuatX * boneInfo[0x14]) +
                  boneInfo[0x18] * onesY;
-        scratchH = ((scratchI * boneInfo[0xd] + scratchC * scratchH) + scratchJ * boneInfo[0x15]) +
+        srcQuatZ = ((srcQuatW * boneInfo[0xd] + scaledQuatX * srcQuatZ) + offsetQuatX * boneInfo[0x15]) +
                  boneInfo[0x19] * onesZ;
-        scratchI = (scratchL * zerosX + scratchK * invScaleX) + scratchO * zerosX;
-        scratchC = (scratchL * invScaleY + scratchK * zerosY) + scratchO * zerosY;
-        scratchJ = (scratchL * zerosZ + scratchK * zerosZ) + scratchO * invScaleZ;
+        srcQuatW = (offsetQuatZ * zerosX + offsetQuatY * invScaleX) + rowAccX * zerosX;
+        scaledQuatX = (offsetQuatZ * invScaleY + offsetQuatY * zerosY) + rowAccX * zerosY;
+        offsetQuatX = (offsetQuatZ * zerosZ + offsetQuatY * zerosZ) + rowAccX * invScaleZ;
         scaledRowAX = (parentRowAY * zerosX + parentRowAX * invScaleX) + parentRowAZ * zerosX
         ;
         scaledRowAY = (parentRowAY * invScaleY + parentRowAX * zerosY) +
@@ -2404,60 +2404,60 @@ int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pR
                       parentRowBZ * invScaleZ;
         scaledRowBW = (parentRowBY * zerosW + parentRowBX * zerosW) +
                       parentRowBZ * zerosW;
-        scratchE = ((scratchF * zerosX + scratchD * invScaleX) + scratchH * zerosX) +
+        scaledQuatY = ((srcQuatY * zerosX + srcQuatX * invScaleX) + srcQuatZ * zerosX) +
                  zerosX * onesX;
-        scratchG = ((scratchF * invScaleY + scratchD * zerosY) + scratchH * zerosY) +
+        scaledQuatZ = ((srcQuatY * invScaleY + srcQuatX * zerosY) + srcQuatZ * zerosY) +
                  zerosY * onesY;
-        scratchM = ((scratchF * zerosZ + scratchD * zerosZ) + scratchH * invScaleZ) +
+        crossAccX = ((srcQuatY * zerosZ + srcQuatX * zerosZ) + srcQuatZ * invScaleZ) +
                  zerosZ * onesZ;
-        scratchO = (scratchC * zerosX + scratchI * onesX) + scratchJ * zerosX;
-        scratchP = (scratchC * onesY + scratchI * zerosY) + scratchJ * zerosY;
-        scratchQ = (scratchC * zerosZ + scratchI * zerosZ) + scratchJ * onesZ;
-        scratchD = (scaledRowAY * zerosX + scaledRowAX * onesX) + scaledRowAZ * zerosX;
-        scratchF = (scaledRowAY * onesY + scaledRowAX * zerosY) + scaledRowAZ * zerosY;
-        scratchH = (scaledRowAY * zerosZ + scaledRowAX * zerosZ) + scaledRowAZ * onesZ;
+        rowAccX = (scaledQuatX * zerosX + srcQuatW * onesX) + offsetQuatX * zerosX;
+        rowAccY = (scaledQuatX * onesY + srcQuatW * zerosY) + offsetQuatX * zerosY;
+        rowAccZ = (scaledQuatX * zerosZ + srcQuatW * zerosZ) + offsetQuatX * onesZ;
+        srcQuatX = (scaledRowAY * zerosX + scaledRowAX * onesX) + scaledRowAZ * zerosX;
+        srcQuatY = (scaledRowAY * onesY + scaledRowAX * zerosY) + scaledRowAZ * zerosY;
+        srcQuatZ = (scaledRowAY * zerosZ + scaledRowAX * zerosZ) + scaledRowAZ * onesZ;
         outRowCW = (scaledRowAY * zerosW + scaledRowAX * zerosW) +
                       scaledRowAZ * zerosW;
-        scratchI = (scaledRowBY * zerosX + scaledRowBX * onesX) + scaledRowBZ * zerosX;
-        scratchJ = (scaledRowBY * onesY + scaledRowBX * zerosY) + scaledRowBZ * zerosY;
-        scratchL = (scaledRowBY * zerosZ + scaledRowBX * zerosZ) + scaledRowBZ * onesZ;
+        srcQuatW = (scaledRowBY * zerosX + scaledRowBX * onesX) + scaledRowBZ * zerosX;
+        offsetQuatX = (scaledRowBY * onesY + scaledRowBX * zerosY) + scaledRowBZ * zerosY;
+        offsetQuatZ = (scaledRowBY * zerosZ + scaledRowBX * zerosZ) + scaledRowBZ * onesZ;
         outRowDW = (scaledRowBY * zerosW + scaledRowBX * zerosW) +
                       scaledRowBZ * zerosW;
-        scratchC = ((scratchG * zerosX + scratchE * onesX) + scratchM * zerosX) +
+        scaledQuatX = ((scaledQuatZ * zerosX + scaledQuatY * onesX) + crossAccX * zerosX) +
                  boneInfo[6] * onesX;
-        scratchK = ((scratchG * onesY + scratchE * zerosY) + scratchM * zerosY) +
+        offsetQuatY = ((scaledQuatZ * onesY + scaledQuatY * zerosY) + crossAccX * zerosY) +
                  boneInfo[7] * onesY;
-        scratchE = ((scratchG * zerosZ + scratchE * zerosZ) + scratchM * onesZ) +
+        scaledQuatY = ((scaledQuatZ * zerosZ + scaledQuatY * zerosZ) + crossAccX * onesZ) +
                  boneInfo[8] * onesZ;
         splatY = splatX;
         splatZ = splatX;
         splatW = splatX;
-        outRowCX = scratchD;
-        outRowCY = scratchF;
-        outRowCZ = scratchH;
-        outRowDX = scratchI;
-        outRowDY = scratchJ;
-        outRowDZ = scratchL;
+        outRowCX = srcQuatX;
+        outRowCY = srcQuatY;
+        outRowCZ = srcQuatZ;
+        outRowDX = srcQuatW;
+        outRowDY = offsetQuatX;
+        outRowDZ = offsetQuatZ;
       }
-      boneWorldM00 = (scratchP * curWorldM04 + scratchO * curWorldM00) + scratchQ * curWorldM08;
-      boneWorldM01 = (scratchP * curWorldM05 + scratchO * curWorldM01) + scratchQ * curWorldM09;
-      boneWorldM02 = (scratchP * curWorldM06 + scratchO * curWorldM02) + scratchQ * curWorldM10;
-      boneWorldM03 = (scratchP * curWorldM07 + scratchO * curWorldM03) + scratchQ * curWorldM11;
-      boneWorldM04 = (scratchF * curWorldM04 + scratchD * curWorldM00) + scratchH * curWorldM08;
-      boneWorldM05 = (scratchF * curWorldM05 + scratchD * curWorldM01) + scratchH * curWorldM09;
-      boneWorldM06 = (scratchF * curWorldM06 + scratchD * curWorldM02) + scratchH * curWorldM10;
-      boneWorldM07 = (scratchF * curWorldM07 + scratchD * curWorldM03) + scratchH * curWorldM11;
-      boneWorldM08 = (scratchJ * curWorldM04 + scratchI * curWorldM00) + scratchL * curWorldM08;
-      boneWorldM09 = (scratchJ * curWorldM05 + scratchI * curWorldM01) + scratchL * curWorldM09;
-      boneWorldM10 = (scratchJ * curWorldM06 + scratchI * curWorldM02) + scratchL * curWorldM10;
-      boneWorldM11 = (scratchJ * curWorldM07 + scratchI * curWorldM03) + scratchL * curWorldM11;
-      boneWorldM12 = ((scratchK * curWorldM04 + scratchC * curWorldM00) + scratchE * curWorldM08) +
+      boneWorldM00 = (rowAccY * curWorldM04 + rowAccX * curWorldM00) + rowAccZ * curWorldM08;
+      boneWorldM01 = (rowAccY * curWorldM05 + rowAccX * curWorldM01) + rowAccZ * curWorldM09;
+      boneWorldM02 = (rowAccY * curWorldM06 + rowAccX * curWorldM02) + rowAccZ * curWorldM10;
+      boneWorldM03 = (rowAccY * curWorldM07 + rowAccX * curWorldM03) + rowAccZ * curWorldM11;
+      boneWorldM04 = (srcQuatY * curWorldM04 + srcQuatX * curWorldM00) + srcQuatZ * curWorldM08;
+      boneWorldM05 = (srcQuatY * curWorldM05 + srcQuatX * curWorldM01) + srcQuatZ * curWorldM09;
+      boneWorldM06 = (srcQuatY * curWorldM06 + srcQuatX * curWorldM02) + srcQuatZ * curWorldM10;
+      boneWorldM07 = (srcQuatY * curWorldM07 + srcQuatX * curWorldM03) + srcQuatZ * curWorldM11;
+      boneWorldM08 = (offsetQuatX * curWorldM04 + srcQuatW * curWorldM00) + offsetQuatZ * curWorldM08;
+      boneWorldM09 = (offsetQuatX * curWorldM05 + srcQuatW * curWorldM01) + offsetQuatZ * curWorldM09;
+      boneWorldM10 = (offsetQuatX * curWorldM06 + srcQuatW * curWorldM02) + offsetQuatZ * curWorldM10;
+      boneWorldM11 = (offsetQuatX * curWorldM07 + srcQuatW * curWorldM03) + offsetQuatZ * curWorldM11;
+      boneWorldM12 = ((offsetQuatY * curWorldM04 + scaledQuatX * curWorldM00) + scaledQuatY * curWorldM08) +
                    curWorldM12 * onesX;
-      boneWorldM13 = ((scratchK * curWorldM05 + scratchC * curWorldM01) + scratchE * curWorldM09) +
+      boneWorldM13 = ((offsetQuatY * curWorldM05 + scaledQuatX * curWorldM01) + scaledQuatY * curWorldM09) +
                     curWorldM13 * onesY;
-      boneWorldM14 = ((scratchK * curWorldM06 + scratchC * curWorldM02) + scratchE * curWorldM10) +
+      boneWorldM14 = ((offsetQuatY * curWorldM06 + scaledQuatX * curWorldM02) + scaledQuatY * curWorldM10) +
                     curWorldM14 * onesZ;
-      boneWorldM15 = ((scratchK * curWorldM07 + scratchC * curWorldM03) + scratchE * curWorldM11) +
+      boneWorldM15 = ((offsetQuatY * curWorldM07 + scaledQuatX * curWorldM03) + scaledQuatY * curWorldM11) +
                     curWorldM15 * onesW;
       tableEntry = *(int *)(pItemTables[2] + itemIndex * 4);
       scaleCopyX = boneXformScaleX;
@@ -2468,82 +2468,82 @@ int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pR
         (*DAT_01634378_s0079_7a20)(tableEntry,&boneWorldM00,&boneXformScaleX,DAT_0163437c);
       }
       nextScaleStack = (float *)(*pPoseBase + poseByteOffset);
-      scratchD = nextScaleStack[6];
-      scratchF = *nextScaleStack;
-      scratchH = nextScaleStack[1];
-      scratchI = nextScaleStack[2];
-      scratchC = nextScaleStack[4];
-      scratchJ = (scratchH * boneWorldM04 + scratchF * boneWorldM00) + scratchI * boneWorldM08;
-      scratchK = (scratchH * boneWorldM05 + scratchF * boneWorldM01) + scratchI * boneWorldM09;
-      scratchL = (scratchH * boneWorldM06 + scratchF * boneWorldM02) + scratchI * boneWorldM10;
-      scratchE = (scratchH * boneWorldM07 + scratchF * boneWorldM03) + scratchI * boneWorldM11;
-      scratchF = nextScaleStack[5];
-      scratchH = nextScaleStack[9];
-      scratchG = (scratchF * boneWorldM04 + scratchC * boneWorldM00) + scratchD * boneWorldM08;
-      scratchM = (scratchF * boneWorldM05 + scratchC * boneWorldM01) + scratchD * boneWorldM09;
-      scratchO = (scratchF * boneWorldM06 + scratchC * boneWorldM02) + scratchD * boneWorldM10;
-      scratchC = (scratchF * boneWorldM07 + scratchC * boneWorldM03) + scratchD * boneWorldM11;
-      scratchD = nextScaleStack[8];
-      scratchF = nextScaleStack[10];
-      scratchI = nextScaleStack[0xd];
-      scratchP = (scratchH * boneWorldM04 + scratchD * boneWorldM00) + scratchF * boneWorldM08;
-      scratchQ = (scratchH * boneWorldM05 + scratchD * boneWorldM01) + scratchF * boneWorldM09;
-      scratchN = (scratchH * boneWorldM06 + scratchD * boneWorldM02) + scratchF * boneWorldM10;
-      scratchH = (scratchH * boneWorldM07 + scratchD * boneWorldM03) + scratchF * boneWorldM11;
-      scratchD = nextScaleStack[0xc];
-      scratchF = nextScaleStack[0xe];
-      finalRow3X = ((scratchI * boneWorldM04 + scratchD * boneWorldM00) + scratchF * boneWorldM08) +
+      srcQuatX = nextScaleStack[6];
+      srcQuatY = *nextScaleStack;
+      srcQuatZ = nextScaleStack[1];
+      srcQuatW = nextScaleStack[2];
+      scaledQuatX = nextScaleStack[4];
+      offsetQuatX = (srcQuatZ * boneWorldM04 + srcQuatY * boneWorldM00) + srcQuatW * boneWorldM08;
+      offsetQuatY = (srcQuatZ * boneWorldM05 + srcQuatY * boneWorldM01) + srcQuatW * boneWorldM09;
+      offsetQuatZ = (srcQuatZ * boneWorldM06 + srcQuatY * boneWorldM02) + srcQuatW * boneWorldM10;
+      scaledQuatY = (srcQuatZ * boneWorldM07 + srcQuatY * boneWorldM03) + srcQuatW * boneWorldM11;
+      srcQuatY = nextScaleStack[5];
+      srcQuatZ = nextScaleStack[9];
+      scaledQuatZ = (srcQuatY * boneWorldM04 + scaledQuatX * boneWorldM00) + srcQuatX * boneWorldM08;
+      crossAccX = (srcQuatY * boneWorldM05 + scaledQuatX * boneWorldM01) + srcQuatX * boneWorldM09;
+      rowAccX = (srcQuatY * boneWorldM06 + scaledQuatX * boneWorldM02) + srcQuatX * boneWorldM10;
+      scaledQuatX = (srcQuatY * boneWorldM07 + scaledQuatX * boneWorldM03) + srcQuatX * boneWorldM11;
+      srcQuatX = nextScaleStack[8];
+      srcQuatY = nextScaleStack[10];
+      srcQuatW = nextScaleStack[0xd];
+      rowAccY = (srcQuatZ * boneWorldM04 + srcQuatX * boneWorldM00) + srcQuatY * boneWorldM08;
+      rowAccZ = (srcQuatZ * boneWorldM05 + srcQuatX * boneWorldM01) + srcQuatY * boneWorldM09;
+      poseRow2Z = (srcQuatZ * boneWorldM06 + srcQuatX * boneWorldM02) + srcQuatY * boneWorldM10;
+      srcQuatZ = (srcQuatZ * boneWorldM07 + srcQuatX * boneWorldM03) + srcQuatY * boneWorldM11;
+      srcQuatX = nextScaleStack[0xc];
+      srcQuatY = nextScaleStack[0xe];
+      finalRow3X = ((srcQuatW * boneWorldM04 + srcQuatX * boneWorldM00) + srcQuatY * boneWorldM08) +
                     boneWorldM12 * onesX;
-      finalRow3Y = ((scratchI * boneWorldM05 + scratchD * boneWorldM01) + scratchF * boneWorldM09) +
+      finalRow3Y = ((srcQuatW * boneWorldM05 + srcQuatX * boneWorldM01) + srcQuatY * boneWorldM09) +
                     boneWorldM13 * onesY;
-      finalRow3Z = ((scratchI * boneWorldM06 + scratchD * boneWorldM02) + scratchF * boneWorldM10) +
+      finalRow3Z = ((srcQuatW * boneWorldM06 + srcQuatX * boneWorldM02) + srcQuatY * boneWorldM10) +
                     boneWorldM14 * onesZ;
-      finalRow3W = ((scratchI * boneWorldM07 + scratchD * boneWorldM03) + scratchF * boneWorldM11) +
+      finalRow3W = ((srcQuatW * boneWorldM07 + srcQuatX * boneWorldM03) + srcQuatY * boneWorldM11) +
                     boneWorldM15 * onesW;
-      finalRow0X = scratchJ;
-      finalRow0Y = scratchK;
-      finalRow0Z = scratchL;
-      finalRow0W = scratchE;
-      finalRow1X = scratchG;
-      finalRow1Y = scratchM;
-      finalRow1Z = scratchO;
-      finalRow1W = scratchC;
-      finalRow2X = scratchP;
-      finalRow2Y = scratchQ;
-      finalRow2Z = scratchN;
-      finalRow2W = scratchH;
+      finalRow0X = offsetQuatX;
+      finalRow0Y = offsetQuatY;
+      finalRow0Z = offsetQuatZ;
+      finalRow0W = scaledQuatY;
+      finalRow1X = scaledQuatZ;
+      finalRow1Y = crossAccX;
+      finalRow1Z = rowAccX;
+      finalRow1W = scaledQuatX;
+      finalRow2X = rowAccY;
+      finalRow2Y = rowAccZ;
+      finalRow2Z = poseRow2Z;
+      finalRow2W = srcQuatZ;
       if (pPostMatrix != (float *)0x0) {
-        scratchD = *pPostMatrix;
-        scratchF = pPostMatrix[1];
-        scratchI = pPostMatrix[2];
-        scratchA = pPostMatrix[4];
-        scratchB = pPostMatrix[5];
-        finalRow0X = (scratchD * scratchJ + scratchF * scratchG) + scratchI * scratchP;
-        finalRow0Y = (scratchD * scratchK + scratchF * scratchM) + scratchI * scratchQ;
-        finalRow0Z = (scratchD * scratchL + scratchF * scratchO) + scratchI * scratchN;
-        finalRow0W = (scratchD * scratchE + scratchF * scratchC) + scratchI * scratchH;
-        scratchD = pPostMatrix[6];
-        finalRow1X = (scratchA * scratchJ + scratchB * scratchG) + scratchD * scratchP;
-        finalRow1Y = (scratchA * scratchK + scratchB * scratchM) + scratchD * scratchQ;
-        finalRow1Z = (scratchA * scratchL + scratchB * scratchO) + scratchD * scratchN;
-        finalRow1W = (scratchA * scratchE + scratchB * scratchC) + scratchD * scratchH;
-        scratchD = pPostMatrix[8];
-        scratchF = pPostMatrix[9];
-        scratchI = pPostMatrix[10];
-        finalRow2X = (scratchD * scratchJ + scratchF * scratchG) + scratchI * scratchP;
-        finalRow2Y = (scratchD * scratchK + scratchF * scratchM) + scratchI * scratchQ;
-        finalRow2Z = (scratchD * scratchL + scratchF * scratchO) + scratchI * scratchN;
-        finalRow2W = (scratchD * scratchE + scratchF * scratchC) + scratchI * scratchH;
-        scratchD = pPostMatrix[0xc];
-        scratchF = pPostMatrix[0xd];
-        scratchI = pPostMatrix[0xe];
-        finalRow3X = ((scratchD * scratchJ + scratchF * scratchG) + scratchI * scratchP) +
+        srcQuatX = *pPostMatrix;
+        srcQuatY = pPostMatrix[1];
+        srcQuatW = pPostMatrix[2];
+        postRow1X = pPostMatrix[4];
+        postRow1Y = pPostMatrix[5];
+        finalRow0X = (srcQuatX * offsetQuatX + srcQuatY * scaledQuatZ) + srcQuatW * rowAccY;
+        finalRow0Y = (srcQuatX * offsetQuatY + srcQuatY * crossAccX) + srcQuatW * rowAccZ;
+        finalRow0Z = (srcQuatX * offsetQuatZ + srcQuatY * rowAccX) + srcQuatW * poseRow2Z;
+        finalRow0W = (srcQuatX * scaledQuatY + srcQuatY * scaledQuatX) + srcQuatW * srcQuatZ;
+        srcQuatX = pPostMatrix[6];
+        finalRow1X = (postRow1X * offsetQuatX + postRow1Y * scaledQuatZ) + srcQuatX * rowAccY;
+        finalRow1Y = (postRow1X * offsetQuatY + postRow1Y * crossAccX) + srcQuatX * rowAccZ;
+        finalRow1Z = (postRow1X * offsetQuatZ + postRow1Y * rowAccX) + srcQuatX * poseRow2Z;
+        finalRow1W = (postRow1X * scaledQuatY + postRow1Y * scaledQuatX) + srcQuatX * srcQuatZ;
+        srcQuatX = pPostMatrix[8];
+        srcQuatY = pPostMatrix[9];
+        srcQuatW = pPostMatrix[10];
+        finalRow2X = (srcQuatX * offsetQuatX + srcQuatY * scaledQuatZ) + srcQuatW * rowAccY;
+        finalRow2Y = (srcQuatX * offsetQuatY + srcQuatY * crossAccX) + srcQuatW * rowAccZ;
+        finalRow2Z = (srcQuatX * offsetQuatZ + srcQuatY * rowAccX) + srcQuatW * poseRow2Z;
+        finalRow2W = (srcQuatX * scaledQuatY + srcQuatY * scaledQuatX) + srcQuatW * srcQuatZ;
+        srcQuatX = pPostMatrix[0xc];
+        srcQuatY = pPostMatrix[0xd];
+        srcQuatW = pPostMatrix[0xe];
+        finalRow3X = ((srcQuatX * offsetQuatX + srcQuatY * scaledQuatZ) + srcQuatW * rowAccY) +
                       finalRow3X * onesX;
-        finalRow3Y = ((scratchD * scratchK + scratchF * scratchM) + scratchI * scratchQ) +
+        finalRow3Y = ((srcQuatX * offsetQuatY + srcQuatY * crossAccX) + srcQuatW * rowAccZ) +
                       finalRow3Y * onesY;
-        finalRow3Z = ((scratchD * scratchL + scratchF * scratchO) + scratchI * scratchN) +
+        finalRow3Z = ((srcQuatX * offsetQuatZ + srcQuatY * rowAccX) + srcQuatW * poseRow2Z) +
                       finalRow3Z * onesZ;
-        finalRow3W = ((scratchD * scratchE + scratchF * scratchC) + scratchI * scratchH) +
+        finalRow3W = ((srcQuatX * scaledQuatY + srcQuatY * scaledQuatX) + srcQuatW * srcQuatZ) +
                       finalRow3W * onesW;
         paramRowAX = finalRow1X;
         paramRowAY = finalRow1Y;
