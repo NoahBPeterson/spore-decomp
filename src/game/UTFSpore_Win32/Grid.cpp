@@ -5399,7 +5399,7 @@ bool EA::UTFWinControls::WinGrid_s0097_1eb0::RemoveScrollBar(bool bHorizontal, b
 bool EA::UTFWinControls::WinGrid_s0097_1eb0::SetScrollBarValues()
 {
     EA::UTFWinControls::IWinGrid_s0097_1eb0* pGrid = Grid();
-    EA::UTFWinControls::ScrollBarBase* pVertical = *(EA::UTFWinControls::ScrollBarBase**)((char*)this + 0x3f8);
+    EA::UTFWinControls::ScrollBarBase* pVertical = mpScrollBarA;
     if (pVertical && pGrid->mVisibleRowCount > 0.0f) {
         int nRows = pGrid->mnRowCount;
         if (nRows == 0 || nRows < 0)
@@ -5417,7 +5417,7 @@ bool EA::UTFWinControls::WinGrid_s0097_1eb0::SetScrollBarValues()
         pVertical->SetValue(pGrid->mnFirstVisibleRow, false);
     }
 
-    EA::UTFWinControls::ScrollBarBase* pHorizontal = *(EA::UTFWinControls::ScrollBarBase**)((char*)this + 0x3fc);
+    EA::UTFWinControls::ScrollBarBase* pHorizontal = mpScrollBarB;
     if (pHorizontal && pGrid->mVisibleColumnCount > 0.0f) {
         int nCols = pGrid->mnColumnCount;
         if (nCols == 0 || nCols < 0)
@@ -5443,7 +5443,7 @@ bool EA::UTFWinControls::WinGrid_s0097_1eb0::SetScrollBarPositions()
     EA::UTFWinControls::IWinGrid_s0097_1eb0* pGrid = Grid();
     const float one = 1.0f;
 
-    EA::UTFWinControls::ScrollBarBase* pVertical = *(EA::UTFWinControls::ScrollBarBase**)((char*)this + 0x3f8);
+    EA::UTFWinControls::ScrollBarBase* pVertical = mpScrollBarA;
     if (pVertical) {
         EA::UTFWinControls::IScrollbarDrawable_s0097_1eb0* pDraw = pVertical->GetDrawable();
         if (pDraw) {
@@ -5456,7 +5456,7 @@ bool EA::UTFWinControls::WinGrid_s0097_1eb0::SetScrollBarPositions()
         }
     }
 
-    EA::UTFWinControls::ScrollBarBase* pHorizontal = *(EA::UTFWinControls::ScrollBarBase**)((char*)this + 0x3fc);
+    EA::UTFWinControls::ScrollBarBase* pHorizontal = mpScrollBarB;
     if (pHorizontal) {
         EA::UTFWinControls::IScrollbarDrawable_s0097_1eb0* pDraw = pHorizontal->GetDrawable();
         if (pDraw) {
@@ -5635,7 +5635,7 @@ void EA::UTFWinControls::WinGrid::DoArrowKey(unsigned int vk, unsigned int bExte
 // @ 0x00973200
 void EA::UTFWinControls::WinGrid::ClearSelection()
 {    char* self = (char*)this + 0x20c;
-    RBNode* head = (RBNode*)(self + 0xa8);
+    RBNode* head = (RBNode*)&mCurrentSelection;
     if (head->right != head) {
         _ReadWriteBarrier();
         RBNode* n = head->right;
