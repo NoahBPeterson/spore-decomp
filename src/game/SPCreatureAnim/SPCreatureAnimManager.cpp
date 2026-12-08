@@ -318,8 +318,6 @@ struct AnimBody
 	unsigned char m_field168d;  // +0x168d
 
 	// thiscall members of the physics body itself (ecx = this)
-	void FUN_009b3b20(void* a, void* b, int c);                       // 0x9b3b20
-	void FUN_009b3920(const float* pos, const float* quat);           // 0x9b3920
 };
 struct Mgr193
 {
@@ -354,7 +352,6 @@ struct cAnimatingCreature_s00a0_3da0
 	Mgr193* m_scene190;         // +0x190
 
 	void FUN_00a04550(int index, const float* value);  // 0x00a04550 (cAnimatingCreature::FUN_00a04550)
-	void FUN_00a047d0(unsigned char param2);
 	int  FUN_00a048b0(int id, int a3, int a4, int a5);  // 0x00a048b0 (cAnimatingCreature::FUN_00a048b0)
 	bool FUN_00a04900(int unused);  // 0x00a04900 (cAnimatingCreature::FUN_00a04900)
 	bool FUN_00a04940(int id);  // 0x00a04940 (cAnimatingCreature::FUN_00a04940)
@@ -518,13 +515,10 @@ extern "C" void  FUN_00a177f0(void* first, void* last, void* val);
 extern "C" void  FUN_009216a0(void* node, void* where, void* header, int flag);
 extern "C" void* FUN_00921580(void* node);
 extern "C" void  FUN_00921880(void* node, void* header);
-extern "C" void* FUN_00e5c780(void* tree, void* key);
 extern "C" void  FUN_0068f950();
 extern "C" void  FUN_00579a90();                       // eastl::basic_string<wchar_t>::RangeInitialize
 extern "C" void* FUN_0067dcd0();                       // EA::ResourceMan::GetManager
-extern "C" void  FUN_00a05830(int n, void* p);
 extern "C" void  FUN_00a09560(void* out, void* a, void* b, void* c, void* d);
-extern "C" void  FUN_009c67e0(void* a, void* b);
 extern "C" void  FUN_009b3450();
 extern "C" void  FUN_00a09420(void* a, void* b, void* c);
 extern "C" void  FUN_009c26a0(void* p);
@@ -537,13 +531,8 @@ extern "C" int   FUN_009a3f50(int p, unsigned n);
 extern "C" void  FUN_00a007d0(int a);
 extern "C" void  FUN_00a01c70();
 extern "C" void  FUN_009ac130(int p);
-extern "C" int   FUN_0068f970();                       // SP::cJobManager::ContinueJob
-extern "C" void  FUN_00692400(int a);
-extern "C" int   FUN_00690120();                       // SP::cJob::GetStatus
 extern "C" void  FUN_00a09890(int p);
 extern "C" void  FUN_00a09850(int p);
-extern "C" void  FUN_00a098d0(void* a, void* b, void* c, void* d);
-extern "C" void  FUN_00a057f0(void* a, void* b);
 extern "C" void  FUN_00ac97a0(void* a, void* b, void* c);
 extern "C" void* FUN_009e0480(void* a, void* b);       // eastl vector<AnalysisInfo>::erase
 typedef unsigned char  uint8;
@@ -2073,30 +2062,18 @@ struct QueuedBlender_s00a0_0980 {
     void Activate(uint idx, char force);         // 00a00d50 0x00a00d50
     void Deactivate(uint idx);                   // 00a00f10
     void FUN_00a00f90(AnimCommand* cmd, uint x); // 00a00f90 0x00a00f90
-    void FUN_00a01050(uint x);                   // 00a01050 0x00a01050
     void UpdateCreatureBodies(uint a2, float a3, float a4, uint a5,
                               uint a6, uint a7, float a8); // 00a010c0
 };
 struct XC {
-    void  FUN_00a00490();
     void* FUN_009a34a0();
-    void  FUN_0099c970();
-    void  FUN_009a3630();
-    void  FUN_009ae1c0();
     void  FUN_009a3220(uint, uint, uint);
-    void  FUN_009fee90();
     void  FUN_00a00670(bool, int);
     void  FUN_009ff440();
-    uint  FUN_009ff380();
-    uint  FUN_009ff040();
     uint  FUN_009aa8a0(uint, uint, uint);
     void  FUN_009abe90(uint, uint, uint, uint);
     void  FUN_009a9b90(uint);
     void  FUN_00a008b0();
-    void  FUN_009b9090();
-    float FUN_009ac2b0(float, float, int, uint);
-    float FUN_009afe90(float);
-    void  FUN_009ffb50();
 };
 void  __cdecl FUN_009a2cc0(uint, uint);
 // ---- items of slice s00a00980 end
@@ -2171,7 +2148,6 @@ extern float g_tiny;        // 0x01551a8c = 0.001f
 extern float g_piOver2;     // 0x01447a08 = 1.5707964f
 extern int   g_thingFlag;   // 0x01551a7c (nonzero => a global object exists)
 extern uint8_t g_thingData; // 0x01551a68
-double __cdecl FUN_011e08f0(double v);   // 0x011e08f0 (x87 pow helper, cdecl)
 struct BodyShapeEntry {
     uint32_t f00;
     uint32_t f04;
@@ -2286,7 +2262,6 @@ struct var_t {
     uint16_t type;      // +0x12
 };
 void   FUN_009bd340(RigidBody* o);                              // 0x009bd340
-float  FUN_009d3530(void* o);                                   // 0x009d3530
 struct RegionAnim_s00a0_5660 {          // 0x009b3920 Set@TargetFrame (thiscall: ecx = region, ret 8)
     void SetTargetFrame(const float* pos, const float* quat);
 };
@@ -2993,8 +2968,19 @@ void* __cdecl WCopy(void* dst, const void* src, uint n);             // 0x011e07
 void* __cdecl RBTreeDecrement(void* node);                           // 0x009215c0
 void  __cdecl RBTreeInsert(void* node, void* hint, void* anchor, int side);   // 0x009216a0
 void* __cdecl EAAllocate(uint size, const char* name, int, int, const char* file, int line); // 0x00f473a0
-struct CmdBase_s00a0_8b00 { void Ctor(); };                                     // 0x0083c800
-struct ChoiceBase { void Ctor(); };                                  // 0x0083cdd0
+struct ArgCommand { const void* mpVTable; void Ctor(); };                          // Ctor = cCommandBase::cCommandBase, 0x0083c800
+struct ChoiceBase { const void* mpVTable; void Ctor(); };                           // 0x0083cdd0
+template <class T> static __forceinline T* NewArgCommand(uint size, const char* name, const void* vtable)
+{
+    T* c = (T*)EAAllocate(size, name, 0, 0, 0, 0);
+    if (c != 0) {
+        c->Ctor();
+        c->mpVTable = vtable;
+    } else {
+        c = 0;
+    }
+    return c;
+}
 struct StaticData {                                                  // nSPCreatureAnim::creature_static_data
     int AddRef() const;                                              // 0x009b3450
     int Release() const;                                             // 0x009c26a0
@@ -3313,7 +3299,6 @@ struct WideStr_s00a0_d2d0 {                                                     
 typedef WideStr_s00a0_d2d0 WStr;
 void  __cdecl RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
 void  __cdecl FUN_009a9680();                                        // 0x009a9680
-void* __stdcall FUN_00a0ad10(void** out, void* hint, void* key, char flag);  // 0x00a0ad10
 void  __cdecl FUN_00a0c090(void** out, void* first, void* last, void* dst, void* src); // 0x00a0c090
 void  __cdecl FUN_00a0c230(void* a, void* b, void* c);               // 0x00a0c230
 void* __cdecl FUN_00a0d740(uint n, void* first, void* last);         // 0x00a0d740
@@ -7019,104 +7004,27 @@ void OnRegObj::OnRegisterAnimCommand(void* parser, int state)
     f30 = state;
     reg.OnReg(parser, state);
 
-    void* c = EAAllocate(0x10, "ArgScript/OldAnimID", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c08;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_animID, c);
+    reg.AddCommand(g_s_animID, NewArgCommand<ArgCommand>(0x10, "ArgScript/OldAnimID", g_1448c08));
 
-    c = EAAllocate(0x10, "ArgScript/OldAnimName", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c20;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_animName, c);
+    reg.AddCommand(g_s_animName, NewArgCommand<ArgCommand>(0x10, "ArgScript/OldAnimName", g_1448c20));
 
-    c = EAAllocate(0x10, "ArgScript/OldDuration", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c38;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_duration, c);
+    reg.AddCommand(g_s_duration, NewArgCommand<ArgCommand>(0x10, "ArgScript/OldDuration", g_1448c38));
 
-    c = EAAllocate(0x10, "ArgScript/OldDurationScale", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c50;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_durationScale, c);
+    reg.AddCommand(g_s_durationScale, NewArgCommand<ArgCommand>(0x10, "ArgScript/OldDurationScale", g_1448c50));
 
-    c = EAAllocate(0x10, "ArgScript/EndMode", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c68;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_endMode, c);
+    reg.AddCommand(g_s_endMode, NewArgCommand<ArgCommand>(0x10, "ArgScript/EndMode", g_1448c68));
 
-    c = EAAllocate(0x10, "ArgScript/Idle", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c80;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_idle, c);
+    reg.AddCommand(g_s_idle, NewArgCommand<ArgCommand>(0x10, "ArgScript/Idle", g_1448c80));
 
-    c = EAAllocate(0x10, "ArgScript/BlendInTime", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c98;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_blendInTime, c);
+    reg.AddCommand(g_s_blendInTime, NewArgCommand<ArgCommand>(0x10, "ArgScript/BlendInTime", g_1448c98));
 
-    c = EAAllocate(0x10, "ArgScript/AllowLocomotion", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448cb0;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_allowLocomotion, c);
+    reg.AddCommand(g_s_allowLocomotion, NewArgCommand<ArgCommand>(0x10, "ArgScript/AllowLocomotion", g_1448cb0));
 
-    c = EAAllocate(0x10, "ArgScript/DisableToolOverlayMask", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448cc8;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_disableToolOverlay, c);
+    reg.AddCommand(g_s_disableToolOverlay, NewArgCommand<ArgCommand>(0x10, "ArgScript/DisableToolOverlayMask", g_1448cc8));
 
-    c = EAAllocate(0x10, "ArgScript/MatchVariantForToolMask", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448ce0;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_matchVariantForTool, c);
+    reg.AddCommand(g_s_matchVariantForTool, NewArgCommand<ArgCommand>(0x10, "ArgScript/MatchVariantForToolMask", g_1448ce0));
 
-    c = EAAllocate(0x10, "ArgScript/PriorityOverride", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448cf8;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_priorityOverride, c);
+    reg.AddCommand(g_s_priorityOverride, NewArgCommand<ArgCommand>(0x10, "ArgScript/PriorityOverride", g_1448cf8));
 }
 
 // @ 0x00a08fc0
@@ -7125,14 +7033,7 @@ void OnRegObj::OnRegisterAnim(void* parser, int state)
     f30 = state;
     reg.OnReg(parser, state);
 
-    void* c = EAAllocate(0x10, "ArgScript/Animation", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448d58;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_animation, c);
+    reg.AddCommand(g_s_animation, NewArgCommand<ArgCommand>(0x10, "ArgScript/Animation", g_1448d58));
 }
 
 // @ 0x00a09020
@@ -7141,86 +7042,23 @@ void OnRegObj::OnRegisterChoice(void* parser, int state)
     f30 = state;
     reg.OnReg(parser, state);
 
-    void* c = EAAllocate(0x34, "ArgScript/Choice", 0, 0, 0, 0);
-    if (c != 0) {
-        ((ChoiceBase*)c)->Ctor();
-        *(void**)c = (void*)g_1448d34;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_choice, c);
+    reg.AddCommand(g_s_choice, NewArgCommand<ChoiceBase>(0x34, "ArgScript/Choice", g_1448d34));
 
-    c = EAAllocate(0x10, "ArgScript/RandomizeChoicePerLoop", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448d70;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_randomizeChoice, c);
+    reg.AddCommand(g_s_randomizeChoice, NewArgCommand<ArgCommand>(0x10, "ArgScript/RandomizeChoicePerLoop", g_1448d70));
 
-    c = EAAllocate(0x10, "ArgScript/EndMode", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c68;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_endMode, c);
+    reg.AddCommand(g_s_endMode, NewArgCommand<ArgCommand>(0x10, "ArgScript/EndMode", g_1448c68));
 
-    c = EAAllocate(0x10, "ArgScript/Idle", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c80;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_idle, c);
+    reg.AddCommand(g_s_idle, NewArgCommand<ArgCommand>(0x10, "ArgScript/Idle", g_1448c80));
 
-    c = EAAllocate(0x10, "ArgScript/BlendInTime", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c98;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_blendInTime, c);
+    reg.AddCommand(g_s_blendInTime, NewArgCommand<ArgCommand>(0x10, "ArgScript/BlendInTime", g_1448c98));
 
-    c = EAAllocate(0x10, "ArgScript/AllowLocomotion", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448cb0;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_allowLocomotion, c);
+    reg.AddCommand(g_s_allowLocomotion, NewArgCommand<ArgCommand>(0x10, "ArgScript/AllowLocomotion", g_1448cb0));
 
-    c = EAAllocate(0x10, "ArgScript/DisableToolOverlayMask", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448cc8;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_disableToolOverlay, c);
+    reg.AddCommand(g_s_disableToolOverlay, NewArgCommand<ArgCommand>(0x10, "ArgScript/DisableToolOverlayMask", g_1448cc8));
 
-    c = EAAllocate(0x10, "ArgScript/MatchVariantForToolMask", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448ce0;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_matchVariantForTool, c);
+    reg.AddCommand(g_s_matchVariantForTool, NewArgCommand<ArgCommand>(0x10, "ArgScript/MatchVariantForToolMask", g_1448ce0));
 
-    c = EAAllocate(0x10, "ArgScript/PriorityOverride", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448cf8;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_priorityOverride, c);
+    reg.AddCommand(g_s_priorityOverride, NewArgCommand<ArgCommand>(0x10, "ArgScript/PriorityOverride", g_1448cf8));
 }
 
 // @ 0x00a09280
