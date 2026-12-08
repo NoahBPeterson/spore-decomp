@@ -4207,44 +4207,43 @@ IVec* FUN_00e394f0(u32 id, Vec3* p2, Vec3* p3, Vec3* p4, Vec3* p5)
           (SP_GetCurrentGameMode_s00e3_8ce0() == (void*)0x00dbdba1);
 
   Pool* pool = (Pool*)FUN_0067de90_s00e3_8ce0();
-  if (pool == 0) goto done;
+  if (pool != 0) {
 
-  first = pool->New(0x0c, 0);
-  first->resize(0x1b);
+    first = pool->New(0x0c, 0);
+    first->resize(0x1b);
 
-  ((IVec*)first)->data[0] = id;
-  float t = b1 ? Time_SourceLevel() : RandomFloatRange(-0.15f, 0.15f);
-  *(float*)&((IVec*)first)->data[1] = t;
-  ((IVec*)first)->data[2] = b1 ? (u32)(Time_Current() / 1000) : NowMs();
+    ((IVec*)first)->data[0] = id;
+    float t = b1 ? Time_SourceLevel() : RandomFloatRange(-0.15f, 0.15f);
+    *(float*)&((IVec*)first)->data[1] = t;
+    ((IVec*)first)->data[2] = b1 ? (u32)(Time_Current() / 1000) : NowMs();
 
-  ((IVec*)first)->data[3] = *(u32*)&p2->y;
-  ((IVec*)first)->data[4] = *(u32*)&p2->x;
-  ((IVec*)first)->data[5] = *(u32*)&p2->z;
-  ((IVec*)first)->data[6] = *(u32*)&p3->y;
-  ((IVec*)first)->data[7] = *(u32*)&p3->x;
-  ((IVec*)first)->data[8] = *(u32*)&p3->z;
-  ((IVec*)first)->data[0x10] = *(u32*)&p4->y;
-  ((IVec*)first)->data[0x11] = *(u32*)&p4->x;
-  ((IVec*)first)->data[0x12] = *(u32*)&p4->z;
-  ((IVec*)first)->data[0x0d] = *(u32*)&p5->y;
-  ((IVec*)first)->data[0x0e] = *(u32*)&p5->x;
-  ((IVec*)first)->data[0x0f] = *(u32*)&p5->z;
+    ((IVec*)first)->data[3] = *(u32*)&p2->y;
+    ((IVec*)first)->data[4] = *(u32*)&p2->x;
+    ((IVec*)first)->data[5] = *(u32*)&p2->z;
+    ((IVec*)first)->data[6] = *(u32*)&p3->y;
+    ((IVec*)first)->data[7] = *(u32*)&p3->x;
+    ((IVec*)first)->data[8] = *(u32*)&p3->z;
+    ((IVec*)first)->data[0x10] = *(u32*)&p4->y;
+    ((IVec*)first)->data[0x11] = *(u32*)&p4->x;
+    ((IVec*)first)->data[0x12] = *(u32*)&p4->z;
+    ((IVec*)first)->data[0x0d] = *(u32*)&p5->y;
+    ((IVec*)first)->data[0x0e] = *(u32*)&p5->x;
+    ((IVec*)first)->data[0x0f] = *(u32*)&p5->z;
 
-  IVec* second = pool->New(6, 0);
-  second->resize(0x18);
-  ((IVec*)second)->data[0] = id;
-  *(float*)&((IVec*)second)->data[1] = t;
-  ((IVec*)second)->data[2] = b1 ? (u32)(Time_Current() / 1000) : NowMs();
+    IVec* second = pool->New(6, 0);
+    second->resize(0x18);
+    ((IVec*)second)->data[0] = id;
+    *(float*)&((IVec*)second)->data[1] = t;
+    ((IVec*)second)->data[2] = b1 ? (u32)(Time_Current() / 1000) : NowMs();
 
-  FUN_00e39450(second, p2, p3);
-  ((IVec*)second)->data[0x0e] = *(u32*)&p4->y;
-  ((IVec*)second)->data[0x0f] = *(u32*)&p4->x;
-  ((IVec*)second)->data[0x10] = *(u32*)&p4->z;
-  ((IVec*)second)->data[0x0b] = *(u32*)&p5->y;
-  ((IVec*)second)->data[0x0c] = *(u32*)&p5->x;
-  ((IVec*)second)->data[0x0d] = *(u32*)&p5->z;
-
-done:
+    FUN_00e39450(second, p2, p3);
+    ((IVec*)second)->data[0x0e] = *(u32*)&p4->y;
+    ((IVec*)second)->data[0x0f] = *(u32*)&p4->x;
+    ((IVec*)second)->data[0x10] = *(u32*)&p4->z;
+    ((IVec*)second)->data[0x0b] = *(u32*)&p5->y;
+    ((IVec*)second)->data[0x0c] = *(u32*)&p5->x;
+    ((IVec*)second)->data[0x0d] = *(u32*)&p5->z;
+  }
   return first;
 }
 
@@ -4256,44 +4255,43 @@ IVec* FUN_00e39710(u32 id, Vec3* p2, Vec3* p3, Vec3* p4, Vec3* p5)
           (SP_GetCurrentGameMode_s00e3_8ce0() == (void*)0x00dbdba1);
 
   Pool* pool = (Pool*)FUN_0067de90_s00e3_8ce0();
-  if (pool == 0) goto done;
+  if (pool != 0) {
 
-  first = pool->New(0x0c, 0);
-  first->resize(0x1b);
+    first = pool->New(0x0c, 0);
+    first->resize(0x1b);
 
-  ((IVec*)first)->data[0] = id;
-  float t = b1 ? Time_TimelineForest() : RandomFloatRange(-0.15f, 0.15f);
-  *(float*)&((IVec*)first)->data[1] = t;
-  ((IVec*)first)->data[2] = NowMs();
+    ((IVec*)first)->data[0] = id;
+    float t = b1 ? Time_TimelineForest() : RandomFloatRange(-0.15f, 0.15f);
+    *(float*)&((IVec*)first)->data[1] = t;
+    ((IVec*)first)->data[2] = NowMs();
 
-  ((IVec*)first)->data[3] = *(u32*)&p2->y;
-  ((IVec*)first)->data[4] = *(u32*)&p2->x;
-  ((IVec*)first)->data[5] = *(u32*)&p2->z;
-  ((IVec*)first)->data[6] = *(u32*)&p3->y;
-  ((IVec*)first)->data[7] = *(u32*)&p3->x;
-  ((IVec*)first)->data[8] = *(u32*)&p3->z;
-  ((IVec*)first)->data[0x10] = *(u32*)&p4->y;
-  ((IVec*)first)->data[0x11] = *(u32*)&p4->x;
-  ((IVec*)first)->data[0x12] = *(u32*)&p4->z;
-  ((IVec*)first)->data[0x0d] = *(u32*)&p5->y;
-  ((IVec*)first)->data[0x0e] = *(u32*)&p5->x;
-  ((IVec*)first)->data[0x0f] = *(u32*)&p5->z;
+    ((IVec*)first)->data[3] = *(u32*)&p2->y;
+    ((IVec*)first)->data[4] = *(u32*)&p2->x;
+    ((IVec*)first)->data[5] = *(u32*)&p2->z;
+    ((IVec*)first)->data[6] = *(u32*)&p3->y;
+    ((IVec*)first)->data[7] = *(u32*)&p3->x;
+    ((IVec*)first)->data[8] = *(u32*)&p3->z;
+    ((IVec*)first)->data[0x10] = *(u32*)&p4->y;
+    ((IVec*)first)->data[0x11] = *(u32*)&p4->x;
+    ((IVec*)first)->data[0x12] = *(u32*)&p4->z;
+    ((IVec*)first)->data[0x0d] = *(u32*)&p5->y;
+    ((IVec*)first)->data[0x0e] = *(u32*)&p5->x;
+    ((IVec*)first)->data[0x0f] = *(u32*)&p5->z;
 
-  IVec* second = pool->New(6, 0);
-  second->resize(0x18);
-  ((IVec*)second)->data[0] = id;
-  *(float*)&((IVec*)second)->data[1] = t;
-  ((IVec*)second)->data[2] = NowMs();
+    IVec* second = pool->New(6, 0);
+    second->resize(0x18);
+    ((IVec*)second)->data[0] = id;
+    *(float*)&((IVec*)second)->data[1] = t;
+    ((IVec*)second)->data[2] = NowMs();
 
-  FUN_00e39450(second, p2, p3);
-  ((IVec*)second)->data[0x0e] = *(u32*)&p4->y;
-  ((IVec*)second)->data[0x0f] = *(u32*)&p4->x;
-  ((IVec*)second)->data[0x10] = *(u32*)&p4->z;
-  ((IVec*)second)->data[0x0b] = *(u32*)&p5->y;
-  ((IVec*)second)->data[0x0c] = *(u32*)&p5->x;
-  ((IVec*)second)->data[0x0d] = *(u32*)&p5->z;
-
-done:
+    FUN_00e39450(second, p2, p3);
+    ((IVec*)second)->data[0x0e] = *(u32*)&p4->y;
+    ((IVec*)second)->data[0x0f] = *(u32*)&p4->x;
+    ((IVec*)second)->data[0x10] = *(u32*)&p4->z;
+    ((IVec*)second)->data[0x0b] = *(u32*)&p5->y;
+    ((IVec*)second)->data[0x0c] = *(u32*)&p5->x;
+    ((IVec*)second)->data[0x0d] = *(u32*)&p5->z;
+  }
   return first;
 }
 
@@ -4305,44 +4303,43 @@ IVec* FUN_00e398e0(u32 id, Vec3* p2, Vec3* p3, Vec3* p4, u32 v1, u32 v2, u32 v3)
           (SP_GetCurrentGameMode_s00e3_8ce0() == (void*)0x00dbdba1);
 
   Pool* pool = (Pool*)FUN_0067de90_s00e3_8ce0();
-  if (pool == 0) goto done;
+  if (pool != 0) {
 
-  first = pool->New(0x0c, 0);
-  first->resize(0x1b);
+    first = pool->New(0x0c, 0);
+    first->resize(0x1b);
 
-  ((IVec*)first)->data[0] = id;
-  float t = b1 ? Time_TimelineSpace() : RandomFloatRange(-0.15f, 0.15f);
-  *(float*)&((IVec*)first)->data[1] = t;
-  ((IVec*)first)->data[2] = NowMs();
+    ((IVec*)first)->data[0] = id;
+    float t = b1 ? Time_TimelineSpace() : RandomFloatRange(-0.15f, 0.15f);
+    *(float*)&((IVec*)first)->data[1] = t;
+    ((IVec*)first)->data[2] = NowMs();
 
-  ((IVec*)first)->data[3] = *(u32*)&p2->y;
-  ((IVec*)first)->data[4] = *(u32*)&p2->x;
-  ((IVec*)first)->data[5] = *(u32*)&p2->z;
-  ((IVec*)first)->data[6] = *(u32*)&p3->y;
-  ((IVec*)first)->data[7] = *(u32*)&p3->x;
-  ((IVec*)first)->data[8] = *(u32*)&p3->z;
-  ((IVec*)first)->data[0x10] = *(u32*)&p4->y;
-  ((IVec*)first)->data[0x11] = *(u32*)&p4->x;
-  ((IVec*)first)->data[0x12] = *(u32*)&p4->z;
-  ((IVec*)first)->data[0x0b] = v1;
-  ((IVec*)first)->data[0x0c] = v2;
-  ((IVec*)first)->data[0x1a] = v3;
+    ((IVec*)first)->data[3] = *(u32*)&p2->y;
+    ((IVec*)first)->data[4] = *(u32*)&p2->x;
+    ((IVec*)first)->data[5] = *(u32*)&p2->z;
+    ((IVec*)first)->data[6] = *(u32*)&p3->y;
+    ((IVec*)first)->data[7] = *(u32*)&p3->x;
+    ((IVec*)first)->data[8] = *(u32*)&p3->z;
+    ((IVec*)first)->data[0x10] = *(u32*)&p4->y;
+    ((IVec*)first)->data[0x11] = *(u32*)&p4->x;
+    ((IVec*)first)->data[0x12] = *(u32*)&p4->z;
+    ((IVec*)first)->data[0x0b] = v1;
+    ((IVec*)first)->data[0x0c] = v2;
+    ((IVec*)first)->data[0x1a] = v3;
 
-  IVec* second = pool->New(6, 0);
-  second->resize(0x18);
-  ((IVec*)second)->data[0] = id;
-  *(float*)&((IVec*)second)->data[1] = t;
-  ((IVec*)second)->data[2] = NowMs();
+    IVec* second = pool->New(6, 0);
+    second->resize(0x18);
+    ((IVec*)second)->data[0] = id;
+    *(float*)&((IVec*)second)->data[1] = t;
+    ((IVec*)second)->data[2] = NowMs();
 
-  FUN_00e39450(second, p2, p3);
-  ((IVec*)second)->data[0x0e] = *(u32*)&p4->y;
-  ((IVec*)second)->data[0x0f] = *(u32*)&p4->x;
-  ((IVec*)second)->data[0x10] = *(u32*)&p4->z;
-  ((IVec*)second)->data[9]  = v1;
-  ((IVec*)second)->data[0x0a] = v2;
-  ((IVec*)second)->data[0x17] = v3;
-
-done:
+    FUN_00e39450(second, p2, p3);
+    ((IVec*)second)->data[0x0e] = *(u32*)&p4->y;
+    ((IVec*)second)->data[0x0f] = *(u32*)&p4->x;
+    ((IVec*)second)->data[0x10] = *(u32*)&p4->z;
+    ((IVec*)second)->data[9]  = v1;
+    ((IVec*)second)->data[0x0a] = v2;
+    ((IVec*)second)->data[0x17] = v3;
+  }
   return first;
 }
 
@@ -4806,34 +4803,37 @@ void InsertTrackRect(void* pResult, void* pParent, const void* pValue, bool bLef
 void cUIManager::FUN_00e3b9e0(int dt)
 {
     MEM(int, 0x288) -= dt;
-    int iVar5 = MEM(int, 0x288);
+    int timeLeft = MEM(int, 0x288);
 
     float scratch;
     switch (MEM(int, 0x284))
     {
     case 1:
     {
-        int iVar5b = *(int*)(MEM(unsigned int, 0x188) - 4);
-        if (iVar5b != 0 && *(int*)(iVar5b + 0xf0) != 0)
+        int pHintOwner = *(int*)(MEM(unsigned int, 0x188) - 4);
+        if (pHintOwner != 0 && *(int*)(pHintOwner + 0xf0) != 0)
         {
             if (MEM(char, 0x27c) != 0)
                 return;
 
             U3 col;
+            bool showHint = true;
             switch (SP_GetCurrentGameMode_s00e3_b9e0())
             {
             case 0x1654c00: col.x = g_15a5984[0]; col.y = g_15a5984[1]; col.z = g_15a5984[2]; break;
             case 0x1654c01: col.x = g_15a5984[3]; col.y = g_15a5984[4]; col.z = g_15a5984[5]; break;
             case 0x1654c02: col.x = g_15a5984[6]; col.y = g_15a5984[7]; col.z = g_15a5984[8]; break;
             case 0x1654c04: col.x = g_15a5984[9]; col.y = g_15a5984[10]; col.z = g_15a5984[11]; break;
-            default: goto label_1654c03;
+            default: showHint = false; break;
             }
-            V3 v3;
-            v3.x = -1.0f; v3.y = -1.0f; v3.z = 0.0f;
-            ((cSPHintMgr*)FUN_0067caf0())->FUN_0067aaf0(col, &PTR_PTR_015a59b4, 0, v3, 0, 0);
-            MEM(char, 0x27c) = 1;
+            if (showHint)
+            {
+                V3 v3;
+                v3.x = -1.0f; v3.y = -1.0f; v3.z = 0.0f;
+                ((cSPHintMgr*)FUN_0067caf0())->FUN_0067aaf0(col, &PTR_PTR_015a59b4, 0, v3, 0, 0);
+                MEM(char, 0x27c) = 1;
+            }
         }
-    label_1654c03:
         if (MEM(char, 0x27c) == 0)
         {
             MEM(int, 0x284) = 2;
@@ -4866,7 +4866,7 @@ void cUIManager::FUN_00e3b9e0(int dt)
         MEM(int, 0x284) = 3;
         return;
     case 3:
-        if (iVar5 < 1)
+        if (timeLeft < 1)
         {
             MEM(unsigned int, 0x288) = DAT_016acda0;
             MEM(int, 0x284) = 4;
@@ -4874,9 +4874,9 @@ void cUIManager::FUN_00e3b9e0(int dt)
         }
         break;
     case 4:
-        MEM(float, 0x270) = ((float)(DAT_016acda0 - iVar5) / (float)DAT_016acda0) *
+        MEM(float, 0x270) = ((float)(DAT_016acda0 - timeLeft) / (float)DAT_016acda0) *
                             (MEM(float, 0x28c) - MEM(float, 0x290)) + MEM(float, 0x290);
-        if (iVar5 < 1)
+        if (timeLeft < 1)
         {
             if (MEM(unsigned int, 0x5c) != 0)
                 ((void(__thiscall*)(void*, int, int))(*(unsigned int**)(char*)MEM(void*, 0x5c))[0x7c / 4])((void*)MEM(unsigned int, 0x5c), 2, 0);
@@ -4886,7 +4886,7 @@ void cUIManager::FUN_00e3b9e0(int dt)
         }
         break;
     case 5:
-        if (0 < iVar5)
+        if (0 < timeLeft)
             return;
         {
             int i = *(int*)(MEM(unsigned int, 0x188) - 4);
@@ -4900,9 +4900,10 @@ void cUIManager::FUN_00e3b9e0(int dt)
                 return;
             }
         }
-        goto label_00e3bddf;
+        MEM(int, 0x284) = 8;
+        break;
     case 6:
-        if (0 < iVar5)
+        if (0 < timeLeft)
             return;
         {
             int i = *(int*)(MEM(unsigned int, 0x188) - 4);
@@ -4920,13 +4921,13 @@ void cUIManager::FUN_00e3b9e0(int dt)
                 return;
             }
         }
-        goto label_00e3bddf;
+        MEM(int, 0x284) = 8;
+        break;
     case 7:
-        if (0 < iVar5)
+        if (0 < timeLeft)
             return;
         if (*(int*)(MEM(unsigned int, 0x198) + 0x10) != 0)
             FUN_00677360(0);
-    label_00e3bddf:
         MEM(int, 0x284) = 8;
         break;
     default:
@@ -5413,10 +5414,7 @@ void cBigEditorObject_s00e3_dca0::PrepareBuildingMenu()
             uint32_t* pCities = (uint32_t*)GetCities(pEmpire);
             eastl_wstring_appendAssign(&name, (const char16*)*pCities);
         }
-        goto setText;
-    }
-
-    {
+    } else {
         IAssetKey ak;
         ak.mInstance = v1dc;
         ak.mType     = 0x30bdee3;
@@ -5461,7 +5459,6 @@ void cBigEditorObject_s00e3_dca0::PrepareBuildingMenu()
         }
     }
 
-setText:
     pWin->SetText(name.mpBegin);
     if ((int)(((const char*)name.mpEnd - (const char*)name.mpCap) & 0xfffffffeu) > 2 && name.mpCap)
         operator_delete_arr((void*)name.mpCap);
@@ -5780,14 +5777,10 @@ bool __fastcall FUN_00e3f2a0(cSPUILayoutManager_s00e3_eca0* pThis, int, ModelSel
                 if (iCountB > 0 && !bFound)
                     bFlag = true;
             }
-            if (bEnabled && iCountB == 0 && (float)iIndex * fHeight < fOther)
-                goto Select;
-            if (bFlag)
-                goto Select;
-            if (iModelKey != iKey && !bFound)
+            bool bForced = (bEnabled && iCountB == 0 && (float)iIndex * fHeight < fOther) || bFlag;
+            if (!bForced && iModelKey != iKey && !bFound)
                 continue;
 
-        Select:
             ++iChosen;
             ++iIndex;
             iTotal += pNode->mSizeBudget;
@@ -6169,16 +6162,17 @@ void cTimelinePanel::Update(uint32_t dt)
         }
         e->Update_00e46880(dt);
     }
+    bool bRestart = true;
     if (!bShowed) {
         if (pending && DelayElapsed()) {
             pending->Show_00e48dc0();
             pending->Update_00e46880(dt);
         } else if (!bHid) {
-            goto skipRestart;
+            bRestart = false;
         }
     }
-    mHoverTimer.Restart();
-skipRestart:
+    if (bRestart)
+        mHoverTimer.Restart();
 
     Rect_s00e4_23a0 clip = mpClipWindow ? mpClipWindow->GetRealArea() : Rect_s00e4_23a0();
     Rect_s00e4_23a0 area = mpScrollWindow ? mpScrollWindow->GetRealArea() : Rect_s00e4_23a0();
