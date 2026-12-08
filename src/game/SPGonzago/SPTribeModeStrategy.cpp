@@ -1034,9 +1034,7 @@ struct COps {
     void* FUN_00ae0930(u32, u32, u32, u32, u32, u32); // 0x00ae0930 PostTrigger
     void  FUN_00ae09b0(u32, void*);                // 0x00ae09b0 PostAction
     void  FUN_00c79f00(u32, void*);                // 0x00c79f00
-    void  FUN_00cda370();                          // 0x00cda370 UpgradePlayerTribe
     void  FUN_00cd7c70(u32);                       // 0x00cd7c70
-    void  FUN_00cd3ee0();                          // 0x00cd3ee0
     void* FUN_00cd4720(u32, u32);                  // 0x00cd4720 record ctor
     void  FUN_00ce0a20();                          // 0x00ce0a20 cTribePlanner::Shutdown
     u8    FUN_00c744e0(void*);                     // 0x00c744e0
@@ -1706,21 +1704,14 @@ struct B37 : B36 { virtual void a37() {} };
 struct cRowSet2;    // returned by cSelf::FUN_00b21340 (vector with begin/end at +0x04/+0x08)
 struct cSelf
 {
-    void  FUN_00cd56e0();                                    // 0x00cd56e0
     uint8_t FUN_00c744e0(void*);                             // 0x00c744e0
-    void* FUN_00ce6950();                                    // 0x00ce6950
-    void* FUN_00ba4e60(void*);                               // 0x00ba4e60
-    void* FUN_00c735e0(void*);                               // 0x00c735e0
     void* FUN_00c8e820(void*, void*, void*, void*, void*, void*);  // 0x00c8e820
-    void  FUN_00bc2f70(int, void*);                          // 0x00bc2f70
     cRowSet2* FUN_00b21340(void*, void*, void*, void*, void*); // 0x00b21340 GetGameDataVector
     void* FUN_00bfc5f0();                                    // 0x00bfc5f0 GetPlayerTribe
     void* FUN_00f67d90();                                    // 0x00f67d90 GetCurrentTerrainSphere
     void* FUN_00c90460();                                    // 0x00c90460
     void  FUN_00cd7c70(int);                                 // 0x00cd7c70
     void  FUN_00cd4e10();                                    // 0x00cd4e10
-    void* FUN_00597e00();                                    // 0x00597e00
-    void  FUN_00599440(int, int, int);                        // 0x00599440
     void  FUN_01023030(void*, void*);                        // 0x01023030 (destroy range)
     void  FUN_00cd9440(void*, void*);                        // 0x00cd9440
     void  FUN_00530c80(void*, void*);                        // 0x00530c80
@@ -2527,12 +2518,7 @@ class cSPUITCCCursorStrategy
 {
 public:
     void RegisterCursors();                                          // 0x00cce610 (PDB candidate: ctor)
-    void FUN_00cce5b0();                                             // 0x00cce5b0
-    void FUN_00cce5e0();                                             // 0x00cce5e0
-    void FUN_00cce940();                                             // 0x00cce940
-    void FUN_00ccea10(void* obj, bool flag);                         // 0x00ccea10 (ret 8)
     u32  FUN_00cceae0(void* obj, u32 mode, void* arg3);              // 0x00cceae0 (ret 0xc)
-    u32  FUN_00ccebd0(void* obj, int flag, void* arg3);              // 0x00ccebd0 (ret 0xc)
     void FUN_00ccec20(u32 flag);                                     // 0x00ccec20 (ret 4)
     u32  FUN_00cceca0(void* a, void* b);                             // 0x00cceca0 (ret 8)
 
@@ -3797,16 +3783,6 @@ struct TribeObjectTable {
 // ---- items of slice s00cd6ef0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* gTribeStrategyProperties; // 0x01581288
 unsigned char __cdecl GetTribeProperty(void* object, int property, unsigned char defaultValue); // 0x0064f350
-namespace SP {
-struct TribeObjectTable_s00cd_6ef0 {
-    void* mpPolicy;
-    TribeObjectNode** mpBuckets;
-    unsigned int mnBucketCount;
-    unsigned int mnElementCount;
-    TribeObjectIterator* find(TribeObjectIterator* result, const unsigned int* key); // 0x00645ed0
-    TribeObjectNode* End() { return mpBuckets[mnBucketCount]; }
-};
-}
 
 // ---- items of slice s00cd6ef0 end
 
