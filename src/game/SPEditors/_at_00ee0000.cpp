@@ -60,6 +60,7 @@ extern "C" char g_16c780c[];
 #include "EA/UTFWin/IWinProc.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/ResourceMan/Key.h"
 #include "EA/UTFWinControls/IWinButton.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::UTFWin::IWinProc;
@@ -318,12 +319,8 @@ extern const uint32_t kTable774[5];                                       // 0x0
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
 #define PV16 PV8 PV8
-struct ResourceKey {
-    uint32_t instanceID;   // +0
-    uint32_t typeID;       // +4
-    uint32_t groupID;      // +8
-};
 using EA::UTFWin::IWindow;
+using EA::ResourceMan::Key;
 class ITextField {
 public:
     PV16 PV8
@@ -433,7 +430,7 @@ struct TutorialStep {                 // 0x4e0-byte record
 };
 class Tutorial {
 public:
-    ResourceKey mKey;                 // +0x00
+    EA::ResourceMan::Key mKey;                 // +0x00
     uint32_t pad0c[5];
     uint8_t  mPage;                   // +0x20
     uint8_t  pad21[3];
@@ -444,9 +441,9 @@ public:
     TutorialStep* mpSteps;            // +0x70
 
     void GetName(string16& out);                                          // 0x00f28b80
-    ResourceKey GetImageA();                                              // 0x00f25160
-    ResourceKey GetImageB();                                              // 0x00f251f0
-    ResourceKey GetImageC(bool* pDimmed);                                 // 0x00f25240
+    EA::ResourceMan::Key GetImageA();                                              // 0x00f25160
+    EA::ResourceMan::Key GetImageB();                                              // 0x00f251f0
+    EA::ResourceMan::Key GetImageC(bool* pDimmed);                                 // 0x00f25240
     int  GetStateA();                                                     // 0x00f252c0
     int  GetStateB();                                                     // 0x00f252f0
     bool HasValue330();                                                   // 0x00f25330
@@ -508,10 +505,10 @@ void  __cdecl SetNumberString(int64_t value, wchar_t* buf, int size);           
 void  __cdecl SetNumberStringF(double value, wchar_t* buf, int size, int decimals);  // 0x00881f00
 void  __cdecl ShowValue(uint32_t id, float value);                                   // 0x00ee1510
 void  __cdecl SetSlider(IWindow* w, float value, float minValue, float maxValue);    // 0x00eddf90
-float __cdecl GetStepTarget(ResourceKey key, float value);                           // 0x00eeebd0
+float __cdecl GetStepTarget(EA::ResourceMan::Key key, float value);                           // 0x00eeebd0
 void  __cdecl SetValueField(IWindow* w, float value, bool b2, bool b1, uint32_t fmt, const wchar_t* text); // 0x00edf830
 void  __cdecl SetModeIcon(IWindow* w, int mode);                                     // 0x00ee1080
-void  __cdecl SetWindowImage(IWindow* w, const ResourceKey& key, int frame);         // 0x00807bb0
+void  __cdecl SetWindowImage(IWindow* w, const EA::ResourceMan::Key& key, int frame);         // 0x00807bb0
 void* __cdecl GetButtonDrawable(IWindow* w, int a);                                  // 0x00806880
 void  __cdecl SetImageIcon(IWindow* w, void* drawable, int a);                       // 0x00806aa0
 int   __cdecl GetIconIndex(IWindow* w, int index);                                   // 0x00eddee0
@@ -684,7 +681,7 @@ struct Beh {
 class IWindow_s00ee_2860 {
 public:
     PV2 PV
-    virtual void* Cast(uint32_t typeID) throw();                                  // +0x0c
+    virtual void* Cast(uint32_t mType) throw();                                  // +0x0c
     PV16 PV2 PV
     virtual void SetShadeColor(uint32_t color) throw();                           // +0x5c
     PV4 PV2 PV
@@ -869,7 +866,6 @@ static __forceinline void SpSetC(void** slot, void* p)
         ((void(__thiscall*)(void*))vt[2])((char*)old + 4);
     }
 }
-struct Key3 { u32 mInstance, mType, mGroup; };
 struct UintVec {                                                        // eastl::vector<u32>
     u32* mpBegin;
     u32* mpEnd;
@@ -887,10 +883,10 @@ struct UintVec {                                                        // eastl
             DoInsertValue(mpEnd, v);
     }
 };
-struct KeyVec {                                                         // eastl::vector<Key3>
-    Key3* mpBegin;
-    Key3* mpEnd;
-    Key3* mpCapacity;
+struct KeyVec {                                                         // eastl::vector<EA::ResourceMan::Key>
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
     u32   mAllocator[2];
     KeyVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
 };
@@ -1650,15 +1646,6 @@ struct AutoRefCount_s00ee_8860 {
     operator T*() const { return mpObject; }
     T* operator->() const { return mpObject; }
 };
-namespace EA {
-namespace ResourceMan {
-struct Key_s00ee_8860 {
-    uint32_t instanceID;  // +0x00
-    uint32_t typeID;      // +0x04
-    uint32_t groupID;     // +0x08
-};  // namespace ResourceMan
-}
-}
 struct cSPUILayout_s00ee_8860 {
     IWindow_s00ee_8860* FindWindowByID(uint32_t id, bool recurse);      // 0x8105b0
     uint8_t  SetVisibility(bool visible);                    // 0x810590
@@ -1670,7 +1657,7 @@ namespace SPUIHelpers {
 cSPUILayoutManager_s00ee_8860* GetLayoutManager();                      // 0x805070
 }
 namespace SPUIHelpers {
-void SetWindowImage(IWindow_s00ee_8860* w, const EA::ResourceMan::Key_s00ee_8860* key, int a);  // 0x807bb0
+void SetWindowImage(IWindow_s00ee_8860* w, const EA::ResourceMan::Key* key, int a);  // 0x807bb0
 }
 struct cSPPalettePageUI {
     uint8_t pad00[0x10];
@@ -1693,7 +1680,7 @@ struct cSPPaletteUI {
 };
 struct cSPPalette : EA::RefCountVTemplate_s00ee_8860<int> {
     cSPPalette();                                            // 0x5c5e30
-    bool Init(const EA::ResourceMan::Key_s00ee_8860& key, int modelType, int a, int b,
+    bool Init(const EA::ResourceMan::Key& key, int modelType, int a, int b,
               int c, int d, int e);                          // 0x5c6340
     uint8_t pad08[0x40 - 0x08];                              // sizeof == 0x40
 };
@@ -1800,14 +1787,14 @@ struct OBJ14 : EA::RefCountVTemplate_s00ee_8860<int> {
     OBJ14*   ScalarDeletingDtor(unsigned char flags);        // 0xee90e0
 };
 struct Vec12 {
-    EA::ResourceMan::Key_s00ee_8860* mBegin;   // +0x00
-    EA::ResourceMan::Key_s00ee_8860* mEnd;     // +0x04
-    EA::ResourceMan::Key_s00ee_8860* mCap;     // +0x08
-    void erase(EA::ResourceMan::Key_s00ee_8860* pos);                   // 0xeeee40
-    void DoInsertValue(EA::ResourceMan::Key_s00ee_8860* pos, const EA::ResourceMan::Key_s00ee_8860& v);  // 0x4e3e10
-    void push_back(const EA::ResourceMan::Key_s00ee_8860& v) {
+    EA::ResourceMan::Key* mBegin;   // +0x00
+    EA::ResourceMan::Key* mEnd;     // +0x04
+    EA::ResourceMan::Key* mCap;     // +0x08
+    void erase(EA::ResourceMan::Key* pos);                   // 0xeeee40
+    void DoInsertValue(EA::ResourceMan::Key* pos, const EA::ResourceMan::Key& v);  // 0x4e3e10
+    void push_back(const EA::ResourceMan::Key& v) {
         if (mEnd < mCap) {
-            EA::ResourceMan::Key_s00ee_8860* p = mEnd;
+            EA::ResourceMan::Key* p = mEnd;
             mEnd = p + 1;
             if (p) *p = v;
         } else {
@@ -1867,7 +1854,7 @@ struct OBJ174 : EA::RefCountVTemplate_s00ee_8860<int>, IMsgHandler_s00ee_8860 {
 
     void Update();                                           // 0xee8d80
     void AddEntry(LayoutRecord* e);                          // 0xee95a0
-    void SetEntry(LayoutRecord* e, EA::ResourceMan::Key_s00ee_8860* arg);  // 0xee9690
+    void SetEntry(LayoutRecord* e, EA::ResourceMan::Key* arg);  // 0xee9690
     void Fn8460(IWindow_s00ee_8860* w);                                 // 0xee8460
     void Fn7910(LayoutRecord* e, int* pIdx, uint8_t* pFlag); // 0xee7910
 };
@@ -2433,11 +2420,6 @@ extern const char aSimulator_013f09b4[];            // 0x013f09b4 "Simulator"
 extern "C" bool FUN_005bf0e0(int, int**);
 #define VCF(p,off)      (((float (__thiscall*)(void*))     VTP(p)[(off)/4])((void*)(p)))
 #define VCP(p,off)      (((float* (__thiscall*)(void*))    VTP(p)[(off)/4])((void*)(p)))
-struct ResourceKey_s00ee_d3f0 {
-    unsigned mInstanceID;   // +0x00
-    unsigned mTypeID;       // +0x04
-    unsigned mGroupID;      // +0x08
-};
 struct cNoun {
     unsigned mInstanceID;   // +0x00
     unsigned mTypeID;       // +0x04
@@ -2541,7 +2523,7 @@ struct cPropertyBag : IRefObj_s00ee_d3f0 {
     bool GetInt32(unsigned key, int* out);          // 0x00613660
 };
 struct cPollinatorLookup {
-    bool LookupByKey(const ResourceKey_s00ee_d3f0* key, IRefObj_s00ee_d3f0** out, bool touch);   // 0x006138b0
+    bool LookupByKey(const EA::ResourceMan::Key* key, IRefObj_s00ee_d3f0** out, bool touch);   // 0x006138b0
 };
 struct PollinatorHolder {
     char pad00[0x5c];
@@ -2602,11 +2584,6 @@ struct cSpinPoint {
 
 // ---- items of slice s00eede20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char gQuatRef[];              // 0x015ac960
-struct ResourceKey_s00ee_de20 {
-    uint32_t instanceID, typeID, groupID;
-    ResourceKey_s00ee_de20() {}
-    ResourceKey_s00ee_de20(uint32_t i, uint32_t t, uint32_t g) : instanceID(i), typeID(t), groupID(g) {}
-};
 struct Quaternion;
 #define SLOT(n) virtual void s##n();
 struct Spatial {
@@ -2619,8 +2596,8 @@ struct Spatial {
     virtual void SetScale(float f);                            // +0x40
     SLOT(17) SLOT(18) SLOT(19) SLOT(20) SLOT(21) SLOT(22) SLOT(23) SLOT(24) SLOT(25) SLOT(26)
     SLOT(27) SLOT(28) SLOT(29) SLOT(30) SLOT(31) SLOT(32) SLOT(33) SLOT(34) SLOT(35) SLOT(36)
-    virtual void SetModelKey(const ResourceKey_s00ee_de20* k);            // +0x94
-    virtual const ResourceKey_s00ee_de20* GetModelKey();                  // +0x98
+    virtual void SetModelKey(const EA::ResourceMan::Key* k);            // +0x94
+    virtual const EA::ResourceMan::Key* GetModelKey();                  // +0x98
     uint32_t pad4[0x4c / 4 - 0];                               // +0x04..+0x50
     uint32_t mFlags;                                           // +0x50
     uint32_t pad54[(0xa4 - 0x54) / 4];                         // to +0xa4
@@ -2644,12 +2621,12 @@ struct Noun {
     Spatial mSpatial;                                          // +0x34
     void* FUN_00b18530();                                      // cGameData helper (model/world lookup)
     void FUN_00c6f770(int a, int b, int c);                    // ret 0xc
-    void FUN_00eab830(const ResourceKey_s00ee_de20* k);                   // copies key to +0x108 (ret 4)
+    void FUN_00eab830(const EA::ResourceMan::Key* k);                   // copies key to +0x108 (ret 4)
     void FUN_00eac530();
     void FUN_00f0d8b0();
 };
 struct Vehicle : public Noun {
-    void Init(int purpose, int locomotion, ResourceKey_s00ee_de20 key);   // 0x00ca6630 (ret 0x14)
+    void Init(int purpose, int locomotion, EA::ResourceMan::Key key);   // 0x00ca6630 (ret 0x14)
 };
 struct Herd {
     uint32_t pad0[0x88 / 4];
@@ -2671,7 +2648,7 @@ struct Ufo {
 };
 struct SpeciesProfile;
 struct SpeciesMgr_s00ee_de20 {
-    SpeciesProfile* GetProfile(const ResourceKey_s00ee_de20* k);          // 0x004df550 (ret 4)
+    SpeciesProfile* GetProfile(const EA::ResourceMan::Key* k);          // 0x004df550 (ret 4)
 };
 struct NounMgr_s00ee_de20 {
     Noun* CreateInstance(uint32_t nounId);                                                    // 0x00b20c60
@@ -2711,7 +2688,7 @@ PropMgr_s00ee_de20* __cdecl FUN_0067de30_s00ee_de20();                          
 Spatial* __cdecl FUN_00b18e00_s00ee_de20(void* noun);                       // Cast(0x1186577) or 0
 Noun* __cdecl FUN_00c9f060(void* obj);
 Noun* __cdecl FUN_00eec0b0(void* noun);                          // Cast(0x74e0069) or 0
-void* __cdecl FUN_00eecba0(ResourceKey_s00ee_de20* k);
+void* __cdecl FUN_00eecba0(EA::ResourceMan::Key* k);
 int __cdecl FUN_00c9ed00(void* p);
 int __cdecl FUN_00c9ed80(void* p);
 void __cdecl FUN_00d996b0(int a9, int a7, const Vector3* pos, void* where);
@@ -3460,7 +3437,7 @@ void TutorialPanel::Refresh()
                 if (tut->mMode24 == 2) {
                     IWindow* image = icon->GetChild(0x3791001, true);
                     icon->SetFlag(1, true);
-                    ResourceKey key = tut->GetImageA();
+                    EA::ResourceMan::Key key = tut->GetImageA();
                     SetWindowImage(image, key, -1);
                 } else if (tut->GetStateA() == 3) {
                     icon->SetFlag(1, false);
@@ -3488,13 +3465,13 @@ void TutorialPanel::Refresh()
                 if (tut->mMode48 == 2) {
                     IWindow* image = icon->GetChild(0x3791001, true);
                     icon->SetFlag(1, true);
-                    ResourceKey key = tut->GetImageB();
+                    EA::ResourceMan::Key key = tut->GetImageB();
                     SetWindowImage(image, key, -1);
                 } else if (tut->GetStateB() == 3) {
                     icon->SetFlag(1, false);
                 }
                 bool dimmed;
-                ResourceKey key = tut->GetImageC(&dimmed);
+                EA::ResourceMan::Key key = tut->GetImageC(&dimmed);
                 IWindow* image = modeB->GetChild(0x3791002, true);
                 SetWindowImage(image, key, -1);
                 if (dimmed)
@@ -3535,7 +3512,7 @@ void TutorialPanel::Refresh()
 
         if (tut->HasValue470()) {
             uint32_t fmt = 0;
-            switch (tut->mKey.typeID) {
+            switch (tut->mKey.mType) {
             case 0x24682294:
             case 0x476a98c7:
                 fmt = 0x7cc8a4b;
@@ -5657,10 +5634,10 @@ uint8_t C40::Setup(int a)
     mEditor = ed;
     mEditor->F1c();
 
-    EA::ResourceMan::Key_s00ee_8860 key;
-    key.instanceID = 0xdc;
-    key.typeID = 0xb1b104;
-    key.groupID = 0x406b6a00;
+    EA::ResourceMan::Key key;
+    key.mInstance = 0xdc;
+    key.mType = 0xb1b104;
+    key.mGroup = 0x406b6a00;
     if (mPalette->Init(key, -1, 0, 0, 0, 0, 0)) {
         AutoRefCount_s00ee_8860<cSPPaletteInfo> info =
             new ("Editor", 0, 0, 0, 0) cSPPaletteInfo();
@@ -5732,10 +5709,10 @@ void OBJ174::Update()
             IWindow_s00ee_8860* c2 = (IWindow_s00ee_8860*)w->Vf0(0x4a1cb6e, 1);
             if (c2) c2->V7c(1, *(uint32_t*)&rec->m10c);
             if (found) {
-                EA::ResourceMan::Key_s00ee_8860 k;
-                k.instanceID = rec->mBc.mBegin[idx].instanceID;
-                k.typeID = 0x2f7d0004;
-                k.groupID = rec->mBc.mBegin[idx].groupID;
+                EA::ResourceMan::Key k;
+                k.mInstance = rec->mBc.mBegin[idx].mInstance;
+                k.mType = 0x2f7d0004;
+                k.mGroup = rec->mBc.mBegin[idx].mGroup;
                 SPUIHelpers::SetWindowImage(w, &k, -1);
             }
             Fn8460(w);
@@ -5989,7 +5966,7 @@ void OBJ174::AddEntry(LayoutRecord* e)
 }
 
 // @ 0x00ee9690
-void OBJ174::SetEntry(LayoutRecord* e, EA::ResourceMan::Key_s00ee_8860* arg)
+void OBJ174::SetEntry(LayoutRecord* e, EA::ResourceMan::Key* arg)
 {
     void* planet = GetActivePlanet();
     PlanetRecord* rec = (PlanetRecord*)GetActivePlanetRecord();
@@ -6024,7 +6001,7 @@ void OBJ174::SetEntry(LayoutRecord* e, EA::ResourceMan::Key_s00ee_8860* arg)
 void OBJ174Ifc4::Fn(int* arg)
 {
     if (*arg) {
-        ((OBJ174*)((uint8_t*)this - 0x10))->SetEntry(m170, (EA::ResourceMan::Key_s00ee_8860*)arg);
+        ((OBJ174*)((uint8_t*)this - 0x10))->SetEntry(m170, (EA::ResourceMan::Key*)arg);
     }
     if (m170) {
         LayoutRecord* e = m170;
@@ -7155,12 +7132,12 @@ float __cdecl f00eed3f0(cNoun* key, float value, char flagA, char flagB, float* 
         hi = g_16c79e4;
         break;
     case 0xb1b104: {
-        ResourceKey_s00ee_d3f0 k;
+        EA::ResourceMan::Key k;
         FUN_00eeca60(&k, key);
-        switch (k.mTypeID) {
+        switch (k.mType) {
         case 0x2a8fb3f:
         case 0x3a2511e: {
-            cPropertyOwner* n = (cPropertyOwner*)FUN_00b3d300()->FUN_00b21000(k.mTypeID, k.mInstanceID);
+            cPropertyOwner* n = (cPropertyOwner*)FUN_00b3d300()->FUN_00b21000(k.mType, k.mInstance);
             if (n != 0) {
                 GetPropertyT(n->mPropList, 0x7611549, &lo);
                 GetPropertyT(n->mPropList, 0x761154f, &hi);
@@ -7314,7 +7291,7 @@ done:
 }
 
 // @ 0x00eed8c0
-int __cdecl f00eed8c0(const ResourceKey_s00ee_d3f0* key)
+int __cdecl f00eed8c0(const EA::ResourceMan::Key* key)
 {
     int result = DAT_016c7a38;
     IRefObj_s00ee_d3f0* bag = 0;
@@ -7448,19 +7425,19 @@ bool __cdecl f00eedc10(cSpinPoint* point, void* view)
 }
 
 // @ 0x00eede20
-Noun* __cdecl FUN_00eede20(const ResourceKey_s00ee_de20* key, const Vector3* pos, const Quaternion* ori, float scale, bool bOwned, int a6, int a7, int a8, int a9)
+Noun* __cdecl FUN_00eede20(const EA::ResourceMan::Key* key, const Vector3* pos, const Quaternion* ori, float scale, bool bOwned, int a6, int a7, int a8, int a9)
 {
-    ResourceKey_s00ee_de20 out;
-    ResourceKey_s00ee_de20 k;
+    EA::ResourceMan::Key out;
+    EA::ResourceMan::Key k;
     Noun* result = 0;
     Spatial* sp;
     FUN_00eeca60(&out, key);
     bool bFlag = true;
 
-    switch (out.typeID) {
+    switch (out.mType) {
     case 0x3a2511e:
     case 0x2a8fb3f:
-        result = NounManager_s00ee_de20()->FUN_00b23650(out.typeID, out.instanceID, 0, pos, ori);
+        result = NounManager_s00ee_de20()->FUN_00b23650(out.mType, out.mInstance, 0, pos, ori);
         result->mField1c = a6;
         if (result->FUN_00b18530()) {
             if (!((FlagHolder*)result->FUN_00b18530())->FUN_00f254d0()) {
@@ -7472,7 +7449,7 @@ Noun* __cdecl FUN_00eede20(const ResourceKey_s00ee_de20* key, const Vector3* pos
     case 0x18c88e4:
         {
             Noun* obj = NounManager_s00ee_de20()->CreateInstance(0x18c88e4);
-            obj->FUN_00c6f770(0x2ae5ba7, 0, out.instanceID);
+            obj->FUN_00c6f770(0x2ae5ba7, 0, out.mInstance);
             result = FUN_00c9f060(obj);
         }
         break;
@@ -7480,9 +7457,9 @@ Noun* __cdecl FUN_00eede20(const ResourceKey_s00ee_de20* key, const Vector3* pos
         {
             Noun* obj = NounManager_s00ee_de20()->FUN_00bbd160();
             if (obj) obj->AddRef();
-            k.instanceID = out.instanceID;
-            k.groupID = out.groupID;
-            k.typeID = 0x2f4e681b;
+            k.mInstance = out.mInstance;
+            k.mGroup = out.mGroup;
+            k.mType = 0x2f4e681b;
             obj->mSpatial.SetModelKey(&k);
             result = (Noun*)obj->Cast(0x17f243b);
             obj->Release();
@@ -7496,9 +7473,9 @@ Noun* __cdecl FUN_00eede20(const ResourceKey_s00ee_de20* key, const Vector3* pos
                 obj->FUN_00eac530();
                 sp = FUN_00b18e00_s00ee_de20(obj);
                 if (sp) {
-                                    k.instanceID = out.instanceID;
-                    k.groupID = out.groupID;
-                    k.typeID = 0x2f4e681b;
+                                    k.mInstance = out.mInstance;
+                    k.mGroup = out.mGroup;
+                    k.mType = 0x2f4e681b;
                     sp->SetModelKey(&k);
                 }
                 result = FUN_00eec0b0(obj);
@@ -7513,9 +7490,9 @@ Noun* __cdecl FUN_00eede20(const ResourceKey_s00ee_de20* key, const Vector3* pos
                 obj->FUN_00eab830(key);
                 obj->FUN_00f0d8b0();
                 sp = (Spatial*)obj->Cast(0x1186577);
-                        k.instanceID = out.instanceID;
-                k.groupID = out.groupID;
-                k.typeID = 0x2f4e681b;
+                        k.mInstance = out.mInstance;
+                k.mGroup = out.mGroup;
+                k.mType = 0x2f4e681b;
                 sp->SetModelKey(&k);
                 result = (Noun*)obj->Cast(0x7b38ba7);
             }
@@ -7583,7 +7560,7 @@ Noun* __cdecl FUN_00eede20(const ResourceKey_s00ee_de20* key, const Vector3* pos
         {
             IntrusivePtr_s00ee_de20<IPropList_s00ee_de20> plist;
             PropMgr_s00ee_de20* pm = FUN_0067de30_s00ee_de20();
-            pm->GetPropertyList(key->instanceID, key->groupID, &plist);
+            pm->GetPropertyList(key->mInstance, key->mGroup, &plist);
             result = FUN_00f213f0(plist, a7, a6);
         }
         break;

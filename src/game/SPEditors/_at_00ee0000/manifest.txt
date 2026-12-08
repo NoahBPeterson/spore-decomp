@@ -42,7 +42,7 @@
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f_00eebfc0@@YA_NHPAH@Z  00eebfc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f_00eec370@@YAMPAMHH@Z  00eec370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f_00eec540@@YAXH@Z  00eec540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEditors/_at_00ee0000.cpp  ?f00eed8c0@@YAHPBUResourceKey_s00ee_d3f0@@@Z  00eed8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?f00eed8c0@@YAHPBVKey@ResourceMan@EA@@@Z  00eed8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f00eed920@@YA_NHH@Z  00eed920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f00eed970@@YA_NHH@Z  00eed970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f00eed9c0@@YA_NHH@Z  00eed9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
