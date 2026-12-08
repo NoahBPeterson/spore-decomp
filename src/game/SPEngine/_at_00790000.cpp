@@ -1737,43 +1737,79 @@ int FUN_00796ed0(int *param_1,int *param_2,int param_3,int *param_4,float *param
       pfVar5[4] = fStack_162c;
       pfVar5[0xb] = fStack_15a8;
       uVar3 = *(unsigned int *)(iVar1 + uVar6 * 4) & 3;
-      if (uVar3 == 0) {
-        fStack_15c0 = local_172c;
-        fStack_15bc = local_1728;
-        fStack_15b8 = local_1724;
-        fStack_15b4 = local_172c;
-        fStack_15e0 = local_172c;
-        fStack_15dc = local_1728;
-        fStack_15d8 = local_1724;
-        fStack_15d4 = local_172c;
-        fStack_1600 = local_172c;
-        fStack_15fc = local_1728;
-        fStack_15f8 = local_1724;
-        fStack_15f4 = local_172c;
-LAB_007979e3:
-        fStack_1674 = fStack_16c4;
-        fStack_1678 = fStack_16c8;
-        fStack_167c = fStack_16cc;
-        local_1680 = local_16d0;
-        fStack_1684 = fStack_16d4;
-        fStack_1688 = fStack_16d8;
-        fStack_168c = fStack_16dc;
-        local_1690 = local_16e0;
-        fStack_1694 = fStack_16e4;
-        fStack_1698 = fStack_16e8;
-        fStack_169c = fStack_16ec;
-        local_16a0 = local_16f0;
-        fStack_16a4 = fStack_16f4;
-        fStack_16a8 = fStack_16f8;
-        fStack_16ac = fStack_16fc;
-        local_16b0 = local_1700;
-        fStack_166c = 1.0 / local_1728;
-        local_1670 = 1.0 / local_172c;
-        fStack_1668 = 1.0 / local_1724;
-        pfVar2 = pfVar4;
-        fStack_1664 = fStack_1668;
+      if (uVar3 == 2) {
+            pfVar4[8] = local_1690;
+            pfVar4[9] = fStack_168c;
+            pfVar4[10] = fStack_1688;
+            pfVar4[0xb] = fStack_1684;
+            pfVar4[0xc] = local_1680;
+            pfVar4[0xd] = fStack_167c;
+            pfVar4[0xe] = fStack_1678;
+            pfVar4[0xf] = fStack_1674;
+            *pfVar4 = local_16b0;
+            pfVar4[1] = fStack_16ac;
+            pfVar4[2] = fStack_16a8;
+            pfVar4[3] = fStack_16a4;
+            pfVar4[4] = local_16a0;
+            pfVar4[5] = fStack_169c;
+            pfVar4[6] = fStack_1698;
+            pfVar4[7] = fStack_1694;
+            *local_1734 = local_1670;
+            local_1734[1] = fStack_166c;
+            local_1734[2] = fStack_1668;
+            local_1734[3] = fStack_1664;
+            pfVar4 = pfVar4 + 0x10;
+            local_1734 = local_1734 + 4;
+            fStack_1620 = local_172c;
+            fStack_161c = local_1728;
+            fStack_1618 = local_1724;
+            fStack_1614 = local_172c;
+            fStack_1640 = local_172c;
+            fStack_163c = local_1728;
+            fStack_1638 = local_1724;
+            fStack_1634 = local_172c;
+            fStack_1650 = local_172c;
+            fStack_164c = local_1728;
+            fStack_1648 = local_1724;
+            fStack_1644 = local_172c;
       }
-      else if (uVar3 == 1) {
+      if (uVar3 == 0) {
+          fStack_15c0 = local_172c;
+          fStack_15bc = local_1728;
+          fStack_15b8 = local_1724;
+          fStack_15b4 = local_172c;
+          fStack_15e0 = local_172c;
+          fStack_15dc = local_1728;
+          fStack_15d8 = local_1724;
+          fStack_15d4 = local_172c;
+          fStack_1600 = local_172c;
+          fStack_15fc = local_1728;
+          fStack_15f8 = local_1724;
+          fStack_15f4 = local_172c;
+      }
+      if (uVar3 == 0 || uVar3 == 2) {
+          fStack_1674 = fStack_16c4;
+          fStack_1678 = fStack_16c8;
+          fStack_167c = fStack_16cc;
+          local_1680 = local_16d0;
+          fStack_1684 = fStack_16d4;
+          fStack_1688 = fStack_16d8;
+          fStack_168c = fStack_16dc;
+          local_1690 = local_16e0;
+          fStack_1694 = fStack_16e4;
+          fStack_1698 = fStack_16e8;
+          fStack_169c = fStack_16ec;
+          local_16a0 = local_16f0;
+          fStack_16a4 = fStack_16f4;
+          fStack_16a8 = fStack_16f8;
+          fStack_16ac = fStack_16fc;
+          local_16b0 = local_1700;
+          fStack_166c = 1.0 / local_1728;
+          local_1670 = 1.0 / local_172c;
+          fStack_1668 = 1.0 / local_1724;
+          pfVar2 = pfVar4;
+          fStack_1664 = fStack_1668;
+      } else if (uVar3 == 1) {
         local_16b0 = pfVar4[-0x10];
         fStack_16ac = pfVar4[-0xf];
         fStack_16a8 = pfVar4[-0xe];
@@ -1796,46 +1832,8 @@ LAB_007979e3:
         fStack_1668 = local_1734[-2];
         fStack_1664 = local_1734[-1];
         local_1734 = local_1734 + -4;
-      }
-      else {
+      } else {
         pfVar2 = pfVar4;
-        if (uVar3 == 2) {
-          pfVar4[8] = local_1690;
-          pfVar4[9] = fStack_168c;
-          pfVar4[10] = fStack_1688;
-          pfVar4[0xb] = fStack_1684;
-          pfVar4[0xc] = local_1680;
-          pfVar4[0xd] = fStack_167c;
-          pfVar4[0xe] = fStack_1678;
-          pfVar4[0xf] = fStack_1674;
-          *pfVar4 = local_16b0;
-          pfVar4[1] = fStack_16ac;
-          pfVar4[2] = fStack_16a8;
-          pfVar4[3] = fStack_16a4;
-          pfVar4[4] = local_16a0;
-          pfVar4[5] = fStack_169c;
-          pfVar4[6] = fStack_1698;
-          pfVar4[7] = fStack_1694;
-          *local_1734 = local_1670;
-          local_1734[1] = fStack_166c;
-          local_1734[2] = fStack_1668;
-          local_1734[3] = fStack_1664;
-          pfVar4 = pfVar4 + 0x10;
-          local_1734 = local_1734 + 4;
-          fStack_1620 = local_172c;
-          fStack_161c = local_1728;
-          fStack_1618 = local_1724;
-          fStack_1614 = local_172c;
-          fStack_1640 = local_172c;
-          fStack_163c = local_1728;
-          fStack_1638 = local_1724;
-          fStack_1634 = local_172c;
-          fStack_1650 = local_172c;
-          fStack_164c = local_1728;
-          fStack_1648 = local_1724;
-          fStack_1644 = local_172c;
-          goto LAB_007979e3;
-        }
       }
       local_1730 = local_1730 + 0x40;
       uVar6 = uVar6 + 1;
