@@ -2751,8 +2751,9 @@ struct WinGrid_s0097_3dd0 {
     void kFb0();                                         // 0x970fb0
 };
 struct IWinGrid {
-    char mPrefix[0xa8];
-    eastl::list<CellCoordinates> mCurrentSelection;
+    char pad000[0xa4];
+    int  mnMaxSelectionCount;                                  // +0xa4
+    eastl::list<CellCoordinates> mCurrentSelection;        // +0xa8
     int  GetSelectionCount();
     bool GetSelection(CellCoordinates* out, int* count);
     bool SetSelection(int col, int row);
@@ -6185,7 +6186,7 @@ bool WinGrid_s0097_3dd0::OnKeyDown(int a1, unsigned key, unsigned flags)
 // @ 0x009743e0
 int IWinGrid::GetSelectionCount()
 {
-    RBNode* head = (RBNode*)((char*)this + 0xa8);
+    RBNode* head = (RBNode*)&mCurrentSelection;
     int n = 0;
     for (RBNode* p = head->right; p != head; p = p->right)
         n++;
@@ -6213,10 +6214,10 @@ bool IWinGrid::GetSelection(CellCoordinates* out, int* count)
 // @ 0x00974460
 bool IWinGrid::SetSelection(int col, int row)
 {
-    if (FLD(int, this, 0xa4) > 0) {
+    if (mnMaxSelectionCount > 0) {
         bool skip = false;
         if (((VSelf*)this)->s0xb0(col, row)) {
-            RBNode* head = (RBNode*)((char*)this + 0xa8);
+            RBNode* head = (RBNode*)&mCurrentSelection;
             int n = 0;
             if (head->right != head) {
                 RBNode* p = head->right;
