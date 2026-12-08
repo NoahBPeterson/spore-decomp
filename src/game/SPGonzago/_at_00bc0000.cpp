@@ -100,10 +100,11 @@ virtual void v1c();
     virtual void v20();
     virtual bool GetProperty(uint32_t id, void** out);          // vtable +0x24
 };
+struct Entry;
 struct PtrVector {
-    void** mpBegin;    // +0x00
-    void** mpEnd;      // +0x04
-    void** mpCap;      // +0x08
+    Entry** mpBegin;   // +0x00
+    Entry** mpEnd;     // +0x04
+    Entry** mpCap;     // +0x08
 
     void   erase(void* first, void* last);   // 0x00e25bd0
     void   push_back(void* src);             // 0x00aea5d0
@@ -1978,6 +1979,13 @@ struct IRefCount_s00bc_a040 {
     virtual void vtbl28();                      // vtbl+0x28
     virtual int  vtbl2c();                      // vtbl+0x2c
 };
+// the queue object a manager reads its orders from
+struct AgentQueue : IRefCount_s00bc_a040 {
+    char     m04[0x0c];
+    u32      mActiveCount;     // +0x10
+    u32      mCurrent;         // +0x14
+    u32      mSlotCount;       // +0x18
+};
 struct IVtbl2c {
 virtual void v00();
 virtual void v04();
@@ -2013,19 +2021,28 @@ struct cAgentOrder {
     cAgentOrder* CopyConstruct(cAgentOrder const& o);
     char Serialize(cOutStream* s);
 };
+// one of the manager's eight active-order slots (0x44 bytes)
+struct AgentSlot {
+    u32           mHeader[8];                // +0x00 copied from the order's header
+    u16           mHandle;                   // +0x20 handed out with the slot index
+    u16           mPad22;
+    int           mKey;                      // +0x24 -1 while the slot is free
+    int           mType;                     // +0x28
+    float         mTimeLeft;                 // +0x2c
+    void        (*mpOnStart)(void*);         // +0x30
+    void        (*mpOnStop)(void*);          // +0x34
+    bool        (*mpOnTick)(void*, float);   // +0x38
+    IRefCount_s00bc_a040* mpRef1;            // +0x3c
+    IRefCount_s00bc_a040* mpRef2;            // +0x40
+};
 struct cAgentOrderManager {
-    // slot record: stride 0x44, 8 slots, base == this
-    struct Slot {
-        int           mId;        // +0x00   (shifted: slot+0x20 id is at mId+0x20)
-    };
-    char            mSlots[0x220];       // +0x000  8 slots * 0x44
-    void*           mTemplates;          // +0x220
-    char            mPad224[8];
+    AgentSlot       mSlots[8];           // +0x000
+    AgentSlot*      mTemplates[3];       // +0x220 one table per order type
     u32             mActiveMask;         // +0x22c
     char            mPad230[0x3b8];
     void*           mArray;              // +0x5e8
     char            mPad5ec[0x14];
-    IRefCount_s00bc_a040*      mSource;             // +0x600
+    AgentQueue*     mSource;             // +0x600
     int             mSourceStamp;        // +0x604
     char            mPad608[4];
     // intrusive list 0: head at +0x60c, tail at +0x610, size at +0x614
@@ -2355,8 +2372,22 @@ class cSerializableNoun {
     char __thiscall WriteBase(void* s);                        // 0x00bcc350
     char __thiscall ReadBase(void* s);                         // 0x00bcc400
 };
+struct TribeMgrNoun {
+    char  m00[0x130];
+    void* mpProps;       // +0x130  the property list the tuning values come from
+};
+struct TribeMgr {
+    char          m00[0x1c];
+    TribeMgrNoun* mpNoun;  // +0x1c
+};
 class cTribeTool : public cSerializableNoun {
  public:
+    char     m00[0x34];
+    char     mAnchor;       // +0x34  start of the spatial sub-object
+    char     m35[0x108 - 0x35];
+    int      mState;        // +0x108
+    uint32_t m10c;          // +0x10c
+    uint32_t m110;          // +0x110
     void __thiscall bcc010();
     void __thiscall bcc230(int elapsed);
     void __thiscall bcc760(int v);
@@ -2385,9 +2416,10 @@ void FUN_00bc0000(void* planet)
     FUN_00829110(&dest, dv->mpBegin, dv->mpEnd, buf, 0);
     void** end = (void**)dest;
 
-    int n = ((PlanetRecord*)planet)->FUN_00c710c0();
+    PlanetRecord* planetRec = (PlanetRecord*)planet;
+    int n = planetRec->FUN_00c710c0();
     for (int i = 0; i < n; ++i) {
-        WNode* node = ((PlanetRecord*)planet)->FUN_00c71030(i);
+        WNode* node = planetRec->FUN_00c71030(i);
         void** vbase = node->mpBegin;
         int k = (int)(node->mpEnd - vbase);
         for (int j = 0; j < k; ++j) {
@@ -2416,8 +2448,8 @@ void FUN_00bc0000(void* planet)
 // @ 0x00bc0180
 void SimSelf::FUN_00bc0180(uint8_t flag)
 {
-    Entry** it  = (Entry**)mVec.mpBegin;
-    Entry** end = (Entry**)mVec.mpEnd;
+    Entry** it  = mVec.mpBegin;
+    Entry** end = mVec.mpEnd;
     for (; it != end; ++it)
         SP_NounManager()->RemoveNoun(*it);
     mVec.erase(mVec.mpBegin, mVec.mpEnd);
@@ -2452,11 +2484,11 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
 
     FUN_0067de30();
 
-    uint32_t arrLocal = 0;
+    PlanetRecord** arrLocal = 0;
     int32_t  count2   = SP_PlanetModel()->mpPropMgr->GetPropertyVector(&arrLocal);
     uint32_t accepted = 0;
     for (int i = 0; i < count2; ++i) {
-        PlanetRecord* planet = ((PlanetRecord**)arrLocal)[i];
+        PlanetRecord* planet = arrLocal[i];
         if (planet == 0)
             continue;
         cPropertyList* pl = planet->mpPropList;
@@ -2473,9 +2505,9 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
     }
 
     uint32_t budget = accepted;
-    void* rec = FUN_010212a0();
+    PlanetRecord* rec = (PlanetRecord*)FUN_010212a0();
     if (rec != FUN_01021370()) {
-        void* p1 = ((PlanetRecord*)rec)->FUN_00b8de30();
+        void* p1 = rec->FUN_00b8de30();
         int   p2 = ((cSPGameDataUFO*)p1)->AddRef();
         void* p3 = FUN_00c6fe00((void*)(uint32_t)p2);
         void* p4 = FUN_0102f810(p3);
@@ -2488,7 +2520,7 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
     }
 
     for (int k = 0; k < count2; ++k) {
-        PlanetRecord* planet = ((PlanetRecord**)arrLocal)[k];
+        PlanetRecord* planet = arrLocal[k];
         if (planet == 0)
             continue;
         cPropertyList* pl = planet->mpPropList;
@@ -2504,8 +2536,8 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
             continue;
 
         if (flag == 0) {
-            Entry** vit = (Entry**)mVec.mpBegin;
-            Entry** vend = (Entry**)mVec.mpEnd;
+            Entry** vit = mVec.mpBegin;
+            Entry** vend = mVec.mpEnd;
             bool placed = false;
             while (vit != vend) {
                 if (placed)
@@ -2559,12 +2591,12 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
     }
 
     if (flag != 0) {
-        void* active = FUN_01021260();
+        PlanetRecord* active = (PlanetRecord*)FUN_01021260();
         if (active != 0) {
-            OtherVec* v = ((PlanetRecord*)active)->FUN_00c71020();
+            OtherVec* v = active->FUN_00c71020();
             if (v->mpBegin == v->mpEnd) {
                 FUN_00bbfeb0(active);
-                if (((PlanetRecord*)active)->FUN_00c70e00() == 4) {
+                if (active->FUN_00c70e00() == 4) {
                     FUN_00bc0000(active);
                     return;
                 }
@@ -5958,25 +5990,25 @@ void State44::ClearAll()
 void cAgentOrderManager::DeactivateSlot(int id)
 {
     unsigned idx = (unsigned)id >> 16;
-    char* slot = (char*)this + idx * 0x44;
-    if (*(short*)(slot + 0x20) == (short)id && *(int*)(slot + 0x24) != -1) {
-        void (*cb)(void*) = *(void(**)(void*))(slot + 0x34);
+    AgentSlot* slot = &mSlots[idx];
+    if ((short)slot->mHandle == (short)id && slot->mKey != -1) {
+        void (*cb)(void*) = slot->mpOnStop;
         if (cb != 0) {
             cb(slot);
         }
-        *(int*)(slot + 0x24) = -1;
+        slot->mKey = -1;
 
-        IRefCount_s00bc_a040* r1 = *(IRefCount_s00bc_a040**)(slot + 0x3c);
+        IRefCount_s00bc_a040* r1 = slot->mpRef1;
         if (r1 != 0) {
-            *(void**)(slot + 0x3c) = 0;
+            slot->mpRef1 = 0;
             r1->Release();
         }
-        IRefCount_s00bc_a040* r2 = *(IRefCount_s00bc_a040**)(slot + 0x40);
+        IRefCount_s00bc_a040* r2 = slot->mpRef2;
         if (r2 != 0) {
-            *(void**)(slot + 0x40) = 0;
+            slot->mpRef2 = 0;
             r2->Release();
         }
-        *(u32*)((char*)this + 0x22c) &= ~(1u << idx);
+        mActiveMask &= ~(1u << idx);
     }
 }
 
@@ -6026,38 +6058,36 @@ cAgentOrder::~cAgentOrder()
 // @ 0x00bca180
 int cAgentOrder::operator_eq(cAgentOrder const& o)
 {
-    char* a = (char*)this;
-    char* b = (char*)&o;
-    if (*(int*)a != *(int*)b) return 0;
-    if (*(int*)(a + 0x28) != *(int*)(b + 0x28)) return 0;
-    if (*(short*)(a + 0x4b) != *(short*)(b + 0x4b)) return 0;
-    if (*(int*)(a + 0x39) != *(int*)(b + 0x39)) return 0;
-    if (*(int*)(a + 0x3d) != *(int*)(b + 0x3d)) return 0;
-    if (*(int*)(a + 0x41) != *(int*)(b + 0x41)) return 0;
-    if (*(int*)(a + 0x45) != *(int*)(b + 0x45)) return 0;
-    if (*(short*)(a + 0x5f) != *(short*)(b + 0x5f)) return 0;
-    if (*(int*)(a + 0x4d) != *(int*)(b + 0x4d)) return 0;
-    if (*(int*)(a + 0x51) != *(int*)(b + 0x51)) return 0;
-    if (*(int*)(a + 0x55) != *(int*)(b + 0x55)) return 0;
-    if (*(int*)(a + 0x59) != *(int*)(b + 0x59)) return 0;
-    if (*(short*)(a + 0x73) != *(short*)(b + 0x73)) return 0;
-    if (*(int*)(a + 0x61) != *(int*)(b + 0x61)) return 0;
-    if (*(int*)(a + 0x65) != *(int*)(b + 0x65)) return 0;
-    if (*(int*)(a + 0x69) != *(int*)(b + 0x69)) return 0;
-    if (*(int*)(a + 0x6d) != *(int*)(b + 0x6d)) return 0;
-    if (*(short*)(a + 0x87) != *(short*)(b + 0x87)) return 0;
-    if (*(int*)(a + 0x75) != *(int*)(b + 0x75)) return 0;
-    if (*(int*)(a + 0x79) != *(int*)(b + 0x79)) return 0;
-    if (*(int*)(a + 0x7d) != *(int*)(b + 0x7d)) return 0;
-    if (*(int*)(a + 0x81) != *(int*)(b + 0x81)) return 0;
+    if (mId != o.mId) return 0;
+    if (mSource != o.mSource) return 0;
+    if (mVariant0.mTypeId != o.mVariant0.mTypeId) return 0;
+    if (mVariant0.mPayload[0] != o.mVariant0.mPayload[0]) return 0;
+    if (mVariant0.mPayload[1] != o.mVariant0.mPayload[1]) return 0;
+    if (mVariant0.mPayload[2] != o.mVariant0.mPayload[2]) return 0;
+    if (mVariant0.mPayload[3] != o.mVariant0.mPayload[3]) return 0;
+    if (mVariant1.mTypeId != o.mVariant1.mTypeId) return 0;
+    if (mVariant1.mPayload[0] != o.mVariant1.mPayload[0]) return 0;
+    if (mVariant1.mPayload[1] != o.mVariant1.mPayload[1]) return 0;
+    if (mVariant1.mPayload[2] != o.mVariant1.mPayload[2]) return 0;
+    if (mVariant1.mPayload[3] != o.mVariant1.mPayload[3]) return 0;
+    if (mVariant2.mTypeId != o.mVariant2.mTypeId) return 0;
+    if (mVariant2.mPayload[0] != o.mVariant2.mPayload[0]) return 0;
+    if (mVariant2.mPayload[1] != o.mVariant2.mPayload[1]) return 0;
+    if (mVariant2.mPayload[2] != o.mVariant2.mPayload[2]) return 0;
+    if (mVariant2.mPayload[3] != o.mVariant2.mPayload[3]) return 0;
+    if (mVariant3.mTypeId != o.mVariant3.mTypeId) return 0;
+    if (mVariant3.mPayload[0] != o.mVariant3.mPayload[0]) return 0;
+    if (mVariant3.mPayload[1] != o.mVariant3.mPayload[1]) return 0;
+    if (mVariant3.mPayload[2] != o.mVariant3.mPayload[2]) return 0;
+    if (mVariant3.mPayload[3] != o.mVariant3.mPayload[3]) return 0;
     return 1;
 }
 
 // @ 0x00bca280
 int cAgentOrderManager::IsSourceAtEnd()
 {
-    IRefCount_s00bc_a040* s = mSource;
-    if (s != 0 && *(int*)((char*)s + 0x14) == mSourceStamp) {
+    AgentQueue* s = mSource;
+    if (s != 0 && s->mCurrent == mSourceStamp) {
         return 1;
     }
     return 0;
@@ -6066,8 +6096,8 @@ int cAgentOrderManager::IsSourceAtEnd()
 // @ 0x00bca2a0
 int cAgentOrderManager::IsSourceEmpty()
 {
-    IRefCount_s00bc_a040* s = mSource;
-    if (s != 0 && *(int*)((char*)s + 0x18) == *(int*)((char*)s + 0x10)) {
+    AgentQueue* s = mSource;
+    if (s != 0 && s->mSlotCount == s->mActiveCount) {
         return 1;
     }
     return 0;
@@ -6076,10 +6106,10 @@ int cAgentOrderManager::IsSourceEmpty()
 // @ 0x00bca2c0
 cAgentOrder* cAgentOrderManager::FirstPending()
 {
-    char* head = (char*)this + 0x60c;
-    if (*(char**)head != head) {
+    char* head = (char*)&mList0Head;
+    if (mList0Head != head) {
         _ReadWriteBarrier();
-        return (cAgentOrder*)(*(char**)head + 8);
+        return (cAgentOrder*)(mList0Head + 8);
     }
     return 0;
 }
@@ -6091,7 +6121,7 @@ void cAgentOrderManager::Tick(float dt)
     if (live == 0) {
         return;
     }
-    char* slot = (char*)this + 0x38;
+    AgentSlot* slot = mSlots;
     u32 i = 0;
     do {
         if (i >= 8) {
@@ -6099,20 +6129,20 @@ void cAgentOrderManager::Tick(float dt)
         }
         u32 bit = 1u << i;
         if (live & bit) {
-            float v = *(float*)(slot - 0x0c) - dt;
+            float v = slot->mTimeLeft - dt;
             live &= ~bit;
-            *(float*)(slot - 0x0c) = v;
+            slot->mTimeLeft = v;
             if (!(0.0f <= v)) {
-                DeactivateSlot((int)(*(u16*)(slot - 0x18) | (i << 16)));
+                DeactivateSlot((int)(slot->mHandle | (i << 16)));
             } else {
-                bool (*cb)(void*, float) = *(bool(**)(void*, float))(slot);
-                if (cb != 0 && !cb(slot - 0x38, dt)) {
-                    DeactivateSlot((int)(*(u16*)(slot - 0x18) | (i << 16)));
+                bool (*cb)(void*, float) = slot->mpOnTick;
+                if (cb != 0 && !cb(slot, dt)) {
+                    DeactivateSlot((int)(slot->mHandle | (i << 16)));
                 }
             }
         }
         ++i;
-        slot += 0x44;
+        slot++;
     } while (live != 0);
 }
 
@@ -6276,57 +6306,57 @@ u32 cAgentOrderManager::Activate(int tmplIdx, int type, IRefCount_s00bc_a040* p1
     float best = gFloatMax;
     u32 idx = 0;
     u32 chosen = 0;
-    char* f = (char*)this + 0x2c;
+    AgentSlot* f = mSlots;
     do {
-        if (*(int*)(f - 8) == -1) {
+        if (f->mKey == -1) {
             chosen = idx;
             break;
         }
-        if (best >= *(float*)f) {
-            best = *(float*)f;
+        if (best >= f->mTimeLeft) {
+            best = f->mTimeLeft;
             chosen = idx;
         }
         ++idx;
-        f += 0x44;
+        f++;
     } while (idx < 8);
 
-    char* slot = (char*)this + chosen * 0x44;
-    DeactivateSlot((int)(*(u16*)((char*)this + 0x20 + chosen * 0x44) | (chosen << 16)));
+    AgentSlot* slot = &mSlots[chosen];
+    DeactivateSlot((int)(mSlots[chosen].mHandle | (chosen << 16)));
     ((cAgentOrder*)slot)->Assign(
-        *(cAgentOrder*)(*(char**)((char*)this + 0x220 + type * 4) + tmplIdx * 0x44));
+        *(cAgentOrder*)&mTemplates[type][tmplIdx]);
 
     {
-        IRefCount_s00bc_a040* old = *(IRefCount_s00bc_a040**)(slot + 0x3c);
+        IRefCount_s00bc_a040* old = slot->mpRef1;
         if (p1 != old) {
             if (p1 != 0) {
                 p1->AddRef();
             }
-            *(IRefCount_s00bc_a040**)(slot + 0x3c) = p1;
+            slot->mpRef1 = p1;
             if (old != 0) {
                 old->Release();
             }
         }
     }
-    *(u16*)(slot + 0x20) = gAgentOrderId;
+    slot->mHandle = gAgentOrderId;
     ++gAgentOrderId;
-    *(int*)(slot + 0x28) = type;
+    slot->mType = type;
     if (!(timeLeft == gZeroFloat)) {
-        *(float*)(slot + 0x2c) = timeLeft;
+        slot->mTimeLeft = timeLeft;
     }
     if (header != 0) {
-        u32* d = (u32*)slot;
+        u32* d = slot->mHeader;
         u32* s = (u32*)header;
         for (int i = 0; i < 8; ++i) {
             d[i] = s[i];
         }
     }
     {
-        IRefCount_s00bc_a040* old = *(IRefCount_s00bc_a040**)(slot + 0x40);
+        IRefCount_s00bc_a040* old = slot->mpRef2;
         if (p2 != old) {
             if (p2 != 0) {
                 p2->AddRef();
             }
-            *(IRefCount_s00bc_a040**)(slot + 0x40) = p2;
+            slot->mpRef2 = p2;
             if (old != 0) {
                 old->Release();
             }
@@ -6334,12 +6364,12 @@ u32 cAgentOrderManager::Activate(int tmplIdx, int type, IRefCount_s00bc_a040* p1
     }
     mActiveMask |= 1u << chosen;
     {
-        void (*cb)(void*) = *(void(**)(void*))(slot + 0x30);
+        void (*cb)(void*) = slot->mpOnStart;
         if (cb != 0) {
             cb(slot);
         }
     }
-    return (u32)*(u16*)(slot + 0x20) | (chosen << 16);
+    return (u32)slot->mHandle | (chosen << 16);
 }
 
 // @ 0x00bca960
@@ -6558,15 +6588,14 @@ bool FUN_00bcacb0(char* list, IRefCount_s00bc_a040* obj)
 // @ 0x00bcae90
 cAgentOrderManager::~cAgentOrderManager()
 {
-    char* self = (char*)this;
-    char* arr = *(char**)(self + 0x65c);
-    char* arrEnd = *(char**)(self + 0x664);
+    char* arr = mArrayBegin;
+    char* arrEnd = mArrayEnd;
     if (arrEnd - arr > 1 && arr != 0) {
         FUN_00f47380(arr);
     }
 
     {
-        char* lst = self + 0x634;
+        char* lst = (char*)&mList1Head;
         char* p = *(char**)lst;
         while (p != lst) {
             char* next = *(char**)p;
@@ -6575,19 +6604,19 @@ cAgentOrderManager::~cAgentOrderManager()
             p = next;
         }
     }
-    FUN_00926640(self + 0x63c);
+    FUN_00926640(&mList1Size);
 
-    ((OrderList*)(self + 0x60c))->ClearList();
-    FUN_00926640(self + 0x614);
+    ((OrderList*)&mList0Head)->ClearList();
+    FUN_00926640(&mList0Size);
     if (mSource != 0) {
         mSource->vtbl08();
     }
-    char* ap = *(char**)(self + 0x5e8);
+    char* ap = (char*)mArray;
     if (ap != 0 && *(int*)(ap - 4) != 0) {
         FUN_00f47380(ap);
     }
 
-    char* p = self + 0x1f4;
+    char* p = (char*)this + 0x1f4;
     for (int i = 7; i >= 0; --i) {
         p -= 0x38;
         IRefCount_s00bc_a040* r = *(IRefCount_s00bc_a040**)p;
@@ -7141,10 +7170,8 @@ void cAnimalTrap::Update()
 // @ 0x00bcc010
 void __thiscall cTribeTool::bcc010()
 {
-    cTribeTool* self = this;
-    void* mgr = FUN_00d1e660();
-    char* noun = *(char**)((char*)mgr + 0x1c);
-    void* svc = *(void**)(noun + 0x130);
+    TribeMgr* mgr = (TribeMgr*)FUN_00d1e660();
+    void* svc = mgr->mpNoun->mpProps;
     int selA;
     if (svc == 0 || !((char(__thiscall*)(void*, int, int*))VF(svc, 9))(svc, 0x1070c664, &selA)) {
         selA = 5;
@@ -7186,7 +7213,7 @@ void __thiscall cTribeTool::bcc010()
         if ((unsigned)count >= (unsigned)selA) break;
         char* obj = (char*)*p;
         if (*(char*)(obj + 0xb5e) == 0 && *(char*)(obj + 0x135) != 0) {
-            float* a = (float*)((int(__thiscall*)(void*))VF((char*)self + 0x34, 11))((char*)self + 0x34);
+            float* a = (float*)((int(__thiscall*)(void*))VF(&mAnchor, 11))(&mAnchor);
             float* b = (float*)((int(__thiscall*)(void*))VF(obj + 0xc0, 11))(obj + 0xc0);
             float dx = b[0] - a[0];
             float dy = b[1] - a[1];
@@ -7196,7 +7223,7 @@ void __thiscall cTribeTool::bcc010()
                 count++;
                 char* r = (char*)((void*(__thiscall*)(void*, int, int, float, void*))
                                   VF(*(char**)(obj + 0xb4c) + 8, 0))(*(char**)(obj + 0xb4c) + 8,
-                                                                    0, 0x100, *(float*)0x1466a3c, self);
+                                                                    0, 0x100, *(float*)0x1466a3c, this);
                 if (r != 0) {
                     *(float*)(r + 0xc)  = *(float*)0x1485720;
                     *(float*)(r + 0x10) = *(float*)0x1485720;
@@ -7205,35 +7232,34 @@ void __thiscall cTribeTool::bcc010()
         }
         p++;
     }
-    *(int*)((char*)self + 0x10c) = 0;
+    m10c = 0;
 }
 
 // @ 0x00bcc230
 void __thiscall cTribeTool::bcc230(int elapsed)
 {
-    cTribeTool* self = this;
-    void* mgr = FUN_00d1e660();
-    char* noun = *(char**)((char*)mgr + 0x1c);
-    int state = *(int*)((char*)self + 0x108);
+    TribeMgr* mgr = (TribeMgr*)FUN_00d1e660();
+    TribeMgrNoun* noun = mgr->mpNoun;
+    int state = mState;
     if (state >= 2) {
       if (state <= 4) {
-        *(uint32_t*)((char*)self + 0x110) += elapsed;
-        *(uint32_t*)((char*)self + 0x10c) += elapsed;
-        void* tool = *(void**)(noun + 0x130);
+        m110 += elapsed;
+        m10c += elapsed;
+        void* tool = noun->mpProps;
         uint32_t p1 = FUN_004e1c30(tool, 0xbbcb85bc, 0x78) * 1000;
-        uint32_t p2 = FUN_004e1c30(*(void**)(noun + 0x130), 0xbe3ce72d, 0x1e) * 1000;
-        if (*(uint32_t*)((char*)self + 0x110) > p1) {
-            *(int*)((char*)self + 0x108) = 4;
-            self->ResetTool();
-        } else if (*(uint32_t*)((char*)self + 0x10c) > p2) {
-            self->bcc010();
+        uint32_t p2 = FUN_004e1c30(noun->mpProps, 0xbe3ce72d, 0x1e) * 1000;
+        if (m110 > p1) {
+            mState = 4;
+            ResetTool();
+        } else if (m10c > p2) {
+            bcc010();
         }
       }
     }
-    if (*(int*)((char*)self + 0x108) == 5) {
-        *(uint32_t*)((char*)self + 0x110) += elapsed;
-        void* tool = *(void**)(noun + 0x130);
-        if (*(uint32_t*)((char*)self + 0x110) > (uint32_t)(FUN_004e1c30(tool, 0x42729a8, 5) * 1000))
-            ((cGameNounManager_s00bc_c010*)FUN_00b3d300())->RemoveNoun(self);
+    if (mState == 5) {
+        m110 += elapsed;
+        void* tool = noun->mpProps;
+        if (m110 > (uint32_t)(FUN_004e1c30(tool, 0x42729a8, 5) * 1000))
+            ((cGameNounManager_s00bc_c010*)FUN_00b3d300())->RemoveNoun(this);
     }
 }
