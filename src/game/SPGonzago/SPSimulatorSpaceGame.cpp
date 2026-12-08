@@ -242,8 +242,11 @@ void* SimTicker();                                        // 0x00b3d330
 cUIMissionCardPanel* FUN_00b3d400();                      // 0x00b3d400
 cSPSimulatorSpaceGame* FUN_00b3d470();                    // 0x00b3d470
 H00b3d360* FUN_00b3d360();                                // 0x00b3d360
+namespace SP { H00b3d360* PlanetImpostorManager(); }
 H00b3d2a0* __stdcall FUN_00b3d2a0(void* planet, int flag);         // 0x00b3d2a0
+namespace SP { H00b3d2a0* __stdcall StarManager(void* planet, int flag); }
 H00b3d3b0* __stdcall FUN_00b3d3b0(int a);                 // 0x00b3d3b0
+namespace SP { H00b3d3b0* __stdcall GamePlantManager(int a); }
 H00b3d440* FUN_00b3d440();                                // 0x00b3d440
 H00b3d3c0* FUN_00b3d3c0();                                // 0x00b3d3c0
 H00b3d480* FUN_00b3d480();                                // 0x00b3d480
@@ -260,6 +263,7 @@ void* FUN_01021230();                                     // 0x01021230
 void* FUN_01021260();                                     // 0x01021260
 void* FUN_01021240();                                     // 0x01021240
 void  FUN_01021740(void* planet);                         // 0x01021740
+namespace SP { void UpdatePlanetLighting(void* planet); }
 void  FUN_01021960(int a);                                // 0x01021960
 void  FUN_01034810();                                     // 0x01034810
 void  FUN_01034950(int a, int b);                         // 0x01034950
@@ -365,8 +369,10 @@ int   __cdecl FUN_01021080();                        // GetUniverseContext
 void* __cdecl FUN_010212a0();                        // GetActivePlanetRecord
 int   __stdcall FUN_01021230(int);                   // 0x01021230
 void* __cdecl FUN_00b3d2a0();                        // StarManager
+namespace SP { void* __cdecl StarManager(); }
 void* __cdecl FUN_00b3d300();                        // NounManager
 void* __cdecl FUN_00b3d380();                        // GameTimeManager
+namespace SP { void* __cdecl GameTimeManager(); }
 namespace SP { void* __cdecl AnimalSpeciesManager(); } // 0x00b3d450
 void* __cdecl FUN_00675250(u32, int);                // AchievementsController
 void* __cdecl FUN_00ba70a0();                        // 0x00ba70a0
@@ -389,6 +395,7 @@ void* __cdecl FUN_00c8b770();                        // cStar::GetSolarSystem
 int   __cdecl FUN_01042480(float*, float*);          // 0x01042480
 void  __cdecl FUN_0106ab20(int);                     // 0x0106ab20
 void  __cdecl FUN_00c706d0(void*, int);              // SetPlanetTechLevel
+namespace SP { void  __cdecl SetPlanetTechLevel(void*, int); }
 void  __cdecl FUN_00b22960();                        // cGameNounManager_ProcessPending
 void* __cdecl FUN_00ffd710(void*);                   // 0x00ffd710
 unsigned __int64 __cdecl FUN_00b316c0();             // returns u64
@@ -490,6 +497,7 @@ bool  __cdecl FUN_01044920();                  // 0x01044920
 bool  __cdecl FUN_00ffc5b0(void* self);        // 0x00ffc5b0
 void  __cdecl FUN_00b7daf0(void* self);        // 0x00b7daf0
 void* __cdecl FUN_00b3d360(void* p);           // 0x00b3d360
+namespace SP { void* __cdecl PlanetImpostorManager(void* p); }
 float __cdecl FUN_00ffda80(void* self);        // 0x00ffda80 CalculateMaxEnergy
 float __cdecl FUN_00ffd8e0(void* self);        // 0x00ffd8e0 CalculateMaxHealth
 void* __cdecl FUN_00c30c80(void* self);        // 0x00c30c80
@@ -564,10 +572,12 @@ void* __cdecl FUN_00685520_s0100_6880(int flag);                // 0x00685520 Is
 void* __cdecl FUN_00b3d400_s0100_6880();                        // 0x00b3d400
 void* __cdecl FUN_00c32980(void* self);              // 0x00c32980
 void* __cdecl FUN_0102b620();                        // 0x0102b620
+namespace SP { void* __cdecl AddAlliedUFOs(); }
 float __cdecl FUN_00c3ae70();                        // 0x00c3ae70
 void* __cdecl FUN_0059aed0(void* out, void* a, void* b); // 0x0059aed0
 void* __cdecl FUN_00c3bfe0(void* self, void* v);     // 0x00c3bfe0 cSPGameDataUFO::SetDestination
 void* __cdecl FUN_00b3d2a0(void* a);                 // 0x00b3d2a0 SP::StarManager
+namespace SP { void* __cdecl StarManager(void* a); }
 void* __cdecl FUN_00ba9370(void* self, void* a);     // 0x00ba9370 cStarManager::GetEmpireByID
 void* __cdecl FUN_00c309e0(void* self);              // 0x00c309e0 cEmpire::IsHostileToPlayer
 // ---- items of slice s01006880 end
@@ -1059,12 +1069,15 @@ TriggerMgr* __cdecl FUN_00b3d4d0(void);                                   // 0x0
 NounMgr*    __cdecl FUN_00b3d300_s0100_a7c0(void);                                   // 0x00b3d300
 namespace SP { ToolMgr*    __cdecl GameModeManager(void); } // 0x00b3d320
 void*       __cdecl FUN_00b3d2a0(int32_t key);                            // 0x00b3d2a0
+namespace SP { void*       __cdecl StarManager(int32_t key); }
 namespace SP { void* PropertyManager(); }
 namespace SP { void*       __cdecl EffectsManager(void); } // 0x0067ddd0
 void*       __cdecl FUN_00b3d390(void);                                   // 0x00b3d390
 void*       __cdecl FUN_00b3d3b0(void);                                   // 0x00b3d3b0
+namespace SP { void*       __cdecl GamePlantManager(void); }
 void*       __cdecl FUN_00b3d3c0_s0100_a7c0(void);                                   // 0x00b3d3c0
 void*       __cdecl FUN_00b3d430(void);                                   // 0x00b3d430
+namespace SP { void*       __cdecl TerraformingManager(void); }
 void*       __cdecl FUN_00b3d440_s0100_a7c0(void);                                   // 0x00b3d440
 void*       __cdecl FUN_00b3d470_s0100_a7c0(void);                                   // 0x00b3d470
 void*       __cdecl FUN_00b3d480_s0100_a7c0(void);                                   // 0x00b3d480
@@ -1075,8 +1088,10 @@ void        __cdecl FUN_01021960(int32_t v);                              // 0x0
 void RefreshUITooltips();  // 0x00b6c280
 void        __cdecl FUN_00cfeac0();                                       // 0x00cfeac0
 void*       __cdecl FUN_0069b600(void* out, void* facing, void* up);      // 0x0069b600
+namespace SP { void*       __cdecl QuaternionFromFacingAndUp(void* out, void* facing, void* up); }
 namespace SP { void*       __cdecl CreateUFOForSolarOrGalaxy(int32_t kind, void* owner); } // 0x0102ac50
 void        __cdecl FUN_0102c340(void* p, int32_t v);                     // 0x0102c340
+namespace SP { void        __cdecl DestroyUFO(void* p, int32_t v); }
 void        __cdecl FUN_006782c0(void** first, void** last, void** dest); // 0x006782c0
 void*       __cdecl FUN_01006280(void* first, void* last, void* dest);    // 0x01006280
 void        __cdecl FUN_00aea5d0(void** end, void** value);               // 0x00aea5d0
@@ -1242,6 +1257,7 @@ void* CopyImpl(void* first, void* last, void* dest);                            
 extern "C" char g_15b6618[];
 extern "C" uint32_t FNV1_String8(const char* s, uint32_t seed, int n);   // 0x00932e80
 extern "C" void FUN_00c8bc10(uint32_t p);                                          // 0x00c8bc10
+namespace SP { void DoEvolutionSim(uint32_t p); }
 extern "C" void EA_IO_WriteUint32(void* dst, const void* src, int n, int flag);    // 0x0093aa70
 extern "C" void FUN_00ff9390();                                                   // 0x00ff9390
 extern "C" void EA_IO_ReadInt32(void* dst, void* src, int n, int flag);           // 0x0093a780
@@ -1993,7 +2009,7 @@ int cSPSimulatorSpaceGame_s00bf_1ba0::SpaceTelemetry_Add(uint species)
 // @ 0x01002bf0
 void SimSpace::OnSolarRollover(uint32_t solarTime)
 {
-    FUN_00c8bc10(solarTime);
+    SP::DoEvolutionSim(solarTime);
 }
 
 // @ 0x01002c30
@@ -2309,8 +2325,8 @@ void cSPSimulatorSpaceGame::FUN_01003690()
     cPlanet* planet = (cPlanet*)FUN_01021260();              // 0x01021260
     H00b8de30* civOwner = (H00b8de30*)planet->mpCiv13c;      // +0x13c
 
-    FUN_00b3d360()->FUN_00b7dec0();                          // 0x00b7dec0
-    FUN_00b3d2a0(planet, 0)->FUN_00bb5990();                 // 0x00b3d2a0 / 0x00bb5990
+    SP::PlanetImpostorManager()->FUN_00b7dec0();                          // 0x00b7dec0
+    SP::StarManager(planet, 0)->FUN_00bb5990();                 // 0x00b3d2a0 / 0x00bb5990
 
     if (planet->FUN_00c70e00() < 4)                          // 0x00c70e00
         planet->FUN_00c70bc0(0);                             // 0x00c70bc0
@@ -2346,7 +2362,7 @@ void cSPSimulatorSpaceGame::FUN_01003690()
 
     TerraformingManager(planet, 1)->FUN_00bc2070();          // 0x00b3d430 / 0x00bc2070
 
-    FUN_00b3d3b0(0)->FUN_00b2ec80();                         // 0x00b3d3b0 / 0x00b2ec80
+    SP::GamePlantManager(0)->FUN_00b2ec80();                         // 0x00b3d3b0 / 0x00b2ec80
     FUN_00b3d440()->FUN_00b0b150();                          // 0x00b3d440 / 0x00b0b150
     FUN_00b3d3c0()->FUN_00b79aa0();                          // 0x00b3d3c0 / 0x00b79aa0
     FUN_00b3d480()->FUN_00acd790();                          // 0x00b3d480 / 0x00acd790
@@ -2360,7 +2376,7 @@ void cSPSimulatorSpaceGame::FUN_01003690()
     SpVectorF* p = civ->GetCities();                         // 0x005c65e0
     FUN_00b3d470()->FUN_01036940(*p);                        // 0x01036940
 
-    FUN_01021740(planet);                                    // 0x01021740
+    SP::UpdatePlanetLighting(planet);                                    // 0x01021740
 
     void* ticker = SimTicker();                              // 0x00b3d330
     if (g_167a60c == 0)
