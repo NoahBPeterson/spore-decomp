@@ -3506,7 +3506,7 @@ void QueuedBlender::UpdateGoals(float dt, char param_3)
     for (int i = 0; i < 16; ++i) {
         uint32_t v = mActive[i];
         if (v < 0x10) {
-            AnimGoal* g = (AnimGoal*)((char*)this + v * 0xf0 + 8);
+            AnimGoal* g = &mGoals[v];
             if (g->field_c0 != 0 && field_fac != 0 && param_3 == 0)
                 FUN_0099d460(g->field_94, field_fbc, g->field_00, field_fb0);
         }
@@ -3540,13 +3540,13 @@ void QueuedBlender::UpdateGoals(float dt, char param_3)
 AnimGoal* __cdecl FindGoalByHandle(QueuedBlender* blender, uint32_t handle)
 {
     if (handle != 0) {
-        AnimGoal* g = (AnimGoal*)((char*)blender + (handle & 0xff) * 0xf0 - 0xe8);
+        AnimGoal* g = &blender->mGoals[(handle & 0xff) - 1];
         if (g->field_b4 == (handle >> 8)) {
             if (g->field_00 != 0)
                 return g;
             uint32_t h2 = (uint32_t)g->field_6c;
             if (h2 != 0) {
-                g = (AnimGoal*)((char*)blender + (h2 & 0xff) * 0xf0 - 0xe8);
+                g = &blender->mGoals[(h2 & 0xff) - 1];
                 if (g->field_b4 == (h2 >> 8) && g->field_00 != 0)
                     return g;
             }
@@ -3562,7 +3562,7 @@ AnimGoal* __cdecl GetCurrentGoal(QueuedBlender* b)
     if (a < 0x10) {
         uint32_t idx = b->mActive[a];
         if (idx < 0x10) {
-            AnimGoal* g = (AnimGoal*)((char*)b + idx * 0xf0 + 8);
+            AnimGoal* g = &b->mGoals[idx];
             if (g->field_00 != 0)
                 return g;
             uint32_t c = (uint32_t)g->mChildCount;
@@ -3587,7 +3587,7 @@ bool __cdecl FindGoalByID(QueuedBlender* b, int goalId, int* outHandle)
     for (i = 0; i < 16; ++i) {
         uint32_t v = b->mQueue[i];
         if (v < 0x10) {
-            AnimGoal* g = (AnimGoal*)((char*)b + v * 0xf0 + 8);
+            AnimGoal* g = &b->mGoals[v];
             if (g->field_00 != 0 && g->field_d8 == goalId) {
                 if (outHandle)
                     *outHandle = (uint8_t)b->mQueue[i] + 1 + (int)g->field_b4 * 0x100;
@@ -3598,7 +3598,7 @@ bool __cdecl FindGoalByID(QueuedBlender* b, int goalId, int* outHandle)
     for (i = 0; i < 16; ++i) {
         uint32_t v = b->mActive[i];
         if (v < 0x10) {
-            AnimGoal* g = (AnimGoal*)((char*)b + v * 0xf0 + 8);
+            AnimGoal* g = &b->mGoals[v];
             if (g->field_00 != 0 && g->field_d8 == goalId) {
                 if (outHandle)
                     *outHandle = (uint8_t)b->mActive[i] + 1 + (int)g->field_b4 * 0x100;
@@ -3668,10 +3668,10 @@ bool __cdecl IsPendingGoal(QueuedBlender_s009f_fa00* b, uint32_t handle)
         if (b->mCurrent < 0x10) {
             uint32_t v = b->mActive[b->mCurrent];
             if (v < 0x10)
-                g = (AnimGoal_s009f_fa00*)((char*)b + v * 0xf0 + 8);
+                g = &b->mGoals[v];
         }
     }
-    return g == (AnimGoal_s009f_fa00*)((char*)b + b->mPending * 0xf0 + 8);
+    return g == &b->mGoals[b->mPending];
 }
 
 // @ 0x009ffe10
@@ -3680,12 +3680,12 @@ void __cdecl ResolveGoalPair(GoalPair* out, QueuedBlender_s009f_fa00* b, uint32_
     AnimGoal_s009f_fa00* a = 0;
     AnimGoal_s009f_fa00* c = 0;
     if (handle != 0) {
-        AnimGoal_s009f_fa00* g = (AnimGoal_s009f_fa00*)((char*)b + (handle & 0xff) * 0xf0 - 0xe8);
+        AnimGoal_s009f_fa00* g = &b->mGoals[(handle & 0xff) - 1];
         if (g->field_b4 == (int)(handle >> 8)) {
             a = g;
             uint32_t h2 = (uint32_t)g->field_6c;
             if (h2 != 0) {
-                AnimGoal_s009f_fa00* g2 = (AnimGoal_s009f_fa00*)((char*)b + (h2 & 0xff) * 0xf0 - 0xe8);
+                AnimGoal_s009f_fa00* g2 = &b->mGoals[(h2 & 0xff) - 1];
                 if (g2->field_b4 == (int)(h2 >> 8))
                     c = g2;
             }
