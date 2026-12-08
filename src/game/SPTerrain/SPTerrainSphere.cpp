@@ -2537,8 +2537,8 @@ struct cTS142 {
     float    mF1EC[8];              // +0x1ec .. +0x208
     uint8_t* mp20c;                 // +0x20c
     uint8_t  pad210[0x30c - 0x210];
-    float    mMat30c[10];           // +0x30c .. +0x334
-    uint8_t  pad334[0x4f8 - 0x334];
+    float    mMat30c[11];           // +0x30c .. +0x338
+    uint8_t  pad338[0x4f8 - 0x338];
     uint8_t  mShader4f8[0x1d0];     // +0x4f8
     uint8_t  pad6c8[0x814 - 0x6c8];
     int      mF814;                 // +0x814
@@ -2581,6 +2581,15 @@ struct Sub20c {
     void*   mp20c;      // +0x20c
     uint8_t pad210[0x334 - 0x210];
     void*   mp334;      // +0x334
+    uint8_t pad338[0x46c - 0x338];
+    float   mDirection[3];   // +0x46c
+};
+struct PixelRamp {              // a 1-D color ramp, sampled by the scatter lookup
+    uint8_t   pad00[0x1c];
+    int       mSize;        // +0x1c
+    uint32_t  mPlaneSel;    // +0x20
+    uint8_t   pad24[4];
+    uint32_t* mpPixels;     // +0x28
 };
 struct Sub334 {
     uint8_t pad[0x28];
@@ -4837,6 +4846,7 @@ void* cGridTool::GetExtents(int* a, int* b, int* c)
 void cTerrainSphere_s00f9_77c0::AddToEffectsSystem()
 {
     void* mgr = FUN_0067ddd0();
+    struct EffectVec { char pad[0xc]; float x, y, z; };
     typedef void* (__thiscall *TGet)(void*, uint32_t, int);
     TGet get = (TGet)(*(void***)mgr)[0x7c / 4];
     void* found = get(mgr, 0x2e892928, 0);
@@ -4854,25 +4864,25 @@ void cTerrainSphere_s00f9_77c0::AddToEffectsSystem()
     float dist = f34 * C_1471064;
     float add = f3c * C_1471064;
 
-    void* e;
-    e = get(mgr, 0x2e892928, 0);
-    *(float*)((char*)e + 0x0c) = dist;
-    *(float*)((char*)e + 0x10) = add;
-    *(float*)((char*)e + 0x14) = -dist;
-    e = get(mgr, 0x2e892929, 0);
-    *(float*)((char*)e + 0x0c) = dist;
-    *(float*)((char*)e + 0x10) = add;
-    *(float*)((char*)e + 0x14) = dist;
-    e = get(mgr, 0x2e89292b, 0);
-    *(float*)((char*)e + 0x10) = add;
-    *(float*)((char*)e + 0x14) = dist;
-    *(float*)((char*)e + 0x0c) = dist;
-    e = get(mgr, 0x2e89292a, 0);
-    *(float*)((char*)e + 0x0c) = dist + add;
-    e = get(mgr, 0x3598109, 0);
-    *(float*)((char*)e + 0x0c) = f38;
-    e = get(mgr, 0x4fe7337, 0);
-    *(float*)((char*)e + 0x0c) = f38;
+    EffectVec* e;
+    e = (EffectVec*)get(mgr, 0x2e892928, 0);
+    e->x = dist;
+    e->y = add;
+    e->z = -dist;
+    e = (EffectVec*)get(mgr, 0x2e892929, 0);
+    e->x = dist;
+    e->y = add;
+    e->z = dist;
+    e = (EffectVec*)get(mgr, 0x2e89292b, 0);
+    e->y = add;
+    e->z = dist;
+    e->x = dist;
+    e = (EffectVec*)get(mgr, 0x2e89292a, 0);
+    e->x = dist + add;
+    e = (EffectVec*)get(mgr, 0x3598109, 0);
+    e->x = f38;
+    e = (EffectVec*)get(mgr, 0x4fe7337, 0);
+    e->x = f38;
     m360 = f34;
     m364 = f3c;
     mFlag111 = 0;
@@ -5987,28 +5997,27 @@ void cTS142::FUN_00f9b620(uint32_t a, uint32_t b, uint32_t c, float* p5, float* 
     }
     float scale = ((Sub20c*)mp20c)->mScale;
     if (b < 0x10) {
-        uint8_t* i = (uint8_t*)((Sub20c*)mp20c)->mp20c;
-        int n = *(int*)(i + 0x1c) - 1;
+        PixelRamp* i = (PixelRamp*)((Sub20c*)mp20c)->mp20c;
+        int n = i->mSize - 1;
         float f = (float)(uint32_t)n;
         f = f * scale;
         int r = (int)floorf(f);
         if (f < (float)r)
             r = r - 1;
-        uint32_t v = *(uint32_t*)(*(int*)(i + 0x28) +
-                       ((*(uint32_t*)(i + 0x20) >> 1) * *(int*)(i + 0x1c) + r) * 4);
+        uint32_t v = i->mpPixels[(i->mPlaneSel >> 1) * i->mSize + r];
         p6[0] = (float)((v >> 16) & 0xff) * g_fColorScale;
         p6[1] = (float)((v >> 8) & 0xff) * g_fColorScale;
         p6[2] = (float)(v & 0xff) * g_fColorScale;
     }
     if (c < 0x10) {
-        uint8_t* i = (uint8_t*)((Sub20c*)mp20c)->mp1f4;
-        int n = *(int*)(i + 0x1c) - 1;
+        PixelRamp* i = (PixelRamp*)((Sub20c*)mp20c)->mp1f4;
+        int n = i->mSize - 1;
         float f = (float)(uint32_t)n;
         f = f * scale;
         int r = (int)floorf(f);
         if (f < (float)r)
             r = r - 1;
-        uint32_t v = *(uint32_t*)(*(int*)(i + 0x28) + r * 4);
+        uint32_t v = i->mpPixels[r];
         p7[0] = (float)((v >> 16) & 0xff) * g_fColorScale;
         p7[1] = (float)((v >> 8) & 0xff) * g_fColorScale;
         p7[2] = (float)(v & 0xff) * g_fColorScale;
@@ -6098,9 +6107,9 @@ void cTS142::FUN_00f9ba40(void* mtx)
     float u5 = g_dat15b1194;
     Sub20c* s = (Sub20c*)mp20c;
     if (s != 0) {
-        u5 = *(float*)((uint8_t*)s + 0x46c);
-        u4 = *(float*)((uint8_t*)s + 0x470);
-        u3 = *(float*)((uint8_t*)s + 0x474);
+        u5 = s->mDirection[0];
+        u4 = s->mDirection[1];
+        u3 = s->mDirection[2];
     }
     mMat30c[0] = local.m[12];   // wAxis.x
     mMat30c[1] = local.m[13];
@@ -6110,9 +6119,9 @@ void cTS142::FUN_00f9ba40(void* mtx)
     mMat30c[5] = local.m[5];
     mMat30c[6] = local.m[6];
     mMat30c[7] = local.m[7];
-    *(float*)((uint8_t*)this + 0x32c) = u5;
-    *(float*)((uint8_t*)this + 0x330) = u4;
-    *(float*)((uint8_t*)this + 0x334) = u3;
+    mMat30c[8] = u5;
+    mMat30c[9] = u4;
+    mMat30c[10] = u3;
 }
 
 // @ 0x00f9bb50
@@ -6155,7 +6164,7 @@ void cTS142::FUN_00f9bb50()
 void cTS142::FUN_00f9bc40(uint32_t a, uint32_t b)
 {
     FUN_00f98970();
-    FUN_00777ae0(0x305, (uint8_t*)this + 0x4f8, 0);
+    FUN_00777ae0(0x305, mShader4f8, 0);
     uint32_t id = 0xbacbe342;
     if (mDecalIdMode == 0)
         id = 0x2a6214d0;
@@ -6184,7 +6193,7 @@ void cTS142::FUN_00f9bd00(void* p2, uint32_t a, uint32_t b)
     mpViewer->Copy(*(void**)p2, 0, 0);
     uint32_t u3 = b & 0x4000000;
     if (u3 != 0 || (b & 0x2000000) != 0)
-        ((Sync94*)((uint8_t*)this + 0x92c))->Sync((uint8_t*)mpViewer + 0xc0);
+        ((Sync94*)mMat92c)->Sync((uint8_t*)mpViewer + 0xc0);
     if (!mpViewer->Update())
         return;
     void* mgr = SP_ModelManager();
@@ -6197,7 +6206,7 @@ void cTS142::FUN_00f9bd00(void* p2, uint32_t a, uint32_t b)
     }
     rw_D3D9Sync();
     FUN_00f98970();
-    FUN_00777ae0(0x305, (uint8_t*)this + 0x4f8, 0);
+    FUN_00777ae0(0x305, mShader4f8, 0);
     if (ListGetDescription(props, 0xc0b97e13))
         FUN_00f97f50(a, b);
     if (ListGetDescription(props, 0xddca437d))
@@ -6569,6 +6578,7 @@ Quaternion cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(const Vector
 namespace SP {
 void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, const Vector2_s00f9_d080* off, bool flag, void* faceBoxes, void* a3)
 {
+    cSPTransform* xf = (cSPTransform*)xform;
     // image resource holder (0x78 bytes): [0]=refcount/type, [4]=no-image flag, [8]=1.0f
     char imageRes[0x78];
     MemSet(imageRes, 0, 0x78);
@@ -6579,15 +6589,15 @@ void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, c
     imageRes[6] = 0;
     *(uint32_t*)(imageRes + 0x3c) = 0;
 
-    float fVar8 = off->x;
+    float offsetX = off->x;
     float height;
     int face;
 
-    if (fVar8 == 0.0f && off->y == 0.0f) {
+    if (offsetX == 0.0f && off->y == 0.0f) {
         // pick the cube face from the direction packed into the transform
-        float dx = *(float*)((char*)xform + 4);
-        float dy = *(float*)((char*)xform + 8);
-        float dz = *(float*)((char*)xform + 0xc);
+        float dx = xf->mTranslation.x;
+        float dy = xf->mTranslation.y;
+        float dz = xf->mTranslation.z;
         int map = *(int*)((char*)mpMapSet + 8);
         float ax = fabsf(dx), ay = fabsf(dy), az = fabsf(dz);
         float u, v;
@@ -6623,14 +6633,14 @@ void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, c
         (void)face;
     } else {
         face = 4;
-        float a = fVar8;
+        float a = offsetX;
         float b = off->y;
         float delta = 0.0f;
         if (flag) {
             cTerrainEditor* ed = TerrainEditor();
             delta = (ed->GetRandom01() + ed->GetRandom01()) - 1.0f;
         }
-        fVar8 = delta + a;
+        offsetX = delta + a;
         height = delta + b;
         (void)face;
     }
@@ -6644,13 +6654,13 @@ void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, c
     *(uint32_t*)(target + 0x48) = 0;
     *(uint32_t*)(target + 0x54) = 0;
 
-    float size = *(float*)((char*)xform + 0x10);
+    float size = xf->mScale;
 
     Quaternion q;
-    QuaternionFromMatrix33(&q, *(Matrix33_s00f9_d080*)((char*)xform + 0x14), 0.0f);
+    QuaternionFromMatrix33(&q, *(Matrix33_s00f9_d080*)&xf->mRotation, 0.0f);
 
     cTerrainEditor* ed = TerrainEditor();
-    ed->BuildDecal((const Vector3_s00f9_d080*)((char*)xform + 4), &q, size, imageRes, target, a3, 0, 0,
+    ed->BuildDecal((const Vector3_s00f9_d080*)&xf->mTranslation, &q, size, imageRes, target, a3, 0, 0,
                    faceBoxes, 0);
     (void)z;
     (void)height;
@@ -10105,7 +10115,7 @@ bool cTerrainSphere_s00fa_9300::HandleMessage(uint32_t msgId, SlotMessage* msg)
         h->mBackgroundJob = 0;
         j->Release();
     }
-    *(uint8_t*)((char*)this + 0x370) = 0;
+    mF370 = 0;
     if (h->mState != 0)
         return false;
     if (msg->mData10 != (uint32_t)g_TerrainInitCount)
