@@ -3610,22 +3610,23 @@ void __fastcall FUN_01006a40(void* self, void* /*edx*/, void* pUfoArg, int multi
 void __fastcall FUN_01006ef0(void* self, void* /*edx*/, char* pParams)
 {
   char* p = (char*)self;
+  cSPSimulatorSpaceGame* game = (cSPSimulatorSpaceGame*)self;
   char* a1 = pParams;
 
   void* tick = FUN_00b3d330();
   (*(void(__thiscall**)(void*, void*))(*(void***)tick + 0x50 / 4))(tick, self);
 
-  if (*(void**)(p + 0x70) == 0) {
+  if (game->mpSub70 == 0) {
     char* nb = (char*)FUN_00f473a0(0xc0, "Simulator", 0, 0, 0, 0);
     char* created = nb ? (char*)FUN_00fe4fa0(nb) : 0;
-    char* old = *(char**)(p + 0x70);
+    void* old = game->mpSub70;
     if (created != old) {
       if (created != 0) (*(void(__thiscall**)(void*))(*(void***)created + 1))(created);
-      *(char**)(p + 0x70) = created;
+      game->mpSub70 = created;
       if (old != 0) (*(void(__thiscall**)(void*))(*(void***)old + 2))(old);
     }
     void* tk2 = FUN_00b3d330();
-    (*(void(__thiscall**)(void*, char*))(*(void***)tk2 + 0x50 / 4))(tk2, *(char**)(p + 0x70));
+    (*(void(__thiscall**)(void*, void*))(*(void***)tk2 + 0x50 / 4))(tk2, game->mpSub70);
   }
 
   if (*(void**)0x0167a690 == 0) {
@@ -3635,24 +3636,24 @@ void __fastcall FUN_01006ef0(void* self, void* /*edx*/, char* pParams)
   char* sim = *(char**)0x0167a690;
   FUN_00ae7350(sim);
   void* tk3 = FUN_00b3d330();
-  (*(void(__thiscall**)(void*, char*))(*(void***)tk3 + 0x50 / 4))(tk3, sim);
+  (*(void(__thiscall**)(void*, void*))(*(void***)tk3 + 0x50 / 4))(tk3, sim);
 
   char* nb1 = (char*)FUN_00f473a0(0x1b8, "Simulator", 0, 0, 0, 0);
   char* uni = nb1 ? (char*)FUN_010154f0(nb1) : 0;
-  char* oldU = *(char**)(p + 0xc0);
+  void* oldU = game->mpSubC0;
   if (uni != oldU) {
     if (uni != 0) (*(void(__thiscall**)(void*))(*(void***)uni + 1))(uni);
-    *(char**)(p + 0xc0) = uni;
+    game->mpSubC0 = uni;
     if (oldU != 0) (*(void(__thiscall**)(void*))(*(void***)oldU + 2))(oldU);
   }
-  FUN_00b6f4c0(*(void**)(p + 0xc0));
+  FUN_00b6f4c0(game->mpSubC0);
 
   char* nb2 = (char*)FUN_00f473a0(0xe0, "Simulator", 0, 0, 0, 0);
   char* pu = nb2 ? (char*)FUN_01000740(nb2) : 0;
-  char* oldP = *(char**)(p + 0xb4);
+  void* oldP = game->mpSubB4;
   if (pu != oldP) {
     if (pu != 0) (*(void(__thiscall**)(void*))(*(void***)pu + 1))(pu);
-    *(char**)(p + 0xb4) = pu;
+    game->mpSubB4 = pu;
     if (oldP != 0) (*(void(__thiscall**)(void*))(*(void***)oldP + 2))(oldP);
   }
   FUN_00ffc160(*(void**)(a1 + 0), *(void**)(a1 + 4), 0);
@@ -3660,36 +3661,36 @@ void __fastcall FUN_01006ef0(void* self, void* /*edx*/, char* pParams)
 
   char* nb3 = (char*)FUN_00f473a0(0x144, "Simulator", 0, 0, 0, 0);
   char* mm = nb3 ? (char*)FUN_00fecc90(nb3) : 0;
-  char* oldM = *(char**)(p + 0xb8);
+  void* oldM = game->mpSubB8;
   if (mm != oldM) {
     if (mm != 0) (*(void(__thiscall**)(void*))(*(void***)mm + 1))(mm);
-    *(char**)(p + 0xb8) = mm;
+    game->mpSubB8 = mm;
     if (oldM != 0) (*(void(__thiscall**)(void*))(*(void***)oldM + 2))(oldM);
   }
-  FUN_00fedb50(*(void**)(p + 0xb8));
+  FUN_00fedb50(game->mpSubB8);
 
   char* nb4 = (char*)FUN_00f473a0(0x70, "Simulator", 0, 0, 0, 0);
   char* wa = nb4 ? (char*)FUN_010164d0(nb4) : 0;
-  char* oldW = *(char**)(p + 0xbc);
+  void* oldW = game->mpSubBC;
   if (wa != oldW) {
     if (wa != 0) (*(void(__thiscall**)(void*))(*(void***)wa + 1))(wa);
-    *(char**)(p + 0xbc) = wa;
+    game->mpSubBC = wa;
     if (oldW != 0) (*(void(__thiscall**)(void*))(*(void***)oldW + 2))(oldW);
   }
-  FUN_01015f50(*(void**)(p + 0xbc));
+  FUN_01015f50(game->mpSubBC);
 
   u32 wstr[3];
   wstr[0] = 0; wstr[1] = 0; wstr[2] = 0;
   FUN_00579a90(wstr, (const void*)0x014772a0);
   char* nb5 = (char*)FUN_00f473a0(0x2fc, "Simulator/cCommunityEditor", 0, 0, 0, 0);
   char* ce = nb5 ? (char*)FUN_00d0d200(nb5) : 0;
-  char* oldC = *(char**)(p + 0x20);
+  void* oldC = game->mpObj20;
   if (ce != oldC) {
     if (ce != 0) (*(void(__thiscall**)(void*))(*(void***)ce + 2))(ce);
-    *(char**)(p + 0x20) = ce;
+    game->mpObj20 = ce;
     if (oldC != 0) (*(void(__thiscall**)(void*))(*(void***)oldC + 3))(oldC);
   }
-  FUN_00d0a760(*(void**)(p + 0x20), wstr, 0x54e13add, 0, (void*)1);
+  FUN_00d0a760(game->mpObj20, wstr, 0x54e13add, 0, (void*)1);
 
   if (*(void**)(p + 0x40) == 0) {
     char* nb6 = (char*)FUN_00f473a0(0x98, "Simulator", 0, 0, 0, 0);
@@ -3704,7 +3705,7 @@ void __fastcall FUN_01006ef0(void* self, void* /*edx*/, char* pParams)
   }
 
   char* srv = (char*)FUN_00883860();
-  *(char**)(p + 0x58) = srv;
+  game->mpMsgHandler58 = srv;
   *(char**)(p + 0x5c) = p + 0x10;
   *(u32*)(p + 0x60) = 0x014952a0;
   *(u32*)(p + 0x64) = 0x2f;
@@ -3727,16 +3728,16 @@ void __fastcall FUN_01006ef0(void* self, void* /*edx*/, char* pParams)
     }
     FUN_01073700(*(void**)(p + 0x14));
   }
-  if (*(void**)(p + 0x18) == 0) {
+  if (game->mpObj18 == 0) {
     char* nb8 = (char*)FUN_00f473a0(0x128, "Simulator", 0, 0, 0, 0);
     char* o8 = nb8 ? (char*)FUN_010762e0(nb8) : 0;
-    char* old8 = *(char**)(p + 0x18);
+    void* old8 = game->mpObj18;
     if (o8 != old8) {
       if (o8 != 0) (*(void(__thiscall**)(void*))(*(void***)o8 + 0))(o8);
-      *(char**)(p + 0x18) = o8;
+      game->mpObj18 = o8;
       if (old8 != 0) (*(void(__thiscall**)(void*))(*(void***)old8 + 1))(old8);
     }
-    FUN_01075490(*(void**)(p + 0x18));
+    FUN_01075490(game->mpObj18);
   }
   FUN_00b22960(FUN_00b3d300());
 
@@ -3747,7 +3748,7 @@ void __fastcall FUN_01006ef0(void* self, void* /*edx*/, char* pParams)
       FUN_00c37180(inv, a1 + 0x58, 1);
     }
   }
-  FUN_00fe7160(*(void**)(p + 0x30));
+  FUN_00fe7160(game->mpObj30);
   FUN_00bc3130(p + 0x90);
   FUN_010060d0(self);
   FUN_00f67d90(FUN_00b3d300());
@@ -3755,17 +3756,17 @@ void __fastcall FUN_01006ef0(void* self, void* /*edx*/, char* pParams)
   FUN_01005d80(self, 1, 1);
   FUN_008de1a0();
 
-  if (*(void**)(p + 0x44) == 0) {
+  if (game->mpObj44 == 0) {
     char* nb9 = (char*)FUN_00926020(0xc, 0, 0, 0, 0, 0);
     char* b9 = nb9 ? (char*)FUN_00998820(nb9) : 0;
-    char* old9 = *(char**)(p + 0x44);
+    void* old9 = game->mpObj44;
     if (b9 != old9) {
       if (b9 != 0) (*(void(__thiscall**)(void*))(*(void***)b9 + 1))(b9);
-      *(char**)(p + 0x44) = b9;
+      game->mpObj44 = b9;
       if (old9 != 0) (*(void(__thiscall**)(void*))(*(void***)old9 + 2))(old9);
     }
     void* rm = FUN_0067dcd0();
-    (*(void(__thiscall**)(void*, int, char*, int))(*(void***)rm + 0x44 / 4))(rm, 1, *(char**)(p + 0x44), 0);
+    (*(void(__thiscall**)(void*, int, void*, int))(*(void***)rm + 0x44 / 4))(rm, 1, game->mpObj44, 0);
   }
 }
 
@@ -3773,6 +3774,7 @@ void __fastcall FUN_01006ef0(void* self, void* /*edx*/, char* pParams)
 void __fastcall FUN_01007430(void* self, void* /*edx*/)
 {
   char* p = (char*)self;
+  cSPSimulatorSpaceGame* game = (cSPSimulatorSpaceGame*)self;
 
   void* tick = FUN_00b3d330();
   (*(void(__thiscall**)(void*, void*))(*(void***)tick + 0x50 / 4))(tick, self);
@@ -3780,7 +3782,7 @@ void __fastcall FUN_01007430(void* self, void* /*edx*/)
 
   char* handler = (p != 0) ? p + 0x10 : 0;
   char* srv = (char*)FUN_00883860();
-  *(char**)(p + 0x58) = srv;
+  game->mpMsgHandler58 = srv;
   *(char**)(p + 0x5c) = handler;
   *(u32*)(p + 0x60) = 0x014952a0;
   *(u32*)(p + 0x64) = 0x2f;
@@ -3792,47 +3794,47 @@ void __fastcall FUN_01007430(void* self, void* /*edx*/)
     }
   }
 
-  if (*(void**)(p + 0x54) != 0) {
-    FUN_00ff5b50(*(void**)(p + 0x54));
+  if (game->mpEditorResult != 0) {
+    FUN_00ff5b50(game->mpEditorResult);
   }
 
   char* uf = (char*)FUN_00ffbe50();
-  char* oldU = *(char**)(p + 0xb4);
+  void* oldU = game->mpSubB4;
   if (uf != oldU) {
     if (uf != 0) (*(void(__thiscall**)(void*))(*(void***)uf + 1))(uf);
-    *(char**)(p + 0xb4) = uf;
+    game->mpSubB4 = uf;
     if (oldU != 0) (*(void(__thiscall**)(void*))(*(void***)oldU + 2))(oldU);
   }
-  FUN_00ffbf60(*(void**)(p + 0xb4));
+  FUN_00ffbf60(game->mpSubB4);
 
   char* mm = (char*)SP::GetMissionManager();
-  char* oldM = *(char**)(p + 0xb8);
+  void* oldM = game->mpSubB8;
   if (mm != oldM) {
     if (mm != 0) (*(void(__thiscall**)(void*))(*(void***)mm + 1))(mm);
-    *(char**)(p + 0xb8) = mm;
+    game->mpSubB8 = mm;
     if (oldM != 0) (*(void(__thiscall**)(void*))(*(void***)oldM + 2))(oldM);
   }
-  FUN_00fee310(*(void**)(p + 0xb8));
+  FUN_00fee310(game->mpSubB8);
 
   {
     char* g = *(char**)0x016dcd54;
-    char* oldG = *(char**)(p + 0xbc);
+    void* oldG = game->mpSubBC;
     if (g != oldG) {
       if (g != 0) (*(void(__thiscall**)(void*))(*(void***)g + 1))(g);
-      *(char**)(p + 0xbc) = g;
+      game->mpSubBC = g;
       if (oldG != 0) (*(void(__thiscall**)(void*))(*(void***)oldG + 2))(oldG);
     }
-    FUN_00b6f4c0(*(void**)(p + 0xbc));
+    FUN_00b6f4c0(game->mpSubBC);
   }
   {
     char* g = *(char**)0x016dc798;
-    char* oldG = *(char**)(p + 0xc0);
+    void* oldG = game->mpSubC0;
     if (g != oldG) {
       if (g != 0) (*(void(__thiscall**)(void*))(*(void***)g + 1))(g);
-      *(char**)(p + 0xc0) = g;
+      game->mpSubC0 = g;
       if (oldG != 0) (*(void(__thiscall**)(void*))(*(void***)oldG + 2))(oldG);
     }
-    FUN_00b6f4c0(*(void**)(p + 0xc0));
+    FUN_00b6f4c0(game->mpSubC0);
   }
 
   if (*(void**)(p + 0x40) != 0) {
@@ -3844,25 +3846,25 @@ void __fastcall FUN_01007430(void* self, void* /*edx*/)
   FUN_00579a90(wstr, (const void*)0x014772a0);
   char* nb5 = (char*)FUN_00f473a0(0x2fc, "Simulator/cCommunityEditor", 0, 0, 0, 0);
   char* ce = nb5 ? (char*)FUN_00d0d200(nb5) : 0;
-  char* oldC = *(char**)(p + 0x20);
+  void* oldC = game->mpObj20;
   if (ce != oldC) {
     if (ce != 0) (*(void(__thiscall**)(void*))(*(void***)ce + 2))(ce);
-    *(char**)(p + 0x20) = ce;
+    game->mpObj20 = ce;
     if (oldC != 0) (*(void(__thiscall**)(void*))(*(void***)oldC + 3))(oldC);
   }
-  FUN_00d0a760(*(void**)(p + 0x20), wstr, 0x54e13add, 0, (void*)1);
+  FUN_00d0a760(game->mpObj20, wstr, 0x54e13add, 0, (void*)1);
 
-  if (*(void**)(p + 0x44) == 0) {
+  if (game->mpObj44 == 0) {
     char* nb9 = (char*)FUN_00926020(0xc, 0, 0, 0, 0, 0);
     char* b9 = nb9 ? (char*)FUN_00998820(nb9) : 0;
-    char* old9 = *(char**)(p + 0x44);
+    void* old9 = game->mpObj44;
     if (b9 != old9) {
       if (b9 != 0) (*(void(__thiscall**)(void*))(*(void***)b9 + 1))(b9);
-      *(char**)(p + 0x44) = b9;
+      game->mpObj44 = b9;
       if (old9 != 0) (*(void(__thiscall**)(void*))(*(void***)old9 + 2))(old9);
     }
     void* rm = FUN_0067dcd0();
-    (*(void(__thiscall**)(void*, int, char*, int))(*(void***)rm + 0x44 / 4))(rm, 1, *(char**)(p + 0x44), 0);
+    (*(void(__thiscall**)(void*, int, void*, int))(*(void***)rm + 0x44 / 4))(rm, 1, game->mpObj44, 0);
   }
   if (*(void**)(p + 0x14) == 0) {
     char* nb7 = (char*)FUN_00f473a0(0x6ac, "Simulator", 0, 0, 0, 0);
@@ -3877,19 +3879,19 @@ void __fastcall FUN_01007430(void* self, void* /*edx*/)
   }
   FUN_00e184d0(FUN_00b3d400_s0100_6880());
 
-  if (*(void**)(p + 0x18) == 0) {
+  if (game->mpObj18 == 0) {
     char* nb8 = (char*)FUN_00f473a0(0x128, "Simulator", 0, 0, 0, 0);
     char* o8 = nb8 ? (char*)FUN_010762e0(nb8) : 0;
-    char* old8 = *(char**)(p + 0x18);
+    void* old8 = game->mpObj18;
     if (o8 != old8) {
       if (o8 != 0) (*(void(__thiscall**)(void*))(*(void***)o8 + 0))(o8);
-      *(char**)(p + 0x18) = o8;
+      game->mpObj18 = o8;
       if (old8 != 0) (*(void(__thiscall**)(void*))(*(void***)old8 + 1))(old8);
     }
-    FUN_01075490(*(void**)(p + 0x18));
+    FUN_01075490(game->mpObj18);
   }
 
-  FUN_00fe7160(*(void**)(p + 0x30));
+  FUN_00fe7160(game->mpObj30);
   if (FUN_00685520_s0100_6880(2) != 0) {
     FUN_00c75a50(FUN_00f67d90(FUN_00b3d300()));
     FUN_00c32980(FUN_01021300());
