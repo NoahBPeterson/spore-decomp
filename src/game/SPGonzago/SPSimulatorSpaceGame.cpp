@@ -3082,7 +3082,7 @@ void __fastcall FUN_01005d80(void* /*ecx*/, void* /*edx*/, u8 flag, u32 param)
 // @ 0x010060d0
 void __fastcall SP_cSPSimulatorSpaceGame_ConfigUpdated(void* self, void* /*edx*/)
 {
-  char* p = (char*)self;
+  cSPSimulatorSpaceGame* game = (cSPSimulatorSpaceGame*)self;
   void* holder = 0;
   void* pm = SP_PropertyManager();
   void* pmv = pm;
@@ -3095,72 +3095,35 @@ void __fastcall SP_cSPSimulatorSpaceGame_ConfigUpdated(void* self, void* /*edx*/
 
   if (holder != 0) {
     // float property 0x5820b5e -> mContextSwitchTimer.mTime (+0x34)
-    if (((bool(__thiscall*)(void*, u32, void**))(*(void***)holder)[0x24 / 4])(holder, 0x5820b5e, (void**)(p + 0x34))) {
-      u32* prop = *(u32**)(p + 0x34);
+    if (((bool(__thiscall*)(void*, u32, void**))(*(void***)holder)[0x24 / 4])(holder, 0x5820b5e, (void**)&game->mf34)) {
+      u32* prop = *(u32**)&game->mf34;
       if (prop != 0 && ((u16*)prop)[9] == 0xd) {
         void* fv = SP::GetPropertyAsFloat();
         (void)fv;
       }
     }
     // float property 0x5820b65 -> mSpaceUI.mValue (+0x38)
-    if (((bool(__thiscall*)(void*, u32, void**))(*(void***)holder)[0x24 / 4])(holder, 0x5820b65, (void**)(p + 0x38))) {
-      u32* prop = *(u32**)(p + 0x38);
+    if (((bool(__thiscall*)(void*, u32, void**))(*(void***)holder)[0x24 / 4])(holder, 0x5820b65, (void**)&game->mf38)) {
+      u32* prop = *(u32**)&game->mf38;
       if (prop != 0 && ((u16*)prop)[9] == 0xd) {
         void* fv = SP::GetPropertyAsFloat();
         (void)fv;
       }
     }
-    *(float*)(p + 0x3c) = 1.0f;
+    game->mfCamOffset_3c = 1.0f;
     // float property 0x195a065 -> mRaresUI.mRotation (+0x3c)
-    if (((bool(__thiscall*)(void*, u32, void**))(*(void***)holder)[0x24 / 4])(holder, 0x195a065, (void**)(p + 0x3c))) {
-      u32* prop = *(u32**)(p + 0x3c);
+    if (((bool(__thiscall*)(void*, u32, void**))(*(void***)holder)[0x24 / 4])(holder, 0x195a065, (void**)&game->mfCamOffset_3c)) {
+      u32* prop = *(u32**)&game->mfCamOffset_3c;
       if (prop != 0 && ((u16*)prop)[9] == 0xd) {
         void* fv = SP::GetPropertyAsFloat();
         (void)fv;
       }
     }
-    *(float*)(p + 0x3c) = *(float*)(p + 0x3c) * DAT_01495378;
+    game->mfCamOffset_3c = game->mfCamOffset_3c * DAT_01495378;
     if (holder != 0) {
       ((void(__thiscall*)(void*))(*(void***)holder)[4 / 4])(holder);
     }
   }
-}
-
-// @ 0x01006280
-void* __cdecl FUN_01006280(char* first, char* last, char* dst)
-{
-  while (first != last) {
-    if (first != dst) {
-      StrAssign(dst, *(void**)first, *(void**)(first + 4));
-    }
-    *(u32*)(dst + 0x10) = *(u32*)(first + 0x10);
-    *(float*)(dst + 0x14) = *(float*)(first + 0x14);
-    *(u32*)(dst + 0x18) = *(u32*)(first + 0x18);
-    first += 0x1c;
-    dst   += 0x1c;
-  }
-  return dst;
-}
-
-// @ 0x010062d0
-extern "C" char g_13ec458[];   // ??_7ContentValidationSummarizer@@6B@
-extern "C" char g_1495400[];
-extern "C" char g_149bad8[];
-char* __cdecl FUN_010062d0(char* first, char* last, char* dst)
-{
-  while (first != last) {
-    if (dst != 0) {
-      *(void* volatile*)(dst + 4) = g_13ec458;   // ??_7ContentValidationSummarizer@@6B@
-      *(u32*)(dst + 8) = 0;
-      *(void**)(dst + 0) = g_1495400;
-      *(void**)(dst + 4) = g_149bad8;
-      *(u32*)(dst + 0xc)  = *(u32*)(first + 0xc);
-      *(u32*)(dst + 0x10) = *(u32*)(first + 0x10);
-    }
-    first += 0x14;
-    dst   += 0x14;
-  }
-  return dst;
 }
 
 struct SpaceStringEntry {
@@ -3182,6 +3145,50 @@ struct SpaceStringEntry {
         return *this;
     }
 };
+
+// @ 0x01006280
+void* __cdecl FUN_01006280(SpaceStringEntry* first, SpaceStringEntry* last, SpaceStringEntry* dst)
+{
+  while (first != last) {
+    if (first != dst) {
+      StrAssign(dst, first->mpBegin, first->mpEnd);
+    }
+    dst->mField10 = first->mField10;
+    dst->mField14 = first->mField14;
+    dst->mField18 = first->mField18;
+    ++first;
+    ++dst;
+  }
+  return dst;
+}
+
+// @ 0x010062d0
+extern "C" char g_13ec458[];   // ??_7ContentValidationSummarizer@@6B@
+extern "C" char g_1495400[];
+extern "C" char g_149bad8[];
+struct ContentValidationEntry {
+  void*          mpVtable0;
+  void* volatile mpVtable4;
+  uint32_t       m8;
+  uint32_t       mC;
+  uint32_t       m10;
+};
+ContentValidationEntry* __cdecl FUN_010062d0(ContentValidationEntry* first, ContentValidationEntry* last, ContentValidationEntry* dst)
+{
+  while (first != last) {
+    if (dst != 0) {
+      dst->mpVtable4 = g_13ec458;   // ??_7ContentValidationSummarizer@@6B@
+      dst->m8 = 0;
+      dst->mpVtable0 = g_1495400;
+      dst->mpVtable4 = g_149bad8;
+      dst->mC  = first->mC;
+      dst->m10 = first->m10;
+    }
+    ++first;
+    ++dst;
+  }
+  return dst;
+}
 
 // @ 0x01006320
 SpaceStringEntry* __cdecl FUN_01006320(SpaceStringEntry* first, SpaceStringEntry* last, SpaceStringEntry* dst)
