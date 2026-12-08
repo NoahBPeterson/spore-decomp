@@ -82,7 +82,7 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca33b0@cGameData_s00ca_3030@@QAEXPBUVector3@@@Z  00ca33b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_013579e0@@YAXXZ  013579e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_01357ae0@@YAXXZ  01357ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca7690@@YAXPAVcListArchive@@PAPAX@Z  00ca7690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca7690@@YAXPAVcListArchive@@PAUPtrVec@@@Z  00ca7690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9f490@CStub@@QAEEPAX0@Z  00c9f490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ??1cVehicle_s00ca_75e0@Simulator@@QAE@XZ  00ca7ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?GetAltTarget@Obj@@QAEHXZ  00ca0040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

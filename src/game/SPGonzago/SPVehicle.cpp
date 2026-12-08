@@ -243,7 +243,10 @@ struct VehicleFields : VObjStub {  // the vehicle object as these functions see 
     IResIface* mpB7c;  // +0xb7c
     char padb80[0xb8];
     u32 mFlagsC38;  // +0xc38
-    char padc3c[0x20];
+    float mVecC3c[3];  // +0xc3c
+    float mFC48;  // +0xc48
+    float mFC4c;  // +0xc4c
+    char padc50[0xc];
     float mFC5c;  // +0xc5c
     char padc60[0x4];
     char padc64[0x14];
@@ -269,6 +272,8 @@ typedef char VehicleFields_mpB5c_at_b5c[offsetof(VehicleFields, mpB5c) == 0xb5c 
 typedef char VehicleFields_mpB68_at_b68[offsetof(VehicleFields, mpB68) == 0xb68 ? 1 : -1];
 typedef char VehicleFields_mpB7c_at_b7c[offsetof(VehicleFields, mpB7c) == 0xb7c ? 1 : -1];
 typedef char VehicleFields_mFlagsC38_at_c38[offsetof(VehicleFields, mFlagsC38) == 0xc38 ? 1 : -1];
+typedef char VehicleFields_mVecC3c_at_c3c[offsetof(VehicleFields, mVecC3c) == 0xc3c ? 1 : -1];
+typedef char VehicleFields_mFC4c_at_c4c[offsetof(VehicleFields, mFC4c) == 0xc4c ? 1 : -1];
 typedef char VehicleFields_mIC78_at_c78[offsetof(VehicleFields, mIC78) == 0xc78 ? 1 : -1];
 typedef char VehicleFields_mpVCC8_at_cc8[offsetof(VehicleFields, mpVCC8) == 0xcc8 ? 1 : -1];
 typedef char VehicleFields_mTimerCD8_at_cd8[offsetof(VehicleFields, mTimerCD8) == 0xcd8 ? 1 : -1];
@@ -3798,10 +3803,10 @@ int CStub::FUN_00c9fb10(void* p)
 // @ 0x00c9fb40
 void CStub::FUN_00c9fb40(float a, int b, int c, float d, float e)
 {
-    float* v = (float*)((char*)this + 0xc3c);
+    float* v = mVecC3c;
     *(int*)v = *(int*)&a;
-    *(int*)((char*)this + 0xc40) = b;
-    *(int*)((char*)this + 0xc44) = c;
+    *(int*)&mVecC3c[1] = b;
+    *(int*)&mVecC3c[2] = c;
     float len = FUN_00c9eb80();
     if (len > 0.0f) {
         float x = v[0], y = v[1], z = v[2];
@@ -3816,18 +3821,18 @@ void CStub::FUN_00c9fb40(float a, int b, int c, float d, float e)
         v[1] = sp[1] + ny;
         v[2] = sp[2] + nz;
     }
-    *(float*)((char*)this + 0xc48) = d;
-    *(float*)((char*)this + 0xc4c) = e;
+    mFC48 = d;
+    mFC4c = e;
 }
 
 // @ 0x00c9fc60
 void CStub::FUN_00c9fc60(void* p)
 {
     FUN_00c88670(p);
-    TimerStub* timer = *(TimerStub**)((char*)this + 0xcd8);
+    TimerStub* timer = *(TimerStub**)&mTimerCD8;
     if (timer != 0)
         timer->FUN_00ff0430(p);
-    if (*(int*)((char*)this + 0xcc8) != 0) {
+    if (mpVCC8 != 0) {
         float* vel = FUN_00d20610();
         float lo = g_1485720;
         float hi = g_1485548;
@@ -3835,13 +3840,14 @@ void CStub::FUN_00c9fc60(void* p)
         spd = SseClamp(spd, lo, hi);
         volatile float factor = spd;
         float m = ((float(__thiscall*)(void*))((void**)*(void***)this)[0x70 / 4])(this);
-        ((VStub*)*(void**)((char*)this + 0xcc8))->FUN_00c3f160(p, m * factor);
+        mpVCC8->FUN_00c3f160(p, m * factor);
     }
-    int q = *(int*)((char*)this + 0xccc);
+    int* q = mpICCC;
     if (q != 0) {
-        *(int*)(q + 4) = *(int*)p;
-        *(int*)(q + 8) = *(int*)((char*)p + 4);
-        *(int*)(q + 0xc) = *(int*)((char*)p + 8);
+        int* src = (int*)p;
+        q[1] = src[0];
+        q[2] = src[1];
+        q[3] = src[2];
     }
 }
 
@@ -3993,22 +3999,22 @@ int __thiscall Obj::GetAltTarget()
     float dt = (*(TFnF)VTFN(&o->vptr34, 0x34 / 4))(&o->vptr34);
 
     float ratio = dt / (b - a);
-    int iVar2 = o->f_d6c;
-    if (iVar2 != 0 && o->f_d8c > ratio) {
+    int altTarget = o->f_d6c;
+    if (altTarget != 0 && o->f_d8c > ratio) {
         switch (o->mLocomotion) {
-        case 0: if (o->f_d74) return o->f_d74; return iVar2;
-        case 1: if (o->f_d7c) return o->f_d7c; return iVar2;
-        case 2: if (o->f_d84) return o->f_d84; return iVar2;
-        default: return iVar2;
+        case 0: if (o->f_d74) return o->f_d74; return altTarget;
+        case 1: if (o->f_d7c) return o->f_d7c; return altTarget;
+        case 2: if (o->f_d84) return o->f_d84; return altTarget;
+        default: return altTarget;
         }
     }
-    iVar2 = o->f_d70;
-    if (iVar2 != 0 && ratio > o->f_d90) {
+    altTarget = o->f_d70;
+    if (altTarget != 0 && ratio > o->f_d90) {
         switch (o->mLocomotion) {
-        case 0: if (o->f_d78) return o->f_d78; return iVar2;
-        case 1: if (o->f_d80) return o->f_d80; return iVar2;
-        case 2: if (o->f_d78 != o->mLocomotion - 2) return o->f_d80; return iVar2;
-        default: return iVar2;
+        case 0: if (o->f_d78) return o->f_d78; return altTarget;
+        case 1: if (o->f_d80) return o->f_d80; return altTarget;
+        case 2: if (o->f_d78 != o->mLocomotion - 2) return o->f_d80; return altTarget;
+        default: return altTarget;
         }
     }
     return o->f_d64;
@@ -5608,15 +5614,19 @@ void* __cdecl FUN_00ca75e0(cListArchive* mgr, UIntDeque* q)
 }
 
 // @ 0x00ca7690
-void __cdecl FUN_00ca7690(cListArchive* a, void** vec)
+struct PtrVec {
+    void** mpBegin;
+    void** mpEnd;
+};
+void __cdecl FUN_00ca7690(cListArchive* a, PtrVec* vec)
 {
-    uint32_t count = (uint32_t)(((char*)vec[1] - (char*)vec[0]) >> 2);
+    uint32_t count = vec->mpEnd - vec->mpBegin;
     cListArchive* __restrict s0 = (cListArchive*)a->v20();
     uint32_t n = count;
     void* stream0 = s0->v18();
     FUN_0093aa70(stream0, &n, 1, 0);
-    void** p = (void**)vec[0];
-    void** e = (void**)vec[1];
+    void** p = vec->mpBegin;
+    void** e = vec->mpEnd;
     for (; p != e; ++p) {
         void* elem = *p;
         uint32_t r = 0;
