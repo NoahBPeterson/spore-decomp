@@ -220,7 +220,7 @@ class XmlReaderState { public:
     // Fields known so far; the object is only ever reached through pointers.
     char                  mBeforeResult[0x58];
     void*                 mResult;            // +0x58 last error code
-    char                  mBeforeBinders[0x28];
+    char                  mBeforeBinders[0x2c];
     BinderVec_s0099_a050* mBinders;           // +0x88
     char                  mBeforeReader[0x8];
     XmlReader*            mReader;            // +0x94
