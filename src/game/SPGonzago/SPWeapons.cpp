@@ -131,7 +131,20 @@ struct CSubCast {
     void* __thiscall Cast_00bfc380(int type);   // 0x00bfc380
     void* __thiscall Cast_00ac0320(int type);   // 0x00ac0320
 };
-struct CObj3760 {
+struct CProjectileCastBase {
+    CSubCast mSub00;
+    char     pad01[0x33];
+    CSubCast mSub34;                  // +0x34
+    char     pad35[0x108 - 0x35];
+    char     mAt108;                  // +0x108
+    char     pad109[0x11c - 0x109];
+    CSubCast mSub11c;                 // +0x11c
+    char     pad11d[0x504 - 0x11d];
+    char     mAt504;                  // +0x504
+    char     pad505[0x518 - 0x505];
+    CSubCast mSub518;                 // +0x518
+};
+struct CObj3760 : CProjectileCastBase {
     void* __thiscall Cast(int type);
 };
 struct CArtilleryProjectile {
@@ -149,7 +162,7 @@ struct CFlakProjectile {
     cLocomotiveObject mLoco;       // +0x34
     void __thiscall Write(IStream* s);
 };
-struct CObj3ad0 {
+struct CObj3ad0 : CProjectileCastBase {
     void* __thiscall Cast(int type);
 };
 struct CCulturalProjectile {
@@ -157,7 +170,7 @@ struct CCulturalProjectile {
     cLocomotiveObject mLoco;       // +0x34
     void __thiscall Write(IStream* s);
 };
-struct CObj3c80 {
+struct CObj3c80 : CProjectileCastBase {
     void* __thiscall Cast(int type);
 };
 struct CResourceProjectile {
@@ -165,7 +178,7 @@ struct CResourceProjectile {
     cSpatialObject mSpatial;     // +0x34
     void __thiscall Write(IStream* s);
 };
-struct CObj3e20 {
+struct CObj3e20 : CProjectileCastBase {
     void* __thiscall Cast(int type);
 };
 struct CDefaultAoEArea {
@@ -286,14 +299,12 @@ virtual void g60();
 virtual void g64();
     void Write(cOutStream* s);                                               // 0x00b18590
 };
-struct IStream_s00cb_44b0 { virtual void i00(); virtual void i04(); virtual void i08(); virtual void i0c();
-                 virtual void i10(); virtual void i14(); virtual void i18(); };
 struct GetStreamObj { virtual void w00(); virtual void w04(); virtual void w08(); virtual void w0c();
 virtual void w10();
 virtual void w14();
 virtual void w18();
 virtual void w1c();
-                      virtual IStream_s00cb_44b0* GetStream(); };                    // +0x18
+                      virtual void* GetStream(); };                    // +0x18
 void  cLocomotiveObject_Write(cLocomotiveObject_s00cb_44b0* o, cOutStream* s);          // 0x00c448a0
 void  cLocomotiveObject_Shutdown(cLocomotiveObject_s00cb_44b0* o);                      // 0x00c43f90
 Vector3* cLocomotiveObject_GetVelocity(cLocomotiveObject_s00cb_44b0* o);                // 0x00d20610
@@ -1302,8 +1313,21 @@ public:
     uint8_t mPad3e[0x02];           // 0x3e
     int mViewState;                 // 0x40
 };
+struct Matrix33 {
+    float mValue[9];
+};
 class cDefaultToolProjectile : public cSpatialObjectView {
 public:
+    uint8_t pad44[0x504 - 0x44];
+    void* mpWeapon504;              // 0x504
+    uint8_t pad508[0x518 - 0x508];
+    void* mpOwner518;               // 0x518
+    uint8_t pad51c[0x534 - 0x51c];
+    uint32_t mGroup534;             // 0x534
+    int mKind538;                   // 0x538
+    uint8_t pad53c[0x5a8 - 0x53c];
+    Matrix33 mMatrix5a8;            // 0x5a8
+    cEffectInfo* mpEffect5cc;       // 0x5cc
     void Explode(int nKind, void* pHit);
 };
 class cEmotionSource : public IRefCounted {
@@ -1321,9 +1345,6 @@ public:
 class cGameNounManager_s00cc_22c0 {
 public:
     void* GetGameDataVector(void* pA, void* pB, void* pC, void* pD, const void* pType);  // 0x00b21340 (cGameNounManager::GetGameDataVector)
-};
-struct Matrix33 {
-    float mValue[9];
 };
 struct EffectSpawnInfo {
     uint16_t mFlags;                // 0x00
@@ -2264,7 +2285,7 @@ virtual void v44();
     uint32_t pad04[(0x34 - 4) / 4];
     Obj_s00cb_e640 sub34;                                        // 0x34
     void Launch(void* owner, void* vehicle, void* tool, void* target, const Vector3_s00cb_e640* targetPos,
-                float speed, bool arg538, bool spin);  // 0x00cbda10 (thiscall, ret 0x20)
+                float speed, bool bFlag538, bool spin);  // 0x00cbda10 (thiscall, ret 0x20)
 };
 class NounManager_s00cb_e640 {
 public:
@@ -2906,15 +2927,15 @@ void* CObj3760::Cast(int type)
 {
     if (type != 0x1428a48) {
         if (type != 0x142db2a) {
-            void* r = ((CSubCast*)((char*)this + 0x34))->Cast_00c41d00(type);
+            void* r = mSub34.Cast_00c41d00(type);
             if (r == 0) {
-                r = ((CSubCast*)this)->Cast_00b18460(type);
+                r = mSub00.Cast_00b18460(type);
                 if (r == 0)
-                    r = ((CSubCast*)((char*)this + 0x34))->Cast_00c884f0(type);
+                    r = mSub34.Cast_00c884f0(type);
             }
             return r;
         }
-        return this ? (char*)this + 0x504 : 0;
+        return this ? &mAt504 : 0;
     }
     return this;
 }
@@ -2966,20 +2987,20 @@ void* CObj3ad0::Cast(int type)
 {
     if (type != 0x142db2a) {
         if (type != 0x244d3c0) {
-            void* r = ((CSubCast*)((char*)this + 0x34))->Cast_00c41d00(type);
+            void* r = mSub34.Cast_00c41d00(type);
             if (r == 0) {
-                r = ((CSubCast*)this)->Cast_00b18460(type);
+                r = mSub00.Cast_00b18460(type);
                 if (r == 0) {
-                    r = ((CSubCast*)((char*)this + 0x34))->Cast_00c884f0(type);
+                    r = mSub34.Cast_00c884f0(type);
                     if (r == 0)
-                        r = ((CSubCast*)((char*)this + 0x518))->Cast_00bfc380(type);
+                        r = mSub518.Cast_00bfc380(type);
                 }
             }
             return r;
         }
         return this;
     }
-    return this ? (char*)this + 0x504 : 0;
+    return this ? &mAt504 : 0;
 }
 
 // @ 0x00cb3b70
@@ -2999,17 +3020,17 @@ void* CObj3c80::Cast(int type)
 {
     if (type != 0x142db2a) {
         if (type != 0x24630ce) {
-            void* r = ((CSubCast*)((char*)this + 0x34))->Cast_00c884f0(type);
+            void* r = mSub34.Cast_00c884f0(type);
             if (r == 0) {
-                r = ((CSubCast*)this)->Cast_00b18460(type);
+                r = mSub00.Cast_00b18460(type);
                 if (r == 0)
-                    r = ((CSubCast*)((char*)this + 0x11c))->Cast_00ac0320(type);
+                    r = mSub11c.Cast_00ac0320(type);
             }
             return r;
         }
         return this;
     }
-    return this ? (char*)this + 0x108 : 0;
+    return this ? &mAt108 : 0;
 }
 
 // @ 0x00cb3d20
@@ -3029,14 +3050,14 @@ void* CObj3e20::Cast(int type)
 {
     if (type != 0x142db2a) {
         if (type != 0x4167194) {
-            void* r = ((CSubCast*)this)->Cast_00b18460(type);
+            void* r = mSub00.Cast_00b18460(type);
             if (r == 0)
-                r = ((CSubCast*)((char*)this + 0x34))->Cast_00c884f0(type);
+                r = mSub34.Cast_00c884f0(type);
             return r;
         }
         return this;
     }
-    return this ? (char*)this + 0x108 : 0;
+    return this ? &mAt108 : 0;
 }
 
 // @ 0x00cb3e90
@@ -3113,23 +3134,28 @@ void CICBMProjectile::Write(IStream* s)
 }
 
 // @ 0x00cb4670
-void __stdcall f00cb4670_ballistic_execute(Vector3* self)
+struct BallisticLocoState {
+    Vector3 mDir;                              // +0x00
+    uint8_t pad0c[8];
+    cLocomotiveObject_s00cb_44b0* mpLoco;      // +0x14
+};
+void __stdcall f00cb4670_ballistic_execute(BallisticLocoState* self)
 {
-    Vector3* vel = (*(cLocomotiveObject_s00cb_44b0**)((char*)self + 0x14))->GetPosition();
+    Vector3* vel = self->mpLoco->GetPosition();
     float x = vel->x;
     float y = vel->y;
     float z = vel->z;
     float sum = z * z + x * x;
     float len = (float)sqrt(sum + y * y);
     if (len < 1.0f) {
-        self->x = 0.0f;
-        self->y = 0.0f;
-        self->z = 0.0f;
+        self->mDir.x = 0.0f;
+        self->mDir.y = 0.0f;
+        self->mDir.z = 0.0f;
         return;
     }
     Quaternion q;
-    (*(cLocomotiveObject_s00cb_44b0**)((char*)self + 0x14))->SetOrientation(
-        QuaternionFromDirections(&q, (const Vector3*)&g_169a9e8, self));
+    self->mpLoco->SetOrientation(
+        QuaternionFromDirections(&q, (const Vector3*)&g_169a9e8, &self->mDir));
 }
 
 // @ 0x00cb46f0
@@ -3368,18 +3394,22 @@ struct VertLoco {
 extern Vector3 gVertDir; // 0x0169a9e8
 
 // @ 0x00cb4cc0
-void __stdcall f00cb4cc0(Vector3* self)
+struct VerticalLocoState {
+    Vector3 mDir;                              // +0x00
+    uint8_t pad0c[8];
+    VertLoco* mpLoco;                          // +0x14
+};
+void __stdcall f00cb4cc0(VerticalLocoState* self)
 {
-    VertLoco* obj = *(VertLoco**)((char*)self + 0x14);
-    obj->GetPosition();
-    Vector3* vel = (*(VertLoco**)((char*)self + 0x14))->GetVelocity();
+    self->mpLoco->GetPosition();
+    Vector3* vel = self->mpLoco->GetVelocity();
     Vector3 v;
     v.x = vel->x;
     v.y = vel->y;
     v.z = vel->z;
-    *self = v;
+    self->mDir = v;
     Quaternion q;
-    (*(VertLoco**)((char*)self + 0x14))->SetOrientation(
+    self->mpLoco->SetOrientation(
         QuaternionFromDirections_s00cb_7e50(&q, &gVertDir, &v));
 }
 
@@ -4827,9 +4857,9 @@ void Steering::Update(StepArgs* args)
         float dist = sqrtf((tp3->y - pos.y) * (tp3->y - pos.y) +
                            ((tp3->z - pos.z) * (tp3->z - pos.z) + (tp3->x - pos.x) * (tp3->x - pos.x)));
         if (40.0f < dist && dist < 300.0f) {
-            Vector3 tmp0, tmp1, tmp2;
-            const Vector3* n1 = Vec3Normalize(&tmp0, &pos);
-            const Vector3* n2 = Vec3Normalize(&tmp1, &dir);
+            Vector3 posUnit, dirUnit, rotTmp;
+            const Vector3* n1 = Vec3Normalize(&posUnit, &pos);
+            const Vector3* n2 = Vec3Normalize(&dirUnit, &dir);
             axis.x = n1->z * n2->y - n1->y * n2->z;
             axis.z = n2->x * n1->y - n1->x * n2->y;
             float angle = mWobbleAngle;
@@ -4840,12 +4870,12 @@ void Steering::Update(StepArgs* args)
             float c2 = (float)cos(half);
             q.x = s * t.x; q.y = t.y * s; q.z = t.z * s;
             q.w = c2;
-            const Vector3* r = QuaternionRotate(&tmp2, &axis, &q);
+            const Vector3* r = QuaternionRotate(&rotTmp, &axis, &q);
             Vector3 mix;
             mix.x = r->x * 0.5f + t.x;
             mix.y = r->y * 0.5f + t.y;
             mix.z = r->z * 0.5f + t.z;
-            const Vector3* nm = Vec3Normalize(&tmp2, &mix);
+            const Vector3* nm = Vec3Normalize(&rotTmp, &mix);
             dir.x = nm->x; dir.y = nm->y; dir.z = nm->z;
             float na = args->mDt * mWobbleRate + angle;
             mWobbleAngle = na;
@@ -5262,7 +5292,7 @@ TObj* TObj::FUN_00cb94b0()
 }
 
 // @ 0x00cb9600
-void* TObj::_virtual_dtor(uint8_t param_2)
+void* TObj::_virtual_dtor(uint8_t deleteFlags)
 {
     uint32_t p = *(uint32_t*)((char*)this + 0x520);
     if (p != 0) {
@@ -5272,7 +5302,7 @@ void* TObj::_virtual_dtor(uint8_t param_2)
     *(uint32_t*)((char*)this + 0x504) = (int)&g_vft_145dca8;
     sub->F_c432e0();
     ((TObj*)this)->F_184c0();
-    if ((param_2 & 1) != 0) {
+    if ((deleteFlags & 1) != 0) {
         FUN_00f47380(this);
     }
     return this;
@@ -5370,11 +5400,11 @@ struct RC_s00cb9780 {
     virtual void fb8();
     virtual void AddRef();   // +0xbc
 };
-TObj::Iter TObj::FUN_00cb9780(void* param_3, void** param_4, char param_5)
+TObj::Iter TObj::FUN_00cb9780(void* pNodeParent, void** pValue, char bForceToLeft)
 {
     int side;
-    if (param_5 == 0 && param_3 != (void*)((char*)this + 4)
-        && *(uint32_t*)param_4 >= *(uint32_t*)((char*)param_3 + 0x10)) {
+    if (bForceToLeft == 0 && pNodeParent != (void*)((char*)this + 4)
+        && *(uint32_t*)pValue >= *(uint32_t*)((char*)pNodeParent + 0x10)) {
         side = 1;
     } else {
         side = 0;
@@ -5383,13 +5413,13 @@ TObj::Iter TObj::FUN_00cb9780(void* param_3, void** param_4, char param_5)
         (int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     void** slot = (void**)((char*)node + 0x10);
     if (slot != 0) {
-        void* val = *param_4;
+        void* val = *pValue;
         *slot = val;
         if (val != 0) {
             ((RC_s00cb9780*)val)->AddRef();
         }
     }
-    FUN_009216a0(node, param_3, (char*)this + 4, side);
+    FUN_009216a0(node, pNodeParent, (char*)this + 4, side);
     ++*(int*)((char*)this + 0x14);
     return Iter(node);
 }
@@ -5494,7 +5524,7 @@ void TObj::FUN_00cb9810()
 }
 
 // @ 0x00cb9b90
-void* TObj::FUN_00cb9b90(uint8_t param_2)
+void* TObj::FUN_00cb9b90(uint8_t deleteFlags)
 {
     uint32_t p = *(uint32_t*)((char*)this + 0x10);
     if (p != 0 && *(uint32_t*)(p - 4) != 0) {
@@ -5502,7 +5532,7 @@ void* TObj::FUN_00cb9b90(uint8_t param_2)
     }
     *(uint32_t*)((char*)this + 0x08) = (int)g_13ec458;
     *(uint32_t*)((char*)this + 0x00) = (int)g_13eb938;
-    if ((param_2 & 1) != 0) {
+    if ((deleteFlags & 1) != 0) {
         FUN_00f47380(this);
     }
     return this;
@@ -6595,7 +6625,7 @@ bool cAttackTick::Update()
                         mid.z = (b[5] + b[2]) * 0.5f;
                         Vector3_s00cb_e640 start = *mpCtx->r118.p->GetPosition();
                         Vector3_s00cb_e640 end = *mpCtx->r118.p->GetPosition();
-                        bool arg538 = false;
+                        bool bFlag538 = false;
                         bool spin;
                         if (!CastTribe(&mpCtx->r118) && !CastCommodityNode(&mpCtx->r118))
                             spin = CastSpatial(&mpCtx->r118) == 0;
@@ -6613,7 +6643,7 @@ bool cAttackTick::Update()
                                     Slot* slot = caster->GetCity()->GetSlot(caster->slotIndex);
                                     Tribe* tribe2 = CastTribe(&slot->r70);
                                     if (!tribe2) {
-                                        arg538 = true;
+                                        bFlag538 = true;
                                     } else {
                                         float k = city->scale + 105.0f;
                                         Obj_s00cb_e640* sub2 = (Obj_s00cb_e640*)((char*)tribe2 + 0x34);
@@ -6631,7 +6661,7 @@ bool cAttackTick::Update()
                                         a2 = sub2->GetPosition();
                                         end = Vector3_s00cb_e640(a2->x + d.x, a2->y + d.y, a2->z + d.z);
                                         if (tribe2 == tribe) {
-                                            arg538 = true;
+                                            bFlag538 = true;
                                             MemberVec* members = city->GetMembers();
                                             int n = (int)(members->mpEnd - members->mpBegin);
                                             for (int i = 0; i < n; ++i) {
@@ -6662,7 +6692,7 @@ bool cAttackTick::Update()
                         proj->SetOwnerId(tribe->GetOwnerId());
                         proj->sub34.SetPosition(&mid);
                         proj->Launch(GetNounManager()->GetOwner(iface->v10()), tribe, member,
-                                     iface->GetTarget(), &start, mpCtx->GetSpeed(), arg538, spin);
+                                     iface->GetTarget(), &start, mpCtx->GetSpeed(), bFlag538, spin);
                     }
                 }
             }
@@ -7454,7 +7484,7 @@ void cDefaultToolProjectile::Explode(int nKind, void* pHit)
 
     bool bInstant = false;
     bool bWater = false;
-    if (*(void**)((uint8_t*)this + 0x518) != nullptr) {
+    if (mpOwner518 != nullptr) {
         uint32_t nHitKind = GetProjectileKind();
         if (nHitKind == 0xeb54070u)
             bInstant = true;
@@ -7462,8 +7492,8 @@ void cDefaultToolProjectile::Explode(int nKind, void* pHit)
             bWater = IsWaterSurface() != 0;
     }
 
-    cEffectInfo* pOldEffect = *(cEffectInfo**)((uint8_t*)this + 0x5cc);
-    *(cEffectInfo**)((uint8_t*)this + 0x5cc) = nullptr;
+    cEffectInfo* pOldEffect = mpEffect5cc;
+    mpEffect5cc = nullptr;
     if (pOldEffect != nullptr)
         pOldEffect->Release();
 
@@ -7473,25 +7503,25 @@ void cDefaultToolProjectile::Explode(int nKind, void* pHit)
 
     if (nKind == 0 && pTargetObject != nullptr) {
         void* pInstance = CreateHitInstance(nEffectId);
-        cEffectInfo* pCurrent = *(cEffectInfo**)((uint8_t*)this + 0x5cc);
+        cEffectInfo* pCurrent = mpEffect5cc;
         if (pInstance != pCurrent) {
             if (pInstance != nullptr)
                 ((IRefCounted*)pInstance)->AddRef();
-            *(void**)((uint8_t*)this + 0x5cc) = pInstance;
+            mpEffect5cc = static_cast<cEffectInfo*>(pInstance);
             if (pCurrent != nullptr)
                 pCurrent->Release();
         }
     } else {
         cEffectsManager* pEffects = EffectsManager();
-        cEffectInfo* pCurrent = *(cEffectInfo**)((uint8_t*)this + 0x5cc);
+        cEffectInfo* pCurrent = mpEffect5cc;
         if (pCurrent != nullptr) {
-            *(cEffectInfo**)((uint8_t*)this + 0x5cc) = nullptr;
+            mpEffect5cc = nullptr;
             pCurrent->Release();
         }
-        pEffects->CreateEffect(nEffectId, 0, (cEffectInfo**)((uint8_t*)this + 0x5cc));
+        pEffects->CreateEffect(nEffectId, 0, &mpEffect5cc);
     }
 
-    if (*(cEffectInfo**)((uint8_t*)this + 0x5cc) != nullptr) {
+    if (mpEffect5cc != nullptr) {
         EffectSpawnInfo info;
         info.mPosition.mX = 0.0f;
         info.mPosition.mY = 0.0f;
@@ -7510,7 +7540,7 @@ void cDefaultToolProjectile::Explode(int nKind, void* pHit)
         Matrix33* pSource;
         if (!bWater) {
             if (bInstant) {
-                pSource = (Matrix33*)((uint8_t*)this + 0x5a8);
+                pSource = &mMatrix5a8;
             } else {
                 Vec3_s00cc_22c0* pDir = (Vec3_s00cc_22c0*)(*(void* (__thiscall*)(void*))(**(uint32_t**)((uint8_t*)this + 0x34) + 0x2c))
                                        ((uint8_t*)this + 0x34);
@@ -7532,7 +7562,7 @@ void cDefaultToolProjectile::Explode(int nKind, void* pHit)
         info.mCount += 1;
 
         if (GetUniverseContext() != nullptr) {
-            void* pOwner = *(void**)((uint8_t*)this + 0x518);
+            void* pOwner = mpOwner518;
             info.mScale = ((cSpaceProjectile*)pOwner)->GetEffectId();
             info.mCount += 1;
         }
@@ -7541,23 +7571,23 @@ void cDefaultToolProjectile::Explode(int nKind, void* pHit)
             Vec3_s00cc_22c0 color;
             cEmpire* pEmpire = GetPlayerEmpire(&color);
             pEmpire->GetColor(&color);
-            ((IRefCounted*)*(void**)((uint8_t*)this + 0x5cc))->v10();
+            mpEffect5cc->v10();
         }
 
-        ((IRefCounted*)*(void**)((uint8_t*)this + 0x5cc))->AddRef();
-        ((IRefCounted*)*(void**)((uint8_t*)this + 0x5cc))->Release();
+        mpEffect5cc->AddRef();
+        mpEffect5cc->Release();
 
-        if (*(int*)((uint8_t*)this + 0x538) == 0xb) {
+        if (mKind538 == 0xb) {
             void* pCreatures = GetGameDataVectorCreatures();
             Vec3_s00cc_22c0* pPos = (Vec3_s00cc_22c0*)(*(void* (__thiscall*)(void*))(**(uint32_t**)((uint8_t*)this + 0x34) + 0x2c))
                                    ((uint8_t*)this + 0x34);
             void* pHitObject = FindObjectAt((uint8_t*)pCreatures + 4, pPos, 0);
             if (pHitObject != nullptr)
-                SpawnHitParticles(*(void**)((uint8_t*)this + 0x5cc));
+                SpawnHitParticles(mpEffect5cc);
         }
     }
 
-    int nProjectileKind = *(int*)((uint8_t*)this + 0x538);
+    int nProjectileKind = mKind538;
     if (nProjectileKind == 0xe || nProjectileKind == 0xf || nProjectileKind == 10) {
         Vec3_s00cc_22c0* pPosition = (Vec3_s00cc_22c0*)(*(void* (__thiscall*)(void*))(**(uint32_t**)((uint8_t*)this + 0x34) + 0x2c))
                                  ((uint8_t*)this + 0x34);
@@ -7566,14 +7596,14 @@ void cDefaultToolProjectile::Explode(int nKind, void* pHit)
     }
 
     if (GetCurrentGameMode() == &gGameModeTribe) {
-        void* pWeapon = *(void**)((uint8_t*)this + 0x504);
+        void* pWeapon = mpWeapon504;
         uint32_t nOwner = 0xffffffffu;
         int nTarget = 0;
         if (((cEmotionSource*)pWeapon)->GetTarget() != nullptr)
             nTarget = 1;
         void* pSource = pWeapon;
         (void)pSource;
-        uint32_t nGroup = *(uint32_t*)((uint8_t*)this + 0x534);
+        uint32_t nGroup = mGroup534;
         uint32_t nResult = ((cSpaceProjectile*)pSource)->GetEffectId();
         CameraShake(nullptr, nGroup, (uint32_t)(nTarget == 0), nResult);
         (void)nOwner;
