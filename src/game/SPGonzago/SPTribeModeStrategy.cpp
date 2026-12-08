@@ -1150,7 +1150,7 @@ typedef unsigned short u16;
 struct Vec3 { float x, y, z; };
 struct Quat4 { float x, y, z, w; };
 struct Mat3 { float m[9]; };
-#define VSLOT_s00cd_d500(fnptr, obj, off) ((fnptr)((obj)->mpVtbl_00[(off) / 4]))
+#define VTABLE_SLOT_CALL(fnptr, obj, off) ((fnptr)((obj)->mpVtbl_00[(off) / 4]))
 void ReadInt32(u32 h, void* pDst, s32 nCount, s32 nFlags);            // 0x0093a780
 inline bool BlockIsAllocated(const void* p)
 {
@@ -1217,7 +1217,7 @@ struct cMsgSink {
     void** mpVtbl_00;
     void OnModeChange(u32 previousMode, u32 newMode)
     {
-        VSLOT_s00cd_d500(void (__thiscall*)(cMsgSink*, u32, u32), this, 0x14)(this, previousMode, newMode);
+        VTABLE_SLOT_CALL(void (__thiscall*)(cMsgSink*, u32, u32), this, 0x14)(this, previousMode, newMode);
     }
 };
 struct cBehaviorManager {
@@ -1236,14 +1236,14 @@ struct cTickerClient {
     void** mpVtbl_00;
     void Activate()
     {
-        VSLOT_s00cd_d500(void (__thiscall*)(cTickerClient*), this, 0x20)(this);
+        VTABLE_SLOT_CALL(void (__thiscall*)(cTickerClient*), this, 0x20)(this);
     }
 };
 struct cSimTicker {
     void** mpVtbl_00;
     void QueueFlush(cTickerClient* pObject)
     {
-        VSLOT_s00cd_d500(void (__thiscall*)(cSimTicker*, cTickerClient*), this, 0x54)(this, pObject);
+        VTABLE_SLOT_CALL(void (__thiscall*)(cSimTicker*, cTickerClient*), this, 0x54)(this, pObject);
     }
 };
 struct cCitySimulator {
@@ -1263,11 +1263,11 @@ struct cEditorHost {
 
     void Shutdown()
     {
-        VSLOT_s00cd_d500(void (__thiscall*)(cEditorHost*), this, 0x08)(this);
+        VTABLE_SLOT_CALL(void (__thiscall*)(cEditorHost*), this, 0x08)(this);
     }
     void ReleaseOwnership(s32 nMode)
     {
-        VSLOT_s00cd_d500(void (__thiscall*)(cEditorHost*, s32), this, 0x00)(this, nMode);
+        VTABLE_SLOT_CALL(void (__thiscall*)(cEditorHost*, s32), this, 0x00)(this, nMode);
     }
 };
 bool FUN_00d09660(cPoly* pEditor);                               // 0x00d09660
@@ -1276,11 +1276,11 @@ struct RefCounted {
     void** mpVtbl_00;
     void Release()
     {
-        VSLOT_s00cd_d500(void (__thiscall*)(RefCounted*), this, 0x04)(this);
+        VTABLE_SLOT_CALL(void (__thiscall*)(RefCounted*), this, 0x04)(this);
     }
     void ReleaseEx()
     {
-        VSLOT_s00cd_d500(void (__thiscall*)(RefCounted*), this, 0x08)(this);
+        VTABLE_SLOT_CALL(void (__thiscall*)(RefCounted*), this, 0x08)(this);
     }
 };
 struct cTribeDisplayStrategy_s00cd_d500 {
@@ -1292,22 +1292,22 @@ struct cTribeToolSlot {
     void** mpVtbl_00;
     void SetTool(u32 nToolId)
     {
-        VSLOT_s00cd_d500(void (__thiscall*)(cTribeToolSlot*, u32), this, 0x00)(this, nToolId);
+        VTABLE_SLOT_CALL(void (__thiscall*)(cTribeToolSlot*, u32), this, 0x00)(this, nToolId);
     }
 };
 struct cTribeWorkArea {
     void** mpVtbl_00;
     const Vec3* GetCenter()
     {
-        return VSLOT_s00cd_d500(const Vec3* (__thiscall*)(cTribeWorkArea*), this, 0x2c)(this);
+        return VTABLE_SLOT_CALL(const Vec3* (__thiscall*)(cTribeWorkArea*), this, 0x2c)(this);
     }
     void Transform(const Vec3* pPoint)
     {
-        VSLOT_s00cd_d500(void (__thiscall*)(cTribeWorkArea*, const Vec3*), this, 0x38)(this, pPoint);
+        VTABLE_SLOT_CALL(void (__thiscall*)(cTribeWorkArea*, const Vec3*), this, 0x38)(this, pPoint);
     }
     bool IsPrime()
     {
-        return VSLOT_s00cd_d500(bool (__thiscall*)(cTribeWorkArea*), this, 0x58)(this);
+        return VTABLE_SLOT_CALL(bool (__thiscall*)(cTribeWorkArea*), this, 0x58)(this);
     }
 };
 struct ToolNode {
@@ -1372,7 +1372,7 @@ struct cStarManager {
     void** mpVtbl_00;
     void BuildTribeSites(cPlanetTree* pTree, void* pParams)      // 0x00bb5930
     {
-        VSLOT_s00cd_d500(void (__thiscall*)(cStarManager*, cPlanetTree*, void*), this, 0x00)(this, pTree, pParams);
+        VTABLE_SLOT_CALL(void (__thiscall*)(cStarManager*, cPlanetTree*, void*), this, 0x00)(this, pTree, pParams);
     }
 };
 cStarManager* StarManager();                                     // 0x00b3d2a0
@@ -1405,11 +1405,11 @@ struct cPlacement {
 
     const Vec3* GetPosition()
     {
-        return VSLOT_s00cd_d500(const Vec3* (__thiscall*)(cPlacement*), this, 0x2c)(this);
+        return VTABLE_SLOT_CALL(const Vec3* (__thiscall*)(cPlacement*), this, 0x2c)(this);
     }
     const Quat4* GetRotation()
     {
-        return VSLOT_s00cd_d500(const Quat4* (__thiscall*)(cPlacement*), this, 0x30)(this);
+        return VTABLE_SLOT_CALL(const Quat4* (__thiscall*)(cPlacement*), this, 0x30)(this);
     }
 };
 struct cNoun {
@@ -1426,11 +1426,11 @@ struct cNoun {
 
     bool IsRemoved()
     {
-        return VSLOT_s00cd_d500(bool (__thiscall*)(cNoun*), this, 0x2c)(this) != 0;
+        return VTABLE_SLOT_CALL(bool (__thiscall*)(cNoun*), this, 0x2c)(this) != 0;
     }
     void GetLinkedObjects(PtrVec_s00cd_d500<cPoly>* pOut)
     {
-        VSLOT_s00cd_d500(void (__thiscall*)(cNoun*, PtrVec_s00cd_d500<cPoly>*), this, 0x90)(this, pOut);
+        VTABLE_SLOT_CALL(void (__thiscall*)(cNoun*, PtrVec_s00cd_d500<cPoly>*), this, 0x90)(this, pOut);
     }
 };
 struct cCell {
@@ -1450,15 +1450,15 @@ struct cTerraformingManager {
     void** mpVtbl_00;
     u32 AddPoke(const Vec3* pPosition, float fRadius)             // 0x00bbf730
     {
-        return VSLOT_s00cd_d500(u32 (__thiscall*)(cTerraformingManager*, const Vec3*, float), this, 0x00)(this, pPosition, fRadius);
+        return VTABLE_SLOT_CALL(u32 (__thiscall*)(cTerraformingManager*, const Vec3*, float), this, 0x00)(this, pPosition, fRadius);
     }
     void AddSurfacePoint(cSurfaceCell* pCell, s32 nMode)          // 0x00bbd730
     {
-        VSLOT_s00cd_d500(void (__thiscall*)(cTerraformingManager*, cSurfaceCell*, s32), this, 0x00)(this, pCell, nMode);
+        VTABLE_SLOT_CALL(void (__thiscall*)(cTerraformingManager*, cSurfaceCell*, s32), this, 0x00)(this, pCell, nMode);
     }
     void Commit()                                                // 0x00bbc400
     {
-        VSLOT_s00cd_d500(void (__thiscall*)(cTerraformingManager*), this, 0x00)(this);
+        VTABLE_SLOT_CALL(void (__thiscall*)(cTerraformingManager*), this, 0x00)(this);
     }
 };
 float GetPropertyFloat(cPropertyList* pList, u32 nKey, float fDefault); // 0x004e1c70
@@ -1474,7 +1474,7 @@ struct cRenderEntity {
     void** mpVtbl_00;
     void AddInstance(const ModelInstance* pInstance, cPropertyList* pProperties)
     {
-        VSLOT_s00cd_d500(void (__thiscall*)(cRenderEntity*, const ModelInstance*, cPropertyList*), this, 0x54)(this, pInstance, pProperties);
+        VTABLE_SLOT_CALL(void (__thiscall*)(cRenderEntity*, const ModelInstance*, cPropertyList*), this, 0x54)(this, pInstance, pProperties);
     }
 };
 struct cPlanetModel {
@@ -1485,7 +1485,7 @@ struct cPlanetModel {
     bool RayCast(const Vec3* pStart, float fMaxDistance, Vec3* pOut,
                  float fScale, s32 nFlagsA, s32 nFlagsB)         // 0x00b88770
     {
-        return VSLOT_s00cd_d500(bool (__thiscall*)(cPlanetModel*, const Vec3*, float, Vec3*, float, s32, s32),
+        return VTABLE_SLOT_CALL(bool (__thiscall*)(cPlanetModel*, const Vec3*, float, Vec3*, float, s32, s32),
                      this, 0x00)(this, pStart, fMaxDistance, pOut, fScale, nFlagsA, nFlagsB);
     }
 };
@@ -1548,15 +1548,15 @@ struct cTribeModeStrategy_s00cd_d500 {
 
     u32 GetMode()
     {
-        return VSLOT_s00cd_d500(u32 (__thiscall*)(cTribeModeStrategy_s00cd_d500*), this, 0x1c)(this);
+        return VTABLE_SLOT_CALL(u32 (__thiscall*)(cTribeModeStrategy_s00cd_d500*), this, 0x1c)(this);
     }
     void SetMode(u32 nMode)
     {
-        VSLOT_s00cd_d500(void (__thiscall*)(cTribeModeStrategy_s00cd_d500*, u32), this, 0x40)(this, nMode);
+        VTABLE_SLOT_CALL(void (__thiscall*)(cTribeModeStrategy_s00cd_d500*, u32), this, 0x40)(this, nMode);
     }
     void Refresh()
     {
-        VSLOT_s00cd_d500(void (__thiscall*)(cTribeModeStrategy_s00cd_d500*), this, 0x48)(this);
+        VTABLE_SLOT_CALL(void (__thiscall*)(cTribeModeStrategy_s00cd_d500*), this, 0x48)(this);
     }
 
     void PreGameModeTransition(u32 previousMode, u32 newMode);     // 0x00cdd500
@@ -1566,14 +1566,14 @@ struct cIOReader {
     void** mpVtbl_00;
     u32 GetHandle()
     {
-        return VSLOT_s00cd_d500(u32 (__thiscall*)(cIOReader*), this, 0x18)(this);
+        return VTABLE_SLOT_CALL(u32 (__thiscall*)(cIOReader*), this, 0x18)(this);
     }
 };
 struct cIOStream {
     void** mpVtbl_00;
     cIOReader* GetReader()
     {
-        return VSLOT_s00cd_d500(cIOReader* (__thiscall*)(cIOStream*), this, 0x20)(this);
+        return VTABLE_SLOT_CALL(cIOReader* (__thiscall*)(cIOStream*), this, 0x20)(this);
     }
 };
 inline u32 StreamHandle(cIOStream* pStream)
@@ -2541,7 +2541,6 @@ extern char g_allocTag[];                 // 0x013ebc58  "App"
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 #pragma intrinsic(_InterlockedExchange)
 void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // 0xf473a0
-#define VSLOT_s00cc_ece0(n) virtual void vslot##n()
 struct cMessageData {
     u32 mData08;                                                          // +0x08
     u32 mData0c;                                                          // +0x0c
@@ -2576,11 +2575,11 @@ struct cMessagePtr {
     cMessage* operator->() const { return mpMessage; }
 };
 struct cMessageServer_s00cc_ece0 {
-VSLOT_s00cc_ece0(0);
-VSLOT_s00cc_ece0(1);
-VSLOT_s00cc_ece0(2);
-VSLOT_s00cc_ece0(3);
-VSLOT_s00cc_ece0(4);
+virtual void vslot0();
+virtual void vslot1();
+virtual void vslot2();
+virtual void vslot3();
+virtual void vslot4();
     virtual void SendMSG(u32 id, void* data, void* target);               // +0x14
     virtual void PostMSG(u32 id, cMessage* msg, void* a, void* b);        // +0x18
 };
@@ -3186,7 +3185,6 @@ static void* VC1R(void* p, int slot, int a)               { return ((void* (__th
 extern float g_DropFoodAmount_0158133c;
 extern const float kFoodEpsilon_01477434;
 extern const float kAnimBlend_01486110;
-#define VSLOT_s00cd_bb10(n) virtual void _v##n();
 struct Vector3_s00cd_bb10 {
     float x, y, z;
     Vector3_s00cd_bb10() {}
@@ -3220,12 +3218,12 @@ struct Variant {
 };
 struct ResourceKey { uint32_t instance, type, group; };
 struct cGameObject {
-    VSLOT_s00cd_bb10(0) VSLOT_s00cd_bb10(1) VSLOT_s00cd_bb10(2) VSLOT_s00cd_bb10(3) VSLOT_s00cd_bb10(4) VSLOT_s00cd_bb10(5) VSLOT_s00cd_bb10(6) VSLOT_s00cd_bb10(7) VSLOT_s00cd_bb10(8) VSLOT_s00cd_bb10(9) VSLOT_s00cd_bb10(10)
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8(); virtual void _v9(); virtual void _v10();
     virtual const Vector3_s00cd_bb10& GetPosition();                                   // +0x2c
-    VSLOT_s00cd_bb10(12) VSLOT_s00cd_bb10(13) VSLOT_s00cd_bb10(14) VSLOT_s00cd_bb10(15) VSLOT_s00cd_bb10(16) VSLOT_s00cd_bb10(17) VSLOT_s00cd_bb10(18) VSLOT_s00cd_bb10(19) VSLOT_s00cd_bb10(20) VSLOT_s00cd_bb10(21)
-    VSLOT_s00cd_bb10(22) VSLOT_s00cd_bb10(23) VSLOT_s00cd_bb10(24) VSLOT_s00cd_bb10(25) VSLOT_s00cd_bb10(26) VSLOT_s00cd_bb10(27) VSLOT_s00cd_bb10(28) VSLOT_s00cd_bb10(29) VSLOT_s00cd_bb10(30) VSLOT_s00cd_bb10(31)
-    VSLOT_s00cd_bb10(32) VSLOT_s00cd_bb10(33) VSLOT_s00cd_bb10(34) VSLOT_s00cd_bb10(35) VSLOT_s00cd_bb10(36) VSLOT_s00cd_bb10(37) VSLOT_s00cd_bb10(38) VSLOT_s00cd_bb10(39) VSLOT_s00cd_bb10(40) VSLOT_s00cd_bb10(41)
-    VSLOT_s00cd_bb10(42) VSLOT_s00cd_bb10(43) VSLOT_s00cd_bb10(44) VSLOT_s00cd_bb10(45)
+    virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15(); virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19(); virtual void _v20(); virtual void _v21();
+    virtual void _v22(); virtual void _v23(); virtual void _v24(); virtual void _v25(); virtual void _v26(); virtual void _v27(); virtual void _v28(); virtual void _v29(); virtual void _v30(); virtual void _v31();
+    virtual void _v32(); virtual void _v33(); virtual void _v34(); virtual void _v35(); virtual void _v36(); virtual void _v37(); virtual void _v38(); virtual void _v39(); virtual void _v40(); virtual void _v41();
+    virtual void _v42(); virtual void _v43(); virtual void _v44(); virtual void _v45();
     virtual void* Cast(uint32_t typeID);                                     // +0xb8
     virtual int AddRef();                                                    // +0xbc
     virtual int Release();                                                   // +0xc0
@@ -3269,7 +3267,7 @@ struct cAnimRequest { uint32_t pad[3]; uint32_t mAnimA; uint32_t mAnimB; };
 struct cAnimQueue { cAnimRequest* Play_00bc97f0(int a, int b, float blend, int c); };
 struct cAnimatedCreature { uint32_t pad[2]; cAnimQueue mQueue; uint32_t pad2[(0x1d8 - 0xc) / 4]; uint32_t mModelType; };
 struct cCreatureSub5a8 {
-    VSLOT_s00cd_bb10(0) VSLOT_s00cd_bb10(1) VSLOT_s00cd_bb10(2) VSLOT_s00cd_bb10(3) VSLOT_s00cd_bb10(4) VSLOT_s00cd_bb10(5) VSLOT_s00cd_bb10(6) VSLOT_s00cd_bb10(7) VSLOT_s00cd_bb10(8) VSLOT_s00cd_bb10(9) VSLOT_s00cd_bb10(10)
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8(); virtual void _v9(); virtual void _v10();
     virtual void SetEnabled(int);                                            // +0x2c
 };
 struct cCreatureBase0 { virtual void _c0(); uint32_t pad[(0x5a8 - 4) / 4]; };
@@ -3284,14 +3282,14 @@ struct cCreature : cCreatureBase0, cCreatureSub5a8 {
 };
 void FUN_00c0d3a0(cCreature* c);
 struct cTerrainCursor {
-    VSLOT_s00cd_bb10(0) VSLOT_s00cd_bb10(1) VSLOT_s00cd_bb10(2) VSLOT_s00cd_bb10(3) VSLOT_s00cd_bb10(4) VSLOT_s00cd_bb10(5) VSLOT_s00cd_bb10(6) VSLOT_s00cd_bb10(7) VSLOT_s00cd_bb10(8) VSLOT_s00cd_bb10(9) VSLOT_s00cd_bb10(10)
-    VSLOT_s00cd_bb10(11) VSLOT_s00cd_bb10(12) VSLOT_s00cd_bb10(13) VSLOT_s00cd_bb10(14) VSLOT_s00cd_bb10(15) VSLOT_s00cd_bb10(16) VSLOT_s00cd_bb10(17) VSLOT_s00cd_bb10(18) VSLOT_s00cd_bb10(19) VSLOT_s00cd_bb10(20)
-    VSLOT_s00cd_bb10(21)
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8(); virtual void _v9(); virtual void _v10();
+    virtual void _v11(); virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15(); virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19(); virtual void _v20();
+    virtual void _v21();
     virtual void SetSelectionTarget(uint32_t target);                        // +0x58
     virtual void GetSelection(SPVector_s00cd_bb10<cGameObjectPtr>& out);                // +0x5c
 };
 cTerrainCursor* GetGameTerrainCursor_s00cd_bb10();                                      // 0x00b30d70
-struct cAudioSystem { VSLOT_s00cd_bb10(0) VSLOT_s00cd_bb10(1) VSLOT_s00cd_bb10(2) VSLOT_s00cd_bb10(3) VSLOT_s00cd_bb10(4) VSLOT_s00cd_bb10(5) VSLOT_s00cd_bb10(6) VSLOT_s00cd_bb10(7) virtual int GetState(); };
+struct cAudioSystem { virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual int GetState(); };
 cAudioSystem* GetAudioSystem();                                              // 0x00a206f0
 void KillSetiEffects(uint32_t id, int state);                                // 0x00435ed0
 int GetRecorderState();                                                      // 0x00435e90
@@ -3301,16 +3299,16 @@ struct cHut : cHutBase0, cGameObject {};
 struct cTribe_s00cd_bb10 {
     virtual int AddRef();                                                    // +0x00
     virtual int Release();                                                   // +0x04
-    VSLOT_s00cd_bb10(2) VSLOT_s00cd_bb10(3) VSLOT_s00cd_bb10(4) VSLOT_s00cd_bb10(5) VSLOT_s00cd_bb10(6) VSLOT_s00cd_bb10(7) VSLOT_s00cd_bb10(8) VSLOT_s00cd_bb10(9) VSLOT_s00cd_bb10(10)
-    VSLOT_s00cd_bb10(11) VSLOT_s00cd_bb10(12) VSLOT_s00cd_bb10(13) VSLOT_s00cd_bb10(14) VSLOT_s00cd_bb10(15) VSLOT_s00cd_bb10(16) VSLOT_s00cd_bb10(17) VSLOT_s00cd_bb10(18) VSLOT_s00cd_bb10(19) VSLOT_s00cd_bb10(20)
-    VSLOT_s00cd_bb10(21) VSLOT_s00cd_bb10(22) VSLOT_s00cd_bb10(23) VSLOT_s00cd_bb10(24)
+    virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8(); virtual void _v9(); virtual void _v10();
+    virtual void _v11(); virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15(); virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19(); virtual void _v20();
+    virtual void _v21(); virtual void _v22(); virtual void _v23(); virtual void _v24();
     virtual const Vector3_s00cd_bb10& GetPosition();                                    // +0x64
-    VSLOT_s00cd_bb10(26) VSLOT_s00cd_bb10(27) VSLOT_s00cd_bb10(28) VSLOT_s00cd_bb10(29) VSLOT_s00cd_bb10(30) VSLOT_s00cd_bb10(31) VSLOT_s00cd_bb10(32) VSLOT_s00cd_bb10(33) VSLOT_s00cd_bb10(34) VSLOT_s00cd_bb10(35)
-    VSLOT_s00cd_bb10(36)
+    virtual void _v26(); virtual void _v27(); virtual void _v28(); virtual void _v29(); virtual void _v30(); virtual void _v31(); virtual void _v32(); virtual void _v33(); virtual void _v34(); virtual void _v35();
+    virtual void _v36();
     virtual uint32_t GetSelectedThing();                                     // +0x94
-    VSLOT_s00cd_bb10(38) VSLOT_s00cd_bb10(39) VSLOT_s00cd_bb10(40)
+    virtual void _v38(); virtual void _v39(); virtual void _v40();
     virtual int GetFoodAmount();                                             // +0xa4
-    VSLOT_s00cd_bb10(42)
+    virtual void _v42();
     virtual cHut* GetTribeHut();                                             // +0xac
 
     uint32_t pad04[(0x120 - 4) / 4];
@@ -3329,18 +3327,18 @@ struct cTribe_s00cd_bb10 {
     void AddFood_00c94b50(float amount);
 };
 struct ISimBase {
-    VSLOT_s00cd_bb10(0) VSLOT_s00cd_bb10(1) VSLOT_s00cd_bb10(2) VSLOT_s00cd_bb10(3) VSLOT_s00cd_bb10(4) VSLOT_s00cd_bb10(5) VSLOT_s00cd_bb10(6)
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6();
     virtual void v7();                                                       // +0x1c
 };
 struct ISimTicker {
-    VSLOT_s00cd_bb10(0) VSLOT_s00cd_bb10(1) VSLOT_s00cd_bb10(2) VSLOT_s00cd_bb10(3) VSLOT_s00cd_bb10(4) VSLOT_s00cd_bb10(5) VSLOT_s00cd_bb10(6) VSLOT_s00cd_bb10(7) VSLOT_s00cd_bb10(8) VSLOT_s00cd_bb10(9)
-    VSLOT_s00cd_bb10(10) VSLOT_s00cd_bb10(11) VSLOT_s00cd_bb10(12) VSLOT_s00cd_bb10(13) VSLOT_s00cd_bb10(14) VSLOT_s00cd_bb10(15) VSLOT_s00cd_bb10(16) VSLOT_s00cd_bb10(17) VSLOT_s00cd_bb10(18) VSLOT_s00cd_bb10(19)
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8(); virtual void _v9();
+    virtual void _v10(); virtual void _v11(); virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15(); virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19();
     virtual void v20(void* obj);                                             // +0x50
 };
 struct IStrategyVtbl {
-    VSLOT_s00cd_bb10(0) VSLOT_s00cd_bb10(1) VSLOT_s00cd_bb10(2) VSLOT_s00cd_bb10(3) VSLOT_s00cd_bb10(4) VSLOT_s00cd_bb10(5) VSLOT_s00cd_bb10(6) VSLOT_s00cd_bb10(7) VSLOT_s00cd_bb10(8) VSLOT_s00cd_bb10(9)
-    VSLOT_s00cd_bb10(10) VSLOT_s00cd_bb10(11) VSLOT_s00cd_bb10(12) VSLOT_s00cd_bb10(13) VSLOT_s00cd_bb10(14) VSLOT_s00cd_bb10(15) VSLOT_s00cd_bb10(16) VSLOT_s00cd_bb10(17) VSLOT_s00cd_bb10(18) VSLOT_s00cd_bb10(19)
-    VSLOT_s00cd_bb10(20)
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8(); virtual void _v9();
+    virtual void _v10(); virtual void _v11(); virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15(); virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19();
+    virtual void _v20();
     virtual void DispatchTribe(cTribe_s00cd_bb10* tribe);                               // +0x54
 };
 namespace Simulator {
@@ -3403,27 +3401,27 @@ cLayoutScripts* LayoutScripts();                                             // 
 struct cFoodSource { float Consume_00ac7d10(float amount, void* timer, int flags); };
 cFoodSource* GetFoodSource();                                                // 0x00b3d2b0
 struct cTerrainSource {
-    VSLOT_s00cd_bb10(0) VSLOT_s00cd_bb10(1) VSLOT_s00cd_bb10(2) VSLOT_s00cd_bb10(3) VSLOT_s00cd_bb10(4) VSLOT_s00cd_bb10(5) VSLOT_s00cd_bb10(6) VSLOT_s00cd_bb10(7) VSLOT_s00cd_bb10(8) VSLOT_s00cd_bb10(9) VSLOT_s00cd_bb10(10)
-    VSLOT_s00cd_bb10(11) VSLOT_s00cd_bb10(12)
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8(); virtual void _v9(); virtual void _v10();
+    virtual void _v11(); virtual void _v12();
     virtual void* GetTerrainObject();                                        // +0x34
-    VSLOT_s00cd_bb10(14)
+    virtual void _v14();
     virtual void GetKey(ResourceKey* out, int flags);                        // +0x3c
 };
 cTerrainSource* GetTerrainSource();                                          // 0x00b3d240
 struct cPropertyList_s00cd_bb10 {
-    VSLOT_s00cd_bb10(0) VSLOT_s00cd_bb10(1) VSLOT_s00cd_bb10(2) VSLOT_s00cd_bb10(3) VSLOT_s00cd_bb10(4) VSLOT_s00cd_bb10(5) VSLOT_s00cd_bb10(6) VSLOT_s00cd_bb10(7)
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7();
     virtual void SetValue(int index, const Variant& v);                      // +0x20
 };
 struct cPropListFactory {
-    VSLOT_s00cd_bb10(0) VSLOT_s00cd_bb10(1) VSLOT_s00cd_bb10(2) VSLOT_s00cd_bb10(3) VSLOT_s00cd_bb10(4) VSLOT_s00cd_bb10(5)
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5();
     virtual void Create(cPropertyList_s00cd_bb10** out);                                // +0x18
-    VSLOT_s00cd_bb10(7) VSLOT_s00cd_bb10(8) VSLOT_s00cd_bb10(9) VSLOT_s00cd_bb10(10) VSLOT_s00cd_bb10(11) VSLOT_s00cd_bb10(12) VSLOT_s00cd_bb10(13) VSLOT_s00cd_bb10(14) VSLOT_s00cd_bb10(15) VSLOT_s00cd_bb10(16)
-    VSLOT_s00cd_bb10(17) VSLOT_s00cd_bb10(18) VSLOT_s00cd_bb10(19) VSLOT_s00cd_bb10(20)
+    virtual void _v7(); virtual void _v8(); virtual void _v9(); virtual void _v10(); virtual void _v11(); virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15(); virtual void _v16();
+    virtual void _v17(); virtual void _v18(); virtual void _v19(); virtual void _v20();
     virtual void Submit(uint32_t id, cPropertyList_s00cd_bb10* list, int flags);        // +0x54
 };
 cPropListFactory* PropListFactory();                                         // 0x006895b0
 struct cMessage_s00cd_bb10 {
-    VSLOT_s00cd_bb10(0)
+    virtual void _v0();
     virtual int AddRef();                                                    // +0x04
     virtual int Release();                                                   // +0x08
     uint32_t pad04;
@@ -3441,16 +3439,16 @@ struct cMessagePtr_s00cd_bb10 {
     cMessage_s00cd_bb10* operator->() const { return mpMessage; }
 };
 struct cMessageServer_s00cd_bb10 {
-    VSLOT_s00cd_bb10(0) VSLOT_s00cd_bb10(1) VSLOT_s00cd_bb10(2) VSLOT_s00cd_bb10(3) VSLOT_s00cd_bb10(4)
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4();
     virtual void SendMSG(uint32_t id, void* data, void* target);             // +0x14
     virtual void PostMSG(uint32_t id, cMessage_s00cd_bb10* msg, void* a, void* b);      // +0x18
 };
 cMessageServer_s00cd_bb10* MessageServer_s00cd_bb10();                                             // 0x0067dcc0
 struct IVisualEffect {
-    VSLOT_s00cd_bb10(0)
+    virtual void _v0();
     virtual int Release();                                                   // +0x04
     virtual void Start(int flags);                                           // +0x08
-    VSLOT_s00cd_bb10(3) VSLOT_s00cd_bb10(4) VSLOT_s00cd_bb10(5)
+    virtual void _v3(); virtual void _v4(); virtual void _v5();
     virtual void SetTransform(const XformMsg_s00cd_bb10& xf);                           // +0x18
 };
 template <class T> struct AutoRefCount_s00cd_bb10 {
@@ -3461,7 +3459,7 @@ template <class T> struct AutoRefCount_s00cd_bb10 {
     T* operator->() const { return mpObject; }
 };
 struct cEffectsManager_s00cd_bb10 {
-    VSLOT_s00cd_bb10(0) VSLOT_s00cd_bb10(1) VSLOT_s00cd_bb10(2) VSLOT_s00cd_bb10(3) VSLOT_s00cd_bb10(4) VSLOT_s00cd_bb10(5) VSLOT_s00cd_bb10(6) VSLOT_s00cd_bb10(7) VSLOT_s00cd_bb10(8) VSLOT_s00cd_bb10(9) VSLOT_s00cd_bb10(10)
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8(); virtual void _v9(); virtual void _v10();
     virtual bool CreateVisualEffect(uint32_t id, int flags, IVisualEffect** out);  // +0x2c
 };
 cEffectsManager_s00cd_bb10* EffectsManager();                                           // 0x0067ddd0
@@ -3486,7 +3484,7 @@ struct cTribePlanner_s00cd_bb10 {
     void f_00cc8aa0(int);
     void f_00cc93b0(int);
 };
-struct cToggleable { VSLOT_s00cd_bb10(0) VSLOT_s00cd_bb10(1) VSLOT_s00cd_bb10(2) VSLOT_s00cd_bb10(3) VSLOT_s00cd_bb10(4) VSLOT_s00cd_bb10(5) VSLOT_s00cd_bb10(6) VSLOT_s00cd_bb10(7) VSLOT_s00cd_bb10(8) VSLOT_s00cd_bb10(9) virtual void SetActive(int); };
+struct cToggleable { virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8(); virtual void _v9(); virtual void SetActive(int); };
 bool IsVerbTrayCommand_00d49820(int cmd);
 bool VerbTray_HandleRebuild(void* window, uint32_t data);                    // 0x00d4a570
 void sToggleMinimap();                                                       // 0x00cd5200
@@ -7549,7 +7547,7 @@ void cTribeModeStrategy_s00cd_d500::PreGameModeTransition(u32 previousMode, u32 
 
     if (previousMode == 0x1654c02) {
         cEffectsManager* pEffects = EffectsManagerPtr();
-        VSLOT_s00cd_d500(void (__thiscall*)(cEffectsManager*, s32, s32), pEffects, 0x98)(pEffects, 9, 0);
+        VTABLE_SLOT_CALL(void (__thiscall*)(cEffectsManager*, s32, s32), pEffects, 0x98)(pEffects, 9, 0);
         RefreshUITooltips();
         if (newMode != 0xdbdba1 && newMode != 0x1654c06)
             FUN_00cd49a0();
@@ -7590,19 +7588,19 @@ void cTribeModeStrategy_s00cd_d500::PreGameModeTransition(u32 previousMode, u32 
             FUN_00d51660()->Activate();
             pTicker->QueueFlush(FUN_00d51660());
 
-            VSLOT_s00cd_d500(void (__thiscall*)(cPoly*), mpSaveObject_388, 0x24)(mpSaveObject_388);
+            VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*), mpSaveObject_388, 0x24)(mpSaveObject_388);
             if (mpSaveObject_388 != 0) {
                 cPoly* pOld = mpSaveObject_388;
                 mpSaveObject_388 = 0;
-                VSLOT_s00cd_d500(void (__thiscall*)(cPoly*), pOld, 0x08)(pOld);
+                VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*), pOld, 0x08)(pOld);
             }
         }
 
         if (FUN_0067ddc0() != 0) {
             cPoly* pObject = FUN_0067ddc0();
-            VSLOT_s00cd_d500(void (__thiscall*)(cPoly*, s32), pObject, 0x28)(pObject, 0);
+            VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*, s32), pObject, 0x28)(pObject, 0);
             pObject = FUN_0067ddc0();
-            VSLOT_s00cd_d500(void (__thiscall*)(cPoly*), pObject, 0x24)(pObject);
+            VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*), pObject, 0x24)(pObject);
         }
 
         cPlanet* pPlanet = FUN_01021260_s00cd_d500();
@@ -7693,7 +7691,7 @@ s32 FUN_00cdd9c0(bool bBuildInstances)
 {
     cPropertyList* pList = 0;
     cPoly* pPropertyManager = PropertyManager_s00cd_d500();
-    VSLOT_s00cd_d500(void (__thiscall*)(cPoly*, u32, u32, cPropertyList**), pPropertyManager, 0x2c)
+    VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*, u32, u32, cPropertyList**), pPropertyManager, 0x2c)
         (pPropertyManager, 0x535dc193, 0x2be764e2, &pList);
 
     float fProperty = GetPropertyFloat(pList, 0x49b71de, gMinTribeRadius);
@@ -7782,13 +7780,13 @@ void cTribeModeStrategy_s00cd_d500::ContinueLoading()
     cTribe_s00cd_d500* pTribe = (cTribe_s00cd_d500*)NounManager_s00cd_d500()->GetPlayerTribe();
     if (pTribe != 0) {
         cPoly* pCursor = GetGameTerrainCursor_s00cd_d500();
-        VSLOT_s00cd_d500(void (__thiscall*)(cPoly*, u32), pCursor, 0x58)
-            (pCursor, VSLOT_s00cd_d500(u32 (__thiscall*)(cTribe_s00cd_d500*), pTribe, 0x94)(pTribe));
+        VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*, u32), pCursor, 0x58)
+            (pCursor, VTABLE_SLOT_CALL(u32 (__thiscall*)(cTribe_s00cd_d500*), pTribe, 0x94)(pTribe));
     }
 
     String16 name;
     name.SetEmpty();
-    cPoly* pProfile = VSLOT_s00cd_d500(cPoly* (__thiscall*)(cTribe_s00cd_d500*, s32), pTribe, 0x00)(pTribe, 0);
+    cPoly* pProfile = VTABLE_SLOT_CALL(cPoly* (__thiscall*)(cTribe_s00cd_d500*, s32), pTribe, 0x00)(pTribe, 0);
     ((cSpeciesProfile*)pProfile)->GetUiName(&name);
 
     float fDistance = 0.0f;
@@ -7818,13 +7816,13 @@ void cTribeModeStrategy_s00cd_d500::ContinueLoading()
             cPoly* pEntry = *pLinked;
             if (pEntry == 0)
                 continue;
-            cPoly* pTool = VSLOT_s00cd_d500(cPoly* (__thiscall*)(cPoly*, u32), pEntry, 0x0c)(pEntry, 0x4f176642);
+            cPoly* pTool = VTABLE_SLOT_CALL(cPoly* (__thiscall*)(cPoly*, u32), pEntry, 0x0c)(pEntry, 0x4f176642);
             if (pTool == 0)
                 continue;
             if (bPrime)
-                VSLOT_s00cd_d500(void (__thiscall*)(cPoly*, const void*), pTool, 0xe4)(pTool, &gPrimeToolLabel);
+                VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*, const void*), pTool, 0xe4)(pTool, &gPrimeToolLabel);
             else
-                VSLOT_s00cd_d500(void (__thiscall*)(cPoly*, const void*), pTool, 0xe4)(pTool,
+                VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*, const void*), pTool, 0xe4)(pTool,
                     (const void*)FUN_00b6f0c0(pTribe->mpDisplayStrategy_234, pTribe->mpDisplayStrategy_234));
             FUN_00c0d950(pTool, !bPrime);
         }
@@ -7850,7 +7848,7 @@ void cTribeModeStrategy_s00cd_d500::ContinueLoading()
     for (void** pIt = scratch.mpBegin; pIt != pRemovedEnd; ++pIt) {
         cPoly* pEntry = (cPoly*)*pIt;
         if (pEntry != 0)
-            VSLOT_s00cd_d500(void (__thiscall*)(cPoly*), pEntry, 0x04)(pEntry);
+            VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*), pEntry, 0x04)(pEntry);
     }
     if (BlockIsAllocated(scratch.mpBegin))
         operator_delete_array(scratch.mpBegin);
