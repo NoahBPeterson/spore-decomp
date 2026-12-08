@@ -571,6 +571,9 @@ struct CString {
     u16*  c_str();                                     // 0x6b55c0
 };
 struct WString {
+    u16* mpBegin;                                        // +0x00
+    u16* mpEnd;                                          // +0x04
+    u16* mpCap;                                          // +0x08
     void Assign(const u16* begin, const u16* end);       // 0x423650
 };
 void* __cdecl SP_PropertyManager();                                          // 0x67de30
@@ -600,6 +603,8 @@ struct TimelineWin {
     virtual Vec2 Transform(Vec2 v); // +0xc0
 };
 extern "C" unsigned short DAT_01667bae;        // 0x1667bae
+struct ObjA8;
+struct IPropList;
 struct Timeline;
 struct Timeline {
     u8  pad00[0x10];
@@ -608,7 +613,8 @@ struct Timeline {
     u8  pad18[4];
     void* p1c;      // +0x1c
     void* p20;      // +0x20
-    u8  pad24[0x44];
+    u8  pad24[0x40];
+    IPropList* mpProps;   // +0x64
     u32 id68;       // +0x68
     u8  b6c;        // +0x6c
     u8  b6d;        // +0x6d
@@ -619,14 +625,12 @@ struct Timeline {
     float f7c;      // +0x7c
     float f80;      // +0x80
     float f84;      // +0x84
-    void* p88;      // +0x88
-    void* p8c;      // +0x8c
-    u32   u90;      // +0x90
+    WString mText;  // +0x88
     u8  pad94[0x14];
-    void* pa8;      // +0xa8
+    ObjA8* pa8;     // +0xa8
     u8  padac[0x14];
-    void* pc0;      // +0xc0   vector begin
-    void* pc4;      // +0xc4   vector end
+    Timeline** pc0; // +0xc0   vector begin
+    Timeline** pc4; // +0xc4   vector end
     u32   ucc;      // +0xc8
     u8  padd0[8];
     u32   ud4;      // +0xd4
@@ -693,6 +697,10 @@ struct Variant {                             // EA::Variant
 struct A8Inner {                             // descriptor reached through +0xa8
     int   m00;                               // +0x00
     float m04;                               // +0x04
+    u32   m08;                               // +0x08
+    u32   m0C;                               // +0x0c
+    u32   m10;                               // +0x10
+    u32   m14;                               // +0x14
 };
 struct ObjA8 {                               // per-property timeline entry
     char     mPad[0x0c];                     // +0x00..+0x0b
@@ -2888,16 +2896,16 @@ Vec2 Timeline::FUN_00e470a0()
 bool Timeline::FUN_00e47100(void* out)
 {
     u32* o = (u32*)out;
-    void* c = *(void**)((char*)this + 0x64);
-    void* prop;
+    IPropList* c = mpProps;
+    Prop* prop;
     if (c != 0
-        && *(u32*)((char*)this + 0xa8) != 0
-        && ((char (__thiscall*)(void*, u32, void*))(*(void***)c)[0x24 / 4])(c, 0xb5147b8c, &prop)
-        && *(u16*)((char*)prop + 0x12) == 1
+        && pa8 != 0
+        && c->GetProperty(0xb5147b8c, &prop)
+        && (u16)prop->type == 1
         && *((PropObj*)prop)->GetBool() != 0) {
-        o[0] = *(u32*)((char*)*(void**)((char*)*(void**)((char*)this + 0xa8) + 0xc) + 0x10);
-        o[2] = *(u32*)((char*)*(void**)((char*)*(void**)((char*)this + 0xa8) + 0xc) + 0x14);
-        o[1] = *(u32*)((char*)*(void**)((char*)*(void**)((char*)this + 0xa8) + 0xc) + 0xc);
+        o[0] = pa8->m0C->m10;
+        o[2] = pa8->m0C->m14;
+        o[1] = pa8->m0C->m0C;
         return true;
     }
     return false;
@@ -3030,7 +3038,7 @@ void Timeline::FUN_00e47460()
 {
     CString cs;
     cs.ctor();
-    u32 k = *(u32*)((char*)this + 0xe8);
+    u32 k = ue8;
     switch (k) {
     case 0x976f6445:
         cs.Load(0x8c509d6c, 0x555450a5, 0);
@@ -3045,12 +3053,12 @@ void Timeline::FUN_00e47460()
         while (*e)
             e++;
         int n = (int)(e - t);
-        ((WString*)((char*)this + 0x88))->Assign(t, t + n);
+        mText.Assign(t, t + n);
     }
     {
-        int n = (*(int*)((char*)this + 0xc4) - *(int*)((char*)this + 0xc0)) >> 2;
+        int n = (int)(pc4 - pc0);
         for (int i = 0; i < n; i++) {
-            Timeline* c = *(Timeline**)(*(int*)((char*)this + 0xc0) + i * 4);
+            Timeline* c = pc0[i];
             c->FUN_00e47460();
         }
     }
