@@ -3915,20 +3915,20 @@ class cTerrainSphere_s00fa_47b0 {
   void FlushManaged();
   bool EraseRelevel(uint32_t key);
 
-  char mPad000[0x118];
+  char pad000[0x118];
   void* mFaceObjectsA[6];                    // +0x118
   void* mFaceObjectsB[6];                    // +0x130
   void* mFaceRefsC[6];                       // +0x148
   void* mFaceRefsD[6];                       // +0x160
   void* mFaceRefsE[6];                       // +0x178
-  char mPad190[0x218 - 0x190];
+  char pad190[0x218 - 0x190];
   PtrList mDecalLists[4];    // +0x218
   DecalIdList mFreeDecalIds[4];   // +0x268
-  char mPad2B8[0x76c - 0x2b8];
+  char pad2B8[0x76c - 0x2b8];
   unsigned char mbModelsReady;               // +0x76c
-  char mPad76D[3];
+  char pad76D[3];
   RelevelVector_s00fa_47b0 mRelevels[3];     // +0x770
-  char mPad7AC[0x7d8 - 0x7ac];
+  char pad7AC[0x7d8 - 0x7ac];
   PtrList mModelPtrs;                        // +0x7d8
   PtrList mBackgroundEffects;                // +0x7ec
   PtrList mAmbientEffects;                   // +0x800
@@ -4016,21 +4016,21 @@ class cTerrainSphere_s00fa_6480 {
   uint32_t AddPlayerModification(void* a, void* b, void* c);  // 0x00fa7220 (cTerrainSphere::AddPlayerModification)
   void  ClearPlayerModifications();
 
-  char mPad000[0x28];
+  char pad000[0x28];
   void* mpDescription;       // +0x28
   int mF2c;
-  char mPad030[0x2e0 - 0x30];
+  char pad030[0x2e0 - 0x30];
   PtrList mRegions;          // +0x2e0: lighting regions
   PtrList mLights;           // +0x2f4: lights
-  char mPad308[0x76c - 0x308];
+  char pad308[0x76c - 0x308];
   uint8_t mbModelsReady;     // +0x76c
-  char mPad76d[3];
+  char pad76d[3];
   RelevelVector_s00fa_47b0 mRelevels[3];   // +0x770
   int mModelCount;           // +0x7ac
   ModelEntry* mpModelEntries;   // +0x7b0
-  char mPad7b4[0x7c4 - 0x7b4];
+  char pad7b4[0x7c4 - 0x7b4];
   cSPTransform* mpModelTransforms;   // +0x7c4
-  char mPad7c8[0x7d8 - 0x7c8];
+  char pad7c8[0x7d8 - 0x7c8];
   PtrList mModelPtrs;        // +0x7d8
   PtrList mBackgroundEffects;   // +0x7ec
   PtrList mAmbientEffects;   // +0x800

@@ -2010,7 +2010,7 @@ struct cAgentOrder {
 struct AgentSlot {
     u32           mHeader[8];                // +0x00 copied from the order's header
     u16           mHandle;                   // +0x20 handed out with the slot index
-    u16           mPad22;
+    u16           pad22;
     int           mKey;                      // +0x24 -1 while the slot is free
     int           mType;                     // +0x28
     float         mTimeLeft;                 // +0x2c
@@ -2044,7 +2044,7 @@ struct cAgentOrderManager {
     char*           mFree1;              // +0x64c
     char            mPad650[0x0c];
     char*           mArrayBegin;         // +0x65c
-    char            mPad660[4];
+    char            pad660[4];
     char*           mArrayEnd;           // +0x664
 
     void  DeactivateSlot(int id);
