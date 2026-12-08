@@ -1612,12 +1612,14 @@ struct cGridQueue {
 
     unsigned Acquire(void* out);    // 0x00bc7e80 (ret 4)
 };
+#pragma pack(push, 1)
 struct cHierGrid_s00bc_8400 {
     cGridQueue* mQueue;     // +0x00
-    char        m04[0x39];  // +0x04 .. +0x3c
-    char*       mCellTbl;   // +0x3d
-    char        m41;        // +0x41 (mask lives here; byte access in source)
-    char        m42[3];     // +0x42 .. +0x44
+    unsigned    mIndex;     // +0x04
+    char        mDone;      // +0x08
+    char        m09[0x34];  // +0x09 .. +0x3c
+    unsigned*   mCellTbl;   // +0x3d
+    unsigned    mMask;      // +0x41
     unsigned*   mKey;       // +0x45
     char        m49[4];     // +0x49 .. +0x4c
     unsigned    m4d;        // +0x4d
@@ -1630,6 +1632,7 @@ struct cHierGrid_s00bc_8400 {
     unsigned NewEntry(unsigned a2, unsigned* src, unsigned a4, float radius,
                       IRefCount* p1, IRefCount* p2);
 };
+#pragma pack(pop)
 struct GridMask {
     unsigned m00, m04, m08, m0c;
     char     m10;
@@ -1644,6 +1647,41 @@ struct GridMask {
     unsigned m2c;
 
     bool FitsMask(unsigned m1, unsigned m2);
+};
+// one 0x88-byte node of the tree the grid functions walk
+struct GridNode {
+    unsigned  mId;          // +0x00
+    int       mKind;        // +0x04  1: has children
+    void*     mpDispatch;   // +0x08  callback run when the node is tried
+    char      m0c[0x0c];    // +0x0c
+    char      mDisabled;    // +0x18
+    char      m19[3];
+    float     mCooldown;    // +0x1c
+    int       mSlot;        // +0x20
+    int       mOrder;       // +0x24
+    unsigned  mMaskValue;   // +0x28
+    unsigned  mMaskBits;    // +0x2c
+    char      mNeedsAny;    // +0x30
+    char      m31[3];
+    unsigned  mAnyBits;     // +0x34
+    char      mHasExclude;  // +0x38
+    char      m39[3];
+    unsigned  mExcludeBits; // +0x3c
+    GridMask  mFits;        // +0x40
+    char*     mpOwner;      // +0x70  object whose callback (+0x0c) is notified
+    unsigned  mDefaultIdx;  // +0x74
+    int       mChildMode;   // +0x78
+    unsigned  mChildCount;  // +0x7c
+    GridNode* mpChildren;   // +0x80
+    char      m84[4];
+};
+// one 0xac-byte record the insert walk steps through
+struct GridWalkRec {
+    int      m00;
+    unsigned mIdx;         // +0x04
+    unsigned mChild;       // +0x08
+    char     m0c[0x20];
+    char     mBody[0x80];  // +0x2c
 };
 unsigned __cdecl GenerateUInt32(unsigned n);
 void* __cdecl Grid_NewArray(void* owner, unsigned tag, unsigned size);
@@ -2539,12 +2577,12 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
 #pragma pack(pop)
 
 // @ 0x00bc1700
-void FUN_00bc1700(void* param_1, void* param_2)
+void FUN_00bc1700(void* first, void* last)
 {
-    int n = (int)((char*)param_2 - (char*)param_1) / 0xc;
+    int n = (int)((char*)last - (char*)first) / 0xc;
     if (n > 1) {
         int i = ((n - 2) >> 1) + 1;
-        char* p = (char*)param_1 + i * 0xc;
+        char* p = (char*)first + i * 0xc;
         do {
             uint32_t v0 = *(uint32_t*)(p - 4);
             uint32_t v1 = *(uint32_t*)(p - 0xc);
@@ -2552,7 +2590,7 @@ void FUN_00bc1700(void* param_1, void* param_2)
             p -= 0xc;
             --i;
             FUN_00af0d40(&i);
-            FUN_00bc0740(param_1, 0, n, i, v1, v2, v0);
+            FUN_00bc0740(first, 0, n, i, v1, v2, v0);
         } while (i != 0);
     }
     void* node = 0;                                             // in_stack_00000018
@@ -2565,16 +2603,16 @@ void FUN_00bc1700(void* param_1, void* param_2)
 }
 
 // @ 0x00bc17a0
-void FUN_00bc17a0(void* param_1, void* param_2, int, int, int, void* root)
+void FUN_00bc17a0(void* first, void* last, int, int, int, void* root)
 {
-    void* end = param_2;
-    int n = (int)((char*)param_2 - (char*)param_1);
+    void* end = last;
+    int n = (int)((char*)last - (char*)first);
     if (n / 0xc > 1) {
         do {
             uint32_t node[7];                                   // 0x1c-byte node temporary
             ResourceKey key;                                    // the record being erased
             ((RcMapNode*)node)->FUN_00af0d40(&key);
-            FUN_00bc0840(param_1, end);
+            FUN_00bc0840(first, end);
             n -= 0xc;
             end = (char*)end - 0xc;
         } while (n / 0xc > 1);
@@ -2588,32 +2626,32 @@ void FUN_00bc17a0(void* param_1, void* param_2, int, int, int, void* root)
 }
 
 // @ 0x00bc1830
-void FUN_00bc1830(void* param_1, void* param_2, void* param_3, HeapCompare)
+void FUN_00bc1830(void* first, void* mid, void* last, HeapCompare)
 {
     // Construct the eastl node temporary the sort helpers expect on the stack.
     uint32_t node[7];
     ResourceKey key;
     ((RcMapNode*)node)->FUN_00af0d40(&key);
 
-    FUN_00bc1700(param_1, param_2);
+    FUN_00bc1700(first, mid);
 
     // Selection pass: walk the tail and, whenever its key exceeds the first
     // record's key, swap it to the front and re-heapify.
-    char* p = (char*)param_2;
-    while (p < (char*)param_3) {
+    char* p = (char*)mid;
+    while (p < (char*)last) {
         uint32_t* ka = ((RcKeyAccessor*)&key)->GetKey(p);
-        uint32_t* kb = ((RcKeyAccessor*)&key)->GetKey(param_1);
+        uint32_t* kb = ((RcKeyAccessor*)&key)->GetKey(first);
         if (*kb < *ka) {
             uint32_t v0 = *(uint32_t*)(p + 8);
             uint32_t v1 = *(uint32_t*)(p + 0);
             uint32_t v2 = *(uint32_t*)(p + 4);
-            *(uint32_t*)(p + 0) = *(uint32_t*)param_1;
-            *(uint32_t*)(p + 4) = *(uint32_t*)((char*)param_1 + 4);
-            *(uint32_t*)(p + 8) = *(uint32_t*)((char*)param_1 + 8);
+            *(uint32_t*)(p + 0) = *(uint32_t*)first;
+            *(uint32_t*)(p + 4) = *(uint32_t*)((char*)first + 4);
+            *(uint32_t*)(p + 8) = *(uint32_t*)((char*)first + 8);
             uint32_t node2[7];
             ((RcMapNode*)node2)->FUN_00af0d40(&key);
-            int cnt = (int)((char*)param_2 - (char*)param_1) / 0xc;
-            FUN_00bc0740(param_1, 0, cnt, 0, v1, v2, v0);
+            int cnt = (int)((char*)mid - (char*)first) / 0xc;
+            FUN_00bc0740(first, 0, cnt, 0, v1, v2, v0);
         }
         p += 0xc;
     }
@@ -2621,42 +2659,42 @@ void FUN_00bc1830(void* param_1, void* param_2, void* param_3, HeapCompare)
     uint32_t node3[7];
     ((RcMapNode*)node3)->FUN_00af0d40(&key);
     void* root = *(void**)((char*)node3 + 0x18);
-    FUN_00bc17a0(param_1, param_2, 0, 0, 0, root);
+    FUN_00bc17a0(first, mid, 0, 0, 0, root);
 }
 
 // @ 0x00bc1940
-void FUN_00bc1940(void* param_1, void* param_2, int depth, HeapCompare compare)
+void FUN_00bc1940(void* first, void* last, int depth, HeapCompare compare)
 {
-    while ((int)((char*)param_2 - (char*)param_1) / 0xc > 0x1c && depth > 0) {
-        ResourceKey* pivot = (ResourceKey*)FUN_00bbfbf0(param_1,
-            (char*)param_1 + ((int)((char*)param_2 - (char*)param_1) / 0xc / 2) * 0xc,
-            (char*)param_2 - 0xc, compare);
-        void* part = FUN_00bbfce0(param_1, param_2, *(Record12*)pivot, compare);
+    while ((int)((char*)last - (char*)first) / 0xc > 0x1c && depth > 0) {
+        ResourceKey* pivot = (ResourceKey*)FUN_00bbfbf0(first,
+            (char*)first + ((int)((char*)last - (char*)first) / 0xc / 2) * 0xc,
+            (char*)last - 0xc, compare);
+        void* part = FUN_00bbfce0(first, last, *(Record12*)pivot, compare);
         --depth;
-        FUN_00bc1940(part, param_2, depth, compare);
-        param_2 = part;
+        FUN_00bc1940(part, last, depth, compare);
+        last = part;
     }
     if (depth == 0)
-        FUN_00bc1830(param_1, param_2, param_2, compare);
+        FUN_00bc1830(first, last, last, compare);
 }
 
 // @ 0x00bc1a50
-void FUN_00bc1a50(void* param_1, void* param_2)
+void FUN_00bc1a50(void* first, void* last)
 {
-    if (param_1 != param_2) {
+    if (first != last) {
         HeapCompare compare;
         uint32_t scratch[6];
         FUN_00af0d40(scratch);
         int n = 0;
-        int cnt = (int)((char*)param_2 - (char*)param_1) / 0xc;
+        int cnt = (int)((char*)last - (char*)first) / 0xc;
         for (int t = cnt; t != 0; t >>= 1)
             ++n;
-        FUN_00bc1940(param_1, param_2, n * 2 - 2, compare);
+        FUN_00bc1940(first, last, n * 2 - 2, compare);
         FUN_00af0d40(scratch);
         if (cnt > 0x1c) {
-            FUN_00bbfa30(param_1, (char*)param_1 + 0x150);
+            FUN_00bbfa30(first, (char*)first + 0x150);
             FUN_00af0d40(scratch);
-            FUN_00bbfb10((char*)param_1 + 0x150, param_2);
+            FUN_00bbfb10((char*)first + 0x150, last);
             void* node = 0;                                     // in_stack_00000018
             while (node != 0) {
                 DoNukeSubtree(*(void**)node);
@@ -2666,7 +2704,7 @@ void FUN_00bc1a50(void* param_1, void* param_2)
             }
             return;
         }
-        FUN_00bbfa30(param_1, param_2);
+        FUN_00bbfa30(first, last);
     }
     void* node = 0;                                             // in_stack_00000018
     while (node != 0) {
@@ -2678,11 +2716,11 @@ void FUN_00bc1a50(void* param_1, void* param_2)
 }
 
 // @ 0x00bc1b10
-void __fastcall FUN_00bc1b10(void* thisptr, int, void* param_2)
+void __fastcall FUN_00bc1b10(void* thisptr, int, void* community)
 {
-    void* ctx = FUN_008414c0(param_2);
+    void* ctx = FUN_008414c0(community);
     void* mgr = FUN_00b3d420();
-    void* owner = *(void**)((char*)param_2 + 0x13c);
+    void* owner = *(void**)((char*)community + 0x13c);
 
     // --- pass 1: collect plant species keys that no longer resolve ---
     ResourceKey* p   = (ResourceKey*)((char*)owner + 0xbc);
@@ -2709,11 +2747,11 @@ void __fastcall FUN_00bc1b10(void* thisptr, int, void* param_2)
     }
     // apply the removals to the cargo slots
     for (ResourceKey* it = (ResourceKey*)missing.mpBegin; it != (ResourceKey*)missing.mpEnd; ++it)
-        ((RcCargo*)thisptr)->CargoSlotsUpdate(it, param_2);
+        ((RcCargo*)thisptr)->CargoSlotsUpdate(it, community);
 
     // --- pass 2: refresh the species profiles / editor species list ---
     void* setting = GetSetting9();
-    void* owner2  = *(void**)((char*)param_2 + 0x13c);
+    void* owner2  = *(void**)((char*)community + 0x13c);
     ResourceKey* e = (ResourceKey*)((char*)owner2 + 0xd0);
     ResourceKey* eend = (ResourceKey*)((char*)owner2 + 0xd4);
     KeyVector refreshed;
@@ -2761,7 +2799,7 @@ void __fastcall FUN_00bc1b10(void* thisptr, int, void* param_2)
         VecAppendKey(&refreshed, (ResourceKey*)((char*)found + 0x504));
     }
 
-    FUN_00bbf2b0(param_2);
+    FUN_00bbf2b0(community);
     if (refreshed.mpBegin != 0 && *(uint32_t*)((char*)refreshed.mpBegin - 4) != 0)
         operator_delete__((char*)refreshed.mpBegin - 4);
     if (refreshed.mpEnd != 0 && *(uint32_t*)((char*)refreshed.mpEnd - 4) != 0)
@@ -2771,29 +2809,29 @@ void __fastcall FUN_00bc1b10(void* thisptr, int, void* param_2)
 }
 
 // @ 0x00bc2070
-void CityDisplayOwner::Activate(void* param_2, void* param_3)
+void CityDisplayOwner::Activate(void* pPlanet, void* pFlag)
 {
     if (mActive44 == 0) {
         mActive44 = 1;
         mValue64 = 0;
-        FUN_00bc0180(param_3);
+        FUN_00bc0180(pFlag);
         ((RcDisplay*)this)->FUN_00bc08d0(0);
-        ((RcDisplay*)this)->FUN_00bc1b10(param_2);
-        float f2 = ((RcDisplay*)param_2)->FUN_00c70a20(0);
-        float f3 = ((RcDisplay*)param_2)->FUN_00c709d0(f2);
-        ((RcDisplay*)this)->FUN_00bbcf00(param_2, f3);
+        ((RcDisplay*)this)->FUN_00bc1b10(pPlanet);
+        float f2 = ((RcDisplay*)pPlanet)->FUN_00c70a20(0);
+        float f3 = ((RcDisplay*)pPlanet)->FUN_00c709d0(f2);
+        ((RcDisplay*)this)->FUN_00bbcf00(pPlanet, f3);
         ((RcCityDisplay*)PlanetModel())->AddResourceNodes();
     }
 }
 
 // @ 0x00bc20e0
-void CityDisplayOwner::SetSubject(void* param_2)
+void CityDisplayOwner::SetSubject(void* subject)
 {    uint32_t cur = mSubject40;
-    unsigned p2 = (unsigned)(size_t)param_2;
-    if (p2 == cur)
+    unsigned newSubject = (unsigned)(size_t)subject;
+    if (newSubject == cur)
         return;
     if (cur == 0xffffffffu || cur == 0x02ccd1d2u || cur == 0x01654c00u) {
-        switch (p2) {
+        switch (newSubject) {
         case 0x01654c01u:
         case 0x01654c02u:
         case 0x01654c04u:
@@ -2803,16 +2841,16 @@ void CityDisplayOwner::SetSubject(void* param_2)
             break;
         case 0x01654c05u:
         case 0x01654c10u:
-            mSubject40 = p2;
+            mSubject40 = newSubject;
             return;
         }
     } else if (cur == 0x01654c08u) {
-        if ((int)p2 >= 0x01654c01 && ((int)p2 <= 0x01654c02 || p2 == 0x01654c04)) {
+        if ((int)newSubject >= 0x01654c01 && ((int)newSubject <= 0x01654c02 || newSubject == 0x01654c04)) {
             Activate(cSPLivingUniverse_GetActivePlanet(), (void*)0);
             mFlag3c = 1;
         }
     }
-    mSubject40 = p2;}
+    mSubject40 = newSubject;}
 
 // @ 0x00bc2180
 void __fastcall FUN_00bc2180(SoundSlots* self, int, int i)
@@ -4338,18 +4376,18 @@ SubVec* HashMap::FindOrAdd(uint32_t* key)
 }
 
 // 0x00bc74d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bc74d0/s00bc74d0_lifted.cpp
-void WE::FUN_00bc74d0(uint param_2)
+void WE::FUN_00bc74d0(uint count)
 {
     Rec7* b = (Rec7*)begin;
     Rec7* e = (Rec7*)end;
-    if ((uint)(e - b) < param_2) {
+    if ((uint)(e - b) < count) {
         CivTmp tmp;
-        void* uVar1 = tmp.FUN_00bc4630();
-        this->FUN_00bc7170(end, param_2 - (uint)(((char*)end - (char*)begin) / 0x7b4), uVar1);
+        void* scratch = tmp.FUN_00bc4630();
+        this->FUN_00bc7170(end, count - (uint)(((char*)end - (char*)begin) / 0x7b4), scratch);
         tmp.FUN_00bc4730();
         return;
     }
-    this->FUN_00bc7110((char*)begin + param_2 * 0x7b4, end);
+    this->FUN_00bc7110((char*)begin + count * 0x7b4, end);
 }
 
 // @ 0x00bc7570
@@ -4388,26 +4426,26 @@ WE* WEMap::FUN_00bc7610(unsigned key, char create)
 }
 
 // @ 0x00bc7680
-int WE::FUN_00bc7680(int param_2)
+int WE::FUN_00bc7680(int index)
 {
-    Rec_s00bc_74d0* puVar2 = begin + param_2;
+    Rec_s00bc_74d0* rec = begin + index;
     _ReadWriteBarrier();
-    unsigned uVar1 = puVar2->flags;
-    if (!(bool)((uVar1 >> 0x1e) & 1)) {
+    unsigned flagBits = rec->flags;
+    if (!(bool)((flagBits >> 0x1e) & 1)) {
         do {
-            puVar2 = puVar2 + 1;
-            uVar1 = puVar2->flags;
-            param_2 = param_2 + 1;
-            if (uVar1 & 1) {
-                if (!(bool)((uVar1 >> 0x1f) & 1)) {
-                    return param_2;
+            rec = rec + 1;
+            flagBits = rec->flags;
+            index = index + 1;
+            if (flagBits & 1) {
+                if (!(bool)((flagBits >> 0x1f) & 1)) {
+                    return index;
                 }
             } else {
-                if (!(bool)((uVar1 >> 0x1f) & 1)) {
-                    return param_2;
+                if (!(bool)((flagBits >> 0x1f) & 1)) {
+                    return index;
                 }
             }
-        } while (!(bool)((uVar1 >> 0x1e) & 1));
+        } while (!(bool)((flagBits >> 0x1e) & 1));
     }
     return 0x3fffffff;
 }
@@ -4442,38 +4480,38 @@ Rec_s00bc_74d0* Rec_s00bc_74d0::FUN_00bc76d0(Rec_s00bc_74d0* src)
 }
 
 // @ 0x00bc7780
-int __cdecl FUN_00bc7780(Rec_s00bc_74d0* param_1, Rec_s00bc_74d0* param_2, int param_3)
-{    if (param_1 != param_2) {
-        char* p = (char*)param_1 + 0x24;
+int __cdecl FUN_00bc7780(Rec_s00bc_74d0* first, Rec_s00bc_74d0* last, int dest)
+{    if (first != last) {
+        char* p = (char*)first + 0x24;
         do {
-            if (!(bool)((param_1->flags >> 31) & 1)) {
-                void* piVar1 = *(void**)(p + 4);
-                if (piVar1 != 0) ((RefObj*)piVar1)->Release();
-                void* piVar2 = *(void**)p;
-                if (piVar2 != 0) ((RefObj*)piVar2)->Release();
+            if (!(bool)((first->flags >> 31) & 1)) {
+                void* second = *(void**)(p + 4);
+                if (second != 0) ((RefObj*)second)->Release();
+                void* firstRef = *(void**)p;
+                if (firstRef != 0) ((RefObj*)firstRef)->Release();
             }
-            param_1 = (Rec_s00bc_74d0*)((char*)param_1 + 0x3c);
+            first = (Rec_s00bc_74d0*)((char*)first + 0x3c);
             p += 0x3c;
-            param_3 = param_3 + 0x3c;
-        } while (param_1 != param_2);
+            dest = dest + 0x3c;
+        } while (first != last);
     }
-    return param_3;
+    return dest;
 }
 
 // 0x00bc77e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bc77e0/s00bc77e0.cpp
-void WE::FUN_00bc77e0(int param_2)
+void WE::FUN_00bc77e0(int index)
 {
-    int iVar2;
-    unsigned* puVar1 = (unsigned*)((char*)begin + param_2 * 0x3c);
-    void* p10 = *(void**)(puVar1 + 10);
+    int next;
+    unsigned* rec = (unsigned*)((char*)begin + index * 0x3c);
+    void* p10 = *(void**)(rec + 10);
     if (p10 != 0) ((RefObj*)p10)->Release();
-    void* p9 = *(void**)(puVar1 + 9);
+    void* p9 = *(void**)(rec + 9);
     if (p9 != 0) ((RefObj*)p9)->Release();
-    *puVar1 = (activeI & 0x3fffffffU) | (*puVar1 & 0xc0000000) | 0x80000000;
-    activeI = param_2;
-    if (freeI == param_2) {
-        iVar2 = FUN_00bc7680(param_2);
-        freeI = iVar2;
+    *rec = (activeI & 0x3fffffffU) | (*rec & 0xc0000000) | 0x80000000;
+    activeI = index;
+    if (freeI == index) {
+        next = FUN_00bc7680(index);
+        freeI = next;
     }
 }
 
@@ -4495,19 +4533,19 @@ Rec_s00bc_74d0* Rec_s00bc_74d0::FUN_00bc7850(Rec_s00bc_74d0* src)
     return this;}
 
 // @ 0x00bc78d0
-void __stdcall FUN_00bc78d0(Rec_s00bc_74d0* param_1, Rec_s00bc_74d0* param_2)
-{    if (param_1 < param_2) {
-        char* p = (char*)param_1 + 0x24;
+void __stdcall FUN_00bc78d0(Rec_s00bc_74d0* first, Rec_s00bc_74d0* last)
+{    if (first < last) {
+        char* p = (char*)first + 0x24;
         do {
-            if (!(bool)((param_1->flags >> 31) & 1)) {
-                void* piVar1 = *(void**)(p + 4);
-                if (piVar1 != 0) ((RefObj*)piVar1)->Release();
-                void* piVar2 = *(void**)p;
-                if (piVar2 != 0) ((RefObj*)piVar2)->Release();
+            if (!(bool)((first->flags >> 31) & 1)) {
+                void* second = *(void**)(p + 4);
+                if (second != 0) ((RefObj*)second)->Release();
+                void* firstRef = *(void**)p;
+                if (firstRef != 0) ((RefObj*)firstRef)->Release();
             }
-            param_1 = (Rec_s00bc_74d0*)((char*)param_1 + 0x3c);
+            first = (Rec_s00bc_74d0*)((char*)first + 0x3c);
             p += 0x3c;
-        } while (param_1 < param_2);
+        } while (first < last);
     }}
 
 // @ 0x00bc7920
@@ -4540,34 +4578,34 @@ Rec_s00bc_74d0* Rec_s00bc_74d0::FUN_00bc7920(Rec_s00bc_74d0* src)
 }
 
 // @ 0x00bc79a0
-Rec_s00bc_74d0* __cdecl FUN_00bc79a0(Rec_s00bc_74d0* param_1, Rec_s00bc_74d0* param_2, Rec_s00bc_74d0* param_3)
-{    while (param_1 != param_2) {
-        if (param_3 != 0) {
-            param_3->flags = param_1->flags;
-            if (!(bool)((param_1->flags >> 31) & 1) && param_3 != (Rec_s00bc_74d0*)0xfffffffc) {
-                ((Rec_s00bc_74d0*)((char*)param_3 + 4))->FUN_00bc7850((Rec_s00bc_74d0*)((char*)param_1 + 4));
+Rec_s00bc_74d0* __cdecl FUN_00bc79a0(Rec_s00bc_74d0* first, Rec_s00bc_74d0* last, Rec_s00bc_74d0* dest)
+{    while (first != last) {
+        if (dest != 0) {
+            dest->flags = first->flags;
+            if (!(bool)((first->flags >> 31) & 1) && dest != (Rec_s00bc_74d0*)0xfffffffc) {
+                ((Rec_s00bc_74d0*)((char*)dest + 4))->FUN_00bc7850((Rec_s00bc_74d0*)((char*)first + 4));
             }
         }
-        param_1 = (Rec_s00bc_74d0*)((char*)param_1 + 0x3c);
-        param_3 = (Rec_s00bc_74d0*)((char*)param_3 + 0x3c);
+        first = (Rec_s00bc_74d0*)((char*)first + 0x3c);
+        dest = (Rec_s00bc_74d0*)((char*)dest + 0x3c);
     }
-    return param_3;
+    return dest;
 }
 
 // @ 0x00bc7a70
-void** WE::FUN_00bc7a70(void** param_2, Rec_s00bc_74d0* param_3)
+void** WE::FUN_00bc7a70(void** pNext, Rec_s00bc_74d0* at)
 {
-    FUN_00bc77e0(((char*)param_3 - (char*)begin) / 0x3c);
-    Rec_s00bc_74d0* p = *(Rec_s00bc_74d0* volatile*)&param_3;
+    FUN_00bc77e0(((char*)at - (char*)begin) / 0x3c);
+    Rec_s00bc_74d0* p = *(Rec_s00bc_74d0* volatile*)&at;
     do {
         Rec_s00bc_74d0* old = p;
         p = (Rec_s00bc_74d0*)((char*)p + 0x3c);
-        *(Rec_s00bc_74d0* volatile*)&param_3 = p;
+        *(Rec_s00bc_74d0* volatile*)&at = p;
         _ReadWriteBarrier();
         if ((bool)((old->flags >> 0x1e) & 1)) break;
     } while ((bool)((p->flags >> 0x1f) & 1));
-    *param_2 = p;
-    return param_2;
+    *pNext = p;
+    return pNext;
 }
 
 // @ 0x00bc7ac0
@@ -4957,37 +4995,39 @@ void __cdecl Grid_Notify(char flag, char* obj, char* rec, unsigned p4, double d5
 void __cdecl Grid_WalkInsert(void* a1, double a2, void* a3, char* host, char* obj)
 {
     bool done = false;
+    GridNode* hostNode = (GridNode*)host;
+    GridWalkRec* rec = (GridWalkRec*)obj;
     do {
-        switch (*(unsigned*)(host + 4)) {
+        switch (hostNode->mKind) {
         case 1: {
-            char* owner = *(char**)(host + 0x70);
+            char* owner = hostNode->mpOwner;
             if (owner != 0) {
                 void (*fn)(void*, double, void*, unsigned, char*) =
                     *(void (**)(void*, double, void*, unsigned, char*))(owner + 0xc);
                 if (fn != 0) {
-                    unsigned idx = *(unsigned*)(obj + 4);
+                    unsigned idx = rec->mIdx;
                     if (idx == 0xffffffff)
-                        idx = *(unsigned*)(host + 0x74);
-                    fn(a1, a2, a3, idx, obj + 0x2c);
+                        idx = hostNode->mDefaultIdx;
+                    fn(a1, a2, a3, idx, rec->mBody);
                 }
             }
-            if (*(unsigned*)(obj + 8) < *(unsigned*)(host + 0x7c))
-                host = *(char**)(host + 0x80) + *(unsigned*)(obj + 8) * 0x88;
+            if (rec->mChild < hostNode->mChildCount)
+                hostNode = (GridNode*)((char*)hostNode->mpChildren + rec->mChild * 0x88);
             break;
         }
         case 2:
             done = true;
             break;
         case 0: {
-            char* owner = *(char**)(host + 0x70);
+            char* owner = hostNode->mpOwner;
             if (owner != 0) {
                 void (*fn)(void*, double, void*, unsigned, char*) =
                     *(void (**)(void*, double, void*, unsigned, char*))(owner + 0xc);
                 if (fn != 0) {
-                    unsigned idx = *(unsigned*)(obj + 4);
+                    unsigned idx = rec->mIdx;
                     if (idx == 0xffffffff)
-                        idx = *(unsigned*)(host + 0x74);
-                    fn(a1, a2, a3, idx, obj + 0x2c);
+                        idx = hostNode->mDefaultIdx;
+                    fn(a1, a2, a3, idx, rec->mBody);
                 }
             }
             break;
@@ -4995,8 +5035,8 @@ void __cdecl Grid_WalkInsert(void* a1, double a2, void* a3, char* host, char* ob
         default:
             break;
         }
-        Grid_NewArray(obj, 0xff, 0x2c);
-        obj += 0xac;
+        Grid_NewArray(rec, 0xff, 0x2c);
+        rec++;
     } while (!done);
 }
 
@@ -5039,18 +5079,17 @@ void __cdecl Grid_ResetEntry(double when, char* p1, char* p2, char* p3, unsigned
 // @ 0x00bc8750
 bool __thiscall GridMask::FitsMask(unsigned m1, unsigned m2)
 {
-    char* b = (char*)this;
-    unsigned a = *(unsigned*)(b + 8) & m1;
-    unsigned d = *(unsigned*)(b + 0xc) & m2;
-    if (a != *(unsigned*)(b + 0) || d != *(unsigned*)(b + 4))
+    unsigned a = m08 & m1;
+    unsigned d = m0c & m2;
+    if (a != m00 || d != m04)
         return false;
-    if (*(b + 0x10) != 0) {
-        if (((*(unsigned*)(b + 0x18) & m1) | (*(unsigned*)(b + 0x1c) & m2)) == 0)
+    if (m10 != 0) {
+        if (((m18 & m1) | (m1c & m2)) == 0)
             return false;
     }
-    if (*(b + 0x20) != 0) {
-        unsigned c = *(unsigned*)(b + 0x28);
-        unsigned e = *(unsigned*)(b + 0x2c);
+    if (m20 != 0) {
+        unsigned c = m28;
+        unsigned e = m2c;
         if ((c & m1) == c && (e & m2) == e)
             return false;
     }
@@ -5081,20 +5120,20 @@ void __cdecl Grid_FlushPending(char flag, unsigned a2, char* obj, unsigned a4, d
 // @ 0x00bc8810
 int __cdecl Grid_VisitNode(void* arg, int* counter, unsigned* limit)
 {
-    char* node = (char*)arg;
-    if (*(float*)(node + 0x1c) != 0.0f && *(int*)(node + 0x24) == -1) {
-        *(int*)(node + 0x20) = *counter;
+    GridNode* node = (GridNode*)arg;
+    if (node->mCooldown != 0.0f && node->mOrder == -1) {
+        node->mSlot = *counter;
         ++*counter;
     }
     int best = 1;
-    if (*(int*)(node + 4) - 1 == 0 && *(unsigned*)(node + 0x80) != 0) {
+    if (node->mKind - 1 == 0 && node->mpChildren != 0) {
         int idx = 0;
         unsigned i = 0;
-        unsigned n = *(unsigned*)(node + 0x7c);
+        unsigned n = node->mChildCount;
         if (n != 0) {
             unsigned off = 0;
             do {
-                int r = Grid_VisitNode(*(char**)(node + 0x80) + off, counter, limit);
+                int r = Grid_VisitNode((char*)node->mpChildren + off, counter, limit);
                 if (idx < r)
                     idx = r;
                 off += 0x88;
@@ -5102,15 +5141,15 @@ int __cdecl Grid_VisitNode(void* arg, int* counter, unsigned* limit)
             } while (i < n);
         }
         best = idx + 1;
-        if (*(int*)(node + 0x78) == 3 || *(int*)(node + 0x78) == 4) {
-            unsigned v = *(unsigned*)(node + 0x7c);
+        if (node->mChildMode == 3 || node->mChildMode == 4) {
+            unsigned v = node->mChildCount;
             if (v < *limit)
                 v = *limit;
             *limit = v;
         }
     }
-    if (*(int*)(node + 0x24) == -1)
-        *(int*)(node + 0x24) = *counter;
+    if (node->mOrder == -1)
+        node->mOrder = *counter;
     return best;
 }
 
@@ -5118,30 +5157,31 @@ int __cdecl Grid_VisitNode(void* arg, int* counter, unsigned* limit)
 bool __cdecl Grid_TryNode(char* self, unsigned a2, double a3, cHierGrid_s00bc_8400* ctx)
 {
     (void)a2;
-    if (*(char*)(self + 0x18) != 0)
+    GridNode* node = (GridNode*)self;
+    if (node->mDisabled != 0)
         return true;
     double t = a3;
-    if (*(int*)(self + 0x20) != -1) {
-        unsigned* base = *(unsigned**)((char*)ctx + 0x3d);
+    if (node->mSlot != -1) {
+        unsigned* base = ctx->mCellTbl;
         if (base == 0)
             return false;
-        int idx = *(int*)(self + 0x20);
-        base[idx * 4] = *(unsigned*)self;
+        int idx = node->mSlot;
+        base[idx * 4] = node->mId;
         double* slot = (double*)(base + idx * 4 + 2);
         if (!(*slot <= a3))
             return false;
-        *slot = a3 + (double)*(float*)(self + 0x1c);
+        *slot = a3 + (double)node->mCooldown;
     }
-    unsigned m = *(unsigned*)((char*)ctx + 0x41);
-    if ((*(unsigned*)(self + 0x2c) & m) != *(unsigned*)(self + 0x28))
+    unsigned m = ctx->mMask;
+    if ((node->mMaskBits & m) != node->mMaskValue)
         return false;
-    if (*(char*)(self + 0x30) != 0 && (*(unsigned*)(self + 0x34) & m) == 0)
+    if (node->mNeedsAny != 0 && (node->mAnyBits & m) == 0)
         return false;
-    if (*(char*)(self + 0x38) != 0 &&
-        (*(unsigned*)(self + 0x3c) & m) == *(unsigned*)(self + 0x3c))
+    if (node->mHasExclude != 0 &&
+        (node->mExcludeBits & m) == node->mExcludeBits)
         return false;
-    unsigned* p = *(unsigned**)((char*)ctx + 0x45);
-    GridMask* f = (GridMask*)(self + 0x40);
+    unsigned* p = ctx->mKey;
+    GridMask* f = &node->mFits;
     return f->FitsMask(p[0], p[1]) != 0;
 }
 
@@ -5150,15 +5190,15 @@ double __cdecl Grid_DispatchNode(char* node, unsigned a2, unsigned a3, cHierGrid
 {
     float r = 0.0f;
     if (Grid_TryNode(node, a2, a5, ctx)) {
-        void* fnp = *(void**)(node + 8);
+        void* fnp = ((GridNode*)node)->mpDispatch;
         if (fnp != 0) {
-            *(unsigned*)((char*)ctx + 4) = a3;
+            ctx->mIndex = a3;
             *(char**)ctx = node;
-            *(char*)((char*)ctx + 8) = 0;
+            ctx->mDone = 0;
             float (*fn)(unsigned, double, unsigned, unsigned, char*, void*) =
-                *(float (**)(unsigned, double, unsigned, unsigned, char*, void*))(node + 8);
-            return (double)fn(a2, a5, *(unsigned*)((char*)ctx + 0x41),
-                              *(unsigned*)((char*)ctx + 0x4d), node, ctx);
+                (float (*)(unsigned, double, unsigned, unsigned, char*, void*))((GridNode*)node)->mpDispatch;
+            return (double)fn(a2, a5, ctx->mMask,
+                              ctx->m4d, node, ctx);
         }
         r = 1.0f;
     }
