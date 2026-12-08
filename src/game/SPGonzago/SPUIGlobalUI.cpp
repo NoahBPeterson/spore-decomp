@@ -1489,72 +1489,77 @@ void ShowTransition(void* self)
 void cSPUIGlobalUIRootWinProc::OnModalWindowEnd(uint32_t /*wparam*/, uint32_t msg)
 {
     enum SpGameMode : uint32_t { kModeC00 = 0x1654c00, kModeC01 = 0x1654c01, kModeC02 = 0x1654c02, kModeC03 = 0x1654c03, kModeC04 = 0x1654c04, kModeC05 = 0x1654c05, kModeC10 = 0x1654c10, kModeNone = 0xffffffff, kModeGal = 0x2ccd1d2 };
+    enum Action { kReturn, kToState9, kToState10, kTransitionOnly, kEnterFromSelect, kEnterFromResume, kCallout };
     int st = mState;
-    if (st == 1) {
-        if (msg == 0x5107b17u) return;
-        if (msg == 0x5107b1au) goto st9;
-        goto common;
+    Action action = kReturn;
+    bool handled = false;
+    if (st == 1 || st == 2) {
+        if (msg == 0x5107b17u) {
+            handled = true;
+        } else if (msg == 0x5107b1au) {
+            action = (st == 1) ? kToState9 : kToState10;
+            handled = true;
+        }
     }
-    if (st == 2) {
-        if (msg == 0x5107b17u) return;
-        if (msg == 0x5107b1au) goto st10;
+    if (!handled) {
+        if (msg == 0x5107b19u) {
+            mState = 0;
+        } else if (msg == 0xfffffff1u) {
+            if (st == 5) {
+                action = kToState9;
+            } else if (st == 6) {
+                mState = 10;
+                ShowTransition(this);
+            }
+        } else if (msg == 0x5107b1au) {
+            if (st == 10 || st == 9) {
+                action = kTransitionOnly;
+            } else if (st == 3 || st == 7) {
+                mState = 5;
+                action = kEnterFromSelect;
+            } else if (st == 4 || st == 8) {
+                mState = 6;
+                action = kEnterFromSelect;
+            }
+        } else if (msg == 0x5107b17u) {
+            if (st == 7) action = kToState9;
+            else if (st == 8) action = kToState10;
+            else if (st == 4 || st == 3) action = kCallout;
+            else if (st == 10 || st == 9) action = kEnterFromResume;
+        }
     }
-common:
-    if (msg == 0x5107b19u) { mState = 0; return; }
-    if (msg == 0xfffffff1u) {
-        if (st == 5) goto st9;
-        if (st != 6) return;
-        mState = 10; ShowTransition(this); return;
-    }
-    if (msg == 0x5107b1au) {
-        if (st == 10 || st == 9) goto transition;
-        if (st == 3 || st == 7) { mState = 5; goto enter_a; }
-        if (st == 4 || st == 8) { mState = 6; goto enter_a; }
-        return;
-    }
-    if (msg != 0x5107b17u) return;
-    if (st == 7) goto st9;
-    if (st == 8) goto st10;
-    if (st == 4 || st == 3) goto callout;
-    if (st == 10 || st == 9) goto enter_b;
-    return;
 
-st10:
-    mState = 10;
-    goto transition;
-st9:
-    mState = 9;
-transition:
-    ShowTransition(this);
-    return;
-
-enter_a: {
-    cActiveView* v = (cActiveView*)((cVtblObj*)SP_WindowManager())->v004();
-    v->mActive = 1;
-    SpaceUniverseTransition();
-    mField58 = ((cCurMgr*)FUN_0067cab0())->GetSystem();
-    PauseGateOnce();
-    mTimer.Restart();
-    ((cCurMgr*)FUN_0067cab0())->FindGlobal(0x1003);
-    mUI->SetVisibility(0);
-    return;
-}
-enter_b: {
-    SpaceUniverseTransition();
-    if (mState == 9) mState = 5;
-    else if (mState == 10) mState = 6;
-    PauseGateOnce();
-    mField58 = ((cCurMgr*)FUN_0067cab0())->GetSystem();
-    mTimer.Restart();
-    ((cCurMgr*)FUN_0067cab0())->FindGlobal(0x1003);
-    mUI->SetVisibility(0);
-    return;
-}
-callout:
-    FUN_00809db0((void*)0x15a4878, (void*)0x15a4830);
-    if (mState == 4) mState = 8;
-    else if (mState == 3) mState = 7;
-    return;
+    if (action == kToState10) {
+        mState = 10;
+        ShowTransition(this);
+    } else if (action == kToState9) {
+        mState = 9;
+        ShowTransition(this);
+    } else if (action == kTransitionOnly) {
+        ShowTransition(this);
+    } else if (action == kEnterFromSelect) {
+        cActiveView* v = (cActiveView*)((cVtblObj*)SP_WindowManager())->v004();
+        v->mActive = 1;
+        SpaceUniverseTransition();
+        mField58 = ((cCurMgr*)FUN_0067cab0())->GetSystem();
+        PauseGateOnce();
+        mTimer.Restart();
+        ((cCurMgr*)FUN_0067cab0())->FindGlobal(0x1003);
+        mUI->SetVisibility(0);
+    } else if (action == kEnterFromResume) {
+        SpaceUniverseTransition();
+        if (mState == 9) mState = 5;
+        else if (mState == 10) mState = 6;
+        PauseGateOnce();
+        mField58 = ((cCurMgr*)FUN_0067cab0())->GetSystem();
+        mTimer.Restart();
+        ((cCurMgr*)FUN_0067cab0())->FindGlobal(0x1003);
+        mUI->SetVisibility(0);
+    } else if (action == kCallout) {
+        FUN_00809db0((void*)0x15a4878, (void*)0x15a4830);
+        if (mState == 4) mState = 8;
+        else if (mState == 3) mState = 7;
+    }
 }
 
 // @ 0x00e02040
@@ -1568,63 +1573,73 @@ void ShowContextSensitiveSporepedia(void* arg)
 
     uint32_t hash = 0u;
     uint32_t mode = (uint32_t)SP_GetCurrentGameMode();
+    bool launchNow = false;
+    bool lookupName = false;
     if ((int)mode < 0x1654c11) {
         if (mode == (uint32_t)kModeC10) {
             GlobalState* gs = g_pGlobalState;
-            if (gs == 0) goto finish;
-            if (gs->mFieldCC == 1) {
-                hash = 0x5e726c14;
-                ((cVtblObj*)SP_MessageServer())->v014(0x79816bd, 0, 0);
-                goto do_launch;
-            }
-            if (gs->mFieldCC != 2) goto finish;
-            if (gs->mFieldD0 == 2) {
-                hash = 0xd95e4abc;
-                if (g_pTranslator != 0) {
-                    void* planet = SP_GetPlayerHomePlanet();
-                    if (planet != 0) {
-                        g_pTranslator->SetUserName(((PlanetInfo*)planet)->mName);
+            if (gs != 0) {
+                if (gs->mFieldCC == 1) {
+                    hash = 0x5e726c14;
+                    ((cVtblObj*)SP_MessageServer())->v014(0x79816bd, 0, 0);
+                    launchNow = true;
+                } else if (gs->mFieldCC == 2) {
+                    if (gs->mFieldD0 == 2) {
+                        hash = 0xd95e4abc;
+                        if (g_pTranslator != 0) {
+                            void* planet = SP_GetPlayerHomePlanet();
+                            if (planet != 0) {
+                                g_pTranslator->SetUserName(((PlanetInfo*)planet)->mName);
+                            }
+                        }
+                    } else {
+                        hash = 0xf6fefa3e;
                     }
+                    launchNow = true;
                 }
-                goto do_launch;
             }
-            hash = 0xf6fefa3e;
-            goto do_launch;
+        } else {
+            switch (mode) {
+            case (uint32_t)kModeC00: hash = 0x817d7b6d; break;
+            case (uint32_t)kModeC01: hash = 0x710c185a; break;
+            case (uint32_t)kModeC02: hash = 0x8799ddcb; break;
+            case (uint32_t)kModeC04: hash = 0x5126162d; break;
+            case (uint32_t)kModeC05: hash = 0xfeb98c35; break;
+            }
+            lookupName = true;
         }
-        switch (mode) {
-        case (uint32_t)kModeC00: hash = 0x817d7b6d; break;
-        case (uint32_t)kModeC01: hash = 0x710c185a; break;
-        case (uint32_t)kModeC02: hash = 0x8799ddcb; break;
-        case (uint32_t)kModeC04: hash = 0x5126162d; break;
-        case (uint32_t)kModeC05: hash = 0xfeb98c35; break;
-        }
-        goto lab_9a;
-    }
-    if (mode == (uint32_t)kModeGal) {
+    } else if (mode == (uint32_t)kModeGal) {
         hash = 0x7accc4a4;
-        goto do_launch;
+        launchNow = true;
+    } else {
+        lookupName = true;
     }
 
-lab_9a:
-    if (mode != (uint32_t)kModeNone && mode != (uint32_t)kModeC10 && g_pTranslator != 0) {
-        void* name;
-        void* planet = SP_GetPlayerHomePlanet();
-        if (planet != 0) {
-            name = ((PlanetInfo*)planet)->mName;
-        } else {
-            planet = SP_GetActivePlanet();
-            if (planet == 0) goto check;
-            name = ((PlanetName*)FUN_00c707e0(planet))->mName;
+    if (lookupName) {
+        if (mode != (uint32_t)kModeNone && mode != (uint32_t)kModeC10 && g_pTranslator != 0) {
+            void* name = 0;
+            bool haveName = false;
+            void* planet = SP_GetPlayerHomePlanet();
+            if (planet != 0) {
+                name = ((PlanetInfo*)planet)->mName;
+                haveName = true;
+            } else {
+                planet = SP_GetActivePlanet();
+                if (planet != 0) {
+                    name = ((PlanetName*)FUN_00c707e0(planet))->mName;
+                    haveName = true;
+                }
+            }
+            if (haveName)
+                g_pTranslator->SetUserName(name);
         }
-        g_pTranslator->SetUserName(name);
+        launchNow = hash != 0;
     }
-check:
-    if (hash == 0) goto finish;
-do_launch:
-    launch.mHash = (uint32_t)hash;
-    launch.mMode = mode;
-    FUN_0064a990(&launch);
-finish:
+    if (launchNow) {
+        launch.mHash = (uint32_t)hash;
+        launch.mMode = mode;
+        FUN_0064a990(&launch);
+    }
     ((cSporeLaunchCtx*)&launch)->Finish();
 }
 
@@ -1658,62 +1673,70 @@ void ShowContextSensitiveSporeGuide(void* /*arg*/)
 
     uint32_t hash    = 0;
     cVtblObj* keyed  = 0;
+    bool launchAlways = false;
     uint32_t mode = (uint32_t)SP_GetCurrentGameMode();
     if ((int)mode < 0x1654c11) {
-        if (mode == (uint32_t)kModeC10) { hash = 0xa1167bc4; goto launch; }
-        switch (mode) {
-        case (uint32_t)kModeC00:
-            hash = 0x54a11ee6;
-            goto launch;
-        case (uint32_t)kModeC01:
-            hash = 0xaee816f4;
-            goto launch;
-        case (uint32_t)kModeC02: {
-            void* r = ((cVtblObj*)SP_TribeModeStrategyInstance())->v070();
-            if (((cEffectRef*)((EffectSlots*)r)->mField5c)->IsActive()) {
-                cVtblObj* pm = (cVtblObj*)SP_PropertyManager();
-                void* param = FUN_00a16f40(&keyed);
-                pm->v030(0x6b3f727b, param);
-                FUN_006a12a0(keyed, 0xd3a9b56, &hash);
-                goto launch_check;
+        if (mode == (uint32_t)kModeC10) {
+            hash = 0xa1167bc4;
+            launchAlways = true;
+        } else {
+            switch (mode) {
+            case (uint32_t)kModeC00:
+                hash = 0x54a11ee6;
+                launchAlways = true;
+                break;
+            case (uint32_t)kModeC01:
+                hash = 0xaee816f4;
+                launchAlways = true;
+                break;
+            case (uint32_t)kModeC02: {
+                void* r = ((cVtblObj*)SP_TribeModeStrategyInstance())->v070();
+                if (((cEffectRef*)((EffectSlots*)r)->mField5c)->IsActive()) {
+                    cVtblObj* pm = (cVtblObj*)SP_PropertyManager();
+                    void* param = FUN_00a16f40(&keyed);
+                    pm->v030(0x6b3f727b, param);
+                    FUN_006a12a0(keyed, 0xd3a9b56, &hash);
+                } else {
+                    hash = 0x33d018d7;
+                    launchAlways = true;
+                }
+                break;
             }
-            hash = 0x33d018d7;
-            goto launch;
-        }
-        case (uint32_t)kModeC04: {
-            void* st = ((cCivStrategy*)SP_CivModeStrategyGet())->GetState();
-            if (((cEffectRef*)((EffectSlots*)st)->mField80)->IsActive()) {
-                cVtblObj* pm = (cVtblObj*)SP_PropertyManager();
-                void* param = FUN_00a16f40(&keyed);
-                pm->v030(0x6b3f727b, param);
-                FUN_006a12a0(keyed, 0x5ca318f3, &hash);
-                goto launch_check;
+            case (uint32_t)kModeC04: {
+                void* st = ((cCivStrategy*)SP_CivModeStrategyGet())->GetState();
+                if (((cEffectRef*)((EffectSlots*)st)->mField80)->IsActive()) {
+                    cVtblObj* pm = (cVtblObj*)SP_PropertyManager();
+                    void* param = FUN_00a16f40(&keyed);
+                    pm->v030(0x6b3f727b, param);
+                    FUN_006a12a0(keyed, 0x5ca318f3, &hash);
+                } else {
+                    hash = 0x18906190;
+                    launchAlways = true;
+                }
+                break;
             }
-            hash = 0x18906190;
-            goto launch;
-        }
-        case (uint32_t)kModeC05: {
-            void* sg = SP_SpaceGameGet();
-            if (((cEffectRef*)((EffectSlots*)sg)->mField20)->IsActive()) {
-                cVtblObj* pm = (cVtblObj*)SP_PropertyManager();
-                void* param = FUN_00a16f40(&keyed);
-                pm->v030(0x6b3f727b, param);
-                FUN_006a12a0(keyed, 0x2fd9f52e, &hash);
-                goto launch_check;
+            case (uint32_t)kModeC05: {
+                void* sg = SP_SpaceGameGet();
+                if (((cEffectRef*)((EffectSlots*)sg)->mField20)->IsActive()) {
+                    cVtblObj* pm = (cVtblObj*)SP_PropertyManager();
+                    void* param = FUN_00a16f40(&keyed);
+                    pm->v030(0x6b3f727b, param);
+                    FUN_006a12a0(keyed, 0x2fd9f52e, &hash);
+                } else {
+                    hash = 0x45c88342;
+                    launchAlways = true;
+                }
+                break;
             }
-            hash = 0x45c88342;
-            goto launch;
+            }
         }
-        }
-        goto launch_check;
+    } else if (mode == (uint32_t)kModeGal) {
+        hash = 0xa1167bc4;
+        launchAlways = true;
     }
-    if (mode == (uint32_t)kModeGal) { hash = 0xa1167bc4; goto launch; }
 
-launch_check:
-    if (hash == 0) goto cleanup;
-launch:
-    FUN_0064aba0((void*)hash);
-cleanup:
+    if (launchAlways || hash != 0)
+        FUN_0064aba0((void*)hash);
     if (keyed) keyed->v004();
     return;
 }
@@ -1810,25 +1833,23 @@ void UIThing::FUN_00e02580(unsigned char enable)
             v = 0;
         ((VF2)(*(void***)w3)[0x7c / 4])(w3, 2, v);
     }
-    if (w1 == 0)
-        goto LAB_msg_show;
-    ((VF2)(*(void***)w1)[0x7c / 4])(w1, 2, cVar2);
-    if (cVar2 == 0) {
-        if (FUN_00b5b800() == (void*)0x01654c10) {
-            void* g = g16c7aa4;
-            if (*(int*)((char*)g + 0xcc) != 2 || *(int*)((char*)g + 0xd0) != 2)
-                goto LAB_msg_show;
-            ((VF1)(*(void***)w1)[0x104 / 4])(w1, (int)m3c);
-        } else if (FUN_00b5b800() != (void*)0x01654c05) {
-            ((VF1)(*(void***)w1)[0x104 / 4])(w1, (int)m54);
+    if (w1 != 0) {
+        ((VF2)(*(void***)w1)[0x7c / 4])(w1, 2, cVar2);
+        if (cVar2 == 0) {
+            if (FUN_00b5b800() == (void*)0x01654c10) {
+                void* g = g16c7aa4;
+                if (*(int*)((char*)g + 0xcc) == 2 && *(int*)((char*)g + 0xd0) == 2)
+                    ((VF1)(*(void***)w1)[0x104 / 4])(w1, (int)m3c);
+            } else if (FUN_00b5b800() != (void*)0x01654c05) {
+                ((VF1)(*(void***)w1)[0x104 / 4])(w1, (int)m54);
+            } else {
+                ((VF1)(*(void***)w1)[0x104 / 4])(w1, (int)m3c);
+            }
         } else {
-            ((VF1)(*(void***)w1)[0x104 / 4])(w1, (int)m3c);
+            ((VF1)(*(void***)w1)[0x108 / 4])(w1, (int)m3c);
+            ((VF1)(*(void***)w1)[0x108 / 4])(w1, (int)m54);
         }
-    } else {
-        ((VF1)(*(void***)w1)[0x108 / 4])(w1, (int)m3c);
-        ((VF1)(*(void***)w1)[0x108 / 4])(w1, (int)m54);
     }
-LAB_msg_show:
     {
         void* ms = MessageServer();
         ((VF3)(*(void***)ms)[0x14 / 4])(ms, 0x64a5044, 0, 0);
@@ -1941,28 +1962,26 @@ char UIThing::FUN_00e02af0()
             if (pv != 0)
                 obj = ((WinProc*)pv)->ctor(this);
             ((VF1)(*(void***)piVar2)[0x104 / 4])(piVar2, (int)obj);
-            if (m08 != 0) {
-                if (((Layout*)m08)->FindWindowByID(0x10ed874, 1) != 0)
-                    goto LAB_end;
+            bool hasOptionsWindow = m08 != 0 && ((Layout*)m08)->FindWindowByID(0x10ed874, 1) != 0;
+            if (!hasOptionsWindow) {
+                void* g = FUN_00f473a0(0x58, gGlobalOptionsName, 0, 0, 0, 0);
+                if (g != 0)
+                    piVar4 = (GlobalOptions*)FUN_00e00ec0(g);
+                GlobalOptions* piVar1 = (GlobalOptions*)m04;
+                if (piVar4 != piVar1) {
+                    if (piVar4 != 0)
+                        ((VF0)(*(void***)piVar4)[0])(piVar4);
+                    m04 = piVar4;
+                    if (piVar1 != 0)
+                        ((VF0)(*(void***)piVar1)[1])(piVar1);
+                }
+                ((GlobalOptions*)m04)->CreateDialog();
+                void* q = ((GlobalOptions*)m04)->m14;
+                if (q != 0)
+                    ((VF1)(*(void***)q)[0x104 / 4])(q, (int)obj);
             }
-            void* g = FUN_00f473a0(0x58, gGlobalOptionsName, 0, 0, 0, 0);
-            if (g != 0)
-                piVar4 = (GlobalOptions*)FUN_00e00ec0(g);
-            GlobalOptions* piVar1 = (GlobalOptions*)m04;
-            if (piVar4 != piVar1) {
-                if (piVar4 != 0)
-                    ((VF0)(*(void***)piVar4)[0])(piVar4);
-                m04 = piVar4;
-                if (piVar1 != 0)
-                    ((VF0)(*(void***)piVar1)[1])(piVar1);
-            }
-            ((GlobalOptions*)m04)->CreateDialog();
-            void* q = ((GlobalOptions*)m04)->m14;
-            if (q != 0)
-                ((VF1)(*(void***)q)[0x104 / 4])(q, (int)obj);
         }
     }
-LAB_end:
     ((HintsSink*)FUN_0067cac0())->Set(&g15a4ae0);
     {
         void* r = FUN_00f473a0(0x30, gSimulatorName, 0, 0, 0, 0);
@@ -2130,23 +2149,23 @@ char UIThing::FUN_00e02f00(int a, void* msg)
             FUN_00572020(&g147f0a8, 1);
             FUN_00435ed0(0x6d719e97, &g147f0a8);
             switch ((uint32)FUN_00b5b800()) {
+            case 0x01654c10:
+                m24 = 1; FUN_00e00bb0();
+                return 0;
             case 0x01654c01:
             case 0x01654c02:
             case 0x01654c04:
             case 0x01654c05:
-                if (m5c->m04->m0c == 0)
-                    goto LAB_default;
-                if (FUN_00e00a40() != 0 && FUN_00e00c40() == 0) {
-                    m24 = 3; FUN_00e00bd0();
+                if (m5c->m04->m0c != 0) {
+                    if (FUN_00e00a40() != 0 && FUN_00e00c40() == 0) {
+                        m24 = 3; FUN_00e00bd0();
+                        return 0;
+                    }
+                    m24 = 1; FUN_00e00bb0();
                     return 0;
                 }
-                m24 = 1; FUN_00e00bb0();
-                return 0;
-            case 0x01654c10:
-                m24 = 1; FUN_00e00bb0();
-                return 0;
+                // fall through
             default:
-            LAB_default:
                 m24 = 9; FUN_00e01d00();
                 return 0;
             }
