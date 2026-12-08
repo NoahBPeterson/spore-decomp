@@ -1311,6 +1311,23 @@ struct KeyMgr { void* Resolve(void* key); };                     // 0xe3ec20
 struct LayoutObj { void* GetF1(void* out, void* child); };       // 0xe40010
 struct C;
 struct C {
+    uint8_t   pad00[0x0c];                                       // +0x00
+    LayoutRef mLayout;                                           // +0x0c
+    uint8_t   pad10[8];                                          // +0x10
+    uint32_t  mLayoutKey;                                        // +0x18
+    void*     mpParentWin;                                       // +0x1c
+    uint8_t   pad20[0x44];                                       // +0x20
+    void*     mpProps;                                           // +0x64
+    int       mId;                                               // +0x68
+    uint8_t   mbVisible;                                         // +0x6c
+    uint8_t   mbSetup;                                           // +0x6d
+    uint8_t   pad6e[0x3a];                                       // +0x6e
+    int       mOwner;                                            // +0xa8
+    uint8_t   padac[0x14];                                       // +0xac
+    C**       mpChildBegin;                                      // +0xc0
+    C**       mpChildEnd;                                        // +0xc4
+    uint8_t   padc8[0x1c];                                       // +0xc8
+    uint32_t  mKeyInstance;                                      // +0xe4
     void Shutdown();                                             // 0xe48bb0
     void Setup();                                                // 0xe48dc0
     void Load(int a, int b, int c, int d);                       // 0xe48eb0
@@ -3656,56 +3673,54 @@ void C::Shutdown()
 // @ 0x00e48dc0
 void C::Setup()
 {
-    if (!*(u8*)((char*)this + 0x6d)) {
-        if (*(void**)((char*)this + 0x1c) && *(void**)((char*)this + 0x18)) {
+    if (!mbSetup) {
+        if (mpParentWin && mLayoutKey) {
             void* mem = EAAllocate(0x18, (const char*)&DAT_013f6b3c, 0, 0, 0, 0);
             CSpuiLayout* lay = mem ? (CSpuiLayout*)LayoutCtor(mem) : 0;
-            ((LayoutRef*)((char*)this + 0xc))->Set(lay);
+            mLayout.Set(lay);
 
             Key3_s00e4_8bb0 k;
-            k.a = *(u32_s00e4_8bb0*)((char*)this + 0x18);
+            k.a = mLayoutKey;
             k.b = 0x510a95b;
             k.c = g_015a5b30_s00e4_8bb0;
-            (*(CSpuiLayout**)((char*)this + 0xc))->Init(&k, 1, 0x5b598fa);
-            (*(CSpuiLayout**)((char*)this + 0xc))->SetParentWin(
-                *(void**)((char*)this + 0x1c), 1, 0x5b598fa);
-            (*(CSpuiLayout**)((char*)this + 0xc))->SetReloadCallback(&ReloadCB, this);
+            mLayout.p->Init(&k, 1, 0x5b598fa);
+            mLayout.p->SetParentWin(mpParentWin, 1, 0x5b598fa);
+            mLayout.p->SetReloadCallback(&ReloadCB, this);
             RefreshUI();
         }
-        *(u8*)((char*)this + 0x6d) = 1;
+        mbSetup = 1;
     }
 
-    int n = (*(int**)((char*)this + 0xc4) - *(int**)((char*)this + 0xc0));
+    int n = (int)(mpChildEnd - mpChildBegin);
     for (int i = 0; i < n; i++) {
-        C* child = (C*)(*(int**)((char*)this + 0xc0))[i];
+        C* child = mpChildBegin[i];
         child->Setup();
     }
-    SetVisibleRecursive(*(u8*)((char*)this + 0x6c));
+    SetVisibleRecursive(mbVisible);
 }
 
 // @ 0x00e48eb0
 void C::Load(int a, int b, int c, int d)
 {
     void* pm = PropertyManager_s00e4_8bb0();
-    void** slot = (void**)((char*)this + 0x64);
-    void* old = *slot;
+    void* old = mpProps;
     if (old) {
-        *slot = 0;
+        mpProps = 0;
         CALL0(old, 1);
     }
-    CALLG3(pm, 11, b, (int)0xe1d7164f, slot);
-    GetPropertyAsKeyInstance(*slot, 0x91ad064, (void*)((char*)this + 0xe4));
-    void* k = *(void**)((KeyMgr*)a)->Resolve((void*)((char*)this + 0xe4));
+    CALLG3(pm, 11, b, (int)0xe1d7164f, &mpProps);
+    GetPropertyAsKeyInstance(mpProps, 0x91ad064, &mKeyInstance);
+    void* k = *(void**)((KeyMgr*)a)->Resolve(&mKeyInstance);
     ((Timeline_s00e4_8bb0*)this)->FUN_00e46600(k, b, c, d);
 }
 
 // @ 0x00e48f30
 void C::SetOwner(int a, int b, int c, int d)
 {
-    *(int*)((char*)this + 0xa8) = b;
+    mOwner = b;
     if (b) {
         b = *(int*)(*(int*)(b + 0xc));
-        *(int*)((char*)this + 0x68) = b;
+        mId = b;
         Load(a, b, c, d);
         return;
     }
@@ -3715,9 +3730,9 @@ void C::SetOwner(int a, int b, int c, int d)
 void C::ShutdownRecursive()
 {
     Shutdown();
-    int n = (*(int**)((char*)this + 0xc4) - *(int**)((char*)this + 0xc0));
+    int n = (int)(mpChildEnd - mpChildBegin);
     for (int i = 0; i < n; i++) {
-        C* child = (C*)(*(int**)((char*)this + 0xc0))[i];
+        C* child = mpChildBegin[i];
         child->ShutdownRecursive();
     }
 }
