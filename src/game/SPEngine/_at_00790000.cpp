@@ -1772,809 +1772,807 @@ int FUN_00796ed0(int *pBaseMatrices,int *pBoneData,int pAnimFrames,int *ppOutput
 }
 
 // @ 0x00797a20
-int FUN_00797a20(int *param_1,int *param_2,int param_3,int *param_4,float *param_5,float *param_6, int param_7)
+int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pRootMatrix,float *pPostMatrix, int pSkeleton)
 {
-  int iVar1;
-  float fVar2;
-  float fVar3;
-  float *pfVar4;
-  unsigned int uVar5;
-  float *pfVar6;
-  float *pfVar7;
-  float *pfVar8;
-  float *pfVar9;
-  float fVar10;
-  float fVar11;
-  float fVar12;
-  float fVar13;
-  float fVar14;
-  float fVar15;
-  float fVar16;
-  float fVar17;
-  float fVar18;
-  float fVar19;
-  float fVar20;
-  float fVar21;
-  float fVar22;
-  float fVar23;
-  float fVar24;
-  float local_1830;
-  float local_182c;
-  float local_1828;
-  int local_1824;
-  float *local_17f0;
-  int local_17e0;
-  float local_17c0;
-  float local_17bc;
-  float local_17b8;
-  float local_17b4;
-  float local_17b0;
-  float local_17ac;
-  float local_17a8;
-  float local_17a4;
-  float local_1798;
-  float local_1794;
-  float local_1790;
-  int uStack_178c;
-  int uStack_1788;
-  int uStack_1784;
-  float fStack_1780;
-  float fStack_177c;
-  float fStack_1778;
-  int local_1774;
-  float local_1770;
-  float fStack_176c;
-  float fStack_1768;
-  float fStack_1764;
-  float local_1760;
-  float fStack_175c;
-  float fStack_1758;
-  float fStack_1754;
-  float local_1750;
-  float fStack_174c;
-  float fStack_1748;
-  float fStack_1744;
-  float local_1740;
-  float fStack_173c;
-  float fStack_1738;
-  float fStack_1734;
-  float local_1730;
-  float fStack_172c;
-  float fStack_1728;
-  float fStack_1724;
-  float local_1720;
-  float fStack_171c;
-  float fStack_1718;
-  float fStack_1714;
-  float local_1710;
-  float fStack_170c;
-  float fStack_1708;
-  float fStack_1704;
-  float local_1700;
-  float fStack_16fc;
-  float fStack_16f8;
-  float fStack_16f4;
-  float local_16f0;
-  float fStack_16ec;
-  float fStack_16e8;
-  float fStack_16e4;
-  float local_16e0;
-  float fStack_16dc;
-  float fStack_16d8;
-  float fStack_16d4;
-  float local_16d0;
-  float fStack_16cc;
-  float fStack_16c8;
-  float fStack_16c4;
-  float local_16b0;
-  float fStack_16ac;
-  float fStack_16a8;
-  float fStack_16a4;
-  float local_16a0;
-  float fStack_169c;
-  float fStack_1698;
-  float fStack_1694;
-  float fStack_1680;
-  float fStack_167c;
-  float fStack_1678;
-  float fStack_1674;
-  float fStack_1670;
-  float fStack_166c;
-  float fStack_1668;
-  float fStack_1664;
-  float local_1660;
-  float fStack_165c;
-  float fStack_1658;
-  float fStack_1654;
-  float local_1650;
-  float fStack_164c;
-  float fStack_1648;
-  float fStack_1644;
-  float fStack_1640;
-  float fStack_163c;
-  float fStack_1638;
-  float fStack_1634;
-  float local_1630;
-  float fStack_162c;
-  float fStack_1628;
-  float fStack_1624;
-  float fStack_1620;
-  float fStack_161c;
-  float fStack_1618;
-  float fStack_1614;
-  float local_1610;
-  float fStack_160c;
-  float fStack_1608;
-  int uStack_1604;
-  float fStack_1600;
-  float fStack_15fc;
-  float fStack_15f8;
-  float fStack_15f4;
-  float fStack_15f0;
-  float fStack_15ec;
-  float fStack_15e8;
-  float fStack_15e4;
-  float fStack_15e0;
-  float fStack_15dc;
-  float fStack_15d8;
-  float fStack_15d4;
-  float fStack_15d0;
-  float fStack_15cc;
-  float fStack_15c8;
-  float fStack_15c4;
-  float fStack_15c0;
-  float fStack_15bc;
-  float fStack_15b8;
-  float fStack_15b4;
-  float fStack_15b0;
-  float fStack_15ac;
-  float fStack_15a8;
-  float fStack_15a4;
-  float fStack_15a0;
-  float fStack_159c;
-  float fStack_1598;
-  float fStack_1594;
-  float fStack_1590;
-  float fStack_158c;
-  float fStack_1588;
-  float fStack_1584;
-  float fStack_1580;
-  float fStack_157c;
-  float fStack_1578;
-  float fStack_1574;
-  float fStack_1570;
-  float fStack_156c;
-  float fStack_1568;
-  float fStack_1564;
-  float fStack_1560;
-  float fStack_155c;
-  float fStack_1558;
-  float fStack_1554;
-  float local_1540;
-  float fStack_153c;
-  float fStack_1538;
-  float fStack_1534;
-  float local_1530;
-  float fStack_152c;
-  float fStack_1528;
-  float fStack_1524;
-  float local_1500;
-  float fStack_14fc;
-  float fStack_14f8;
-  float fStack_14f4;
-  float local_14f0;
-  float fStack_14ec;
-  float fStack_14e8;
-  float fStack_14e4;
-  float local_14c0;
-  float fStack_14bc;
-  float fStack_14b8;
-  float fStack_14b4;
-  float local_14b0;
-  float fStack_14ac;
-  float fStack_14a8;
-  float fStack_14a4;
-  float local_1480;
-  float fStack_147c;
-  float fStack_1478;
-  float fStack_1474;
-  float local_1470;
-  float fStack_146c;
-  float fStack_1468;
-  float fStack_1464;
-  float local_1440;
-  float fStack_143c;
-  float fStack_1438;
-  float fStack_1434;
-  float local_1430;
-  float fStack_142c;
-  float fStack_1428;
-  float fStack_1424;
-  float local_1400;
-  float fStack_13fc;
-  float fStack_13f8;
-  float fStack_13f4;
-  float local_13f0;
-  float fStack_13ec;
-  float fStack_13e8;
-  float fStack_13e4;
-  float fStack_13c0;
-  float fStack_13bc;
-  float fStack_13b8;
-  float fStack_13b4;
-  float fStack_13b0;
-  float fStack_13ac;
-  float fStack_13a8;
-  float fStack_13a4;
-  float local_1370;
-  float fStack_136c;
-  float fStack_1368;
-  float fStack_1364;
-  float local_1330;
-  float fStack_132c;
-  float fStack_1328;
-  float fStack_1324;
-  float local_1304 [205];
-  float local_fd0 [1007];
-  int uStack_14;
+  int tableEntry;
+  float postRow1X;
+  float postRow1Y;
+  float *nextScaleStack;
+  unsigned int stackOp;
+  float *scaleStack;
+  float *outMatrix;
+  float *matrixStack;
+  float *nextMatrixStack;
+  float scaledQuatX;
+  float srcQuatX;
+  float scaledQuatY;
+  float srcQuatY;
+  float scaledQuatZ;
+  float srcQuatZ;
+  float srcQuatW;
+  float offsetQuatX;
+  float offsetQuatY;
+  float offsetQuatZ;
+  float crossAccX;
+  float poseRow2Z;
+  float rowAccX;
+  float rowAccY;
+  float rowAccZ;
+  float invScaleX;
+  float invScaleY;
+  float invScaleZ;
+  int itemIndex;
+  float *boneInfo;
+  int poseByteOffset;
+  float boneXformPosX;
+  float boneXformPosY;
+  float boneXformPosZ;
+  float boneXformScaleX;
+  float boneXformScaleY;
+  float boneXformScaleZ;
+  float boneXformExtraA;
+  float boneXformExtraB;
+  float scaleCopyX;
+  float scaleCopyY;
+  float scaleCopyZ;
+  int unitBits0;
+  int unitBits1;
+  int unitBits2;
+  float posCopyX;
+  float posCopyY;
+  float posCopyZ;
+  int itemCount;
+  float curWorldM00;
+  float curWorldM01;
+  float curWorldM02;
+  float curWorldM03;
+  float curWorldM04;
+  float curWorldM05;
+  float curWorldM06;
+  float curWorldM07;
+  float curWorldM08;
+  float curWorldM09;
+  float curWorldM10;
+  float curWorldM11;
+  float curWorldM12;
+  float curWorldM13;
+  float curWorldM14;
+  float curWorldM15;
+  float boneWorldM00;
+  float boneWorldM01;
+  float boneWorldM02;
+  float boneWorldM03;
+  float boneWorldM04;
+  float boneWorldM05;
+  float boneWorldM06;
+  float boneWorldM07;
+  float boneWorldM08;
+  float boneWorldM09;
+  float boneWorldM10;
+  float boneWorldM11;
+  float boneWorldM12;
+  float boneWorldM13;
+  float boneWorldM14;
+  float boneWorldM15;
+  float splatX;
+  float splatY;
+  float splatZ;
+  float splatW;
+  float rotQuatX;
+  float rotQuatY;
+  float rotQuatZ;
+  float rotQuatW;
+  float onesX;
+  float onesY;
+  float onesZ;
+  float onesW;
+  float rotRow1X;
+  float rotRow1Y;
+  float rotRow1Z;
+  float rotRow1W;
+  float rotRow2X;
+  float rotRow2Y;
+  float rotRow2Z;
+  float rotRow2W;
+  float finalRow1X;
+  float finalRow1Y;
+  float finalRow1Z;
+  float finalRow1W;
+  float posCopyBX;
+  float posCopyBY;
+  float posCopyBZ;
+  float posCopyBW;
+  float tailVecX;
+  float tailVecY;
+  float tailVecZ;
+  float tailVecW;
+  float zerosX;
+  float zerosY;
+  float zerosZ;
+  float zerosW;
+  float finalRow0X;
+  float finalRow0Y;
+  float finalRow0Z;
+  float finalRow0W;
+  float sqrt2X;
+  float sqrt2Y;
+  float sqrt2Z;
+  float sqrt2W;
+  float finalRow2X;
+  float finalRow2Y;
+  float finalRow2Z;
+  float finalRow2W;
+  float halvesX;
+  float halvesY;
+  float halvesZ;
+  int halfBits;
+  float copyRow0AX;
+  float copyRow0AY;
+  float copyRow0AZ;
+  float copyRow0AW;
+  float copyRow2AX;
+  float copyRow2AY;
+  float copyRow2AZ;
+  float copyRow2AW;
+  float finalRow3X;
+  float finalRow3Y;
+  float finalRow3Z;
+  float finalRow3W;
+  float copyRow3AX;
+  float copyRow3AY;
+  float copyRow3AZ;
+  float copyRow3AW;
+  float posCopyCX;
+  float posCopyCY;
+  float posCopyCZ;
+  float posCopyCW;
+  float copyRow1AX;
+  float copyRow1AY;
+  float copyRow1AZ;
+  float copyRow1AW;
+  float posCopyDX;
+  float posCopyDY;
+  float posCopyDZ;
+  float posCopyDW;
+  float copyRow0BX;
+  float copyRow0BY;
+  float copyRow0BZ;
+  float copyRow0BW;
+  float copyRow3BX;
+  float copyRow3BY;
+  float copyRow3BZ;
+  float copyRow3BW;
+  float copyRow2BX;
+  float copyRow2BY;
+  float copyRow2BZ;
+  float copyRow2BW;
+  float copyRow1BX;
+  float copyRow1BY;
+  float copyRow1BZ;
+  float copyRow1BW;
+  float localRowAX;
+  float localRowAY;
+  float localRowAZ;
+  float localRowAW;
+  float localRowBX;
+  float localRowBY;
+  float localRowBZ;
+  float localRowBW;
+  float scaledRowAX;
+  float scaledRowAY;
+  float scaledRowAZ;
+  float scaledRowAW;
+  float scaledRowBX;
+  float scaledRowBY;
+  float scaledRowBZ;
+  float scaledRowBW;
+  float parentRowAX;
+  float parentRowAY;
+  float parentRowAZ;
+  float parentRowAW;
+  float parentRowBX;
+  float parentRowBY;
+  float parentRowBZ;
+  float parentRowBW;
+  float scaledRowCX;
+  float scaledRowCY;
+  float scaledRowCZ;
+  float scaledRowCW;
+  float scaledRowDX;
+  float scaledRowDY;
+  float scaledRowDZ;
+  float scaledRowDW;
+  float outRowAX;
+  float outRowAY;
+  float outRowAZ;
+  float outRowAW;
+  float outRowBX;
+  float outRowBY;
+  float outRowBZ;
+  float outRowBW;
+  float outRowCX;
+  float outRowCY;
+  float outRowCZ;
+  float outRowCW;
+  float outRowDX;
+  float outRowDY;
+  float outRowDZ;
+  float outRowDW;
+  float paramRowAX;
+  float paramRowAY;
+  float paramRowAZ;
+  float paramRowAW;
+  float paramRowBX;
+  float paramRowBY;
+  float paramRowBZ;
+  float paramRowBW;
+  float crossVecX;
+  float crossVecY;
+  float crossVecZ;
+  float crossVecW;
+  float rowTmpX;
+  float rowTmpY;
+  float rowTmpZ;
+  float rowTmpW;
+  float scaleStackBuf [205];
+  float matrixStackBuf [1007];
+  int entryMarker;
   
-  uStack_14 = 0x797a30;
-  local_1770 = *param_5;
-  fStack_176c = param_5[1];
-  fStack_1768 = param_5[2];
-  fStack_1764 = param_5[3];
-  local_1774 = *(int *)(param_3 + 0x14);
-  local_1760 = param_5[4];
-  fStack_175c = param_5[5];
-  fStack_1758 = param_5[6];
-  fStack_1754 = param_5[7];
-  local_1750 = param_5[8];
-  fStack_174c = param_5[9];
-  fStack_1748 = param_5[10];
-  fStack_1744 = param_5[0xb];
-  local_1740 = param_5[0xc];
-  fStack_173c = param_5[0xd];
-  fStack_1738 = param_5[0xe];
-  fStack_1734 = param_5[0xf];
-  local_1830 = 1.0;
-  local_182c = 1.0;
-  local_1828 = 1.0;
-  local_1824 = 0;
-  if (0 < local_1774) {
-    local_1630 = 1.4142135;
-    fStack_162c = 1.4142135;
-    fStack_1628 = 1.4142135;
-    fStack_1624 = 1.4142135;
-    pfVar7 = (float *)(*param_4 + 8);
-    local_1610 = 0.5;
-    fStack_160c = 0.5;
-    fStack_1608 = 0.5;
-    uStack_1604 = 0x3f000000;
-    local_17f0 = (float *)(param_7 + 0x24);
-    local_1650 = 0.0;
-    fStack_164c = 0.0;
-    fStack_1648 = 0.0;
-    fStack_1644 = 0.0;
-    local_16d0 = 1.0;
-    fStack_16cc = 1.0;
-    fStack_16c8 = 1.0;
-    fStack_16c4 = 1.0;
-    local_17e0 = 0;
-    pfVar6 = local_1304;
-    pfVar8 = local_fd0;
+  entryMarker = 0x797a30;
+  curWorldM00 = *pRootMatrix;
+  curWorldM01 = pRootMatrix[1];
+  curWorldM02 = pRootMatrix[2];
+  curWorldM03 = pRootMatrix[3];
+  itemCount = *(int *)(pJob + 0x14);
+  curWorldM04 = pRootMatrix[4];
+  curWorldM05 = pRootMatrix[5];
+  curWorldM06 = pRootMatrix[6];
+  curWorldM07 = pRootMatrix[7];
+  curWorldM08 = pRootMatrix[8];
+  curWorldM09 = pRootMatrix[9];
+  curWorldM10 = pRootMatrix[10];
+  curWorldM11 = pRootMatrix[0xb];
+  curWorldM12 = pRootMatrix[0xc];
+  curWorldM13 = pRootMatrix[0xd];
+  curWorldM14 = pRootMatrix[0xe];
+  curWorldM15 = pRootMatrix[0xf];
+  invScaleX = 1.0;
+  invScaleY = 1.0;
+  invScaleZ = 1.0;
+  itemIndex = 0;
+  if (0 < itemCount) {
+    sqrt2X = 1.4142135;
+    sqrt2Y = 1.4142135;
+    sqrt2Z = 1.4142135;
+    sqrt2W = 1.4142135;
+    outMatrix = (float *)(*pOutput + 8);
+    halvesX = 0.5;
+    halvesY = 0.5;
+    halvesZ = 0.5;
+    halfBits = 0x3f000000;
+    boneInfo = (float *)(pSkeleton + 0x24);
+    zerosX = 0.0;
+    zerosY = 0.0;
+    zerosZ = 0.0;
+    zerosW = 0.0;
+    onesX = 1.0;
+    onesY = 1.0;
+    onesZ = 1.0;
+    onesW = 1.0;
+    poseByteOffset = 0;
+    scaleStack = scaleStackBuf;
+    matrixStack = matrixStackBuf;
     do {
-      if (*(int *)(param_3 + 0x10) == 0x30) {
-        pfVar4 = (float *)FUN_011fda50(local_1824);
-        fVar11 = *pfVar4;
-        fVar13 = pfVar4[1];
-        fVar15 = pfVar4[2];
-        fVar16 = pfVar4[3];
-        local_17c0 = pfVar4[4];
-        local_17bc = pfVar4[5];
-        local_17b8 = pfVar4[6];
-        local_17b4 = pfVar4[7];
-        local_17b0 = pfVar4[8];
-        local_17ac = pfVar4[9];
-        local_17a8 = pfVar4[10];
-        local_17a4 = pfVar4[0xb];
+      if (*(int *)(pJob + 0x10) == 0x30) {
+        nextScaleStack = (float *)FUN_011fda50(itemIndex);
+        srcQuatX = *nextScaleStack;
+        srcQuatY = nextScaleStack[1];
+        srcQuatZ = nextScaleStack[2];
+        srcQuatW = nextScaleStack[3];
+        boneXformPosX = nextScaleStack[4];
+        boneXformPosY = nextScaleStack[5];
+        boneXformPosZ = nextScaleStack[6];
+        boneXformScaleX = nextScaleStack[7];
+        boneXformScaleY = nextScaleStack[8];
+        boneXformScaleZ = nextScaleStack[9];
+        boneXformExtraA = nextScaleStack[10];
+        boneXformExtraB = nextScaleStack[0xb];
       }
       else {
-        pfVar4 = (float *)FUN_011fda50(local_1824);
-        fVar11 = *pfVar4;
-        fVar13 = pfVar4[1];
-        fVar15 = pfVar4[2];
-        fVar16 = pfVar4[3];
-        local_17c0 = pfVar4[4];
-        local_17bc = pfVar4[5];
-        local_17b8 = pfVar4[6];
-        fStack_1664 = pfVar4[7];
-        uStack_178c = 0x3f800000;
-        uStack_1788 = 0x3f800000;
-        uStack_1784 = 0x3f800000;
-        local_17b4 = 1.0;
-        local_17b0 = 1.0;
-        local_17ac = 1.0;
-        fStack_1780 = local_17c0;
-        fStack_177c = local_17bc;
-        fStack_1778 = local_17b8;
-        fStack_1670 = local_17c0;
-        fStack_166c = local_17bc;
-        fStack_1668 = local_17b8;
-        fStack_15c0 = local_17c0;
-        fStack_15bc = local_17bc;
-        fStack_15b8 = local_17b8;
-        fStack_15b4 = fStack_1664;
-        fStack_15a0 = local_17c0;
-        fStack_159c = local_17bc;
-        fStack_1598 = local_17b8;
-        fStack_1594 = fStack_1664;
+        nextScaleStack = (float *)FUN_011fda50(itemIndex);
+        srcQuatX = *nextScaleStack;
+        srcQuatY = nextScaleStack[1];
+        srcQuatZ = nextScaleStack[2];
+        srcQuatW = nextScaleStack[3];
+        boneXformPosX = nextScaleStack[4];
+        boneXformPosY = nextScaleStack[5];
+        boneXformPosZ = nextScaleStack[6];
+        posCopyBW = nextScaleStack[7];
+        unitBits0 = 0x3f800000;
+        unitBits1 = 0x3f800000;
+        unitBits2 = 0x3f800000;
+        boneXformScaleX = 1.0;
+        boneXformScaleY = 1.0;
+        boneXformScaleZ = 1.0;
+        posCopyX = boneXformPosX;
+        posCopyY = boneXformPosY;
+        posCopyZ = boneXformPosZ;
+        posCopyBX = boneXformPosX;
+        posCopyBY = boneXformPosY;
+        posCopyBZ = boneXformPosZ;
+        posCopyCX = boneXformPosX;
+        posCopyCY = boneXformPosY;
+        posCopyCZ = boneXformPosZ;
+        posCopyCW = posCopyBW;
+        posCopyDX = boneXformPosX;
+        posCopyDY = boneXformPosY;
+        posCopyDZ = boneXformPosZ;
+        posCopyDW = posCopyBW;
       }
-      fVar17 = local_17f0[-5];
-      fVar18 = local_17f0[-4];
-      fVar19 = local_17f0[-3];
-      fVar10 = local_17f0[-2];
-      local_16e0 = (fVar19 * fVar13 - fVar18 * fVar15) + (fVar10 * fVar11 + fVar16 * fVar17);
-      fStack_16dc = (fVar17 * fVar15 - fVar19 * fVar11) + (fVar10 * fVar13 + fVar16 * fVar18);
-      fStack_16d8 = (fVar18 * fVar11 - fVar17 * fVar13) + (fVar10 * fVar15 + fVar16 * fVar19);
-      fStack_16d4 = (fVar17 * fVar11 - fVar17 * fVar11) + (fVar10 * fVar11 + fVar16 * fVar17);
-      local_17ac = local_17f0[1] * local_17ac;
-      local_17b4 = local_17f0[-1] * local_17b4;
-      local_17b0 = local_17b0 * *local_17f0;
-      fVar10 = local_1630 * local_16e0;
-      fVar12 = fStack_162c * fStack_16dc;
-      fVar14 = fStack_1628 * fStack_16d8;
-      fVar15 = fStack_1624 *
-               (fVar16 * local_17f0[-2] - ((fVar19 * fVar15 + fVar18 * fVar13) + fVar17 * fVar11));
-      fVar16 = (local_1650 - fVar10) * fVar10 + local_1610;
-      fVar17 = (fStack_164c - fVar12) * fVar12 + fStack_160c;
-      fVar18 = (fStack_1648 - fVar14) * fVar14 + fStack_1608;
-      fVar11 = fVar15 * fVar14 + fVar12 * fVar10;
-      fVar13 = fVar15 * fVar10 + fVar14 * fVar12;
-      local_1370 = fVar15 * fVar12 + fVar10 * fVar14;
-      fVar20 = fVar12 * fVar10 - fVar15 * fVar14;
-      fStack_136c = fVar14 * fVar12 - fVar15 * fVar10;
-      fVar12 = fVar10 * fVar14 - fVar15 * fVar12;
-      fStack_1368 = fVar17 + fVar16;
-      fVar17 = fVar18 + fVar17;
-      fVar16 = fVar16 + fVar18;
-      fVar10 = (local_17b4 * fVar17 + fStack_164c * fVar20) + fStack_1648 * local_1370;
-      fVar18 = (local_17b4 * fVar11 + fStack_164c * fVar16) + fStack_1648 * fStack_136c;
-      fVar19 = (local_17b4 * fVar12 + fStack_164c * fVar13) + fStack_1648 * fStack_1368;
-      local_16b0 = (local_1650 * fVar17 + local_17b0 * fVar20) + fStack_1648 * local_1370;
-      fStack_16ac = (local_1650 * fVar11 + local_17b0 * fVar16) + fStack_1648 * fStack_136c;
-      fStack_16a8 = (local_1650 * fVar12 + local_17b0 * fVar13) + fStack_1648 * fStack_1368;
-      fStack_16a4 = (local_1650 * fVar20 + local_17b0 * fVar11) + fStack_1648 * fStack_1368;
-      local_16a0 = (local_1650 * fVar17 + fStack_164c * fVar20) + local_17ac * local_1370;
-      fStack_169c = (local_1650 * fVar11 + fStack_164c * fVar16) + local_17ac * fStack_136c;
-      fStack_1698 = (local_1650 * fVar12 + fStack_164c * fVar13) + local_17ac * fStack_1368;
-      fStack_1694 = (local_1650 * fVar20 + fStack_164c * fVar11) + local_17ac * fStack_1368;
-      fVar15 = ((fStack_164c * fVar20 + local_1650 * fVar17) + fStack_1648 * local_1370) +
-               local_1650 * local_16d0;
-      fVar11 = ((fStack_164c * fVar16 + local_1650 * fVar11) + fStack_1648 * fStack_136c) +
-               fStack_164c * fStack_16cc;
-      fVar13 = ((fStack_164c * fVar13 + local_1650 * fVar12) + fStack_1648 * fStack_1368) +
-               fStack_1648 * fStack_16c8;
-      if (*(char *)(local_17f0 + 5) == '\0') {
-        fVar16 = (fVar18 * local_1650 + fVar10 * local_1830) + fVar19 * local_1650;
-        fVar17 = (fVar18 * local_182c + fVar10 * fStack_164c) + fVar19 * fStack_164c;
-        fVar10 = (fVar18 * fStack_1648 + fVar10 * fStack_1648) + fVar19 * local_1828;
-        local_1480 = (fStack_16ac * local_1650 + local_16b0 * local_1830) + fStack_16a8 * local_1650
+      offsetQuatX = boneInfo[-5];
+      offsetQuatY = boneInfo[-4];
+      offsetQuatZ = boneInfo[-3];
+      scaledQuatX = boneInfo[-2];
+      rotQuatX = (offsetQuatZ * srcQuatY - offsetQuatY * srcQuatZ) + (scaledQuatX * srcQuatX + srcQuatW * offsetQuatX);
+      rotQuatY = (offsetQuatX * srcQuatZ - offsetQuatZ * srcQuatX) + (scaledQuatX * srcQuatY + srcQuatW * offsetQuatY);
+      rotQuatZ = (offsetQuatY * srcQuatX - offsetQuatX * srcQuatY) + (scaledQuatX * srcQuatZ + srcQuatW * offsetQuatZ);
+      rotQuatW = (offsetQuatX * srcQuatX - offsetQuatX * srcQuatX) + (scaledQuatX * srcQuatX + srcQuatW * offsetQuatX);
+      boneXformScaleZ = boneInfo[1] * boneXformScaleZ;
+      boneXformScaleX = boneInfo[-1] * boneXformScaleX;
+      boneXformScaleY = boneXformScaleY * *boneInfo;
+      scaledQuatX = sqrt2X * rotQuatX;
+      scaledQuatY = sqrt2Y * rotQuatY;
+      scaledQuatZ = sqrt2Z * rotQuatZ;
+      srcQuatZ = sqrt2W *
+               (srcQuatW * boneInfo[-2] - ((offsetQuatZ * srcQuatZ + offsetQuatY * srcQuatY) + offsetQuatX * srcQuatX));
+      srcQuatW = (zerosX - scaledQuatX) * scaledQuatX + halvesX;
+      offsetQuatX = (zerosY - scaledQuatY) * scaledQuatY + halvesY;
+      offsetQuatY = (zerosZ - scaledQuatZ) * scaledQuatZ + halvesZ;
+      srcQuatX = srcQuatZ * scaledQuatZ + scaledQuatY * scaledQuatX;
+      srcQuatY = srcQuatZ * scaledQuatX + scaledQuatZ * scaledQuatY;
+      crossVecX = srcQuatZ * scaledQuatY + scaledQuatX * scaledQuatZ;
+      crossAccX = scaledQuatY * scaledQuatX - srcQuatZ * scaledQuatZ;
+      crossVecY = scaledQuatZ * scaledQuatY - srcQuatZ * scaledQuatX;
+      scaledQuatY = scaledQuatX * scaledQuatZ - srcQuatZ * scaledQuatY;
+      crossVecZ = offsetQuatX + srcQuatW;
+      offsetQuatX = offsetQuatY + offsetQuatX;
+      srcQuatW = srcQuatW + offsetQuatY;
+      scaledQuatX = (boneXformScaleX * offsetQuatX + zerosY * crossAccX) + zerosZ * crossVecX;
+      offsetQuatY = (boneXformScaleX * srcQuatX + zerosY * srcQuatW) + zerosZ * crossVecY;
+      offsetQuatZ = (boneXformScaleX * scaledQuatY + zerosY * srcQuatY) + zerosZ * crossVecZ;
+      rotRow1X = (zerosX * offsetQuatX + boneXformScaleY * crossAccX) + zerosZ * crossVecX;
+      rotRow1Y = (zerosX * srcQuatX + boneXformScaleY * srcQuatW) + zerosZ * crossVecY;
+      rotRow1Z = (zerosX * scaledQuatY + boneXformScaleY * srcQuatY) + zerosZ * crossVecZ;
+      rotRow1W = (zerosX * crossAccX + boneXformScaleY * srcQuatX) + zerosZ * crossVecZ;
+      rotRow2X = (zerosX * offsetQuatX + zerosY * crossAccX) + boneXformScaleZ * crossVecX;
+      rotRow2Y = (zerosX * srcQuatX + zerosY * srcQuatW) + boneXformScaleZ * crossVecY;
+      rotRow2Z = (zerosX * scaledQuatY + zerosY * srcQuatY) + boneXformScaleZ * crossVecZ;
+      rotRow2W = (zerosX * crossAccX + zerosY * srcQuatX) + boneXformScaleZ * crossVecZ;
+      srcQuatZ = ((zerosY * crossAccX + zerosX * offsetQuatX) + zerosZ * crossVecX) +
+               zerosX * onesX;
+      srcQuatX = ((zerosY * srcQuatW + zerosX * srcQuatX) + zerosZ * crossVecY) +
+               zerosY * onesY;
+      srcQuatY = ((zerosY * srcQuatY + zerosX * scaledQuatY) + zerosZ * crossVecZ) +
+               zerosZ * onesZ;
+      if (*(char *)(boneInfo + 5) == '\0') {
+        srcQuatW = (offsetQuatY * zerosX + scaledQuatX * invScaleX) + offsetQuatZ * zerosX;
+        offsetQuatX = (offsetQuatY * invScaleY + scaledQuatX * zerosY) + offsetQuatZ * zerosY;
+        scaledQuatX = (offsetQuatY * zerosZ + scaledQuatX * zerosZ) + offsetQuatZ * invScaleZ;
+        scaledRowCX = (rotRow1Y * zerosX + rotRow1X * invScaleX) + rotRow1Z * zerosX
         ;
-        fStack_147c = (fStack_16ac * local_182c + local_16b0 * fStack_164c) +
-                      fStack_16a8 * fStack_164c;
-        fStack_1478 = (fStack_16ac * fStack_1648 + local_16b0 * fStack_1648) +
-                      fStack_16a8 * local_1828;
-        fStack_1474 = (fStack_16ac * fStack_1644 + local_16b0 * fStack_1644) +
-                      fStack_16a8 * fStack_1644;
-        local_1470 = (fStack_169c * local_1650 + local_16a0 * local_1830) + fStack_1698 * local_1650
+        scaledRowCY = (rotRow1Y * invScaleY + rotRow1X * zerosY) +
+                      rotRow1Z * zerosY;
+        scaledRowCZ = (rotRow1Y * zerosZ + rotRow1X * zerosZ) +
+                      rotRow1Z * invScaleZ;
+        scaledRowCW = (rotRow1Y * zerosW + rotRow1X * zerosW) +
+                      rotRow1Z * zerosW;
+        scaledRowDX = (rotRow2Y * zerosX + rotRow2X * invScaleX) + rotRow2Z * zerosX
         ;
-        fStack_146c = (fStack_169c * local_182c + local_16a0 * fStack_164c) +
-                      fStack_1698 * fStack_164c;
-        fStack_1468 = (fStack_169c * fStack_1648 + local_16a0 * fStack_1648) +
-                      fStack_1698 * local_1828;
-        fStack_1464 = (fStack_169c * fStack_1644 + local_16a0 * fStack_1644) +
-                      fStack_1698 * fStack_1644;
-        fVar12 = ((fVar11 * local_1650 + fVar15 * local_1830) + fVar13 * local_1650) +
-                 local_1650 * local_16d0;
-        fVar14 = ((fVar11 * local_182c + fVar15 * fStack_164c) + fVar13 * fStack_164c) +
-                 fStack_164c * fStack_16cc;
-        fVar20 = ((fVar11 * fStack_1648 + fVar15 * fStack_1648) + fVar13 * local_1828) +
-                 fStack_1648 * fStack_16c8;
-        fVar22 = (fVar17 * local_1650 + fVar16 * local_16d0) + fVar10 * local_1650;
-        fVar23 = (fVar17 * fStack_16cc + fVar16 * fStack_164c) + fVar10 * fStack_164c;
-        fVar24 = (fVar17 * fStack_1648 + fVar16 * fStack_1648) + fVar10 * fStack_16c8;
-        fVar11 = (fStack_147c * local_1650 + local_1480 * local_16d0) + fStack_1478 * local_1650;
-        fVar13 = (fStack_147c * fStack_16cc + local_1480 * fStack_164c) + fStack_1478 * fStack_164c;
-        fVar15 = (fStack_147c * fStack_1648 + local_1480 * fStack_1648) + fStack_1478 * fStack_16c8;
-        fStack_1434 = (fStack_147c * fStack_1644 + local_1480 * fStack_1644) +
-                      fStack_1478 * fStack_1644;
-        fVar16 = (fStack_146c * local_1650 + local_1470 * local_16d0) + fStack_1468 * local_1650;
-        fVar17 = (fStack_146c * fStack_16cc + local_1470 * fStack_164c) + fStack_1468 * fStack_164c;
-        fVar19 = (fStack_146c * fStack_1648 + local_1470 * fStack_1648) + fStack_1468 * fStack_16c8;
-        fStack_1424 = (fStack_146c * fStack_1644 + local_1470 * fStack_1644) +
-                      fStack_1468 * fStack_1644;
-        fVar10 = ((fVar14 * local_1650 + fVar12 * local_16d0) + fVar20 * local_1650) +
-                 (local_17f0[2] * (local_17f0[-9] + local_17c0)) * local_16d0;
-        fVar18 = ((fVar14 * fStack_16cc + fVar12 * fStack_164c) + fVar20 * fStack_164c) +
-                 (local_17f0[3] * (local_17f0[-8] + local_17bc)) * fStack_16cc;
-        fVar12 = ((fVar14 * fStack_1648 + fVar12 * fStack_1648) + fVar20 * fStack_16c8) +
-                 (local_17f0[4] * (local_17f0[-7] + local_17b8)) * fStack_16c8;
-        local_1440 = fVar11;
-        fStack_143c = fVar13;
-        fStack_1438 = fVar15;
-        local_1430 = fVar16;
-        fStack_142c = fVar17;
-        fStack_1428 = fVar19;
+        scaledRowDY = (rotRow2Y * invScaleY + rotRow2X * zerosY) +
+                      rotRow2Z * zerosY;
+        scaledRowDZ = (rotRow2Y * zerosZ + rotRow2X * zerosZ) +
+                      rotRow2Z * invScaleZ;
+        scaledRowDW = (rotRow2Y * zerosW + rotRow2X * zerosW) +
+                      rotRow2Z * zerosW;
+        scaledQuatY = ((srcQuatX * zerosX + srcQuatZ * invScaleX) + srcQuatY * zerosX) +
+                 zerosX * onesX;
+        scaledQuatZ = ((srcQuatX * invScaleY + srcQuatZ * zerosY) + srcQuatY * zerosY) +
+                 zerosY * onesY;
+        crossAccX = ((srcQuatX * zerosZ + srcQuatZ * zerosZ) + srcQuatY * invScaleZ) +
+                 zerosZ * onesZ;
+        rowAccX = (offsetQuatX * zerosX + srcQuatW * onesX) + scaledQuatX * zerosX;
+        rowAccY = (offsetQuatX * onesY + srcQuatW * zerosY) + scaledQuatX * zerosY;
+        rowAccZ = (offsetQuatX * zerosZ + srcQuatW * zerosZ) + scaledQuatX * onesZ;
+        srcQuatX = (scaledRowCY * zerosX + scaledRowCX * onesX) + scaledRowCZ * zerosX;
+        srcQuatY = (scaledRowCY * onesY + scaledRowCX * zerosY) + scaledRowCZ * zerosY;
+        srcQuatZ = (scaledRowCY * zerosZ + scaledRowCX * zerosZ) + scaledRowCZ * onesZ;
+        outRowAW = (scaledRowCY * zerosW + scaledRowCX * zerosW) +
+                      scaledRowCZ * zerosW;
+        srcQuatW = (scaledRowDY * zerosX + scaledRowDX * onesX) + scaledRowDZ * zerosX;
+        offsetQuatX = (scaledRowDY * onesY + scaledRowDX * zerosY) + scaledRowDZ * zerosY;
+        offsetQuatZ = (scaledRowDY * zerosZ + scaledRowDX * zerosZ) + scaledRowDZ * onesZ;
+        outRowBW = (scaledRowDY * zerosW + scaledRowDX * zerosW) +
+                      scaledRowDZ * zerosW;
+        scaledQuatX = ((scaledQuatZ * zerosX + scaledQuatY * onesX) + crossAccX * zerosX) +
+                 (boneInfo[2] * (boneInfo[-9] + boneXformPosX)) * onesX;
+        offsetQuatY = ((scaledQuatZ * onesY + scaledQuatY * zerosY) + crossAccX * zerosY) +
+                 (boneInfo[3] * (boneInfo[-8] + boneXformPosY)) * onesY;
+        scaledQuatY = ((scaledQuatZ * zerosZ + scaledQuatY * zerosZ) + crossAccX * onesZ) +
+                 (boneInfo[4] * (boneInfo[-7] + boneXformPosZ)) * onesZ;
+        outRowAX = srcQuatX;
+        outRowAY = srcQuatY;
+        outRowAZ = srcQuatZ;
+        outRowBX = srcQuatW;
+        outRowBY = offsetQuatX;
+        outRowBZ = offsetQuatZ;
       }
       else {
-        fVar16 = local_17f0[0x1b];
-        fVar17 = local_17f0[0x1d];
-        fVar12 = local_17f0[0x1c];
-        fVar14 = (fVar18 * local_1650 + fVar10 * fVar16) + fVar19 * local_1650;
-        fVar20 = (fVar18 * fVar12 + fVar10 * fStack_164c) + fVar19 * fStack_164c;
-        fVar10 = (fVar18 * fStack_1648 + fVar10 * fStack_1648) + fVar19 * fVar17;
-        local_1540 = (fStack_16ac * local_1650 + local_16b0 * fVar16) + fStack_16a8 * local_1650;
-        fStack_153c = (fStack_16ac * fVar12 + local_16b0 * fStack_164c) + fStack_16a8 * fStack_164c;
-        fStack_1538 = (fStack_16ac * fStack_1648 + local_16b0 * fStack_1648) + fStack_16a8 * fVar17;
-        fStack_1534 = (fStack_16ac * fStack_1644 + local_16b0 * fStack_1644) +
-                      fStack_16a8 * fStack_1644;
-        local_1530 = (fStack_169c * local_1650 + local_16a0 * fVar16) + fStack_1698 * local_1650;
-        fStack_152c = (fStack_169c * fVar12 + local_16a0 * fStack_164c) + fStack_1698 * fStack_164c;
-        fStack_1528 = (fStack_169c * fStack_1648 + local_16a0 * fStack_1648) + fStack_1698 * fVar17;
-        fStack_1524 = (fStack_169c * fStack_1644 + local_16a0 * fStack_1644) +
-                      fStack_1698 * fStack_1644;
-        fVar18 = ((fVar11 * local_1650 + fVar15 * fVar16) + fVar13 * local_1650) +
-                 local_1650 * local_16d0;
-        fVar19 = ((fVar11 * fVar12 + fVar15 * fStack_164c) + fVar13 * fStack_164c) +
-                 fStack_164c * fStack_16cc;
-        fVar17 = ((fVar11 * fStack_1648 + fVar15 * fStack_1648) + fVar13 * fVar17) +
-                 fStack_1648 * fStack_16c8;
-        fVar22 = (fVar20 * local_1650 + fVar14 * local_16d0) + fVar10 * local_1650;
-        fVar23 = (fVar20 * fStack_16cc + fVar14 * fStack_164c) + fVar10 * fStack_164c;
-        local_16f0 = (fVar20 * fStack_1648 + fVar14 * fStack_1648) + fVar10 * fStack_16c8;
-        fVar12 = (fStack_153c * local_1650 + local_1540 * local_16d0) + fStack_1538 * local_1650;
-        fVar14 = (fStack_153c * fStack_16cc + local_1540 * fStack_164c) + fStack_1538 * fStack_164c;
-        fVar20 = (fStack_153c * fStack_1648 + local_1540 * fStack_1648) + fStack_1538 * fStack_16c8;
-        local_1660 = local_1650;
-        fStack_165c = fStack_164c;
-        fStack_1658 = fStack_16c8;
-        fStack_1654 = fStack_1644;
-        local_1330 = (fStack_152c * local_1650 + local_1530 * local_16d0) + fStack_1528 * local_1650
+        srcQuatW = boneInfo[0x1b];
+        offsetQuatX = boneInfo[0x1d];
+        scaledQuatY = boneInfo[0x1c];
+        scaledQuatZ = (offsetQuatY * zerosX + scaledQuatX * srcQuatW) + offsetQuatZ * zerosX;
+        crossAccX = (offsetQuatY * scaledQuatY + scaledQuatX * zerosY) + offsetQuatZ * zerosY;
+        scaledQuatX = (offsetQuatY * zerosZ + scaledQuatX * zerosZ) + offsetQuatZ * offsetQuatX;
+        localRowAX = (rotRow1Y * zerosX + rotRow1X * srcQuatW) + rotRow1Z * zerosX;
+        localRowAY = (rotRow1Y * scaledQuatY + rotRow1X * zerosY) + rotRow1Z * zerosY;
+        localRowAZ = (rotRow1Y * zerosZ + rotRow1X * zerosZ) + rotRow1Z * offsetQuatX;
+        localRowAW = (rotRow1Y * zerosW + rotRow1X * zerosW) +
+                      rotRow1Z * zerosW;
+        localRowBX = (rotRow2Y * zerosX + rotRow2X * srcQuatW) + rotRow2Z * zerosX;
+        localRowBY = (rotRow2Y * scaledQuatY + rotRow2X * zerosY) + rotRow2Z * zerosY;
+        localRowBZ = (rotRow2Y * zerosZ + rotRow2X * zerosZ) + rotRow2Z * offsetQuatX;
+        localRowBW = (rotRow2Y * zerosW + rotRow2X * zerosW) +
+                      rotRow2Z * zerosW;
+        offsetQuatY = ((srcQuatX * zerosX + srcQuatZ * srcQuatW) + srcQuatY * zerosX) +
+                 zerosX * onesX;
+        offsetQuatZ = ((srcQuatX * scaledQuatY + srcQuatZ * zerosY) + srcQuatY * zerosY) +
+                 zerosY * onesY;
+        offsetQuatX = ((srcQuatX * zerosZ + srcQuatZ * zerosZ) + srcQuatY * offsetQuatX) +
+                 zerosZ * onesZ;
+        rowAccX = (crossAccX * zerosX + scaledQuatZ * onesX) + scaledQuatX * zerosX;
+        rowAccY = (crossAccX * onesY + scaledQuatZ * zerosY) + scaledQuatX * zerosY;
+        splatX = (crossAccX * zerosZ + scaledQuatZ * zerosZ) + scaledQuatX * onesZ;
+        scaledQuatY = (localRowAY * zerosX + localRowAX * onesX) + localRowAZ * zerosX;
+        scaledQuatZ = (localRowAY * onesY + localRowAX * zerosY) + localRowAZ * zerosY;
+        crossAccX = (localRowAY * zerosZ + localRowAX * zerosZ) + localRowAZ * onesZ;
+        tailVecX = zerosX;
+        tailVecY = zerosY;
+        tailVecZ = onesZ;
+        tailVecW = zerosW;
+        rowTmpX = (localRowBY * zerosX + localRowBX * onesX) + localRowBZ * zerosX
         ;
-        fStack_132c = (fStack_152c * fStack_16cc + local_1530 * fStack_164c) +
-                      fStack_1528 * fStack_164c;
-        fStack_1328 = (fStack_152c * fStack_1648 + local_1530 * fStack_1648) +
-                      fStack_1528 * fStack_16c8;
-        fStack_1324 = (fStack_152c * fStack_1644 + local_1530 * fStack_1644) +
-                      fStack_1528 * fStack_1644;
-        fVar11 = local_17f0[0xf];
-        fVar13 = local_17f0[0x10];
-        fVar15 = local_17f0[0x11];
-        fVar16 = ((fVar19 * local_1650 + fVar18 * local_16d0) + fVar17 * local_1650) +
-                 (local_17f0[-9] + local_17c0) * local_16d0;
-        fVar10 = ((fVar19 * fStack_16cc + fVar18 * fStack_164c) + fVar17 * fStack_164c) +
-                 (local_17f0[-8] + local_17bc) * fStack_16cc;
-        fVar17 = ((fVar19 * fStack_1648 + fVar18 * fStack_1648) + fVar17 * fStack_16c8) +
-                 (local_17f0[-7] + local_17b8) * fStack_16c8;
-        fVar18 = (fVar22 * local_17f0[0xb] + fVar23 * fVar11) + local_16f0 * local_17f0[0x13];
-        fVar19 = (fVar22 * local_17f0[0xc] + fVar23 * fVar13) + local_16f0 * local_17f0[0x14];
-        fVar22 = (fVar22 * local_17f0[0xd] + fVar23 * fVar15) + local_16f0 * local_17f0[0x15];
-        local_14c0 = (fVar12 * local_17f0[0xb] + fVar14 * fVar11) + fVar20 * local_17f0[0x13];
-        fStack_14bc = (fVar12 * local_17f0[0xc] + fVar14 * fVar13) + fVar20 * local_17f0[0x14];
-        fStack_14b8 = (fVar12 * local_17f0[0xd] + fVar14 * fVar15) + fVar20 * local_17f0[0x15];
-        fStack_14b4 = (fVar12 * local_17f0[0xe] + fVar14 * local_17f0[0x12]) +
-                      fVar20 * local_17f0[0x16];
-        local_14b0 = (local_1330 * local_17f0[0xb] + fStack_132c * fVar11) +
-                     fStack_1328 * local_17f0[0x13];
-        fStack_14ac = (local_1330 * local_17f0[0xc] + fStack_132c * fVar13) +
-                      fStack_1328 * local_17f0[0x14];
-        fStack_14a8 = (local_1330 * local_17f0[0xd] + fStack_132c * fVar15) +
-                      fStack_1328 * local_17f0[0x15];
-        fStack_14a4 = (local_1330 * local_17f0[0xe] + fStack_132c * local_17f0[0x12]) +
-                      fStack_1328 * local_17f0[0x16];
-        fVar11 = ((fVar16 * local_17f0[0xb] + fVar10 * fVar11) + fVar17 * local_17f0[0x13]) +
-                 local_17f0[0x17] * local_16d0;
-        fVar13 = ((fVar16 * local_17f0[0xc] + fVar10 * fVar13) + fVar17 * local_17f0[0x14]) +
-                 local_17f0[0x18] * fStack_16cc;
-        fVar15 = ((fVar16 * local_17f0[0xd] + fVar10 * fVar15) + fVar17 * local_17f0[0x15]) +
-                 local_17f0[0x19] * fStack_16c8;
-        fVar16 = (fVar19 * local_1650 + fVar18 * local_1830) + fVar22 * local_1650;
-        fVar10 = (fVar19 * local_182c + fVar18 * fStack_164c) + fVar22 * fStack_164c;
-        fVar17 = (fVar19 * fStack_1648 + fVar18 * fStack_1648) + fVar22 * local_1828;
-        local_1500 = (fStack_14bc * local_1650 + local_14c0 * local_1830) + fStack_14b8 * local_1650
+        rowTmpY = (localRowBY * onesY + localRowBX * zerosY) +
+                      localRowBZ * zerosY;
+        rowTmpZ = (localRowBY * zerosZ + localRowBX * zerosZ) +
+                      localRowBZ * onesZ;
+        rowTmpW = (localRowBY * zerosW + localRowBX * zerosW) +
+                      localRowBZ * zerosW;
+        srcQuatX = boneInfo[0xf];
+        srcQuatY = boneInfo[0x10];
+        srcQuatZ = boneInfo[0x11];
+        srcQuatW = ((offsetQuatZ * zerosX + offsetQuatY * onesX) + offsetQuatX * zerosX) +
+                 (boneInfo[-9] + boneXformPosX) * onesX;
+        scaledQuatX = ((offsetQuatZ * onesY + offsetQuatY * zerosY) + offsetQuatX * zerosY) +
+                 (boneInfo[-8] + boneXformPosY) * onesY;
+        offsetQuatX = ((offsetQuatZ * zerosZ + offsetQuatY * zerosZ) + offsetQuatX * onesZ) +
+                 (boneInfo[-7] + boneXformPosZ) * onesZ;
+        offsetQuatY = (rowAccX * boneInfo[0xb] + rowAccY * srcQuatX) + splatX * boneInfo[0x13];
+        offsetQuatZ = (rowAccX * boneInfo[0xc] + rowAccY * srcQuatY) + splatX * boneInfo[0x14];
+        rowAccX = (rowAccX * boneInfo[0xd] + rowAccY * srcQuatZ) + splatX * boneInfo[0x15];
+        parentRowAX = (scaledQuatY * boneInfo[0xb] + scaledQuatZ * srcQuatX) + crossAccX * boneInfo[0x13];
+        parentRowAY = (scaledQuatY * boneInfo[0xc] + scaledQuatZ * srcQuatY) + crossAccX * boneInfo[0x14];
+        parentRowAZ = (scaledQuatY * boneInfo[0xd] + scaledQuatZ * srcQuatZ) + crossAccX * boneInfo[0x15];
+        parentRowAW = (scaledQuatY * boneInfo[0xe] + scaledQuatZ * boneInfo[0x12]) +
+                      crossAccX * boneInfo[0x16];
+        parentRowBX = (rowTmpX * boneInfo[0xb] + rowTmpY * srcQuatX) +
+                     rowTmpZ * boneInfo[0x13];
+        parentRowBY = (rowTmpX * boneInfo[0xc] + rowTmpY * srcQuatY) +
+                      rowTmpZ * boneInfo[0x14];
+        parentRowBZ = (rowTmpX * boneInfo[0xd] + rowTmpY * srcQuatZ) +
+                      rowTmpZ * boneInfo[0x15];
+        parentRowBW = (rowTmpX * boneInfo[0xe] + rowTmpY * boneInfo[0x12]) +
+                      rowTmpZ * boneInfo[0x16];
+        srcQuatX = ((srcQuatW * boneInfo[0xb] + scaledQuatX * srcQuatX) + offsetQuatX * boneInfo[0x13]) +
+                 boneInfo[0x17] * onesX;
+        srcQuatY = ((srcQuatW * boneInfo[0xc] + scaledQuatX * srcQuatY) + offsetQuatX * boneInfo[0x14]) +
+                 boneInfo[0x18] * onesY;
+        srcQuatZ = ((srcQuatW * boneInfo[0xd] + scaledQuatX * srcQuatZ) + offsetQuatX * boneInfo[0x15]) +
+                 boneInfo[0x19] * onesZ;
+        srcQuatW = (offsetQuatZ * zerosX + offsetQuatY * invScaleX) + rowAccX * zerosX;
+        scaledQuatX = (offsetQuatZ * invScaleY + offsetQuatY * zerosY) + rowAccX * zerosY;
+        offsetQuatX = (offsetQuatZ * zerosZ + offsetQuatY * zerosZ) + rowAccX * invScaleZ;
+        scaledRowAX = (parentRowAY * zerosX + parentRowAX * invScaleX) + parentRowAZ * zerosX
         ;
-        fStack_14fc = (fStack_14bc * local_182c + local_14c0 * fStack_164c) +
-                      fStack_14b8 * fStack_164c;
-        fStack_14f8 = (fStack_14bc * fStack_1648 + local_14c0 * fStack_1648) +
-                      fStack_14b8 * local_1828;
-        fStack_14f4 = (fStack_14bc * fStack_1644 + local_14c0 * fStack_1644) +
-                      fStack_14b8 * fStack_1644;
-        local_14f0 = (fStack_14ac * local_1650 + local_14b0 * local_1830) + fStack_14a8 * local_1650
+        scaledRowAY = (parentRowAY * invScaleY + parentRowAX * zerosY) +
+                      parentRowAZ * zerosY;
+        scaledRowAZ = (parentRowAY * zerosZ + parentRowAX * zerosZ) +
+                      parentRowAZ * invScaleZ;
+        scaledRowAW = (parentRowAY * zerosW + parentRowAX * zerosW) +
+                      parentRowAZ * zerosW;
+        scaledRowBX = (parentRowBY * zerosX + parentRowBX * invScaleX) + parentRowBZ * zerosX
         ;
-        fStack_14ec = (fStack_14ac * local_182c + local_14b0 * fStack_164c) +
-                      fStack_14a8 * fStack_164c;
-        fStack_14e8 = (fStack_14ac * fStack_1648 + local_14b0 * fStack_1648) +
-                      fStack_14a8 * local_1828;
-        fStack_14e4 = (fStack_14ac * fStack_1644 + local_14b0 * fStack_1644) +
-                      fStack_14a8 * fStack_1644;
-        fVar12 = ((fVar13 * local_1650 + fVar11 * local_1830) + fVar15 * local_1650) +
-                 local_1650 * local_16d0;
-        fVar14 = ((fVar13 * local_182c + fVar11 * fStack_164c) + fVar15 * fStack_164c) +
-                 fStack_164c * fStack_16cc;
-        fVar20 = ((fVar13 * fStack_1648 + fVar11 * fStack_1648) + fVar15 * local_1828) +
-                 fStack_1648 * fStack_16c8;
-        fVar22 = (fVar10 * local_1650 + fVar16 * local_16d0) + fVar17 * local_1650;
-        fVar23 = (fVar10 * fStack_16cc + fVar16 * fStack_164c) + fVar17 * fStack_164c;
-        fVar24 = (fVar10 * fStack_1648 + fVar16 * fStack_1648) + fVar17 * fStack_16c8;
-        fVar11 = (fStack_14fc * local_1650 + local_1500 * local_16d0) + fStack_14f8 * local_1650;
-        fVar13 = (fStack_14fc * fStack_16cc + local_1500 * fStack_164c) + fStack_14f8 * fStack_164c;
-        fVar15 = (fStack_14fc * fStack_1648 + local_1500 * fStack_1648) + fStack_14f8 * fStack_16c8;
-        fStack_13f4 = (fStack_14fc * fStack_1644 + local_1500 * fStack_1644) +
-                      fStack_14f8 * fStack_1644;
-        fVar16 = (fStack_14ec * local_1650 + local_14f0 * local_16d0) + fStack_14e8 * local_1650;
-        fVar17 = (fStack_14ec * fStack_16cc + local_14f0 * fStack_164c) + fStack_14e8 * fStack_164c;
-        fVar19 = (fStack_14ec * fStack_1648 + local_14f0 * fStack_1648) + fStack_14e8 * fStack_16c8;
-        fStack_13e4 = (fStack_14ec * fStack_1644 + local_14f0 * fStack_1644) +
-                      fStack_14e8 * fStack_1644;
-        fVar10 = ((fVar14 * local_1650 + fVar12 * local_16d0) + fVar20 * local_1650) +
-                 local_17f0[6] * local_16d0;
-        fVar18 = ((fVar14 * fStack_16cc + fVar12 * fStack_164c) + fVar20 * fStack_164c) +
-                 local_17f0[7] * fStack_16cc;
-        fVar12 = ((fVar14 * fStack_1648 + fVar12 * fStack_1648) + fVar20 * fStack_16c8) +
-                 local_17f0[8] * fStack_16c8;
-        fStack_16ec = local_16f0;
-        fStack_16e8 = local_16f0;
-        fStack_16e4 = local_16f0;
-        local_1400 = fVar11;
-        fStack_13fc = fVar13;
-        fStack_13f8 = fVar15;
-        local_13f0 = fVar16;
-        fStack_13ec = fVar17;
-        fStack_13e8 = fVar19;
+        scaledRowBY = (parentRowBY * invScaleY + parentRowBX * zerosY) +
+                      parentRowBZ * zerosY;
+        scaledRowBZ = (parentRowBY * zerosZ + parentRowBX * zerosZ) +
+                      parentRowBZ * invScaleZ;
+        scaledRowBW = (parentRowBY * zerosW + parentRowBX * zerosW) +
+                      parentRowBZ * zerosW;
+        scaledQuatY = ((srcQuatY * zerosX + srcQuatX * invScaleX) + srcQuatZ * zerosX) +
+                 zerosX * onesX;
+        scaledQuatZ = ((srcQuatY * invScaleY + srcQuatX * zerosY) + srcQuatZ * zerosY) +
+                 zerosY * onesY;
+        crossAccX = ((srcQuatY * zerosZ + srcQuatX * zerosZ) + srcQuatZ * invScaleZ) +
+                 zerosZ * onesZ;
+        rowAccX = (scaledQuatX * zerosX + srcQuatW * onesX) + offsetQuatX * zerosX;
+        rowAccY = (scaledQuatX * onesY + srcQuatW * zerosY) + offsetQuatX * zerosY;
+        rowAccZ = (scaledQuatX * zerosZ + srcQuatW * zerosZ) + offsetQuatX * onesZ;
+        srcQuatX = (scaledRowAY * zerosX + scaledRowAX * onesX) + scaledRowAZ * zerosX;
+        srcQuatY = (scaledRowAY * onesY + scaledRowAX * zerosY) + scaledRowAZ * zerosY;
+        srcQuatZ = (scaledRowAY * zerosZ + scaledRowAX * zerosZ) + scaledRowAZ * onesZ;
+        outRowCW = (scaledRowAY * zerosW + scaledRowAX * zerosW) +
+                      scaledRowAZ * zerosW;
+        srcQuatW = (scaledRowBY * zerosX + scaledRowBX * onesX) + scaledRowBZ * zerosX;
+        offsetQuatX = (scaledRowBY * onesY + scaledRowBX * zerosY) + scaledRowBZ * zerosY;
+        offsetQuatZ = (scaledRowBY * zerosZ + scaledRowBX * zerosZ) + scaledRowBZ * onesZ;
+        outRowDW = (scaledRowBY * zerosW + scaledRowBX * zerosW) +
+                      scaledRowBZ * zerosW;
+        scaledQuatX = ((scaledQuatZ * zerosX + scaledQuatY * onesX) + crossAccX * zerosX) +
+                 boneInfo[6] * onesX;
+        offsetQuatY = ((scaledQuatZ * onesY + scaledQuatY * zerosY) + crossAccX * zerosY) +
+                 boneInfo[7] * onesY;
+        scaledQuatY = ((scaledQuatZ * zerosZ + scaledQuatY * zerosZ) + crossAccX * onesZ) +
+                 boneInfo[8] * onesZ;
+        splatY = splatX;
+        splatZ = splatX;
+        splatW = splatX;
+        outRowCX = srcQuatX;
+        outRowCY = srcQuatY;
+        outRowCZ = srcQuatZ;
+        outRowDX = srcQuatW;
+        outRowDY = offsetQuatX;
+        outRowDZ = offsetQuatZ;
       }
-      local_1730 = (fVar23 * local_1760 + fVar22 * local_1770) + fVar24 * local_1750;
-      fStack_172c = (fVar23 * fStack_175c + fVar22 * fStack_176c) + fVar24 * fStack_174c;
-      fStack_1728 = (fVar23 * fStack_1758 + fVar22 * fStack_1768) + fVar24 * fStack_1748;
-      fStack_1724 = (fVar23 * fStack_1754 + fVar22 * fStack_1764) + fVar24 * fStack_1744;
-      local_1720 = (fVar13 * local_1760 + fVar11 * local_1770) + fVar15 * local_1750;
-      fStack_171c = (fVar13 * fStack_175c + fVar11 * fStack_176c) + fVar15 * fStack_174c;
-      fStack_1718 = (fVar13 * fStack_1758 + fVar11 * fStack_1768) + fVar15 * fStack_1748;
-      fStack_1714 = (fVar13 * fStack_1754 + fVar11 * fStack_1764) + fVar15 * fStack_1744;
-      local_1710 = (fVar17 * local_1760 + fVar16 * local_1770) + fVar19 * local_1750;
-      fStack_170c = (fVar17 * fStack_175c + fVar16 * fStack_176c) + fVar19 * fStack_174c;
-      fStack_1708 = (fVar17 * fStack_1758 + fVar16 * fStack_1768) + fVar19 * fStack_1748;
-      fStack_1704 = (fVar17 * fStack_1754 + fVar16 * fStack_1764) + fVar19 * fStack_1744;
-      local_1700 = ((fVar18 * local_1760 + fVar10 * local_1770) + fVar12 * local_1750) +
-                   local_1740 * local_16d0;
-      fStack_16fc = ((fVar18 * fStack_175c + fVar10 * fStack_176c) + fVar12 * fStack_174c) +
-                    fStack_173c * fStack_16cc;
-      fStack_16f8 = ((fVar18 * fStack_1758 + fVar10 * fStack_1768) + fVar12 * fStack_1748) +
-                    fStack_1738 * fStack_16c8;
-      fStack_16f4 = ((fVar18 * fStack_1754 + fVar10 * fStack_1764) + fVar12 * fStack_1744) +
-                    fStack_1734 * fStack_16c4;
-      iVar1 = *(int *)(param_2[2] + local_1824 * 4);
-      local_1798 = local_17b4;
-      local_1794 = local_17b0;
-      local_1790 = local_17ac;
-      fStack_1364 = fStack_1368;
-      if ((DAT_01634380 == -1) || (DAT_01634380 == iVar1)) {
-        (*DAT_01634378_s0079_7a20)(iVar1,&local_1730,&local_17b4,DAT_0163437c);
+      boneWorldM00 = (rowAccY * curWorldM04 + rowAccX * curWorldM00) + rowAccZ * curWorldM08;
+      boneWorldM01 = (rowAccY * curWorldM05 + rowAccX * curWorldM01) + rowAccZ * curWorldM09;
+      boneWorldM02 = (rowAccY * curWorldM06 + rowAccX * curWorldM02) + rowAccZ * curWorldM10;
+      boneWorldM03 = (rowAccY * curWorldM07 + rowAccX * curWorldM03) + rowAccZ * curWorldM11;
+      boneWorldM04 = (srcQuatY * curWorldM04 + srcQuatX * curWorldM00) + srcQuatZ * curWorldM08;
+      boneWorldM05 = (srcQuatY * curWorldM05 + srcQuatX * curWorldM01) + srcQuatZ * curWorldM09;
+      boneWorldM06 = (srcQuatY * curWorldM06 + srcQuatX * curWorldM02) + srcQuatZ * curWorldM10;
+      boneWorldM07 = (srcQuatY * curWorldM07 + srcQuatX * curWorldM03) + srcQuatZ * curWorldM11;
+      boneWorldM08 = (offsetQuatX * curWorldM04 + srcQuatW * curWorldM00) + offsetQuatZ * curWorldM08;
+      boneWorldM09 = (offsetQuatX * curWorldM05 + srcQuatW * curWorldM01) + offsetQuatZ * curWorldM09;
+      boneWorldM10 = (offsetQuatX * curWorldM06 + srcQuatW * curWorldM02) + offsetQuatZ * curWorldM10;
+      boneWorldM11 = (offsetQuatX * curWorldM07 + srcQuatW * curWorldM03) + offsetQuatZ * curWorldM11;
+      boneWorldM12 = ((offsetQuatY * curWorldM04 + scaledQuatX * curWorldM00) + scaledQuatY * curWorldM08) +
+                   curWorldM12 * onesX;
+      boneWorldM13 = ((offsetQuatY * curWorldM05 + scaledQuatX * curWorldM01) + scaledQuatY * curWorldM09) +
+                    curWorldM13 * onesY;
+      boneWorldM14 = ((offsetQuatY * curWorldM06 + scaledQuatX * curWorldM02) + scaledQuatY * curWorldM10) +
+                    curWorldM14 * onesZ;
+      boneWorldM15 = ((offsetQuatY * curWorldM07 + scaledQuatX * curWorldM03) + scaledQuatY * curWorldM11) +
+                    curWorldM15 * onesW;
+      tableEntry = *(int *)(pItemTables[2] + itemIndex * 4);
+      scaleCopyX = boneXformScaleX;
+      scaleCopyY = boneXformScaleY;
+      scaleCopyZ = boneXformScaleZ;
+      crossVecW = crossVecZ;
+      if ((DAT_01634380 == -1) || (DAT_01634380 == tableEntry)) {
+        (*DAT_01634378_s0079_7a20)(tableEntry,&boneWorldM00,&boneXformScaleX,DAT_0163437c);
       }
-      pfVar4 = (float *)(*param_1 + local_17e0);
-      fVar11 = pfVar4[6];
-      fVar13 = *pfVar4;
-      fVar15 = pfVar4[1];
-      fVar16 = pfVar4[2];
-      fVar10 = pfVar4[4];
-      fVar17 = (fVar15 * local_1720 + fVar13 * local_1730) + fVar16 * local_1710;
-      fVar18 = (fVar15 * fStack_171c + fVar13 * fStack_172c) + fVar16 * fStack_170c;
-      fVar19 = (fVar15 * fStack_1718 + fVar13 * fStack_1728) + fVar16 * fStack_1708;
-      fVar12 = (fVar15 * fStack_1714 + fVar13 * fStack_1724) + fVar16 * fStack_1704;
-      fVar13 = pfVar4[5];
-      fVar15 = pfVar4[9];
-      fVar14 = (fVar13 * local_1720 + fVar10 * local_1730) + fVar11 * local_1710;
-      fVar20 = (fVar13 * fStack_171c + fVar10 * fStack_172c) + fVar11 * fStack_170c;
-      fVar22 = (fVar13 * fStack_1718 + fVar10 * fStack_1728) + fVar11 * fStack_1708;
-      fVar10 = (fVar13 * fStack_1714 + fVar10 * fStack_1724) + fVar11 * fStack_1704;
-      fVar11 = pfVar4[8];
-      fVar13 = pfVar4[10];
-      fVar16 = pfVar4[0xd];
-      fVar23 = (fVar15 * local_1720 + fVar11 * local_1730) + fVar13 * local_1710;
-      fVar24 = (fVar15 * fStack_171c + fVar11 * fStack_172c) + fVar13 * fStack_170c;
-      fVar21 = (fVar15 * fStack_1718 + fVar11 * fStack_1728) + fVar13 * fStack_1708;
-      fVar15 = (fVar15 * fStack_1714 + fVar11 * fStack_1724) + fVar13 * fStack_1704;
-      fVar11 = pfVar4[0xc];
-      fVar13 = pfVar4[0xe];
-      fStack_15e0 = ((fVar16 * local_1720 + fVar11 * local_1730) + fVar13 * local_1710) +
-                    local_1700 * local_16d0;
-      fStack_15dc = ((fVar16 * fStack_171c + fVar11 * fStack_172c) + fVar13 * fStack_170c) +
-                    fStack_16fc * fStack_16cc;
-      fStack_15d8 = ((fVar16 * fStack_1718 + fVar11 * fStack_1728) + fVar13 * fStack_1708) +
-                    fStack_16f8 * fStack_16c8;
-      fStack_15d4 = ((fVar16 * fStack_1714 + fVar11 * fStack_1724) + fVar13 * fStack_1704) +
-                    fStack_16f4 * fStack_16c4;
-      fStack_1640 = fVar17;
-      fStack_163c = fVar18;
-      fStack_1638 = fVar19;
-      fStack_1634 = fVar12;
-      fStack_1680 = fVar14;
-      fStack_167c = fVar20;
-      fStack_1678 = fVar22;
-      fStack_1674 = fVar10;
-      fStack_1620 = fVar23;
-      fStack_161c = fVar24;
-      fStack_1618 = fVar21;
-      fStack_1614 = fVar15;
-      if (param_6 != (float *)0x0) {
-        fVar11 = *param_6;
-        fVar13 = param_6[1];
-        fVar16 = param_6[2];
-        fVar2 = param_6[4];
-        fVar3 = param_6[5];
-        fStack_1640 = (fVar11 * fVar17 + fVar13 * fVar14) + fVar16 * fVar23;
-        fStack_163c = (fVar11 * fVar18 + fVar13 * fVar20) + fVar16 * fVar24;
-        fStack_1638 = (fVar11 * fVar19 + fVar13 * fVar22) + fVar16 * fVar21;
-        fStack_1634 = (fVar11 * fVar12 + fVar13 * fVar10) + fVar16 * fVar15;
-        fVar11 = param_6[6];
-        fStack_1680 = (fVar2 * fVar17 + fVar3 * fVar14) + fVar11 * fVar23;
-        fStack_167c = (fVar2 * fVar18 + fVar3 * fVar20) + fVar11 * fVar24;
-        fStack_1678 = (fVar2 * fVar19 + fVar3 * fVar22) + fVar11 * fVar21;
-        fStack_1674 = (fVar2 * fVar12 + fVar3 * fVar10) + fVar11 * fVar15;
-        fVar11 = param_6[8];
-        fVar13 = param_6[9];
-        fVar16 = param_6[10];
-        fStack_1620 = (fVar11 * fVar17 + fVar13 * fVar14) + fVar16 * fVar23;
-        fStack_161c = (fVar11 * fVar18 + fVar13 * fVar20) + fVar16 * fVar24;
-        fStack_1618 = (fVar11 * fVar19 + fVar13 * fVar22) + fVar16 * fVar21;
-        fStack_1614 = (fVar11 * fVar12 + fVar13 * fVar10) + fVar16 * fVar15;
-        fVar11 = param_6[0xc];
-        fVar13 = param_6[0xd];
-        fVar16 = param_6[0xe];
-        fStack_15e0 = ((fVar11 * fVar17 + fVar13 * fVar14) + fVar16 * fVar23) +
-                      fStack_15e0 * local_16d0;
-        fStack_15dc = ((fVar11 * fVar18 + fVar13 * fVar20) + fVar16 * fVar24) +
-                      fStack_15dc * fStack_16cc;
-        fStack_15d8 = ((fVar11 * fVar19 + fVar13 * fVar22) + fVar16 * fVar21) +
-                      fStack_15d8 * fStack_16c8;
-        fStack_15d4 = ((fVar11 * fVar12 + fVar13 * fVar10) + fVar16 * fVar15) +
-                      fStack_15d4 * fStack_16c4;
-        fStack_13c0 = fStack_1680;
-        fStack_13bc = fStack_167c;
-        fStack_13b8 = fStack_1678;
-        fStack_13b4 = fStack_1674;
-        fStack_13b0 = fStack_1620;
-        fStack_13ac = fStack_161c;
-        fStack_13a8 = fStack_1618;
-        fStack_13a4 = fStack_1614;
+      nextScaleStack = (float *)(*pPoseBase + poseByteOffset);
+      srcQuatX = nextScaleStack[6];
+      srcQuatY = *nextScaleStack;
+      srcQuatZ = nextScaleStack[1];
+      srcQuatW = nextScaleStack[2];
+      scaledQuatX = nextScaleStack[4];
+      offsetQuatX = (srcQuatZ * boneWorldM04 + srcQuatY * boneWorldM00) + srcQuatW * boneWorldM08;
+      offsetQuatY = (srcQuatZ * boneWorldM05 + srcQuatY * boneWorldM01) + srcQuatW * boneWorldM09;
+      offsetQuatZ = (srcQuatZ * boneWorldM06 + srcQuatY * boneWorldM02) + srcQuatW * boneWorldM10;
+      scaledQuatY = (srcQuatZ * boneWorldM07 + srcQuatY * boneWorldM03) + srcQuatW * boneWorldM11;
+      srcQuatY = nextScaleStack[5];
+      srcQuatZ = nextScaleStack[9];
+      scaledQuatZ = (srcQuatY * boneWorldM04 + scaledQuatX * boneWorldM00) + srcQuatX * boneWorldM08;
+      crossAccX = (srcQuatY * boneWorldM05 + scaledQuatX * boneWorldM01) + srcQuatX * boneWorldM09;
+      rowAccX = (srcQuatY * boneWorldM06 + scaledQuatX * boneWorldM02) + srcQuatX * boneWorldM10;
+      scaledQuatX = (srcQuatY * boneWorldM07 + scaledQuatX * boneWorldM03) + srcQuatX * boneWorldM11;
+      srcQuatX = nextScaleStack[8];
+      srcQuatY = nextScaleStack[10];
+      srcQuatW = nextScaleStack[0xd];
+      rowAccY = (srcQuatZ * boneWorldM04 + srcQuatX * boneWorldM00) + srcQuatY * boneWorldM08;
+      rowAccZ = (srcQuatZ * boneWorldM05 + srcQuatX * boneWorldM01) + srcQuatY * boneWorldM09;
+      poseRow2Z = (srcQuatZ * boneWorldM06 + srcQuatX * boneWorldM02) + srcQuatY * boneWorldM10;
+      srcQuatZ = (srcQuatZ * boneWorldM07 + srcQuatX * boneWorldM03) + srcQuatY * boneWorldM11;
+      srcQuatX = nextScaleStack[0xc];
+      srcQuatY = nextScaleStack[0xe];
+      finalRow3X = ((srcQuatW * boneWorldM04 + srcQuatX * boneWorldM00) + srcQuatY * boneWorldM08) +
+                    boneWorldM12 * onesX;
+      finalRow3Y = ((srcQuatW * boneWorldM05 + srcQuatX * boneWorldM01) + srcQuatY * boneWorldM09) +
+                    boneWorldM13 * onesY;
+      finalRow3Z = ((srcQuatW * boneWorldM06 + srcQuatX * boneWorldM02) + srcQuatY * boneWorldM10) +
+                    boneWorldM14 * onesZ;
+      finalRow3W = ((srcQuatW * boneWorldM07 + srcQuatX * boneWorldM03) + srcQuatY * boneWorldM11) +
+                    boneWorldM15 * onesW;
+      finalRow0X = offsetQuatX;
+      finalRow0Y = offsetQuatY;
+      finalRow0Z = offsetQuatZ;
+      finalRow0W = scaledQuatY;
+      finalRow1X = scaledQuatZ;
+      finalRow1Y = crossAccX;
+      finalRow1Z = rowAccX;
+      finalRow1W = scaledQuatX;
+      finalRow2X = rowAccY;
+      finalRow2Y = rowAccZ;
+      finalRow2Z = poseRow2Z;
+      finalRow2W = srcQuatZ;
+      if (pPostMatrix != (float *)0x0) {
+        srcQuatX = *pPostMatrix;
+        srcQuatY = pPostMatrix[1];
+        srcQuatW = pPostMatrix[2];
+        postRow1X = pPostMatrix[4];
+        postRow1Y = pPostMatrix[5];
+        finalRow0X = (srcQuatX * offsetQuatX + srcQuatY * scaledQuatZ) + srcQuatW * rowAccY;
+        finalRow0Y = (srcQuatX * offsetQuatY + srcQuatY * crossAccX) + srcQuatW * rowAccZ;
+        finalRow0Z = (srcQuatX * offsetQuatZ + srcQuatY * rowAccX) + srcQuatW * poseRow2Z;
+        finalRow0W = (srcQuatX * scaledQuatY + srcQuatY * scaledQuatX) + srcQuatW * srcQuatZ;
+        srcQuatX = pPostMatrix[6];
+        finalRow1X = (postRow1X * offsetQuatX + postRow1Y * scaledQuatZ) + srcQuatX * rowAccY;
+        finalRow1Y = (postRow1X * offsetQuatY + postRow1Y * crossAccX) + srcQuatX * rowAccZ;
+        finalRow1Z = (postRow1X * offsetQuatZ + postRow1Y * rowAccX) + srcQuatX * poseRow2Z;
+        finalRow1W = (postRow1X * scaledQuatY + postRow1Y * scaledQuatX) + srcQuatX * srcQuatZ;
+        srcQuatX = pPostMatrix[8];
+        srcQuatY = pPostMatrix[9];
+        srcQuatW = pPostMatrix[10];
+        finalRow2X = (srcQuatX * offsetQuatX + srcQuatY * scaledQuatZ) + srcQuatW * rowAccY;
+        finalRow2Y = (srcQuatX * offsetQuatY + srcQuatY * crossAccX) + srcQuatW * rowAccZ;
+        finalRow2Z = (srcQuatX * offsetQuatZ + srcQuatY * rowAccX) + srcQuatW * poseRow2Z;
+        finalRow2W = (srcQuatX * scaledQuatY + srcQuatY * scaledQuatX) + srcQuatW * srcQuatZ;
+        srcQuatX = pPostMatrix[0xc];
+        srcQuatY = pPostMatrix[0xd];
+        srcQuatW = pPostMatrix[0xe];
+        finalRow3X = ((srcQuatX * offsetQuatX + srcQuatY * scaledQuatZ) + srcQuatW * rowAccY) +
+                      finalRow3X * onesX;
+        finalRow3Y = ((srcQuatX * offsetQuatY + srcQuatY * crossAccX) + srcQuatW * rowAccZ) +
+                      finalRow3Y * onesY;
+        finalRow3Z = ((srcQuatX * offsetQuatZ + srcQuatY * rowAccX) + srcQuatW * poseRow2Z) +
+                      finalRow3Z * onesZ;
+        finalRow3W = ((srcQuatX * scaledQuatY + srcQuatY * scaledQuatX) + srcQuatW * srcQuatZ) +
+                      finalRow3W * onesW;
+        paramRowAX = finalRow1X;
+        paramRowAY = finalRow1Y;
+        paramRowAZ = finalRow1Z;
+        paramRowAW = finalRow1W;
+        paramRowBX = finalRow2X;
+        paramRowBY = finalRow2Y;
+        paramRowBZ = finalRow2Z;
+        paramRowBW = finalRow2W;
       }
-      iVar1 = *param_2;
-      pfVar7[-2] = fStack_1640;
-      pfVar7[-1] = fStack_1680;
-      *pfVar7 = fStack_1620;
-      pfVar7[1] = fStack_15e0;
-      pfVar7[2] = fStack_163c;
-      pfVar7[3] = fStack_167c;
-      pfVar7[4] = fStack_161c;
-      pfVar7[5] = fStack_15dc;
-      pfVar7[6] = fStack_1638;
-      pfVar7[7] = fStack_1678;
-      pfVar7[8] = fStack_1618;
-      pfVar7[9] = fStack_15d8;
-      uVar5 = *(unsigned int *)(iVar1 + local_1824 * 4) & 3;
-      if (uVar5 == 0) {
-LAB_00798c60:
-        local_1770 = local_1730;
-        fStack_176c = fStack_172c;
-        fStack_1768 = fStack_1728;
-        fStack_1764 = fStack_1724;
-        local_1760 = local_1720;
-        fStack_175c = fStack_171c;
-        fStack_1758 = fStack_1718;
-        fStack_1754 = fStack_1714;
-        local_1750 = local_1710;
-        fStack_174c = fStack_170c;
-        fStack_1748 = fStack_1708;
-        fStack_1744 = fStack_1704;
-        pfVar4 = pfVar6;
-        pfVar9 = pfVar8;
-        local_1830 = 1.0 / local_17b4;
-        local_182c = 1.0 / local_17b0;
-        local_1828 = 1.0 / local_17ac;
-        local_1740 = local_1700;
-        fStack_173c = fStack_16fc;
-        fStack_1738 = fStack_16f8;
-        fStack_1734 = fStack_16f4;
+      tableEntry = *pItemTables;
+      outMatrix[-2] = finalRow0X;
+      outMatrix[-1] = finalRow1X;
+      *outMatrix = finalRow2X;
+      outMatrix[1] = finalRow3X;
+      outMatrix[2] = finalRow0Y;
+      outMatrix[3] = finalRow1Y;
+      outMatrix[4] = finalRow2Y;
+      outMatrix[5] = finalRow3Y;
+      outMatrix[6] = finalRow0Z;
+      outMatrix[7] = finalRow1Z;
+      outMatrix[8] = finalRow2Z;
+      outMatrix[9] = finalRow3Z;
+      stackOp = *(unsigned int *)(tableEntry + itemIndex * 4) & 3;
+      if (stackOp == 2) {
+        *matrixStack = curWorldM00;
+        matrixStack[1] = curWorldM01;
+        matrixStack[2] = curWorldM02;
+        matrixStack[3] = curWorldM03;
+        *scaleStack = invScaleX;
+        matrixStack[4] = curWorldM04;
+        matrixStack[5] = curWorldM05;
+        matrixStack[6] = curWorldM06;
+        matrixStack[7] = curWorldM07;
+        scaleStack[1] = invScaleY;
+        matrixStack[8] = curWorldM08;
+        matrixStack[9] = curWorldM09;
+        matrixStack[10] = curWorldM10;
+        matrixStack[0xb] = curWorldM11;
+        matrixStack[0xc] = curWorldM12;
+        matrixStack[0xd] = curWorldM13;
+        matrixStack[0xe] = curWorldM14;
+        matrixStack[0xf] = curWorldM15;
+        scaleStack[2] = invScaleZ;
+        matrixStack = matrixStack + 0x10;
+        scaleStack = scaleStack + 3;
       }
-      else if (uVar5 == 1) {
-        local_1770 = pfVar8[-0x10];
-        fStack_176c = pfVar8[-0xf];
-        fStack_1768 = pfVar8[-0xe];
-        fStack_1764 = pfVar8[-0xd];
-        local_1830 = pfVar6[-3];
-        pfVar9 = pfVar8 + -0x10;
-        pfVar4 = pfVar6 + -3;
-        local_1760 = pfVar8[-0xc];
-        fStack_175c = pfVar8[-0xb];
-        fStack_1758 = pfVar8[-10];
-        fStack_1754 = pfVar8[-9];
-        local_182c = pfVar6[-2];
-        local_1750 = pfVar8[-8];
-        fStack_174c = pfVar8[-7];
-        fStack_1748 = pfVar8[-6];
-        fStack_1744 = pfVar8[-5];
-        local_1740 = pfVar8[-4];
-        fStack_173c = pfVar8[-3];
-        fStack_1738 = pfVar8[-2];
-        fStack_1734 = pfVar8[-1];
-        local_1828 = pfVar6[-1];
+      if (stackOp == 0 || stackOp == 2) {
+        curWorldM00 = boneWorldM00;
+        curWorldM01 = boneWorldM01;
+        curWorldM02 = boneWorldM02;
+        curWorldM03 = boneWorldM03;
+        curWorldM04 = boneWorldM04;
+        curWorldM05 = boneWorldM05;
+        curWorldM06 = boneWorldM06;
+        curWorldM07 = boneWorldM07;
+        curWorldM08 = boneWorldM08;
+        curWorldM09 = boneWorldM09;
+        curWorldM10 = boneWorldM10;
+        curWorldM11 = boneWorldM11;
+        nextScaleStack = scaleStack;
+        nextMatrixStack = matrixStack;
+        invScaleX = 1.0 / boneXformScaleX;
+        invScaleY = 1.0 / boneXformScaleY;
+        invScaleZ = 1.0 / boneXformScaleZ;
+        curWorldM12 = boneWorldM12;
+        curWorldM13 = boneWorldM13;
+        curWorldM14 = boneWorldM14;
+        curWorldM15 = boneWorldM15;
+      }
+      else if (stackOp == 1) {
+        curWorldM00 = matrixStack[-0x10];
+        curWorldM01 = matrixStack[-0xf];
+        curWorldM02 = matrixStack[-0xe];
+        curWorldM03 = matrixStack[-0xd];
+        invScaleX = scaleStack[-3];
+        nextMatrixStack = matrixStack + -0x10;
+        nextScaleStack = scaleStack + -3;
+        curWorldM04 = matrixStack[-0xc];
+        curWorldM05 = matrixStack[-0xb];
+        curWorldM06 = matrixStack[-10];
+        curWorldM07 = matrixStack[-9];
+        invScaleY = scaleStack[-2];
+        curWorldM08 = matrixStack[-8];
+        curWorldM09 = matrixStack[-7];
+        curWorldM10 = matrixStack[-6];
+        curWorldM11 = matrixStack[-5];
+        curWorldM12 = matrixStack[-4];
+        curWorldM13 = matrixStack[-3];
+        curWorldM14 = matrixStack[-2];
+        curWorldM15 = matrixStack[-1];
+        invScaleZ = scaleStack[-1];
       }
       else {
-        pfVar4 = pfVar6;
-        pfVar9 = pfVar8;
-        if (uVar5 == 2) {
-          *pfVar8 = local_1770;
-          pfVar8[1] = fStack_176c;
-          pfVar8[2] = fStack_1768;
-          pfVar8[3] = fStack_1764;
-          *pfVar6 = local_1830;
-          pfVar8[4] = local_1760;
-          pfVar8[5] = fStack_175c;
-          pfVar8[6] = fStack_1758;
-          pfVar8[7] = fStack_1754;
-          pfVar6[1] = local_182c;
-          pfVar8[8] = local_1750;
-          pfVar8[9] = fStack_174c;
-          pfVar8[10] = fStack_1748;
-          pfVar8[0xb] = fStack_1744;
-          pfVar8[0xc] = local_1740;
-          pfVar8[0xd] = fStack_173c;
-          pfVar8[0xe] = fStack_1738;
-          pfVar8[0xf] = fStack_1734;
-          pfVar6[2] = local_1828;
-          pfVar8 = pfVar8 + 0x10;
-          pfVar6 = pfVar6 + 3;
-          goto LAB_00798c60;
-        }
+        nextScaleStack = scaleStack;
+        nextMatrixStack = matrixStack;
       }
-      local_17e0 = local_17e0 + 0x40;
-      local_1824 = local_1824 + 1;
-      local_17f0 = local_17f0 + 0x28;
-      pfVar7 = pfVar7 + 0xc;
-      pfVar6 = pfVar4;
-      pfVar8 = pfVar9;
-      fStack_1600 = fStack_1640;
-      fStack_15fc = fStack_163c;
-      fStack_15f8 = fStack_1638;
-      fStack_15f4 = fStack_1634;
-      fStack_15f0 = fStack_1620;
-      fStack_15ec = fStack_161c;
-      fStack_15e8 = fStack_1618;
-      fStack_15e4 = fStack_1614;
-      fStack_15d0 = fStack_15e0;
-      fStack_15cc = fStack_15dc;
-      fStack_15c8 = fStack_15d8;
-      fStack_15c4 = fStack_15d4;
-      fStack_15b0 = fStack_1680;
-      fStack_15ac = fStack_167c;
-      fStack_15a8 = fStack_1678;
-      fStack_15a4 = fStack_1674;
-      fStack_1590 = fStack_1640;
-      fStack_158c = fStack_163c;
-      fStack_1588 = fStack_1638;
-      fStack_1584 = fStack_1634;
-      fStack_1580 = fStack_15e0;
-      fStack_157c = fStack_15dc;
-      fStack_1578 = fStack_15d8;
-      fStack_1574 = fStack_15d4;
-      fStack_1570 = fStack_1620;
-      fStack_156c = fStack_161c;
-      fStack_1568 = fStack_1618;
-      fStack_1564 = fStack_1614;
-      fStack_1560 = fStack_1680;
-      fStack_155c = fStack_167c;
-      fStack_1558 = fStack_1678;
-      fStack_1554 = fStack_1674;
-    } while (local_1824 < local_1774);
+      poseByteOffset = poseByteOffset + 0x40;
+      itemIndex = itemIndex + 1;
+      boneInfo = boneInfo + 0x28;
+      outMatrix = outMatrix + 0xc;
+      scaleStack = nextScaleStack;
+      matrixStack = nextMatrixStack;
+      copyRow0AX = finalRow0X;
+      copyRow0AY = finalRow0Y;
+      copyRow0AZ = finalRow0Z;
+      copyRow0AW = finalRow0W;
+      copyRow2AX = finalRow2X;
+      copyRow2AY = finalRow2Y;
+      copyRow2AZ = finalRow2Z;
+      copyRow2AW = finalRow2W;
+      copyRow3AX = finalRow3X;
+      copyRow3AY = finalRow3Y;
+      copyRow3AZ = finalRow3Z;
+      copyRow3AW = finalRow3W;
+      copyRow1AX = finalRow1X;
+      copyRow1AY = finalRow1Y;
+      copyRow1AZ = finalRow1Z;
+      copyRow1AW = finalRow1W;
+      copyRow0BX = finalRow0X;
+      copyRow0BY = finalRow0Y;
+      copyRow0BZ = finalRow0Z;
+      copyRow0BW = finalRow0W;
+      copyRow3BX = finalRow3X;
+      copyRow3BY = finalRow3Y;
+      copyRow3BZ = finalRow3Z;
+      copyRow3BW = finalRow3W;
+      copyRow2BX = finalRow2X;
+      copyRow2BY = finalRow2Y;
+      copyRow2BZ = finalRow2Z;
+      copyRow2BW = finalRow2W;
+      copyRow1BX = finalRow1X;
+      copyRow1BY = finalRow1Y;
+      copyRow1BZ = finalRow1Z;
+      copyRow1BW = finalRow1W;
+    } while (itemIndex < itemCount);
   }
   return 1;
 }
