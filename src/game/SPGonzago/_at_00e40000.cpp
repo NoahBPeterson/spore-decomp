@@ -359,7 +359,7 @@ extern "C" void*  __cdecl SP_MessageServer();                                   
 extern "C" void*  __cdecl SP_GetCurrentGameMode();                                  // 0x00b5b800
 extern "C" void   __cdecl SP_GetPropertyAsKeyInstance(void* obj, int key, void* out); // 0x006a12a0
 extern "C" char   __cdecl SP_GetPropertyAsText(void* obj, int key, void* out);        // 0x006a1360
-extern "C" bool   __cdecl GetBoolProperty(int obj, int key, void* out);             // 0x00407190
+extern "C" bool   __cdecl GetBoolProperty(void* obj, int key, void* out);             // 0x00407190
 extern "C" void   __cdecl SetGlobalProperty(int key, float v);                      // 0x005ca880
 extern "C" float  __cdecl FUN_005a6e00(float v);                                   // 0x005a6e00 Clamp01
 extern "C" void*  __cdecl f_b3d410(int a);                                          // 0x00b3d410
@@ -447,8 +447,21 @@ class cSPUILayout_s00e4_5760 : public Object_s00e4_5760 { public:
     IWindow_s00e4_5760* GetRootWindow();                               // 0x00828100
 };
 class cSPUIPropertyLayout_s00e4_5760 : public cSPUILayout_s00e4_5760 { public:
+    void*                   mpVtbl1;                        // +0x04
+    uint8_t                 pad08[4];                       // +0x08
+    cSPUILayout_s00e4_5760  mLayout;                        // +0x0c embedded layout subobject
+    uint8_t                 pad10[0x10];                    // +0x10
+    IWindow_s00e4_5760*     mpWin20;                        // +0x20
+    uint8_t                 pad24[0x40];                    // +0x24
+    void*                   mpProps;                        // +0x64
+    uint8_t                 pad68[0x10];                    // +0x68
+    IWindow_s00e4_5760*     mpTitleWin;                     // +0x78
+    IWindow_s00e4_5760*     mpWin7c;                        // +0x7c
+    IWindow_s00e4_5760*     mpWin80;                        // +0x80
+    uint8_t                 pad84[0x20];                    // +0x84
+    void*                   mpPopup;                        // +0xa4
     void SetRootWindowId(uint32_t id);                      // 0x00c87bc0
-    char InitLayout(int* param);                            // 0x00e462c0
+    char InitLayout(IWindow_s00e4_5760* pParent);                            // 0x00e462c0
     uint32_t OnLayoutMessage(int a, int* msg);              // 0x00e463d0
 };
 struct AnimatorS { void Update(); };                        // 0x007f63b0
@@ -461,6 +474,7 @@ struct ColorRGB_s00e4_61c0 {
     float r, g, b;
     ColorRGB_s00e4_61c0(float r_, float g_, float b_) : r(r_), g(g_), b(b_) {}
 };
+struct ObjA8;
 struct cSPUITimeline_s00e4_5760 {
     uint8_t       pad000[0x0c];             // +0x00
     cSPUILayout_s00e4_5760*  mpLayout0c;               // +0x0c
@@ -473,14 +487,16 @@ struct cSPUITimeline_s00e4_5760 {
     uint8_t       pad03c[0x0c];             // +0x3c
     IWindow_s00e4_5760*      mpWindow2;                // +0x48
     uint8_t       pad04c[0x04];             // +0x4c
-    void*         mpField50;                // +0x50
+    ColorRGB_s00e4_61c0* mpItemColors;      // +0x50
     IRectOwner*   mpView54;                 // +0x54
     IRectOwner*   mpView58;                 // +0x58
-    uint8_t       pad05c[0x28];             // +0x5c
+    uint8_t       pad05c[8];                // +0x5c
+    void*         mpProps;                  // +0x64
+    uint8_t       pad068[0x1c];             // +0x68
     float         m_f84;                    // +0x84
     float         m_f88;                    // +0x88
     uint8_t       pad08c[0x1c];             // +0x8c
-    uint32_t      m_fieldA8;                // +0xa8
+    ObjA8*        mpEntry;                  // +0xa8
     uint8_t       pad0ac[0x30];             // +0xac
     float         m_f_dc;                   // +0xdc
     uint8_t       mb_e0;                    // +0xe0
@@ -542,9 +558,21 @@ struct VisNode;                                             // 0x00e46020 (membe
 void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj);  // 0x00e45e90
 struct PropLayoutCtor;                                     // 0x00e46260 (member: Construct)
 struct VecContainer {
+    uint8_t pad00[0xc0];                                    // +0x00
+    eastl::vector<int> mIds;                                // +0xc0
     bool IsMember(int id);                                  // 0x00e45fe0
 };
 struct VisNode {
+    uint8_t pad00[0x10];                                    // +0x00
+    cSPUILayout_s00e4_5760* mpLayout10;                     // +0x10
+    cSPUILayout_s00e4_5760* mpLayout14;                     // +0x14
+    uint8_t pad18[8];                                       // +0x18
+    IWindow_s00e4_5760* mpWin20;                            // +0x20
+    uint8_t pad24[0x48];                                    // +0x24
+    char mbVisible;                                         // +0x6c
+    uint8_t pad6d[0x53];                                    // +0x6d
+    VisNode** mpChildBegin;                                 // +0xc0
+    VisNode** mpChildEnd;                                   // +0xc4
     void SetVisibleRecursive(char on);                      // 0x00e46020
 };
 struct PropLayoutCtor {
@@ -2152,9 +2180,9 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
             }
 
             // case 6 -- 0x00e4587b
-            if (cmd != (int)(uintptr_t)mpField50)
+            if (cmd != (int)(uintptr_t)mpItemColors)
                 return false;
-            if (mpField50 == 0)
+            if (mpItemColors == 0)
                 return false;
             if (mb36d != 0)
                 return false;
@@ -2335,9 +2363,9 @@ void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj)
 
 // @ 0x00e45fe0
 bool VecContainer::IsMember(int id)
-{    int count = (int)((eastl::vector<int>*)((char*)this + 0xc0))->size();
+{    int count = (int)mIds.size();
     for (int i = 0; i < count; i++) {
-        if ((*(eastl::vector<int>*)((char*)this + 0xc0))[i] == id) {
+        if (mIds[i] == id) {
             return true;
         }
     }
@@ -2347,30 +2375,26 @@ bool VecContainer::IsMember(int id)
 // @ 0x00e46020
 void VisNode::SetVisibleRecursive(char on)
 {
-    char* self = (char*)this;
-    self[0x6c] = on;
-    uint32_t flag = (*(int*)(self + 0xc0) == *(int*)(self + 0xc4)) ? (uint32_t)(uint8_t)on : 0u;
-    int* p20 = *(int**)(self + 0x20);
-    if (p20 != 0)
-        ((void(__thiscall*)(int*, int, uint32_t))*(void**)(*p20 + 0x7c))(p20, 1, flag);
-    cSPUILayout_s00e4_5760* p10 = *(cSPUILayout_s00e4_5760**)(self + 0x10);
-    if (p10 != 0) {
-        int* w = (int*)p10->FindWindowByID(0x55541be1, true);
+    mbVisible = on;
+    uint32_t flag = (mpChildBegin == mpChildEnd) ? (uint32_t)(uint8_t)on : 0u;
+    if (mpWin20 != 0)
+        mpWin20->SetEnabled(1, flag);
+    if (mpLayout10 != 0) {
+        IWindow_s00e4_5760* w = mpLayout10->FindWindowByID(0x55541be1, true);
         if (w != 0)
-            ((void(__thiscall*)(int*, int, uint32_t))*(void**)(*w + 0x7c))(w, 1, flag);
+            w->SetEnabled(1, flag);
     }
-    cSPUILayout_s00e4_5760* p14 = *(cSPUILayout_s00e4_5760**)(self + 0x14);
-    if (p14 != 0) {
-        int* w = (int*)p14->FindWindowByID(0x355430a0, true);
+    if (mpLayout14 != 0) {
+        IWindow_s00e4_5760* w = mpLayout14->FindWindowByID(0x355430a0, true);
         if (w != 0)
-            ((void(__thiscall*)(int*, int, uint32_t))*(void**)(*w + 0x7c))(w, 1, flag);
+            w->SetEnabled(1, flag);
     }
-    int count = (int)(*(int*)(self + 0xc4) - *(int*)(self + 0xc0)) >> 2;
+    int count = (int)(mpChildEnd - mpChildBegin);
     int i = 0;
     if (count > 0) {
-        int* arr = *(int**)(self + 0xc0);
+        VisNode** arr = mpChildBegin;
         do {
-            ((VisNode*)*(char**)(arr + i * 4))->SetVisibleRecursive(on);
+            arr[i * 4]->SetVisibleRecursive(on);
             ++i;
         } while (i < count);
     }
@@ -2383,12 +2407,12 @@ float cSPUITimeline_s00e4_5760::FUN_00e460d0()
     if (mb_e0 != 0)
         return m_f_dc;
     float v;
-    if (*(int*)((char*)this + 0xa8) != 0)
-        v = *(float*)(*(int*)(*(int*)((char*)this + 0xa8) + 0xc) + 4);
+    if (mpEntry != 0)
+        v = mpEntry->m0C->m04;
     else
         v = 0.0f;
 
-    if (FUN_00b3d410() != 0 && *(int*)((char*)this + 0xe4) != (int)0xbeb528cb)
+    if (FUN_00b3d410() != 0 && m_fieldE4 != 0xbeb528cbu)
         return (float)((TimelineD_s00e4_60d0*)FUN_00b3d410())->FUN_00e37d70(v);
     return v;
 }
@@ -2396,24 +2420,24 @@ float cSPUITimeline_s00e4_5760::FUN_00e460d0()
 // @ 0x00e46140
 char cSPUITimeline_s00e4_5760::FUN_00e46140(void* out)
 {    char res = 0;
-    int obj = *(int*)((char*)this + 0x64);
+    void* obj = mpProps;
     if (obj != 0) {
         if (mb108 != 0)
-            res = SP_GetPropertyAsText((void*)obj, 0xd5624e29, out);
+            res = SP_GetPropertyAsText(obj, 0xd5624e29, out);
         else
-            res = SP_GetPropertyAsText((void*)obj, 0x66e8f2d2, out);
+            res = SP_GetPropertyAsText(obj, 0x66e8f2d2, out);
     }
     return res;}
 
 // @ 0x00e46180
 char cSPUITimeline_s00e4_5760::FUN_00e46180(void* out)
 {    char res = 0;
-    int obj = *(int*)((char*)this + 0x64);
+    void* obj = mpProps;
     if (obj != 0) {
         if (mb108 != 0)
-            res = SP_GetPropertyAsText((void*)obj, 0xd5624e2a, out);
+            res = SP_GetPropertyAsText(obj, 0xd5624e2a, out);
         else
-            res = SP_GetPropertyAsText((void*)obj, 0x74f7a11b, out);
+            res = SP_GetPropertyAsText(obj, 0x74f7a11b, out);
     }
     return res;}
 
@@ -2422,7 +2446,7 @@ ColorRGB_s00e4_61c0 cSPUITimeline_s00e4_5760::GetItemColor(uint32_t idx)
 {
     ColorRGB_s00e4_61c0 color(DAT_015a5a88, DAT_015a5a8c, DAT_015a5a90);
     if (idx <= 2)
-        color = ((ColorRGB_s00e4_61c0*)*(int*)((char*)this + 0x50))[idx];
+        color = mpItemColors[idx];
     return color;
 }
 
@@ -2445,81 +2469,57 @@ cSPUIPropertyLayout_s00e4_5760* PropLayoutCtor::Construct()
 {
     cSPUIPropertyLayout_s00e4_5760* self = (cSPUIPropertyLayout_s00e4_5760*)this;
     ((CPL*)self)->ctor();
-    *(void**)((char*)self + 0x00) = &PTR_AddRef_01482370;
-    *(void**)((char*)self + 0x04) = &PTR_FUN_01482360;
-    *(uint32_t*)((char*)self + 0x78) = 0;
-    *(uint32_t*)((char*)self + 0x7c) = 0;
-    *(uint32_t*)((char*)self + 0x80) = 0;
+    *(void**)self = &PTR_AddRef_01482370;
+    self->mpVtbl1 = &PTR_FUN_01482360;
+    self->mpTitleWin = 0;
+    self->mpWin7c = 0;
+    self->mpWin80 = 0;
     self->FUN_00827fa0(0x5adf0be7, DAT_015a5b30);
     self->SetRootWindowId(0x94e2c6d2);
     return self;
 }
 
-struct IPropWin_e462 {   // UTFWin::IWindow slots used by InitLayout
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual int GetParent();                                   // +0x10
-    virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
-    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
-    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
-    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
-    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
-    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
-    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
-    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
-    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
-    virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc();
-    virtual void vd0(); virtual void vd4();
-    virtual void AddWindow(IPropWin_e462* w);                  // +0xd8
-};
-
 // @ 0x00e462c0
-char cSPUIPropertyLayout_s00e4_5760::InitLayout(int* param)
+char cSPUIPropertyLayout_s00e4_5760::InitLayout(IWindow_s00e4_5760* pParent)
 {
-    cSPUIPropertyLayout_s00e4_5760* self = this;
-    char c = self->Init();
+    char c = Init();
     if (c != 0) {
-        self->AsInterface(0);
-        cSPUILayout_s00e4_5760* lay = (cSPUILayout_s00e4_5760*)((char*)self + 0xc);
-        int* w;
-        int* old;
+        AsInterface(0);
 
-        w = (int*)lay->FindWindowByID(0x94e2c6d2, true);
-        old = *(int**)((char*)self + 0x78);
-        if (w != old) {
-            if (w != 0)
-                ((void(__thiscall*)(int*))*(void**)*w)(w);
-            *(int**)((char*)self + 0x78) = w;
-            if (old != 0)
-                ((void(__thiscall*)(int*))*(void**)(*old + 4))(old);
+        IWindow_s00e4_5760* pWin = mLayout.FindWindowByID(0x94e2c6d2, true);
+        IWindow_s00e4_5760* pOld = mpTitleWin;
+        if (pWin != pOld) {
+            if (pWin != 0)
+                pWin->AddRef();
+            mpTitleWin = pWin;
+            if (pOld != 0)
+                pOld->Release();
         }
-        if (*(IPropWin_e462**)((char*)self + 0x78) != 0 && param != 0) {
-            if ((*(IPropWin_e462**)((char*)self + 0x78))->GetParent() == 0)
-                ((IPropWin_e462*)param)->AddWindow(*(IPropWin_e462**)((char*)self + 0x78));
-        }
-        w = (int*)lay->FindWindowByID(0x674b828, true);
-        old = *(int**)((char*)self + 0x7c);
-        if (w != old) {
-            if (w != 0)
-                ((void(__thiscall*)(int*))*(void**)*w)(w);
-            *(int**)((char*)self + 0x7c) = w;
-            if (old != 0)
-                ((void(__thiscall*)(int*))*(void**)(*old + 4))(old);
-        }
-        if (*(int**)((char*)self + 0x7c) != 0) {
-            int* p7c = *(int**)((char*)self + 0x7c);
-            ((void(__thiscall*)(int*, int, int))*(void**)(*p7c + 0x7c))(p7c, 1, 0);
+        if (mpTitleWin != 0 && pParent != 0) {
+            if (mpTitleWin->GetParent() == 0)
+                pParent->AddWindow(mpTitleWin);
         }
 
-        w = (int*)lay->FindWindowByID(0x60c6eb8, true);
-        old = *(int**)((char*)self + 0x80);
-        if (w != old) {
-            if (w != 0)
-                ((void(__thiscall*)(int*))*(void**)*w)(w);
-            *(int**)((char*)self + 0x80) = w;
-            if (old != 0)
-                ((void(__thiscall*)(int*))*(void**)(*old + 4))(old);
+        pWin = mLayout.FindWindowByID(0x674b828, true);
+        pOld = mpWin7c;
+        if (pWin != pOld) {
+            if (pWin != 0)
+                pWin->AddRef();
+            mpWin7c = pWin;
+            if (pOld != 0)
+                pOld->Release();
+        }
+        if (mpWin7c != 0)
+            mpWin7c->SetEnabled(1, 0);
+
+        pWin = mLayout.FindWindowByID(0x60c6eb8, true);
+        pOld = mpWin80;
+        if (pWin != pOld) {
+            if (pWin != 0)
+                pWin->AddRef();
+            mpWin80 = pWin;
+            if (pOld != 0)
+                pOld->Release();
         }
     }
     return c;
@@ -2528,7 +2528,6 @@ char cSPUIPropertyLayout_s00e4_5760::InitLayout(int* param)
 // @ 0x00e463d0
 uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
 {
-    uint8_t* self = (uint8_t*)this;
     uint32_t result = 0;
     switch (*(uint32_t*)((char*)msg + 8)) {
     case 6: case 7: case 8: case 9: {
@@ -2536,7 +2535,7 @@ uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
         if (*(int*)(v + 0x3c) == 0)
             break;
         int uVar2 = *(int*)((char*)msg + 0xc);
-        int* piVar3 = *(int**)(self + 0x20);
+        int* piVar3 = (int*)mpWin20;
         int uVar1 = *(int*)((char*)msg + 0x10);
         int iVar7 = (int)f_b3d410(0);
         int* piVar4 = *(int**)(iVar7 + 0x3c);
@@ -2552,21 +2551,21 @@ uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
     }
     case 0x1b: {
         uint8_t flag = 0;
-        result = (uint32_t)GetBoolProperty(*(int*)(self + 0x64), 0x95503503, &flag);
+        result = (uint32_t)GetBoolProperty(mpProps, 0x95503503, &flag);
         if ((char)result != 0 && flag != 0) {
-            if (*(int*)(self + 0xa4) == 0) {
+            if (mpPopup == 0) {
                 int* p1 = *(int**)((char*)msg + 4);
                 int v = ((int(__thiscall*)(int*))*(void**)(*p1 + 0x1c))(p1);
                 if (v == 0x94e2c6d2) {
                     int* eax = (int*)f_b3d410(1);
-                    FUN_00e3b390(eax, (int)(uintptr_t)self, (int)(uintptr_t)p1);
+                    FUN_00e3b390(eax, (int)(uintptr_t)this, (int)(uintptr_t)p1);
                 }
             } else {
-                FUN_005e4560(*(void**)(self + 0xa4), *(void**)(self + 0x20));
-                cSPUIPropertyLayout_s00e4_5760* pcVar6 = (cSPUIPropertyLayout_s00e4_5760*)FUN_005e2cb0(*(void**)(self + 0xa4));
+                FUN_005e4560(mpPopup, mpWin20);
+                cSPUIPropertyLayout_s00e4_5760* pcVar6 = (cSPUIPropertyLayout_s00e4_5760*)FUN_005e2cb0(mpPopup);
                 if (pcVar6 != 0) {
                     void* root = pcVar6->GetRootWindow();
-                    FUN_00808b20(*(void**)(self + 0x20), root, 0);
+                    FUN_00808b20(mpWin20, root, 0);
                 }
             }
         }
@@ -2575,10 +2574,10 @@ uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
     }
     case 0x1c: {
         uint8_t flag = 0;
-        result = (uint32_t)GetBoolProperty(*(int*)(self + 0x64), 0x95503503, &flag);
+        result = (uint32_t)GetBoolProperty(mpProps, 0x95503503, &flag);
         if ((char)result != 0 && flag != 0) {
-            if (*(int*)(self + 0xa4) != 0) {
-                FUN_005e2ca0(*(void**)(self + 0xa4));
+            if (mpPopup != 0) {
+                FUN_005e2ca0(mpPopup);
                 result &= 0xffffff00u;
                 break;
             }
@@ -2586,7 +2585,7 @@ uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
             int v = ((int(__thiscall*)(int*))*(void**)(*p1 + 0x1c))(p1);
             if (v == 0x94e2c6d2) {
                 int* eax = (int*)f_b3d410(0);
-                FUN_00e3b390(eax, (int)(uintptr_t)self, (int)(uintptr_t)p1);
+                FUN_00e3b390(eax, (int)(uintptr_t)this, (int)(uintptr_t)p1);
             }
         }
         result &= 0xffffff00u;
