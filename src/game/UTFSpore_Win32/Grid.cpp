@@ -1454,11 +1454,17 @@ struct CellFormat_s0097_0f30 {
 }
 namespace EA {
 namespace UTFWinControls {
+struct Bitmap;
+struct TextBuffer;
 struct CellData_s0097_0f30 {
     int   nCellType;                     // +0x00
     int   nColumn;                       // +0x04
     int   nRow;                          // +0x08
-    void* pCellData;                     // +0x0c
+    union {
+        void*       pCellData;           // +0x0c
+        TextBuffer* pText;               // nCellType 2
+        Bitmap*     pBitmap;             // nCellType 4
+    };
     CellFormat_s0097_0f30* pCellFormat;             // +0x10
     void* pExtraData;                    // +0x14
     unsigned nCellFlags;                 // +0x18
@@ -3240,6 +3246,7 @@ namespace UTFWinControls {
 void RBTreeErase(RBN* node, RBN* anchor);                                   // 0x00921880
 }
 }
+struct ISoundHandle { virtual void Unused0(); virtual void Release(); };   // slot 1 releases the sound
 struct WStringObj {              // eastl::basic_string<wchar_t> object, 0x10 bytes
     void* mpBegin;               // +0x00
     void* mpEnd;                 // +0x04
@@ -3542,7 +3549,7 @@ struct WinGrid_s0097_6f90 {
     char     iface[0x320 - 0x20c];  // IWinGrid sub-object (vptr at +0x20c)
     CellsMatrix_s0097_6f90 mCells;          // +0x320
     char     padAfterCells[0x3f8 - 0x320 - sizeof(CellsMatrix_s0097_6f90)];
-    void*    mSound[4];          // +0x3f8 .. +0x404
+    ISoundHandle* mSound[4];          // +0x3f8 .. +0x404
     char     padTail[0x9d0 - 0x408];
 
     // methods
@@ -3901,7 +3908,7 @@ namespace Gr {
 inline WinGrid_s0097_b110* Base(WinGridIface_s0097_b110* p) { return (WinGrid_s0097_b110*)((char*)p - 0x20c); }
 }
 namespace Gr {
-inline void*    Window_s0097_b110(WinGridIface_s0097_b110* p) { return (char*)p - 0x208; }
+inline EA::UTFWin::IWindow* Window_s0097_b110(WinGridIface_s0097_b110* p) { return (EA::UTFWin::IWindow*)((char*)p - 0x208); }
 }
 // ---- items of slice s0097b110 end
 
@@ -4449,7 +4456,7 @@ bool EA::UTFWinControls::IWinGrid_s0097_0570::SetSoundID(int index, int soundID)
 // @ 0x00970c50
 void EA::UTFWinControls::WinGrid_s0097_0570::FUN_970c50(int value)
 {
-    mGrid.mbRecalculateAllNeeded = (char)value;
+    mGrid.mbRecalculateAllNeeded = value;
     ((EA::UTFWinControls::IWindow_s0097_0570*)((char*)this + 4))->SetFlag(8, value);
 }
 
@@ -4842,14 +4849,14 @@ void EA::UTFWinControls::WinGrid_s0097_0f30::DrawCell(EA::UTFWinControls::OwnerD
             textRect.top = ay;
             textRect.right = az;
             textRect.bottom = aw;
-            DrawText((EA::UTFWinControls::TextBuffer*)pData->pCellData, &textRect, pInfo);
+            DrawText(pData->pText, &textRect, pInfo);
         }
         return;
     }
     if (pData->nCellType != 4)
         return;
 
-    EA::UTFWinControls::Bitmap* pBmp = (EA::UTFWinControls::Bitmap*)pData->pCellData;
+    EA::UTFWinControls::Bitmap* pBmp = pData->pBitmap;
     if (pBmp == 0)
         return;
 
@@ -7473,24 +7480,24 @@ bool WinGrid_s0097_6f90::Shutdown()
     DisposeOfAllCellData();
 
     if (mSound[0]) {
-        void* p = mSound[0];
+        ISoundHandle* pSound = mSound[0];
         mSound[0] = 0;
-        ((void(__thiscall*)(void*))((void**)*(void***)p)[1])(p);
+        pSound->Release();
     }
     if (mSound[1]) {
-        void* p = mSound[1];
+        ISoundHandle* pSound = mSound[1];
         mSound[1] = 0;
-        ((void(__thiscall*)(void*))((void**)*(void***)p)[1])(p);
+        pSound->Release();
     }
     if (mSound[2]) {
-        void* p = mSound[2];
+        ISoundHandle* pSound = mSound[2];
         mSound[2] = 0;
-        ((void(__thiscall*)(void*))((void**)*(void***)p)[1])(p);
+        pSound->Release();
     }
     if (mSound[3]) {
-        void* p = mSound[3];
+        ISoundHandle* pSound = mSound[3];
         mSound[3] = 0;
-        ((void(__thiscall*)(void*))((void**)*(void***)p)[1])(p);
+        pSound->Release();
     }
 
     return WindowShutdown();
@@ -8536,8 +8543,8 @@ bool WinGridIface_s0097_b110::ScrollCellsVertically(int delta)
 
     if (firstRow != mnFirstVisibleRow) {
         mbDirty = true;
-        void* sub = Window_s0097_b110(this);
-        ((void(__thiscall*)(void*, int, int))GVT(sub, 0x7c / 4))(sub, 8, 1);
+        EA::UTFWin::IWindow* pWindow = Window_s0097_b110(this);
+        pWindow->SetFlag(8, true);
     }
     return true;
 }
@@ -8590,8 +8597,8 @@ bool WinGridIface_s0097_b110::ScrollCellsHorizontally(int delta)
 
     if (firstCol != mnFirstVisibleCol) {
         mbDirty = true;
-        void* sub = Window_s0097_b110(this);
-        ((void(__thiscall*)(void*, int, int))GVT(sub, 0x7c / 4))(sub, 8, 1);
+        EA::UTFWin::IWindow* pWindow = Window_s0097_b110(this);
+        pWindow->SetFlag(8, true);
     }
     return true;
 }
@@ -8652,8 +8659,8 @@ bool WinGridIface_s0097_b110::CopyColumns(int srcStart, int dstStart, int count,
 
         if (cur == last) {
             mbDirty = true;
-            void* sub = Window_s0097_b110(this);
-            ((void(__thiscall*)(void*, int, int))GVT(sub, 0x7c / 4))(sub, 8, 1);
+            EA::UTFWin::IWindow* pWindow = Window_s0097_b110(this);
+            pWindow->SetFlag(8, true);
             return true;
         }
         cur += step;
@@ -8716,8 +8723,8 @@ bool WinGridIface_s0097_b110::CopyRows(int srcStart, int dstStart, int count, in
 
         if (cur == last) {
             mbDirty = true;
-            void* sub = Window_s0097_b110(this);
-            ((void(__thiscall*)(void*, int, int))GVT(sub, 0x7c / 4))(sub, 8, 1);
+            EA::UTFWin::IWindow* pWindow = Window_s0097_b110(this);
+            pWindow->SetFlag(8, true);
             return true;
         }
         cur += step;
@@ -8846,8 +8853,8 @@ void WinGridIface_s0097_b110::ResizeColumnToFitCellWindows(int col, int count)
 
     Base(this)->SetSizeCachedActualForRow(0, 0x7fffffff, -1.0f);
     mbDirty = true;
-    void* sub = Window_s0097_b110(this);
-    ((void(__thiscall*)(void*, int, int))GVT(sub, 0x7c / 4))(sub, 8, 1);
+    EA::UTFWin::IWindow* pWindow = Window_s0097_b110(this);
+    pWindow->SetFlag(8, true);
 }
 }  // namespace Gr
 
