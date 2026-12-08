@@ -565,7 +565,7 @@ extern "C" float  DAT_013f4fd0;         // 0x13f4fd0
 extern "C" float  DAT_013f6a30;         // 0x13f6a30
 extern "C" float  DAT_01485720;         // 0x1485720
 extern "C" float  DAT_01471064;         // 0x1471064
-extern "C" void*  gEmptyString16;       // 0x1667bac
+extern "C" unsigned short gEmptyString16;       // 0x1667bac
 #pragma intrinsic(_ReadWriteBarrier)
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -573,8 +573,16 @@ typedef unsigned int   u32;
 void  __cdecl operator_delete(void* p);                                      // 0xf47380  ??3
 struct CPL_s00e4_6600 { void dtor(); };                                                 // 0x828670  ??1CPL
 struct CPL { void dtor(); void ctor(); };                                    // 0x828670 ??1CPL, 0x8286d0 ??0CPL
-struct Helper4b { void dtor(); };                                            // 0x4b5440
-struct EaVector { int dtor(); };                                             // 0xae6970
+struct Helper4b {
+    uint32_t mWord[3];
+    void dtor();
+};                                            // 0x4b5440
+struct EaVector {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCap;
+    int dtor();
+};                                             // 0xae6970
 struct PropObj {
     u8* GetBool();      // 0x41e920  Property::GetBool
 };
@@ -621,7 +629,7 @@ struct TimelineWin {
     virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
     virtual Vec2 Transform(Vec2 v); // +0xc0
 };
-extern "C" u32    DAT_01667bae;         // 0x1667bae
+extern "C" unsigned short DAT_01667bae;        // 0x1667bae
 struct Timeline;
 struct Timeline {
     u8  pad00[0x10];
@@ -679,74 +687,6 @@ struct Timeline {
     void  FUN_00e47460();
     float FUN_00e460d0();   // 0xe460d0
     void  FUN_00e48fa0(void* a, float b, u32 c, float d);   // 0xe48fa0
-};
-struct SPUIPropertyLayout {
-    void* vtbl0;    // +0x00
-    void* vtbl1;    // +0x04
-    u32   u08;      // +0x08
-    u32   u0c;      // +0x0c
-    u32   u10;      // +0x10
-    u32   u14;      // +0x14
-    u32   u18;      // +0x18
-    u32   u1c;      // +0x1c
-    u32   u20;      // +0x20
-    u32   u24;      // +0x24
-    u32   u28;      // +0x28
-    u32   u2c;      // +0x2c
-    u32   u30;      // +0x30
-    u8    pad34[8];
-    u32   u3c;      // +0x3c
-    u32   u40;      // +0x40
-    u32   u44;      // +0x44
-    u8    pad48[8];
-    u32   u50;      // +0x50
-    u32   u54;      // +0x54
-    u32   u58;      // +0x58
-    u8    pad5c[8];
-    u32   u64;      // +0x64
-    u32   u68;      // +0x68
-    u8    b6c;      // +0x6c
-    u8    b6d;      // +0x6d
-    u8    pad6e[2];
-    float f70;      // +0x70
-    float f74;      // +0x74
-    u8    pad78[0x10];
-    u32   u88;      // +0x88
-    u32   u8c;      // +0x8c
-    u32   u90;      // +0x90
-    u8    pad94[4];
-    u32   u98;      // +0x98
-    u32   u9c;      // +0x9c
-    u32   ua0;      // +0xa0
-    u32   ua4;      // +0xa4
-    u32   ua8;      // +0xa8
-    u32   uac;      // +0xac
-    u32   ub0;      // +0xb0
-    u32   ub4;      // +0xb4
-    u8    padb8[8];
-    u32   uc0;      // +0xc0
-    u32   uc4;      // +0xc4
-    u32   uc8;      // +0xc8
-    u8    padcc[8];
-    u32   ud4;      // +0xd4
-    u32   ud8;      // +0xd8
-    float fdc;      // +0xdc
-    u8    be0;      // +0xe0
-    u8    pade1[3];
-    u32   ue4;      // +0xe4
-    u8    padf0[4];
-    u8    bec;      // +0xec
-    u8    bed;      // +0xed
-    u8    padee[2];
-    u32   uf0;      // +0xf0
-    u8    bf4;      // +0xf4
-    u8    padf5[0x13];
-    u8    b108;     // +0x108
-    u8    b109;     // +0x109
-
-    void* FUN_00e471e0();           // ctor body (returns this in eax)
-    void  FUN_00e47300();           // dtor body
-    void* FUN_00e47180(u8 flags);   // deleting destructor
 };
 #define VTOBJ(o)  (*(void***)(o))
 // ---- items of slice s00e46600 end
@@ -847,6 +787,69 @@ struct AutoRef {
     PL* mpObject;
     AutoRef(PL* p) : mpObject(p) { if (p) p->AddRef(); }
     ~AutoRef() { if (mpObject) mpObject->Release(); }
+};
+struct SPUIPropertyLayout {
+    void*    mpVtbl0;                  // +0x00
+    void*    mpVtbl1;                  // +0x04
+    u32      mField08;                       // +0x08
+    Object*  mpChildA;                       // +0x0c
+    Object*  mpChildB;                       // +0x10
+    Object*  mpChildC;                       // +0x14
+    u32      mField18;                       // +0x18
+    Object*  mpOwnerA;                       // +0x1c
+    Object*  mpOwnerB;                       // +0x20
+    Object*  mpOwnerC;                       // +0x24
+    Helper4b mHelper;                        // +0x28
+    u8       pad34[8];                       // +0x34
+    EaVector mVecA;                          // +0x3c
+    u8       pad48[8];                       // +0x48
+    int*     mpCounted;                      // +0x50 array whose count sits at [-1]
+    u32      mField54;                       // +0x54
+    u32      mField58;                       // +0x58
+    u8       pad5c[8];                       // +0x5c
+    Object*  mpOwnerD;                       // +0x64
+    u32      mField68;                       // +0x68
+    u8       mbFlag6c;                       // +0x6c
+    u8       mbFlag6d;                       // +0x6d
+    u8       pad6e[2];                       // +0x6e
+    float    mField70;                       // +0x70
+    float    mField74;                       // +0x74
+    Object*  mpOwnerE;                       // +0x78
+    Object*  mpOwnerF;                       // +0x7c
+    Object*  mpOwnerG;                       // +0x80
+    u8       pad84[4];                       // +0x84
+    u16*     mpTextBegin;                    // +0x88
+    u16*     mpTextEnd;                      // +0x8c
+    u16*     mpTextCap;                      // +0x90
+    u8       pad94[4];                       // +0x94
+    Object*  mpOwnerH;                       // +0x98
+    cTwoBaseObj* mpHolder;                   // +0x9c
+    Object*  mpOwnerI;                       // +0xa0
+    Object*  mpOwnerJ;                       // +0xa4
+    ObjA8*   mpEntry;                        // +0xa8
+    PtrVec   mEntries;                       // +0xac
+    u8       padb8[8];                       // +0xb8
+    EaVector mVecB;                          // +0xc0
+    u8       padcc[8];                       // +0xcc
+    u32      mFieldD4;                       // +0xd4
+    u32      mFieldD8;                       // +0xd8
+    float    mFieldDC;                       // +0xdc
+    u8       mbFlagE0;                       // +0xe0
+    u8       padE1[3];                       // +0xe1
+    u32      mFieldE4;                       // +0xe4
+    u8       padE8[4];                       // +0xe8
+    u8       mbFlagEC;                       // +0xec
+    u8       mbFlagED;                       // +0xed
+    u8       padEE[2];                       // +0xee
+    u32      mFieldF0;                       // +0xf0
+    u8       mbFlagF4;                       // +0xf4
+    u8       padF5[0x13];                    // +0xf5
+    u8       mbFlag108;                      // +0x108
+    u8       mbFlag109;                      // +0x109
+
+    void* FUN_00e471e0();           // ctor body (returns this in eax)
+    void  FUN_00e47300();           // dtor body
+    void* FUN_00e47180(u8 flags);   // deleting destructor
 };
 void* __cdecl operator_new(unsigned size, const char* name, int, int, int, int); // 0xf473a0
 void  __cdecl FUN_00806e40(void* win, int a, int b);             // 0x806e40
@@ -2945,22 +2948,15 @@ bool Timeline::FUN_00e47100(void* out)
 // @ 0x00e47180
 void* SPUIPropertyLayout::FUN_00e47180(u8 flags)
 {
-    *(volatile void**)((char*)this + 0) = &PTR_AddRef_01482370;
-    *(volatile void**)((char*)this + 4) = &PTR_FUN_01482360;
+    mpVtbl0 = &PTR_AddRef_01482370;
+    mpVtbl1 = &PTR_FUN_01482360;
     _ReadWriteBarrier();
-    void* c;
-    c = *(void**)((char*)this + 0x80);
-    if (c != 0) {
-        ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-    }
-    c = *(void**)((char*)this + 0x7c);
-    if (c != 0) {
-        ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-    }
-    c = *(void**)((char*)this + 0x78);
-    if (c != 0) {
-        ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-    }
+    if (mpOwnerG != 0)
+        mpOwnerG->Release();
+    if (mpOwnerF != 0)
+        mpOwnerF->Release();
+    if (mpOwnerE != 0)
+        mpOwnerE->Release();
     ((CPL_s00e4_6600*)this)->dtor();
     if (flags & 1)
         operator_delete(this);
@@ -2970,137 +2966,105 @@ void* SPUIPropertyLayout::FUN_00e47180(u8 flags)
 // @ 0x00e471e0
 void* SPUIPropertyLayout::FUN_00e471e0()
 {
-    u32 z = 0;
-    *(volatile void**)((char*)this + 4) = &PTR_AddRef_013ec458;
+    mpVtbl1 = &PTR_AddRef_013ec458;
     _ReadWriteBarrier();
-    *(u32*)((char*)this + 8) = z;
-    *(void**)((char*)this + 0) = &PTR_AddRef_014823a8;
-    *(void**)((char*)this + 4) = &PTR_FUN_01482398;
-    *(u32*)((char*)this + 0x0c) = z;
-    *(u32*)((char*)this + 0x10) = z;
-    *(u32*)((char*)this + 0x14) = z;
-    *(u32*)((char*)this + 0x18) = z;
-    *(u32*)((char*)this + 0x1c) = z;
-    *(u32*)((char*)this + 0x20) = z;
-    *(u32*)((char*)this + 0x24) = z;
-    *(u32*)((char*)this + 0x28) = z;
-    *(u32*)((char*)this + 0x2c) = z;
-    *(u32*)((char*)this + 0x30) = z;
-    *(u32*)((char*)this + 0x3c) = z;
-    *(u32*)((char*)this + 0x40) = z;
-    *(u32*)((char*)this + 0x44) = z;
-    *(u32*)((char*)this + 0x50) = z;
-    *(u32*)((char*)this + 0x54) = z;
-    *(u32*)((char*)this + 0x58) = z;
-    *(u32*)((char*)this + 0x64) = z;
-    *(u32*)((char*)this + 0x68) = z;
-    *(u8*)((char*)this + 0x6c) = 1;
-    *(u8*)((char*)this + 0x6d) = 0;
-    *(float*)((char*)this + 0x70) = 0.0f;
-    *(float*)((char*)this + 0x74) = 0.0f;
-    *(u32*)((char*)this + 0x90) = (u32)&DAT_01667bae;
-    *(void**)((char*)this + 0x88) = &gEmptyString16;
-    *(void**)((char*)this + 0x8c) = &gEmptyString16;
-    *(u32*)((char*)this + 0x98) = z;
-    *(u32*)((char*)this + 0x9c) = z;
-    *(u32*)((char*)this + 0xa0) = z;
-    *(u32*)((char*)this + 0xa4) = z;
-    *(u32*)((char*)this + 0xa8) = z;
-    *(u32*)((char*)this + 0xac) = z;
-    *(u32*)((char*)this + 0xb0) = z;
-    *(u32*)((char*)this + 0xb4) = z;
-    *(u32*)((char*)this + 0xc0) = z;
-    *(u32*)((char*)this + 0xc4) = z;
-    *(u32*)((char*)this + 0xc8) = z;
-    *(u32*)((char*)this + 0xd4) = z;
-    *(u32*)((char*)this + 0xd8) = z;
-    *(float*)((char*)this + 0xdc) = 0.0f;
-    *(u8*)((char*)this + 0xe0) = 0;
-    *(u32*)((char*)this + 0xe4) = z;
-    *(u8*)((char*)this + 0xec) = 0;
-    *(u8*)((char*)this + 0xed) = 0;
-    *(u32*)((char*)this + 0xf0) = z;
-    *(u8*)((char*)this + 0xf4) = 0;
-    *(u8*)((char*)this + 0x108) = 0;
-    *(u8*)((char*)this + 0x109) = 0;
+    mField08 = 0;
+    mpVtbl0 = &PTR_AddRef_014823a8;
+    mpVtbl1 = &PTR_FUN_01482398;
+    mpChildA = 0;
+    mpChildB = 0;
+    mpChildC = 0;
+    mField18 = 0;
+    mpOwnerA = 0;
+    mpOwnerB = 0;
+    mpOwnerC = 0;
+    mHelper.mWord[0] = 0;
+    mHelper.mWord[1] = 0;
+    mHelper.mWord[2] = 0;
+    mVecA.mpBegin = 0;
+    mVecA.mpEnd = 0;
+    mVecA.mpCap = 0;
+    mpCounted = 0;
+    mField54 = 0;
+    mField58 = 0;
+    mpOwnerD = 0;
+    mField68 = 0;
+    mbFlag6c = 1;
+    mbFlag6d = 0;
+    mField70 = 0.0f;
+    mField74 = 0.0f;
+    mpTextCap = &DAT_01667bae;
+    mpTextBegin = &gEmptyString16;
+    mpTextEnd = &gEmptyString16;
+    mpOwnerH = 0;
+    mpHolder = 0;
+    mpOwnerI = 0;
+    mpOwnerJ = 0;
+    mpEntry = 0;
+    mEntries.mBegin = 0;
+    mEntries.mEnd = 0;
+    mEntries.mCap = 0;
+    mVecB.mpBegin = 0;
+    mVecB.mpEnd = 0;
+    mVecB.mpCap = 0;
+    mFieldD4 = 0;
+    mFieldD8 = 0;
+    mFieldDC = 0.0f;
+    mbFlagE0 = 0;
+    mFieldE4 = 0;
+    mbFlagEC = 0;
+    mbFlagED = 0;
+    mFieldF0 = 0;
+    mbFlagF4 = 0;
+    mbFlag108 = 0;
+    mbFlag109 = 0;
     return this;
 }
 
 // @ 0x00e47300
 void SPUIPropertyLayout::FUN_00e47300()
 {
-    *(volatile void**)((char*)this + 0) = &PTR_AddRef_014823a8;
-    *(volatile void**)((char*)this + 4) = &PTR_FUN_01482398;
-    ((EaVector*)((char*)this + 0xc0))->dtor();
-    {
-        u32 v = *(u32*)((char*)this + 0xac);
-        if (v != 0 && *(int*)(v - 4) != 0)
-            operator_delete((void*)v);
+    mpVtbl0 = &PTR_AddRef_014823a8;
+    mpVtbl1 = &PTR_FUN_01482398;
+    mVecB.dtor();
+    if (mEntries.mBegin != 0 && mEntries.mBegin[-1] != 0)
+        operator_delete(mEntries.mBegin);
+    if (mpOwnerJ != 0)
+        mpOwnerJ->Release();
+    if (mpOwnerI != 0)
+        mpOwnerI->Release();
+    if (mpHolder != 0) {
+        RefCountBase* second = &mpHolder->mSecond;
+        second->Release();
     }
+    if (mpOwnerH != 0)
+        mpOwnerH->Release();
     {
-        void* c = *(void**)((char*)this + 0xa4);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
+        u32 bytes = ((u32)mpTextCap - (u32)mpTextBegin) & 0xfffffffe;
+        if ((int)bytes > 2 && mpTextBegin != 0)
+            operator_delete(mpTextBegin);
     }
-    {
-        void* c = *(void**)((char*)this + 0xa0);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-    }
-    {
-        u32 v = *(u32*)((char*)this + 0x9c);
-        if (v != 0) {
-            void* c = (void*)(v + 0x10);
-            ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-        }
-    }
-    {
-        void* c = *(void**)((char*)this + 0x98);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-    }
-    {
-        u32 a = *(u32*)((char*)this + 0x88);
-        u32 b = *(u32*)((char*)this + 0x90);
-        u32 d = (b - a) & 0xfffffffe;
-        if ((int)d > 2 && a != 0)
-            operator_delete((void*)a);
-    }
-    {
-        void* c = *(void**)((char*)this + 0x64);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-    }
-    {
-        u32 v = *(u32*)((char*)this + 0x50);
-        if (v != 0 && *(int*)(v - 4) != 0)
-            operator_delete((void*)v);
-    }
-    ((EaVector*)((char*)this + 0x3c))->dtor();
-    ((Helper4b*)((char*)this + 0x28))->dtor();
-    {
-        void* c = *(void**)((char*)this + 0x24);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-    }
-    {
-        void* c = *(void**)((char*)this + 0x20);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-    }
-    {
-        void* c = *(void**)((char*)this + 0x1c);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[1])(c);
-    }
-    {
-        void* c = *(void**)((char*)this + 0x14);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[2])(c);
-    }
-    {
-        void* c = *(void**)((char*)this + 0x10);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[2])(c);
-    }
-    {
-        void* c = *(void**)((char*)this + 0x0c);
-        if (c != 0) ((void (__thiscall*)(void*))(*(void***)c)[2])(c);
-    }
-    *(volatile void**)((char*)this + 0) = &PTR_AddRef_013eb938;
+    if (mpOwnerD != 0)
+        mpOwnerD->Release();
+    if (mpCounted != 0 && mpCounted[-1] != 0)
+        operator_delete(mpCounted);
+    mVecA.dtor();
+    mHelper.dtor();
+    if (mpOwnerC != 0)
+        mpOwnerC->Release();
+    if (mpOwnerB != 0)
+        mpOwnerB->Release();
+    if (mpOwnerA != 0)
+        mpOwnerA->Release();
+    if (mpChildC != 0)
+        mpChildC->Delete();
+    if (mpChildB != 0)
+        mpChildB->Delete();
+    if (mpChildA != 0)
+        mpChildA->Delete();
+    mpVtbl0 = &PTR_AddRef_013eb938;
     _ReadWriteBarrier();
-    *(volatile void**)((char*)this + 4) = &PTR_AddRef_013ec458;
+    mpVtbl1 = &PTR_AddRef_013ec458;
 }
 
 // @ 0x00e47460
