@@ -6209,6 +6209,7 @@ void cAnimDebugDraw::Draw(uint8_t pass, int colorMode, ViewerRef& viewer, int fl
                     float fade = 1.0f;
                     if (needSetup) {
                         needSetup = false;
+                        bool haveCullPlane = false;
                         RadiusCallback cb = mpRadiusCallback;
                         if (cb) {
                             radius = cb(mpRadiusCallbackData, obj, 0, 0, 0, 1);
@@ -6222,13 +6223,12 @@ void cAnimDebugDraw::Draw(uint8_t pass, int colorMode, ViewerRef& viewer, int fl
                             float d2 = dist * dist - radius * radius;
                             if (d2 > 0.0f) {
                                 planeDist = d2 * inv - dist;
-                                goto cullTest;
+                                haveCullPlane = true;
                             }
                         }
-                        cull = false;
-                        goto colors;
+                        if (!haveCullPlane)
+                            cull = false;
                     }
-                cullTest:
                     if (cull) {
                         if (g_cullByPlane) {
                             ModelResource* res = model->mpResource;
@@ -6284,7 +6284,6 @@ void cAnimDebugDraw::Draw(uint8_t pass, int colorMode, ViewerRef& viewer, int fl
                             }
                         }
                     }
-                colors:
                     ColorARGB color;
                     if (useObjectColor) {
                         Color4f c;
@@ -6821,15 +6820,18 @@ void* __cdecl FUN_00a088e0(void* param)
     if (obj == 0) {
         ResMan* m = (ResMan*)GetManager();
         IStream* r = (IStream*)m->m22(&key);
-        if (r == 0)
-            goto done;
-        if (handle) {
-            handle->s2();
-            handle = 0;
+        if (r == 0) {
+            obj = 0;
+        } else {
+            if (handle) {
+                handle->s2();
+                handle = 0;
+            }
+            if (r->s13((void*)&key, &handle, 1, 6, 1, 0))
+                obj = (IStream*)handle->s6();
+            else
+                obj = 0;
         }
-        if (!r->s13((void*)&key, &handle, 1, 6, 1, 0))
-            goto done;
-        obj = (IStream*)handle->s6();
     } else {
         didRead = true;
     }
@@ -6849,7 +6851,7 @@ void* __cdecl FUN_00a088e0(void* param)
         w.obj->s2();
     }
 
-done:
+
     if (handle) {
         handle->s9();
         handle->s2();
@@ -7068,12 +7070,7 @@ bool __stdcall FUN_00a09280(void* mgr)
     key.h = 0x25df0112;
 
     ResMan_s00a0_8b00* rm = (ResMan_s00a0_8b00*)GetManager();
-    if (!rm->v14(&vecBegin, &key, 0))
-        goto cleanup;
-    if (vecBegin == vecEnd)
-        goto cleanup;
-
-    {
+    if (rm->v14(&vecBegin, &key, 0) && vecBegin != vecEnd) {
         HostObj* host = (HostObj*)mgr;
         const void* type = (const void*)0x1448b30;
         for (void** it = vecBegin; it != vecEnd; it += 3) {
@@ -7103,7 +7100,6 @@ bool __stdcall FUN_00a09280(void* mgr)
         }
     }
 
-cleanup:
     if (vecBegin != 0 && *(void**)((char*)vecBegin - 4) != 0)
         operator_delete__(vecBegin);
     return ok;
@@ -7143,23 +7139,26 @@ void* __cdecl FUN_00a094d0(void** first1, void** last1, void** first2, void** la
         }
         void* b = *first2;
         void* a = *first1;
-        if (b == 0) goto takeA;
-        if (a == 0) goto takeB;
-        if (*(uint8_t*)((char*)b + 0x5c) == 0) goto takeA;
-        if (*(uint8_t*)((char*)a + 0x5c) == 0) goto takeB;
-        {
+        bool takeB;
+        if (b == 0)
+            takeB = false;
+        else if (a == 0)
+            takeB = true;
+        else if (*(uint8_t*)((char*)b + 0x5c) == 0)
+            takeB = false;
+        else if (*(uint8_t*)((char*)a + 0x5c) == 0)
+            takeB = true;
+        else {
             float fb = *(float*)((char*)b + 0x60);
             float fa = *(float*)((char*)a + 0x60);
-            if (fb > fa) goto takeB;
+            takeB = fb > fa;
         }
-    takeA:
-        *out = a; ++first1;
-    next:
+        if (takeB) {
+            *out = b; ++first2;
+        } else {
+            *out = a; ++first1;
+        }
         ++out;
-        continue;
-    takeB:
-        *out = b; ++first2;
-        goto next;
     }
 }
 
@@ -7978,18 +7977,19 @@ anim_creature* AnimWorld::CreateCreatureController(const ResourceKey* key, Resou
             }
         }
         bool ok;
+        bool resolved = false;
         if (key) {
             if (res.mpObject) {
                 IResource* old = res.mpObject;
                 res.mpObject = 0;
                 old->Release();
             }
-            if (ResolveResource(key, (void**)&res.mpObject))
+            if (ResolveResource(key, (void**)&res.mpObject)) {
                 ok = InitStaticDataFromResource(csd, res.mpObject);
-            else
-                goto tryObject;
-        } else {
-        tryObject:
+                resolved = true;
+            }
+        }
+        if (!resolved) {
             if (pObj)
                 ok = InitStaticDataFromResource(csd, (IResource*)*pObj);
             else if (name)
@@ -8799,9 +8799,7 @@ void Cmd_s00a0_d2d0::notify(uint key)
     uint c1 = 0;
     bool ok = (bool)(*(char(**)(void*, void**, uint*, int, int, int))(*(char**)r + 0x34))(
         r, &b1, &c1, 1, 6, 1);
-    if (!ok)
-        goto release;
-    {
+    if (ok) {
         void* job = 0;
         FUN_00a09740(out, &job);
         void* slot = t->findOrInsert(&key);
@@ -8809,7 +8807,6 @@ void Cmd_s00a0_d2d0::notify(uint key)
         if (job != 0)
             ((Job_s00a0_d2d0*)job)->Release();
     }
-release:
     if (out != 0)
         (*(void(**)(void*))(*(char**)out + 8))(out);
 }
