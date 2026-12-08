@@ -3875,13 +3875,13 @@ struct RelevelVector_s00fa_47b0 {
   void DoFree(cRelevel_s00fa_47b0* p, size_type) { mAllocator.deallocate(p); }
   void DoInsertValue(cRelevel_s00fa_47b0* position, const cRelevel_s00fa_47b0& value);
 };
-struct DecalPtrList_s00fa_47b0 {
+struct DecalPtrList {
   void** mpBegin;
   void** mpEnd;
   void** mpCapacity;
   SPAllocator mAllocator;
 };
-struct DecalIdList_s00fa_47b0 {
+struct DecalIdList {
   uint32_t* mpBegin;
   uint32_t* mpEnd;
   uint32_t* mpCapacity;
@@ -3898,8 +3898,8 @@ class cTerrainSphere_s00fa_47b0 {
   bool EraseRelevel(uint32_t key);
 
   char mPad000[0x218];
-  DecalPtrList_s00fa_47b0 mDecalLists[4];    // +0x218
-  DecalIdList_s00fa_47b0 mFreeDecalIds[4];   // +0x268
+  DecalPtrList mDecalLists[4];    // +0x218
+  DecalIdList mFreeDecalIds[4];   // +0x268
   char mPad2B8[0x770 - 0x2b8];
   RelevelVector_s00fa_47b0 mRelevels[3];     // +0x770
 };
@@ -8590,7 +8590,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
     PTR(0x20c) = 0;
   }
   for (int f = 0; f < 4; ++f) {
-    DecalPtrList_s00fa_47b0* lst = &mDecalLists[f];
+    DecalPtrList* lst = &mDecalLists[f];
     void** lb = lst->mpBegin;
     int n = (int)(((char*)lst->mpEnd - (char*)lb) >> 2);
     for (int j = 0; j < n; ++j) {
@@ -8603,7 +8603,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
     }
     FUN_011e0744(lb, lst->mpEnd, 0);
     lst->mpEnd = (void**)((char*)lst->mpEnd - n * 4);
-    DecalIdList_s00fa_47b0* fl = &mFreeDecalIds[f];
+    DecalIdList* fl = &mFreeDecalIds[f];
     void* fb = fl->mpBegin;
     void* fe = fl->mpEnd;
     FUN_011e0744(fb, fe, 0);
@@ -8809,7 +8809,7 @@ bool cTerrainSphere_s00fa_47b0::RemoveRelevel(uint32_t key, unsigned char remove
                 int* rc = (int*)((char*)dd + 4);
                 if (--*rc == 0) { *rc = 1; ((TC1i)(*(void***)dd)[0])(dd, 1); }
                 dl[jj] = 0;
-                DecalIdList_s00fa_47b0* fl = &mFreeDecalIds[ff];
+                DecalIdList* fl = &mFreeDecalIds[ff];
                 uint32_t* fe = fl->mpEnd;
                 if (fe < fl->mpCapacity) {
                   fl->mpEnd = fe + 1;
