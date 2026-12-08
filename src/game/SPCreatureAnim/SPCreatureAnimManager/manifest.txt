@@ -49,7 +49,7 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?GetStateB@AnimPimpl@@QAEHHH@Z  00a055c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?GetStateC@AnimPimpl@@QAEHHH@Z  00a055e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?GetStateD@AnimPimpl@@QAEHXZ  00a05610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SelectFor@GoalList@@QAEHPAXHD@Z  00a05660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SelectFor@GoalList@@QAEHPAUcAnimatingCreature_s00a0_3da0@@HD@Z  00a05660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?GetGlobalThing@@YAPAXXZ  00a056e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SwapStaticData@StaticDataSlot@@QAEPAPAXPAPAUCreatureStaticData@@@Z  00a056f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ??0anim_creature_s00a0_5c20@@QAE@ABUVector3_s00a0_5c20@@ABUVector4_s00a0_5c20@@@Z  00a05d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

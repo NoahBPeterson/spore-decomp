@@ -318,8 +318,7 @@ struct AnimBody
 	unsigned char m_field168d;  // +0x168d
 
 	// thiscall members of the physics body itself (ecx = this)
-	void FUN_009b3b20(void* a, void* b, int c);                       // 0x9b3b20
-	void FUN_009b3920(const float* pos, const float* quat);           // 0x9b3920
+	void SetTargetFrame(const float* pos, const float* quat);         // 0x009b3920
 };
 struct Mgr193
 {
@@ -339,7 +338,8 @@ struct cAnimatingCreature_s00a0_3da0
 	char m_frame10[0x40];       // +0x10
 	int m_mode50;               // +0x50
 	int m_mode54;               // +0x54
-	char pad58[0x74 - 0x58];
+	int m_mode58;               // +0x58
+	char pad5c[0x74 - 0x5c];
 	float m_blendX;             // +0x74
 	float m_blendY;             // +0x78
 	float m_blendZ;             // +0x7c
@@ -354,7 +354,6 @@ struct cAnimatingCreature_s00a0_3da0
 	Mgr193* m_scene190;         // +0x190
 
 	void FUN_00a04550(int index, const float* value);  // 0x00a04550 (cAnimatingCreature::FUN_00a04550)
-	void FUN_00a047d0(unsigned char param2);
 	int  FUN_00a048b0(int id, int a3, int a4, int a5);  // 0x00a048b0 (cAnimatingCreature::FUN_00a048b0)
 	bool FUN_00a04900(int unused);  // 0x00a04900 (cAnimatingCreature::FUN_00a04900)
 	bool FUN_00a04940(int id);  // 0x00a04940 (cAnimatingCreature::FUN_00a04940)
@@ -518,13 +517,10 @@ extern "C" void  FUN_00a177f0(void* first, void* last, void* val);
 extern "C" void  FUN_009216a0(void* node, void* where, void* header, int flag);
 extern "C" void* FUN_00921580(void* node);
 extern "C" void  FUN_00921880(void* node, void* header);
-extern "C" void* FUN_00e5c780(void* tree, void* key);
 extern "C" void  FUN_0068f950();
 extern "C" void  FUN_00579a90();                       // eastl::basic_string<wchar_t>::RangeInitialize
 extern "C" void* FUN_0067dcd0();                       // EA::ResourceMan::GetManager
-extern "C" void  FUN_00a05830(int n, void* p);
 extern "C" void  FUN_00a09560(void* out, void* a, void* b, void* c, void* d);
-extern "C" void  FUN_009c67e0(void* a, void* b);
 extern "C" void  FUN_009b3450();
 extern "C" void  FUN_00a09420(void* a, void* b, void* c);
 extern "C" void  FUN_009c26a0(void* p);
@@ -537,13 +533,8 @@ extern "C" int   FUN_009a3f50(int p, unsigned n);
 extern "C" void  FUN_00a007d0(int a);
 extern "C" void  FUN_00a01c70();
 extern "C" void  FUN_009ac130(int p);
-extern "C" int   FUN_0068f970();                       // SP::cJobManager::ContinueJob
-extern "C" void  FUN_00692400(int a);
-extern "C" int   FUN_00690120();                       // SP::cJob::GetStatus
 extern "C" void  FUN_00a09890(int p);
 extern "C" void  FUN_00a09850(int p);
-extern "C" void  FUN_00a098d0(void* a, void* b, void* c, void* d);
-extern "C" void  FUN_00a057f0(void* a, void* b);
 extern "C" void  FUN_00ac97a0(void* a, void* b, void* c);
 extern "C" void* FUN_009e0480(void* a, void* b);       // eastl vector<AnalysisInfo>::erase
 typedef unsigned char  uint8;
@@ -2073,30 +2064,18 @@ struct QueuedBlender_s00a0_0980 {
     void Activate(uint idx, char force);         // 00a00d50 0x00a00d50
     void Deactivate(uint idx);                   // 00a00f10
     void FUN_00a00f90(AnimCommand* cmd, uint x); // 00a00f90 0x00a00f90
-    void FUN_00a01050(uint x);                   // 00a01050 0x00a01050
     void UpdateCreatureBodies(uint a2, float a3, float a4, uint a5,
                               uint a6, uint a7, float a8); // 00a010c0
 };
 struct XC {
-    void  FUN_00a00490();
     void* FUN_009a34a0();
-    void  FUN_0099c970();
-    void  FUN_009a3630();
-    void  FUN_009ae1c0();
     void  FUN_009a3220(uint, uint, uint);
-    void  FUN_009fee90();
     void  FUN_00a00670(bool, int);
     void  FUN_009ff440();
-    uint  FUN_009ff380();
-    uint  FUN_009ff040();
     uint  FUN_009aa8a0(uint, uint, uint);
     void  FUN_009abe90(uint, uint, uint, uint);
     void  FUN_009a9b90(uint);
     void  FUN_00a008b0();
-    void  FUN_009b9090();
-    float FUN_009ac2b0(float, float, int, uint);
-    float FUN_009afe90(float);
-    void  FUN_009ffb50();
 };
 void  __cdecl FUN_009a2cc0(uint, uint);
 // ---- items of slice s00a00980 end
@@ -2171,7 +2150,6 @@ extern float g_tiny;        // 0x01551a8c = 0.001f
 extern float g_piOver2;     // 0x01447a08 = 1.5707964f
 extern int   g_thingFlag;   // 0x01551a7c (nonzero => a global object exists)
 extern uint8_t g_thingData; // 0x01551a68
-double __cdecl FUN_011e08f0(double v);   // 0x011e08f0 (x87 pow helper, cdecl)
 struct BodyShapeEntry {
     uint32_t f00;
     uint32_t f04;
@@ -2277,7 +2255,7 @@ struct GoalList {
     uint8_t  pad00[0x50];
     int      mSlots[11];    // +0x50 .. per-index rank; the use count of index i is mSlots[i+3] (+0x5c)
 
-    int SelectFor(void* owner, int index, char useIndex); // 0x00a05660
+    int SelectFor(cAnimatingCreature_s00a0_3da0* owner, int index, char useIndex); // 0x00a05660
 };
 struct var_t {
     void*    value;     // +0x00
@@ -2286,10 +2264,6 @@ struct var_t {
     uint16_t type;      // +0x12
 };
 void   FUN_009bd340(RigidBody* o);                              // 0x009bd340
-float  FUN_009d3530(void* o);                                   // 0x009d3530
-struct RegionAnim_s00a0_5660 {          // 0x009b3920 Set@TargetFrame (thiscall: ecx = region, ret 8)
-    void SetTargetFrame(const float* pos, const float* quat);
-};
 AnimGoalInfo* FUN_009ff750_s00a0_4d20(queued_blender* b);                  // 0x009ff750
 AnimGoalInfo* FUN_009ff6f0_s00a0_4d20(queued_blender* b, uint handle);     // 0x009ff6f0
 int    FUN_009fef90(queued_blender* b, AnimGoalInfo* g);        // 0x009fef90
@@ -2993,8 +2967,19 @@ void* __cdecl WCopy(void* dst, const void* src, uint n);             // 0x011e07
 void* __cdecl RBTreeDecrement(void* node);                           // 0x009215c0
 void  __cdecl RBTreeInsert(void* node, void* hint, void* anchor, int side);   // 0x009216a0
 void* __cdecl EAAllocate(uint size, const char* name, int, int, const char* file, int line); // 0x00f473a0
-struct CmdBase_s00a0_8b00 { void Ctor(); };                                     // 0x0083c800
-struct ChoiceBase { void Ctor(); };                                  // 0x0083cdd0
+struct ArgCommand { const void* mpVTable; void Ctor(); };                          // Ctor = cCommandBase::cCommandBase, 0x0083c800
+struct ChoiceBase { const void* mpVTable; void Ctor(); };                           // 0x0083cdd0
+template <class T> static __forceinline T* NewArgCommand(uint size, const char* name, const void* vtable)
+{
+    T* c = (T*)EAAllocate(size, name, 0, 0, 0, 0);
+    if (c != 0) {
+        c->Ctor();
+        c->mpVTable = vtable;
+    } else {
+        c = 0;
+    }
+    return c;
+}
 struct StaticData {                                                  // nSPCreatureAnim::creature_static_data
     int AddRef() const;                                              // 0x009b3450
     int Release() const;                                             // 0x009c26a0
@@ -3313,7 +3298,6 @@ struct WideStr_s00a0_d2d0 {                                                     
 typedef WideStr_s00a0_d2d0 WStr;
 void  __cdecl RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
 void  __cdecl FUN_009a9680();                                        // 0x009a9680
-void* __stdcall FUN_00a0ad10(void** out, void* hint, void* key, char flag);  // 0x00a0ad10
 void  __cdecl FUN_00a0c090(void** out, void* first, void* last, void* dst, void* src); // 0x00a0c090
 void  __cdecl FUN_00a0c230(void* a, void* b, void* c);               // 0x00a0c230
 void* __cdecl FUN_00a0d740(uint n, void* first, void* last);         // 0x00a0d740
@@ -3492,7 +3476,9 @@ struct Cmd_s00a0_d2d0 {
     void SetName(void* parser);                                      // 0x00a0e3f0
 };
 struct CleanupObj {                                                  // 0x00a0dfa0 this
-    uint8_t  pad00[0x54];                                            // +0x00 .. +0x53
+    uint8_t  pad00[0x18];                                            // +0x00 .. +0x17
+    AnimTree tree;                                                   // +0x18 .. +0x2f
+    uint8_t  pad30[0x54 - 0x30];                                     // +0x30 .. +0x53
     void*    f54;                                                    // +0x54
     void*    f58;                                                    // +0x58
     void*    f5c;                                                    // +0x5c
@@ -3522,7 +3508,7 @@ void QueuedBlender::UpdateGoals(float dt, char param_3)
     for (int i = 0; i < 16; ++i) {
         uint32_t v = mActive[i];
         if (v < 0x10) {
-            AnimGoal* g = (AnimGoal*)((char*)this + v * 0xf0 + 8);
+            AnimGoal* g = &mGoals[v];
             if (g->field_c0 != 0 && field_fac != 0 && param_3 == 0)
                 FUN_0099d460(g->field_94, field_fbc, g->field_00, field_fb0);
         }
@@ -3556,13 +3542,13 @@ void QueuedBlender::UpdateGoals(float dt, char param_3)
 AnimGoal* __cdecl FindGoalByHandle(QueuedBlender* blender, uint32_t handle)
 {
     if (handle != 0) {
-        AnimGoal* g = (AnimGoal*)((char*)blender + (handle & 0xff) * 0xf0 - 0xe8);
+        AnimGoal* g = &blender->mGoals[(handle & 0xff) - 1];
         if (g->field_b4 == (handle >> 8)) {
             if (g->field_00 != 0)
                 return g;
             uint32_t h2 = (uint32_t)g->field_6c;
             if (h2 != 0) {
-                g = (AnimGoal*)((char*)blender + (h2 & 0xff) * 0xf0 - 0xe8);
+                g = &blender->mGoals[(h2 & 0xff) - 1];
                 if (g->field_b4 == (h2 >> 8) && g->field_00 != 0)
                     return g;
             }
@@ -3578,7 +3564,7 @@ AnimGoal* __cdecl GetCurrentGoal(QueuedBlender* b)
     if (a < 0x10) {
         uint32_t idx = b->mActive[a];
         if (idx < 0x10) {
-            AnimGoal* g = (AnimGoal*)((char*)b + idx * 0xf0 + 8);
+            AnimGoal* g = &b->mGoals[idx];
             if (g->field_00 != 0)
                 return g;
             uint32_t c = (uint32_t)g->mChildCount;
@@ -3603,7 +3589,7 @@ bool __cdecl FindGoalByID(QueuedBlender* b, int goalId, int* outHandle)
     for (i = 0; i < 16; ++i) {
         uint32_t v = b->mQueue[i];
         if (v < 0x10) {
-            AnimGoal* g = (AnimGoal*)((char*)b + v * 0xf0 + 8);
+            AnimGoal* g = &b->mGoals[v];
             if (g->field_00 != 0 && g->field_d8 == goalId) {
                 if (outHandle)
                     *outHandle = (uint8_t)b->mQueue[i] + 1 + (int)g->field_b4 * 0x100;
@@ -3614,7 +3600,7 @@ bool __cdecl FindGoalByID(QueuedBlender* b, int goalId, int* outHandle)
     for (i = 0; i < 16; ++i) {
         uint32_t v = b->mActive[i];
         if (v < 0x10) {
-            AnimGoal* g = (AnimGoal*)((char*)b + v * 0xf0 + 8);
+            AnimGoal* g = &b->mGoals[v];
             if (g->field_00 != 0 && g->field_d8 == goalId) {
                 if (outHandle)
                     *outHandle = (uint8_t)b->mActive[i] + 1 + (int)g->field_b4 * 0x100;
@@ -3684,10 +3670,10 @@ bool __cdecl IsPendingGoal(QueuedBlender_s009f_fa00* b, uint32_t handle)
         if (b->mCurrent < 0x10) {
             uint32_t v = b->mActive[b->mCurrent];
             if (v < 0x10)
-                g = (AnimGoal_s009f_fa00*)((char*)b + v * 0xf0 + 8);
+                g = &b->mGoals[v];
         }
     }
-    return g == (AnimGoal_s009f_fa00*)((char*)b + b->mPending * 0xf0 + 8);
+    return g == &b->mGoals[b->mPending];
 }
 
 // @ 0x009ffe10
@@ -3696,12 +3682,12 @@ void __cdecl ResolveGoalPair(GoalPair* out, QueuedBlender_s009f_fa00* b, uint32_
     AnimGoal_s009f_fa00* a = 0;
     AnimGoal_s009f_fa00* c = 0;
     if (handle != 0) {
-        AnimGoal_s009f_fa00* g = (AnimGoal_s009f_fa00*)((char*)b + (handle & 0xff) * 0xf0 - 0xe8);
+        AnimGoal_s009f_fa00* g = &b->mGoals[(handle & 0xff) - 1];
         if (g->field_b4 == (int)(handle >> 8)) {
             a = g;
             uint32_t h2 = (uint32_t)g->field_6c;
             if (h2 != 0) {
-                AnimGoal_s009f_fa00* g2 = (AnimGoal_s009f_fa00*)((char*)b + (h2 & 0xff) * 0xf0 - 0xe8);
+                AnimGoal_s009f_fa00* g2 = &b->mGoals[(h2 & 0xff) - 1];
                 if (g2->field_b4 == (int)(h2 >> 8))
                     c = g2;
             }
@@ -4010,7 +3996,7 @@ void QueuedBlender_s00a0_0980::FUN_00a00f90(AnimCommand* cmd, uint x)
 }
 
 // @ 0x00a01a00
-int qb_add_query(anim_qb* qb, int param_2, AnimReference* refs, unsigned int param_4)
+int qb_add_query(anim_qb* qb, int param_2, AnimReference* refs, unsigned int refCount)
 {
     if (param_2 == 0)
         return 0;
@@ -4019,9 +4005,9 @@ int qb_add_query(anim_qb* qb, int param_2, AnimReference* refs, unsigned int par
         return 0;
     anim_query* q = &qb->queries[slot];
     q->Reset();
-    unsigned int n = param_4 < 9 ? param_4 : 8;
+    unsigned int n = refCount < 9 ? refCount : 8;
     if (n != 0) {
-        AnimReference* dst = (AnimReference*)((char*)q + 8);
+        AnimReference* dst = q->anims;
         do {
             *dst = *refs;
             ++refs;
@@ -4109,16 +4095,16 @@ anim_qb::~anim_qb()
 }
 
 // @ 0x00a01cd0
-void anim_qb::UpdateQuery(uint32_t param_1, float param_2)
+void anim_qb::UpdateQuery(uint32_t queryHandle, float deltaTime)
 {
-    unsigned int idx = (param_1 & 0xff) - 1;
+    unsigned int idx = (queryHandle & 0xff) - 1;
     if (idx >= 16)
         return;
     anim_query* q = &queries[idx];
-    if (q->field_B4 != (int)(param_1 >> 8))
+    if (q->field_B4 != (int)(queryHandle >> 8))
         return;
 
-    float v = q->field_C8 - param_2;
+    float v = q->field_C8 - deltaTime;
     int otherIdx = (q->field_6C & 0xff) - 1;
     anim_query* other = &queries[otherIdx];
     q->field_C8 = v;
@@ -4143,8 +4129,7 @@ void anim_qb::UpdateQuery(uint32_t param_1, float param_2)
             q->field_CC = a;
             target->mBlendB = a;
         } else {
-            int i = q->field_68 + 1;
-            float b = *(float*)((char*)q + i * 12);
+            float b = q->anims[q->field_68].duration;
             if (b >= 0.0f) {
                 q->field_CC = b;
                 target->mBlendB = b;
@@ -4152,8 +4137,7 @@ void anim_qb::UpdateQuery(uint32_t param_1, float param_2)
         }
         float c = other->field_D0;
         if (c == g_1485720) {
-            int i = q->field_68 + 1;
-            float d = *(float*)((char*)q + i * 12 + 0x10);
+            float d = q->anims[q->field_68 + 1].durationScale;
             if (d != g_1485720) {
                 q->field_D0 = d;
                 target->mBlendB *= d;
@@ -4184,8 +4168,7 @@ void anim_qb::UpdateQuery(uint32_t param_1, float param_2)
     other->field_6C = 0;
     if (other->field_C0 == 0) {
         for (int k = 0; k < 16; ++k) {
-            int v2 = field_F0C[k] * 0xf0;
-            if (other == (anim_query*)((char*)this + v2 + 8))
+            if (other == &queries[field_F0C[k]])
                 Remove(k);
         }
     } else {
@@ -4563,341 +4546,341 @@ void* __thiscall RootThunk::RootOnly(void* p)
 }
 
 // @ 0x00a02da0
-void BuildBoxVertices_00a02da0(float *param_1,float *param_2,float *param_3,float *param_4,float *param_5, float param_6)
+void BuildBoxVertices_00a02da0(float *out,float *m,float *pos,float *lo,float *hi, float color)
 {
-  float fVar1;
-  float fVar2;
-  float fVar3;
-  float fVar4;
-  float fVar5;
-  float fVar6;
-  float fVar7;
-  float fVar8;
-  float fVar9;
-  float fVar10;
-  float fVar11;
-  float fVar12;
-  float fVar13;
-  float fVar14;
-  float fVar15;
-  float fVar16;
-  float fVar17;
-  float fVar18;
-  float fVar19;
-  float fVar20;
-  float fVar21;
-  float fVar22;
-  float fVar23;
-  float fVar24;
-  float fVar25;
-  float fVar26;
-  float fVar27;
-  float fVar28;
-  float fVar29;
-  float fVar30;
-  float fVar31;
-  float fVar32;
-  float fVar33;
-  float fVar34;
-  float fVar35;
-  float fVar36;
-  float fVar37;
-  float fVar38;
-  float fVar39;
-  float fVar40;
-  float fVar41;
-  float fVar42;
-  float fVar43;
-  float fVar44;
-  float fVar45;
-  float fVar46;
-  float fVar47;
-  float fVar48;
+  float m00;
+  float m10;
+  float m20;
+  float m01;
+  float m11;
+  float m21;
+  float m02;
+  float m12;
+  float m22;
+  float loX;
+  float loY;
+  float hiY;
+  float cHHLY;
+  float cHHLZ;
+  float negM00;
+  float negM10;
+  float negM20;
+  float negM01;
+  float negM11;
+  float negM21;
+  float negM02;
+  float negM12;
+  float negM22;
+  float hiPlaneX;
+  float hiPlaneZ;
+  float hiPlaneY;
+  float cLLHX;
+  float cLLHY;
+  float cLLLX;
+  float cLLLY;
+  float cLLHZ;
+  float cLHHX;
+  float cLHHY;
+  float cLHLX;
+  float cLHLY;
+  float cLHHZ;
+  float cLHLZ;
+  float cHLHX;
+  float cHLHY;
+  float cHLLX;
+  float cHLLY;
+  float cHLHZ;
+  float cHLLZ;
+  float cHHHX; // reused: hi.z first, then the corner HHH x
+  float cHHHY;
+  float hiX;   // reused: lo.z, then hi.x, then the corner HHH z (the compiler keeps one register)
+  float cHHLX;
+  float cLLLZ;
   
-  fVar1 = *param_2;
-  fVar2 = param_2[3];
-  fVar3 = param_2[6];
-  fVar4 = param_2[1];
-  fVar5 = param_2[4];
-  fVar6 = param_2[7];
-  fVar15 = -fVar1;
-  fVar16 = -fVar2;
-  fVar17 = -fVar3;
-  fVar18 = -fVar4;
-  fVar19 = -fVar5;
-  fVar20 = -fVar6;
-  fVar7 = param_2[2];
-  fVar8 = param_2[5];
-  fVar9 = param_2[8];
-  fVar21 = -fVar7;
-  fVar22 = -fVar8;
-  fVar23 = -fVar9;
-  fVar10 = *param_4;
-  fVar11 = param_4[1];
-  fVar46 = param_4[2];
-  fVar47 = *param_3 + fVar46 * fVar7;
-  fVar13 = fVar8 * fVar46 + param_3[1];
-  fVar14 = fVar9 * fVar46 + param_3[2];
-  fVar46 = *param_5;
-  fVar12 = param_5[1];
-  fVar44 = param_5[2];
-  fVar24 = *param_3 + fVar44 * fVar7;
-  fVar26 = fVar8 * fVar44 + param_3[1];
-  fVar27 = fVar11 * fVar4 + fVar10 * fVar1;
-  fVar25 = fVar9 * fVar44 + param_3[2];
-  fVar28 = fVar5 * fVar11 + fVar2 * fVar10;
-  fVar29 = fVar27 + fVar47;
-  fVar30 = fVar28 + fVar13;
-  fVar31 = fVar6 * fVar11 + fVar3 * fVar10;
-  fVar48 = fVar14 + fVar31;
-  fVar27 = fVar27 + fVar24;
-  fVar28 = fVar28 + fVar26;
-  fVar31 = fVar25 + fVar31;
-  fVar32 = fVar12 * fVar4 + fVar10 * fVar1;
-  fVar33 = fVar5 * fVar12 + fVar2 * fVar10;
-  fVar34 = fVar32 + fVar47;
-  fVar35 = fVar33 + fVar13;
-  fVar36 = fVar6 * fVar12 + fVar3 * fVar10;
-  fVar37 = fVar36 + fVar14;
-  fVar32 = fVar32 + fVar24;
-  fVar33 = fVar33 + fVar26;
-  fVar36 = fVar25 + fVar36;
-  fVar38 = fVar46 * fVar1 + fVar11 * fVar4;
-  fVar39 = fVar2 * fVar46 + fVar5 * fVar11;
-  fVar40 = fVar38 + fVar47;
-  fVar41 = fVar39 + fVar13;
-  fVar42 = fVar3 * fVar46 + fVar6 * fVar11;
-  fVar43 = fVar42 + fVar14;
-  fVar38 = fVar38 + fVar24;
-  fVar39 = fVar39 + fVar26;
-  fVar42 = fVar25 + fVar42;
-  fVar44 = fVar12 * fVar4 + fVar46 * fVar1;
-  fVar45 = fVar5 * fVar12 + fVar2 * fVar46;
-  fVar47 = fVar44 + fVar47;
-  fVar13 = fVar45 + fVar13;
-  fVar46 = fVar6 * fVar12 + fVar3 * fVar46;
-  fVar14 = fVar46 + fVar14;
-  fVar44 = fVar44 + fVar24;
-  *param_1 = fVar29;
-  fVar45 = fVar45 + fVar26;
-  param_1[1] = fVar30;
-  fVar46 = fVar46 + fVar25;
-  param_1[2] = fVar48;
-  param_1[4] = fVar16;
-  param_1[5] = fVar17;
-  fVar11 = g_flt_01551a88;
-  param_1[3] = fVar15;
-  fVar10 = g_flt_01551a84;
-  param_1[6] = param_6;
-  param_1[7] = fVar11;
-  param_1[8] = fVar10;
-  param_1[9] = fVar27;
-  param_1[10] = fVar28;
-  param_1[0xb] = fVar31;
-  param_1[0xc] = fVar15;
-  param_1[0xd] = fVar16;
-  param_1[0xe] = fVar17;
-  param_1[0xf] = param_6;
-  param_1[0x10] = 0.0f;
-  param_1[0x11] = fVar10;
-  param_1[0x12] = fVar32;
-  param_1[0x13] = fVar33;
-  param_1[0x14] = fVar36;
-  param_1[0x15] = fVar15;
-  param_1[0x16] = fVar16;
-  param_1[0x17] = fVar17;
-  param_1[0x18] = param_6;
-  param_1[0x19] = 0.0f;
-  param_1[0x1a] = 0.0f;
-  param_1[0x1b] = fVar34;
-  param_1[0x1c] = fVar35;
-  param_1[0x1d] = fVar37;
-  param_1[0x1e] = fVar15;
-  param_1[0x1f] = fVar16;
-  param_1[0x20] = fVar17;
-  param_1[0x22] = fVar11;
-  param_1[0x21] = param_6;
-  param_1[0x23] = 0.0f;
-  param_1[0x24] = fVar29;
-  param_1[0x25] = fVar30;
-  param_1[0x26] = fVar48;
-  param_1[0x27] = fVar18;
-  param_1[0x28] = fVar19;
-  param_1[0x29] = fVar20;
-  param_1[0x2a] = param_6;
-  param_1[0x2b] = fVar11;
-  param_1[0x2c] = fVar10;
-  param_1[0x2d] = fVar40;
-  param_1[0x2e] = fVar41;
-  param_1[0x2f] = fVar43;
-  param_1[0x30] = fVar18;
-  param_1[0x31] = fVar19;
-  param_1[0x32] = fVar20;
-  param_1[0x33] = param_6;
-  param_1[0x34] = 0.0f;
-  param_1[0x35] = fVar10;
-  param_1[0x36] = fVar38;
-  param_1[0x37] = fVar39;
-  param_1[0x38] = fVar42;
-  param_1[0x39] = fVar18;
-  param_1[0x3a] = fVar19;
-  param_1[0x3b] = fVar20;
-  param_1[0x3c] = param_6;
-  param_1[0x3d] = 0.0f;
-  param_1[0x3e] = 0.0f;
-  param_1[0x3f] = fVar27;
-  param_1[0x40] = fVar28;
-  param_1[0x41] = fVar31;
-  param_1[0x42] = fVar18;
-  param_1[0x43] = fVar19;
-  param_1[0x44] = fVar20;
-  param_1[0x46] = fVar11;
-  param_1[0x45] = param_6;
-  param_1[0x47] = 0.0f;
-  param_1[0x48] = fVar29;
-  param_1[0x49] = fVar30;
-  param_1[0x4a] = fVar48;
-  param_1[0x4b] = fVar21;
-  param_1[0x4c] = fVar22;
-  param_1[0x4d] = fVar23;
-  param_1[0x4e] = param_6;
-  param_1[0x4f] = fVar11;
-  param_1[0x50] = fVar10;
-  param_1[0x51] = fVar34;
-  param_1[0x52] = fVar35;
-  param_1[0x53] = fVar37;
-  param_1[0x54] = fVar21;
-  param_1[0x55] = fVar22;
-  param_1[0x56] = fVar23;
-  param_1[0x57] = param_6;
-  param_1[0x58] = 0.0f;
-  param_1[0x59] = fVar10;
-  param_1[0x5a] = fVar47;
-  param_1[0x5b] = fVar13;
-  param_1[0x5c] = fVar14;
-  param_1[0x5d] = fVar21;
-  param_1[0x5e] = fVar22;
-  param_1[0x5f] = fVar23;
-  param_1[0x60] = param_6;
-  param_1[0x61] = 0.0f;
-  param_1[0x62] = 0.0f;
-  param_1[99] = fVar40;
-  param_1[100] = fVar41;
-  param_1[0x65] = fVar43;
-  param_1[0x66] = fVar21;
-  param_1[0x67] = fVar22;
-  param_1[0x68] = fVar23;
-  param_1[0x6a] = fVar11;
-  param_1[0x69] = param_6;
-  param_1[0x6b] = 0.0f;
-  param_1[0x6c] = fVar44;
-  param_1[0x6d] = fVar45;
-  param_1[0x6e] = fVar46;
-  param_1[0x6f] = fVar1;
-  param_1[0x70] = fVar2;
-  param_1[0x71] = fVar3;
-  param_1[0x73] = fVar11;
-  param_1[0x72] = param_6;
-  param_1[0x74] = fVar10;
-  param_1[0x75] = fVar38;
-  param_1[0x76] = fVar39;
-  param_1[0x77] = fVar42;
-  param_1[0x78] = fVar1;
-  param_1[0x7a] = fVar3;
-  param_1[0x79] = fVar2;
-  param_1[0x7b] = param_6;
-  param_1[0x7c] = 0.0f;
-  param_1[0x7d] = fVar10;
-  param_1[0x7e] = fVar40;
-  param_1[0x7f] = fVar41;
-  param_1[0x80] = fVar43;
-  param_1[0x81] = fVar1;
-  param_1[0x83] = fVar3;
-  param_1[0x82] = fVar2;
-  param_1[0x84] = param_6;
-  param_1[0x85] = 0.0f;
-  param_1[0x86] = 0.0f;
-  param_1[0x87] = fVar47;
-  param_1[0x88] = fVar13;
-  param_1[0x89] = fVar14;
-  param_1[0x8a] = fVar1;
-  param_1[0x8c] = fVar3;
-  param_1[0x8b] = fVar2;
-  param_1[0x8d] = param_6;
-  param_1[0x8e] = fVar11;
-  param_1[0x8f] = 0.0f;
-  param_1[0x90] = fVar44;
-  param_1[0x91] = fVar45;
-  param_1[0x92] = fVar46;
-  param_1[0x93] = fVar4;
-  param_1[0x94] = fVar5;
-  param_1[0x95] = fVar6;
-  param_1[0x97] = fVar11;
-  param_1[0x96] = param_6;
-  param_1[0x98] = fVar10;
-  param_1[0x99] = fVar47;
-  param_1[0x9a] = fVar13;
-  param_1[0x9b] = fVar14;
-  param_1[0x9c] = fVar4;
-  param_1[0x9d] = fVar5;
-  param_1[0x9e] = fVar6;
-  param_1[0xa0] = 0.0f;
-  param_1[0x9f] = param_6;
-  param_1[0xa1] = fVar10;
-  param_1[0xa2] = fVar34;
-  param_1[0xa3] = fVar35;
-  param_1[0xa4] = fVar37;
-  param_1[0xa6] = fVar5;
-  param_1[0xa5] = fVar4;
-  param_1[0xa7] = fVar6;
-  param_1[0xa8] = param_6;
-  param_1[0xa9] = 0.0f;
-  param_1[0xaa] = 0.0f;
-  param_1[0xac] = fVar33;
-  param_1[0xad] = fVar36;
-  param_1[0xab] = fVar32;
-  param_1[0xaf] = fVar5;
-  param_1[0xae] = fVar4;
-  param_1[0xb0] = fVar6;
-  param_1[0xb1] = param_6;
-  param_1[0xb2] = fVar11;
-  param_1[0xb3] = 0.0f;
-  param_1[0xb4] = fVar44;
-  param_1[0xb5] = fVar45;
-  param_1[0xb6] = fVar46;
-  param_1[0xb7] = fVar7;
-  param_1[0xb8] = fVar8;
-  param_1[0xb9] = fVar9;
-  param_1[0xba] = param_6;
-  param_1[0xbb] = fVar11;
-  param_1[0xbc] = fVar10;
-  param_1[0xbe] = fVar33;
-  param_1[0xbd] = fVar32;
-  param_1[0xbf] = fVar36;
-  param_1[0xc0] = fVar7;
-  param_1[0xc1] = fVar8;
-  param_1[0xc2] = fVar9;
-  param_1[0xc4] = 0.0f;
-  param_1[0xc5] = fVar10;
-  param_1[0xc3] = param_6;
-  param_1[0xc6] = fVar27;
-  param_1[199] = fVar28;
-  param_1[200] = fVar31;
-  param_1[0xc9] = fVar7;
-  param_1[0xca] = fVar8;
-  param_1[0xcb] = fVar9;
-  param_1[0xcd] = 0.0f;
-  param_1[0xcc] = param_6;
-  param_1[0xce] = 0.0f;
-  param_1[0xcf] = fVar38;
-  param_1[0xd0] = fVar39;
-  param_1[0xd1] = fVar42;
-  param_1[0xd2] = fVar7;
-  param_1[0xd3] = fVar8;
-  param_1[0xd4] = fVar9;
-  param_1[0xd5] = param_6;
-  param_1[0xd6] = fVar11;
-  param_1[0xd7] = 0.0f;
+  m00 = *m;
+  m10 = m[3];
+  m20 = m[6];
+  m01 = m[1];
+  m11 = m[4];
+  m21 = m[7];
+  negM00 = -m00;
+  negM10 = -m10;
+  negM20 = -m20;
+  negM01 = -m01;
+  negM11 = -m11;
+  negM21 = -m21;
+  m02 = m[2];
+  m12 = m[5];
+  m22 = m[8];
+  negM02 = -m02;
+  negM12 = -m12;
+  negM22 = -m22;
+  loX = *lo;
+  loY = lo[1];
+  hiX = lo[2];
+  cHHLX = *pos + hiX * m02;
+  cHHLY = m12 * hiX + pos[1];
+  cHHLZ = m22 * hiX + pos[2];
+  hiX = *hi;
+  hiY = hi[1];
+  cHHHX = hi[2];
+  hiPlaneX = *pos + cHHHX * m02;
+  hiPlaneY = m12 * cHHHX + pos[1];
+  cLLHX = loY * m01 + loX * m00;
+  hiPlaneZ = m22 * cHHHX + pos[2];
+  cLLHY = m11 * loY + m10 * loX;
+  cLLLX = cLLHX + cHHLX;
+  cLLLY = cLLHY + cHHLY;
+  cLLHZ = m21 * loY + m20 * loX;
+  cLLLZ = cHHLZ + cLLHZ;
+  cLLHX = cLLHX + hiPlaneX;
+  cLLHY = cLLHY + hiPlaneY;
+  cLLHZ = hiPlaneZ + cLLHZ;
+  cLHHX = hiY * m01 + loX * m00;
+  cLHHY = m11 * hiY + m10 * loX;
+  cLHLX = cLHHX + cHHLX;
+  cLHLY = cLHHY + cHHLY;
+  cLHHZ = m21 * hiY + m20 * loX;
+  cLHLZ = cLHHZ + cHHLZ;
+  cLHHX = cLHHX + hiPlaneX;
+  cLHHY = cLHHY + hiPlaneY;
+  cLHHZ = hiPlaneZ + cLHHZ;
+  cHLHX = hiX * m00 + loY * m01;
+  cHLHY = m10 * hiX + m11 * loY;
+  cHLLX = cHLHX + cHHLX;
+  cHLLY = cHLHY + cHHLY;
+  cHLHZ = m20 * hiX + m21 * loY;
+  cHLLZ = cHLHZ + cHHLZ;
+  cHLHX = cHLHX + hiPlaneX;
+  cHLHY = cHLHY + hiPlaneY;
+  cHLHZ = hiPlaneZ + cHLHZ;
+  cHHHX = hiY * m01 + hiX * m00;
+  cHHHY = m11 * hiY + m10 * hiX;
+  cHHLX = cHHHX + cHHLX;
+  cHHLY = cHHHY + cHHLY;
+  hiX = m21 * hiY + m20 * hiX;
+  cHHLZ = hiX + cHHLZ;
+  cHHHX = cHHHX + hiPlaneX;
+  *out = cLLLX;
+  cHHHY = cHHHY + hiPlaneY;
+  out[1] = cLLLY;
+  hiX = hiX + hiPlaneZ;
+  out[2] = cLLLZ;
+  out[4] = negM10;
+  out[5] = negM20;
+  float uvU = g_flt_01551a88;
+  out[3] = negM00;
+  float uvV = g_flt_01551a84;
+  out[6] = color;
+  out[7] = uvU;
+  out[8] = uvV;
+  out[9] = cLLHX;
+  out[10] = cLLHY;
+  out[0xb] = cLLHZ;
+  out[0xc] = negM00;
+  out[0xd] = negM10;
+  out[0xe] = negM20;
+  out[0xf] = color;
+  out[0x10] = 0.0f;
+  out[0x11] = uvV;
+  out[0x12] = cLHHX;
+  out[0x13] = cLHHY;
+  out[0x14] = cLHHZ;
+  out[0x15] = negM00;
+  out[0x16] = negM10;
+  out[0x17] = negM20;
+  out[0x18] = color;
+  out[0x19] = 0.0f;
+  out[0x1a] = 0.0f;
+  out[0x1b] = cLHLX;
+  out[0x1c] = cLHLY;
+  out[0x1d] = cLHLZ;
+  out[0x1e] = negM00;
+  out[0x1f] = negM10;
+  out[0x20] = negM20;
+  out[0x22] = uvU;
+  out[0x21] = color;
+  out[0x23] = 0.0f;
+  out[0x24] = cLLLX;
+  out[0x25] = cLLLY;
+  out[0x26] = cLLLZ;
+  out[0x27] = negM01;
+  out[0x28] = negM11;
+  out[0x29] = negM21;
+  out[0x2a] = color;
+  out[0x2b] = uvU;
+  out[0x2c] = uvV;
+  out[0x2d] = cHLLX;
+  out[0x2e] = cHLLY;
+  out[0x2f] = cHLLZ;
+  out[0x30] = negM01;
+  out[0x31] = negM11;
+  out[0x32] = negM21;
+  out[0x33] = color;
+  out[0x34] = 0.0f;
+  out[0x35] = uvV;
+  out[0x36] = cHLHX;
+  out[0x37] = cHLHY;
+  out[0x38] = cHLHZ;
+  out[0x39] = negM01;
+  out[0x3a] = negM11;
+  out[0x3b] = negM21;
+  out[0x3c] = color;
+  out[0x3d] = 0.0f;
+  out[0x3e] = 0.0f;
+  out[0x3f] = cLLHX;
+  out[0x40] = cLLHY;
+  out[0x41] = cLLHZ;
+  out[0x42] = negM01;
+  out[0x43] = negM11;
+  out[0x44] = negM21;
+  out[0x46] = uvU;
+  out[0x45] = color;
+  out[0x47] = 0.0f;
+  out[0x48] = cLLLX;
+  out[0x49] = cLLLY;
+  out[0x4a] = cLLLZ;
+  out[0x4b] = negM02;
+  out[0x4c] = negM12;
+  out[0x4d] = negM22;
+  out[0x4e] = color;
+  out[0x4f] = uvU;
+  out[0x50] = uvV;
+  out[0x51] = cLHLX;
+  out[0x52] = cLHLY;
+  out[0x53] = cLHLZ;
+  out[0x54] = negM02;
+  out[0x55] = negM12;
+  out[0x56] = negM22;
+  out[0x57] = color;
+  out[0x58] = 0.0f;
+  out[0x59] = uvV;
+  out[0x5a] = cHHLX;
+  out[0x5b] = cHHLY;
+  out[0x5c] = cHHLZ;
+  out[0x5d] = negM02;
+  out[0x5e] = negM12;
+  out[0x5f] = negM22;
+  out[0x60] = color;
+  out[0x61] = 0.0f;
+  out[0x62] = 0.0f;
+  out[99] = cHLLX;
+  out[100] = cHLLY;
+  out[0x65] = cHLLZ;
+  out[0x66] = negM02;
+  out[0x67] = negM12;
+  out[0x68] = negM22;
+  out[0x6a] = uvU;
+  out[0x69] = color;
+  out[0x6b] = 0.0f;
+  out[0x6c] = cHHHX;
+  out[0x6d] = cHHHY;
+  out[0x6e] = hiX;
+  out[0x6f] = m00;
+  out[0x70] = m10;
+  out[0x71] = m20;
+  out[0x73] = uvU;
+  out[0x72] = color;
+  out[0x74] = uvV;
+  out[0x75] = cHLHX;
+  out[0x76] = cHLHY;
+  out[0x77] = cHLHZ;
+  out[0x78] = m00;
+  out[0x7a] = m20;
+  out[0x79] = m10;
+  out[0x7b] = color;
+  out[0x7c] = 0.0f;
+  out[0x7d] = uvV;
+  out[0x7e] = cHLLX;
+  out[0x7f] = cHLLY;
+  out[0x80] = cHLLZ;
+  out[0x81] = m00;
+  out[0x83] = m20;
+  out[0x82] = m10;
+  out[0x84] = color;
+  out[0x85] = 0.0f;
+  out[0x86] = 0.0f;
+  out[0x87] = cHHLX;
+  out[0x88] = cHHLY;
+  out[0x89] = cHHLZ;
+  out[0x8a] = m00;
+  out[0x8c] = m20;
+  out[0x8b] = m10;
+  out[0x8d] = color;
+  out[0x8e] = uvU;
+  out[0x8f] = 0.0f;
+  out[0x90] = cHHHX;
+  out[0x91] = cHHHY;
+  out[0x92] = hiX;
+  out[0x93] = m01;
+  out[0x94] = m11;
+  out[0x95] = m21;
+  out[0x97] = uvU;
+  out[0x96] = color;
+  out[0x98] = uvV;
+  out[0x99] = cHHLX;
+  out[0x9a] = cHHLY;
+  out[0x9b] = cHHLZ;
+  out[0x9c] = m01;
+  out[0x9d] = m11;
+  out[0x9e] = m21;
+  out[0xa0] = 0.0f;
+  out[0x9f] = color;
+  out[0xa1] = uvV;
+  out[0xa2] = cLHLX;
+  out[0xa3] = cLHLY;
+  out[0xa4] = cLHLZ;
+  out[0xa6] = m11;
+  out[0xa5] = m01;
+  out[0xa7] = m21;
+  out[0xa8] = color;
+  out[0xa9] = 0.0f;
+  out[0xaa] = 0.0f;
+  out[0xac] = cLHHY;
+  out[0xad] = cLHHZ;
+  out[0xab] = cLHHX;
+  out[0xaf] = m11;
+  out[0xae] = m01;
+  out[0xb0] = m21;
+  out[0xb1] = color;
+  out[0xb2] = uvU;
+  out[0xb3] = 0.0f;
+  out[0xb4] = cHHHX;
+  out[0xb5] = cHHHY;
+  out[0xb6] = hiX;
+  out[0xb7] = m02;
+  out[0xb8] = m12;
+  out[0xb9] = m22;
+  out[0xba] = color;
+  out[0xbb] = uvU;
+  out[0xbc] = uvV;
+  out[0xbe] = cLHHY;
+  out[0xbd] = cLHHX;
+  out[0xbf] = cLHHZ;
+  out[0xc0] = m02;
+  out[0xc1] = m12;
+  out[0xc2] = m22;
+  out[0xc4] = 0.0f;
+  out[0xc5] = uvV;
+  out[0xc3] = color;
+  out[0xc6] = cLLHX;
+  out[199] = cLLHY;
+  out[200] = cLLHZ;
+  out[0xc9] = m02;
+  out[0xca] = m12;
+  out[0xcb] = m22;
+  out[0xcd] = 0.0f;
+  out[0xcc] = color;
+  out[0xce] = 0.0f;
+  out[0xcf] = cHLHX;
+  out[0xd0] = cHLHY;
+  out[0xd1] = cHLHZ;
+  out[0xd2] = m02;
+  out[0xd3] = m12;
+  out[0xd4] = m22;
+  out[0xd5] = color;
+  out[0xd6] = uvU;
+  out[0xd7] = 0.0f;
   return;
 }
 
@@ -5508,12 +5491,11 @@ int AnimPimpl::GetStateD()
 }
 
 // @ 0x00a05660
-int GoalList::SelectFor(void* owner, int index, char useIndex)
+int GoalList::SelectFor(cAnimatingCreature_s00a0_3da0* owner, int index, char useIndex)
 {
-    char* o = (char*)owner;
     int chosen = 0;
     if (useIndex) {
-        *(int*)(o + 0x54) = index;
+        owner->m_mode54 = index;
         ++mSlots[index + 3];
         chosen = index;
     }
@@ -5521,10 +5503,10 @@ int GoalList::SelectFor(void* owner, int index, char useIndex)
         int* slot = &mSlots[index];
         for (int i = index; i >= 0; ) {
             if (slot[3] < *slot || i == 0) {
-                *(int*)(o + 0x50) = i;
+                owner->m_mode50 = i;
                 if (!useIndex) {
                     ++mSlots[i + 3];
-                    chosen = *(int*)(o + 0x50);
+                    chosen = owner->m_mode50;
                 }
                 break;
             }
@@ -5532,11 +5514,9 @@ int GoalList::SelectFor(void* owner, int index, char useIndex)
             --slot;
         }
     }
-    if (chosen != 0 && chosen != *(int*)(o + 0x58)) {
-        char* rb = *(char**)(o + 0x17c);
-        ((RegionAnim_s00a0_5660*)rb)->SetTargetFrame((const float*)(rb + 0x18), (const float*)(rb + 0x3c));
-    }
-    *(int*)(o + 0x58) = chosen;
+    if (chosen != 0 && chosen != owner->m_mode58)
+        owner->m_body->SetTargetFrame(&owner->m_body->m_px, &owner->m_body->m_qw);
+    owner->m_mode58 = chosen;
     return chosen;
 }
 
@@ -7000,7 +6980,7 @@ void __cdecl FUN_00a08ba0(void)
 }
 
 // @ 0x00a08cb0
-void* cAnimatingCreature_s00a0_8b00::scalar_deleting_destructor(uint8_t param_2)
+void* cAnimatingCreature_s00a0_8b00::scalar_deleting_destructor(uint8_t flags)
 {
     *(void**)this = (void*)g_1448b48;
     _ReadWriteBarrier();
@@ -7008,7 +6988,7 @@ void* cAnimatingCreature_s00a0_8b00::scalar_deleting_destructor(uint8_t param_2)
         ((InstanceData*)f17c)->Release();
     if (f15c != 0)
         ((AnimCreatureBase*)f15c)->Release();
-    if ((param_2 & 1) != 0)
+    if ((flags & 1) != 0)
         operator_delete__(this);
     return this;
 }
@@ -7019,104 +6999,27 @@ void OnRegObj::OnRegisterAnimCommand(void* parser, int state)
     f30 = state;
     reg.OnReg(parser, state);
 
-    void* c = EAAllocate(0x10, "ArgScript/OldAnimID", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c08;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_animID, c);
+    reg.AddCommand(g_s_animID, NewArgCommand<ArgCommand>(0x10, "ArgScript/OldAnimID", g_1448c08));
 
-    c = EAAllocate(0x10, "ArgScript/OldAnimName", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c20;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_animName, c);
+    reg.AddCommand(g_s_animName, NewArgCommand<ArgCommand>(0x10, "ArgScript/OldAnimName", g_1448c20));
 
-    c = EAAllocate(0x10, "ArgScript/OldDuration", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c38;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_duration, c);
+    reg.AddCommand(g_s_duration, NewArgCommand<ArgCommand>(0x10, "ArgScript/OldDuration", g_1448c38));
 
-    c = EAAllocate(0x10, "ArgScript/OldDurationScale", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c50;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_durationScale, c);
+    reg.AddCommand(g_s_durationScale, NewArgCommand<ArgCommand>(0x10, "ArgScript/OldDurationScale", g_1448c50));
 
-    c = EAAllocate(0x10, "ArgScript/EndMode", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c68;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_endMode, c);
+    reg.AddCommand(g_s_endMode, NewArgCommand<ArgCommand>(0x10, "ArgScript/EndMode", g_1448c68));
 
-    c = EAAllocate(0x10, "ArgScript/Idle", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c80;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_idle, c);
+    reg.AddCommand(g_s_idle, NewArgCommand<ArgCommand>(0x10, "ArgScript/Idle", g_1448c80));
 
-    c = EAAllocate(0x10, "ArgScript/BlendInTime", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c98;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_blendInTime, c);
+    reg.AddCommand(g_s_blendInTime, NewArgCommand<ArgCommand>(0x10, "ArgScript/BlendInTime", g_1448c98));
 
-    c = EAAllocate(0x10, "ArgScript/AllowLocomotion", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448cb0;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_allowLocomotion, c);
+    reg.AddCommand(g_s_allowLocomotion, NewArgCommand<ArgCommand>(0x10, "ArgScript/AllowLocomotion", g_1448cb0));
 
-    c = EAAllocate(0x10, "ArgScript/DisableToolOverlayMask", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448cc8;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_disableToolOverlay, c);
+    reg.AddCommand(g_s_disableToolOverlay, NewArgCommand<ArgCommand>(0x10, "ArgScript/DisableToolOverlayMask", g_1448cc8));
 
-    c = EAAllocate(0x10, "ArgScript/MatchVariantForToolMask", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448ce0;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_matchVariantForTool, c);
+    reg.AddCommand(g_s_matchVariantForTool, NewArgCommand<ArgCommand>(0x10, "ArgScript/MatchVariantForToolMask", g_1448ce0));
 
-    c = EAAllocate(0x10, "ArgScript/PriorityOverride", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448cf8;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_priorityOverride, c);
+    reg.AddCommand(g_s_priorityOverride, NewArgCommand<ArgCommand>(0x10, "ArgScript/PriorityOverride", g_1448cf8));
 }
 
 // @ 0x00a08fc0
@@ -7125,14 +7028,7 @@ void OnRegObj::OnRegisterAnim(void* parser, int state)
     f30 = state;
     reg.OnReg(parser, state);
 
-    void* c = EAAllocate(0x10, "ArgScript/Animation", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448d58;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_animation, c);
+    reg.AddCommand(g_s_animation, NewArgCommand<ArgCommand>(0x10, "ArgScript/Animation", g_1448d58));
 }
 
 // @ 0x00a09020
@@ -7141,86 +7037,23 @@ void OnRegObj::OnRegisterChoice(void* parser, int state)
     f30 = state;
     reg.OnReg(parser, state);
 
-    void* c = EAAllocate(0x34, "ArgScript/Choice", 0, 0, 0, 0);
-    if (c != 0) {
-        ((ChoiceBase*)c)->Ctor();
-        *(void**)c = (void*)g_1448d34;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_choice, c);
+    reg.AddCommand(g_s_choice, NewArgCommand<ChoiceBase>(0x34, "ArgScript/Choice", g_1448d34));
 
-    c = EAAllocate(0x10, "ArgScript/RandomizeChoicePerLoop", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448d70;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_randomizeChoice, c);
+    reg.AddCommand(g_s_randomizeChoice, NewArgCommand<ArgCommand>(0x10, "ArgScript/RandomizeChoicePerLoop", g_1448d70));
 
-    c = EAAllocate(0x10, "ArgScript/EndMode", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c68;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_endMode, c);
+    reg.AddCommand(g_s_endMode, NewArgCommand<ArgCommand>(0x10, "ArgScript/EndMode", g_1448c68));
 
-    c = EAAllocate(0x10, "ArgScript/Idle", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c80;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_idle, c);
+    reg.AddCommand(g_s_idle, NewArgCommand<ArgCommand>(0x10, "ArgScript/Idle", g_1448c80));
 
-    c = EAAllocate(0x10, "ArgScript/BlendInTime", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448c98;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_blendInTime, c);
+    reg.AddCommand(g_s_blendInTime, NewArgCommand<ArgCommand>(0x10, "ArgScript/BlendInTime", g_1448c98));
 
-    c = EAAllocate(0x10, "ArgScript/AllowLocomotion", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448cb0;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_allowLocomotion, c);
+    reg.AddCommand(g_s_allowLocomotion, NewArgCommand<ArgCommand>(0x10, "ArgScript/AllowLocomotion", g_1448cb0));
 
-    c = EAAllocate(0x10, "ArgScript/DisableToolOverlayMask", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448cc8;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_disableToolOverlay, c);
+    reg.AddCommand(g_s_disableToolOverlay, NewArgCommand<ArgCommand>(0x10, "ArgScript/DisableToolOverlayMask", g_1448cc8));
 
-    c = EAAllocate(0x10, "ArgScript/MatchVariantForToolMask", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448ce0;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_matchVariantForTool, c);
+    reg.AddCommand(g_s_matchVariantForTool, NewArgCommand<ArgCommand>(0x10, "ArgScript/MatchVariantForToolMask", g_1448ce0));
 
-    c = EAAllocate(0x10, "ArgScript/PriorityOverride", 0, 0, 0, 0);
-    if (c != 0) {
-        ((CmdBase_s00a0_8b00*)c)->Ctor();
-        *(void**)c = (void*)g_1448cf8;
-    } else {
-        c = 0;
-    }
-    reg.AddCommand(g_s_priorityOverride, c);
+    reg.AddCommand(g_s_priorityOverride, NewArgCommand<ArgCommand>(0x10, "ArgScript/PriorityOverride", g_1448cf8));
 }
 
 // @ 0x00a09280
@@ -8396,19 +8229,19 @@ Rec_s00a0_bcf0* ItemVec_s00a0_bcf0::DoInsertValue(Rec_s00a0_bcf0* position, cons
         if (end != 0) {
             // Construct the slot one past the end from the last live element, then
             // shift [position, end-1) one to the right and store `value` at position.
-            RecConstruct(end, (Rec_s00a0_bcf0*)((char*)end - 0x1c));
+            RecConstruct(end, end - 1);
         }
-        FUN_00a096e0(position, (Rec_s00a0_bcf0*)((char*)end - 0x1c), end);
+        FUN_00a096e0(position, end - 1, end);
         position->f0 = ((Rec_s00a0_bcf0*)&value)->f0;
         position->f4 = ((Rec_s00a0_bcf0*)&value)->f4;
         position->f8 = ((Rec_s00a0_bcf0*)&value)->f8;
         if (&position->s != &((Rec_s00a0_bcf0*)&value)->s)
             position->s.Assign(((Rec_s00a0_bcf0*)&value)->s.begin, ((Rec_s00a0_bcf0*)&value)->s.end);
-        mpEnd = (Rec_s00a0_bcf0*)((char*)mpEnd + 0x1c);
+        mpEnd = mpEnd + 1;
         return 0;
     }
 
-    uint nOld = (uint)(((char*)end - (char*)mpBegin) / 0x1c);
+    uint nOld = (uint)(end - mpBegin);
     uint nCap;
     if (nOld == 0)
         nCap = 1;
@@ -8426,23 +8259,23 @@ Rec_s00a0_bcf0* ItemVec_s00a0_bcf0::DoInsertValue(Rec_s00a0_bcf0* position, cons
     if (pos != 0)
         RecConstruct(pos, (const Rec_s00a0_bcf0*)&value);
     Rec_s00a0_bcf0* oldEnd = mpEnd;
-    Rec_s00a0_bcf0* newEnd = FUN_00a095f0(position, oldEnd, (Rec_s00a0_bcf0*)((char*)pos + 0x1c));
-    FUN_00a09630(position, oldEnd, (Rec_s00a0_bcf0*)((char*)pos + 0x1c));
+    Rec_s00a0_bcf0* newEnd = FUN_00a095f0(position, oldEnd, pos + 1);
+    FUN_00a09630(position, oldEnd, pos + 1);
     begin = mpBegin;
     if (begin != 0 && ((int*)begin)[-1] != 0)
         operator_delete__(begin);
     mpEnd = newEnd;
     mpBegin = pNew;
-    mpCapacity = (Rec_s00a0_bcf0*)((char*)pNew + nCap * 0x1c);
+    mpCapacity = pNew + nCap;
     return 0;
 }
 
 // @ 0x00a0be60
 void ItemVec_s00a0_bcf0::DoInsertValues(Rec_s00a0_bcf0* position, uint n, const Rec_s00a0_bcf0& value)
 {
-    uint size = (uint)(((char*)mpEnd - (char*)mpBegin) / 0x1c);
+    uint size = (uint)(mpEnd - mpBegin);
     if (n > size) {
-        uint newCap = (uint)(((char*)mpEnd - (char*)mpBegin) / 0x1c) * 2;
+        uint newCap = (uint)(mpEnd - mpBegin) * 2;
         if (size == 0)
             newCap = 1;
         uint need = size + n;
@@ -8457,7 +8290,7 @@ void ItemVec_s00a0_bcf0::DoInsertValues(Rec_s00a0_bcf0* position, uint n, const 
         Rec_s00a0_bcf0* pos = FUN_00a095f0(begin, position, pNew);
         FUN_00a09630(begin, position, pNew);
         FUN_00a09cc0(pos, n, value);
-        Rec_s00a0_bcf0* mid = (Rec_s00a0_bcf0*)((char*)pos + n * 0x1c);
+        Rec_s00a0_bcf0* mid = pos + n;
         Rec_s00a0_bcf0* oldEnd = mpEnd;
         Rec_s00a0_bcf0* newEnd = FUN_00a095f0(position, oldEnd, mid);
         FUN_00a09630(position, oldEnd, mid);
@@ -8466,7 +8299,7 @@ void ItemVec_s00a0_bcf0::DoInsertValues(Rec_s00a0_bcf0* position, uint n, const 
             operator_delete__(begin);
         mpEnd = newEnd;
         mpBegin = pNew;
-        mpCapacity = (Rec_s00a0_bcf0*)((char*)pNew + need * 0x1c);
+        mpCapacity = pNew + need;
         return;
     }
     if (n == 0)
@@ -8476,21 +8309,21 @@ void ItemVec_s00a0_bcf0::DoInsertValues(Rec_s00a0_bcf0* position, uint n, const 
     FUN_00a09560(&buf, (Rec_s00a0_bcf0*)&value, (Rec_s00a0_bcf0*)((char*)&value + 0x1c), 0);
 
     Rec_s00a0_bcf0* end = mpEnd;
-    uint have = (uint)(((char*)end - (char*)position) / 0x1c);
+    uint have = (uint)(end - position);
     Rec_s00a0_bcf0* src;
     if (n < have) {
         // Shift the tail right, then overwrite the gap with `value`.
-        src = (Rec_s00a0_bcf0*)((char*)end - n * 0x1c);
+        src = end - n;
         FUN_00a09560(&buf, src, end, end);
-        mpEnd = (Rec_s00a0_bcf0*)((char*)mpEnd + n * 0x1c);
+        mpEnd = mpEnd + n;
         FUN_00a096e0(position, src, end);
-        src = (Rec_s00a0_bcf0*)((char*)position + n * 0x1c);
+        src = position + n;
     } else {
         FUN_00a09cc0(end, n - have, buf.p ? *buf.p : value);
         Rec_s00a0_bcf0* oldEnd = mpEnd;
-        mpEnd = (Rec_s00a0_bcf0*)((char*)mpEnd + (n - have) * 0x1c);
+        mpEnd = mpEnd + (n - have);
         FUN_00a09560(&buf, position, oldEnd, (Rec_s00a0_bcf0*)mpEnd);
-        mpEnd = (Rec_s00a0_bcf0*)((char*)mpEnd + have * 0x1c);
+        mpEnd = mpEnd + have;
         src = position;
     }
     FUN_00a095a0(position, src, (const Rec_s00a0_bcf0*)&value);
@@ -8502,28 +8335,28 @@ void ItemVec_s00a0_bcf0::DoInsertValues(Rec_s00a0_bcf0* position, uint n, const 
 SubItemVec* __cdecl ConstructSubCursor(SubItemVec* out, const Sub_s00a0_bcf0* first, const Sub_s00a0_bcf0* last, Sub_s00a0_bcf0* init)
 {
     out->mpBegin = init;
-    for (; first != last; first = (const Sub_s00a0_bcf0*)((const char*)first + 0x18)) {
+    for (; first != last; first = first + 1) {
         Sub_s00a0_bcf0* d = out->mpBegin;
         if (d != 0) {
-            uint n = (uint)(((char*)first->items.mpEnd - (char*)first->items.mpBegin) / 0x1c);
+            uint n = (uint)(first->items.mpEnd - first->items.mpBegin);
             Rec_s00a0_bcf0* buf;
             if (n == 0)
                 buf = 0;
             else
                 buf = (Rec_s00a0_bcf0*)EAAllocate(n * 0x1c, "EASTL", 0, 0, kEastlFile, 0xd1);
-            d->items.mpCapacity = (Rec_s00a0_bcf0*)((char*)buf + n * 0x1c);
+            d->items.mpCapacity = buf + n;
             d->items.mpBegin = buf;
             d->items.mpEnd = buf;
             for (Rec_s00a0_bcf0* s = first->items.mpBegin; s != first->items.mpEnd; ++s) {
                 Rec_s00a0_bcf0* dst = d->items.mpEnd;
                 if (dst != 0)
                     RecCloneInline(dst, s);
-                d->items.mpEnd = (Rec_s00a0_bcf0*)((char*)dst + 0x1c);
+                d->items.mpEnd = dst + 1;
             }
-            d->items.mpEnd = (Rec_s00a0_bcf0*)((char*)buf + n * 0x1c);
+            d->items.mpEnd = buf + n;
             d->f14 = first->f14;
         }
-        out->mpBegin = (Sub_s00a0_bcf0*)((char*)out->mpBegin + 0x18);
+        out->mpBegin = out->mpBegin + 1;
     }
     return out;
 }
@@ -9127,8 +8960,8 @@ bool CleanupObj::Unregister()
         }
     }
     {
-        void* anchor = (char*)this + 0x1c;
-        for (void* it = *(void**)((char*)this + 0x20); it != anchor;
+        void* anchor = &tree.anchor;
+        for (void* it = tree.endNode; it != anchor;
              it = RBTreeIncrement(it)) {
             void* sd = *(void**)((char*)it + 0x18);
             if (sd != 0) {
@@ -9141,15 +8974,12 @@ bool CleanupObj::Unregister()
             }
         }
     }
-    ((AnimTree*)((char*)this + 0x18))->nukeSubtree(*(AnimNode_s00a0_d2d0**)((char*)this + 0x24));
-    {
-        void** anchor = (void**)((char*)this + 0x1c);
-        anchor[0] = anchor;
-        *(void**)((char*)this + 0x20) = anchor;
-        *(void**)((char*)this + 0x24) = 0;
-        *((uint8_t*)this + 0x28) = 0;
-        *(void**)((char*)this + 0x2c) = 0;
-    }
+    tree.nukeSubtree((AnimNode_s00a0_d2d0*)tree.root);
+    tree.anchor = &tree.anchor;
+    tree.endNode = &tree.anchor;
+    tree.root = 0;
+    tree.color = 0;
+    tree.count = 0;
     g_tree1551a68.nukeSubtree((AnimNode_s00a0_d2d0*)g_tree1551a68.root);
     g_tree1551a68.anchor  = &g_tree1551a68.anchor;
     g_tree1551a68.endNode = &g_tree1551a68.anchor;
