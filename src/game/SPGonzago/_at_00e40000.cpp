@@ -4067,17 +4067,17 @@ void BlkVec::Init(u32_s00e4_8bb0 n)
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
 
-    *(int* volatile*)((char*)this + 0x14) = (int*)pb;
-    int v = *(int*)pb;
-    *(volatile int*)((char*)this + 0xc) = v;
-    *(volatile int*)((char*)this + 0x10) = v + 0xc0;
-    *(volatile int*)((char*)this + 8) = *(volatile int*)((char*)this + 0xc);
-    *(int* volatile*)((char*)this + 0x24) = (int*)(pe - 1);
-    v = *(int*)(pe - 1);
-    *(volatile int*)((char*)this + 0x1c) = v;
-    *(volatile int*)((char*)this + 0x20) = v + 0xc0;
-    *(volatile int*)((char*)this + 0x18) =
-        *(volatile int*)((char*)this + 0x1c) + (int)(n & 0xf) * 0xc;}
+    volatile BlkVec* vb = this;
+    vb->cur = (int)pb;
+    int v = (int)*pb;
+    vb->firstObj = v;
+    vb->firstEnd = v + 0xc0;
+    vb->pad08 = vb->firstObj;
+    vb->end = (int)(pe - 1);
+    v = (int)*(pe - 1);
+    vb->lastObj = v;
+    vb->lastEnd = v + 0xc0;
+    vb->pad18 = vb->lastObj + (int)(n & 0xf) * 0xc;}
 
 // @ 0x00e49a40
 void cUnlockPanel::FUN_00e49a40(IRefCounted* mission)
