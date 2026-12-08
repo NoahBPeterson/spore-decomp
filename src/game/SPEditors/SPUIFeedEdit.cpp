@@ -2035,7 +2035,7 @@ struct SyncApp {
     char mPad00[0x18];
     SyncClock* mpClock;                                               // +0x18
     ObjV* mpOwner;                                                    // +0x1c
-    char mPad20[0x54];
+    char pad20[0x54];
     SyncSim* mpSim;                                                   // +0x74
     ObjV* mpObj78;                                                    // +0x78
 };
@@ -2060,7 +2060,7 @@ struct Panel_s00ed_57e0 {
     char        mKey48[0xc];                      // +0x48
     u32         mPad54;                           // +0x54
     u32         mMode;                            // +0x58
-    char        mPad5c[0x14];                     // +0x5c
+    char        pad5c[0x14];                     // +0x5c
     SyncHandlerReg mHandler;                      // +0x70
     SyncObj84*  mpObj84;                          // +0x84
     void*       mpTarget88;                       // +0x88
