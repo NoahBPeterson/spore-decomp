@@ -9453,15 +9453,15 @@ void cTerrainSphere_s00fa_6480::ClearRelevels()
   cRelevel_s00fa_47b0* b0 = mRelevels[0].mpBegin;
   cRelevel_s00fa_47b0* e0 = mRelevels[0].mpEnd;
   FUN_00f9f770(e0, e0, b0);
-  int d0 = (int)((char*)e0 - (char*)b0);
-  mRelevels[0].mpEnd = (cRelevel_s00fa_47b0*)((char*)mRelevels[0].mpEnd - (d0 / 0xac) * 0xac);
+  int d0 = (int)(e0 - b0);
+  mRelevels[0].mpEnd -= d0;
   _ReadWriteBarrier();
 
   cRelevel_s00fa_47b0* b1 = mRelevels[1].mpBegin;
   cRelevel_s00fa_47b0* e1 = mRelevels[1].mpEnd;
   FUN_00f9f770(e1, e1, b1);
-  int d1 = (int)((char*)e1 - (char*)b1);
-  mRelevels[1].mpEnd = (cRelevel_s00fa_47b0*)((char*)mRelevels[1].mpEnd - (d1 / 0xac) * 0xac);
+  int d1 = (int)(e1 - b1);
+  mRelevels[1].mpEnd -= d1;
   _ReadWriteBarrier();
 
   ++mChangeCount814;
@@ -9612,8 +9612,8 @@ void cTerrainSphere_s00fa_6480::ClearPlayerModifications() {
   cRelevel_s00fa_47b0* b = mRelevels[2].mpBegin;
   cRelevel_s00fa_47b0* e = mRelevels[2].mpEnd;
   FUN_00f9f770(e, e, b);
-  int d = (int)((char*)e - (char*)b);
-  mRelevels[2].mpEnd = (cRelevel_s00fa_47b0*)((char*)mRelevels[2].mpEnd - (d / 0xac) * 0xac);
+  int d = (int)(e - b);
+  mRelevels[2].mpEnd -= d;
   _ReadWriteBarrier();
 
   ((TV1u)((void**)*(void***)mpDescription)[6])(mpDescription, 0x536250cu);
