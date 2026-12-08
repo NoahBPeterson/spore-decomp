@@ -6303,7 +6303,6 @@ template<class T, class Allocator> class vector_s0048_0e90 : public VectorBase_s
     void DoInsertValueEnd(T* position, const T& value);      // @ 0x454ee0
 };
 }
-#define PV_s0048_0e90(n) virtual void _v##n();
 namespace SP {
 struct cMWObject_s0048_0e90 {
     void* mpVtbl;
@@ -6324,24 +6323,24 @@ namespace SP {
 class cIModelTriangle_s0048_0e90 { public:
     virtual int AddRef();                                                       // 0x00
     virtual int Release();                                                      // 0x04
-    PV_s0048_0e90(2)
+    virtual void _v2();
     virtual void GetVertices(cModelVertexData_s0048_0e90* vertices);                       // 0x0c
 };
 }
 namespace SP {
 class cIModelWorld_s0048_0e90 { public:
-    PV_s0048_0e90(0) PV_s0048_0e90(1) PV_s0048_0e90(2) PV_s0048_0e90(3) PV_s0048_0e90(4) PV_s0048_0e90(5) PV_s0048_0e90(6) PV_s0048_0e90(7) PV_s0048_0e90(8) PV_s0048_0e90(9) PV_s0048_0e90(10) PV_s0048_0e90(11) PV_s0048_0e90(12) PV_s0048_0e90(13) PV_s0048_0e90(14)
-    PV_s0048_0e90(15) PV_s0048_0e90(16) PV_s0048_0e90(17) PV_s0048_0e90(18) PV_s0048_0e90(19) PV_s0048_0e90(20) PV_s0048_0e90(21) PV_s0048_0e90(22) PV_s0048_0e90(23) PV_s0048_0e90(24) PV_s0048_0e90(25) PV_s0048_0e90(26) PV_s0048_0e90(27) PV_s0048_0e90(28)
-    PV_s0048_0e90(29) PV_s0048_0e90(30) PV_s0048_0e90(31) PV_s0048_0e90(32) PV_s0048_0e90(33) PV_s0048_0e90(34) PV_s0048_0e90(35) PV_s0048_0e90(36) PV_s0048_0e90(37) PV_s0048_0e90(38) PV_s0048_0e90(39) PV_s0048_0e90(40) PV_s0048_0e90(41) PV_s0048_0e90(42)
-    PV_s0048_0e90(43) PV_s0048_0e90(44) PV_s0048_0e90(45) PV_s0048_0e90(46) PV_s0048_0e90(47) PV_s0048_0e90(48) PV_s0048_0e90(49) PV_s0048_0e90(50) PV_s0048_0e90(51) PV_s0048_0e90(52) PV_s0048_0e90(53) PV_s0048_0e90(54) PV_s0048_0e90(55) PV_s0048_0e90(56)
-    PV_s0048_0e90(57) PV_s0048_0e90(58) PV_s0048_0e90(59) PV_s0048_0e90(60) PV_s0048_0e90(61) PV_s0048_0e90(62) PV_s0048_0e90(63) PV_s0048_0e90(64) PV_s0048_0e90(65) PV_s0048_0e90(66) PV_s0048_0e90(67) PV_s0048_0e90(68)
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8(); virtual void _v9(); virtual void _v10(); virtual void _v11(); virtual void _v12(); virtual void _v13(); virtual void _v14();
+    virtual void _v15(); virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19(); virtual void _v20(); virtual void _v21(); virtual void _v22(); virtual void _v23(); virtual void _v24(); virtual void _v25(); virtual void _v26(); virtual void _v27(); virtual void _v28();
+    virtual void _v29(); virtual void _v30(); virtual void _v31(); virtual void _v32(); virtual void _v33(); virtual void _v34(); virtual void _v35(); virtual void _v36(); virtual void _v37(); virtual void _v38(); virtual void _v39(); virtual void _v40(); virtual void _v41(); virtual void _v42();
+    virtual void _v43(); virtual void _v44(); virtual void _v45(); virtual void _v46(); virtual void _v47(); virtual void _v48(); virtual void _v49(); virtual void _v50(); virtual void _v51(); virtual void _v52(); virtual void _v53(); virtual void _v54(); virtual void _v55(); virtual void _v56();
+    virtual void _v57(); virtual void _v58(); virtual void _v59(); virtual void _v60(); virtual void _v61(); virtual void _v62(); virtual void _v63(); virtual void _v64(); virtual void _v65(); virtual void _v66(); virtual void _v67(); virtual void _v68();
     virtual void GetTriangle(cMWModel_s0048_0e90* model, int triangleIndex,
                              cIModelTriangle_s0048_0e90** triangle, bool useHull);  // 0x114
 };
 }
 namespace SP {
 class cSPEditorBlock_s0048_0e90 { public:
-    PV_s0048_0e90(0)
+    virtual void _v0();
     virtual int AddRef();                                                       // 0x04
     virtual int Release();                                                      // 0x08
     char pad04[0x10 - 0x04];
