@@ -7020,17 +7020,6 @@ void CStub::FUN_00bdbbb0()
     m53c = acc * 0.1f;
 }
 
-struct FxParams {
-    char  pad00[4];
-    float mPosX, mPosY, mPosZ;          // +0x04
-    float mRotX, mRotY, mRotZ, mRotW;   // +0x10
-    char  pad20[0x3c - 0x20];
-    float mScale3c;                     // +0x3c
-    char  pad40[0x74 - 0x40];
-    float mTargetX, mTargetY, mTargetZ; // +0x74
-    float mTargetW;                     // +0x80
-};
-
 // @ 0x00bdbc20
 void CStub::FUN_00bdbc20(int* flag)
 {
@@ -7055,24 +7044,25 @@ void CStub::FUN_00bdbc20(int* flag)
     }
     if (m764 != 0) {
         FUN_00a04c80(m764, 6);
-        FxParams* c = (FxParams*)m764;
-        float* p1 = (float*)(**(void*(__thiscall**)(void*))(vpt(m320) + 0x2c))((char*)m320 + 0x34);
-        c->mPosX = p1[0];
-        c->mPosY = p1[1];
-        c->mPosZ = p1[2];
-        float* qf = (float*)(**(void*(__thiscall**)(void*))(vpt(m320) + 0x30))((char*)m320 + 0x34);
-        c = (FxParams*)m764;
-        c->mRotX = qf[1];
-        c->mRotY = -qf[0];
-        c->mRotZ = qf[3];
-        c->mRotW = -qf[2];
-        c->mScale3c = 60.0f;
+        void* c = m764;
+        void* p1 = (**(void*(__thiscall**)(void*))(vpt(m320) + 0x2c))((char*)m320 + 0x34);
+        *(float*)((char*)c + 4) = ((float*)p1)[0];
+        *(float*)((char*)c + 8) = ((float*)p1)[1];
+        *(float*)((char*)c + 0xc) = ((float*)p1)[2];
+        void* q = (**(void*(__thiscall**)(void*))(vpt(m320) + 0x30))((char*)m320 + 0x34);
+        float* qf = (float*)q;
+        c = m764;
+        *(float*)((char*)c + 0x10) = qf[1];
+        *(float*)((char*)c + 0x14) = -qf[0];
+        *(float*)((char*)c + 0x18) = qf[3];
+        *(float*)((char*)c + 0x1c) = -qf[2];
+        *(float*)((char*)m764 + 0x3c) = 60.0f;
         float* civ = (float*)((char*)m590 + 0xc4);
-        FxParams* cc = (FxParams*)m764;
-        cc->mTargetX = civ[0];
-        cc->mTargetY = civ[1];
-        cc->mTargetZ = civ[2];
-        cc->mTargetW = 1.0f;
+        void* cc = m764;
+        *(float*)((char*)cc + 0x74) = civ[0];
+        *(float*)((char*)cc + 0x78) = civ[1];
+        *(float*)((char*)cc + 0x7c) = civ[2];
+        *(float*)((char*)cc + 0x80) = 1.0f;
         int e1 = (**(int(__thiscall**)(void*, int, int))(vpt(m764) + 8))(m764, 0x8bff672a, 0);
         m7b0 = e1;
         (**(void(__thiscall**)(void*, int, int))(vpt(m764) + 0xc))(m764, e1, 1);
