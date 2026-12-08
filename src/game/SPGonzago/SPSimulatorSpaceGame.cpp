@@ -231,12 +231,12 @@ void  FUN_00cfea20();                                     // 0x00cfea20
 void* App();                                              // 0x0067dd10
 void* MessageServer();                                    // 0x0067dcc0
 void* EffectsManagerPtr();                                // 0x0067ddd0
-void* FUN_0067dd40();                                     // 0x0067dd40
-void* FUN_0067de00();                                     // 0x0067de00
+namespace SP { void* GraphicsSystem(); } // 0x0067dd40
+namespace SP { void* EffectsRenderer(); } // 0x0067de00
 void* __stdcall FUN_0067de00u(unsigned kind);             // 0x0067de00
 void* FUN_0067ddc0();                                     // 0x0067ddc0
 void* ModelManager();                                     // 0x0067dd80
-void* FUN_0067dd50();                                     // 0x0067dd50
+namespace SP { void* Renderer(); } // 0x0067dd50
 void* SimTicker();                                        // 0x00b3d330
 cUIMissionCardPanel* FUN_00b3d400();                      // 0x00b3d400
 cSPSimulatorSpaceGame* FUN_00b3d470();                    // 0x00b3d470
@@ -336,14 +336,13 @@ typedef unsigned int   uintptr_t;
 typedef int            intptr_t;
 extern u32   DAT_016dc1e0;    // k_wormhole key
 void* __cdecl FUN_00ffbe50();                        // SP::GetUFOSimulator
-void* __cdecl FUN_0067dd10();                        // SP::App
 int   __cdecl FUN_01021080();                        // GetUniverseContext
 void* __cdecl FUN_010212a0();                        // GetActivePlanetRecord
 int   __stdcall FUN_01021230(int);                   // 0x01021230
 void* __cdecl FUN_00b3d2a0();                        // StarManager
 void* __cdecl FUN_00b3d300();                        // NounManager
 void* __cdecl FUN_00b3d380();                        // GameTimeManager
-void* __cdecl FUN_00b3d450();                        // 0x00b3d450
+namespace SP { void* __cdecl AnimalSpeciesManager(); } // 0x00b3d450
 void* __cdecl FUN_00675250(u32, int);                // AchievementsController
 void* __cdecl FUN_00ba70a0();                        // 0x00ba70a0
 void  __cdecl FUN_00e39ab0(u32, int, void*, void*, void*);
@@ -479,7 +478,7 @@ void* __cdecl FUN_00576650(void* self, void* a); // 0x00576650 GetImageResource
 void* __cdecl FUN_0093c570(void* a, void* b);  // 0x0093c570 EA::ConvertToString8
 void* __cdecl FUN_01021300();                  // 0x01021300 ?FUN_01021300@@YAPAXXZ
 void* __cdecl FUN_0040cf10(u32 a, u32 b, void* out); // 0x0040cf10 SP::GetPropertyT<int>
-void* __cdecl FUN_0041ea70();                  // 0x0041ea70 Property::GetFloat
+namespace SP { void* __cdecl GetPropertyAsFloat(); } // 0x0041ea70 Property::GetFloat
 extern u32 DAT_016dc648, DAT_016dc64c, DAT_016dc650, DAT_016dc654, DAT_016dc658,
     DAT_016dc65c, DAT_016dc660, DAT_016dc664, DAT_016dc668, DAT_016dc66c,
     DAT_016dc670, DAT_016dc674, DAT_016dc678, DAT_016dc67c, DAT_016dc680,
@@ -533,7 +532,7 @@ void* __cdecl FUN_0067dcd0();                        // 0x0067dcd0 GetManager
 void* __cdecl FUN_00b6a530();                        // 0x00b6a530
 void* __cdecl FUN_00ff5b50(void* self);              // 0x00ff5b50
 void* __cdecl FUN_00ffbf60(void* self);              // 0x00ffbf60
-void* __cdecl FUN_00feb9f0();                        // 0x00feb9f0 SP::GetMissionManager
+namespace SP { void* GetMissionManager(); }
 void* __cdecl FUN_00fee310(void* self);              // 0x00fee310
 void* __cdecl FUN_00e184d0(void* self);              // 0x00e184d0
 void* __cdecl FUN_00685520_s0100_6880(int flag);                // 0x00685520 IsWorldLayoutFlagSet
@@ -1033,12 +1032,10 @@ struct Raw {
 void*   __cdecl FUN_00f473a0(size_t n, const char* name, int32_t a, int32_t b, int32_t c, int32_t d);   // 0x00f473a0
 TriggerMgr* __cdecl FUN_00b3d4d0(void);                                   // 0x00b3d4d0
 NounMgr*    __cdecl FUN_00b3d300_s0100_a7c0(void);                                   // 0x00b3d300
-ToolMgr*    __cdecl FUN_00b3d320(void);                                   // 0x00b3d320
+namespace SP { ToolMgr*    __cdecl GameModeManager(void); } // 0x00b3d320
 void*       __cdecl FUN_00b3d2a0(int32_t key);                            // 0x00b3d2a0
-void*       __cdecl FUN_0067de30(void);                                   // 0x0067de30
-void*       __cdecl FUN_0067ddd0(void);                                   // 0x0067ddd0
-void*       __cdecl FUN_0067dcc0(void);                                   // 0x0067dcc0
-void*       __cdecl FUN_00b3d350(void);                                   // 0x00b3d350
+namespace SP { void* PropertyManager(); }
+namespace SP { void*       __cdecl EffectsManager(void); } // 0x0067ddd0
 void*       __cdecl FUN_00b3d390(void);                                   // 0x00b3d390
 void*       __cdecl FUN_00b3d3b0(void);                                   // 0x00b3d3b0
 void*       __cdecl FUN_00b3d3c0_s0100_a7c0(void);                                   // 0x00b3d3c0
@@ -1046,14 +1043,14 @@ void*       __cdecl FUN_00b3d430(void);                                   // 0x0
 void*       __cdecl FUN_00b3d440_s0100_a7c0(void);                                   // 0x00b3d440
 void*       __cdecl FUN_00b3d470_s0100_a7c0(void);                                   // 0x00b3d470
 void*       __cdecl FUN_00b3d480_s0100_a7c0(void);                                   // 0x00b3d480
-void*       __cdecl FUN_00b3d290(void);                                   // 0x00b3d290
-void*       __cdecl FUN_00b3d310(void);                                   // 0x00b3d310
+namespace SP { void*       __cdecl GamePathManager(void); } // 0x00b3d290
+namespace SP { void*       __cdecl GonzagoPhysics(void); } // 0x00b3d310
 void        __cdecl FUN_0106e270(void* p);                                // 0x0106e270
 void        __cdecl FUN_01021960(int32_t v);                              // 0x01021960
 void RefreshUITooltips();  // 0x00b6c280
 void        __cdecl FUN_00cfeac0();                                       // 0x00cfeac0
 void*       __cdecl FUN_0069b600(void* out, void* facing, void* up);      // 0x0069b600
-void*       __cdecl FUN_0102ac50(int32_t kind, void* owner);              // 0x0102ac50
+namespace SP { void*       __cdecl CreateUFOForSolarOrGalaxy(int32_t kind, void* owner); } // 0x0102ac50
 void        __cdecl FUN_0102c340(void* p, int32_t v);                     // 0x0102c340
 void        __cdecl FUN_006782c0(void** first, void** last, void** dest); // 0x006782c0
 void*       __cdecl FUN_01006280(void* first, void* last, void* dest);    // 0x01006280
@@ -2220,15 +2217,15 @@ void cSPSimulatorSpaceGame::GalaxyContextActivate()
     (*(PFNvi*)((char*)*(void**)ac + 0x0c))(ac, 0);
 
     FUN_01021960(2);                                         // 0x01021960
-    void* o = FUN_0067de00();                                // 0x0067de00
+    void* o = SP::EffectsRenderer();                                // 0x0067de00
     char* slotE0 = (char*)*(void**)o + 0xe0;
     (*(PFNvi*)slotE0)(o, GetUniverseContext());
 
     void* fx = EffectsManagerPtr();                          // 0x0067ddd0
     (*(PFNvii*)((char*)*(void**)fx + 0x98))(fx, 0x12, 1);
-    void* d1 = FUN_0067dd40();                               // 0x0067dd40
+    void* d1 = SP::GraphicsSystem();                               // 0x0067dd40
     (*(PFNvi*)((char*)*(void**)d1 + 0x100))(d1, 1);
-    void* d2 = FUN_0067dd40();
+    void* d2 = SP::GraphicsSystem();
     (*(PFNvi*)((char*)*(void**)d2 + 0x108))(d2, 1);
 
     cCivData* civ = (cCivData*)FUN_01021240();               // 0x01021240
@@ -2298,13 +2295,13 @@ void cSPSimulatorSpaceGame::FUN_01003690()
     mFlag4f = 0;
     mFlag4e = 0;
 
-    void* o = FUN_0067de00();                                // 0x0067de00
+    void* o = SP::EffectsRenderer();                                // 0x0067de00
     (*(PFNvi*)((char*)*(void**)o + 0xe0))(o, 0);
     void* fx = EffectsManagerPtr();                          // 0x0067ddd0
     (*(PFNvii*)((char*)*(void**)fx + 0x98))(fx, 0x14, 1);
-    void* d1 = FUN_0067dd40();                               // 0x0067dd40
+    void* d1 = SP::GraphicsSystem();                               // 0x0067dd40
     (*(PFNvi*)((char*)*(void**)d1 + 0x100))(d1, 1);
-    void* d2 = FUN_0067dd40();
+    void* d2 = SP::GraphicsSystem();
     (*(PFNvi*)((char*)*(void**)d2 + 0x108))(d2, 0);
 
     cSPSimulatorSpaceGame* sim = FUN_00b3d470();             // 0x00b3d470
@@ -2380,7 +2377,7 @@ void cSPSimulatorSpaceGame::FUN_01003690()
 
     void* pm = *(void**)((char*)PlanetModel() + 0x24);       // 0x00b3d350
     char* slot8c = (char*)*(void**)pm + 0x8c;
-    (*(PFNvp*)slot8c)(pm, FUN_0067dd50());                   // 0x0067dd50
+    (*(PFNvp*)slot8c)(pm, SP::Renderer());                   // 0x0067dd50
     FUN_00cfea20();                                          // 0x00cfea20
 }
 
@@ -2415,13 +2412,13 @@ void FUN_01003a50()
     (*(PFNv_di*)((char*)*(void**)msg + 0x14))(msg, 0x279a67c, 0, 0);
     void* fx = EffectsManagerPtr();                          // 0x0067ddd0
     (*(PFNvii*)((char*)*(void**)fx + 0x98))(fx, 0x13, 1);
-    void* d1 = FUN_0067dd40();                               // 0x0067dd40
+    void* d1 = SP::GraphicsSystem();                               // 0x0067dd40
     (*(PFNvi*)((char*)*(void**)d1 + 0x100))(d1, 1);
-    void* d2 = FUN_0067dd40();
+    void* d2 = SP::GraphicsSystem();
     (*(PFNvi*)((char*)*(void**)d2 + 0x108))(d2, 1);
 
     FUN_01021960(1);                                         // 0x01021960
-    void* o = FUN_0067de00();                                // 0x0067de00
+    void* o = SP::EffectsRenderer();                                // 0x0067de00
     (*(PFNvi*)((char*)*(void**)o + 0xe0))(o, 1);
 
     FUN_00b3d230(0x1103192)->FUN_00b5cde0();                 // 0x00b3d230 / 0x00b5cde0
@@ -2576,7 +2573,7 @@ char SimGame::f4c30()
 void SimGame::f4c80(float* dir)
 {
     char* s = (char*)raw;
-    void* app = FUN_0067dd10();
+    void* app = App();
     void* a1 = ((void*(__thiscall*)(void*))VTP(app)[0x50 / 4])(app);
     void* a2 = ((void*(__thiscall*)(void*))VTP(a1)[0x38 / 4])(a1);
     if (!a2) return;
@@ -2654,7 +2651,7 @@ void f4fc0(int* key)
     if (*(int*)((char*)prof + 0x57c) != (int)0x9ea3031a) return;
     void* h = FUN_01041d30(prof);
     int lc = 0, l8 = 0, l4 = 0;
-    void* unused = FUN_00b3d450();
+    void* unused = SP::AnimalSpeciesManager();
     (void)unused;
     for (;;) {
         if (lc != 0 && (lc != key[0] || l8 != key[1] || l4 != key[2])) break;
@@ -3055,7 +3052,7 @@ void __fastcall SP_cSPSimulatorSpaceGame_ConfigUpdated(void* self, void* /*edx*/
     if (((bool(__thiscall*)(void*, u32, void**))(*(void***)holder)[0x24 / 4])(holder, 0x5820b5e, (void**)(p + 0x34))) {
       u32* prop = *(u32**)(p + 0x34);
       if (prop != 0 && ((u16*)prop)[9] == 0xd) {
-        void* fv = FUN_0041ea70();
+        void* fv = SP::GetPropertyAsFloat();
         (void)fv;
       }
     }
@@ -3063,7 +3060,7 @@ void __fastcall SP_cSPSimulatorSpaceGame_ConfigUpdated(void* self, void* /*edx*/
     if (((bool(__thiscall*)(void*, u32, void**))(*(void***)holder)[0x24 / 4])(holder, 0x5820b65, (void**)(p + 0x38))) {
       u32* prop = *(u32**)(p + 0x38);
       if (prop != 0 && ((u16*)prop)[9] == 0xd) {
-        void* fv = FUN_0041ea70();
+        void* fv = SP::GetPropertyAsFloat();
         (void)fv;
       }
     }
@@ -3072,7 +3069,7 @@ void __fastcall SP_cSPSimulatorSpaceGame_ConfigUpdated(void* self, void* /*edx*/
     if (((bool(__thiscall*)(void*, u32, void**))(*(void***)holder)[0x24 / 4])(holder, 0x195a065, (void**)(p + 0x3c))) {
       u32* prop = *(u32**)(p + 0x3c);
       if (prop != 0 && ((u16*)prop)[9] == 0xd) {
-        void* fv = FUN_0041ea70();
+        void* fv = SP::GetPropertyAsFloat();
         (void)fv;
       }
     }
@@ -3183,10 +3180,10 @@ void __fastcall FUN_01006370(void* self, void* /*edx*/)
         }
         void* refHolder;
         FUN_00572660(&refHolder, listener);
-        void* reg = FUN_0067dd50();
+        void* reg = SP::Renderer();
         s32 cnt = ((s32(__thiscall*)(void*))(*(void***)reg)[0x68 / 4])(reg);
         for (s32 i = 0; i < cnt; i++) {
-          void* r = FUN_0067dd50();
+          void* r = SP::Renderer();
           u32* rec = (u32*)((u32(__thiscall*)(void*, s32))(*(void***)r)[0x70 / 4])(r, i);
           u32 kind = rec[1];
           if (kind == 7 || kind == 8 || kind == 0xa) {
@@ -3764,7 +3761,7 @@ void __fastcall FUN_01007430(void* self, void* /*edx*/)
   }
   FUN_00ffbf60(*(void**)(p + 0xb4));
 
-  char* mm = (char*)FUN_00feb9f0();
+  char* mm = (char*)SP::GetMissionManager();
   char* oldM = *(char**)(p + 0xb8);
   if (mm != oldM) {
     if (mm != 0) (*(void(__thiscall**)(void*))(*(void***)mm + 1))(mm);
@@ -4595,7 +4592,7 @@ bool CSporeSim::AddMission(Str3 str, int32_t a4, int32_t a5, int32_t a6)
     elem.m10 = a5;
     elem.m18 = a6;
 
-    void* tool = FUN_00b3d320()->GetActiveTool();
+    void* tool = SP::GameModeManager()->GetActiveTool();
     bool  got  = false;
     void* prop = 0;
     if (tool != 0)
@@ -4636,9 +4633,9 @@ void CSporeSim::ActivateSim()
 
     EmbHolder* rec = (EmbHolder*)FUN_01021260();
 
-    void* em = FUN_0067ddd0();
+    void* em = SP::EffectsManager();
     vcall2(em, 0x98, 0x14, 0);
-    em = FUN_0067ddd0();
+    em = SP::EffectsManager();
     vcall0(vcall(em, 0x5c), 0x38);
 
     // space-tool data refresh
@@ -4685,13 +4682,13 @@ void CSporeSim::ActivateSim()
         msg.m08    = 0;
         msg.mpVtbl = (void*)0x13eb844;
         msg.m08    = FUN_01021260();
-        void* srv = FUN_0067dcc0();
+        void* srv = MessageServer();
         ((void(__thiscall*)(void*, void*, int32_t, int32_t))(
             *((char**)*(void**)srv + 5)))(srv, &msg, 0x2489760, 0);
         ((Raw*)&msg)->F421cf0();
     }
 
-    void* pm = FUN_00b3d350();
+    void* pm = PlanetModel();
     void* pmObj = *(void**)((char*)pm + 0x24);
     if (pmObj != 0) {
         vcall0(pmObj, 0xac);
@@ -4718,12 +4715,12 @@ void CSporeSim::ActivateSim()
         tbl[11] = g_16dc6f0[7];
         tbl[12] = 0.0f;
         tbl[13] = 0.0f;
-        void* em2 = FUN_0067de00();
+        void* em2 = SP::EffectsRenderer();
         ((void(__thiscall*)(void*, float*))(*((char**)*(void**)em2 + 0xdc / 4)))(em2, tbl);
     }
 
     ((Raw*)FUN_00b3d470_s0100_a7c0())->F1034840();
-    ((Raw*)FUN_00b3d310())->Fb5a390();
+    ((Raw*)SP::GonzagoPhysics())->Fb5a390();
 
     if (m6C != 0 && pmObj != 0) {
         m6C = 0;
@@ -4755,7 +4752,7 @@ void CSporeSim::ActivateSim()
     ((Raw*)FUN_00b3d390())->F104f250();
 
     {
-        void* em3 = FUN_0067ddd0();
+        void* em3 = SP::EffectsManager();
         void* q = ((void*(__thiscall*)(void*, int32_t))(
             *((char**)*(void**)em3 + 0x54 / 4)))(em3, 0x3701a5c);
         vcall0(q, 0x34);
@@ -4775,7 +4772,7 @@ void CSporeSim::ActivateSim()
             *((char**)*(void**)srv + 0x70 / 4)))(srv, 0, &p2);
     }
 
-    ((Raw*)FUN_00b3d290())->Fac4fe0();
+    ((Raw*)SP::GamePathManager())->Fac4fe0();
 
     if (g_167a60c_s0100_a7c0 == 0) {
         SimSingleton_s0100_a7c0* s = (SimSingleton_s0100_a7c0*)FUN_00f473a0(
@@ -4839,7 +4836,7 @@ void CSporeSim::SyncEmbassy(void* mission)
     elem.m0C = (int32_t)(size_t)found;
     elem.m10 = 1000;
 
-    void* propMgr = FUN_0067de30();
+    void* propMgr = SP::PropertyManager();
     void* propObj = 0;
     ((void(__thiscall*)(void*, int32_t, int32_t, void**))(
         *((char**)*(void**)propMgr + 0x2c / 4)))(propMgr, 0x249e8357, 0x2ae0c7e, &propObj);
@@ -4965,7 +4962,7 @@ void CSporeSim::UpdateMissions()
             sortObj = ((SortObj*)((StarRecHolder*)starData)->mp13C)->SortGroups();
 
         if (m->mp1F0 == 0) {
-            Ufo* ufo = (Ufo*)FUN_0102ac50(4, m->GetEmpire());
+            Ufo* ufo = (Ufo*)SP::CreateUFOForSolarOrGalaxy(4, m->GetEmpire());
             if (m->GetEmpire() == 0)
                 ufo->SetModel(&m->m200, 0);
             ufo->SetOwner(owner);
