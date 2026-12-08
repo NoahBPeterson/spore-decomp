@@ -5419,7 +5419,7 @@ void GameData_s00bf_cc80::Cleanup()
     }
 }
 
-// @ 0x00bfd800
+// 0x00bfd800 (byte-exact lifted version: match/slices/s00bfd800/s00bfd800.cpp)
 void GameData_s00bf_cc80::SetDefinitionID()
 {
     if (mDefs.begin == mDefs.end || mFlag6c != 0)

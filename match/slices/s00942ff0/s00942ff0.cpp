@@ -319,7 +319,7 @@ struct HTTPRequest {
     ~HTTPRequest();                // 0x00943EA0
 };
 
-// @ 0x00943DE0  EA::Internet::HTTPRequest::HTTPRequest
+// 0x00943de0 (byte-exact lifted version: match/slices/s00943de0/s00943de0.cpp)  EA::Internet::HTTPRequest::HTTPRequest
 HTTPRequest::HTTPRequest() {
     *(void**)this = (void*)0x13fb19c;
     _InterlockedExchange((volatile long*)&mnRefCount, 0);

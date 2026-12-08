@@ -598,7 +598,7 @@ void __cdecl FUN_00f21760(V0c* self, int arg2) {
 // 0x00f217a0 -- reset one event entry's property.
 // ===========================================================================
 struct EvtEntity { char pad0[0x18]; void* mpProp; };   // +0x18 property pointer
-// @ 0x00f217a0
+// 0x00f217a0 (byte-exact lifted version: match/slices/s00f217a0/s00f217a0.cpp)
 void __cdecl FUN_00f217a0(EvtEntity* self) {
     void* prop = self->mpProp;
     sub_ac8fa0(prop, g_evtPropKey_16c83cc, 0);

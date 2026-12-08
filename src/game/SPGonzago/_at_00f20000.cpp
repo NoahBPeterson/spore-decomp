@@ -1592,7 +1592,7 @@ void __cdecl FUN_00f21760(V0c* self)
     }
 }
 
-// @ 0x00f217a0
+// 0x00f217a0 (byte-exact lifted version: match/slices/s00f217a0/s00f217a0.cpp)
 void __cdecl FUN_00f217a0(EvtEntity* self)
 {
     void* prop = self->mpProp;

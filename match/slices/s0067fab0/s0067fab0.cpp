@@ -42,7 +42,7 @@ struct Rec48 {
   cString14 str;                                    // +0x28
   unsigned x, y, z;                                 // +0x3c,0x40,0x44
 
-  Rec48(const Rec48& src);              // @ 0x006800c0
+  Rec48(const Rec48& src);              // 0x006800c0 (byte-exact lifted version: match/slices/s006800c0/s006800c0.cpp)
   Rec48* AssignFrom(const Rec48* src);  // @ 0x00680130
 };
 
@@ -157,7 +157,7 @@ CheatManager* __fastcall CheatManager_ctor(CheatManager* p) {
 }
 
 // ================================================================ 0x48 record helpers
-// @ 0x006800c0
+// 0x006800c0 (byte-exact lifted version: match/slices/s006800c0/s006800c0.cpp)
 Rec48::Rec48(const Rec48& src) {
   a0 = src.a0; a1 = src.a1; a2 = src.a2; a3 = src.a3; a4 = src.a4;
   a5 = src.a5; a6 = src.a6; a7 = src.a7; a8 = src.a8; a9 = src.a9;

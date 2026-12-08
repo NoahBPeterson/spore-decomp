@@ -2573,7 +2573,7 @@ bool Group_s00a9_b480::SetParam(int type, const unsigned* value, int extra)
     return handled;
 }
 
-// @ 0x00a9be10
+// 0x00a9be10 (byte-exact lifted version: match/slices/s00a9be10/s00a9be10.cpp)
 bool Group_s00a9_b480::Dispatch(int message, IGroupRef_s00a9_b480* sender)
 {
     if (message) {
