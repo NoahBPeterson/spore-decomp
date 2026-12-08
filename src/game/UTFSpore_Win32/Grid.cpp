@@ -322,7 +322,7 @@ struct RBTree {
 struct InNode  { RBNode b; int f10; int f14; int f18; };
 struct OutValue { int f14; RBTree inner; };   // an OutNode's value part (+0x14)
 struct OutNode { RBNode b; int f10; int f14; RBTree inner;
-    OutValue* Value() { return (OutValue*)((char*)this + 0x14); } };
+    OutValue* Value() { return (OutValue*)&f14; } };
 struct Iter    { struct SparseMatrix* mat; OutNode* node; int* cur; Iter() {} Iter(SparseMatrix* m, OutNode* n, int* c) : mat(m), node(n), cur(c) {} };
 struct SparseMatrix {
     RBTree t;
@@ -587,7 +587,7 @@ struct WinGrid_s0097_7e50 {
 struct WinGridReal { void Recalculate(bool b); };                            // 0x970c50
 CellFormatExtra::CellFormatExtra(const CellFormat& f) : nSizeDefault(-1.0f), nSizeCachedActual(-1.0f)
 {
-    *(CellFormat*)this = f;
+    static_cast<CellFormat&>(*this) = f;
 }
 // ---- items of slice s00977e50 end
 
@@ -990,7 +990,7 @@ struct WinGrid_s0097_a130 {
 static WString* FindHeading(HeadingMap& m, int key) {
     unsigned idx = (unsigned)key % m.mnBuckets;
     for (HNode* n = m.mpBuckets[idx]; n; n = n->next)
-        if ((int)n->key == key) return &n->value;
+        if (n->key == key) return &n->value;
     return 0;
 }
 // ---- items of slice s0097a130 end
