@@ -1,0 +1,17 @@
+# 0x009c8a90: c2's choices that make cl 15.00 build retail's bytes from creature_spore.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?OnEndBlock@cBlockBlockCommandOnEnd@@UAEX_N@Z local899 xmm1
+reg ?OnEndBlock@cBlockBlockCommandOnEnd@@UAEX_N@Z local905 xmm1
+reg ?OnEndBlock@cBlockBlockCommandOnEnd@@UAEX_N@Z local906 xmm2
+reg ?OnEndBlock@cBlockBlockCommandOnEnd@@UAEX_N@Z local917 xmm0
+reg ?OnEndBlock@cBlockBlockCommandOnEnd@@UAEX_N@Z t647 xmm7
+spill ?OnEndBlock@cBlockBlockCommandOnEnd@@UAEX_N@Z local914
+spill ?OnEndBlock@cBlockBlockCommandOnEnd@@UAEX_N@Z t642#1
+spill ?OnEndBlock@cBlockBlockCommandOnEnd@@UAEX_N@Z local924#1
+spill ?OnEndBlock@cBlockBlockCommandOnEnd@@UAEX_N@Z local915#2
+spill ?OnEndBlock@cBlockBlockCommandOnEnd@@UAEX_N@Z local913#2
+reg ?OnEndBlock@cBlockBlockCommandOnEnd@@UAEX_N@Z k7_35#1 xmm7
+order ?OnEndBlock@cBlockBlockCommandOnEnd@@UAEX_N@Z 1 34 < 35 < 36 < 57 < 59 < 70 < 69
+order ?OnEndBlock@cBlockBlockCommandOnEnd@@UAEX_N@Z 3 21 < 16 < 38 < 29
+order ?OnEndBlock@cBlockBlockCommandOnEnd@@UAEX_N@Z 4 7 < 8 < 6
+order ?OnEndBlock@cBlockBlockCommandOnEnd@@UAEX_N@Z 10 15 < 18 < 21 < 22
