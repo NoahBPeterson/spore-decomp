@@ -10,4 +10,3 @@
 006aa0d0 40 bool-vector append: all calls present; 3rd DoInsertValue arg emitted as mov/sub of end-end and the setne result register is edx vs ecx
 006aa130 465 cPropertyManager Factory::WriteResource complete; register allocation / string-slot layout differ
 006aa910 187 bool-vector range append: complete source, memcpy/vcall/SimpleVector::resize schedule differs; equiv PASS (257 valid) [/O2 /MD /Gy /EHsc /TP] flags: /O2 /MD /Gy /EHsc /TP
-006ab120 536 cPropertyManager::ReadResource: complete source, stream/parse call schedule differs; equiv UNSUPPORTED 0/400 valid (discards: fault-read=254, orig-abi-broken(fake)=144, fake-arity=1) [/O2 /MD /Gy /EHsc /TP] flags: /O2 /MD /Gy /EHsc /TP

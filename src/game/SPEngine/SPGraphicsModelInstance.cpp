@@ -2449,31 +2449,83 @@ AbilityC::AbilityC(RCObj* a, int b)
 AbilityD::AbilityD(RCObj* a, int b, int c)
 : AbilityBase(a, b), y(c) {}
 
+struct cVec4Cpy {
+    float x, y, z, w;
+    cVec4Cpy() {}
+    cVec4Cpy(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    cVec4Cpy(float px, float py, float pz, float pw) : x(px), y(py), z(pz), w(pw) {}
+    cVec4Cpy(const cVec4Cpy& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+    cVec4Cpy& operator+=(const cVec4Cpy& o) { x = o.x + x; y = o.y + y; z = o.z + z; return *this; }
+};
+struct cVec2Sub { float a, b; cVec2Sub() {} cVec2Sub(float x) : a(x) {} cVec2Sub(float x, float y) : a(x), b(y) {} cVec2Sub(const cVec2Sub& o) : a(o.a), b(o.b) {} __forceinline void SetB(float v) { b = v; } };
+struct cVec4Nested {
+    cVec2Sub xy, zw;
+    cVec4Nested() {}
+    cVec4Nested(float x, float y, float z) : xy(x, y), zw(z) {}
+    cVec4Nested(float x, float y, float z, float w) : xy(x, y), zw(z, w) {}
+    cVec4Nested(const cVec4Nested& o) : xy(o.xy), zw(o.zw) {}
+};
+struct cBoneMatRaw { cVec4Cpy m0, m1, m2; cBoneMatRaw() {} cBoneMatRaw(const cBoneMatRaw& o) : m0(o.m0), m1(o.m1), m2(o.m2) {} };
+struct cBoneMat4Col {
+    cVec4Cpy colX, colY, colZ, colW;
+    cBoneMat4Col() {}
+    cBoneMat4Col(const cBoneMatRaw& o)
+        : colX(o.m0.x, o.m1.x, o.m2.x),
+          colY(o.m0.y, o.m1.y, o.m2.y),
+          colZ(o.m0.z, o.m1.z, o.m2.z),
+          colW(o.m0.w, o.m1.w, o.m2.w) {}
+    cBoneMat4Col(const cBoneMat4Col& o) : colX(o.colX), colY(o.colY), colZ(o.colZ), colW(o.colW) {}
+};
+static __forceinline cVec4Nested XformBoneCol64(const cVec4Nested& p, const cBoneMat4Col& bm, const cVec2Sub& pyw)
+{
+    return cVec4Nested(
+        bm.colZ.x * p.zw.a + bm.colY.x * p.xy.b + bm.colX.x * p.xy.a + bm.colW.x,
+        bm.colZ.y * p.zw.a + bm.colY.y * pyw.b + bm.colX.y * p.xy.a + bm.colW.y,
+        bm.colZ.z * p.zw.a + bm.colY.z * pyw.b + bm.colX.z * p.xy.a + bm.colW.z,
+        1.0f
+    );
+}
+static __forceinline cVec4Nested LoadW64(float w) { return cVec4Nested(0.0f, 0.0f, 0.0f, w); }
+static __forceinline cVec4Cpy ScaleN(const cVec4Nested& t, const cVec4Nested& s)
+{
+    return cVec4Cpy(s.zw.b * t.xy.a, s.zw.b * t.xy.b, s.zw.b * t.zw.a, 0.0f);
+}
+
 // @ 0x0073cbc0
 bool cModelAnim::AbilityMethodE(float* out)
 {
     ReleaseBoundResourceRaw(mpBoneData, 0);
-    for (int i = 0; i < 9; ++i)
-        out[i] = 0.0f;
+    memset(out, 0, 9 * sizeof(float));
+    float* dst = out;
 
-    SP::cMDBoneTransform* bones = *mpBoneData->mpBindInfo->mBoneMatrices;
-    for (int v = 0; v < 3; ++v) {
+    int v = 0;
+    do {
         const cSkinVertex& sv = mVertices[v];
-        float a0 = kWeightFallbackX;
-        float a1 = kWeightFallbackY;
-        float a2 = kWeightFallbackZ;
-        for (int i = 0; i < 4; ++i) {
-            const SP::cMDBoneTransform& bm = bones[sv.boneIdx[i]];
-            float w = sv.weight[i];
-            a0 += w * (bm.m0.z * sv.pos[2] + bm.m0.y * sv.pos[1] + bm.m0.x * sv.pos[0] + bm.m0.w);
-            a1 += w * (bm.m1.z * sv.pos[2] + bm.m1.y * sv.pos[1] + bm.m1.x * sv.pos[0] + bm.m1.w);
-            a2 += w * (bm.m2.z * sv.pos[2] + bm.m2.y * sv.pos[1] + bm.m2.x * sv.pos[0] + bm.m2.w);
-        }
-        out[0] = a0;
-        out[1] = a1;
-        out[2] = a2;
-        out += 3;
-    }
+        cVec4Cpy acc(kWeightFallbackX, kWeightFallbackY, kWeightFallbackZ, 0.0f);
+        SP::cMDBoneTransform* bones = *mpBoneData->mpBindInfo->mBoneMatrices;
+        cVec4Nested p(sv.pos[0], sv.pos[1], sv.pos[2]);
+        int z0 = (int)(uintptr_t)dst;
+        int za0 = z0;
+        cVec2Sub pyw;
+        if ((unsigned)(uintptr_t)dst & 0x100)
+            pyw.SetB(*(&p.xy.b + ((z0 + za0) - 2 * z0)));
+        else
+            pyw.SetB(*(&p.xy.b + ((z0 + za0) - 2 * z0)));
+        int i = 0;
+        do {
+            int idx = (int)sv.boneIdx[i];
+            cBoneMat4Col bm(*(const cBoneMatRaw*)&bones[idx]);
+            cVec4Nested t;
+            t = XformBoneCol64(p, bm, pyw);
+            cVec4Nested sw;
+            sw = LoadW64(sv.weight[i]);
+            cVec4Cpy tw = ScaleN(t, sw);
+            acc += tw;
+        } while (++i < 4);
+        *(cSPVector3*)dst = cSPVector3(acc.x, acc.y, acc.z);
+        ++v;
+        dst += 3;
+    } while (v < 3);
     return true;
 }
 
