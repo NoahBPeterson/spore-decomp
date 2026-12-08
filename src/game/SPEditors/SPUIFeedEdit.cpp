@@ -1898,7 +1898,11 @@ public:
 struct IWinS {
     virtual int  AddRef();                        // +0x00
     virtual int  Release();                       // +0x04
-    PV20 PV20 PV20 PV1 PV1 PV1                    // slots 2..64
+    PV5 PV1 PV1 PV1                               // slots 2..9
+    virtual u32  GetFlags();                      // +0x28
+    PV20                                          // slots 11..30
+    virtual void SetFlag(u32 flag, int on);       // +0x7c
+    PV20 PV5 PV5 PV1 PV1 PV1                      // slots 32..64
     virtual void SetWinProc(void* proc);          // +0x104
 };
 struct WinProcS { void* mpVtbl; void* mpOwner; }; // 8-byte window proc object at Panel+0x08
@@ -1908,6 +1912,8 @@ struct SyncPage {                                 // cEditorPage
     SyncPage();                                                       // 0x00ed02c0
     void Init(IWinS* win, void* param);                               // 0x00ed0400
     void FUN_00ed0660();                                              // 0x00ed0660
+    void FUN_005a7410(float value);                                   // 0x005a7410
+    void FUN_00ed0030(u32 mode);                                      // 0x00ed0030
     u32 mPad[0x54 / 4];                           // retail size 0x58
 };
 struct SyncChecklist {                            // cScenarioTutorialsChecklistUI
@@ -1934,6 +1940,8 @@ struct SyncC40 {                                  // 0x40 object built by 0x00ee
     virtual void pv3();                           // +0x0c
     virtual bool Init(int arg);                   // +0x10
     virtual void Shutdown();                      // +0x14
+    PV1                                           // +0x18
+    virtual void Update(int mode);                // +0x1c
     SyncC40();                                                        // 0x00ee9180
     u32 mPad[0x3c / 4];                           // retail size 0x40
 };
@@ -1944,6 +1952,7 @@ struct SyncScriptUI {                             // cScenarioEditModeScriptUI
     SyncScriptUI();                                                   // 0x00edd580
     bool Init();                                                      // 0x00ee3940
     void FUN_00ee12c0();                                              // 0x00ee12c0
+    void FUN_00ee3f20(u32 mode);                                      // 0x00ee3f20
     u32 mPad[0x108 / 4];                          // retail size 0x10c
 };
 struct SyncMeter {                                // 0xe0 object built by 0x00edaf10
@@ -2038,8 +2047,20 @@ public:
     u32 mPad[5];                                  // retail size 0x14
 };
 }
-struct SyncSim { char mPad[0xd0]; void* mpData; };                    // +0xd0
-struct SyncApp { char mPad[0x74]; SyncSim* mpSim; };                  // +0x74
+struct SyncSim {
+    char mPad[0xd0];
+    void* mpData;                                                     // +0xd0
+    float FUN_00f3e910();                                             // 0x00f3e910
+    char  FUN_00f41270(int* mode);                                    // 0x00f41270
+    char  FUN_00f3b920();                                             // 0x00f3b920
+};
+struct SyncClock { float FUN_00f325b0(); };                           // 0x00f325b0
+struct SyncApp {
+    char mPad00[0x18];
+    SyncClock* mpClock;                                               // +0x18
+    char mPad1c[0x58];
+    SyncSim* mpSim;                                                   // +0x74
+};
 #define SYNC_APP (*(SyncApp**)&g_16c7aa4)
 struct Panel_s00ed_57e0 {
     char        mPad00[8];                        // +0x00
@@ -2066,6 +2087,7 @@ struct Panel_s00ed_57e0 {
 
     void SetPage(u32 page);                       // 0x00ed5890
     void FUN_00ed5890(u32 page);                  // 0x00ed5890
+    void FUN_00ed59e0(u32 mode);                  // 0x00ed59e0
     void FUN_00ed4c70(int arg);                   // 0x00ed4c70
     bool SyncState();                             // 0x00ed5d70
 };
@@ -4920,58 +4942,58 @@ void __fastcall FUN_00ed63a0(Panel_s00ed_57e0* self)
 // 0x00ed6540: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ed6540/s00ed6540.cpp
 void __fastcall FUN_00ed6540(void* self_, int dummy, int pageMode)
 {
-    char* self = (char*)self_;
-    void* sim = *(void**)((char*)G16C7AA4 + 0x74);
+    Panel_s00ed_57e0* self = (Panel_s00ed_57e0*)self_;
+    SyncSim* sim = SYNC_APP->mpSim;
 
-    if (*(void**)(self + 0x28) != 0)
-        ((FnV1)(*(void***)*(void**)(self + 0x28))[0x1c / 4])(*(void**)(self + 0x28), (void*)pageMode);
+    if (self->mC40.mpObject != 0)
+        self->mC40->Update(pageMode);
 
-    if (*(void**)(self + 0x18) != 0)
-        ((ObjV*)*(void**)(self + 0x18))->FUN_00ee3f20((u32)pageMode);
+    if (self->mScriptUI.mpObject != 0)
+        self->mScriptUI->FUN_00ee3f20((u32)pageMode);
 
-    if (*(void**)(self + 0x30) != 0)
+    if (self->mPageWorld.mpObject != 0)
     {
-        float f = ((ObjV*)sim)->FUN_00f3e910();
-        ((ObjV*)*(void**)(self + 0x30))->FUN_005a7410(f);
-        ((ObjV*)*(void**)(self + 0x30))->FUN_00ed0030((u32)pageMode);
+        float f = sim->FUN_00f3e910();
+        self->mPageWorld->FUN_005a7410(f);
+        self->mPageWorld->FUN_00ed0030((u32)pageMode);
     }
 
-    if (*(void**)(self + 0x34) != 0)
+    if (self->mPageTerra.mpObject != 0)
     {
-        float f = ((ObjV*)*(void**)((char*)G16C7AA4 + 0x18))->FUN_00f325b0();
-        ((ObjV*)*(void**)(self + 0x34))->FUN_005a7410(f);
-        ((ObjV*)*(void**)(self + 0x34))->FUN_00ed0030((u32)pageMode);
+        float f = SYNC_APP->mpClock->FUN_00f325b0();
+        self->mPageTerra->FUN_005a7410(f);
+        self->mPageTerra->FUN_00ed0030((u32)pageMode);
     }
 
-    ((ObjV*)self)->FUN_00ed59e0((u32)pageMode);
+    self->FUN_00ed59e0((u32)pageMode);
 
     int mode = 0;
-    char haveSim = ((ObjV*)sim)->FUN_00f41270(&mode);
-    char simOk = ((ObjV*)sim)->FUN_00f3b920();
+    char haveSim = sim->FUN_00f41270(&mode);
+    char simOk = sim->FUN_00f3b920();
 
     bool visA = ((haveSim != 0) || mode == 4 || mode == 2 || mode == 3) && (simOk != 0);
 
-    void* wnd = ((ObjV*)*(void**)(self + 0x24))->FUN_008105b0(0x6fcb638, 1);
-    u32 stateA = ((FnU0)(*(void***)wnd)[0x28 / 4])(wnd);
+    IWinS* wnd = self->mLayout->FindWindowByID(0x6fcb638, 1);
+    u32 stateA = wnd->GetFlags();
     if ((u32)((stateA >> 1) & 1) != (u32)visA)
-        ((FnVis)(*(void***)wnd)[0x7c / 4])(wnd, 2, visA);
+        wnd->SetFlag(2, visA);
 
     bool visB = (haveSim != 0) || mode == 4 || mode == 2 || mode == 3 || mode == 5;
 
-    void* wnd2 = ((ObjV*)*(void**)(self + 0x24))->FUN_008105b0(0xbbbb1001, 1);
-    u32 stateB = ((FnU0)(*(void***)wnd2)[0x28 / 4])(wnd2);
+    IWinS* wnd2 = self->mLayout->FindWindowByID(0xbbbb1001, 1);
+    u32 stateB = wnd2->GetFlags();
     if ((u32)((stateB >> 1) & 1) != (u32)visB)
-        ((FnVis)(*(void***)wnd2)[0x7c / 4])(wnd2, 2, visB);
+        wnd2->SetFlag(2, visB);
 
     int showA = (G16065F8 != 0 && G16065EC != 0) ? 1 : 0;
-    void* wnd3 = ((ObjV*)*(void**)(self + 0x24))->FUN_008105b0(0xb006ef6e, 1);
+    IWinS* wnd3 = self->mLayout->FindWindowByID(0xb006ef6e, 1);
     if (wnd3 != 0)
-        ((FnVis)(*(void***)wnd3)[0x7c / 4])(wnd3, 2, showA);
+        wnd3->SetFlag(2, showA);
 
     int showB = (G16065F8 != 0 && (u32)((G16065DC - G16065D8) >> 2) > G16065EC) ? 1 : 0;
-    void* wnd4 = ((ObjV*)*(void**)(self + 0x24))->FUN_008105b0(0xf006efa5, 1);
+    IWinS* wnd4 = self->mLayout->FindWindowByID(0xf006efa5, 1);
     if (wnd4 != 0)
-        ((FnVis)(*(void***)wnd4)[0x7c / 4])(wnd4, 2, showB);
+        wnd4->SetFlag(2, showB);
 
     ((ObjV*)FUN_0067cae0())->FUN_005fdf40();
 }
