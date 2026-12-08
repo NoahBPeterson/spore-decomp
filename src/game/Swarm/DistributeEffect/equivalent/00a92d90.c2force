@@ -1,0 +1,20 @@
+# 0x00a92d90: c2's choices that make cl 15.00 build retail's bytes from DistributeEffect.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?UpdateSamples@cDistributeEffect@Swarm@EA@@QAEHH@Z newRender#1 edi
+reg ?UpdateSamples@cDistributeEffect@Swarm@EA@@QAEHH@Z s#2 ecx
+reg ?UpdateSamples@cDistributeEffect@Swarm@EA@@QAEHH@Z local900 xmm1
+reg ?UpdateSamples@cDistributeEffect@Swarm@EA@@QAEHH@Z local901 xmm2
+reg ?UpdateSamples@cDistributeEffect@Swarm@EA@@QAEHH@Z t1267#5 ecx
+scratch ?UpdateSamples@cDistributeEffect@Swarm@EA@@QAEHH@Z t1016 edx
+scratch ?UpdateSamples@cDistributeEffect@Swarm@EA@@QAEHH@Z t1651 eax
+scratch ?UpdateSamples@cDistributeEffect@Swarm@EA@@QAEHH@Z t1691 edx
+order ?UpdateSamples@cDistributeEffect@Swarm@EA@@QAEHH@Z 24 3 < 4
+order ?UpdateSamples@cDistributeEffect@Swarm@EA@@QAEHH@Z 24 25 < 16
+order ?UpdateSamples@cDistributeEffect@Swarm@EA@@QAEHH@Z 55 32 < 28 < 33 < 29
+corder ?UpdateSamples@cDistributeEffect@Swarm@EA@@QAEHH@Z _newRender$ < _dataOff1$26364 < _savedRender$ < _old$26372 < _dataOff2$26363
+csplit ?UpdateSamples@cDistributeEffect@Swarm@EA@@QAEHH@Z _limit$26255
+csplit ?UpdateSamples@cDistributeEffect@Swarm@EA@@QAEHH@Z _old$26372
+csplit ?UpdateSamples@cDistributeEffect@Swarm@EA@@QAEHH@Z _dataOff2$26363
+csplit ?UpdateSamples@cDistributeEffect@Swarm@EA@@QAEHH@Z _dataOff1$26364
+spill ?UpdateSamples@cDistributeEffect@Swarm@EA@@QAEHH@Z savedRender
+spill ?UpdateSamples@cDistributeEffect@Swarm@EA@@QAEHH@Z k0#15
