@@ -322,52 +322,25 @@ struct ResourceKey {
     uint32_t typeID;       // +4
     uint32_t groupID;      // +8
 };
-class IWindow {
-public:
-    PV2 PV
-    virtual void* Cast(uint32_t typeID);                                  // +0x0c
-    virtual IWindow* GetParent();                                         // +0x10
-    PV2
-    virtual uint32_t GetControlID();                                      // +0x1c
-    PV8 PV4 PV2 PV
-    virtual void SetShadeColor(uint32_t color);                           // +0x5c
-    PV4 PV2 PV
-    virtual void SetFlag(int flag, bool value);                           // +0x7c
-    virtual void SetCaption(const wchar_t* caption);                      // +0x80
-    PV16 PV8 PV
-    virtual void BringToFront(IWindow* w);                                // +0xe8
-    PV
-    virtual IWindow* FindWindowByID(uint32_t id, bool recursive);         // +0xf0
-};
+using EA::UTFWin::IWindow;
 class ITextField {
 public:
-    enum { TYPE = 0xcf428691 };
     PV16 PV8
     virtual void SetText(const wchar_t* text, int flags);                 // +0x60
     PV
     virtual void SetMaxLength(int n);                                     // +0x68
 };
-class IButton {
-public:
-    enum { TYPE = 0x8ed27e7a };
-    PV8 PV2
-    virtual void SetButtonStateFlag(int flag, bool value);                // +0x28
-};
+template <class T> struct InterfaceTypeID;
+template <> struct InterfaceTypeID<EA::UTFWinControls::IWinButton> { enum { TYPE = 0x8ed27e7a }; };
+template <> struct InterfaceTypeID<ITextField> { enum { TYPE = 0xcf428691 }; };
 template <class T>
 inline T* object_cast(IWindow* w)
 {
-    return w ? (T*)w->Cast(T::TYPE) : 0;
-}
-template <class T> struct InterfaceTypeID;
-template <> struct InterfaceTypeID<EA::UTFWinControls::IWinButton> { enum { TYPE = 0x8ed27e7a }; };
-template <class T>
-inline T* object_cast(EA::UTFWin::IWindow* w)
-{
-    return (T*)w->AsInterface((EA::COM::InterfaceId)InterfaceTypeID<T>::TYPE);
+    return w ? (T*)w->AsInterface((EA::COM::InterfaceId)InterfaceTypeID<T>::TYPE) : 0;
 }
 inline void SetButtonFlag(IWindow* w, int flag, bool value)
 {
-    if (IButton* button = object_cast<IButton>(w))
+    if (EA::UTFWinControls::IWinButton* button = object_cast<EA::UTFWinControls::IWinButton>(w))
         button->SetButtonStateFlag(flag, value);
 }
 class CategoryWinBase {
@@ -563,7 +536,7 @@ public:
     inline IWindow* FindWindow(uint32_t id)
     {
         IWindow* window = mpWindow;
-        return window ? window->FindWindowByID(id, true) : 0;
+        return window ? window->GetChild(id, true) : 0;
     }
 };
 // ---- items of slice s00ee16f0 end
@@ -3392,7 +3365,7 @@ void TutorialPanel::Refresh()
         const wchar_t* pName = name.c_str();
 
         if (IWindow* w = FindWindow(0x7957ba8)) {
-            if (ITextField* text = (ITextField*)w->Cast(ITextField::TYPE)) {
+            if (ITextField* text = object_cast<ITextField>(w)) {
                 text->SetMaxLength(0x20);
                 text->SetText(pName, 0);
             }
@@ -3420,12 +3393,12 @@ void TutorialPanel::Refresh()
 
         for (uint32_t i = 0; i < 6; i++) {
             CategoryWin* win;
-            if (mpWindow->GetControlID() == kCategoryWindowIDs[i] && (win = mpCategoryWins[i]) != 0) {
+            if (mpWindow->GetId() == kCategoryWindowIDs[i] && (win = mpCategoryWins[i]) != 0) {
                 bool hasIcon = step->mIcon != -1;
                 win->SetEnabled(hasIcon);
                 mpCategoryWins[i]->SetValue(hasIcon ? step->mIcon : 0);
-                mpWindow->FindWindowByID(0x7ec6a40, true)->SetFlag(1, hasIcon);
-                object_cast<IButton>(mpWindow->FindWindowByID(0x7ec82c0, true))->SetButtonStateFlag(4, hasIcon);
+                mpWindow->GetChild(0x7ec6a40, true)->SetFlag(1, hasIcon);
+                object_cast<EA::UTFWinControls::IWinButton>(mpWindow->GetChild(0x7ec82c0, true))->SetButtonStateFlag(4, hasIcon);
             }
         }
 
@@ -3443,27 +3416,27 @@ void TutorialPanel::Refresh()
         wchar_t countText[32];
         SetNumberString(min_ref(goalCount, CountLimits::kMaxCount), countText, 0x20);
         if (IWindow* w = FindWindow(0x792e8a0))
-            w->SetCaption(countText);
+            w->SetText(countText);
 
         if (tut->HasValue470()) {
             IWindow* group = FindWindow(0x742bd88);
-            IWindow* lockedRow = group->FindWindowByID(0x742be59, false);
-            IWindow* openRow = group->FindWindowByID(0x742be58, false);
+            IWindow* lockedRow = group->GetChild(0x742be59, false);
+            IWindow* openRow = group->GetChild(0x742be58, false);
             if (step->mbLocked || step->GoalCount() > 0) {
                 uint32_t id = IndexOf(step->mType4ac, kTable738) + 0x742cbe0;
                 if (step->mbLocked)
                     id = 0x742cbe5;
-                if (IWindow* w = lockedRow->FindWindowByID(id, true)) {
-                    if (IButton* button = (IButton*)w->Cast(IButton::TYPE))
+                if (IWindow* w = lockedRow->GetChild(id, true)) {
+                    if (EA::UTFWinControls::IWinButton* button = object_cast<EA::UTFWinControls::IWinButton>(w))
                         button->SetButtonStateFlag(4, true);
                 }
                 lockedRow->SetFlag(1, true);
                 openRow->SetFlag(1, false);
             } else {
-                IWindow* row = group->FindWindowByID(0x742be58, false);
+                IWindow* row = group->GetChild(0x742be58, false);
                 int index = IndexOfCounted(step->mType4ac, kTable738, kTable738Count);
-                if (IWindow* w = row->FindWindowByID(index + 0x742cbe0, true)) {
-                    if (IButton* button = (IButton*)w->Cast(IButton::TYPE))
+                if (IWindow* w = row->GetChild(index + 0x742cbe0, true)) {
+                    if (EA::UTFWinControls::IWinButton* button = object_cast<EA::UTFWinControls::IWinButton>(w))
                         button->SetButtonStateFlag(4, true);
                 }
                 lockedRow->SetFlag(1, false);
@@ -3492,19 +3465,19 @@ void TutorialPanel::Refresh()
                 IWindow* shown;
                 IWindow* hidden;
                 if (tut->GetStateA() == 3) {
-                    shown = modeA->FindWindowByID(0x2791ca0, true);
-                    hidden = modeA->FindWindowByID(0x2791ca1, true);
+                    shown = modeA->GetChild(0x2791ca0, true);
+                    hidden = modeA->GetChild(0x2791ca1, true);
                 } else {
-                    hidden = modeA->FindWindowByID(0x2791ca0, true);
-                    shown = modeA->FindWindowByID(0x2791ca1, true);
+                    hidden = modeA->GetChild(0x2791ca0, true);
+                    shown = modeA->GetChild(0x2791ca1, true);
                 }
                 shown->SetFlag(1, true);
                 hidden->SetFlag(1, false);
-                IWindow* modeIcon = shown->FindWindowByID(0x6849100, true);
+                IWindow* modeIcon = shown->GetChild(0x6849100, true);
                 SetModeIcon(modeIcon, tut->mMode24);
-                IWindow* icon = shown->FindWindowByID(0x3791003, true);
+                IWindow* icon = shown->GetChild(0x3791003, true);
                 if (tut->mMode24 == 2) {
-                    IWindow* image = icon->FindWindowByID(0x3791001, true);
+                    IWindow* image = icon->GetChild(0x3791001, true);
                     icon->SetFlag(1, true);
                     ResourceKey key = tut->GetImageA();
                     SetWindowImage(image, key, -1);
@@ -3520,19 +3493,19 @@ void TutorialPanel::Refresh()
                 IWindow* shown;
                 IWindow* hidden;
                 if (tut->GetStateB() == 3) {
-                    shown = modeB->FindWindowByID(0x2791ba1, true);
-                    hidden = modeB->FindWindowByID(0x2791ba2, true);
+                    shown = modeB->GetChild(0x2791ba1, true);
+                    hidden = modeB->GetChild(0x2791ba2, true);
                 } else {
-                    hidden = modeB->FindWindowByID(0x2791ba1, true);
-                    shown = modeB->FindWindowByID(0x2791ba2, true);
+                    hidden = modeB->GetChild(0x2791ba1, true);
+                    shown = modeB->GetChild(0x2791ba2, true);
                 }
                 hidden->SetFlag(1, false);
                 shown->SetFlag(1, true);
-                IWindow* modeIcon = shown->FindWindowByID(0x6849100, true);
+                IWindow* modeIcon = shown->GetChild(0x6849100, true);
                 SetModeIcon(modeIcon, tut->mMode48);
-                IWindow* icon = shown->FindWindowByID(0x3791003, true);
+                IWindow* icon = shown->GetChild(0x3791003, true);
                 if (tut->mMode48 == 2) {
-                    IWindow* image = icon->FindWindowByID(0x3791001, true);
+                    IWindow* image = icon->GetChild(0x3791001, true);
                     icon->SetFlag(1, true);
                     ResourceKey key = tut->GetImageB();
                     SetWindowImage(image, key, -1);
@@ -3541,7 +3514,7 @@ void TutorialPanel::Refresh()
                 }
                 bool dimmed;
                 ResourceKey key = tut->GetImageC(&dimmed);
-                IWindow* image = modeB->FindWindowByID(0x3791002, true);
+                IWindow* image = modeB->GetChild(0x3791002, true);
                 SetWindowImage(image, key, -1);
                 if (dimmed)
                     image->SetShadeColor(0x77ffffff);
@@ -3600,7 +3573,7 @@ void TutorialPanel::Refresh()
             int index = IndexOf(step->mType4a8, kTable720);
             void* drawable;
             if (w) {
-                IWindow* button = w->FindWindowByID(index + 0x742cbe0, true);
+                IWindow* button = w->GetChild(index + 0x742cbe0, true);
                 drawable = GetButtonDrawable(button, 0);
             } else {
                 drawable = 0;
@@ -3617,7 +3590,7 @@ void TutorialPanel::Refresh()
             } else {
                 w->SetFlag(1, true);
                 int index = IndexOf(step->mType4b0, kTable754);
-                IWindow* button = w->FindWindowByID(index + 0x742cbe0, true);
+                IWindow* button = w->GetChild(index + 0x742cbe0, true);
                 void* drawable = GetButtonDrawable(button, 0);
                 SetImageIcon(w, drawable, 0);
                 SetChoiceRow(w, step->mType4b0 == 3, step->mValue4bc);
@@ -3631,7 +3604,7 @@ void TutorialPanel::Refresh()
             } else {
                 w->SetFlag(1, true);
                 int index = IndexOf(step->mType4b4, kTable764);
-                IWindow* button = w->FindWindowByID(index + 0x742cbe0, true);
+                IWindow* button = w->GetChild(index + 0x742cbe0, true);
                 void* drawable = GetButtonDrawable(button, 0);
                 SetImageIcon(w, drawable, 0);
                 SetChoiceRow(w, step->mType4b4 == 3, step->mValue4c0);
@@ -3645,7 +3618,7 @@ void TutorialPanel::Refresh()
             } else {
                 w->SetFlag(1, true);
                 int index = IndexOf(step->mType4b8, kTable774);
-                IWindow* button = w->FindWindowByID(index + 0x742cbe0, true);
+                IWindow* button = w->GetChild(index + 0x742cbe0, true);
                 void* drawable = GetButtonDrawable(button, 0);
                 SetImageIcon(w, drawable, 0);
                 SetChoiceRow(w, step->mType4b8 == 5, step->mValue4c4);
