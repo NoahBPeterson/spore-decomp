@@ -1800,6 +1800,59 @@ extern "C" cPlanetModel_s00ca_75e0* __cdecl FUN_00b3d350_s00ca_75e0();          
 struct OrderMgr { void* FUN_00bcb2a0(); void FUN_00bcae90(); };  // 0x00bcb2a0 ctor / 0x00bcae90 dtor
 struct RcObj    { void FUN_00ac65d0(); };                        // 0x00ac65d0
 namespace Simulator {
+struct IReleaseAt4 { virtual void v00(); virtual void Release(); };
+struct IReleaseAt8 { virtual void v00(); virtual void v04(); virtual void Release(); };
+struct IReleaseAtC0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void vac();
+    virtual void vb0();
+    virtual void vb4();
+    virtual void vb8();
+    virtual void vbc();
+    virtual void Release();
+};
 class cVehicle_s00ca_75e0 {
 public:
     // +0x000
@@ -1853,18 +1906,18 @@ public:
     uint32_t mUb28;            // +0xb28
     UIntDeque mEvents;         // +0xb2c
     float mFb58;               // +0xb58
-    void* mPb5c;               // +0xb5c
-    void* mPb60;               // +0xb60
-    void* mPb64;               // +0xb64
+    IReleaseAt4* mPb5c;               // +0xb5c
+    IReleaseAt8* mPb60;               // +0xb60
+    IReleaseAt8* mPb64;               // +0xb64
     ContainerB68 mContainerB68; // +0xb68
-    void* mPb7c;               // +0xb7c
+    IReleaseAtC0* mPb7c;               // +0xb7c
     float mFb80;               // +0xb80
     float mFb84;               // +0xb84
     float mFb88;               // +0xb88
     IntsB8C mB8C;              // +0xb8c
     uint8_t mPadB98[8];
     cGonzagoTimer mTimerBA0;   // +0xba0
-    void* mPbc0;               // +0xbc0
+    IReleaseAt4* mPbc0;               // +0xbc0
     int32_t mIbc4;             // +0xbc4
     uint32_t mUbc8;            // +0xbc8
     uint8_t mBcc[6];           // +0xbcc
@@ -1891,8 +1944,8 @@ public:
     eWstring mName;            // +0xcc8
     cGonzagoTimer mTimerCD8;   // +0xcd8
     uint8_t mPadCF8[4];
-    void* mPcfc;               // +0xcfc
-    void* mPd00;               // +0xd00
+    IReleaseAt4* mPcfc;               // +0xcfc
+    IDummy* mPd00;               // +0xd00
     uint32_t mUd04;            // +0xd04
     uint32_t mUd08;            // +0xd08
     uint32_t mUd0c;            // +0xd0c
@@ -1919,7 +1972,7 @@ public:
     uint32_t mUd88;            // +0xd88
     float mFd8c;               // +0xd8c
     float mFd90;               // +0xd90
-    void* mPd94;               // +0xd94
+    IReleaseAt4* mPd94;               // +0xd94
 
     cVehicle_s00ca_75e0();
     ~cVehicle_s00ca_75e0();
@@ -5854,20 +5907,20 @@ Simulator::cVehicle_s00ca_75e0::~cVehicle_s00ca_75e0()
         FUN_00f47380(order);
     }
 
-    void* pD94 = mPd94;
+    IReleaseAt4* pD94 = mPd94;
     if (pD94)
-        ((void(__thiscall*)(void*))VF(pD94, 1))(pD94);
+        pD94->Release();
 
     if ((int)((char*)mWd14.mpCapacity - (char*)mWd14.mpBegin) > 1
         && mWd14.mpBegin)
         FUN_00f47380(mWd14.mpBegin);
 
     if (mPd00)
-        ((IDummy*)mPd00)->Rel();
+        mPd00->Rel();
 
-    void* pCfc = mPcfc;
+    IReleaseAt4* pCfc = mPcfc;
     if (pCfc)
-        ((void(__thiscall*)(void*))VF(pCfc, 1))(pCfc);
+        pCfc->Release();
 
     mTimerCD8.FUN_00b638b0();
 
@@ -5882,25 +5935,25 @@ Simulator::cVehicle_s00ca_75e0::~cVehicle_s00ca_75e0()
     mTimerBF8.FUN_00b638b0();
     mTimerBD8.FUN_00b638b0();
 
-    void* pBc0 = mPbc0;
+    IReleaseAt4* pBc0 = mPbc0;
     if (pBc0)
-        ((void(__thiscall*)(void*))VF(pBc0, 1))(pBc0);
+        pBc0->Release();
 
     mTimerBA0.FUN_00b638b0();
     ((Opaque*)&mB8C)->FUN_00ae6930();
 
-    void* pB7c = mPb7c;
+    IReleaseAtC0* pB7c = mPb7c;
     if (pB7c)
-        ((void(__thiscall*)(void*))VF(pB7c, 0xc0 / 4))(pB7c);
+        pB7c->Release();
 
     ((Opaque*)&mContainerB68)->FUN_00ca75a0();
 
     if (mPb64)
-        ((void(__thiscall*)(void*))VF(mPb64, 2))(mPb64);
+        mPb64->Release();
     if (mPb60)
-        ((void(__thiscall*)(void*))VF(mPb60, 2))(mPb60);
+        mPb60->Release();
     if (mPb5c)
-        ((void(__thiscall*)(void*))VF(mPb5c, 1))(mPb5c);
+        mPb5c->Release();
 
     mEvents.FUN_0098b5e0();
     ((Opaque*)&mBase650)->FUN_00c7d650();
