@@ -2021,6 +2021,8 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
     helper.num_targeted_records = 0;
 
     variant_helper variants(&helper);
+    const char* msg;
+
     uint variantIdx = 0;
     bool passFailed[2];
     passFailed[0] = false;
@@ -2237,7 +2239,8 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
             uint8_t f = bodyFlags[b];
             if (f == 2)
             {
-                AnimWarning("This animation has channels that target a secondary that isn't keyed, will use smoothing to decouple.\n");
+                msg = "This animation has channels that target a secondary that isn't keyed, will use smoothing to decouple.\n";
+                AnimWarning(msg);
                 bind->Flags |= 2;
                 return true;
             }
@@ -2245,7 +2248,8 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
             {
                 if ((f & 6) == 2)
                 {
-                    AnimWarning("This animation has channels that target a secondary that doesn't have POS key data, will use smoothing to decouple.\n");
+                    msg = "This animation has channels that target a secondary that doesn't have POS key data, will use smoothing to decouple.\n";
+                    AnimWarning(msg);
                     bind->Flags |= 2;
                     return true;
                 }
@@ -2255,7 +2259,8 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
         }
         if (!anyTargeting)
         {
-            AnimWarning("This animation has a secondary depedency cycles, will use smoothing to decouple.\n");
+            msg = "This animation has a secondary depedency cycles, will use smoothing to decouple.\n";
+            AnimWarning(msg);
             bind->Flags |= 2;
             return true;
         }
@@ -2364,7 +2369,8 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
                 }
                 if (numEdges != 0)
                 {
-                    AnimWarning("This animation has a secondary depedency cycles, will use smoothing to decouple.\n");
+                    msg = "This animation has a secondary depedency cycles, will use smoothing to decouple.\n";
+                    AnimWarning(msg);
                     bind->Flags |= 2;
                     return true;
                 }
