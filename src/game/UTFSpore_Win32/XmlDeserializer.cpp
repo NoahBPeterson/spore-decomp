@@ -217,8 +217,17 @@ class XmlReaderState { public:
     // 0x99b8a0  ReadObject(unsigned*)
     void* ReadObject(unsigned* param_2);
 
-    // The reader cursor pointer lives at +0x94.
-    XmlReader* Reader() { return *(XmlReader**)((char*)this + 0x94); }
+    // Fields known so far; the object is only ever reached through pointers.
+    char                  mBeforeResult[0x58];
+    void*                 mResult;            // +0x58 last error code
+    char                  mBeforeBinders[0x28];
+    BinderVec_s0099_a050* mBinders;           // +0x88
+    char                  mBeforeReader[0x8];
+    XmlReader*            mReader;            // +0x94
+
+    XmlReader*            Reader() { return mReader; }
+    void*&                Result() { return mResult; }
+    BinderVec_s0099_a050* Binders() { return mBinders; }
 };
 }
 }
@@ -576,10 +585,10 @@ bool __fastcall FUN_0099a3f0(unsigned param_1, unsigned param_2)
 namespace EA { namespace UTFWinTools { namespace UTFWinToolsInternal {
 void XmlReaderState::ReportResult(void* param_2)
 {
-    *(void**)((char*)this + 0x58) = param_2;
+    Result() = param_2;
     if (*(void**)((char*)this + 0x4c) != 0) {
         ((void(__cdecl*)(void*, void*, void*, void*, void*))(*(void**)((char*)this + 0x4c)))(
-            *(void**)((char*)this + 0x58),
+            Result(),
             (*(XmlObj094**)((char*)this + 0x94))->FUN_0113ae10(),
             (*(XmlObj094**)((char*)this + 0x94))->v10(),
             (*(XmlObj094**)((char*)this + 0x94))->v14(),
@@ -594,7 +603,7 @@ bool XmlReaderState::ReadObjectArray(int param_2)
 {
     unsigned* const ids = *(unsigned**)((char*)(uintptr_t)param_2 + 0x2c);
     const unsigned  count = *(unsigned*)((char*)(uintptr_t)param_2 + 0x30);
-    XmlReader* r = *(XmlReader**)((char*)this + 0x94);
+    XmlReader* r = Reader();
 
     const wchar_t* valAttr = r->GetAttribute(L"value");
     if (count == 1 && valAttr != 0) {
@@ -609,7 +618,7 @@ bool XmlReaderState::ReadObjectArray(int param_2)
     unsigned n = 0;
     if (r->Next()) {
         for (;;) {
-            r = *(XmlReader**)((char*)this + 0x94);
+            r = Reader();
             if (r->GetNodeType() == 1) {
                 if (wcscmp(r->GetName(), L"value") != 0) {
                     if (wcscmp(r->GetName(), L"object") != 0) {
@@ -662,12 +671,12 @@ bool XmlReaderState::ReadObjectArray(int param_2)
                     return 0;
                 }
             }
-            r = *(XmlReader**)((char*)this + 0x94);
+            r = Reader();
             if (!r->Next())
                 break;
         }
     }
-    ReportResult((void*)(*(XmlReader**)((char*)this + 0x94))->GetErrorCode());
+    ReportResult((void*)Reader()->GetErrorCode());
     return 0;
 }
 }}}  // namespace EA::UTFWinTools::UTFWinToolsInternal
@@ -817,7 +826,7 @@ bool XmlReaderState::ParsePropertyValue(double* param_2, unsigned param_3, wchar
         int n = swscanf(param_4, L"%d,%d,%d,%d", (char*)param_2, (char*)param_2 + 4,
                             (char*)param_2 + 8, (char*)param_2 + 12);
         if (n != 4) {
-            *(void**)((char*)this + 0x58) = (void*)0x2fc50006;
+            Result() = (void*)0x2fc50006;
             return 0;
         }
         return 1;
@@ -825,7 +834,7 @@ bool XmlReaderState::ParsePropertyValue(double* param_2, unsigned param_3, wchar
     case 15: {
         int n = swscanf(param_4, L"%d,%d", (char*)param_2, (char*)param_2 + 4);
         if (n != 2) {
-            *(void**)((char*)this + 0x58) = (void*)0x2fc50006;
+            Result() = (void*)0x2fc50006;
             return 0;
         }
         return 1;
@@ -834,7 +843,7 @@ bool XmlReaderState::ParsePropertyValue(double* param_2, unsigned param_3, wchar
         int n = swscanf(param_4, L"%g,%g,%g,%g", (char*)param_2, (char*)param_2 + 4,
                             (char*)param_2 + 8, (char*)param_2 + 12);
         if (n != 4) {
-            *(void**)((char*)this + 0x58) = (void*)0x2fc50006;
+            Result() = (void*)0x2fc50006;
             return 0;
         }
         return 1;
@@ -842,14 +851,14 @@ bool XmlReaderState::ParsePropertyValue(double* param_2, unsigned param_3, wchar
     case 17: {
         int n = swscanf(param_4, L"%g,%g", (char*)param_2, (char*)param_2 + 4);
         if (n != 2) {
-            *(void**)((char*)this + 0x58) = (void*)0x2fc50006;
+            Result() = (void*)0x2fc50006;
             return 0;
         }
         return 1;
     }
     case 19:
     case 20:
-        *(void**)((char*)this + 0x58) = (void*)0x2fc50006;
+        Result() = (void*)0x2fc50006;
         return 0;
     default:
         return 0;
@@ -871,17 +880,17 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
     item.w[1] = p[1];
     item.w[2] = 1;
 
-    XmlReader* r = *(XmlReader**)((char*)this + 0x94);
+    XmlReader* r = Reader();
     unsigned idx = 0;
-    int iVar6 = r->FUN_00900680();
+    int startDepth = r->FUN_00900680();
     bool codeSet = false;
 
     if (r->Next()) {
     for (;;) {
-        r = *(XmlReader**)((char*)this + 0x94);
+        r = Reader();
         if (r->GetNodeType() == 1) {
             if (wcscmp(r->GetName(), L"value") != 0) {
-                *(void**)((char*)this + 0x58) = (void*)0x2fc50001;
+                Result() = (void*)0x2fc50001;
                 codeSet = true;
                 break;
             }
@@ -890,7 +899,7 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
             const wchar_t* keyAttr = r->GetAttribute(L"key");
 
             if (idx >= count) {
-                *(void**)((char*)this + 0x58) = (void*)0x2fc50007;
+                Result() = (void*)0x2fc50007;
                 codeSet = true;
                 break;
             }
@@ -913,7 +922,7 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
                 key.mType = 0;
                 key.mGroup = 0;
                 if (EA::ResourceMan::ReadKey(keyAttr, key)) {
-                    BinderVec_s0099_a050* b = *(BinderVec_s0099_a050**)((char*)this + 0x88);
+                    BinderVec_s0099_a050* b = Binders();
                     IDataBinder_s0099_a050** it = b->mpBegin;
                     if (it != b->mpEnd) {
                         for (;;) {
@@ -921,7 +930,7 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
                                 break;
                             ReportResult((void*)0x2fc50009);
                             ++it;
-                            if (it == (*(BinderVec_s0099_a050**)((char*)this + 0x88))->mpEnd)
+                            if (it == (Binders())->mpEnd)
                                 break;
                         }
                     }
@@ -934,7 +943,7 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
                         s = L"";
                 }
                 if (!ParsePropertyValue((double*)(uintptr_t)item.w[1], typeCode, (wchar_t*)s)) {
-                    ReportResult(*(void**)((char*)this + 0x58));
+                    ReportResult(Result());
                     r->EndElement();
                     return 1;
                 }
@@ -942,7 +951,7 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
             item.w[1] += (uint32_t)elemSize;
             ++idx;
         } else if (r->GetNodeType() == 2) {
-            if (r->FUN_00900680() == iVar6) {
+            if (r->FUN_00900680() == startDepth) {
                 if (idx == count)
                     return 1;
                 ReportResult((void*)0x2fc50007);
@@ -950,16 +959,16 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
             }
         }
 
-        r = *(XmlReader**)((char*)this + 0x94);
+        r = Reader();
         if (!r->Next())
             break;
     }
     }
 
     if (!codeSet)
-        *(void**)((char*)this + 0x58) =
-            (void*)(*(XmlReader**)((char*)this + 0x94))->GetErrorCode();
-    ReportResult(*(void**)((char*)this + 0x58));
+        Result() =
+            (void*)Reader()->GetErrorCode();
+    ReportResult(Result());
     return 0;
 }
 }}}  // namespace EA::UTFWinTools::UTFWinToolsInternal
