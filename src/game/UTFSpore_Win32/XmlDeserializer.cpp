@@ -218,11 +218,11 @@ class XmlReaderState { public:
     void* ReadObject(unsigned* param_2);
 
     // Fields known so far; the object is only ever reached through pointers.
-    char                  mBeforeResult[0x58];
+    char                  pad00[0x58];
     void*                 mResult;            // +0x58 last error code
-    char                  mBeforeBinders[0x2c];
+    char                  pad5c[0x2c];
     BinderVec_s0099_a050* mBinders;           // +0x88
-    char                  mBeforeReader[0x8];
+    char                  pad8c[0x8];
     XmlReader*            mReader;            // +0x94
 
     XmlReader*            Reader() { return mReader; }
