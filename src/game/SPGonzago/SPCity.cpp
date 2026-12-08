@@ -3238,6 +3238,29 @@ struct cVarListSerializerT {
 };
 struct cRBTT { void Insert(void* key, void* val, void* v); };    // 0x007d0850
 struct CityWrite {
+    char pad000[0x120];
+    cSpatialObjectT mSpatial120;                    // +0x120
+    char pad121[0x590 - 0x121];
+    void* mp590;                                    // +0x590
+    char pad594[0x5f8 - 0x594];
+    cGonzagoTimerT mTimer5f8;                       // +0x5f8
+    char pad5f9[0x654 - 0x5f9];
+    void* mp654;                                    // +0x654
+    uint32_t m658;                                  // +0x658
+    uint32_t m65c;                                  // +0x65c
+    uint32_t m660;                                  // +0x660
+    char pad664[0x6a0 - 0x664];
+    cGonzagoTimerT mTimer6a0;                       // +0x6a0
+    char pad6a1[0x6c8 - 0x6a1];
+    cGonzagoTimerT mTimer6c8;                       // +0x6c8
+    char pad6c9[0x6e8 - 0x6c9];
+    cGonzagoTimerT mTimer6e8;                       // +0x6e8
+    char pad6e9[0x708 - 0x6e9];
+    cGonzagoTimerT mTimer708;                       // +0x708
+    char pad709[0x728 - 0x709];
+    cGonzagoTimerT mTimer728;                       // +0x728
+    char pad729[0x7b8 - 0x729];
+    cRBTT mRbt7b8;                                  // +0x7b8
     void Write(void* stream);
     void WGonzagoWrite0();
 };
@@ -6997,6 +7020,17 @@ void CStub::FUN_00bdbbb0()
     m53c = acc * 0.1f;
 }
 
+struct FxParams {
+    char  pad00[4];
+    float mPosX, mPosY, mPosZ;          // +0x04
+    float mRotX, mRotY, mRotZ, mRotW;   // +0x10
+    char  pad20[0x3c - 0x20];
+    float mScale3c;                     // +0x3c
+    char  pad40[0x74 - 0x40];
+    float mTargetX, mTargetY, mTargetZ; // +0x74
+    float mTargetW;                     // +0x80
+};
+
 // @ 0x00bdbc20
 void CStub::FUN_00bdbc20(int* flag)
 {
@@ -7021,25 +7055,24 @@ void CStub::FUN_00bdbc20(int* flag)
     }
     if (m764 != 0) {
         FUN_00a04c80(m764, 6);
-        void* c = m764;
-        void* p1 = (**(void*(__thiscall**)(void*))(vpt(m320) + 0x2c))((char*)m320 + 0x34);
-        *(float*)((char*)c + 4) = ((float*)p1)[0];
-        *(float*)((char*)c + 8) = ((float*)p1)[1];
-        *(float*)((char*)c + 0xc) = ((float*)p1)[2];
-        void* q = (**(void*(__thiscall**)(void*))(vpt(m320) + 0x30))((char*)m320 + 0x34);
-        float* qf = (float*)q;
-        c = m764;
-        *(float*)((char*)c + 0x10) = qf[1];
-        *(float*)((char*)c + 0x14) = -qf[0];
-        *(float*)((char*)c + 0x18) = qf[3];
-        *(float*)((char*)c + 0x1c) = -qf[2];
-        *(float*)((char*)m764 + 0x3c) = 60.0f;
+        FxParams* c = (FxParams*)m764;
+        float* p1 = (float*)(**(void*(__thiscall**)(void*))(vpt(m320) + 0x2c))((char*)m320 + 0x34);
+        c->mPosX = p1[0];
+        c->mPosY = p1[1];
+        c->mPosZ = p1[2];
+        float* qf = (float*)(**(void*(__thiscall**)(void*))(vpt(m320) + 0x30))((char*)m320 + 0x34);
+        c = (FxParams*)m764;
+        c->mRotX = qf[1];
+        c->mRotY = -qf[0];
+        c->mRotZ = qf[3];
+        c->mRotW = -qf[2];
+        c->mScale3c = 60.0f;
         float* civ = (float*)((char*)m590 + 0xc4);
-        void* cc = m764;
-        *(float*)((char*)cc + 0x74) = civ[0];
-        *(float*)((char*)cc + 0x78) = civ[1];
-        *(float*)((char*)cc + 0x7c) = civ[2];
-        *(float*)((char*)cc + 0x80) = 1.0f;
+        FxParams* cc = (FxParams*)m764;
+        cc->mTargetX = civ[0];
+        cc->mTargetY = civ[1];
+        cc->mTargetZ = civ[2];
+        cc->mTargetW = 1.0f;
         int e1 = (**(int(__thiscall**)(void*, int, int))(vpt(m764) + 8))(m764, 0x8bff672a, 0);
         m7b0 = e1;
         (**(void(__thiscall**)(void*, int, int))(vpt(m764) + 0xc))(m764, e1, 1);
@@ -8160,39 +8193,38 @@ void CityWrite::Write(void* stream)
     EA_IO_WriteUint32(subser->GetIO(), &tag, (void*)1, 0);   // vt[0x18]() -> EA::IO
 
     ((cGameDataT*)this)->Write(stream);
-    ((cSpatialObjectT*)((char*)this + 0x120))->Write(stream);
+    mSpatial120.Write(stream);
     ((Self00c005b0*)this)->Run(stream);            // 0x00c005b0
 
     // Insert three map entries (1,2,3) into the cRBT at +0x7b8.
-    cRBTT* rbt = (cRBTT*)((char*)this + 0x7b8);
     uint32_t zero = 0;
     uint32_t one = 1;
-    rbt->Insert(&zero, &one, &one);
+    mRbt7b8.Insert(&zero, &one, &one);
     zero = 0; uint32_t two = 2;
-    rbt->Insert(&zero, &two, &two);
+    mRbt7b8.Insert(&zero, &two, &two);
     zero = 0; uint32_t three = 3;
-    rbt->Insert(&zero, &three, &three);
+    mRbt7b8.Insert(&zero, &three, &three);
 
     // vt[0x2c](self[0x590]).
-    s->Send(*(void**)((char*)this + 0x590));
+    s->Send(mp590);
 
-    ((cGonzagoTimerT*)((char*)this + 0x5f8))->Write(stream);
-    ((cGonzagoTimerT*)((char*)this + 0x6a0))->Write(stream);
-    ((cGonzagoTimerT*)((char*)this + 0x6c8))->Write(stream);
-    ((cGonzagoTimerT*)((char*)this + 0x6e8))->Write(stream);
-    ((cGonzagoTimerT*)((char*)this + 0x708))->Write(stream);
-    ((cGonzagoTimerT*)((char*)this + 0x728))->Write(stream);
+    mTimer5f8.Write(stream);
+    mTimer6a0.Write(stream);
+    mTimer6c8.Write(stream);
+    mTimer6e8.Write(stream);
+    mTimer708.Write(stream);
+    mTimer728.Write(stream);
 
-    void* p654 = *(void**)((char*)this + 0x654);
+    void* p654 = mp654;
     if (p654 != 0) {
         uint32_t* src = (uint32_t*)((char*)p654 + 0x504);
-        *(uint32_t*)((char*)this + 0x658) = src[0];
-        *(uint32_t*)((char*)this + 0x65c) = src[1];
-        *(uint32_t*)((char*)this + 0x660) = src[2];
+        m658 = src[0];
+        m65c = src[1];
+        m660 = src[2];
     } else {
-        *(uint32_t*)((char*)this + 0x658) = 0;
-        *(uint32_t*)((char*)this + 0x65c) = 0;
-        *(uint32_t*)((char*)this + 0x660) = 0;
+        m658 = 0;
+        m65c = 0;
+        m660 = 0;
     }
 
     char serBuf[0xa18];
