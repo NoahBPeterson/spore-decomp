@@ -4,20 +4,13 @@ void ClearBuffer(signed char** p);  // 0x00692fb0
 extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00c7e9f0();
 extern "C" void FUN_00cd44e0();
-extern "C" char g_13ec47c[];
-extern "C" char g_14669f8[];
-extern "C" char g_147342c[];
-extern "C" char g_1474f08[];
-extern "C" char g_1474f14[];
-extern "C" char g_1474f20[];
-extern "C" char g_1474f28[];
-extern "C" char g_1579c58[];
-extern "C" char g_157c920[];
-extern "C" char g_157c95c[];
-extern "C" char g_157c998[];
-extern "C" char g_157c9d4[];
-extern "C" char g_157ca50[];
-extern "C" char g_157d30c[];
+extern "C" const char g_13ec47c[];
+extern "C" const char g_14669f8[];
+extern "C" const char g_147342c[];
+extern "C" const char g_1474f08[];
+extern "C" const char g_1474f14[];
+extern "C" const char g_1474f20[];
+extern "C" const char g_1474f28[];
 
 #include <string.h>
 #pragma intrinsic(strlen)
@@ -186,6 +179,31 @@ struct TimerStub {
     void Restart();                                         // 0x00bc3130
     void FUN_00ff0430(void* p);                             // 0x00ff0430 ret 4
 };
+struct LocoStub {  // the locomotive sub-object (vptr only)
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual u8 v24();
+    virtual void v28();
+    virtual float* GetPosition();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual u8 v50();
+    virtual void v54();
+    virtual u8 v58();
+};
 struct IResIface;
 struct cAttachmentChild {
     uint32_t pad00[(0x5f4) / 4];            // +0x000
@@ -205,7 +223,7 @@ struct cAttachment {
 };
 struct VehicleFields : VObjStub {  // the vehicle object as these functions see it (vptr at +0)
     char pad04[0x30];
-    VObjStub mLoco;  // +0x34
+    LocoStub mLoco;  // +0x34
     char pad38[0x1e0];
     float mF218;  // +0x218
     char pad21c[0x2ec];
@@ -303,7 +321,7 @@ struct CStub_s00c9_ef20 : VehicleFields {
     // ---- 00c9fdc0
     float* FUN_00c9fdc0(Vec3& out);  // 0x00c9fdc0 (CStub::FUN_00c9fdc0)
     // ---- 00c9fe40
-    u8 FUN_00c9fe40(void* p);  // 0x00c9fe40 (CStub::FUN_00c9fe40)
+    u8 FUN_00c9fe40(VehicleFields* p);  // 0x00c9fe40 (CStub::FUN_00c9fe40)
     // ---- 00c9fee0
     void* FUN_00c9fee0();  // 0x00c9fee0 (CStub::FUN_00c9fee0)
     // ---- 00c9ff40
@@ -437,7 +455,7 @@ struct CStub : VehicleFields {
     // ---- 00c9fdc0
     float* FUN_00c9fdc0(float* out);
     // ---- 00c9fe40
-    u8 FUN_00c9fe40(void* p);
+    u8 FUN_00c9fe40(VehicleFields* p);
     // ---- 00c9fee0
     void* FUN_00c9fee0();
     // ---- 00c9ff40
@@ -2756,6 +2774,7 @@ struct Ht                          // global instance at 0x0157d30c
 
     InsertResult DoInsertValue(const Value& value, bool trueType);        // 0x00cb1110
 };
+extern "C" Ht g_157d30c;
 void __cdecl FUN_00cadb50(TraceCache* cache);
 // ---- items of slice s00cb1110 end
 
@@ -2870,13 +2889,19 @@ struct PropDesc {
     u32 mZero18;   // +0x18
     u32 mZero1C;   // +0x1c
     void* mDefault;   // +0x20
-    void* mFn24;   // +0x24
-    void* mFn28;   // +0x28
-    void* mFn2C;   // +0x2c
-    void* mFn30;   // +0x30
-    void* mFn34;   // +0x34
-    void* mFn38;   // +0x38
+    void (*mFn24)();   // +0x24
+    void (*mFn28)();   // +0x28
+    void (*mFn2C)();   // +0x2c
+    void (*mFn30)();   // +0x30
+    void (*mFn34)();   // +0x34
+    void (*mFn38)();   // +0x38
 };
+extern "C" PropDesc g_1579c58;
+extern "C" PropDesc g_157c920;
+extern "C" PropDesc g_157c95c;
+extern "C" PropDesc g_157c998;
+extern "C" PropDesc g_157c9d4;
+extern "C" PropDesc g_157ca50;
 // ---- items of slice s01351ae0 end
 
 // ---- items of slice s01354df0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3870,26 +3895,26 @@ float* CStub::FUN_00c9fdc0(float* out)
 // two vcall copies with swapped scratch pairs).
 
 // @ 0x00c9fe40
-u8 CStub::FUN_00c9fe40(void* p)
+u8 CStub::FUN_00c9fe40(VehicleFields* p)
 {
     PlanetStub* planet = (PlanetStub*)SP_PlanetModel0();
     if (planet == 0)
         return 0;
-    float* pos = ((float*(__thiscall*)(void*))((void**)*(void***)((char*)this + 0x34))[11])((char*)this + 0x34);
+    float* pos = mLoco.GetPosition();
     int c1 = planet->GetContinent(pos);
     switch (mMode) {
     case 1:
         if (*(char*)(*(int*)((char*)planet + 0x64) + c1) != 0)
             return 1;
         {
-            float* pos2 = ((float*(__thiscall*)(void*))((void**)*(void***)((char*)p + 0x34))[11])((char*)p + 0x34);
+            float* pos2 = p->mLoco.GetPosition();
             return c1 == planet->GetContinent(pos2) ? 1 : 0;
         }
     case 0:
         if (*(char*)(*(int*)((char*)planet + 0x64) + c1) == 0) {
             return 1;
         } else {
-            float* pos2 = ((float*(__thiscall*)(void*))((void**)*(void***)((char*)p + 0x34))[11])((char*)p + 0x34);
+            float* pos2 = p->mLoco.GetPosition();
             return c1 == planet->GetContinent(pos2) ? 1 : 0;
         }
     case 2:
@@ -5461,8 +5486,8 @@ void StringOwner::FUN_00ca7250(char* text)
         char* end = text + strlen(text);
         ((EastlString*)&mString)->Assign(text, end);
     } else {
-        ((EastlString*)&mString)->Assign((const char*)g_13ec47c,
-                                         (const char*)g_13ec47c);
+        ((EastlString*)&mString)->Assign(g_13ec47c,
+                                         g_13ec47c);
     }
 }
 
@@ -5787,28 +5812,28 @@ Simulator::cVehicle_s00ca_75e0::cVehicle_s00ca_75e0()
     mName.FUN_00423650(nm, nme);
 }
 
-extern "C" char g_1474c08[];
-extern "C" char g_1474bf8[];
-extern "C" char g_1474c60[];
-extern "C" char g_1474bf0[];
-extern "C" char g_1474d60[];
-extern "C" char g_1474b88[];
-extern "C" char g_1474b6c[];
-extern "C" char g_1474b54[];
+extern "C" void* g_1474c08[];
+extern "C" void* g_1474bf8[];
+extern "C" void* g_1474c60[];
+extern "C" void* g_1474bf0[];
+extern "C" void* g_1474d60[];
+extern "C" void* g_1474b88[];
+extern "C" void* g_1474b6c[];
+extern "C" void* g_1474b54[];
 
 // @ 0x00ca7ef0
 Simulator::cVehicle_s00ca_75e0::~cVehicle_s00ca_75e0()
 {
     void* order = mPaf0;
 
-    mpVtbl000 = (void**)g_1474c08;
-    mpVtbl004 = (void**)g_1474bf8;
-    mpVtbl034 = (void**)g_1474c60;
-    mpVtbl108 = (void**)g_1474bf0;
-    mpVtbl508 = (void**)g_1474d60;
-    mpVtbl5D0 = (void**)g_1474b88;
-    mpVtbl638 = (void**)g_1474b6c;
-    mBase650.mpVtbl = (void**)g_1474b54;
+    mpVtbl000 = g_1474c08;
+    mpVtbl004 = g_1474bf8;
+    mpVtbl034 = g_1474c60;
+    mpVtbl108 = g_1474bf0;
+    mpVtbl508 = g_1474d60;
+    mpVtbl5D0 = g_1474b88;
+    mpVtbl638 = g_1474b6c;
+    mBase650.mpVtbl = g_1474b54;
 
     if (order) {
         ((OrderMgr*)order)->FUN_00bcae90();
@@ -6841,7 +6866,7 @@ void cFlyingLocomotion_s00cb_02f0::Update(LocoSteerParams* params)
 // @ 0x00cb1210
 TraceCache* FUN_00cb1210(unsigned key)
 {
-    Ht* const ht = (Ht*)g_157d30c;
+    Ht* const ht = &g_157d30c;
     Iter it;
 
     ht->Find(&it, &key);
@@ -7039,19 +7064,19 @@ void Sim34d0::FUN_00cb34d0(NavObj* obj)
 void FUN_01352460(void)
 {
     PropDesc d;
-    d.mName = (const char*)g_147342c;
+    d.mName = g_147342c;
     d.mHash = 0x603498b;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)FUN_00c7e9f0;
-    d.mFn28 = (void*)FUN_00cd44e0;
-    d.mFn2C = (void*)FUN_00c2e4e0;
-    d.mFn30 = (void*)ClearBuffer;
-    d.mFn34 = (void*)U_01352460_0_34;
-    d.mFn38 = (void*)U_01352460_0_38;
+    d.mFn24 = FUN_00c7e9f0;
+    d.mFn28 = FUN_00cd44e0;
+    d.mFn2C = FUN_00c2e4e0;
+    d.mFn30 = (void (*)())ClearBuffer;
+    d.mFn34 = U_01352460_0_34;
+    d.mFn38 = U_01352460_0_38;
     d.mType = 0x0;
-    *(PropDesc*)g_1579c58 = d;
+    g_1579c58 = d;
 }
 
 // @ 0x01354df0
@@ -7333,61 +7358,61 @@ void FUN_01357d00(void)
 {
     PropDesc d;
 
-    d.mName = (const char*)g_14669f8;
+    d.mName = g_14669f8;
     d.mHash = 0x3b0990b;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)E607_1_24;
-    d.mFn28 = (void*)E607_1_28;
-    d.mFn2C = (void*)E607_1_2C;
-    d.mFn30 = (void*)E607_1_30;
-    d.mFn34 = (void*)E607_1_34;
-    d.mFn38 = (void*)E607_1_38;
+    d.mFn24 = E607_1_24;
+    d.mFn28 = E607_1_28;
+    d.mFn2C = E607_1_2C;
+    d.mFn30 = E607_1_30;
+    d.mFn34 = E607_1_34;
+    d.mFn38 = E607_1_38;
     d.mType = 0x0;
-    *(PropDesc*)g_157c920 = d;
+    g_157c920 = d;
 
-    d.mName = (const char*)g_1474f20;
+    d.mName = g_1474f20;
     d.mHash = 0x3b0990c;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)E607_2_24;
-    d.mFn28 = (void*)E607_2_28;
-    d.mFn2C = (void*)E607_2_2C;
-    d.mFn30 = (void*)E607_2_30;
-    d.mFn34 = (void*)E607_2_34;
-    d.mFn38 = (void*)E607_2_38;
+    d.mFn24 = E607_2_24;
+    d.mFn28 = E607_2_28;
+    d.mFn2C = E607_2_2C;
+    d.mFn30 = E607_2_30;
+    d.mFn34 = E607_2_34;
+    d.mFn38 = E607_2_38;
     d.mType = 0x10;
-    *(PropDesc*)g_157c95c = d;
+    g_157c95c = d;
 
-    d.mName = (const char*)g_1474f14;
+    d.mName = g_1474f14;
     d.mHash = 0x5135515;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)E607_3_24;
-    d.mFn28 = (void*)E607_3_28;
-    d.mFn2C = (void*)E607_3_2C;
-    d.mFn30 = (void*)E607_3_30;
-    d.mFn34 = (void*)E607_3_34;
-    d.mFn38 = (void*)E607_3_38;
+    d.mFn24 = E607_3_24;
+    d.mFn28 = E607_3_28;
+    d.mFn2C = E607_3_2C;
+    d.mFn30 = E607_3_30;
+    d.mFn34 = E607_3_34;
+    d.mFn38 = E607_3_38;
     d.mType = 0x4;
-    *(PropDesc*)g_157c998 = d;
+    g_157c998 = d;
 
-    d.mName = (const char*)g_1474f08;
+    d.mName = g_1474f08;
     d.mHash = 0x3b0990e;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)E607_4_24;
-    d.mFn28 = (void*)E607_4_28;
-    d.mFn2C = (void*)E607_4_2C;
-    d.mFn30 = (void*)E607_4_30;
-    d.mFn34 = (void*)E607_4_34;
-    d.mFn38 = (void*)E607_4_38;
+    d.mFn24 = E607_4_24;
+    d.mFn28 = E607_4_28;
+    d.mFn2C = E607_4_2C;
+    d.mFn30 = E607_4_30;
+    d.mFn34 = E607_4_34;
+    d.mFn38 = E607_4_38;
     d.mType = 0x14;
-    *(PropDesc*)g_157c9d4 = d;
+    g_157c9d4 = d;
 }
 
 // @ 0x01357eb0
@@ -7395,17 +7420,17 @@ void FUN_01357eb0(void)
 {
     PropDesc d;
 
-    d.mName = (const char*)g_1474f28;
+    d.mName = g_1474f28;
     d.mHash = 0x4179882;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)E611_24;
-    d.mFn28 = (void*)E611_28;
-    d.mFn2C = (void*)E611_2C;
-    d.mFn30 = (void*)E611_30;
-    d.mFn34 = (void*)E611_34;
-    d.mFn38 = (void*)E611_38;
+    d.mFn24 = E611_24;
+    d.mFn28 = E611_28;
+    d.mFn2C = E611_2C;
+    d.mFn30 = E611_30;
+    d.mFn34 = E611_34;
+    d.mFn38 = E611_38;
     d.mType = 0x0;
-    *(PropDesc*)g_157ca50 = d;
+    g_157ca50 = d;
 }
