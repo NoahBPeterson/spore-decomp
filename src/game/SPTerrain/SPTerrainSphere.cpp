@@ -3875,6 +3875,18 @@ struct RelevelVector_s00fa_47b0 {
   void DoFree(cRelevel_s00fa_47b0* p, size_type) { mAllocator.deallocate(p); }
   void DoInsertValue(cRelevel_s00fa_47b0* position, const cRelevel_s00fa_47b0& value);
 };
+struct DecalPtrList_s00fa_47b0 {
+  void** mpBegin;
+  void** mpEnd;
+  void** mpCapacity;
+  SPAllocator mAllocator;
+};
+struct DecalIdList_s00fa_47b0 {
+  uint32_t* mpBegin;
+  uint32_t* mpEnd;
+  uint32_t* mpCapacity;
+  SPAllocator mAllocator;
+};
 class cTerrainSphere_s00fa_47b0 {
  public:
   void Shutdown();
@@ -3884,6 +3896,12 @@ class cTerrainSphere_s00fa_47b0 {
   void ReleaseManaged();
   void FlushManaged();
   bool EraseRelevel(uint32_t key);
+
+  char mPad000[0x218];
+  DecalPtrList_s00fa_47b0 mDecalLists[4];    // +0x218
+  DecalIdList_s00fa_47b0 mFreeDecalIds[4];   // +0x268
+  char mPad2B8[0x770 - 0x2b8];
+  RelevelVector_s00fa_47b0 mRelevels[3];     // +0x770
 };
 #define PTR(off)   (*(void**)((char*)this + (off)))
 #define INTV(off)  (*(int*)((char*)this + (off)))
@@ -8572,9 +8590,9 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
     PTR(0x20c) = 0;
   }
   for (int f = 0; f < 4; ++f) {
-    char* lst = (char*)this + 0x218 + f * 0x14;
-    void** lb = *(void***)lst;
-    int n = (int)((*(char**)(lst + 4) - (char*)lb) >> 2);
+    DecalPtrList_s00fa_47b0* lst = &mDecalLists[f];
+    void** lb = lst->mpBegin;
+    int n = (int)(((char*)lst->mpEnd - (char*)lb) >> 2);
     for (int j = 0; j < n; ++j) {
       void* p = lb[j];
       if (!p) continue;
@@ -8583,13 +8601,13 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
       if (--*rc == 0) { *rc = 1; VT1i(p, 0, 1); }
       lb[j] = 0;
     }
-    FUN_011e0744(lb, *(void**)(lst + 4), 0);
-    *(char**)(lst + 4) = (char*)*(char**)(lst + 4) - n * 4;
-    char* fl = (char*)this + 0x268 + f * 0x14;
-    void* fb = *(void**)fl;
-    void* fe = *(void**)(fl + 4);
+    FUN_011e0744(lb, lst->mpEnd, 0);
+    lst->mpEnd = (void**)((char*)lst->mpEnd - n * 4);
+    DecalIdList_s00fa_47b0* fl = &mFreeDecalIds[f];
+    void* fb = fl->mpBegin;
+    void* fe = fl->mpEnd;
     FUN_011e0744(fb, fe, 0);
-    *(char**)(fl + 4) = (char*)fe - ((char*)fe - (char*)fb);
+    fl->mpEnd = (uint32_t*)((char*)fe - ((char*)fe - (char*)fb));
   }
   {
     void* ms = FUN_0067dcc0();
@@ -8707,23 +8725,23 @@ void cTerrainSphere_s00fa_47b0::DestroyDecalNode(void* node)
 // @ 0x00fa5040
 bool cTerrainSphere_s00fa_47b0::RemoveRelevel(uint32_t key, unsigned char removeDecals)
 {
-  cRelevel_s00fa_47b0* rb = (cRelevel_s00fa_47b0*)PTR(0x784);
-  int count = (int)((cRelevel_s00fa_47b0*)PTR(0x788) - rb);
+  cRelevel_s00fa_47b0* rb = mRelevels[1].mpBegin;
+  int count = (int)(mRelevels[1].mpEnd - rb);
   int idx = -1;
   if (count != 0) {
     unsigned i = 0;
     cRelevel_s00fa_47b0* p = rb;
     do {
-      if (*(uint32_t*)((char*)p + 0xa8) == key) { idx = (int)i; break; }
-      p = (cRelevel_s00fa_47b0*)((char*)p + 0xac);
+      if (p->mExtra == key) { idx = (int)i; break; }
+      p = p + 1;
       ++i;
     } while (i < (unsigned)count);
   }
   if (idx != -1) {
     if (removeDecals) {
       for (int f = 0; f < 4; ++f) {
-        void** lb = *(void***)((char*)this + 0x218 + f * 0x14);
-        int n = (int)((*(char**)((char*)this + 0x218 + f * 0x14 + 4) - (char*)lb) >> 2);
+        void** lb = mDecalLists[f].mpBegin;
+        int n = (int)((char*)mDecalLists[f].mpEnd - (char*)lb) >> 2;
         for (int j = n - 1; j >= 0; --j) {
           void* d = lb[j];
           if (!d) continue;
@@ -8731,8 +8749,9 @@ bool cTerrainSphere_s00fa_47b0::RemoveRelevel(uint32_t key, unsigned char remove
           for (int face = 0; face < 6; ++face) {
             float box[4];
             if (!((TC2ip)FUN_00fad140)(d, face, box)) continue;
-            float* r = (float*)((char*)this + 0x784 + idx * 0xac + face * 0x10 + 0x38);
-            if (box[2] > r[0] && r[2] > box[0] && box[3] > r[1] && r[3] > box[1]) {
+            const Rect* r = &mRelevels[1].mpBegin[idx].mBounds[face];
+            float* bounds = (float*)r;
+            if (box[2] > bounds[0] && bounds[2] > box[0] && box[3] > bounds[1] && bounds[3] > box[1]) {
               ((TC1u)FUN_00fa29b0)(this, (uint32_t)((f << 24) | j));
               break;
             }
@@ -8740,35 +8759,35 @@ bool cTerrainSphere_s00fa_47b0::RemoveRelevel(uint32_t key, unsigned char remove
         }
       }
     }
-    cRelevel_s00fa_47b0* bend = (cRelevel_s00fa_47b0*)PTR(0x788);
-    cRelevel_s00fa_47b0* pc = (cRelevel_s00fa_47b0*)((char*)rb + idx * 0xac);
-    cRelevel_s00fa_47b0* pn = (cRelevel_s00fa_47b0*)((char*)pc + 0xac);
+    cRelevel_s00fa_47b0* bend = mRelevels[1].mpEnd;
+    cRelevel_s00fa_47b0* pc = rb + idx;
+    cRelevel_s00fa_47b0* pn = pc + 1;
     if (pn < bend) {
       while (pn != bend) {
-        FUN_00f9f620((char*)pn - 0xac, pn);
-        pn = (cRelevel_s00fa_47b0*)((char*)pn + 0xac);
+        FUN_00f9f620(pn - 1, pn);
+        pn = pn + 1;
       }
     }
-    INTV(0x788) -= 0xac;
+    mRelevels[1].mpEnd--;
     return true;
   }
-  cRelevel_s00fa_47b0* wb = (cRelevel_s00fa_47b0*)PTR(0x770);
-  int wcount = (int)((cRelevel_s00fa_47b0*)PTR(0x774) - wb);
+  cRelevel_s00fa_47b0* wb = mRelevels[0].mpBegin;
+  int wcount = (int)(mRelevels[0].mpEnd - wb);
   int widx = -1;
   if (wcount != 0) {
     unsigned i = 0;
     cRelevel_s00fa_47b0* p = wb;
     do {
-      if (*(uint32_t*)((char*)p + 0xa8) == key) { widx = (int)i; break; }
-      p = (cRelevel_s00fa_47b0*)((char*)p + 0xac);
+      if (p->mExtra == key) { widx = (int)i; break; }
+      p = p + 1;
       ++i;
     } while (i < (unsigned)wcount);
   }
   if (widx == -1) return false;
   if (removeDecals) {
     for (int f = 0; f < 4; ++f) {
-      void** lb = *(void***)((char*)this + 0x218 + f * 0x14);
-      int n = (int)((*(char**)((char*)this + 0x218 + f * 0x14 + 4) - (char*)lb) >> 2);
+      void** lb = mDecalLists[f].mpBegin;
+      int n = (int)((char*)mDecalLists[f].mpEnd - (char*)lb) >> 2;
       for (int j = n - 1; j >= 0; --j) {
         void* d = lb[j];
         if (!d) continue;
@@ -8776,13 +8795,13 @@ bool cTerrainSphere_s00fa_47b0::RemoveRelevel(uint32_t key, unsigned char remove
         for (int face = 0; face < 6; ++face) {
           float box[4];
           if (!((TC2ip)FUN_00fad140)(d, face, box)) continue;
-          float* r = (float*)((char*)this + 0x770 + widx * 0xac + face * 0x10 + 0x38);
-          if (box[2] > r[0] && r[2] > box[0] && box[3] > r[1] && r[3] > box[1]) {
+          float* bounds = (float*)&mRelevels[0].mpBegin[widx].mBounds[face];
+          if (box[2] > bounds[0] && bounds[2] > box[0] && box[3] > bounds[1] && bounds[3] > box[1]) {
             uint32_t packed = (uint32_t)((f << 24) | j);
             int ff = (int)(packed >> 24);
             uint32_t jj = packed & 0xffffff;
-            void** dl = *(void***)((char*)this + 0x218 + ff * 0x14);
-            int dn = (int)((*(char**)((char*)this + 0x218 + ff * 0x14 + 4) - (char*)dl) >> 2);
+            void** dl = mDecalLists[ff].mpBegin;
+            int dn = (int)((char*)mDecalLists[ff].mpEnd - (char*)dl) >> 2;
             if (jj < (uint32_t)dn) {
               void* dd = dl[jj];
               if (dd) {
@@ -8790,10 +8809,10 @@ bool cTerrainSphere_s00fa_47b0::RemoveRelevel(uint32_t key, unsigned char remove
                 int* rc = (int*)((char*)dd + 4);
                 if (--*rc == 0) { *rc = 1; ((TC1i)(*(void***)dd)[0])(dd, 1); }
                 dl[jj] = 0;
-                char* fl = (char*)this + 0x268 + ff * 0x14;
-                uint32_t* fe = *(uint32_t**)(fl + 4);
-                if (fe < *(uint32_t**)(fl + 8)) {
-                  *(uint32_t**)(fl + 4) = fe + 1;
+                DecalIdList_s00fa_47b0* fl = &mFreeDecalIds[ff];
+                uint32_t* fe = fl->mpEnd;
+                if (fe < fl->mpCapacity) {
+                  fl->mpEnd = fe + 1;
                   if (fe) *fe = jj;
                 } else {
                   uint32_t local = jj;
@@ -8807,16 +8826,16 @@ bool cTerrainSphere_s00fa_47b0::RemoveRelevel(uint32_t key, unsigned char remove
       }
     }
   }
-  cRelevel_s00fa_47b0* wend = (cRelevel_s00fa_47b0*)PTR(0x774);
-  cRelevel_s00fa_47b0* wc = (cRelevel_s00fa_47b0*)((char*)wb + widx * 0xac);
-  cRelevel_s00fa_47b0* wn = (cRelevel_s00fa_47b0*)((char*)wc + 0xac);
+  cRelevel_s00fa_47b0* wend = mRelevels[0].mpEnd;
+  cRelevel_s00fa_47b0* wc = wb + widx;
+  cRelevel_s00fa_47b0* wn = wc + 1;
   if (wn < wend) {
     while (wn != wend) {
-      FUN_00f9f620((char*)wn - 0xac, wn);
-      wn = (cRelevel_s00fa_47b0*)((char*)wn + 0xac);
+      FUN_00f9f620(wn - 1, wn);
+      wn = wn + 1;
     }
   }
-  INTV(0x774) -= 0xac;
+  mRelevels[0].mpEnd--;
   return true;
 }
 
@@ -8855,12 +8874,12 @@ void cTerrainSphere_s00fa_47b0::FlushManaged()
 // @ 0x00fa5580
 bool cTerrainSphere_s00fa_47b0::EraseRelevel(uint32_t key)
 {
-  int count = (int)((cRelevel_s00fa_47b0*)PTR(0x79c) - (cRelevel_s00fa_47b0*)PTR(0x798));
+  int count = (int)(mRelevels[2].mpEnd - mRelevels[2].mpBegin);
   for (int i = 0; i < count; ++i) {
-    if (((cRelevel_s00fa_47b0*)PTR(0x798))[i].mExtra == key) {
-      cRelevel_s00fa_47b0* cur = (cRelevel_s00fa_47b0*)PTR(0x798) + i;
-      if (cur + 1 < (cRelevel_s00fa_47b0*)PTR(0x79c)) CopyRelevels_s00fa_47b0(cur + 1, (cRelevel_s00fa_47b0*)PTR(0x79c), cur);
-      INTV(0x79c) -= 0xac;
+    if (mRelevels[2].mpBegin[i].mExtra == key) {
+      cRelevel_s00fa_47b0* cur = mRelevels[2].mpBegin + i;
+      if (cur + 1 < mRelevels[2].mpEnd) CopyRelevels_s00fa_47b0(cur + 1, mRelevels[2].mpEnd, cur);
+      mRelevels[2].mpEnd--;
       return true;
     }
   }
