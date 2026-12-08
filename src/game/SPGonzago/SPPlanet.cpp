@@ -734,7 +734,7 @@ struct Op {
 void* __cdecl FUN_0067ddd0();
 void* __cdecl FUN_00921580(void* node);
 extern "C" void EASTL_allocator_deallocate(void* p);   // 0x00f47380
-void __cdecl FUN_00f47380(void* p);                      // 0x00f47380 (same function, kept for the gotos)
+void __cdecl FUN_00f47380(void* p);                      // 0x00f47380
 void* __cdecl FUN_00f473a0(uint32 size, const char* name, int, int, const char* file, int line); // 0x00f473a0
 void __cdecl FUN_011e07ef(void (*fn)());
 uint32 __cdecl FUN_011e08d0(uint32 hi, uint32 lo, int sh);
@@ -5394,9 +5394,7 @@ u8* FUN_00b02750(u8* first, u8* last, const u32* key)
 void __cdecl FUN_00b02830(void** first, void* last, int n, int holeIndex, void* top, float* pos)
 {
     int child = holeIndex * 2 + 2;
-    if (child >= n)
-        goto done;
-    {
+    if (child < n) {
         float py = pos[1];
         float pz = pos[2];
         float px = pos[0];
@@ -5420,7 +5418,6 @@ void __cdecl FUN_00b02830(void** first, void* last, int n, int holeIndex, void* 
                 break;
         }
     }
-done:
     if (child == n) {
         first[holeIndex] = first[child - 1];
         holeIndex = child - 1;
@@ -5432,28 +5429,27 @@ done:
 void __cdecl FUN_00b02930(void** first, void* last, int n, int holeIndex, void* top, float px, float py, float pz)
 {
     int child = holeIndex * 2 + 2;
-    if (child >= n)
-        goto done;
-    for (;;) {
-        HeapNodeSmall* left  = (HeapNodeSmall*)first[child];
-        HeapNodeSmall* right = (HeapNodeSmall*)first[child - 1];
-        float dly = py - left->y;
-        float dlx = px - left->x;
-        float dlz = pz - left->z;
-        float drx = px - right->x;
-        float dry = py - right->y;
-        float drz = pz - right->z;
-        float dl = dlz * dlz + dlx * dlx + dly * dly;
-        float dr = drz * drz + dry * dry + drx * drx;
-        if (dl < dr)
-            --child;
-        first[holeIndex] = first[child];
-        holeIndex = child;
-        child = child * 2 + 2;
-        if (child >= n)
-            break;
+    if (child < n) {
+        for (;;) {
+            HeapNodeSmall* left  = (HeapNodeSmall*)first[child];
+            HeapNodeSmall* right = (HeapNodeSmall*)first[child - 1];
+            float dly = py - left->y;
+            float dlx = px - left->x;
+            float dlz = pz - left->z;
+            float drx = px - right->x;
+            float dry = py - right->y;
+            float drz = pz - right->z;
+            float dl = dlz * dlz + dlx * dlx + dly * dly;
+            float dr = drz * drz + dry * dry + drx * drx;
+            if (dl < dr)
+                --child;
+            first[holeIndex] = first[child];
+            holeIndex = child;
+            child = child * 2 + 2;
+            if (child >= n)
+                break;
+        }
     }
-done:
     if (child == n) {
         first[holeIndex] = first[child - 1];
         holeIndex = child - 1;
@@ -5465,32 +5461,31 @@ done:
 void __cdecl FUN_00b02a40(void** first, void* last, int n, int holeIndex, void* top, float px, float py, float pz)
 {
     int child = holeIndex * 2 + 2;
-    if (child >= n)
-        goto done;
-    for (;;) {
-        HeapNodePlain* left  = (HeapNodePlain*)first[child];
-        HeapNodePlain* right = (HeapNodePlain*)first[child - 1];
-        float dlz = pz - left->z;
-        float dlx = px - left->x;
-        float drx = px - right->x;
-        float dly = py - left->y;
-        float dry = py - right->y;
-        float drz = pz - right->z;
-        float dl = dlz * dlz;
-        dl += dlx * dlx;
-        dl += dly * dly;
-        float dr = drz * drz;
-        dr += dry * dry;
-        dr += drx * drx;
-        if (dl < dr)
-            --child;
-        first[holeIndex] = first[child];
-        holeIndex = child;
-        child = child * 2 + 2;
-        if (child >= n)
-            break;
+    if (child < n) {
+        for (;;) {
+            HeapNodePlain* left  = (HeapNodePlain*)first[child];
+            HeapNodePlain* right = (HeapNodePlain*)first[child - 1];
+            float dlz = pz - left->z;
+            float dlx = px - left->x;
+            float drx = px - right->x;
+            float dly = py - left->y;
+            float dry = py - right->y;
+            float drz = pz - right->z;
+            float dl = dlz * dlz;
+            dl += dlx * dlx;
+            dl += dly * dly;
+            float dr = drz * drz;
+            dr += dry * dry;
+            dr += drx * drx;
+            if (dl < dr)
+                --child;
+            first[holeIndex] = first[child];
+            holeIndex = child;
+            child = child * 2 + 2;
+            if (child >= n)
+                break;
+        }
     }
-done:
     if (child == n) {
         first[holeIndex] = first[child - 1];
         holeIndex = child - 1;
@@ -6707,15 +6702,13 @@ void RBTree::insert(int* param_2, uint* param_3, uint)
                 n = n->mpLink1_04;
         } while (n);
     }
+    side = 0;
     if (pos != head) {
         if (pos->mKeyB_14 <= param_3[1] &&
             (param_3[1] != pos->mKeyB_14 || pos->mKeyA_10 <= param_3[0])) {
             side = 1;
-            goto insert;
         }
     }
-    side = 0;
-insert:
     {
         PoolElem* nd = (PoolElem*)AllocNode(param_3);
         RBTreeInsert(nd, pos, head, side);
@@ -7158,17 +7151,13 @@ void EffectVec::F06190(EffectRec* pos, EffectRec* value)
         return;
     }
     int n = (int)((char*)end - (char*)begin) >> 5;
-    EffectRec* nb;
+    EffectRec* nb = 0;
+    n = (n != 0) ? n * 2 : 1;
     if (n != 0) {
-        n = n * 2;
-        if (n == 0) { nb = 0; goto have_nb; }
-    } else {
-        n = 1;
-    }
-    nb = (EffectRec*)FUN_00f473a0(n << 5, "Simulator", 0, 0,
+        nb = (EffectRec*)FUN_00f473a0(n << 5, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
-have_nb:
+    }
     EffectRec* old = begin;
     EffectRec* mid = (EffectRec*)FUN_00b027b0(old, pos, nb);
     FUN_00b01470(old, pos, nb);
@@ -8227,61 +8216,60 @@ Scatter *Mgr::Place(u32 index, int *pOut)
     if (*(char *)&pOut != 0) {
         pMan = FUN_00b3d440_p9();
         Scatter *pNew = (Scatter *)FUN_00b08e90_p9(pMan);
-        if (pNew == 0)
-            goto done;
-        vc_v_p9(pNew, 0);
-        pOut = (int *)pNew;
-        pMan = FUN_00b3d440_p9();
-        u32 *pEnd = pMan->mpTreesBegin;
-        if (pEnd < pMan->mpTreesEnd) {
-            pMan->mpTreesBegin = pEnd + 1;
-            pEntry = pNew;
-            if (pEnd != 0) {
-                *pEnd = (u32)pNew;
-                vc_v_p9(pNew, 0);
+        if (pNew != 0) {
+            vc_v_p9(pNew, 0);
+            pOut = (int *)pNew;
+            pMan = FUN_00b3d440_p9();
+            u32 *pEnd = pMan->mpTreesBegin;
+            if (pEnd < pMan->mpTreesEnd) {
+                pMan->mpTreesBegin = pEnd + 1;
+                pEntry = pNew;
+                if (pEnd != 0) {
+                    *pEnd = (u32)pNew;
+                    vc_v_p9(pNew, 0);
+                }
+            } else {
+                FUN_00aea5d0_p9(pEnd, (void **)&pOut);
+                pEntry = (Scatter *)pOut;
             }
-        } else {
-            FUN_00aea5d0_p9(pEnd, (void **)&pOut);
-            pEntry = (Scatter *)pOut;
-        }
-        vc_v_p9(pEntry, 0x5c);
-        if (*(int *)((char *)pEntry + 0x16c) != 1)
-            *(int *)((char *)pEntry + 0x16c) = 1;
-        {
-            float mat[3];
-            translateTransform_p9(mat, (const char *)(pMan->mpSpots + index * 0xe),
-                               &this->mSpawnX);
-            char *pTr = (char *)pEntry + 0x34;
-            ((F1p_s00b0_9570)VS_s00b0_9570(pTr, 0x38))(pTr, &mat[1]);
-            float q[4];
-            rw__math__fpu__QuaternionFromMatrix33_p9(q, mat, 0);
-            ((F1p_s00b0_9570)VS_s00b0_9570(pTr, 0x3c))(pTr, q);
-            ((char *)pEntry)[0xa9] = 1;
-            ((char *)pEntry)[0xab] = 0;
-            ((char *)pEntry)[0xa4] = 1;
-            ((char *)pEntry)[0xa3] = 1;
-            FUN_00b53940_p9(pTr);
-            FUN_00b3d310_p9();
-            FUN_00b5a260_p9(pTr, 0);
-            FUN_00b54200_p9(pTr);
-            FUN_00b54230_p9(pTr, 0);
-            int *pQ = (int *)vc_p_p9(pTr, 0x98);
-            if (pQ[0] != (int)0x4f15bfb5 || pQ[1] != (int)0x00b1b104 || pQ[2] != 0)
-                vc_vu_p9(pTr, 0x94, 0x0156741c);
-            u32 *pF = (u32 *)vc_p_p9(pTr, 0xac);
-            if (pF != 0) {
-                pF[1] |= 1;
-                ((F1i_p9)VS_s00b0_9570(pF, 0x16c))(pF, 1);
-                cSPTransformOps__Assign_p9(pF + 2, mat);
-                FUN_00c3f8b0_p9(1, 0);
-                *(int *)((char *)pEntry + 0x158) = (int)this->mSelB;
-                *(int *)((char *)pEntry + 0x15c) = (int)this->mSelA;
-                *(int *)((char *)pEntry + 0x160) = (int)this->mSelC;
-                *(int *)((char *)pEntry + 0x150) = -1;
+            vc_v_p9(pEntry, 0x5c);
+            if (*(int *)((char *)pEntry + 0x16c) != 1)
+                *(int *)((char *)pEntry + 0x16c) = 1;
+            {
+                float mat[3];
+                translateTransform_p9(mat, (const char *)(pMan->mpSpots + index * 0xe),
+                                   &this->mSpawnX);
+                char *pTr = (char *)pEntry + 0x34;
+                ((F1p_s00b0_9570)VS_s00b0_9570(pTr, 0x38))(pTr, &mat[1]);
+                float q[4];
+                rw__math__fpu__QuaternionFromMatrix33_p9(q, mat, 0);
+                ((F1p_s00b0_9570)VS_s00b0_9570(pTr, 0x3c))(pTr, q);
+                ((char *)pEntry)[0xa9] = 1;
+                ((char *)pEntry)[0xab] = 0;
+                ((char *)pEntry)[0xa4] = 1;
+                ((char *)pEntry)[0xa3] = 1;
+                FUN_00b53940_p9(pTr);
+                FUN_00b3d310_p9();
+                FUN_00b5a260_p9(pTr, 0);
+                FUN_00b54200_p9(pTr);
+                FUN_00b54230_p9(pTr, 0);
+                int *pQ = (int *)vc_p_p9(pTr, 0x98);
+                if (pQ[0] != (int)0x4f15bfb5 || pQ[1] != (int)0x00b1b104 || pQ[2] != 0)
+                    vc_vu_p9(pTr, 0x94, 0x0156741c);
+                u32 *pF = (u32 *)vc_p_p9(pTr, 0xac);
+                if (pF != 0) {
+                    pF[1] |= 1;
+                    ((F1i_p9)VS_s00b0_9570(pF, 0x16c))(pF, 1);
+                    cSPTransformOps__Assign_p9(pF + 2, mat);
+                    FUN_00c3f8b0_p9(1, 0);
+                    *(int *)((char *)pEntry + 0x158) = (int)this->mSelB;
+                    *(int *)((char *)pEntry + 0x15c) = (int)this->mSelA;
+                    *(int *)((char *)pEntry + 0x160) = (int)this->mSelC;
+                    *(int *)((char *)pEntry + 0x150) = -1;
+                }
             }
         }
     }
-done:
     {
         u32 selA = this->mSelA;
         u32 selC = this->mSelC;
@@ -8405,48 +8393,50 @@ void Mgr::UpdateFruit(int period)
                     int t;
                     u32 lo = 0;
                     u32 hi = 0;
-                    for (;;) {
-                        if (left == 0)
-                            goto nextA;
+                    bool found = false;
+                    while (left != 0) {
                         left--;
                         u32 r = RandomUint32Uniform((u32)cnt);
                         t = *(int *)(*pVec + r * 4);
                         lo = *(u32 *)(t + 0x48);
                         hi = *(u32 *)(t + 0x4c);
-                        if (hi > lo)
+                        if (hi > lo) {
+                            found = true;
                             break;
+                        }
                     }
-                    u32 x = (lo + 1) & ~lo;
-                    int b;
-                    if (x == 0) {
-                        b = 0x20;
-                    } else {
-                        b = 1;
-                        u32 u = x;
-                        if ((u & 0xffff) == 0) { b = 0x11; u >>= 16; }
-                        if ((unsigned char)u == 0) { b += 8; u >>= 8; }
-                        if ((u & 0xf) == 0) { b += 4; u >>= 4; }
-                        if ((u & 3) == 0) { b += 2; u >>= 2; }
-                        b -= (int)(u & 1);
-                    }
-                    u64 m = 1ULL << b;
-                    *(u32 *)(t + 0x48) = (u32)m | lo;
-                    *(u32 *)(t + 0x4c) = (u32)(m >> 32) | hi;
-                    Mgr *pSub;
-                    do {
-                        pSub = (Mgr *)FUN_00b03320_tc(this, *(u32 *)(t + 0x58),
-                                                      *(u32 *)(t + 0x50),
-                                                      *(u32 *)(t + 0x54));
-                    } while (pSub == 0);
-                    {
-                        u32 spot = pSub->mpIndexA[b];
-                        u32 arg = pSub->mpIndexB[0];
-                        Mgr *pM2 = FUN_00b3d440_s00b0_9570();
-                        FUN_00b023d0(pM2, (void *)spot, arg, 0x3f800000);
+                    if (found) {
+                        u32 x = (lo + 1) & ~lo;
+                        int b;
+                        if (x == 0) {
+                            b = 0x20;
+                        } else {
+                            b = 1;
+                            u32 u = x;
+                            if ((u & 0xffff) == 0) { b = 0x11; u >>= 16; }
+                            if ((unsigned char)u == 0) { b += 8; u >>= 8; }
+                            if ((u & 0xf) == 0) { b += 4; u >>= 4; }
+                            if ((u & 3) == 0) { b += 2; u >>= 2; }
+                            b -= (int)(u & 1);
+                        }
+                        u64 m = 1ULL << b;
+                        *(u32 *)(t + 0x48) = (u32)m | lo;
+                        *(u32 *)(t + 0x4c) = (u32)(m >> 32) | hi;
+                        Mgr *pSub;
+                        do {
+                            pSub = (Mgr *)FUN_00b03320_tc(this, *(u32 *)(t + 0x58),
+                                                          *(u32 *)(t + 0x50),
+                                                          *(u32 *)(t + 0x54));
+                        } while (pSub == 0);
+                        {
+                            u32 spot = pSub->mpIndexA[b];
+                            u32 arg = pSub->mpIndexB[0];
+                            Mgr *pM2 = FUN_00b3d440_s00b0_9570();
+                            FUN_00b023d0(pM2, (void *)spot, arg, 0x3f800000);
+                        }
                     }
                 }
             }
-        nextA:;
         }
     }
     if ((mFlagsB >> 3 & 1) != 0 && n > 0) {
@@ -8462,16 +8452,17 @@ void Mgr::UpdateFruit(int period)
                 int cnt = (pVec[1] - *pVec) >> 2;
                 int left = cnt;
                 int t;
-                for (;;) {
-                    if (left == 0)
-                        goto nextB;
+                bool found = false;
+                while (left != 0) {
                     left--;
                     u32 r = RandomUint32Uniform((u32)cnt);
                     t = *(int *)(*pVec + r * 4);
-                    if (*(u32 *)(t + 0x48) != 0)
+                    if (*(u32 *)(t + 0x48) != 0) {
+                        found = true;
                         break;
+                    }
                 }
-                {
+                if (found) {
                     u32 lo = *(u32 *)(t + 0x48);
                     int b;
                     if (lo == 0) {
@@ -8488,7 +8479,6 @@ void Mgr::UpdateFruit(int period)
                     PlaceIndexed((Scatter *)t, (u32)b, 1);
                 }
             }
-        nextB:;
         }
     }
     if (pBegin != 0 && pBegin[-1] != 0)
