@@ -6669,27 +6669,29 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a120(void* refA, cScenario
     field_D8 = GetTriggerMgr()->PostTrigger(0x148c2c8, 1, 0, 0, 0, 0);
 
     int mode = 0;
+    bool decided = false;
     if (target)
     {
         if (target->Query(0x0e9cb8ba))
-            goto done;
-        if (target->Query(0x137e8e0))
+            decided = true;
+        else if (target->Query(0x137e8e0))
         {
             mode = 1;
-            goto done;
+            decided = true;
         }
     }
-    if (other)
+    if (!decided && other)
     {
         if (((ICreatureComp*)other)->Flag388())
         {
             mode = 2;
-            goto done;
         }
-        ICreatureData* data = *(ICreatureData**)((char*)other + 0xb4c);
-        mode = (data->mFlags & 0x200) ? 3 : 4;
+        else
+        {
+            ICreatureData* data = *(ICreatureData**)((char*)other + 0xb4c);
+            mode = (data->mFlags & 0x200) ? 3 : 4;
+        }
     }
-done:
     GetTriggerMgr()->mCurrentTriggerType = mode;
     ++mSummary.mNumCastMembersTalkedTo;
     field_D0 = mode;
@@ -7543,19 +7545,24 @@ void PB_s00f1_ae10::GetInfo(int idx, WString* out)
     int type = e->type;
     CString s;
     void* mission = g_16c7aa4->f74->Lookup(e->id);
-    if (e->id == -2 || !mission) goto defpath;
-    switch (ResourceKeyToIcon(mission)) {
-    case 0xb10e526f:
-    case 0xd37c1045:
-    case 0x5b3d1d0d:
-        s.Load(0x21851ebe, ((const uint*)0x148c204)[type], 0);
-        break;
-    case 0xcf56099a:
-    case 0x6031c03a:
-        s.Load(0x21851ebe, ((const uint*)0x148c234)[type], 0);
-        break;
-    default:
-    defpath:
+    bool defaultPath = true;
+    if (e->id != -2 && mission) {
+        switch (ResourceKeyToIcon(mission)) {
+        case 0xb10e526f:
+        case 0xd37c1045:
+        case 0x5b3d1d0d:
+            s.Load(0x21851ebe, ((const uint*)0x148c204)[type], 0);
+            defaultPath = false;
+            break;
+        case 0xcf56099a:
+        case 0x6031c03a:
+            s.Load(0x21851ebe, ((const uint*)0x148c234)[type], 0);
+            defaultPath = false;
+            break;
+        }
+    }
+    bool skipTail = false;
+    if (defaultPath) {
         s.Load(0x21851ebe, ((const uint*)0x148c1d4)[type], 0);
         if (type == 2) {
             if (mission) {
@@ -7566,13 +7573,11 @@ void PB_s00f1_ae10::GetInfo(int idx, WString* out)
                 if (t && *(char*)(t + 2))
                     s.Load(0x21851ebe, 0x7b55060, 0);
             }
-            goto done;
+            skipTail = true;
         }
-        break;
     }
-    if (type == 9 && !e->disabled && !EachChild(e->id, 0))
+    if (!skipTail && type == 9 && !e->disabled && !EachChild(e->id, 0))
         s.Load(0x21851ebe, 0x79e8291, 0);
-done:
     AssignStr(*out, s.GetText());
 }
 
@@ -7870,6 +7875,7 @@ bool cSPEditorVerbTray::Step()
             if (!found)
                 return 0;
             Rec1ac* p = (Rec1ac*)((char*)mBegin64 + off);
+            bool handled = false;
             if (p->mFlag == 0) {
                 if (!g74->Query3((char*)p + 0x24, mFieldB8, p)) {
                     int type = p->mType;
@@ -7878,27 +7884,23 @@ bool cSPEditorVerbTray::Step()
                         t = 2;
                     Sub1b730((int)count, p, t);
                     found = 0;
-                    goto next;
+                    handled = true;
                 }
             }
-            /* LAB: */
-            {
-                if (count != 0) {
-                    for (uint32_t j = 0; j < count; ++j) {
-                        if (g74->Cmp2((char*)p + 0x24, (char*)((char*)mBegin64 + j * 0x1ac) + 0x24)) {
-                            mFieldB0 = 4;
-                            cString_s00f1_bcf0 cs;
-                            cs.Load(0x21851ebe, 0x7c50b5f, 0);
-                            const wchar_t* t = cs.GetText();
-                            mText54.assign(t, wend(t));
-                            Sub1aae0(6);
-                            found = 0;
-                            goto next;
-                        }
+            if (!handled && count != 0) {
+                for (uint32_t j = 0; j < count; ++j) {
+                    if (g74->Cmp2((char*)p + 0x24, (char*)((char*)mBegin64 + j * 0x1ac) + 0x24)) {
+                        mFieldB0 = 4;
+                        cString_s00f1_bcf0 cs;
+                        cs.Load(0x21851ebe, 0x7c50b5f, 0);
+                        const wchar_t* t = cs.GetText();
+                        mText54.assign(t, wend(t));
+                        Sub1aae0(6);
+                        found = 0;
+                        break;
                     }
                 }
             }
-        next:
             off += 0x1ac;
             ++count;
         } while (count < n);
@@ -8077,15 +8079,19 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
             int result = idx >= count - 1;
             if (!result)
             {
+                bool nonEmptyFound = false;
                 for (++idx; idx < count; ++idx)
                 {
                     eastl::string16_s00f1_c690 text(dialogs[idx].mText.Get());
                     if (text.length() > 0)
-                        goto done750;
+                    {
+                        nonEmptyFound = true;
+                        break;
+                    }
                 }
-                result = 1;
+                if (!nonEmptyFound)
+                    result = 1;
             }
-        done750:
             GetCinematicState()->mResult = result;
         }
         break;
@@ -8596,21 +8602,12 @@ void GoalVec::Insert(Goal* pos, const Goal& val)
         return;
     }
     int n = (int)((e - b) / 0x1ac);
-    int cap;
-    void* mem;
-    if (n == 0) {
-        cap = 1;
-    } else {
-        cap = n * 2;
-        if (cap == 0) {
-            mem = 0;
-            goto alloc_done;
-        }
-    }
-    mem = Alloc(cap * 0x1ac, "Simulator", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                0xd1);
-alloc_done:
+    int cap = (n == 0) ? 1 : n * 2;
+    void* mem = 0;
+    if (cap != 0)
+        mem = Alloc(cap * 0x1ac, "Simulator", 0, 0,
+                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+                    0xd1);
     Goal* raw = (Goal*)mem;
     Goal* newEnd = MoveRangeUninit(b, pos, raw);
     DestroyActRange((ActStep*)b, (ActStep*)pos);
