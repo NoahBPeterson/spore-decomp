@@ -46,3 +46,4 @@
 ../src/game/SPEngine/SPPropertyManager.cpp  ?ParseVariantValue@@YA_NIPAVcFormatParser@ArgScript@EA@@HPBQBDPAUVariantLocal@@@Z  006a6340  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?Execute@cListPropsCheat@@UAEXPAVcArguments@ArgScript@EA@@@Z  006a9470  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?ParseAndAddProperty@cPropertyManager@SP@@QAEXPBDPAVcIParser@ArgScript@EA@@PAVcPropertyList@2@@Z  006aaa10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?ReadResource@cPropertyManager@SP@@UAE_NPAVRecord@ResourceMan@EA@@PAVResource@45@PAXI@Z  006ab120  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
