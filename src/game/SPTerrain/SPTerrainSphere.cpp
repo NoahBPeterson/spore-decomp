@@ -2016,8 +2016,6 @@ extern "C" int __stdcall QueryPerformanceCounter_imp(long long* out);  // IAT 0x
 #undef V
 void*  __cdecl FUN_0067ddd0();                       // 0x0067ddd0  SP::EffectsManager
 void   __cdecl FUN_00fb9aa0(float a, float b, float c);                 // 0x00fb9aa0
-uint32_t* __cdecl FUN_00fb9ad0(uint32_t* out);       // 0x00fb9ad0
-float  __cdecl FUN_00fb8a00(void* mapset);           // 0x00fb8a00
 float  __fastcall FUN_00fb8a00_fastcall(void* self);  // 0x00fb8a00 (alias: this function calls it with the thiscall-style getter spelling)
 uint32_t __cdecl GetTerraformPlanetType(float r);    // 0x00fc1fd0
 void   __cdecl FUN_00777ae0(uint32_t shader, const void* data, int zero); // 0x00777ae0
@@ -4456,7 +4454,6 @@ namespace SP {
 void ClipBrushPoly(cBrushVertex_s00fa_bd60* verts, int* numVerts, const cSPVector3_s00fa_bd60* plane);   // 0x00fc2c70
 }
 namespace SP {
-extern cSPVector3_s00fa_bd60 gCubeFacePlanes_s00fa_bd60[6][4];   // 0x016d6fa8: 4 edge planes per cube face
 }
 namespace SP {
 static __forceinline cCubeMapCoord_s00fa_bd60 ToCubeMapCoord_s00fa_bd60(const cSPVector3_s00fa_bd60& p)
