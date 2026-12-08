@@ -3049,7 +3049,17 @@ void* __cdecl FUN_00b115c0(void* src, void* dst, void* out);        // 0x00b115c
 RunInfo* do_copy(RunInfo* first, RunInfo* last, RunInfo* result);  // 0x00edba80 (copy_backward, RunInfo)
 struct CityVec50 { char pad[4]; CityBubble* e; CityBubble* cap;
     CityBubble* CopyBack(CityBubble* dst, CityBubble* src); };
-struct CityElem60 { char pad[0x60]; };
+struct CityElem60 {
+    char  pad00[0x40];
+    char* mpBegin40;
+    char  pad44[4];
+    char* mpCap48;
+    char  pad4c[4];
+    char* mpBegin50;
+    char  pad54[4];
+    char* mpCap58;
+    char  pad5c[4];
+};
 typedef void (__thiscall *CopyCtorFn)(void* self, const void* src);   // 0x00bda7d0, ret 4
 struct Vec50 { CityBubble* b; CityBubble* e; CityBubble* cap;
     void DoInsertValue(CityBubble* pos, CityBubble* value); };
@@ -3173,6 +3183,7 @@ struct WordVec {                    // vector-ish with 3 pointers, fallback buff
     void insert(uint32_t* pos, uint32_t* first, uint32_t* last);
 };
 struct CElement_s00bd_ee20 {
+    char pad00[0x80];
     __declspec(noinline) CElement_s00bd_ee20* CopyAssignFrom(const CElement_s00bd_ee20& src);      // 0x00bdd470
     __declspec(noinline) CElement_s00bd_ee20* CopyConstructFrom(const CElement_s00bd_ee20& src);   // 0x00bdd380
 };
@@ -3807,7 +3818,20 @@ extern "C" void  FUN_00d06240();                 // 0xd06240  cRelationshipManag
 extern "C" void* __cdecl FUN_00675250(int);      // 0x675250  AchievementsController
 extern "C" void  FUN_00676710();                 // 0x676710  AwardAchievement
 inline void* VFn(void* o, int byteoff) { return (*(void***)o)[byteoff / 4]; }
+struct PtrRange { void** mpBegin; void** mpEnd; };
 struct S {
+  char    pad000[0x2e2];
+  char    mb2e2;                                  // +0x2e2
+  char    pad2e3[0x308 - 0x2e3];
+  PtrRange mVec308;                               // +0x308
+  char    pad310[0x320 - 0x310];
+  char*   mp320;                                  // +0x320
+  char    pad324[0x340 - 0x324];
+  PtrRange mVec340;                               // +0x340
+  char    pad348[0x354 - 0x348];
+  PtrRange mVec354;                               // +0x354
+  char    pad35c[0x590 - 0x35c];
+  void*   mp590;                                  // +0x590
   void  FUN_00be4a10(void* civ);                 // 0xbe4a10
   void  FUN_00be4b30(void* civ);                 // 0xbe4b30
   void  FUN_00be41b0();                          // 0xbe41b0
@@ -6277,19 +6301,24 @@ void __thiscall cRefOps::CopyTransform50Obj(const void* pSrc)
         ((float*)pD)[n] = ((const float*)pS)[n];
 }
 
+struct Bucket20 {
+    float mA, mB, mC, mD;
+    uint32_t mE;
+};
+
 // @ 0x00bda850
-uint8_t* CopyBucket20(uint8_t* pSrc, uint8_t* pEnd, uint8_t* pDst)
+Bucket20* CopyBucket20(Bucket20* pSrc, Bucket20* pEnd, Bucket20* pDst)
 {
     while (pSrc != pEnd) {
         if (pDst) {
-            *(float*)(pDst + 0x00) = *(const float*)(pSrc + 0x00);
-            *(float*)(pDst + 0x04) = *(const float*)(pSrc + 0x04);
-            *(float*)(pDst + 0x08) = *(const float*)(pSrc + 0x08);
-            *(float*)(pDst + 0x0c) = *(const float*)(pSrc + 0x0c);
-            *(uint32_t*)(pDst + 0x10) = *(const uint32_t*)(pSrc + 0x10);
+            pDst->mA = pSrc->mA;
+            pDst->mB = pSrc->mB;
+            pDst->mC = pSrc->mC;
+            pDst->mD = pSrc->mD;
+            pDst->mE = pSrc->mE;
         }
-        pSrc += 0x14;
-        pDst += 0x14;
+        ++pSrc;
+        ++pDst;
     }
     return pDst;
 }
@@ -6360,21 +6389,27 @@ cAutoRef12* AssignRefPairRange(cAutoRef12* pSrc, cAutoRef12* pEnd, cAutoRef12* p
     return pDst;
 }
 
+struct Bucket28 {
+    float mA, mB, mC;
+    uint32_t mD, mE, mF;
+    uint8_t mG;
+};
+
 // @ 0x00bdaa90
-uint8_t* CopyBucket28(uint8_t* pSrc, uint8_t* pEnd, uint8_t* pDst)
+Bucket28* CopyBucket28(Bucket28* pSrc, Bucket28* pEnd, Bucket28* pDst)
 {
     while (pSrc != pEnd) {
         if (pDst) {
-            *(float*)(pDst + 0x00) = *(const float*)(pSrc + 0x00);
-            *(float*)(pDst + 0x04) = *(const float*)(pSrc + 0x04);
-            *(float*)(pDst + 0x08) = *(const float*)(pSrc + 0x08);
-            *(uint32_t*)(pDst + 0x0c) = *(const uint32_t*)(pSrc + 0x0c);
-            *(uint32_t*)(pDst + 0x10) = *(const uint32_t*)(pSrc + 0x10);
-            *(uint32_t*)(pDst + 0x14) = *(const uint32_t*)(pSrc + 0x14);
-            *(pDst + 0x18) = *(pSrc + 0x18);
+            pDst->mA = pSrc->mA;
+            pDst->mB = pSrc->mB;
+            pDst->mC = pSrc->mC;
+            pDst->mD = pSrc->mD;
+            pDst->mE = pSrc->mE;
+            pDst->mF = pSrc->mF;
+            pDst->mG = pSrc->mG;
         }
-        pSrc += 0x1c;
-        pDst += 0x1c;
+        ++pSrc;
+        ++pDst;
     }
     return pDst;
 }
@@ -7928,13 +7963,11 @@ void Vec50::DoInsertValue(CityBubble* pos, CityBubble* value)
 // @ 0x00bdecb0
 void __stdcall FUN_00bdecb0(CityElem60* b, CityElem60* e)
 {
-    for (; b < e; b = (CityElem60*)((char*)b + 0x60)) {
-        char* p = *(char**)((char*)b + 0x50);
-        if (*(int*)((char*)b + 0x58) - (int)p > 1 && p)
-            operator delete[](p);
-        char* q = *(char**)((char*)b + 0x40);
-        if (*(int*)((char*)b + 0x48) - (int)q > 1 && q)
-            operator delete[](q);
+    for (; b < e; ++b) {
+        if (b->mpCap58 - b->mpBegin50 > 1 && b->mpBegin50)
+            operator delete[](b->mpBegin50);
+        if (b->mpCap48 - b->mpBegin40 > 1 && b->mpBegin40)
+            operator delete[](b->mpBegin40);
     }
 }
 
@@ -8082,7 +8115,7 @@ void __cdecl CopyAssignRange80(CElement_s00bd_ee20* first, CElement_s00bd_ee20* 
 {
     while (first != last) {
         first->CopyAssignFrom(*src);
-        first = (CElement_s00bd_ee20*)((char*)first + 0x80);
+        ++first;
     }
 }
 
@@ -8094,7 +8127,7 @@ void __cdecl CopyConstructRange80(CElement_s00bd_ee20* first, unsigned count, co
             if (first != 0)
                 first->CopyConstructFrom(*src);
             count--;
-            first = (CElement_s00bd_ee20*)((char*)first + 0x80);
+            ++first;
         } while (count != 0);
     }
 }
@@ -9636,7 +9669,7 @@ void S::FUN_00be41b0()
   int* v = (int*)((void* (__thiscall*)(void*, int, int, int, int, int))FUN_00b21340)(
       nm, 0xcd7d10, 0xd3d420, 0xacdff0, 0xb1e500, 0x18c43e8);
   int n = (*(int*)((char*)v + 8) - *(int*)((char*)v + 4)) >> 2;
-  int* tool = (int*)((void* (__thiscall*)(void*, int))FUN_00bf1780)(*(void**)(self + 0x590), 2);
+  int* tool = (int*)((void* (__thiscall*)(void*, int))FUN_00bf1780)(mp590, 2);
   int count = 0;
   for (int i = 0; i < n; ++i) {
     int* elem = ((int**)((char*)v + 4))[i];
@@ -9650,7 +9683,7 @@ void S::FUN_00be41b0()
       vec[0] = q[0] + x * inv * 10.0f;
       vec[1] = q[1] + y * inv * 10.0f;
       vec[2] = q[2] + z * inv * 10.0f;
-      char* t = *(char**)(self + 0x320);
+      char* t = mp320;
       if (t) t += 0x34;
       ((ToolMgrStub*)FUN_00b3d390())->UseToolStart(tool, t, vec, -1, 0, 0, 1);
       ++count;
@@ -9662,7 +9695,7 @@ void S::FUN_00be41b0()
   int m = (civs[1] - civs[0]) >> 2;
   for (int i = 0; i < m; ++i) {
     int* civ = ((int**)civs[0])[i];
-    int* me = *(int**)(self + 0x590);
+    int* me = (int*)mp590;
     if (civ != me) {
       int a = ((int (__thiscall*)(void*, int, float))VFn(me, 0x4c))(me, 0x5776d99, 1.0f);
       int b = ((int (__thiscall*)(void*))VFn(civ, 0x4c))(civ);
@@ -9680,7 +9713,6 @@ void S::FUN_00be41b0()
 // @ 0x00be4400
 void S::FUN_00be4400()
 {
-  char* self = (char*)this;
   int u = ((int (__thiscall*)(void*))VFn(this, 0x4c))(this);
   void* nm = FUN_00b3d300();
   int* v = (int*)((void* (__thiscall*)(void*, int, int, int, int, int))FUN_00b21340)(
@@ -9689,7 +9721,7 @@ void S::FUN_00be4400()
   for (int i = 0; i < n; ++i) {
     int* elem = ((int**)((char*)v + 4))[i];
     if (((int (__thiscall*)(void*))VFn(elem, 0x4c))(elem) != u) {
-      int* tool = (int*)((void* (__thiscall*)(void*, int))FUN_00bf1780)(*(void**)(self + 0x590), 8);
+      int* tool = (int*)((void* (__thiscall*)(void*, int))FUN_00bf1780)(mp590, 8);
       char* sub = (char*)elem + 0x120;
       float* p = (float*)((void* (__thiscall*)(void*))VFn(sub, 0x2c))(sub);
       float x = p[0], y = p[1], z = p[2];
@@ -9699,7 +9731,7 @@ void S::FUN_00be4400()
       vec[0] = q[0] + x * inv * 60.0f;
       vec[1] = q[1] + y * inv * 60.0f;
       vec[2] = q[2] + z * inv * 60.0f;
-      char* t = *(char**)(self + 0x320);
+      char* t = mp320;
       if (t) t += 0x34;
       ((ToolMgrStub*)FUN_00b3d390())->UseToolStart(tool, t, vec, -1, 0, 0, 1);
       ((char*)elem)[0x762] = 1;
@@ -9803,30 +9835,29 @@ void S::FUN_00be4a10(void* civ)
 // @ 0x00be4b30
 void S::FUN_00be4b30(void* civ)
 {
-  char* self = (char*)this;
-  self[0x2e2] = 0;
+  mb2e2 = 0;
   void* u = ((void* (__thiscall*)(void*))(*(void***)civ)[0x4c / 4])(civ);
 
-  int n = (*(int*)(self + 0x344) - *(int*)(self + 0x340)) >> 2;
+  int n = mVec340.mpEnd - mVec340.mpBegin;
   for (int i = 0; i < n; ++i) {
-    void* e = ((void**)*(void**)(self + 0x340))[i];
+    void* e = mVec340.mpBegin[i];
     ((void (__thiscall*)(void*, void*))VFn(e, 0x48))(e, u);
   }
 
-  n = (*(int*)(self + 0x358) - *(int*)(self + 0x354)) >> 2;
+  n = mVec354.mpEnd - mVec354.mpBegin;
   for (int i = 0; i < n; ++i) {
-    void* e = ((void**)*(void**)(self + 0x354))[i];
+    void* e = mVec354.mpBegin[i];
     ((void (__thiscall*)(void*, void*))VFn(e, 0x48))(e, u);
   }
 
-  n = (*(int*)(self + 0x30c) - *(int*)(self + 0x308)) >> 2;
+  n = mVec308.mpEnd - mVec308.mpBegin;
   for (int i = 0; i < n; ++i) {
-    void* e = ((void**)*(void**)(self + 0x308))[i];
+    void* e = mVec308.mpBegin[i];
     ((void (__thiscall*)(void*, void*))VFn(e, 0x48))(e, u);
   }
 
   FUN_00be4a10(civ);
-  ((void (__thiscall*)(void*, int))FUN_00bd1ab0)(*(void**)(self + 0x320), 1);
+  ((void (__thiscall*)(void*, int))FUN_00bd1ab0)(mp320, 1);
 }
 
 // @ 0x00be6310
