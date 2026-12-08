@@ -7154,31 +7154,17 @@ uint32_t* cUFOLocomotion::CalculateAvoidanceDestination(uint32_t* pOut, void* pT
 
     cGameDataVector* pCities = (cGameDataVector*)GetPlayerAvatarNouns();
     uint32_t nCityCount = (uint32_t)(pCities->mpEnd - pCities->mpBegin);
-    if (nCityCount < 4) {
+    if (nCityCount < 4)
         pOut[2] |= 0x1000000;
-        if (nCityCount < 7) {
-            if (1 < nCityCount)
-                pOut[2] |= 0x8000000;
-            if (9 < nCityCount)
-                pOut[2] |= 0x10000000;
-            goto checkFlags;
-        }
-    } else if (nCityCount < 7) {
+    else if (nCityCount < 7)
         pOut[2] |= 0x2000000;
-        if (1 < nCityCount)
-            pOut[2] |= 0x8000000;
-        if (9 < nCityCount)
-            pOut[2] |= 0x10000000;
-        goto checkFlags;
-    }
-    if (nCityCount < 10)
+    else if (nCityCount < 10)
         pOut[2] |= 0x4000000;
     if (1 < nCityCount)
         pOut[2] |= 0x8000000;
     if (9 < nCityCount)
         pOut[2] |= 0x10000000;
 
-checkFlags:
     if (((uint32_t*)pTarget)[0xab] != 0)
         pOut[2] |= 0x20000000;
     if (((uint32_t*)pTarget)[0xb4] != 0)
@@ -7695,12 +7681,11 @@ float __cdecl FUN_00d7a850(CB* cb, int, int, uint, void* st, char* out)
             if (x->mbDead != 0) return 0.0f;
             _ReadWriteBarrier();
           } else {
-            if (FUN_00ac80d0(w, (void*)0x18c6de8) != 0) goto L;
-            if (FUN_00ac80d0(w, (void*)0x436f342) != 0) goto L;
-            if (FUN_00ac80d0(w, (void*)0x18ebadc) == 0) return 0.0f;
+            if (FUN_00ac80d0(w, (void*)0x18c6de8) == 0 && FUN_00ac80d0(w, (void*)0x436f342) == 0 &&
+                FUN_00ac80d0(w, (void*)0x18ebadc) == 0)
+              return 0.0f;
           }
         }
-      L:
         if (st != 0) ((Stimuli*)st)->GetAny();
         *out = 1;
         *(void**)((char*)st + 4) = v;
@@ -12522,20 +12507,17 @@ void FUN_00d874e0(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeStat
         state->m18.bytes.b18 = 0;
     }
 
-    void** slot;
+    void** slot = nullptr;
     if (state->m8.p)
         slot = (void**)((u8*)state->m8.p + 0x108);
     else if (state->m1C.p)
         slot = (void**)((u8*)state->m1C.p + 0x68);
-    else
-        goto after_slot;
-    if (*slot == creature && *slot != 0) {
+    if (slot != nullptr && *slot == creature && *slot != 0) {
         void* old = *slot;
         *slot = 0;
         ((void (__thiscall*)(void*))VT(old)[4 / 4])(old);
     }
 
-after_slot:
     if (state->m0 != 5 && state->m8.p && ((cAnimObj*)state->m8.p)->m16C == 3)
         FUN_00d7d2c0(&((cAnimObj*)state->m8.p)->m34, creature);
 
@@ -13878,22 +13860,18 @@ bool FUN_00d8b5f0(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, void* 
     }
 
     if (pState->mStage == 0) {
-        if (!pState->mbInterrupted) {
-            if (self->mb137 != 0 || (self->mFlags110 & 0x1000) != 0) {
-                cLocoRequest req;
-                self->mLoco.IssueRequest(InitLocoRequest(&req));
+        if (!pState->mbInterrupted && (self->mb137 != 0 || (self->mFlags110 & 0x1000) != 0)) {
+            cLocoRequest req;
+            self->mLoco.IssueRequest(InitLocoRequest(&req));
 
-                SpReleaseVectorBuffer(req.mpBegin);
+            SpReleaseVectorBuffer(req.mpBegin);
 
-                pState->mCurrentAnim = self->InterruptAnimation(*(i32*)(anim + 0x0c), -1, 0);
-                pState->mbInterrupted = 1;
-                if (self->mbFlagB59)
-                    self->m1670 = DAT_0158446c;
-            }
-            if (!pState->mbInterrupted)
-                goto checkStages;
+            pState->mCurrentAnim = self->InterruptAnimation(*(i32*)(anim + 0x0c), -1, 0);
+            pState->mbInterrupted = 1;
+            if (self->mbFlagB59)
+                self->m1670 = DAT_0158446c;
         }
-        if (self->AnimationFinishedA(pState->mCurrentAnim)) {
+        if (pState->mbInterrupted && self->AnimationFinishedA(pState->mCurrentAnim)) {
             if (self->mCombatant.GetDamageState() == 2) {
                 if (pState->mAnimC == -1)
                     return false;
@@ -13909,7 +13887,6 @@ bool FUN_00d8b5f0(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, void* 
         }
     }
 
-checkStages:
     if (pState->mStage == 2) {
         if (!pState->mbInterrupted)
             return true;
@@ -14596,12 +14573,10 @@ float StimulusProbe_ClosestNeighbour(cCreature_s00d8_cbb0* pCreature, int nUnuse
         }
         do {
             ++iterator.mpCurrent;
-            if (iterator.mpCurrent == iterator.mpEnd)
-                goto done;
-        } while (!IsValidNeighbourEntry(&iterator, (cNeighbourEntry*)*iterator.mpCurrent));
+        } while (iterator.mpCurrent != iterator.mpEnd
+                 && !IsValidNeighbourEntry(&iterator, (cNeighbourEntry*)*iterator.mpCurrent));
     }
 
-done:
     if (pBest != 0) {
         if (pStimuli != 0)
             pStimuli->GetAny();
@@ -14711,10 +14686,7 @@ int STARTLED_RESPONSE_Activate(cCreature_s00d8_cbb0* pCreature, int nUnused1, in
     pCreature->v084(&pThreat->mStimulusTarget, 1, 0);
     pThreat->mnFlags = 0;
 
-    if (!pCreature->AcceptTarget(pThreat))
-        goto finish;
-
-    {
+    if (pCreature->AcceptTarget(pThreat)) {
         const Vec3_s00d8_cbb0* pThreatPos = pThreat->mLocomotive.GetPosition();
         const Vec3_s00d8_cbb0* pOwnPos = pCreature->mLocomotive.GetPosition();
         float fX = pThreatPos->mX - pOwnPos->mX;
@@ -14745,15 +14717,13 @@ int STARTLED_RESPONSE_Activate(cCreature_s00d8_cbb0* pCreature, int nUnused1, in
                     pNearby->mpAnimator->mChannel.Play(0, 0x40, gStartleTrigger, pThreat);
                 do {
                     ++iterator.mpCurrent;
-                    if (iterator.mpCurrent == iterator.mpEnd)
-                        goto finish;
-                } while (!IsValidNeighbourEntry(&iterator,
-                                                (cNeighbourEntry*)*iterator.mpCurrent));
+                } while (iterator.mpCurrent != iterator.mpEnd
+                         && !IsValidNeighbourEntry(&iterator,
+                                                   (cNeighbourEntry*)*iterator.mpCurrent));
             }
         }
     }
 
-finish:
     pCreature->InterruptAnimation(0x92314082, -1, 0);
     pCreature->PlayAnimation(0x52314083, 1, -1);
     return 1;
@@ -15427,12 +15397,10 @@ float __cdecl SP_ALLY_IN_NEED_FIGHT_Decide(cCreature_s00d8_e8d0* c, u32 a2, u32 
                     }
                 }
                 cand.Release();
-                if (picked)
-                    goto stim_path;
             }
         }
 
-        {
+        if (!picked) {
             NodeQuery arg;
             arg.mpTarget = (watched == 0) ? 0 : (void*)((char*)watched + 0x5a8);
             arg.mpSelf = c;
@@ -15451,15 +15419,13 @@ float __cdecl SP_ALLY_IN_NEED_FIGHT_Decide(cCreature_s00d8_e8d0* c, u32 a2, u32 
             }
 
             if (node != 0) {
-                if (*(u32*)(node + 0x10) < threshold)
-                    goto stim_path;
+                if (*(u32*)(node + 0x10) >= threshold)
+                    return 0.0f;
+            } else if (c->FUN_c0b770()) {
                 return 0.0f;
             }
-            if (c->FUN_c0b770())
-                return 0.0f;
         }
 
-stim_path:
         if (bs != 0)
             bs->GetAny();
         *out = 1;
@@ -15638,6 +15604,7 @@ i32 LOCATING_CALL_RESPOND_Activate(cSPCreatureBase_s00d8_f7a0* pCreature, i32 a1
                 u32* begin = *(u32**)(vec + 0x24);
                 u32* end   = *(u32**)(vec + 0x28);
                 u32  cap   = *(u32*)(vec + 0x20);
+                bool bRecord = true;
                 if ((u32)(end - begin) < cap) {
                     void* tmp = 0;
                     SP_AutoRefCountCtor(&tmp, pCreature);
@@ -15645,14 +15612,15 @@ i32 LOCATING_CALL_RESPOND_Activate(cSPCreatureBase_s00d8_f7a0* pCreature, i32 a1
                     if (tmp != 0)
                         SP_ReleaseRef(tmp);
                 } else if (((pCreature->m_flagsB58 >> 4) & 1) == 0) {
-                    goto out;
+                    bRecord = false;
                 }
-                *(double*)(vec + 0x38) = SP_GetTime();
-                pOut->m_flag1c = 1;
+                if (bRecord) {
+                    *(double*)(vec + 0x38) = SP_GetTime();
+                    pOut->m_flag1c = 1;
+                }
             }
         }
     }
-out:
     return pOut->m_flag1c & 0xff;
 }
 }  // namespace SP
