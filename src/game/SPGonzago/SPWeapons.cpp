@@ -133,9 +133,9 @@ struct CSubCast {
 };
 struct CObj3760 {
     CSubCast mSub00;
-    uint8_t  mPad01[0x33];
+    uint8_t  pad01[0x33];
     CSubCast mSub34;                  // +0x34
-    uint8_t  mPad35[0x504 - 0x35];
+    uint8_t  pad35[0x504 - 0x35];
     char     mAt504;                  // +0x504
     void* __thiscall Cast(int type);
 };
@@ -156,11 +156,11 @@ struct CFlakProjectile {
 };
 struct CObj3ad0 {
     CSubCast mSub00;
-    uint8_t  mPad01[0x33];
+    uint8_t  pad01[0x33];
     CSubCast mSub34;                  // +0x34
-    uint8_t  mPad35[0x504 - 0x35];
+    uint8_t  pad35[0x504 - 0x35];
     char     mAt504;                  // +0x504
-    uint8_t  mPad505[0x518 - 0x505];
+    uint8_t  pad505[0x518 - 0x505];
     CSubCast mSub518;                 // +0x518
     void* __thiscall Cast(int type);
 };
@@ -171,11 +171,11 @@ struct CCulturalProjectile {
 };
 struct CObj3c80 {
     CSubCast mSub00;
-    uint8_t  mPad01[0x33];
+    uint8_t  pad01[0x33];
     CSubCast mSub34;                  // +0x34
-    uint8_t  mPad35[0x108 - 0x35];
+    uint8_t  pad35[0x108 - 0x35];
     char     mAt108;                  // +0x108
-    uint8_t  mPad109[0x11c - 0x109];
+    uint8_t  pad109[0x11c - 0x109];
     CSubCast mSub11c;                 // +0x11c
     void* __thiscall Cast(int type);
 };
@@ -186,9 +186,9 @@ struct CResourceProjectile {
 };
 struct CObj3e20 {
     CSubCast mSub00;
-    uint8_t  mPad01[0x33];
+    uint8_t  pad01[0x33];
     CSubCast mSub34;                  // +0x34
-    uint8_t  mPad35[0x108 - 0x35];
+    uint8_t  pad35[0x108 - 0x35];
     char     mAt108;                  // +0x108
     void* __thiscall Cast(int type);
 };
@@ -736,13 +736,13 @@ public:
     void*    mpVtbl004;                     // +0x04
     uint8_t  mPad08[0x2c];
     TLoco    mLoco;                         // +0x34
-    uint8_t  mPad38[0x108 - 0x38];
+    uint8_t  pad38[0x108 - 0x38];
     void*    mpVtbl108;                     // +0x108
     uint8_t  mPad10c[0x504 - 0x10c];
     void*    mpVtbl504;                     // +0x504
     float    mPos508[3];                    // +0x508
     uint8_t  mbFlag514;                     // +0x514
-    uint8_t  mPad515[0x520 - 0x515];
+    uint8_t  pad515[0x520 - 0x515];
     void*    mpTarget520;                   // +0x520
     // ---- reused __thiscall callees (addresses in comments) -------------------
     void   F_18660();                       // 0x00b18660  SP::cGameData::cGameData
@@ -1347,11 +1347,11 @@ struct Matrix33 {
 };
 class cDefaultToolProjectile : public cSpatialObjectView {
 public:
-    uint8_t mPad44[0x504 - 0x44];
+    uint8_t pad44[0x504 - 0x44];
     void* mpWeapon504;              // 0x504
     uint8_t mPad508[0x518 - 0x508];
     void* mpOwner518;               // 0x518
-    uint8_t mPad51c[0x534 - 0x51c];
+    uint8_t pad51c[0x534 - 0x51c];
     uint32_t mGroup534;             // 0x534
     int mKind538;                   // 0x538
     uint8_t mPad53c[0x5a8 - 0x53c];
