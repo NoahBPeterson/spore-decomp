@@ -104,7 +104,6 @@ class cSPUIFeedEditAssetView {
   int mnState_44;              // +0x44
   float mfModeTime_48;         // +0x48
 
-  cSPUIFeedEditAssetView* FUN_0065c480(int v);
   uint32_t GetEventMask() const;
   EA::ResourceMan::Key GetThumbnailBackdrop(unsigned int id) const;
   void SetMode(int mode);
@@ -487,8 +486,6 @@ class cSPUIFeedEdit : public FeedEditObj {
   void UpdateStrings();
   void FUN_0065cc50();
   unsigned int GetAssetIndex(unsigned __int64 id);
-  bool FUN_0065bf20(void* msg, int* data);
-  bool FUN_0065c3c0(int a, int b);
 };
 struct cSPUIFeedEdit_s0065_d050 : FeedEditObj {
 
@@ -1211,7 +1208,6 @@ struct Container;
 void* __cdecl FUN_0092a7a0(void*, int);                            // 0x0092a7a0 Schedule
 void* __cdecl FUN_00929c60(void*);                                 // 0x00929c60 Cancel
 void* __cdecl FUN_00571db0(void*, void*, void*, void*, void*);     // 0x00571db0 RemoveHandler
-void* __cdecl FUN_00571db0(void*, void*, void*, unsigned int, void*);        // 0x00571db0 RemoveHandler
 void* __cdecl FUN_005cb180(void*, char);                           // 0x005cb180 SetVisible
 struct Container {
     char   pad00[8];
@@ -1625,9 +1621,6 @@ void Scn::Finish()
 
 // ---- items of slice s00ed4730 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int   g_15da7c4;   // 0x015da7c4
-extern int   g_15da7c8;   // 0x015da7c8
-extern int   g_15da7cc;   // 0x015da7cc
-extern int   g_15da7d0;   // 0x015da7d0
 extern char* g_16c7aa4_s00ed_4730;   // 0x016c7aa4
 struct S_ef72c0 { void f(); };
 struct S_f45970 { void* f(); };
@@ -4848,7 +4841,7 @@ void __fastcall FUN_00ed63a0(Panel_s00ed_57e0* self)
     if (h != 0)
     {
         self->mHandler.mpServer = 0;
-        FUN_00571db0(h, self->mHandler.mpObject, self->mHandler.mpFunc, self->mHandler.mFlags,
+        FUN_00571db0(h, self->mHandler.mpObject, self->mHandler.mpFunc, (void*)self->mHandler.mFlags,
                      self->mHandler.mExtra);
     }
 
