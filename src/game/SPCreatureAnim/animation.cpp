@@ -1388,7 +1388,12 @@ void* __cdecl ReadAnimationStaticDataFromStreamWrapper(stream_wrapper* s, const 
     }
 
     unsigned int version = *(unsigned int*)((char*)src + 8);
-    if (version > 0x19 || version < 6) {
+    bool badVersion = false;
+    if (version > 0x19)
+        badVersion = true;
+    else if (version < 6)
+        badVersion = true;
+    if (badVersion) {
         const char* who = name ? name : "";
         EA_Log("Bad version (%d) in animation, instance id: 0x%08x (\"%s\")\n", version,
                instanceId, who);
@@ -2016,7 +2021,7 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
     helper.num_targeted_records = 0;
 
     variant_helper variants(&helper);
-    const char* msg = 0;
+    const char* msg;
 
     uint variantIdx = 0;
     bool passFailed[2];
@@ -2228,6 +2233,7 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
             }
         }
 
+        msg = 0;
         bool anyTargeting = false;
         for (uint b = 0; b < numBodies; ++b)
         {
@@ -2248,9 +2254,8 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
                     anyTargeting = true;
             }
         }
-        const char* cycleMsg = "This animation has a secondary depedency cycles, will use smoothing to decouple.\n";
         if (msg == 0 && !anyTargeting)
-            msg = cycleMsg;
+            msg = "This animation has a secondary depedency cycles, will use smoothing to decouple.\n";
 
         if (msg == 0)
         {
@@ -2357,7 +2362,7 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
                 }
                 if (numEdges != 0)
                 {
-                    msg = cycleMsg;
+                    msg = "This animation has a secondary depedency cycles, will use smoothing to decouple.\n";
                     break;
                 }
 
