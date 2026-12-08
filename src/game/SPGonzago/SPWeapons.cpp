@@ -132,6 +132,11 @@ struct CSubCast {
     void* __thiscall Cast_00ac0320(int type);   // 0x00ac0320
 };
 struct CObj3760 {
+    CSubCast mSub00;
+    uint8_t  mPad01[0x33];
+    CSubCast mSub34;                  // +0x34
+    uint8_t  mPad35[0x504 - 0x35];
+    char     mAt504;                  // +0x504
     void* __thiscall Cast(int type);
 };
 struct CArtilleryProjectile {
@@ -150,6 +155,13 @@ struct CFlakProjectile {
     void __thiscall Write(IStream* s);
 };
 struct CObj3ad0 {
+    CSubCast mSub00;
+    uint8_t  mPad01[0x33];
+    CSubCast mSub34;                  // +0x34
+    uint8_t  mPad35[0x504 - 0x35];
+    char     mAt504;                  // +0x504
+    uint8_t  mPad505[0x518 - 0x505];
+    CSubCast mSub518;                 // +0x518
     void* __thiscall Cast(int type);
 };
 struct CCulturalProjectile {
@@ -158,6 +170,13 @@ struct CCulturalProjectile {
     void __thiscall Write(IStream* s);
 };
 struct CObj3c80 {
+    CSubCast mSub00;
+    uint8_t  mPad01[0x33];
+    CSubCast mSub34;                  // +0x34
+    uint8_t  mPad35[0x108 - 0x35];
+    char     mAt108;                  // +0x108
+    uint8_t  mPad109[0x11c - 0x109];
+    CSubCast mSub11c;                 // +0x11c
     void* __thiscall Cast(int type);
 };
 struct CResourceProjectile {
@@ -166,6 +185,11 @@ struct CResourceProjectile {
     void __thiscall Write(IStream* s);
 };
 struct CObj3e20 {
+    CSubCast mSub00;
+    uint8_t  mPad01[0x33];
+    CSubCast mSub34;                  // +0x34
+    uint8_t  mPad35[0x108 - 0x35];
+    char     mAt108;                  // +0x108
     void* __thiscall Cast(int type);
 };
 struct CDefaultAoEArea {
@@ -700,12 +724,28 @@ extern float DAT_0169a9f4;
 #define VF(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
 extern "C" void* __cdecl FUN_00b3d300(uint32_t);                                // SP::NounManager
 extern "C" void* __cdecl FUN_00b3d240_s00cb_91d0(void);
-class TObj {
-public:
-    // ---- reused __thiscall callees (addresses in comments) -------------------
-    void   F_18660();                       // 0x00b18660  SP::cGameData::cGameData
+struct TLoco {
+    void* mpVtbl;                           // +0x00
     void   F_c43860();                      // 0x00c43860
     void   F_c432e0();                      // 0x00c432e0
+};
+class TObj {
+public:
+    // data members of cICBM (the constructor and destructor at 0x00cb94b0, 0x00cb9600)
+    void*    mpVtbl000;                     // +0x00
+    void*    mpVtbl004;                     // +0x04
+    uint8_t  mPad08[0x2c];
+    TLoco    mLoco;                         // +0x34
+    uint8_t  mPad38[0x108 - 0x38];
+    void*    mpVtbl108;                     // +0x108
+    uint8_t  mPad10c[0x504 - 0x10c];
+    void*    mpVtbl504;                     // +0x504
+    float    mPos508[3];                    // +0x508
+    uint8_t  mbFlag514;                     // +0x514
+    uint8_t  mPad515[0x520 - 0x515];
+    void*    mpTarget520;                   // +0x520
+    // ---- reused __thiscall callees (addresses in comments) -------------------
+    void   F_18660();                       // 0x00b18660  SP::cGameData::cGameData
     void   F_184c0();                       // 0x00b184c0  SP::cGameData::~cGameData
     int    F_b7e3e0();                      // 0x00b7e3e0
     void*  F_b25f40();                      // 0x00b25f40
@@ -2264,7 +2304,7 @@ virtual void v44();
     uint32_t pad04[(0x34 - 4) / 4];
     Obj_s00cb_e640 sub34;                                        // 0x34
     void Launch(void* owner, void* vehicle, void* tool, void* target, const Vector3_s00cb_e640* targetPos,
-                float speed, bool arg538, bool spin);  // 0x00cbda10 (thiscall, ret 0x20)
+                float speed, bool bFlag538, bool spin);  // 0x00cbda10 (thiscall, ret 0x20)
 };
 class NounManager_s00cb_e640 {
 public:
@@ -2906,15 +2946,15 @@ void* CObj3760::Cast(int type)
 {
     if (type != 0x1428a48) {
         if (type != 0x142db2a) {
-            void* r = ((CSubCast*)((char*)this + 0x34))->Cast_00c41d00(type);
+            void* r = mSub34.Cast_00c41d00(type);
             if (r == 0) {
-                r = ((CSubCast*)this)->Cast_00b18460(type);
+                r = mSub00.Cast_00b18460(type);
                 if (r == 0)
-                    r = ((CSubCast*)((char*)this + 0x34))->Cast_00c884f0(type);
+                    r = mSub34.Cast_00c884f0(type);
             }
             return r;
         }
-        return this ? (char*)this + 0x504 : 0;
+        return this ? &mAt504 : 0;
     }
     return this;
 }
@@ -2966,20 +3006,20 @@ void* CObj3ad0::Cast(int type)
 {
     if (type != 0x142db2a) {
         if (type != 0x244d3c0) {
-            void* r = ((CSubCast*)((char*)this + 0x34))->Cast_00c41d00(type);
+            void* r = mSub34.Cast_00c41d00(type);
             if (r == 0) {
-                r = ((CSubCast*)this)->Cast_00b18460(type);
+                r = mSub00.Cast_00b18460(type);
                 if (r == 0) {
-                    r = ((CSubCast*)((char*)this + 0x34))->Cast_00c884f0(type);
+                    r = mSub34.Cast_00c884f0(type);
                     if (r == 0)
-                        r = ((CSubCast*)((char*)this + 0x518))->Cast_00bfc380(type);
+                        r = mSub518.Cast_00bfc380(type);
                 }
             }
             return r;
         }
         return this;
     }
-    return this ? (char*)this + 0x504 : 0;
+    return this ? &mAt504 : 0;
 }
 
 // @ 0x00cb3b70
@@ -2999,17 +3039,17 @@ void* CObj3c80::Cast(int type)
 {
     if (type != 0x142db2a) {
         if (type != 0x24630ce) {
-            void* r = ((CSubCast*)((char*)this + 0x34))->Cast_00c884f0(type);
+            void* r = mSub34.Cast_00c884f0(type);
             if (r == 0) {
-                r = ((CSubCast*)this)->Cast_00b18460(type);
+                r = mSub00.Cast_00b18460(type);
                 if (r == 0)
-                    r = ((CSubCast*)((char*)this + 0x11c))->Cast_00ac0320(type);
+                    r = mSub11c.Cast_00ac0320(type);
             }
             return r;
         }
         return this;
     }
-    return this ? (char*)this + 0x108 : 0;
+    return this ? &mAt108 : 0;
 }
 
 // @ 0x00cb3d20
@@ -3029,14 +3069,14 @@ void* CObj3e20::Cast(int type)
 {
     if (type != 0x142db2a) {
         if (type != 0x4167194) {
-            void* r = ((CSubCast*)this)->Cast_00b18460(type);
+            void* r = mSub00.Cast_00b18460(type);
             if (r == 0)
-                r = ((CSubCast*)((char*)this + 0x34))->Cast_00c884f0(type);
+                r = mSub34.Cast_00c884f0(type);
             return r;
         }
         return this;
     }
-    return this ? (char*)this + 0x108 : 0;
+    return this ? &mAt108 : 0;
 }
 
 // @ 0x00cb3e90
@@ -3113,23 +3153,28 @@ void CICBMProjectile::Write(IStream* s)
 }
 
 // @ 0x00cb4670
-void __stdcall f00cb4670_ballistic_execute(Vector3* self)
+struct BallisticLocoState {
+    Vector3 mDir;                              // +0x00
+    uint8_t mPad0c[8];
+    cLocomotiveObject_s00cb_44b0* mpLoco;      // +0x14
+};
+void __stdcall f00cb4670_ballistic_execute(BallisticLocoState* self)
 {
-    Vector3* vel = (*(cLocomotiveObject_s00cb_44b0**)((char*)self + 0x14))->GetPosition();
+    Vector3* vel = self->mpLoco->GetPosition();
     float x = vel->x;
     float y = vel->y;
     float z = vel->z;
     float sum = z * z + x * x;
     float len = (float)sqrt(sum + y * y);
     if (len < 1.0f) {
-        self->x = 0.0f;
-        self->y = 0.0f;
-        self->z = 0.0f;
+        self->mDir.x = 0.0f;
+        self->mDir.y = 0.0f;
+        self->mDir.z = 0.0f;
         return;
     }
     Quaternion q;
-    (*(cLocomotiveObject_s00cb_44b0**)((char*)self + 0x14))->SetOrientation(
-        QuaternionFromDirections(&q, (const Vector3*)&g_169a9e8, self));
+    self->mpLoco->SetOrientation(
+        QuaternionFromDirections(&q, (const Vector3*)&g_169a9e8, &self->mDir));
 }
 
 // @ 0x00cb46f0
@@ -3368,18 +3413,22 @@ struct VertLoco {
 extern Vector3 gVertDir; // 0x0169a9e8
 
 // @ 0x00cb4cc0
-void __stdcall f00cb4cc0(Vector3* self)
+struct VerticalLocoState {
+    Vector3 mDir;                              // +0x00
+    uint8_t mPad0c[8];
+    VertLoco* mpLoco;                          // +0x14
+};
+void __stdcall f00cb4cc0(VerticalLocoState* self)
 {
-    VertLoco* obj = *(VertLoco**)((char*)self + 0x14);
-    obj->GetPosition();
-    Vector3* vel = (*(VertLoco**)((char*)self + 0x14))->GetVelocity();
+    self->mpLoco->GetPosition();
+    Vector3* vel = self->mpLoco->GetVelocity();
     Vector3 v;
     v.x = vel->x;
     v.y = vel->y;
     v.z = vel->z;
-    *self = v;
+    self->mDir = v;
     Quaternion q;
-    (*(VertLoco**)((char*)self + 0x14))->SetOrientation(
+    self->mpLoco->SetOrientation(
         QuaternionFromDirections_s00cb_7e50(&q, &gVertDir, &v));
 }
 
@@ -4827,9 +4876,9 @@ void Steering::Update(StepArgs* args)
         float dist = sqrtf((tp3->y - pos.y) * (tp3->y - pos.y) +
                            ((tp3->z - pos.z) * (tp3->z - pos.z) + (tp3->x - pos.x) * (tp3->x - pos.x)));
         if (40.0f < dist && dist < 300.0f) {
-            Vector3 tmp0, tmp1, tmp2;
-            const Vector3* n1 = Vec3Normalize(&tmp0, &pos);
-            const Vector3* n2 = Vec3Normalize(&tmp1, &dir);
+            Vector3 posUnit, dirUnit, rotTmp;
+            const Vector3* n1 = Vec3Normalize(&posUnit, &pos);
+            const Vector3* n2 = Vec3Normalize(&dirUnit, &dir);
             axis.x = n1->z * n2->y - n1->y * n2->z;
             axis.z = n2->x * n1->y - n1->x * n2->y;
             float angle = mWobbleAngle;
@@ -4840,12 +4889,12 @@ void Steering::Update(StepArgs* args)
             float c2 = (float)cos(half);
             q.x = s * t.x; q.y = t.y * s; q.z = t.z * s;
             q.w = c2;
-            const Vector3* r = QuaternionRotate(&tmp2, &axis, &q);
+            const Vector3* r = QuaternionRotate(&rotTmp, &axis, &q);
             Vector3 mix;
             mix.x = r->x * 0.5f + t.x;
             mix.y = r->y * 0.5f + t.y;
             mix.z = r->z * 0.5f + t.z;
-            const Vector3* nm = Vec3Normalize(&tmp2, &mix);
+            const Vector3* nm = Vec3Normalize(&rotTmp, &mix);
             dir.x = nm->x; dir.y = nm->y; dir.z = nm->z;
             float na = args->mDt * mWobbleRate + angle;
             mWobbleAngle = na;
@@ -5241,38 +5290,36 @@ void cResourceProjectile::Explode()
 // @ 0x00cb94b0
 TObj* TObj::FUN_00cb94b0()
 {
-    ((TObj*)this)->F_18660();
-    TObj* sub = (TObj*)((char*)this + 0x34);
-    sub->F_c43860();
-    *(void**)((char*)this + 0x504) = g_145dca8;
+    F_18660();
+    mLoco.F_c43860();
+    mpVtbl504 = g_145dca8;
     float zero = 0.0f;
-    *(float*)((char*)this + 0x508) = zero;
-    *(float*)((char*)this + 0x50c) = zero;
-    *(float*)((char*)this + 0x510) = zero;
+    mPos508[0] = zero;
+    mPos508[1] = zero;
+    mPos508[2] = zero;
     _ReadWriteBarrier();
-    *(uint8_t*)((char*)this + 0x514) = 0;
-    *(void**)((char*)this + 0x000) = g_1475ff8;
-    *(void**)((char*)this + 0x004) = g_1475fe4;
-    *(void**)((char*)this + 0x034) = g_1475ee8;
-    *(void**)((char*)this + 0x108) = g_1475edc;
-    *(void**)((char*)this + 0x504) = g_1475eb4;
+    mbFlag514 = 0;
+    mpVtbl000 = g_1475ff8;
+    mpVtbl004 = g_1475fe4;
+    mLoco.mpVtbl = g_1475ee8;
+    mpVtbl108 = g_1475edc;
+    mpVtbl504 = g_1475eb4;
     _ReadWriteBarrier();
-    *(uint32_t*)((char*)this + 0x520) = 0;
+    mpTarget520 = 0;
     return this;
 }
 
 // @ 0x00cb9600
-void* TObj::_virtual_dtor(uint8_t param_2)
+void* TObj::_virtual_dtor(uint8_t deleteFlags)
 {
-    uint32_t p = *(uint32_t*)((char*)this + 0x520);
+    uint32_t p = (uint32_t)mpTarget520;
     if (p != 0) {
         ((void(__thiscall*)(uint32_t))VF(p, 0x64))(p);
     }
-    TObj* sub = (TObj*)((char*)this + 0x34);
-    *(uint32_t*)((char*)this + 0x504) = (int)&g_vft_145dca8;
-    sub->F_c432e0();
-    ((TObj*)this)->F_184c0();
-    if ((param_2 & 1) != 0) {
+    mpVtbl504 = g_vft_145dca8;
+    mLoco.F_c432e0();
+    F_184c0();
+    if ((deleteFlags & 1) != 0) {
         FUN_00f47380(this);
     }
     return this;
@@ -5370,11 +5417,11 @@ struct RC_s00cb9780 {
     virtual void fb8();
     virtual void AddRef();   // +0xbc
 };
-TObj::Iter TObj::FUN_00cb9780(void* param_3, void** param_4, char param_5)
+TObj::Iter TObj::FUN_00cb9780(void* pNodeParent, void** pValue, char bForceToLeft)
 {
     int side;
-    if (param_5 == 0 && param_3 != (void*)((char*)this + 4)
-        && *(uint32_t*)param_4 >= *(uint32_t*)((char*)param_3 + 0x10)) {
+    if (bForceToLeft == 0 && pNodeParent != (void*)((char*)this + 4)
+        && *(uint32_t*)pValue >= *(uint32_t*)((char*)pNodeParent + 0x10)) {
         side = 1;
     } else {
         side = 0;
@@ -5383,13 +5430,13 @@ TObj::Iter TObj::FUN_00cb9780(void* param_3, void** param_4, char param_5)
         (int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     void** slot = (void**)((char*)node + 0x10);
     if (slot != 0) {
-        void* val = *param_4;
+        void* val = *pValue;
         *slot = val;
         if (val != 0) {
             ((RC_s00cb9780*)val)->AddRef();
         }
     }
-    FUN_009216a0(node, param_3, (char*)this + 4, side);
+    FUN_009216a0(node, pNodeParent, (char*)this + 4, side);
     ++*(int*)((char*)this + 0x14);
     return Iter(node);
 }
@@ -5494,7 +5541,7 @@ void TObj::FUN_00cb9810()
 }
 
 // @ 0x00cb9b90
-void* TObj::FUN_00cb9b90(uint8_t param_2)
+void* TObj::FUN_00cb9b90(uint8_t deleteFlags)
 {
     uint32_t p = *(uint32_t*)((char*)this + 0x10);
     if (p != 0 && *(uint32_t*)(p - 4) != 0) {
@@ -5502,7 +5549,7 @@ void* TObj::FUN_00cb9b90(uint8_t param_2)
     }
     *(uint32_t*)((char*)this + 0x08) = (int)g_13ec458;
     *(uint32_t*)((char*)this + 0x00) = (int)g_13eb938;
-    if ((param_2 & 1) != 0) {
+    if ((deleteFlags & 1) != 0) {
         FUN_00f47380(this);
     }
     return this;
@@ -6595,7 +6642,7 @@ bool cAttackTick::Update()
                         mid.z = (b[5] + b[2]) * 0.5f;
                         Vector3_s00cb_e640 start = *mpCtx->r118.p->GetPosition();
                         Vector3_s00cb_e640 end = *mpCtx->r118.p->GetPosition();
-                        bool arg538 = false;
+                        bool bFlag538 = false;
                         bool spin;
                         if (!CastTribe(&mpCtx->r118) && !CastCommodityNode(&mpCtx->r118))
                             spin = CastSpatial(&mpCtx->r118) == 0;
@@ -6613,7 +6660,7 @@ bool cAttackTick::Update()
                                     Slot* slot = caster->GetCity()->GetSlot(caster->slotIndex);
                                     Tribe* tribe2 = CastTribe(&slot->r70);
                                     if (!tribe2) {
-                                        arg538 = true;
+                                        bFlag538 = true;
                                     } else {
                                         float k = city->scale + 105.0f;
                                         Obj_s00cb_e640* sub2 = (Obj_s00cb_e640*)((char*)tribe2 + 0x34);
@@ -6631,7 +6678,7 @@ bool cAttackTick::Update()
                                         a2 = sub2->GetPosition();
                                         end = Vector3_s00cb_e640(a2->x + d.x, a2->y + d.y, a2->z + d.z);
                                         if (tribe2 == tribe) {
-                                            arg538 = true;
+                                            bFlag538 = true;
                                             MemberVec* members = city->GetMembers();
                                             int n = (int)(members->mpEnd - members->mpBegin);
                                             for (int i = 0; i < n; ++i) {
@@ -6662,7 +6709,7 @@ bool cAttackTick::Update()
                         proj->SetOwnerId(tribe->GetOwnerId());
                         proj->sub34.SetPosition(&mid);
                         proj->Launch(GetNounManager()->GetOwner(iface->v10()), tribe, member,
-                                     iface->GetTarget(), &start, mpCtx->GetSpeed(), arg538, spin);
+                                     iface->GetTarget(), &start, mpCtx->GetSpeed(), bFlag538, spin);
                     }
                 }
             }

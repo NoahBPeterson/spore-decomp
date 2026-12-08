@@ -6,14 +6,14 @@
 ../src/game/SPGonzago/SPWeapons.cpp  ?Cast@CObj3c80@@QAEPAXH@Z  00cb3c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?Cast@CObj3e20@@QAEPAXH@Z  00cb3e20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?Write@CICBMProjectile@@QAEXPAUIStream@@@Z  00cb44b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPWeapons.cpp  ?f00cb4670_ballistic_execute@@YGXPAUVector3@@@Z  00cb4670  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?f00cb4670_ballistic_execute@@YGXPAUBallisticLocoState@@@Z  00cb4670  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?Set@ProjRefs@@QAEXPAURefCounted@@III0@Z  00cb4950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?Shutdown@cProjectileOwner_s00cb_49e0@@QAEXXZ  00cb49e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?HasLiveTarget@cLocomotionBase@@QAE_NXZ  00cb4a40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?PathUpdated@cPathFollowingLocomotion_s00cb_a050@Simulator@@QAEXXZ  00cb4a70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?SetTool@cFlakProjectile_s00cb_4bd0@@UAEXPAUcToolData_s00cb_4bd0@@@Z  00cb4bd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?HasLiveTarget14@cLocomotionObj14@@QAE_NXZ  00cb4ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPWeapons.cpp  ?f00cb4cc0@@YGXPAUVector3@@@Z  00cb4cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?f00cb4cc0@@YGXPAUVerticalLocoState@@@Z  00cb4cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?f00cb5050@@YIMH@Z  00cb5050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?GetToolStrategy@cLocomotionObj14@@QAEPAXXZ  00cb5420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?GetPositions@cLocomotionObj518@@QAEXPAUVector3@@0@Z  00cb5450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
