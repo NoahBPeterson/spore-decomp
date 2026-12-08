@@ -3134,23 +3134,28 @@ void CICBMProjectile::Write(IStream* s)
 }
 
 // @ 0x00cb4670
-void __stdcall f00cb4670_ballistic_execute(Vector3* self)
+struct BallisticLocoState {
+    Vector3 mDir;                              // +0x00
+    uint8_t pad0c[8];
+    cLocomotiveObject_s00cb_44b0* mpLoco;      // +0x14
+};
+void __stdcall f00cb4670_ballistic_execute(BallisticLocoState* self)
 {
-    Vector3* vel = (*(cLocomotiveObject_s00cb_44b0**)((char*)self + 0x14))->GetPosition();
+    Vector3* vel = self->mpLoco->GetPosition();
     float x = vel->x;
     float y = vel->y;
     float z = vel->z;
     float sum = z * z + x * x;
     float len = (float)sqrt(sum + y * y);
     if (len < 1.0f) {
-        self->x = 0.0f;
-        self->y = 0.0f;
-        self->z = 0.0f;
+        self->mDir.x = 0.0f;
+        self->mDir.y = 0.0f;
+        self->mDir.z = 0.0f;
         return;
     }
     Quaternion q;
-    (*(cLocomotiveObject_s00cb_44b0**)((char*)self + 0x14))->SetOrientation(
-        QuaternionFromDirections(&q, (const Vector3*)&g_169a9e8, self));
+    self->mpLoco->SetOrientation(
+        QuaternionFromDirections(&q, (const Vector3*)&g_169a9e8, &self->mDir));
 }
 
 // @ 0x00cb46f0
@@ -3389,18 +3394,22 @@ struct VertLoco {
 extern Vector3 gVertDir; // 0x0169a9e8
 
 // @ 0x00cb4cc0
-void __stdcall f00cb4cc0(Vector3* self)
+struct VerticalLocoState {
+    Vector3 mDir;                              // +0x00
+    uint8_t pad0c[8];
+    VertLoco* mpLoco;                          // +0x14
+};
+void __stdcall f00cb4cc0(VerticalLocoState* self)
 {
-    VertLoco* obj = *(VertLoco**)((char*)self + 0x14);
-    obj->GetPosition();
-    Vector3* vel = (*(VertLoco**)((char*)self + 0x14))->GetVelocity();
+    self->mpLoco->GetPosition();
+    Vector3* vel = self->mpLoco->GetVelocity();
     Vector3 v;
     v.x = vel->x;
     v.y = vel->y;
     v.z = vel->z;
-    *self = v;
+    self->mDir = v;
     Quaternion q;
-    (*(VertLoco**)((char*)self + 0x14))->SetOrientation(
+    self->mpLoco->SetOrientation(
         QuaternionFromDirections_s00cb_7e50(&q, &gVertDir, &v));
 }
 
