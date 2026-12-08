@@ -2636,7 +2636,6 @@ struct cSPEditorPart;
 // ---- items of slice s004a9920 end
 
 // ---- items of slice s0048d010 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#pragma intrinsic(fabs_s0048_d010)
 struct Vector3T_s0048_d010 {
     float x, y, z;
     Vector3T_s0048_d010() {}
@@ -2669,7 +2668,6 @@ struct HkObj {
     void* F_48dbb0(unsigned flags);             // @ 0x48dbb0
     void* F_48dc50(HkObj* src);                 // @ 0x48dc50
 };
-extern "C" double __cdecl fabs_s0048_d010(double);
 struct hkBool_s0048_d010 {
     char m_bool;
     hkBool_s0048_d010(bool b) { m_bool = (char)b; }
@@ -2800,7 +2798,7 @@ struct hkWorld_s0048_d010 {
                     hkCdPointCollector_s0048_d010& castCollector, hkCdPointCollector_s0048_d010* startCollector);   // @ 0x1082b90
 };
 namespace hkMath {
- inline hkReal fabs_s0048_d010(hkReal r) { return ::fabsf(r); } 
+ inline hkReal fabs(hkReal r) { return ::fabsf(r); } 
 }
 struct Matrix3_s0048_d010 { float m[9]; };
 struct cSPEditorPhysicsWorld_s0048_d010 { hkWorld_s0048_d010* World(); };                // World @ 0x4b91c0
@@ -3006,9 +3004,6 @@ struct hkWorld_s0048_dcd0 {
     void linearCast(const hkCollidable_s0048_dcd0* collA, const hkLinearCastInput_s0048_dcd0& input,
                     hkCdPointCollector_s0048_dcd0& castCollector, hkCdPointCollector_s0048_dcd0* startCollector);   // @ 0x1082b90
 };
-namespace hkMath {
- inline hkReal fabs(hkReal r) { return ::fabsf(r); } 
-}
 struct Matrix3_s0048_dcd0 { float m[9]; };
 struct cSPEditorPhysicsWorld_s0048_dcd0 {
     hkWorld_s0048_dcd0* World();                           // @ 0x4b91c0
@@ -6380,10 +6375,7 @@ namespace EditorUtils {
 }
 }
 namespace SP {
-inline bool IsNaN_s0048_0e90(float f) { return (*(uint32_t*)&f & 0x7fffffff) > 0x7f800000; }
-}
-namespace SP {
-inline bool IsNAN_s0048_0e90(const cSPVector3_s0048_0e90& v) { return IsNaN_s0048_0e90(v.x) || IsNaN_s0048_0e90(v.y) || IsNaN_s0048_0e90(v.z); }  // @ 0x481f00
+inline bool IsNAN(const cSPVector3_s0048_0e90& v) { return IsNaNF(v.x) || IsNaNF(v.y) || IsNaNF(v.z); }  // @ 0x481f00
 }
 namespace SP {
 extern int kMaxPickAttempts;                                                    // @ 0x150c4d0
@@ -6746,7 +6738,7 @@ bool cSPEditorHandleDeform_s0048_0e90::RecordHandlePosition(bool pickGeometry)
 
     int pickTriangleIndex = -1;
     bool hitHull = false;
-    if (IsNAN_s0048_0e90(mPickDirection) || mPickDirection.SquaredLength() < 0.9f)
+    if (IsNAN(mPickDirection) || mPickDirection.SquaredLength() < 0.9f)
         pickGeometry = false;
 
     cIModelWorld_s0048_0e90* modelWorld = mBlock->GetModelWorld();
@@ -7585,7 +7577,7 @@ hkRigidBody_s0048_d010* MoveBlockLowAngleStacking(cSPEditorBlock_s0048_d010* blo
         float hitTop = hitAabb.m_max(2) + hitBody->getRigidMotion()->getPosition()(2);
         float newBottom = blockAabb.m_min(2) + newPosition(2);
         float rise = hitTop - originalZ;
-        float gap = hkMath::fabs_s0048_d010(newBottom - hitTop);
+        float gap = hkMath::fabs(newBottom - hitTop);
         if (gap < 0.05f && rise < 0.05f) {
             stackOn = hitBody;
             result = stackOn;
