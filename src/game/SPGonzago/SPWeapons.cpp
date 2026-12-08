@@ -711,28 +711,12 @@ extern float DAT_0169a9f4;
 #define VF(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
 extern "C" void* __cdecl FUN_00b3d300(uint32_t);                                // SP::NounManager
 extern "C" void* __cdecl FUN_00b3d240_s00cb_91d0(void);
-struct TLoco {
-    void* mpVtbl;                           // +0x00
-    void   F_c43860();                      // 0x00c43860
-    void   F_c432e0();                      // 0x00c432e0
-};
 class TObj {
 public:
-    // data members of cICBM (the constructor and destructor at 0x00cb94b0, 0x00cb9600)
-    void*    mpVtbl000;                     // +0x00
-    void*    mpVtbl004;                     // +0x04
-    uint8_t  pad08[0x2c];
-    TLoco    mLoco;                         // +0x34
-    uint8_t  pad38[0x108 - 0x38];
-    void*    mpVtbl108;                     // +0x108
-    uint8_t  pad10c[0x504 - 0x10c];
-    void*    mpVtbl504;                     // +0x504
-    float    mPos508[3];                    // +0x508
-    uint8_t  mbFlag514;                     // +0x514
-    uint8_t  pad515[0x520 - 0x515];
-    void*    mpTarget520;                   // +0x520
     // ---- reused __thiscall callees (addresses in comments) -------------------
     void   F_18660();                       // 0x00b18660  SP::cGameData::cGameData
+    void   F_c43860();                      // 0x00c43860
+    void   F_c432e0();                      // 0x00c432e0
     void   F_184c0();                       // 0x00b184c0  SP::cGameData::~cGameData
     int    F_b7e3e0();                      // 0x00b7e3e0
     void*  F_b25f40();                      // 0x00b25f40
@@ -5278,35 +5262,37 @@ void cResourceProjectile::Explode()
 // @ 0x00cb94b0
 TObj* TObj::FUN_00cb94b0()
 {
-    F_18660();
-    mLoco.F_c43860();
-    mpVtbl504 = g_145dca8;
+    ((TObj*)this)->F_18660();
+    TObj* sub = (TObj*)((char*)this + 0x34);
+    sub->F_c43860();
+    *(void**)((char*)this + 0x504) = g_145dca8;
     float zero = 0.0f;
-    mPos508[0] = zero;
-    mPos508[1] = zero;
-    mPos508[2] = zero;
+    *(float*)((char*)this + 0x508) = zero;
+    *(float*)((char*)this + 0x50c) = zero;
+    *(float*)((char*)this + 0x510) = zero;
     _ReadWriteBarrier();
-    mbFlag514 = 0;
-    mpVtbl000 = g_1475ff8;
-    mpVtbl004 = g_1475fe4;
-    mLoco.mpVtbl = g_1475ee8;
-    mpVtbl108 = g_1475edc;
-    mpVtbl504 = g_1475eb4;
+    *(uint8_t*)((char*)this + 0x514) = 0;
+    *(void**)((char*)this + 0x000) = g_1475ff8;
+    *(void**)((char*)this + 0x004) = g_1475fe4;
+    *(void**)((char*)this + 0x034) = g_1475ee8;
+    *(void**)((char*)this + 0x108) = g_1475edc;
+    *(void**)((char*)this + 0x504) = g_1475eb4;
     _ReadWriteBarrier();
-    mpTarget520 = 0;
+    *(uint32_t*)((char*)this + 0x520) = 0;
     return this;
 }
 
 // @ 0x00cb9600
 void* TObj::_virtual_dtor(uint8_t deleteFlags)
 {
-    uint32_t p = (uint32_t)mpTarget520;
+    uint32_t p = *(uint32_t*)((char*)this + 0x520);
     if (p != 0) {
         ((void(__thiscall*)(uint32_t))VF(p, 0x64))(p);
     }
-    mpVtbl504 = g_vft_145dca8;
-    mLoco.F_c432e0();
-    F_184c0();
+    TObj* sub = (TObj*)((char*)this + 0x34);
+    *(uint32_t*)((char*)this + 0x504) = (int)&g_vft_145dca8;
+    sub->F_c432e0();
+    ((TObj*)this)->F_184c0();
     if ((deleteFlags & 1) != 0) {
         FUN_00f47380(this);
     }
