@@ -3908,7 +3908,7 @@ namespace Gr {
 inline WinGrid_s0097_b110* Base(WinGridIface_s0097_b110* p) { return (WinGrid_s0097_b110*)((char*)p - 0x20c); }
 }
 namespace Gr {
-inline EA::UTFWin::IWindow* Window_s0097_b110(WinGridIface_s0097_b110* p) { return (EA::UTFWin::IWindow*)((char*)p - 0x208); }
+inline void*    Window_s0097_b110(WinGridIface_s0097_b110* p) { return (char*)p - 0x208; }
 }
 // ---- items of slice s0097b110 end
 
@@ -8543,7 +8543,7 @@ bool WinGridIface_s0097_b110::ScrollCellsVertically(int delta)
 
     if (firstRow != mnFirstVisibleRow) {
         mbDirty = true;
-        EA::UTFWin::IWindow* pWindow = Window_s0097_b110(this);
+        EA::UTFWin::IWindow* pWindow = static_cast<EA::UTFWin::IWindow*>(Window_s0097_b110(this));
         pWindow->SetFlag(8, true);
     }
     return true;
@@ -8597,7 +8597,7 @@ bool WinGridIface_s0097_b110::ScrollCellsHorizontally(int delta)
 
     if (firstCol != mnFirstVisibleCol) {
         mbDirty = true;
-        EA::UTFWin::IWindow* pWindow = Window_s0097_b110(this);
+        EA::UTFWin::IWindow* pWindow = static_cast<EA::UTFWin::IWindow*>(Window_s0097_b110(this));
         pWindow->SetFlag(8, true);
     }
     return true;
@@ -8659,7 +8659,7 @@ bool WinGridIface_s0097_b110::CopyColumns(int srcStart, int dstStart, int count,
 
         if (cur == last) {
             mbDirty = true;
-            EA::UTFWin::IWindow* pWindow = Window_s0097_b110(this);
+            EA::UTFWin::IWindow* pWindow = static_cast<EA::UTFWin::IWindow*>(Window_s0097_b110(this));
             pWindow->SetFlag(8, true);
             return true;
         }
@@ -8723,7 +8723,7 @@ bool WinGridIface_s0097_b110::CopyRows(int srcStart, int dstStart, int count, in
 
         if (cur == last) {
             mbDirty = true;
-            EA::UTFWin::IWindow* pWindow = Window_s0097_b110(this);
+            EA::UTFWin::IWindow* pWindow = static_cast<EA::UTFWin::IWindow*>(Window_s0097_b110(this));
             pWindow->SetFlag(8, true);
             return true;
         }
@@ -8853,7 +8853,7 @@ void WinGridIface_s0097_b110::ResizeColumnToFitCellWindows(int col, int count)
 
     Base(this)->SetSizeCachedActualForRow(0, 0x7fffffff, -1.0f);
     mbDirty = true;
-    EA::UTFWin::IWindow* pWindow = Window_s0097_b110(this);
+    EA::UTFWin::IWindow* pWindow = static_cast<EA::UTFWin::IWindow*>(Window_s0097_b110(this));
     pWindow->SetFlag(8, true);
 }
 }  // namespace Gr
