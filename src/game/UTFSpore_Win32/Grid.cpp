@@ -558,7 +558,11 @@ struct FmtInner { RBNode b; int f10; int pad14; CellFormatExtra v; };
 struct WinGridView {
     void InvalidateView() { VCALL0_s0097_7e50(void, (char*)this - 0x208, 0x90); }             // window 0x90
     void* vptr;                                  // +0
-    uint32_t pad04[(0xb4 - 4) / 4];
+    uint32_t pad04;
+    bool mbDirty;                                // +0x08
+    char pad09[0x9c - 0x09];
+    int mExtraDataType;                          // +0x9c
+    char pada0[0xb4 - 0xa0];
     SparseMatrixFmt   mColFormats;               // +0xb4
     SparseMatrixFmt   mRowFormats;               // +0xe4
     SparseMatrixCells mCells;                    // +0x114
@@ -574,6 +578,9 @@ struct WinGridView {
     bool SetCellExtraData(int col, int row, void* extra);                    // 0x978d30
 };
 struct WinGrid_s0097_7e50 {
+    char pad000[0x264];
+    int mnColumnCount;                                                       // +0x264
+    int mnRowCount;                                                          // +0x268
     void SetSizeCachedActualForColumn(int start, int count, float v);        // 0x978b50
     void SetSizeCachedActualForRow(int start, int count, float v);           // 0x9789a0
 };
@@ -2728,6 +2735,11 @@ struct Alloc {                        // eastl allocator interface
 struct HatIter { void* node; };
 struct HatTable { HatIter* find(HatIter* out, const unsigned& key); };   // 0xa3b2c0
 struct WinGrid_s0097_3dd0 {
+    char pad000[0x210];
+    unsigned mGridFlags;                                                     // +0x210
+    char pad214[0x264 - 0x214];
+    int mnColumnCount;                                                       // +0x264
+    int mnRowCount;                                                          // +0x268
     bool OnKeyDown(int, unsigned, unsigned);  // 0x009741c0 (WinGrid::OnKeyDown)
     void DoArrowKey(unsigned, unsigned);  // 0x00972e90 (WinGrid::DoArrowKey)
     void DoWindowRemoval(int nRow, int nCol, void* pWindow);  // 0x00974a60 (WinGrid::DoWindowRemoval)
@@ -6142,26 +6154,26 @@ bool WinGrid_s0097_3dd0::OnKeyDown(int a1, unsigned key, unsigned flags)
             return true;
         case 0x23: {
             int vis[4] = {0, 0, 0, 0};
-            if ((FLD(unsigned, this, 0x210) & 0x10000) == 0 || (FLD(unsigned, this, 0x210) & 0x8000) == 0)
+            if ((mGridFlags & 0x10000) == 0 || (mGridFlags & 0x8000) == 0)
                 ((VGrid*)((char*)this + 0x20c))->s0xc4(vis);
-            if ((FLD(unsigned, this, 0x210) & 0x8000) == 0) {
+            if ((mGridFlags & 0x8000) == 0) {
                 ((VGrid*)((char*)this + 0x20c))->s0x88(vis[2]);
             } else {
-                int t = FLD(int, this, 0x264);
+                int t = mnColumnCount;
                 if (t != -1 && t != 0) ((VGrid*)((char*)this + 0x20c))->s0x88(t - 1);
             }
-            if ((FLD(unsigned, this, 0x210) & 0x10000) == 0) {
+            if ((mGridFlags & 0x10000) == 0) {
                 ((VGrid*)((char*)this + 0x20c))->s0x8c(vis[3]);
                 return true;
             }
-            int t = FLD(int, this, 0x268);
+            int t = mnRowCount;
             if (t != -1 && t != 0) ((VGrid*)((char*)this + 0x20c))->s0x8c(t - 1);
             return true;
         }
         case 0x2d: {
-            unsigned f = FLD(unsigned, this, 0x210);
-            if (f & 0x80u) FLD(unsigned, this, 0x210) = f & ~0x80u;
-            else           FLD(unsigned, this, 0x210) = f | 0x80u;
+            unsigned f = mGridFlags;
+            if (f & 0x80u) mGridFlags = f & ~0x80u;
+            else           mGridFlags = f | 0x80u;
             return true;
         }
         }
@@ -7730,7 +7742,7 @@ bool WinGridView::SetCellTextStyle(int col, int row, unsigned style)
         mCells.Set(col, row, &cd, 0);
     }
     if (changed) {
-        FLD(char, this, 8) = 1;
+        mbDirty = true;
         void* win = (char*)this - 0x208;
         VCALL2_s0097_7e50(void, win, 0x7c, 8, 1);
     }
@@ -7828,7 +7840,7 @@ bool WinGridView::SetCellBorder(int col, int row, unsigned border, unsigned colo
 // @ 0x009789a0
 void WinGrid_s0097_7e50::SetSizeCachedActualForRow(int start, int count, float v)
 {
-    int t = FLD(int, this, 0x268);
+    int t = mnRowCount;
     int limit = 0x7fffffff;
     if (t != -1 && t != 0) limit = t - 1;
     if (count == 0x7fffffff) {
@@ -7868,7 +7880,7 @@ void WinGrid_s0097_7e50::SetSizeCachedActualForRow(int start, int count, float v
 // @ 0x00978b50
 void WinGrid_s0097_7e50::SetSizeCachedActualForColumn(int start, int count, float v)
 {
-    int t = FLD(int, this, 0x264);
+    int t = mnColumnCount;
     int limit = 0x7fffffff;
     if (t != -1 && t != 0) limit = t - 1;
     if (count == 0x7fffffff) {
@@ -7917,7 +7929,7 @@ void WinGrid_s0097_7e50::SetSizeCachedActualForColumn(int start, int count, floa
 // @ 0x00978d30
 bool WinGridView::SetCellExtraData(int col, int row, void* extra)
 {
-    FLD(int, this, 0x9c) = 1;
+    mExtraDataType = 1;
     if (VCALL2_s0097_7e50(bool, this, 0xd4, col, row)) {
         CellData** pp;
         if (mCells.GetCellPtr(col, row, &pp) && *pp) {
