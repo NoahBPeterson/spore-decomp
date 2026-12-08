@@ -1787,7 +1787,7 @@ typedef void* (__thiscall* FnP1)(void*, u32);
 typedef float (__thiscall* FnF0)(void*);
 typedef u32   (__thiscall* FnU0)(void*);
 typedef void  (__thiscall* FnVis)(void*, int, int);
-void __fastcall FUN_00ed5890(void* self_, int dummy, u32 param_2);  // 0x00ed5890 (defined below; used by a stub's inline body)
+void __fastcall FUN_00ed5890(void* self_, int dummy, u32 newPage);  // 0x00ed5890 (defined below; used by a stub's inline body)
 void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode);  // 0x00ed59e0 (defined below; used by a stub's inline body)
 struct ObjV                            // generic view: thiscall callees as members
 {
@@ -2806,27 +2806,27 @@ bool cSPUIFeedEdit_s0065_d050::ShowAsset(int a, int b)
 // @ 0x0065d6a0
 int* HashtableU64::erase(int* out, int* node, int* bucket)
 {
-  int iVar1 = node[2];
+  int link = node[2];
   out[1] = (int)bucket;
-  out[0] = iVar1;
-  while (iVar1 == 0) {
+  out[0] = link;
+  while (link == 0) {
     out[1] = out[1] + 4;
-    iVar1 = *(int*)out[1];
-    out[0] = iVar1;
+    link = *(int*)out[1];
+    out[0] = link;
   }
-  iVar1 = *bucket;
-  if (iVar1 == (int)node) {
-    *bucket = *(int*)(iVar1 + 8);
+  link = *bucket;
+  if (link == (int)node) {
+    *bucket = *(int*)(link + 8);
     EASTL_allocator_deallocate(node);
     count = count - 1;
     return out;
   }
-  int iVar2 = *(int*)(iVar1 + 8);
-  while (iVar2 != (int)node) {
-    iVar1 = iVar2;
-    iVar2 = *(int*)(iVar2 + 8);
+  int nextLink = *(int*)(link + 8);
+  while (nextLink != (int)node) {
+    link = nextLink;
+    nextLink = *(int*)(nextLink + 8);
   }
-  *(int*)(iVar1 + 8) = *(int*)(iVar2 + 8);
+  *(int*)(link + 8) = *(int*)(nextLink + 8);
   EASTL_allocator_deallocate((void*)node);
   count = count - 1;
   return out;
@@ -3337,19 +3337,19 @@ void cSPUIFeedEdit_s0065_ea00::DoMessage(int msg, void* data)
     }
     else if (p && p[2] == 0x287259f6) {
         int* o = (int*)*p;
-        uint32_t uVar7 = (*(uint32_t(__thiscall*)(void*))Vslot(o, 0x1c))(o);
+        uint32_t controlId = (*(uint32_t(__thiscall*)(void*))Vslot(o, 0x1c))(o);
         int k = (*(int(__thiscall*)(void*))Vslot(o, 0x20))(o);
         if (k == 0x590cb98) {
-            if (uVar7 < ((*(int*)(s + 0xc8) - *(int*)(s + 0xc4)) >> 2)) {
-                cSPUIFeedEditAssetView_s0065_ea00* v = *(cSPUIFeedEditAssetView_s0065_ea00**)(*(int*)(s + 0xc4) + uVar7 * 4);
+            if (controlId < ((*(int*)(s + 0xc8) - *(int*)(s + 0xc4)) >> 2)) {
+                cSPUIFeedEditAssetView_s0065_ea00* v = *(cSPUIFeedEditAssetView_s0065_ea00**)(*(int*)(s + 0xc4) + controlId * 4);
                 RemoveAsset((int)v->mnAssetID, (int)(v->mnAssetID >> 32));
                 return;
             }
         }
         else {
-            if (uVar7 == 0x58b5d7e) { SetPage(*(uint32_t*)(s + 0xac)); return; }
-            if (uVar7 == 0x58b5d84) { SetPage(*(uint32_t*)(s + 0xa8)); return; }
-            if (uVar7 == 0x5937900) {
+            if (controlId == 0x58b5d7e) { SetPage(*(uint32_t*)(s + 0xac)); return; }
+            if (controlId == 0x58b5d84) { SetPage(*(uint32_t*)(s + 0xa8)); return; }
+            if (controlId == 0x5937900) {
                 void* a = (*(void*(__thiscall*)(void*, uint32_t, int))Vslot(mpLayout, 0xf0))(mpLayout, 0x58b5d5b, 1);
                 void* b = (*(void*(__thiscall*)(void*, uint32_t, int))Vslot(mpLayout, 0xf0))(mpLayout, 0x58b5d76, 1);
                 (void)a; (void)b;
@@ -4552,11 +4552,11 @@ void Obj5640::f()
 }
 
 // @ 0x00ed57e0
-void __fastcall FUN_00ed57e0(void* self_, int dummy, u32* param_2)
+void __fastcall FUN_00ed57e0(void* self_, int dummy, u32* pData)
 {
     char* self = (char*)self_;
 
-    if (*param_2 != 0)
+    if (*pData != 0)
     {
         void* holder = *(void**)(self - 0xfc);
         void* src = holder
@@ -4566,9 +4566,9 @@ void __fastcall FUN_00ed57e0(void* self_, int dummy, u32* param_2)
 
         SlotMsg msg(0);
         msg.mD0 = d0;
-        msg.mD1 = param_2[1];
-        msg.mD2 = param_2[2];
-        msg.mD3 = param_2[0];
+        msg.mD1 = pData[1];
+        msg.mD2 = pData[2];
+        msg.mD3 = pData[0];
 
         void* srv = MessageServer();
         ((FnPost)(*(void***)srv)[0x14 / 4])(srv, 0x774e2dc, &msg, 0);
@@ -4580,21 +4580,21 @@ void __fastcall FUN_00ed57e0(void* self_, int dummy, u32* param_2)
 }
 
 // @ 0x00ed5890
-void __fastcall FUN_00ed5890(void* self_, int dummy, u32 param_2)
+void __fastcall FUN_00ed5890(void* self_, int dummy, u32 newPage)
 {
     char* self = (char*)self_;
 
-    if (param_2 == *(u32*)(self + 0x1c))
+    if (newPage == *(u32*)(self + 0x1c))
         return;
 
     SlotMsg msg(0x74baf67);
-    msg.mD0 = param_2;
+    msg.mD0 = newPage;
     msg.mD1 = *(u32*)(self + 0x1c);
 
     void* srv = MessageServer();
     ((FnPost)(*(void***)srv)[0x14 / 4])(srv, msg.mId, &msg, 0);
 
-    *(u32*)(self + 0x1c) = param_2;
+    *(u32*)(self + 0x1c) = newPage;
 
     msg.FUN_00421cf0();
 }
@@ -4927,32 +4927,32 @@ void __fastcall FUN_00ed63a0(Panel_s00ed_57e0* self)
 }
 
 // 0x00ed6540: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ed6540/s00ed6540.cpp
-void __fastcall FUN_00ed6540(void* self_, int dummy, int param_2)
+void __fastcall FUN_00ed6540(void* self_, int dummy, int pageMode)
 {
     char* self = (char*)self_;
     void* sim = *(void**)((char*)G16C7AA4 + 0x74);
 
     if (*(void**)(self + 0x28) != 0)
-        ((FnV1)(*(void***)*(void**)(self + 0x28))[0x1c / 4])(*(void**)(self + 0x28), (void*)param_2);
+        ((FnV1)(*(void***)*(void**)(self + 0x28))[0x1c / 4])(*(void**)(self + 0x28), (void*)pageMode);
 
     if (*(void**)(self + 0x18) != 0)
-        ((ObjV*)*(void**)(self + 0x18))->FUN_00ee3f20((u32)param_2);
+        ((ObjV*)*(void**)(self + 0x18))->FUN_00ee3f20((u32)pageMode);
 
     if (*(void**)(self + 0x30) != 0)
     {
         float f = ((ObjV*)sim)->FUN_00f3e910();
         ((ObjV*)*(void**)(self + 0x30))->FUN_005a7410(f);
-        ((ObjV*)*(void**)(self + 0x30))->FUN_00ed0030((u32)param_2);
+        ((ObjV*)*(void**)(self + 0x30))->FUN_00ed0030((u32)pageMode);
     }
 
     if (*(void**)(self + 0x34) != 0)
     {
         float f = ((ObjV*)*(void**)((char*)G16C7AA4 + 0x18))->FUN_00f325b0();
         ((ObjV*)*(void**)(self + 0x34))->FUN_005a7410(f);
-        ((ObjV*)*(void**)(self + 0x34))->FUN_00ed0030((u32)param_2);
+        ((ObjV*)*(void**)(self + 0x34))->FUN_00ed0030((u32)pageMode);
     }
 
-    ((ObjV*)self)->FUN_00ed59e0((u32)param_2);
+    ((ObjV*)self)->FUN_00ed59e0((u32)pageMode);
 
     int mode = 0;
     char haveSim = ((ObjV*)sim)->FUN_00f41270(&mode);
@@ -5001,10 +5001,10 @@ void Panel_s00ed_6720::Rebuild(int which)
     mPage18->SetActiveB(0);
     (*(void(__thiscall**)(void*, int))(*(uint32_t**)mMenu)[6])(mMenu, 0);
 
-    IWindow_s00ed_6720* piVar1 = 0;
-    IWindow_s00ed_6720* piVar2 = 0;
-    IWindow_s00ed_6720* piVar3 = 0;
-    int uVar4 = 0;
+    IWindow_s00ed_6720* pTabWin = 0;
+    IWindow_s00ed_6720* pIconWin = 0;
+    IWindow_s00ed_6720* pLastIconWin = 0;
+    int lastIconState = 0;
 
     if (which != -1) {
         cAudioSystem* at = GetSystemAT();
@@ -5021,27 +5021,27 @@ void Panel_s00ed_6720::Rebuild(int which)
         mPage3c->Vis(1);
         mPage3c->Hook(0);
 
-        piVar1 = mLayout->FindWindowByID(0x7104132, true);
-        if (piVar1 == 0)
-            piVar2 = 0;
+        pTabWin = mLayout->FindWindowByID(0x7104132, true);
+        if (pTabWin == 0)
+            pIconWin = 0;
         else {
-            (*(void(__thiscall**)(void*))(*(uint32_t**)piVar1)[0])(piVar1);
-            piVar2 = (IWindow_s00ed_6720*)(*(void*(__thiscall**)(void*, uint32_t))(*(uint32_t**)piVar1)[3])(piVar1, 0x8ed27e7a);
+            (*(void(__thiscall**)(void*))(*(uint32_t**)pTabWin)[0])(pTabWin);
+            pIconWin = (IWindow_s00ed_6720*)(*(void*(__thiscall**)(void*, uint32_t))(*(uint32_t**)pTabWin)[3])(pTabWin, 0x8ed27e7a);
         }
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)piVar2)[10])(piVar2, 4, 0);
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)piVar2)[10])(piVar2, 0x20, 0);
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)piVar2)[10])(piVar2, 1, 1);
+        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pIconWin)[10])(pIconWin, 4, 0);
+        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pIconWin)[10])(pIconWin, 0x20, 0);
+        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pIconWin)[10])(pIconWin, 1, 1);
 
-        piVar2 = mLayout->FindWindowByID(0x7104130, true);
-        if (piVar2 == 0)
-            piVar3 = 0;
+        pIconWin = mLayout->FindWindowByID(0x7104130, true);
+        if (pIconWin == 0)
+            pLastIconWin = 0;
         else {
-            (*(void(__thiscall**)(void*))(*(uint32_t**)piVar2)[0])(piVar2);
-            piVar3 = (IWindow_s00ed_6720*)(*(void*(__thiscall**)(void*, uint32_t))(*(uint32_t**)piVar2)[3])(piVar2, 0x8ed27e7a);
+            (*(void(__thiscall**)(void*))(*(uint32_t**)pIconWin)[0])(pIconWin);
+            pLastIconWin = (IWindow_s00ed_6720*)(*(void*(__thiscall**)(void*, uint32_t))(*(uint32_t**)pIconWin)[3])(pIconWin, 0x8ed27e7a);
         }
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)piVar3)[10])(piVar3, 4, 1);
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)piVar3)[10])(piVar3, 0x20, 1);
-        uVar4 = 0;
+        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pLastIconWin)[10])(pLastIconWin, 4, 1);
+        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pLastIconWin)[10])(pLastIconWin, 0x20, 1);
+        lastIconState = 0;
     }
     else if (which == 1) {
         FUN_00ef13b0(1);
@@ -5050,45 +5050,45 @@ void Panel_s00ed_6720::Rebuild(int which)
         return;
     }
     else if (which == 2) {
-        piVar1 = mLayout->FindWindowByID(0x7105378, true);
-        if (piVar1 != 0)
-            (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)piVar1)[0x1f])(piVar1, 1, 1);
+        pTabWin = mLayout->FindWindowByID(0x7105378, true);
+        if (pTabWin != 0)
+            (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pTabWin)[0x1f])(pTabWin, 1, 1);
         (*(void(__thiscall**)(void*, int))(*(uint32_t**)mMenu)[6])(mMenu, 1);
         mPage30->AsInterface(1);
         mPage3c->Vis(1);
         mPage3c->Hook(2);
 
-        piVar1 = mLayout->FindWindowByID(0x7104132, true);
-        if (piVar1 == 0)
-            piVar2 = 0;
+        pTabWin = mLayout->FindWindowByID(0x7104132, true);
+        if (pTabWin == 0)
+            pIconWin = 0;
         else {
-            (*(void(__thiscall**)(void*))(*(uint32_t**)piVar1)[0])(piVar1);
-            piVar2 = (IWindow_s00ed_6720*)(*(void*(__thiscall**)(void*, uint32_t))(*(uint32_t**)piVar1)[3])(piVar1, 0x8ed27e7a);
+            (*(void(__thiscall**)(void*))(*(uint32_t**)pTabWin)[0])(pTabWin);
+            pIconWin = (IWindow_s00ed_6720*)(*(void*(__thiscall**)(void*, uint32_t))(*(uint32_t**)pTabWin)[3])(pTabWin, 0x8ed27e7a);
         }
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)piVar2)[10])(piVar2, 4, 1);
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)piVar2)[10])(piVar2, 0x20, 1);
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)piVar2)[10])(piVar2, 1, 0);
+        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pIconWin)[10])(pIconWin, 4, 1);
+        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pIconWin)[10])(pIconWin, 0x20, 1);
+        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pIconWin)[10])(pIconWin, 1, 0);
 
-        piVar2 = mLayout->FindWindowByID(0x7104130, true);
-        if (piVar2 == 0)
-            piVar3 = 0;
+        pIconWin = mLayout->FindWindowByID(0x7104130, true);
+        if (pIconWin == 0)
+            pLastIconWin = 0;
         else {
-            (*(void(__thiscall**)(void*))(*(uint32_t**)piVar2)[0])(piVar2);
-            piVar3 = (IWindow_s00ed_6720*)(*(void*(__thiscall**)(void*, uint32_t))(*(uint32_t**)piVar2)[3])(piVar2, 0x8ed27e7a);
+            (*(void(__thiscall**)(void*))(*(uint32_t**)pIconWin)[0])(pIconWin);
+            pLastIconWin = (IWindow_s00ed_6720*)(*(void*(__thiscall**)(void*, uint32_t))(*(uint32_t**)pIconWin)[3])(pIconWin, 0x8ed27e7a);
         }
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)piVar3)[10])(piVar3, 4, 0);
-        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)piVar3)[10])(piVar3, 0x20, 0);
-        uVar4 = 1;
+        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pLastIconWin)[10])(pLastIconWin, 4, 0);
+        (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pLastIconWin)[10])(pLastIconWin, 0x20, 0);
+        lastIconState = 1;
     }
     else {
         return;
     }
 
-    (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)piVar3)[10])(piVar3, 1, uVar4);
-    if (piVar2 != 0)
-        (*(void(__thiscall**)(void*))(*(uint32_t**)piVar2)[1])(piVar2);
-    if (piVar1 != 0)
-        (*(void(__thiscall**)(void*))(*(uint32_t**)piVar1)[1])(piVar1);
+    (*(void(__thiscall**)(void*, int, int))(*(uint32_t**)pLastIconWin)[10])(pLastIconWin, 1, lastIconState);
+    if (pIconWin != 0)
+        (*(void(__thiscall**)(void*))(*(uint32_t**)pIconWin)[1])(pIconWin);
+    if (pTabWin != 0)
+        (*(void(__thiscall**)(void*))(*(uint32_t**)pTabWin)[1])(pTabWin);
 }
 
 // @ 0x00ed6a10
@@ -5341,122 +5341,122 @@ void Panel_s00ed_6720::BadgeAutoTest()
     c = AchievementsController(0xabc8af1a, 1); c->AutoTest(0xabc8af1a, 1);
     c = AchievementsController(0xec310ad9, 1); c->AutoTest(0xec310ad9, 1);
 
-    uint32_t* pi = *(uint32_t**)((char*)g_16c7aa4_s00ed_6720->sim + 0x10);
-    if (pi != 0)
-        (*(void(__thiscall**)(uint32_t*))(*(uint32_t**)pi)[0])(pi);
+    uint32_t* pRecordStore = *(uint32_t**)((char*)g_16c7aa4_s00ed_6720->sim + 0x10);
+    if (pRecordStore != 0)
+        (*(void(__thiscall**)(uint32_t*))(*(uint32_t**)pRecordStore)[0])(pRecordStore);
 
-    int local_24 = 0;    // count of 0x2b978c46
-    int local_c  = 0;    // count of 0x9ea3031a
-    int local_1c = 0;    // count of 0x372e2c04
-    int local_14 = 0;    // count of 0xccc35c46
-    int local_10 = 0;    // count of 0x65672ade
-    int local_28 = 0;    // count of 0x24682294
-    int local_20 = 0;    // count of 0x2399be55
-    bool bVar5 = true;
-    bool bVar6 = true;
-    bool bVar7 = true;
+    int numKindA = 0;    // count of 0x2b978c46
+    int numSubKindA  = 0;    // count of 0x9ea3031a
+    int numSubKindB = 0;    // count of 0x372e2c04
+    int numSubKindC = 0;    // count of 0xccc35c46
+    int numSubKindD = 0;    // count of 0x65672ade
+    int numKindB = 0;    // count of 0x24682294
+    int numKindC = 0;    // count of 0x2399be55
+    bool noneFlagged = true;
+    bool allMatch = true;
+    bool allSingleState = true;
 
-    uint32_t* puVar10;
-    if (pi[0x2c24 / 4] < 0x3fffffff)
-        puVar10 = (uint32_t*)(pi[0x2c24 / 4] * 0x238 + pi[0x2c10 / 4]);
+    uint32_t* pRecord;
+    if (pRecordStore[0x2c24 / 4] < 0x3fffffff)
+        pRecord = (uint32_t*)(pRecordStore[0x2c24 / 4] * 0x238 + pRecordStore[0x2c10 / 4]);
     else
-        puVar10 = (uint32_t*)pi[0x2c14 / 4];
-    uint32_t* puVar2 = (uint32_t*)pi[0x2c14 / 4];
+        pRecord = (uint32_t*)pRecordStore[0x2c14 / 4];
+    uint32_t* pRecordEnd = (uint32_t*)pRecordStore[0x2c14 / 4];
 
-    if (puVar2 != puVar10) {
-        int* iVar13  = (int*)pi[0x2bf4 / 4];
-        int* piVar14 = (int*)pi[0x2bf8 / 4];
+    if (pRecordEnd != pRecord) {
+        int* pAssetBegin  = (int*)pRecordStore[0x2bf4 / 4];
+        int* pAssetEnd = (int*)pRecordStore[0x2bf8 / 4];
         do {
-            int* piVar11 = (int*)FUN_00ed29b0(iVar13, piVar14, puVar10 + 1,
-                                              (char)pi[0x2c08 / 4]);
-            if (piVar11 != piVar14 && *piVar11 <= (int)puVar10[1] &&
-                piVar11 != piVar11 + 0x9fa) {
-                int iVar12 = piVar11[8];
-                int iVar3  = piVar11[3];
-                if (iVar3 == 0x2399be55) {
-                    local_20++;
+            int* pFound = (int*)FUN_00ed29b0(pAssetBegin, pAssetEnd, pRecord + 1,
+                                              (char)pRecordStore[0x2c08 / 4]);
+            if (pFound != pAssetEnd && *pFound <= (int)pRecord[1] &&
+                pFound != pFound + 0x9fa) {
+                int subKind = pFound[8];
+                int kind  = pFound[3];
+                if (kind == 0x2399be55) {
+                    numKindC++;
                 }
-                else if (iVar3 == 0x24682294) {
-                    local_28++;
+                else if (kind == 0x24682294) {
+                    numKindB++;
                 }
-                else if (iVar3 == 0x2b978c46) {
-                    local_24++;
-                    if (iVar12 == (int)0x9ea3031a)
-                        local_c++;
-                    else if (iVar12 == 0x372e2c04)
-                        local_1c++;
-                    else if (iVar12 == (int)0xccc35c46)
-                        local_14++;
-                    else if (iVar12 == 0x65672ade)
-                        local_10++;
+                else if (kind == 0x2b978c46) {
+                    numKindA++;
+                    if (subKind == (int)0x9ea3031a)
+                        numSubKindA++;
+                    else if (subKind == 0x372e2c04)
+                        numSubKindB++;
+                    else if (subKind == (int)0xccc35c46)
+                        numSubKindC++;
+                    else if (subKind == 0x65672ade)
+                        numSubKindD++;
                 }
             }
             do {
-                uint32_t uVar4 = *puVar10;
-                puVar10 += 0x8e;
-                if ((uVar4 >> 0x1e & 1) != 0) break;
-            } while ((int)*puVar10 < 0);
-        } while (puVar2 != puVar10);
+                uint32_t recordFlags = *pRecord;
+                pRecord += 0x8e;
+                if ((recordFlags >> 0x1e & 1) != 0) break;
+            } while ((int)*pRecord < 0);
+        } while (pRecordEnd != pRecord);
     }
 
     {
-        int iVar13 = pi[0x2bf4 / 4];
-        if (iVar13 != (int)pi[0x2bf8 / 4]) {
-            int* piVar14 = (int*)(iVar13 + 0xc);
+        int assetAddr = pRecordStore[0x2bf4 / 4];
+        if (assetAddr != (int)pRecordStore[0x2bf8 / 4]) {
+            int* pAssetKey = (int*)(assetAddr + 0xc);
             do {
-                if (AssetDataList(*piVar14, 0)) {
-                    if (bVar5 && FUN_00552300(piVar14 - 1) != 0)
-                        bVar5 = false;
-                    if (bVar6 && Panel_Match(piVar14[-1], *piVar14, piVar14[1]) == 0)
-                        bVar6 = false;
+                if (AssetDataList(*pAssetKey, 0)) {
+                    if (noneFlagged && FUN_00552300(pAssetKey - 1) != 0)
+                        noneFlagged = false;
+                    if (allMatch && Panel_Match(pAssetKey[-1], *pAssetKey, pAssetKey[1]) == 0)
+                        allMatch = false;
                 }
                 {
-                    int iVar12 = piVar14[0x1b];
-                    if (iVar12 != piVar14[0x1c]) {
+                    int pEntry = pAssetKey[0x1b];
+                    if (pEntry != pAssetKey[0x1c]) {
                         do {
-                            if ((*piVar14 == 0x2b978c46 || *piVar14 == 0x24682294) &&
-                                (!bVar7 || *(int*)(iVar12 + 0x4ac) != 1))
-                                bVar7 = false;
-                            iVar12 += 0x4e0;
-                        } while (iVar12 != piVar14[0x1c]);
+                            if ((*pAssetKey == 0x2b978c46 || *pAssetKey == 0x24682294) &&
+                                (!allSingleState || *(int*)(pEntry + 0x4ac) != 1))
+                                allSingleState = false;
+                            pEntry += 0x4e0;
+                        } while (pEntry != pAssetKey[0x1c]);
                     }
                 }
-                iVar13 += 0x27e8;
-                piVar14 += 0x9fa;
-            } while (iVar13 != (int)pi[0x2bf8 / 4]);
+                assetAddr += 0x27e8;
+                pAssetKey += 0x9fa;
+            } while (assetAddr != (int)pRecordStore[0x2bf8 / 4]);
         }
     }
 
-    if (local_24 == 0) {
+    if (numKindA == 0) {
         c = AchievementsController(0xe55af32f, 1); c->AutoTest(0xe55af32f, 1);
     }
-    if (0 < local_c)  { c = AchievementsController(0x62d8b529, local_c);  c->AutoTest(0x62d8b529, local_c); }
-    if (0 < local_1c) { c = AchievementsController(0xeec38869, local_1c); c->AutoTest(0xeec38869, local_1c); }
-    if (0 < local_14) { c = AchievementsController(0xaeda120e, local_14); c->AutoTest(0xaeda120e, local_14); }
-    if (0 < local_10) { c = AchievementsController(0x5191a2e3, local_10); c->AutoTest(0x5191a2e3, local_10); }
-    if (0 < local_1c && 0 < local_14 && 0 < local_10) {
+    if (0 < numSubKindA)  { c = AchievementsController(0x62d8b529, numSubKindA);  c->AutoTest(0x62d8b529, numSubKindA); }
+    if (0 < numSubKindB) { c = AchievementsController(0xeec38869, numSubKindB); c->AutoTest(0xeec38869, numSubKindB); }
+    if (0 < numSubKindC) { c = AchievementsController(0xaeda120e, numSubKindC); c->AutoTest(0xaeda120e, numSubKindC); }
+    if (0 < numSubKindD) { c = AchievementsController(0x5191a2e3, numSubKindD); c->AutoTest(0x5191a2e3, numSubKindD); }
+    if (0 < numSubKindB && 0 < numSubKindC && 0 < numSubKindD) {
         c = AchievementsController(0xa9d241a5, 1); c->AutoTest(0xa9d241a5, 1);
     }
-    if (0 < local_28) { c = AchievementsController(0x60aec253, local_28); c->AutoTest(0x60aec253, local_28); }
-    if (0 < local_20) { c = AchievementsController(0x836a79ce, local_20); c->AutoTest(0x836a79ce, local_20); }
-    if (bVar5 && (0 < local_20 || 0 < local_28 || 0 < local_24)) {
+    if (0 < numKindB) { c = AchievementsController(0x60aec253, numKindB); c->AutoTest(0x60aec253, numKindB); }
+    if (0 < numKindC) { c = AchievementsController(0x836a79ce, numKindC); c->AutoTest(0x836a79ce, numKindC); }
+    if (noneFlagged && (0 < numKindC || 0 < numKindB || 0 < numKindA)) {
         c = AchievementsController(0x280d4a31, 1); c->AutoTest(0x280d4a31, 1);
     }
-    if (bVar6 && (0 < local_20 || 0 < local_28 || 0 < local_24)) {
+    if (allMatch && (0 < numKindC || 0 < numKindB || 0 < numKindA)) {
         c = AchievementsController(0x5c324dc2, 1); c->AutoTest(0x5c324dc2, 1);
     }
-    if (99 < local_20 + local_28 + local_24) {
+    if (99 < numKindC + numKindB + numKindA) {
         c = AchievementsController(0x88b15773, 1); c->AutoTest(0x88b15773, 1);
     }
-    if (bVar7 && (0 < local_28 || 0 < local_24)) {
+    if (allSingleState && (0 < numKindB || 0 < numKindA)) {
         c = AchievementsController(0x3b23cfa9, 1); c->AutoTest(0x3b23cfa9, 1);
     }
     if (g_16c7aa4_s00ed_6720->sim->f327f0()) {
         c = AchievementsController(0xe5e6d992, 1); c->AutoTest(0xe5e6d992, 1);
     }
 
-    if (pi != 0)
-        (*(void(__thiscall**)(uint32_t*))(*(uint32_t**)pi)[1])(pi);
+    if (pRecordStore != 0)
+        (*(void(__thiscall**)(uint32_t*))(*(uint32_t**)pRecordStore)[1])(pRecordStore);
 }
 
 // @ 0x00ed7490
