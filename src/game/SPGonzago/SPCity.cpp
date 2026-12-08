@@ -2650,9 +2650,27 @@ typedef char cCulturalTargetSizeCheck[(sizeof(cCulturalTarget_s00bd_a190) == 0x2
 typedef void (__thiscall *Void0)(void*);
 typedef void (__thiscall *Void1)(void*, void*);
 typedef int  (__thiscall *Int1)(void*, int);
+struct Transform2f0 {
+    int mX;                 // +0x00
+    int mY;                 // +0x04
+    int mZ;                 // +0x08
+    float mW;               // +0x0c
+    int mE;                 // +0x10
+    Transform2f0(int x, int y, int z, float w, int e) {
+        mE = e;
+        mX = x;
+        mY = y;
+        mZ = z;
+        mW = w;
+    }
+};
+struct Holder70 {
+    char pad00[0x50];
+    Transform2f0 mTransform;    // +0x50
+};
 struct Obj2f0 {
     char pad00[0x70];
-    char* mp70;                 // +0x70
+    Holder70* mp70;             // +0x70
     char pad74[0x320 - 0x74];
     int m320;                   // +0x320
     char pad324[0x51c - 0x324];
@@ -3308,7 +3326,21 @@ struct RBNode_s00bd_ee20 {
     uint32_t mKey;                  // +0x10
     uint32_t mValue;                // +0x14
 };
+struct PairElem { uint32_t mKey, mValue; };
+struct RBHeader {
+    RBNode_s00bd_ee20* mpParent;    // +0x0
+    RBNode_s00bd_ee20* mpFirst;     // +0x4
+    RBNode_s00bd_ee20* mpLast;      // +0x8
+    char pad0c[4];
+    uint32_t mSize;                 // +0x10
+};
 struct CityFlatten {
+    char pad000[0x5a4];
+    RBHeader mMap5a4;               // +0x5a4
+    char pad5b8[0x5c0 - 0x5b8];
+    RBHeader mMap5c0;               // +0x5c0
+    char pad5d4[0x5dc - 0x5d4];
+    RBHeader mMap5dc;               // +0x5dc
     void Flatten5a4(PairVec* dst);
     void Flatten5c0(PairVec* dst);
     void Flatten5dc(PairVec* dst);
@@ -7257,22 +7289,8 @@ void __fastcall FUN_00bdd2f0(Obj2f0* self)
 
     self->Notify();
 
-    struct Transform2f0 {
-        int mX;                 // +0x50
-        int mY;                 // +0x54
-        int mZ;                 // +0x58
-        float mW;               // +0x5c
-        int mE;                 // +0x60
-        Transform2f0(int x, int y, int z, float w, int e) {
-            mE = e;
-            mX = x;
-            mY = y;
-            mZ = z;
-            mW = w;
-        }
-    };
     int zero = 0;
-    *(Transform2f0*)(self->mp70 + 0x50) =
+    self->mp70->mTransform =
         Transform2f0(self->m51c, self->m520, self->m524,
                      kGrowStep, zero);
 }
@@ -8326,10 +8344,10 @@ bool IdHost::AddUniqueId(uint32_t id)
 // @ 0x00bdf750
 void CityFlatten::Flatten5a4(PairVec* dst)
 {
-    dst->reserve(*(uint32_t*)((char*)this + 0x5b4));
+    dst->reserve(mMap5a4.mSize);
     dst->eraseAt(dst->mpBegin, dst->mpEnd);
-    RBNode_s00bd_ee20* node = *(RBNode_s00bd_ee20**)((char*)this + 0x5a8);
-    RBNode_s00bd_ee20* sentinel = (RBNode_s00bd_ee20*)((char*)this + 0x5a4);
+    RBNode_s00bd_ee20* node = mMap5a4.mpFirst;
+    RBNode_s00bd_ee20* sentinel = (RBNode_s00bd_ee20*)&mMap5a4;
     while (node != sentinel) {
         char* end = (char*)dst->mpEnd;
         uint32_t key = node->mKey;
@@ -8353,10 +8371,10 @@ void CityFlatten::Flatten5a4(PairVec* dst)
 // 0x00bdf7e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bdf7e0/s00bdf7e0.cpp
 void CityFlatten::Flatten5c0(PairVec* dst)
 {
-    dst->reserve(*(uint32_t*)((char*)this + 0x5d0));
+    dst->reserve(mMap5c0.mSize);
     dst->eraseAt(dst->mpBegin, dst->mpEnd);
-    RBNode_s00bd_ee20* node = *(RBNode_s00bd_ee20**)((char*)this + 0x5c4);
-    RBNode_s00bd_ee20* sentinel = (RBNode_s00bd_ee20*)((char*)this + 0x5c0);
+    RBNode_s00bd_ee20* node = mMap5c0.mpFirst;
+    RBNode_s00bd_ee20* sentinel = (RBNode_s00bd_ee20*)&mMap5c0;
     while (node != sentinel) {
         uint32_t val = node->mValue;
         uint32_t key = node->mKey;
@@ -8380,10 +8398,10 @@ void CityFlatten::Flatten5c0(PairVec* dst)
 // @ 0x00bdf880
 void CityFlatten::Flatten5dc(PairVec* dst)
 {
-    dst->reserve(*(uint32_t*)((char*)this + 0x5ec));
+    dst->reserve(mMap5dc.mSize);
     dst->eraseAt(dst->mpBegin, dst->mpEnd);
-    RBNode_s00bd_ee20* node = *(RBNode_s00bd_ee20**)((char*)this + 0x5e0);
-    RBNode_s00bd_ee20* sentinel = (RBNode_s00bd_ee20*)((char*)this + 0x5dc);
+    RBNode_s00bd_ee20* node = mMap5dc.mpFirst;
+    RBNode_s00bd_ee20* sentinel = (RBNode_s00bd_ee20*)&mMap5dc;
     while (node != sentinel) {
         uint32_t val = node->mValue;
         uint32_t key = node->mKey;
@@ -8395,8 +8413,8 @@ void CityFlatten::Flatten5dc(PairVec* dst)
             if (end < (char*)dst->mpCapacity) {
                 dst->mpEnd = end + 8;
                 if (end != 0) {
-                    ((uint32_t*)end)[0] = key;
-                    ((uint32_t*)end)[1] = val;
+                    ((PairElem*)end)->mKey = key;
+                    ((PairElem*)end)->mValue = val;
                 }
             } else {
                 dst->DoInsertValue(end, pair);
