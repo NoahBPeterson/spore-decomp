@@ -1800,16 +1800,6 @@ struct ObjV                            // generic view: thiscall callees as memb
 {
     // panel / page plumbing
     void  FUN_00ed5330(u32);             // 0x00ed5330  Panel::SetMode
-    void  FUN_00ed4c70(int);             // 0x00ed4c70  Panel::Select
-    void  FUN_00ed5890(u32);             // 0x00ed5890  page (set page id)
-    void  FUN_00ed59e0(u32);             // 0x00ed59e0
-    void  FUN_00ed2f30();                // 0x00ed2f30
-    void  FUN_00edb6c0();                // 0x00edb6c0
-    void  FUN_00ed0660();                // 0x00ed0660  cEditorPage::Shutdown
-    void  FUN_00ed0030(u32);             // 0x00ed0030  cEditorPage::Update
-    void  FUN_00e02e10();                // 0x00e02e10
-    void  FUN_00ee12c0();                // 0x00ee12c0
-    void  FUN_00ee3f20(u32);             // 0x00ee3f20
     void  FUN_00ef79d0();                // 0x00ef79d0
     void  FUN_00ef72b0();                // 0x00ef72b0  ScenarioTutorials_ClearPending
     void  FUN_00f190a0();                // 0x00f190a0  cScenarioPlayProgressBar::Reset
@@ -1819,13 +1809,6 @@ struct ObjV                            // generic view: thiscall callees as memb
     char  FUN_00ec4320();                // 0x00ec4320
     int   FUN_00a42730();                // 0x00a42730  GetCurrentGameMode
     void* FUN_00f3d780(void*);           // 0x00f3d780
-    float FUN_00f3e910();                // 0x00f3e910
-    float FUN_00f325b0();                // 0x00f325b0
-    char  FUN_00f41270(int*);            // 0x00f41270  sim (mode out)
-    char  FUN_00f3b920();                // 0x00f3b920
-    void  FUN_005a7410(float);           // 0x005a7410
-    void* FUN_008105b0(u32, int);        // 0x008105b0  cSPUILayout::FindWindowByID
-    void  FUN_00811ad0(int);             // 0x00811ad0  cSPUILayout::Shutdown
     void  FUN_005fdf40();                // 0x005fdf40  UI::AchievementNotifier::Update
     // geometry
     void* FUN_00b81630(void*, void*);            // 0x00b81630
