@@ -213,6 +213,8 @@ struct CRefHolder {                                           // cTribeViewHolde
     void* FUN_00cd4720(void* a, cRefBase* p);                 // 0x00cd4720
 };
 struct CIcon {                                                // tribe icon widget
+    char pad00[0x168];
+    char mb168;                                               // +0x168
     void FUN_00b13bb0(void* a);                               // 0x00b13bb0
     void FUN_00b16270();                                      // 0x00b16270
 };
@@ -361,7 +363,10 @@ public:
     uint32_t pad28[6];             // +0x28..+0x3f
     unsigned char* mPtr_40;        // +0x40
     unsigned char* mPtr_44;        // +0x44
-    uint32_t pad48[0x60];          // +0x48..+0x1c7 (the cSPTimer at +0x1a8 is reached by Timer_Reset())
+    uint32_t pad48[0x55];          // +0x48..+0x19b
+    cRefBase* mpObj19c;            // +0x19c
+    uint32_t pad1a0[2];            // +0x1a0..+0x1a7
+    uint32_t pad1a8[8];            // +0x1a8..+0x1c7 (the cSPTimer at +0x1a8 is reached by Timer_Reset())
     void* mp_1c8;                  // +0x1c8
     void* mp_1cc;                  // +0x1cc  (first RemoveHandler arg)
     void* mp_1d0;                  // +0x1d0
@@ -373,13 +378,20 @@ public:
     unsigned char pad229[0x12];    // +0x229..+0x23a
     void* mp_23c;                  // +0x23c
     void* mp_240;                  // +0x240
-    uint32_t pad244[4];            // +0x244..+0x253 (mb_24a at +0x24a, mp_250 at +0x250: see Flag24a()/Obj250())
+    uint32_t pad244[1];            // +0x244..+0x247
+    unsigned char pad248;          // +0x248
+    unsigned char mb_249;          // +0x249
+    unsigned char mb_24a;          // +0x24a
+    unsigned char pad24b[5];       // +0x24b..+0x24f
+    cRefBase* mpObj250;            // +0x250
     void* mp_254;                  // +0x254
     uint32_t pad258[0x4f];         // +0x258..+0x393
     void* mp_394;                  // +0x394  mission manager / next strategy
     void* mp_398;                  // +0x398  effect object (s00cd68d0's Teardown)
     uint32_t pad39c[1];            // +0x39c..+0x39f
-    unsigned char pad3a0[3];       // +0x3a0..+0x3a2
+    unsigned char pad3a0;          // +0x3a0
+    unsigned char mb_3a1;          // +0x3a1
+    unsigned char mb_3a2;          // +0x3a2
     unsigned char mb_3a3;          // +0x3a3  (read by F_cd5e40's GetTribeCursorID path)
     unsigned char pad3a4[4];       // +0x3a4..+0x3a7 (the earlier landing's trailing pad)
 
@@ -403,8 +415,6 @@ public:
     void Timer_Reset() { ((cSPTimer*)((char*)this + 0x1a8))->Reset(); }
     // the ID->object hashtable at +0xa8 (s00cd6e40's HasObject); SP::TribeObjectTable is its slice-defined view
     SP::TribeObjectTable& Objects() { return *(SP::TribeObjectTable*)((char*)this + 0xa8); }
-    unsigned char& Flag24a() { return *(unsigned char*)((char*)this + 0x24a); }   // s00cd68d0's Teardown clears it
-    void*& Obj250() { return *(void**)((char*)this + 0x250); }                      // s00cd68d0: released and cleared
     bool AllowAllObjects() { return *(bool*)((char*)this + 0x198) != 0; }           // s00cd6ef0's gate at +0x198
     cLocalInputState_s00cd_7530* mInput7530() { return (cLocalInputState_s00cd_7530*)((char*)this + 0x1e0); }  // s00cd7530's input state
 };
@@ -2590,7 +2600,7 @@ struct cTribeInputStrategy {
     char pad[0x5c];
     cTribeModeController* mpModeController;    // +0x5c
 
-    void RestorePlanner(int param_2);
+    void RestorePlanner(int plannerId);
 };  // namespace SP
 }
 // ---- items of slice s00ccece0 end
@@ -3918,6 +3928,33 @@ struct Vector304 {
 };
 // ---- items of slice s00cd7d90 end
 
+// ---- typed views of the app's UI objects, reached through their vtables by the tribe-mode functions below
+struct cTribeIconPanel {
+    virtual void _v0(); virtual void _v1(); virtual void _v2();
+    virtual CIcon* FindIcon(int id);                          // +0x0c
+};
+struct cTribeUIRoot {
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3();
+    virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7();
+    virtual void _v8(); virtual void _v9(); virtual void _v10(); virtual void _v11();
+    virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
+    virtual cTribeIconPanel* FindPanel(int id);               // +0x40
+};
+struct cSporeApp {
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3();
+    virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7();
+    virtual void _v8(); virtual void _v9(); virtual void _v10(); virtual void _v11();
+    virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
+    virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19();
+    virtual cTribeUIRoot* GetUIRoot();                        // +0x50
+};
+struct cTribeSpeciesSource {                                  // the sub-object at a tribe's +0x120
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3();
+    virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7();
+    virtual void _v8(); virtual void _v9(); virtual void _v10();
+    virtual void* GetSpecies(int index);                      // +0x2c
+};
+
 // @ 0x00cceae0
 u32 cSPUITCCCursorStrategy::FUN_00cceae0(void* obj, u32 mode, void* arg3)
 {
@@ -3988,18 +4025,18 @@ u32 cSPUITCCCursorStrategy::FUN_00cceca0(void* a, void* b)
 
 // @ 0x00ccef10
 namespace SP {
-void cTribeInputStrategy::RestorePlanner(int param_2)
+void cTribeInputStrategy::RestorePlanner(int plannerId)
 {
     cTribeModeController* c = mpModeController;
     if (!c)
         return;
     if (c->IsPlacing())
         return;
-    if (param_2 == -1)
+    if (plannerId == -1)
         return;
     cMessagePtr msg(new (g_allocTag, 0, 0, 0, 0) cMessage(0));
     msg->mMessageID = 0xb2699146;
-    msg->mData08 = param_2;
+    msg->mData08 = plannerId;
     MessageServer()->PostMSG(msg->mMessageID, msg.mpMessage, 0, 0);
 }
 }  // namespace SP
@@ -4572,15 +4609,15 @@ void TM::F_cd3e60()
 // @ 0x00cd3f20
 void F_cd3f20(uint32_t idx)
 {
-    int local_c = 0;
-    int local_8 = 0;
-    if (GetPropertyAsUint32Array(g_1581288, 0xf5bf4d8e, &local_c, &local_8)
-        && local_c > 0 && (uint32_t)local_c > idx) {
+    int valueCount = 0;
+    int valuesAddr = 0;
+    if (GetPropertyAsUint32Array(g_1581288, 0xf5bf4d8e, &valueCount, &valuesAddr)
+        && valueCount > 0 && (uint32_t)valueCount > idx) {
         CTerrain_s00cd_3480* te = ((CMgr_s00cd_3480*)NounManager())->GetCurrentTerrainSphere();
-        int v = *(int*)(local_8 + (int)idx * 4);
-        int local_4 = 0;
-        te->F_00c77380(0x055d6335, &local_4);
-        te->F_00c79f00(0x055d6335, local_4 + v);
+        int v = *(int*)(valuesAddr + (int)idx * 4);
+        int current = 0;
+        te->F_00c77380(0x055d6335, &current);
+        te->F_00c79f00(0x055d6335, current + v);
     }
 }
 
@@ -4893,10 +4930,11 @@ NOINLINE int FUN_00cd4770(char* self, void* other)
 NOINLINE void FUN_00cd49a0()
 {
     FreeButtonTable();
-    int* pi = *(int**)((char*)g_crew + 0x19c);
+    cTribeModeStrategy* crew = (cTribeModeStrategy*)g_crew;
+    cRefBase* pi = crew->mpObj19c;
     if (pi) {
-        *(void**)((char*)g_crew + 0x19c) = 0;
-        (*(void(__fastcall**)(int*))(*(int*)pi + 4))(pi);
+        crew->mpObj19c = 0;
+        pi->Release();
     }
 }
 
@@ -4957,46 +4995,44 @@ NOINLINE void FUN_00cd49d0(char* a, char* b, char* src)
 }
 
 // @ 0x00cd4b70
-NOINLINE void __fastcall FUN_00cd4b70(char* self, int, int v)
+NOINLINE void __fastcall FUN_00cd4b70(cTribeModeStrategy* self, int, int v)
 {
     void* cam = GetCameraCtl();
     char b;
-    if (cam && *(char*)((char*)GetCameraCtl() + 0x390))
+    if (cam && ((CameraCtl*)GetCameraCtl())->mMode390)
         b = 0;
     else
         b = (char)v;
-    self[0x24a] = b;
+    self->mb_24a = b;
     if (!b) {
-        cRefBase* p = *(cRefBase**)(self + 0x250);
+        cRefBase* p = self->mpObj250;
         if (p) {
-            *(void**)(self + 0x250) = 0;
+            self->mpObj250 = 0;
             p->Release();
         }
     }
 }
 
 // @ 0x00cd4bc0
-NOINLINE void __fastcall FUN_00cd4bc0(char* self, int, char v)
+NOINLINE void __fastcall FUN_00cd4bc0(cTribeModeStrategy* self, int, char v)
 {
     void* cam = GetCameraCtl();
-    if (cam && *(char*)((char*)GetCameraCtl() + 0x390))
+    if (cam && ((CameraCtl*)GetCameraCtl())->mMode390)
         v = 0;
-    self[0x249] = v;
+    self->mb_249 = v;
     if (!v)
         return;
     char* tribe = (char*)((CActor_s00cd_45c0*)NounManager())->FUN_00bfc5f0();
-    void* ui = App();
-    ui = (*(void*(__fastcall**)(void*))(*(int*)ui + 0x50))(ui);
-    ui = ((TC1)VSLOT(ui, 0x40))(ui, 0xe3057616);
-    if (!ui)
+    cTribeIconPanel* panel = ((cSporeApp*)App())->GetUIRoot()->FindPanel(0xe3057616);
+    if (!panel)
         return;
-    char* icon = (char*)((TC1)VSLOT(ui, 0x0c))(ui, 0x11966ed);
+    CIcon* icon = panel->FindIcon(0x11966ed);
     if (!icon || !tribe)
         return;
-    void* sp = ((TC1)VSLOT(tribe + 0x120, 0x2c))(tribe + 0x120, 0);
-    ((CIcon*)icon)->FUN_00b13bb0(sp);
-    if (g_157f524 && !icon[0x168])
-        ((CIcon*)icon)->FUN_00b16270();
+    void* sp = ((cTribeSpeciesSource*)(tribe + 0x120))->GetSpecies(0);
+    icon->FUN_00b13bb0(sp);
+    if (g_157f524 && !icon->mb168)
+        icon->FUN_00b16270();
 }
 
 // @ 0x00cd4c70
@@ -5033,7 +5069,7 @@ char CTribeMode::FUN_00cd4c70(int)
 }
 
 // @ 0x00cd4d50
-NOINLINE char __fastcall FUN_00cd4d50(char* self, int)
+NOINLINE char __fastcall FUN_00cd4d50(cTribeModeStrategy* self, int)
 {
     void* a = FUN_00b3d3c0();
     ((CExt72880*)a)->call();
@@ -5041,7 +5077,7 @@ NOINLINE char __fastcall FUN_00cd4d50(char* self, int)
     ((CExt33ce0*)c)->call();
     void* d = FUN_00b3d240((int)&FUN_00cd46d0);
     ((CExt33cf0*)d)->call();
-    ((CExtBC3170*)(self + 0x1a8))->call();
+    self->Timer_Reset();
     return 1;
 }
 
@@ -5123,32 +5159,32 @@ NOINLINE void FUN_00cd4f90()
 }
 
 // @ 0x00cd5010
-NOINLINE void __fastcall FUN_00cd5010(char* self, int, char* obj)
+NOINLINE void __fastcall FUN_00cd5010(cTribeModeStrategy* self, int, CIdLookup* obj)
 {
-    if (!*(void**)(self + 0x240))
+    if (!self->mp_240)
         return;
     if (!obj)
         return;
-    char* a = (char*)((CIdLookup*)obj)->get(0x4f176642);
+    void* a = obj->get(0x4f176642);
     if (a) {
-        ((CDisplayStrategy*)*(void**)(self + 0x240))->attach(a);
+        ((CDisplayStrategy*)self->mp_240)->attach(a);
         return;
     }
-    char* b = (char*)((CIdLookup*)obj)->get(0x1b92b27);
+    void* b = obj->get(0x1b92b27);
     if (b)
-        ((CDisplayStrategy*)*(void**)(self + 0x240))->SetNestIcon(b, 1);
+        ((CDisplayStrategy*)self->mp_240)->SetNestIcon(b, 1);
 }
 
 // @ 0x00cd5070
-NOINLINE void __fastcall FUN_00cd5070(char* self, int, char* obj)
+NOINLINE void __fastcall FUN_00cd5070(cTribeModeStrategy* self, int, CIdLookup* obj)
 {
-    if (!*(void**)(self + 0x240))
+    if (!self->mp_240)
         return;
     if (!obj)
         return;
-    char* a = (char*)((CIdLookup*)obj)->get(0x4f176642);
+    void* a = obj->get(0x4f176642);
     if (a)
-        ((CDisplayStrategy*)*(void**)(self + 0x240))->detach(a);
+        ((CDisplayStrategy*)self->mp_240)->detach(a);
 }
 
 // @ 0x00cd50b0
@@ -5191,7 +5227,7 @@ NOINLINE void CTribeMode::FUN_00cd50b0(int, void* memberv)
             if (old)
                 old->Release();
         }
-        FUN_00cd4b70((char*)g_crew, 0, 1);
+        FUN_00cd4b70((cTribeModeStrategy*)g_crew, 0, 1);
     }
 }
 
@@ -5276,16 +5312,16 @@ NOINLINE void CTribeMode::FUN_00cd53e0()
 }
 
 // @ 0x00cd54c0
-NOINLINE void __fastcall FUN_00cd54c0(char* self, int)
+NOINLINE void __fastcall FUN_00cd54c0(cTribeModeStrategy* self, int)
 {
-    cRefBase* p = *(cRefBase**)(self + 0x254);
+    cRefBase* p = (cRefBase*)self->mp_254;
     if (!p)
         return;
     ((CTexPreload*)p)->clear();
-    p = *(cRefBase**)(self + 0x254);
+    p = (cRefBase*)self->mp_254;
     if (!p)
         return;
-    *(void**)(self + 0x254) = 0;
+    self->mp_254 = 0;
     p->Release();
 }
 
@@ -5966,13 +6002,12 @@ void cTribeModeStrategy::Teardown()
     if (GetCameraCtl_s00cd_68d0())
         GetCameraCtl_s00cd_68d0();
 
-    Flag24a() = 0;
-    _ReadWriteBarrier();            // keep the flag store ahead of the +0x250 object load
+    mb_24a = 0;
+    _ReadWriteBarrier();            // keep the flag store ahead of the mpObj250 load
 
-    // the refcounted object at +0x250 (inside the earlier landing's pad244[4]) released and cleared, as s00cd68d0 did
-    if (Obj250()) {
-        cRefObj_s00cd_68d0* q = (cRefObj_s00cd_68d0*)Obj250();
-        Obj250() = 0;
+    if (mpObj250) {
+        cRefBase* q = mpObj250;
+        mpObj250 = 0;
         q->Release();
     }
 }
