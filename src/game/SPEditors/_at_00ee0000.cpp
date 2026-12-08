@@ -4262,7 +4262,7 @@ void Bee::F3E40(char param)
         m100 = 0;
         if (ms != 0 && b2 != 0) {
             for (unsigned u = 0; u < 0x28; u += 4)
-                VC2(ms, 0x24, b2, DAT_0148a9c8[u / 4]);
+                VC2(ms, 0x24, b2, *(int*)((char*)DAT_0148a9c8 + u));
         }
         F31D0();
     }
