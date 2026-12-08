@@ -80,6 +80,7 @@ static __forceinline Vec3f operator*(const Vec3f& a, float s)
 }
 
 // Retail vtable symbols for stack helpers
+extern void* sVtblRefCountBase[];                      // 0x013ef094
 extern void* sVtblSubdivOwnerPrimary[];                // 0x014582ec
 extern void* sVtblSubdivOwnerSecondary[];              // 0x014188c0
 
@@ -5157,47 +5158,92 @@ bool cDistributeEffect::SetUnknownParam(int param, EA::COM::IUnknown32* data)
     return changed;
 }
 
+static __forceinline const int& MinRef_00a92d90(const int& a, const int& b)
+{
+    return (a < b) ? a : b;
+}
+
+static __forceinline void BoundsAddPoint_00a92d90(EA::Swarm::cBoundingBox& b, const Vec3f& p)
+{
+    if (p.x < b.mMin.x) b.mMin.x = p.x;
+    if (p.x > b.mMax.x) b.mMax.x = p.x;
+    if (p.y < b.mMin.y) b.mMin.y = p.y;
+    if (p.y > b.mMax.y) b.mMax.y = p.y;
+    if (p.z < b.mMin.z) b.mMin.z = p.z;
+    if (p.z > b.mMax.z) b.mMax.z = p.z;
+}
+
+struct cDistributeWorldExt_00a92d90 {
+    cIComponent* ResolveEffect(uint8_t type, int effectIndex, int collectionIndex, cEffectParams* params); // 0x00a714f0
+};
+
+struct cDistributeEffectExt_00a92d90 {
+    __declspec(noalias) void CreateClusteredMatchingSamples2D(EA::Swarm::cSubdivBoundsVector* out); // 0x00a8f6a0
+};
+
+struct cComponentVectorExt_00a92d90 : public EA::Swarm::cComponentVector {
+    __forceinline void resize(unsigned n)
+    {
+        if (n > static_cast<unsigned>(mpEnd - mpBegin)) {
+            cIComponent* zero = 0;
+            insert(mpEnd, n - static_cast<unsigned>(mpEnd - mpBegin), zero);
+        } else {
+            erase(mpBegin + n, mpEnd);
+        }
+    }
+};
+
 // @ 0x00a92d90
 int cDistributeEffect::UpdateSamples(int target)
 {
-    cSubdivBoundsVector tmp;
+    struct LocalSubdivBoundsVec {
+        cSubdivBounds* mpBegin;
+        cSubdivBounds* mpEnd;
+        cSubdivBounds* mpCapacity;
+        int mAllocPad[2];
+    } tmp;
     tmp.mpBegin = 0;
     tmp.mpEnd = 0;
     tmp.mpCapacity = 0;
 
     int savedRender = mRenderSampleCount;
-    int newRender = mTargetSampleCount;
     int oldCount = static_cast<int>(mSamples.size());
+    int newRender = mTargetSampleCount;
 
-    int limit = 0;
     if (mDesc->mFlags & 1) {
-        CreateClusteredMatchingSamples2D(&tmp);
+        reinterpret_cast<cDistributeEffectExt_00a92d90*>(this)->CreateClusteredMatchingSamples2D(
+            reinterpret_cast<cSubdivBoundsVector*>(&tmp));
     } else {
         if (target != 0) {
-            if (mDesc->mFlags & 0x2000)
-                limit = ((savedRender + mDesc->mSeed + target + 0xff) & 0xffffff00) - mDesc->mSeed;
+            int limit;
+            if (static_cast<unsigned char>((mDesc->mFlags >> 0xd) & 1))
+                limit = ((mDesc->mSeed + savedRender + target + 0xff) & 0xffffff00) - mDesc->mSeed;
             else
                 limit = savedRender + target;
-            if (newRender > limit)
-                newRender = limit;
+            newRender = MinRef_00a92d90(newRender, limit);
         }
         if (mDesc->mSourceType < 3) {
-            if (mDesc->mNumClusters <= 0)
-                CreateSamples2D(mTargetSampleCount, savedRender, newRender);
+            struct IntWrap4_00a92d90 { int v; };
+            const int& tcRef = reinterpret_cast<const IntWrap4_00a92d90&>(mTargetSampleCount).v;
+            int tc = tcRef;
+            if (mDesc->mNumClusters > 0)
+                CreateClusteredSamples2D(tc, savedRender, newRender);
             else
-                CreateClusteredSamples2D(mTargetSampleCount, savedRender, newRender);
+                CreateSamples2D(tc, savedRender, newRender);
         } else {
-            CreateRandomSamples(mTargetSampleCount, savedRender, newRender);
+            struct IntWrap4_00a92d90 { int v; };
+            const int& tc = reinterpret_cast<const IntWrap4_00a92d90&>(mTargetSampleCount).v;
+            CreateRandomSamples(tc, savedRender, newRender);
         }
     }
 
     int newCount = static_cast<int>(mSamples.size());
     if (newCount > oldCount) {
-        if (!mSurfaceRecs.empty())
+        if (mSurfaceRecs.mpBegin != mSurfaceRecs.mpEnd)
             PinSamplesToSurface(oldCount, newCount);
-        if ((mDesc->mFlags & 0x10) || (mDesc->mFlags & 0x40))
+        if (static_cast<unsigned char>((mDesc->mFlags >> 4) & 1) || static_cast<unsigned char>((mDesc->mFlags >> 6) & 1))
             RigidTransformRange(oldCount, newCount);
-        if (mDesc->mFlags & 0x20)
+        if (static_cast<unsigned char>((mDesc->mFlags >> 5) & 1))
             ApplyColorAndAlpha(oldCount, newCount);
     }
 
@@ -5207,6 +5253,12 @@ int cDistributeEffect::UpdateSamples(int target)
         EA::Messaging::cMessagingServer* server = EA::Messaging::GetServer();
         if (server) {
             __int64 resID = GetResourceID();
+            uint32_t resLo = static_cast<uint32_t>(resID);
+            struct HiTmp8 { uint32_t pad; uint32_t hi; } hiTmp;
+            hiTmp.hi = static_cast<uint32_t>(static_cast<uint64_t>(resID) >> 32);
+            uint32_t* phi = &hiTmp.hi;
+            uint32_t*& rphi = phi;
+            uint32_t resHi = *rphi;
             struct EffectMsg {
                 int mSampleCount;                  // +0x00
                 int mReserved04;                   // +0x04
@@ -5223,117 +5275,127 @@ int cDistributeEffect::UpdateSamples(int target)
                 int mExtra30;                      // +0x30
                 int mReserved34;                   // +0x34
                 int mExtra38;                      // +0x38
+                int mReserved3c;                   // +0x3c
             } msg;
-            msg.mSampleCount  = newCount;
+            msg.mSampleCount  = static_cast<int>(mSamples.size());
             msg.mpSampleBegin = mSamples.mpBegin;
             msg.mpEffect      = this;
-            msg.mMsgLo        = static_cast<uint32_t>(resID);
-            msg.mMsgHi        = static_cast<uint32_t>(static_cast<uint64_t>(resID) >> 32);
+            msg.mMsgLo        = resLo;
+            msg.mMsgHi        = resHi;
             msg.mSeqID        = mSeqID;
             msg.mSeqCount     = mSeqCount;
             msg.mExtra30      = 0;
             msg.mExtra38      = 0;
             server->Post(static_cast<int>(mDesc->mMessageID), &msg, 0);
         }
-        if (!((mFlags >> 2) & 1) && !((mFlags >> 0xd) & 1))
+        if (!static_cast<unsigned char>((mFlags >> 2) & 1) && !static_cast<unsigned char>((mFlags >> 0xd) & 1))
             Stop(0);
     }
 
-    if (!((mFlags >> 2) & 1)) {
-        if (mRenderSampleCount == mTargetSampleCount && mTargetSampleCount > 0) {
-            mRenderSamples.swap(mSamples);
-            mSamples.Free();
-            if (mSetID >= 0) {
-                EA::Swarm::cBoundingBox bounds;
-                bounds.MakeEmpty();
-                int count = static_cast<int>(mRenderSamples.size());
-                float maxScale = 0.0f;
-                for (int i = 0; i < count; ++i) {
-                    const cDistributeSample& s = mRenderSamples[i];
-                    if (s.mTransform.mTranslation.x < bounds.mMin.x) bounds.mMin.x = s.mTransform.mTranslation.x;
-                    if (s.mTransform.mTranslation.x > bounds.mMax.x) bounds.mMax.x = s.mTransform.mTranslation.x;
-                    if (s.mTransform.mTranslation.y < bounds.mMin.y) bounds.mMin.y = s.mTransform.mTranslation.y;
-                    if (s.mTransform.mTranslation.y > bounds.mMax.y) bounds.mMax.y = s.mTransform.mTranslation.y;
-                    if (s.mTransform.mTranslation.z < bounds.mMin.z) bounds.mMin.z = s.mTransform.mTranslation.z;
-                    if (s.mTransform.mTranslation.z > bounds.mMax.z) bounds.mMax.z = s.mTransform.mTranslation.z;
-                    if (s.mTransform.mScale > maxScale) maxScale = s.mTransform.mScale;
-                }
-                cDistributeRenderer* w = mWorld->GetRenderer();
-                bool visible = ((mFlags >> 1) & 1) != 0;
-                if (mDesc->mFlags & 0x100) {
-                    w->SetModelSetColor(mSetID, &mColorScale, mCurrentAlphaScale);
-                    w->SetModelSetVisible(mSetID, visible);
-                } else {
-                    w->SetTextureSetColor(mSetID, &mColorScale, mCurrentAlphaScale);
-                    w->SetTextureSetVisible(mSetID, visible);
-                }
-            }
-        }
-    } else {
-        // resize mEffects to the render sample count, releasing/acquiring the tail
+    if (static_cast<unsigned char>((mFlags >> 2) & 1)) {
+        // resize mEffects to the sample count, releasing/acquiring the tail
         int want = static_cast<int>(mSamples.size());
         int have = static_cast<int>(mEffects.size());
-        for (int i = want; i < have; ++i)
-            mEffects[i]->Stop(0);
-        if (want < have)
-            mEffects.erase(mEffects.mpBegin + want, mEffects.mpEnd);
-        else {
-            cIComponent* zero = 0;
-            mEffects.insert(mEffects.mpEnd, static_cast<unsigned>(want - have), zero);
+        if (want < have) {
+            for (int i = want; i < have; ++i) {
+                mEffects[i]->Stop(0);
+                if (mDesc->mEffectType >= 1)
+                    mEffects[i]->Shutdown();
+            }
         }
-        if (have <= want) {
+        reinterpret_cast<cComponentVectorExt_00a92d90&>(mEffects).resize(static_cast<unsigned>(want));
+        if (want >= have) {
             for (int i = 0; i < have; ++i)
                 mEffects[i]->SetTransforms(mSamples[i].mTransform, mRigidTransform);
 
-            int dataOff1 = mSeqCount ? mSeqCount * mTargetSampleCount : mTargetSampleCount;
-            int dataOff2 = mSeqID ? mSeqID * mTargetSampleCount : 0;
+            int dataOff2 = 0;
+            int dataOff1 = mTargetSampleCount;
+            if (mSeqCount) {
+                dataOff1 = mSeqCount * mTargetSampleCount;
+                dataOff2 = mSeqID * mTargetSampleCount;
+            }
 
             while (have < want) {
-                cIComponent* fx = EA::Swarm::MakeVisualEffect(mDesc->mEffectType, mDesc->mEffectIndex,
-                                                              mCollectionIndex, mChildParams);
-                cIComponent* old = mEffects[have];
+                cIComponent** slot = &mEffects[have];
+                cIComponent* fx = reinterpret_cast<cDistributeWorldExt_00a92d90*>(mWorld)->ResolveEffect(
+                    mDesc->mEffectType, mDesc->mEffectIndex, mCollectionIndex, mChildParams);
+                cIComponent* old = *slot;
                 if (fx != old) {
                     if (fx) fx->AddRef();
-                    mEffects[have] = fx;
+                    *slot = fx;
                     if (old) old->Release();
                 }
-                fx->SetIsVisible(((mFlags >> 1) & 1) != 0);
-                if (mDesc->mFlags & 0x4000)
-                    static_cast<cDistributeEffect*>(fx)->mFlags |= 0x800;
-                if (mDesc->mEffectType != 0 && mChildParams)
-                    EA::Swarm::EffectPropagateParams(mChildParams, fx);
+                (*slot)->SetIsVisible(static_cast<unsigned char>((mFlags >> 1) & 1));
+                if (static_cast<unsigned char>((mDesc->mFlags >> 0xe) & 1))
+                    static_cast<cDistributeEffect*>(*slot)->mFlags |= 0x800;
+                if (mDesc->mEffectType >= 1 && mChildParams)
+                    EA::Swarm::EffectPropagateParams(mChildParams, *slot);
 
                 if (tmp.mpBegin != tmp.mpEnd) {
-                    fx->SetFloatParams(0x11, &tmp.mpBegin[have].mOffset.x, 6);
+                    (*slot)->SetFloatParams(0x11, &tmp.mpBegin[have].mOffset.x, 6);
                     cSubdivOwner* rec = mSubdivOwner;
                     if (!rec) {
-                        rec = static_cast<cSubdivOwner*>(EAAllocate(sizeof(cSubdivOwner), "Swarm", 0, 0, 0, 0));
-                        if (rec) {
-                            *static_cast<void**>(static_cast<void*>(rec)) = sVtblSubdivOwnerPrimary;
-                            rec->mpSecondaryVtbl = sVtblSubdivOwnerSecondary;
-                            rec->mRefCount = 0;
-                            rec->mSourceType = mDesc->mSourceType;
-                            rec->mpTransform = &mSourceTransform;
+                        cSubdivOwner* alloc = static_cast<cSubdivOwner*>(EAAllocate(sizeof(cSubdivOwner), "Swarm", 0, 0, 0, 0));
+                        if (alloc) {
+                            int srcType = mDesc->mSourceType;
+                            alloc->mpSecondaryVtbl = sVtblRefCountBase;
+                            alloc->mRefCount = 0;
+                            _ReadWriteBarrier();
+                            *static_cast<void**>(static_cast<void*>(alloc)) = sVtblSubdivOwnerPrimary;
+                            alloc->mpSecondaryVtbl = sVtblSubdivOwnerSecondary;
+                            alloc->mSourceType = srcType;
+                            alloc->mpTransform = &mSourceTransform;
+                            rec = alloc;
+                        } else {
+                            rec = 0;
                         }
                     }
-                    fx->SetUnknownParam(4, rec);
+                    (*slot)->SetUnknownParam(4, rec);
                 }
 
                 int offs[2];
                 offs[0] = dataOff2 + have;
                 offs[1] = dataOff1;
-                fx->SetIntParams(4, offs, 2);
-                fx->SetTransforms(mSamples[have].mTransform, mRigidTransform);
+                (*slot)->SetIntParams(4, offs, 2);
+                (*slot)->SetTransforms(mSamples[have].mTransform, mRigidTransform);
 
                 const cDistributeSample& s = mSamples[have];
                 float scl = s.mColorAlpha.w * mAlphaScale;
-                Vec3f v3 = MakeVec3(s.mColorAlpha.x * mColorScale.x,
-                                    s.mColorAlpha.y * mColorScale.y,
-                                    s.mColorAlpha.z * mColorScale.z);
-                fx->SetFloatParams(4, &scl, 1);
-                fx->SetFloatParams(5, &v3.x, 3);
-                fx->Start(0);
+                float vx = s.mColorAlpha.x * mColorScale.x;
+                float vy = s.mColorAlpha.y * mColorScale.y;
+                float vz = s.mColorAlpha.z * mColorScale.z;
+                Vec3f v3;
+                v3.x = vx;
+                v3.y = vy;
+                v3.z = vz;
+                (*slot)->SetFloatParams(4, &scl, 1);
+                (*slot)->SetFloatParams(5, &v3.x, 3);
+                (*slot)->Start(0);
                 ++have;
+            }
+        }
+    } else {
+        if (mRenderSampleCount == mTargetSampleCount && mRenderSampleCount > 0) {
+            mRenderSamples.swap(mSamples);
+            mSamples.Free();
+            if (mSetID >= 0) {
+                EA::Swarm::cBoundingBox bounds;
+                int count = static_cast<int>(mRenderSamples.size());
+                float maxScale = 0.0f;
+                for (int i = 0; i < count; ++i) {
+                    const cDistributeSample& s = mRenderSamples[i];
+                    BoundsAddPoint_00a92d90(bounds, s.mTransform.mTranslation);
+                    maxScale = SseMax(s.mTransform.mScale, maxScale);
+                }
+                cDistributeRenderer* w = mWorld->GetRenderer();
+                bool isModel = static_cast<unsigned char>((mDesc->mFlags >> 8) & 1) != 0;
+                if (isModel) {
+                    w->SetModelSetColor(mSetID, &bounds.mMin, maxScale);
+                    w->SetModelSetVisible(mSetID, ((mFlags >> 1) & 1) != 0);
+                } else {
+                    w->SetTextureSetColor(mSetID, &bounds.mMin, maxScale);
+                    w->SetTextureSetVisible(mSetID, ((mFlags >> 1) & 1) != 0);
+                }
             }
         }
     }
