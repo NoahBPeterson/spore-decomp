@@ -1297,23 +1297,71 @@ int FUN_00796ed0(int *pBaseMatrices,int *pBoneData,int pAnimFrames,int *ppOutput
   float *pMatrixStackTop;
   float *pOutMatrices;
   unsigned int boneIndex;
-  float elem7;
-  float elem8;
-  float elem9;
-  float elem10;
-  float elem11;
-  float elem12;
-  float elem13;
-  float elem14;
-  float elem15;
-  float elem16;
-  float elem17;
-  float elem18;
-  float elem19;
-  float elem20;
-  float elem21;
-  float elem22;
-  float elem23;
+  float qx;
+  float qy;
+  float qz;
+  float qw;
+  float diagY;
+  float diagZ;
+  float rotXZ;
+  float pairYZ;
+  float xRow0;
+  float xRow1;
+  float xRow2;
+  float yRow0;
+  float yRow1;
+  float yRow2;
+  float zRow0;
+  float zRow1;
+  float zRow2;
+  float tRow0;
+  float tRow1;
+  float tRow2;
+  float xScaled0;
+  float xScaled1;
+  float xScaled2;
+  float yScaled0;
+  float yScaled1;
+  float yScaled2;
+  float tScaled0;
+  float tScaled1;
+  float tScaled2;
+  float pX0;
+  float pX1;
+  float pX2;
+  float pY0;
+  float pY1;
+  float pY2;
+  float pZ0;
+  float pZ1;
+  float pZ2;
+  float pT0;
+  float pT1;
+  float pT2;
+  float frame0;
+  float frame1;
+  float frame2;
+  float frame4;
+  float frame5;
+  float frame6;
+  float frame8;
+  float frame9;
+  float frame10;
+  float frame12;
+  float frame13;
+  float frame14;
+  float post0;
+  float post1;
+  float post2;
+  float post4;
+  float post5;
+  float post6;
+  float post8;
+  float post9;
+  float post10;
+  float post12;
+  float post13;
+  float post14;
   float *pInverseStackTop;
   int baseMatrixOffset;
   float frameScaleX;
@@ -1545,91 +1593,91 @@ int FUN_00796ed0(int *pBaseMatrices,int *pBoneData,int pAnimFrames,int *ppOutput
       frameScaleX = pFrame[7];
       frameScaleY = pFrame[8];
       frameScaleZ = pFrame[9];
-      elem7 = vecSqrt20 * *pFrame;
-      elem8 = vecSqrt21 * pFrame[1];
-      elem9 = vecSqrt22 * pFrame[2];
-      elem10 = vecSqrt23 * pFrame[3];
-      rotRowA1 = (vecZero0 - elem7) * elem7 + vecHalf0;
-      elem16 = (vecZero1 - elem8) * elem8 + vecHalf1;
-      elem18 = (vecZero2 - elem9) * elem9 + vecHalf2;
-      rotRowA3 = elem10 * elem9 + elem8 * elem7;
-      rotRowA2 = elem10 * elem7 + elem9 * elem8;
-      rotRowB0 = elem10 * elem8 + elem7 * elem9;
-      rotRowA0 = elem8 * elem7 - elem10 * elem9;
-      rotRowB1 = elem9 * elem8 - elem10 * elem7;
-      elem22 = elem7 * elem9 - elem10 * elem8;
-      rotRowB2 = elem16 + rotRowA1;
-      elem16 = elem18 + elem16;
-      rotRowA1 = rotRowA1 + elem18;
-      elem7 = (frameScaleX * elem16 + vecZero1 * rotRowA0) + vecZero2 * rotRowB0;
-      elem8 = (frameScaleX * rotRowA3 + vecZero1 * rotRowA1) + vecZero2 * rotRowB1;
-      elem9 = (frameScaleX * elem22 + vecZero1 * rotRowA2) + vecZero2 * rotRowB2;
-      elem15 = (vecZero0 * elem16 + frameScaleY * rotRowA0) + vecZero2 * rotRowB0;
-      elem17 = (vecZero0 * rotRowA3 + frameScaleY * rotRowA1) + vecZero2 * rotRowB1;
-      elem19 = (vecZero0 * elem22 + frameScaleY * rotRowA2) + vecZero2 * rotRowB2;
-      elem20 = (vecZero0 * elem16 + vecZero1 * rotRowA0) + frameScaleZ * rotRowB0;
-      elem21 = (vecZero0 * rotRowA3 + vecZero1 * rotRowA1) + frameScaleZ * rotRowB1;
-      elem23 = (vecZero0 * elem22 + vecZero1 * rotRowA2) + frameScaleZ * rotRowB2;
-      elem10 = ((vecZero0 * elem16 + vecZero1 * rotRowA0) + vecZero2 * rotRowB0) +
+      qx = vecSqrt20 * *pFrame;
+      qy = vecSqrt21 * pFrame[1];
+      qz = vecSqrt22 * pFrame[2];
+      qw = vecSqrt23 * pFrame[3];
+      rotRowA1 = (vecZero0 - qx) * qx + vecHalf0;
+      diagY = (vecZero1 - qy) * qy + vecHalf1;
+      diagZ = (vecZero2 - qz) * qz + vecHalf2;
+      rotRowA3 = qw * qz + qy * qx;
+      rotRowA2 = qw * qx + qz * qy;
+      rotRowB0 = qw * qy + qx * qz;
+      rotRowA0 = qy * qx - qw * qz;
+      rotRowB1 = qz * qy - qw * qx;
+      rotXZ = qx * qz - qw * qy;
+      rotRowB2 = diagY + rotRowA1;
+      pairYZ = diagZ + pairYZ;
+      rotRowA1 = rotRowA1 + diagZ;
+      xRow0 = (frameScaleX * pairYZ + vecZero1 * rotRowA0) + vecZero2 * rotRowB0;
+      xRow1 = (frameScaleX * rotRowA3 + vecZero1 * rotRowA1) + vecZero2 * rotRowB1;
+      xRow2 = (frameScaleX * rotXZ + vecZero1 * rotRowA2) + vecZero2 * rotRowB2;
+      yRow0 = (vecZero0 * pairYZ + frameScaleY * rotRowA0) + vecZero2 * rotRowB0;
+      yRow1 = (vecZero0 * rotRowA3 + frameScaleY * rotRowA1) + vecZero2 * rotRowB1;
+      yRow2 = (vecZero0 * rotXZ + frameScaleY * rotRowA2) + vecZero2 * rotRowB2;
+      zRow0 = (vecZero0 * pairYZ + vecZero1 * rotRowA0) + frameScaleZ * rotRowB0;
+      zRow1 = (vecZero0 * rotRowA3 + vecZero1 * rotRowA1) + frameScaleZ * rotRowB1;
+      zRow2 = (vecZero0 * rotXZ + vecZero1 * rotRowA2) + frameScaleZ * rotRowB2;
+      tRow0 = ((vecZero0 * pairYZ + vecZero1 * rotRowA0) + vecZero2 * rotRowB0) +
                vecOne0 * vecZero0;
-      elem16 = ((vecZero0 * rotRowA3 + vecZero1 * rotRowA1) + vecZero2 * rotRowB1)
+      tRow1 = ((vecZero0 * rotRowA3 + vecZero1 * rotRowA1) + vecZero2 * rotRowB1)
                + vecOne1 * vecZero1;
-      elem18 = ((vecZero0 * elem22 + vecZero1 * rotRowA2) + vecZero2 * rotRowB2) +
+      tRow2 = ((vecZero0 * rotXZ + vecZero1 * rotRowA2) + vecZero2 * rotRowB2) +
                vecOne2 * vecZero2;
-      elem22 = (elem8 * vecZero0 + elem7 * invScale0) + elem9 * vecZero0;
-      elem11 = (elem8 * invScale1 + elem7 * vecZero1) + elem9 * vecZero1;
-      elem12 = (elem8 * vecZero2 + elem7 * vecZero2) + elem9 * invScale2;
-      elem13 = (elem17 * vecZero0 + elem15 * invScale0) + elem19 * vecZero0;
-      elem14 = (elem17 * invScale1 + elem15 * vecZero1) + elem19 * vecZero1;
-      elem15 = (elem17 * vecZero2 + elem15 * vecZero2) + elem19 * invScale2;
-      tmpRow0 = (elem21 * vecZero0 + elem20 * invScale0) + elem23 * vecZero0;
-      tmpRow1 = (elem21 * invScale1 + elem20 * vecZero1) + elem23 * vecZero1;
-      tmpRow2 = (elem21 * vecZero2 + elem20 * vecZero2) + elem23 * invScale2;
-      tmpRow3 = (elem21 * vecZero3 + elem20 * vecZero3) + elem23 * vecZero3;
-      elem7 = ((elem16 * vecZero0 + elem10 * invScale0) + elem18 * vecZero0) +
+      xScaled0 = (xRow1 * vecZero0 + xRow0 * invScale0) + xRow2 * vecZero0;
+      xScaled1 = (xRow1 * invScale1 + xRow0 * vecZero1) + xRow2 * vecZero1;
+      xScaled2 = (xRow1 * vecZero2 + xRow0 * vecZero2) + xRow2 * invScale2;
+      yScaled0 = (yRow1 * vecZero0 + yRow0 * invScale0) + yRow2 * vecZero0;
+      yScaled1 = (yRow1 * invScale1 + yRow0 * vecZero1) + yRow2 * vecZero1;
+      yScaled2 = (yRow1 * vecZero2 + yRow0 * vecZero2) + yRow2 * invScale2;
+      tmpRow0 = (zRow1 * vecZero0 + zRow0 * invScale0) + zRow2 * vecZero0;
+      tmpRow1 = (zRow1 * invScale1 + zRow0 * vecZero1) + zRow2 * vecZero1;
+      tmpRow2 = (zRow1 * vecZero2 + zRow0 * vecZero2) + zRow2 * invScale2;
+      tmpRow3 = (zRow1 * vecZero3 + zRow0 * vecZero3) + zRow2 * vecZero3;
+      tScaled0 = ((tRow1 * vecZero0 + tRow0 * invScale0) + tRow2 * vecZero0) +
               vecOne0 * vecZero0;
-      elem8 = ((elem16 * invScale1 + elem10 * vecZero1) + elem18 * vecZero1) +
+      tScaled1 = ((tRow1 * invScale1 + tRow0 * vecZero1) + tRow2 * vecZero1) +
               vecOne1 * vecZero1;
-      elem9 = ((elem16 * vecZero2 + elem10 * vecZero2) + elem18 * invScale2) +
+      tScaled2 = ((tRow1 * vecZero2 + tRow0 * vecZero2) + tRow2 * invScale2) +
               vecOne2 * vecZero2;
       frameRotZCopy = pFrame[4];
       frameRotX = pFrame[4];
       frameRotY = pFrame[5];
       frameRotZ = pFrame[6];
-      elem17 = (elem11 * vecZero0 + elem22 * vecOne0) + elem12 * vecZero0;
-      elem19 = (elem11 * vecOne1 + elem22 * vecZero1) + elem12 * vecZero1;
-      elem20 = (elem11 * vecZero2 + elem22 * vecZero2) + elem12 * vecOne2;
-      elem18 = (elem14 * vecZero0 + elem13 * vecOne0) + elem15 * vecZero0;
-      elem22 = (elem14 * vecOne1 + elem13 * vecZero1) + elem15 * vecZero1;
-      elem11 = (elem14 * vecZero2 + elem13 * vecZero2) + elem15 * vecOne2;
-      elem12 = (tmpRow1 * vecZero0 + tmpRow0 * vecOne0) + tmpRow2 * vecZero0;
-      elem13 = (tmpRow1 * vecOne1 + tmpRow0 * vecZero1) + tmpRow2 * vecZero1;
-      elem14 = (tmpRow1 * vecZero2 + tmpRow0 * vecZero2) + tmpRow2 * vecOne2;
-      elem10 = ((elem8 * vecZero0 + elem7 * vecOne0) + elem9 * vecZero0) +
+      pX0 = (xScaled1 * vecZero0 + xScaled0 * vecOne0) + xScaled2 * vecZero0;
+      pX1 = (xScaled1 * vecOne1 + xScaled0 * vecZero1) + xScaled2 * vecZero1;
+      pX2 = (xScaled1 * vecZero2 + xScaled0 * vecZero2) + xScaled2 * vecOne2;
+      pY0 = (yScaled1 * vecZero0 + yScaled0 * vecOne0) + yScaled2 * vecZero0;
+      pY1 = (yScaled1 * vecOne1 + yScaled0 * vecZero1) + yScaled2 * vecZero1;
+      pY2 = (yScaled1 * vecZero2 + yScaled0 * vecZero2) + yScaled2 * vecOne2;
+      pZ0 = (tmpRow1 * vecZero0 + tmpRow0 * vecOne0) + tmpRow2 * vecZero0;
+      pZ1 = (tmpRow1 * vecOne1 + tmpRow0 * vecZero1) + tmpRow2 * vecZero1;
+      pZ2 = (tmpRow1 * vecZero2 + tmpRow0 * vecZero2) + tmpRow2 * vecOne2;
+      pT0 = ((tScaled1 * vecZero0 + tScaled0 * vecOne0) + tScaled2 * vecZero0) +
                vecOne0 * frameRotX;
-      elem16 = ((elem8 * vecOne1 + elem7 * vecZero1) + elem9 * vecZero1) +
+      pT1 = ((tScaled1 * vecOne1 + tScaled0 * vecZero1) + tScaled2 * vecZero1) +
                vecOne1 * frameRotY;
-      elem7 = ((elem8 * vecZero2 + elem7 * vecZero2) + elem9 * vecOne2) +
+      pT2 = ((tScaled1 * vecZero2 + tScaled0 * vecZero2) + tScaled2 * vecOne2) +
               vecOne2 * frameRotZ;
-      worldMat0 = (elem19 * parentMat4 + elem17 * parentMat0) + elem20 * parentMat8;
-      worldMat1 = (elem19 * parentMat5 + elem17 * parentMat1) + elem20 * parentMat9;
-      worldMat2 = (elem19 * parentMat6 + elem17 * parentMat2) + elem20 * parentMat10;
-      worldMat3 = (elem19 * parentMat7 + elem17 * parentMat3) + elem20 * parentMat11;
-      worldMat4 = (elem22 * parentMat4 + elem18 * parentMat0) + elem11 * parentMat8;
-      worldMat5 = (elem22 * parentMat5 + elem18 * parentMat1) + elem11 * parentMat9;
-      worldMat6 = (elem22 * parentMat6 + elem18 * parentMat2) + elem11 * parentMat10;
-      worldMat7 = (elem22 * parentMat7 + elem18 * parentMat3) + elem11 * parentMat11;
-      worldMat8 = (elem13 * parentMat4 + elem12 * parentMat0) + elem14 * parentMat8;
-      worldMat9 = (elem13 * parentMat5 + elem12 * parentMat1) + elem14 * parentMat9;
-      worldMat10 = (elem13 * parentMat6 + elem12 * parentMat2) + elem14 * parentMat10;
-      worldMat11 = (elem13 * parentMat7 + elem12 * parentMat3) + elem14 * parentMat11;
-      worldMat12 = ((elem16 * parentMat4 + elem10 * parentMat0) + elem7 * parentMat8) +
+      worldMat0 = (pX1 * parentMat4 + pX0 * parentMat0) + pX2 * parentMat8;
+      worldMat1 = (pX1 * parentMat5 + pX0 * parentMat1) + pX2 * parentMat9;
+      worldMat2 = (pX1 * parentMat6 + pX0 * parentMat2) + pX2 * parentMat10;
+      worldMat3 = (pX1 * parentMat7 + pX0 * parentMat3) + pX2 * parentMat11;
+      worldMat4 = (pY1 * parentMat4 + pY0 * parentMat0) + pY2 * parentMat8;
+      worldMat5 = (pY1 * parentMat5 + pY0 * parentMat1) + pY2 * parentMat9;
+      worldMat6 = (pY1 * parentMat6 + pY0 * parentMat2) + pY2 * parentMat10;
+      worldMat7 = (pY1 * parentMat7 + pY0 * parentMat3) + pY2 * parentMat11;
+      worldMat8 = (pZ1 * parentMat4 + pZ0 * parentMat0) + pZ2 * parentMat8;
+      worldMat9 = (pZ1 * parentMat5 + pZ0 * parentMat1) + pZ2 * parentMat9;
+      worldMat10 = (pZ1 * parentMat6 + pZ0 * parentMat2) + pZ2 * parentMat10;
+      worldMat11 = (pZ1 * parentMat7 + pZ0 * parentMat3) + pZ2 * parentMat11;
+      worldMat12 = ((pT1 * parentMat4 + pT0 * parentMat0) + pT2 * parentMat8) +
                    vecOne0 * parentMat12;
-      worldMat13 = ((elem16 * parentMat5 + elem10 * parentMat1) + elem7 * parentMat9) +
+      worldMat13 = ((pT1 * parentMat5 + pT0 * parentMat1) + pT2 * parentMat9) +
                     vecOne1 * parentMat13;
-      worldMat14 = ((elem16 * parentMat6 + elem10 * parentMat2) + elem7 * parentMat10) +
+      worldMat14 = ((pT1 * parentMat6 + pT0 * parentMat2) + pT2 * parentMat10) +
                     vecOne2 * parentMat14;
-      worldMat15 = ((elem16 * parentMat7 + elem10 * parentMat3) + elem7 * parentMat11) +
+      worldMat15 = ((pT1 * parentMat7 + pT0 * parentMat3) + pT2 * parentMat11) +
                     vecOne3 * parentMat15;
       iBoneInfo = *(int *)(pBoneData[2] + boneIndex * 4);
       rotRowB3 = rotRowB2;
@@ -1637,37 +1685,37 @@ int FUN_00796ed0(int *pBaseMatrices,int *pBoneData,int pAnimFrames,int *ppOutput
         (*DAT_01634378_s0079_6ed0)(iBoneInfo,&worldMat0,&frameScaleX,DAT_0163437c);
       }
       pFrame = (float *)(*pBaseMatrices + baseMatrixOffset);
-      elem7 = *pFrame;
-      elem8 = pFrame[1];
-      elem9 = pFrame[2];
-      elem10 = pFrame[5];
-      skinRow00 = (elem8 * worldMat4 + elem7 * worldMat0) + elem9 * worldMat8;
-      skinRow01 = (elem8 * worldMat5 + elem7 * worldMat1) + elem9 * worldMat9;
-      skinRow02 = (elem8 * worldMat6 + elem7 * worldMat2) + elem9 * worldMat10;
-      skinRow03 = (elem8 * worldMat7 + elem7 * worldMat3) + elem9 * worldMat11;
-      elem7 = pFrame[4];
-      elem8 = pFrame[6];
-      elem9 = pFrame[8];
-      accRowA0 = (elem10 * worldMat4 + elem7 * worldMat0) + elem8 * worldMat8;
-      accRowA1 = (elem10 * worldMat5 + elem7 * worldMat1) + elem8 * worldMat9;
-      accRowA2 = (elem10 * worldMat6 + elem7 * worldMat2) + elem8 * worldMat10;
-      accRowA3 = (elem10 * worldMat7 + elem7 * worldMat3) + elem8 * worldMat11;
-      elem7 = pFrame[9];
-      elem8 = pFrame[10];
-      elem10 = pFrame[0xc];
-      accRowB0 = (elem7 * worldMat4 + elem9 * worldMat0) + elem8 * worldMat8;
-      accRowB1 = (elem7 * worldMat5 + elem9 * worldMat1) + elem8 * worldMat9;
-      accRowB2 = (elem7 * worldMat6 + elem9 * worldMat2) + elem8 * worldMat10;
-      accRowB3 = (elem7 * worldMat7 + elem9 * worldMat3) + elem8 * worldMat11;
-      elem7 = pFrame[0xd];
-      elem8 = pFrame[0xe];
-      skinRow30 = ((elem7 * worldMat4 + elem10 * worldMat0) + elem8 * worldMat8) +
+      frame0 = *pFrame;
+      frame1 = pFrame[1];
+      frame2 = pFrame[2];
+      frame5 = pFrame[5];
+      skinRow00 = (frame1 * worldMat4 + frame0 * worldMat0) + frame2 * worldMat8;
+      skinRow01 = (frame1 * worldMat5 + frame0 * worldMat1) + frame2 * worldMat9;
+      skinRow02 = (frame1 * worldMat6 + frame0 * worldMat2) + frame2 * worldMat10;
+      skinRow03 = (frame1 * worldMat7 + frame0 * worldMat3) + frame2 * worldMat11;
+      frame4 = pFrame[4];
+      frame6 = pFrame[6];
+      frame8 = pFrame[8];
+      accRowA0 = (frame5 * worldMat4 + frame4 * worldMat0) + frame6 * worldMat8;
+      accRowA1 = (frame5 * worldMat5 + frame4 * worldMat1) + frame6 * worldMat9;
+      accRowA2 = (frame5 * worldMat6 + frame4 * worldMat2) + frame6 * worldMat10;
+      accRowA3 = (frame5 * worldMat7 + frame4 * worldMat3) + frame6 * worldMat11;
+      frame9 = pFrame[9];
+      frame10 = pFrame[10];
+      frame12 = pFrame[0xc];
+      accRowB0 = (frame9 * worldMat4 + frame8 * worldMat0) + frame10 * worldMat8;
+      accRowB1 = (frame9 * worldMat5 + frame8 * worldMat1) + frame10 * worldMat9;
+      accRowB2 = (frame9 * worldMat6 + frame8 * worldMat2) + frame10 * worldMat10;
+      accRowB3 = (frame9 * worldMat7 + frame8 * worldMat3) + frame10 * worldMat11;
+      frame13 = pFrame[0xd];
+      frame14 = pFrame[0xe];
+      skinRow30 = ((frame13 * worldMat4 + frame12 * worldMat0) + frame14 * worldMat8) +
                     vecOne0 * worldMat12;
-      skinRow31 = ((elem7 * worldMat5 + elem10 * worldMat1) + elem8 * worldMat9) +
+      skinRow31 = ((frame13 * worldMat5 + frame12 * worldMat1) + frame14 * worldMat9) +
                     vecOne1 * worldMat13;
-      skinRow32 = ((elem7 * worldMat6 + elem10 * worldMat2) + elem8 * worldMat10) +
+      skinRow32 = ((frame13 * worldMat6 + frame12 * worldMat2) + frame14 * worldMat10) +
                     vecOne2 * worldMat14;
-      skinRow33 = ((elem7 * worldMat7 + elem10 * worldMat3) + elem8 * worldMat11) +
+      skinRow33 = ((frame13 * worldMat7 + frame12 * worldMat3) + frame14 * worldMat11) +
                     vecOne3 * worldMat15;
       skinRow10 = accRowA0;
       skinRow11 = accRowA1;
@@ -1678,37 +1726,37 @@ int FUN_00796ed0(int *pBaseMatrices,int *pBoneData,int pAnimFrames,int *ppOutput
       skinRow22 = accRowB2;
       skinRow23 = accRowB3;
       if (pPostMatrix != (float *)0x0) {
-        elem7 = *pPostMatrix;
-        elem8 = pPostMatrix[1];
-        elem9 = pPostMatrix[2];
-        extraRow00 = (elem8 * accRowA0 + elem7 * skinRow00) + elem9 * accRowB0;
-        extraRow01 = (elem8 * accRowA1 + elem7 * skinRow01) + elem9 * accRowB1;
-        extraRow02 = (elem8 * accRowA2 + elem7 * skinRow02) + elem9 * accRowB2;
-        extraRow03 = (elem8 * accRowA3 + elem7 * skinRow03) + elem9 * accRowB3;
-        elem7 = pPostMatrix[5];
-        elem8 = pPostMatrix[4];
-        elem9 = pPostMatrix[6];
-        extraRow10 = (elem7 * accRowA0 + elem8 * skinRow00) + elem9 * accRowB0;
-        extraRow11 = (elem7 * accRowA1 + elem8 * skinRow01) + elem9 * accRowB1;
-        extraRow12 = (elem7 * accRowA2 + elem8 * skinRow02) + elem9 * accRowB2;
-        extraRow13 = (elem7 * accRowA3 + elem8 * skinRow03) + elem9 * accRowB3;
-        elem7 = pPostMatrix[9];
-        elem8 = pPostMatrix[8];
-        elem9 = pPostMatrix[10];
-        extraRow20 = (elem7 * accRowA0 + elem8 * skinRow00) + elem9 * accRowB0;
-        extraRow21 = (elem7 * accRowA1 + elem8 * skinRow01) + elem9 * accRowB1;
-        extraRow22 = (elem7 * accRowA2 + elem8 * skinRow02) + elem9 * accRowB2;
-        extraRow23 = (elem7 * accRowA3 + elem8 * skinRow03) + elem9 * accRowB3;
-        elem7 = pPostMatrix[0xd];
-        elem8 = pPostMatrix[0xc];
-        elem9 = pPostMatrix[0xe];
-        skinRow30 = ((elem7 * accRowA0 + elem8 * skinRow00) + elem9 * accRowB0) +
+        post0 = *pPostMatrix;
+        post1 = pPostMatrix[1];
+        post2 = pPostMatrix[2];
+        extraRow00 = (post1 * accRowA0 + post0 * skinRow00) + post2 * accRowB0;
+        extraRow01 = (post1 * accRowA1 + post0 * skinRow01) + post2 * accRowB1;
+        extraRow02 = (post1 * accRowA2 + post0 * skinRow02) + post2 * accRowB2;
+        extraRow03 = (post1 * accRowA3 + post0 * skinRow03) + post2 * accRowB3;
+        post5 = pPostMatrix[5];
+        post4 = pPostMatrix[4];
+        post6 = pPostMatrix[6];
+        extraRow10 = (post5 * accRowA0 + post4 * skinRow00) + post6 * accRowB0;
+        extraRow11 = (post5 * accRowA1 + post4 * skinRow01) + post6 * accRowB1;
+        extraRow12 = (post5 * accRowA2 + post4 * skinRow02) + post6 * accRowB2;
+        extraRow13 = (post5 * accRowA3 + post4 * skinRow03) + post6 * accRowB3;
+        post9 = pPostMatrix[9];
+        post8 = pPostMatrix[8];
+        post10 = pPostMatrix[10];
+        extraRow20 = (post9 * accRowA0 + post8 * skinRow00) + post10 * accRowB0;
+        extraRow21 = (post9 * accRowA1 + post8 * skinRow01) + post10 * accRowB1;
+        extraRow22 = (post9 * accRowA2 + post8 * skinRow02) + post10 * accRowB2;
+        extraRow23 = (post9 * accRowA3 + post8 * skinRow03) + post10 * accRowB3;
+        post13 = pPostMatrix[0xd];
+        post12 = pPostMatrix[0xc];
+        post14 = pPostMatrix[0xe];
+        skinRow30 = ((post13 * accRowA0 + post12 * skinRow00) + post14 * accRowB0) +
                       vecOne0 * skinRow30;
-        skinRow31 = ((elem7 * accRowA1 + elem8 * skinRow01) + elem9 * accRowB1) +
+        skinRow31 = ((post13 * accRowA1 + post12 * skinRow01) + post14 * accRowB1) +
                       vecOne1 * skinRow31;
-        skinRow32 = ((elem7 * accRowA2 + elem8 * skinRow02) + elem9 * accRowB2) +
+        skinRow32 = ((post13 * accRowA2 + post12 * skinRow02) + post14 * accRowB2) +
                       vecOne2 * skinRow32;
-        skinRow33 = ((elem7 * accRowA3 + elem8 * skinRow03) + elem9 * accRowB3) +
+        skinRow33 = ((post13 * accRowA3 + post12 * skinRow03) + post14 * accRowB3) +
                       vecOne3 * skinRow33;
         skinRow00 = extraRow00;
         skinRow01 = extraRow01;
