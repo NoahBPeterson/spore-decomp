@@ -3996,7 +3996,7 @@ void QueuedBlender_s00a0_0980::FUN_00a00f90(AnimCommand* cmd, uint x)
 }
 
 // @ 0x00a01a00
-int qb_add_query(anim_qb* qb, int param_2, AnimReference* refs, unsigned int param_4)
+int qb_add_query(anim_qb* qb, int param_2, AnimReference* refs, unsigned int refCount)
 {
     if (param_2 == 0)
         return 0;
@@ -4005,7 +4005,7 @@ int qb_add_query(anim_qb* qb, int param_2, AnimReference* refs, unsigned int par
         return 0;
     anim_query* q = &qb->queries[slot];
     q->Reset();
-    unsigned int n = param_4 < 9 ? param_4 : 8;
+    unsigned int n = refCount < 9 ? refCount : 8;
     if (n != 0) {
         AnimReference* dst = q->anims;
         do {
@@ -4095,16 +4095,16 @@ anim_qb::~anim_qb()
 }
 
 // @ 0x00a01cd0
-void anim_qb::UpdateQuery(uint32_t param_1, float param_2)
+void anim_qb::UpdateQuery(uint32_t queryHandle, float deltaTime)
 {
-    unsigned int idx = (param_1 & 0xff) - 1;
+    unsigned int idx = (queryHandle & 0xff) - 1;
     if (idx >= 16)
         return;
     anim_query* q = &queries[idx];
-    if (q->field_B4 != (int)(param_1 >> 8))
+    if (q->field_B4 != (int)(queryHandle >> 8))
         return;
 
-    float v = q->field_C8 - param_2;
+    float v = q->field_C8 - deltaTime;
     int otherIdx = (q->field_6C & 0xff) - 1;
     anim_query* other = &queries[otherIdx];
     q->field_C8 = v;
@@ -6980,7 +6980,7 @@ void __cdecl FUN_00a08ba0(void)
 }
 
 // @ 0x00a08cb0
-void* cAnimatingCreature_s00a0_8b00::scalar_deleting_destructor(uint8_t param_2)
+void* cAnimatingCreature_s00a0_8b00::scalar_deleting_destructor(uint8_t flags)
 {
     *(void**)this = (void*)g_1448b48;
     _ReadWriteBarrier();
@@ -6988,7 +6988,7 @@ void* cAnimatingCreature_s00a0_8b00::scalar_deleting_destructor(uint8_t param_2)
         ((InstanceData*)f17c)->Release();
     if (f15c != 0)
         ((AnimCreatureBase*)f15c)->Release();
-    if ((param_2 & 1) != 0)
+    if ((flags & 1) != 0)
         operator_delete__(this);
     return this;
 }
