@@ -2019,41 +2019,8 @@ static inline R vcallR(T* p) {
 
 // ---- items of slice s00ee9840 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Entry;
-struct IWindow_s00ee_9840;
 class cSPUILayout_s00ee_9840;
 struct IHost;
-struct IWindow_s00ee_9840 {
-    virtual void  AddRef() {}
-    virtual void  Release() {}
-    virtual void  Shutdown() {}
-    virtual void* AsInterface(uint32_t id) { return 0; }       // 0x0c
-    virtual IHost* GetHost() { return 0; }                     // 0x10
-    virtual void  V5()  {} virtual void V6()  {} virtual void V7()  {} virtual void V8()  {}
-    virtual void  V9()  {} virtual void V10() {} virtual void V11() {} virtual void V12() {}
-    virtual void  V13() {}
-    virtual float* GetBox() { return 0; }                      // 0x38
-    virtual void  V15() {} virtual void V16() {} virtual void V17() {} virtual void V18() {}
-    virtual void  V19() {} virtual void V20() {} virtual void V21() {} virtual void V22() {}
-    virtual void  SetColor(uint32_t) {}                        // 0x5c
-    virtual void  V24() {} virtual void V25() {} virtual void V26() {} virtual void V27() {}
-    virtual void  SetPos2(float, float) {}                     // 0x70
-    virtual void  V29() {}
-    virtual void  SetTextId(uint32_t) {}                       // 0x78
-    virtual void  Cmd2(int, int) {}                            // 0x7c
-    virtual void  SetText(const void*) {}                      // 0x80
-    virtual void V33() {} virtual void V34() {} virtual void V35() {}
-    virtual void  Invalidate() {}                              // 0x90
-    virtual void  V37() {} virtual void V38() {} virtual void V39() {}
-    virtual void  V40() {} virtual void V41() {} virtual void V42() {} virtual void V43() {}
-    virtual void  V44() {} virtual void V45() {} virtual void V46() {} virtual void V47() {}
-    virtual void  V48() {} virtual void V49() {} virtual void V50() {} virtual void V51() {}
-    virtual void  V52() {} virtual void V53() {} virtual void V54() {} virtual void V55() {}
-    virtual void  V56() {} virtual void V57() {} virtual void V58() {} virtual void V59() {}
-    virtual void  V60() {} virtual void V61() {} virtual void V62() {} virtual void V63() {}
-    virtual void  V64() {}
-    virtual void  Show(void*) {}                               // 0x104
-    virtual void  Hide(void*) {}                               // 0x108
-};
 struct IHost {
     void SetOwner(void* p);
 };
@@ -2068,11 +2035,12 @@ class cSPUILayout_s00ee_9840 { public:
     virtual void Release() {}                                  // 0x08
     cSPUILayout_s00ee_9840* Ctor();                                       // 0x810000
     uint8_t  Init(const void* pKey, uint8_t a, uint32_t id);   // 0x8120d0
-    uint8_t  SetParentWin(IWindow_s00ee_9840* pWin, uint8_t a, uint32_t id); // 0x8121b0
-    IWindow_s00ee_9840* FindWindowByID(uint32_t id, uint8_t recurse);     // 0x8105b0
+    uint8_t  SetParentWin(EA::UTFWin::IWindow* pWin, uint8_t a, uint32_t id); // 0x8121b0
+    EA::UTFWin::IWindow* FindWindowByID(uint32_t id, uint8_t recurse);     // 0x8105b0
     void     Shutdown(uint32_t a);                             // 0x811ad0
 };
 struct IRefObj {
+    EA::UTFWin::IWinProc* AsWinProc() { return (EA::UTFWin::IWinProc*)((uint8_t*)this + 4); }
     virtual void V0() {}
     virtual void V4() {}
     virtual void AddRef() {}                                   // 0x08
@@ -2131,7 +2099,7 @@ struct TutorialsUI_s00ee_9840 {
     void ToggleHint(int a, int b);              // 0xefbbe0
 };
 uint32_t ColorRGBToU32(const float* pColor); // 0x458a40
-IWinButton* InterfaceCast_IWinButton(IWindow_s00ee_9840* p); // 0x5ca960
+IWinButton* InterfaceCast_IWinButton(EA::UTFWin::IWindow* p); // 0x5ca960
 void*  GetSpeciesManager();                  // 0x401090
 struct SpeciesMgr;
 struct ProfileVector {
@@ -2196,12 +2164,12 @@ struct Entry {
     void**   mpVtbl;      // +0x00 -> 0x148acb8
     void*    mRefVtbl;    // +0x04 -> 0x148aca8
     int      mRefCount;   // +0x08
-    IWindow_s00ee_9840* mOwner;      // +0x0c  (parent window passed to Init)
-    IWindow_s00ee_9840* mWin0;       // +0x10
-    IWindow_s00ee_9840* mWinA;       // +0x14
-    IWindow_s00ee_9840* mWinB;       // +0x18
-    IWindow_s00ee_9840* mWinSlider;  // +0x1c  (gradient handle)
-    IWindow_s00ee_9840* mWinHandle;  // +0x20
+    EA::UTFWin::IWindow* mOwner;      // +0x0c  (parent window passed to Init)
+    EA::UTFWin::IWindow* mWin0;       // +0x10
+    EA::UTFWin::IWindow* mWinA;       // +0x14
+    EA::UTFWin::IWindow* mWinB;       // +0x18
+    EA::UTFWin::IWindow* mWinSlider;  // +0x1c  (gradient handle)
+    EA::UTFWin::IWindow* mWinHandle;  // +0x20
     cSPUILayout_s00ee_9840* mLayout; // +0x24
     IRefObj* mPoints;     // +0x28
     uint8_t  mPressed;    // +0x2c
@@ -2214,6 +2182,7 @@ struct Entry {
     float    mAnchorX;    // +0x4c
     uint8_t  mDragging;   // +0x50
 
+    EA::UTFWin::IWinProc* AsWinProc() { return (EA::UTFWin::IWinProc*)this; }
     void  Ctor();                                        // 0xee9be0
     void  Dtor();                                        // 0xee9c70
     void  SetVisible(uint8_t visible);                   // 0xee9d00
@@ -2224,13 +2193,13 @@ struct Entry {
     void  SetColor(ColorRGB_s00ee_9840 color);                     // 0xeea190
     void  NotifyChanged();                               // 0xeea260
     void  OnClick(int a, int b);                         // 0xeea2f0
-    uint8_t Init(IWindow_s00ee_9840* pOwner, float pos, float r, float g, float b,
+    uint8_t Init(EA::UTFWin::IWindow* pOwner, float pos, float r, float g, float b,
                  IRefObj* pPoints);                      // 0xeea3c0
     uint8_t DoMessage(uint32_t msgId, Msg* msg);         // 0xeea6d0
 };
 int Entry_PosGreater(Entry* a, Entry* b);                // 0xeea760
 struct MsgHandler {
-    uint8_t Handle(IWindow_s00ee_9840* sender, Msg* msg);           // 0xee9840
+    uint8_t Handle(EA::UTFWin::IWindow* sender, Msg* msg);           // 0xee9840
 };
 // ---- items of slice s00ee9840 end
 
@@ -2270,11 +2239,11 @@ struct View {
     void*    mpVtbl1;        // +0x04 -> 0x148ad00
     void*    mpVtbl2;        // +0x08 -> 0x148acf0
     int      mUnk0c;         // +0x0c
-    IWindow_s00ee_9840* mWinParent;     // +0x10
-    IWindow_s00ee_9840* mAssetView;     // +0x14  (ref-counted asset view)
-    IWindow_s00ee_9840* mWinB;          // +0x18
-    IWindow_s00ee_9840* mWinRenderWindow;      // +0x1c
-    IWindow_s00ee_9840* mWinBakingIndicator;   // +0x20
+    EA::UTFWin::IWindow* mWinParent;     // +0x10
+    EA::UTFWin::IWindow* mAssetView;     // +0x14  (ref-counted asset view)
+    EA::UTFWin::IWindow* mWinB;          // +0x18
+    EA::UTFWin::IWindow* mWinRenderWindow;      // +0x1c
+    EA::UTFWin::IWindow* mWinBakingIndicator;   // +0x20
     cSPUILayout_s00ee_9840* mLayout;    // +0x24
     void*    mMsgServer;     // +0x28
     void*    mMsgTarget;     // +0x2c
@@ -2289,6 +2258,7 @@ struct View {
     float    mUnk54;         // +0x54
     float    mUnk58;         // +0x58
 
+    EA::UTFWin::IWinProc* AsWinProc() { return (EA::UTFWin::IWinProc*)((uint8_t*)this + 4); }
     // slice methods
     void     ShowChildren(uint8_t visible);              // 0xeea7c0
     void     OnAssetChanged(void* pChanged);             // 0xeea860
@@ -2303,7 +2273,7 @@ struct View {
     void     Bake(void* pTarget);                        // 0xeeacc0
     void     ShutdownView();                             // 0xeeae70
     void     Rebuild(uint8_t notify);                    // 0xeeaf00
-    uint8_t  Init(IWindow_s00ee_9840* pParent);                     // 0xeeb280
+    uint8_t  Init(EA::UTFWin::IWindow* pParent);                     // 0xeeb280
     void     SetPoints(int* pPositions, int* pColors);   // 0xeeb580
 };
 void NotifyEntryChanged(Entry* p);                              // 0xeea260
@@ -6146,7 +6116,7 @@ void OBJ174Ifc4::Fn(int* arg)
 }
 
 // @ 0x00ee9840
-uint8_t MsgHandler::Handle(IWindow_s00ee_9840* sender, Msg* msg)
+uint8_t MsgHandler::Handle(EA::UTFWin::IWindow* sender, Msg* msg)
 {
     void* planet = GetActivePlanet();
     void* record = GetActivePlanetRecord();
@@ -6291,12 +6261,12 @@ void Entry::Dtor()
     IRefObj* pts = *(IRefObj* volatile*)&this->mPoints;
     if (pts != 0)  pts->Release();
     if (this->mLayout != 0)  ((cSPUILayout_s00ee_9840*)this->mLayout)->Release();
-    if (this->mWinHandle != 0) ((IWindow_s00ee_9840*)this->mWinHandle)->Release();
-    if (this->mWinSlider != 0) ((IWindow_s00ee_9840*)this->mWinSlider)->Release();
-    if (this->mWinB != 0)      ((IWindow_s00ee_9840*)this->mWinB)->Release();
-    if (this->mWinA != 0)      ((IWindow_s00ee_9840*)this->mWinA)->Release();
-    if (this->mWin0 != 0)      ((IWindow_s00ee_9840*)this->mWin0)->Release();
-    if (this->mOwner != 0)     ((IWindow_s00ee_9840*)this->mOwner)->Release();
+    if (this->mWinHandle != 0) this->mWinHandle->Release();
+    if (this->mWinSlider != 0) this->mWinSlider->Release();
+    if (this->mWinB != 0)      this->mWinB->Release();
+    if (this->mWinA != 0)      this->mWinA->Release();
+    if (this->mWin0 != 0)      this->mWin0->Release();
+    if (this->mOwner != 0)     this->mOwner->Release();
     *(void* volatile*)this = (void*)g_13eb938;
     *(void* volatile*)((uint8_t*)this + 4) = (void*)g_13ec458;
 }
@@ -6305,25 +6275,25 @@ void Entry::Dtor()
 void Entry::SetVisible(uint8_t visible)
 {
     if (this->mLayout == 0) return;
-    IWindow_s00ee_9840* w0 = this->mWin0;
+    EA::UTFWin::IWindow* w0 = this->mWin0;
     if (w0 != 0) {
-        if (visible) w0->Show(this);
-        else         w0->Hide(this);
+        if (visible) w0->AddProc(AsWinProc());
+        else         w0->RemoveProc(AsWinProc());
     }
-    IWindow_s00ee_9840* wa = this->mWinA;
+    EA::UTFWin::IWindow* wa = this->mWinA;
     if (wa != 0) {
         if (visible) {
-            wa->Show(this);
-            this->mWinA->Show(this->mPoints ? (uint8_t*)this->mPoints + 4 : 0);
+            wa->AddProc(AsWinProc());
+            this->mWinA->AddProc(this->mPoints ? this->mPoints->AsWinProc() : 0);
         } else {
-            wa->Hide(this);
-            this->mWinA->Hide(this->mPoints ? (uint8_t*)this->mPoints + 4 : 0);
+            wa->RemoveProc(AsWinProc());
+            this->mWinA->RemoveProc(this->mPoints ? this->mPoints->AsWinProc() : 0);
         }
     }
-    IWindow_s00ee_9840* wb = this->mWinB;
+    EA::UTFWin::IWindow* wb = this->mWinB;
     if (wb != 0) {
-        if (visible) wb->Show(this->mPoints ? (uint8_t*)this->mPoints + 4 : 0);
-        else         wb->Hide(this->mPoints ? (uint8_t*)this->mPoints + 4 : 0);
+        if (visible) wb->AddProc(this->mPoints ? this->mPoints->AsWinProc() : 0);
+        else         wb->RemoveProc(this->mPoints ? this->mPoints->AsWinProc() : 0);
     }
 }
 
@@ -6333,19 +6303,19 @@ void Entry::Update(void* a)
     (void)a;
     IRefObj* pts = this->mPoints;
     if (pts != 0) {
-        IWindow_s00ee_9840* win0 = this->mWin0;
+        EA::UTFWin::IWindow* win0 = this->mWin0;
         if (win0 != 0) {
             int n = (int)((uint8_t*)pts->mEnd - (uint8_t*)pts->mBegin) & ~3;
-            vcallAB<IWindow_s00ee_9840, 0x7c>(win0, 1, n > 4);
+            win0->SetFlag(1, n > 4);
         }
     }
-    IWindow_s00ee_9840* slider = this->mWinSlider;
+    EA::UTFWin::IWindow* slider = this->mWinSlider;
     if (slider != 0) {
-        slider->SetColor(this->mDragging ? 0x99ffffffu : 0xffffffffu);
+        slider->SetShadeColor(this->mDragging ? 0x99ffffffu : 0xffffffffu);
     }
-    IWindow_s00ee_9840* handle = this->mWinHandle;
+    EA::UTFWin::IWindow* handle = this->mWinHandle;
     if (handle != 0) {
-        vcallAB<IWindow_s00ee_9840, 0x7c>(handle, 1, this->mDragging == 0);
+        handle->SetFlag(1, this->mDragging == 0);
     }
 }
 
@@ -6354,7 +6324,7 @@ void Entry::Shutdown()
 {
     vcallA<Entry, 0x28>(this, 0);
     if (this->mOwner != 0) {
-        IWindow_s00ee_9840* p = this->mOwner;
+        EA::UTFWin::IWindow* p = this->mOwner;
         this->mOwner = 0;
         p->Release();
     }
@@ -6371,12 +6341,12 @@ void Entry::SetRect(int a, RectF* pRect, uint8_t flag)
         this->mGrabX = pRect->mX;
         this->mGrabY = pRect->mY;
     }
-    if (this->mWinB != 0) this->mWinB->SetTextId(0x747d67c);
-    if (this->mWinA != 0) this->mWinA->SetTextId(0x747d67c);
+    if (this->mWinB != 0) this->mWinB->SetCursor(0x747d67c);
+    if (this->mWinA != 0) this->mWinA->SetCursor(0x747d67c);
     if (this->mWinSlider != 0) {
-        if (this->mWinSlider->GetHost() != 0) {
-            IHost* h = this->mWinSlider->GetHost();
-            vcallA<IHost, 0xe8>(h, this->mWinSlider);
+        if (this->mWinSlider->GetParent() != 0) {
+            EA::UTFWin::IWindow* parent = this->mWinSlider->GetParent();
+            parent->ChildToFront(this->mWinSlider);
         }
     }
 }
@@ -6394,8 +6364,8 @@ void Entry::SetColor(ColorRGB_s00ee_9840 color)
     ui->ToggleHint(0x96, 0x97);
     cSPUILayout_s00ee_9840* lay = this->mLayout;
     uint32_t c = ColorRGBToU32(&this->mColor.r);
-    IWindow_s00ee_9840* w = lay->FindWindowByID(0x7e099a4, 1);
-    if (w != 0) w->SetColor(c);
+    EA::UTFWin::IWindow* w = lay->FindWindowByID(0x7e099a4, 1);
+    if (w != 0) w->SetShadeColor(c);
 }
 
 // @ 0x00eea260
@@ -6423,15 +6393,15 @@ void Entry::NotifyChanged()
 void Entry::OnClick(int a, int b)
 {
     (void)a; (void)b;
-    if (this->mWinB != 0) this->mWinB->SetTextId(0x747d67b);
-    if (this->mWinA != 0) this->mWinA->SetTextId(0x747d67b);
+    if (this->mWinB != 0) this->mWinB->SetCursor(0x747d67b);
+    if (this->mWinA != 0) this->mWinA->SetCursor(0x747d67b);
     if (this->mDragging != 0) {
         this->mPressed = 1;
     } else {
         NotifyChanged();
         if (this->mWinA != 0) {
-            void* q = this->mWinA->AsInterface(0x8ed27e7a);
-            if (q != 0) vcallAB<Obj, 0x28>((Obj*)q, 4, 1);
+            EA::UTFWinControls::IWinButton* button = object_cast<EA::UTFWinControls::IWinButton>(this->mWinA);
+            if (button != 0) button->SetButtonStateFlag(4, true);
         }
     }
     IAudioSystem* at = GetSystemAT();
@@ -6446,11 +6416,11 @@ void Entry::OnClick(int a, int b)
 }
 
 // @ 0x00eea3c0
-uint8_t Entry::Init(IWindow_s00ee_9840* pOwner, float pos, float r, float g, float b, IRefObj* pPoints)
+uint8_t Entry::Init(EA::UTFWin::IWindow* pOwner, float pos, float r, float g, float b, IRefObj* pPoints)
 {
     if (pOwner != this->mOwner) {
         if (pOwner != 0) pOwner->AddRef();
-        IWindow_s00ee_9840* old = this->mOwner;
+        EA::UTFWin::IWindow* old = this->mOwner;
         this->mOwner = pOwner;
         if (old != 0) old->Release();
     }
@@ -6486,59 +6456,59 @@ uint8_t Entry::Init(IWindow_s00ee_9840* pOwner, float pos, float r, float g, flo
         }
         this->mLayout->SetParentWin(this->mOwner, 1, 0x5b598fa);
 
-        IWindow_s00ee_9840* t;
+        EA::UTFWin::IWindow* t;
         t = this->mLayout->FindWindowByID(0x568ed1c3, 1);
         if (t != this->mWinSlider) {
             if (t != 0) t->AddRef();
-            IWindow_s00ee_9840* old = this->mWinSlider;
+            EA::UTFWin::IWindow* old = this->mWinSlider;
             this->mWinSlider = t;
             if (old != 0) old->Release();
         }
         t = this->mLayout->FindWindowByID(0xf68ed165, 1);
         if (t != this->mWin0) {
             if (t != 0) t->AddRef();
-            IWindow_s00ee_9840* old = this->mWin0;
+            EA::UTFWin::IWindow* old = this->mWin0;
             this->mWin0 = t;
             if (old != 0) old->Release();
         }
         t = this->mLayout->FindWindowByID(0x7e099a3, 1);
         if (t != this->mWinA) {
             if (t != 0) t->AddRef();
-            IWindow_s00ee_9840* old = this->mWinA;
+            EA::UTFWin::IWindow* old = this->mWinA;
             this->mWinA = t;
             if (old != 0) old->Release();
         }
         t = this->mLayout->FindWindowByID(0xf68ed164, 1);
         if (t != this->mWinB) {
             if (t != 0) t->AddRef();
-            IWindow_s00ee_9840* old = this->mWinB;
+            EA::UTFWin::IWindow* old = this->mWinB;
             this->mWinB = t;
             if (old != 0) old->Release();
         }
         t = this->mLayout->FindWindowByID(0x7e1e057, 1);
         if (t != this->mWinHandle) {
             if (t != 0) t->AddRef();
-            IWindow_s00ee_9840* old = this->mWinHandle;
+            EA::UTFWin::IWindow* old = this->mWinHandle;
             this->mWinHandle = t;
             if (old != 0) old->Release();
         }
 
-        if (this->mWinB != 0) this->mWinB->SetTextId(0x747d67b);
-        if (this->mWinA != 0) this->mWinA->SetTextId(0x747d67b);
+        if (this->mWinB != 0) this->mWinB->SetCursor(0x747d67b);
+        if (this->mWinA != 0) this->mWinA->SetCursor(0x747d67b);
 
         uint32_t c = ColorRGBToU32(&this->mColor.r);
-        IWindow_s00ee_9840* w = this->mLayout->FindWindowByID(0x7e099a4, 1);
-        if (w != 0) w->SetColor(c);
+        EA::UTFWin::IWindow* w = this->mLayout->FindWindowByID(0x7e099a4, 1);
+        if (w != 0) w->SetShadeColor(c);
     }
 
     if (this->mOwner != 0 && this->mWinSlider != 0) {
-        float* sb = this->mWinSlider->GetBox();
-        float hSlider = sb[3] - sb[1];
-        float* ob = this->mOwner->GetBox();
-        float hOwner = ob[3] - ob[1];
-        float* sb2 = this->mWinSlider->GetBox();
-        this->mWinSlider->SetPos2(sb2[0], (hOwner - hSlider) * this->mPos);
-        this->mAnchorX = this->mWinSlider->GetBox()[0];
+        const EA::RectT<float>& sb = this->mWinSlider->GetPhysicalArea();
+        float hSlider = sb.mBottom - sb.mTop;
+        const EA::RectT<float>& ob = this->mOwner->GetPhysicalArea();
+        float hOwner = ob.mBottom - ob.mTop;
+        const EA::RectT<float>& sb2 = this->mWinSlider->GetPhysicalArea();
+        this->mWinSlider->SetPhysicalPosition(sb2.mLeft, (hOwner - hSlider) * this->mPos);
+        this->mAnchorX = this->mWinSlider->GetPhysicalArea().mLeft;
     }
     NotifyChanged();
     return 1;
@@ -6590,20 +6560,20 @@ void* RefCountPart::QueryInterface(uint32_t id)
 void View::ShowChildren(uint8_t visible)
 {
     if (this->mLayout != 0) {
-        IWindow_s00ee_9840* w = this->mLayout->FindWindowByID(0xf68ddb49, 1);
+        EA::UTFWin::IWindow* w = this->mLayout->FindWindowByID(0xf68ddb49, 1);
         if (w != 0) {
-            if (visible) w->Show((uint8_t*)this + 4);
-            else         w->Hide((uint8_t*)this + 4);
+            if (visible) w->AddProc(AsWinProc());
+            else         w->RemoveProc(AsWinProc());
         }
-        IWindow_s00ee_9840* wb = this->mWinB;
+        EA::UTFWin::IWindow* wb = this->mWinB;
         if (wb != 0) {
-            if (visible) wb->Show((uint8_t*)this + 4);
-            else         wb->Hide((uint8_t*)this + 4);
+            if (visible) wb->AddProc(AsWinProc());
+            else         wb->RemoveProc(AsWinProc());
         }
-        IWindow_s00ee_9840* av = (IWindow_s00ee_9840*)this->mAssetView;
+        EA::UTFWin::IWindow* av = this->mAssetView;
         if (av != 0) {
-            if (visible) av->Show((uint8_t*)this + 4);
-            else         av->Hide((uint8_t*)this + 4);
+            if (visible) av->AddProc(AsWinProc());
+            else         av->RemoveProc(AsWinProc());
         }
     }
     Entry** it = this->mEntriesBegin;
@@ -6690,7 +6660,7 @@ uint8_t View::DoMessage(uint32_t msgId, void* msg)
     case 0xd69290d7:
     case 0xd69290d8:
         {
-            IWindow_s00ee_9840* w = this->mWinB;
+            EA::UTFWin::IWindow* w = this->mWinB;
             if (w != 0) {
                 w->Invalidate();
             }
