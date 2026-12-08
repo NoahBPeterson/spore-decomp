@@ -97,7 +97,7 @@ char* rw::core::stdc::ConvertU32ToA(char* buf, int value)
 // ---------------------------------------------------------------------------
 // 0x011ecfa0: rw::core::stdc::ConvertI64ToA_rec
 // ---------------------------------------------------------------------------
-// @ 0x011ecfa0
+// 0x011ecfa0 (byte-exact lifted version: match/slices/s011ecfa0/s011ecfa0.cpp)
 char* rw::core::stdc::ConvertI64ToA_rec(char* buf, int lo, int hi)
 {
     if (hi < 0 || (hi == 0 && (uint)lo <= 0))

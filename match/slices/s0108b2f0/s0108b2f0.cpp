@@ -550,7 +550,7 @@ void hkConstraintInstance::entityRemovedCallback(hkEntity* entity)
 	hkWorldOperationUtil_removeConstraintImmediately(entity->m_world, this, true);
 }
 
-// @ 0x0108bff0
+// 0x0108bff0 (byte-exact lifted version: match/slices/s0108bff0/s0108bff0.cpp)
 void hkConstraintInstance::fixNullEntities()
 {
 	hkEntity** pEntity = &m_entityA;

@@ -2,4 +2,3 @@
 00943480  99  CookieNode list destroy: complete; refcount release emits redundant test + push ecx prologue, and n/next register roles differ; difftest UNSUPPORTED (0/400 valid inputs, 0% coverage)
 00943650  67  Job::Job copy ctor: complete; compiler CSEs mBuffer+0x40 with &second; register/schedule differs; difftest WEAK (152 valid inputs, 100% coverage)
 00943bd0  316  HTTPClient::ParseResponseStatus: complete; param/job caching and line-scan register schedule differ; difftest UNSUPPORTED (unresolved __imp_strncmp/__imp_atol)
-00943de0  131  HTTPRequest ctor: complete; SSO blob capacity folded from base + scheduling order differs; difftest PASS (400 valid inputs, 100% coverage)

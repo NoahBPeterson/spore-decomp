@@ -2382,7 +2382,7 @@ void hkConstraintInstance_s0108_b2f0::setPriority(ConstraintPriority priority)
 		m_runtime->m_priority = (uint8_t)priority;
 }
 
-// @ 0x0108bff0
+// 0x0108bff0 (byte-exact lifted version: match/slices/s0108bff0/s0108bff0.cpp)
 void hkConstraintInstance_s0108_b2f0::fixNullEntities()
 {
 	hkEntity_s0108_b2f0** pEntity = &m_entityA;

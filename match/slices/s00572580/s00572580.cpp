@@ -125,7 +125,7 @@ struct RefCountedPtr {
     RefCountedPtr& operator=(RefCounted* p);
 };
 
-// @ 0x00572680
+// 0x00572680 (byte-exact lifted version: match/slices/s00572680/s00572680.cpp)
 RefCountedPtr& RefCountedPtr::operator=(RefCounted* p)
 {
     if (p != mp) {

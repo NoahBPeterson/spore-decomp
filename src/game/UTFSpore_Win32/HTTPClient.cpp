@@ -1688,7 +1688,7 @@ bool CellHolder::AddCell(CellData* p)
     return false;
 }
 
-// @ 0x00943de0
+// 0x00943de0 (byte-exact lifted version: match/slices/s00943de0/s00943de0.cpp)
 RetailHTTPResponse::RetailHTTPResponse()
 {
     mpVtbl = reinterpret_cast<void*>(0x013fb19c);

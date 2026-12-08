@@ -1212,7 +1212,7 @@ void CustomRenderer::ScalarDtor()
     mVtbl0 = sVtblRendererBase;
 }
 
-// @ 0x0080ed50
+// 0x0080ed50 (byte-exact lifted version: match/slices/s0080ed50/s0080ed50.cpp)
 cSPUIModelsAndEffectsRenderer* __cdecl CreateModelsAndEffectsRenderer()
 {
     CustomRenderer* p = AllocCustomRenderer(0x264, 0x13f6b3c, 0, 0, 0, 0);

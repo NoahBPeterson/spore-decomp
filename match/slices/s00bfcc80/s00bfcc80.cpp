@@ -336,7 +336,7 @@ void GameData::Cleanup()
 // 0x00bfd800  GameData::SetDefinitionID: refill the list if empty or dirty, then
 // pick a uniform random index into it.
 // ---------------------------------------------------------------------------
-// @ 0x00bfd800
+// 0x00bfd800 (byte-exact lifted version: match/slices/s00bfd800/s00bfd800.cpp)
 void GameData::SetDefinitionID()
 {
     if (mDefs.begin == mDefs.end || mFlag6c != 0)
