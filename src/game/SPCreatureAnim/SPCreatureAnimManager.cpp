@@ -3476,7 +3476,9 @@ struct Cmd_s00a0_d2d0 {
     void SetName(void* parser);                                      // 0x00a0e3f0
 };
 struct CleanupObj {                                                  // 0x00a0dfa0 this
-    uint8_t  pad00[0x54];                                            // +0x00 .. +0x53
+    uint8_t  pad00[0x18];                                            // +0x00 .. +0x17
+    AnimTree tree;                                                   // +0x18 .. +0x2f
+    uint8_t  pad30[0x54 - 0x30];                                     // +0x30 .. +0x53
     void*    f54;                                                    // +0x54
     void*    f58;                                                    // +0x58
     void*    f5c;                                                    // +0x5c
@@ -4005,7 +4007,7 @@ int qb_add_query(anim_qb* qb, int param_2, AnimReference* refs, unsigned int par
     q->Reset();
     unsigned int n = param_4 < 9 ? param_4 : 8;
     if (n != 0) {
-        AnimReference* dst = (AnimReference*)((char*)q + 8);
+        AnimReference* dst = q->anims;
         do {
             *dst = *refs;
             ++refs;
@@ -4127,8 +4129,7 @@ void anim_qb::UpdateQuery(uint32_t param_1, float param_2)
             q->field_CC = a;
             target->mBlendB = a;
         } else {
-            int i = q->field_68 + 1;
-            float b = *(float*)((char*)q + i * 12);
+            float b = q->anims[q->field_68].duration;
             if (b >= 0.0f) {
                 q->field_CC = b;
                 target->mBlendB = b;
@@ -4136,8 +4137,7 @@ void anim_qb::UpdateQuery(uint32_t param_1, float param_2)
         }
         float c = other->field_D0;
         if (c == g_1485720) {
-            int i = q->field_68 + 1;
-            float d = *(float*)((char*)q + i * 12 + 0x10);
+            float d = q->anims[q->field_68 + 1].durationScale;
             if (d != g_1485720) {
                 q->field_D0 = d;
                 target->mBlendB *= d;
@@ -4168,8 +4168,7 @@ void anim_qb::UpdateQuery(uint32_t param_1, float param_2)
     other->field_6C = 0;
     if (other->field_C0 == 0) {
         for (int k = 0; k < 16; ++k) {
-            int v2 = field_F0C[k] * 0xf0;
-            if (other == (anim_query*)((char*)this + v2 + 8))
+            if (other == &queries[field_F0C[k]])
                 Remove(k);
         }
     } else {
@@ -8961,8 +8960,8 @@ bool CleanupObj::Unregister()
         }
     }
     {
-        void* anchor = (char*)this + 0x1c;
-        for (void* it = *(void**)((char*)this + 0x20); it != anchor;
+        void* anchor = &tree.anchor;
+        for (void* it = tree.endNode; it != anchor;
              it = RBTreeIncrement(it)) {
             void* sd = *(void**)((char*)it + 0x18);
             if (sd != 0) {
@@ -8975,15 +8974,12 @@ bool CleanupObj::Unregister()
             }
         }
     }
-    ((AnimTree*)((char*)this + 0x18))->nukeSubtree(*(AnimNode_s00a0_d2d0**)((char*)this + 0x24));
-    {
-        void** anchor = (void**)((char*)this + 0x1c);
-        anchor[0] = anchor;
-        *(void**)((char*)this + 0x20) = anchor;
-        *(void**)((char*)this + 0x24) = 0;
-        *((uint8_t*)this + 0x28) = 0;
-        *(void**)((char*)this + 0x2c) = 0;
-    }
+    tree.nukeSubtree((AnimNode_s00a0_d2d0*)tree.root);
+    tree.anchor = &tree.anchor;
+    tree.endNode = &tree.anchor;
+    tree.root = 0;
+    tree.color = 0;
+    tree.count = 0;
     g_tree1551a68.nukeSubtree((AnimNode_s00a0_d2d0*)g_tree1551a68.root);
     g_tree1551a68.anchor  = &g_tree1551a68.anchor;
     g_tree1551a68.endNode = &g_tree1551a68.anchor;
