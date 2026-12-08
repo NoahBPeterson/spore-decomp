@@ -237,6 +237,7 @@ void* __stdcall FUN_0067de00u(unsigned kind);             // 0x0067de00
 void* FUN_0067ddc0();                                     // 0x0067ddc0
 void* ModelManager();                                     // 0x0067dd80
 namespace SP { void* Renderer(); } // 0x0067dd50
+void* FUN_0067dd50();
 void* SimTicker();                                        // 0x00b3d330
 cUIMissionCardPanel* FUN_00b3d400();                      // 0x00b3d400
 cSPSimulatorSpaceGame* FUN_00b3d470();                    // 0x00b3d470
@@ -3180,10 +3181,10 @@ void __fastcall FUN_01006370(void* self, void* /*edx*/)
         }
         void* refHolder;
         FUN_00572660(&refHolder, listener);
-        void* reg = SP::Renderer();
+        void* reg = FUN_0067dd50();
         s32 cnt = ((s32(__thiscall*)(void*))(*(void***)reg)[0x68 / 4])(reg);
         for (s32 i = 0; i < cnt; i++) {
-          void* r = SP::Renderer();
+          void* r = FUN_0067dd50();
           u32* rec = (u32*)((u32(__thiscall*)(void*, s32))(*(void***)r)[0x70 / 4])(r, i);
           u32 kind = rec[1];
           if (kind == 7 || kind == 8 || kind == 0xa) {
