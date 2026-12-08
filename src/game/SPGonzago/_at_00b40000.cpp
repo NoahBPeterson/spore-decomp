@@ -2038,9 +2038,9 @@ struct World70 {
     HT     ht58;                // +0x58
     char   pad68[0x10];
     HT     ht78;                // +0x78
-    char   pad88[4];
+    char   pad88[8];
     HT     ht90;                // +0x90
-    char   pad9c[0x0c];
+    char   pada0[8];
     float  a8;                  // +0xa8
     float  ac;                  // +0xac
 };
@@ -2558,13 +2558,15 @@ struct RCNode {
     char  pad24[0x24];
     IChildSrc* m24;              // +0x24
 };
-struct RC2 : RC {
-    char  pad08[0x1c];
-    RCNode* m24;                 // +0x24
+struct Grid : RC {
+    int   mWidth;               // +0x08
+    int   pad0c;                // +0x0c
+    int   mStride;              // +0x10
 };
-static __forceinline void AssignRC(RC** slot, RC* np)
+template <class T>
+static __forceinline void AssignRC(T** slot, T* np)
 {
-    RC* old = *slot;
+    T* old = *slot;
     if (np != old) {
         if (np) np->mRef++;
         *slot = np;
@@ -2579,14 +2581,36 @@ static __forceinline void AssignRC(RC** slot, RC* np)
 struct ChildObj {
     virtual void v0();
     char  pad04[4];
-    RC*   m08;                  // +0x08
-    RC*   m0c;                  // +0x0c
+    Grid* m08;                  // +0x08
+    Grid* m0c;                  // +0x0c
     int   m10;
     char  pad14[0x20];
     float f34;                  // +0x34
     float f38;                  // +0x38
 };
-struct ObjFFB0 : RC2 {
+struct ObjFFB0 {
+    void*  mpVtbl;              // +0x00
+    short  pad04;               // +0x04
+    short  mInitFlag;           // +0x06
+    int    mField08;            // +0x08
+    char   pad0c[4];            // +0x0c
+    float  mMin[4];             // +0x10
+    float  mMaxX;               // +0x20
+    union {
+        RCNode* mpOwner;        // +0x24 (read once, then overwritten by the bounds)
+        float   mMaxY;
+    };
+    float  mMaxZ;               // +0x28
+    float  mMaxW;               // +0x2c
+    char   pad30[4];            // +0x30
+    RC*    mpParam;             // +0x34
+    Grid*  mpGridB;             // +0x38
+    Grid*  mpGridA;             // +0x3c
+    int    mStride;             // +0x40
+    int    mWidth;              // +0x44
+    int    mWidthSq;            // +0x48
+    float  mScaleA;             // +0x4c
+    float  mScaleB;             // +0x50
     void* ctor(RC* param);      // 0x00b4ffb0
 };
 // ---- items of slice s00b4fd80 end
@@ -7533,35 +7557,35 @@ void __cdecl FUN_00b4fd80(IVarHost* obj)
 // @ 0x00b4ffb0
 void* __thiscall ObjFFB0::ctor(RC* param)
 {
-    *(RC**)((char*)this + 0x34) = param;
-    *(int*)((char*)this + 8) = 0;
-    *(void**)this = &g_vtblFB0;
-    *(short*)((char*)this + 6) = 1;
-    *(RC**)((char*)this + 0x38) = 0;
-    *(RC**)((char*)this + 0x3c) = 0;
+    mpParam = param;
+    mField08 = 0;
+    mpVtbl = &g_vtblFB0;
+    mInitFlag = 1;
+    mpGridB = 0;
+    mpGridA = 0;
 
-    ChildObj* child = (ChildObj*)this->m24->m24->GetChild();
+    ChildObj* child = (ChildObj*)mpOwner->m24->GetChild();
 
-    AssignRC((RC**)((char*)this + 0x38), child->m0c);
-    AssignRC((RC**)((char*)this + 0x3c), child->m08);
+    AssignRC(&mpGridB, child->m0c);
+    AssignRC(&mpGridA, child->m08);
 
-    RC* m3c = *(RC**)((char*)this + 0x3c);
-    *(int*)((char*)this + 0x40) = *(int*)((char*)m3c + 0x10);
-    int n = *(int*)((char*)m3c + 8);
-    *(int*)((char*)this + 0x44) = n;
-    *(int*)((char*)this + 0x48) = n * n;
-    *(float*)((char*)this + 0x4c) = child->f34;
-    *(float*)((char*)this + 0x50) = child->f38;
+    Grid* grid = mpGridA;
+    mStride = grid->mStride;
+    int n = grid->mWidth;
+    mWidth = n;
+    mWidthSq = n * n;
+    mScaleA = child->f34;
+    mScaleB = child->f38;
 
     float neg = kNeg200;
-    *(float*)((char*)this + 0x10) = neg;
-    *(float*)((char*)this + 0x14) = neg;
-    *(float*)((char*)this + 0x18) = neg;
-    *(float*)((char*)this + 0x1c) = neg;
+    mMin[0] = neg;
+    mMin[1] = neg;
+    mMin[2] = neg;
+    mMin[3] = neg;
     float pos = kPos200;
-    *(float*)((char*)this + 0x20) = pos;
-    *(float*)((char*)this + 0x24) = pos;
-    *(float*)((char*)this + 0x28) = pos;
-    *(float*)((char*)this + 0x2c) = pos;
+    mMaxX = pos;
+    mMaxY = pos;
+    mMaxZ = pos;
+    mMaxW = pos;
     return this;
 }
