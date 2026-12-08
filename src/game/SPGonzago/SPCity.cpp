@@ -3891,7 +3891,7 @@ struct S {
   void  FUN_00be4b30(void* civ);                 // 0xbe4b30
   void  FUN_00be41b0();                          // 0xbe41b0
   void  FUN_00be4400();                          // 0xbe4400
-  char  FUN_00be4000(int* param_2, char param_3); // 0xbe4000
+  char  FUN_00be4000(int* pOther, char bSameOwner); // 0xbe4000
 };
 // ---- items of slice s00be4000 end
 
@@ -4217,7 +4217,7 @@ virtual void d47();
 };
 struct cCity_s00be_6310 : cCityPrefix, cSpatialObject_s00be_6310 {
     cCity_s00be_6310();                                                  // 0x00be6310
-    void  FUN_00be6900(char param2);                          // 0x00be6900
+    void  FUN_00be6900(char bSpawnEffect);                          // 0x00be6900
     float FUN_00be6d90();                                     // 0x00be6d90
     void  FUN_00be5180();                                     // 0x00be5180
     void  FUN_00be6f40();                                     // 0x00be6f40
@@ -7805,7 +7805,7 @@ int* cCity_s00bd_de70::FUN_00bde4a0()
         return 0;
 
     // scan the civilization's city list for the viewer city
-    bool bVar2 = false, bVar16 = false;
+    bool hasKind0 = false, hasKind1 = false;
     CityKind* chosen = 0;
     void** pb = civ->cities.b;
     void** pe = civ->cities.e;
@@ -7822,20 +7822,20 @@ int* cCity_s00bd_de70::FUN_00bde4a0()
         if (k->owner != this)
             continue;
         if (c->fieldb1c == 0)
-            bVar2 = true;
+            hasKind0 = true;
         else if (c->fieldb1c == 1)
-            bVar16 = true;
+            hasKind1 = true;
     }
-    if (bVar2) {
-        if (bVar16)
+    if (hasKind0) {
+        if (hasKind1)
             return (int*)chosen;
         if (!Vector3_NotEqual(&mPosX, kEmpty3))
             return 0;
     }
-    bool flag2 = !bVar2;
-    bool flag16 = bVar16;
-    CityObj* local_30 = 0;
-    float local_2c = 0.0f;
+    bool flag2 = !hasKind0;
+    bool flag16 = hasKind1;
+    CityObj* pBestCity = 0;
+    float bestScore = 0.0f;
     if (flag2 && !flag16) {
         if (Vector3_NotEqual(&mPosX, kEmpty3) &&
             gMathRandom->RandomUint32Uniform(3) == 0)
@@ -7871,14 +7871,14 @@ int* cCity_s00bd_de70::FUN_00bde4a0()
             float d = FUN_00b81470(PlanetModel(outb), outb, outa);
             float scale = FUN_00b7e4d0(PlanetModel(outa));
             float score = (2.0f - d / (scale * kC1)) * kC2;
-            if (local_2c < score) {
-                local_30 = c;
-                local_2c = score;
+            if (bestScore < score) {
+                pBestCity = c;
+                bestScore = score;
             }
         }
     }
 
-    if (local_30) {
+    if (pBestCity) {
         int rank = civ->field298;
         int which;
         if (rank >= 2 && !flag2) {
@@ -7890,7 +7890,7 @@ int* cCity_s00bd_de70::FUN_00bde4a0()
                 return 0;
             which = 0;
         }
-        int spec = local_30->specialty;
+        int spec = pBestCity->specialty;
         if (spec != 4 && spec != -1) {
             if (!FUN_00bdb880(which))
                 return 0;
@@ -7898,21 +7898,21 @@ int* cCity_s00bd_de70::FUN_00bde4a0()
         float fv = FUN_00bf2170(mpCivilization, spec, which);
         if (civ->field4b0 < fv)
             return 0;
-        int add = FUN_00bf2100(mpCivilization, local_30->specialty);
+        int add = FUN_00bf2100(mpCivilization, pBestCity->specialty);
         if (add <= 0)
             return 0;
-        int spec2 = local_30->specialty;
+        int spec2 = pBestCity->specialty;
         Key3 key;
         int* kp = FUN_00bf9770(mpCivilization, (void*)(long)RadiusTableValue(spec2, which));
         key.a = kp[0]; key.b = kp[1]; key.c = kp[2];
         int isTag = (GetCurrentGameMode_s00bd_de70() == (int)(long)&gAppNameTag);
-        int* city = FUN_00bddda0(local_30, spec2, which, key, isTag);
+        int* city = FUN_00bddda0(pBestCity, spec2, which, key, isTag);
         if (!city)
             return 0;
         FUN_00cac000(city, 7, 0);
-        civ->field4b0 -= (float)(int)local_2c;
+        civ->field4b0 -= (float)(int)bestScore;
     }
-    return (int*)local_30;
+    return (int*)pBestCity;
 }
 
 // @ 0x00bde910
@@ -9807,7 +9807,7 @@ struct Be4kThis {
 };
 
 // @ 0x00be4000
-char S::FUN_00be4000(int* param_2, char param_3)
+char S::FUN_00be4000(int* pOther, char bSameOwner)
 {
   void* nm = FUN_00b3d300();
   int* v = (int*)((void* (__thiscall*)(void*, int, int, int, int, int))FUN_00b21340)(
@@ -9819,12 +9819,12 @@ char S::FUN_00be4000(int* param_2, char param_3)
       return 0;
     int* elem = *p;
     char b;
-    if (param_3 == 0)
+    if (bSameOwner == 0)
       b = ((int (__thiscall*)(void*))VFn(elem, 0x4c))(elem)
-          != ((int (__thiscall*)(void*))VFn(param_2, 0x4c))(param_2);
+          != ((int (__thiscall*)(void*))VFn(pOther, 0x4c))(pOther);
     else
       b = ((int (__thiscall*)(void*))VFn(elem, 0x4c))(elem)
-          == ((int (__thiscall*)(void*))VFn(param_2, 0x4c))(param_2);
+          == ((int (__thiscall*)(void*))VFn(pOther, 0x4c))(pOther);
     if (b) {
       int* pi = (int*)((Be4kThis*)elem)->FUN_00ca71d0();
       int type = pi[4];
@@ -10122,7 +10122,7 @@ cCity_s00be_6310::cCity_s00be_6310()
 }
 
 // @ 0x00be6900
-void cCity_s00be_6310::FUN_00be6900(char param2)
+void cCity_s00be_6310::FUN_00be6900(char bSpawnEffect)
 {
     int count = g_15fd918->GetIntProperty(0x6414d84);
     for (int a0 = 0; a0 < 0x24; a0 += 0xc) {
@@ -10165,7 +10165,7 @@ void cCity_s00be_6310::FUN_00be6900(char param2)
                 FUN_00be5180();
             SetDecoration(orn);
 
-            if (param2 != 0) {
+            if (bSpawnEffect != 0) {
                 cEffect* effect = 0;
                 cEffectsManager* effects = EffectsManager_s00be_6310();
                 if (effect != 0) {
@@ -11837,7 +11837,7 @@ static void Be4kVecPush(Be4kVec* v, void* obj)
 }
 
 // @ 0x00be45b0
-void FUN_00be45b0(int param_1, int param_2)
+void FUN_00be45b0(int civFilter, int ownerFilter)
 {
   void* mgr = FUN_00b3d300();
   int* v = (int*)((void* (__thiscall*)(void*, int, int, int, int, int))FUN_00b21340)(
@@ -11849,14 +11849,14 @@ void FUN_00be45b0(int param_1, int param_2)
   vec.cap = 0;
   for (int i = 0; i < n; ++i) {
     int* elem = ((int**)((char*)v + 4))[i];
-    if (param_2 == 0) {
+    if (ownerFilter == 0) {
       int* p = *(int**)(*(int*)((char*)elem + 0x518) + 0x114);
       if (p) {
         int* q = (int*)((int (__thiscall*)(void*, int))VFn(p, 0xb8))(p, 0x137e8e0);
         if (q && (*(int*)((char*)q + 0xb20) == 0 || *(int*)((char*)q + 0xb20) == 1)) {
-          if (param_1 != 0) {
+          if (civFilter != 0) {
             int u = ((int (__thiscall*)(void*))VFn((char*)q + 0x508, 0x10))((char*)q + 0x508);
-            if (((int (__thiscall*)(void*, int))FUN_00b25f40)(FUN_00b3d300(), u) != param_1)
+            if (((int (__thiscall*)(void*, int))FUN_00b25f40)(FUN_00b3d300(), u) != civFilter)
               continue;
           }
           void* obj = (char*)elem + 0x504;
@@ -11871,8 +11871,8 @@ void FUN_00be45b0(int param_1, int param_2)
         if (q) {
           int* a = (int*)((int (__thiscall*)(void*, int))VFn(q, 0xc))(q, 0xe9cb8ba);
           int* d = (int*)((int (__thiscall*)(void*, int))VFn(q, 0xc))(q, 0x436f315);
-          if ((a && ((int (__thiscall*)(void*))VFn(a, 0x84))(a) == param_2) ||
-              (d && ((int (__thiscall*)(void*))FUN_00bce5c0)(d) == param_2)) {
+          if ((a && ((int (__thiscall*)(void*))VFn(a, 0x84))(a) == ownerFilter) ||
+              (d && ((int (__thiscall*)(void*))FUN_00bce5c0)(d) == ownerFilter)) {
             void* obj = (char*)elem + 0x504;
             if (obj) ((void (__thiscall*)(void*))VFn(obj, 0xc))(obj);
             Be4kVecPush(&vec, obj);
@@ -11901,25 +11901,25 @@ void FUN_00be45b0(int param_1, int param_2)
     int* elem = ((int**)((char*)v2 + 4))[i];
     int t = *(int*)((char*)elem + 0xb20);
     if (t == 0 || t == 1) {
-      if (param_1 != 0) {
+      if (civFilter != 0) {
         int u = ((int (__thiscall*)(void*))VFn((char*)elem + 0x508, 0x10))((char*)elem + 0x508);
-        if (((int (__thiscall*)(void*, int))FUN_00b25f40)(FUN_00b3d300(), u) != param_1)
+        if (((int (__thiscall*)(void*, int))FUN_00b25f40)(FUN_00b3d300(), u) != civFilter)
           continue;
       }
       int* pi = (int*)((Be4kThis*)elem)->FUN_00ca71d0();
       if (pi[4] == (t != 0) + 2) {
         int* r2 = 0;
         if (*(void**)pi) r2 = (int*)((int (__thiscall*)(void*, int))VFn(*(void**)pi, 0xc))(*(void**)pi, 0x3d5c477);
-        if (param_2 == 0 || *(int*)pi == param_2) {
+        if (ownerFilter == 0 || *(int*)pi == ownerFilter) {
           ((void (__thiscall*)(void*))FUN_00c9f250)(elem);
           ((Be4kThis*)elem)->FUN_00cac000(0, 0xc, 0);
         } else if (r2) {
           int* r3 = (int*)((int (__thiscall*)(void*))VFn(r2, 0x30))(r2);
           int ok;
           if (r3 == 0)
-            ok = (param_2 == 0);
+            ok = (ownerFilter == 0);
           else
-            ok = (((int (__thiscall*)(void*, int))VFn(r3, 0xc))(r3, 0xee9b2232) == param_2);
+            ok = (((int (__thiscall*)(void*, int))VFn(r3, 0xc))(r3, 0xee9b2232) == ownerFilter);
           if (ok) {
             ((void (__thiscall*)(void*))FUN_00c9f250)(elem);
             ((Be4kThis*)elem)->FUN_00cac000(0, 0xc, 0);
@@ -11930,10 +11930,10 @@ void FUN_00be45b0(int param_1, int param_2)
         int* d = 0;
         if (*(void**)pi) a = (int*)((int (__thiscall*)(void*, int))VFn(*(void**)pi, 0xc))(*(void**)pi, 0xe9cb8ba);
         if (*(void**)pi) d = (int*)((int (__thiscall*)(void*, int))VFn(*(void**)pi, 0xc))(*(void**)pi, 0x436f315);
-        if (a && ((int (__thiscall*)(void*))VFn(a, 0x84))(a) == param_2) {
+        if (a && ((int (__thiscall*)(void*))VFn(a, 0x84))(a) == ownerFilter) {
           ((void (__thiscall*)(void*))FUN_00c9f250)(elem);
           ((Be4kThis*)elem)->FUN_00cac000(0, 0xc, 0);
-        } else if (d && ((int (__thiscall*)(void*))FUN_00bce5c0)(d) == param_2) {
+        } else if (d && ((int (__thiscall*)(void*))FUN_00bce5c0)(d) == ownerFilter) {
           ((void (__thiscall*)(void*))FUN_00c9f250)(elem);
           ((Be4kThis*)elem)->FUN_00cac000(0, 0xc, 0);
         }
