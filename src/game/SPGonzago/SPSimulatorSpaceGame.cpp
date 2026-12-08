@@ -211,6 +211,13 @@ struct cSPCameraControllerSolarSystem {
     float mf70;                                // +0x70
     char  _pad74[0x80 - 0x74];
     float mf80;                                // +0x80
+    char  pad84[0xc0 - 0x84];
+    float mfC0;                                // +0xc0
+    float mfC4;                                // +0xc4
+    float mfC8;                                // +0xc8
+    float mfCC;                                // +0xcc
+    float mfD0;                                // +0xd0
+    bool  mbD4;                                // +0xd4
     void  FUN_01017170(float v);               // 0x01017170
     void  FUN_010171b0(float v);               // 0x010171b0
     float FUN_010175b0(float v);               // 0x010175b0
@@ -2618,12 +2625,12 @@ char SimGame::f4c30()
 // @ 0x01004c80
 void SimGame::f4c80(float* dir)
 {
-    char* s = (char*)raw;
+    cSPSimulatorSpaceGame* game = (cSPSimulatorSpaceGame*)raw;
     void* app = App();
     void* a1 = ((void*(__thiscall*)(void*))VTP(app)[0x50 / 4])(app);
     void* a2 = ((void*(__thiscall*)(void*))VTP(a1)[0x38 / 4])(a1);
     if (!a2) return;
-    void* esi = ((void*(__thiscall*)(void*, u32))VTP(a2)[0x0c / 4])(a2, 0x303154cc);
+    cSPCameraControllerSolarSystem* esi = (cSPCameraControllerSolarSystem*)((void*(__thiscall*)(void*, u32))VTP(a2)[0x0c / 4])(a2, 0x303154cc);
     if (!esi) return;
     void* sim = FUN_00ffbe50();
     void* inv = E(sim)->FUN_00a1ad60();
@@ -2634,22 +2641,22 @@ void SimGame::f4c80(float* dir)
     if (len2 <= 0.0f) return;
     float inv2 = 1.0f / len2;
     x *= inv2; y *= inv2; z *= inv2;
-    *(float*)((char*)esi + 0xc8) = *(float*)((char*)esi + 0x6c);
-    *(float*)((char*)esi + 0xc0) = *(float*)((char*)esi + 0x70);
+    esi->mfC8 = esi->mf6c;
+    esi->mfC0 = esi->mf70;
     int ctx = FUN_01021080();
     float timer;
-    if (ctx == 1) timer = *(float*)(s + 0x38);
-    else if (ctx == 2) timer = *(float*)(s + 0x34);
+    if (ctx == 1) timer = game->mf38;
+    else if (ctx == 2) timer = game->mf34;
     else return;
     float f = timer * DAT_015b64c0;
     x = -x; y = -y; z = -z;
     float out[3];
     FUN_01042480(out, &x);
-    *(float*)((char*)esi + 0xcc) = out[2];
-    *(float*)((char*)esi + 0xc4) = out[1];
-    *(float*)((char*)esi + 0xc4) = out[1] - f;
-    *(float*)((char*)esi + 0xd0) = 0.0f;
-    *(u8*)((char*)esi + 0xd4) = 1;
+    esi->mfCC = out[2];
+    esi->mfC4 = out[1];
+    esi->mfC4 = out[1] - f;
+    esi->mfD0 = 0.0f;
+    esi->mbD4 = 1;
 }
 
 // @ 0x01004e50
