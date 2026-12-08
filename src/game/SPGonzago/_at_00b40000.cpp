@@ -6048,9 +6048,9 @@ checks:
     if (!FUN_00b3d5f0(b)) return 0;
 
     uint key = FUN_00b3d700(*(uint*)a, *(uint*)b);
-    World70* w = g_167eb70_s00b4_b590;
-    if (FUN_00b47570(&w->ht78, 0, &key) == w->ht78.arr) {
-        uint* v = FUN_00564a10(&w->ht90, 0, a + 0x38);
+    char* w = (char*)g_167eb70_s00b4_b590;
+    if (FUN_00b47570((char*)w + 0x78, 0, &key) == *(void**)(w + 0x7c)) {
+        uint* v = (uint*)FUN_00564a10((char*)w + 0x90, 0, a + 0x38);
         if ((*v & (1u << (*(uchar*)(b + 0x38) & 0x1f))) != 0) {
             if (*(int*)(a + 4) == 0 && *(int*)(b + 4) == 0) {
                 *(uint*)(*(char**)(a + 0x40) + 0x1a0) = 0x7f7fffff;
