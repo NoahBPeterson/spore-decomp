@@ -96,8 +96,6 @@ void* __cdecl   EAAllocate(int size, const char* name, int a, int b, int c, int 
 void TryCivModeTutorial();  // 0x00c9e5d0
 void* FUN_00c9efc0();                                  // 0x00c9efc0 no-arg cdecl getter (Vector24 singleton)
 struct PlanetStub {
-    char pad00[0x64];
-    char* mpContinentFlags;                                 // +0x64
     float* FUN_00b81630(float* out, float* src);            // 0x00b81630
     float* DirectionToSurfacePosition(float* out, float* dir); // 0x00b815a0
     int    GetContinent(float* pos);                        // 0x00b88590
@@ -187,11 +185,24 @@ struct TimerStub {
     u64  GetElapsedTime();                                  // 0x00bc3190
     void Restart();                                         // 0x00bc3130
     void FUN_00ff0430(void* p);                             // 0x00ff0430 ret 4
-    char pad00[0x20];
 };
 struct IResIface;
-struct ToolEntry { RefStub* mpTool; char pad04[12]; };
-struct AttachStub { char pad00[8]; EffStub mEff; char pad09[0x5fc - 9]; u32 mFlags; };
+struct cAttachmentChild {
+    uint32_t pad00[(0x5f4) / 4];            // +0x000
+    uint32_t mFlags;                        // +0x5f4 (attachment + 0x5fc)
+    void Func(int a, int b, float c, int d);    // 0x00bc97f0
+};
+struct cAttachmentFlags {
+    uint32_t pad00[(0x5fc - 0x08) / 4];     // +0x008
+    uint32_t mFlags;                        // +0x5fc
+};
+struct cAttachment {
+    uint32_t pad00[2];                      // +0x00
+    union {
+        cAttachmentChild mChild;            // +0x08
+        cAttachmentFlags mFlagsView;        // +0x08
+    };
+};
 struct VehicleFields : VObjStub {  // the vehicle object as these functions see it (vptr at +0)
     char pad04[0x30];
     VObjStub mLoco;  // +0x34
@@ -200,7 +211,7 @@ struct VehicleFields : VObjStub {  // the vehicle object as these functions see 
     char pad21c[0x2ec];
     ToolStub mCombatant;  // +0x508
     char pad509[0x5e7];
-    AttachStub* mpAttach;  // +0xaf0
+    cAttachment* mpAttach;  // +0xaf0
     char padaf4[0x28];
     int mMode;  // +0xb1c
     int mModeB;  // +0xb20
@@ -217,9 +228,7 @@ struct VehicleFields : VObjStub {  // the vehicle object as these functions see 
     char padc3c[0x20];
     float mFC5c;  // +0xc5c
     char padc60[0x4];
-    ToolEntry* mpToolsBegin;  // +0xc64
-    ToolEntry* mpToolsEnd;  // +0xc68
-    char padc6c[0xc];
+    char padc64[0x14];
     int mIC78;  // +0xc78
     int mIC7c;  // +0xc7c
     int mIC80;  // +0xc80
@@ -229,6 +238,7 @@ struct VehicleFields : VObjStub {  // the vehicle object as these functions see 
     int* mpICCC;  // +0xccc
     char padcd0[0x8];
     TimerStub mTimerCD8;  // +0xcd8
+    char padCD9[0x1f];
     u32 mCF8;  // +0xcf8
 };
 typedef char VehicleFields_mLoco_at_34[offsetof(VehicleFields, mLoco) == 0x34 ? 1 : -1];
@@ -241,7 +251,6 @@ typedef char VehicleFields_mpB5c_at_b5c[offsetof(VehicleFields, mpB5c) == 0xb5c 
 typedef char VehicleFields_mpB68_at_b68[offsetof(VehicleFields, mpB68) == 0xb68 ? 1 : -1];
 typedef char VehicleFields_mpB7c_at_b7c[offsetof(VehicleFields, mpB7c) == 0xb7c ? 1 : -1];
 typedef char VehicleFields_mFlagsC38_at_c38[offsetof(VehicleFields, mFlagsC38) == 0xc38 ? 1 : -1];
-typedef char VehicleFields_mpToolsBegin_at_c64[offsetof(VehicleFields, mpToolsBegin) == 0xc64 ? 1 : -1];
 typedef char VehicleFields_mIC78_at_c78[offsetof(VehicleFields, mIC78) == 0xc78 ? 1 : -1];
 typedef char VehicleFields_mpVCC8_at_cc8[offsetof(VehicleFields, mpVCC8) == 0xcc8 ? 1 : -1];
 typedef char VehicleFields_mTimerCD8_at_cd8[offsetof(VehicleFields, mTimerCD8) == 0xcd8 ? 1 : -1];
@@ -439,7 +448,6 @@ struct CStub : VehicleFields {
     float* FUN_00d20610();                                  // 0x00d20610
     float FUN_00c9eb80();                                   // 0x00c9eb80
 
-    char pad[4];
 };
 // ---- items of slice s00c9ef20 end
 
@@ -540,22 +548,6 @@ struct cCombatant : Vt21 {
 struct cChild5d0 { uint32_t mWord; void* Find(uint32_t id); };   // 0x00abf740
 struct cChild638 { uint32_t mWord; void* Find(uint32_t id); };   // 0x00ac0320
 struct cChild650 { uint32_t mWord; void* Find(uint32_t id); };   // 0x00c7d050
-struct cAttachmentChild {
-    uint32_t pad00[(0x5f4) / 4];            // +0x000
-    uint32_t mFlags;                        // +0x5f4 (attachment + 0x5fc)
-    void Func(int a, int b, float c, int d);    // 0x00bc97f0
-};
-struct cAttachmentFlags {
-    uint32_t pad00[(0x5fc - 0x08) / 4];     // +0x008
-    uint32_t mFlags;                        // +0x5fc
-};
-struct cAttachment {
-    uint32_t pad00[2];                      // +0x00
-    union {
-        cAttachmentChild mChild;            // +0x08
-        cAttachmentFlags mFlagsView;        // +0x08
-    };
-};
 struct cGameDataInner {
     uint32_t pad00[(0x1c8) / 4];            // +0x000
     uint32_t mBits;                         // +0x1c8
@@ -3739,17 +3731,17 @@ void CStub_s00c9_ef20::FUN_00c9fa30(void* p)
 void CStub::SetStance(u32 stance, char b)
 {
     mStance = stance;
-    mpAttach->mFlags &= 0xfffffcff;
+    mpAttach->mFlagsView.mFlags &= 0xfffffcff;
     switch (mStance) {
     case 1:
-        mpAttach->mFlags |= 0x200;
+        mpAttach->mFlagsView.mFlags |= 0x200;
         if (b == 0) {
             ((Vector24Stub*)FUN_00c9efc0())->PushUnique((u32)g_1474a70[mModeB]);
             return;
         }
         break;
     case 0:
-        mpAttach->mFlags |= 0x100;
+        mpAttach->mFlagsView.mFlags |= 0x100;
         if (b == 0) {
             ((Vector24Stub*)FUN_00c9efc0())->PushUnique((u32)g_1474a5c[mModeB]);
             return;
@@ -3887,14 +3879,14 @@ u8 CStub::FUN_00c9fe40(void* p)
     int c1 = planet->GetContinent(pos);
     switch (mMode) {
     case 1:
-        if (planet->mpContinentFlags[c1] != 0)
+        if (*(char*)(*(int*)((char*)planet + 0x64) + c1) != 0)
             return 1;
         {
             float* pos2 = ((float*(__thiscall*)(void*))((void**)*(void***)((char*)p + 0x34))[11])((char*)p + 0x34);
             return c1 == planet->GetContinent(pos2) ? 1 : 0;
         }
     case 0:
-        if (planet->mpContinentFlags[c1] == 0) {
+        if (*(char*)(*(int*)((char*)planet + 0x64) + c1) == 0) {
             return 1;
         } else {
             float* pos2 = ((float*(__thiscall*)(void*))((void**)*(void***)((char*)p + 0x34))[11])((char*)p + 0x34);
