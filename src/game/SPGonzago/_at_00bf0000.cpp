@@ -46,7 +46,9 @@ void* __cdecl SP_ActivePlanet();                       // 0x01021260
 struct PhaseRatioStub { float FUN_00bfdea0(); };        // 0x00bfdea0 (ret 0)
 void  __cdecl FUN_00be9850(int a, int b);              // 0x00be9850 ret 8
 struct CStub;
+struct RefObj;
 struct CivList { CStub** begin; CStub** end; };
+struct RefVec { RefObj** begin; RefObj** end; RefObj** cap; };
 struct NounMgrStub {
     void* FUN_00b21410(void* a);                       // 0x00b21410 ret 4
     int   FUN_00b20790(int id);                        // 0x00b20790 ClassifyById ret 4
@@ -1653,8 +1655,12 @@ struct SeqIter {
   RefObj** end;                    // +0x08
   RefObj*** bucket;                // +0x0c
 };
-struct cCommunity_s00bf_d9f0 {
-  char pad000[0x2c];
+struct NodeShared {
+  int mId;                         // +0x00
+  int mState;                      // +0x04
+};
+struct cCommunity_s00bf_d9f0 : public RCObject {
+  char pad004[0x2c - 0x04];
   RefObj* m2c;                     // +0x2c
   int m30;                         // +0x30
   void* m34;                       // +0x34 cSpatialObject base
@@ -1679,13 +1685,13 @@ struct cCommunity_s00bf_d9f0 {
   unsigned char m1e4;              // +0x1e4 scenery-init guard
   char pad1e5[0x1ec - 0x1e5];
   int m1ec;                        // +0x1ec timer state byte
-  char m1f0[0x20];                 // +0x1f0 cSPTimer
+  TimerStub m1f0;                  // +0x1f0 cSPTimer
   int m210;                        // +0x210
   int m214;                        // +0x214
   char pad218[0x230 - 0x218];
   char m230[0x28];                 // +0x230 timer record table (begin/end/cap)
   char pad258[0x288 - 0x258];
-  void* m288;                      // +0x288 shared value object
+  NodeShared* m288;                // +0x288 shared value object
 
   // ---- members, retail VAs in the comment above each definition ----
   void  Push(void* lo, void* hi);                       // 0x00bfdc50
@@ -1778,7 +1784,7 @@ struct CommodityNode {
     char  pad5[8];
     int   m260, m264;             // +0x260
     char  timer2[0x20];           // +0x268 cGonzagoTimer
-    void* m288;                   // +0x288
+    NodeShared* m288;             // +0x288
 
     __declspec(noinline) void FUN_00bff2d0(int a, int b);
     void FUN_00bff140(RefObj* obj);
@@ -2920,16 +2926,15 @@ void __fastcall FUN_00bf3180(int* self)
 }
 
 // @ 0x00bf3420
-int __fastcall FUN_00bf3420(int* v, int dummy, int pos)
+RefObj** __fastcall FUN_00bf3420(RefVec* v, int dummy, RefObj** pos)
 {
-	if ((uint)(pos + 4) < (uint)v[1])
-		do_copy((void*)(pos + 4), (void*)v[1], (void*)pos);
+	if (pos + 1 < v->end)
+		do_copy(pos + 1, v->end, pos);
 
-	v[1] -= 4;
-	int* end = (int*)v[1];
-	int obj = *end;
+	--v->end;
+	RefObj* obj = *v->end;
 	if (obj != 0)
-		(*(T0*)(*(int*)obj + 4))((void*)obj);
+		obj->Release();
 	return pos;
 }
 
@@ -5632,17 +5637,17 @@ void cCommunity_s00bf_d9f0::AdvancePhase(float dt)
 void cCommunity_s00bf_d9f0::SetID(int v)
 {
   this->m30 = v;
-  void* s = this->m288;
-  if (s) *(int*)s = v;
+  NodeShared* s = this->m288;
+  if (s) s->mId = v;
 }
 
 // @ 0x00bfdf80
 void* cCommunity_s00bf_d9f0::GetNoun()
 {
   void* r = 0;
-  int id = ((int(__thiscall*)(void*))(((void**)*(void**)this)[0x4c / 4]))(this);
+  int id = GetPoliticalID();
   if (id != -1) {
-    r = (void*)((C_THISCALL*)FUN_00b3d300())->FUN_00b25f40(id);
+    r = SP_NounManager()->FUN_00b25f40(id);
   }
   return r;
 }
@@ -5652,10 +5657,10 @@ void cCommunity_s00bf_d9f0::SetState(int v)
 {
   if (this->m1ec != v) {
     this->m1ec = v;
-    ((C_THISCALL*)((char*)this + 0x1f0))->FUN_00bc3130();
+    m1f0.FUN_00bc3130();
   }
-  void* s = this->m288;
-  if (s) *(int*)((char*)s + 4) = v;
+  NodeShared* s = this->m288;
+  if (s) s->mState = v;
 }
 
 // @ 0x00bfdff0
@@ -5674,9 +5679,9 @@ float cCommunity_s00bf_d9f0::GetProgress()
 int cCommunity_s00bf_d9f0::HasNoun()
 {
   void* r = 0;
-  int id = ((int(__thiscall*)(void*))(((void**)*(void**)this)[0x4c / 4]))(this);
+  int id = GetPoliticalID();
   if (id != -1) {
-    r = (void*)((C_THISCALL*)FUN_00b3d300())->FUN_00b25f40(id);
+    r = SP_NounManager()->FUN_00b25f40(id);
   }
   return r != 0;
 }
@@ -6158,7 +6163,7 @@ void CommodityNode::FUN_00bff6e0(int a)
         ((TMR*)n->timer1)->Restart();
     }
     if (n->m288 != 0)
-        *(int*)((char*)n->m288 + 4) = 3;
+        n->m288->mState = 3;
 }
 
 // @ 0x00bff750
@@ -6173,5 +6178,5 @@ void CommodityNode::FUN_00bff750()
         ((TMR*)n->timer1)->Restart();
     }
     if (n->m288 != 0)
-        *(int*)((char*)n->m288 + 4) = 5;
+        n->m288->mState = 5;
 }

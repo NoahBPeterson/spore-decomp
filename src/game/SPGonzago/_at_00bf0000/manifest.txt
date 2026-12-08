@@ -11,7 +11,7 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?StarCopyCtorRange2@@YAPAUStarRecord@@PAU1@00@Z  00bf2960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?StarAssignForward2@@YAPAUStarRecord@@PAU1@00@Z  00bf29c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?StarAssignBackward@@YAPAUStarRecord@@PAU1@00@Z  00bf2a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf3420@@YIHPAHHH@Z  00bf3420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf3420@@YIPAPAURefObj@@PAURefVec@@HPAPAU1@@Z  00bf3420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf36f0@@YIXPAUCStub@@@Z  00bf36f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf3c50@@YIXHHH@Z  00bf3c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf71d0@AI@@QAEXXZ  00bf71d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
