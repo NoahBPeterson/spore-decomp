@@ -2022,7 +2022,7 @@ public:
 };
 }
 struct SyncSim {
-    char mPad[0xd0];
+    char pad[0xd0];
     void* mpData;                                                     // +0xd0
     float FUN_00f3e910();                                             // 0x00f3e910
     char  FUN_00f41270(int* mode);                                    // 0x00f41270
@@ -2032,7 +2032,7 @@ struct SyncSim {
 };
 struct SyncClock { float FUN_00f325b0(); };                           // 0x00f325b0
 struct SyncApp {
-    char mPad00[0x18];
+    char pad00[0x18];
     SyncClock* mpClock;                                               // +0x18
     ObjV* mpOwner;                                                    // +0x1c
     char pad20[0x54];
@@ -2058,7 +2058,7 @@ struct Panel_s00ed_57e0 {
     SyncRef01<SyncPosse>       mPosse;            // +0x40
     SyncRef01<SyncOptions>     mOptions;          // +0x44
     char        mKey48[0xc];                      // +0x48
-    u32         mPad54;                           // +0x54
+    u32         pad54;                           // +0x54
     u32         mMode;                            // +0x58
     char        pad5c[0x14];                     // +0x5c
     SyncHandlerReg mHandler;                      // +0x70
