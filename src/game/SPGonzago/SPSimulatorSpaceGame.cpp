@@ -285,28 +285,52 @@ cDirectPropertyList*   g_15fd918;        // 0x015fd918
 unsigned char          g_15b743e;        // 0x015b743e
 cSimulatorUniverse*    g_16dc798;        // 0x016dc798
 struct cSPSimulatorSpaceGame {
-    char              _pad00[0x14];
+    void*             mpVtable00;     // +0x00
+    char              pad04[4];
+    void*             mpVtable08;     // +0x08
+    char              pad0c[4];
+    void*             mpVtable10;     // +0x10
     cSPUISpace*       mpSpaceUI;      // +0x14
-    char              _pad18[0x3c - 0x18];
+    void*             mpObj18;        // +0x18
+    char              pad1c[4];
+    void*             mpObj20;        // +0x20
+    void*             mpObj24;        // +0x24
+    void*             mpObj28;        // +0x28
+    char              pad2c[4];
+    void*             mpObj30;        // +0x30
+    char              pad34[0x3c - 0x34];
     float             mfCamOffset_3c; // +0x3c
     cSPPlayerInventory* mpInv_40;     // +0x40
-    char              _pad44[0x4c - 0x44];
+    void*             mpObj44;        // +0x44
+    char*             mpShared48;     // +0x48 (reference-counted block, count at +8)
     bool              mFlag4c;        // +0x4c
     bool              mFlag4d;        // +0x4d
     bool              mFlag4e;        // +0x4e
     bool              mFlag4f;        // +0x4f
-    char              _pad50[0x54 - 0x50];
+    char              pad50[0x54 - 0x50];
     void*             mpEditorResult; // +0x54
-    char              _pad58[0x6c - 0x58];
+    void*             mpMsgHandler58; // +0x58
+    void*             mpMsgArg5c;     // +0x5c
+    void*             mpMsgArg60;     // +0x60
+    void*             mpMsgArg64;     // +0x64
+    void*             mpMsgArg68;     // +0x68
     void*             mpObj6c;        // +0x6c
     void*             mpSub70;        // +0x70
-    char              _pad74[0xac - 0x74];
+    char              pad74[0x78 - 0x74];
+    Vec               mNPCUFOs;       // +0x78
+    char              pad8c[0x90 - 0x8c];
+    char              mTimeSinceStartedSpaceGame[0xac - 0x90]; // +0x90 (cGonzagoTimer)
     void*             mpObjAC;        // +0xac
-    char              _padB0[0xb4 - 0xb0];
+    char              padB0[0xb4 - 0xb0];
     void*             mpSubB4;        // +0xb4
     void*             mpSubB8;        // +0xb8
     void*             mpSubBC;        // +0xbc
     void*             mpSubC0;        // +0xc0
+    char              padC4[0xc8 - 0xc4];
+    void*             mpFragBegin;    // +0xc8
+    void*             mpFragEnd;      // +0xcc
+    char              padD0[0xdc - 0xd0];
+    char              mPlanetsToUplift[4]; // +0xdc
 
     void  FUN_01003230();                                    // 0x01003230
     void  FUN_01003620();                                    // 0x01003620
@@ -1395,8 +1419,8 @@ extern "C" CardPanel* FUN_00b3d400_s0100_21a0();                                
 extern RefMgr* g_0167ea54;                                                        // 0x0167ea54
 struct SimSpace {                                                                  // ecx receiver of the serializer wrappers
     void OnSolarRollover(uint32_t p);
-    bool Write(void* param_2);
-    bool Read(void* param_2);
+    bool Write(void* pStream);
+    bool Read(void* pStream);
     char GonzagoWrite(void* io);                                                   // 0x00b5b610 cGonzagoSimulator::Write
     char GonzagoRead(void* io);                                                    // 0x00b5b650 cGonzagoSimulator::Read
 };
@@ -1967,40 +1991,40 @@ int cSPSimulatorSpaceGame_s00bf_1ba0::SpaceTelemetry_Add(uint species)
 }
 
 // @ 0x01002bf0
-void SimSpace::OnSolarRollover(uint32_t param_1)
+void SimSpace::OnSolarRollover(uint32_t solarTime)
 {
-    FUN_00c8bc10(param_1);
+    FUN_00c8bc10(solarTime);
 }
 
 // @ 0x01002c30
-bool SimSpace::Write(void* param_2)
+bool SimSpace::Write(void* pStream)
 {
-    SerContainer* ctx = (SerContainer*)param_2;
+    SerContainer* ctx = (SerContainer*)pStream;
     IOConnect* __restrict pl = ctx->GetConnect();
     uint32_t tag = 0xb03517bc;
     void* writer = pl->GetWriter();
     EA_IO_WriteUint32(writer, &tag, 1, 0);
-    char ok = GonzagoWrite(param_2);
+    char ok = GonzagoWrite(pStream);
     Serializer ser((char*)this - 8, (int)g_15b6618, 0x1a80d26);
     if (ok != 0) {
-        if (ser.Serialize(param_2) != 0)
+        if (ser.Serialize(pStream) != 0)
             return true;
     }
     return false;
 }
 
 // @ 0x01002cc0
-bool SimSpace::Read(void* param_2)
+bool SimSpace::Read(void* pStream)
 {
-    SerContainer* ctx = (SerContainer*)param_2;
+    SerContainer* ctx = (SerContainer*)pStream;
     IOConnect* pl = ctx->GetConnect();
     void* reader = pl->GetWriter();
     char tag[4];
     EA_IO_ReadInt32(reader, tag, 1, 0);
-    char ok = GonzagoRead(param_2);
+    char ok = GonzagoRead(pStream);
     Serializer ser((char*)this - 8, (int)g_15b6618, 0x1a80d26);
     if (ok != 0) {
-        if (ser.Read(param_2) != 0)
+        if (ser.Read(pStream) != 0)
             return true;
     }
     return false;
@@ -2767,27 +2791,27 @@ bool f53a0()
 // @ 0x010053c0
 bool SimGame::f53c0(int msg, int* p)
 {
-    void* piVar2 = ((void*(__thiscall*)(void*))VTP(p)[0x10 / 4])(p);
-    void* piVar3 = ((void*(__thiscall*)(void*, int))VTP(piVar2)[0x1c / 4])(piVar2, 0);
-    void* ppuVar4;
-    if ((*(u8*)((char*)piVar3 + 0x10) & 0x30) != 0) {
-        piVar3 = *(void**)piVar3;
-        ppuVar4 = piVar3 ? ((void*(__thiscall*)(void*, u32))VTP(piVar3)[0x0c / 4])(piVar3, 0x17f243b) : 0;
+    void* pSource = ((void*(__thiscall*)(void*))VTP(p)[0x10 / 4])(p);
+    void* pChild = ((void*(__thiscall*)(void*, int))VTP(pSource)[0x1c / 4])(pSource, 0);
+    void* pHandler;
+    if ((*(u8*)((char*)pChild + 0x10) & 0x30) != 0) {
+        pChild = *(void**)pChild;
+        pHandler = pChild ? ((void*(__thiscall*)(void*, u32))VTP(pChild)[0x0c / 4])(pChild, 0x17f243b) : 0;
     } else {
-        ppuVar4 = (*(u16*)((char*)piVar3 + 0x12) == 0) ? 0
-                  : ((void*(__thiscall*)(void*, u32))VTP(piVar3)[0x0c / 4])(piVar3, 0x17f243b);
+        pHandler = (*(u16*)((char*)pChild + 0x12) == 0) ? 0
+                  : ((void*(__thiscall*)(void*, u32))VTP(pChild)[0x0c / 4])(pChild, 0x17f243b);
     }
     void* tm = FUN_00b3d380();
     if (*(u8*)((char*)tm + 0x48) & 1) return true;
-    ((void(__thiscall*)(void*, int))VTP(piVar2)[0x1c / 4])(piVar2, 1);
+    ((void(__thiscall*)(void*, int))VTP(pSource)[0x1c / 4])(pSource, 1);
     E(*(void**)(raw + 0x40))->FUN_00ff3f00();
 
     if (msg == 0x5417b45) {
-        if (!ppuVar4) return true;
-        ((void(__thiscall*)(void*, u32))VTP(ppuVar4)[0x0c / 4])(ppuVar4, 0x13f94d4);
+        if (!pHandler) return true;
+        ((void(__thiscall*)(void*, u32))VTP(pHandler)[0x0c / 4])(pHandler, 0x13f94d4);
         return true;
     } else if (msg == 0x4dd13d1) {
-        void* t = FUN_00b18720(ppuVar4);
+        void* t = FUN_00b18720(pHandler);
         if (!t) return true;
         FUN_00ffbe50();
         return true;
@@ -3369,73 +3393,72 @@ extern char vtbl_PaintSystem[];                    // 0x013eb394
 extern char vtbl_Editor__cEditorResource[];        // 0x013eb938
 extern char vtbl_Simulator__cContentValidationSummarizer[];  // 0x013ec458
 
-void __fastcall FUN_01006880(void* self, void* /*edx*/)
+void __fastcall FUN_01006880(cSPSimulatorSpaceGame* self, void* /*edx*/)
 {
-  char* p = (char*)self;
-  *(void**)(p + 0) = g_149544c;
-  *(void**)(p + 8) = g_1495428;
-  *(void**)(p + 0x10) = g_1495418;
+  self->mpVtable00 = g_149544c;
+  self->mpVtable08 = g_1495428;
+  self->mpVtable10 = g_1495418;
   _ReadWriteBarrier();
   {
-    void* a = *(void**)(p + 0x28);
+    void* a = self->mpObj28;
     if (a != 0) {
-      *(void**)(p + 0x28) = 0;
+      self->mpObj28 = 0;
       (*(void(__thiscall**)(void*))(*(void***)a + 1))(a);
     }
   }
   {
-    void* b = *(void**)(p + 0x30);
+    void* b = self->mpObj30;
     if (b != 0) {
       (*(void(__thiscall**)(void*, int))*(void***)b)(b, 1);
     }
   }
-  *(void**)(p + 0x30) = 0;
+  self->mpObj30 = 0;
   g_16dc0fc = 0;
-  ((void(__thiscall*)(void*))FUN_01005320)(p + 0xdc);
+  ((void(__thiscall*)(void*))FUN_01005320)(self->mPlanetsToUplift);
   ((void(__thiscall*)(void*, void*, void*))FUN_006fab90)(
-      p + 0xc8, *(void**)(p + 0xc8), *(void**)(p + 0xcc));
+      &self->mpFragBegin, self->mpFragBegin, self->mpFragEnd);
   {
-    void* c = *(void**)(p + 0xc8);
+    void* c = self->mpFragBegin;
     if (c != 0 && *(u32*)((char*)c - 4) != 0) {
       FUN_00f47380(c);
     }
   }
   {
-    void* d = *(void**)(p + 0xc0);
+    void* d = self->mpSubC0;
     if (d != 0) (*(void(__thiscall**)(void*))(*(void***)d + 2))(d);
   }
   {
-    void* e = *(void**)(p + 0xbc);
+    void* e = self->mpSubBC;
     if (e != 0) (*(void(__thiscall**)(void*))(*(void***)e + 2))(e);
   }
   {
-    void* f = *(void**)(p + 0xb8);
+    void* f = self->mpSubB8;
     if (f != 0) (*(void(__thiscall**)(void*))(*(void***)f + 2))(f);
   }
   {
-    void* g = *(void**)(p + 0xb4);
+    void* g = self->mpSubB4;
     if (g != 0) (*(void(__thiscall**)(void*))(*(void***)g + 2))(g);
   }
-  ((void(__thiscall*)(void*))FUN_00b638b0)(p + 0x90);
-  ((void(__thiscall*)(void*))FUN_00ae6970)(p + 0x78);
+  ((void(__thiscall*)(void*))FUN_00b638b0)(self->mTimeSinceStartedSpaceGame);
+  ((void(__thiscall*)(void*))FUN_00ae6970)(&self->mNPCUFOs);
   {
-    void* h = *(void**)(p + 0x70);
+    void* h = self->mpSub70;
     if (h != 0) (*(void(__thiscall**)(void*))(*(void***)h + 2))(h);
   }
   {
-    void* i = *(void**)(p + 0x58);
+    void* i = self->mpMsgHandler58;
     if (i != 0) {
-      *(void**)(p + 0x58) = 0;
-      FUN_00571db0(i, *(void**)(p + 0x5c), *(void**)(p + 0x60),
-                   *(void**)(p + 0x64), *(void**)(p + 0x68));
+      self->mpMsgHandler58 = 0;
+      FUN_00571db0(i, self->mpMsgArg5c, self->mpMsgArg60,
+                   self->mpMsgArg64, self->mpMsgArg68);
     }
   }
   {
-    void* j = *(void**)(p + 0x54);
+    void* j = self->mpEditorResult;
     if (j != 0) (*(void(__thiscall**)(void*))(*(void***)j + 2))(j);
   }
   {
-    char* k = *(char**)(p + 0x48);
+    char* k = self->mpShared48;
     if (k != 0) {
       volatile long* count = (volatile long*)(k + 8);
       _InterlockedDecrement(count);
@@ -3446,48 +3469,48 @@ void __fastcall FUN_01006880(void* self, void* /*edx*/)
     }
   }
   {
-    void* l = *(void**)(p + 0x44);
+    void* l = self->mpObj44;
     if (l != 0) (*(void(__thiscall**)(void*))(*(void***)l + 2))(l);
   }
   {
-    void* m = *(void**)(p + 0x40);
+    void* m = self->mpInv_40;
     if (m != 0) (*(void(__thiscall**)(void*))(*(void***)m + 1))(m);
   }
   {
-    void* n = *(void**)(p + 0x28);
+    void* n = self->mpObj28;
     if (n != 0) (*(void(__thiscall**)(void*))(*(void***)n + 1))(n);
   }
   {
-    void* o = *(void**)(p + 0x24);
+    void* o = self->mpObj24;
     if (o != 0) (*(void(__thiscall**)(void*))(*(void***)o + 2))(o);
   }
   {
-    void* q = *(void**)(p + 0x20);
+    void* q = self->mpObj20;
     if (q != 0) (*(void(__thiscall**)(void*))(*(void***)q + 3))(q);
   }
   {
-    void* r = *(void**)(p + 0x18);
+    void* r = self->mpObj18;
     if (r != 0) (*(void(__thiscall**)(void*))(*(void***)r + 1))(r);
   }
   {
-    void* s = *(void**)(p + 0x14);
+    void* s = self->mpSpaceUI;
     if (s != 0) (*(void(__thiscall**)(void*))(*(void***)s + 1))(s);
   }
-  *(void**)(p + 0x10) = vtbl_PaintSystem;
-  *(void**)(p + 8) = vtbl_Editor__cEditorResource;
-  *(void**)(p + 0) = vtbl_Simulator__cContentValidationSummarizer;
+  self->mpVtable10 = vtbl_PaintSystem;
+  self->mpVtable08 = vtbl_Editor__cEditorResource;
+  self->mpVtable00 = vtbl_Simulator__cContentValidationSummarizer;
 }
 
 // @ 0x01006a40
-void __fastcall FUN_01006a40(void* self, void* /*edx*/, void* arg1, int arg2, int arg3, float arg4, float arg5)
+void __fastcall FUN_01006a40(void* self, void* /*edx*/, void* pUfoArg, int multiplier, int angleSteps, float minScale, float unusedScale)
 {
   char* p = (char*)self;
-  char* ufo = (char*)arg1;
+  char* ufo = (char*)pUfoArg;
   char* gd = *(char**)(ufo + 0x68c);
   if (gd == 0) return;
 
   float r = FUN_00c3ae70();
-  float fscale = (r <= arg4) ? arg4 : r;
+  float fscale = (r <= minScale) ? minScale : r;
 
   char* g1 = *(char**)(ufo + 0x68c);
   float best = 0.0f;
@@ -3495,8 +3518,8 @@ void __fastcall FUN_01006a40(void* self, void* /*edx*/, void* arg1, int arg2, in
 
   if (g1[0x74c] != 0) {
     // rotational branch
-    float rad = (float)arg3;
-    if (arg3 < 0) rad += 4294967300.0f;
+    float rad = (float)angleSteps;
+    if (angleSteps < 0) rad += 4294967300.0f;
     rad *= *(float*)0x013f999c;
     float sn = (float)0;
     float cs = (float)0;
@@ -3517,9 +3540,9 @@ void __fastcall FUN_01006a40(void* self, void* /*edx*/, void* arg1, int arg2, in
     // positional branch
     int idx = *(int*)(ufo + 0x6b0);
     char* off = (char*)(0x016dc060 + idx * 12);
-    float x = *(float*)(off + 0) * (float)arg2 * fscale;
-    float y = *(float*)(off + 4) * (float)arg2 * fscale;
-    float z = *(float*)(off + 8) * (float)arg2 * fscale;
+    float x = *(float*)(off + 0) * (float)multiplier * fscale;
+    float y = *(float*)(off + 4) * (float)multiplier * fscale;
+    float z = *(float*)(off + 8) * (float)multiplier * fscale;
     float base[3];
     base[0] = x; base[1] = y; base[2] = z;
     void* m = (*(void*(__thiscall**)(void*))(*(void***)(g1 + 0x34) + 0x30 / 4))(g1 + 0x34);
@@ -3564,10 +3587,10 @@ void __fastcall FUN_01006a40(void* self, void* /*edx*/, void* arg1, int arg2, in
 }
 
 // @ 0x01006ef0
-void __fastcall FUN_01006ef0(void* self, void* /*edx*/, char* arg1)
+void __fastcall FUN_01006ef0(void* self, void* /*edx*/, char* pParams)
 {
   char* p = (char*)self;
-  char* a1 = arg1;
+  char* a1 = pParams;
 
   void* tick = FUN_00b3d330();
   (*(void(__thiscall**)(void*, void*))(*(void***)tick + 0x50 / 4))(tick, self);
