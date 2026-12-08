@@ -318,6 +318,7 @@ struct AnimBody
 	unsigned char m_field168d;  // +0x168d
 
 	// thiscall members of the physics body itself (ecx = this)
+	void SetTargetFrame(const float* pos, const float* quat);         // 0x009b3920
 };
 struct Mgr193
 {
@@ -337,7 +338,8 @@ struct cAnimatingCreature_s00a0_3da0
 	char m_frame10[0x40];       // +0x10
 	int m_mode50;               // +0x50
 	int m_mode54;               // +0x54
-	char pad58[0x74 - 0x58];
+	int m_mode58;               // +0x58
+	char pad5c[0x74 - 0x5c];
 	float m_blendX;             // +0x74
 	float m_blendY;             // +0x78
 	float m_blendZ;             // +0x7c
@@ -2253,7 +2255,7 @@ struct GoalList {
     uint8_t  pad00[0x50];
     int      mSlots[11];    // +0x50 .. per-index rank; the use count of index i is mSlots[i+3] (+0x5c)
 
-    int SelectFor(void* owner, int index, char useIndex); // 0x00a05660
+    int SelectFor(cAnimatingCreature_s00a0_3da0* owner, int index, char useIndex); // 0x00a05660
 };
 struct var_t {
     void*    value;     // +0x00
@@ -2262,9 +2264,6 @@ struct var_t {
     uint16_t type;      // +0x12
 };
 void   FUN_009bd340(RigidBody* o);                              // 0x009bd340
-struct RegionAnim_s00a0_5660 {          // 0x009b3920 Set@TargetFrame (thiscall: ecx = region, ret 8)
-    void SetTargetFrame(const float* pos, const float* quat);
-};
 AnimGoalInfo* FUN_009ff750_s00a0_4d20(queued_blender* b);                  // 0x009ff750
 AnimGoalInfo* FUN_009ff6f0_s00a0_4d20(queued_blender* b, uint handle);     // 0x009ff6f0
 int    FUN_009fef90(queued_blender* b, AnimGoalInfo* g);        // 0x009fef90
@@ -5493,12 +5492,11 @@ int AnimPimpl::GetStateD()
 }
 
 // @ 0x00a05660
-int GoalList::SelectFor(void* owner, int index, char useIndex)
+int GoalList::SelectFor(cAnimatingCreature_s00a0_3da0* owner, int index, char useIndex)
 {
-    char* o = (char*)owner;
     int chosen = 0;
     if (useIndex) {
-        *(int*)(o + 0x54) = index;
+        owner->m_mode54 = index;
         ++mSlots[index + 3];
         chosen = index;
     }
@@ -5506,10 +5504,10 @@ int GoalList::SelectFor(void* owner, int index, char useIndex)
         int* slot = &mSlots[index];
         for (int i = index; i >= 0; ) {
             if (slot[3] < *slot || i == 0) {
-                *(int*)(o + 0x50) = i;
+                owner->m_mode50 = i;
                 if (!useIndex) {
                     ++mSlots[i + 3];
-                    chosen = *(int*)(o + 0x50);
+                    chosen = owner->m_mode50;
                 }
                 break;
             }
@@ -5517,11 +5515,9 @@ int GoalList::SelectFor(void* owner, int index, char useIndex)
             --slot;
         }
     }
-    if (chosen != 0 && chosen != *(int*)(o + 0x58)) {
-        char* rb = *(char**)(o + 0x17c);
-        ((RegionAnim_s00a0_5660*)rb)->SetTargetFrame((const float*)(rb + 0x18), (const float*)(rb + 0x3c));
-    }
-    *(int*)(o + 0x58) = chosen;
+    if (chosen != 0 && chosen != owner->m_mode58)
+        owner->m_body->SetTargetFrame(&owner->m_body->m_px, &owner->m_body->m_qw);
+    owner->m_mode58 = chosen;
     return chosen;
 }
 
