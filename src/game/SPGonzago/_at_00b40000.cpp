@@ -674,7 +674,8 @@ struct X {
 // ---- items of slice s00b45170 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void     FUN_00f47380(void* p);
 extern "C" void*    FUN_00f473a0(unsigned size, void* name, int p1, int p2, void* file, int line);
-extern "C" void*    FUN_0067dcc0();
+struct cIface2c;
+extern "C" cIface2c* FUN_0067dcc0();
 extern "C" void     FUN_00b4d720();
 extern "C" void     FUN_00b5a390();
 extern "C" void     FUN_00b54340(void* a, void* b, void* c);
@@ -1995,7 +1996,7 @@ extern void* __fastcall FUN_00b72160(void* ht);
 extern void* __fastcall FUN_00b721d0(void* ht, int edx, void* key);
 extern void* __fastcall FUN_00b72210(void* ht, int edx, void* val);
 extern void* __fastcall FUN_00b47570(void* ht, int edx, void* out);
-extern void* __fastcall FUN_00564a10(void* map, int edx, void* key);  // vector_map::operator[]
+extern uint* __fastcall FUN_00564a10(void* map, int edx, void* key);  // vector_map::operator[]
 extern void* __cdecl  FUN_00bbbe20(void* o, void* key);
 extern void  __fastcall FUN_00b4b2b0(void* ht, int edx, void* key);
 extern void  __cdecl  FUN_00b43790(void* a, void* b, void* c, float f);
@@ -3740,11 +3741,11 @@ void cObj451f0::OnEvent()
 {
     if (FUN_0067dcc0() != 0)
     {
-        ((cIface2c*)FUN_0067dcc0())->Send((uint32_t*)this - 1, 0x182c582, 0xffffd8f1);
-        ((cIface2c*)FUN_0067dcc0())->Send((uint32_t*)this - 1, 0x1a0219e, 0xffffd8f1);
-        ((cIface2c*)FUN_0067dcc0())->Send((uint32_t*)this - 1, 0x25630b7, 0xffffd8f1);
-        ((cIface2c*)FUN_0067dcc0())->Send((uint32_t*)this - 1, 0x31018b9, 0xffffd8f1);
-        ((cIface2c*)FUN_0067dcc0())->Send((uint32_t*)this - 1, 0xf62def, 0xffffd8f1);
+        FUN_0067dcc0()->Send((uint32_t*)this - 1, 0x182c582, 0xffffd8f1);
+        FUN_0067dcc0()->Send((uint32_t*)this - 1, 0x1a0219e, 0xffffd8f1);
+        FUN_0067dcc0()->Send((uint32_t*)this - 1, 0x25630b7, 0xffffd8f1);
+        FUN_0067dcc0()->Send((uint32_t*)this - 1, 0x31018b9, 0xffffd8f1);
+        FUN_0067dcc0()->Send((uint32_t*)this - 1, 0xf62def, 0xffffd8f1);
     }
 
     FUN_00b4d720();
@@ -5926,29 +5927,29 @@ void __cdecl FUN_00b4b910(uint /*mode*/)
                  g_167eb70_s00b4_b590->ht90.arr,
                  g_167eb70_s00b4_b590->ht90.pBegin);
     key = 0;
-    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) = 0;
+    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) = 0;
     key = 1;
-    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
+    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
     key = 2;
-    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
+    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
     key = 3;
-    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
+    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
     key = 8;
-    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
+    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
     key = 7;
-    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
+    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
     key = 4;
-    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0x9ae;
+    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0x9ae;
     key = 10;
-    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0x98e;
+    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0x98e;
     key = 9;
-    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0x9ae;
+    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0x9ae;
     key = 6;
-    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0x9ee;
+    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0x9ee;
     key = 5;
-    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xa10;
+    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xa10;
     key = 0xb;
-    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xffe;
+    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xffe;
 }
 
 // @ 0x00b4bae0
@@ -6049,7 +6050,7 @@ checks:
     uint key = FUN_00b3d700(*(uint*)a, *(uint*)b);
     World70* w = g_167eb70_s00b4_b590;
     if (FUN_00b47570(&w->ht78, 0, &key) == w->ht78.arr) {
-        uint* v = (uint*)FUN_00564a10(&w->ht90, 0, a + 0x38);
+        uint* v = FUN_00564a10(&w->ht90, 0, a + 0x38);
         if ((*v & (1u << (*(uchar*)(b + 0x38) & 0x1f))) != 0) {
             if (*(int*)(a + 4) == 0 && *(int*)(b + 4) == 0) {
                 *(uint*)(*(char**)(a + 0x40) + 0x1a0) = 0x7f7fffff;
