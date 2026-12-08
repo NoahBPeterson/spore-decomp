@@ -213,8 +213,6 @@ struct CRefHolder {                                           // cTribeViewHolde
     void* FUN_00cd4720(void* a, cRefBase* p);                 // 0x00cd4720
 };
 struct CIcon {                                                // tribe icon widget
-    char pad00[0x168];
-    char mb168;                                               // +0x168
     void FUN_00b13bb0(void* a);                               // 0x00b13bb0
     void FUN_00b16270();                                      // 0x00b16270
 };
@@ -3942,15 +3940,6 @@ struct cMessagingServer {
     virtual void _v8();
     virtual void AddHandler(void* handler, int messageId);    // +0x24
 };
-struct cTestSystemList {
-    char pad00[0x70];
-    void* mpListHead;                                         // +0x70 (points at itself while the list is empty)
-};
-struct cTerrainSphereExtents {
-    char pad00[0x10f0];
-    float mValue10f0;                                         // +0x10f0
-    float mValue10f4;                                         // +0x10f4
-};
 struct cTribeSpeciesSource {                                  // the sub-object at a tribe's +0x120
     virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3();
     virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7();
@@ -5060,13 +5049,13 @@ NOINLINE void cTribeModeStrategy::SetTrackHut(char v)
     cTribeIconPanel* panel = ((cSporeApp*)App())->GetUIRoot()->FindPanel(0xe3057616);
     if (!panel)
         return;
-    CIcon* icon = panel->FindIcon(0x11966ed);
+    char* icon = (char*)panel->FindIcon(0x11966ed);
     if (!icon || !tribe)
         return;
     void* sp = ((cTribeSpeciesSource*)(tribe + 0x120))->GetSpecies(0);
-    icon->FUN_00b13bb0(sp);
-    if (g_157f524 && !icon->mb168)
-        icon->FUN_00b16270();
+    ((CIcon*)icon)->FUN_00b13bb0(sp);
+    if (g_157f524 && !icon[0x168])
+        ((CIcon*)icon)->FUN_00b16270();
 }
 
 // @ 0x00cd4c70
@@ -5315,8 +5304,8 @@ NOINLINE void* __stdcall FUN_00cd52e0(void* a, float b, float c, float d)
 // @ 0x00cd53e0
 NOINLINE void cTribeModeStrategy::FUN_00cd53e0()
 {
-    cTestSystemList* ts = (cTestSystemList*)g_testSystem;
-    if (((!ts || ts->mpListHead == (void*)&ts->mpListHead) ||
+    cTestSystem* ts = (cTestSystem*)g_testSystem;
+    if (((!ts || ts->mTests.mpNext == &ts->mTests) ||
          mp_230 != (void*)0x1654c08) &&
         mp_254 == 0) {
         void* p = FUN_00f473a0(0x34, "Simulator", 0, 0, 0, 0);
@@ -5361,11 +5350,11 @@ extern "C" void _ReadWriteBarrier(void);
 // @ 0x00cd54f0
 NOINLINE bool cTribeModeStrategy::FUN_00cd54f0()
 {
-    cTerrainSphereExtents* sp = (cTerrainSphereExtents*)((CExtF67D90*)NounManager())->call();
+    char* sp = (char*)((CExtF67D90*)NounManager())->call();
     if (!sp || mPtr_40 == mPtr_44)
         return false;
-    float* b = &sp->mValue10f4;
-    float* a = &sp->mValue10f0;
+    float* b = (float*)(sp + 0x10f4);
+    float* a = (float*)(sp + 0x10f0);
     float* large = a;
     if (*a > *b) {
         _ReadWriteBarrier();
