@@ -783,10 +783,20 @@ struct Obj {
     void  __thiscall ProcessEA();
     int   __thiscall TimerExpired();
 };
+struct RefSlot0 { virtual void AddRef(); virtual void Release(); };
+struct RefSlot1 { virtual void v00(); virtual void AddRef(); virtual void Release(); };
 struct RefOps {
-    void* __thiscall CopyCtor(void* src);      // 0x00ca0900
-    void* __thiscall AssignA(void* src);       // 0x00ca0940
-    void* __thiscall AssignB(void* src);       // 0x00ca09a0
+    union {
+        RefSlot0* mpRef0;
+        RefSlot1* mpRef1;
+    };
+    union {
+        struct { float mX, mY, mZ; unsigned m10, m14; };
+        struct { unsigned mWord04, mWord08; union { unsigned mWord0C; unsigned char mByte0C; }; unsigned mWord10, mWord14; };
+    };
+    void* __thiscall CopyCtor(RefOps* src);      // 0x00ca0900
+    void* __thiscall AssignA(RefOps* src);       // 0x00ca0940
+    void* __thiscall AssignB(RefOps* src);       // 0x00ca09a0
 };
 struct V3f_E18 { float x, y, z; };
 struct E18 { void* p; V3f_E18 v; unsigned u0, u1; };
@@ -4174,50 +4184,44 @@ bool __cdecl FUN_00ca07f0(void* unused, void** range)
 }
 
 // @ 0x00ca0900
-void* __thiscall RefOps::CopyCtor(void* src)
+void* __thiscall RefOps::CopyCtor(RefOps* src)
 {
-    unsigned* s = (unsigned*)src;
-    unsigned* d = (unsigned*)this;
-    d[0] = s[0];
-    if (d[0]) (*(TFnV)VTFN((void*)d[0], 0))((void*)d[0]);
-    *(float*)(d + 1) = *(float*)(s + 1);
-    *(float*)(d + 2) = *(float*)(s + 2);
-    *(float*)(d + 3) = *(float*)(s + 3);
-    d[4] = s[4];
-    d[5] = s[5];
+    mpRef0 = src->mpRef0;
+    if (mpRef0) mpRef0->AddRef();
+    mX = src->mX;
+    mY = src->mY;
+    mZ = src->mZ;
+    m10 = src->m10;
+    m14 = src->m14;
     return this;
 }
 
 // @ 0x00ca0940
-void* __thiscall RefOps::AssignA(void* src)
+void* __thiscall RefOps::AssignA(RefOps* src)
 {
-    unsigned* s = (unsigned*)src;
-    unsigned* d = (unsigned*)this;
-    void* old = (void*)d[0];
-    void* nw = (void*)s[0];
+    RefSlot0* old = mpRef0;
+    RefSlot0* nw = src->mpRef0;
     if (nw != old) {
-        if (nw) (*(TFnV)VTFN(nw, 0))(nw);
-        d[0] = (unsigned)nw;
-        if (old) (*(TFnV)VTFN(old, 1))(old);
+        if (nw) nw->AddRef();
+        mpRef0 = nw;
+        if (old) old->Release();
     }
-    d[1] = s[1]; d[2] = s[2]; d[3] = s[3]; d[4] = s[4]; d[5] = s[5];
+    mWord04 = src->mWord04; mWord08 = src->mWord08; mWord0C = src->mWord0C; mWord10 = src->mWord10; mWord14 = src->mWord14;
     return this;
 }
 
 // @ 0x00ca09a0
-void* __thiscall RefOps::AssignB(void* src)
+void* __thiscall RefOps::AssignB(RefOps* src)
 {
-    unsigned* s = (unsigned*)src;
-    unsigned* d = (unsigned*)this;
-    void* old = (void*)d[0];
-    void* nw = (void*)s[0];
+    RefSlot1* old = mpRef1;
+    RefSlot1* nw = src->mpRef1;
     if (nw != old) {
-        if (nw) (*(TFnV)VTFN(nw, 1))(nw);
-        d[0] = (unsigned)nw;
-        if (old) (*(TFnV)VTFN(old, 2))(old);
+        if (nw) nw->AddRef();
+        mpRef1 = nw;
+        if (old) old->Release();
     }
-    d[1] = s[1]; d[2] = s[2];
-    *(uint8_t*)(d + 3) = (uint8_t)s[3];
+    mWord04 = src->mWord04; mWord08 = src->mWord08;
+    mByte0C = src->mByte0C;
     return this;
 }
 
