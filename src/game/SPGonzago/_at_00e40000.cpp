@@ -381,87 +381,29 @@ struct Object_s00e4_5760 {
 };
 struct Rect  { float x, y, z, w; };
 struct Point { float x; float y; };
-struct IWindow_s00e4_5760 : Object_s00e4_5760 {
-    virtual void pad0c();                              // +0x0c
-    virtual IWindow_s00e4_5760* GetParent();                      // +0x10
-    virtual void pad14();                              // +0x14
-    virtual void pad18();                              // +0x18
-    virtual void pad1c();                              // +0x1c
-    virtual void pad20();                              // +0x20
-    virtual void pad24();                              // +0x24
-    virtual void pad28();                              // +0x28
-    virtual void pad2c();                              // +0x2c
-    virtual void pad30();                              // +0x30
-    virtual const Rect* GetArea();                     // +0x34
-    virtual const Rect* GetRealArea();                 // +0x38
-    virtual void pad3c();                              // +0x3c
-    virtual void pad40();                              // +0x40
-    virtual void pad44();                              // +0x44
-    virtual void pad48();                              // +0x48
-    virtual void pad4c();                              // +0x4c
-    virtual void pad50();                              // +0x50
-    virtual void pad54();                              // +0x54
-    virtual void pad58();                              // +0x58
-    virtual void SetShadeColor(uint32_t c);            // +0x5c
-    virtual void pad60();                              // +0x60
-    virtual void pad64();                              // +0x64
-    virtual void pad68();                              // +0x68
-    virtual void SetLayoutArea(const Rect& r);         // +0x6c
-    virtual void SetLayoutLocation(float x, float y);  // +0x70
-    virtual void pad74();                              // +0x74
-    virtual void pad78();                              // +0x78
-    virtual void SetEnabled(int a, int b);             // +0x7c
-    virtual void pad80();                              // +0x80
-    virtual void pad84();                              // +0x84
-    virtual void pad88();                              // +0x88
-    virtual void pad8c();                              // +0x8c
-    virtual void pad90();                              // +0x90
-    virtual void pad94();                              // +0x94
-    virtual void pad98();                              // +0x98
-    virtual void pad9c();                              // +0x9c
-    virtual void padA0();                              // +0xa0
-    virtual void padA4();                              // +0xa4
-    virtual void padA8();                              // +0xa8
-    virtual void padAc();                              // +0xac
-    virtual void padB0();                              // +0xb0
-    virtual void padB4();                              // +0xb4
-    virtual void padB8();                              // +0xb8
-    virtual void padBc();                              // +0xbc
-    virtual Point ToGlobalCoordinates(Point p);        // +0xc0
-    virtual Point ToLocalCoordinates(Point p);         // +0xc4
-    virtual void padC8();                              // +0xc8
-    virtual void padCc();                              // +0xcc
-    virtual void padD0();                              // +0xd0
-    virtual void padD4();                              // +0xd4
-    virtual void AddWindow(IWindow_s00e4_5760* w);                // +0xd8
-    virtual void RemoveWindow(IWindow_s00e4_5760* w);             // +0xdc
-};
-struct IRectOwner : IWindow_s00e4_5760 {
-    // vtable +0x38 is IWindow::GetRealArea
-};
 class cSPUILayout_s00e4_5760 : public Object_s00e4_5760 { public:
-    IWindow_s00e4_5760* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
+    EA::UTFWin::IWindow* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
     bool     Init();                                        // 0x00828250
     void     FUN_00827fa0(int key, int val);                // 0x00827fa0
     void*    AsInterface(int id);                           // 0x00828020
-    IWindow_s00e4_5760* GetRootWindow();                               // 0x00828100
+    EA::UTFWin::IWindow* GetRootWindow();                               // 0x00828100
 };
 class cSPUIPropertyLayout_s00e4_5760 : public cSPUILayout_s00e4_5760 { public:
     void*                   mpVtbl1;                        // +0x04
     uint8_t                 pad08[4];                       // +0x08
     cSPUILayout_s00e4_5760  mLayout;                        // +0x0c embedded layout subobject
     uint8_t                 pad10[0x10];                    // +0x10
-    IWindow_s00e4_5760*     mpWin20;                        // +0x20
+    EA::UTFWin::IWindow*     mpWin20;                        // +0x20
     uint8_t                 pad24[0x40];                    // +0x24
     void*                   mpProps;                        // +0x64
     uint8_t                 pad68[0x10];                    // +0x68
-    IWindow_s00e4_5760*     mpTitleWin;                     // +0x78
-    IWindow_s00e4_5760*     mpWin7c;                        // +0x7c
-    IWindow_s00e4_5760*     mpWin80;                        // +0x80
+    EA::UTFWin::IWindow*     mpTitleWin;                     // +0x78
+    EA::UTFWin::IWindow*     mpWin7c;                        // +0x7c
+    EA::UTFWin::IWindow*     mpWin80;                        // +0x80
     uint8_t                 pad84[0x20];                    // +0x84
     void*                   mpPopup;                        // +0xa4
     void SetRootWindowId(uint32_t id);                      // 0x00c87bc0
-    char InitLayout(IWindow_s00e4_5760* pParent);                            // 0x00e462c0
+    char InitLayout(EA::UTFWin::IWindow* pParent);                            // 0x00e462c0
     uint32_t OnLayoutMessage(int a, int* msg);              // 0x00e463d0
 };
 struct AnimatorS { void Update(); };                        // 0x007f63b0
@@ -481,15 +423,15 @@ struct cSPUITimeline_s00e4_5760 {
     cSPUIPropertyLayout_s00e4_5760* mpLayout10;        // +0x10
     cSPUIPropertyLayout_s00e4_5760* mpLayout14;        // +0x14
     uint8_t       pad018[0x08];             // +0x18
-    IWindow_s00e4_5760*      mpWin20;                  // +0x20
+    EA::UTFWin::IWindow*      mpWin20;                  // +0x20
     uint8_t       pad024[0x14];             // +0x24
-    IWindow_s00e4_5760*      mpWindow1;                // +0x38
+    EA::UTFWin::IWindow*      mpWindow1;                // +0x38
     uint8_t       pad03c[0x0c];             // +0x3c
-    IWindow_s00e4_5760*      mpWindow2;                // +0x48
+    EA::UTFWin::IWindow*      mpWindow2;                // +0x48
     uint8_t       pad04c[0x04];             // +0x4c
-    ColorRGB_s00e4_61c0* mpItemColors;      // +0x50
-    IRectOwner*   mpView54;                 // +0x54
-    IRectOwner*   mpView58;                 // +0x58
+    ColorRGB_s00e4_61c0* mpField50;         // +0x50
+    EA::UTFWin::IWindow*   mpView54;                 // +0x54
+    EA::UTFWin::IWindow*   mpView58;                 // +0x58
     uint8_t       pad05c[8];                // +0x5c
     void*         mpProps;                  // +0x64
     uint8_t       pad068[0x1c];             // +0x68
@@ -567,7 +509,7 @@ struct VisNode {
     cSPUILayout_s00e4_5760* mpLayout10;                     // +0x10
     cSPUILayout_s00e4_5760* mpLayout14;                     // +0x14
     uint8_t pad18[8];                                       // +0x18
-    IWindow_s00e4_5760* mpWin20;                            // +0x20
+    EA::UTFWin::IWindow* mpWin20;                            // +0x20
     uint8_t pad24[0x48];                                    // +0x24
     char mbVisible;                                         // +0x6c
     uint8_t pad6d[0x53];                                    // +0x6d
@@ -2180,9 +2122,9 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
             }
 
             // case 6 -- 0x00e4587b
-            if (cmd != (int)(uintptr_t)mpItemColors)
+            if (cmd != (int)(uintptr_t)mpField50)
                 return false;
-            if (mpItemColors == 0)
+            if (mpField50 == 0)
                 return false;
             if (mb36d != 0)
                 return false;
@@ -2378,16 +2320,16 @@ void VisNode::SetVisibleRecursive(char on)
     mbVisible = on;
     uint32_t flag = (mpChildBegin == mpChildEnd) ? (uint32_t)(uint8_t)on : 0u;
     if (mpWin20 != 0)
-        mpWin20->SetEnabled(1, flag);
+        mpWin20->SetFlag(1, flag != 0);
     if (mpLayout10 != 0) {
-        IWindow_s00e4_5760* w = mpLayout10->FindWindowByID(0x55541be1, true);
+        EA::UTFWin::IWindow* w = mpLayout10->FindWindowByID(0x55541be1, true);
         if (w != 0)
-            w->SetEnabled(1, flag);
+            w->SetFlag(1, flag != 0);
     }
     if (mpLayout14 != 0) {
-        IWindow_s00e4_5760* w = mpLayout14->FindWindowByID(0x355430a0, true);
+        EA::UTFWin::IWindow* w = mpLayout14->FindWindowByID(0x355430a0, true);
         if (w != 0)
-            w->SetEnabled(1, flag);
+            w->SetFlag(1, flag != 0);
     }
     int count = (int)(mpChildEnd - mpChildBegin);
     int i = 0;
@@ -2446,7 +2388,7 @@ ColorRGB_s00e4_61c0 cSPUITimeline_s00e4_5760::GetItemColor(uint32_t idx)
 {
     ColorRGB_s00e4_61c0 color(DAT_015a5a88, DAT_015a5a8c, DAT_015a5a90);
     if (idx <= 2)
-        color = mpItemColors[idx];
+        color = mpField50[idx];
     return color;
 }
 
@@ -2480,14 +2422,14 @@ cSPUIPropertyLayout_s00e4_5760* PropLayoutCtor::Construct()
 }
 
 // @ 0x00e462c0
-char cSPUIPropertyLayout_s00e4_5760::InitLayout(IWindow_s00e4_5760* pParent)
+char cSPUIPropertyLayout_s00e4_5760::InitLayout(EA::UTFWin::IWindow* pParent)
 {
     char c = Init();
     if (c != 0) {
         AsInterface(0);
 
-        IWindow_s00e4_5760* pWin = mLayout.FindWindowByID(0x94e2c6d2, true);
-        IWindow_s00e4_5760* pOld = mpTitleWin;
+        EA::UTFWin::IWindow* pWin = mLayout.FindWindowByID(0x94e2c6d2, true);
+        EA::UTFWin::IWindow* pOld = mpTitleWin;
         if (pWin != pOld) {
             if (pWin != 0)
                 pWin->AddRef();
@@ -2497,7 +2439,7 @@ char cSPUIPropertyLayout_s00e4_5760::InitLayout(IWindow_s00e4_5760* pParent)
         }
         if (mpTitleWin != 0 && pParent != 0) {
             if (mpTitleWin->GetParent() == 0)
-                pParent->AddWindow(mpTitleWin);
+                pParent->ChildAdd(mpTitleWin);
         }
 
         pWin = mLayout.FindWindowByID(0x674b828, true);
@@ -2510,7 +2452,7 @@ char cSPUIPropertyLayout_s00e4_5760::InitLayout(IWindow_s00e4_5760* pParent)
                 pOld->Release();
         }
         if (mpWin7c != 0)
-            mpWin7c->SetEnabled(1, 0);
+            mpWin7c->SetFlag(1, false);
 
         pWin = mLayout.FindWindowByID(0x60c6eb8, true);
         pOld = mpWin80;
