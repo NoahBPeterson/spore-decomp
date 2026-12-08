@@ -157,10 +157,10 @@ struct TerrainSphere {
 };
 typedef void (__thiscall* RemoveDecalFn)(void* self, int index);
 typedef char* (__thiscall* GetRecordFn)(void* self);
-struct SkyRecord {
-    char pad000[0x2f4 + 0x58];
-    unsigned mBlocks[28];       // +0x34c: seven 4-dword blocks copied into the cone constants
-    float mConeAngle[4];        // +0x3bc: cone angles in degrees
+struct SkyLightBlock {          // the sky record's light settings, at +0x2f4 in the record
+    char pad000[0x58];
+    unsigned mBlocks[28];       // +0x58: seven 4-dword blocks copied into the cone constants
+    float mConeAngle[4];        // +0xc8: cone angles in degrees
 };
 typedef void (__thiscall* PinModelFn)(TerrainModelObj* self, TerrainModel* m, int arg);
 // ---- items of slice s00f986f0 end
@@ -3906,11 +3906,23 @@ class cTerrainSphere_s00fa_47b0 {
   void FlushManaged();
   bool EraseRelevel(uint32_t key);
 
-  char mPad000[0x218];
+  char mPad000[0x118];
+  void* mFaceObjectsA[6];                    // +0x118
+  void* mFaceObjectsB[6];                    // +0x130
+  void* mFaceRefsC[6];                       // +0x148
+  void* mFaceRefsD[6];                       // +0x160
+  void* mFaceRefsE[6];                       // +0x178
+  char mPad190[0x218 - 0x190];
   PtrList mDecalLists[4];    // +0x218
   DecalIdList mFreeDecalIds[4];   // +0x268
-  char mPad2B8[0x770 - 0x2b8];
+  char mPad2B8[0x76c - 0x2b8];
+  unsigned char mbModelsReady;               // +0x76c
+  char mPad76D[3];
   RelevelVector_s00fa_47b0 mRelevels[3];     // +0x770
+  char mPad7AC[0x7d8 - 0x7ac];
+  PtrList mModelPtrs;                        // +0x7d8
+  PtrList mBackgroundEffects;                // +0x7ec
+  PtrList mAmbientEffects;                   // +0x800
 };
 #define PTR(off)   (*(void**)((char*)this + (off)))
 #define INTV(off)  (*(int*)((char*)this + (off)))
@@ -5353,14 +5365,15 @@ void SkyState::Update()
 // @ 0x00f992e0
 void __fastcall FUN_00f992e0(TerrainSphere* self, void* dummy)
 {
-    SkyRecord* rec = (SkyRecord*)((GetRecordFn)(*(void***)self)[0x10 / 4])(self);
+    char* rec = ((GetRecordFn)(*(void***)self)[0x10 / 4])(self);
+    SkyLightBlock* r = (SkyLightBlock*)(rec + 0x2f4);
     const float kDegToRad = 0.017453292f;
 
-    float c1 = (float)cos(rec->mConeAngle[1] * kDegToRad);
-    float c2 = (float)cos(rec->mConeAngle[2] * kDegToRad);
-    float c3 = (float)cos(rec->mConeAngle[3] * kDegToRad);
+    float c1 = (float)cos(r->mConeAngle[1] * kDegToRad);
+    float c2 = (float)cos(r->mConeAngle[2] * kDegToRad);
+    float c3 = (float)cos(r->mConeAngle[3] * kDegToRad);
     float invA = 1.0f / (c2 - c3);
-    float c0 = (float)cos(rec->mConeAngle[0] * kDegToRad);
+    float c0 = (float)cos(r->mConeAngle[0] * kDegToRad);
 
     float cx = self->mConeX;
     self->mCone.mConeCos = *(unsigned*)&cx;
@@ -5377,34 +5390,34 @@ void __fastcall FUN_00f992e0(TerrainSphere* self, void* dummy)
     float na = -(invA * c3);
     self->mCone.mConeNA = *(unsigned*)&na;
 
-    self->mCone.mBlockA[0] = rec->mBlocks[0];
-    self->mCone.mBlockA[1] = rec->mBlocks[1];
-    self->mCone.mBlockA[2] = rec->mBlocks[2];
-    self->mCone.mBlockA[3] = rec->mBlocks[3];
-    self->mCone.mBlockB[0] = rec->mBlocks[4];
-    self->mCone.mBlockB[1] = rec->mBlocks[5];
-    self->mCone.mBlockB[2] = rec->mBlocks[6];
-    self->mCone.mBlockB[3] = rec->mBlocks[7];
-    self->mCone.mBlockC[0] = rec->mBlocks[8];
-    self->mCone.mBlockC[1] = rec->mBlocks[9];
-    self->mCone.mBlockC[2] = rec->mBlocks[10];
-    self->mCone.mBlockC[3] = rec->mBlocks[11];
-    self->mCone.mBlockD[0] = rec->mBlocks[12];
-    self->mCone.mBlockD[1] = rec->mBlocks[13];
-    self->mCone.mBlockD[2] = rec->mBlocks[14];
-    self->mCone.mBlockD[3] = rec->mBlocks[15];
-    self->mCone.mBlockE[0] = rec->mBlocks[16];
-    self->mCone.mBlockE[1] = rec->mBlocks[17];
-    self->mCone.mBlockE[2] = rec->mBlocks[18];
-    self->mCone.mBlockE[3] = rec->mBlocks[19];
-    self->mCone.mBlockF[0] = rec->mBlocks[20];
-    self->mCone.mBlockF[1] = rec->mBlocks[21];
-    self->mCone.mBlockF[2] = rec->mBlocks[22];
-    self->mCone.mBlockF[3] = rec->mBlocks[23];
-    self->mCone.mBlockG[0] = rec->mBlocks[24];
-    self->mCone.mBlockG[1] = rec->mBlocks[25];
-    self->mCone.mBlockG[2] = rec->mBlocks[26];
-    self->mCone.mBlockG[3] = rec->mBlocks[27];
+    self->mCone.mBlockA[0] = r->mBlocks[0];
+    self->mCone.mBlockA[1] = r->mBlocks[1];
+    self->mCone.mBlockA[2] = r->mBlocks[2];
+    self->mCone.mBlockA[3] = r->mBlocks[3];
+    self->mCone.mBlockB[0] = r->mBlocks[4];
+    self->mCone.mBlockB[1] = r->mBlocks[5];
+    self->mCone.mBlockB[2] = r->mBlocks[6];
+    self->mCone.mBlockB[3] = r->mBlocks[7];
+    self->mCone.mBlockC[0] = r->mBlocks[8];
+    self->mCone.mBlockC[1] = r->mBlocks[9];
+    self->mCone.mBlockC[2] = r->mBlocks[10];
+    self->mCone.mBlockC[3] = r->mBlocks[11];
+    self->mCone.mBlockD[0] = r->mBlocks[12];
+    self->mCone.mBlockD[1] = r->mBlocks[13];
+    self->mCone.mBlockD[2] = r->mBlocks[14];
+    self->mCone.mBlockD[3] = r->mBlocks[15];
+    self->mCone.mBlockE[0] = r->mBlocks[16];
+    self->mCone.mBlockE[1] = r->mBlocks[17];
+    self->mCone.mBlockE[2] = r->mBlocks[18];
+    self->mCone.mBlockE[3] = r->mBlocks[19];
+    self->mCone.mBlockF[0] = r->mBlocks[20];
+    self->mCone.mBlockF[1] = r->mBlocks[21];
+    self->mCone.mBlockF[2] = r->mBlocks[22];
+    self->mCone.mBlockF[3] = r->mBlocks[23];
+    self->mCone.mBlockG[0] = r->mBlocks[24];
+    self->mCone.mBlockG[1] = r->mBlocks[25];
+    self->mCone.mBlockG[2] = r->mBlocks[26];
+    self->mCone.mBlockG[3] = r->mBlocks[27];
 }
 
 // @ 0x00f99520
@@ -5723,29 +5736,20 @@ void FUN_00f9aee0(float* p, unsigned int n, const float* src)
 // @ 0x00f9af30
 void __cdecl FUN_00f9af30(int base, int a, int n, int i, void* p5, void* p6, void* p7, void* p8, void* p9)
 {
+    SortRec16* recs = (SortRec16*)base;
     int child;
     for (;;) {
         int l = i * 2;
         child = l + 2;
         if (n <= child)
             break;
-        if (*(unsigned*)(child * 0x10 + 8 + base) < *(unsigned*)(child * 0x10 + base - 8))
+        if (recs[child].key < recs[child - 1].key)
             child = l + 1;
-        int src = child * 0x10 + base;
-        int dst = i * 0x10 + base;
-        *(int*)(dst + 0)  = *(int*)(src + 0);
-        *(int*)(dst + 4)  = *(int*)(src + 4);
-        *(int*)(dst + 8)  = *(int*)(src + 8);
-        *(int*)(dst + 12) = *(int*)(src + 12);
+        recs[i] = recs[child];
         i = child;
     }
     if (child == n) {
-        int src = child * 0x10 - 0x10 + base;
-        int dst = i * 0x10 + base;
-        *(int*)(dst + 0)  = *(int*)(src + 0);
-        *(int*)(dst + 4)  = *(int*)(src + 4);
-        *(int*)(dst + 8)  = *(int*)(src + 8);
-        *(int*)(dst + 12) = *(int*)(src + 12);
+        recs[i] = recs[child - 1];
         i = child - 1;
     }
     FUN_00f96eb0(base, a, i, p5, p6, p7, p8, p9);
@@ -8596,11 +8600,11 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
     }
   }
   {
-    void** a = (void**)((char*)this + 0x118);
-    void** b = (void**)((char*)this + 0x130);
-    void** c = (void**)((char*)this + 0x148);
-    void** d = (void**)((char*)this + 0x160);
-    void** e = (void**)((char*)this + 0x178);
+    void** a = mFaceObjectsA;
+    void** b = mFaceObjectsB;
+    void** c = mFaceRefsC;
+    void** d = mFaceRefsD;
+    void** e = mFaceRefsE;
     for (int i = 0; i < 6; ++i) {
       if (a[i]) {
         ((TC0)FUN_00fb3e20)(a[i]);
@@ -8878,30 +8882,30 @@ void cTerrainSphere_s00fa_47b0::FlushManaged()
   if (PTR(0x210) && *(unsigned char*)((char*)PTR(0x210) + 0xac)) {
     ((TC0)FUN_00fc6d10)(PTR(0x210));
   }
-  if (!BYTEV(0x76c)) return;
+  if (!mbModelsReady) return;
   ReleaseManaged();
   {
-    void** v = (void**)((char*)this + 0x800);
-    int n = (int)((*(char**)((char*)this + 0x804) - (char*)v[0]) >> 2);
+    PtrList* v = &mAmbientEffects;
+    int n = (int)(((char*)v->mpEnd - (char*)v->mpBegin) >> 2);
     for (int i = 0; i < n; ++i) {
-      void* p = ((void**)v[0])[i];
+      void* p = v->mpBegin[i];
       if (p) ((TC1i)(*(void***)p)[3])(p, 1);
     }
-    ((TC2pp)FUN_00533500)(v, v[0], v[1]);
+    ((TC2pp)FUN_00533500)(v, v->mpBegin, v->mpEnd);
   }
   {
-    void** v = (void**)((char*)this + 0x7d8);
-    int n = (int)((*(char**)((char*)this + 0x7dc) - (char*)v[0]) >> 2);
+    PtrList* v = &mModelPtrs;
+    int n = (int)(((char*)v->mpEnd - (char*)v->mpBegin) >> 2);
     for (int i = 0; i < n; ++i) {
-      void* p = ((void**)v[0])[i];
+      void* p = v->mpBegin[i];
       if (p) ((TC1i)(*(void***)p)[91])(p, 0);
     }
-    void* res = FUN_005f4e10(v[1], v[1], v[0]);
-    ((TC2pp)FUN_005f3680)(v, res, v[1]);
-    int cnt = (int)(((char*)v[1] - (char*)v[0]) >> 2);
-    v[1] = (char*)v[1] - cnt * 4;
+    void* res = FUN_005f4e10(v->mpEnd, v->mpEnd, v->mpBegin);
+    ((TC2pp)FUN_005f3680)(v, res, v->mpEnd);
+    int cnt = (int)(((char*)v->mpEnd - (char*)v->mpBegin) >> 2);
+    v->mpEnd = (void**)((char*)v->mpEnd - cnt * 4);
   }
-  BYTEV(0x76c) = 0;
+  mbModelsReady = 0;
 }
 
 // @ 0x00fa5580
@@ -9525,7 +9529,8 @@ void cTerrainSphere_s00fa_6480::AddModelsAndEffects() {
   }
   void* mm = FUN_0067dd80();
   mm = ((TV1p)((void**)*(void***)mm)[7])(mm, (void*)0x3fbae24);
-  if (mModelPtrs.mpBegin == mModelPtrs.mpEnd) ((TV1i)FUN_00473270)(&mModelPtrs, mModelCount);
+  PtrList* vec = &mModelPtrs;
+  if (vec->mpBegin == vec->mpEnd) ((TV1i)FUN_00473270)(vec, mModelCount);
   for (int i = 0; i < mModelCount; ++i) {
     ModelEntry* model = &mpModelEntries[i];
     char** slot = (char**)mModelPtrs.mpBegin + i;
