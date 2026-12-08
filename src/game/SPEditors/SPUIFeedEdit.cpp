@@ -47,7 +47,21 @@ extern void* g_vt_13ec458;
 #include "SP/cSPPaletteUI.h"
 #include <math.h>
 #include "nSPSkinner/cPaintVarEvalList.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IDrawable.h"
+#include "EA/UTFWin/Image.h"
+#include "EA/UTFWin/IWinProc.h"
 typedef nSPSkinner::cPaintVarEvalList::Entry Entry;
+
+// The asset window's fill drawable answers interface 0xef3c47cf with the object that holds the thumbnail image.
+struct FeedImageDrawable {
+  virtual void pv0();
+  virtual void pv1();
+  virtual void pv2();
+  virtual void pv3();
+  virtual void pv4();
+  virtual void SetImage(EA::UTFWin::Image* image);  // +0x14
+};
 
 // ---- items of slice s0065bf20 begin (TODO(rewrite): local stubs, replace by canonical classes)
     void GetElapsedSeconds(...); // 0x00805080
@@ -227,19 +241,20 @@ void SetNumberString(int value, int a, wchar_t* buf, int n);
 void* GetResourceProvider();  // 0x008fe480
 void* CopyImpl(void* first, void* last, void* dest);
 void DoFreeNodes(void* a, void* b);
+struct cSPUILayout_s0065_d050;
 struct cSPUIFeedEditAssetView_s0065_d050 {
   void* vt;            // +0x00
   void* vt4;           // +0x04
   void* vt8;           // +0x08
-  void* mpLayout;      // +0x0c
+  cSPUILayout_s0065_d050* mpLayout;  // +0x0c
   void* mpParentWin;   // +0x10
-  void* mpRootWin;     // +0x14
-  void* mpButtonWin;   // +0x18
-  void* mpAssetWin;    // +0x1c
-  void* mpBackdropWin; // +0x20
-  void* mpGlowWin;     // +0x24
-  void* mpEmptyWin;    // +0x28
-  void* mpImage;       // +0x2c
+  EA::UTFWin::IWindow* mpRootWin;     // +0x14
+  EA::UTFWin::IWindow* mpButtonWin;   // +0x18
+  EA::UTFWin::IWindow* mpAssetWin;    // +0x1c
+  EA::UTFWin::IWindow* mpBackdropWin; // +0x20
+  EA::UTFWin::IWindow* mpGlowWin;     // +0x24
+  EA::UTFWin::IWindow* mpEmptyWin;    // +0x28
+  EA::UTFWin::Image* mpImage;  // +0x2c
   int mnMode;          // +0x30
   int pad34;           // +0x34
   unsigned long long mnAssetID;  // +0x38
@@ -256,7 +271,7 @@ struct cSPUILayout_s0065_d050 {
   bool Init(ResourceKey* key, int a, uint32_t b);  // 0x008120d0 (cSPUILayout::Init)
   void SetParentWin(void* parent, int a, uint32_t b);  // 0x008121b0 (cSPUILayout::SetParentWin)
   void SetReloadCallback(void* fn, void* self);  // 0x00810090 (cSPUILayout::SetReloadCallback)
-  void* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
+  EA::UTFWin::IWindow* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
   void Shutdown(int a);  // 0x00811ad0 (cSPUILayout::Shutdown)
   void* Create();
 };
@@ -2581,29 +2596,24 @@ void cSPUIFeedEditAssetView::FUN_0065cf30(int a, int b, int c, int* asset)
 // @ 0x0065d050
 void SP::cSPUIFeedEditAssetView::ClearAsset()
 {
-  char* p = (char*)this;
-  void* a = ((IWindow*)*(void**)(p + 0x1c))->GetLookup();
-  if (!a)
+  EA::UTFWin::IDrawable* fill = mpAssetWin->GetFill();
+  if (!fill)
     return;
-  void* b = ((IWinLookup*)a)->FindByKey(0xef3c47cf);
-  if (!b)
+  FeedImageDrawable* drawable =
+      static_cast<FeedImageDrawable*>(fill->AsInterface((EA::COM::InterfaceId)0xef3c47cf));
+  if (!drawable)
     return;
-  (*(FnPi)Vslot(b, 0x14))(b, 0);
-  void* img = *(void**)(p + 0x2c);
-  if (img) {
-    *(void**)(p + 0x2c) = 0;
-    (*(FnP)Vslot(img, 4))(img);
-  }
-  *(int*)(p + 0x38) = -1;
-  *(int*)(p + 0x3c) = -1;
-  *(float*)(p + 0x48) = 0.0f;
-  (*(FnP2)Vslot(*(void**)(p + 0x1c), 0x7c))(*(void**)(p + 0x1c), 1, 0);
-  (*(FnP2)Vslot(*(void**)(p + 0x20), 0x7c))(*(void**)(p + 0x20), 1, 0);
-  (*(FnP2)Vslot(*(void**)(p + 0x24), 0x7c))(*(void**)(p + 0x24), 1, 0);
-  (*(FnP2)Vslot(*(void**)(p + 0x28), 0x7c))(*(void**)(p + 0x28), 1, 1);
-  (*(FnP2)Vslot(*(void**)(p + 0x18), 0x7c))(*(void**)(p + 0x18), 1, 0);
-  (*(FnP)Vslot(*(void**)(p + 0x14), 0x90))(*(void**)(p + 0x14));
-  *(int*)(p + 0x30) = 0;
+  drawable->SetImage(0);
+  mpImage = 0;
+  mnAssetID = (unsigned __int64)-1;
+  mfBlinkStart = 0.0f;
+  mpAssetWin->SetFlag(1, false);
+  mpBackdropWin->SetFlag(1, false);
+  mpGlowWin->SetFlag(1, false);
+  mpEmptyWin->SetFlag(1, true);
+  mpButtonWin->SetFlag(1, false);
+  mpRootWin->Invalidate();
+  mnMode = kModeEmpty;
 }
 
 // @ 0x0065d110
@@ -2612,45 +2622,39 @@ void ReloadCallback(cSPUIFeedEditAssetView_s0065_d050* self, void* layout, bool 
   (void)layout;
   if (!self)
     return;
-  char* p = (char*)self;
   if (b) {
-    void* w = ((cSPUILayout_s0065_d050*)*(void**)(p + 0x0c))->FindWindowByID(0x590e400, 1);
-    *(void**)(p + 0x14) = w;
-    (*(FnPi)Vslot(w, 0x50))(w, *(int*)(p + 0x40));
-    (*(FnPv)Vslot(*(void**)(p + 0x14), 0x104))(*(void**)(p + 0x14), self);
-    w = ((cSPUILayout_s0065_d050*)*(void**)(p + 0x0c))->FindWindowByID(0x590d548, 1);
-    *(void**)(p + 0x1c) = w;
-    (*(FnPv)Vslot(w, 0x104))(w, self);
-    void* a = (*(FnRetP)Vslot(*(void**)(p + 0x1c), 0xa8))(*(void**)(p + 0x1c));
-    if (a) {
-      void* bb = ((IWinLookup*)a)->FindByKey(0xef3c47cf);
-      if (bb)
-        (*(FnPv)Vslot(bb, 0x14))(bb, *(void**)(p + 0x2c));
+    self->mpRootWin = self->mpLayout->FindWindowByID(0x590e400, 1);
+    self->mpRootWin->SetId(self->mnIndex);
+    self->mpRootWin->AddProc(reinterpret_cast<EA::UTFWin::IWinProc*>(self));
+    self->mpAssetWin = self->mpLayout->FindWindowByID(0x590d548, 1);
+    self->mpAssetWin->AddProc(reinterpret_cast<EA::UTFWin::IWinProc*>(self));
+    EA::UTFWin::IDrawable* fill = self->mpAssetWin->GetFill();
+    if (fill) {
+      FeedImageDrawable* drawable =
+          static_cast<FeedImageDrawable*>(fill->AsInterface((EA::COM::InterfaceId)0xef3c47cf));
+      if (drawable)
+        drawable->SetImage(self->mpImage);
     }
-    w = ((cSPUILayout_s0065_d050*)*(void**)(p + 0x0c))->FindWindowByID(0x591c8d8, 1);
-    *(void**)(p + 0x20) = w;
-    (*(FnPv)Vslot(w, 0x104))(w, self);
-    w = ((cSPUILayout_s0065_d050*)*(void**)(p + 0x0c))->FindWindowByID(0x590c7f0, 1);
-    *(void**)(p + 0x24) = w;
-    (*(FnPv)Vslot(w, 0x104))(w, self);
-    w = ((cSPUILayout_s0065_d050*)*(void**)(p + 0x0c))->FindWindowByID(0x590c890, 1);
-    *(void**)(p + 0x28) = w;
-    (*(FnPv)Vslot(w, 0x104))(w, self);
-    w = ((cSPUILayout_s0065_d050*)*(void**)(p + 0x0c))->FindWindowByID(0x591c790, 1);
-    *(void**)(p + 0x18) = w;
-    if (w)
-      (*(FnPi)Vslot(w, 0x50))(w, *(int*)(p + 0x40));
-    ((cSPUIFeedEditAssetView_s0065_d050*)self)->SetMode(*(int*)(p + 0x30));
+    self->mpBackdropWin = self->mpLayout->FindWindowByID(0x591c8d8, 1);
+    self->mpBackdropWin->AddProc(reinterpret_cast<EA::UTFWin::IWinProc*>(self));
+    self->mpGlowWin = self->mpLayout->FindWindowByID(0x590c7f0, 1);
+    self->mpGlowWin->AddProc(reinterpret_cast<EA::UTFWin::IWinProc*>(self));
+    self->mpEmptyWin = self->mpLayout->FindWindowByID(0x590c890, 1);
+    self->mpEmptyWin->AddProc(reinterpret_cast<EA::UTFWin::IWinProc*>(self));
+    self->mpButtonWin = self->mpLayout->FindWindowByID(0x591c790, 1);
+    if (self->mpButtonWin)
+      self->mpButtonWin->SetId(self->mnIndex);
+    self->SetMode(self->mnMode);
   } else {
-    if (*(void**)(p + 0x14) && *(int*)(p + 0x44)) {
-      *(int*)(p + 0x44) = 0;
-      (*(FnPv)Vslot(*(void**)(p + 0x14), 0x104))(*(void**)(p + 0x14), self);
+    if (self->mpRootWin && self->mTickMask) {
+      self->mTickMask = 0;
+      self->mpRootWin->AddProc(reinterpret_cast<EA::UTFWin::IWinProc*>(self));
     }
-    *(void**)(p + 0x14) = 0;
-    *(void**)(p + 0x1c) = 0;
-    *(void**)(p + 0x20) = 0;
-    *(void**)(p + 0x24) = 0;
-    *(void**)(p + 0x28) = 0;
+    self->mpRootWin = 0;
+    self->mpAssetWin = 0;
+    self->mpBackdropWin = 0;
+    self->mpGlowWin = 0;
+    self->mpEmptyWin = 0;
   }
 }
 
@@ -2865,24 +2869,19 @@ bool cSPUIFeedEditAssetView_s0065_d050::Init(void* parent, unsigned int index)
 // @ 0x0065d810
 void SP::cSPUIFeedEditAssetView::Shutdown()
 {
-  char* p = (char*)this;
   if (this) {
-    if (*(void**)(p + 0x14) && *(int*)(p + 0x44)) {
-      *(int*)(p + 0x44) = 0;
-      (*(FnPv)Vslot(*(void**)(p + 0x14), 0x104))(*(void**)(p + 0x14), this);
+    if (mpRootWin && mTickMask) {
+      mTickMask = 0;
+      mpRootWin->AddProc(this);
     }
-    *(void**)(p + 0x14) = 0;
-    *(void**)(p + 0x1c) = 0;
-    *(void**)(p + 0x20) = 0;
-    *(void**)(p + 0x24) = 0;
-    *(void**)(p + 0x28) = 0;
+    mpRootWin = 0;
+    mpAssetWin = 0;
+    mpBackdropWin = 0;
+    mpGlowWin = 0;
+    mpEmptyWin = 0;
   }
-  void* lay = *(void**)(p + 0x0c);
-  if (lay) {
-    *(void**)(p + 0x0c) = 0;
-    (*(FnP)Vslot(lay, 8))(lay);
-  }
-  *(void**)(p + 0x10) = 0;
+  mpLayout = 0;
+  mpParentWin = 0;
 }
 
 // @ 0x0065d860
