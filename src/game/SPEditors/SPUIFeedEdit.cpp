@@ -1796,12 +1796,10 @@ struct ObjV                            // generic view: thiscall callees as memb
     void  FUN_00ef79d0();                // 0x00ef79d0
     void  FUN_00ef72b0();                // 0x00ef72b0  ScenarioTutorials_ClearPending
     void  FUN_00f190a0();                // 0x00f190a0  cScenarioPlayProgressBar::Reset
-    void  FUN_00f44dd0();                // 0x00f44dd0
     // scenario / tutorial glue
     char  FUN_00ec5a60(void*, int, int); // 0x00ec5a60
     char  FUN_00ec4320();                // 0x00ec4320
     int   FUN_00a42730();                // 0x00a42730  GetCurrentGameMode
-    void* FUN_00f3d780(void*);           // 0x00f3d780
     void  FUN_005fdf40();                // 0x005fdf40  UI::AchievementNotifier::Update
     // geometry
     void* FUN_00b81630(void*, void*);            // 0x00b81630
@@ -2029,13 +2027,17 @@ struct SyncSim {
     float FUN_00f3e910();                                             // 0x00f3e910
     char  FUN_00f41270(int* mode);                                    // 0x00f41270
     char  FUN_00f3b920();                                             // 0x00f3b920
+    void  FUN_00f44dd0();                                             // 0x00f44dd0
+    void* FUN_00f3d780(void* key);                                    // 0x00f3d780
 };
 struct SyncClock { float FUN_00f325b0(); };                           // 0x00f325b0
 struct SyncApp {
     char mPad00[0x18];
     SyncClock* mpClock;                                               // +0x18
-    char mPad1c[0x58];
+    ObjV* mpOwner;                                                    // +0x1c
+    char mPad20[0x54];
     SyncSim* mpSim;                                                   // +0x74
+    ObjV* mpObj78;                                                    // +0x78
 };
 #define SYNC_APP (*(SyncApp**)&g_16c7aa4)
 struct Panel_s00ed_57e0 {
@@ -2055,10 +2057,15 @@ struct Panel_s00ed_57e0 {
     SyncRef01<SyncChecklist>   mCheck2;           // +0x3c
     SyncRef01<SyncPosse>       mPosse;            // +0x40
     SyncRef01<SyncOptions>     mOptions;          // +0x44
-    char        mPad48[0x28];                     // +0x48
+    char        mKey48[0xc];                      // +0x48
+    u32         mPad54;                           // +0x54
+    u32         mMode;                            // +0x58
+    char        mPad5c[0x14];                     // +0x5c
     SyncHandlerReg mHandler;                      // +0x70
     SyncObj84*  mpObj84;                          // +0x84
-    char        mPad88[0xc];                      // +0x88
+    void*       mpTarget88;                       // +0x88
+    void*       mpTarget8c;                       // +0x8c
+    void*       mpKey90;                          // +0x90
     u8          mField94;                         // +0x94
 
     void SetPage(u32 page);                       // 0x00ed5890
@@ -4589,21 +4596,19 @@ void __fastcall FUN_00ed5890(void* self_, int dummy, u32 newPage)
 }
 
 // @ 0x00ed5910
-void __fastcall FUN_00ed5910(void* self_)
+void __fastcall FUN_00ed5910(Panel_s00ed_57e0* self)
 {
-    char* self = (char*)self_;
-
-    switch (*(u32*)(self + 0x58))
+    switch (self->mMode)
     {
     case 2:
-        *(u32*)(self + 0x58) = 0;
+        self->mMode = 0;
         return;
 
     case 5:
         FUN_00efc8c0(0);
-        ((ObjV*)*(void**)((char*)G16C7AA4 + 0x78))->FUN_00f190a0();
-        ((ObjV*)*(void**)((char*)G16C7AA4 + 0x74))->FUN_00f44dd0();
-        *(u32*)(self + 0x58) = 0;
+        SYNC_APP->mpObj78->FUN_00f190a0();
+        SYNC_APP->mpSim->FUN_00f44dd0();
+        self->mMode = 0;
         return;
 
     case 1:
@@ -4617,35 +4622,35 @@ void __fastcall FUN_00ed5910(void* self_)
         break;
 
     default:
-        *(u32*)(self + 0x58) = 0;
+        self->mMode = 0;
         return;
     }
 
-    void* owner = *(void**)((char*)G16C7AA4 + 0x1c);
-    if (owner != 0 && ((ObjV*)owner)->FUN_00ec5a60(self + 0x48, 1, 0) != 0)
+    ObjV* owner = SYNC_APP->mpOwner;
+    if (owner != 0 && owner->FUN_00ec5a60(self->mKey48, 1, 0) != 0)
     {
-        if (((ObjV*)owner)->FUN_00ec4320() != 0)
+        if (owner->FUN_00ec4320() != 0)
             return;
-        if (((ObjV*)owner)->FUN_00a42730() == 2)
+        if (owner->FUN_00a42730() == 2)
         {
             ((ObjV*)self)->FUN_00ed5330(0x7eaf738);
             return;
         }
     }
 
-    *(u32*)(self + 0x58) = 0;
+    self->mMode = 0;
 }
 
 // @ 0x00ed59e0
 void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
 {
-    char* self = (char*)self_;
+    Panel_s00ed_57e0* self = (Panel_s00ed_57e0*)self_;
     (void)mode;
 
-    if (*(void**)(self + 0x88) == 0)
+    if (self->mpTarget88 == 0)
         return;
 
-    void* obj = ((ObjV*)*(void**)((char*)G16C7AA4 + 0x74))->FUN_00f3d780(*(void**)(self + 0x90));
+    void* obj = SYNC_APP->mpSim->FUN_00f3d780(self->mpKey90);
 
     char* src;
     if (obj == 0)
@@ -4655,7 +4660,7 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
 
     float fHeight = ((FnF0)(*(void***)src)[0x74 / 4])(src);
 
-    if (*(void**)(self + 0x88) != 0)
+    if (self->mpTarget88 != 0)
     {
         XLocal local;
         XV3    pos;
@@ -4690,11 +4695,11 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         local.mCount = (u16)(local.mCount + 2);
         local.mW = fHeight;
 
-        void* target = *(void**)(self + 0x88);
+        void* target = self->mpTarget88;
         ((FnV1)(*(void***)target)[0x18 / 4])(target, &local);
     }
 
-    if (*(void**)(self + 0x8c) != 0)
+    if (self->mpTarget8c != 0)
     {
         XLocal local;
         XV3    pos;
@@ -4729,7 +4734,7 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         local.mCount = (u16)(local.mCount + 2);
         local.mW = fHeight;
 
-        void* target = *(void**)(self + 0x8c);
+        void* target = self->mpTarget8c;
         ((FnV1)(*(void***)target)[0x18 / 4])(target, &local);
     }
 }
