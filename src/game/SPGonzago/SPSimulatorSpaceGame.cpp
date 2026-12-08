@@ -296,13 +296,14 @@ struct cSPSimulatorSpaceGame {
     void*             mpVtable10;     // +0x10
     cSPUISpace*       mpSpaceUI;      // +0x14
     void*             mpObj18;        // +0x18
-    char              pad1c[4];
+    int               mField1c;       // +0x1c
     void*             mpObj20;        // +0x20
     void*             mpObj24;        // +0x24
     void*             mpObj28;        // +0x28
     char              pad2c[4];
     void*             mpObj30;        // +0x30
-    char              pad34[0x3c - 0x34];
+    float             mf34;           // +0x34
+    float             mf38;           // +0x38
     float             mfCamOffset_3c; // +0x3c
     cSPPlayerInventory* mpInv_40;     // +0x40
     void*             mpObj44;        // +0x44
@@ -311,7 +312,7 @@ struct cSPSimulatorSpaceGame {
     bool              mFlag4d;        // +0x4d
     bool              mFlag4e;        // +0x4e
     bool              mFlag4f;        // +0x4f
-    char              pad50[0x54 - 0x50];
+    void*             mpObj50;        // +0x50
     void*             mpEditorResult; // +0x54
     void*             mpMsgHandler58; // +0x58
     void*             mpMsgArg5c;     // +0x5c
@@ -320,21 +321,25 @@ struct cSPSimulatorSpaceGame {
     void*             mpMsgArg68;     // +0x68
     void*             mpObj6c;        // +0x6c
     void*             mpSub70;        // +0x70
-    char              pad74[0x78 - 0x74];
+    bool              mFlag74;        // +0x74
+    bool              mFlag75;        // +0x75
+    bool              mFlag76;        // +0x76
+    bool              mFlag77;        // +0x77
     Vec               mNPCUFOs;       // +0x78
     char              pad8c[0x90 - 0x8c];
     char              mTimeSinceStartedSpaceGame[0xac - 0x90]; // +0x90 (cGonzagoTimer)
     void*             mpObjAC;        // +0xac
-    char              padB0[0xb4 - 0xb0];
+    void*             mpObjB0;        // +0xb0
     void*             mpSubB4;        // +0xb4
     void*             mpSubB8;        // +0xb8
     void*             mpSubBC;        // +0xbc
     void*             mpSubC0;        // +0xc0
-    char              padC4[0xc8 - 0xc4];
+    void*             mpObjC4;        // +0xc4
     void*             mpFragBegin;    // +0xc8
     void*             mpFragEnd;      // +0xcc
-    char              padD0[0xdc - 0xd0];
-    char              mPlanetsToUplift[4]; // +0xdc
+    void*             mpObjD0;        // +0xd0
+    char              padD4[0xdc - 0xd4];
+    uint32_t          mPlanetsToUplift[3]; // +0xdc
 
     void  FUN_01003230();                                    // 0x01003230
     void  FUN_01003620();                                    // 0x01003620
@@ -3330,81 +3335,80 @@ Drawable_01006630::Drawable_01006630(const Drawable_01006630& src)
 }
 
 // @ 0x010066e0
-void* __fastcall FUN_010066e0(void* self, void* /*edx*/)
+extern char g_149544c[];   // 0x0149544c
+extern char g_13eb384[];   // 0x013eb384
+extern char g_1495428[];   // 0x01495428
+extern char g_1495418[];   // 0x01495418
+void* __fastcall FUN_010066e0(void* thisPtr, void* /*edx*/)
 {
-  char* p = (char*)self;
+  cSPSimulatorSpaceGame* self = (cSPSimulatorSpaceGame*)thisPtr;
   TC_b5b6c0(self);                        // cGonzagoSimulator base ctor
-  *(u32*)(p + 0x10) = 0x013eb384;         // ??_7cListenerBase@@6B@
-  *(u32*)(p + 0x00) = 0x0149544c;
-  *(u32*)(p + 0x08) = 0x01495428;
-  *(u32*)(p + 0x10) = 0x01495418;
-  *(u32*)(p + 0x14) = 0;
-  *(u32*)(p + 0x18) = 0;
-  *(u32*)(p + 0x1c) = 0xffffffff;
-  *(u32*)(p + 0x20) = 0;
-  *(u32*)(p + 0x24) = 0;
-  *(u32*)(p + 0x28) = 0;
+  self->mpVtable10 = g_13eb384;           // ??_7cListenerBase@@6B@
+  self->mpVtable00 = g_149544c;
+  self->mpVtable08 = g_1495428;
+  self->mpVtable10 = g_1495418;
+  self->mpSpaceUI = 0;
+  self->mpObj18 = 0;
+  self->mField1c = -1;
+  self->mpObj20 = 0;
+  self->mpObj24 = 0;
+  self->mpObj28 = 0;
   void* sub = operator_new(0x108, "Simulator", 0, 0, 0, 0);
   if (sub) sub = TC_fe68a0(sub);
   else     sub = 0;
-  *(u32*)(p + 0x30) = (u32)sub;
-  *(float*)(p + 0x34) = 0.0f;
-  *(float*)(p + 0x38) = 0.0f;
-  *(u32*)(p + 0x40) = 0;
-  *(u32*)(p + 0x44) = 0;
-  *(u32*)(p + 0x48) = 0;
-  *(u8*)(p + 0x4c) = 0;
-  *(u8*)(p + 0x4d) = 0;
-  *(u8*)(p + 0x4e) = 0;
-  *(u8*)(p + 0x4f) = 0;
-  *(u32*)(p + 0x50) = 0;
-  *(u32*)(p + 0x54) = 0;
-  *(u32*)(p + 0x58) = 0;
-  *(u32*)(p + 0x5c) = 0;
-  *(u32*)(p + 0x60) = 0;
-  *(u32*)(p + 0x64) = 0;
-  *(u32*)(p + 0x68) = 0;
-  *(u8*)(p + 0x6c) = 0;
-  *(u32*)(p + 0x70) = 0;
-  *(u8*)(p + 0x74) = 0;
-  *(u8*)(p + 0x75) = 1;
-  *(u8*)(p + 0x76) = 0;
-  *(u8*)(p + 0x77) = 0;
-  *(u32*)(p + 0x78) = 0;
-  *(u32*)(p + 0x7c) = 0;
-  *(u32*)(p + 0x80) = 0;
-  TC_b63890(p + 0x90);                    // cGonzagoTimer ctor
-  *(u32*)(p + 0xb0) = 0;
-  *(u32*)(p + 0xb4) = 0;
-  *(u32*)(p + 0xb8) = 0;
-  *(u32*)(p + 0xbc) = 0;
-  *(u32*)(p + 0xc0) = 0;
-  *(u32*)(p + 0xc4) = 0;
-  *(u32*)(p + 0xc8) = 0;
-  *(u32*)(p + 0xcc) = 0;
-  *(u32*)(p + 0xd0) = 0;
-  *(u32*)(p + 0xdc) = 0;
-  *(u32*)(p + 0xe0) = 0;
-  *(u32*)(p + 0xe4) = 0;
-  *(u32*)0x016dc0fc = (u32)self;          // singleton
+  self->mpObj30 = sub;
+  self->mf34 = 0.0f;
+  self->mf38 = 0.0f;
+  self->mpInv_40 = 0;
+  self->mpObj44 = 0;
+  self->mpShared48 = 0;
+  self->mFlag4c = false;
+  self->mFlag4d = false;
+  self->mFlag4e = false;
+  self->mFlag4f = false;
+  self->mpObj50 = 0;
+  self->mpEditorResult = 0;
+  self->mpMsgHandler58 = 0;
+  self->mpMsgArg5c = 0;
+  self->mpMsgArg60 = 0;
+  self->mpMsgArg64 = 0;
+  self->mpMsgArg68 = 0;
+  *(u8*)((char*)self + 0x6c) = 0;
+  self->mpSub70 = 0;
+  self->mFlag74 = false;
+  self->mFlag75 = true;
+  self->mFlag76 = false;
+  self->mFlag77 = false;
+  self->mNPCUFOs.mpBegin = 0;
+  self->mNPCUFOs.mpEnd = 0;
+  self->mNPCUFOs.mpCapacity = 0;
+  TC_b63890(self->mTimeSinceStartedSpaceGame);   // cGonzagoTimer ctor
+  self->mpObjB0 = 0;
+  self->mpSubB4 = 0;
+  self->mpSubB8 = 0;
+  self->mpSubBC = 0;
+  self->mpSubC0 = 0;
+  self->mpObjC4 = 0;
+  self->mpFragBegin = 0;
+  self->mpFragEnd = 0;
+  self->mpObjD0 = 0;
+  self->mPlanetsToUplift[0] = 0;
+  self->mPlanetsToUplift[1] = 0;
+  self->mPlanetsToUplift[2] = 0;
+  g_16dc0fc = self;                       // singleton
   {
-    u32* r = (u32*)(p + 0x28);
-    u32 obj = *r;
+    void* obj = self->mpObj28;
     if (obj != 0) {
-      *r = 0;
-      void* o = (void*)obj;
-      ((void(__thiscall*)(void*))(*(void***)o)[4 / 4])(o);
+      self->mpObj28 = 0;
+      ((void(__thiscall*)(void*))(*(void***)obj)[4 / 4])(obj);
     }
   }
-  *(u32*)(p + 0xc4) = 0;
-  TC_bc30f0(p + 0x90);                    // cSPTimer::Start
+  self->mpObjC4 = 0;
+  TC_bc30f0(self->mTimeSinceStartedSpaceGame);   // cSPTimer::Start
   return self;
 }
 
 // @ 0x01006880
-extern char g_149544c[];   // 0x0149544c
-extern char g_1495428[];   // 0x01495428
-extern char g_1495418[];   // 0x01495418
 extern char vtbl_PaintSystem[];                    // 0x013eb394
 extern char vtbl_Editor__cEditorResource[];        // 0x013eb938
 extern char vtbl_Simulator__cContentValidationSummarizer[];  // 0x013ec458
