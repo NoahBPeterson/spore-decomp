@@ -157,6 +157,11 @@ struct TerrainSphere {
 };
 typedef void (__thiscall* RemoveDecalFn)(void* self, int index);
 typedef char* (__thiscall* GetRecordFn)(void* self);
+struct SkyRecord {
+    char pad000[0x2f4 + 0x58];
+    unsigned mBlocks[28];       // +0x34c: seven 4-dword blocks copied into the cone constants
+    float mConeAngle[4];        // +0x3bc: cone angles in degrees
+};
 typedef void (__thiscall* PinModelFn)(TerrainModelObj* self, TerrainModel* m, int arg);
 // ---- items of slice s00f986f0 end
 
@@ -3885,6 +3890,12 @@ struct DecalIdList {
   uint32_t* mpCapacity;
   SPAllocator mAllocator;
 };
+// A decal as the sphere's node lists hold it: the cTerrainDecal base, followed by the effect handle that the
+// light kinds (types 4 and 5) keep in the slot where cTerrainSphereDecal has its second count.
+struct TerrainDecalNode : SP::cTerrainDecal {
+  int mHandle;               // +0x6c
+  unsigned short mStamp;     // +0x70: modification count seen when mHandle was last updated
+};
 class cTerrainSphere_s00fa_47b0 {
  public:
   void Shutdown();
@@ -5316,15 +5327,14 @@ void SkyState::Update()
 // @ 0x00f992e0
 void __fastcall FUN_00f992e0(TerrainSphere* self, void* dummy)
 {
-    char* rec = ((GetRecordFn)(*(void***)self)[0x10 / 4])(self);
-    char* r = rec + 0x2f4;
+    SkyRecord* rec = (SkyRecord*)((GetRecordFn)(*(void***)self)[0x10 / 4])(self);
     const float kDegToRad = 0.017453292f;
 
-    float c1 = (float)cos(*(float*)(r + 0xcc) * kDegToRad);
-    float c2 = (float)cos(*(float*)(r + 0xd0) * kDegToRad);
-    float c3 = (float)cos(*(float*)(r + 0xd4) * kDegToRad);
+    float c1 = (float)cos(rec->mConeAngle[1] * kDegToRad);
+    float c2 = (float)cos(rec->mConeAngle[2] * kDegToRad);
+    float c3 = (float)cos(rec->mConeAngle[3] * kDegToRad);
     float invA = 1.0f / (c2 - c3);
-    float c0 = (float)cos(*(float*)(r + 0xc8) * kDegToRad);
+    float c0 = (float)cos(rec->mConeAngle[0] * kDegToRad);
 
     float cx = self->mConeX;
     self->mCone.mConeCos = *(unsigned*)&cx;
@@ -5341,34 +5351,34 @@ void __fastcall FUN_00f992e0(TerrainSphere* self, void* dummy)
     float na = -(invA * c3);
     self->mCone.mConeNA = *(unsigned*)&na;
 
-    self->mCone.mBlockA[0] = *(unsigned*)(r + 0x58);
-    self->mCone.mBlockA[1] = *(unsigned*)(r + 0x5c);
-    self->mCone.mBlockA[2] = *(unsigned*)(r + 0x60);
-    self->mCone.mBlockA[3] = *(unsigned*)(r + 0x64);
-    self->mCone.mBlockB[0] = *(unsigned*)(r + 0x68);
-    self->mCone.mBlockB[1] = *(unsigned*)(r + 0x6c);
-    self->mCone.mBlockB[2] = *(unsigned*)(r + 0x70);
-    self->mCone.mBlockB[3] = *(unsigned*)(r + 0x74);
-    self->mCone.mBlockC[0] = *(unsigned*)(r + 0x78);
-    self->mCone.mBlockC[1] = *(unsigned*)(r + 0x7c);
-    self->mCone.mBlockC[2] = *(unsigned*)(r + 0x80);
-    self->mCone.mBlockC[3] = *(unsigned*)(r + 0x84);
-    self->mCone.mBlockD[0] = *(unsigned*)(r + 0x88);
-    self->mCone.mBlockD[1] = *(unsigned*)(r + 0x8c);
-    self->mCone.mBlockD[2] = *(unsigned*)(r + 0x90);
-    self->mCone.mBlockD[3] = *(unsigned*)(r + 0x94);
-    self->mCone.mBlockE[0] = *(unsigned*)(r + 0x98);
-    self->mCone.mBlockE[1] = *(unsigned*)(r + 0x9c);
-    self->mCone.mBlockE[2] = *(unsigned*)(r + 0xa0);
-    self->mCone.mBlockE[3] = *(unsigned*)(r + 0xa4);
-    self->mCone.mBlockF[0] = *(unsigned*)(r + 0xa8);
-    self->mCone.mBlockF[1] = *(unsigned*)(r + 0xac);
-    self->mCone.mBlockF[2] = *(unsigned*)(r + 0xb0);
-    self->mCone.mBlockF[3] = *(unsigned*)(r + 0xb4);
-    self->mCone.mBlockG[0] = *(unsigned*)(r + 0xb8);
-    self->mCone.mBlockG[1] = *(unsigned*)(r + 0xbc);
-    self->mCone.mBlockG[2] = *(unsigned*)(r + 0xc0);
-    self->mCone.mBlockG[3] = *(unsigned*)(r + 0xc4);
+    self->mCone.mBlockA[0] = rec->mBlocks[0];
+    self->mCone.mBlockA[1] = rec->mBlocks[1];
+    self->mCone.mBlockA[2] = rec->mBlocks[2];
+    self->mCone.mBlockA[3] = rec->mBlocks[3];
+    self->mCone.mBlockB[0] = rec->mBlocks[4];
+    self->mCone.mBlockB[1] = rec->mBlocks[5];
+    self->mCone.mBlockB[2] = rec->mBlocks[6];
+    self->mCone.mBlockB[3] = rec->mBlocks[7];
+    self->mCone.mBlockC[0] = rec->mBlocks[8];
+    self->mCone.mBlockC[1] = rec->mBlocks[9];
+    self->mCone.mBlockC[2] = rec->mBlocks[10];
+    self->mCone.mBlockC[3] = rec->mBlocks[11];
+    self->mCone.mBlockD[0] = rec->mBlocks[12];
+    self->mCone.mBlockD[1] = rec->mBlocks[13];
+    self->mCone.mBlockD[2] = rec->mBlocks[14];
+    self->mCone.mBlockD[3] = rec->mBlocks[15];
+    self->mCone.mBlockE[0] = rec->mBlocks[16];
+    self->mCone.mBlockE[1] = rec->mBlocks[17];
+    self->mCone.mBlockE[2] = rec->mBlocks[18];
+    self->mCone.mBlockE[3] = rec->mBlocks[19];
+    self->mCone.mBlockF[0] = rec->mBlocks[20];
+    self->mCone.mBlockF[1] = rec->mBlocks[21];
+    self->mCone.mBlockF[2] = rec->mBlocks[22];
+    self->mCone.mBlockF[3] = rec->mBlocks[23];
+    self->mCone.mBlockG[0] = rec->mBlocks[24];
+    self->mCone.mBlockG[1] = rec->mBlocks[25];
+    self->mCone.mBlockG[2] = rec->mBlocks[26];
+    self->mCone.mBlockG[3] = rec->mBlocks[27];
 }
 
 // @ 0x00f99520
@@ -5491,11 +5501,11 @@ void cTerrainSphere141::FUN_00f9a760(int key, float v)
 void cTerrainSphere141::RenderLightingRegion(void* a, void* b)
 {
     // 'this' is unused; `a` is the lighting-region object, `b` is passed through unchanged.
-    uint8_t* region = (uint8_t*)a;
-    cViewer2* viewer = (cViewer2*)(region + 4);
+    SP::cTerrainSphereLightingRegion* region = (SP::cTerrainSphereLightingRegion*)a;
+    cViewer2* viewer = (cViewer2*)&region->mViewer;
 
-    region[0x1d4] = 0;
-    int n = (*(int*)(region + 0x1c0) - *(int*)(region + 0x1bc)) >> 2;
+    region->mDirty = false;
+    int n = (int)region->mLights.size();
     if (n == 0) {
         if (viewer->Update()) {
             viewer->Clear(7);
@@ -5524,12 +5534,12 @@ void cTerrainSphere141::RenderLightingRegion(void* a, void* b)
         nrm[3].x = 0.0f; nrm[3].y = 1.0f; nrm[3].z = 0.0f;
         int off = 0;
         for (int i = 0; i < n; i++) {
-            uint8_t* e = *(uint8_t**)(*(int*)(region + 0x1bc) + i * 4);
+            SP::cTerrainSphereLight* e = region->mLights.mpBegin[i];
             float3 p;
-            p.x = *(float*)(e + 4);
-            p.y = *(float*)(e + 8);
-            p.z = *(float*)(e + 0xc);
-            ((cSPTransform_s00f9_a610*)(region + 0x178))->BackTransformPoint(&p);
+            p.x = e->mPosition.x;
+            p.y = e->mPosition.y;
+            p.z = e->mPosition.z;
+            ((cSPTransform_s00f9_a610*)&region->mDecalTrans)->BackTransformPoint(&p);
             float u = p.x * kTwo - kOne;
             float w = p.y * kTwo - kOne;
             uint8_t* v = (uint8_t*)buf + off;
@@ -5538,7 +5548,7 @@ void cTerrainSphere141::RenderLightingRegion(void* a, void* b)
             *(float*)(v + 0x38) = u; *(float*)(v + 0x3c) = w; *(float*)(v + 0x40) = 0.0f;
             *(float*)(v + 0x54) = u; *(float*)(v + 0x58) = w; *(float*)(v + 0x5c) = 0.0f;
 
-            float h = (*(float*)(e + 0x1c) / *(float*)(region + 0x188)) * kTwo;
+            float h = (e->mRadius / region->mDecalTrans.mScale) * kTwo;
             *(float*)(v + 0x00) += -h;
             *(float*)(v + 0x04) +=  h;
             *(float*)(v + 0x1c) +=  h;
@@ -5554,9 +5564,9 @@ void cTerrainSphere141::RenderLightingRegion(void* a, void* b)
             *(float3*)(v + 0x64) = nrm[3];
 
             float rgba[3];
-            rgba[0] = *(float*)(e + 0x10);
-            rgba[1] = *(float*)(e + 0x14);
-            rgba[2] = *(float*)(e + 0x18);
+            rgba[0] = e->mColor.x;
+            rgba[1] = e->mColor.y;
+            rgba[2] = e->mColor.z;
             uint32_t c = ColorRGBAToU32(rgba);
             *(uint32_t*)(v + 0x0c) = c;
             *(uint32_t*)(v + 0x28) = c;
@@ -8653,69 +8663,69 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
 // @ 0x00fa4e90
 void cTerrainSphere_s00fa_47b0::UpdateDecalNode(void* node)
 {
-  char* e = (char*)node;
-  if (*(int*)(e + 0x68) == 4) {
-    if (*(int*)(e + 0x6c) == -1) {
+  TerrainDecalNode* e = (TerrainDecalNode*)node;
+  if (e->mType == 4) {
+    if (e->mHandle == -1) {
       Vector3 v;
-      v.x = *(float*)(e + 4);
-      v.y = *(float*)(e + 8);
-      v.z = *(float*)(e + 0xc);
-      int h = ((TC3f)FUN_00fa45c0)(this, &v, e + 0x38, *(float*)(e + 0x10));
-      *(int*)(e + 0x6c) = h;
-      *(uint16_t*)(e + 0x70) = *(uint16_t*)(e + 2);
+      v.x = e->mTransform.mTranslation.x;
+      v.y = e->mTransform.mTranslation.y;
+      v.z = e->mTransform.mTranslation.z;
+      int h = ((TC3f)FUN_00fa45c0)(this, &v, &e->mColorAlpha, e->mTransform.mScale);
+      e->mHandle = h;
+      e->mStamp = e->mTransform.mModificationCount;
       return;
     }
-    if (*(uint16_t*)(e + 0x70) != *(uint16_t*)(e + 2)) {
+    if (e->mStamp != e->mTransform.mModificationCount) {
       Vector3 v;
-      v.x = *(float*)(e + 4);
-      v.y = *(float*)(e + 8);
-      v.z = *(float*)(e + 0xc);
-      ((TC2ip)FUN_00f9a680)(this, *(int*)(e + 0x6c), &v);
-      ((void(__thiscall*)(void*, int, float))FUN_00f9a760)(this, *(int*)(e + 0x6c), *(float*)(e + 0x10));
+      v.x = e->mTransform.mTranslation.x;
+      v.y = e->mTransform.mTranslation.y;
+      v.z = e->mTransform.mTranslation.z;
+      ((TC2ip)FUN_00f9a680)(this, e->mHandle, &v);
+      ((void(__thiscall*)(void*, int, float))FUN_00f9a760)(this, e->mHandle, e->mTransform.mScale);
     }
-    ((TC2ip)FUN_00f9a6f0)(this, *(int*)(e + 0x6c), e + 0x38);
-    *(uint16_t*)(e + 0x70) = *(uint16_t*)(e + 2);
+    ((TC2ip)FUN_00f9a6f0)(this, e->mHandle, &e->mColorAlpha);
+    e->mStamp = e->mTransform.mModificationCount;
     return;
   }
-  if (*(int*)(e + 0x68) == 5) return;
-  char* b = e - 8;
-  if (*(int*)(b + 0x7c) == 0) return;
-  if (*(int*)(b + 0x70) == 9) {
-    void* q = *(void**)(b + 0x128);
+  if (e->mType == 5) return;
+  SP::cTerrainSphereDecal& b = static_cast<SP::cTerrainSphereDecal&>(static_cast<SP::cTerrainDecal&>(*e));
+  if (b.mpTerrainMapSet == 0) return;
+  if (b.mType == 9) {
+    void* q = b.mpTexture.mpObject;
     if ((*(unsigned char*)((char*)q + 4) & 1) == 0) return;
   }
-  if ((*(uint32_t*)(b + 0xb8) >> 3) & 1) return;
-  ((TC0)FUN_00fae800)(b);
-  if ((*(uint32_t*)(b + 0xb8) >> 4) & 1) return;
-  ((TC0)FUN_00facfc0)(b);
+  if ((b.mFlags >> 3) & 1) return;
+  ((TC0)FUN_00fae800)(&b);
+  if ((b.mFlags >> 4) & 1) return;
+  ((TC0)FUN_00facfc0)(&b);
 }
 
 // @ 0x00fa4fc0
 void cTerrainSphere_s00fa_47b0::DestroyDecalNode(void* node)
 {
-  char* n = (char*)node;
-  int type = *(int*)(n + 0x68);
+  TerrainDecalNode* n = (TerrainDecalNode*)node;
+  int type = n->mType;
   if (type == 4) {
-    ((TC1p)FUN_00fa4660)(this, *(void**)(n + 0x6c));
+    ((TC1p)FUN_00fa4660)(this, (void*)n->mHandle);
     EADeallocate(n);
     return;
   }
   if (type == 5) {
-    ((TC1p)FUN_00fa44d0)(this, *(void**)(n + 0x6c));
+    ((TC1p)FUN_00fa44d0)(this, (void*)n->mHandle);
     EADeallocate(n);
     return;
   }
-  char* b = n - 8;
-  int rc = *(int*)(b + 4);
+  SP::cTerrainSphereDecal* b = &static_cast<SP::cTerrainSphereDecal&>(static_cast<SP::cTerrainDecal&>(*n));
+  int rc = b->EA::RefCountTemplate<int>::mRefCount;
   rc += -1;
-  *(int*)(b + 4) = rc;
+  b->EA::RefCountTemplate<int>::mRefCount = rc;
   if (rc == 0) {
-    *(int*)(b + 4) = 1;
+    b->EA::RefCountTemplate<int>::mRefCount = 1;
     void** vt = *(void***)b;
     ((TC1i)vt[0])(b, 1);
   }
-  if (*(int*)(b + 0x7c) != 0) {
-    ((TC1u)FUN_00fa29b0)(this, *(uint32_t*)(b + 0x74));
+  if (b->mpTerrainMapSet != 0) {
+    ((TC1u)FUN_00fa29b0)(this, b->mRefCount);
   }
 }
 
