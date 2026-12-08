@@ -2018,7 +2018,7 @@ extern uchar  g_15acb40;        // 0x015acb40
 extern uint   g_167eccc;        // 0x0167eccc
 extern uint   g_167ecc8;        // 0x0167ecc8
 struct HT {
-    char   pad0[4];
+    void*  pBegin;              // +0x00
     void** arr;                 // +0x04
     uint   count;               // +0x08
     void*  f0c;                 // +0x0c
@@ -2026,13 +2026,15 @@ struct HT {
 struct World70;
 extern World70* g_167eb70_s00b4_b590;      // 0x0167eb70
 struct World70 {
-    uint   f0;                  // +0x00
-    void*  f4;                  // +0x04
-    char   pad8[0x1c];          // +0x08
-    HT     ht24;                // +0x24
-    char   pad34[4];            // +0x34
-    uchar  f38;                 // +0x38
-    char   pad39[0x1f];         // +0x39
+    uint   mTick;               // +0x00
+    void*  mpObjectGrid;        // +0x04
+    char   mRecords[0x1c];      // +0x08  collision-record pool (0x00b72160 / 0x00b72210 / 0x00b721d0)
+    void*  mpPairBegin;         // +0x24  uint pair key -> record map (vector_map, 0x00b4b7f0)
+    void*  mpPairEnd;           // +0x28
+    char   pad2c[0xc];          // +0x2c
+    uchar  mPairCompare;        // +0x38
+    char   pad39[3];            // +0x39
+    char   mObjects[0x1c];      // +0x3c  scene objects by id (0x00b721d0)
     HT     ht58;                // +0x58
     char   pad68[0x10];
     HT     ht78;                // +0x78
@@ -3588,18 +3590,18 @@ void __cdecl FUN_00b43790(void* a, void* b, float* out)
 }
 
 // @ 0x00b43990
-void __cdecl FUN_00b43990(void* param_1, void* param_2, float* param_3)
+void __cdecl FUN_00b43990(void* pShapeA, void* pShapeB, float* pContact)
 {
     float qa[3], qb[3];                // local_c, local_18
     float qc[3], qd[3];                // local_24, local_30
     float r1[3];                       // local_48, local_44, local_40
     float r2[3];                       // local_3c, local_38, local_34
 
-    FUN_00b42370(param_1, qa, qb);
-    FUN_00b42370(param_2, qc, qd);
+    FUN_00b42370(pShapeA, qa, qb);
+    FUN_00b42370(pShapeB, qc, qd);
 
-    float f4 = *(float*)((char*)param_2 + 0x134) * *(float*)((char*)param_2 + 0x10);
-    float f3 = *(float*)((char*)param_1 + 0x134) * *(float*)((char*)param_1 + 0x10);
+    float f4 = *(float*)((char*)pShapeB + 0x134) * *(float*)((char*)pShapeB + 0x10);
+    float f3 = *(float*)((char*)pShapeA + 0x134) * *(float*)((char*)pShapeA + 0x10);
     float f5 = f4 + f3;
     float f2 = FUN_00b3dfa0(qa, qb, qc, qd, r1, r2);
 
@@ -3613,34 +3615,34 @@ void __cdecl FUN_00b43990(void* param_1, void* param_2, float* param_3)
         f8 = f1 * f8;
         f6 = f6 * f1;
         f7 = f7 * f1;
-        param_3[0] = f8 * f3 + r1[0];
+        pContact[0] = f8 * f3 + r1[0];
         f4 = f4 - f5;
-        param_3[1] = f6 * f3 + r1[1];
-        param_3[2] = f7 * f3 + r1[2];
-        param_3[0x31] = r2[1] - f6 * f4;
-        param_3[0x32] = r2[2] - f7 * f4;
-        param_3[0x30] = r2[0] - f8 * f4;
-        param_3[0x61] = f8;
-        param_3[0x62] = f6;
-        *(int*)(param_3 + 0x60) = 1;                               // param_3+0x180
-        param_3[99]   = f7;
-        param_3[0x65] = f5 * param_3[0x61];
-        param_3[0x66] = param_3[0x62] * f5;
-        param_3[0x67] = param_3[99]   * f5;
-        param_3[100]  = 0.0f;
+        pContact[1] = f6 * f3 + r1[1];
+        pContact[2] = f7 * f3 + r1[2];
+        pContact[0x31] = r2[1] - f6 * f4;
+        pContact[0x32] = r2[2] - f7 * f4;
+        pContact[0x30] = r2[0] - f8 * f4;
+        pContact[0x61] = f8;
+        pContact[0x62] = f6;
+        *(int*)(pContact + 0x60) = 1;                               // pContact+0x180
+        pContact[99]   = f7;
+        pContact[0x65] = f5 * pContact[0x61];
+        pContact[0x66] = pContact[0x62] * f5;
+        pContact[0x67] = pContact[99]   * f5;
+        pContact[100]  = 0.0f;
     }
 }
 
 // @ 0x00b43bc0
-void __cdecl FUN_00b43bc0(void* param_1, void* param_2, void* param_3)
+void __cdecl FUN_00b43bc0(void* pShapeA, void* pShapeB, void* pContact)
 {
     float g68[3], g5c[3];              // local_68, local_5c  (two query points)
     float box[6];                      // local_50..local_3c  (min/max working box)
     float sph[6];                      // local_38..local_28  (centre + radius)
     float mtx[12];                     // local_24  (Matrix33Template)
 
-    FUN_00b42370(param_1, g68, g5c);
-    float f2 = *(float*)((char*)param_1 + 0x134) * *(float*)((char*)param_1 + 0x10);
+    FUN_00b42370(pShapeA, g68, g5c);
+    float f2 = *(float*)((char*)pShapeA + 0x134) * *(float*)((char*)pShapeA + 0x10);
 
     unsigned fm = 0x7f7fffffu, fn = 0xff7fffffu;
     box[0] = box[1] = box[2] = *(float*)&fm;
@@ -3656,19 +3658,19 @@ void __cdecl FUN_00b43bc0(void* param_1, void* param_2, void* param_3)
     FUN_0041cb40(mtx, &g_167ec08);
     int flags = FUN_00b3f6c0(sph);
 
-    if (*(char*)((char*)param_1 + 0x34) == 0 || *(char*)((char*)param_2 + 0x34) == 0)
+    if (*(char*)((char*)pShapeA + 0x34) == 0 || *(char*)((char*)pShapeB + 0x34) == 0)
         flags = 1;
     else
         flags &= 0xffffff00;
 
-    FUN_00b3fe40(g68, f2, box, sph, flags, param_3);
+    FUN_00b3fe40(g68, f2, box, sph, flags, pContact);
 
-    if (*(int*)((char*)param_3 + 0x180) == 0) {
-        if (*(char*)((char*)param_1 + 0x34) == 0 || *(char*)((char*)param_2 + 0x34) == 0)
+    if (*(int*)((char*)pContact + 0x180) == 0) {
+        if (*(char*)((char*)pShapeA + 0x34) == 0 || *(char*)((char*)pShapeB + 0x34) == 0)
             flags = 1;
         else
             flags &= 0xffffff00;
-        FUN_00b3fe40(g5c, f2, box, sph, flags, param_3);
+        FUN_00b3fe40(g5c, f2, box, sph, flags, pContact);
     }
 }
 
@@ -5061,101 +5063,101 @@ void __cdecl FUN_00b48ea0(float dt)
 }
 
 // @ 0x00b48f20
-void FUN_00b48f20(float* param_1, float param_2, float* param_3, float param_4)
+void FUN_00b48f20(float* pAgent, float radiusA, float* pTargetPos, float radiusB)
 {
-  float* pfVar1 = param_3;
-  float local_30 = param_3[0] - param_1[0];
-  float fVar5 = param_2 + param_4;
-  float local_2c = param_3[1] - param_1[1];
-  float local_28 = param_3[2] - param_1[2];
-  float fVar6 = sqrtf(local_28 * local_28 + (local_2c * local_2c + local_30 * local_30));
+  float* pTarget = pTargetPos;
+  float vecX = pTargetPos[0] - pAgent[0];
+  float radiusSum = radiusA + radiusB;
+  float vecY = pTargetPos[1] - pAgent[1];
+  float vecZ = pTargetPos[2] - pAgent[2];
+  float dist = sqrtf(vecZ * vecZ + (vecY * vecY + vecX * vecX));
 
-  float t2 = fVar5 + 2.0f;
-  float t1 = fVar5 * 1.5f;
+  float t2 = radiusSum + 2.0f;
+  float t1 = radiusSum * 1.5f;
   float maxd = (t1 <= t2) ? t1 : t2;
 
-  float param_4b = ((float (__thiscall*)(void*))VFn(*(void**)((char*)param_1 + 0x80), 0xc8))(*(void**)((char*)param_1 + 0x80));
+  float maxSpeed = ((float (__thiscall*)(void*))VFn(*(void**)((char*)pAgent + 0x80), 0xc8))(*(void**)((char*)pAgent + 0x80));
 
-  if (fVar6 < maxd) {
-    float inv = 1.0f / fVar6;
-    float fStack_24 = inv * local_30;
-    float fStack_20 = local_2c * inv;
-    float fStack_1c = local_28 * inv;
+  if (dist < maxd) {
+    float inv = 1.0f / dist;
+    float dirX = inv * vecX;
+    float dirY = vecY * inv;
+    float dirZ = vecZ * inv;
 
-    int iVar2 = ((int (__fastcall*)(void*))FUN_00c41ec0)(*(void**)((char*)param_1 + 0x80));
-    if (*(int*)((char*)iVar2 + 0x5c) != 0) {
-      float dx = pfVar1[0] - *(float*)((char*)iVar2 + 0x14);
-      float dz = pfVar1[2] - *(float*)((char*)iVar2 + 0x1c);
-      float dy = pfVar1[1] - *(float*)((char*)iVar2 + 0x18);
-      if ((dx * dx + dz * dz + dy * dy) < fVar5 * fVar5) {
-        float ax = param_1[0] - *(float*)((char*)iVar2 + 0x14);
-        float az = param_1[2] - *(float*)((char*)iVar2 + 0x1c);
-        float ay = param_1[1] - *(float*)((char*)iVar2 + 0x18);
-        if ((ax * ax + az * az + ay * ay) < fVar6 * fVar6) return;
+    int pTargetInfo = ((int (__fastcall*)(void*))FUN_00c41ec0)(*(void**)((char*)pAgent + 0x80));
+    if (*(int*)((char*)pTargetInfo + 0x5c) != 0) {
+      float dx = pTarget[0] - *(float*)((char*)pTargetInfo + 0x14);
+      float dz = pTarget[2] - *(float*)((char*)pTargetInfo + 0x1c);
+      float dy = pTarget[1] - *(float*)((char*)pTargetInfo + 0x18);
+      if ((dx * dx + dz * dz + dy * dy) < radiusSum * radiusSum) {
+        float ax = pAgent[0] - *(float*)((char*)pTargetInfo + 0x14);
+        float az = pAgent[2] - *(float*)((char*)pTargetInfo + 0x1c);
+        float ay = pAgent[1] - *(float*)((char*)pTargetInfo + 0x18);
+        if ((ax * ax + az * az + ay * ay) < dist * dist) return;
       }
-      ((void (__fastcall*)(void*))FUN_00b48e00)((char*)param_1 + 0x84);
-      float* e = (float*)(*(int*)((char*)param_1 + 0x88) - 0x2c);
+      ((void (__fastcall*)(void*))FUN_00b48e00)((char*)pAgent + 0x84);
+      float* e = (float*)(*(int*)((char*)pAgent + 0x88) - 0x2c);
       e[5] = 0.3f;
       *(int*)e = 1;
-      e[2] = pfVar1[0];
-      e[3] = pfVar1[1];
-      e[4] = pfVar1[2];
-      e[6] = fVar5;
+      e[2] = pTarget[0];
+      e[3] = pTarget[1];
+      e[4] = pTarget[2];
+      e[6] = radiusSum;
       e[7] = maxd;
     }
 
-    float* vel = (float*)((void* (__fastcall*)(void*))FUN_00d20610)(*(void**)((char*)param_1 + 0x80));
-    float fStack_3c = vel[0];
-    float fStack_38 = vel[1];
-    float fStack_34 = vel[2];
+    float* vel = (float*)((void* (__fastcall*)(void*))FUN_00d20610)(*(void**)((char*)pAgent + 0x80));
+    float velX = vel[0];
+    float velY = vel[1];
+    float velZ = vel[2];
 
-    if (sqrtf(fStack_38 * fStack_38 + (fStack_34 * fStack_34 + fStack_3c * fStack_3c)) < param_4b
-        && *(int*)((char*)iVar2 + 0x5c) != 0) {
-      fStack_3c = *(float*)((char*)iVar2 + 0x14) - param_1[0];
-      fStack_38 = *(float*)((char*)iVar2 + 0x18) - param_1[1];
-      fStack_34 = *(float*)((char*)iVar2 + 0x1c) - param_1[2];
-      if (fStack_3c == DAT_0167eb8c && fStack_38 == DAT_0167eb90 && fStack_34 == DAT_0167eb94)
+    if (sqrtf(velY * velY + (velZ * velZ + velX * velX)) < maxSpeed
+        && *(int*)((char*)pTargetInfo + 0x5c) != 0) {
+      velX = *(float*)((char*)pTargetInfo + 0x14) - pAgent[0];
+      velY = *(float*)((char*)pTargetInfo + 0x18) - pAgent[1];
+      velZ = *(float*)((char*)pTargetInfo + 0x1c) - pAgent[2];
+      if (velX == DAT_0167eb8c && velY == DAT_0167eb90 && velZ == DAT_0167eb94)
         return;
-      float fStack_18[3];
-      float* n = (float*)FUN_00436ce0(fStack_18, &fStack_3c);
-      fStack_3c = n[0];
-      fStack_38 = n[1];
-      fStack_34 = n[2];
-      if (1.0f < param_4b) {
-        fStack_3c = fStack_3c * param_4b;
-        fStack_38 = fStack_38 * param_4b;
-        fStack_34 = fStack_34 * param_4b;
+      float hitPoint[3];
+      float* n = (float*)FUN_00436ce0(hitPoint, &velX);
+      velX = n[0];
+      velY = n[1];
+      velZ = n[2];
+      if (1.0f < maxSpeed) {
+        velX = velX * maxSpeed;
+        velY = velY * maxSpeed;
+        velZ = velZ * maxSpeed;
       }
     }
 
-    float dot = (fStack_38 * local_2c + fStack_3c * local_30) + fStack_34 * local_28;
+    float dot = (velY * vecY + velX * vecX) + velZ * vecZ;
     if (0.0f < dot) {
-      local_30 = param_1[0];
-      local_2c = param_1[1];
-      local_28 = param_1[2];
-      if (fVar6 < fVar5 && 1.5258789e-05f < fVar6) {
-        float k = (fVar5 - fVar6) + 0.1f;
-        local_30 = local_30 - fStack_24 * k;
-        local_2c = local_2c - fStack_20 * k;
-        local_28 = local_28 - fStack_1c * k;
+      vecX = pAgent[0];
+      vecY = pAgent[1];
+      vecZ = pAgent[2];
+      if (dist < radiusSum && 1.5258789e-05f < dist) {
+        float k = (radiusSum - dist) + 0.1f;
+        vecX = vecX - dirX * k;
+        vecY = vecY - dirY * k;
+        vecZ = vecZ - dirZ * k;
       }
-      float fStack_18[3];
-      FUN_00699800(fStack_18, pfVar1, fVar5, &local_30, &fStack_3c);
-      if (fStack_18[0] != DAT_0167eb8c || fStack_18[1] != DAT_0167eb90 || fStack_18[2] != DAT_0167eb94) {
-        fStack_24 = fStack_18[0] - local_30;
-        fStack_20 = fStack_18[1] - local_2c;
-        fStack_1c = fStack_18[2] - local_28;
-        float auStack_c[3];
-        float* n2 = (float*)normalized_safe(auStack_c, &fStack_24);
-        fStack_24 = dot * n2[0];
-        fStack_20 = n2[1] * dot;
-        fStack_1c = n2[2] * dot;
-        ((void (__fastcall*)(void*))FUN_00b48e00)((char*)param_1 + 0x84);
-        float* e = (float*)(*(int*)((char*)param_1 + 0x88) - 0x2c);
+      float hitPoint[3];
+      FUN_00699800(hitPoint, pTarget, radiusSum, &vecX, &velX);
+      if (hitPoint[0] != DAT_0167eb8c || hitPoint[1] != DAT_0167eb90 || hitPoint[2] != DAT_0167eb94) {
+        dirX = hitPoint[0] - vecX;
+        dirY = hitPoint[1] - vecY;
+        dirZ = hitPoint[2] - vecZ;
+        float unitVec[3];
+        float* n2 = (float*)normalized_safe(unitVec, &dirX);
+        dirX = dot * n2[0];
+        dirY = n2[1] * dot;
+        dirZ = n2[2] * dot;
+        ((void (__fastcall*)(void*))FUN_00b48e00)((char*)pAgent + 0x84);
+        float* e = (float*)(*(int*)((char*)pAgent + 0x88) - 0x2c);
         *(int*)e = 2;
-        e[2] = fStack_24;
-        e[3] = fStack_20;
-        e[4] = fStack_1c;
+        e[2] = dirX;
+        e[3] = dirY;
+        e[4] = dirZ;
       }
     }
   }
@@ -5275,13 +5277,13 @@ void FUN_00b493e0(void* param_1)
 }
 
 // @ 0x00b49730
-void FUN_00b49730(void* param_1)
+void FUN_00b49730(void* pAgent)
 {
   int* esi;
-  if (*(void**)((char*)param_1 + 0x80) == 0) {
+  if (*(void**)((char*)pAgent + 0x80) == 0) {
     esi = 0;
   } else {
-    void* o = *(void**)((char*)param_1 + 0x80);
+    void* o = *(void**)((char*)pAgent + 0x80);
     esi = (int*)((int (__thiscall*)(void*, int))VFn(o, 0xb8))(o, 0xd0036e08);
     if (esi != 0) {
       if (*(int*)((char*)esi + 0x2b0) == 3) return;
@@ -5290,10 +5292,10 @@ void FUN_00b49730(void* param_1)
   }
 
   int* edi = (int*)FUN_00b3d350();
-  float r = ((float (__thiscall*)(void*, void*, int))FUN_00b7e430)(edi, param_1, 0);
+  float r = ((float (__thiscall*)(void*, void*, int))FUN_00b7e430)(edi, pAgent, 0);
   if (r > -1.0f) {
-    float fStack_38[3];
-    ((void (__thiscall*)(void*, float*, void*))FUN_00b7ee70)(edi, fStack_38, param_1);
+    float pushDir[3];
+    ((void (__thiscall*)(void*, float*, void*))FUN_00b7ee70)(edi, pushDir, pAgent);
 
     float scale = 0.5f;
     if (((*(unsigned int*)((char*)esi + 0xb58) >> 9) & 1) != 0) {
@@ -5305,20 +5307,20 @@ void FUN_00b49730(void* param_1)
     float m = (1.0f <= a) ? 1.0f : a;
     float k = m * scale;
 
-    float c0 = fStack_38[0] * k;
-    float c1 = fStack_38[1] * k;
-    float c2 = fStack_38[2] * k;
+    float c0 = pushDir[0] * k;
+    float c1 = pushDir[1] * k;
+    float c2 = pushDir[2] * k;
 
-    unsigned end = *(unsigned*)((char*)param_1 + 0x88);
-    if (end < *(unsigned*)((char*)param_1 + 0x8c)) {
-      *(unsigned*)((char*)param_1 + 0x88) = end + 0x2c;
+    unsigned end = *(unsigned*)((char*)pAgent + 0x88);
+    if (end < *(unsigned*)((char*)pAgent + 0x8c)) {
+      *(unsigned*)((char*)pAgent + 0x88) = end + 0x2c;
       if (end != 0) *(int*)(end + 4) = 1;
     } else {
       int val[0x2c / 4];
       val[1] = 1;
-      ((void (__thiscall*)(void*, void*, void*))FUN_00b47600)((char*)param_1 + 0x84, (void*)end, val);
+      ((void (__thiscall*)(void*, void*, void*))FUN_00b47600)((char*)pAgent + 0x84, (void*)end, val);
     }
-    int* e = (int*)(*(int*)((char*)param_1 + 0x88) - 0x2c);
+    int* e = (int*)(*(int*)((char*)pAgent + 0x88) - 0x2c);
     *(int*)e = 2;
     *(float*)((char*)e + 8) = c0;
     *(float*)((char*)e + 0xc) = c1;
@@ -5872,33 +5874,33 @@ void* __fastcall FUN_00b4b880(void* self, int /*edx*/, int* key)
 void __cdecl FUN_00b4b910(uint /*mode*/)
 {
     uint key;
-    FUN_00b48e40((char*)g_167eb70_s00b4_b590 + 0x90, 0,
-                 *(void**)((char*)g_167eb70_s00b4_b590 + 0x94),
-                 *(void**)((char*)g_167eb70_s00b4_b590 + 0x90));
+    FUN_00b48e40(&g_167eb70_s00b4_b590->ht90, 0,
+                 g_167eb70_s00b4_b590->ht90.arr,
+                 g_167eb70_s00b4_b590->ht90.pBegin);
     key = 0;
-    *(uint*)FUN_00564a10((char*)g_167eb70_s00b4_b590 + 0x90, 0, &key) = 0;
+    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) = 0;
     key = 1;
-    *(uint*)FUN_00564a10((char*)g_167eb70_s00b4_b590 + 0x90, 0, &key) |= 0xfde;
+    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
     key = 2;
-    *(uint*)FUN_00564a10((char*)g_167eb70_s00b4_b590 + 0x90, 0, &key) |= 0xfde;
+    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
     key = 3;
-    *(uint*)FUN_00564a10((char*)g_167eb70_s00b4_b590 + 0x90, 0, &key) |= 0xfde;
+    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
     key = 8;
-    *(uint*)FUN_00564a10((char*)g_167eb70_s00b4_b590 + 0x90, 0, &key) |= 0xfde;
+    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
     key = 7;
-    *(uint*)FUN_00564a10((char*)g_167eb70_s00b4_b590 + 0x90, 0, &key) |= 0xfde;
+    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
     key = 4;
-    *(uint*)FUN_00564a10((char*)g_167eb70_s00b4_b590 + 0x90, 0, &key) |= 0x9ae;
+    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0x9ae;
     key = 10;
-    *(uint*)FUN_00564a10((char*)g_167eb70_s00b4_b590 + 0x90, 0, &key) |= 0x98e;
+    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0x98e;
     key = 9;
-    *(uint*)FUN_00564a10((char*)g_167eb70_s00b4_b590 + 0x90, 0, &key) |= 0x9ae;
+    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0x9ae;
     key = 6;
-    *(uint*)FUN_00564a10((char*)g_167eb70_s00b4_b590 + 0x90, 0, &key) |= 0x9ee;
+    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0x9ee;
     key = 5;
-    *(uint*)FUN_00564a10((char*)g_167eb70_s00b4_b590 + 0x90, 0, &key) |= 0xa10;
+    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xa10;
     key = 0xb;
-    *(uint*)FUN_00564a10((char*)g_167eb70_s00b4_b590 + 0x90, 0, &key) |= 0xffe;
+    *(uint*)FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xffe;
 }
 
 // @ 0x00b4bae0
@@ -5908,17 +5910,17 @@ int __cdecl FUN_00b4bae0(uint a, uint b)
     if (a < b) { pair.s.hi = (uint16_t)a; pair.s.lo = (uint16_t)b; }
     else       { pair.s.hi = (uint16_t)b; pair.s.lo = (uint16_t)a; }
 
-    char* w = (char*)g_167eb70_s00b4_b590;
-    void* end = *(void**)(w + 0x28);
-    void* it  = FUN_00b41ea0(*(void**)(w + 0x24), end, &pair, *(uchar*)(w + 0x38));
+    World70* w = g_167eb70_s00b4_b590;
+    void* end = w->mpPairEnd;
+    void* it  = FUN_00b41ea0(w->mpPairBegin, end, &pair, w->mPairCompare);
     if (it == end || pair.u < *(uint*)it) it = end;
 
-    if (it != *(void**)(w + 0x28)) {
-        uint* v = (uint*)FUN_00b4b7f0((char*)g_167eb70_s00b4_b590 + 0x24, 0, (int*)&pair.u);
-        void* node = FUN_00b721d0((char*)g_167eb70_s00b4_b590 + 8, 0, (void*)*v);
+    if (it != w->mpPairEnd) {
+        uint* v = (uint*)FUN_00b4b7f0(&g_167eb70_s00b4_b590->mpPairBegin, 0, (int*)&pair.u);
+        void* node = FUN_00b721d0(g_167eb70_s00b4_b590->mRecords, 0, (void*)*v);
         if (node != 0 && *(uint*)((char*)node + 4) == a && *(uint*)((char*)node + 8) == b)
             return (int)node;
-        FUN_00b4b2b0((char*)g_167eb70_s00b4_b590 + 0x24, 0, &pair);
+        FUN_00b4b2b0(&g_167eb70_s00b4_b590->mpPairBegin, 0, &pair);
     }
     return 0;
 }
@@ -5926,8 +5928,8 @@ int __cdecl FUN_00b4bae0(uint a, uint b)
 // @ 0x00b4bba0
 int __cdecl FUN_00b4bba0(uint a, uint b)
 {
-    void* rec = FUN_00b72160((char*)g_167eb70_s00b4_b590 + 8);
-    int node = (int)FUN_00b72210((char*)g_167eb70_s00b4_b590 + 8, 0, rec);
+    void* rec = FUN_00b72160(g_167eb70_s00b4_b590->mRecords);
+    int node = (int)FUN_00b72210(g_167eb70_s00b4_b590->mRecords, 0, rec);
     *(uint*)(node + 4)  = a;
     *(uint*)(node + 8)  = b;
     *(float*)(node + 0x24) = 0.0f;
@@ -5938,7 +5940,7 @@ int __cdecl FUN_00b4bba0(uint a, uint b)
 
     uint* key = &a;
     uint  k = *key;
-    uint* v = (uint*)FUN_00b4b7f0((char*)g_167eb70_s00b4_b590 + 0x24, 0, (int*)key);
+    uint* v = (uint*)FUN_00b4b7f0(&g_167eb70_s00b4_b590->mpPairBegin, 0, (int*)key);
     *v = (uint)rec;
     return node;
 }
@@ -5956,7 +5958,7 @@ void __cdecl FUN_00b4bc20(char* a, char* b, float* p3, float* p4, float f1, floa
     *(uint*)(rec + 0x18) = *(uint*)p4;
     *(uint*)(rec + 0x1c) = *(uint*)((char*)p4 + 4);
     *(uint*)(rec + 0x20) = *(uint*)((char*)p4 + 8);
-    *(uint*)(rec + 0x38) = *(uint*)g_167eb70_s00b4_b590;
+    *(uint*)(rec + 0x38) = g_167eb70_s00b4_b590->mTick;
     float d1 = FUN_00b3dcd0(a);
     float d2 = FUN_00b3dcd0(b);
     *(float*)(rec + 0x30) = 1.0f / (d2 + d1);
@@ -5997,9 +5999,9 @@ checks:
     if (!FUN_00b3d5f0(b)) return 0;
 
     uint key = FUN_00b3d700(*(uint*)a, *(uint*)b);
-    char* w = (char*)g_167eb70_s00b4_b590;
-    if (FUN_00b47570((char*)w + 0x78, 0, &key) == *(void**)(w + 0x7c)) {
-        uint* v = (uint*)FUN_00564a10((char*)w + 0x90, 0, a + 0x38);
+    World70* w = g_167eb70_s00b4_b590;
+    if (FUN_00b47570(&w->ht78, 0, &key) == w->ht78.arr) {
+        uint* v = (uint*)FUN_00564a10(&w->ht90, 0, a + 0x38);
         if ((*v & (1u << (*(uchar*)(b + 0x38) & 0x1f))) != 0) {
             if (*(int*)(a + 4) == 0 && *(int*)(b + 4) == 0) {
                 *(uint*)(*(char**)(a + 0x40) + 0x1a0) = 0x7f7fffff;
@@ -6076,18 +6078,18 @@ void __cdecl FUN_00b4be50(char* a, char* b, float f)
 // @ 0x00b4c0e0
 void __cdecl FUN_00b4c0e0(float f)
 {    typedef void* (__thiscall* GetNodeFn)(void*, void*);
-    uint count = FUN_00bbb110(*(void**)((char*)g_167eb70_s00b4_b590 + 4));
-    void* it = FUN_00bbbe20(*(void**)((char*)g_167eb70_s00b4_b590 + 4), &count);
+    uint count = FUN_00bbb110(g_167eb70_s00b4_b590->mpObjectGrid);
+    void* it = FUN_00bbbe20(g_167eb70_s00b4_b590->mpObjectGrid, &count);
     while (it != 0) {
         void* k = *(void**)it;
         _ReadWriteBarrier();
-        void* ht1 = (char*)g_167eb70_s00b4_b590 + 0x3c;
+        void* ht1 = g_167eb70_s00b4_b590->mObjects;
         void* e = ((GetNodeFn)FUN_00b721d0)(ht1, k);
         it = *((void**)it + 1);
-        void* ht2 = (char*)g_167eb70_s00b4_b590 + 0x3c;
+        void* ht2 = g_167eb70_s00b4_b590->mObjects;
         void* o = ((GetNodeFn)FUN_00b721d0)(ht2, it);
         if (e != 0 && o != 0) FUN_00b4be50((char*)e, (char*)o, f);
-        it = FUN_00bbbe20(*(void**)((char*)g_167eb70_s00b4_b590 + 4), &count);
+        it = FUN_00bbbe20(g_167eb70_s00b4_b590->mpObjectGrid, &count);
     }}
 
 // @ 0x00b4c170
