@@ -1342,8 +1342,21 @@ public:
     uint8_t mPad3e[0x02];           // 0x3e
     int mViewState;                 // 0x40
 };
+struct Matrix33 {
+    float mValue[9];
+};
 class cDefaultToolProjectile : public cSpatialObjectView {
 public:
+    uint8_t mPad44[0x504 - 0x44];
+    void* mpWeapon504;              // 0x504
+    uint8_t mPad508[0x518 - 0x508];
+    void* mpOwner518;               // 0x518
+    uint8_t mPad51c[0x534 - 0x51c];
+    uint32_t mGroup534;             // 0x534
+    int mKind538;                   // 0x538
+    uint8_t mPad53c[0x5a8 - 0x53c];
+    Matrix33 mMatrix5a8;            // 0x5a8
+    cEffectInfo* mpEffect5cc;       // 0x5cc
     void Explode(int nKind, void* pHit);
 };
 class cEmotionSource : public IRefCounted {
@@ -1361,9 +1374,6 @@ public:
 class cGameNounManager_s00cc_22c0 {
 public:
     void* GetGameDataVector(void* pA, void* pB, void* pC, void* pD, const void* pType);  // 0x00b21340 (cGameNounManager::GetGameDataVector)
-};
-struct Matrix33 {
-    float mValue[9];
 };
 struct EffectSpawnInfo {
     uint16_t mFlags;                // 0x00
@@ -7501,7 +7511,7 @@ void cDefaultToolProjectile::Explode(int nKind, void* pHit)
 
     bool bInstant = false;
     bool bWater = false;
-    if (*(void**)((uint8_t*)this + 0x518) != nullptr) {
+    if (mpOwner518 != nullptr) {
         uint32_t nHitKind = GetProjectileKind();
         if (nHitKind == 0xeb54070u)
             bInstant = true;
@@ -7509,8 +7519,8 @@ void cDefaultToolProjectile::Explode(int nKind, void* pHit)
             bWater = IsWaterSurface() != 0;
     }
 
-    cEffectInfo* pOldEffect = *(cEffectInfo**)((uint8_t*)this + 0x5cc);
-    *(cEffectInfo**)((uint8_t*)this + 0x5cc) = nullptr;
+    cEffectInfo* pOldEffect = mpEffect5cc;
+    mpEffect5cc = nullptr;
     if (pOldEffect != nullptr)
         pOldEffect->Release();
 
@@ -7520,25 +7530,25 @@ void cDefaultToolProjectile::Explode(int nKind, void* pHit)
 
     if (nKind == 0 && pTargetObject != nullptr) {
         void* pInstance = CreateHitInstance(nEffectId);
-        cEffectInfo* pCurrent = *(cEffectInfo**)((uint8_t*)this + 0x5cc);
+        cEffectInfo* pCurrent = mpEffect5cc;
         if (pInstance != pCurrent) {
             if (pInstance != nullptr)
                 ((IRefCounted*)pInstance)->AddRef();
-            *(void**)((uint8_t*)this + 0x5cc) = pInstance;
+            mpEffect5cc = static_cast<cEffectInfo*>(pInstance);
             if (pCurrent != nullptr)
                 pCurrent->Release();
         }
     } else {
         cEffectsManager* pEffects = EffectsManager();
-        cEffectInfo* pCurrent = *(cEffectInfo**)((uint8_t*)this + 0x5cc);
+        cEffectInfo* pCurrent = mpEffect5cc;
         if (pCurrent != nullptr) {
-            *(cEffectInfo**)((uint8_t*)this + 0x5cc) = nullptr;
+            mpEffect5cc = nullptr;
             pCurrent->Release();
         }
-        pEffects->CreateEffect(nEffectId, 0, (cEffectInfo**)((uint8_t*)this + 0x5cc));
+        pEffects->CreateEffect(nEffectId, 0, &mpEffect5cc);
     }
 
-    if (*(cEffectInfo**)((uint8_t*)this + 0x5cc) != nullptr) {
+    if (mpEffect5cc != nullptr) {
         EffectSpawnInfo info;
         info.mPosition.mX = 0.0f;
         info.mPosition.mY = 0.0f;
@@ -7557,7 +7567,7 @@ void cDefaultToolProjectile::Explode(int nKind, void* pHit)
         Matrix33* pSource;
         if (!bWater) {
             if (bInstant) {
-                pSource = (Matrix33*)((uint8_t*)this + 0x5a8);
+                pSource = &mMatrix5a8;
             } else {
                 Vec3_s00cc_22c0* pDir = (Vec3_s00cc_22c0*)(*(void* (__thiscall*)(void*))(**(uint32_t**)((uint8_t*)this + 0x34) + 0x2c))
                                        ((uint8_t*)this + 0x34);
@@ -7579,7 +7589,7 @@ void cDefaultToolProjectile::Explode(int nKind, void* pHit)
         info.mCount += 1;
 
         if (GetUniverseContext() != nullptr) {
-            void* pOwner = *(void**)((uint8_t*)this + 0x518);
+            void* pOwner = mpOwner518;
             info.mScale = ((cSpaceProjectile*)pOwner)->GetEffectId();
             info.mCount += 1;
         }
@@ -7588,23 +7598,23 @@ void cDefaultToolProjectile::Explode(int nKind, void* pHit)
             Vec3_s00cc_22c0 color;
             cEmpire* pEmpire = GetPlayerEmpire(&color);
             pEmpire->GetColor(&color);
-            ((IRefCounted*)*(void**)((uint8_t*)this + 0x5cc))->v10();
+            mpEffect5cc->v10();
         }
 
-        ((IRefCounted*)*(void**)((uint8_t*)this + 0x5cc))->AddRef();
-        ((IRefCounted*)*(void**)((uint8_t*)this + 0x5cc))->Release();
+        mpEffect5cc->AddRef();
+        mpEffect5cc->Release();
 
-        if (*(int*)((uint8_t*)this + 0x538) == 0xb) {
+        if (mKind538 == 0xb) {
             void* pCreatures = GetGameDataVectorCreatures();
             Vec3_s00cc_22c0* pPos = (Vec3_s00cc_22c0*)(*(void* (__thiscall*)(void*))(**(uint32_t**)((uint8_t*)this + 0x34) + 0x2c))
                                    ((uint8_t*)this + 0x34);
             void* pHitObject = FindObjectAt((uint8_t*)pCreatures + 4, pPos, 0);
             if (pHitObject != nullptr)
-                SpawnHitParticles(*(void**)((uint8_t*)this + 0x5cc));
+                SpawnHitParticles(mpEffect5cc);
         }
     }
 
-    int nProjectileKind = *(int*)((uint8_t*)this + 0x538);
+    int nProjectileKind = mKind538;
     if (nProjectileKind == 0xe || nProjectileKind == 0xf || nProjectileKind == 10) {
         Vec3_s00cc_22c0* pPosition = (Vec3_s00cc_22c0*)(*(void* (__thiscall*)(void*))(**(uint32_t**)((uint8_t*)this + 0x34) + 0x2c))
                                  ((uint8_t*)this + 0x34);
@@ -7613,14 +7623,14 @@ void cDefaultToolProjectile::Explode(int nKind, void* pHit)
     }
 
     if (GetCurrentGameMode() == &gGameModeTribe) {
-        void* pWeapon = *(void**)((uint8_t*)this + 0x504);
+        void* pWeapon = mpWeapon504;
         uint32_t nOwner = 0xffffffffu;
         int nTarget = 0;
         if (((cEmotionSource*)pWeapon)->GetTarget() != nullptr)
             nTarget = 1;
         void* pSource = pWeapon;
         (void)pSource;
-        uint32_t nGroup = *(uint32_t*)((uint8_t*)this + 0x534);
+        uint32_t nGroup = mGroup534;
         uint32_t nResult = ((cSpaceProjectile*)pSource)->GetEffectId();
         CameraShake(nullptr, nGroup, (uint32_t)(nTarget == 0), nResult);
         (void)nOwner;
