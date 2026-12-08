@@ -2798,7 +2798,7 @@ struct hkWorld_s0048_d010 {
                     hkCdPointCollector_s0048_d010& castCollector, hkCdPointCollector_s0048_d010* startCollector);   // @ 0x1082b90
 };
 namespace hkMath {
- inline hkReal fabs(hkReal r) { return ::fabsf(r); } 
+ inline hkReal fabs(hkReal r) { return ::fabsf(r); }
 }
 struct Matrix3_s0048_d010 { float m[9]; };
 struct cSPEditorPhysicsWorld_s0048_d010 { hkWorld_s0048_d010* World(); };                // World @ 0x4b91c0
