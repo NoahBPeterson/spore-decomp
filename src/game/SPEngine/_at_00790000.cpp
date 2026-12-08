@@ -2932,7 +2932,7 @@ void __stdcall DestroyRecs(UShortVecRec* first, UShortVecRec* last)
 // @ 0x0079b150
 UShortVecDst* UShortVecDst::Assign(const UShortVecSrc& x)
 {
-    DoCreate((int)(x.mpEnd - x.mpBegin), (void*)&x.mAllocState);
+    DoCreate(x.mpEnd - x.mpBegin, (void*)&x.mAllocState);
     uint16_t* result = mpBegin;
     const uint16_t* last = x.mpEnd;
     const uint16_t* first = x.mpBegin;
@@ -3019,7 +3019,7 @@ void SplitOuter::Flush(int a, int idx, int unused0, int unused1, int extra)
 {
     mCtx.FinishGroup();
     UShortVec& set = mpSets[idx];
-    mCur.mSize = (int)(set.mpEnd - set.mpBegin);
+    mCur.mSize = set.mpEnd - set.mpBegin;
     if (mCur.mLimit < mCur.mSize) {
         mCur.mA = a;
         mCur.mIdx = idx;
@@ -3037,7 +3037,7 @@ void __cdecl CompileSplitModelElement(PairVec* out, SubmeshRef* ref)
     meshes.mpCapacity = 0;
     meshes.reserve(((ModelHdr*)ref->mpModel)->mRecords.size());
     CompileToRwMeshes(ref->mpModel, 0, &meshes, 0, 0, 0, 0, 0, -1);
-    int count = (int)(meshes.mpEnd - meshes.mpBegin);
+    int count = meshes.mpEnd - meshes.mpBegin;
     for (int i = 0; i < count; ++i) {
         PairRec r;
         r.mA = meshes.mpBegin[i];
@@ -3238,14 +3238,14 @@ void CylinderClipper::Run(Mesh* mesh, Job* job, UShortVec_s0079_bfa0* out, Out* 
                         }
                     }
                     UShortVec_s0079_bfa0* iv = clip->IdxVec();
-                    iv->push_back((ushort)n);
-                    iv->push_back((ushort)(n + 1));
-                    iv->push_back((ushort)(n + 2));
+                    iv->push_back(n);
+                    iv->push_back(n + 1);
+                    iv->push_back(n + 2);
                     if (sum > 1) {
                         iv = clip->IdxVec();
-                        iv->push_back((ushort)n);
-                        iv->push_back((ushort)(n + 2));
-                        iv->push_back((ushort)(n + 3));
+                        iv->push_back(n);
+                        iv->push_back(n + 2);
+                        iv->push_back(n + 3);
                     }
                     break;
                 }
@@ -3293,8 +3293,8 @@ void __thiscall Clipper::Run(Mesh_s0079_c960* mesh, TriRange* range, UShortVec_s
       if (!(sum > 1)) continue;
       emit = true;
     } else if (mode == 3) {
-      int count = (int)(co->vEnd - co->vBegin);
-      uint16_t base = (uint16_t)count;
+      int count = co->vEnd - co->vBegin;
+      uint16_t base = count;
       int st = range->stream;
       if (n0 == 0) {
         if (n1 == 0) {
@@ -3330,14 +3330,14 @@ void __thiscall Clipper::Run(Mesh_s0079_c960* mesh, TriRange* range, UShortVec_s
       UShortVec_s0079_c960* v = &co->indexSets[co->curSet];
       uint16_t a = base;
       v->push_back(a);
-      uint16_t b = (uint16_t)(count + 1);
+      uint16_t b = count + 1;
       co->indexSets[co->curSet].push_back(b);
-      uint16_t c = (uint16_t)(count + 2);
+      uint16_t c = count + 2;
       co->indexSets[co->curSet].push_back(c);
       if (sum > 1) {
         co->indexSets[co->curSet].push_back(a);
         co->indexSets[co->curSet].push_back(c);
-        uint16_t d = (uint16_t)(count + 3);
+        uint16_t d = count + 3;
         co->indexSets[co->curSet].push_back(d);
       }
       continue;
@@ -3619,17 +3619,17 @@ void CylinderSlicer::Run(Mesh* mesh, Job_s0079_dce0* job, UShortVec_s0079_dce0* 
                     }
                 }
                 UShortVec_s0079_dce0* i6 = out6->IdxVec();
-                i6->push_back((ushort)n6);
+                i6->push_back(n6);
                 i6 = out6->IdxVec();
-                i6->push_back((ushort)(n6 + 1));
+                i6->push_back(n6 + 1);
                 i6 = out6->IdxVec();
-                i6->push_back((ushort)(n6 + 2));
+                i6->push_back(n6 + 2);
                 UShortVec_s0079_dce0* i7 = out7->IdxVec();
-                i7->push_back((ushort)n7);
+                i7->push_back(n7);
                 i7 = out7->IdxVec();
-                i7->push_back((ushort)(n7 + 1));
+                i7->push_back(n7 + 1);
                 i7 = out7->IdxVec();
-                i7->push_back((ushort)(n7 + 2));
+                i7->push_back(n7 + 2);
                 Out_s0079_dce0* t = out7;
                 int base = n7;
                 if (sum > 1) {
@@ -3773,17 +3773,17 @@ void Slicer::Run(Mesh* mesh, Job_s0079_e950* job, UShortVec_s0079_e950* vecAllOu
                 }
                 (void)tail7;
                 UShortVec_s0079_e950* i6 = out6->IdxVec();
-                i6->push_back((ushort)n6);
+                i6->push_back(n6);
                 i6 = out6->IdxVec();
-                i6->push_back((ushort)(n6 + 1));
+                i6->push_back(n6 + 1);
                 i6 = out6->IdxVec();
-                i6->push_back((ushort)(n6 + 2));
+                i6->push_back(n6 + 2);
                 UShortVec_s0079_e950* i7 = out7->IdxVec();
-                i7->push_back((ushort)n7);
+                i7->push_back(n7);
                 i7 = out7->IdxVec();
-                i7->push_back((ushort)(n7 + 1));
+                i7->push_back(n7 + 1);
                 i7 = out7->IdxVec();
-                i7->push_back((ushort)(n7 + 2));
+                i7->push_back(n7 + 2);
                 Out_s0079_e950* t = out7;
                 uint base = n7;
                 if (sum > 1) {
@@ -3804,7 +3804,7 @@ void Slicer::Run(Mesh* mesh, Job_s0079_e950* job, UShortVec_s0079_e950* vecAllOu
 void ReleaseAndClear(RefVec* v)
 {
     PtrFixedVec64 held;
-    int n = (int)(v->mpEnd - v->mpBegin);
+    int n = v->mpEnd - v->mpBegin;
     for (int i = 0; i < n; i++) {
         if (v->mpBegin[i].p != 0) {
             if (held.mpEnd < held.mpCap) {
@@ -3817,7 +3817,7 @@ void ReleaseAndClear(RefVec* v)
             v->mpBegin[i].p = 0;
         }
     }
-    FUN_00762d70((int)(held.mpEnd - held.mpBegin), held.mpBegin);
+    FUN_00762d70(held.mpEnd - held.mpBegin, held.mpBegin);
     // inlined vector::erase(begin(), end()): copy [end, end) down, then end -= count
     RefElem* first = v->mpBegin;
     RefElem* last = v->mpEnd;

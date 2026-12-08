@@ -322,7 +322,7 @@ struct RBTree {
 struct InNode  { RBNode b; int f10; int f14; int f18; };
 struct OutValue { int f14; RBTree inner; };   // an OutNode's value part (+0x14)
 struct OutNode { RBNode b; int f10; int f14; RBTree inner;
-    OutValue* Value() { return (OutValue*)((char*)this + 0x14); } };
+    OutValue* Value() { return (OutValue*)&f14; } };
 struct Iter    { struct SparseMatrix* mat; OutNode* node; int* cur; Iter() {} Iter(SparseMatrix* m, OutNode* n, int* c) : mat(m), node(n), cur(c) {} };
 struct SparseMatrix {
     RBTree t;
@@ -558,7 +558,11 @@ struct FmtInner { RBNode b; int f10; int pad14; CellFormatExtra v; };
 struct WinGridView {
     void InvalidateView() { VCALL0_s0097_7e50(void, (char*)this - 0x208, 0x90); }             // window 0x90
     void* vptr;                                  // +0
-    uint32_t pad04[(0xb4 - 4) / 4];
+    uint32_t pad04;
+    bool mbDirty;                                // +0x08
+    char pad09[0x9c - 0x09];
+    int mExtraDataType;                          // +0x9c
+    char pada0[0xb4 - 0xa0];
     SparseMatrixFmt   mColFormats;               // +0xb4
     SparseMatrixFmt   mRowFormats;               // +0xe4
     SparseMatrixCells mCells;                    // +0x114
@@ -574,13 +578,16 @@ struct WinGridView {
     bool SetCellExtraData(int col, int row, void* extra);                    // 0x978d30
 };
 struct WinGrid_s0097_7e50 {
+    char pad000[0x264];
+    int mnColumnCount;                                                       // +0x264
+    int mnRowCount;                                                          // +0x268
     void SetSizeCachedActualForColumn(int start, int count, float v);        // 0x978b50
     void SetSizeCachedActualForRow(int start, int count, float v);           // 0x9789a0
 };
 struct WinGridReal { void Recalculate(bool b); };                            // 0x970c50
 CellFormatExtra::CellFormatExtra(const CellFormat& f) : nSizeDefault(-1.0f), nSizeCachedActual(-1.0f)
 {
-    *(CellFormat*)this = f;
+    static_cast<CellFormat&>(*this) = f;
 }
 // ---- items of slice s00977e50 end
 
@@ -983,7 +990,7 @@ struct WinGrid_s0097_a130 {
 static WString* FindHeading(HeadingMap& m, int key) {
     unsigned idx = (unsigned)key % m.mnBuckets;
     for (HNode* n = m.mpBuckets[idx]; n; n = n->next)
-        if ((int)n->key == key) return &n->value;
+        if (n->key == key) return &n->value;
     return 0;
 }
 // ---- items of slice s0097a130 end
@@ -1454,11 +1461,17 @@ struct CellFormat_s0097_0f30 {
 }
 namespace EA {
 namespace UTFWinControls {
+struct Bitmap;
+struct TextBuffer;
 struct CellData_s0097_0f30 {
     int   nCellType;                     // +0x00
     int   nColumn;                       // +0x04
     int   nRow;                          // +0x08
-    void* pCellData;                     // +0x0c
+    union {
+        void*       pCellData;           // +0x0c
+        TextBuffer* pText;               // nCellType 2
+        Bitmap*     pBitmap;             // nCellType 4
+    };
     CellFormat_s0097_0f30* pCellFormat;             // +0x10
     void* pExtraData;                    // +0x14
     unsigned nCellFlags;                 // +0x18
@@ -2722,6 +2735,11 @@ struct Alloc {                        // eastl allocator interface
 struct HatIter { void* node; };
 struct HatTable { HatIter* find(HatIter* out, const unsigned& key); };   // 0xa3b2c0
 struct WinGrid_s0097_3dd0 {
+    char pad000[0x210];
+    unsigned mGridFlags;                                                     // +0x210
+    char pad214[0x264 - 0x214];
+    int mnColumnCount;                                                       // +0x264
+    int mnRowCount;                                                          // +0x268
     bool OnKeyDown(int, unsigned, unsigned);  // 0x009741c0 (WinGrid::OnKeyDown)
     void DoArrowKey(unsigned, unsigned);  // 0x00972e90 (WinGrid::DoArrowKey)
     void DoWindowRemoval(int nRow, int nCol, void* pWindow);  // 0x00974a60 (WinGrid::DoWindowRemoval)
@@ -2733,8 +2751,11 @@ struct WinGrid_s0097_3dd0 {
     void kFb0();                                         // 0x970fb0
 };
 struct IWinGrid {
-    char mPrefix[0xa8];
-    eastl::list<CellCoordinates> mCurrentSelection;
+    char pad000[0xa4];
+    int  mnMaxSelectionCount;                                  // +0xa4
+    eastl::list<CellCoordinates> mCurrentSelection;        // +0xa8
+    char pad0b4[0x114 - 0xa8 - sizeof(eastl::list<CellCoordinates>)];
+    SparseMatrix_s0097_3dd0 mCells;                        // +0x114
     int  GetSelectionCount();
     bool GetSelection(CellCoordinates* out, int* count);
     bool SetSelection(int col, int row);
@@ -3240,6 +3261,7 @@ namespace UTFWinControls {
 void RBTreeErase(RBN* node, RBN* anchor);                                   // 0x00921880
 }
 }
+struct ISoundHandle { virtual void Unused0(); virtual void Release(); };   // slot 1 releases the sound
 struct WStringObj {              // eastl::basic_string<wchar_t> object, 0x10 bytes
     void* mpBegin;               // +0x00
     void* mpEnd;                 // +0x04
@@ -3542,7 +3564,7 @@ struct WinGrid_s0097_6f90 {
     char     iface[0x320 - 0x20c];  // IWinGrid sub-object (vptr at +0x20c)
     CellsMatrix_s0097_6f90 mCells;          // +0x320
     char     padAfterCells[0x3f8 - 0x320 - sizeof(CellsMatrix_s0097_6f90)];
-    void*    mSound[4];          // +0x3f8 .. +0x404
+    ISoundHandle* mSound[4];          // +0x3f8 .. +0x404
     char     padTail[0x9d0 - 0x408];
 
     // methods
@@ -4051,36 +4073,36 @@ static void MarkDirtyIface(WinGridIface_s0097_bfb0* ig)
 void EA::UTFWinControls::WinGrid::SetDefaultFormatting()
 {
     unsigned zero = 0;
-    const int opaqueBlack = (int)0xff000000;
-    const int white = -1;
+    const unsigned opaqueBlack = 0xff000000u;
+    const unsigned white = 0xffffffffu;
 
-    if (mDefaultFormatting.nColor[0] == (int)zero) mDefaultFormatting.nColor[0] = opaqueBlack;
-    if (mDefaultFormatting.nColor[1] == (int)zero) mDefaultFormatting.nColor[1] = white;
-    if (mDefaultFormatting.nColor[4] == (int)zero) mDefaultFormatting.nColor[4] = white;
-    if (mDefaultFormatting.nColor[5] == (int)zero) mDefaultFormatting.nColor[5] = opaqueBlack;
-    if (mDefaultFormatting.nColor[6] == (int)zero) mDefaultFormatting.nColor[6] = white;
-    if (mDefaultFormatting.nColor[7] == (int)zero) mDefaultFormatting.nColor[7] = opaqueBlack;
-    if (mDefaultFormatting.nColor[2] == (int)zero) mDefaultFormatting.nColor[2] = (int)0xffc0c0c0;
-    if (mDefaultFormatting.nColor[3] == (int)zero) mDefaultFormatting.nColor[3] = white;
+    if (mDefaultFormatting.nColor[0] == zero) mDefaultFormatting.nColor[0] = opaqueBlack;
+    if (mDefaultFormatting.nColor[1] == zero) mDefaultFormatting.nColor[1] = white;
+    if (mDefaultFormatting.nColor[4] == zero) mDefaultFormatting.nColor[4] = white;
+    if (mDefaultFormatting.nColor[5] == zero) mDefaultFormatting.nColor[5] = opaqueBlack;
+    if (mDefaultFormatting.nColor[6] == zero) mDefaultFormatting.nColor[6] = white;
+    if (mDefaultFormatting.nColor[7] == zero) mDefaultFormatting.nColor[7] = opaqueBlack;
+    if (mDefaultFormatting.nColor[2] == zero) mDefaultFormatting.nColor[2] = 0xffc0c0c0u;
+    if (mDefaultFormatting.nColor[3] == zero) mDefaultFormatting.nColor[3] = white;
     if (mDefaultFormatting.nWrapping == 0xff) mDefaultFormatting.nWrapping = 1;
     if (mDefaultFormatting.nHAlignment == (unsigned char)zero) mDefaultFormatting.nHAlignment = 2;
     if (mDefaultFormatting.nVAlignment == (unsigned char)zero) mDefaultFormatting.nVAlignment = 6;
-    if (mDefaultFormatting.nBorder == (int)zero) mDefaultFormatting.nBorder = zero;
-    if (mDefaultFormatting.nBorderColor == (int)zero) mDefaultFormatting.nBorderColor = opaqueBlack;
-    if (mDefaultHeadingFormatting.nColor[0] == (int)zero) mDefaultHeadingFormatting.nColor[0] = opaqueBlack;
-    if (mDefaultHeadingFormatting.nColor[1] == (int)zero) mDefaultHeadingFormatting.nColor[1] = white;
-    if (mDefaultHeadingFormatting.nColor[4] == (int)zero) mDefaultHeadingFormatting.nColor[4] = opaqueBlack;
-    const int headingLavender = (int)0xffdcdcff;
-    if (mDefaultHeadingFormatting.nColor[5] == (int)zero) mDefaultHeadingFormatting.nColor[5] = headingLavender;
-    if (mDefaultHeadingFormatting.nColor[6] == (int)zero) mDefaultHeadingFormatting.nColor[6] = opaqueBlack;
-    if (mDefaultHeadingFormatting.nColor[7] == (int)zero) mDefaultHeadingFormatting.nColor[7] = headingLavender;
-    if (mDefaultHeadingFormatting.nColor[2] == (int)zero) mDefaultHeadingFormatting.nColor[2] = (int)0xff808080;
-    if (mDefaultHeadingFormatting.nColor[3] == (int)zero) mDefaultHeadingFormatting.nColor[3] = (int)0xffdcdcdc;
+    if (mDefaultFormatting.nBorder == zero) mDefaultFormatting.nBorder = zero;
+    if (mDefaultFormatting.nBorderColor == zero) mDefaultFormatting.nBorderColor = opaqueBlack;
+    if (mDefaultHeadingFormatting.nColor[0] == zero) mDefaultHeadingFormatting.nColor[0] = opaqueBlack;
+    if (mDefaultHeadingFormatting.nColor[1] == zero) mDefaultHeadingFormatting.nColor[1] = white;
+    if (mDefaultHeadingFormatting.nColor[4] == zero) mDefaultHeadingFormatting.nColor[4] = opaqueBlack;
+    const unsigned headingLavender = 0xffdcdcffu;
+    if (mDefaultHeadingFormatting.nColor[5] == zero) mDefaultHeadingFormatting.nColor[5] = headingLavender;
+    if (mDefaultHeadingFormatting.nColor[6] == zero) mDefaultHeadingFormatting.nColor[6] = opaqueBlack;
+    if (mDefaultHeadingFormatting.nColor[7] == zero) mDefaultHeadingFormatting.nColor[7] = headingLavender;
+    if (mDefaultHeadingFormatting.nColor[2] == zero) mDefaultHeadingFormatting.nColor[2] = 0xff808080u;
+    if (mDefaultHeadingFormatting.nColor[3] == zero) mDefaultHeadingFormatting.nColor[3] = 0xffdcdcdcu;
     if (mDefaultHeadingFormatting.nWrapping == 0xff) mDefaultHeadingFormatting.nWrapping = 1;
     if (mDefaultHeadingFormatting.nHAlignment == (unsigned char)zero) mDefaultHeadingFormatting.nHAlignment = 2;
     if (mDefaultHeadingFormatting.nVAlignment == (unsigned char)zero) mDefaultHeadingFormatting.nVAlignment = 6;
-    if (mDefaultHeadingFormatting.nBorder == (int)zero) mDefaultHeadingFormatting.nBorder = zero;
-    if (mDefaultHeadingFormatting.nBorderColor == (int)zero) mDefaultHeadingFormatting.nBorderColor = opaqueBlack;
+    if (mDefaultHeadingFormatting.nBorder == zero) mDefaultHeadingFormatting.nBorder = zero;
+    if (mDefaultHeadingFormatting.nBorderColor == zero) mDefaultHeadingFormatting.nBorderColor = opaqueBlack;
     mnOutlineColor = opaqueBlack;
     mnColumnGridColor = opaqueBlack;
     mnRowGridColor = opaqueBlack;
@@ -4449,7 +4471,7 @@ bool EA::UTFWinControls::IWinGrid_s0097_0570::SetSoundID(int index, int soundID)
 // @ 0x00970c50
 void EA::UTFWinControls::WinGrid_s0097_0570::FUN_970c50(int value)
 {
-    mGrid.mbRecalculateAllNeeded = (char)value;
+    mGrid.mbRecalculateAllNeeded = value;
     ((EA::UTFWinControls::IWindow_s0097_0570*)((char*)this + 4))->SetFlag(8, value);
 }
 
@@ -4842,14 +4864,14 @@ void EA::UTFWinControls::WinGrid_s0097_0f30::DrawCell(EA::UTFWinControls::OwnerD
             textRect.top = ay;
             textRect.right = az;
             textRect.bottom = aw;
-            DrawText((EA::UTFWinControls::TextBuffer*)pData->pCellData, &textRect, pInfo);
+            DrawText(pData->pText, &textRect, pInfo);
         }
         return;
     }
     if (pData->nCellType != 4)
         return;
 
-    EA::UTFWinControls::Bitmap* pBmp = (EA::UTFWinControls::Bitmap*)pData->pCellData;
+    EA::UTFWinControls::Bitmap* pBmp = pData->pBitmap;
     if (pBmp == 0)
         return;
 
@@ -5392,7 +5414,7 @@ bool EA::UTFWinControls::WinGrid_s0097_1eb0::RemoveScrollBar(bool bHorizontal, b
 bool EA::UTFWinControls::WinGrid_s0097_1eb0::SetScrollBarValues()
 {
     EA::UTFWinControls::IWinGrid_s0097_1eb0* pGrid = Grid();
-    EA::UTFWinControls::ScrollBarBase* pVertical = *(EA::UTFWinControls::ScrollBarBase**)((char*)this + 0x3f8);
+    EA::UTFWinControls::ScrollBarBase* pVertical = mpScrollBarA;
     if (pVertical && pGrid->mVisibleRowCount > 0.0f) {
         int nRows = pGrid->mnRowCount;
         if (nRows == 0 || nRows < 0)
@@ -5410,7 +5432,7 @@ bool EA::UTFWinControls::WinGrid_s0097_1eb0::SetScrollBarValues()
         pVertical->SetValue(pGrid->mnFirstVisibleRow, false);
     }
 
-    EA::UTFWinControls::ScrollBarBase* pHorizontal = *(EA::UTFWinControls::ScrollBarBase**)((char*)this + 0x3fc);
+    EA::UTFWinControls::ScrollBarBase* pHorizontal = mpScrollBarB;
     if (pHorizontal && pGrid->mVisibleColumnCount > 0.0f) {
         int nCols = pGrid->mnColumnCount;
         if (nCols == 0 || nCols < 0)
@@ -5436,7 +5458,7 @@ bool EA::UTFWinControls::WinGrid_s0097_1eb0::SetScrollBarPositions()
     EA::UTFWinControls::IWinGrid_s0097_1eb0* pGrid = Grid();
     const float one = 1.0f;
 
-    EA::UTFWinControls::ScrollBarBase* pVertical = *(EA::UTFWinControls::ScrollBarBase**)((char*)this + 0x3f8);
+    EA::UTFWinControls::ScrollBarBase* pVertical = mpScrollBarA;
     if (pVertical) {
         EA::UTFWinControls::IScrollbarDrawable_s0097_1eb0* pDraw = pVertical->GetDrawable();
         if (pDraw) {
@@ -5449,7 +5471,7 @@ bool EA::UTFWinControls::WinGrid_s0097_1eb0::SetScrollBarPositions()
         }
     }
 
-    EA::UTFWinControls::ScrollBarBase* pHorizontal = *(EA::UTFWinControls::ScrollBarBase**)((char*)this + 0x3fc);
+    EA::UTFWinControls::ScrollBarBase* pHorizontal = mpScrollBarB;
     if (pHorizontal) {
         EA::UTFWinControls::IScrollbarDrawable_s0097_1eb0* pDraw = pHorizontal->GetDrawable();
         if (pDraw) {
@@ -5628,7 +5650,7 @@ void EA::UTFWinControls::WinGrid::DoArrowKey(unsigned int vk, unsigned int bExte
 // @ 0x00973200
 void EA::UTFWinControls::WinGrid::ClearSelection()
 {    char* self = (char*)this + 0x20c;
-    RBNode* head = (RBNode*)(self + 0xa8);
+    RBNode* head = (RBNode*)&mCurrentSelection;
     if (head->right != head) {
         _ReadWriteBarrier();
         RBNode* n = head->right;
@@ -6135,26 +6157,26 @@ bool WinGrid_s0097_3dd0::OnKeyDown(int a1, unsigned key, unsigned flags)
             return true;
         case 0x23: {
             int vis[4] = {0, 0, 0, 0};
-            if ((FLD(unsigned, this, 0x210) & 0x10000) == 0 || (FLD(unsigned, this, 0x210) & 0x8000) == 0)
+            if ((mGridFlags & 0x10000) == 0 || (mGridFlags & 0x8000) == 0)
                 ((VGrid*)((char*)this + 0x20c))->s0xc4(vis);
-            if ((FLD(unsigned, this, 0x210) & 0x8000) == 0) {
+            if ((mGridFlags & 0x8000) == 0) {
                 ((VGrid*)((char*)this + 0x20c))->s0x88(vis[2]);
             } else {
-                int t = FLD(int, this, 0x264);
+                int t = mnColumnCount;
                 if (t != -1 && t != 0) ((VGrid*)((char*)this + 0x20c))->s0x88(t - 1);
             }
-            if ((FLD(unsigned, this, 0x210) & 0x10000) == 0) {
+            if ((mGridFlags & 0x10000) == 0) {
                 ((VGrid*)((char*)this + 0x20c))->s0x8c(vis[3]);
                 return true;
             }
-            int t = FLD(int, this, 0x268);
+            int t = mnRowCount;
             if (t != -1 && t != 0) ((VGrid*)((char*)this + 0x20c))->s0x8c(t - 1);
             return true;
         }
         case 0x2d: {
-            unsigned f = FLD(unsigned, this, 0x210);
-            if (f & 0x80u) FLD(unsigned, this, 0x210) = f & ~0x80u;
-            else           FLD(unsigned, this, 0x210) = f | 0x80u;
+            unsigned f = mGridFlags;
+            if (f & 0x80u) mGridFlags = f & ~0x80u;
+            else           mGridFlags = f | 0x80u;
             return true;
         }
         }
@@ -6166,7 +6188,7 @@ bool WinGrid_s0097_3dd0::OnKeyDown(int a1, unsigned key, unsigned flags)
 // @ 0x009743e0
 int IWinGrid::GetSelectionCount()
 {
-    RBNode* head = (RBNode*)((char*)this + 0xa8);
+    RBNode* head = (RBNode*)&mCurrentSelection;
     int n = 0;
     for (RBNode* p = head->right; p != head; p = p->right)
         n++;
@@ -6194,10 +6216,10 @@ bool IWinGrid::GetSelection(CellCoordinates* out, int* count)
 // @ 0x00974460
 bool IWinGrid::SetSelection(int col, int row)
 {
-    if (FLD(int, this, 0xa4) > 0) {
+    if (mnMaxSelectionCount > 0) {
         bool skip = false;
         if (((VSelf*)this)->s0xb0(col, row)) {
-            RBNode* head = (RBNode*)((char*)this + 0xa8);
+            RBNode* head = (RBNode*)&mCurrentSelection;
             int n = 0;
             if (head->right != head) {
                 RBNode* p = head->right;
@@ -6224,7 +6246,7 @@ bool IWinGrid::SetSelection(int col, int row)
 // @ 0x00974510
 bool IWinGrid::GetCellUsedRange(Rect_s0097_3dd0* rect)
 {
-    SparseMatrix_s0097_3dd0* m = (SparseMatrix_s0097_3dd0*)((char*)this + 0x114);
+    SparseMatrix_s0097_3dd0* m = &mCells;
     int row;
     int minCol = m->GetMinUsedColAndRow(&row);
     if (minCol != (int)0x80000000) {
@@ -6245,7 +6267,7 @@ bool IWinGrid::GetCellUsedRange(Rect_s0097_3dd0* rect)
 // @ 0x009745b0
 bool IWinGrid::GetCellType(int col, int row, int* out)
 {
-    SparseMatrix_s0097_3dd0* m = (SparseMatrix_s0097_3dd0*)((char*)this + 0x114);
+    SparseMatrix_s0097_3dd0* m = &mCells;
     void** p = 0;
     if (m->GetCellPtr(col, row, &p))
         *out = ((CellData_s0097_3dd0*)*p)->nCellType;
@@ -6297,7 +6319,7 @@ bool IWinGrid::GetRowCellFormatExtra(int row, CellFormatExtra_s0097_3dd0** out)
 // @ 0x00974980
 bool IWinGrid::GetCellTextValue(int col, int row, void** out)
 {
-    SparseMatrix_s0097_3dd0* m = (SparseMatrix_s0097_3dd0*)((char*)this + 0x114);
+    SparseMatrix_s0097_3dd0* m = &mCells;
     void** p;
     if (m->GetCellPtr(col, row, &p) && ((CellData_s0097_3dd0*)*p)->nCellType == 2
         && ((CellData_s0097_3dd0*)*p)->pCellData) {
@@ -6310,7 +6332,7 @@ bool IWinGrid::GetCellTextValue(int col, int row, void** out)
 // @ 0x009749d0
 bool IWinGrid::GetCellImage(int col, int row, void** out)
 {
-    SparseMatrix_s0097_3dd0* m = (SparseMatrix_s0097_3dd0*)((char*)this + 0x114);
+    SparseMatrix_s0097_3dd0* m = &mCells;
     void** p;
     if (m->GetCellPtr(col, row, &p) && ((CellData_s0097_3dd0*)*p)->nCellType == 4) {
         void* img = ((CellData_s0097_3dd0*)*p)->pCellData;
@@ -6324,7 +6346,7 @@ bool IWinGrid::GetCellImage(int col, int row, void** out)
 // @ 0x00974a20
 bool IWinGrid::GetCellWindow(int col, int row, void** out)
 {
-    SparseMatrix_s0097_3dd0* m = (SparseMatrix_s0097_3dd0*)((char*)this + 0x114);
+    SparseMatrix_s0097_3dd0* m = &mCells;
     void** p;
     if (m->GetCellPtr(col, row, &p) && ((CellData_s0097_3dd0*)*p)->nCellType == 1) {
         *out = ((CellData_s0097_3dd0*)*p)->pCellData;
@@ -6383,7 +6405,7 @@ void EA::UTFWinControls::WinGrid::PlaceAllCellWindows()
 // @ 0x00974bf0
 int IWinGrid::GetCellExtraData(int col, int row)
 {
-    SparseMatrix_s0097_3dd0* m = (SparseMatrix_s0097_3dd0*)((char*)this + 0x114);
+    SparseMatrix_s0097_3dd0* m = &mCells;
     void** p;
     if (m->GetCellPtr(col, row, &p) && *p)
         return (int)((CellData_s0097_3dd0*)*p)->pExtraData;
@@ -7473,24 +7495,24 @@ bool WinGrid_s0097_6f90::Shutdown()
     DisposeOfAllCellData();
 
     if (mSound[0]) {
-        void* p = mSound[0];
+        ISoundHandle* pSound = mSound[0];
         mSound[0] = 0;
-        ((void(__thiscall*)(void*))((void**)*(void***)p)[1])(p);
+        pSound->Release();
     }
     if (mSound[1]) {
-        void* p = mSound[1];
+        ISoundHandle* pSound = mSound[1];
         mSound[1] = 0;
-        ((void(__thiscall*)(void*))((void**)*(void***)p)[1])(p);
+        pSound->Release();
     }
     if (mSound[2]) {
-        void* p = mSound[2];
+        ISoundHandle* pSound = mSound[2];
         mSound[2] = 0;
-        ((void(__thiscall*)(void*))((void**)*(void***)p)[1])(p);
+        pSound->Release();
     }
     if (mSound[3]) {
-        void* p = mSound[3];
+        ISoundHandle* pSound = mSound[3];
         mSound[3] = 0;
-        ((void(__thiscall*)(void*))((void**)*(void***)p)[1])(p);
+        pSound->Release();
     }
 
     return WindowShutdown();
@@ -7723,7 +7745,7 @@ bool WinGridView::SetCellTextStyle(int col, int row, unsigned style)
         mCells.Set(col, row, &cd, 0);
     }
     if (changed) {
-        FLD(char, this, 8) = 1;
+        mbDirty = true;
         void* win = (char*)this - 0x208;
         VCALL2_s0097_7e50(void, win, 0x7c, 8, 1);
     }
@@ -7821,7 +7843,7 @@ bool WinGridView::SetCellBorder(int col, int row, unsigned border, unsigned colo
 // @ 0x009789a0
 void WinGrid_s0097_7e50::SetSizeCachedActualForRow(int start, int count, float v)
 {
-    int t = FLD(int, this, 0x268);
+    int t = mnRowCount;
     int limit = 0x7fffffff;
     if (t != -1 && t != 0) limit = t - 1;
     if (count == 0x7fffffff) {
@@ -7861,7 +7883,7 @@ void WinGrid_s0097_7e50::SetSizeCachedActualForRow(int start, int count, float v
 // @ 0x00978b50
 void WinGrid_s0097_7e50::SetSizeCachedActualForColumn(int start, int count, float v)
 {
-    int t = FLD(int, this, 0x264);
+    int t = mnColumnCount;
     int limit = 0x7fffffff;
     if (t != -1 && t != 0) limit = t - 1;
     if (count == 0x7fffffff) {
@@ -7910,7 +7932,7 @@ void WinGrid_s0097_7e50::SetSizeCachedActualForColumn(int start, int count, floa
 // @ 0x00978d30
 bool WinGridView::SetCellExtraData(int col, int row, void* extra)
 {
-    FLD(int, this, 0x9c) = 1;
+    mExtraDataType = 1;
     if (VCALL2_s0097_7e50(bool, this, 0xd4, col, row)) {
         CellData** pp;
         if (mCells.GetCellPtr(col, row, &pp) && *pp) {
@@ -8536,8 +8558,8 @@ bool WinGridIface_s0097_b110::ScrollCellsVertically(int delta)
 
     if (firstRow != mnFirstVisibleRow) {
         mbDirty = true;
-        void* sub = Window_s0097_b110(this);
-        ((void(__thiscall*)(void*, int, int))GVT(sub, 0x7c / 4))(sub, 8, 1);
+        EA::UTFWin::IWindow* pWindow = static_cast<EA::UTFWin::IWindow*>(Window_s0097_b110(this));
+        pWindow->SetFlag(8, true);
     }
     return true;
 }
@@ -8590,8 +8612,8 @@ bool WinGridIface_s0097_b110::ScrollCellsHorizontally(int delta)
 
     if (firstCol != mnFirstVisibleCol) {
         mbDirty = true;
-        void* sub = Window_s0097_b110(this);
-        ((void(__thiscall*)(void*, int, int))GVT(sub, 0x7c / 4))(sub, 8, 1);
+        EA::UTFWin::IWindow* pWindow = static_cast<EA::UTFWin::IWindow*>(Window_s0097_b110(this));
+        pWindow->SetFlag(8, true);
     }
     return true;
 }
@@ -8652,8 +8674,8 @@ bool WinGridIface_s0097_b110::CopyColumns(int srcStart, int dstStart, int count,
 
         if (cur == last) {
             mbDirty = true;
-            void* sub = Window_s0097_b110(this);
-            ((void(__thiscall*)(void*, int, int))GVT(sub, 0x7c / 4))(sub, 8, 1);
+            EA::UTFWin::IWindow* pWindow = static_cast<EA::UTFWin::IWindow*>(Window_s0097_b110(this));
+            pWindow->SetFlag(8, true);
             return true;
         }
         cur += step;
@@ -8716,8 +8738,8 @@ bool WinGridIface_s0097_b110::CopyRows(int srcStart, int dstStart, int count, in
 
         if (cur == last) {
             mbDirty = true;
-            void* sub = Window_s0097_b110(this);
-            ((void(__thiscall*)(void*, int, int))GVT(sub, 0x7c / 4))(sub, 8, 1);
+            EA::UTFWin::IWindow* pWindow = static_cast<EA::UTFWin::IWindow*>(Window_s0097_b110(this));
+            pWindow->SetFlag(8, true);
             return true;
         }
         cur += step;
@@ -8846,8 +8868,8 @@ void WinGridIface_s0097_b110::ResizeColumnToFitCellWindows(int col, int count)
 
     Base(this)->SetSizeCachedActualForRow(0, 0x7fffffff, -1.0f);
     mbDirty = true;
-    void* sub = Window_s0097_b110(this);
-    ((void(__thiscall*)(void*, int, int))GVT(sub, 0x7c / 4))(sub, 8, 1);
+    EA::UTFWin::IWindow* pWindow = static_cast<EA::UTFWin::IWindow*>(Window_s0097_b110(this));
+    pWindow->SetFlag(8, true);
 }
 }  // namespace Gr
 

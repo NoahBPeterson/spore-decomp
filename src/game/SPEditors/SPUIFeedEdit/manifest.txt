@@ -18,8 +18,8 @@
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed4930@@YAXXZ  00ed4930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed57e0@@YIXPAXHPAI@Z  00ed57e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed5890@@YIXPAXHI@Z  00ed5890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed5910@@YIXPAX@Z  00ed5910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed63a0@@YIXPAX@Z  00ed63a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed5910@@YIXPAUPanel_s00ed_57e0@@@Z  00ed5910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed63a0@@YIXPAUPanel_s00ed_57e0@@@Z  00ed63a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?Dispatch@PanelCallout@@QAEXII@Z  00ed74f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ??4AssetInfo@@QAEAAU0@ABU0@@Z  0065cd70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?SelectionChanged@Panel_s00ed_6720@@QAEXH@Z  00ed7490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
