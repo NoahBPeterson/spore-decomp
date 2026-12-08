@@ -96,6 +96,8 @@ void* __cdecl   EAAllocate(int size, const char* name, int a, int b, int c, int 
 void TryCivModeTutorial();  // 0x00c9e5d0
 void* FUN_00c9efc0();                                  // 0x00c9efc0 no-arg cdecl getter (Vector24 singleton)
 struct PlanetStub {
+    char pad00[0x64];
+    char* mpContinentFlags;                                 // +0x64
     float* FUN_00b81630(float* out, float* src);            // 0x00b81630
     float* DirectionToSurfacePosition(float* out, float* dir); // 0x00b815a0
     int    GetContinent(float* pos);                        // 0x00b88590
@@ -177,7 +179,74 @@ struct Vec3 {
     Vec3& operator=(const Vec3& o) { x = o.x; y = o.y; z = o.z; return *this; }
     void SetFrom(const Vec3& o) { x = o.x; y = o.y; z = o.z; }
 };
-struct CStub_s00c9_ef20 {
+struct VStub {
+    void FUN_00c3f160(void* a, float f);                    // 0x00c3f160 ret 8
+};
+struct TimerStub {
+    u8   IsRunning();                                       // 0x00feba90
+    u64  GetElapsedTime();                                  // 0x00bc3190
+    void Restart();                                         // 0x00bc3130
+    void FUN_00ff0430(void* p);                             // 0x00ff0430 ret 4
+    char pad00[0x20];
+};
+struct IResIface;
+struct ToolEntry { RefStub* mpTool; char pad04[12]; };
+struct AttachStub { char pad00[8]; EffStub mEff; char pad09[0x5fc - 9]; u32 mFlags; };
+struct VehicleFields : VObjStub {  // the vehicle object as these functions see it (vptr at +0)
+    char pad04[0x30];
+    VObjStub mLoco;  // +0x34
+    char pad38[0x1e0];
+    float mF218;  // +0x218
+    char pad21c[0x2ec];
+    ToolStub mCombatant;  // +0x508
+    char pad509[0x5e7];
+    AttachStub* mpAttach;  // +0xaf0
+    char padaf4[0x28];
+    int mMode;  // +0xb1c
+    int mModeB;  // +0xb20
+    u32 mStance;  // +0xb24
+    char padb28[0x34];
+    VObjStub* mpB5c;  // +0xb5c
+    RefStub* mpExtraTool;  // +0xb60
+    char padb64[4];
+    void** mpB68;  // +0xb68
+    char padb6c[0x10];
+    IResIface* mpB7c;  // +0xb7c
+    char padb80[0xb8];
+    u32 mFlagsC38;  // +0xc38
+    char padc3c[0x20];
+    float mFC5c;  // +0xc5c
+    char padc60[0x4];
+    ToolEntry* mpToolsBegin;  // +0xc64
+    ToolEntry* mpToolsEnd;  // +0xc68
+    char padc6c[0xc];
+    int mIC78;  // +0xc78
+    int mIC7c;  // +0xc7c
+    int mIC80;  // +0xc80
+    int mIC84;  // +0xc84
+    char padc88[0x40];
+    VStub* mpVCC8;  // +0xcc8
+    int* mpICCC;  // +0xccc
+    char padcd0[0x8];
+    TimerStub mTimerCD8;  // +0xcd8
+    u32 mCF8;  // +0xcf8
+};
+typedef char VehicleFields_mLoco_at_34[offsetof(VehicleFields, mLoco) == 0x34 ? 1 : -1];
+typedef char VehicleFields_mF218_at_218[offsetof(VehicleFields, mF218) == 0x218 ? 1 : -1];
+typedef char VehicleFields_mCombatant_at_508[offsetof(VehicleFields, mCombatant) == 0x508 ? 1 : -1];
+typedef char VehicleFields_mpAttach_at_af0[offsetof(VehicleFields, mpAttach) == 0xaf0 ? 1 : -1];
+typedef char VehicleFields_mMode_at_b1c[offsetof(VehicleFields, mMode) == 0xb1c ? 1 : -1];
+typedef char VehicleFields_mStance_at_b24[offsetof(VehicleFields, mStance) == 0xb24 ? 1 : -1];
+typedef char VehicleFields_mpB5c_at_b5c[offsetof(VehicleFields, mpB5c) == 0xb5c ? 1 : -1];
+typedef char VehicleFields_mpB68_at_b68[offsetof(VehicleFields, mpB68) == 0xb68 ? 1 : -1];
+typedef char VehicleFields_mpB7c_at_b7c[offsetof(VehicleFields, mpB7c) == 0xb7c ? 1 : -1];
+typedef char VehicleFields_mFlagsC38_at_c38[offsetof(VehicleFields, mFlagsC38) == 0xc38 ? 1 : -1];
+typedef char VehicleFields_mpToolsBegin_at_c64[offsetof(VehicleFields, mpToolsBegin) == 0xc64 ? 1 : -1];
+typedef char VehicleFields_mIC78_at_c78[offsetof(VehicleFields, mIC78) == 0xc78 ? 1 : -1];
+typedef char VehicleFields_mpVCC8_at_cc8[offsetof(VehicleFields, mpVCC8) == 0xcc8 ? 1 : -1];
+typedef char VehicleFields_mTimerCD8_at_cd8[offsetof(VehicleFields, mTimerCD8) == 0xcd8 ? 1 : -1];
+typedef char VehicleFields_mCF8_at_cf8[offsetof(VehicleFields, mCF8) == 0xcf8 ? 1 : -1];
+struct CStub_s00c9_ef20 : VehicleFields {
     // ---- 00c9ef20
     u8 FUN_00c9ef20();  // 0x00c9ef20 (CStub::FUN_00c9ef20)
     // ---- 00c9ef60
@@ -237,9 +306,6 @@ struct CStub_s00c9_ef20 {
     float FUN_00c9eb80();                                   // 0x00c9eb80
 
     char pad[4];
-};
-struct VStub {
-    void FUN_00c3f160(void* a, float f);                    // 0x00c3f160 ret 8
 };
 struct IVehicleIface {
 virtual void v00();
@@ -315,13 +381,7 @@ virtual void vb4();
     virtual void vbc();
     virtual void vc0();
 };
-struct TimerStub {
-    u8   IsRunning();                                       // 0x00feba90
-    u64  GetElapsedTime();                                  // 0x00bc3190
-    void Restart();                                         // 0x00bc3130
-    void FUN_00ff0430(void* p);                             // 0x00ff0430 ret 4
-};
-struct CStub {
+struct CStub : VehicleFields {
     // ---- 00c9ef20
     int FUN_00c9ef20();
     // ---- 00c9ef60
@@ -3309,9 +3369,9 @@ bool cVehicle::IsFlying()
 // @ 0x00c9ef20
 int CStub::FUN_00c9ef20()
 {
-    if (((TimerStub*)((char*)this + 0xcd8))->IsRunning()) {
-        u64 t = ((TimerStub*)((char*)this + 0xcd8))->GetElapsedTime();
-        if (t < (u64)*(u32*)((char*)this + 0xcf8))
+    if (mTimerCD8.IsRunning()) {
+        u64 t = mTimerCD8.GetElapsedTime();
+        if (t < mCF8)
             return 1;
     }
     return 0;
@@ -3320,16 +3380,16 @@ int CStub::FUN_00c9ef20()
 // @ 0x00c9ef60
 void CStub::FUN_00c9ef60(u32 ms)
 {
-    if (((TimerStub*)((char*)this + 0xcd8))->IsRunning()) {
-        u32 prev = *(u32*)((char*)this + 0xcf8);
-        u64 t = ((TimerStub*)((char*)this + 0xcd8))->GetElapsedTime();
-        if (t < (u64)prev) {
-            *(u32*)((char*)this + 0xcf8) = prev + ms;
+    if (mTimerCD8.IsRunning()) {
+        u32 prev = mCF8;
+        u64 t = mTimerCD8.GetElapsedTime();
+        if (t < prev) {
+            mCF8 = prev + ms;
             return;
         }
     }
-    *(u32*)((char*)this + 0xcf8) = ms;
-    ((TimerStub*)((char*)this + 0xcd8))->Restart();
+    mCF8 = ms;
+    mTimerCD8.Restart();
 }
 
 // @ 0x00c9f0a0
@@ -3414,17 +3474,17 @@ int CStub_s00c9_ef20::FUN_00c9f250()
 // @ 0x00c9f2d0
 void CStub_s00c9_ef20::FUN_00c9f2d0(int a)
 {
-    *(int*)((char*)this + 0xc80) -= a;
-    if (!(*(int*)((char*)this + 0xc80) > 0)) {
-        if (*(int*)((char*)this + 0xb20) != 1) {
+    mIC80 -= a;
+    if (!(mIC80 > 0)) {
+        if (mModeB != 1) {
             int r = FUN_00c9f250();
-            ++*(int*)((char*)this + 0xc78);
-            if (*(int*)((char*)this + 0xc78) >= r)
-                *(int*)((char*)this + 0xc78) = 0;
+            ++mIC78;
+            if (mIC78 >= r)
+                mIC78 = 0;
         }
-        *(int*)((char*)this + 0xc80) = *(int*)((char*)this + 0xc7c);
+        mIC80 = mIC7c;
     }
-    *(int*)((char*)this + 0xc84) += a;
+    mIC84 += a;
 }
 
 // @ 0x00c9f330
@@ -3437,7 +3497,7 @@ float CStub_s00c9_ef20::FUN_00c9f330()
         if (r != 0)
             k = *(float*)(r + 0x494);
     }
-    return *(float*)((char*)this + 0xc5c) * k;
+    return mFC5c * k;
 }
 
 // @ 0x00c9f380
@@ -3450,40 +3510,40 @@ float CStub_s00c9_ef20::FUN_00c9f380()
         if (r != 0)
             k = *(float*)(r + 0x490);
     }
-    return *(float*)((char*)this + 0x218) * k;
+    return mF218 * k;
 }
 
 // @ 0x00c9f3d0
 void* CStub_s00c9_ef20::FUN_00c9f3d0()
 {
-    VObjStub* p = *(VObjStub**)((char*)this + 0xb5c);
+    VObjStub* p = mpB5c;
     if (p != 0) {
         if (p->v2c()) {
-            VObjStub* q = *(VObjStub**)((char*)this + 0xb5c);
+            VObjStub* q = mpB5c;
             if (q != 0) {
-                *(void**)((char*)this + 0xb5c) = 0;
+                mpB5c = 0;
                 q->v04();
             }
         }
     }
-    return *(void**)((char*)this + 0xb5c);
+    return mpB5c;
 }
 
 // @ 0x00c9f410
 u8 CStub_s00c9_ef20::FUN_00c9f410()
 {
-    VObjStub* p = *(VObjStub**)((char*)this + 0xb5c);
+    VObjStub* p = mpB5c;
     if (p != 0 && p->v2c()) {
-        VObjStub* q = *(VObjStub**)((char*)this + 0xb5c);
+        VObjStub* q = mpB5c;
         if (q != 0) {
-            *(void**)((char*)this + 0xb5c) = 0;
+            mpB5c = 0;
             q->v04();
         }
     }
-    VObjStub* r = *(VObjStub**)((char*)this + 0xb5c);
+    VObjStub* r = mpB5c;
     if (r != 0) {
         int a = r->v4c();
-        int b = ((VObjStub*)this)->v4c();
+        int b = v4c();
         if (a == b) {
             if (((XStub*)r)->FUN_00c004c0(0) || ((XStub*)r)->FUN_00c004c0(1))
                 return 1;
@@ -3554,17 +3614,16 @@ void CStub_s00c9_ef20::FUN_00c9f5c0()
 {
     if (GetCurrentGameMode() != &g_1654c04)
         return;
-    VObjStub* sub = (VObjStub*)((char*)this + 0x34);
-    if (!sub->v58())
+    if (!mLoco.v58())
         return;
     u32 flags = 0;
-    if (sub->v50())
+    if (mLoco.v50())
         flags = 1;
-    if (((ToolStub*)((char*)this + 0x508))->FUN_00bfc5d0() || sub->v24())
+    if (mCombatant.FUN_00bfc5d0() || mLoco.v24())
         flags |= 2;
-    bool changed = flags != *(u32*)((char*)this + 0xc38);
+    bool changed = flags != mFlagsC38;
     if (changed)
-        *(u32*)((char*)this + 0xc38) = flags;
+        mFlagsC38 = flags;
     ((CivMgrStub_s00c9_ef20*)FUN_00cf74c0())->FUN_00cf8d60(this, changed, flags);
 }
 
@@ -3593,13 +3652,13 @@ void CStub_s00c9_ef20::FUN_00c9f6c0()
         void* p = EAAllocate(0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
         g_1699ab8 = (p != 0) ? ((SimSingletonStub*)p)->FUN_00dc7d70() : 0;
     }
-    int i1 = *(int*)((char*)this + 0xb1c);
+    int i1 = mMode;
     ((SimSingletonStub*)g_1699ab8)->FUN_00dcc300(g_1474a50[i1]);
     if (g_1699ab8 == 0) {
         void* p = EAAllocate(0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
         g_1699ab8 = (p != 0) ? ((SimSingletonStub*)p)->FUN_00dc7d70() : 0;
     }
-    int i2 = *(int*)((char*)this + 0xb20);
+    int i2 = mModeB;
     ((SimSingletonStub*)g_1699ab8)->FUN_00dcc300(g_1474a44[i2]);
 }
 
@@ -3666,7 +3725,7 @@ void CStub_s00c9_ef20::FUN_00c9fa30(void* p)
 {
     if (p == 0)
         return;
-    void** slot = *(void***)((char*)this + 0xb68);
+    void** slot = mpB68;
     void* old = *slot;
     if (p == old)
         return;
@@ -3679,20 +3738,20 @@ void CStub_s00c9_ef20::FUN_00c9fa30(void* p)
 // @ 0x00c9fa70
 void CStub::SetStance(u32 stance, char b)
 {
-    *(u32*)((char*)this + 0xb24) = stance;
-    *(u32*)((char*)*(void**)((char*)this + 0xaf0) + 0x5fc) &= 0xfffffcff;
-    switch (*(u32*)((char*)this + 0xb24)) {
+    mStance = stance;
+    mpAttach->mFlags &= 0xfffffcff;
+    switch (mStance) {
     case 1:
-        *(u32*)((char*)*(void**)((char*)this + 0xaf0) + 0x5fc) |= 0x200;
+        mpAttach->mFlags |= 0x200;
         if (b == 0) {
-            ((Vector24Stub*)FUN_00c9efc0())->PushUnique((u32)g_1474a70[*(int*)((char*)this + 0xb20)]);
+            ((Vector24Stub*)FUN_00c9efc0())->PushUnique((u32)g_1474a70[mModeB]);
             return;
         }
         break;
     case 0:
-        *(u32*)((char*)*(void**)((char*)this + 0xaf0) + 0x5fc) |= 0x100;
+        mpAttach->mFlags |= 0x100;
         if (b == 0) {
-            ((Vector24Stub*)FUN_00c9efc0())->PushUnique((u32)g_1474a5c[*(int*)((char*)this + 0xb20)]);
+            ((Vector24Stub*)FUN_00c9efc0())->PushUnique((u32)g_1474a5c[mModeB]);
             return;
         }
         break;
@@ -3826,16 +3885,16 @@ u8 CStub::FUN_00c9fe40(void* p)
         return 0;
     float* pos = ((float*(__thiscall*)(void*))((void**)*(void***)((char*)this + 0x34))[11])((char*)this + 0x34);
     int c1 = planet->GetContinent(pos);
-    switch (*(int*)((char*)this + 0xb1c)) {
+    switch (mMode) {
     case 1:
-        if (*(char*)(*(int*)((char*)planet + 0x64) + c1) != 0)
+        if (planet->mpContinentFlags[c1] != 0)
             return 1;
         {
             float* pos2 = ((float*(__thiscall*)(void*))((void**)*(void***)((char*)p + 0x34))[11])((char*)p + 0x34);
             return c1 == planet->GetContinent(pos2) ? 1 : 0;
         }
     case 0:
-        if (*(char*)(*(int*)((char*)planet + 0x64) + c1) == 0) {
+        if (planet->mpContinentFlags[c1] == 0) {
             return 1;
         } else {
             float* pos2 = ((float*(__thiscall*)(void*))((void**)*(void***)((char*)p + 0x34))[11])((char*)p + 0x34);
@@ -3851,20 +3910,20 @@ u8 CStub::FUN_00c9fe40(void* p)
 // @ 0x00c9fee0
 void* CStub::FUN_00c9fee0()
 {
-    if (*(void**)((char*)this + 0xb7c) != 0) {
+    if (mpB7c != 0) {
         _ReadWriteBarrier();
-        IResIface* q = (IResIface*)*(void**)((char*)this + 0xb7c);
+        IResIface* q = mpB7c;
         if (q != 0) {
             void* r = q->vb8(0x17f243b);
             if (r != 0 && ((IResIface*)r)->v2c()) {
-                IResIface* s = (IResIface*)*(void**)((char*)this + 0xb7c);
-                *(void**)((char*)this + 0xb7c) = 0;
+                IResIface* s = mpB7c;
+                mpB7c = 0;
                 if (s != 0)
                     s->vc0();
             }
         }
     }
-    return *(void**)((char*)this + 0xb7c);
+    return mpB7c;
 }
 
 // @ 0x00c9ff40
@@ -3872,7 +3931,7 @@ void CStub::FUN_00c9ff40(int a, float* out1, float* out2)
 {
     PlanetStub* pm = (PlanetStub*)SP_PlanetModel(a);
     float f = pm->FUN_00b7efe0();
-    if (*(int*)((char*)this + 0xb1c) == 2) {
+    if (mMode == 2) {
         PlanetStub* pm2 = (PlanetStub*)SP_PlanetModel0();
         float wh = pm2->GetWaterHeight();
         float base = FUN_00c9eb80() + wh;
