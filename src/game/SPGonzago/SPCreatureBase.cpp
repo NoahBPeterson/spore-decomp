@@ -23,7 +23,7 @@ extern "C" unsigned g_15716d0;
 
 // unnamed retail callees and globals (address in the comment)
 extern float  gF_150c8b8, gF_150c8b4, gF_150c8cc, gF_1485720, gF_146a330;
-extern const float kFloatMax = 3.40282346e+38f;
+extern const float kFloatMax;
 extern void*  g_16c7aa4;
 int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include <math.h>

@@ -125,7 +125,7 @@ extern float gSwayAmplitudeFar;  // 0x0158279c
 extern float gSwayPitchLimitScale;  // 0x015827a0
 extern float gGroundClearance;  // 0x015827f0
 extern bool  gRayCastCollision;  // 0x0158275d
-extern const float kAvatarHideRatio = 0.99607843f;  // 0x0147a334
+extern const float kAvatarHideRatio;  // 0x0147a334
 extern Vec3  gCameraZeroVec;  // 0x0169deb0
 extern Vec3  gCameraForwardAxis;  // 0x0169df44
 extern Vec3  gCameraRightAxis;  // 0x0169df50
