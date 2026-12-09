@@ -7,6 +7,7 @@
 #include "cSPVector3.h"
 #include "SP/MemoryPool.h"
 #include "SP/cSPSphereTree.h"
+#include "SP/cObjectPool.h"
 #include <string.h>
 #include <stdlib.h>
 #include <math.h>
@@ -78,31 +79,15 @@ struct SphereTree {
   Node* root;                 // +0x08
   Node* head;                 // +0x0c
 };
-struct SimEntry {
-  int key;                    // +0x00
-  void* value;                // +0x04
-  int field08;                // +0x08
-  int field0c;                // +0x0c
-};
-extern "C" char g_16c45b4[];   // simulator global
-
-struct SimulatorGlobal {
-  int FUN_00b72160();
-  SphereTree* FUN_00b72210(int);
-  void FUN_00b72080(int a, int b);
-  SimEntry* FUN_00b72230(int* key);
-  void FUN_00b72260(int key);
-  void FUN_00b720e0();
-  int FUN_00e31100();
-};
+extern "C" cObjectPool g_16c45b4;   // simulator global
 // ---- items of slice s00e85dc0 end
 
 // @ 0x00e86a50
 namespace SP {
 SphereTree* SphereTreeCreate()
 {
-  int handle = ((SimulatorGlobal*)g_16c45b4)->FUN_00b72160();
-  SphereTree* tree = ((SimulatorGlobal*)g_16c45b4)->FUN_00b72210(handle);
+  uint32_t handle = g_16c45b4.Alloc();
+  SphereTree* tree = static_cast<SphereTree*>(g_16c45b4.At(handle));
   tree->pool = new ("Simulator", 0, 0, 0, 0) SpherePool();
   return tree;
 }
