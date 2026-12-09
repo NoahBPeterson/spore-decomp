@@ -4,7 +4,6 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_00d773c0();
-extern "C" char g_147bf18[];
 
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
@@ -97,7 +96,7 @@ bool TRIBE_MATE_Activate(Creature* self, int, int, int, int, Holder* holder)
     void* node = ((OrderMgr*)FUN_00bc9b00())->FindNode(0x4e3feef, (void*)FUN_00d773c0, holder);
     void* ebp;
     if (node == 0) {
-        void* n2 = ((OrderMgr*)FUN_00bc9b00())->Func_bcb0b0(0x4e3feef, 2, 0x18eb4b7, (const char*)g_147bf18);
+        void* n2 = ((OrderMgr*)FUN_00bc9b00())->Func_bcb0b0(0x4e3feef, 2, 0x18eb4b7, "Mate");
         node = n2;
         ((Node*)node)->m1A4 = 0.0f;
         ebp = self;
