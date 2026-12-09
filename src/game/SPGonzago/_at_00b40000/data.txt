@@ -1,0 +1,8 @@
+0146113c kHugeExtent
+01461150 kFltMax
+014611c0 kNegHugeExtent
+01569698 gForceScale
+0167ecbc sPhantomKey
+0167ecc0 sPhantomKeyGuard
+0167ecc8 sCollisionPhantomKey
+0167eccc sCollisionPhantomKeyGuard
