@@ -21,6 +21,7 @@ extern "C" char g_1448d58[];
 extern "C" char g_1448d70[];
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "SP/cViewer.h"
 #include <math.h>
 #include "sse_helpers.h"
@@ -506,8 +507,6 @@ public:
 // ---- items of slice s00a06d50 end
 
 // ---- items of slice s00a099e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_00f473a0(unsigned size, const char* tag, int a, int b, const char* file, int line);
-extern "C" void  FUN_00f47380(void* p);
 extern "C" void* FUN_00a11310(void* first, void* last, void* dest);
 extern "C" void* FUN_006e5760(void* dest, unsigned count, void* val);
 extern "C" void  FUN_00898b80(void* a, void* b, void* c, void* d, void* e);
@@ -5625,7 +5624,7 @@ Vec28* Vec28::Construct(int count, int unused)
     (void)unused;
     void* p;
     if (count != 0)
-        p = FUN_00f473a0(count * 0x1c, g_eastlName_13f2150, 0, 0, g_allocFile_13ebb38, 0xd1);
+        p = operator new[](count * 0x1c, g_eastlName_13f2150, 0, 0, g_allocFile_13ebb38, 0xd1);
     else
         p = 0;
     this->begin = p;
@@ -7316,13 +7315,13 @@ void SL71::v099e0(void* pos, unsigned count, void* val)
         if (need == 0)
             buf = 0;
         else
-            buf = (char*)FUN_00f473a0(need * 0xc, EASTL_TAG, 0, 0, ALLOC_FILE, 0xd1);
+            buf = (char*)operator new[](need * 0xc, EASTL_TAG, 0, 0, ALLOC_FILE, 0xd1);
         char* p1 = (char*)FUN_00a11310(begin, pos, buf);
         FUN_006e5760(p1, count, val);
         char* p2 = (char*)FUN_00a11310(pos, end, p1 + count * 0xc);
         char* old = begin;
         if (old != 0 && old != *(char**)(self + 0x10))
-            FUN_00f47380(old);
+            operator delete[](old);
         *(char**)self = buf;
         *(char**)(self + 4) = p2;
         *(char**)(self + 8) = buf + need * 0xc;
@@ -7364,7 +7363,7 @@ void** SL71::v09cf0(void** out, void* where, unsigned* key, char flag)
         b = 1;
     else
         b = 0;
-    char* node = (char*)FUN_00f473a0(0x18, EASTL_TAG, 0, 0, ALLOC_FILE, 0xd1);
+    char* node = (char*)operator new[](0x18, EASTL_TAG, 0, 0, ALLOC_FILE, 0xd1);
     char* n16 = node + 0x10;
     if (n16 != 0)
     {
@@ -7456,10 +7455,10 @@ void creature_model_inst::Destruct()
     mBodyMeshes.Destroy(mBodyMeshes.mpBegin, mBodyMeshes.mpEnd);
     void* p = mBodyMeshes.mpBegin;
     if (p && ((saAllocHeader*)p)[-1].mOwnerCount != 0)
-        FUN_00f47380(p);
+        operator delete[](p);
     p = mpBoneBegin;
     if (p && ((saAllocHeader*)p)[-1].mOwnerCount != 0)
-        FUN_00f47380(p);
+        operator delete[](p);
     ModelHandle* q = mpModel;
     if (q)
     {
@@ -7504,7 +7503,7 @@ unsigned f0a120()
         // reconstructed (unreachable-block warnings in the original). best-effort.
     }
     if (local_20 && *(int*)(local_20 - 4) != 0)
-        FUN_00f47380((void*)local_20);
+        operator delete[]((void*)local_20);
     (void)local_40;
     (void)local_3c;
     return 0;
@@ -7545,7 +7544,7 @@ void SL71::v0a360(void* a2, void* a3)
         n = 1;
     else
         n *= 2;
-    void* buf = n ? FUN_00f473a0(n * 4, EASTL_TAG, 0, 0, ALLOC_FILE, 0xd1) : 0;
+    void* buf = n ? operator new[](n * 4, EASTL_TAG, 0, 0, ALLOC_FILE, 0xd1) : 0;
     size_t bytes = (char*)a2 - *(char**)self;
     char* d = (char*)FUN_00a11310(*(void**)self, a2, buf);
     void* elem = *(void**)a3;
@@ -7558,7 +7557,7 @@ void SL71::v0a360(void* a2, void* a3)
     char* d2 = (char*)FUN_00a11310(a2, *(void**)end, d + 4);
     char* oldp = *(char**)self;
     if (oldp != 0 && *(int*)(oldp - 4) != 0)
-        FUN_00f47380(oldp);
+        operator delete[](oldp);
     *(char**)(self + 4) = d2;
     *(char**)self = (char*)buf;
     *(char**)(self + 8) = (char*)buf + n * 4;
@@ -7589,11 +7588,11 @@ int f0a580(unsigned* a1, unsigned* a2, int a3)
             {
                 char* r = *(char**)(q + 0xc);
                 if (2 < (int)((*(char**)(q + 0x14) - r) & 0xfffffffeU) && r != 0)
-                    FUN_00f47380(r);
+                    operator delete[](r);
             }
             char* base = *(char**)p;
             if (base != 0 && *(int*)(base - 4) != 0)
-                FUN_00f47380(base);
+                operator delete[](base);
             a1 += 6;
             a3 += 0x18;
         } while (a1 != a2);
@@ -7665,7 +7664,7 @@ void SL71::v0a6d0(void* a2)
     {
         FUN_00a007d0(1);
         FUN_00a01c70();
-        FUN_00f47380(v2);
+        operator delete[](v2);
         *(void**)(c + 0x30) = 0;
     }
     *(void**)(c + 4) = 0;
@@ -7683,7 +7682,7 @@ void SL71::v0a6d0(void* a2)
     if (obj)
     {
         ((creature_model_inst*)(size_t)obj)->Destruct();
-        FUN_00f47380((void*)(size_t)obj);
+        operator delete[]((void*)(size_t)obj);
     }
     *(int*)(inst + 0x2c0) = 0;
     if (keep)
@@ -7766,7 +7765,7 @@ void SL71::v0a930()
                 FUN_00921880(it, self + 0x1c);
                 if (*(int*)(it + 0x18) != 0)
                     FUN_009c26a0((void*)(size_t)*(int*)(it + 0x18));
-                FUN_00f47380(it);
+                operator delete[](it);
                 done += 1;
                 it = (char*)next;
                 continue;
@@ -7794,7 +7793,7 @@ void SL71::v0aa20(unsigned key)
     FUN_00921880(n, &this->tree.end);
     if (n->job != 0)
         n->job->Release();
-    FUN_00f47380(n);
+    operator delete[](n);
 }
 
 // @ 0x00a0aaa0

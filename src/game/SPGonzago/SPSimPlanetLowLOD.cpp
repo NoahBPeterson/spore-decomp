@@ -14,6 +14,7 @@ extern "C" char g_1694bb0[];
 extern "C" char g_1694bb4[];
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
 #include "SP/cPlanet.h"
 #include "SP/cSimPlanetLowLOD.h"
@@ -63,7 +64,6 @@ void*  __cdecl FUN_00b1fdb0(void* self); // 0x00b1fdb0 cGameNounManager::GetAvat
 void*  __cdecl FUN_00b3d2a0(void);   // 0x00b3d2a0 SP::StarManager
 void*  __cdecl FUN_00885c90(void* self); // 0x00885c90
 void   __cdecl FUN_00705250(void* dst, void* src, void* out); // 0x00705250 copy
-void   __cdecl FUN_00f47380(void* p); // 0x00f47380 operator_delete_array
 struct HtC { void DoFreeNodes(void* a, void* b); }; // FUN_007611f0 _ht_DoFreeNodes (thiscall)
 struct FindC { void* Find(void* key); };            // FUN_00c7eaf0 (thiscall, ecx=container)
 struct MMC { void* GetMissionList(); };             // FUN_00fedd50 (thiscall, ecx=mission manager)
@@ -1629,13 +1629,13 @@ void __fastcall FUN_00c7fdd0(void* self, void* dummy)
     char* ht = (char*)self + 0x2080;
     ((HtC*)ht)->DoFreeNodes(*(void**)(ht + 4), *(void**)(ht + 8));
     *(void**)(ht + 0xc) = 0;
-    if (*(u32*)(ht + 8) > 1) FUN_00f47380(*(void**)(ht + 4));
+    if (*(u32*)(ht + 8) > 1) operator delete[](*(void**)(ht + 4));
   }
   {
     char* ht = (char*)self + 0x2060;
     ((HtC*)ht)->DoFreeNodes(*(void**)(ht + 4), *(void**)(ht + 8));
     *(void**)(ht + 0xc) = 0;
-    if (*(u32*)(ht + 8) > 1) FUN_00f47380(*(void**)(ht + 4));
+    if (*(u32*)(ht + 8) > 1) operator delete[](*(void**)(ht + 4));
   }
   ((GonzagoC*)((char*)self + 0x2038))->Dtor();
   ((GonzagoC*)((char*)self + 0x2010))->Dtor();
@@ -1663,13 +1663,13 @@ void __fastcall FUN_00c7ff00(void* self, void* dummy)
     char* ht = (char*)self + 0x28;
     ((HtC*)ht)->DoFreeNodes(*(void**)(ht + 4), *(void**)(ht + 8));
     *(void**)(ht + 0xc) = 0;
-    if (*(u32*)(ht + 8) > 1) FUN_00f47380(*(void**)(ht + 4));
+    if (*(u32*)(ht + 8) > 1) operator delete[](*(void**)(ht + 4));
   }
   {
     char* ht = (char*)self + 8;
     ((HtC*)ht)->DoFreeNodes(*(void**)(ht + 4), *(void**)(ht + 8));
     *(void**)(ht + 0xc) = 0;
-    if (*(u32*)(ht + 8) > 1) FUN_00f47380(*(void**)(ht + 4));
+    if (*(u32*)(ht + 8) > 1) operator delete[](*(void**)(ht + 4));
   }
 }
 
@@ -1862,7 +1862,7 @@ u32 __fastcall FUN_00c81ab0(void* self, void* /*edx*/, void* arg1, float* pos, c
     }
   }
   if (first != 0 && first[-1] != 0) {
-    FUN_00f47380(first);
+    operator delete[](first);
   }
   return ret;
 }

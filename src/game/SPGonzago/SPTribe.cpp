@@ -10,6 +10,7 @@ extern "C" char g_1695460[];
 
 #include <intrin.h>
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
 #include "EA/IO/StreamAdapter.h"
 #include "SP/cTotemPole.h"
@@ -1445,10 +1446,8 @@ struct cSpear {
 // ---- items of slice s00c91ca0 end
 
 // ---- items of slice s00c92a90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_00f47380(void* p);                                                              // operator delete[]
 extern "C" const char FUN_00_ALLOC_FILE[];                                                                   // EASTL allocator.h path string
 extern int DAT_0157b7d0;                                              // type descriptor handed to the serializer
-extern "C" void* __cdecl FUN_00f473a0(uint32_t n, const char* name, int a, int b, const char* file, int line); // operator new
 #define VF(p, off) (*(void**)((char*)(*(void**)p) + (off)))
 struct Vec3_s00c9_2a90 {
     float x; // @0x00
@@ -5779,7 +5778,7 @@ void __thiscall Deque::FUN_00c92b70(void)
         if (v)
             ((void(__thiscall*)(int*))VF(v, 4))(v);
         if (mp0c)
-            FUN_00f47380(mp0c);
+            operator delete[](mp0c);
         int** arr = (int**)((char*)mpp14 + 4);
         mpp14 = arr;
         mp0c = (int*)*arr;
@@ -5797,7 +5796,7 @@ void __thiscall Deque::FUN_00c92bd0(int** p)
         ((void(__thiscall*)(int*))VF(v, 0))(v);
     if ((((int)((char*)mp24 - (char*)mp00) >> 2) + 1) >= mn04)
         FUN_01044f80(1, 1);
-    void* blk = FUN_00f473a0(0x100, "Simulator", 0, 0, FUN_00_ALLOC_FILE, 0xd1);
+    void* blk = operator new[](0x100, "Simulator", 0, 0, FUN_00_ALLOC_FILE, 0xd1);
     *(void**)((char*)mp24 + 4) = blk;
     if (mpp18 != 0) {
         *mpp18 = v;
@@ -5913,7 +5912,7 @@ char* __cdecl FUN_00c92f80(char* first, char* last, char* out)
         do {
             void* a = *(void**)(p + 4);
             if (a != 0 && *(int*)((char*)a - 4) != 0)
-                FUN_00f47380(a);
+                operator delete[](a);
             void* b = *(void**)p;
             if (b)
                 ((void(__thiscall*)(void*))VF(b, 4))(b);
@@ -5958,7 +5957,7 @@ void __stdcall FUN_00c93690(uint32_t first, uint32_t last)
         do {
             void* a = *(void**)(p + 4);
             if (a != 0 && *(int*)((char*)a - 4) != 0)
-                FUN_00f47380(a);
+                operator delete[](a);
             void* b = *(void**)p;
             if (b)
                 ((void(__thiscall*)(void*))VF(b, 4))(b);
@@ -5982,7 +5981,7 @@ void __stdcall FUN_00c93700(uint32_t array, uint32_t count)
         while (p != 0) {
             char* next = *(char**)(p + 0x68);
             ((ActionCircle*)(p + 4))->dtor();
-            FUN_00f47380(p);
+            operator delete[](p);
             p = next;
         }
         *(uint32_t*)(array + i * 4) = 0;
@@ -7009,7 +7008,7 @@ u32 CHash::FUN_00c96a00(void* pKey)
             break;
         *link = cur->pNext;
         SELF(&cur->mGap04[0x00])->FUN_00abf900();
-        FUN_00f47380(cur);
+        operator delete[](cur);
         --mW0c;
     }
     return before - mW0c;
@@ -7759,7 +7758,7 @@ cTribe_s00c9_9140* __cdecl CreatePlayerTribe(int a, int b, int c, cSpeciesProfil
 
     if (((unsigned)name.mpCap - (unsigned)name.mpBegin & 0xfffffffe) > 2 &&
         name.mpBegin != 0)
-        FUN_00f47380(name.mpBegin);
+        operator delete[](name.mpBegin);
 
     return tribe;
 }

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cEmpire.h"
@@ -892,7 +893,6 @@ using SP::cSPSpaceTrading_s0103_e8e0;
 
 // ---- items of slice s0103fe90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_0067de30(void);                       // 0x0067de30 SP::PropertyManager
-extern "C" void  __cdecl FUN_00f47380(void* p);                    // 0x00f47380 operator_delete_array
 extern "C" void  __cdecl FUN_006a1250(void* obj, int key, void* out); // 0x006a1250 SP::GetPropertyAsKey
 extern "C" void  __cdecl FUN_0011e07ef(void* fn);                  // 0x011e07ef lib_crt::atexit
 extern "C" void* __cdecl FUN_01021260(void);                       // 0x01021260 cSPLivingUniverse::GetActivePlanet
@@ -4700,7 +4700,7 @@ void __thiscall cSPSpaceTrading_s0103_fe90::FUN_01040610()
     }
     FUN_01040220();
     if (local[0] != 0 && *(int*)((char*)local[0] - 4) != 0) {
-        FUN_00f47380(local[0]);
+        operator delete[](local[0]);
     }
 }
 
