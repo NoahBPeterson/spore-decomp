@@ -37,8 +37,8 @@
 ../src/game/SPGonzago/_at_00b60000.cpp  ?ShutdownColorManager@@YAXXZ  00b6e6d0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ??1cColorSet@@UAE@XZ  00b6edf0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?clear@cColorSet@@QAEXXZ  00b6ee10  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00b60000.cpp  ?GetColor@@YAAAUVec3@@I@Z  00b6f0c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00b60000.cpp  ?SetBaseColor@@YAXUVec3@@@Z  00b6f140  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?GetIDColor@cSPIdentity@SP@@SAABUcSPColorRGB@@I@Z  00b6f0c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?SetBaseColor@@YAXUcSPColorRGB@@@Z  00b6f140  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ??0cColorSet@@QAE@XZ  00b6f280  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b66460@@YAXPBURadialRay@@PAVhkWorld_s00b6_5b10@@PAURayObjList@@_NIPAURayHitResult@@@Z  00b66460  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?Collector_DeletingDtor@@YIPAXPAXHD@Z  00b67360  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
@@ -46,5 +46,5 @@
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b686a0@@YAXPAH@Z  00b686a0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b67610@@YAHH@Z  00b67610  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6a530@@YAXXZ  00b6a530  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00b60000.cpp  ?Save@cSimulatorUIStore@@QAEXPAUIStreamHost@@@Z  00b6e2d0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?Write@cSPIdentity@SP@@UBE_NAAVcIObjectDatabaseOStream@2@@Z  00b6e2d0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b67440@@YAXMPBXPAX@Z  00b67440  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
