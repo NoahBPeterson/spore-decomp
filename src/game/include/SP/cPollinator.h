@@ -18,6 +18,7 @@
 
 namespace EA { namespace Internet { class HTTPClient; class HTTPRequest; } }
 namespace EA { namespace ResourceMan { class Key; } }
+namespace EA { struct Variant; }
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SP { namespace Feed { struct FeedDescription; } }
 namespace SP { namespace Pollen { class cAssetDirectory; class cITransaction; } }
@@ -51,6 +52,9 @@ class cPollinator : public EA::Messaging::IHandler /* +0x0 */ {
   virtual bool HandleMessage(unsigned int, void *);                      // slot 1, 0x00611860
 
   void SetEnabledState(unsigned int);                                    // 0x0060cec0
+  void UpdateProperty(unsigned int, EA::ResourceMan::Key const &);       // 0x0060d860
+  void UpdateProperty2(unsigned int, EA::ResourceMan::Key const *, EA::Variant *); // 0x0060d920
+  void UpdatePropertyInt(unsigned int, EA::ResourceMan::Key const *, unsigned __int64 const *, unsigned int); // 0x0060e600
   void HandlePollinateRequest(EA::ResourceMan::Key const &);             // 0x0060ee90, protected
   bool Init();                                                           // 0x0060f910
   void ProcessTransactionQueue();                                        // 0x00610140, protected
@@ -61,6 +65,7 @@ class cPollinator : public EA::Messaging::IHandler /* +0x0 */ {
   void UnsubscribeToFeed(char const *);                                  // 0x00610810
   void CancelTransactions(unsigned int);                                 // 0x00611170, protected
   void HandleTransactionResult(void *);                                  // 0x006111c0, protected
+  void CancelAllTransactions();                                          // 0x00611540
   eastl::vector<SP::Feed::FeedDescription, eastl::sp_vector_allocator> const & MySporecasts(); // dev only
   eastl::vector<SP::Feed::FeedDescription, eastl::sp_vector_allocator> const & MySubscriptions(); // dev only
   SP::Pollen::cAssetDirectory * AssetDirectory();                        // dev only

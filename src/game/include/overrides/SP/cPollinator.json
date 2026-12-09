@@ -1,0 +1,27 @@
+{
+  "SP::cPollinator": {
+    "extra_methods": [
+      {
+        "decl": "void UpdateProperty(unsigned int, EA::ResourceMan::Key const &)",
+        "va": "0060d860",
+        "evidence": "retail 0x0060d860 (SPPollinator.cpp, byte-exact) is a thiscall that reads this+0x58 (mpAsssetDirectory), looks up the key's asset metadata and sets property id to the 64-bit server id; the dev PDB has no method for it"
+      },
+      {
+        "decl": "void UpdateProperty2(unsigned int, EA::ResourceMan::Key const *, EA::Variant *)",
+        "va": "0060d920",
+        "evidence": "retail 0x0060d920 (SPPollinator.cpp, byte-exact) is a thiscall called by 0x0060e600 on the same this; it sets property id for the key's server id to the given Variant; the dev PDB has no method for it"
+      },
+      {
+        "decl": "void UpdatePropertyInt(unsigned int, EA::ResourceMan::Key const *, unsigned __int64 const *, unsigned int)",
+        "va": "0060e600",
+        "evidence": "retail 0x0060e600 (SPPollinator.cpp, byte-exact) builds a Variant with Construct(kTypeUint64, kfConstruct|kfCArray, values, 8, count) and calls 0x0060d920 on the same this; the dev PDB has no method for it"
+      },
+      {
+        "decl": "void CancelAllTransactions()",
+        "va": "00611540",
+        "evidence": "retail 0x00611540 (SPPollinator.cpp, byte-exact) is a thiscall that calls CancelTransactions (0x00611170) on the same this with 0x3c88992; the dev PDB has no method for it"
+      }
+    ],
+    "evidence": "extra methods only; layout is the PDB layout"
+  }
+}
