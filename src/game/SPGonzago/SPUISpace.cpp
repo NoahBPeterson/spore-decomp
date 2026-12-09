@@ -942,7 +942,7 @@ extern void* FUN_00b3d3f0(int a, int b);                                // 0xb3d
 extern void* FUN_00b3d3e0(int,int,int,int,int,int);                     // 0xb3d3e0 SP::EventLog
 extern void* FUN_00a206f0();                                            // 0xa206f0 EA::Audio::GetSystemAT
 extern void  FUN_00807cb0(void* a, void* b);                            // 0x807cb0
-extern void* FUN_008099a0(void* a, int b, int c);                       // 0x8099a0 SPUIHelpers::BeginModal
+void SPUIHelpers_BeginModal();   // 0x008099a0
 extern void* FUN_0067cac0(int a, int b);                                // 0x67cac0
 extern void* FUN_0067de30();                                            // 0x67de30 SP::PropertyManager
 extern void  FUN_006a1360(void* prop, int key, void* out);              // 0x6a1360 SP::GetPropertyAsText
@@ -8896,7 +8896,7 @@ void cSPUISpace_s0106_ada0::FUN_0106ada0()
     child = ((VFn_pii)VSLOT(win, 0xf0))(win, 0x678cd68, 1);
     ((VFn_vi)VSLOT(child, 0x80))(child, (int)name.mBegin);
 
-    FUN_008099a0(win, 0, 0);
+    SPUIHelpers_BeginModal();
     ((VFn_vi)VSLOT(win, 0x104))(win, (int)this);
 
     void* hints = FUN_0067cac0(0, 1);
@@ -9117,7 +9117,7 @@ void cSPUISpace_s0106_ada0::FUN_0106b630()
 
     void* tribe2 = ((Engine*)FUN_01002bd0())->FUN_00bfc5f0();
     ((GameNounManager*)tribe2)->mHasSetiBadge = 0;
-    FUN_008099a0(win, 0, 0);
+    SPUIHelpers_BeginModal();
     void* hints = FUN_0067cac0(1, 1);
     ((Engine*)hints)->FUN_0067c420(1, 1);
 
