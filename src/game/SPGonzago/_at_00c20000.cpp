@@ -1859,40 +1859,35 @@ int ConstraintTable::remove(uint* keyPtr)
     int  before = count;
     ConstraintNode** slot = &buckets[*keyPtr % size];
 
-    if (*slot == 0)
-        goto done;
+    if (*slot != 0) {
+        // walk to the first node whose key matches (or to the end of the chain)
+        while (*keyPtr != (*slot)->key && (*slot)->next != 0)
+            slot = &(*slot)->next;
 
-    // walk to the first node whose key matches (or to the end of the chain)
-    while (*keyPtr != (*slot)->key && (*slot)->next != 0)
-        slot = &(*slot)->next;
+        // unlink every consecutive node that carries this key
+        while (*slot != 0 && *keyPtr == (*slot)->key) {
+            ConstraintNode* node = *slot;
+            *slot = node->next;
 
-    if (*slot == 0)
-        goto done;
+            uchar* p = (uchar*)node + 0x824;
+            for (int i = 7; i >= 0; --i) {
+                void* o = *(void**)(p - 4);
+                p -= 4;
+                if (o != 0)
+                    (*(void (__thiscall**)(void*))(*(int*)o + 4))(o);
+            }
 
-    // unlink every consecutive node that carries this key
-    while (*slot != 0 && *keyPtr == (*slot)->key) {
-        ConstraintNode* node = *slot;
-        *slot = node->next;
+            uchar* q = (uchar*)node + 0x804;
+            for (int i = 7; i >= 0; --i) {
+                q -= 0x100;
+                ((cNodeSub*)q)->Destroy();
+            }
 
-        uchar* p = (uchar*)node + 0x824;
-        for (int i = 7; i >= 0; --i) {
-            void* o = *(void**)(p - 4);
-            p -= 4;
-            if (o != 0)
-                (*(void (__thiscall**)(void*))(*(int*)o + 4))(o);
+            operator_delete__(node);
+            count--;
         }
-
-        uchar* q = (uchar*)node + 0x804;
-        for (int i = 7; i >= 0; --i) {
-            q -= 0x100;
-            ((cNodeSub*)q)->Destroy();
-        }
-
-        operator_delete__(node);
-        count--;
     }
 
-done:
     return before - count;
 }
 
@@ -2030,18 +2025,21 @@ void __cdecl FUN_00c29d80(cOrientation* self, float* dir, float param2, float pa
     float extra = 0.0f;
     if (1e-6f < param4) {
         float sign = g_168de28;
+        bool negate = true;
         if (rate <= (g_1572420 - a) * scale) {
             if ((-a - g_1572420) * scale <= rate)
-                goto step;
-            sign = -g_168de28;
+                negate = false;
+            else
+                sign = -g_168de28;
         }
-        *(uint*)&local[0] ^= 0x80000000;
-        *(uint*)&local[1] ^= 0x80000000;
-        *(uint*)&local[2] ^= 0x80000000;
-        *(uint*)&local[3] ^= 0x80000000;
-        extra = sign;
+        if (negate) {
+            *(uint*)&local[0] ^= 0x80000000;
+            *(uint*)&local[1] ^= 0x80000000;
+            *(uint*)&local[2] ^= 0x80000000;
+            *(uint*)&local[3] ^= 0x80000000;
+            extra = sign;
+        }
     }
-step:
     {
         float d = a - extra;
         if (1e-6f <= fabsf(d)) {
@@ -2217,7 +2215,8 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
         Vector3 hitVelocity = sNoVelocity;
         cGameData* gameObj = obj->CastGameData(kGameDataType);
         uint32_t noun = gameObj->GetNounID();
-        float overrideRadius;
+        float overrideRadius = 0.0f;
+        bool haveOverride = false;
         Vector3 predicted;
 
         switch (noun)
@@ -2228,11 +2227,11 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
                     continue;
                 radiusScale = 0.5f;
             }
-            goto use_bounds;
+            break;
 
         case kTribeTool:
             bUseMesh = true;
-            goto use_bounds;
+            break;
 
         case kGamePlant:
         case kGameBundle:
@@ -2248,13 +2247,13 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
             cOrnament* ornament = (cOrnament*)GameDataCast(gameObj, noun);
             if (ornament->mKind == 1) {
                 if (ornament->mType == 0xb || ornament->mType == 0xf)
-                    goto use_bounds;
+                    break;
                 continue;
             }
             if (ornament->mKind != 0x5d97f762)
                 continue;
             bUseMesh = true;
-            goto use_bounds;
+            break;
         }
 
         case kTribeHut:
@@ -2265,7 +2264,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
             if (1.5258789e-05f > dz * dz + dy * dy + dx * dx)
                 continue;
             bUseMesh = true;
-            goto use_bounds;
+            break;
         }
 
         case kEgg:
@@ -2275,10 +2274,11 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
             cEgg* egg = (cEgg*)GameDataCast(gameObj, noun);
             if (egg->mpOwner && egg->mpOwner->mpTribe == tribe) {
                 radiusScale = 2.0f;
-                goto use_bounds;
+                break;
             }
             overrideRadius = kNestAvoidRadius;
-            goto use_override;
+            haveOverride = true;
+            break;
         }
 
         case kInteractiveOrnament:
@@ -2296,18 +2296,18 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
             if (orn && orn->mpUser == creature)
                 continue;
             bUseMesh = true;
-            goto use_bounds;
+            break;
         }
 
         case kTotemPole:
             bUseMesh = true;
-            goto use_bounds;
+            break;
 
         case kTribeFoodMat:
         {
             cTribeFoodMat* mat = (cTribeFoodMat*)GameDataCast(gameObj, kTribeFoodMat);
             if (mat->mpState->IsEmpty() != 0)
-                goto use_bounds;
+                break;
             cSpatialObject* matSpatial = &mat->mSpatial;
             float matRadius = matSpatial->GetBoundingRadius();
             const Vector3& matPos = matSpatial->GetPosition();
@@ -2317,7 +2317,8 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
             if (matRadius * matRadius > dz * dz + dy * dy + dx * dx)
                 continue;
             overrideRadius = matRadius;
-            goto use_override;
+            haveOverride = true;
+            break;
         }
 
         case kNest:
@@ -2334,20 +2335,21 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
             if (r * r > dz * dz + dy * dy + dx * dx)
                 continue;
             if (!animal)
-                goto use_bounds;
+                break;
             overrideRadius = kNestAvoidRadius;
-            goto use_override;
+            haveOverride = true;
+            break;
         }
 
         case kBuildingScenario:
         {
             if (creature->IsPlayerControlled()) {
                 bUseMesh = true;
-                goto use_bounds;
+                break;
             }
             cBuilding* building = GameDataToBuilding(gameObj);
             if (!building)
-                goto use_bounds;
+                break;
             cCollisionMeshList* meshes = building->GetCollisionMeshes();
             int numMeshes = meshes->size();
             Transform xf;
@@ -2364,7 +2366,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
                     if (1.5258789e-05f > curDist) {
                         curDist = 0.0f;
                         distSq = 0.0f;
-                        goto use_bounds;
+                        break;
                     }
                     distSq = curDist * curDist;
                     hitPos.x = pos->x + dir->x * curDist;
@@ -2373,7 +2375,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
                 }
             }
             if (1.5258789e-05f > curDist)
-                goto use_bounds;
+                break;
             continue;
         }
 
@@ -2455,6 +2457,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
             bool bOtherMoving =
                 otherVel.z * otherVel.z + otherVel.y * otherVel.y + otherVel.x * otherVel.x > 1.5258789e-05f;
             bool bSameWay = false;
+            bool trySlowDown = true;
             if (bOtherMoving && Dot3(normalized_safe(otherVel), *dir) > 0.7f) {
                 bSameWay = true;
             }
@@ -2463,36 +2466,40 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
                 bSameWay = false;
                 cLocomotionGoal* goal = otherLoco->GetGoal();
                 if (goal->mGoalType == 0 || otherLoco->IsNearGoal())
-                    goto predict;
-
-                // heading toward the first few waypoints
-                Vector3 objPosCopy = *objPos;
-                Vector3 heading;
-                heading.x = goal->mTarget.x - objPosCopy.x;
-                heading.y = goal->mTarget.y - objPosCopy.y;
-                heading.z = goal->mTarget.z - objPosCopy.z;
-                const uint32_t kMaxWaypoints = 3;
-                uint32_t numWaypoints = goal->GetNumWaypoints();
-                uint32_t n = (kMaxWaypoints < numWaypoints) ? kMaxWaypoints : numWaypoints;
-                const cLocomotionGoal::Waypoint* wp = goal->mpWaypoints;
-                for (; n != 0; n--, wp++) {
-                    heading.x = wp->mPos.x - objPosCopy.x + heading.x;
-                    heading.y = wp->mPos.y - objPosCopy.y + heading.y;
-                    heading.z = wp->mPos.z - objPosCopy.z + heading.z;
-                }
-                heading = normalized_safe(heading);
-                if (!(heading.x * dir->x + heading.z * dir->z + heading.y * dir->y > 0.7f))
-                    goto predict;
-                if (!bOtherMoving) {
-                    float otherSpeed = otherLoco->GetMaxSpeed();
-                    otherVel.x = heading.x * otherSpeed;
-                    otherVel.y = heading.y * otherSpeed;
-                    otherVel.z = heading.z * otherSpeed;
+                    trySlowDown = false;
+                else
+                {
+                    // heading toward the first few waypoints
+                    Vector3 objPosCopy = *objPos;
+                    Vector3 heading;
+                    heading.x = goal->mTarget.x - objPosCopy.x;
+                    heading.y = goal->mTarget.y - objPosCopy.y;
+                    heading.z = goal->mTarget.z - objPosCopy.z;
+                    const uint32_t kMaxWaypoints = 3;
+                    uint32_t numWaypoints = goal->GetNumWaypoints();
+                    uint32_t n = (kMaxWaypoints < numWaypoints) ? kMaxWaypoints : numWaypoints;
+                    const cLocomotionGoal::Waypoint* wp = goal->mpWaypoints;
+                    for (; n != 0; n--, wp++) {
+                        heading.x = wp->mPos.x - objPosCopy.x + heading.x;
+                        heading.y = wp->mPos.y - objPosCopy.y + heading.y;
+                        heading.z = wp->mPos.z - objPosCopy.z + heading.z;
+                    }
+                    heading = normalized_safe(heading);
+                    if (!(heading.x * dir->x + heading.z * dir->z + heading.y * dir->y > 0.7f))
+                        trySlowDown = false;
+                    else if (!bOtherMoving) {
+                        float otherSpeed = otherLoco->GetMaxSpeed();
+                        otherVel.x = heading.x * otherSpeed;
+                        otherVel.y = heading.y * otherSpeed;
+                        otherVel.z = heading.z * otherSpeed;
+                    }
                 }
             }
 
+            if (trySlowDown)
             {
                 // would slowing down to 50% / 10% avoid the collision?
+                bool avoided = false;
                 float speedFactors[2];
                 speedFactors[0] = 0.5f;
                 speedFactors[1] = 0.1f;
@@ -2510,12 +2517,14 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
                         result->mpObject = gameObj;
                         result->mSpeedFactor = f;
                         result->mbHeadOn = !bSameWay;
-                        goto next;
+                        avoided = true;
+                        break;
                     }
                 }
+                if (avoided)
+                    continue;
             }
 
-        predict:
             {
                 // treat the other creature as a sphere at its predicted position; the
                 // radius override is the closest-approach time (as in the original)
@@ -2526,20 +2535,17 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
                 hitVelocity = otherVel;
                 objPos = &predicted;
                 overrideRadius = t;
-                goto use_override;
+                haveOverride = true;
+                break;
             }
         }
 
         default:
-            goto use_bounds;
+            break;
         }
 
-    use_override:
-        if (overrideRadius != 0.0f)
-            goto have_radius;
-    use_bounds:
-        overrideRadius = obj->GetBoundingRadius();
-    have_radius:
+        if (!haveOverride || overrideRadius == 0.0f)
+            overrideRadius = obj->GetBoundingRadius();
         {
             float scaledRadius = overrideRadius * radiusScale;
             float sweepRadius = scaledRadius + radius;
@@ -2569,17 +2575,14 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
             result->mVelocity = hitVelocity;
             if (1.5258789e-05f > curDist) {
                 curDist = 0.0f;
-                goto done;
+                break;
             }
             distSq = curDist * curDist;
             hitPos.x = pos->x + dir->x * curDist;
             hitPos.y = pos->y + dir->y * curDist;
             hitPos.z = pos->z + dir->z * curDist;
         }
-    next:
-        ;
     }
-done:
 
     // terrain
     int terrainFlags = 0;
@@ -2762,11 +2765,9 @@ unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vec3_s00c2_c7b
         self->flags |= 0x20;
     } else {
         self->flags &= 0xffffffdf;
-        if (state < 3)
-            goto small;
     }
 
-    {
+    if (state >= 3) {
     *pScale = 1.0f;
     self->flags &= 0xffffffe4;
     if (state != 5 && hits[0].id != 0 &&
@@ -2855,10 +2856,7 @@ unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vec3_s00c2_c7b
     }
     if (vec.mpBegin && ((int*)vec.mpBegin)[-1] != 0)
         operator_delete__(vec.mpBegin);
-    }
-    goto done;
-small:
-    if (path->mode & 2) {
+    } else if (path->mode & 2) {
         self->flags &= 0xffffffe4;
     } else {
         FUN_00cadb50_s00c2_c7b0(GetTraceCache(self)->hits);
@@ -2875,7 +2873,6 @@ small:
             break;
         }
     }
-done:
     return state;
 }
 
@@ -2946,14 +2943,15 @@ void __stdcall F00c2d220(Ctx* ctx)
         ctx->out.x = 0.0f; ctx->out.y = 0.0f; ctx->out.z = 0.0f;
         return;
     }
+    bool skipApproach = false;
     if (arrived) {
         F(unsigned, c, 0x330) &= 0xfffffff4;
-        goto L71a;
+        skipApproach = true;
+    } else if (st->mode == 0) {
+        skipApproach = true;
     }
-    if (st->mode == 0)
-        goto L71a;
 
-    {
+    if (!skipApproach) {
         bool f12 = F(float, ctx->obj, 0x1a0) != 0.0f;
         near_ = ctx->obj->Within(dist * dist, st20);
         if (f12) {
@@ -2981,42 +2979,43 @@ void __stdcall F00c2d220(Ctx* ctx)
                 arrived = F(uint8_t, c, 0xf90) != 0;
         }
         F289b0(ctx, c, st, near_, dist);
-        if (near_) {
-            StEntry* b = st->begin;
-            if (b == st->end) {
-                arrived = false;
-                if (st->mode != 3 && st->mode != 2)
-                    speed = 0.0f;
-                goto L66c;
+        bool limitScale = true;
+        do {
+            if (near_) {
+                StEntry* b = st->begin;
+                if (b == st->end) {
+                    arrived = false;
+                    if (st->mode != 3 && st->mode != 2)
+                        speed = 0.0f;
+                    break;
+                }
+                if (st->flags4c & 1)
+                    arrived = true;
+                memcpy(&st->pos, b, sizeof(StEntry));
+                st->F47520(b);
+                F28290(c, &st->pos, &dist);
+                near_ = false;
             }
-            if (st->flags4c & 1)
-                arrived = true;
-            memcpy(&st->pos, b, sizeof(StEntry));
-            st->F47520(b);
-            F28290(c, &st->pos, &dist);
-            near_ = false;
-        }
-        if (!arrived)
-            goto L66c;
-        if (TestBit(F(unsigned, c, 0xb58), 9)) {
-            if (g_169e381 || g_169e37e || isMode) {
-                arrived = false;
-                goto L66c;
+            if (!arrived)
+                break;
+            if (TestBit(F(unsigned, c, 0xb58), 9)) {
+                if (g_169e381 || g_169e37e || isMode) {
+                    arrived = false;
+                    break;
+                }
             }
-        }
-        if (f12)
-            goto L66c;
-        if (!(st->flags4c & 1))
-            goto L66c;
-        arrived = F2c7b0(c, st, &heading, &scale, style) != 0;
-        goto L693;
-    L66c:
-        {
+            if (f12)
+                break;
+            if (!(st->flags4c & 1))
+                break;
+            arrived = F2c7b0(c, st, &heading, &scale, style) != 0;
+            limitScale = false;
+        } while (0);
+        if (limitScale) {
             Info2b110* r = F2b110(c);
             if (r->f4 != 0 && 1.0f > r->f8)
                 scale = r->f8;
         }
-    L693:
         if (arrived)
             F2cac0(c, &heading, st, &near_, &dist, &scale, style);
         if (F283d0(ctx, c))
@@ -3026,7 +3025,6 @@ void __stdcall F00c2d220(Ctx* ctx)
         st->f68 = dist;
     }
 
-L71a:
     Vector3 dir;
     Vector3 goal;
     Vector3 tmp;
@@ -3050,9 +3048,7 @@ L71a:
     uint8_t bit9 = (uint8_t)TestBit(F(unsigned, c, 0xb58), 9);
     if (st->mode == 0) {
         speed = 0.0f;
-        goto L9d9;
-    }
-    if (speed > 0.0f && (!near_ || !f13) && cc && F(uint8_t, cc, 0xf90)) {
+    } else if (speed > 0.0f && (!near_ || !f13) && cc && F(uint8_t, cc, 0xf90)) {
         void* animPtr = 0;
         int animId;
         F(Anim*, cc, 0xb54)->Q58(&animId, 0, 0, &animPtr);
@@ -3071,7 +3067,6 @@ L71a:
             }
         }
     }
-L9d9:
     float maxDist;
     {
         float cap = 20.0f;
@@ -3085,8 +3080,9 @@ L9d9:
         goal.x = p->x + st->dir.x;
         goal.y = p->y + st->dir.y;
         goal.z = p->z + st->dir.z;
-    } else if (F(uint8_t, c, 0xb5c) && c->F0ee60()) {
-        if (!isMode) {
+    } else {
+        bool followTarget = F(uint8_t, c, 0xb5c) && c->F0ee60();
+        if (followTarget && !isMode) {
             Obj2* o2 = c->F0ee60()->Get8();
             Vector3* p2 = o2->GetPosition();
             Vector3* mp = LO->GetPosition();
@@ -3099,16 +3095,13 @@ L9d9:
             float d = maxDist - (r0 + r1);
             float t = (0.0f > d) ? 0.0f : d;
             if (t * t <= goal.x * goal.x + goal.z * goal.z + goal.y * goal.y)
-                goto Lbaa;
+                followTarget = false;
         }
-        {
+        if (followTarget) {
             Vector3* gp = c->F0ee60()->Get8()->GetPosition();
             goal = *gp;
             reached = true;
-        }
-    } else {
-    Lbaa:
-        if (near_) {
+        } else if (near_) {
             float r = LO->GetRadius();
             goal.x = st->pos.x + dir.x * r;
             goal.y = st->pos.y + r * dir.y;
