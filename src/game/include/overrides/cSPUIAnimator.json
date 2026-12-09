@@ -1,0 +1,29 @@
+{
+  "cSPUIAnimator": {
+    "insert": [
+      {
+        "after": "mLastUpdateTime",
+        "name": "mbActive",
+        "size": 1,
+        "desc": "prim:bool"
+      }
+    ],
+    "evidence": "retail cSPUIAnimator is 0x20 (dev 0x18, generator re-laid 0x1c): its callers allocate 0x20 before the constructor 0x007f83e0 (SPUIPosse, SPUIAssetBrowser), the constructor writes a byte 0 to +0x1c, and Update 0x007f63b0 tests the byte at +0x1c before stepping the animations and stores whether any is still alive there (byte-exact in Spui/SPUIAnimation.cpp)."
+  },
+  "cSPUIAnimator::cAnimation": {
+    "extra_methods": [
+      {
+        "decl": "typedef bool (*ActionFunc)(cSPUIAnimator::cAnimation *, float, float, int, void *)",
+        "evidence": "the action callback's signature: Update 0x007f63b0 and RemoveAnimation 0x007f6210 call [anim+4] with (anim, elapsed, delta, action, 0) cdecl and test al"
+      }
+    ],
+    "retype": [
+      {
+        "name": "mActionFunc",
+        "type": "struct:ActionFunc",
+        "size": 4
+      }
+    ],
+    "evidence": "dev PDB types mActionFunc as a bare function pointer; retail calls it with five arguments and a bool result (see the ActionFunc typedef)"
+  }
+}

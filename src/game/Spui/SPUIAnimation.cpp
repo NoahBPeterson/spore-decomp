@@ -334,8 +334,6 @@ class SPUIAnimatorImpl {
   float mLastUpdateTime;               // +0x18
   bool mbActive;                       // +0x1c
 
-  SPUIAnimatorImpl();                                                            // 0x007f83e0
-  void Update();                                                                 // 0x007f63b0
   void AddAnimation(const AnimationStorage* anim, EA::COM::IRefCount* obj,
                     uint32_t type);                                              // 0x007f8d10
 };
@@ -563,7 +561,7 @@ bool cSPUIAnimator::Empty()
 }
 
 // @ 0x007f63b0
-void SPUIAnimatorImpl::Update()
+void cSPUIAnimator::Update()
 {
     float now = SPUIHelpers_GetElapsedSeconds();
     if (mbActive) {
@@ -571,19 +569,19 @@ void SPUIAnimatorImpl::Update()
         if (dt > g_maxFrameDelta)
             dt = g_maxFrameDelta;
         bool any = false;
-        for (uint32_t i = 0; i < mAnimationInfos.Size(); ++i) {
-            AnimationInfoStorage* entry = &mAnimationInfos.mpBegin[i];
-            if (entry->mpObject) {
+        for (uint32_t i = 0; i < mAnimationInfos.size(); ++i) {
+            cAnimationInfo* entry = &mAnimationInfos[i];
+            if (entry->mpObject.mpObject) {
                 bool alive = entry->mAnimation.mActionFunc(
-                    &entry->mAnimation, now, dt, cSPUIAnimator::cAnimation::kUpdate, 0);
+                    &entry->mAnimation, now, dt, cAnimation::kUpdate, 0);
                 if (alive) {
                     any = true;
                 } else {
                     entry->mAnimation.mActionFunc(
-                        &entry->mAnimation, 0.0f, 0.0f, cSPUIAnimator::cAnimation::kShutdown, 0);
-                    EA::COM::IRefCount* old = entry->mpObject;
+                        &entry->mAnimation, 0.0f, 0.0f, cAnimation::kShutdown, 0);
+                    EA::COM::IRefCount* old = entry->mpObject.mpObject;
                     if (old) {
-                        entry->mpObject = 0;
+                        entry->mpObject.mpObject = 0;
                         old->Release();
                     }
                 }
@@ -1520,9 +1518,13 @@ AnimInfoVector* AnimInfoVector::CopyConstruct(const AnimInfoVector* src)
 }
 
 // @ 0x007f83e0
-SPUIAnimatorImpl::SPUIAnimatorImpl()
-    : mAnimationInfos(), mLastUpdateTime(0.0f), mbActive(false)
+cSPUIAnimator::cSPUIAnimator()
 {
+    mAnimationInfos.mpBegin = 0;
+    mAnimationInfos.mpEnd = 0;
+    mAnimationInfos.mpCapacity = 0;
+    mLastUpdateTime = 0.0f;
+    mbActive = false;
 }
 
 // @ 0x007f8400
