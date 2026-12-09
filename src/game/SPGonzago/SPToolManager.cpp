@@ -767,8 +767,6 @@ __forceinline CPropertyList* GetToolProperty(uint32_t nID)
 }
 eastl::rbtree_node_base* __cdecl FUN_00921580(eastl::rbtree_node_base* pNode);   // 0x00921580 eastl::RBTreeIncrement (not declared in eastl/map.h yet)
 void  __cdecl FUN_00921880(eastl::rbtree_node_base* pNode, eastl::rbtree_node_base* pHeader); // 0x00921880 eastl::RBTreeErase (not declared yet)
-void  __cdecl FUN_006b5240();                               // 0x006b5240 SP::cString::~cString
-void  __cdecl FUN_006b5060();                               // 0x006b5060 SP::cString::cString
 void  __cdecl FUN_0104ef30();                               // 0x0104ef30 EraseEffectTree (thiscall + node)
 void  __cdecl FUN_00961d60();                               // 0x00961d60 eastl::hashtable::DoFreeNodes
 void  __cdecl FUN_00b5b9a0();                               // 0x00b5b9a0 cGonzagoSubsystem::~cGonzagoSubsystem
@@ -810,7 +808,7 @@ struct CToolManager
     /* 05ch */ eastl::rbtree_node_base mEffectAnchor; // eastl rbtree anchor: rightmost, leftmost (begin), root, color
     /* 06ch */ uint32_t mTreeCount;
     /* 070h */ uint8_t  mPad_070[4];
-    /* 074h */ uint8_t  mStrings[26 * 0x14]; // 26 SP::cString objects
+    /* 074h */ SP::cString mStrings[26];
     /* 27ch */ EA::Messaging::Server*   mpHandlerServer;
     /* 280h */ EA::Messaging::IHandler* mpHandler;
     /* 284h */ const unsigned int*      mpHandlerIds;
@@ -2607,11 +2605,11 @@ void __fastcall FUN_0104f740(CToolManager* pThis)
         EA::Messaging::RemoveHandler(pServer, pHandler, pIds, count, priority);
     }
 
-    char* pStr = (char*)pThis + 0x27c;
+    SP::cString* pStr = pThis->mStrings + 26;
     for (int i = 0; i < 26; ++i)
     {
-        pStr -= 0x14;
-        ((void(__thiscall*)(void*))FUN_006b5240)(pStr);
+        --pStr;
+        pStr->~cString();
     }
 
     ((void(__thiscall*)(void*, void*))FUN_0104ef30)(
@@ -2702,8 +2700,7 @@ CToolManager* __fastcall FUN_0104f960(CToolManager* pThis)
     pThis->mTreeCount = 0;
 
     for (int i = 0; i < 26; ++i)
-        ((void(__thiscall*)(void*))FUN_006b5060)(
-            (char*)pThis + 0x74 + i * 0x14);
+        new (&pThis->mStrings[i]) SP::cString;
 
     pThis->mpHandlerServer = 0;
     pThis->mpHandler = 0;
