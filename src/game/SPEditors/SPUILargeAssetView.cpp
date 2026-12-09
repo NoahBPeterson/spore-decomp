@@ -998,54 +998,64 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 			ResKey key = *((FnGetKey)VT(mp74)[0x40 / 4])(mp74);
 			if (key.type == 0x2b978c46)
 			{
-				uint32_t axis;
-				uint32_t nv;
+				enum { kNone, kSet, kReset };
+				uint32_t axis = 0;
+				uint32_t nv = 0;
+				int action = kNone;
 				switch (msg->field10)
 				{
 				case 0x31:
 					axis = 0xa426730b;
 					switch (KeyGetAxis(&key, axis))
 					{
-					case 0xcfb01b93: nv = 0xa8ec6f99; goto doSet;
-					case 0xa8ec6f99: nv = 0x5ece4770; goto doSet;
-					case 0: nv = 0xcfb01b93; goto doSet;
+					case 0xcfb01b93: nv = 0xa8ec6f99; action = kSet; break;
+					case 0xa8ec6f99: nv = 0x5ece4770; action = kSet; break;
+					case 0: nv = 0xcfb01b93; action = kSet; break;
 					case 0x5ece4770:
 					default:
-						goto doReset;
+						action = kReset;
+						break;
 					}
+					break;
 				case 0x32:
 					axis = 0xad56080c;
 					switch (KeyGetAxis(&key, axis))
 					{
-					case 0xfd159d91: nv = 0xb9de15f2; goto doSet;
-					case 0: nv = 0x17e5ef84; goto doSet;
-					case 0x17e5ef84: nv = 0xfd159d91; goto doSet;
+					case 0xfd159d91: nv = 0xb9de15f2; action = kSet; break;
+					case 0: nv = 0x17e5ef84; action = kSet; break;
+					case 0x17e5ef84: nv = 0xfd159d91; action = kSet; break;
 					case 0xb9de15f2:
 					default:
-						goto doReset;
+						action = kReset;
+						break;
 					}
+					break;
 				case 0x33:
 					axis = 0xf71fa311;
 					switch (KeyGetAxis(&key, axis))
 					{
-					case 0: nv = 0x0cac124d; goto doSet;
-					case 0x0cac124d: nv = 0x60a78928; goto doSet;
-					case 0x60a78928: nv = 0xc2ca9495; goto doSet;
+					case 0: nv = 0x0cac124d; action = kSet; break;
+					case 0x0cac124d: nv = 0x60a78928; action = kSet; break;
+					case 0x60a78928: nv = 0xc2ca9495; action = kSet; break;
 					case 0xc2ca9495:
 					default:
-						goto doReset;
+						action = kReset;
+						break;
 					}
+					break;
 				case 0x34:
 					axis = 0xbeb528cb;
 					switch (KeyGetAxis(&key, axis))
 					{
-					case 0x0a35d0f5: nv = 0x3360727f; goto doSet;
-					case 0: nv = 0x0a35d0f5; goto doSet;
-					case 0x3360727f: nv = 0x6aeb96a1; goto doSet;
+					case 0x0a35d0f5: nv = 0x3360727f; action = kSet; break;
+					case 0: nv = 0x0a35d0f5; action = kSet; break;
+					case 0x3360727f: nv = 0x6aeb96a1; action = kSet; break;
 					case 0x6aeb96a1:
 					default:
-						goto doReset;
+						action = kReset;
+						break;
 					}
+					break;
 				case 0x35:
 					KeyResetAxis(&key, 0xa426730b);
 					KeyResetAxis(&key, 0xad56080c);
@@ -1054,15 +1064,14 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 					KeyResetAxis(&key, 0x2db6dad3);
 					return false;
 				default:
-					goto tail;
+					break;
 				}
-			doReset:
-				KeyResetAxis(&key, axis);
-				goto recompute;
-			doSet:
-				KeySetValue(&key, nv);
-			recompute:
+				if (action != kNone)
 				{
+					if (action == kSet)
+						KeySetValue(&key, nv);
+					else
+						KeyResetAxis(&key, axis);
 					int a = KeyGetAxis(&key, 0xa426730b);
 					int b = KeyGetAxis(&key, 0xad56080c);
 					int c = KeyGetAxis(&key, 0xf71fa311);
@@ -1071,7 +1080,6 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 				}
 			}
 		}
-	tail:
 		{
 			ChildPanel* c = mp7c;
 			if (c)
