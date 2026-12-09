@@ -754,7 +754,7 @@ struct Vec68 {
 struct ClusterVec {
     SP::cClusterInfo* mpBegin; SP::cClusterInfo* mpEnd; SP::cClusterInfo* mpCap; int pad0c[2];
     void Resize(unsigned n);
-    void DoInsertValues(SP::cClusterInfo* pos, unsigned n, const SP::cClusterInfo& val);  // 0x007269b0
+    void DoInsertValues(SP::cClusterInfo* pos, unsigned n, const SP::cClusterInfo* val);  // 0x007269b0
     void Erase(SP::cClusterInfo* first, SP::cClusterInfo* last);  // 0x00726960
 };
 
@@ -2869,46 +2869,66 @@ void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alig
 }
 }  // namespace SP
 
+void __cdecl TouchPtr_69b0(SP::cClusterInfo**);
+int  __cdecl CIUninitCopy(int src, int srcEnd, int dst);  // 0x00721f50
+void __cdecl CIDestroyRange(int src, int srcEnd, int dst);  // 0x00720e60
+struct CIFalseTag { CIFalseTag() {} };
+void __cdecl CIFillN(int dst, unsigned n, const void* value, CIFalseTag tag);  // 0x00721ed0
+struct CICopyIter { SP::cClusterInfo* mpCurrent; CICopyIter(const CICopyIter& o) : mpCurrent(o.mpCurrent) {} };
+CICopyIter __cdecl CICopyBackward(void* a, void* b, void* c, CIFalseTag tag);  // 0x00721e50
+void __cdecl CIMoveRange(int src, int srcEnd, int dst);  // 0x00722ac0
+void __cdecl CIFillRange(int first, int last, const void* tmp);  // 0x00723bf0
+struct ClusterInfoTmp {
+    char pad[0x50];
+    eastl::vector<cSPVector2, eastl::sp_vector_allocator> mBoundaryCoords;
+    ClusterInfoTmp(const SP::cClusterInfo& o);  // 0x00721d80
+    ~ClusterInfoTmp() {}
+};
+
 // @ 0x007269b0
-void ClusterInfoDoInsertValues(SP::cClusterInfo** vec, SP::cClusterInfo* pos, unsigned n, const SP::cClusterInfo& val)
+void ClusterVec::DoInsertValues(SP::cClusterInfo* pos, unsigned n, const SP::cClusterInfo* val)
 {
-    if ((unsigned)(vec[2] - vec[1]) < n) {
-        int count = (int)(vec[1] - vec[0]);
-        unsigned cap = (count == 0) ? 1 : (unsigned)(count * 2);
-        unsigned need = (unsigned)count + n;
-        if (need < cap)
-            need = cap;
-        SP::cClusterInfo* newBuf = need ? (SP::cClusterInfo*)SP::SpAllocate(need * sizeof(SP::cClusterInfo)) : 0;
-        SP::cClusterInfo* oldEnd = vec[1];
-        SP::cClusterInfo* oldBeg = vec[0];
-        SP::cClusterInfo* mid = (SP::cClusterInfo*)FUN_00721f50((int)oldBeg, (int)pos, (int)newBuf);
-        FUN_00720e60((int)oldBeg, (int)pos, (int)newBuf);
-        FUN_00721ed0((int)mid, n, (int)&val, (int)mid);
-        SP::cClusterInfo* afterFill = mid + n;
-        SP::cClusterInfo* curEnd = vec[1];
-        FUN_00721f50((int)curEnd, (int)oldEnd, (int)afterFill);
-        FUN_00720e60((int)curEnd, (int)oldEnd, (int)afterFill);
-        SP::SpFree(oldBeg);
-        vec[1] = afterFill;
-        vec[0] = newBuf;
-        vec[2] = newBuf + need;
-    } else if (n != 0) {
-        FUN_00721d80((int)&val);
-        SP::cClusterInfo* end = vec[1];
-        unsigned old = (unsigned)(end - pos);
-        if (n < old) {
-            SP::cClusterInfo* cut = end - n;
-            FUN_00721e50((void*)&val, cut, end, end);
-            vec[1] = end + n;
-            FUN_00722ac0((int)pos, (int)cut, (int)end);
-            FUN_00723bf0((int)pos, (int)(pos + n), 0);
-        } else {
-            FUN_00721ed0((int)end, n - old, 0, (int)pos);
-            vec[1] = end + (n - old);
-            FUN_00721e50(&pos, pos, end, vec[1], pos);
-            vec[1] += old;
-            FUN_00723bf0((int)pos, (int)end, 0);
+    unsigned room = (unsigned)(mpCap - mpEnd);
+    if (n <= room) {
+        if (n > 0) {
+            ClusterInfoTmp temp(*val);
+            unsigned old = (unsigned)(mpEnd - pos);
+            SP::cClusterInfo* end = mpEnd;
+            if (n < old) {
+                SP::cClusterInfo* cut = end - n;
+                CICopyBackward(cut, end, end, CIFalseTag());
+                mpEnd += n;
+                CIMoveRange((int)pos, (int)cut, (int)end);
+                CIFillRange((int)pos, (int)(pos + n), &temp);
+            } else {
+                CIFillN((int)end, n - old, &temp, CIFalseTag());
+                mpEnd += (n - old);
+                CICopyBackward(pos, end, mpEnd, CIFalseTag());
+                mpEnd += old;
+                CIFillRange((int)pos, (int)end, &temp);
+            }
         }
+    } else {
+        unsigned count = (unsigned)(mpEnd - mpBegin);
+        unsigned cap = count * 2;
+        if (count == 0)
+            cap = 1;
+        unsigned need = (cap > count + n) ? cap : (count + n);
+        SP::cClusterInfo* newBuf = need ? (SP::cClusterInfo*)SP::SpAllocate(need * sizeof(SP::cClusterInfo)) : 0;
+        SP::cClusterInfo* oldBeg = mpBegin;
+        SP::cClusterInfo* mid = (SP::cClusterInfo*)CIUninitCopy((int)oldBeg, (int)pos, (int)newBuf);
+        int zMid = 0;
+        if (zMid) TouchPtr_69b0(&oldBeg);
+        CIDestroyRange((int)oldBeg, (int)pos, (int)newBuf);
+        CIFillN((int)mid, n, val, CIFalseTag());
+        SP::cClusterInfo* afterFill = mid + n;
+        SP::cClusterInfo* oldEnd = mpEnd;
+        SP::cClusterInfo* tail = (SP::cClusterInfo*)CIUninitCopy((int)pos, (int)oldEnd, (int)afterFill);
+        CIDestroyRange((int)pos, (int)oldEnd, (int)afterFill);
+        SP::SpFree(mpBegin);
+        mpEnd = tail;
+        mpBegin = newBuf;
+        mpCap = newBuf + need;
     }
 }
 
@@ -3181,7 +3201,7 @@ void ClusterVec::Resize(unsigned n)
 {
     if (n > (unsigned)(mpEnd - mpBegin)) {
         SP::cClusterInfo temp;
-        DoInsertValues(mpEnd, n - (unsigned)(mpEnd - mpBegin), temp);
+        DoInsertValues(mpEnd, n - (unsigned)(mpEnd - mpBegin), &temp);
         return;
     }
     Erase(mpBegin + n, mpEnd);
