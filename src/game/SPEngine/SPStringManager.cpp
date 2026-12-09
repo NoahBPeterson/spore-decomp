@@ -704,15 +704,17 @@ bool SP::cStringTableResourceFactory_s006b_6920::ReadResource(IKeyStream* pIn, S
     m_pos = 0x200;
     m_bytes_read = 0x200;
     if (!mp_read_stream)
-        goto end;
-
+        return false;
     {
     char ch = Read();
     if (ch == (char)0xef) {
         char b1 = Read();
         char b2 = Read();
-        if (b1 != (char)0xbb || b2 != (char)0xbf)
-            goto fail;
+        if (b1 != (char)0xbb || b2 != (char)0xbf) {
+            chars.clear();
+            idMap.clear();
+            return false;
+        }
         ch = Read();
     }
     {
@@ -727,8 +729,11 @@ bool SP::cStringTableResourceFactory_s006b_6920::ReadResource(IKeyStream* pIn, S
             case 0:
                 if (ch == '0') {
                     char c = Read();
-                    if (c != 'x' && c != 'X')
-                        goto fail;
+                    if (c != 'x' && c != 'X') {
+                        chars.clear();
+                        idMap.clear();
+                        return false;
+                    }
                     curId = 0;
                     ch = Read();
                     for (int i = 0; i < 8; ++i) {
@@ -785,29 +790,23 @@ bool SP::cStringTableResourceFactory_s006b_6920::ReadResource(IKeyStream* pIn, S
             case 2:
                 while (ch != 0 && ((ch >= 9 && ch <= 13) || ch == ' '))
                     ch = Read();
-                if (ch == 0)
-                    goto done;
-                if (ch == '#') {
-                    while (ch != '\r' && ch != '\n') {
-                        ch = Read();
-                        if (ch == 0)
-                            goto done;
+                if (ch != 0) {
+                    if (ch == '#') {
+                        while (ch != '\r' && ch != '\n') {
+                            ch = Read();
+                            if (ch == 0)
+                                break;
+                        }
+                    } else {
+                        state = (curId != 0xffffffff);
                     }
-                } else {
-                    state = (curId != 0xffffffff);
                 }
                 break;
             }
         }
-    done:
         ok = true;
-        goto end;
     }
     }
-fail:
-    chars.clear();
-    idMap.clear();
     }
-end:
     return ok;
 }
