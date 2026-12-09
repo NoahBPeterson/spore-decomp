@@ -2594,7 +2594,6 @@ struct cSPTransform_s0074_7920 {
     Vec3 mTranslation; float mScale; float mRotation[9];
 };
 void* operator_new(uint32_t n, const char* name, int a, int b, const char* file, int line);
-void  FUN_007457a0(int a, int b);
 struct CullModel_s0074_7920 {
     unsigned char pad0[0x0c];
     uint32_t mFlags;         // +0x0c
@@ -5195,7 +5194,7 @@ void FUN_00747980(int* d, int* entry)
     RCObj* o = (RCObj*)entry[1];
     if (o) (*(void(__thiscall**)(RCObj*))(*(void**)o))(o);
     if (d[1] <= (int)((unsigned)(d[9] - *d) >> 2) + 1)
-        FUN_007457a0(1, 1);
+        DequeInsert(d, 1, 1);
     void* blk = operator_new(0xe0, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     *(void**)(d[9] + 4) = blk;
