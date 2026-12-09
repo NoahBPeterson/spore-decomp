@@ -99,10 +99,18 @@ extern u32 g_bitMask[];    // 0x14923e8
 // ---- items of slice s00fcf130 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int  FUN_00fcef00(int reader, int bit);          // 0xfcef00  get bit
 extern "C" int  FUN_00fcef80(int reader);                    // 0xfcef80  get bit
-extern "C" int  DAT_014921f0[];      // Huffman symbol value table
-extern "C" int  DAT_01492220[];      // sf-band group base table
-extern "C" int  DAT_014923a8[];      // sf-band type table (byte view in places)
-extern "C" int  DAT_01492cc8[];      // sample-format flags
+// Smallest value each coefficient token stands for (the extra bits are added on top).
+extern const int kDctTokenBaseValue[11] = { 0, 1, 2, 3, 4, 5, 7, 11, 19, 35, 67 };
+// Coefficient context band of each scan position (position 0 is never looked up).
+extern const int kCoeffContextBand[65] = {
+    -1, 0, 1, 1, 1, 2, 2, 2, 2, 2, 2,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3
+};
+// Reference frame (0 intra, 1 previous, 2 golden) each macroblock coding mode predicts from.
+extern const int kRefFrameForMode[16] = { 1, 0, 1, 1, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 0, 0 };
+// Whether a coding mode carries a motion vector.
+extern const int kModeHasMotionVector[10] = { 0, 0, 1, 1, 1, 0, 1, 1, 1, 1 };
 typedef unsigned char byte;
 // A block being reconstructed: its coefficient rows and the mode that picks its reference type.
 struct DcBlock {
@@ -120,15 +128,16 @@ struct DcNeighbour {
 extern "C" int  FUN_00fcf080(BitCache* r, int n);            // 0xfcf080  get n bits
 extern "C" byte FUN_00fd36c0(int p, short* dst, int flag,
                              byte* a4, byte* a5);            // 0xfd36c0  plain PCM
-extern "C" byte DAT_014931f0[];      // sf-band -> pcm format table
+// Quantizer table index (luma 0, chroma 1) of each of a macroblock's six blocks.
+extern const byte kPlaneForBlock[6] = { 0, 0, 0, 0, 1, 1 };
 extern "C" void (*DAT_016d9580)(int, int, int, int, int, int, int);
 extern "C" void (*DAT_016d9584)(int, int, int, int, int);
-extern "C" void (*DAT_016d9684)(int, int, int);
+void (*gIdctFull)(int, int, int);
 extern "C" void (*DAT_016d968c)(int, int, int, int);
 extern "C" void (*DAT_016d9690)(int, int, int, int);
-extern "C" void (*DAT_016d95ac)(int, int, int);
-extern "C" void (*DAT_016d958c)(int, int, int);
-extern "C" void (*DAT_016d941c)(int, int, int);
+void (*gIdctSparse)(int, int, int);
+void (*gIdctDcOnly)(int, int, int);
+void (*gCopyPredictionBlock)(int, int, int);
 // ---- items of slice s00fcf130 end
 
 // ---- items of slice s00fcfe60 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -433,7 +442,7 @@ int FUN_00fcf130(BitState* s, int prob)
 // type, falls back to the last coefficient of that type, and stores the reconstructed value.
 void FUN_00fcf1b0(DcBlock* blk, int band, short* lastDc, DcNeighbour* above, DcNeighbour* left)
 {
-    byte type = (byte)DAT_014923a8[blk->mMode];
+    byte type = (byte)kRefFrameForMode[blk->mMode];
     char hits = 0;
     int acc = 0;
 
@@ -531,20 +540,19 @@ byte FUN_00fcf330(int p, short* out, int ch)
                 ret = 0;
             }
             else {
-                if (x == 4) {
-                    if (ReadCachedBit(r) != 0) {
-                        *count = FUN_00fcf080(r, 6) + 10;
-                        ret = 0;
-                        goto next;
-                    }
-                    x = FUN_00fcf080(r, 2) + 7;
+                if (x == 4 && ReadCachedBit(r) != 0) {
+                    *count = FUN_00fcf080(r, 6) + 10;
                 }
-                *count = x - 1;
+                else {
+                    if (x == 4)
+                        x = FUN_00fcf080(r, 2) + 7;
+                    *count = x - 1;
+                }
                 ret = 0;
             }
         }
         else {
-            unsigned val = (unsigned)DAT_014921f0[i];
+            unsigned val = (unsigned)kDctTokenBaseValue[i];
             if (i > 4) {
                 int neb = (i > 9) ? 11 : i - 4;
                 val += (unsigned)FUN_00fcf080(r, neb);
@@ -556,7 +564,6 @@ byte FUN_00fcf330(int p, short* out, int ch)
         }
     }
 
-next:
     {
         int* count2 = (int*)(p + 0x3798 + ch * 4);
         int  m = *count2;
@@ -568,7 +575,7 @@ next:
 
     int i = 1;
     for (;;) {
-        int row = DAT_01492220[i] + 6 * (ch + k * 2);
+        int row = kCoeffContextBand[i] + 6 * (ch + k * 2);
         int v = FUN_00fcf230(p + 0x2490 + row * 0x80, r, p + 0x500 + row * 0x90);
 
         if (v == 0xb) {
@@ -597,7 +604,7 @@ next:
             ret = 0;
         }
         else {
-            unsigned val = (unsigned)DAT_014921f0[v];
+            unsigned val = (unsigned)kDctTokenBaseValue[v];
             if (v > 4) {
                 int neb = (v > 9) ? 11 : v - 4;
                 val += (unsigned)FUN_00fcf080(r, neb);
@@ -747,7 +754,7 @@ void FUN_00fcf9a0(int p, int pos, int ch, byte sel, int* out)
 
     for (i = 0; i < 0xc; i++) {
         int j = *(int*)(p + 0x2e8 + i * 4) + idx;
-        if (DAT_014923a8[*(char*)(*(int*)(p + 0x350) + j)] == (int)sel) {
+        if (kRefFrameForMode[*(char*)(*(int*)(p + 0x350) + j)] == (int)sel) {
             int t = *(int*)(*(int*)(p + 0x358) + j * 4);
             if (t != 0) {
                 flag = 2;
@@ -759,7 +766,7 @@ void FUN_00fcf9a0(int p, int pos, int ch, byte sel, int* out)
 
     for (i = i + 1; i < 0xc; i++) {
         int j = *(int*)(p + 0x2e8 + i * 4) + idx;
-        if (DAT_014923a8[*(char*)(*(int*)(p + 0x350) + j)] == (int)sel) {
+        if (kRefFrameForMode[*(char*)(*(int*)(p + 0x350) + j)] == (int)sel) {
             int t = *(int*)(*(int*)(p + 0x358) + j * 4);
             if (t != found) {
                 if (t != 0) {
@@ -792,7 +799,7 @@ void FUN_00fcfab0(int p, int dst, int ch)
     int      base;
 
     base = *(int*)(p + 0x1c4);
-    if (DAT_014923a8[*(int*)(p + 0x14)] == 2)
+    if (kRefFrameForMode[*(int*)(p + 0x14)] == 2)
         base = *(int*)(p + 0x1c0);
 
     int x = *(short*)(p + 0x30 + ch * 4);
@@ -819,7 +826,7 @@ void FUN_00fcfab0(int p, int dst, int ch)
     }
 
     if (diff == 0) {
-        (*DAT_016d941c)(base, dst, step);
+        (*gCopyPredictionBlock)(base, dst, step);
         return;
     }
 
@@ -841,7 +848,7 @@ void FUN_00fcfbb0(int p, int ch)
                         *(int*)(p + 0x1c4) + *(int*)(p + 0x68),
                         *(int*)(p + 0x1cc), *(int*)(p + 0x6c));
     }
-    else if (DAT_01492cc8[fmt] != 0) {
+    else if (kModeHasMotionVector[fmt] != 0) {
         FUN_00fcfab0(p, *(int*)(p + 0x1dc), ch);
         (*DAT_016d968c)(*(int*)(p + 0x1dc), *(int*)(p + 0x1cc),
                         *(int*)(p + 0x1bc) + *(int*)(p + 0x68),
@@ -883,12 +890,12 @@ void FUN_00fcfc70(int p, int gr, int ch)
     *(int*)(*(int*)(p + 8) + 4) = *(int*)(*(int*)(p + 0xc) + 4);
     *(short*)(*(int*)(p + 0xc) + 0xa) = *(short*)(off + *(int*)(p + 4));
     *(short*)(*(int*)(p + 8) + 0xa) = *(short*)(*(int*)(p + 0xc) + 0xa);
-    *(short*)(*(int*)(p + 0xc) + 8) = *(unsigned short*)(&DAT_014923a8[*(int*)(p + 0x14)]);
+    *(short*)(*(int*)(p + 0xc) + 8) = *(unsigned short*)(&kRefFrameForMode[*(int*)(p + 0x14)]);
     *(short*)(*(int*)(p + 8) + 8) = *(short*)(*(int*)(p + 0xc) + 8);
 
-    fmt = DAT_014931f0[gr];
+    fmt = kPlaneForBlock[gr];
     if (flags < 3 && *(short*)(*(int*)(p + 4) + 2 + off) == 0) {
-        (*DAT_016d958c)(*(int*)(p + 4) + off,
+        (*gIdctDcOnly)(*(int*)(p + 4) + off,
                         *(int*)(*(int*)(p + 0xf4) + 0x50 + fmt * 4),
                         *(int*)(p + 0x1cc));
         *(short*)(off + *(int*)(p + 4)) = 0;
@@ -898,7 +905,7 @@ void FUN_00fcfc70(int p, int gr, int ch)
 
     if (flags < 0xb) {
         int* d;
-        (*DAT_016d95ac)(*(int*)(p + 4) + off,
+        (*gIdctSparse)(*(int*)(p + 4) + off,
                         *(int*)(*(int*)(p + 0xf4) + 0x50 + fmt * 4),
                         *(int*)(p + 0x1cc));
         d = (int*)(*(int*)(p + 4) + off);
@@ -917,7 +924,7 @@ void FUN_00fcfc70(int p, int gr, int ch)
         return;
     }
 
-    (*DAT_016d9684)(*(int*)(p + 4) + off,
+    (*gIdctFull)(*(int*)(p + 4) + off,
                     *(int*)(*(int*)(p + 0xf4) + 0x50 + fmt * 4),
                     *(int*)(p + 0x1cc));
     memset((void*)(*(int*)(p + 4) + off), 0, 0x80);
