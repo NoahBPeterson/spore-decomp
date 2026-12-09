@@ -4,7 +4,6 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_16e61a8[];
-extern "C" char g_16e804c[];
 
 #include "game/types.h"
 
@@ -34,6 +33,8 @@ void FUN_01140930(int a, int val);
 int  F_01140a70(int a, int ch);
 // ---- items of slice s0113fc50 end
 
+void* gPlatformVoices;  // the "Platform voices" block SNDPLATFORM_init allocates
+
 // @ 0x01140810
 namespace  {
 int SNDPLATFORM_init()
@@ -41,7 +42,7 @@ int SNDPLATFORM_init()
     Sub_1133450();
     int n = (int)(short)A16(0x16e7c20) * 0x18;
     void* p = Sys17_Alloc(SYSPTR, 0, (unsigned)n, "Platform voices", 0x10, 0);
-    A32(0x16e804c) = (unsigned)p;
+    gPlatformVoices = p;
     SNDMEMI_alloc16(p, n);
     Sub_1133460();
     return 0;
@@ -53,7 +54,7 @@ namespace  {
 int SNDPLATFORM_restore()
 {
     Sub_1133450();
-    ((System_s0112c850*)SYSPTR)->Free((void*)A32((int)g_16e804c), 0);
+    ((System_s0112c850*)SYSPTR)->Free(gPlatformVoices, 0);
     Sub_1133460();
     return 0;
 }
