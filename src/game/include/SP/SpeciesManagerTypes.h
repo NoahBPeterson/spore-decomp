@@ -16,7 +16,8 @@ using EA::ResourceMan::Key;
 class RandomLinearCongruential;
 extern RandomLinearCongruential sMathRandom;                                   // 0x01601760
 double RandomRange(RandomLinearCongruential* r, double lo, double hi);         // 0x004B8900
-struct Vector2_s004d_f2d0 { float mData[2]; const float& operator[](int i) const { return mData[i]; } };
+// a (min, max) pair of floats: the tuning ranges RandomInRange draws from
+struct TuningRange { float mData[2]; const float& operator[](int i) const { return mData[i]; } };
 namespace SP {
 struct cSpeciesProfile_s004d_f2d0 { private:
 public:
