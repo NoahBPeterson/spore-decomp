@@ -63,6 +63,7 @@ extern "C" char g_16c780c[];
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWinControls/IWinButton.h"
 #include "SPEditors/EditorHelpers.h"
+#include "SP/EditorBaseHelpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::UTFWin::IWinProc;
 
@@ -1259,7 +1260,6 @@ extern "C" bool   FUN_006a25a0(void* props, u32 id);                            
 extern "C" u32    FUN_00458a40(const float* rgb);                                        // 0x458a40 ColorRGBToU32
 extern "C" u32    FUN_00f31c20(void* ctx, int a);                                        // 0xf31c20
 extern "C" void   FUN_00435ed0(void* sys, u32 id);                                       // 0x435ed0 KissSetiEffects
-extern "C" void*  FUN_00576ab0(void* out, u32 color);                                    // 0x576ab0 ColorToVector3
 extern "C" void   FUN_005ca880(u32 id, float v);                                         // 0x5ca880 SetGlobalProperty
 extern "C" void   __fastcall FUN_005a5ec0(void* self, int, void* win, u32 a, int b, int c);// 0x5a5ec0
 extern "C" void*  __fastcall cSPUILayout_FindWindowByID(void* self, int, u32 id, int a); // 0x8105b0
@@ -2688,14 +2688,10 @@ struct ListEntry_s00ee_de20 { void* pObj; float p[3]; float q[4]; };
 struct ListRange { ListEntry_s00ee_de20* pBegin; ListEntry_s00ee_de20* pEnd; };
 struct AssetRef { void* p0; void* type; void* p2; };
 struct ResKey3 { void* a; uint32_t b; void* c; };
-struct CSString { char pad[8]; };                       // opaque cString
 struct ExtCall {
     void FUN_00423650(const wchar_t* first, const wchar_t* last);  // 0x00423650 basic_string::assign
     void FUN_005c3d90(const wchar_t* s);                           // 0x005c3d90 basic_string::append
     const wchar_t* FUN_00414e10();                                 // 0x00414e10 cAssetMetadata::GetName
-    void FUN_006b5060();                                           // 0x006b5060 cString ctor
-    void FUN_006b5240();                                           // 0x006b5240 cString dtor
-    const wchar_t* FUN_006b55c0();                                 // 0x006b55c0 cString::GetText
 };
 struct ResMgr {
     SLOT(0) SLOT(1) SLOT(2)
@@ -4890,9 +4886,9 @@ u32 __fastcall FUN_00ee70e0(Pane* this_, int, void* ev, void* arg)
                 FUN_00e12f80(dlg, 1);
                 void* o = CALL_CSPUILAYOUT_FindWindowByID(this_->mp14, msg - 0x410, 0, 1);
                 u32 col = (*(u32(__thiscall**)(void*))(*((void**)((char*)o + 0x30))))(o);
-                float v[3];
-                FUN_00576ab0(v, col);
-                FUN_005a4e20(this_->mp20, 0, v);
+                cSPVector3 v;
+                ColorToVector3(&v, col);
+                FUN_005a4e20(this_->mp20, 0, &v);
             }
             if (this_->mpLayout != 0) {
                 FUN_00eea860(0);
@@ -4950,8 +4946,8 @@ u32 __fastcall FUN_00ee7240(Pane* this_, int, u32 code, void* param)
         if ((void*)(raw - 8) != this_->mp20)
             return 0;
         u32 c = pp[2];
-        float rgb[3];
-        FUN_00576ab0(rgb, c);
+        cSPVector3 rgb;
+        ColorToVector3(&rgb, c);
         if (this_->mp24 != 0) {
             void* mo = this_->mp24;
             u32 id = (*(u32(__thiscall**)(void*, int))(*((void**)((char*)mo + 0x1c))))(mo, 1);
@@ -4967,38 +4963,38 @@ u32 __fastcall FUN_00ee7240(Pane* this_, int, u32 code, void* param)
             case 0:
                 FUN_00f33bf0(ctx);
                 {
-                    float v[3] = { rgb[0], rgb[1], rgb[2] };
+                    float v[3] = { rgb.x, rgb.y, rgb.z };
                     FUN_00f32150(ctx, v);
                 }
                 FUN_00f34560(ctx);
-                FUN_005ca880(0x7b1794db, rgb[2] + rgb[1] + rgb[0]);
+                FUN_005ca880(0x7b1794db, rgb.z + rgb.y + rgb.x);
                 return 0;
             case 1:
                 FUN_00f33bf0(ctx);
                 {
-                    float v[3] = { rgb[0], rgb[1], rgb[2] };
+                    float v[3] = { rgb.x, rgb.y, rgb.z };
                     FUN_00f321a0(ctx, v);
                 }
                 FUN_00f34560(ctx);
-                FUN_005ca880(0x7b1794db, rgb[2] + rgb[1] + rgb[0]);
+                FUN_005ca880(0x7b1794db, rgb.z + rgb.y + rgb.x);
                 return 0;
             case 2:
                 FUN_00f33bf0(ctx);
                 {
-                    float v[3] = { rgb[0], rgb[1], rgb[2] };
+                    float v[3] = { rgb.x, rgb.y, rgb.z };
                     FUN_00f321f0(ctx, v);
                 }
                 FUN_00f34560(ctx);
-                FUN_005ca880(0x9b06d0eb, rgb[2] + rgb[1] + rgb[0]);
+                FUN_005ca880(0x9b06d0eb, rgb.z + rgb.y + rgb.x);
                 return 0;
             case 3:
                 FUN_00f33bf0(ctx);
                 {
-                    float v[3] = { rgb[0], rgb[1], rgb[2] };
+                    float v[3] = { rgb.x, rgb.y, rgb.z };
                     FUN_00f32100(ctx, v);
                 }
                 FUN_00f34560(ctx);
-                FUN_005ca880(0x9b06d0eb, rgb[2] + rgb[1] + rgb[0]);
+                FUN_005ca880(0x9b06d0eb, rgb.z + rgb.y + rgb.x);
                 return 0;
             default:
                 break;
@@ -5006,7 +5002,7 @@ u32 __fastcall FUN_00ee7240(Pane* this_, int, u32 code, void* param)
         }
         else if (cls == 0x7e099a3) {
             if (FUN_00eea8e0(this_->mp1c, 0, this_->mp24))
-                FUN_00eea910(this_->mp1c, this_->mp24, rgb[0], rgb[1], rgb[2]);
+                FUN_00eea910(this_->mp1c, this_->mp24, rgb.x, rgb.y, rgb.z);
         }
         return 0;
     }
@@ -7702,8 +7698,7 @@ bool __cdecl FUN_00eeea50(AssetRef* asset, ExtCall* outStr)
     }
     if (asset->type != (void*)0xb1b104)
         return bl;
-    CSString cs;
-    ((ExtCall*)&cs)->FUN_006b5060();
+    SP::cString cs;
     {
         void* slot = 0;
         PropMgr_s00ee_de20* pm = FUN_0067de30_s00ee_de20();
@@ -7711,11 +7706,10 @@ bool __cdecl FUN_00eeea50(AssetRef* asset, ExtCall* outStr)
             (pm, (uint32_t)asset->p0, (uint32_t)asset->p2, (IPropList_s00ee_de20**)&slot);
         if (ok) {
             if (FUN_006a1360(slot, 0x71e9bd1, &cs)) {
-                outStr->FUN_005c3d90(((ExtCall*)&cs)->FUN_006b55c0());
+                outStr->FUN_005c3d90(cs.c_str());
                 bl = true;
             }
         }
-        ((ExtCall*)&cs)->FUN_006b5240();
         if (slot)
             ((void(__thiscall*)(void*))(*(void***)slot)[4 / 4])(slot);
     }
