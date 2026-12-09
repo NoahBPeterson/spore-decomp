@@ -246,7 +246,8 @@ extern "C" extern float DAT_0169f2f4;    // 0x0169f2f4
 extern "C" extern float DAT_0169f2a4;    // 0x0169f2a4
 extern "C" extern float DAT_0169f2a8;    // 0x0169f2a8
 extern "C" extern float DAT_0169f2ac;    // 0x0169f2ac
-extern "C" extern float DAT_0169f300;    // 0x0169f300
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
+extern "C" extern const Matrix33 DAT_0169f300;    // 0x0169f300
 extern "C" extern float DAT_01471064;    // 0x01471064 (0.5f)
 extern "C" extern void* DAT_016c7aa4;    // 0x016c7aa4
 typedef unsigned int uint;
@@ -264,7 +265,6 @@ struct Query     { bool Run(); };                      // 0x00b35bf0
 void* FUN_00b815a0(...);                               // 0x00b815a0 (transform point)
 float FUN_00b7e390(...);                               // 0x00b7e390 (distance/radius)
 void  FUN_0059c190(...);                               // 0x0059c190
-void  FUN_0041cb40(...);                               // 0x0041cb40 (matrix ctor)
 bool  FUN_006989d0(...);                               // 0x006989d0 (ray/segment test)
 void* __fastcall FUN_00af9ff0(void* self, void* dummy, int i);  // 0x00af9ff0 (ret 4)
 void  __fastcall FUN_00afa070(void* self, void* dummy, int kind); // 0x00afa070 (ret 4)
@@ -1727,7 +1727,7 @@ Vec3* FUN_00d9a4a0(Vec3* out, void* a2, void* obj)
         ((float*)xf)[0x06] = DAT_0169f2a8;
         ((float*)xf)[0x07] = DAT_0169f2ac;
         ((float*)xf)[0x08] = 1.0f;
-        FUN_0041cb40(&((float*)xf)[0x18], &DAT_0169f300);
+        ((Matrix33*)&xf[0x18])->Assign(DAT_0169f300);
         ((TransformObj*)o)->FUN_00c897e0(xf);
 
         void* u = ((PFN_NoArg)(*(void***)o)[0x68 / 4])(o);
