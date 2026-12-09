@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
 #include "EA/Stopwatch.h"
 
@@ -885,7 +884,8 @@ void  __fastcall FUN_00ead660(void* self);                                      
 void  __fastcall FUN_00b93c60(void* out, int, u32 n, void* allocator);                       // 0xb93c60
 u32   __fastcall FUN_00a68fb0(void* self, int, u32 n);                                       // 0xa68fb0 RandomUint32Uniform
 u32   __cdecl    FUN_005e8ec0(void* rng, u32 count, u32 hi);                                 // 0x5e8ec0 WeightedChoice
-extern "C" char g_13ebb38[];                                                                 // EASTL allocator file path
+void* __cdecl    FUN_00f473a0(u32 size, const char* name, u32 a, u32 b, const char* alloc, u32 line); // operator new
+void  __cdecl    FUN_00f47380(void* p);                                                      // operator delete
 void  __fastcall FUN_00eadee0(void* self, int, void* first, void* last, void* owner);        // 0xeadee0 cList assign
 void  __cdecl    FUN_00da1e70(void* first, void* last, void* owner);                         // 0xda1e70
 void* __fastcall FUN_00973d10(void* head, int, void* a, void* b);                            // 0x973d10 ListErase
@@ -2673,7 +2673,7 @@ void __fastcall FUN_00eb0290(void* self_, int, u32 n, u32* value)
         self[1] = l + n;
         self[2] = (u32*)tmp[2];
         if (old)
-            operator delete[](old);
+            FUN_00f47380(old);
         return;
     }
     u32* end = self[1];
@@ -2726,7 +2726,7 @@ void __fastcall FUN_00eb0460(void* self_)
     for (char* p = *(char**)head; p != head; )
     {
         char* nxt = *(char**)p;
-        operator delete[](p);
+        FUN_00f47380(p);
         p = nxt;
     }
     *(char**)head = head;
@@ -2749,7 +2749,7 @@ void __fastcall FUN_00eb0460(void* self_)
             if (e == head)
             {
                 self->mActiveBegin[i] = v;
-                char* node = (char*)operator new[](0xc, "Simulator", 0, 0, g_13ebb38, 0xd1);
+                char* node = (char*)FUN_00f473a0(0xc, "Simulator", 0, 0, (const char*)0x13ebb38, 0xd1);
                 if (node + 8)
                     *(u32*)(node + 8) = v;
                 *(void**)node = head;
@@ -2874,7 +2874,7 @@ void __fastcall FUN_00eb05a0(void* self_)
             char* xp  = *(char**)x;
             *(char**)xn = xp;
             *(char**)(xp + 4) = xn;
-            operator delete[](x);
+            FUN_00f47380(x);
             p = nxt;
         }
         else
@@ -2921,7 +2921,7 @@ void __fastcall FUN_00eb0870(void* vec_, int, char* pos, u32 count, void* value)
         if (need == 0)
             mem = 0;
         else
-            mem = (char*)operator new[](need * 0x6c, "Simulator", 0, 0, g_13ebb38, 0xd1);
+            mem = (char*)FUN_00f473a0(need * 0x6c, "Simulator", 0, 0, (const char*)0x13ebb38, 0xd1);
         char* a = (char*)FUN_00eaf3d0(begin, pos, mem);
         FUN_00eacfb0(begin, pos, mem);
         FUN_00eaff90(a, count, value);
@@ -2929,7 +2929,7 @@ void __fastcall FUN_00eb0870(void* vec_, int, char* pos, u32 count, void* value)
         char* b = (char*)FUN_00eaf3d0(pos, end, a);
         FUN_00eacfb0(pos, end, a);
         if (begin)
-            operator delete[](begin);
+            FUN_00f47380(begin);
         vec[0] = (u32*)mem;
         vec[1] = (u32*)b;
         vec[2] = (u32*)(mem + need * 0x6c);

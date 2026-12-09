@@ -8,7 +8,6 @@
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "EA/UTFWin/Transform.h"
-#include "SPGonzago/SPBlobShadow.h"
 using EA::UTFWin::Transform;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 // no <math.h>: slice s00cb2480 supplies its own inline `sqrtf`, which <math.h> also declares (C2084);
@@ -97,7 +96,7 @@ struct Ht                          // global instance at 0x0157d30c
 // ---- items of slice s00cb1110 end
 
 // ---- items of slice s00cb1270 begin (TODO(rewrite): local stubs, replace by canonical classes)
-typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
+struct Vec3 { float x, y, z; };
 #define AT(T, p, off) (*(T*)((char*)(p) + (off)))
 #define VT(p) (*(void***)(p))
 struct Goal {
@@ -146,8 +145,7 @@ struct HitVec {               // fixed-capacity vector of 16 hits
 struct Filter { int a, b, c, d, e; char f, g; };
 struct Ctx {
     void* self;
-    Vec3 sub;
-    char padSub[0xc];
+    char sub[0x18];
     float radius;
 };
 struct SweepOut {
@@ -165,6 +163,7 @@ Vec3* __cdecl normalized_safe(Vec3* out, const Vec3* in);
 float __cdecl Dot3(const Vec3* a, const Vec3* b);
 float __cdecl FUN_00c297d0(const Vec3* origin, const Vec3* vel, const Vec3* pos, const Vec3* velV);
 float __cdecl FUN_00c29880(const Vec3* origin, const Vec3* vel, const Vec3* pos, const Vec3* velV, float r);
+bool __cdecl FUN_0041dd30(void* sub, const Vec3* origin);
 void* __cdecl FUN_00ae6760(void* o);
 void* __cdecl FUN_00cb1210(void* o);
 void* __cdecl FUN_00ac80d0(void* o, unsigned id);
@@ -428,7 +427,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
             case 0x18c6de8: {
                 void* other2 = FUN_00ae6760(other);
                 if (self == other2) continue;
-                if (ctx->sub != *origin) {
+                if (FUN_0041dd30(ctx->sub, origin)) {
                     if (((Loco*)((char*)other2 + 0x34))->GetGoal()->mActive != 0) continue;
                 }
                 if (!(0.0f < (pos->z - origin->z) * dir->z + (pos->y - origin->y) * dir->y +
