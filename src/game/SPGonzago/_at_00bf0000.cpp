@@ -6,6 +6,8 @@
 extern "C" char g_1464450[];
 extern "C" char g_1465d54[];
 
+#include "EA/Allocator/GlobalOperators.h"
+#include "SP/GameMode.h"
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/ResourceMan/Record.h"
@@ -803,9 +805,6 @@ bool __fastcall IsSpaceLevelReady(void* self);                // 0x00b18e40
 // ---- items of slice s00bf4170 end
 
 // ---- items of slice s00bf51d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00f473a0(int size, const char* name, int a, int b,
-const char* file, int line);            // 0x00f473a0
-extern "C" void  __cdecl FUN_00f47380(void* p);                                // 0x00f47380
 extern "C" void  __cdecl FUN_00bf4a90(void);                                   // 0x00bf4a90
 extern "C" void  __cdecl FUN_00bf49e0(void* handle);                           // 0x00bf49e0
 extern "C" void* __cdecl FUN_00b3d300(void);                                   // 0x00b3d300 NounManager
@@ -1128,7 +1127,6 @@ void* FUN_00b3d350(u32 a);                  // 0x00b3d350  SP::PlanetModel
 void* FUN_00b3d390(u32* a, void* b);        // 0x00b3d390  vector<AutoRefCount<cPropertyList>>::erase
 int GetPlayerEmpireOrMinus1();  // 0x00b1f9d0  GetPlayerEmpireOrMinus1
 void* FUN_01021260_s00bf_6cb0();                       // 0x1021260   SP::cSPLivingUniverse::GetActivePlanet
-u32   FUN_00b5b800();                       // 0x00b5b800  SP::GetCurrentGameMode
 int   __fastcall FUN_00c70e00(void* self);             // 0x00c70e00  living-universe state query
 struct ThTimer {                            // SP::cGonzagoTimer (0x20 bytes)
   void* FUN_00b63890();                     // 0x00b63890  ctor
@@ -3727,7 +3725,7 @@ void TimerVec::insertN(GonzagoTimer* pos, unsigned count, const GonzagoTimer* va
 
         GonzagoTimer* block = 0;
         if (need != 0)
-            block = (GonzagoTimer*)FUN_00f473a0((int)(need << 5), "Simulator",
+            block = (GonzagoTimer*)operator new[](need << 5, "Simulator",
                                                 0, 0, kAllocatorPath, 0xd1);
 
         GonzagoTimer* oldBegin = m_begin;
@@ -3743,7 +3741,7 @@ void TimerVec::insertN(GonzagoTimer* pos, unsigned count, const GonzagoTimer* va
         FUN_00befb80(oldPos, oldEnd, afterInsert);
 
         if (m_begin != 0 && *(int*)((char*)m_begin - 4) != 0)
-            FUN_00f47380(m_begin);
+            operator delete[](m_begin);
 
         m_end   = newEnd;
         m_begin = block;
@@ -3829,7 +3827,7 @@ void TimerVec::insertOne(GonzagoTimer* pos, const GonzagoTimer* value)
 
     GonzagoTimer* block = 0;
     if (newCap != 0)
-        block = (GonzagoTimer*)FUN_00f473a0((int)(newCap << 5), "Simulator",
+        block = (GonzagoTimer*)operator new[](newCap << 5, "Simulator",
                                             0, 0, kAllocatorPath, 0xd1);
 
     GonzagoTimer* oldBegin = m_begin;
@@ -3854,7 +3852,7 @@ void TimerVec::insertOne(GonzagoTimer* pos, const GonzagoTimer* value)
     FUN_00befb80(pos, oldEnd, (char*)mid + 0x20);
 
     if (m_begin != 0 && *(int*)((char*)m_begin - 4) != 0)
-        FUN_00f47380(m_begin);
+        operator delete[](m_begin);
 
     m_begin = block;
     m_end   = newEnd;
@@ -3880,7 +3878,7 @@ struct LayoutTree_bf55d0 {
         while (node != 0) {
             DoNukeSubtree(node->mpLeft);
             LayoutTreeNode_bf55d0* next = node->mpNext;
-            FUN_00f47380(node);
+            operator delete[](node);
             node = next;
         }
         mpRightmost = &mpLeftmost;
@@ -3992,7 +3990,7 @@ void* VehicleFactory::CreateVehicle(void* p2, void* p3, void* p4, void* p5, void
     ((void (__thiscall*)(void*, VehicleSnapshot*))_vt(spatial, 0xdc))(spatial, &snap);
 
     if (snap.m_alloc != 0 && *(int*)((char*)snap.m_alloc - 4) != 0)
-        FUN_00f47380(snap.m_alloc);
+        operator delete[](snap.m_alloc);
 
     ((void (__thiscall*)(void*, int, float))_vt(spatial, 0xc4))(spatial, 0, 0.0f);
 
@@ -4009,7 +4007,7 @@ void* VehicleFactory::CreateVehicle(void* p2, void* p3, void* p4, void* p5, void
             void* planetData = ((void* (__thiscall*)(void*, void*))FUN_00c71040)
                                    (planet, id);
             if (planetData != 0) {
-                void* recorder = FUN_00f473a0(0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
+                void* recorder = operator new[](0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
                 void* snapshot = 0;
                 if (recorder != 0)
                     snapshot = ((void* (__thiscall*)(void*, void*))FUN_00ff0db0)
@@ -4091,7 +4089,7 @@ void CityThing::UpdateDistances()
     }
 
     if (pts.m_data != 0 && *(int*)((char*)pts.m_data - 4) != 0)
-        FUN_00f47380(pts.m_data);
+        operator delete[](pts.m_data);
 }
 
 // @ 0x00bf5b90
@@ -4659,8 +4657,8 @@ int AI::FUN_00bf7150()
 // @ 0x00bf71d0
 void AI::FUN_00bf71d0()
 {
-  u32 gm = FUN_00b5b800();
-  if (gm == 0x1654c05) {
+  SP::eGameMode gm = SP::GetCurrentGameMode();
+  if (gm == SP::kSpaceMode) {
     void* planet = FUN_01021260_s00bf_6cb0();
     int iVar2 = FUN_00c70e00(planet);
     if (iVar2 == 5) return;
