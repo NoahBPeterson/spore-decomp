@@ -165,6 +165,7 @@ struct Surf                                // 0x54-byte surface record
     uint32_t  span;                     // +0x28
     uint32_t  pad2c[2];                 // +0x2c
     uint32_t  level;                    // +0x34
+    uint8_t   pad38[0x1c];              // +0x38
 };
 struct Reader
 {
