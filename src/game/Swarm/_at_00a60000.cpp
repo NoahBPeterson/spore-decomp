@@ -229,13 +229,13 @@ void FUN_00a6e6e0(void* self, void* out, int* key)
         }
     }
     char* puVar4 = puVar8;
-    if (bVar9) {
-        if (puVar8 == *(char**)(ebx + 8))
-            goto do_insert;
-        puVar4 = (char*)v009215c0(puVar8);
+    bool doInsert = bVar9 && puVar8 == *(char**)(ebx + 8);
+    if (!doInsert) {
+        if (bVar9)
+            puVar4 = (char*)v009215c0(puVar8);
+        doInsert = v00812210(puVar4 + 0x10, key) != 0;
     }
-    if (v00812210(puVar4 + 0x10, key)) {
-    do_insert:
+    if (doInsert) {
         v00a6e570(&key, puVar8, key, 0);
         *(int*)out = (int)key;
         *((char*)out + 4) = 1;
