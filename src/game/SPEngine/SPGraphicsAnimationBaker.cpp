@@ -81,16 +81,15 @@ void VecInsert38(int* v, u32 pos, u32 val)
         return;
     }
     int count = ((int)end - v[0]) / 0x38;
-    int cnt;
-    if (count == 0) cnt = 1;
-    else { cnt = count * 2; if (cnt == 0) { cnt = 0; goto alloc_done; } }
-    {
+    int cnt = count * 2;
+    if (count == 0)
+        cnt = 1;
+    if (cnt != 0) {
         void* p = sub_f473a0(cnt * 0x38,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0x13eb8a4, 0, 0, 0xd1);
         cnt = (int)p;
     }
-alloc_done:
     {
         u32 old = v[0];
         u32 p = (u32)sub_f25ea0((void*)old, (void*)pos, (void*)cnt);
@@ -127,13 +126,13 @@ void VecInsert4(int* v, u32 pos, u32 val)
         return;
     }
     int n = ((int)end - v[0]) >> 2;
-    int cap;
-    if (n == 0) cap = 1;
-    else { cap = n * 2; if (cap == 0) { cap = 0; goto alloc_done; } }
-    cap = (int)sub_f473a0(cap * 4,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0x13eb8a4, 0, 0, 0xd1);
-alloc_done:
+    int cap = 1;
+    if (n != 0)
+        cap = n * 2;
+    if (cap != 0)
+        cap = (int)sub_f473a0(cap * 4,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+            0x13eb8a4, 0, 0, 0xd1);
     {
         u32 s = pos - v[0];
         u32 p = (u32)sub_11e0744((void*)cap, (void*)v[0], s);
@@ -172,6 +171,7 @@ void cAnimationBaker::GetBakedAnimations()
 {
     u32 a = f08, b = f0c, c = f10;
     void* handle = 0;
+    bool collect = true;
     if (((c & 0xc0000000) == 0x40000000) && ((c & 0xff0000) == 0x600000) && ((c & 0x1f000000) == 0)) {
         c = (c & 0xe1ffffff) | 0x1000000;
         void* mgr = EAGetManager();
@@ -185,15 +185,15 @@ void cAnimationBaker::GetBakedAnimations()
             if (p != 0) {
                 *(u32*)c = (u32)p;
                 ((void(__thiscall*)(void*))(*(void***)p)[0])(p);
-                goto done;
+                collect = false;
             }
         }
     } else {
         void* g = IDGenerator();
         ((void(__thiscall*)(void*))(*(void***)g)[4 / 4])(g);
     }
-    CollectArenaObjects((int)this, (u32*)c, (u32)&a);
-done:
+    if (collect)
+        CollectArenaObjects((int)this, (u32*)c, (u32)&a);
     if (*(u32*)c != 0)
         sub_ac040(*(u32*)c, 9);
     if (b != 0)
