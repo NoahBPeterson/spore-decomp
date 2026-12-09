@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/COM/IUnknown32.h"
 #include "EA/IO/FileStream.h"
+#include "EA/IO/StreamAdapter.h"
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
@@ -12,6 +13,7 @@
 #include <direct.h>
 #include <sys/stat.h>
 #include "EA/IO/IStream.h"
+#include "EA/IO/StreamAdapter.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Random/RandomMersenneTwister.h"
@@ -183,24 +185,6 @@ public:
 extern "C" unsigned short _byteswap_ushort(unsigned short);
 extern "C" unsigned long  _byteswap_ulong(unsigned long);
 #pragma intrinsic(_byteswap_ushort, _byteswap_ulong)
-class IOStream {
-public:
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual int  v14();
-    virtual void v18();
-    virtual unsigned v1c();
-    virtual void v20();
-    virtual void* v24(int);
-    virtual void v28(int, int);
-    virtual unsigned v2c();
-    virtual int  v30(void* buf, int n);
-    virtual void v34();
-    virtual bool v38(void* buf, int n);
-};
 // ---- items of slice s00939a60 end
 
 // ---- items of slice s0093a9d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -208,52 +192,30 @@ typedef unsigned int uint32;
 typedef unsigned int size_type;
 namespace EA {
 namespace IO {
-class IStream_s0093_a9d0 {
-public:
-    virtual             ~IStream_s0093_a9d0() {}                 // +00 dtor
-    virtual int         AddRef();                    // +04
-    virtual int         Release();                   // +08
-    virtual uint32      GetType() const;             // +0c
-    virtual int         GetAccessFlags() const;      // +10
-    virtual int         GetState() const;            // +14
-    virtual bool        Close();                     // +18
-    virtual size_type   GetSize() const;             // +1c
-    virtual bool        SetSize(size_type size);      // +20
-    virtual int         GetPosition(int type) const; // +24
-    virtual bool        SetPosition(int distance, int type); // +28
-    virtual int         GetAvailable() const;        // +2c
-    virtual int         Read(void* pData, size_t nSize);     // +30
-    virtual bool        Flush();                     // +34
-    virtual bool        Write(const void* pData, size_t nSize); // +38
-};
-}
-}
-namespace EA {
-namespace IO {
-class FixedMemoryStream : public IStream_s0093_a9d0 {
+class FixedMemoryStream : public IStream {
 public:
     virtual int       AddRef();
     virtual int       Release();
-    virtual uint32    GetType() const;
+    virtual unsigned int GetType() const;
     virtual int       GetAccessFlags() const;
     virtual int       GetState() const;
     virtual bool      Close();
-    virtual size_type GetSize() const;
-    virtual bool      SetSize(size_type size);
-    virtual int       GetPosition(int type) const;
-    virtual bool      SetPosition(int distance, int type);
-    virtual int       GetAvailable() const;
-    virtual int       Read(void* pData, size_t nSize);
+    virtual unsigned int GetSize() const;
+    virtual bool      SetSize(unsigned int size);
+    virtual long      GetPosition(PositionType type) const;
+    virtual bool      SetPosition(long distance, PositionType type);
+    virtual unsigned int GetAvailable() const;
+    virtual unsigned int Read(void* pData, unsigned int nSize);
     virtual bool      Flush();
-    virtual bool      Write(const void* pData, size_t nSize);
+    virtual bool      Write(const void* pData, unsigned int nSize);
 
-    bool SetData(const void* pData, size_type nSize);
+    bool SetData(const void* pData, unsigned int nSize);
 
     void*     mpData;      // +04
     int       mnRefCount;  // +08
-    size_type mnSize;      // +0c
-    size_type mnCapacity;  // +10
-    size_type mnPosition;  // +14
+    unsigned int mnSize;      // +0c
+    unsigned int mnCapacity;  // +10
+    unsigned int mnPosition;  // +14
 };
 }
 }
@@ -318,8 +280,8 @@ public:
     virtual int GetAccessFlags() const;
     virtual int GetState() const;
     virtual bool Close();
-    virtual size_type GetSize() const;
-    virtual bool SetSize(size_type size);
+    virtual unsigned int GetSize() const;
+    virtual bool SetSize(unsigned int size);
     virtual int GetPosition(int type) const;
     virtual bool SetPosition(int distance, int type);
     virtual int GetAvailable() const;
@@ -333,24 +295,24 @@ namespace EA {
 namespace IO {
 class MemoryStream_s0093_b9e0 : public IStream_s0093_b9e0 {
 public:
-    MemoryStream_s0093_b9e0(void* pData, size_type nSize, unsigned char copy, int a, void* alloc, int unused);  // 0x0093c2c0 (EA::IO::MemoryStream::MemoryStream_s0093_b9e0)
+    MemoryStream_s0093_b9e0(void* pData, unsigned int nSize, unsigned char copy, int a, void* alloc, int unused);  // 0x0093c2c0 (EA::IO::MemoryStream::MemoryStream_s0093_b9e0)
     ~MemoryStream_s0093_b9e0();  // 0x0093c2c0 (EA::IO::MemoryStream::MemoryStream_s0093_b9e0)
 
-    bool SetData(void* pData, size_type nSize, unsigned char copy, unsigned char freeData, void* alloc);  // 0x0093be30 (EA::IO::MemoryStream::SetData)
+    bool SetData(void* pData, unsigned int nSize, unsigned char copy, unsigned char freeData, void* alloc);  // 0x0093be30 (EA::IO::MemoryStream::SetData)
     bool Clear();
-    bool Grow(size_type size);  // 0x0093c000 (EA::IO::MemoryStream::Grow)
-    bool WriteBuffer(const void* pData, size_type nSize);  // 0x0093c150 (EA::IO::MemoryStream::WriteBuffer)
-    int  ReadBuffer(void* pData, size_type nSize);
-    bool SetSizeEx(size_type size);  // 0x0093c130 (EA::IO::MemoryStream::SetSizeEx)
-    virtual bool SetSize(size_type size);
+    bool Grow(unsigned int size);  // 0x0093c000 (EA::IO::MemoryStream::Grow)
+    bool WriteBuffer(const void* pData, unsigned int nSize);  // 0x0093c150 (EA::IO::MemoryStream::WriteBuffer)
+    int  ReadBuffer(void* pData, unsigned int nSize);
+    bool SetSizeEx(unsigned int size);  // 0x0093c130 (EA::IO::MemoryStream::SetSizeEx)
+    virtual bool SetSize(unsigned int size);
     virtual bool SetPosition(int distance, int type);  // 0x0093c0c0 (EA::IO::MemoryStream::SetPosition)
     virtual int  Write(const void* pData, size_t nSize);
 
     SharedPointer_s0093_b9e0* mpSharedPointer;  // +04
     int            mnRefCount;       // +08
-    size_type      mnSize;           // +0c
-    size_type      mnCapacity;       // +10
-    size_type      mnPosition;       // +14
+    unsigned int      mnSize;           // +0c
+    unsigned int      mnCapacity;       // +10
+    unsigned int      mnPosition;       // +14
     bool           mbResizeEnabled;  // +18
     bool           mbLocked;         // +19
     float          mfResizeFactor;   // +1c
@@ -367,14 +329,14 @@ public:
 
     float GetProperty(int index);
     void  SetProperty(int index, float value);
-    bool  Attach(void* pData, size_type nSize);
+    bool  Attach(void* pData, unsigned int nSize);
 
     void*          mpVtbl;           // +00
     SharedPointer_s0093_b9e0* mpData;           // +04
     int            mnField08;        // +08
-    size_type      mnSize;           // +0c
-    size_type      mnCapacity;       // +10
-    size_type      mnPosition;       // +14
+    unsigned int      mnSize;           // +0c
+    unsigned int      mnCapacity;       // +10
+    unsigned int      mnPosition;       // +14
     bool           mbFlag18;         // +18
     bool           mbFlag19;         // +19
     float          mfFactor;         // +1c
@@ -1428,47 +1390,51 @@ RandomMersenneTwister_s0093_6090* RandomMersenneTwister_s0093_6090::SetSeed(uint
 }}  // namespace EA::Random
 
 // @ 0x0093a610
-int StreamCopy(IOStream* src, IOStream* dst, unsigned count)
+namespace EA { namespace IO {
+uint32_t StreamCopy(IStream* pSource, IStream* pDestination, uint32_t nSize)
 {
     uint32_t buf[0x200];
-    unsigned size = src->v1c();
+    unsigned size = pSource->GetSize();
     if (size == 0xffffffffu) {
-        count = size;
-    } else if (count > size) {
-        count = size;
+        nSize = size;
+    } else if (nSize > size) {
+        nSize = size;
     }
-    unsigned total = count;
+    unsigned total = nSize;
     while (total != 0) {
         unsigned chunk = total >= 0x800 ? 0x800 : total;
-        int r = src->v30(buf, chunk);
-        if (r == -1 || !dst->v38(buf, r))
+        int r = pSource->Read(buf, chunk);
+        if (r == -1 || !pDestination->Write(buf, r))
             return -1;
         if (r == 0)
             break;
         total -= r;
     }
-    return (int)(count - total);
+    return nSize - total;
 }
+}}  // namespace EA::IO
 
 // @ 0x0093a700
-bool ReadUInt16(IOStream* s, unsigned short* buf, int count, int bigEndian)
+namespace EA { namespace IO {
+bool ReadUint16(IStream* pStream, uint16_t* pData, uint32_t count, int endianSource)
 {
-    if (bigEndian != 1)
-        s->v10();
-    if (s->v14())
+    if (endianSource != 1)
+        pStream->GetAccessFlags();
+    if (pStream->GetState())
         return false;
     bool ok = false;
-    if (s->v30(buf, count * 2) == count * 2) {
-        if (bigEndian != 1) {
+    if (pStream->Read(pData, count * 2) == count * 2) {
+        if (endianSource != 1) {
             while (count--) {
-                *buf = _byteswap_ushort(*buf);
-                ++buf;
+                *pData = _byteswap_ushort(*pData);
+                ++pData;
             }
         }
         ok = true;
     }
     return ok;
 }
+}}  // namespace EA::IO
 
 // @ 0x0093b8b0
 namespace EA { namespace IO {
@@ -1520,10 +1486,10 @@ void __thiscall EA::IO::GraphicsFactoryAsyncRequest::SetProperty(int index, floa
 }
 
 // @ 0x0093bbf0
-int __thiscall EA::IO::MemoryStream_s0093_b9e0::ReadBuffer(void* pData, size_type nSize)
+int __thiscall EA::IO::MemoryStream_s0093_b9e0::ReadBuffer(void* pData, unsigned int nSize)
 {
     if (nSize > 0) {
-        size_type avail = mnSize - mnPosition;
+        unsigned int avail = mnSize - mnPosition;
         if (avail != 0) {
             nSize = (nSize > avail) ? avail : nSize;
             MemCpyThunk(pData, (char*)mpSharedPointer->field_10 + mnPosition, nSize);
