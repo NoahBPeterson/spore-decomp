@@ -373,7 +373,6 @@ public:
     void*  __thiscall FUN_005c65e0();                              // 0x005c65e0 cCivData::GetCities
     void*  __thiscall FUN_00f67d90();                              // 0x00f67d90 GetCurrentTerrainSphere
     void   __thiscall FUN_00c77bf0(uint32_t key);                  // 0x00c77bf0
-    void   __thiscall FUN_00c3c190(void* pPlanet);                 // 0x00c3c190 SetDestination
     void   __thiscall FUN_00b5cde0(uint32_t key);                  // 0x00b5cde0
     void   __thiscall FUN_01017000();                              // 0x01017000
     void   __thiscall FUN_010170e0();                              // 0x010170e0
@@ -458,7 +457,7 @@ public:
     float __thiscall CalculateMaxHealth();  // 0x00ffd8e0 (cSPSimulatorPlayerUFO::CalculateMaxHealth)
     float __thiscall CalculateMaxEnergy();  // 0x00ffda80 (cSPSimulatorPlayerUFO::CalculateMaxEnergy)
     bool  __thiscall FUN_00ffdbb0();  // 0x00ffdbb0 (cSPSimulatorPlayerUFO::FUN_00ffdbb0)
-    void  __thiscall FlyToPlanet(void* pPlanet);  // 0x00ffdc20 (cSPSimulatorPlayerUFO::FlyToPlanet)
+    void  __thiscall FlyToPlanet(SP::cPlanet* pPlanet);  // 0x00ffdc20 (cSPSimulatorPlayerUFO::FlyToPlanet)
     void  __thiscall FUN_00ffdde0(int nKind, float fX, float fY, float fZ);  // 0x00ffdde0 (cSPSimulatorPlayerUFO::FUN_00ffdde0)
 };
 static void* InventoryFind(void* pInv, const uint32_t* pKey)
@@ -2197,11 +2196,11 @@ haveRecord:
 }
 
 // @ 0x00ffdc20
-void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FlyToPlanet(void* pPlanet)
+void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FlyToPlanet(SP::cPlanet* pPlanet)
 {
     void* pInv = ((tHost*)SpaceGameGet())->FUN_00a1ad60();
     if (((bool(__thiscall*)(void*, uint32_t))VFN(pInv, 0x74))(pInv, (uint32_t)&kInterplanetaryDrive)) {
-        ((tHost*)mpGameDataUFO)->FUN_00c3c190(pPlanet);
+        ((SP::cSPGameDataUFO*)mpGameDataUFO)->SetDestination(pPlanet);
         ((cSPGameDataUFO*)mpGameDataUFO)->mTimer648.Reset();
         ((tHost*)((tHost*)NounManager_s00ff_d220())->FUN_00f67d90())->FUN_00c77bf0(0x56e2b88);
 
