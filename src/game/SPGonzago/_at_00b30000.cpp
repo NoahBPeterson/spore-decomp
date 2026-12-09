@@ -728,7 +728,9 @@ static inline void AssignRef(RefObj*& dst, RefObj* src) {
 
 // ---- items of slice s00b3cf00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned char g_167ece0;      // 0x0167ece0
+extern float g_167ec2c, g_167ec30, g_167ec34; // 0x0167ec2c
 extern float g_167eb8c, g_167eb90, g_167eb94; // 0x0167eb8c
+extern float g_15695fc;              // 0x015695fc
 #define G0  virtual void z00();
 #define G1  G0  virtual void z01();
 #define G2  G1  virtual void z02();
@@ -833,6 +835,15 @@ struct S16 { unsigned short lo, hi; };
 // ---- items of slice s00b3ef30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*    DAT_0167eb70;
 extern uint8_t  DAT_0167ec08;
+extern float    DAT_0167ec2c;
+extern float    DAT_0167ec30;
+extern float    DAT_0167ec34;
+extern float    DAT_0167ec38;
+extern float    DAT_0167ec3c;
+extern float    DAT_0167ec40;
+extern float    DAT_0167ec44;
+extern float    DAT_0167ec48;
+extern float    DAT_0167ec4c;
 extern float    DAT_0167eb8c;
 extern float    DAT_0167eb90;
 extern float    DAT_0167eb94;
@@ -1043,9 +1054,8 @@ struct ContactManifold {
     float mf190;                // +0x190
     Vector3_s00b3_fe40 mPenetration;       // +0x194
 };
-Vector3_s00b3_fe40 gBoxAxes[3];   // X, Y, Z unit axes, filled in at startup
-float gDefaultBoxDensity = 100.0f;
 float gIdentityQuaternion[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+extern const Vector3_s00b3_fe40 kBoxAxes[3];   // @ 0x167ec2c: X, Y, Z axes (runtime-initialized)
 template <class T> __forceinline T Clamp(T v, T lo, T hi) { return (v < lo) ? lo : ((v > hi) ? hi : v); }
 __forceinline unsigned int EaxBits(float v) { union { float f; unsigned int u; } t; t.f = v; return t.u; }
 // ---- items of slice s00b3fe40 end
@@ -2429,9 +2439,9 @@ void cSpatialProxy::GetDirectionTo(float* out, int idx, cSpatialProxy* other)
         return;
     }
     default:
-        out[0] = gBoxAxes[0].x;
-        out[1] = gBoxAxes[0].y;
-        out[2] = gBoxAxes[0].z;
+        out[0] = g_167ec2c;
+        out[1] = g_167ec30;
+        out[2] = g_167ec34;
     }
 }
 
@@ -2481,7 +2491,7 @@ float cSpatialProxy::GetInverseMass()
     case 1:
         if (!mpBody->mIsFixed) {
             Vector3* b = mpBody->GetBoundingBox();
-            return 1.0f / (((b[1].x - b[0].x) * (b[1].y - b[0].y)) * (b[1].z - b[0].z) * gDefaultBoxDensity);
+            return 1.0f / (((b[1].x - b[0].x) * (b[1].y - b[0].y)) * (b[1].z - b[0].z) * g_15695fc);
         }
         break;
     }
@@ -2708,27 +2718,27 @@ void cSpatialProxy::GetBoundingBox(cSPBoundingBox_s00b3_ef30* out)
         cSpatialObject* obj = mpSpatialObject;
         float v = obj->mRadius;
         Vector3 a;
-        a.x = v * gBoxAxes[0].x;
-        a.y = v * gBoxAxes[0].y;
-        a.z = v * gBoxAxes[0].z;
+        a.x = v * DAT_0167ec2c;
+        a.y = v * DAT_0167ec30;
+        a.z = v * DAT_0167ec34;
         out->Extend(&a);
         a.x = -a.x; a.y = -a.y; a.z = -a.z;
         out->Extend(&a);
 
         float v2 = obj->mRadius;
         Vector3 b;
-        b.x = v2 * gBoxAxes[2].x;
-        b.y = v2 * gBoxAxes[2].y;
-        b.z = v2 * gBoxAxes[2].z;
+        b.x = v2 * DAT_0167ec44;
+        b.y = v2 * DAT_0167ec48;
+        b.z = v2 * DAT_0167ec4c;
         out->Extend(&b);
         b.x = -b.x; b.y = -b.y; b.z = -b.z;
         out->Extend(&b);
 
         float v3 = obj->mHalfLength;
         Vector3 c;
-        c.x = v3 * gBoxAxes[1].x;
-        c.y = v3 * gBoxAxes[1].y;
-        c.z = v3 * gBoxAxes[1].z;
+        c.x = v3 * DAT_0167ec38;
+        c.y = v3 * DAT_0167ec3c;
+        c.z = v3 * DAT_0167ec40;
         out->Extend(&c);
     }
     ScaleBox(out, mBoundsScale);
@@ -2973,12 +2983,12 @@ unsigned int SphereVsBoxContact(const Vector3_s00b3_fe40& center, float radius, 
     } else {
         // Center inside the box: push out through the nearest face.
         Plane planes[6] = {
-            Plane(-gBoxAxes[0], box.lower),
-            Plane(-gBoxAxes[2], box.lower),
-            Plane(gBoxAxes[2], box.upper),
-            Plane(gBoxAxes[0], box.upper),
-            Plane(gBoxAxes[1], box.upper),
-            Plane(-gBoxAxes[1], box.lower),
+            Plane(-kBoxAxes[0], box.lower),
+            Plane(-kBoxAxes[2], box.lower),
+            Plane(kBoxAxes[2], box.upper),
+            Plane(kBoxAxes[0], box.upper),
+            Plane(kBoxAxes[1], box.upper),
+            Plane(-kBoxAxes[1], box.lower),
         };
         float minDist = FLT_MAX;
         Plane best = planes[0];
