@@ -10,7 +10,7 @@
 
 namespace SP {
 
-// dev size 0x58 -> retail size 0x58 (re-laid from the PDB, unverified in retail)
+// dev size 0x58 -> retail size 0x60 (re-laid from the PDB, unverified in retail)
 #pragma pack(push, 8)
 struct cField {
  public:
@@ -22,12 +22,12 @@ struct cField {
 
  public:  // data (retail offsets)
   SP::cDataSerializerGeneric mSerializer;                      // 0x000 relaid
-  void* mpBinderContext;                                       // 0x034 relaid
-  eastl::basic_string<char,eastl::allocator> mFieldName;       // 0x038 relaid
-  eastl::basic_string<char,eastl::allocator> mFieldStringValue; // 0x048 relaid
+  void* mpBinderContext;                                       // 0x03c relaid
+  eastl::basic_string<char,eastl::allocator> mFieldName;       // 0x040 relaid
+  eastl::basic_string<char,eastl::allocator> mFieldStringValue; // 0x050 relaid
 };
 #pragma pack(pop)
-// sizeof(cField) expected 0x58 (unverified)
+// sizeof(cField) expected 0x60 (unverified)
 
 }  // namespace SP
 
