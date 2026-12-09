@@ -9,6 +9,8 @@ extern "C" char g_147f16c[];
 extern "C" char g_147f17c[];
 extern "C" char g_147f198[];
 
+#include "SP/GameMode.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cString.h"
 #include "cSPUILayoutManager.h"
@@ -390,11 +392,8 @@ char      FUN_00e00a40();                              // 0x00e00a40
 char      FUN_00e00c40();                              // 0x00e00c40
 char      FUN_00e00d20();                              // 0x00e00d20
 void*     FUN_00b3d380();                              // 0x00b3d380  GameTimeManager
-void*     FUN_00b5b800();                              // 0x00b5b800  GetCurrentGameMode
 void*     FUN_01021080();                              // 0x01021080  GetUniverseContext
 void*     FUN_0080fee0();                              // 0x0080fee0  MultiHeapObject::operator_new
-void*     FUN_00f473a0(uint32 n, const char* file, uint32 a, uint32 b, uint32 c, uint32 d);
-void      FUN_00f47380(void* p);                       // 0x00f47380  operator delete[]
 void      FUN_00e02040(void* a);                       // 0x00e02040  ShowContextSensitiveSporepedia
 void*     FUN_0067cac0();                              // 0x0067cac0  (returns cUIHints*)
 void*     FUN_0067cae0();                              // 0x0067cae0
@@ -697,7 +696,6 @@ extern "C" void* __cdecl FUN_0067cab0_s00e0_33d0(int);                     // 0x
 extern "C" void  __cdecl FUN_00571db0_s00e0_33d0(void*, void*, int, int, int); // 0x00571db0 RemoveHandler
 static unsigned char& g_bPaused_s00e0_33d0        = *(unsigned char*)0x016a1890;
 static void*&         g_pTranslator_s00e0_33d0    = *(void**)0x0169e3e8;
-static const unsigned kGameModeBase    = 0x01654c00;
 static const unsigned kUIStrings       = 0x0147f238;
 static inline void  GameTime_Dec(unsigned gate) { ((TC_VI)0x00b32250)(FUN_00b3d380(), (int)gate); }
 static inline void  GameTime_Inc(unsigned gate) { ((TC_VI)0x00b32220)(FUN_00b3d380(), (int)gate); }
@@ -1756,7 +1754,7 @@ void UIThing::FUN_00e02580(unsigned char enable)
     }
     if (m18 != 0)
         ((VF2)(*(void***)m18)[0x7c / 4])(m18, 1, enable);
-    if (FUN_00b5b800() != (void*)0x01654c00) {
+    if (SP::GetCurrentGameMode() != SP::kCellMode) {
         GameTimeManager* gm = (GameTimeManager*)FUN_00b3d380();
         if (enable == 0)
             gm->DecPauseGate(0x4bf38a4);
@@ -1788,19 +1786,19 @@ void UIThing::FUN_00e02580(unsigned char enable)
     void* w2 = ((Layout*)m10)->FindWindowByID(0x44ea79e, 1);
     void* w3 = ((Layout*)m10)->FindWindowByID(0x62025f9, 1);
     void* w4 = ((Layout*)m10)->FindWindowByID(0x447060a, 1);
-    if (FUN_00b5b800() == (void*)0x01654c05)
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode)
         FUN_01002bd0();
     char cVar3 = FUN_00e00c40();
     char bVar1;
-    if (FUN_00b5b800() == (void*)0x01654c04 &&
+    if (SP::GetCurrentGameMode() == SP::kCivMode &&
         *(char*)((char*)FUN_00cf74c0() + 0x148) == 1)
         bVar1 = 1;
-    else if (FUN_00b5b800() == (void*)0x01654c02 && FUN_00cd44a0(FUN_00cd40b0()) == 1)
+    else if (SP::GetCurrentGameMode() == SP::kTribeMode && FUN_00cd44a0(FUN_00cd40b0()) == 1)
         bVar1 = 1;
-    else if (FUN_00b5b800() == (void*)0x01654c05 &&
+    else if (SP::GetCurrentGameMode() == SP::kSpaceMode &&
              FUN_01065e20(FUN_010666a0()) == 1)
         bVar1 = 1;
-    else if (FUN_00b5b800() == (void*)0x01654c05 &&
+    else if (SP::GetCurrentGameMode() == SP::kSpaceMode &&
              *(char*)((char*)FUN_00bfc5f0(FUN_01002bd0()) + 0xa0) != 0)
         bVar1 = 1;
     else
@@ -1814,7 +1812,7 @@ void UIThing::FUN_00e02580(unsigned char enable)
         ((VF2)(*(void***)w4)[0x7c / 4])(w4, 2, !bVar1);
     if (w2 != 0) {
         uint32 v;
-        if (cVar3 != 0 || FUN_00b5b800() == (void*)0x01654c00)
+        if (cVar3 != 0 || SP::GetCurrentGameMode() == SP::kCellMode)
             v = 0;
         else
             v = 1;
@@ -1833,11 +1831,11 @@ void UIThing::FUN_00e02580(unsigned char enable)
     if (w1 != 0) {
         ((VF2)(*(void***)w1)[0x7c / 4])(w1, 2, cVar2);
         if (cVar2 == 0) {
-            if (FUN_00b5b800() == (void*)0x01654c10) {
+            if (SP::GetCurrentGameMode() == 0x01654c10) {
                 void* g = g16c7aa4;
                 if (*(int*)((char*)g + 0xcc) == 2 && *(int*)((char*)g + 0xd0) == 2)
                     ((VF1)(*(void***)w1)[0x104 / 4])(w1, (int)m3c);
-            } else if (FUN_00b5b800() != (void*)0x01654c05) {
+            } else if (SP::GetCurrentGameMode() != SP::kSpaceMode) {
                 ((VF1)(*(void***)w1)[0x104 / 4])(w1, (int)m54);
             } else {
                 ((VF1)(*(void***)w1)[0x104 / 4])(w1, (int)m3c);
@@ -1896,7 +1894,7 @@ void UIThing::FUN_00e02950()
         return;
     if (obj->m1c != 0)
         ((VF2)(*(void***)obj->m1c)[0x7c / 4])(obj->m1c, 1, 0);
-    if (FUN_00b5b800() != (void*)0x01654c00)
+    if (SP::GetCurrentGameMode() != SP::kCellMode)
         FUN_00809c50((void*)obj->m14, 0, 0);
     if (obj->m24 != 0) {
         ((VF1)(*(void***)obj->m24)[0xc / 4])(obj->m24, 0);
@@ -1934,7 +1932,7 @@ void UIThing::FUN_00e02a20()
         return;
     if (obj->m1c != 0)
         ((VF2)(*(void***)obj->m1c)[0x7c / 4])(obj->m1c, 1, 0);
-    if (FUN_00b5b800() != (void*)0x01654c00)
+    if (SP::GetCurrentGameMode() != SP::kCellMode)
         FUN_00809c50((void*)obj->m14, 0, 0);
     if (obj->m24 != 0) {
         ((VF1)(*(void***)obj->m24)[0xc / 4])(obj->m24, 0);
@@ -1954,14 +1952,14 @@ char UIThing::FUN_00e02af0()
     if (m08 != 0) {
         piVar2 = (ObjB*)((Layout*)m08)->FindWindowByID(0xffffffff, 1);
         if (piVar2 != 0) {
-            void* pv = FUN_00f473a0(0x60, gRootWinProcName, 0, 0, 0, 0);
+            void* pv = operator new[](0x60, gRootWinProcName, 0, 0, 0, 0);
             void* obj = 0;
             if (pv != 0)
                 obj = ((WinProc*)pv)->ctor(this);
             ((VF1)(*(void***)piVar2)[0x104 / 4])(piVar2, (int)obj);
             bool hasOptionsWindow = m08 != 0 && ((Layout*)m08)->FindWindowByID(0x10ed874, 1) != 0;
             if (!hasOptionsWindow) {
-                void* g = FUN_00f473a0(0x58, gGlobalOptionsName, 0, 0, 0, 0);
+                void* g = operator new[](0x58, gGlobalOptionsName, 0, 0, 0, 0);
                 if (g != 0)
                     piVar4 = (GlobalOptions*)FUN_00e00ec0(g);
                 GlobalOptions* piVar1 = (GlobalOptions*)m04;
@@ -1981,7 +1979,7 @@ char UIThing::FUN_00e02af0()
     }
     ((HintsSink*)FUN_0067cac0())->Set(&g15a4ae0);
     {
-        void* r = FUN_00f473a0(0x30, gSimulatorName, 0, 0, 0, 0);
+        void* r = operator new[](0x30, gSimulatorName, 0, 0, 0, 0);
         void* gp;
         if (r == 0)
             gp = 0;
@@ -2010,10 +2008,10 @@ void __stdcall FUN_00e02c60(Elem24* begin, Elem24* end)
     for (; begin < end; begin += 1) {
         if (((int)((begin->s2.cap - begin->s2.begin) & 0xfffffffeu) > 2) &&
             begin->s2.begin != 0)
-            FUN_00f47380((void*)begin->s2.begin);
+            operator delete[]((void*)begin->s2.begin);
         if (((int)((begin->s1.cap - begin->s1.begin) & 0xfffffffeu) > 2) &&
             begin->s1.begin != 0)
-            FUN_00f47380((void*)begin->s1.begin);
+            operator delete[]((void*)begin->s1.begin);
     }
 }
 
@@ -2024,10 +2022,10 @@ Elem24* FUN_00e02cc0(Elem24* begin, Elem24* end, Elem24* dst)
         do {
             if (((int)((begin->s2.cap - begin->s2.begin) & 0xfffffffeu) > 2) &&
                 begin->s2.begin != 0)
-                FUN_00f47380((void*)begin->s2.begin);
+                operator delete[]((void*)begin->s2.begin);
             if (((int)((begin->s1.cap - begin->s1.begin) & 0xfffffffeu) > 2) &&
                 begin->s1.begin != 0)
-                FUN_00f47380((void*)begin->s1.begin);
+                operator delete[]((void*)begin->s1.begin);
             begin += 1;
             dst += 1;
         } while (begin != end);
@@ -2145,14 +2143,14 @@ char UIThing::FUN_00e02f00(int a, void* msg)
             FUN_00e009f0();
             FUN_00572020(&g147f0a8, 1);
             FUN_00435ed0(0x6d719e97, &g147f0a8);
-            switch ((uint32)FUN_00b5b800()) {
+            switch (SP::GetCurrentGameMode()) {
             case 0x01654c10:
                 m24 = 1; FUN_00e00bb0();
                 return 0;
-            case 0x01654c01:
-            case 0x01654c02:
-            case 0x01654c04:
-            case 0x01654c05:
+            case SP::kCreatureMode:
+            case SP::kTribeMode:
+            case SP::kCivMode:
+            case SP::kSpaceMode:
                 if (m5c->m04->m0c != 0) {
                     if (FUN_00e00a40() != 0 && FUN_00e00c40() == 0) {
                         m24 = 3; FUN_00e00bd0();
@@ -2171,7 +2169,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
             FUN_00e009f0();
             FUN_00572020(&g147f0a4, 1);
             FUN_00435ed0(0x31c0d295, &g147f0a4);
-            if (FUN_00b5b800() == (void*)0x01654c05 && FUN_01021080() == 0) {
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode && FUN_01021080() == 0) {
                 FUN_00dd8640(FUN_00b3d3e0(0x6251278c, 0x131a9f54, 0, 0, 1, 0));
                 return 0;
             }
@@ -2185,7 +2183,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
             FUN_00e009f0();
             FUN_00572020(&g147f0a4, 1);
             FUN_00435ed0(0x31c0d295, &g147f0a4);
-            if (FUN_00b5b800() != (void*)0x01654c10) {
+            if (SP::GetCurrentGameMode() != 0x01654c10) {
                 if (m5c->m04->m0c == 0) {
                     m24 = 10; FUN_00e01d00();
                     return 0;
@@ -2206,13 +2204,13 @@ char UIThing::FUN_00e02f00(int a, void* msg)
             FUN_00e02900();
             return 0;
         case 0x44827b8:
-            if (FUN_00b5b800() == (void*)0x01654c04 &&
+            if (SP::GetCurrentGameMode() == SP::kCivMode &&
                 *(char*)((char*)FUN_00cf74c0() + 0x148) != 0)
                 return 0;
-            if (FUN_00b5b800() == (void*)0x01654c02 &&
+            if (SP::GetCurrentGameMode() == SP::kTribeMode &&
                 FUN_00cd44a0(FUN_00cd40b0()) != 0)
                 return 0;
-            if (FUN_00b5b800() == (void*)0x01654c05 &&
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode &&
                 FUN_01065e20(FUN_010666a0()) != 0)
                 return 0;
             ((GameTimeManager*)FUN_00b3d380())->IncPauseGate(0x4bf38a4);
@@ -2520,7 +2518,7 @@ bool cSPUIGlobalOptions_s00e0_33d0::HandleMessage(int arg, UIMessage* msg)
     } else if (msg->miType == 0x287259f6) {
         if (msg->miId == 0x10ed852 || msg->miId == 0x595e0a8) {
             this->Reactivate();
-            if (FUN_00b5b800() != (void*)kGameModeBase)
+            if (SP::GetCurrentGameMode() != SP::kCellMode)
                 return true;
         }
     }
@@ -2776,7 +2774,7 @@ bool cSPUIGlobalUI_s00e0_33d0::HandleMessage(unsigned msg, int arg)
             }
         } else if (msg < 0x05120263) {
             if (msg == 0x05120262) {
-                if (FUN_00b5b800() != (void*)0x01654c10) {
+                if (SP::GetCurrentGameMode() != 0x01654c10) {
                     FUN_00e01620(1, arg);
                     return true;
                 }
