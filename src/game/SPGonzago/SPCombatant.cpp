@@ -783,13 +783,14 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
                         if (id != elapsed && id - elapsed > 0) {
                             void* sim = FUN_0108db30(GetUFOSimulator());
                             int emp = ((int (*)(void*))(*(void***)source)[4])(source);  // +0x10
+                            bool unchanged = false;
                             if (emp != GetPlayerEmpireID()) {
                                 void* key = ((GetAccessor)(*(void***)source)[4])(source);
                                 void* hit = FUN_00d61ce0(&key, (unsigned)(uintptr_t)sim, sim, &key);
-                                if (*(void**)hit == sim)
-                                    goto after_source;
+                                unchanged = (*(void**)hit == sim);
                             }
-                            amount = FUN_0104bdc0((void*)(char*)tool) * amount;
+                            if (!unchanged)
+                                amount = FUN_0104bdc0((void*)(char*)tool) * amount;
                         }
                     }
                 }
@@ -798,7 +799,6 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
             source = 0;
         }
     }
-after_source:
     if (self->mByte80 != 0)
         return;
     if (GetCurrentGameMode_s00bf_cc80() == (void*)0x1654c10) {
