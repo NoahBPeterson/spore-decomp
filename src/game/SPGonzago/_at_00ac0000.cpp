@@ -654,16 +654,15 @@ struct cWideString {
     cWideString* FUN_0056e2d0(const cWideString* src); // 0x0056e2d0 copy-ctor (thiscall, ret 4)
 };
 cWideString* FUN_0093c5a0(cWideString* out, const char* src, int len); // 0x0093c5a0
-cWideString* FUN_0093c6d0(cWideString* out, const cWideString* src);   // 0x0093c6d0
-void  __cdecl FUN_00694fc0(cWideString* out, const void* value);       // 0x00694fc0
-void  __cdecl FUN_00695010(cWideString* out, const void* value);       // 0x00695010
-void  __cdecl FUN_00694c10(cWideString* out, const void* value);       // 0x00694c10
+cWideString* FUN_0093c6d0(cWideString* out, const eastl::string8* src); // 0x0093c6d0
+extern char gEmptyString8[];                                           // 0x01667bac (EASTL's empty string, as char)
+void  __cdecl FUN_00694c10(eastl::string8* out, void* value);         // 0x00694c10
 #define WSTR_FREE(s) do { \
     if ((((unsigned)((char*)(s).mpCapacityEnd - (char*)(s).mpBegin) & ~1u) > 2) && (s).mpBegin) \
         operator delete[]((s).mpBegin); \
 } while (0)
-#define WSTR_FREE_CMDLINE(s) do { \
-    if (((char*)(s).mpCapacityEnd - (char*)(s).mpBegin) > 1 && (s).mpBegin) \
+#define STR8_FREE(s) do { \
+    if ((s).mpCapacity - (s).mpBegin > 1 && (s).mpBegin) \
         operator delete[]((s).mpBegin); \
 } while (0)
 #define WSTR_SET_EMPTY_ODD(s) do { \
@@ -2405,11 +2404,13 @@ int FUN_00acab70(int* p, int* end, int out)
 }
 
 // @ 0x00acabe0
-char FUN_00acabe0(void* pSave, const char* pFileName, const void* pValue, const void* pArg)
+char FUN_00acabe0(void* pSave, const char* pFileName, void* pValue, const void* pArg)
 {
-    cWideString cmdLine;
-    WSTR_SET_EMPTY_ODD(cmdLine);
-    FUN_00694fc0(&cmdLine, pValue);
+    eastl::string8 cmdLine;
+    cmdLine.mpBegin = gEmptyString8;
+    cmdLine.mpEnd = gEmptyString8;
+    cmdLine.mpCapacity = gEmptyString8 + 1;
+    FormatFloat(cmdLine, pValue);
 
     char result = 1;
     if (cmdLine.mpBegin != cmdLine.mpEnd) {
@@ -2445,16 +2446,18 @@ char FUN_00acabe0(void* pSave, const char* pFileName, const void* pValue, const 
         WSTR_FREE(typedName);
         WSTR_FREE(name);
     }
-    WSTR_FREE_CMDLINE(cmdLine);
+    STR8_FREE(cmdLine);
     return result;
 }
 
 // @ 0x00acadb0
-char FUN_00acadb0(void* pSave, const char* pFileName, const void* pValue, const void* pArg)
+char FUN_00acadb0(void* pSave, const char* pFileName, void* pValue, const void* pArg)
 {
-    cWideString cmdLine;
-    WSTR_SET_EMPTY_ODD(cmdLine);
-    FUN_00695010(&cmdLine, pValue);
+    eastl::string8 cmdLine;
+    cmdLine.mpBegin = gEmptyString8;
+    cmdLine.mpEnd = gEmptyString8;
+    cmdLine.mpCapacity = gEmptyString8 + 1;
+    FormatVector3(cmdLine, pValue);
 
     char result = 1;
     if (cmdLine.mpBegin != cmdLine.mpEnd) {
@@ -2490,15 +2493,17 @@ char FUN_00acadb0(void* pSave, const char* pFileName, const void* pValue, const 
         WSTR_FREE(typedName);
         WSTR_FREE(name);
     }
-    WSTR_FREE_CMDLINE(cmdLine);
+    STR8_FREE(cmdLine);
     return result;
 }
 
 // @ 0x00acaf80
-char FUN_00acaf80(void* pSave, const char* pFileName, const void* pValue, const void* pArg)
+char FUN_00acaf80(void* pSave, const char* pFileName, void* pValue, const void* pArg)
 {
-    cWideString cmdLine;
-    WSTR_SET_EMPTY_ODD(cmdLine);
+    eastl::string8 cmdLine;
+    cmdLine.mpBegin = gEmptyString8;
+    cmdLine.mpEnd = gEmptyString8;
+    cmdLine.mpCapacity = gEmptyString8 + 1;
     FUN_00694c10(&cmdLine, pValue);
 
     char result = 1;
@@ -2535,7 +2540,7 @@ char FUN_00acaf80(void* pSave, const char* pFileName, const void* pValue, const 
         WSTR_FREE(typedName);
         WSTR_FREE(name);
     }
-    WSTR_FREE_CMDLINE(cmdLine);
+    STR8_FREE(cmdLine);
     return result;
 }
 
