@@ -1065,7 +1065,6 @@ typedef signed int     i32_s00c5_9540;
 static inline void** vtbl(const void* p) { return *(void***)p; }
 void __cdecl FUN_011e0744(void* d, void* s, u32 n);                    // 0x11e0744 memcpy
 struct CMissionOps {
-    u32   FUN_00a68fb0(u32 n);                 // 0xa68fb0 RandomUint32Uniform
     void* FUN_00c451e0();                      // 0xc451e0 GetOwnerEmpire
     u32   FUN_00c31b50(int a);                 // 0xc31b50 GetRandomAlly
     void* FUN_00b8de30();                      // 0xb8de30 BioProtectorSort::operator()
@@ -1101,6 +1100,7 @@ struct CMissionOps {
     u8    FUN_00c45d80(u32 a);                 // 0xc45d80
 };
 #define MOPS(p) ((CMissionOps*)(p))
+extern EA::Random::RandomLinearCongruential sMathRandom;   // 0x01601760
 struct cMissionMultiStep {
     u8    pad0[0x1f0];
     void* mSubBegin;      // +0x1f0
@@ -2352,7 +2352,7 @@ advance:
 u8 cMissionMultiStep::FUN_00c59540(void* a, void* b)
 {
     i32_s00c5_9540 want = (i32_s00c5_9540)b - (i32_s00c5_9540)a;
-    i32_s00c5_9540 rnd  = (i32_s00c5_9540)MOPS((void*)0x1601760)->FUN_00a68fb0((u32)want);
+    i32_s00c5_9540 rnd  = (i32_s00c5_9540)sMathRandom.RandomUint32Uniform((u32)want);
     (void)rnd;
     void* empire = MOPS(this)->FUN_00c451e0();
     i32_s00c5_9540 ally = 0;
