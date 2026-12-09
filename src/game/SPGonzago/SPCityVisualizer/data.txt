@@ -1,0 +1,4 @@
+01565d08 cap
+0167a378 g_ViewStamp
+0167a388 gMaxCitizenOrders
+0167a38c gCitizenOrdersGiven

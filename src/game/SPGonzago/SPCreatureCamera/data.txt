@@ -1,0 +1,14 @@
+0147a304 kDeg2Rad
+0158275d gRayCastCollision
+01582784 gSwayEnabled
+01582785 gSwayMovesAnchor
+01582788 gSwayDistanceMin
+0158278c gSwayDistanceMax
+01582790 gSwayFrequencyNear
+01582794 gSwayFrequencyFar
+01582798 gSwayAmplitudeNear
+0158279c gSwayAmplitudeFar
+015827a0 gSwayPitchLimitScale
+015827f0 gGroundClearance
+0169df20 gIdentityRotation
+0169df44 gCameraForwardAxis

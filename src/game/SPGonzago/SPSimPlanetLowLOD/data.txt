@@ -1,0 +1,3 @@
+01579a08 gTerraformSettleTolerance
+01694c08 gBullseyeTolerance
+01694c0c gBullseyeToleranceGuard
