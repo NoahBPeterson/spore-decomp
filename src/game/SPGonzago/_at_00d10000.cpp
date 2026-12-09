@@ -9,6 +9,7 @@
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include <stddef.h>
+#include "EA/Allocator/GlobalOperators.h"
 #include "SP/cRotationRing.h"
 #include "SP/cGameData.h"
 #include "cSPUILayout.h"
@@ -238,9 +239,7 @@ void  __cdecl OpDelete(void* p);                    // 0x00f47380
 void* SP_NounManager();                                      // 0x00b3d300 cdecl
 void* SP_PropertyManager();                                  // 0x0067de30 cdecl
 void* SP_GetCurrentGameMode();                               // 0x00b5b800 cdecl
-void* FUN_00f473a0(size_t, const char*, int, int, int, int); // 0x00f473a0 cdecl operator new
 void  FUN_004d3760(void*);                                   // 0x004d3760 thiscall ctor
-void  FUN_00f47380(void*);                                   // 0x00f47380 cdecl operator delete
 char  FUN_004d92b0(void*, void*);                            // 0x004d92b0 cdecl ReadAbilityData
 char  FUN_00685520(int);                                     // 0x00685520 cdecl
 void  FUN_00555e80(void*, void*);                            // 0x00555e80 cdecl
@@ -716,7 +715,7 @@ void __cdecl FUN_00d1f160(uint32_t id, uint32_t* data, int count, void** arr)
              (*(void***)pm)[0x2c / 4])(pm, *data, id, &local4);
 
         if (local4 != 0) {
-            RCObj* nc = (RCObj*)FUN_00f473a0(0x13c, "Simulator/cCreatureAbility", 0, 0, 0, 0);
+            RCObj* nc = (RCObj*)operator new[](0x13c, "Simulator/cCreatureAbility", 0, 0, 0, 0);
             if (nc != 0)
                 FUN_004d3760(nc);
 
@@ -823,7 +822,7 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
         FUN_00555e80(sphere->mpListB, &vec);
     } else {
         if (vec.mpBegin != 0 && *((int*)vec.mpBegin - 1) != 0)
-            FUN_00f47380(vec.mpBegin);
+            operator delete[](vec.mpBegin);
         return false;
     }
 
@@ -864,7 +863,7 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
     bool result = (bits & mask) != 0;
 
     if (vec.mpBegin != 0 && *((int*)vec.mpBegin - 1) != 0)
-        FUN_00f47380(vec.mpBegin);
+        operator delete[](vec.mpBegin);
     return result;
 }
 

@@ -30,7 +30,6 @@ struct cAnimHandle {
 };
 struct CreatureAnim {
     void*        PlayIdleAnimation(int a, int b);                    // 0x00bc96a0
-    cAnimHandle* FUN_00bc97f0(unsigned f, int a, float t, int b);    // 0x00bc97f0
 };
 struct CreatureInner {
     char  pad000[0x1a8];
