@@ -5,8 +5,6 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern bool  g_164bbd8;
-extern bool  g_164bbd9;
 extern char g_1543400[], g_1543404[], g_1543408[], g_154340c[];
 extern char g_1543440[], g_154343c[], g_1543438[], g_1543410[], g_1543414[];
 extern char g_1543418[], g_154341c[], g_1543420[], g_1543424[], g_154342c[];
@@ -29,8 +27,8 @@ struct IFactoryObj {
 };
 struct MsgServer { virtual void m0(); virtual void Reg(const void* p, int flags); };
 struct cSPUIFrameSequencer { cSPUIFrameSequencer(); };
-extern bool  g_164bbd8;
-extern bool  g_164bbd9;
+bool gNoMessageServer;
+bool gMessagesRegistered;
 extern char g_1543400[], g_1543404[], g_1543408[], g_154340c[];
 extern char g_1543440[], g_154343c[], g_1543438[], g_1543410[], g_1543414[];
 extern char g_1543418[], g_154341c[], g_1543420[], g_1543424[], g_154342c[];
@@ -43,9 +41,9 @@ extern char g_1543460[], g_1543464[], g_1543468[], g_154346c[], g_1543470[];
 // @ 0x008005f0
 void f_8005f0()
 {
-  if (!g_164bbd9) {
-    g_164bbd9 = true;
-    g_164bbd8 = (f_883860() == 0);
+  if (!gMessagesRegistered) {
+    gMessagesRegistered = true;
+    gNoMessageServer = (f_883860() == 0);
     REGMSG(g_1543400);
     REGMSG(g_1543404);
     REGMSG(g_1543408);
