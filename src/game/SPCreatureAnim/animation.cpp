@@ -2240,30 +2240,21 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
             if (f == 2)
             {
                 msg = "This animation has channels that target a secondary that isn't keyed, will use smoothing to decouple.\n";
-                AnimWarning(msg);
-                bind->Flags |= 2;
-                return true;
+                goto warn;
             }
             if (f & 1)
             {
                 if ((f & 6) == 2)
                 {
                     msg = "This animation has channels that target a secondary that doesn't have POS key data, will use smoothing to decouple.\n";
-                    AnimWarning(msg);
-                    bind->Flags |= 2;
-                    return true;
+                    goto warn;
                 }
                 if ((f & 8) == 0)
                     anyTargeting = true;
             }
         }
         if (!anyTargeting)
-        {
-            msg = "This animation has a secondary depedency cycles, will use smoothing to decouple.\n";
-            AnimWarning(msg);
-            bind->Flags |= 2;
-            return true;
-        }
+            goto cycle;
 
         {
             // records of targeting bodies go last
@@ -2368,12 +2359,7 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
                     RemoveEdges(&sort, &edges[body * numBodies], body);
                 }
                 if (numEdges != 0)
-                {
-                    msg = "This animation has a secondary depedency cycles, will use smoothing to decouple.\n";
-                    AnimWarning(msg);
-                    bind->Flags |= 2;
-                    return true;
-                }
+                    goto cycle;
 
                 // this variant's records first
                 uint split;
@@ -2416,6 +2402,14 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
             }
         }
     }
+    goto done;
+
+cycle:
+    msg = "This animation has a secondary depedency cycles, will use smoothing to decouple.\n";
+warn:
+    AnimWarning(msg);
+    bind->Flags |= 2;
+done:
     return true;
 }
 }  // namespace nSPCreatureAnim
