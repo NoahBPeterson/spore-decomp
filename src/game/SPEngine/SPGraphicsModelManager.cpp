@@ -7566,9 +7566,20 @@ uint32_t SlotVectorOccluder::create(const cOccluderInfo& item)
 void helper_50180(void* self)
 { (void)self; }
 
+template <>
+inline eastl::vector<SP::cHierGrid::cCellRef, eastl::sp_vector_allocator>::~vector()
+{
+    if (mpBegin && ((uint32_t*)mpBegin)[-1])
+        operator delete(mpBegin);
+}
+
+void __fastcall ListDestroyWithEh(void** p);   // 0x00702500 (SPGraphicsHierGrid.cpp): frees the object-info slot deque
+
 // @ 0x00750310
-void dtor_50310(void* self)
-{ (void)self; }
+SP::cHierGrid::~cHierGrid()
+{
+    ListDestroyWithEh(reinterpret_cast<void**>(mObjInfoSlots));
+}
 
 // @ 0x007503a0
 void dtor_503a0(void* self)
