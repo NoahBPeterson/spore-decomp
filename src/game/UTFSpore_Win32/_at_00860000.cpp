@@ -492,31 +492,31 @@ void* FUN_00864ce0(void* cinfo, int scale)
 // @ 0x00864d60
 void FUN_00864d60(int* cinfo)
 {
-    int  iVar1 = *(int*)((char*)cinfo + 0x5cc);
-    int  iVar4 = 0;
-    int* piVar5;
+    int  cquantize = *(int*)((char*)cinfo + 0x5cc);
+    int  ci = 0;
+    int* table;
     if (0 < *(int*)((char*)cinfo + 0x78)) {
-        piVar5 = (int*)(iVar1 + 0x34);
+        table = (int*)(cquantize + 0x34);
         do {
-            int iVar2 = 0;
-            if (0 < iVar4) {
-                int* piVar3 = (int*)(iVar1 + 0x20);
+            int shared = 0;
+            int j = 0;
+            if (0 < ci) {
+                int* prevNcolors = (int*)(cquantize + 0x20);
                 do {
-                    if (piVar5[-5] == *piVar3) {
-                        iVar2 = *(int*)(iVar1 + 0x34 + iVar2 * 4);
-                        if (iVar2 != 0) goto store;
+                    if (table[-5] == *prevNcolors) {
+                        shared = *(int*)(cquantize + 0x34 + j * 4);
                         break;
                     }
-                    iVar2++;
-                    piVar3++;
-                } while (iVar2 < iVar4);
+                    j++;
+                    prevNcolors++;
+                } while (j < ci);
             }
-            iVar2 = (int)FUN_00864ce0(cinfo, *(int*)((char*)cinfo + 0x70));
-        store:
-            *piVar5 = iVar2;
-            iVar4++;
-            piVar5++;
-        } while (iVar4 < *(int*)((char*)cinfo + 0x78));
+            if (shared == 0)
+                shared = (int)FUN_00864ce0(cinfo, *(int*)((char*)cinfo + 0x70));
+            *table = shared;
+            ci++;
+            table++;
+        } while (ci < *(int*)((char*)cinfo + 0x78));
     }
     return;
 }
