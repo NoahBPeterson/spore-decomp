@@ -1761,20 +1761,6 @@ namespace nSPCreatureAnim {
 struct creature_instance_data_s009c_4a30;
 }
 namespace nSPCreatureAnim {
-struct creature_static_data_s009c_4a30 {
-    uint8 blob[0x410];
-
-    int   Release();                       // 0x009c26a0
-    void  InitWiggles();                   // 0x009c26f0
-    void  FUN_009c1d30();                  // 0x009c1d30
-    void  FUN_009b54a0();                  // 0x009b54a0
-    void  FUN_009b5580();                  // 0x009b5580
-    void  FUN_009b5930();                  // 0x009b5930
-    void  FUN_009bfa20();                  // 0x009bfa20
-    float FUN_009b5360();                  // 0x009b5360
-};
-}
-namespace nSPCreatureAnim {
 bool ComputeHierarchy(creature_static_data_s009c_4a30* c, int flag);   // 0x009c32c0
 }
 namespace nSPCreatureAnim {
@@ -1849,11 +1835,7 @@ struct body_vec {                                           // object at instanc
 };
 }
 namespace nSPCreatureAnim {
-struct sub_2f8 {                                            // object at instance+0x2f8
-    uint8 pad[0x10];
-    void FUN_009e3f70(int a, int b);                        // 0x009e3f70
-    void FUN_009b59c0();                                    // 0x009b59c0
-};
+struct sub_2f8;
 }
 namespace nSPCreatureAnim {
 struct ik_vec {                                             // object at instance+0x24c
@@ -2117,6 +2099,19 @@ struct Solver {
     void  UpdateAvgSegLen();
     void  BuildOrderPairs();
     float SegmentLengthSum2(Bone* b);
+};
+}
+namespace nSPCreatureAnim {
+struct creature_static_data_s009c_4a30 : Solver {
+    int   Release();                       // 0x009c26a0
+    void  InitWiggles();                   // 0x009c26f0
+    void  FUN_009c1d30();                  // 0x009c1d30
+    void  FUN_009bfa20();                  // 0x009bfa20
+};
+}
+namespace nSPCreatureAnim {
+struct sub_2f8 : Solver {                                   // object at instance+0x2f8
+    void FUN_009e3f70(int a, int b);                        // 0x009e3f70
 };
 }
 using nSPCreatureAnim::Solver;
@@ -8106,14 +8101,14 @@ uint32 FinalizeCreature(creature_static_data_s009c_4a30* c)
     *(float*)((char*)c + 0x370) = sqrtf(lc * lc + (f4 * f4 + f3 * f3));
 
     c->FUN_009c1d30();
-    c->FUN_009b54a0();
+    c->BuildOrderPairs();
     if (*(int*)((char*)c + 0x3c8) == 0) {
-        c->FUN_009b5580();
-        c->FUN_009b5930();
+        c->MarkDeepBones();
+        c->SortFlaggedRuns();
     }
     c->FUN_009bfa20();
     c->InitWiggles();
-    *(float*)((char*)c + 0x374) = c->FUN_009b5360();
+    *(float*)((char*)c + 0x374) = c->AverageSegment();
     FUN_009b5ce0(c);
 
     int n = (int)((*(char**)((char*)c + 0x388) - *(char**)((char*)c + 0x384)) / 0x468);
@@ -8158,7 +8153,7 @@ creature_instance_data_s009c_4a30::~creature_instance_data_s009c_4a30()
     if (*(void**)(b + 0x1694) && ((int*)*(void**)(b + 0x1694))[-1] != 0)
         operator delete[](*(void**)(b + 0x1694));
     ((dynamics_walking_s009c_4a30*)(b + 0x15b8))->~dynamics_walking_s009c_4a30();
-    ((sub_2f8*)(b + 0x2f8))->FUN_009b59c0();
+    ((sub_2f8*)(b + 0x2f8))->ShutdownAnims();
     if (*(void**)(b + 0x2e4) && ((int*)*(void**)(b + 0x2e4))[-1] != 0)
         operator delete[](*(void**)(b + 0x2e4));
     if (*(void**)(b + 0x294))
