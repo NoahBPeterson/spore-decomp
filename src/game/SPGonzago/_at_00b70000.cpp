@@ -1255,10 +1255,6 @@ void  FUN_00b75b80(void* a, void* b);            // 0x00b75b80
 void  FUN_00b75bf0(void* a, void* b);            // 0x00b75bf0
 void  FUN_00b73070(void* a, void* b);            // 0x00b73070
 void  FUN_00a24480(void* a, void* b);            // 0x00a24480
-void  FUN_00b72290();                            // 0x00b72290
-void  FUN_00b725a0();                            // 0x00b725a0
-void  FUN_00b72560();                            // 0x00b72560
-void  FUN_00b72580();                            // 0x00b72580
 void* FUN_00b77940(void* a, void* b, void* cmp); // 0x00b77940
 void* FUN_00b72dc0(void* a, void* b, void* cmp); // 0x00b72dc0
 void* FUN_00921240(void* fn);                    // 0x00921240
@@ -2227,7 +2223,6 @@ struct Rec {
 struct Mgr_s00b7_4f80 {
     void Notify(int rec, float dt, int unused);  // 0x007990e0 (Mgr::Notify)
     void FUN_00b74590(int rec);                                            // 0xb74590
-    unsigned char FUN_00b74400(int rec);                                   // 0xb74400
 };
 struct T51b0 {
     bool Query(int* out, unsigned key0, unsigned key1, unsigned cmp, char flag);
@@ -3823,7 +3818,7 @@ struct EffectDesc {                       // what FUN_00b73e70 hands back
     int  mScale;                          // +0x10
     char mSub14[1];                       // +0x14
 };
-unsigned char __stdcall FUN_00b74400(int self)
+unsigned char __stdcall SpawnEffectModel(int self)
 {
     EffectRec* rec = (EffectRec*)self;
     int* world = (int*)SP_GonzagoModelWorld();
@@ -4257,7 +4252,7 @@ void Mgr_s00b7_4f80::Notify(int rec_, float dt, int unused)
                             (pw->impl, pw, 0);
                     }
                 }
-            } else if (FUN_00b74400(rec_) == 0) {
+            } else if (SpawnEffectModel(rec_) == 0) {
                 rec->mFlags &= ~1u;
                 if (rec->mpModel != 0) {
                     FUN_00a887b0(rec->mModelIndex, 1.0f);
@@ -5679,16 +5674,16 @@ int Sim_s00b7_7db0::FUN_00b780d0(int* pIn, int* pOut)
 {
   int count = (pIn[1] - *pIn) / 0xc;
   if (0 < count) {
-    FUN_00b77940((void*)*pIn, (void*)pIn[1], (void*)FUN_00b72290);
-    void* uniqueIt = FUN_00b72dc0((void*)*pIn, (void*)pIn[1], (void*)FUN_00b725a0);
+    FUN_00b77940((void*)*pIn, (void*)pIn[1], (void*)Fn_00b72290);
+    void* uniqueIt = FUN_00b72dc0((void*)*pIn, (void*)pIn[1], (void*)Fn_00b725a0);
     ((SpVec*)pIn)->FUN_0050f740(uniqueIt, (void*)pIn[1]);
     int uniqueEnd = pIn[1];
     int uniqueBegin = *pIn;
-    void* f1 = FUN_00921240((void*)FUN_00b72560);
+    void* f1 = FUN_00921240((void*)Fn_00b72560);
     FUN_00b768d0((void*)uniqueBegin, (void*)uniqueEnd, f1);
     int sortedEnd = pIn[1];
     int sortedBegin = *pIn;
-    void* f2 = FUN_00921240((void*)FUN_00b72580);
+    void* f2 = FUN_00921240((void*)Fn_00b72580);
     FUN_00b768d0((void*)sortedBegin, (void*)sortedEnd, f2);
     ((SpVec*)pOut)->FUN_00473810((uniqueEnd - uniqueBegin) / 0xc + 1);
     count = FUN_00699a10((const float*)*pIn, (pIn[1] - *pIn) / 0xc, (float*)*pOut);
