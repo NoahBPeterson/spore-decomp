@@ -11,6 +11,7 @@
 #include "EA/AutoRefCount.h"
 #include "EA/COM/IUnknown32.h"
 #include "EA/IO/IStream.h"
+#include "EA/IO/StreamAdapter.h"
 #include "EA/RefCountTemplate.h"
 #include "EA/RefCounted.h"
 #include "EA/ResourceMan/Database.h"
@@ -100,10 +101,7 @@ void __cdecl operator_delete_(void* p);                                         
 void* __cdecl EA_New(uint32_t size, const char* file, int a, int b, const char* g, int line); // 0x00f473a0
 void* __cdecl EA_New_s0076_2d70(uint32_t size, const char* file, int a, int b, int c, int d); // 0x00f473a0
 void* __cdecl EA_Alloc8(uint32_t size, int align, int a, const char* name, int b, int c, const char* file, int line);
-bool __cdecl EA_IO_ReadInt32(void* stream, void* dst, int count, int flags);      // 0x0093a780
-bool __cdecl ReadValue(void* stream, void* dst, int n);                           // 0x0093a6c0
-bool __cdecl WriteValue(void* stream, const void* src, int n);                    // 0x0093a890
-bool __cdecl ReadTripletG(void* stream, void* dst, int n);                        // 0x00692740
+bool __cdecl ReadTripletG(IStream* stream, void* dst, int n);                        // 0x00692740
 bool __cdecl ReadTriplet763340(IStream* s, int* p, int io);                       // 0x00763340
 void* __cdecl GetGlobal67dd60();                                                  // 0x0067dd60
 void* __cdecl GetGlobal67de80();                                                  // 0x0067de80
@@ -174,9 +172,6 @@ void* __cdecl FUN_00928a30(void* a, void* b, int c, int d, int e, int f, int g, 
 void* __cdecl FUN_011f51d0(void* p, ...);
 void* __cdecl FUN_011f36d0(void* p, int a, int b, int c);
 void* __cdecl FUN_011f5010(void* p, int a, int b, int c, int d, int e);
-char __cdecl FUN_0093a6c0(void* stream, void* dst, uint32_t n);
-char __cdecl FUN_0093a890(void* stream, uint32_t size, uint32_t count);
-char __cdecl FUN_0093a780(void* stream, void* dst, uint32_t n, uint32_t z);
 void __fastcall FUN_007658f0(void* vec, int, uint32_t n);
 void* __fastcall FUN_011f4f20(void* vb, int, uint32_t mode, uint32_t* out);
 void* __fastcall FUN_011f4fd0(void* vb, int, uint32_t* out);
@@ -217,7 +212,6 @@ void* __stdcall LockedAlloc(int size, int, int, int, int, int);
 void __fastcall GetImageResource2(void* self, int, int img);
 void __fastcall RefVecPush2(void* self, int, void** p);
 void __fastcall RemoveRC2(void* self, int, void* p);
-bool __cdecl HasRoom(void* stream, int a, int b);
 void __fastcall FUN_007642c0(void* self);
 void __cdecl UnionDestroy(void* p, int type);
 void* __stdcall MakeObj762f30(const int* src);
@@ -1027,9 +1021,12 @@ struct PaintHolder {
     bool ReadAndCreateRaster(void* a, void* b, void* c);
 };
 struct PaintObj {
-    uint32_t mVersion;
-    uint32_t mA;
-    uint32_t mB;
+    union {
+        uint32_t mVersion;       // compared unsigned
+        int32_t mVersionRaw;     // EA::IO::ReadInt32 reads through this view
+    };
+    int32_t mA;
+    int32_t mB;
     uint32_t mC;
     uint32_t mFlags;
     uint32_t mD;
@@ -1043,14 +1040,14 @@ struct PaintObj {
     char mVec1Rest[0x24 - sizeof(VPtr)];
     void Destroy();
 };
-struct PaintReaderFactory { bool ReadPaintStuff(PaintObj*, void*, void*); };
+struct PaintReaderFactory { bool ReadPaintStuff(PaintObj*, IStream*, void*); };
 struct PaintJobRunner {
     uint8_t mHead[0xc];
     int mC;
     uint8_t mReserved10[4];
     int m14;
     uint8_t mReserved18[0x10];
-    void* m28;
+    IStream* m28;
     char m2c[8];
     void Run(int);
 };
@@ -1503,11 +1500,11 @@ void __cdecl SwapRasterMode(char sel, int v)
 }
 
 // @ 0x00763340
-bool __cdecl ReadRasterTriplet(void* stream, int* p, int io)
+bool __cdecl ReadRasterTriplet(IStream* stream, int* p, int io)
 {
-    return EA_IO_ReadInt32(stream, p, 1, io)
-        && EA_IO_ReadInt32(stream, p + 2, 1, io)
-        && EA_IO_ReadInt32(stream, p + 1, 1, io);
+    return EA::IO::ReadInt32(stream, p, 1, io)
+        && EA::IO::ReadInt32(stream, p + 2, 1, io)
+        && EA::IO::ReadInt32(stream, p + 1, 1, io);
 }
 
 // @ 0x007633a0
@@ -1658,52 +1655,62 @@ bool RasterFactory::LoadAndCreateRaster(cGraphicsResourceFactory::cRasterFromGim
 }
 
 // @ 0x007638a0
-bool __stdcall ReadTriplets(void* stream, int, int, int)
+bool __stdcall ReadTriplets(IStream* stream, int, int, int)
 {
     int count;
-    if (!EA_IO_ReadInt32(stream, &count, 1, 0))
+    if (!EA::IO::ReadInt32(stream, &count, 1, 0))
         return false;
     V3 v;
     v.x = 0; v.y = 0; v.z = 0;
     for (unsigned int i = 0; i < (unsigned)count; i++) {
-        if (!EA_IO_ReadInt32(stream, &v.x, 1, 0))
+        if (!EA::IO::ReadInt32(stream, &v.x, 1, 0))
             return false;
-        if (!EA_IO_ReadInt32(stream, &v.z, 1, 0))
+        if (!EA::IO::ReadInt32(stream, &v.z, 1, 0))
             return false;
-        if (!EA_IO_ReadInt32(stream, &v.y, 1, 0))
+        if (!EA::IO::ReadInt32(stream, &v.y, 1, 0))
             return false;
     }
     return true;
 }
 
+struct PCAWeightsResource {
+    uint8_t mPad00[4];
+    float mScale;           // +0x04
+    uint8_t mLoaded;        // +0x08
+    uint8_t mPad09[0xf];
+    int32_t mGroup;         // +0x18
+    uint8_t mPad1c[8];
+    int32_t mWeights[1];    // +0x24
+};
+
 // @ 0x00763950
 bool SP::cGraphicsResourceFactory::ReadResourcePCAWeights(EA::IO::IStream* stream, EA::ResourceMan::Resource* resource, EA::ResourceMan::Key const& key)
 {
     (void)key;
-    char* res = (char*)resource;
-    unsigned* pGroup = (unsigned*)(res + 0x18);
+    PCAWeightsResource* res = (PCAWeightsResource*)resource;
     int hdr[6];
     int flag = 0;
     int tag;
-    if (!EA_IO_ReadInt32(stream, &tag, 1, flag))
+    if (!EA::IO::ReadInt32(stream, &tag, 1, flag))
         return false;
     if (tag == (int)0xeeffeeff) flag = 1;
     else if (tag == (int)0xffeeffee) flag = 0;
     else return false;
-    if (!EA_IO_ReadInt32(stream, &hdr[1], 1, flag)) return false;
+    if (!EA::IO::ReadInt32(stream, &hdr[1], 1, flag)) return false;
     if (hdr[1] != 2) return false;
-    if (!EA_IO_ReadInt32(stream, &hdr[0], 1, flag)) return false;
+    if (!EA::IO::ReadInt32(stream, &hdr[0], 1, flag)) return false;
     if (hdr[0] > 4) return false;
-    if (!EA_IO_ReadInt32(stream, pGroup, 1, flag)) return false;
-    if (*pGroup > 0x3c) return false;
-    if (!EA_IO_ReadInt32(stream, &hdr[2], 1, flag)) return false;
+    if (!EA::IO::ReadInt32(stream, &res->mGroup, 1, flag)) return false;
+    uint32_t group = res->mGroup;
+    if (group > 0x3c) return false;
+    if (!EA::IO::ReadInt32(stream, &hdr[2], 1, flag)) return false;
     if (hdr[2] != 0x10) return false;
-    if (!EA_IO_ReadInt32(stream, &hdr[3], 1, flag)) return false;
+    if (!EA::IO::ReadInt32(stream, &hdr[3], 1, flag)) return false;
     if (hdr[3] != 2) return false;
-    int count = (int)((*pGroup * 0x110) >> 2);
-    if (!EA_IO_ReadInt32(stream, res + 0x24, count, flag)) return false;
-    *(float*)(res + 4) = g_14853e0;
-    *(unsigned char*)(res + 8) = 1;
+    int count = (int)((group * 0x110) >> 2);
+    if (!EA::IO::ReadInt32(stream, res->mWeights, count, flag)) return false;
+    res->mScale = g_14853e0;
+    res->mLoaded = 1;
     return true;
 }
 
@@ -2765,9 +2772,9 @@ bool DecalReader::ReadDecalBlock(int /*unused*/)
         return false;
     if (count > 9)
         return false;
-    uint32_t num;
+    int32_t num;
     IStream* stream = mStream;
-    if (!EA_IO_ReadInt32(stream, &num, 1, 0))
+    if (!EA::IO::ReadInt32(stream, &num, 1, 0))
         return false;
     vec.reserve(num);
     for (uint32_t i = 0; i < num; i++) {
@@ -2800,15 +2807,15 @@ bool FactoryView::CreateResource(int* src, void** out, int a, int b)
 }
 
 // @ 0x00766fa0
-bool __stdcall ReadPaintStuff(PaintObj* obj, void* stream, void* p3)
+bool __stdcall ReadPaintStuff(PaintObj* obj, IStream* stream, void* p3)
 {
     (void)p3;
-    if (!EA_IO_ReadInt32(stream, &obj->mVersion, 1, 1))
+    if (!EA::IO::ReadInt32(stream, &obj->mVersionRaw, 1, 1))
         return false;
     if (obj->mVersion > 1)
         return false;
-    if (!EA_IO_ReadInt32(stream, &obj->mA, 1, 1)
-        || !EA_IO_ReadInt32(stream, &obj->mB, 1, 1)
+    if (!EA::IO::ReadInt32(stream, &obj->mA, 1, 1)
+        || !EA::IO::ReadInt32(stream, &obj->mB, 1, 1)
         || !ReadTripletG(stream, &obj->mC, 1)
         || !ReadTripletG(stream, &obj->mFlags, 1)
         || !ReadTripletG(stream, &obj->mD, 1))
@@ -2820,21 +2827,21 @@ bool __stdcall ReadPaintStuff(PaintObj* obj, void* stream, void* p3)
         obj->mByte18 = 0;
         obj->mCount = 1;
     }
-    if (!FUN_0093a890(stream, 4, obj->mC))
+    if (!EA::IO::HasRoom(stream, 4, obj->mC))
         return false;
     obj->mVec0.Reserve(obj->mC);
     obj->mVec1.Reserve(obj->mCount * obj->mC);
     for (uint32_t i = 0; i < obj->mC; i++) {
-        uint32_t n;
-        if (!EA_IO_ReadInt32(stream, &n, 1, 1))
+        int32_t n;
+        if (!EA::IO::ReadInt32(stream, &n, 1, 1))
             return false;
         obj->mVec0.Fetch(&n);
         for (uint32_t j = 0; j < obj->mCount; j++) {
-            if (!FUN_0093a890(stream, n, 1))
+            if (!EA::IO::HasRoom(stream, n, 1))
                 return false;
             void* p = EA_New(n, "Graphics", 0, 0, 0, 0);
             obj->mVec1.push_back((uint32_t&)p);
-            if (!ReadValue(stream, p, n))
+            if (!EA::IO::ReadBytes(stream, p, n))
                 return false;
         }
     }
@@ -2881,7 +2888,7 @@ void PaintJobRunner::Run(int)
     void* resource = (void*)m14;
     PaintReaderFactory* factory = (PaintReaderFactory*)mC;
     _ReadWriteBarrier();
-    void* stream = m28;
+    IStream* stream = m28;
     _ReadWriteBarrier();
     factory->ReadPaintStuff((PaintObj*)m2c, stream, resource);
 }
@@ -3031,35 +3038,35 @@ bool __fastcall ArmDecode(void* self, int, int outPtr)
 }
 
 // @ 0x007679f0
-bool __stdcall ReadAbilityList(void* stream, char* obj, void* key)
+bool __stdcall ReadAbilityList(IStream* stream, char* obj, void* key)
 {
     (void)key;
     uint32_t count = 0;
-    if (!ReadValue(stream, &count, 4))
+    if (!EA::IO::ReadBytes(stream, &count, 4))
         return false;
-    if (!HasRoom(stream, 4, (int)count))
+    if (!EA::IO::HasRoom(stream, 4, (int)count))
         return false;
     uint32_t zero = 0;
     VecResizeInt(obj + 8, 0, (int)count, &zero);
     for (uint32_t i = 0; i < count; i++) {
         uint32_t kind;
-        if (!ReadValue(stream, &kind, 4))
+        if (!EA::IO::ReadBytes(stream, &kind, 4))
             return false;
         void* p;
         if (kind == 0x20d) {
             p = EA_New(0x70, "Editor", 0, 0, 0, 0);
             if (p) CtorEditor(p, 0);
             uint32_t n;
-            if (!ReadValue(stream, &n, 4) || n > 6)
+            if (!EA::IO::ReadBytes(stream, &n, 4) || n > 6)
                 return false;
             *(uint32_t*)((char*)p + 0xc) = n;
             char* item = (char*)p + 0x10;
             for (uint32_t j = 0; j < n; j++, item += 0x10) {
-                if (!ReadValue(stream, item, 0x10))
+                if (!EA::IO::ReadBytes(stream, item, 0x10))
                     return false;
                 int in[3] = {0, 0, 0};
                 int out[3];
-                if (!ReadValue(stream, &in[0], 4) || !ReadValue(stream, &in[2], 4))
+                if (!EA::IO::ReadBytes(stream, &in[0], 4) || !EA::IO::ReadBytes(stream, &in[2], 4))
                     return false;
                 int* r = (int*)ResolveColorSlot(out, in);
                 in[0] = r[0];
@@ -3078,7 +3085,7 @@ bool __stdcall ReadAbilityList(void* stream, char* obj, void* key)
                 *(unsigned short*)((char*)p + 6) = (unsigned short)size;
                 *(void**)((char*)p + 8) = (char*)p + 0xc;
             }
-            if (!ReadValue(stream, *(void**)((char*)p + 8), size)) {
+            if (!EA::IO::ReadBytes(stream, *(void**)((char*)p + 8), size)) {
                 ((void(__thiscall*)(void*, int))(*(void***)p)[0])(p, 1);
                 return false;
             }
@@ -3089,16 +3096,16 @@ bool __stdcall ReadAbilityList(void* stream, char* obj, void* key)
 }
 
 // @ 0x00767c80
-bool __stdcall ReadMaterialList(void* stream, char* obj, uint32_t* key3)
+bool __stdcall ReadMaterialList(IStream* stream, char* obj, uint32_t* key3)
 {
     *(uint32_t*)(obj + 8) = key3[0];
     *(uint32_t*)(obj + 0xc) = key3[1];
     *(uint32_t*)(obj + 0x10) = key3[2];
     int one;
-    if (!EA_IO_ReadInt32(stream, &one, 1, 0) || one != 1)
+    if (!EA::IO::ReadInt32(stream, &one, 1, 0) || one != 1)
         return false;
     int count;
-    if (!EA_IO_ReadInt32(stream, &count, 1, 0))
+    if (!EA::IO::ReadInt32(stream, &count, 1, 0))
         return false;
     for (int i = 0; i < count; i++) {
         void* p = 0;
@@ -3255,40 +3262,40 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
 {
     SP::cGameModelResource* model = static_cast<SP::cGameModelResource*>(resource);
     uint32_t meshCount = 0;
-    if (!FUN_0093a6c0(stream, &meshCount, 4))
+    if (!EA::IO::ReadBytes(stream, &meshCount, 4))
         return false;
-    if (!FUN_0093a6c0(stream, &model->mBoundingBox, 0x18))
+    if (!EA::IO::ReadBytes(stream, &model->mBoundingBox, 0x18))
         return false;
-    if (!FUN_0093a6c0(stream, &model->mBoundingRadius, 4))
+    if (!EA::IO::ReadBytes(stream, &model->mBoundingRadius, 4))
         return false;
 
     // ---- index buffers ---------------------------------------------------
     uint32_t ibCount = 0;
-    if (!FUN_0093a6c0(stream, &ibCount, 4))
+    if (!EA::IO::ReadBytes(stream, &ibCount, 4))
         return false;
-    if (!FUN_0093a890(stream, ibCount, 1))
+    if (!EA::IO::HasRoom(stream, ibCount, 1))
         return false;
     FUN_007658f0(model->mIndexBuffers, 0, ibCount);
     for (uint32_t i = 0; i < ibCount; ++i) {
         uint32_t id = 0, count = 0, fmt = 0, bytes = 0;
-        if (!FUN_0093a6c0(stream, &id, 4))
+        if (!EA::IO::ReadBytes(stream, &id, 4))
             return false;
-        if (!FUN_0093a6c0(stream, &count, 4))
+        if (!EA::IO::ReadBytes(stream, &count, 4))
             return false;
-        if (!FUN_0093a6c0(stream, &fmt, 4))
+        if (!EA::IO::ReadBytes(stream, &fmt, 4))
             return false;
-        if (!FUN_0093a6c0(stream, &bytes, 4))
+        if (!EA::IO::ReadBytes(stream, &bytes, 4))
             return false;
         if ((fmt != 0x10 && fmt != 0x20) || bytes != (uint32_t)(fmt * count) >> 3)
             return false;
-        if (!FUN_0093a890(stream, bytes, 1))
+        if (!EA::IO::HasRoom(stream, bytes, 1))
             return false;
         void* ib = FUN_00762c60((int)(DAT_015d07a8 + ((fmt >> 4) * 8)), 1, count, 8,
                                 (int)id, (void*)&key);
         uint32_t lock[3] = { 0, 0, 0 };
         if (!FUN_011f4f20(ib, 0, 2, lock))
             return false;
-        if (!FUN_0093a6c0(stream, (void*)lock[0], bytes)) {
+        if (!EA::IO::ReadBytes(stream, (void*)lock[0], bytes)) {
             FUN_011f4fd0(ib, 0, lock);
             DestroyIndexBufferEntry(ib);
             return false;
@@ -3299,20 +3306,20 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
 
     // ---- vertex descriptors ----------------------------------------------
     uint32_t vdCount = 0;
-    if (!FUN_0093a6c0(stream, &vdCount, 4))
+    if (!EA::IO::ReadBytes(stream, &vdCount, 4))
         return false;
-    if (!FUN_0093a890(stream, vdCount, 1))
+    if (!EA::IO::HasRoom(stream, vdCount, 1))
         return false;
     FUN_007658f0(model->mVertexDescriptors, 0, vdCount);
     for (uint32_t i = 0; i < vdCount; ++i) {
         uint32_t n = 0;
-        if (!FUN_0093a6c0(stream, &n, 4))
+        if (!EA::IO::ReadBytes(stream, &n, 4))
             return false;
         void* vd = FUN_00761650(n);
         *(uint8_t*)((char*)vd + 0xe) |= 2;
         void* slot = vd;
         for (uint32_t j = 0; j < n; ++j) {
-            if (!FUN_0093a6c0(stream, (char*)vd + 0x18 + j * 0xc, 0xc)) {
+            if (!EA::IO::ReadBytes(stream, (char*)vd + 0x18 + j * 0xc, 0xc)) {
                 FUN_011f3220(vd, 0);
                 FUN_00761130(vd);
                 return false;
@@ -3331,18 +3338,18 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
 
     // ---- vertex buffers --------------------------------------------------
     uint32_t vbCount = 0;
-    if (!FUN_0093a6c0(stream, &vbCount, 4))
+    if (!EA::IO::ReadBytes(stream, &vbCount, 4))
         return false;
-    if (!FUN_0093a890(stream, vbCount, 1))
+    if (!EA::IO::HasRoom(stream, vbCount, 1))
         return false;
     FUN_007658f0(model->mVertexBuffers, 0, vbCount);
     for (uint32_t i = 0; i < vbCount; ++i) {
         uint32_t idx = 0, size = 0, off = 0;
-        if (!FUN_0093a6c0(stream, &idx, 4))
+        if (!EA::IO::ReadBytes(stream, &idx, 4))
             return false;
-        if (!FUN_0093a6c0(stream, &size, 4))
+        if (!EA::IO::ReadBytes(stream, &size, 4))
             return false;
-        if (!FUN_0093a6c0(stream, &off, 4))
+        if (!EA::IO::ReadBytes(stream, &off, 4))
             return false;
         if ((uint32_t)(*(uint32_t**)(model->mVertexDescriptors + 4) - *(uint32_t**)model->mVertexDescriptors) >> 2 <= idx)
             return false;
@@ -3352,7 +3359,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
         uint32_t base = *(uint32_t*)((char*)vb + 0xc);
         uint32_t num = *(uint32_t*)((char*)vb + 8);
         void* locked = FUN_011f3620(vb, 0, 2, stride * num, stride * base);
-        if ((uint32_t)stride * size != off || !FUN_0093a6c0(stream, locked, off)) {
+        if ((uint32_t)stride * size != off || !EA::IO::ReadBytes(stream, locked, off)) {
             FUN_011f36a0(vb, 0);
             DestroyVertexBufferEntry(vb);
             return false;
@@ -3362,14 +3369,14 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
     }
 
     // ---- mesh list -------------------------------------------------------
-    if (!FUN_0093a890(stream, meshCount, 1))
+    if (!EA::IO::HasRoom(stream, meshCount, 1))
         return false;
     FUN_007658f0(model->mMeshes, 0, meshCount);
     for (uint32_t i = 0; i < meshCount; ++i) {
         uint32_t mi = 0, vi = 0;
-        if (!FUN_0093a6c0(stream, &mi, 4))
+        if (!EA::IO::ReadBytes(stream, &mi, 4))
             return false;
-        if (!FUN_0093a6c0(stream, &vi, 4))
+        if (!EA::IO::ReadBytes(stream, &vi, 4))
             return false;
         if ((uint32_t)(*(uint32_t**)(model->mIndexBuffers + 4) - *(uint32_t**)model->mIndexBuffers) >> 2 <= mi)
             return false;
@@ -3388,7 +3395,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
     MatNamesVec names;
     FUN_00768240(&names, 0, meshCount);
     uint32_t* nbegin = *(uint32_t**)&names;
-    if (!FUN_0093a6c0(stream, nbegin, meshCount * 4)) {
+    if (!EA::IO::ReadBytes(stream, nbegin, meshCount * 4)) {
         FreeMatNames(names);
         return false;
     }
@@ -3408,13 +3415,13 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
 
     // ---- material instances ----------------------------------------------
     uint32_t nMat = 0;
-    if (!FUN_0093a6c0(stream, &nMat, 4)) {
+    if (!EA::IO::ReadBytes(stream, &nMat, 4)) {
         FreeMatNames(names);
         return false;
     }
     for (uint32_t i = 0; i < nMat; ++i) {
-        uint32_t flag = 1;
-        if (version > 8 && !FUN_0093a780(stream, &flag, 1, 0)) {
+        int32_t flag = 1;
+        if (version > 8 && !EA::IO::ReadInt32(stream, &flag, 1, 0)) {
             FreeMatNames(names);
             return false;
         }
@@ -3435,11 +3442,11 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
 
     // ---- geometry batch table --------------------------------------------
     uint32_t nBatch = 0;
-    if (!FUN_0093a6c0(stream, &nBatch, 4)) {
+    if (!EA::IO::ReadBytes(stream, &nBatch, 4)) {
         FreeMatNames(names);
         return false;
     }
-    if (!FUN_0093a890(stream, 8, nBatch)) {
+    if (!EA::IO::HasRoom(stream, 8, nBatch)) {
         FreeMatNames(names);
         return false;
     }
@@ -3447,7 +3454,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
     FUN_00765980(&model->mBoneRanges, 0, nBatch);
     for (uint32_t i = 0; i < nBatch; ++i) {
         uint32_t pair[2] = { 0, 0 };
-        if (!FUN_0093a6c0(stream, &pair[0], 4) || !FUN_0093a6c0(stream, &pair[1], 4)) {
+        if (!EA::IO::ReadBytes(stream, &pair[0], 4) || !EA::IO::ReadBytes(stream, &pair[1], 4)) {
             FreeMatNames(names);
             return false;
         }
@@ -3460,7 +3467,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
 
     // ---- EA resource header ----------------------------------------------
     uint32_t hdr[3] = { 0, 0, 0 };
-    if (!FUN_0093a6c0(stream, hdr, 0xc)) {
+    if (!EA::IO::ReadBytes(stream, hdr, 0xc)) {
         FreeMatNames(names);
         return false;
     }
