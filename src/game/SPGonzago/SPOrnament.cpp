@@ -212,7 +212,7 @@ typedef float            f32;
 typedef double           f64;
 extern "C" f32 g_13eb960;            // 0x013eb960
 extern "C" f32 g_13ec5b4;            // 0x013ec5b4  (1000.0f)
-extern "C" f32 g_146cb48;            // 0x0146cb48  (FLT_MAX)
+extern const f32 kMaxLifetimeSeconds = 3.402823466e+38f;
 extern "C" f32 g_13f9428;            // 0x013f9428
 extern "C" f32 g_1485720;            // 0x01485720  (_HK_REAL_ONE)
 extern "C" f64 g_1447a10;            // 0x01447a10
@@ -921,7 +921,7 @@ void cInteractiveOrnament_s00c4_04c0::Attach_00c40800(void* effect)
 // @ 0x00c40830
 void cInteractiveOrnament_s00c4_04c0::SetLifetime_00c40830(f32 seconds, u8 keepModel)
 {
-    f32 t = Clamp(seconds, 0.0f, g_146cb48);
+    f32 t = Clamp(seconds, 0.0f, kMaxLifetimeSeconds);
     mLifetime_240 = (i32)(t * g_13ec5b4);
     if (mLifetime_240 <= 0) {
         mFlags_238 &= 0xfffffffd;
