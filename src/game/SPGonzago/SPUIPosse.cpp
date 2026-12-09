@@ -36,9 +36,7 @@ extern "C" char g_16ac2c8[];
 #include <intrin.h>
 #include "EA/Variant.h"
 #include "EA/UTFWin/RenderContext.h"
-#include "EA/AutoRefCount.h"
-#include "EA/Trace/ILogReporter.h"
-#include "eastl/vector.h"
+#include "EA/Trace/LogReporterVector.h"
 
 // ---- items of slice s00e20860 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_013ec4d0;                               // 1.0f clamp
@@ -3450,7 +3448,8 @@ template <>
 vector<EA::AutoRefCount<EA::Trace::ILogReporter>, sp_vector_allocator>::iterator
 vector<EA::AutoRefCount<EA::Trace::ILogReporter>, sp_vector_allocator>::erase(iterator first, iterator last)
 {
-  iterator position = FUN_006782c0(last, this->mpEnd, first);
+  iterator oldEnd = this->mpEnd;
+  iterator position = FUN_006782c0(last, oldEnd, first);
   iterator end = this->mpEnd;
   iterator it = position;
   if (position < end) {
