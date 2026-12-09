@@ -48,6 +48,7 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/StackAllocator.h"
 #include "eastl/list.h"
+#include "SPGonzago/LayoutTables.h"
 typedef EA::Allocator::StackAllocator::Block Block;
 #pragma intrinsic(sqrt)
 
@@ -107,20 +108,6 @@ struct RBTree
     Node* NewNode(const Node* src, void* parent);   // 0x00af08e0
     Node* Clone(Node* src, void* parent);
 };
-struct HashTable
-{
-    u32 unk00;           // +0x00
-    HashNode** buckets;  // +0x04
-    u32 bucketCount;     // +0x08
-    u32 size;            // +0x0c
-    float f10;           // +0x10
-    float f14;           // +0x14
-    u32 unk18;           // +0x18
-    u32 pad1c;           // +0x1c (padding: object is 0x20 bytes)
-
-    void __thiscall FreeChains(HashNode** buckets, u32 count);
-    void* __thiscall GetOrCreate(const u32* key);
-};
 struct Vec3 { float x, y, z; };
 struct World
 {
@@ -140,18 +127,6 @@ struct World
     Vec3 r7;             // +0xe4
 };
 struct Pair { u32 key; World w; };
-struct LayoutMgr
-{
-    HashTable t1;   // +0x00
-    HashTable t2;   // +0x20
-    u8 mbInit;      // +0x40
-
-    void ClearBucketChains();
-    void BuildTables();
-    bool LookupA(void* entity, int key, float* out);
-    bool LookupB(void* entity, int key, float* out);
-    bool LookupC(void* entity, int key, float* out);
-};
 struct ListHead { eastl::ListNodeBase* next; eastl::ListNodeBase* prev; };               // 0x08
 struct TimerOwner
 {
@@ -237,7 +212,6 @@ extern "C" void* __cdecl Instance();                                            
 extern "C" u32 __stdcall GetSetting9(u32 a, u32 b);                                         // 0x401090
 extern "C" void* __cdecl PropertyManager();                                                 // 0x67de30
 extern "C" bool __cdecl FindProperty(void* rec, u32 key, int* count, int* data);            // 0x6a0990
-extern "C" extern u32 g_singleton_167ad74;      // 0x0167ad74
 extern "C" extern XStopwatch g_stopwatch;       // 0x0167adf0
 extern "C" extern u32 g_default34;              // 0x0167ae24
 extern "C" extern u32 g_default38;              // 0x0167ae28
@@ -289,7 +263,7 @@ bool __cdecl Lookup(void* table, u32 hash, int t, int key, float* out)
 }
 
 // @ 0x00af0af0
-bool __thiscall LayoutMgr::LookupA(void* entity, int key, float* out)
+bool __thiscall LayoutMgr::LookupA(SP::cSPCreatureBase* entity, int key, float* out)
 {
     float secs = ((XTimeOfDay*)Instance())->GetSeconds(
         ((XComp*)((XComp*)entity)->Get())->GetPosition());
@@ -318,7 +292,7 @@ bool __thiscall LayoutMgr::LookupA(void* entity, int key, float* out)
 }
 
 // @ 0x00af0bd0
-bool __thiscall LayoutMgr::LookupB(void* entity, int key, float* out)
+bool __thiscall LayoutMgr::LookupB(SP::cSPCreatureBase* entity, int key, float* out)
 {
     u32 local[3];
     void* comp = (void*)((XComp*)entity)->GetAlt();
@@ -333,11 +307,11 @@ bool __thiscall LayoutMgr::LookupB(void* entity, int key, float* out)
     u8 flag = ((VFlag)(*(void***)((char*)entity + 0xc0))[0x58 / 4])((char*)entity + 0xc0);
     u32 hash = flag ? 0x2d0c5c76 : 0x20bd87a3;
     int ms = (int)((f * g_secPerDay) * g_msPerSec);
-    return Lookup((HashTable*)((char*)this + 0x20), hash, ms, key, out);
+    return Lookup(&t2, hash, ms, key, out);
 }
 
 // @ 0x00af0c90
-bool __thiscall LayoutMgr::LookupC(void* entity, int key, float* out)
+bool __thiscall LayoutMgr::LookupC(SP::cTribe* entity, int key, float* out)
 {
     void* obj = (char*)entity + 0x120;
     u32 id = ((VCall0)(*(void***)obj)[0x2c / 4])(obj);
@@ -351,7 +325,7 @@ bool __thiscall LayoutMgr::LookupC(void* entity, int key, float* out)
     u8 flag = ((VFlag)(*(void***)obj)[0x58 / 4])(obj);
     u32 hash = flag ? 0x2cc85c76 : 0x20bd87a3;
     int ms = (int)((f * 86400.0f) * 1000.0f);
-    return Lookup((HashTable*)((char*)this + 0x20), hash, ms, key, out);
+    return Lookup(&t2, hash, ms, key, out);
 }
 
 // @ 0x00af0db0
@@ -523,11 +497,11 @@ void __thiscall LayoutMgr::BuildTables()
 }
 
 // @ 0x00af13b0
-void __cdecl CreateLayoutManager()
+LayoutMgr* __cdecl CreateLayoutManager()
 {
-    LayoutMgr* cur = (LayoutMgr*)g_singleton_167ad74;
+    LayoutMgr* cur = g_singleton_167ad74;
     if (cur != 0)
-        return;
+        return cur;
     LayoutMgr* m = (LayoutMgr*)EAAllocate(0x44, g_allocName, 0, 0, 0, 0);
     if (m != 0)
     {
@@ -557,5 +531,6 @@ void __cdecl CreateLayoutManager()
     {
         m = cur;
     }
-    g_singleton_167ad74 = (u32)m;
+    g_singleton_167ad74 = m;
+    return m;
 }
