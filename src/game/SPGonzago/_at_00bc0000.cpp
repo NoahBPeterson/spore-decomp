@@ -3670,16 +3670,14 @@ ElemVec* ElemVec::assign(const ElemVec& src)
 // 0x00bc51c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bc51c0/s00bc51c0.cpp
 Node* Reg_s00bc_4730::newNode()
 {
-    Node* p;
-    while (mAlloc.mpFree == 0) {
-        if (!mAlloc.AddCore(0, 0)) {
-            p = 0;
-            goto construct;
+    Node* p = 0;
+    do {
+        if (mAlloc.mpFree != 0) {
+            p = mAlloc.mpFree;
+            mAlloc.mpFree = p->mpNext;
+            break;
         }
-    }
-    p = mAlloc.mpFree;
-    mAlloc.mpFree = p->mpNext;
-construct:
+    } while (mAlloc.AddCore(0, 0));
     NodeRoot* const root = &mRoot;
     Entry_s00bc_4730* const e = p->mEntry.init();
     p->mpNext = (Node*)(void*)root;
@@ -4712,19 +4710,16 @@ void WE::FUN_00bc7ca0(Rec_s00bc_74d0* param_2, int* param_3)
         return;
     }
     int local_4 = ((char*)piVar2 - (char*)begin) / 0x3c;
-    int local_8;
+    int local_8 = 0;
     if (local_4 == 0) {
         local_4 = 1;
     } else {
         local_4 = local_4 * 2;
-        if (local_4 == 0) {
-            local_8 = 0;
-            goto LBL;
-        }
     }
-    local_8 = (int)op_new(local_4 * 0x3c, "Simulator", 0, 0,
-                          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-LBL:
+    if (local_4 != 0) {
+        local_8 = (int)op_new(local_4 * 0x3c, "Simulator", 0, 0,
+                              "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    }
     Rec_s00bc_74d0* iVar1 = begin;
     Rec_s00bc_74d0* piVar4 = FUN_00bc79a0(iVar1, param_2, (Rec_s00bc_74d0*)local_8);
     FUN_00bc7780(iVar1, param_2, local_8);
@@ -5249,6 +5244,7 @@ unsigned __cdecl Grid_AdvanceLevel(char* host, char* node, unsigned a3, double a
         if (last != 0.0f)
             start = (unsigned)(((int)last - *(int*)(host + 0x80)) / 0x88 + 1);
         unsigned off = start * 0x88;
+        bool finished = false;
         while (start < lim) {
             char* chunk = *(char**)(host + 0x80) + off;
             unsigned out = 0;
@@ -5259,8 +5255,7 @@ unsigned __cdecl Grid_AdvanceLevel(char* host, char* node, unsigned a3, double a
             } else if (r >= 1.0) {
                 Grid_FlushPending((char)out, prevStart, node, a3, a4);
                 chosen = prevStart;
-                if (prevStart != 0xffffffff)
-                    goto done;
+                finished = (prevStart != 0xffffffff);
                 break;
             } else {
                 if (pick != 0xffffffff) {
@@ -5273,22 +5268,25 @@ unsigned __cdecl Grid_AdvanceLevel(char* host, char* node, unsigned a3, double a
             off += 0x88;
             ++start;
         }
-        if (slotLimit == 0xffffffff || pick == 0xffffffff)
-            goto done;
-        chosen = pick;
+        if (!finished && slotLimit != 0xffffffff && pick != 0xffffffff)
+            chosen = pick;
         break;
     }
     case 1:
     case 2: {
         chosen = slotLimit;
         if (slotLimit < count)
-            goto done;
+            break;
         unsigned i = *(unsigned*)(node + 9);
+        bool stop = false;
         do {
             ++i;
             if (i >= count) {
-                if (*(int*)(host + 0x78) != 2)
-                    goto usePrev;
+                if (*(int*)(host + 0x78) != 2) {
+                    chosen = count;
+                    stop = true;
+                    break;
+                }
                 i = 0;
             }
             char* chunk = *(char**)(host + 0x80) + i * 0x88;
@@ -5296,30 +5294,35 @@ unsigned __cdecl Grid_AdvanceLevel(char* host, char* node, unsigned a3, double a
             double r = Grid_DispatchNode(chunk, 1, i, (cHierGrid_s00bc_8400*)node, a4);
             if (r > 0.0) {
                 Grid_FlushPending((char)out, i, node, a3, a4);
-                goto done;
+                stop = true;
+                break;
             }
             Grid_Notify((char)out, chunk, node, a3, a4);
             ++cursor;
         } while (cursor < count);
-        chosen = 0xffffffff;
+        if (!stop)
+            chosen = 0xffffffff;
         break;
     }
     case 3:
     case 4: {
         chosen = slotLimit;
         if (slotLimit < count)
-            goto done;
+            break;
         unsigned lim = count;
         if (count > 0xf)
             lim = *(unsigned*)0x1466960;
         unsigned keep = lim;
         if (*(int*)(node + 9) == -1)
             Grid_Shuffle(count, (unsigned char*)(node + 0x19));
+        bool stop = false;
         do {
             ++cursor;
             if (cursor >= lim) {
-                if (*(int*)(host + 0x78) != 4)
-                    goto done;
+                if (*(int*)(host + 0x78) != 4) {
+                    stop = true;
+                    break;
+                }
                 Grid_Shuffle(count, (unsigned char*)(node + 0x19));
                 cursor = 0;
             }
@@ -5329,21 +5332,24 @@ unsigned __cdecl Grid_AdvanceLevel(char* host, char* node, unsigned a3, double a
             double r = Grid_DispatchNode(chunk, 1, idx, (cHierGrid_s00bc_8400*)node, a4);
             if (r > 0.0) {
                 Grid_FlushPending((char)out, idx, node, a3, a4);
-                goto done;
+                stop = true;
+                break;
             }
             Grid_Notify((char)out, chunk, node, a3, a4);
             ++keep;
         } while (keep < count);
-        chosen = 0xffffffff;
+        if (!stop)
+            chosen = 0xffffffff;
         break;
     }
     case 5:
     case 6: {
         chosen = slotLimit;
         if (slotLimit < count)
-            goto done;
+            break;
         if (count <= *(unsigned*)(node + 9) && *(int*)(host + 0x78) == 5)
             break;
+        bool stop = false;
         do {
             unsigned idx = GenerateUInt32(count);
             char* chunk = *(char**)(host + 0x80) + idx * 0x88;
@@ -5352,13 +5358,15 @@ unsigned __cdecl Grid_AdvanceLevel(char* host, char* node, unsigned a3, double a
                 double r = Grid_DispatchNode(chunk, 1, idx, (cHierGrid_s00bc_8400*)node, a4);
                 if (r > 0.0) {
                     Grid_FlushPending((char)out, idx, node, a3, a4);
-                    goto done;
+                    stop = true;
+                    break;
                 }
                 Grid_Notify((char)out, chunk, node, a3, a4);
             }
             ++cursor;
         } while (cursor < count);
-        chosen = 0xffffffff;
+        if (!stop)
+            chosen = 0xffffffff;
         break;
     }
     case 7:
@@ -5387,14 +5395,6 @@ unsigned __cdecl Grid_AdvanceLevel(char* host, char* node, unsigned a3, double a
     default:
         break;
     }
-    goto store;
-usePrev:
-    chosen = count;
-store:
-    *(unsigned*)(node + 0x11) = chosen;
-    *(unsigned*)(node + 0x15) = cursor;
-    return (unsigned)(chosen < count);
-done:
     *(unsigned*)(node + 0x11) = chosen;
     *(unsigned*)(node + 0x15) = cursor;
     return (unsigned)(chosen < count);
@@ -6434,16 +6434,14 @@ void OrderList::ReleaseNode(char** out, NodeRef node)
 ListNode* RawList::AllocNode()
 {
     OrderPool* pool = (OrderPool*)((char*)this + 8);
-    ListNode* p;
-    while (pool->mpFree == 0) {
-        if (!pool->AddCore(0, 0)) {
-            p = 0;
-            goto init;
+    ListNode* p = 0;
+    do {
+        if (pool->mpFree != 0) {
+            p = (ListNode*)pool->mpFree;
+            pool->mpFree = (char*)p->mpNext;
+            break;
         }
-    }
-    p = (ListNode*)pool->mpFree;
-    pool->mpFree = (char*)p->mpNext;
-init:
+    } while (pool->AddCore(0, 0));
     ListEntry* e = (ListEntry*)((char*)p + 8);
     if (e != 0) {
         e->m04 = 0;
@@ -6683,6 +6681,7 @@ void cAgentOrderManager::ReleaseQueueObject(char* obj, u32 idx)
     if (*(u32*)(obj + 0x10) > 1 && idx == *(u32*)(obj + 0x14)) {
         char found = 0;
         u32 i = 0;
+        bool settled = false;
         if (count != 0) {
             char* e = obj + 0x20;
             do {
@@ -6690,12 +6689,14 @@ void cAgentOrderManager::ReleaseQueueObject(char* obj, u32 idx)
                     int (*cb)(char*, u32) = *(int(**)(char*, u32))(obj + 0x228);
                     if (cb == 0) {
                         *(u32*)(obj + 0x14) = i;
-                        goto cleared;
+                        settled = true;
+                        break;
                     }
                     int r = cb(obj, *(u32*)(e + 4));
                     if (r == 0) {
                         *(u32*)(obj + 0x14) = i;
-                        goto cleared;
+                        settled = true;
+                        break;
                     }
                     if (r == 1) {
                         *(u32*)(obj + 0x14) = i;
@@ -6706,13 +6707,14 @@ void cAgentOrderManager::ReleaseQueueObject(char* obj, u32 idx)
                 e += 0xc;
             } while (i < *(u32*)(obj + 0x18));
             if (found) {
-                goto cleared;
+                settled = true;
             }
         }
-        obj[0x1c] = 1;
+        if (!settled) {
+            obj[0x1c] = 1;
+        }
     }
 
-cleared:
     obj[0x20 + idx * 0xc] = 0;
     if (--*(int*)(obj + 0x10) == 0) {
         obj[0x1c] = 1;
@@ -6931,17 +6933,15 @@ void __cdecl ReadListProperty(void* stream, RawList* list)
         ser.Construct(&rec, &s_serializerGenericList, 0x1a80d26);
         ser.Serialize(stream);
 
-        ListNode* node;
+        ListNode* node = 0;
         FixedAllocatorBase* const alloc = &list->mAlloc;
         do {
             if (alloc->mFields[4]) {
                 node = (ListNode*)alloc->mFields[4];
                 alloc->mFields[4] = *(uint32_t*)node;
-                goto have;
+                break;
             }
         } while (alloc->AddCore(0, 0));
-        node = 0;
-    have:
         ListEntry* entry = (ListEntry*)((char*)node + 8);
         if (entry)
             entry->Construct(&rec);
