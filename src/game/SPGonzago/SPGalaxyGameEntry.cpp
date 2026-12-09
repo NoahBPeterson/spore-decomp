@@ -856,10 +856,8 @@ struct cString47a0 {
 cAuth* __cdecl PollenAuthManager(void);                                    // 0x00607a60
 void   __cdecl ConvertToString16(WString16_s00de_5040* pOut, const wchar_t* pText);   // 0x0093c6d0
 void   __cdecl AutoSizeWindowForText(Wnd* pWnd, int nA, int nB);           // 0x00806e40
-struct cGameEntryOwner {
-    void FUN_00df9510(void);        // 0x00df9510
-};
-cGameEntryOwner* __cdecl FUN_00df5f40_s00de_5040(void);   // 0x00df5f40
+class cGalaxyGameEntryScreen_s00df_8730;
+cGalaxyGameEntryScreen_s00df_8730* __cdecl FUN_00df5f40_s00de_5040(void);   // 0x00df5f40
 union VariantPayload {
     uint8_t  mbValue;            // +0x00  inline bool
     void*    mpData;             // +0x00  indirect payload
@@ -11469,7 +11467,7 @@ void cGalaxyGameEntryImpl_s00de_5040::ShowGalaxy(char bShow)
         mHandle160.Stop(1);
         mHandle16c.Stop(1);
         mHandle170.Stop(1);
-        FUN_00df5f40_s00de_5040()->FUN_00df9510();
+        FUN_00df5f40_s00de_5040()->ClearGames();
     }
     mb100 = bShow;
 }
