@@ -10,5 +10,3 @@
 01676030 gSwarmEffectRegistration
 01676018 gSwarmStreamRegistration
 01454410 kInitialInverseRateCurveTime
-01676028 mEnabled
-0167602c mEnabledCopy

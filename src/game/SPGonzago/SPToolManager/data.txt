@@ -4,4 +4,4 @@
 016e1554 gToolKeyCreatureEdit
 016e15c0 gToolKeyZoo
 016e1734 gToolKeyPortal
-f16e12cc gDefaultToolVector
+016e12cc gDefaultToolVector
