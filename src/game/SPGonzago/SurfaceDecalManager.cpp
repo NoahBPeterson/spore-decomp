@@ -54,12 +54,12 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 typedef unsigned int u32;
 typedef unsigned char u8;
 extern const float DAT_013ec4b8;      // 1e-08f guard added to the normal-length sum
-extern const float DAT_01567354;      // emitter 1/2 density scale
+float gPi = 3.14159274f;               // pi, the density scale of emitters 1 and 2 (0x1567354)
 extern const float DAT_01471064;      // 0.5f
 extern const float DAT_01470f1c;      // emitter 3 spacing scale
-extern const float DAT_0167aec4, DAT_0167aec8, DAT_0167aecc;   // surface origin x/y/z
-extern const float DAT_0167aef4, DAT_0167aef8, DAT_0167aefc;   // default up x/y/z
-extern const float DAT_0167af18, DAT_0167af1c, DAT_0167af20;   // alternative up x/y/z
+float gSurfaceOrigin[3];               // surface origin x/y/z (0x167aec4)
+float gSurfaceDefaultUp[3];            // default up x/y/z (0x167aef4)
+float gSurfaceAltUp[3];                // alternative up x/y/z (0x167af18)
 extern "C" void* g_PlanetModel();                                                     // 0x00b3d350
 extern "C" float* Func_afa510(float* out, const float* uv, float radius);             // 0x00afa510
 extern "C" float* SquareToCircle(float* out, float u, float v);                       // 0x00a7c630
@@ -171,13 +171,13 @@ void __fastcall FUN_00afdfe0(void* selfv, float root)
 
 	// origin
 	float ox, oy, oz;
-	if (alt) { ox = DAT_0167aec4; oy = DAT_0167aec8; oz = DAT_0167aecc; }
+	if (alt) { ox = gSurfaceOrigin[0]; oy = gSurfaceOrigin[1]; oz = gSurfaceOrigin[2]; }
 	else     { ox = f[5];         oy = f[6];         oz = f[7];         }
 
 	// frame row 0 (at +0x14/+0x18/+0x1c)
 	float a0, a1, a2;
 	if (alt) {
-		a0 = DAT_0167af18; a1 = DAT_0167af1c; a2 = DAT_0167af20;
+		a0 = gSurfaceAltUp[0]; a1 = gSurfaceAltUp[1]; a2 = gSurfaceAltUp[2];
 	} else {
 		float e0 = f[5], e1 = f[6], e2 = f[7];
 		float inv = 1.0f / sqrtf(e0 * e0 + e1 * e1 + e2 * e2 + DAT_013ec4b8);
@@ -185,7 +185,7 @@ void __fastcall FUN_00afdfe0(void* selfv, float root)
 	}
 
 	// unit up (at +0x44/+0x48/+0x4c)
-	float u0 = DAT_0167aef4, u1 = DAT_0167aef8, u2 = DAT_0167aefc;
+	float u0 = gSurfaceDefaultUp[0], u1 = gSurfaceDefaultUp[1], u2 = gSurfaceDefaultUp[2];
 
 	// surface row used by the sweep at +0x1c/+0x20/+0x24
 	float s0 = f[0], s1 = f[1], s2 = f[2];
@@ -208,8 +208,8 @@ void __fastcall FUN_00afdfe0(void* selfv, float root)
 
 	// sample count: (rad*rad * K) / (K*root*root) * 0.5
 	float num = rad * rad;
-	num *= DAT_01567354;
-	float den = DAT_01567354 * root;
+	num *= gPi;
+	float den = gPi * root;
 	den *= root;
 	float ratio = num / den;
 	ratio *= DAT_01471064;
@@ -296,12 +296,12 @@ void __fastcall FUN_00afe3a0(void* selfv, float spacing)
 	char alt = *(char*)(self + 0x28);
 
 	float ox, oy, oz;
-	if (alt) { ox = DAT_0167aec4; oy = DAT_0167aec8; oz = DAT_0167aecc; }
+	if (alt) { ox = gSurfaceOrigin[0]; oy = gSurfaceOrigin[1]; oz = gSurfaceOrigin[2]; }
 	else     { ox = f[5];         oy = f[6];         oz = f[7];         }
 
 	float a0, a1, a2;
 	if (alt) {
-		a0 = DAT_0167af18; a1 = DAT_0167af1c; a2 = DAT_0167af20;
+		a0 = gSurfaceAltUp[0]; a1 = gSurfaceAltUp[1]; a2 = gSurfaceAltUp[2];
 	} else {
 		float e0 = f[5], e1 = f[6], e2 = f[7];
 		float inv = 1.0f / sqrtf(e0 * e0 + e1 * e1 + e2 * e2 + DAT_013ec4b8);
@@ -376,13 +376,13 @@ void __fastcall FUN_00afe670(void* selfv, void* sel, float spacing)
 	*(u32*)(self + 0x24) = 5;
 
 	// surface point
-	const float* org = (*(char*)(self + 0x28)) ? &DAT_0167aec4 : f + 5;
+	const float* org = (*(char*)(self + 0x28)) ? &gSurfaceOrigin[0] : f + 5;
 	float ox = org[0], oy = org[1], oz = org[2];
 
 	// axis: normalized surface normal, or the alternative up vector
 	float a0, a1, a2;
 	if (*(char*)(self + 0x28)) {
-		a0 = DAT_0167af18; a1 = DAT_0167af1c; a2 = DAT_0167af20;
+		a0 = gSurfaceAltUp[0]; a1 = gSurfaceAltUp[1]; a2 = gSurfaceAltUp[2];
 	} else {
 		float e0 = f[5], e1 = f[6], e2 = f[7];
 		float inv = 1.0f / sqrtf(e0 * e0 + e1 * e1 + e2 * e2 + DAT_013ec4b8);
@@ -504,8 +504,8 @@ void __fastcall FUN_00afed00(void* selfv, void* /*edx*/, void* geom)
 	// build the 7-dword record: {0, origin.xyz, origin.xyz}
 	float rec[7];
 	rec[0] = 0.0f;
-	rec[1] = DAT_0167aec4; rec[2] = DAT_0167aec8; rec[3] = DAT_0167aecc;
-	rec[4] = DAT_0167aec4; rec[5] = DAT_0167aec8; rec[6] = DAT_0167aecc;
+	rec[1] = gSurfaceOrigin[0]; rec[2] = gSurfaceOrigin[1]; rec[3] = gSurfaceOrigin[2];
+	rec[4] = gSurfaceOrigin[0]; rec[5] = gSurfaceOrigin[1]; rec[6] = gSurfaceOrigin[2];
 
 	void* at = vec->pushBack(rec);
 	void* dst = at;
