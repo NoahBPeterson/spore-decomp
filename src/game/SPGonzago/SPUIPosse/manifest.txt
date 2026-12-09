@@ -24,7 +24,7 @@
 ../src/game/SPGonzago/SPUIPosse.cpp  ?OnFocusChange@cSPUIPosseItem_s00e2_1880@@QAE_NIHPAUIWindow@@@Z  00e22550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?HandleMessage@cItemMessageHandler@@QAE_NIPAUcUIMessage@@@Z  00e22670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?GetItemFlag@cSPUIPosse@@QAE_NXZ  00e226c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIPosse.cpp  ?SetItemFlag@cSPUIPosse@@QAEXPAX@Z  00e22700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  ?SetItemFlag@cSPUIPosse@@QAEX_N@Z  00e22700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?SetFrameCallback@cSPUIPosseItem_s00e2_1880@@QAEXXZ  00e22740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?CompareWith@cSPUIPosse@@SA_NPAUcSPUIPosseSortable@@0@Z  00e22760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?ForEachItem@cSPUIPosse@@QAEXP6A_NPAX0@Z0@Z  00e227f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -75,7 +75,7 @@
 ../src/game/SPGonzago/SPUIPosse.cpp  ?ctor@cSPUIPosseItem3@@QAEPAXH@Z  00e25ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?ctor@cSPUIPosseItemTribeGhostShell@@QAEPAXXZ  00e25b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?FUN_00e25f40@@YAXPAD0PAX@Z  00e25f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIPosse.cpp  ?ToggleSelectedButton@cSPUISpace@@QAEX_N@Z  00e26a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  ?ToggleSelectedButton@cSPUIPosse@@QAEX_N@Z  00e26a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?resize@EaVec@@QAEXI@Z  00e26ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?eraseAt@EaVec8@@QAEPAXPAX@Z  00e26bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?OnCtrlActivated@cSPUIPosse_s00e2_7310@@QAEEPAXIII@Z  00e27b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
