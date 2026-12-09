@@ -186,7 +186,7 @@ void  __cdecl FUN_00f47380(void* p);                            // 0x00f47380 op
 struct MatCtor { void FUN_0041cb40(void* src); };
 struct TransformOps { void* FUN_00537dc0(void* src); };
 #define VS(obj, off) (*(void**)(*(char**)(obj) + (off)))
-unsigned gIdentityRotation[9];                                 // 0x01678948
+unsigned g_1678948[9];                                 // 0x01678948
 extern const double kInitialInverseRateCurveTime = -1.0;      // 0x01454410
 typedef void (__cdecl* ParticleFormatHook)(void* self, void* arg, void* out);
 
@@ -2115,7 +2115,7 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a94470(cFastParticlesDescripti
     mSourceTransform.mTranslation.z = gDefaultPosition[2];
     mSourceTransform.mScale = g_1485720;
 
-    ((MatCtor*)&mSourceTransform.mRotation)->FUN_0041cb40(gIdentityRotation);
+    ((MatCtor*)&mSourceTransform.mRotation)->FUN_0041cb40(g_1678948);
 
     mRigidTransform.mFlags = 0;
     mRigidTransform.mModificationCount = 0;
@@ -2124,7 +2124,7 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a94470(cFastParticlesDescripti
     mRigidTransform.mTranslation.z = gDefaultPosition[2];
     mRigidTransform.mScale = g_1485720;
 
-    ((MatCtor*)&mRigidTransform.mRotation)->FUN_0041cb40(gIdentityRotation);
+    ((MatCtor*)&mRigidTransform.mRotation)->FUN_0041cb40(g_1678948);
 
     mLastEmitLocation.x = gDefaultPosition[0];
     mLastEmitLocation.y = gDefaultPosition[1];
