@@ -331,31 +331,30 @@ int __fastcall M_GetNumCities(void* self, int _e)
 
   if (((void*(__cdecl*)())0x01021080)() == 0) {
     void* target = ((void*(__thiscall*)(void*))0x00970b30)(self);
-    if (((void*(__cdecl*)())0x01021260)() != target)
-      goto branch_b;
-    void* nm = ((void*(__cdecl*)())0x00b3d300)();
-    void* res = ((void*(__thiscall*)(void*, int, int, int, int, int))0x00b21340)(
-        nm, 0xcd7d10, 0xd3d420, 0xacdff0, 0xb1e500, 0x18c43e8);
-    void** begin = *(void***)((char*)res + 4);
-    void** end = *(void***)((char*)res + 8);
-    int count = 0;
-    int empireId = *(int*)((char*)empire + 0x84);
-    for (void** p = begin; p != end; p++) {
-      void* city = *p;
-      void* owner = ((void*(__thiscall*)(void*))0x00bd9bf0)(city);
-      if (owner) {
-        owner = ((void*(__thiscall*)(void*))0x00bd9bf0)(city);
-        if (((int(__thiscall*)(void*))Vt(owner)[0x4c/4])(owner) == empireId) {
-          int a = ((int(__thiscall*)(void*))0x00bd9bb0)(city);
-          int b = ((int(__thiscall*)(void*))0x00bd9b70)(city);
-          if (a + b > 0) count++;
+    if (((void*(__cdecl*)())0x01021260)() == target) {
+      void* nm = ((void*(__cdecl*)())0x00b3d300)();
+      void* res = ((void*(__thiscall*)(void*, int, int, int, int, int))0x00b21340)(
+          nm, 0xcd7d10, 0xd3d420, 0xacdff0, 0xb1e500, 0x18c43e8);
+      void** begin = *(void***)((char*)res + 4);
+      void** end = *(void***)((char*)res + 8);
+      int count = 0;
+      int empireId = *(int*)((char*)empire + 0x84);
+      for (void** p = begin; p != end; p++) {
+        void* city = *p;
+        void* owner = ((void*(__thiscall*)(void*))0x00bd9bf0)(city);
+        if (owner) {
+          owner = ((void*(__thiscall*)(void*))0x00bd9bf0)(city);
+          if (((int(__thiscall*)(void*))Vt(owner)[0x4c/4])(owner) == empireId) {
+            int a = ((int(__thiscall*)(void*))0x00bd9bb0)(city);
+            int b = ((int(__thiscall*)(void*))0x00bd9b70)(city);
+            if (a + b > 0) count++;
+          }
         }
       }
+      return count;
     }
-    return count;
   }
 
-branch_b:
   void* planet = ((void*(__thiscall*)(void*))0x00970b30)(self);
   void* vec = ((void*(__thiscall*)(void*))0x00c71000)(planet);
   void** begin = *(void***)vec;
