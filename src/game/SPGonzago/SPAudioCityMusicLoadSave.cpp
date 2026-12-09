@@ -17,8 +17,6 @@ using EA::UTFWin::IWindow;
 using SP::Pollen::cAssetMetadata;
 
 // unnamed retail callees and globals (address in the comment)
-extern const wchar_t kSaveDialogLayoutKey[];
-extern const wchar_t kThumbnailLayoutKey[];
 
 // ---- items of slice s00ea1900 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef int intptr_t;
@@ -125,8 +123,6 @@ cAssetMetadata* CreateAssetMetadata(void* pMemory);
 void ResetMusicThumbnailState();
 void* GetResourceData(void* pObject);
 extern uint32_t gSaveDialogKey;
-extern const wchar_t kSaveDialogLayoutKey[];
-extern const wchar_t kThumbnailLayoutKey[];
 // ---- items of slice s00ea1900 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
