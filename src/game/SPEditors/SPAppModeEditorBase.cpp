@@ -136,6 +136,8 @@ using SP::cLocalInputState;
 using EA::Messaging::IHandlerRC;
 #include "eastl/map.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/EditorAccessors.h"
+#include "nSPCreatureAnim/RetailCreatureEffects.h"
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using eastl::rbtree_node_base;
 using EA::Stopwatch;
@@ -3147,7 +3149,6 @@ struct cVector4 {
     cVector4(const cVector4& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
 };
 extern cVector4 gTorsoColor;   // 0x0150ce40 (x,y,z,w)
-void* FUN_00401060();
 extern const Vector3 kVector3Zero;     // 0x015e4f18
 extern const Vector3 kPlaneAxis;       // 0x015e504c
 extern const Vector3 kUpAxis;          // 0x015e50a4
@@ -4394,9 +4395,6 @@ struct cCreatureExtra {                                          // creature +0x
     uint32_t pad00[0x6c / 4];
     float mSize;                                                 // +0x6c
 };
-struct cCreatureEffects {
-    void FUN_009cb4f0();                                         // 0x009cb4f0
-};
 struct cEditorCreature {
     virtual void SetModelResource(void* pResource);              // +0x00
     uint32_t pad04[(0x3c - 0x04) / 4];
@@ -4404,7 +4402,7 @@ struct cEditorCreature {
     uint32_t pad40[(0x154 - 0x40) / 4];
     int m154;                                                    // +0x154
     uint32_t pad158[(0x17c - 0x158) / 4];
-    cCreatureEffects* mp17c;                                                 // +0x17c
+    nSPCreatureAnim::RetailCreatureInstanceData* mp17c;                                                 // +0x17c
     cCreatureExtra* mpExtra;                                     // +0x180
     void FUN_00a04a90(int a);                                    // 0x00a04a90
     void FUN_00a04ab0(int a);                                    // 0x00a04ab0
@@ -6163,14 +6161,12 @@ void ComputeVehicleAbilities(AbilityValueList* values, VerbIconList* icons, void
 }
 }
 namespace SP {
-class cEditorTactilityManager {
+class cISPEditorTactilityManager {
 public:
     PADV(0) PADV(1)
     virtual void Update(int deltaMS);                                 // 0x08
 };
-}
-namespace SP {
-cEditorTactilityManager* EditorTactilityManager();                    // @ 0x401060
+typedef cISPEditorTactilityManager cEditorTactilityManager;
 }
 namespace SP {
 class cEditorCameraController {
@@ -10326,7 +10322,6 @@ EditorPickResult cAppModeEditorBase_s0057_af00::Pick(float x, float y, bool bBlo
                             blockPick.mbSkin = false;
                             blockPick.mpBlock = pRigblock;
                             bBlockFound = true;
-                            goto filterBlock;
                         }
                     }
                     if (!bBlockFound) {
@@ -10351,7 +10346,6 @@ EditorPickResult cAppModeEditorBase_s0057_af00::Pick(float x, float y, bool bBlo
             }
         }
 
-    filterBlock:
         if (mbOnlyEditFromPalette && blockPick.mpBlock && mpPartsPalette) {
             if (!IsBlockInPalette(blockPick.mpBlock))
                 blockPick.mpBlock = 0;
@@ -10852,7 +10846,7 @@ void cAppModeEditorBase_s0057_d710::FUN_0057e220(float a, float b, void* block, 
     m48c = (int)block;
     m490 = extra;
     m472 = true;
-    void* p = FUN_00401060();
+    SP::cISPEditorTactilityManager* p = SP::EditorTactilityManager();
     if (p) {
         typedef void (__thiscall *Fn)(void*, int, float, float, int);
         Fn fn = *(Fn*)(*(char**)p + 0x1c);
@@ -11856,7 +11850,7 @@ bool cAppModeEditorBase_s0058_2fe0::RunSkinPaintOnEditorModel(int kind, void* pE
                         pCreature->SetModelResource(
                             pModels->GetModelResource(kind == 2 ? 0x509991e7 : 0x509991e6, 0, 1));
                         if (pCreature->mp17c)
-                            pCreature->mp17c->FUN_009cb4f0();
+                            pCreature->mp17c->ClearAllEffects();
                         if (!FUN_004a0ac0(mpEditorSaveModel) && mb2b5) {
                             pCreature->FUN_00a04a90(0);
                             if (mpEditorSaveModel->mModelType == 0xdfad9f51)
@@ -12428,25 +12422,19 @@ bool SP::cAppModeEditorBase_s0058_6b00::SetMode(int mode, char force)
     }
     *pMode = mode;
 
-    if (!M(void*, 0x360)) goto angle_step;
-    if (M(SkinMgr_s0058_6b00*, 0x150) && M(SkinMgr_s0058_6b00*, 0x150)->GetSkin(1) && mode == 0) {
-        if (!M(void*, 0x360)) goto angle_step;
-        if (M(uint, 0x364)) {
+    if (M(void*, 0x360) && M(SkinMgr_s0058_6b00*, 0x150) && M(SkinMgr_s0058_6b00*, 0x150)->GetSkin(1) && mode == 0) {
+        if (M(void*, 0x360) && M(uint, 0x364)) {
             if (M(uint8_t, 0x385)) FUN_0057e340(0);
             M(CreatureMgr*, 0x360)->RemoveCreature(M(uint, 0x364));
             M(uint, 0x364) = 0;
         }
     }
-    if (!M(void*, 0x360) || !M(SkinMgr_s0058_6b00*, 0x150) || !M(SkinMgr_s0058_6b00*, 0x150)->GetSkin(1)) goto angle_step;
-    if (M(uint8_t, 0x385) == 0) {
+    if (M(void*, 0x360) && M(SkinMgr_s0058_6b00*, 0x150) && M(SkinMgr_s0058_6b00*, 0x150)->GetSkin(1) && M(uint8_t, 0x385) == 0) {
         FUN_00582fe0(0, 0);
         FUN_0057e340(1);
-        goto render_step;
-    }
-angle_step:
-    if (M(uint8_t, 0x385) && old == 2)
+    } else if (M(uint8_t, 0x385) && old == 2) {
         M(CreatureMgr*, 0x360)->SetCreatureTargetAngle(M(uint, 0x364), 0.0f, 1);
-render_step:
+    }
     UpdateRenderSettings();
     {
         char* cm = M(char*, 0x360);
@@ -13593,10 +13581,6 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         mbRightMouseDragged = true;
         return false;
 
-    case 0x01ee1009:
-        *((MsgBoolOut*)pMessage)->mpResult = false;
-        goto finishSave;
-
     case 0x022d308b: {
         ResourceKey_s0059_1fa0 key;
         key.instanceID = 0;
@@ -13810,17 +13794,19 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         mbNeedsBudgetUpdate = false;
         return false;
 
+    case 0x01ee1009:
     case 0x0657abe5:
-        ((MsgInt8*)pMessage)->mValue = 0;
-    finishSave: {
-        int state = mSaveState;
-        if (state != 0 && state != 6) {
+        // both messages clear their answer, then save (or queue the save while one is running)
+        if (messageID == 0x01ee1009)
+            *((MsgBoolOut*)pMessage)->mpResult = false;
+        else
+            ((MsgInt8*)pMessage)->mValue = 0;
+        if (mSaveState != 0 && mSaveState != 6) {
             mPendingSaveAction = 3;
             return false;
         }
         MessageServer_s0059_1fa0()->MessageSend(0x153c326, 0, 0, 0);
         return false;
-    }
 
     case 0x068cd252: {
         MsgNameEdit* msg = (MsgNameEdit*)pMessage;
@@ -13915,13 +13901,14 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         if (skinMgr && skinMgr->GetSkin(1) && mEditorModel) {
             int region = msg->mRegion;
             if (region == -1) region = 0;
-            else if (region < 0 || region > 2) goto playSound;
-            mEditorModel->SetRegionColor(region, color);
-            mbModelPainted = true;
-            AddUndoState(false, false);
-            cSPEditorModel_s0059_1fa0* model = mEditorModel;
-            if (!(mSaveSkinManager && mSaveSkinManager->IsBusy()) && model && mSkinManager)
-                mSkinManager->RepaintModel(model);
+            if (region >= 0 && region <= 2) {
+                mEditorModel->SetRegionColor(region, color);
+                mbModelPainted = true;
+                AddUndoState(false, false);
+                cSPEditorModel_s0059_1fa0* model = mEditorModel;
+                if (!(mSaveSkinManager && mSaveSkinManager->IsBusy()) && model && mSkinManager)
+                    mSkinManager->RepaintModel(model);
+            }
         } else if (mCurrentPaintTheme && mEditorModel && msg->mRegion != -1) {
             int region = msg->mRegion;
             bool useTheme = msg->mbTheme != 0;
@@ -13942,7 +13929,6 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
             }
             AddUndoState(true, false);
         }
-    playSound:
         PlayEditorSound(0x1d6253c0, 0x717e837a, color.y * 2.0f + color.x + color.z * 4.0f, 0);
         PlayUISound(0x2570ae6d);
         return false;

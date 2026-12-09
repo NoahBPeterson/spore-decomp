@@ -11,6 +11,9 @@
 
 #include "game/types.h"
 #include "SP/cSPMission.h"
+#include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cTelemetryItem.h"
+#include "EA/Locale/EALocale.h"
 #include "SP/cEmpire.h"
 #include "SP/cPlanet.h"
 #include "SP/cPropertyList.h"
@@ -443,7 +446,7 @@ namespace SP {
     void* GetMissionManager();                          // 0x00feb9f0
 }
 namespace SP {
-    void* SpaceGameGet();                               // 0x01002bd0
+    cSPSimulatorSpaceGame* SpaceGameGet();              // 0x01002bd0
 }
 namespace SP {
     cSPUIEventLog* __stdcall EventLog(uint32_t a, uint32_t b, uint32_t c,
@@ -686,7 +689,6 @@ void __cdecl EAFree(void* p);                                    // 0x00f47380  
 void* __cdecl MessageServer();                                   // 0x0067dcc0
 extern "C" void __cdecl WStr3(WStr* out, const wchar_t* fmt, int a);         // 0x0041e050
 extern "C" void __cdecl WStr4(WStr* out, const wchar_t* fmt, int a, float b);// 0x0041e050
-void __cdecl FUN_00881730(int a, int b, int c, wchar_t* buf, int n, const wchar_t* fmt); // 0x00881730
 void __cdecl FUN_00c48900(WStr* out);                            // 0x00c48900
 void __cdecl FUN_00c48940(WStr* out);                            // 0x00c48940
 void __cdecl FUN_00c486f0(WStr* out);                            // 0x00c486f0
@@ -1976,9 +1978,6 @@ void  __cdecl cSPUILayoutCtor();                         // 0x00dd1ca0
 void  __cdecl cSPUILayoutAdd();                          // 0x00dd27c0
 struct CommScreen_c469f0 { void FUN_00dd27c0(); };
 CommScreen_c469f0* __cdecl cSPUILayoutGet_c469f0();       // 0x00dd1ca0
-struct IntVector_c469f0 { u32 a, b, c; f32* mpData; void FUN_007eb820(u32 n); };
-struct SpaceGame_c469f0 { IntVector_c469f0* FUN_01005180(int idx); };
-SpaceGame_c469f0* __cdecl SpaceGameGet_c469f0();          // 0x01002bd0
 struct cTerraformingManager {
     void  AddPlanet();                                   // 0x00bc1b10
 };

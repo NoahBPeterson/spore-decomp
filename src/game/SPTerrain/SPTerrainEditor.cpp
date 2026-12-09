@@ -16,6 +16,7 @@ extern "C" char g_148f598[];
 #include "rw/graphics/Raster.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cViewer.h"
+#include "SP/cRenderTargetRectID.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/Swarm/cTransform.h"
@@ -1024,7 +1025,6 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 namespace SP {
 class cViewer_s00f6_7e70 { public:
-    cViewer_s00f6_7e70* FUN_007c3f70();                                  // 0x007c3f70
     bool     Init(bool flag);                                 // 0x007c4dd0
     void     SetA(float v);                                   // 0x007c4ba0
     void     SetB(float v);                                   // 0x007c4bc0
@@ -1119,8 +1119,6 @@ void* __cdecl FUN_011e073e(void* dst, int val, u32 n);                          
 void* __cdecl FUN_011f0440();                                                   // 0x011f0440 thiscall sprite upload
 int   __cdecl FUN_00fc2c10();                                                   // 0x00fc2c10 RasterState::Construct
 int   __cdecl FUN_00fc2830();                                                   // 0x00fc2830 RasterState::Clear
-int   __cdecl FUN_007c4be0();                                                   // 0x007c4be0 cViewer::SetRaster
-int   __cdecl FUN_007c4fd0();                                                   // 0x007c4fd0 cViewer::Update
 int   __cdecl FUN_007c3c10();                                                   // 0x007c3c10 cViewer method
 #define V(n) virtual void v##n();
 struct IVP {
@@ -1184,7 +1182,7 @@ struct cTerrainEditor_s00f6_9a30 {
     const u32* mpIdArray;             // +0x10
     u32        mnIdArrayCount;        // +0x14
     u32        mnPriority;            // +0x18
-    void*      mRTTCamera;            // +0x1c
+    SP::cViewer* mRTTCamera;          // +0x1c
     rw::graphics::Raster* mHeightRasterArray[6]; // +0x20
     RectId     mHeightRectIDArray[6]; // +0x38
     rw::graphics::Raster* mHeightRTPingRaster;   // +0x68
@@ -1203,7 +1201,7 @@ struct cTerrainEditor_s00f6_9a30 {
     void*      mUploadHeightMapTexture; // +0x168
     RectId     mTempExtractRectID[2]; // +0x16c
     SP::cTextureInstance* mTempExtractTexture; // +0x17c
-    cSPVector2 mTileVec[2];           // +0x180
+    SP::cRenderTargetRectID mTileVec[2]; // +0x180
     void*      mUploadRaster[2];      // +0x190
     rw::graphics::Raster* mTileRaster[2]; // +0x198
     int        mTileIndex;            // +0x1a0
@@ -2573,9 +2571,9 @@ bool cTerrainEditor_s00f6_9a30::ReadTile(int face, const int* rect, float elapse
     FUN_00777ae0(0x201, 0, 0);
 
     int idx = mTileIndex;
-    cSPVector2 rs = mTileVec[idx];
-    ((void(__thiscall*)(void*, cSPVector2*, int))FUN_007c4be0)(mRTTCamera, &rs, 1);
-    if (((char(__thiscall*)(void*))FUN_007c4fd0)(mRTTCamera)) {
+    SP::cRenderTargetRectID rs = mTileVec[idx];
+    mRTTCamera->SetRenderTarget(rs, true);
+    if (mRTTCamera->BeginUpdate()) {
         RasterStateStub state;
         ((void(__thiscall*)(void*, u32, int, rw::graphics::Raster*))FUN_00fc2c10)(
             &state, shader, 0, raster);
@@ -2682,10 +2680,10 @@ void cTerrainEditor_s00f6_9a30::Construct()
     mTempExtractRectID[0].pageID = 0;
     mTempExtractRectID[0].allocID = 0;
     mTempExtractTexture = 0;
-    mTileVec[0].x = 0.0f;
-    mTileVec[0].y = 0.0f;
-    mTileVec[1].x = 0.0f;
-    mTileVec[1].y = 0.0f;
+    mTileVec[0].mPageID = 0;
+    mTileVec[0].mAllocID = 0;
+    mTileVec[1].mPageID = 0;
+    mTileVec[1].mAllocID = 0;
     mUploadRaster[0] = 0;
     mUploadRaster[1] = 0;
     mTileRaster[0] = 0;

@@ -32,6 +32,8 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cPlanetModel.h"
 #include "cSPMatrix3.h"
 #include "cSPVector3.h"
+#include "cSPBoundingBox.h"
+#include "SP/MathUtilities.h"
 #include <float.h>
 #include "SP/cGameNounManager.h"
 #include "SP/cSpatialObject.h"
@@ -412,7 +414,6 @@ struct ProbeRay {
 // ---- items of slice s00af4da0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short u16;
 typedef float          f32;
-extern "C" u8    __cdecl FUN_006989d0(const f32* a, const f32* b, const void* box, f32* t); // 0x006989d0 SP::SegmentBoxIntersect
 extern "C" u8    __cdecl FUN_0069a240(const f32* a, const f32* b, const f32* poly, int n, f32* outA, f32* outB); // 0x0069a240 SP::ClipSegmentToPolygon
 extern "C" f32   __cdecl FUN_00698b30(const f32* q, const f32* a, const f32* b); // 0x00698b30 SP::QuaternionSlerp
 extern "C" f32   __cdecl FUN_00698e00(const f32* out, const f32* p, const f32* a, const f32* b); // 0x00698e00 SP::DistancePointSegment
@@ -425,7 +426,7 @@ extern "C" f32 DAT_0167ae78_s00af_4da0;
 extern "C" f32 DAT_0167ae7c_s00af_4da0;
 extern "C" f32 DAT_0167ae80_s00af_4da0;
 extern f32 gDefaultTransformBasis[9];
-struct Vec3_s00af_4da0 { f32 x, y, z; };
+typedef rw::math::fpu::Vector3Template<float, 0> Vec3_s00af_4da0;
 extern "C" Vec3_s00af_4da0 DAT_0167ae24_v;
 struct Mat33 {
     f32 m[9];
@@ -1784,18 +1785,17 @@ SPShape* __thiscall SPShape::InitDefault()
 }
 
 // @ 0x00af4ea0
-extern "C" void __cdecl FUN_00af4ea0(SPShape* self, int kind, const Vec3_s00af_4da0* a, const Vec3_s00af_4da0* b, const void* xform, const f32* src6, u8 flag, const Orientation* orient)
+extern "C" void __cdecl FUN_00af4ea0(SPShape* self, int kind, const Vec3_s00af_4da0* a, const Vec3_s00af_4da0* b, const void* xform, const cSPBoundingBox* src6, u8 flag, const Orientation* orient)
 {    self->kind  = kind;
     self->type  = 1;
     self->pos   = *a;
     self->halfExt = *b;
     self->xf.Assign(xform);
-    const Vec3_s00af_4da0* p6 = (const Vec3_s00af_4da0*)src6;
-    memcpy(&self->hi.x, &p6[1].x, sizeof(f32));
+    memcpy(&self->hi.x, &src6->mMax.x, sizeof(f32));
     _ReadWriteBarrier();
-    memcpy(&self->hi.y, &p6[1].y, sizeof(f32));
-    memcpy(&self->hi.z, &p6[1].z, sizeof(f32));
-    self->lo = p6[0];
+    memcpy(&self->hi.y, &src6->mMax.y, sizeof(f32));
+    memcpy(&self->hi.z, &src6->mMax.z, sizeof(f32));
+    self->lo = src6->mMin;
     self->flag40 = flag;
     self->worldPos = DAT_0167ae24_v;
     if (orient) {
@@ -1827,7 +1827,7 @@ extern "C" void __cdecl FUN_00af4f70(SPShape* self, int kind, const Vec3_s00af_4
 }
 
 // @ 0x00af5060
-extern "C" u8 __cdecl FUN_00af5060(SPShape* obj, int kind, const Vec3_s00af_4da0* start, const Vec3_s00af_4da0* arg4, const Vec3_s00af_4da0* dir, f32* out, f32 radius, const SPBox* box, const f32* boxF, int p10, int p11)
+extern "C" u8 __cdecl FUN_00af5060(SPShape* obj, int kind, const Vec3_s00af_4da0* start, const Vec3_s00af_4da0* arg4, const Vec3_s00af_4da0* dir, f32* out, f32 radius, const SPBox* box, const cSPBoundingBox* boxF, int p10, int p11)
 {
     f32 invScale;
     Vec3_s00af_4da0 p0, p1;
@@ -1876,7 +1876,7 @@ extern "C" u8 __cdecl FUN_00af5060(SPShape* obj, int kind, const Vec3_s00af_4da0
         p1.z = box->basis.m[8] * qz + box->basis.m[7] * qy + box->basis.m[6] * qx;
     }
 
-    if (!FUN_006989d0(&p0.x, &p1.x, boxF, &t))
+    if (!SP::LineIntersectsBox(p0, p1, *boxF, &t))
         return 0;
 
     f32 vz = p1.z - p0.z;
