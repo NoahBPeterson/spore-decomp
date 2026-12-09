@@ -90,7 +90,7 @@ virtual void m9();
 };
 IMaterialManager* GetMaterialManager();                // 0x0067dd70
 struct RwShaderConsts { void SetShConst(unsigned short index, float x, float y, float z, float w); };  // 0x0077ca20
-extern RwShaderConsts g_15ded98;
+RwShaderConsts gShaderConsts;
 struct SseVec4 {
     __m128 v;
     SseVec4() {}
@@ -161,7 +161,8 @@ void EffectsDispatch(Matrix44f* m, uint32_t type);   // defined at 0x005291f0, c
 
 // ---- items of slice s005296b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t DAT_016f9238, DAT_016f923c, DAT_016f9218, DAT_016f9244;
-extern uint32_t DAT_015dea64, DAT_015dea5c, DAT_015dea58, DAT_015dea68, DAT_015dea60;
+// Render-state values BeginDraw restores: [0] 0x38 slot, [1] depth-write selector, [2] raster mode, [3] 0x58 slot, [4] state 0xa8.
+uint32_t gRTTRenderStateDefaults[5];
 extern uint32_t g_renderStateDirty;   // 0x016fa388
 extern uint32_t g_rasterDelta;        // 0x016f921c
 void ActiveStateSetTexture(int n, void* tex);                          // rw::graphics::ActiveState::SetTexture
@@ -290,7 +291,7 @@ EmbeddedState* nSPSkinner::cRTTBuffer_s0052_88f0::PrepareState()
             shaderState->SetRaster(i, textures[i]);
     }
     for (int j = 0; j < maxparam; ++j)
-        g_15ded98.SetShConst((unsigned short)j, params[j][0], params[j][1], params[j][2], params[j][3]);
+        gShaderConsts.SetShConst((unsigned short)j, params[j][0], params[j][1], params[j][2], params[j][3]);
     RwSetMode(0x201, &g_15dea6c, 0);
     return shaderState;
 }
@@ -374,17 +375,17 @@ void cQuadWriter::WriteQuadVerts(V2* a, V2* b, uint32_t param_3)
 // 0x00529bf0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00529bf0/s00529bf0.cpp
 void cRTTBuffer18::BeginDraw()
 {
-    DAT_016f9238 = DAT_015dea64;
-    if (DAT_015dea5c == 0)
+    DAT_016f9238 = gRTTRenderStateDefaults[3];
+    if (gRTTRenderStateDefaults[1] == 0)
         DAT_016f923c = 8;
     else
         DAT_016f923c = 4;
     g_renderStateDirty |= 0x18080;
-    DAT_016f9218 = DAT_015dea58;
-    SetRenderState(0xa8, DAT_015dea68);
-    g_rasterDelta = (DAT_015dea60 != 8) ? 1 : 0;
+    DAT_016f9218 = gRTTRenderStateDefaults[0];
+    SetRenderState(0xa8, gRTTRenderStateDefaults[4]);
+    g_rasterDelta = (gRTTRenderStateDefaults[2] != 8) ? 1 : 0;
     g_renderStateDirty |= 0x40100;
-    DAT_016f9244 = DAT_015dea60;
+    DAT_016f9244 = gRTTRenderStateDefaults[2];
     ActiveStateSetTexture(0, 0);
     ActiveStateSetTexture(1, 0);
     g_renderStateDirty |= 3;
