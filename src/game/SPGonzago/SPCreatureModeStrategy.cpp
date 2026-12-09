@@ -46,6 +46,9 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "SP/cTelemetry.h"
 #include "SP/cTelemetryItem.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "SP/LoadSaveHelp.h"
+#include "SP/GameNounManagerHelpers.h"
 using EA::Random::RandomLinearCongruential;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cGameNounManager;
@@ -53,7 +56,6 @@ using SP::cGameNounManager;
 #pragma warning(default: 4035)
 
 // ---- items of slice s00b8c330 begin (TODO(rewrite): local stubs, replace by canonical classes)
-inline void* operator new(unsigned int, void* p) throw() { return p; }
 void __cdecl operator_delete__(void* p);                  // 0xf47380 (operator delete[])
 struct Vector3 {
     float x, y, z;
@@ -2185,11 +2187,9 @@ typedef u8     (__thiscall *TFbeff)(void*, void*, s32, void*);
 typedef u8     (__thiscall *TFbmsg)(void*, u32, void*);
 typedef void   (__thiscall *TFmsg)(void*, void*);
 typedef void   (__thiscall *TFmsgv)(void*, s32);
-void* __cdecl FUN_00f473a0(void* alloc, const char* name, s32 a, s32 b, const char* file, s32 line); // 0x00f473a0 operator_new
 void* __cdecl FUN_00b3d3e0(void);             // 0x00b3d3e0 SP::EventLog
 void* __cdecl FUN_00d67dd0(void);             // 0x00d67dd0 SP::EffectsManagerPtr
 void* __cdecl FUN_00b18e00(void* strat);      // 0x00b18e00
-void  __cdecl FUN_00d2e8a0(float f);          // 0x00d2e8a0 cCreatureModeStrategy::NotifyEvent
 void  __cdecl FUN_00f924e0(void* self, float f); // 0x00f924e0 (thiscall)
 void  __cdecl FUN_00ac9480(void* dst, void* src); // 0x00ac9480
 void  __cdecl FUN_0059c190(void* out, u32 quat);  // 0x0059c190 Matrix3FromQuaternion
@@ -2491,15 +2491,8 @@ extern "C" void FUN_00572810();
 extern "C" void FUN_00572840();
 extern "C" void FUN_0057cde0();
 extern "C" void FUN_0057ce00();
-int Info_AddOffset(void* p);  // 0x00692ca0
-void ClearBuffer(signed char** p);  // 0x00692fb0
-extern "C" void FUN_00692ff0();
-extern "C" void FUN_00693090();
-extern "C" void FUN_00694ee0();
-extern "C" void FUN_00694fa0();
 extern "C" void FUN_00ac8750();
 extern "C" void FUN_00ac8780();
-extern "C" void FUN_00b1fbf0();
 extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00d38b50();
 extern "C" void FUN_00d38b70();
@@ -5424,7 +5417,7 @@ void cCreatureModeStrategy_s00d3_b920::dtor()
     Vec18Vec* evoPoints = (Vec18Vec*)&mpEvoPointArray;
     ((RangeDtor)FUN_00b95240)(evoPoints, evoPoints->mpBegin, evoPoints->mpEnd);
     if (evoPoints->mpBegin != 0 && *(int*)((char*)evoPoints->mpBegin - 4) != 0)
-        FUN_00f47380(evoPoints->mpBegin);
+        operator delete[](evoPoints->mpBegin);
     ((cGonzagoTimerBase*)mEnterEditorSafetyTimer)->dtor();
     subsystem->dtor();
     mpVtblHandler = (void*)g_13eb394;
@@ -7203,7 +7196,7 @@ u8 __cdecl FUN_00d46c30(TrigInfo* info, void* strat, void* creature)
       break;
     }
     case 2:
-      FUN_00d2e8a0(info->mField14);
+      cCreatureModeStrategy::NotifyEvent(info->mField14);
       *(float*)(*(u32*)0x169e3e8 + 0x2c) = info->mField14;
       break;
     case 3: {
@@ -7299,7 +7292,7 @@ u8 __cdecl FUN_00d46c30(TrigInfo* info, void* strat, void* creature)
     u16* sCap = strbuf;
     sBegin[0] = 0;
     if ((((u32)sEnd - (u32)sBegin) & 0xfffffffe) > 2 && sBegin != 0 && sBegin != sCap)
-      FUN_00f47380(sBegin);
+      operator delete[](sBegin);
   }
   return 1;
 }
@@ -7314,7 +7307,7 @@ TrigVec* __fastcall FUN_00d47020(TrigVec* self, void* dummy, TrigVec* src)
     TrigInfo* nb = self->Grow(n, src->mBegin, src->mEnd);
     self->DestroyRange(self->mBegin, self->mEnd);
     if (self->mBegin != 0 && *(s32*)((char*)self->mBegin - 4) != 0)
-      FUN_00f47380(self->mBegin);
+      operator delete[](self->mBegin);
     self->mEnd = (TrigInfo*)((char*)nb + n * 0x2c);
     self->mBegin = nb;
     self->mCap = (TrigInfo*)((char*)nb + n * 0x2c);
@@ -7426,8 +7419,8 @@ void* __fastcall FUN_00d473e0(void* self, void* dummy, u32 arg)
   if (obj != 0) {
     *(void**)((char*)self + 0x1c) = *(void**)obj;
   } else {
-    void* alloc = *(void**)((char*)self + 0x2c); // a named local: Color colours it, the scratch rotation stays put
-    obj = (BigC*)FUN_00f473a0(alloc, g_simulatorName_13f09b4, 0, 0, g_allocFile_13ebb38, 0xd1);
+    size_t alloc = *(size_t*)((char*)self + 0x2c); // a named local: Color colours it, the scratch rotation stays put
+    obj = (BigC*)operator new[](alloc, g_simulatorName_13f09b4, 0, 0, g_allocFile_13ebb38, 0xd1);
   }
   if (obj != 0) {
     obj->CopyCtor((void*)arg);
@@ -7459,11 +7452,11 @@ int __fastcall FUN_00d47510(HashMap2C* self, void* dummy, void* param)
   int result = local[0] + 4;
   dst.vec.DestroyRange(dst.vec.mBegin, dst.vec.mEnd);
   if (dst.vec.mBegin != 0 && *(s32*)((char*)dst.vec.mBegin - 4) != 0)
-    FUN_00f47380(dst.vec.mBegin);
+    operator delete[](dst.vec.mBegin);
   if (dst.f4 != 0) ((TFv)(*(void***)dst.f4)[4 / 4])(dst.f4);
   src.vec.DestroyRange(src.vec.mBegin, src.vec.mEnd);
   if (src.vec.mBegin != 0 && *(s32*)((char*)src.vec.mBegin - 4) != 0)
-    FUN_00f47380(src.vec.mBegin);
+    operator delete[](src.vec.mBegin);
   if (src.f0 != 0) ((TFv)(*(void***)src.f0)[4 / 4])(src.f0);
   return result;
 }
@@ -7570,7 +7563,7 @@ void cContentValidationSummarizer_s00d4_7630::FUN_00d47850()
             mVtbl_00 = (void*)&vtbl_cContentValidationSummarizer_013ec458;
             return;
         }
-        FUN_00f47380(p);
+        operator delete[](p);
     }
     mVtbl_00 = (void*)&vtbl_cContentValidationSummarizer_013ec458;
 }
@@ -7907,9 +7900,9 @@ void init_15833f0()
     a.mpFn20   = (void*)&Info_AddOffset;   // default-value getter
     a.mpFn24   = (void*)&FUN_00ac8750;
     a.mpFn28   = (void*)&FUN_00ac8780;
-    a.mpFn2c   = (void*)&FUN_00693090;
-    a.mpFn30   = (void*)&FUN_00694fa0;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn2c   = (void*)&ParseULong;
+    a.mpFn30   = (void*)&FormatBool8;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_0057ce00;
     a.mLocation = 0xdc;
     g_creatureEditorAttributes[0] = a;
@@ -7935,9 +7928,9 @@ void init_15833f0()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00572810;
     a.mpFn28   = (void*)&FUN_00572840;
-    a.mpFn2c   = (void*)&FUN_00692ff0;
-    a.mpFn30   = (void*)&FUN_00694ee0;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn2c   = (void*)&ParseLong;
+    a.mpFn30   = (void*)&FormatUInt32;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_0057cde0;
     a.mLocation = 0xe0;
     g_creatureEditorAttributes[2] = a;

@@ -59,6 +59,8 @@ extern "C" char g_1578618[];
 #include <string.h>
 using SP::cPropertyList;
 #include "rw/math/vpu/Vector4.h"
+#include "SP/cVarListSerializer.h"
+#include "EA/Allocator/GlobalOperators.h"
 using rw::math::vpu::Vector4;
 using SP::cGameData;
 
@@ -333,7 +335,6 @@ char  FUN_006a1250(void* obj, int key, void* out);
 char  FUN_006a12a0(void* obj, int key, void* out);
 int   FUN_0041e050(void* out, const void* fmt, int v);
 int   FUN_01041c50(const char* name, int id, int b);
-void  FUN_00f47380(void* p);
 typedef char (__thiscall* VTCFn)(void*);
 typedef void (__thiscall* VTVFn)(void*);
 #define VTC(o,off) (((VTCFn)(*(void***)(o))[(off)/4])((void*)(o)))
@@ -1380,7 +1381,6 @@ struct cGameNounManager_s00c6_8280 {
     int* CreateNoun(int tag);                     // 0x00b20c60
     void RemoveNoun(int* noun);                   // 0x00b225d0
 };
-void* __cdecl FUN_00f473a0(unsigned int size, const char* name, int a, int b, int c, int d); // 0xf473a0
 struct CTexRun {
     char  pad00[0x30];
     Vec16 mVec;                       // +0x30
@@ -1421,9 +1421,6 @@ void* __cdecl FUN_00c87770(void* self);           // 0x00c87770 cSPSpaceInventor
 bool  __cdecl FUN_00c87580(void* self);           // 0x00c87580 serialize helper
 bool  __cdecl FUN_00c879a0(void* self);           // 0x00c879a0 deserialize helper
 bool  __cdecl FUN_00e3aa70(void* stream, const u32* value, int count, int); // 0x00e3aa70 IO::WriteUint32
-void* __cdecl FUN_00692f90(void* self, void* a, void* b, int c); // 0x00692f90 cVarListSerializer ctor
-bool  __cdecl FUN_00692900(void* self, void* stream);            // 0x00692900 Serialize (write)
-bool  __cdecl FUN_00693e10(void* self, void* stream);            // 0x00693e10 Serialize (read)
 extern u32   DAT_01693ea0;    // up-vector seed
 // ---- items of slice s00c6e710 end
 
@@ -1463,7 +1460,6 @@ void* __cdecl FUN_00bd9710(void* a);                  // 0xbd9710
 void* __cdecl FUN_00b18530(void* pSelf);              // 0xb18530  SP::cGameData
 void* __cdecl FUN_00b18590(void* a, void* b);         // 0xb18590  SP::cGameData::Write
 void* __cdecl FUN_00c88a90(void* a, void* b);         // 0xc88a90  Simulator::cSpatialObject::Write
-void* __cdecl FUN_00692f90(void* a, void* b, void* c, void* d); // 0x692f90 cVarListSerializer::cVarListSerializer
 void* __cdecl FUN_00692900_s00c6_f6e0(void* a, void* b);         // 0x692900 cVarListSerializer::Serialize
 void* __cdecl FUN_00ac0450(void* self);               // 0xac0450
 void* __cdecl FUN_00c8b2e0(void* self);                // 0xc8b2e0  Simulator::cSpatialObject
@@ -1787,7 +1783,7 @@ void Mission::FUN_00c61390(int arg)
         if (*it)
             VTV((void*)*it, 4);
     if (begin != 0 && begin[-1] != 0)
-        FUN_00f47380(begin);
+        operator delete[](begin);
 }
 
 // @ 0x00c61450
@@ -3910,7 +3906,7 @@ void COrn::Update()
     }
     ((TFv_ipii)VTSLOT(mVec134, 0x40))(mVec134, 0xd, seg.mpBegin, seg.size());
     if (seg.mpHeapBase != 0 && seg.mpHeapBase != seg.mpEnd)
-        FUN_00f47380(seg.mpHeapBase);
+        operator delete[](seg.mpHeapBase);
 }
 
 // @ 0x00c686d0
@@ -4189,7 +4185,7 @@ void COrn::F030()
 
 // @ 0x00c69090
 void COrn::F090()
-{    cGroundLoco* mem = (cGroundLoco*)FUN_00f473a0(0x10, "Simulator/cGroundLocomotion", 0, 0, 0, 0);
+{    cGroundLoco* mem = (cGroundLoco*)operator new[](0x10, "Simulator/cGroundLocomotion", 0, 0, 0, 0);
     cGroundLoco* o;
     if (mem != 0) {
         *(void* volatile*)&mem->mVt8 = (void*)g_13ec458;
@@ -4248,7 +4244,7 @@ cNanoDrone::~cNanoDrone()
     mCombatant.mVt = (void*)g_14716b0;
     if (p != 0) {
         ((cAgentOrderManager*)p)->F_00bcae90();
-        FUN_00f47380(p);
+        operator delete[](p);
         mp1d0 = 0;
     }
 }
@@ -4417,10 +4413,8 @@ u8 __fastcall FUN_00c6f470(void* self, void* /*edx*/, SP::cIObjectDatabaseOStrea
   char* p = (char*)self;
   WriteUint32_c6f4(stream->GetRecord()->GetStream(), 0x073905ae);
   u8 ok = ((u8(__thiscall*)(void*, void*))FUN_00c87580)(self, stream);
-  u32 ser[645];   // cVarListSerializer, 0xa14 bytes
-  ((void*(__thiscall*)(void*, void*, void*, int))FUN_00692f90)(
-      ser, p - 0xc, (void*)g_1578618, 0x1a80d26);
-  u8 ok2 = ((u8(__thiscall*)(void*, void*))FUN_00692900)(ser, stream);
+  SP::cVarListSerializer ser(p - 0xc, (SP::cDataSerializerGeneric*)g_1578618, 0x1a80d26);
+  u8 ok2 = ser.Serialize(*stream);
   return (ok2 != 0 && ok != 0);
 }
 
@@ -4433,10 +4427,8 @@ u8 __fastcall FUN_00c6f500(void* self, void* /*edx*/, SP::cIObjectDatabaseIStrea
   int32_t tag;
   EA::IO::ReadInt32(s, &tag, 1, 0);
   u8 ok = ((u8(__thiscall*)(void*, void*))FUN_00c879a0)(self, stream);
-  u32 ser[645];   // cVarListSerializer, 0xa14 bytes
-  ((void*(__thiscall*)(void*, void*, void*, int))FUN_00692f90)(
-      ser, p - 0xc, (void*)g_1578618, 0x1a80d26);
-  u8 ok2 = ((u8(__thiscall*)(void*, void*))FUN_00693e10)(ser, stream);
+  SP::cVarListSerializer ser(p - 0xc, (SP::cDataSerializerGeneric*)g_1578618, 0x1a80d26);
+  u8 ok2 = ser.Serialize(*stream);
   return (ok2 != 0 && ok != 0);
 }
 
