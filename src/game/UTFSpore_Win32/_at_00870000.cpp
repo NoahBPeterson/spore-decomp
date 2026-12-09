@@ -354,30 +354,26 @@ bool Stream::OpenByIdA(int type, int* pResult)
     if (type != 0x34 && type != 0x32 && type != 0x33) {
         for (void** e = (void**)g_0165039c; e; e = (void**)*e)
             if (e[1] == (void*)type) fmt = e;
-        goto L170;
-    }
-    {
+    } else {
         void* found = 0;
         int best;
+        bool assign = true;
         if ((type == 0x33 || type == 0x34)) {
             u8 tmp[8];
-            if (FUN_0087cc80(file, (char*)tmp, 8)) {
+            if (FUN_0087cc80(file, (char*)tmp, 8))
                 found = FUN_0087cd10((char*)tmp);
-                if (found) goto L16b;
-            }
         }
-        if (type == 0x32 || type == 0x34) {
+        if (!found && (type == 0x32 || type == 0x34)) {
             best = 0;
             for (void** e = (void**)g_0165039c; e; e = (void**)*e) {
                 int r = ((int(__stdcall*)(void*))e[3])(file);
                 if (r > best) { best = r; found = e; }
             }
-            if (!found) goto L170;
+            if (!found) assign = false;
         }
-    L16b:
-        fmt = found;
+        if (assign)
+            fmt = found;
     }
-L170:
     if (fmt) {
         int r = ((int(__stdcall*)(int*, void*, int, int))((FmtTable*)fmt)->f10)(&handle, file, 0, 1);
         *pResult = r;
@@ -417,23 +413,17 @@ void Stream::DestroyB()
 char Stream::OpenByIdB(int type, int arg)
 {
     if (open || !file) return false;
-    if (type == 0x34 || type == 0x32) {
-        if (type == 0x33 || type == 0x34) goto L2f1;
-    } else {
-        if (type != 0x33) {
-            for (void** e = (void**)g_01650398; e; e = (void**)*e)
-                if (e[1] == (void*)type) fmt = e;
-            goto L31b;
-        }
-    L2f1:
-        {
+    if (type == 0x34 || type == 0x32 || type == 0x33) {
+        if (type == 0x33 || type == 0x34) {
             u8 tmp[8];
             if (FUN_0087cc80(file, (char*)tmp, 8))
                 fmt = FUN_0087cd80((char*)tmp);
         }
+        if (fmt == 0) return false;
+    } else {
+        for (void** e = (void**)g_01650398; e; e = (void**)*e)
+            if (e[1] == (void*)type) fmt = e;
     }
-    if (fmt == 0) return false;
-L31b:
     if (fmt != 0) {
         int r = ((int(__stdcall*)(int*, void*, int, int))((FmtTable*)fmt)->f0c)(&handle, file, 0, arg);
         open = (r != 0);
