@@ -164,11 +164,13 @@ bool __fastcall FUN_01133c90(Collection* c)
 						start->pprev->pnext = start->pnext;
 					if (start->pnext != 0)
 						start->pnext->pprev = start->pprev;
+					bool grewFree = false;
 					if (c->mFreeHead == 0)
 					{
 						if ((char)c->FUN_01133ad0(c->mSize + 1) != 0)
-							goto next;
+							grewFree = true;
 					}
+					if (!grewFree)
 					{
 						CollNode* f = c->mFreeHead;
 						if (f != 0)
@@ -187,7 +189,6 @@ bool __fastcall FUN_01133c90(Collection* c)
 						c->mSize++;
 					}
 				}
-			next:
 				local4++;
 				start = (CollNode*)((char*)start + 0xc);
 			} while (local4 < blk->count);

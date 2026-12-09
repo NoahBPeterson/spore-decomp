@@ -69,20 +69,22 @@ int SNDVOICEI_alloc(int count, int param_2, int * param_3, int lo, int hi)
                 int j = lo;
                 for (; j < hi; j++, v++) {
                     if (v->flag69 == 0) {
+                        bool taken = false;
                         int i = 0;
                         if (dst > g_order) {
                             do {
-                                if (g_order[i] == j)
-                                    goto next1;
+                                if (g_order[i] == j) {
+                                    taken = true;
+                                    break;
+                                }
                                 i++;
                             } while (i < (int)local_c);
                         }
-                        if (v->counter < bestv) {
+                        if (!taken && v->counter < bestv) {
                             bestv = v->counter;
                             best = j;
                         }
                     }
-                next1:;
                 }
             }
             if (best >= 0) {
@@ -106,29 +108,29 @@ int SNDVOICEI_alloc(int count, int param_2, int * param_3, int lo, int hi)
                 uint8_t* pb = (uint8_t*)&g_voices[lo] + 0x2a;
                 int j = lo;
                 for (; j < hi; j++, pb += 0x84) {
+                    bool taken = false;
                     int i = 0;
                     if (dst > g_order) {
                         do {
-                            if (g_order[i] == j)
-                                goto next2;
+                            if (g_order[i] == j) {
+                                taken = true;
+                                break;
+                            }
                             i++;
                         } while (i < (int)local_c);
                     }
-                    if (*pb < 0x65) {
+                    if (!taken && *pb < 0x65) {
                         uint32_t u = *pb;
-                        uint32_t cand;
+                        uint32_t cand = *(uint32_t*)(pb + 2);
                         if ((int)u < (int)p2) {
-                            cand = *(uint32_t*)(pb + 2);
                             p2 = u;
-                        } else {
-                            cand = *(uint32_t*)(pb + 2);
-                            if (u != p2 || bestv <= cand)
-                                goto next2;
+                            bestv = cand;
+                            best = j;
+                        } else if (u == p2 && bestv > cand) {
+                            bestv = cand;
+                            best = j;
                         }
-                        bestv = cand;
-                        best = j;
                     }
-                next2:;
                 }
                 if (best >= 0) {
                     local_c++;
