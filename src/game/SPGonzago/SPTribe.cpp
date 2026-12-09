@@ -32,6 +32,7 @@ extern "C" char g_1695460[];
 #include "SP/cRelationshipManager.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/cString.h"
+#include "SP/GameMode.h"
 #include "SP/cTribePlanner.h"
 #include <stddef.h>
 #include "SP/cActionCircle.h"
@@ -729,7 +730,6 @@ virtual void v09c();
 extern "C" double __cdecl sin(double);              // x87 fsin in retail
 extern "C" double __cdecl cos(double);              // x87 fcos in retail
 extern "C" double __cdecl sqrt(double);
-extern "C" void*  __cdecl GetCurrentGameMode();              // 0x00b5b800
 extern "C" void*  __cdecl PlanetModel();                     // 0x00b3d350
 extern "C" void*  __cdecl ModeStrategyInstance();            // 0x00cd40b0
 extern "C" void*  __cdecl FUN_00cc9740(void* self);                         // 0x00cc9740
@@ -1722,9 +1722,6 @@ struct cTribe_s00c9_3a40 {
   cGameNounManager* nounManager() { return mNameMap230.mpNounManager; }
 };
 extern "C" Vec3_s00c9_3a40* __cdecl FUN_00b6f0c0(cGameNounManager* mgr);            // 0x00b6f0c0
-extern u8 g_GameModeTribe;    // 0x01654c02
-extern u8 g_GameModeCiv;      // 0x01654c04
-extern u8 g_GameModeSpace;    // 0x01654c05
 // ---- items of slice s00c93a40 end
 
 // ---- items of slice s00c947d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4963,7 +4960,7 @@ void __thiscall cTribe_s00c8_fbb0::UpdateRoboTribeness()
 {
     if (mb334)
         return;
-    int mode = (int)FUN_00b5b800();
+    int mode = SP::GetCurrentGameMode();
     bool inRange = (mode >= 0x1654c01) && (mode <= 0x1654c02);
     if (inRange)
         return;
@@ -5296,7 +5293,7 @@ void __cdecl PromoteHeap(Vec3* heap, s32 size, s32 hole, float x, float y, float
 // @ 0x00c91030
 void cFishingHotSpot_s00c9_0b40::SetupArea(Vec3* pos, float radius)
 {
-  if (GetCurrentGameMode() != (void*)0x1654c02)
+  if (SP::GetCurrentGameMode() != SP::kTribeMode)
     return;
 
   if (mpSplashEffect_28 == 0) {
@@ -6257,6 +6254,9 @@ cFishingHotSpot* findHotSpot(u32 key)
   return 0;
 }
 
+extern u8 g_GameModeTribe;    // 0x01654c02
+extern u8 g_GameModeCiv;      // 0x01654c04
+extern u8 g_GameModeSpace;    // 0x01654c05
 // @ 0x00c94470
 void cSpatialView::GetDebugToolTip(cString* out)
 {
