@@ -670,7 +670,7 @@ bool EA::UTFWinExtras::WinXHTML::OnCtrlValueChanged(EA::UTFWin::IWindow* ctrl, u
     return false;
 }
 
-// @ 0x009932c0
+// 0x009932c0 (byte-exact lifted version: match/slices/s009932c0/s009932c0.cpp)
 bool EA::UTFWinExtras::WinXHTML::OnCtrlActivated(EA::UTFWin::IWindow* ctrl, unsigned int id)
 {
     WinXHTMLRetail* state = RetailView(this);

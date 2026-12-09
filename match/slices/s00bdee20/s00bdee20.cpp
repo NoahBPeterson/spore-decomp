@@ -700,7 +700,7 @@ struct IdObject {
     uint32_t GetId() { return ((uint32_t (__thiscall*)(IdObject*))m_vtbl[0x4c / 4])(this); }
 };
 
-// @ 0x00bdf9e0
+// 0x00bdf9e0 (byte-exact lifted version: match/slices/s00bdf9e0/s00bdf9e0.cpp)
 void* CreatureHost::RemoveById(uint32_t id)
 {
     RefElemVec* vec = (RefElemVec*)((char*)this + 0x55c);

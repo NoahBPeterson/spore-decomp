@@ -3946,7 +3946,7 @@ void __thiscall Strategy::FUN_00ef0de0(u32 a)
     }
 }
 
-// @ 0x00ef0ee0
+// 0x00ef0ee0 (byte-exact lifted version: match/slices/s00ef0ee0/s00ef0ee0.cpp)
 void __thiscall Strategy::FUN_00ef0ee0()
 {
     SNounMgr* nm = SP::NounManager();

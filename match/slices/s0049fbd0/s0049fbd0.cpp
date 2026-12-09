@@ -256,7 +256,7 @@ void FUN_4a02b0(cSPEditorBlock* block, cSPVector3 p, cSPVector3 q)
     }
 }
 
-// @ 0x4a06c0
+// 0x004a06c0 (byte-exact lifted version: match/slices/s004a06c0/s004a06c0.cpp)
 Vector3T* FUN_4a06c0(Vector3T* ret, cSPEditorBlock* block)
 {
     if (block == 0) {

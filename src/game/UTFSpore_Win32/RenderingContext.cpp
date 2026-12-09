@@ -478,7 +478,7 @@ EA::XHTML::Layout::RenderingContext_s008e_dc30::RenderingContext_s008e_dc30(void
     mCount560 = -1;
 }
 
-// @ 0x008ee8c0
+// 0x008ee8c0 (byte-exact lifted version: match/slices/s008ee8c0/s008ee8c0.cpp)
 EA::XHTML::Layout::RenderingContext_s008e_dc30::RenderingContext_s008e_dc30(const EA::XHTML::Layout::RenderingContext_s008e_dc30& src)
 {
     mpScroll00 = src.mpScroll00;

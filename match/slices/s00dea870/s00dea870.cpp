@@ -674,7 +674,7 @@ extern uint32_t DAT_01654c01;
 extern uint32_t DAT_01654c02;
 extern uint32_t DAT_01654c04;
 extern uint32_t DAT_01654c05;
-// @ 0x00deb5d0
+// 0x00deb5d0 (byte-exact lifted version: match/slices/s00deb5d0/s00deb5d0.cpp)
 void __fastcall FUN_00deb5d0(void* self)
 {
     uint32_t state = *(uint32_t*)(*(char**)((char*)self + 0xc) + 0xa8);

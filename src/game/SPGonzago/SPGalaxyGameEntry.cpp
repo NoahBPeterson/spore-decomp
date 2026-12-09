@@ -12729,7 +12729,7 @@ void __fastcall FUN_00deb4a0(cGalaxyGameEntryImpl_s00de_a870* self)
     g_kPanelIDs->mLayout144.SetVisibility(false);
 }
 
-// @ 0x00deb5d0
+// 0x00deb5d0 (byte-exact lifted version: match/slices/s00deb5d0/s00deb5d0.cpp)
 void __fastcall FUN_00deb5d0(void* self)
 {
     uint32_t state = *(uint32_t*)(*(char**)((char*)self + 0xc) + 0xa8);

@@ -234,7 +234,7 @@ void FUN_4a0bf0(cSPEditorBlock* block)
     }
 }
 
-// @ 0x4a1070
+// 0x004a1070 (byte-exact lifted version: match/slices/s004a1070/s004a1070.cpp)
 void FUN_4a1070(cSPEditorBlock* block)
 {
     cSPEditorModel* model = block->mEditorModel;
