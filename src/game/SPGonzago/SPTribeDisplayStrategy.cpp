@@ -638,6 +638,7 @@ struct MemberNode : RBNode {
     void* mpStrategy;   // +0x10
     void* mpCreature;   // +0x14
 };
+RBNode* RBTreeIncrement(RBNode* n);                               // 0x00921580 (UTFSpore_Win32/red_black_tree.cpp)
 struct Vec3D {
     Vertex3D* mpBegin;      // +0x00
     Vertex3D* mpEnd;        // +0x04
@@ -2586,7 +2587,7 @@ bool cTDS::HandleMessage(uint32_t id, void* msg)
                     (*(void (__thiscall*)(void*))VF(cur, 0xc8))(cur);
                 }
             }
-            it = (MemberNode*)FUN_00921580(it);
+            it = (MemberNode*)RBTreeIncrement(it);
         } while (it != mpMemberEnd);
         return true;
     }
@@ -2601,7 +2602,7 @@ bool cTDS::HandleMessage(uint32_t id, void* msg)
                 void* inst = (void*)FUN_00cd40b0();
                 (*(void (__thiscall*)(void*, int))VF((uint8_t*)inst, 0))((uint8_t*)inst, 0);
             }
-            it = (MemberNode*)FUN_00921580(it);
+            it = (MemberNode*)RBTreeIncrement(it);
         } while (it != mpMemberEnd);
         return true;
     }
