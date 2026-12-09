@@ -2249,21 +2249,21 @@ hkBool_s005e_f440 SPSpineCollisionFilter::isCollisionEnabled(const hkpCollisionI
       int shapeType = parent->getShape()->getType();
       if (input.m_dispatcher->hasAlternateType(shapeType, 2)) {
         infoA = parent->getShape()->getCollisionFilterInfo(a.getShapeKey());
-        goto done;
+        break;
       }
       if (input.m_dispatcher->hasAlternateType(shapeType, 3)) {
         infoA = parent->getShape()->m_child->getCollisionFilterInfo(a.getShapeKey());
-        goto done;
+        break;
       }
       if (input.m_dispatcher->hasAlternateType(shapeType, 11)) {
         infoA = getRootCollidable(&a)->getCollisionFilterInfo();
-        goto done;
+        break;
       }
       parent = parent->getParent();
     } while (parent);
-    infoA = 0;
+    if (!parent)
+      infoA = 0;
   }
-done:
   return isCollisionEnabled(infoA, infoB);
 }
 }  // namespace SP
