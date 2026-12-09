@@ -69,6 +69,7 @@ extern void*  g_1474a5c[];                             // 0x01474a5c table
 #include "SP/cDataSerializationInfo.h"
 #include "SP/cSPSpaceToolData.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Swarm/SwarmMath.h"
 using SP::cVarListSerializer;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cString;
@@ -905,7 +906,6 @@ struct PathSolver {
     Vec3_s00ca_1310* FUN_00ca1210(Vec3_s00ca_1310* out, const PathSegment* seg, float angle); // 0x00ca1210
 };
 cPlanetModel_s00ca_1310* FUN_00b3d350();                                                   // 0x00b3d350
-void FUN_00a78ce0(float angle, float* outSin, float* outCos);                  // 0x00a78ce0
 Vec3_s00ca_1310* FUN_0059aed0(Vec3_s00ca_1310* out, const Vec3_s00ca_1310* v, const void* orient);              // 0x0059aed0
 bool FUN_0059ab70(const Vec3_s00ca_1310* v);                                              // 0x0059ab70
 extern Vec3_s00ca_1310 kDefaultDir;   // 0x0169a28c
@@ -4745,7 +4745,7 @@ void PathSolver::FUN_00ca1dc0(PathSegment* seg, float t, Vec3_s00ca_1310* pos, V
         if (tt < seg->mMidDuration + start || seg->mMidFlag == 0.0f) {
             float ang = seg->mStraightAngle;
             float dt = tt - start;
-            FUN_00a78ce0(ang, &sinv, &cosv);
+            EA::Swarm::sincosf_fast(ang, &sinv, &cosv);
             float x = cosv * dt + seg->mCenter50x;
             float y = sinv * dt + seg->mCenter50y;
             cosv = x;
@@ -4756,7 +4756,7 @@ void PathSolver::FUN_00ca1dc0(PathSegment* seg, float t, Vec3_s00ca_1310* pos, V
             float sign = cw ? -1.0f : 1.0f;
             float ang = WrapAngle((sign / seg->mRadius) *
                                   (tt - (seg->mMidDuration + start)) + seg->mMidPhase);
-            FUN_00a78ce0(ang, &sinv, &cosv);
+            EA::Swarm::sincosf_fast(ang, &sinv, &cosv);
             float x = seg->mRadius * cosv + seg->mCenter48x;
             float y = seg->mRadius * sinv + seg->mCenter48y;
             cosv = x;
@@ -4776,7 +4776,7 @@ void PathSolver::FUN_00ca1dc0(PathSegment* seg, float t, Vec3_s00ca_1310* pos, V
             ang -= gTwoPi;
         while (ang < 0.0f)
             ang += gTwoPi;
-        FUN_00a78ce0(ang, &sinv, &cosv);
+        EA::Swarm::sincosf_fast(ang, &sinv, &cosv);
         float x = seg->mRadius * cosv + seg->mCenter40x;
         float y = seg->mRadius * sinv + seg->mCenter40y;
         cosv = x;

@@ -19,6 +19,8 @@ extern "C" char g_13ef094[];
 #include <intrin.h>
 #include "SP/cString.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/MathUtilities.h"
+#include "EA/UTFWin/AllocAligned.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "EA/COM/IRefCount.h"
@@ -386,8 +388,7 @@ namespace Simulator {
     bool FUN_00c8e850();                            // 0x00c8e850
 }; 
 }
-void* FUN_009512c0();                                  // 0x009512c0
-void* FUN_009512d0(int size, int align, const char* name, void* arg);   // 0x009512d0
+EA::Allocator::ICoreAllocator* FUN_009512c0();         // 0x009512c0
 struct cSPUIPosseItemTribe {                        // SP::cSPUIPosseItemTribe
     PosseItem* ctor(void* owner);                   // 0x00e25840  declared only; returns the live item
 };
@@ -454,7 +455,6 @@ void  KillSetiEffects(uint32_t id, void* recorder);   // 0x00435ed0
 
 // ---- items of slice s00cc9e20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma warning(disable: 4100)
-void* __cdecl FUN_009512d0(u32 size, u32 align, const char* what);   // 0x009512d0
 struct CCitizenOps {
     char  FUN_00c0b770();                             // 0x00c0b770
     u32   FUN_00c22dc0();                             // 0x00c22dc0
@@ -608,8 +608,6 @@ struct S00437f70 { void __thiscall FUN_00437f70(bool b); };           // Model::
 struct S00cd4460 { bool __thiscall FUN_00cd4460(uint32_t k); };       // TerrainHasKey
 struct S00cd6980 { void __thiscall FUN_00cd6980(uint32_t e); };       // SignalTribeEvent
 struct S00bfc5e0 { void __thiscall FUN_00bfc5e0(bool b); };           // on key+0x5a8
-void* __cdecl FUN_006985b0(Vector3* out, const Vector3* in);     // OrthogonalVector
-void* __cdecl FUN_0069b440(void* out, const Vector3* f, const Vector3* u); // Matrix3FromFacingAndUp
 void* __cdecl FUN_00b3d350();                                     // PlanetModel
 void  __cdecl FUN_00b7e3b0(void* pm, Vector3* out, const Vector3* p); // GetNormalAt
 float __cdecl FUN_00d99a60(void* a);                              // DistanceBetweenBodies
@@ -1221,13 +1219,13 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc8ed0(EntityRef* ref)
     PosseItem* item = 0;
     PosseItem* created;
     if (ref->FUN_00c0b770() != 0) {
-        created = (PosseItem*)FUN_009512d0(0x150, 4, "UI/PosseItem", FUN_009512c0());
+        created = (PosseItem*)AllocAligned(0x150, 4, "UI/PosseItem", FUN_009512c0());
         if (created != 0) {
             created = ((cSPUIPosseItemTribe*)created)->ctor(
                 ref != 0 ? ref->pv3(G_TAG_ITEM_OWNER) : 0);
         }
     } else {
-        created = (PosseItem*)FUN_009512d0(0x150, 4, "UI/PosseItem", FUN_009512c0());
+        created = (PosseItem*)AllocAligned(0x150, 4, "UI/PosseItem", FUN_009512c0());
         if (created != 0) {
             created = ((cSPUIPosseItemTribeBaby*)created)->ctor(
                 ref != 0 ? ref->pv3(G_TAG_ITEM_OWNER) : 0);
@@ -1977,7 +1975,7 @@ void cPosseSet::Init()
     int stop = 5;
     u8* slot = (u8*)self + 0x8 + 5 * 4;    // &mPosse[5]
     for (;;) {
-        u8* raw = (u8*)FUN_009512d0(0x20c, 4, "UI/Posse", FUN_009512c0());
+        u8* raw = (u8*)AllocAligned(0x20c, 4, "UI/Posse", FUN_009512c0());
         u8* novo;
         if (raw != 0) {
             novo = (u8*)((S00e25710*)raw)->FUN_00e25710();
@@ -2506,8 +2504,8 @@ void cTDS::FUN_00ccb2c0(float dt)
     if (have < maxPop) {
         uint32_t n = maxPop - have;
         do {
-            void* a = FUN_009512c0();
-            void* p = FUN_009512d0(0x14c, 4, "UI/PosseItemTribeGhostShell", a);
+            EA::Allocator::ICoreAllocator* a = FUN_009512c0();
+            void* p = AllocAligned(0x14c, 4, "UI/PosseItemTribeGhostShell", a);
             void* item = p ? ((S00e25b50*)p)->FUN_00e25b50() : 0;
             (*(void (__thiscall*)(void*, int))VF(item, 0x88))(item, 0xb);
             void* againPosse = mpPosse;
@@ -2890,9 +2888,9 @@ void cTDS::FUN_00ccbd10(void* a, Vector3* p, float f, int kind, bool b)
     void* pm = FUN_00b3d350();
     FUN_00b7e3b0(pm, &normal, &src);
     Vector3 ortho;
-    FUN_006985b0(&ortho, &normal);
-    uint8_t m[0x24];
-    FUN_0069b440(m, &normal, &ortho);
+    SP::FindOrthoVector(&ortho, normal);
+    rw::math::fpu::Matrix33Template<float, 0> m;
+    SP::Matrix3FromFacingAndUp(&m, normal, ortho);
     n4 |= 2;
     g1471064 = f;
     (*(void (__thiscall*)(void*, void*))VF(h, 0x18))(h, &n4);
