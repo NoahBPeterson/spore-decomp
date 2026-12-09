@@ -13,6 +13,7 @@ extern "C" char g_1473758[];
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cDataSerializerGeneric.h"
+#include "rw/math/fpu/VectorTemplates.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern SP::cDataSerializerGeneric kSpatialObjectSerializerList[];  // 0x0157a1f8
@@ -189,7 +190,8 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 struct cSPVector3_s00c8_9d60 { float x, y, z; };
 struct cSPBoundingBox_s00c8_9d60 { cSPVector3_s00c8_9d60 mMin; cSPVector3_s00c8_9d60 mMax; };
-struct Matrix33 { float m[9]; };
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
+extern Matrix33 g_16952d0;   // 0x016952d0 identity matrix
 struct SpatialXform {
     u16      mFlags;        // +0x00  bit 1 = ... , bit 2 = ... , bit 4 = payload valid
     u16      mVersion;      // +0x02  bumped on every payload write
@@ -248,12 +250,12 @@ struct Spatial {
 static inline void* vfn(void* obj, unsigned off) { return ((void**)*(void***)obj)[off / 4]; }
 static inline cSPVector3_s00c8_9d60 Rotate(const Matrix33* m, const cSPVector3_s00c8_9d60& v) {
     cSPVector3_s00c8_9d60 r;
-    r.x = m->m[0] * v.x + m->m[3] * v.y + m->m[6] * v.z;
-    r.y = m->m[1] * v.x + m->m[4] * v.y + m->m[7] * v.z;
-    r.z = m->m[2] * v.x + m->m[5] * v.y + m->m[8] * v.z;
+    r.x = m->xAxis.x * v.x + m->yAxis.x * v.y + m->zAxis.x * v.z;
+    r.y = m->xAxis.y * v.x + m->yAxis.y * v.y + m->zAxis.y * v.z;
+    r.z = m->xAxis.z * v.x + m->yAxis.z * v.y + m->zAxis.z * v.z;
     return r;
 }
-void  __fastcall FUN_0041cb40(Matrix33* self, int, const void* src);  // 0x41cb40 matrix ctor
+void  __fastcall FUN_0041cb40(Matrix33* self, int, const void* src);  // 0x41cb40 matrix ctor (only the goto function Finish path still calls it)
 void  __fastcall FUN_00478db0(void* self, int, void* src);            // 0x478db0 ref assign
 void* __cdecl    FUN_00b3d240();                                      // 0xb3d240 simulator
 char  __fastcall FUN_00b33e10(void* self, int, u32 key);              // 0xb33e10
@@ -283,7 +285,7 @@ static void InitXform(SpatialXform* xf)
     xf->mPos[2] = DAT_016952fc;
     xf->mPos[3] = DAT_01485720;
     xf->mPos[4] = DAT_01485720;
-    FUN_0041cb40(&xf->mMatrix, 0, (const void*)0x016952d0);
+    xf->mMatrix.Assign(g_16952d0);
 }
 struct RefHolder {
     void**   mpObject;    // +0x00
@@ -799,7 +801,7 @@ void __fastcall F89d60(Spatial* s, int, const SpatialXform* parent)
     xf.mPos[2] = DAT_016952fc;
     xf.mPos[3] = DAT_01485720;
     xf.mPos[4] = DAT_01485720;
-    FUN_0041cb40(&xf.mMatrix, 0, (const void*)0x016952d0);
+    xf.mMatrix.Assign(g_16952d0);
     xf.mMatrix = parent->mMatrix;
     xf.mFlags |= 2;
     xf.mVersion += 1;
