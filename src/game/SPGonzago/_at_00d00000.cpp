@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_15820f8[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/ResourceMan/Record.h"
@@ -69,8 +70,6 @@ typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
 int   __cdecl FUN_009399c0(void*, void*, ...);     // 0x009399c0  Sprintf16 (cdecl varargs)
-void  __cdecl FUN_00f47380(void*);                 // 0x00f47380  operator delete
-void* __cdecl FUN_00f473a0(int, const char*, int, int, int, int); // 0x00f473a0
 u32   __cdecl FUN_00458a40(void*);                 // 0x00458a40
 void* __cdecl FUN_0067de30();                      // 0x0067de30  SP::PropertyManager
 struct Ext {
@@ -336,7 +335,7 @@ void* C103::Destroy(u8 flags)
     if (a != 0) (*(void(__thiscall**)(int*))((char*)*(int**)a + 4))(a);
     int* b = (int*)p[1];
     if (b != 0) (*(void(__thiscall**)(int*))((char*)*(int**)b + 8))(b);
-    if (flags & 1) FUN_00f47380(this);
+    if (flags & 1) operator delete[](this);
     return this;
 }
 
@@ -344,7 +343,7 @@ void* C103::Destroy(u8 flags)
 u8 C103::CreateLayout(void* param)
 {
     char* p = (char*)this;
-    void* mem = FUN_00f473a0(0x18, (const char*)0x13eb430, 0, 0, 0, 0);
+    void* mem = operator new[](0x18, (const char*)0x13eb430, 0, 0, 0, 0);
     void* dlg = (mem != 0) ? ((Ext*)mem)->DialogCtor() : 0;
 
     void* old = *(void**)(p + 4);
