@@ -272,14 +272,15 @@ struct cSimOwner {
 
 // ---- items of slice s00fe76d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float        DAT_01485720;   // 0x1485720   1.0f
-float gHalfPi = 1.5707964f;
+extern "C" float        DAT_015b44f8;   // 0x15b44f8   1.5707964f (pi/2)
 extern "C" float        DAT_013eb8a0;   // 0x13eb8a0   0.25f
 extern "C" float        DAT_01471064;   // 0x1471064   0.5f
 extern "C" float        DAT_013f9428;   // 0x13f9428   0.001f
-extern const float kNegativeFiniteDifferenceStep = -0.001f;
+extern "C" float        DAT_013ef56c;   // 0x13ef56c  -0.001f
 extern "C" float        DAT_013f89bc;   // 0x13f89bc   1e-05f
 extern "C" float        DAT_01477fbc;   // 0x1477fbc   200.0f
 extern "C" unsigned int DAT_015b444c;   // 0x15b444c
+extern "C" unsigned int DAT_01488848;   // 0x1488848
 extern "C" unsigned int DAT_015da7c4;   // 0x15da7c4
 extern "C" unsigned int DAT_015da7c8;   // 0x15da7c8
 extern "C" unsigned int DAT_015da7cc;   // 0x15da7cc
@@ -1137,7 +1138,7 @@ void CBr::f76d0(int p)
     }
     FUN_00881ae0((int)out2, (int)out2 >> 31, buf, 0x20);
     char cstr[0x1c];
-    FUN_00eb96a0(cstr, L"%s", buf);
+    FUN_00eb96a0(cstr, &DAT_01488848, buf);
     FUN_00881ae0(count, count >> 31, buf, 0x20);
     ((Fns*)cstr)->g6ec1c0(buf);
     FUN_00806de0(wTool, *(void**)cstr, -1, 1);
@@ -1434,7 +1435,7 @@ float f8260(const Brush* p, float p1, float p2, float p3)
 int f8380(float* value, const Brush* p, float p1, float p2)
 {
     for (int i = 0; i < 10; i++) {
-        float delta = (p2 < 0.0f) ? kNegativeFiniteDifferenceStep : DAT_013f9428;
+        float delta = (p2 < 0.0f) ? DAT_013ef56c : DAT_013f9428;
         float v = *value;
         float f1 = f8260(p, v, p1, p2);
         float f2 = f8260(p, v + delta, p1, p2);
@@ -1468,7 +1469,7 @@ void Brush::f8450()
     float side = sqrtf(r2 - rv * rv);
     f2c = side;
     f30 = side * side;
-    f40 = (side * side + r2) * gHalfPi;
+    f40 = (side * side + r2) * DAT_015b44f8;
 
     float inv = DAT_01485720 / mag;
     float nx = f14 * inv;
