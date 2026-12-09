@@ -39,6 +39,7 @@ using SP::cGameNounManager;
 using SP::cSPEditorBudget;
 #include "EA/ResourceMan/Key.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/cSPEditorEconomy.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -2522,7 +2523,6 @@ struct CalleeSet {
     void  FUN_00d0d570(void* a);                      // 0x00d0d570
     void  FUN_005ca980(void* a);                      // 0x005ca980
     void  FUN_005cb240(void* a);                      // 0x005cb240
-    void  FUN_005a7840();                             // 0x005a7840
     void  FUN_004582b0(void* a);                      // 0x004582b0
     void  FUN_00bdde70(void* a);                      // 0x00bdde70
     void  FUN_00ea13e0();                             // 0x00ea13e0
@@ -2576,7 +2576,7 @@ struct Class12 {
     void*   mp40;
     void*   mp44;
     u8      mGap48[0x20];
-    void*   mp68;
+    SP::cSPEditorEconomy* mp68;
     void*   mp6c;
     u8      mGap70[0x04];
     void*   mp74;
@@ -7185,7 +7185,7 @@ void Class12::FUN_00d124e0(void* pArg)
     if (mp68) {
         void* eax = VRet1(mp68, 0x04, 0);
         if (mp74 != eax) {
-            SELF(mp68)->FUN_005a7840();
+            mp68->SendChangedMessage();
             eax = VRet1(mp68, 0x04, 0);
             mp74 = eax;
         }
