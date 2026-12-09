@@ -74,6 +74,7 @@ int Mixer::ProcessInputPlugIns(VoiceStageData* stages, void* node, Voice* voice)
     s32 pass = 0;         // local_c
     s32 status = 0;       // local_18
     s32 chunk = 0;        // iVar5
+    bool filled = false;  // the output buffer is already full (skip the tail padding)
 
     for (;;) {
         mTotalPitch = kOne;
@@ -109,7 +110,7 @@ int Mixer::ProcessInputPlugIns(VoiceStageData* stages, void* node, Voice* voice)
                     status = HandleBufferStatusUnavailable(voice, p, chunk);
                 if (status == 0) {
                     p->mCpuTicks = p->mCpuTicks;
-                    goto Tail;
+                    break;
                 }
             } else if (i == 0) {
                 voice->mDecayEatenSamples = 0.0f;
@@ -118,7 +119,7 @@ int Mixer::ProcessInputPlugIns(VoiceStageData* stages, void* node, Voice* voice)
             ++i;
         } while (i <= (s32)voice->mInputPlugInStartPoint);
         if (status != 1)
-            goto Tail;
+            break;
 
         u32 chans = mSrcNumChannels;
         s32 samples = (s32)mSrcNumSamples;
@@ -142,11 +143,12 @@ int Mixer::ProcessInputPlugIns(VoiceStageData* stages, void* node, Voice* voice)
             savedChans = chans;
         }
         accum += (u32)samples;
-        if (accum > 0xFF)
-            goto Done;
+        if (accum > 0xFF) {
+            filled = true;
+            break;
+        }
     }
-Tail:
-    if (accum != 0) {
+    if (!filled && accum != 0) {
         SampleBuffer* pDst = (SampleBuffer*)mpSampleBuffer[2];
         for (u32 c = 0; c < savedChans; ++c)
             operator_new_arr(pDst->mpStorage + (u32)pDst->mMaxSamples * c + accum, 0,
@@ -155,7 +157,6 @@ Tail:
         mSrcSampleRate = savedRate;
         status = 1;
     }
-Done:
     {
         void* t = mpSampleBuffer[0];
         mpSampleBuffer[0] = mpSampleBuffer[2];
@@ -219,11 +220,9 @@ int Mixer::Execute(MixerExecuteParams* params)
                         plug->mCpuTicks = 0;
                         ++stage;
                     }
-                    if (status != 1)
-                        goto Stats;
-                    voice->mDiscontinuityPlugIn = voice->mNumPlugIns;
+                    if (status == 1)
+                        voice->mDiscontinuityPlugIn = voice->mNumPlugIns;
                 }
-            Stats:
                 u32 slot = voice->mSlotSwitcher;
                 voice->mAverage = voice->mHistory[1] + voice->mHistory[0];
                 voice->mCpuTicks = 0;
