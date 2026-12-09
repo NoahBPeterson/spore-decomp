@@ -2674,7 +2674,7 @@ extern const float kSixty;        // 0x013ebc4c  60.0
 extern const float kFifty;        // 0x013f1cac  50.0
 extern const float kPointNine;    // 0x013ec4b4  0.9
 extern const float kHalf;         // 0x01471064  0.5
-extern const float kFloatMax;     // 0x0147c030  FLT_MAX
+extern float kFloatMax;           // 0x0147c030  FLT_MAX (retail keeps it in .rdata; a const definition lets cl pool the literal FLT_MAX with it)
 extern const float kZero;         // 0x01485378  0.0
 extern const float kPropDefault;  // 0x014853bc  default death time
 extern const float kEffect14;     // 0x0169f03c
@@ -15794,7 +15794,7 @@ bool __cdecl EAT_BUNDLE_Tick(cSPCreatureBase_s00d9_bee0* c, int, int, int, int, 
 }
 
 // Read-only constants, defined after every use so cl keeps them as loads from the data section, as retail does.
-extern const float kFloatMax = FLT_MAX;
+extern float kFloatMax = FLT_MAX;
 namespace SP {
 extern const double kStopDistanceSpread = 4.0;
 extern const double kStopDistanceMin = 3.0;
