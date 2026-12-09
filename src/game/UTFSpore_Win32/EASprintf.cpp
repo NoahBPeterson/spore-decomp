@@ -679,6 +679,7 @@ static char* WriteDouble8(FormatData8* fd, double dValue, char* pBufferEnd)
         int nBufferLength;
         char* pCurrent = pBufferEnd;
 
+        bool bExponentForm;
         switch (nType) {
             default:
             case 'g':
@@ -687,70 +688,73 @@ static char* WriteDouble8(FormatData8* fd, double dValue, char* pBufferEnd)
                 nExponent = nDecimalPoint - 1;
                 if (!fd->mbAlternativeForm) bStripTrailingZeroes = true;
                 bStripPointlessDecimal = true;
-                if (!((nExponent < -4) || (nExponent >= nPrecision))) {
-                    goto FType;
+                bExponentForm = (nExponent < -4) || (nExponent >= nPrecision);
+                if (bExponentForm) {
+                    if (nType == 'g') nType = 'e';
+                    else nType = 'E';
                 }
-                if (nType == 'g') nType = 'e';
-                else nType = 'E';
-                goto EContinuation;
+                break;
             }
             case 'e':
             case 'E': {
                 EcvtCopy(dValue, nPrecision + 1, &nDecimalPoint, &nSign, pBufferCvt);
                 nExponent = nDecimalPoint - 1;
                 if (dValue == 0) nExponent = 0;
-            EContinuation:
-                nBufferLength = Strlen8(pBufferCvt);
-                {
-                    int nExponentAbs = nExponent < 0 ? -nExponent : nExponent;
-                    while (nExponentAbs > 0) { *--pCurrent = (char)('0' + (nExponentAbs % 10)); nExponentAbs /= 10; }
-                }
-                if (pCurrent >= (pBufferEnd - 1)) *--pCurrent = '0';
-                if (pCurrent >= (pBufferEnd - 1)) *--pCurrent = '0';
-                if (nExponent >= 0) *--pCurrent = '+';
-                else *--pCurrent = '-';
-                *--pCurrent = (char)nType;
-                for (char* pTemp = pBufferCvt + nBufferLength; pTemp > pBufferCvt + 1; ) {
-                    const char c = *--pTemp;
-                    if (c != '0') bStripTrailingZeroes = false;
-                    if ((c != '0') || !bStripTrailingZeroes) *--pCurrent = c;
-                }
-                if ((*pCurrent != (char)nType) || !bStripPointlessDecimal) {
-                    if ((nBufferLength > 1) || fd->mbAlternativeForm) *--pCurrent = '.';
-                }
-                *--pCurrent = pBufferCvt[0];
+                bExponentForm = true;
                 break;
             }
             case 'f':
             case 'F':
-            FType: {
-                FcvtCopy(dValue, nPrecision, &nDecimalPoint, &nSign, pBufferCvt);
-                nBufferLength = Strlen8(pBufferCvt);
-                if (fd->mbAlternativeForm && (nDecimalPoint >= nBufferLength) && !bStripPointlessDecimal)
-                    *--pCurrent = '.';
-                const char* pDecimalPoint = pBufferCvt + nDecimalPoint - 1;
-                const char* pCurrentSource = pBufferCvt + nBufferLength - 1;
-                if ((pCurrentSource - pDecimalPoint) > nPrecision) pCurrentSource = pDecimalPoint + nPrecision;
-                while (pCurrentSource > pDecimalPoint) {
-                    char c;
-                    if ((pCurrentSource >= pBufferCvt) && (pCurrentSource <= (pBufferCvt + nBufferLength)))
-                        c = *pCurrentSource;
-                    else
-                        c = '0';
-                    if (c != '0') bStripTrailingZeroes = false;
-                    if ((c != '0') || !bStripTrailingZeroes) *--pCurrent = c;
-                    --pCurrentSource;
-                }
-                if (*pCurrent || !bStripPointlessDecimal) {
-                    if (nDecimalPoint < nBufferLength) *--pCurrent = '.';
-                }
-                if (nDecimalPoint > 0) {
-                    pCurrentSource = pBufferCvt + nDecimalPoint;
-                    while (pCurrentSource > pBufferCvt) *--pCurrent = *--pCurrentSource;
-                } else {
-                    *--pCurrent = '0';
-                }
+                bExponentForm = false;
                 break;
+        }
+
+        if (bExponentForm) {
+            nBufferLength = Strlen8(pBufferCvt);
+            {
+                int nExponentAbs = nExponent < 0 ? -nExponent : nExponent;
+                while (nExponentAbs > 0) { *--pCurrent = (char)('0' + (nExponentAbs % 10)); nExponentAbs /= 10; }
+            }
+            if (pCurrent >= (pBufferEnd - 1)) *--pCurrent = '0';
+            if (pCurrent >= (pBufferEnd - 1)) *--pCurrent = '0';
+            if (nExponent >= 0) *--pCurrent = '+';
+            else *--pCurrent = '-';
+            *--pCurrent = (char)nType;
+            for (char* pTemp = pBufferCvt + nBufferLength; pTemp > pBufferCvt + 1; ) {
+                const char c = *--pTemp;
+                if (c != '0') bStripTrailingZeroes = false;
+                if ((c != '0') || !bStripTrailingZeroes) *--pCurrent = c;
+            }
+            if ((*pCurrent != (char)nType) || !bStripPointlessDecimal) {
+                if ((nBufferLength > 1) || fd->mbAlternativeForm) *--pCurrent = '.';
+            }
+            *--pCurrent = pBufferCvt[0];
+        } else {
+            FcvtCopy(dValue, nPrecision, &nDecimalPoint, &nSign, pBufferCvt);
+            nBufferLength = Strlen8(pBufferCvt);
+            if (fd->mbAlternativeForm && (nDecimalPoint >= nBufferLength) && !bStripPointlessDecimal)
+                *--pCurrent = '.';
+            const char* pDecimalPoint = pBufferCvt + nDecimalPoint - 1;
+            const char* pCurrentSource = pBufferCvt + nBufferLength - 1;
+            if ((pCurrentSource - pDecimalPoint) > nPrecision) pCurrentSource = pDecimalPoint + nPrecision;
+            while (pCurrentSource > pDecimalPoint) {
+                char c;
+                if ((pCurrentSource >= pBufferCvt) && (pCurrentSource <= (pBufferCvt + nBufferLength)))
+                    c = *pCurrentSource;
+                else
+                    c = '0';
+                if (c != '0') bStripTrailingZeroes = false;
+                if ((c != '0') || !bStripTrailingZeroes) *--pCurrent = c;
+                --pCurrentSource;
+            }
+            if (*pCurrent || !bStripPointlessDecimal) {
+                if (nDecimalPoint < nBufferLength) *--pCurrent = '.';
+            }
+            if (nDecimalPoint > 0) {
+                pCurrentSource = pBufferCvt + nDecimalPoint;
+                while (pCurrentSource > pBufferCvt) *--pCurrent = *--pCurrentSource;
+            } else {
+                *--pCurrent = '0';
             }
         }
 
@@ -804,7 +808,10 @@ __declspec(noinline) static int VprintfCore8(const char* pFormat, WriteFunction8
 
         const char* pOut = szBuffer;
         int nOut = 0;
-        char* pStart;
+        char* pStart = 0;
+        bool bSigned64 = false;     // the argument is a 64-bit integer
+        bool bHaveString = false;   // pStart holds a converted number (or null if it failed)
+        bool bInvalid = false;      // emit the spec text verbatim
 
         switch (fd.mnType) {
             case '%':
@@ -814,66 +821,60 @@ __declspec(noinline) static int VprintfCore8(const char* pFormat, WriteFunction8
 
             case 'd': case 'i': {
                 int nMod = fd.mModifier;
-                if (nMod == 4) goto signed64;
-                if (nMod == 3 || nMod == 8) {
-                    nValue = va_arg(arguments, int);
+                if (nMod == 4) {
+                    bSigned64 = true;
                 } else if (nMod == 0xd) {
                     fd.mModifier = 4;
-                    goto signed64;
-                } else if (nMod == 0xe) {
-                    arguments += 16;
+                    bSigned64 = true;
                 } else {
-                    nValue = va_arg(arguments, int);
-                    if (nMod == 2 || nMod == 0xb)
-                        nValue = (short)nValue;
-                    else if (nMod == 1 || nMod == 0xa)
-                        nValue = (signed char)nValue;
+                    if (nMod == 3 || nMod == 8) {
+                        nValue = va_arg(arguments, int);
+                    } else if (nMod == 0xe) {
+                        arguments += 16;
+                    } else {
+                        nValue = va_arg(arguments, int);
+                        if (nMod == 2 || nMod == 0xb)
+                            nValue = (short)nValue;
+                        else if (nMod == 1 || nMod == 0xa)
+                            nValue = (signed char)nValue;
+                    }
+                    pStart = WriteInteger8((unsigned int)nValue, &fd, szBuffer + 0x408);
+                    bHaveString = true;
                 }
-                pStart = WriteInteger8((unsigned int)nValue, &fd, szBuffer + 0x408);
-                goto haveString;
+                break;
             }
 
             case 'X': case 'b': case 'o': case 'u': case 'x': {
                 int nMod = fd.mModifier;
-                if (nMod == 3) {
-                    uValue = va_arg(arguments, unsigned int);
-                } else if (nMod == 4) {
-                    goto signed64;
+                if (nMod == 4) {
+                    bSigned64 = true;
                 } else if (nMod == 0xd) {
                     fd.mModifier = 4;
-                    goto signed64;
-                } else if (nMod == 0xe) {
-                    arguments += 16;
+                    bSigned64 = true;
                 } else {
-                    uValue = va_arg(arguments, unsigned int);
-                    if (nMod == 2 || nMod == 0xb)
-                        uValue = (unsigned short)uValue;
-                    else if (nMod == 1 || nMod == 0xa)
-                        uValue = (unsigned char)uValue;
+                    if (nMod == 3) {
+                        uValue = va_arg(arguments, unsigned int);
+                    } else if (nMod == 0xe) {
+                        arguments += 16;
+                    } else {
+                        uValue = va_arg(arguments, unsigned int);
+                        if (nMod == 2 || nMod == 0xb)
+                            uValue = (unsigned short)uValue;
+                        else if (nMod == 1 || nMod == 0xa)
+                            uValue = (unsigned char)uValue;
+                    }
+                    pStart = WriteInteger8(uValue, &fd, szBuffer + 0x408);
+                    bHaveString = true;
                 }
-                pStart = WriteInteger8(uValue, &fd, szBuffer + 0x408);
-                goto haveString;
-            }
-
-            signed64: {
-                unsigned long long nValue64 = va_arg(arguments, unsigned long long);
-                pStart = WriteInteger64_8(&fd, (unsigned int)nValue64, (unsigned int)(nValue64 >> 32),
-                                          szBuffer + 0x408);
-                goto haveString;
+                break;
             }
 
             case 'A': case 'E': case 'F': case 'G': case 'a': case 'e': case 'f': case 'g': {
                 double dValue = va_arg(arguments, double);
                 pStart = WriteDouble8(&fd, dValue, szBuffer + 0x408);
-                goto haveString;
-            }
-
-            haveString:
-                if (!pStart)
-                    goto invalidSpec;
-                pOut = pStart;
-                nOut = (int)((szBuffer + 0x407) - pStart);
+                bHaveString = true;
                 break;
+            }
 
             case 'S': case 's':
                 if (fd.mModifier == 9) {
@@ -898,7 +899,7 @@ __declspec(noinline) static int VprintfCore8(const char* pFormat, WriteFunction8
                     if (nOut > 0) {
                         nOut = WideCharToMultiByte(0xfde9, 0, pWide, nOut, szBuffer, 0x408, 0, 0);
                         if (nOut < 0)
-                            goto invalidSpec;
+                            bInvalid = true;
                     }
                 } else {
                     const char* pStr = va_arg(arguments, const char*);
@@ -944,16 +945,33 @@ __declspec(noinline) static int VprintfCore8(const char* pFormat, WriteFunction8
             }
 
             default:
-            invalidSpec: {
-                // unrecognised or failed spec: emit the spec text verbatim
-                int nLen = (int)(pCur - pSpec);
-                nCount += nLen;
-                if (nLen) {
-                    if (pWriteFunction(pSpec, nLen, pContext) == -1)
-                        return -1;
-                }
-                continue;
+                bInvalid = true;
+                break;
+        }
+
+        if (bSigned64) {
+            unsigned long long nValue64 = va_arg(arguments, unsigned long long);
+            pStart = WriteInteger64_8(&fd, (unsigned int)nValue64, (unsigned int)(nValue64 >> 32),
+                                      szBuffer + 0x408);
+            bHaveString = true;
+        }
+        if (bHaveString) {
+            if (!pStart) {
+                bInvalid = true;
+            } else {
+                pOut = pStart;
+                nOut = (int)((szBuffer + 0x407) - pStart);
             }
+        }
+        if (bInvalid) {
+            // unrecognised or failed spec: emit the spec text verbatim
+            int nLen = (int)(pCur - pSpec);
+            nCount += nLen;
+            if (nLen) {
+                if (pWriteFunction(pSpec, nLen, pContext) == -1)
+                    return -1;
+            }
+            continue;
         }
 
         // width / alignment padding around the converted text
@@ -1153,6 +1171,7 @@ static short* WriteDouble16(FormatData16* fd, double dValue, short* pBufferEnd)
         int nBufferLength;
         short* pCurrent = pBufferEnd;
 
+        bool bExponentForm;
         switch (nType) {
             default:
             case 'g':
@@ -1161,71 +1180,75 @@ static short* WriteDouble16(FormatData16* fd, double dValue, short* pBufferEnd)
                 nExponent = nDecimalPoint - 1;
                 if (!fd->mbAlternativeForm) bStripTrailingZeroes = true;
                 bStripPointlessDecimal = true;
-                if (!((nExponent < -4) || (nExponent >= nPrecision))) {
+                bExponentForm = (nExponent < -4) || (nExponent >= nPrecision);
+                if (bExponentForm) {
+                    if (nType == 'g') nType = 'e';
+                    else nType = 'E';
+                } else {
                     if (nExponent >= 0) nPrecision -= (nExponent + 1);
-                    goto FType;
                 }
-                if (nType == 'g') nType = 'e';
-                else nType = 'E';
-                goto EContinuation;
+                break;
             }
             case 'e':
             case 'E': {
                 EcvtBuf(dValue, nPrecision + 1, &nDecimalPoint, &nSign, pBufferCvt);
                 nExponent = nDecimalPoint - 1;
                 if (dValue == 0) nExponent = 0;
-            EContinuation:
-                nBufferLength = Strlen16(pBufferCvt);
-                {
-                    int nExponentAbs = nExponent < 0 ? -nExponent : nExponent;
-                    while (nExponentAbs > 0) { *--pCurrent = (short)('0' + (nExponentAbs % 10)); nExponentAbs /= 10; }
-                }
-                if (pCurrent >= (pBufferEnd - 1)) *--pCurrent = '0';
-                if (pCurrent >= (pBufferEnd - 1)) *--pCurrent = '0';
-                if (nExponent >= 0) *--pCurrent = '+';
-                else *--pCurrent = '-';
-                *--pCurrent = (short)nType;
-                for (short* pTemp = pBufferCvt + nBufferLength; pTemp > pBufferCvt + 1; ) {
-                    const short c = *--pTemp;
-                    if (c != '0') bStripTrailingZeroes = false;
-                    if ((c != '0') || !bStripTrailingZeroes) *--pCurrent = c;
-                }
-                if ((*pCurrent != (short)nType) || !bStripPointlessDecimal) {
-                    if ((nBufferLength > 1) || fd->mbAlternativeForm) *--pCurrent = '.';
-                }
-                *--pCurrent = pBufferCvt[0];
+                bExponentForm = true;
                 break;
             }
             case 'f':
             case 'F':
-            FType: {
-                FcvtBuf(dValue, nPrecision, &nDecimalPoint, &nSign, pBufferCvt);
-                nBufferLength = Strlen16(pBufferCvt);
-                if (fd->mbAlternativeForm && (nDecimalPoint >= nBufferLength) && !bStripPointlessDecimal)
-                    *--pCurrent = '.';
-                const short* pDecimalPoint = pBufferCvt + nDecimalPoint - 1;
-                const short* pCurrentSource = pBufferCvt + nBufferLength - 1;
-                if ((pCurrentSource - pDecimalPoint) > nPrecision) pCurrentSource = pDecimalPoint + nPrecision;
-                while (pCurrentSource > pDecimalPoint) {
-                    short c;
-                    if ((pCurrentSource >= pBufferCvt) && (pCurrentSource <= (pBufferCvt + nBufferLength)))
-                        c = *pCurrentSource;
-                    else
-                        c = '0';
-                    if (c != '0') bStripTrailingZeroes = false;
-                    if ((c != '0') || !bStripTrailingZeroes) *--pCurrent = c;
-                    --pCurrentSource;
-                }
-                if (*pCurrent || !bStripPointlessDecimal) {
-                    if (nDecimalPoint < nBufferLength) *--pCurrent = '.';
-                }
-                if (nDecimalPoint > 0) {
-                    pCurrentSource = pBufferCvt + nDecimalPoint;
-                    while (pCurrentSource > pBufferCvt) *--pCurrent = *--pCurrentSource;
-                } else {
-                    *--pCurrent = '0';
-                }
+                bExponentForm = false;
                 break;
+        }
+
+        if (bExponentForm) {
+            nBufferLength = Strlen16(pBufferCvt);
+            {
+                int nExponentAbs = nExponent < 0 ? -nExponent : nExponent;
+                while (nExponentAbs > 0) { *--pCurrent = (short)('0' + (nExponentAbs % 10)); nExponentAbs /= 10; }
+            }
+            if (pCurrent >= (pBufferEnd - 1)) *--pCurrent = '0';
+            if (pCurrent >= (pBufferEnd - 1)) *--pCurrent = '0';
+            if (nExponent >= 0) *--pCurrent = '+';
+            else *--pCurrent = '-';
+            *--pCurrent = (short)nType;
+            for (short* pTemp = pBufferCvt + nBufferLength; pTemp > pBufferCvt + 1; ) {
+                const short c = *--pTemp;
+                if (c != '0') bStripTrailingZeroes = false;
+                if ((c != '0') || !bStripTrailingZeroes) *--pCurrent = c;
+            }
+            if ((*pCurrent != (short)nType) || !bStripPointlessDecimal) {
+                if ((nBufferLength > 1) || fd->mbAlternativeForm) *--pCurrent = '.';
+            }
+            *--pCurrent = pBufferCvt[0];
+        } else {
+            FcvtBuf(dValue, nPrecision, &nDecimalPoint, &nSign, pBufferCvt);
+            nBufferLength = Strlen16(pBufferCvt);
+            if (fd->mbAlternativeForm && (nDecimalPoint >= nBufferLength) && !bStripPointlessDecimal)
+                *--pCurrent = '.';
+            const short* pDecimalPoint = pBufferCvt + nDecimalPoint - 1;
+            const short* pCurrentSource = pBufferCvt + nBufferLength - 1;
+            if ((pCurrentSource - pDecimalPoint) > nPrecision) pCurrentSource = pDecimalPoint + nPrecision;
+            while (pCurrentSource > pDecimalPoint) {
+                short c;
+                if ((pCurrentSource >= pBufferCvt) && (pCurrentSource <= (pBufferCvt + nBufferLength)))
+                    c = *pCurrentSource;
+                else
+                    c = '0';
+                if (c != '0') bStripTrailingZeroes = false;
+                if ((c != '0') || !bStripTrailingZeroes) *--pCurrent = c;
+                --pCurrentSource;
+            }
+            if (*pCurrent || !bStripPointlessDecimal) {
+                if (nDecimalPoint < nBufferLength) *--pCurrent = '.';
+            }
+            if (nDecimalPoint > 0) {
+                pCurrentSource = pBufferCvt + nDecimalPoint;
+                while (pCurrentSource > pBufferCvt) *--pCurrent = *--pCurrentSource;
+            } else {
+                *--pCurrent = '0';
             }
         }
 
@@ -1273,7 +1296,9 @@ static int VprintfCore16(const wchar_t* pFormat, WriteFunction16 pWriteFunction,
 
         short* pOut = szBuffer;
         int nOut = 0;
-        bool bNarrowString = false;
+        bool bSigned64 = false;     // the argument is a 64-bit integer
+        bool bHaveString = false;   // pOut holds a converted number (or null if it failed)
+        bool bInvalid = false;      // emit the spec text verbatim
 
         switch (fd.mnType) {
             case '%':
@@ -1283,56 +1308,55 @@ static int VprintfCore16(const wchar_t* pFormat, WriteFunction16 pWriteFunction,
 
             case 'd':
             case 'i': {
-                if (fd.mModifier == 4) goto signed64;
-                long long v;
-                if (fd.mModifier == 3 || fd.mModifier == 8) v = va_arg(arguments, int);
-                else if (fd.mModifier == 0xd) { fd.mModifier = 4; goto signed64; }
-                else if (fd.mModifier == 0xe) { arguments += 16; v = 0; }
-                else {
-                    v = va_arg(arguments, int);
-                    if (fd.mModifier == 2 || fd.mModifier == 0xb) v = (short)v;
-                    else if (fd.mModifier == 1 || fd.mModifier == 0xa) v = (signed char)v;
+                if (fd.mModifier == 4) {
+                    bSigned64 = true;
+                } else if (fd.mModifier == 0xd) {
+                    fd.mModifier = 4;
+                    bSigned64 = true;
+                } else {
+                    long long v;
+                    if (fd.mModifier == 3 || fd.mModifier == 8) v = va_arg(arguments, int);
+                    else if (fd.mModifier == 0xe) { arguments += 16; v = 0; }
+                    else {
+                        v = va_arg(arguments, int);
+                        if (fd.mModifier == 2 || fd.mModifier == 0xb) v = (short)v;
+                        else if (fd.mModifier == 1 || fd.mModifier == 0xa) v = (signed char)v;
+                    }
+                    pOut = WriteInteger16_s0093_8bc0((unsigned int)v, &fd, szBuffer + 0x408);
+                    bHaveString = true;
                 }
-                pOut = WriteInteger16_s0093_8bc0((unsigned int)v, &fd, szBuffer + 0x408);
-                goto haveString;
+                break;
             }
 
             case 'X': case 'b': case 'o': case 'u': case 'x': {
                 if (fd.mModifier == 3) {
                     unsigned int v = va_arg(arguments, unsigned int);
                     pOut = WriteInteger16_s0093_8bc0(v, &fd, szBuffer + 0x408);
-                    goto haveString;
-                }
-                if (fd.mModifier == 4) goto signed64;
-                if (fd.mModifier == 0xd) { fd.mModifier = 4; goto signed64; }
-                if (fd.mModifier == 0xe) { arguments += 16; }
-                else {
+                    bHaveString = true;
+                } else if (fd.mModifier == 4) {
+                    bSigned64 = true;
+                } else if (fd.mModifier == 0xd) {
+                    fd.mModifier = 4;
+                    bSigned64 = true;
+                } else if (fd.mModifier == 0xe) {
+                    arguments += 16;
+                    bSigned64 = true;
+                } else {
                     unsigned int v = va_arg(arguments, unsigned int);
                     if (fd.mModifier == 2 || fd.mModifier == 0xb) v = (unsigned short)v;
                     else if (fd.mModifier == 1 || fd.mModifier == 0xa) v = (unsigned char)v;
                     pOut = WriteInteger16_s0093_8bc0(v, &fd, szBuffer + 0x408);
-                    goto haveString;
+                    bHaveString = true;
                 }
-            signed64: {
-                long long ll = va_arg(arguments, long long);
-                pOut = WriteInteger64_16(&fd, ll, szBuffer + 0x408);
-                goto haveString;
-            }
+                break;
             }
 
             case 'A': case 'E': case 'F': case 'G': case 'a': case 'e': case 'f': case 'g': {
                 double dValue = va_arg(arguments, double);
                 pOut = WriteDouble16(&fd, dValue, szBuffer + 0x408);
-                goto haveString;
-            }
-
-            haveString:
-                if (pOut) {
-                    nOut = (int)((szBuffer + 0x407) - pOut);
-                } else {
-                    nOut = 0;
-                }
+                bHaveString = true;
                 break;
+            }
 
             case 'S':
             case 's':
@@ -1359,13 +1383,12 @@ static int VprintfCore16(const wchar_t* pFormat, WriteFunction16 pWriteFunction,
                     int nLen = (int)(pEnd - pStr);
                     if (nLen > 0) {
                         nOut = MultiByteToWideChar(0xfde9, 0, pStr, nLen, (wchar_t*)szBuffer, 0x408);
-                        if (nOut < 0) goto invalidSpec;
+                        if (nOut < 0) bInvalid = true;
                         pOut = szBuffer;
                     } else {
                         nOut = 0;
                     }
                 }
-                bNarrowString = false;
                 break;
 
             case 'C': case 'c':
@@ -1387,14 +1410,28 @@ static int VprintfCore16(const wchar_t* pFormat, WriteFunction16 pWriteFunction,
             }
 
             default:
-            invalidSpec: {
-                int nLen = (int)(pCur - pSpec);
-                nCount += nLen;
-                if (nLen && pWriteFunction(pSpec, nLen, pContext) == -1) return -1;
-                continue;
+                bInvalid = true;
+                break;
+        }
+
+        if (bSigned64) {
+            long long ll = va_arg(arguments, long long);
+            pOut = WriteInteger64_16(&fd, ll, szBuffer + 0x408);
+            bHaveString = true;
+        }
+        if (bHaveString) {
+            if (pOut) {
+                nOut = (int)((szBuffer + 0x407) - pOut);
+            } else {
+                nOut = 0;
             }
         }
-        (void)bNarrowString;
+        if (bInvalid) {
+            int nLen = (int)(pCur - pSpec);
+            nCount += nLen;
+            if (nLen && pWriteFunction(pSpec, nLen, pContext) == -1) return -1;
+            continue;
+        }
 
         {
             int nWidth = fd.mnWidth;
