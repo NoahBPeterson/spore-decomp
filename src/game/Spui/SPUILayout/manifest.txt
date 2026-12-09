@@ -4,7 +4,7 @@
 ../src/game/Spui/SPUILayout.cpp  ?Init@cSPUILayoutResourceFactory@@UAE_NXZ  0080ff50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?GetSupportedTypes@cSPUILayoutResourceFactory@@UAEIPAII@Z  0080ffa0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?CanConvert@cSPUILayoutResourceFactory@@UBE_NII@Z  0080ffd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUILayout.cpp  ?ctor@cConnectionDialog@@QAEPAXXZ  00810000  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUILayout.cpp  ??0cSPUILayout@@QAE@XZ  00810000  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ??4cSPUILayout@@QAEAAV0@ABV0@@Z  00810050  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?IsVisible@cSPUILayout@@QBE_NXZ  00810070  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?alloc@EastlNodeBuilder@@QAEPAUCollTreeNode@@PAUCollEntry@@@Z  00810520  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

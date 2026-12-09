@@ -1130,14 +1130,9 @@ void __cdecl FUN_00f20620(SpatialObj* parent, SpatialObj* target, float param3, 
         dir[2] = p[2] * inv;
     }
 
-    char flag;
     if (parent) {
         SpatialObj* q = (SpatialObj*)parent->GetInterface(0x1186577);
-        if (!q)
-            goto lab_207ef;
-        if (!target)
-            goto lab_20811;
-        {
+        if (q && target) {
             BoundingBox b1, b2;
             BoundingBox* pb1 = q->GetBounds(&b1);
             float c1x = (pb1->mnX + pb1->mxX) * kCtlHalf;
@@ -1154,18 +1149,13 @@ void __cdecl FUN_00f20620(SpatialObj* parent, SpatialObj* target, float param3, 
         }
     }
 
-lab_207ef:
+    char flag = 0;
     if (target) {
         Comp* c = (Comp*)target->Cast(0xce9f6639);
-        if (c) {
+        if (c)
             flag = c->Flag388() ? 1 : 0;
-            goto lab_20813;
-        }
     }
-lab_20811:
-    flag = 0;
 
-lab_20813:
     if (target) {
         if (!flag) {
             float s = sqrtf(param3);
@@ -2404,11 +2394,9 @@ bool Obj::fn254d0()
 int Obj::fn25530()
 {
   uint_s00f2_4b30 t = f04;
-  if (t == kType24682294 || t == kType2B978C46 || t == kType476A98C7) goto R;
-  if (fn254d0()) goto R;
+  if (t == kType24682294 || t == kType2B978C46 || t == kType476A98C7 || fn254d0())
+    return 1;
   return 0;
-R:
-  return 1;
 }
 
 // @ 0x00f25560
