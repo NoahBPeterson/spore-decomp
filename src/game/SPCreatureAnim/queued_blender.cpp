@@ -165,24 +165,22 @@ int QueuedBlender::FindFreeSlot()
             mActive[k] = 0xffffffff;
     }
     uint32_t* p = mActive;
-    int i;
-    for (i = 0; i < 16; ++i, ++p) {
+    for (int i = 0; i < 16; ++i, ++p) {
         uint32_t v = *p;
-        if (v > 0x10)
-            goto found;
-        AnimGoal* a = (AnimGoal*)((char*)this + v * 0xf0 + 8);
-        if (a->field_00 == 0 && ((uint32_t)a->mChildCount >= 8 || a->mChildren[a->mChildCount * 3] == 0))
-            goto found;
+        if (v <= 0x10) {
+            AnimGoal* a = (AnimGoal*)((char*)this + v * 0xf0 + 8);
+            if (a->field_00 != 0 || ((uint32_t)a->mChildCount < 8 && a->mChildren[a->mChildCount * 3] != 0))
+                continue;
+        }
+        AnimGoal* g = (AnimGoal*)((char*)this + mPending * 0xf0 + 8);
+        if (g->field_00 != 0)
+            FUN_009a1ad0((void*)g->field_00);
+        g->field_c4 = 0.0f;
+        g->field_c0 = 0;
+        mActive[i] = mPending;
+        return i;
     }
     return result;
-found:
-    AnimGoal* g = (AnimGoal*)((char*)this + mPending * 0xf0 + 8);
-    if (g->field_00 != 0)
-        FUN_009a1ad0((void*)g->field_00);
-    g->field_c4 = 0.0f;
-    g->field_c0 = 0;
-    mActive[i] = mPending;
-    return i;
 }
 
 // @ 0x009ff440
