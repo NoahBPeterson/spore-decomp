@@ -23,7 +23,7 @@ class cSPUIAnimator {
   struct cAnimationTimer {
    public:
     // vtable retail address unknown ((retail vtable not located)): 1 retail slots, 1 dev slots
-    virtual ~cAnimationTimer() {}                                          // slot 0, (no retail slot), dtor body dev only
+    virtual ~cAnimationTimer();                                            // slot 0, (no retail slot), dtor body dev only
 
     cSPUIAnimator::cAnimationTimer & operator=(cSPUIAnimator::cAnimationTimer const &); // dev only
     cAnimationTimer() {}                                                   // dev only
