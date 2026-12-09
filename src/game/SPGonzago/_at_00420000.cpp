@@ -6,6 +6,7 @@
 #include <new>
 #include <intrin.h>
 #include "EA/Variant.h"
+#include "SPGonzago/VectorOperators.h"
 #include <stdarg.h>
 
 // ---- items of slice s0041f940 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -528,14 +529,7 @@ struct Thunk {
 // ---- items of slice s004215f0 end
 
 // ---- items of slice s00421fb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(float a, float b, float c) { x = a; y = b; z = c; }
-    Vector3(const Vector3& o) { x = o.x; y = o.y; z = o.z; }
-};
-Vector3 operator+(const Vector3& a, const Vector3& b);   // 0x0041dc10
-Vector3 operator-(const Vector3& a, const Vector3& b);   // 0x0041db10
+typedef rw::math::fpu::Vector3Value Vector3;   // + and - are the RenderWare operators (SPGonzago/VectorOperators.h)
 Vector3 operator*(const float& s, const Vector3& v);     // 0x0041de40
 Vector3 operator*(const Vector3& v, const float& s);     // 0x0041dca0
 struct Item24_s0042_1fb0 {  // copy ctor at 0x00511140
@@ -817,8 +811,7 @@ struct Deletable {
 // ---- items of slice s00422950 end
 
 // ---- items of slice s00423110 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s0042_3110 {
-    float x, y, z;
+struct Vector3_s0042_3110 : rw::math::fpu::Vector3Template<float, 0> {
     float& operator[](int i) { return (&x)[i]; }
 };
 struct Matrix3 {
@@ -856,7 +849,6 @@ struct LocaleMessage : NamedMessage {
 // ---- items of slice s004226f0 end
 
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
-uint8_t Vector3Equal(const Vector3_s0042_3110* a, const Vector3_s0042_3110* b);   // defined at 0x004232c0, called earlier in the TU
 
 // @ 0x00420050
 SubIter::SubIter(const SubIter& o)
@@ -1394,7 +1386,7 @@ void Item24Vec_s0042_1fb0::push_back(const Item24_s0042_1fb0& v)
 }
 
 // @ 0x00422020
-Vector3 operator-(const Vector3& v)
+rw::math::fpu::Vector3Value rw::math::fpu::operator-(const Vector3Template<float, 0>& v)
 {
     Vector3 r(-v.x, -v.y, -v.z);
     return r;
@@ -1726,8 +1718,7 @@ Vector3_s0042_3110* TransformVector3(Vector3_s0042_3110* out, const Vector3_s004
 uint8_t Matrix3Equal(const Matrix3* a, const Matrix3* b)
 {
     int eq;
-    if (Vector3Equal((const Vector3_s0042_3110*)a->m[0], (const Vector3_s0042_3110*)b->m[0]) && Vector3Equal((const Vector3_s0042_3110*)a->m[1], (const Vector3_s0042_3110*)b->m[1]) &&
-        Vector3Equal((const Vector3_s0042_3110*)a->m[2], (const Vector3_s0042_3110*)b->m[2]))
+    if (a->rows[0] == b->rows[0] && a->rows[1] == b->rows[1] && a->rows[2] == b->rows[2])
         eq = true;
     else
         eq = false;
@@ -1735,10 +1726,10 @@ uint8_t Matrix3Equal(const Matrix3* a, const Matrix3* b)
 }
 
 // @ 0x004232c0
-uint8_t Vector3Equal(const Vector3_s0042_3110* a, const Vector3_s0042_3110* b)
+uint8_t rw::math::fpu::operator==(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b)
 {
     int eq;
-    if (a->x == b->x && a->y == b->y && a->z == b->z)
+    if (a.x == b.x && a.y == b.y && a.z == b.z)
         eq = true;
     else
         eq = false;
