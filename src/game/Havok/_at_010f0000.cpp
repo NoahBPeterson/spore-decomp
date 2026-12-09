@@ -2996,6 +2996,7 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_df80& input, hkAgentEntry
     }
 
     const hkCollisionQualityInfo_s010f_df80* quality = input.m_input->m_collisionQualityInfo;
+    bool processGsk = false;
 
     if (quality->m_useContinuousPhysics)
     {
@@ -3017,11 +3018,11 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_df80& input, hkAgentEntry
             if (t1b < t1) t1 = t1b;
             HK_TIMER_CMD_s010f_df80("Sttoi");
             hkGsk_toi(&input, minRadius, t0, t1, agentData, separatingNormal, &result);
-            goto process_gsk;
+            processGsk = true;
         }
     }
 
-    if (quality->m_manifoldTimDistance < dist)
+    if (!processGsk && quality->m_manifoldTimDistance < dist)
     {
         // far enough apart: only refresh the existing manifold points
         separatingNormal->w = dist;
@@ -3039,157 +3040,155 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_df80& input, hkAgentEntry
                     (hkProcessCdPoint_s010f_df80**)((char*)result.m_potentialContacts->m_firstFreeRepresentativeContact + 4);
             }
         }
-        goto restore_bodies;
     }
-
-process_gsk:
-    HK_TIMER_CMD_s010f_df80("Stprocess");
-    replaceCylindersByCapsules(bodyPtr, capsuleMode, savedBodies, tmpBodies);
+    else
     {
-        // The GSK routines see a cache whose cylinder vertex ids are converted to capsule ids.
-        hkGskCache* cache = (hkGskCache*)agentData;
-        if (capsuleMode[0] || capsuleMode[1])
+        HK_TIMER_CMD_s010f_df80("Stprocess");
+        replaceCylindersByCapsules(bodyPtr, capsuleMode, savedBodies, tmpBodies);
+        do
         {
-            cache = &cacheCopy;
-            cacheCopy = *(const hkGskCache*)agentData;
-            if (capsuleMode[0])
+            // The GSK routines see a cache whose cylinder vertex ids are converted to capsule ids.
+            hkGskCache* cache = (hkGskCache*)agentData;
+            if (capsuleMode[0] || capsuleMode[1])
             {
-                cacheCopy.vertices()[0] = cylinderToCapsuleVertexId(cacheCopy.vertices()[0]);
-                if (cacheCopy.m_dimA > 1)
+                cache = &cacheCopy;
+                cacheCopy = *(const hkGskCache*)agentData;
+                if (capsuleMode[0])
                 {
-                    // cylinder edge/face -> the capsule's segment; B's vertex moves down one slot
-                    cacheCopy.vertices()[0] = 16;
-                    cacheCopy.vertices()[1] = 0;
-                    if (cacheCopy.m_dimA == 3)
+                    cacheCopy.vertices()[0] = cylinderToCapsuleVertexId(cacheCopy.vertices()[0]);
+                    if (cacheCopy.m_dimA > 1)
                     {
-                        cacheCopy.m_dimA = 2;
-                        cacheCopy.vertices()[2] = cacheCopy.vertices()[3];
+                        // cylinder edge/face -> the capsule's segment; B's vertex moves down one slot
+                        cacheCopy.vertices()[0] = 16;
+                        cacheCopy.vertices()[1] = 0;
+                        if (cacheCopy.m_dimA == 3)
+                        {
+                            cacheCopy.m_dimA = 2;
+                            cacheCopy.vertices()[2] = cacheCopy.vertices()[3];
+                        }
+                    }
+                }
+                if (capsuleMode[1])
+                {
+                    hkUint16_s010f_df80& v = cacheCopy.vertices()[cacheCopy.m_dimA];
+                    v = cylinderToCapsuleVertexId(v);
+                    if (cacheCopy.m_dimB > 1)
+                    {
+                        cacheCopy.vertices()[cacheCopy.m_dimA] = 16;
+                        cacheCopy.vertices()[cacheCopy.m_dimA + 1] = 0;
+                        if (cacheCopy.m_dimB == 3)
+                            cacheCopy.m_dimB = 2;
                     }
                 }
             }
-            if (capsuleMode[1])
+
             {
-                hkUint16_s010f_df80& v = cacheCopy.vertices()[cacheCopy.m_dimA];
-                v = cylinderToCapsuleVertexId(v);
-                if (cacheCopy.m_dimB > 1)
+                hkGskInfo info;
+                info.m_aTb        = &input.m_aTb;
+                info.m_transformA = input.m_bodyA->m_motion;
+                info.m_shapeA     = input.m_bodyA->m_shape;
+                info.m_shapeB     = input.m_bodyB->m_shape;
+                info.m_tolerance  = input.m_input->m_tolerance;
+                int gsk = hkGsk_closestPoints(&info, cache, separatingNormal, &sepOut);
+                if (gsk == 1)
                 {
-                    cacheCopy.vertices()[cacheCopy.m_dimA] = 16;
-                    cacheCopy.vertices()[cacheCopy.m_dimA + 1] = 0;
-                    if (cacheCopy.m_dimB == 3)
-                        cacheCopy.m_dimB = 2;
+                    if (manifold[2])
+                        hkGskManifold_cleanup(manifold, input.m_contactMgr);
+                    break;
                 }
             }
-        }
 
-        {
-            hkGskInfo info;
-            info.m_aTb        = &input.m_aTb;
-            info.m_transformA = input.m_bodyA->m_motion;
-            info.m_shapeA     = input.m_bodyA->m_shape;
-            info.m_shapeB     = input.m_bodyB->m_shape;
-            info.m_tolerance  = input.m_input->m_tolerance;
-            int gsk = hkGsk_closestPoints(&info, cache, separatingNormal, &sepOut);
-            if (gsk == 1)
+            const int numRemoved = (int)(hkGskManifold_numRemoved(manifold, cache) & 0xff);
+            hkProcessCdPoint_s010f_df80* const start = result.m_firstFreeContactPoint;
+            if (numRemoved < (int)manifold[2])
             {
-                if (manifold[2])
-                    hkGskManifold_cleanup(manifold, input.m_contactMgr);
-                goto restore_normal;
+                getPoints(&input, manifold, verts, separatingNormal);
+                hkGskManifold_update(manifold, verts, numRemoved, &result, input.m_contactMgr);
             }
-        }
 
-        const int numRemoved = (int)(hkGskManifold_numRemoved(manifold, cache) & 0xff);
-        hkProcessCdPoint_s010f_df80* const start = result.m_firstFreeContactPoint;
-        if (numRemoved < (int)manifold[2])
-        {
-            getPoints(&input, manifold, verts, separatingNormal);
-            hkGskManifold_update(manifold, verts, numRemoved, &result, input.m_contactMgr);
-        }
-
-        hkProcessCdPoint_s010f_df80* cp = result.m_firstFreeContactPoint;
-        {
-            hkVector4_s010f_df80* d = (hkVector4_s010f_df80*)cp;
-            d[0] = sepOut;
-            d[1] = *separatingNormal;
-        }
-
-        if (numRemoved == 0)
-        {
-            const hkCollisionQualityInfo_s010f_df80* q = input.m_input->m_collisionQualityInfo;
-            float thresh = ((int)cache->m_dimB + (int)cache->m_dimA == 4) ? q->m_create4dContact : q->m_createContact;
-            if (separatingNormal->w < thresh)
+            hkProcessCdPoint_s010f_df80* cp = result.m_firstFreeContactPoint;
             {
-                int r = hkGsk_addPoint(manifold, input.m_bodyA, input.m_bodyB, input.m_input, cache, cp, start,
-                                       input.m_contactMgr, 1);
-                if (r == 4)
+                hkVector4_s010f_df80* d = (hkVector4_s010f_df80*)cp;
+                d[0] = sepOut;
+                d[1] = *separatingNormal;
+            }
+
+            if (numRemoved == 0)
+            {
+                const hkCollisionQualityInfo_s010f_df80* q = input.m_input->m_collisionQualityInfo;
+                float thresh = ((int)cache->m_dimB + (int)cache->m_dimA == 4) ? q->m_create4dContact : q->m_createContact;
+                if (separatingNormal->w < thresh)
                 {
-                    short* cpId = (short*)((char*)cp + 0x20);
-                    if (*cpId == -1)
+                    int r = hkGsk_addPoint(manifold, input.m_bodyA, input.m_bodyB, input.m_input, cache, cp, start,
+                                           input.m_contactMgr, 1);
+                    if (r == 4)
                     {
-                        bool remove = false;
-                        if (result.m_potentialContacts)
+                        short* cpId = (short*)((char*)cp + 0x20);
+                        if (*cpId == -1)
                         {
-                            if (input.m_contactMgr->reserveContactPoints(1) == 0)
+                            bool remove = false;
+                            if (result.m_potentialContacts)
                             {
-                                ContactRef* ref = result.m_potentialContacts->m_firstFreePotentialContact;
-                                result.m_potentialContacts->m_firstFreePotentialContact = ref + 1;
-                                ref->m_entry = entry;
-                                ref->m_contact = cp;
-                                ref->m_agentData = agentData;
-                                result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_df80*)((char*)result.m_firstFreeContactPoint + 0x30);
+                                if (input.m_contactMgr->reserveContactPoints(1) == 0)
+                                {
+                                    ContactRef* ref = result.m_potentialContacts->m_firstFreePotentialContact;
+                                    result.m_potentialContacts->m_firstFreePotentialContact = ref + 1;
+                                    ref->m_entry = entry;
+                                    ref->m_contact = cp;
+                                    ref->m_agentData = agentData;
+                                    result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_df80*)((char*)result.m_firstFreeContactPoint + 0x30);
+                                }
+                                else
+                                    remove = true;
                             }
                             else
-                                remove = true;
+                            {
+                                hkUint16_s010f_df80 id = input.m_contactMgr->addContactPoint(input.m_bodyA, input.m_bodyB, input.m_input, cp);
+                                *cpId = (short)id;
+                                if (id == 0xffff)
+                                    remove = true;
+                                else
+                                {
+                                    *(hkUint16_s010f_df80*)(manifold + 6) = id;
+                                    result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_df80*)((char*)result.m_firstFreeContactPoint + 0x30);
+                                }
+                            }
+                            if (remove)
+                            {
+                                hkGskManifold_removePoint(manifold, 0);
+                                cp = start;
+                            }
                         }
                         else
-                        {
-                            hkUint16_s010f_df80 id = input.m_contactMgr->addContactPoint(input.m_bodyA, input.m_bodyB, input.m_input, cp);
-                            *cpId = (short)id;
-                            if (id == 0xffff)
-                                remove = true;
-                            else
-                            {
-                                *(hkUint16_s010f_df80*)(manifold + 6) = id;
-                                result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_df80*)((char*)result.m_firstFreeContactPoint + 0x30);
-                            }
-                        }
-                        if (remove)
-                        {
-                            hkGskManifold_removePoint(manifold, 0);
-                            cp = start;
-                        }
+                            result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_df80*)((char*)result.m_firstFreeContactPoint + 0x30);
+                    }
+                    else if (r == 5)
+                        cp = start;
+                    else if (r == 6)
+                    {
+                        result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_df80*)((char*)result.m_firstFreeContactPoint - 0x30);
+                        cp = start;
                     }
                     else
-                        result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_df80*)((char*)result.m_firstFreeContactPoint + 0x30);
+                        cp = start + r;
                 }
-                else if (r == 5)
-                    cp = start;
-                else if (r == 6)
-                {
-                    result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_df80*)((char*)result.m_firstFreeContactPoint - 0x30);
-                    cp = start;
-                }
-                else
-                    cp = start + r;
             }
-        }
-        else
-        {
-            *(hkUint16_s010f_df80*)((char*)cp + 0x20) = *(hkUint16_s010f_df80*)(manifold + 6);
-            result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_df80*)((char*)result.m_firstFreeContactPoint + 0x30);
-        }
+            else
+            {
+                *(hkUint16_s010f_df80*)((char*)cp + 0x20) = *(hkUint16_s010f_df80*)(manifold + 6);
+                result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_df80*)((char*)result.m_firstFreeContactPoint + 0x30);
+            }
 
-        if (result.m_potentialContacts && cp < result.m_firstFreeContactPoint)
-        {
-            *result.m_potentialContacts->m_firstFreeRepresentativeContact = cp;
-            result.m_potentialContacts->m_firstFreeRepresentativeContact =
-                (hkProcessCdPoint_s010f_df80**)((char*)result.m_potentialContacts->m_firstFreeRepresentativeContact + 4);
-        }
+            if (result.m_potentialContacts && cp < result.m_firstFreeContactPoint)
+            {
+                *result.m_potentialContacts->m_firstFreeRepresentativeContact = cp;
+                result.m_potentialContacts->m_firstFreeRepresentativeContact =
+                    (hkProcessCdPoint_s010f_df80**)((char*)result.m_potentialContacts->m_firstFreeRepresentativeContact + 4);
+            }
+        } while (0);
+        *separatingNormal = sepNormal;
     }
 
-restore_normal:
-    *separatingNormal = sepNormal;
-
-restore_bodies:
     for (int i = 0; i < 2; i++)
     {
         if (savedBodies[i])
@@ -3224,6 +3223,7 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_f9e0& input, hkAgentEntry
     hkUchar* const manifold = (hkUchar*)agentData + 0xc;
     const hkCollisionQualityInfo_s010f_f9e0* quality = input.m_input->m_collisionQualityInfo;
     float dist = input.m_distAtT1;
+    bool processGsk = false;
     hkVector4_s010f_f9e0 sepOut;
     hkVector4_s010f_f9e0 verts[16];
 
@@ -3246,11 +3246,11 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_f9e0& input, hkAgentEntry
             if (t1b < t1) t1 = t1b;
             HK_TIMER_CMD_s010f_f9e0("Sttoi");
             hkGsk_toi(&input, minRadius, t0, t1, agentData, separatingNormal, &result);
-            goto process_gsk;
+            processGsk = true;
         }
     }
 
-    if (quality->m_manifoldTimDistance < dist)
+    if (!processGsk && quality->m_manifoldTimDistance < dist)
     {
         separatingNormal->w = dist;
         if (manifold[2])
@@ -3266,119 +3266,117 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_f9e0& input, hkAgentEntry
                     (hkProcessCdPoint_s010f_f9e0**)((char*)result.m_potentialContacts->m_firstFreeRepresentativeContact + 4);
             }
         }
-        goto finish;
     }
-
-process_gsk:
-    HK_TIMER_CMD_s010f_f9e0("Stprocess");
+    else do
     {
-        hkGskInfo_s010f_f9e0 info;
-        info.m_aTb        = &input.m_aTb;
-        info.m_transformA = input.m_bodyA->m_motion;
-        info.m_shapeA     = input.m_bodyA->m_shape;
-        info.m_shapeB     = input.m_bodyB->m_shape;
-        info.m_tolerance  = input.m_input->m_tolerance;
-        int gsk = hkGsk_closestPoints(&info, agentData, separatingNormal, &sepOut);
-        if (gsk == 1)
+        HK_TIMER_CMD_s010f_f9e0("Stprocess");
         {
-            if (manifold[2])
-                hkGskManifold_cleanup(manifold, input.m_contactMgr);
-            goto finish;
-        }
-    }
-
-    {
-        const int numRemoved = (int)(hkGskManifold_numRemoved(manifold, agentData) & 0xff);
-        hkProcessCdPoint_s010f_f9e0* const start = result.m_firstFreeContactPoint;
-        if (numRemoved < (int)manifold[2])
-        {
-            getPoints_s010f_f9e0(&input, manifold, (hkVector4_s010f_f9e0*)verts, separatingNormal);
-            hkGskManifold_update(manifold, verts, numRemoved, &result, input.m_contactMgr);
-        }
-
-        hkProcessCdPoint_s010f_f9e0* cp = result.m_firstFreeContactPoint;
-        {
-            hkVector4_s010f_f9e0* d = (hkVector4_s010f_f9e0*)cp;
-            d[0] = sepOut;
-            d[1] = *separatingNormal;
-        }
-
-        if (numRemoved == 0)
-        {
-            const hkCollisionQualityInfo_s010f_f9e0* q = input.m_input->m_collisionQualityInfo;
-            float thresh = ((int)(signed char)((hkUchar*)agentData)[9] + (int)(signed char)((hkUchar*)agentData)[8] == 4)
-                           ? q->m_create4dContact : q->m_createContact;
-            if (separatingNormal->w < thresh)
+            hkGskInfo_s010f_f9e0 info;
+            info.m_aTb        = &input.m_aTb;
+            info.m_transformA = input.m_bodyA->m_motion;
+            info.m_shapeA     = input.m_bodyA->m_shape;
+            info.m_shapeB     = input.m_bodyB->m_shape;
+            info.m_tolerance  = input.m_input->m_tolerance;
+            int gsk = hkGsk_closestPoints(&info, agentData, separatingNormal, &sepOut);
+            if (gsk == 1)
             {
-                int r = hkGsk_addPoint(manifold, input.m_bodyA, input.m_bodyB, input.m_input, agentData, cp, start,
-                                       input.m_contactMgr, 1);
-                if (r == 4)
-                {
-                    short* cpId = (short*)((char*)cp + 0x20);
-                    if (*cpId == -1)
-                    {
-                        bool remove = false;
-                        if (result.m_potentialContacts && entry)
-                        {
-                            if (input.m_contactMgr->reserveContactPoints(1) == 0)
-                            {
-                                ContactRef_s010f_f9e0* ref = result.m_potentialContacts->m_firstFreePotentialContact;
-                                result.m_potentialContacts->m_firstFreePotentialContact = ref + 1;
-                                ref->m_entry = entry;
-                                ref->m_contact = cp;
-                                ref->m_agentData = agentData;
-                                result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_f9e0*)((char*)result.m_firstFreeContactPoint + 0x30);
-                            }
-                            else
-                                remove = true;
-                        }
-                        else
-                        {
-                            hkUint16_s010f_f9e0 id = input.m_contactMgr->addContactPoint(input.m_bodyA, input.m_bodyB, input.m_input, cp);
-                            *cpId = (short)id;
-                            if (id == 0xffff)
-                                remove = true;
-                            else
-                            {
-                                *(hkUint16_s010f_f9e0*)(manifold + 6) = id;
-                                result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_f9e0*)((char*)result.m_firstFreeContactPoint + 0x30);
-                            }
-                        }
-                        if (remove)
-                        {
-                            hkGskManifold_removePoint(manifold, 0);
-                            cp = start;
-                        }
-                    }
-                    else
-                        result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_f9e0*)((char*)result.m_firstFreeContactPoint + 0x30);
-                }
-                else if (r == 5)
-                    cp = start;
-                else if (r == 6)
-                {
-                    result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_f9e0*)((char*)result.m_firstFreeContactPoint - 0x30);
-                    cp = start;
-                }
-                else
-                    cp = start + r;
+                if (manifold[2])
+                    hkGskManifold_cleanup(manifold, input.m_contactMgr);
+                break;
             }
         }
-        else
-        {
-            *(hkUint16_s010f_f9e0*)((char*)cp + 0x20) = *(hkUint16_s010f_f9e0*)(manifold + 6);
-            result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_f9e0*)((char*)result.m_firstFreeContactPoint + 0x30);
-        }
 
-        if (result.m_potentialContacts && cp < result.m_firstFreeContactPoint)
         {
-            *result.m_potentialContacts->m_firstFreeRepresentativeContact = cp;
-            result.m_potentialContacts->m_firstFreeRepresentativeContact =
-                (hkProcessCdPoint_s010f_f9e0**)((char*)result.m_potentialContacts->m_firstFreeRepresentativeContact + 4);
-        }
-    }
+            const int numRemoved = (int)(hkGskManifold_numRemoved(manifold, agentData) & 0xff);
+            hkProcessCdPoint_s010f_f9e0* const start = result.m_firstFreeContactPoint;
+            if (numRemoved < (int)manifold[2])
+            {
+                getPoints_s010f_f9e0(&input, manifold, (hkVector4_s010f_f9e0*)verts, separatingNormal);
+                hkGskManifold_update(manifold, verts, numRemoved, &result, input.m_contactMgr);
+            }
 
-finish:
+            hkProcessCdPoint_s010f_f9e0* cp = result.m_firstFreeContactPoint;
+            {
+                hkVector4_s010f_f9e0* d = (hkVector4_s010f_f9e0*)cp;
+                d[0] = sepOut;
+                d[1] = *separatingNormal;
+            }
+
+            if (numRemoved == 0)
+            {
+                const hkCollisionQualityInfo_s010f_f9e0* q = input.m_input->m_collisionQualityInfo;
+                float thresh = ((int)(signed char)((hkUchar*)agentData)[9] + (int)(signed char)((hkUchar*)agentData)[8] == 4)
+                               ? q->m_create4dContact : q->m_createContact;
+                if (separatingNormal->w < thresh)
+                {
+                    int r = hkGsk_addPoint(manifold, input.m_bodyA, input.m_bodyB, input.m_input, agentData, cp, start,
+                                           input.m_contactMgr, 1);
+                    if (r == 4)
+                    {
+                        short* cpId = (short*)((char*)cp + 0x20);
+                        if (*cpId == -1)
+                        {
+                            bool remove = false;
+                            if (result.m_potentialContacts && entry)
+                            {
+                                if (input.m_contactMgr->reserveContactPoints(1) == 0)
+                                {
+                                    ContactRef_s010f_f9e0* ref = result.m_potentialContacts->m_firstFreePotentialContact;
+                                    result.m_potentialContacts->m_firstFreePotentialContact = ref + 1;
+                                    ref->m_entry = entry;
+                                    ref->m_contact = cp;
+                                    ref->m_agentData = agentData;
+                                    result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_f9e0*)((char*)result.m_firstFreeContactPoint + 0x30);
+                                }
+                                else
+                                    remove = true;
+                            }
+                            else
+                            {
+                                hkUint16_s010f_f9e0 id = input.m_contactMgr->addContactPoint(input.m_bodyA, input.m_bodyB, input.m_input, cp);
+                                *cpId = (short)id;
+                                if (id == 0xffff)
+                                    remove = true;
+                                else
+                                {
+                                    *(hkUint16_s010f_f9e0*)(manifold + 6) = id;
+                                    result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_f9e0*)((char*)result.m_firstFreeContactPoint + 0x30);
+                                }
+                            }
+                            if (remove)
+                            {
+                                hkGskManifold_removePoint(manifold, 0);
+                                cp = start;
+                            }
+                        }
+                        else
+                            result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_f9e0*)((char*)result.m_firstFreeContactPoint + 0x30);
+                    }
+                    else if (r == 5)
+                        cp = start;
+                    else if (r == 6)
+                    {
+                        result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_f9e0*)((char*)result.m_firstFreeContactPoint - 0x30);
+                        cp = start;
+                    }
+                    else
+                        cp = start + r;
+                }
+            }
+            else
+            {
+                *(hkUint16_s010f_f9e0*)((char*)cp + 0x20) = *(hkUint16_s010f_f9e0*)(manifold + 6);
+                result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_f9e0*)((char*)result.m_firstFreeContactPoint + 0x30);
+            }
+
+            if (result.m_potentialContacts && cp < result.m_firstFreeContactPoint)
+            {
+                *result.m_potentialContacts->m_firstFreeRepresentativeContact = cp;
+                result.m_potentialContacts->m_firstFreeRepresentativeContact =
+                    (hkProcessCdPoint_s010f_f9e0**)((char*)result.m_potentialContacts->m_firstFreeRepresentativeContact + 4);
+            }
+    } while (0);
+
     entry->m_numContactPoints = manifold[2];
     HK_TIMER_CMD_s010f_f9e0(g_hkTimerEndTag0);
     HK_TIMER_CMD_s010f_f9e0(g_hkTimerEndTag1);
