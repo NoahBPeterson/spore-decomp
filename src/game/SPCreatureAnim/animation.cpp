@@ -790,17 +790,16 @@ void FUN_0099c310(float* out, const float* q, const float* v)
 bool S99c4a0::Add(uint key, uint val, float f0, float f1)
 {
   uint count = mCount;
-  uint i = 0;
+  uint i = 0xffffffff;
   if (count > 0) {
     char* p = (char*)this + 4;
-    do {
-      if (*(uint*)p == key) goto found;
-      ++i;
-      p += 0x14;
-    } while (i < count);
+    for (uint k = 0; k < count; ++k, p += 0x14) {
+      if (*(uint*)p == key) {
+        i = k;
+        break;
+      }
+    }
   }
-  i = 0xffffffff;
-found:
   if (i < count) {
     char* e = (char*)this + i * 0x14;
     *(float*)(e + 0xc) = f0 + *(float*)(e + 0xc);
@@ -824,17 +823,16 @@ found:
 bool S99c540::Add(uint key, uint val, float f0, float f1, float f2)
 {
   uint count = mCount;
-  uint i = 0;
+  uint i = 0xffffffff;
   if (count > 0) {
     char* p = (char*)this + 4;
-    do {
-      if (*(uint*)p == key) goto found;
-      ++i;
-      p += 0x14;
-    } while (i < count);
+    for (uint k = 0; k < count; ++k, p += 0x14) {
+      if (*(uint*)p == key) {
+        i = k;
+        break;
+      }
+    }
   }
-  i = 0xffffffff;
-found:
   if (i < count) {
     char* e = (char*)this + i * 0x14;
     *(float*)(e + 0xc) = f0 + *(float*)(e + 0xc);
@@ -951,16 +949,17 @@ void FUN_0099cc70(float* out, float* a, float* b, float t)
   if (g_negone < d) {
     if (g_one < d) {
       d = g_one;
-      goto L42;
+    } else if (d < g_zero) {
+      d = -d;
+      sign = g_negone;
     }
   } else {
     d = g_negone;
+    if (d < g_zero) {
+      d = -d;
+      sign = g_negone;
+    }
   }
-  if (d < g_zero) {
-    d = -d;
-    sign = g_negone;
-  }
-L42:
   float s0;
   if (g_one - d <= g_eps) {
     s0 = g_one - t;
@@ -1063,6 +1062,7 @@ void DisableUnusedDeforms(latest_version::animation_static_data * self)
             uint32_t hi   = F_s0099_cf50(cent, 4);
             uint32_t m = 0;
             uint32_t* q = table + 1;
+            bool assigned = false;
             for (;;) {
                 if ((q[-1] & 0xf) == (tag & 0xf) && *q != 0
                     && (*q == hi || hi == 0xffffffff)) {
@@ -1083,7 +1083,7 @@ void DisableUnusedDeforms(latest_version::animation_static_data * self)
                                 F_s0099_cf50(cent, 0) = F_s0099_cf50(cent, 0) | 0x80;
                             }
                         }
-                        goto next;
+                        assigned = true;
                     }
                     break;
                 }
@@ -1091,10 +1091,10 @@ void DisableUnusedDeforms(latest_version::animation_static_data * self)
                 q += 8;
                 if (m >= 9) break;
             }
-            F_s0099_cf50(cent, 0x10) = 0xffffffff;
-            F_s0099_cf50(cent, 0) = tag & 0xffffffef;
-        next:
-            ;
+            if (!assigned) {
+                F_s0099_cf50(cent, 0x10) = 0xffffffff;
+                F_s0099_cf50(cent, 0) = tag & 0xffffffef;
+            }
         }
     }
 }
@@ -1388,66 +1388,63 @@ void* __cdecl ReadAnimationStaticDataFromStreamWrapper(stream_wrapper* s, const 
     }
 
     unsigned int version = *(unsigned int*)((char*)src + 8);
+    bool badVersion = false;
     if (version > 0x19)
-        goto badver;
-    if (version < 6)
-        goto badver;
-
-    data = src;
-    {
-        unsigned int need = ComputeAnimationStaticDataSizeBytesForVersion(src);
-        if ((unsigned int)size != need) {
-            data = EAAllocate(need, "Anim/Anim", 0, 0, 0, 0);
-            VecBoolInsert(data, src, (unsigned int)size);
-        } else {
-            src = 0;
-        }
-
-        if (data && *(unsigned int*)((char*)data + 4) &&
-            *(unsigned int*)((char*)data + 0x14c)) {
-            unsigned int n = *(unsigned int*)((char*)data + 0x14c);
-            int* tbl = (int*)((char*)data + *(unsigned int*)((char*)data + 0x150));
-            for (unsigned int i = 0; i < n; i++) {
-                int* p = (int*)((char*)data + tbl[i]);
-                int off = *p;
-                if (off > (int)*(unsigned int*)((char*)data + 4))
-                    goto corrupt;
-                *p = off + (int)data;
-            }
-            if (UpdateAnimationStaticDataVersion(data, need)) {
-                *(unsigned int*)((char*)data + 0x118) &= ~2u;
-                *(unsigned int*)((char*)data + 4) = need;
-                *(unsigned int*)((char*)data + 0x110) = instanceId;
-                *(unsigned int*)((char*)data + 0x114) = 0;
-                unsigned int tag = *(unsigned int*)0x166b260;
-                *(unsigned int*)((char*)data + 0x12c) = tag;
-                *(unsigned int*)0x166b260 = tag + 1;
-                *(unsigned int*)((char*)data + 0x130) = version;
-                DisableUnusedDeforms(data);
-                operator delete(src);
-                return data;
-            }
-        }
-
-    corrupt:
-        {
-            const char* who = name ? name : "";
-            EA_Log("reading corrupt animation, instance id: 0x%08x (\"%s\")\n", instanceId, who);
-        }
-        if (data)
-            operator delete(data);
-        operator delete(src);
-        return 0;
-
-    badver:
-        {
-            const char* who = name ? name : "";
-            EA_Log("Bad version (%d) in animation, instance id: 0x%08x (\"%s\")\n", version,
-                   instanceId, who);
-        }
+        badVersion = true;
+    else if (version < 6)
+        badVersion = true;
+    if (badVersion) {
+        const char* who = name ? name : "";
+        EA_Log("Bad version (%d) in animation, instance id: 0x%08x (\"%s\")\n", version,
+               instanceId, who);
         operator delete(src);
         return data;
     }
+
+    data = src;
+    unsigned int need = ComputeAnimationStaticDataSizeBytesForVersion(src);
+    if ((unsigned int)size != need) {
+        data = EAAllocate(need, "Anim/Anim", 0, 0, 0, 0);
+        VecBoolInsert(data, src, (unsigned int)size);
+    } else {
+        src = 0;
+    }
+
+    bool corrupt = false;
+    if (data && *(unsigned int*)((char*)data + 4) &&
+        *(unsigned int*)((char*)data + 0x14c)) {
+        unsigned int n = *(unsigned int*)((char*)data + 0x14c);
+        int* tbl = (int*)((char*)data + *(unsigned int*)((char*)data + 0x150));
+        for (unsigned int i = 0; i < n; i++) {
+            int* p = (int*)((char*)data + tbl[i]);
+            int off = *p;
+            if (off > (int)*(unsigned int*)((char*)data + 4)) {
+                corrupt = true;
+                break;
+            }
+            *p = off + (int)data;
+        }
+        if (!corrupt && UpdateAnimationStaticDataVersion(data, need)) {
+            *(unsigned int*)((char*)data + 0x118) &= ~2u;
+            *(unsigned int*)((char*)data + 4) = need;
+            *(unsigned int*)((char*)data + 0x110) = instanceId;
+            *(unsigned int*)((char*)data + 0x114) = 0;
+            unsigned int tag = *(unsigned int*)0x166b260;
+            *(unsigned int*)((char*)data + 0x12c) = tag;
+            *(unsigned int*)0x166b260 = tag + 1;
+            *(unsigned int*)((char*)data + 0x130) = version;
+            DisableUnusedDeforms(data);
+            operator delete(src);
+            return data;
+        }
+    }
+
+    const char* who = name ? name : "";
+    EA_Log("reading corrupt animation, instance id: 0x%08x (\"%s\")\n", instanceId, who);
+    if (data)
+        operator delete(data);
+    operator delete(src);
+    return 0;
 }
 
 // @ 0x0099efa0

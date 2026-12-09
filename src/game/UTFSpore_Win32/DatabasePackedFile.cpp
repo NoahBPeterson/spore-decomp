@@ -1581,34 +1581,38 @@ bool DatabasePackedFile::WriteIndexRecord()
         } else {
             mHeaderBlock.f[8] = size;
             mHeaderBlock.f[9] = len;
+            bool relocated = true;
             if (len != oldSize || (mActive.mExtent & 0x10)) {
                 ok = FreeSpace(IdxPos(), oldSize, 0);
-                if (!ok)
-                    goto done;
-                int pos = 0;
-                IdxPos() = 0;
-                ok = AllocSpace(&pos, mHeaderBlock.f[9]);
-                IdxPos() = pos;
                 if (!ok) {
-                    mHeaderBlock.f[8] = 0;
+                    relocated = false;
+                } else {
+                    int pos = 0;
                     IdxPos() = 0;
-                    mHeaderBlock.f[9] = 0;
-                    goto done;
+                    ok = AllocSpace(&pos, mHeaderBlock.f[9]);
+                    IdxPos() = pos;
+                    if (!ok) {
+                        mHeaderBlock.f[8] = 0;
+                        IdxPos() = 0;
+                        mHeaderBlock.f[9] = 0;
+                        relocated = false;
+                    }
                 }
             }
-            ok = WriteRecordRaw(buf, IdxPos(), len);
-            if (!ok) {
-                if (IdxPos() != 0) {
-                    FreeSpace(IdxPos(), mHeaderBlock.f[9], 0);
-                    mHeaderBlock.f[9] = 0;
-                    IdxPos() = 0;
-                    mHeaderBlock.f[8] = 0;
+            if (relocated) {
+                ok = WriteRecordRaw(buf, IdxPos(), len);
+                if (!ok) {
+                    if (IdxPos() != 0) {
+                        FreeSpace(IdxPos(), mHeaderBlock.f[9], 0);
+                        mHeaderBlock.f[9] = 0;
+                        IdxPos() = 0;
+                        mHeaderBlock.f[8] = 0;
+                    }
                 }
             }
         }
         if (ok)
             mbIndexHasChanged = false;
-done:
         mpAllocator->Free(buf, 0);
     }
     return ok;
@@ -1709,15 +1713,18 @@ bool DatabasePackedFile::CloseRecord(Record* rec)
     RbNode* end = map->Anchor();
     RbNode* tmpf;
     RbNode* it = *map->find(&tmpf, &key);
+    bool found = false;
     while (it != end && it->key.inst == key.inst && it->key.type == key.type && it->key.group == key.group) {
-        if (it->value == rec)
-            goto found;
+        if (it->value == rec) {
+            found = true;
+            break;
+        }
         it = RBTreeIncrement(it);
     }
-    mtx.Unlock();
-    return false;
-
-found:
+    if (!found) {
+        mtx.Unlock();
+        return false;
+    }
     if (rec->magic != 0x12e4a892) {
         rec->Detach();
         rec->Release();
@@ -1946,21 +1953,20 @@ bool DatabasePackedFile_s008d_a140::CompactDatabaseInternal()
 bool DatabasePackedFile_s008d_a140::OpenRecord(void* pKey, unsigned access, unsigned reqFlags, unsigned mode, void* arg5, void* pOutRecord)
 {
     void* pRecord = 0;
-    if ((access & 3) == 0)
-        goto done;
-    {
+    if ((access & 3) != 0) {
         bool bLocked = false;
+        bool bFailed = true;
         if (mnAccessFlags == 0) {
             mMutex.Lock(kTimeoutNone);
             bLocked = true;
         }
-        if (mnAccessFlags == 0)
-            goto unlock_false;
-        if ((mnAccessFlags & 2) != 0 && !bLocked) {
-            bLocked = true;
-            mMutex.Lock(kTimeoutNone);
-        }
-        {
+        do {
+            if (mnAccessFlags == 0)
+                break;
+            if ((mnAccessFlags & 2) != 0 && !bLocked) {
+                bLocked = true;
+                mMutex.Lock(kTimeoutNone);
+            }
             void* pInfo = ((TFp1p)(*(void***)mpIndex)[0x28 / 4])(mpIndex, pKey);
             bool bFound = pInfo != 0;
             if (bFound && pOutRecord != 0) {
@@ -1982,25 +1988,25 @@ bool DatabasePackedFile_s008d_a140::OpenRecord(void* pKey, unsigned access, unsi
                 bReadOnly = (want == 1);
             } else {
                 if (want == 3)
-                    goto unlock_false;
+                    break;
                 bReadOnly = (want == 5);
             }
             if (bReadOnly || ((mnAccessFlags & access) != access))
-                goto unlock_false;
+                break;
             if (want == 2 || want == 5)
                 reqFlags |= 0x100;
             if (bFound) {
                 if ((access & 2) == 0 || reqFlags == 0) {
                     unsigned recFlags = *(unsigned*)((char*)pInfo + 0x08);
                     if (recFlags != 0 && arg5 != 0 && ((unsigned)arg5 & 1) == 0)
-                        goto unlock_false;
+                        break;
                 }
                 if ((access & 2) == 0) {
                     if ((mnAccessFlags & 2) == 0)
                         pRecord = ((TFp1p)(*(void***)this)[0x2c / 4])(this, pInfo);
                     else
                         pRecord = ((TFp1p)(*(void***)this)[0x2c / 4])(this, pInfo);
-                    goto have_record;
+                    bFailed = false;
                 }
             } else {
                 pRecord = ((TFp1p)(*(void***)this)[0x2c / 4])(this, pInfo);
@@ -2008,18 +2014,17 @@ bool DatabasePackedFile_s008d_a140::OpenRecord(void* pKey, unsigned access, unsi
                     ((TFv0)(*(void***)this)[0x30 / 4])(this);
                     ((TFv0)(*(void***)this)[0x34 / 4])(this);
                 }
-                goto have_record;
+                bFailed = false;
             }
+        } while (0);
+        if (bFailed) {
+            if (bLocked)
+                mMutex.Unlock();
+            return false;
         }
-unlock_false:
-        if (bLocked)
-            mMutex.Unlock();
-        return false;
+        if (pRecord != 0)
+            ((TFv0)(*(void***)pRecord)[0x04 / 4])(pRecord);
     }
-have_record:
-    if (pRecord != 0)
-        ((TFv0)(*(void***)pRecord)[0x04 / 4])(pRecord);
-done:
     if (pOutRecord != 0)
         *(void**)pOutRecord = pRecord;
     return pRecord != 0;
@@ -2050,20 +2055,19 @@ bool EA::ResourceMan::DatabasePackedFile::ReadIndexRecord()
     void* pBuf = buf.mpBegin;
     bool bResult = false;
     bool bCreated = false;
-    if (!InternalRead(pBuf, mHeader.mnIndexRecordSize))
-        goto cleanup;
-    if (mpIndex == 0)
-        mpIndex = CreateIndex(3);
-    if (mpIndex != 0)
-        bCreated = mpIndex->ReadFromMemory(pBuf, mHeader.mnIndexRecordSize, mHeader.mnIndexRecordEntryCount, 1);
-    if (!VerifyIndexRecordIntegrity() && !mbEnableReadOnCorruptFiles) {
-        bResult = false;
-    } else if (bCreated) {
-        InitializeHoleTable();
-        mbIndexHasChanged = false;
-        bResult = true;
+    if (InternalRead(pBuf, mHeader.mnIndexRecordSize)) {
+        if (mpIndex == 0)
+            mpIndex = CreateIndex(3);
+        if (mpIndex != 0)
+            bCreated = mpIndex->ReadFromMemory(pBuf, mHeader.mnIndexRecordSize, mHeader.mnIndexRecordEntryCount, 1);
+        if (!VerifyIndexRecordIntegrity() && !mbEnableReadOnCorruptFiles) {
+            bResult = false;
+        } else if (bCreated) {
+            InitializeHoleTable();
+            mbIndexHasChanged = false;
+            bResult = true;
+        }
     }
-cleanup:
     if (pBuf != 0 && ((int*)pBuf)[-1] != 0)
         operator_delete__(pBuf);
     return bResult;
@@ -2131,15 +2135,14 @@ bool DatabasePackedFile_s008d_a140::Flush()
                     bResult = true;
                 } else {
                     bResult = ((TFb0)(*(void***)mpMemoryLocation.p)[0x34 / 4])(mpMemoryLocation.p);
-                    if (!bResult)
-                        goto done;
                 }
-                mActive.mHoles.FUN_008dc120(&mHoleB);
-                ((TFv0)(*(void***)mpIndex)[0x3c / 4])(mpIndex);
+                if (bResult) {
+                    mActive.mHoles.FUN_008dc120(&mHoleB);
+                    ((TFv0)(*(void***)mpIndex)[0x3c / 4])(mpIndex);
+                }
             }
         }
     }
-done:
     mFileMutex.Unlock();
     mMutex.Unlock();
     return bResult;
@@ -3141,25 +3144,24 @@ void PFRecordRead::EnsureLoaded()
     IAllocator* alloc = parent->GetAllocator();
     if (*(uint16*)(raw + 0x5c) != 0) {
         void* p = alloc->Alloc(*(unsigned*)(raw + 0x64), "Resource/RecordData", 0);
-        if (p == 0)
-            goto loaded;
-        if (!parent->DecompressRecord(*(uint16*)(raw + 0x5c), *(unsigned*)(raw + 0x50),
-                                      *(unsigned*)(raw + 0x54), *(unsigned*)(raw + 0x58), p)) {
-            alloc->Free(p, 0);
-            goto loaded;
+        if (p != 0) {
+            if (!parent->DecompressRecord(*(uint16*)(raw + 0x5c), *(unsigned*)(raw + 0x50),
+                                          *(unsigned*)(raw + 0x54), *(unsigned*)(raw + 0x58), p)) {
+                alloc->Free(p, 0);
+            } else {
+                ((MemoryStream*)(raw + 0x2c))->SetData(p, *(unsigned*)(raw + 0x64), 1, 1, alloc);
+            }
         }
-        ((MemoryStream*)(raw + 0x2c))->SetData(p, *(unsigned*)(raw + 0x64), 1, 1, alloc);
     } else {
         void* p = alloc->Alloc(*(unsigned*)(raw + 0x64), "Resource/RecordData", 0);
-        if (p == 0)
-            goto loaded;
-        if (!parent->ReadFileSpan(p, *(unsigned*)(raw + 0x50), *(int*)(raw + 0x64))) {
-            *(unsigned char*)(raw + 0x68) = 0;
-            return;
+        if (p != 0) {
+            if (!parent->ReadFileSpan(p, *(unsigned*)(raw + 0x50), *(int*)(raw + 0x64))) {
+                *(unsigned char*)(raw + 0x68) = 0;
+                return;
+            }
+            ((MemoryStream*)(raw + 0x2c))->SetData(p, *(unsigned*)(raw + 0x64), 1, 1, alloc);
         }
-        ((MemoryStream*)(raw + 0x2c))->SetData(p, *(unsigned*)(raw + 0x64), 1, 1, alloc);
     }
-loaded:
     *(unsigned char*)(raw + 0x68) |= 2;
 }
 

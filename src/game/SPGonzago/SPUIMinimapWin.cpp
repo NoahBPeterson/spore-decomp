@@ -1964,21 +1964,17 @@ void __fastcall FUN_00e0abe0(cPaletteGrid* ecx_this, void* edx, float a, float b
     double sph = atan2((double)c, sqrt((double)a * (double)a + (double)b * (double)b));
     float fv = (float)sph;
 
-    if (d != 0 || fv < ecx_this->m998) {
+    if (d != 0) {
         ecx_this->m998 = fv;
-        if (d != 0)
-            goto set_angles;
+        ecx_this->m990 = fa;
+        ecx_this->m9A0 = fa;
+        ecx_this->m994 = fa;
+        return;
     }
-    if (fv > ecx_this->m99C) {
+    if (fv < ecx_this->m998)
+        ecx_this->m998 = fv;
+    if (fv > ecx_this->m99C)
         ecx_this->m99C = fv;
-        if (d != 0) {
-        set_angles:
-            ecx_this->m990 = fa;
-            ecx_this->m9A0 = fa;
-            ecx_this->m994 = fa;
-            return;
-        }
-    }
     if (fabs(ang - (double)ecx_this->m9A0) > (double)g_15a4c00) {
         if (ecx_this->m9A0 > fa)
             fa = g_16a2024 + fa;
@@ -2873,6 +2869,7 @@ void MinimapWin::Update()
         return;
     GridSub* gs = DebugDrawGrid()->f3();
     unsigned flags = m35c;
+    enum { kUndecided, kRefresh, kScroll } path = kUndecided;
     if (flags & 4) {
         if (gs != 0) {
             int mode = GetCurrentGameMode();
@@ -2888,31 +2885,33 @@ void MinimapWin::Update()
             g_16a40c0 = 0;
             g_16a40bc = 0;
             g_16a40b8 = 1;
-            goto L_refresh;
+            path = kRefresh;
+        } else if (g_16a40b8 != 0) {
+            path = kRefresh;
+        } else if (g_16a40bc != 0) {
+            path = kScroll;
         }
-        if (g_16a40b8 != 0)
-            goto L_refresh;
-        if (g_16a40bc != 0)
-            goto L_scroll;
     } else {
-        if (g_16a40b8 != 0)
-            goto L_refresh;
-        if (g_16a40bc != 0)
-            goto L_scroll;
-        g_16a40c0 = flags;
-        m35c = 0;
+        if (g_16a40b8 != 0) {
+            path = kRefresh;
+        } else if (g_16a40bc != 0) {
+            path = kScroll;
+        } else {
+            g_16a40c0 = flags;
+            m35c = 0;
+        }
     }
-    if ((g_16a40c0 & 2) == 0)
-        goto L_refresh;
-L_scroll:
-    FUN_00e0cba0((const float*)gs, g_16a40c8 + n * g_16a40bc, g_16a40bc, 8, m338);
-    g_16a40c0 &= ~2u;
-    g_16a40bc = (g_16a40bc + 8) & 0x7f;
-    if (g_16a40bc != 0)
+    if (path == kUndecided)
+        path = ((g_16a40c0 & 2) == 0) ? kRefresh : kScroll;
+    if (path == kScroll) {
+        FUN_00e0cba0((const float*)gs, g_16a40c8 + n * g_16a40bc, g_16a40bc, 8, m338);
+        g_16a40c0 &= ~2u;
+        g_16a40bc = (g_16a40bc + 8) & 0x7f;
+        if (g_16a40bc != 0)
+            return;
+        g_16a40b8 = 1;
         return;
-    g_16a40b8 = 1;
-    return;
-L_refresh:
+    }
     {
         Vector3 v3;
         GetInverseOffset(&v3.x, (IXfObj*)GetActivePlanet());
@@ -3273,16 +3272,13 @@ bool __thiscall cSPUIMinimapWin_s00e0_f050::RemoveAllIcons()
 {
     bool ok = true;
     while (mIconCount > 0) {
-        if (!ok)
-            goto failed;
-        const uint32_t* iconId = &mpFirstIcon->mIconId;
-        if (RemoveIcon(*iconId, 1, 0))
-            goto succeeded;
-        goto failed;
-succeeded:
-        ok = true;
-        continue;
-failed:
+        if (ok) {
+            const uint32_t* iconId = &mpFirstIcon->mIconId;
+            if (RemoveIcon(*iconId, 1, 0)) {
+                ok = true;
+                continue;
+            }
+        }
         ok = false;
     }
     return ok;
@@ -3320,20 +3316,11 @@ void VecRec14::DoInsertValue(cRec14_s00e1_00e0__g7* pos, const cRec14_s00e1_00e0
     }
 
     int count = (int)((char*)mpEnd - (char*)mpBegin) / 0x14;
-    int newCap;
-    cRec14_s00e1_00e0__g7* newBuf;
-    if (count == 0) {
-        newCap = 1;
-    } else {
-        newCap = count * 2;
-        if (newCap == 0) {
-            newBuf = 0;
-            goto build;
-        }
-    }
-    newBuf = (cRec14_s00e1_00e0__g7*)operator_new_rec(newCap * 0x14, "Simulator", 0, 0,
+    int newCap = (count == 0) ? 1 : count * 2;
+    cRec14_s00e1_00e0__g7* newBuf = 0;
+    if (newCap != 0)
+        newBuf = (cRec14_s00e1_00e0__g7*)operator_new_rec(newCap * 0x14, "Simulator", 0, 0,
                                        g_allocator, 0xd1);
-build:
     {
         cRec14_s00e1_00e0__g7* oldBegin = mpBegin;
         cRec14_s00e1_00e0__g7* mid = (cRec14_s00e1_00e0__g7*)CopyRecRange(oldBegin, pos, newBuf);
@@ -3369,14 +3356,14 @@ bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
         return true;
     }
 
-    if (event->mMessageId != 0x13 || event->mpObject == 0)
-        goto l_ret;
+    do {
+        if (event->mMessageId != 0x13 || event->mpObject == 0)
+            break;
 
-    {
         void* obj = event->mpObject;
         void* found = (*(void* (__thiscall**)(void*, unsigned))(*(u32*)obj + 0xc))(obj, 0x8ed27e7a);
         if (!found)
-            goto l_ret;
+            break;
 
         void* obj2 = event->mpObject;
         u32 v = (u32)(*(void* (__thiscall**)(void*))(*(u32*)obj2 + 0x1c))(obj2);
@@ -3401,22 +3388,22 @@ bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
                     return FUN_00950bb0(event);
                 }
             }
-            goto l_ret;
+            break;
         }
 
         if (((f10 >> 3) & 1) != 0)
-            goto l_ret;
+            break;
 
         void* it;
         eastl_rbtree_find(&it, (char*)self + 0x31c, &v);
         if (it == (char*)self + 0x320)
-            goto l_ret;
+            break;
 
         {
             void* city = *(void**)((char*)it + 0x28);
             u32 key10 = *(u32*)((char*)it + 0x10);
             if (city == 0)
-                goto l_ret;
+                break;
             u32 fl = *(u32*)((char*)it + 0x24);
             if (fl & 1) {
                 if (SP_GetCurrentGameMode() == &g_modeCityHall) {
@@ -3463,9 +3450,8 @@ bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
                 }
             }
         }
-    }
+    } while (0);
 
-l_ret:
     return FUN_00950bb0(event);
 }
 

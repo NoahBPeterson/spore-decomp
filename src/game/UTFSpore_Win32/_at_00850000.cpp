@@ -1408,9 +1408,7 @@ void cTerrainExport::FUN_008544e0()
     }
 
     int job = 1;
-    if (m0A0 < 1)
-        goto done;
-    do {
+    if (m0A0 >= 1) do {
         int cnt = pj[0];
         if (cnt < 1 || cnt > 4) {
             cJob* j = mJob;
@@ -1522,7 +1520,6 @@ void cTerrainExport::FUN_008544e0()
         pj += 9;
     } while (job <= m0A0);
 
-done:
     i = 0;
     if (m0DC == 0) {
         if (m034 > 0) {
@@ -1677,6 +1674,7 @@ void FUN_00854b60(cTerrainExport* p)
 {
     cSlot* s = (cSlot*)p->m144;
     int st = s->m14;
+    bool advance = true;
 
     if (st == 0) {
         p->FUN_008548a0();
@@ -1698,29 +1696,31 @@ void FUN_00854b60(cTerrainExport* p)
             ((void(__cdecl*)(cTerrainExport*, int))p->m164)(p, 1);
             ((void(__cdecl*)(cTerrainExport*, int))p->m150)(p, 2);
             s->m0C = 0;
-            goto tail;
+            advance = false;
+        } else {
+            s->m18 = s->m18 + 1;
+            s->m14 = 2;
         }
-        s->m18 = s->m18 + 1;
-        s->m14 = 2;
     } else if (st != 2) {
         cJob* j = p->mJob;
         j->m14 = 0x2f;
         j->Error();
-        goto tail;
+        advance = false;
     }
 
-    if (p->m0B0 == 0) {
-        p->FUN_008548a0();
-        p->FUN_00854990();
+    if (advance) {
+        if (p->m0B0 == 0) {
+            p->FUN_008548a0();
+            p->FUN_00854990();
+        }
+        ((void(__cdecl*)(cTerrainExport*, int))p->m164)(p, 0);
+        ((void(__cdecl*)(cTerrainExport*, int))p->m150)(p, 2);
+        if (s->m20 == 0)
+            ((void(__cdecl*)(cTerrainExport*))((void**)p->m154)[2])(p);
+        ((void(__cdecl*)(cTerrainExport*))((void**)p->m154)[3])(p);
+        s->m0C = 0;
     }
-    ((void(__cdecl*)(cTerrainExport*, int))p->m164)(p, 0);
-    ((void(__cdecl*)(cTerrainExport*, int))p->m150)(p, 2);
-    if (s->m20 == 0)
-        ((void(__cdecl*)(cTerrainExport*))((void**)p->m154)[2])(p);
-    ((void(__cdecl*)(cTerrainExport*))((void**)p->m154)[3])(p);
-    s->m0C = 0;
 
-tail:
     s->m10 = (s->m18 == s->m1C - 1);
     if (p->m008 != 0) {
         *(int*)((char*)p->m008 + 0xc) = s->m18;
@@ -1748,29 +1748,31 @@ void FUN_00854d40(cTerrainExport* p)
     void* f = *(void**)((char*)base + 8);
     ((void(__cdecl*)(cTerrainExport*))f)(p);
 
+    bool bumpDone = false;
     switch (s->m14) {
     case 0:
         s->m14 = 2;
-        if (p->m0B0 != 0)
-            goto tail18;
-        goto tail20;
+        if (p->m0B0 == 0)
+            bumpDone = true;
+        break;
     case 1:
         s->m18 = s->m18 + 1;
         s->m14 = 2;
         return;
     case 2:
-        if (p->m0B0 == 0)
-            goto tail20;
-        s->m20 = s->m20 + 1;
-        s->m18 = s->m18 + 1;
-        s->m14 = 1;
-        return;
+        if (p->m0B0 != 0) {
+            s->m20 = s->m20 + 1;
+            s->m18 = s->m18 + 1;
+            s->m14 = 1;
+            return;
+        }
+        bumpDone = true;
+        break;
     default:
-        goto tail18;
+        break;
     }
-tail20:
-    s->m20 = s->m20 + 1;
-tail18:
+    if (bumpDone)
+        s->m20 = s->m20 + 1;
     s->m18 = s->m18 + 1;
 }
 
@@ -1975,12 +1977,14 @@ void FUN_0085ade0(Reader* o, uint32_t a2, uint32_t* a3, uint32_t a4)
         ++s->count;
         s->started = 1;
     }
+    bool sending = false;
     switch (s->phase)
     {
     case 0:
         break;
     case 1:
-        goto send;
+        sending = true;
+        break;
     case 2:
     {
         o->write->write(o, s->slot[s->index], &s->pos, s->limit, a2, (uint32_t)a3, a4);
@@ -1995,13 +1999,15 @@ void FUN_0085ade0(Reader* o, uint32_t a2, uint32_t* a3, uint32_t a4)
         return;
     }
 
-    s->pos   = 0;
-    s->limit = (uint32_t)(o->size - 1);
-    if (s->count == o->limit)
-        FUN_0085acc0(o);
-    s->phase = 1;
+    if (!sending)
+    {
+        s->pos   = 0;
+        s->limit = (uint32_t)(o->size - 1);
+        if (s->count == o->limit)
+            FUN_0085acc0(o);
+        s->phase = 1;
+    }
 
-send:
     o->write->write(o, s->slot[s->index], &s->pos, s->limit, a2, (uint32_t)a3, a4);
     if (s->pos < s->limit)
         return;
@@ -2959,9 +2965,9 @@ int __cdecl FUN_0085ddd0(int param_1, int param_2)
 }
 
 // @ 0x0085ded0
-int __cdecl FUN_0085ded0(int param_1, int* param_2)
+int __cdecl FUN_0085ded0(int ctxHandle, int* pOutBase)
 {
-    StreamCtx*  ctx  = (StreamCtx*)param_1;
+    StreamCtx*  ctx  = (StreamCtx*)ctxHandle;
     StreamDesc* desc = ctx->mpDesc;
 
     const int      limit    = ctx->mField594;
@@ -2980,7 +2986,7 @@ int __cdecl FUN_0085ded0(int param_1, int* param_2)
 
     int    bitBuf   = desc->mBitBuf;
     int    bitCount = desc->mBitCount;
-    short* outBase  = (short*)(size_t)*param_2;
+    short* outBase  = (short*)(size_t)*pOutBase;
     int*   table    = (int*)desc->mppTables[4];   // +0x3c
 
     int pass   = desc->mRepeat;                   // +0x14  remaining passes
@@ -2990,15 +2996,16 @@ int __cdecl FUN_0085ded0(int param_1, int* param_2)
 
     unsigned delta;
     int      run;
+    bool     failed = false;
+    bool     filtering = (pass != 0);
 
-    if (pass != 0)
-        goto filterPass;
-
-    for (; idx <= limit; ++idx) {
+    for (; !filtering && idx <= limit; ++idx) {
         unsigned sym;
         if (bitCount < 8) {
-            if (FUN_00859bb0(&st, bitBuf, bitCount, 0) == 0)
-                goto fail;
+            if (FUN_00859bb0(&st, bitBuf, bitCount, 0) == 0) {
+                failed = true;
+                break;
+            }
             bitCount = st.mBitCount;
             bitBuf   = st.mBitBuf;
         }
@@ -3006,8 +3013,10 @@ int __cdecl FUN_0085ded0(int param_1, int* param_2)
             sym = (unsigned)FUN_00859cc0(&st, bitBuf, bitCount, (int)(size_t)table, 1);
             bitCount = st.mBitCount;
             bitBuf   = st.mBitBuf;
-            if ((int)sym < 0)
-                goto fail;
+            if ((int)sym < 0) {
+                failed = true;
+                break;
+            }
         } else {
             unsigned v = (unsigned)(bitBuf >> ((bitCount - 8) & 0x1f)) & 0xff;
             int n = table[0x35 + v];
@@ -3015,8 +3024,10 @@ int __cdecl FUN_0085ded0(int param_1, int* param_2)
                 sym = (unsigned)FUN_00859cc0(&st, bitBuf, bitCount, (int)(size_t)table, 9);
                 bitCount = st.mBitCount;
                 bitBuf   = st.mBitBuf;
-                if ((int)sym < 0)
-                    goto fail;
+                if ((int)sym < 0) {
+                    failed = true;
+                    break;
+                }
             } else {
                 sym = ((unsigned char*)table)[0x4d4 + v];
                 bitCount -= n;
@@ -3028,28 +3039,33 @@ int __cdecl FUN_0085ded0(int param_1, int* param_2)
         if ((sym & 0xfu) == 0) {
             if (run != 0xf) {                     // start of a filtered pass
                 pass = 1 << (run & 0x1f);
-                if (run == 0)
-                    goto filterPass;
-                if (bitCount < run) {
-                    if (FUN_00859bb0(&st, bitBuf, bitCount, run) == 0)
-                        goto fail;
-                    bitCount = st.mBitCount;
-                    bitBuf   = st.mBitBuf;
+                if (run != 0) {
+                    if (bitCount < run) {
+                        if (FUN_00859bb0(&st, bitBuf, bitCount, run) == 0) {
+                            failed = true;
+                            break;
+                        }
+                        bitCount = st.mBitCount;
+                        bitBuf   = st.mBitBuf;
+                    }
+                    bitCount -= run;
+                    pass += (bitBuf >> (bitCount & 0x1f)) & (pass - 1);
                 }
-                bitCount -= run;
-                pass += (bitBuf >> (bitCount & 0x1f)) & (pass - 1);
-                goto filterPass;
+                filtering = true;
+                break;
             }
             // run == 0xf: plain zero run, falls through with delta == 0
         } else {
             if ((sym & 0xfu) != 1) {              // corrupt stream
                 StreamInner* inner = ctx->mpInner;
                 inner->mErrorCode = 0x72;
-                (*(void(__cdecl**)(int, int))(&inner->mpNotify))(param_1, -1);
+                (*(void(__cdecl**)(int, int))(&inner->mpNotify))(ctxHandle, -1);
             }
             if (bitCount < 1) {
-                if (FUN_00859bb0(&st, bitBuf, bitCount, 1) == 0)
-                    goto fail;
+                if (FUN_00859bb0(&st, bitBuf, bitCount, 1) == 0) {
+                    failed = true;
+                    break;
+                }
                 bitCount = st.mBitCount;
                 bitBuf   = st.mBitBuf;
             }
@@ -3064,8 +3080,10 @@ int __cdecl FUN_0085ded0(int param_1, int* param_2)
                     break;
             } else {
                 if (bitCount < 1) {
-                    if (FUN_00859bb0(&st, bitBuf, bitCount, 1) == 0)
-                        goto fail;
+                    if (FUN_00859bb0(&st, bitBuf, bitCount, 1) == 0) {
+                        failed = true;
+                        break;
+                    }
                     bitCount = st.mBitCount;
                     bitBuf   = st.mBitBuf;
                 }
@@ -3079,6 +3097,8 @@ int __cdecl FUN_0085ded0(int param_1, int* param_2)
             }
             ++idx;
         } while (idx <= limit);
+        if (failed)
+            break;
 
         if (delta != 0) {
             int slot = gOutMap_141e880[idx];
@@ -3086,16 +3106,16 @@ int __cdecl FUN_0085ded0(int param_1, int* param_2)
             fixed[nFixed++] = slot;
         }
     }
-    goto done;
 
-filterPass:
-    if (pass != 0) {
+    if (!failed && filtering && pass != 0) {
         for (; idx <= limit; ++idx) {
             short* p = outBase + gOutMap_141e880[idx];
             if (*p != 0) {
                 if (bitCount < 1) {
-                    if (FUN_00859bb0(&st, bitBuf, bitCount, 1) == 0)
-                        goto fail;
+                    if (FUN_00859bb0(&st, bitBuf, bitCount, 1) == 0) {
+                        failed = true;
+                        break;
+                    }
                     bitCount = st.mBitCount;
                     bitBuf   = st.mBitBuf;
                 }
@@ -3106,10 +3126,16 @@ filterPass:
                 }
             }
         }
-        pass -= 1;
+        if (!failed)
+            pass -= 1;
     }
 
-done:
+    if (failed) {
+        for (; 0 < nFixed; --nFixed)
+            outBase[fixed[nFixed]] = 0;
+        return 0;
+    }
+
     ctx->mpSrcPair[0] = st.mSrc0;
     ctx->mpSrcPair[1] = st.mSrc1;
     ctx->mSrcState    = st.mSrc2;
@@ -3118,11 +3144,6 @@ done:
     desc->mBitBuf     = bitBuf;
     desc->mRepeat     = pass;
     return 1;
-
-fail:
-    for (; 0 < nFixed; --nFixed)
-        outBase[fixed[nFixed]] = 0;
-    return 0;
 }
 
 // @ 0x0085e2d0

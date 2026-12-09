@@ -1712,9 +1712,8 @@ virtual void  v68();
 virtual void  v6c();
 virtual void  v70();
 virtual void  v74();
-    virtual void  v78();
-    virtual void  v7c(int a, int b);
-virtual bool  v80(const wchar_t* s);
+    virtual void  v78(int a, int b);
+    virtual bool  v7c(const wchar_t* s);
 virtual void  v84();
 virtual void  v88();
 virtual void  v8c();
@@ -3146,7 +3145,6 @@ void cSPPlayModeSubModeMovie_s0063_caf0::ConstructYouTubeVideoUploadXMLRequest(e
 bool cSPPlayModeSubModeMovie_s0063_caf0::ConstructVideoURL(eastl::string16_s0063_caf0* in, eastl::string16_s0063_caf0* out)
 {
     WStr16 str;
-    bool ok = true;
     const wchar_t* e = gUrlDelims;
     while (*e) e += 1;
     const wchar_t* dEnd = gUrlDelims + (e - gUrlDelims);
@@ -3162,13 +3160,11 @@ bool cSPPlayModeSubModeMovie_s0063_caf0::ConstructVideoURL(eastl::string16_s0063
                 str = ((WStr16*)in)->substr(idx + 1, StrLenB16(b) - idx);
                 out->clear();
                 WStr_Format(out, L"http://www.youtube.com/watch?v=%s", str);
-                goto done;
+                return true;
             }
         }
     }
-    ok = false;
-done:
-    return ok;
+    return false;
 }
 
 // @ 0x0063d2f0
@@ -3260,7 +3256,7 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
         case 2:
             switch (btn) {
             case 0x5107b19:
-                goto closeDialog;
+                CLOSE_DIALOG;
             case 0x5107b1a:
                 Movie()->ShowYouTubeLoginDialog();
                 return true;
@@ -3274,7 +3270,7 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
         case 8:
             switch (btn) {
             case 0x5107b19:
-                goto closeDialog;
+                CLOSE_DIALOG;
             case 0x5107b1a:
                 auth->v44();
                 return true;
@@ -3284,7 +3280,7 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
         case 5:
             switch (btn) {
             case 0x5107b19:
-                goto closeDialog;
+                CLOSE_DIALOG;
             case 0x5107b1a:
                 mUI->ShowSendEmail(&mURL);
                 return true;
@@ -3679,7 +3675,7 @@ bool cSPPlayModeSubModeMovie_s0063_d9e0::HandleButton(int id)
             CheckYouTubeRegistration();
             return true;
         }
-        goto callout;
+        break;
     case 0x5b5ef52:
         mUI->HideMovieSavedDialogCustom();
         return true;
@@ -3688,22 +3684,23 @@ bool cSPPlayModeSubModeMovie_s0063_d9e0::HandleButton(int id)
             mUI->HideMovieSavedDialogCustom();
             mDialogInProgress = 0xd;
             CalloutMessageBox(&gCalloutWhere, &gKey1524810);
-            goto callout;
+            break;
         }
         OpenBrowser(L"http://youtube.com/t/terms", 1);
-        break;
+        return true;
     case 0x5baefc8:
         if (!IsLocaleEnglish()) {
             mUI->HideYouTubeLoginDialog();
             mDialogInProgress = 0xc;
             CalloutMessageBox(&gCalloutWhere, &gKey1524810);
-            goto callout;
+            break;
         }
         OpenBrowser(L"http://www.youtube.com/signup", 1);
-        break;
+        return true;
+    default:
+        return true;
     }
-    return true;
-callout:
+    // the dialogs above that open a callout box all end here
     BeginProfScope(0, 1)->End();
     return true;
 }
@@ -3807,23 +3804,22 @@ void cGalaxyGameEntryUIStateMachine::FUN_00df5610(float t)
 void cDownloadDialog::FUN_00df5670(char b)
 {
     m_paused = b;
-    find_window:
     if (b != 0) {
         // one cString on every path through this branch -> fold all FindWindowByID calls
         cString_s00df_5670 storage;
         cSPUILayout_s00df_5670* lay = Layout();
         IWinNode* w = (IWinNode*)lay->FindWindowByID(0x5d2bdf8, 1);
-        w->v7c(1, 1);
-        w->v7c(2, 1);
+        w->v78(1, 1);
+        w->v78(2, 1);
         IWinNode* w2 = (IWinNode*)lay->FindWindowByID(0x5006000, 1);
         if (w2) {
             storage.Load(0xd7f9d626, 0x5ee1440, L"Download Paused (PLACEHOLDER)");
-            w2->v80(storage.GetText());
+            w2->v7c(storage.GetText());
         }
         IWinNode* w3 = (IWinNode*)lay->FindWindowByID(0x5d66f78, 1);
         if (w3) {
             storage.Load(0xd7f9d626, 0x64bf9e1, L"Resume (PLACEHOLDER)");
-            w3->v80(storage.GetText());
+            w3->v7c(storage.GetText());
         }
         return;
     }
@@ -3833,11 +3829,9 @@ void cDownloadDialog::FUN_00df5670(char b)
         IWinNode* w = (IWinNode*)Layout()->FindWindowByID(0x5d66f78, 1);
         if (w) {
             storage.Load(0xd7f9d626, 0x61f1d7f, L"Pause (PLACEHOLDER)");
-            w->v80(storage.GetText());
+            w->v7c(storage.GetText());
         }
     }
-    (void)0;
-    goto find_window;
 }
 
 // @ 0x00f04910
@@ -4441,20 +4435,19 @@ bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::CheckRecordingPreconditions()
     }
 
     bool failed = false;
+    bool parentDirValid = false;
     if (*((void**) (tmpA + 4)) != *((void**) tmpA)) {
         EStringCopyCtor(s2, tmpA);
         char d = FindParentDir2(0, 0, 0);
-        if (d != 0)
-            goto after;
+        parentDirValid = (d != 0);
     }
-    {
+    if (!parentDirValid) {
         wnd = ((SP::cSPUILayout*) mUI)->FindWindowByID(0x3f67620, 1);
         ((FnWin2) VT(wnd, 0x7c))(wnd, 1, 0);
         FUN_00809db0(GetHandlerSub(), 0x15ad4d4);
         mDialog = 0xe;
         failed = true;
     }
-after:
     sprintfA(s2, "%s", *((void**) (tmpA + 4)));
 
     wnd = ((SP::cSPUILayout*) mUI)->FindWindowByID(0x4581d90, 1);
@@ -4502,8 +4495,10 @@ void MovieHandler::HandleMessage(u32 unused, u32 msgId)
             OpenBrowser_s00f0_5ee0(L"http://youtube.com/t/terms", 1);
             return;
         }
-        if (msgId == 0x5107b19)
-            goto L_5107b19;
+        if (msgId == 0x5107b19) {
+            o->FUN_00f044d0();
+            return;
+        }
         if (msgId == 0x5107b1a) {
             void* am = FUN_00607a60();
             if (!((FnC0) VT(am, 0x58))(am)) {
@@ -4522,23 +4517,32 @@ void MovieHandler::HandleMessage(u32 unused, u32 msgId)
                 o->FUN_00f05c40();
                 return;
             }
-            goto L_5107b1a;
+            o->FUN_00f03e90();
+            return;
         }
         break;
     case 2:
-        if (msgId == 0x5107b19) goto L_5107b19;
-        if (msgId == 0x5107b1a) goto L_5107b1a;
+        if (msgId == 0x5107b19) {
+            o->FUN_00f044d0();
+            return;
+        }
+        if (msgId == 0x5107b1a) {
+            o->FUN_00f03e90();
+            return;
+        }
         break;
     case 3:
         o->mDialog = 0;
         return;
     case 4:
     case 6:
-    L_5107b19:
         o->FUN_00f044d0();
         return;
     case 5:
-        if (msgId == 0x5107b19) goto L_5107b19;
+        if (msgId == 0x5107b19) {
+            o->FUN_00f044d0();
+            return;
+        }
         if (msgId == 0x5107b1a) {
             o->FUN_00f041a0();
             return;
@@ -4546,7 +4550,10 @@ void MovieHandler::HandleMessage(u32 unused, u32 msgId)
         break;
     case 7:
     case 8:
-        if (msgId == 0x5107b19) goto L_5107b19;
+        if (msgId == 0x5107b19) {
+            o->FUN_00f044d0();
+            return;
+        }
         if (msgId == 0x5107b1a) {
             void* am = FUN_00607a60();
             ((FnU0) VT(am, 0x44))(am);
@@ -4555,11 +4562,13 @@ void MovieHandler::HandleMessage(u32 unused, u32 msgId)
         break;
     case 10:
     case 0xb:
-        if (msgId == (u32) -0xf) goto L_5107b19;
+        if (msgId == (u32) -0xf) {
+            o->FUN_00f044d0();
+            return;
+        }
         break;
     case 0xc:
         if (msgId == 0x5107b19) {
-        L_5107b1a:
             o->FUN_00f03e90();
             return;
         }

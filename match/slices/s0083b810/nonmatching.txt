@@ -1,2 +1,1 @@
 0083b810  346  complete: cArgumentSpec::Parse; loop/register allocation and vector-size math differ
-0083bcd0  2103 complete: cArgumentSpec::ConstructSpec (variadic spec parser); size 2650/2682, same call order; register/frame layout and tail-merged enum push_back / "return 2" paths differ
