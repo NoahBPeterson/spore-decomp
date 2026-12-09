@@ -524,6 +524,18 @@ ToolData::ToolData(const ToolData& src)
         m38.mpObject->AddRef();
 }
 
+// the AutoRefCount assignment of tEffectInfo::mpEffect: AddRef the new effect, store it, Release the old one
+static inline void AssignEffect(Effect*& dst, Effect* const& src) throw()
+{
+    Effect* pNew = src;
+    Effect* pOld = dst;
+    if (pNew != pOld) {
+        if (pNew) pNew->e00();
+        dst = pNew;
+        if (pOld) pOld->e04();
+    }
+}
+
 // @ 0x00c88c30
 tEffectInfo& tEffectInfo::operator=(const tEffectInfo& other)
 {
@@ -543,13 +555,7 @@ tEffectInfo& tEffectInfo::operator=(const tEffectInfo& other)
     mPad2c = other.mPad2c;
     mPad30 = other.mPad30;
     mPad34 = other.mPad34;
-    Effect* pNew = other.mpEffect;
-    Effect* pOld = mpEffect;
-    if (pNew != pOld) {
-        if (pNew) pNew->e00();
-        mpEffect = pNew;
-        if (pOld) pOld->e04();
-    }
+    AssignEffect(mpEffect, other.mpEffect);
     return *this;
 }
 
