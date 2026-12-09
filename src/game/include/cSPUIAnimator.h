@@ -48,9 +48,10 @@ class cSPUIAnimator {
     cSPUIAnimator::cAnimation & operator=(cSPUIAnimator::cAnimation const &); // dev only
     cAnimation();                                                          // dev only
     cAnimation(cSPUIAnimator::cAnimation const &);                         // dev only
+    typedef bool (*ActionFunc)(cSPUIAnimator::cAnimation *, float, float, int, void *); // dev only
 
    public:  // data (retail offsets)
-    void (*mActionFunc)();                                       // 0x004 relaid
+    ActionFunc mActionFunc;                                      // 0x004 relaid
     cSPUIAnimator::cAnimationTimer mTimer;                       // 0x008 relaid
     char mData[112];                                             // 0x010 relaid
   };
@@ -85,9 +86,10 @@ class cSPUIAnimator {
  public:  // data (retail offsets)
   eastl::vector<cSPUIAnimator::cAnimationInfo,eastl::sp_vector_allocator> mAnimationInfos; // 0x004 relaid
   float mLastUpdateTime;                                       // 0x018 (dev 0x014) relaid
+  bool mbActive;                                               // 0x01c retail-only
 };
 #pragma pack(pop)
-// sizeof(cSPUIAnimator) expected 0x1c (unverified)
+// sizeof(cSPUIAnimator) expected 0x20 (unverified)
 
 
 #endif  // GAME_CSPUIANIMATOR_H

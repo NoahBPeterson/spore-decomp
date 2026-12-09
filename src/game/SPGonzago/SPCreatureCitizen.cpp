@@ -36,6 +36,7 @@ extern "C" char g_146ad60[];
 #include <float.h>
 #include "SP/cActionCircle.h"
 #include "SP/cTribe.h"
+#include "SP/cCity.h"
 #include "nSPCreatureAnim/creature_body_static_data.h"
 #include "nSPCreatureAnim/creature_effect.h"
 #include <math.h>
@@ -2062,13 +2063,13 @@ void* cCreatureBase::GetActiveTool()
 }
 
 // @ 0x00c232d0
-bool cSPCreatureCitizen::IsLeader()
+bool SP::cSPCreatureCitizen::IsLeader() const
 {
-    cToolOwner* pTool = (cToolOwner*)mpActiveTool;
-    if (pTool == nullptr)
-        pTool = (cToolOwner*)mpPendingTool;
-    if (pTool != nullptr)
-        return pTool->GetOwnerCreature() == this;
+    SP::cCommunity* pCommunity = mpOwnerCity;
+    if (pCommunity == nullptr)
+        pCommunity = mpOwnerTribe;
+    if (pCommunity != nullptr)
+        return pCommunity->GetLeader() == this;
     return false;
 }
 
@@ -3700,35 +3701,24 @@ void cCreatureCitizen::CreateLocomotionStrategy()
 }
 
 // @ 0x00c26c80
-void RebuildCitizenOrderListDefault()
+void SP::cSPCreatureCitizen::RebuildCitizenOrderListDefault()
 {
     RebuildCitizenOrderList(-1);
 }
 
-static inline bool IsCommunityLeader(cCreatureCitizen* pCitizen, cCommunity* pCity, cCommunity* pTribe)
-{
-    cCommunity* pCommunity = pCity;
-    if (pCommunity == nullptr)
-        pCommunity = pTribe;
-    if (pCommunity != nullptr)
-        return pCommunity->GetLeader() == pCitizen;
-    return false;
-}
-
 // @ 0x00c26c90
-void cCreatureCitizen::ApplyToolOrder(uint32_t nToolMask, void* pOrder)
+bool SP::cSPCreatureCitizen::ApplyToolOrder(unsigned int nToolMask, bool bInterrupt)
 {
-    uint32_t nEffect = 0;
+    unsigned int nEffect = 0;
 
-    if (mnToolEffectIndex != 0)
-        nEffect = (uint32_t)GetToolEffect(mnToolEffectIndex);
-    else if (IsCommunityLeader(this, (cCommunity*)mpOwnerCity, (cCommunity*)mpOwnerTribe))
-        nEffect = 0x11;
+    if (mSpecializedTool != 0)
+        nEffect = GetToolEffect(mSpecializedTool);
+    else if (IsLeader())
+        nEffect = kToolChieftainStaff;
 
     if (nEffect != 0 && (nToolMask & (1u << nEffect)) != 0)
-        ApplyOrder((int32_t)nEffect, pOrder);
-    else
-        ApplyOrder(0, pOrder);
+        return ApplyOrder(nEffect, bInterrupt);
+    return ApplyOrder(0, bInterrupt);
 }
 
 // @ 0x00c26d10

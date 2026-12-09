@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Variant.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/cDirectPropertyList.h"
@@ -130,7 +131,6 @@ bool __cdecl RegGetU32(uint32_t root, const wchar_t* path, const wchar_t* name, 
 bool __cdecl ISteamApps(uint32_t appId);                                           // 0x006b4f40
 int* __cdecl MessageServer();                                                      // 0x0067dcc0
 bool __cdecl GetPropertyAsString16(cPropertyList*, uint32_t id, WStr* out);      // 0x006a1400
-struct Property { char pad[0x12]; uint16_t type; int* GetInt(); uint32_t* GetUInt(); };      // 0x41e990 / 0x41ea00
 struct PLPtr {
     cPropertyList* p;
     PLPtr() : p(0) {}
@@ -245,7 +245,7 @@ bool ReadPropRecords(void* src, int dflt) {
                             } else {
                                 if (((bool (__thiscall*)(void*, uint32_t))VT(pl.p)[0x1c / 4])(pl.p, 0x7634d70)) {
                                     void* prop = ((void* (__thiscall*)(void*, uint32_t))VT(pl.p)[0x28 / 4])(pl.p, 0x7634d70);
-                                    ok = ISteamApps(*((Property*)prop)->GetUInt());
+                                    ok = ISteamApps(*((EA::Variant*)prop)->GetUint32());
                                 }
                             }
                         }
@@ -259,8 +259,8 @@ bool ReadPropRecords(void* src, int dflt) {
     if (success) {
         int v = dflt;
         if (st == 1 && pl.p) {
-            Property* pr;
-            if (((bool (__thiscall*)(void*, uint32_t, Property**))VT(pl.p)[0x24 / 4])(pl.p, 0x6ef59e5, &pr) && pr->type == 9)
+            EA::Variant* pr;
+            if (((bool (__thiscall*)(void*, uint32_t, EA::Variant**))VT(pl.p)[0x24 / 4])(pl.p, 0x6ef59e5, &pr) && pr->mTypeId == EA::Variant::kTypeInt32)
                 v = *pr->GetInt();
         }
         int* mgr = GetManager();

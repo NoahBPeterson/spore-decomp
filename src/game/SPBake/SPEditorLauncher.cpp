@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include "EA/COM/IUnknown32.h"
+#include "EA/ResourceMan/Key.h"
+#include "SP/Editor/EditorLauncher.h"
 #include <math.h>
 
 // ---- items of slice s00432f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -20,12 +22,6 @@ extern "C" long __cdecl _InterlockedExchange(long volatile* target, long value);
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
 void  operator delete[](void* p);  // 0x00f47380
 inline void* operator new(size_t, void* p) { return p; }
-struct ResourceKey {
-    uint32_t instanceID;   // +0x0
-    uint32_t typeID;       // +0x4
-    uint32_t groupID;      // +0x8
-    ResourceKey() : instanceID(0), typeID(0), groupID(0) {}
-};
 namespace EA {
 template <typename T>
 class RefCountTemplate_s005a_8d20 {
@@ -331,7 +327,7 @@ public:
 virtual void Unk0();
 virtual void Unk1();
 virtual void Unk2();
-    virtual bool GetResource(const ResourceKey& key, cResource** ppResource, int a, int b, int c, int d);   // slot 3
+    virtual bool GetResource(const EA::ResourceMan::Key& key, cResource** ppResource, int a, int b, int c, int d);   // slot 3
 };
 }
 namespace SP {
@@ -356,9 +352,6 @@ virtual void Unk10();
 }
 namespace SP {
 cPropertyManager_s005a_8d20* PropertyManager();   // 0x0067DE30
-}
-namespace SP {
-uint32_t RemapTypeId(uint32_t typeID);   // 0x00432F10
 }
 namespace SP {
 extern uint32_t kEditorPropertyGroup;    // 0x01510F44
@@ -410,7 +403,7 @@ public:
     virtual int Release();
 
     uint32_t                     mConfig;                  // +0xc
-    ResourceKey                  mModelKey;                // +0x10
+    EA::ResourceMan::Key                  mModelKey;                // +0x10
     uint32_t                     mCallingAppModeID;        // +0x1c
     bool                         mIsFirstTimeInEditor;     // +0x20
     eastl::bitset<128>           mEditorValidationLevel;   // +0x24
@@ -457,7 +450,7 @@ bool Launch(cEditorLaunchData_s005a_8d20* pData);
 }
 namespace SP {
 namespace Editor {
-bool Launch(uint32_t config, const ResourceKey& modelKey, uint32_t callerID,
+bool Launch(uint32_t config, const EA::ResourceMan::Key& modelKey, uint32_t callerID,
             EA::COM::IUnknown32* pCallerData, eastl::bitset<128> validationLevel, bool canSwitchEditor);
 }
 }
@@ -515,7 +508,7 @@ virtual void Unk9();
     virtual struct cKeyArrayProperty* GetProperty(uint32_t propID);   // slot 10
 };
 struct cKeyArrayProperty {
-    ResourceKey* mpKeys;     // +0x0 (or inline value)
+    EA::ResourceMan::Key* mpKeys;     // +0x0 (or inline value)
     uint32_t     pad_4;
     int          mnCount;    // +0x8
     uint32_t     pad_c;
@@ -535,60 +528,20 @@ virtual void Unk16();
 // ---- items of slice s005a8d20 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-uint32_t GetEditorConfigForModel(const ResourceKey* key);  // 0x005a8f80 (stays in the slice: not this object's)
-
-// @ 0x00432f10
-int RemapTypeId(int id)
-{
-    switch (id) {
-    case 0xdfad9f51: return 0x1d2ec0a4;
-    case 0x9ea3031a: {
-        Settings* s = g_settings;
-        if (s->Has(0x46)) return 0x5bf8f774;
-        else return 0x465c50ba;
-    }
-    case 0x372e2c04: return 0x156276d1;
-    case 0xccc35c46: return 0x9adf00a9;
-    case 0x65672ade: return 0x37e82da1;
-    case 0x4178b8e8: return 0xa56567f7;
-    case 0x99e92f05: return 0x99e92f05;
-    case 0x4e3f7777: return 0x4e3f7777;
-    case 0xbdd15f3d: return 0xbdd15f3d;
-    case 0x47c10953: return 0x8707be7d;
-    case 0x72c49181: return 0x72c49181;
-    case 0x7d433fad: return 0x7d433fad;
-    case 0x8f963dcb: return 0x8f963dcb;
-    case 0x441cd3e6: return 0x441cd3e6;
-    case 0xf670aa43: return 0xf670aa43;
-    case 0x2a5147a9: return 0x2a5147a9;
-    case 0x1a4e0708: return 0x1a4e0708;
-    case 0x9ad7d4aa: return 0x9ad7d4aa;
-    case 0x1f2a25b6: return 0x1f2a25b6;
-    case 0x449c040f: return 0x449c040f;
-    case 0xbc1041e6: return 0xbc1041e6;
-    case 0xc15695da: return 0xc15695da;
-    case 0x2090a11b: return 0x2090a11b;
-    case 0xc0b74287: return 0xc0b74287;
-    case 0x98e03c0d: return 0x96b24187;
-    case 0xbcd73e89: return 0x1c7eca95;
-    case 0xb8669ec9: return 0x1c7eca95;
-    case 0x37148141: return 0x1c7eca95;
-    }
-    return -1;
-}
+uint32_t GetEditorConfigForModel(const EA::ResourceMan::Key* key);  // 0x005a8f80 (stays in the slice: not this object's)
 
 // @ 0x005a8ed0
-bool GetPropertyListForResource(ResourceKey key, SP::cPropertyList_s005a_8d20** ppList)
+bool GetPropertyListForResource(EA::ResourceMan::Key key, SP::cPropertyList_s005a_8d20** ppList)
 {
     EA::AutoRefCount_s005a_8d20<SP::cResource> resource;
     if (SP::ResourceManager()->GetResource(key, resource.AsPPTypeParam(), 0, 0, 0, 0) && resource &&
-        SP::PropertyManager()->GetPropertyList(SP::RemapTypeId(resource->mTypeID), SP::kEditorPropertyGroup, ppList))
+        SP::PropertyManager()->GetPropertyList(SP::Editor::GetConfigFromModelType(resource->mTypeID), SP::kEditorPropertyGroup, ppList))
         return true;
     return false;
 }
 
 // @ 0x005a8f80
-static uint32_t GetEditorConfigForModel(const ResourceKey* key)
+static uint32_t GetEditorConfigForModel(const EA::ResourceMan::Key* key)
 {
     uint32_t config;
     SP::cResourceManager* manager = SP::ResourceManager();
@@ -596,8 +549,8 @@ static uint32_t GetEditorConfigForModel(const ResourceKey* key)
     cPropertyEntry* entry;
     if (manager->GetResource(*key, (SP::cResource**)&resource.mpObject, 0, 0, 0, 0) && resource &&
         (entry = resource->GetProperty(0x3c609f8)) != 0)
-        return SP::RemapTypeId(entry->mValue);
-    switch (key->typeID) {
+        return SP::Editor::GetConfigFromModelType(entry->mValue);
+    switch (key->mType) {
     case 0x2b978c46: config = 0x465c50ba; break;
     case 0x24682294: config = 0x99f87089; break;
     case 0x2399be55: config = 0xd817cd63; break;
@@ -667,7 +620,7 @@ bool SP::Editor::Launch(SP::Editor::cEditorLaunchData_s005a_8d20* pData)
 }
 
 // @ 0x005a94d0
-bool SP::Editor::Launch(uint32_t config, const ResourceKey& modelKey, uint32_t callerID, EA::COM::IUnknown32* pCallerData, eastl::bitset<128> validationLevel, bool canSwitchEditor)
+bool SP::Editor::Launch(uint32_t config, const EA::ResourceMan::Key& modelKey, uint32_t callerID, EA::COM::IUnknown32* pCallerData, eastl::bitset<128> validationLevel, bool canSwitchEditor)
 {
     EA::AutoRefCount_s005a_8d20<SP::Editor::cEditorLaunchData_s005a_8d20> data(new ("App", 0, 0, 0, 0) SP::Editor::cEditorLaunchData_s005a_8d20());
     data->mCallingAppModeID = SP::Editor::App()->GetModeID();
@@ -717,10 +670,10 @@ static void RegisterEditorPropertyLists(uint32_t groupID)
         if (propList && ((cPropertyListEx*)propList.mpObject)->HasProperty(0x1b7dd74)) {
             cKeyArrayProperty* prop = ((cPropertyListEx*)propList.mpObject)->GetProperty(0x1b7dd74);
             if (prop->mnType == 0x20) {
-                ResourceKey* keys = (prop->mnFlags & 0x30) ? prop->mpKeys : (ResourceKey*)prop;
+                EA::ResourceMan::Key* keys = (prop->mnFlags & 0x30) ? prop->mpKeys : (EA::ResourceMan::Key*)prop;
                 int count = (prop->mnFlags & 0x30) ? prop->mnCount : 1;
                 for (int i = 0; i < count; i++, keys++)
-                    sEditorPropLists[keys->instanceID].push_back(propList);
+                    sEditorPropLists[keys->mInstance].push_back(propList);
             }
         }
     }
@@ -732,3 +685,46 @@ void RegisterAllEditorPropertyLists()
     RegisterEditorPropertyLists(0xdd91ac58);
     RegisterEditorPropertyLists(0x1b68db4);
 }
+
+// Retail builds this function without optimization (/Od) and its callers above do not see its body.
+#pragma optimize("", off)
+// @ 0x00432f10
+int SP::Editor::GetConfigFromModelType(int id)
+{
+    switch (id) {
+    case 0xdfad9f51: return 0x1d2ec0a4;
+    case 0x9ea3031a: {
+        Settings* s = g_settings;
+        if (s->Has(0x46)) return 0x5bf8f774;
+        else return 0x465c50ba;
+    }
+    case 0x372e2c04: return 0x156276d1;
+    case 0xccc35c46: return 0x9adf00a9;
+    case 0x65672ade: return 0x37e82da1;
+    case 0x4178b8e8: return 0xa56567f7;
+    case 0x99e92f05: return 0x99e92f05;
+    case 0x4e3f7777: return 0x4e3f7777;
+    case 0xbdd15f3d: return 0xbdd15f3d;
+    case 0x47c10953: return 0x8707be7d;
+    case 0x72c49181: return 0x72c49181;
+    case 0x7d433fad: return 0x7d433fad;
+    case 0x8f963dcb: return 0x8f963dcb;
+    case 0x441cd3e6: return 0x441cd3e6;
+    case 0xf670aa43: return 0xf670aa43;
+    case 0x2a5147a9: return 0x2a5147a9;
+    case 0x1a4e0708: return 0x1a4e0708;
+    case 0x9ad7d4aa: return 0x9ad7d4aa;
+    case 0x1f2a25b6: return 0x1f2a25b6;
+    case 0x449c040f: return 0x449c040f;
+    case 0xbc1041e6: return 0xbc1041e6;
+    case 0xc15695da: return 0xc15695da;
+    case 0x2090a11b: return 0x2090a11b;
+    case 0xc0b74287: return 0xc0b74287;
+    case 0x98e03c0d: return 0x96b24187;
+    case 0xbcd73e89: return 0x1c7eca95;
+    case 0xb8669ec9: return 0x1c7eca95;
+    case 0x37148141: return 0x1c7eca95;
+    }
+    return -1;
+}
+#pragma optimize("", on)

@@ -7,6 +7,16 @@
         "size": 4
       }
     ],
-    "evidence": "retail FileStream is 0x22c: a cached size word at +0x228 (-1 unknown, -2 lazy); DatabasePackedFile::mpStream at 0x260 and mMutex at 0x270 follow from it (tools/migrate/leafsizes.py validation, byte-exact s008d81d0)"
+    "evidence": "retail FileStream is 0x22c: a cached size word at +0x228 (-1 unknown, -2 lazy); DatabasePackedFile::mpStream at 0x260 and mMutex at 0x270 follow from it (tools/migrate/leafsizes.py validation, byte-exact s008d81d0)",
+    "mutable": [
+      {
+        "name": "mnLastError",
+        "evidence": "GetSize() const (0x931b70, byte-exact in src/game/UTFSpore_Win32/EAFileStream.cpp) caches the file size in mnSize and records GetFileSize's error in mnLastError although the dev PDB declares it const: both members are mutable in the source"
+      },
+      {
+        "name": "mnSize",
+        "evidence": "GetSize() const (0x931b70, byte-exact in src/game/UTFSpore_Win32/EAFileStream.cpp) caches the file size in mnSize and records GetFileSize's error in mnLastError although the dev PDB declares it const: both members are mutable in the source"
+      }
+    ]
   }
 }

@@ -18,7 +18,7 @@
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c22f60@cInteractionAgent@@QAEXPAX@Z  00c22f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?GetToolById@cCreatureBase@@QAEPAXH@Z  00c23230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?GetActiveTool@cCreatureBase@@QAEPAXXZ  00c23290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCreatureCitizen.cpp  ?IsLeader@cSPCreatureCitizen@@QAE_NXZ  00c232d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?IsLeader@cSPCreatureCitizen@SP@@QBE_NXZ  00c232d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?SetCasted@cCreatureBase@@QAEX_N@Z  00c23570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?HasSpecializedTool@cSPCreatureCitizen@@QAE_NH@Z  00c236e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?CalculateScale@cCreatureBase@@QAEMH@Z  00c23cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -40,8 +40,8 @@
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?SetToolOnAnimEvent@cSPCreatureCitizen_s00c2_5a50@@QAEXH@Z  00c263e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c26730@cOrderData@@QAEPAV1@PBV1@@Z  00c26730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?CreateLocomotionStrategy@cCreatureCitizen@@QAEXXZ  00c26c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCreatureCitizen.cpp  ?RebuildCitizenOrderListDefault@@YAXXZ  00c26c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCreatureCitizen.cpp  ?ApplyToolOrder@cCreatureCitizen@@QAEXIPAX@Z  00c26c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?RebuildCitizenOrderListDefault@cSPCreatureCitizen@SP@@QAEXXZ  00c26c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?ApplyToolOrder@cSPCreatureCitizen@SP@@QAE_NI_N@Z  00c26c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?Destroy@cCreatureCitizen@@QAEXXZ  00c27120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?SetCreatureName@cCreatureCitizen@@QAEXPBD@Z  00c278a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?funcC4h@cCreatureBase_s00c2_78e0@@QAEXXZ  00c27b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

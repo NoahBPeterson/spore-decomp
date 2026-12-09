@@ -65,8 +65,8 @@ class FileStream : public EA::IO::IStream /* +0x0 */ {
   int mnCD;                                                    // 0x218 exact:s00931460
   int mnSharing;                                               // 0x21c exact:s00931460
   int mnUsageHints;                                            // 0x220 exact:s00931460
-  int mnLastError;                                             // 0x224 exact:s00931460
-  int mnSize;                                                  // 0x228 exact:s00931460
+  mutable int mnLastError;                                     // 0x224 exact:s00931460
+  mutable int mnSize;                                          // 0x228 exact:s00931460
 };
 #pragma pack(pop)
 typedef char sizeof_check_EA_IO_FileStream[(sizeof(FileStream) == 0x22c) ? 1 : -1];

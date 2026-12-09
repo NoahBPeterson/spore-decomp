@@ -1,4 +1,6 @@
 #include "game/types.h"
+#include "EA/Variant.h"
+#include "EA/Hash/HashString.h"
 #include <ctype.h>
 #include <wctype.h>
 
@@ -8,32 +10,27 @@ extern int g_defaultInt;
 // FNV-1 32-bit parameters.
 static const uint32_t kFnvPrime = 0x01000193;
 
-// Property is a local stand-in: no canonical header declares this class yet.
-struct Property {
-    char* data;
-    unsigned pad[3];
-    unsigned short flags;   // 0x10
-    unsigned short type;    // 0x12
+// The int value of a property's Variant (EA::Variant::GetInt), as the retail-only typed accessors are written:
+// stored in place, or behind mPointer.mpData when the value is an array or raw pointer.
+static inline const void* VariantStorage(const EA::Variant* v)
+{
+    if (v->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) { return v->mPointer.mpData; }
+    else if (v->mTypeId) return v;
+    return 0;
+}
 
-    void* GetStorage()
-    {
-        if (flags & 0x30) { return data; }
-        else if (type) return this;
-        return 0;
-    }
-    int* GetInt();
-};
-
-// Property type tags that store an int directly (names are guesses).
-static const unsigned short kTypeInt = 9;
+// The second type id the int accessor accepts (0x10).
 static const unsigned short kTypeIntAlt = 0x10;
 
 // @ 0x0041e990
-int* Property::GetInt()
+int* EA::Variant::GetInt() const
 {
-    if (type == kTypeInt || type == kTypeIntAlt) { return (int*)GetStorage(); }
+    if (mTypeId == kTypeInt32 || mTypeId == kTypeIntAlt) { return (int*)VariantStorage(this); }
     return &g_defaultInt;
 }
+
+namespace EA {
+namespace Hash {
 
 // @ 0x00932e50
 uint32_t FNV1(const uint8_t* p, int len, uint32_t hash)
@@ -68,3 +65,6 @@ uint32_t FNV1_String16(const wchar_t* str, uint32_t hash, int mode)
     }
     return hash;
 }
+
+}  // namespace Hash
+}  // namespace EA

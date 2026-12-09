@@ -1,9 +1,9 @@
 // Hand-written (not generated): the mission manager (MissionMgr, global namespace) with the stand-in types its members use,
-// SPGonzago/_at_00b70000.cpp.
+// SPGonzago/_at_00b70000.cpp; the members are defined in SPGonzago/SPMissionManagerBase.cpp (SP::cSPMissionManagerBase in the dev build).
 #ifndef GAME_SP_MISSIONMGR_H
 #define GAME_SP_MISSIONMGR_H
 #include "game/types.h"
-#include "EA/UTFWin/ISerializer.h"
+namespace SP { class cIObjectDatabaseOStream; }
 
 struct IRefLite {
     virtual int  AddRef();                 // 0x00
@@ -64,12 +64,14 @@ struct NodeTripleARC {            // node of the +0x48 hashtable
     IRefLite* value;              // +0x0c
     NodeTripleARC* next;          // +0x10
 };
-struct HashUIntARC {              // +0x28 hashtable header
+struct HashUIntARC {              // +0x28 hashtable header (eastl::hash_map<uint32_t, AutoRefCount>)
     void*         mAlloc;         // +0x00
     NodeUIntARC** mpBucket;       // +0x04
     unsigned      mnBucketCount;  // +0x08
     unsigned      mnElementCount; // +0x0c
     void*         mHashPolicy;    // +0x10
+
+    IRefLite** __thiscall Lookup(unsigned* key);   // 0x00b6ff20 operator[]: the value slot for key, inserted if missing
 };
 struct HashTripleARC {
     void*           mAlloc;         // +0x00
@@ -186,14 +188,15 @@ virtual void v09();
     IRefLite*       mCard6c;                       // +0x6c
     unsigned char   mFlag70;                       // +0x70
 
-    void __thiscall Write(EA::UTFWin::ISerializer* s);              // 0x00b6f570
+    void __thiscall Write(SP::cIObjectDatabaseOStream* s);         // 0x00b6f570
     void __thiscall RefreshAll(int a, int b);           // 0x00b6f650
     void __thiscall RefreshCards();                     // 0x00b6f760
-    IRefLite* __thiscall LookupStrategy(unsigned key);  // 0x00b6fa60
+    void __thiscall NotifyTicker();                     // 0x00b6f4c0 registers this with the SimTicker
+    IRefLite* __thiscall GetMissionByID(unsigned key);  // 0x00b6fa60
     void __thiscall Shutdown();                         // 0x00b70070
     void __thiscall OnStrategyGone(unsigned id);        // 0x00b700f0
     void __thiscall Dtor();                             // 0x00b705a0
-    IRefLite* __thiscall Hint(unsigned key);            // 0x00b706a0
+    IRefLite* __thiscall AddTutorialMission(unsigned key); // 0x00b706a0
     bool __thiscall HintClear(unsigned id);             // 0x00b707a0
 };
 

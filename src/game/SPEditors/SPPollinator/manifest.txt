@@ -20,11 +20,11 @@
 ../src/game/SPEditors/SPPollinator.cpp  ?DoPushBackSlow@?$deque_s0060_d860@UQueuedPtr@@$0EA@@eastl@@QAEXABUQueuedPtr@@@Z  0060dbd0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?PostBehaviorFloat@@YAXM@Z  0060e540  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ??1JobHolder@@QAE@XZ  0060e5b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPPollinator.cpp  ?UpdatePropertyInt@cPollinator_s0060_d860@SP@@QAEXIPBVKey_s0060_d860@ResourceMan@EA@@II@Z  0060e600  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?UpdatePropertyInt@cPollinator@SP@@QAEXIPBVKey@ResourceMan@EA@@PB_KI@Z  0060e600  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?push_back@UploadQueue@@QAEXABUQValue@@@Z  0060f080  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPPollinator.cpp  ?CancelAllTransactions@cPollinator_s0061_08a0@SP@@QAEXXZ  00611540  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPPollinator.cpp  ?UpdateProperty2@cPollinator_s0060_d860@SP@@QAEXIPBVKey_s0060_d860@ResourceMan@EA@@PAUVariant_s0060_d860@5@@Z  0060d920  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPPollinator.cpp  ?UpdateProperty@cPollinator_s0060_d860@SP@@QAEXIABVKey_s0060_d860@ResourceMan@EA@@@Z  0060d860  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?CancelAllTransactions@cPollinator@SP@@QAEXXZ  00611540  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?UpdateProperty2@cPollinator@SP@@QAEXIPBVKey@ResourceMan@EA@@PAUVariant@5@@Z  0060d920  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?UpdateProperty@cPollinator@SP@@QAEXIABVKey@ResourceMan@EA@@@Z  0060d860  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?NextIDReady@cPollinatorReal@@QAEXXZ  0060f010  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?MakeNode@@YGPAXPBUNodeValue@@@Z  0060ea40  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?HandleMessage@FloodHandler@@QAE_NIPAX@Z  00612980  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

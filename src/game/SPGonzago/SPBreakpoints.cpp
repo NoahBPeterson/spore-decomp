@@ -3,27 +3,27 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Variant.h"
 
-// unnamed retail callees and globals (address in the comment)
-extern "C" long __cdecl _InterlockedIncrement(volatile long*);
+// unnamed retail globals (address in the comment)
 extern unsigned g_defaultUInt;   // 0x015d1164
-#pragma intrinsic(_InterlockedIncrement)
 
-// ---- items of slice s0041e730 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned g_defaultUInt;   // 0x015d1164
-struct Property {
-    char* data; unsigned pad[3]; unsigned short flags; unsigned short type;   // flags 0x10, type 0x12
-    void* GetStorage() { if (flags & 0x30) { return data; } else if (type) return this; return 0; }
-    bool* GetBool();
-    int* GetInt();
-    unsigned* GetUInt();
-    float* GetFloat();
-};
-// ---- items of slice s0041e730 end
+// The storage accessor retail keeps out of line at 0x00446ff0; this file inlines it.
+inline void* EA::Variant::GetElements() const
+{
+    if (mFlags & 0x30) {
+        return mPointer.mpData;
+    } else if (mTypeId) {
+        return const_cast<EA::Variant*>(this);
+    }
+    return 0;
+}
 
 // @ 0x0041ea00
-unsigned* Property::GetUInt()
+unsigned int* EA::Variant::GetUint32() const
 {
-    if (type == 10 || type == 0x10) { return (unsigned*)GetStorage(); }
+    if (mTypeId == kTypeUint32 || mTypeId == kTypeVoid) {
+        return static_cast<unsigned int*>(GetElements());
+    }
     return &g_defaultUInt;
 }

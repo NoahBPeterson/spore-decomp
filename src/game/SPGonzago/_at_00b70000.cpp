@@ -2503,7 +2503,7 @@ bool __thiscall MissionMgr::HintClear(unsigned id)
             TutorialMission* t = (TutorialMission*)s->Cast(0xd4066db3);
             if (t) {
                 void* next = t->GetNextMission();
-                if (next) Hint((unsigned)next);
+                if (next) AddTutorialMission((unsigned)next);
             }
             this->g28(0);
         }

@@ -407,8 +407,15 @@ template<class T> struct AutoRefCountP {
     }
 };
 }
+// eastl::vector::clear as retail inlines it (the real eastl::vector header declares no clear()).
+template<class T, class A> inline void ClearVector(eastl::vector<T, A>& v)
+{
+    v.erase(v.mpBegin, v.mpEnd);
+    ScratchSlots<4>();
+    ScratchSlots<3>();
+}
 namespace SP {
-extern const uint32_t kDefaultName;                          // @ 0x13ec468
+extern const wchar_t kDefaultName[];                         // @ 0x13ec468
 }
 namespace SP {
 template<class I, class T> inline I find(I first, I last, const T& value)
@@ -438,11 +445,8 @@ class cSPEditorModel_s004a_c610 { public:
     void GetStats(int* cost, int* complexity, int* count, float* weight, int* parts);
     bool IsAnyBlockAnimating();
     bool IsAnyBlockPlaying();
-    void StopAnimations();
     void ResetAnimations();
     void SetModelFlags(int flags);
-    void ClearBlocks();
-    void Clear();
     void SetPhysicsWorld(cSPEditorPhysicsWorld_s004a_c610* world);
     void SetIndices(int index);
     void NumberBlocks();
@@ -610,7 +614,6 @@ class cSPEditorModel_s004a_d550 { public:
     void SetBBoxesOverride(const vector_s004a_d550<cSPBoundingBox_s004a_d550>& boxes);
     uint32_t GetSkinEffect(int i);
     uint32_t GetSkinEffectSeed(int i);
-    cSPColorRGB_s004a_d550 GetSkinColor(int i);
     void SetSkinEffect(int i, uint32_t effect);
     void SetSkinEffectSeed(int i, uint32_t seed);
     void SetSkinColor(int i, cSPColorRGB_s004a_d550 color);
@@ -919,7 +922,7 @@ bool cSPEditorModel_s004a_c610::IsAnyBlockPlaying()
 
 // @ 0x004ad110
 namespace SP {
-void cSPEditorModel_s004a_c610::StopAnimations()
+void cSPEditorModel::StopAnimations()
 {
     for (int i = 0, n = mBlockList.size(); i < n; i++) {
         if (mBlockList[i]->IsPlaying())
@@ -948,22 +951,22 @@ void cSPEditorModel_s004a_c610::SetModelFlags(int flags)
 
 // @ 0x004ad280
 namespace SP {
-void cSPEditorModel_s004a_c610::ClearBlocks()
+void cSPEditorModel::ClearBlocks()
 {
-    SetName(&kDefaultName);
-    SetDescription(&kDefaultName);
+    SetName(kDefaultName);
+    SetDescription(kDefaultName);
     for (int i = 0, n = mBlockList.size(); i < n; i++)
         mBlockList[i]->OnDeleted();
-    mBlockList.clear();
+    ClearVector(mBlockList);
 }
 }  // namespace SP
 
 // @ 0x004ad330
 namespace SP {
-void cSPEditorModel_s004a_c610::Clear()
+void cSPEditorModel::Clear()
 {
     ClearBlocks();
-    if (mPhysicsWorld) mPhysicsWorld->DetachModel(this);
+    if (mPhysicsWorld) mPhysicsWorld->RemoveModel(this);
 }
 }  // namespace SP
 
@@ -1040,7 +1043,7 @@ uint32_t cSPEditorModel_s004a_d550::GetSkinEffectSeed(int i)
 
 // @ 0x004adca0
 namespace SP {
-cSPColorRGB_s004a_d550 cSPEditorModel_s004a_d550::GetSkinColor(int i)
+cSPColorRGB cSPEditorModel::GetSkinColor(unsigned int i) const
 {
     return mSkinColors[i];
 }
