@@ -18,4 +18,9 @@ bool AlwaysTrue();
 // manager in ecx, which it ignores).
 void ValidateClassSets();
 
+// 0x0167c988: the object whose empty member (folded into 0x00c2e4e0) CreateNoun and OnIdle call first; no type is known
+// beyond that call, so SPGameNounManager.cpp defines it as SysGui.
+struct SysGui;
+extern "C" SysGui g_167c988;
+
 #endif  // GAME_SP_GAMENOUNMANAGERHELPERS_H

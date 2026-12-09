@@ -2677,8 +2677,7 @@ struct NounFactory {                  // the object 0x00920090 returns; slot 8 b
 // @ 0x00b20c60
 SP::cGameData* SP::cGameNounManager::CreateNoun(EA::COM::ClassId id)
 {
-    extern "C" char g_167c988[];   // 0x0167c988
-    ((SysGui*)g_167c988)->SetSerializer();
+    g_167c988.SetSerializer();
     SP::cGameData* obj = ((NounFactory*)FUN_00920090())->Create(id, 0x17f243b, 0, 0);
     if (obj) obj->AddRef();
     eastl::ListNodeBase* pAnchor = &mPendingDataNode;
@@ -2981,15 +2980,16 @@ void SP::cGameNounManager::RemoveHerd(SP::cHerd* herd)
 }
 
 // @ 0x00b22960
+// a node of the pending list at mPendingDataNode: eastl::list<AutoRefCount<cGameData>>
+struct PendingNode : eastl::ListNodeBase { IRefCount* value; };
+
 void SP::cGameNounManager::OnIdle()
 {
-    extern "C" char g_167c988[];   // 0x0167c988
-    ((SysGui*)g_167c988)->SetSerializer();
+    g_167c988.SetSerializer();
     IRefCount* ctx = GetModelManager()->Lookup(0xeb9968);
     if (ctx) ctx->AddRef();
-    PNode* const pEnd = (PNode*)&mPendingDataNode;
-    PNode* node = (PNode*)mPendingDataNode.mpNext;
-    while (node != pEnd) {
+    PendingNode* node = static_cast<PendingNode*>(mPendingDataNode.mpNext);
+    while (node != &mPendingDataNode) {
         IRefCount* obj = node->value;
         bool keep = false;
         IPending* d = 0;
@@ -3021,21 +3021,21 @@ void SP::cGameNounManager::OnIdle()
                     d->Apply(info->data, d->f13());
                     erase = true;
                 } else {
-                    node = node->next;
+                    node = static_cast<PendingNode*>(node->mpNext);
                     continue;
                 }
             } else if (keep) {
-                node = node->next;
+                node = static_cast<PendingNode*>(node->mpNext);
                 continue;
             } else {
                 erase = true;
             }
         }
         // erase the node and broadcast a removal message
-        PNode* next = node->next;
-        PNode* dead = next->prev;
-        dead->prev->next = dead->next;
-        dead->next->prev = dead->prev;
+        PendingNode* next = static_cast<PendingNode*>(node->mpNext);
+        PendingNode* dead = static_cast<PendingNode*>(next->mpPrev);
+        dead->mpPrev->mpNext = dead->mpNext;
+        dead->mpNext->mpPrev = dead->mpPrev;
         if (dead->value) dead->value->Release();
         operator_delete__(dead);
         UIMessage msg;
