@@ -150,8 +150,9 @@ extern "C" int   Model_findStreamEntry(void* m, int semantic, int usageIdx, int 
 extern "C" void  BuildIndexTable(void* m, void* out);        // 0x0076fdc0
 extern "C" void  Obj15_200f0(void* buf);                     // 0x007200f0
 extern "C" void  FUN_00774d90(int v);                        // 0x00774d90
-extern const int kStreamChannelMasks[5] = { 0x34000000, 0xff, 0xffff, 0xffffff, -1 };  // masks a vertex stream element's raw value by its record's width
-extern const int kCopiedStreamSemantics[3] = { 1, 2, 3 };  // stream semantics copied from the source model
+extern int g_0140e5b4[];   // 0x0140e5b4 (channel mask table)
+extern int g_0140e5c8[];   // 0x0140e5c8 (semantic list)
+extern int g_0140e5d4[];   // 0x0140e5d4 (end of the semantic list)
 struct Elem20 {
     int m0;              // +0x00 (copied from src+0x00)
     int m4;              // +0x04 (copied from src+0x04)
@@ -526,7 +527,7 @@ bool BuildElementIndex(void* arg1, void* arg2)
     IndexTable table;
     BuildIndexTable(target, &table);
 
-    const int* sem = kCopiedStreamSemantics;
+    int* sem = g_0140e5c8;
     do {
         int i0 = Model_findStreamEntry(source, *sem, -1, 3, 0xe);
         int i1 = Model_findStreamEntry(target, *sem, -1, 3, 0xe);
@@ -547,7 +548,7 @@ bool BuildElementIndex(void* arg1, void* arg2)
                 MeshRecord8c* rec = (MeshRecord8c*)(*(int*)((char*)source + 0x1c) + e[j].mIndex * 0x8c);
                 if (rec->mStream != 0) {
                     unsigned int raw = *(unsigned int*)(rec->mStream + rec->mStride * col);
-                    col = (int)(raw & (unsigned int)kStreamChannelMasks[rec->m08]);
+                    col = (int)(raw & (unsigned int)g_0140e5b4[rec->m08]);
                 }
                 float* srcv = (float*)(src->mBase + src->mStrideA * col);
                 float* dstv = (float*)(dst->mBase + dst->mStrideA * j);
@@ -557,7 +558,7 @@ bool BuildElementIndex(void* arg1, void* arg2)
             }
         }
         ++sem;
-    } while (sem < kCopiedStreamSemantics + 3);
+    } while (sem < g_0140e5d4);
 
     if (table.mpEntries != 0 && (void*)table.mpEntries != table.data())
         EASTL_allocator_deallocate(table.mpEntries);
