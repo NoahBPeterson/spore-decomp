@@ -36,6 +36,9 @@ extern "C" char g_16ac2c8[];
 #include <intrin.h>
 #include "EA/Variant.h"
 #include "EA/UTFWin/RenderContext.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Trace/ILogReporter.h"
+#include "eastl/vector.h"
 
 // ---- items of slice s00e20860 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_013ec4d0;                               // 1.0f clamp
@@ -1076,7 +1079,8 @@ extern "C" void  __cdecl FUN_00bbea40(void*, int, int, int);
 extern "C" void* __cdecl FUN_00bbc7c0(void*, void*, void*, void*, void*);
 extern "C" void* __cdecl FUN_00b95480(void*, void*);
 extern "C" void* __cdecl FUN_00829110(void*, void*, void*, void*);
-extern "C" void* __cdecl FUN_006782c0(void*, void*, void*);
+extern "C" EA::AutoRefCount<EA::Trace::ILogReporter>* __cdecl FUN_006782c0(EA::AutoRefCount<EA::Trace::ILogReporter>* first,
+    EA::AutoRefCount<EA::Trace::ILogReporter>* last, EA::AutoRefCount<EA::Trace::ILogReporter>* dest);  // eastl::copy
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
 extern "C" void  __cdecl operator_delete__(void*);
 extern "C" void  __cdecl FUN_00e255c0_dlg(void*);
@@ -1104,7 +1108,6 @@ static inline void RefRelease(void* p) {
   if (p) ((ReleaseFn*)*(void**)p)[1](p);
 }
 struct cUIPosse15 { char pad[0x210]; void* ctor(); };
-struct cVec15 { void* f(void** First, void** Last); };
 struct cVec15b { int f(void* pos, unsigned n, void* src); };
 struct cPosseItem15 {
   char pad0[0xb4];
@@ -3442,22 +3445,24 @@ void* cSPUIPosseItemTribeGhostShell::ctor()
 }
 
 // @ 0x00e25bd0
-void* cVec15::f(void** First, void** Last)
+namespace eastl {
+template <>
+vector<EA::AutoRefCount<EA::Trace::ILogReporter>, sp_vector_allocator>::iterator
+vector<EA::AutoRefCount<EA::Trace::ILogReporter>, sp_vector_allocator>::erase(iterator first, iterator last)
 {
-  char* s = (char*)this;
-  void** oldEnd = *(void***)(s + 4);
-  void** p = (void**)FUN_006782c0(Last, oldEnd, First);
-  void** end = *(void***)(s + 4);
-  void** it = p;
-  if (p < end) {
+  iterator position = FUN_006782c0(last, this->mpEnd, first);
+  iterator end = this->mpEnd;
+  iterator it = position;
+  if (position < end) {
     do {
-      RefRelease(*it);
+      it->~value_type();
       ++it;
     } while (it < end);
   }
-  *(void***)(s + 4) -= Last - First;
-  return First;
+  this->mpEnd -= last - first;
+  return first;
 }
+}  // namespace eastl
 
 // @ 0x00e25c30
 int cVec15b::f(void* pos, unsigned n, void* src)
