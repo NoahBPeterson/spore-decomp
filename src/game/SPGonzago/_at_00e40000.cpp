@@ -7,6 +7,7 @@
 #include "SP/cSPPaletteItem.h"
 #include "cSPUILayout.h"
 #include "cSPUILayoutManager.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "SP/FunctionalMatch/Constraint.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/RenderContext.h"
@@ -1375,8 +1376,6 @@ extern char g_vtbl_01482478[];      // 0x01482478 primary vtable of the panel
 extern char g_vtbl_01482468[];      // 0x01482468 secondary vtable of the panel
 extern char g_vtbl_013eb394[];      // 0x013eb394 PaintSystem vtable (first base)
 extern char g_vtbl_013ec458[];      // 0x013ec458 cContentValidationSummarizer vtable (second base)
-extern void* __cdecl FUN_00f473a0(int size, const char* tag, int a, int b, const char* file, int line);  // 0x00f473a0 operator_new
-extern void  __cdecl FUN_00f47380(void* p);                                                 // 0x00f47380 operator_delete
 struct Key12 { uint32_t a, b, c; };
 struct Vec4 {
     float x, y, z, w;
@@ -4093,7 +4092,7 @@ void cUnlockPanel::FUN_00e49a40(IRefCounted* mission)
     mbNoMission = (mMission.mp == 0);
     bool inSpace = (GetCurrentGameMode() == 0x1654c00);
     if (mLayout.mp == 0) {
-        cSPUILayout_s00e4_9a40* layout = (cSPUILayout_s00e4_9a40*)FUN_00f473a0(0x18, "Simulator", 0, 0, 0, 0);
+        cSPUILayout_s00e4_9a40* layout = (cSPUILayout_s00e4_9a40*)operator new[](0x18, "Simulator", 0, 0, 0, 0);
         layout = layout != 0 ? layout->Construct() : 0;
         mLayout.Set(layout);
         Key key;
@@ -4103,7 +4102,7 @@ void cUnlockPanel::FUN_00e49a40(IRefCounted* mission)
         ((cSPUILayout_s00e4_9a40*)mLayout.mp)->Init(key, true, 0xec2fd2c3);
     }
     if (mAbilities.mp == 0) {
-        cVehicleAbilities* abilities = (cVehicleAbilities*)FUN_00f473a0(0x70, "UI", 0, 0, 0, 0);
+        cVehicleAbilities* abilities = (cVehicleAbilities*)operator new[](0x70, "UI", 0, 0, 0, 0);
         abilities = abilities != 0
                   ? abilities->Init(inSpace ? 0x410a9c37 + 0x9ea3031a : 0x9ea3031a)
                   : 0;
@@ -4111,7 +4110,7 @@ void cUnlockPanel::FUN_00e49a40(IRefCounted* mission)
     }
     if (mpAnimator == 0) {
         cMissionCardAnimator* animator =
-            (cMissionCardAnimator*)FUN_00f473a0(0x20, "UI/UnlockCardAnimator", 0, 0, 0, 0);
+            (cMissionCardAnimator*)operator new[](0x20, "UI/UnlockCardAnimator", 0, 0, 0, 0);
         mpAnimator = animator != 0 ? animator->Init() : 0;
     }
     cSPUILayout_s00e4_9a40* layout = (cSPUILayout_s00e4_9a40*)mLayout.mp;
@@ -4152,7 +4151,7 @@ void cKeyQueue::FUN_00e49db0()
     Key12* next = mpCur + 1;
     if (next == mpCurEnd) {
         if (mpCurPage != 0)
-            FUN_00f47380(mpCurPage);
+            operator delete[](mpCurPage);
         Key12** slot = mppCurSlot + 1;
         mppCurSlot = slot;
         mpCurPage = *slot;
@@ -4168,7 +4167,7 @@ void cKeyQueue::FUN_00e49df0(Key12* key)
     Key12 copy = *key;
     if ((mppBackSlot - mppBase) + 1 >= mnCapacity)
         FUN_00e49820(1, 1);
-    Key12* page = (Key12*)FUN_00f473a0(0xc0, "Simulator", 0, 0,
+    Key12* page = (Key12*)operator new[](0xc0, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
     mppBackSlot[1] = page;

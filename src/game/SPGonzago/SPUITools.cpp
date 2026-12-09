@@ -12,6 +12,7 @@ extern "C" char g_149c67c[];
 #include "SP/cSPMission.h"
 #include "cSPUILayout.h"
 #include "SP/cString.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cInputStrategy.h"
@@ -715,7 +716,6 @@ void __fastcall FUN_00e18a30(void* win);             // 0x00e18a30 ShutdownA
 bool __cdecl    FUN_00571db0(void* h, uint32_t a, uint32_t b, uint32_t c, uint32_t d); // 0x00571db0
 extern "C" bool FUN_00e0a4c0(); // 0x00e0a4c0
 extern "C" void FUN_00663860(); // 0x00663860 feed AddWindow
-void* __cdecl   FUN_00f473a0(int size, const char* name, int a, int b, int c, int d); // operator_new
 extern "C" void* FUN_00e36650(); // 0x00e36650
 struct Vec3_s0107 {
     float x, y, z;
@@ -1021,7 +1021,7 @@ void cToolWindow::FUN_0107ac90(int a1, int a2, int a3, int a4)
     float* r = (float*)((void*(__thiscall*)(void*)) (*(void***)obj)[0x38 / 4])(obj);
     SetLineY(r[2] - r[0]);
     mString.Load(0x2db6dad3, 0x65672cb, 0);
-    void* mem = FUN_00f473a0(0x6c, "UI/cSPUIFeedList", 0, 0, 0, 0);
+    void* mem = operator new[](0x6c, "UI/cSPUIFeedList", 0, 0, 0, 0);
     FeedList* created;
     if (mem != 0)
         created = (FeedList*)((void *(__thiscall *)(void *))FUN_00663040)(mem);
