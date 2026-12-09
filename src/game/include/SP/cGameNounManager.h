@@ -32,18 +32,14 @@ namespace SP {
 class cGameNounManager : public EA::Messaging::IHandlerRC /* +0x0 */, public SP::cGonzagoSubsystem /* +0x4 */ {
  public:
   struct tGameDataVector;
-  // dev size 0x8 -> retail: the element vector sits right behind the vptr (retail reads begin/end at +0x4/+0x8, 0x00b25f40)
+  // retail: no vptr; the dirty byte is at +0x0 and the element vector at +0x4 (0x00b201a0 writes the byte at +0 of each map value; 0x00b25f40 reads begin/end at +0x4/+0x8)
   struct tGameDataVector {
    public:
-    // vtable retail address unknown ((retail vtable not located)): 2 retail slots, 2 dev slots
-    virtual ~tGameDataVector();                                            // slot 0, (no retail slot), dtor body dev only
-    virtual void slot_1();                                                 // slot 1, (no retail slot), UNNAMED
-
     tGameDataVector();                                                     // dev only
 
    public:  // data (retail offsets)
-    eastl::vector<SP::cGameData *, eastl::sp_vector_allocator> mObjects;  // 0x004 retail: begin/end read by 0x00b25f40
-    bool dirty;                                                  // 0x018 relaid
+    bool dirty;                                                  // 0x000 retail
+    eastl::vector<SP::cGameData *, eastl::sp_vector_allocator> mObjects;  // 0x004 retail
   };
   // sizeof(tGameDataVector) unverified
 
@@ -94,14 +90,14 @@ class cGameNounManager : public EA::Messaging::IHandlerRC /* +0x0 */, public SP:
   SP::cHerd * GetAvatarHerd();                                           // dev only
   void SetPlayerTribe(SP::cTribe *);                                     // dev only
   SP::eTechLevel GetTechLevel(SP::cGameData const *) const;              // dev only
-  void DirtyGameDataVectorMap(SP::cGameData *);                          // dev only, private
+  void DirtyGameDataVectorMap(SP::cGameData *);                          // 0x00b201a0, private
   void ErasePosseMember(SP::cSPCreatureAnimal *);                        // dev only
   int GetObjectCount(EA::COM::ClassId);                                  // dev only
   SP::cGameData * GetNounByID(unsigned int);                             // dev only
   void ClearDeletedGameDataVectorMap();                                  // dev only, private
   SP::cGameData * GetPrimaryPoliticalEntity(unsigned int) const;         // dev only
   SP::eTechLevel GetTechLevel(unsigned int) const;                       // dev only
-  void RemoveFromNounList(SP::cGameData *);                              // dev only, private
+  void RemoveFromNounList(SP::cGameData *);                              // 0x00b20d30, private
   SP::cNest * CreateNest(cSPVector3 const &, SP::cHerd *, bool, unsigned int); // dev only
   eastl::basic_string<char, eastl::allocator> GetDebugString(SP::eTechLevel) const; // dev only
   void AssertPrimaryPoliticalEnities(bool) const;                        // dev only

@@ -14,4 +14,8 @@ bool AlwaysTrue();
 
 }  // namespace SP
 
+// 0x00b222a0: builds the registered class sets and checks each against the registry. Takes nothing (retail's callers pass the
+// manager in ecx, which it ignores).
+void ValidateClassSets();
+
 #endif  // GAME_SP_GAMENOUNMANAGERHELPERS_H

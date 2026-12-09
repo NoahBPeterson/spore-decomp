@@ -1,13 +1,23 @@
 {
   "SP::cGameNounManager::tGameDataVector": {
-    "remove": ["dirty"],
-    "append": [
-      {"name": "mObjects", "desc": "struct:eastl::vector<SP::cGameData*,eastl::sp_vector_allocator>", "size": 20},
-      {"name": "dirty", "desc": "prim:bool", "size": 1}
+    "remove": [
+      "dirty"
     ],
-    "evidence": "GetCivilizationById 0x00b25f40 (and 0x00b25c30, 0x00b25ee0) read the vector GetGameDataVector 0x00b21340 returns as begin at +0x4 and end at +0x8 (count = (end - begin) / 4); the dev PDB's `dirty` was re-laid onto +0x4 and so hid them. The element vector comes first, dirty behind it."
+    "append": [
+      {
+        "name": "dirty",
+        "desc": "prim:bool",
+        "size": 4
+      },
+      {
+        "name": "mObjects",
+        "desc": "struct:eastl::vector<SP::cGameData*,eastl::sp_vector_allocator>",
+        "size": 20
+      }
+    ],
+    "evidence": "retail tGameDataVector has no vptr: MarkFeedback 0x00b201a0 stores 1 / tests the byte at +0 of each value of the map at this+0x94, and GetCivilizationById 0x00b25f40 reads the element vector's begin/end at +0x4/+0x8 (count = (end - begin) / 4). The dev PDB's vptr and `dirty` are re-laid accordingly."
   },
   "SP::cGameNounManager": {
-    "evidence": "SP::cGameNounManager::GetCivilizationById is 0x00b25f40 and GetPlayerCivilization 0x00b25fb0 (the retail names pdb_names.json places there); both are defined in SPGonzago/SPGameNounManager.cpp and callable through this header."
+    "evidence": "SP::cGameNounManager::GetCivilizationById is 0x00b25f40 and GetPlayerCivilization 0x00b25fb0 (the retail names pdb_names.json places there); both are defined in SPGonzago/SPGameNounManager.cpp and callable through this header. RemoveNoun 0x00b225d0 calls 0x00b20d30 (dev RemoveFromNounList, private) and 0x00b201a0 (dev DirtyGameDataVectorMap, private): the header places both so callers and the unmatched check bind them."
   }
 }

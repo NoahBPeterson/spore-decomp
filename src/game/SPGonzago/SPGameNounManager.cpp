@@ -13,6 +13,7 @@ extern "C" char g_145ef78[];
 #define _VA_LIST_DEFINED   // the slices' own va_list typedef wins over <vadefs.h> (rewrite.py)
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cHerd.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "EA/Audio/IPrimitive.h"
 #include "SP/cArtilleryProjectile.h"
@@ -2911,13 +2912,13 @@ void __thiscall cGameNounManager::Dummy225b0()
 }
 
 // @ 0x00b225d0
-void __thiscall cGameNounManager::RemoveNoun(cNoun* n)
+void SP::cGameNounManager::RemoveNoun(SP::cGameData* n)
 {
-    n->removed = true;
-    ARC<cNoun> a(n);
+    n->mRetailBool20 = true;
+    EA::AutoRefCount<SP::cGameData> a(n);
     mTempNouns.push_back(a);
-    PostRemove(n);
-    PostRemove2(n);
+    RemoveFromNounList(n);
+    DirtyGameDataVectorMap(n);
 }
 
 // @ 0x00b22650
@@ -2949,7 +2950,7 @@ void __thiscall cGameNounManager::RemoveNounsWithInterface(unsigned id)
 }
 
 // @ 0x00b22930
-void __thiscall cGameNounManager::RemoveHerd(cNoun* herd)
+void SP::cGameNounManager::RemoveHerd(SP::cHerd* herd)
 {
     RemoveNoun(herd);
     if (mAvatarHerd == herd) mAvatarHerd = 0;
@@ -3270,15 +3271,15 @@ void cGameNounManager_s00b2_30b0::FUN_00b23450(cNoun_s00b2_30b0* pObject)
     }
 }
 // @ 0x00b234c0
-void cGameNounManager_s00b2_30b0::ClearPosseMembers()
+void SP::cGameNounManager::ClearPosseMembers()
 {
-    cRefVector* pPosse = &mPart.mPosse058;
+    eastl::vector<EA::AutoRefCount<SP::cSPCreatureAnimal>, eastl::sp_vector_allocator>* pPosse = &mPosseMembers;
     int32_t nCount = (int32_t)(pPosse->mpEnd - pPosse->mpBegin);
     int32_t i = 0;
     while (i < nCount)
     {
-        cNoun_s00b2_30b0* pMember = pPosse->mpBegin[i].mpObject;
-        pMember->mn0b58 &= 0xfffffeff;
+        SP::cSPCreatureAnimal* pMember = pPosse->mpBegin[i].mpObject;
+        pMember->mGeneralFlags &= 0xfffffeff;
         ++i;
     }
     pPosse->erase(pPosse->mpBegin, pPosse->mpEnd);
