@@ -45,8 +45,6 @@ extern void HashtableFind(void* table, void* outIter, const unsigned int* key); 
 extern void HashtableEraseKey(void* table, const unsigned int* key);                          // 0x00a460d0
 extern void HashtableInsertNode(void* table, void* listPtr, const unsigned int* key, void* hint); // 0x00902290
 extern void DequeClearStorage(void* deque);                                                   // 0x00996460
-extern void* DequeMoveRangeForward(void* dst, void* ret, const void* first, const void* last, int count); // 0x00884ed0
-extern void DequeMoveRangeBackward(void* dst, const void* first, const void* last, int count); // 0x00884f40
 
 static inline void CopyMessage(Message& dst, const Message& src)
 {
@@ -124,8 +122,25 @@ struct ServerDtorHelper : public EA::Messaging::Server {
     void dtor_impl(); // 0x00884fb0
 };
 
+struct DequeFalseTag { DequeFalseTag() {} };
+
+static inline int DequeIterDiff(const MessageDequeIterBase& a, const MessageDequeIterBase& b)
+{
+    return (int)(8 * ((a.mpCurrentArrayPtr - b.mpCurrentArrayPtr) - 1)) + (int)(a.mpCurrent - a.mpBegin) + (int)(b.mpEnd - b.mpCurrent);
+}
+
+struct DequeDecrement {};
+
 struct MessageDequeIter : public MessageDequeIterBase {
     MessageDequeIter() {}
+    MessageDequeIter(const MessageDequeIterBase& x, DequeDecrement)
+    {
+        mpCurrent = x.mpCurrent;
+        mpBegin = x.mpBegin;
+        mpEnd = x.mpEnd;
+        mpCurrentArrayPtr = x.mpCurrentArrayPtr;
+        dec();
+    }
     MessageDequeIter(const MessageDequeIter& o)
     {
         mpCurrent = o.mpCurrent;
@@ -141,6 +156,8 @@ struct MessageDequeIter : public MessageDequeIterBase {
         mpCurrentArrayPtr = o.mpCurrentArrayPtr;
         return *this;
     }
+    __declspec(noalias) void* moveForward(MessageDequeIter* ret, const MessageDequeIter* second, const MessageDequeIter* next, DequeFalseTag tag); // 0x00884ed0
+    __declspec(noalias) void moveBackward(MessageDequeIter* dst, const MessageDequeIter* end2, DequeFalseTag tag);                // 0x00884f40
     MessageDequeIter& advanceBy(int n);
     MessageDequeIter& inc()
     {
@@ -153,7 +170,28 @@ struct MessageDequeIter : public MessageDequeIterBase {
         }
         return *this;
     }
+    MessageDequeIter& next()
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 8;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    MessageDequeIter& dec()
+    {
+        if (mpCurrent == mpBegin) {
+            --mpCurrentArrayPtr;
+            mpBegin = *mpCurrentArrayPtr;
+            mpEnd = mpBegin + 8;
+            mpCurrent = mpEnd;
+        }
+        --mpCurrent;
+        return *this;
+    }
     MessageDequeIter add(int n) const;
+    __declspec(noalias) MessageDequeIter* addInto(MessageDequeIter* out, int n) const; // 0x00883d90
     void SetSubarray(Message** pNewArrayPtr)
     {
         mpCurrentArrayPtr = pNewArrayPtr;
@@ -194,8 +232,8 @@ struct MessageDeque : public MessageDequeBase {
     void pushFront(const Message* value);                                   // 0x008848a0
     void pushBack(const Message* value);                                    // 0x008848e0
     HandlerListIter insertNode(HandlerListIter position, const HandlerInfo& info); // 0x00884260
-    Message** insert(Message** out, Message* pos, Message* pb, Message* pe, Message** pa, Message* val); // 0x00885610
-    Message** DoInsertValue(Message** out, Message* pos, Message* pb, Message* pe, Message** pa, Message* val); // 0x00885010
+    MessageDequeIter insert(MessageDequeIter position, const Message* value); // 0x00885610
+    MessageDequeIter DoInsertValue(MessageDequeIter position, const Message* value); // 0x00885010
     void destroy();                                                         // 0x008841f0
 };
 
@@ -919,97 +957,49 @@ void ServerDtorHelper::dtor_impl()
 }
 
 // @ 0x00885010
-Message** MessageDeque::DoInsertValue(Message** out, Message* pos, Message* pb, Message* pe, Message** pa, Message* val)
+MessageDequeIter MessageDeque::DoInsertValue(MessageDequeIter position, const Message* value)
 {
-    Message v = *val;
-    (void)pe;
+    Message valueSaved;
+    CopyMessage(valueSaved, *value);
 
-    int off = (int)(this->mItBegin.mpEnd - this->mItBegin.mpCurrent)
-            + ((int)(pa - this->mItBegin.mpCurrentArrayPtr) * 8)
-            + (int)(pos - pb)
-            - 8;
-    int size = (int)(this->mItEnd.mpCurrent - this->mItEnd.mpBegin) - 8
-             + ((int)(this->mItEnd.mpCurrentArrayPtr - this->mItBegin.mpCurrentArrayPtr) * 8);
+    const int i = DequeIterDiff(position, this->mItBegin);
 
-    MessageDequeIter dstIter;
+    if (i < (int)((unsigned int)DequeIterDiff(this->mItEnd, this->mItBegin) / 2)) {
+        this->pushFront(this->mItBegin.mpCurrent);
 
-    if (off < (int)((unsigned)(size + (int)(this->mItBegin.mpEnd - this->mItBegin.mpCurrent)) >> 1)) {
-        Message* cur = this->mItBegin.mpCurrent;
-        if (cur == this->mItBegin.mpBegin) {
-            this->pushFrontAux(cur);
-        } else {
-            Message* d = cur - 1;
-            this->mItBegin.mpCurrent = d;
-            if (d != 0)
-                *d = *cur;
-        }
-        dstIter = static_cast<MessageDequeIter&>(this->mItBegin).add(off);
+        position = static_cast<MessageDequeIter&>(this->mItBegin).add(i);
 
-        MessageDequeIter iterNext = dstIter;
-        iterNext.inc();
-
-        MessageDequeIter srcFirst;
-        srcFirst.mpCurrent = this->mItBegin.mpCurrent + 1;
-        srcFirst.mpBegin = this->mItBegin.mpBegin;
-        srcFirst.mpEnd = this->mItBegin.mpEnd;
-        srcFirst.mpCurrentArrayPtr = this->mItBegin.mpCurrentArrayPtr;
-        if (srcFirst.mpCurrent == srcFirst.mpEnd) {
-            ++srcFirst.mpCurrentArrayPtr;
-            srcFirst.mpCurrent = *srcFirst.mpCurrentArrayPtr;
-            srcFirst.mpBegin = srcFirst.mpCurrent;
-            srcFirst.mpEnd = srcFirst.mpCurrent + 8;
-        }
-
-        MessageDequeIter srcSecond = srcFirst;
-        srcSecond.inc();
+        MessageDequeIter newPosition(position);
+        newPosition.next();
+        MessageDequeIter oldBegin(static_cast<MessageDequeIter&>(this->mItBegin));
+        oldBegin.next();
+        MessageDequeIter oldBeginPlus1(oldBegin);
+        oldBeginPlus1.next();
 
         MessageDequeIter ret;
-        DequeMoveRangeForward(&srcFirst, &ret, &srcSecond, &iterNext, size);
+        oldBegin.moveForward(&ret, &oldBeginPlus1, &newPosition, DequeFalseTag());
     } else {
-        Message* prevEnd = this->mItEnd.mpCurrent;
-        if (prevEnd == this->mItEnd.mpBegin)
-            prevEnd = this->mItEnd.mpCurrentArrayPtr[-1] + 8;
-        Message* curEnd = this->mItEnd.mpCurrent;
-        if (curEnd + 1 == this->mItEnd.mpEnd) {
-            this->pushBackAux(prevEnd - 1);
-        } else {
-            this->mItEnd.mpCurrent = curEnd + 1;
-            if (curEnd != 0)
-                *curEnd = *(prevEnd - 1);
-        }
-        dstIter = static_cast<MessageDequeIter&>(this->mItBegin).add(off);
+        MessageDequeIter last(static_cast<MessageDequeIter&>(this->mItEnd));
+        last.dec();
+        this->pushBack(last.mpCurrent);
 
-        MessageDequeIter end1;
-        end1.mpCurrent = this->mItEnd.mpCurrent;
-        end1.mpBegin = this->mItEnd.mpBegin;
-        end1.mpEnd = this->mItEnd.mpEnd;
-        end1.mpCurrentArrayPtr = this->mItEnd.mpCurrentArrayPtr;
-        if (end1.mpCurrent == end1.mpBegin) {
-            --end1.mpCurrentArrayPtr;
-            end1.mpBegin = *end1.mpCurrentArrayPtr;
-            end1.mpEnd = end1.mpBegin + 8;
-            end1.mpCurrent = end1.mpEnd;
-        }
-        --end1.mpCurrent;
+        position = static_cast<MessageDequeIter&>(this->mItBegin).add(i);
 
-        MessageDequeIter end2 = end1;
-        if (end2.mpCurrent == end2.mpBegin) {
-            --end2.mpCurrentArrayPtr;
-            end2.mpBegin = *end2.mpCurrentArrayPtr;
-            end2.mpEnd = end2.mpBegin + 8;
-            end2.mpCurrent = end2.mpEnd;
-        }
-        --end2.mpCurrent;
+        MessageDequeIter oldBack(static_cast<MessageDequeIter&>(this->mItEnd));
+        oldBack.dec();
+        MessageDequeIter oldBackMinus1(oldBack);
+        oldBackMinus1.dec();
 
-        DequeMoveRangeBackward(&end1, &dstIter, &end2, size);
+        oldBack.moveBackward(&position, &oldBackMinus1, DequeFalseTag());
     }
 
-    *dstIter.mpCurrent = v;
-    out[0] = dstIter.mpCurrent;
-    out[1] = dstIter.mpBegin;
-    out[2] = dstIter.mpEnd;
-    out[3] = reinterpret_cast<Message*>(dstIter.mpCurrentArrayPtr);
-    return out;
+    position.mpCurrent->mId = valueSaved.mId;
+    position.mpCurrent->mpMessageRC = valueSaved.mpMessageRC;
+    position.mpCurrent->mpHandlerRC = valueSaved.mpHandlerRC;
+    position.mpCurrent->mnPriority = valueSaved.mnPriority;
+    position.mpCurrent->mpHandlerFunction = valueSaved.mpHandlerFunction;
+    position.mpCurrent->mpHandlerFunctionContext = valueSaved.mpHandlerFunctionContext;
+    return position;
 }
 
 // @ 0x008853b0
@@ -1102,42 +1092,17 @@ void EA::Messaging::Server::MessageSend(unsigned int id, void* arg, EA::Messagin
 }
 
 // @ 0x00885610
-Message** MessageDeque::insert(Message** out, Message* pos, Message* pb, Message* pe, Message** pa, Message* val)
+MessageDequeIter MessageDeque::insert(MessageDequeIter position, const Message* value)
 {
-    Message* e = this->mItEnd.mpCurrent;
-    if (pos == e) {
-        if (e + 1 == this->mItEnd.mpEnd) {
-            this->pushBackAux(val);
-        } else {
-            this->mItEnd.mpCurrent = e + 1;
-            if (e != 0)
-                *e = *val;
-        }
-        out[0] = this->mItEnd.mpCurrent;
-        out[1] = this->mItEnd.mpBegin;
-        out[2] = this->mItEnd.mpEnd;
-        Message** a = this->mItEnd.mpCurrentArrayPtr;
-        out[3] = reinterpret_cast<Message*>(a);
-        if (out[0] == out[1]) {
-            --a;
-            out[3] = reinterpret_cast<Message*>(a);
-            Message* b = a[0];
-            out[1] = b;
-            out[2] = b + 8;
-            out[0] = b + 8;
-        }
-        out[0] = out[0] - 1;
-        return out;
+    if (position.mpCurrent == this->mItEnd.mpCurrent) {
+        this->pushBack(value);
+        return MessageDequeIter(this->mItEnd, DequeDecrement());
     }
-    if (pos == this->mItBegin.mpCurrent) {
-        this->pushFront(val);
-        out[0] = this->mItBegin.mpCurrent;
-        out[1] = this->mItBegin.mpBegin;
-        out[2] = this->mItBegin.mpEnd;
-        out[3] = reinterpret_cast<Message*>(this->mItBegin.mpCurrentArrayPtr);
-        return out;
+    if (position.mpCurrent == this->mItBegin.mpCurrent) {
+        this->pushFront(value);
+        return static_cast<MessageDequeIter&>(this->mItBegin);
     }
-    return DoInsertValue(out, pos, pb, pe, pa, val);
+    return DoInsertValue(position, value);
 }
 
 // @ 0x00885710
@@ -1160,8 +1125,12 @@ void EA::Messaging::MessageQueue::InsertMessage(const Message& msg)
                     Message* be = d.mItBegin.mpEnd;
                     while (b != e) {
                         if (b->mnPriority < prio) {
-                            Message* o[4];
-                            d.insert(o, b, cur, be, arr, const_cast<Message*>(&msg));
+                            MessageDequeIter it;
+                            it.mpCurrent = b;
+                            it.mpBegin = cur;
+                            it.mpEnd = be;
+                            it.mpCurrentArrayPtr = arr;
+                            d.insert(it, &msg);
                             return;
                         }
                         ++b;
@@ -1183,8 +1152,12 @@ void EA::Messaging::MessageQueue::InsertMessage(const Message& msg)
                     if (e == pb2)
                         last2 = arr2[-1] + 8;
                     if (prio <= last2[-1].mnPriority) {
-                        Message* o[4];
-                        d.insert(o, e, pb2, ee, arr2, const_cast<Message*>(&msg));
+                        MessageDequeIter it;
+                        it.mpCurrent = e;
+                        it.mpBegin = pb2;
+                        it.mpEnd = ee;
+                        it.mpCurrentArrayPtr = arr2;
+                        d.insert(it, &msg);
                         return;
                     }
                     if (e == pb2) {
