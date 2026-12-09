@@ -19,11 +19,9 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
 
 // unnamed retail callees and globals (address in the comment)
-extern uint32_t g_016a0958;      // next instance id
-extern float g_016a0960;         // default position x
-extern float g_016a0964;         // default position y
-extern float g_016a0968;         // default position z
-extern float g_016a09ac;         // animation duration
+uint32_t gNextEventInstanceId;   // next instance id
+float gDefaultEventPosition[3];  // default position x, y, z
+float gAlphaFadeDuration;        // animation duration
 extern float g_016a0a5c;         // iconic-mode lead time
 extern float g_016a0adc;         // iconic-mode threshold
 extern float g_016a0afc;         // fade-in delay
@@ -583,7 +581,7 @@ void cSPUIEventLog::show_iconic_text(cFeedbackEvent* ev, bool iconic)
     AnimRaw anim;
     FUN_007f9340(&anim, &helper);
     float now = SPUIHelpers::GetElapsedSeconds();
-    float dur = (ev->mFlags & 1) ? 0.0f : g_016a09ac;
+    float dur = (ev->mFlags & 1) ? 0.0f : gAlphaFadeDuration;
     uint32_t key = ((uint32_t)win << 8) ^ 0x2b7a911;
 
     AnimRaw tmp;
@@ -688,13 +686,13 @@ cFeedbackEvent::cFeedbackEvent()
     mCategory = 0;
     mScaleIndex = 0;
     mAlphaByte = 0xff;
-    mPosition[0] = g_016a0960;
-    mPosition[1] = g_016a0964;
-    mPosition[2] = g_016a0968;
+    mPosition[0] = gDefaultEventPosition[0];
+    mPosition[1] = gDefaultEventPosition[1];
+    mPosition[2] = gDefaultEventPosition[2];
     mTimeAnimStarted = 0.0f;
     mTimeToLive = g_0143c70;
     mRemoveTime = g_013eb1bc;
-    mInstanceID = ++g_016a0958;
+    mInstanceID = ++gNextEventInstanceId;
     mTypeID = 0;
     mGroupID = 0;
     mpUserData = 0;
@@ -746,9 +744,9 @@ void cSPUIEventLog::update_event_ui_state(cFeedbackEvent* ev)
 
     bool flag;
     if (ev->m60 != 0 ||
-        ev->mPosition[0] != g_016a0960 ||
-        ev->mPosition[1] != g_016a0964 ||
-        ev->mPosition[2] != g_016a0968) {
+        ev->mPosition[0] != gDefaultEventPosition[0] ||
+        ev->mPosition[1] != gDefaultEventPosition[1] ||
+        ev->mPosition[2] != gDefaultEventPosition[2]) {
         flag = true;
     } else if (ev->mpUserData) {
         IRigHost* q = (IRigHost*)ev->mpUserData->QueryInterface(0x1186577);
@@ -843,12 +841,12 @@ void cSPUIEventLog::show_text(cFeedbackEvent* ev, bool b)
     }
     uint32_t key = ((uint32_t)item << 8) ^ 0x2b7a911;
     AnimRaw tmp;
-    float start = g_016a09ac + SPUIHelpers::GetElapsedSeconds();
+    float start = gAlphaFadeDuration + SPUIHelpers::GetElapsedSeconds();
     SPUICreateWindowAnimationTargetShadeAlphaW(&tmp, item, alpha, start, duration, 0, ev, key);
     mpAnimator->AddAnimation(&tmp, ev, key);
     uint32_t key2 = ((uint32_t)item << 8) ^ 0x2b7a911;
     float start2 = SPUIHelpers::GetElapsedSeconds();
-    SPUICreateWindowAnimationTargetShadeAlphaW(&tmp, item, b ? 0 : 0xff, start2, g_016a09ac, 0, ev, key2);
+    SPUICreateWindowAnimationTargetShadeAlphaW(&tmp, item, b ? 0 : 0xff, start2, gAlphaFadeDuration, 0, ev, key2);
     mpAnimator->AddAnimation(&tmp, ev, key2);
     if (b) {
         ev->mFlags &= ~0x400u;
@@ -901,9 +899,9 @@ bool cSPUIEventLog::GetPositionOfLastEvent(float* out)
                 }
             }
             *(Vector3*)out = *(const Vector3*)ev->mPosition;
-            if (out[0] != g_016a0960) return true;
-            if (out[1] != g_016a0964) return true;
-            if (out[2] != g_016a0968) return true;
+            if (out[0] != gDefaultEventPosition[0]) return true;
+            if (out[1] != gDefaultEventPosition[1]) return true;
+            if (out[2] != gDefaultEventPosition[2]) return true;
         }
     }
     return false;
