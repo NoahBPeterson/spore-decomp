@@ -1,0 +1,10 @@
+01567398 gRangeMin
+0156739c gRangeMax
+015673a0 gElementTimerBase
+015673b0 gBeamItemReserve
+015673b4 gMinPlanetItemCount
+01578ba0 gVisiblePlanetReadWriteSerializers
+015b4500 gDefaultOrbit
+0167bb50 gDefaultTransform
+0167bb88 gDefaultTransformInitFlags
+01693efc gZeroVec3

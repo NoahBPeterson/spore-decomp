@@ -1,0 +1,1 @@
+01572b60 Simulator::cEmpire_sAttributes
