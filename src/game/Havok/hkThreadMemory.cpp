@@ -98,7 +98,7 @@ template<> void hkPointerMapBase<unsigned __int64>::FUN_0107e5d0(int numElements
 template class hkPointerMapBase<unsigned long>;
 template class hkPointerMapBase<unsigned __int64>;
 extern void* g_hkStreambufFactorySingleton;   // 0x016e42b4
-#include "_at_01070000_thread_memory.h"
+#include "hkThreadMemory.h"
 static __forceinline int hkSizeToClass(int size)
 {
     if (size <= 8) return 1;
