@@ -4,8 +4,10 @@
 #include "cSPUIAnimator.h"
 #include "cISPUIBehaviorTimeFunction.h"
 
-// Retail inlines the timer's destructor (a release of mpTimeFunction); it needs the complete time function type,
-// which cSPUIAnimator.h only forward-declares, so the inline body lives here.
+// Retail inlines the timer's constructor and destructor (store the vtable and a null mpTimeFunction; release it).
+// Both need the complete time function type, which cSPUIAnimator.h only forward-declares, so the inline bodies
+// live here and cSPUIAnimator.h keeps the dev build's out-of-line declarations.
+inline cSPUIAnimator::cAnimationTimer::cAnimationTimer() {}
 inline cSPUIAnimator::cAnimationTimer::~cAnimationTimer() {}
 
 // 0x007f60d0: a timer that eases in over easeIn and out over easeOut (fractions of duration).

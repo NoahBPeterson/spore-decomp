@@ -25,15 +25,5 @@
       }
     ],
     "evidence": "dev PDB types mActionFunc as a bare function pointer; retail calls it with five arguments and a bool result (see the ActionFunc typedef)"
-  },
-  "cSPUIAnimator::cAnimationTimer": {
-    "decl_overrides": [
-      {
-        "decl": "cAnimationTimer()",
-        "replace": "cAnimationTimer() {}",
-        "evidence": "retail inlines the constructor: SPUICreateAnimationTimerSmoothRamp 0x007f60d0 (byte-exact, returns the timer by value as the dev signature ?SPUICreateAnimationTimerSmoothRamp@@YA?AUcAnimationTimer@cSPUIAnimator@@MMMMM@Z says) stores vtable 0x013f63fc and a null mpTimeFunction into the return slot"
-      }
-    ],
-    "evidence": "inline constructor, as retail compiled it"
   }
 }

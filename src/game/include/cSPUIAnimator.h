@@ -26,7 +26,7 @@ class cSPUIAnimator {
     virtual ~cAnimationTimer();                                            // slot 0, (no retail slot), dtor body dev only
 
     cSPUIAnimator::cAnimationTimer & operator=(cSPUIAnimator::cAnimationTimer const &); // dev only
-    cAnimationTimer() {}                                                   // dev only
+    cAnimationTimer();                                                     // dev only
     cAnimationTimer(cSPUIAnimator::cAnimationTimer const &);               // dev only
 
    public:  // data (retail offsets)
