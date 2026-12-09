@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <intrin.h>
+#include "EA/Allocator/GlobalOperators.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern int* gListSentinel;        // 0x016b44f0
@@ -14,7 +15,6 @@ const char* DebugNameFromSPID(int id);  // 0x00e4bf30
 void  FUN_00e84e40(const char* fmt, ...); // 0x00e84e40
 int   EA_ResourceMan_GetManager();        // 0x0067dcd0 (returns ptr)
 int   FUN_00e823e0();                     // 0x00e823e0
-void  FUN_00f47380(void* p);              // operator delete
 // ---- items of slice s00e819b0 end
 
 // @ 0x00e82140
@@ -125,6 +125,6 @@ void FUN_00e824d0()
     int* p = gListSentinel;
     if (gListSentinel != 0) {
         ((void(__thiscall*)(void*))FUN_00e823e0)(gListSentinel);
-        FUN_00f47380(p);
+        operator delete[](p);
     }
 }

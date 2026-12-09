@@ -10,7 +10,6 @@
 #include "SP/cViewer.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void __cdecl FUN_00f47380(void* pBuffer);   // 0x00f47380 operator delete
 #include <math.h>
 using EA::Audio::ResponseCurve;
 using SP::cViewer;
@@ -23,7 +22,6 @@ struct V3 { float x, y, z; V3() {} V3(const V3& o) : x(o.x), y(o.y), z(o.z) {} V
     V3& operator+=(const V3& o) { x += o.x; y += o.y; z += o.z; return *this; } };
 struct M33 { float m[9]; };
 extern const V3 kZeroVec;                          // 0x0166eae0..e8
-extern "C" void __cdecl FUN_00f47380(void* pBuffer);   // 0x00f47380 operator delete
 class IConfiguration;
 class IHandler;
 struct MessageServer {

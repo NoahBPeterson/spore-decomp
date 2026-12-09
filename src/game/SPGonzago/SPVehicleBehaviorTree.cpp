@@ -30,6 +30,8 @@ extern void* SP_PlanetModel();                   // 0xb3d350
 #include "SP/cCulturalTarget.h"
 #include "SP/cGameData.h"
 #include "SP/cGameNounManager.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "SP/SPUISpaceFuncs.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/cSpatialObject.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -707,8 +709,7 @@ extern "C" void  __cdecl FUN_00dcd590(void*);
 extern "C" void  __cdecl FUN_00dcec60(void*, void*, void*);
 extern "C" void* __cdecl FUN_00dcd6e0(void*, void*, void*);
 extern "C" void  __cdecl FUN_00dc4cc0(void*, void*, void*);
-extern "C" void* __cdecl FUN_00f473a0(int, const char*, int, int, int, int);    // operator_new
-extern "C" void  __cdecl FUN_00f47380(void*);                                   // operator_delete_array
+extern "C" const char g_alloc_13ebb38[];                                        // 0x013ebb38 eastl allocator tag
 extern "C" void  __cdecl FUN_00cd7d10();
 extern "C" void  __cdecl FUN_00d3d420();
 extern "C" void  __cdecl FUN_00ace0f0();
@@ -1817,7 +1818,6 @@ struct State {
 // ---- items of slice s00dcd720 end
 
 // ---- items of slice s00dcf2e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void operator delete[](void* p);   // 0x00f47380
 namespace SP {
 struct cSPVector3 {
     float x, y, z;
@@ -3404,7 +3404,7 @@ bool Idle_Activate(void * pTree, double a2, unsigned int a3, unsigned int a4, nS
       (*pp)->v04();
   }
   if (vec.mpBegin != 0 && ((int32_t*)vec.mpBegin)[-1] != 0)
-    FUN_00f47380(vec.mpBegin);
+    operator delete[](vec.mpBegin);
   return pBest;
 }
 }
@@ -3424,7 +3424,7 @@ void cVehicleTicker_s00dc_77d0::Destroy()
   mpVt08 = &g_vt_147c4b4;
   pVec38->Destroy();
   if (mVoxSoundIds.mpBegin != 0 && ((int32_t*)mVoxSoundIds.mpBegin)[-1] != 0)
-    FUN_00f47380(mVoxSoundIds.mpBegin);
+    operator delete[](mVoxSoundIds.mpBegin);
   mGroupOrders.Destroy();
   mpVt00 = &g_vt_147c468;
   mpVt08 = &g_vt_147c444;
@@ -4268,7 +4268,6 @@ bool __cdecl FUN_00dcd050(BehaviorObj* self, int, int, int, int, Out_s00dcd050* 
 
 // @ 0x00dcd180
 extern "C" void* FUN_00b25f40();                 // NounManager query, thiscall, no args
-extern "C" void  FUN_00435ed0(uint32_t, void*);
 namespace SP {
 bool __cdecl FUN_00dcd180(BehaviorObj* self, int, int, int, int, float* out)
 {
@@ -4286,7 +4285,7 @@ bool __cdecl FUN_00dcd180(BehaviorObj* self, int, int, int, int, float* out)
             void* loco = (char*)self + 0x34;
             if (((char (__thiscall*)(void*))VF(loco, 0x58))(loco)) {
                 void* obj = (void*)EA_Audio_GetSystemAT();
-                FUN_00435ed0(0x67fa83cd, obj ? ((void* (__thiscall*)(void*))VF(obj, 0x20))(obj) : 0);
+                RecordEvent2(0x67fa83cd, obj ? ((uint32_t (__thiscall*)(void*))VF(obj, 0x20))(obj) : 0);
             }
         }
     }
@@ -4664,7 +4663,7 @@ void* TObj::FUN_00dcf180(void* param_2, uint32_t param_3, uint32_t param_4)
     }
     void* buf = 0;
     if (cap2 != 0) {
-        buf = FUN_00f473a0(cap2 * 0x178, "Simulator", 0, 0, 0x13ebb38, 0xd1);
+        buf = operator new[](cap2 * 0x178, "Simulator", 0, 0, g_alloc_13ebb38, 0xd1);
     }
     uint32_t first = v[0];
     uint32_t iVar3 = (uint32_t)FUN_00dcd6e0((void*)first, param_2, buf);
@@ -4677,7 +4676,7 @@ void* TObj::FUN_00dcf180(void* param_2, uint32_t param_3, uint32_t param_4)
     FUN_00dc4cc0(param_2, (void*)last, (void*)(iVar3 + 0x178));
     uint32_t old = v[0];
     if (old != 0 && *(uint32_t*)(old - 4) != 0) {
-        FUN_00f47380((void*)old);
+        operator delete[]((void*)old);
     }
     v[0] = (uint32_t)buf;
     v[1] = iVar4;

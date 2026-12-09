@@ -20,6 +20,7 @@ extern "C" char g_149c590[];
 #include "SP/cSpeciesProfile.h"
 #include "SP/cGameNounManager.h"
 #include "cSPUIAnimator.h"
+#include "SP/cPlayerViews.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
@@ -734,9 +735,7 @@ struct cUITimedTooltip_s0107_7470 {
     Obj* FindWindow(int id, bool flag);                          // 0x00e36650
 };
 struct cTerrainEditor {
-    bool  FUN_00c772c0(int id);     // 0x00c772c0
-    void  FUN_00c77bf0(int id);     // 0x00c77bf0
-    Obj*  GetCurrentTerrainSphere(); // 0x00f67d90
+    SP::cPlayer_s00c7_7380* GetCurrentTerrainSphere(); // 0x00f67d90
 };
 struct cSPSpaceTrading_s0107_7470 {
     void* CreateNPCInventory();     // 0x0103e8e0
@@ -1801,10 +1800,10 @@ void SP::cSPUISpaceTrading_s0107_7470::FUN_01077630()
         for (u32 o = 0; o < 0xc; o += 4)
             ((Fn_v_ppi)VTSLOT(ms2, 0x24))(ms2, target, *(int*)(ids + o));
     }
-    cTerrainEditor* ts = (cTerrainEditor*)((cTerrainEditor*)SP_NounManager())->GetCurrentTerrainSphere();
+    SP::cPlayer_s00c7_7380* ts = ((cTerrainEditor*)SP_NounManager())->GetCurrentTerrainSphere();
     if (ts != 0) {
-        if (ts->FUN_00c772c0(0x670c73c) == false) {
-            ts->FUN_00c77bf0(0x670c73c);
+        if (((cHashTableD*)ts)->Contains(0x670c73c) == false) {
+            ts->HasFlagOrInsert(0x670c73c);
             TradeId ids;
             ids.a = 0x8af87c97;
             ids.b = 0xb1b104;

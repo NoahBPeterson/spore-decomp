@@ -19,6 +19,8 @@ extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include "SP/cGameNounManager.h"
 #include "SP/cLocalInputState.h"
 #include "SP/cTribe.h"
+#include "nSPBehaviorTree/Stimuli.h"
+#include "SPGonzago/GonzagoCreatureHelpers.h"
 using SP::cCommunity;
 
 // ---- items of slice s00d1df40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -46,7 +48,7 @@ struct IVtbl {
 struct IVtblSlot8 {
     virtual void Slot0();
     virtual void Slot4();
-    virtual void* Slot8();                   // 0x08, no stack arguments
+    virtual cSpatialObject* Slot8();                 // 0x08, no stack arguments
 };
 struct NounMgr {
     void* GetPlayerTribe();                      // 0x00bfc5f0
@@ -66,7 +68,7 @@ struct SpeciesMgr {
 struct TuningObj {
     float GetBound(bool flag);                         // 0x004d3d70
 };
-struct Loco { uint32_t mDummy; };
+typedef cSpatialObject Loco;
 struct cCreature {
     uint8_t  pad00[0xc0];
     Loco     mLoco;                                    // +0xc0
@@ -216,10 +218,8 @@ struct cAbilityEntry {
 struct cCreatureBase {
     cCreatureVtbl* mpVtbl;                                   // +0x000
     char  _p004[0xc0 - 0x04];
-    char  mSubC0;                                            // +0x0c0
-    char  _pC1[0x110 - 0xc1];
-    unsigned int mFlags110;                                  // +0x110
-    char  _p114[0x137 - 0x114];
+    Loco  mLoco;                                             // +0x0c0
+    char  _pC1[0x137 - 0xc0 - sizeof(Loco)];
     char  mB137;                                             // +0x137
     char  _p138[0xb20 - 0x138];
     void* mPtrB20;                                           // +0xb20
@@ -250,8 +250,7 @@ struct cCreatureBase {
 void* FUN_00ac80d0(void* obj, void* type);                   // 0x00ac80d0
 void* FUN_00d2e340();                                        // 0x00d2e340
 float FUN_00d38a30(int a, void* b);                          // 0x00d38a30
-void* FUN_00ad26d0(void* p);                                 // 0x00ad26d0
-float FUN_00d99ac0(void* a, void* b, unsigned int c);        // 0x00d99ac0
+cSpatialObject* FUN_00ad26d0(void* p);                               // 0x00ad26d0
 void* FUN_0067cac0();                                        // 0x0067cac0
 char g_1654c10;                                              // 0x01654c10 game-mode tag
 // ---- items of slice s00d1e930 end
@@ -269,13 +268,8 @@ struct ScriptState {
     char pad00[8];
     int  mValue8;                              // 0x08
 };
-struct cAnimHandle {
-    char     pad00[0xc];
-    unsigned mFieldC;                          // +0x0c
-};
-struct CreatureAnim {
-    void*        PlayIdleAnimation(int a, int b);                    // 0x00bc96a0
-    cAnimHandle* FUN_00bc97f0(unsigned f, int a, float t, int b);    // 0x00bc97f0
+struct CreatureAnim : Stimuli {
+    void* PlayIdleAnimation(int a, int b);                    // 0x00bc96a0
 };
 struct CreatureInner {
     char  pad000[0x1a8];
@@ -283,10 +277,7 @@ struct CreatureInner {
 };
 struct CreatureModel {
     char           pad000[8];
-    CreatureAnim   mAnim;                      // 0x08 (the animation state)
-    char           pad009[0x1c8 - 0x09];
-    unsigned       mFlags1c8;                  // 0x1c8
-    unsigned       mFlags1cc;                  // 0x1cc
+    CreatureAnim   mAnim;                      // 0x08 (the animation state, masks at 0x1c8 / 0x1cc)
     unsigned       mTypeId1d8;                 // 0x1d8 (0xb46e8803 / 0x5218bb3 magic ids)
     char           pad1dc[0x600 - 0x1dc];
     CreatureInner* mpInner600;                 // 0x600
@@ -369,7 +360,7 @@ int __cdecl FUN_00d1e4b0(TuningObj* param_1, cCreature* param_2, IVtbl* param_3)
 {
     if (gByte1582df5 != 1) {
         Loco* loco = param_2 ? &param_2->mLoco : 0;
-        float v = FUN_00d99ac0(loco, ((IVtblSlot8*)param_3)->Slot8(), 1);
+        float v = ComputeBodyDistance(loco, ((IVtblSlot8*)param_3)->Slot8(), 1);
         bool flag = ((param_2->mFlagsB58 >> 9) & 1u) != 0;
         float bound = param_1->GetBound(flag);
         if (v < bound)
@@ -629,7 +620,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             self->FUN_00c18370();
             return;
         }
-        if (self->mB137 != 0 || (self->mFlags110 & 0x1000) != 0)
+        if (self->mB137 != 0 || (self->mLoco.mFlags50 & 0x1000) != 0)
             tail = TailUse;
         break;
     }
@@ -706,12 +697,12 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             break;
         cAbilityEntry* entry2 = vt->fnB4(self, index);
         float rangeFactor = FUN_00d38a30(0, self);
-        void* z = FUN_00ad26d0(self->FUN_00c0ee60());
+        cSpatialObject* z = FUN_00ad26d0(self->FUN_00c0ee60());
         float result = g_147a2d8;
         if (z != 0) {
             float bits = g_147a2d8;
             *(unsigned char*)&bits = (unsigned char)(entry2->mMode == 1);
-            result = FUN_00d99ac0((void*)((char*)self + 0xc0), z, *(unsigned int*)&bits);
+            result = ComputeBodyDistance(&self->mLoco, z, *(unsigned int*)&bits);
         }
         if (((self->mB58 >> 9) & 1) != 0
             && !(((entry2->mF0f4 + entry2->mF0a8) * rangeFactor) < result)) {
@@ -788,7 +779,7 @@ unsigned int F_d1f650(AbilityCreature* self, int abilityId)
 
     void** vt = self->mpVftable;
     if (((CreatureTypeVfn)vt[0x20 / 4])(self) == 0x18eb45e
-        && (self->mpModelBC->mFlags1c8 & 0x1000) != 0)
+        && (self->mpModelBC->mAnim.mMask0 & 0x1000) != 0)
         return 1;
 
     AbilityInfo* info = ((ResolveAbilityVfn)vt[0xb4 / 4])(self, abilityId);
@@ -861,7 +852,7 @@ unsigned int F_d1f650(AbilityCreature* self, int abilityId)
             AbilityCreature* leader = (AbilityCreature*)
                 ((cCommunity*)((cGameNounManager_s00d1_f650*)NounManager())->GetPlayerTribe())->GetLeader();
             if (leader == 0 || leader->mByteB5E != 0
-                || (leader->mpModelBC->mFlags1cc & 0x10000) != 0)
+                || (leader->mpModelBC->mAnim.mMask1 & 0x10000) != 0)
                 return 0xb;
             if (FUN_00d1e8d0(self, (void*)abilityId) != 0)
                 return 0xf;
@@ -1104,8 +1095,8 @@ void F_d1fe00(unsigned int abilitySlot)
                     continue;
                 if (found->mpAbilitySlots[idx].mFloat4 < g_kOne)
                     continue;
-                cAnimHandle* h = found->mpModelBC->mAnim.FUN_00bc97f0(0x10000000, 0, g_kTen, 0);
-                h->mFieldC = (unsigned)idx;
+                Stimulus* h = found->mpModelBC->mAnim.Add(0x10000000, 0, g_kTen, 0);
+                h->pad0c[0] = (unsigned)idx;
             }
             FUN_00ad92d0(&vec);
         }
@@ -1150,8 +1141,8 @@ void F_d1fe00(unsigned int abilitySlot)
                     continue;
                 if (found->mpAbilitySlots[idx].mFloat4 < g_kOne)
                     continue;
-                cAnimHandle* h = found->mpModelBC->mAnim.FUN_00bc97f0(0x10000000, 0, g_kTen, 0);
-                h->mFieldC = (unsigned)idx;
+                Stimulus* h = found->mpModelBC->mAnim.Add(0x10000000, 0, g_kTen, 0);
+                h->pad0c[0] = (unsigned)idx;
             }
             FUN_00ad92d0(&vec);
         }

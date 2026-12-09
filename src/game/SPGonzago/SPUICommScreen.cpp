@@ -27,6 +27,7 @@ extern "C" char g_1667bae[];
 #include <math.h>
 #include <intrin.h>
 #include "SP/cPlanet.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cTexturePreload;
@@ -241,7 +242,7 @@ class cLocation_s00dd_2240 {
     uint8_t pad00[0x0c];
     int     mKind_0c;                                        // +0x0c
     bool    IsHomeWorld() const { return mKind_0c == 1; }
-    void*   FUN_006c0200();                                  // 0x006c0200
+    uint32_t FUN_006c0200();                                 // 0x006c0200
     void*   FUN_00ae9da0();                                  // 0x00ae9da0 (thiscall: reads this+0x18, this+0x28)
 };
 }
@@ -258,7 +259,7 @@ class cEmpire_s00dd_2240 {
 namespace SP {
 class cStarManager_s00dd_2240 {
  public:
-    int   GetEmpireByID(void* id);                           // 0x00ba9370
+    int   GetEmpireByID(uint32_t id);                         // 0x00ba9370
     void* FUN_00885c90();                                    // 0x00885c90
     void* FUN_00bce4c0();                                    // 0x00bce4c0
 };
@@ -274,7 +275,6 @@ namespace SP {
 class cGameNounManager_s00dd_2240 {
  public:
     int   GetPlayerCivilization();                           // 0x00b25fb0
-    void* FUN_00b25f40(void* id);                            // 0x00b25f40
 };
 }
 namespace SP {
@@ -443,7 +443,7 @@ namespace SP {
 float  FUN_00bd80d0(void* p);                                // 0x00bd80d0
 }
 namespace SP {
-void   FUN_00e2e6e0(void* p, void* q);                       // 0x00e2e6e0
+void   FUN_00e2e6e0(uint32_t p, void* q);                       // 0x00e2e6e0
 }
 namespace SP {
 void   FUN_006572f0(void* a, void* b);                       // 0x006572f0
@@ -742,7 +742,6 @@ void         FUN_00807690(void* obj, int flag);             // 0x00807690
 void         FUN_008076f0(void* obj);                       // 0x008076f0
 void         SetImageFromKey(cUIWindow* w, int key);        // 0x00e2f5c0
 unsigned int ColorRGBToU32(const void* color);              // 0x00458a40
-void         FUN_00f47380(void* p);                         // 0x00f47380
 void         EA_Messaging_RemoveHandler(int id, int a, int b, int c, int d);  // 0x00571db0
 void cSPUICommScreen_s00dd_30d0::SetSourceAndTarget(cUIWindow* source, cCity* target)
 {
@@ -1687,9 +1686,9 @@ void cSPUICommScreen::FUN_00dd2820()
     }
     else
     {
-        void* u = loc->FUN_006c0200();
+        uint32_t u = loc->FUN_006c0200();
         int i = ((cStarManager_s00dd_2240*)StarManager())->GetEmpireByID(u);
-        IWin* p = (IWin*)((cGameNounManager_s00dd_2240*)NounManager())->FUN_00b25f40(u);
+        IWin* p = (IWin*)((cGameNounManager*)NounManager())->GetCivilizationById(u);
         IWin* old = mpObjBc;
         if (p != old)
         {
@@ -2222,7 +2221,7 @@ cSPUICommScreen_s00dd_30d0::~cSPUICommScreen_s00dd_30d0()
     _ReadWriteBarrier();   // retail keeps the two vptr stores at the very top
     if (((int)(((char*)mpArrayF4 - (char*)mpArrayEc) & 0xfffffffe) > 2)
         && mpArrayEc != 0) {
-        FUN_00f47380(mpArrayEc);
+        operator delete[](mpArrayEc);
     }
 
     if (mHandlerD8 != 0) {

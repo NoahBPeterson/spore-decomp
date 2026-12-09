@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "hkVector4.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorModel.h"
@@ -493,7 +494,6 @@ void FUN_005ce680(void* spine, float a, uchar* p,
 void FUN_0049fbd0(void* block, const float* vec,
                   const float* mat, int flag);       // 0x0049fbd0  RepinBlockToTorso
 void FUN_005bdd90(void* key, void* parent, void* val, uint flag);  // 0x005bdd90
-void FUN_00f47380(void* p);                          // 0x00f47380  operator delete
 void* FUN_0044ae00(void* blk, int a, int b);         // 0x0044ae00  cSPEditorBlock::GetBBox
 void* FUN_005bd7c0(void* self, void* out, float a,
                    float b, float c);                // 0x005bd7c0  PickPlaneOfSymmetry
@@ -651,7 +651,7 @@ void cSPEditorManipulationTranslateCreature_s005b_dca0::fn5de60()
     p = ((void**)mLimbsBegin)[i];
     if (p != 0) {
       ((cSPEditorLimbStructure*)p)->Destroy();
-      FUN_00f47380(p);
+      operator delete[](p);
     }
   }
   // inlined vector::erase(begin(), end()): the tail length (mpEnd - last) is not folded
@@ -908,7 +908,7 @@ uint cSPEditorManipulationTranslateCreature_s005b_dca0::fn5e500(float param_2, f
       ((void (*)(void))vtbl[2])();
     }
   }
-  if (p3 != 0 && p3[-1] != 0) FUN_00f47380(p3);
+  if (p3 != 0 && p3[-1] != 0) operator delete[](p3);
 
   return 1;
 }

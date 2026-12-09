@@ -28,6 +28,7 @@ extern "C" char g_1452970[];
 #include "EA/Messaging/IHandlerRC.h"
 #include "EA/ArgScript/cIParser.h"
 #include "EA/Messaging/Server.h"
+#include "EA/Messaging/HandlerHelpers.h"
 #include "EA/Audio/FactoryBinarySampleData.h"
 #include "EA/Thread/Thread.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
@@ -2669,11 +2670,11 @@ public:
     virtual void Hook1f0();                                     // +0x1f0
 
     Gap<1> pad04;                       // +0x04
-    void* mpMessageHandler;             // +0x08
-    uint32_t mHandlerArg0;              // +0x0c
-    uint32_t mHandlerArg1;              // +0x10
-    uint32_t mHandlerArg2;              // +0x14
-    uint32_t mHandlerArg3;              // +0x18
+    EA::Messaging::Server* mpMessageHandler;   // +0x08
+    EA::Messaging::IHandler* mHandlerArg0;     // +0x0c
+    const unsigned int* mHandlerArg1;          // +0x10
+    unsigned int mHandlerArg2;                 // +0x14
+    int mHandlerArg3;                          // +0x18
     Gap<(0x90 - 0x1c) / 4> pad1c;
     uint32_t mCommandBufferSize;        // +0x90
     uint8_t pad94[2];
@@ -2780,7 +2781,6 @@ public:
     void InsertMapped(HashIter_s00a3_1170* out, const PolyPair* value, uint8_t flag);  // 0x00a2f510
     bool FUN_00a31dc0(uint32_t key, void* query);   // 0x00a31dc0
 };
-void __cdecl FUN_00571db0(void* handler, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // Messaging::RemoveHandler
 void __cdecl FUN_011e5d30();                                        // filesys_destroy
 void __cdecl FUN_00e25bd0(void* first, void* last);                 // eastl::vector::erase(first, last)
 void __cdecl FUN_00926410(void* p);                                 // list-node release
@@ -10868,9 +10868,9 @@ bool cSystem::ShutdownAT()
     Hook1cc();
 
     if (mpMessageHandler) {
-        void* handler = mpMessageHandler;
+        EA::Messaging::Server* handler = mpMessageHandler;
         mpMessageHandler = 0;
-        FUN_00571db0(handler, mHandlerArg0, mHandlerArg1, mHandlerArg2, mHandlerArg3);
+        EA::Messaging::RemoveHandler(handler, mHandlerArg0, mHandlerArg1, mHandlerArg2, mHandlerArg3);
     }
 
     if (mpStreamPoolDefault) {

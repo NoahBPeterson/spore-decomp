@@ -16,6 +16,7 @@ extern "C" wchar_t* __cdecl wcscpy(wchar_t*, const wchar_t*);
 
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Messaging/HandlerHelpers.h"
 #include "EA/LimitStopwatch.h"
 #include "EA/Variant.h"
 #include "EA/Stopwatch.h"
@@ -292,6 +293,7 @@ public:
     bool AllocateNewBlock(uint32 size);                            // 0x00928ba0
     void Init(void* pBlock, uint32 size, void* alloc, void* free, void* ctx); // 0x00928b00
     void Reset();                                                  // 0x00928dc0
+    void FreeTo(char* p);                                           // 0x00928c40
     void* Allocate(uint32 size) {
         if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)size < 0) {
             if (!AllocateNewBlock(size))
@@ -370,41 +372,6 @@ static void AppendTok(XmlTextReader* t, Token* p)
 
 // ---- items of slice s009013e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(wcslen)
-struct ReaderRange {
-    unsigned int m00;   // +0x00
-    unsigned int m04;   // +0x04
-    unsigned int m08;   // +0x08
-    unsigned int m0c;   // +0x0c
-    unsigned int m10;   // +0x10
-    void FUN_00928c40(unsigned int v);   // 0x928c40
-};
-namespace EA {
-namespace XML {
-class XmlTextReader_s0090_13e0 {
-public:
-    char          _pad00[0x10];
-    ReaderRange   mRange;     // +0x10
-    char          _pad24[0x14];
-    int           m38;        // +0x38
-    int           m3c;        // +0x3c
-    int           m40;        // +0x40
-    char          _pad44[0x28];
-    void*         m6c;        // +0x6c
-    char          _pad70[0x0c];
-    int           m7c;        // +0x7c
-
-    bool FUN_009013e0();                       // 0x9013e0
-    void FUN_00901440(int a, int b);           // 0x901440
-    void FUN_00901480(int a, int b, int c);    // 0x901480
-    bool FUN_00901df0();                       // 0x901df0
-    bool FUN_00901e40();                       // 0x901e40
-    char FUN_00901340();                       // 0x901340 Read
-    void FUN_00901220();                       // 0x901220 InitParser
-    char FUN_00900a30(int a, int b);           // 0x900a30
-    char FUN_00900610(int a, int b, int c);    // 0x900610
-};
-}
-}
 extern "C" size_t wcslen(const wchar_t*);
 // ---- items of slice s009013e0 end
 
@@ -412,7 +379,6 @@ extern "C" size_t wcslen(const wchar_t*);
 extern "C" __declspec(dllimport) void* __stdcall GetProcessHeap();
 extern "C" __declspec(dllimport) void* __stdcall HeapAlloc(void*, unsigned long, unsigned int);
 extern char* g_16c8b44;
-extern "C" void  FUN_00571db0(void*, void*, void*, void*, void*);  // 0x00571db0  EA::Messaging::RemoveHandler
 struct Method { void M(); };
 struct Method1 { void FUN_009276c0(void*); };
 struct Method6 { void* M(size_t, int, unsigned, const char*, const char*, int); };
@@ -447,10 +413,10 @@ struct cOnlineTab {
     void* mpFrame78;                // +0x78
     WString16 mUrl;                 // +0x7c
     unsigned int mf88;              // +0x88  (uninitialised here)
-    void* mpHandler;                // +0x8c
-    void* mHandlerArg0;             // +0x90
-    void* mHandlerArg1;             // +0x94
-    int   mHandlerArg2;             // +0x98
+    EA::Messaging::Server* mpHandler;  // +0x8c
+    EA::Messaging::IHandler* mHandlerArg0;  // +0x90
+    const unsigned int* mHandlerArg1;  // +0x94
+    unsigned int mHandlerArg2;      // +0x98
     int   mHandlerArg3;             // +0x9c
 
     bool  FUN_00f46920(void* p);                        // Shutdown
@@ -917,30 +883,28 @@ char XmlTextReader::Read()
 }
 
 // @ 0x009013e0
-namespace EA { namespace XML {
-bool XmlTextReader_s0090_13e0::FUN_009013e0()
+bool XmlTextReader::NextToken()
 {
-    if (m40 != 0)
-        m40 = *(int*)m40;
-    if (m40 == 0) {
-        ReaderRange* r = &mRange;
-        unsigned int v = (unsigned int)m7c;
-        if (v > r->m04 && v < r->m08) {
-            r->m0c = v;
-            r->m10 = v;
+    if (mpCurrentToken != 0)
+        mpCurrentToken = mpCurrentToken->mpNext;
+    if (mpCurrentToken == 0) {
+        EA::Allocator::StackAllocator_s0090_0410* a = (EA::Allocator::StackAllocator_s0090_0410*)mAllocator;
+        char* v = mpTokenBufferEnd;
+        if (v > a->mpCurrentBlock && v < a->mpCurrentBlockEnd) {
+            a->mpCurrentObjectBegin = v;
+            a->mpCurrentObjectEnd = v;
         } else {
-            r->FUN_00928c40(v);
+            a->FreeTo(v);
         }
-        m40 = 0;
-        m3c = 0;
-        m38 = 0;
-        if (!FUN_00901340())
+        mpCurrentToken = 0;
+        mpLastToken = 0;
+        mpFirstToken = 0;
+        if (!Read())
             return false;
-        m40 = m38;
+        mpCurrentToken = mpFirstToken;
     }
     return true;
 }
-}}  // namespace EA::XML
 
 // @ 0x00f46c00
 void cOnlineTab::FUN_00f46c00()
@@ -951,9 +915,9 @@ void cOnlineTab::FUN_00f46c00()
     _ReadWriteBarrier();
 
     if (mpHandler) {
-        void* h = mpHandler;
+        EA::Messaging::Server* h = mpHandler;
         mpHandler = 0;
-        FUN_00571db0(h, mHandlerArg0, mHandlerArg1, (void*)mHandlerArg2, (void*)mHandlerArg3);
+        EA::Messaging::RemoveHandler(h, mHandlerArg0, mHandlerArg1, mHandlerArg2, mHandlerArg3);
     }
 
     unsigned int* begin = mUrl.mpBegin;

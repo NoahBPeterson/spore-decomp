@@ -14,6 +14,7 @@ extern const float _HK_REAL_NEG_ONE;                        // 0x013eb1bc (-1.0f
 #include <math.h>
 #include "SP/cInteraction.h"
 #include "SP/cPlanetModel.h"
+#include "EA/Allocator/GlobalOperators.h"
 
 // ---- items of slice s01030b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -439,7 +440,6 @@ extern const float g_013ec4b4;        // 0x013ec4b4  0.9f
 extern const float g_01485720;        // 0x01485720  1.0f
 extern const float g_014996fc;        // 0x014996fc  FLT_MAX
 extern const float g_013eb1bc;        // 0x013eb1bc  -1.0f
-extern "C" void FUN_00f47380(void* p);       // 0x00f47380  operator delete[] (array form)
 typedef void* Vp;
 struct cVec3 {
     float x;
@@ -566,7 +566,7 @@ static inline void ReleaseAgentEvent(cAgentEvent& ev)
 {
     void* p = ev.mpObject;
     if (p != 0 && *(int*)((char*)p - 4) != 0)
-        FUN_00f47380(p);
+        operator delete[](p);
 }
 // ---- items of slice s010327b0 end
 

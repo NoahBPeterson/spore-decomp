@@ -5,12 +5,12 @@
 #include "game/types.h"
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
+#include "EA/Messaging/HandlerHelpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void _ReadWriteBarrier(void);
 extern "C" void* __stdcall FUN_00b3d2a0(void* a);                  // 0x00b3d2a0 SP::StarManager
 extern "C" float __cdecl FUN_010307a0(void* p, int a, int b);      // 0x010307a0
-extern "C" void  __cdecl FUN_00571db0(void* server, void* handler, void* ids, int count, int prio); // 0x00571db0 EA::Messaging::RemoveHandler
 extern float     gMillisecondsPerSecond;     // 0x013ec5b4 1000.0f
 extern float     gSecondsPerTick;            // 0x013eb960 0.01f
 #pragma intrinsic(_ReadWriteBarrier)
@@ -49,9 +49,9 @@ public:
 // Same object as SP::cSpaceRelationshipTuning_s0104_09b0, seen from its vtable slice.
 class cSpaceRelationshipTuning : public PaintSystem {
 public:
-    void* mpServer;              // +0x04
-    void* mpHandler;             // +0x08
-    void* mpIdArray;             // +0x0c
+    EA::Messaging::Server* mpServer;      // +0x04
+    EA::Messaging::IHandler* mpHandler;   // +0x08
+    const unsigned* mpIdArray;            // +0x0c
     int   mnIdArrayCount;        // +0x10
     int   mnPriority;            // +0x14
     void* mPropList;             // +0x18
@@ -344,9 +344,9 @@ void __thiscall cSpaceRelationshipTuning::FUN_010408f0()
         ((void(__thiscall*)(void*))VFN(p, 4))(p);
     }
     if (mpServer != 0) {
-        void* s = mpServer;
+        EA::Messaging::Server* s = mpServer;
         mpServer = 0;
-        FUN_00571db0(s, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+        EA::Messaging::RemoveHandler(s, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
     }
 }
 
@@ -365,9 +365,9 @@ cSpaceRelationshipTuning::~cSpaceRelationshipTuning()
         ((void(__thiscall*)(void*))VFN(pl, 4))(pl);
     }
     if (mpServer != 0) {
-        void* s = mpServer;
+        EA::Messaging::Server* s = mpServer;
         mpServer = 0;
-        FUN_00571db0(s, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+        EA::Messaging::RemoveHandler(s, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
     }
 }
 

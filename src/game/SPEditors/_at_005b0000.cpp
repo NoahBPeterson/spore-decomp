@@ -6,6 +6,7 @@
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorModel.h"
 #include <new>
+#include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include "SP/cSPEditorManipulationObject.h"
@@ -92,7 +93,6 @@ int  __cdecl FUN_011e0810(void);                                          // 0x1
 void* __cdecl SP_EditorUtils_FindRootSpine(cSPEditorModel* model);        // 0x4a5a70
 void* __cdecl FUN_004a5970(void* block);                                  // 0x4a5970
 float __cdecl SP_EditorUtils_GetSkinRadius(void* block);                  // 0x4a5c40
-void __cdecl FUN_00f47380(void* p);                                       // 0xf47380 (operator delete)
 struct S80 {
   float m0, m1, m2, m3, m4, m5;   // +0x0..+0x14
   bool  m18;                      // +0x18
@@ -1272,7 +1272,7 @@ void Sd0::FUN_005b1870(cSPEditorBlock* block, cSPEditorBlock* other, float p3, f
                  -p6, -p7, -p8, true);
   }
   if (vec.mb != 0 && ((int*)vec.mb)[-1] != 0) {
-    FUN_00f47380(vec.mb);
+    operator delete[](vec.mb);
   }
 }
 

@@ -3,7 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_15b85a0[];
+namespace SP { struct cDataSerializerGeneric; }
+extern "C" SP::cDataSerializerGeneric g_15b85a0;
 extern "C" char g_16e0688[];
 
 #include <intrin.h>
@@ -20,14 +21,15 @@ extern "C" char g_16e0688[];
 #include "SP/cGameNounManager.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cVarListSerializer.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "SP/cPlanetRecord.h"
 
 // unnamed retail callees and globals (address in the comment)
+// still called as FUN_ from the two goto functions (0x01046160, 0x010463b0), which may not be edited
 extern "C" void  __cdecl FUN_00f47380(void* p);
 
 // ---- items of slice s00995b20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_00f47380(void* p);
-#define EA_DELETE_ARRAY(p) FUN_00f47380(p)
+#define EA_DELETE_ARRAY(p) operator delete[](p)
 class StarDeque {
 public:
     uint8_t mPad00[8];
@@ -318,8 +320,6 @@ void*  __cdecl FUN_0067dd50();                                        // 0x0067d
 void   __cdecl FUN_01045b90(void* a, int b, int c);                   // 0x01045b90
 void   __cdecl FUN_01045a60(void* a, void* b, int c);                 // 0x01045a60
 void*  __cdecl FUN_00996460(void* a);                                 // 0x00996460
-void   __cdecl FUN_00692f90(void* a, void* b, int c, int d);          // 0x00692f90
-void   __cdecl FUN_00693e10(void* a, void* b);                        // 0x00693e10
 bool   __cdecl FUN_00bb9af0(void* a, int b);                          // 0x00bb9af0
 void*  __cdecl FUN_01045120(void* a, void* b, void* c);               // 0x01045120
 void*  __cdecl FUN_00ba6f20(void* a);                                 // 0x00ba6f20
@@ -333,8 +333,8 @@ void*  __cdecl FUN_00f67d90(void* a);                                 // 0x00f67
 void*  __cdecl FUN_01021090();                                        // 0x01021090
 bool   __cdecl FUN_00c7a710(void* a, void* b);                        // 0x00c7a710
 bool   __cdecl FUN_00d01f20(void* a, void* b, void* c);               // 0x00d01f20
+bool   __cdecl FUN_00c75d70(void* a, void* b, void* c);               // 0x00c75d70 (SP::cPersonalityUnlockTable::TryGet: no symbols name yet)
 void*  __cdecl FUN_00ba9370(void* a);                                 // 0x00ba9370
-bool   __cdecl FUN_00c75d70(void* a, void* b, void* c);               // 0x00c75d70
 void*  __cdecl FUN_00c308d0(void* a);                                 // 0x00c308d0
 void*  __cdecl FUN_00bba790(void* a);                                 // 0x00bba790
 int    __cdecl FUN_00b8dab0(void* a);                                 // 0x00b8dab0
@@ -390,13 +390,6 @@ struct cSub1 {
     void Init(int a);           // 0x00ca09f0
     void Destroy();             // 0x00996460
     void Zero() { for (int i = 0; i < 10; ++i) mData[i] = 0; }
-};
-struct cFillLocal {
-    union {
-        V3       mValue;        // +0x0000
-        int32_t  mFirst;
-    };
-    uint8_t  mPad[0x0a18 - 12]; // +0x000c
 };
 struct cIntList {
     void*    mpNext;            // +0x00
@@ -2423,18 +2416,17 @@ void cPropView::Fill_01046f30(SP::cIObjectDatabaseIStream* arg)
     ((void(__thiscall*)(void*, int, int))FUN_01045b90)(this, 4, 0);
     ((void(__thiscall*)(void*))FUN_00996460)(&mSub1);
 
-    cFillLocal local;
+    int32_t first;
 
     for (int i = 0; i < 7; ++i) {
         EA::ResourceMan::Record* p = arg->GetRecord();
         EA::IO::IStream* q = p->GetStream();
-        EA::IO::ReadInt32(q, &local.mFirst, 1, 0);
-        mArray[i] = *(void**)&local.mValue;
+        EA::IO::ReadInt32(q, &first, 1, 0);
+        mArray[i] = (void*)first;
     }
 
-    ((void(__thiscall*)(void*, void*, int, int))FUN_00692f90)
-        (&local.mValue.y, this, (int)g_15b85a0, 0x01a80d26);
-    ((void(__thiscall*)(void*, void*))FUN_00693e10)(&local.mValue.y, arg);
+    SP::cVarListSerializer serializer(this, &g_15b85a0, 0x01a80d26);
+    serializer.Serialize(*arg);
 }
 
 // @ 0x01047850

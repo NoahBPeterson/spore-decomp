@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include <windows.h>
 
 // ---- items of slice s00926410 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -29,7 +30,6 @@ typedef void  (__cdecl *CoreFreeFn)(void* p, void* context);
 }
 }
 extern "C" void* FUN_006abeb0(uint32 size, void* context);  // 0x006abeb0
-extern "C" void  FUN_00f47410(void* p, void* context);       // 0x00f47410
 namespace EA {
 namespace Allocator {
 class FixedAllocatorBase_s0092_6410 {
@@ -148,7 +148,7 @@ FixedAllocatorBase_s0092_6410::FixedAllocatorBase_s0092_6410(uint32 objectSize, 
     mnObjectAlignment = 8;
     mnCountPerCoreBlock = 0x80;
     mpCoreAllocationFunction = &FUN_006abeb0;
-    mpCoreFreeFunction = &FUN_00f47410;
+    mpCoreFreeFunction = &f_47410;
     Init(objectSize, objectAlignment, countPerCoreBlock, pCoreBlock, nSize, allocFn, freeFn, context);
 }
 }}  // namespace EA::Allocator

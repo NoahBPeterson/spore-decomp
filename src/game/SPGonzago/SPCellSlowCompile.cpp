@@ -6,13 +6,14 @@
 #include "SP/FunctionalMatch/DeclareParam.h"
 #include <math.h>
 #include <intrin.h>
+#include "EA/Allocator/GlobalOperators.h"
 
 // ---- items of slice s00e819b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 (tagged allocator)
 extern char gFieldL_01654c01;             // 0x01654c01
 int   FUN_00e932e80(int a, int b, int c);   // 0x00e932e80
 int*  FUN_00a206f0();                        // 0x00a206f0
 void  KillSetiEffects(int a, int b);                 // 0x00435ed0
-void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 (tagged allocator)
 void* GameInputManager();                 // 0x00b3d250
 void* NounManager();                      // 0x00b3d300
 int   __fastcall GetCurrentTerrainSphere(void* ed);  // 0x00f67d90
@@ -263,8 +264,6 @@ u8    __cdecl FUN_006ab760(void* a, const u16* b);                // 0x006ab760
 i32*  __cdecl FUN_0041ea00();                                     // 0x0041ea00
 void* __cdecl FUN_00b3d300();                                     // 0x00b3d300
 u64   __cdecl FUN_00593980(u32 a, i32 b);                         // 0x00593980
-void* __cdecl FUN_00f473a0(u32 size, const char* file, u32 a, u32 b, u32 c, u32 d); // 0x00f473a0
-void  __cdecl FUN_00f47380(void* p);                              // 0x00f47380
 void  __cdecl FUN_004ba150(void* out);                            // 0x004ba150
 u8    __cdecl FUN_006ad010(char* name);                           // 0x006ad010
 void* __cdecl FUN_008de1a0();                                     // 0x008de1a0
@@ -1114,7 +1113,7 @@ void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3)
             void* meta = obj2
                 ? ((void* (__thiscall*)(void*, u32))VT(obj2)[0x0c / 4])(obj2, 0x30bdee3)
                 : 0;
-            void* aobj = FUN_00f473a0(0xd8, "Pollinator", 0, 0, 0, 0);
+            void* aobj = operator new[](0xd8, "Pollinator", 0, 0, 0, 0);
             if (aobj)
             {
                 void* md = MOPS(aobj)->FUN_005a9080();
@@ -1132,7 +1131,7 @@ void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3)
             ((void (__thiscall*)(void*, void*, u32, void*, u32, u32))VT(mgr3)[0x20 / 4])(
                 mgr3, meta, 0, sa2, 0, 0);
             if (((u32)ws2 - (u32)ws0 & 0xfffffffe) > 2 && ws0)
-                FUN_00f47380(ws0);
+                operator delete[](ws0);
             Release(meta);
         }
         Release(guard2);
@@ -1343,7 +1342,7 @@ void FUN_00e84600(u8 a1, i32 a2, u8 a3, u32* a4, f32 a5, u8 a6, void* a7, u32 a8
     u32 payload;
     if (a1 != 0)
     {
-        cEditorLaunch* d = (cEditorLaunch*)FUN_00f473a0(0x9c, "App", 0, 0, 0, 0);
+        cEditorLaunch* d = (cEditorLaunch*)operator new[](0x9c, "App", 0, 0, 0, 0);
         if (d)
         {
             MOPS(d)->FUN_005a9080();
@@ -1363,7 +1362,7 @@ void FUN_00e84600(u8 a1, i32 a2, u8 a3, u32* a4, f32 a5, u8 a6, void* a7, u32 a8
     }
     else if (a6 == 0)
     {
-        cEditorLaunch* d = (cEditorLaunch*)FUN_00f473a0(0x9c, "App", 0, 0, 0, 0);
+        cEditorLaunch* d = (cEditorLaunch*)operator new[](0x9c, "App", 0, 0, 0, 0);
         if (d)
         {
             MOPS(d)->FUN_005a9080();
@@ -1402,7 +1401,7 @@ void FUN_00e84600(u8 a1, i32 a2, u8 a3, u32* a4, f32 a5, u8 a6, void* a7, u32 a8
     }
 
     void* ms = FUN_0067dcc0();
-    cRegMessage* rm = (cRegMessage*)FUN_00f473a0(0x40, "App", 0, 0, 0, 0);
+    cRegMessage* rm = (cRegMessage*)operator new[](0x40, "App", 0, 0, 0, 0);
     if (rm)
     {
         rm->mField30 = 0;
@@ -1526,8 +1525,8 @@ void NukeTree::Nuke(NukeNode* n)
         char* end = n->m18;
         NukeNode* next = n->m4;
         if (end - p > 1 && p != 0)
-            FUN_00f47380(p);
-        FUN_00f47380(n);
+            operator delete[](p);
+        operator delete[](n);
         n = next;
     }
 }

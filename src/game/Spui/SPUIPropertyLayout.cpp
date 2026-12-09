@@ -17,11 +17,10 @@ extern void FormatFloat(double v, char* dst, unsigned size, const wchar_t* fmt);
 #include "cSPUILayout.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/RenderContext.h"
+#include "Spui/SPUIHelpers.h"
 using EA::Variant;
 
 // ---- items of slice s00827bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct RectF { float x0, y0, x1, y1; };
-struct Pt { float x, y; Pt() {} Pt(const Pt& o) : x(o.x), y(o.y) {} };
 struct Rect2 { Pt a, b; };
 struct UIObj {
 virtual void s0();
@@ -210,7 +209,6 @@ struct WinProcBase {
   virtual bool func24h();  // +0x24
 };
 WinMgr* WindowManager();                         // 0x0067caa0
-Rect2* FUN_00808370(Rect2* out, UIObj* w, int flag);   // 0x00808370 (cdecl)
 typedef UIObj IWindow;
 
 extern void (*g_TimerFunc)(unsigned __int64*);   // 0x013cc2b8 (QueryPerformanceCounter)
@@ -347,13 +345,13 @@ public:
     virtual void AddRef();  // slot 0 +0x0
     virtual void Release();  // slot 1 +0x4
 };
-template <class T> class AutoRef {
+template <class T> class IRefPtr {
  public:
   T* p;
-  AutoRef() : p(0) {}
-  AutoRef(T* n) : p(n) { if (n) n->AddRef(); }
-  ~AutoRef() { if (p) p->Release(); }
-  AutoRef& operator=(T* n) {
+  IRefPtr() : p(0) {}
+  IRefPtr(T* n) : p(n) { if (n) n->AddRef(); }
+  ~IRefPtr() { if (p) p->Release(); }
+  IRefPtr& operator=(T* n) {
     T* old = p;
     if (n != old) {
       if (n) n->AddRef();
@@ -373,7 +371,7 @@ struct Variant_s0082_8c30 {
   void Destruct(int);                     // 0x0093db80
 };
 struct VarSlot {
-  AutoRef<IRef> p;
+  IRefPtr<IRef> p;
   Variant_s0082_8c30 v;
   union {
     unsigned extra;
@@ -490,7 +488,7 @@ void CPL::ForceVisibleLocation()
         QObj* q = WindowManager()->GetMain();
         RectF* r = q->GetRect();
         Rect2 R;
-        FUN_00808370(&R, w, 1);
+        ComputeWindowBounds(&R.a.x, (IWin*)w, 1);
         Pt b = R.b;
         struct Helper {
           static __forceinline void Read(const Pt& p, float& ox, float& oy) {
@@ -503,8 +501,8 @@ void CPL::ForceVisibleLocation()
         _ReadWriteBarrier();
         float x = R.a.x;
         float y = R.a.y;
-        if (pfx > r->x1) x = (R.a.x - mOffsetX * 2.0f) - (R.b.x - R.a.x);
-        if (pfy > r->y1) y = (R.a.y - mOffsetY * 2.0f) - (R.b.y - R.a.y);
+        if (pfx > r->r) x = (R.a.x - mOffsetX * 2.0f) - (R.b.x - R.a.x);
+        if (pfy > r->b) y = (R.a.y - mOffsetY * 2.0f) - (R.b.y - R.a.y);
         w->SetPos(x, y);
       }
     }

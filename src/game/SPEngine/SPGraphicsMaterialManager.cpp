@@ -7,6 +7,7 @@
 #include <math.h>
 #include <new>
 #include <string.h>
+#include "EA/Allocator/GlobalOperators.h"
 
 #include "EA/ResourceMan/Key.h"
 #include "EA/ResourceMan/Manager.h"
@@ -177,7 +178,6 @@ void FUN_00711070(void* self);
 void FUN_007110f0(void* self);
 void FUN_0070fa60(void* begin, void* end);
 void FUN_0047bf30(void* str, uint32_t n, char c);
-void* FUN_00f473a0(uint32_t n, const char* name, int a, int b, const char* file, int c);
 }
 
 void** AssignCopyA(void** first, void** last, void** dst);
@@ -2466,7 +2466,7 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
         ((HashFindFn)0x00645ed0)(typeMap, it, &id);
         char* obj;
         if (it[0] == *(void**)(*(char**)(typeMap + 4) + *(int*)(typeMap + 8) * 4)) {
-            obj = (char*)FUN_00f473a0(0x348, "Graphics", 0, 0, 0, 0);
+            obj = (char*)operator new[](0x348, "Graphics", 0, 0, 0, 0);
             obj = obj ? (char*)FUN_006e57d0() : 0;
             if (id < 0x70000000u || (int)id < 0) {
                 void** slot = (void**)((MapIndexFn)0x007101f0)(typeMap, &id);
@@ -2507,7 +2507,7 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
         ((HashFindFn)0x00645ed0)(instMap, it, &id);
         char* obj;
         if (it[0] == *(void**)(*(char**)(instMap + 4) + *(int*)(instMap + 8) * 4)) {
-            obj = (char*)FUN_00f473a0(0x2c8, "Graphics", 0, 0, 0, 0);
+            obj = (char*)operator new[](0x2c8, "Graphics", 0, 0, 0, 0);
             obj = obj ? (char*)FUN_006fd280() : 0;
             if (id < 0x70000000u || (int)id < 0) {
                 void** slot = (void**)((MapIndexFn)0x007102b0)(instMap, &id);

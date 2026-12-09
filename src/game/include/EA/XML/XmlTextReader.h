@@ -47,12 +47,13 @@ public:
     bool   mbEndOfStream;        // +0x70
     int    mnDepth;              // +0x74
     void*  mpTokenBufferStart;   // +0x78
-    void*  mpTokenBufferEnd;     // +0x7c
+    char*  mpTokenBufferEnd;     // +0x7c
     uint32_t mnTokenBufferBytes;   // +0x80
     uint32_t mnFlags;              // +0x84
 
     int  MapError(int err);
     char Read();
+    bool NextToken();
 
     XmlTextReader(void* pAllocator);
     ~XmlTextReader();

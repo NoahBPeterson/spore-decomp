@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "SP/cViewer.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/Allocator/GlobalOperators.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern char  g_15342b0;   // 0x15342b0
@@ -18,7 +19,6 @@ extern char  g_1619530;   // 0x1619530
 #include <stdio.h>
 
 // ---- items of slice s006fc540 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  FUN_00f47380(void* p);                                  // 0x00f47380 operator delete
 extern "C" void  FUN_011f4200();                                         // 0x011f4200 Shader::Release
 extern "C" int   FUN_00777760();                                         // 0x00777760 cShaderBase::Write
 struct FragRec {
@@ -115,7 +115,7 @@ int cFragmentShader::Release()
   ((void(__thiscall*)(void*))FUN_011f4200)(this);
   if (ref == 0) {
     this->~cFragmentShader();
-    FUN_00f47380(this);
+    operator delete[](this);
   }
   return ref;
 }

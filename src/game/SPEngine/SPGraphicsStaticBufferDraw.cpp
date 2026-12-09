@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int __cdecl FUN_007c3af0(const char* fmt);         // vertex-format lookup by name
@@ -188,7 +189,6 @@ cStaticBuffer::~cStaticBuffer()
 }
 
 void FUN_006de350(void);
-void FUN_00f47380(void* p) throw();
 struct cStaticBufferDrawHolder;
 extern cStaticBufferDrawHolder* g_pStaticBufferDrawHolder;  // 0x15ddc84
 struct cStaticBufferDrawSlot {
@@ -197,7 +197,7 @@ struct cStaticBufferDrawSlot {
 struct cStaticBufferDrawHolder {
   cStaticBufferDrawSlot mSlot;
   ~cStaticBufferDrawHolder() { FUN_006de350(); }
-  static void operator delete(void* p) { FUN_00f47380(p); }
+  static void operator delete(void* p) { ::operator delete[](p); }
 };
 
 // @ 0x007a4320

@@ -1428,7 +1428,6 @@ cMessageManager* MessageManager();                                  // 0x0040105
 // ---- items of slice s004a89e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* UncheckedIdl0(void* out, void* tag, void* arg);
 extern void Matrix3FromFacingAndUp(void* out, void* facing, void* up);
-extern void* FUN_004a9b40(void* out, const void* in);
 extern void Matrix3Assign(void* out, void* in);
 extern void* FUN_00422020(void* out, void* in);
 extern void FUN_004098a0(void* in);
@@ -11142,10 +11141,12 @@ void ConvertToMatrix(void* quat, void* outMatrix)
     float f[4];
     float* p = (float*)quat;
     f[0] = p[0]; f[1] = p[1]; f[2] = p[2]; f[3] = p[3];
-    char tmp[36];
-    void* m = FUN_004a9b40(tmp, f);
+    rw::math::fpu::QuaternionTemplate<float, 0> q;
+    q.x = f[0]; q.y = f[1]; q.z = f[2]; q.w = f[3];
+    rw::math::fpu::Matrix33Template<float, 0> tmp;
+    rw::math::fpu::Matrix33Template<float, 0>& m = SP::QuaternionToMatrix(tmp, q);
     char out[36];
-    Matrix3Assign(out, m);
+    Matrix3Assign(out, &m);
     float* src = (float*)out;
     float* dst = (float*)outMatrix;
     for (int i = 0; i < 9; ++i) dst[i] = src[i];

@@ -26,6 +26,7 @@ extern char gGameModeSpace;                      // 0x01654c10
 #include "SP/cPropertyList.h"
 #include "SP/cSPGameDataUFO.h"
 #include "SP/cStarManager.h"
+#include "SP/cPlayerViews.h"
 #include <new>
 #include "SP/cGameNounManager.h"
 #include "SP/cGonzagoTimer.h"
@@ -2063,12 +2064,6 @@ struct NounObjectVector {
 };
 }
 namespace SP {
-class cTerrainSphere_s00e9_bb40 {
-public:
-    bool FUN_00c772c0(uint32_t id);                      // 0x00c772c0
-};
-}
-namespace SP {
 class cSPMission_s00e9_bb40 {
 public:
 virtual void* v00();
@@ -2171,7 +2166,7 @@ public:
     NounVector* GetGameDataVector(NounFilterFn f1, NounFilterFn f2,
                                   NounFilterFn f3, NounFilterFn f4,
                                   uint32_t typeID);      // 0x00b21340
-    cTerrainSphere_s00e9_bb40* GetCurrentTerrainSphere();           // 0x00f67d90
+    cHashTableD* GetCurrentTerrainSphere();           // 0x00f67d90
     NounObjectVector* FUN_00c5fd60();                    // 0x00c5fd60
 };
 }
@@ -3533,9 +3528,9 @@ bool GetMissionObjectCenter(int param, Vector3_s00e9_bb40* out)
             if (bActive) {
                 void* planetRecord = GetActivePlanetRecord();
                 if (planetRecord != context->FUN_00c5f3d0()
-                    || NounManager()->GetCurrentTerrainSphere()->FUN_00c772c0(0x4922e21)) {
+                    || NounManager()->GetCurrentTerrainSphere()->Contains(0x4922e21)) {
                     if (planetRecord != context->FUN_00c5f3b0()
-                        || NounManager()->GetCurrentTerrainSphere()->FUN_00c772c0(0x4922e1f))
+                        || NounManager()->GetCurrentTerrainSphere()->Contains(0x4922e1f))
                         bActive = false;
                 }
             }

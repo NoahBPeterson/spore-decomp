@@ -10,6 +10,7 @@ extern "C" char g_13fa1d4[];
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cStarManager.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
 
 // ---- items of slice s0102be20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -505,7 +506,6 @@ void U32Vec::push_back(uint32_t v) {
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n); // 0x011e0744
 extern "C" void __cdecl FUN_01000660(void** begin, void** end,
                                      float x, float y, float z); // 0x01000660
-extern "C" void __cdecl FUN_00f47380(void* p);         // 0x00f47380 operator delete
 struct SPVectorU {
     unsigned* begin;    // +0x00
     unsigned* end;      // +0x04
@@ -1188,7 +1188,7 @@ void FUN_0102daa0(cGameNounManager* param_1)
     for (void** p = star.begin; p < star.end; ++p)
         Release(*p);
     if (star.begin)
-        FUN_00f47380(star.begin);
+        operator delete[](star.begin);
 }
 
 // @ 0x0102df20

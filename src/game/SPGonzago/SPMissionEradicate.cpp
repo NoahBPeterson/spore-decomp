@@ -3,9 +3,11 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13f01bc[];
+extern "C" wchar_t g_13f01bc[];
 
 #include "game/types.h"
+#include "eastl/string.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "SP/cSPMissionBase.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cPollinator.h"
@@ -286,7 +288,6 @@ struct cPollinator {
 // ---- items of slice s00c4ef00 end
 
 // ---- items of slice s00c4fe60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int   __cdecl FUN_00f47380(void* p);                 // operator delete
 extern "C" void* __cdecl FUN_00b3d300();                        // SP_NounManager
 extern "C" void* __cdecl FUN_00b3d3e0();                        // SP::EventLog getter
 extern "C" void  __cdecl FUN_00aca360(void* p);
@@ -297,7 +298,6 @@ extern "C" void* __cdecl FUN_00b21340(void* self, void* a, void* b, void* c, voi
 extern "C" void  __cdecl FUN_00fefbb0(void* ctx, void* animal, int n, void* herd, int eff);
 extern "C" void  __cdecl FUN_00e25bd0(void* begin, void* end);  // vector erase
 extern "C" void  __cdecl FUN_00933960(void* ws);                              // 0x00933960
-extern "C" int   __cdecl FUN_0041e050(void* out, void* fmt, int v);          // 0x0041e050 WStr_Format
 extern "C" void  __cdecl FUN_006a1250(void* a, int key, void* out);           // 0x006a1250 SP::GetPropertyAsKey
 extern "C" void  __cdecl FUN_004b5ad0(void* pos, void* val);    // 0x004b5ad0 SpVector<Vector3>::DoInsertValue
 extern "C" void  __cdecl FUN_00829110(void* out, void* a, void* b, void* c, void* d);  // 0x00829110
@@ -1075,36 +1075,36 @@ void __fastcall FUN_00c50190(void* ecx_this, void* edx, void* arg)
 }
 
 // @ 0x00c501e0
-char __fastcall FUN_00c501e0(void* ecx_this, void* edx, int tag, void* out)
+char __fastcall FUN_00c501e0(void* ecx_this, void* edx, int tag, eastl::string16* out)
 {
     (void)edx;
     Mob* self = (Mob*)ecx_this;
     if (tag == 0x3f80b6b3) {
-        FUN_0041e050(out, (void*)g_13f01bc, ld32(ecx_this, 0x1f8));
+        out->sprintf(g_13f01bc, ld32(ecx_this, 0x1f8));
         return 1;
     }
     if (tag == (int)0xcd3e21a2) {
-        FUN_0041e050(out, (void*)g_13f01bc, ld32(ecx_this, 0x208));
+        out->sprintf(g_13f01bc, ld32(ecx_this, 0x208));
         return 1;
     }
     if (tag == (int)0xc1a31746) {
-        FUN_0041e050(out, (void*)g_13f01bc, ld32(ecx_this, 0x1f8) - ld32(ecx_this, 0x208));
+        out->sprintf(g_13f01bc, ld32(ecx_this, 0x1f8) - ld32(ecx_this, 0x208));
         return 1;
     }
     if (tag == (int)0xd34ef208) {
-        FUN_0041e050(out, (void*)g_13f01bc, ld32(ecx_this, 0x210));
+        out->sprintf(g_13f01bc, ld32(ecx_this, 0x210));
         return 1;
     }
     if (tag == (int)0xbd31ee03) {
-        FUN_0041e050(out, (void*)g_13f01bc, ld32(ecx_this, 0x20c) - ld32(ecx_this, 0x210));
+        out->sprintf(g_13f01bc, ld32(ecx_this, 0x20c) - ld32(ecx_this, 0x210));
         return 1;
     }
     if (tag == 0x218e9bda) {
-        FUN_0041e050(out, (void*)g_13f01bc, ld32(ecx_this, 0x204) - ld32(ecx_this, 0x208));
+        out->sprintf(g_13f01bc, ld32(ecx_this, 0x204) - ld32(ecx_this, 0x208));
         return 1;
     }
     if (tag == (int)0x85df68ab) {
-        FUN_0041e050(out, (void*)g_13f01bc, ld32(ecx_this, 0x204));
+        out->sprintf(g_13f01bc, ld32(ecx_this, 0x204));
     }
     return (char)self->GetTagStringBase(tag, out);
 }
@@ -1159,7 +1159,7 @@ char __fastcall FUN_00c50300(void* ecx_this, void* edx, void* param_2, void* out
         *((int*)outVec + 2) = r[2];
     }
     if (v_begin && *(int*)((char*)v_begin - 4) != 0)
-        FUN_00f47380(v_begin);
+        operator delete[](v_begin);
     return b;
 }
 
@@ -1283,7 +1283,7 @@ void __fastcall FUN_00c50600(void* ecx_this, void* edx)
             if (*pi)
                 (*(void (__thiscall**)(int))((char*)vtbl((void*)*pi) + 4))(*pi);
         if (local[0] && *(int*)((char*)local[0] - 4) != 0)
-            FUN_00f47380((void*)local[0]);
+            operator delete[]((void*)local[0]);
     } else if (owner == 0x389683f8) {
         if (ld32(ecx_this, 0x78) != 0x509cc23f)
             self->UnkF320();

@@ -13,6 +13,7 @@ extern "C" char g_1446a90[];
 extern "C" char g_154df28[];
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWinExtras/WinXHTML.h"
 #include "EA/Thread/Mutex.h"
@@ -32,13 +33,11 @@ using EA::ResourceMan::KeyFilter;
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long _InterlockedExchange(volatile long*, long);
-extern "C" void  FUN_00f47380(void* p);                                 // operator delete
 extern "C" void* FUN_011e0744(void* dst, void* src, unsigned n);        // vector<bool>::DoInsertValue
 extern "C" void* FUN_008de1a0(void);   // 0x8de1a0
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 
 // ---- items of slice s00996f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  FUN_00f47380(void* p);                                 // operator delete
 extern "C" void* FUN_011e0744(void* dst, void* src, unsigned n);        // vector<bool>::DoInsertValue
 #define VF(o, off, sig) ((sig)(*(void***)(o))[(off) / 4])
 struct FrameSet {
@@ -71,7 +70,6 @@ extern "C" void* FUN_008de1a0(void);   // 0x8de1a0
 // ---- items of slice s00996f10 end
 
 // ---- items of slice s00997f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_00f473a0(unsigned size, const char* cat, int a, int b, const char* path, int line); // operator new
 extern "C" const char g_mutexName_1446a78[];
 extern "C" void __cdecl FUN_00921df0(unsigned* ms);    // EA::Thread::ThreadSleep
 extern "C" void* __cdecl FUN_008de1a0_(void);          // singleton accessor
@@ -287,11 +285,11 @@ void* Obj33::ScalarDtor(unsigned flags)
     clear();
     int p = *(int*)((char*)this + 0xc);
     if (p != 0 && *(int*)(p - 4) != 0)
-        FUN_00f47380((void*)p);
+        operator delete[]((void*)p);
     *(void**)((char*)this + 4) = (void*)g_13ef094;
     *(void**)((char*)this + 0) = (void*)g_13eb938;
     if (flags & 1)
-        FUN_00f47380(this);
+        operator delete[](this);
     return this;
 }
 
@@ -345,7 +343,7 @@ HIter* KeyHT::insert(HIter* out, const KV* v, false_type)
     if (rr.need)
         DoRehash(rr.n);
     unsigned idx = (v->k.a ^ v->k.c) % bcount;
-    HNode* n = (HNode*)FUN_00f473a0(0x14, "EASTL", 0, 0,
+    HNode* n = (HNode*)operator new[](0x14, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (n)
         n->kv = *v;
@@ -437,15 +435,15 @@ void SerAutoUpdate::dtor()
     mMutex.dtor();
     void** p = mListeners.b;
     if (p && ((int*)p)[-1])
-        FUN_00f47380(p);
+        operator delete[](p);
     mChanged.DoFreeNodes(mChanged.buckets, mChanged.bcount);
     mChanged.count = 0;
     if (mChanged.bcount > 1)
-        FUN_00f47380(mChanged.buckets);
+        operator delete[](mChanged.buckets);
     mFiles.DoFreeNodes(mFiles.buckets, mFiles.bcount);
     mFiles.count = 0;
     if (mFiles.bcount > 1)
-        FUN_00f47380(mFiles.buckets);
+        operator delete[](mFiles.buckets);
     *(void**)((char*)this + 0) = (void*)0x13eb938;
     *(void**)((char*)this + 4) = (void*)0x13ef094;
 }

@@ -17,6 +17,8 @@ extern "C" char g_1499570[];
 #include "SP/cSPGameDataUFO.h"
 #include "SP/cSPMission.h"
 #include "SP/cStarManager.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "SP/SPUISpaceFuncs.h"
 using SP::cSPMission;
 using SP::cEmpire;
 
@@ -37,7 +39,6 @@ extern "C" void* __cdecl FUN_0102acb0(int type, void* a, void* b);  // SP::Creat
 extern "C" void* __cdecl FUN_0102ac50(int type, void* globe);       // CreateUFOForSolarOrGalaxy
 extern "C" bool  __cdecl FUN_0102aa50(void* t, void* self, void* p); // cSPSpaceCommCanTarget
 extern "C" void* __cdecl FUN_010666a0(void*);
-extern "C" void  __cdecl FUN_00f47380(void*);
 extern "C" void _ReadWriteBarrier(void);
 extern float DAT_016de6d4, DAT_016de6d8, DAT_016de6dc, DAT_016de6e0;
 extern float DAT_016de6e4, DAT_016de6e8, DAT_016de6ec, DAT_016de6f0, DAT_016de6f4, DAT_016de6f8;
@@ -90,8 +91,6 @@ extern "C" bool  __cdecl FUN_0102aa50(void* t, void* self, void* p); // cSPSpace
 extern "C" void* __cdecl FUN_010666a0(void*);
 extern "C" void  __cdecl FUN_006a07d0(void* p, uint32_t prop, void* outCount, void* outArr);
 extern "C" void  __cdecl FUN_006a12a0(void* p, uint32_t key, void* out);
-extern "C" void* __cdecl FUN_00f473a0(uint32_t n, const char* name, int a, int b, const char* file, int line);
-extern "C" void  __cdecl FUN_00f47380(void*);
 extern "C" uint32_t __cdecl FUN_011e0970(uint32_t lo, uint32_t hi, uint32_t b, uint32_t z);
 extern "C" void _ReadWriteBarrier(void);
 extern float DAT_016de6d4, DAT_016de6d8, DAT_016de6dc, DAT_016de6e0;
@@ -165,7 +164,6 @@ extern RLC DAT_1601760;
 extern Obj DAT_015b7510;
 extern "C" void* __cdecl FUN_010666a0(void*);
 extern "C" float* __cdecl FUN_0059aed0(void*, void*, void*);
-extern "C" void  __cdecl FUN_00435ed0(uint32_t, void*);
 extern "C" void* __cdecl FUN_00cd7d10(void);
 extern "C" void* __cdecl FUN_00d3d420(void);
 extern "C" void* __cdecl FUN_00ad48b0(void);
@@ -218,11 +216,9 @@ struct MsgRC5 {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" void  __cdecl FUN_006a07d0(void* p, uint32_t prop, void* outCount, void* outArr);
 extern "C" void  __cdecl FUN_006a12a0(void* p, uint32_t key, void* out);
-extern "C" void* __cdecl FUN_00f473a0(uint32_t n, const char* name, int a, int b, const char* file, int line);
 extern "C" uint32_t __cdecl FUN_011e0970(uint32_t lo, uint32_t hi, uint32_t b, uint32_t z);
 extern RLC DAT_1601760;
 extern Obj DAT_015b7510;
-extern "C" void  __cdecl FUN_00435ed0(uint32_t, void*);
 
 // ---- items of slice s010297e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_100;        // 0x013ec4d0
@@ -1064,7 +1060,7 @@ void* Owner01402::FUN_0102b140(uint8_t flags)
     }
     this->vtbl = (int)g_1416f14;
     if ((flags & 1) != 0) {
-        FUN_00f47380(this);
+        operator delete[](this);
     }
     return this;
 }
@@ -1371,7 +1367,7 @@ void __cdecl FUN_0102ba30(uint32_t param_1, uint32_t param_2, uint32_t param_3, 
         Obj* avatar = (Obj*)((Obj*)FUN_01002bd0())->F_b1fdb0();
         int artifact = (int)avatar->F_5d20(rbuf);
         *(uint32_t*)(artifact + 0x224) = 4;
-        void* loco = FUN_00f473a0(0x14, "Simulator/cDropToGroundLocomotion", 0, 0, 0, 0);
+        void* loco = operator new[](0x14, "Simulator/cDropToGroundLocomotion", 0, 0, 0, 0);
         if (loco != 0) {
             *(uint32_t*)((char*)loco + 8) = 0x13ec458;
             *(uint32_t*)((char*)loco + 0xc) = 0;
@@ -1388,7 +1384,7 @@ void __cdecl FUN_0102ba30(uint32_t param_1, uint32_t param_2, uint32_t param_3, 
         if (audio != 0) {
             r2 = ((int(__thiscall*)(void*))VF(audio, 0x20))(audio);
         }
-        FUN_00435ed0(0xa9cf08ea, (void*)r2);
+        RecordEvent2(0xa9cf08ea, r2);
     }
 }
 

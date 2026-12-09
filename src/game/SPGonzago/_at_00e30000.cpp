@@ -6,6 +6,8 @@
 extern "C" char g_13f6b3c[];
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "Spui/SPUIHelpers.h"
 #include <intrin.h>
 #include <math.h>
 #include "EA/Variant.h"
@@ -37,12 +39,6 @@ extern const float gRotationAngle;
 typedef unsigned int uint;
 typedef int intptr_t;
 #define nullptr 0
-struct Rect {
-    float mX;
-    float mY;
-    float mWidth;
-    float mHeight;
-};
 class IRefCounted {
 public:
     virtual void AddRef();                      // 0x00
@@ -60,7 +56,7 @@ public:
     virtual void v24();
     virtual void v28(int a);
     virtual void v2c();
-    virtual Rect* GetArea();
+    virtual Vec4* GetArea();
     virtual void SetPosition(float fX, float fY);
     virtual void SetScale(float fScale);
 };
@@ -166,7 +162,6 @@ void operator_delete__(void* pMemory);
 void* MessageServer();
 uint32_t GetCurrentGameMode();
 void SetGlobalProperty(uint32_t key, uint32_t valueBits);
-void GetMainWindowArea(Rect* pOut);
 float GetElapsedSeconds(int nStart, int a, void* pTarget, int b);
 void* CreateScaleAnimation(void* pBuffer, void* pTarget, int nStart, float fDuration);
 void* CreateRotationAnimation(void* pBuffer, void* pTarget, int a, int b, int c, float fAngle,
@@ -176,8 +171,8 @@ void* CreateScaleAnimationFloat(void* pBuffer, void* pTarget, uint32_t fScale, v
 void SetWindowScale(void* pWindow, int a);
 void SetWindowPosition(void* pWindow, float fX, float fY);
 void UpdateWindowState(void* pWindow);
-void* GetTutorialArea(Rect* pOut);
-void GetTribeArea(Rect* pOut);
+void* GetTutorialArea(Vec4* pOut);
+void GetTribeArea(Vec4* pOut);
 void ResetCardState();
 void FlushCardAnimations();
 void PushCardInternal();
@@ -849,12 +844,6 @@ void ReloadAssetSwatch(void* pContext, cSPUILayout_s00e3_4290* pLayout);  // 0x0
 
 // ---- items of slice s00e36150 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t* gspUIElementBase;                // 0x01440aec
-struct RectF {
-    float x0;
-    float y0;
-    float x1;
-    float y1;
-};
 struct cTooltipSlot {
     float m_fX;
     float m_fY;
@@ -920,64 +909,6 @@ public:
                            void* pUser);                       // 0x00810090
     void* GetWindow();                                         // 0x00810570
     cSPUILayout_s00e3_6150* InitDocument();                               // 0x00810000
-};
-class IWin {
-public:
-    virtual void AddRef0();                      // +0x00
-    virtual void Release1();                     // +0x04
-    virtual void SetVisible2(bool bVisible);     // +0x08
-virtual void W0c();
-virtual void W10();
-virtual void W14();
-virtual void W18();
-virtual void W1c();
-virtual void W20();
-virtual void W24();
-virtual void W28();
-virtual void W2c();
-virtual void W30();
-virtual void W34();
-virtual void W38();
-virtual void W3c();
-virtual void W40();
-virtual void W44();
-virtual void W48();
-virtual void W4c();
-virtual void W50();
-virtual void W54();
-virtual void W58();
-virtual void W5c();
-virtual void W60();
-virtual void W64();
-virtual void W68();
-    virtual void SetRect6c(RectF* pRect);        // +0x6c
-virtual void W70();
-virtual void W74();
-virtual void W78();
-    virtual void SetFlags7c(bool bFlag, bool bOther);          // +0x7c
-virtual void W80();
-virtual void W84();
-virtual void W88();
-virtual void W8c();
-virtual void W90();
-virtual void W94();
-virtual void W98();
-virtual void W9c();
-virtual void Wa0();
-virtual void Wa4();
-virtual void Wa8();
-virtual void Wac();
-virtual void Wb0();
-virtual void Wb4();
-virtual void Wb8();
-virtual void Wbc();
-virtual void Wc0();
-virtual void Wc4();
-virtual void Wc8();
-virtual void Wcc();
-virtual void Wd0();
-virtual void Wd4();
-    virtual void SetParentd8(IWin* pParent);     // +0xd8
 };
 class cSPUIAnimator_s00e3_6150 : public IBase {
 public:
@@ -1056,7 +987,6 @@ public:
 };
 void* __cdecl SP_WindowManager();                // 0x0067caa0
 void* __cdecl cSPBoundingBox_AddBoundingBox();   // 0x0067cad0
-void __cdecl FUN_00808b20(IWin* pTarget, IWin* pSource, char cArg);   // 0x00808b20
 void* __cdecl FUN_009512c0();                    // 0x009512c0
 void* __stdcall FUN_009512d0(uint32_t nSize, uint32_t nAlign,
                              const char* pType, void* pAlloc);         // 0x009512d0
@@ -1268,20 +1198,20 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
 
                 cSPUIAssetDiscoveryCard* pView = *(cSPUIAssetDiscoveryCard**)(mpSelectedCard + 1);
                 if (pView != nullptr) {
-                    Rect bounds;
-                    bounds.mX = 0.0f;
-                    bounds.mY = 0.0f;
-                    bounds.mWidth = 0.0f;
-                    bounds.mHeight = 0.0f;
+                    Vec4 bounds;
+                    bounds.x = 0.0f;
+                    bounds.y = 0.0f;
+                    bounds.z = 0.0f;
+                    bounds.w = 0.0f;
                     uint32_t nMode = GetCurrentGameMode();
                     if (nMode == (uint32_t)(intptr_t)&gGameModeSpace)
                         GetTutorialArea(&bounds);
                     else if (nMode == (uint32_t)(intptr_t)&gGameModeTribe)
                         GetTribeArea(&bounds);
 
-                    Rect* pArea = ((IWindow*)pView)->GetArea();
-                    float fOffset = pArea->mWidth < bounds.mY ? 0.0f : bounds.mWidth - bounds.mX;
-                    SetWindowPosition(pTarget, pArea->mX - fOffset, pArea->mY);
+                    Vec4* pArea = ((IWindow*)pView)->GetArea();
+                    float fOffset = pArea->z < bounds.y ? 0.0f : bounds.z - bounds.x;
+                    SetWindowPosition(pTarget, pArea->x - fOffset, pArea->y);
                 }
 
                 float fDuration = GetElapsedSeconds(mnSlideInStart, 1, pTarget, 0);
@@ -1342,8 +1272,8 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
             if (mnElapsed != (uint64_t)mnZoomHigh || (uint64_t)mnZoomLow < mnElapsed) {
                 void* pTarget = GetCardTarget(mpSelectedCard);
                 mpAnimator->RemoveAnimation(pTarget, -1);
-                Rect area;
-                GetMainWindowArea(&area);
+                Vec4 area;
+                SPUIHelpers_GetMainWindowArea(&area);
                 float fDuration = GetElapsedSeconds(mnZoomStart, 1, pTarget, 0);
                 void* pTimer = CreateTimerInterpolation(nullptr, fDuration);
                 void* pAnimation = CreateScaleAnimationFloat(nullptr, pTarget, 0x3d4ccccd, pTimer);
@@ -2078,7 +2008,6 @@ struct SwatchView_e34af0 {
 struct SwatchCast_e34af0 { SwatchView_e34af0* FUN_005f0ca0(); };
 struct SwatchViewRaw_e34af0 { void* FUN_00e34220(); };           // constructor on raw memory
 extern "C" void* __stdcall FUN_00401020(void* p);
-extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b, int c, int d);
 extern const char g_uiAllocName_13f6b3c[];                       // 0x013f6b3c
 void cAssetSwatchWidget::CreateSwatch()
 {
@@ -2088,7 +2017,7 @@ void cAssetSwatchWidget::CreateSwatch()
     found.m00 = 0; found.m04 = 0; found.m08 = 0;
     ((NounTagRes_e34af0*)FUN_00b3d360(mRecordKey, 0, 0, 0, 0, &alt, &found))->FUN_00b7d440();
     if (alt.m00 != 0 && mpAsset != 0) {
-        void* mem = FUN_00f473a0(0x194, g_uiAllocName_13f6b3c, 0, 0, 0, 0);
+        void* mem = operator new[](0x194, g_uiAllocName_13f6b3c, 0, 0, 0, 0);
         void* view;
         if (mem != 0)
             view = ((SwatchViewRaw_e34af0*)mem)->FUN_00e34220();
@@ -2167,10 +2096,10 @@ cSPUITooltipPanel::cSPUITooltipPanel(float fSize, cSPUILayout_s00e3_6150* pLayou
     if (m_pLayout10 != nullptr)
         m_pLayout10->Release1();
 
-    m_rect20.x0 = 0.0f;
-    m_rect20.y0 = 0.0f;
-    m_rect20.x1 = fSize;
-    m_rect20.y1 = fSize;
+    m_rect20.l = 0.0f;
+    m_rect20.t = 0.0f;
+    m_rect20.r = fSize;
+    m_rect20.b = fSize;
 
     m_pTargetWin1c = (IWin*)m_pLayout10->GetWindow();
     m_pWindow0c = (IWin*)FUN_009512d0(0x20c, 4, "UI/UTFWin/Window",
@@ -2186,19 +2115,19 @@ cSPUITooltipPanel::~cSPUITooltipPanel()
 {
     if (m_pLayout10 == nullptr) {
         if (m_pTargetWin1c != nullptr) {
-            m_pTargetWin1c->SetParentd8(m_pWindow0c);
-            m_pWindow0c->SetRect6c(&m_rect20);
+            m_pTargetWin1c->AddWindow(m_pWindow0c);
+            m_pWindow0c->SetAreaRect(&m_rect20.l);
         }
     } else {
         m_pLayout10->SetParentWin(m_pTargetWin1c, false, 0x5b598fa);
     }
 
     if (m_pTargetWin1c != nullptr)
-        m_pTargetWin1c->Release1();
+        m_pTargetWin1c->Release();
     if (m_pLayout10 != nullptr)
         m_pLayout10->Release2();
     if (m_pWindow0c != nullptr)
-        m_pWindow0c->Release1();
+        m_pWindow0c->Release();
 }
 
 // @ 0x00e362f0
@@ -2216,8 +2145,8 @@ void cSPUITooltipPanel::Render(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a
 
     Vector4 bounds = *pView->GetBounds();
     pManager->SetWindow(m_pWindow0c, false);
-    pManager->SetViewport(m_rect20.x1 - m_rect20.x0,
-                          m_rect20.y1 - m_rect20.y0);
+    pManager->SetViewport(m_rect20.r - m_rect20.l,
+                          m_rect20.b - m_rect20.t);
     pManager->Reset24();
 
     Vector4 points;
@@ -2228,8 +2157,8 @@ void cSPUITooltipPanel::Render(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a
     cBoundingBox* pBox = (cBoundingBox*)cSPBoundingBox_AddBoundingBox();
     pBox->AddPoints(a4, a4, &points, a4);
 
-    pManager->SetViewport(m_rect20.x1 - m_rect20.x0 + (bounds.x - a3),
-                          m_rect20.y1 - m_rect20.y0 + (bounds.y - a4));
+    pManager->SetViewport(m_rect20.r - m_rect20.l + (bounds.x - a3),
+                          m_rect20.b - m_rect20.t + (bounds.y - a4));
     pManager->Reset24();
     pManager->SetWindow(m_pWindow0c, false);
 
@@ -2260,7 +2189,7 @@ cUITimedTooltip::~cUITimedTooltip()
 {
     _ReadWriteBarrier();
     if (m_pWindow != nullptr)
-        m_pWindow->Release1();
+        m_pWindow->Release();
     if (m_pLayout != nullptr)
         m_pLayout->Release2();
 }
@@ -2278,7 +2207,7 @@ void cUITimedTooltip::Shutdown()
     if (m_pWindow != nullptr) {
         IWin* pWindow = m_pWindow;
         m_pWindow = nullptr;
-        pWindow->Release1();
+        pWindow->Release();
     }
 }
 
@@ -2300,7 +2229,7 @@ void cUITimedTooltip::UpdateTimeoutB(IWin* pWindow)
 {    if (m_pLayout == nullptr)
         return;
 
-    FUN_00808b20(pWindow, m_pWindow, 0);
+    PositionPopupWindow(pWindow, m_pWindow, 0);
 
     if (m_swB.m_nStart != 0) {
         if ((uint64_t)m_swB.GetElapsedTime() > (uint64_t)m_nTimeoutB) {
@@ -2355,49 +2284,49 @@ Vector4* __cdecl AccumulateBounds(Vector4* pOut, IWinNode* pNode, bool bDeep, bo
             if (bDeep) {
                 Vector4 inner;
                 AccumulateBounds(&inner, pChild, bDeep, bFilter);
-                grown.x0 = inner.x + childRect.x0;
-                grown.y0 = inner.y + childRect.y0;
-                grown.x1 = grown.x0 + (childRect.x1 - childRect.x0);
-                grown.y1 = grown.y0 + (childRect.y1 - childRect.y0);
+                grown.l = inner.x + childRect.l;
+                grown.t = inner.y + childRect.t;
+                grown.r = grown.l + (childRect.r - childRect.l);
+                grown.b = grown.t + (childRect.b - childRect.t);
 
-                if (childRect.x0 != childRect.x1
-                    && childRect.y0 != childRect.y1) {
+                if (childRect.l != childRect.r
+                    && childRect.t != childRect.b) {
                     grown = childRect;
                     if (inner.x != inner.z && inner.y != inner.w) {
-                        if (grown.x0 < inner.x)
-                            grown.x0 = inner.x;
-                        if (grown.y0 < inner.y)
-                            grown.y0 = inner.y;
-                        if (grown.x1 < inner.z)
-                            grown.x1 = inner.z;
-                        if (grown.y1 < inner.w)
-                            grown.y1 = inner.w;
+                        if (grown.l < inner.x)
+                            grown.l = inner.x;
+                        if (grown.t < inner.y)
+                            grown.t = inner.y;
+                        if (grown.r < inner.z)
+                            grown.r = inner.z;
+                        if (grown.b < inner.w)
+                            grown.b = inner.w;
                     }
                 }
             }
 
             if (pOut->x != pOut->z && pOut->y != pOut->w) {
-                if (grown.x0 == grown.x1 || grown.y0 == grown.y1) {
-                    grown.x0 = pOut->x;
-                    grown.y0 = pOut->y;
-                    grown.x1 = pOut->z;
-                    grown.y1 = pOut->w;
+                if (grown.l == grown.r || grown.t == grown.b) {
+                    grown.l = pOut->x;
+                    grown.t = pOut->y;
+                    grown.r = pOut->z;
+                    grown.b = pOut->w;
                 } else {
-                    if (grown.x0 > pOut->x)
-                        grown.x0 = pOut->x;
-                    if (grown.y0 > pOut->y)
-                        grown.y0 = pOut->y;
-                    if (grown.x1 < pOut->z)
-                        grown.x1 = pOut->z;
-                    if (grown.y1 < pOut->w)
-                        grown.y1 = pOut->w;
+                    if (grown.l > pOut->x)
+                        grown.l = pOut->x;
+                    if (grown.t > pOut->y)
+                        grown.t = pOut->y;
+                    if (grown.r < pOut->z)
+                        grown.r = pOut->z;
+                    if (grown.b < pOut->w)
+                        grown.b = pOut->w;
                 }
             }
 
-            pOut->x = grown.x0;
-            pOut->y = grown.y0;
-            pOut->z = grown.x1;
-            pOut->w = grown.y1;
+            pOut->x = grown.l;
+            pOut->y = grown.t;
+            pOut->z = grown.r;
+            pOut->w = grown.b;
         }
         pIter = (uint32_t*)*pIter;
     }
@@ -2408,7 +2337,7 @@ Vector4* __cdecl AccumulateBounds(Vector4* pOut, IWinNode* pNode, bool bDeep, bo
 void* cUITimedTooltip::DestroyDeleting(bool bDelete)
 {
     if (m_pWindow != nullptr)
-        m_pWindow->Release1();
+        m_pWindow->Release();
     if (m_pLayout != nullptr)
         m_pLayout->Release2();
     if (bDelete)
@@ -2430,11 +2359,11 @@ void __cdecl ReloadTooltip(void* pUser, cSPUILayout_s00e3_6150* pLayout, bool bD
 
     if (pFound != pTooltip->m_pWindow) {
         if (pFound != nullptr)
-            pFound->AddRef0();
+            pFound->AddRef();
         IWin* pOld = pTooltip->m_pWindow;
         pTooltip->m_pWindow = pFound;
         if (pOld != nullptr)
-            pOld->Release1();
+            pOld->Release();
     }
 
     if (pTooltip->m_pWindow == nullptr) {
@@ -2447,7 +2376,7 @@ void __cdecl ReloadTooltip(void* pUser, cSPUILayout_s00e3_6150* pLayout, bool bD
     }
 
     pTooltip->m_pLayout->SetVisibility(false);
-    pTooltip->m_pWindow->SetFlags7c(true, false);
+    pTooltip->m_pWindow->SetFlag(true, false);
     pTooltip->m_pLayout->SetParentWin(nullptr, true, 0x5b598f6);
 
     Vector4 bounds;
@@ -2456,8 +2385,8 @@ void __cdecl ReloadTooltip(void* pUser, cSPUILayout_s00e3_6150* pLayout, bool bD
     RectF* pRect = ((IWinNode*)pTooltip->m_pWindow)->S38();
     pTooltip->m_f50 = bounds.x;
     pTooltip->m_f54 = bounds.y;
-    pTooltip->m_f58 = (pRect->x1 - pRect->x0) - bounds.z;
-    pTooltip->m_f5c = (pRect->y1 - pRect->y0) - bounds.w;
+    pTooltip->m_f58 = (pRect->r - pRect->l) - bounds.z;
+    pTooltip->m_f5c = (pRect->b - pRect->t) - bounds.w;
 }
 
 // @ 0x00e369f0
@@ -2480,7 +2409,7 @@ void cUITimedTooltip::UpdateLayout()
         while (pIter != pEnd) {
             IWinNode* pNode = (IWinNode*)(gspUIElementBase + (uint32_t)(uintptr_t)pIter);
             RectF* pRect = pNode->S38();
-            pNode->S70(pRect->x0 + fDX, pRect->y0 + fDY);
+            pNode->S70(pRect->l + fDX, pRect->t + fDY);
             pIter = (uint32_t*)*pIter;
         }
     }
