@@ -104,9 +104,6 @@ extern "C" void __fastcall C3_Destroy(C3* self);                                
 
 void* Info_AddOffset(SP::cDataSerializerGeneric* pSerializer);                    // 0x00692ca0
 
-// mpWriteStringFunc for a Variant: the text form of the variant in pVariant (not Variant-typed: the callback gets a void*)
-void AssignVariantString8(eastl::string8& dest, void* pVariant);                  // 0x00694c10
-
 void ClearBuffer(eastl::string8& dest, void* pData);                              // 0x00692fb0
 
 void ParseInt64(eastl::string8& source, void* pData);                             // 0x00692fd0  long long

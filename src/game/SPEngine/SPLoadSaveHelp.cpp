@@ -161,8 +161,10 @@ struct Obj {
 struct Hdr15 { u32 v[15]; };
 struct Obj60 { Hdr15 h; u32 x; Str16 s1; Str16 s2; };
 
-struct StrBuf : eastl::string8 {
-  ~StrBuf() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator_delete_arr(mpBegin); }
+struct StrBuf {
+  char* begin; char* end; char* cap; void* mAlloc;
+  ~StrBuf() { if ((cap - begin) > 1 && begin) operator_delete_arr(begin); }
+  void assign(const char* b, const char* e);
 };
 extern "C" StrBuf EA_ConvertToString8(void* v);
 
@@ -1155,10 +1157,10 @@ extern "C" void CopyNarrowStringBuf(NarrowStringBuf* dst, NarrowStringBuf* src)
 }
 
 // @ 0x00694c10
-void AssignVariantString8(eastl::string8& dest, void* pVariant)
+void AssignVariantString8(StrBuf* dst, void* v)
 {
-  StrBuf tmp = EA_ConvertToString8(pVariant);
-  if (&tmp != &dest) dest.assign(tmp.mpBegin, tmp.mpEnd);
+  StrBuf tmp = EA_ConvertToString8(v);
+  if (&tmp != dst) dst->assign(tmp.begin, tmp.end);
 }
 
 // @ 0x00694d00
