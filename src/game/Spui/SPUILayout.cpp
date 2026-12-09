@@ -8,6 +8,7 @@
 #include "cSPUILayoutResource.h"
 #include "cSPUILayout.h"
 #include "cSPUILayoutManager.h"
+#include "SP/SPUILayoutHelpers.h"
 #include "cSPUILayeredObject.h"
 #include "cSPUILayoutCheat.h"
 #include "EA/ArgScript/cArguments.h"
@@ -189,27 +190,6 @@ struct RBTree {
 // Retail-accurate map storage for cSPUILayoutManager::ctor / scalarDtor (0x00811f20, 0x00811f80).
 // Note: generated cSPUILayoutManager.h places mObjectCollections at +0x2c (due to 4-byte eastl::allocator),
 // while retail places mObjectCollections at +0x28.
-struct RetailRBNodeBase {
-    RetailRBNodeBase *mpNodeRight;
-    RetailRBNodeBase *mpNodeLeft;
-    RetailRBNodeBase *mpNodeParent;
-    union {
-        u8 mColor;
-        u32 mColorWord;
-    };
-};
-
-struct RetailRBTree {
-    u8 mCompare;                      // +0x00
-    RetailRBNodeBase mAnchor;         // +0x04
-    u32 mnSize;                       // +0x14
-};
-
-struct WorldMapStorage : RetailRBTree {
-    void __thiscall DoNukeSubtree(eastl::rbtree_node_base *node);      // 0x009a9600
-    ~WorldMapStorage() { DoNukeSubtree(reinterpret_cast<eastl::rbtree_node_base *>(mAnchor.mpNodeParent)); }
-};
-
 struct CollInsertTag { u8 pad; };
 struct CollInfo {
     bool mbClosed;
@@ -334,15 +314,6 @@ struct LayoutCollectionHelper : public cSPUILayoutObjectCollection {
     void *__thiscall ScalarDestroyCollection(u8 flag);                 // 0x008105d0
 };
 
-struct LayoutVptr {
-    void *vtbl;
-};
-
-struct LayoutHelper : public cSPUILayout {
-    void __thiscall DestroyLayout();                                   // 0x00811fe0
-    void *__thiscall ScalarDestroyLayout(u8 flag);                     // 0x00812090
-};
-
 struct LayoutFactoryHelper : public cSPUILayoutResourceFactory {
     bool __thiscall ReadLayoutStream(Record *rec, cSPUILayoutResource *res, u32 type, u32 *outFlag); // 0x008108a0
 };
@@ -459,15 +430,8 @@ bool cSPUILayoutResourceFactory::CanConvert(unsigned int from, unsigned int to) 
 }
 
 // @ 0x00810000
-void *__thiscall cConnectionDialog::ctor()
+cSPUILayout::cSPUILayout() : EA::RefCountVTemplate<int>(0)
 {
-    f4 = 0;
-    vtbl = &vtbl_cConnectionDialog;
-    f8 = 0;
-    fc = 0;
-    f10 = 0;
-    f14 = 0;
-    return this;
 }
 
 // @ 0x00810020

@@ -62,6 +62,7 @@ extern "C" char g_16c780c[];
 #include "EA/UTFWin/IWindow.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWinControls/IWinButton.h"
+#include "SPEditors/EditorHelpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::UTFWin::IWinProc;
 
@@ -2192,7 +2193,6 @@ extern int  g_016c7a28;
 extern void* g_0167ecd0;                 // ray-query context object (value at 0x0167ecd0)
 extern float g_13ec478;                  // == 0.05f
 extern void* g_016c7a58;                                     // vector allocator
-struct Vec3i { int x, y, z; };
 struct Manager_s00ee_b770;
 struct GlobalObj_s00ee_b770 {
     char  pad0[0x18];
@@ -2209,7 +2209,6 @@ struct Manager_s00ee_b770 {
     void* FUN_00f3bcb0();
     void* FUN_00f3e8a0(int key);
 };
-struct XGet { int Get18(); };
 void* __cdecl FUN_005bf860(void* a, int b);
 void  __cdecl FUN_005bf120(void* a, void* b, int c, int d);
 struct ListEntry {
@@ -2421,19 +2420,6 @@ extern const char aSimulator_013f09b4[];            // 0x013f09b4 "Simulator"
 extern "C" bool FUN_005bf0e0(int, int**);
 #define VCF(p,off)      (((float (__thiscall*)(void*))     VTP(p)[(off)/4])((void*)(p)))
 #define VCP(p,off)      (((float* (__thiscall*)(void*))    VTP(p)[(off)/4])((void*)(p)))
-struct cNoun {
-    unsigned mInstanceID;   // +0x00
-    unsigned mTypeID;       // +0x04
-    unsigned mGroupID;      // +0x08
-    void*    mPropList;     // +0x0c
-    char     pad10[0x210];
-    float    mField220;     // +0x220
-
-    char fn255d0();         // 0x00f255d0
-    char fn25680();         // 0x00f25680
-    char fn256e0();         // 0x00f256e0
-    char fn256a0();         // 0x00f256a0
-};
 struct cPropertyOwner {
     char pad00[0x0c];
     void* mPropList;        // +0x0c
@@ -2563,18 +2549,6 @@ void* operator new(unsigned int size, const char* name, int flags, unsigned int 
                    const char* file, int line);     // 0x00f473a0
 struct Prop { char pad[4]; int* GetInt(); };
 struct RefObj { virtual void v0(); virtual void Release(); };
-struct SpinOwner {
-    void** mVtable;             // +0x00
-    char   pad04[0x6d];
-    char   mField71;            // +0x71
-};
-struct SpinOut {
-    unsigned mFlags;            // +0x00
-    int      mField04;          // +0x04
-    int      mState;            // +0x08
-    float    mValue;            // +0x0c
-    unsigned mFlags2;           // +0x10
-};
 struct cSpinPoint {
     int   mField00;             // +0x00
     float mX;                   // +0x04
