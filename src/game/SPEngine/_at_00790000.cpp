@@ -5,9 +5,6 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float DAT_016342f0[16];
-extern float DAT_01634330[16];
-extern unsigned char DAT_01634384;
 extern void *operator_new__(void *, int, unsigned int);
 #include <math.h>
 #include <string.h>
@@ -21,11 +18,11 @@ inline void operator delete(void*, void*) {}   // placement delete (<new>'s is s
 int DAT_01634370;
 int DAT_01634374;
 int DAT_01634378;
-int DAT_0163437c;
-int DAT_01634380;
-extern float DAT_016342f0[16];
-extern float DAT_01634330[16];
-extern unsigned char DAT_01634384;
+int gBoneCallbackUserData;
+int gBoneCallbackFilter;
+float gPoseTransform[16];
+float gExtraPoseTransform[16];
+unsigned char gHasExtraPoseTransform;
 extern void *operator_new__(void *, int, unsigned int);
 struct StubHandle {
     int __thiscall Method(int *);
@@ -33,8 +30,6 @@ struct StubHandle {
 // ---- items of slice s00795ec0 end
 
 // ---- items of slice s00796910 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int DAT_0163437c;
-extern int DAT_01634380;
 extern int FUN_011fda50(...);
 extern int (*DAT_01634378_s0079_6910)(...);
 typedef float* (__thiscall* FrameAtProc)(void*, unsigned int);
@@ -793,8 +788,8 @@ void FUN_00796650(StubHandle *pHandle)
 void FUN_00796680(int callback, int userData, int filterId)
 {
     DAT_01634378 = callback;
-    DAT_0163437c = userData;
-    DAT_01634380 = filterId;
+    gBoneCallbackUserData = userData;
+    gBoneCallbackFilter = filterId;
     return;
 }
 
@@ -824,22 +819,22 @@ void FUN_007966f0(int pMatrix)
 {
     float s = *(float *)(pMatrix + 0x10);
     float *m = (float *)pMatrix;
-    DAT_016342f0[0] = m[5] * s;
-    DAT_016342f0[4] = m[8] * s;
-    DAT_016342f0[8] = m[11] * s;
-    DAT_016342f0[1] = m[6] * s;
-    DAT_016342f0[2] = m[7] * s;
-    DAT_016342f0[3] = DAT_016342f0[0];
-    DAT_016342f0[5] = m[9] * s;
-    DAT_016342f0[6] = m[10] * s;
-    DAT_016342f0[7] = DAT_016342f0[4];
-    DAT_016342f0[9] = m[12] * s;
-    DAT_016342f0[10] = m[13] * s;
-    DAT_016342f0[11] = DAT_016342f0[8];
-    DAT_016342f0[12] = m[1];
-    DAT_016342f0[13] = m[2];
-    DAT_016342f0[14] = m[3];
-    DAT_016342f0[15] = m[1];
+    gPoseTransform[0] = m[5] * s;
+    gPoseTransform[4] = m[8] * s;
+    gPoseTransform[8] = m[11] * s;
+    gPoseTransform[1] = m[6] * s;
+    gPoseTransform[2] = m[7] * s;
+    gPoseTransform[3] = gPoseTransform[0];
+    gPoseTransform[5] = m[9] * s;
+    gPoseTransform[6] = m[10] * s;
+    gPoseTransform[7] = gPoseTransform[4];
+    gPoseTransform[9] = m[12] * s;
+    gPoseTransform[10] = m[13] * s;
+    gPoseTransform[11] = gPoseTransform[8];
+    gPoseTransform[12] = m[1];
+    gPoseTransform[13] = m[2];
+    gPoseTransform[14] = m[3];
+    gPoseTransform[15] = m[1];
     return;
 }
 
@@ -848,23 +843,23 @@ void FUN_00796800(int pMatrix)
 {
     float s = *(float *)(pMatrix + 0x10);
     float *m = (float *)pMatrix;
-    DAT_01634330[0] = m[5] * s;
-    DAT_01634330[4] = m[8] * s;
-    DAT_01634330[8] = m[11] * s;
-    DAT_01634330[1] = m[6] * s;
-    DAT_01634330[2] = m[7] * s;
-    DAT_01634330[3] = DAT_01634330[0];
-    DAT_01634384 = 1;
-    DAT_01634330[5] = m[9] * s;
-    DAT_01634330[6] = m[10] * s;
-    DAT_01634330[7] = DAT_01634330[4];
-    DAT_01634330[9] = m[12] * s;
-    DAT_01634330[10] = m[13] * s;
-    DAT_01634330[11] = DAT_01634330[8];
-    DAT_01634330[12] = m[1];
-    DAT_01634330[13] = m[2];
-    DAT_01634330[14] = m[3];
-    DAT_01634330[15] = m[1];
+    gExtraPoseTransform[0] = m[5] * s;
+    gExtraPoseTransform[4] = m[8] * s;
+    gExtraPoseTransform[8] = m[11] * s;
+    gExtraPoseTransform[1] = m[6] * s;
+    gExtraPoseTransform[2] = m[7] * s;
+    gExtraPoseTransform[3] = gExtraPoseTransform[0];
+    gHasExtraPoseTransform = 1;
+    gExtraPoseTransform[5] = m[9] * s;
+    gExtraPoseTransform[6] = m[10] * s;
+    gExtraPoseTransform[7] = gExtraPoseTransform[4];
+    gExtraPoseTransform[9] = m[12] * s;
+    gExtraPoseTransform[10] = m[13] * s;
+    gExtraPoseTransform[11] = gExtraPoseTransform[8];
+    gExtraPoseTransform[12] = m[1];
+    gExtraPoseTransform[13] = m[2];
+    gExtraPoseTransform[14] = m[3];
+    gExtraPoseTransform[15] = m[1];
     return;
 }
 
@@ -981,8 +976,8 @@ int FUN_00796910(int *pBindMats,int *pBoneInfo,int pPose,int *ppOut,float *pRoot
       boneMat[15] = ((ty * curMat[7] + tx * curMat[3]) + tz * curMat[11]) +
                     curMat[15] * oneVec[3];
       boneFlags = *(int *)(pBoneInfo[2] + boneIndex * 4);
-      if ((DAT_01634380 == -1) || (DAT_01634380 == boneFlags)) {
-        (*DAT_01634378_s0079_6910)(boneFlags,&boneMat[0],0,DAT_0163437c);
+      if ((gBoneCallbackFilter == -1) || (gBoneCallbackFilter == boneFlags)) {
+        (*DAT_01634378_s0079_6910)(boneFlags,&boneMat[0],0,gBoneCallbackUserData);
       }
       float *pBind = (float *)(*pBindMats + boneByteOffset);
       float b00 = pBind[0];
@@ -1528,8 +1523,8 @@ int FUN_00796ed0(int *pBaseMatrices,int *pBoneData,int pAnimFrames,int *ppOutput
                     vecOne3 * parentMat15;
       iBoneInfo = *(int *)(pBoneData[2] + boneIndex * 4);
       rotRowB3 = rotRowB2;
-      if ((DAT_01634380 == -1) || (DAT_01634380 == iBoneInfo)) {
-        (*DAT_01634378_s0079_6ed0)(iBoneInfo,&worldMat0,&frameScaleX,DAT_0163437c);
+      if ((gBoneCallbackFilter == -1) || (gBoneCallbackFilter == iBoneInfo)) {
+        (*DAT_01634378_s0079_6ed0)(iBoneInfo,&worldMat0,&frameScaleX,gBoneCallbackUserData);
       }
       pFrame = (float *)(*pBaseMatrices + baseMatrixOffset);
       xRow0 = *pFrame;
@@ -2357,8 +2352,8 @@ int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pR
       scaleCopyY = boneXformScaleY;
       scaleCopyZ = boneXformScaleZ;
       crossVecW = crossVecZ;
-      if ((DAT_01634380 == -1) || (DAT_01634380 == tableEntry)) {
-        (*DAT_01634378_s0079_7a20)(tableEntry,&boneWorldM00,&boneXformScaleX,DAT_0163437c);
+      if ((gBoneCallbackFilter == -1) || (gBoneCallbackFilter == tableEntry)) {
+        (*DAT_01634378_s0079_7a20)(tableEntry,&boneWorldM00,&boneXformScaleX,gBoneCallbackUserData);
       }
       nextScaleStack = (float *)(*pPoseBase + poseByteOffset);
       srcQuatX = nextScaleStack[6];
@@ -2587,8 +2582,8 @@ void FUN_00798d30(int pPoseOverride, int *pJob)
         pPoseOverride = pJob[2];
     }
     pExtraMatrix = (char *)0x0;
-    if (DAT_01634384 != 0) {
-        pExtraMatrix = (char *)DAT_01634330;
+    if (gHasExtraPoseTransform != 0) {
+        pExtraMatrix = (char *)gExtraPoseTransform;
     }
     pSkeleton = *pJob;
     if (DAT_01634370 == 0) {
@@ -2596,33 +2591,33 @@ void FUN_00798d30(int pPoseOverride, int *pJob)
             FUN_00796ed0();
         } else {
             FUN_00796910((int *)pJob[4], (int *)pJob[3], pSkeleton, pPoseOverride,
-                         DAT_016342f0, pExtraMatrix);
+                         gPoseTransform, pExtraMatrix);
         }
     } else {
         FUN_00797a20((int *)pJob[4], (int *)pJob[3], pSkeleton, pPoseOverride,
-                     DAT_016342f0, pExtraMatrix, DAT_01634370, DAT_01634374);
+                     gPoseTransform, pExtraMatrix, DAT_01634370, DAT_01634374);
     }
-    DAT_01634384 = 0;
+    gHasExtraPoseTransform = 0;
     DAT_01634370 = 0;
     DAT_01634374 = 0;
-    DAT_0163437c = 0;
-    DAT_01634380 = 0;
-    DAT_016342f0[0] = 1.0f;
-    DAT_016342f0[1] = 0.0f;
-    DAT_016342f0[2] = 0.0f;
-    DAT_016342f0[3] = 0.0f;
-    DAT_016342f0[4] = 0.0f;
-    DAT_016342f0[5] = 1.0f;
-    DAT_016342f0[6] = 0.0f;
-    DAT_016342f0[7] = 0.0f;
-    DAT_016342f0[8] = 0.0f;
-    DAT_016342f0[9] = 0.0f;
-    DAT_016342f0[10] = 1.0f;
-    DAT_016342f0[11] = 0.0f;
-    DAT_016342f0[12] = 0.0f;
-    DAT_016342f0[13] = 0.0f;
-    DAT_016342f0[14] = 0.0f;
-    DAT_016342f0[15] = 0.0f;
+    gBoneCallbackUserData = 0;
+    gBoneCallbackFilter = 0;
+    gPoseTransform[0] = 1.0f;
+    gPoseTransform[1] = 0.0f;
+    gPoseTransform[2] = 0.0f;
+    gPoseTransform[3] = 0.0f;
+    gPoseTransform[4] = 0.0f;
+    gPoseTransform[5] = 1.0f;
+    gPoseTransform[6] = 0.0f;
+    gPoseTransform[7] = 0.0f;
+    gPoseTransform[8] = 0.0f;
+    gPoseTransform[9] = 0.0f;
+    gPoseTransform[10] = 1.0f;
+    gPoseTransform[11] = 0.0f;
+    gPoseTransform[12] = 0.0f;
+    gPoseTransform[13] = 0.0f;
+    gPoseTransform[14] = 0.0f;
+    gPoseTransform[15] = 0.0f;
     DAT_01634378_s0079_8d30 = (int (*)(...)) & FUN_00c2e4e0;
     return;
 }
