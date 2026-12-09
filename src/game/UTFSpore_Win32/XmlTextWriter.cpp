@@ -1,6 +1,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_143a1c0[];
-extern "C" char g_143a2ac[];
+// EA text-encoding id for each OutputEncoding (UTF8, UTF16, Latin1, ASCII)
+extern const unsigned int kEATextEncoding[4] = { 8, 16, 0x6faf, 4 };
 
 #include "EA/XML/XmlTextWriter.h"
 #include "EA/IO/IStream.h"
@@ -338,7 +339,7 @@ bool EA::XML::XmlTextWriter::WriteText(wchar_t const * p, unsigned int n)
     if (stream != 0) {
         // 0x143a2ac maps OutputEncoding to the EA text-encoding id IO_WriteEncoded expects.
         return IO_WriteEncoded(stream, p, n,
-                               ((unsigned int*)g_143a2ac)[mOutputEncoding]);
+                               kEATextEncoding[mOutputEncoding]);
     }
     return false;
 }
