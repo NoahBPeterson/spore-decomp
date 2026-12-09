@@ -62,7 +62,8 @@ struct VTab {
     virtual void  v78(void*, int);
     virtual void  v7c();
 };
-extern "C" char g_14405d0[];
+// this file's copy of EA::Thread::kTimeoutNone (wait forever), the image table mutex's lock timeout
+extern const unsigned int kImageTableLockTimeout = 0xffffffff;
 struct SimpleVec {
     unsigned* begin;
     unsigned* end;
@@ -118,7 +119,7 @@ void* __cdecl GetGlobalImageTable()
 // @ 0x00957bb0
 void ImageTable::Add(void* obj, uchar k)
 {
-    ((Ext*)this)->Lock(g_14405d0);
+    ((Ext*)this)->Lock(&kImageTableLockTimeout);
     ((SimpleVec*)&begin)->push_back((unsigned)obj + (unsigned)k);
     ((VTab*)obj)->v00();
     Mutex_Unlock(this);
@@ -133,7 +134,7 @@ void __cdecl Fn00957c20(int a, int b)
 // @ 0x00957c40
 char __fastcall Fn00957c40(void* self)
 {
-    ((Ext*)self)->Lock((const void*)0x14405d0);
+    ((Ext*)self)->Lock(&kImageTableLockTimeout);
     int* src = *(int**)(B(self) + 0x30);
     int* end = *(int**)(B(self) + 0x34);
     char result = 0;

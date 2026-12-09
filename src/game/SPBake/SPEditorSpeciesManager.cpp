@@ -542,8 +542,8 @@ const float kParamEpsilon = 1.5258789e-05f;  // 0x013f07bc
 
 // ---- items of slice s004d2450 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern bool sSpeciesTuningLoaded;           // 0x015D9C48
-extern uint32_t sTuning_15d9674;            // 0x1368995d
-extern uint32_t sTuning_15d9670;            // 0xd8f99173
+uint32_t gSpeciesSummarizerVersion;         // tuning 0x1368995d, cSpeciesSummarizer::GetVersion
+uint32_t gPlantSummarizerVersion;           // tuning 0xd8f99173, cPlantSummarizer::GetVersion
 extern uint32_t sTuning_150c884;            // 0x7717409a (seconds -> ms)
 extern float sTuning_150c888;               // 0x11074696
 extern float sTuning_150c88c;               // 0x61ecd45c
@@ -1223,8 +1223,6 @@ struct cSPEditorSpeciesManager_s004d_c660 {
     bool HandleMessage(int msgId, void* payload); // @ 0x004dcee0
 };
 }
-extern int g_plantStaticType;   // DAT_015d9670
-extern int g_speciesStaticType; // DAT_015d9674
 // ---- items of slice s004dc660 end
 
 // ---- items of slice s004df2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3634,8 +3632,8 @@ void LoadSpeciesTuning(bool force)
         IPropManager* propManager = PropertyManager();
         PropertyListPtr propList;
         if (propManager->GetGlobalPropertyList(0x236f18f2, propList.AsPPTypeParam())) {
-            ReadPropertyUInt32(propList.mpObject, 0x1368995d, sTuning_15d9674);
-            ReadPropertyUInt32(propList.mpObject, 0xd8f99173, sTuning_15d9670);
+            ReadPropertyUInt32(propList.mpObject, 0x1368995d, gSpeciesSummarizerVersion);
+            ReadPropertyUInt32(propList.mpObject, 0xd8f99173, gPlantSummarizerVersion);
             ReadPropertyUInt32(propList.mpObject, 0x7717409a, sTuning_150c884);
             sTuning_150c884 *= 1000;
             ReadPropertyFloat(propList.mpObject, 0x11074696, sTuning_150c888);
@@ -4591,7 +4589,7 @@ void SP::cSpeciesCheat::GetFullPath(EA::ResourceMan::Key const & key, eastl::bas
 // @ 0x004dc730
 unsigned int SP::cPlantSummarizer::GetVersion() const
 {
-    return g_plantStaticType;
+    return gPlantSummarizerVersion;
 }
 
 // @ 0x004dc740
@@ -4612,7 +4610,7 @@ bool SP::cPlantSummarizer::ExtractParameters(EA::ResourceMan::Key const & desc, 
 // @ 0x004dc920
 unsigned int SP::cSpeciesSummarizer::GetVersion() const
 {
-    return g_speciesStaticType;
+    return gSpeciesSummarizerVersion;
 }
 
 // @ 0x004dc930
