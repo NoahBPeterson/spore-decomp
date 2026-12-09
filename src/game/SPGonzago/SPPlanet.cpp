@@ -8,6 +8,7 @@ extern "C" char g_145c71c[];
 extern "C" char g_145c738[];
 extern "C" char g_145c748[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cFruit.h"
 #include "SP/cGameData.h"
@@ -728,8 +729,6 @@ struct Op {
 void* __cdecl FUN_0067ddd0();
 void* __cdecl FUN_00921580(void* node);
 extern "C" void EASTL_allocator_deallocate(void* p);   // 0x00f47380
-void __cdecl FUN_00f47380(void* p);                      // 0x00f47380
-void* __cdecl FUN_00f473a0(uint32 size, const char* name, int, int, const char* file, int line); // 0x00f473a0
 void __cdecl FUN_011e07ef(void (*fn)());
 uint32 __cdecl FUN_011e08d0(uint32 hi, uint32 lo, int sh);
 void  __cdecl FUN_011e06e0(uint32* out, int sh);   // returns edx:eax
@@ -7134,7 +7133,7 @@ void EffectVec::F06190(EffectRec* pos, EffectRec* value)
     EffectRec* nb = 0;
     n = (n != 0) ? n * 2 : 1;
     if (n != 0) {
-        nb = (EffectRec*)FUN_00f473a0(n << 5, "Simulator", 0, 0,
+        nb = (EffectRec*)operator new[](n << 5, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
     }
@@ -7147,7 +7146,7 @@ void EffectVec::F06190(EffectRec* pos, EffectRec* value)
     EffectRec* e2 = end;
     void* ret = FUN_00b027b0(pos, e2, mid + 1);
     FUN_00b01470(pos, e2, mid + 1);
-    if (old != 0 && ((int*)old)[-1] != 0) FUN_00f47380(old);
+    if (old != 0 && ((int*)old)[-1] != 0) operator delete[](old);
     begin = nb;
     end   = (EffectRec*)ret;
     cap   = nb + n;
@@ -10070,7 +10069,6 @@ void* __cdecl FUN_00bb9b90_c7(void* a);                  // 0xbb9b90
 void* __cdecl FUN_00c35810_c7(void* a, void* b);         // 0xc35810
 void* __cdecl FUN_00c8b5e0_c7(void* a);                  // 0xc8b5e0
 void* __cdecl FUN_00ce6950_c7(void* a);                  // 0xce6950  cStarRecordRef::GetCommContext
-void* __cdecl FUN_00f473a0_c7(int a, const char* tag, int b, int c, int d, int e); // 0xf473a0 operator new
 void* __cdecl FUN_01021080_c7();                         // 0x1021080  cSPLivingUniverse::GetUniverseContext
 void* __cdecl FUN_01021090_c7();                         // 0x1021090  GetPlayerEmpireID
 void* __cdecl FUN_01021260_c7();                         // 0x1021260  cSPLivingUniverse::GetActivePlanet
@@ -10095,7 +10093,7 @@ bool SimCivObject_IsHomePlanetOfPlayer(SimCivObject_c7* self, WorldObject_c7* pO
     if (FUN_01021080_c7() != 0) return false;
     void* pSingleton = DAT_0167a60c_c7;
     if (pSingleton == 0) {
-        pSingleton = FUN_00f473a0_c7(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
+        pSingleton = operator new[](0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (pSingleton != 0)
             pSingleton = ((void* (__thiscall*)(void*))FUN_00ae5c30_c7)(pSingleton);
         DAT_0167a60c_c7 = pSingleton;
