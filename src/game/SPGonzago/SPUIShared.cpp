@@ -24,7 +24,6 @@ extern void*  g_stripListenerVtable[];  // 0x014817a8 the message listener the s
 uint32_t __cdecl GetCurrentGameMode();                                 // 0x00b5b800
 void*    __cdecl WindowManager();                                      // 0x0067caa0
 void*    __cdecl MessageServer();                                      // 0x0067dcc0
-void*    __cdecl FUN_00810000(void* pThis);                            // 0x00810000
 class tIWindow;
 class tIWindowEx;
 class tIWindow {
