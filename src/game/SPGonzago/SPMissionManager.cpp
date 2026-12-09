@@ -9,7 +9,6 @@ extern "C" char g_13fb19c[];
 extern "C" char g_14948dc[];
 extern "C" char g_15b49b0[];
 extern "C" char g_1601760[];
-extern "C" char g_16dac54[];
 
 #include "game/types.h"
 #include <math.h>
@@ -149,8 +148,6 @@ extern void* g_vtbl_013eb938;         // 0x013eb938 ??_7ITracerBase@Trace@EA@@6B
 extern void* g_vtbl_013ec458;         // 0x013ec458 ??_7ContentValidationSummarizer@@6B@
 extern void* g_vtbl_01465d54;         // 0x01465d54 cGonzagoTimer vtable (+0x00)
 extern void* g_vtbl_01464450;         // 0x01464450 cGonzagoTimer vtable (set later in the copy)
-extern uint32_t g_missionMgrInstance; // 0x016dac64 _sInstance_cSPMissionManager_SP__2PAV12_A
-extern uint32_t g_cachedUintArray[];  // 0x016dac54 mission-manager scratch uint array
 extern char g_szSimulator[];          // 0x013f09b4 "Simulator"
 extern char g_szAllocatorH[];         // 0x013ebb38 "...EASTL/allocator.h"
 void*  __cdecl NounManager();                                   // 0x00b3d300
@@ -1122,8 +1119,9 @@ struct IHTTPRequest {
 void* __cdecl FUN_00fef670();
 void  __cdecl FUN_00fef6b0();
 extern "C" void* __cdecl FUN_00b3d3e0(u32, u32, u32, u32, u32, u32); // SP::EventLog
-IHTTPRequest* g_16dacb8;                                 // 0x016dacb8  HTTPRequest singleton
-void*         g_16dac64;                                 // 0x016dac64
+IHTTPRequest* sHttpRequest;                               // HTTPRequest singleton
+void*         gMissionManagerInstance;                   // cSPMissionManager::sInstance
+u32           gCachedMissionSlotValues[4];               // values cached per mission slot
 struct spVecF {
     float* mpBegin;                                      // +0x00
     float* mpEnd;                                        // +0x04
@@ -1192,7 +1190,7 @@ struct cSerializerUser {
 struct cSimTicker_s00fe_f140 : VPad<21, IEmpty> {
     virtual void FUN_54(void*);                          // +0x54 (slot 21)
 };
-struct cFeedHelper {                                     // g_16dac64
+struct cFeedHelper {                                     // gMissionManagerInstance
     void* FUN_00feed30(void*, void*);                    // 0x00feed30 (ret 8)
 };
 struct cSpaceGame {                                      // SpaceGameGet() result
@@ -1484,7 +1482,7 @@ u8 cSPMissionManager::FUN_00febe50(void* key, u32* out)
         if (*slot == key)
         {
             if (out != 0)
-                *out = ((u32*)g_16dac54)[i];
+                *out = gCachedMissionSlotValues[i];
             return 1;
         }
         i++;
@@ -1555,7 +1553,7 @@ i32 cSPMissionManager::FUN_00febf80(void* key)
     do
     {
         if (*slot == key)
-            return (i32)((u32*)g_16dac54)[i];
+            return (i32)gCachedMissionSlotValues[i];
         i++;
         slot++;
     } while (i < 3);
@@ -1999,7 +1997,7 @@ cSPMissionManager_s00fe_c590* cSPMissionManager_s00fe_c590::FUN_00fecc90()
     mVec130.mpEnd = 0;
     mVec130.mpCap = 0;
 
-    g_missionMgrInstance = (uint32_t)this;
+    gMissionManagerInstance = this;
     return this;
 }
 
@@ -2009,7 +2007,7 @@ void cSPMissionManager_s00fe_c590::FUN_00fece20()
     mpVtbl00 = (void*)&g_vtbl_01494964;
     mpVtbl08 = (void*)&g_vtbl_01494940;
     mpVtbl10 = (void*)&g_vtbl_01494930;
-    g_missionMgrInstance = 0;
+    gMissionManagerInstance = 0;
 
     if (mVec130.mpBegin != 0 && *((int32_t*)mVec130.mpBegin - 1) != 0)
         operator_delete_array(mVec130.mpBegin);
@@ -2117,7 +2115,7 @@ void cSPMissionManager_s00fe_c590::CacheProperties()
     uint32_t* pArray = 0;
     GetPropertyAsUint32Array(mpProp7c, 0x14d805b4, &nCount, &pArray);
     for (int32_t i = 0; i < nCount; ++i)
-        g_cachedUintArray[i] = pArray[i];
+        gCachedMissionSlotValues[i] = pArray[i];
 
     {
         int32_t nRecCount = 0;
@@ -3361,7 +3359,7 @@ void cSPMissionManager_s00fe_f140::CleanupArchive(void* param2)
         return;
 
     if (mFlag_16 != 0) {
-        cFeedHelper* fh = (cFeedHelper*)g_16dac64;
+        cFeedHelper* fh = (cFeedHelper*)gMissionManagerInstance;
         void* obj = fh->FUN_00feed30(empire, hp);
         if (obj != 0) {
             void* r = ((IVM10*)obj)->FUN_a4((void*)0x8b756f4b, obj, 0, 0);
@@ -3374,22 +3372,22 @@ void cSPMissionManager_s00fe_f140::CleanupArchive(void* param2)
         return;
     }
 
+    bool skipCompare = false;
     cCommScreen* cs5 = (cCommScreen*)FUN_00b3d4a0();
     if (!cs5->IsActive()) {
         cSpaceGame* sg = (cSpaceGame*)FUN_01075500();
         if (!sg->FUN_01075500())
-            goto LAB_32a;
+            skipCompare = true;
     }
-    {
+    if (!skipCompare) {
         void* ap = FUN_01021260();
         void* a1 = ((cStarRecordRef*)*(void**)((u8*)ap + 0x13c))->GetCommContext(0, 0, 0);
         void* a2 = rec->GetCommContext(0, 0, 0);
         if (a2 == a1)
             return;
     }
-LAB_32a:
     {
-        cFeedHelper* fh = (cFeedHelper*)g_16dac64;
+        cFeedHelper* fh = (cFeedHelper*)gMissionManagerInstance;
         void* obj = fh->FUN_00feed30(empire, hp);
         if (obj != 0) {
             ((IVM10*)obj)->FUN_a4((void*)0x8b756f4b, obj, 0, 0);
@@ -3505,24 +3503,24 @@ void cSPMissionManager_s00fe_f140::ShutdownForGame()
 // @ 0x00fef670
 void* FUN_00fef670()
 {
-    if (g_16dacb8 == 0) {
+    if (sHttpRequest == 0) {
         void* p = operator_new(4, "Simulator", 0, 0, 0, 0);
         if (p != 0) {
             *(u32*)p = (int)g_13fb19c;                        // vtbl_UTFInternet::HTTPRequest
-            g_16dacb8 = (IHTTPRequest*)p;
+            sHttpRequest = (IHTTPRequest*)p;
             return p;
         }
-        g_16dacb8 = 0;
+        sHttpRequest = 0;
     }
-    return g_16dacb8;
+    return sHttpRequest;
 }
 
 // @ 0x00fef6b0
 void FUN_00fef6b0()
 {
-    if (g_16dacb8 != 0)
-        g_16dacb8->FUN_00(1);
-    g_16dacb8 = 0;
+    if (sHttpRequest != 0)
+        sHttpRequest->FUN_00(1);
+    sHttpRequest = 0;
 }
 
 // @ 0x01396a80
