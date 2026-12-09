@@ -6,6 +6,7 @@
 extern "C" char g_1465850[];
 extern "C" char g_1465858[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SPGonzago/cGonzagoSubsystem.h"
 #include "SP/NoOp.h"
@@ -425,7 +426,6 @@ namespace SP {
     void  GetPropertyAsKey(uint32_t property, uint32_t key, void* out); // 0x006a1250
 }
 void* __cdecl FUN_00f48a80();                             // 0x00f48a80
-void  __cdecl FUN_00f47380(void* block);                  // 0x00f47380 (operator delete[])
 uint32_t __cdecl FUN_0067dd50();                          // 0x0067dd50
 struct cKeyService {                                      // returned by 0x00f48a80
     PV(0)
@@ -1093,7 +1093,7 @@ void cPlanetModel_s00b8_d190::FUN_00b8de60()
         ((OwnedVec_b8de60*)&mField15C)->pop_back();
         if (element != 0) {
             element->FUN_00ff2e30();
-            FUN_00f47380(element);
+            operator delete[](element);
         }
     }
 }
@@ -1132,7 +1132,7 @@ void cPlanetModel_s00b8_d190::FUN_00b8df20()
         ((OwnedVec*)&mField170)->pop_back();
         if (element != 0) {
             ((void (__thiscall*)(cOwnedElem2*))NoOp)(element);
-            FUN_00f47380(element);
+            operator delete[](element);
         }
     }}
 
@@ -1149,7 +1149,7 @@ void cPlanetModel_s00b8_d190::FUN_00b8df80(int32_t index)
     cOwnedElem* element = ((OwnedVec_b8de60*)&mField15C)->mpBegin[index];
     if (element != 0) {
         element->FUN_00ff2e30();
-        FUN_00f47380(element);
+        operator delete[](element);
     }
     ((OwnedVec_b8de60*)&mField15C)->mpBegin[index] = ((OwnedVec_b8de60*)&mField15C)->back();
     ((OwnedVec_b8de60*)&mField15C)->pop_back();
@@ -1163,7 +1163,7 @@ void cPlanetModel_s00b8_d190::FUN_00b8dfe0(int32_t index)
     cOwnedElem2* element = ((OwnedVec2_b8dfe0*)&mField170)->mpBegin[index];
     if (element != 0) {
         ((void (__thiscall*)(cOwnedElem2*))NoOp)(element);
-        FUN_00f47380(element);
+        operator delete[](element);
     }
     ((OwnedVec2_b8dfe0*)&mField170)->mpBegin[index] = ((OwnedVec2_b8dfe0*)&mField170)->back();
     ((OwnedVec2_b8dfe0*)&mField170)->pop_back();
