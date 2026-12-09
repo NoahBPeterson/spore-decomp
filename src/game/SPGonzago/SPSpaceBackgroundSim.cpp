@@ -11,6 +11,9 @@
 #include "SP/cStar.h"
 #include "SP/cStarManager.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/GameMode.h"
+#include "SP/NoOp.h"
 #include <math.h>
 #include <string.h>
 
@@ -23,7 +26,6 @@ typedef unsigned int   u32;
 extern void* DAT_016dda8c;                 // gspBackgroundSimManager singleton
 extern float DAT_013f9428, DAT_01485720, DAT_013ec4b8;
 void* __cdecl FUN_00ffbe50();                        // GetUFOSimulator
-SP::eGameMode __cdecl FUN_00b5b800();                        // GetCurrentGameMode
 void* __cdecl FUN_00f473a0(int, const char*, int, int, int, int);
 struct Ext {
     void* FUN_0101fb40();
@@ -180,7 +182,6 @@ void FUN_00692ff0();
 void FUN_00693090();
 void ParseFloat(const eastl::string8& source, void* out);  // 0x006930b0
 void FUN_00572810();
-void FUN_00572840();
 void FUN_0057cde0();
 void FUN_00694f00();
 void FUN_00694fc0();
@@ -194,7 +195,6 @@ void FUN_00b6f860();
 void FUN_00bca960();
 void FUN_00bd1780();
 void FUN_00bdd350();
-void FUN_00c2e4e0();
 void FUN_00c43790();
 void FUN_00c6c390();
 void FUN_00c86560();
@@ -294,9 +294,9 @@ public:
 // @ 0x01021200
 void SP::cSPLivingUniverse::PostUpdateTick(unsigned int nTick, unsigned int nDelta)
 {
-    SP::eGameMode gm = FUN_00b5b800();
+    SP::eGameMode gm = SP::GetCurrentGameMode();
     if (gm != SP::kCivMode) {
-        gm = FUN_00b5b800();
+        gm = SP::GetCurrentGameMode();
         if (gm != SP::kTribeMode) return;
     }
     cDispatchObject* object = ((cSPBackgroundSimManager*)DAT_016dda8c)->mpCommObject;
@@ -621,7 +621,7 @@ void PropTableInit_1150()
     d.name = "mMillisecondsSinceLastUpdate"; d.hash = 0x366df4cu;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00572810;
-    d.f28 = (void*)&FUN_00572840; d.f2c = (void*)&FUN_00692ff0;
+    d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&FUN_00692ff0;
     d.f30 = (void*)&FUN_00694ee0; d.f34 = (void*)&FUN_00b1fbf0;
     d.f38 = (void*)&FUN_0057cde0;
     d.offset = 0u;
@@ -630,7 +630,7 @@ void PropTableInit_1150()
     d.name = "mActivePlanet"; d.hash = 0x338a74au;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00c3b930;
-    d.f28 = (void*)&FUN_00bdd350; d.f2c = (void*)&FUN_00c2e4e0;
+    d.f28 = (void*)&FUN_00bdd350; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b6f550;
     d.f38 = (void*)&FUN_00ac8050;
     d.offset = 4u;
@@ -639,7 +639,7 @@ void PropTableInit_1150()
     d.name = "mpActiveStar"; d.hash = 0x3598939u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_010213f0;
-    d.f28 = (void*)&FUN_00bca960; d.f2c = (void*)&FUN_00c2e4e0;
+    d.f28 = (void*)&FUN_00bca960; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b6f550;
     d.f38 = (void*)&FUN_00ac8050;
     d.offset = 8u;
@@ -648,7 +648,7 @@ void PropTableInit_1150()
     d.name = "mCurrentContext"; d.hash = 0x366e013u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00572810;
-    d.f28 = (void*)&FUN_00572840; d.f2c = (void*)&FUN_00692ff0;
+    d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&FUN_00692ff0;
     d.f30 = (void*)&FUN_00694ee0; d.f34 = (void*)&FUN_00b1fbf0;
     d.f38 = (void*)&FUN_0057cde0;
     d.offset = 0x10u;
@@ -666,7 +666,7 @@ void PropTableInit_1150()
     d.name = "mPlayerEmpire"; d.hash = 0x366e0c2u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00572810;
-    d.f28 = (void*)&FUN_00572840; d.f2c = (void*)&FUN_00693090;
+    d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&FUN_00693090;
     d.f30 = (void*)&FUN_00694f00; d.f34 = (void*)&FUN_00b1fbf0;
     d.f38 = (void*)&FUN_00675ca0;
     d.offset = 0x18u;
@@ -675,7 +675,7 @@ void PropTableInit_1150()
     d.name = "mTribeCivRelationships"; d.hash = 0x6494431u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_01021b70;
-    d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&FUN_00c2e4e0;
+    d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00c87090;
     d.f38 = (void*)&FUN_00ac8050;
     d.offset = 0xcu;
@@ -684,7 +684,7 @@ void PropTableInit_1150()
     d.name = "mPlayerColonies"; d.hash = 0x4f3cd9bu;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00c86560;
-    d.f28 = (void*)&FUN_00c43790; d.f2c = (void*)&FUN_00c2e4e0;
+    d.f28 = (void*)&FUN_00c43790; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b6f860;
     d.f38 = (void*)&FUN_00c6c390;
     d.offset = 0x20u;
