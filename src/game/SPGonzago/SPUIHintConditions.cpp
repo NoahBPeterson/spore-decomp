@@ -632,23 +632,23 @@ bool GonzagoHintConditions(unsigned int condition)
         if (condition == 0x2dfb4f9f)
             return SP_NounManager()->GetPlayerTribe()->FUN_00c8e850();
 
-        uint32_t hintId;
+        uint32_t hintId = 0;
         if (condition == 0x95336dd4)
             hintId = 0x55e9382;
         else if (condition == 0x28090349)
             hintId = 0x55e9383;
         else if (condition == 0x7208a087)
             hintId = 0x55e9384;
-        else
-            goto notTribe;
 
-        if (hints->IsDone(hintId))
-            return true;
-        if (IsTribeReady(SP_NounManager()->GetPlayerTribe()))
-            return true;
-        return false;
+        if (hintId != 0)
+        {
+            if (hints->IsDone(hintId))
+                return true;
+            if (IsTribeReady(SP_NounManager()->GetPlayerTribe()))
+                return true;
+            return false;
+        }
     }
-notTribe:
 
     // ---------------------------------------------------------------- space stage
     if (SP_GetCurrentGameMode() != kGameModeSpace)
@@ -691,7 +691,7 @@ notTribe:
     }
 
     {
-        uint32_t missionId;
+        uint32_t missionId = 0;
         if (condition == 0x470530d6)
             missionId = 0x89238409;
         else if (condition == 0x451b77d8)
@@ -700,15 +700,15 @@ notTribe:
             missionId = 0x509cc23f;
         else if (condition == 0xe34b36e8)
             missionId = 0xfdfda2a0;
-        else
-            goto notActiveNotDone;
-        // mission active and not yet finished
-        cSPMission* m = SP_GetMissionManager()->GetMissionByID(missionId);
-        return m && m->IsActive() && !m->vff8();
+        if (missionId != 0)
+        {
+            // mission active and not yet finished
+            cSPMission* m = SP_GetMissionManager()->GetMissionByID(missionId);
+            return m && m->IsActive() && !m->vff8();
+        }
     }
-notActiveNotDone:
     {
-        uint32_t missionId;
+        uint32_t missionId = 0;
         if (condition == 0x27280957)
             missionId = 0x89238409;
         else if (condition == 0xd515e82b)
@@ -717,13 +717,13 @@ notActiveNotDone:
             missionId = 0x509cc23f;
         else if (condition == 0x436f3e21)
             missionId = 0xfdfda2a0;
-        else
-            goto notActiveDone;
-        // mission active and finished
-        cSPMission* m = SP_GetMissionManager()->GetMissionByID(missionId);
-        return m && m->IsActive() && m->vff8();
+        if (missionId != 0)
+        {
+            // mission active and finished
+            cSPMission* m = SP_GetMissionManager()->GetMissionByID(missionId);
+            return m && m->IsActive() && m->vff8();
+        }
     }
-notActiveDone:
     if (condition == 0xdf4bf1f1)
     {
         cSPMission* m = SP_GetMissionManager()->GetMissionByID(0xbb448992);

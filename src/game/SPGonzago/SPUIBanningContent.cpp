@@ -836,14 +836,14 @@ int cUIBanningContent::GetBannabilityState(int* pKey)
         bool bSame = pInventory->mKey.mId == (uint32_t)pKey[0] &&
                      pInventory->mKey.mGroup == (uint32_t)pKey[1] &&
                      pInventory->mKey.mName == (uint32_t)pKey[2];
+        bool bBanned = bSame;
         if (!bSame) {
             GetPlayerEmpire();
-            if (!FUN_00c328c0(pKey))
-                goto evaluate;
+            bBanned = FUN_00c328c0(pKey) != 0;
         }
-        result = 3;
+        if (bBanned)
+            result = 3;
     }
-evaluate:
     FUN_00b3d2a0(pKey);
     if (FUN_00ba9f80(pKey))
         return 3;
