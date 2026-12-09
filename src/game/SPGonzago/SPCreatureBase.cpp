@@ -54,6 +54,7 @@ extern int    g_15716d8[];
 #include "SP/cGameNounManager.h"
 #include "SP/GameMode.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/SPEditorManipulationUtilities.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cHerd.h"
 #include "SP/cPollinator.h"
@@ -85,7 +86,7 @@ extern uint8_t g_169e37c;
 extern float  g_168d910, g_168d914, g_168d918;
 void* __cdecl SP_GetCurrentGameMode();                 // 0xb5b800
 void* __cdecl FUN_00b3d4c0();                          // 0xb3d4c0
-void* __cdecl SP_NounManager();                        // 0xb3d300
+SP::cGameNounManager* __cdecl SP_NounManager();         // 0xb3d300
 void* __cdecl SP_PlanetModel();                        // 0xb3d350
 void* __cdecl FUN_00401090();                          // 0x401090
 void* __cdecl FUN_004df420();                          // 0x4df420
@@ -1862,12 +1863,11 @@ struct IWriterS {
     virtual EA::IO::IStream* GetStream_18();              // 0x18
 };
 void        FUN_00c0d660(void* self, void* out);                 // 0x00c0d660 compute
-void*       FUN_00d20610(void* loco);                             // 0x00d20610 GetVelocity
+const rw::math::fpu::Vector3Template<float, 0>* FUN_00d20610(void* loco); // 0x00d20610 GetVelocity
 void*       FUN_0099c1a0(void* out, const void* q, const void* v); // 0x0099c1a0 QuaternionVectorTransform
 void*       FUN_0099c310(void* out, const void* q, const void* v); // 0x0099c310 QuaternionVectorInverseTransform
 void        FUN_00c104d0v(void* out, const void* a, const void* b); // 0x00c104d0 (3-arg form at this call site)
 void        FUN_00a02bf0(const void* src, char b);                // 0x00a02bf0 cAnimatingCreature::SetMode
-float       FUN_004885d0(const void* v);                          // 0x004885d0 Dot3
 void*       FUN_00449c20(void* out, const void* v);               // 0x00449c20 normalized_safe
 void        FUN_00c446d0(const void* v, int a);                   // 0x00c446d0
 void        FUN_00c12310(void* self, int anim, int a, int b);      // 0x00c12310 InterruptAnimation
@@ -4504,7 +4504,7 @@ extern float DAT_0168d844;                                  // 0x0168d844 defaul
 extern float DAT_0168d848;                                  // 0x0168d848 default orientation y
 extern float DAT_0168d84c;                                  // 0x0168d84c default orientation z
 #define VTC(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
-void* SP_NounManager();                                     // 0x00b3d300
+SP::cGameNounManager* SP_NounManager();                     // 0x00b3d300
 void* SP_PosseSimulator();                                  // 0x00d539d0
 void* SP_BehaviorManager();                                 // 0x00b3d260
 void  FUN_011e0744(void* first, void* last, int value);     // 0x011e0744 eastl::vector<bool>::DoInsertValue
@@ -4525,12 +4525,6 @@ struct cGlobalManager
 {
     void* mpVtbl;                                   // +0x00
     void  FUN_00b45410(void* arg);                  // 0x00b45410
-};
-struct cGameNounManager_s00c0_80b0
-{
-    void* mpVtbl;                                   // +0x00
-    int   GetAvatar();                              // 0x00b1fdb0
-    void  FUN_00b1fd50(int arg);                    // 0x00b1fd50
 };
 struct cPosseSimulator_s00c0_80b0
 {
@@ -6791,8 +6785,8 @@ void cGameData_s00c0_80b0::RemoveOwner()
     FUN_00c0d3a0(this);
     mpAttackState->FUN_00bc9de0(-1);
 
-    if (this == (cGameData_s00c0_80b0*)((cGameNounManager_s00c0_80b0*)SP_NounManager())->GetAvatar())
-        ((cGameNounManager_s00c0_80b0*)SP_NounManager())->FUN_00b1fd50(0);
+    if (this == (cGameData_s00c0_80b0*)SP_NounManager()->GetAvatar())
+        SP_NounManager()->SetAvatar(0);
 
     if (*(uint32_t*)&flagsB58 & 0x100)
         ((cPosseSimulator_s00c0_80b0*)SP_PosseSimulator())->RemovePosseMember(this, 0, 1);
@@ -10661,8 +10655,7 @@ uint32_t __fastcall FUN_00c13a30(CCreature* self, void* edx, uint8_t enable)
 
     Vector3_s00c1_3340 pos = gZeroVec;
     if ((self->mFlagsB58 >> 9 & 1) && gFlockEnabled) {
-        Vector3_s00c1_3340* v = (Vector3_s00c1_3340*)FUN_00d20610(loco);
-        if (FUN_004885d0(v) == 0.0f) {
+        if (SP::Dot3(*FUN_00d20610(loco)) == 0.0f) {
             pos.x = gFlockX * gFlockScale;
             pos.y = gFlockY * gFlockScale;
             pos.z = gFlockZ * gFlockScale;
