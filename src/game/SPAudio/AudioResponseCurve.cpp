@@ -9,6 +9,7 @@
 #include "EA/Audio/Envelope.h"
 #include "EA/Audio/ResourceInstrumentBank.h"
 #include "EA/Audio/Sound.h"
+#include "EA/Allocator/GlobalOperators.h"
 typedef EA::Audio::ResponseCurve::ResponseCurveData ResponseCurveData;
 
 // ---- items of slice s009515e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -71,7 +72,6 @@ struct RcdVec {
 // ---- items of slice s00a196f0 end
 
 // ---- items of slice s00a1a590 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_00f47380(void* p);          // operator delete
 static __forceinline void** VtOf(void* p) { return *(void***)p; }
 void  __cdecl FUN_00ab94c0(void* self, uint32_t cap);    // FloatVec::reserve
 void  __cdecl FUN_00a1a1e0(void* vec, float* val);       // FloatVec::push_back
@@ -444,6 +444,6 @@ uint8_t ResponseCurve_s00a1_a590::ParseString(char* str, char sep)
     uint8_t ok = SetResponseCurveData(vec.mpBegin, (int32_t)(count / 2));
 
     if (vec.mpBegin != 0 && vec.mpBegin != (float*)vec.mPool)
-        FUN_00f47380(vec.mpBegin);
+        operator delete[](vec.mpBegin);
     return ok;
 }
