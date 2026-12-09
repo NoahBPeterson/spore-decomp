@@ -1683,32 +1683,30 @@ void __fastcall FUN_00c5b9c0(cRaidEvent* self, void* dummy)
   float val;
   void* prop;
 
-  if (self->b21c != 0) goto done;
-  if (self->mMissionPropList == 0) goto done;
-  val = 0.0f;
-  prop = 0;
-  if (((MissionObjVt*)self->mMissionPropList)->GetProperty(0x39787b3, &prop) != 0 &&
-      *(u16*)((char*)prop + 0x12) == 0xd) {
-    val = *((Property*)prop)->GetFloat();
-  }
-  {
+  if (self->b21c == 0 && self->mMissionPropList != 0) {
+    val = 0.0f;
+    prop = 0;
+    if (((MissionObjVt*)self->mMissionPropList)->GetProperty(0x39787b3, &prop) != 0 &&
+        *(u16*)((char*)prop + 0x12) == 0xd) {
+      val = *((Property*)prop)->GetFloat();
+    }
     cPlanet* planet = (cPlanet*)self->GetTargetPlanet();
     if (planet != 0) {
       cEntity* ent = planet->FUN_00c71e30();
-      if (ent == 0) goto done;
-      {
+      if (ent != 0) {
         u32 other = ent->empireID;
         u32 me = GetPlayerEmpireID();
+        bool relationOk = true;
         if (other != me) {
           RelationshipManager()->RecordEvent(other, me, 0x526e519, val);
           if (RelationshipManager()->FUN_00d01fb0(other, me) == 0)
-            goto done;
+            relationOk = false;
         }
-        SpaceGameGet(0x12, 1)->SetGameDataOwner2()->FUN_00fe5430();
+        if (relationOk)
+          SpaceGameGet(0x12, 1)->SetGameDataOwner2()->FUN_00fe5430();
       }
     }
   }
-done:
   ReleaseCreaturePosse(self->GetTargetPlanet());
   self->HandlerComplete();
 }
@@ -2234,7 +2232,7 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
     if (planet->GroupCount() > 0) {
         do {
             if (n <= 0)
-                goto done_cities;
+                break;
             cCityGroup* group = planet->GetGroup(iGroup);
             bool emptied = false;
             int groupOwner = group->GetOwnerID();
@@ -2309,7 +2307,6 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
     if (n > 0)
         *pTurretLeft = (float)n * damage + *pTurretLeft;
 
-done_cities:
     int hasUber = 0;
     if (pBattle->mpPlanet && pBattle->mpPlanet->HasBuildingRec(kPlaceUberTurretID))
         hasUber = 1;
@@ -2412,36 +2409,36 @@ void __cdecl FUN_00c5d140(void* pGame, ElemVec_s00c5_c860__g7* pList, int nAttac
 
         if (e->mId == 2) {                     // strafe-attack element
             int tgt = e->mTargetIndex;
-            if (tgt == -1)
-                goto orientation;
-            if (nPrevTarget != tgt)
-                nSpawnCount = 0;
-            if (tgt >= (int)(spawnVec.end - spawnVec.begin))
-                goto orientation;
-            nPrevTarget = tgt;
-            ufo->ClearAttackBehaviorTarget(spawnVec.begin[tgt].mpObject);
-            ufo->mSpawnIndex = nSpawnCount;
+            if (tgt != -1) {
+                if (nPrevTarget != tgt)
+                    nSpawnCount = 0;
+                if (tgt < (int)(spawnVec.end - spawnVec.begin)) {
+                    nPrevTarget = tgt;
+                    ufo->ClearAttackBehaviorTarget(spawnVec.begin[tgt].mpObject);
+                    ufo->mSpawnIndex = nSpawnCount;
 
-            float ang = ((float)nSpawnCount * gAngleScale) * gTwoTenths * gHalf;
-            float s = sinf(ang);
-            float c = cosf(ang);
-            Vec3_s00c5_c860__g7 axis;
-            axis.x = s * gAxisX;
-            axis.y = s * gAxisY;
-            axis.z = s * gAxisZ;
-            Quat vq;
-            vq.x = axis.x; vq.y = axis.y; vq.z = axis.z; vq.w = c;
-            Quat rotated;
-            RotateByQuat(&rotated, &gAttackRotation, &vq);
-            ufo->mPosition.x = rotated.x * gFifteen;
-            ufo->mPosition.y = rotated.y * gFifteen;
-            ufo->mPosition.z = rotated.z * gFifteen;
-            ++nSpawnCount;
+                    float ang = ((float)nSpawnCount * gAngleScale) * gTwoTenths * gHalf;
+                    float s = sinf(ang);
+                    float c = cosf(ang);
+                    Vec3_s00c5_c860__g7 axis;
+                    axis.x = s * gAxisX;
+                    axis.y = s * gAxisY;
+                    axis.z = s * gAxisZ;
+                    Quat vq;
+                    vq.x = axis.x; vq.y = axis.y; vq.z = axis.z; vq.w = c;
+                    Quat rotated;
+                    RotateByQuat(&rotated, &gAttackRotation, &vq);
+                    ufo->mPosition.x = rotated.x * gFifteen;
+                    ufo->mPosition.y = rotated.y * gFifteen;
+                    ufo->mPosition.z = rotated.z * gFifteen;
+                    ++nSpawnCount;
 
-            cUFO* pTarget = (cUFO*)spawnVec.begin[e->mTargetIndex].mpObject;
-            ufo->FUN_00c3dae0(&pTarget->mLocalExtentsMin);
-            ufo->mSurfaceOrientation =
-                *BuildOrientation(&ufo->mSurfaceOrientation, &pTarget->mLocalExtentsMin);
+                    cUFO* pTarget = (cUFO*)spawnVec.begin[e->mTargetIndex].mpObject;
+                    ufo->FUN_00c3dae0(&pTarget->mLocalExtentsMin);
+                    ufo->mSurfaceOrientation =
+                        *BuildOrientation(&ufo->mSurfaceOrientation, &pTarget->mLocalExtentsMin);
+                }
+            }
         }
         else if (e->mId == 4) {                // spawn-a-UFO element
             AutoRefCount_s00c5_c860__g7 ref;
@@ -2464,7 +2461,6 @@ void __cdecl FUN_00c5d140(void* pGame, ElemVec_s00c5_c860__g7* pList, int nAttac
                 ref.Release();
         }
 
-    orientation:
         if (pos.x == gDefaultPos.x && pos.y == gDefaultPos.y && pos.z == gDefaultPos.z) {
             if (e->mPos.x == gDefaultPos.x && e->mPos.y == gDefaultPos.y &&
                 e->mPos.z == gDefaultPos.z) {
