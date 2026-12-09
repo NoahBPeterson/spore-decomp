@@ -72,26 +72,26 @@ int get_using_uint16_hashClass(TsiHashClass* h, unsigned key, unsigned short* ou
 // ---- items of slice s008d1b30 end
 
 // @ 0x008d1590
-int util_FixMul(int param_1, int param_2)
+int util_FixMul(int lhs, int rhs)
 {
     int sign;
-    if (param_1 < 0) {
-        param_1 = -param_1;
+    if (lhs < 0) {
+        lhs = -lhs;
         sign = -1;
-        if (param_2 < 0)
+        if (rhs < 0)
             sign = 1;
     } else {
         sign = 1;
-        if (param_2 < 0)
+        if (rhs < 0)
             sign = -1;
     }
-    if (param_2 < 0)
-        param_2 = -param_2;
+    if (rhs < 0)
+        rhs = -rhs;
     {
-        unsigned hi1 = (param_1 >> 0x10) & 0xffff;
-        unsigned hi2 = (param_2 >> 0x10) & 0xffff;
-        unsigned lo1 = param_1 & 0xffff;
-        unsigned lo2 = param_2 & 0xffff;
+        unsigned hi1 = (lhs >> 0x10) & 0xffff;
+        unsigned hi2 = (rhs >> 0x10) & 0xffff;
+        unsigned lo1 = lhs & 0xffff;
+        unsigned lo2 = rhs & 0xffff;
         return (int)(((lo1 * lo2) >> 0x10) + lo2 * hi1 + lo1 * hi2 + hi1 * hi2 * 0x10000) * sign;
     }
 }
@@ -154,31 +154,31 @@ int util_ShortFracMul(int param_1, short param_2)
 }
 
 // @ 0x008d16d0
-int util_FixDiv(unsigned param_1, unsigned param_2)
+int util_FixDiv(unsigned numerator, unsigned denominator)
 {
     unsigned q;
     unsigned rem;
     int sign;
-    if ((int)param_1 < 0) {
-        param_1 = -param_1;
+    if ((int)numerator < 0) {
+        numerator = -numerator;
         sign = -1;
-        if ((int)param_2 < 0)
+        if ((int)denominator < 0)
             sign = 1;
     } else {
         sign = 1;
-        if ((int)param_2 < 0)
+        if ((int)denominator < 0)
             sign = -1;
     }
-    if ((int)param_2 < 0)
-        param_2 = -param_2;
-    q = param_1 / param_2;
-    rem = param_1 % param_2;
+    if ((int)denominator < 0)
+        denominator = -denominator;
+    q = numerator / denominator;
+    rem = numerator % denominator;
     q = q * 0x10000;
     while (rem > 0xffff) {
         rem >>= 1;
-        param_2 = (unsigned)((int)param_2 >> 1);
+        denominator = (unsigned)((int)denominator >> 1);
     }
-    return (int)((rem << 0x10) / param_2 + q) * sign;
+    return (int)((rem << 0x10) / denominator + q) * sign;
 }
 
 // @ 0x008d1730
