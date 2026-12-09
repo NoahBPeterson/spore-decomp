@@ -34,21 +34,11 @@ using SP::cDataSerializationInfo;
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00ff3190 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_16dae04[];
-extern "C" char g_16dae10[];
-extern "C" char g_16dae1c[];
-extern "C" char g_16dae28[];
-extern "C" char g_16dae34[];
-extern "C" char g_16dae40[];
-extern "C" char g_16dae4c[];
-extern "C" char g_16dae58[];
-extern "C" char g_16dae64[];
-extern "C" char g_16dae70[];
-extern "C" char g_16dae7c[];
 extern char g_16daddc;                      // 0x016daddc
 extern "C" void* __cdecl FUN_00ac0d80(void* begin, void* end, const void* key); // eastl::find<Key_*,Key>
 extern "C" char g_15b5ed8_s00ff_3190[];
 typedef unsigned int  u32;
+u32 gInventoryItemKeys[11][3];   // resource-key triples ToolSet-style holders test for, in order
 typedef unsigned char u8;
 struct cVarListSerializer
 {
@@ -506,17 +496,17 @@ int __fastcall FUN_00ff3bb0(ToolSet* ecx_this, void* edx, void* pId)
 // @ 0x00ff3bf0
 bool __fastcall FUN_00ff3bf0(ToolSet* ecx_this)
 {
-    return ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)g_16dae04)
-        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)g_16dae10)
-        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)g_16dae1c)
-        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)g_16dae28)
-        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)g_16dae34)
-        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)g_16dae40)
-        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)g_16dae4c)
-        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)g_16dae58)
-        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)g_16dae64)
-        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)g_16dae70)
-        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)g_16dae7c);
+    return ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)gInventoryItemKeys[0])
+        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)gInventoryItemKeys[1])
+        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)gInventoryItemKeys[2])
+        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)gInventoryItemKeys[3])
+        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)gInventoryItemKeys[4])
+        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)gInventoryItemKeys[5])
+        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)gInventoryItemKeys[6])
+        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)gInventoryItemKeys[7])
+        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)gInventoryItemKeys[8])
+        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)gInventoryItemKeys[9])
+        || ((char(__thiscall*)(void*, const void*))(*(void***)ecx_this)[0x74 / 4])(ecx_this, (const void*)gInventoryItemKeys[10]);
 }
 
 // @ 0x00ff3cf0
