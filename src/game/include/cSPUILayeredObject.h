@@ -10,6 +10,7 @@
 #include "cSPTransform.h"
 #include "eastl/allocator.h"
 #include "eastl/vector.h"
+#include "EA/RectT.h"
 
 struct cSPVector3;
 namespace EA { namespace UTFWin { class IWinProc; class IWindow; } }
@@ -42,38 +43,36 @@ class cSPUILayeredObject : public EA::RefCountVTemplate<int> /* +0x0 */ {
   void SetViewerDirty(bool);                                             // dev only
   bool IsOwnedByWindow();                                                // dev only
   SP::cViewer * GetViewer();                                             // dev only
-  void SetViewerAutoUpdate(bool, bool);                                  // dev only
+  void SetViewerAutoUpdate(bool, bool);                                  // 0x0080d790
   void SetRenderModel(bool);                                             // dev only
   bool GetRenderModel() const;                                           // dev only
   void SetApplyWindowColorToModel(bool);                                 // dev only
   bool GetApplyWindowColorToModel();                                     // dev only
   int GetLayerId();                                                      // dev only
   EA::UTFWin::IWindow * GetWindow();                                     // dev only
-  void SetWindow(EA::UTFWin::IWindow *, bool);                           // dev only
+  void SetWindow(EA::UTFWin::IWindow *, bool);                           // 0x0080dda0
   void RenderEnd();                                                      // dev only
   void SetModelTransform(cSPTransform &);                                // dev only
   cSPUILayeredObject();                                                  // dev only, private
-  void RemoveAllModels();                                                // dev only
-  SP::cMWModel * AddModel(unsigned int, unsigned int, SP::cMWModel * (__cdecl *)(unsigned int, unsigned int, SP::cIModelWorld *)); // dev only
+  void RemoveAllModels();                                                // 0x0080ea50
+  SP::cMWModel * AddModel(unsigned int, unsigned int, SP::cMWModel * (__cdecl *)(unsigned int, unsigned int, SP::cIModelWorld *)); // 0x0080fac0
 
  public:  // data (retail offsets)
   SP::cViewer* mpViewer;                                       // 0x008 exact:s0080e6b0
   EA::AutoRefCount<EA::UTFWin::IWindow> mpWindow;              // 0x00c exact:s0080e6b0
   EA::AutoRefCount<EA::UTFWin::IWinProc> mpWinProc;            // 0x010 exact:s0080e6b0
-  eastl::vector<EA::AutoRefCount<SP::cMWModel>,eastl::sp_vector_allocator> mModels; // 0x014 relaid
-  cSPTransform mModelTransform;                                // 0x028 (dev 0x024) relaid
-  bool mbViewerDirty;                                          // 0x060 (dev 0x05c) relaid
-  bool mbOwnedByWindow;                                        // 0x061 (dev 0x05d) relaid
-  bool mbUpdateViewer;                                         // 0x062 (dev 0x05e) relaid
-  bool mbOnlyUpdateViewport;                                   // 0x063 (dev 0x05f) relaid
-  bool mbRenderModel;                                          // 0x064 (dev 0x060) relaid!view:s0080e6b0 has flag74 at 0x74
-  bool mbApplyWindowColorToModel;                              // 0x065 (dev 0x061) relaid!view:s0080e6b0 has flag75 at 0x75
-  uint8_t flag76;                                              // 0x076 retail-only:s0080e6b0
-  uint8_t flag77;                                              // 0x077 retail-only:s0080e6b0
-  uint8_t flag78;                                              // 0x078 retail-only:s0080e6b0
+  eastl::vector<EA::AutoRefCount<SP::cMWModel>,eastl::sp_vector_allocator> mModels; // 0x014 retail (0x14 bytes)
+  void* mpExtraRenderable;                                     // 0x028 retail-only: drawn after the layer's renderer, released by ~cSPUILayeredObject 0x0080ead0
+  cSPTransform mModelTransform;                                // 0x02c retail (ctor 0x0080e850)
+  EA::RectT<float> mScreenRect;                                // 0x064 retail-only: the window's last screen rect (RenderBegin 0x0080e270; replaces dev mbViewerDirty)
+  bool mbOwnedByWindow;                                        // 0x074 retail (SetWindow 0x0080dda0)
+  bool mbUpdateViewer;                                         // 0x075 retail (SetViewerAutoUpdate 0x0080d790)
+  bool mbOnlyUpdateViewport;                                   // 0x076 retail (SetViewerAutoUpdate 0x0080d790)
+  bool mbRenderModel;                                          // 0x077 retail (AddModel 0x0080fc50)
+  bool mbApplyWindowColorToModel;                              // 0x078 retail (RenderBegin 0x0080e270)
 };
 #pragma pack(pop)
-// sizeof(cSPUILayeredObject) expected 0x68 (unverified)
+// sizeof(cSPUILayeredObject) expected 0x7c (retail: SPUILayers.cpp LayeredObject, byte-exact ctor/dtor/RenderBegin)
 
 
 #endif  // GAME_CSPUILAYEREDOBJECT_H

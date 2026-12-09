@@ -1,0 +1,10 @@
+{
+  "cSPUILayeredObject": {
+    "insert": [
+      {"after": "mModels", "name": "mpExtraRenderable", "type": "void*", "size": 4, "desc": "ptr:prim:void"},
+      {"after": "mModelTransform", "name": "mScreenRect", "type": "EA::RectT<float>", "size": 16, "desc": "struct:EA::RectT<float>"}
+    ],
+    "remove": ["mbViewerDirty"],
+    "evidence": "retail cSPUILayeredObject is 0x7c (dev 0x64): the byte-exact functions of src/game/Spui/SPUILayers.cpp (constructor 0x0080e850 zeroes +0x28 and fills the transform at +0x2c..+0x63; RenderBegin 0x0080e270 keeps the window's screen rect at +0x64..+0x73 and reads the flags at +0x75/+0x76/+0x78; DrawLayerObjects 0x0080e6b0 reads mbRenderModel at +0x77 and renders the object at +0x28; SetWindow 0x0080dda0 keeps mbOwnedByWindow at +0x74; SetViewerAutoUpdate 0x0080d790 writes +0x75/+0x76). The model vector is the retail 0x14-byte eastl::vector. The pointer at +0x28 and the rect at +0x64 are retail-only; the dev bool mbViewerDirty has no retail slot (retail marks the viewer dirty by zeroing the rect's mRight). The regenerated header had the flags at +0x60..+0x65 plus retail-only flag76..flag78 from the s0080e6b0 view; those three are the flags named here."
+  }
+}

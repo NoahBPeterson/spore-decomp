@@ -8,6 +8,8 @@
 #include <xmmintrin.h>
 #include "EA/Messaging/Server.h"
 #include "EA/RectT.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/WindowMgr.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cMWModel.h"
@@ -447,7 +449,6 @@ struct CustomRenderer : RendererBase0, RendererRefBase, LayerEntryVecBase, Rende
     CustomRenderer* VectorDtor(uint8_t flags);                              // 0x0080ec40
     void ScalarDtor();                                                      // 0x0080eca0
     void AddLayer(IRenderLayerItem* obj, void* a, void* b);                 // 0x0080f2e0
-    void InitModelWorld();                                                  // 0x0080f380
     void InitModelWorldWith(uint32_t modelWorldId, uint32_t effectsWorldId, void* lightingWorld); // 0x0080f380
 };
 
@@ -480,9 +481,7 @@ struct LayeredObject {
     uint8_t mbRenderModel;                                                  // +0x77
     uint8_t mbApplyWindowColor;                                             // +0x78
 
-    int SetViewerAutoUpdate(char autoUpdate, char onlyViewport);            // 0x0080d790
     int GetLayerId();                                                       // 0x0080dd50
-    void SetWindow(ILayerWindow* win, uint8_t attach);                      // 0x0080dda0
     void RenderEnd();                                                       // 0x0080de20
     void CameraLocZoom(float* outVec3, float* outZoom);                     // 0x0080dfe0
     bool RenderBegin(int id);                                               // 0x0080e270
@@ -576,12 +575,10 @@ void __cdecl CreateModelInWorld(void* a, void* b, IModelWorldCreator* world)
 }
 
 // @ 0x0080d790
-int LayeredObject::SetViewerAutoUpdate(char autoUpdate, char onlyViewport)
+void cSPUILayeredObject::SetViewerAutoUpdate(bool autoUpdate, bool onlyViewport)
 {
-    mbAutoUpdate = autoUpdate;
-    int only = (autoUpdate && !onlyViewport);
-    mbOnlyUpdateViewport = only;
-    return only;
+    mbUpdateViewer = autoUpdate;
+    mbOnlyUpdateViewport = autoUpdate && !onlyViewport;
 }
 
 // @ 0x0080d7e0
@@ -749,23 +746,15 @@ int LayeredObject::GetLayerId()
 }
 
 // @ 0x0080dda0
-void LayeredObject::SetWindow(ILayerWindow* win, uint8_t attach)
+void cSPUILayeredObject::SetWindow(EA::UTFWin::IWindow* pWindow, bool bOwnedByWindow)
 {
-    if (mpWindow == win) return;
-    if (mbAttached)
-        mpWindow->Detach(mpWinProc);
-    ILayerWindow* old = mpWindow;
-    if (win != old) {
-        if (win) win->AddRef();
-        mpWindow = win;
-        if (old) old->Release();
-    }
-    ILayerWindow* cur = mpWindow;
-    int on;
-    if (cur != 0 && attach != 0) on = 1; else on = 0;
-    mbAttached = on;
-    if (mbAttached)
-        cur->Attach(mpWinProc);
+    if (mpWindow == pWindow) return;
+    if (mbOwnedByWindow)
+        mpWindow->RemoveProc(mpWinProc);
+    mpWindow = pWindow;
+    mbOwnedByWindow = mpWindow && bOwnedByWindow;
+    if (mbOwnedByWindow)
+        mpWindow->AddProc(mpWinProc);
 }
 
 // @ 0x0080de20
@@ -1504,9 +1493,9 @@ uint32_t ObjectWinProc::OnMessage(void* win, void* msg)
 }
 
 // @ 0x0080fa00
-void __fastcall CustomRenderer_InitWorld(cSPUIModelsAndEffectsRenderer* sub)
+void cSPUIModelsAndEffectsRenderer::Init(unsigned int modelWorldId, unsigned int effectsWorldId, SP::cILightingWorld* lightingWorld)
 {
-    static_cast<CustomRenderer*>(sub)->InitModelWorld();
+    static_cast<CustomRenderer*>(this)->InitModelWorldWith(modelWorldId, effectsWorldId, lightingWorld);
 }
 
 // @ 0x0080fa20

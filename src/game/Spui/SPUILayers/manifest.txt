@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/Spui/SPUILayers.cpp  ?SetFlag8@@YGXPAULayerFlagHolder@@@Z  0080d590  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?CreateModelInWorld@@YAXPAX0PAUIModelWorldCreator@@@Z  0080d770  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/Spui/SPUILayers.cpp  ?SetViewerAutoUpdate@LayeredObject@@QAEHDD@Z  0080d790  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/SPUILayers.cpp  ?SetViewerAutoUpdate@cSPUILayeredObject@@QAEX_N0@Z  0080d790  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?PointsDiffer@@YAHPAM0@Z  0080d7e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?CopyRefPtrRange@@YAPAPAUIRefObject@@PAPAU1@00@Z  0080de80  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?CopyLayerEntryRange@@YAPAULayerEntry@@PAU1@00@Z  0080df00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
@@ -15,7 +15,7 @@
 ../src/game/Spui/SPUILayers.cpp  ?RemoveAllModels@cSPUILayeredObject@@QAEXXZ  0080ea50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?RemoveAllObjects@LayerManager@@QAEXXZ  0080f8e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?ShiftWindowLayers@@YGXPAXHE@Z  0080dcd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/Spui/SPUILayers.cpp  ?CustomRenderer_InitWorld@@YIXPAVcSPUIModelsAndEffectsRenderer@@@Z  0080fa00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/SPUILayers.cpp  ?Init@cSPUIModelsAndEffectsRenderer@@QAEXIIPAVcILightingWorld@SP@@@Z  0080fa00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?GetModelWorld@cSPUIModelsAndEffectsRenderer@@QAEPAVcIModelWorld@SP@@XZ  0080db70  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?GetEffectsWorld@cSPUIModelsAndEffectsRenderer@@QAEPAVcIEffectsWorld@Swarm@EA@@XZ  0080db90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?AddRef@cSPUIModelsAndEffectsRenderer@@QAEHXZ  0080df50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
@@ -23,7 +23,7 @@
 ../src/game/Spui/SPUILayers.cpp  ?RenderEnd@LayeredObject@@QAEXXZ  0080de20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?ctor@LayerManager@@QAEPAU1@XZ  0080edb0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?DrawLayer@LayerManager@@QAEXPAX000@Z  0080f920  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/Spui/SPUILayers.cpp  ?SetWindow@LayeredObject@@QAEXPAUILayerWindow@@E@Z  0080dda0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/SPUILayers.cpp  ?SetWindow@cSPUILayeredObject@@QAEXPAVIWindow@UTFWin@EA@@_N@Z  0080dda0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?ApplyToWindow@LayerManager@@QAEXH@Z  0080dc50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?GetWindowValue@LayerManager@@QAEPAXXZ  0080dc90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?ReleaseAll@CustomRenderer@@QAEXXZ  0080dbb0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
