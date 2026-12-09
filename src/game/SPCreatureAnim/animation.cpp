@@ -209,7 +209,7 @@ extern int FUN_00a088e0(int);
 extern void FUN_11e073e(void*, int, int);
 extern void __stdcall FUN_401930(void*, int, int, void*);
 extern void FUN_0099cf50();
-extern int g_15504dc;
+int gNextAnimationSerial = 1;
 extern "C" __declspec(dllimport) void* __cdecl fopen(const char*, const char*);
 extern "C" __declspec(dllimport) int   __cdecl fclose(void*);
 struct S99d060 { void f(); };                 // release a reference (0x99d060)
@@ -1359,8 +1359,8 @@ S99ece0* S99ece0::f()
     p += 0x28;
   }
   FUN_11e073e(self, 0, 0x1b8);
-  *(int*)(self + 4) = g_15504dc;
-  g_15504dc += 1;
+  *(int*)(self + 4) = gNextAnimationSerial;
+  gNextAnimationSerial += 1;
   return this;
 }
 

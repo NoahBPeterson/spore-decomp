@@ -221,12 +221,12 @@ extern float gF_15716b8;   // 0x015716b8  0.75f
 extern float gF_15716bc;   // 0x015716bc  10.0f
 extern float gF_1485720;   // 0x01485720  1.0f
 extern float gF_168d830;   // 0x0168d830  1.0471976f (pi/3, computed once)
-extern uint32_t g_168d834; // 0x0168d834  computed-once guard
+uint32_t sPiOver3InitGuard; // 0x0168d834  computed-once guard
 extern char   g_169e37f;   // 0x0169e37f  flag byte
 extern float gF_169e388;   // 0x0169e388
 extern float gF_169e38c;   // 0x0169e38c
 extern float gF_169e390;   // 0x0169e390
-extern void* g_168d838;    // 0x0168d838  cLocomotionStrategy template cache
+void* sLocomotionStrategyTemplate;    // 0x0168d838  cLocomotionStrategy template cache
 extern "C" char g_13ec458[]; // 0x013ec458 EA::RefCountVTemplate<int> vftable
 extern "C" char g_1469e38[]; // 0x01469e38 cLocomotionStrategy_Template vftable (+0x0)
 extern "C" char g_1475114[]; // 0x01475114 cLocomotionStrategy_Template vftable (+0x8)
@@ -889,8 +889,8 @@ void CB::func74h(int param_2, int param_3)
     if (((mGeneralFlags >> 9) & 1) && g_169e37f) {
         (*(void(__thiscall**)(void*, void*))((*(void***)body)[0x5c / 4]))(body, &pos);
         (*(void(__thiscall**)(void*, void*))((*(void***)body)[0x60 / 4]))(body, &dir);
-        if (!(g_168d834 & 1)) {
-            g_168d834 |= 1;
+        if (!(sPiOver3InitGuard & 1)) {
+            sPiOver3InitGuard |= 1;
             gF_168d830 = 1.0471976f;
         }
         float d = dir.x * (dir.z * gF_169e388 - dir.y * gF_169e390) +
@@ -1283,7 +1283,7 @@ void NodePool::Reset()
 
 // @ 0x00c06000
 void* __cdecl FUN_00c06000()
-{    void* s = g_168d838;
+{    void* s = sLocomotionStrategyTemplate;
     if (!s) {
         void* p = operator_new_eastl(0x10, "Simulator/LocomotionStrategy_Template", 0, 0, 0, 0);
         if (p) {
@@ -1294,9 +1294,9 @@ void* __cdecl FUN_00c06000()
         } else {
             p = 0;
         }
-        g_168d838 = p;
+        sLocomotionStrategyTemplate = p;
         (*(void(__thiscall***)(void*))p)[0](p);
-        return g_168d838;
+        return sLocomotionStrategyTemplate;
     }
     return s;
 }

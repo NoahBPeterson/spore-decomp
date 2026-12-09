@@ -40,6 +40,7 @@ extern "C" char g_149c230[];      // CmdObj vtable
 #include "SP/cSPSpaceToolData.h"
 #include "SP/cStar.h"
 #include "SP/cStarManager.h"
+#include "SP/SPUISpaceFuncs.h"
 using SP::cGameNounManager;
 #include "EA/UTFWinControls/IWinText.h"
 using EA::UTFWinControls::IWinText;

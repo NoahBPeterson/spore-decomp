@@ -384,7 +384,7 @@ namespace SP {
 extern int   DAT_01582ee8;          // default behaviour flags
 }
 namespace SP {
-extern const uint32_t DAT_0147bc04;          // 31 (hard cap of slots)
+extern const uint32_t kMaxFightSlotCount;          // hard cap of fight slots (31)
 }
 namespace SP {
 extern float DAT_0147bc0c;          // FLT_MAX
@@ -1778,7 +1778,7 @@ cTribeFightSlots* CopyFightSlots(cTribeFightSlots* first, cTribeFightSlots* last
 namespace SP {
 static inline const uint32_t& ClampFightSlotCount(const uint32_t& value)
 {
-    return (value > 31u) ? DAT_0147bc04 : value;
+    return (value > 31u) ? kMaxFightSlotCount : value;
 }
 
 }
@@ -3426,3 +3426,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
     return true;
 }
 }  // namespace SP
+
+namespace SP {
+extern const uint32_t kMaxFightSlotCount = 31;
+}

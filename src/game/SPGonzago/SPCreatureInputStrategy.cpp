@@ -2166,7 +2166,7 @@ class cCreatureInputConfig {
 // ---- items of slice s00d30990 end
 
 // ---- items of slice s00d30fb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float   g_147a5f4;               // 0x0147a5f4 (height threshold)
+extern const float kWaterDepthThreshold = 1.52587890625e-05f;               // 0x0147a5f4 (height threshold)
 typedef unsigned short u16;
 typedef short i16;
 struct Vec3_s00d3_0fb0 {
@@ -2822,7 +2822,7 @@ void cCreatureModeInputStrategy_s00d3_0fb0::SpawnMovementGoalEffect(const Vec3_s
         XformMsg_s00d3_0fb0 xform;
         xform.SetPos(*goal);
 
-        if (planet->GetWaterDepth(*goal, true) > g_147a5f4) {
+        if (planet->GetWaterDepth(*goal, true) > kWaterDepthThreshold) {
             GoalTemps tmp;
             Matrix3_s00d3_0fb0 m;
             Matrix3FromQuaternion(&m, planet->BuildSurfaceOrientation((Quat*)tmp.q, *goal));

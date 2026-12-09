@@ -3,10 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_007d7ed0();
 extern "C" char g_1453948[];
 extern "C" char g_1675ff0[];
-extern "C" char g_1675ff8[];
 
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
@@ -754,7 +752,7 @@ struct Str {                 // EA::string8 (cString8)
 };
 void Sprintf8(char*, const char*, ...);      // 0x00938470
 int g_1638280;
-int g_1638284;
+int gAutomateInitFlags;
 struct ManifestSource2 {
     char pad[8];
     void* (*mNext)();
@@ -1636,10 +1634,12 @@ cAbilityCmd* AbilityCmdNew(void* arg)
     return 0;
 }
 
+cAbilityCmd* (*gAbilityCmdFactory)(void*);
+
 // @ 0x007d7f40
 void AbilityRegister()
 {
-    *(void**)g_1675ff8 = (void*)FUN_007d7ed0;
+    gAbilityCmdFactory = AbilityCmdNew;
     *(void**)g_1675ff0 = 0;
 }
 
@@ -1809,8 +1809,8 @@ bool CommandRunner::Run(const char* args, char* flagOut)
 // @ 0x007db570
 void SP_AutomateEntry(int a, int b)
 {
-    if (!(g_1638284 & 1)) {
-        g_1638284 |= 1;
+    if (!(gAutomateInitFlags & 1)) {
+        gAutomateInitFlags |= 1;
         g_1638280 = 0;
         atexit(SporeAutomateAtExit);
     }

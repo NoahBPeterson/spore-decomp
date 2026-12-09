@@ -482,7 +482,7 @@ void** remove_copy_if(void** first, void** last, void** dest, Pred pred); // 0x0
 // ---- items of slice s00c43810 end
 
 // ---- items of slice s00c43c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_1574258[];
+char gLocomotiveObjectVarList[0x398];   // zero-initialised; filled at runtime
 namespace SP {
 struct IOStream;
 }
@@ -1057,7 +1057,7 @@ bool cLocomotiveObject_s00c4_3c10::Read(cIObjectDatabaseIStream_s00c4_3c10& stre
 
     cVarListSerializer_s00c4_3c10 serializer;
     ((void (__thiscall*)(cVarListSerializer_s00c4_3c10*, void*, void*, unsigned int))FUN_00692f90)(
-        &serializer, this, (void*)g_1574258, 0x1a80d26u);
+        &serializer, this, (void*)gLocomotiveObjectVarList, 0x1a80d26u);
 
     bool ok = ((bool (__thiscall*)(cVarListSerializer_s00c4_3c10*, cIObjectDatabaseIStream_s00c4_3c10*))FUN_00693e10)(
         &serializer, &stream);

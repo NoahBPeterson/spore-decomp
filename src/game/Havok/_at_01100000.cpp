@@ -570,8 +570,8 @@ public:
 // ---- items of slice s01108460 end
 
 // ---- items of slice s011090b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const uint16_t g_14a5f70[7];   // 0x014a5f70
-extern float          g_14a5f80;      // 0x014a5f80  epsilon
+extern const uint16_t kSlotGroupMasks[7] = { 0xa0, 0xc0, 0x60, 0x80, 0x40, 0x20, 0 };   // 0x014a5f70
+extern const float kDepthEpsilon;   // 0x014a5f80
 extern float          g_1485378;      // 0x01485378  neighbour dot threshold
 struct Slot {
     uint8_t  m00;       // +0x00  slot kind (0..6 selects the matrix / commit helper)
@@ -2591,7 +2591,7 @@ void hkBoxBoxCollisionDetection::tryToAddPointFaceA(hkBoxBoxManifold& manifold, 
 void SlotScatter::Place(SlotSet* set, int32_t key, uint32_t mask, float limit)
 {
     for (int32_t g = 0; g < 7; ++g) {
-        uint16_t group = g_14a5f70[g];
+        uint16_t group = kSlotGroupMasks[g];
         if (((uint32_t)group & mask) != 0)
             continue;
 
@@ -2626,7 +2626,7 @@ void SlotScatter::Place(SlotSet* set, int32_t key, uint32_t mask, float limit)
 
         float depth = -(hit.m30 * hit.m00[hit.m38]) - m60[hit.m38];
         hit.m34 = depth;
-        if (depth < limit - g_14a5f80)
+        if (depth < limit - kDepthEpsilon)
             continue;
 
         bool transformed = false;
@@ -2659,7 +2659,7 @@ void SlotScatter::Place(SlotSet* set, int32_t key, uint32_t mask, float limit)
                 float dx = rx - nb->m00;
                 float dy = ry - nb->m04;
                 float dz = rz - nb->m08;
-                if (dx * dx + dy * dy + dz * dz <= clearance + g_14a5f80) {
+                if (dx * dx + dy * dy + dz * dz <= clearance + kDepthEpsilon) {
                     blocked = true;
                     break;
                 }

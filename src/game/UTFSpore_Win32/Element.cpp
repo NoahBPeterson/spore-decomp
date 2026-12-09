@@ -299,14 +299,13 @@ Attr* Element::GetAttr(const u16* name)
         int d;
         for (;;) {
             u16 c0 = *q;
-            if (c0 != *t) { d = 1; goto done; }
-            if (c0 == 0) { d = 0; goto done; }
+            if (c0 != *t) { d = 1; break; }
+            if (c0 == 0) { d = 0; break; }
             u16 c1 = q[1];
-            if (c1 != t[1]) { d = 1; goto done; }
+            if (c1 != t[1]) { d = 1; break; }
             q += 2; t += 2;
-            if (c1 == 0) { d = 0; goto done; }
+            if (c1 == 0) { d = 0; break; }
         }
-    done:
         if (d == 0)
             return a;
     }
@@ -327,49 +326,56 @@ int Element::SetAttrValue(const u16* name, const u16* value, u8 removeOrAdd)
     Element* self = this;
     u32 removeOrAdd32 = *(u32*)(void*)&removeOrAdd;
     Attr* a = self->GetAttr( name);
+    bool notify;
+    bool markDirty;
     if (value == 0) {
-        if (a == 0)
-            goto dirtyOnly;
-        *(u8*)((char*)self->mpDocument + 0x2c) = 1;
-        ((void (__thiscall*)(Element*, u16*, u16*))(*(void***)self)[0x30 / 4])(self, a->mpName, a->mpValue);
-        void* l1 = *(void**)((char*)a + 8);
-        void* l0 = *(void**)((char*)a + 4);
-        *(void**)l1 = l0;
-        *(void**)((char*)l0 + 4) = l1;
-        *(u32*)((char*)a + 4) = 0;
-        *(u32*)((char*)a + 8) = 0;
-        ((void (__thiscall*)(void*))Fn1154f90)(a);
-        goto common;
-    }
-    if (a != 0) {
-        if (wcscmp((const wchar_t*)a->mpValue, (const wchar_t*)value) == 0)
-            goto returnOnly;
-        if (removeOrAdd != 0) {
-            void* doc = self->mpDocument;
-            value = (const u16*)((void* (__thiscall*)(void*, void*, int))Fn8e25d0)(doc, (void*)value, -1);
+        if (a != 0) {
+            *(u8*)((char*)self->mpDocument + 0x2c) = 1;
+            ((void (__thiscall*)(Element*, u16*, u16*))(*(void***)self)[0x30 / 4])(self, a->mpName, a->mpValue);
+            void* l1 = a->link1;
+            void* l0 = a->link0;
+            *(void**)l1 = l0;
+            *(void**)((char*)l0 + 4) = l1;
+            a->link0 = 0;
+            a->link1 = 0;
+            ((void (__thiscall*)(void*))Fn1154f90)(a);
         }
-        if (value != 0) {
-            ((void (__thiscall*)(void*, void*))Fn10829f0)(self->mpDocument, a->mpValue);
-            a->mpValue = (u16*)value;
+        notify = a != 0;
+        markDirty = true;
+    } else if (a != 0) {
+        if (wcscmp((const wchar_t*)a->mpValue, (const wchar_t*)value) == 0) {
+            notify = false;
+            markDirty = false;
+        } else {
+            if (removeOrAdd != 0) {
+                void* doc = self->mpDocument;
+                value = (const u16*)((void* (__thiscall*)(void*, void*, int))Fn8e25d0)(doc, (void*)value, -1);
+            }
+            if (value != 0) {
+                ((void (__thiscall*)(void*, void*))Fn10829f0)(self->mpDocument, a->mpValue);
+                a->mpValue = (u16*)value;
+            }
+            notify = true;
+            markDirty = true;
         }
-        goto common;
     } else {
         a = (Attr*)((void* (__thiscall*)(void*, void*, void*, int))Fn8e2650)(self->mpDocument, (void*)name, (void*)value, removeOrAdd32);
-        if (a == 0)
-            goto dirtyOnly;
-        void* prev = self->mAttributes.link1;
-        void* sentinel = (char*)self + 0x20;
-        void* link = (char*)a + 4;
-        *(void**)((char*)a + 8) = prev;
-        *(void**)link = sentinel;
-        *(void**)((char*)sentinel + 4) = link;
-        *(void**)*(void**)((char*)a + 8) = link;
+        if (a != 0) {
+            void* prev = self->mAttributes.link1;
+            void* sentinel = &self->mAttributes;
+            void* link = &a->link0;
+            a->link1 = prev;
+            *(void**)link = sentinel;
+            *(void**)((char*)sentinel + 4) = link;
+            *(void**)a->link1 = link;
+        }
+        notify = a != 0;
+        markDirty = true;
     }
-common:
-    ((void (__thiscall*)(Element*, u16*, u16*))(*(void***)self)[0x30 / 4])(self, a->mpName, a->mpValue);
-dirtyOnly:
-    *(u8*)((char*)self->mpDocument + 0x2c) = 1;
-returnOnly:
+    if (notify)
+        ((void (__thiscall*)(Element*, u16*, u16*))(*(void***)self)[0x30 / 4])(self, a->mpName, a->mpValue);
+    if (markDirty)
+        *(u8*)((char*)self->mpDocument + 0x2c) = 1;
     return (int)a;
 }
 

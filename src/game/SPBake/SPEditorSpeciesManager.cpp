@@ -64,9 +64,7 @@ struct false_type {};
 namespace eastl {
 struct is_integral_false : public false_type { is_integral_false() {} };
 }
-namespace eastl {
-struct random_access_iterator_tag { random_access_iterator_tag() {} };
-}
+#include "SP/EastlStandIns.h"
 namespace eastl {
 struct Vector3F {
     float x, y, z;
@@ -687,23 +685,7 @@ extern Vector3Vector sTuning_15d97fc;       // 0x33f6c3c4
 extern const float kOne;
 extern wchar_t gEmptyWStr[2];   // 0x01667bac
 void LoadSpeciesTuning(uint32_t which);
-struct TuningObj {
-    char pad0[0x48];
-    int   mBegin;      // +0x48
-    int   mEnd;        // +0x4c
-    char pad50[0x20];  // up to +0x70
-    int   m70;         // +0x70
-    int   m74;         // +0x74
-    char pad78[0x134 - 0x78];
-    float mMin;        // +0x134
-    float mMax;        // +0x138
-
-    uint32_t GetAt(uint32_t index);
-    int      GetActive();
-    float    GetBound(bool which);
-    void     SetBounds(float lo, float hi);
-};
-template<int N> inline void ScratchSlots_s004d_34f0() { uint32_t s[N]; }
+#include "SP/SpeciesTuningStandIns.h"
 struct MapNode { uint32_t key; uint32_t v[5]; MapNode* next; };
 struct MapIter {
     MapNode* mpNode; MapNode** mpBucket;
@@ -718,47 +700,6 @@ struct SpeciesMap {
     MapIter end() { ScratchSlots_s004d_34f0<12>(); return MapIter(mpBuckets + mCount); }
 };
 struct MapDefault { uint32_t a,b,c; float d,e; MapDefault(){ a=0; b=0; c=0; d=kOne; e=kOne; } };
-template<class T> struct AbVec {
-    T* b; T* e; T* c; uint32_t alloc[2];
-    AbVec() { b = 0; e = 0; c = 0; }
-    void Free();
-    ~AbVec() { ScratchSlots_s004d_34f0<3>(); for (T* p = b; p < e; ++p) {} Free(); }
-};
-struct AbStr { char pad[0x14]; AbStr(); ~AbStr(); };
-struct AbIObj { virtual void AddRef(); virtual void Release(); };
-struct AbSmartPtr { AbIObj* p; AbSmartPtr() { p = 0; if (p) p->AddRef(); } ~AbSmartPtr() { if (p) p->Release(); } };
-struct AbKey { uint32_t instanceID, typeID, groupID; AbKey() { ScratchSlots_s004d_34f0<2>(); instanceID = 0; typeID = 0; groupID = 0; } };
-struct CreatureAbilityBase { int field04; CreatureAbilityBase() { field04 = 0; } virtual ~CreatureAbilityBase() {} virtual void a(); virtual void b(); };
-struct CreatureAbility : CreatureAbilityBase {
-    int mType, mCategory, mSocialCategory;
-    AbStr nName;                       // 0x14
-    uint32_t mVerbIconImageID;       // 0x28
-    AbKey mVerbIconGameLayout;         // 0x2c
-    uint32_t mVerbIconTriggerKey;    // 0x38
-    float mDamage, mRangedDamage, mRazeDamage; // 0x3c
-    AbVec<uint32_t> mAnimationIDs;     // 0x48
-    AbVec<uint32_t> mFollowerAnimationIDs; // 0x5c
-    uint32_t mVerbIconRepresentativeAnimation, mBabyGameAnimationID, mBuildingSpecificAnimationID, mEffectKind; // 0x70
-    float mEffectDuration, mEffectDamage;   // 0x80
-    uint32_t mMuzzleEffectID, mTrailEffectID, mImpactEffectID; // 0x88
-    float mConeDist, mConeRadius, mRefresh, mDuration, mRecharge, mRange, mEnergyCost, mSpeed; // 0x94
-    int mSpeedGear;                  // 0xb4
-    AbVec<uint32_t> mCombatEffectTypes; // 0xb8
-    AbVec<float> mCombatEffectPercentages; // 0xcc
-    AbVec<uint32_t> mCombatEffectEffectIds; // 0xe0
-    float mRushingRange; uint32_t mRushingAnimationID; float mRushingSpeed; // 0xf4
-    bool mbRushingTargetedCharge, mbRushingDoDamage; // 0x100
-    float mAdventurerEnergyCost; int mSprintBuff; float mDNAPoints, mLevelMultiplier; // 0x104
-    bool mbIsSpecial, mbUseForBabyGame; // 0x114
-    uint32_t mHintName; float mAreaOfEffect; // 0x118
-    uint32_t mReactionAnimation, mReactionDeathAnimation, mReactionLiveAnimation; // 0x120
-    float mReactionDuration;         // 0x12c
-    AbSmartPtr mpPropList;             // 0x130
-    float mRangeMin, mAvatarRangeMin; // 0x134
-    CreatureAbility();
-    ~CreatureAbility();
-    virtual void a(); virtual void b();
-};
 struct CapsTag1 { bool c; CapsTag1() { c = false; } };
 struct CapsTag2 { CapsTag2() {} };
 struct CapsMap {
@@ -926,188 +867,12 @@ struct SpeciesProfile {
 // ---- items of slice s004d8c10 end
 
 // ---- items of slice s004d92b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-enum PropertyType_s004d_92b0 {
-    kPropBool_s004d_92b0 = 1,
-    kPropInt32 = 9,
-    kPropUInt32_s004d_92b0 = 10,
-    kPropFloat_s004d_92b0 = 13
-};
-struct Property_s004d_92b0 {
-    uint32_t pad0[4];
-    uint16_t mFlags;              // +0x10
-    uint16_t mType;               // +0x12
-    int32_t* GetInt();            // 0x0041E990
-    uint32_t* GetUInt();          // 0x0041EA00
-    float* GetFloat();            // 0x0041EA70
-    float* GetFloatValue();       // 0x004E4230 (untyped access)
-    bool* GetBoolValue();         // 0x004E42A0 (untyped access)
-};
-struct PropertyList_s004d_92b0 {
-    virtual int AddRef();                                           // slot 0
-    virtual int Release();                                          // slot 1
-    virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6();
-    virtual bool HasProperty(uint32_t id);                          // slot 7  (+0x1c)
-    virtual void v8();
-    virtual bool GetProperty(uint32_t id, Property_s004d_92b0*& pOut);         // slot 9  (+0x24)
-};
-struct ResourceKey {
-    uint32_t instanceID;
-    uint32_t typeID;
-    uint32_t groupID;
-};
-struct LocalizedString {
-    uint32_t pad[5];
-};
-bool GetPropertyAsText(PropertyList_s004d_92b0* p, uint32_t id, LocalizedString* pOut);                      // 0x006A1360
-bool GetPropertyAsKey(PropertyList_s004d_92b0* p, uint32_t id, ResourceKey* pOut);                          // 0x006A1250
-bool GetPropertyAsKeyInstance(PropertyList_s004d_92b0* p, uint32_t id, uint32_t* pOut);                     // 0x006A12A0
-bool GetPropertyAsUint32Array(PropertyList_s004d_92b0* p, uint32_t id, int* pCount, uint32_t** ppData);     // 0x006A0840
-bool GetPropertyAsFloatArray(PropertyList_s004d_92b0* p, uint32_t id, int* pCount, float** ppData);         // 0x006A08B0
-bool GetPropertyAsFloat(PropertyList_s004d_92b0* p, uint32_t id, float* pOut);                              // 0x0040CF10
-bool GetPropertyAsBool(PropertyList_s004d_92b0* p, uint32_t id, bool* pOut);                                // 0x00407190
-bool GetPropertyAsUint32(PropertyList_s004d_92b0* p, uint32_t id, uint32_t* pOut);                          // 0x004AF210
-inline void GetInt32(PropertyList_s004d_92b0* pList, uint32_t id, int& dst)
-{
-    Property_s004d_92b0* prop;
-    if (pList && pList->GetProperty(id, prop) && prop->mType == kPropInt32)
-        dst = *prop->GetInt();
-}
-inline void GetUInt32_s004d_92b0(PropertyList_s004d_92b0* pList, uint32_t id, uint32_t& dst)
-{
-    Property_s004d_92b0* prop;
-    if (pList && pList->GetProperty(id, prop) && prop->mType == kPropUInt32_s004d_92b0)
-        dst = *prop->GetUInt();
-}
-inline void GetFloat(PropertyList_s004d_92b0* pList, uint32_t id, float& dst)
-{
-    Property_s004d_92b0* prop;
-    if (pList && pList->GetProperty(id, prop) && prop->mType == kPropFloat_s004d_92b0)
-        dst = *prop->GetFloat();
-}
-inline bool GetBoolValue(PropertyList_s004d_92b0* pList, uint32_t id)
-{
-    bool bValue;
-    Property_s004d_92b0* prop;
-    if (pList && pList->GetProperty(id, prop))
-        bValue = *prop->GetBoolValue();
-    else
-        bValue = false;
-    return bValue;
-}
-inline float GetFloatValue(PropertyList_s004d_92b0* pList, uint32_t id, float defaultValue)
-{
-    float bValue;
-    Property_s004d_92b0* prop;
-    if (pList && pList->GetProperty(id, prop))
-        bValue = *prop->GetFloatValue();
-    else
-        bValue = defaultValue;
-    return bValue;
-}
-// Max: the vetted SseMax in sse_helpers.h
-
-using EA::AutoRefCount;
-struct UIntVector {
-    uint32_t* mpBegin;
-    uint32_t* mpEnd;
-    uint32_t* mpCapacity;
-    uint32_t mAllocator[2];
-    uint32_t* erase(uint32_t* first, uint32_t* last);   // 0x004769B0
-    void reserve(uint32_t n);                           // 0x004E0880
-    void push_back(const uint32_t& value);              // 0x00454860
-    void resize(uint32_t n);                            // 0x004CD3C0
-    void clear() { erase(mpBegin, mpEnd); }
-    uint32_t& operator[](int i) { return mpBegin[i]; }
-};
-struct FloatVec92B0 {
-    float* mpBegin;
-    float* mpEnd;
-    float* mpCapacity;
-    uint32_t mAllocator[2];
-    void resize(uint32_t n);                            // 0x004AFC80
-    float& operator[](int i) { return mpBegin[i]; }
-};
-struct cCreatureAbility_s004d_92b0 {
-    void* vftable;                                // +0x00
-    int mnRefCount;                               // +0x04
-    int mType;                                    // +0x08
-    int mCategory;                                // +0x0c
-    int mSocialCategory;                          // +0x10
-    LocalizedString mName;                        // +0x14
-    uint32_t mVerbIconImageID;                    // +0x28
-    ResourceKey mVerbIconGameLayout;              // +0x2c
-    int mVerbIconTriggerKey;                      // +0x38
-    float mDamage;                                // +0x3c
-    float mRangedDamage;                          // +0x40
-    float mRazeDamage;                            // +0x44
-    UIntVector mAnimationIDs;                     // +0x48
-    UIntVector mFollowerAnimationIDs;             // +0x5c
-    uint32_t mVerbIconRepresentativeAnimation;    // +0x70
-    uint32_t mBabyGameAnimationID;                // +0x74
-    uint32_t mBuildingSpecificAnimationID;        // +0x78
-    int mEffectKind;                              // +0x7c
-    float mEffectDuration;                        // +0x80
-    float mEffectDamage;                          // +0x84
-    uint32_t mMuzzleEffectID;                     // +0x88
-    uint32_t mTrailEffectID;                      // +0x8c
-    uint32_t mImpactEffectID;                     // +0x90
-    float mConeDist;                              // +0x94
-    float mConeRadius;                            // +0x98
-    float mRefresh;                               // +0x9c
-    float mDuration;                              // +0xa0
-    float mRecharge;                              // +0xa4
-    float mRange;                                 // +0xa8
-    float mEnergyCost;                            // +0xac
-    float mSpeed;                                 // +0xb0
-    uint32_t mSpeedGear;                          // +0xb4
-    UIntVector mCombatEffectTypes;                // +0xb8
-    FloatVec92B0 mCombatEffectPercentages;         // +0xcc
-    UIntVector mCombatEffectEffectIds;            // +0xe0
-    float mRushingRange;                          // +0xf4
-    uint32_t mRushingAnimationID;                 // +0xf8
-    float mRushingSpeed;                          // +0xfc
-    bool mbRushingTargetedCharge;                 // +0x100
-    bool mbRushingDoDamage;                       // +0x101
-    float mAdventurerEnergyCost;                  // +0x104
-    int mSprintBuff;                              // +0x108
-    float mDNAPoints;                             // +0x10c
-    float mLevelMultiplier;                       // +0x110
-    bool mbIsSpecial;                             // +0x114
-    bool mbUseForBabyGame;                        // +0x115
-    uint32_t mHintName;                           // +0x118
-    float mAreaOfEffect;                          // +0x11c
-    uint32_t mReactionAnimation;                  // +0x120
-    uint32_t mReactionDeathAnimation;             // +0x124
-    uint32_t mReactionLiveAnimation;              // +0x128
-    float mReactionDuration;                      // +0x12c
-    AutoRefCount<PropertyList_s004d_92b0> mpPropList;        // +0x130
-    float mRangeMin;                              // +0x134
-    float mAvatarRangeMin;                        // +0x138
-
-    void SetRangeMin(float rangeMin, float avatarRangeMin);   // 0x004D3DA0
-};
+#include "SP/CreatureAbilityStandIns.h"
 // ---- items of slice s004d92b0 end
 
 // ---- items of slice s004da330 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t kCreatureEditorModelGroup;   // 0x015d97ac
 extern uint32_t kFloraEditorModelGroup;      // 0x015d9760
-struct WideString {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    void*    mAllocator;
-    void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
-    void sprintf(const wchar_t* fmt, ...);                    // 0x0041e050
-    bool empty() const { return mpBegin == mpEnd; }
-};
-struct cSpeciesProfile_s004d_a330 {
-    char    pad0[0x504];
-    int     mInstance;   // +0x504
-    char    pad1[0x51c - 0x508];
-    WideString mName;       // +0x51c
-    void GetUiName(WideString* out);  // 0x004da330 (cSpeciesProfile::GetUiName)
-};
 // ---- items of slice s004da330 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -1326,14 +1091,6 @@ struct IVtbl9 {
 struct PaintSystem {
     void Destroy();
 };
-struct Connector {
-    void* mpObj;    // +0
-    int   mnB;      // +4
-    int   mnC;      // +8
-    int   mnD;      // +0xc
-    int   mnE;      // +0x10
-    void Init(void* pObj, int b, int c, uint32_t n);
-};
 // ---- items of slice s004db1b0 end
 
 // ---- items of slice s004db6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1471,526 +1228,11 @@ extern int g_speciesStaticType; // DAT_015d9674
 // ---- items of slice s004dc660 end
 
 // ---- items of slice s004df2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00F473A0
-namespace EA {
-namespace ResourceMan {
-inline bool operator==(const Key& a, const Key& b) { return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup; }
-inline bool operator!=(const Key& a, const Key& b) { return a.mInstance != b.mInstance || a.mType != b.mType || a.mGroup != b.mGroup; }
-}
-}
-using EA::ResourceMan::Key;
-class RandomLinearCongruential;
-extern RandomLinearCongruential sMathRandom;                                   // 0x01601760
-double RandomRange(RandomLinearCongruential* r, double lo, double hi);         // 0x004B8900
-struct Vector2_s004d_f2d0 { float mData[2]; const float& operator[](int i) const { return mData[i]; } };
-namespace SP {
-struct cSpeciesProfile_s004d_f2d0 { private:
-public:
-    cSpeciesProfile_s004d_f2d0(const Key& key, bool bPlant);   // 0x004D3DD0
-    ~cSpeciesProfile_s004d_f2d0();                              // 0x004D44E0
-    bool Load(const Key& key);                       // 0x004D4F10
-    char pad0[0x504];
-    Key mSpeciesKey;          // 0x504
-    char pad510[0x53C - 0x510];
-    int mbLoaded;             // 0x53C
-    char pad540[0xA18 - 0x540];
-};
-}
-namespace SP {
-struct cSpeciesArchetype_s004d_f2d0;
-}
-namespace SP {
-bool ResourceExists(const Key* key); // 0x004DA3A0
-}
-namespace SP {
-struct IObjectTemplateDB_s004d_f2d0 {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0C();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1C();
-virtual void v20();
-    virtual void FindTemplates(struct KeyVector& out, int count, struct ConstraintVector& constraints);   // 0x24
-virtual void v28();
-virtual void v2C();
-virtual void v30();
-virtual void v34();
-virtual void v38();
-virtual void v3C();
-virtual void v40();
-virtual void v44();
-virtual void v48();
-virtual void v4C();
-virtual void v50();
-virtual void v54();
-    virtual void Prefetch(const Key& key, bool b);                         // 0x58
-virtual void v5C();
-virtual void v60();
-virtual void v64();
-virtual void v68();
-virtual void v6C();
-virtual void v70();
-    virtual void Remove(const Key& key, int flags);                           // 0x74
-};
-}
-namespace SP {
-IObjectTemplateDB_s004d_f2d0* ObjectTemplateDB_s004d_f2d0();   // 0x0067CB40
-}
-namespace SP {
-struct IMessageServer {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0C();
-virtual void v10();
-    virtual void MessageSend(uint32_t id, void* msg, int flags);   // 0x14
-};
-}
-namespace SP {
-IMessageServer* MessageServer();   // 0x0067DCC0
-}
-namespace SP {
-union MessageValue { uint32_t mUint32; float mFloat; uint32_t pad[2]; };
-}
-namespace SP {
-class MessageBasicRC5 {
-public:
-    MessageBasicRC5(uint32_t id);   // 0x00421C80
-    ~MessageBasicRC5();             // 0x00421CF0
-    const void* vptr;               // 0x00
-    volatile long mRefCount;        // 0x04
-    MessageValue mData[5];          // 0x08
-    void SetUint32(int i, uint32_t v) { mData[i].mUint32 = v; }
-    uint32_t mId;                   // 0x30
-    uint32_t pad34;
-    uint32_t mRCFlags;              // 0x38
-    uint32_t pad3C;
-};
-}
-namespace eastl {
-struct HashNode {
-    Key mKey;
-    SP::cSpeciesProfile_s004d_f2d0* mpProfile;
-    HashNode* mpNext;
-};
-}
-namespace eastl {
-struct hashtable_iterator_base_s004d_f2d0 {
-    HashNode* mpNode;
-    HashNode** mpBucket;
-    hashtable_iterator_base_s004d_f2d0(HashNode* pNode, HashNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
-};
-}
-namespace eastl {
-struct hashtable_iterator_s004d_f2d0 : public hashtable_iterator_base_s004d_f2d0 {
-    hashtable_iterator_s004d_f2d0(HashNode* pNode = 0, HashNode** pBucket = 0) : hashtable_iterator_base_s004d_f2d0(pNode, pBucket) {}
-    hashtable_iterator_s004d_f2d0(HashNode** pBucket) : hashtable_iterator_base_s004d_f2d0(*pBucket, pBucket) {}
-    hashtable_iterator_s004d_f2d0(const hashtable_iterator_s004d_f2d0& x) : hashtable_iterator_base_s004d_f2d0(x.mpNode, x.mpBucket) {}
-};
-}
-namespace eastl {
-struct hashtable_const_iterator : public hashtable_iterator_base_s004d_f2d0 {
-    hashtable_const_iterator(const hashtable_iterator_s004d_f2d0& x) : hashtable_iterator_base_s004d_f2d0(x.mpNode, x.mpBucket) {}
-};
-}
-namespace eastl {
-inline bool operator!=(const hashtable_iterator_base_s004d_f2d0& a, const hashtable_iterator_base_s004d_f2d0& b) { return a.mpNode != b.mpNode; }
-}
-namespace eastl {
-class SpeciesMap_s004d_f2d0 {   // hash_map<Key, cSpeciesProfile*, KeyHash>
-public:
-    typedef hashtable_iterator_s004d_f2d0 iterator;
-    typedef hashtable_const_iterator const_iterator;
-    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
-    iterator find(const Key& k);                       // 0x004E0F80
-    SP::cSpeciesProfile_s004d_f2d0*& operator[](const Key& k);    // 0x004E0560
-    uint32_t erase(const Key& k);                      // 0x004E10A0
-    iterator erase(iterator it);                       // 0x004E11E0
-    uint32_t mFunctors;
-    HashNode** mpBucketArray;   // 0x04
-    uint32_t mnBucketCount;     // 0x08
-    uint32_t mnElementCount;    // 0x0C
-    uint32_t mRehashPolicy[3];  // 0x10
-    uint32_t mAllocator;        // 0x1C
-};
-}
-namespace eastl {
-struct ArchetypeNode;
-}
-namespace eastl {
-struct archetype_iterator_base {
-    ArchetypeNode* mpNode;
-    ArchetypeNode** mpBucket;
-    archetype_iterator_base(ArchetypeNode* pNode, ArchetypeNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
-};
-}
-namespace eastl {
-struct archetype_iterator : public archetype_iterator_base {
-    archetype_iterator(ArchetypeNode* pNode = 0, ArchetypeNode** pBucket = 0) : archetype_iterator_base(pNode, pBucket) {}
-    archetype_iterator(ArchetypeNode** pBucket) : archetype_iterator_base(*pBucket, pBucket) {}
-};
-}
-namespace eastl {
-inline bool operator!=(const archetype_iterator_base& a, const archetype_iterator_base& b) { return a.mpNode != b.mpNode; }
-}
-namespace eastl {
-class ArchetypeMap {   // hash_map<uint32_t, cSpeciesArchetype>
-public:
-    typedef archetype_iterator iterator;
-    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
-    iterator find(const uint32_t& k);                  // 0x004E14E0
-    uint32_t mFunctors;
-    ArchetypeNode** mpBucketArray;
-    uint32_t mnBucketCount;
-    uint32_t mnElementCount;
-    uint32_t mRehashPolicy[3];
-    uint32_t mAllocator;
-};
-}
-namespace SP {
-struct ArchetypeIdVector { uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator;
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); } };
-}
-namespace SP {
-struct cSpeciesArchetype_s004d_f2d0 { private:
-public:
-    char pad0[0x3C4];
-    ArchetypeIdVector mParentIds;   // 0x3C4
-};
-}
-namespace eastl {
-struct ArchetypeNode { uint32_t mKey; SP::cSpeciesArchetype_s004d_f2d0 mValue; };
-}
-namespace SP {
-namespace FunctionalMatch {
- struct Constraint_s004d_f2d0; 
-}
-}
-namespace SP {
-struct DefaultAllocTag { DefaultAllocTag() {} };
-}
-namespace SP {
-struct ConstraintAllocator {
-    ConstraintAllocator() {}
-    ConstraintAllocator(const DefaultAllocTag&);   // 0x00429360
-    uint32_t mFlags;
-};
-}
-namespace SP {
-struct ConstraintVectorBase {
-    FunctionalMatch::Constraint_s004d_f2d0* mpBegin;
-    FunctionalMatch::Constraint_s004d_f2d0* mpEnd;
-    FunctionalMatch::Constraint_s004d_f2d0* mpCapacity;
-    ConstraintAllocator mAllocator;
-    ConstraintVectorBase() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ConstraintVectorBase(const DefaultAllocTag& a) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(a) {}
-    ConstraintVectorBase(uint32_t n, const DefaultAllocTag& a);   // 0x004E3CF0
-    ~ConstraintVectorBase();   // 0x004AB0D0
-};
-}
-namespace SP {
-struct ConstraintVector : public ConstraintVectorBase {   // eastl::vector<FunctionalMatch::Constraint>
-    ConstraintVector() {}
-    ConstraintVector(const DefaultAllocTag& a) : ConstraintVectorBase(a) {}
-    inline ConstraintVector(uint32_t n, const FunctionalMatch::Constraint_s004d_f2d0& value, const DefaultAllocTag& a = DefaultAllocTag());
-    ~ConstraintVector();   // 0x004E1780
-    void DoDestroyValues(FunctionalMatch::Constraint_s004d_f2d0* first, FunctionalMatch::Constraint_s004d_f2d0* last);   // 0x004E39A0
-    void reserve(uint32_t n);                                   // 0x004E17E0
-    void push_back(const FunctionalMatch::Constraint_s004d_f2d0& value);   // 0x004E18E0
-};
-}
-namespace SP {
-namespace FunctionalMatch {
-struct Constraint_s004d_f2d0 { private:
-public:
-    Constraint_s004d_f2d0(uint32_t property, uint32_t op, uint32_t value);   // 0x00558960
-    uint32_t mData[4];
-    ConstraintVector mSubConstraints;   // 0x10
-    uint32_t mFlags;                    // 0x20
-};
-}
-}
-namespace SP {
-void uninitialized_fill_n(FunctionalMatch::Constraint_s004d_f2d0* p, uint32_t n, const FunctionalMatch::Constraint_s004d_f2d0& value);   // 0x004E3D60
-}
-namespace SP {
-inline ConstraintVector::ConstraintVector(uint32_t n, const FunctionalMatch::Constraint_s004d_f2d0& value, const DefaultAllocTag& a)
-    : ConstraintVectorBase(n, a)
-{
-    uninitialized_fill_n(mpBegin, n, value);
-    mpEnd = mpBegin + n;
-}
-}
-namespace SP {
-template <class T> inline void destruct(T* first, T* last) { for (; first < last; ++first) first->~T(); }
-}
-namespace SP {
-struct KeyVectorBase {
-    Key* mpBegin;
-    Key* mpEnd;
-    Key* mpCapacity;
-    uint32_t mAllocator;
-    KeyVectorBase() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~KeyVectorBase();   // 0x005156B0
-};
-}
-namespace SP {
-struct KeyVector : public KeyVectorBase {   // eastl::vector<ResourceKey>
-    ~KeyVector() { destruct(mpBegin, mpEnd); }
-};
-}
-namespace SP {
-struct ProfileAllocator { uint32_t mData[3]; };
-}
-namespace SP {
-struct ProfileVectorBase {
-    cSpeciesProfile_s004d_f2d0** mpBegin;
-    cSpeciesProfile_s004d_f2d0** mpEnd;
-    cSpeciesProfile_s004d_f2d0** mpCapacity;
-    ProfileVectorBase(const DefaultAllocTag& a);   // 0x00540470
-};
-}
-namespace SP {
-struct ProfileVector : public ProfileVectorBase {   // eastl::fixed_vector<cSpeciesProfile*, 5>
-    ProfileVector() : ProfileVectorBase(DefaultAllocTag()) { InitBuffer(); SetOverflowCapacity(1); }
-    ~ProfileVector();                    // 0x004E1BF0
-    void InitBuffer();                   // 0x004E0810
-    void SetOverflowCapacity(uint32_t);  // 0x004CD3C0
-    cSpeciesProfile_s004d_f2d0*& operator[](uint32_t i) { return mpBegin[i]; }
-    ProfileAllocator mAllocator;
-    cSpeciesProfile_s004d_f2d0* mBuffer[5];
-};
-}
-namespace SP {
-int FindMatchingCreatures(ProfileVector& out, cSpeciesArchetype_s004d_f2d0* pArchetype, int count, int a, bool b, ConstraintVector& constraints); // 0x004D2200
-}
-namespace SP {
-class cSPEditorSpeciesManager_s004d_f2d0 {
-public:
-    void SetAvatarSpecies(const Key& key);  // 0x004df310 (SP::cSPEditorSpeciesManager::SetAvatarSpecies)
-    void SetAvatarProfile(cSpeciesProfile_s004d_f2d0* pProfile);
-    cSpeciesProfile_s004d_f2d0* GetAvatarProfile();
-    cSpeciesProfile_s004d_f2d0* GetPlantProfile(const Key& key);
-    cSpeciesProfile_s004d_f2d0* GetProfile(const Key& key);
-    cSpeciesProfile_s004d_f2d0* FindProfile(eastl::SpeciesMap_s004d_f2d0& map, const Key& key);
-    bool GetDefaultReplacementKey(const Key& key, Key& outKey);
-    bool GetReplacementKey(const Key& key, uint32_t archetypeId, Key& outKey);
-    bool GetReplacementKeyForArchetype(const Key& key, cSpeciesArchetype_s004d_f2d0* pArchetype, Key& outKey);
-    bool UpdateProfile(cSpeciesProfile_s004d_f2d0* pProfile, const Key& key);
-    int GetMatchingPlantProfiles(ProfileVector& results, int maxCount, int plantType);  // 0x004dfd50 (SP::cSPEditorSpeciesManager::GetMatchingPlantProfiles)
-    int GetMatchingCreatureKeys(ProfileVector& out, uint32_t archetypeId, int count, int a, bool b);
-    int GetMatchingCreatureKeys(ProfileVector& out, cSpeciesArchetype_s004d_f2d0* pArchetype, int count, int a, bool b);
-    cSpeciesArchetype_s004d_f2d0* GetSpeciesArchetype(uint32_t id, uint32_t level);
-    cSpeciesArchetype_s004d_f2d0* GetDefaultArchetype();
-
-    void* vptr;                              // 0x00
-    eastl::SpeciesMap_s004d_f2d0 mSpecies;              // 0x04
-    eastl::SpeciesMap_s004d_f2d0 mOldSpeciesMapping;    // 0x24
-    eastl::SpeciesMap_s004d_f2d0 mPlantSpecies;         // 0x44
-    eastl::SpeciesMap_s004d_f2d0 mReplacementSpecies;   // 0x64
-    eastl::SpeciesMap_s004d_f2d0 mReplacementCache;     // 0x84
-    Key mAvatarSpeciesKey;                   // 0xA4
-    eastl::ArchetypeMap mArchetypes;         // 0xB0
-};
-}
+#include "SP/SpeciesManagerTypes.h"
 // ---- items of slice s004df2d0 end
 
 // ---- items of slice s005beaf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
-#define PV(n) virtual void pv##n();
-namespace EA {
-template <typename T>
-class AutoRefCount_s005b_eaf0 {
- public:
-  T* mpObject;
-  AutoRefCount_s005b_eaf0() : mpObject(0) {}
-  AutoRefCount_s005b_eaf0(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-  ~AutoRefCount_s005b_eaf0() { if (mpObject) mpObject->Release(); }
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
-  T*& AsOutParam() {
-    if (mpObject) {
-      T* const p = mpObject;
-      mpObject = 0;
-      p->Release();
-    }
-    return mpObject;
-  }
-};
-}
-namespace EA {
-struct Variant_s005b_eaf0 {
-  uint32_t mData[4];
-  unsigned short mFlags;   // +0x10
-  unsigned short mTypeId;  // +0x12
-  Variant_s005b_eaf0() : mFlags(0), mTypeId(0) {}
-  ~Variant_s005b_eaf0() {
-    if (mFlags & 4)
-      Destruct(0);  // 0x0093db80 (EA::Variant::Destruct)
-  }
-  void Destruct(int);                                       // EA::Variant::Destruct 0x0093db80
-  Variant_s005b_eaf0& operator=(const int& v);                         // Variant_SetU32 (0x00422eb0)
-  void SetResourceKey(int a, int b, uint32_t v, int c, int d);  // FUN_0093dd80
-};
-}
-namespace EA {
-namespace ResourceMan {
-class IResourceManager_s005b_eaf0 {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11)
-  virtual class IRecord* GetDatabaseFor(const Key& key, int a, int b);  // +0x30 (name guessed)
-};
-}
-}
-namespace EA {
-namespace ResourceMan {
-IResourceManager_s005b_eaf0* GetManager_s005b_eaf0();
-}
-}
-namespace EA {
-namespace ResourceMan {
-class IDatabase {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7)
-  virtual uint32_t GetAccessFlags();  // +0x20 (name guessed)
-};
-}
-}
-namespace eastl {
-template <typename T>
-class sp_vector_s005b_eaf0 {
- public:
-  T* mpBegin;
-  T* mpEnd;
-  T* mpCapacity;
-  int mAllocator[2];
-  sp_vector_s005b_eaf0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  ~sp_vector_s005b_eaf0() {
-    if (mpBegin && ((int*)mpBegin)[-1] != 0)
-      EASTL_allocator_deallocate(mpBegin);
-  }
-  int size() const { return (int)(mpEnd - mpBegin); }
-  T& operator[](int i) { return mpBegin[i]; }
-  T* DoInsertValue(T* position, const T& value);
-  void push_back(const T& value) {
-    if (mpEnd < mpCapacity)
-      ::new (mpEnd++) T(value);
-    else
-      DoInsertValue(mpEnd, value);
-  }
-};  // namespace eastl
-}
-namespace EA {
-namespace ResourceMan {
-class Key_s005b_eaf0 {
- public:
-  unsigned int mInstance;
-  unsigned int mType;
-  unsigned int mGroup;
-};
-}
-}
-static inline const EA::ResourceMan::Key& AsResKey(const EA::ResourceMan::Key_s005b_eaf0& k)
-{
-  return reinterpret_cast<const EA::ResourceMan::Key&>(k);
-}
-struct Property_s005b_eaf0 {
-  union {
-    bool mBool;
-    int mInt32;
-  };
-  char pad04[0x12 - 4];
-  unsigned short mType;  // +0x12
-  int* GetInt();         // Property::GetInt (0x0041e990)
-};
-namespace App {
-class PropertyList_s005b_eaf0 {
- public:
-  virtual void AddRef();  // 0x00432be0 (App::PropertyList::AddRef)
-  virtual void Release();
-  PV(2) PV(3) PV(4)
-  virtual void SetProperty(uint32_t id, const EA::Variant_s005b_eaf0& value);   // +0x14
-  virtual void RemoveProperty(uint32_t id);                         // +0x18
-  PV(7) PV(8)
-  virtual bool GetProperty(uint32_t id, Property_s005b_eaf0*& result);         // +0x24
-  virtual Property_s005b_eaf0* GetPropertyObject(uint32_t id);                 // +0x28
-  PV(11) PV(12)
-  virtual void SetParent(PropertyList_s005b_eaf0* parent);                     // +0x34
-  PV(14) PV(15)
-  PV(16)
-  virtual void GetPropertyIDs(eastl::sp_vector_s005b_eaf0<uint32_t>& out);     // +0x44
-};
-}
-namespace App {
-class IPropertyManager {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
-  virtual bool HasPropertyList(uint32_t instanceID, uint32_t groupID);                         // +0x28
-  virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyList_s005b_eaf0*& result);  // +0x2c
-};
-}
-namespace Editor {
-class cPropertyList : public App::PropertyList_s005b_eaf0 {
- public:
-  cPropertyList();
-  char pad[0x38 - 4];
-  void AddRef();
-};
-}
-namespace SP {
-App::IPropertyManager* PropertyManager_s005b_eaf0();
-}
-namespace SP {
-bool GetPropertyAsKey(App::PropertyList_s005b_eaf0* list, uint32_t id, EA::ResourceMan::Key* key);
-}
-namespace SP {
-bool GetPropertyKeys(App::PropertyList_s005b_eaf0* list, uint32_t id, int* count, EA::ResourceMan::Key** keys);  // 0x006a0ae0
-}
-namespace SP {
-EA::ResourceMan::IDatabase* GetSaveArea(uint32_t id);
-}
-namespace SP {
-bool SaveResource(App::PropertyList_s005b_eaf0* list, EA::ResourceMan::IDatabase* db, int flags);
-}
-namespace SP {
-class IObjectTemplateDB_s005b_eaf0 {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
-  PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27)
-  virtual void AddTemplate(const EA::ResourceMan::Key& key);        // +0x70
-  virtual void InvalidateTemplate(const EA::ResourceMan::Key& key, int b);  // +0x74
-};
-}
-namespace SP {
-IObjectTemplateDB_s005b_eaf0* ObjectTemplateDB_s005b_eaf0();
-}
-static inline uint32_t PropListGroup(uint32_t group) { return (group & 0xffffe5ff) | 0xe500; }
-struct ListNode {
-  ListNode* mpNext;
-  ListNode* mpPrev;
-  uint32_t mGroup;
-  uint32_t mInstance;
-};
-namespace Simulator {
-class cCollectableItems {
- public:
-  cCollectableItems();
-  virtual void AddRef();
-  virtual void Release();
-  bool Load(uint32_t instance, uint32_t group, int flags);    // FUN_00599440
-  struct ListNode* GetItemList();                              // FUN_005939a0
-  bool IsRare(uint32_t group, uint32_t instance);             // FUN_00595190
-  void AddItem(uint64_t item, int flags);                     // FUN_00596da0
-  void FinishedLoading();                                     // FUN_005942e0
-  char pad[0x6dac - 4];
-};
-}
-namespace Simulator {
-uint64_t MakeItemID(uint32_t group, uint32_t instance);       // FUN_00593980
-}
+#include "SP/EditorPropertyListTypes.h"
 // ---- items of slice s005beaf0 end
 
 // ---- items of slice s004e01d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2418,48 +1660,11 @@ public:
     eastl::vector_s004e_01d0<EA::AutoRefCount_s004e_01d0<cEditorEvent> > mLateEvents;   // 0x73C
 };
 }
-namespace SP {
-class string {
-public:
-    string& sprintf(const char* pFormat, ...);
-    void sprintf_va_list(const char* pFormat, va_list arguments);   // 0x004234B0
-};
-}
 // ---- items of slice s004e01d0 end
 
 // ---- items of slice s004cd1b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
-struct sp_vector_allocator_s004c_d1b0 {
-    const char* mpName;
-    uint32_t mFlags;
-};
-}
-namespace eastl {
 struct Vec4 { float x, y, z, w; };
-}
-namespace eastl {
-template <class T> class vector_s004c_d1b0 { public:
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    sp_vector_allocator_s004c_d1b0 mAllocator;
-
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    T* erase(T* first, T* last);  // 0x00621f50 (eastl::vector::erase)
-    void DoInsertValues(T* position, uint32_t n, const T& value);
-    void DoInsertValue(T* position, const T& value);  // 0x00621fc0 (eastl::vector::DoInsertValue)
-    void insert(T* position, uint32_t n, const T& value) { DoInsertValues(position, n, value); }
-    void resize(uint32_t n);
-    void resize(uint32_t n, const T& value);
-    void push_back(const T& value);
-    void push_back();
-    void DoFree();
-    T* DoAllocate(uint32_t n) { return n ? (T*)EASTLAlloc(&mAllocator, n * sizeof(T), 4, 0) : 0; }
-    void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
-    static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
-    static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
-    ~vector_s004c_d1b0();
-};
 }
 namespace eastl {
 template <class T1, class T2> struct pair_s004c_d1b0 {
@@ -2724,11 +1929,6 @@ struct fixed_vector_u8 {
 using rw::graphics::VertexDescriptor;
 extern VertexDescriptor* gpActiveVertexDescriptor;   // 0x016F65A0
 void* LockVertexBuffer(uint32_t handle);             // 0x011FD7E0
-struct VertexRange {
-    uint32_t mIndex;
-    uint8_t* mpCurrent;
-    uint8_t* mpData;
-};
 // ---- items of slice s004cd1b0 end
 
 // ---- items of slice s004ce310 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2903,9 +2103,6 @@ struct Rec14 {                                  // 0x14: key + X87Vec4
 };
 }
 namespace eastl {
-struct Word32 { uint32_t mValue; };
-}
-namespace eastl {
 template <class T> class generic_iterator { public:
     T mIterator;
     explicit generic_iterator(const T& x) : mIterator(x) {}
@@ -3047,23 +2244,6 @@ inline void fill(T* first, T* last, const T& value)
     for (; first != last; ++first)
         *first = value;
 }
-}
-namespace eastl {
-template <class T> class vector_s004c_f770 { public:
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    allocator mAllocator;
-
-    inline uint32_t GetNewCapacity(uint32_t currentCapacity) { return (currentCapacity > 0) ? (2 * currentCapacity) : 1; }
-    inline T* DoAllocate(uint32_t n) { return n ? (T*)EASTLAlloc(&mAllocator, n * sizeof(T), 4, 0) : 0; }
-    inline void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
-    static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
-    static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
-    void DoInsertValues(T* position, uint32_t n, const T& value);
-    T* DoRealloc(uint32_t n, const T* first, const T* last);                 // 0x0042E5B0
-    template <class II> void DoAssignFromIterator(II first, II last, random_access_iterator_tag);
-};
 }
 namespace eastl {
 Word32* uninitialized_copy_ext(const Word32* first, const Word32* last, Word32* result);   // 0x00511F70
@@ -3619,7 +2799,6 @@ FixedVectorPtr4::FixedVectorPtr4()
 // @ 0x004cea40
 namespace vp_e770 {
 __declspec(dllimport) void* __cdecl ImportedMemmove(void* dst, const void* src, unsigned int n);   // the CRT import (string.h memmove under /MD)
-typedef void* VecT;
 
 struct true_type { true_type() {} };
 
@@ -3633,12 +2812,6 @@ generic_iterator copy_generic_iterator_do_copy(generic_iterator first, generic_i
                                                generic_iterator result);  // 0x004D1240
 generic_iterator fill_n(generic_iterator first, unsigned int n, const VecT& value);  // 0x004AB450
 
-struct VectorAllocator {
-    inline void deallocate(void* p, unsigned int n) {
-        if (((void**)p)[-1])
-            delete[] (char*)p;
-    }
-};
 
 inline generic_iterator copy(generic_iterator first, generic_iterator last, generic_iterator result) {
     const bool bInputIsGenericIterator = true;
@@ -3680,25 +2853,6 @@ inline void fill(VecT* first, VecT* last, const VecT& value) {
         *first = temp;
 }
 
-struct VectorPtr {
-    VecT* mpBegin;
-    VecT* mpEnd;
-    VecT* mpCapacity;
-    static VectorAllocator sAllocator;
-    char mAllocator[4];
-
-    inline unsigned int GetNewCapacity(unsigned int currentCapacity) {
-        return (currentCapacity > 0) ? (2 * currentCapacity) : 1;
-    }
-    inline VecT* DoAllocate(unsigned int n) {
-        return n ? (VecT*)allocate_memory(&mAllocator, n * sizeof(VecT), 4, 0) : 0;
-    }
-    inline void DoFree(VecT* p, unsigned int n) {
-        if (p)
-            sAllocator.deallocate(p, n * sizeof(VecT));
-    }
-    void DoInsertValues(VecT* position, unsigned int n, const VecT& value);
-};
 
 void VectorPtr::DoInsertValues(VecT* position, unsigned int n, const VecT& value) {
     if (n <= (unsigned int)(mpCapacity - mpEnd)) {
@@ -5043,13 +4197,13 @@ bool ReadAbilityData(cCreatureAbility_s004d_92b0* ability, PropertyList_s004d_92
 }  // namespace SP
 
 // @ 0x004da330
-void cSpeciesProfile_s004d_a330::GetUiName(WideString* out)
+void SP::cSpeciesProfile::GetUiName(eastl::basic_string<wchar_t, eastl::allocator>& out) const
 {
-    WideString* pName = &mName;
-    if (pName != out)
-        out->assign(pName->mpBegin, pName->mpEnd);
-    if (out->empty())
-        out->sprintf(L"Species %d", mInstance);
+    const eastl::basic_string<wchar_t, eastl::allocator>* pName = &animatedCreatureName;
+    if (pName != &out)
+        out.assign(pName->mpBegin, pName->mpEnd);
+    if (out.empty())
+        out.sprintf(L"Species %d", animatedCreatureKey.mInstance);
 }
 
 // @ 0x004da3d0
@@ -5490,7 +4644,7 @@ bool SP::cSPEditorSpeciesManager_s004d_c660::HandleMessage(int msgId, void* payl
 
 // @ 0x004df2d0
 namespace SP {
-float RandomInRange(const Vector2_s004d_f2d0& range)
+float RandomInRange(const TuningRange& range)
 {
     return (float)RandomRange(&sMathRandom, range[0], range[1]);
 }
