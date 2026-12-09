@@ -30,6 +30,7 @@ extern "C" char g_147b278[];
 using SP::cVarListSerializer;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Allocator/GlobalOperators.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
@@ -561,7 +562,6 @@ struct StrategyCtx { void* mObject; u32 mField04; u32 mField08; u32 mPad0c; u32 
 // ---- items of slice s00d4bc60 end
 
 // ---- items of slice s00d4d5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_00f47380(void* p);                                   // 0xf47380 operator_delete_array
 extern "C" void* __cdecl FUN_00921580(void* node);                                // 0x921580 eastl::RBTreeIncrement
 extern "C" void  __cdecl FUN_009216a0(void* node, void* hint, void* anchor, int side); // 0x9216a0 eastl::RBTreeInsert
 extern "C" void* __cdecl FUN_00a35070(void* dst, void* end, void* src);           // 0xa35070 vector erase shift
@@ -576,7 +576,6 @@ extern char gVtbl_ContentValidationSummarizer8[]; // 0x013eb938
 extern char RenameAllocator_013ebb38[];// 0x013ebb38 ("...EASTL/allocator.h")
 extern char RenameSimulator_013f09b4[];// 0x013f09b4 ("Simulator")
 typedef signed int     i32_s00d4_d5c0;
-extern "C" void* __cdecl FUN_00f473a0(u32 n, const char* a, int b, int c, const char* d, int e); // 0xf473a0 operator_new
 extern u32  gDramaEventToBitArray[];   // 0x0147aef4 (indexed by drama-event type)
 extern u32  gspDramaManagerInstance;   // 0x0169e43c
 extern u8   gDefaultVariant_015d1164[];// 0x015d1164 default property variant
@@ -2454,7 +2453,7 @@ void FUN_00d4d7f0(void* stream, RBTree_s00d4_d5c0* tree)
             int isInsert = 0;
             if (hint != &tree->mAnchor && !(key < hint->mKey)) isInsert = 1;
 
-            RBNode_s00d4_d5c0* node = (RBNode_s00d4_d5c0*)FUN_00f473a0(0x18, RenameSimulator_013f09b4, 0, 0,
+            RBNode_s00d4_d5c0* node = (RBNode_s00d4_d5c0*)operator new[](0x18, RenameSimulator_013f09b4, 0, 0,
                                                  RenameAllocator_013ebb38, 0xd1);
             if (node) {
                 node->mKey = pairKey;
@@ -2793,7 +2792,7 @@ void cSPDramaManager_s00d4_d5c0::Init()
 
     if (handle) RefRelease(handle);
     if (propList.mBegin && *(u32*)(propList.mBegin - 4) != 0)
-        FUN_00f47380(propList.mBegin);
+        operator delete[](propList.mBegin);
 }
 
 // @ 0x00d4e350
@@ -3186,7 +3185,7 @@ bool SP::cMeteorStrikeEvent_s00d4_f2e0::ShouldActivate()
     FUN_00b09340(r, (void*)(size_t)*(u32*)&fValue, (void*)&outPtr, 0, 0);
     bool bEmpty = (outPtr == outInit);
     if (outPtr != 0 && *(u32*)(outPtr - 4) != 0) {
-        FUN_00f47380(outPtr);
+        operator delete[](outPtr);
     }
     return bEmpty;
 }
