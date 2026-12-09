@@ -398,7 +398,7 @@ extern "C" char g_13f21d4[];
 extern "C" char g_145812c[];
 extern "C" char g_1458130[];
 extern const float DAT_01485378;          // 0.0f
-extern const float DAT_013ebca0;          // 0.0001f
+extern const float kMinDistributeSize;    // 0.0001f, the smallest size Initialize divides by
 extern const float DAT_01564f38;
 extern "C" void FUN_007ed920(void* s, void* dst);                          // embed-reader
 double RandomSymmetric(float range);  // exp/curve helper
@@ -1599,9 +1599,9 @@ void* cDistributeSimulator::Destroy(uint32 flags)
 void cDistributeSimulator::Initialize(int a, cSimulatorWorld* world, int c)
 {
     cDistributeDescInit* d = mDesc;
-    float minSize = DAT_013ebca0;
+    float minSize = kMinDistributeSize;
     const float* src = &d->mParam30;
-    if (!(d->mParam30 > DAT_013ebca0))
+    if (!(d->mParam30 > kMinDistributeSize))
         src = &minSize;
     mParam84 = DAT_01485720 / *src;
 
