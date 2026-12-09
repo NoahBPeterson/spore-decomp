@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
+#include "cSPUILayout.h"
 
 // ---- items of slice s01063a10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -22,7 +23,6 @@ u8    __cdecl FUN_00fe4180(void* self, void* noun);    // 0x00fe4180 DoInsertVal
 void* __cdecl FUN_00e0a780(void* self, u32 id, u32 n); // 0x00e0a780
 void* __cdecl FUN_00e09c90(void* self, u32 idx);       // 0x00e09c90
 void* __cdecl FUN_00e18600(void* self, void* a, void* b);  // 0x00e18600
-void* __cdecl FUN_008105b0(void);                     // 0x008105b0 cSPUILayout::FindWindowByID (2-arg thiscall)
 void* __cdecl FUN_00575ea0(void* self);                // 0x00575ea0 GetDefaultIconDrawable
 void* __cdecl FUN_00b3d3f0();                          // 0x00b3d3f0 returns pointer in eax
 void  __cdecl FUN_00e30a60(void* self, void* a);       // 0x00e30a60
@@ -274,9 +274,8 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
         }
       }
 
-      void* layout = FUN_00e09c90(p + 0x44, (u32)k);
-      char* w = (char*)((void* (__thiscall*)(void*, u32, int))FUN_008105b0)(
-          layout, 0x5ee04c0, 1);
+      cSPUILayout* layout = (cSPUILayout*)FUN_00e09c90(p + 0x44, (u32)k);
+      char* w = (char*)(layout->FindWindowByID(0x5ee04c0, true));
       (*(void(__thiscall**)(char*, u32))(*(void***)w + 0x50 / 4))(w, noun);
       (*(void(__thiscall**)(char*, u32))(*(void***)w + 0x54 / 4))(
           w, isState3 ? 0x51aff90 : 0);
@@ -291,15 +290,13 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
       else imgKey = (const void*)(u32)FUN_00fe5520(tribe, (void*)useRep, 0);
       FUN_00807cb0(w, (void*)imgKey, 0);
 
-      char* w2 = (char*)((void* (__thiscall*)(void*, u32, int))FUN_008105b0)(
-          layout, 0x63a8048, 1);
+      char* w2 = (char*)(layout->FindWindowByID(0x63a8048, true));
       if (w2 != 0) {
         (*(void(__thiscall**)(char*, u32))(*(void***)w2 + 0x5c / 4))(
             w2, 0xffffff00);
       }
 
-      char* w3 = (char*)((void* (__thiscall*)(void*, u32, int))FUN_008105b0)(
-          layout, 0x5fca190, 1);
+      char* w3 = (char*)(layout->FindWindowByID(0x5fca190, true));
       char* sub = (char*)(*(void* (__thiscall**)(char*))(*(void***)w3 + 0x10 / 4))(w3);
       if (isDefault) {
         float* r = (float*)(*(void* (__thiscall**)(char*))(*(void***)w3 + 0x38 / 4))(w3);
@@ -311,8 +308,7 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
       (*(void(__thiscall**)(char*, int, int))(*(void***)sub + 0x7c / 4))(
           sub, 1, isDefault ? 1 : 0);
 
-      char* w4 = (char*)((void* (__thiscall*)(void*, u32, int))FUN_008105b0)(
-          layout, 0x5fca1f0, 1);
+      char* w4 = (char*)(layout->FindWindowByID(0x5fca1f0, true));
       if (isState3) {
         (*(void(__thiscall**)(char*, int, int))(*(void***)w4 + 0x7c / 4))(w4, 1, 0);
       } else {
