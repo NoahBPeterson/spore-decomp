@@ -26,6 +26,8 @@ extern "C" char g_147f5f4[];
 #include "SP/cDirectPropertyList.h"
 #include "SP/cSPCreatureBase.h"
 #include "cSPUILayout.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWinProc.h"
 #include "SP/cSpeciesProfile.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGrid.h"
@@ -569,43 +571,14 @@ void* __cdecl FUN_00bcc330();                                // 0x00bcc330  (cal
 void  __cdecl FUN_00806e40(void* window, int32_t a, int32_t b); // 0x00806e40 AutoSizeWindowForText
 struct cAssetLaunchParams;
 void  __cdecl FUN_0064a990(cAssetLaunchParams* params);      // 0x0064a990
-struct cSPUIWindow;
-struct cSPUILayout_s00e0_94f0;
-extern cSPUILayout_s00e0_94f0* g_pSpyglassLayout;                       // 0x015a4bc0
-extern cSPUIWindow* g_pSpyglassTopWindow;                    // 0x015a4bc4
-extern cSPUIWindow* g_pSpyglassTextWindow;                   // 0x015a4bc8
+extern "C" ::cSPUILayout* __fastcall FUN_00810000(void* mem);   // 0x00810000 cSPUILayout::cSPUILayout() (left as FUN_: a real constructor call adds an EH frame retail lacks)
+extern ::cSPUILayout* g_pSpyglassLayout;                       // 0x015a4bc0
+extern EA::UTFWin::IWindow* g_pSpyglassTopWindow;                    // 0x015a4bc4
+extern EA::UTFWin::IWindow* g_pSpyglassTextWindow;                   // 0x015a4bc8
 struct cRefObject2 {                                         // refcounted object, addref +0x04/release +0x08
     PV(0)
     virtual void AddRef();                                   // +0x04
     virtual void Release();                                  // +0x08
-};
-struct cResourceKey {                                        // EA::ResourceMan::Key
-    uint32_t mId;                                            // +0x00
-    uint32_t mType;                                          // +0x04
-    uint32_t mGroup;                                         // +0x08
-};
-struct cSPUIWindow {
-    virtual void AddRef();                                   // +0x00
-    virtual void Release();                                  // +0x04
-    PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11)
-    PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21)
-    PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30)
-    virtual void v31(int32_t value, int32_t animate);         // +0x7c
-    PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41)
-    PV(42) PV(43) PV(44) PV(45) PV(46) PV(47) PV(48) PV(49) PV(50) PV(51)
-    PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58) PV(59) PV(60) PV(61)
-    PV(62) PV(63) PV(64)
-    virtual void v65(void* target);                          // +0x104
-};
-struct cSPUILayout_s00e0_94f0 {
-    PV(0)
-    virtual void AddRef();                                   // +0x04
-    virtual void Release();                                  // +0x08
-    bool Init(const cResourceKey& key, bool b, uint32_t value);   // 0x008120d0
-    void SetVisibility(int32_t visible);                     // 0x00810590
-    cSPUIWindow* FindWindowByID(uint32_t id, bool searchChildren); // 0x008105b0
-    void Shutdown(uint32_t mode);                            // 0x00811ad0
-    void* FUN_00810000();                                    // 0x00810000  ctor, returns this
 };
 struct CursorTable {
     uint32_t AddCursor(uint32_t id, const wchar_t* name, int32_t a, int32_t b, int32_t c); // 0x00802050
@@ -1109,34 +1082,29 @@ void __cdecl FUN_00e09600()
     }
     if (g_pSpyglassLayout == 0) {
         void* mem = FUN_006abeb0(0x18);
-        cSPUILayout_s00e0_94f0* created = (mem != 0)
-                                   ? (cSPUILayout_s00e0_94f0*)((cSPUILayout_s00e0_94f0*)mem)->FUN_00810000()
-                                   : 0;
+        ::cSPUILayout* created = (mem != 0) ? FUN_00810000(mem) : 0;
         AssignRef(g_pSpyglassLayout, created);
         if (g_pSpyglassLayout == 0) {
             return;
         }
     }
-    cResourceKey key;
-    key.mId = 0x7edb17fd;
-    key.mType = 0x0510a95b;
-    key.mGroup = 0x40464100;
+    EA::ResourceMan::Key key(0x7edb17fd, 0x0510a95b, 0x40464100);
     g_pSpyglassLayout->Init(key, true, 0x5f1bfc10);
     g_pSpyglassLayout->SetVisibility(0);
 
-    cSPUIWindow* top = g_pSpyglassLayout->FindWindowByID(0x0452bd20, true);
+    EA::UTFWin::IWindow* top = g_pSpyglassLayout->FindWindowByID(0x0452bd20, true);
     AssignRef(g_pSpyglassTopWindow, top);
     if (g_pSpyglassTopWindow != 0) {
-        g_pSpyglassTopWindow->v65(&g_SpyglassTextTarget);
+        g_pSpyglassTopWindow->AddProc((EA::UTFWin::IWinProc*)&g_SpyglassTextTarget);
     }
 
-    cSPUIWindow* text = g_pSpyglassLayout->FindWindowByID(0xffffffff, true);
+    EA::UTFWin::IWindow* text = g_pSpyglassLayout->FindWindowByID(0xffffffff, true);
     AssignRef(g_pSpyglassTextWindow, text);
     if (g_pSpyglassTextWindow != 0) {
-        g_pSpyglassTextWindow->v31(0x10, 1);
+        g_pSpyglassTextWindow->SetFlag(0x10, 1);
     }
 
-    cSPUIWindow* label = g_pSpyglassLayout->FindWindowByID(0x0452c168, true);
+    EA::UTFWin::IWindow* label = g_pSpyglassLayout->FindWindowByID(0x0452c168, true);
     if (label != 0) {
         FUN_00806e40(label, 1, 0);
     }
@@ -1145,12 +1113,12 @@ void __cdecl FUN_00e09600()
 // @ 0x00e097c0
 void __cdecl FUN_00e097c0()
 {
-    cSPUIWindow* top = g_pSpyglassTopWindow;
+    EA::UTFWin::IWindow* top = g_pSpyglassTopWindow;
     if (top != 0) {
         g_pSpyglassTopWindow = 0;
         top->Release();
     }
-    cSPUIWindow* text = g_pSpyglassTextWindow;
+    EA::UTFWin::IWindow* text = g_pSpyglassTextWindow;
     if (text != 0) {
         g_pSpyglassTextWindow = 0;
         text->Release();
@@ -1158,7 +1126,7 @@ void __cdecl FUN_00e097c0()
     if (g_pSpyglassLayout != 0) {
         g_pSpyglassLayout->Shutdown(1);
         if (g_pSpyglassLayout != 0) {
-            cSPUILayout_s00e0_94f0* layout = g_pSpyglassLayout;
+            ::cSPUILayout* layout = g_pSpyglassLayout;
             g_pSpyglassLayout = 0;
             layout->Release();
         }
@@ -1230,10 +1198,10 @@ void __cdecl FUN_00e099d0(int8_t refreshCursor)
         ((CursorTable*)FUN_0067cab0())->FindLocal(0x5ecbdffd);
     }
     if (g_pSpyglassTopWindow != 0) {
-        g_pSpyglassTopWindow->v31(1, 1);
+        g_pSpyglassTopWindow->SetFlag(1, 1);
     }
     if (g_pSpyglassTextWindow != 0) {
-        g_pSpyglassTextWindow->v31(1, 1);
+        g_pSpyglassTextWindow->SetFlag(1, 1);
     }
     cGameTimeManager_s00e0_94f0* timeManager = (cGameTimeManager_s00e0_94f0*)SP::GameTimeManager_s00e0_94f0();
     timeManager->IncPauseGate(0x04bf38a7);
@@ -1247,10 +1215,10 @@ void __cdecl FUN_00e09a50(int8_t refreshCursor)
         ((CursorTable*)FUN_0067cab0())->FindLocal(0x1002);
     }
     if (g_pSpyglassTopWindow != 0) {
-        g_pSpyglassTopWindow->v31(1, 0);
+        g_pSpyglassTopWindow->SetFlag(1, 0);
     }
     if (g_pSpyglassTextWindow != 0) {
-        g_pSpyglassTextWindow->v31(1, 0);
+        g_pSpyglassTextWindow->SetFlag(1, 0);
     }
     cGameTimeManager_s00e0_94f0* timeManager = (cGameTimeManager_s00e0_94f0*)SP::GameTimeManager_s00e0_94f0();
     timeManager->DecPauseGate(0x04bf38a7);
