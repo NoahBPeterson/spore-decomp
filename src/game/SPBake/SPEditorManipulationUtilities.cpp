@@ -3308,13 +3308,7 @@ struct Matrix3_s0048_fde0 {
     float m[9];
     void Assign(const void* src);
 };
-struct BoundingBox {
-    Vector3 mn;
-    Vector3 mx;
-    BoundingBox() {}
-    bool Intersects(const BoundingBox& b) const;
-    void Scale(float factor);             // 0x0044ad00
-};
+typedef cSPBoundingBox BoundingBox;
 struct cSPEditorBlock;
 struct Tracker {
     char pad0[0x33c];
@@ -8030,11 +8024,11 @@ bool FUN_004902c0(cSPEditorBlock* a, cSPEditorBlock* b)
 }
 
 // @ 0x00490330
-bool BoundingBox::Intersects(const BoundingBox& b) const
+bool cSPBoundingBox::Intersects(const cSPBoundingBox& b) const
 {
-    return mx[0] >= b.mn[0] && mn[0] <= b.mx[0] &&
-           mx[1] >= b.mn[1] && mn[1] <= b.mx[1] &&
-           mx[2] >= b.mn[2] && mn[2] <= b.mx[2];
+    return Component(mMax, 0) >= Component(b.mMin, 0) && Component(mMin, 0) <= Component(b.mMax, 0) &&
+           Component(mMax, 1) >= Component(b.mMin, 1) && Component(mMin, 1) <= Component(b.mMax, 1) &&
+           Component(mMax, 2) >= Component(b.mMin, 2) && Component(mMin, 2) <= Component(b.mMax, 2);
 }
 
 // @ 0x00490420
