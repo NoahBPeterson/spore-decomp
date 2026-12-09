@@ -11,6 +11,7 @@ extern "C" char g_1474744[];
 extern "C" char g_1474758[];
 extern "C" char g_14747c0[];
 
+#include <float.h>
 #include "game/types.h"
 #include "SP/cTribeTool.h"
 #include "SP/cITerrainSphere.h"
@@ -263,7 +264,7 @@ GameNounManager* NounManager();                          // 0x00b3d300
 // ---- items of slice s00c9c1b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_13f9428;                              // 0.001
 extern float g_01581354;                             // read by SpawnToolIcon (0x00c9cfd0)
-extern float g_14745d8;                              // FLT_MAX
+extern const float kTimeSinceCreationUnset = FLT_MAX;   // FLT_MAX, returned while the timer is stopped
 extern void** g_13f94d4;                             // cCombatant interface id (address)
 struct IRefCounted {
     virtual void AddRef();                           // +0x00
@@ -889,7 +890,7 @@ float cTribeTool_s00c9_c1b0::GetTimeSinceCreation()
         float f = (float)t;
         return f * g_13f9428;
     }
-    return g_14745d8;
+    return kTimeSinceCreationUnset;
 }
 
 // @ 0x00c9d1c0

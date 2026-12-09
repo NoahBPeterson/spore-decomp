@@ -571,8 +571,8 @@ extern "C" double __cdecl sqrt(double);
 extern float DAT_016ac208, DAT_016ac20c, DAT_016ac210;   // Translation
 extern float DAT_016ac214[9];                            // rotation
 extern float DAT_016a0dd0, DAT_016a0dd4, DAT_016a0dd8;   // offset vector
-extern float DAT_016a0d80;                               // divisor
-extern float DAT_0148054c;                               // 2*pi
+float gFramesPerRevolution;
+extern const float kTwoPi = 6.2831855f;
 typedef unsigned int   u32;
 typedef unsigned short u16;
 typedef unsigned char  u8;
@@ -1441,7 +1441,7 @@ void __fastcall FUN_00e21040(SwModelPair* self, s32, s32 frame)
 {
   if (!self->p0)
     return;
-  float f = (float)(u32)frame / DAT_016a0d80 * DAT_0148054c;
+  float f = (float)(u32)frame / gFramesPerRevolution * kTwoPi;
   ((void(__thiscall*)(void*, float))FUN_004099b0)((char*)self->p0 + 8, f);
   ((void(__thiscall*)(void*, float))FUN_004099b0)((char*)self->p1 + 8, f);
   FUN_00e20f10(self->p0, (float*)&DAT_016a0dd0);
