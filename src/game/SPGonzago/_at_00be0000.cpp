@@ -898,8 +898,8 @@ extern float g_13ec480;                                // 0x13ec480
 extern float g_13eb1c0;                                // 0x13eb1c0
 extern float g_13ec434;                                // 0x13ec434
 extern float g_1488874;                                // 0x1488874
-extern float g_146933c;                                // 0x146933c 3.4e38
-extern float g_1469358;                                // 0x1469358
+extern const float kInitialBestDistance = 3.402823466e+38f;   // 0x146933c
+extern const float kAccumulatorCap;   // 0x1469358
 extern float g_168c514;                                // 0x168c514
 extern float g_168c518;                                // 0x168c518
 extern float g_168c51c;                                // 0x168c51c
@@ -2186,13 +2186,13 @@ void CStub::FUN_00befd80(float f, u8 flag)
 
     f = f + m98;
     m98 = f;
-    if (f > g_1469358) m98 = g_1469358;
+    if (f > kAccumulatorCap) m98 = kAccumulatorCap;
 }
 
 // @ 0x00befee0
 void* CStub::FUN_00befee0(float* pos, int skip)
 {
-    float best = g_146933c;
+    float best = kInitialBestDistance;
     void* found = 0;
     int* it = (int*)m9c;
     int* end = (int*)ma0;

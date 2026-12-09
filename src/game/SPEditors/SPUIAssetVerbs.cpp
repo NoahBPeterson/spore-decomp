@@ -5,7 +5,7 @@
 // slots this module calls (AddRef +0, Release +4, the destructor +8).
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ffc00[];
+extern const int kVerbWindowIDs[5] = { 0x54acb9f6, 0x54acb9e0, 0x54acb9f1, 0x54acb9f2, 0x54acb9f5 };
 
 #include "game/types.h"
 #include "SP/cSPUIAssetVerbs.h"
@@ -249,7 +249,7 @@ void cSPUIAssetVerbs::Shutdown()
 // @ 0x00656740
 bool cSPUIAssetVerbs::IsVerb(int idx)
 {
-    void* w = ((cSPUILayout*)mLayout)->FindWindowByID(((int*)g_13ffc00)[idx], 1);
+    void* w = ((cSPUILayout*)mLayout)->FindWindowByID(kVerbWindowIDs[idx], 1);
     if (w) return (vcr0(w, 0x28) & 1);
     return false;
 }

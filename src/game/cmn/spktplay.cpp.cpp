@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_16e7fcc[];
+unsigned gStreamTable[32];
 
 #include "game/types.h"
 
@@ -105,7 +105,7 @@ int F_0113f750(int index)
 {
     if (g_16e7c1c == 0) return -10;
     Sub_1133450();
-    unsigned* tbl = (unsigned*)g_16e7fcc;
+    unsigned* tbl = gStreamTable;
     tbl[index] = 0;
     Sub_1133460();
     return 0;

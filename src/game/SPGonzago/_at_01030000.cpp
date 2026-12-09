@@ -6,7 +6,7 @@
 extern "C" char g_13eb938[];
 extern "C" char g_15b7844[];
 extern "C" char g_15b79b8[];
-extern "C" char g_15b7ca0[];
+float gLastAnimationPosition[3] = {0.0f, 0.0f, 0.0f};
 
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
@@ -135,7 +135,6 @@ inline int RoundUp(float value)
 // ---- items of slice s01033de0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
 struct Vec3 { float x, y, z; };
-#define G_LAST_ANIM_POS  ((float*)g_15b7ca0)      // +0x000 Vec3 of the last animation position
 #define G_STR_15B79B8    ((void*)g_15b79b8)
 #define G_STR_15B7844    ((void*)g_15b7844)
 #define G_VT_ITRACERBASE ((uint32_t)g_13eb938)
@@ -366,19 +365,21 @@ int EconomyTuning::ComputeAmount(float amount, float* out)
     return result;
 }
 
+float gCachedSlotValues[42];
+char gSlotEvaluators[0x14c];
+
 // @ 0x01034630
 float FUN_01034630(int index, float value, char reuse)
-{    extern float g_16df330[];
-    extern char g_16df3d8[];
+{
     extern float g_1485378;
     float cached = 0;
     bool recompute = true;
     if (reuse != 0) {
-        cached = g_16df330[index];
+        cached = gCachedSlotValues[index];
         recompute = (cached == g_1485378);
     }
     if (recompute)
-        return FUN_01043150(g_16df3d8 + index * 0x14, value);
+        return FUN_01043150(gSlotEvaluators + index * 0x14, value);
     return cached;
 }
 
@@ -395,9 +396,9 @@ int FUN_01034680(View* view)
 // @ 0x010346b0
 void __stdcall FUN_010346b0(float x, float y, float z)
 {
-    G_LAST_ANIM_POS[0] = x;
-    G_LAST_ANIM_POS[1] = y;
-    G_LAST_ANIM_POS[2] = z;
+    gLastAnimationPosition[0] = x;
+    gLastAnimationPosition[1] = y;
+    gLastAnimationPosition[2] = z;
 }
 
 // @ 0x010347a0

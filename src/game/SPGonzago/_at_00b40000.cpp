@@ -1343,7 +1343,7 @@ extern float g_167eb94;      // 0x0167eb94  zero vector z
 extern float g_146113c;      // 0x0146113c  +1e20f
 extern float g_14611c0;      // 0x014611c0  -1e20f
 extern float g_1461154;      // 0x01461154  squared-length epsilon
-extern int   g_1569a88;      // 0x01569a88  per-tick object budget (game mode A)
+int gObjectsPerTickBudget = 5;   // per-tick object budget (game mode 0x01654c10)
 extern char  g_1601760;      // 0x01601760  random LCG instance
 extern void* __cdecl FUN_00b5b800();                                    // GetCurrentGameMode
 extern void* __cdecl FUN_00b41ee0(void* a, void* b);
@@ -4957,7 +4957,7 @@ void cSim_s00b4_8110::Fn_00b48770(cGameObject* pObj, bool bFlag)
 // @ 0x00b48920
 void cSim_s00b4_8110::Fn_00b48920()
 {
-    int  nAmount = (FUN_00b5b800() == (void*)0x01654c10) ? g_1569a88 : 10;
+    int  nAmount = (FUN_00b5b800() == (void*)0x01654c10) ? gObjectsPerTickBudget : 10;
     int  nCur    = mObjIndex;
     int  nTarget = nCur + nAmount;
     int  nCount  = (int)(mpObjEnd - mpObjBegin);

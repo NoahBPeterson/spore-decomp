@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_16e1b14[];
 
 #include "game/types.h"
 #include "SP/cPlanet.h"
@@ -655,7 +654,6 @@ void* __cdecl FUN_01021260();                                       // 0x0102126
 cSpaceItem* __cdecl FUN_01021240();                                 // 0x01021240
 void* __stdcall FUN_01021300(int32_t nZero);                        // 0x01021300
 bool __cdecl FUN_00b8e040(void* pObject, void* pOther);             // 0x00b8e040
-extern Vector3 gZeroPoint;                  // 0x016e1b14 (three floats)
 // ---- items of slice s01056f40 end
 
 // ---- items of slice s01057d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2594,7 +2592,7 @@ struct Matrix3Rows_s0105_54c0__tools {
     float m[9];
     void Assign(const Matrix3Rows_s0105_54c0__tools* pOther);   // 0x0041cb40
 };
-extern Vector3 gZeroVector;                   // 0x016e1b14
+Vector3 gZeroVector;
 extern Vector3 gDefaultPosition;              // 0x016e20fc
 extern Matrix3Rows_s0105_54c0__tools gDefaultBasis;             // 0x016e20d8
 class XformMsg_s0105_54c0__tools {
@@ -3203,7 +3201,7 @@ struct ToolActivationBase {
 bool cSPGetOutOfUFOToolStrategy::ActivateTool(int nToolId)
 {
     if (reinterpret_cast<ToolActivationBase*>(this)->ActivateTool(nToolId)) {
-        ShowToolEventLog(nToolId, (const void*)g_16e1b14, 3, 0);
+        ShowToolEventLog(nToolId, (const void*)&gZeroVector, 3, 0);
         return true;
     }
     return false;
@@ -3981,8 +3979,8 @@ bool __stdcall DefaultProjectile_StartTool(cSPToolStrategy_s0105_6f40* pSelf, co
     bool bResult = false;
     if (!StartTool(pSelf, pTarget, pParam))
         return bResult;
-    if (pTarget->x == gZeroPoint.x && pTarget->y == gZeroPoint.y
-        && pTarget->z == gZeroPoint.z)
+    if (pTarget->x == gZeroVector.x && pTarget->y == gZeroVector.y
+        && pTarget->z == gZeroVector.z)
         return bResult;
 
     cSPAimObject* pAimer = pSelf->mpAimer;
@@ -4056,8 +4054,8 @@ bool __stdcall TurretDefenseMissile_StartTool(cSPToolStrategy_s0105_6f40* pSelf,
 {
     if (!StartTool(pSelf, pTarget, pParam))
         return false;
-    if (pTarget->x == gZeroPoint.x && pTarget->y == gZeroPoint.y
-        && pTarget->z == gZeroPoint.z)
+    if (pTarget->x == gZeroVector.x && pTarget->y == gZeroVector.y
+        && pTarget->z == gZeroVector.z)
         return false;
 
     cSPAimObject* pAimer = pSelf->mpAimer;
@@ -4114,8 +4112,8 @@ bool __stdcall TurretFlak_StartTool(cSPToolStrategy_s0105_6f40* pSelf, const Vec
 {
     if (!StartTool(pSelf, pTarget, pParam))
         return false;
-    if (pTarget->x == gZeroPoint.x && pTarget->y == gZeroPoint.y
-        && pTarget->z == gZeroPoint.z)
+    if (pTarget->x == gZeroVector.x && pTarget->y == gZeroVector.y
+        && pTarget->z == gZeroVector.z)
         return false;
 
     cSPAimObject* pAimer = pSelf->mpAimer;

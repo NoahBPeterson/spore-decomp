@@ -13,6 +13,8 @@ extern "C" char g_145ef78[];
 #define _VA_LIST_DEFINED   // the slices' own va_list typedef wins over <vadefs.h> (rewrite.py)
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cHerd.h"
+#include "SP/GameNounManagerHelpers.h"
 #include "EA/Audio/IPrimitive.h"
 #include "SP/cArtilleryProjectile.h"
 #include "SP/cGameData.h"
@@ -52,9 +54,6 @@ void* operator new(unsigned int size, const char* name, int a, int b, const char
 int GetCurrentGameMode();   // 0x00b5b800
 int GetPlayerEmpireID();    // 0x1021090
 struct cGenericPressureEvent { void ctor(); };
-namespace UTFWin {
-struct Window { bool Initialize(); };
-}
 bool __stdcall CheckGonzagoSubsystemInitState(int mode);   // 0x00b5b840 (ecx = the listener)
 struct ListNode2_s00b1_d870 {
     ListNode2_s00b1_d870* mpNext;   // +0x00
@@ -598,6 +597,17 @@ struct NounVec {
     void erase(cNoun** first, cNoun** last);
 };
 extern cNoun** __cdecl do_copy(cNoun** last, cNoun** end, cNoun** first);   // 0x006782c0
+typedef eastl::vector<EA::AutoRefCount<SP::cGameData>, eastl::sp_vector_allocator> tNounRefVector;
+extern EA::AutoRefCount<SP::cGameData>* __cdecl do_copy_006782c0(EA::AutoRefCount<SP::cGameData>* last, EA::AutoRefCount<SP::cGameData>* end, EA::AutoRefCount<SP::cGameData>* first);   // 0x006782c0 (do_copy of the above)
+// thiscall(pVector) with two stack arguments: vector<AutoRefCount<cGameData>>::DoInsertValue(pos, value); the unused edx is the fastcall's second register
+extern void __fastcall DoInsertValue_00aea5d0(tNounRefVector* pVector, int unusedEdx, EA::AutoRefCount<SP::cGameData>* pPos, const EA::AutoRefCount<SP::cGameData>* pValue);   // 0x00aea5d0
+// vector::erase(first, last) of the vector above, as NounVec::erase compiles it
+static void EraseNouns(tNounRefVector* pVector, EA::AutoRefCount<SP::cGameData>* first, EA::AutoRefCount<SP::cGameData>* last)
+{
+    EA::AutoRefCount<SP::cGameData>* pos = do_copy_006782c0(last, pVector->mpEnd, first);
+    for (EA::AutoRefCount<SP::cGameData>* q = pos; q < pVector->mpEnd; q++) if (q->mpObject) q->mpObject->Release();
+    pVector->mpEnd -= (last - first);
+}
 void NounVec::erase(cNoun** first, cNoun** last)
 {
     cNoun** pos = do_copy(last, end, first);
@@ -2151,7 +2161,7 @@ public:
 // ---- items of slice s00b25c30 end
 
 // @ 0x00b1f9d0
-int GetPlayerEmpireOrMinus1()
+unsigned int SP::cGameNounManager::GetPlayerPoliticalID()
 {
     int id = -1;
     switch (GetCurrentGameMode()) {
@@ -2182,7 +2192,7 @@ bool InitStateOwner::SubsystemReady(int mode)
 }
 
 // @ 0x00b1fbf0
-bool UTFWin::Window::Initialize()
+bool SP::AlwaysTrue()
 { return true; }
 
 // @ 0x00b1fc30
@@ -2224,11 +2234,11 @@ void InitStateOwner::Load(IReader* pReader)
 }
 
 // @ 0x00b1fd50
-void __thiscall NounMgr::SetAvatar(cGameData* p)
+void SP::cGameNounManager::SetAvatar(SP::cSPCreatureAnimal* p)
 {
-    cGameData* old = mAvatar.p;
-    if (old) old->mFlags &= 0xfffffdff;
-    if (p) p->mFlags |= 0x200;
+    SP::cSPCreatureAnimal* old = mAvatar.mpObject;
+    if (old) old->mGeneralFlags &= 0xfffffdff;
+    if (p) p->mGeneralFlags |= 0x200;
     mAvatar = p;
 }
 
@@ -2658,30 +2668,37 @@ StringAlloc::StringAlloc(const StringAlloc& source)
     InitializeRange(source.mpBegin, source.mpEnd);
 }
 
+struct NounFactory {                  // the object 0x00920090 returns; slot 8 builds a noun of a class
+    virtual void slot0(); virtual void slot1(); virtual void slot2(); virtual void slot3();
+    virtual void slot4(); virtual void slot5(); virtual void slot6(); virtual void slot7();
+    virtual SP::cGameData* Create(unsigned classId, unsigned iid, unsigned a, unsigned b);   // +0x20
+};
+
 // @ 0x00b20c60
-void* __thiscall cGameNounManager_s00b1_fd50::CreateNoun(unsigned id)
+SP::cGameData* SP::cGameNounManager::CreateNoun(EA::COM::ClassId id)
 {
-    ((SerObj*)0x167c988)->Set();
-    void* mgr = FUN_00920090();
-    IRefObject* obj = (IRefObject*)(*(void*(**)(void*, unsigned, unsigned, unsigned, unsigned))
-                                     (*(void***)mgr + 0x20/4))(mgr, id, 0x17f243b, 0, 0);
+    g_167c988.SetSerializer();
+    SP::cGameData* obj = ((NounFactory*)FUN_00920090())->Create(id, 0x17f243b, 0, 0);
     if (obj) obj->AddRef();
-    char* n = (char*)SPORE_NEW(0xc);
-    char* at8 = n + 8;
-    if (at8) { *(IRefObject**)at8 = obj; if (obj) obj->AddRef(); }
-    *(char**)(n + 0) = (char*)this + 0x10c;
-    *(void**)(n + 4) = *(void**)((char*)this + 0x110);
-    *(void**)this->mListHead = n;
+    eastl::ListNodeBase* pAnchor = &mPendingDataNode;
+    eastl::ListNode<EA::AutoRefCount<SP::cGameData> >* n =
+        (eastl::ListNode<EA::AutoRefCount<SP::cGameData> >*)SPORE_NEW(0xc);
+    EA::AutoRefCount<SP::cGameData>* pValue = &n->mValue;
+    if (pValue) { pValue->mpObject = obj; if (obj) obj->AddRef(); }
+    n->mpNext = pAnchor;
+    n->mpPrev = pAnchor->mpPrev;
+    pAnchor->mpPrev->mpNext = n;
+    pAnchor->mpPrev = n;
     if (obj) obj->Release();
-    unsigned v = ++g_InstanceIDGen;
-    *(unsigned*)((char*)obj + 0x24) = v;
-    *(void**)((char*)obj + 0x10) = *(void**)((char*)this + 0x7c);
-    void* node = (char*)obj + 0xc;
-    *(void**)node = (char*)this + 0x78;
-    *(void**)((char*)this + 0x7c) = node;
-    *(void**)(*(void**)((char*)obj + 0x10)) = node;
+    obj->mID = ++g_InstanceIDGen;
+    eastl::intrusive_list_node* pHead = &mNouns.mAnchor;
+    obj->mpPrev = pHead->mpPrev;
+    eastl::intrusive_list_node* pNode = obj;
+    pNode->mpNext = pHead;
+    pHead->mpPrev = pNode;
+    obj->mpPrev->mpNext = pNode;
     obj->AddRef();
-    ((MgrHook*)this)->Mark(obj);
+    DirtyGameDataVectorMap(obj);
     return obj;
 }
 
@@ -2913,13 +2930,18 @@ void __thiscall cGameNounManager::Dummy225b0()
 }
 
 // @ 0x00b225d0
-void __thiscall cGameNounManager::RemoveNoun(cNoun* n)
+void SP::cGameNounManager::RemoveNoun(SP::cGameData* n)
 {
-    n->removed = true;
-    ARC<cNoun> a(n);
-    mTempNouns.push_back(a);
-    PostRemove(n);
-    PostRemove2(n);
+    n->mRetailBool20 = true;
+    EA::AutoRefCount<SP::cGameData> a(n);
+    if (mTempNouns.mpEnd < mTempNouns.mpCapacity) {
+        EA::AutoRefCount<SP::cGameData>* p = mTempNouns.mpEnd++;
+        if (p) { p->mpObject = a.mpObject; if (a.mpObject) a.mpObject->AddRef(); }
+    } else {
+        DoInsertValue_00aea5d0(&mTempNouns, 0, mTempNouns.mpEnd, &a);
+    }
+    RemoveFromNounList(n);
+    DirtyGameDataVectorMap(n);
 }
 
 // @ 0x00b22650
@@ -2951,20 +2973,23 @@ void __thiscall cGameNounManager::RemoveNounsWithInterface(unsigned id)
 }
 
 // @ 0x00b22930
-void __thiscall cGameNounManager::RemoveHerd(cNoun* herd)
+void SP::cGameNounManager::RemoveHerd(SP::cHerd* herd)
 {
     RemoveNoun(herd);
     if (mAvatarHerd == herd) mAvatarHerd = 0;
 }
 
+// a node of the pending list at mPendingDataNode: eastl::list<AutoRefCount<cGameData>>
+struct PendingNode : eastl::ListNodeBase { IRefCount* value; };
+
 // @ 0x00b22960
-void __thiscall cGNM2::ProcessPending()
+void SP::cGameNounManager::OnIdle()
 {
-    ((SysGui*)0x0167c988)->SetSerializer();
+    g_167c988.SetSerializer();
     IRefCount* ctx = GetModelManager()->Lookup(0xeb9968);
     if (ctx) ctx->AddRef();
-    PNode* node = mPending.next;
-    while (node != &mPending) {
+    PendingNode* node = static_cast<PendingNode*>(mPendingDataNode.mpNext);
+    while (node != &mPendingDataNode) {
         IRefCount* obj = node->value;
         bool keep = false;
         IPending* d = 0;
@@ -2996,21 +3021,21 @@ void __thiscall cGNM2::ProcessPending()
                     d->Apply(info->data, d->f13());
                     erase = true;
                 } else {
-                    node = node->next;
+                    node = static_cast<PendingNode*>(node->mpNext);
                     continue;
                 }
             } else if (keep) {
-                node = node->next;
+                node = static_cast<PendingNode*>(node->mpNext);
                 continue;
             } else {
                 erase = true;
             }
         }
         // erase the node and broadcast a removal message
-        PNode* next = node->next;
-        PNode* dead = next->prev;
-        dead->prev->next = dead->next;
-        dead->next->prev = dead->prev;
+        PendingNode* next = static_cast<PendingNode*>(node->mpNext);
+        PendingNode* dead = static_cast<PendingNode*>(next->mpPrev);
+        dead->mpPrev->mpNext = dead->mpNext;
+        dead->mpNext->mpPrev = dead->mpPrev;
         if (dead->value) dead->value->Release();
         operator_delete__(dead);
         UIMessage msg;
@@ -3025,8 +3050,8 @@ void __thiscall cGNM2::ProcessPending()
         msg.Destruct();
         node = next;
     }
-    FlushTemp();
-    mTempNouns.erase(mTempNouns.begin, mTempNouns.end);
+    ClearDeletedGameDataVectorMap();
+    EraseNouns(&mTempNouns, mTempNouns.mpBegin, mTempNouns.mpEnd);
     if (ctx) ctx->Release();
 }
 
@@ -3272,15 +3297,15 @@ void cGameNounManager_s00b2_30b0::FUN_00b23450(cNoun_s00b2_30b0* pObject)
     }
 }
 // @ 0x00b234c0
-void cGameNounManager_s00b2_30b0::ClearPosseMembers()
+void SP::cGameNounManager::ClearPosseMembers()
 {
-    cRefVector* pPosse = &mPart.mPosse058;
+    eastl::vector<EA::AutoRefCount<SP::cSPCreatureAnimal>, eastl::sp_vector_allocator>* pPosse = &mPosseMembers;
     int32_t nCount = (int32_t)(pPosse->mpEnd - pPosse->mpBegin);
     int32_t i = 0;
     while (i < nCount)
     {
-        cNoun_s00b2_30b0* pMember = pPosse->mpBegin[i].mpObject;
-        pMember->mn0b58 &= 0xfffffeff;
+        SP::cSPCreatureAnimal* pMember = pPosse->mpBegin[i].mpObject;
+        pMember->mGeneralFlags &= 0xfffffeff;
         ++i;
     }
     pPosse->erase(pPosse->mpBegin, pPosse->mpEnd);
@@ -3911,28 +3936,28 @@ void cGameNounManager_s00b2_5c30::FUN_00b25ee0()
 }
 
 // @ 0x00b25f40
-cGameData_s00b2_5c30* cGameNounManager_s00b2_5c30::FindNounByEmpireID(uint32_t civID)
-{    void __cdecl FUN_00b236c0(tGameDataVector*, cGameData_s00b2_5c30*);
-    cVectorHolder* pHolder = (cVectorHolder*)GetGameDataVector(
-        (tVectorCreateFn)&g_funB21080, (tVectorClearFn)&g_funD3D420,
-        FUN_00b236c0, (tVectorMatchFn)&g_funB1E500,
+SP::cCivilization* SP::cGameNounManager::GetCivilizationById(unsigned int civID)
+{    void __cdecl FUN_00b236c0(tGameDataVector*, SP::cGameData*);
+    tGameDataVector* pHolder = GetGameDataVector(
+        (tGameDataVector* (__cdecl*)(void))&g_funB21080, (void (__cdecl*)(tGameDataVector*))&g_funD3D420,
+        FUN_00b236c0, (bool (__cdecl*)(SP::cGameData*, unsigned int))&g_funB1E500,
         0x018c816a);
-    cObjectVector* pVector = &pHolder->mVec;
+    eastl::vector<SP::cGameData*, eastl::sp_vector_allocator>* pVector = &pHolder->mObjects;
     int count = (int)(pVector->mpEnd - pVector->mpBegin);
     for (int i = 0; i < count; ++i) {
-        cGameData_s00b2_5c30* pNoun = (cGameData_s00b2_5c30*)pVector->mpBegin[i];
+        SP::cGameData* pNoun = pVector->mpBegin[i];
         if (pNoun->GetPoliticalID() == civID)
-            return pNoun;
+            return static_cast<SP::cCivilization*>(pNoun);
     }
     return 0;}
 
 // @ 0x00b25fb0
-cCivilization* cGameNounManager_s00b2_5c30::GetPlayerCivilization()
+SP::cCivilization* SP::cGameNounManager::GetPlayerCivilization()
 {
-    cCivilization* pCiv;
-    cEmpire* pEmpire = GetPlayerEmpire();
+    SP::cCivilization* pCiv;
+    SP::cEmpire* pEmpire = SP::GetPlayerEmpire();
     if (pEmpire != 0)
-        return (cCivilization*)FindNounByEmpireID(pEmpire->mCivilizationID);
+        return GetCivilizationById(pEmpire->mPoliticalID);
     return pCiv;
 }
 
