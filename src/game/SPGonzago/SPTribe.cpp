@@ -32,6 +32,7 @@ extern "C" char g_1695460[];
 #include "SP/cRelationshipManager.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/cString.h"
+#include "SP/GameMode.h"
 #include "SP/cTribePlanner.h"
 #include <stddef.h>
 #include "SP/cActionCircle.h"
@@ -729,7 +730,6 @@ virtual void v09c();
 extern "C" double __cdecl sin(double);              // x87 fsin in retail
 extern "C" double __cdecl cos(double);              // x87 fcos in retail
 extern "C" double __cdecl sqrt(double);
-extern "C" void*  __cdecl GetCurrentGameMode();              // 0x00b5b800
 extern "C" void*  __cdecl PlanetModel();                     // 0x00b3d350
 extern "C" void*  __cdecl ModeStrategyInstance();            // 0x00cd40b0
 extern "C" void*  __cdecl FUN_00cc9740(void* self);                         // 0x00cc9740
@@ -1539,7 +1539,6 @@ extern "C" void* __cdecl FUN_00829110(void** out, void* first, void* last,
                                       void* dst, void* ctx);             // 0x00829110
 extern "C" void* __cdecl FUN_00b3d2c0();                                 // 0x00b3d2c0
 extern "C" void* __cdecl FUN_00b3d300();                                 // 0x00b3d300
-extern "C" void* __cdecl FUN_00b5b800();                                 // 0x00b5b800
 extern "C" void* __cdecl FUN_01021300();                                 // 0x01021300
 extern "C" void* __cdecl FUN_00d026d0();                                 // 0x00d026d0
 extern "C" void  __cdecl FUN_00472fe0(void* out, const char* fmt, ...);  // 0x00472fe0
@@ -1722,9 +1721,6 @@ struct cTribe_s00c9_3a40 {
   cGameNounManager* nounManager() { return mNameMap230.mpNounManager; }
 };
 extern "C" Vec3_s00c9_3a40* __cdecl FUN_00b6f0c0(cGameNounManager* mgr);            // 0x00b6f0c0
-extern u8 g_GameModeTribe;    // 0x01654c02
-extern u8 g_GameModeCiv;      // 0x01654c04
-extern u8 g_GameModeSpace;    // 0x01654c05
 // ---- items of slice s00c93a40 end
 
 // ---- items of slice s00c947d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4963,7 +4959,7 @@ void __thiscall cTribe_s00c8_fbb0::UpdateRoboTribeness()
 {
     if (mb334)
         return;
-    int mode = (int)FUN_00b5b800();
+    int mode = SP::GetCurrentGameMode();
     bool inRange = (mode >= 0x1654c01) && (mode <= 0x1654c02);
     if (inRange)
         return;
@@ -5296,7 +5292,7 @@ void __cdecl PromoteHeap(Vec3* heap, s32 size, s32 hole, float x, float y, float
 // @ 0x00c91030
 void cFishingHotSpot_s00c9_0b40::SetupArea(Vec3* pos, float radius)
 {
-  if (GetCurrentGameMode() != (void*)0x1654c02)
+  if (SP::GetCurrentGameMode() != SP::kTribeMode)
     return;
 
   if (mpSplashEffect_28 == 0) {
@@ -6266,11 +6262,11 @@ void cSpatialView::GetDebugToolTip(cString* out)
   text.ctor();
 
   void* relMgr = FUN_00b3d2c0();
-  void* mode = FUN_00b5b800();
+  SP::eGameMode mode = SP::GetCurrentGameMode();
 
   char* selected = 0;
   char* selectedEnd = 0;
-  if (mode == &g_GameModeTribe) {
+  if (mode == SP::kTribeMode) {
     void* nouns = FUN_00b3d300();
     void* player = ((cGameNounManager*)nouns)->GetPlayerTribe();
     void* s = ((cRelationshipManager*)relMgr)->GetPlayerString(&text, tribe, player);
@@ -6278,7 +6274,7 @@ void cSpatialView::GetDebugToolTip(cString* out)
       selected = *(char**)s;
       selectedEnd = *((char**)s + 1);
     }
-  } else if (mode == &g_GameModeCiv) {
+  } else if (mode == SP::kCivMode) {
     void* nouns = FUN_00b3d300();
     void* player = ((cGameNounManager*)nouns)->GetPlayerCivilization();
     void* s = ((cRelationshipManager*)relMgr)->GetPlayerString(&text, tribe, player);
@@ -6286,7 +6282,7 @@ void cSpatialView::GetDebugToolTip(cString* out)
       selected = *(char**)s;
       selectedEnd = *((char**)s + 1);
     }
-  } else if (mode == &g_GameModeSpace) {
+  } else if (mode == SP::kSpaceMode) {
     void* empire = FUN_01021300();
     void* player = *(void**)((char*)empire + 0x84);
     u32 id = ((u32(__thiscall*)(cTribe_s00c9_3a40*))VF(tribe, 0x4c))(tribe);
@@ -6311,7 +6307,7 @@ void cSpatialView::GetDebugToolTip(cString* out)
   u32 food = ((u32(__thiscall*)(cTribe_s00c9_3a40*))VF(tribe, 0xa4))(tribe);
   FUN_00472fe0(out, "Tribe\n%s\nPopulation = %d\nFood = %d", &text, count, food);
 
-  if (mode == &g_GameModeTribe) {
+  if (mode == SP::kTribeMode) {
     bool valid = ((bool(__thiscall*)(cSpatialView*))VF(this, 0x58))(this);
     if (!valid) {
       out->Append("\nRelationship Events:", "");
