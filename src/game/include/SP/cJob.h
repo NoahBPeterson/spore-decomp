@@ -20,7 +20,7 @@ namespace SP {
 class cJob {
  public:
   bool Continuation(bool (__cdecl *)(SP::cJob &, void *), void *);       // 0x0068f9f0
-  SP::tJobStatus GetStatus() const;                                      // 0x00690120
+  SP::tJobStatus GetStatus() const;                                      // 0x0068f970
   void SetReturnValue(void (__cdecl *)(void *), void *);                 // dev only
   int GetSlot() const;                                                   // dev only
   void SetCallback(bool (__cdecl *)(SP::cJob &, void *), void *);        // dev only
@@ -46,12 +46,12 @@ class cJob {
   cJob();                                                                // dev only, protected
   ~cJob();                                                               // dev only
   void SetUnknown(EA::COM::IUnknown32 *);                                // dev only
-  int AddRef();                                                          // dev only
-  int Release();                                                         // dev only
-  void Resume();                                                         // dev only
+  int AddRef();                                                          // 0x0068f950
+  int Release();                                                         // 0x00690120
+  void Resume();                                                         // 0x006909b0
   void SetPriority(int);                                                 // dev only
   void AddDependency(SP::cJob *);                                        // dev only
-  void AddWeakDependency(SP::cJob *);                                    // dev only
+  void AddWeakDependency(SP::cJob *);                                    // 0x006913c0
   bool Cancel(bool);                                                     // dev only
   void Wait();                                                           // dev only
   bool CacheGameModelToDiskJob_Textures(SP::cJob &);                     // dev only

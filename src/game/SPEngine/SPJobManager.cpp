@@ -283,12 +283,7 @@ struct WaitingList {
     void DoInsertValue(cJob** position, cJob* const& value);
 };
 
-// Helper subclasses (zero extra fields) for methods not declared in the canonical headers
-struct cJobExt : public cJob {
-    int ContinueJob();
-    void Queue();
-};
-
+// Helper subclass (zero extra fields) for methods not declared in the canonical headers
 class cJobManagerExt : public cJobManager {
 public:
     bool GetFreeJob(cJob** ppOut);
@@ -649,12 +644,12 @@ int cJob::AddRef()
 }
 
 // @ 0x0068f970
-int cJobExt::ContinueJob()
+tJobStatus cJob::GetStatus() const
 {
-    cJobData* p = static_cast<cJobData*>(static_cast<cJob*>(this));
-    Mutex* pMutex = &static_cast<cJobData*>(static_cast<cJob*>(this))->mpManager->mMutex;
+    const cJobData* p = static_cast<const cJobData*>(this);
+    Mutex* pMutex = &static_cast<const cJobData*>(this)->mpManager->mMutex;
     pMutex->Lock(g_MutexFlags);
-    int status = p->mStatus;
+    tJobStatus status = p->mStatus;
     pMutex->Unlock();
     return status;
 }
@@ -1135,10 +1130,10 @@ void cJobManagerExt::SetJobPriorityUnderLock(cJobData* job, int priority)
 }
 
 // @ 0x006909b0
-void cJobExt::Queue()
+void cJob::Resume()
 {
-    static_cast<cJobManagerExt*>(static_cast<cJobData*>(static_cast<cJob*>(this))->mpManager)->QueueJobUnderLock(
-        static_cast<cJobData*>(static_cast<cJob*>(this)));
+    static_cast<cJobManagerExt*>(static_cast<cJobData*>(this)->mpManager)->QueueJobUnderLock(
+        static_cast<cJobData*>(this));
 }
 
 // @ 0x006909e0

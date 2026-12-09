@@ -1742,7 +1742,7 @@ bool SP::Pollen::PollinatorAssetDirectory::SaveMappings()
     SP::cIJobManager* jobMgr = SP::GetJobManager();
     if (!jobMgr->CreateJob(&job)) {
         if (job)
-            job->GetStatus();
+            job->Release();
         return false;
     }
     job->mThreadAffinity = 4;
@@ -1750,7 +1750,7 @@ bool SP::Pollen::PollinatorAssetDirectory::SaveMappings()
     job->mpCallbackData = this;
     job->Resume();
     if (job)
-        job->GetStatus();
+        job->Release();
     return true;
 }
 
