@@ -6,6 +6,14 @@
 extern "C" char g_13ebb38[];
 
 #include "game/types.h"
+#include "SP/cObjectPool.h"
+#include "SP/cFlagObject.h"
+#include "SP/ButtonVec.h"
+#include "SP/cObstacleManager.h"
+#include "SP/cObstacle.h"
+#include "SP/PooledHashTable.h"
+#include "SP/MissionMgr.h"
+#include "SP/cSPPieMenu.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cGonzagoSubsystem.h"
@@ -37,197 +45,6 @@ using EA::UTFWin::ISerializer;
 using SP::cIGonzagoSubsystem;
 
 // ---- items of slice s00b6f4f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct IRefLite {
-    virtual int  AddRef();                 // 0x00
-    virtual int  Release();                // 0x04
-    virtual void g2();                     // 0x08
-    virtual void* Cast(unsigned id);       // 0x0c
-virtual void g4();
-virtual void g5();
-    virtual void g6();                     // 0x18
-    virtual void Notify(unsigned a);       // 0x1c
-virtual void f8();
-virtual void f9();
-virtual void f10();
-virtual void f11();
-virtual void f12();
-virtual void f13();
-virtual void f14();
-virtual void f15();
-virtual void f16();
-virtual void f17();
-virtual void f18();
-virtual void f19();
-virtual void f20();
-virtual void f21();
-virtual void f22();
-virtual void f23();
-virtual void f24();
-virtual void f25();
-virtual void f26();
-virtual void f27();
-virtual void f28();
-virtual void f29();
-virtual void f30();
-virtual void f31();
-virtual void f32();
-virtual void f33();
-virtual void f34();
-virtual void f35();
-virtual void f36();
-virtual void f37();
-virtual void f38();
-virtual void f39();
-virtual void f40();
-virtual void f41();
-virtual void f42();
-virtual void f43();
-virtual void f44();
-virtual void f45();
-    virtual void NotifyB8();               // 0xb8
-};
-struct NodeUIntARC {              // node of the +0x28 hashtable
-    unsigned  key;                // +0x00
-    IRefLite* value;              // +0x04  (AutoRefCount payload)
-    NodeUIntARC* next;            // +0x08
-};
-struct NodeTripleARC {            // node of the +0x48 hashtable
-    unsigned  k0, k1, k2;         // +0x00..+0x08
-    IRefLite* value;              // +0x0c
-    NodeTripleARC* next;          // +0x10
-};
-struct HashUIntARC {              // +0x28 hashtable header
-    void*         mAlloc;         // +0x00
-    NodeUIntARC** mpBucket;       // +0x04
-    unsigned      mnBucketCount;  // +0x08
-    unsigned      mnElementCount; // +0x0c
-    void*         mHashPolicy;    // +0x10
-};
-struct HashTripleARC {
-    void*           mAlloc;         // +0x00
-    NodeTripleARC** mpBucket;       // +0x04
-    unsigned        mnBucketCount;  // +0x08
-    unsigned        mnElementCount; // +0x0c
-    void*           mHashPolicy;    // +0x10
-};
-struct HashIt { void* node; void* bucket; };
-struct IStreamHandle;             // EA::IO stream (opaque, passed to the Read/Write helpers)
-struct ISerializerStream {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-    virtual IStreamHandle* GetStream();               // slot 6 (+0x18)
-};
-struct HashFind {
-    HashIt* find(HashIt* out, const unsigned* key);                                  // 0x00645ed0
-};
-struct MissionStrategy {              // AutoRefCount payload of the +0x28 map
-    virtual int  AddRef();            // +0x00
-    virtual void Release();           // +0x04
-    virtual void g08();               // +0x08
-    virtual void* Cast(unsigned id);  // +0x0c
-virtual void g10();
-virtual void g14();
-virtual void g18();
-    virtual void Notify(unsigned a);  // +0x1c
-virtual void g20();
-virtual void g24();
-virtual void g28();
-virtual void g2c();
-virtual void g30();
-virtual void g34();
-virtual void g38();
-virtual void g3c();
-virtual void g40();
-virtual void g44();
-virtual void g48();
-virtual void g4c();
-virtual void g50();
-virtual void g54();
-virtual void g58();
-virtual void g5c();
-virtual void g60();
-virtual void g64();
-virtual void g68();
-virtual void g6c();
-virtual void g70();
-virtual void g74();
-    virtual void Step();              // +0x78
-};
-struct TutorialMission {
-    virtual int  AddRef();            // +0x00
-    virtual void Release();           // +0x04
-    virtual void g08();               // +0x08
-    virtual void* Cast(unsigned id);  // +0x0c
-virtual void g10();
-virtual void g14();
-virtual void g18();
-virtual void g1c();
-virtual void g20();
-virtual void g24();
-virtual void g28();
-virtual void g2c();
-virtual void g30();
-virtual void g34();
-virtual void g38();
-virtual void g3c();
-virtual void g40();
-virtual void g44();
-virtual void g48();
-virtual void g4c();
-virtual void g50();
-virtual void g54();
-virtual void g58();
-virtual void g5c();
-virtual void g60();
-virtual void g64();
-virtual void g68();
-virtual void g6c();
-virtual void g70();
-virtual void g74();
-    virtual void g78();               // +0x78
-    void* GetNextMission();           // 0x00c2f430 SP::cSPCreatureTutorialMission::GetNextMission
-};
-struct MissionMgr {
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-    virtual unsigned g28(int a);                   // slot 10 (+0x28)
-    virtual void g2c();                            // slot 11 (+0x2c)
-
-    char            mPad00[0x14 - 4];               // vptr at 0, so four bytes are consumed
-    IRefLite**      mObjectsBegin;                 // +0x14
-    IRefLite**      mObjectsEnd;                   // +0x18
-    IRefLite**      mObjectsCapacity;              // +0x1c
-    char            mPad20[0x28 - 0x20];
-    HashUIntARC     mStrategyMap;                  // +0x28
-    char            mPad3c[0x48 - 0x28 - sizeof(HashUIntARC)];
-    HashTripleARC   mTripleMap;                    // +0x48
-    char            mPad5c[0x68 - 0x48 - sizeof(HashTripleARC)];
-    IRefLite*       mCard68;                       // +0x68
-    IRefLite*       mCard6c;                       // +0x6c
-    unsigned char   mFlag70;                       // +0x70
-
-    void __thiscall Write(ISerializer* s);              // 0x00b6f570
-    void __thiscall RefreshAll(int a, int b);           // 0x00b6f650
-    void __thiscall RefreshCards();                     // 0x00b6f760
-    IRefLite* __thiscall LookupStrategy(unsigned key);  // 0x00b6fa60
-    void __thiscall Shutdown();                         // 0x00b70070
-    void __thiscall OnStrategyGone(unsigned id);        // 0x00b700f0
-    void __thiscall Dtor();                             // 0x00b705a0
-    IRefLite* __thiscall Hint(unsigned key);            // 0x00b706a0
-    bool __thiscall HintClear(unsigned id);             // 0x00b707a0
-};
 // ---- items of slice s00b6f4f0 end
 
 // ---- items of slice s00b70820 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -553,25 +370,6 @@ cOwner::~cOwner()
     FeedbackTree& rTree = mFeedback;
     rTree.Purge((FeedbackNode*)rTree.mAnchor.mpNodeParent);
 }
-struct cObjectPool {
-    char*     mpData;                // +0x00  (byte-addressed storage; mStride is in bytes)
-    int       mFreeHead;             // +0x04
-    uint32_t  mNextHandle;           // +0x08
-    int       mUsed;                 // +0x0c
-    int       mHighWater;            // +0x10
-    int       mStride;               // +0x14
-    int       mCapacity;             // +0x18
-
-    void        Init(int nStride, int nCapacity);   // 0x00b72080
-    void        Destroy();                          // 0x00b720e0
-    void        Reset();                            // 0x00b72110
-    static __declspec(noinline) void __fastcall Advance(int* pIndex, cObjectPool* pPool);  // 0x00b72120
-    uint32_t    Alloc();                            // 0x00b72160
-    void*       Get(uint32_t handle);               // 0x00b721d0
-    void*       At(uint32_t index);                 // 0x00b72210
-    void*       Next(int* pIndex);                  // 0x00b72230
-    void        Free(uint32_t handle);              // 0x00b72260
-};
 struct cGameDataVector {
     char   pad0[4];
     void** mpBegin;                  // +0x04
@@ -662,13 +460,6 @@ struct GameModeMgr {
 };
 GameModeMgr* __cdecl GameModeManager();                      // 0x00b3d320 SP::GameModeManager
 bool   __cdecl SP_GetPropertyAsVector3(cPropertyList* pList, uint32_t id, void* pOut); // 0x006a1110
-struct cFlagObject {
-    char     mPad00[0x20];
-    uint32_t mFlags;                 // +0x20
-
-    void SetFlag2();                 // 0x00b72870
-    void ClearFlag2();               // 0x00b72880
-};
 bool __cdecl ClosestPointsOnSegments(const float* pA0, const float* pA1,
                                      const float* pB0, const float* pB1,
                                      float fa, float fb, float* pOutA, float* pOutB); // 0x00698fa0
@@ -688,10 +479,8 @@ extern const float g_pz;     // 0x01687adc
 extern const int   g_i0;     // 0x01687af0
 extern const int   g_i1;     // 0x01687af4
 extern const int   g_i2;     // 0x01687af8
-#undef VS
 typedef unsigned int uint;
 void* __cdecl EAAllocate(uint size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
-struct V3 { float x, y, z; };
 struct Op {
     char  pad[0x38];
     float x, y, z;                           // +0x38, +0x3c, +0x40
@@ -748,64 +537,6 @@ struct E10 {
         x = o.x; y = o.y; z = o.z; f = o.f;
         return *this;
     }
-};
-struct cGD0 { virtual void v0(); };
-struct cGD1 { virtual void v1(); };
-struct cGameData : cGD0, cGD1 {
-    cGameData();                         // 0x00b18660
-    void SetGameDataOwner(int);          // 0x00b18550
-    ~cGameData();                        // 0x00b184c0
-    int   m08;                           // +0x08
-    void* m0c;                           // +0x0c
-    void* m10;                           // +0x10
-    bool  m14;                           // +0x14
-    int   m18;                           // +0x18
-    int   m1c;                           // +0x1c
-    char  m20, m21;                      // +0x20
-    int   m24;                           // +0x24
-    int   m28, m2c, m30;                 // +0x28
-};
-#define VS(n) virtual void vs##n();
-struct IV {
-    VS(0)  VS(1)  VS(2)  VS(3)  VS(4)  VS(5)  VS(6)  VS(7)
-    VS(8)  VS(9)  VS(10) VS(11) VS(12) VS(13) VS(14) VS(15)
-    VS(16) VS(17) VS(18) VS(19) VS(20) VS(21) VS(22) VS(23)
-    VS(24) VS(25) VS(26) VS(27) VS(28) VS(29) VS(30) VS(31)
-    VS(32) VS(33) VS(34) VS(35) VS(36) VS(37) VS(38) VS(39)
-    VS(40) VS(41) VS(42) VS(43) VS(44) VS(45) VS(46) VS(47)
-    VS(48) VS(49) VS(50) VS(51) VS(52) VS(53) VS(54) VS(55)
-    VS(56) VS(57) VS(58) VS(59) VS(60) VS(61) VS(62) VS(63)
-    VS(64) VS(65) VS(66) VS(67) VS(68) VS(69) VS(70) VS(71)
-    VS(72) VS(73) VS(74) VS(75) VS(76) VS(77) VS(78) VS(79)
-    VS(80) VS(81) VS(82) VS(83) VS(84) VS(85) VS(86) VS(87)
-    VS(88) VS(89) VS(90) VS(91) VS(92) VS(93) VS(94) VS(95)
-};
-struct cRc54 : IV {
-    void SetValue(int idx, float value);   // 0x00a887b0
-};
-struct cObstacle : cGameData {
-    int    m34;                          // +0x34
-    float  m38, m3c, m40;                // +0x38
-    float  m44, m48, m4c;                // +0x44
-    int    m50;                          // +0x50
-    void*  m54;                          // +0x54
-    int    m58;                          // +0x58
-    int    m5c;                          // +0x5c
-    int    m60;                          // +0x60
-    int    m64;                          // +0x64
-    float  m68;                          // +0x68
-    int    m6c;                          // +0x6c
-    void*  m70;                          // +0x70
-    int    m74;                          // +0x74
-    void*  m78;                          // +0x78
-    int    m7c, m80, m84;                // +0x7c
-    int    m88;                          // +0x88
-
-    cObstacle();                                   // 0x00b73a30
-    virtual ~cObstacle();                          // 0x00b73b30
-    void  Reset0();                                // 0x00b73bc0
-    void  Reset1();                                // 0x00b73cd0
-    void  SetFlag(bool);                           // 0x00b73de0
 };
 struct RcTbl { void* fn[0x100]; };
 struct RcVt { RcTbl* tbl; };
@@ -872,7 +603,6 @@ struct HierGrid {
 };
 void* SP_GetActiveTerrainSphere();                          // 0xf48aa0
 struct Simulator_cObstacle;
-struct Inner { void** vptr; };            // first word is the vtable pointer
 struct Node3View {
     int f0;                  // +0x00 (doubles as the free-list link)
     int f4;                  // +0x04
@@ -1651,56 +1381,6 @@ extern float g_16880d4, g_16880d8, g_16880dc;
 extern float g_1470f1c;                // 2.0f
 extern int   g_154df28;
 extern unsigned g_156b3ac;             // noun count cap
-struct BufferedVec {
-    void* begin;
-    void* end;
-    void* cap;
-    int   pad0;
-    int   pad1;
-    int   pad2;
-    void Init(void* buf, unsigned n, int* zero);      // 0xb97280
-    void Resize(int n);                               // 0xb98ea0
-};
-struct PointerVec {
-    int* begin;
-    int* end;
-    int* cap;
-    void Reserve(int n);                              // 0xd01790
-    void Resize(int n);                               // 0x473270
-    void Grow(int* pos, int** value);                 // 0xaea5d0
-    void Push(int* pos, int* value);                   // 0xb96600
-};
-struct Grid_s00b7_94e0 {
-    int QuerySphereResult(float radius, float* dir, int maxN, void** out);   // 0x702760
-    Grid_s00b7_94e0* Construct();                                                       // 0x703ce0
-};
-struct PlanetModel_s00b7_94e0 {
-    void DirectionToSurfacePosition(V3* out, V3* dir);  // 0xb815a0
-};
-struct FixedPoolBase {
-    void Init(void* buf, unsigned size, unsigned elem, int a, int b);  // 0x921260
-};
-struct PoolDesc {
-    // Only Init (FixedPoolBase::Init, 0x921260) and the pass-through to FUN_00b745f0 touch this descriptor, so
-    // which fields retail reads is unverified: mpHead, mpBegin, mpEnd and mnNodeSize are written by the caller,
-    // mField04 (was "pad") and mField14 (was "alloc") are only passed through. Names are neutral for those two.
-    void* mpHead;
-    int   mField04;
-    void* mpBegin;
-    void* mpEnd;
-    int   mnNodeSize;
-    void* mField14;
-};
-struct PoolBase {
-    int SizeFor(int n);                                // 0x9213c0
-};
-// eastl::prime_rehash_policy
-struct ObstacleRehashPolicy {
-    float    mfMaxLoadFactor;
-    float    mfGrowthFactor;
-    unsigned mnNextResize;
-    void GetRehashRequired(void* out, int bucketCount, int elementCount, int insertCount);  // 0x921440
-};
 struct FindRes {
     char found;
     char p0, p1, p2;
@@ -1719,126 +1399,6 @@ struct Sub {
     int  mHandlerArg2;                    // +0x2c
     int  mHandlerArg3;                    // +0x30
     void Detach();                                     // 0xb79a60
-};
-// Node of ObstacleMultimap: retail copies a whole 0xc70-byte object (NewNode, 0xb78020) and chains it at +0xc70.
-struct ObstacleMapNode {
-    char             mValue[0xc70];
-    ObstacleMapNode* mpNext;                           // +0xc70
-};
-// The fixed hash multimap embedded twice in cObstacleManager (mObstacleMap, mRemovedObstacleMap); size 0x205c.
-// (dev: eastl::fixed_hash_multimap<unsigned __int64, AutoRefCount<Obstacle>, 256, 257, ...>)
-struct ObstacleMultimap {
-    int                   mPad00;                      // +0x00 retail has the unused (empty) hash/equal functor storage here; nothing reads it
-    ObstacleMapNode**     mpBucketArray;               // +0x04
-    unsigned              mnBucketCount;               // +0x08
-    int                   mnElementCount;              // +0x0c
-    ObstacleRehashPolicy  mRehashPolicy;               // +0x10 (10000.0f, 2.0f after Init)
-    PoolDesc              mNodePool;                   // +0x1c fixed_pool_base + buffer description
-    int                   mBucketBuffer[0x102];        // +0x34 (mNodePool.mField14 points here)
-    char                  mNodeBuffer[0x1800];         // +0x43c 256 nodes of 0x18 bytes
-    char                  mPad1c3c[0x205c - 0x1c3c];   // +0x1c3c tail of the fixed_hash_multimap (unnamed fixed-storage pool remainder); retail never reads it, only sizeof matters
-
-    struct InsertResult { ObstacleMapNode* node; ObstacleMapNode** bucket; };
-    void*              Init(int* a, int* b);                        // 0xb794e0
-    InsertResult       Insert(int* key, int unused);                // 0xb795c0 (returned by value)
-    ObstacleMapNode*   FindNode(ObstacleMapNode* bucket, int* key, unsigned h); // 0xb72f10
-    void               FreeTable(ObstacleMapNode** buckets, unsigned n);        // 0xb759b0
-    void*              NewNode(int* key);                           // 0xb78020
-    void               FreeNode(int node);                          // 0xb72e50
-    void               DoFreeNodes(int n);                          // 0xc76610
-};
-// 0x20-byte eastl hash_map / hash_multimap header (the footprint maps and the terrain model replacement map).
-struct ObstacleHashHeader {
-    int                  mPad00;                       // +0x00 retail has the unused (empty) functor storage here; nothing reads it
-    int*                 mpBucketArray;                // +0x04 (g_154df28 while empty)
-    unsigned             mnBucketCount;                // +0x08
-    int                  mnElementCount;               // +0x0c
-    ObstacleRehashPolicy mRehashPolicy;                // +0x10
-    int                  mAllocator;                   // +0x1c
-};
-// eastl::hash_multimap<ResourceMan::Key, cProjectedFootprint, ...>
-struct ObstacleModelFootprintMap : ObstacleHashHeader {
-    void FreeNodes(int* buckets, unsigned n);          // 0xb75b80
-};
-// eastl::hash_multimap<ResourceMan::Key, cProjectedFootprint> and eastl::hash_map<cMWModel*, cProjectedFootprint>
-// (two instantiations folded into one function)
-struct ModelFootprintMap : ObstacleHashHeader {
-    void FreeNodes(int* buckets, unsigned n);          // 0xb75bf0
-};
-// eastl::fixed_hash_map<Obstacle*, float, 32, 33, ...>, size 0x550 in retail
-struct ObstacleAlphaMap : ObstacleHashHeader {
-    // Retail has the unnamed fixed-storage pool here (buckets and 32 nodes); Init (0xb77780) only reaches it through
-    // the header, and nothing else reads it, so it is kept as filler to give the 0x550 size.
-    char mFixedStorage[0x550 - sizeof(ObstacleHashHeader)];
-    void Init(int* a, int* b);                         // 0xb77780
-};
-// spstl::sp_fixed_vector<T, N>: eastl::vector header, one word nothing reads, the padding word, the inline buffer.
-// TODO: T is int for the refcounted-pointer instantiations (AutoRefCount<SP::Obstacle>, AutoRefCount<cMWModel>)
-// because Grow, Resize and the use sites (`*end = (int)noun`) still match only with int elements; retype later.
-template <typename T, int N>
-struct SpFixedVector {
-    T*       begin;                                    // +0x00
-    T*       end;                                      // +0x04
-    T*       cap;                                      // +0x08
-    int      mAllocator;                               // +0x0c
-    int      mPad10;                                   // +0x10 retail has an unused functor/allocator word here; nothing reads it
-    unsigned mPadding;                                 // +0x14
-    T        mBuffer[N];                               // +0x18
-};
-// SpFixedVector<EA::AutoRefCount<SP::Obstacle>, 512>
-struct ObstaclePool : SpFixedVector<int, 512> {
-    void Grow(int* pos, int** value);                  // 0xaea5d0
-};
-// SpFixedVector<EA::AutoRefCount<cMWModel>, 64>
-struct ModelRefVector : SpFixedVector<int, 64> {
-    void Resize(int n);                                // 0x473270
-};
-// SP::cObstacleManager::cAlphaObjectData (retail 0x18)
-struct ObstacleAlphaObject {
-    V3    mPos;
-    float mRadius;
-    char  mbPreciseOcclusion;
-    int   mField14;                                    // +0x14 retail pads the record to 0x18; the dev PDB name is not recorded here, and nothing reads it
-};
-// TODO: this is SP::cObstacleManager in retail but is declared in the global namespace here; move it into namespace SP
-// once the namespace matches. Do not call it SP::cObstacleManager until then.
-// TODO: the Query/Count/QueryNear casts to Grid_s00b7_94e0 stand in for SP::cHierGrid::QuerySphereResult (0x702760);
-// replace them with a member of SP::cHierGrid in the next pass.
-// (retail size 0x56e0).  Layout from the byte-exact/lifted users in this file and the dev PDB.
-class cObstacleManager : public EA::Messaging::IHandlerRC /* +0x0 */, public SP::cGonzagoSubsystem /* +0x4 */ {
-public:
-    unsigned                    mFlags;                     // +0x20 eastl::bitset<5>
-    EA::Messaging::AutoHandler  mMessageRegistration;       // +0x24
-    ObstacleMultimap            mObstacleMap;               // +0x38
-    ObstacleMultimap            mRemovedObstacleMap;        // +0x2094
-    ObstaclePool                mObstaclePool;              // +0x40f0
-    SpFixedVector<ObstacleAlphaObject, 8> mAlphaObjectManagementData; // +0x4908
-    ObstacleAlphaMap            mObstaclesAlphaMap;         // +0x49e0
-    ObstacleAlphaMap            mObstaclesAlphaMapAt4f30;   // +0x4f30 second ObstacleAlphaMap (only Init'ed here); role unverified, so named by offset
-    float                       mAlphaObjectRadiusMultiplier;   // +0x5480
-    float                       mOcclusionMinAlpha;             // +0x5484
-    float                       mOcclusionAlphaConvergenceSpeed;// +0x5488
-    V3                          mOcclusionObstacleRadiusBlendFactor; // +0x548c
-    float                       mHeightPercentToCanopyAlpha;    // +0x5498
-    float                       mCanopyAlphaMultiplier;         // +0x549c
-    float                       mMaxDistToCanopyAlpha;          // +0x54a0
-    float                       mCameraAlphaRadius;             // +0x54a4
-    ObstacleModelFootprintMap   mObstacleModelFootprints;   // +0x54a8
-    ModelFootprintMap           mGameModelFootprints;       // +0x54c8
-    ModelFootprintMap           mTerrainModelFootprints;    // +0x54e8
-    SpFixedVector<int, 32>      mPickableObstacles;         // +0x5508
-    unsigned                    mPickObstacleTypes;         // +0x55a0
-    SP::cHierGrid*              mpHierGrid;                 // +0x55a4
-    ModelRefVector              mModelsAwaitingLoad;        // +0x55a8
-    ObstacleHashHeader          mHashHeaderAt56c0;  // +0x56c0 hash header; role unverified, so named by offset
-
-    void* Construct();                                 // 0xb79740
-    void  Destroy();                                   // 0xb79aa0
-    void  Query(V3* dir, PointerVec* out, unsigned mask, float radius,
-                char flag, V3* p);                     // 0xb79c30
-    int   Count(V3* dir, float radius, char filter);   // 0xb79e50
-    void  QueryNear(V3* dir, float radius, unsigned mask,
-                    PointerVec* out);                  // 0xb7a1d0
 };
 typedef void (__thiscall *FnV)(void* self);
 typedef void (__thiscall *FnV2)(void* self, int a, int b);
@@ -2406,24 +1966,6 @@ struct ModelValue {
     ModelKey     mKey;          // +0x00
     MenuItemValue mValue;       // +0x0c
 };
-struct HashIter  { void* node; void* bucket; };
-struct HashIter4 { void* node; void* bucket; void* last; void* lastBucket; };
-struct HashTable_s00b7_bd50 {
-    char   pad_00[4];
-    void** ppBuckets;           // +0x04
-    u32_s00b7_bd50    nBucketCount;        // +0x08
-    void*  End() { return ppBuckets[nBucketCount]; }
-
-    void  sub_b74800(HashIter* out, const void* key);        // 0x00b74800 find
-    void  sub_b74740(HashIter4* out, const void* key);       // 0x00b74740 lower_bound
-    void  sub_b79680(HashIter* out, const void* value, int flag);  // 0x00b79680 insert
-    void  sub_b795c0(HashIter* out, const void* value, int flag);  // 0x00b795c0 insert (3-dword key)
-    void  sub_b766b0(HashIter* out, HashIter it);            // 0x00b766b0 erase
-    void  sub_b76580(HashIter* out, HashIter it);            // 0x00b76580 erase (3-dword key)
-    void  sub_b76620(const void* key);                       // 0x00b76620 erase by key
-    __declspec(noinline) void* sub_b7c1b0(const void* key);  // 0x00b7c1b0 find-or-insert
-    char   pad_0c[0x14];        // +0x0c  (each map header is 0x20 bytes)
-};
 struct CTransformAssign { void Assign(const void* src); };            // 0x00537dc0
 extern "C" u32_s00b7_bd50 g_0156b430;      // 0x0156b430 = 0x40842000
 static inline void FreeValueBuffer(MenuItemValue* v) {
@@ -2435,47 +1977,6 @@ static inline void FreeValueBuffer(MenuItemValue* v) {
 struct PieItem;
 struct PieMgr;
 struct PieRoot;
-struct PieNotifier {
-    char mUnused[0x205c];
-    void sub_b75240(void* out, void* msg, int flag);    // 0x00b75240
-};
-struct PieTable2090 {
-    char mUnused[0x3418];
-};
-struct ItemVec {
-    void** mpBegin;             // +0x00
-    void** mpEnd;               // +0x04
-    void** mpCap;               // +0x08
-    void** sub_b05d80(void** it);   // 0x00b05d80 erase
-};
-struct cSPPieMenu {
-    char pad_00[0x1c];
-    u8_s00b7_bd50   mFlags1c;              // +0x1c
-    char pad_1d[0x20 - 0x1d];
-    unsigned b0 : 1;            // +0x20 bit 0
-    unsigned b1 : 1;
-    unsigned b2 : 1;            // +0x20 bit 2
-    unsigned b3 : 1;
-    unsigned    : 28;
-    char pad_24[0x34 - 0x24];
-    PieNotifier  mNotifier34;   // +0x34
-    PieTable2090 mTable2090;    // +0x2090
-    HashTable_s00b7_bd50 mMap54a8;         // +0x54a8
-    HashTable_s00b7_bd50 mMap54c8;         // +0x54c8
-    HashTable_s00b7_bd50 mMap54e8;         // +0x54e8
-    char pad_5508[0x55a0 - 0x5508];
-    int  mField55a0;            // +0x55a0
-    ItemVec mItems;             // +0x55a4
-
-    void sub_b77aa0();                                  // 0x00b77aa0
-    void sub_b7a710();                                  // 0x00b7a710
-    int  sub_b7c290(cSpatialObject* obj, void* res);    // 0x00b7c290
-    void* sub_b7c360(cSpatialObject* obj, void* res);   // 0x00b7c360
-    void* sub_b7c480(void* model);                      // 0x00b7c480
-    void sub_b7bd50(int a, int b);                      // 0x00b7bd50
-    bool sub_b78880(void* value, void* obj, void* res, int flag); // 0x00b78880
-    void SetSomething(int value);                       // 0x00b7c160
-};
 struct PieMgr {
     char  mPad00[0x24];
     void* mpBegin24;            // +0x24
@@ -2549,16 +2050,6 @@ struct PieObject {
     void*  sub_b73e70();        // 0x00b73e70
 };
 extern "C" PieRoot* __cdecl sub_b3d3c0();   // 0x00b3d3c0
-struct PieButton {
-    char pad_00[0x10];
-    int  mId;                    // +0x10
-    int  mColor;                 // +0x14
-};
-struct ButtonVec {
-    PieButton* mpBegin;          // +0x00
-    PieButton* mpEnd;            // +0x04
-    void SetItemTextColor(int id, int color);   // 0x00b7c890
-};
 struct cPieMenuScreenPosition {
     void** vftable;              // +0x00
     void** vftable2;             // +0x04
@@ -2787,35 +2278,6 @@ struct KeyedHashTable {
     int* GetOrInsert(unsigned* key);
     int* FindKey(int* out, int* key);                                      // 0xb74860
     int* Insert3(int* out, const void* in, InsertTag5890 tag);                        // 0xb748e0
-};
-struct PoolNode {                         // a chained-hashtable node; its first word links the free list
-    PoolNode* mpFreeLink;                 // +0x00
-    char      mPad04[4];
-    Inner*    mpValue;                    // +0x08  AutoRefCount payload
-    char      mPad0c[4];
-    PoolNode* mpNext;                     // +0x10  next node of the bucket chain
-};
-struct PooledHashTable {
-    char      mPad00[0x0c];
-    int       mElementCount;              // +0x0c
-    char      mPad10[0x1c - 0x10];
-    PoolNode* mpFreeList;                 // +0x1c
-    char      mPad20[4];
-    PoolNode* mpPoolBegin;                // +0x24  nodes inside [begin, end) are pooled
-    PoolNode* mpPoolEnd;                  // +0x28
-    char      mPad2c[4];
-    PoolNode* mpSentinel;                 // +0x30
-    int* Unlink(int* out, int* node, int* bucket);
-};
-struct PooledTableAllocator {
-    char      mPad00[0x1c];
-    PoolNode* mpFreeList;                 // +0x1c
-    char      mPad20[4];
-    PoolNode* mpPoolBegin;                // +0x24  nodes inside [begin, end) are pooled
-    PoolNode* mpPoolEnd;                  // +0x28
-    char      mPad2c[4];
-    PoolNode* mpSentinel;                 // +0x30
-    void FreeTable(int* buckets, unsigned n);
 };
 struct E18_s00b7_4f80 { float f0, f1, f2, f3; char c; int i; };
 struct E18Vector {

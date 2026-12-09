@@ -42,7 +42,6 @@ extern "C" int   __fastcall SP_GetPlayerEmpireOrMinus1(void*);  // 0x00b1f9d0 ec
 extern "C" void* SP_NounManager();
 extern "C" void* SP_RelationshipManager();
 extern "C" void* SP_cTribeModeStrategy_Instance();          // 0x00cd40b0
-struct cSPCreatureBase_c301c0 { void* FUN_00c0c1a0(); };   // 0x00c0c1a0 cSPCreatureBase::GetArchetype
 extern "C" char  SP_GetPropertyAsText(int, int, void*);   // 0x006a1360
 extern "C" float* __fastcall SP_GetPropertyAsFloat(void*); // 0x0041ea70
 extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
@@ -51,6 +50,9 @@ extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include <float.h>
 #include "SP/cSPTimer.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/NoOp.h"
+#include "SP/cSPCreatureSpeciesMission.h"
+#include "SP/cSPCreatureBase.h"
 using SP::cString;
 extern SP::cDataSerializerGeneric gCreatureMissionSerializerList[]; // 0x01572560
 
@@ -276,68 +278,8 @@ struct Goal {
     int Resolve(const void* key, void* first, void* second); // 0x00ba3f90
 };
 extern Goal* __cdecl GetGoalState();                         // 0x00b3d4c0
-// Icon image the species mission keeps a counted reference to (bit 0 of mFlags: loaded).
-// Stand-in: no header covers this class. It is the object CreateImageFromResource2 hands back, with a
-// vtable, a flags byte at +4 and an interlocked reference count at +8. EA::UTFWin::Image keeps its flags at
-// +0x24 and its count at +0x28, and EA::ResourceMan::Resource keeps its count at +4, so neither fits.
-struct cSpeciesIcon {
-    void* mpVTable;                 // +0x00
-    uint8_t mFlags;                 // +0x04
-    uint8_t mPad05[3];              // +0x05
-    volatile long mRefCount;        // +0x08
-};
-
-namespace SP {
-// Retail layout of cSPCreatureSpeciesMission (object size 0xcc), from its constructor 0x00c2f8c0 (zeroes
-// 0x80..0xc0, the byte at 0xc4 and the pointer at 0xc8), InitFromCreature 0x00c301c0 and the byte-exact
-// functions below. Its base (cSPCreatureMission, 0x80 bytes) has no generated header yet.
-class cSPCreatureSpeciesMission {
-public:
-    struct VTable {
-        void* mPrecedingMethods[0xc0 / 4];
-        cPropertyList* (__thiscall* GetPropListToUse)(cSPCreatureSpeciesMission*);
-    };
-
-    VTable* mpVTable;                           // 0x00
-    // PLACEHOLDER for the cSPCreatureMission base (0x80 bytes, no header yet): the vtable above and the
-    // members at 0x34/0x38 belong to that base class, and this filler must not be copied elsewhere.
-    uint32_t mBaseFields[0x74 / 4];             // 0x04 (cSPCreatureMission members no function here touches)
-    uint32_t mMissionID;                        // 0x78 (the constructor sets it to 0)
-    int mState;                                 // 0x7c (the constructor sets it to 3)
-    EA::ResourceMan::Key mSpeciesKey;           // 0x80
-    uint32_t mNumBefriended;                    // 0x8c
-    uint32_t mNumKilled;                        // 0x90
-    int mSocialEvoPointReward;                  // 0x94
-    int mCombatEvoPointReward;                  // 0x98
-    int mRewardValue;                           // 0x9c
-    int mRelationship;                          // 0xa0
-    cPropertyList* mpSocialMissionProps;        // 0xa4
-    cPropertyList* mpCombatMissionProps;        // 0xa8
-    uint32_t mNumToKillForFearful;              // 0xac
-    uint32_t mNumToKillForExtinction;           // 0xb0
-    uint32_t mNumToImpressForCurious;           // 0xb4
-    uint32_t mNumToImpressForFriendly;          // 0xb8
-    uint32_t mNumToImpressForBestFriends;       // 0xbc
-    int mRewardLevel;                           // 0xc0
-    uint8_t mbArchetypeByte389;                 // 0xc4 (copied from byte +0x389 of the object InitFromCreature reads; cSpeciesArchetype.h puts a vector there, so no header names it)
-    uint8_t mPad0c5[3];                         // 0xc5
-    cSpeciesIcon* mpIcon;                       // 0xc8
-
-    int GetRewardValue();                       // 0x00c2f240
-    void LoadSpeciesImage(void** ppImage);      // 0x00c2e7b0
-    int ResolveRelationship();                  // 0x00c2e820
-    void ReportCounts();                        // 0x00c2eb60
-    unsigned int GetCurrentGoalCount();         // 0x00c2f1f0
-    int HasLoadedIcon();                        // 0x00c2f300
-    char GetLoadedIcon(int* pOut);              // 0x00c2f320
-    char RefreshProperties(int param);          // 0x00c2fc00
-    void ReleaseIcon();                         // 0x00c2fc80
-    void InitFromCreature(int pCreature);       // 0x00c301c0
-};
-}
 class MissionStub {
 public:
-    void  SetSerializer();
     char  FUN_00c2e4b0();
     char  FUN_00c2e4f0(int param);
     void  FUN_00c2e780();
@@ -365,10 +307,6 @@ struct ImageKey { unsigned int mA; unsigned int mB; unsigned int mC; };
 
 // ---- items of slice s00c2ec30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 unsigned int* __fastcall FUN_0041ea00(const EA::Variant*);
-class MissionProgressLayout {
-public:
-    unsigned int GetProgressLayoutID();
-};
 // ---- items of slice s00c2ec30 end
 
 // ---- items of slice s00c2ec80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -479,7 +417,7 @@ char MissionStub::FUN_00c2e4b0()
 }
 
 // @ 0x00c2e4e0
-void MissionStub::SetSerializer()
+void NoOp()
 {
 }
 
@@ -598,7 +536,7 @@ void SP::cSPCreatureSpeciesMission::LoadSpeciesImage(void** ppImage)
 }
 
 // @ 0x00c2e820
-int SP::cSPCreatureSpeciesMission::ResolveRelationship()
+int SP::cSPCreatureSpeciesMission::GetRelationship()
 {
     return GetGoalState()->Resolve(&mSpeciesKey, 0, 0);
 }
@@ -688,7 +626,7 @@ void MissionStub::FUN_00c2ebc0()
 }
 
 // @ 0x00c2ec30
-unsigned int MissionProgressLayout::GetProgressLayoutID()
+unsigned int SP::cSPCreatureMission::GetProgressLayoutID()
 {
     unsigned int result = 0;
     void* properties = ((void* (__thiscall*)(void*))(*(void***)this)[0xc0 / 4])(this);
@@ -1617,13 +1555,10 @@ char Mission::FUN_00c30150(int param)
 }
 
 // @ 0x00c301c0
-void SP::cSPCreatureSpeciesMission::InitFromCreature(int pCreature)
+void SP::cSPCreatureSpeciesMission::Init(SP::cSPCreatureBase* pCreature)
 {
-    int* s = (int*)pCreature;
-    mSpeciesKey.mInstance = s[0xb28 / 4];
-    mSpeciesKey.mType = s[0xb2c / 4];
-    mSpeciesKey.mGroup = s[0xb30 / 4];
-    int* o = (int*)((cSPCreatureBase_c301c0*)pCreature)->FUN_00c0c1a0();
+    mSpeciesKey = pCreature->mSpeciesKey;
+    int* o = (int*)pCreature->GetArchetype();
     if (o != 0) {
         mNumToKillForFearful = o[0x3fc / 4];
         mNumToKillForExtinction = o[0x400 / 4];
