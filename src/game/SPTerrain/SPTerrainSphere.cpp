@@ -904,10 +904,10 @@ extern float g_ZeroX;                                   // 0x016c9e8c
 extern float g_ZeroY;                                   // 0x016c9e90
 extern float g_ZeroZ;                                   // 0x016c9e94
 extern float g_Ident[9];                                // 0x016c9f24 (3x3 block to 0x016c9f44)
-extern uint32_t* g_16f6ee0;                                      // 0x016f6ee0 (pointer to state flags)
+uint32_t* gpLayerRenderedFlags;                                  // 0x016f6ee0
 extern void* g_16c9e68;                                          // 0x016c9e68
 extern void* g_16c9f5c;                                          // 0x016c9f5c
-extern bool g_15b14e8;                                           // 0x015b14e8
+bool gClearAfterLayerRTT = true;                                // 0x015b14e8
 struct Vec3f { float x, y, z; };
 struct cQuad {
     char pad0[8];
@@ -1892,9 +1892,7 @@ void ClipBrushPoly(cBrushVertex* verts, int* numVerts, const cSPVector3_s00fa_b2
 namespace SP {
 extern cSPVector3_s00fa_b2b0 gCubeFacePlanes[6][4];   // 0x016d6fa8: 4 edge planes per cube face
 }
-namespace SP {
-extern uint8_t    gCubeFaceAxes[3][4];     // 0x01490418: {0,1,2}, {2,0,1}, {1,2,0}
-}
+extern const uint8_t kCubeFaceAxes[3][4] = { {0,1,2,0}, {2,0,1,0}, {1,2,0,0} };   // 0x01490418
 namespace SP {
 static __forceinline cCubeMapCoord_s00fa_b2b0 ToCubeMapCoord(const cSPVector3_s00fa_b2b0& p)
 {
@@ -2007,7 +2005,7 @@ struct Rect4 { uint32_t v[4]; };     // 16-byte rect returned by the state manag
 extern Rect4 g_16ca590;              // 0x016ca590
 extern uint32_t g_16ca5a0;           // 0x016ca5a0  static-init guard
 extern uint32_t g_16f65a0;           // 0x016f65a0  active vertex descriptor
-extern uint32_t g_16c9e78;           // 0x016c9e78  wanted vertex descriptor
+uint32_t gWantedVertexDescriptor;    // 0x016c9e78
 extern uint32_t g_16f9110;           // 0x016f9110  soft-state-dirty flags
 extern uint8_t  g_16ca3d4[];         // 0x016ca3d4  terrain-editor rect-id table
 extern void*    g_sAppProps;         // 0x015fd918  SP::App::sAppProperties
@@ -2812,25 +2810,26 @@ virtual void v60();
 extern uint32_t g_16fa3a8;          // 0x016fa3a8 raster stage dirty bits
 extern uint32_t g_16f9674;          // 0x016f9674
 extern uint8_t g_15b11a0[];          // 0x015b11a0
-extern uint32_t g_15b1150[];       // 0x015b1150
-extern uint32_t g_15b115c[];       // 0x015b115c
-extern uint32_t g_15b1168[];       // 0x015b1168
+uint32_t gPlanetPassMaterials[3][3] = {   // 0x015b1150: material hash per [planet type class][pass mode]
+    { 0x1ef76889u, 0x5b65f1f4u, 0x7090963cu },
+    { 0xd71823f4u, 0x89551053u, 0xc7b9538fu },
+    { 0x3d9d6417u, 0xa2c0f712u, 0x6a437daeu },
+};
 extern uint32_t* g_16c9e44[6];     // 0x016c9e44
-extern uint8_t g_1490418[];         // 0x01490418
 extern void __cdecl SetTexture(int slot, uint32_t h);             // 0x006dd2e0
 extern bool __cdecl LockDraw(int a, int b, float** out, void* info);   // 0x006ddcc0
 extern void __cdecl IssueDraw(int a, uint32_t b);                 // 0x006ddd10
 extern uint32_t g_15b11f0;                                          // 0x015b11f0
-extern uint32_t g_15b14c8;                                          // 0x015b14c8
+uint32_t gScatterTextureSize = 256;      // 0x015b14c8
 extern const float k_13ec4d8;                                       // 0x013ec4d8
 extern const float g_16c9e8c;                                       // 0x016c9e8c
 extern const float g_16c9e90;                                       // 0x016c9e90
 extern const float g_16c9e94;                                       // 0x016c9e94
 extern const float g_16c9f24;                                       // 0x016c9f24
 extern const float g_hkRealOne;                                     // 0x01485720 (_HK_REAL_ONE)
-extern const float g_15b14c0;                                       // 0x015b14c0
-extern const float g_15b14c4;                                       // 0x015b14c4
-extern uint8_t     g_16ca5a5;                                       // 0x016ca5a5
+float gScatterMaxLengthChange = 10.0f;   // 0x015b14c0
+float gScatterMaxMoveDistance = 100.0f;  // 0x015b14c4
+uint8_t gScatterTrackingEnabled;          // 0x016ca5a5
 extern void __cdecl IssueScatterShader(uint32_t id, uint32_t a, uint32_t b);   // 0x00777ae0
 extern "C" float __cdecl sqrtf(float);
 extern "C" float __cdecl fabsf(float);
@@ -5049,7 +5048,7 @@ void cTerrainSphere_s00f9_77c0::RenderWater(uint32_t a, uint32_t b)
 // @ 0x00f981d0
 void cTerrainSphere_s00f9_77c0::RenderAtmosphere(uint32_t a, uint32_t b)
 {
-    uint32_t want = g_16c9e78;
+    uint32_t want = gWantedVertexDescriptor;
     uint32_t have = g_16f65a0;
     if (!have || !rw_VertexDescriptor_AreEqual((void*)have, (void*)want))
         g_16f9110 |= 0x100000;
@@ -6776,7 +6775,7 @@ void cTerrainSphere_s00f9_d080::UpdateScatterTexture(int face, void* raster, con
 // @ 0x00f9df20
 void cTerrainSphere7::UpdateScatter(cScatterViewer* pViewer, Raster_s00f9_df20* pRaster, const void* pData, uint32_t arg)
 {
-    if (g_16ca5a5) {
+    if (gScatterTrackingEnabled) {
         if (mScatterState == 6) {
             cSPTransform_s00f9_df20 xform;
             pViewer->GetTransform(&xform);
@@ -6793,7 +6792,7 @@ void cTerrainSphere7::UpdateScatter(cScatterViewer* pViewer, Raster_s00f9_df20* 
                                  + xform.mOffset.y * xform.mOffset.y
                                  + xform.mOffset.x * xform.mOffset.x);
 
-            if (dist > g_15b14c4 || fabsf(lenOld - lenNew) > g_15b14c0)
+            if (dist > gScatterMaxMoveDistance || fabsf(lenOld - lenNew) > gScatterMaxLengthChange)
                 mScatterState = -1;
             else
                 mScatterState = 0;
@@ -6860,7 +6859,7 @@ void cScatterSphere::InitScatterTexture2()
     FUN_0067dda0();
     ResMgr* res = GetResMgr();
     g_imageSlot2.GetImageResource(
-        res->CreateTexture(0x7ef570ccu, g_15b11f0, g_15b14c8, g_15b14c8, 1, 0x1009, 0x15, 0));
+        res->CreateTexture(0x7ef570ccu, g_15b11f0, gScatterTextureSize, gScatterTextureSize, 1, 0x1009, 0x15, 0));
 
     g_scatterViewer2.Init(false);
     g_scatterViewer2.SetImage(g_pScatterTex2->mpImage);
@@ -6876,8 +6875,8 @@ void cScatterSphere::InitScatterTexture2()
     cViewQuad quad;
     quad.x = 0;
     quad.y = 0;
-    quad.width = g_15b14c8;
-    quad.height = g_15b14c8;
+    quad.width = gScatterTextureSize;
+    quad.height = gScatterTextureSize;
     g_scatterViewer2.SetQuad((uint16_t*)&quad);
 }
 
@@ -6945,7 +6944,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
     CfgBlock* cfg = &terrain->GetState()->cfg;
     Material* mat;
     if (type & 1) {
-        mat = GetMaterialManager()->GetMaterial(g_15b1150[mode]);
+        mat = GetMaterialManager()->GetMaterial(gPlanetPassMaterials[0][mode]);
         switch (mode) {
         case 0:
             tex[0] = *g_16c9e44[face];
@@ -6961,7 +6960,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
             break;
         }
     } else if (type == 2) {
-        mat = GetMaterialManager()->GetMaterial(g_15b115c[mode]);
+        mat = GetMaterialManager()->GetMaterial(gPlanetPassMaterials[1][mode]);
         switch (mode) {
         case 0:
             tex[0] = *g_16c9e44[face];
@@ -6977,7 +6976,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
             break;
         }
     } else if (type == 4) {
-        mat = GetMaterialManager()->GetMaterial(g_15b1168[mode]);
+        mat = GetMaterialManager()->GetMaterial(gPlanetPassMaterials[2][mode]);
         switch (mode) {
         case 0:
             tex[0] = *g_16c9e44[face];
@@ -7011,7 +7010,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
     float sgn = (face & 1) ? -1.0f : 1.0f;
     float sv[3];
     sv[0] = sgn; sv[1] = 1.0f; sv[2] = sgn;
-    const uint8_t* ax = &g_1490418[(face >> 1) * 4];
+    const uint8_t* ax = kCubeFaceAxes[face >> 1];
     int i0 = ax[0], i1 = ax[1], i2 = ax[2];
     TerrainParams* tp = terrain->params;
     float p0 = sv[i0], p1 = sv[i1], p2 = sv[i2];
@@ -9023,13 +9022,13 @@ void cTerrainSphere_s00fa_5610::DrawLayerRTT(void** a1, void* a2, void*)
     bool bRefl = props->GetDescription(0xf1a9135a);
     bool bSecond = props->GetDescription(0x797fcd8c);
 
-    *g_16f6ee0 &= ~2u;
+    *gpLayerRenderedFlags &= ~2u;
     if (bBase) {
         if (g_16c9e68 == 0)
             FUN_00f96b40();
         if (!mStaticRTTValid) {
             FUN_00fa3860(*a1, a2);
-            *g_16f6ee0 |= 2u;
+            *gpLayerRenderedFlags |= 2u;
         }
     } else {
         if (mpFaceQuads)
@@ -9037,19 +9036,19 @@ void cTerrainSphere_s00fa_5610::DrawLayerRTT(void** a1, void* a2, void*)
         if (g_16c9e68 != 0)
             FUN_00f96c60();
     }
-    *g_16f6ee0 &= ~8u;
+    *gpLayerRenderedFlags &= ~8u;
     if (bRefl) {
         if (g_16c9f5c == 0)
             FUN_00f9e280();
         if (!mStaticRTTValid) {
             FUN_00f9c470(*a1, a2);
-            *g_16f6ee0 |= 8u;
+            *gpLayerRenderedFlags |= 8u;
         }
     } else {
         if (g_16c9f5c != 0)
             ShutdownScatterTexture2();
     }
-    if (g_15b14e8 && (bRefl || bBase))
+    if (gClearAfterLayerRTT && (bRefl || bBase))
         ((cViewer_s00fa_5610*)*a1)->Clear(6);
 
     if (bSecond) {
@@ -10619,7 +10618,7 @@ static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSP
             cRibbonFacePoly& poly = list->back();
             poly.resize(numVerts);
 
-            const uint8_t* axes = gCubeFaceAxes[face >> 1];
+            const uint8_t* axes = kCubeFaceAxes[face >> 1];
             float sign = (face & 1) ? -1.0f : 1.0f;
             float flip[3];
             flip[0] = sign;
