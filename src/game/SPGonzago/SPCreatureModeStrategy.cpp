@@ -357,11 +357,11 @@ extern float kTwoPow32;        // 0x013f4fd0  4.2949673e+09f (int -> float, nega
 extern float kFloatMax;        // 0x0147a528  3.402823466e+38F
 extern float kRealOne;         // 0x01485720  _HK_REAL_ONE
 extern float kRealZero;        // 0x01485378  _HK_REAL_ZERO
-extern float kTier0Height;     // 0x01582e38
-extern float kTier1Height;     // 0x01582e3c
-extern float kTier2Height;     // 0x01582e40
-extern float kTier3Height;     // 0x01582e44
-extern float kTierMaxHeight;   // 0x01582e54  clamp ceiling for mClampedValue
+float kTier0Height = 1000.0f;     // 0x01582e38
+float kTier1Height = 2000.0f;     // 0x01582e3c
+float kTier2Height = 3000.0f;     // 0x01582e40
+float kTier3Height = 4000.0f;     // 0x01582e44
+float kTierMaxHeight = 9999.0f;   // 0x01582e54  clamp ceiling for mClampedValue
 extern float kViewScale1;      // 0x01582fc4
 extern float kViewScale2;      // 0x01582fc8
 extern float kViewScale3;      // 0x01582fcc
@@ -372,9 +372,7 @@ extern unsigned int g_0145f8d8;    // 0x0145f8d8  serialized blob sub-version
 extern unsigned char g_015829b8;   // 0x015829b8  var-list descriptor table
 extern char g_01654c10;            // 0x01654c10  "space" game-mode record
 extern char g_01654c01;            // 0x01654c01  "creature" game-mode record
-extern float g_0169e13c;   // 0x0169e13c  last-seen avatar x
-extern float g_0169e140;   // 0x0169e140  last-seen avatar y
-extern float g_0169e144;   // 0x0169e144  last-seen avatar z
+Vector3 gLastAvatarPosition;   // last-seen avatar position
 #pragma pack(push, 4)
 #pragma pack(pop)
 struct Vector3_s00d2_dd20 { float x, y, z; };
@@ -392,7 +390,7 @@ struct CreatureModeState {
     float         mPrevY;           // +0x48
     float         mPrevZ;           // +0x4c
 };
-extern CreatureModeState g_0169e370;   // 0x0169e370
+CreatureModeState gCreatureModeState;   // 0x0169e370
 class cAvatar;
 class cTerrainSphere {
 public:
@@ -981,7 +979,7 @@ struct CScatterMgr {
   void PlaceIndexed(void* node, int idx, int zero);       // 0x00b09b80 (ret 0xC)
 };
 CScatterMgr* FUN_00b3d440();                               // 0x00b3d440
-float g_collisionRadiusSq;                                 // 0x01582f38
+float gCollisionRadiusSq = 25.0f;                                 // 0x01582f38
 // ---- items of slice s00d38930 end
 
 // ---- items of slice s00d3a830 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1522,7 +1520,6 @@ extern float g_01582f28;
 extern float g_01582f2c;
 extern float g_01582f30;
 extern int g_01582f34;
-extern float g_01582f38;
 extern float g_01582f3c;
 extern float g_01582f40;
 extern float g_01582f44;
@@ -1534,14 +1531,7 @@ extern float g_01582f58;
 extern float g_01582f5c;
 extern float g_01582f60;
 extern float g_01582f64;
-extern float g_01582f68;
-extern float g_01582f6c;
-extern float g_01582f70;
-extern float g_01582f74;
-extern float g_01582f78;
-extern float g_01582f7c;
 extern float g_01582f80;
-extern float g_01582f84;
 extern float g_01582f88;
 extern float g_01582f8c;
 extern float g_01582f90;
@@ -2009,7 +1999,6 @@ struct cDOMNode { void* GetParent(); };                          // 0x00ff0420
 
 // ---- items of slice s00d425f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744
-extern int g_169e370;                                                 // 0x0169e370
 extern void* __cdecl FUN_00cd7d10();
 extern void* __cdecl FUN_00d3d420();
 extern void* __cdecl FUN_00bbf9b0();
@@ -3228,14 +3217,14 @@ AppObj* __cdecl App_s00d4_1a70();                // 0x0067dd10
 // ---- items of slice s00d41a70 end
 
 // ---- items of slice s00d48010 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kSearchRadius0;                   // 0x01582f68
-extern const float kSearchRadius1;                   // 0x01582f6c
-extern const float kSlotRadius0;                     // 0x01582f70
-extern const float kSlotRadius1;                     // 0x01582f74
-extern const float kChanceNear;                      // 0x01582f78
-extern const float kChanceFar;                       // 0x01582f7c
+float kSearchRadius0 = 0.5f;                   // 0x01582f68
+float kSearchRadius1 = 0.5f;                   // 0x01582f6c
+float kSlotRadius0 = 0.5f;                     // 0x01582f70
+float kSlotRadius1 = 0.5f;                     // 0x01582f74
+float kChanceNear = 1.0f;                      // 0x01582f78
+float kChanceFar = 0.3f;                       // 0x01582f7c
 extern const float kMsToSec;                        // 0x013f9428 (0.001f)
-extern const float kTimerLimit;                      // 0x01582f84
+float kTimerLimit = 20.0f;                      // 0x01582f84
 void operator delete[](void* p);   // 0x00f47380
 struct ItemPair { uint32_t a, b; };
 struct ItemVector
@@ -3345,13 +3334,13 @@ extern cUILayoutManager* gUILayoutManager;   // 0x016c7aa4
 
 // ---- items of slice s00d38a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1485720;   // 0x01485720  _HK_REAL_ONE = 1.0f
-extern float g_1582e90;   // 0x01582e90  10.0f
-extern float g_1582e94;   // 0x01582e94  50.0f
-extern float g_1582e98;   // 0x01582e98  10.0f
-extern float g_1582e9c;   // 0x01582e9c   1.0f
-extern float g_1582ea0;   // 0x01582ea0   1.5f
-extern float g_1582ea4;   // 0x01582ea4   3.0f
-extern float g_1582eac;   // 0x01582eac  20.0f
+float kForageRadiusScaleMode3 = 10.0f;   // 0x01582e90  10.0f
+float kForageRadiusScaleMode4 = 50.0f;   // 0x01582e94  50.0f
+float kForageRadiusScaleMode5 = 10.0f;   // 0x01582e98  10.0f
+float kForageRadiusScaleMode6 = 1.0f;   // 0x01582e9c   1.0f
+float kForageRadiusScaleMode7 = 1.5f;   // 0x01582ea0   1.5f
+float kForageRadiusScaleMode8 = 3.0f;   // 0x01582ea4   3.0f
+float kForageRadiusMode9 = 20.0f;   // 0x01582eac  20.0f
 struct cForageRadiusSource {
     char  mPad_0000[0x358];
     float mRadius;                                        // +0x358
@@ -3885,14 +3874,14 @@ __declspec(noinline) double GetTierHeight(int tier)
 // @ 0x00d2e480
 void SetClampedValue(float value)
 {
-    g_0169e370.mClampedValue = value;
+    gCreatureModeState.mClampedValue = value;
 }
 
 // @ 0x00d2e4a0
 void SetCreatureDisplayMode(int mode, char apply)
 {
-    int prev = g_0169e370.mMode;
-    g_0169e370.mMode = mode;
+    int prev = gCreatureModeState.mMode;
+    gCreatureModeState.mMode = mode;
     if (prev != mode) {
         cAvatar* avatar = NounManager_s00d2_dd20()->GetAvatar();
         FUN_00bc97f0(0x100000, 0, kFloatMax, 0);
@@ -3918,22 +3907,22 @@ void RefreshViewScale()
 {
     cAvatar* avatar = NounManager_s00d2_dd20()->GetAvatar();
     switch (avatar->mpSpecies->mMode) {
-    case 1: g_0169e370.mViewScale = kViewScale1; break;
-    case 2: g_0169e370.mViewScale = kViewScale2; break;
-    case 3: g_0169e370.mViewScale = kViewScale3; break;
-    case 4: g_0169e370.mViewScale = kViewScale4; break;
-    case 5: g_0169e370.mViewScale = kViewScale5; break;
-    default: g_0169e370.mViewScale = 0.0f; break;
+    case 1: gCreatureModeState.mViewScale = kViewScale1; break;
+    case 2: gCreatureModeState.mViewScale = kViewScale2; break;
+    case 3: gCreatureModeState.mViewScale = kViewScale3; break;
+    case 4: gCreatureModeState.mViewScale = kViewScale4; break;
+    case 5: gCreatureModeState.mViewScale = kViewScale5; break;
+    default: gCreatureModeState.mViewScale = 0.0f; break;
     }
 
-    if (g_0169e370.mPrevX != g_0169e13c || g_0169e370.mPrevY != g_0169e140
-        || g_0169e370.mPrevZ != g_0169e144) {
+    if (gCreatureModeState.mPrevX != gLastAvatarPosition.x || gCreatureModeState.mPrevY != gLastAvatarPosition.y
+        || gCreatureModeState.mPrevZ != gLastAvatarPosition.z) {
         if (!GetAchievements(0x4913ee1)->FUN_00675e80()
             && GetCurrentGameMode() != &g_01654c10) {
             const Vector3_s00d2_dd20* pos = avatar->mLocomotive.GetPosition();
-            double dx = (double)g_0169e370.mPrevX - (double)pos->x;
-            double dy = (double)g_0169e370.mPrevY - (double)pos->y;
-            double dz = (double)g_0169e370.mPrevZ - (double)pos->z;
+            double dx = (double)gCreatureModeState.mPrevX - (double)pos->x;
+            double dy = (double)gCreatureModeState.mPrevY - (double)pos->y;
+            double dz = (double)gCreatureModeState.mPrevZ - (double)pos->z;
             float dist = (float)sqrt(dz * dz + (dy * dy + dx * dx));
             int radius = GetAchievements(0x4913ee1)->FUN_006766e0();
             float fr = (float)radius;
@@ -3943,15 +3932,15 @@ void RefreshViewScale()
                 GetAchievements(0x4913ee1)->Award();
         }
     }
-    g_0169e370.mPrevX = g_0169e13c;
-    g_0169e370.mPrevY = g_0169e140;
-    g_0169e370.mPrevZ = g_0169e144;
+    gCreatureModeState.mPrevX = gLastAvatarPosition.x;
+    gCreatureModeState.mPrevY = gLastAvatarPosition.y;
+    gCreatureModeState.mPrevZ = gLastAvatarPosition.z;
 }
 
 // @ 0x00d2e720
 void RecomputeZoom()
 {
-    g_0169e370.mZoom = kRealOne;
+    gCreatureModeState.mZoom = kRealOne;
 
     cAvatarProfile* profile = GetEditorSpeciesManager()->GetAvatarProfile();
     if (profile == 0)
@@ -3967,11 +3956,11 @@ void RecomputeZoom()
     if (count == 0)
         return;
 
-    int index = (count <= g_0169e370.mSelectedIndex) ? count : g_0169e370.mSelectedIndex;
+    int index = (count <= gCreatureModeState.mSelectedIndex) ? count : gCreatureModeState.mSelectedIndex;
     if (span < array[index].x)
-        g_0169e370.mZoom = array[index].x / span;
+        gCreatureModeState.mZoom = array[index].x / span;
     else if (array[index].y < span)
-        g_0169e370.mZoom = array[index].y / span;
+        gCreatureModeState.mZoom = array[index].y / span;
 }
 
 // @ 0x00d2e800
@@ -3979,7 +3968,7 @@ double GetRecomputedZoom(cAvatar* avatar)
 {
     if (avatar != 0 && ((unsigned char)(avatar->mFlagsB58.mFlag9) & 1))
         RecomputeZoom();
-    return g_0169e370.mZoom;
+    return gCreatureModeState.mZoom;
 }
 
 // @ 0x00d2e830
@@ -4001,10 +3990,10 @@ int GetTierForTerrain()
 void cCreatureModeStrategy::NotifyEvent(float amount)
 {
     if (amount != kRealZero) {
-        float v = g_0169e370.mClampedValue + amount;
+        float v = gCreatureModeState.mClampedValue + amount;
         float hi = kTierMaxHeight;
         float* pf = (hi > v) ? &v : &kTierMaxHeight;
-        g_0169e370.mClampedValue = *pf;
+        gCreatureModeState.mClampedValue = *pf;
 
         NounManager_s00d2_dd20()->GetCurrentTerrainSphere()->mHeight += amount;
 
@@ -4032,10 +4021,10 @@ void cCreatureModeStrategy::NotifyEvent(float amount)
 // @ 0x00d2e980
 void ResetCreatureModeState()
 {
-    memset(&g_0169e370, 0, 0x50);
-    g_0169e370.mFlags38 |= 0x40000000;
-    g_0169e370.mFlags3c |= 0x20;
-    g_0169e370.mMode = 1;
+    memset(&gCreatureModeState, 0, 0x50);
+    gCreatureModeState.mFlags38 |= 0x40000000;
+    gCreatureModeState.mFlags3c |= 0x20;
+    gCreatureModeState.mMode = 1;
 }
 
 // @ 0x00d2e9b0
@@ -4044,10 +4033,10 @@ bool cVarListSerializer_s00d2_dd20::Load(unsigned int version)
     mBits38[0] = 0;
     mBits38[1] = 0;
     mBits38[2] = 0;
-    memset(&g_0169e370, 0, 0x50);
-    g_0169e370.mFlags38 |= 0x40000000;
-    g_0169e370.mFlags3c |= 0x20;
-    g_0169e370.mMode = 1;
+    memset(&gCreatureModeState, 0, 0x50);
+    gCreatureModeState.mFlags38 |= 0x40000000;
+    gCreatureModeState.mFlags3c |= 0x20;
+    gCreatureModeState.mMode = 1;
 
     cVarListSerializer_s00d2_dd20 s(this, &g_015829b8, 0x1a80d26);
     bool ok = s.Serialize(version);
@@ -4361,19 +4350,19 @@ float __cdecl FUN_00d38a30(int mode, cSPCreatureBase* creature)
     case 2:
         return radius;
     case 3:
-        return g_1582e90 * radius;
+        return kForageRadiusScaleMode3 * radius;
     case 4:
-        return g_1582e94 * radius;
+        return kForageRadiusScaleMode4 * radius;
     case 5:
-        return g_1582e98 * radius;
+        return kForageRadiusScaleMode5 * radius;
     case 6:
-        return g_1582e9c * radius;
+        return kForageRadiusScaleMode6 * radius;
     case 7:
-        return g_1582ea0 * radius;
+        return kForageRadiusScaleMode7 * radius;
     case 8:
-        return g_1582ea4 * radius;
+        return kForageRadiusScaleMode8 * radius;
     case 9:
-        return g_1582eac;
+        return kForageRadiusMode9;
     default:
         return 1.0f;
     }
@@ -4495,7 +4484,7 @@ void FUN_00d38d80(char param_1)
 // @ 0x00d38dd0
 void FUN_00d38dd0(int param_1, CCollisionNoun* param_2, int param_3, int param_4, int param_5, int param_6, float* param_7)
 {
-  if (param_7[0] * param_7[0] + param_7[1] * param_7[1] + param_7[2] * param_7[2] > g_collisionRadiusSq) {
+  if (param_7[0] * param_7[0] + param_7[1] * param_7[1] + param_7[2] * param_7[2] > gCollisionRadiusSq) {
     if (param_2->mSlot20() == 0x2C9CC91) {
       CCollisionEntry* entry = (CCollisionEntry*)param_2->mSlot0c(0x2C9CC8E);
       if (entry != 0 && entry->mField16c == 0) {
@@ -5973,15 +5962,15 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetFloat(pl, 0xb67c4f9au, g_01582f88);
         GetFloat(pl, 0xf5c2bf12u, g_01582f8c);
         GetFloat(pl, 0x3964a33du, g_01582f90);
-        GetFloat(pl, 0x11074694u, g_01582e38);
-        GetFloat(pl, 0x2c73027u, g_01582e3c);
-        GetFloat(pl, 0x2c73028u, g_01582e40);
-        GetFloat(pl, 0x2c73029u, g_01582e44);
+        GetFloat(pl, 0x11074694u, kTier0Height);
+        GetFloat(pl, 0x2c73027u, kTier1Height);
+        GetFloat(pl, 0x2c73028u, kTier2Height);
+        GetFloat(pl, 0x2c73029u, kTier3Height);
         GetFloat(pl, 0x12292735u, g_0169e27c);
         GetFloat(pl, 0x32292736u, g_01582e48);
         GetFloat(pl, 0x92292737u, g_01582e4c);
         GetFloat(pl, 0x12292738u, g_01582e50);
-        GetFloat(pl, 0x8c248961u, g_01582e54);
+        GetFloat(pl, 0x8c248961u, kTierMaxHeight);
         GetInt(pl, 0xf15cd7e4u, g_01582e58);
         GetInt(pl, 0x51cbead0u, g_01582e5c);
         g_01582e58 *= 1000;
@@ -6030,8 +6019,8 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetPropertyAsVector2(pl, 0xd0fc1cacu, g_01583330);
         GetFloat(pl, 0xe11cb6ccu, g_01582f30);
         GetInt(pl, 0xdb370fb5u, g_01582f34);
-        GetFloat(pl, 0xbf5e5d72u, g_01582f38);
-        g_01582f38 = g_01582f38 * g_01582f38;
+        GetFloat(pl, 0xbf5e5d72u, gCollisionRadiusSq);
+        gCollisionRadiusSq = gCollisionRadiusSq * gCollisionRadiusSq;
         GetFloat(pl, 0x65525b4eu, g_01582f3c);
         GetFloat(pl, 0x6459830bu, g_01582f40);
         GetFloat(pl, 0xfd87b588u, g_01582f44);
@@ -6050,14 +6039,14 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetBool(pl, 0xf7e9bdeeu, g_01582df6);
         GetFloat(pl, 0x5e352b93u, g_01582f64);
         GetFloat(pl, 0xa6a4f0bu, g_0169e28c);
-        GetFloat(pl, 0x41752dd5u, g_01582f68);
-        GetFloat(pl, 0xda14d908u, g_01582f6c);
-        GetFloat(pl, 0x90c1b65cu, g_01582f70);
-        GetFloat(pl, 0xa3e580f3u, g_01582f74);
-        GetFloat(pl, 0x4e229d3eu, g_01582f78);
-        GetFloat(pl, 0x832f6d3du, g_01582f7c);
+        GetFloat(pl, 0x41752dd5u, kSearchRadius0);
+        GetFloat(pl, 0xda14d908u, kSearchRadius1);
+        GetFloat(pl, 0x90c1b65cu, kSlotRadius0);
+        GetFloat(pl, 0xa3e580f3u, kSlotRadius1);
+        GetFloat(pl, 0x4e229d3eu, kChanceNear);
+        GetFloat(pl, 0x832f6d3du, kChanceFar);
         GetFloatOutOfLine(pl, 0x553c6e30u, g_01582f80);
-        GetFloatOutOfLine(pl, 0x4d5f54b6u, g_01582f84);
+        GetFloatOutOfLine(pl, 0x4d5f54b6u, kTimerLimit);
         GetFloatOutOfLine(pl, 0x5933f8f4u, g_01582fa4);
         GetFloatOutOfLine(pl, 0x397b295au, g_01582fa8);
         GetBoolOutOfLine(pl, 0x42b6c4b6u, g_0169e291);
@@ -6838,7 +6827,7 @@ void __cdecl sUpdateMinimap(float dt)
             cOwner* owner = e->mpOwner;
             if (owner != avatar->GetInfo()) {
                 cOwner* o2 = e->mpOwner;
-                if (g_169e370 < o2->mRangeMin || g_169e370 > o2->mRangeMax) {
+                if (gCreatureModeState.mSelectedIndex < o2->mRangeMin || gCreatureModeState.mSelectedIndex > o2->mRangeMax) {
                     continue;
                 }
             }
