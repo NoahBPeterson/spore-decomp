@@ -1,7 +1,4 @@
 // addresses retail relocates here, named so the build relocates them too
-int Info_AddOffset(void* p);  // 0x00692ca0
-void ClearBuffer(signed char** p);  // 0x00692fb0
-extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00c7e9f0();
 extern "C" void FUN_00cd44e0();
 extern "C" const char g_13ec47c[];
@@ -23,6 +20,13 @@ extern "C" const char g_1474f28[];
 #include "SP/cPlanetModel.h"
 #include "SP/cSPTimer.h"
 #include "SP/cInteractionAgent.h"
+#include "SP/NoOp.h"
+#include "SP/GameMode.h"
+#include "SP/SPUISpaceFuncs.h"
+#include "SP/LoadSaveHelp.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "nSPBehaviorTree/Stimuli.h"
+#include "eastl/string.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern float  g_1485720;                               // 0x01485720 (1.0f)
@@ -138,9 +142,6 @@ struct CivMgrStub {
 };
 struct Vector24Stub {
     void PushUnique(u32 id);
-};
-struct EffStub {
-    void* FUN_00bc97f0(int a, int b, float c, int d);       // 0x00bc97f0 ret 0x10
 };
 struct VObjStub {
     virtual void v00();
@@ -712,7 +713,6 @@ extern "C" void* __cdecl SP_PlanetModel();                          // 0x00b3d35
 extern "C" int   __cdecl SP_GetAverageRadius(void*, const void*);   // 0x00b7e840
 extern "C" void* __cdecl SP_LayerManager();                         // 0x0067cb20
 extern "C" void* __cdecl SP_PropertyManager();                      // 0x0067de30
-extern "C" void  __fastcall FUN_00695b40(void*, void*, void*, const wchar_t*);// 0x00695b40
 extern "C" void* __cdecl FUN_00c6f660(void*);                       // 0x00c6f660
 extern "C" bool  __cdecl FUN_00c9f490(void*, void*);                // 0x00c9f490 (ret 8)
 extern "C" void  __cdecl FUN_00b452f0(void*);                       // 0x00b452f0
@@ -751,7 +751,6 @@ struct IDummy {
     void __thiscall Rel();               // 0x00a05270
 };
 extern "C" bool  __cdecl SP_GetPropertyAsVector3(void*, uint32_t, void*); // 0x006a1110
-extern "C" uint64_t __fastcall FUN_00bc3190(void*);                 // 0x00bc3190 GetElapsedTime
 extern const float g_1485720_s00c9_ffd0;   // 1.0f
 extern const float g_13ec4b8_s00c9_ffd0;   // 1e-08f
 static void* g_01654c10 = (void*)0x01654c10;   // game-mode sentinel
@@ -765,7 +764,10 @@ struct Obj {
     void* vptr34;         // +0x34 subobject vptr
     char  pad38[0xc4 - 0x38];
     char  propC4[0x20];   // +0xc4 (PropertyPairRead source)
-    char  pade4[0xb1c - 0xe4];
+    char  pade4[0x7d0 - 0xe4];
+    SP::cSPTimer mTimer7D0;  // +0x7d0
+    unsigned mDuration7F0; // +0x7f0
+    char  pad7f4[0xb1c - 0x7f4];
     int   mLocomotion;    // +0xb1c
     char  padb20[0xbc0 - 0xb20];
     void* mpArray;        // +0xbc0
@@ -1535,12 +1537,8 @@ struct EastlString {
 };
 void __cdecl FUN_013c4400(void);
 void __cdecl FUN_013c4420(void);
-void __cdecl FUN_00f47380(void*);                       // operator delete
 void* __cdecl FUN_00401090(void);                       // editor species manager
 void* __cdecl FUN_00a206f0(void);                       // EA::Audio::GetSystemAT
-void* __cdecl FUN_00b5b800(void);                       // SP::GetCurrentGameMode
-unsigned __cdecl FUN_00435e90(void);                    // GetRecorderState
-void __cdecl FUN_00435ed0(void* space, unsigned value); // SP::cSPUISpace::KillSetiEffects
 void __cdecl FUN_00421cf0(void* message);               // SlotMessage::Destruct
 void __cdecl FUN_00d9a290(int a, void* b, void* c, void* d);
 void* __cdecl FUN_00883860(void);                        // EA::Messaging::GetServer
@@ -1652,6 +1650,9 @@ struct MessageBasicRC5 {
     int mRCFlags;           // +0x38
     char pad3c[4];
 };
+extern "C" const uint32_t g_1474b10[];   // 0x01474b10 per-mode recorder events
+extern "C" const uint32_t g_1474b04[];   // 0x01474b04
+extern "C" const uint32_t g_1474af8[];   // 0x01474af8
 struct Self6ff0 {
     char pad34[0x34];
     ObjectAt508 mSub34;     // +0x34
@@ -1678,7 +1679,6 @@ struct Self72a0 {
 // ---- items of slice s00ca6630 end
 
 // ---- items of slice s00ca75e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00f473a0(uint32_t size, const char* name, int a, int b, int c, int d);  // 0x00f473a0 operator_new
 extern "C" void* __cdecl FUN_0093c5a0(void* out, int value, int unused);                               // 0x0093c5a0 EA::ConvertToString16
 extern "C" char  __cdecl FUN_00ac8050(void* archive, int key, void* elem);                             // 0x00ac8050 read list element
 extern "C" void* __cdecl FUN_00b3d290(void* str, void* v);                                             // 0x00b3d290
@@ -1689,9 +1689,9 @@ extern float g_01485720;   // 0x01485720  _HK_REAL_ONE
 extern float g_01470f1c;   // 0x01470f1c
 extern float g_013eb1bc;   // 0x013eb1bc
 extern char  g_01654c04;   // 0x01654c04
-extern char  g_01667bac;   // 0x01667bac  ?gEmptyString16@eastl@@3PA_WA
+extern wchar_t g_01667bac[];   // 0x01667bac  ?gEmptyString16@eastl@@3PA_WA
 extern char  g_01667bad;   // 0x01667bad
-extern char  g_01667bae;   // 0x01667bae
+extern wchar_t g_01667bae[];   // 0x01667bae
 extern const wchar_t g_01565b2c[];  // 0x01565b2c
 extern const wchar_t g_01565b40[];  // 0x01565b40
 extern const wchar_t g_01565b54[];  // 0x01565b54
@@ -1703,7 +1703,6 @@ struct eWstring {
     void* mpEnd;
     void* mpCapacity;
     void* mAllocator;
-    void FUN_00423650(const wchar_t* first, const wchar_t* last);  // 0x00423650 eastl::wstring::assign
     void FUN_0056e2d0(const void* other);                          // 0x0056e2d0 eastl::wstring copy-ctor
     void FUN_00579a90(const wchar_t* p);                           // 0x00579a90 eastl::wstring::range_initialize
 };
@@ -1940,7 +1939,7 @@ public:
     uint32_t mUc84;            // +0xc84
     cGonzagoTimer mTimerC88;   // +0xc88
     cGonzagoTimer mTimerCA8;   // +0xca8
-    eWstring mName;            // +0xcc8
+    eastl::string16 mName;     // +0xcc8
     cGonzagoTimer mTimerCD8;   // +0xcd8
     uint8_t mPadCF8[4];
     IReleaseAt4* mPcfc;               // +0xcfc
@@ -1995,21 +1994,21 @@ static void buildListName(eWstring* name, int key)
         name->FUN_0056e2d0(&tmp);
         if (tmp.mpBegin
             && (int)(((char*)tmp.mpCapacity - (char*)tmp.mpBegin) & ~1u) > 2)
-            FUN_00f47380(tmp.mpBegin);
+            operator delete[](tmp.mpBegin);
     } else {
         eWstring tmp;
         FUN_0093c5a0(&tmp, key, -1);
         name->FUN_0056e2d0(&tmp);
         if (tmp.mpBegin
             && (int)(((char*)tmp.mpCapacity - (char*)tmp.mpBegin) & ~1u) > 2)
-            FUN_00f47380(tmp.mpBegin);
+            operator delete[](tmp.mpBegin);
     }
 }
 static void freeName(eWstring* name)
 {
     if (name->mpBegin
         && (int)(((char*)name->mpCapacity - (char*)name->mpBegin) & ~1u) > 2)
-        FUN_00f47380(name->mpBegin);
+        operator delete[](name->mpBegin);
 }
 using Simulator::cVehicle_s00ca_75e0;
 // ---- items of slice s00ca75e0 end
@@ -3092,10 +3091,6 @@ struct cObjectInstanceInventoryItem
     cObjectInstanceInventoryItem* Construct();         // 0x00c6f3d0
     void SetOwner(void* owner);                        // 0x00c6f5e0
 };
-struct Stimuli
-{
-    void ClearAll(int mask, int flags);                // 0x00bc98f0
-};
 struct GameGlobalAt78
 {
     void Func(void* owner, void* param);               // 0x00f1aff0
@@ -3771,34 +3766,34 @@ void CStub::FUN_00c9f7c0()
     if (p == *(int*)((char*)this + 0xb6c))
         return;
     int kind = *(int*)(p + 0x10);
-    EffStub* eff = (EffStub*)((char*)*(void**)((char*)this + 0xaf0) + 8);
-    eff->FUN_00bc97f0(1, 0, g_14749a8, 0);
+    Stimuli* eff = (Stimuli*)((char*)*(void**)((char*)this + 0xaf0) + 8);
+    eff->Add(1, 0, g_14749a8, 0);
     switch (kind) {
-    case 1: eff->FUN_00bc97f0(2, 0, g_14749a8, 0); return;
-    case 2: eff->FUN_00bc97f0(4, 0, g_14749a8, 0); return;
-    case 3: eff->FUN_00bc97f0(0x10, 0, g_14749a8, 0); return;
-    case 4: eff->FUN_00bc97f0(0x20, 0, g_14749a8, 0); return;
-    case 5: eff->FUN_00bc97f0(0x40, 0, g_14749a8, 0); return;
-    case 6: eff->FUN_00bc97f0(0x80, 0, g_14749a8, 0); return;
-    case 7: eff->FUN_00bc97f0(0x100, 0, g_14749a8, 0); return;
-    case 8: eff->FUN_00bc97f0(0x200, 0, g_14749a8, 0); return;
-    case 9: eff->FUN_00bc97f0(0x400, 0, g_14749a8, 0); return;
+    case 1: eff->Add(2, 0, g_14749a8, 0); return;
+    case 2: eff->Add(4, 0, g_14749a8, 0); return;
+    case 3: eff->Add(0x10, 0, g_14749a8, 0); return;
+    case 4: eff->Add(0x20, 0, g_14749a8, 0); return;
+    case 5: eff->Add(0x40, 0, g_14749a8, 0); return;
+    case 6: eff->Add(0x80, 0, g_14749a8, 0); return;
+    case 7: eff->Add(0x100, 0, g_14749a8, 0); return;
+    case 8: eff->Add(0x200, 0, g_14749a8, 0); return;
+    case 9: eff->Add(0x400, 0, g_14749a8, 0); return;
     case 10: {
-        eff->FUN_00bc97f0(0x800, 0, g_14749a8, 0);
-        void* r = eff->FUN_00bc97f0(0x800, 0, g_14749a8, 0);
+        eff->Add(0x800, 0, g_14749a8, 0);
+        Stimulus* r = eff->Add(0x800, 0, g_14749a8, 0);
         if (r != 0)
-            *(int*)((char*)r + 0xc) = 0;
+            r->pad0c[0] = 0;
         return;
     }
     case 11: {
-        eff->FUN_00bc97f0(0x800, 0, g_14749a8, 0);
-        void* r = eff->FUN_00bc97f0(0x800, 0, g_14749a8, 0);
+        eff->Add(0x800, 0, g_14749a8, 0);
+        Stimulus* r = eff->Add(0x800, 0, g_14749a8, 0);
         if (r != 0)
-            *(int*)((char*)r + 0xc) = 1;
+            r->pad0c[0] = 1;
         return;
     }
     case 12:
-        eff->FUN_00bc97f0(0x4000, 0, g_14749a8, 0);
+        eff->Add(0x4000, 0, g_14749a8, 0);
         return;
     }
 }
@@ -4119,11 +4114,9 @@ bool __thiscall Obj::BringGoalToAltitude(float* target)
 // @ 0x00ca0340
 int __thiscall Obj::TimerExpired()
 {
-    unsigned* self = (unsigned*)this;
-    int* timer = (int*)((char*)self + 0x7d0);
-    if (FUN_00feba90(timer)) {
-        uint64_t t = FUN_00bc3190(timer);
-        if (t < (uint64_t)self[0x7f0 / 4]) return 0xacf33281;
+    if (mTimer7D0.IsRunning()) {
+        uint64_t t = mTimer7D0.GetElapsedTime();
+        if (t < (uint64_t)mDuration7F0) return 0xacf33281;
     }
     return 0;
 }
@@ -4230,12 +4223,13 @@ void __thiscall Obj::ProcessEA()
 }
 
 // 0x00ca07f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ca07f0/s00ca07f0.cpp
-bool __cdecl FUN_00ca07f0(void* unused, void** range)
+extern "C" char g_01570858[];   // 0x01570858 cCombatant serializer list
+bool __cdecl FUN_00ca07f0(ProfileParent* parent, unsigned** range)
 {
-    void** begin = (void**)range[0];
-    void** end = (void**)range[1];
+    unsigned* begin = range[0];
+    unsigned* end = range[1];
     for (; begin != end; begin++) {
-        if (*begin) FUN_00695b40(range, *begin, (void*)0x1570858, L"cCombatant");
+        if (*begin) parent->AddChild(*begin, g_01570858, L"cCombatant");
     }
     return true;
 }
@@ -5439,7 +5433,7 @@ unsigned __fastcall FUN_00ca6f70(BlockList* self)
     }
 
     if (self->mpBlock != 0)
-        FUN_00f47380(self->mpBlock);
+        delete[] self->mpBlock;
 
     int* next = self->mpBlockPtr + 1;
     self->mpBlockPtr = next;
@@ -5472,7 +5466,7 @@ void Self6ff0::FUN_00ca6ff0(void* arg)
         FUN_00421cf0(&msg);
     }
 
-    if (FUN_00b5b800() == (void*)0x01654c10) {
+    if (SP::GetCurrentGameMode() == 0x01654c10) {
         if ((*(unsigned*)((char*)mpAf0 + 0x5fc) & 0x3000) == 0)
             return;
         if (mTimer2.GetElapsedTime() <= 10000)
@@ -5483,7 +5477,7 @@ void Self6ff0::FUN_00ca6ff0(void* arg)
         void* sys = FUN_00a206f0();
         if (sys)
             audio = ((unsigned (__thiscall*)(void*))(*(void***)sys)[0x20 / 4])(sys);
-        FUN_00435ed0(((void**)0x01474b10)[mB20], audio);
+        RecordEvent2(g_1474b10[mB20], audio);
         return;
     }
 
@@ -5499,8 +5493,8 @@ void Self6ff0::FUN_00ca6ff0(void* arg)
         void* obj = ((void* (__thiscall*)(void*, void*))
                      (*(void***)arg)[0x5c / 4])(arg, (void*)0x0137e8e0);
         if (obj != 0 && *(int*)((char*)obj + 0xb20) == 1) {
-            unsigned state = FUN_00435e90();
-            FUN_00435ed0(((void**)0x01474b04)[mB20], state);
+            unsigned state = GetRecorderState();
+            RecordEvent2(g_1474b04[mB20], state);
             return;
         }
     }
@@ -5509,7 +5503,7 @@ void Self6ff0::FUN_00ca6ff0(void* arg)
     void* sys = FUN_00a206f0();
     if (sys)
         audio = ((unsigned (__thiscall*)(void*))(*(void***)sys)[0x20 / 4])(sys);
-    FUN_00435ed0(((void**)0x01474af8)[mB20], audio);
+    RecordEvent2(g_1474af8[mB20], audio);
 }
 
 // @ 0x00ca71d0
@@ -5830,9 +5824,9 @@ Simulator::cVehicle_s00ca_75e0::cVehicle_s00ca_75e0()
     mTimerC88.FUN_00b63890();
     mTimerCA8.FUN_00b63890();
 
-    mName.mpBegin = &g_01667bac;
-    mName.mpEnd = &g_01667bac;
-    mName.mpCapacity = &g_01667bae;
+    mName.mpBegin = g_01667bac;
+    mName.mpEnd = g_01667bac;
+    mName.mpCapacity = g_01667bae;
 
     mTimerCD8.FUN_00b63890();
 
@@ -5843,8 +5837,8 @@ Simulator::cVehicle_s00ca_75e0::cVehicle_s00ca_75e0()
     mUd0c = 0;
     mBd10 = 0;
 
-    mWd14.mpBegin = &g_01667bac;
-    mWd14.mpEnd = &g_01667bac;
+    mWd14.mpBegin = g_01667bac;
+    mWd14.mpEnd = g_01667bac;
     mWd14.mpCapacity = &g_01667bad;
 
     mUd24 = 0;
@@ -5865,7 +5859,7 @@ Simulator::cVehicle_s00ca_75e0::cVehicle_s00ca_75e0()
     mI088 = 7;
     mF540 = g_013eb1bc;
 
-    void* p = FUN_00f473a0(0x670, "Simulator/cBehaviorTreeData", 0, 0, 0, 0);
+    void* p = operator new[](0x670, "Simulator/cBehaviorTreeData", 0, 0, 0, 0);
     mPaf0 = p ? ((OrderMgr*)p)->FUN_00bcb2a0() : 0;
 
     mB511 = 1;
@@ -5874,7 +5868,7 @@ Simulator::cVehicle_s00ca_75e0::cVehicle_s00ca_75e0()
     const wchar_t* nme = nm;
     while (*nme)
         ++nme;
-    mName.FUN_00423650(nm, nme);
+    mName.assign(nm, nme);
 }
 
 extern "C" void* g_1474c08[];
@@ -5902,7 +5896,7 @@ Simulator::cVehicle_s00ca_75e0::~cVehicle_s00ca_75e0()
 
     if (order) {
         ((OrderMgr*)order)->FUN_00bcae90();
-        FUN_00f47380(order);
+        operator delete[](order);
     }
 
     IReleaseAt4* pD94 = mPd94;
@@ -5911,7 +5905,7 @@ Simulator::cVehicle_s00ca_75e0::~cVehicle_s00ca_75e0()
 
     if ((int)((char*)mWd14.mpCapacity - (char*)mWd14.mpBegin) > 1
         && mWd14.mpBegin)
-        FUN_00f47380(mWd14.mpBegin);
+        operator delete[](mWd14.mpBegin);
 
     if (mPd00)
         mPd00->Rel();
@@ -5924,7 +5918,7 @@ Simulator::cVehicle_s00ca_75e0::~cVehicle_s00ca_75e0()
 
     if ((int)(((char*)mName.mpCapacity - (char*)mName.mpBegin) & ~1u) > 2
         && mName.mpBegin)
-        FUN_00f47380(mName.mpBegin);
+        operator delete[](mName.mpBegin);
 
     mTimerCA8.FUN_00b638b0();
     mTimerC88.FUN_00b638b0();
@@ -6056,7 +6050,7 @@ bool Simulator::cVehicle_s00ca_75e0::FUN_00ca8340(cCity_s00ca_75e0* city)
         cSPVector3_s00ca_75e0* cp = city->FUN_00fa0e00();
         if (cp->x == g_01699b08 && cp->y == g_01699b0c && cp->z == g_01699b10)
             return false;
-        if (FUN_00b5b800() != &g_01654c04)
+        if (SP::GetCurrentGameMode() != SP::kCivMode)
             return cont == pm->FUN_00b88590(city->FUN_00fa0e00());
         return true;
     }
@@ -7136,7 +7130,7 @@ void FUN_01352460(void)
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = FUN_00c7e9f0;
     d.mFn28 = FUN_00cd44e0;
-    d.mFn2C = FUN_00c2e4e0;
+    d.mFn2C = NoOp;
     d.mFn30 = (void (*)())ClearBuffer;
     d.mFn34 = U_01352460_0_34;
     d.mFn38 = U_01352460_0_38;
