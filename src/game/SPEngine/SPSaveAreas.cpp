@@ -759,30 +759,28 @@ bool FUN_006b2620(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** 
   if (pFiles != 0) {
     pFiles->ref.AddRef();
   }
-  if (pFiles == 0) {
-    goto cleanup;
-  }
-  pFiles->s04();
-  ReadExtensionMappingsFromPropFile(0x1c7ac81, (IExtMapSink*)pFiles);
-  if (sink != 0) {
-    pFiles->SetSink(sink);
-    ReadExtensionMappingsFromPropFile((uint32_t)sink, (IExtMapSink*)pFiles);
-  }
-  if (pFiles->Configure(3, 4, 0)) {
-    ResourceMgr4* rm = ResourceMan_GetManager();
-    if (rm->Call50(1, pFiles, 1000)) {
-      *out = pFiles;
-      pFiles->ref.AddRef();
-      pFiles->ref.Release();
-      if ((((uint32_t)((char*)path.mpEnd - (char*)path.mpBegin)) & 0xfffffffeu) > 2 && path.mpBegin != 0) {
-        EAFree(path.mpBegin);
-      }
-      return true;
+  if (pFiles != 0) {
+    pFiles->s04();
+    ReadExtensionMappingsFromPropFile(0x1c7ac81, (IExtMapSink*)pFiles);
+    if (sink != 0) {
+      pFiles->SetSink(sink);
+      ReadExtensionMappingsFromPropFile((uint32_t)sink, (IExtMapSink*)pFiles);
     }
-    pFiles->Shutdown();
+    if (pFiles->Configure(3, 4, 0)) {
+      ResourceMgr4* rm = ResourceMan_GetManager();
+      if (rm->Call50(1, pFiles, 1000)) {
+        *out = pFiles;
+        pFiles->ref.AddRef();
+        pFiles->ref.Release();
+        if ((((uint32_t)((char*)path.mpEnd - (char*)path.mpBegin)) & 0xfffffffeu) > 2 && path.mpBegin != 0) {
+          EAFree(path.mpBegin);
+        }
+        return true;
+      }
+      pFiles->Shutdown();
+    }
+    pFiles->s08();
   }
-  pFiles->s08();
-cleanup:
   if (pFiles != 0) {
     pFiles->ref.Release();
   }
@@ -1183,7 +1181,6 @@ void SP_CreateDefaultSaveAreas()
   if (g_gfxMode6 == 0) {
     REL6(s);
     ok = CreateLocationSave(0xa02151, L"GraphicsCache", &out.p, 0x11ac1ac, g_serverMode6);
-    if (!ok) goto done;
   } else {
     if (g_serverMode6 == 0) {
       REL6(s);
@@ -1195,10 +1192,8 @@ void SP_CreateDefaultSaveAreas()
       REL6(s);
       ok = CreateGraphicsPackage(0xa02151, g_dir13ec468, L"GraphicsCache.package", &out.p, &out2.p, 0xb1e36ca3);
     }
-    if (!ok) goto done;
   }
-  RegisterSaveArea(0x11ac1ac, out.p, out2.p);
-done:;
+  if (ok) RegisterSaveArea(0x11ac1ac, out.p, out2.p);
 }
 
 // @ 0x006b4010

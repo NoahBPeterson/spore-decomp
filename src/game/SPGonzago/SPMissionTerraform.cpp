@@ -491,6 +491,7 @@ int Mission::FUN_00c615c0(int param)
 {
     int rc = this->FUN_00c478b0(param);
     int st;
+    bool needRefresh = false;
 
     if (rc != 3)
         return rc;
@@ -530,68 +531,61 @@ int Mission::FUN_00c615c0(int param)
     switch (*(int*)((char*)this + 0x1f0)) {
     case 0: {
         void* planet = this->FUN_0970b30();
-        if (FUN_01021260() != planet)
-            goto lab_17ca;
-        if (FUN_01021080() != 0)
-            goto lab_17ca;
-        {
+        if (FUN_01021260() == planet && FUN_01021080() == 0) {
             int f = ((Mission*)this->FUN_0970b30())->FUN_00c70fb0();
             int score = this->FUN_00c60ab0();
             if (score > f) {
-                if (*(int*)((char*)this + 0x78) != (int)0xd85005e9)
-                    goto lab_17ca;
-                if (*(uint8*)((char*)this + 0x1f4) != 0)
-                    goto lab_17d7;
-                if (!this->FUN_00c609d0()) {
-                    void* body = ((Mission*)this->FUN_0970b30())->FUN_008414c0();
-                    if (body != 0 &&
-                        *(float*)0x013f9428 >= *(float*)((char*)body + 0x1fd4) &&
-                        *(float*)0x013f9428 >= *(float*)((char*)body + 0x1fd8)) {
-                        *(uint8*)((char*)this + 0x1f4) = 1;
-                        this->FUN_00c47d80();
+                if (*(int*)((char*)this + 0x78) == (int)0xd85005e9 &&
+                    *(uint8*)((char*)this + 0x1f4) == 0) {
+                    if (!this->FUN_00c609d0()) {
+                        void* body = ((Mission*)this->FUN_0970b30())->FUN_008414c0();
+                        if (body != 0 &&
+                            *(float*)0x013f9428 >= *(float*)((char*)body + 0x1fd4) &&
+                            *(float*)0x013f9428 >= *(float*)((char*)body + 0x1fd8)) {
+                            *(uint8*)((char*)this + 0x1f4) = 1;
+                            this->FUN_00c47d80();
+                        }
                     }
                 }
-                goto lab_17ca;
+            } else {
+                if (*(int*)((char*)this + 0x1f0) != 1) {
+                    if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
+                        this->FUN_00c61390(0);
+                    *(int*)((char*)this + 0x1f0) = 1;
+                    this->FUN_00c47d80();
+                }
+                this->FUN_00c461d0();
             }
-            if (*(int*)((char*)this + 0x1f0) != 1) {
-                if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
-                    this->FUN_00c61390(0);
-                *(int*)((char*)this + 0x1f0) = 1;
-                this->FUN_00c47d80();
-            }
-            this->FUN_00c461d0();
         }
-lab_17ca:
-        if (*(uint8*)((char*)this + 0x1f4) == 0)
-            goto lab_1b74;
-lab_17d7:
-        if (!this->FUN_00c609d0())
-            goto lab_1b74;
-        *(uint8*)((char*)this + 0x1f4) = 0;
-        this->FUN_00c47d80();
+        if (*(uint8*)((char*)this + 0x1f4) != 0 && this->FUN_00c609d0()) {
+            *(uint8*)((char*)this + 0x1f4) = 0;
+            this->FUN_00c47d80();
+        }
         break;
     }
     case 1: {
         void* planet = this->FUN_0970b30();
         if (FUN_01021260() != planet)
-            goto lab_1b74;
+            break;
         int score = this->FUN_00c60ab0();
         int k1[3], k2[3], k3[3];
         if (!FUN_005f78f0(
                 ((Mission*)FUN_00b3d430())->FUN_00bbc870(k1, score, 0x6d60a1cc, 0),
                 (void*)0x01693170))
-            goto lab_1b74;
+            break;
         if (!FUN_005f78f0(
                 ((Mission*)FUN_00b3d430())->FUN_00bbc870(k2, score, 0x029c388a, 0),
                 (void*)0x01693170))
-            goto lab_1b74;
+            break;
         if (!FUN_005f78f0(
                 ((Mission*)FUN_00b3d430())->FUN_00bbc870(k3, score, 0x3a8be428, 0),
                 (void*)0x01693170))
-            goto lab_1b74;
+            break;
 
-        if (*(int*)((char*)this + 0x78) != (int)0xd85005e9)
-            goto lab_1b31;
+        if (*(int*)((char*)this + 0x78) != (int)0xd85005e9) {
+            needRefresh = true;
+            break;
+        }
         if (*(int*)((char*)this + 0x1f0) != 2) {
             this->FUN_00c61390(0);
             *(int*)((char*)this + 0x1f0) = 2;
@@ -603,21 +597,21 @@ lab_17d7:
     case 2: {
         void* planet = this->FUN_0970b30();
         if (FUN_01021260() != planet)
-            goto lab_1b74;
+            break;
         int score = this->FUN_00c60ab0();
         int k1[3], k2[3], k3[3];
         if (!FUN_005f78f0(
                 ((Mission*)FUN_00b3d430())->FUN_00bbc950(k1, score, 0, 0),
                 (void*)0x01693170))
-            goto lab_1b74;
+            break;
         if (!FUN_005f78f0(
                 ((Mission*)FUN_00b3d430())->FUN_00bbc950(k2, score, 1, 0),
                 (void*)0x01693170))
-            goto lab_1b74;
+            break;
         if (!FUN_005f78f0(
                 ((Mission*)FUN_00b3d430())->FUN_00bbca30(k3, score, 0),
                 (void*)0x01693170))
-            goto lab_1b74;
+            break;
 
         if (*(int*)((char*)this + 0x78) == (int)0xd85005e9) {
             void* p = this->FUN_0970b30();
@@ -632,12 +626,13 @@ lab_17d7:
                 break;
             }
         }
-        goto lab_1b31;
+        needRefresh = true;
+        break;
     }
     case 3: {
         void* planet = this->FUN_0970b30();
         if (FUN_01021260() != planet)
-            goto lab_1b74;
+            break;
         void* tp = this->FUN_0970b30();
         if (*(uint8*)((char*)this + 0x1f5) == 0) {
             void* civs = (void*)*(int*)((char*)tp + 0x13c);
@@ -678,16 +673,13 @@ lab_17d7:
                     }
                 }
             }
-            if (found)
-                goto lab_1b31;
+            needRefresh = found != 0;
         }
         break;
     }
     }
 
-lab_1b74:
-    return rc;
-lab_1b31:
-    this->FUN_00c61570();
+    if (needRefresh)
+        this->FUN_00c61570();
     return rc;
 }

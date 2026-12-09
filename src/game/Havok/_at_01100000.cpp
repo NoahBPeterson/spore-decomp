@@ -1760,6 +1760,7 @@ extern "C" void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4_s0110_649
 
     hkExtReal uExact = dAdB * t - projB;
     float u = Rounded(uExact);
+    bool uClamped = true;
     if (uExact >= dB2) {
         u = 1.0f;
         flags = 4;
@@ -1768,9 +1769,9 @@ extern "C" void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4_s0110_649
         flags = 8;
     } else {
         u = Rounded((hkExtReal)u / dB2);
-        goto done;
+        uClamped = false;
     }
-    {
+    if (uClamped) {
         hkExtReal tExact = (hkExtReal)u * dAdB + projA;
         float tr = Rounded(tExact);
         if (tExact <= 0.0f) {
@@ -1783,7 +1784,6 @@ extern "C" void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4_s0110_649
             t = (hkExtReal)tr / dA2;
         }
     }
-done:
 
     hkVector4_s0110_6490 closestA;
     closestA.x = Rounded(dA.x * t + segA[0].x);
@@ -1888,32 +1888,39 @@ done:
             // (dA2 - a) - dAdB and (dB2 - b) - dAdB
             hkExtReal a = i ? ((hkExtReal)dA2 - projA) - dAdB : projA;
             hkExtReal b = i ? ((hkExtReal)dB2 + projB) - dAdB : -(hkExtReal)projB;
+            bool emit = true;
+            bool moveP = false;
+            bool moveQ = false;
             if (b > 0.0f) {
-                if (b > dB2)
-                    goto next;
-                if (a > 0.0f) {
-                    if (a > dA2)
-                        goto next;
-                    if (a * a * kA < b * b * kB)
-                        goto moveP;
+                if (b > dB2) {
+                    emit = false;
+                } else if (a > 0.0f && a > dA2) {
+                    emit = false;
+                } else if (a > 0.0f && a * a * kA < b * b * kB) {
+                    moveP = true;
+                } else {
+                    moveQ = true;
                 }
-                {
+            } else if (a > 0.0f) {
+                if (a > dA2)
+                    emit = false;
+                else
+                    moveP = true;
+            }
+            if (emit) {
+                if (moveQ) {
                     hkExtReal s = b * kB;
                     qx = dB.x * s + qx;
                     q.y = Rounded(dB.y * s + q.y);
                     q.z = Rounded(dB.z * s + q.z);
                     q.w = Rounded(dB.w * s + q.w);
+                } else if (moveP) {
+                    hkExtReal s = a * kA;
+                    p.x = Rounded(dA.x * s + p.x);
+                    p.y = Rounded(dA.y * s + p.y);
+                    p.z = Rounded(dA.z * s + p.z);
+                    p.w = Rounded(dA.w * s + p.w);
                 }
-            } else if (a > 0.0f) {
-                if (a > dA2)
-                    goto next;
-            moveP:
-                hkExtReal s = a * kA;
-                p.x = Rounded(dA.x * s + p.x);
-                p.y = Rounded(dA.y * s + p.y);
-                p.z = Rounded(dA.z * s + p.z);
-                p.w = Rounded(dA.w * s + p.w);
-            }
             {
                 float rs = radiusSum;
                 hkVector4_s0110_6490 pq;
@@ -1941,8 +1948,8 @@ done:
                     n.w = Rounded(len - rs);
                 }
             }
+            }
         }
-    next:
         if (i == 1)
             return;
         p = segA[1];
@@ -1990,10 +1997,11 @@ extern "C" int hkCollideCapsuleManifoldCapsVsCapsTol(const hkVector4_s0110_6490*
     float dist = sqrtf(cl.dist2);
     hkVector4_s0110_6490& n0 = pointsOut[0].m_separatingNormal;
 
+    bool haveNormal = false;
     if (flags != 0) {
         if (cl.dist2 > 0.0f) {
             n0 = cl.diff;
-            goto normalize;
+            haveNormal = true;
         }
     } else {
         float cx = dB.z * dA.y - dB.y * dA.z;
@@ -2009,10 +2017,10 @@ extern "C" int hkCollideCapsuleManifoldCapsVsCapsTol(const hkVector4_s0110_6490*
             n0.y = cy;
             n0.z = cz;
             n0.w = 0.0f;
-            goto normalize;
+            haveNormal = true;
         }
     }
-    {
+    if (!haveNormal) {
         // segments intersect: any normal perpendicular to A, built from the two axes that do not
         // include A's smallest component
         const float* dv = &dA.x;
@@ -2035,7 +2043,6 @@ extern "C" int hkCollideCapsuleManifoldCapsVsCapsTol(const hkVector4_s0110_6490*
         nv[j] = -dv[b];
     }
 
-normalize:
     {
         // the squared length stays on the x87 stack: its exponent range covers the overflow a 32-bit
         // store would turn into +inf (a 3.4e38 component squares to 1.2e77)
@@ -3281,50 +3288,51 @@ void hkBoxBoxCollisionDetection_s0110_b3a0::calcManifold(hkBoxBoxManifold_s0110_
             hkFeatureContactPoint_s0110_b3a0* fcp = &manifold.m_contactPoints[0];
             do {
                 int featureA = fcp->m_featureIdA;
+                bool keep;
                 if (featureA <= 2) {
                     hkFeaturePointCache fpp;
                     faceAVertexBValidationDataFromFeatureId(fpp, *fcp);
                     hkVector4_s0110_b3a0 absV;
                     setAbs4(absV, fpp.m_vA);
-                    if ((compareLessThan4(absV, m_boundaryToleranceA) & 0xe) != 0xe)
-                        goto removePoint;
-                    fpp.m_distance = fpp.m_nscale * fpp.m_vA(fpp.m_featureIndexA) - m_radiusA(fpp.m_featureIndexA);
-                    hkProcessCdPoint_s0110_b3a0* cp = m_result->m_firstFreeContactPoint;
-                    m_result->m_firstFreeContactPoint = cp + 1;
-                    faceAVertexBContactPointFromFeaturePointCache(*cp, *fcp, fpp);
-                    i++;
-                    fcp++;
+                    keep = (compareLessThan4(absV, m_boundaryToleranceA) & 0xe) == 0xe;
+                    if (keep) {
+                        fpp.m_distance = fpp.m_nscale * fpp.m_vA(fpp.m_featureIndexA) - m_radiusA(fpp.m_featureIndexA);
+                        hkProcessCdPoint_s0110_b3a0* cp = m_result->m_firstFreeContactPoint;
+                        m_result->m_firstFreeContactPoint = cp + 1;
+                        faceAVertexBContactPointFromFeaturePointCache(*cp, *fcp, fpp);
+                    }
                 } else if (featureA <= 6) {
                     hkFeaturePointCache fpp;
                     faceBVertexAValidationDataFromFeatureId(fpp, *fcp);
                     hkVector4_s0110_b3a0 absV;
                     setAbs4(absV, fpp.m_vB);
-                    if ((compareLessThan4(absV, m_boundaryToleranceB) & 0xe) != 0xe)
-                        goto removePoint;
-                    fpp.m_distance = -(fpp.m_nscale * fpp.m_vB(fpp.m_featureIndexA - 4)) - m_radiusB(fpp.m_featureIndexA - 4);
-                    hkProcessCdPoint_s0110_b3a0* cp = m_result->m_firstFreeContactPoint;
-                    m_result->m_firstFreeContactPoint = cp + 1;
-                    faceBVertexAContactPointFromFeaturePointCache(*cp, *fcp, fpp);
-                    i++;
-                    fcp++;
+                    keep = (compareLessThan4(absV, m_boundaryToleranceB) & 0xe) == 0xe;
+                    if (keep) {
+                        fpp.m_distance = -(fpp.m_nscale * fpp.m_vB(fpp.m_featureIndexA - 4)) - m_radiusB(fpp.m_featureIndexA - 4);
+                        hkProcessCdPoint_s0110_b3a0* cp = m_result->m_firstFreeContactPoint;
+                        m_result->m_firstFreeContactPoint = cp + 1;
+                        faceBVertexAContactPointFromFeaturePointCache(*cp, *fcp, fpp);
+                    }
                 } else {
                     hkFeaturePointCache fpp;
                     fpp.m_featureIndexA = featureA;
                     fpp.m_featureIndexB = fcp->m_featureIdB;
-                    if (!edgeEdgeValidationDataFromFeatureId(fpp))
-                        goto removePoint;
-                    hkProcessCdPoint_s0110_b3a0* cp = m_result->m_firstFreeContactPoint;
-                    m_result->m_firstFreeContactPoint = cp + 1;
-                    edgeEdgeContactPointFromFeaturePointCache(*cp, *fcp, fpp);
+                    keep = edgeEdgeValidationDataFromFeatureId(fpp);
+                    if (keep) {
+                        hkProcessCdPoint_s0110_b3a0* cp = m_result->m_firstFreeContactPoint;
+                        m_result->m_firstFreeContactPoint = cp + 1;
+                        edgeEdgeContactPointFromFeaturePointCache(*cp, *fcp, fpp);
+                    }
+                }
+                if (keep) {
                     i++;
                     fcp++;
+                } else {
+                    if (fcp->m_featureIdA <= 6)
+                        manifold.m_faceVertexFeatureCount--;
+                    m_contactMgr->removeContactPoint(fcp->m_contactPointId);
+                    manifold.removePoint(i);
                 }
-                continue;
-            removePoint:
-                if (fcp->m_featureIdA <= 6)
-                    manifold.m_faceVertexFeatureCount--;
-                m_contactMgr->removeContactPoint(fcp->m_contactPointId);
-                manifold.removePoint(i);
             } while (i < manifold.m_numPoints);
         }
     }

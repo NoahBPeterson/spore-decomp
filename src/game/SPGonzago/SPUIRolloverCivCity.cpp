@@ -1738,26 +1738,25 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
                 rows++;
             }
         }
-        if (pass == 0 && mode == &kGameModeC) {
-            if (empireId == myEmpire) goto next_pass;
+        if (pass == 0 && mode == &kGameModeC && empireId != myEmpire) {
             if (rel < 0.0f && NounManager()->GetCurrentTerrainSphere()->Check()) {
                 AddRow(this, rows, mTerrain.GetText(), -rel);
                 rows++;
             }
         }
-        if (empireId == myEmpire) goto next_pass;
-        for (unsigned* it = tmp.b; it != tmp.e; ++it) {
-            unsigned id = *it;
-            float f = *scores.Find(&id);
-            if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
-                id = *it;
-                WStr s;
-                MakeWStr(s, LookupString(&id)->GetText());
-                SendText(this, rows, s, f);
-                rows++;
+        if (empireId != myEmpire) {
+            for (unsigned* it = tmp.b; it != tmp.e; ++it) {
+                unsigned id = *it;
+                float f = *scores.Find(&id);
+                if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
+                    id = *it;
+                    WStr s;
+                    MakeWStr(s, LookupString(&id)->GetText());
+                    SendText(this, rows, s, f);
+                    rows++;
+                }
             }
         }
-    next_pass:
         pass++;
     } while (pass < 2);
 
