@@ -114,6 +114,23 @@ extern unsigned char gUsePitchArg;  // 0x0169de80  GetPitch mode flag
 extern unsigned char gUsePitchRefine;  // 0x0169de81
 struct Vec2 { float x, y; };
 struct Vec3 { float x, y, z; };
+extern bool  gSwayEnabled;  // 0x01582784
+extern bool  gSwayMovesAnchor;  // 0x01582785
+extern float gSwayDistanceMin;  // 0x01582788
+extern float gSwayDistanceMax;  // 0x0158278c
+extern float gSwayFrequencyNear;  // 0x01582790
+extern float gSwayFrequencyFar;  // 0x01582794
+extern float gSwayAmplitudeNear;  // 0x01582798
+extern float gSwayAmplitudeFar;  // 0x0158279c
+extern float gSwayPitchLimitScale;  // 0x015827a0
+extern float gGroundClearance;  // 0x015827f0
+extern bool  gRayCastCollision;  // 0x0158275d
+extern float g_147a334;
+extern Vec3  gCameraZeroVec;  // 0x0169deb0
+extern Vec3  gCameraForwardAxis;  // 0x0169df44
+extern Vec3  gCameraRightAxis;  // 0x0169df50
+extern Vec3  gStartCameraParams;  // 0x0169de90
+extern Vec3  gLastClearCameraParams;  // 0x0169de9c
 struct Quat { float x, y, z, w; };
 struct Vec4 { float x, y, z, w; };
 struct Matrix44 {
@@ -362,25 +379,6 @@ typedef float          f32;
 typedef double         f64;
 struct SP_Vector3 { f32 x, y, z; };
 struct SP_Vector4 { f32 x, y, z, w; };
-extern u8  DAT_01582784;      // 0x01582784  master enable gate
-extern u8  DAT_01582785;      // 0x01582785  "accumulate into local anchor" gate
-extern f32 DAT_01582788;      // 0x01582788  distance clamp lo
-extern f32 DAT_0158278c;      // 0x0158278c  distance clamp hi
-extern f32 DAT_01582790;      // 0x01582790  smoothstep amplitude lo
-extern f32 DAT_01582794;      // 0x01582794  smoothstep amplitude hi
-extern f32 DAT_01582798;      // 0x01582798  secondary amplitude lo
-extern f32 DAT_0158279c;      // 0x0158279c  secondary amplitude hi
-extern f32 DAT_015827a0;      // 0x015827a0  pitch limit scale
-extern f32 DAT_015827f0;      // 0x015827f0  ground clearance
-extern f32 DAT_0169deb0;      // 0x0169deb0  terrain basis row 0
-extern f32 DAT_0169deb4;      // 0x0169deb4  terrain basis row 1
-extern f32 DAT_0169deb8;      // 0x0169deb8  terrain basis row 2
-extern f32 DAT_0169df44;      // 0x0169df44  forward basis x
-extern f32 DAT_0169df48;      // 0x0169df48  forward basis y
-extern f32 DAT_0169df4c;      // 0x0169df4c  forward basis z
-extern f32 DAT_0169df50;      // 0x0169df50  right basis x
-extern f32 DAT_0169df54;      // 0x0169df54  right basis y
-extern f32 DAT_0169df58;      // 0x0169df58  right basis z
 extern f32 _HK_REAL_ZERO;     // 0x01485378  Havok 0.0f
 class SP_cPlanetModel {
 public:
@@ -496,16 +494,7 @@ extern float g_1582774;
 extern float g_1582778;
 extern float g_158277c;
 extern float g_1582780;
-extern bool g_1582784;
-extern bool g_1582785;
 extern bool g_1582786;
-extern float g_1582788;
-extern float g_158278c;
-extern float g_1582790;
-extern float g_1582794;
-extern float g_1582798;
-extern float g_158279c;
-extern float g_15827a0;
 extern float g_15827a4;
 extern float g_15827a8;
 extern float g_15827b0;
@@ -519,7 +508,6 @@ extern float g_15827cc;
 extern float g_15827d0;
 extern float g_15827d4;
 extern float g_15827d8;
-extern float g_15827f0;
 extern float g_15827f4;
 extern float g_15827f8;
 extern float g_15827fc;
@@ -536,10 +524,6 @@ extern bool g_169de81;
 extern bool g_169de82;
 extern bool g_169de83;
 extern bool g_169de84;
-extern float g_169de90;
-extern float g_169de94;
-extern float g_169de98;
-extern bool g_158275d;
 extern char g_Mode_1654c10;
 extern char g_Mode_1654c01;
 struct Property {
@@ -715,15 +699,6 @@ struct cCamView {
 // ---- items of slice s00d26790 end
 
 // ---- items of slice s00d27a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_169deb0;       // 0x0169deb0
-extern float g_169deb4;       // 0x0169deb4
-extern float g_169deb8;       // 0x0169deb8
-extern float g_169df44;       // 0x0169df44
-extern float g_169df48;       // 0x0169df48
-extern float g_169df4c;       // 0x0169df4c
-extern float g_169de9c;       // 0x0169de9c
-extern float g_169dea0;       // 0x0169dea0
-extern float g_169dea4;       // 0x0169dea4
 extern float kEpsilon;        // 0x0147a31c  (1.5258789e-05)
 extern float gRotAxisX;       // 0x0169df5c
 extern float gRotAxisY;       // 0x0169df60
@@ -829,7 +804,6 @@ public:
     void  ApplyPlayerDeltas(bool flag);                     // @ 0x00d27a70
 };  // namespace SP
 }
-extern float kDeg2Rad_s00d2_7a70;        // 0x0147a304
 extern Vec3_s00d2_7a70  gDefaultDir;     // 0x0169deb0
 bool __cdecl IsGameRunning();                                         // 0x00805180
 Quat* __cdecl QuatMultiply(Quat* out, const Quat* a, const Quat* b);  // 0x007dcb00
@@ -895,12 +869,6 @@ struct Cam {
 // ---- items of slice s00d1f650 end
 
 // ---- items of slice s00d25ac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_169deb0;   extern float g_169deb4;   extern float g_169deb8;
-extern float g_169de90;   extern float g_169de94;   extern float g_169de98_s00d2_5ac0;
-extern float g_169df44;   extern float g_169df48;   extern float g_169df4c;
-extern float g_169df50;   extern float g_169df54;   extern float g_169df58;
-extern float g_147a304;
-extern float g_147a334;
 extern float g_13eb8c8;
 extern float g_1485720;
 extern uint8_t g_169defc;
@@ -909,6 +877,7 @@ extern uint8_t g_169defc;
 #pragma intrinsic(fabs)
 #define nullptr 0
 struct Matrix3 { float m[9]; void Assign(const Matrix3& src); };
+extern Matrix3 gIdentityRotation;  // 0x0169df20
 struct cTransform_s00d2_5ac0 {
     uint16_t mFlags;              // +0x00
     uint16_t mModificationCount;  // +0x02
@@ -1013,7 +982,6 @@ void  FUN_00801930(void* obj);                               // 0x00801930
 void  FUN_00b7f1f0(void* dst, const void* a, const void* b); // 0x00b7f1f0
 void  FUN_00d20880_f(void* self, void* a, void* b);          // 0x00d20880
 void  GetCursorPosition(int* x, int* y);                     // 0x008d2f30
-extern Matrix3 g_169df20;
 extern uint8_t g_1582786_s00d2_5ac0;
 namespace SP {
 class cCreatureCamera_s00d2_5ac0 {
@@ -1940,7 +1908,7 @@ void cCreatureCamera::UpdateCamera_Free()
 // @ 0x00d22f30
 void cCreatureCamera_s00d2_2f30::FUN_00d22f30()
 {
-    if (DAT_01582784 == 0) {
+    if (gSwayEnabled == 0) {
         m034 = 0.0f;
         return;
     }
@@ -1951,17 +1919,17 @@ void cCreatureCamera_s00d2_2f30::FUN_00d22f30()
     if (m2 <= m1)
         pf = &m2;
     f32 v = *pf;
-    if (v <= DAT_01582788)
-        v = DAT_01582788;
-    if (DAT_0158278c <= v)
-        v = DAT_0158278c;
+    if (v <= gSwayDistanceMin)
+        v = gSwayDistanceMin;
+    if (gSwayDistanceMax <= v)
+        v = gSwayDistanceMax;
 
     f32 a = m020;
     f32 b = m01c;
-    v = (v - DAT_01582788) / (DAT_0158278c - DAT_01582788);
+    v = (v - gSwayDistanceMin) / (gSwayDistanceMax - gSwayDistanceMin);
     v = ((3.0f - v * 2.0f) * v) * v;
-    f32 s1 = (DAT_01582794 - DAT_01582790) * v + DAT_01582790;
-    f32 s2 = (DAT_0158279c - DAT_01582798) * v + DAT_01582798;
+    f32 s1 = (gSwayFrequencyFar - gSwayFrequencyNear) * v + gSwayFrequencyNear;
+    f32 s2 = (gSwayAmplitudeFar - gSwayAmplitudeNear) * v + gSwayAmplitudeNear;
 
     f32 c4 = cos((f64)a * (s1 * 1.9f) + 1.0);
     f32 c7 = cos((f64)a * s1);
@@ -1992,7 +1960,7 @@ void cCreatureCamera_s00d2_2f30::FUN_00d22f30()
         m030 = lim * pz;
     }
 
-    s2 = DAT_015827a0 * s2;
+    s2 = gSwayPitchLimitScale * s2;
     f32 c2b = cos((f64)m020 * (s1 * 1.7f) + 0.8);
     f32 val = ((c2b * (s1 * 1.7f)) * s2) * m01c + m034;
     m034 = val;
@@ -2002,7 +1970,7 @@ void cCreatureCamera_s00d2_2f30::FUN_00d22f30()
         val = s2;
     m034 = val;
 
-    if (DAT_01582785 != 0) {
+    if (gSwayMovesAnchor != 0) {
         m048 = m028 + m048;
         m04c = m02c + m04c;
         m050 = m030 + m050;
@@ -2023,13 +1991,13 @@ void cCreatureCamera_s00d2_2f30::FUN_00d23320()
     if (pm == 0 || pm->mpISphere == 0)
         return;
 
-    f32 b0 = DAT_0169deb0;
-    f32 b1 = DAT_0169deb4;
-    f32 b2 = DAT_0169deb8;
+    f32 b0 = gCameraZeroVec.x;
+    f32 b1 = gCameraZeroVec.y;
+    f32 b2 = gCameraZeroVec.z;
     if ((m260 & 2) != 0) {
-        b0 = (m274 * DAT_0169deb0 + m280 * DAT_0169deb4) + m28c * DAT_0169deb8;
-        b1 = (m278 * DAT_0169deb0 + m284 * DAT_0169deb4) + m290 * DAT_0169deb8;
-        b2 = (m27c * DAT_0169deb0 + m288 * DAT_0169deb4) + m294 * DAT_0169deb8;
+        b0 = (m274 * gCameraZeroVec.x + m280 * gCameraZeroVec.y) + m28c * gCameraZeroVec.z;
+        b1 = (m278 * gCameraZeroVec.x + m284 * gCameraZeroVec.y) + m290 * gCameraZeroVec.z;
+        b2 = (m27c * gCameraZeroVec.x + m288 * gCameraZeroVec.y) + m294 * gCameraZeroVec.z;
     }
     f32 rad0 = m270;
     f32 p0x = m264 + rad0 * b0;
@@ -2037,24 +2005,24 @@ void cCreatureCamera_s00d2_2f30::FUN_00d23320()
     f32 p0z = m26c + rad0 * b2;
     f32 ang = m25c;
 
-    f32 fx = DAT_0169df44;
-    f32 fy = DAT_0169df48;
-    f32 fz = DAT_0169df4c;
+    f32 fx = gCameraForwardAxis.x;
+    f32 fy = gCameraForwardAxis.y;
+    f32 fz = gCameraForwardAxis.z;
     if ((m260 & 2) != 0) {
-        fx = (m274 * DAT_0169df44 + m280 * DAT_0169df48) + m28c * DAT_0169df4c;
-        fy = (m278 * DAT_0169df44 + m284 * DAT_0169df48) + m290 * DAT_0169df4c;
-        fz = (m27c * DAT_0169df44 + m288 * DAT_0169df48) + m294 * DAT_0169df4c;
+        fx = (m274 * gCameraForwardAxis.x + m280 * gCameraForwardAxis.y) + m28c * gCameraForwardAxis.z;
+        fy = (m278 * gCameraForwardAxis.x + m284 * gCameraForwardAxis.y) + m290 * gCameraForwardAxis.z;
+        fz = (m27c * gCameraForwardAxis.x + m288 * gCameraForwardAxis.y) + m294 * gCameraForwardAxis.z;
     }
     f32 rad1 = m270;
 
-    f32 rx = DAT_0169df50;
-    f32 ry = DAT_0169df54;
-    f32 rz = DAT_0169df58;
+    f32 rx = gCameraRightAxis.x;
+    f32 ry = gCameraRightAxis.y;
+    f32 rz = gCameraRightAxis.z;
     if ((m260 & 2) != 0) {
-        rx = (m274 * DAT_0169df50 + m280 * DAT_0169df54) + m28c * DAT_0169df58;
-        ry = (m278 * DAT_0169df50 + m284 * DAT_0169df54) + m290 * DAT_0169df58;
-        f32 t = m27c * DAT_0169df50 + m288 * DAT_0169df54;
-        rz = t + m294 * DAT_0169df58;
+        rx = (m274 * gCameraRightAxis.x + m280 * gCameraRightAxis.y) + m28c * gCameraRightAxis.z;
+        ry = (m278 * gCameraRightAxis.x + m284 * gCameraRightAxis.y) + m290 * gCameraRightAxis.z;
+        f32 t = m27c * gCameraRightAxis.x + m288 * gCameraRightAxis.y;
+        rz = t + m294 * gCameraRightAxis.z;
     }
     f32 rad2 = m270;
 
@@ -2094,7 +2062,7 @@ void cCreatureCamera_s00d2_2f30::FUN_00d23320()
     if (*pb <= *pa && *pa != *pb)
         pb = pa;
 
-    ang = tan((f64)ang) * (f64)m220 + (f64)*pb + DAT_015827f0;
+    ang = tan((f64)ang) * (f64)m220 + (f64)*pb + gGroundClearance;
 
     if ((f64)p0z * (f64)p0z + ((f64)p0y * (f64)p0y + (f64)p0x * (f64)p0x) < (f64)ang * (f64)ang) {
         f32* n = SP::normalized_safe(&cx, &p0x);
@@ -2118,7 +2086,7 @@ void cCreatureCamera_s00d2_2f30::FUN_00d23840()
     f32 vz = pa[2];
 
     f32 tmp[3];
-    f32* pf = FUN_0059aed0_s00d2_2f30(tmp, &DAT_0169df44, &m154);
+    f32* pf = FUN_0059aed0_s00d2_2f30(tmp, &gCameraForwardAxis, &m154);
 
     f32 f = sqrt(((f64)m114 - (f64)m13c) * ((f64)m114 - (f64)m13c)
                + ((f64)m118 - (f64)m140) * ((f64)m118 - (f64)m140)
@@ -2209,9 +2177,9 @@ void cCreatureCamera_s00d2_47f0::ReloadTuning()
     PF(0x8a1a6bc7, g_15827d0, );
     PF(0x29ce91, g_15827d4, );
     PF(0x8d98b7f8, g_15827d8, );
-    PF(0xff6e121b, g_169de90, );
-    PF(0xca517888, g_169de94, );
-    PF(0x7be527ed, g_169de98, );
+    PF(0xff6e121b, gStartCameraParams.x, );
+    PF(0xca517888, gStartCameraParams.y, );
+    PF(0x7be527ed, gStartCameraParams.z, );
     PF(0x1a57b85, g_1582760, );
     PF(0x1a57b91, g_1582764, );
     PF(0x1a57b9b, g_1582768, );
@@ -2229,16 +2197,16 @@ void cCreatureCamera_s00d2_47f0::ReloadTuning()
     PF(0xf0652355, g_1582778, );
     PF(0xf0652356, g_158277c, );
     PF(0x3065235a, g_1582780, );
-    PB(0x706913e6, g_1582784);
-    PB(0x50692288, g_1582785);
-    PF(0xf06913e7, g_1582788, );
-    PF(0x706913e8, g_158278c, );
-    PF(0xd06913ea, g_1582790, );
-    PF(0xd06913ea, g_1582794, );
-    PF(0x106913eb, g_1582798, );
-    PF(0x506913ed, g_158279c, );
-    PF(0xf0692887, g_15827a0, );
-    PF(0x582c3384, g_15827f0, );
+    PB(0x706913e6, gSwayEnabled);
+    PB(0x50692288, gSwayMovesAnchor);
+    PF(0xf06913e7, gSwayDistanceMin, );
+    PF(0x706913e8, gSwayDistanceMax, );
+    PF(0xd06913ea, gSwayFrequencyNear, );
+    PF(0xd06913ea, gSwayFrequencyFar, );
+    PF(0x106913eb, gSwayAmplitudeNear, );
+    PF(0x506913ed, gSwayAmplitudeFar, );
+    PF(0xf0692887, gSwayPitchLimitScale, );
+    PF(0x582c3384, gGroundClearance, );
     PB(0x1c71aad, g_1582786);
     PB(0xb057d114, g_169de83);
     PB(0x306536a3, g_169de84);
@@ -2255,7 +2223,7 @@ void cCreatureCamera_s00d2_47f0::ReloadTuning()
     PF(0x2648458, g_15827f4, );
     PF(0x3d03d69, g_15827f8, );
     PF(0x556a736a, g_15827fc, );
-    g_158275d = GetCurrentGameMode() == &g_Mode_1654c01;
+    gRayCastCollision = GetCurrentGameMode() == &g_Mode_1654c01;
     if (p) p->Release();
 }
 }  // namespace SP
@@ -2322,13 +2290,13 @@ void SP::cCreatureCamera_s00d2_5ac0::UpdateCamera(float dt)
     mV60 = mV1D4;
     mV154 = mV1D4;
 
-    mFieldFC = dt * g_147a304;
+    mFieldFC = dt * kDeg2Rad;
     mF178    = mFieldFC;
 
-    mFieldF8 = g_169de94 * g_147a304;
+    mFieldF8 = gStartCameraParams.y * kDeg2Rad;
     mF174    = mFieldF8;
 
-    mField100 = g_169de98_s00d2_5ac0;
+    mField100 = gStartCameraParams.z;
     mF17C     = mField100;
 }
 
@@ -2341,15 +2309,15 @@ void SP::cCreatureCamera_s00d2_5ac0::FUN_00d25e00()
 // @ 0x00d25e10
 void SP::cCreatureCamera_s00d2_5ac0::UpdateAvatarAlpha()
 {
-    float k0 = g_169deb0;
-    float k1 = g_169deb4;
-    float k2 = g_169deb8;
+    float k0 = gCameraZeroVec.x;
+    float k1 = gCameraZeroVec.y;
+    float k2 = gCameraZeroVec.z;
 
     if (mCameraToWorld.mFlags & 2) {
         const Matrix3& r = mCameraToWorld.mRotation;
-        k0 = r.m[6] * g_169deb8 + r.m[3] * g_169deb4 + r.m[0] * g_169deb0;
-        k1 = r.m[7] * g_169deb8 + r.m[4] * g_169deb4 + r.m[1] * g_169deb0;
-        k2 = r.m[8] * g_169deb8 + r.m[5] * g_169deb4 + r.m[2] * g_169deb0;
+        k0 = r.m[6] * gCameraZeroVec.z + r.m[3] * gCameraZeroVec.y + r.m[0] * gCameraZeroVec.x;
+        k1 = r.m[7] * gCameraZeroVec.z + r.m[4] * gCameraZeroVec.y + r.m[1] * gCameraZeroVec.x;
+        k2 = r.m[8] * gCameraZeroVec.z + r.m[5] * gCameraZeroVec.y + r.m[2] * gCameraZeroVec.x;
     }
 
     float px = mCameraToWorld.mTranslation.x + mCameraToWorld.mScale * k0;
@@ -2393,16 +2361,16 @@ void SP::cCreatureCamera_s00d2_5ac0::FUN_00d26030()
     float yv  = mV108.y;
     float xv  = mV108.x;
     float zv  = mV108.z;
-    float kx  = g_169df54;
-    float ky  = g_169df50;
-    float kz  = g_169df58;
+    float kx  = gCameraRightAxis.y;
+    float ky  = gCameraRightAxis.x;
+    float kz  = gCameraRightAxis.z;
 
     float d = mInitialDistance;
 
     Vec3 a;
-    a.x = d * g_169df44 + xv;
-    a.y = d * g_169df48 + yv;
-    a.z = d * g_169df4c + zv;
+    a.x = d * gCameraForwardAxis.x + xv;
+    a.y = d * gCameraForwardAxis.y + yv;
+    a.z = d * gCameraForwardAxis.z + zv;
 
     float t = (float)tanf(mInterpolateAnchorMultiplier) * d;
 
@@ -2432,7 +2400,7 @@ void SP::cCreatureCamera_s00d2_5ac0::FUN_00d26030()
     if (*p2 <= rOrig) { float* tmp = p2; p2 = &rOrig; p3 = tmp; }
     if (*p2 > *p3) p3 = p2;
 
-    float t2 = (float)tanf(mField25C) * d + *p3 + g_15827f0;
+    float t2 = (float)tanf(mField25C) * d + *p3 + gGroundClearance;
 
     Vec3 delta;
     delta.x = xv - mV114.x;
@@ -2444,12 +2412,10 @@ void SP::cCreatureCamera_s00d2_5ac0::FUN_00d26030()
     Vec3 res;
     planet->FUN_00b82060(&res, &mV114, &delta);
 
-    if (mag2 < t2 * t2)
-        goto clear;
-    if (res.x == g_169deb0 && res.y == g_169deb4 && res.z == g_169deb8)
-        return;
+    if (mag2 >= t2 * t2) {
+        if (res.x == gCameraZeroVec.x && res.y == gCameraZeroVec.y && res.z == gCameraZeroVec.z)
+            return;
 
-    {
         float ex = res.x - mV114.x;
         float ey = res.y - mV114.y;
         float ez = res.z - mV114.z;
@@ -2464,7 +2430,6 @@ void SP::cCreatureCamera_s00d2_5ac0::FUN_00d26030()
             }
         }
     }
-clear:
     mb19C = false;
 }
 
@@ -2515,13 +2480,13 @@ void SP::cCreatureCamera_s00d2_5ac0::SetCameraMode(int mode)
         mV154.z = mV1D4.z;
         mV154.w = mV1D4.w;
 
-        mFieldFC = g_169de90 * g_147a304;
-        mF178    = g_169de90 * g_147a304;
+        mFieldFC = gStartCameraParams.x * kDeg2Rad;
+        mF178    = gStartCameraParams.x * kDeg2Rad;
 
-        mFieldF8 = g_169de94 * g_147a304;
-        mF174    = g_169de94 * g_147a304;
+        mFieldF8 = gStartCameraParams.y * kDeg2Rad;
+        mF174    = gStartCameraParams.y * kDeg2Rad;
 
-        mField100 = g_169de98_s00d2_5ac0;
+        mField100 = gStartCameraParams.z;
         mF17C     = mField100;
     }
 
@@ -2539,11 +2504,11 @@ void rotateTransform(cSPTransformOps* out, int axis, float angle)
     cTransform_s00d2_5ac0 xf;
     xf.mFlags = 0;
     xf.mModificationCount = 0;
-    xf.mTranslation.x = g_169deb0;
-    xf.mTranslation.y = g_169deb4;
-    xf.mTranslation.z = g_169deb8;
+    xf.mTranslation.x = gCameraZeroVec.x;
+    xf.mTranslation.y = gCameraZeroVec.y;
+    xf.mTranslation.z = gCameraZeroVec.z;
     xf.mScale = 1.0f;
-    xf.mRotation.Assign(g_169df20);
+    xf.mRotation.Assign(gIdentityRotation);
 
     if (axis == 0)
         ((cXform*)&xf)->PreRotateX(-angle);
@@ -2570,7 +2535,7 @@ void BuildTransformFromTranslation(cSPTransformOps* out, const Vec3* translation
     xf.mFlags = 0;
     xf.mModificationCount = 0;
     xf.mScale = 1.0f;
-    xf.mRotation.Assign(g_169df20);
+    xf.mRotation.Assign(gIdentityRotation);
     xf.mTranslation = *translation;
 
     xf.mFlags |= 4;
@@ -2595,9 +2560,9 @@ void cCamView::FUN_00d270a0(Vec3* pOut)
     if (mB298 != 0)
         SELF(this)->FUN_00d26c90();
     Vec3 t;
-    t.x = g_169deb0;
-    t.y = g_169deb4;
-    t.z = g_169deb8;
+    t.x = gCameraZeroVec.x;
+    t.y = gCameraZeroVec.y;
+    t.z = gCameraZeroVec.z;
     pOut->x = t.x; pOut->y = t.y; pOut->z = t.z;
     if (mW260 & 2) {
         float rx = mMat274.r0c0 * t.x + mMat274.r1c0 * t.y + mMat274.r2c0 * t.z;
@@ -2616,9 +2581,9 @@ void cCamView::FUN_00d271d0(Vec3* pOut)
 {
     if (mB298 != 0)
         SELF(this)->FUN_00d26c90();
-    float x = g_169df44;
-    float y = g_169df48;
-    float z = g_169df4c;
+    float x = gCameraForwardAxis.x;
+    float y = gCameraForwardAxis.y;
+    float z = gCameraForwardAxis.z;
     pOut->x = x; pOut->y = y; pOut->z = z;
     if (mW260 & 2) {
         float rx = mMat274.r0c0 * x + mMat274.r1c0 * y + mMat274.r2c0 * z;
@@ -2656,7 +2621,7 @@ void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
         dir.x = d.x * inv;
         dir.y = d.y * inv;
         dir.z = d.z * inv;
-        if (g_158275d) {
+        if (gRayCastCollision) {
             IRayWorld* world = ModelManager()->GetWorld(0x3fbae24);
             RayFilter filter = { 0, 0, 0, 0, 0, 4, 0 };
             float t;
@@ -2675,14 +2640,14 @@ void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
         }
         int n = (int)(hits.mpEnd - hits.mpBegin);
         if (n <= 0) {
-            g_169de9c = mF8;
-            g_169dea4 = mFC;
-            g_169dea0 = m100;
-        } else if (!g_158275d) {
+            gLastClearCameraParams.x = mF8;
+            gLastClearCameraParams.z = mFC;
+            gLastClearCameraParams.y = m100;
+        } else if (!gRayCastCollision) {
             mP1 = mCamPos;
-            m174 = g_169de9c; mF8 = g_169de9c;
-            m178 = g_169dea4; mFC = g_169dea4;
-            m17c = g_169dea0; m100 = g_169dea0;
+            m174 = gLastClearCameraParams.x; mF8 = gLastClearCameraParams.x;
+            m178 = gLastClearCameraParams.z; mFC = gLastClearCameraParams.z;
+            m17c = gLastClearCameraParams.y; m100 = gLastClearCameraParams.y;
         } else {
             float minT = len;
             for (int i = 0; i < n; ++i) {
@@ -2823,7 +2788,7 @@ void cFreeCamera::Update(float dt)
     const float& r = Max(v, mMinDistance);
     mDistance = r;
     mDistance2 = r;
-    mYaw = a * kDeg2Rad_s00d2_7a70 + mYaw;
+    mYaw = a * kDeg2Rad + mYaw;
     mPitch = SseClamp(mPitch, mMinPitch, mMaxPitch);
     if (c != 0.0f || b != 0.0f) {
         float half = mRollAngle * 0.5f;
@@ -3165,3 +3130,22 @@ bool CollectMessageHandlers(MsgSource* src, MsgMap* map)
         OpDelete(vec.mpBegin);
     return result;
 }
+
+// Data defined here (retail .data / .bss); initial values are retail's.
+bool  gSwayEnabled = true;
+bool  gSwayMovesAnchor = true;
+float gSwayDistanceMin = 1.0f;
+float gSwayDistanceMax = 10.0f;
+float gSwayFrequencyNear = 1.0f;
+float gSwayFrequencyFar = 3.0f;
+float gSwayAmplitudeNear = 0.3f;
+float gSwayAmplitudeFar = 0.5f;
+float gSwayPitchLimitScale = 0.05f;
+float gGroundClearance = 1.0f;
+bool  gRayCastCollision = true;
+Vec3  gCameraZeroVec;
+Vec3  gCameraForwardAxis;
+Vec3  gCameraRightAxis;
+Vec3  gStartCameraParams;
+Vec3  gLastClearCameraParams;
+Matrix3 gIdentityRotation;
