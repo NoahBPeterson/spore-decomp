@@ -683,33 +683,51 @@ bool DeserializeHelper::ProcessStream()
     ResourceManager* const mgr = GetResourceManager();
     ObjectFactory* const factory = GetObjectFactory();
 
-    if (mgr == 0)
-        goto endOfStream;
+    if (mgr == 0) {
+        pAlloc->PopBookmark();
+        return false;
+    }
 
     uint32_t magic;
     uint32_t version;
     uint16_t countBindA, countBindB, countHit, countObjects;
     uint32_t total;
-    if (factory == 0 || mpStream->Read(&magic, 4) != 4)
-        goto fail;
+    if (factory == 0 || mpStream->Read(&magic, 4) != 4) {
+        scope.Release();
+        return false;
+    }
     version = 0;
-    if (mpStream->Read(&version, 2) != 2)
-        goto fail;
-    if (mpStream->Read(&countBindA, 2) != 2)
-        goto fail;
-    if (mpStream->Read(&countBindB, 2) != 2)
-        goto fail;
-    if (mpStream->Read(&countHit, 2) != 2)
-        goto fail;
-    if (mpStream->Read(&countObjects, 2) != 2)
-        goto fail;
-    if (magic != 0xE3FE3FB8 || (uint16_t)(version - 1) > 2)
-        goto fail;
+    if (mpStream->Read(&version, 2) != 2) {
+        scope.Release();
+        return false;
+    }
+    if (mpStream->Read(&countBindA, 2) != 2) {
+        scope.Release();
+        return false;
+    }
+    if (mpStream->Read(&countBindB, 2) != 2) {
+        scope.Release();
+        return false;
+    }
+    if (mpStream->Read(&countHit, 2) != 2) {
+        scope.Release();
+        return false;
+    }
+    if (mpStream->Read(&countObjects, 2) != 2) {
+        scope.Release();
+        return false;
+    }
+    if (magic != 0xE3FE3FB8 || (uint16_t)(version - 1) > 2) {
+        scope.Release();
+        return false;
+    }
 
     mFormatVersion = (uint16_t)version;
     total = (uint32_t)countObjects + countHit + countBindB + countBindA;
-    if (total > 0x1770)
-        goto fail;
+    if (total > 0x1770) {
+        scope.Release();
+        return false;
+    }
     {
         ObjectList* const objects = &mObjects;
         objects->Reserve(total);
@@ -717,8 +735,10 @@ bool DeserializeHelper::ProcessStream()
         // first group: images (binder kind 0x3FD)
         for (int i = 0; i < (int)countBindA; ++i) {
             uint32_t key[3] = { 0, 0, 0 };
-            if (mpStream->Read(key, 12) != 12)
-                goto fail;
+            if (mpStream->Read(key, 12) != 12) {
+                scope.Release();
+                return false;
+            }
             int out = 0;
             BindDesc desc;
             desc.mpOut = &out;
@@ -734,8 +754,10 @@ bool DeserializeHelper::ProcessStream()
         // second group: textures (binder kind 0x3FE)
         for (int i = 0; i < (int)countBindB; ++i) {
             uint32_t key[3] = { 0, 0, 0 };
-            if (mpStream->Read(key, 12) != 12)
-                goto fail;
+            if (mpStream->Read(key, 12) != 12) {
+                scope.Release();
+                return false;
+            }
             int out = 0;
             BindDesc desc;
             desc.mpOut = &out;
@@ -752,18 +774,24 @@ bool DeserializeHelper::ProcessStream()
         for (int i = 0; i < (int)countHit; ++i) {
             uint8_t kind = 0;
             if (mFormatVersion >= 3) {
-                if (mpStream->Read(&kind, 1) != 1)
-                    goto fail;
+                if (mpStream->Read(&kind, 1) != 1) {
+                    scope.Release();
+                    return false;
+                }
                 if (kind == 1) {
                     int size[2];
                     int rleCount;
                     if (mpStream->Read(&size[0], 4) != 4 || mpStream->Read(&size[1], 4) != 4 ||
-                        mpStream->Read(&rleCount, 4) != 4)
-                        goto fail;
+                        mpStream->Read(&rleCount, 4) != 4) {
+                        scope.Release();
+                        return false;
+                    }
                     U16Buffer data;
                     data.Resize(rleCount, &kind);
-                    if (mpStream->Read(data.mpData, rleCount * 2) != rleCount * 2)
-                        goto fail;
+                    if (mpStream->Read(data.mpData, rleCount * 2) != rleCount * 2) {
+                        scope.Release();
+                        return false;
+                    }
                     RLEHitMask_s0082_cd30* mask = new("UTFWin/RLEHitMask", 0, 0, 0, 0) RLEHitMask_s0082_cd30;
                     int dims[2] = { size[0], size[1] };
                     mask->BuildAssign(dims, &data);
@@ -776,8 +804,10 @@ bool DeserializeHelper::ProcessStream()
             }
             // legacy / external hit mask: a resource key
             uint32_t key[3] = { 0, 0, 0 };
-            if (mpStream->Read(key, 12) != 12)
-                goto fail;
+            if (mpStream->Read(key, 12) != 12) {
+                scope.Release();
+                return false;
+            }
             IUnknown32* resource = 0;
             struct { uint32_t a; int pad; uint32_t c; } keyDesc;
             keyDesc.a = key[0];
@@ -790,16 +820,20 @@ bool DeserializeHelper::ProcessStream()
         // fourth group: objects created through the factory by id
         for (int i = 0; i < (int)countObjects; ++i) {
             uint32_t id;
-            if (mpStream->Read(&id, 4) != 4)
-                goto fail;
+            if (mpStream->Read(&id, 4) != 4) {
+                scope.Release();
+                return false;
+            }
             IUnknown32* obj = factory->CreateById(id, 0, 0);
             if (obj)
                 obj->AddRef();
             objects->push_back(*(AutoRefCount<IUnknown32>*)&obj);
             if (obj)
                 obj->Release();
-            if (objects->mpEnd[-1].mp == 0)
-                goto fail;
+            if (objects->mpEnd[-1].mp == 0) {
+                scope.Release();
+                return false;
+            }
         }
 
         // property blocks: <0x5FF5 marker><u16 object index><u16 flags><count x property>
@@ -807,12 +841,16 @@ bool DeserializeHelper::ProcessStream()
         uint16_t index;
         int got = mpStream->Read(&marker, 2);
         while (got == 2 && mpStream->Read(&index, 2) == 2) {
-            if (marker != 0x5FF5)
-                goto fail;
+            if (marker != 0x5FF5) {
+                scope.Release();
+                return false;
+            }
             if (index == 0xFFFF) {
                 uint32_t trailer;
-                if (mpStream->Read(&trailer, 4) != 4 || trailer != 0x1C01C047)
-                    goto fail;
+                if (mpStream->Read(&trailer, 4) != 4 || trailer != 0x1C01C047) {
+                    scope.Release();
+                    return false;
+                }
                 int n = (int)(objects->mpEnd - objects->mpBegin);
                 for (int k = 0; k < n; ++k) {
                     IUnknown32* o = objects->mpBegin[k].mp;
@@ -829,37 +867,42 @@ bool DeserializeHelper::ProcessStream()
                 scope.Release();
                 return true;
             }
-            if (index >= total)
-                goto fail;
+            if (index >= total) {
+                scope.Release();
+                return false;
+            }
             uint16_t flags;
-            if (mpStream->Read(&flags, 2) != 2)
-                goto fail;
+            if (mpStream->Read(&flags, 2) != 2) {
+                scope.Release();
+                return false;
+            }
             if (flags & 0x8000)
                 mpOutput->NotifyBound(objects->mpBegin[index].mp);
             int propCount = flags & 0x7FFF;
-            if (propCount > 200)
-                goto fail;
+            if (propCount > 200) {
+                scope.Release();
+                return false;
+            }
             if (propCount > 0) {
                 ISerializable* ser = interface_cast_ISerializable(&objects->mpBegin[index]);
-                if (ser == 0)
-                    goto fail;
+                if (ser == 0) {
+                    scope.Release();
+                    return false;
+                }
                 SerDesc desc;
                 ser->GetDescriptor(&desc);
                 for (int k = 0; k < propCount; ++k) {
-                    if (!ProcessProperty(&desc))
-                        goto fail;
+                    if (!ProcessProperty(&desc)) {
+                        scope.Release();
+                        return false;
+                    }
                 }
             }
             got = mpStream->Read(&marker, 2);
         }
     }
 
-endOfStream:
     pAlloc->PopBookmark();
-    return false;
-
-fail:
-    scope.Release();
     return false;
 }
 

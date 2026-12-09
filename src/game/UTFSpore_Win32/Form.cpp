@@ -554,49 +554,48 @@ void Form::GatherControlValues(Element* elem, void* cb, void* ctx, void* arg4)
     const u16* value;
     const u16* name;
 
-    if (((u8 (__thiscall*)(Element*))(*(void***)elem)[0x18 / 4])(elem) == 0)
-        goto children;
-    if (elem->GetAttr(g_pAttrDisabled) != 0)
-        goto children;
-    mgr = (IFormControlMgr*)((Document*)elem->mpDocument)->mpFormControlMgr;
-    elementType = elem->mElementType;
-    str.mpBegin = g_wEmpty;
-    str.mpEnd = g_wEmpty;
-    str.mpCapacity = g_wEmpty + 1;
-    if (elementType == 0x17) {
-        type = elem->GetAttrValue(g_pAttrType);
-        if (type == 0) goto collect;
-        if (_wcsicmp((const wchar_t*)type, L"text") == 0) goto collect;
-        if (_wcsicmp((const wchar_t*)type, L"password") == 0) goto collect;
-        if (_wcsicmp((const wchar_t*)type, L"hidden") == 0) goto collect;
-        if (_wcsicmp((const wchar_t*)type, L"checkbox") == 0) goto collectChecked;
-        if (_wcsicmp((const wchar_t*)type, L"radio") == 0) goto collectChecked;
-        if (_wcsicmp((const wchar_t*)type, L"submit") != 0) {
-            if (_wcsicmp((const wchar_t*)type, L"file") != 0)
-                _wcsicmp((const wchar_t*)type, L"image");
-            goto done;
+    bool enabled = ((u8 (__thiscall*)(Element*))(*(void***)elem)[0x18 / 4])(elem) != 0 &&
+                   elem->GetAttr(g_pAttrDisabled) == 0;
+    if (enabled) {
+        enum { kNone, kCollect, kCollectChecked };
+        int mode = kNone;
+        mgr = (IFormControlMgr*)((Document*)elem->mpDocument)->mpFormControlMgr;
+        elementType = elem->mElementType;
+        str.mpBegin = g_wEmpty;
+        str.mpEnd = g_wEmpty;
+        str.mpCapacity = g_wEmpty + 1;
+        if (elementType == 0x17) {
+            type = elem->GetAttrValue(g_pAttrType);
+            if (type == 0 || _wcsicmp((const wchar_t*)type, L"text") == 0 ||
+                _wcsicmp((const wchar_t*)type, L"password") == 0 ||
+                _wcsicmp((const wchar_t*)type, L"hidden") == 0) {
+                mode = kCollect;
+            } else if (_wcsicmp((const wchar_t*)type, L"checkbox") == 0 ||
+                       _wcsicmp((const wchar_t*)type, L"radio") == 0) {
+                mode = kCollectChecked;
+            } else if (_wcsicmp((const wchar_t*)type, L"submit") != 0) {
+                if (_wcsicmp((const wchar_t*)type, L"file") != 0)
+                    _wcsicmp((const wchar_t*)type, L"image");
+            } else {
+                value = elem->GetAttrValue(g_pAttrValue);
+                name = elem->GetAttrValue(g_pAttrName);
+                if (value != 0 && name != 0 && elem == self->mpActiveSubmit)
+                    ((GatherCallback)cb)(name, value, ctx);
+            }
+        } else if (elementType == 0x18 || elementType == 0x1a) {
+            mode = kCollect;
         }
-        value = elem->GetAttrValue(g_pAttrValue);
-        name = elem->GetAttrValue(g_pAttrName);
-        if (value == 0 || name == 0 || elem != self->mpActiveSubmit)
-            goto done;
-        ((GatherCallback)cb)(name, value, ctx);
-        goto done;
-    } else if (elementType != 0x18 && elementType != 0x1a) {
-        goto done;
+        if (mode == kCollect) {
+            mgr->GetValue(elem, &str);
+            ((GatherCallback)cb)(elem->GetAttrValue(g_pAttrName), str.mpBegin, ctx);
+        } else if (mode == kCollectChecked) {
+            mgr->GetValue(elem, &str);
+            if (str.mpBegin != str.mpEnd)
+                ((GatherCallback)cb)(elem->GetAttrValue(g_pAttrName), str.mpBegin, ctx);
+        }
+        if ((int)(((u32)str.mpCapacity - (u32)str.mpBegin) & 0xfffffffeu) > 2 && str.mpBegin != 0)
+            operator_delete__(str.mpBegin);
     }
-collect:
-    mgr->GetValue(elem, &str);
-    ((GatherCallback)cb)(elem->GetAttrValue(g_pAttrName), str.mpBegin, ctx);
-    goto done;
-collectChecked:
-    mgr->GetValue(elem, &str);
-    if (str.mpBegin != str.mpEnd)
-        ((GatherCallback)cb)(elem->GetAttrValue(g_pAttrName), str.mpBegin, ctx);
-done:
-    if ((int)(((u32)str.mpCapacity - (u32)str.mpBegin) & 0xfffffffeu) > 2 && str.mpBegin != 0)
-        operator_delete__(str.mpBegin);
-children:
     {
         IntList* list = &elem->mChildNodes;
         void* end = (char*)elem + 0x18;
