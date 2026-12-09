@@ -4,8 +4,6 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_148256c[];
-extern "C" char g_16ad060[];
-extern "C" char g_16ad064[];
 
 #include "game/types.h"
 #include <math.h>
@@ -246,7 +244,7 @@ struct cSPAppDataGlobals {
     uint32_t mUnk24;              // +0x24
     cVarMap mVarMap;              // +0x28
 };
-extern cSPAppDataGlobals* gspAppDataGlobals;   // 0x016ad060
+cSPAppDataGlobals* gspAppDataGlobals;   // 0x016ad060
 struct cTypeRecord {
     uint32_t mUnk00;      // +0x00
     uint32_t mUnk04;      // +0x04
@@ -1404,9 +1402,9 @@ void FUN_00e4bca0(void* param_1, void* param_2)
 // @ 0x00e4bd70
 void FUN_00e4bd70(void)
 {
-    void* p = *(void**)g_16ad064;
+    void* p = gspTypes;
     while (p != 0) {
-        void** list = *(void***)g_16ad060;
+        void** list = (void**)gspAppDataGlobals;
         FUN_00e4bca0(list[8], p);
         p = *(void**)((char*)p + 0x28);
     }
@@ -1472,21 +1470,25 @@ void* FUN_00e4be50(const char* s)
     return (void*)hash;
 }
 
+namespace SP {
+char debugKeyBuffer[256];                 // scratch for DebugNameFromSPID's result string
+IntRbTree gHashCatalog = {0, {&gHashCatalog.mAnchor, &gHashCatalog.mAnchor, 0, 0, 0}};   // SPID -> debug name map
+}
+
 // @ 0x00e4bf30
 const char* DebugNameFromSPID(int spid)
-{    extern char g_16acf60[];
-    extern IntRbTree g_15a5cf0;
+{
 
     if (spid == 0) {
-        strcpy(g_16acf60, "<null key>");
+        strcpy(SP::debugKeyBuffer, "<null key>");
     }
-    if (g_15a5cf0.find(&spid).mpNode == &g_15a5cf0.mAnchor) {
-        strcpy(g_16acf60, "<unknown key>");
-        return g_16acf60;
+    if (SP::gHashCatalog.find(&spid).mpNode == &SP::gHashCatalog.mAnchor) {
+        strcpy(SP::debugKeyBuffer, "<unknown key>");
+        return SP::debugKeyBuffer;
     }
-    EaString* v = (EaString*)((MapStrInt*)&g_15a5cf0)->at((const EaString*)&spid);
-    strcpy(g_16acf60, v->mpBegin_00);
-    return g_16acf60;}
+    EaString* v = (EaString*)((MapStrInt*)&SP::gHashCatalog)->at((const EaString*)&spid);
+    strcpy(SP::debugKeyBuffer, v->mpBegin_00);
+    return SP::debugKeyBuffer;}
 
 // @ 0x00e4bff0
 void FUN_00e4bff0(const char* key, int value)
