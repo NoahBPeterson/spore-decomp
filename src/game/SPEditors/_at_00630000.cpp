@@ -89,7 +89,6 @@ virtual void v14();
 virtual void v15();
 virtual char* GetSaveInfo();
     void SaveModel(char* p, bool b);                                    // 0x0057F6C0
-    void FUN_00574110(uint32_t id, int a, float b, float c);            // 0x00574110
     void OnLayout(int a, int b);                                        // 0x00B267F0
 };
 class cPlayModeUI2 { public: void SetEnabled(uint32_t id, bool b); };   // 0x00634EF0
