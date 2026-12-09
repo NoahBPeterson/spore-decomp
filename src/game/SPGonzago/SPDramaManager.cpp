@@ -9,6 +9,7 @@ extern "C" char g_147b090[];
 extern "C" char g_147b278[];
 
 #include "game/types.h"
+#include "EA/IO/StreamAdapter.h"
 #include "SP/cSPCreatureAnimal.h"
 #include "EA/Variant.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -562,7 +563,6 @@ struct StrategyCtx { void* mObject; u32 mField04; u32 mField08; u32 mPad0c; u32 
 extern "C" void  __cdecl FUN_00f47380(void* p);                                   // 0xf47380 operator_delete_array
 extern "C" void* __cdecl FUN_00921580(void* node);                                // 0x921580 eastl::RBTreeIncrement
 extern "C" void  __cdecl FUN_009216a0(void* node, void* hint, void* anchor, int side); // 0x9216a0 eastl::RBTreeInsert
-extern "C" void  __cdecl FUN_0093a780(void* istream, void* out, int count, int flags);        // 0x93a780 EA::IO::ReadInt32
 extern "C" void* __cdecl FUN_00a35070(void* dst, void* end, void* src);           // 0xa35070 vector erase shift
 extern "C" void* __cdecl FUN_0067de30();                                          // 0x67de30 SP::PropertyManager
 extern "C" void* __cdecl FUN_00b5b800();                                          // 0xb5b800 SP::GetCurrentGameMode
@@ -576,7 +576,6 @@ extern char RenameAllocator_013ebb38[];// 0x013ebb38 ("...EASTL/allocator.h")
 extern char RenameSimulator_013f09b4[];// 0x013f09b4 ("Simulator")
 typedef signed int     i32_s00d4_d5c0;
 extern "C" void* __cdecl FUN_00f473a0(u32 n, const char* a, int b, int c, const char* d, int e); // 0xf473a0 operator_new
-extern "C" bool  __cdecl FUN_0093aa70(void* istream, const void* data, u32 count, int flags); // 0x93aa70 EA::IO::WriteUint32
 extern u32  gDramaEventToBitArray[];   // 0x0147aef4 (indexed by drama-event type)
 extern u32  gspDramaManagerInstance;   // 0x0169e43c
 extern u8   gDefaultVariant_015d1164[];// 0x015d1164 default property variant
@@ -587,8 +586,8 @@ FORCEINLINE void** Vtbl(void* obj) { return *(void***)obj; }
 FORCEINLINE void* StreamReader(void* stream) {
     return ((StreamGetFn)Vtbl(stream)[0x20 / 4])(stream);
 }
-FORCEINLINE void* StreamIStream(void* reader) {
-    return ((StreamGetFn)Vtbl(reader)[0x18 / 4])(reader);
+FORCEINLINE EA::IO::IStream* StreamIStream(void* reader) {
+    return ((EA::IO::IStream* (__thiscall *)(void*))Vtbl(reader)[0x18 / 4])(reader);
 }
 FORCEINLINE bool StreamTick(void* stream) {
     return ((StreamTickFn)Vtbl(stream)[0x1c / 4])(stream);
@@ -615,7 +614,7 @@ virtual void _v2();
 virtual void _v3();
 virtual void _v4();
 virtual void _v5();
-    virtual void* v6();                    // vtbl[0x18] -> istream
+    virtual EA::IO::IStream* v6();         // vtbl[0x18] -> istream
 };
 struct RBNode_s00d4_d5c0 {
     RBNode_s00d4_d5c0* mpNodeLeft;    // +0x00
@@ -1256,7 +1255,7 @@ virtual void r08();
 virtual void r0c();
 virtual void r10();
 virtual void r14();
-    virtual void* v18();                                          // +0x18
+    virtual EA::IO::IStream* v18();                               // +0x18
 };
 struct Stream {
 virtual void t00();
@@ -2426,14 +2425,14 @@ void FUN_00d4d7f0(void* stream, RBTree_s00d4_d5c0* tree)
     tree->mAnchor.mColor = 0;
     tree->mAnchor.mKey = 0;
 
-    u32 count = 0;
-    FUN_0093a780(StreamIStream(StreamReader(stream)), &count, 1, 0);
+    int32_t count = 0;
+    EA::IO::ReadInt32(StreamIStream(StreamReader(stream)), &count, 1, 0);
 
     u32 i = 0;
     if (count != 0) {
         do {
-            u32 key;
-            FUN_0093a780(StreamIStream(StreamReader(stream)), &key, 1, 0);
+            int32_t key;
+            EA::IO::ReadInt32(StreamIStream(StreamReader(stream)), &key, 1, 0);
             StreamTick(stream);
 
             void* value = 0;
@@ -2499,8 +2498,8 @@ bool cDramaEventInstanceData_s00d4_d5c0::WriteData(void* stream)
     u32 key;
     OReader* __restrict reader = ((OStream*)stream)->v8();
     key = 0x558fe09;
-    void* istream = reader->v6();
-    FUN_0093aa70(istream, &key, 1, 0);
+    EA::IO::IStream* istream = reader->v6();
+    EA::IO::WriteUint32(istream, &key, 1, 0);
 
     u8* begin = mGameDataMap.mBegin;
     u8* end = mGameDataMap.mEnd;
@@ -2551,8 +2550,8 @@ bool cDramaEventInstanceData_s00d4_d5c0::Write(void* stream)
 {
     OReader* __restrict reader = ((OStream*)stream)->v8();
     u32 key = 0x558fe09;
-    void* istream = reader->v6();
-    FUN_0093aa70(istream, &key, 1, 0);
+    EA::IO::IStream* istream = reader->v6();
+    EA::IO::WriteUint32(istream, &key, 1, 0);
     bool ok = WriteData(stream);
     SP::cVarListSerializer local(this, &gDramaEventInstanceDataSerializer,
         SP::cVarListSerializer::kSignature);
@@ -2568,8 +2567,8 @@ bool cNightPredatorEvent_s00d4_d5c0::Write(void* stream)
 {
     OReader* __restrict reader = ((OStream*)stream)->v8();
     u32 key = 0x5599e34;
-    void* istream = reader->v6();
-    FUN_0093aa70(istream, &key, 1, 0);
+    EA::IO::IStream* istream = reader->v6();
+    EA::IO::WriteUint32(istream, &key, 1, 0);
     bool ok = ((cDramaEventInstanceData_s00d4_d5c0*)this)->WriteData(stream);
     SP::cVarListSerializer local(this, &gNightPredatorEventSerializer,
         SP::cVarListSerializer::kSignature);
@@ -2585,8 +2584,8 @@ bool cUFOAbductionEvent::Write(void* stream)
 {
     OReader* __restrict reader = ((OStream*)stream)->v8();
     u32 key = 0x5599eb8;
-    void* istream = reader->v6();
-    FUN_0093aa70(istream, &key, 1, 0);
+    EA::IO::IStream* istream = reader->v6();
+    EA::IO::WriteUint32(istream, &key, 1, 0);
     bool ok = ((cDramaEventInstanceData_s00d4_d5c0*)this)->WriteData(stream);
     SP::cVarListSerializer local(this, &gUFOAbductionEventSerializer,
         SP::cVarListSerializer::kSignature);
@@ -2602,8 +2601,8 @@ bool cBabyGameEvent::Write(void* stream)
 {
     OReader* __restrict reader = ((OStream*)stream)->v8();
     u32 key = 0x5599f2c;
-    void* istream = reader->v6();
-    FUN_0093aa70(istream, &key, 1, 0);
+    EA::IO::IStream* istream = reader->v6();
+    EA::IO::WriteUint32(istream, &key, 1, 0);
     bool ok = ((::cDramaEventInstanceData_s00d4_d5c0*)this)->WriteData(stream);
     SP::cVarListSerializer local(this, &gBabyGameEventSerializer,
         SP::cVarListSerializer::kSignature);
@@ -2619,8 +2618,8 @@ bool cRainStormEvent_s00d4_d5c0::Write(void* stream)
 {
     OReader* __restrict reader = ((OStream*)stream)->v8();
     u32 key = 0x5599f52;
-    void* istream = reader->v6();
-    FUN_0093aa70(istream, &key, 1, 0);
+    EA::IO::IStream* istream = reader->v6();
+    EA::IO::WriteUint32(istream, &key, 1, 0);
     bool ok = ((::cDramaEventInstanceData_s00d4_d5c0*)this)->WriteData(stream);
     SP::cVarListSerializer local(this, &gRainStormEventSerializer,
         SP::cVarListSerializer::kSignature);
@@ -2636,8 +2635,8 @@ bool cSeaMonsterEvent_s00d4_d5c0::Write(void* stream)
 {
     OReader* __restrict reader = ((OStream*)stream)->v8();
     u32 key = 0x5599f7c;
-    void* istream = reader->v6();
-    FUN_0093aa70(istream, &key, 1, 0);
+    EA::IO::IStream* istream = reader->v6();
+    EA::IO::WriteUint32(istream, &key, 1, 0);
     bool ok = ((cDramaEventInstanceData_s00d4_d5c0*)this)->WriteData(stream);
     SP::cVarListSerializer local(this, &gSeaMonsterEventSerializer,
         SP::cVarListSerializer::kSignature);
@@ -2653,8 +2652,8 @@ bool cTribeFoodRaidEvent::Write(void* stream)
 {
     OReader* __restrict reader = ((OStream*)stream)->v8();
     u32 key = 0x5ed29d3;
-    void* istream = reader->v6();
-    FUN_0093aa70(istream, &key, 1, 0);
+    EA::IO::IStream* istream = reader->v6();
+    EA::IO::WriteUint32(istream, &key, 1, 0);
     bool ok = ((cDramaEventInstanceData_s00d4_d5c0*)this)->WriteData(stream);
     SP::cVarListSerializer local(this, &gTribeFoodRaidEventSerializer,
         SP::cVarListSerializer::kSignature);
@@ -2670,8 +2669,8 @@ bool cMeteorStrikeEvent::Write(void* stream)
 {
     OReader* __restrict reader = ((OStream*)stream)->v8();
     u32 key = 0x609eedc;
-    void* istream = reader->v6();
-    FUN_0093aa70(istream, &key, 1, 0);
+    EA::IO::IStream* istream = reader->v6();
+    EA::IO::WriteUint32(istream, &key, 1, 0);
     bool ok = ((cDramaEventInstanceData_s00d4_d5c0*)this)->WriteData(stream);
     SP::cVarListSerializer local(this, &gMeteorStrikeEventSerializer,
         SP::cVarListSerializer::kSignature);
@@ -3240,8 +3239,8 @@ bool SP::cMeteorStrikeEvent_s00d4_f2e0::Write(void* stream)
 {
     Reader* __restrict reader = ((Stream*)stream)->v20();
     u32 key = 0x5599ef6;
-    void* istream = reader->v18();
-    FUN_0093aa70(istream, &key, 1, 0);
+    EA::IO::IStream* istream = reader->v18();
+    EA::IO::WriteUint32(istream, &key, 1, 0);
     bool ok = ((::cDramaEventInstanceData_s00d4_d5c0*)this)->WriteData(stream);
     SP::cVarListSerializer local(this, &gMeteorStrikeEventSerializer,
         SP::cVarListSerializer::kSignature);
