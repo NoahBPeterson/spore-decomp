@@ -94,13 +94,6 @@ struct VarListSerializer : SP::cVarListSerializer {
 
 // Sort / Blob / RegList helpers
 struct SortRec { unsigned int f[15]; };
-struct cRegNode {
-  void* mpVtbl;
-  cRegNode* mpNext;
-  void* mpData;
-  char mState;
-  cRegNode* Construct(void* data);                                            // 0x00692f60
-};
 extern cRegNode* g_pRegList;                                                  // 0x01600c58
 
 struct Elem {
@@ -168,10 +161,8 @@ struct Obj {
 struct Hdr15 { u32 v[15]; };
 struct Obj60 { Hdr15 h; u32 x; Str16 s1; Str16 s2; };
 
-struct StrBuf {
-  char* begin; char* end; char* cap; void* mAlloc;
-  ~StrBuf() { if ((cap - begin) > 1 && begin) operator_delete_arr(begin); }
-  void assign(const char* b, const char* e);
+struct StrBuf : eastl::string8 {
+  ~StrBuf() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator_delete_arr(mpBegin); }
 };
 extern "C" StrBuf EA_ConvertToString8(void* v);
 
@@ -179,58 +170,6 @@ extern "C" StrBuf EA_ConvertToString8(void* v);
 typedef void (__thiscall* VFn)(void*);
 typedef bool (__thiscall* VFnB)(void*);
 #define VTABLE(o) (*(void***)(o))
-
-struct IC3Out {
-  virtual void Slot0();
-  virtual void Release();
-  virtual void Slot2();
-  virtual void Slot3();
-  virtual void Slot4();
-  virtual void Slot5();
-  virtual void Slot6();
-  virtual bool IsBound();
-};
-
-struct IC3Target {
-  virtual void Slot0();
-  virtual void Slot1();
-  virtual void Slot2();
-  virtual void Slot3();
-  virtual void Slot4();
-  virtual void Slot5();
-  virtual bool QueryOutA(void* args, IC3Out** out);
-  virtual void ReleaseOutA(IC3Out* out);
-  virtual void Slot8();
-  virtual bool QueryOutB(void* args, IC3Out** out, int flag);
-  virtual void ReleaseOutB(IC3Out* out);
-};
-
-struct C3 {
-  void* vtbl;
-  void* p4;
-  void* p8;
-  int bindA(IC3Target* obj, void* a, void* b, void* c);                      // 0x006939b0
-  int bindB(IC3Target* obj, void* a, void* b, void* c);                      // 0x00693aa0
-};
-
-struct IC3Ref { virtual void Slot0(); virtual void Release(); };
-struct C3Ref {
-  IC3Ref* mp;
-  C3Ref() : mp(0) {}
-  ~C3Ref() { if (mp) mp->Release(); }
-};
-struct C3ObjA {
-  virtual void Slot0();
-  C3Ref p4;
-  C3Ref p8;
-  C3ObjA(IC3Target* a, void* b, void* c, void* d);                            // 0x00693cd0
-};
-struct C3ObjB {
-  virtual void Slot0();
-  C3Ref p4;
-  C3Ref p8;
-  C3ObjB(IC3Target* a, void* b, void* c, void* d);                            // 0x00693d60
-};
 
 // Variant I/O helpers
 extern "C" bool ReadUInt16IO(EA::IO::IStream* io, void* p, int n, int endian);        // 0x0093a700
@@ -388,16 +327,6 @@ struct cWString {
 WStr WStrConcat(const cWString& a, const WStr& b);                            // 0x00688f00
 
 struct ProfileNode;
-struct ProfileNodePtrVec {
-  ProfileNode** mpBegin; ProfileNode** mpEnd; ProfileNode** mpCapacity;
-  void DoInsertValue(ProfileNode** pos, ProfileNode*& value);                 // 0x00690b80
-  void push_back(ProfileNode* const& value) {
-    if (mpEnd < mpCapacity)
-      ::new (mpEnd++) ProfileNode*(value);
-    else
-      DoInsertValue(mpEnd, (ProfileNode*&)value);
-  }
-};
 
 struct ProfileParent;
 struct ProfileParentPtrVec {
@@ -422,12 +351,6 @@ struct ProfileNode {
   ProfileNode* init(unsigned key);                                            // 0x00694e60
 };
 
-struct ProfileParent {
-  uint32_t mReserved0;
-  ProfileNodePtrVec mChildren;                                                // +0x04
-  ProfileNode* GetOrCreate(unsigned key, const wchar_t* name);                // 0x00695140
-  bool AddChild(unsigned obj, const void* desc, const wchar_t* name);         // 0x00695b40
-};
 
 struct HashIter {
   void* mpNode;
@@ -1232,10 +1155,10 @@ extern "C" void CopyNarrowStringBuf(NarrowStringBuf* dst, NarrowStringBuf* src)
 }
 
 // @ 0x00694c10
-void AssignVariantString8(StrBuf* dst, void* v)
+void AssignVariantString8(eastl::string8& dest, void* pVariant)
 {
-  StrBuf tmp = EA_ConvertToString8(v);
-  if (&tmp != dst) dst->assign(tmp.begin, tmp.end);
+  StrBuf tmp = EA_ConvertToString8(pVariant);
+  if (&tmp != &dest) dest.assign(tmp.mpBegin, tmp.mpEnd);
 }
 
 // @ 0x00694d00
