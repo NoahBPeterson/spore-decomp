@@ -1236,7 +1236,8 @@ void hkSolver_solveJacobianSchemas(hkSolverInfo_s010b_48b0& info, hkJacobianSche
     hkVelocityAccumulator_s010b_48b0* a;
     hkVelocityAccumulator_s010b_48b0* b;
 
-header:
+    for (;;)
+    {
     {
         const hkJacobianHeaderSchema* h = (const hkJacobianHeaderSchema*)s;
         a = (hkVelocityAccumulator_s010b_48b0*)(accumulators + h->m_bodyAOffset);
@@ -1245,7 +1246,8 @@ header:
         s += sizeof(hkJacobianHeaderSchema);
     }
 
-    for (;;)
+    bool newHeader = false;
+    while (!newHeader)
     {
         switch (((hkJacobianSchema*)s)->m_type)
         {
@@ -1253,7 +1255,8 @@ header:
             return;
 
         case SCHEMA_HEADER:
-            goto header;
+            newHeader = true;
+            break;
 
         case SCHEMA_SINGLE_CONTACT:
             do
@@ -1607,5 +1610,6 @@ header:
             __debugbreak();
             return;
         }
+    }
     }
 }

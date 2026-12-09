@@ -190,6 +190,7 @@ void hkMoppLongRayVirtualMachine::queryRay(hkMoppState* st, const uint8_t* p, fl
     float u, t;
     int ax, hiIdx;
     float fa, fb, d, c[8];
+    enum { kNone, kSplitShort, kSplit, kPlane, kLeaf, kProp };
 
     if (!g_hkKeycodeOk) {
         g_hkKeycodeOk = hkSolverCheckKeycode(4);
@@ -199,6 +200,7 @@ void hkMoppLongRayVirtualMachine::queryRay(hkMoppState* st, const uint8_t* p, fl
     for (;;) {
         uint32_t op = p[0];
         axis = 999;
+        int mode = kNone;
 
         switch (op) {
         case 0:
@@ -250,47 +252,47 @@ void hkMoppLongRayVirtualMachine::queryRay(hkMoppState* st, const uint8_t* p, fl
             axis = op - 0x10;
             lo = (float)p[1]; hi = (float)p[2];
             a = ray[axis]; b = ray[op - 0xc];
-            goto splitCommon;
+            mode = kSplitShort; break;
         case 0x13:
             lo = (float)(p[1] << 1); hi = (float)(p[2] << 1);
             a = ray[2] + ray[1]; b = ray[6] + ray[5];
-            goto splitCommon;
+            mode = kSplitShort; break;
         case 0x14:
             lo = (float)(int)(p[1] * 2 - 0xff); hi = (float)(int)(p[2] * 2 - 0xff);
             a = ray[1] - ray[2]; b = ray[5] - ray[6];
-            goto splitCommon;
+            mode = kSplitShort; break;
         case 0x15:
             lo = (float)(p[1] << 1); hi = (float)(p[2] << 1);
             a = ray[2] + ray[0]; b = ray[6] + ray[4];
-            goto splitCommon;
+            mode = kSplitShort; break;
         case 0x16:
             lo = (float)(int)(p[1] * 2 - 0xff); hi = (float)(int)(p[2] * 2 - 0xff);
             a = ray[0] - ray[2]; b = ray[4] - ray[6];
-            goto splitCommon;
+            mode = kSplitShort; break;
         case 0x17:
             lo = (float)(p[1] << 1); hi = (float)(p[2] << 1);
             a = ray[1] + ray[0]; b = ray[5] + ray[4];
-            goto splitCommon;
+            mode = kSplitShort; break;
         case 0x18:
             lo = (float)(int)(p[1] * 2 - 0xff); hi = (float)(int)(p[2] * 2 - 0xff);
             a = ray[0] - ray[1]; b = ray[4] - ray[5];
-            goto splitCommon;
+            mode = kSplitShort; break;
         case 0x19:
             lo = (float)(p[1] * 3); hi = (float)(p[2] * 3);
             a = (ray[2] + ray[1]) + ray[0]; b = (ray[6] + ray[5]) + ray[4];
-            goto splitCommon;
+            mode = kSplitShort; break;
         case 0x1a:
             lo = (float)(int)((p[1] - 0x55) * 3); hi = (float)(int)((p[2] - 0x55) * 3);
             a = (ray[1] + ray[0]) - ray[2]; b = (ray[5] + ray[4]) - ray[6];
-            goto splitCommon;
+            mode = kSplitShort; break;
         case 0x1b:
             lo = (float)(int)((p[1] - 0x55) * 3); hi = (float)(int)((p[2] - 0x55) * 3);
             a = (ray[0] - ray[1]) + ray[2]; b = (ray[4] - ray[5]) + ray[6];
-            goto splitCommon;
+            mode = kSplitShort; break;
         case 0x1c:
             lo = (float)(int)((p[1] - 0xaa) * 3); hi = (float)(int)((p[2] - 0xaa) * 3);
             a = (ray[0] - ray[1]) - ray[2]; b = (ray[4] - ray[5]) - ray[6];
-            goto splitCommon;
+            mode = kSplitShort; break;
         case 0x20: case 0x21: case 0x22:
             skipHi = p[2];
             axis = op - 0x20;
@@ -299,7 +301,7 @@ void hkMoppLongRayVirtualMachine::queryRay(hkMoppState* st, const uint8_t* p, fl
             lo = hi + 1.0f;
             a = ray[axis]; b = ray[op - 0x1c];
             skipLo = 0;
-            goto splitBody;
+            mode = kSplit; break;
         case 0x23: case 0x24: case 0x25:
             lo = (float)p[1]; hi = (float)p[2];
             axis = op - 0x23;
@@ -308,47 +310,41 @@ void hkMoppLongRayVirtualMachine::queryRay(hkMoppState* st, const uint8_t* p, fl
             b = ray[op - 0x1f];
             skipLo = (p[3] << 8) | p[4];
             skipHi = (p[5] << 8) | p[6];
-            goto splitBody;
+            mode = kSplit; break;
         case 0x26: case 0x27: case 0x28:
             ax = op - 0x26;
             a = (float)p[1];
             b = (float)p[2];
             p += 3;
-            goto planeClip;
+            mode = kPlane; break;
         case 0x29: case 0x2a: case 0x2b:
             ax = op - 0x29;
             a = ((float)(int)(((p[1] << 8 | p[2]) << 8) | p[3]) * m_invScale) * st->m_scale - ((float*)st)[ax];
             b = ((float)(int)(((p[4] << 8 | p[5]) << 8) | p[6]) * m_invScale) * st->m_scale - ((float*)st)[ax];
             p += 7;
-            goto planeClip;
+            mode = kPlane; break;
         case 0x30: case 0x31: case 0x32: case 0x33: case 0x34: case 0x35: case 0x36: case 0x37:
         case 0x38: case 0x39: case 0x3a: case 0x3b: case 0x3c: case 0x3d: case 0x3e: case 0x3f:
         case 0x40: case 0x41: case 0x42: case 0x43: case 0x44: case 0x45: case 0x46: case 0x47:
         case 0x48: case 0x49: case 0x4a: case 0x4b: case 0x4c: case 0x4d: case 0x4e: case 0x4f:
             skipHi = op - 0x30;
-            goto leaf;
-        case 0x50: skipHi = p[1]; goto leaf;
-        case 0x51: skipHi = (p[1] << 8) | p[2]; goto leaf;
-        case 0x52: skipHi = ((p[1] << 8) | p[2]) << 8 | p[3]; goto leaf;
-        case 0x53: skipHi = p[4] + (uint32_t)((p[1] << 8) | p[2]) * 0x10000 + (uint32_t)p[3] * 0x100; goto leaf;
+            mode = kLeaf; break;
+        case 0x50: skipHi = p[1]; mode = kLeaf; break;
+        case 0x51: skipHi = (p[1] << 8) | p[2]; mode = kLeaf; break;
+        case 0x52: skipHi = ((p[1] << 8) | p[2]) << 8 | p[3]; mode = kLeaf; break;
+        case 0x53: skipHi = p[4] + (uint32_t)((p[1] << 8) | p[2]) * 0x10000 + (uint32_t)p[3] * 0x100; mode = kLeaf; break;
         case 0x60: case 0x61: case 0x62: case 0x63:
             local.m_prop[op - 0x60] = p[1];
             p += 2;
-            goto propDone;
+            mode = kProp; break;
         case 0x64: case 0x65: case 0x66: case 0x67:
             local.m_prop[op - 0x64] = (p[1] << 8) | p[2];
             p += 3;
-            goto propDone;
+            mode = kProp; break;
         case 0x68: case 0x69: case 0x6a: case 0x6b:
             local.m_prop[op - 0x68] = (((p[1] << 8 | p[2]) << 8) | p[3]) << 8 | p[4];
             p += 5;
-        propDone:
-            {
-                int keep = local.m_prop[0];
-                if (st != &local) { local.copyFrom(*st); st = &local; }
-                local.m_prop[0] = keep;
-            }
-            continue;
+            mode = kProp; break;
         default: {
             hkOstream_s0110_2010 os(textBuf, 0x200, true);
             os << "Unknown command - This mopp data has been corrupted (check for memory trashing), or an hkMoppBvTreeShape has been pointed at invalid mopp data.\n";
@@ -357,8 +353,16 @@ void hkMoppLongRayVirtualMachine::queryRay(hkMoppState* st, const uint8_t* p, fl
         }
         }
 
+        // ---- ops 0x60..0x6b: property set ----
+        if (mode == kProp) {
+            int keep = local.m_prop[0];
+            if (st != &local) { local.copyFrom(*st); st = &local; }
+            local.m_prop[0] = keep;
+            continue;
+        }
+
         // ---- ops 0x26..0x2b: clip the ray against a plane slab ----
-    planeClip:
+        if (mode == kPlane) {
         fa = ray[ax]; fb = ray[ax + 4];
         if (fb <= fa) {
             if (fa < a) return;
@@ -390,10 +394,10 @@ void hkMoppLongRayVirtualMachine::queryRay(hkMoppState* st, const uint8_t* p, fl
             q[3] = c[7] * t + c[3] * u;
         }
         continue;
+        }
 
         // ---- leaf: report primitive ----
-    leaf:
-        {
+        if (mode == kLeaf) {
             int key = (int)skipHi + st->m_primOffset;
             hkBool_s0110_2010 enabled;
             if (m_rayInput.m_rayShapeCollectionFilter) {
@@ -419,12 +423,11 @@ void hkMoppLongRayVirtualMachine::queryRay(hkMoppState* st, const uint8_t* p, fl
         }
 
         // ---- ops 0x10..0x1c: tail shared by the split ops ----
-    splitCommon:
-        skipHi = p[3];
-        next = p + 4;
-        skipLo = 0;
-        // fallthrough
-    splitBody:
+        if (mode == kSplitShort) {
+            skipHi = p[3];
+            next = p + 4;
+            skipLo = 0;
+        }
         if (hi <= b || hi <= a) {
             p = next + skipHi;
             if (a <= lo || b <= lo) {

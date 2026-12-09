@@ -2988,7 +2988,7 @@ void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_s00b5_2690* body, boo
     cPlanetModel* planet = PlanetModel_s00b5_2690();
 
     Quaternion tmp1, tmp2, tmp3;
-    const Quaternion* r;
+    const Quaternion* r = 0;
     switch (orientMode) {
     case 3:
         r = planet->BuildSurfaceNormalOrientation(&tmp3, &obj->GetPosition(), &obj->GetOrientation(),
@@ -3002,13 +3002,12 @@ void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_s00b5_2690* body, boo
         r = planet->BuildSurfaceOrientation(&tmp1, &obj->GetPosition(), &obj->GetOrientation());
         break;
     default:
-        goto sync;
+        break;
     }
-    {
+    if (r) {
         Quaternion q = *r;
         obj->SetOrientation(q);
     }
-sync:
     SyncBodyBefore(obj, body);
 
     hkMotion_s00b5_2690* motion = body->m_motion;
@@ -3885,9 +3884,8 @@ void* __cdecl FUN_00b54c40(ShapeObj* param_1, float param_2, ShapeReq* param_3)
     (void)extcx;
     int r = FUN_00b51040_s00b5_47b0(&ext, param_2);
     req.mpA = (void*)r;
-    if (r != 0)
-        goto LAB_54e9f;
-    r = FUN_00b51040_s00b5_47b0(&ext, 1.0f);
+    if (r == 0)
+        r = FUN_00b51040_s00b5_47b0(&ext, 1.0f);
     if (r == 0) {
         key.a = 0; key.b = 0; key.c = 0;
         char c = (char)SP_GetPropertyAsKey(param_1->mpInfo, 0x532d802, &key);
@@ -3901,31 +3899,30 @@ void* __cdecl FUN_00b54c40(ShapeObj* param_1, float param_2, ShapeReq* param_3)
                 int* p = FUN_00b54be0((int*)&work, (int)&req);
                 r = (int)(p + 4);
                 built = true;
-                if (r != 0)
-                    goto LAB_54e9f;
             }
         }
-        if (param_3 == 0)
-            return (void*)(uint32_t)r;
-        ext.x = DAT_0167ecf4; ext.y = DAT_0167ecf8; ext.z = DAT_0167ecfc;
-        if (param_3->mnFlags == 1) {
-            ext.x = (param_1->f70 + param_1->f7c) * DAT_01481064;
-            ext.y = (param_1->f80 + param_1->f74) * DAT_01481064;
-            ext.z = (param_1->f84 + param_1->f78) * DAT_01481064;
+        if (r == 0) {
+            if (param_3 == 0)
+                return (void*)(uint32_t)r;
+            ext.x = DAT_0167ecf4; ext.y = DAT_0167ecf8; ext.z = DAT_0167ecfc;
+            if (param_3->mnFlags == 1) {
+                ext.x = (param_1->f70 + param_1->f7c) * DAT_01481064;
+                ext.y = (param_1->f80 + param_1->f74) * DAT_01481064;
+                ext.z = (param_1->f84 + param_1->f78) * DAT_01481064;
+            }
+            int shape = FUN_00b4f660(param_3->mpShape, 1.0f, &ext, param_3->m04);
+            if (shape == 0)
+                return (void*)(uint32_t)r;
+            FUN_00b4d5d0(&m1b4, shape, 1.0f, param_3->mnFlags, 0, 0);
+            if (param_3->mbFlag != 0)
+                FUN_01127680(shape, 1.0f, &work);
+            int* p = FUN_00b54be0((int*)&work, 0);
+            r = (int)(p + 4);
+            built = true;
+            if (r == 0)
+                return (void*)(uint32_t)r;
         }
-        int shape = FUN_00b4f660(param_3->mpShape, 1.0f, &ext, param_3->m04);
-        if (shape == 0)
-            return (void*)(uint32_t)r;
-        FUN_00b4d5d0(&m1b4, shape, 1.0f, param_3->mnFlags, 0, 0);
-        if (param_3->mbFlag != 0)
-            FUN_01127680(shape, 1.0f, &work);
-        int* p = FUN_00b54be0((int*)&work, 0);
-        r = (int)(p + 4);
-        built = true;
-        if (r == 0)
-            return (void*)(uint32_t)r;
     }
-LAB_54e9f:
     if (param_2 != 1.0f) {
         int s2 = FUN_00b64a00(*(int*)((uint8_t*)r + 0xc), param_2);
         int ret = r;
@@ -3945,9 +3942,6 @@ LAB_54e9f:
         }
         return (void*)(uint32_t)ret;
     }
-    if (built)
-        return (void*)(uint32_t)r;
-LAB_54eb5:
     return (void*)(uint32_t)r;
 }
 
@@ -4331,10 +4325,9 @@ void RebuildStaticCollision()
                     }
                 }
                 resource->Release();
-                if (shape)
-                    goto haveShape;
             }
         }
+        if (!shape)
         {
             float halfHeight = object->mHeight * 0.5f;
             if (halfHeight > object->mRadius)
@@ -4351,7 +4344,6 @@ void RebuildStaticCollision()
             else
                 shape = new hkSphereShape(object->mRadius);
         }
-    haveShape:
         info.m_shape = shape;
         hkRigidBody_s00b5_a750* body = SP::Havok::CreateRigidBody_s00b5_a750(&info);
         shape->removeReference();

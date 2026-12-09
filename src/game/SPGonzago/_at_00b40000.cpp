@@ -3341,34 +3341,27 @@ void UpdateRangedAttacks(cAttackCreature* self, bool bActive, const Vector3* pPo
         return;
 
     AttackObject* pAttack = self->GetAttack(0xce9f6639);
-    if (!self->HasAttack() || !pPos || !pQuat ||
-        (pAttack != 0 && pAttack->mFlagF90 == 0))
-        goto done;
-
-    if (GetTerraformHeightObj()->GetTerraformHeight(pPos, true) <= g_lavaScale)
-        goto done;
-
-    {
+    if (self->HasAttack() && pPos && pQuat &&
+        !(pAttack != 0 && pAttack->mFlagF90 == 0) &&
+        GetTerraformHeightObj()->GetTerraformHeight(pPos, true) > g_lavaScale) {
         cEffectsManager* pManager = GetEffectsManager();
         void* pEffect = 0;
         uint32_t* pArg = (uint32_t*)AsPPTypeParam(&pEffect);
-        if (!pManager->Use(0x7484a8e4, 0, pArg))
-            goto done;
-
-        XformMsg msg;
-        XformMsgCtor(&msg);
-        msg.SetTarget(*pPos);
-        Matrix3FromQuaternion(&msg.mRotation, pQuat);
-        msg.mHeader.mFlags |= 2;
-        msg.mHeader.mModCount++;
-        msg.mScale = self->GetScale();
-        msg.mHeader.mModCount++;
-        cEffectHost* pTarget = (cEffectHost*)pEffect;
-        pTarget->ReceiveMessage(&msg);
-        pTarget->Apply(0);
+        if (pManager->Use(0x7484a8e4, 0, pArg)) {
+            XformMsg msg;
+            XformMsgCtor(&msg);
+            msg.SetTarget(*pPos);
+            Matrix3FromQuaternion(&msg.mRotation, pQuat);
+            msg.mHeader.mFlags |= 2;
+            msg.mHeader.mModCount++;
+            msg.mScale = self->GetScale();
+            msg.mHeader.mModCount++;
+            cEffectHost* pTarget = (cEffectHost*)pEffect;
+            pTarget->ReceiveMessage(&msg);
+            pTarget->Apply(0);
+        }
     }
 
-done:
     if (pAttack)
         pAttack->Release();
 }
@@ -5292,14 +5285,19 @@ void FUN_00b493e0(void* param_1)
           void* u = ((void* (__thiscall*)(void*))VFn(obj2, 0x2c))(obj2);
           FUN_00b48f20((float*)param_1, fStack_2c, (float*)u, v74);
         }
+        bool reachedEnd = false;
         do {
           ++it;
-          if (it == end) goto done;
+          if (it == end) {
+            reachedEnd = true;
+            break;
+          }
         } while (((int (__thiscall*)(void*, void*))FUN_00c02600)(&it, (void*)*it) == 0);
+        if (reachedEnd)
+          break;
       }
     }
 
-  done:
     // 0xb495e4 : walk the second vector at p3+0x140c
     int* it2 = *(int**)((char*)p3 + 0x140c);
     int* end2 = *(int**)((char*)p3 + 0x1410);
@@ -6027,21 +6025,14 @@ uchar __cdecl FUN_00b4bd40(char* a, char* b)
 {
     if (a == 0 || b == 0) return 0;
 
-    if (*(int*)(a + 4) == 0) {
-        if (*(char*)(*(char**)(a + 0x40) + 0x71) == 0) goto checks;
-    } else if (*(int*)(a + 4) == 1) {
-        if (*(char*)(*(char**)(a + 0x40) + 0x71) == 0) goto checks;
+    int kindA = *(int*)(a + 4);
+    bool aReady = (kindA == 0 || kindA == 1) && *(char*)(*(char**)(a + 0x40) + 0x71) == 0;
+    if (!aReady) {
+        int kindB = *(int*)(b + 4);
+        if (kindB != 0 && kindB != 1) return 0;
+        if (*(char*)(*(char**)(b + 0x40) + 0x71) != 0) return 0;
     }
 
-    if (*(int*)(b + 4) == 0) {
-        if (*(char*)(*(char**)(b + 0x40) + 0x71) != 0) return 0;
-    } else if (*(int*)(b + 4) == 1) {
-        if (*(char*)(*(char**)(b + 0x40) + 0x71) != 0) return 0;
-    } else {
-        return 0;
-    }
-
-checks:
     if (FUN_00b3dd40(a)) return 0;
     if (FUN_00b3dd40(b)) return 0;
     if (!FUN_00b3d5f0(a)) return 0;

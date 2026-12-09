@@ -728,11 +728,11 @@ char cTribeGameBehaviorParty::CanJoin(void* pAgent, U32 unused)
     void* citizen;
     if (pAgent != 0) {
         citizen = ((VT*)pAgent)->q02(0x4f176642);
-        if (citizen == 0) goto haveCitizen;
-        if (((FnC232C0*)citizen)->f() != 0) goto haveCitizen;
+        if (citizen != 0 && ((FnC232C0*)citizen)->f() == 0)
+            citizen = 0;
+    } else {
+        citizen = 0;
     }
-    citizen = 0;
-haveCitizen:
     if (mFreeChain != 0x3fffffff) {
         SegEntry* pEntry = (SegEntry*)((char*)mpBlocks[mFreeChain >> 7] + (mFreeChain & 0x7f) * 8);
         void* pBuf = pEntry->mpBuffer;

@@ -432,232 +432,235 @@ int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, 
     int r, idx, next, next2;
     hkVector4_s0110_e510 lenA, lenB;
 
-next_iteration:
+    for (;;) {
     eps += eps;
     iteration++;
     oldDimSum = m_dimA + m_dimB;
     m_lastSupportType = SUPPORT_NONE;
 
-dispatch:
-    switch ((m_dimA << 3) | m_dimB) {
-    case 0x0c:  // point A - tetrahedron B
-        r = hkGsk_checkTetrahedron(vA, vB, 1.0f);
-        if (r < 0) goto penetration;
-        m_dimB--;
-        vB[r] = vB[3];
-        m_verticesB[r] = m_verticesB[3];
-        // fall through
-    case 0x0b:  // point A - triangle B
-        r = checkTriangleBoundaries(vA[0], vB, SUPPORT_B);
-        if (r == TRIANGLE_INSIDE) goto feature_found;
-        idx = s_triangleFeatureToIndex[r];
-        if (idx >= 0) {
-            next = s_triNext[idx];
-            next2 = s_triNext[idx + 2];
-            const hkVector4_s0110_e510& vI = vB[idx];
-            const hkReal dx = vA[0].x - vI.x, dy = vA[0].y - vI.y, dz = vA[0].z - vI.z;
-            const hkReal e1x = vB[next].x - vI.x, e1y = vB[next].y - vI.y, e1z = vB[next].z - vI.z;
-            const hkReal e2x = vB[next2].x - vI.x, e2y = vB[next2].y - vI.y, e2z = vB[next2].z - vI.z;
-            m_dimB = 2;
-            if (e1z * dz + e1y * dy + e1x * dx < 0.0f) {
-                vB[next] = vB[2];
-                m_verticesB[next] = m_verticesB[2];
-                if (e2z * dz + e2y * dy + e2x * dx < 0.0f) {
-                    if (next2 == m_dimB) next2 = next;
-                    m_dimB--;
-                    vB[next2] = vB[m_dimB];
-                    m_verticesB[next2] = m_verticesB[m_dimB];
+    // Reduce the simplex pair until a closest feature is found or the shapes penetrate.
+    for (;;) {
+        int state = (m_dimA << 3) | m_dimB;
+        if (state == 0x0c) {  // point A - tetrahedron B
+            r = hkGsk_checkTetrahedron(vA, vB, 1.0f);
+            if (r < 0) { penetrating = true; break; }
+            m_dimB--;
+            vB[r] = vB[3];
+            m_verticesB[r] = m_verticesB[3];
+            state = 0x0b;
+        }
+        if (state == 0x0b) {  // point A - triangle B
+            r = checkTriangleBoundaries(vA[0], vB, SUPPORT_B);
+            if (r == TRIANGLE_INSIDE) { penetrating = false; break; }
+            idx = s_triangleFeatureToIndex[r];
+            if (idx >= 0) {
+                next = s_triNext[idx];
+                next2 = s_triNext[idx + 2];
+                const hkVector4_s0110_e510& vI = vB[idx];
+                const hkReal dx = vA[0].x - vI.x, dy = vA[0].y - vI.y, dz = vA[0].z - vI.z;
+                const hkReal e1x = vB[next].x - vI.x, e1y = vB[next].y - vI.y, e1z = vB[next].z - vI.z;
+                const hkReal e2x = vB[next2].x - vI.x, e2y = vB[next2].y - vI.y, e2z = vB[next2].z - vI.z;
+                m_dimB = 2;
+                if (e1z * dz + e1y * dy + e1x * dx < 0.0f) {
+                    vB[next] = vB[2];
+                    m_verticesB[next] = m_verticesB[2];
+                    if (e2z * dz + e2y * dy + e2x * dx < 0.0f) {
+                        if (next2 == m_dimB) next2 = next;
+                        m_dimB--;
+                        vB[next2] = vB[m_dimB];
+                        m_verticesB[next2] = m_verticesB[m_dimB];
+                    }
+                } else {
+                    vB[next2] = vB[2];
+                    m_verticesB[next2] = m_verticesB[2];
                 }
-            } else {
-                vB[next2] = vB[2];
-                m_verticesB[next2] = m_verticesB[2];
+                continue;
             }
-            goto dispatch;
+            idx += 8;
+            if (idx > 3) idx = 1;
+            m_dimB--;
+            vB[idx] = vB[2];
+            m_verticesB[idx] = m_verticesB[2];
+            state = 0x0a;
         }
-        idx += 8;
-        if (idx > 3) idx = 1;
-        m_dimB--;
-        vB[idx] = vB[2];
-        m_verticesB[idx] = m_verticesB[2];
-        // fall through
-    case 0x0a: {  // point A - edge B
-        const hkReal ex = vB[1].x - vB[0].x, ey = vB[1].y - vB[0].y, ez = vB[1].z - vB[0].z;
-        hkVector4_s0110_e510 v1, v0;
-        v1.x = vB[1].x - vA[0].x; v1.y = vB[1].y - vA[0].y; v1.z = vB[1].z - vA[0].z;
-        v0.x = vB[0].x - vA[0].x; v0.y = vB[0].y - vA[0].y; v0.z = vB[0].z - vA[0].z;
-        const int side0 = (v0.z * ez + v0.y * ey + v0.x * ex < 0.0f) ? 8 : 0;
-        const int side1 = (v1.z * ez + v1.y * ey + v1.x * ex < 0.0f) ? 8 : 0;
-        if (side1 != side0) {
-            // the origin projects onto the edge interior
-            m_closestPointDir.w = 0.0f;
-            const hkReal cx = v0.z * v1.y - v0.y * v1.z;
-            const hkReal cy = v0.x * v1.z - v1.x * v0.z;
-            const hkReal cz = v1.x * v0.y - v0.x * v1.y;
-            m_closestPointDir.x = cz * ey - cy * ez;
-            m_closestPointDir.y = cx * ez - ex * cz;
-            m_closestPointDir.z = ex * cy - cx * ey;
-            goto feature_found;
-        }
-        if (side1) {
-            vB[0] = vB[1];
-            m_verticesB[0] = m_verticesB[1];
-        }
-        m_dimB--;
-    }
-        // fall through
-    case 0x09:  // point - point
-    point_point:
-        m_closestPointDir.setSub4(vA[0], vB[0]);
-        goto feature_found;
-
-    case 0x21:  // tetrahedron A - point B
-        r = hkGsk_checkTetrahedron(vB, vA, -1.0f);
-        if (r < 0) goto penetration;
-        m_dimA--;
-        vA[r] = vA[3];
-        // fall through
-    case 0x19:  // triangle A - point B
-        r = checkTriangleBoundaries(vB[0], vA, SUPPORT_A);
-        if (r == TRIANGLE_INSIDE) goto feature_found;
-        idx = s_triangleFeatureToIndex[r];
-        if (idx >= 0) {
-            next = s_triNext[idx];
-            next2 = s_triNext[idx + 2];
-            const hkVector4_s0110_e510& vI = vA[idx];
-            const hkReal dx = vB[0].x - vI.x, dy = vB[0].y - vI.y, dz = vB[0].z - vI.z;
-            const hkReal e1x = vA[next].x - vI.x, e1y = vA[next].y - vI.y, e1z = vA[next].z - vI.z;
-            const hkReal e2x = vA[next2].x - vI.x, e2y = vA[next2].y - vI.y, e2z = vA[next2].z - vI.z;
-            m_dimA = 2;
-            if (e1z * dz + e1y * dy + e1x * dx < 0.0f) {
-                vA[next] = vA[2];
-                if (e2z * dz + e2y * dy + e2x * dx < 0.0f) {
-                    if (next2 == m_dimA) next2 = next;
-                    m_dimA--;
-                    vA[next2] = vA[m_dimA];
-                }
-            } else {
-                vA[next2] = vA[2];
+        if (state == 0x0a) {  // point A - edge B
+            const hkReal ex = vB[1].x - vB[0].x, ey = vB[1].y - vB[0].y, ez = vB[1].z - vB[0].z;
+            hkVector4_s0110_e510 v1, v0;
+            v1.x = vB[1].x - vA[0].x; v1.y = vB[1].y - vA[0].y; v1.z = vB[1].z - vA[0].z;
+            v0.x = vB[0].x - vA[0].x; v0.y = vB[0].y - vA[0].y; v0.z = vB[0].z - vA[0].z;
+            const int side0 = (v0.z * ez + v0.y * ey + v0.x * ex < 0.0f) ? 8 : 0;
+            const int side1 = (v1.z * ez + v1.y * ey + v1.x * ex < 0.0f) ? 8 : 0;
+            if (side1 != side0) {
+                // the origin projects onto the edge interior
+                m_closestPointDir.w = 0.0f;
+                const hkReal cx = v0.z * v1.y - v0.y * v1.z;
+                const hkReal cy = v0.x * v1.z - v1.x * v0.z;
+                const hkReal cz = v1.x * v0.y - v0.x * v1.y;
+                m_closestPointDir.x = cz * ey - cy * ez;
+                m_closestPointDir.y = cx * ez - ex * cz;
+                m_closestPointDir.z = ex * cy - cx * ey;
+                penetrating = false;
+                break;
             }
-            goto dispatch;
-        }
-        idx += 8;
-        if (idx > 3) idx = 1;
-        m_dimA--;
-        vA[idx] = vA[2];
-        // fall through
-    case 0x11: {  // edge A - point B
-        const hkReal ex = vA[1].x - vA[0].x, ey = vA[1].y - vA[0].y, ez = vA[1].z - vA[0].z;
-        hkVector4_s0110_e510 v1, v0;
-        v1.x = vA[1].x - vB[0].x; v1.y = vA[1].y - vB[0].y; v1.z = vA[1].z - vB[0].z;
-        v0.x = vA[0].x - vB[0].x; v0.y = vA[0].y - vB[0].y; v0.z = vA[0].z - vB[0].z;
-        const int side0 = (v0.z * ez + v0.y * ey + v0.x * ex < 0.0f) ? 8 : 0;
-        const int side1 = (v1.z * ez + v1.y * ey + v1.x * ex < 0.0f) ? 8 : 0;
-        if (side1 != side0) {
-            m_closestPointDir.w = 0.0f;
-            const hkReal cx = v0.z * v1.y - v0.y * v1.z;
-            const hkReal cy = v0.x * v1.z - v1.x * v0.z;
-            const hkReal cz = v1.x * v0.y - v0.x * v1.y;
-            m_closestPointDir.x = cy * ez - cz * ey;
-            m_closestPointDir.y = ex * cz - cx * ez;
-            m_closestPointDir.z = cx * ey - ex * cy;
-            goto feature_found;
-        }
-        if (side1) {
-            vA[0] = vA[1];
-            m_verticesAinA[0] = m_verticesAinA[1];
-        }
-        m_dimA--;
-        goto point_point;
-    }
-
-    case 0x12:  // edge A - edge B
-    edge_edge: {
-        lenA.setSub4(vA[1], vA[0]);
-        lenB.setSub4(vB[1], vB[0]);
-        const int res = hkCollideTriangleUtil_s0110_e510::closestLineSegLineSeg(vA[0], lenA, vB[0], lenB, m_lineResult);
-        if (res) {
-            if (res & 1) {
-                vA[0] = vA[1];
-                m_dimA = 1;
-            } else if (res & 2) {
-                m_dimA = 1;
-            }
-            if (res & 4) {
+            if (side1) {
                 vB[0] = vB[1];
                 m_verticesB[0] = m_verticesB[1];
-                m_dimB = 1;
-            } else if (res & 8) {
-                m_dimB = 1;
             }
-            goto dispatch;
+            m_dimB--;
+            state = 0x09;
         }
-        m_closestPointDir.w = 0.0f;
-        m_closestPointDir.x = lenB.z * lenA.y - lenB.y * lenA.z;
-        m_closestPointDir.y = lenB.x * lenA.z - lenA.x * lenB.z;
-        m_closestPointDir.z = lenA.x * lenB.y - lenB.x * lenA.y;
+        if (state == 0x21) {  // tetrahedron A - point B
+            r = hkGsk_checkTetrahedron(vB, vA, -1.0f);
+            if (r < 0) { penetrating = true; break; }
+            m_dimA--;
+            vA[r] = vA[3];
+            state = 0x19;
+        }
+        if (state == 0x19) {  // triangle A - point B
+            r = checkTriangleBoundaries(vB[0], vA, SUPPORT_A);
+            if (r == TRIANGLE_INSIDE) { penetrating = false; break; }
+            idx = s_triangleFeatureToIndex[r];
+            if (idx >= 0) {
+                next = s_triNext[idx];
+                next2 = s_triNext[idx + 2];
+                const hkVector4_s0110_e510& vI = vA[idx];
+                const hkReal dx = vB[0].x - vI.x, dy = vB[0].y - vI.y, dz = vB[0].z - vI.z;
+                const hkReal e1x = vA[next].x - vI.x, e1y = vA[next].y - vI.y, e1z = vA[next].z - vI.z;
+                const hkReal e2x = vA[next2].x - vI.x, e2y = vA[next2].y - vI.y, e2z = vA[next2].z - vI.z;
+                m_dimA = 2;
+                if (e1z * dz + e1y * dy + e1x * dx < 0.0f) {
+                    vA[next] = vA[2];
+                    if (e2z * dz + e2y * dy + e2x * dx < 0.0f) {
+                        if (next2 == m_dimA) next2 = next;
+                        m_dimA--;
+                        vA[next2] = vA[m_dimA];
+                    }
+                } else {
+                    vA[next2] = vA[2];
+                }
+                continue;
+            }
+            idx += 8;
+            if (idx > 3) idx = 1;
+            m_dimA--;
+            vA[idx] = vA[2];
+            state = 0x11;
+        }
+        if (state == 0x11) {  // edge A - point B
+            const hkReal ex = vA[1].x - vA[0].x, ey = vA[1].y - vA[0].y, ez = vA[1].z - vA[0].z;
+            hkVector4_s0110_e510 v1, v0;
+            v1.x = vA[1].x - vB[0].x; v1.y = vA[1].y - vB[0].y; v1.z = vA[1].z - vB[0].z;
+            v0.x = vA[0].x - vB[0].x; v0.y = vA[0].y - vB[0].y; v0.z = vA[0].z - vB[0].z;
+            const int side0 = (v0.z * ez + v0.y * ey + v0.x * ex < 0.0f) ? 8 : 0;
+            const int side1 = (v1.z * ez + v1.y * ey + v1.x * ex < 0.0f) ? 8 : 0;
+            if (side1 != side0) {
+                m_closestPointDir.w = 0.0f;
+                const hkReal cx = v0.z * v1.y - v0.y * v1.z;
+                const hkReal cy = v0.x * v1.z - v1.x * v0.z;
+                const hkReal cz = v1.x * v0.y - v0.x * v1.y;
+                m_closestPointDir.x = cy * ez - cz * ey;
+                m_closestPointDir.y = ex * cz - cx * ez;
+                m_closestPointDir.z = cx * ey - ex * cy;
+                penetrating = false;
+                break;
+            }
+            if (side1) {
+                vA[0] = vA[1];
+                m_verticesAinA[0] = m_verticesAinA[1];
+            }
+            m_dimA--;
+            state = 0x09;
+        }
+        if (state == 0x09) {  // point - point
+            m_closestPointDir.setSub4(vA[0], vB[0]);
+            penetrating = false;
+            break;
+        }
+        if (state == 0x13 || state == 0x1a) {  // edge - triangle
+            if (state == 0x13) {
+                r = checkTriangleEdge(vA, vB, &m_dimA, &m_dimB, m_lastDimB == 2, SUPPORT_B);
+            } else {
+                r = checkTriangleEdge(vB, vA, &m_dimB, &m_dimA, m_lastDimB == 2, SUPPORT_A);
+            }
+            if (r == 1) { penetrating = true; break; }
+            if (r != 2) { penetrating = false; break; }
+            state = 0x12;
+        }
+        if (state == 0x12) {  // edge A - edge B
+            lenA.setSub4(vA[1], vA[0]);
+            lenB.setSub4(vB[1], vB[0]);
+            const int res = hkCollideTriangleUtil_s0110_e510::closestLineSegLineSeg(vA[0], lenA, vB[0], lenB, m_lineResult);
+            if (res) {
+                if (res & 1) {
+                    vA[0] = vA[1];
+                    m_dimA = 1;
+                } else if (res & 2) {
+                    m_dimA = 1;
+                }
+                if (res & 4) {
+                    vB[0] = vB[1];
+                    m_verticesB[0] = m_verticesB[1];
+                    m_dimB = 1;
+                } else if (res & 8) {
+                    m_dimB = 1;
+                }
+                continue;
+            }
+            m_closestPointDir.w = 0.0f;
+            m_closestPointDir.x = lenB.z * lenA.y - lenB.y * lenA.z;
+            m_closestPointDir.y = lenB.x * lenA.z - lenA.x * lenB.z;
+            m_closestPointDir.z = lenA.x * lenB.y - lenB.x * lenA.y;
+            const hkReal dist = (vA[0].z - vB[0].z) * m_closestPointDir.z +
+                                (vA[0].y - vB[0].y) * m_closestPointDir.y +
+                                (vA[0].x - vB[0].x) * m_closestPointDir.x;
+            if (dist < 0.0f) {
+                m_closestPointDir.setNeg4(m_closestPointDir);
+            }
+            penetrating = false;
+            break;
+        }
+        penetrating = true;  // no such simplex pair
+        break;
+    }
+
+    if (!penetrating) {
+        m_lastDimB = m_dimB;
+    }
+
+    {
+        const hkReal len2 = m_closestPointDir.x * m_closestPointDir.x +
+                            m_closestPointDir.y * m_closestPointDir.y +
+                            m_closestPointDir.z * m_closestPointDir.z;
+        m_featureChange |= m_dimA - oldDimSum + m_dimB;
         const hkReal dist = (vA[0].z - vB[0].z) * m_closestPointDir.z +
                             (vA[0].y - vB[0].y) * m_closestPointDir.y +
                             (vA[0].x - vB[0].x) * m_closestPointDir.x;
-        if (dist < 0.0f) {
-            m_closestPointDir.setNeg4(m_closestPointDir);
-        }
-        goto feature_found;
-    }
-
-    case 0x13:  // edge A - triangle B
-        r = checkTriangleEdge(vA, vB, &m_dimA, &m_dimB, m_lastDimB == 2, SUPPORT_B);
-        goto triangle_edge_result;
-    case 0x1a:  // triangle A - edge B
-        r = checkTriangleEdge(vB, vA, &m_dimB, &m_dimA, m_lastDimB == 2, SUPPORT_A);
-    triangle_edge_result:
-        if (r == 1) goto penetration;
-        if (r == 2) goto edge_edge;
-        goto feature_found;
-
-    default:
-        goto penetration;
-    }
-
-feature_found:
-    m_lastDimB = m_dimB;
-    penetrating = false;
-    goto check;
-
-penetration:
-    penetrating = true;
-
-check: {
-    const hkReal len2 = m_closestPointDir.x * m_closestPointDir.x +
-                        m_closestPointDir.y * m_closestPointDir.y +
-                        m_closestPointDir.z * m_closestPointDir.z;
-    m_featureChange |= m_dimA - oldDimSum + m_dimB;
-    const hkReal dist = (vA[0].z - vB[0].z) * m_closestPointDir.z +
-                        (vA[0].y - vB[0].y) * m_closestPointDir.y +
-                        (vA[0].x - vB[0].x) * m_closestPointDir.x;
-    if (penetrating || signedSquare(dist) <= len2 * eps || len2 < eps) {
-        if (m_doNotHandlePenetration) {
-            if (m_dimA + m_dimB > 4) {
-                if (m_dimA > m_dimB) {
-                    m_dimA = 3;
-                    m_dimB = 1;
-                    return 4;
+        if (penetrating || signedSquare(dist) <= len2 * eps || len2 < eps) {
+            if (m_doNotHandlePenetration) {
+                if (m_dimA + m_dimB > 4) {
+                    if (m_dimA > m_dimB) {
+                        m_dimA = 3;
+                        m_dimB = 1;
+                        return 4;
+                    }
+                    m_dimA = 1;
+                    m_dimB = 3;
                 }
-                m_dimA = 1;
-                m_dimB = 3;
+                return 4;
             }
-            return 4;
+            handlePenetration(shapeA, shapeB, aTb);
+            break;
         }
-        handlePenetration(shapeA, shapeB, aTb);
-        goto finish;
+        threshold = len2 * eps;
     }
-    threshold = len2 * eps;
-}
     {
         // odd iterations try A's support first, even ones B's
         const int oddIteration = iteration & 1;
-        if (oddIteration && addSupportVertexA(shapeA, threshold)) goto next_iteration;
-        if (addSupportVertexB(shapeB, aTb, threshold)) goto next_iteration;
-        if (!oddIteration && addSupportVertexA(shapeA, threshold)) goto next_iteration;
+        if (oddIteration && addSupportVertexA(shapeA, threshold)) continue;
+        if (addSupportVertexB(shapeB, aTb, threshold)) continue;
+        if (!oddIteration && addSupportVertexA(shapeA, threshold)) continue;
+        break;
+    }
     }
 
 finish: {

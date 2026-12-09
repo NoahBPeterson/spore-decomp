@@ -735,7 +735,7 @@ public:
     void  FUN_00dced90();
     void  FUN_00dcedb0(void*, uint32_t);
     void* FUN_00dcf180(void*, uint32_t, uint32_t);
-    void* FUN_00dcea90(void*);   // 0x00dcea90, SP::cMovingFormation::operator=; this name kept only because 0x00dcf180 still has a goto and may not change
+    void* FUN_00dcea90(void*);   // 0x00dcea90, SP::cMovingFormation::operator=
 };
 #define ASSIGN_REF(dst, val) do {                     \
     void* _n = (val);                                 \
@@ -2939,61 +2939,57 @@ bool DefendCityOrder_Tick(cVehicle* self, int, int, int, int, float* timer, cCit
         return true;
     *timer = 0.0f;
     Info* info = self->FUN_00ca71d0();
-    if (!info->mpObject)
-        goto destroyed;
-    {
+    void* ord = 0;
+    bool cityAlive = false;
+    if (info->mpObject) {
         cGameDataObj* obj = info->mpObject;
-        void* ord = obj->Cast(0xee9b2232);
-        if (!ord)
-            goto destroyed;
-        if ((*(bool(__thiscall**)(void*))VFn(ord, 0x2c))(ord))
-            goto destroyed;
-        if (((cInteractable*)ord)->GetPoliticalID() != ((cInteractable*)self)->GetPoliticalID())
-            goto destroyed;
-        {
-            void* list = FUN_00bd81a0(ord);
-            void* v = FUN_00cb45b0(self->GetTarget());
-            void* best = 0;
-            if (v && IsValidFireTarget(&self->mGameData, (cGameData*)v) && FUN_00bda6a0(list, &v))
-                best = v;
-            const Vector3& mp = self->mLoco.GetPosition();
-            float bestDist = 3.402823466e+38F;
-            void** p = *(void***)list;
-            void** end = ((void***)list)[1];
-            for (; p != end; ++p) {
-                void* cand = *p;
-                if (IsOpportunityTarget(self, cand, 0, false, false)) {
-                    cSpatialObject* sp = ((cGameData*)cand)->GetSpatial();
-                    const Vector3& tp = sp->GetPosition();
-                    float d = (mp - tp).Length();
-                    if (d < bestDist) {
-                        bestDist = d;
-                        best = cand;
-                    }
-                }
+        ord = obj->Cast(0xee9b2232);
+        if (ord && !(*(bool(__thiscall**)(void*))VFn(ord, 0x2c))(ord) &&
+            ((cInteractable*)ord)->GetPoliticalID() == ((cInteractable*)self)->GetPoliticalID())
+            cityAlive = true;
+    }
+    if (!cityAlive) {
+        self->FUN_00ca7250("(44) DC: defended city destroyed");
+        self->FUN_00caa900();
+        return false;
+    }
+    void* list = FUN_00bd81a0(ord);
+    void* v = FUN_00cb45b0(self->GetTarget());
+    void* best = 0;
+    if (v && IsValidFireTarget(&self->mGameData, (cGameData*)v) && FUN_00bda6a0(list, &v))
+        best = v;
+    const Vector3& mp = self->mLoco.GetPosition();
+    float bestDist = 3.402823466e+38F;
+    void** p = *(void***)list;
+    void** end = ((void***)list)[1];
+    for (; p != end; ++p) {
+        void* cand = *p;
+        if (IsOpportunityTarget(self, cand, 0, false, false)) {
+            cSpatialObject* sp = ((cGameData*)cand)->GetSpatial();
+            const Vector3& tp = sp->GetPosition();
+            float d = (mp - tp).Length();
+            if (d < bestDist) {
+                bestDist = d;
+                best = cand;
             }
-            FUN_00dc4d00(self, best ? ((cGameData*)best)->GetSpatial() : 0);
-            self->mGameData.SetAttackTarget((cGameData*)best);
-            if (self->GetTarget() != 0)
-                return true;
-            const Vector3& dp = ((cCitySpatial*)((char*)defended + 0x120))->GetPosition();
-            const Vector3& sp2 = self->mLoco.GetPosition();
-            if ((sp2 - dp).Length() <= *(float*)0x13f1f04)
-                return true;
-            Vector3 tmp;
-            tmp.x = 1.0f;
-            tmp.y = 0.0f;
-            tmp.z = 0.0f;
-            void* r = FUN_00bdca30(&tmp, &self->mLoco, (float)self->mState);
-            ((void(__thiscall*)(cSpatialObject*, void*, float))VFn(&self->mLoco, 0xe4))(
-                &self->mLoco, r, 1.0f);
         }
     }
+    FUN_00dc4d00(self, best ? ((cGameData*)best)->GetSpatial() : 0);
+    self->mGameData.SetAttackTarget((cGameData*)best);
+    if (self->GetTarget() != 0)
+        return true;
+    const Vector3& dp = ((cCitySpatial*)((char*)defended + 0x120))->GetPosition();
+    const Vector3& sp2 = self->mLoco.GetPosition();
+    if ((sp2 - dp).Length() <= *(float*)0x13f1f04)
+        return true;
+    Vector3 tmp;
+    tmp.x = 1.0f;
+    tmp.y = 0.0f;
+    tmp.z = 0.0f;
+    void* r = FUN_00bdca30(&tmp, &self->mLoco, (float)self->mState);
+    ((void(__thiscall*)(cSpatialObject*, void*, float))VFn(&self->mLoco, 0xe4))(
+        &self->mLoco, r, 1.0f);
     return true;
-destroyed:
-    self->FUN_00ca7250("(44) DC: defended city destroyed");
-    self->FUN_00caa900();
-    return false;
 }
 
 // @ 0x00dc6ce0
@@ -4388,10 +4384,7 @@ bool ConvertCityOrder_Tick(cVehicle_s00dc_d720* self, int, int, int, int, State*
                         if (e && e->mf290 <= 1 && !e->FUN_00bfc600())
                             return true;
                     }
-                    if (cntA < 1 && city->FUN_00bd7e20())
-                        goto phase2;
-
-                    {
+                    if (!(cntA < 1 && city->FUN_00bd7e20())) {
                         cBuilding_s00dc_d720* best = 0;
                         float bestDist = 3.402823466e+38F;
                         BuildingVector found;
@@ -4470,7 +4463,6 @@ bool ConvertCityOrder_Tick(cVehicle_s00dc_d720* self, int, int, int, int, State*
                             }
                         }
                     }
-                phase2:
                     if (self->FUN_00c9f3d0() == city && !city->FUN_00bd7e20()) {
                         EntityVector_s00dc_d720* members = city->GetMembers();
                         for (unsigned i = 0; i < (unsigned)(members->mpEnd - members->mpBegin); ++i) {
@@ -4664,21 +4656,6 @@ void* TObj::FUN_00dcf180(void* param_2, uint32_t param_3, uint32_t param_4)
         return this;
     }
     int cnt = (int)((v[1] - v[0])) / 0x178;
-    int cap;
-    if (cnt == 0) {
-        cap = 1;
-    } else {
-        cap = cnt * 2;
-        if (cap == 0) {
-            cap = 0;
-            goto have;
-        }
-    }
-    {
-        int sz = cap * 0x178;
-        (void)sz;
-    }
-have:
     int cap2;
     if (cnt == 0) {
         cap2 = 1;
@@ -4892,24 +4869,24 @@ cCombatant_s00dc_f2e0* cMilitaryAttackCityOrder_s00dc_f2e0::GetCurrentTarget(cVe
         cBuilding_s00dc_f2e0* pBuilding = (cBuilding_s00dc_f2e0*)pCurrent->mpObject->Cast(kBuildingType);
         cVehicle_s00dc_f2e0* pTargetVehicle = (cVehicle_s00dc_f2e0*)pCurrent->mpObject->Cast(kVehicleType);
         if (pBuilding) {
+            bool keep = true;
             if (pBuilding->HasFlag(kProtectBuildingFlag) && mpCity->DefenseLevel() > 1)
-                goto clear_current;
-            if (mpCity->Population() > 0)
-                goto clear_current;
-            {
+                keep = false;
+            else if (mpCity->Population() > 0)
+                keep = false;
+            else {
                 HostileVec* pHostiles = pVehicle->GetHostiles();
                 if (pHostiles->mpBegin != pHostiles->mpEnd)
-                    goto clear_current;
+                    keep = false;
             }
-            return pCurrent->mpObject;
-        }
-        if (pTargetVehicle) {
+            if (keep)
+                return pCurrent->mpObject;
+        } else if (pTargetVehicle) {
             if (pVehicle->CanAttack(&pTargetVehicle->mCombatant))
                 return pCurrent->mpObject;
         }
     }
 
-clear_current:
     {
         cCombatant_s00dc_f2e0* pOld = pCurrent->mpObject;
         pCurrent->mpObject = 0;
@@ -4918,48 +4895,47 @@ clear_current:
     }
     mFormations.erase(mFormations.mpBegin, mFormations.mpEnd);
 
+    bool useNext = false;
     if (pNext->mpObject && IsValidFireTarget(&pVehicle->mCombatant, pNext->mpObject)) {
         cBuilding_s00dc_f2e0* pNextBuilding = InterfaceCastBuilding(pNext);
-        if (pNextBuilding) {
-            if (pNextBuilding->HasFlag(kProtectBuildingFlag) && mpCity->DefenseLevel() > 1) {
-                // protected building: fall through to the member scan
-            } else if (mpCity->Population() > 0) {
-                // city still has inhabitants: fall through to the member scan
-            } else {
-                goto choose_city_target;
+        if (!pNextBuilding)
+            useNext = true;
+        else if (pNextBuilding->HasFlag(kProtectBuildingFlag) && mpCity->DefenseLevel() > 1)
+            useNext = false;  // protected building: fall through to the member scan
+        else if (mpCity->Population() > 0)
+            useNext = false;  // city still has inhabitants: fall through to the member scan
+        else
+            useNext = true;
+    }
+
+    if (!useNext) {
+        pNext->Release();
+        {
+            float bestDist = FLT_MAX;
+            MemberVec* pMembers = mpCity->GetMembers();
+            for (cCityMemberView** ppMember = pMembers->mpBegin; ppMember != pMembers->mpEnd; ++ppMember) {
+                cCityMemberView* pMember = *ppMember;
+                if (pMember->HasFlag(kProtectBuildingFlag))
+                    continue;
+                cCombatant_s00dc_f2e0* pTarget = &pMember->mCombatant;
+                if (!IsValidFireTarget(&pVehicle->mCombatant, pTarget))
+                    continue;
+                const cSPVector3& a = pVehicle->mLoco.GetPosition();
+                const cSPVector3& b = pMember->mLoco.GetPosition();
+                cSPVector3 d = b - a;
+                float dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+                if (bestDist > dist) {
+                    pNext->Set(pTarget);
+                    bestDist = dist;
+                }
             }
-        } else {
-            goto choose_city_target;
+            if (!pNext->mpObject) {
+                cBuilding_s00dc_f2e0* pHall = mpCity->GetCityHall();
+                pNext->Set(pHall ? &pHall->mCombatant : 0);
+            }
         }
     }
 
-    pNext->Release();
-    {
-        float bestDist = FLT_MAX;
-        MemberVec* pMembers = mpCity->GetMembers();
-        for (cCityMemberView** ppMember = pMembers->mpBegin; ppMember != pMembers->mpEnd; ++ppMember) {
-            cCityMemberView* pMember = *ppMember;
-            if (pMember->HasFlag(kProtectBuildingFlag))
-                continue;
-            cCombatant_s00dc_f2e0* pTarget = &pMember->mCombatant;
-            if (!IsValidFireTarget(&pVehicle->mCombatant, pTarget))
-                continue;
-            const cSPVector3& a = pVehicle->mLoco.GetPosition();
-            const cSPVector3& b = pMember->mLoco.GetPosition();
-            cSPVector3 d = b - a;
-            float dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
-            if (bestDist > dist) {
-                pNext->Set(pTarget);
-                bestDist = dist;
-            }
-        }
-        if (!pNext->mpObject) {
-            cBuilding_s00dc_f2e0* pHall = mpCity->GetCityHall();
-            pNext->Set(pHall ? &pHall->mCombatant : 0);
-        }
-    }
-
-choose_city_target:
     {
         float bestDist = FLT_MAX;
         cTargetProviderView* pBest = 0;
