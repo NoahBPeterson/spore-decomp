@@ -52,9 +52,10 @@ struct T {
 extern T g_015829b8, g_015829f4, g_01582a30, g_01582a6c, g_01582aa8,
          g_01582ae4, g_01582b20;
 
+#include "SP/EditorBaseHelpers.h"
+#include "SP/NoOp.h"
 extern "C" int      __cdecl atexit(void (__cdecl*)());
 extern "C" void FUN_00572810();
-extern "C" void FUN_00572840();
 extern "C" void FUN_0057cde0();
 extern "C" void FUN_00675ca0();
 int Info_AddOffset(void* p);  // 0x00692ca0
@@ -70,7 +71,6 @@ extern "C" void FUN_00ac87c0();
 extern "C" void FUN_00ac87f0();
 extern "C" void FUN_00acbbc0();
 extern "C" void FUN_00b1fbf0();
-extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00d011e0();
 extern "C" void FUN_00de46a0();
 extern "C" void FUN_00de4c80();
@@ -183,7 +183,7 @@ void init_15a38b8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00de6840;
     a.mpFn28   = (void*)&FUN_00de4c80;
-    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00d011e0;
     a.mpFn38   = (void*)&FUN_00de70a0;
@@ -210,7 +210,7 @@ void init_15a38b8()
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00572810;
-    a.mpFn28   = (void*)&FUN_00572840;
+    a.mpFn28   = (void*)&WriteUint32Value;
     a.mpFn2c   = (void*)&FUN_00692ff0;
     a.mpFn30   = (void*)&FUN_00694ee0;
     a.mpFn34   = (void*)&FUN_00b1fbf0;
@@ -224,7 +224,7 @@ void init_15a38b8()
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00572810;
-    a.mpFn28   = (void*)&FUN_00572840;
+    a.mpFn28   = (void*)&WriteUint32Value;
     a.mpFn2c   = (void*)&FUN_00693090;
     a.mpFn30   = (void*)&FUN_00694f00;
     a.mpFn34   = (void*)&FUN_00b1fbf0;
@@ -238,7 +238,7 @@ void init_15a38b8()
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00572810;
-    a.mpFn28   = (void*)&FUN_00572840;
+    a.mpFn28   = (void*)&WriteUint32Value;
     a.mpFn2c   = (void*)&FUN_00693090;
     a.mpFn30   = (void*)&FUN_00694f00;
     a.mpFn34   = (void*)&FUN_00b1fbf0;
@@ -253,7 +253,7 @@ void init_15a38b8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00de4d10;
     a.mpFn28   = (void*)&FUN_00de4d50;
-    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00de46a0;
     a.mpFn38   = (void*)&FUN_00ac8050;
@@ -275,7 +275,7 @@ void init_15a3a60()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00de7200;
     a.mpFn28   = (void*)&FUN_00de4d90;
-    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00d011e0;
     a.mpFn38   = (void*)&FUN_00de7330;
@@ -289,7 +289,7 @@ void init_15a3a60()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00de7200;
     a.mpFn28   = (void*)&FUN_00de4d90;
-    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00d011e0;
     a.mpFn38   = (void*)&FUN_00de7330;
@@ -303,7 +303,7 @@ void init_15a3a60()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00de7200;
     a.mpFn28   = (void*)&FUN_00de4d90;
-    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00d011e0;
     a.mpFn38   = (void*)&FUN_00de7330;
@@ -317,7 +317,7 @@ void init_15a3a60()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00de6840;
     a.mpFn28   = (void*)&FUN_00de4c80;
-    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&Validate_00d011e0_r3;
     a.mpFn38   = (void*)&FUN_00de70a0;
