@@ -9,6 +9,9 @@ A name is checked against the address it claims itself, never against other uses
 per slice, and the linker folds identical code, so "every use agrees" would misfire):
   hex-name  an address written into the identifier (FUN_00abcdef, g_15b7458, vtbl_13eb938): it must be the target
   symbols   the exact mangled name on one address in symbols/*.txt, symbols/slices/*.txt or a manifest row
+  data      a global variable's demangled name (`gSwayEnabled`, `SP::cFoo::sInstance`) on exactly one address in a
+            src/game data.txt (rows `<address> <name>`, beside a manifest.txt), for data the source defines under a
+            name it chose. Strong like `symbols`: a disagreement fails.
   qualified the demangled qualified name (`SP::cPlanetModel::GetNormal`, with a scope) on exactly one address in
             symbols/pdb_names.json, the development build's names placed on retail addresses, when the object has no
             other symbol with that qualified name (no overload to confuse it with). Like target_audit.py's evidence of
@@ -43,6 +46,7 @@ HEX_RE = re.compile(r"(?<![0-9A-Fa-f])(?:0x)?([0-9A-Fa-f]{6,8})(?![0-9A-Za-z])")
 IMAGE_LO, IMAGE_HI = 0x00401000, 0x02000000
 _INDEX = None
 _PDB_QUAL = None
+_DATA = None
 
 
 def ident(name):
@@ -137,6 +141,32 @@ def pdb_qual():
     return _PDB_QUAL
 
 
+DATA_SYM = re.compile(r"^\?[^@?][^@]*(?:@[^@]+)*@@[0-4]")   # a mangled variable: storage class 0-4 after the scope
+
+
+def data_names():
+    """demangled variable name -> {va}, from every src/game/**/data.txt (`<8 hex digits> <name>  # note`)"""
+    global _DATA
+    if _DATA is None:
+        d = defaultdict(set)
+        for f in glob.glob(os.path.join(ROOT, "src", "game", "**", "data.txt"), recursive=True):
+            for line in open(f, encoding="utf-8", errors="replace"):
+                p = line.split("#", 1)[0].split()
+                if len(p) == 2 and re.fullmatch(r"[0-9a-fA-F]{8}", p[0]):
+                    d[p[1]].add(int(p[0], 16))
+        _DATA = d
+    return _DATA
+
+
+def data_claim(name):
+    """the address a variable's mangled name claims through data.txt, or None"""
+    if not DATA_SYM.match(name):
+        return None
+    from slice import demangle_qual
+    vas = data_names().get(demangle_qual(name) or "", ())
+    return next(iter(vas)) if len(vas) == 1 else None
+
+
 def qualified(name):
     """'SP::cPlanetModel::GetNormal' for an MSVC-mangled method or scoped function, else None (slice.demangle_qual;
     templates and unscoped names are not used: a bare name says too little)"""
@@ -161,6 +191,10 @@ def claim(name, own, sid=None, quals=None):
         va = next(iter(vas))
         if va != own:
             return va, "symbols"
+    if not vas:
+        va = data_claim(name)
+        if va is not None and va != own:
+            return va, "data"
     if not vas and quals is not None:
         q = qualified(name)
         if q and quals.get(q, 0) == 1:
