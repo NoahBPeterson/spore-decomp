@@ -1578,6 +1578,7 @@ bool GetToken(char* pText, char* pTextEnd, char cDelimiter, char** ppBegin, char
         *ppBegin = pText;
     }
     *ppEnd = *ppBegin;
+    bool bTokenFound = false;
     if (*ppBegin < pTextEnd) {
         do {
             char* pCur = *ppEnd;
@@ -1597,16 +1598,18 @@ bool GetToken(char* pText, char* pTextEnd, char cDelimiter, char** ppBegin, char
                     ++nQuote;
                 }
             }
-            if (bFound && (((nQuote & 1) == 0) || bLast))
-                goto Found;
+            if (bFound && (((nQuote & 1) == 0) || bLast)) {
+                bTokenFound = true;
+                break;
+            }
             ++*ppEnd;
         } while (*ppEnd < pTextEnd);
     }
-    if (ppOut)
-        *ppOut = *ppEnd;
-    return false;
-
-Found:
+    if (!bTokenFound) {
+        if (ppOut)
+            *ppOut = *ppEnd;
+        return false;
+    }
     if (ppOut)
         *ppOut = *ppEnd;
     if ((cDelimiter != ' ') && (*ppEnd != pTextEnd) && (*ppEnd != *ppBegin)) {
@@ -1689,52 +1692,40 @@ int VariantToString(const unsigned short* srcArg, int n, unsigned short sep, voi
 
     if (totalLen != 0) {
         for (;;) {
-            if ((unsigned)count >= (unsigned)f) goto finalEmit;
-            {
-                wchar_t c = buf[i];
-                bool isSep = (sep == 0x20) ? (c == sep || c == 9) : (c == sep);
-                if (isSep) {
-                    if ((quoteCount & 1) == 0) goto emitMid;
-                    // odd quote count: this separator sits inside a quoted run
-                } else if (c == 0x22) {
-                    ++quoteCount;
+            if ((unsigned)count >= (unsigned)f) break;
+            wchar_t c = buf[i];
+            bool isSep = (sep == 0x20) ? (c == sep || c == 9) : (c == sep);
+            if (isSep && (quoteCount & 1) == 0) {
+                // A separator boundary always yields a token (possibly empty); the
+                // trailing/final emit is the only one that skips empty tokens.
+                if ((unsigned)(out->mpEnd - out->mpBegin) / 16 <= (unsigned)count)
+                    FUN_00553e60(out, 0, (unsigned)(count + 1));
+                WStr_s0093_d740* t = &out->mpBegin[count];
+                FUN_00423650(t, 0, buf + start, buf + i);
+                if (sep != 0x20) {
+                    int tlen = (int)(t->mpEnd - t->mpBegin);
+                    int k = tlen - 1;
+                    while (k >= 0 && (t->mpBegin[k] == 0x20 || t->mpBegin[k] == 9)) --k;
+                    if (k < tlen - 1) FUN_00429520(t, 0, (unsigned)(k + 1));
                 }
+                WStr_StripQuotes(t);
+                ++count;
+                byteOffset += 16;
+                if (i + 1 < totalLen) {
+                    int j = i + 1;
+                    while (j < totalLen && (buf[j] == 0x20 || buf[j] == 9)) ++j;
+                    i = j - 1;
+                }
+                start = i + 1;
+                quoteCount = 0;
+            } else if (!isSep && c == 0x22) {
+                ++quoteCount;
             }
-        advance:
             ++i;
-            if (i < totalLen) continue;
-            goto finalEmit;
-        }
-
-    emitMid:
-        {
-            // A separator boundary always yields a token (possibly empty); the
-            // trailing/final emit is the only one that skips empty tokens.
-            if ((unsigned)(out->mpEnd - out->mpBegin) / 16 <= (unsigned)count)
-                FUN_00553e60(out, 0, (unsigned)(count + 1));
-            WStr_s0093_d740* t = &out->mpBegin[count];
-            FUN_00423650(t, 0, buf + start, buf + i);
-            if (sep != 0x20) {
-                int tlen = (int)(t->mpEnd - t->mpBegin);
-                int k = tlen - 1;
-                while (k >= 0 && (t->mpBegin[k] == 0x20 || t->mpBegin[k] == 9)) --k;
-                if (k < tlen - 1) FUN_00429520(t, 0, (unsigned)(k + 1));
-            }
-            WStr_StripQuotes(t);
-            ++count;
-            byteOffset += 16;
-            if (i + 1 < totalLen) {
-                int j = i + 1;
-                while (j < totalLen && (buf[j] == 0x20 || buf[j] == 9)) ++j;
-                i = j - 1;
-            }
-            start = i + 1;
-            quoteCount = 0;
-            goto advance;
+            if (i >= totalLen) break;
         }
     }
 
-finalEmit:
     {
         int tokenLen = i - start;
         if (tokenLen != 0 && (unsigned)count < (unsigned)f) {
