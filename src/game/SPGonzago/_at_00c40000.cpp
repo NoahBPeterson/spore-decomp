@@ -459,7 +459,6 @@ extern "C" void  __cdecl FUN_00ae6970(void* p);
 extern "C" void  __cdecl FUN_00c344f0();
 extern "C" void  __cdecl FUN_00c4dbe0(void* vec, void* val);        // eastl push_back
 extern "C" void  __cdecl FUN_00c4db30(void* self, int a);
-extern "C" void  __cdecl FUN_0041e050(void* out, void* fmt, int val);   // WStr_Format
 extern "C" int   __cdecl FUN_01021080();
 extern "C" int   __cdecl FUN_00ce6950(int ctx);
 extern "C" int   __cdecl FUN_00c4a6b0(void* self, int a, int b);
@@ -843,10 +842,10 @@ void __fastcall FUN_00c4dd10(void* ecx_this, void* edx, u32 msg, void* arg)
 }
 
 // @ 0x00c4deb0
-bool __fastcall FUN_00c4deb0(void* ecx_this, void* edx, int tag, void* out)
+bool __fastcall FUN_00c4deb0(void* ecx_this, void* edx, int tag, eastl::basic_string<wchar_t>* out)
 {    if (tag == 0x649ad9de) {
         SP::cMission* self = (SP::cMission*)ecx_this;
-        FUN_0041e050(out, (void*)L"%d", self->mCount1f8 - self->mCount1fc);
+        out->sprintf(L"%d", self->mCount1f8 - self->mCount1fc);
         return true;
     }
     return ((SP::ThisStubs*)ecx_this)->GetTagString(tag, out);
