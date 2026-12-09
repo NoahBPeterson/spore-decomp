@@ -20,6 +20,7 @@
 #include "SP/cSPPaletteItemUI.h"
 #include "cSPUILayeredObject.h"
 #include "cSPUILayout.h"
+#include "cSPUILayoutManager.h"
 #include "cSPUIModelsAndEffectsRenderer.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
@@ -3633,8 +3634,7 @@ struct Container;
 void* __cdecl FUN_004db620(void*, void*, void*, int);              // 0x004db620 Connector::Init
 void* __cdecl FUN_005f2290(int);                                   // 0x005f2290
 void* __cdecl FUN_005c6810(void*, int*, int, int);                 // 0x005c6810 cSPPaletteItem::Init
-void* __cdecl FUN_00805070(int);                                   // 0x00805070 GetLayoutManager
-void* __cdecl FUN_00810620(void*);                                 // 0x00810620 GetWorldMainWindow
+namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }  // 0x00805070
 void* __cdecl FUN_00962a10(void*);                                 // 0x00962a10 Window::Window
 struct Container {
     char   pad00[8];
@@ -5893,7 +5893,7 @@ bool __fastcall FUN_00ed1880(Container* self, int* unused, void* arg)
         }
     }
 
-    mainWin = FUN_00810620(FUN_00805070((int)0x8d0f4fb));
+    mainWin = SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x8d0f4fb);
     if (self->hB == 0) {
         void* old = self->hB;
         if (mainWin != old) {
