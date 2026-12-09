@@ -67,12 +67,13 @@ extern "C" int FUN_01141f10(SndFilter* f);                                 // 0x
 extern "C" void FUN_01141f20(SndFilter* f);                                // 0x01141f20 (mix/_at_01140000.obj)
 extern "C" void SFILTER_unpackealayer3init(SndFilter* f, Patch19* patch)
 {
+    bool reuse = false;
     if (patch->mode == 2) {
         if (f->b1a != 0) {
             f->decoder = g_16e8068;
             f->decoder->b19 = 2;
-            goto label;
-        }
+            reuse = true;
+        } else {
         g_16e8068 = (Dec19*)g_system->Alloc(0x1c, "StereoEaLayer3Decode", 0x10, 0);
         f->decoder = g_16e8068;
         void* d = FUN_011402c0(0x1d8);
@@ -88,6 +89,7 @@ extern "C" void SFILTER_unpackealayer3init(SndFilter* f, Patch19* patch)
                                                  (void*)patch->f0c);
         g_16e8068->w0c = 0;
         g_16e8068->w0e = 0;
+        }
     } else {
         g_16e8068 = (Dec19*)g_system->Alloc(0x1c, "MonoEaLayer3Decode", 0x10, 0);
         f->decoder = g_16e8068;
@@ -104,10 +106,11 @@ extern "C" void SFILTER_unpackealayer3init(SndFilter* f, Patch19* patch)
                                                  (void*)patch->f0c);
         g_16e8068->w0c = 0;
     }
-    f->decoder->b19 = 1;
-    f->decoder->f04 = 0;
-    f->decoder->f08 = 0;
-label:
+    if (!reuse) {
+        f->decoder->b19 = 1;
+        f->decoder->f04 = 0;
+        f->decoder->f08 = 0;
+    }
     f->filterfn = (void*)&FUN_01141dd0;
     f->restorefn = (void*)&FUN_01141f20;
     patch->f24 = (int)&FUN_01141f10;
