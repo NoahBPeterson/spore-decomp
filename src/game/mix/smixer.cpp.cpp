@@ -36,8 +36,10 @@ struct MixVoice {            // 0x5c bytes
 // ---- items of slice s01141a90 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" float* g_16e8170;      // 0x16e8170
-extern "C" float g_16e8158[];     // 0x16e8158
+extern "C" float* gMixChannelAccumulator;   // per-channel accumulate buffer
+extern "C" float gMixOutputAccumulator[];   // per-output accumulate buffer
+float* gMixChannelAccumulator;
+float gMixOutputAccumulator[6];
 extern "C" System* g_system;      // 0x16e61a8
 
 // @ 0x01142900
@@ -64,12 +66,12 @@ void MIX_stop(int voice)
 {
     MixVoice* v = (MixVoice*)((char*)g_mixvoices + voice * 0x5c);
     for (int i = 0; i < g_numChannels; i++) {
-        g_16e8170[i] = v->p34[i] * v->f3c + g_16e8170[i];
+        gMixChannelAccumulator[i] = v->p34[i] * v->f3c + gMixChannelAccumulator[i];
     }
     int i = 0;
     if (g_numOutputs != 0) {
         do {
-            g_16e8158[i] = v->f04[i] * v->f3c + g_16e8158[i];
+            gMixOutputAccumulator[i] = v->f04[i] * v->f3c + gMixOutputAccumulator[i];
             i++;
         } while (i < g_numOutputs);
     }

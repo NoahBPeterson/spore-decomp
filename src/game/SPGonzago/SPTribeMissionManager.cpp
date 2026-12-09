@@ -39,7 +39,7 @@ struct T {
         off = o;
     }
 };
-extern T g_0157ee90, g_0157eecc;
+T gTribeToTribeMissionVarInfo, gTribeToTribeMissionMapVarInfo;
 extern "C" void fn_00692ca0();
 extern "C" void fn_00ac8050();
 extern "C" void fn_00c2e4e0();
@@ -53,8 +53,6 @@ extern "C" void fn_00cd36f0();
 extern "C" void fn_00cd3920();
 // ---- items of slice s0135d100 end
 
-// unnamed retail callees and globals that name local stubs (address in the comment)
-extern T g_0157ee90, g_0157eecc;
 
 // ---- items of slice s00cd3480 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_vt147734c[];    // 0x0147734c
@@ -223,7 +221,7 @@ unsigned char TM::WriteTribe(void* stream)
             ((Mgr_cd3480*)((char*)this - 8))->OnMission(mpDisplayedTutorialMission);
     }
     cVarListSerializer ser;
-    ser.Ctor((char*)this - 8, &g_0157ee90, 0x1a80d26);
+    ser.Ctor((char*)this - 8, &gTribeToTribeMissionVarInfo, 0x1a80d26);
     if (b) {
         if (ser.Serialize(stream))
             return 1;
@@ -241,7 +239,7 @@ unsigned char TM::ReadTribe(void* stream)
     }
     unsigned char b = ((MissionMgrBase*)this)->Read(stream);
     cVarListSerializer ser;
-    ser.Ctor((char*)this - 8, &g_0157ee90, 0x1a80d26);
+    ser.Ctor((char*)this - 8, &gTribeToTribeMissionVarInfo, 0x1a80d26);
     if (b) {
         if (ser.Read(stream))
             return 1;
@@ -494,6 +492,6 @@ TM::~TM()
 // @ 0x0135d720
 void FUN_0135d720()
 {
-    g_0157ee90 = T("mpTribeToTribeMission", 0xb43c938eu, 0x74, fn_00692ca0, fn_00cd36c0, fn_00bca960, fn_00c2e4e0, fn_00692fb0, fn_00b6f550, fn_00ac8050);
-    g_0157eecc = T("mTribeToTribeMissionMap", 0x743c9504u, 0x78, fn_00692ca0, fn_00cd37b0, fn_00b6fc90, fn_00c2e4e0, fn_00692fb0, fn_00cd36f0, fn_00cd3920);
+    gTribeToTribeMissionVarInfo = T("mpTribeToTribeMission", 0xb43c938eu, 0x74, fn_00692ca0, fn_00cd36c0, fn_00bca960, fn_00c2e4e0, fn_00692fb0, fn_00b6f550, fn_00ac8050);
+    gTribeToTribeMissionMapVarInfo = T("mTribeToTribeMissionMap", 0x743c9504u, 0x78, fn_00692ca0, fn_00cd37b0, fn_00b6fc90, fn_00c2e4e0, fn_00692fb0, fn_00cd36f0, fn_00cd3920);
 }

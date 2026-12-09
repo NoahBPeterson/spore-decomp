@@ -1,0 +1,2 @@
+01677fbc gDefaultCenter
+01678068 gIdentityOrientation

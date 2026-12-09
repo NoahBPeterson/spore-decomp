@@ -1,0 +1,2 @@
+0157eecc gTribeToTribeMissionMapVarInfo
+0157ee90 gTribeToTribeMissionVarInfo

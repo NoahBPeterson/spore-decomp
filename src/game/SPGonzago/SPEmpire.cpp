@@ -72,7 +72,6 @@ struct Mission {
 // ---- items of slice s00c2f830 end
 
 // ---- items of slice s00c308b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char DAT_01572b60[];   // 0x01572b60
 typedef unsigned int uint;
 struct Vec3 {
     float x, y, z;
@@ -447,13 +446,13 @@ struct MsgObj_s00c3_49e0;
 struct cEmpire_s00c3_49e0;
 struct cStarRecord;
 extern "C" void* DAT_016dda8c = 0;                 // 0x016dda8c  cSPBackgroundSimManager*
-extern "C" u8    DAT_015b7436 = 0;                 // 0x015b7436  debug "always pick" flag
+extern "C" u8    gDebugAlwaysPick = 0;                 // 0x015b7436  debug "always pick" flag
 extern "C" float DAT_01485548 = 1.5f;              // 0x01485548  0x3FC00000
-extern "C" float DAT_0146b79c = 0.70710678f;       // 0x0146b79c  0x3F34FDF4  cos(45 deg)
-extern "C" float DAT_0140f330 = 45.0f;             // 0x0140f330  45.0f
+extern "C" float kDefaultCosThreshold = 0.70710678f;       // 0x0146b79c  0x3F34FDF4  cos(45 deg)
+extern "C" float kDefaultAngleDegrees = 45.0f;             // 0x0140f330  45.0f
 extern "C" float DAT_01485720 = 1.0f;              // 0x01485720  HK_REAL_ONE
-extern "C" float DAT_0146b688 = 0.017453292f;      // 0x0146b688  0x3C8EFA35  pi/180
-extern "C" float DAT_0146b68c = 3.402823466e38f;   // 0x0146b68c  FLT_MAX (0x7F7FFFFF)
+extern "C" float kDegreesToRadians = 0.017453292f;      // 0x0146b688  0x3C8EFA35  pi/180
+extern const float g_146b68c = 3.402823466e38f;   // 0x0146b68c  FLT_MAX (0x7F7FFFFF)
 Obj_s00c3_49e0*    __cdecl SP_StarManager_s00c3_49e0();          // 0x00b3d2a0
 Obj_s00c3_49e0*    __cdecl SP_NounManager_s00c3_49e0();          // 0x00b3d300
 Obj_s00c3_49e0*    __cdecl SP_CommManager_s00c3_49e0();          // 0x00b3d4a0
@@ -684,14 +683,7 @@ static inline cEmpire_s0106_4990* empireFromC(void* p) { return (cEmpire_s0106_4
 // ---- items of slice s01064990 end
 
 // ---- items of slice s00c32980 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_146b68c;    // 0x0146b68c  FLT_MAX
 extern float g_13f1cac;    // 0x013f1cac
-extern float g_1572b54;    // 0x01572b54
-extern float g_1572b58;    // 0x01572b58
-extern float g_1572b5c;    // 0x01572b5c
-extern float g_168de78;    // 0x0168de78
-extern float g_168de7c;    // 0x0168de7c
-extern float g_168de80;    // 0x0168de80
 extern "C" char g_1667bac[];  // 0x01667bac  eastl::gEmptyString16
 extern char  g_13ef094[];  // 0x013ef094  base vtable
 extern char  g_13eb938[];  // 0x013eb938  base vtable
@@ -728,6 +720,12 @@ struct EVec_s00c3_2980 {                       // eastl vector header (0x14 byte
     uint32_t Size() const { return (uint32_t)(((char*)mEnd - (char*)mBegin) >> 2); }
 };
 struct cSPColorRGB_s00c3_2980 { float r, g, b; };
+extern float g_1572b54;
+extern float g_1572b58;
+extern float g_1572b5c;
+extern float g_168de78;
+extern float g_168de7c;
+extern float g_168de80;
 struct RBNode {                       // eastl red-black tree node
     RBNode* mpNodeRight;            // +0x00
     RBNode* mpNodeLeft;             // +0x04
@@ -1360,7 +1358,7 @@ bool __fastcall cEmpireWrite(cEmpire* self, IStream* p)
     case 0x1654c04: *(int*)((char*)self + 0x4c) = 4; break;
     case 0x1654c05: *(int*)((char*)self + 0x4c) = 5; break;
     }
-    cVarListSerializer ser(self, &DAT_01572b60, 0x1a80d26);
+    cVarListSerializer ser(self, Simulator::cEmpire_sAttributes, 0x1a80d26);
     if (ok && ser.Serialize(p))
         return true;
     return false;
@@ -1373,7 +1371,7 @@ bool __fastcall cEmpireRead(cEmpire* self, IStream* p)
     int32_t magic;
     EA::IO::ReadInt32(out->GetStream(), &magic, 1, 0);
     bool bl = ((cTail*)((char*)self + 0xc))->m_b6e340((Obj*)p);
-    cVarListSerializer ser(self, &DAT_01572b60, 0x1a80d26);
+    cVarListSerializer ser(self, Simulator::cEmpire_sAttributes, 0x1a80d26);
     if (bl && ser.SerializeStream(p))
         bl = true;
     else
@@ -2914,7 +2912,7 @@ int cEmpire_s00c3_49e0::UpdateStarGraph()
     if ((this->mFlags & 0x10) == 0)
         return 0;
 
-    float cosThreshold = DAT_0146b79c;
+    float cosThreshold = kDefaultCosThreshold;
     float scaleLimit = DAT_01485548;
 
     Obj_s00c3_49e0* prop = 0;
@@ -2927,11 +2925,11 @@ int cEmpire_s00c3_49e0::UpdateStarGraph()
 
     if (prop != 0) {
         Obj_s00c3_49e0* out = 0;
-        float angle = DAT_0140f330;                       // 45 degrees
+        float angle = kDefaultAngleDegrees;                       // 45 degrees
         if (((Fn_b_pi)VTSLOT(prop, 0x24))(prop, 0x4bf0dac, (void**)&out)
             && *(u16*)((char*)out + 0x12) == 0xd)
             angle = ((Obj_s00c3_49e0*)out)->m_41ea70()[0];
-        cosThreshold = cosf(angle * DAT_0146b688);
+        cosThreshold = cosf(angle * kDegreesToRadians);
 
         if (((Fn_b_pi)VTSLOT(prop, 0x24))(prop, 0x4bf0dbd, (void**)&out)
             && *(u16*)((char*)out + 0x12) == 0xd) {
@@ -3080,7 +3078,7 @@ int cEmpire_s00c3_49e0::RemoveStar(cStarRecord* star, char flag)
 
     if (changed) {
         i32 n = (i32)(this->mStarsEnd - this->mStarsBegin);
-        float bestDist = DAT_0146b68c;
+        float bestDist = g_146b68c;
         cStarRecord* bestStar = 0;
         Vec3* sc = ((Obj_s00c3_49e0*)star)->m_5c65e0();
         for (i32 i = 0; i < n; ++i) {
@@ -3231,7 +3229,7 @@ void cEmpire_s00c3_49e0::PickRandomPersonality()
             v = ((Obj_s00c3_49e0*)out)->m_41ea70()[0];
 
         float r = ((RandomLCG*)0x1601760)->RandomDoubleUniform();
-        if (v > r || DAT_015b7436 != 0)
+        if (v > r || gDebugAlwaysPick != 0)
             this->mFlags |= 4;
         else
             this->mFlags &= ~4u;

@@ -11,7 +11,6 @@ struct t_symbol_00a3d380 {
 };
 
 // unnamed retail callees and globals (address in the comment)
-extern char  DAT_01453a40[];                // "mixer" name literal
 static t_symbol_00a3d380 s_mixer;
 static t_symbol_00a3d380 DAT_0166ee98;
 extern int spMixerClass;
@@ -58,7 +57,7 @@ bool SP_Audio_Mixer_Register(void)
 {
     t_symbol_00a3d380 buf;
     s_mixer = *EA::Audio::Eapd::gensym(&buf, "mixer");
-    DAT_0166ee98 = *EA::Audio::Eapd::gensym(&buf, DAT_01453a40);
+    DAT_0166ee98 = *EA::Audio::Eapd::gensym(&buf, "use");
     spMixerClass = EA::Audio::Eapd::class_new(s_mixer,
                                               (void*)FUN_00a3d2a0, (void*)FUN_00a3d360,
                                               0x30, 0, 9, 0);

@@ -779,10 +779,7 @@ struct A {
 // ---- items of slice s00c649b0 end
 
 // ---- items of slice s00c65940 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_1693DD4, g_1693DD8, g_1693DDC;
-extern const float g_1693DC8, g_1693DCC, g_1693DD0;
 extern const float g_1693D74, g_1693D78, g_1693D7C;
-extern const float g_15777D0, g_15777D4, g_15777D8, g_15777DC;
 extern const float g_1485720;
 extern const float g_13EC4B8;
 extern void* vtbl_cMorphHandleSub[];   // 0x14711a4
@@ -794,8 +791,6 @@ extern void* vtbl_ballPrimary[];       // 0x14713c8
 extern void* vtbl_ball004[];           // 0x14713b4
 extern void* vtbl_ball118[];           // 0x14712ec
 extern void* vtbl_ball034[];           // 0x14712f0
-extern const char DAT_015777FC[];      // 0x15777fc
-extern const char DAT_01577808[];      // 0x1577808
 struct cSPVector3_s00c6_5940    { float x, y, z; };
 struct cSPQuaternion_s00c6_5940 { float x, y, z, w; };
 struct cSimpleRotationRing;
@@ -928,9 +923,6 @@ extern float gF_15777a8;      // 0x15777a8  sin/cos table build angle
 extern float gF_1693de0;      // 0x1693de0  table 1 basis X
 extern float gF_1693de4;      // 0x1693de4  table 1 basis Y
 extern float gF_1693de8;      // 0x1693de8  table 1 basis Z
-extern float gF_1693dc8;      // 0x1693dc8  table 2 basis X
-extern float gF_1693dcc;      // 0x1693dcc  table 2 basis Y
-extern float gF_1693dd0;      // 0x1693dd0  table 2 basis Z
 extern uint32_t gF_1693d64;   // 0x1693d64  table-built flags
 #pragma intrinsic(sqrt, sin, cos)
 struct Vector3 {
@@ -945,6 +937,16 @@ inline Vector3 operator+(const Vector3& a, const Vector3& b) { return Vector3(a.
 inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 inline Vector3 operator*(const Vector3& a, float s) { return Vector3(a.x * s, a.y * s, a.z * s); }
 inline Vector3 operator*(float s, const Vector3& a) { return Vector3(s * a.x, s * a.y, s * a.z); }
+
+Vector3 gReferenceUp;
+Vector3 gFallbackUp;
+float gIdentityQuat[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+float gHalfPi = 1.5707964f;
+float gUnitX[3] = { 1.0f, 0.0f, 0.0f };
+float gUnitY[3] = { 0.0f, 1.0f, 0.0f };
+unsigned int kSimpleRotationRingSpatialKey[3] = { 0x236f0405u, 0x2f4e681bu, 0x079a8ee7u };
+unsigned int kSimpleRotationBallSpatialKey[3] = { 0x51b342d8u, 0x2f4e681bu, 0x079a8ee7u };
+int gSimOrnamentVarList;
 inline float Dot(const Vector3& a, const Vector3& b) { return (a.x * b.x + a.y * b.y) + a.z * b.z; }
 struct Quaternion {
     float x, y, z, w;
@@ -970,7 +972,6 @@ void* AllocVectorBytes(int size);                                               
 void FreeVectorBytes(void* p);                                                           // 0x00f47380
 extern Quaternion gQ_1693d54; // 0x1693d54  cached sin/cos quaternion (state 1)
 extern Quaternion gQ_1693d44; // 0x1693d44  cached sin/cos quaternion (state 0)
-extern Vector3 gV_1693dd4;    // 0x1693dd4  reference up direction
 struct TargetSub {
     PV8 PV2 PV
     virtual const Vector3* GetPosition();             // +0x2c
@@ -1401,9 +1402,6 @@ struct cGameData_s00c6_9300 {
 extern float DAT_01471064;   // 0.5f
 extern float DAT_01486374;   // 0.8f
 extern float DAT_01693eac;   // 2*pi / segment
-extern float DAT_015778b4;   // half-segment sweep
-extern float DAT_015778b8, DAT_015778bc, DAT_015778c0; // row0 basis
-extern float DAT_015778c4, DAT_015778c8, DAT_015778cc; // row1 basis
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;
@@ -1433,7 +1431,6 @@ extern u32   DAT_01693ea0;    // up-vector seed
 void __fastcall FUN_00c6e710(void* self, void* /*edx*/, u32 count);  // 0x00c6e710 (stays in the slice: not this object's)
 
 // ---- items of slice s00c6f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int    DAT_01578698;
 extern void*  DAT_016c7aa4;                            // 0x016c7aa4  globals
 extern void*  PTR_FUN_0146c56c;
 extern void*  PTR_FUN_01466c14;
@@ -2992,11 +2989,11 @@ void cMorphHandle_s00c6_5940::SetFacing(const cSPVector3_s00c6_5940& dir)
         return;
     mAxisX = n.x; mAxisY = n.y; mAxisZ = n.z;
     cSPVector3_s00c6_5940 m;
-    if ((mAxisX == g_1693DD4 && mAxisY == g_1693DD8 && mAxisZ == g_1693DDC) ||
-        (mAxisX == -g_1693DD4 && mAxisY == -g_1693DD8 && mAxisZ == -g_1693DDC)) {
-        m.x = g_1693DC8; m.y = g_1693DCC; m.z = g_1693DD0;
+    if ((mAxisX == gReferenceUp.x && mAxisY == gReferenceUp.y && mAxisZ == gReferenceUp.z) ||
+        (mAxisX == -gReferenceUp.x && mAxisY == -gReferenceUp.y && mAxisZ == -gReferenceUp.z)) {
+        m.x = gFallbackUp.x; m.y = gFallbackUp.y; m.z = gFallbackUp.z;
     } else {
-        m.x = g_1693DD4; m.y = g_1693DD8; m.z = g_1693DDC;
+        m.x = gReferenceUp.x; m.y = gReferenceUp.y; m.z = gReferenceUp.z;
     }
     mVec1X = m.x; mVec1Y = m.y; mVec1Z = m.z;
     UpdatePos();
@@ -3060,32 +3057,32 @@ cSimpleRotationRing::cSimpleRotationRing()
     mSub128.mMat21i = 0;
     mSub128.mMat22i = 0;
     mOffXi = 0;
-    mAxisX = g_15777D0;
-    mAxisY = g_15777D4;
-    mAxisZ = g_15777D8;
-    mVec1X = g_15777DC;
+    mAxisX = gIdentityQuat[0];
+    mAxisY = gIdentityQuat[1];
+    mAxisZ = gIdentityQuat[2];
+    mVec1X = gIdentityQuat[3];
     vftable = vtbl_ringPrimary;
     vftable004 = vtbl_ring004;
     mSpatial.vftable = vtbl_ring034;
     vftable118 = vtbl_ring118;
-    mVec1Z = g_1693DD4;
-    mLo = g_1693DD8;
-    mHi = g_1693DDC;
-    mT = g_1693DC8;
-    mU = g_1693DCC;
-    mV = g_1693DD0;
-    mF188 = g_15777D0;
-    mViewX = g_15777D4;
-    mViewY = g_15777D8;
-    mViewZ = g_15777DC;
+    mVec1Z = gReferenceUp.x;
+    mLo = gReferenceUp.y;
+    mHi = gReferenceUp.z;
+    mT = gFallbackUp.x;
+    mU = gFallbackUp.y;
+    mV = gFallbackUp.z;
+    mF188 = gIdentityQuat[0];
+    mViewX = gIdentityQuat[1];
+    mViewY = gIdentityQuat[2];
+    mViewZ = gIdentityQuat[3];
     float one = g_1485720;
     mQuat198.x = g_1693D74;
     mQuat198.y = g_1693D78;
     mQuat198.z = g_1693D7C;
-    mQuat198.w = g_15777D0;
-    mSpeed = g_15777D4;
-    mPhase = g_15777D8;
-    mAmplitude = g_15777DC;
+    mQuat198.w = gIdentityQuat[0];
+    mSpeed = gIdentityQuat[1];
+    mPhase = gIdentityQuat[2];
+    mAmplitude = gIdentityQuat[3];
     mRing1b4 = 0.0f;
     mRing1b8 = 2;
     mRing1bc = 0.0f;
@@ -3094,7 +3091,7 @@ cSimpleRotationRing::cSimpleRotationRing()
     mRing1c8 = 0.0f;
     mRing1cc = one;
     mRing1d0 = 0;
-    mSpatial.SetKey(DAT_015777FC);
+    mSpatial.SetKey(kSimpleRotationRingSpatialKey);
     if (mRing1c8 != 0.0f || mRing1cc != 7.0f) {
         mRing1c8 = 0.0f;
         mRing1cc = 7.0f;
@@ -3132,10 +3129,10 @@ cSimpleRotationBall::cSimpleRotationBall()
     mSub128.mMat21i = 0;
     mSub128.mMat22i = 0;
     mOffXi = 0;
-    mAxisX = g_15777D0;
-    mAxisY = g_15777D4;
-    mAxisZ = g_15777D8;
-    mVec1X = g_15777DC;
+    mAxisX = gIdentityQuat[0];
+    mAxisY = gIdentityQuat[1];
+    mAxisZ = gIdentityQuat[2];
+    mVec1X = gIdentityQuat[3];
     vftable = vtbl_ballPrimary;
     vftable004 = vtbl_ball004;
     mSpatial.vftable = vtbl_ball034;
@@ -3143,22 +3140,22 @@ cSimpleRotationBall::cSimpleRotationBall()
     mVec1Z = g_1693D74;
     mLo = g_1693D78;
     mHi = g_1693D7C;
-    mT = g_15777D0;
-    mU = g_15777D4;
-    mV = g_15777D8;
-    mF188 = g_15777DC;
+    mT = gIdentityQuat[0];
+    mU = gIdentityQuat[1];
+    mV = gIdentityQuat[2];
+    mF188 = gIdentityQuat[3];
     mViewX = g_1693D74;
     mViewY = g_1693D78;
     mViewZ = g_1693D7C;
-    mQuat198.x = g_15777D0;
-    mQuat198.y = g_15777D4;
-    mQuat198.z = g_15777D8;
-    mQuat198.w = g_15777DC;
+    mQuat198.x = gIdentityQuat[0];
+    mQuat198.y = gIdentityQuat[1];
+    mQuat198.z = gIdentityQuat[2];
+    mQuat198.w = gIdentityQuat[3];
     mSpeed = 0.0f;
     mPhase = 0.0f;
     mAmplitude = g_1485720;
     mActive = 0;
-    mSpatial.SetKey(DAT_01577808);
+    mSpatial.SetKey(kSimpleRotationBallSpatialKey);
 }
 
 // @ 0x00c660f0
@@ -3403,9 +3400,9 @@ void Ctrl::FlushOrientation()
         float a = gF_15777a8 * gF_1471064 * gF_1471064;
         float sh = (float)sin((double)a);
         float ch = (float)cos((double)a);
-        gQ_1693d44.x = gF_1693dc8 * sh;
-        gQ_1693d44.y = gF_1693dcc * sh;
-        gQ_1693d44.z = gF_1693dd0 * sh;
+        gQ_1693d44.x = gFallbackUp.x * sh;
+        gQ_1693d44.y = gFallbackUp.y * sh;
+        gQ_1693d44.z = gFallbackUp.z * sh;
         gQ_1693d44.w = ch;
     }
 
@@ -3470,7 +3467,7 @@ void Ctrl::Approach()
     ConstrainToPlane(&constrained, &approachDir);
 
     Vector3 ref;
-    Vec4Transform(&ref, &gV_1693dd4, &mDirRef);
+    Vec4Transform(&ref, &gReferenceUp, &mDirRef);
     Quaternion targetRot;
     QuaternionFromDirections(&targetRot, &ref, &constrained);
 
@@ -4313,25 +4310,25 @@ void __fastcall FUN_00c6ee40(void* self, void* /*edx*/, u8 visible, float* pos)
   FUN_00c6e710(p, 0, (u32)total);
 
   // Two rotation matrices around the sweep angle, multiplied into bp.
-  float sweep = DAT_015778b4 * 0.5f;
+  float sweep = gHalfPi * 0.5f;
   float sn = (float)sinf(sweep);
   float cs = (float)cosf(sweep);
-  float row0a[3] = { sn, sn * DAT_015778bc, sn * DAT_015778b8 };
+  float row0a[3] = { sn, sn * gUnitX[1], sn * gUnitX[0] };
   (void)row0a;
   float M0[9];
   M0[0] = cs;
-  M0[1] = sn * DAT_015778b8;
-  M0[2] = sn * DAT_015778bc;
-  M0[3] = sn * DAT_015778c0;
+  M0[1] = sn * gUnitX[0];
+  M0[2] = sn * gUnitX[1];
+  M0[3] = sn * gUnitX[2];
   M0[4] = 0.0f;
   (void)cs;
   float M1[9];
   float sn2 = (float)sinf(sweep);
   float cs2 = (float)cosf(sweep);
   M1[0] = cs2;
-  M1[1] = sn2 * DAT_015778c4;
-  M1[2] = sn2 * DAT_015778c8;
-  M1[3] = sn2 * DAT_015778cc;
+  M1[1] = sn2 * gUnitY[0];
+  M1[2] = sn2 * gUnitY[1];
+  M1[3] = sn2 * gUnitY[2];
   float tmp[9];
   FUN_007dcb00(tmp, M0, M1);
   float p3[3];
@@ -4607,7 +4604,7 @@ bool SimOrnament::Write(SP::cIObjectDatabaseOStream* pArchive)
 {
     WriteClassId_c6f990(pArchive->GetRecord()->GetStream(), 0x175cdc9);
     bool b = ((GameDataPart_c6f990*)this)->Write(pArchive) && ((SpatialObjPart_c6f990*)mSpatial_70)->Write(pArchive);
-    VarListSerializer ser(this, &DAT_01578698, 0x1a80d26);
+    VarListSerializer ser(this, &gSimOrnamentVarList, 0x1a80d26);
     if (b && ser.Serialize(pArchive)) return true;
     return false;
 }

@@ -5,11 +5,9 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern char DAT_01453b10[];               // 0x01453b10 "sendgame"
 extern int  spSendGameClass;              // 0x0166eeec
 
 // ---- items of slice s00a3ec00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char DAT_01453b10[];               // 0x01453b10 "sendgame"
 extern int  spSendGameClass;              // 0x0166eeec
 namespace EA {
 namespace Audio {
@@ -42,7 +40,7 @@ void sendgame_anything(int self, int sym, int b, int argc, int* argv);  // 0x00a
 // @ 0x00a3f000
 bool SendGame_Register(void)
 {    int buf[2];
-    int* p = EA::Audio::Eapd::gensym(buf, DAT_01453b10);   // "sendgame"
+    int* p = EA::Audio::Eapd::gensym(buf, "sendgame");   // "sendgame"
     int cls = EA::Audio::Eapd::class_new((void*)p[0], (void*)p[1],
                                          (void*)sendgame_new, 0, 0x30, 0, 6, 0);
     spSendGameClass = cls;

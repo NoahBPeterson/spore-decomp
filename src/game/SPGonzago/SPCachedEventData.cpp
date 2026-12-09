@@ -12,8 +12,8 @@ extern "C" char g_1494378[];
 extern float    g_14853bc;      // 0x014853bc
 extern float    g_13eb1bc;      // 0x013eb1bc
 extern uint32_t g_16dc798;      // 0x016dc798  (gSimUniverse)
-extern uint32_t g_16da84c;      // 0x016da84c
-extern uint32_t g_16da858;      // 0x016da858
+uint32_t gLoyaltyBoostEntryType;      // 0x016da84c
+uint32_t gBioProtectionEntryType;      // 0x016da858
 extern uint32_t g_3f10658;      // 0x03f10658
 
 // ---- items of slice s00fe68a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -58,8 +58,6 @@ struct MC {
 extern float    g_14853bc;      // 0x014853bc
 extern float    g_13eb1bc;      // 0x013eb1bc
 extern uint32_t g_16dc798;      // 0x016dc798  (gSimUniverse)
-extern uint32_t g_16da84c;      // 0x016da84c
-extern uint32_t g_16da858;      // 0x016da858
 extern uint32_t g_3f10658;      // 0x03f10658
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
 struct Vec {                    // eastl vector header
@@ -317,9 +315,9 @@ void cCachedEventData::RebuildPlayerColonyPlanetCache()
                 int cnt2 = (int)(n / 0x2c);
                 for (int j = 0; j < cnt2; ++j) {
                     uint32_t vv = *(uint32_t*)((char*)p + j * 0x2c);
-                    if (vv == g_16da84c)
+                    if (vv == gLoyaltyBoostEntryType)
                         mLoyaltyBoostedPlanetCount += 1;
-                    else if (vv == g_16da858)
+                    else if (vv == gBioProtectionEntryType)
                         mBioProtectedPlanetCount += 1;
                 }
             }

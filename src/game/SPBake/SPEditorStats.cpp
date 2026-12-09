@@ -54,7 +54,7 @@ struct AutoRef {
 };
 extern "C" char  __cdecl GetPropertyAsKey(void* list, uint32_t id, void* out);        // 0x6a1250
 extern "C" char  __cdecl GetPropertyAsKeyInstance_s004e_5050(void* list, uint32_t id, void* out); // 0x6a12a0
-extern uint32_t  DAT_015d9ed8;
+uint32_t gConfigPropListGroup;
 struct Key3 { uint32_t w[3]; };
 struct PropList {
 virtual void v0();
@@ -488,7 +488,7 @@ Key3* GetVerbIconKeyForModelType(Key3* out, int modelType)
     }
     ListRef004e5050 p;
     p.mp = 0;
-    ((PropList*)GetPropertyManager67de30())->GetPropertyList(config, DAT_015d9ed8, p.Prepare());
+    ((PropList*)GetPropertyManager67de30())->GetPropertyList(config, gConfigPropListGroup, p.Prepare());
     if (p.mp != 0) {
         Key3 local;
         local.w[0] = Lo(0);

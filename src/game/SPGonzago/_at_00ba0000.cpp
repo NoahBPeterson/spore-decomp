@@ -975,7 +975,7 @@ void* __cdecl SP_GetTerrainSphere(void* mgr);            // 0x00c3b0f0
 // ---- items of slice s00ba47b0 end
 
 // ---- items of slice s00ba6750 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned char g_1689df8;                        // 0x1689df8 re-entry guard
+unsigned char gBannerListMatchActive;                  // re-entry guard of BannerList::Match
 extern float g_13eb1bc;                                // 0x13eb1bc -1.0f
 extern float g_1459c40;                                // 0x1459c40 64
 extern float g_156c638;                                // 0x156c638
@@ -3318,9 +3318,9 @@ int FUN_00ba6d80(BannerList* self, unsigned id)
 bool BannerList::Match(void* arg)
 {
   if (mb64 != 0) return true;
-  if (g_1689df8 != 0) return true;
+  if (gBannerListMatchActive != 0) return true;
   int cnt = (int)((char*)mE0 - (char*)mDC) >> 2;
-  g_1689df8 = 1;
+  gBannerListMatchActive = 1;
   bool all = true;
   for (unsigned i = 0; i < (unsigned)cnt; ++i) {
     void** elems = mDC;
@@ -3329,7 +3329,7 @@ bool BannerList::Match(void* arg)
     if (!m || !all) all = false;
     else all = true;
   }
-  g_1689df8 = 0;
+  gBannerListMatchActive = 0;
   return all;
 }
 

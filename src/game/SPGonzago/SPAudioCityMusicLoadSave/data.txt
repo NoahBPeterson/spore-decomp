@@ -1,0 +1,2 @@
+015a8bfc kSaveDialogLayoutKey
+015a8c08 kThumbnailLayoutKey

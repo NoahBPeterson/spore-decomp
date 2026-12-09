@@ -168,13 +168,9 @@ float gFltMax = 3.4028234663852886e+38f;              // "unset" sample-range se
 extern MeshStreamerTable gMeshStreamerTable;          // 0x01676050
 
 // ---- items of slice s00a93cf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_167889c;
-extern float g_16788a0;
-extern float g_16788a4;
-extern float g_1678860;
-extern float g_1678864;
+float gDefaultPosition[3];                                     // 0x0167889c, runtime-initialised zero vector
+float gDefaultLODScale[2];                                     // 0x01678860
 extern float g_1485720;
-extern float g_1565198;                                        // 3.4e38 marker
 extern float g_13f11c8;                                        // tiny epsilon
 #pragma pack(push, 4)
 #pragma pack(pop)
@@ -190,10 +186,9 @@ void  __cdecl FUN_00f47380(void* p);                            // 0x00f47380 op
 struct MatCtor { void FUN_0041cb40(void* src); };
 struct TransformOps { void* FUN_00537dc0(void* src); };
 #define VS(obj, off) (*(void**)(*(char**)(obj) + (off)))
-extern unsigned g_1678948;
-extern unsigned g_1454410[2];                                     // -1.0 double
+unsigned g_1678948[9];                                 // 0x01678948
+extern const double kInitialInverseRateCurveTime = -1.0;      // 0x01454410
 typedef void (__cdecl* ParticleFormatHook)(void* self, void* arg, void* out);
-extern ParticleFormatHook g_16787b0[8];                        // per-vertex-format hook table
 
 namespace EA { namespace Swarm {
 // The effect description a cFastParticlesEffect is built from.  Its members are read through byte offsets below because
@@ -604,7 +599,7 @@ struct SwarmAlloc {
     int Init(int arg);       // 0x00a94470
 };
 SwarmNode* gpFreeParticles;  // 0x0167888c
-void* gpSwarmVtbl[0x20];     // 0x016787b0
+ParticleFormatHook gpSwarmVtbl[0x20];     // 0x016787b0 per-vertex-format hook table
 // ---- items of slice s00a95d30 end
 
 // ---- items of slice s00a978d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -615,24 +610,33 @@ extern void FUN_00a78e90();                                               // (0x
 extern void FUN_006e95a0();                                               // (0x6e95a0)
 extern void  FUN_00a983d0();                                              // (0xa983d0)
 extern void* FUN_00a98480(void* stream, int version);                     // (0xa98480)
-extern float   g_fBoundsInit;         // (0x1565198) bound-initialisation magnitude
+float g_fBoundsInit = 3.40282346e+38f;  // (0x1565198) bound-initialisation magnitude
 extern float   g_fTeleportThreshold;  // (0x15651a8) squared-distance teleport threshold
 extern char vtable_SwarmDesc[];       // (0x1458750)
 extern char vtable_IEvent[];          // (0x13ef094) SP::Audio::IEventModifier
-extern void* g_1676030;
-extern void* g_1676038;
-extern void* g_167603c;
-extern void* g_1676044;
-extern int   g_1676048;
-extern int   g_167604c;
+struct SwarmEffectRegistration {   // 0x01676030
+	void* mpRegisterVtables;
+	uint32_t mReserved04;
+	void* mpCreateEffect;
+	void* mpFn0c;
+	uint32_t mReserved10;
+	void* mpFn14;
+	int   mEnabled;
+	int   mEnabledCopy;
+};
+SwarmEffectRegistration gSwarmEffectRegistration;
 void __cdecl RegisterSwarmVtables(char enable);  // 0x00a96bb0
 int __cdecl CreateSwarmEffect(int arg);  // 0x00a96b70
 extern void FUN_00a97ec0();
 extern void FUN_00a940e0();
-extern void* g_1676018;
-extern void* g_167601c;
-extern int   g_1676028;
-extern int   g_167602c;
+struct SwarmStreamRegistration {   // 0x01676018
+	void* mpConstruct;
+	void* mpRead;
+	uint32_t mReserved08[2];
+	int   mEnabled;
+	int   mEnabledCopy;
+};
+SwarmStreamRegistration gSwarmStreamRegistration;
 typedef unsigned int   uint;
 typedef unsigned short u16_s00a9_78d0;
 typedef unsigned char  u8_s00a9_78d0;
@@ -1003,10 +1007,10 @@ void ClearVec::Clear()
 // ---- items of slice s00a9a630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void __cdecl operator_delete__(void* p);                         // 0xf47380
 extern "C" void __cdecl FUN_007cdbe0(void* out, const void* in);             // 0x7cdbe0
-extern "C" float DAT_01565424;      // angle scale constant
+float gQuarterPi = 0.785398185f;   // 0x01565424 angle scale constant
 extern "C" float DAT_01678ffc;      // angle divisor constant
-extern "C" float DAT_01678f38;      // wiggle frequency
-extern "C" float DAT_01678fe8;      // wiggle wrap scale
+float gWiggleFrequency;      // 0x01678f38 wiggle frequency
+float gWiggleWrapScale;      // 0x01678fe8 wiggle wrap scale
 extern "C" float DAT_01677840[];    // wiggle table (interleaved pairs)
 #pragma intrinsic(sqrt)
 #pragma intrinsic(fabs)
@@ -1924,7 +1928,7 @@ void cFastParticlesEffect::SetIsVisible(bool visible)
 // @ 0x00a940a0
 void cFastParticlesEffect::StreamTextureParticles(cITextureParticleRenderer* pRenderer)
 {
-    ParticleFormatHook h = g_16787b0[mCurrentFormat];
+    ParticleFormatHook h = gpSwarmVtbl[mCurrentFormat];
     if (h != 0) {
         h(this, pRenderer, mOffsets);
     }
@@ -2079,7 +2083,7 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a94470(cFastParticlesDescripti
 
     mOverallTime = zero;
     mParticleSystemTime = zero;
-    mInverseRateCurveTime = *(double*)g_1454410;
+    mInverseRateCurveTime = kInitialInverseRateCurveTime;
     mParticlesToGenerate = 0.0f;
     mParticleCount = 0;
     mDesc = pDesc;
@@ -2088,9 +2092,9 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a94470(cFastParticlesDescripti
     mPreroll = false;
     mCurrentCycle = 0;
 
-    mDirectionalForcesSum.x = g_167889c;
-    mDirectionalForcesSum.y = g_16788a0;
-    mDirectionalForcesSum.z = g_16788a4;
+    mDirectionalForcesSum.x = gDefaultPosition[0];
+    mDirectionalForcesSum.y = gDefaultPosition[1];
+    mDirectionalForcesSum.z = gDefaultPosition[2];
 
     mRetriggerTime = 0.0f;
     mBoundingBox.mMin.x = 0.0f;
@@ -2101,40 +2105,40 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a94470(cFastParticlesDescripti
     mBoundingBox.mMax.z = 0.0f;
     mMaxParticleSize = 0.0f;
 
-    mLocation.x = g_167889c;
-    mLocation.y = g_16788a0;
-    mLocation.z = g_16788a4;
+    mLocation.x = gDefaultPosition[0];
+    mLocation.y = gDefaultPosition[1];
+    mLocation.z = gDefaultPosition[2];
     mSourceTransform.mFlags = 0;
     mSourceTransform.mModificationCount = 0;
-    mSourceTransform.mTranslation.x = g_167889c;
-    mSourceTransform.mTranslation.y = g_16788a0;
-    mSourceTransform.mTranslation.z = g_16788a4;
+    mSourceTransform.mTranslation.x = gDefaultPosition[0];
+    mSourceTransform.mTranslation.y = gDefaultPosition[1];
+    mSourceTransform.mTranslation.z = gDefaultPosition[2];
     mSourceTransform.mScale = g_1485720;
 
-    ((MatCtor*)&mSourceTransform.mRotation)->FUN_0041cb40(&g_1678948);
+    ((MatCtor*)&mSourceTransform.mRotation)->FUN_0041cb40(g_1678948);
 
     mRigidTransform.mFlags = 0;
     mRigidTransform.mModificationCount = 0;
-    mRigidTransform.mTranslation.x = g_167889c;
-    mRigidTransform.mTranslation.y = g_16788a0;
-    mRigidTransform.mTranslation.z = g_16788a4;
+    mRigidTransform.mTranslation.x = gDefaultPosition[0];
+    mRigidTransform.mTranslation.y = gDefaultPosition[1];
+    mRigidTransform.mTranslation.z = gDefaultPosition[2];
     mRigidTransform.mScale = g_1485720;
 
-    ((MatCtor*)&mRigidTransform.mRotation)->FUN_0041cb40(&g_1678948);
+    ((MatCtor*)&mRigidTransform.mRotation)->FUN_0041cb40(g_1678948);
 
-    mLastEmitLocation.x = g_167889c;
-    mLastEmitLocation.y = g_16788a0;
-    mLastEmitLocation.z = g_16788a4;
+    mLastEmitLocation.x = gDefaultPosition[0];
+    mLastEmitLocation.y = gDefaultPosition[1];
+    mLastEmitLocation.z = gDefaultPosition[2];
 
     mRenderCount = 0;
     mLastRenderCount = 0;
 
-    mLODEmitScale.x = g_1678860;
-    mLODEmitScale.y = g_1678864;
-    mLODSizeScale.x = g_1678860;
-    mLODSizeScale.y = g_1678864;
-    mLODAlphaScale.x = g_1678860;
-    mLODAlphaScale.y = g_1678864;
+    mLODEmitScale.x = gDefaultLODScale[0];
+    mLODEmitScale.y = gDefaultLODScale[1];
+    mLODSizeScale.x = gDefaultLODScale[0];
+    mLODSizeScale.y = gDefaultLODScale[1];
+    mLODAlphaScale.x = gDefaultLODScale[0];
+    mLODAlphaScale.y = gDefaultLODScale[1];
 
     float cv = g_1485720;
     mEmitVelocityScale = cv;
@@ -2188,7 +2192,7 @@ void cFastParticlesEffect::Init(cIEffectsWorld* pWorld, cIEffectsManager* pManag
     mWorld = pWorld;
     mGlobalParams = ((cGlobalParams* (__thiscall*)(void*))VS(pWorld, 0x2c))(pWorld);
 
-    float big = g_1565198;
+    float big = g_fBoundsInit;
     float nbig = -big;
     mBoundingBox.mMin.x = big;
     mBoundingBox.mMin.y = big;
@@ -2268,7 +2272,7 @@ void cFastParticlesEffect::SetTransforms(const cTransform& source, const cTransf
     float dz = mLocation.z - py2;
 
     float chk = mBoundingBox.mMin.x;
-    if (chk != g_1565198 && chk != -g_1565198) {
+    if (chk != g_fBoundsInit && chk != -g_fBoundsInit) {
         mBoundingBox.mMin.x = chk + dx;
         mBoundingBox.mMin.y = mBoundingBox.mMin.y + dy;
         mBoundingBox.mMin.z = mBoundingBox.mMin.z + dz;
@@ -2639,10 +2643,10 @@ void __cdecl RegisterSwarmVtables(char enable)
 {
     if (enable) {
         MemZero(gpSwarmVtbl, 0, 0x80);
-        gpSwarmVtbl[0] = (void*)FUN_00a96520;
-        gpSwarmVtbl[1] = (void*)FUN_00a94fb0;
-        gpSwarmVtbl[2] = (void*)FUN_00a954b0;
-        gpSwarmVtbl[3] = (void*)FUN_00a95d30;
+        gpSwarmVtbl[0] = (ParticleFormatHook)FUN_00a96520;
+        gpSwarmVtbl[1] = (ParticleFormatHook)FUN_00a94fb0;
+        gpSwarmVtbl[2] = (ParticleFormatHook)FUN_00a954b0;
+        gpSwarmVtbl[3] = (ParticleFormatHook)FUN_00a95d30;
     }
 }
 
@@ -2875,12 +2879,12 @@ LAB_ae9:
 // @ 0x00a97f10
 void FUN_00a97f10()
 {
-	g_1676030 = (void*)(void (*)())RegisterSwarmVtables;
-	g_1676038 = (void*)(void (*)())CreateSwarmEffect;
-	g_167603c = (void*)(void (*)())FUN_00a97ec0;
-	g_1676044 = (void*)(void (*)())FUN_00a940e0;
-	g_1676048 = 1;
-	g_167604c = 1;
+	gSwarmEffectRegistration.mpRegisterVtables = (void*)(void (*)())RegisterSwarmVtables;
+	gSwarmEffectRegistration.mpCreateEffect = (void*)(void (*)())CreateSwarmEffect;
+	gSwarmEffectRegistration.mpFn0c = (void*)(void (*)())FUN_00a97ec0;
+	gSwarmEffectRegistration.mpFn14 = (void*)(void (*)())FUN_00a940e0;
+	gSwarmEffectRegistration.mEnabled = 1;
+	gSwarmEffectRegistration.mEnabledCopy = 1;
 }
 
 // @ 0x00a97f50
@@ -2943,10 +2947,10 @@ void* FUN_00a98480(void* stream, int version)
 // @ 0x00a984f0
 void FUN_00a984f0()
 {
-	g_1676018 = (void*)FUN_00a983d0;
-	g_167601c = (void*)FUN_00a98480;
-	g_1676028 = 1;
-	g_167602c = 1;
+	gSwarmStreamRegistration.mpConstruct = (void*)FUN_00a983d0;
+	gSwarmStreamRegistration.mpRead = (void*)FUN_00a98480;
+	gSwarmStreamRegistration.mEnabled = 1;
+	gSwarmStreamRegistration.mEnabledCopy = 1;
 }
 
 // @ 0x00a99040
@@ -3465,9 +3469,9 @@ double __cdecl FUN_00a9af40(const float* p)
     float angle = (0.9817f - (r * r) * 0.1963f) * r;
 
     if (p[0] >= 0.0f)
-        angle = DAT_01565424 + angle;
+        angle = gQuarterPi + angle;
     else
-        angle = DAT_01565424 * 3.0f - angle;
+        angle = gQuarterPi * 3.0f - angle;
     return (1.0 / DAT_01678ffc) * (p[1] >= 0.0f ? angle : -angle);
 }
 
@@ -3484,11 +3488,11 @@ void __cdecl FUN_00a9aff0(float t, const void* list, const float* a, float* b)
     for (const cElem* e = begin; e != end; e++) {
         float f = ((e->m[1] * dx + e->v[2] * dz) + e->m[2] * dy) + e->w * t;
 
-        float g = DAT_01678f38 * f + 12582912.0f;
+        float g = gWiggleFrequency * f + 12582912.0f;
         int   bits = *(int*)&g;
         unsigned idx = (unsigned)bits & 0xf;
 
-        float frac = f - (float)(bits + (int)0xb4c00000) * DAT_01678fe8;
+        float frac = f - (float)(bits + (int)0xb4c00000) * gWiggleWrapScale;
         float s0 = DAT_01677840[idx * 2];
         float s1 = DAT_01677840[idx * 2 + 1];
         float s = (s1 - (s0 * frac) * 0.5f) * frac + s0;

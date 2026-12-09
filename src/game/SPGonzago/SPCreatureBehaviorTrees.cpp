@@ -278,9 +278,8 @@ extern "C" int   __cdecl FUN_00d99470(void* p);
 extern "C" float __cdecl FUN_00d99ac0(void* a, void* b, int c);
 extern "C" float g_1470f1c;    // 0x01470f1c  2.0f
 extern "C" float g_13ec480;    // 0x013ec480  0.2f
-extern "C" float g_1468908;    // 0x01468908  2.1f
+extern const float kArrivalDistance;   // 0x01468908  2.1f
 extern "C" float g_1486110;    // 0x01486110  5.0f
-extern "C" float g_147c190;    // 0x0147c190  FLT_MAX
 extern "C" float g_1471064;    // 0x01471064  0.5f
 extern "C" float g_1582f18;    // 0x01582f18
 #pragma warning(disable : 4100)
@@ -2584,7 +2583,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_
         cSPCreatureBase* tg = b->mpTarget;
         void* tl = tg ? (void*)&tg->mLoco_c0 : 0;
         float d = FUN_00d99ac0(&c->mLoco_c0, tl, 1);
-        if (d < g_1468908 || (arrived && c->mLoco_c0.IsNearGoal())) {
+        if (d < kArrivalDistance || (arrived && c->mLoco_c0.IsNearGoal())) {
             c->mLoco_c0.FUN_ec();
             if ((c->mFlags_b58 >> 9) & 1) {
                 if (FUN_00b5b800() == (void*)0x1654c10)
@@ -2630,7 +2629,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_
         if ((c->mFlags_b58 >> 9) & 1) {
             c->ApplyWave(ab->mFloat_104);
             cBehaviorTree* tt = b->mpTarget->mpTree_b4c;
-            tt->mStimuli_08.FUN_00bc97f0(0x10000000, 0, g_147c190, 0);
+            tt->mStimuli_08.FUN_00bc97f0(0x10000000, 0, kFloatMax, 0);
             void* np = tt->mStimuli_08.Play(0x10000000, 0);
             *(int*)((u8*)np + 0xc) = 1;
             *(int*)((u8*)np + 0x10) = ab->mField_08;
@@ -2658,7 +2657,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_
         if (c->AnimationFinished(b->mAnimHandle)) {
             if ((c->mFlags_b58 >> 9) & 1) {
                 cBehaviorTree* tt = b->mpTarget->mpTree_b4c;
-                tt->mStimuli_08.FUN_00bc97f0(0x10000000, 0, g_147c190, 0);
+                tt->mStimuli_08.FUN_00bc97f0(0x10000000, 0, kFloatMax, 0);
                 void* np = tt->mStimuli_08.Play(0x10000000, 0);
                 *(int*)((u8*)np + 0xc) = 2;
                 *(int*)((u8*)np + 0x10) = b->mAbilityType;
@@ -4967,3 +4966,5 @@ bool __cdecl FUN_00da5a40(cSPCreatureCitizen* c)
     }
     return true;
 }
+
+extern const float kArrivalDistance = 2.1f;

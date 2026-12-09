@@ -7,7 +7,6 @@ extern "C" char g_13eb938[];
 extern "C" char g_13effa8[];
 extern "C" char g_13f3a68[];
 extern "C" char g_140a2e0[];
-extern "C" char g_140a390[];
 extern "C" char g_1436624[];
 extern "C" char g_143692c[];
 extern "C" char g_1436968[];
@@ -2140,7 +2139,7 @@ void* PFRecordWrite_s008d_d0d0::ctor(int a2, int a3, int a4, void* a5, int a6)
     vtbl20 = (void**)g_143692c;
     vtbl = (void**)g_1436968;
     vtbl20 = (void**)g_143692c;
-    ((void* (__thiscall*)(void*, void*))FUN_0093bd50)(mMemStream, (void*)g_140a390);
+    ((void* (__thiscall*)(void*, void*))FUN_0093bd50)(mMemStream, (void*)"ResourceMan/PFRecordWrite");
     ((void* (__thiscall*)(void*, int))FUN_00931da0)(mFileStream, 0);
     *((char*)this + 0x274) = 0;
     _InterlockedExchange((volatile long*)((char*)this + 0x278), 1);

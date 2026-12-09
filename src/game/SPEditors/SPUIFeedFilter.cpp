@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_14000b8[];
+extern const float kFMConstraintTolerance = 1e-5f;
 
 #include "game/types.h"
 #include "SP/cSPUIFeedEdit.h"
@@ -1753,7 +1753,7 @@ char FUN_00661740(unsigned key, KeyVecE* out)
         uint32_t pa = e->a;
         int pb = e->b;
         if (e->c == 0x4edcd7a9)
-            cons.push_back(FMConstraint(pa, kWithin, (float)pb, *(float*)g_14000b8));
+            cons.push_back(FMConstraint(pa, kWithin, (float)pb, kFMConstraintTolerance));
         else
             cons.push_back(FMConstraint(pa, kEquals, pb));
     }

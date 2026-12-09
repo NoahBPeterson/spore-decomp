@@ -1,0 +1,2 @@
+016d66ac sScratchIndices
+016d66c0 sScratchIndicesGuard

@@ -1,0 +1,7 @@
+015a3068 gCamCtlFlag
+016a0fb8 gSwarmSpawnMin
+016a0fc8 gSwarmSpawnMax
+016a10c8 gpCamCtlObserver
+016a11b4 gpUISingleton
+016a1484 gpGameEntryInstance
+016a0f88 gLayoutAlreadyBuilt

@@ -1,0 +1,2 @@
+01468908 kArrivalDistance
+0147c190 kFloatMax

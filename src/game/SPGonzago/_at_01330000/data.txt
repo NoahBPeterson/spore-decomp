@@ -1,0 +1,2 @@
+0168dc10 gGiftImmunityAttribute
+0168dc54 gMildGiftImmunityAttribute

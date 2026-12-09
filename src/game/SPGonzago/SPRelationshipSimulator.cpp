@@ -519,7 +519,7 @@ struct T {
         off = o;
     }
 };
-extern T g_01581f50, g_01581f8c;
+T gRelationshipsMemberDesc, gEmpiresToDecayPendingMemberDesc;
 // ---- items of slice s0135d100 end
 
 // ---- items of slice s00beeb70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1387,8 +1387,8 @@ void __thiscall cCountedSlot::FUN_00d06c30(int first, int value)
 // @ 0x013621a0
 void FUN_013621a0()
 {
-    g_01581f50 = T("mRelationships", 0x56920bau, 0x24, fn_00692ca0, fn_00d04aa0, fn_00d00ff0, fn_00c2e4e0, fn_00692fb0, fn_00d00c00, fn_00d022e0);
-    g_01581f8c = T("mEmpiresToDecayPending", 0x6538767u, 0x60, fn_00692ca0, fn_00d03a40, fn_00c761c0, fn_00c2e4e0, fn_00692fb0, fn_00b1fbf0, fn_00eafe40);
+    gRelationshipsMemberDesc = T("mRelationships", 0x56920bau, 0x24, fn_00692ca0, fn_00d04aa0, fn_00d00ff0, fn_00c2e4e0, fn_00692fb0, fn_00d00c00, fn_00d022e0);
+    gEmpiresToDecayPendingMemberDesc = T("mEmpiresToDecayPending", 0x6538767u, 0x60, fn_00692ca0, fn_00d03a40, fn_00c761c0, fn_00c2e4e0, fn_00692fb0, fn_00b1fbf0, fn_00eafe40);
 }
 
 // @ 0x00d038a0

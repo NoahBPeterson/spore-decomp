@@ -1,0 +1,9 @@
+01578698 gSimOrnamentVarList
+01693dc8 gFallbackUp
+015778b4 gHalfPi
+015777d0 gIdentityQuat
+01693dd4 gReferenceUp
+015778b8 gUnitX
+015778c4 gUnitY
+01577808 kSimpleRotationBallSpatialKey
+015777fc kSimpleRotationRingSpatialKey
