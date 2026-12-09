@@ -446,7 +446,7 @@ namespace SP {
     void* GetMissionManager();                          // 0x00feb9f0
 }
 namespace SP {
-    void* SpaceGameGet();                               // 0x01002bd0
+    cSPSimulatorSpaceGame* SpaceGameGet();              // 0x01002bd0
 }
 namespace SP {
     cSPUIEventLog* __stdcall EventLog(uint32_t a, uint32_t b, uint32_t c,
@@ -1978,7 +1978,6 @@ void  __cdecl cSPUILayoutCtor();                         // 0x00dd1ca0
 void  __cdecl cSPUILayoutAdd();                          // 0x00dd27c0
 struct CommScreen_c469f0 { void FUN_00dd27c0(); };
 CommScreen_c469f0* __cdecl cSPUILayoutGet_c469f0();       // 0x00dd1ca0
-SP::cSPSimulatorSpaceGame* __cdecl SpaceGameGet_c469f0();          // 0x01002bd0
 struct cTerraformingManager {
     void  AddPlanet();                                   // 0x00bc1b10
 };

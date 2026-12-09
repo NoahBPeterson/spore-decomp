@@ -938,7 +938,7 @@ void cSPMission_s00c4_5860::OnReject()
         cSPUILayoutCtor();
         cSPUILayoutAdd();
     }
-    SP::cTelemetryItem* v = static_cast<SP::cTelemetryItem*>(SpaceGameGet_c469f0()->f5180(4));
+    SP::cTelemetryItem* v = static_cast<SP::cTelemetryItem*>(SP::SpaceGameGet()->f5180(4));
     v->SetDataSize(8);
     v->mData.mpBegin[7].mFloat = mRewardMoney;
 
@@ -978,7 +978,7 @@ void cSPMission_s00c4_5860::OnFail()
         RelationshipManager()->RelGetRelation(oid2, GetPlayerEmpireID(), 0);
         cSPUILayoutGet_c469f0()->FUN_00dd27c0();
     }
-    SP::cTelemetryItem* v = static_cast<SP::cTelemetryItem*>(SpaceGameGet_c469f0()->f5180(7));
+    SP::cTelemetryItem* v = static_cast<SP::cTelemetryItem*>(SP::SpaceGameGet()->f5180(7));
     v->SetDataSize(8);
     v->mData.mpBegin[7].mUint = *(u32*)&mRewardMoney;
     if ((mFlags130 & 1) != 0)
