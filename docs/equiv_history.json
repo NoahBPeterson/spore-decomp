@@ -21,5 +21,28 @@
   "when": "2026-10-30T00:39:17-05:00",
   "source": "work/sweep_pod",
   "rows": 24720
+ },
+ "2026-12-09T13:55:59-06:00": {
+  "pass": 2275,
+  "weak": 4636,
+  "fail": 3772,
+  "inputs": 2128,
+  "harness": 1346,
+  "comdat": 0,
+  "comdatdiff": 0,
+  "funclet": 298,
+  "not_run": 931,
+  "pass_sz": 701216,
+  "weak_sz": 3152230,
+  "fail_sz": 2106786,
+  "inputs_sz": 1296908,
+  "harness_sz": 753691,
+  "comdat_sz": 0,
+  "comdatdiff_sz": 0,
+  "funclet_sz": 148977,
+  "not_run_sz": 516710,
+  "when": "2026-12-09T13:55:59-06:00",
+  "source": "repository",
+  "rows": 15386
  }
 }
