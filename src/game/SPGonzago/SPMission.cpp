@@ -15,23 +15,13 @@ extern "C" char g_146d638[];
 extern "C" char g_146d840[];
 extern "C" char g_146dfb4[];
 extern "C" char g_146fbf0[];
-extern "C" char g_168ee08[];
-extern "C" char g_168ee1c[];
-extern "C" char g_168ee30[];
-extern "C" char g_168ee44[];
-extern "C" char g_168ee58[];
-extern "C" char g_168ee6c[];
-extern "C" char g_168ee80[];
-extern "C" char g_168ee94[];
-extern "C" char g_168eea8[];
-extern "C" char g_168eebc[];
-extern "C" char g_168eed0[];
-extern "C" char g_168eee4[];
-extern "C" char g_168eef8[];
-extern "C" char g_168ef48[];
 extern "C" char g_16e0d08[];
 
 #include "SPGonzago/SPMissionTypes.h"
+
+MissionNarrowString gMissionPartTexts[7];     // text for each mArrCC kind
+MissionNarrowString gMissionKindTexts[6];     // text for mKindF8 1..5, then 0
+MissionNarrowString gMissionIndexedTexts[10]; // text for mFieldFC 0..9
 
 // @ 0x00b9c630
 void Clue::Read(GenParams* src, int count, float value)
@@ -1621,30 +1611,30 @@ void SPObject::FUN_00c48970(int idx, MissionWideStringAlloc* out)
         return;
     switch (mArrCC[idx]) {
     case 0:
-        out->append(((MissionNarrowString*)g_168ee08)->GetText());
+        out->append(gMissionPartTexts[0].GetText());
         return;
     case 1:
         (*(Translator**)g_16e0d08)->mField10 = v;
-        out->append(((MissionNarrowString*)g_168ee1c)->GetText());
+        out->append(gMissionPartTexts[1].GetText());
         return;
     case 2:
         (*(Translator**)g_16e0d08)->mField10 = v;
-        out->append(((MissionNarrowString*)g_168ee30)->GetText());
+        out->append(gMissionPartTexts[2].GetText());
         return;
     case 3:
         (*(Translator**)g_16e0d08)->mField10 = v;
-        out->append(((MissionNarrowString*)g_168ee44)->GetText());
+        out->append(gMissionPartTexts[3].GetText());
         return;
     case 4:
         (*(Translator**)g_16e0d08)->mField10 = v;
-        out->append(((MissionNarrowString*)g_168ee58)->GetText());
+        out->append(gMissionPartTexts[4].GetText());
         return;
     case 5:
         (*(Translator**)g_16e0d08)->mField10 = v;
-        out->append(((MissionNarrowString*)g_168ee6c)->GetText());
+        out->append(gMissionPartTexts[5].GetText());
         return;
     case 6:
-        out->append(((MissionNarrowString*)g_168ee80)->GetText());
+        out->append(gMissionPartTexts[6].GetText());
         return;
     }
 }
@@ -1657,7 +1647,7 @@ void SPObject::FUN_00c48a90(MissionWideStringAlloc* out)
         return;
     _ReadWriteBarrier();
     if (i < 10) {
-        const wchar_t* p = ((MissionNarrowString*)((int)g_168ef48 + i * 0x14))->GetText();
+        const wchar_t* p = gMissionIndexedTexts[i].GetText();
         out->assign(p, p + WStrLen(p));
     }
 }
@@ -1667,22 +1657,22 @@ void SPObject::FUN_00c48ae0(MissionWideStringAlloc* out)
 {
     switch (mKindF8) {
     case 1:
-        out->append(((MissionNarrowString*)g_168ee94)->GetText());
+        out->append(gMissionKindTexts[0].GetText());
         return;
     case 2:
-        out->append(((MissionNarrowString*)g_168eea8)->GetText());
+        out->append(gMissionKindTexts[1].GetText());
         return;
     case 3:
-        out->append(((MissionNarrowString*)g_168eebc)->GetText());
+        out->append(gMissionKindTexts[2].GetText());
         return;
     case 4:
-        out->append(((MissionNarrowString*)g_168eed0)->GetText());
+        out->append(gMissionKindTexts[3].GetText());
         return;
     case 5:
-        out->append(((MissionNarrowString*)g_168eee4)->GetText());
+        out->append(gMissionKindTexts[4].GetText());
         return;
     case 0:
-        out->append(((MissionNarrowString*)g_168eef8)->GetText());
+        out->append(gMissionKindTexts[5].GetText());
         break;
     }
 }
