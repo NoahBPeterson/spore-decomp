@@ -7,5 +7,4 @@
 00c77c90  111  cPlayer::LatchCheatDetected (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv WEAK (no mismatch, 40 valid); global/string constant handling differs
 00c77d30  570  cPlayerCommand::ProcessCommand (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv UNSUPPORTED (unresolved global g_nCheatFlagKey); large command switch
 00c78020  166  Read_00c78020 (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv UNSUPPORTED (0 valid inputs); bool-store/reload codegen not reproducible
-00c78130  74  Read_00c78130 (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv UNSUPPORTED (0 valid inputs); serializer stream state
 00c78280  86  cVector<cEntry8>::Insert (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv UNSUPPORTED (9/40 valid, pool-limit); element shift memmove schedule
