@@ -13,6 +13,7 @@ extern "C" char g_145ef78[];
 #define _VA_LIST_DEFINED   // the slices' own va_list typedef wins over <vadefs.h> (rewrite.py)
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
+#include "SP/GameNounManagerHelpers.h"
 #include "EA/Audio/IPrimitive.h"
 #include "SP/cArtilleryProjectile.h"
 #include "SP/cGameData.h"
@@ -52,9 +53,6 @@ void* operator new(unsigned int size, const char* name, int a, int b, const char
 int GetCurrentGameMode();   // 0x00b5b800
 int GetPlayerEmpireID();    // 0x1021090
 struct cGenericPressureEvent { void ctor(); };
-namespace UTFWin {
-struct Window { bool Initialize(); };
-}
 bool __stdcall CheckGonzagoSubsystemInitState(int mode);   // 0x00b5b840 (ecx = the listener)
 struct ListNode2_s00b1_d870 {
     ListNode2_s00b1_d870* mpNext;   // +0x00
@@ -2151,7 +2149,7 @@ public:
 // ---- items of slice s00b25c30 end
 
 // @ 0x00b1f9d0
-int GetPlayerEmpireOrMinus1()
+unsigned int SP::cGameNounManager::GetPlayerPoliticalID()
 {
     int id = -1;
     switch (GetCurrentGameMode()) {
@@ -2163,7 +2161,7 @@ int GetPlayerEmpireOrMinus1()
         id = GetPlayerEmpireID();
         break;
     }
-    return id;
+    return (unsigned int)id;
 }
 
 // @ 0x00b1fbb0
@@ -2182,7 +2180,7 @@ bool InitStateOwner::SubsystemReady(int mode)
 }
 
 // @ 0x00b1fbf0
-bool UTFWin::Window::Initialize()
+bool SP::AlwaysTrue()
 { return true; }
 
 // @ 0x00b1fc30
@@ -2224,11 +2222,11 @@ void InitStateOwner::Load(IReader* pReader)
 }
 
 // @ 0x00b1fd50
-void __thiscall NounMgr::SetAvatar(cGameData* p)
+void SP::cGameNounManager::SetAvatar(SP::cSPCreatureAnimal* p)
 {
-    cGameData* old = mAvatar.p;
-    if (old) old->mFlags &= 0xfffffdff;
-    if (p) p->mFlags |= 0x200;
+    SP::cSPCreatureAnimal* old = mAvatar.mpObject;
+    if (old) old->mGeneralFlags &= 0xfffffdff;
+    if (p) p->mGeneralFlags |= 0x200;
     mAvatar = p;
 }
 
@@ -3911,28 +3909,28 @@ void cGameNounManager_s00b2_5c30::FUN_00b25ee0()
 }
 
 // @ 0x00b25f40
-cGameData_s00b2_5c30* cGameNounManager_s00b2_5c30::FindNounByEmpireID(uint32_t civID)
-{    void __cdecl FUN_00b236c0(tGameDataVector*, cGameData_s00b2_5c30*);
-    cVectorHolder* pHolder = (cVectorHolder*)GetGameDataVector(
-        (tVectorCreateFn)&g_funB21080, (tVectorClearFn)&g_funD3D420,
-        FUN_00b236c0, (tVectorMatchFn)&g_funB1E500,
+SP::cCivilization* SP::cGameNounManager::GetCivilizationById(unsigned int civID)
+{    void __cdecl FUN_00b236c0(tGameDataVector*, SP::cGameData*);
+    tGameDataVector* pHolder = GetGameDataVector(
+        (tGameDataVector* (__cdecl*)(void))&g_funB21080, (void (__cdecl*)(tGameDataVector*))&g_funD3D420,
+        FUN_00b236c0, (bool (__cdecl*)(SP::cGameData*, unsigned int))&g_funB1E500,
         0x018c816a);
-    cObjectVector* pVector = &pHolder->mVec;
+    eastl::vector<SP::cGameData*, eastl::sp_vector_allocator>* pVector = &pHolder->mObjects;
     int count = (int)(pVector->mpEnd - pVector->mpBegin);
     for (int i = 0; i < count; ++i) {
-        cGameData_s00b2_5c30* pNoun = (cGameData_s00b2_5c30*)pVector->mpBegin[i];
+        SP::cGameData* pNoun = pVector->mpBegin[i];
         if (pNoun->GetPoliticalID() == civID)
-            return pNoun;
+            return static_cast<SP::cCivilization*>(pNoun);
     }
     return 0;}
 
 // @ 0x00b25fb0
-cCivilization* cGameNounManager_s00b2_5c30::GetPlayerCivilization()
+SP::cCivilization* SP::cGameNounManager::GetPlayerCivilization()
 {
-    cCivilization* pCiv;
-    cEmpire* pEmpire = GetPlayerEmpire();
+    SP::cCivilization* pCiv;
+    SP::cEmpire* pEmpire = SP::GetPlayerEmpire();
     if (pEmpire != 0)
-        return (cCivilization*)FindNounByEmpireID(pEmpire->mCivilizationID);
+        return GetCivilizationById(pEmpire->mPoliticalID);
     return pCiv;
 }
 

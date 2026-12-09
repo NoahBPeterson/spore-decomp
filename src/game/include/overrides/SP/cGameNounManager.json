@@ -1,0 +1,13 @@
+{
+  "SP::cGameNounManager::tGameDataVector": {
+    "remove": ["dirty"],
+    "append": [
+      {"name": "mObjects", "desc": "struct:eastl::vector<SP::cGameData*,eastl::sp_vector_allocator>", "size": 20},
+      {"name": "dirty", "desc": "prim:bool", "size": 1}
+    ],
+    "evidence": "GetCivilizationById 0x00b25f40 (and 0x00b25c30, 0x00b25ee0) read the vector GetGameDataVector 0x00b21340 returns as begin at +0x4 and end at +0x8 (count = (end - begin) / 4); the dev PDB's `dirty` was re-laid onto +0x4 and so hid them. The element vector comes first, dirty behind it."
+  },
+  "SP::cGameNounManager": {
+    "evidence": "SP::cGameNounManager::GetCivilizationById is 0x00b25f40 and GetPlayerCivilization 0x00b25fb0 (the retail names pdb_names.json places there); both are defined in SPGonzago/SPGameNounManager.cpp and callable through this header."
+  }
+}

@@ -32,7 +32,7 @@ namespace SP {
 class cGameNounManager : public EA::Messaging::IHandlerRC /* +0x0 */, public SP::cGonzagoSubsystem /* +0x4 */ {
  public:
   struct tGameDataVector;
-  // dev size 0x8 -> retail size 0x8 (re-laid from the PDB, unverified in retail)
+  // dev size 0x8 -> retail: the element vector sits right behind the vptr (retail reads begin/end at +0x4/+0x8, 0x00b25f40)
   struct tGameDataVector {
    public:
     // vtable retail address unknown ((retail vtable not located)): 2 retail slots, 2 dev slots
@@ -42,9 +42,10 @@ class cGameNounManager : public EA::Messaging::IHandlerRC /* +0x0 */, public SP:
     tGameDataVector();                                                     // dev only
 
    public:  // data (retail offsets)
-    bool dirty;                                                  // 0x004 relaid
+    eastl::vector<SP::cGameData *, eastl::sp_vector_allocator> mObjects;  // 0x004 retail: begin/end read by 0x00b25f40
+    bool dirty;                                                  // 0x018 relaid
   };
-  // sizeof(tGameDataVector) expected 0x8 (unverified)
+  // sizeof(tGameDataVector) unverified
 
   // vtable retail address unknown ((retail vtable not located)): 4 retail slots, 4 dev slots
   virtual ~cGameNounManager();                                           // slot 0, (no retail slot), dtor body dev only
