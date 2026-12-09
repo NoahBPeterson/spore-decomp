@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_15a5a54[];
+unsigned int gTimelineWindowIds[5] = { 0x05cbcd68u, 0x064d0b58u, 0x064cf2a8u, 0x064d0818u, 0x064d0819u };  // 0x015a5a54
 
 #include "game/types.h"
 #include "sse_helpers.h"
@@ -251,16 +251,15 @@ extern "C" unsigned long long __stdcall aulldiv(unsigned long long a,
 extern "C" int __cdecl Snprintf16(wchar_t* buf, unsigned int count, const wchar_t* fmt, ...); // 0x00939a30
 extern "C" int __cdecl Sprintf16(wchar_t* buf, const wchar_t* fmt, ...);                     // 0x009399c0
 extern char gStageKeys[];                                   // DAT_01654c00 .. +5
-extern int  gStageTime0[];                                  // DAT_016accf0
-extern int  gStageTime1[];                                  // DAT_016acd00
-extern int  gStageTime2[];                                  // DAT_016acd10
-extern int  gStageTime3[];                                  // DAT_016acd20
-extern int  gStageTime4[];                                  // DAT_016acd30
-extern int  gStageT40;                                      // DAT_016acd40
-extern int  gStageT50;                                      // DAT_016acd50
-extern int  gStageT60;                                      // DAT_016acd60
-extern int  gStageT70;                                      // DAT_016acd70
-extern int  DAT_016acf2c;                                   // 0x016acf2c stage limit
+int  gStageTime0;
+int  gStageTime1;
+int  gStageTime2;
+int  gStageTime3;
+int  gStageTime4;
+int  gStageT40;
+int  gStageT50;
+int  gStageT60;
+int  gStageT70;
 extern float   DAT_016ace10f;                               // 0x016ace10 pow constant
 extern float   DAT_016ace20f;                               // 0x016ace20 pow exponent
 struct Object {
@@ -514,7 +513,6 @@ static float cSPUITimeline_GetScreenWidth()
 // ---- items of slice s00e37f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern bool gbCardInitialised;                   // 0x016acc58
 extern bool gbBackgroundLayoutSeeded;            // 0x016acc5c
-extern const float gkfIdleDelay;                 // 0x015a5890
 #define nullptr 0
 struct Vector2_s00e3_7f90 {
     float x;
@@ -1132,18 +1130,15 @@ public:
 // ---- items of slice s00e3a990 end
 
 // ---- items of slice s00e3b9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" unsigned int  g_16acc84;                          // 0x016acc84  one-time-init bitmask
-extern "C" float         g_16acc7c, g_16acc80;               // 0x016acc7c
-extern "C" float         g_16acc74, g_16acc78;               // 0x016acc74
-extern "C" float         g_16acc6c, g_16acc70;               // 0x016acc6c
-extern "C" float         g_16acc64, g_16acc68;               // 0x016acc64
-extern "C" unsigned int  DAT_016acd90, DAT_016acda0, DAT_016acdb0, DAT_016acdc0, DAT_016acdd0;
-extern "C" int           DAT_016acf2c;                       // 0x016acf2c
+unsigned int  gInitGuardMask;                            // 0x016acc84  one-time-init bits of the point statics below
+float gTransformedPoint[4][2];   // 0x016acc64  the four points FUN_00e3be20 maps through the transform, last one first
+unsigned int  gState3Duration, gState4Duration, gState5Duration, gState6Duration, gState7Duration;  // 0x016acd90.. durations of the intro states
 extern "C" float         DAT_016acecc;                       // 0x016acecc
 extern "C" float         DAT_016acde0;                       // 0x016acde0
 extern "C" float         DAT_016acf0c;                       // 0x016acf0c
-extern "C" float         DAT_015a5890;                       // 0x015a5890
-extern "C" unsigned int  g_15a5984[12];                      // 0x015a5984..0x015a59b3 (mode colours)
+extern const float kHalfPi = 1.57079637f;  // 0x015a5890
+unsigned int  gModeHintKeys[12] = {   // 0x015a5984: a resource key (id, type, group) per game mode
+    0xbf826d2au, 0x00b1b104u, 0x3629f036u, 0xe8c00705u, 0x00b1b104u, 0x3629f036u, 0xbb0a7e62u, 0x00b1b104u, 0x3629f036u, 0xa9a6bab4u, 0x00b1b104u, 0x3629f036u };
 extern "C" unsigned int  PTR_PTR_015a59b4;                   // 0x015a59b4
 extern "C" unsigned int  DAT_013eb844;                       // 0x013eb844  vtable
 struct U3 { u32 x, y, z; };                                 // 12-byte uint triple (by value)
@@ -1183,8 +1178,8 @@ struct cUIManager
 // ---- items of slice s00e40700 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* EA_Alloc(uint32_t size, const char* tag, int a, int b, int c, int d);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* count);
-extern "C" const char g_key_timeline[];               // DAT_015a59b8
-extern "C" const char g_key_atlased[];                // DAT_015a59c4
+extern const char kTimelineLayoutKey[12] = { 0x6c, 0x9d, 0x50, 0x8c, 0x5b, (char)0xa9, 0x10, 0x05, 0, 0, 0, 0 };  // 0x015a59b8
+extern const char kAtlasedLayoutKey[12] = { 0x56, 0x0b, 0x52, 0x7b, 0x5b, (char)0xa9, 0x10, 0x05, 0, 0, 0, 0 };  // 0x015a59c4
 extern "C" int* g_appProperties;                      // _sAppProperties
 struct Object_s00e4_0700 {
     virtual int  AddRef();                 // +0x00
@@ -1501,7 +1496,7 @@ extern u8   g_1654c05;                  // 0x01654c05  "no game mode" sentinel
 
 // ---- items of slice s00e423a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float    gColorAlpha_016acf1c;
-extern int      gTimelineMaxTime_016acf2c;
+int      gTimelineMaxTime;       // 0x016acf2c  last time on the timeline, in the unit of mTime
 extern float    gScrollMargin_016acf3c;
 extern int      gShowDelayMs_016acf4c;
 extern float    gAnimTime_016ace00;
@@ -3194,30 +3189,30 @@ int64_t cSPUITimeline::GetTimelineTime(void* controller)
             if (accum) {
                 m32c = mT32c;
                 if ((int)m32c > (int)(intptr_t)(gStageKeys + 0)) {
-                    total = allmul((int64_t)gStageTime0[0], (int64_t)gStageT40);
+                    total = allmul((int64_t)gStageTime0, (int64_t)gStageT40);
                 } else if (mT310 != 0) {
-                    total = allmul((int64_t)(int)(mT30c - mT308), (int64_t)gStageTime0[0]);
+                    total = allmul((int64_t)(int)(mT30c - mT308), (int64_t)gStageTime0);
                 }
 
                 if (scale > gStageKeys + 1) {
                     if ((int)m32c > (int)(intptr_t)(gStageKeys + 1))
-                        total += allmul((int64_t)(int)(gStageT50 - gStageT40), (int64_t)gStageTime1[0]);
+                        total += allmul((int64_t)(int)(gStageT50 - gStageT40), (int64_t)gStageTime1);
                     else if (mT318 != 0)
-                        total += allmul((int64_t)(int)(mT314 - mT310), (int64_t)gStageTime1[0]);
+                        total += allmul((int64_t)(int)(mT314 - mT310), (int64_t)gStageTime1);
                 }
 
                 if (scale > gStageKeys + 2) {
                     if ((int)m32c > (int)(intptr_t)(gStageKeys + 2))
-                        total += allmul((int64_t)(int)(gStageT60 - gStageT50), (int64_t)gStageTime2[0]);
+                        total += allmul((int64_t)(int)(gStageT60 - gStageT50), (int64_t)gStageTime2);
                     else if (mT320 != 0)
-                        total += allmul((int64_t)(int)(mT31c - mT318), (int64_t)gStageTime2[0]);
+                        total += allmul((int64_t)(int)(mT31c - mT318), (int64_t)gStageTime2);
                 }
 
                 if (scale > gStageKeys + 4) {
                     if ((int)m32c > (int)(intptr_t)(gStageKeys + 4))
-                        total += allmul((int64_t)(int)(gStageT70 - gStageT60), (int64_t)gStageTime3[0]);
+                        total += allmul((int64_t)(int)(gStageT70 - gStageT60), (int64_t)gStageTime3);
                     else if (mT328 != 0)
-                        total += allmul((int64_t)(int)(mT324 - mT320), (int64_t)gStageTime3[0]);
+                        total += allmul((int64_t)(int)(mT324 - mT320), (int64_t)gStageTime3);
                 }
             }
 
@@ -3228,25 +3223,25 @@ int64_t cSPUITimeline::GetTimelineTime(void* controller)
             uint32_t unit;
             switch (sel) {
             case 0:
-                total += allmul((int64_t)(int)(nodeIdx - mT308), (int64_t)gStageTime0[0]);
+                total += allmul((int64_t)(int)(nodeIdx - mT308), (int64_t)gStageTime0);
                 unit = 100000000;
                 break;
             case 1:
-                total += allmul((int64_t)(int)(nodeIdx - mT310), (int64_t)gStageTime1[0]);
+                total += allmul((int64_t)(int)(nodeIdx - mT310), (int64_t)gStageTime1);
                 unit = 1000000;
                 break;
             case 2:
-                total += allmul((int64_t)(int)(nodeIdx - mT318), (int64_t)gStageTime2[0]);
+                total += allmul((int64_t)(int)(nodeIdx - mT318), (int64_t)gStageTime2);
                 unit = 10000;
                 break;
             case 3:
                 return total;
             case 4:
-                total += allmul((int64_t)(int)(nodeIdx - mT320), (int64_t)gStageTime3[0]);
+                total += allmul((int64_t)(int)(nodeIdx - mT320), (int64_t)gStageTime3);
                 unit = 100;
                 break;
             case 5:
-                total += allmul((int64_t)(int)(nodeIdx - mT328), (int64_t)gStageTime4[0]);
+                total += allmul((int64_t)(int)(nodeIdx - mT328), (int64_t)gStageTime4);
                 unit = 100;
                 break;
             default:
@@ -3381,7 +3376,7 @@ void cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
 // @ 0x00e37750
 bool cSPUITimeline::FUN_00e37750()
 {
-    if (mn280 < DAT_016acf2c)
+    if (mn280 < gTimelineMaxTime)
         return true;
     unsigned v = mn284;
     return v != 0 && v != 8;
@@ -3968,7 +3963,7 @@ bool Timeline_s00e3_7f90::StepBack()
             float fTime = SPUIHelpers_GetElapsedSeconds(m_f450, 0, pTrack, 1);
             AnimRaw anim;
             void* pAnim = SPUICreateWindowAnimationRotation(
-                &anim, pTrack, 0.0f, 1.0f, 0.0f, gkfIdleDelay, fTime);
+                &anim, pTrack, 0.0f, 1.0f, 0.0f, kHalfPi, fTime);
             m_pAnimator->AddAnimation(pAnim, nullptr, 1);
             m_sw438.Restart();
         }
@@ -4134,12 +4129,12 @@ void __fastcall FUN_00e39200(Timeline_s00e3_8ce0* self, void* dummy)
 void __fastcall FUN_00e39300(Timeline_s00e3_8ce0* self, void* dummy, s32 v)
 {
   (void)dummy;
-  s32 addr = (int)g_15a5a54;     // five window IDs at 0x015a5a54..0x015a5a68: the first test is known true
+  s32 i = 0;     // five window IDs: the first test is known true
   do {
-    Wnd* w = (Wnd*)self->p348->FindWindowByID(*(u32*)addr, 1);
+    Wnd* w = (Wnd*)self->p348->FindWindowByID(gTimelineWindowIds[i], 1);
     if (w != 0) ((WndVt*)w)->SetVisible(1, v);
-    addr += 4;
-  } while (addr < (int)((char*)&g_15a5a54 + 0x14));
+    ++i;
+  } while (i < 5);
 }
 
 // @ 0x00e39350
@@ -4820,10 +4815,10 @@ void cUIManager::FUN_00e3b9e0(int dt)
             bool showHint = true;
             switch (SP_GetCurrentGameMode_s00e3_b9e0())
             {
-            case 0x1654c00: col.x = g_15a5984[0]; col.y = g_15a5984[1]; col.z = g_15a5984[2]; break;
-            case 0x1654c01: col.x = g_15a5984[3]; col.y = g_15a5984[4]; col.z = g_15a5984[5]; break;
-            case 0x1654c02: col.x = g_15a5984[6]; col.y = g_15a5984[7]; col.z = g_15a5984[8]; break;
-            case 0x1654c04: col.x = g_15a5984[9]; col.y = g_15a5984[10]; col.z = g_15a5984[11]; break;
+            case 0x1654c00: col.x = gModeHintKeys[0]; col.y = gModeHintKeys[1]; col.z = gModeHintKeys[2]; break;
+            case 0x1654c01: col.x = gModeHintKeys[3]; col.y = gModeHintKeys[4]; col.z = gModeHintKeys[5]; break;
+            case 0x1654c02: col.x = gModeHintKeys[6]; col.y = gModeHintKeys[7]; col.z = gModeHintKeys[8]; break;
+            case 0x1654c04: col.x = gModeHintKeys[9]; col.y = gModeHintKeys[10]; col.z = gModeHintKeys[11]; break;
             default: showHint = false; break;
             }
             if (showHint)
@@ -4862,25 +4857,25 @@ void cUIManager::FUN_00e3b9e0(int dt)
             MEM(float, 0x270) = *picked;
             MEM(float, 0x290) = *picked;
         }
-        MEM(unsigned int, 0x288) = DAT_016acd90;
+        MEM(unsigned int, 0x288) = gState3Duration;
         MEM(int, 0x284) = 3;
         return;
     case 3:
         if (timeLeft < 1)
         {
-            MEM(unsigned int, 0x288) = DAT_016acda0;
+            MEM(unsigned int, 0x288) = gState4Duration;
             MEM(int, 0x284) = 4;
             return;
         }
         break;
     case 4:
-        MEM(float, 0x270) = ((float)(DAT_016acda0 - timeLeft) / (float)DAT_016acda0) *
+        MEM(float, 0x270) = ((float)(gState4Duration - timeLeft) / (float)gState4Duration) *
                             (MEM(float, 0x28c) - MEM(float, 0x290)) + MEM(float, 0x290);
         if (timeLeft < 1)
         {
             if (MEM(unsigned int, 0x5c) != 0)
                 ((void(__thiscall*)(void*, int, int))(*(unsigned int**)(char*)MEM(void*, 0x5c))[0x7c / 4])((void*)MEM(unsigned int, 0x5c), 2, 0);
-            MEM(unsigned int, 0x288) = DAT_016acdb0;
+            MEM(unsigned int, 0x288) = gState5Duration;
             MEM(int, 0x284) = 5;
             return;
         }
@@ -4895,7 +4890,7 @@ void cUIManager::FUN_00e3b9e0(int dt)
                 void* r = FUN_00e3a730(*(unsigned int*)(i + 0xe4), 0);
                 if (r != 0)
                     FUN_00677360(1);
-                MEM(unsigned int, 0x288) = DAT_016acdc0;
+                MEM(unsigned int, 0x288) = gState6Duration;
                 MEM(int, 0x284) = 6;
                 return;
             }
@@ -4916,7 +4911,7 @@ void cUIManager::FUN_00e3b9e0(int dt)
                 void* r = FUN_00e3a730(0x2db6dad3u, 1);
                 if (r != 0)
                     FUN_00677360(1);
-                MEM(unsigned int, 0x288) = DAT_016acdd0;
+                MEM(unsigned int, 0x288) = gState7Duration;
                 MEM(int, 0x284) = 7;
                 return;
             }
@@ -4938,10 +4933,10 @@ void cUIManager::FUN_00e3b9e0(int dt)
 // @ 0x00e3be20
 void cUIManager::FUN_00e3be20(unsigned int p2, float a, float b, float c, float d, float e, float f, float g, float h, float i, char p8)
 {
-    if ((g_16acc84 & 1) == 0) g_16acc84 |= 1;
-    if ((g_16acc84 & 2) == 0) g_16acc84 |= 2;
-    if ((g_16acc84 & 4) == 0) g_16acc84 |= 4;
-    if ((g_16acc84 & 8) == 0) g_16acc84 |= 8;
+    if ((gInitGuardMask & 1) == 0) gInitGuardMask |= 1;
+    if ((gInitGuardMask & 2) == 0) gInitGuardMask |= 2;
+    if ((gInitGuardMask & 4) == 0) gInitGuardMask |= 4;
+    if ((gInitGuardMask & 8) == 0) gInitGuardMask |= 8;
 
     void* o = (void*)MEM(unsigned int, 0x54);
     unsigned int vt = *(unsigned int*)o;
@@ -4949,16 +4944,16 @@ void cUIManager::FUN_00e3be20(unsigned int p2, float a, float b, float c, float 
         (void*(__thiscall*)(void*, float, float))(*(unsigned int**)(char*)o)[0xc4 / 4];
 
     float* r1 = (float*)f1(o, a, b);
-    g_16acc7c = r1[0]; g_16acc80 = r1[1];
+    gTransformedPoint[3][0] = r1[0]; gTransformedPoint[3][1] = r1[1];
     float* r2 = (float*)f1(o, c, d);
-    g_16acc74 = r2[0]; g_16acc78 = r2[1];
+    gTransformedPoint[2][0] = r2[0]; gTransformedPoint[2][1] = r2[1];
     float* r3 = (float*)f1(o, e, f);
-    g_16acc6c = r3[0]; g_16acc70 = r3[1];
+    gTransformedPoint[1][0] = r3[0]; gTransformedPoint[1][1] = r3[1];
     float* r4 = (float*)f1(o, g, h);
-    g_16acc64 = r4[0]; g_16acc68 = r4[1];
+    gTransformedPoint[0][0] = r4[0]; gTransformedPoint[0][1] = r4[1];
 
-    FUN_00e37840(p2, g_16acc74, g_16acc78, g_16acc7c, g_16acc80, g_16acc6c, g_16acc70,
-                 g_16acc64, g_16acc68);
+    FUN_00e37840(p2, gTransformedPoint[2][0], gTransformedPoint[2][1], gTransformedPoint[3][0], gTransformedPoint[3][1], gTransformedPoint[1][0], gTransformedPoint[1][1],
+                 gTransformedPoint[0][0], gTransformedPoint[0][1]);
     (void)i; (void)p8; (void)vt;
 }
 
@@ -4994,7 +4989,7 @@ char cUIManager::FUN_00e3c1a0(unsigned int* p2, float* p3, unsigned int* p4, flo
     p5c.x = p5[0];           p5c.y = p5[1];
 
     int iVar8 = 0x1e;
-    float local_54 = (float)MEM(int, 0x280) / (float)DAT_016acf2c;
+    float local_54 = (float)MEM(int, 0x280) / (float)gTimelineMaxTime;
     int local_90 = 0x1e;
     char cVar4 = 0;
 
@@ -5054,7 +5049,7 @@ char cUIManager::FUN_00e3c1a0(unsigned int* p2, float* p3, unsigned int* p4, flo
             float fVar10b = DAT_016acecc * p9;
             if (fVar1 != local_a8)
             {
-                double ang = DAT_015a5890 - atan(fabs((fVar2 - local_a4) / (fVar1 - local_a8)));
+                double ang = kHalfPi - atan(fabs((fVar2 - local_a4) / (fVar1 - local_a8)));
                 fVar10b = fVar10b / (float)sin(ang);
             }
             float fStack_80 = local_a4 + fVar10b;
@@ -5904,11 +5899,11 @@ void TimelineView::Setup()
 
     Assign(mLayout, (cSPUILayout_s00e4_0700*)SPUI_CenterWindowInRect(
                         EANew(0x18, "UI/cUITimeline/mTimelineLayout")));
-    mLayout->Init(g_key_timeline, 1, 0x8c509d6c);
+    mLayout->Init(kTimelineLayoutKey, 1, 0x8c509d6c);
 
     Assign(mAtlasedLayout, (cSPUILayout_s00e4_0700*)SPUI_CenterWindowInRect(
                                EANew(0x18, "UI/cUITimeline/mAtlasedIconsLayout")));
-    mAtlasedLayout->Init(g_key_atlased, 1, 0x8c509d6c);
+    mAtlasedLayout->Init(kAtlasedLayoutKey, 1, 0x8c509d6c);
     mAtlasedLayout->SetVisibility(0);
 
     Assign(mWin30, mLayout->FindWindowByID(0xffffffff, true));
@@ -6117,7 +6112,7 @@ void cTimelinePanel::Update(uint32_t dt)
 
     static float sScreenWidth = Width(WindowManager_0067caa0()->GetMainWindow()->GetRealArea());
 
-    float progress = (float)mTime / (float)gTimelineMaxTime_016acf2c;
+    float progress = (float)mTime / (float)gTimelineMaxTime;
     f_00e3b9e0(dt);
 
     bool bShowed = false;
@@ -6303,8 +6298,8 @@ void cTimelinePanel::Update(uint32_t dt)
     int time = mTime + (int)dt;
     if (time < 0)
         time = 0;
-    else if (time > gTimelineMaxTime_016acf2c)
-        time = gTimelineMaxTime_016acf2c;
+    else if (time > gTimelineMaxTime)
+        time = gTimelineMaxTime;
     mTime = time;
     mpAnimator->Update_007f63b0();
 }
