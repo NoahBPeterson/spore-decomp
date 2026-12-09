@@ -1,0 +1,9 @@
+01550b6c gAtlasLayoutMode
+01551256 gShearCorrectionEnabled
+01551504 gGaitTimeScale
+015515dc gAtlasOffsetsEnabled
+0166c680 sMaxShearAngle
+0166c684 sMinAngleScale
+0166c688 sAngleScaleInitFlags
+0166c69c sInvSqrtScale
+0166c6a0 sInvSqrtScaleGuard
