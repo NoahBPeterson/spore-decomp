@@ -143,7 +143,7 @@ struct Vp6ExpansionTable {
 };
 
 extern "C" Vp6DispatchTable g_16d9580;
-extern "C" Vp6ExpansionTable g_16d9418;
+Vp6ExpansionTable gVp6ExpansionKernels;
 void vp6_emms();
 void vp6_add_rows_16(u8* a, u8* b, u8* dst, int stride);
 extern "C" void FUN_00c2e4e0();
@@ -186,8 +186,8 @@ void vp6_setup_tables(void)
         }
         g_16d9580.fillRow = &FUN_00fd28e0;
         g_16d9580.addRows = &FUN_00fd2920;
-        g_16d9418.endMmx = &vp6_emms;
-        g_16d9418.expandRow = reinterpret_cast<Vp6Kernel>(&vp6_expand_row_16);
+        gVp6ExpansionKernels.endMmx = &vp6_emms;
+        gVp6ExpansionKernels.expandRow = reinterpret_cast<Vp6Kernel>(&vp6_expand_row_16);
         g_16d9580.addResidual = reinterpret_cast<Vp6Kernel>(&vp6_add_rows_16);
         g_16d9580.filterRow = &FUN_00fd0d20;
         return;
@@ -203,8 +203,8 @@ void vp6_setup_tables(void)
         }
         g_16d9580.fillRow = &FUN_00fd1a20;
         g_16d9580.addRows = &FUN_00fd1a60;
-        g_16d9418.endMmx = &vp6_emms;
-        g_16d9418.expandRow = reinterpret_cast<Vp6Kernel>(&vp6_expand_row_16);
+        gVp6ExpansionKernels.endMmx = &vp6_emms;
+        gVp6ExpansionKernels.expandRow = reinterpret_cast<Vp6Kernel>(&vp6_expand_row_16);
         g_16d9580.addResidual = reinterpret_cast<Vp6Kernel>(&vp6_add_rows_16);
         g_16d9580.filterRow = reinterpret_cast<Vp6Kernel>(&FUN_00fd0830);
         return;
@@ -217,10 +217,10 @@ void vp6_setup_tables(void)
         else
             g_16d9580.inverseTransforms[i] = &FUN_00fd52c0;
     }
-    g_16d9418.endMmx = &FUN_00c2e4e0;
+    gVp6ExpansionKernels.endMmx = &FUN_00c2e4e0;
     g_16d9580.fillRow = &FUN_00fd64b0;
     g_16d9580.addRows = &FUN_00fd6550;
-    g_16d9418.expandRow = &FUN_00fd6c60;
+    gVp6ExpansionKernels.expandRow = &FUN_00fd6c60;
     g_16d9580.addResidual = &FUN_00fd6740;
     g_16d9580.filterRow = &FUN_00fd6ed0;
 }
