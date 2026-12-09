@@ -64,6 +64,7 @@ using eastl::allocator;
 using SP::cSPUIAssetBrowserCallback;
 #include "EA/Messaging/IHandlerRC.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Allocator/GlobalOperators.h"
 using EA::Variant;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Messaging::IHandlerRC;
@@ -152,7 +153,6 @@ int RoundToInt(float fValue);
 // ---- items of slice s00ddf990 end
 
 // ---- items of slice s00de0910 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void*    __cdecl FUN_00f473a0(uint32_t size, const char* name, int a, int b, const char* c, int d); // 0x00f473a0 operator_new
 extern "C" void*    __cdecl FUN_00a206f0(void);            // 0x00a206f0 EA::Audio::GetSystemAT
 extern "C" void*    __cdecl FUN_00df5f40(void);            // 0x00df5f40
 extern "C" void      __cdecl FUN_00de5d00(uint32_t a1, void* a2, int a3, int a4, int a5, void* a6, void* a7); // 0x00de5d00
@@ -4960,7 +4960,6 @@ extern cPropertyList_s00de_23a0* gScriptProperties;   // 0x015a2df8
 // ---- items of slice s00de23a0 end
 
 // ---- items of slice s00de41b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_00f47380(void* pBlock);                                       // 0x00f47380 operator delete
 extern "C" void  __cdecl FUN_00806e40(void* pWindow, int nA, int nB);                      // 0x00806e40 AutoSizeWindowForText
 extern "C" void  __cdecl FUN_00806ee0(void* pWindow, float fDelta);                        // 0x00806ee0
 extern "C" void  __cdecl FUN_00ae2e40(void* pStream, void* pValue);                        // 0x00ae2e40
@@ -6669,7 +6668,7 @@ struct GgeEntry {                      // 0x24-byte element of the +0x0c vector
 void GgeEntry::Dtor() {
     char* b = (char*)mpStrBegin;
     if ((((int)((char*)mpStrCap - b) & 0xfffffffe)) > 2 && b)
-        FUN_00f47380(b);
+        operator delete[](b);
 }
 struct GgeRect { int left, top, right, bottom; };
 static __forceinline void* Vfn(void* p, int slot) { return (*(void***)p)[slot / 4]; }
@@ -9441,7 +9440,7 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0bc0(uint32_t nModeKey, uint32_t n
 
     cEditorLaunchData* pEd1;
     {
-        void* pRaw = FUN_00f473a0(0x9c, k_szSporepedia, 0, 0, 0, 0);
+        void* pRaw = operator new[](0x9c, k_szSporepedia, 0, 0, 0, 0);
         if (pRaw == 0)
             pEd1 = 0;
         else
@@ -9451,7 +9450,7 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0bc0(uint32_t nModeKey, uint32_t n
     pEd1->m90 = 0;
     {
         void* pCVS;
-        void* pRaw = FUN_00f473a0(0x14, k_szSporepedia, 0, 0, 0, 0);
+        void* pRaw = operator new[](0x14, k_szSporepedia, 0, 0, 0, 0);
         if (pRaw == 0)
             pCVS = 0;
         else
@@ -9477,7 +9476,7 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0bc0(uint32_t nModeKey, uint32_t n
 
     cEditorLaunchData* pEd2;
     {
-        void* pRaw = FUN_00f473a0(0x9c, k_szSporepedia, 0, 0, 0, 0);
+        void* pRaw = operator new[](0x9c, k_szSporepedia, 0, 0, 0, 0);
         if (pRaw == 0)
             pEd2 = 0;
         else
@@ -9487,7 +9486,7 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0bc0(uint32_t nModeKey, uint32_t n
     pEd2->m90 = 0;
     {
         void* pCVS;
-        void* pRaw = FUN_00f473a0(0x14, k_szSporepedia, 0, 0, 0, 0);
+        void* pRaw = operator new[](0x14, k_szSporepedia, 0, 0, 0, 0);
         if (pRaw == 0)
             pCVS = 0;
         else
@@ -9514,7 +9513,7 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0bc0(uint32_t nModeKey, uint32_t n
 
     void* pCVS4;
     {
-        void* pRaw = FUN_00f473a0(0x14, k_szSporepedia, 0, 0, 0, 0);
+        void* pRaw = operator new[](0x14, k_szSporepedia, 0, 0, 0, 0);
         if (pRaw == 0)
             pCVS4 = 0;
         else
@@ -11239,7 +11238,7 @@ void __cdecl FUN_00de4d90(SP::cIObjectDatabaseOStream* pSer, tRBTree* pTree)
 extern char g_13ebb38[];
 void __stdcall FUN_00de4e20(const tSimData* pSrc)
 {
-    tSimAlloc* pAlloc = (tSimAlloc*)FUN_00f473a0(0x28, "Simulator", 0, 0, g_13ebb38, 0xd1);
+    tSimAlloc* pAlloc = (tSimAlloc*)operator new[](0x28, "Simulator", 0, 0, g_13ebb38, 0xd1);
     if (&pAlloc->mData)
         pAlloc->mData = *pSrc;
 }
@@ -11295,7 +11294,7 @@ void __cdecl FUN_00de4f50(tSimContainer* pObj, uint32_t nMask)
     }
     pObj->Clear();
     if (v.begin != 0 && ((tSimBuffer*)v.begin - 1)->mnRefs != 0)
-        FUN_00f47380(v.begin);
+        operator delete[](v.begin);
 }
 
 // @ 0x00de5040
@@ -12778,7 +12777,7 @@ void* cGalaxyGameEntryDeb::DestroyDeb(unsigned int flags)
     *(void**)&gpGameEntryInstance = 0;
     *(int**)this = &g_vtbl_GalaxyGameEntryDeb;
     if (flags & 1)
-        FUN_00f47380(this);
+        operator delete[](this);
     return this;
 }
 
