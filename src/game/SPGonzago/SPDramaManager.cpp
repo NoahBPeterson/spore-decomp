@@ -31,6 +31,8 @@ using SP::cVarListSerializer;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/LoadSaveHelp.h"
+#include "SP/GameNounManagerHelpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
@@ -1012,15 +1014,8 @@ bool __cdecl WriteUint32Value(ISerializer* s, const uint32_t* v);  // 0x00572840
 extern "C" void FUN_0057cde0();
 extern "C" void FUN_0057ce00();
 extern "C" void FUN_00675ca0();
-int Info_AddOffset(void* p);  // 0x00692ca0
-void ClearBuffer(signed char** p);  // 0x00692fb0
-void ParseLong(const char** src, long* out);  // 0x00692ff0
-void ParseULong(const char** src, unsigned long* out);  // 0x00693090
-void ParseFloat(const eastl::string8& source, void* out);  // 0x006930b0
 extern "C" void FUN_00693150();
-extern "C" void FUN_00694ee0();
 extern "C" void FUN_00694f00();
-extern "C" void FUN_00694fa0();
 extern "C" void FUN_00694fc0();
 extern "C" void FUN_00695080();
 extern "C" void FUN_00ac8050();
@@ -1034,7 +1029,6 @@ extern "C" void FUN_00ae3450();
 extern "C" void FUN_00ae3470();
 extern "C" void FUN_00ae3490();
 extern "C" void FUN_00ae5720();
-extern "C" void FUN_00b1fbf0();
 extern "C" void FUN_00b20510();
 extern "C" void FUN_00b6f550();
 extern "C" void FUN_00ba7450();
@@ -3922,8 +3916,8 @@ void init_15836c8()
     a.mpFn24   = (void*)&FUN_00ac8750;
     a.mpFn28   = (void*)&FUN_00ac8780;
     a.mpFn2c   = (void*)&ParseULong;
-    a.mpFn30   = (void*)&FUN_00694fa0;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn30   = (void*)&FormatBool8;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_0057ce00;
     a.mLocation = 0xc;
     g_commandUIAttributes[0] = a;
@@ -3937,7 +3931,7 @@ void init_15836c8()
     a.mpFn28   = (void*)&WriteUint32Value;
     a.mpFn2c   = (void*)&ParseULong;
     a.mpFn30   = (void*)&FUN_00694f00;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00675ca0;
     a.mLocation = 0x14;
     g_commandUIAttributes[1] = a;
@@ -3951,7 +3945,7 @@ void init_15836c8()
     a.mpFn28   = (void*)&WriteUint32Value;
     a.mpFn2c   = (void*)&ParseULong;
     a.mpFn30   = (void*)&FUN_00694f00;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00675ca0;
     a.mLocation = 0x18;
     g_commandUIAttributes[2] = a;
@@ -3965,7 +3959,7 @@ void init_15836c8()
     a.mpFn28   = (void*)&FUN_00ac88f0;
     a.mpFn2c   = (void*)&ParseFloat;
     a.mpFn30   = (void*)&FUN_00694fc0;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00acbb80;
     a.mLocation = 0x28;
     g_commandUIAttributes[3] = a;
@@ -3979,7 +3973,7 @@ void init_15836c8()
     a.mpFn28   = (void*)&FUN_00ac88f0;
     a.mpFn2c   = (void*)&ParseFloat;
     a.mpFn30   = (void*)&FUN_00694fc0;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00acbb80;
     a.mLocation = 0x2c;
     g_commandUIAttributes[4] = a;
@@ -3993,7 +3987,7 @@ void init_15836c8()
     a.mpFn28   = (void*)&FUN_00ae3450;
     a.mpFn2c   = (void*)&FUN_00693150;
     a.mpFn30   = (void*)&FUN_00695080;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00ae5720;
     a.mLocation = 0x34;
     g_commandUIAttributes[5] = a;
@@ -4007,7 +4001,7 @@ void init_15836c8()
     a.mpFn28   = (void*)&FUN_00cd5980;
     a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00cd92f0;
     a.mLocation = 0x44;
     g_commandUIAttributes[6] = a;
@@ -4083,7 +4077,7 @@ void init_1583b00()
     a.mpFn28   = (void*)&FUN_00ac88f0;
     a.mpFn2c   = (void*)&ParseFloat;
     a.mpFn30   = (void*)&FUN_00694fc0;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00acbb80;
     a.mLocation = 0x3c;
     g_mateBehaviourAttributes[3] = a;
@@ -4097,7 +4091,7 @@ void init_1583b00()
     a.mpFn28   = (void*)&WriteUint32Value;
     a.mpFn2c   = (void*)&ParseULong;
     a.mpFn30   = (void*)&FUN_00694f00;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00675ca0;
     a.mLocation = 0x40;
     g_mateBehaviourAttributes[4] = a;
@@ -4110,8 +4104,8 @@ void init_1583b00()
     a.mpFn24   = (void*)&FUN_00572810;
     a.mpFn28   = (void*)&WriteUint32Value;
     a.mpFn2c   = (void*)&ParseLong;
-    a.mpFn30   = (void*)&FUN_00694ee0;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn30   = (void*)&FormatUInt32;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_0057cde0;
     a.mLocation = 0x44;
     g_mateBehaviourAttributes[5] = a;
@@ -4139,7 +4133,7 @@ void init_1583b00()
     a.mpFn28   = (void*)&WriteUint32Value;
     a.mpFn2c   = (void*)&ParseULong;
     a.mpFn30   = (void*)&FUN_00694f00;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00675ca0;
     a.mLocation = 0x6c;
     g_mateBehaviourAttributes[7] = a;
