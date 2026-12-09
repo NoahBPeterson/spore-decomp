@@ -363,7 +363,7 @@ float CreatureBase_s00c0_45a0::func4140(int boolFlag)
         local = *(float*)(arch + 0x320);
     }
   }
-  if (!SubB770())
+  if (!FUN_00c0b770())
     local = local * g_1582e28;
   else if ((mFlags0b58 & 1) != 0)
     local = local * g_1582e2c;

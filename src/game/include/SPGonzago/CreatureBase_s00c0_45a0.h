@@ -28,6 +28,7 @@ struct CreatureBase_s00c0_45a0 {
 
   bool  Flag388();
   bool  __declspec(noinline) SubB770();
+  bool  FUN_00c0b770();  // 0x00c0b770, the same function as SubB770 (func4140 calls it by this name)
   void  Sub4dd0(int);
   void  Sub4e50(float);
   __declspec(noinline) void* Sub4750();  // 0x00c04750 (CreatureBase::Sub4750)
