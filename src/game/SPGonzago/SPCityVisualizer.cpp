@@ -723,7 +723,7 @@ template <class R, class A, class B, class C, class D> static inline R VC4(void*
     return ((Fn)(*(void***)o)[slot])(o, a, b, c, d);
 }
 struct SPEditorSpeciesManager {
-    SP::cSpeciesProfile* GetAvatarProfile();               // 0x004df420
+    void* GetAvatarProfile();                              // 0x004df420
 };
 SPEditorSpeciesManager* __cdecl FUN_00401090();             // 0x00401090 (setting 9)
 struct cSim {
@@ -807,7 +807,7 @@ struct Entity {
     void  SetCurrentToolEffect(int a, int b);              // 0xc24f40 (ret 8)
 };
 struct cCity {
-    SP::cSpeciesProfile* FUN_00bd9e40();                   // 0x00bd9e40 (avatar creature)
+    void* FUN_00bd9e40();                                  // 0x00bd9e40 (avatar creature)
     void* GetCivilization();                               // 0x00bd9bf0
     void* GetCityHall();                                   // 0x00bd9b40
     void* FUN_00bd99e0();                                  // 0x00bd99e0
@@ -862,6 +862,7 @@ struct cCityVisualizer {
     void  FUN_00d58c50(void* p);                           // 0x00d58c50 (ret 4)
     void  FUN_00d5b9f0();                                  // 0x00d5b9f0 (ret 0)
 };
+void __cdecl FUN_00d588a0(void* profile, float* a, float* b, float* c);                 // 0x00d588a0
 void __cdecl FUN_00d57800(void* effect, cCityVisualizer* viz, void* profile, int empire,
                           int idx, void* pos, float a, float b, float c);                // 0x00d57800
 void __cdecl FUN_00d5aae0(void* container, void** out, void* val);                      // 0x00d5aae0
@@ -1175,7 +1176,7 @@ struct GameTimeMgr { u64 FUN_00b316c0(); };                   // 0xb316c0
 struct Rand { double RandomDoubleUniform(); };                // 0x9360d0
 struct Avatar { void* FUN_00ff5b80(); };                      // 0xff5b80 (returns list head)
 struct SpaceGame { Avatar* GetAvatar(); };                    // 0xb1fdb0
-struct Profile { SP::cSpeciesProfile* GetAvatarProfile(); };                 // 0x4df420
+struct Profile { void* GetAvatarProfile(); };                 // 0x4df420
 struct EffMgr { void* FUN_00ad11f0(int); };                   // 0xad11f0
 struct SimGlobal {                                            // FUN_00b3d4d0 result
     char pad[0x28];
@@ -1191,7 +1192,7 @@ struct City {
     bool FUN_00bd82c0();
     void FUN_00bdf7e0(void* v);
     void FUN_00bdf880(void* v);
-    SP::cSpeciesProfile* FUN_00bd9e40();
+    void* FUN_00bd9e40();
     void* GetCivilization();       // 0xbd9bf0
     void* FUN_00bd8d60(int i);
 };
@@ -5799,7 +5800,7 @@ void __fastcall FUN_00d587e0(void* self, void* /*edx*/, void** base, s32 lo, s32
 
 // @ 0x00d588a0
 namespace SP {
-__declspec(noinline) void SetUpCitizenBodyScaleRanges(cSpeciesProfile const * obj, float & out, float & a3, float & a4)
+void SetUpCitizenBodyScaleRanges(cSpeciesProfile const * obj, float & out, float & a3, float & a4)
 {
   float sizeA = *(float*)((char*)obj + 0x554);
   float sizeB = *(float*)((char*)obj + 0x558);
@@ -7239,7 +7240,7 @@ void cCityVisualizer::FUN_00d5bfa0(char enable)
     int mag = pop - n;
     bool grow = n < pop;
     if (mag < 0) mag = -mag;
-    SP::cSpeciesProfile* prof = mCity->FUN_00bd9e40();
+    void* prof = mCity->FUN_00bd9e40();
     if (prof == 0) prof = FUN_00401090()->GetAvatarProfile();
     if (mag != 0) {
         cSim* sim = FUN_00b3d480();
@@ -7247,7 +7248,7 @@ void cCityVisualizer::FUN_00d5bfa0(char enable)
             float f1 = g_c0x1485720;
             float f2 = g_c0x13ec480;
             float f3 = g_c0x1485548;
-            SP::SetUpCitizenBodyScaleRanges(prof, f1, f2, f3);
+            FUN_00d588a0(prof, &f1, &f2, &f3);
             Vec3 range; Vec3 pos;
             mCity->FUN_00bd7f70(&range, &pos);
             void** members = (void**)mCity->GetMembers();
@@ -7444,13 +7445,13 @@ void cCityVisualizer::FUN_00d5c720()
 {
     if (mFlagAf5 != 0) return;
     cSim* sim  = FUN_00b3d480();
-    SP::cSpeciesProfile* prof = mCity->FUN_00bd9e40();
+    void* prof = mCity->FUN_00bd9e40();
     int   emp  = VC0<int>(mCity->GetCivilization(), 19);
     if (prof == 0) prof = FUN_00401090()->GetAvatarProfile();
     float f1 = g_c0x1485720;                               // 1.0
     float f2 = g_c0x13ec480;                               // 0.2
     float f3 = g_c0x1485548;                               // 1.5
-    SP::SetUpCitizenBodyScaleRanges(prof, f1, f2, f3);
+    FUN_00d588a0(prof, &f1, &f2, &f3);
     float* pos = VC0<float*>(&mCity->mSub120, 11);
     float px = pos[0], py = pos[1], pz = pos[2];
     for (int i = 0; i < 4; ++i) {
