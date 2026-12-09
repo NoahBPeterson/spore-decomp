@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "EA/Swarm/cTransform.h"
 #include "eastl/hash_map.h"
@@ -313,7 +314,7 @@ public:
     bool  Unbind(uint32_t key, void* value);                                             // 0xa66e30
     void  VguiBind(uint32_t a, uint32_t b, uint32_t c);                                  // 0xa66e30 (3-arg wrapper)
     __declspec(noinline) void* BindX(EA::Audio::Eapd::t_symbol s);                       // 0xa66ec0
-    __declspec(noinline) EA::Audio::Eapd::t_pd* FindByClass(uint32_t key, void* a2, void* a3); // 0xa66f10
+    __declspec(noinline) EA::Audio::Eapd::t_pd* FindByClass(uint32_t key, const char* name, EA::Audio::Eapd::t_class* cls); // 0xa66f10
     __declspec(noinline) void  SendBang(EA::Audio::Eapd::t_symbol s);                    // 0xa66f70
     __declspec(noinline) void  SendFloat(EA::Audio::Eapd::t_symbol s, float f);          // 0xa66fd0
     __declspec(noinline) void  SendSymbol(uint32_t key, uint32_t b, uint32_t c, uint32_t d); // 0xa67040
@@ -1292,7 +1293,7 @@ void* SymbolManager::BindX(EA::Audio::Eapd::t_symbol s)
 }
 
 // @ 0x00a66f10
-EA::Audio::Eapd::t_pd* SymbolManager::FindByClass(uint32_t key, void*, void* cls)
+EA::Audio::Eapd::t_pd* SymbolManager::FindByClass(uint32_t key, const char*, EA::Audio::Eapd::t_class* cls)
 {
     Hashtable& h = mBindings;
     HashRange t;
@@ -1422,9 +1423,9 @@ void EapdBindRemove(EA::Audio::Eapd::t_symbol s)
 }
 
 // @ 0x00a671f0
-EA::Audio::Eapd::t_pd* pd_findbyclass(uint32_t a, void* b, void* c)
+EA::Audio::Eapd::t_pd* EA::Audio::Eapd::pd_findbyclass(t_symbol s, t_class* cls)
 {
-    return GetSymbolManager()->FindByClass(a, b, c);
+    return GetSymbolManager()->FindByClass(s.mHash, s.mpName, cls);
 }
 
 // @ 0x00a67210
@@ -1586,7 +1587,7 @@ bool SymbolManager::GetSymbolFromName(const char* name, EA::Audio::Eapd::t_symbo
 }
 
 // @ 0x00a675f0
-EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol* out, const char* name)
+EA::Audio::Eapd::t_symbol* EA::Audio::Eapd::gensym(t_symbol* out, const char* name)
 {
     if (!GetSymbolManager()->GetSymbolFromName(name, out))
         *out = gEmptySymbol;
