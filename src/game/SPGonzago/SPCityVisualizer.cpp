@@ -30,6 +30,7 @@ extern char sz_file_13ebb38[]; // 0x013ebb38 "...allocator.h"
 #include "SP/cSPTimer.h"
 #include <new>
 #include "nSPBehaviorTree/behavior_stimuli.h"
+#include "nSPBehaviorTree/Stimuli.h"
 #include "EA/Stopwatch.h"
 #include <float.h>
 #include "SP/cHerd.h"
@@ -42,6 +43,7 @@ extern char sz_file_13ebb38[]; // 0x013ebb38 "...allocator.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cLocomotiveObject.h"
 #include "cSPQuaternion.h"
+#include "SP/EditorBaseHelpers.h"
 using SP::cDirectPropertyList;
 using SP::cSPTimer;
 using EA::Stopwatch;
@@ -804,9 +806,6 @@ struct Entity {
     void  FUN_00c0d950(int v);                             // 0xc0d950 (ret 4)
     void  SetCurrentToolEffect(int a, int b);              // 0xc24f40 (ret 8)
 };
-struct StimSet {
-    void FUN_00bc97f0(int type, int a, float prio, int b); // 0xbc97f0 (ret 0x10)
-};
 struct cCity {
     void* FUN_00bd9e40();                                  // 0x00bd9e40 (avatar creature)
     void* GetCivilization();                               // 0x00bd9bf0
@@ -1176,15 +1175,7 @@ struct Timer {
     u64 GetElapsedTime();          // 0xbc3190
     void Restart();                // 0xbc3130
 };
-struct Stim {                      // blackboard written by the stimulus system
-    float pad[3];
-    float x, y, z;                 // +0xc
-    float radius;                  // +0x18
-    int id;                        // +0x1c
-};
-struct StimSet_s00d5_fb60 {                   // behavior_stimuli at creature+0xb4c -> +8
-    Stim* FUN_00bc97f0(int type, int a, float prio, int b);   // 0xbc97f0
-    void ClearAll(int type, int a);                           // 0xbc98f0
+struct StimSet_s00d5_fb60 {                   // the Stimuli at creature+0xb4c -> +8 (0xbc9980 has no name yet)
     int FUN_00bc9980(float dt);                               // 0xbc9980
 };
 struct GameTimeMgr { u64 FUN_00b316c0(); };                   // 0xb316c0
@@ -1582,10 +1573,6 @@ static inline void ReleaseNoun(Ref*& r)
     Ref* p = r;
     if (p) { r = 0; p->Release(); }
 }
-struct IRefCounted {
-    virtual int AddRef();      // +0x00
-    virtual int Release();     // +0x04
-};
 template <class T> struct AutoRefCount {
     T* mpObject;
     AutoRefCount() : mpObject(0) {}
@@ -4294,7 +4281,6 @@ struct SimGlobal_s00d5_b0c0 {
 };
 u32 SP_GetCurrentGameMode_s00d5_b0c0();                         // 0x00b5b800
 SimGlobal_s00d5_b0c0* FUN_00b3d4d0_s00d5_b0c0();                           // 0x00b3d4d0
-void __cdecl FUN_00572020(u32 handle, int);          // 0x00572020
 void __cdecl Start3dSoundByName(u32 snd, u32 handle, float x, float y, float z);   // 0x00571f80
 void __cdecl KillSetiEffects(u32 a, u32 handle);     // 0x00435ed0
 extern u32 g_tab147ba00[];                           // 0x0147ba00
@@ -7018,7 +7004,7 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
     if (F<u32>(this, 0xb50) != 0 && F<bool>(this, 0xb54)) {
         int mode = FUN_00b3d4d0_s00d5_b0c0()->mode;
         if (mode != 1 && mode != 2) {
-            FUN_00572020(F<u32>(this, 0xb50), 0);
+            PostSoundMessage(F<u32>(this, 0xb50), 0);
             F<bool>(this, 0xb54) = false;
             F<u32>(this, 0xb50) = 0;
         }
@@ -7446,8 +7432,8 @@ void cCityVisualizer::FUN_00d5c620(void* vec, int count)
         do {
             if (count <= 0) break;
             Entity* cr = ((Entity**)tmp.mBegin)[i];
-            StimSet* ss = (StimSet*)((char*)cr->mB4c + 8);
-            ss->FUN_00bc97f0(0x2000, 0, 0.25f, 0);
+            Stimuli* ss = (Stimuli*)((char*)cr->mB4c + 8);
+            ss->Add(0x2000, 0, 0.25f, 0);
             ++i;
             --count;
         } while (i < cnt);
@@ -8112,11 +8098,11 @@ void Viz::Update(u64 t)
         for (int i = 0; i < n; i++) {
             void* cr = F<void**>(this, 0xa64)[i];
             if (!VC0<bool>(cr, 11)) {
-                StimSet_s00d5_fb60* st = (StimSet_s00d5_fb60*)(F<char*>(cr, 0xb4c) + 8);
+                Stimuli* st = (Stimuli*)(F<char*>(cr, 0xb4c) + 8);
                 if (F<bool>(this, 0xaf6))
-                    st->FUN_00bc97f0(1, 0, FLT_MAX, 0);
+                    st->Add(1, 0, FLT_MAX, 0);
                 if (F<int>(this, 0x38c))
-                    st->FUN_00bc97f0(0x400, 0, 3.0f, 0);
+                    st->Add(0x400, 0, 3.0f, 0);
                 void* c1 = F<void*>(this, 0xaf0);
                 int m = (F<int>(c1, 0x2a8) - F<int>(c1, 0x2a4)) / 20;
                 void* sub = (char*)cr + 0xc0;
@@ -8129,11 +8115,11 @@ void Viz::Update(u64 t)
                     float dx = ix - q.x, dz = iz - q.z, dy = iy - q.y;
                     float dist = sqrtf(dx * dx + dy * dy + dz * dz);
                     if (it[3] > dist) {
-                        Stim* s = st->FUN_00bc97f0(4, 0, 15.0f, 0);
+                        Stimulus* s = st->Add(4, 0, 15.0f, 0);
                         if (s) {
                             s->x = ix; s->y = iy; s->z = iz;
                             s->radius = height;
-                            s->id = *(int*)(F<char*>(F<void*>(this, 0xaf0), 0x2a4) + j * 20 + 0x10);
+                            s->targetId = *(int*)(F<char*>(F<void*>(this, 0xaf0), 0x2a4) + j * 20 + 0x10);
                         }
                         break;
                     }
@@ -8158,7 +8144,7 @@ void Viz::Update(u64 t)
                         float dz = ((float*)node)[5] - r->z;
                         float dy = ((float*)node)[4] - r->y;
                         if (dy * dy + (dx * dx + dz * dz) < 10000.0f) {
-                            Stim* s = st->FUN_00bc97f0(0x200, 0, 100.0f, 0);
+                            Stimulus* s = st->Add(0x200, 0, 100.0f, 0);
                             if (s) {
                                 s->x = ((float*)node)[3];
                                 s->y = ((float*)node)[4];
@@ -8173,13 +8159,13 @@ void Viz::Update(u64 t)
                                 v = 100.0;
                             }
                             if (prob > v) {
-                                Stim* s2 = st->FUN_00bc97f0(4, 0, 100.0f, 0);
+                                Stimulus* s2 = st->Add(4, 0, 100.0f, 0);
                                 if (s2) {
                                     s2->x = ((float*)node)[3];
                                     s2->y = ((float*)node)[4];
                                     s2->radius = 100.0f;
                                     s2->z = ((float*)node)[5];
-                                    s2->id = SP_GetPlayerEmpireID();
+                                    s2->targetId = SP_GetPlayerEmpireID();
                                 }
                             }
                         }
@@ -8191,7 +8177,7 @@ void Viz::Update(u64 t)
                     float dy = F<float>(c1, 0x2d8) - q.y;
                     float dz = F<float>(c1, 0x2dc) - q.z;
                     if (sqrtf(dx * dx + dy * dy + dz * dz) < 10.0f) {
-                        Stim* s = st->FUN_00bc97f0(0x100, 0, 5.0f, 0);
+                        Stimulus* s = st->Add(0x100, 0, 5.0f, 0);
                         if (s) {
                             s->x = F<float>(F<void*>(this, 0xaf0), 0x2d4);
                             s->y = F<float>(F<void*>(this, 0xaf0), 0x2d8);

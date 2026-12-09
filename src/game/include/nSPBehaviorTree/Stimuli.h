@@ -27,7 +27,12 @@ struct Stimulus
 	uint32_t     id;          // +0x00
 	uint32_t     mask;        // +0x04
 	float        duration;    // +0x08
-	uint32_t     pad0c[8];    // +0x0c
+	float        x;           // +0x0c target position (0x00d5fb60 writes it after Add)
+	float        y;           // +0x10
+	float        z;           // +0x14
+	float        radius;      // +0x18
+	uint32_t     targetId;    // +0x1c (a city item id or the player empire id)
+	uint32_t     pad20[3];    // +0x20
 	IRefCounted* volatile object;      // +0x2c
 	uint32_t     pad30[2];    // +0x30
 };
