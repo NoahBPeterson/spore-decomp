@@ -1,0 +1,68 @@
+{
+  "SP::cDataSerializerGeneric": {
+    "retype": [
+      {
+        "name": "mData",
+        "type": "arr:4:4:prim:uint",
+        "size": 4,
+        "evidence": "function-pointer signature from the callers: SPLoadSaveHelp.cpp (cVarListSerializer 0x692900 Serialize, 0x693e10 Serialize, 0x692c50 apply_default_values, 0x692880 Init) calls it with these arguments; the dev constructor's parameter list gives the same types"
+      },
+      {
+        "name": "mpSetDefaultValueFunc",
+        "type": "ptr:fn:void(SP::cDataSerializerGeneric*)",
+        "size": 4,
+        "evidence": "function-pointer signature from the callers: SPLoadSaveHelp.cpp (cVarListSerializer 0x692900 Serialize, 0x693e10 Serialize, 0x692c50 apply_default_values, 0x692880 Init) calls it with these arguments; the dev constructor's parameter list gives the same types"
+      },
+      {
+        "name": "mpDataBinderFunc",
+        "type": "ptr:fn:void*(SP::cDataSerializerGeneric*)",
+        "size": 4,
+        "evidence": "function-pointer signature from the callers: SPLoadSaveHelp.cpp (cVarListSerializer 0x692900 Serialize, 0x693e10 Serialize, 0x692c50 apply_default_values, 0x692880 Init) calls it with these arguments; the dev constructor's parameter list gives the same types"
+      },
+      {
+        "name": "mpReadFunc",
+        "type": "ptr:fn:bool(SP::cIObjectDatabaseIStream&,void*)",
+        "size": 4,
+        "evidence": "function-pointer signature from the callers: SPLoadSaveHelp.cpp (cVarListSerializer 0x692900 Serialize, 0x693e10 Serialize, 0x692c50 apply_default_values, 0x692880 Init) calls it with these arguments; the dev constructor's parameter list gives the same types"
+      },
+      {
+        "name": "mpWriteFunc",
+        "type": "ptr:fn:bool(SP::cIObjectDatabaseOStream&,void*)",
+        "size": 4,
+        "evidence": "function-pointer signature from the callers: SPLoadSaveHelp.cpp (cVarListSerializer 0x692900 Serialize, 0x693e10 Serialize, 0x692c50 apply_default_values, 0x692880 Init) calls it with these arguments; the dev constructor's parameter list gives the same types"
+      },
+      {
+        "name": "mpReadStringFunc",
+        "type": "ptr:fn:void(eastl::string&,void*)",
+        "size": 4,
+        "evidence": "function-pointer signature from the callers: SPLoadSaveHelp.cpp (cVarListSerializer 0x692900 Serialize, 0x693e10 Serialize, 0x692c50 apply_default_values, 0x692880 Init) calls it with these arguments; the dev constructor's parameter list gives the same types"
+      },
+      {
+        "name": "mpWriteStringFunc",
+        "type": "ptr:fn:void(eastl::string&,void*)",
+        "size": 4,
+        "evidence": "function-pointer signature from the callers: SPLoadSaveHelp.cpp (cVarListSerializer 0x692900 Serialize, 0x693e10 Serialize, 0x692c50 apply_default_values, 0x692880 Init) calls it with these arguments; the dev constructor's parameter list gives the same types"
+      }
+    ],
+    "append": [
+      {
+        "name": "mpWriteWideFunc",
+        "size": 4,
+        "desc": "ptr:fn:void(void*,void*)"
+      },
+      {
+        "name": "mpReserved38",
+        "size": 4,
+        "desc": "ptr:void"
+      }
+    ],
+    "evidence": "retail cDataSerializerGeneric is 0x3c, not the dev 0x34: the retail serializer tables stride 0x3c (gBuildingCityHallSerializerList 0x156dab8 to 0x156db6c is three entries of 0x3c; cVarListSerializer::Init 0x692880 advances its cursor by 0x3c) and the cField that embeds one is 0x60 (mpObject at +0x3c, names at +0x40/+0x50, GetFields 0x695960). The two extra words are a callback that writes the field into a report object (Execute 0x695770) and a reserved word, both zero in the tables. The member types of the six callbacks are the signatures the callers use.",
+    "decl_overrides": [
+      {
+        "decl": "cDataSerializerGeneric(unsigned int, bool (__cdecl *)(SP::cIObjectDatabaseIStream &, void *), bool (__cdecl *)(SP::cIObjectDatabaseOStream &, void *), void (__cdecl *)(eastl::basic_string<char, eastl::allocator> &, void *), void (__cdecl *)(eastl::basic_string<char, eastl::allocator> &, void *), void * (__cdecl *)(SP::cDataSerializerGeneric *), void *, void *, void (__cdecl *)(SP::cDataSerializerGeneric *), char const *)",
+        "replace": "cDataSerializerGeneric() {}",
+        "evidence": "the retail tables are built from static data and cField (GetFields 0x695960) fills an embedded one member by member (FieldEntryBase in SPLoadSaveHelp.cpp); no retail function takes the dev constructor's ten arguments"
+      }
+    ]
+  }
+}

@@ -1,0 +1,360 @@
+// Hand-written header (not generated): the window-helper types and functions of Spui/SPUIHelpers.cpp, so callers can name them.
+#pragma once
+
+#include "EA/COM/IUnknown32.h"
+#include "EA/ResourceMan/Key.h"
+#include "cSPUILayout.h"
+#include "game/types.h"
+
+struct IWin;
+struct IWinOwner;
+struct MatContainer;
+struct ChildNode;
+struct IParentContainer;
+struct cButtonWin;
+struct SFV;
+
+struct F4 {
+    float x, y, z, w;
+    void Bounds(F4* a, F4* b);                                      // 0x00805530 (this = out)
+};
+
+struct Vec4 {
+    float x, y, z, w;
+};
+
+struct Pt {
+    float x, y;
+    Pt() {}
+    Pt(float ax, float ay) : x(ax), y(ay) {}
+    Pt(const Pt& o) : x(o.x), y(o.y) {}
+};
+
+struct cVec2 {
+    float x, y;
+    cVec2(float ax, float ay) : x(ax), y(ay) {}
+};
+
+struct Rect {
+    float left, top, right, bottom;
+};
+
+struct RectF {
+    float l, t, r, b;
+    RectF() {}
+    RectF(float a, float b_, float c, float d) : l(a), t(b_), r(c), b(d) {}
+    RectF(const RectF& o) : l(o.l), t(o.t), r(o.r), b(o.b) {}
+    RectF& operator=(const RectF& o) { l = o.l; t = o.t; r = o.r; b = o.b; return *this; }
+    Pt TopLeft() const { return Pt(l, t); }
+    Pt BottomRight() const { return Pt(r, b); }
+};
+
+template <class T>
+struct Ref {
+    T* p;
+    Ref() : p(0) {}
+    Ref(T* q) : p(q) { if (p) p->AddRef(); }
+    ~Ref() { if (p) p->Release(); }
+    Ref& operator=(T* q) {
+        if (q != p) {
+            T* old = p;
+            if (q) q->AddRef();
+            p = q;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return p; }
+    operator T*() const { return p; }
+    T** AsPPTypeParam() { *this = 0; return &p; }
+};
+
+struct IWin {
+    virtual int   AddRef();                                         // +0x00 (slot 0)
+    virtual int   Release();                                        // +0x04 (slot 1)
+    virtual void  s02();                                            // +0x08 (slot 2)
+    virtual void* Cast(uint32_t iid);                               // +0x0c (slot 3)
+    virtual IWin* GetParent();                                      // +0x10 (slot 4)
+    virtual IParentContainer* GetContainer();                       // +0x14 (slot 5)
+    virtual void  s06();                                            // +0x18 (slot 6)
+    virtual uint32_t GetControlID();                                // +0x1c (slot 7)
+    virtual uint32_t GetCommandID();                                // +0x20 (slot 8)
+    virtual void  s09();                                            // +0x24 (slot 9)
+    virtual uint32_t GetFlags();                                    // +0x28 (slot 10)
+    virtual void  s11();                                            // +0x2c (slot 11)
+    virtual uint32_t GetShadeColor();                               // +0x30 (slot 12)
+    virtual Vec4* GetRealArea();                                    // +0x34 (slot 13)
+    virtual Vec4* GetArea();                                        // +0x38 (slot 14)
+    virtual void  s15();                                            // +0x3c (slot 15)
+    virtual int   GetStyleId();                                     // +0x40 (slot 16)
+    virtual void  s17();                                            // +0x44 (slot 17)
+    virtual void  s18();                                            // +0x48 (slot 18)
+    virtual MatContainer* GetSPMaterial();                          // +0x4c (slot 19)
+    virtual void  SetControlID(int);                                // +0x50 (slot 20)
+    virtual void  SetCommandID(int);                                // +0x54 (slot 21)
+    virtual void  s22();                                            // +0x58 (slot 22)
+    virtual void  SetShadeColor(int);                               // +0x5c (slot 23)
+    virtual void  SetArea(const Vec4*);                             // +0x60 (slot 24)
+    virtual void  SetLocation(float, float);                        // +0x64 (slot 25)
+    virtual void  SetSize(float, float);                            // +0x68 (slot 26)
+    virtual void  SetAreaRect(const float*);                        // +0x6c (slot 27)
+    virtual void  SetLocation2(float, float);                       // +0x70 (slot 28)
+    virtual void  s29();                                            // +0x74 (slot 29)
+    virtual void  s30();                                            // +0x78 (slot 30)
+    virtual void  SetFlag(int, int);                                // +0x7c (slot 31)
+    virtual void  s32();                                            // +0x80 (slot 32)
+    virtual void  s33();                                            // +0x84 (slot 33)
+    virtual void  s34();                                            // +0x88 (slot 34)
+    virtual void  SetShader(EA::COM::IUnknown32*);                           // +0x8c (slot 35)
+    virtual void  Invalidate();                                     // +0x90 (slot 36)
+    virtual void  s37();                                            // +0x94 (slot 37)
+    virtual void  InvalidateTransform();                            // +0x98 (slot 38)
+    virtual void  s39();                                            // +0x9c (slot 39)
+    virtual void  s40();                                            // +0xa0 (slot 40)
+    virtual void  s41();                                            // +0xa4 (slot 41)
+    virtual IWin* GetDrawable();                                    // +0xa8 (slot 42)
+    virtual void  SetFillColor(int);                                // +0xac (slot 43)
+    virtual void  SetDrawable(void*);                               // +0xb0 (slot 44)
+    virtual IWinOwner* GetOwnerByID(uint32_t id);                   // +0xb4 (slot 45)
+    virtual void  SetUserData(uint32_t id, void* obj);              // +0xb8 (slot 46)
+    virtual void  s47();                                            // +0xbc (slot 47)
+    virtual Pt*   ToScreen(Pt* out, Pt pt);                         // +0xc0 (slot 48)
+    virtual Pt*   ToLocal(Pt* out, Pt pt);                          // +0xc4 (slot 49)
+    virtual void  s50();                                            // +0xc8 (slot 50)
+    virtual void  GetChildrenBegin(ChildNode** out);                // +0xcc (slot 51)
+    virtual ChildNode** GetChildrenEnd(ChildNode** out);            // +0xd0 (slot 52)
+    virtual void  s53();                                            // +0xd4 (slot 53)
+    virtual void  AddWindow(IWin*);                                 // +0xd8 (slot 54)
+    virtual void  RemoveWindow(IWin*);                              // +0xdc (slot 55)
+    virtual void  s56();                                            // +0xe0 (slot 56)
+    virtual void  s57();                                            // +0xe4 (slot 57)
+    virtual void  BringToFront(IWin*);                              // +0xe8 (slot 58)
+    virtual void  s59();                                            // +0xec (slot 59)
+    virtual IWin* FindWindowByID(int id, int recurse);              // +0xf0 (slot 60)
+    virtual void  s61();                                            // +0xf4 (slot 61)
+    virtual bool  ContainsWindow(IWin*);                            // +0xf8 (slot 62)
+    virtual void  s63();                                            // +0xfc (slot 63)
+    virtual void  s64();                                            // +0x100 (slot 64)
+    virtual IWin* AddWinProc(void*);                                // +0x104 (slot 65)
+    virtual void  RemoveWinProc(void*);                             // +0x108 (slot 66)
+    virtual IWin* GetNextWinProc(void*);                            // +0x10c (slot 67)
+};
+
+struct ObjT1 {
+    virtual void m0();
+    virtual void m1();
+    virtual void m2();
+    virtual void* m3(unsigned id);
+    virtual ObjT1* m4();
+    virtual void m5();  virtual void m6();  virtual void m7();  virtual void m8();  virtual void m9();
+    virtual int m10();
+    virtual void m11(); virtual void m12(); virtual void m13();
+    virtual Rect* m14();
+    virtual void m15(); virtual void m16(); virtual void m17(); virtual void m18(); virtual void m19();
+    virtual void m20(); virtual void m21(); virtual void m22(); virtual void m23(); virtual void m24();
+    virtual void m25(); virtual void m26();
+    virtual void m27(Rect* area);
+    virtual void m28(); virtual void m29(); virtual void m30();
+    virtual void m31(int a, int b);
+    virtual void m32(); virtual void m33(); virtual void m34(); virtual void m35(); virtual void m36();
+    virtual void m37(); virtual void m38(); virtual void m39(); virtual void m40(); virtual void m41();
+    virtual void m42();
+    virtual void m43(int a);
+    virtual void m44(); virtual void m45(); virtual void m46(); virtual void m47(); virtual void m48();
+    virtual void m49(); virtual void m50(); virtual void m51(); virtual void m52(); virtual void m53();
+    virtual void m54(ObjT1*);
+    virtual void m55(ObjT1*);
+    virtual void m56(); virtual void m57(); virtual void m58(); virtual void m59(); virtual void m60();
+    virtual void m61(); virtual void m62(); virtual void m63(); virtual void m64();
+    virtual void m65(void* p);
+    virtual void m66(void* p);
+    virtual void m67();
+};
+
+struct ScrollBar {
+    virtual void m0();  virtual void m1();  virtual void m2();
+    virtual void* m3(unsigned id);
+    virtual void m4();  virtual void m5();  virtual void m6();  virtual void m7();  virtual void m8();
+    virtual void m9(int value, int notify);
+    virtual int m10();
+    virtual void m11(int value, int notify);
+    virtual int m12();
+    virtual void m13(int value, int notify);
+    virtual int m14();
+    virtual void m15(int value, int notify);
+    virtual void m16(); virtual void m17(); virtual void m18(); virtual void m19();
+    virtual int m20();
+    virtual void m21(); virtual void m22(); virtual void m23(); virtual void m24();
+};
+
+struct ScrollHost {
+    virtual float m0(float value);
+};
+
+struct Msg {
+    ObjT1* mSrc;        // +0x00
+    ObjT1* mDst;        // +0x04
+    unsigned mType;     // +0x08
+    int mArg1;          // +0x0c
+    int mArg2;          // +0x10
+    int mArg3;          // +0x14
+    union { int mArg4; ObjT1* mArg4p; }; // +0x18
+};
+
+template<class T>
+struct AutoRef {
+    T* mpObject;
+    AutoRef() {}
+    T* operator->() const { return mpObject; }
+    AutoRef(T* p) { mpObject = p; if (p) p->m0(); }
+    AutoRef(const AutoRef<T>& o) { mpObject = o.mpObject; if (mpObject) mpObject->m0(); }
+    ~AutoRef() { if (mpObject) mpObject->m1(); }
+    AutoRef<T>& operator=(T* p) {
+        T* pOld = mpObject;
+        if (p != pOld) {
+            if (p) p->m0();
+            mpObject = p;
+            if (pOld) pOld->m1();
+        }
+        return *this;
+    }
+};
+
+unsigned FNV1_String16(const unsigned short* s, unsigned seed, int mode);
+Rect* AccumulateBounds(Rect* out, ObjT1* node, bool a, bool b);     // 0x00e36670
+
+struct SFV {
+    volatile ObjT1* vtbl0;      // +0x00
+    volatile ObjT1* vtbl1;      // +0x04
+    uint32_t m8;                // +0x08
+    cSPUILayout* mLayout;       // +0x0c
+    AutoRef<ObjT1> m10;         // +0x10
+    AutoRef<ObjT1> m14;         // +0x14
+    AutoRef<ObjT1> m18;         // +0x18
+    AutoRef<ObjT1> m1c;         // +0x1c
+    AutoRef<ScrollBar> m20;     // +0x20
+    ScrollHost* m24;            // +0x24
+    float m28;                  // +0x28
+    float m2c;                  // +0x2c
+    float m30;                  // +0x30
+    float m34;                  // +0x34
+    float m38;                  // +0x38
+    uint32_t m3c;               // +0x3c
+    uint32_t m40;               // +0x40
+    uint32_t m44;               // +0x44
+
+    SFV();
+    __declspec(noinline) bool Create(int a, bool b, unsigned c);
+    void Destroy();
+    float GetScrollOffset();
+    bool CreateFromName(const unsigned short* name, bool a, bool b);
+    void Shutdown();
+    void Update(bool force);
+    bool OnMessage(ObjT1* pSender, Msg* pMsg);
+};
+
+struct IRectCb {
+    virtual bool IsDragging();                                      // +0x00
+    virtual void GetRect(RectF* out);                               // +0x04
+    virtual void SetRect(const RectF* r);                           // +0x08
+};
+
+struct AutoRefWin {
+    IWin* p;
+    AutoRefWin() : p(0) {}
+    ~AutoRefWin() { if (p) p->Release(); }
+    AutoRefWin& operator=(IWin* n);
+};
+
+class RefVec {
+ public:
+    IWin** mpBegin;
+    IWin** mpEnd;
+    IWin** mpCap;
+    void*  mpAllocData[2];
+    RefVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    ~RefVec();                                                      // 0x004b5440
+    IWin** DoAllocateAndCopy(unsigned n, IWin** f, IWin** l);       // 0x00829a10
+    void DoDestroy(IWin** f, IWin** l);                             // 0x00b007f0
+    RefVec& operator=(const RefVec& x);
+};
+
+class cLayoutBase {
+ public:
+    cLayoutBase() : m4(0) {}
+    virtual ~cLayoutBase() {}
+    int m4;
+};
+
+class cPropLayout : public cLayoutBase {
+ public:
+    bool mBusy;             // +0x08
+    bool mMoved;            // +0x09
+    bool mPending;          // +0x0a
+    float mOffset;          // +0x0c
+    IRectCb* m10;           // +0x10
+    RefVec mKids;           // +0x14..+0x28
+    Ref<IWin> m28;          // +0x28
+    Ref<IWin> m2c;          // +0x2c
+    AutoRefWin m30;         // +0x30
+    cPropLayout();
+    static void operator delete(void* p);
+    float MeasureOverflow();
+    RectF* GetRect(RectF* out);
+    RectF* GetRectLocal(RectF* out);
+    void SetRect2(const RectF* in, bool flag);
+    void ApplyRect(const RectF* r);                                 // 0x008290e0
+    void UpdateLayout(bool active);
+    void Tick();
+};
+
+
+// ---- window helpers (retail 0x00805000..0x0080a000) ----------------------------------------------------
+
+struct ICanvas2D;
+struct TextureInfo;
+namespace EA { namespace UTFWin { class IWindow; } }
+
+namespace SPUIHelpers {
+float GetElapsedSeconds();                                                          // 0x00805080
+bool  EndModal(EA::UTFWin::IWindow* w, int result, bool flag);                      // 0x00809c50
+}
+
+bool   WalkAll(IWin* p);                                                            // 0x008050b0
+bool   Contains(IWin* a, IWin* b);                                                  // 0x00805150
+void   WinB0();                                                                     // 0x00805180
+F4*    AttrP1c(IWin* p);                                                            // 0x00805260
+void   DrawRadialWedge(ICanvas2D* canvas, float cx, float cy, float rad, int colorOuter, int colorCenter,
+                       float a0, float a1, TextureInfo* tex, float step);           // 0x00805940
+Vec4*  SPUIHelpers_GetMainWindowArea(Vec4* out);                                    // 0x00805ea0
+Vec4*  ComputeWindowArea(Vec4* out, IWin* w);                                       // 0x00805ef0
+Vec4*  ComputeWindowScreenRect(Vec4* out, IWin* w);                                 // 0x00805fe0
+void*  GetImageFromLayout(cSPUILayout* layout, int id);                             // 0x008061c0
+IWin*  CreateDefaultWindow(IWin* parent);                                           // 0x00806370
+char   SetWindowImageFromLayout(IWin* w, cSPUILayout* layout, int id, int stateIndex); // 0x00806a60
+char   SetWindowIconImage(IWin* w, int idx, void* img);                             // 0x00806aa0
+char   SetWindowIconStyles(IWin* w, int param2, int param3);                        // 0x00806b20
+void   SetWindowAreaToParent(IWin* w);                                              // 0x00806bf0
+cVec2  GetWindowLocation(IWin* w);                                                  // 0x00806c60
+void   CenterWindowAtPoint(IWin* w, float x, float y);                              // 0x00806ca0
+void   SetTooltipText(IWin* w, void* text);                                         // 0x00806de0
+void   AutoSizeWindowForText(IWin* w, int param2);                                  // 0x00806e40
+void   OffsetWindowIconColor(IWin* w, float delta);                                 // 0x00806ee0
+void   SetWindowProgress(IWin* w, float v);                                         // 0x00807430
+void   CreateImageFromKeyIds(unsigned type, unsigned group, unsigned instance, void** out, char flag, int f, int g); // 0x00807840
+IWin*  CreateImageWindow(const EA::ResourceMan::Key* key, float x, float y, IWin* parent); // 0x00807880
+unsigned char SetWindowImage(IWin* w, const EA::ResourceMan::Key* res, int flag);   // 0x00807bb0
+char   SetWindowIconFromLayout(IWin* w, cSPUILayout* layout, int id, int stateIndex); // 0x00807c70
+unsigned char SetWindowIconFromResource(IWin* w, const EA::ResourceMan::Key* res, int idx); // 0x00807cb0
+char   SetWindowDrawableImage(IWin* w, void* img, int stateIndex);                  // 0x008068d0
+void   SetWindowScaleXY(IWin* w, float a, float b);                                 // 0x00808190
+void   SetWindowScale(IWin* w, float s);                                            // 0x00808210
+void   SetWindowRotation(IWin* w, const F4* want);                                  // 0x00808230
+void   SetWindowOffset(IWin* w, float a, float b);                                  // 0x008082f0
+float* ComputeWindowBounds(float* out, IWin* w, char onlyVisible);                  // 0x00808370
+void   AddWindowCallback(IWin* w, void* fn, int ctx, void* a, void* b);             // 0x008085d0
+void   PositionPopupWindow(IWin* anchor, IWin* w, char useChildren);                // 0x00808b20
+void   set894(uint8_t v);                                                           // 0x008098b0
+void   set896(uint8_t v);                                                           // 0x00809930
+void   set8a0(uint32_t v);                                                          // 0x00809950
+void   SPUIHelpers_BeginModal();                                                    // 0x008099a0

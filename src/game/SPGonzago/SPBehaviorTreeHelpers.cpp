@@ -15,95 +15,11 @@
 #include <math.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "nSPBehaviorTree/Stimuli.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
-// ---- items of slice s00d990a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern Vector3 gStimulusDefaultVec;
-struct behavior_stimuli {
-    int32_t mStimulusID;                                              // +0x00
-    int32_t mField04;                                                 // +0x04
-    int32_t mDuration;                                                // +0x08
-    Vector3 mOffset;                                                  // +0x0c
-    int32_t mField18;                                                 // +0x18
-    int32_t mField1c;                                                 // +0x1c
-    int32_t mField20;                                                 // +0x20
-    float mf24;                                                       // +0x24
-
-    behavior_stimuli& GetAny();                                       // 0x00d997e0
-};
-// ---- items of slice s00d990a0 end
-
-// unnamed retail callees and globals that name local stubs (address in the comment)
-extern Vector3 gStimulusDefaultVec;
-
-// ---- items of slice s00bc8ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#pragma pack(push, 4)
-#pragma pack(pop)
-#pragma pack(push, 1)
-struct IRefCounted
-{
-	virtual void AddRef();       // +0x00
-	virtual void Release();      // +0x04
-	virtual void V2();           // +0x08
-	virtual void V3();           // +0x0c
-	virtual void V4();           // +0x10
-	virtual void V5();           // +0x14
-	virtual void V6();           // +0x18
-	virtual void V7();           // +0x1c
-	virtual void V8();           // +0x20
-	virtual void V9();           // +0x24
-	virtual void V10();          // +0x28
-	virtual bool V11();          // +0x2c
-};
-struct Stimulus
-{
-	uint32_t     id;          // +0x00
-	uint32_t     mask;        // +0x04
-	float        duration;    // +0x08
-	uint32_t     pad0c[8];    // +0x0c
-	IRefCounted* volatile object;      // +0x2c
-	uint32_t     pad30[2];    // +0x30
-};
-struct Stimuli
-{
-	void SetStimulus(Stimulus* s, uint32_t a, uint32_t b, float c, IRefCounted* obj);
-	void ClearStimulus(Stimulus* s);
-	void ResetStimuli();
-	void ClearAll(uint32_t a, uint32_t b);
-	uint32_t* UpdateStimuli(float dt);
-
-	Stimulus slot[8];         // +0x000
-	uint32_t mMask0;          // +0x1c0
-	uint32_t mMask1;          // +0x1c4
-};
-extern void (*g_0168B54C)(void*);   // 0x0168b54c
-// ---- items of slice s00bc8ff0 end
-
-// ---- items of slice s00ec0a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-typedef unsigned int  uint;
-struct IRefCounted_s00ec_0a40 {
-    virtual void AddRef();    // +0x00
-    virtual void Release();   // +0x04
-};
-struct Stimulus_s00ec_0a40 {
-    uint         id;          // +0x00
-    uint         mask;        // +0x04
-    float        duration;    // +0x08
-    uint         pad0c[8];    // +0x0c
-    IRefCounted_s00ec_0a40* object;      // +0x2c
-    uint         pad30[2];    // +0x30
-};
-struct Stimuli_s00ec_0a40 {
-    void SetStimulus(Stimulus_s00ec_0a40* s, uint a, uint b, float c, IRefCounted_s00ec_0a40* obj); // 0x00bc9700
-    void* Find(uint a, uint b);
-    Stimulus_s00ec_0a40* Add(uint a, uint b, float c, IRefCounted_s00ec_0a40* obj);
-
-    Stimulus_s00ec_0a40 slot[8];         // +0x000
-    uint     mMask0;          // +0x1c0
-    uint     mMask1;          // +0x1c4
-};
-extern void (*g_0168b54c)(void*);   // 0x0168b54c  stimulus-set callback
-// ---- items of slice s00ec0a40 end
+extern void (*g_0168B54C)(void*);   // 0x0168b54c  stimulus-set callback
 
 // @ 0x00bc9700
 void Stimuli::SetStimulus(Stimulus* s, uint32_t a, uint32_t b, float c, IRefCounted* obj)
@@ -168,12 +84,12 @@ void Stimuli::ResetStimuli()
 }
 
 // @ 0x00bc97f0
-Stimulus_s00ec_0a40* Stimuli_s00ec_0a40::Add(uint a, uint b, float c, IRefCounted_s00ec_0a40* obj)
+Stimulus* Stimuli::Add(uint32_t a, uint32_t b, float c, IRefCounted* obj)
 {
     float best = 3.402823466e+38f;
-    uint bestIndex = 0xffffffff;
-    Stimulus_s00ec_0a40* s = slot;
-    for (uint i = 0; i < 8; ++i, ++s)
+    uint32_t bestIndex = 0xffffffff;
+    Stimulus* s = slot;
+    for (uint32_t i = 0; i < 8; ++i, ++s)
     {
         if ((s->id | s->mask) == 0)
         {
@@ -199,7 +115,7 @@ Stimulus_s00ec_0a40* Stimuli_s00ec_0a40::Add(uint a, uint b, float c, IRefCounte
     s->id = a;
     s->mask = b;
     s->duration = c;
-    IRefCounted_s00ec_0a40* old = s->object;
+    IRefCounted* old = s->object;
     if (obj != old)
     {
         if (obj)
@@ -208,8 +124,8 @@ Stimulus_s00ec_0a40* Stimuli_s00ec_0a40::Add(uint a, uint b, float c, IRefCounte
         if (old)
             old->Release();
     }
-    if (g_0168b54c)
-        g_0168b54c(s);
+    if (g_0168B54C)
+        g_0168B54C(s);
     return s;
 }
 

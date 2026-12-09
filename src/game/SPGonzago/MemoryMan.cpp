@@ -15,12 +15,14 @@ extern "C" wchar_t* __cdecl wcscpy(wchar_t*, const wchar_t*);
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "EA/LimitStopwatch.h"
 #include "EA/Variant.h"
 #include "EA/Stopwatch.h"
 #include "SP/cPropertyList.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cSPUICredits.h"
+#include "SP/cSPUIChoiceDialog.h"
 #include "cSPUILayout.h"
 #include "cSPUILayoutManager.h"
 #include "SP/cString.h"
@@ -28,6 +30,7 @@ extern "C" wchar_t* __cdecl wcscpy(wchar_t*, const wchar_t*);
 #include <intrin.h>
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "EA/IO/IStream.h"
+#include "EA/XML/XmlTextReader.h"
 #include "EA/IO/MemoryStream.h"
 #include "EA/Allocator/StackAllocator.h"
 #include "EA/XHTML/Style/Stylesheet.h"
@@ -42,72 +45,21 @@ inline void operator delete(void*, void*) {}   // placement delete (<new>'s is s
 // ---- items of slice s005fe1d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void _pv##n();
 #define PV10(n) PV(n##0) PV(n##1) PV(n##2) PV(n##3) PV(n##4) PV(n##5) PV(n##6) PV(n##7) PV(n##8) PV(n##9)
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
-void operator delete[](void* p);
+inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
+{
+    return operator new[](size, pName, flags, debugFlags, file, line);
+}
 inline void* operator new(size_t, void* p) throw() { return p; }
-namespace EA {
-namespace ResourceMan {
-class Key_s005f_e1d0 { public:
-  uint32_t instanceID;
-  uint32_t typeID;
-  uint32_t groupID;
-  Key_s005f_e1d0() : instanceID(0), typeID(0), groupID(0) {}
-  Key_s005f_e1d0(uint32_t i, uint32_t t, uint32_t g) : instanceID(i), typeID(t), groupID(g) {}
-};  // namespace ResourceMan
-}
-}
+// @ 0x005fe320 (AutoRefCount<cPropertyList>::Reset, emitted out of line)
 namespace EA {
 template <typename T>
-class AutoRefCount_s005f_e1d0 {
- public:
-  T* mpObject;
-  AutoRefCount_s005f_e1d0() : mpObject(0) {}
-  ~AutoRefCount_s005f_e1d0() {
-    if (mpObject) mpObject->Release();
+void AutoRefCount_s005f_e1d0<T>::Reset()
+{
+  if (mpObject) {
+    T* const pTemp = mpObject;
+    mpObject = 0;
+    pTemp->Release();
   }
-  AutoRefCount_s005f_e1d0& operator=(T* pObject) {
-    if (pObject != mpObject) {
-      T* const pTemp = mpObject;
-      if (pObject) pObject->AddRef();
-      mpObject = pObject;
-      if (pTemp) pTemp->Release();
-    }
-    return *this;
-  }
-  // @ 0x005fe320 (AutoRefCount<cPropertyList>::Reset, emitted out of line)
-  void Reset() {
-    if (mpObject) {
-      T* const pTemp = mpObject;
-      mpObject = 0;
-      pTemp->Release();
-    }
-  }
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
-};
-}
-namespace EA {
-template <typename T>
-class RefCountVTemplate_s005f_e1d0 {
- public:
-  RefCountVTemplate_s005f_e1d0() : mnRefCount(0) {}
-  virtual ~RefCountVTemplate_s005f_e1d0() {}
-  virtual int AddRef();
-  virtual int Release();
-  T mnRefCount;
-};
-}
-namespace EA {
-namespace UTFWin {
-class Message_s005f_e1d0 { public:
-  class IWindow_s005f_e1d0* source;   // +0x00
-  uint32_t pad04;
-  uint32_t eventType;      // +0x08
-  uint32_t param0C;        // +0x0c (button: control ID)
-  uint32_t param10;        // +0x10 (key: virtual key)
-  uint32_t param14;        // +0x14 (key: modifiers)
-};
 }
 }
 namespace EA {
@@ -160,33 +112,8 @@ class IWindowManager {
 };
 }
 }
-namespace EA {
-namespace UTFWin {
-class IWinProc_s005f_e1d0 {
- public:
-  virtual ~IWinProc_s005f_e1d0() {}
-  virtual int AddRef() = 0;
-  virtual int Release() = 0;
-  virtual uint32_t GetEventFlags() const = 0;
-  virtual bool HandleUIMessage(IWindow_s005f_e1d0* pWindow, const Message_s005f_e1d0& message) = 0;
-};
-}
-}
 using EA::ResourceMan::Key_s005f_e1d0;
 using EA::UTFWin::IWindow_s005f_e1d0;
-class cSPUILayout_s005f_e1d0 {
- public:
-  virtual ~cSPUILayout_s005f_e1d0();
-  virtual int AddRef();
-  virtual int Release();
-  cSPUILayout_s005f_e1d0();                                                    // 0x00810000
-  bool Init(const Key_s005f_e1d0& key, bool bVisible, uint32_t parentID);      // 0x008120d0
-  void SetReloadCallback(void (*pFn)(void*, uint32_t, bool), void* pData);  // 0x00810090
-  void SetParentWin(IWindow_s005f_e1d0* pParent, bool b, uint32_t id);         // 0x008121b0
-  IWindow_s005f_e1d0* FindWindowByID(uint32_t id, bool recursive);             // 0x008105b0
-  void Shutdown(bool b);                                            // 0x00811ad0
-  uint32_t pad[5];
-};
 class cSPUILayoutManager_s005f_e1d0 {
  public:
   IWindow_s005f_e1d0* GetWorldMainWindow(uint32_t id);  // 0x00810620
@@ -324,33 +251,6 @@ class cSPUICredits_s005f_e1d0 {
 namespace SP {
 extern const wchar_t gCreditSpace[] = L" ";   // 0x13fa1d4
 }
-class cSPUIChoiceDialog : public EA::UTFWin::IWinProc_s005f_e1d0, public EA::RefCountVTemplate_s005f_e1d0<int> {
- public:
-  EA::AutoRefCount_s005f_e1d0<cSPUILayout_s005f_e1d0> mpLayout;  // +0x0c
-  bool mbActive;                           // +0x10
-  bool mbCancelled;                        // +0x11
-  int mFirstChoice;                        // +0x14
-  int mSecondChoice;                       // +0x18
-  void* mpModalCallback;                   // +0x1c
-
-  cSPUIChoiceDialog(void* pModalCallback);
-  virtual int AddRef();
-  virtual int Release();
-  virtual uint32_t GetEventFlags() const;
-  virtual bool HandleUIMessage(IWindow_s005f_e1d0* pWindow, const EA::UTFWin::Message_s005f_e1d0& message);
-
-  void Close();
-  void Show();
-  bool IsButtonChecked(uint32_t id);
-  void Accept();
-  void Cancel() {
-    mbActive = false;
-    mbCancelled = true;
-    Close();
-  }
-  void Init(uint32_t imageID, bool bShowExtra);
-  static void OnLayoutReload(void* pData, uint32_t, bool bLoaded);
-};
 // ---- items of slice s005fe1d0 end
 
 // ---- items of slice s006ab3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -439,82 +339,6 @@ struct MemoryStream_s0090_0410 {
     void Reset();                                               // 0x0093bde0
     bool Grow(uint32 size);                                     // 0x00928ba0-ish
 };
-namespace EA {
-namespace IO {
-enum PositionType_s0090_0410 { kPositionTypeBegin_s0090_0410 = 0 };
-}
-}
-namespace EA {
-namespace IO {
-class IStream_s0090_0410 {
-public:
-    virtual ~IStream_s0090_0410();                                  // slot 0
-    virtual int  AddRef();                               // slot 1 (+0x04)
-    virtual int  Release();                              // slot 2 (+0x08)
-    virtual int  GetType() const;                        // slot 3
-    virtual int  GetAccessFlags() const;                 // slot 4
-    virtual int  GetState() const;                       // slot 5
-    virtual bool Close();                                // slot 6 (+0x18)
-    virtual uint32 GetSize() const;                      // slot 7 (+0x1c)
-    virtual bool SetSize(uint32 size);                   // slot 8
-    virtual int  GetPosition(PositionType_s0090_0410 type) const;   // slot 9 (+0x24)
-    virtual bool SetPosition(int pos, PositionType_s0090_0410 type);// slot 10 (+0x28)
-    virtual uint32 GetAvailable() const;                 // slot 11
-    virtual uint32 Read(void* p, uint32 size);           // slot 12 (+0x30)
-    virtual bool Flush();                                // slot 13
-    virtual bool Write(const void* p, uint32 size);      // slot 14
-};
-}
-}
-class XmlReader {
-public:
-    void** vftable;                 // +0x00
-    int    mResultCode;             // +0x04
-    int    mAllocatorContextName;   // +0x08
-    int    mAllocatorContextAlloc;  // +0x0c
-    char   mAllocator[0x24];        // +0x10
-    EA::IO::IStream_s0090_0410* mpInputStream; // +0x34
-    Token* mpFirstToken;            // +0x38
-    Token* mpLastToken;             // +0x3c
-    Token* mpCurrentToken;          // +0x40
-    void*  mpSourcePath;            // +0x44
-    char   mMemoryStream[0x24];     // +0x48
-
-    int  GetTokenType();
-    int  GetTokenCount();
-    int  GetEntryA(int idx);
-    int  GetEntryB(int idx);
-    int  IsAtEnd();
-    void FUN_00900610(void* a1, void* a2, void* a3);
-    int  FUN_00900720(const uint16* s);
-    void FUN_009007b0();
-    __declspec(noinline) void* ReadString(EA::Allocator::StackAllocator_s0090_0410* pAlloc, uint32* pOut);
-    void FUN_009008f0();
-    void* FUN_00900970(const void* v);   // 0x00900970
-
-    XmlReader(void* pAllocator);
-    __declspec(noinline) ~XmlReader();
-    void* DeletingDtor(char flags);
-    char  InitAllocator(EA::IO::IStream_s0090_0410* pStream, const uint16* pPath);
-};
-class XmlTextReader : public XmlReader {
-public:
-    void*  mpParser;             // +0x6c
-    bool   mbEndOfStream;        // +0x70
-    int    mnDepth;              // +0x74
-    void*  mpTokenBufferStart;   // +0x78
-    void*  mpTokenBufferEnd;     // +0x7c
-    uint32 mnTokenBufferBytes;   // +0x80
-    uint32 mnFlags;              // +0x84
-
-    int  MapError(int err);
-    char Read();
-
-    XmlTextReader(void* pAllocator);
-    ~XmlTextReader();
-    XmlTextReader* DeletingDtor(char flags);
-    char InitParser();
-};
 void OnStartElement2(XmlTextReader* t, void* a2, void* a3, void* a4);   // 0x00900db0
 void OnStartElement(XmlTextReader* t, void* a2, int* a3);               // 0x00900e60
 void OnEndElement(XmlTextReader* t, void* a2);                          // 0x00900f70
@@ -528,12 +352,6 @@ int  XML_Parse(void* parser, const char* buf, int len, int isFinal);     // 0x00
 int  FUN_00903b40(void* parser);
 void* FUN_00900900(short* s, EA::Allocator::StackAllocator_s0090_0410* a); // 0x00900900
 extern "C" void g_use_ptr(uint32*);
-void __cdecl operator_delete(void* p);         // 0x00f47380
-void* __cdecl operator_new(unsigned size, const char* name, int, int, int, int); // 0x00f473a0
-inline void* operator new(unsigned size, const char* name, int a, int b, int c, int d)
-{
-    return operator_new(size, name, a, b, c, d);
-}
 static Token* AllocToken(XmlTextReader* t, uint32 size)
 {
     return (Token*)((EA::Allocator::StackAllocator_s0090_0410*)(t->mAllocator))->Allocate(size);
@@ -597,14 +415,13 @@ extern char* g_16c8b44;
 extern "C" void  FUN_00571db0(void*, void*, void*, void*, void*);  // 0x00571db0  EA::Messaging::RemoveHandler
 struct Method { void M(); };
 struct Method1 { void FUN_009276c0(void*); };
-struct Method6 { void M(int, int, int, int, int, int); };
-struct Method8 { void M(int, int, int, int, int, int, int, int); };
+struct Method6 { void* M(size_t, int, unsigned, const char*, const char*, int); };
+struct Method8 { void* M(size_t, size_t, size_t, int, unsigned, const char*, const char*, int); };
 void* f_47480();
 typedef void  (__thiscall* FnP)(void*);
 static inline void* Vslot(void* o, int off) {
     return ((void**)(*(void**)o))[off / 4];
 }
-__declspec(noinline) void f_47380(int p);   // defined at 0x00F47380 below
 struct cXHTMLFrameSet {
     void  FUN_00996cc0(void*);                         // 0x00996cc0  cXHTMLFrameSet::cXHTMLFrameSet
     void  FUN_00996280(int, int, int, int);            // 0x00996280  configure
@@ -881,7 +698,7 @@ void* XmlReader::DeletingDtor(char flags)
     XmlReader* t = this;
     t->vftable = (void**)&g_vtblXmlReader;
     ((EA::Allocator::StackAllocator_s0090_0410*)t->mAllocator)->Reset();
-    EA::IO::IStream_s0090_0410* p = t->mpInputStream;
+    EA::IO::IStream* p = t->mpInputStream;
     if (p != 0) {
         t->mpInputStream = 0;
         p->Release();
@@ -891,7 +708,7 @@ void* XmlReader::DeletingDtor(char flags)
         t->mpInputStream->Release();
     ((EA::Allocator::StackAllocator_s0090_0410*)t->mAllocator)->Reset();
     if (flags & 1)
-        operator_delete(t);
+        operator delete[](t);
     return t;
 }
 
@@ -1141,7 +958,7 @@ void cOnlineTab::FUN_00f46c00()
 
     unsigned int* begin = mUrl.mpBegin;
     if (((int)((char*)mUrl.mpCapacity - (char*)begin) & (int)0xfffffffe) > 2 && begin)
-        f_47380((int)begin);
+        operator delete[](begin);
 
     void* p = mpFrame78;
     if (p) (*(FnP)Vslot(p, 4))(p);
@@ -1155,26 +972,27 @@ void cOnlineTab::FUN_00f46c00()
 }
 
 // @ 0x00f47380
-__declspec(noinline) void f_47380(int p)
+__declspec(noinline) void operator delete[](void* p)
 {
-    if (p) ((Method1*)g_16c8b44)->FUN_009276c0((void*)p);
+    if (p) ((Method1*)g_16c8b44)->FUN_009276c0(p);
 }
 
 // @ 0x00f473a0
-void f_473a0(int a1, int a2, int a3, int a4, int a5, int a6)
+__declspec(noinline) void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line)
 {
-    ((Method6*)g_16c8b44)->M(a1, a3, a4, a2, a5, a6);
+    return ((Method6*)g_16c8b44)->M(size, flags, debugFlags, pName, pFile, line);
 }
 
 // @ 0x00f473d0
-void f_473d0(int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8)
+__declspec(noinline) void* operator new[](size_t size, size_t alignment, size_t alignmentOffset, const char* pName, int flags,
+                     unsigned debugFlags, const char* pFile, int line)
 {
-    ((Method8*)g_16c8b44)->M(a1, a2, a3, a5, a6, a4, a7, a8);
+    return ((Method8*)g_16c8b44)->M(size, alignment, alignmentOffset, flags, debugFlags, pName, pFile, line);
 }
 
 // @ 0x00f47410
-void f_47410(int p)
-{ ((Method1*)g_16c8b44)->FUN_009276c0((void*)p); }
+void f_47410(void* p, void* pContext)
+{ ((Method1*)g_16c8b44)->FUN_009276c0(p); }
 
 // @ 0x00f47430
 namespace EA {
