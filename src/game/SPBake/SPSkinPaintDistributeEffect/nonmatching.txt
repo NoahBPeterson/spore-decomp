@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 005313e0 82 Stop: loop/deref temp slots and GetPaintSystem path differ
-00532fe0 155 barycentric: code identical; float named-slot order + cSPVector3Copy param slot shift frame (copy of (a-point) via out-of-line Vector3 copy ctor not reproduced without extra slot) flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

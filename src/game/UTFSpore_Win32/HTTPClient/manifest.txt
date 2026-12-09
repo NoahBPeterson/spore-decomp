@@ -31,3 +31,4 @@
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?CreateHTTPPostRequest@RetailHTTPRequest@@SA_NPBDPAXPAVIStream@IO@EA@@PAPAU1@@Z  00945b20  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?RedirectJob@HTTPClientImpl@@QAE_NPAURetailJob@@@Z  009458c0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?Shutdown@HTTPClientImpl@@UAE_NXZ  009440e0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?WorkerThreadFunction@HTTPClientImpl@@QAEIPAURetailWorkerThreadInfo@@@Z  00945ed0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

@@ -1000,9 +1000,9 @@ struct Cookie40 {
     unsigned __int64 m38;
     ~Cookie40();
 };
+#pragma auto_inline(off)
 Cookie40::~Cookie40() {}
 
-#pragma auto_inline(off)
 void rwForceEmit_Cookie40_dtor(Cookie40* p)
 {
     p->~Cookie40();
@@ -2168,46 +2168,52 @@ bool HTTPClientImpl::WriteRequestBody(RetailWorkerThreadInfo* wti)
     return true;
 }
 
+#pragma auto_inline(off)
 // @ 0x00945ed0
 unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
 {
-    RetailJob job;
-    RetailMutex* pMutex = reinterpret_cast<RetailMutex*>(&mMutex);
+    Cookie40 cjob;
+    RetailJob& job = reinterpret_cast<RetailJob&>(cjob);
+    unsigned sz;
+    unsigned* pmin;
     info->mbServerIsV11 = true;
+    RetailMutex* pMutex = reinterpret_cast<RetailMutex*>(&mMutex);
     pMutex->Lock(&kTimeoutForever);
 
     while (!info->mbShouldQuit) {
         pMutex->Unlock();
         if (info->mnShouldPauseCount > 0) {
             ThreadSleep(&kSleepTime);
-            pMutex->Lock(&kTimeoutForever);
-            continue;
-        }
-
+        } else {
         pMutex->Lock(&kTimeoutForever);
         JobNode* head = reinterpret_cast<JobNode*>(&mJobList);
         if (head->mpNext == head)
             break;
+        _ReadWriteBarrier();
 
         bool bOk = true;
         bool bClose = false;
-        job = head->mpNext->mData;
+        cjob = reinterpret_cast<Cookie40&>(head->mpNext->mData);
         {
             JobNode* node = head->mpNext;
             node->mpPrev->mpNext = node->mpNext;
             node->mpNext->mpPrev = node->mpPrev;
-            ReleaseRefCountedObj(node->mData.mpResponse.mpObject);
-            ReleaseRefCountedObj(node->mData.mpRequest.mpObject);
+            if (node->mData.mpResponse.mpObject)
+                node->mData.mpResponse.mpObject->ReleaseAndDestroy();
+            if (node->mData.mpRequest.mpObject)
+                node->mData.mpRequest.mpObject->ReleaseAndDestroy();
             operator_delete__(node);
         }
         info->mpCurrentJob = &job;
 
         if (mnLoggingEnabled > 0) {
             Sprintf8(gLogBuffer, "\r\n--- New Job ( %d ) ------------------------------------------------------\r\n", job.mId);
+            unsigned n1 = static_cast<unsigned>(strlen(gLogBuffer));
             if (mnLoggingEnabled > 0)
-                reinterpret_cast<LogStreamProxy*>(mpWriteLogStream.mpObject)->Write(gLogBuffer, static_cast<unsigned>(CharStrEnd(gLogBuffer) - gLogBuffer));
+                reinterpret_cast<LogStreamProxy*>(mpWriteLogStream.mpObject)->Write(gLogBuffer, n1);
+            unsigned n2 = static_cast<unsigned>(strlen(gLogBuffer));
             if (mnLoggingEnabled > 0)
-                reinterpret_cast<LogStreamProxy*>(mpReadLogStream.mpObject)->Write(gLogBuffer, static_cast<unsigned>(CharStrEnd(gLogBuffer) - gLogBuffer));
+                reinterpret_cast<LogStreamProxy*>(mpReadLogStream.mpObject)->Write(gLogBuffer, n2);
         }
 
         {
@@ -2223,29 +2229,27 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
         }
         pMutex->Unlock();
 
-        RetailHTTPRequest* req = reinterpret_cast<RetailHTTPRequest*>(job.mpRequest.mpObject);
-        RetailHTTPResponse* resp = reinterpret_cast<RetailHTTPResponse*>(job.mpResponse.mpObject);
-
         for (EA::Internet::IRequestResponseFilter** f = mFilters.begin(); f != mFilters.end(); ++f) {
-            if (!(*f)->Filter(*reinterpret_cast<EA::Internet::HTTPRequest*>(req))) {
+            if (!(*f)->Filter(*reinterpret_cast<EA::Internet::HTTPRequest*>(job.Request()))) {
                 bOk = false;
                 break;
             }
         }
 
         {
-            const char* url = *reinterpret_cast<const char**>(req->mSource.GetAccessor());
-            if (resp->msSource.mpBegin != url) {
-                if (resp->msSource.mpBegin != resp->msSource.mpEnd) {
-                    *resp->msSource.mpBegin = 0;
-                    resp->msSource.mpEnd = resp->msSource.mpBegin;
+            const char* url = *reinterpret_cast<const char**>(job.Request()->mSource.GetAccessor());
+            eastl::FixedString<0x200>& body = job.Response()->msSource;
+            if (body.mpBegin != url) {
+                if (body.mpBegin != body.mpEnd) {
+                    *body.mpBegin = 0;
+                    body.mpEnd = body.mpBegin;
                 }
-                resp->msSource.append(url, CharStrEnd(url));
+                body.append(url, url + strlen(url));
             }
         }
         {
-            eastl::FixedString<0x200>* dst = &resp->msOriginalSource;
-            eastl::FixedString<0x10>* src = &req->msMethod;
+            eastl::FixedString<0x40>* src = &job.Request()->mSource.msURL;
+            eastl::FixedString<0x200>* dst = &job.Response()->msOriginalSource;
             if (reinterpret_cast<void*>(dst) != reinterpret_cast<void*>(src)) {
                 if (dst->mpBegin != dst->mpEnd) {
                     *dst->mpBegin = 0;
@@ -2255,87 +2259,96 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
             }
         }
         {
-            EA::IO::IStream* newp = req->mpResponseBodyStream;
-            EA::IO::IStream* oldp = resp->mpResponseBodyStream;
+            EA::IO::IStream* newp = job.Request()->mpResponseBodyStream;
+            EA::IO::IStream* oldp = job.Response()->mpResponseBodyStream;
+            EA::IO::IStream** slot = &job.Response()->mpResponseBodyStream;
             if (newp != oldp) {
                 if (newp)
                     newp->AddRef();
-                resp->mpResponseBodyStream = newp;
+                *slot = newp;
                 if (oldp)
                     oldp->Release();
             }
         }
 
-        bool bRetried = false;
-        if (!ConnectToServer(info)) {
-            bOk = false;
-        } else if (bOk) {
+        bool bRelockOnly = false;
+        do {
+            if (!ConnectToServer(info)) {
+                bOk = false;
+                break;
+            }
+            if (!bOk)
+                break;
             if (!WriteRequestHeaders(info)) {
-                if (RetryJob(info, true)) {
-                    bRetried = true;
-                } else {
-                    bOk = false;
-                }
-            } else if (info->mbCancelCurrent || info->mbShouldQuit) {
-                bOk = false;
-            } else if (req->mpRequestBodyStream != 0 && !WriteRequestBody(info)) {
-                if (RetryJob(info, true)) {
-                    bRetried = true;
-                } else {
-                    bOk = false;
-                }
-            } else if (info->mbCancelCurrent || info->mbShouldQuit) {
-                bOk = false;
-            } else if (resp->mnStatusCode == 0 && !ReadResponseHeaders(info)) {
-                if (RetryJob(info, true)) {
-                    bRetried = true;
-                } else {
-                    bOk = false;
-                }
-            }
-
-            if (!bRetried) {
-                if (info->mbCancelCurrent || info->mbShouldQuit)
-                    bOk = false;
-
-                if (resp->mnMajorVersion > 1)
-                    info->mbServerIsV11 = true;
-                else if (resp->mnMajorVersion < 1)
-                    info->mbServerIsV11 = false;
+                if (RetryJob(info, true))
+                    bRelockOnly = true;
                 else
-                    info->mbServerIsV11 = resp->mnMinorVersion >= 1;
-
-                const char* val;
-                if (resp->mResponseHeaders.FindHeader(HeaderFieldToFieldString(2), &val, 0)) {
-                    if (strncmp(val, "close", 5) == 0)
-                        bClose = true;
+                    bOk = false;
+                break;
+            }
+            if (info->mbCancelCurrent || info->mbShouldQuit) {
+                bOk = false;
+                break;
+            }
+            if (job.Request()->mpRequestBodyStream != 0) {
+                if (!WriteRequestBody(info)) {
+                    if (RetryJob(info, true))
+                        bRelockOnly = true;
+                    else
+                        bOk = false;
+                    break;
                 }
-
-                if (bOk) {
-                    RetailHTTPRequestHeaderChecker* chk = req->mpResponseHeaderHandler;
-                    if (chk && !chk->Check(resp)) {
-                        job.mResult = 0xe;
-                        bOk = false;
-                    } else if (!ReadResponseBody(info)) {
-                        if (RetryJob(info, true))
-                            bRetried = true;
-                        else
-                            bOk = false;
-                    } else if (info->mbCancelCurrent || info->mbShouldQuit) {
-                        bOk = false;
-                    }
+                if (info->mbCancelCurrent || info->mbShouldQuit) {
+                    bOk = false;
+                    break;
                 }
             }
-        }
+            if (job.Response()->mnStatusCode == 0 && !ReadResponseHeaders(info)) {
+                if (RetryJob(info, true))
+                    bRelockOnly = true;
+                else
+                    bOk = false;
+                break;
+            }
+            if (info->mbCancelCurrent || info->mbShouldQuit)
+                bOk = false;
 
-        if (bRetried) {
-            pMutex->Lock(&kTimeoutForever);
-            continue;
-        }
+            {
+                RetailHTTPResponse* r = job.Response();
+                info->mbServerIsV11 = static_cast<unsigned>(r->mnMajorVersion) > 1 ||
+                    (static_cast<unsigned>(r->mnMajorVersion) >= 1 && static_cast<unsigned>(r->mnMinorVersion) >= 1);
+            }
+
+            const char* val;
+            if (job.Response()->mResponseHeaders.FindHeaderByField(2, &val, 0)) {
+                if (strncmp(val, "close", 5) == 0)
+                    bClose = true;
+            }
+
+            if (!bOk)
+                break;
+            RetailHTTPRequestHeaderChecker* chk = job.Request()->mpResponseHeaderHandler;
+            if (chk && !chk->Check(job.Response())) {
+                job.mResult = 0xe;
+                bOk = false;
+                break;
+            }
+            if (!ReadResponseBody(info)) {
+                if (RetryJob(info, true))
+                    bRelockOnly = true;
+                else
+                    bOk = false;
+                break;
+            }
+            if (info->mbCancelCurrent || info->mbShouldQuit)
+                bOk = false;
+        } while (0);
+
+        if (!bRelockOnly) {
 
         bool filterFailed = false;
         for (EA::Internet::IRequestResponseFilter** f = mFilters.begin(); f != mFilters.end(); ++f) {
-            if (!(*f)->Filter(*reinterpret_cast<EA::Internet::HTTPResponse*>(resp))) {
+            if (!(*f)->Filter(*reinterpret_cast<EA::Internet::HTTPResponse*>(job.Response()))) {
                 bOk = false;
                 filterFailed = true;
                 break;
@@ -2344,34 +2357,39 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
 
         if (!filterFailed && bOk && DoJobFinalization(info) == 1) {
             char* b = info->msCurrentServer.mpBegin;
-            unsigned sz = static_cast<unsigned>(info->msCurrentServer.mpEnd - b);
-            char* last = b + sz;
+            sz = static_cast<unsigned>(info->msCurrentServer.mpEnd - b);
+            unsigned npos = 0xffffffff;
+            pmin = sz < npos ? &sz : &npos;
+            char* last = b + *pmin;
             if (b != last) {
                 memmove(b, last, (info->msCurrentServer.mpEnd - last) + 1);
                 info->msCurrentServer.mpEnd = b + (info->msCurrentServer.mpEnd - last);
             }
             info->mnCurrentPort = 0;
             Pump(info->mpSocket);
-            pMutex->Lock(&kTimeoutForever);
-            continue;
-        }
+        } else {
 
         bool needCompact = false;
-        if (!info->mbCancelCurrent && !info->mbShouldQuit) {
+        switch ((int)(info->mbCancelCurrent || info->mbShouldQuit)) {
+        case 0:
             if (!bOk)
                 needCompact = true;
             else if (bClose)
                 Pump(info->mpSocket);
-        } else {
+            break;
+        default:
             info->mbCancelCurrent = false;
             job.mResult = 8;
             needCompact = true;
+            break;
         }
 
         if (needCompact) {
             char* b = info->msCurrentServer.mpBegin;
-            unsigned sz = static_cast<unsigned>(info->msCurrentServer.mpEnd - b);
-            char* last = b + sz;
+            sz = static_cast<unsigned>(info->msCurrentServer.mpEnd - b);
+            unsigned npos = 0xffffffff;
+            pmin = sz < npos ? &sz : &npos;
+            char* last = b + *pmin;
             if (b != last) {
                 memmove(b, last, (info->msCurrentServer.mpEnd - last) + 1);
                 info->msCurrentServer.mpEnd = b + (info->msCurrentServer.mpEnd - last);
@@ -2382,14 +2400,14 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
 
         if (!info->mbShouldQuit) {
             job.mPercentComplete = 100;
-            resp->mnStatusCode = job.mnRedirectionCount;
+            job.Response()->mnRedirectionCount = job.mnRedirectionCount;
             if (mpNotificationTarget) {
                 reinterpret_cast<NotifyCallback>(mpNotificationTarget)(
                     mpNotificationTargetContext, this, 0x700af301, &job, 0);
             }
         }
-        if (req->mpRequestBodyStream && job.mCloseRequest)
-            reinterpret_cast<BodyStreamProxy*>(req->mpRequestBodyStream)->Close();
+        if (job.Request()->mpRequestBodyStream && job.mCloseRequest)
+            reinterpret_cast<BodyStreamProxy*>(job.Request()->mpRequestBodyStream)->Close();
         info->mpCurrentJob = 0;
         if (mnLoggingEnabled > 0) {
             reinterpret_cast<LogStreamProxy*>(mpWriteLogStream.mpObject)->Write(
@@ -2397,6 +2415,9 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
             if (mnLoggingEnabled > 0)
                 reinterpret_cast<LogStreamProxy*>(mpReadLogStream.mpObject)->Write(
                     "\r\n--- End Job ------------------------------------------------------\r\n", 0x46);
+        }
+        }
+        }
         }
         pMutex->Lock(&kTimeoutForever);
     }
@@ -2406,7 +2427,7 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
         Pump(info->mpSocket);
         info->mpSocket->GetOptions()->Shutdown(2);
     }
-    info->mThread.WaitForEnd(&kTimeoutForever, 0);
+    info->mThread.Release();
     if (info->mpSocket)
         info->mpSocket->Release();
     info->msCurrentServer.Destroy();
@@ -2416,6 +2437,8 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
     pMutex->Unlock();
     return 0;
 }
+
+#pragma auto_inline(on)
 
 // @ 0x00946520
 unsigned HTTPClientImpl::StaticWorkerThreadFunction(RetailWorkerThreadInfo* info)
