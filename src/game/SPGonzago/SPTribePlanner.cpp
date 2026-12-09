@@ -20,7 +20,6 @@
 #include "SP/cGonzagoSimulator.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SPGonzago/LayoutTables.h"
-#include "SP/GonzagoAccessor.h"
 using EA::Random::RandomLinearCongruential;
 using SP::cCombatant;
 
@@ -1054,6 +1053,7 @@ void* FUN_00ce0e60(void* pTable, uint32_t uPlanId, uint32_t uIndex);
 bool  FUN_00cdfea0(void* pOrder);
 void  FUN_00cdff70(void* pOrder);
 void  FUN_009fbc50(void* pTarget, float fX, float fY, float fZ);
+void  FUN_00b3d2c0(void* pObj);
 float FUN_00d00a10(void* a, void* b, uint32_t c);
 int32_t FUN_00d00780(float fValue);
 void  FUN_00c27db0(uint32_t uOrderType);
@@ -2996,9 +2996,9 @@ int32_t PLANNER_RAIDING_Tick(PlannerGroupVector* pPlans, uint32_t uUnused, float
     pKey->mTimeout = 2.0f;
     void* pCombat = pPlan->GetOwner(1);
     void* pOwnerObj = pPlan->GetOwner((uint32_t)pCombat);
-    SP::RelationshipManager();
+    FUN_00b3d2c0(pOwnerObj);
     float fValue = FUN_00d00a10(pOwnerObj, pCombat, 1);
-    SP::RelationshipManager();
+    FUN_00b3d2c0(*(void**)&fValue);
     if (FUN_00d00780(fValue) > 1)
         return 0;
 
