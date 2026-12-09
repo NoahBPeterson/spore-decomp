@@ -1188,7 +1188,8 @@ bool cSPPlayModeSubModeAction_s0063_aa90::HandleButton(int id)
         KILL_SETI_AT();
         ev = mBabyEmotionEventIDs[1]; btn = 0x10;
     }
-    uint32_t animID;
+    uint32_t animID = 0;
+    bool eventOnly = false;
     switch (btn) {
     case 0: animID = 0x42dd0e8; break;
     case 1: animID = 0x42dd0e2; break;
@@ -1198,7 +1199,8 @@ bool cSPPlayModeSubModeAction_s0063_aa90::HandleButton(int id)
             float len = mAnim->PlayAnimation(mCreatureID, 0x4079846, 0, 1, 0);
             mPlayMode->mF28 = len * 0.5f;
             mPlayMode->mB1d = 1;
-            goto sendEvent;
+            eventOnly = true;
+            break;
         }
         mAnim->PlayAnimation(mCreatureID, 0x4079859, 0, 1, 0);
         mPlayMode->mF28 = 0.0f;
@@ -1222,7 +1224,8 @@ bool cSPPlayModeSubModeAction_s0063_aa90::HandleButton(int id)
         } else {
             mPlayMode->mB1e = 2;
         }
-        goto sendEvent;
+        eventOnly = true;
+        break;
     case 5: animID = 0x42dd0d5; break;
     case 10: animID = 0x42dd196; break;
     case 0xb: animID = 0x42dd19c; break;
@@ -1235,11 +1238,12 @@ bool cSPPlayModeSubModeAction_s0063_aa90::HandleButton(int id)
     default:
         return true;
     }
-    if (mCurrIdleAnimState != 0) mMouthBidx = 1;
-    mAnim->PlayAnimation(mCreatureID, animID, 0, 1, 0);
-    mAnim->PlayAnimation(mCreatureID, 0x4330667, 1, 0, 0);
-    if (ev != (uint32_t)-1) {
-sendEvent:
+    if (!eventOnly) {
+        if (mCurrIdleAnimState != 0) mMouthBidx = 1;
+        mAnim->PlayAnimation(mCreatureID, animID, 0, 1, 0);
+        mAnim->PlayAnimation(mCreatureID, 0x4330667, 1, 0, 0);
+    }
+    if (eventOnly || ev != (uint32_t)-1) {
         mEditorBaseMode->FUN_00574110(ev, -1, 1.0f, 0.0f);
     }
     return true;

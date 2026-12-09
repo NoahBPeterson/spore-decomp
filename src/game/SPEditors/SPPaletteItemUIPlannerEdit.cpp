@@ -1146,17 +1146,18 @@ void cSPPaletteItemUIPlannerEdit_s005e_f440::Init(cSPPaletteItem_s005e_f440* ite
   if (mAutoMsgHandler.mpServer && handler)
     mAutoMsgHandler.mpServer->AddHandler(handler, 0x53850baf);
 
-  uint32_t buttonID;
+  uint32_t buttonID = 0;
   switch ((int)mID) {
     case 0x372e2c04: buttonID = 0x673a8f1; break;
     case (int)0xccc35c46: buttonID = 0x673a8f0; break;
     case 0x4178b8e8:
     case 0x65672ade: buttonID = 0x673a8f2; break;
-    default: goto done;
+    default: break;
   }
-  if (IWindow_s005e_f440* button = mLayout->FindWindowByID(buttonID, true))
-    button->SetFlag(1, true);
-done:
+  if (buttonID) {
+    if (IWindow_s005e_f440* button = mLayout->FindWindowByID(buttonID, true))
+      button->SetFlag(1, true);
+  }
   SetLocked(true);
 }
 }  // namespace SP
