@@ -74,7 +74,8 @@ extern ID3D9Device* g_d3d9Device;                                             //
 extern ID3D9Shader* g_shader;                                                 // _m_shader_ActiveState
 extern int g_softStateUpdated;                                                // _m_softStateUpdated
 extern rw::graphics::VertexDescriptor* g_activeVertexDesc;                    // _m_vertexDescriptor_ActiveState
-extern int DAT_016f9138, DAT_016f913c, DAT_016f9140, DAT_016f8afc;
+StreamSourceCache gStream0Source;                                             // stream 0's last SetStreamSource arguments
+void* gActiveIndexBuffer;                                                     // last buffer passed to SetIndices
 StreamSourceCache gStreamSourceCache[3];                                      // retail 0x016f9144, streams 1..3
 extern void* DAT_016079a0;
 extern rw::graphics::IndexBuffer* DAT_016079a4;
@@ -170,11 +171,11 @@ void CBufferDraw::IssueDraw(DrawStats* stats)
   rw::graphics::VertexBuffer* vb = mVertexBuffers[mActiveSlot];
   void* d3dVB = vb->m_d3dVB;
   uint32_t stride = vb->m_desc->m_stride;
-  if (DAT_016f9138 != (int)(size_t)d3dVB || DAT_016f913c != 0 || DAT_016f9140 != (int)stride) {
+  if (gStream0Source.mpVertexBuffer != d3dVB || gStream0Source.mOffsetInBytes != 0 || gStream0Source.mStride != (int)stride) {
     dev->SetStreamSource(0, d3dVB, 0, (int)stride);
-    DAT_016f913c = 0;
-    DAT_016f9138 = (int)(size_t)d3dVB;
-    DAT_016f9140 = (int)stride;
+    gStream0Source.mOffsetInBytes = 0;
+    gStream0Source.mpVertexBuffer = d3dVB;
+    gStream0Source.mStride = (int)stride;
   }
 
   StreamSourceCache* cache = gStreamSourceCache;
@@ -193,9 +194,9 @@ void CBufferDraw::IssueDraw(DrawStats* stats)
   else if (indexCount > 0)
     d3dIB = mpIndexBuffer->m_d3dIB;
 
-  if (DAT_016f8afc != (int)(size_t)d3dIB) {
+  if (gActiveIndexBuffer != d3dIB) {
     dev->SetIndices(d3dIB);
-    DAT_016f8afc = (int)(size_t)d3dIB;
+    gActiveIndexBuffer = d3dIB;
   }
 
   int primType = 0;
