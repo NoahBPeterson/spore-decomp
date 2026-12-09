@@ -21,7 +21,6 @@ extern "C" char g_16e0688[];
 #include "SP/cGameNounManager.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cVarListSerializer.h"
-#include "SP/cPlayerViews.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cPlanetRecord.h"
 
@@ -334,6 +333,7 @@ void*  __cdecl FUN_00f67d90(void* a);                                 // 0x00f67
 void*  __cdecl FUN_01021090();                                        // 0x01021090
 bool   __cdecl FUN_00c7a710(void* a, void* b);                        // 0x00c7a710
 bool   __cdecl FUN_00d01f20(void* a, void* b, void* c);               // 0x00d01f20
+bool   __cdecl FUN_00c75d70(void* a, void* b, void* c);               // 0x00c75d70 (SP::cPersonalityUnlockTable::TryGet: no symbols name yet)
 void*  __cdecl FUN_00ba9370(void* a);                                 // 0x00ba9370
 void*  __cdecl FUN_00c308d0(void* a);                                 // 0x00c308d0
 void*  __cdecl FUN_00bba790(void* a);                                 // 0x00bba790
@@ -2262,7 +2262,7 @@ void cPropView::Pump_010468f0(uint32_t key)
     void* a = FUN_00feb9f0();
     if (((bool(__thiscall*)(void*))FUN_00fecbf0)(a)) {
         void* ctx = SP_RelationshipManager();
-        SP::cPersonalityUnlockTable* e1 = ((SP::cPersonalityUnlockTable*(__thiscall*)(void*))FUN_00f67d90)(FUN_00b3d300());
+        void* e1  = ((void*(__thiscall*)(void*))FUN_00f67d90)(FUN_00b3d300());
         void* e2  = FUN_01021090();
         void* clr = ((void*(__thiscall*)(void*))FUN_005c65e0)
                         (((void*(__cdecl*)())FUN_01021240)());
@@ -2278,9 +2278,9 @@ void cPropView::Pump_010468f0(uint32_t key)
             if (item != e2
                 && ((bool(__thiscall*)(void*, void*))FUN_00c7a710)(e1, item)
                 && !((bool(__thiscall*)(void*, void*, void*))FUN_00d01f20)(ctx, item, e2)) {
-                SP::cEmpire_s00c7_5d70* o = ((SP::cEmpire_s00c7_5d70*(__thiscall*)(void*))FUN_00ba9370)(FUN_00b3d2a0(item));
+                void* o = ((void*(__thiscall*)(void*))FUN_00ba9370)(FUN_00b3d2a0(item));
                 if (o != 0
-                    && e1->TryGet(o, 0)) {
+                    && ((bool(__thiscall*)(void*, void*, void*))FUN_00c75d70)(e1, o, 0)) {
                     void*        tag = FUN_00feb9f0();
                     cContainer*  cnt = (cContainer*)FUN_00c308d0(o);
                     float        best = g_1499dac;
