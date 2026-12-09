@@ -1,9 +1,9 @@
 # source  symbol  va  flags
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?destroyLayers@nSPCreatureAnimDynamics@@QAEXXZ  009d1050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?RefreshPoints@Locomotion@@QAEXXZ  009d30b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/_at_009d0000.cpp  ?ClassifyLimbs@Locomotion@@QAEXXZ  009d3170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Classify@dynamics_walking@nSPCreatureAnim@@QAEXXZ  009d3170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?ComputeLimbs@Locomotion@@QAEXPAULimbParams@@@Z  009d33a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/_at_009d0000.cpp  ?GetMaxSpeed@Locomotion@@QAEMXZ  009d3530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?GetSpeed@dynamics_walking@nSPCreatureAnim@@QAEMXZ  009d3530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?GetStepScale@Locomotion@@QAEMM@Z  009d3580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?GetStepRate@Locomotion@@QAEMPAUMoveObj@@MM@Z  009d3710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?GetStepScale2@Locomotion@@QAEMM@Z  009d3790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -28,7 +28,7 @@
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?FUN_009da790@@YAXPAUElem@@0UCompare@@@Z  009da790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?A630@Anim_s009d_a640@@QAEHPAPAUSolver@@PAPAUBone@@1H@Z  009db630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Pos@Blend9@@QAEXPBU1@M0@Z  009dba20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Set@Grid@@QAEPAXPAXHH@Z  009dbe10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Set@gait_record@nSPCreatureAnim@@QAEPAUgait_record_static_data@2@PAU32@HH@Z  009dbe10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Cmd3@Self@?A0x70ee478a@@QAEXPAUcArguments@2@@Z  009ddca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Cmd4@Self@?A0x70ee478a@@QAEXPAUcArguments@2@@Z  009ddcf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ??0Item@@QAE@ABU0@@Z  009d7dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -43,4 +43,4 @@
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?PushHeapWord@@YAXPAUS_pushheap@@HHU1@ULessWord_pushheap@@@Z  009d9e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?FUN_009daef0@@YAXPAUElem@@0HUCompare@@@Z  009daef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?FUN_009dafd0@@YAXPAUElem@@0HUCompare@@@Z  009dafd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Total@Track@@QAEMXZ  009dbd50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?CalcGaitStepLength@gait_record@nSPCreatureAnim@@QAEMXZ  009dbd50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

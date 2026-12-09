@@ -1,0 +1,8 @@
+{
+  "nSPCreatureAnim::dynamics_walking": {
+    "remove": [
+      "mNumGroundVertebrae"
+    ],
+    "evidence": "retail dynamics_walking is 0x88 bytes with mGroups at +0x10 (creature_instance_data::mWalk is 0x88 at +0x15b8). Byte-exact 0x009d3170 Classify, 0x009d3530 GetSpeed and the Locomotion view of SPCreatureAnim/_at_009d0000.cpp read the groups vector at +0x10/+0x14, the vertebrae at +0x38/+0x3c, mFilteredLenPosVel +0x08, mFilteredAngVel +0x0c, mPositionVelocity +0x4c, mPrevPositionVelocity +0x58, mAngleVelocity +0x64, mPrevAngleVelocity +0x68: the dev int mNumGroundVertebrae at +0x10 is absent in retail"
+  }
+}

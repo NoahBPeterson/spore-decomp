@@ -27,9 +27,10 @@ struct dynamics_vertebra {
   checkerlib::vector_4 mOrientation;                           // 0x010 relaid
   float mParam;                                                // 0x020 relaid
   bool mOnGround;                                              // 0x024 relaid
+  unsigned char mRetail_028[0x8];                              // 0x028 retail only (override): retail size 0x30
 };
 #pragma pack(pop)
-// sizeof(dynamics_vertebra) expected 0x28 (unverified)
+// sizeof(dynamics_vertebra) 0x30 (retail: dynamics_walking::mVertebrae stride)
 
 }  // namespace nSPCreatureAnim
 

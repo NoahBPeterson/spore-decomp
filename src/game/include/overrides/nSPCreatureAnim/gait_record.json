@@ -1,0 +1,19 @@
+{
+  "nSPCreatureAnim::gait_record": {
+    "retype": [
+      {
+        "name": "mGaitStaticData",
+        "type": "arr:6:16:arr:4:4:ptr:struct:nSPCreatureAnim::gait_record_static_data",
+        "size": 96
+      }
+    ],
+    "extra_methods": [
+      {
+        "decl": "nSPCreatureAnim::gait_record_static_data * Set(nSPCreatureAnim::gait_record_static_data *, int, int)",
+        "va": "009dbe10",
+        "evidence": "retail-only setter: byte-exact 0x009dbe10 stores its first argument at this + 0x1c + row*0x10 + col*4 and returns it"
+      }
+    ],
+    "evidence": "retail gait_record is 0x12c0 bytes (creature_instance_data::mGaitRecord): mGaitStaticData holds pointers (0x009dbe10 stores a pointer at +0x1c + row*0x10 + col*4), so mStyleWeight sits at +0x7c and mGaitData at +0x140 (0x009dbd50 CalcGaitStepLength reads mNumStyles[0] at +0x04, mStyleWeight[0][i] at +0x7c and mGaitData[0][i] at +0x140 + i*0xb4); SPCreatureAnim/gait_record.cpp's retail view GaitTable agrees"
+  }
+}

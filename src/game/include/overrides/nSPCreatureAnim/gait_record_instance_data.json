@@ -1,0 +1,12 @@
+{
+  "nSPCreatureAnim::gait_record_instance_data": {
+    "append": [
+      {
+        "name": "mRetail_0a8",
+        "size": 12,
+        "type": "unsigned char[0xc]"
+      }
+    ],
+    "evidence": "retail gait_record::mGaitData strides 0xb4 bytes from +0x140 (byte-exact 0x009dbd50 CalcGaitStepLength reads mGaitData[0][i].mStepLength at +0x140 + i*0xb4; SPCreatureAnim/gait_record.cpp's retail view GaitChannel is 0xb4 with a 0xc-byte tail after the 0xa0 group_gait at +0x08)"
+  }
+}

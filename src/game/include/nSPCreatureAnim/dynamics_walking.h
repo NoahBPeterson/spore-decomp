@@ -76,24 +76,23 @@ class dynamics_walking {
   nSPCreatureAnim::eMotionState mPrevMotionState;              // 0x004 relaid
   float mFilteredLenPosVel;                                    // 0x008 relaid
   float mFilteredAngVel;                                       // 0x00c relaid
-  int mNumGroundVertebrae;                                     // 0x010 relaid
-  eastl::vector<nSPCreatureAnim::dynamics_phasegroup,eastl::sp_vector_allocator> mGroups; // 0x014 relaid
-  eastl::vector<nSPCreatureAnim::dynamics_foot,eastl::sp_vector_allocator> mFeet; // 0x028 (dev 0x024) relaid
-  eastl::vector<nSPCreatureAnim::dynamics_vertebra,eastl::sp_vector_allocator> mVertebrae; // 0x03c (dev 0x034) relaid
-  checkerlib::vector_3 mPositionVelocity;                      // 0x050 (dev 0x044) relaid
-  checkerlib::vector_3 mPrevPositionVelocity;                  // 0x05c (dev 0x050) relaid
-  float mAngleVelocity;                                        // 0x068 (dev 0x05c) relaid
-  float mPrevAngleVelocity;                                    // 0x06c (dev 0x060) relaid
-  float mFiltVelo;                                             // 0x070 (dev 0x064) relaid
-  float mVeloDecay;                                            // 0x074 (dev 0x068) relaid
-  float mBiasDecay;                                            // 0x078 (dev 0x06c) relaid
-  float mPhaseVelocity;                                        // 0x07c (dev 0x070) relaid
-  float mPrevPhaseVelocity;                                    // 0x080 (dev 0x074) relaid
-  float mPhaseVelocityMultiplier;                              // 0x084 (dev 0x078) relaid
-  float mGaitStepLength;                                       // 0x088 (dev 0x07c) relaid
+  eastl::vector<nSPCreatureAnim::dynamics_phasegroup,eastl::sp_vector_allocator> mGroups; // 0x010 retail (override: mNumGroundVertebrae removed)
+  eastl::vector<nSPCreatureAnim::dynamics_foot,eastl::sp_vector_allocator> mFeet; // 0x024 retail
+  eastl::vector<nSPCreatureAnim::dynamics_vertebra,eastl::sp_vector_allocator> mVertebrae; // 0x038 retail
+  checkerlib::vector_3 mPositionVelocity;                      // 0x04c retail
+  checkerlib::vector_3 mPrevPositionVelocity;                  // 0x058 retail
+  float mAngleVelocity;                                        // 0x064 retail
+  float mPrevAngleVelocity;                                    // 0x068 retail
+  float mFiltVelo;                                             // 0x06c
+  float mVeloDecay;                                            // 0x070
+  float mBiasDecay;                                            // 0x074
+  float mPhaseVelocity;                                        // 0x078
+  float mPrevPhaseVelocity;                                    // 0x07c
+  float mPhaseVelocityMultiplier;                              // 0x080
+  float mGaitStepLength;                                       // 0x084
 };
 #pragma pack(pop)
-// sizeof(dynamics_walking) expected 0x8c (unverified)
+// sizeof(dynamics_walking) 0x88 (retail: creature_instance_data::mWalk)
 
 }  // namespace nSPCreatureAnim
 
