@@ -43,6 +43,10 @@ using SP::cSPPaletteItem;
 using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
+extern const char g_148bfc8[];                // 0x0148bfc8 "TriggerConfigScenarioMode"
+extern const char g_1477758[];                // 0x01477758 "TriggerConfigWASD_fr-fr"
+extern const char g_1477770[];                // 0x01477770 "TriggerConfigWASD"
+extern const char g_148bfb0[];                // 0x0148bfb0 "UIMachineScenarioMode"
 extern const wchar_t g_1403c98[];             // 0x01403c98 L"fr-fr"
 extern const wchar_t g_147a7d4[];             // "cursor-target"
 extern const wchar_t g_1476df0[];             // "cursor-mate"
@@ -3471,7 +3475,7 @@ static __forceinline DialogVector& CurrentDialogs(cScenarioPlayMode_s00f1_c690* 
 extern void*   DAT_016c7aa4;
 extern int     DAT_016c82bc;
 extern int     DAT_016c82c0;
-extern const float kFloatMax = 3.402823466e+38F;   // 0x0148c2b8
+extern const float kFloatMax;   // 0x0148c2b8
 extern uint8_t DAT_01601760;                    // EA::Random RNG
 extern const char STR_0148c304[];               // "0 1 1 1"
 using UI::Vector3;
@@ -3587,12 +3591,12 @@ void cCreatureModeInputStrategy::FUN_00f11ca0()
     DevMgr* dm = FUN_00b3d230();
     dm->AddSub(sub, 1);
 
-    im->SetTriggerConfig("TriggerConfigScenarioMode", 0, 1);
+    im->SetTriggerConfig(g_148bfc8, 0, 1);
 
     const char* cfg = FUN_006ab760(FUN_0067de40()->FUN_slot14(), g_1403c98)
-                          ? "TriggerConfigWASD_fr-fr" : "TriggerConfigWASD";
+                          ? g_1477758 : g_1477770;
     im->SetTriggerConfig(cfg, 0, 0);
-    im->SetUIMachine("UIMachineScenarioMode");
+    im->SetUIMachine(g_148bfb0);
 
     CursorTable* ct = FUN_0067cab0();
     ct->AddCursor((void*)0x514ab7b0u, g_147a7d4, 1, 0, 0);
