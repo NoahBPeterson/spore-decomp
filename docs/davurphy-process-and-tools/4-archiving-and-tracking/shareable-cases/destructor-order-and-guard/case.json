@@ -1,0 +1,105 @@
+{
+  "case_id": "spore-destructor-order-and-guard",
+  "classification": {
+    "confidence": "confirmed",
+    "fix_group": "simple-shape-phantom-destruction",
+    "primary_issue": "scheduling",
+    "secondary_issues": [
+      "control_flow"
+    ],
+    "suspected_issues": [],
+    "taxonomy": "spore-matching-issues"
+  },
+  "compiler": {
+    "flags": [
+      "/vc71",
+      "/O2",
+      "/MD",
+      "/Gy",
+      "/TP"
+    ],
+    "profile": "vc71"
+  },
+  "finding": {
+    "after": "_ReadWriteBarrier();\nif ((m_collisionDetails.m_capacityAndFlags & 0x80000000u) == 0)",
+    "before": "if (m_collisionDetails.m_capacityAndFlags >= 0)",
+    "conditions": [
+      "Capacity flags are a 32-bit integer with the high bit marking storage that is not owned.",
+      "The compiler emits the derived-vptr store before the destructor body.",
+      "Provide extern \"C\" void _ReadWriteBarrier(); and the matching intrinsic pragma in the source."
+    ],
+    "controls": [
+      {
+        "change": "Add only the declaration and intrinsic pragma.",
+        "observation": "The emitted target is byte-neutral.",
+        "outcome": "no_match"
+      },
+      {
+        "change": "Add only the entry barrier.",
+        "observation": "The vptr-store order matches, but the signed branch difference remains.",
+        "outcome": "partial"
+      },
+      {
+        "change": "Change only the ownership-bit predicate.",
+        "observation": "The branch shape matches, but the store ordering remains different.",
+        "outcome": "partial"
+      },
+      {
+        "change": "Combine the barrier and unsigned predicate.",
+        "observation": "All 71 bytes match, and module and native ABI checks pass.",
+        "outcome": "fingerprint_match"
+      }
+    ],
+    "correction": "Add an entry compiler barrier and express the capacity ownership test as an unsigned high-bit predicate. Declare the intrinsic explicitly in the source for the VC7.1 shim.",
+    "limitations": [
+      "The intrinsic is a compiler scheduling boundary; this result establishes no hardware synchronization guarantee.",
+      "Other destructor layouts and lifetimes need their own controlled comparisons."
+    ],
+    "patterns": [
+      "destructor",
+      "vptr-store-order",
+      "ownership-bit",
+      "independent-controls"
+    ],
+    "symptom": "The destructor has the expected extent but differs in its vptr-store ordering and capacity-guard branch shape."
+  },
+  "function": {
+    "name": "hkSimpleShapePhantom::~hkSimpleShapePhantom",
+    "symbol": "??1hkSimpleShapePhantom@@UAE@XZ"
+  },
+  "record_type": "matching_case",
+  "references": [
+    {
+      "kind": "pull_request",
+      "title": "Public R30 source corrections and validation",
+      "url": "https://github.com/NoahBPeterson/spore-decomp/pull/301"
+    },
+    {
+      "kind": "documentation",
+      "title": "Compiler and source-shape field guide",
+      "url": "https://github.com/NoahBPeterson/spore-decomp/blob/ae8d59ab4aa4139501a255e9892d39e5e5f70d25/docs/codegen.md"
+    }
+  ],
+  "schema_version": 1,
+  "scope": "historical",
+  "source": {
+    "baseline_commit": "ae8d59ab4aa4139501a255e9892d39e5e5f70d25",
+    "path": "match/slices/s0108c140/s0108c140.cpp",
+    "result_commit": "e4720bff1d2801fcf376321632b956296e27d76e"
+  },
+  "target": {
+    "address": "0x0108c790",
+    "binary_sha256": null,
+    "build_id": null,
+    "project": "spore"
+  },
+  "title": "Separate destructor store ordering from ownership-bit branch shape",
+  "verification": {
+    "affected_gate_passed": true,
+    "module_gate_passed": null,
+    "outcome": "match",
+    "production_match": true,
+    "status": "recorded_verified",
+    "target_abi_audit_passed": true
+  }
+}

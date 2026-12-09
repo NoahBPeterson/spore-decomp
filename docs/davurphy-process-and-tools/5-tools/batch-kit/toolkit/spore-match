@@ -1,0 +1,5 @@
+#!/usr/bin/env python3
+"""Run with the prepared checkout's Python; no installation is required."""
+from spore_match.cli import main
+
+raise SystemExit(main())

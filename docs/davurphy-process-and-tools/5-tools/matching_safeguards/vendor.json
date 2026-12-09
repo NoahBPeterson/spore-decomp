@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "source_branch": "codex/matching-tool-safeguards",
+  "source_commit": "7a967bc4f588192b31c91413c47a28f0f90677ed",
+  "files": [
+    {
+      "file": "cache_engine.py",
+      "source": "/home/d/Documents/spore/spore-codex/tools/difftest/cache_engine.py",
+      "sha256": "95fa8845565544156cf36ce3a7757c7c4e684d7afff0ba69ad5ec29f29ccdf2b"
+    },
+    {
+      "file": "cache_identity.py",
+      "source": "/home/d/Documents/spore/spore-codex/tools/difftest/cache_identity.py",
+      "sha256": "8144982f137c25d16d7d329c76e2645d65661764809799e608dd45ae3aa338c4"
+    }
+  ]
+}

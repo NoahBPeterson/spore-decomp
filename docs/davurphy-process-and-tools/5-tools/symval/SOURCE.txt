@@ -1,0 +1,7 @@
+symval.py here is a byte-for-byte copy of tools/equiv/symval.py at commit 1e43eb77dea27f0a117927833df3da2aeeb527e9
+(local branch c2force-a2-20261201, worktree /home/d/Documents/spore/spore-c2force-a2-20261201; not pushed).
+Upstream has no symval, so tools/c2force_auto.py runs this copy when a checkout has no tools/equiv/symval.py.
+It imports facts.py and func.py from the checkout (the wrapper puts <checkout>/tools/equiv on PYTHONPATH).
+To update it, copy the file again from the branch and change the commit and sha256 here.
+Write-up: /home/d/Documents/spore/c2force-audit-20261130/stepA2/README.md (and wrapper-symval/ for the wrapper step).
+fc3be34f3d7ef23490936b24ab334b5d5ce072501eb52b3aed1c67f0694c8a5f  symval.py

@@ -1,0 +1,95 @@
+{
+  "case_id": "spore-strcmp-intrinsic",
+  "classification": {
+    "confidence": "confirmed",
+    "fix_group": "hk-string-strcmp-intrinsic",
+    "primary_issue": "compiler_intrinsic",
+    "secondary_issues": [],
+    "suspected_issues": [],
+    "taxonomy": "spore-matching-issues"
+  },
+  "compiler": {
+    "flags": [
+      "/vc71",
+      "/O2",
+      "/MD",
+      "/Gy",
+      "/TP"
+    ],
+    "profile": "vc71"
+  },
+  "finding": {
+    "after": "return ::strcmp(a, b);",
+    "before": null,
+    "conditions": [
+      "The function is the two-pointer static string comparison member shown in the public correction.",
+      "Use the exact recorded VC7.1 flags and translation-unit context."
+    ],
+    "controls": [
+      {
+        "change": "Replace only the loop with the strcmp call.",
+        "observation": "The result matches all 65 bytes under the original flags.",
+        "outcome": "fingerprint_match"
+      },
+      {
+        "change": "Add only the intrinsic pragma while retaining the loop.",
+        "observation": "The loop remains 100 bytes.",
+        "outcome": "no_match"
+      },
+      {
+        "change": "Combine the call and pragma.",
+        "observation": "The result is the same 65 bytes as the call-only control.",
+        "outcome": "fingerprint_match"
+      }
+    ],
+    "correction": "Call ::strcmp under the existing profile. The compiler already selects the required intrinsic lowering, so the source-local intrinsic pragma is unnecessary.",
+    "limitations": [
+      "Other compiler packages and differently typed comparison loops require independent native checks."
+    ],
+    "patterns": [
+      "string-comparison",
+      "compiler-intrinsic",
+      "manual-loop"
+    ],
+    "symptom": "A handwritten string comparison loop produces 100 bytes while the target has 65 bytes."
+  },
+  "function": {
+    "name": "hkString::strCmp",
+    "symbol": "?strCmp@hkString@@SAHPBD0@Z"
+  },
+  "record_type": "matching_case",
+  "references": [
+    {
+      "kind": "pull_request",
+      "title": "Public R30 source corrections and validation",
+      "url": "https://github.com/NoahBPeterson/spore-decomp/pull/301"
+    },
+    {
+      "kind": "documentation",
+      "title": "Compiler and source-shape field guide",
+      "url": "https://github.com/NoahBPeterson/spore-decomp/blob/ae8d59ab4aa4139501a255e9892d39e5e5f70d25/docs/codegen.md"
+    }
+  ],
+  "schema_version": 1,
+  "scope": "historical",
+  "source": {
+    "baseline_commit": "ae8d59ab4aa4139501a255e9892d39e5e5f70d25",
+    "path": "match/slices/s0107e670/s0107e670.cpp",
+    "result_commit": "a959082f368b4c3a9672160c55b51beb30081572"
+  },
+  "target": {
+    "address": "0x0107f3d0",
+    "binary_sha256": null,
+    "build_id": null,
+    "project": "spore"
+  },
+  "title": "VC7.1 string intrinsic replaces a manual comparison loop",
+  "verification": {
+    "affected_gate_passed": true,
+    "module_gate_passed": null,
+    "outcome": "match",
+    "production_match": true,
+    "status": "recorded_verified",
+    "target_abi_audit_passed": true
+  }
+}

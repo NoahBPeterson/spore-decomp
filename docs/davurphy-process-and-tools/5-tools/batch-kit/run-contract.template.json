@@ -1,0 +1,41 @@
+{
+  "mode": "fixed_roster",
+  "github": "NoahBPeterson/spore-decomp",
+  "fork": "davurphy/spore-decomp",
+  "branch": "codex/BATCHNAME",
+  "function_count": <FUNCTIONS>,
+  "max_distinct_launches": <LAUNCH_CAP>,
+  "functions_per_worker": <PER_WORKER>,
+  "worker_count": <WORKERS>,
+  "max_active_workers": <WORKERS>,
+  "model": "<MODEL>",
+  "reasoning": "<REASONING>",
+  "max_repairs_per_worker": <LAUNCHES_PER_WORKER>,
+  "max_repairs_per_function": <REPAIRS_PER_FUNCTION>,
+  "repair_checkpoint_after": <CHECKPOINT_AFTER>,
+  "require_early_stop_reason": true,
+  "attempt_unit": "repair_launch",
+  "allow_handoff": false,
+  "allow_replacements": false,
+  "scope": "Existing complete C++ definitions only. Exclude every earlier bounded roster (prior-roster-exclusions.txt) and every earlier large batch, plus every live claim and everything already matched in upstream main. One prepared assignment starts held; never allow a twenty-first distinct launch. No replacement candidates or workers.",
+  "review": [
+    "check.py production MATCH",
+    "operand and ABI audit",
+    "affected-build gate with exact new addresses",
+    "live upstream path check on exact published commit",
+    "final-head CI"
+  ],
+  "claim_pr": "<CLAIM PR AUTHORITY>",
+  "stop": "Stop repairs at first fingerprint PASS or unsupported continuation. Review continuation explicitly after four repairs. Attempts are a bounded target with no success quota.",
+  "expected_base_sha": "<BASE>",
+  "retry_policy": "No replacement candidates, workers, unguarded repair launches or second-pass handoffs. A transient failed prelaunch setup can be repeated. Invalid guarded launches consume the same repair limits.",
+  "authority": {
+    "user_initial": "<USER MESSAGE>",
+    "user_prior": "<PRIOR INSTRUCTION>",
+    "model_note": "<MODEL_NOTE>",
+    "coordinator_level_changes": "<COORDINATOR LEVEL CHANGES>",
+    "scope_exception": "<SCOPE EXCEPTION>",
+    "procedure": "GLM function selection and Draft PR set up (/home/d/Documents/spore/GLM-FUNCTION-SELECTION-AND-DRAFT-PR-SETUP.md); MATCHING-STRATEGY.md; MATCHING-PROCESS.md; tools/RUN-LEDGER.md",
+    "prior_batches": "<PRIOR BATCHES>"
+  }
+}

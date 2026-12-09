@@ -1,0 +1,432 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spore-match:case:1",
+  "title": "Curated shareable Spore matching case v1",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "record_type": {
+      "type": "string",
+      "const": "matching_case"
+    },
+    "case_id": {
+      "$ref": "#/$defs/id"
+    },
+    "scope": {
+      "type": "string",
+      "const": "historical"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 160
+    },
+    "target": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "const": "spore"
+        },
+        "build_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "binary_sha256": {
+          "$ref": "#/$defs/sha"
+        },
+        "address": {
+          "type": "string",
+          "pattern": "^0x[0-9a-f]{8}$"
+        }
+      },
+      "required": [
+        "project",
+        "build_id",
+        "binary_sha256",
+        "address"
+      ],
+      "additionalProperties": false
+    },
+    "function": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "symbol": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 700
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "symbol"
+      ],
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 260
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "baseline_commit": {
+          "$ref": "#/$defs/commit"
+        },
+        "result_commit": {
+          "$ref": "#/$defs/commit"
+        }
+      },
+      "required": [
+        "path",
+        "baseline_commit",
+        "result_commit"
+      ],
+      "additionalProperties": false
+    },
+    "compiler": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,40}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "flags": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 30
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "profile",
+        "flags"
+      ],
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "properties": {
+        "symptom": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "correction": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "before": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "uniqueItems": true
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "uniqueItems": true
+        },
+        "patterns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,70}$"
+          },
+          "uniqueItems": true
+        },
+        "controls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "change": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "fingerprint_match",
+                  "no_match",
+                  "partial",
+                  "not_tested",
+                  "invalid_transform"
+                ]
+              },
+              "observation": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "change",
+              "outcome",
+              "observation"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "symptom",
+        "correction",
+        "before",
+        "after",
+        "conditions",
+        "limitations",
+        "patterns",
+        "controls"
+      ],
+      "additionalProperties": false
+    },
+    "classification": {
+      "type": "object",
+      "properties": {
+        "taxonomy": {
+          "type": "string",
+          "const": "spore-matching-issues"
+        },
+        "primary_issue": {
+          "$ref": "#/$defs/id"
+        },
+        "secondary_issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true
+        },
+        "suspected_issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "confirmed",
+            "hypothesis",
+            "unknown"
+          ]
+        },
+        "fix_group": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "taxonomy",
+        "primary_issue",
+        "secondary_issues",
+        "suspected_issues",
+        "confidence",
+        "fix_group"
+      ],
+      "additionalProperties": false
+    },
+    "verification": {
+      "type": "object",
+      "properties": {
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "match",
+            "no_match",
+            "skipped",
+            "incomplete",
+            "unknown"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "recorded_verified",
+            "unresolved",
+            "incomplete"
+          ]
+        },
+        "production_match": {
+          "$ref": "#/$defs/check"
+        },
+        "affected_gate_passed": {
+          "$ref": "#/$defs/check"
+        },
+        "module_gate_passed": {
+          "$ref": "#/$defs/check"
+        },
+        "target_abi_audit_passed": {
+          "$ref": "#/$defs/check"
+        }
+      },
+      "required": [
+        "outcome",
+        "status",
+        "production_match",
+        "affected_gate_passed",
+        "module_gate_passed",
+        "target_abi_audit_passed"
+      ],
+      "additionalProperties": false
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "source",
+              "pull_request",
+              "documentation"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "record_type",
+    "case_id",
+    "scope",
+    "title",
+    "target",
+    "function",
+    "source",
+    "compiler",
+    "finding",
+    "classification",
+    "verification",
+    "references"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$"
+    },
+    "sha": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "commit": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "check": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

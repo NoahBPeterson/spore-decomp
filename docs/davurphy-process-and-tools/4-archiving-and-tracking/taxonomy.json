@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "issues": {
+    "calling_convention": "Calling convention and argument/return contracts",
+    "compiler_profile": "Compiler and build flags, including exception handling",
+    "type_layout": "Types, integer widths, aggregates and layouts",
+    "initialization_lifetime": "Base/member initialization and object lifetime",
+    "scheduling": "Evaluation order, aliasing and register lifetime",
+    "control_flow": "Branches, loops and dispatch structure",
+    "floating_point": "Floating-point precision and rounding",
+    "tooling": "Symbol binding, fingerprint extent and tool defects",
+    "unknown": "Cause not established",
+    "integer_arithmetic": "Integer arithmetic signs, constants and range calculations",
+    "compiler_intrinsic": "Source operation selection for compiler intrinsic lowering under an unchanged build profile"
+  }
+}

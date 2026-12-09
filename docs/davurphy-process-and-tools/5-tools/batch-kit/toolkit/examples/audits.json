@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "functions": [
+    {
+      "address": "0x00e8d760",
+      "instructions": {"suffix": [["ret", ""]], "returns": [0]}
+    },
+    {
+      "address": "0x010cff30",
+      "flags": ["/vc71", "/O2", "/MD", "/Gy", "/TP"],
+      "relocations": [
+        {"offset": 2, "symbol": "?g_hkMemoryInstance@@3PAXA", "kind": "DIR32", "target": "0x016e4178", "addend": 0},
+        {"offset": 47, "symbol": "??0hkMultiRayConvexAgent@@IAE@ABVhkCdBody@@0ABUhkCollisionInput@@PAVhkContactMgr@@@Z", "kind": "REL32", "target": "0x010cf850", "addend": 0}
+      ],
+      "literals": [{"offset": 53, "width": 4, "value": "0x014a44bc"}],
+      "instructions": {"contains": [["call", "dword ptr [eax + 0x10]"]], "suffix": [["ret", ""]], "returns": [0]},
+      "checks": [
+        {"address": "0x010cf850", "instructions": {"contains": [["mov", "ebx, ecx"]], "returns": [16]}}
+      ],
+      "tables": [{"address": "0x014a44bc", "slots": {"3": "0x010cfcf0", "4": "0x010cfe10", "5": "0x010cfd30", "6": "0x010cf090"}}]
+    },
+    {
+      "address": "0x00805230",
+      "relocations": [
+        {"offset": 15, "symbol": "?FindByKey@@YAPAHPAHH@Z", "kind": "REL32", "target": "0x008051b0", "addend": 0}
+      ],
+      "instructions": {"returns": [0]},
+      "checks": [
+        {"object_symbol": "?FindByKey@@YAPAHPAHH@Z", "instructions": {"prefix": [["mov", "eax, dword ptr [edi]"]], "contains": [["mov", "ebx, dword ptr [esp + 8]"]], "returns": [0]}}
+      ]
+    }
+  ]
+}

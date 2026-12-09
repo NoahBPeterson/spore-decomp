@@ -1,0 +1,55 @@
+{
+  "profiles": {
+    "vc9rtm": {
+      "files": {
+        "1033/clui.dll": "192b3c1a0ca6bec711d0c67c63b105da5b1606c6cc255906aef9a01aa24a6878",
+        "Microsoft.VC90.CRT.manifest": "9e0220511d4ebdb014cc17ecb8319d57e3b0fea09681a80d8084aa8647196582",
+        "c1.dll": "2b461633d791d431413163a18bdb72954eb702bdad2d94e969f4da81f7dc5973",
+        "c1xx.dll": "c3fead41f9013e5c1bd530d454a717c46480d76ca911e7a291e801165091d886",
+        "c2.dll": "215c21b66b7769e65fff3ca6a9af498c5a896695abdf69e2412f3c2cacd73c5b",
+        "cl.exe": "a8fb826379837492f19b249a3553acc3f904afe4c93e643054d0e48340ae717a",
+        "cl.exe.config": "b9dfee4863211334847ccdfc0145f97546328cd164025aa6cc968fbf3f64c4d9",
+        "msobj80.dll": "a346ecaeb5a64d92eb1c4969eacedc3b9ee8e944c6395d98d144c58c24b84137",
+        "mspdb80.dll": "4df8c3cacee00a48d528ce58deaff404b8e25b2c31eaf0a3a22871308ca44363",
+        "mspdbcore.dll": "3d6f185d291a3007f443f7ac2d6eb7b43216659eab8f204ab16c9692df7f54f6",
+        "mspdbsrv.exe": "0477c3eee35889436da8f5ff955fc19f5c53696fffc566caf5313310f5b492d3",
+        "msvcp90.dll": "4f7ed27b532888ce72b96e52952073eab2354160d1156924489054b7fa9b0b1a",
+        "msvcr90.dll": "ed0170d3de86da33e02bfa1605eec8ff6010583481b1c530843867c1939d2185"
+      },
+      "version": "15.00.21022.08"
+    },
+    "vc9sp1": {
+      "files": {
+        "1033/atlprovui.dll": "8596c82d0edcedc8aa9962ec1f0c56491ddd73ebfbffc9e57886ad2febbcdb24",
+        "1033/bscmakeui.dll": "ed0c198219e3f0a9fd30854ccc01d0ab4547bf8bcc6796ccf0925a2ceef04cac",
+        "1033/clui.dll": "6d6663810c965b1bd26629f56e7728d1c727ea4cf1248942f713498f0ca63874",
+        "1033/cvtresui.dll": "40c378c28549929eb617dfd0f269f68cc72c186e70e3cfcb80d0575b9930f753",
+        "1033/linkui.dll": "67b07f9a8f73c289c63db58bd7fa3f4505260a85ed0772ef53a39b3b2803bf38",
+        "1033/mspft80ui.dll": "8933a342401ce7ece5f010f8827435f54ad817cafd9778d73fab6b78e3a21186",
+        "1033/nmakeui.dll": "7333df65e58de308cdd06a2839c1a0ab6f02a4baaee9ae9671553c825e673a7c",
+        "1033/pgort90ui.dll": "41544b93e964da9476d1ebe300131b8301f34f7639e6b3ca730ad7c622d666f5",
+        "1033/pgoui.dll": "238849a1dca6e777353eb140aa7af3435bfe7ae95d4e2a7751ae64a3e5424ddf",
+        "1033/vcomp90ui.dll": "cfa874d9a1803e5daa86c9a2e05be77dc74a3aef293e8fd586dbe7f4602e4f2e",
+        "atlprov.dll": "8587fff33a555baaecb07c26bdab3ff0bde857ba63b5264e3ad52a0affa5e4df",
+        "c1.dll": "1fde3787717585136bac53ff429fa3bddd3172dd3531ab680cc18cee57751743",
+        "c1ast.dll": "2833878e002bfdc8e259d923aa52d6fcd87fca7712cd6e34c4b0f5202bebe520",
+        "c1xx.dll": "93380e0bc9505d70896ec06d973cf6e06e4a4f27ee61f5365df1c83353151a45",
+        "c1xxast.dll": "be69470460e068478746f4e097b1af0e57a369195dc573947c28a00d99571405",
+        "c2.dll": "e3dd31ec4cb066fdf27cea24efc37944bb9d6a2720e6310213217e571f288404",
+        "cl.exe": "2954bed141f2f283e3109b2187406704a2d5cb6378cb3074f1b09bc5045d65c1",
+        "cl.exe.config": "32006b6d177998be9aee1b81062d77413c20307aa8979eef3024fed4ef674a40",
+        "link.exe.config": "32006b6d177998be9aee1b81062d77413c20307aa8979eef3024fed4ef674a40",
+        "msobj80.dll": "8d2e4399b319dd41c4c2916330af4a364a298c744b3dcf17b4d71427ac695ff7",
+        "mspdb80.dll": "7d670ee637290dc122b25e4ccbc86efc601563f23731f3b6d8304e68ea2b0d6a",
+        "mspdbcore.dll": "dcf0632b0fb4cc7219abbb5032a0c7f2e5f807b5e6a5156d499bb9b1273a85b0",
+        "mspdbsrv.exe": "4836c30aea8545d9a35fba49436fb2e5d7ffed00b75d87c1fbd6f0f89b928375",
+        "mspft80.dll": "428da49097abe647de09c3f5a5f364c0e9184e335c3d711cfdec4ae134786567",
+        "pgodb90.dll": "ae27505cbd87077ecab2ca24cfaff9c29c06a2f8d17ada81cecb2bbf4a3ea28a",
+        "pgort90.dll": "384765056a6d122a076c9bcb53fa1dc9fe92eeaf337872e91d2de81677fe494b",
+        "xdcmake.exe.config": "32006b6d177998be9aee1b81062d77413c20307aa8979eef3024fed4ef674a40"
+      },
+      "version": "15.00.30729.01"
+    }
+  },
+  "schema_version": 1
+}

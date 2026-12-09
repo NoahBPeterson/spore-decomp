@@ -1,0 +1,85 @@
+{
+  "case_id": "spore-aligned-contact-local",
+  "classification": {
+    "confidence": "confirmed",
+    "fix_group": "flip-cast-contact-local-alignment",
+    "primary_issue": "type_layout",
+    "secondary_issues": [],
+    "suspected_issues": [],
+    "taxonomy": "spore-matching-issues"
+  },
+  "compiler": {
+    "flags": [
+      "/vc71",
+      "/O2",
+      "/MD",
+      "/Gy",
+      "/TP"
+    ],
+    "profile": "vc71"
+  },
+  "finding": {
+    "after": "__declspec(align(16)) hkCdPoint flipped;",
+    "before": "hkCdPoint flipped;",
+    "conditions": [
+      "The temporary is the flipped contact passed to the wrapped collector.",
+      "The same translation unit contains a previously matched collector with this local alignment."
+    ],
+    "controls": [
+      {
+        "change": "Add only the local alignment qualifier.",
+        "observation": "The aligned frame and all 68 bytes match; the existing module rows and ABI checks pass.",
+        "outcome": "fingerprint_match"
+      }
+    ],
+    "correction": "Give this local contact point 16-byte alignment. Keep its type, surrounding operations and selected compiler flags unchanged.",
+    "limitations": [
+      "Broader type alignment and other compiler profiles remain untested by this correction."
+    ],
+    "patterns": [
+      "aligned-local",
+      "stack-frame",
+      "contact-collector"
+    ],
+    "symptom": "The contact-point temporary uses an unaligned frame and produces 63 bytes against the 68-byte target."
+  },
+  "function": {
+    "name": "hkSymmetricAgentFlipCastCollector::addCdPoint",
+    "symbol": "?addCdPoint@hkSymmetricAgentFlipCastCollector@@UAEXABUhkCdPoint@@@Z"
+  },
+  "record_type": "matching_case",
+  "references": [
+    {
+      "kind": "pull_request",
+      "title": "Public R30 source corrections and validation",
+      "url": "https://github.com/NoahBPeterson/spore-decomp/pull/301"
+    },
+    {
+      "kind": "documentation",
+      "title": "Compiler and source-shape field guide",
+      "url": "https://github.com/NoahBPeterson/spore-decomp/blob/ae8d59ab4aa4139501a255e9892d39e5e5f70d25/docs/codegen.md"
+    }
+  ],
+  "schema_version": 1,
+  "scope": "historical",
+  "source": {
+    "baseline_commit": "ae8d59ab4aa4139501a255e9892d39e5e5f70d25",
+    "path": "match/slices/s010eb310/s010eb310.cpp",
+    "result_commit": "c188c459d4b4982d11c47879b54030e2d7f2ba30"
+  },
+  "target": {
+    "address": "0x010ebc00",
+    "binary_sha256": null,
+    "build_id": null,
+    "project": "spore"
+  },
+  "title": "A local alignment qualifier restores the contact collector frame",
+  "verification": {
+    "affected_gate_passed": true,
+    "module_gate_passed": null,
+    "outcome": "match",
+    "production_match": true,
+    "status": "recorded_verified",
+    "target_abi_audit_passed": true
+  }
+}
