@@ -351,20 +351,15 @@ HTNode* HTable::Insert(HTNode** out, uint32_t* key, int unused)
     node->next = 0;
     uint32_t slot = first % self->bucketCount;
     HTNode* cur = self->buckets[slot];
+    while (cur && *key != cur->k0)
+        cur = cur->next;
     if (cur) {
-        for (;;) {
-            if (*key == cur->k0) {
-                node->next = cur->next;
-                cur->next = node;
-                goto done;
-            }
-            cur = cur->next;
-            if (!cur) break;
-        }
+        node->next = cur->next;
+        cur->next = node;
+    } else {
+        node->next = self->buckets[slot];
+        self->buckets[slot] = node;
     }
-    node->next = self->buckets[slot];
-    self->buckets[slot] = node;
-done:
     self->count++;
     *out = node;
     out[1] = (HTNode*)&self->buckets[slot];
@@ -835,7 +830,7 @@ Range* FUN_00920f30(Range* r, char flag)
             if (c == L':') {
                 *dst++ = c;
                 if (src >= last)
-                    goto done;
+                    break;
                 if (*dst == L'\\' || *dst == L'/')
                     continue;
                 break;
@@ -843,7 +838,6 @@ Range* FUN_00920f30(Range* r, char flag)
             *dst++ = c;
         }
     }
-done:
     if (dst != last) {
         wchar_t* e = r->end;
         memmove(dst, last, (size_t)(e - last + 1) * sizeof(wchar_t));
