@@ -78,17 +78,15 @@ int util_FixMul(int param_1, int param_2)
     if (param_1 < 0) {
         param_1 = -param_1;
         sign = -1;
-        if (param_2 >= 0)
-            goto calc;
-        sign = 1;
+        if (param_2 < 0)
+            sign = 1;
     } else {
         sign = 1;
-        if (param_2 >= 0)
-            goto calc;
-        sign = -1;
+        if (param_2 < 0)
+            sign = -1;
     }
-    param_2 = -param_2;
-calc:
+    if (param_2 < 0)
+        param_2 = -param_2;
     {
         unsigned hi1 = (param_1 >> 0x10) & 0xffff;
         unsigned hi2 = (param_2 >> 0x10) & 0xffff;
@@ -164,17 +162,15 @@ int util_FixDiv(unsigned param_1, unsigned param_2)
     if ((int)param_1 < 0) {
         param_1 = -param_1;
         sign = -1;
-        if ((int)param_2 >= 0)
-            goto div;
-        sign = 1;
+        if ((int)param_2 < 0)
+            sign = 1;
     } else {
         sign = 1;
-        if ((int)param_2 >= 0)
-            goto div;
-        sign = -1;
+        if ((int)param_2 < 0)
+            sign = -1;
     }
-    param_2 = -param_2;
-div:
+    if ((int)param_2 < 0)
+        param_2 = -param_2;
     q = param_1 / param_2;
     rem = param_1 % param_2;
     q = q * 0x10000;
