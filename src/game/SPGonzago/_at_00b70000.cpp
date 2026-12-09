@@ -1607,7 +1607,6 @@ struct Ext {
     void   FUN_00a1b6c0(uint32 a, uint32 b);               // 0x00a1b6c0  hashtable::DoFreeNodes
     void   FUN_00ae6970();                                 // 0x00ae6970  ~vector<AutoRefCount<cStarRecord>>
     void   FUN_00b77780(const void* hasher, const void* equal);  // 0x00b77780  SpawnTable ctor
-    void   FUN_00b74f80(void* node, float a, float b);     // 0x00b74f80  per-node effect update
     void   FUN_00b74590(void* node);                       // 0x00b74590  per-node effect release
     void   FUN_00a887b0(uint32 index, float alpha);        // 0x00a887b0  Model::SetAlpha
 };
@@ -1673,6 +1672,7 @@ struct Mgr {
     char  SerializeIt(void* arg);
     void  Destroy();
     void  UpdatePooled(int a, int b);
+    void  Notify(int rec, float dt, float unused);  // 0x00b74f80
 };
 #define RELEASE(C, FN) \
     do { \
@@ -2221,7 +2221,6 @@ struct Rec {
     void FUN_00b73f30(float f, int iv);                                    // 0xb73f30
 };
 struct Mgr_s00b7_4f80 {
-    void Notify(int rec, float dt, int unused);  // 0x007990e0 (Mgr::Notify)
     void FUN_00b74590(int rec);                                            // 0xb74590
 };
 struct T51b0 {
@@ -4198,7 +4197,7 @@ int ObstacleMgr::Lookup(unsigned int* key)
 }
 
 // @ 0x00b74f80
-void Mgr_s00b7_4f80::Notify(int rec_, float dt, int unused)
+void Mgr::Notify(int rec_, float dt, float unused)
 {
     EffectRec* rec = (EffectRec*)rec_;
     if (rec == 0)
@@ -6855,7 +6854,7 @@ void Mgr::UpdatePooled(int a, int b)
             if (loc.found.mpNode == loc.endNode
                 || (loc.obj = (PoolObj*)node->mValue) == 0
                 || VCALLR0(loc.obj, 0x2c) != 0
-                || (((Ext*)loc.mgr)->FUN_00b74f80(loc.obj, 1.0f, loc.sec),
+                || (loc.mgr->Notify((int)loc.obj, 1.0f, loc.sec),
                     loc.obj->mScale < DAT_01485720)) {
                 node = node->mpNext;
                 if (node == 0) {
