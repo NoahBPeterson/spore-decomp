@@ -1,0 +1,3 @@
+0153a2fc gFactorials
+01633e44 gSqrt2
+01633e48 gSqrt2Initialized

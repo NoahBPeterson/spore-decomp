@@ -1,0 +1,3 @@
+0140aef8 kResetMaterialColor
+01533ca8 kInstancingDispatchVertexFormats
+01533cd0 kInstancingTestVertexFormats
