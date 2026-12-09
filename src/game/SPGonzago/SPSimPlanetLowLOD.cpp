@@ -303,10 +303,12 @@ struct cTargetList {
 // ---- items of slice s00c7d120 end
 
 // ---- items of slice s00c7e1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float    g_01694c08;
-extern uint32_t g_01694c0c;
-extern float    g_01579a08;
-extern uint32_t g_01579a10, g_01579a14;
+// Terraform bullseye check: tolerance computed on first use (guard bit 0), settle tolerance, and the delay in timer
+// units before the check arms. All three live in retail's writable data.
+float    gBullseyeTolerance;
+uint32_t gBullseyeToleranceGuard;
+float    gTerraformSettleTolerance = 0.01f;
+uint64_t gTerraformCheckDelay = 60000;
 struct CS;
 void*   GetSetting9_00401090();
 void*   GetUniverseContext_01021080();
@@ -1140,18 +1142,18 @@ bool CS::FUN_00c7ee50()
     if (h.m2031 == 0) {
         if (cSPTimer_IsRunning_00feba90(h.timer2038)) {
             uint64_t t = cSPTimer_GetElapsedTime_00bc3190(h.timer2038);
-            uint64_t limit = ((uint64_t)g_01579a14 << 32) | g_01579a10;
+            uint64_t limit = gTerraformCheckDelay;
             if (t > limit) h.m2031 = 1;
         }
         return false;
     }
 
     float flora = cTerraformTuning_GetFloraBullseyeRadius_01049c90(FUN_01049a10());
-    if ((g_01694c0c & 1) == 0) {
+    if ((gBullseyeToleranceGuard & 1) == 0) {
         float half = flora * 0.5f;
         float cap = 0.02f;
-        g_01694c0c |= 1;
-        g_01694c08 = (cap <= half) ? cap : half;
+        gBullseyeToleranceGuard |= 1;
+        gBullseyeTolerance = (cap <= half) ? cap : half;
     }
 
     int obj = *(int*)((char*)h.mp4C + 0x13c);
@@ -1159,9 +1161,9 @@ bool CS::FUN_00c7ee50()
 
     if (radius == 0.0f) {
         float bx = *(float*)((char*)obj + 0xb0);
-        if (fabsf(bx) < g_01694c08 || fabsf(bx - 1.0f) < g_01694c08) {
-            if (g_01694c08 <= fabsf(*(float*)((char*)obj + 0xb4)) &&
-                g_01694c08 <= fabsf(*(float*)((char*)obj + 0xb4) - 1.0f))
+        if (fabsf(bx) < gBullseyeTolerance || fabsf(bx - 1.0f) < gBullseyeTolerance) {
+            if (gBullseyeTolerance <= fabsf(*(float*)((char*)obj + 0xb4)) &&
+                gBullseyeTolerance <= fabsf(*(float*)((char*)obj + 0xb4) - 1.0f))
                 return false;
             return true;
         }
@@ -1179,9 +1181,9 @@ bool CS::FUN_00c7ee50()
             float gr = GetTerraformRadius_00fc1fa0(*(int*)&radius);
             float dx = *(float*)((char*)obj + 0xb0) - 0.5f;
             float dy = *(float*)((char*)obj + 0xb4) - 0.5f;
-            if (fabsf((float)sqrt((double)(dx * dx + dy * dy)) - (gr - flora)) < g_01694c08 &&
-                fabsf(h.m1FD4) < g_01579a08 &&
-                fabsf(h.m1FD8) < g_01579a08)
+            if (fabsf((float)sqrt((double)(dx * dx + dy * dy)) - (gr - flora)) < gBullseyeTolerance &&
+                fabsf(h.m1FD4) < gTerraformSettleTolerance &&
+                fabsf(h.m1FD8) < gTerraformSettleTolerance)
                 return true;
             return false;
         }
@@ -1314,7 +1316,7 @@ void __cdecl FUN_00c7f390(void)
       LodMissionObj* o = m->Cast(0x35988ee);
       if (o != 0 && (bool)((o->mFlags >> 3) & 1)) {
         if (FUN_01044640() != 0)
-          FUN_01041c50(g_1473368, 0x9fc86b19, 1);
+          FUN_01041c50("SPG_TerraformMissionComplete", 0x9fc86b19, 1);
         return;
       }
     }

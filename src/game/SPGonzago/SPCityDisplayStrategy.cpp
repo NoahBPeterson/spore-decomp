@@ -3,8 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ef74c[];
-extern "C" wchar_t g_1477e3c[];
+extern const float kNodeRatioThreshold;
 
 #include "game/types.h"
 #include <intrin.h>
@@ -362,14 +361,15 @@ void* __cdecl FUN_00e24c90(void*, void*);                          // 0x00e24c90
 void* __cdecl FUN_00921580(void*);                                 // 0x00921580 RBTreeIncrement
 void  __cdecl FUN_00921880(void*, void*);                          // 0x00921880 RBTreeErase
 void  __cdecl RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int*, unsigned int, int);    // 0x00571db0
-extern "C" char g_169ba4c[];                                       // 0x0169ba4c active city-display object
+namespace Simulator { class cCityDisplayStrategy; }
+Simulator::cCityDisplayStrategy* gActiveCityDisplayStrategy;  // the strategy built last, cleared when it is destroyed
 extern "C" char g_1477fa8[];                                       // vtable
 extern "C" char g_1477fa0[];                                       // vtable
 extern "C" char g_13eb394[];                                       // IHandler vtable
 extern "C" char g_1477e30[];                                       // vtbl_Simulator::cSelectionEffectStreamer
-extern "C" unsigned int g_1477fb0[3];                              // 0x01477fb0 the message ids the strategy handles
-extern "C" unsigned int g_1477f10[];                               // 0x01477f10 per-mode flag (error-reticle effect wanted)
-extern "C" unsigned int g_1477f40[];                               // 0x01477f40 per-mode targeting/error reticle effect id
+extern unsigned int gHandledMessageIds[3];                 // the message ids the strategy handles
+extern const unsigned int kModeErrorReticleFlags[12];            // per-mode flag (error-reticle effect wanted)
+extern const unsigned int kModeReticleEffectIds[12];             // per-mode targeting/error reticle effect id
 extern "C" const float g_146138c;                                  // 0x0146138c
 extern const float g_13eb1bc;                                      // 0x013eb1bc = -1.0f
 void  __cdecl FUN_0040ce80(void*);                                 // 0x0040ce80
@@ -1451,7 +1451,7 @@ void __fastcall FUN_00ce8d00(void* self, void* /*edx*/, void* cmd, void* owner)
   char* o = (char*)owner;
   float r = ((CityDisplayRatioCalls*)(o + 0x508))->NodeRatio();
   CityDisplayCommandCalls* command = (CityDisplayCommandCalls*)cmd;
-  if (r < *(float*)g_13ef74c) {
+  if (r < kNodeRatioThreshold) {
     command->Slot84(0, 2);
   } else if (o[0xbcc] != 0) {
     command->Slot84(0, 1);
@@ -2120,7 +2120,7 @@ void Simulator::cCityDisplayStrategy::Init()
         }
     }
 
-    bool ok = mpPosseIconLayout->Init(g_1477e3c, 0x40464100, true, 0x5b598fa);
+    bool ok = mpPosseIconLayout->Init(L"PosseItemCivIcon", 0x40464100, true, 0x5b598fa);
     if (ok) {
         mpPosseIconLayout->SetVisibility(false);
     }
@@ -2164,7 +2164,7 @@ void Simulator::cCityDisplayStrategy::Update()
             ((Rel)(*(void**)(*(char**)cur + 4)))(cur);
         }
         typedef char(__thiscall* Mk)(void*, int, int, void*);
-        char ok = ((Mk)(*(void**)(*(char**)fx + 0x2c)))(fx, (int)g_1477f40[idx], 0, &mpTargetingReticle);
+        char ok = ((Mk)(*(void**)(*(char**)fx + 0x2c)))(fx, (int)kModeReticleEffectIds[idx], 0, &mpTargetingReticle);
         if (ok) {
             void* e = mpTargetingReticle;
             typedef void(__thiscall* P)(void*, int);
@@ -2189,7 +2189,7 @@ void Simulator::cCityDisplayStrategy::Update()
         }
     }
 
-    if (g_1477f10[idx] != 0) {
+    if (kModeErrorReticleFlags[idx] != 0) {
         fx = FUN_0067ddd0();
         void* cur = mpErrorReticle;
         if (cur != 0) {
@@ -2198,7 +2198,7 @@ void Simulator::cCityDisplayStrategy::Update()
             ((Rel)(*(void**)(*(char**)cur + 4)))(cur);
         }
         typedef char(__thiscall* Mk)(void*, int, int, void*);
-        char ok = ((Mk)(*(void**)(*(char**)fx + 0x2c)))(fx, (int)g_1477f40[idx], 0, &mpErrorReticle);
+        char ok = ((Mk)(*(void**)(*(char**)fx + 0x2c)))(fx, (int)kModeReticleEffectIds[idx], 0, &mpErrorReticle);
         if (ok) {
             void* e = mpErrorReticle;
             typedef void(__thiscall* P)(void*, int);
@@ -2212,7 +2212,7 @@ void Simulator::cCityDisplayStrategy::Update()
     (void)v;
 }
 
-extern "C" uint32_t g_1477f70[];
+extern const uint32_t kModeVisualEffectIds[12];
 struct Vec3_00cea6f0 { float x, y, z; };
 struct Quat_00cea6f0 { float x, y, z, w; };
 struct Mat3_00cea6f0 { float m[9]; };
@@ -2269,12 +2269,12 @@ void Simulator::cCityDisplayStrategy::PlayModeEffect(void* a)
     State_00cea6f0* st = ((CivMode_00cea6f0*)FUN_00cf74c0())->GetState();
     int idx = st->mModeIdx;
     if (idx == -1) return;
-    if (g_1477f70[idx] == 0) return;
+    if (kModeVisualEffectIds[idx] == 0) return;
 
     Vec3_00cea6f0 pos;
     FUN_00bda200_00cea6f0(&pos, idx, a);
     Effect_00cea6f0* pEffect;
-    if (!((EffectsMgr_00cea6f0*)FUN_0067ddd0())->CreateVisualEffect(g_1477f70[st->mModeIdx], 0, &pEffect))
+    if (!((EffectsMgr_00cea6f0*)FUN_0067ddd0())->CreateVisualEffect(kModeVisualEffectIds[st->mModeIdx], 0, &pEffect))
         return;
 
     Xform_00cea6f0 xform;
@@ -2416,7 +2416,7 @@ void Simulator::cCityDisplayStrategy::Dtor()
         maps += 0x1c;
     } while (--n);
 
-    if (*(void**)g_169ba4c == this) *(void**)g_169ba4c = 0;
+    if (gActiveCityDisplayStrategy == this) gActiveCityDisplayStrategy = 0;
 
     if (mpSelectionStreamers[0] != 0) {
         void* p = mpSelectionStreamers[0];
@@ -2636,15 +2636,15 @@ Simulator::cCityDisplayStrategy* Simulator::cCityDisplayStrategy::Ctor(Simulator
     EA::Messaging::IHandler* handler = (EA::Messaging::IHandler*)&mpIHandlerVtbl;
     mAutoHandler.mpServer = (EA::Messaging::Server*)ms;
     mAutoHandler.mpHandler = handler;
-    mAutoHandler.mpIdArray = g_1477fb0;
+    mAutoHandler.mpIdArray = gHandledMessageIds;
     mAutoHandler.mnIdArrayCount = 3;
     mAutoHandler.mnPriority = 0;
     if (ms != 0 && handler != 0) {
-        // Kept as a byte-stepped walk over g_1477fb0: indexing the array changed the loop's offsets that
+        // Kept as a byte-stepped walk over gHandledMessageIds: indexing the array changed the loop's offsets that
         // unmatched_check compares with retail (it walks by 4 up to 0xc), so the walk keeps retail's shape.
         int off = 0;
         do {
-            unsigned int id = *(unsigned int*)((char*)g_1477fb0 + off);
+            unsigned int id = *(unsigned int*)((char*)gHandledMessageIds + off);
             typedef void(__thiscall* Sub)(void*, void*, unsigned int);
             ((Sub)(*(void**)(*(char**)ms + 0x24)))(ms, handler, id);
             off += 4;
@@ -2653,7 +2653,7 @@ Simulator::cCityDisplayStrategy* Simulator::cCityDisplayStrategy::Ctor(Simulator
 
     float c = g_146138c;
     void* el = FUN_00b3d3e0();
-    *(void**)g_169ba4c = this;
+    gActiveCityDisplayStrategy = this;
     ((EventLogObj*)el)->Apply(0.0f, c);
 
     cSelectionEffectStreamer* o0 = AllocSelectionEffectStreamer_00f473a0(0x18, "Simulator/cSelectionEffectStreamer", 0, 0, 0, 0);
@@ -3170,3 +3170,13 @@ void cCityDisplayStrategy::DestroyAndRecreateCivUI(uint8_t bBuild)
     }
 }
 }  // namespace Simulator
+
+extern const float kNodeRatioThreshold = 0.15f;
+unsigned int gHandledMessageIds[3] = { 0x03deb129, 0x03deb12a, 0x061ed580 };
+extern const unsigned int kModeErrorReticleFlags[12] = {
+    0x26724527, 0x26724527, 0, 0x26724527, 0, 0, 0x26724527, 0, 0, 0x26724527, 0x26724527, 0 };
+extern const unsigned int kModeReticleEffectIds[12] = {
+    0xf301639e, 0xf301639e, 0xf301639e, 0x78beeec5, 0xf301639e, 0x78beeec5,
+    0xf301639e, 0xf301639e, 0x78beeec5, 0xf301639e, 0x78beeec5, 0xf301639e };
+extern const uint32_t kModeVisualEffectIds[12] = {
+    0, 0, 0, 0, 0xbcc0c425, 0, 0, 0xbcc0c425, 0, 0, 0, 0xbcc0c425 };

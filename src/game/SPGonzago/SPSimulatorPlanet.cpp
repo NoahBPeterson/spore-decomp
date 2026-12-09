@@ -175,11 +175,9 @@ Vec3*                  __cdecl Swarm_Normalize(Vec3*, void*);       // 0x006e6df
 extern const f32 g_f13eb1bc;   // 0x13eb1bc
 extern const f32 g_f13ec480;   // 0x13ec480  0.2f
 extern const f32 g_f1486110;   // 0x1486110  5.0f
-extern const f32 g_f1494fb8;   // 0x1494fb8  130.0f
-extern const f32 g_f16db418;   // 0x16db418
-extern const f32 g_f16db41c;   // 0x16db41c
-extern const f32 g_f16db420;   // 0x16db420
+extern const f32 kUFOTransitionDistanceOffset;
 struct ResourceKey { u32 k0, k1, k2; };   // 12 bytes
+extern Vec3 gUnsetArtifactPosition;       // the position that asks for a random spot
 struct RefObj {
     virtual void  v00();
     virtual void  v04();
@@ -2232,8 +2230,8 @@ cSPPlanetaryArtifact* cSPSimPlanetHighLOD_s00ff_5d20::SpawnArtifact(cArtifactPar
         key.k2 = 0;
         art->Set(pm->b12, &key, pm->w10, (pm->flags28 >> 1) & 1);
         art->m640 = pm->v18;
-        Vec3 v = { g_f16db418, g_f16db41c, g_f16db420 };
-        if (pm->x4 == g_f16db418 && pm->y8 == g_f16db41c && pm->z_c == g_f16db420) {
+        Vec3 v = { gUnsetArtifactPosition.x, gUnsetArtifactPosition.y, gUnsetArtifactPosition.z };
+        if (pm->x4 == gUnsetArtifactPosition.x && pm->y8 == gUnsetArtifactPosition.y && pm->z_c == gUnsetArtifactPosition.z) {
             for (u32 i = 0; i < 100; i++) {
                 Vec3* p = (Vec3*)mdl->FUN_00b81720(&key);
                 v = *p;
@@ -2320,7 +2318,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::ShowUFOForTransition()
     inv->m624 = 1;
     cHallSub* sub = (cHallSub*)((char*)hall + 0x34);
     inv->FUN_00c3aa40(&v, sub->v30());
-    inv->FUN_00c3daa0(sqrtf(v.z * v.z + v.x * v.x + v.y * v.y) + g_f1494fb8);
+    inv->FUN_00c3daa0(sqrtf(v.z * v.z + v.x * v.x + v.y * v.y) + kUFOTransitionDistanceOffset);
     inv->FUN_00c37130(1);
     f32 c = g_f13ec480;
     inv->m6b4 = c;
@@ -3984,3 +3982,6 @@ void cSPSimPlanetHighLOD_s00ff_b180::OnTick(uint32_t nTimeLo, uint32_t nTimeHi)
     EA::Messaging::GetServer()->v14(msg.mnKey, &msg, 0);
     msg.Destruct();
 }
+
+Vec3 gUnsetArtifactPosition;
+extern const f32 kUFOTransitionDistanceOffset = 130.0f;
