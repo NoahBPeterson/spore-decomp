@@ -699,7 +699,8 @@ void __cdecl FreeBuckets(void* p);                                            //
 // ---- items of slice s00ba0770 end
 
 // ---- items of slice s00ba2590 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int gRelationTierBounds[2] = { 1, 2 };   // [0] low bound of tier 1, [1] bound of tier 2
+extern int g_156c198;   // 0x156c198
+extern int g_156c194;   // 0x156c194
 void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int); // 0xf473a0
 void  __cdecl operator_delete__(void*);                    // 0xf47380
 void* __cdecl EA_Messaging_GetServer();                    // 0x883860
@@ -977,7 +978,7 @@ void* __cdecl SP_GetTerrainSphere(void* mgr);            // 0x00c3b0f0
 unsigned char gBannerListMatchActive;                  // re-entry guard of BannerList::Match
 extern float g_13eb1bc;                                // 0x13eb1bc -1.0f
 extern float g_1459c40;                                // 0x1459c40 64
-float gCellGridWorldSize = 1400.0f;                    // world extent covered by the 64-cell grid
+extern float g_156c638;                                // 0x156c638
 extern unsigned char g_1654c05;                        // 0x1654c05 game-mode tag
 void*    __cdecl FUN_005c65e0(void*);                  // 0x5c65e0 cCivData::GetCities
 void*    __cdecl FUN_00b5b800();                       // 0xb5b800 GetCurrentGameMode
@@ -1059,8 +1060,8 @@ int FUN_00ba6b40(int* vec, int start, void* civ, float threshold);  // 0x00ba6b4
 // ---- items of slice s00ba7720 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_01689c4c;
 extern float DAT_01471064;
-float gConeAxes[6] = { 1.0f, 0.0f, 0.0f,    // tilt axis (x)
-                       0.0f, 0.0f, 1.0f };  // cone axis (z)
+extern float DAT_0156c52c, DAT_0156c530, DAT_0156c534;
+extern float DAT_0156c538, DAT_0156c53c, DAT_0156c540;
 void* operator_new(uint size, const char* pName, int a, int b, int c, int d); // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode* p);                                           // 0x00921580
@@ -2169,7 +2170,7 @@ int __stdcall FUN_00ba27b0(void* a, void* b)
 {
   int s = ((RelCmp*)a)->Cmp(b);
   int v;
-  if (s < gRelationTierBounds[1]) v = (s >= gRelationTierBounds[0]) ? 1 : 0;
+  if (s < g_156c198) v = (s >= g_156c194) ? 1 : 0;
   else v = 2;
   if (*(int*)((char*)a + 0xb20) == *(int*)((char*)b + 0xb20)) return 6;
   if (((RelFlagA*)a)->Get() && v >= 1) return 2;
@@ -3410,7 +3411,7 @@ void Vec50Obj::Erase(int value)
 // @ 0x00ba7100
 void FUN_00ba7100(float* pos, int* outx, int* outy)
 {
-  float s = 64.0f / gCellGridWorldSize;
+  float s = 64.0f / g_156c638;
   int x = (int)(pos[0] * s) + 0x20;
   int y = (int)(pos[1] * s) + 0x20;
   int z = 0;
@@ -3754,8 +3755,6 @@ HashTableCtl* HashTableCtl::Reset()
     return this;
 }
 
-uint gPropertyListGroupId = 0x408a0000;
-
 // @ 0x00ba7c20
 void LoadAndRegisterPropertyList(void* self, uint param2)
 {
@@ -3764,7 +3763,7 @@ void LoadAndRegisterPropertyList(void* self, uint param2)
     struct Key { uint a, b, c; } key;
     key.a = param2;
     key.b = 0x366a930d;
-    key.c = gPropertyListGroupId;
+    key.c = *(uint*)0x0156c5f4;
 
     void* res = 0;
     ((void(*)(void*, void*, void*, void*, void*, void*, void*))(*(void***)mgr)[3])
@@ -4004,12 +4003,12 @@ float* RandomConeDirection(float* out, float spread)
     float sinB = sinf(b);
     float cosB = cosf(b);
 
-    float x = gConeAxes[3] * sinB;
-    float y = gConeAxes[4] * sinB;
-    float z = gConeAxes[5] * sinB;
-    float w = sinA * gConeAxes[0];
-    float u = sinA * gConeAxes[1];
-    float v = sinA * gConeAxes[2];
+    float x = DAT_0156c538 * sinB;
+    float y = DAT_0156c53c * sinB;
+    float z = DAT_0156c540 * sinB;
+    float w = sinA * DAT_0156c52c;
+    float u = sinA * DAT_0156c530;
+    float v = sinA * DAT_0156c534;
 
     float c0 = z * u - y * v;
     float c1 = x * v - z * w;
@@ -4020,7 +4019,7 @@ float* RandomConeDirection(float* out, float spread)
     out[2] = (z * cosA + cosB * v) + c2;
     out[3] = cosB * cosA - ((z * v + y * u) + x * w);
 
-    void* r = FUN_0059aed0(&c0, &gConeAxes[3], out);
+    void* r = FUN_0059aed0(&c0, &DAT_0156c538, out);
     float* rr = (float*)r;
     out[0] = rr[0];
     out[1] = rr[1];
