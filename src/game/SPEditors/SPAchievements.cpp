@@ -15,7 +15,7 @@ extern "C" char g_140116c[];
 
 // unnamed retail callees and globals (address in the comment)
 extern void EA_IO_WriteUint32(void* w, void* p, int n, int a); // 0x0093aa70
-extern char g_1529330;   // [0x01529330]
+char gAchievementsDataSerializer[0x2704];
 #include <string.h>
 #include <wchar.h>
 #include "EA/UTFWinExtras/WinXHTML.h"
@@ -612,7 +612,7 @@ void CVarList::Serialize(int* io)
         }
     }
     SP::cVarListSerializer serializer(this,
-        reinterpret_cast<SP::cDataSerializerGeneric*>(&g_1529330),
+        reinterpret_cast<SP::cDataSerializerGeneric*>(&gAchievementsDataSerializer),
         SP::cVarListSerializer::kSignature);
     serializer.Serialize(*reinterpret_cast<SP::cIObjectDatabaseOStream*>(io));
 }
