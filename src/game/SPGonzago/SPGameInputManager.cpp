@@ -838,19 +838,24 @@ void cStateMachineHost::ParseLine(cArguments_s00b1_c8d0& args)
 
     int messageId = 0;
     int messageParam = 666;
+    bool knownMessage = true;
     p = args.OptionArguments("Message", &count, 1, 2);
     if (p) {
       eastl::string messageName(p[0]);
       StringIntMap::iterator it = gMessageNames.find(messageName);
-      if (it == gMessageNames.end()) goto done;  // unknown message: no transition
-      messageId = it->second;
-      if (count > 1)
-        messageParam = gScriptParser->ParseInt(p[1]);
-      else if (eventType == 9)
-        messageParam = eventMessage;
+      if (it == gMessageNames.end()) {
+        knownMessage = false;  // unknown message: no transition
+      } else {
+        messageId = it->second;
+        if (count > 1)
+          messageParam = gScriptParser->ParseInt(p[1]);
+        else if (eventType == 9)
+          messageParam = eventMessage;
+      }
     }
 
-    if (args.HasArgument("Push")) {
+    if (!knownMessage) {
+    } else if (args.HasArgument("Push")) {
       args.OptionArguments("Push", 0);
       AddTransition(fromState, eventType, keyMod, eventValue, object, objectFlags, messageId, messageParam, toState,
                     longMouseMove, comment, 1);
@@ -862,6 +867,5 @@ void cStateMachineHost::ParseLine(cArguments_s00b1_c8d0& args)
       AddTransition(fromState, eventType, keyMod, eventValue, object, objectFlags, messageId, messageParam, toState,
                     longMouseMove, comment, 0);
     }
-  done:;
   }
 }
