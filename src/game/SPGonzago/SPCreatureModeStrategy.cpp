@@ -1798,6 +1798,7 @@ extern "C" float       __cdecl FUN_00d2e350();          // 0x00d2e350
 double GetTierHeight(int tier);  // 0x00d2e380
 extern "C" float       __cdecl FUN_00d2e480(float);     // 0x00d2e480
 extern "C" void        __cdecl FUN_00d2e720();          // 0x00d2e720
+extern "C" float       __cdecl FUN_00d2e800(int);       // 0x00d2e800
 int GetTierForTerrain();  // 0x00d2e830
 extern "C" void* __cdecl op_new(unsigned, const char*, int, int, const char*, int);
 extern "C" void  __cdecl op_delete_array(void*);
@@ -6223,9 +6224,9 @@ void __cdecl FUN_00d3fcf0()
 
     float fa = FUN_00c0b440(mode);
     float fb = FUN_00c0b440(level);
-    float fc = GetRecomputedZoom(0);
+    float fc = FUN_00d2e800(0);
     FUN_00d2e720();
-    float fd = GetRecomputedZoom(0);
+    float fd = FUN_00d2e800(0);
     float scale = (fa / fb) / fc * fd;
 
     NounVec_s00d3_f9e0* vec = SP_NounManager()->GetGameDataVector(0x00cd7d10, 0x00d3d420, 0x00ace0f0,
