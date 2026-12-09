@@ -31,7 +31,6 @@
 #include "eastl/allocator.h"
 #include "SP/GameMode.h"
 #include "SP/EditorBaseHelpers.h"
-#include "Spui/cUIHints.h"
 using eastl::allocator;
 using SP::cSPUIAssetBrowserCallback;
 using EA::UTFWin::IWinProc;
@@ -729,7 +728,13 @@ namespace SP {
 IGameCamera* CameraManager();  // FUN_0067dd50
 }
 namespace SP {
-cUIHints* Renderer();  // 0x0067cac0
+class cRenderer_s005d_cd80 {
+ public:
+  void SetPaused(bool a, bool b);  // FUN_0067c420
+};
+}
+namespace SP {
+cRenderer_s005d_cd80* Renderer();  // FUN_0067cac0
 }
 namespace SP {
 class cAudioState {
@@ -1259,6 +1264,8 @@ ConfigMgr* __cdecl GetConfigManager();   // 0x67dd30
 AudioSys* __cdecl GetSystemAT();   // 0xa206f0
 uint32_t __cdecl RemapTypeId(uint32_t t);   // 0x432f10
 EditorRes* __cdecl interface_cast_EditorRes(Res** r);   // 0x421eb0
+struct Obj67 { void FUN_0067c830(); };
+Obj67* __stdcall FUN_0067cac0(uint32_t id);
 struct Obj45 { void FUN_0045ae10(); };
 Obj45* __stdcall FUN_00401050(uint32_t id, int x);
 void __cdecl CalloutMessageBox(void* where, const Key12* key);   // 0x809db0
@@ -1987,7 +1994,7 @@ void cSPEditorUI_s005d_cd80::SetPaintMode(bool paint)
 {
   IWindow_s005d_cd80* w = FindWindowByID(0x47bc920);
   if (w && (bool)(w->GetFlags() & 1) != paint) {
-    Renderer()->SetEnabled(!paint, true);
+    Renderer()->SetPaused(!paint, true);
     SPUIHelpers::GetLayoutManager();
     if (paint) {
       CameraManager()->PushInputMode(0x16, 2);
@@ -2424,7 +2431,7 @@ void EUI::FUN_005dec10(uint32_t a)
                     if (app->FUN_00573050()) {
                         app->SetCurrentConfig(cfg, mkey);
                     } else {
-                        SP::Renderer()->TriggerHint(0xffc453c6);
+                        FUN_0067cac0(0xffc453c6)->FUN_0067c830();
                     }
                     if (res) res->Release();
                     return;
@@ -2779,7 +2786,7 @@ bool EUI::FUN_005df8f0(Key12 key)
             if (!app->FUN_00573070(er)) {
                 md0 = 0;
             } else if (!app->FUN_00573050()) {
-                SP::Renderer()->TriggerHint(0xffc453c6);
+                FUN_0067cac0(0xffc453c6)->FUN_0067c830();
                 if (res) res->Release();
                 return false;
             }
