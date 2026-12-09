@@ -62,6 +62,7 @@ class fixed_vector<int, 16, true, allocator> : public fixed_vector_base_int<int>
 #include "SP/cSPEditorExportCreatureModel.h"
 #include "SP/cSPEditorModel.h"
 #include "SP/cSPEditorSkinPart.h"
+#include "SP/EditorUtils/EditorExportUtilities.h"
 #include "SP/cSerializedEditorBlock.h"
 #include "SP/cTextureInstance.h"
 #include "SP/tMDUByte4.h"
@@ -1394,7 +1395,7 @@ struct cMeshRef {
     cMesh* operator->() const { return p; }
 };
 struct cPaintSystemZPR {
-    void BuildMeshes(cRetailSkinPart* src, cMesh** ppMesh); // 0x00525360
+    void BuildMeshes(SP::cSPEditorSkinPart* src, cMesh** ppMesh); // 0x00525360
 };
 cPaintSystemZPR* GetPaintSystemZPR();              // 0x00401080
 
@@ -1603,7 +1604,7 @@ void OffsetBoneSubtree(cRetailCreatureBlock* bones, int count, int root, Vec3Cop
 const char* LookupCapabilityName(int key);                                               // 0x00461520
 void RegisterCreatureModels(int a, unsigned int flags, int c, int d, int e);             // 0x004615e0
 bool BlockOrAncestorHasFlag(cRetailEditorBlock* b);                                      // 0x0046b7b0
-Vec3Copy* ComputeEditorModelOffset(Vec3Copy* out, SP::cSPEditorModel* model, int flags); // 0x0046b8e0
+cSPVector3* ComputeEditorModelOffset(cSPVector3* out, SP::cSPEditorModel* model, int flags); // 0x0046b8e0
 float MaxVec4Component(Vec4Box* p);                                                      // 0x00470f20
 Vec2Copy* ComputeBoundsHeightSlice(Vec2Copy* out, cSPBoundingBox* a, int na, cSPBoundingBox* b, int nb, float z); // 0x00470bd0
 void DumpZPR_M0(FILE* f, cMeshGroupRefVec meshesIn, int& numPrimTris,
@@ -3627,7 +3628,7 @@ Vec3Expr operator/(const cSPVector3& a, const float& s); // 0x00453880
 Vec3Expr operator-(const Vec3Copy& a);                   // 0x00422020
 
 // @ 0x0046b8e0
-Vec3Copy* ComputeEditorModelOffset(Vec3Copy* out, SP::cSPEditorModel* model, int flags)
+cSPVector3* ComputeEditorModelOffset(cSPVector3* out, SP::cSPEditorModel* model, int flags)
 {
     float vSum = kFloatZero;
     cSPVector3 sumC(*(const cSPVector3*)&kZeroVec3);
@@ -3701,7 +3702,7 @@ Vec3Copy* ComputeEditorModelOffset(Vec3Copy* out, SP::cSPEditorModel* model, int
 }
 
 // @ 0x0046bfd0
-Vec3Copy* GetEditorModelTranslationOffset(Vec3Copy* out, SP::cSPEditorModel* model)
+cSPVector3* GetEditorModelTranslationOffset(cSPVector3* out, SP::cSPEditorModel* model)
 {
     ComputeEditorModelOffset(out, model, (int)model->GetTranslationOptions());
     return out;
@@ -4079,7 +4080,7 @@ void ExportCreatureBlocksFile(const wchar_t* baseName, cRetailExportCreatureMode
 
 // @ 0x0046eae0
 namespace SP { namespace EditorUtils {
-void DumpEditorModelZPR(cRetailSkinPart* src, const wchar_t* name)
+void ExportCurrentCreatureToZPR(SP::cSPEditorSkinPart* src, const wchar_t* name)
 {
     cMeshRef offset;
     GetPaintSystemZPR()->BuildMeshes(src, offset.Reset());
@@ -4103,7 +4104,7 @@ void DumpEditorModelZPR(cRetailSkinPart* src, const wchar_t* name)
     hi->mRanges.push_back(cPrimRange(4, 0, 0, owner, 0));
     cMeshGroupRefVec g((AllocTag()));
     g.push_back(hi);
-    DumpZPR(g, src->GetTexture()->GetRasterForRender(), name);
+    DumpZPR(g, src->mDiffuseTex->GetRasterForRender(), name);
 }
 }}
 
