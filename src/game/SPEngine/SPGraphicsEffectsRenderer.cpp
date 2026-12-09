@@ -114,11 +114,10 @@ extern float     g_16f96a8;                      // 0x016f96a8 material colour
 extern float     g_16f96ac;
 extern float     g_16f96b0;
 extern float     g_16f96b4;
-extern uint32_t  g_140aef8;                      // 0x0140aef8 reset colour
+extern const float kResetMaterialColor[4] = {1.0f, 1.0f, 1.0f, 1.0f};   // opaque white, applied after each draw
 extern float     g_RealOne;                      // 0x01485720 _HK_REAL_ONE
 extern float     g_RealHalf;                      // 0x01471064
 extern void*     g_15fd918;                      // 0x015fd918 property list
-extern const wchar_t g_140af84[];                // 0x0140af84 L"Arial"
 extern const char    g_13eb8a4[];                // 0x013eb8a4 "Graphics"
 extern const char g_matName7cc0[];
 struct Inner7cB { void FI(int); };   // 0x0076cd30 (the second object's update)
@@ -1882,7 +1881,7 @@ struct Box3 { V3 mMin, mMax; };
 // ---- items of slice s006eae40 end
 
 // ---- items of slice s006ec0c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int    f_7c3af0(int);
+extern int    f_7c3af0(const char*);
 extern void   f_6ebd20(int, int);
 extern void   f_6f66a0(int*);
 extern void   f_grow4(void*, int*);
@@ -2555,7 +2554,7 @@ void Host3::Method7110(int arg)
         if (sh2 != 0) ShaderDataState_Push(sh2, 0);
         FUN_011f9710(*(void**)it, 0);
         if (st->m_softStateDirty & 0x10)
-            EmbeddedState_SetMaterialColor(st, &g_140aef8);
+            EmbeddedState_SetMaterialColor(st, kResetMaterialColor);
         SP_PopShaderData();
         it = (Record12*)((uint8_t*)it + 0xc);
     } while (it != end);
@@ -2600,7 +2599,7 @@ void Host3::Method7270(void* boxState, void* arg)
         RW_SetActiveVertexDescriptor((void*)vd, 0);
         FUN_011f9710(box, 0);
         if (st->m_softStateDirty & 0x10)
-            EmbeddedState_SetMaterialColor(st, &g_140aef8);
+            EmbeddedState_SetMaterialColor(st, kResetMaterialColor);
         SP_PopShaderData();
         it = (Record12*)((uint8_t*)it + 0xc);
     } while (it != end);
@@ -2789,7 +2788,7 @@ void Host3::Method78b0(void* a, void* b, int c)
             Elemc0* e = (Elemc0*)((uint8_t*)m224 + off);
             if (e->enabled != 0) {
                 if ((e->styleA0 & e->styleA4) == 0xffffffffu) {
-                    TextRenderer_SetFontName(m204, g_140af84);
+                    TextRenderer_SetFontName(m204, L"Arial");
                     TextRenderer_SetFontSize(m204, e->fontA8);
                 } else {
                     TextRenderer_SetStyle(m204, (int)e->styleA0);
@@ -5041,8 +5040,14 @@ void S8::me90(int n, int* a, int* b)
     } while (n != 0);
 }
 
-extern "C" int g_1533cd0[10];   // 0x01533cd0 effect-resource ids (first list)
-extern "C" int g_1533ca8[10];   // 0x01533ca8 effect-resource ids (second list)
+const char* kInstancingTestVertexFormats[10] = {   // vertex formats of the instancing test descriptors
+    "V3FN4BT2F", "V3FN4BG4BT2F", "V3FN4BG4BT2FI4BW4B", "V3FN4BT2FI4B", "V3FN4B",
+    "V3FN3FT2F", "V3FN3FG3FT2F", "V3FN3FG3FT2FI4SW4F", "V3FN3FT2FI4S", "V3FN3F"};
+const char* kInstancingDispatchVertexFormats[10] = {   // the same formats with the instancing stream appended
+    "V3FN4BT2FSTRT4FT4FT4FT4B", "V3FN4BG4BT2FSTRT4FT4FT4FT4B", "V3FN4BG4BT2FI4BW4BSTRT4FT4FT4FT4B",
+    "V3FN4BT2FI4BSTRT4FT4FT4FT4B", "V3FN4BT0FSTRT4FT4FT4FT4B", "V3FN3FT2FSTRT4FT4FT4FT4B",
+    "V3FN3FG3FT2FSTRT4FT4FT4FT4B", "V3FN3FG3FT2FI4SW4FSTRT4FT4FT4FT4B", "V3FN3FT2FI4SSTRT4FT4FT4FT4B",
+    "V3FN3FT0FSTRT4FT4FT4FT4B"};
 struct VecInt {
     int* b;
     int* e;
@@ -5063,9 +5068,9 @@ void S8::mf10(int)
 {
     char* self = (char*)this;
     for (unsigned i = 0; i < 10; ++i)
-        ((VecInt*)(self + 0x30d54))->push_back(f_7c3af0(g_1533cd0[i]));
+        ((VecInt*)(self + 0x30d54))->push_back(f_7c3af0(kInstancingTestVertexFormats[i]));
     for (unsigned i = 0; i < 10; ++i)
-        ((VecInt*)(self + 0x30d68))->push_back(f_7c3af0(g_1533ca8[i]));
+        ((VecInt*)(self + 0x30d68))->push_back(f_7c3af0(kInstancingDispatchVertexFormats[i]));
 }
 
 struct Mfc0Str {          // string header at +0x04 (begin/end/capacity)
