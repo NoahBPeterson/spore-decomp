@@ -300,7 +300,7 @@ bool cSPMission::IsVisibleInUI()
 {
     bool visible = true;
     if (mpPropertyList180 != 0) {
-        cProperty* prop;
+        MissionBoolProperty* prop;
         if (mpPropertyList180->GetProperty(0x05590946, &prop)) {
             if (prop->mType12 == 1)
                 visible = *prop->GetBool();
@@ -427,7 +427,7 @@ u32 cSPMission_s00c4_5860::CalculateDuration()
             owner->GetWeaponryLevel();
         }
     }
-    cTerrainSphere* sphere = ((cNounManager*)NounManager())->GetCurrentTerrainSphere();
+    cTerrainSphere* sphere = ((MissionNounManager*)NounManager())->GetCurrentTerrainSphere();
     f32 scale = sphere->GetValue(0x77174715);
     f32 total = (scale * duration) * g_missionTimeScale;
     u32 v = (u32)(i64)total;
@@ -1408,12 +1408,12 @@ void cSPMission_s00c4_7a10::TriggerUIUpdate()
 // @ 0x00c483d0
 void cSPMission_s00c4_7a10::DataExportOnInit()
 {
-    if (((PropertyList*)mProps180)->v7(0xf924ecff)) {
+    if (((MissionPropertyList*)mProps180)->v7(0xf924ecff)) {
         uint32_t key = 0;
         SP::GetPropertyAsKeyInstance(mProps180, 0xf924ecff, &key);
         ExportPlanet(mField1E8, key);
     }
-    if (((PropertyList*)mProps180)->v7(0xf924ed00)) {
+    if (((MissionPropertyList*)mProps180)->v7(0xf924ed00)) {
         uint32_t key = 0;
         SP::GetPropertyAsKeyInstance(mProps180, 0xf924ed00, &key);
         ExportSpecies(mField16C, key);
@@ -1508,7 +1508,7 @@ bool cSPMission_s00c4_7a10::PickPlanetClue()
 }
 
 // @ 0x00c486f0
-void cSPMission_s00c4_7a10::FUN_00c486f0(WString* out)
+void cSPMission_s00c4_7a10::FUN_00c486f0(MissionWideString* out)
 {
     Empire* empire = (Empire*)FUN_00c452a0();
     if (empire == 0) {
@@ -1518,13 +1518,13 @@ void cSPMission_s00c4_7a10::FUN_00c486f0(WString* out)
     if (species == 0) {
         return;
     }
-    WString* name = species->FUN_00bb9de0();
+    MissionWideString* name = species->FUN_00bb9de0();
     const wchar_t* text = name->mBegin;
     out->assign(text, text + WcsLen(text));
 }
 
 // @ 0x00c48740
-void cSPMission_s00c4_7a10::FUN_00c48740(WString* out)
+void cSPMission_s00c4_7a10::FUN_00c48740(MissionWideString* out)
 {
     Empire* empire = (Empire*)GetOwnerEmpire();
     if (empire == 0) {
@@ -1534,13 +1534,13 @@ void cSPMission_s00c4_7a10::FUN_00c48740(WString* out)
     if (species == 0) {
         return;
     }
-    WString* name = species->FUN_00bb9de0();
+    MissionWideString* name = species->FUN_00bb9de0();
     const wchar_t* text = name->mBegin;
     out->assign(text, text + WcsLen(text));
 }
 
 // @ 0x00c48790
-void cSPMission_s00c4_7a10::FUN_00c48790(WString* out)
+void cSPMission_s00c4_7a10::FUN_00c48790(MissionWideString* out)
 {
     cString_s006b_47a0* label;
     if ((mFlags130 & 1) != 0) {
@@ -1553,7 +1553,7 @@ void cSPMission_s00c4_7a10::FUN_00c48790(WString* out)
 }
 
 // @ 0x00c487d0
-void cSPMission_s00c4_7a10::GetText(WString* out, int32_t textStyle)
+void cSPMission_s00c4_7a10::GetText(MissionWideString* out, int32_t textStyle)
 {
     void* context = pv41();
     void* savedContext = g_pTokenTranslator->mField18;
@@ -1588,7 +1588,7 @@ void cSPMission_s00c4_7a10::GetText(WString* out, int32_t textStyle)
 }
 
 // @ 0x00c48900
-void cSPMission_s00c4_7a10::FUN_00c48900(WString* out)
+void cSPMission_s00c4_7a10::FUN_00c48900(MissionWideString* out)
 {
     if (mPlanet9C == 0) {
         return;
@@ -1597,17 +1597,17 @@ void cSPMission_s00c4_7a10::FUN_00c48900(WString* out)
     if (holder == 0) {
         return;
     }
-    WString* name = holder->FUN_00bb9de0();
+    MissionWideString* name = holder->FUN_00bb9de0();
     out->assign(name->mBegin, name->mEnd);
 }
 
 // @ 0x00c48940
-void cSPMission_s00c4_7a10::FUN_00c48940(WString* out)
+void cSPMission_s00c4_7a10::FUN_00c48940(MissionWideString* out)
 {
     if (mPlanet9C == 0) {
         return;
     }
-    WString* name = ((cPlanet_s00c4_7a10*)mPlanet9C)->GetName();
+    MissionWideString* name = ((cPlanet_s00c4_7a10*)mPlanet9C)->GetName();
     if (name == out) {
         return;
     }
@@ -1615,7 +1615,7 @@ void cSPMission_s00c4_7a10::FUN_00c48940(WString* out)
 }
 
 // @ 0x00c48970
-void SPObject::FUN_00c48970(int idx, WStr* out)
+void SPObject::FUN_00c48970(int idx, MissionWideStringAlloc* out)
 {
     int v = (int)mArrE0[idx];
     if (v == 0)
@@ -1651,7 +1651,7 @@ void SPObject::FUN_00c48970(int idx, WStr* out)
 }
 
 // @ 0x00c48a90
-void SPObject::FUN_00c48a90(WStr* out)
+void SPObject::FUN_00c48a90(MissionWideStringAlloc* out)
 {
     int i = mFieldFC;
     if (i < 0)
@@ -1664,7 +1664,7 @@ void SPObject::FUN_00c48a90(WStr* out)
 }
 
 // @ 0x00c48ae0
-void SPObject::FUN_00c48ae0(WStr* out)
+void SPObject::FUN_00c48ae0(MissionWideStringAlloc* out)
 {
     switch (mKindF8) {
     case 1:
@@ -1705,14 +1705,14 @@ void SPObject::FUN_00c48ba0(int arg)
     }}
 
 // @ 0x00c48c20
-void SPObject::GetRewardsNames(WStr* out)
+void SPObject::GetRewardsNames(MissionWideStringAlloc* out)
 {
     bool b3 = !(mStarClueA4 == *(u32*)0x168e844 &&
                 mStarClueA8 == *(u32*)0x168e848 &&
                 mStarClueAC == *(u32*)0x168e84c);
     bool b2 = mFieldA0 > 0.0f;
     if (b3) {
-        WStr temp;
+        MissionWideStringAlloc temp;
         temp.mpBegin = 0;
         temp.mpEnd = 0;
         temp.mpCapacity = 0;
@@ -1732,7 +1732,7 @@ void SPObject::GetRewardsNames(WStr* out)
 }
 
 // @ 0x00c48d40
-void SPObject::GetUITitle(WStr* out)
+void SPObject::GetUITitle(MissionWideStringAlloc* out)
 {
     if (mStr14C.mpBegin == mStr14C.mpEnd) {
         if (VT_F8(this) == 0)
@@ -1747,7 +1747,7 @@ void SPObject::GetUITitle(WStr* out)
 }
 
 // @ 0x00c48db0
-void SPObject::FUN_00c48db0(WStr* out)
+void SPObject::FUN_00c48db0(MissionWideStringAlloc* out)
 {
     if (mGroup84 == 3) {
         if (VT_F8(this) == 0)
@@ -1758,7 +1758,7 @@ void SPObject::FUN_00c48db0(WStr* out)
 }
 
 // @ 0x00c48e00
-void SPObject::FUN_00c48e00(WStr* out)
+void SPObject::FUN_00c48e00(MissionWideStringAlloc* out)
 {
     if (mGroup84 == 3) {
         if (VT_F8(this) == 0)
@@ -1870,7 +1870,7 @@ void SPObject::FUN_00c490e0(u32 arg)
 }
 
 // @ 0x00c49140
-void SPObject::FUN_00c49140(WStr* out)
+void SPObject::FUN_00c49140(MissionWideStringAlloc* out)
 {
     CivData* o = (CivData*)GetCivData();
     if (o) {
@@ -1880,7 +1880,7 @@ void SPObject::FUN_00c49140(WStr* out)
 }
 
 // @ 0x00c49180
-void SPObject::FUN_00c49180(WStr* out)
+void SPObject::FUN_00c49180(MissionWideStringAlloc* out)
 {
     CivData* o = (CivData*)GetOwnerEmpire();
     if (o) {
@@ -1890,7 +1890,7 @@ void SPObject::FUN_00c49180(WStr* out)
 }
 
 // @ 0x00c491c0
-int SPObject::GetTagString(u32 tag, WStr* out)
+int SPObject::GetTagString(u32 tag, MissionWideStringAlloc* out)
 {
     wchar_t buf[64];
 
@@ -1900,7 +1900,7 @@ int SPObject::GetTagString(u32 tag, WStr* out)
             if (sorter) {
                 void* r = ((SorterObj*)sorter)->operator()();
                 if (r) {
-                    WStr* w = ((SorterObj*)r)->FUN_00bb9de0();
+                    MissionWideStringAlloc* w = ((SorterObj*)r)->FUN_00bb9de0();
                     out->assign(w->mpBegin, w->mpEnd);
                 }
             }
@@ -1910,7 +1910,7 @@ int SPObject::GetTagString(u32 tag, WStr* out)
 
     if (tag == 0xa499e2f0) {
         if (mpTargetPlanet) {
-            WStr* name = ((PlanetObj*)mpTargetPlanet)->GetName();
+            MissionWideStringAlloc* name = ((PlanetObj*)mpTargetPlanet)->GetName();
             if (name != out)
                 out->assign(name->mpBegin, name->mpEnd);
         }
@@ -2079,7 +2079,7 @@ void SPObject::PickRewardUnlockTools()
 }
 
 // @ 0x00c49800
-void SPObject::FUN_00c49800(WStr* out)
+void SPObject::FUN_00c49800(MissionWideStringAlloc* out)
 {
     float f = mFieldC8;
     int i = SseCeilToInt(f);
@@ -2087,7 +2087,7 @@ void SPObject::FUN_00c49800(WStr* out)
 }
 
 // @ 0x00c49840
-void SPObject::FUN_00c49840(WStr* out)
+void SPObject::FUN_00c49840(MissionWideStringAlloc* out)
 {
     float value = mFieldC8;
     // Retail computes both interval bounds before formatting the lower bound.
@@ -2097,7 +2097,7 @@ void SPObject::FUN_00c49840(WStr* out)
 }
 
 // @ 0x00c49890
-void SPObject::FUN_00c49890(WStr* out)
+void SPObject::FUN_00c49890(MissionWideStringAlloc* out)
 {
     float value = mFieldC8;
     // Retail computes both interval bounds before formatting the upper bound.
