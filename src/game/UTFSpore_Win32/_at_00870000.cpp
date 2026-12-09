@@ -6,8 +6,6 @@ extern "C" size_t __cdecl wcslen(const wchar_t*);
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include "EA/Gimex/Gimex.h"
-#include "EA/IO/IStream.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern const int g_01424c88[];   // base_length   0x1424c88
@@ -22,9 +20,10 @@ extern const int g_01424d00[];   // base_dist     0x1424d00
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
+void  operator_delete__(void* p);                                            // 0xf47380
 bool  FUN_0087cc80(void* file, char* out, int n);   // 0x0087cc80
-EA::Gimex::Importer* FUN_0087cd10(const char* name); // 0x0087cd10
-EA::Gimex::Exporter* FUN_0087cd80(const char* name); // 0x0087cd80
+void* FUN_0087cd10(const char* name);               // 0x0087cd10
+void* FUN_0087cd80(const char* name);               // 0x0087cd80
 namespace EA {
 namespace Text {
     int ConvertEncoding(const wchar_t* src, int count, int enc, char* dst, int* dstLen, int flags); // 0x93c950
@@ -89,6 +88,39 @@ static unsigned bi_reverse(unsigned code, int len) {
     } while (--len > 0);
     return res >> 1;
 }
+void* g_0165039c;   // 0x165039c  list of importer formats
+void* g_01650398;   // 0x1650398  list of importer formats (B)
+struct FmtTable {
+    void* f00; void* f04; void* f08;
+    void* f0c; void* f10; void* f14; void* f18; void* f1c;
+};
+struct Stream {
+    void** vtbl;   // +0
+    void*  file;   // +4
+    void*  fmt;    // +8
+    int    handle; // +0xc
+    u8     open;   // +0x10
+
+    char AttachA(void* p);                        // ce00
+    char OpenA(int* pResult);                     // ce60
+    bool CloseA();                                // ce90
+    int  CallA(int p);                            // ced0
+    bool ReadA(int a, int b, int c);              // cf00
+    char AttachB(void* p);                        // cf60
+    char OpenB(int arg);                          // cfc0
+    bool CloseB();                                // cff0
+    bool ReadB(int a, int b, int c);              // d030
+    bool OpenByIdA(int type, int* pResult);       // d0b0
+    char OpenByNameA(const wchar_t* name, int* pResult); // d1c0
+    char OpenByIdB(int type, int arg);            // d2a0
+    char OpenByNameB(const wchar_t* name, int arg);// d360
+    void DestroyA();                              // d070
+    void DestroyB();                              // d260
+    void* ScalarDeleteA(unsigned flags);          // d400
+    void* ScalarDeleteB(unsigned flags);          // d450
+};
+void* g_01424e20[16];   // 0x1424e20  A vtable
+void* g_01424e40[16];   // 0x1424e40  B vtable
 // ---- items of slice s0087bdc0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -179,236 +211,270 @@ bool FUN_0087cc80(void* file, char* out, int n)
     return false;
 }
 
-namespace EA {
-namespace Gimex {
-
-Importer* Importer::mpImports;
-Exporter* Exporter::mpExports;
-
 // @ 0x0087cde0
-Reader::Reader()
+Stream* __fastcall Stream_CtorA(Stream* self)
 {
-    mpInputStream = 0;
-    mpImporter = 0;
-    mpGInstance = 0;
-    mbReadActive = false;
+    self->vtbl = g_01424e20;
+    self->file = 0;
+    self->fmt = 0;
+    self->handle = 0;
+    self->open = 0;
+    return self;
 }
 
 // @ 0x0087ce00
-bool Reader::SetInput(EA::IO::IStream* stream)
+char Stream::AttachA(void* p)
 {
-    if (mbReadActive) EndRead();
-    bool ok = false;
-    if (stream) {
-        ok = (stream->GetAccessFlags() & 1) != 0;
-        if (ok) stream->AddRef();
-        else stream = 0;
+    if (open) ((int(__thiscall*)(void*))vtbl[7])(this);
+    char b = 0;
+    if (p) {
+        int r = ((int(__thiscall*)(void*))((void**)*(void**)p)[4])(p);
+        b = (char)(r & 1);
+        if (b) ((void(__thiscall*)(void*))((void**)*(void**)p)[1])(p);
+        else p = 0;
     }
-    if (mpInputStream) mpInputStream->Release();
-    mpInputStream = stream;
-    return ok;
+    if (file) ((void(__thiscall*)(void*))((void**)*(void**)file)[2])(file);
+    file = p;
+    return b;
 }
 
 // @ 0x0087ce60
-bool Reader::DoBeginRead(unsigned& result)
+char Stream::OpenA(int* pResult)
 {
-    result = mpImporter->mpOpen(&mpGInstance, mpInputStream, 0, true);
-    mbReadActive = (mpGInstance != 0);
-    return mbReadActive;
+    int r;
+    r = ((int(__stdcall*)(int*, void*, int, int))((FmtTable*)fmt)->f10)(&handle, file, 0, 1);
+    *pResult = r;
+    open = (handle != 0);
+    return open;
 }
 
 // @ 0x0087ce90
-bool Reader::EndRead()
+bool Stream::CloseA()
 {
-    if (mbReadActive) {
-        if (mpGInstance && mpImporter) mpImporter->mpClose(mpGInstance);
-        mpGInstance = 0;
-        mbReadActive = false;
-        mpImporter = 0;
+    if (open) {
+        if (handle && fmt) ((void(__stdcall*)(int))((FmtTable*)fmt)->f1c)(handle);
+        handle = 0;
+        open = 0;
+        fmt = 0;
     }
     return false;
 }
 
 // @ 0x0087ced0
-Info* Reader::GetFrameInfo(unsigned frame)
+int Stream::CallA(int p)
 {
-    if (mpImporter) return mpImporter->mpInfo(mpGInstance, frame);
+    if (fmt) return ((int(__stdcall*)(int, int))((FmtTable*)fmt)->f14)(handle, p);
     return 0;
 }
 
 // @ 0x0087cf00
-bool Reader::GetFramePixels(Info* info, void* pixels, unsigned pitch)
+bool Stream::ReadA(int a, int b, int c)
 {
-    if (!mbReadActive || !mpImporter) return false;
-    int r = mpImporter->mpRead(mpGInstance, info, pixels, pitch);
+    if (!open || !fmt) return false;
+    int r = ((int(__stdcall*)(int, int, int, int))((FmtTable*)fmt)->f18)(handle, a, b, c);
     return r != 0;
 }
 
 // @ 0x0087cf40
-Writer::Writer()
+Stream* __fastcall Stream_CtorB(Stream* self)
 {
-    mpOutputStream = 0;
-    mpExporter = 0;
-    mpGInstance = 0;
-    mbWriteActive = false;
+    self->vtbl = g_01424e40;
+    self->file = 0;
+    self->fmt = 0;
+    self->handle = 0;
+    self->open = 0;
+    return self;
 }
 
 // @ 0x0087cf60
-bool Writer::SetOutput(EA::IO::IStream* stream)
+char Stream::AttachB(void* p)
 {
-    if (mbWriteActive) EndWrite();
-    bool ok = false;
-    if (stream) {
-        ok = ((unsigned)stream->GetAccessFlags() >> 1 & 1) != 0;
-        if (ok) stream->AddRef();
-        else stream = 0;
+    if (open) ((int(__thiscall*)(void*))vtbl[5])(this);
+    char b = 0;
+    if (p) {
+        unsigned r = ((unsigned(__thiscall*)(void*))((void**)*(void**)p)[4])(p);
+        b = (char)((r >> 1) & 1);
+        if (b) ((void(__thiscall*)(void*))((void**)*(void**)p)[1])(p);
+        else p = 0;
     }
-    if (mpOutputStream) mpOutputStream->Release();
-    mpOutputStream = stream;
-    return ok;
+    if (file) ((void(__thiscall*)(void*))((void**)*(void**)file)[2])(file);
+    file = p;
+    return b;
 }
 
 // @ 0x0087cfc0
-bool Writer::DoBeginWrite(unsigned flags)
+char Stream::OpenB(int arg)
 {
-    if (mpExporter) {
-        int r = mpExporter->mpOpen(&mpGInstance, mpOutputStream, 0, flags);
-        mbWriteActive = (r != 0);
+    if (fmt) {
+        int r = ((int(__stdcall*)(int*, void*, int, int))((FmtTable*)fmt)->f0c)(&handle, file, 0, arg);
+        open = (r != 0);
     }
-    return mbWriteActive;
+    return open;
 }
 
 // @ 0x0087cff0
-bool Writer::EndWrite()
+bool Stream::CloseB()
 {
     bool r = false;
-    if (mbWriteActive) {
-        if (mpGInstance && mpExporter)
-            r = mpExporter->mpClose(mpGInstance) != 0;
-        mpExporter = 0;
-        mpGInstance = 0;
-        mbWriteActive = false;
+    if (open) {
+        if (handle && fmt)
+            r = ((int(__thiscall*)(void*, int))((FmtTable*)fmt)->f14)((void*)handle, handle) != 0;
+        fmt = 0;
+        handle = 0;
+        open = 0;
     }
     return r;
 }
 
 // @ 0x0087d030
-bool Writer::PutFramePixels(Info* info, void* pixels, unsigned pitch)
+bool Stream::ReadB(int a, int b, int c)
 {
-    if (mbWriteActive && mpExporter) {
-        int r = mpExporter->mpWrite(mpGInstance, info, pixels, pitch);
+    if (open && fmt) {
+        int r = ((int(__stdcall*)(int, int, int, int))((FmtTable*)fmt)->f10)(handle, a, b, c);
         return r != 0;
     }
     return false;
 }
 
-// @ 0x0087d400  scalar deleting destructor (??_G), compiler-generated from ~Reader
 // @ 0x0087d070
-Reader::~Reader()
+void Stream::DestroyA()
 {
-    if (mpInputStream) SetInput(0);
+    vtbl = g_01424e20;
+    if (file) {
+        if (open) ((int(__thiscall*)(void*))vtbl[7])(this);
+        if (file) ((void(__thiscall*)(void*))((void**)*(void**)file)[2])(file);
+        file = 0;
+    }
 }
 
 // @ 0x0087d0b0
-bool Reader::BeginRead(unsigned formatID, unsigned& result)
+bool Stream::OpenByIdA(int type, int* pResult)
 {
-    if (mbReadActive || !mpInputStream) return false;
-    if (formatID != 0x34 && formatID != 0x32 && formatID != 0x33) {
-        for (Importer* e = Importer::mpImports; e; e = e->mpNext)
-            if (e->mnFormatID == (int)formatID) mpImporter = e;
+    if (open || !file) return false;
+    if (type != 0x34 && type != 0x32 && type != 0x33) {
+        for (void** e = (void**)g_0165039c; e; e = (void**)*e)
+            if (e[1] == (void*)type) fmt = e;
     } else {
-        Importer* found = 0;
+        void* found = 0;
         int best;
         bool assign = true;
-        if ((formatID == 0x33 || formatID == 0x34)) {
+        if ((type == 0x33 || type == 0x34)) {
             u8 tmp[8];
-            if (FUN_0087cc80(mpInputStream, (char*)tmp, 8))
+            if (FUN_0087cc80(file, (char*)tmp, 8))
                 found = FUN_0087cd10((char*)tmp);
         }
-        if (!found && (formatID == 0x32 || formatID == 0x34)) {
+        if (!found && (type == 0x32 || type == 0x34)) {
             best = 0;
-            for (Importer* e = Importer::mpImports; e; e = e->mpNext) {
-                int r = e->mpIs(mpInputStream);
+            for (void** e = (void**)g_0165039c; e; e = (void**)*e) {
+                int r = ((int(__stdcall*)(void*))e[3])(file);
                 if (r > best) { best = r; found = e; }
             }
             if (!found) assign = false;
         }
         if (assign)
-            mpImporter = found;
+            fmt = found;
     }
-    if (mpImporter) {
-        result = mpImporter->mpOpen(&mpGInstance, mpInputStream, 0, true);
-        mbReadActive = (mpGInstance != 0);
-        return mbReadActive;
+    if (fmt) {
+        int r = ((int(__stdcall*)(int*, void*, int, int))((FmtTable*)fmt)->f10)(&handle, file, 0, 1);
+        *pResult = r;
+        open = (handle != 0);
+        return open;
     }
     return false;
 }
 
 // @ 0x0087d1c0
-bool Reader::BeginRead(const wchar_t* extension, unsigned& result)
+char Stream::OpenByNameA(const wchar_t* name, int* pResult)
 {
-    if (mbReadActive || !mpInputStream) return false;
-    if (*extension == L'.') extension++;
+    if (open || !file) return 0;
+    if (*name == L'.') name++;
     int n = 0x104;
-    int len = (int)wcslen(extension);
+    int len = (int)wcslen(name);
     char buf[0x104];
-    EA::Text::ConvertEncoding(extension, len, 0x10, buf, &n, 4);
-    Importer* f = FUN_0087cd10(buf);
-    if (!f) return false;
-    mpImporter = f;
-    return DoBeginRead(result);
+    EA::Text::ConvertEncoding(name, len, 0x10, buf, &n, 4);
+    void* f = FUN_0087cd10(buf);
+    if (!f) return 0;
+    fmt = f;
+    return OpenA(pResult);
 }
 
-// @ 0x0087d450  scalar deleting destructor (??_G), compiler-generated from ~Writer
 // @ 0x0087d260
-Writer::~Writer()
+void Stream::DestroyB()
 {
-    if (mpOutputStream) SetOutput(0);
+    vtbl = g_01424e40;
+    if (file) {
+        if (open) ((int(__thiscall*)(void*))vtbl[5])(this);
+        if (file) ((void(__thiscall*)(void*))((void**)*(void**)file)[2])(file);
+        file = 0;
+    }
 }
 
 // @ 0x0087d2a0
-bool Writer::BeginWrite(unsigned formatID, unsigned flags)
+char Stream::OpenByIdB(int type, int arg)
 {
-    if (mbWriteActive || !mpOutputStream) return false;
-    if (formatID == 0x34 || formatID == 0x32 || formatID == 0x33) {
-        if (formatID == 0x33 || formatID == 0x34) {
+    if (open || !file) return false;
+    if (type == 0x34 || type == 0x32 || type == 0x33) {
+        if (type == 0x33 || type == 0x34) {
             u8 tmp[8];
-            if (FUN_0087cc80(mpOutputStream, (char*)tmp, 8))
-                mpExporter = FUN_0087cd80((char*)tmp);
+            if (FUN_0087cc80(file, (char*)tmp, 8))
+                fmt = FUN_0087cd80((char*)tmp);
         }
-        if (mpExporter == 0) return false;
+        if (fmt == 0) return false;
     } else {
-        for (Exporter* e = Exporter::mpExports; e; e = e->mpNext)
-            if (e->mnFormatID == (int)formatID) mpExporter = e;
+        for (void** e = (void**)g_01650398; e; e = (void**)*e)
+            if (e[1] == (void*)type) fmt = e;
     }
-    if (mpExporter != 0) {
-        int r = mpExporter->mpOpen(&mpGInstance, mpOutputStream, 0, flags);
-        mbWriteActive = (r != 0);
+    if (fmt != 0) {
+        int r = ((int(__stdcall*)(int*, void*, int, int))((FmtTable*)fmt)->f0c)(&handle, file, 0, arg);
+        open = (r != 0);
     }
-    return mbWriteActive;
+    return open;
 }
 
 // @ 0x0087d360
-bool Writer::BeginWrite(const wchar_t* extension, unsigned flags)
+char Stream::OpenByNameB(const wchar_t* name, int arg)
 {
-    if (mbWriteActive || !mpOutputStream) return false;
-    if (*extension == L'.') extension++;
+    if (open || !file) return 0;
+    if (*name == L'.') name++;
     int n = 0x104;
-    int len = (int)wcslen(extension);
+    int len = (int)wcslen(name);
     char buf[0x104];
-    EA::Text::ConvertEncoding(extension, len, 0x10, buf, &n, 4);
-    Exporter* f = FUN_0087cd80(buf);
-    if (!f) return false;
-    mpExporter = f;
-    return DoBeginWrite(flags);
+    EA::Text::ConvertEncoding(name, len, 0x10, buf, &n, 4);
+    void* f = FUN_0087cd80(buf);
+    if (!f) return 0;
+    fmt = f;
+    return OpenB(arg);
+}
+
+// @ 0x0087d400
+void* Stream::ScalarDeleteA(unsigned flags)
+{
+    vtbl = g_01424e20;
+    if (file) {
+        if (open) ((int(__thiscall*)(void*))vtbl[7])(this);
+        if (file) ((void(__thiscall*)(void*))((void**)*(void**)file)[2])(file);
+        file = 0;
+    }
+    if (flags & 1) operator_delete__(this);
+    return this;
+}
+
+// @ 0x0087d450
+void* Stream::ScalarDeleteB(unsigned flags)
+{
+    vtbl = g_01424e40;
+    if (file) {
+        if (open) ((int(__thiscall*)(void*))vtbl[5])(this);
+        if (file) ((void(__thiscall*)(void*))((void**)*(void**)file)[2])(file);
+        file = 0;
+    }
+    if (flags & 1) operator_delete__(this);
+    return this;
 }
 
 // @ 0x0087d5b0
-void AddExportFormat(Exporter* p)
+void FUN_0087d5b0(void* p)
 {
-    p->mpNext = Exporter::mpExports;
-    Exporter::mpExports = p;
+    *(void**)p = g_01650398;
+    g_01650398 = p;
 }
-
-}  // namespace Gimex
-}  // namespace EA
