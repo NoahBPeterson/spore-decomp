@@ -457,7 +457,7 @@ extern float g_016dd43c;
 extern bool g_016dd440;
 extern bool g_016dd441;
 
-extern const float kCameraEpsilon = 1.52587890625e-05f;
+extern const float kCameraEpsilon;   // 2^-16
 float gSolarMinZoomDistance;
 float gSolarMaxZoomDistance;
 float gGalaxyMinZoomDistance;
