@@ -1,0 +1,6 @@
+01461150 kFltMax
+01569698 gForceScale
+0167ecbc sPhantomKey
+0167ecc0 sPhantomKeyGuard
+0167ecc8 sCollisionPhantomKey
+0167eccc sCollisionPhantomKeyGuard

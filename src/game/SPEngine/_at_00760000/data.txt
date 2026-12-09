@@ -1,0 +1,3 @@
+0140dea0 kDepthBiasStep
+01630698 gCaptureTranslation
+016307d8 gCaptureRotation
