@@ -255,13 +255,16 @@ template<class KEY> hkResult hkPointerMapBase<KEY>::remove(KEY k)
 {
     KEY h = (KEY)((k >> 4) * (KEY)0x9e3779b1ul);
     int idx = (int)(h & (KEY)mMask);
+    bool found = false;
     while (mTable[idx] != 0) {
-        if (mTable[idx] == k)
-            goto found;
+        if (mTable[idx] == k) {
+            found = true;
+            break;
+        }
         idx = (idx + 1) & mMask;
     }
-    idx = mMask + 1;
-found:
+    if (!found)
+        idx = mMask + 1;
     if (idx <= mMask) {
         remove((Dummy*)idx);
         return HK_SUCCESS;
