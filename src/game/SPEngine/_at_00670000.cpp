@@ -5,7 +5,6 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_00c2e4e0();
-extern "C" char g_16327bc[];
 
 // Retail globals used by this module. The name is the slice's own unnamed
 // name; the address is in each comment.
@@ -16,7 +15,11 @@ extern float* g_016f6e74;  // 0x016f6e74
 extern float* g_016f6e7c;  // 0x016f6e7c
 extern float* g_016f6e80;  // 0x016f6e80
 extern float* g_016f6e98;  // 0x016f6e98: 12-float constant block
-extern unsigned int g_015fd88c;  // 0x015fd88c: running byte total for FUN_0067d230
+
+// Size in dwords of each register-table entry, indexed by (key - 0x233).
+unsigned int gRegisterSizes[0x434 / 4];
+// Running total of the bytes the zlib allocation callback has been asked for.
+unsigned int gZlibAllocatedBytes;
 
 // Retail callees (addresses in the names).
 extern "C" void FUN_011f4270(int, void*, void*, void*, void*);  // register-table insert
@@ -129,29 +132,29 @@ void FUN_0067d020(void* a, void* b, int c)
 void FUN_0067d0c0()
 {
   FUN_011f4270(0x236, kZeroBlock, kZeroBlock, kZeroBlock, (void*)FUN_0067d020);
-  *(unsigned int*)((char*)&g_16327bc + 0xc) = 4;
+  gRegisterSizes[3] = 4;
   FUN_011f4270(0x238, kZeroBlock, kZeroBlock, kZeroBlock, (void*)0);
-  *(unsigned int*)((char*)&g_16327bc + 0x14) = 1;
+  gRegisterSizes[5] = 1;
   FUN_011f4270(0x233, kZeroBlock, kZeroBlock, kZeroBlock, (void*)FUN_0067cd20);
-  *(unsigned int*)g_16327bc = 4;
+  gRegisterSizes[0] = 4;
   FUN_011f4270(0x235, kZeroBlock, kZeroBlock, kZeroBlock, (void*)FUN_0067cd90);
-  *(unsigned int*)((char*)&g_16327bc + 0x8) = 4;
+  gRegisterSizes[2] = 4;
   FUN_011f4270(0x23c, kZeroBlock, kZeroBlock, kZeroBlock, (void*)FUN_0067ce00);
-  *(unsigned int*)((char*)&g_16327bc + 0x24) = 0x30;
+  gRegisterSizes[9] = 0x30;
   FUN_011f4270(0x241, kZeroBlock, kZeroBlock, kZeroBlock, (void*)FUN_0067cf20);
-  *(unsigned int*)((char*)&g_16327bc + 0x38) = 0x40;
+  gRegisterSizes[14] = 0x40;
   FUN_011f4270(0x242, kZeroBlock, kZeroBlock, kZeroBlock, (void*)FUN_0067cca0);
-  *(unsigned int*)((char*)&g_16327bc + 0x3c) = 0x40;
+  gRegisterSizes[15] = 0x40;
   FUN_011f4270(0x243, kZeroBlock, kZeroBlock, kZeroBlock, (void*)FUN_0067cce0);
-  *(unsigned int*)((char*)&g_16327bc + 0x40) = 0x90;
+  gRegisterSizes[16] = 0x90;
   FUN_011f4270(0x24a, kZeroBlock, kZeroBlock, kZeroBlock, (void*)FUN_0067cc70);
-  *(unsigned int*)((char*)&g_16327bc + 0x5c) = 0x30;
+  gRegisterSizes[23] = 0x30;
 }
 
 // @ 0x0067d230
 extern "C" void* __cdecl FUN_0067d230(void* opaque, unsigned int items, unsigned int size)
 {
-  g_015fd88c += size;
+  gZlibAllocatedBytes += size;
   return g_16c8b44->Alloc(items * size, 0, 0, 0, 0, 0);
 }
 
