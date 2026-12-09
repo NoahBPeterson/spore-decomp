@@ -117,7 +117,7 @@ void Clue::Read(GenParams* src, int count, float value)
 }
 
 // @ 0x00c44a20
-int GameObj::Read_c44a20(SP::cIObjectDatabaseOStream* stream)
+int MissionGameObject::Read_c44a20(SP::cIObjectDatabaseOStream* stream)
 {
   if (mpResource)
     mKey = mpResource->animatedCreatureKey;
@@ -131,7 +131,7 @@ int GameObj::Read_c44a20(SP::cIObjectDatabaseOStream* stream)
 }
 
 // @ 0x00c44ad0
-bool GameObj::Write_c44ad0(SP::cIObjectDatabaseIStream* stream)
+bool MissionGameObject::Write_c44ad0(SP::cIObjectDatabaseIStream* stream)
 {
   bool ok = FUN_00b18600(stream);
   SP::cVarListSerializer s(this, DAT_015745f0, 0x1a80d26);
@@ -142,14 +142,14 @@ bool GameObj::Write_c44ad0(SP::cIObjectDatabaseIStream* stream)
 }
 
 // @ 0x00c44b40
-void GameObj::Serialize_c44b40(eastl::vector<SP::cField, eastl::sp_vector_allocator>* fields)
+void MissionGameObject::Serialize_c44b40(eastl::vector<SP::cField, eastl::sp_vector_allocator>* fields)
 {
   SP::cVarListSerializer s(this, DAT_015745f0, 0x1a80d26);
   s.GetFields(*fields);
 }
 
 // @ 0x00c44b80
-void GameObj::RegisterIds_c44b80()
+void MissionGameObject::RegisterIds_c44b80()
 {
   v83(0x35ec3de);
   v83(0x248975f);
@@ -158,7 +158,7 @@ void GameObj::RegisterIds_c44b80()
 }
 
 // @ 0x00c44bd0
-void GameObj::UnregisterIds_c44bd0()
+void MissionGameObject::UnregisterIds_c44bd0()
 {
   v84(0x35ec3de);
   v84(0x248975f);
@@ -171,14 +171,14 @@ int Obj00c44c30::Get()
 { return value; }
 
 // @ 0x00c44c40
-void GameObj::ForwardToResource_c44c40(eastl::basic_string<wchar_t, eastl::allocator>& name)
+void MissionGameObject::ForwardToResource_c44c40(eastl::basic_string<wchar_t, eastl::allocator>& name)
 {
   if (mpResource)
     mpResource->GetUiName(name);
 }
 
 // @ 0x00c44c60
-int GameObj::CallV48_c44c60(int a)
+int MissionGameObject::CallV48_c44c60(int a)
 {
   return v48(a);
 }
@@ -192,13 +192,13 @@ eMissionState cSPMission_s00c4_4c70::GetState() const
 }  // namespace SP
 
 // @ 0x00c44c90
-bool GameObj::CallV42_c44c90()
+bool MissionGameObject::CallV42_c44c90()
 {
   return 0 < v42();
 }
 
 // @ 0x00c44cb0
-uint32_t GameObj::GetTypeId_c44cb0()
+uint32_t MissionGameObject::GetTypeId_c44cb0()
 {
   if (v62())
     return 0x11965a4d;
@@ -208,7 +208,7 @@ uint32_t GameObj::GetTypeId_c44cb0()
 }
 
 // @ 0x00c44d00
-float __stdcall GetFactor_c44d00(Thing* t, const bool* mode)
+float __stdcall GetFactor_c44d00(MissionThing* t, const bool* mode)
 {
   if (t->FUN_00b8d970() || t->FUN_00b8d9b0() != 0 || (t->flags & 0x800))
     return -1.0f;
@@ -465,7 +465,7 @@ u8 cSPMission_s00c4_5860::ReadPickClosestStar()
 }
 
 // @ 0x00c45ca0
-Key12* cSPMission_s00c4_5860::GetMessageVector(Key12* out)
+MissionKey* cSPMission_s00c4_5860::GetMessageVector(MissionKey* out)
 {
     void* vec;
     if ((mFlags130 & 1) != 0) {
@@ -475,8 +475,8 @@ Key12* cSPMission_s00c4_5860::GetMessageVector(Key12* out)
         cMissionManager* mgr = (cMissionManager*)GetMissionManager();
         vec = mgr->GetVec();
     }
-    Key12* __restrict dst = *(Key12* volatile*)&out;
-    const Key12* __restrict src = (const Key12*)vec;
+    MissionKey* __restrict dst = *(MissionKey* volatile*)&out;
+    const MissionKey* __restrict src = (const MissionKey*)vec;
     *dst = *src;
     return dst;
 }
@@ -873,7 +873,7 @@ u8 cSPMission_s00c4_5860::PickTargetAnimalSpecies()
         mTargetSpeciesKey[2] = g_zeroSpeciesKey[2];
         return 0;
     }
-    *(Key12*)mTargetSpeciesKey = *(Key12*)((char*)species + 0x504);
+    *(MissionKey*)mTargetSpeciesKey = *(MissionKey*)((char*)species + 0x504);
     return 1;
 }
 
@@ -955,7 +955,7 @@ void cSPMission_s00c4_5860::OnReject()
         count = 1;
     }
     do {
-        Key12 key;
+        MissionKey key;
         key.a = *(u32*)prop->mpValue;
         key.b = 0;
         key.c = 0;
@@ -1045,7 +1045,7 @@ uint32_t __thiscall cSPMission_s00c4_6ab0::GetConversationFileID()
         return mgr->vA4();
     void* props = mpMissionKey;
     if (props != 0) {
-        Key12 key;
+        MissionKey key;
         key.a = 0;
         key.b = 0;
         key.c = 0;
@@ -1621,30 +1621,30 @@ void SPObject::FUN_00c48970(int idx, MissionWideStringAlloc* out)
         return;
     switch (mArrCC[idx]) {
     case 0:
-        out->append(((CStr*)g_168ee08)->GetText());
+        out->append(((MissionNarrowString*)g_168ee08)->GetText());
         return;
     case 1:
         (*(Translator**)g_16e0d08)->mField10 = v;
-        out->append(((CStr*)g_168ee1c)->GetText());
+        out->append(((MissionNarrowString*)g_168ee1c)->GetText());
         return;
     case 2:
         (*(Translator**)g_16e0d08)->mField10 = v;
-        out->append(((CStr*)g_168ee30)->GetText());
+        out->append(((MissionNarrowString*)g_168ee30)->GetText());
         return;
     case 3:
         (*(Translator**)g_16e0d08)->mField10 = v;
-        out->append(((CStr*)g_168ee44)->GetText());
+        out->append(((MissionNarrowString*)g_168ee44)->GetText());
         return;
     case 4:
         (*(Translator**)g_16e0d08)->mField10 = v;
-        out->append(((CStr*)g_168ee58)->GetText());
+        out->append(((MissionNarrowString*)g_168ee58)->GetText());
         return;
     case 5:
         (*(Translator**)g_16e0d08)->mField10 = v;
-        out->append(((CStr*)g_168ee6c)->GetText());
+        out->append(((MissionNarrowString*)g_168ee6c)->GetText());
         return;
     case 6:
-        out->append(((CStr*)g_168ee80)->GetText());
+        out->append(((MissionNarrowString*)g_168ee80)->GetText());
         return;
     }
 }
@@ -1657,7 +1657,7 @@ void SPObject::FUN_00c48a90(MissionWideStringAlloc* out)
         return;
     _ReadWriteBarrier();
     if (i < 10) {
-        const wchar_t* p = ((CStr*)((int)g_168ef48 + i * 0x14))->GetText();
+        const wchar_t* p = ((MissionNarrowString*)((int)g_168ef48 + i * 0x14))->GetText();
         out->assign(p, p + WStrLen(p));
     }
 }
@@ -1667,22 +1667,22 @@ void SPObject::FUN_00c48ae0(MissionWideStringAlloc* out)
 {
     switch (mKindF8) {
     case 1:
-        out->append(((CStr*)g_168ee94)->GetText());
+        out->append(((MissionNarrowString*)g_168ee94)->GetText());
         return;
     case 2:
-        out->append(((CStr*)g_168eea8)->GetText());
+        out->append(((MissionNarrowString*)g_168eea8)->GetText());
         return;
     case 3:
-        out->append(((CStr*)g_168eebc)->GetText());
+        out->append(((MissionNarrowString*)g_168eebc)->GetText());
         return;
     case 4:
-        out->append(((CStr*)g_168eed0)->GetText());
+        out->append(((MissionNarrowString*)g_168eed0)->GetText());
         return;
     case 5:
-        out->append(((CStr*)g_168eee4)->GetText());
+        out->append(((MissionNarrowString*)g_168eee4)->GetText());
         return;
     case 0:
-        out->append(((CStr*)g_168eef8)->GetText());
+        out->append(((MissionNarrowString*)g_168eef8)->GetText());
         break;
     }
 }
@@ -1721,11 +1721,11 @@ void SPObject::GetRewardsNames(MissionWideStringAlloc* out)
             EAFree(temp.mpBegin);
         if (!b2)
             return;
-        out->Append(L" %s ", ((CStr*)0x168ef0c)->GetText());
+        out->Append(L" %s ", ((MissionNarrowString*)0x168ef0c)->GetText());
     }
     if (b2) {
         (*(Translator**)0x16e0d08)->mField40 = *(int*)&mFieldA0;
-        const wchar_t* p = ((CStr*)0x168ef20)->GetText();
+        const wchar_t* p = ((MissionNarrowString*)0x168ef20)->GetText();
         out->assign(p, p + wcslen(p));
     }
 }
@@ -1909,7 +1909,7 @@ int SPObject::GetTagString(u32 tag, MissionWideStringAlloc* out)
 
     if (tag == 0xa499e2f0) {
         if (mpTargetPlanet) {
-            MissionWideStringAlloc* name = ((PlanetObj*)mpTargetPlanet)->GetName();
+            MissionWideStringAlloc* name = ((MissionPlanet*)mpTargetPlanet)->GetName();
             if (name != out)
                 out->assign(name->mpBegin, name->mpEnd);
         }
@@ -1960,7 +1960,7 @@ int SPObject::GetTagString(u32 tag, MissionWideStringAlloc* out)
                                 return 0;
                             (*(Translator**)0x16e0d08)->mField40 = (float)mField188;
                         }
-                        out->append(((CStr*)0x168ef20)->GetText());
+                        out->append(((MissionNarrowString*)0x168ef20)->GetText());
                         return 1;
                     }
                     if ((mFlags130 >> 2) & 1) { VT_E0(this, out); return 1; }
@@ -2037,7 +2037,7 @@ void SPObject::PickRewardUnlockTools()
     if (!tools->HasTag(tag2))
         return;
 
-    KeyList* list = (KeyList*)tools->GetList(tag2);
+    MissionKeyList* list = (MissionKeyList*)tools->GetList(tag2);
     if (!list)
         return;
 

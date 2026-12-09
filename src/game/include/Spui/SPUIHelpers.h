@@ -6,7 +6,7 @@
 #include "cSPUILayout.h"
 #include "game/types.h"
 
-struct IWin;
+struct UIWindowInterface;
 struct IWinOwner;
 struct MatContainer;
 struct ChildNode;
@@ -20,11 +20,11 @@ struct WindowAreaVec4 {
     float x, y, z, w;
 };
 
-struct Pt {
+struct UIPoint {
     float x, y;
-    Pt() {}
-    Pt(float ax, float ay) : x(ax), y(ay) {}
-    Pt(const Pt& o) : x(o.x), y(o.y) {}
+    UIPoint() {}
+    UIPoint(float ax, float ay) : x(ax), y(ay) {}
+    UIPoint(const UIPoint& o) : x(o.x), y(o.y) {}
 };
 
 struct cVec2 {
@@ -32,18 +32,18 @@ struct cVec2 {
     cVec2(float ax, float ay) : x(ax), y(ay) {}
 };
 
-struct Rect {
+struct UIRectangle {
     float left, top, right, bottom;
 };
 
-struct RectF {
+struct UIRectangleF {
     float l, t, r, b;
-    RectF() {}
-    RectF(float a, float b_, float c, float d) : l(a), t(b_), r(c), b(d) {}
-    RectF(const RectF& o) : l(o.l), t(o.t), r(o.r), b(o.b) {}
-    RectF& operator=(const RectF& o) { l = o.l; t = o.t; r = o.r; b = o.b; return *this; }
-    Pt TopLeft() const { return Pt(l, t); }
-    Pt BottomRight() const { return Pt(r, b); }
+    UIRectangleF() {}
+    UIRectangleF(float a, float b_, float c, float d) : l(a), t(b_), r(c), b(d) {}
+    UIRectangleF(const UIRectangleF& o) : l(o.l), t(o.t), r(o.r), b(o.b) {}
+    UIRectangleF& operator=(const UIRectangleF& o) { l = o.l; t = o.t; r = o.r; b = o.b; return *this; }
+    UIPoint TopLeft() const { return UIPoint(l, t); }
+    UIPoint BottomRight() const { return UIPoint(r, b); }
 };
 
 template <class T>
@@ -66,12 +66,12 @@ struct Ref {
     T** AsPPTypeParam() { *this = 0; return &p; }
 };
 
-struct IWin {
+struct UIWindowInterface {
     virtual int   AddRef();                                         // +0x00 (slot 0)
     virtual int   Release();                                        // +0x04 (slot 1)
     virtual void  s02();                                            // +0x08 (slot 2)
     virtual void* Cast(uint32_t iid);                               // +0x0c (slot 3)
-    virtual IWin* GetParent();                                      // +0x10 (slot 4)
+    virtual UIWindowInterface* GetParent();                                      // +0x10 (slot 4)
     virtual IParentContainer* GetContainer();                       // +0x14 (slot 5)
     virtual void  s06();                                            // +0x18 (slot 6)
     virtual uint32_t GetControlID();                                // +0x1c (slot 7)
@@ -109,32 +109,32 @@ struct IWin {
     virtual void  s39();                                            // +0x9c (slot 39)
     virtual void  s40();                                            // +0xa0 (slot 40)
     virtual void  s41();                                            // +0xa4 (slot 41)
-    virtual IWin* GetDrawable();                                    // +0xa8 (slot 42)
+    virtual UIWindowInterface* GetDrawable();                                    // +0xa8 (slot 42)
     virtual void  SetFillColor(int);                                // +0xac (slot 43)
     virtual void  SetDrawable(void*);                               // +0xb0 (slot 44)
     virtual IWinOwner* GetOwnerByID(uint32_t id);                   // +0xb4 (slot 45)
     virtual void  SetUserData(uint32_t id, void* obj);              // +0xb8 (slot 46)
     virtual void  s47();                                            // +0xbc (slot 47)
-    virtual Pt*   ToScreen(Pt* out, Pt pt);                         // +0xc0 (slot 48)
-    virtual Pt*   ToLocal(Pt* out, Pt pt);                          // +0xc4 (slot 49)
+    virtual UIPoint*   ToScreen(UIPoint* out, UIPoint pt);                         // +0xc0 (slot 48)
+    virtual UIPoint*   ToLocal(UIPoint* out, UIPoint pt);                          // +0xc4 (slot 49)
     virtual void  s50();                                            // +0xc8 (slot 50)
     virtual void  GetChildrenBegin(ChildNode** out);                // +0xcc (slot 51)
     virtual ChildNode** GetChildrenEnd(ChildNode** out);            // +0xd0 (slot 52)
     virtual void  s53();                                            // +0xd4 (slot 53)
-    virtual void  AddWindow(IWin*);                                 // +0xd8 (slot 54)
-    virtual void  RemoveWindow(IWin*);                              // +0xdc (slot 55)
+    virtual void  AddWindow(UIWindowInterface*);                                 // +0xd8 (slot 54)
+    virtual void  RemoveWindow(UIWindowInterface*);                              // +0xdc (slot 55)
     virtual void  s56();                                            // +0xe0 (slot 56)
     virtual void  s57();                                            // +0xe4 (slot 57)
-    virtual void  BringToFront(IWin*);                              // +0xe8 (slot 58)
+    virtual void  BringToFront(UIWindowInterface*);                              // +0xe8 (slot 58)
     virtual void  s59();                                            // +0xec (slot 59)
-    virtual IWin* FindWindowByID(int id, int recurse);              // +0xf0 (slot 60)
+    virtual UIWindowInterface* FindWindowByID(int id, int recurse);              // +0xf0 (slot 60)
     virtual void  s61();                                            // +0xf4 (slot 61)
-    virtual bool  ContainsWindow(IWin*);                            // +0xf8 (slot 62)
+    virtual bool  ContainsWindow(UIWindowInterface*);                            // +0xf8 (slot 62)
     virtual void  s63();                                            // +0xfc (slot 63)
     virtual void  s64();                                            // +0x100 (slot 64)
-    virtual IWin* AddWinProc(void*);                                // +0x104 (slot 65)
+    virtual UIWindowInterface* AddWinProc(void*);                                // +0x104 (slot 65)
     virtual void  RemoveWinProc(void*);                             // +0x108 (slot 66)
-    virtual IWin* GetNextWinProc(void*);                            // +0x10c (slot 67)
+    virtual UIWindowInterface* GetNextWinProc(void*);                            // +0x10c (slot 67)
 };
 
 struct ObjT1 {
@@ -146,11 +146,11 @@ struct ObjT1 {
     virtual void m5();  virtual void m6();  virtual void m7();  virtual void m8();  virtual void m9();
     virtual int m10();
     virtual void m11(); virtual void m12(); virtual void m13();
-    virtual Rect* m14();
+    virtual UIRectangle* m14();
     virtual void m15(); virtual void m16(); virtual void m17(); virtual void m18(); virtual void m19();
     virtual void m20(); virtual void m21(); virtual void m22(); virtual void m23(); virtual void m24();
     virtual void m25(); virtual void m26();
-    virtual void m27(Rect* area);
+    virtual void m27(UIRectangle* area);
     virtual void m28(); virtual void m29(); virtual void m30();
     virtual void m31(int a, int b);
     virtual void m32(); virtual void m33(); virtual void m34(); virtual void m35(); virtual void m36();
@@ -184,7 +184,7 @@ struct ScrollBar {
     virtual void m21(); virtual void m22(); virtual void m23(); virtual void m24();
 };
 
-struct ScrollHost {
+struct UIScrollHost {
     virtual float m0(float value);
 };
 
@@ -218,7 +218,7 @@ struct AutoRef {
 };
 
 unsigned FNV1_String16(const unsigned short* s, unsigned seed, int mode);
-Rect* AccumulateBounds(Rect* out, ObjT1* node, bool a, bool b);     // 0x00e36670
+UIRectangle* AccumulateBounds(UIRectangle* out, ObjT1* node, bool a, bool b);     // 0x00e36670
 
 struct SFV {
     volatile ObjT1* vtbl0;      // +0x00
@@ -230,7 +230,7 @@ struct SFV {
     AutoRef<ObjT1> m18;         // +0x18
     AutoRef<ObjT1> m1c;         // +0x1c
     AutoRef<ScrollBar> m20;     // +0x20
-    ScrollHost* m24;            // +0x24
+    UIScrollHost* m24;            // +0x24
     float m28;                  // +0x28
     float m2c;                  // +0x2c
     float m30;                  // +0x30
@@ -252,27 +252,27 @@ struct SFV {
 
 struct IRectCb {
     virtual bool IsDragging();                                      // +0x00
-    virtual void GetRect(RectF* out);                               // +0x04
-    virtual void SetRect(const RectF* r);                           // +0x08
+    virtual void GetRect(UIRectangleF* out);                               // +0x04
+    virtual void SetRect(const UIRectangleF* r);                           // +0x08
 };
 
 struct AutoRefWin {
-    IWin* p;
+    UIWindowInterface* p;
     AutoRefWin() : p(0) {}
     ~AutoRefWin() { if (p) p->Release(); }
-    AutoRefWin& operator=(IWin* n);
+    AutoRefWin& operator=(UIWindowInterface* n);
 };
 
 class WindowRefVector {
  public:
-    IWin** mpBegin;
-    IWin** mpEnd;
-    IWin** mpCap;
+    UIWindowInterface** mpBegin;
+    UIWindowInterface** mpEnd;
+    UIWindowInterface** mpCap;
     void*  mpAllocData[2];
     WindowRefVector() : mpBegin(0), mpEnd(0), mpCap(0) {}
     ~WindowRefVector();                                                      // 0x004b5440
-    IWin** DoAllocateAndCopy(unsigned n, IWin** f, IWin** l);       // 0x00829a10
-    void DoDestroy(IWin** f, IWin** l);                             // 0x00b007f0
+    UIWindowInterface** DoAllocateAndCopy(unsigned n, UIWindowInterface** f, UIWindowInterface** l);       // 0x00829a10
+    void DoDestroy(UIWindowInterface** f, UIWindowInterface** l);                             // 0x00b007f0
     WindowRefVector& operator=(const WindowRefVector& x);
 };
 
@@ -291,16 +291,16 @@ class cPropLayout : public cLayoutBase {
     float mOffset;          // +0x0c
     IRectCb* m10;           // +0x10
     WindowRefVector mKids;           // +0x14..+0x28
-    Ref<IWin> m28;          // +0x28
-    Ref<IWin> m2c;          // +0x2c
+    Ref<UIWindowInterface> m28;          // +0x28
+    Ref<UIWindowInterface> m2c;          // +0x2c
     AutoRefWin m30;         // +0x30
     cPropLayout();
     static void operator delete(void* p);
     float MeasureOverflow();
-    RectF* GetRect(RectF* out);
-    RectF* GetRectLocal(RectF* out);
-    void SetRect2(const RectF* in, bool flag);
-    void ApplyRect(const RectF* r);                                 // 0x008290e0
+    UIRectangleF* GetRect(UIRectangleF* out);
+    UIRectangleF* GetRectLocal(UIRectangleF* out);
+    void SetRect2(const UIRectangleF* in, bool flag);
+    void ApplyRect(const UIRectangleF* r);                                 // 0x008290e0
     void UpdateLayout(bool active);
     void Tick();
 };
@@ -317,40 +317,40 @@ float GetElapsedSeconds();                                                      
 bool  EndModal(EA::UTFWin::IWindow* w, int result, bool flag);                      // 0x00809c50
 }
 
-bool   WalkAll(IWin* p);                                                            // 0x008050b0
-bool   Contains(IWin* a, IWin* b);                                                  // 0x00805150
+bool   WalkAll(UIWindowInterface* p);                                                            // 0x008050b0
+bool   Contains(UIWindowInterface* a, UIWindowInterface* b);                                                  // 0x00805150
 void   WinB0();                                                                     // 0x00805180
-F4*    AttrP1c(IWin* p);                                                            // 0x00805260
+F4*    AttrP1c(UIWindowInterface* p);                                                            // 0x00805260
 void   DrawRadialWedge(ICanvas2D* canvas, float cx, float cy, float rad, int colorOuter, int colorCenter,
                        float a0, float a1, TextureInfo* tex, float step);           // 0x00805940
 WindowAreaVec4*  SPUIHelpers_GetMainWindowArea(WindowAreaVec4* out);                                    // 0x00805ea0
-WindowAreaVec4*  ComputeWindowArea(WindowAreaVec4* out, IWin* w);                                       // 0x00805ef0
-WindowAreaVec4*  ComputeWindowScreenRect(WindowAreaVec4* out, IWin* w);                                 // 0x00805fe0
+WindowAreaVec4*  ComputeWindowArea(WindowAreaVec4* out, UIWindowInterface* w);                                       // 0x00805ef0
+WindowAreaVec4*  ComputeWindowScreenRect(WindowAreaVec4* out, UIWindowInterface* w);                                 // 0x00805fe0
 void*  GetImageFromLayout(cSPUILayout* layout, int id);                             // 0x008061c0
-IWin*  CreateDefaultWindow(IWin* parent);                                           // 0x00806370
-char   SetWindowImageFromLayout(IWin* w, cSPUILayout* layout, int id, int stateIndex); // 0x00806a60
-char   SetWindowIconImage(IWin* w, int idx, void* img);                             // 0x00806aa0
-char   SetWindowIconStyles(IWin* w, int param2, int param3);                        // 0x00806b20
-void   SetWindowAreaToParent(IWin* w);                                              // 0x00806bf0
-cVec2  GetWindowLocation(IWin* w);                                                  // 0x00806c60
-void   CenterWindowAtPoint(IWin* w, float x, float y);                              // 0x00806ca0
-void   SetTooltipText(IWin* w, void* text);                                         // 0x00806de0
-void   AutoSizeWindowForText(IWin* w, int param2);                                  // 0x00806e40
-void   OffsetWindowIconColor(IWin* w, float delta);                                 // 0x00806ee0
-void   SetWindowProgress(IWin* w, float v);                                         // 0x00807430
+UIWindowInterface*  CreateDefaultWindow(UIWindowInterface* parent);                                           // 0x00806370
+char   SetWindowImageFromLayout(UIWindowInterface* w, cSPUILayout* layout, int id, int stateIndex); // 0x00806a60
+char   SetWindowIconImage(UIWindowInterface* w, int idx, void* img);                             // 0x00806aa0
+char   SetWindowIconStyles(UIWindowInterface* w, int param2, int param3);                        // 0x00806b20
+void   SetWindowAreaToParent(UIWindowInterface* w);                                              // 0x00806bf0
+cVec2  GetWindowLocation(UIWindowInterface* w);                                                  // 0x00806c60
+void   CenterWindowAtPoint(UIWindowInterface* w, float x, float y);                              // 0x00806ca0
+void   SetTooltipText(UIWindowInterface* w, void* text);                                         // 0x00806de0
+void   AutoSizeWindowForText(UIWindowInterface* w, int param2);                                  // 0x00806e40
+void   OffsetWindowIconColor(UIWindowInterface* w, float delta);                                 // 0x00806ee0
+void   SetWindowProgress(UIWindowInterface* w, float v);                                         // 0x00807430
 void   CreateImageFromKeyIds(unsigned type, unsigned group, unsigned instance, void** out, char flag, int f, int g); // 0x00807840
-IWin*  CreateImageWindow(const EA::ResourceMan::Key* key, float x, float y, IWin* parent); // 0x00807880
-unsigned char SetWindowImage(IWin* w, const EA::ResourceMan::Key* res, int flag);   // 0x00807bb0
-char   SetWindowIconFromLayout(IWin* w, cSPUILayout* layout, int id, int stateIndex); // 0x00807c70
-unsigned char SetWindowIconFromResource(IWin* w, const EA::ResourceMan::Key* res, int idx); // 0x00807cb0
-char   SetWindowDrawableImage(IWin* w, void* img, int stateIndex);                  // 0x008068d0
-void   SetWindowScaleXY(IWin* w, float a, float b);                                 // 0x00808190
-void   SetWindowScale(IWin* w, float s);                                            // 0x00808210
-void   SetWindowRotation(IWin* w, const F4* want);                                  // 0x00808230
-void   SetWindowOffset(IWin* w, float a, float b);                                  // 0x008082f0
-float* ComputeWindowBounds(float* out, IWin* w, char onlyVisible);                  // 0x00808370
-void   AddWindowCallback(IWin* w, void* fn, int ctx, void* a, void* b);             // 0x008085d0
-void   PositionPopupWindow(IWin* anchor, IWin* w, char useChildren);                // 0x00808b20
+UIWindowInterface*  CreateImageWindow(const EA::ResourceMan::Key* key, float x, float y, UIWindowInterface* parent); // 0x00807880
+unsigned char SetWindowImage(UIWindowInterface* w, const EA::ResourceMan::Key* res, int flag);   // 0x00807bb0
+char   SetWindowIconFromLayout(UIWindowInterface* w, cSPUILayout* layout, int id, int stateIndex); // 0x00807c70
+unsigned char SetWindowIconFromResource(UIWindowInterface* w, const EA::ResourceMan::Key* res, int idx); // 0x00807cb0
+char   SetWindowDrawableImage(UIWindowInterface* w, void* img, int stateIndex);                  // 0x008068d0
+void   SetWindowScaleXY(UIWindowInterface* w, float a, float b);                                 // 0x00808190
+void   SetWindowScale(UIWindowInterface* w, float s);                                            // 0x00808210
+void   SetWindowRotation(UIWindowInterface* w, const F4* want);                                  // 0x00808230
+void   SetWindowOffset(UIWindowInterface* w, float a, float b);                                  // 0x008082f0
+float* ComputeWindowBounds(float* out, UIWindowInterface* w, char onlyVisible);                  // 0x00808370
+void   AddWindowCallback(UIWindowInterface* w, void* fn, int ctx, void* a, void* b);             // 0x008085d0
+void   PositionPopupWindow(UIWindowInterface* anchor, UIWindowInterface* w, char useChildren);                // 0x00808b20
 void   set894(uint8_t v);                                                           // 0x008098b0
 void   set896(uint8_t v);                                                           // 0x00809930
 void   set8a0(uint32_t v);                                                          // 0x00809950

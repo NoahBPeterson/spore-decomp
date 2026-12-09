@@ -154,7 +154,7 @@ extern SP::cDataSerializerGeneric DAT_015745f0[];
 #include "SP/cSPEditorSpeciesManager.h"
 SP::cSPEditorSpeciesManager* FUN_00401090();
 #define PV(n) virtual void pv##n();
-class GameObj {
+class MissionGameObject {
 public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
   PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19)
@@ -191,14 +191,14 @@ public:
   const SP::cSpeciesProfile* mpResource;  // 0x16C
   EA::ResourceMan::Key mKey;              // 0x170
 };
-struct Thing {
+struct MissionThing {
   char pad[0x2c];
   uint32_t flags;  // 0x2C
   bool FUN_00b8d970();
   int FUN_00b8d9b0();
   void* FUN_00b8de30();
 };
-struct ThingMgr { bool FUN_00fee110(Thing* t); };
+struct ThingMgr { bool FUN_00fee110(MissionThing* t); };
 ThingMgr* FUN_00feb9f0();
 struct IndexTable { int FUN_00b1fdb0(); };
 struct Relations { bool FUN_00c31bf0(int i); bool FUN_00c31b10(int i); };
@@ -486,7 +486,7 @@ struct cTextFormatter {                                 // localized text builde
     virtual void* v9(void* a, void* b, void* c, void* d, void* e, void* f); // +0x24
 };
 namespace SP {
-struct IntVector {
+struct MissionIntVector {
     int32_t* mBegin;                                    // +0x00
     int32_t* mEnd;                                      // +0x04
     int32_t* mCapacity;                                 // +0x08
@@ -683,7 +683,7 @@ static uint32_t WcsLen(const wchar_t* p)
 
 // ---- items of slice s00c48970 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct MissionWideStringAlloc;
-struct CStr;
+struct MissionNarrowString;
 struct SPObject;
 void __cdecl EAFree(void* p);                                    // 0x00f47380  operator delete[]
 void* __cdecl MessageServer();                                   // 0x0067dcc0
@@ -694,11 +694,11 @@ void __cdecl FUN_00c48940(MissionWideStringAlloc* out);                         
 void __cdecl FUN_00c486f0(MissionWideStringAlloc* out);                            // 0x00c486f0
 void __cdecl FUN_00c48740(MissionWideStringAlloc* out);                            // 0x00c48740
 void* __cdecl FUN_00bb9de0(void* p);                             // 0x00bb9de0
-struct Timer {
+struct MissionTimer {
     char pad[0x20];
     void TimerCtor();                                            // 0x00b63890
 };
-struct CStr {
+struct MissionNarrowString {
     char pad[0x14];
     const wchar_t* GetText();                                    // 0x006b55c0
     void CStrCtor();                                             // 0x006b5060
@@ -719,7 +719,7 @@ struct Entry12 {                  // 12-byte eastl::vector<EA::ResourceMan::Key>
     u32 mField4;
     u32 mField8;
 };
-struct Vec12 {                    // eastl::sp_vector<EA::ResourceMan::Key>
+struct MissionKeyVector {                    // eastl::sp_vector<EA::ResourceMan::Key>
     Entry12* mpBegin;
     Entry12* mpEnd;
     Entry12* mpCapacity;
@@ -738,7 +738,7 @@ struct Vec12 {                    // eastl::sp_vector<EA::ResourceMan::Key>
         DoInsertValue(mpEnd, v);
     }
 };
-struct VecU32 {                   // eastl::vector<unsigned int>
+struct MissionUintVector {                   // eastl::vector<unsigned int>
     u32* mpBegin;
     u32* mpEnd;
     u32* mpCapacity;
@@ -767,8 +767,8 @@ struct SPObject {
     void*  mpVtbl4;            // 0x004
     char   pad08[0x2c];        // 0x008
     void*  mpVtbl34;           // 0x034
-    Timer  mTimer38;           // 0x038
-    Timer  mTimer58;           // 0x058
+    MissionTimer  mTimer38;           // 0x038
+    MissionTimer  mTimer58;           // 0x058
     u32    mField78;           // 0x078
     u32    mField7C;           // 0x07c
     u32    mField80;           // 0x080
@@ -784,7 +784,7 @@ struct SPObject {
     u32    mStarClueA4;        // 0x0a4
     u32    mStarClueA8;        // 0x0a8
     u32    mStarClueAC;        // 0x0ac
-    CStr   mStrB0;             // 0x0b0 (0x14)
+    MissionNarrowString   mStrB0;             // 0x0b0 (0x14)
     int    mFieldC4;           // 0x0c4
     float  mFieldC8;           // 0x0c8
     u32*   mArrCC;             // 0x0cc
@@ -804,10 +804,10 @@ struct SPObject {
     u32    mField10C;          // 0x10c
     u32    mField110;          // 0x110
     char   pad114[8];          // 0x114
-    Vec12  mVec11C;            // 0x11c
+    MissionKeyVector  mVec11C;            // 0x11c
     char   pad128[8];          // 0x128
     u32    mFlags130;          // 0x130
-    VecU32 mVec134;            // 0x134
+    MissionUintVector mVec134;            // 0x134
     char   pad140[8];          // 0x140
     int    mField148;          // 0x148
     MissionWideStringAlloc   mStr14C;            // 0x14c (16 bytes)
@@ -835,7 +835,7 @@ struct SPObject {
     u32    mField1C0;          // 0x1c0
     u32    mField1C4;          // 0x1c4
     char   pad1C8[8];          // 0x1c8
-    VecU32 mVec1D0;            // 0x1d0
+    MissionUintVector mVec1D0;            // 0x1d0
     char   pad1DC[8];          // 0x1dc
     u32    mField1E4;          // 0x1e4
     void*  mpTargetPlanet;     // 0x1e8
@@ -920,7 +920,7 @@ struct SorterObj {
     void* operator()();                                          // 0x00b8de30
     MissionWideStringAlloc* FUN_00bb9de0();                                        // 0x00bb9de0
 };
-struct PlanetObj {
+struct MissionPlanet {
     MissionWideStringAlloc* GetName();                                             // 0x00c707e0
 };
 struct ToolSet {
@@ -947,7 +947,7 @@ struct UnlockEntry {                // 0x18-byte record written by ToolSet::GetE
     u16    mField14;
     u16    mField16;
 };
-struct KeyList {                    // list returned by ToolSet::GetList
+struct MissionKeyList {                    // list returned by ToolSet::GetList
     Entry12* mpData;                // 0x00
     u32    mField4;                 // 0x04
     int    mCount;                  // 0x08
@@ -1768,8 +1768,8 @@ struct Timer20 {                 // cSPMission + 0x38 / +0x58
     void Ctor();                 // 0x00b63890
     void Dtor();                 // 0x00b638b0
 };
-struct Key12 { u32 a, b, c; };
-typedef Vec<Key12> VecKey12;
+struct MissionKey { u32 a, b, c; };
+typedef Vec<MissionKey> VecKey12;
 struct cProperty_s00c4_5860 {
     void*  mpValue;    // 0x00
     u32    pad04;      // 0x04
@@ -1816,7 +1816,7 @@ struct cPlayerInventory {
     void* GetToolByKeySlot68(void* key);        // vtable +0x68 (this, key)
     void* GetToolByKey(u32 which, void* key);   // vtable +0x64 (this, which, key)
     void* ResolveTool(void* item);              // vtable +0x60 (this, item)
-    void  AddTool(Key12* key);                  // 0x00ff45e0
+    void  AddTool(MissionKey* key);                  // 0x00ff45e0
 };
 struct cSimSpaceGame {
     cPlayerInventory* GetPlayerInventory();     // 0x00a1ad60
@@ -1893,7 +1893,7 @@ class cSPMission_s00c4_5860 {
     u32   ReadTargetPlanetType();           // 0x00c45b40
     u32   ReadTargetAnimalSpeciesType();    // 0x00c45b60
     u8    ReadPickClosestStar();            // 0x00c45c60
-    Key12* GetMessageVector(Key12* out);    // 0x00c45ca0
+    MissionKey* GetMessageVector(MissionKey* out);    // 0x00c45ca0
     void  SetOwnerEmpire(cEntity* empire);  // 0x00c45d30
     u32   IsTargetPlanetClue(u32 clue);     // 0x00c45d80
     u32   GetMissionIconEffect();           // 0x00c45db0

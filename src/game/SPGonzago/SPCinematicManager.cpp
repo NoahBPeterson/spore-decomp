@@ -776,7 +776,7 @@ float __cdecl FUN_0045ec30(const float* m)
 }
 
 // @ 0x00571d40
-void DirtyState::SetKey(const Key12& k)
+void DirtyState::SetKey(const DirtyStateKey& k)
 {
     mKey = k;
     mDirtyFlags |= 4;

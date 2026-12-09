@@ -45,10 +45,10 @@ struct cMWModel_s004a_3dc0 {
     Vec3_s004a_3dc0* GetPos() { return &mPos; }
 };
 void __fastcall CountedRelease(void* p);                             // @ 0x40f360
-struct RefPtr {
+struct SnapModelPtr {
     cMWModel_s004a_3dc0* p;
-    RefPtr(cMWModel_s004a_3dc0* q) : p(q) { if (p) p->AddRef(); }
-    ~RefPtr() { if (p) CountedRelease(p); }
+    SnapModelPtr(cMWModel_s004a_3dc0* q) : p(q) { if (p) p->AddRef(); }
+    ~SnapModelPtr() { if (p) CountedRelease(p); }
     cMWModel_s004a_3dc0* get() const { return p; }
 };
 struct cSPEditorBlock_s004a_3dc0;
@@ -94,23 +94,23 @@ struct PickBlock {
     PickModel* mModel;
     PickModel* GetModel() { return mModel; }
     char pad14[4];
-    struct IModelWorld* mWorld;   // +0x18
-    struct IModelWorld* GetWorld() { return mWorld; }
+    struct SnapModelWorld* mWorld;   // +0x18
+    struct SnapModelWorld* GetWorld() { return mWorld; }
     void SetNodeStateChecked(int state, bool checked);   // @ 0x437a60
     void ClearNodeState();                                // @ 0x437890
 };
 struct PickVec { PickBlock** mpBegin; PickBlock** mpEnd; PickBlock*& operator[](int i) { PickBlock** p = mpBegin + i; return *p; } };
-struct IModelManager { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+struct SnapModelManager { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
     virtual uint32_t GetTypeBit(uint32_t key, int zero); };   // slot 0x28
-struct IModelWorld { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+struct SnapModelWorld { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
     virtual struct PickHit* Raycast(const Vec3_s004a_3dc0* o, const Vec3_s004a_3dc0* e, int zero, int a, int b, cSPEditorPickInfo* filter, char* extra, int c); }; // slot 0x24
 struct PickHit { char pad[0x5d]; unsigned char mKind; char pad2[6]; void* mPtr64; };   // +0x5d kind, +0x64 ptr
 struct BitsBase { uint32_t w[2]; __forceinline void set(uint32_t pos, bool v) {
     if (pos < 0x40) { if (v) { uint32_t* p = &w[pos >> 5]; *p = (1u << (pos % 32)) | *p; }
                       else   { uint32_t* p = &w[pos >> 5]; *p = ~(1u << (pos % 32)) & *p; } } } };
-IModelManager* __cdecl ModelManager();                                   // @ 0x67dd80
+SnapModelManager* __cdecl ModelManager();                                   // @ 0x67dd80
 void* __cdecl InterfaceCast(void* p);                                    // @ 0x4aa2a0
 bool __fastcall GetResourceTypeFromModelType_(PickVec* v);               // @ 0x526430
 

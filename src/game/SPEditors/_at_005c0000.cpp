@@ -700,7 +700,7 @@ class cSPPaletteSubCategoryUI {
   float mBottomHidden;          // +0x2c
   eastl::sp_trivial_vector<void*> mVec30;    // +0x30  item UI objects
   eastl::sp_trivial_vector<void*> mVec44;    // +0x44  icon handles
-  eastl::sp_trivial_vector<IWin*> mVec58;    // +0x58  window objects
+  eastl::sp_trivial_vector<UIWindowInterface*> mVec58;    // +0x58  window objects
   eastl::sp_trivial_vector<void*> mVec6c;    // +0x6c
   eastl::sp_trivial_vector<float> mVec80;    // +0x80  fade weights
 
@@ -831,8 +831,8 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
         target = (float)i * mStep;
 
       void* const item = mVec30.mpBegin[i];
-      typedef IWin* (__thiscall *GetObjFn)(void*);
-      IWin* const obj = vslot<GetObjFn>(item, 0x10)(item);
+      typedef UIWindowInterface* (__thiscall *GetObjFn)(void*);
+      UIWindowInterface* const obj = vslot<GetObjFn>(item, 0x10)(item);
 
       const cVec2 point = GetWindowLocation(obj);
       const float x = point.x - point.x * delta;
@@ -862,7 +862,7 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
         bottom = *(float*)((char*)vslot<GetBoxFn>(nobj, 0x38)(nobj) + 4);
       }
 
-      IWin* const window = mVec58.mpBegin[i];
+      UIWindowInterface* const window = mVec58.mpBegin[i];
       CenterWindowAtPoint(window, mid * kHalf, (bottom + top) * kHalf);
 
       float ratio = (bottom - top) / mClipHeight;

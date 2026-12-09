@@ -4845,7 +4845,7 @@ int cSPEditorSpeciesManager_s004d_f2d0::GetMatchingPlantProfiles(ProfileVector& 
         ConstraintVector constraints(1, FunctionalMatch::Constraint_s004d_f2d0(0x2dd90af, 0, 0x438f6347));
         if (plantType != -1)
             constraints.push_back(FunctionalMatch::Constraint_s004d_f2d0(0x2dc9d1e, 0, plantType));
-        KeyVector keys;
+        SpeciesKeyVector keys;
         pDB->FindTemplates(keys, maxCount, constraints);
         int n = 0;
         for (Key *it = keys.mpBegin, *itEnd = keys.mpEnd; n < maxCount && it != itEnd; ++it) {

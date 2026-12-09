@@ -2323,7 +2323,7 @@ void GaitStyleBlender::BuildStops(int n, void* a2, void* a3, void* a4, int32_t* 
 }
 
 // @ 0x009d3840
-float Locomotion::GetTurnFactor(Vec3f* v)
+float GaitLocomotion::GetTurnFactor(Vec3f* v)
 {
     float vlen = Sqrt(v->x * v->x + v->y * v->y + v->z * v->z);
     float slen = Sqrt(mVelocity.x * mVelocity.x + mVelocity.y * mVelocity.y + mVelocity.z * mVelocity.z);
@@ -2947,7 +2947,7 @@ void __cdecl SortElems(TElem* first, TElem* last, CmpObj cmp)
 }
 
 // @ 0x009d7d10
-int TOwner::AddElem(void* a, const V3* p3, const V4* p4)
+int TOwner::AddElem(void* a, const GaitVector3* p3, const GaitVector4* p4)
 {
     TVec& vec = v;
     int idx = vec.e - vec.b;
@@ -2965,12 +2965,12 @@ int TOwner::AddElem(void* a, const V3* p3, const V4* p4)
 }
 
 // @ 0x009db1d0
-void Anim::A1d0()
+void GaitAnim::A1d0()
 {
     PhaseVec* v = &mPhaseGroups;
-    Elem* begin = v->mpBegin;
-    Elem* end = v->mpEnd;
-    Elem* r = CopyPhaseGroupRange(end, end, begin);
+    GaitPhaseElem* begin = v->mpBegin;
+    GaitPhaseElem* end = v->mpEnd;
+    GaitPhaseElem* r = CopyPhaseGroupRange(end, end, begin);
     v->DoDestroyValues(r, v->mpEnd);
     v->mpEnd -= (end - begin);
 
@@ -2988,13 +2988,13 @@ void Anim::A1d0()
 }
 
 // @ 0x009db4d0
-void Anim::A4d0(float f)
+void GaitAnim::A4d0(float f)
 {
     SortGaitFeet(mFeet.mpBegin, mFeet.mpEnd, GaitFootCmp());
-    Elem* e = A330();
+    GaitPhaseElem* e = A330();
     int n = static_cast<int>(mFeet.mpEnd - mFeet.mpBegin);
     for (int i = 0; i < n; ++i) {
-        U32Vec* sv = &e->mIndices;
+        GaitIndexVector* sv = &e->mIndices;
         u32* p = sv->mpEnd;
         u32 val = static_cast<u32>(i);
         if (p < sv->mpCap) {
@@ -3005,7 +3005,7 @@ void Anim::A4d0(float f)
             sv->DoInsertValue(p, val);
         }
     }
-    Elem* x = FindPhaseAboveThreshold(f);
+    GaitPhaseElem* x = FindPhaseAboveThreshold(f);
     while (x != 0) {
         u32 v = x->GetFootMask();
         A3f0(x, static_cast<int>(v));

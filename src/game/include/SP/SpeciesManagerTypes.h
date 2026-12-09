@@ -50,7 +50,7 @@ virtual void v14();
 virtual void v18();
 virtual void v1C();
 virtual void v20();
-    virtual void FindTemplates(struct KeyVector& out, int count, struct ConstraintVector& constraints);   // 0x24
+    virtual void FindTemplates(struct SpeciesKeyVector& out, int count, struct ConstraintVector& constraints);   // 0x24
 virtual void v28();
 virtual void v2C();
 virtual void v30();
@@ -275,8 +275,8 @@ struct KeyVectorBase {
 };
 }
 namespace SP {
-struct KeyVector : public KeyVectorBase {   // eastl::vector<ResourceKey>
-    ~KeyVector() { destruct(mpBegin, mpEnd); }
+struct SpeciesKeyVector : public KeyVectorBase {   // eastl::vector<ResourceKey>
+    ~SpeciesKeyVector() { destruct(mpBegin, mpEnd); }
 };
 }
 namespace SP {

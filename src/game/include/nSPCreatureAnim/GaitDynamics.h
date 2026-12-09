@@ -326,7 +326,7 @@ struct GaitStyleBlender {
     void EndGradient(void* p);                                          // 0x009d19b0
 };
 
-struct Locomotion {
+struct GaitLocomotion {
     uint32_t mHead[0x4c / 4];
     rw::math::fpu::Vector3Template<float, 0>    mVelocity;                                                 // +0x4c
 
@@ -336,20 +336,20 @@ struct Locomotion {
 // Equiv-preserved sort / AddElem types (0x009d7b20 EQUIV, 0x009d7d10 EXACT)
 struct CmpObj { uint32_t v; };
 
-struct V3 {
+struct GaitVector3 {
     float x, y, z;
-    V3(const V3& o) { x = o.x; y = o.y; z = o.z; }
+    GaitVector3(const GaitVector3& o) { x = o.x; y = o.y; z = o.z; }
 };
 
-struct V4 {
+struct GaitVector4 {
     float x, y, z, w;
-    V4(const V4& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
+    GaitVector4(const GaitVector4& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
 };
 
 struct TElem {
     uint32_t raw[0x42];
     TElem();                                            // 0x009ce5e0
-    void Init(void* a, V3 p, V4 q);                     // 0x009cddf0
+    void Init(void* a, GaitVector3 p, GaitVector4 q);                     // 0x009cddf0
     TElem(const TElem& o);                              // 0x009ce790
 };
 
@@ -363,7 +363,7 @@ struct TVec {
 struct TOwner {
     uint32_t mHeader[9];  // +0x00..+0x23
     TVec     v;           // +0x24
-    int AddElem(void* a, const V3* p3, const V4* p4);   // 0x009d7d10
+    int AddElem(void* a, const GaitVector3* p3, const GaitVector4* p4);   // 0x009d7d10
 };
 
 void __cdecl IntroLoop(TElem* first, TElem* last, int depth, CmpObj cmp);     // 0x009d7480
@@ -371,7 +371,7 @@ void __cdecl InsertionSort(TElem* first, TElem* last, CmpObj cmp);            //
 void __cdecl UnguardedInsertionSort(TElem* first, TElem* last, CmpObj cmp);   // 0x009ceab0
 
 // Phase group container & Anim cleanup (0x009db1d0 EXACT, 0x009db4d0)
-struct U32Vec {
+struct GaitIndexVector {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCap;
@@ -384,23 +384,23 @@ struct PhaseRecord {
     uint8_t  mRest[0x30];
 };
 
-struct Elem {
+struct GaitPhaseElem {
     uint8_t      mHead[0x4c];       // +0x00
     PhaseRecord* mpRecBegin;        // +0x4c
     PhaseRecord* mpRecEnd;          // +0x50
     uint8_t      mMid54[0xbc - 0x54];
-    U32Vec       mIndices;          // +0xbc
+    GaitIndexVector       mIndices;          // +0xbc
     uint8_t      mTailC8[0x104 - 0xc8];
 
     uint32_t  GetFootMask();             // 0x009d0ee0
-    void Copy(const Elem* src);     // 0x009d8720
-    void Assign(const Elem* src);   // 0x009d9620
+    void Copy(const GaitPhaseElem* src);     // 0x009d8720
+    void Assign(const GaitPhaseElem* src);   // 0x009d9620
     void Ctor();                    // 0x009d75b0
 
-    Elem() { Ctor(); }
-    Elem(const Elem& o) { Copy(&o); }
-    Elem& operator=(const Elem& o) { Assign(&o); return *this; }
-    ~Elem()
+    GaitPhaseElem() { Ctor(); }
+    GaitPhaseElem(const GaitPhaseElem& o) { Copy(&o); }
+    GaitPhaseElem& operator=(const GaitPhaseElem& o) { Assign(&o); return *this; }
+    ~GaitPhaseElem()
     {
         PhaseRecord* p = mpRecBegin;
         PhaseRecord* e = mpRecEnd;
@@ -420,12 +420,12 @@ struct Elem {
 };
 
 struct PhaseVec {
-    Elem*    mpBegin;
-    Elem*    mpEnd;
-    Elem*    mpCap;
+    GaitPhaseElem*    mpBegin;
+    GaitPhaseElem*    mpEnd;
+    GaitPhaseElem*    mpCap;
     uint32_t mAllocator[2];
-    void DoDestroyValues(Elem* first, Elem* last);   // 0x009c3240
-    void Grow(Elem* pos, const Elem* value);         // 0x009dada0
+    void DoDestroyValues(GaitPhaseElem* first, GaitPhaseElem* last);   // 0x009c3240
+    void Grow(GaitPhaseElem* pos, const GaitPhaseElem* value);         // 0x009dada0
 };
 
 struct GaitFootEntry { uint8_t mRaw[0x108]; };
@@ -445,22 +445,22 @@ struct GaitWaypointVec {
     uint32_t           mAllocator[2];
 };
 
-Elem*              CopyPhaseGroupRange(Elem* a, Elem* b, Elem* c);                                  // 0x009d9ce0
+GaitPhaseElem*              CopyPhaseGroupRange(GaitPhaseElem* a, GaitPhaseElem* b, GaitPhaseElem* c);                                  // 0x009d9ce0
 GaitFootEntry*     CopyGaitFootRange(GaitFootEntry* a, GaitFootEntry* b, GaitFootEntry* c);         // 0x009cecb0
 GaitWaypointEntry* CopyGaitWaypointRange(GaitWaypointEntry* a, GaitWaypointEntry* b, GaitWaypointEntry* c); // 0x009d41b0
 struct GaitFootCmp { uint8_t v; GaitFootCmp() : v(0) {} };
 void               SortGaitFeet(GaitFootEntry* first, GaitFootEntry* last, GaitFootCmp cmp);         // 0x009d7b20
 
-struct Anim {
+struct GaitAnim {
     uint32_t        mHeader[4];     // +0x00
     PhaseVec        mPhaseGroups;   // +0x10 (0x14 bytes)
     GaitFootVec     mFeet;          // +0x24 (0x14 bytes)
     GaitWaypointVec mWaypoints;     // +0x38 (0x14 bytes)
 
-    Elem* FindPhaseAboveThreshold(float f);   // 0x009d3410
+    GaitPhaseElem* FindPhaseAboveThreshold(float f);   // 0x009d3410
     void  A1d0();                             // 0x009db1d0
-    Elem* A330();                             // 0x009db330
-    void  A3f0(Elem* elem, int count);        // 0x009db3f0
+    GaitPhaseElem* A330();                             // 0x009db330
+    void  A3f0(GaitPhaseElem* elem, int count);        // 0x009db3f0
     void  A4d0(float f);                      // 0x009db4d0
 };
 

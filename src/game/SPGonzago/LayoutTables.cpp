@@ -71,7 +71,7 @@ struct Node
     int t1;        // +0x18
     u32 v;         // +0x1c (float value, copied verbatim)
 };
-struct HashNode
+struct LayoutHashNode
 {
     u32 key;        // +0x00
     u32 unk04;      // +0x04
@@ -81,7 +81,7 @@ struct HashNode
     u32 unk14;      // +0x14
     u32 unk18;      // +0x18
     u32 unk1c;      // +0x1c
-    HashNode* next; // +0x20
+    LayoutHashNode* next; // +0x20
 };
 struct HIter
 {
@@ -234,19 +234,19 @@ typedef u32 (__thiscall* VCall0)(void* self);
 typedef u8  (__thiscall* VFlag)(void* self);
 bool __cdecl Lookup(void* table, u32 hash, int t, int key, float* out);
 struct PropEntry { u32 key; int idx; };
-struct SrcEntry { u32 id; HashTable* tbl; };
+struct SrcEntry { u32 id; LayoutHashTable* tbl; };
 struct VecU32 { u32* begin; u32* end; u32* cap; };
 // ---- items of slice s00af08e0 end
 
 // @ 0x00af0a60
 bool __cdecl Lookup(void* table, u32 hash, int t, int key, float* out)
 {
-    HashTable* t1 = (HashTable*)table;
+    LayoutHashTable* t1 = (LayoutHashTable*)table;
     HIter h;
     ((XHash*)t1)->HashFind(&h, &hash);
-    if ((HashNode*)h.a != t1->buckets[t1->bucketCount])
+    if ((LayoutHashNode*)h.a != t1->buckets[t1->bucketCount])
     {
-        RBTree* tree = (RBTree*)((char*)(HashNode*)h.a + 4);
+        RBTree* tree = (RBTree*)((char*)(LayoutHashNode*)h.a + 4);
         tree->FindBounds(&h, &key);
         Node* n = *(Node* volatile*)&h.a;
         for (Node* last = *(Node* volatile*)&h.b; n != last; n = RBTreeInc(n))
@@ -263,7 +263,7 @@ bool __cdecl Lookup(void* table, u32 hash, int t, int key, float* out)
 }
 
 // @ 0x00af0af0
-bool __thiscall LayoutMgr::LookupA(SP::cSPCreatureBase* entity, int key, float* out)
+bool __thiscall LayoutTableManager::LookupA(SP::cSPCreatureBase* entity, int key, float* out)
 {
     float secs = ((XTimeOfDay*)Instance())->GetSeconds(
         ((XComp*)((XComp*)entity)->Get())->GetPosition());
@@ -292,7 +292,7 @@ bool __thiscall LayoutMgr::LookupA(SP::cSPCreatureBase* entity, int key, float* 
 }
 
 // @ 0x00af0bd0
-bool __thiscall LayoutMgr::LookupB(SP::cSPCreatureBase* entity, int key, float* out)
+bool __thiscall LayoutTableManager::LookupB(SP::cSPCreatureBase* entity, int key, float* out)
 {
     u32 local[3];
     void* comp = (void*)((XComp*)entity)->GetAlt();
@@ -311,7 +311,7 @@ bool __thiscall LayoutMgr::LookupB(SP::cSPCreatureBase* entity, int key, float* 
 }
 
 // @ 0x00af0c90
-bool __thiscall LayoutMgr::LookupC(SP::cTribe* entity, int key, float* out)
+bool __thiscall LayoutTableManager::LookupC(SP::cTribe* entity, int key, float* out)
 {
     void* obj = (char*)entity + 0x120;
     u32 id = ((VCall0)(*(void***)obj)[0x2c / 4])(obj);
@@ -329,12 +329,12 @@ bool __thiscall LayoutMgr::LookupC(SP::cTribe* entity, int key, float* out)
 }
 
 // @ 0x00af0db0
-void __thiscall HashTable::FreeChains(HashNode** buckets, u32 count)
+void __thiscall LayoutHashTable::FreeChains(LayoutHashNode** buckets, u32 count)
 {
     struct SavedState
     {
         u32 index;
-        HashNode* node;
+        LayoutHashNode* node;
     };
     // Restore the saved values only after the inner cleanup calls.
     volatile SavedState saved;
@@ -342,10 +342,10 @@ void __thiscall HashTable::FreeChains(HashNode** buckets, u32 count)
     saved.index = i;
     while (i < count)
     {
-        HashNode* n = buckets[i];
+        LayoutHashNode* n = buckets[i];
         while (n != 0)
         {
-            HashNode* cur = n;
+            LayoutHashNode* cur = n;
             n = n->next;
             InnerNode* p = *(InnerNode**)((char*)cur + 0x10);
             XClear* const valueAllocator = (XClear*)((char*)cur + 4);
@@ -364,7 +364,7 @@ void __thiscall HashTable::FreeChains(HashNode** buckets, u32 count)
             }
             FreeMem(cur);
         }
-        HashNode*& slotToReset = buckets[i];
+        LayoutHashNode*& slotToReset = buckets[i];
         slotToReset = 0;
         ++i;
         saved.index = i;
@@ -372,22 +372,22 @@ void __thiscall HashTable::FreeChains(HashNode** buckets, u32 count)
 }
 
 // @ 0x00af0f30
-void __thiscall LayoutMgr::ClearBucketChains()
+void __thiscall LayoutTableManager::ClearBucketChains()
 {
     mbInit = 0;
     t1.FreeChains(t1.buckets, t1.bucketCount);
     t1.size = 0;
-    HashTable* t2p = &t2;
+    LayoutHashTable* t2p = &t2;
     t2p->FreeChains(t2p->buckets, t2p->bucketCount);
     t2p->size = 0;
 }
 
 // @ 0x00af0f70
-void* __thiscall HashTable::GetOrCreate(const u32* key)
+void* __thiscall LayoutHashTable::GetOrCreate(const u32* key)
 {
     HIter it;
     ((XHash*)this)->HashFind(&it, key);
-    if ((HashNode*)it.a == buckets[bucketCount])
+    if ((LayoutHashNode*)it.a == buckets[bucketCount])
     {
         RBTree tmp = {};
         tmp.base = &tmp.base;
@@ -407,7 +407,7 @@ void* __thiscall HashTable::GetOrCreate(const u32* key)
 
 
 // @ 0x00af1020
-void __thiscall LayoutMgr::BuildTables()
+void __thiscall LayoutTableManager::BuildTables()
 {
     if (mbInit)
         return;
@@ -497,17 +497,17 @@ void __thiscall LayoutMgr::BuildTables()
 }
 
 // @ 0x00af13b0
-LayoutMgr* __cdecl CreateLayoutManager()
+LayoutTableManager* __cdecl CreateLayoutManager()
 {
-    LayoutMgr* cur = g_singleton_167ad74;
+    LayoutTableManager* cur = g_singleton_167ad74;
     if (cur != 0)
         return cur;
-    LayoutMgr* m = (LayoutMgr*)EAAllocate(0x44, g_allocName, 0, 0, 0, 0);
+    LayoutTableManager* m = (LayoutTableManager*)EAAllocate(0x44, g_allocName, 0, 0, 0, 0);
     if (m != 0)
     {
         float one = g_one;
         float two = g_two;
-        HashTable* t1 = &m->t1;
+        LayoutHashTable* t1 = &m->t1;
         t1->f10 = one;
         t1->f14 = two;
         u32* const t1Size = &t1->size;
@@ -515,8 +515,8 @@ LayoutMgr* __cdecl CreateLayoutManager()
         *t1Size = 0;
         *t1Unk = 0;
         t1->bucketCount = 1;
-        t1->buckets = (HashNode**)g_154df28;
-        HashTable* t2 = &m->t2;
+        t1->buckets = (LayoutHashNode**)g_154df28;
+        LayoutHashTable* t2 = &m->t2;
         t2->f10 = one;
         t2->f14 = two;
         u32* const t2Size = &t2->size;
@@ -524,7 +524,7 @@ LayoutMgr* __cdecl CreateLayoutManager()
         *t2Size = 0;
         *t2Unk = 0;
         t2->bucketCount = 1;
-        t2->buckets = (HashNode**)g_154df28;
+        t2->buckets = (LayoutHashNode**)g_154df28;
         m->mbInit = 0;
     }
     else

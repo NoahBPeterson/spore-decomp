@@ -1877,7 +1877,7 @@ SP::Pollen::LocalKeyMapInsertTable::DoInsertValue(const uint64_t& value, TrueTyp
     LocalKeyNode* pNode = DoFindNode(mpBucketArray[n], k);
 
     if (pNode == 0) {
-        RehashResult bRehash = mPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+        PollenRehashResult bRehash = mPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
         LocalKeyNode* pNodeNew = DoAllocateNode(value);
         if (bRehash.first) {
             n = c % bRehash.second;
@@ -1941,7 +1941,7 @@ SP::Pollen::ServerIdMapInsertTable::DoInsertValue(const Key& value, TrueType)
     ServerIdNode* pNode = DoFindNode(mpBucketArray[n], k);
 
     if (pNode == 0) {
-        RehashResult bRehash = mPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+        PollenRehashResult bRehash = mPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
         ServerIdNode* pNodeNew = DoAllocateNode(value);
         if (bRehash.first) {
             n = c % bRehash.second;
@@ -1994,7 +1994,7 @@ SP::Pollen::AssetIdSetInsertTable::DoInsertValue(const uint64_t& value, TrueType
     AssetIdNode* pNode = DoFindNode(mpBucketArray[n], k);
 
     if (pNode == 0) {
-        RehashResult bRehash = mPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+        PollenRehashResult bRehash = mPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
         AssetIdNode* pNodeNew = DoAllocateNode(value);
         if (bRehash.first) {
             n = c % bRehash.second;

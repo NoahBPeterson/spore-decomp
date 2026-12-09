@@ -14,7 +14,7 @@ namespace Simulator {
 struct XformMsg;
 
 // The effect a tEffectInfo owns (an EA::Swarm::cIVisualEffect; slots as the helpers call them).
-struct Effect {
+struct SpatialEffect {
     virtual void e00();                 // +0x00  AddRef
     virtual void e04();                 // +0x04  Release
     virtual void e08(int);              // +0x08  Start
@@ -58,7 +58,7 @@ struct tEffectInfo {
     int     mPad2c;               // +0x2c
     int     mPad30;               // +0x30
     int     mPad34;               // +0x34
-    Effect* mpEffect;             // +0x38
+    SpatialEffect* mpEffect;             // +0x38
 
     tEffectInfo& operator=(const tEffectInfo& other);  // 0x00c88c30 (field copies + mpEffect refcount swap)
 };
@@ -72,7 +72,7 @@ inline void EffectVecMove(tEffectInfo* first, tEffectInfo* last, tEffectInfo* de
 }
 
 // eastl::vector<tEffectInfo> as the helpers use it.
-struct EffectVec {
+struct SpatialEffectVector {
     tEffectInfo* pBegin;          // +0x00
     tEffectInfo* pEnd;            // +0x04
     tEffectInfo* pCap;            // +0x08
@@ -86,7 +86,7 @@ struct EffectVec {
         if ((position + 1) < pEnd)
             EffectVecMove(destPosition + 1, pEnd, destPosition);
         --pEnd;
-        Effect* de = pEnd->mpEffect;
+        SpatialEffect* de = pEnd->mpEffect;
         if (de) de->e04();
         return destPosition;
     }
@@ -96,21 +96,21 @@ class cSpatialObject {
 public:
     void**    mpVtbl;             // +0x000
     char      pad_04[0xbc];       // +0x004
-    EffectVec mEffects;           // +0x0c0
+    SpatialEffectVector mEffects;           // +0x0c0
 
-    Effect* FindEntry(int id);                                                // 0x00c888e0
+    SpatialEffect* FindEntry(int id);                                                // 0x00c888e0
     bool    HasEffect(int id);                                                // 0x00c88910
     int     EffectIsRunning(int id);                                          // 0x00c88940
     void    StartEffect(int id, int b);                                       // 0x00c88980
     void    UpdateEffects();                                                  // 0x00c8aa60
     void    DestroyEffect(int id, int transition);                            // 0x00c8ad30
-    __declspec(noinline) Effect* CreateEffectInternal(void* p2, int p3, void* p4, int p5);  // 0x00c8ae20
+    __declspec(noinline) SpatialEffect* CreateEffectInternal(void* p2, int p3, void* p4, int p5);  // 0x00c8ae20
     void    CreateEffect4(void* a, void* b, void* c, void* d);                // 0x00c8b040
     void    CreateEffect3(void* a, void* b, void* c);                         // 0x00c8b060
     void    CreateEffect1(void* a);                                           // 0x00c8b080
     void    DestroyAllEffects(int param);                                     // 0x00c8b0a0
-    Effect* CreateAndStartEffect(void* p2, int p3, void* p4);                 // 0x00c8b130
-    Effect* sub_b1b0(void* p2, int p3, void* p4);                             // 0x00c8b1b0
+    SpatialEffect* CreateAndStartEffect(void* p2, int p3, void* p4);                 // 0x00c8b130
+    SpatialEffect* sub_b1b0(void* p2, int p3, void* p4);                             // 0x00c8b1b0
     bool    sub_b220(int param2, int id, char create, void** out);            // 0x00c8b220
     void    sub_b2e0();                                                       // 0x00c8b2e0
 };
