@@ -233,18 +233,25 @@ namespace Simulator {
 extern Attribute sModelAttributes[8];      // 0x0156bd78  model + appearance records
 }
 namespace Simulator {
-extern int   g_16882ec;                    // 0x016882ec  model info key
+extern int   gModelInfoKey;                    // 0x016882ec  model info key
 }
 namespace Simulator {
-extern float g_16882f0;                    // 0x016882f0  model base radius
+extern float gModelBaseRadius;                    // 0x016882f0  model base radius
 }
 namespace Simulator {
-extern float g_16882f4;                    // 0x016882f4  model canopy radius
+extern float gModelCanopyRadius;                    // 0x016882f4  model canopy radius
 }
 namespace Simulator {
-extern float g_16882f8;                    // 0x016882f8  model height
+extern float gModelHeight;                    // 0x016882f8  model height
 }
 // ---- items of slice s01320f20 end
+
+namespace Simulator {
+int   gModelInfoKey;
+float gModelBaseRadius;
+float gModelCanopyRadius;
+float gModelHeight;
+}
 
 // @ 0x01324260
 namespace Simulator {
@@ -294,9 +301,9 @@ void InitModelAttributes()
                     FUN_00b8f910);
         sModelAttributes[7] = a;
     }
-    g_16882ec = 0;
-    g_16882f0 = 0.0f;
-    g_16882f4 = 0.0f;
-    g_16882f8 = 0.0f;
+    gModelInfoKey = 0;
+    gModelBaseRadius = 0.0f;
+    gModelCanopyRadius = 0.0f;
+    gModelHeight = 0.0f;
 }
 }  // namespace Simulator
