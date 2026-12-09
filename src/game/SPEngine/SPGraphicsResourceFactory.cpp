@@ -34,6 +34,8 @@
 #include "SP/cIRwResource.h"
 #include "SP/cJob.h"
 #include "SP/cJobLock.h"
+#include "SP/MeshDataFunctions.h"
+#include "SP/EditorUtils/EditorExportUtilities.h"
 #include "SP/cRasterResource.h"
 #include "SP/cResourceBase.h"
 #include "rw/BaseResourceDescriptor.h"
@@ -153,9 +155,7 @@ void* __cdecl FUN_00757ee0(void* a, void* b, void* c);
 void* __cdecl FUN_00757f70(void* a, void* b, void* c);
 void __cdecl FUN_00763f50(void* a, void* b, void* c);
 void __cdecl FUN_0068f9b0(void* p);
-void __cdecl FUN_006909b0(void* p);
 bool __cdecl FUN_0071f8f0(void* stream, void* out);
-int __cdecl FUN_0071ddc0(void* obj, int a, int b, int c, int d);
 void __cdecl Reserve765a10(void* vec, uint32_t n);
 void __cdecl VPtrPush(void* vec, const void* v);
 void* __cdecl Fake78050(int v);
@@ -194,8 +194,7 @@ void __fastcall FUN_005402c0(void* vec, int, void** pair);
 char __fastcall FUN_00768650(void* self, int, void* stream, void* obj, uint32_t p4);
 void __fastcall FUN_004535d0(void* slot, int, void* o);
 void __fastcall FUN_0041d8b0(void* slot, int, void* o);
-void __fastcall FUN_0041ef20(void* vec, int, void** o);
-void __fastcall FUN_00472520(void* slot, int);
+void __fastcall FUN_0041ef20(void* vec, int, cThreadedRefObj** o);
 void* __fastcall FUN_0077d1d0(void* p, int);
 char __fastcall FUN_007679f0(void* self, int, void* stream, void* info, uint32_t p4);
 }
@@ -2972,10 +2971,10 @@ bool JobOwner::BuildJob(int* a, int* b, unsigned char c)
     *(unsigned char*)(h + 6) = c;
     if (b) ((void(__thiscall**)(void*))*(void***)b)[8](b);
     void* node = Node8F4d0();
-    int local = 0;
-    ((void(__thiscall**)(void*, int*))*(void***)node)[4](node, &local);
+    SP::cJob* local = 0;
+    ((void(__thiscall**)(void*, SP::cJob**))*(void***)node)[4](node, &local);
     FUN_0068f9b0(h);
-    FUN_006909b0((void*)local);
+    local->Resume();
     if (h) ((void(__thiscall**)(void*))*(void***)h)[1](h);
     return true;
 }
@@ -3129,10 +3128,10 @@ bool __stdcall ReadMaterialList(IStream* stream, char* obj, uint32_t* key3)
         }
     }
     for (int i = 0; i < count; i++) {
-        int e = *(int*)(*(int*)(obj + 0x18) + i * 4);
-        int idx = FUN_0071ddc0((void*)e, 0x15, 0, 6, 8);
+        const SP::cMeshData* e = (*(SP::cMeshData***)(obj + 0x18))[i];
+        int idx = SP::FindEltArrayIndex(e, SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDSubsetClass);
         if (idx >= 0) {
-            char* slot = (char*)(idx * 0x20 + 0x10 + *(int*)(e + 8));
+            char* slot = (char*)&e->mEltArrays.mpBegin[idx].mArray;
             void* local = 0;
             void* mm = MaterialManager();
             int r = ((int(__thiscall*)(void*, void*, void*, void*, void*, void*))(*(void***)mm)[0x48 / 4])(
@@ -3425,19 +3424,17 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
             FreeMatNames(names);
             return false;
         }
-        void* info = 0;
+        RefHolderA info = { 0 };
         if (flag) {
             void* mem = EA_New(0x1c, "RenderAsset/GameModel_MatInfo", 0, 0, 0, 0);
             void* ob = mem ? FUN_0077d1d0(mem, 0) : 0;
-            FUN_0041d8b0(&info, 0, ob);
-            if (!FUN_007679f0(this, 0, stream, info, version)) {
-                FUN_00472520(&info, 0);
+            FUN_0041d8b0(&info.p, 0, ob);
+            if (!FUN_007679f0(this, 0, stream, info.p, version)) {
                 FreeMatNames(names);
                 return false;
             }
         }
-        FUN_0041ef20(&model->mMaterialInfo, 0, &info);
-        ReleaseLocal(info);
+        FUN_0041ef20(&model->mMaterialInfo, 0, &info.p);
     }
 
     // ---- geometry batch table --------------------------------------------
@@ -3691,15 +3688,15 @@ char __fastcall ReadResource(void* self, int, void* a1, void* a2, void* a3)
 bool __fastcall CreateRequestJob(void* self, int, void* out)
 {
     void* n = Node8F4d0();
-    int local = 0;
-    if (!((bool(__thiscall**)(void*, int*))*(void***)n)[4](n, &local))
+    SP::cJob* local = 0;
+    if (!((bool(__thiscall**)(void*, SP::cJob**))*(void***)n)[4](n, &local))
         return false;
     char* lp = (char*)local;
     *(void**)(lp) = (void*)0;
     *(void**)(lp + 4) = self;
     *(int*)(lp + 0x18) = 1;
     FUN_0068f9b0(self);
-    FUN_006909b0(lp);
+    local->Resume();
     *(void**)out = lp;
     return true;
 }
