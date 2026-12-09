@@ -47,6 +47,8 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "SP/cTelemetryItem.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/LoadSaveHelp.h"
+#include "SP/GameNounManagerHelpers.h"
 using EA::Random::RandomLinearCongruential;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cGameNounManager;
@@ -54,7 +56,6 @@ using SP::cGameNounManager;
 #pragma warning(default: 4035)
 
 // ---- items of slice s00b8c330 begin (TODO(rewrite): local stubs, replace by canonical classes)
-inline void* operator new(unsigned int, void* p) throw() { return p; }
 void __cdecl operator_delete__(void* p);                  // 0xf47380 (operator delete[])
 struct Vector3 {
     float x, y, z;
@@ -2491,15 +2492,10 @@ extern "C" void FUN_00572810();
 extern "C" void FUN_00572840();
 extern "C" void FUN_0057cde0();
 extern "C" void FUN_0057ce00();
-int Info_AddOffset(void* p);  // 0x00692ca0
-void ClearBuffer(signed char** p);  // 0x00692fb0
 extern "C" void FUN_00692ff0();
 extern "C" void FUN_00693090();
-extern "C" void FUN_00694ee0();
-extern "C" void FUN_00694fa0();
 extern "C" void FUN_00ac8750();
 extern "C" void FUN_00ac8780();
-extern "C" void FUN_00b1fbf0();
 extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00d38b50();
 extern "C" void FUN_00d38b70();
@@ -7908,8 +7904,8 @@ void init_15833f0()
     a.mpFn24   = (void*)&FUN_00ac8750;
     a.mpFn28   = (void*)&FUN_00ac8780;
     a.mpFn2c   = (void*)&FUN_00693090;
-    a.mpFn30   = (void*)&FUN_00694fa0;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn30   = (void*)&FormatBool8;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_0057ce00;
     a.mLocation = 0xdc;
     g_creatureEditorAttributes[0] = a;
@@ -7936,8 +7932,8 @@ void init_15833f0()
     a.mpFn24   = (void*)&FUN_00572810;
     a.mpFn28   = (void*)&FUN_00572840;
     a.mpFn2c   = (void*)&FUN_00692ff0;
-    a.mpFn30   = (void*)&FUN_00694ee0;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn30   = (void*)&FormatUInt32;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_0057cde0;
     a.mLocation = 0xe0;
     g_creatureEditorAttributes[2] = a;
