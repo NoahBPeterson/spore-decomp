@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <float.h>
 #include "nSPCreatureAnim/creature_instance_data.h"
+#include "nSPCreatureAnim/creature_body_passes.h"
 #include <math.h>
 #include "nSPCreatureAnim/creature_static_data.h"
 #include "nSPCreatureAnim/creature_body_instance_data.h"
@@ -1775,9 +1776,6 @@ struct M3 { float f[9]; void FUN_0099ce40(); };             // 0x0099ce40
 }
 namespace nSPCreatureAnim {
 void FUN_009e3f70(void* self, int a, int b);                // 0x009e3f70
-}
-namespace nSPCreatureAnim {
-void FUN_009bd340(creature_instance_data* c);                          // 0x009bd340
 }
 namespace nSPCreatureAnim {
 void* FUN_011e073e(void* p, int a, int b);                  // 0x011e073e
@@ -8509,7 +8507,7 @@ bool InitCreatureInstance(creature_static_data_s009c_4a30* c, creature_instance_
         *(float*)(e + 0x160) = 0.0f;
     }
 
-    FUN_009bd340(inst);
+    ResetBodies(inst);
     inst->mGroundSamplerData = (creature_ground_sampler_data*)arg10;
     inst->mbWalkStateReset = false;
     inst->mNumFeet = 0;
