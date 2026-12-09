@@ -20,6 +20,7 @@ extern "C" char g_14803ac[];
 #include <string.h>
 #include <stddef.h>
 #include <math.h>
+#include "EA/Allocator/GlobalOperators.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void   FUN_00e5c780(void *tree, void *out, void *key); // 0x00e5c780 eastl::rbtree find
@@ -602,7 +603,6 @@ extern "C" void  __fastcall FUN_00e18980(void* p);              // 0x00e18980 De
 extern "C" void  __fastcall FUN_00e1e120(void* p);              // 0x00e1e120
 extern "C" void  __fastcall FUN_00e1f280(void* p);              // 0x00e1f280
 extern "C" void  __fastcall FUN_00e0a4c0(void* self, int, void* w);  // 0x00e0a4c0
-extern "C" void  __cdecl FUN_00f47380(void* p);                 // 0x00f47380 operator delete
 extern "C" void  __cdecl FUN_00973d10(void* out, void* iter);   // 0x00973d10 ListErase
 extern "C" void  __fastcall FUN_005ed320(void* p, int, int a);  // 0x005ed320 palette item enable
 extern "C" void* __fastcall FUN_005ed360(void* p, int, int a);  // 0x005ed360 cSPPaletteItemRollover ctor (ecx)
@@ -640,14 +640,13 @@ struct ListRec { u32 key; u8 flag; u8 pad[3]; RefObj_s00e1_eab0* ref; };   // 0x
 extern "C" u32   __cdecl FUN_00bda3b0(int a, int b, int c, int d); // 0x00bda3b0
 uint32_t FNV1_String8(const char* str, uint32_t hash, int mode);  // 0x00932e80 FNVHash
 extern "C" void  __fastcall FUN_00e1e500(void* self, int, u32 k, u32 a, u32 b, u32 c, u32 d); // 0x00e1e500
-extern "C" void* __cdecl FUN_00f473a0(u32 size, const char* file, int line, int a, const char* f2, int b); // 0x00f473a0 operator new
 extern "C" void  __fastcall FUN_00663860(void* p, int, void* w, u32 a, u32 b, u32 c); // 0x00663860 configure feed list
 extern "C" void  __fastcall FUN_00e30a60_s00e1_eab0(void* self, int, int a);   // 0x00e30a60
 extern "C" void  __cdecl FUN_006a1250(void* obj, u32 key, void* out); // 0x006a1250 GetPropertyAsKey
 extern "C" void  __cdecl FUN_006a12a0(void* obj, u32 key, void* out); // 0x006a12a0 GetPropertyAsKeyInstance
 extern "C" void* __fastcall FUN_0059f030(void* self, int, u32 rk0, u32 rk1, u32 rk2, u32 key, u32 a, u32 b, u32 c); // 0x0059f030 ctor
 extern "C" void  __fastcall FUN_005ee480(void* self, int, void* rec, void* holder, void* veh, u32 flag); // 0x005ee480 SetItem
-extern "C" void  __cdecl FUN_00435ed0(u32 id, void* audio);     // 0x00435ed0 KillSetiEffects
+void RecordEvent2(uint32_t a, uint32_t b);                       // 0x00435ed0 (SP/SPUISpaceFuncs.h)
 extern "C" void* __cdecl FUN_00e1e8c0(void* a, int b, int c, int d, u32 key, u8 flag, RefObj_s00e1_eab0* ref, void* cmp); // 0x00e1e8c0 heap adjust
 class PanelBase
 {
@@ -2030,7 +2029,7 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
     FUN_00e1e500(self, 0, qk, qa, qb, s1, s2);
 
     if (self->mpRefBC == 0) {
-        void* mem = FUN_00f473a0(0xc8, (const char*)0x013f6b3c, 0, 0, (const char*)0, 0);
+        void* mem = operator new[](0xc8, (const char*)0x013f6b3c, 0, 0, (const char*)0, 0);
         void* n = mem ? FUN_005ed360(mem, 0, 1) : 0;
         RefObj_s00e1_eab0* old = self->mpRefBC;
         if (n != old) {
@@ -2044,7 +2043,7 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
     (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)self->mpRefBC + 0x1c))(self->mpRefBC);
 
     if (self->mPropDC != 0) {
-        void* mem = FUN_00f473a0(0x6c, (const char*)0x013f6b3c, 0, 0, (const char*)0, 0);
+        void* mem = operator new[](0x6c, (const char*)0x013f6b3c, 0, 0, (const char*)0, 0);
         void* n = mem ? FUN_00663040(mem) : 0;
         RefObj_s00e1_eab0* old = self->mpRef48;
         if (n != old) {
@@ -2112,8 +2111,8 @@ void __fastcall FUN_00e1ef90(void* self, int, void* item, int flag)
     }
 
     void* audio = FUN_00a206f0();
-    void* audioObj = audio ? (void*)(*(int (__thiscall**)(void*))(*(char**)audio + 0x20))(audio) : 0;
-    FUN_00435ed0(0x8821b509, audioObj);
+    uint32_t audioObj = audio ? (*(uint32_t (__thiscall**)(void*))(*(char**)audio + 0x20))(audio) : 0;
+    RecordEvent2(0x8821b509, audioObj);
 
     void* recPtr = (char*)*(void**)((char*)self + 0xc0) + rec * 0xc;
     void* ref = *(void**)((char*)recPtr + 8);
@@ -2150,7 +2149,7 @@ void __fastcall FUN_00e1ef90(void* self, int, void* item, int flag)
         }
     }
 
-    void* mem = FUN_00f473a0(0x64, (const char*)0x013f6b3c, 0, 0, (const char*)0, 0);
+    void* mem = operator new[](0x64, (const char*)0x013f6b3c, 0, 0, (const char*)0, 0);
     void* veh = 0;
     if (mem != 0) {
         veh = FUN_0059f030(mem, 0, *(u32*)((char*)ref + 0), *(u32*)((char*)ref + 4), *(u32*)((char*)ref + 8),
@@ -2283,7 +2282,7 @@ struct E1fIter {
 };
 static inline E1fNode* E1fCreateNode(const E1fPair& value)
 {
-    E1fNode* node = (E1fNode*)FUN_00f473a0(0x10, "Simulator", 0, 0,
+    E1fNode* node = (E1fNode*)operator new[](0x10, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
     new (&node->mValue) E1fPair(value);
@@ -2448,7 +2447,7 @@ void __fastcall FUN_00e1f780(void* self, int, void* pos, void* val)
     }
     mem = 0;
     if (newcap != 0) {
-        mem = (char*)FUN_00f473a0(newcap * 0xc, "Simulator", 0, 0,
+        mem = (char*)operator new[](newcap * 0xc, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
     }
@@ -2466,7 +2465,7 @@ void __fastcall FUN_00e1f780(void* self, int, void* pos, void* val)
         char* tailEnd = (char*)FUN_00e1e240(pos, end, mid + 0xc);
         FUN_00e1e290(pos, end, mid + 0xc);
         if (begin && *(int*)(begin - 4) != 0)
-            FUN_00f47380(begin);
+            operator delete[](begin);
         *(char**)((char*)self + 4) = tailEnd;
         *(char**)((char*)self) = mem;
         *(char**)((char*)self + 8) = mem + newcap * 0xc;
