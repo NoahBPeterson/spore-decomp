@@ -1,0 +1,22 @@
+{
+  "SP::cSPEditorBlock": {
+    "extra_methods": [
+      {
+        "decl": "void OnDeleted()",
+        "va": "00451400",
+        "evidence": "thiscall member called on every block by cSPEditorModel::ClearBlocks 0x004ad280 and DeleteBlock 0x004acab0 (both byte-exact) before the block leaves mBlockList; no dev PDB name"
+      },
+      {
+        "decl": "bool IsPlaying()",
+        "va": "0043e920",
+        "evidence": "thiscall member returning bool, tested with `test al` by cSPEditorModel::StopAnimations 0x004ad110 (byte-exact) before it calls 0x0043e9c0; no dev PDB name"
+      },
+      {
+        "decl": "void StopAnimation()",
+        "va": "0043e9c0",
+        "evidence": "thiscall member called by cSPEditorModel::StopAnimations 0x004ad110 (byte-exact) on each playing block; no dev PDB name"
+      }
+    ],
+    "evidence": "retail-only member functions of SP::cSPEditorBlock used by byte-exact cSPEditorModel functions"
+  }
+}
