@@ -1,6 +1,7 @@
 #include "game/types.h"
 #include "rw/core/arena/ArenaExportedObject.h"
 #include "rw/graphics/Raster.h"
+#include "RwRGBARealTag.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl operator_new(unsigned int size, const char* name, int a, int b, int c, int d);
@@ -48,17 +49,10 @@ struct KDTreeDesc {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" void* __cdecl FUN_011f1340(int a);                             // @ 0x11f1340
-extern unsigned int g_16fa38c, g_16f9218, g_16f923c, g_16f9530, g_16f9534;
-extern unsigned int g_16f9538, g_16f953c, g_16f9540, g_16f9544, g_16f9528;
+extern unsigned int g_16fa38c, g_16f9218, g_16f923c;
 extern unsigned int g_16f922c, g_16f9230, g_16f921c, g_16f9244, g_16f9240;
-extern unsigned int g_16f9650, g_16fa3a8, g_16f9fdc, g_16f9fe0, g_16f9fe4;
-extern unsigned int g_16f9654, g_16fa014, g_16fa018, g_16fa01c, g_16f9658;
-extern unsigned int g_16fa04c, g_16fa050, g_16fa054, g_16f965c, g_16fa084;
-extern unsigned int g_16fa088, g_16fa08c, g_16f9660, g_16fa0bc, g_16fa0c0;
-extern unsigned int g_16fa0c4, g_16f9664, g_16fa0f4, g_16fa0f8, g_16fa0fc;
-extern unsigned int g_16f96a0, g_16f96a8, g_16f96ac, g_16f96b0, g_16f96b4;
+extern unsigned int g_16fa3a8;
 extern unsigned int g_16fa380;
-extern float g_16fa4f0[16];      // the 4x4 affine matrix local copy (0x40 bytes)
 extern float g_1485720;          // _HK_REAL_ONE == 1.0f
 
 extern "C" void* __cdecl FUN_011f3220(void* p);
@@ -163,6 +157,16 @@ void* __cdecl FUN_00761840(int a)
     return FUN_011f9a90(local, a);
 }
 
+// rw::graphics::GlobalState's render-state cache (dev names m_samplerStateDirty, m_raster, m_samplerState,
+// m_softStateDirty, m_transformType, m_color, m_transformLocalCopy), 17 texture stages
+unsigned int gSamplerStateDirty[17];
+const rw::graphics::Raster* gRaster[17];
+unsigned int gSamplerState[17][14];
+unsigned int gSoftStateDirty;
+unsigned int gTransformType;
+RwRGBARealTag gColor;
+float gTransformLocalCopy[16];
+
 // @ 0x007618e0
 namespace SP {
 void ResetGlobalState()
@@ -173,39 +177,39 @@ void ResetGlobalState()
     g_16f923c = two;
     FUN_011f1340(0x10002);
     unsigned int v;
-    v = g_16f9530; v |= 0x20; v |= 0x10; v |= 0x40; g_16f9530 = v;
-    v = g_16f9534; v |= 0x20; v |= 0x10; v |= 0x40; g_16f9534 = v;
-    v = g_16f9538; v |= 0x20;
+    v = gSamplerStateDirty[0]; v |= 0x20; v |= 0x10; v |= 0x40; gSamplerStateDirty[0] = v;
+    v = gSamplerStateDirty[1]; v |= 0x20; v |= 0x10; v |= 0x40; gSamplerStateDirty[1] = v;
+    v = gSamplerStateDirty[2]; v |= 0x20;
     g_16fa38c |= 0x63100;
-    v |= 0x10; v |= 0x40; g_16f9538 = v;
+    v |= 0x10; v |= 0x40; gSamplerStateDirty[2] = v;
     v = g_16fa3a8; v |= 1; v |= two; v |= 4; v |= 8; v |= 0x10; v |= 0x20; g_16fa3a8 = v;
-    v = g_16f953c; v |= 0x20; v |= 0x10; v |= 0x40; g_16f953c = v;
-    v = g_16f9540; v |= 0x20; v |= 0x10; v |= 0x40; g_16f9540 = v;
-    v = g_16f9544; v |= 0x20; v |= 0x10; v |= 0x40; g_16f9544 = v;
+    v = gSamplerStateDirty[3]; v |= 0x20; v |= 0x10; v |= 0x40; gSamplerStateDirty[3] = v;
+    v = gSamplerStateDirty[4]; v |= 0x20; v |= 0x10; v |= 0x40; gSamplerStateDirty[4] = v;
+    v = gSamplerStateDirty[5]; v |= 0x20; v |= 0x10; v |= 0x40; gSamplerStateDirty[5] = v;
     g_16f922c = 5;
     g_16f9230 = 6;
     g_16f921c = 0;
     g_16f9244 = 8;
     g_16f9240 = 0;
-    g_16f9650 = 0; g_16f9fe0 = two; g_16f9fdc = two; g_16f9fe4 = two;
-    g_16f9654 = 0; g_16fa018 = two; g_16fa014 = two; g_16fa01c = two;
-    g_16f9658 = 0; g_16fa050 = two; g_16fa04c = two; g_16fa054 = two;
-    g_16f965c = 0; g_16fa088 = two; g_16fa084 = two; g_16fa08c = two;
-    g_16f9660 = 0; g_16fa0c0 = two; g_16fa0bc = two; g_16fa0c4 = two;
-    g_16f9664 = 0; g_16fa0f8 = two; g_16fa0f4 = two; g_16fa0fc = two;
+    gRaster[0] = 0; gSamplerState[0][6] = two; gSamplerState[0][5] = two; gSamplerState[0][7] = two;
+    gRaster[1] = 0; gSamplerState[1][6] = two; gSamplerState[1][5] = two; gSamplerState[1][7] = two;
+    gRaster[2] = 0; gSamplerState[2][6] = two; gSamplerState[2][5] = two; gSamplerState[2][7] = two;
+    gRaster[3] = 0; gSamplerState[3][6] = two; gSamplerState[3][5] = two; gSamplerState[3][7] = two;
+    gRaster[4] = 0; gSamplerState[4][6] = two; gSamplerState[4][5] = two; gSamplerState[4][7] = two;
+    gRaster[5] = 0; gSamplerState[5][6] = two; gSamplerState[5][5] = two; gSamplerState[5][7] = two;
     // SSE-built 4x4 affine matrix: diag(1,1,1) in rows 0..2 (1.0 from _HK_REAL_ONE), row 3 zero.
     const float one = g_1485720;
-    g_16f9528 |= 0x11;
+    gSoftStateDirty |= 0x11;
     float m[16];
     m[0] = one; m[1] = 0; m[2] = 0; m[3] = 0;
     m[4] = 0; m[5] = one; m[6] = 0; m[7] = 0;
     m[8] = 0; m[9] = 0; m[10] = one; m[11] = 0;
     m[12] = 0; m[13] = 0; m[14] = 0; m[15] = 0;
-    g_16f96a0 = 4;
-    g_16fa380 = 0x16fa4f0;
+    gTransformType = 4;
+    g_16fa380 = (unsigned int)gTransformLocalCopy;
     for (int i = 0; i < 16; i++)
-        g_16fa4f0[i] = m[i];
-    g_16f96a8 = g_16f96ac = g_16f96b0 = g_16f96b4 = 0x3f800000;
+        gTransformLocalCopy[i] = m[i];
+    gColor.red = gColor.green = gColor.blue = gColor.alpha = 1.0f;
 }
 }  // namespace SP
 
