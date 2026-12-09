@@ -15,6 +15,7 @@ extern "C" char g_1601760[];
 #include "nSPBehaviorTree/behavior_memory_block.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
+#include "nSPBehaviorTree/Stimuli.h"
 #include "SP/cActionCircle.h"
 #include "SP/cCity.h"
 #include "SP/cCityVisualizer.h"
@@ -468,7 +469,6 @@ struct COps {
     void  FUN_00afae50(void*);            // 0x00afae50 RemoveAgent
 
     // misc
-    void  FUN_00bc98f0(u32, u32);         // 0x00bc98f0 behavior_stimuli::ClearAll
     void  FUN_00bec2d0(const void*, u32); // 0x00bec2d0 RequestPosition
     void* FUN_00b81780();                 // 0x00b81780 MakeRandomWorldPosition
     void  FUN_00b815a0(const void*);      // 0x00b815a0 DirectionToSurfacePosition
@@ -518,12 +518,12 @@ struct cSlot {
 };
 struct cStimuli {
     u8  pad0[8];
-    u8  mOp;
+    Stimuli mStimuli;
 };
 struct cObj {
     u8    pad000[0xc0];
     u8    mC0[0xb4c - 0xc0];
-    void* mB4c;
+    cStimuli* mB4c;
     u8    padB50[0xfb8 - 0xb50];
     cSub* mFB8;
     u8    padFBC[0xff0 - 0xfbc];
@@ -2377,7 +2377,7 @@ f32 __cdecl FUN_00d935d0(cObj* a1)
                 return 1.0f;
         }
     }
-    MOPS(&((cStimuli*)a1->mB4c)->mOp)->FUN_00bc98f0(0x400, 0);
+    a1->mB4c->mStimuli.ClearAll(0x400, 0);
     return 0.0f;
 }
 

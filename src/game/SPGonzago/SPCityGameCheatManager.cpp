@@ -9,6 +9,7 @@ extern "C" char g_14781d4[];
 extern "C" char g_14781ec[];
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cIParser.h"
 
@@ -16,7 +17,6 @@ extern "C" char g_14781ec[];
 extern "C" void  FUN_00e94a00();  // 0x00e94a00  cVehicleView::ToggleShowPaths
 extern "C" void  FUN_00cac1a0();  // 0x00cac1a0  cVehicle::DebugChangeWeapons (cdecl 1)
 extern "C" void *FUN_0067de20();  // 0x0067de20  SP::CheatManager
-extern "C" void *FUN_00f473a0();  // 0x00f473a0  operator_new(size,file,0,0,0,0)
 extern "C" void *FUN_0083c800();  // 0x0083c800  cCommandBase::cCommandBase (ecx)
 extern "C" void *FUN_00b3d300();  // 0x00b3d300  SP::NounManager
 extern "C" void *FUN_00b21340();  // 0x00b21340  cGameNounManager::GetGameDataVector (ecx, 5)
@@ -38,7 +38,6 @@ typedef unsigned char  u8;
 enum {
     kCommandSize      = 0x10,        // sizeof(EA::ArgScript::cCommandBase)
 };
-#define kRegisterFile ((int)g_13f09b4)   // allocator tag ("Simulator")
 
 // vtable addresses of the command classes (read from the retail image)
 #define kVTblToggleShowPaths     (int)g_14781d4
@@ -122,22 +121,19 @@ Simulator::cCivModeStrategy::cCivModeStrategy()
 
     FUN_0067de20();
 
-    c = (CommandObj *)((void *(__cdecl *)(u32, void *, u32, u32, u32, u32))FUN_00f473a0)
-            (kCommandSize, (void *)kRegisterFile, 0, 0, 0, 0);
+    c = (CommandObj *)operator new[](kCommandSize, g_13f09b4, 0, 0, 0, 0);
     if (c) {
         ((void *(__thiscall *)(void *))FUN_0083c800)(c);
         c->m_vtbl00 = (void **)kVTblToggleShowPaths;
     }
 
-    c = (CommandObj *)((void *(__cdecl *)(u32, void *, u32, u32, u32, u32))FUN_00f473a0)
-            (kCommandSize, (void *)kRegisterFile, 0, 0, 0, 0);
+    c = (CommandObj *)operator new[](kCommandSize, g_13f09b4, 0, 0, 0, 0);
     if (c) {
         ((void *(__thiscall *)(void *))FUN_0083c800)(c);
         c->m_vtbl00 = (void **)kVTblSetVehicleWeapons;
     }
 
-    c = (CommandObj *)((void *(__cdecl *)(u32, void *, u32, u32, u32, u32))FUN_00f473a0)
-            (kCommandSize, (void *)kRegisterFile, 0, 0, 0, 0);
+    c = (CommandObj *)operator new[](kCommandSize, g_13f09b4, 0, 0, 0, 0);
     if (c) {
         ((void *(__thiscall *)(void *))FUN_0083c800)(c);
         c->m_vtbl00 = (void **)kVTblMakeTradeRoutes;
