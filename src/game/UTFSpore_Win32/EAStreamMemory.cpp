@@ -256,32 +256,32 @@ void __fastcall FUN_0093bde0(EA::IO::GraphicsFactoryAsyncRequest* self)
 bool __thiscall EA::IO::MemoryStream_s0093_b9e0::SetData(void* pData, size_type nSize, unsigned char copy, unsigned char freeData, void* alloc)
 {
     bool result = false;
-    if (pData == 0 && nSize == 0) {
-        SharedRelease(mpSharedPointer);
-        mpSharedPointer = 0;
-    } else {
+    do {
+        if (pData == 0 && nSize == 0) {
+            SharedRelease(mpSharedPointer);
+            mpSharedPointer = 0;
+            result = true;
+            break;
+        }
         if (alloc == 0)
             alloc = DefaultAllocator();
         void* data = pData;
         if (copy == 0)
             data = ((void*(__thiscall*)(void*, size_type, int, int))((void**)alloc)[2])(alloc, nSize, 0, 0);
         if (data == 0)
-            goto done;
+            break;
         SharedRelease(mpSharedPointer);
-        {
-            SharedPointer_s0093_b9e0* sp = (SharedPointer_s0093_b9e0*)AllocNamed(0x18, alloc, 0);
-            if (sp != 0)
-                sp = new ((void*)sp) SharedPointer_s0093_b9e0(data, freeData, alloc);
-            mpSharedPointer = sp;
-            if (sp == 0)
-                goto done;
-            _InterlockedIncrement(&sp->base2.mnRefCount);
-            if (pData != 0 && nSize != 0 && copy == 0)
-                MemCpyThunk(data, pData, nSize);
-        }
-    }
-    result = true;
-done:
+        SharedPointer_s0093_b9e0* sp = (SharedPointer_s0093_b9e0*)AllocNamed(0x18, alloc, 0);
+        if (sp != 0)
+            sp = new ((void*)sp) SharedPointer_s0093_b9e0(data, freeData, alloc);
+        mpSharedPointer = sp;
+        if (sp == 0)
+            break;
+        _InterlockedIncrement(&sp->base2.mnRefCount);
+        if (pData != 0 && nSize != 0 && copy == 0)
+            MemCpyThunk(data, pData, nSize);
+        result = true;
+    } while (0);
     if (mpSharedPointer == 0) {
         mnCapacity = 0;
         mnPosition = 0;
@@ -392,20 +392,19 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::WriteBuffer(const void* pData, 
     if (end > cap) {
         if (!mbResizeEnabled) {
             take = mnSize - mnPosition;
-            goto copy;
+        } else {
+            float want = (float)cap * mfResizeFactor + (float)mnResizeIncrement;
+            // The retail object was built without SSE: its float->unsigned conversion is an x87 fistp,
+            // i.e. round-to-nearest, not the truncation a C++ cast performs here.
+            size_type need = (size_type)(want < 0.0f ? want - 0.5f : want + 0.5f);
+            if (need < end)
+                need = end;
+            if (!Grow(need))
+                return false;
         }
-        float want = (float)cap * mfResizeFactor + (float)mnResizeIncrement;
-        // The retail object was built without SSE: its float->unsigned conversion is an x87 fistp,
-        // i.e. round-to-nearest, not the truncation a C++ cast performs here.
-        size_type need = (size_type)(want < 0.0f ? want - 0.5f : want + 0.5f);
-        if (need < end)
-            need = end;
-        if (!Grow(need))
-            return false;
     } else if (end > mnSize) {
         mnSize = end;
     }
-copy:
     MemCpyThunk((char*)mpSharedPointer->field_10 + mnPosition, pData, take);
     mnPosition += take;
     return take == nSize;

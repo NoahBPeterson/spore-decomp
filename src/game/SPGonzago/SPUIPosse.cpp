@@ -3755,15 +3755,14 @@ void cSPUISpace::ToggleSelectedButton(bool flag)
     if (b == 0)
         return;
 
-    char cond;
+    char cond = 0;
     if (SP_GetCurrentGameMode() == (void*)&g_1654c02) {
         void* s = SP_cTribeModeStrategy_Instance();
-        if (((uint32_t(__thiscall*)(void*)) (*(void***)s)[0x6c / 4])(s) == 0)
-            goto other;
-
-        void* s2 = SP_cTribeModeStrategy_Instance();
-        void* r = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)s2)[0x6c / 4])(s2);
-        cond = ((char(__thiscall*)(void*)) FUN_00cca090)(r);
+        if (((uint32_t(__thiscall*)(void*)) (*(void***)s)[0x6c / 4])(s) != 0) {
+            void* s2 = SP_cTribeModeStrategy_Instance();
+            void* r = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)s2)[0x6c / 4])(s2);
+            cond = ((char(__thiscall*)(void*)) FUN_00cca090)(r);
+        }
     } else {
         uint32_t n = (uint32_t)(((char*)mpEndA8 - (char*)mpBeginA4) >> 3);
         cond = (char)(((uint32_t(__thiscall*)(void*)) EA_Audio_GetSystem)(this) == n);
@@ -3774,7 +3773,6 @@ void cSPUISpace::ToggleSelectedButton(bool flag)
             return;
         ((void(__thiscall*)(void*, int, int)) (*(void***)b)[0x28 / 4])(b, 4, 1);
     } else {
-    other:
         if (!(((unsigned char(__thiscall*)(void*)) (*(void***)b)[0x20 / 4])(b) & 4))
             return;
         ((void(__thiscall*)(void*, int, int)) (*(void***)b)[0x28 / 4])(b, 4, 0);
@@ -4021,37 +4019,38 @@ void cSPUIPosseItem_s00e2_7310::SetStateWithoutNotification(u32 state)
     motive_bars_and_background_reposition((mState == 3 || mState == 4) ? 1u : 0u);
 
     cSPUIPosse_s00e2_7310* posse = mpPosse;
-    if (FUN_00b5b800() == (void*)0x1654c02)
-    {
-        void* strat = FUN_00cd40b0();
-        void* r = ((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
-        if (r != 0)
-        {
-            strat = FUN_00cd40b0();
-            r = ((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
-            MOPS(r)->FUN_00cca0a0();
-            goto cleanup;
-        }
-    }
-
-    {
-        void* w = posse->mLayout.FindWindowByID(0x3dae412, true);
-        if (w == 0)
-            goto cleanup;
-        void* f = ((void* (__thiscall*)(void*, u32))VT(w)[0xc / 4])(w, 0x8ed27e7a);
-        if (f == 0)
-            goto cleanup;
-
-        u8 c;
+    do {
         if (FUN_00b5b800() == (void*)0x1654c02)
         {
             void* strat = FUN_00cd40b0();
             void* r = ((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
-            if (r == 0)
-                goto check2;
-            strat = FUN_00cd40b0();
-            r = ((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
-            c = MOPS(r)->FUN_00cca090();
+            if (r != 0)
+            {
+                strat = FUN_00cd40b0();
+                r = ((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
+                MOPS(r)->FUN_00cca0a0();
+                break;
+            }
+        }
+
+        void* w = posse->mLayout.FindWindowByID(0x3dae412, true);
+        if (w == 0)
+            break;
+        void* f = ((void* (__thiscall*)(void*, u32))VT(w)[0xc / 4])(w, 0x8ed27e7a);
+        if (f == 0)
+            break;
+
+        u8 c = 0;
+        if (FUN_00b5b800() == (void*)0x1654c02)
+        {
+            void* strat = FUN_00cd40b0();
+            void* r = ((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
+            if (r != 0)
+            {
+                strat = FUN_00cd40b0();
+                r = ((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
+                c = MOPS(r)->FUN_00cca090();
+            }
         }
         else
         {
@@ -4059,22 +4058,21 @@ void cSPUIPosseItem_s00e2_7310::SetStateWithoutNotification(u32 state)
             c = (posse->FUN_00e23250() == (i32)n) ? 1 : 0;
         }
 
-        if (c == 0)
-            goto check2;
-        if ((((u8 (__thiscall*)(void*))VT(f)[0x20 / 4])(f) & 4) != 0)
-            goto cleanup;
-        ((void (__thiscall*)(void*, u32, u32))VT(f)[0x28 / 4])(f, 4, 1);
+        if (c != 0)
+        {
+            if ((((u8 (__thiscall*)(void*))VT(f)[0x20 / 4])(f) & 4) != 0)
+                break;
+            ((void (__thiscall*)(void*, u32, u32))VT(f)[0x28 / 4])(f, 4, 1);
+        }
+        else
+        {
+            if ((((u8 (__thiscall*)(void*))VT(f)[0x20 / 4])(f) & 4) == 0)
+                break;
+            ((void (__thiscall*)(void*, u32, u32))VT(f)[0x28 / 4])(f, 4, 0);
+        }
         MOPS(posse)->FUN_00e26680();
-        goto cleanup;
+    } while (0);
 
-    check2:
-        if ((((u8 (__thiscall*)(void*))VT(f)[0x20 / 4])(f) & 4) == 0)
-            goto cleanup;
-        ((void (__thiscall*)(void*, u32, u32))VT(f)[0x28 / 4])(f, 4, 0);
-        MOPS(posse)->FUN_00e26680();
-    }
-
-cleanup:
     if (out.mpRef != 0)
         ReleaseI(out.mpRef);
 }

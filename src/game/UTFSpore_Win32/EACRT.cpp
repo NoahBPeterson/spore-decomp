@@ -419,75 +419,84 @@ __declspec(noinline) char* __cdecl FUN_0092d730(double value, char* buffer, int 
         buffer[0] = '-';
         n = 1;
     }
+    bool overflow = false;
     if (fabs(value) < 1.0) {
         if (size <= n)
-            goto Overflow;
-        buffer[n] = '0';
-        ++n;
+            overflow = true;
+        else {
+            buffer[n] = '0';
+            ++n;
+        }
     }
-    if (0 < decpt) {
+    if (!overflow && 0 < decpt) {
         do {
             if (digits[pos] == '\0')
                 break;
-            if (size <= n)
-                goto Overflow;
+            if (size <= n) {
+                overflow = true;
+                break;
+            }
             buffer[n] = digits[pos];
             ++pos;
             ++n;
         } while (pos < decpt);
     }
-    char* p = digits + pos;
-    char cp = *p;
-    if (cp != '\0') {
-        int lastNonZero = pos;
-        do {
-            if (cp != '0')
-                lastNonZero = (int)(p - digits) + 1;
-            cp = p[1];
-            ++p;
-        } while (cp != '\0');
-        if (pos < lastNonZero && 0 < precision) {
-            if (size <= n)
-                goto Overflow;
-            buffer[n] = '.';
-            for (; n = n + 1, decpt < 0; decpt = decpt + 1) {
+    if (!overflow) {
+        char* p = digits + pos;
+        char cp = *p;
+        if (cp != '\0') {
+            int lastNonZero = pos;
+            do {
+                if (cp != '0')
+                    lastNonZero = (int)(p - digits) + 1;
+                cp = p[1];
+                ++p;
+            } while (cp != '\0');
+            if (pos < lastNonZero && 0 < precision) {
                 if (size <= n)
-                    goto Overflow;
-                buffer[n] = '0';
-            }
-            int cnt = 0;
-            if (0 < precision) {
-                do {
-                    if (lastNonZero <= pos || digits[pos] == '\0')
-                        break;
-                    if (size <= n) {
-                        unsigned int u = ((unsigned int)(n - 1) < 1) - 1 & (unsigned int)(n - 1);
-                        buffer[u] = '\0';
-                        n = (int)u - 1;
-                        if (n < 1)
-                            return 0;
-                        do {
-                            if (buffer[n] != '0')
-                                return 0;
-                            buffer[n] = '\0';
-                            n = n - 1;
-                        } while (0 < n);
-                        return 0;
+                    overflow = true;
+                else {
+                    buffer[n] = '.';
+                    for (; n = n + 1, decpt < 0; decpt = decpt + 1) {
+                        if (size <= n) {
+                            overflow = true;
+                            break;
+                        }
+                        buffer[n] = '0';
                     }
-                    buffer[n] = digits[pos];
-                    ++cnt;
-                    ++n;
-                    ++pos;
-                } while (cnt < precision);
+                    int cnt = 0;
+                    if (!overflow && 0 < precision) {
+                        do {
+                            if (lastNonZero <= pos || digits[pos] == '\0')
+                                break;
+                            if (size <= n) {
+                                unsigned int u = ((unsigned int)(n - 1) < 1) - 1 & (unsigned int)(n - 1);
+                                buffer[u] = '\0';
+                                n = (int)u - 1;
+                                if (n < 1)
+                                    return 0;
+                                do {
+                                    if (buffer[n] != '0')
+                                        return 0;
+                                    buffer[n] = '\0';
+                                    n = n - 1;
+                                } while (0 < n);
+                                return 0;
+                            }
+                            buffer[n] = digits[pos];
+                            ++cnt;
+                            ++n;
+                            ++pos;
+                        } while (cnt < precision);
+                    }
+                }
             }
         }
     }
-    if (n < size) {
+    if (!overflow && n < size) {
         buffer[n] = '\0';
         return buffer;
     }
-
-Overflow:
     buffer[((unsigned int)(n - 1) < 1) - 1 & (unsigned int)(n - 1)] = '\0';
     return 0;
 }
@@ -543,63 +552,74 @@ wchar_t * FtoaEnglish16(double value, wchar_t * buffer, int size, int precision,
         buffer[0] = L'-';
         n = 1;
     }
+    bool overflow = false;
     if (fabs(value) < 1.0) {
         if (size <= n)
-            goto Overflow;
-        buffer[n] = L'0';
-        ++n;
+            overflow = true;
+        else {
+            buffer[n] = L'0';
+            ++n;
+        }
     }
-    if (0 < decpt) {
+    if (!overflow && 0 < decpt) {
         do {
             if (digits[pos] == '\0')
                 break;
-            if (size <= n)
-                goto Overflow;
+            if (size <= n) {
+                overflow = true;
+                break;
+            }
             buffer[n] = (wchar_t)(unsigned char)digits[pos];
             ++pos;
             ++n;
         } while (pos < decpt);
     }
-    char* p = digits + pos;
-    char cp = *p;
-    if (cp != '\0') {
-        int lastNonZero = pos;
-        do {
-            if (cp != '0')
-                lastNonZero = (int)(p - digits) + 1;
-            cp = p[1];
-            ++p;
-        } while (cp != '\0');
-        if (pos < lastNonZero && 0 < precision) {
-            if (size <= n)
-                goto Overflow;
-            buffer[n] = L'.';
-            for (; n = n + 1, decpt < 0; decpt = decpt + 1) {
+    if (!overflow) {
+        char* p = digits + pos;
+        char cp = *p;
+        if (cp != '\0') {
+            int lastNonZero = pos;
+            do {
+                if (cp != '0')
+                    lastNonZero = (int)(p - digits) + 1;
+                cp = p[1];
+                ++p;
+            } while (cp != '\0');
+            if (pos < lastNonZero && 0 < precision) {
                 if (size <= n)
-                    goto Overflow;
-                buffer[n] = L'0';
-            }
-            int cnt = 0;
-            if (0 < precision) {
-                do {
-                    if (lastNonZero <= pos || digits[pos] == '\0')
-                        break;
-                    if (size <= n)
-                        goto Overflow;
-                    buffer[n] = (wchar_t)(unsigned char)digits[pos];
-                    ++cnt;
-                    ++n;
-                    ++pos;
-                } while (cnt < precision);
+                    overflow = true;
+                else {
+                    buffer[n] = L'.';
+                    for (; n = n + 1, decpt < 0; decpt = decpt + 1) {
+                        if (size <= n) {
+                            overflow = true;
+                            break;
+                        }
+                        buffer[n] = L'0';
+                    }
+                    int cnt = 0;
+                    if (!overflow && 0 < precision) {
+                        do {
+                            if (lastNonZero <= pos || digits[pos] == '\0')
+                                break;
+                            if (size <= n) {
+                                overflow = true;
+                                break;
+                            }
+                            buffer[n] = (wchar_t)(unsigned char)digits[pos];
+                            ++cnt;
+                            ++n;
+                            ++pos;
+                        } while (cnt < precision);
+                    }
+                }
             }
         }
     }
-    if (n < size) {
+    if (!overflow && n < size) {
         buffer[n] = 0;
         return buffer;
     }
-
-Overflow:
     buffer[((unsigned int)(n - 1) < 1) - 1 & (unsigned int)(n - 1)] = 0;
     return 0;
 }
