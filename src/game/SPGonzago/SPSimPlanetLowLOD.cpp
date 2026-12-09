@@ -14,6 +14,7 @@ extern "C" char g_1694bb0[];
 extern "C" char g_1694bb4[];
 
 #include "game/types.h"
+#include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
 #include "SP/cPlanet.h"
@@ -193,8 +194,8 @@ void  __cdecl FUN_00c7ff60(void* p);                   // 0x00c7ff60 (thiscall, 
 void  __cdecl FUN_00c805b0(void* self, void* pos, void* vec, u32 a); // 0x00c805b0 (thiscall)
 u8    __cdecl FUN_00c772c0(void* self, void* id);      // 0x00c772c0 (thiscall, bool)
 void* __cdecl FUN_00b3d300();                          // 0x00b3d300 SP::NounManager
-u32   __cdecl FUN_00936090();                          // 0x00936090 SetSeed (thiscall)
-u32   __cdecl FUN_00a68fb0(void* self, u32 n);         // 0x00a68fb0 RandomUint32Uniform
+extern EA::Random::RandomLinearCongruential gLowLODRandom[2];  // 0x01694c00: reseeded from the planet seed
+extern EA::Random::RandomLinearCongruential sMathRandom;       // 0x01601760
 double __cdecl FUN_a68fd0(void* self);                 // 0x00a68fd0 RandomDoubleUniform
 void __fastcall FUN_00c81f40(void* self, void* /*edx*/, void* arg);
 void __fastcall FUN_00c821b0(void* self, void* /*edx*/, void* a, void* b, int c, void* d);
@@ -1877,9 +1878,9 @@ void __fastcall FUN_00c81f40(void* self, void* /*edx*/, void* arg)
   if (n == 0) return;
 
   FUN_00b3d420(0);
-  u32 r6 = FUN_00a68fb0((void*)0x01694c00, 3);
-  u32 r7 = FUN_00a68fb0((void*)0x01694c00, 3);
-  u32 r8 = FUN_00a68fb0((void*)0x01694c00, 3);
+  u32 r6 = gLowLODRandom[0].RandomUint32Uniform(3);
+  u32 r7 = gLowLODRandom[0].RandomUint32Uniform(3);
+  u32 r8 = gLowLODRandom[0].RandomUint32Uniform(3);
 
   int vecA = *(int*)((char*)arr + 0x114) - *(int*)((char*)arr + 0x110);
   int vecB = *(int*)((char*)arr + 0xfc) - *(int*)((char*)arr + 0xf8);
@@ -2012,13 +2013,13 @@ void __fastcall FUN_00c82870(void* self, void* /*edx*/)
   char* p = (char*)self;
   int* pm = *(int**)((char*)SP_PlanetModel() + 0x24);
   if (pm == 0) {
-    ((u32(__thiscall*)(void*, u32))FUN_00936090)((void*)0x01694c00, 0);
-    ((u32(__thiscall*)(void*, u32))FUN_00936090)((void*)0x01694c04, 0);
+    gLowLODRandom[0].SetSeed(0);
+    gLowLODRandom[1].SetSeed(0);
   } else {
     u32 s = (*(u32(__thiscall**)(int*))(*(int**)pm + 0x18 / 4))(pm);
-    ((u32(__thiscall*)(void*, u32))FUN_00936090)((void*)0x01694c00, s);
+    gLowLODRandom[0].SetSeed(s);
     s = (*(u32(__thiscall**)(int*))(*(int**)pm + 0x18 / 4))(pm);
-    ((u32(__thiscall*)(void*, u32))FUN_00936090)((void*)0x01694c04, s);
+    gLowLODRandom[1].SetSeed(s);
   }
 
   char* cell = p + 0x50;
@@ -2053,8 +2054,8 @@ void __fastcall FUN_00c82900(void* self, void* /*edx*/, void* arg)
   u32 r3;
 
   FUN_00b3d450();
-  r6 = ((u32(__thiscall*)(void*, u32))FUN_00a68fb0)((void*)0x01601760, 6);
-  r3 = ((u32(__thiscall*)(void*, u32))FUN_00a68fb0)((void*)0x01601760, 3);
+  r6 = sMathRandom.RandomUint32Uniform(6);
+  r3 = sMathRandom.RandomUint32Uniform(3);
 
   arr = *(int**)(*(int*)(p + 0x4c) + 0x13c);
   begin = *(int**)((char*)arr + 0xd0);
