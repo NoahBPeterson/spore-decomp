@@ -12,34 +12,6 @@ extern "C" void FUN_00ae3470();
 extern "C" void FUN_00ae3490();
 extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00c76300();
-extern "C" char g_1473080[];
-extern "C" char g_147309c[];
-extern "C" char g_14730b8[];
-extern "C" char g_14730c8[];
-extern "C" char g_14730dc[];
-extern "C" char g_14730f0[];
-extern "C" char g_1473104[];
-extern "C" char g_1473110[];
-extern "C" char g_1473124[];
-extern "C" char g_1473130[];
-extern "C" char g_1473144[];
-extern "C" char g_147315c[];
-extern "C" char g_1473174[];
-extern "C" char g_147318c[];
-extern "C" char g_14731a0[];
-extern "C" char g_157963c[];
-extern "C" char g_1579678[];
-extern "C" char g_15796b4[];
-extern "C" char g_15796f0[];
-extern "C" char g_157972c[];
-extern "C" char g_1579768[];
-extern "C" char g_15797a4[];
-extern "C" char g_15797e0[];
-extern "C" char g_1579894[];
-extern "C" char g_15798d0[];
-extern "C" char g_157990c[];
-extern "C" char g_1579948[];
-extern "C" char g_1579984[];
 
 #include "game/types.h"
 #include "SP/cEmpire.h"
@@ -384,7 +356,6 @@ public:
 // ---- items of slice s00c7c0c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_0150d6dc;                    // 0x0150d6dc
 extern uint32_t g_01687968;                 // 0x01687968
-extern void* g_01578d18;                    // 0x01578d18
 struct Vec3 { float x, y, z; };
 class  cRefObj;
 class  cCollectableItems;
@@ -1015,6 +986,21 @@ struct PropDesc {
     void* mFn34;   // +0x34
     void* mFn38;   // +0x38
 };
+PropDesc gPropExplored;
+PropDesc gPropMaxFoodWebLines;
+PropDesc gPropMaxTScore;
+PropDesc gPropSpeciesIsScanned;
+PropDesc gPropBuildingIsScanned;
+PropDesc gPropVehicleIsScanned;
+PropDesc gPropUFOIsScanned;
+PropDesc gPropPoliticalIDsEncountered;
+PropDesc gPropTimeSinceLastSpiceUpdate;
+PropDesc gPropEnemyEmpireID;
+PropDesc gPropTimeSinceWarStart;
+PropDesc gPropPlayerStartStarsCount;
+PropDesc gPropEnemyStartStarsCount;
+PropDesc gPropPlayerStarsCaptured;
+PropDesc gPropEnemyStarsCaptured;
 // ---- items of slice s01351ae0 end
 
 // ---- items of slice s00ba2590 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1088,13 +1074,11 @@ struct cRBNodeBase {
 };
 cRBNodeBase* __cdecl RBTreeIncrement(const cRBNodeBase* pNode);            // 0x00921580
 struct IRegisterHost {
-    void __thiscall Register(void* pValue, U32* pData, const wchar_t* pName);  // 0x00695b40
+    void __thiscall Register(void* pValue, PropDesc* pData, const wchar_t* pName);  // 0x00695b40
 };
 void* __cdecl operator_new(U32 size, const char* pName, int a, int b, const char* pAlloc, U32 line); // 0x00f473a0
 void  __cdecl operator_delete(void* p);                                                  // 0x00f47380
 extern const char  g_szSimulator_s00c7_5e70[];        // 0x013f09b4 "Simulator"
-extern U32         g_1579600;              // 0x01579600
-extern U32         g_1579858;              // 0x01579858
 extern U32         g_vtblTimerBase;        // 0x01465d54
 extern U32         g_vtblTimer;            // 0x01464450
 extern U32         g_vtblWarData;          // 0x01472cc8
@@ -2312,7 +2296,7 @@ bool SP::PlayerPlanetData::Write(SP::cIObjectDatabaseOStream& stream) const
     EA_IO_Stream* output = holder->GetStream();
     IO_WriteUint32(output, &signature, 1, 0);
     SP::cVarListSerializer serializer(this,
-        reinterpret_cast<SP::cDataSerializerGeneric*>(&g_1579600),
+        reinterpret_cast<SP::cDataSerializerGeneric*>(&gPropExplored),
         SP::cVarListSerializer::kSignature);
     bool result = serializer.Serialize(stream) ? true : false;
     return result;
@@ -2325,7 +2309,7 @@ bool SP::PlayerPlanetData::Read(SP::cIObjectDatabaseIStream& stream)
     uint32_t signature;
     ReadInt32(input, &signature, 1, 0);
     SP::cVarListSerializer serializer(this,
-        reinterpret_cast<SP::cDataSerializerGeneric*>(&g_1579600),
+        reinterpret_cast<SP::cDataSerializerGeneric*>(&gPropExplored),
         SP::cVarListSerializer::kSignature);
     bool result = serializer.Serialize(stream) ? true : false;
     return result;
@@ -2339,7 +2323,7 @@ bool SP::cSpacePlayerWarData::Write(SP::cIObjectDatabaseOStream& stream) const
     EA_IO_Stream* output = holder->GetStream();
     IO_WriteUint32(output, &signature, 1, 0);
     SP::cVarListSerializer serializer(this,
-        reinterpret_cast<SP::cDataSerializerGeneric*>(&g_1579858),
+        reinterpret_cast<SP::cDataSerializerGeneric*>(&gPropEnemyEmpireID),
         SP::cVarListSerializer::kSignature);
     bool result = serializer.Serialize(stream) ? true : false;
     return result;
@@ -2352,7 +2336,7 @@ bool SP::cSpacePlayerWarData::Read(SP::cIObjectDatabaseIStream& stream)
     uint32_t signature;
     ReadInt32(input, &signature, 1, 0);
     SP::cVarListSerializer serializer(this,
-        reinterpret_cast<SP::cDataSerializerGeneric*>(&g_1579858),
+        reinterpret_cast<SP::cDataSerializerGeneric*>(&gPropEnemyEmpireID),
         SP::cVarListSerializer::kSignature);
     bool result = serializer.Serialize(stream) ? true : false;
     return result;
@@ -2563,7 +2547,7 @@ bool __cdecl FixupPlayerPlanetData(void* pCtx, cVector<cKeyBoolPair>& items)
     cKeyBoolPair* pEnd = items.mpEnd;
     for (cKeyBoolPair* pItem = items.mpBegin; pItem != pEnd; ++pItem) {
         if (&pItem->mValue != 0)
-            ((IRegisterHost*)pCtx)->Register(&pItem->mValue, &g_1579600, L"PlayerPlanetData");
+            ((IRegisterHost*)pCtx)->Register(&pItem->mValue, &gPropExplored, L"PlayerPlanetData");
     }
     return true;
 }
@@ -2840,7 +2824,7 @@ bool __cdecl FixupWarData(void* pCtx, cWarMap& map)
     for (cWarDataNode* pNode = (cWarDataNode*)map.mAnchor.mpNodeLeft; pNode != pEnd;
          pNode = (cWarDataNode*)RBTreeIncrement(&pNode->mBase)) {
         if (&pNode->mpValue != 0)
-            ((IRegisterHost*)pCtx)->Register(&pNode->mpValue, &g_1579858, L"cSpacePlayerWarData");
+            ((IRegisterHost*)pCtx)->Register(&pNode->mpValue, &gPropEnemyEmpireID, L"cSpacePlayerWarData");
     }
     return true;
 }
@@ -4764,7 +4748,7 @@ bool cPlayer_s00c7_c0c0::Read(void* stream)
 
     bool ok = FUN_00b18600_read(stream);
     cVarListSerializer ser;
-    ser.ctor(this, &g_01578d18, 0x1a80d26);
+    ser.ctor(this, Simulator::cPlayer_sAttributes, 0x1a80d26);
     bool bl = false;
     if (ok) {
         if (ser.Read(stream))
@@ -5092,7 +5076,7 @@ void InitPlayerAttributes()
 void FUN_01351ae0(void)
 {
     PropDesc d;
-    d.mName = (const char*)g_1473124;
+    d.mName = "mExplored";
     d.mHash = 0x5626ed3;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -5104,9 +5088,9 @@ void FUN_01351ae0(void)
     d.mFn34 = (void*)U_01351ae0_0_34;
     d.mFn38 = (void*)FUN_00595a50;
     d.mType = 0xa2;
-    *(PropDesc*)&g_1579600 = d;
+    gPropExplored = d;
 
-    d.mName = (const char*)g_1473110;
+    d.mName = "mMaxFoodWebLines";
     d.mHash = 0x6282444;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -5118,9 +5102,9 @@ void FUN_01351ae0(void)
     d.mFn34 = (void*)SAE0_F34A;
     d.mFn38 = (void*)SAE0_F38A;
     d.mType = 0xa1;
-    *(PropDesc*)g_157963c = d;
+    gPropMaxFoodWebLines = d;
 
-    d.mName = (const char*)g_1473104;
+    d.mName = "mMaxTScore";
     d.mHash = 0x6282445;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -5132,9 +5116,9 @@ void FUN_01351ae0(void)
     d.mFn34 = (void*)SAE0_F34A;
     d.mFn38 = (void*)SAE0_F38A;
     d.mType = 0xa0;
-    *(PropDesc*)g_1579678 = d;
+    gPropMaxTScore = d;
 
-    d.mName = (const char*)g_14730f0;
+    d.mName = "mSpeciesIsScanned";
     d.mHash = 0x5d2741e;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -5146,9 +5130,9 @@ void FUN_01351ae0(void)
     d.mFn34 = (void*)U_01351ae0_3_34;
     d.mFn38 = (void*)U_01351ae0_3_38;
     d.mType = 0x8;
-    *(PropDesc*)g_15796b4 = d;
+    gPropSpeciesIsScanned = d;
 
-    d.mName = (const char*)g_14730dc;
+    d.mName = "mBuildingIsScanned";
     d.mHash = 0x5d27422;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -5160,9 +5144,9 @@ void FUN_01351ae0(void)
     d.mFn34 = (void*)U_01351ae0_4_34;
     d.mFn38 = (void*)U_01351ae0_4_38;
     d.mType = 0x20;
-    *(PropDesc*)g_15796f0 = d;
+    gPropBuildingIsScanned = d;
 
-    d.mName = (const char*)g_14730c8;
+    d.mName = "mVehicleIsScanned";
     d.mHash = 0x5d27426;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -5174,9 +5158,9 @@ void FUN_01351ae0(void)
     d.mFn34 = (void*)U_01351ae0_5_34;
     d.mFn38 = (void*)U_01351ae0_5_38;
     d.mType = 0x38;
-    *(PropDesc*)g_157972c = d;
+    gPropVehicleIsScanned = d;
 
-    d.mName = (const char*)g_14730b8;
+    d.mName = "mUFOIsScanned";
     d.mHash = 0x5d2742a;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -5188,9 +5172,9 @@ void FUN_01351ae0(void)
     d.mFn34 = (void*)U_01351ae0_6_34;
     d.mFn38 = (void*)U_01351ae0_6_38;
     d.mType = 0x50;
-    *(PropDesc*)g_1579768 = d;
+    gPropUFOIsScanned = d;
 
-    d.mName = (const char*)g_147309c;
+    d.mName = "mPoliticalIDsEncountered";
     d.mHash = 0x5f0de1b;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -5202,9 +5186,9 @@ void FUN_01351ae0(void)
     d.mFn34 = (void*)U_01351ae0_7_34;
     d.mFn38 = (void*)&FUN_00c793e0;
     d.mType = 0x68;
-    *(PropDesc*)g_15797a4 = d;
+    gPropPoliticalIDsEncountered = d;
 
-    d.mName = (const char*)g_1473080;
+    d.mName = "mTimeSinceLastSpiceUpdate";
     d.mHash = 0x689821d;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -5216,14 +5200,14 @@ void FUN_01351ae0(void)
     d.mFn34 = (void*)FUN_00ae3310;
     d.mFn38 = (void*)FUN_00ac8050;
     d.mType = 0x80;
-    *(PropDesc*)g_15797e0 = d;
+    gPropTimeSinceLastSpiceUpdate = d;
 }
 
 // @ 0x01351e60
 void FUN_01351e60(void)
 {
     PropDesc d;
-    d.mName = (const char*)g_14731a0;
+    d.mName = "mEnemyEmpireID";
     d.mHash = 0x5626da6;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -5235,9 +5219,9 @@ void FUN_01351e60(void)
     d.mFn34 = (void*)U_01351e60_0_34;
     d.mFn38 = (void*)FUN_00675ca0;
     d.mType = 0x8;
-    *(PropDesc*)&g_1579858 = d;
+    gPropEnemyEmpireID = d;
 
-    d.mName = (const char*)g_147318c;
+    d.mName = "mTimeSinceWarStart";
     d.mHash = 0x57a0b60;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -5249,9 +5233,9 @@ void FUN_01351e60(void)
     d.mFn34 = (void*)FUN_00ae3310;
     d.mFn38 = (void*)FUN_00ac8050;
     d.mType = 0x10;
-    *(PropDesc*)g_1579894 = d;
+    gPropTimeSinceWarStart = d;
 
-    d.mName = (const char*)g_1473174;
+    d.mName = "mPlayerStartStarsCount";
     d.mHash = 0x5626dae;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -5263,9 +5247,9 @@ void FUN_01351e60(void)
     d.mFn34 = (void*)SE60_F34;
     d.mFn38 = (void*)SE60_F38;
     d.mType = 0x30;
-    *(PropDesc*)g_15798d0 = d;
+    gPropPlayerStartStarsCount = d;
 
-    d.mName = (const char*)g_147315c;
+    d.mName = "mEnemyStartStarsCount";
     d.mHash = 0x5626ec6;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -5277,9 +5261,9 @@ void FUN_01351e60(void)
     d.mFn34 = (void*)SE60_F34;
     d.mFn38 = (void*)SE60_F38;
     d.mType = 0x34;
-    *(PropDesc*)g_157990c = d;
+    gPropEnemyStartStarsCount = d;
 
-    d.mName = (const char*)g_1473144;
+    d.mName = "mPlayerStarsCaptured";
     d.mHash = 0x5626eca;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -5291,9 +5275,9 @@ void FUN_01351e60(void)
     d.mFn34 = (void*)SE60_F34;
     d.mFn38 = (void*)SE60_F38;
     d.mType = 0x38;
-    *(PropDesc*)g_1579948 = d;
+    gPropPlayerStarsCaptured = d;
 
-    d.mName = (const char*)g_1473130;
+    d.mName = "mEnemyStarsCaptured";
     d.mHash = 0x5626ece;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -5305,6 +5289,6 @@ void FUN_01351e60(void)
     d.mFn34 = (void*)SE60_F34;
     d.mFn38 = (void*)SE60_F38;
     d.mType = 0x3c;
-    *(PropDesc*)g_1579984 = d;
+    gPropEnemyStarsCaptured = d;
 }
 
