@@ -7,6 +7,9 @@
 #include "EA/Swarm/cIEffectsWorld.h"
 #include "EA/UTFWinTools/RWTextureFactory.h"
 #include "SP/cEditorResource.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/EditorBaseViews.h"
+#include "EA/IO/StreamAdapter.h"
 #include "SP/cILightingWorld.h"
 #include "SP/cIModelWorld.h"
 #include "SP/cMWModel.h"
@@ -167,16 +170,7 @@ namespace Audio {
 SystemAT* __cdecl GetSystemAT();
 }
 }
-struct Vec4 { float x, y, z, w; };
-extern Vec4 g_defaultColor;   // 0x15dac10
-struct ColorSource {
-    char pad0[0x48];
-    Vec4 mColor;     // +0x48
-    Vec4 GetDefaultColor() const;
-    Vec4 GetColor() const;
-};
-struct Rect16 { uint32_t d[4]; };
-int __cdecl ClassifyRects(Rect16 a, Rect16 b);    // 0x4f3b40
+int __cdecl ClassifyRects(eastl::bitset<128> a, eastl::bitset<128> b);    // 0x4f3b40
 uint32_t __cdecl RectResultToId(int r);           // 0x4f3c40
 struct cUIManager {
     void Show(uint32_t id);                       // 0x67c830
@@ -242,39 +236,6 @@ namespace SP {
 IFX* FXManager_s0057_18f0();                               // 0x401060
 }
 namespace SP {
-class cAppModeEditorBase_s0057_18f0 { public:
-    char pad0[0x28];
-    float mX;                    // +0x28
-    float mY;                    // +0x2c
-    char pad30[0x20e - 0x30];
-    bool mbPlaySounds;           // +0x20e
-    char pad20f[0x214 - 0x20f];
-    uint32_t mTutorialPartMode;  // +0x214
-    uint32_t mTutorialPlayMode;  // +0x218
-    uint32_t mTutorialPaintMode; // +0x21c
-    char pad220[0x260 - 0x220];
-    uint64_t mRange1;            // +0x260
-    uint64_t mRange2;            // +0x268
-    uint64_t mRange0;            // +0x270
-    char pad278[0x31c - 0x278];
-    int mEditorMode;             // +0x31c
-    char pad320[0x34c - 0x320];
-    uint32_t mCurrentBlockRegion;   // +0x34c
-    char pad350[0x385 - 0x350];
-    bool mbCursorSet;            // +0x385
-    char pad386[0x480 - 0x386];
-    float mSavedX;               // +0x480
-    float mSavedY;               // +0x484
-    char pad488[0x4d4 - 0x488];
-    bool mbFading;               // +0x4d4
-
-    void ShowTutorial();  // 0x00572260 (SP::cAppModeEditorBase::ShowTutorial)
-    void InitBrain(uint32_t region);  // 0x005722f0 (SP::cAppModeEditorBase::InitBrain)
-    void OnCursor(cCursor* c);
-    void PostDone(void* data);
-    void SetRanges(const uint64_t& r0, const uint64_t& r1, const uint64_t& r2);
-    void StopFade();
-};
 }
 namespace SP {
 namespace EditorUtils {
@@ -287,21 +248,7 @@ namespace EditorUtils {
 
 // ---- items of slice s00572580 begin (TODO(rewrite): local stubs, replace by canonical classes)
 
-struct IStream_s0057_2580;
-namespace EA {
-namespace IO {
-uint32_t __cdecl WriteUint32(IStream_s0057_2580* s, const uint32_t* p, uint32_t n, int endian);
-}
-}
-struct IStreamHolder {
-    PV4 PV2
-    virtual IStream_s0057_2580* GetStream();     // +0x18
-};
-struct ISerializer {
-    PV8
-    virtual IStreamHolder* GetHolder();   // +0x20
-};
-inline uint32_t WriteUint32(IStream_s0057_2580* st, uint32_t v) { return EA::IO::WriteUint32(st, &v, 1, 0); }
+inline uint32_t WriteUint32(EA::IO::IStream* st, uint32_t v) { return EA::IO::WriteUint32(st, &v, 1, 0); }
 inline wchar_t ToLower16(wchar_t c)
 {
     if (c <= 0xff)
@@ -498,7 +445,6 @@ bool __cdecl IsKeyDown(int a, int b);            // 0x8d3200
 bool __cdecl IsSpecialKey(const void* key);      // 0x5bf0a0
 bool __cdecl IsModelLocked(void* model);         // 0x4a0ac0
 uint32_t __cdecl RemapTypeId(uint32_t type);     // 0x432f10
-struct ResourceKeyRec { uint32_t pad0[2]; uint32_t mKey8; uint32_t mGroupC; uint32_t pad10[2]; uint32_t mModelType; };
 bool __cdecl HasProperty(const ResourceKeyRec* rec, uint32_t id, int flags);   // 0x5580e0
 struct IWindowManager {
     PV16 PV16 PV
@@ -520,51 +466,6 @@ struct cSymmetry { bool IsReady(); };      // 0x5ca920
 struct IRelease {
     PV
     virtual void Release();      // +0x04
-};
-struct cEditor {
-    virtual void v00();
-    char pad04[0x3c - 4];
-    uint32_t mStateFlags;            // +0x3c
-    char pad40[4];
-    int mSymmetryMode;               // +0x44
-    char pad48[0x78 - 0x48];
-    cPaletteUI* mpPalette;           // +0x78
-    char pad7c[0x98 - 0x7c];
-    cEditorModel* mpModel;           // +0x98
-    char pad9c[0x150 - 0x9c];
-    cUndoMgr* mpUndo;                // +0x150
-    char pad154[0x18c - 0x154];
-    int mEditorConfig;               // +0x18c
-    char pad190[0x1cc - 0x190];
-    cLimitsData* mpLimits;           // +0x1cc
-    char pad1d0[0x2a8 - 0x1d0];
-    uint32_t mGroup;                 // +0x2a8
-    char pad2ac[0x2f6 - 0x2ac];
-    bool mbLimitsDisabled;           // +0x2f6
-    char pad2f7[0x308 - 0x2f7];
-    IRelease* mpRef308;              // +0x308
-    IRelease* mpRef30C;              // +0x30c
-    char pad310[0x360 - 0x310];
-    SP::cSPEditorAnimatedCreatureManager_s0057_2580* mpCreatureMgr;   // +0x360
-    uint32_t mCreatureId;            // +0x364
-    char pad368[0x3c4 - 0x368];
-    cSymmetry* mpSymmetry;           // +0x3c4
-    char pad3c8[0x4d4 - 0x3c8];
-    bool mbFading;                   // +0x4d4
-
-    virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
-    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10();
-    virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-    virtual void v16();
-    virtual int GetEditorConfig();   // +0x44
-
-    bool IsLimitAllowed();
-    bool CanUseModel(const ResourceKeyRec* rec);
-    void ReleaseRefs();
-    void HideCreature();
-    void ShowCreature();
-    void UpdateCursor();
-    void SetSymmetryMode(int mode);
 };
 // ---- items of slice s00572580 end
 
@@ -1010,14 +911,6 @@ typedef Vector3 Vector3_s0057_af00;
 typedef Vector3 Vector3_s0059_1fa0;
 typedef ResourceKey ResourceKey_s0059_1fa0;
 struct BoundingBox_s0057_44b0 { Vector3 lower; Vector3 upper; };
-namespace eastl {
-template <size_t N>
-class bitset { public:
-    uint32_t mWord[(N + 31) / 32];
-    bitset() { for (size_t i = 0; i < (N + 31) / 32; ++i) mWord[i] = 0; }
-    bitset& set(size_t i) { if (i < N) mWord[i >> 5] |= (uint32_t)1 << (i & 31); return *this; }
-};
-}
 namespace eastl {
 template <typename T> inline const T& max(const T& a, const T& b) { return (a < b) ? b : a; }
 }
@@ -2148,12 +2041,6 @@ public:
 };
 }
 using SP::cAppModeEditorBase_s0057_94b0;
-struct cWString {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    void AllocateSelf(uint32_t n);                // 0x429760
-    void RangeInitialize(const wchar_t* s);       // 0x579a90
-};
 struct cString8 {
     char* mpBegin;
     char* mpEnd;
@@ -4199,11 +4086,6 @@ struct cAppModeEditorBase_s0058_02f0 {
 
     bool GetEditorName(string16_s0058_02f0* out);  // 0x005805e0 (cAppModeEditorBase::GetEditorName)
     bool GetDefaultModelName(string16_s0058_02f0* out);  // 0x00580670 (cAppModeEditorBase::GetDefaultModelName)
-};
-struct cBoolVec {
-    void* mpBegin;
-    void* mpEnd;
-    void EraseAll();
 };
 // ---- items of slice s005802f0 end
 
@@ -7999,19 +7881,19 @@ uint32_t __cdecl LookupByHash(uint32_t hash)
 }
 
 // @ 0x00572160
-Vec4 ColorSource::GetDefaultColor() const
+eastl::bitset<128> cAppModeEditorValidityView::GetDefaultValidity() const
 {
-    return g_defaultColor;
+    return g_defaultValidity;
 }
 
 // @ 0x00572190
-Vec4 ColorSource::GetColor() const
+eastl::bitset<128> cAppModeEditorValidityView::GetModelValidity() const
 {
-    return mColor;
+    return mModelValidity;
 }
 
 // @ 0x005721b0
-void __stdcall HandleRects(Rect16 a, Rect16 b)
+void __stdcall HandleRects(eastl::bitset<128> a, eastl::bitset<128> b)
 {
     int r = ClassifyRects(a, b);
     if (r != 0x1c)
@@ -9418,7 +9300,7 @@ cEditorSnapshot* uninitialized_copy_snapshot(const cEditorSnapshot* first, const
 }
 
 // @ 0x00576ab0
-Vector3* ColorToVector3(Vector3* out, uint32_t color)
+cSPVector3* __cdecl ColorToVector3(cSPVector3* out, uint32_t color)
 {
     out->x = (float)((color >> 16) & 0xff) * (1.0f / 255.0f);
     out->y = (float)((color >> 8) & 0xff) * (1.0f / 255.0f);

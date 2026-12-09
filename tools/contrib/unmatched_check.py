@@ -891,6 +891,7 @@ class TreeTools:
         S._landed_addrs = None
         if self.T:
             self.T._INDEX = None
+            self.T._DATA = None         # src/game data.txt rows: read again from each tree
 
 
 def write_tree(repo, ref, dest):
