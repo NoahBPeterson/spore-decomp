@@ -297,16 +297,13 @@ extern       void* __cdecl FUN_00f47380(void* p);                       // 0x00f
 extern       void  __cdecl FUN_0059c190(float* out, void* quat);        // 0x0059c190 Matrix3FromQuaternion
 extern       const char aSimulatorCVehicleView[];                       // 0x01460cdc "Simulator/cVehicleView"
 extern float  DAT_014853e0;                    // 0x014853e0 tether angle bias
-extern float  DAT_016c5ca0;                    // 0x016c5ca0 mAnimator default
-extern float  DAT_016c5ca4;                    // 0x016c5ca4 towed position x default
-extern float  DAT_016c5ca8;                    // 0x016c5ca8 towed position y default
-extern float  DAT_016c62ac;                    // 0x016c62ac
-extern float  DAT_016c62b0;                    // 0x016c62b0
-extern float  DAT_016c62b4;                    // 0x016c62b4
-extern float  DAT_016c6288[];                  // 0x016c6288 identity matrix source
-extern uint32_t DAT_015a8a48;                  // 0x015a8a48
-extern uint32_t DAT_015a8a4c;                  // 0x015a8a4c
-extern uint32_t DAT_015a8a50;                  // 0x015a8a50
+float gZeroVector3[3];                         // default position for mb4/mb8/mbc
+struct IdentityTransformSource {
+    float mRotation[9];                        // identity-matrix source for the tether transform
+    float mTranslation[3];                     // zero translation
+};
+IdentityTransformSource gTetherTransformSource;
+float gHighlightColor[3] = { 1.0f, 1.0f, 1.0f };  // mColor when the space game mode is current
 extern void*  DAT_01654c10;                    // 0x01654c10 space game-mode singleton
 struct Vec3_s00e9_4b60 {
     float x, y, z;
@@ -1081,9 +1078,9 @@ cVehicleView_s00e9_4b60::cVehicleView_s00e9_4b60()
     , ma8(1.0f)
     , mac(2.5f)
     , mb0(0)
-    , mb4(DAT_016c5ca0)
-    , mb8(DAT_016c5ca4)
-    , mbc(DAT_016c5ca8)
+    , mb4(gZeroVector3[0])
+    , mb8(gZeroVector3[1])
+    , mbc(gZeroVector3[2])
     , mc0(0.0f)
     , mc4(5.0f)
     , mc8(0)
@@ -1157,9 +1154,9 @@ void* __thiscall cVehicleView_s00e9_4b60::FUN_00e94d10(void* param_1)
                 if (r != 0) {
                     if (FUN_00b5b800() == DAT_01654c10) {
                         *(uint32_t*)((char*)r + 4) &= 0xfffffffb;
-                        pNew->mColor.x = *(float*)&DAT_015a8a48;
-                        pNew->mColor.y = *(float*)&DAT_015a8a4c;
-                        pNew->mColor.z = *(float*)&DAT_015a8a50;
+                        pNew->mColor.x = gHighlightColor[0];
+                        pNew->mColor.y = gHighlightColor[1];
+                        pNew->mColor.z = gHighlightColor[2];
                     } else {
                         *(uint32_t*)((char*)r + 4) |= 4;
                         Vec3_s00e9_4b60 tmp;
@@ -1275,13 +1272,13 @@ void __thiscall cVehicleView_s00e9_4b60::UpdateTowedItem(void* param_2, void* pa
     af[3] = af[3] * fVar18;
 
     cTransform xf;
-    xf.mTranslation.x = DAT_016c62ac;
-    xf.mTranslation.y = DAT_016c62b0;
-    xf.mTranslation.z = DAT_016c62b4;
+    xf.mTranslation.x = gTetherTransformSource.mTranslation[0];
+    xf.mTranslation.y = gTetherTransformSource.mTranslation[1];
+    xf.mTranslation.z = gTetherTransformSource.mTranslation[2];
     xf.mFlags = 0;
     xf.mModificationCount = 0;
     xf.mScale = 1.0f;
-    ((tHost*)&xf.mRotation)->FUN_0041cb40((void*)DAT_016c6288);
+    ((tHost*)&xf.mRotation)->FUN_0041cb40((void*)gTetherTransformSource.mRotation);
 
     float fPrevZ = mbc;
     for (int i = 0; i < 9; i++) {
