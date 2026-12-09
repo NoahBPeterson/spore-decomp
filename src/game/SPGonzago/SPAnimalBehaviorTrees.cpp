@@ -50,6 +50,8 @@ using SP::cPropertyList;
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Resource.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/EditorBaseHelpers.h"
+#include "EA/Allocator/GlobalOperators.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
 using SP::cString;
@@ -2868,7 +2870,6 @@ cObj* __cdecl FUN_00d998d0_s00d8_5ad0(cAnimNode* node, unsigned id); // 0x00d998
 cObj* __cdecl FUN_00d7cf70(void* holder);                 // 0x00d7cf70, ret 4
 cObj* __cdecl FUN_00d7cf90(void* holder);                 // 0x00d7cf90, ret 4
 void  __cdecl FUN_00d2e8a0(float value);                  // 0x00d2e8a0
-void  __cdecl FUN_00f47380(void* p);                      // 0x00f47380 operator delete[]
 float __cdecl FUN_004e1c70(void* props, unsigned id, float def);  // 0x004e1c70
 bool  __cdecl FUN_0064f350(void* props, unsigned id, int unused);  // 0x0064f350
 bool  __fastcall FUN_00c8e870(void* p);            // 0x00c8e870
@@ -3157,7 +3158,6 @@ struct COps {
 void* __cdecl FUN_00ad2670(void* arg);
 void* __cdecl FUN_00d38840_s00d8_6a30();
 void* __cdecl FUN_0067dcc0();
-f32 __cdecl FUN_00572a10(f32 a, f32 b);
 void* __stdcall FUN_00b3d300(void* noun);
 void __cdecl FUN_00d7d2c0(void* a, void* b);
 void __cdecl FUN_00d85540(void* a);
@@ -3680,7 +3680,6 @@ public:
 cRefObject*  __cdecl FUN_00d998d0_s00d8_a2a0(const void* node, unsigned id);   // 0x00d998d0
 cPlanetModel_s00d8_a2a0* __cdecl PlanetModel(Vec3Pod* out, const Vec3Pod* p);        // 0x00b3d350
 Vec3Pod* __cdecl normalized_safe_s00d8_a2a0(Vec3Pod* out, const Vec3Pod* in);           // 0x00449c20
-float __cdecl FUN_00572a10(float lo, float hi);                     // 0x00572a10
 cGameMgr* __cdecl FUN_00b3d2b0();                                   // 0x00b3d2b0
 void  __cdecl EatFood(Citizen_s00d8_a2a0* c, float amount, unsigned id, unsigned flags);  // 0x00d85ad0
 float __cdecl GetPropertyTf(void* props, unsigned id, float def);   // 0x004e1c70
@@ -5646,9 +5645,6 @@ public:
 }
 namespace SP {
 RefObj* FUN_00d998d0_s00d8_9430(const cAnimNode_s00d8_9430* node, uint32_t id);   // 0x00d998d0
-}
-namespace SP {
-float   FUN_00572a10(float lo, float hi);                   // 0x00572a10  RandomFloatRange
 }
 namespace SP {
 Vec3_s00d8_9430*   normalized_safe(Vec3_s00d8_9430* out, const Vec3_s00d8_9430* in);         // 0x00449c20  cdecl
@@ -11856,7 +11852,7 @@ bool __cdecl FUN_00d86240(Citizen* c, void*, void*, void*, void*, void*, void*, 
     spec.m74 = 0;
     c->mLoco.PlayEffectSpec(&spec);
     if (spec.mpData != 0 && *(int*)((char*)spec.mpData - 4) != 0)
-        FUN_00f47380(spec.mpData);
+        operator delete[](spec.mpData);
     return true;
 }
 
@@ -12292,7 +12288,7 @@ void FUN_00d86f90(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeStat
     void* p = *(void**)(&local + 0);
     if (p) {
         if (((u32*)p)[-1] != 0)
-            FUN_00f47380(p);
+            operator delete[](p);
     }
     MOPS(&creature->mB4C->mStimuli)->FUN_00bc98f0(0x20, 0);
     if (state) {
@@ -12391,7 +12387,7 @@ u8 FUN_00d87200(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState*
     MOPS(&state->m4.p)->FUN_00b5f950(obj);
     cAnimObj* o = (cAnimObj*)state->m4.p;
     f32 f = ((f32 (__thiscall*)(void*))VT(&o->m34)[0x74 / 4])(&o->m34);
-    state->m10.f = FUN_00572a10(f + f, kFour * f);
+    state->m10.f = RandomRange(f + f, kFour * f);
     return 1;
 }
 
@@ -13033,7 +13029,7 @@ u8 __cdecl FUN_00d88f50(void* p1)
     q.mU_70 = 0;
     ((void (__thiscall*)(void*, SpatialQuery*))VT((u8*)p1 + 0xc0)[0xdc / 4])((u8*)p1 + 0xc0, &q);
     if (q.mpResult != 0 && *(u32*)((u8*)q.mpResult - 4) != 0)
-        FUN_00f47380(q.mpResult);
+        operator delete[](q.mpResult);
     return 1;
 }
 
@@ -13106,7 +13102,7 @@ bool FIND_STUFF_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, uint32_t 
             cForageRadiusSource* src = c->GetForageRadiusSource();
             float lo = src != 0 ? src->mf394 : g_1486110_s00d8_9430;
             float hi = src != 0 ? src->mf398 : g_1473c70_s00d8_9430;
-            int count = max((int)FUN_00572a10(lo, hi), 1);
+            int count = max((int)RandomRange(lo, hi), 1);
             node = GetOrderManager()->CreateNode(actionId, count, g_orderNodeType, name);
             node->mSpawnPos = *c->mLoco.GetPosition();
         }
@@ -13541,7 +13537,7 @@ bool __cdecl FUN_00d8a750(Citizen_s00d8_a2a0* c, void*, void*, void*, void*, Tic
     if (st->mp4 != 0 && st->mp4->vf5c(0x1186577) != 0)
         c->InterruptAnimation(0x2481de5, -1, 0);
 
-    out->mf0 = FUN_00572a10(kOne, kTwo);
+    out->mf0 = RandomRange(kOne, kTwo);
     out->m4 = 0;
 
     LocoEffectSpec spec;
@@ -14816,7 +14812,7 @@ bool __fastcall FUN_00d8d820(LOUNGE_memory_block* self, void* edx, cSPCreatureBa
         else
             f = gSixtyD_140eb98;
     } else {
-        f = FUN_00572a10(alt2->m37c, alt2->m380);
+        f = RandomRange(alt2->m37c, alt2->m380);
     }
     ((OrderMgr2*)(om + 8))->FUN_00bc97f0(0x40000000, 0, f, 0);
     return true;
