@@ -45,7 +45,6 @@ struct COps
     u8  FUN_00fe4180();                    // 0x00fe4180
     u8  FUN_00c31c50();                    // 0x00c31c50
     u8  FUN_00c31bc0();                    // 0x00c31bc0
-    u8  FUN_00feba90();                    // 0x00feba90
     u8  FUN_01044bf0(void* civ);           // 0x01044bf0
     u8  FUN_010449e0(u32 arg);             // 0x010449e0
     i32  FUN_00dd5d80(u32 a, u32 b);       // 0x00dd5d80
@@ -54,7 +53,6 @@ struct COps
     void FUN_00c47d80();                   // 0x00c47d80
     void FUN_007c3c10();                   // 0x007c3c10
     void FUN_005481d0(u32* pos, u32* value);  // 0x005481d0
-    void FUN_00bc3110();                   // 0x00bc3110
     void FUN_00bb1080();                   // 0x00bb1080
     u32  FUN_00b1fdb0();                   // 0x00b1fdb0
     i32  FUN_00c317a0();                   // 0x00c317a0
@@ -64,7 +62,6 @@ struct COps
     float* FUN_005c65e0();                 // 0x005c65e0
     float FUN_00ffbfd0();                  // 0x00ffbfd0
     double FUN_009360d0();                 // 0x009360d0
-    u64  FUN_00bc3190();                   // 0x00bc3190
 };
 struct cMissionRequisite
 {
@@ -1653,12 +1650,12 @@ void cSPMissionManager::FUN_00fec4e0()
         u8* item = n + 8;
         if (item != 0)
         {
-            void* timer = item + 8;
-            if (MOPS(timer)->FUN_00feba90())
+            cSPTimer* timer = (cSPTimer*)(item + 8);
+            if (timer->IsRunning())
             {
-                u64 elapsed = MOPS(timer)->FUN_00bc3190();
+                u64 elapsed = timer->GetElapsedTime();
                 if (elapsed > (u64)mNPCMissionTimeLimit)
-                    MOPS(timer)->FUN_00bc3110();
+                    timer->Stop();
             }
         }
     }
@@ -1668,12 +1665,12 @@ void cSPMissionManager::FUN_00fec4e0()
         u8* item = n2 + 8;
         if (item != 0)
         {
-            void* timer = item + 8;
-            if (MOPS(timer)->FUN_00feba90())
+            cSPTimer* timer = (cSPTimer*)(item + 8);
+            if (timer->IsRunning())
             {
-                u64 elapsed = MOPS(timer)->FUN_00bc3190();
+                u64 elapsed = timer->GetElapsedTime();
                 if (elapsed > (u64)mColonyMissionTimeLimit)
-                    MOPS(timer)->FUN_00bc3110();
+                    timer->Stop();
             }
         }
     }
