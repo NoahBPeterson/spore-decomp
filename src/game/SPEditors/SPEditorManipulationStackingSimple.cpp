@@ -6,6 +6,7 @@
 #include "hkVector4.h"
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorManipulationObject.h"
+#include "SP/SPEditorManipulationUtilities.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
@@ -235,7 +236,6 @@ void* FUN_004a37f0(void* tmpVec, cSPEditorModel_s005b_ccc0* m, uint32_t id);    
 void FUN_004a6690(cSPEditorBlock_s005b_ccc0* b, cSPEditorPileList* pile, int a, int c, int d);                // 0x004a6690
 void FUN_004a6d20(cSPEditorBlock_s005b_ccc0* b, cSPEditorPileList* pile, int flag, int a, int c, int d, int e, int f);   // 0x004a6d20
 void FUN_004a7dd0(cSPEditorBlock_s005b_ccc0* b);                                                               // 0x004a7dd0
-void FUN_004a88d0(uint32_t id);                                                                     // 0x004a88d0
 void FUN_0049bcc0(cSPEditorBlock_s005b_ccc0* b, Vec3 origin, Vec3 dir, Vec3 a, Vec3 b2, int one);              // 0x0049bcc0
 void* FUN_0067cac0(uint32_t id, int a);                                                             // 0x0067cac0
 void FUN_0067c8c0(void* p);                                                                         // 0x0067c8c0 (thiscall on result)
@@ -481,11 +481,11 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
             if (block->mpSymmetric)
                 block->mpSymmetric->mbOnFloor = flagC;
             if (!mbFlag70) {
-                FUN_004a88d0(gUIStateIdOn);
+                KillSeti(gUIStateIdOn);
                 mbFlag70 = 1;
             }
         } else if (mbFlag70) {
-            FUN_004a88d0(gUIStateIdOff);
+            KillSeti(gUIStateIdOff);
             mbFlag70 = 0;
         }
         model->SetFlag(0);
