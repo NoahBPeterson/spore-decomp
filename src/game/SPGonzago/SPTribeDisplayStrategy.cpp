@@ -485,10 +485,10 @@ void  __cdecl FUN_00e10580(void* minimap, void* a, void* b, int c, int d); // 0x
 struct S00e25710 { void* __thiscall FUN_00e25710(); };                  // cSPUIPosse ctor (0x00e25710)
 struct TreeFind { void find(void* out, void* key); };               // 0x00e5c780 rbtree::find
 void* __cdecl FUN_00921580(void* node);                              // 0x00921580 RBTreeIncrement
+void* GetImageFromLayout(cSPUILayout* layout, int id);              // 0x008061c0 (Spui/SPUIHelpers.h; that header's own AutoRef/Rect/Msg clash with this file's)
 void* __cdecl FUN_00bca2c0();                                        // 0x00bca2c0 FirstPending
 void* __cdecl FUN_00cca0c0(void* p);                                 // 0x00cca0c0
 void* __cdecl FUN_00c9cec0(u32 id);                                  // 0x00c9cec0
-void* __cdecl FUN_008061c0(void* layout, u32 id);                    // 0x008061c0 GetImageFromLayout
 void* __cdecl FUN_00b3d300();                                        // 0x00b3d300 NounManager
 void* __cdecl FUN_00bfc5f0(void* nounManager);                       // 0x00bfc5f0 GetPlayerTribe
 bool  __cdecl FUN_00c8e870(void* tribe);                             // 0x00c8e870
@@ -2213,13 +2213,13 @@ void cTribeDisplayStrategy::FUN_00cca880(void* citizen, int a)
         return;
     }
     if (CIT(c)->FUN_00c232d0() != 0 && kind == 0) {
-        void* img = FUN_008061c0(*(void**)((char*)p + 0x74), 0xc37a78d7);
+        void* img = GetImageFromLayout(*(cSPUILayout**)((char*)p + 0x74), 0xc37a78d7);
         (*(void(__thiscall**)(void*, void*, int))((char*)vtbl(pose) + 0x94))(pose, img, 0);
     } else if ((int)kind >= 1) {
         void* o = FUN_00c9cec0(kind);
         void* img = *(void**)((char*)o + 0x20);
         if (img != 0) {
-            void* im = FUN_008061c0(*(void**)((char*)p + 0x74), (u32)img);
+            void* im = GetImageFromLayout(*(cSPUILayout**)((char*)p + 0x74), (int)img);
             (*(void(__thiscall**)(void*, void*, int))((char*)vtbl(pose) + 0x94))(pose, im, 0);
         } else {
             STRAT(p)->FUN_00cc8a30(pose, c);
