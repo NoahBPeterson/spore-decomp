@@ -12,7 +12,6 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __cdecl FUN_00c472e0(void* self);
 extern "C" void  __cdecl FUN_00c471c0(void* self);
-extern "C" void  __cdecl FUN_00c47d80(void* self);
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00c4dbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
