@@ -416,7 +416,6 @@ extern "C" u8    __cdecl FUN_006989d0(const f32* a, const f32* b, const void* bo
 extern "C" u8    __cdecl FUN_0069a240(const f32* a, const f32* b, const f32* poly, int n, f32* outA, f32* outB); // 0x0069a240 SP::ClipSegmentToPolygon
 extern "C" f32   __cdecl FUN_00698b30(const f32* q, const f32* a, const f32* b); // 0x00698b30 SP::QuaternionSlerp
 extern "C" f32   __cdecl FUN_00698e00(const f32* out, const f32* p, const f32* a, const f32* b); // 0x00698e00 SP::DistancePointSegment
-extern "C" f32 DAT_0145c3e0;   // +FLT_MAX
 extern "C" f32 DAT_013f51ac;   // -FLT_MAX
 extern "C" f32 DAT_01485720;   // _HK_REAL_ONE (1.0f)
 extern "C" f32 DAT_0167ae24;
@@ -425,7 +424,7 @@ extern "C" f32 DAT_0167ae2c;
 extern "C" f32 DAT_0167ae78_s00af_4da0;
 extern "C" f32 DAT_0167ae7c_s00af_4da0;
 extern "C" f32 DAT_0167ae80_s00af_4da0;
-extern "C" f32 DAT_0167ae54[];
+extern f32 gDefaultTransformBasis[9];
 struct Vec3_s00af_4da0 { f32 x, y, z; };
 extern "C" Vec3_s00af_4da0 DAT_0167ae24_v;
 struct Mat33 {
@@ -1779,7 +1778,7 @@ SPShape* __thiscall SPShape::InitDefault()
     self->xf.origin.y = DAT_0167ae28;
     self->xf.origin.z = DAT_0167ae2c;
     self->xf.scale = 1.0f;
-    self->xf.basis.Assign(DAT_0167ae54);
+    self->xf.basis.Assign(gDefaultTransformBasis);
     memset(&self->orient, 0, sizeof(self->orient));
     return self;
 }
@@ -2841,3 +2840,6 @@ bool SweepSphereVsNoun(const Vector3* pos, const Vector3* dir, float scale, cSwe
     }
     return bHit;
 }
+
+// Default 3x3 basis a freshly initialised shape transform copies in.
+f32 gDefaultTransformBasis[9];
