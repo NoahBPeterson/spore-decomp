@@ -2094,10 +2094,16 @@ void __cdecl FUN_006fd990(void* self)
 // @ 0x006ff170
 void __cdecl FUN_006ff170(EA::IO::IStream* io)
 {
-    uint32_t zero = 0;
-    EA::IO::WriteUint32(io, &zero, 1, 0);
-    uint32_t count = (uint32_t)((g_vs_end - g_vs_begin) / 0x130);
-    EA::IO::WriteUint32(io, &count, 1, 0);
+    struct Out {
+        EA::IO::IStream* s;
+        int Put(unsigned short v) { return EA::IO::WriteUint16(s, &v, 1, 0); }
+        int Put(unsigned v) { return EA::IO::WriteUint32(s, &v, 1, 0); }
+        int Put(const unsigned* p, int n) { return EA::IO::WriteUint32(s, p, n, 0); }
+        int Write(const void* p, int n) { return EA::IO::StreamWrite(s, p, n); }
+    } out = { io };
+    out.Put(0u);
+    unsigned count = (unsigned)((g_vs_end - g_vs_begin) / 0x130);
+    out.Put(count);
     VecU8 buf;
     buf.mpBegin = 0;
     buf.mpEnd = 0;
@@ -2107,30 +2113,27 @@ void __cdecl FUN_006ff170(EA::IO::IStream* io)
         unsigned n = count;
         do {
             VsRecord* r = (VsRecord*)(g_vs_begin + off);
-            EA::IO::StreamWrite(io, r->mBlob, 0x20);
+            out.Write(r->mBlob, 0x20);
             if (r->mpShader == 0) {
-                uint32_t none = 0;
-                EA::IO::WriteUint32(io, &none, 1, 0);
+                out.Put(0u);
             } else {
-                uint32_t sz = FUN_00777740(r->mpShader);
+                unsigned sz = FUN_00777740(r->mpShader);
                 buf.resize(sz);
                 FUN_00777720(r->mpShader, (int)sz, buf.mpBegin);
-                EA::IO::WriteUint32(io, &sz, 1, 0);
-                EA::IO::StreamWrite(io, buf.mpBegin, sz);
+                out.Put(sz);
+                out.Write(buf.mpBegin, (int)sz);
             }
-            uint32_t nElems = (uint32_t)r->mCount;
-            EA::IO::WriteUint32(io, &nElems, 1, 0);
+            out.Put((unsigned)r->mCount);
             for (int i = 0; i < r->mCount; ++i) {
                 FragElem* e = r->mpElems[i];
-                EA::IO::WriteUint16(io, &e->mField10, 1, 0);
-                EA::IO::WriteUint16(io, &e->mField12, 1, 0);
-                EA::IO::WriteUint16(io, &e->mField14, 1, 0);
-                EA::IO::WriteUint16(io, &e->mField16, 1, 0);
-                EA::IO::WriteUint32(io, &e->mField18, 1, 0);
+                out.Put(e->mField10);
+                out.Put(e->mField12);
+                out.Put(e->mField14);
+                out.Put(e->mField16);
+                out.Put(e->mField18);
             }
-            EA::IO::WriteUint32(io, r->mFieldAC, r->mCount, 0);
-            uint32_t tail = (uint32_t)r->mField12C;
-            EA::IO::WriteUint32(io, &tail, 1, 0);
+            out.Put(r->mFieldAC, r->mCount);
+            out.Put((unsigned)r->mField12C);
             off += 0x130;
         } while (--n != 0);
     }
