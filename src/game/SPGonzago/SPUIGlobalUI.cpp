@@ -9,6 +9,7 @@ extern "C" char g_147f16c[];
 extern "C" char g_147f17c[];
 extern "C" char g_147f198[];
 
+#include "EA/Messaging/HandlerHelpers.h"
 #include "SP/GameMode.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -718,7 +719,6 @@ extern "C" void* __cdecl FUN_00810620();
 extern "C" float __cdecl FUN_00805080();
 extern "C" void  __cdecl FUN_006b5770();
 extern "C" void  __cdecl FUN_006b5240();
-extern "C" void  __cdecl FUN_00571db0(void*, void*, void*, void*, void*);
 extern "C" void  __cdecl FUN_0093a560();
 extern "C" void  __cdecl FUN_0093a1a0();
 extern "C" void  __cdecl FUN_00808230(void* obj, void* p);   // 0x808230 (cdecl, 2 args)
@@ -761,7 +761,19 @@ struct OptLayout {
     void*   mWin1c;      // +0x1c
     void*   mWin20;      // +0x20
 };
-struct WinObj { void* Ctor(void* arg); void Dtor(); };
+struct WinObj {
+    void* Ctor(void* arg);
+    void Dtor();
+    void*                     mpVtable;         // +0x00
+    void*                     mpHandlerVtable;  // +0x04 the IHandler base (mpHandler points here)
+    void*                     mpVtable8;        // +0x08 a second interface base
+    int                       mRefCount;        // +0x0c
+    EA::Messaging::Server*    mpHandlerServer;  // +0x10 AutoHandler: server, handler, ids, id count, priority
+    EA::Messaging::IHandler*  mpHandler;        // +0x14
+    const unsigned int*       mpHandlerIds;     // +0x18
+    unsigned int              mHandlerIdCount;  // +0x1c
+    int                       mHandlerPriority; // +0x20
+};
 struct PodObj { void* Copy(void* o); };
 struct NetObj {
     void* Ctor();
@@ -1127,26 +1139,26 @@ void WinObj::Dtor()
     *(void**)((char*)self + 4) = g_147f1b8;
     *(void**)((char*)self + 8) = g_147f1a8;
     _ReadWriteBarrier();
-    void* h = *(void**)((char*)self + 0x10);
-    if (h != 0) {
-        void* a1 = *(void**)((char*)self + 0x14);
-        void* a2 = *(void**)((char*)self + 0x18);
-        void* a3 = *(void**)((char*)self + 0x1c);
-        void* a4 = *(void**)((char*)self + 0x20);
-        *(void**)((char*)self + 0x10) = 0;
-        FUN_00571db0(h, a1, a2, a3, a4);
+    EA::Messaging::Server* pServer = mpHandlerServer;
+    if (pServer != 0) {
+        EA::Messaging::IHandler* pHandler = mpHandler;
+        const unsigned int* pIds = mpHandlerIds;
+        unsigned int count = mHandlerIdCount;
+        int priority = mHandlerPriority;
+        mpHandlerServer = 0;
+        EA::Messaging::RemoveHandler(pServer, pHandler, pIds, count, priority);
     }
     sWinProcInstance = 0;
     // The compiler could not prove the callee leaves +0x10 zeroed, so the original has a
     // second identical teardown block; keep it so a callee that writes +0x10 behaves alike.
-    h = *(void**)((char*)self + 0x10);
-    if (h != 0) {
-        void* a1 = *(void**)((char*)self + 0x14);
-        void* a2 = *(void**)((char*)self + 0x18);
-        void* a3 = *(void**)((char*)self + 0x1c);
-        void* a4 = *(void**)((char*)self + 0x20);
-        *(void**)((char*)self + 0x10) = 0;
-        FUN_00571db0(h, a1, a2, a3, a4);
+    pServer = mpHandlerServer;
+    if (pServer != 0) {
+        EA::Messaging::IHandler* pHandler = mpHandler;
+        const unsigned int* pIds = mpHandlerIds;
+        unsigned int count = mHandlerIdCount;
+        int priority = mHandlerPriority;
+        mpHandlerServer = 0;
+        EA::Messaging::RemoveHandler(pServer, pHandler, pIds, count, priority);
     }
     *(void**)((char*)self + 8) = g_vtblContentValidationSummarizer;
     *(void**)((char*)self + 4) = g_13eb394;
