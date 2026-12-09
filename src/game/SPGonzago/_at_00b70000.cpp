@@ -6,6 +6,8 @@
 extern "C" char g_13ebb38[];
 
 #include "game/types.h"
+#include "SP/cObjectPool.h"
+#include "SP/cFlagObject.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cGonzagoSubsystem.h"
@@ -553,25 +555,6 @@ cOwner::~cOwner()
     FeedbackTree& rTree = mFeedback;
     rTree.Purge((FeedbackNode*)rTree.mAnchor.mpNodeParent);
 }
-struct cObjectPool {
-    char*     mpData;                // +0x00  (byte-addressed storage; mStride is in bytes)
-    int       mFreeHead;             // +0x04
-    uint32_t  mNextHandle;           // +0x08
-    int       mUsed;                 // +0x0c
-    int       mHighWater;            // +0x10
-    int       mStride;               // +0x14
-    int       mCapacity;             // +0x18
-
-    void        Init(int nStride, int nCapacity);   // 0x00b72080
-    void        Destroy();                          // 0x00b720e0
-    void        Reset();                            // 0x00b72110
-    static __declspec(noinline) void __fastcall Advance(int* pIndex, cObjectPool* pPool);  // 0x00b72120
-    uint32_t    Alloc();                            // 0x00b72160
-    void*       Get(uint32_t handle);               // 0x00b721d0
-    void*       At(uint32_t index);                 // 0x00b72210
-    void*       Next(int* pIndex);                  // 0x00b72230
-    void        Free(uint32_t handle);              // 0x00b72260
-};
 struct cGameDataVector {
     char   pad0[4];
     void** mpBegin;                  // +0x04
@@ -662,13 +645,6 @@ struct GameModeMgr {
 };
 GameModeMgr* __cdecl GameModeManager();                      // 0x00b3d320 SP::GameModeManager
 bool   __cdecl SP_GetPropertyAsVector3(cPropertyList* pList, uint32_t id, void* pOut); // 0x006a1110
-struct cFlagObject {
-    char     mPad00[0x20];
-    uint32_t mFlags;                 // +0x20
-
-    void SetFlag2();                 // 0x00b72870
-    void ClearFlag2();               // 0x00b72880
-};
 bool __cdecl ClosestPointsOnSegments(const float* pA0, const float* pA1,
                                      const float* pB0, const float* pB1,
                                      float fa, float fb, float* pOutA, float* pOutB); // 0x00698fa0
