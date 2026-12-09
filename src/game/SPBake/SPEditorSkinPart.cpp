@@ -582,8 +582,8 @@ extern "C" void*    FUN_00f473a0(uint32_t size, const char* name,
 extern const char   kEditorAllocName[];                                  // 0x013eb430 ?kEditorAllocName@@3QBDB
 extern float g_014854c8;                                                 // 0x014854c8
 extern float g_013ec434;                                                 // 0x013ec434
-extern float g_013ef550;                                                 // 0x013ef550
-extern float g_013f059c;                                                 // 0x013f059c
+extern const float kSkinPartRadiusBias = 0.08f;                          // 0x013ef550
+extern const float kSkinUVChartPadding = 0.006f;                         // 0x013f059c
 extern "C" void     FUN_00921df0(const int* pTime);                      // 0x921df0 EA::Thread::ThreadSleep
 extern uint32_t     g_01600778;                                          // 0x1600778 render-thread TEB id
 extern float g_01485378;                             // 0x01485378 _HK_REAL_ZERO
@@ -1122,7 +1122,7 @@ int SP::cSkinObject_s004c_b340::BuildBones()
                 break;
             }
         }
-        d = d * g_013ec434 + g_013ef550;
+        d = d * g_013ec434 + kSkinPartRadiusBias;
 
         SkinBuildData* p = (SkinBuildData*)FUN_00f473a0(0x94, kEditorAllocName, 0, 0, 0, 0);
         if (p != 0)
@@ -1148,7 +1148,7 @@ int SP::cSkinObject_s004c_b340::BuildBones()
     }
     RenderThreadYield();
 
-    mesh->FUN_0050aac0(g_013f059c);
+    mesh->FUN_0050aac0(kSkinUVChartPadding);
     RenderThreadYield();
     mesh->FUN_005087b0();                             // TangentBuilder::BuildTangents
     RenderThreadYield();
