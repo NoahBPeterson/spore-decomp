@@ -6,6 +6,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/GameMode.h"
+#include "EA/Random/RandomLinearCongruential.h"
 #include "eastl/map.h"
 #include "SP/cSPSpaceToolData.h"
 #include "EA/IO/StreamAdapter.h"
@@ -956,7 +957,7 @@ extern "C" int   __cdecl FUN_010527f0(void* pTool, uint32_t id, int flag);      
 extern "C" void  __cdecl FUN_01051320(uint32_t n);                                   // 0x01051320
 extern "C" void  __cdecl FUN_006a12a0(uint32_t a, uint32_t b, void* out);            // 0x006a12a0  GetPropertyAsKeyInstance
 extern "C" void  __cdecl FUN_004e19a0(void* vec, void* v);                           // 0x004e19a0  SpVector::push_back
-extern uint8_t g_RandomLCG;                                  // 0x01601760
+extern EA::Random::RandomLinearCongruential g_RandomLCG;                                  // 0x01601760
 struct Vec3_s0105_0bb0 { float x, y, z; };
 struct Key3 { uint32_t a, b, c; };
 #define VFN(obj, off) (*(void**)((char*)(*(void**)obj) + (off)))
@@ -982,8 +983,6 @@ public:
     uint32_t __thiscall FUN_010504a0(void* pTool, Vec3_s0105_0bb0* pPos, int flag, uint32_t d);   // 0x010504a0 UseToolUpdate
     void     __thiscall FUN_0104fa90(void* pTool);                 // 0x0104fa90 UseToolStop
     void*    __thiscall FUN_01051c30();                            // 0x01051c30  RandDoubleUniform thunk
-    double   __thiscall FUN_009360d0();                            // 0x009360d0  RandomDoubleUniform
-    uint32_t __thiscall FUN_00a68fb0(uint32_t n);                  // 0x00a68fb0  RandomUint32Uniform
 };
 Key3 gToolKeyPlanetBusterBomb;                                     // 0x016e1440  kTool_planetbusterbomb
 Key3 gToolKeyPortal;                                     // 0x016e1734  kTool_portal
@@ -2180,7 +2179,7 @@ int cSPToolManager::GetChargesForDiscoverableTool(const Key& toolKey)
         GetInt32Prop_0104e470(pPropList.mpObject, 0x2e06e31u, nMin);
         GetInt32Prop_0104e470(pPropList.mpObject, 0x2e06e36u, nMax);
         if (nMin != 0 && nMax != 0)
-            return (int)((tHost*)&g_RandomLCG)->FUN_00a68fb0((uint32_t)(nMax - nMin)) + nMin;
+            return (int)g_RandomLCG.RandomUint32Uniform((uint32_t)(nMax - nMin)) + nMin;
     }
     return 1;
 }
@@ -3575,7 +3574,7 @@ Key3* __thiscall cSPToolManager_s0105_0bb0::GetRandomDiscoverableTool(Key3* pOut
             total += w[i];
         }
 
-        double r = ((tHost*)&g_RandomLCG)->FUN_009360d0() * (double)total;
+        double r = g_RandomLCG.RandomDoubleUniform() * (double)total;
         float target = (float)r;
         if (target < 0.0f) target = 0.0f;
 
@@ -3583,7 +3582,7 @@ Key3* __thiscall cSPToolManager_s0105_0bb0::GetRandomDiscoverableTool(Key3* pOut
         for (i = 0; i < 4; i++) {
             acc += w[i];
             if (w[i] > 0.0f && target <= acc) {
-                uint32_t pick = ((tHost*)&g_RandomLCG)->FUN_00a68fb0(1);
+                uint32_t pick = g_RandomLCG.RandomUint32Uniform(1);
                 (void)pick;
                 Key3 v;
                 v.a = gDefaultToolKey.a; v.b = gDefaultToolKey.b; v.c = gDefaultToolKey.c;
