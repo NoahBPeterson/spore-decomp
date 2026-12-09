@@ -15,12 +15,12 @@ using EA::UTFWin::MultiHeapObject;
 extern char  g_vtblTooltipMgr;   // 0x141aec8
 extern char  g_vtblContentValid; // 0x13ec458
 extern void* g_p164f328;         // 0x164f328
-extern float g_164f45c;          // 0x164f45c
-extern float g_164f44c;          // 0x164f44c
-extern float g_164f46c;          // 0x164f46c
-extern float g_164f47c;          // 0x164f47c
-extern float g_13fdcf4;          // 0x13fdcf4
-extern float g_13fdcf8;          // 0x13fdcf8
+float gTooltipRecentWindowSeconds;  // 0x164f45c
+float gTooltipShowDelaySeconds;  // 0x164f44c
+float gTooltipTimeoutSeconds;  // 0x164f46c
+float gTooltipDetailDelaySeconds;  // 0x164f47c
+extern const float kTooltipWindowWidth = 800.0f;  // 0x13fdcf4
+extern const float kTooltipWindowHeight = 600.0f;  // 0x13fdcf8
 extern char  sTooltipProperties;          // 0x01548560
 extern "C" float FUN_00805080(void);   // SPUIHelpers::GetElapsedSeconds
 extern "C" void  FUN_00805ea0(void);   // SPUIHelpers::GetMainWindowArea
@@ -33,12 +33,6 @@ static inline void** VT(void* o) { return *(void***)o; }
 extern char  g_vtblTooltipMgr;   // 0x141aec8
 extern char  g_vtblContentValid; // 0x13ec458
 extern void* g_p164f328;         // 0x164f328
-extern float g_164f45c;          // 0x164f45c
-extern float g_164f44c;          // 0x164f44c
-extern float g_164f46c;          // 0x164f46c
-extern float g_164f47c;          // 0x164f47c
-extern float g_13fdcf4;          // 0x13fdcf4
-extern float g_13fdcf8;          // 0x13fdcf8
 extern char  sTooltipProperties;          // 0x01548560
 extern "C" float FUN_00805080(void);   // SPUIHelpers::GetElapsedSeconds
 extern "C" void  FUN_00805ea0(void);   // SPUIHelpers::GetMainWindowArea
@@ -243,9 +237,9 @@ bool TooltipManager::ShouldDisplayTooltip(void* w)
 {
     bool r = false;
     if (b2c == 0 && w != parent) {
-        if (b2d != 0 && FUN_00805080() - f28 < g_164f45c)
+        if (b2d != 0 && FUN_00805080() - f28 < gTooltipRecentWindowSeconds)
             r = true;
-        if (FUN_00805080() - f24 > g_164f44c)
+        if (FUN_00805080() - f24 > gTooltipShowDelaySeconds)
             return true;
     }
     return r;
@@ -255,7 +249,7 @@ bool TooltipManager::ShouldDisplayTooltip(void* w)
 int TooltipManager::ShouldTimeoutTooltip()
 {
     if (b2c != 0) {
-        if (FUN_00805080() - f24 > g_164f46c)
+        if (FUN_00805080() - f24 > gTooltipTimeoutSeconds)
             return 1;
     }
     return 0;
@@ -265,7 +259,7 @@ int TooltipManager::ShouldTimeoutTooltip()
 int TooltipManager::ShouldDisplayDetailedTooltip()
 {
     if (b2c != 0 && b2e == 0) {
-        if (FUN_00805080() - f24 > g_164f47c)
+        if (FUN_00805080() - f24 > gTooltipDetailDelaySeconds)
             return 1;
     }
     return 0;
@@ -279,7 +273,7 @@ void TooltipManager::SetTooltipText(int a, int b)
     if (void* w = window) {
         void* p = ((void* (__thiscall*)(void*, void*))(*(void***)w)[0xc / 4])(w, (void*)0xf15f4bd);
         if (p) {
-            ((void (__thiscall*)(void*, float, float))VT(window)[0x68 / 4])(window, g_13fdcf4, g_13fdcf8);
+            ((void (__thiscall*)(void*, float, float))VT(window)[0x68 / 4])(window, kTooltipWindowWidth, kTooltipWindowHeight);
             ((void (__thiscall*)(void*, int))VT(p)[0x14 / 4])(p, 1);
             ((void (__thiscall*)(void*, int))VT(p)[0x14 / 4])(p, 0);
         }
