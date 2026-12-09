@@ -627,15 +627,6 @@ struct D95fe0 {
     char mInline[0x204 - 0x30];               // +0x30 inline storage
     void* Ctor();
 };
-struct D961 {
-    struct Value { int first, second; };
-    struct Entry { int key; int pad; Value value; };
-    char pad[0x4c];
-    Entry* data;                              // 0x4c
-    int count;                                // 0x50
-    int size() const { int n = count; return n; }
-    int* Find(int* out, int key);
-};
 struct SavedTransformBlock;
 struct SavedBlockVec {
     SavedTransformBlock** begin;
