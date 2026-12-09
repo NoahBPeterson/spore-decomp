@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "SP/cSPSpaceToolData.h"
+#include "EA/IO/StreamAdapter.h"
 #include "EA/Variant.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPlanetModel.h"
@@ -119,7 +120,7 @@ public:
     virtual void slot_3();
     virtual void slot_4();
     virtual void slot_5();
-    virtual void* GetStream();                                // slot 6, +0x18
+    virtual EA::IO::IStream* GetStream();                     // slot 6, +0x18
 };
 class cToolObjectDatabaseStream {
 public:
@@ -154,7 +155,6 @@ void* __cdecl GetCurrentGameMode();                           // 0x00b5b800
 void* __cdecl GetUniverseContext();                           // 0x01021080
 void* __cdecl EA_Messaging_GetServer();                       // 0x00883860
 void  __cdecl RegisterStaticRegistrations();                  // 0x01055890
-void  __cdecl WriteUint32(void* s, const u32* v, int n, int flag); // 0x0093aa70
 u32   __cdecl GetPlayerEmpireID();                            // 0x01021090
 bool  __cdecl IsHostileToAll(void* p);                        // 0x0102c600
 void* __cdecl FUN_00b67740(void* p);                          // 0x00b67740
@@ -785,7 +785,6 @@ void  __cdecl FUN_00bc3170();                               // 0x00bc3170 cSPTim
 uint32_t __cdecl FUN_00b5b800();                            // 0x00b5b800 GetCurrentGameMode
 void* __cdecl FUN_010666a0();                               // 0x010666a0 cSPUISpace accessor
 void  __cdecl FUN_01065ed0();                               // 0x01065ed0 cSPUISpace::HideToolChargeBar
-void  __cdecl FUN_0093a780();                               // 0x0093a780 EA::IO::ReadInt32
 void  __cdecl FUN_00c879a0();                               // 0x00c879a0 object pre-read hook
 void  __cdecl FUN_00692f90();                               // 0x00692f90 cVarListSerializer::cVarListSerializer
 void  __cdecl FUN_00693e10();                               // 0x00693e10 cVarListSerializer::Read
@@ -1506,8 +1505,8 @@ u8 SP::cSPSpaceToolData_s0104_bcc0::Write(cOutStream* stream)
 {
     cToolStreamHolder* __restrict holder = reinterpret_cast<cToolObjectDatabaseStream*>(stream)->GetStreamHolder();
     u32 tag = 0x707459f0;
-    void* out = holder->GetStream();
-    WriteUint32(out, &tag, 1, 0);
+    EA::IO::IStream* out = holder->GetStream();
+    EA::IO::WriteUint32(out, &tag, 1, 0);
     u8 ok = FUN_00c87580(stream);
     SP::cVarListSerializer ser((u8*)this - 0xc, &gSpaceToolDataSerializer,
         SP::cVarListSerializer::kSignature);
@@ -2880,15 +2879,14 @@ class cToolDataReadBase {
 public:
     bool Read(void* stream);                                  // 0x00c879a0
 };
-void ReadToolVersion(void* stream, int32_t* value, int count, int flags); // 0x0093a780
 
 // @ 0x0104fd70
 bool __fastcall FUN_0104fd70(char* pThis, int, void* pObj)
 {
     cToolStreamHolder* __restrict holder = static_cast<cToolObjectDatabaseStream*>(pObj)->GetStreamHolder();
     int32_t value;
-    void* reader = holder->GetStream();
-    ReadToolVersion(reader, &value, 1, 0);
+    EA::IO::IStream* reader = holder->GetStream();
+    EA::IO::ReadInt32(reader, &value, 1, 0);
     bool bPre = reinterpret_cast<cToolDataReadBase*>(pThis)->Read(pObj);
     char* pOwner = pThis - 0xc;
     SP::cVarListSerializer serializer(pOwner, &gSpaceToolDataSerializer,
