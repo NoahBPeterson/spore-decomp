@@ -2954,17 +2954,14 @@ template <> void SpVector<cTribeEntry>::DoInsertValue(cTribeEntry* pos, const cT
 
     unsigned n = (unsigned)(mpEnd - mpBegin);
     cTribeEntry* newBuf;
-    if (n != 0) {
+    if (n != 0)
         n *= 2;
-        if (n == 0) {
-            newBuf = 0;
-            goto L;
-        }
-    } else {
+    else
         n = 1;
-    }
-    newBuf = (cTribeEntry*)operator_new(n * 0x18, kSimulatorName, 0, 0, kAllocatorFile, 0xd1);
-L:
+    if (n == 0)
+        newBuf = 0;
+    else
+        newBuf = (cTribeEntry*)operator_new(n * 0x18, kSimulatorName, 0, 0, kAllocatorFile, 0xd1);
     {
         cTribeEntry* p = mpBegin;
         cTribeEntry* mid = FUN_00acaab0(p, pos, newBuf);
@@ -3343,15 +3340,15 @@ void cPlantSpawner::Update(uint32_t dt, uint32_t dtAlt)
                                                     }
                                                     if (!blocked) {
                                                         placed = true;
-                                                        goto doCreate;
+                                                        break;
                                                     }
                                                 }
                                             }
                                             again = t < g_SpawnTries;
                                             ++t;
                                         } while (again);
-                                        cand = g_InvalidPos;
-                                    doCreate:
+                                        if (!placed)
+                                            cand = g_InvalidPos;
                                         Plant* np2 = nouns->CreateNoun(&cand, profile, spawnLimit, 0, 0, 0);
                                         if (np2) {
                                             np2->SetPlantFlag(placed);
@@ -6557,10 +6554,7 @@ void* VecHeader::Insert16(Elem16_s00d5_9b00* pos, const Elem16_s00d5_9b00* pValu
             pNew = (Elem16_s00d5_9b00*)operator_new(n << 4, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
         else
             pNew = 0;
-        Elem16_s00d5_9b00* oldBegin;
-        if ((uintptr_t)pNew & 1) { oldBegin = (Elem16_s00d5_9b00*)mpBegin; goto doCopy1; }
-        oldBegin = (Elem16_s00d5_9b00*)mpBegin;
-    doCopy1:
+        Elem16_s00d5_9b00* oldBegin = (Elem16_s00d5_9b00*)mpBegin;
         Elem16_s00d5_9b00* p = (Elem16_s00d5_9b00*)FUN_00d577b0(oldBegin, pos, pNew);
         if (p)
         {
@@ -6996,13 +6990,12 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
         void* c2 = CITY->FUN_00bd8d60(other);
         if (F<float>(c2, 0x20c) > 0.85f) {
             noise = 0xb;
+            haveVec = true;
         } else if (F<float>(c2, 0x210) > 0.85f) {
             noise = 0xc;
-        } else {
-            goto noVec;
-        }
-        {
             haveVec = true;
+        }
+        if (haveVec) {
             Vec3* p = VC0_s00d5_b0c0<Vec3*>((char*)c2 + 0x100, 0x2c / 4);
             ((u32*)&v)[0] = ((u32*)p)[0]; ((u32*)&v)[1] = ((u32*)p)[1]; ((u32*)&v)[2] = ((u32*)p)[2];
         }
@@ -7010,7 +7003,6 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
         F<int>(this, 0xb1c) = -1;
     }
 
-noVec:
     Vec* members = CITY->GetMembers();
     if ((u32)((members->end - members->begin) >> 2) < 2 && SP_GetCurrentGameMode_s00d5_b0c0() == 0x1654c05)
         noise = 0;
@@ -7807,17 +7799,20 @@ int32_t cCityVisualizer_s00d5_d880::SpaceOnlyTick()
     }
 
     IGameObject* pNode = (IGameObject*)FUN_01015df0();
+    IGameObject* pParent;
+    bool useParent = false;
     if (FUN_00a98020(pNode)) {
-        IGameObject* pParent = (IGameObject*)((IGameObject*)FUN_01015df0())->Slot00();
-        if (pParent == nullptr)
-            goto use_player_inventory;
         pParent = (IGameObject*)((IGameObject*)FUN_01015df0())->Slot00();
-        Vector3_s00d5_d880* pPos = (Vector3_s00d5_d880*)pParent->SlotC0();
-        mDestX = pPos->x;
-        mDestY = pPos->y;
-        mDestZ = pPos->z;
-    } else {
-    use_player_inventory:
+        if (pParent != nullptr) {
+            pParent = (IGameObject*)((IGameObject*)FUN_01015df0())->Slot00();
+            Vector3_s00d5_d880* pPos = (Vector3_s00d5_d880*)pParent->SlotC0();
+            mDestX = pPos->x;
+            mDestY = pPos->y;
+            mDestZ = pPos->z;
+            useParent = true;
+        }
+    }
+    if (!useParent) {
         IGameObject* pGame = (IGameObject*)FUN_00ffbe50();
         IGameObject* pInventory = ((cSPSimulatorSpaceGame*)pGame)->GetPlayerInventory();
         IGameObject* pItem = (IGameObject*)pInventory->Slot34();
@@ -7866,17 +7861,13 @@ int32_t cCityVisualizer_s00d5_d880::SpaceOnlyTick()
     }
 
     if (nPackingMode == 2) {
-        if (fabsf(mPacking - fChance) <= 0.5f)
-            goto worship_countdown;
-        mPacking = fChance;
-    } else {
-        if (mPacking == 0.0f)
-            goto worship_countdown;
+        if (!(fabsf(mPacking - fChance) <= 0.5f))
+            mPacking = fChance;
+    } else if (mPacking != 0.0f) {
         mPacking = 1.0f;
         mnWorshipCountdown = 3;
     }
 
-worship_countdown:
     if (mnWorshipCountdown >= 0) {
         if (mnWorshipCountdown == 3) {
             ActivateWorshipPosture();
