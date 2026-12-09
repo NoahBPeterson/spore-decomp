@@ -694,9 +694,9 @@ using EA::Audio::Eapd::gEmptySymbol;
 using EA::Audio::Eapd::gFloatSymbol;
 using EA::Audio::Eapd::gSymbolSymbol;
 using EA::Audio::Eapd::gListSymbol;
-int gOutletNesting;                        // outlet nesting guard: sends stop recursing at 1000 deep
-int s_shuffler;                            // "shuffler" symbol
-int s_rythm;                               // "rythm" symbol
+extern int  DAT_0167545c;                 // 0x0167545c  outlet nesting guard
+extern int  DAT_0166ef04;                 // 0x0166ef04  "shuffler" symbol
+extern int  DAT_0166ef34;                 // 0x0166ef34  "rythm" symbol
 extern int  DAT_0166ef2c, DAT_0166ef30;   // 0x0166ef2c / 0x0166ef30 list selector symbols
 extern "C" void* __cdecl MemCopyRange(void* dst, const void* src, unsigned n);  // 0x011e0744 (memcpy thunk)
 namespace EA {
@@ -1398,8 +1398,8 @@ void trixie_read(int self, int sym, int b, int argc, int* argv)
         int kind = argv[6];
         if (kind != 2 && kind != 1) return;
         TrackEntry* vec;
-        if (argv[4] == s_shuffler) vec = (TrackEntry*)((char*)tr + 0x10);
-        else if (argv[4] == s_rythm) vec = (TrackEntry*)((char*)tr + 0x24);
+        if (argv[4] == DAT_0166ef04) vec = (TrackEntry*)((char*)tr + 0x10);
+        else if (argv[4] == DAT_0166ef34) vec = (TrackEntry*)((char*)tr + 0x24);
         else return;
         int idx = 0;
         float acc;
@@ -1431,11 +1431,11 @@ void trixie_read(int self, int sym, int b, int argc, int* argv)
         EA::Audio::Eapd::outlet_bang((void*)*(int*)(self + 0x30));
         return;
     }
-    if (argv[4] == s_shuffler) {
+    if (argv[4] == DAT_0166ef04) {
         u32 n = (u32)((int)((char*)tr->mShufflers.mpEnd - (char*)tr->mShufflers.mpBegin) / 0x24);
         float f = (float)n;
-        int g = 1 + gOutletNesting;
-        gOutletNesting = g;
+        int g = 1 + DAT_0167545c;
+        DAT_0167545c = g;
         if (g < 1000) {
             int* p = *(int**)(*(int*)(self + 0x2c) + 8);
             while (p) {
@@ -1443,15 +1443,15 @@ void trixie_read(int self, int sym, int b, int argc, int* argv)
                 p = (int*)*p;
             }
         }
-        gOutletNesting = gOutletNesting - 1;
+        DAT_0167545c = DAT_0167545c - 1;
         return;
     }
-    if (argv[4] != s_rythm) return;
+    if (argv[4] != DAT_0166ef34) return;
     {
         u32 n = (u32)((int)((char*)tr->mRythms.mpEnd - (char*)tr->mRythms.mpBegin) / 0x24);
         float f = (float)n;
-        int g = 1 + gOutletNesting;
-        gOutletNesting = g;
+        int g = 1 + DAT_0167545c;
+        DAT_0167545c = g;
         if (g < 1000) {
             int* p = *(int**)(*(int*)(self + 0x2c) + 8);
             while (p) {
@@ -1459,6 +1459,6 @@ void trixie_read(int self, int sym, int b, int argc, int* argv)
                 p = (int*)*p;
             }
         }
-        gOutletNesting = gOutletNesting - 1;
+        DAT_0167545c = DAT_0167545c - 1;
     }
 }
