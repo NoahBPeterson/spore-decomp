@@ -327,18 +327,16 @@ void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(void* args, void* obj, Draw
             if ((int)local[0] != *(int*)(*(int*)(ep + 4) + *(int*)(ep + 8) * 4)) {
                 t->mResA = ((unsigned*)local[0])[4];
                 t->mResB = ((unsigned*)local[0])[5];
-                goto after_type;
-            }
-            {
+            } else {
                 void* save = *(void**)(ebp + 0x8c);
+                bool resolved = false;
                 if (save != 0) {
                     char c = (*(char(__thiscall**)(void*, int, const char*, void*))(*((char**)save) + 8))(save, 0, name, local);
                     if (c) {
                         t->mResA = ((unsigned*)local)[0];
                         t->mResB = ((unsigned*)local)[1];
-                        goto after_type;
-                    }
-                    if (((*(unsigned*)(ebp + 0x10) >> 1) & 1) == 0) {
+                        resolved = true;
+                    } else if (((*(unsigned*)(ebp + 0x10) >> 1) & 1) == 0) {
                         void* it[2];
                         char* d = ebp + 0x3d4;
                         {
@@ -349,8 +347,10 @@ void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(void* args, void* obj, Draw
                         }
                     }
                 }
-                t->mResA = 0xffffffff;
-                t->mResB = 0xffffffff;
+                if (!resolved) {
+                    t->mResA = 0xffffffff;
+                    t->mResB = 0xffffffff;
+                }
             }
         }
     }
@@ -367,7 +367,6 @@ void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(void* args, void* obj, Draw
             }
         }
     }
-after_type:
     {
         const char** oa = v00838330(args, kBufferOpt, 1);
         if (oa != 0) {
@@ -412,18 +411,15 @@ after_type:
 namespace EA { namespace Swarm {
 int cEffectsParser_s00a6_dfc0::GetInheritedA(int a, int depth, void* c)
 {
-    if (depth < 3)
-        goto zero;
-    {
+    do {
+        if (depth < 3)
+            break;
         int idx = MapFindB(*(const char**)(a + 8), (int)c);
         if (idx < 0)
-            goto zero;
-        {
-            char* coll = *(char**)((char*)this + 0x20);
-            return (*(int(__thiscall**)(char*, int, void*))(*((char**)coll) + 0x20))(coll, idx, c);
-        }
-    }
-zero:
+            break;
+        char* coll = *(char**)((char*)this + 0x20);
+        return (*(int(__thiscall**)(char*, int, void*))(*((char**)coll) + 0x20))(coll, idx, c);
+    } while (false);
     return 0;
 }
 }}  // namespace EA::Swarm
@@ -432,18 +428,15 @@ zero:
 namespace EA { namespace Swarm {
 int cEffectsParser_s00a6_dfc0::GetInheritedB(int a, int depth, void* c)
 {
-    if (depth < 3)
-        goto zero;
-    {
+    do {
+        if (depth < 3)
+            break;
         int idx = MapFindC(*(const char**)(a + 8), (int)c);
         if (idx < 0)
-            goto zero;
-        {
-            char* coll = *(char**)((char*)this + 0x20);
-            return (*(int(__thiscall**)(char*, int, void*))(*((char**)coll) + 0x28))(coll, idx, c);
-        }
-    }
-zero:
+            break;
+        char* coll = *(char**)((char*)this + 0x20);
+        return (*(int(__thiscall**)(char*, int, void*))(*((char**)coll) + 0x28))(coll, idx, c);
+    } while (false);
     return 0;
 }
 }}  // namespace EA::Swarm

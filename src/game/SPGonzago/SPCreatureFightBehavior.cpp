@@ -2209,42 +2209,25 @@ void SlotPool::insert_impl(Slot* position, Slot* value)
         newCapacity = 1;
     } else {
         newCapacity = newCapacity * 2;
-        if (newCapacity == 0) {
-            goto skip_alloc;
-        }
     }
-    {
-        Slot* newBuffer = (Slot*)operator_new(
+    Slot* newBuffer = 0;
+    if (newCapacity != 0) {
+        newBuffer = (Slot*)operator_new(
             newCapacity * 0x18, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
-        void* newEnd = FUN_00d661a0(mpBegin, position, newBuffer);
-        if (newEnd != 0) {
-            ((FnClearSlot*)newEnd)->f(value);
-        }
-        newEnd = FUN_00d661a0(position, mpEnd, (char*)newEnd + 0x18);
-        if (mpBegin != 0) {
-            operator_delete_array(mpBegin);
-        }
-        mpEnd      = (Slot*)newEnd;
-        mpBegin    = newBuffer;
-        mpCapacity = newBuffer + newCapacity;
-        return;
     }
-skip_alloc:
-    {
-        void* newEnd = FUN_00d661a0(mpBegin, position, 0);
-        if (newEnd != 0) {
-            ((FnClearSlot*)newEnd)->f(value);
-        }
-        newEnd = FUN_00d661a0(position, mpEnd, (char*)newEnd + 0x18);
-        if (mpBegin != 0) {
-            operator_delete_array(mpBegin);
-        }
-        mpEnd      = (Slot*)newEnd;
-        mpBegin    = 0;
-        mpCapacity = (Slot*)0 + newCapacity;
+    void* newEnd = FUN_00d661a0(mpBegin, position, newBuffer);
+    if (newEnd != 0) {
+        ((FnClearSlot*)newEnd)->f(value);
     }
+    newEnd = FUN_00d661a0(position, mpEnd, (char*)newEnd + 0x18);
+    if (mpBegin != 0) {
+        operator_delete_array(mpBegin);
+    }
+    mpEnd      = (Slot*)newEnd;
+    mpBegin    = newBuffer;
+    mpCapacity = newBuffer + newCapacity;
 }
 
 // @ 0x00d67300
@@ -2580,10 +2563,7 @@ char FIGHT_Activate(Creature* c, int a2, int a3, int a4, U32 bits, FightAction* 
 
         void** p = (void**)local[0];
         void** e = (void**)local[1];
-        for (;;) {
-            if (p == e) {
-                break;
-            }
+        while (p != e) {
             void* entry = *p;
             void* obj = ((EntryWithPtr*)entry)->mpField08;
             if (obj != 0 && ((VT*)obj)->q08() == (void*)0x18eb45e) {
@@ -2595,17 +2575,10 @@ char FIGHT_Activate(Creature* c, int a2, int a3, int a4, U32 bits, FightAction* 
                     ((FnBC97F0*)&stim->mStimuli)->f(0x800000, 0, 10.0f, r);
                 }
             }
-            for (;;) {
+            do {
                 p++;
-                if (p == e) {
-                    goto loop_done;
-                }
-                if (((FnIsValid*)(local + 2))->f(*p)) {
-                    break;
-                }
-            }
+            } while (p != e && !((FnIsValid*)(local + 2))->f(*p));
         }
-    loop_done: ;
     } else {
         if (!c->mSubSys.q62()) {
             ((FnInterrupt*)c)->f(0x39e477b, -1, 0);
@@ -2740,41 +2713,42 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
     if (mem->mEvalTimer < 0.0f) {
         mem->mEvalTimer = FUN_00d65530(1.0f, self->FUN_00c0c0e0());
         void* newTarget = 0;
-        if (!IsCreatureGame()) {
-            cSPCreatureBase_s00d6_7d30* found;
-            if (targetCitizen) {
-                if (flags2 & 4)
-                    found = FUN_00d66600(self, targetCitizen);
-                else {
-                    if (self->mLoco.IsMoving() || (flags & 0x1000) || !mustSee)
-                        goto noRetarget;
-                    found = FUN_00d655d0(self, targetCitizen, mem->m50, mem->m54);
+        do {
+            if (!IsCreatureGame()) {
+                cSPCreatureBase_s00d6_7d30* found;
+                if (targetCitizen) {
+                    if (flags2 & 4)
+                        found = FUN_00d66600(self, targetCitizen);
+                    else {
+                        if (self->mLoco.IsMoving() || (flags & 0x1000) || !mustSee)
+                            break;
+                        found = FUN_00d655d0(self, targetCitizen, mem->m50, mem->m54);
+                    }
+                } else {
+                    found = FUN_00d66400(self, FUN_00ac80d0(targetCreature, kTypeCreatureAnimal), mem->m50, mem->m54);
                 }
+                if (!found)
+                    break;
+                newTarget = found->mTargetable;
             } else {
-                found = FUN_00d66400(self, FUN_00ac80d0(targetCreature, kTypeCreatureAnimal), mem->m50, mem->m54);
+                if (((self->mStateFlags >> 9) & 1) || ((self->mStateFlags >> 8) & 1) || !(self->mFlags330 & 0x21))
+                    break;
+                int h = target->GetHandle()->m24;
+                self->mSeenHandles.insert(h);
+                if (self->FUN_00c04750()->mUseOtherTargeting)
+                    newTarget = FUN_00ae6740(self->mTargetSrc.FUN_00c7d930());
+                else
+                    newTarget = SimSingleton::Get()->FindTarget(self->mTargetable, 0.0f, 0.0f);
+                if (!newTarget || newTarget == target)
+                    break;
             }
-            if (!found)
-                goto noRetarget;
-            newTarget = found->mTargetable;
-        } else {
-            if (((self->mStateFlags >> 9) & 1) || ((self->mStateFlags >> 8) & 1) || !(self->mFlags330 & 0x21))
-                goto noRetarget;
-            int h = target->GetHandle()->m24;
-            self->mSeenHandles.insert(h);
-            if (self->FUN_00c04750()->mUseOtherTargeting)
-                newTarget = FUN_00ae6740(self->mTargetSrc.FUN_00c7d930());
-            else
-                newTarget = SimSingleton::Get()->FindTarget(self->mTargetable, 0.0f, 0.0f);
-            if (!newTarget || newTarget == target)
-                goto noRetarget;
-        }
-        if (newTarget) {
-            self->SetTarget(newTarget, 1, 0);
-            mem->FUN_00d678d0(false);
-            return true;
-        }
+            if (newTarget) {
+                self->SetTarget(newTarget, 1, 0);
+                mem->FUN_00d678d0(false);
+                return true;
+            }
+        } while (false);
     }
-noRetarget:
 
     if (group) {
         IdleRes* idle = self->mpBehav->mStim.PlayIdleAnimation(0x400, 0);
@@ -3228,222 +3202,223 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
 
     Loco_s00d6_97a0* loco = &self->mLoco;
 
-    if (self->mActiveTarget != -1) {
-        Obj* o = self->GetObjectById(self->mActiveTarget);
-        if (loco->GetState()->mHasPath == 0 && o && !o->FUN_00c0b000()) {
-            float scale0 = FUN_00d38a30(0, self);
-            float a = (o->mF4 + o->mA8) * scale0;
-            float b = o->GetBound(0);
-            float total = MaxRef(a, b) + sum;
-            float speed = total * 0.98f;
-            if (speed < dist) {
-                Vec3* p = myObj->GetPosition();
-                self->MoveToPointAtSpeed(2, p, speed, total);
-                loco->GetState()->mMoveFlags |= 3;
+    do {
+        if (self->mActiveTarget != -1) {
+            Obj* o = self->GetObjectById(self->mActiveTarget);
+            if (loco->GetState()->mHasPath == 0 && o && !o->FUN_00c0b000()) {
+                float scale0 = FUN_00d38a30(0, self);
+                float a = (o->mF4 + o->mA8) * scale0;
+                float b = o->GetBound(0);
+                float total = MaxRef(a, b) + sum;
+                float speed = total * 0.98f;
+                if (speed < dist) {
+                    Vec3* p = myObj->GetPosition();
+                    self->MoveToPointAtSpeed(2, p, speed, total);
+                    loco->GetState()->mMoveFlags |= 3;
+                }
             }
+            break;
         }
-        goto done;
-    }
 
-    if (mode == 3 && self->FUN_00c22a70() != 3 && self->AnimationFinished2(0x2c39370)) {
-        st->mEventAnim = self->InterruptAnimation(0x56d43de, -1, 0);
-        return true;
-    }
-    if (st->mB25 == 1 && !self->FUN_00c0e0c0(0x67378dd))
-        self->PlayAnimation(0x67378dd, 1, -1);
-
-    {
-        uint32_t mask[3];
-        mask[0] = 0; mask[1] = 0; mask[2] = 0;
-        uint32_t i = 0;
-        do {
-            mask[i] = ~mask[i];
-            i = i + 1;
-        } while (i < 3);
-        mask[2] &= 0xffffff;
-        int tid = st->mTarget;
-        if (((1 << (mode & 31)) & 0xa0e) != 0) {
-            mask[0] &= 0xbfffffff;
-            mask[1] &= 0xfffffffd;
+        if (mode == 3 && self->FUN_00c22a70() != 3 && self->AnimationFinished2(0x2c39370)) {
+            st->mEventAnim = self->InterruptAnimation(0x56d43de, -1, 0);
+            return true;
         }
-        if (tid == -1) {
-            bool found = false;
-            if (mode == 3) {
-                uint32_t m2[3];
-                m2[0] = 0; m2[1] = 0x800; m2[2] = 0;
-                tid = self->FUN_00c12410(m2, dist, 1, 0, 0, 1, 0);
-                Obj* o = self->GetObjectById(tid);
-                if (o && ((o->mF4 + o->mA8) - sum) * 0.25f < dist && tid != -1)
-                    found = true;
+        if (st->mB25 == 1 && !self->FUN_00c0e0c0(0x67378dd))
+            self->PlayAnimation(0x67378dd, 1, -1);
+
+        {
+            uint32_t mask[3];
+            mask[0] = 0; mask[1] = 0; mask[2] = 0;
+            uint32_t i = 0;
+            do {
+                mask[i] = ~mask[i];
+                i = i + 1;
+            } while (i < 3);
+            mask[2] &= 0xffffff;
+            int tid = st->mTarget;
+            if (((1 << (mode & 31)) & 0xa0e) != 0) {
+                mask[0] &= 0xbfffffff;
+                mask[1] &= 0xfffffffd;
             }
-            if (!found) {
-                tid = self->FUN_00c12410(mask, dist, 0, 0, 0, 0, 0);
-                if (tid == -1)
-                    tid = self->FUN_00c12410(mask, dist, 1, 0, 0, 1, 0);
-            }
-        }
-
-        Obj* tobj = 0;
-        float scaleA = FUN_00d38a30(0, self);
-        float rngInner = 0.0f;
-        float approach = 0.0f;
-        float rngOuter = 0.0f;
-        bool canMelee = true;
-        if (tid != -1) {
-            tobj = self->GetObjectById(tid);
-            rngOuter = (tobj->mF4 + tobj->mA8) * scaleA;
-            rngInner = tobj->GetBound(0);
-            rngOuter = MaxRef(rngOuter, rngInner);
-            float x3 = rngOuter * 0.98f + sum;
-            float y = (dist + rngInner) + sum;
-            approach = MinRef(x3, y);
-            canMelee = FUN_0064f350(tobj->m130, 0xffa5839d, 0);
-        }
-        if (mode == 3) {
-            Obj* t = *(Obj**)((char*)FUN_00c9cec0(3) + 0x24);
-            float A = (t->mF4 + t->mA8) * scaleA;
-            rngInner = t->GetBound(0);
-            approach = A * 0.98f + sum;
-            rngOuter = A;
-            canMelee = false;
-        }
-
-        if (0.0f <= st->mTimer0 || tid == -1
-            || *(float*)(self->mNeighbors + tid * 16 + 4) < 1.0f) {
-            // not ready to attack: keep positioning
-            if (st->mTimer1 < 0.0f) {
-                st->mTimer1 = FUN_004df2d0(DAT_0158124c);
+            if (tid == -1) {
+                bool found = false;
                 if (mode == 3) {
-                    self->MoveToPointAtSpeed(2, tpos, approach, rngOuter);
-                    loco->GetState()->mMoveFlags |= 1;
-                } else if (!GetFightSlots(self, &st->mSlot, big->m1a4)) {
-                    float prop = GetPropertyT_float(DAT_01581288, 0x5753ef17, 5.0f);
-                    if (dist <= prop) {
+                    uint32_t m2[3];
+                    m2[0] = 0; m2[1] = 0x800; m2[2] = 0;
+                    tid = self->FUN_00c12410(m2, dist, 1, 0, 0, 1, 0);
+                    Obj* o = self->GetObjectById(tid);
+                    if (o && ((o->mF4 + o->mA8) - sum) * 0.25f < dist && tid != -1)
+                        found = true;
+                }
+                if (!found) {
+                    tid = self->FUN_00c12410(mask, dist, 0, 0, 0, 0, 0);
+                    if (tid == -1)
+                        tid = self->FUN_00c12410(mask, dist, 1, 0, 0, 1, 0);
+                }
+            }
+
+            Obj* tobj = 0;
+            float scaleA = FUN_00d38a30(0, self);
+            float rngInner = 0.0f;
+            float approach = 0.0f;
+            float rngOuter = 0.0f;
+            bool canMelee = true;
+            if (tid != -1) {
+                tobj = self->GetObjectById(tid);
+                rngOuter = (tobj->mF4 + tobj->mA8) * scaleA;
+                rngInner = tobj->GetBound(0);
+                rngOuter = MaxRef(rngOuter, rngInner);
+                float x3 = rngOuter * 0.98f + sum;
+                float y = (dist + rngInner) + sum;
+                approach = MinRef(x3, y);
+                canMelee = FUN_0064f350(tobj->m130, 0xffa5839d, 0);
+            }
+            if (mode == 3) {
+                Obj* t = *(Obj**)((char*)FUN_00c9cec0(3) + 0x24);
+                float A = (t->mF4 + t->mA8) * scaleA;
+                rngInner = t->GetBound(0);
+                approach = A * 0.98f + sum;
+                rngOuter = A;
+                canMelee = false;
+            }
+
+            if (0.0f <= st->mTimer0 || tid == -1
+                || *(float*)(self->mNeighbors + tid * 16 + 4) < 1.0f) {
+                // not ready to attack: keep positioning
+                if (st->mTimer1 < 0.0f) {
+                    st->mTimer1 = FUN_004df2d0(DAT_0158124c);
+                    if (mode == 3) {
+                        self->MoveToPointAtSpeed(2, tpos, approach, rngOuter);
+                        loco->GetState()->mMoveFlags |= 1;
+                    } else if (!GetFightSlots(self, &st->mSlot, big->m1a4)) {
+                        float prop = GetPropertyT_float(DAT_01581288, 0x5753ef17, 5.0f);
+                        if (dist <= prop) {
+                            loco->GetState()->mMoveFlags |= 1;
+                        } else {
+                            self->MoveToPointAtSpeed(2, tpos, prop + sum, prop + sum);
+                            loco->GetState()->mMoveFlags |= 1;
+                        }
+                    } else if (1.5258789e-05f < dist) {
+                        self->MoveToPointAtSpeed(2, tpos, approach, approach + 0.2f);
+                        loco->GetState()->mMoveFlags |= 4;
                         loco->GetState()->mMoveFlags |= 1;
                     } else {
-                        self->MoveToPointAtSpeed(2, tpos, prop + sum, prop + sum);
+                        float x = rngOuter * 0.98f + sum;
+                        Vec3 d;
+                        d.x = pos->x - tpos->x;
+                        d.y = pos->y - tpos->y;
+                        d.z = pos->z - tpos->z;
+                        Vec3 tmp;
+                        Vec3* n = normalized_safe(&tmp, &d);
+                        Vec3 res;
+                        res.x = tpos->x + x * n->x;
+                        res.y = tpos->y + n->y * x;
+                        res.z = tpos->z + n->z * x;
+                        FUN_00d99e20(pos, &res);
+                        self->MoveToPointAtSpeed(2, &res, 0.2f, dt);
                         loco->GetState()->mMoveFlags |= 1;
                     }
-                } else if (1.5258789e-05f < dist) {
+                }
+                break;
+            }
+
+            // ready: aim and attack
+            Vec3 d;
+            d.x = tpos->x - pos->x;
+            d.y = tpos->y - pos->y;
+            d.z = tpos->z - pos->z;
+            Vec3 u;
+            normalized_safe(&u, &d);
+            Vec3 p;
+            normalized_safe(&p, pos);
+            float dot = (p.x * u.x + u.y * p.y) + u.z * p.z;
+            Vec3 w;
+            w.x = u.x - p.x * dot;
+            w.y = u.y - dot * p.y;
+            w.z = u.z - dot * p.z;
+            if (Vector3Equal(&w, &DAT_0169ecbc)) {
+                w = u;
+            } else {
+                Vec3 t2;
+                Vec3* nn = normalized_safe(&t2, &w);
+                w = *nn;
+            }
+            Vec3 facingTmp;
+            Vec3* facing = loco->GetFacing(&facingTmp);
+            bool aligned = 0.9f < (facing->z * w.z + facing->y * w.y) + w.x * facing->x;
+            bool slotWait;
+            if (canMelee == true && st->mSlot == -1) slotWait = true;
+            else slotWait = false;
+
+            if (dist <= rngOuter && rngInner <= dist && aligned && !slotWait) {
+                st->mAttackTimer = st->mAttackReset;
+                self->Attack(tid, 0);
+                st->mTarget = -1;
+                st->mTimer0 = FUN_004df2d0(DAT_01581244);
+                st->mB25 = true;
+                break;
+            }
+
+            float lx = tpos->x - pos->x;
+            float lz = tpos->z - pos->z;
+            float ly = tpos->y - pos->y;
+            float rr = rngOuter + sum;
+            if (aligned && !((lx * lx + lz * lz) + ly * ly > rr * rr) && !slotWait)
+                break;
+
+            LocoState_s00d6_97a0* ls = loco->GetState();
+            if (ls->mHasPath != 0) {
+                Vec3* cp = ls->GetPos();
+                float ex = cp->x - tpos->x;
+                float ey = cp->y - tpos->y;
+                float ez = cp->z - tpos->z;
+                float rad = myObj->GetRadius();
+                if ((ex * ex + ez * ez) + ey * ey <= rad * rad)
+                    break;
+            }
+
+            if (mode == 3 || tobj->m7c == 1 || tobj->m7c == 3) {
+                self->MoveToPointAtSpeed(2, tpos, approach, approach + DAT_0157206c);
+                loco->GetState()->mMoveFlags |= 2;
+            } else if (GetFightSlots(self, &st->mSlot, big->m1a4)) {
+                if (!tobj->FUN_00c0b000()) {
                     self->MoveToPointAtSpeed(2, tpos, approach, approach + 0.2f);
                     loco->GetState()->mMoveFlags |= 4;
                     loco->GetState()->mMoveFlags |= 1;
-                } else {
-                    float x = rngOuter * 0.98f + sum;
-                    Vec3 d;
-                    d.x = pos->x - tpos->x;
-                    d.y = pos->y - tpos->y;
-                    d.z = pos->z - tpos->z;
+                    break;
+                }
+                self->MoveToPointAtSpeed(2, tpos, sum, sum + 0.2f);
+                loco->GetState()->mMoveFlags |= 2;
+            } else {
+                float prop = GetPropertyT_float(DAT_01581288, 0x5753ef17, 5.0f);
+                if (prop < dist) {
+                    self->MoveToPointAtSpeed(2, tpos, prop + sum, prop + sum);
+                    loco->GetState()->mMoveFlags |= 1;
+                    break;
+                }
+                if (dist < prop * 0.25f
+                    && (tgtCreature == 0 || tgtCreature != self->GetTargetAsCreature())) {
+                    float x = prop + sum;
+                    Vec3 d3;
+                    d3.x = pos->x - tpos->x;
+                    d3.y = pos->y - tpos->y;
+                    d3.z = pos->z - tpos->z;
                     Vec3 tmp;
-                    Vec3* n = normalized_safe(&tmp, &d);
+                    Vec3* n = normalized_safe(&tmp, &d3);
                     Vec3 res;
-                    res.x = tpos->x + x * n->x;
+                    res.x = tpos->x + n->x * x;
                     res.y = tpos->y + n->y * x;
                     res.z = tpos->z + n->z * x;
                     FUN_00d99e20(pos, &res);
                     self->MoveToPointAtSpeed(2, &res, 0.2f, dt);
                     loco->GetState()->mMoveFlags |= 1;
+                    break;
                 }
             }
-            goto done;
+            loco->GetState()->mMoveFlags |= 1;
         }
-
-        // ready: aim and attack
-        Vec3 d;
-        d.x = tpos->x - pos->x;
-        d.y = tpos->y - pos->y;
-        d.z = tpos->z - pos->z;
-        Vec3 u;
-        normalized_safe(&u, &d);
-        Vec3 p;
-        normalized_safe(&p, pos);
-        float dot = (p.x * u.x + u.y * p.y) + u.z * p.z;
-        Vec3 w;
-        w.x = u.x - p.x * dot;
-        w.y = u.y - dot * p.y;
-        w.z = u.z - dot * p.z;
-        if (Vector3Equal(&w, &DAT_0169ecbc)) {
-            w = u;
-        } else {
-            Vec3 t2;
-            Vec3* nn = normalized_safe(&t2, &w);
-            w = *nn;
-        }
-        Vec3 facingTmp;
-        Vec3* facing = loco->GetFacing(&facingTmp);
-        bool aligned = 0.9f < (facing->z * w.z + facing->y * w.y) + w.x * facing->x;
-        bool slotWait;
-        if (canMelee == true && st->mSlot == -1) slotWait = true;
-        else slotWait = false;
-
-        if (dist <= rngOuter && rngInner <= dist && aligned && !slotWait) {
-            st->mAttackTimer = st->mAttackReset;
-            self->Attack(tid, 0);
-            st->mTarget = -1;
-            st->mTimer0 = FUN_004df2d0(DAT_01581244);
-            st->mB25 = true;
-            goto done;
-        }
-
-        float lx = tpos->x - pos->x;
-        float lz = tpos->z - pos->z;
-        float ly = tpos->y - pos->y;
-        float rr = rngOuter + sum;
-        if (aligned && !((lx * lx + lz * lz) + ly * ly > rr * rr) && !slotWait)
-            goto done;
-
-        LocoState_s00d6_97a0* ls = loco->GetState();
-        if (ls->mHasPath != 0) {
-            Vec3* cp = ls->GetPos();
-            float ex = cp->x - tpos->x;
-            float ey = cp->y - tpos->y;
-            float ez = cp->z - tpos->z;
-            float rad = myObj->GetRadius();
-            if ((ex * ex + ez * ez) + ey * ey <= rad * rad)
-                goto done;
-        }
-
-        if (mode == 3 || tobj->m7c == 1 || tobj->m7c == 3) {
-            self->MoveToPointAtSpeed(2, tpos, approach, approach + DAT_0157206c);
-            loco->GetState()->mMoveFlags |= 2;
-        } else if (GetFightSlots(self, &st->mSlot, big->m1a4)) {
-            if (!tobj->FUN_00c0b000()) {
-                self->MoveToPointAtSpeed(2, tpos, approach, approach + 0.2f);
-                loco->GetState()->mMoveFlags |= 4;
-                loco->GetState()->mMoveFlags |= 1;
-                goto done;
-            }
-            self->MoveToPointAtSpeed(2, tpos, sum, sum + 0.2f);
-            loco->GetState()->mMoveFlags |= 2;
-        } else {
-            float prop = GetPropertyT_float(DAT_01581288, 0x5753ef17, 5.0f);
-            if (prop < dist) {
-                self->MoveToPointAtSpeed(2, tpos, prop + sum, prop + sum);
-                loco->GetState()->mMoveFlags |= 1;
-                goto done;
-            }
-            if (dist < prop * 0.25f
-                && (tgtCreature == 0 || tgtCreature != self->GetTargetAsCreature())) {
-                float x = prop + sum;
-                Vec3 d3;
-                d3.x = pos->x - tpos->x;
-                d3.y = pos->y - tpos->y;
-                d3.z = pos->z - tpos->z;
-                Vec3 tmp;
-                Vec3* n = normalized_safe(&tmp, &d3);
-                Vec3 res;
-                res.x = tpos->x + n->x * x;
-                res.y = tpos->y + n->y * x;
-                res.z = tpos->z + n->z * x;
-                FUN_00d99e20(pos, &res);
-                self->MoveToPointAtSpeed(2, &res, 0.2f, dt);
-                loco->GetState()->mMoveFlags |= 1;
-                goto done;
-            }
-        }
-        loco->GetState()->mMoveFlags |= 1;
-    }
-done:
+    } while (false);
     if (!st->mB25 && loco->GetState()->mHasPath != 0) {
         st->mB25 = true;
         self->InterruptAnimation(0x4cffb, -1, 0);

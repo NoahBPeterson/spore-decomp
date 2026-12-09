@@ -2779,17 +2779,17 @@ void __thiscall cSPUIAssetBrowser_s0064_70b0::CreateLargeAssetViews()
     void* mem = operator new(0xd0, g_allocTag, 0, 0, 0, 0);
     if (mem == 0) {
         view = 0;
+        p = 0;
     } else {
         v = ((LargeAssetView*)mem)->Construct(1);
         view = v;
         if (v) {
             ((IRefCounted*)v)->AddRef();
             p = static_cast<cISPLargeAssetView*>(v);
-            goto have_p;
+        } else {
+            p = 0;
         }
     }
-    p = 0;
-have_p:
     ASSIGN(0xdfad9f51);
     NEXT_P();
     ASSIGN(0x9ea3031a);
@@ -3900,6 +3900,8 @@ void cSPUIAssetBrowser_s0064_acd0::LaunchEditorEnd()
     cell.p = 0;
     LaunchData* esi = 0;
     bool b17 = false;
+    bool launchBuilt = false;
+    bool casualLaunch = false;
     uint32_t ebx;
     if (b235) {
         ebx = GetAssetBrowser()->FUN_00645cc0();
@@ -3910,24 +3912,20 @@ void cSPUIAssetBrowser_s0064_acd0::LaunchEditorEnd()
         }
         b235 = 0;
         k.a = 0; k.b = 0; k.c = 0;
-        if (esi)
-            goto finish;
-        goto std_launch;
-    }
-    if (b23c) {
+        launchBuilt = (esi != 0);
+    } else if (b23c) {
         ebx = f238;
         b23c = 0;
-        goto std_launch;
+    } else {
+        ebx = f1c0;
+        if (ebx == 0) {
+            ebx = GetAssetBrowser()->FUN_00645cc0();
+            if (ebx == 0)
+                ebx = (uint32_t)-1;
+        }
+        casualLaunch = (g15fd918->sub->f118 != 0 && f1b8 == 0x51b22b0);
     }
-    ebx = f1c0;
-    if (ebx == 0) {
-        ebx = GetAssetBrowser()->FUN_00645cc0();
-        if (ebx == 0)
-            ebx = (uint32_t)-1;
-    }
-    if (g15fd918->sub->f118 == 0 || f1b8 != 0x51b22b0)
-        goto std_launch;
-    {
+    if (casualLaunch) {
         // "Casual" editor launch
         uint32_t c0 = g15da784, c1 = g15da788, c2 = g15da78c, c3 = g15da790;
         LaunchData* p = new("Casual", 0, 0, 0, 0) LaunchData();
@@ -3961,8 +3959,7 @@ void cSPUIAssetBrowser_s0064_acd0::LaunchEditorEnd()
         tmpStr.DeallocateSelf();
         return;
     }
-std_launch:
-    {
+    if (!launchBuilt) {
         LaunchData* p = new("Editor", 0, 0, 0, 0) LaunchData();
         if (p) {
             p->AddRef();
@@ -4001,7 +3998,6 @@ std_launch:
             e2->Release();
         }
     }
-finish:
     if (f240) {
         LaunchData* c = esi->f98.p;
         if (c) {
@@ -4711,19 +4707,22 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
         if (!msg || !msg->mpDialog)
             break;
         bool accepted = msg->mResult == 1;
+        bool sendRefresh = false;
         if (msg->mpDialog->GetType() == 0x3ffd6b1) {
-            if (accepted) {
-            send_refresh:
-                BrowserMessage m(0xe2415c7d);
-                MessageServer_s0064_c8e0()->MessageSend(0xb3d53f95, &m, 0);
-                MessageServer_s0064_c8e0()->MessageSend(0x53dd093, 0, 0);
-                break;
-            }
-            CalloutMessageBox(this, &kConfirmDialogA);
+            if (accepted)
+                sendRefresh = true;
+            else
+                CalloutMessageBox(this, &kConfirmDialogA);
         } else if (msg->mpDialog->GetType() == 0x3cf01e6) {
             if (accepted)
-                goto send_refresh;
-            CalloutMessageBox(this, &kConfirmDialogB);
+                sendRefresh = true;
+            else
+                CalloutMessageBox(this, &kConfirmDialogB);
+        }
+        if (sendRefresh) {
+            BrowserMessage m(0xe2415c7d);
+            MessageServer_s0064_c8e0()->MessageSend(0xb3d53f95, &m, 0);
+            MessageServer_s0064_c8e0()->MessageSend(0x53dd093, 0, 0);
         }
         break;
     }
@@ -4783,6 +4782,7 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
                 item = mpFeedList->FindItem(msg->mFeedItemID);
         }
         AssetList_s0064_c8e0 assets;
+        bool shownWebURL = false;
         if (item) {
             mCurrentWebURL = (uint32_t)item->mWebURL;
             if (item->mItemType == 0x49daa92a) {
@@ -4802,7 +4802,7 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
                 }
             } else if (item->mWebURL) {
                 SetWebBrowserVisibility(true, item->mWebURL);
-                goto update_grid;
+                shownWebURL = true;
             } else if (item->mSporeGuidePage) {
                 if (mpSporeGuideView) {
                     mpSporeGuideView->SetVisible(true, true);
@@ -4839,9 +4839,8 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
                 item->GetAssetList(&assets);
             }
         }
-        if (webPageShown && mpWebBrowserA)
+        if (!shownWebURL && webPageShown && mpWebBrowserA)
             mpWebBrowserA->ClearPage();
-    update_grid:
         if (mpConfig && mpAssetGrid) {
             bool haveKeys = false;
             bool filterActive = false;
