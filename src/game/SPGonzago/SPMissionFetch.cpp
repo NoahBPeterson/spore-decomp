@@ -1440,81 +1440,74 @@ bool cSPMissionFetch_s00c5_3180::PickFetchItem()
 void FetchMission::ValidateSpecies(Key_s00c5_4110* pKey)
 {
     int i = 0;
-    if (mValidateState != 0 && mValidateState != 1)
-        goto done;
-
-    switch ((int)mType) {
-    case 0x2dc69129:
-    case 0xfb3b1635:
-    case 0x6d5c48c:
-    case 0x3e994b2b:
-    case 0x69412983:
-    case 0x736c417f:
-        goto alt;
-    case (int)0x23da98ff: {
-        int n = (int)((mpSpeciesEnd - mpSpeciesBegin));   // 0x238 - 0x234 >> 4
-        int off = 0;
-        for (i = 0; i < n; ++i) {
-            char* e = (char*)mpSpeciesBegin + off;
-            Key_s00c5_4110* k = (Key_s00c5_4110*)(e + 4);
-            void* profile;
-            if (*e != 0) {
-                profile = ((SpeciesMgr*)FUN_00401090())->GetByKey(k);
-            } else {
-                profile = ((SpeciesMgr*)FUN_00b3d420())->GetByKey(k);
+    if (mValidateState == 0 || mValidateState == 1) {
+        switch ((int)mType) {
+        case 0x2dc69129:
+        case 0xfb3b1635:
+        case 0x6d5c48c:
+        case 0x3e994b2b:
+        case 0x69412983:
+        case 0x736c417f:
+            if (*(uint32_t*)&mKeyA != *(uint32_t*)0x016907d4 ||
+                *(uint32_t*)((char*)&mKeyA + 4) != *(uint32_t*)0x016907d8 ||
+                *(uint32_t*)((char*)&mKeyA + 8) != *(uint32_t*)0x016907dc) {
+                if (((SpeciesMgr*)FUN_00b3d420())->GetByKey(&mKeyA) &&
+                    (pKey == 0 || !KeyEq3(pKey, &mKeyA))) {
+                    if (FUN_00c53bc0())
+                        mValidateState = 0;
+                    else {
+                        mKeyA = *(Key_s00c5_4110*)0x016907d4;
+                        SetState(1);
+                    }
+                }
             }
-            if (!profile)
-                goto found;
-            if (pKey != 0 && KeyEq3(pKey, k))
-                goto found;
-            off += 0x10;
-        }
-        FUN_00c48470(pKey);
-        return;
-    found:
-        if (FUN_00c53bc0()) {
-            mValidateState = 0;
-            FUN_00c48470(pKey);
-            return;
-        }
-        FUN_00c53a90();
-        SetState(1);
-        goto done;
-    }
-    default:
-        goto done;
-    }
 
-alt:
-    if (*(uint32_t*)&mKeyA != *(uint32_t*)0x016907d4 ||
-        *(uint32_t*)((char*)&mKeyA + 4) != *(uint32_t*)0x016907d8 ||
-        *(uint32_t*)((char*)&mKeyA + 8) != *(uint32_t*)0x016907dc) {
-        if (((SpeciesMgr*)FUN_00b3d420())->GetByKey(&mKeyA) &&
-            (pKey == 0 || !KeyEq3(pKey, &mKeyA))) {
-            if (FUN_00c53bc0())
-                mValidateState = 0;
-            else {
-                mKeyA = *(Key_s00c5_4110*)0x016907d4;
-                SetState(1);
+            if (*(uint32_t*)&mKeyB != *(uint32_t*)0x016907d4 ||
+                *(uint32_t*)((char*)&mKeyB + 4) != *(uint32_t*)0x016907d8 ||
+                *(uint32_t*)((char*)&mKeyB + 8) != *(uint32_t*)0x016907dc) {
+                if (((SpeciesMgr*)FUN_00401090())->GetByKey(&mKeyB) &&
+                    (pKey == 0 || !KeyEq3(pKey, &mKeyB)) &&
+                    FUN_00c53bc0()) {
+                    mValidateState = 0;
+                } else {
+                    mKeyB = *(Key_s00c5_4110*)0x016907d4;
+                    SetState(1);
+                }
             }
+            break;
+        case (int)0x23da98ff: {
+            int n = (int)((mpSpeciesEnd - mpSpeciesBegin));   // 0x238 - 0x234 >> 4
+            int off = 0;
+            bool found = false;
+            for (i = 0; i < n; ++i) {
+                char* e = (char*)mpSpeciesBegin + off;
+                Key_s00c5_4110* k = (Key_s00c5_4110*)(e + 4);
+                void* profile;
+                if (*e != 0) {
+                    profile = ((SpeciesMgr*)FUN_00401090())->GetByKey(k);
+                } else {
+                    profile = ((SpeciesMgr*)FUN_00b3d420())->GetByKey(k);
+                }
+                if (!profile || (pKey != 0 && KeyEq3(pKey, k))) {
+                    found = true;
+                    break;
+                }
+                off += 0x10;
+            }
+            if (found) {
+                if (FUN_00c53bc0()) {
+                    mValidateState = 0;
+                } else {
+                    FUN_00c53a90();
+                    SetState(1);
+                }
+            }
+            break;
+        }
+        default:
+            break;
         }
     }
-
-    if (*(uint32_t*)&mKeyB != *(uint32_t*)0x016907d4 ||
-        *(uint32_t*)((char*)&mKeyB + 4) != *(uint32_t*)0x016907d8 ||
-        *(uint32_t*)((char*)&mKeyB + 8) != *(uint32_t*)0x016907dc) {
-        if (((SpeciesMgr*)FUN_00401090())->GetByKey(&mKeyB) &&
-            (pKey == 0 || !KeyEq3(pKey, &mKeyB)) &&
-            FUN_00c53bc0()) {
-            mValidateState = 0;
-            FUN_00c48470(pKey);
-            return;
-        }
-        mKeyB = *(Key_s00c5_4110*)0x016907d4;
-        SetState(1);
-    }
-
-done:
     FUN_00c48470(pKey);
 }
 
@@ -1535,18 +1528,18 @@ bool FetchMission::Init()
     uint32_t t = ReadTargetPlanetType();
     char one = 1;
     if (t == 0x2ca33bdb) {
-        if (mSubtype != 0x809ab04a)
-            goto after_pick;
-        PickParams pp;
-        pp.Ctor();
-        pp.mType = 0x38;
-        pp.mCost = 2;
-        void* pl = PickPlanet(&pp);
-        if (pl) {
-            void* q = FUN_00b3d3d0(pl);
-            FUN_0103aa00(q);
+        if (mSubtype == 0x809ab04a) {
+            PickParams pp;
+            pp.Ctor();
+            pp.mType = 0x38;
+            pp.mCost = 2;
+            void* pl = PickPlanet(&pp);
+            if (pl) {
+                void* q = FUN_00b3d3d0(pl);
+                FUN_0103aa00(q);
+            }
+            pp.Dtor();
         }
-        pp.Dtor();
     } else {
         void* rec = GetPlanetRecordFromTargetType(t);
         if (rec)
@@ -1555,53 +1548,51 @@ bool FetchMission::Init()
             uint32_t sp = ReadTargetAnimalSpeciesType(&mKeyB);
             GetAnimalSpeciesFromType(sp, &mKeyB);
         }
-        if (GetTargetPlanet() != 0)
-            goto after_pick;
-
-        PickParams pp;
-        pp.Ctor();
-        pp.mType = 0x38;
-        uint32_t ft = mType;
-        if ((int)ft > 0x2dc69129) {
-            if ((int)ft > 0x736c417f) {
-                if (ft == 0x7ecbe6f5)
-                    pp.mType = 0x3c;
-            } else {
-                switch (ft) {
-                case 0x736c417f: pp.mB0e = one; pp.mB0d = one; break;
-                case 0x3e994b2b: pp.mCost = 0x10; pp.mCost2 = 0x10; break;
-                case 0x69412983: pp.mCost = 0x20; pp.mCost2 = 0x20; break;
-                default: break;
+        if (GetTargetPlanet() == 0) {
+            PickParams pp;
+            pp.Ctor();
+            pp.mType = 0x38;
+            uint32_t ft = mType;
+            if ((int)ft > 0x2dc69129) {
+                if ((int)ft > 0x736c417f) {
+                    if (ft == 0x7ecbe6f5)
+                        pp.mType = 0x3c;
+                } else {
+                    switch (ft) {
+                    case 0x736c417f: pp.mB0e = one; pp.mB0d = one; break;
+                    case 0x3e994b2b: pp.mCost = 0x10; pp.mCost2 = 0x10; break;
+                    case 0x69412983: pp.mCost = 0x20; pp.mCost2 = 0x20; break;
+                    default: break;
+                    }
                 }
-            }
-        } else if (ft == 0x2dc69129) {
-            pp.mB0e = one;
-        } else if ((int)ft > 0x6d5c48c) {
-            if (ft == 0x19ec2c8b)
-                pp.mType = 0x3c;
-            else if (ft == 0x23da98ff) {
+            } else if (ft == 0x2dc69129) {
+                pp.mB0e = one;
+            } else if ((int)ft > 0x6d5c48c) {
+                if (ft == 0x19ec2c8b)
+                    pp.mType = 0x3c;
+                else if (ft == 0x23da98ff) {
+                    pp.mB0e = one; pp.mB0d = one;
+                }
+            } else if (ft == 0x6d5c48c) {
                 pp.mB0e = one; pp.mB0d = one;
+            } else if (ft == 0xbfb44ccc) {
+                pp.mCost = 0x20; pp.mCost2 = 0x20;
+            } else if (ft == 0xfb3b1635) {
+                pp.mCost = 4; pp.mCost2 = 4;
             }
-        } else if (ft == 0x6d5c48c) {
-            pp.mB0e = one; pp.mB0d = one;
-        } else if (ft == 0xbfb44ccc) {
-            pp.mCost = 0x20; pp.mCost2 = 0x20;
-        } else if (ft == 0xfb3b1635) {
-            pp.mCost = 4; pp.mCost2 = 4;
-        }
 
-        void* pl = PickPlanet(&pp);
-        if (!pl) {
+            void* pl = PickPlanet(&pp);
+            if (!pl) {
+                pp.Dtor();
+                return false;
+            }
+            FUN_00c47180(pl);
+            void* tp = GetTargetPlanet();
+            FUN_00bc1b10((TerraMgr*)FUN_00b3d3d0(tp), tp, 0, 0);
             pp.Dtor();
-            return false;
         }
-        FUN_00c47180(pl);
-        void* tp = GetTargetPlanet();
-        FUN_00bc1b10((TerraMgr*)FUN_00b3d3d0(tp), tp, 0, 0);
-        pp.Dtor();
     }
 
-after_pick:
     if (!HasPickedFetchItem() && !FUN_00c53bc0())
         return false;
     ((VFn0)(*(void***)this)[0x188 / 4])(this);
@@ -1623,7 +1614,6 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
     switch (msg) {
     case 0x2489766: case 0x248976a:
         if (F<int>(0x1bc) != 0) break;
-    ui_update:
         if (F<uint32_t>(0x44) == 0x809ab04a)
             Mis()->TriggerUIUpdate();
         break;
@@ -1656,7 +1646,9 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
             }
             break;
         }
-        goto ui_update;
+        if (F<uint32_t>(0x44) == 0x809ab04a)
+            Mis()->TriggerUIUpdate();
+        break;
     case 0x2e9977e:
         if (F<uint32_t>(0x1c0) == 0x6d5c48c) {
             uint8_t* src = m->src;
@@ -1680,53 +1672,52 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
         bool hasTarget = m->f10 != 0;
         uint8_t* src = m->src;
         if (!src) break;
-        PosProv* pp;
+        PosProv* pp = 0;
         switch ((int)F<uint32_t>(0x1c0)) {
         case 0x3e994b2b: case 0x69412983: case (int)0xfb3b1635: {
             AnimItem* a = CastAnimal2(src);
-            if (!a) goto done;
-            if (!KeyEq(a->GetKey(), &F<Key_s00c5_4110>(0x1e8))) goto done;
-            pp = (PosProv*)((char*)a + 0xc0);
+            if (a && KeyEq(a->GetKey(), &F<Key_s00c5_4110>(0x1e8)))
+                pp = (PosProv*)((char*)a + 0xc0);
             break;
         }
         case (int)0xbfb44ccc: {
             ArtItem* a = CastArt(src);
-            if (!a) goto done;
-            if (*(int*)((char*)a + 0x658) != 4) goto done;
-            if (!KeyEq(a->GetKey(&f12art1), &F<Key_s00c5_4110>(0x1f4))) goto done;
-            pp = (PosProv*)((char*)a + 0x34);
+            if (a && *(int*)((char*)a + 0x658) == 4 &&
+                KeyEq(a->GetKey(&f12art1), &F<Key_s00c5_4110>(0x1f4)))
+                pp = (PosProv*)((char*)a + 0x34);
             break;
         }
         case 0x19ec2c8b: {
             ArtItem* a = CastArt(src);
-            if (!a) goto done;
-            if (!KeyEq(a->GetKey(&f12art2), &F<Key_s00c5_4110>(0x1c4))) goto done;
-            pp = (PosProv*)((char*)a + 0x34);
-            F<Vec3>(0x1d0) = *pp->GetPos();
+            if (a && KeyEq(a->GetKey(&f12art2), &F<Key_s00c5_4110>(0x1c4))) {
+                pp = (PosProv*)((char*)a + 0x34);
+                F<Vec3>(0x1d0) = *pp->GetPos();
+            }
             break;
         }
         case 0x2dc69129: case 0x6d5c48c: case 0x736c417f: {
             Key_s00c5_4110* kp = &F<Key_s00c5_4110>(0x1dc);
             if (KeyNe(kp, &gNullKey)) {
                 PlantItem* a = CastPlant(src);
-                if (!a) goto done;
-                if (!KeyEq(a->GetKey(&f12plant), kp)) goto done;
-                pp = (PosProv*)((char*)a + 0x34);
+                if (a && KeyEq(a->GetKey(&f12plant), kp))
+                    pp = (PosProv*)((char*)a + 0x34);
             } else {
                 kp = &F<Key_s00c5_4110>(0x1e8);
-                if (!KeyNe(kp, &gNullKey)) goto done;
-                AnimItem* a = CastAnimal(src);
-                if (!a) goto done;
-                if (!KeyEq(a->GetKey(), kp)) goto done;
-                pp = (PosProv*)((char*)a + 0xc0);
+                if (KeyNe(kp, &gNullKey)) {
+                    AnimItem* a = CastAnimal(src);
+                    if (a && KeyEq(a->GetKey(), kp))
+                        pp = (PosProv*)((char*)a + 0xc0);
+                }
             }
             break;
         }
         default:
-            goto done;
+            break;
         }
+        if (!pp) break;
         Vec3 pos = *pp->GetPos();
         if (!hasTarget) break;
+        bool completed = false;
         {
             float r = F<float>(0x218);
             float r2 = r * r;
@@ -1737,11 +1728,12 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
                 float dz = p->z - pos.z, dy = p->y - pos.y, dx = p->x - pos.x;
                 if (r2 > dz * dz + dy * dy + dx * dx) {
                     mi->Complete();
-                    goto done;
+                    completed = true;
+                    break;
                 }
             }
         }
-        {
+        if (!completed) {
             WStr text;
             mi->GetText(0x959d4317, &text);
             void* ev = GetEventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
@@ -1753,57 +1745,52 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
     case 0x3029f11: {
         Mission* mi = Mis();
         void* tp = mi->GetTargetPlanet();
-        bool ok;
+        bool proceed = false;
         if (tp == 0) {
-            if (F<uint32_t>(0x1c0) != 0x7ecbe6f5) goto done;
-            ArtItem* a = CastArt(m->src);
-            if (!a) goto done;
-            ok = IsItemARare(a->GetKey(&f11rare));
+            if (F<uint32_t>(0x1c0) == 0x7ecbe6f5) {
+                ArtItem* a = CastArt(m->src);
+                if (a) proceed = IsItemARare(a->GetKey(&f11rare));
+            }
         } else {
             void* tp2 = mi->GetTargetPlanet();
-            if (GetActivePlanet() != tp2) goto done;
             uint8_t* src = m->src;
-            if (!src) goto done;
-            switch ((int)F<uint32_t>(0x1c0)) {
-            case 0x3e994b2b: case 0x69412983: case (int)0xfb3b1635: {
-                AnimItem* a = CastAnimal2(src);
-                if (!a) goto done;
-                ok = KeyEq(a->GetKey(), &F<Key_s00c5_4110>(0x1e8));
-                break;
-            }
-            case (int)0xbfb44ccc: {
-                ArtItem* a = CastArt(src);
-                if (!a) goto done;
-                if (*(int*)((char*)a + 0x658) != 4) goto done;
-                ok = KeyEq(a->GetKey(&f11art1), &F<Key_s00c5_4110>(0x1f4));
-                break;
-            }
-            case 0x19ec2c8b: {
-                ArtItem* a = CastArt(src);
-                if (!a) goto done;
-                if (!KeyEq(a->GetKey(&f11art2), &F<Key_s00c5_4110>(0x1c4))) goto done;
-                F<Vec3>(0x1d0) = gDefaultPos;
-                goto finish;
-            }
-            case 0x2dc69129: case 0x6d5c48c: case 0x736c417f: {
-                if (KeyNe(&F<Key_s00c5_4110>(0x1dc), &gNullKey)) {
-                    PlantItem* a = CastPlant(src);
-                    if (!a) goto done;
-                    ok = KeyEq(a->GetKey(&f11plant), &F<Key_s00c5_4110>(0x1dc));
-                } else {
-                    if (!KeyNe(&F<Key_s00c5_4110>(0x1e8), &gNullKey)) goto done;
-                    AnimItem* a = CastAnimal(src);
-                    if (!a) goto done;
-                    ok = KeyEq(a->GetKey(), &F<Key_s00c5_4110>(0x1e8));
+            if (GetActivePlanet() == tp2 && src) {
+                switch ((int)F<uint32_t>(0x1c0)) {
+                case 0x3e994b2b: case 0x69412983: case (int)0xfb3b1635: {
+                    AnimItem* a = CastAnimal2(src);
+                    if (a) proceed = KeyEq(a->GetKey(), &F<Key_s00c5_4110>(0x1e8));
+                    break;
                 }
-                break;
-            }
-            default:
-                goto done;
+                case (int)0xbfb44ccc: {
+                    ArtItem* a = CastArt(src);
+                    if (a && *(int*)((char*)a + 0x658) == 4)
+                        proceed = KeyEq(a->GetKey(&f11art1), &F<Key_s00c5_4110>(0x1f4));
+                    break;
+                }
+                case 0x19ec2c8b: {
+                    ArtItem* a = CastArt(src);
+                    if (a && KeyEq(a->GetKey(&f11art2), &F<Key_s00c5_4110>(0x1c4))) {
+                        F<Vec3>(0x1d0) = gDefaultPos;
+                        proceed = true;
+                    }
+                    break;
+                }
+                case 0x2dc69129: case 0x6d5c48c: case 0x736c417f: {
+                    if (KeyNe(&F<Key_s00c5_4110>(0x1dc), &gNullKey)) {
+                        PlantItem* a = CastPlant(src);
+                        if (a) proceed = KeyEq(a->GetKey(&f11plant), &F<Key_s00c5_4110>(0x1dc));
+                    } else if (KeyNe(&F<Key_s00c5_4110>(0x1e8), &gNullKey)) {
+                        AnimItem* a = CastAnimal(src);
+                        if (a) proceed = KeyEq(a->GetKey(), &F<Key_s00c5_4110>(0x1e8));
+                    }
+                    break;
+                }
+                default:
+                    break;
+                }
             }
         }
-        if (!ok) break;
-    finish:
+        if (!proceed) break;
         if (F<uint8_t>(0x214)) {
             if (F<uint32_t>(0x44) != 0xbb448992) break;
             if (F<int>(0x1bc) != 0) break;
@@ -1823,7 +1810,6 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
         break;
     }
     }
-done:
     BaseHandleMessage(msg, m);
 }
 
