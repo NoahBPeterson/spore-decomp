@@ -28,6 +28,7 @@ extern "C" char g_1567e48[];
 #include "SP/cCivilization.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPEditorSpeciesManager.h"
+#include "SP/SPEditorManipulationUtilities.h"
 using SP::cSPTimer;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -243,7 +244,6 @@ extern "C" void* __cdecl FUN_00c8a420(void* p);                                 
 extern "C" void* __cdecl FUN_00b184c0(void* p);                                   // 0x00b184c0
 extern "C" void  FUN_00bec790();                                                  // 0x00bec790
 extern "C" void* __cdecl FUN_00454cb0(void* str, const char* s);                  // 0x00454cb0
-extern "C" void* __cdecl FUN_0041cb40(void* m, void* src);                        // 0x0041cb40 Matrix3::Assign
 extern "C" void* __cdecl FUN_0059c190(void* out, void* q);                        // 0x0059c190 Matrix3FromQuaternion
 extern "C" void  __cdecl FUN_00512050(void* a, void* b, void* c, void* d, void* e); // 0x00512050
 extern "C" void* __cdecl FUN_00abced0(void* a, void* b, void* c);                 // 0x00abced0 copy_backward
@@ -262,7 +262,7 @@ extern "C" char  __cdecl FUN_00bbe5c0(unsigned v);
 extern "C" void* __cdecl FUN_00bebd00(void* v);
 extern "C" void* __cdecl FUN_00bd81f0(void);
 extern "C" void* __cdecl FUN_0067ddd0(void);                      // SP::EffectsManager
-extern "C" void* __cdecl FUN_004a9b40(void* out, void* q);
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 #define ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 inline void Release(void* o) { if (o) ((void (**)(void*)) (*(void***)o))[1](o); }
 inline void* VFn(void* o, int byteoff) { return (*(void***)o)[byteoff / 4]; }
@@ -915,9 +915,7 @@ struct NounMgrStub {
     void* FUN_00b21410(void* a);                       // 0x00b21410 ret 4
     int   FUN_00b20790(int id);                        // 0x00b20790 ClassifyById ret 4
     void  FUN_00b23560(void* a);                       // 0x00b23560 ret 4
-    void* FUN_00b25f40(int id);                        // 0x00b25f40 ret 4
     void* FUN_00b25ca0();                              // 0x00b25ca0 GetCivilizationList ret 0
-    void* FUN_00b25fb0();                              // 0x00b25fb0 GetPlayerCivilization ret 0
 };
 struct TerrainSphereStub {
     int FUN_00c75420();                                // 0x00c75420 terrain mode, ret 0
@@ -1271,25 +1269,24 @@ float* S::FUN_00becb10(float* out, float* pos)
   out[1] = pos[1];
   out[2] = pos[2];
 
-  float m[9];                                    // local_24 matrix
+  Matrix33 m;                                    // local_24 matrix
   unsigned short flags = 0;                      // local_38
   float trans[3];                                // fStack_34/30/2c
   float sc = 1.0f;                               // local_28
-  FUN_0041cb40(m, (void*)0x0168c490);            // Matrix3::Assign(&m, &DAT)
+  m.Assign(*(const Matrix33*)0x0168c490);
   float* p = (float*)VCall0(self + 0x34, 0x2c);
   trans[0] = p[0];
   trans[1] = p[1];
   trans[2] = p[2];
   flags |= 4;
   void* q = VCall0(self + 0x34, 0x30);
-  float m2[9];
-  float* src = (float*)FUN_0059c190(m2, q);
-  for (int i = 0; i < 9; ++i) m[i] = src[i];
+  Matrix33 m2;
+  m = *(Matrix33*)FUN_0059c190(&m2, q);
   if (flags & 4) {
     float x = out[0], y = out[1], z = out[2];
-    float rx = x * m[0] + y * m[3] + z * m[6];
-    float ry = x * m[1] + y * m[4] + z * m[7];
-    float rz = x * m[2] + y * m[5] + z * m[8];
+    float rx = x * m.xAxis.x + y * m.yAxis.x + z * m.zAxis.x;
+    float ry = x * m.xAxis.y + y * m.yAxis.y + z * m.zAxis.y;
+    float rz = x * m.xAxis.z + y * m.yAxis.z + z * m.zAxis.z;
     out[0] = rx;
     out[1] = ry;
     out[2] = rz;
@@ -1468,17 +1465,16 @@ void S::FUN_00becd70(char param_2)
       tr[1] = *(float*)0x0168c470;
       tr[2] = *(float*)0x0168c474;
       q0 = 0;
-      float m[9];
-      FUN_0041cb40(m, (void*)0x0168c4b4);
+      Matrix33 m;
+      m.Assign(*(const Matrix33*)0x0168c4b4);
       char* src = *(char**)(param_1[0x99] + 0x120);
       float* p = (float*)VCall0(src, 0x2c);
       tr[0] = p[0]; tr[1] = p[1]; tr[2] = p[2];
       q0 |= 4;
       q0 += 1;
       void* qq = VCall0(src, 0x30);
-      float m2[9];
-      float* ps = (float*)FUN_004a9b40(m2, qq);
-      for (int i = 0; i < 9; ++i) m[i] = ps[i];
+      Matrix33 m2;
+      m = SP::QuaternionToMatrix(m2, *(const Quaternion*)qq);
       q0 |= 2;
       q0 += 1;
       ((void (*)(int*, int*))VFn(*piVar1, 0x18))(*piVar1, &q0);
@@ -2147,15 +2143,14 @@ void* SimSingletonAccessor_00befd30()
 void CStub::FUN_00befd80(float f, u8 flag)
 {
     NounMgrStub* nm;
-    int civ;
+    SP::cCivilization* civ;
     int mode;
 
     // scale the amount by the terrain mode unless no update is requested or already tracking
     if (flag != 0 && f > g_1485378 && m89 == 0) {
-        nm = (NounMgrStub*)SP_NounManager();
-        civ = (int)nm->FUN_00b25fb0();
+        civ = ((SP::cGameNounManager*)SP_NounManager())->GetPlayerCivilization();
         if (civ != 0) {
-            bool civFlag = *(u8*)(civ + 0x8d) != 0;
+            bool civFlag = *((u8*)civ + 0x8d) != 0;
             bool selfFlag = m8a != 0;
             nm = (NounMgrStub*)SP_NounManager();
             mode = GetTerrainSphere()->FUN_00c75420();
