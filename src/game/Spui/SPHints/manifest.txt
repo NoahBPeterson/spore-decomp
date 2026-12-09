@@ -6,9 +6,9 @@
 ../src/game/Spui/SPHints.cpp  ?Destroy2@cUIHints@@QAEXXZ  0067bb80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPHints.cpp  ?Insert@WStr@@QAEHHH@Z  0067bbf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPHints.cpp  ?UpdateHints@cUIHints@@QAEXDD@Z  0067c350  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPHints.cpp  ?SetFlag@cUIHints@@QAEHDH@Z  0067c420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPHints.cpp  ?SetEnabled@cUIHints@@QAEHDH@Z  0067c420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPHints.cpp  ?Update@cUIHints@@QAEXXZ  0067c960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPHints.cpp  ?RefreshHintsThunk@@YIXPAUcUIHintsThunkTarget@@@Z  0067ca40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPHints.cpp  ?AddCondition@cUIHints@@QAEXPAX@Z  0067ca50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPHints.cpp  ?ActivateHint@cUIHints@@QAEXI@Z  0067c830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPHints.cpp  ?SetHintState@cUIHints@@QAEXI_N@Z  0067c8c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPHints.cpp  ?TriggerHint@cUIHints@@QAEXI@Z  0067c830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPHints.cpp  ?UnTriggerHint@cUIHints@@QAEXI_N@Z  0067c8c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
