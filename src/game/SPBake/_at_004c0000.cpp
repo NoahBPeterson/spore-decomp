@@ -1087,7 +1087,7 @@ extern "C" void      FUN_00777c10(void);                        // shader
 extern "C" void      FUN_011fd7d0(void);                        // StateCacheClearCount
 extern "C" void      FUN_011fd820(void);                        // StateCacheEnd
 extern "C" int       FUN_004cdd70(int, void*);                  // vertex-chunk allocator
-extern const float kSkinPartDrawScale = 0.0048828125f;     // part draw scale
+extern float g_013f05ac;                                        // 0x013f05ac part draw scale
 template <int N> inline void ScratchSlots_s004c_b340() { uint32_t s[N]; }
 struct NodeWeightAllocator {
     NodeWeightAllocator(const AllocTag& tag);        // 0x00429360
@@ -2220,7 +2220,7 @@ void SkinPartBuilder::FUN_004cbf00(void* a2, void* a3, PartCtx* ctx)
     int count  = (int)(src->mpIndexAEnd - src->mpIndexA);
     int idx = 0;
     stride -= stride % 3;
-    float scale = (this->mGate != 0) ? kSkinPartDrawScale : g_01485378;
+    float scale = (this->mGate != 0) ? g_013f05ac : g_01485378;
     int*     indexA  = src->mpIndexA;
     int*     indexB  = src->mpIndexB;
     Vector3* restPos = src->mpRestPos;
