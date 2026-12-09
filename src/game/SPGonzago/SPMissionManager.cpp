@@ -20,6 +20,9 @@ extern "C" char g_16dac54[];
 #include "SP/cSPMission.h"
 #include "SP/cSPTimer.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/IO/StreamAdapter.h"
 #include <intrin.h>
 #include "SP/cEmpire.h"
 #include "SP/cGameData.h"
@@ -34,8 +37,6 @@ static inline void** vtbl(const void* p) { return *(void***)p; }
 void* FUN_01021300();                                  // 0x01021300
 void* __stdcall FUN_01002bd0(u32 key);                 // 0x01002bd0
 void* __stdcall FUN_00b3d3e0();                        // 0x00b3d3e0
-void  __cdecl   FUN_0093aa70(void* stream, u32* v, int n, int m); // 0x0093aa70
-void  __cdecl   FUN_0093a9a0(void* stream, void* v, int n);       // 0x0093a9a0
 void  __stdcall FUN_00c47b10(u32 arg);                 // 0x00c47b10
 struct COps
 {
@@ -1378,10 +1379,10 @@ extern SP::cDataSerializerGeneric gMissionManagerSerializerList[]; // 0x015b4b90
 // @ 0x00febb90
 u8 cSPMissionManager::Write(void* stream)
 {
-    cOutStream* __restrict holder = ((cOutStream*)stream)->v20();
+    EA::ResourceMan::Record* __restrict holder = ((SP::cIObjectDatabaseOStream*)stream)->GetRecord();
     u32 key = 0x2aa56c7;
-    void* output = holder->v18();
-    FUN_0093aa70(output, &key, 1, 0);
+    EA::IO::IStream* output = holder->GetStream();
+    EA::IO::WriteUint32(output, &key, 1, 0);
     SP::cVarListSerializer serializer((char*)this - 8, gMissionManagerSerializerList, 0x1a80d26);
     return serializer.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
 }
@@ -1621,24 +1622,13 @@ i32 FUN_00fec010(int* v)
 }
 
 // @ 0x00fec3c0
-struct StreamIO_fec3c0 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14();
-    virtual void* GetStream();                       // +0x18
-};
-struct StreamOwner_fec3c0 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual StreamIO_fec3c0* GetIO();                // +0x20
-};
-static inline void WriteU32_fec3c0(void* s, u32 v) { FUN_0093aa70(s, &v, 1, 0); }
-static inline void WriteBool_fec3c0(void* s, bool v) { FUN_0093a9a0(s, &v, 1); }
-void* FUN_00fec3c0(void* obj, u8* value)
+static inline void WriteU32_fec3c0(EA::IO::IStream* s, u32 v) { EA::IO::WriteUint32(s, &v, 1, 0); }
+static inline void WriteBool_fec3c0(EA::IO::IStream* s, bool v) { EA::IO::StreamWrite(s, &v, 1); }
+void* FUN_00fec3c0(SP::cIObjectDatabaseOStream* obj, u8* value)
 {
-    StreamOwner_fec3c0* o = (StreamOwner_fec3c0*)obj;
-    WriteU32_fec3c0(o->GetIO()->GetStream(), 1);
+    WriteU32_fec3c0(obj->GetRecord()->GetStream(), 1);
     u8 flag = (u8)(*value & 1);
-    void* s2 = o->GetIO()->GetStream();
+    EA::IO::IStream* s2 = obj->GetRecord()->GetStream();
     WriteBool_fec3c0(s2, flag != 0);
     return obj;
 }
