@@ -780,14 +780,7 @@ void SP::cGameEditModeStrategyGz::FUN_00d1c9e0(int guard, void* mode)
     if (((VFnVp_r)mpVftable0[0x20 / 4])(this) == mode)
         return;
     ((VFnVp)mpVftable0[0x44 / 4])(this, mode);
-    if (guard == 0x1654c06) {
-        if (mode != (void*)0x1654c06)
-            goto after;
-    } else if (mode != (void*)0x1654c06) {
-        ((VFnV)mpVftable0[0x4c / 4])(this);
-        return;
-    }
-    {
+    if (mode == (void*)0x1654c06) {
         void* eff = EffectsManagerPtr();
         ((VFnVii)VFN(eff, 0x98))(eff, 8, 1);
         ((cGameNounManager_s00d1_c010*)NounManager())->RemoveNounsOfType(0x36be27e);
@@ -798,7 +791,10 @@ void SP::cGameEditModeStrategyGz::FUN_00d1c9e0(int guard, void* mode)
         ((VFnV)mpVftable0[0x4c / 4])(this);
         return;
     }
-after:
+    if (guard != 0x1654c06) {
+        ((VFnV)mpVftable0[0x4c / 4])(this);
+        return;
+    }
     if (mode == (void*)-1 || mode == (void*)0x2ccd1d2) {
         ((cGameNounManager_s00d1_c010*)NounManager())->FUN_00b25fe0();
     } else {
@@ -958,17 +954,19 @@ uint FUN_00d1d2e0(int id, void* msg)
     void* inner = inner_24(pm);
     (*(VFn1)VSLOT(inner, 0x8c))(inner, FUN_0067dd50());
     gEditState_169dca4 = 1;
+    bool haveKey = false;
     if (sLastLoadedScenario != 0) {
         void* pk = SP_PlanetModelKey(SP_PlanetModel());
-        if (pk) goto done;
+        haveKey = pk != 0;
     }
-    SP_PlanetModel();
-    FUN_00b8d8a0(0, 0, (void*)1);
-    void* pm2 = SP_PlanetModel();
-    void* inner2 = inner_24(pm2);
-    (*(VFn1)VSLOT(inner2, 0x8c))(inner2, FUN_0067dd50());
-    gEditState_169dca4 = 1;
-done:
+    if (!haveKey) {
+        SP_PlanetModel();
+        FUN_00b8d8a0(0, 0, (void*)1);
+        void* pm2 = SP_PlanetModel();
+        void* inner2 = inner_24(pm2);
+        (*(VFn1)VSLOT(inner2, 0x8c))(inner2, FUN_0067dd50());
+        gEditState_169dca4 = 1;
+    }
     void* mgr = FUN_00401090();
     void* sp = FUN_004df420();
     if (sp == 0) {
