@@ -706,7 +706,9 @@ struct CToolObject
     /* 080h */ uint8_t  mByte_080;                 // "selected/active" byte
     /* 081h */ uint8_t  mPad_081[0x88 - 0x81];
     /* 088h */ uint8_t  mTimerA_088[0xa8 - 0x88];  // cSPTimer (+0x88)
-    /* 0a8h */ uint8_t  mTimerB_0a8[0x108 - 0xa8]; // cSPTimer (+0xa8) and misc
+    /* 0a8h */ uint8_t  mTimerB_0a8[0xc8 - 0xa8];  // cSPTimer (+0xa8)
+    /* 0c8h */ SP::cSPTimer mChargeTimer;          // reset when the tool is deactivated
+    /* 0e8h */ uint8_t  mPad_0e8[0x108 - 0xe8];
     /* 108h */ void*    mPtr_108[3];               // charge-effect slots
     /* 114h */ void*    mPtr_114;                  // cached charge-bar owner
     /* 118h */ void*    mPtr_118;                  // auto-released object (vtbl+0xc0)
@@ -779,7 +781,6 @@ void  __cdecl FUN_0104cc40();                               // 0x0104cc40 IsDese
 void  __cdecl FUN_01002bd0();                               // 0x01002bd0 SpaceGameGet
 void  __cdecl FUN_00a1ad60();                               // 0x00a1ad60 GetPlayerInventory (thiscall)
 void  __cdecl FUN_00ff4540();                               // 0x00ff4540 player-inventory tool hook
-void  __cdecl FUN_00bc3170();                               // 0x00bc3170 cSPTimer::Reset (thiscall)
 void* __cdecl FUN_010666a0();                               // 0x010666a0 cSPUISpace accessor
 void  __cdecl FUN_01065ed0();                               // 0x01065ed0 cSPUISpace::HideToolChargeBar
 void  __cdecl FUN_00c879a0();                               // 0x00c879a0 object pre-read hook
@@ -2740,7 +2741,7 @@ bool __fastcall FUN_0104fa90(CToolManager* pThis, int, CToolObject* pTool)
     }
 
     pTool->mByte_080 = 0;
-    ((void(__thiscall*)(void*))FUN_00bc3170)((char*)pTool + 0xc8);
+    pTool->mChargeTimer.Reset();
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode)
     {
