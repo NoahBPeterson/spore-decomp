@@ -45,25 +45,18 @@ struct COps
     u8  FUN_00fe4180();                    // 0x00fe4180
     u8  FUN_00c31c50();                    // 0x00c31c50
     u8  FUN_00c31bc0();                    // 0x00c31bc0
-    u8  FUN_00e18c70();                    // 0x00e18c70
     u8  FUN_00feba90();                    // 0x00feba90
-    u8  FUN_007c4fd0();                    // 0x007c4fd0
     u8  FUN_01044bf0(void* civ);           // 0x01044bf0
     u8  FUN_010449e0(u32 arg);             // 0x010449e0
     i32  FUN_00dd5d80(u32 a, u32 b);       // 0x00dd5d80
     void FUN_00dd6d10(u32 a, u32 b);       // 0x00dd6d10
     void FUN_00695b40(void* a, void* b, void* c); // 0x00695b40
     void FUN_00c47d80();                   // 0x00c47d80
-    void FUN_00c32cd0(float* out);         // 0x00c32cd0
-    void FUN_007c3d30(float* a, float* b, int c, int d); // 0x007c3d30
     void FUN_007c3c10();                   // 0x007c3c10
-    void FUN_007c50b0(void* src, u8 a, u8 b); // 0x007c50b0
     void FUN_005481d0(u32* pos, u32* value);  // 0x005481d0
     void FUN_00bc3110();                   // 0x00bc3110
     void FUN_00bb1080();                   // 0x00bb1080
-    void FUN_00e25bd0(void* begin, void* end); // 0x00e25bd0
     u32  FUN_00b1fdb0();                   // 0x00b1fdb0
-    u32  FUN_00ba9370();                   // 0x00ba9370
     i32  FUN_00c317a0();                   // 0x00c317a0
     void* FUN_00c308d0();                  // 0x00c308d0
     void* FUN_00bef6c0();                  // 0x00bef6c0
@@ -128,8 +121,6 @@ class cVarListSerializer
 public:
     u32 pad[0x285];
 
-    void FUN_00692f90(void* a, void* b, u32 c);   // 0x00692f90
-    u8   FUN_00692900(void* stream);              // 0x00692900
 };
 // ---- items of slice s00feb120 end
 
@@ -1129,8 +1120,6 @@ struct spVecF {
     u32    mAlloc;                                       // +0x0c
     u32    mExtra;                                       // +0x10
 
-    void* FUN_004aa350(int count, u32* alloc);           // 0x004aa350 (ret 8)  allocate
-    void  FUN_0050d4e0(spVecF* src);                     // 0x0050d4e0 (ret 4)  operator=
     void  FUN_00fecc40(void* a, void* b);                // 0x00fecc40 (ret 8)
     void* FUN_00fef570(void* a, void* b);                // 0x00fef570 (ret 8)  our target
 };
