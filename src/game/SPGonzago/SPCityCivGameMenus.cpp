@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/cString.h"
 
 // ---- items of slice s00ce8160 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -43,9 +44,8 @@ void* __cdecl FUN_00ba4520(void* self, void* a);     // 0x00ba4520
 void* __cdecl FUN_00ba57a0(void* self, s32 a);       // 0x00ba57a0
 void* __cdecl FUN_00a206f0();                        // 0x00a206f0 EA::Audio::GetSystemAT
 void  __cdecl FUN_00ad92d0(void* self);              // 0x00ad92d0 vector dtor
-void* __cdecl FUN_006b5770(void* self, u32 a, u32 b, const void* wstr); // cString::cString
 void* __cdecl FUN_006b55c0(void* self, u32 a, u32 b); // cString::GetText / IsMaxValue
-void* __cdecl FUN_006b5240(void* self);               // cString::~cString / c_str
+void* __cdecl FUN_006b5770(void* self, u32 a, u32 b, const void* wstr); // cString::cString (used on a vector slot at 0x00ce8ab0)
 void* __cdecl FUN_00f67d90(void* self);              // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
 u8    __cdecl WStrAppend(void* self, const void* a, const void* b); // 0x00429580
 void  __cdecl WStrSprintf(void* self, const void* fmt, void* a);    // 0x0041e050
@@ -112,20 +112,13 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
   char* p = (char*)self;
 
   // Five cString temporaries built from loc keys + wide literals.
-  char s0[20], s1[20], s2[20], s3[20], s4[20];
-  ((void(__thiscall*)(void*, u32, u32, const void*))FUN_006b5770)(
-      s4, 0xbeb528cb, 0x4d194fe, (const void*)0x01477bc8);  // "!!!Give Gift"
-  ((void(__thiscall*)(void*, u32, u32, const void*))FUN_006b5770)(
-      s3, 0xbeb528cb, 0x4d1956a, (const void*)0x01477bb0);  // "!!!Buy City"
-  ((void(__thiscall*)(void*, u32, u32, const void*))FUN_006b5770)(
-      s2, 0xbeb528cb, 0x52ecbe1, (const void*)0x01477b68);
-  ((void(__thiscall*)(void*, u32, u32, const void*))FUN_006b5770)(
-      s1, 0xbeb528cb, 0x52ecbe2, (const void*)0x01477b20);
-  ((void(__thiscall*)(void*, u32, u32, const void*))FUN_006b5770)(
-      s0, 0xbeb528cb, 0x4d29b0c, (const void*)0x01477b04);  // "!!!Contact"
+  SP::cString s4(0xbeb528cb, 0x4d194fe, (const wchar_t*)0x01477bc8);  // "!!!Give Gift"
+  SP::cString s3(0xbeb528cb, 0x4d1956a, (const wchar_t*)0x01477bb0);  // "!!!Buy City"
+  SP::cString s2(0xbeb528cb, 0x52ecbe1, (const wchar_t*)0x01477b68);
+  SP::cString s1(0xbeb528cb, 0x52ecbe2, (const wchar_t*)0x01477b20);
+  SP::cString s0(0xbeb528cb, 0x4d29b0c, (const wchar_t*)0x01477b04);  // "!!!Contact"
 
-  const void* txt = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(
-      s0, 0x46ee610, 0);
+  const void* txt = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&s0, 0x46ee610, 0);
   FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)txt);
 
   void* nm = SP_NounManager();
@@ -138,8 +131,7 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
   void* cityCiv = FUN_00bd9bf0(veh);
   u8 b = FUN_00bf19c0(civ, cityCiv);
   if (b != 0) {
-    const void* t2 = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(
-        s4, 0x51b4174, 0);
+    const void* t2 = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&s4, 0x51b4174, 0);
     FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t2);
   }
 
@@ -160,8 +152,7 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
         if (n < 1) {
           setColor = false;
         } else {
-          const void* t3 = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(
-              s1, 0x37e95bb, 0);
+          const void* t3 = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&s1, 0x37e95bb, 0);
           FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t3);
         }
       }
@@ -170,13 +161,11 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
   if (tryGive) {
     u8 c4 = FUN_00bd7fc0(veh, empire);
     if (c4 != 0) {
-      const void* t4 = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(
-          s3, 0x37e95bb, 0);
+      const void* t4 = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&s3, 0x37e95bb, 0);
       FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t4);
       setColor = false;
     } else {
-      const void* t5 = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(
-          s2, 0x37e95bb, 0);
+      const void* t5 = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&s2, 0x37e95bb, 0);
       FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t5);
     }
   }
@@ -188,12 +177,7 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
     u32 col = (u32)FUN_00458a40(rgb);
     FUN_00b7c890(0x37e95bb, col);
   }
-  ((void(__thiscall*)(void*))FUN_006b5240)(s4);
-  ((void(__thiscall*)(void*))FUN_006b5240)(s3);
-  ((void(__thiscall*)(void*))FUN_006b5240)(s2);
-  ((void(__thiscall*)(void*))FUN_006b5240)(s1);
-  ((void(__thiscall*)(void*))FUN_006b5240)(s0);
-}
+          }
 
 // @ 0x00ce8370
 u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
@@ -258,73 +242,61 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
     city = (char*)((void*(__thiscall*)(void*, u32))(*(void***)rec)[0xc / 4])(rec, 0xee9b2232);
   }
   u8 anySet = 1;
-  char cs[20];
-  (void)cs;
-
   if (counts[0] != 0) {
     if (counts[5] == 0) {
-      ((void(__thiscall*)(void*, u32, u32, const void*))FUN_006b5770)(
-          cs, 0xbeb528cb, 0x563ce33, (const void*)0x01477d90);
-      const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(cs, 0x37e95b9, 0);
+      SP::cString cs(0xbeb528cb, 0x563ce33, (const wchar_t*)0x01477d90);
+      const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&cs, 0x37e95b9, 0);
       FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t);
       u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
       FUN_00b7c890(0x37e95b9, (u32)FUN_00458a40(rgb));
     } else {
-      ((void(__thiscall*)(void*, u32, u32, const void*))FUN_006b5770)(
-          cs, 0xbeb528cb, 0x4d18ff4, (const void*)0x01477d70);
-      const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(cs, 0x37e95b9, 0);
+      SP::cString cs(0xbeb528cb, 0x4d18ff4, (const wchar_t*)0x01477d70);
+      const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&cs, 0x37e95b9, 0);
       FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t);
     }
-    ((void(__thiscall*)(void*))FUN_006b5240)(cs);
     anySet = 0;
   }
   if (counts[1] != 0) {
     if (counts[6] == 0) {
-      ((void(__thiscall*)(void*, u32, u32, const void*))FUN_006b5770)(
-          cs, 0xbeb528cb, 0x563ce86, (const void*)0x01477d30);
-      const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(cs, 0x37e95ba, 0);
+      SP::cString cs(0xbeb528cb, 0x563ce86, (const wchar_t*)0x01477d30);
+      const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&cs, 0x37e95ba, 0);
       FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t);
       u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
       FUN_00b7c890(0x37e95ba, (u32)FUN_00458a40(rgb));
     } else {
       u8 c = FUN_00bd7e20(city);
       if (c == 0) {
-        ((void(__thiscall*)(void*, u32, u32, const void*))FUN_006b5770)(
-            cs, 0xbeb528cb, 0x6776ca9, (const void*)0x01477c90);
+        SP::cString cs(0xbeb528cb, 0x6776ca9, (const wchar_t*)0x01477c90);
+        const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&cs, 0x37e95ba, 0);
+        FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t);
       } else {
-        ((void(__thiscall*)(void*, u32, u32, const void*))FUN_006b5770)(
-            cs, 0xbeb528cb, 0x4d19085, (const void*)0x01477d10);
+        SP::cString cs(0xbeb528cb, 0x4d19085, (const wchar_t*)0x01477d10);
+        const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&cs, 0x37e95ba, 0);
+        FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t);
       }
-      const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(cs, 0x37e95ba, 0);
-      FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t);
     }
-    ((void(__thiscall*)(void*))FUN_006b5240)(cs);
     anySet = 0;
   }
   if (counts[2] != 0) {
     if (counts[7] == 0) {
-      ((void(__thiscall*)(void*, u32, u32, const void*))FUN_006b5770)(
-          cs, 0xbeb528cb, 0x563cec2, (const void*)0x01477c40);
-      const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(cs, 0x37e95bc, 0);
+      SP::cString cs(0xbeb528cb, 0x563cec2, (const wchar_t*)0x01477c40);
+      const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&cs, 0x37e95bc, 0);
       FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t);
       u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
       FUN_00b7c890(0x37e95bc, (u32)FUN_00458a40(rgb));
     } else {
       s32 r = FUN_00bdb280(city, best);
       if (r == 0) {
-        ((void(__thiscall*)(void*, u32, u32, const void*))FUN_006b5770)(
-            cs, 0xbeb528cb, 0x4d1912c, (const void*)0x01477c0c);
-        const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(cs, 0x37e95bc, 0);
+        SP::cString cs(0xbeb528cb, 0x4d1912c, (const wchar_t*)0x01477c0c);
+        const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&cs, 0x37e95bc, 0);
         FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t);
       } else {
-        ((void(__thiscall*)(void*, u32, u32, const void*))FUN_006b5770)(
-            cs, 0xbeb528cb, 0x4d19177, (const void*)0x01477be4);
-        const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(cs, 0x37e95bd, 0);
+        SP::cString cs(0xbeb528cb, 0x4d19177, (const wchar_t*)0x01477be4);
+        const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&cs, 0x37e95bd, 0);
         FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t);
       }
       anySet = 0;
     }
-    ((void(__thiscall*)(void*))FUN_006b5240)(cs);
   }
 
   for (char* it = beg; it != end; it += 4) {
@@ -382,10 +354,8 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
       strbuf[1] = 0x01667bac;
       strbuf[2] = 0x01667bae;
       float price = (float)FUN_00bf06d0(param2);
-      char cs[20];
-      ((void(__thiscall*)(void*, u32, u32, const void*))FUN_006b5770)(
-          cs, 0xbeb528cb, 0x6a56b8f, (const void*)0x01477de0);
-      const void* txt = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(cs, 0x37e95bb, 0);
+      SP::cString cs(0xbeb528cb, 0x6a56b8f, (const wchar_t*)0x01477de0);
+      const void* txt = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&cs, 0x37e95bb, 0);
       WStrAppend(strbuf, txt, txt);
       char out[40];
       out[0] = 0;
@@ -402,7 +372,6 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
         FUN_00b7c890(0x51b40a4, (u32)FUN_00458a40(rgb));
       }
       anySet = 0;
-      ((void(__thiscall*)(void*))FUN_006b5240)(cs);
     }
   }
 

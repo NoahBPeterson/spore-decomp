@@ -17,6 +17,8 @@ extern "C" char g_13ff800[];
 #include "SP/cSPEditorUI.h"
 #include "SP/cSPPlayModeUI.h"
 #include "cSPUILayout.h"
+#include "cSPUILayoutManager.h"
+#include <new>
 #include "EA/Audio/IPrimitive.h"
 #include "SP/cSPUIAssetGrid.h"
 #include "SP/cSPUIFeedListCategory.h"
@@ -563,39 +565,27 @@ extern "C" void  __cdecl FUN_0067cb30();                 // 0x0067cb30
 extern "C" void  __cdecl FUN_00612270();                 // 0x00612270
 extern "C" void* __cdecl FUN_0067cac0(int, int);         // 0x0067cac0
 extern "C" int   FUN_0067c420();                         // 0x0067c420
-extern "C" void  __cdecl FUN_00649340(void*, void*, int);// 0x00649340 cSPUIAssetBrowser::ReloadCallback
+extern "C" void  __cdecl FUN_00649340(void*, cSPUILayout*, bool);// 0x00649340 cSPUIAssetBrowser::ReloadCallback
 extern "C" void* __cdecl FUN_00a206f0();                 // 0x00a206f0 EA::Audio::GetSystemAT
 extern "C" void  __cdecl FUN_00435ed0(void*, void*);     // 0x00435ed0 SP::cSPUISpace::KillSetiEffects
 extern "C" void  __cdecl FUN_008098b0(int);              // 0x008098b0 set894
 extern "C" void  __cdecl FUN_00571db0(void*, void*, void*, int, void*); // 0x00571db0 RemoveHandler
-extern "C" void* __cdecl FUN_00805070();                 // 0x00805070 SPUIHelpers::GetLayoutManager
+namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }  // 0x00805070
 extern "C" void  __cdecl FUN_008099a0(void*, int, int);  // 0x008099a0 SPUIHelpers_BeginModal
 extern "C" void  __cdecl FUN_00809c50(void*, int, int);  // 0x00809c50 SPUIHelpers_EndModal
 extern "C" void* __cdecl FUN_00607a60();                 // 0x00607a60 SP::Pollen::AuthManager
 extern "C" void  FUN_007f83e0();                         // 0x007f83e0 MissionCardAnimator ctor
-extern "C" void  FUN_00810000();                         // 0x00810000 cConnectionDialog ctor
 extern "C" void  FUN_005ccbb0();                         // 0x005ccbb0
-extern "C" void  FUN_008120d0();                         // 0x008120d0 cSPUILayout::Init
-extern "C" void  FUN_008121b0();                         // 0x008121b0 cSPUILayout::SetParentWin
-extern "C" void  FUN_00810090();                         // 0x00810090 cSPUILayout::SetReloadCallback
-extern "C" void  FUN_008105b0();                         // 0x008105b0 cSPUILayout::FindWindowByID
-extern "C" void  FUN_00810660();                         // 0x00810660 cSPUILayoutManager::Method10660
-extern "C" void  FUN_008106a0();                         // 0x008106a0 cSPUILayoutManager::SetAllWorldsVisibility
 extern "C" void  FUN_00693230();                         // 0x00693230 eastl::hashtable DoFreeBuckets
 extern "C" void  FUN_006961d0();                         // 0x006961d0 eastl::hashtable DoFreeNodes
 extern "C" void  FUN_0065b1b0();                         // 0x0065b1b0 cSPUIAssetWebBrowser::Shutdown
 extern "C" void  FUN_0065ca10();                         // 0x0065ca10 cSPUIFeedEdit::Shutdown
-extern "C" void  FUN_00811ad0();                         // 0x00811ad0 cSPUILayout::Shutdown
 extern "C" void  FUN_00662920();                         // 0x00662920 FeedList
 extern "C" void  FUN_006629e0();                         // 0x006629e0 FeedList
 extern "C" void  FUN_006634d0();                         // 0x006634d0
 extern "C" void  FUN_0064eaf0();                         // 0x0064eaf0 child-window visibility
 extern "C" void  FUN_0065b510();                         // 0x0065b510 cSPUIAssetWebBrowser
 extern "C" void  FUN_0065b2a0();                         // 0x0065b2a0 cSPUIAssetWebBrowser::SetActive
-extern "C" void  FUN_006b5060();                         // 0x006b5060 cString ctor
-extern "C" void  FUN_006b54b0();                         // 0x006b54b0 cString::Load
-extern "C" void  FUN_006b55c0();                         // 0x006b55c0 cString::GetText
-extern "C" void  FUN_006b5240();                         // 0x006b5240 cString dtor
 struct State {
     uint8_t pad[0x1c];
     uint8_t mField1C;   // +0x1c
@@ -654,11 +644,6 @@ struct MsgAssoc {
     unsigned int mField34;   // +0x34
     unsigned int mField38;   // +0x38
 };
-struct EaResourceKey {
-    unsigned int mId;    // +0x00
-    unsigned int mId2;   // +0x04
-    unsigned int mType;  // +0x08
-};
 struct cSPUIAssetBrowser_s0064_9f60 {
     uint8_t  pad00[0x14];      // +0x00..+0x13
     void*    mpAnimator;       // +0x14
@@ -675,8 +660,8 @@ struct cSPUIAssetBrowser_s0064_9f60 {
     uint8_t  mField29;         // +0x29
     uint8_t  mField2A;         // +0x2a
     uint8_t  pad2B[0x2d];      // +0x2b..+0x57
-    void*    mpLayout;         // +0x58
-    void*    mpField5C;        // +0x5c
+    cSPUILayout* mpLayout;     // +0x58
+    EA::UTFWin::IWindow* mpField5C; // +0x5c
     void*    mpField60;        // +0x60
     void*    mpField64;        // +0x64 (feed editor frame)
     uint8_t  pad68[0x08];      // +0x68..+0x6f
@@ -747,7 +732,7 @@ struct cSPUIAssetBrowser_s0064_9f60 {
     void FUN_00645010();                        // 0x00645010 PreloadTextures
     void LoadConfigFile(const cSPUIAssetBrowserLaunch& cfg, bool& flag); // 0x00645620
     void SetWebBrowserVisibility(bool visible, unsigned int id);         // 0x00644b90
-    void FUN_00649f60(void* param_2, char param_3); // 0x00649f60
+    void FUN_00649f60(EA::UTFWin::IWindow* param_2, char param_3); // 0x00649f60
     void FUN_0064a220();                        // 0x0064a220 Shutdown
     void SetVisibility(int a, int b, int c);    // 0x0064a400 (declared)
     void Update();                              // 0x0064ab20
@@ -3262,9 +3247,9 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
 }
 
 // @ 0x00649f60
-void cSPUIAssetBrowser_s0064_9f60::FUN_00649f60(void* param_2, char param_3)
+void cSPUIAssetBrowser_s0064_9f60::FUN_00649f60(EA::UTFWin::IWindow* param_2, char param_3)
 {
-    void* old = mpField5C;
+    EA::UTFWin::IWindow* old = mpField5C;
     if (param_2 != old) {
         if (param_2)
             ((void (__thiscall *)(void *))(*(void ***)param_2)[0])(param_2);
@@ -3292,26 +3277,23 @@ void cSPUIAssetBrowser_s0064_9f60::FUN_00649f60(void* param_2, char param_3)
         (*(void ***)pm)[0x2c / 4])(pm, 0xb55619c2, 0x851d4139, &mpProperty);
 
     void* mem2 = FUN_00f473a0(0x18, g_szSporepediaName, 0, 0, 0, 0);
-    void* obj = mem2 ? ((void* (__thiscall *)(void *))FUN_00810000)(mem2) : 0;
-    void* oldLayout = mpLayout;
+    cSPUILayout* obj = mem2 ? new (mem2) cSPUILayout : 0;
+    cSPUILayout* oldLayout = mpLayout;
     if (obj != oldLayout) {
         if (obj)
-            ((void (__thiscall *)(void *))(*(void ***)obj)[1])(obj);
+            obj->AddRef();
         mpLayout = obj;
         if (oldLayout)
-            ((void (__thiscall *)(void *))(*(void ***)oldLayout)[2])(oldLayout);
+            oldLayout->Release();
     }
 
-    EaResourceKey key;
-    key.mId = ((-(unsigned int)(param_3 != 0)) & 0xbb5ca683) + 0x7c6511a1;
-    key.mId2 = 0x510a95b;
-    key.mType = g_152579c;
-    ((bool (__thiscall *)(void *, EaResourceKey *, int, int))FUN_008120d0)
-        (mpLayout, &key, 0, 0x5b598fa);
-    ((bool (__thiscall *)(void *, void *, int, int))FUN_008121b0)
-        (mpLayout, mpField5C, 1, 0x5b598fa);
-    ((void (__thiscall *)(void *, void (*)(void *, void *, int), void *))FUN_00810090)
-        (mpLayout, FUN_00649340, this);
+    EA::ResourceMan::Key key;
+    key.mInstance = ((-(unsigned int)(param_3 != 0)) & 0xbb5ca683) + 0x7c6511a1;
+    key.mType = 0x510a95b;
+    key.mGroup = g_152579c;
+    mpLayout->Init(key, 0, 0x5b598fa);
+    mpLayout->SetParentWin(mpField5C, 1, 0x5b598fa);
+    mpLayout->SetReloadCallback(FUN_00649340, this);
     FUN_00649340(this, mpLayout, 1);
 
     void* msg = FUN_0067dcc0();
@@ -3351,8 +3333,7 @@ void cSPUIAssetBrowser_s0064_9f60::FUN_00649f60(void* param_2, char param_3)
     ((void (__thiscall *)(void *, void *))(*(void ***)b)[0x1c / 4])(b, g_15ee298);
 
     if (g_sAppProperties->mpInner->mField118 != 0 && param_3 == 0) {
-        void* w = ((void* (__thiscall *)(void *, unsigned int, int))FUN_008105b0)
-                    (mpLayout, 0x447060a, 1);
+        void* w = mpLayout->FindWindowByID(0x447060a, 1);
         if (w) {
             ((void (__thiscall *)(void *, int, int))(*(void ***)w)[0x7c / 4])(w, 2, 0);
             ((void (__thiscall *)(void *, int, int))(*(void ***)w)[0x7c / 4])(w, 1, 0);
@@ -3408,11 +3389,11 @@ void cSPUIAssetBrowser_s0064_9f60::FUN_0064a220()
         }
     }
     if (mpLayout) {
-        ((void (__thiscall *)(void *, int))FUN_00811ad0)(mpLayout, 1);
+        mpLayout->Shutdown(1);
         if (mpLayout) {
-            void* p = mpLayout;
+            cSPUILayout* p = mpLayout;
             mpLayout = 0;
-            ((void (__thiscall *)(void *))(*(void ***)p)[2])(p);
+            p->Release();
         }
     }
     if (mpAnimator) {
@@ -3475,13 +3456,10 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
     mField1D = 1;
 
     if (mpFieldB4) {
-        cString_s0064_9f60 s;
-        ((void (__thiscall *)(void *))FUN_006b5060)(&s);
-        ((bool (__thiscall *)(void *, unsigned int, unsigned int, const wchar_t *))FUN_006b54b0)
-            (&s, 0x7c6511a1, 0x5b1a59e, g_szWelcome);
-        void* text = ((void* (__thiscall *)(void *))FUN_006b55c0)(&s);
-        ((void (__thiscall *)(void *, void *))(*(void ***)mpFieldB4)[0x80 / 4])(mpFieldB4, text);
-        ((void (__thiscall *)(void *))FUN_006b5240)(&s);
+        SP::cString s;
+        s.Load(0x7c6511a1, 0x5b1a59e, g_szWelcome);
+        const wchar_t* text = s.c_str();
+        ((void (__thiscall *)(void *, const wchar_t *))(*(void ***)mpFieldB4)[0x80 / 4])(mpFieldB4, text);
     }
     if (mpFieldAC) {
         ((void (__thiscall *)(void *, int, void *))(*(void ***)mpFieldAC)[0x7c / 4])
@@ -3587,17 +3565,17 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
             (mpField8c, 1, (int)mIsVisible);
 
     if (changed && p4 == 0) {
-        void* lm = FUN_00805070();
+        cSPUILayoutManager* lm = SPUIHelpers::GetLayoutManager();
         if (p3 == 0) {
-            ((void (__thiscall *)(void *, unsigned int, int))FUN_00810660)(lm, 0x5b598f9, 0);
-            ((void (__thiscall *)(void *, unsigned int, int))FUN_00810660)(lm, 0x5b598f6, 0);
-            ((void (__thiscall *)(void *, unsigned int, int))FUN_00810660)(lm, 0x5b598f7, 0);
-            ((void (__thiscall *)(void *, int))FUN_008106a0)(lm, 1);
+            lm->SetWorldVisibility(0x5b598f9, 0);
+            lm->SetWorldVisibility(0x5b598f6, 0);
+            lm->SetWorldVisibility(0x5b598f7, 0);
+            lm->SetAllWorldsVisibility(1);
         } else {
-            ((void (__thiscall *)(void *, int))FUN_008106a0)(lm, 0);
-            ((void (__thiscall *)(void *, unsigned int, int))FUN_00810660)(lm, 0x5b598f9, 1);
-            ((void (__thiscall *)(void *, unsigned int, int))FUN_00810660)(lm, 0x5b598f6, 1);
-            ((void (__thiscall *)(void *, unsigned int, int))FUN_00810660)(lm, 0x5b598f7, 1);
+            lm->SetAllWorldsVisibility(0);
+            lm->SetWorldVisibility(0x5b598f9, 1);
+            lm->SetWorldVisibility(0x5b598f6, 1);
+            lm->SetWorldVisibility(0x5b598f7, 1);
         }
     }
 

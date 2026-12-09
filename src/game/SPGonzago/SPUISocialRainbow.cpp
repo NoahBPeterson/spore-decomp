@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "cSPUIAnimator.h"
 #include "cSPUILayout.h"
+#include "SP/SPUILayoutHelpers.h"
 #include "EA/Variant.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
@@ -132,21 +133,12 @@ typedef double f64;
 #define VT(p) (*(void***)(p))
 struct cSPUISocialRainbow_s00e3_2580;
 struct COps {
-    // cSPUILayout
-    u8    FUN_008120d0(void* key, u8 b, u32 hash);   // 0x008120d0 Init
-    void  FUN_00810090(void* cb, void* user);        // 0x00810090 SetReloadCallback
-    void* FUN_008105b0(u32 id, u8 b);                // 0x008105b0 FindWindowByID
-    void  FUN_00810000();                            // 0x00810000 ctor
-    void  FUN_00811fe0();                            // 0x00811fe0 dtor
     // cSPUIAnimator
     void  FUN_007f83e0();                            // 0x007f83e0 ctor
     void  FUN_007f8c20();                            // 0x007f8c20 dtor
     u8    FUN_007f6210(void* win, s32 id);           // 0x007f6210 RemoveAnimation
 };
 #define MOPS(p) ((COps*)(p))
-struct cSPUILayout_s00e3_2580 {
-    u8 pad0[0x18];
-};
 struct cSPUIAnimator_s00e3_2580 {
     u8    pad0[0x20];
     void* mOwner;
@@ -171,7 +163,7 @@ struct cSPUISocialRainbow_s00e3_2580 {
     void* mVtbl;            // 0x000
     void* mVtbl2;           // 0x004
     u32   m08;              // 0x008
-    cSPUILayout_s00e3_2580 mLayout;    // 0x00c
+    cSPUILayout mLayout;    // 0x00c
     u8    m24;              // 0x024
     u8    m25;              // 0x025
     u8    m26;              // 0x026
@@ -624,22 +616,23 @@ void cSPUISocialRainbow::Stop(int i)
 }
 
 // @ 0x00e32580
-void __cdecl FUN_00e32580(cSPUISocialRainbow_s00e3_2580* self, void* layout, u8 reload)
+void __cdecl FUN_00e32580(void* pSelf, cSPUILayout* layout, bool reload)
 {
+    cSPUISocialRainbow_s00e3_2580* self = static_cast<cSPUISocialRainbow_s00e3_2580*>(pSelf);
     if (self)
         ((void (__thiscall*)(void*))VT(self)[0])(self);
 
     void* winC = 0;
     if (reload == 0) {
-        void* w = MOPS(&self->mLayout)->FUN_008105b0(0x562bd40, 1);
+        void* w = self->mLayout.FindWindowByID(0x562bd40, 1);
         if (w)
             ((void (__thiscall*)(void*, void*))VT(w)[0x108 / 4])(w, self);
     } else {
         self->mAnimator.mOwner = self;
-        void* w = MOPS(&self->mLayout)->FUN_008105b0(0x562bd40, 1);
+        void* w = self->mLayout.FindWindowByID(0x562bd40, 1);
         ((void (__thiscall*)(void*, void*))VT(w)[0x104 / 4])(w, self);
 
-        void* img = FUN_00e232b0(MOPS(&self->mLayout)->FUN_008105b0(0x563bb08, 1));
+        void* img = FUN_00e232b0(self->mLayout.FindWindowByID(0x563bb08, 1));
         void* old = self->m6c;
         if (img != old) {
             if (img) ((void (__thiscall*)(void*))VT(img)[0])(img);
@@ -647,7 +640,7 @@ void __cdecl FUN_00e32580(cSPUISocialRainbow_s00e3_2580* self, void* layout, u8 
             if (old) ((void (__thiscall*)(void*))VT(old)[1])(old);
         }
 
-        img = FUN_00e232b0(MOPS(&self->mLayout)->FUN_008105b0(0x563bb10, 1));
+        img = FUN_00e232b0(self->mLayout.FindWindowByID(0x563bb10, 1));
         old = self->m70;
         if (img != old) {
             if (img) ((void (__thiscall*)(void*))VT(img)[0])(img);
@@ -655,7 +648,7 @@ void __cdecl FUN_00e32580(cSPUISocialRainbow_s00e3_2580* self, void* layout, u8 
             if (old) ((void (__thiscall*)(void*))VT(old)[1])(old);
         }
 
-        winC = MOPS(&self->mLayout)->FUN_008105b0(0x563bb18, 1);
+        winC = self->mLayout.FindWindowByID(0x563bb18, 1);
         img = FUN_00e232b0(winC);
         old = self->m74;
         if (img != old) {
@@ -665,7 +658,7 @@ void __cdecl FUN_00e32580(cSPUISocialRainbow_s00e3_2580* self, void* layout, u8 
         }
         ((void (__thiscall*)(void*, s32, s32))VT(winC)[0x7c / 4])(winC, 1, 0);
 
-        img = FUN_00e232b0(MOPS(&self->mLayout)->FUN_008105b0(0x563bb38, 1));
+        img = FUN_00e232b0(self->mLayout.FindWindowByID(0x563bb38, 1));
         old = self->m78;
         if (img != old) {
             if (img) ((void (__thiscall*)(void*))VT(img)[0])(img);
@@ -673,7 +666,7 @@ void __cdecl FUN_00e32580(cSPUISocialRainbow_s00e3_2580* self, void* layout, u8 
             if (old) ((void (__thiscall*)(void*))VT(old)[1])(old);
         }
 
-        img = FUN_00e232b0(MOPS(&self->mLayout)->FUN_008105b0(0x564eeb8, 1));
+        img = FUN_00e232b0(self->mLayout.FindWindowByID(0x564eeb8, 1));
         old = self->m7c;
         if (img != old) {
             if (img) ((void (__thiscall*)(void*))VT(img)[0])(img);
@@ -681,7 +674,7 @@ void __cdecl FUN_00e32580(cSPUISocialRainbow_s00e3_2580* self, void* layout, u8 
             if (old) ((void (__thiscall*)(void*))VT(old)[1])(old);
         }
 
-        img = FUN_00e232b0(MOPS(&self->mLayout)->FUN_008105b0(0x564ee80, 1));
+        img = FUN_00e232b0(self->mLayout.FindWindowByID(0x564ee80, 1));
         old = self->m80;
         if (img != old) {
             if (img) ((void (__thiscall*)(void*))VT(img)[0])(img);
@@ -689,7 +682,7 @@ void __cdecl FUN_00e32580(cSPUISocialRainbow_s00e3_2580* self, void* layout, u8 
             if (old) ((void (__thiscall*)(void*))VT(old)[1])(old);
         }
 
-        void* winA = MOPS(&self->mLayout)->FUN_008105b0(0x563bb50, 1);
+        void* winA = self->mLayout.FindWindowByID(0x563bb50, 1);
         f32 apos[4];
         f32* ap = (f32*)((void* (__thiscall*)(void*))VT(winA)[0x38 / 4])(winA);
         apos[0] = ap[0];
@@ -698,7 +691,7 @@ void __cdecl FUN_00e32580(cSPUISocialRainbow_s00e3_2580* self, void* layout, u8 
         apos[3] = ap[3];
         ((void (__thiscall*)(void*, void*))VT(winA)[0x104 / 4])(winA, self);
 
-        void* winB = MOPS(&self->mLayout)->FUN_008105b0(0x562c1a0, 1);
+        void* winB = self->mLayout.FindWindowByID(0x562c1a0, 1);
         f32 bpos[4];
         f32* bp = (f32*)((void* (__thiscall*)(void*))VT(winB)[0x38 / 4])(winB);
         bpos[0] = bp[0];
@@ -849,7 +842,7 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32c80()
     if (m6c) ((void (__thiscall*)(void*))VT(m6c)[1])(m6c);
 
     MOPS(&mAnimator)->FUN_007f8c20();
-    MOPS(&mLayout)->FUN_00811fe0();
+    static_cast<LayoutHelper*>(&mLayout)->DestroyLayout();
     mVtbl2 = g_vtbl_013eb938;
     mVtbl = g_vtbl_013eb938;
 }
@@ -857,28 +850,28 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32c80()
 // @ 0x00e32de0
 u8 cSPUISocialRainbow_s00e3_2580::FUN_00e32de0()
 {
-    union {
-        u32 key[4];
-        u8  area[0x10];
+    struct KeyAndArea {
+        EA::ResourceMan::Key key;   // the layout key, then the same 0x10 bytes receive the main window area
+        u32                  tail;
     } buf;
-    buf.key[0] = 0xe539924e;
-    buf.key[1] = 0x0510a95b;
-    buf.key[2] = 0x40464100;
-    if (!MOPS(&mLayout)->FUN_008120d0(buf.key, 1, 0x3f608b3e))
+    buf.key.mInstance = 0xe539924e;
+    buf.key.mType = 0x0510a95b;
+    buf.key.mGroup = 0x40464100;
+    if (!mLayout.Init(buf.key, true, 0x3f608b3e))
         return 0;
 
-    MOPS(&mLayout)->FUN_00810090((void*)FUN_00e32580, this);
+    mLayout.SetReloadCallback(FUN_00e32580, this);
     FUN_00e32580(this, &mLayout, 1);
 
-    void* win = MOPS(&mLayout)->FUN_008105b0(0x53daa60, 1);
+    void* win = mLayout.FindWindowByID(0x53daa60, 1);
     if (win) {
         void** vt = VT(win);
-        void* p = FUN_00805ea0(buf.area);
+        void* p = FUN_00805ea0(&buf);
         ((void (__thiscall*)(void*, void*))vt[0x6c / 4])(win, p);
         ((void (__thiscall*)(void*))VT(win)[0x94 / 4])(win);
     }
 
-    void* w2 = MOPS(&mLayout)->FUN_008105b0(0x53daa70, 1);
+    void* w2 = mLayout.FindWindowByID(0x53daa70, 1);
     void* img = (void*)((void* (__thiscall*)(void*, u32))VT(w2)[0x0c / 4])(w2, 0x105a93d);
     void* old = m1f8;
     if (img != old) {
@@ -887,7 +880,7 @@ u8 cSPUISocialRainbow_s00e3_2580::FUN_00e32de0()
         if (old) ((void (__thiscall*)(void*))VT(old)[1])(old);
     }
 
-    void* w3 = MOPS(&mLayout)->FUN_008105b0(0x741ff10a, 1);
+    void* w3 = mLayout.FindWindowByID(0x741ff10a, 1);
     old = m1fc;
     if (w3 != old) {
         if (w3) ((void (__thiscall*)(void*))VT(w3)[0])(w3);
@@ -908,7 +901,7 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32f00()
     *(volatile f32*)&mSide1.m98 = *(volatile f32*)&mSide1.m94;
     FUN_00e32160(1);
     if (mSide1.m98 == 0.0f) {
-        void* win = MOPS(&mLayout)->FUN_008105b0(0x562c170, 1);
+        void* win = mLayout.FindWindowByID(0x562c170, 1);
         if (((u8 (__thiscall*)(void*))VT(win)[0x28 / 4])(win) & 1)
             ((void (__thiscall*)(void*, s32, s32))VT(win)[0x7c / 4])(win, 1, 0);
     }
@@ -917,16 +910,16 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32f00()
     *(volatile f32*)&mSide0.m98 = *(volatile f32*)&mSide0.m94;
     FUN_00e32160(0);
     if (mSide0.m98 == 0.0f) {
-        void* win = MOPS(&mLayout)->FUN_008105b0(0x562c1b8, 1);
+        void* win = mLayout.FindWindowByID(0x562c1b8, 1);
         if (((u8 (__thiscall*)(void*))VT(win)[0x28 / 4])(win) & 1)
             ((void (__thiscall*)(void*, s32, s32))VT(win)[0x7c / 4])(win, 1, 0);
     }
 
-    MOPS(&mAnimator)->FUN_007f6210(MOPS(&mLayout)->FUN_008105b0(0x562c170, 1), -1);
+    MOPS(&mAnimator)->FUN_007f6210(mLayout.FindWindowByID(0x562c170, 1), -1);
 
     void* arr[2];
-    arr[0] = MOPS(&mLayout)->FUN_008105b0(0x562c1b8, 1);
-    arr[1] = MOPS(&mLayout)->FUN_008105b0(0x562c170, 1);
+    arr[0] = mLayout.FindWindowByID(0x562c1b8, 1);
+    arr[1] = mLayout.FindWindowByID(0x562c170, 1);
     for (u32 k = 0; k < 2; k++) {
         IWindow* w = (IWindow*)arr[k];
         if (w) {
@@ -935,8 +928,8 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32f00()
         }
     }
 
-    arr[0] = MOPS(&mLayout)->FUN_008105b0(0x562c178, 1);
-    arr[1] = MOPS(&mLayout)->FUN_008105b0(0x564f020, 1);
+    arr[0] = mLayout.FindWindowByID(0x562c178, 1);
+    arr[1] = mLayout.FindWindowByID(0x564f020, 1);
     for (u32 i2 = 0; i2 < 2; i2++) {
         IWindow* w = (IWindow*)arr[i2];
         if (w) {
@@ -956,7 +949,7 @@ cSPUISocialRainbow_s00e3_2580* cSPUISocialRainbow_s00e3_2580::FUN_00e330c0()
     m08 = 0;
     *(volatile void**)&mVtbl = (void*)0x14819b0;
     *(volatile void**)&mVtbl2 = (void*)0x1481994;
-    MOPS(&mLayout)->FUN_00810000();
+    new (&mLayout) cSPUILayout();
 
     m24 = 1;
     m25 = 0;

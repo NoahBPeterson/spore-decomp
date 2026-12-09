@@ -10,11 +10,16 @@ extern "C" char g_149c67c[];
 #include "game/types.h"
 #include "EA/Variant.h"
 #include "SP/cSPMission.h"
+#include "cSPUILayout.h"
+#include "SP/cString.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/UTFWin/IWindow.h"
 #include "SP/cInputStrategy.h"
 #include "SP/cPropertyList.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cSPPlanetaryArtifact.h"
 #include <intrin.h>
+#include <new>
 using SP::cSPMission;
 using SP::cPropertyList;
 
@@ -22,7 +27,6 @@ using SP::cPropertyList;
 extern "C" void* __cdecl memmove_nd(void* dst, const void* src, uint32_t n);                     // 0x11e0744 (static CRT memmove)
 
 // ---- items of slice s004b5690 begin (TODO(rewrite): local stubs, replace by canonical classes)
-inline void* operator new(unsigned int, void* p) { return p; }
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 void __cdecl EASTL_allocator_deallocate(void* p);                                                // 0xf47380
 extern "C" void* __cdecl memmove_nd(void* dst, const void* src, uint32_t n);                     // 0x11e0744 (static CRT memmove)
@@ -590,18 +594,11 @@ template void NukeTree::DoNuke(NukeTree::node_type*);
 // ---- items of slice s004b5690 end
 
 // ---- items of slice s00e17c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void   FUN_00810590(void *layout, int v, int f); // 0x00810590 cSPUILayout::SetVisibility
-extern "C" void   FUN_00811ad0(void *layout, int f);        // 0x00811ad0 cSPUILayout::Shutdown
-extern "C" bool   FUN_00810070(void *layout);               // 0x00810070 cSPUILayout::IsVisible
 extern "C" void  *FUN_00921580(void *node);                 // 0x00921580 RBTreeIncrement
-extern "C" bool   FUN_008120d0(void *layout, void *key, bool b, int c); // 0x008120d0 cSPUILayout::Init
-extern "C" void* FUN_008105b0(); // 0x008105b0 FindWindowByID
 extern "C" void   FUN_00810570(void *o);                     // 0x00810570
-extern "C" void  *FUN_00810000(void *o);                     // 0x00810000 cConnectionDialog ctor
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 extern "C" void  *operator_new(u32 size, u32 file, u32 line, u32 a, u32 b, u32 c); // 0x00f473a0
-extern "C" bool   FUN_008121b0(void *layout, void *parent, bool b, u32 id); // 0x008121b0 SetParentWin
 extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
 struct cPanelHead0c {               // +0x00
     void **m_vtbl00;                // +0x00
@@ -612,7 +609,7 @@ struct cPanelMsg0c {                // +0x0c  (OnMessage's this)
     void  *m_slotVtbl0c;            // +0x0c
     u32    m_field10;               // +0x10
     void  *m_field14;               // +0x14
-    void  *m_layout;                // +0x18
+    cSPUILayout *m_layout;          // +0x18
     void  *m_card;                  // +0x1c
 
     char   OnMessage(u32 msg, void *arg); // 0x00e18600
@@ -726,11 +723,9 @@ struct Vec3_s0107 {
 extern Vec3_s0107 g_15b9768;                         // 0x015b9768 tool fill colour
 void  __cdecl    FUN_00e36b30(); // 0x00e36b30
 extern "C" void  FUN_00662920();                     // 0x00662920
-extern "C" void  FUN_006b54b0();                     // 0x006b54b0 cString::Load
-void  __fastcall FUN_006b5240(void* str);            // 0x006b54c0 cString::c_str
 void  __fastcall FUN_006b54d0(void* str);            // 0x006b54d0 cString ctor
-void  __fastcall FUN_006b5060(void* str);            // 0x006b5060 cString ctor
 extern "C" void* FUN_00663040();                     // 0x00663040 cSPUIFeedList ctor
+void  __fastcall FUN_006b5060(void* str);            // 0x006b5060 cString ctor (placement new adds a null check retail lacks)
 void  __fastcall FUN_00e364d0(void* tooltip);        // 0x00e364d0 cUITimedTooltip ctor
 void  __fastcall FUN_00e36480(void* tooltip);        // 0x00e36480 cUITimedTooltip ctor
 class cToolSub {
@@ -766,24 +761,23 @@ public:
     void ShutdownCard();                                 // 0x00e18810
 
     uint8_t          pad004[0x14];                       // +0x004 .. +0x017
-    void*            mpLayout;                           // +0x018
+    cSPUILayout*     mpLayout;                           // +0x018
     uint8_t          pad01c[0x24];                       // +0x01c .. +0x03f
     bool             mFlag40;                            // +0x040
     uint8_t          pad041[3];                          // +0x041 .. +0x043
     cToolSub         mSub44;                             // +0x044 .. +0x0b7
     cUITimedTooltip  mTooltip;                           // +0x0b8 .. +0x11b
-    uint32_t         mStringStorage[5];                  // +0x11c .. +0x12f
+    SP::cString      mString;                            // +0x11c .. +0x12f
     ToolHandlerState mHandler;                           // +0x130 .. +0x143
     FeedList*        mpFeedList;                         // +0x144
     uint8_t          pad148[0x8c];                       // +0x148 .. +0x1d3 (cString, f_lineY, handle block)
 
     float   LineY() { return *(float*)((char*)this + 0x118); }
-    void*   Layout() { return mpLayout; }
+    cSPUILayout* Layout() { return mpLayout; }
     void*   Handler() { return *(void**)((char*)this + 0x130); }
     void    SetHandler(void* h) { *(void**)((char*)this + 0x130) = h; }
     uint32_t HandlerArg(int n) { return *(uint32_t*)((char*)this + 0x130 + n * 4); }
     void    SetLineY(float v) { *(float*)((char*)this + 0x118) = v; }
-    void*   CStr() { return (char*)this + 0x11c; }
     void*   Sub() { return (char*)this + 0x44; }
     void*   Tooltip() { return (char*)this + 0xb8; }
 };
@@ -891,10 +885,10 @@ char cPanelMsg0c::OnMessage(u32 msg, void *arg)
         return visible;
     }
     u32 saved14 = (u32)(unsigned long)m_field14;
-    void *layout = m_layout;
+    cSPUILayout *layout = m_layout;
     u32 savedCard = (u32)(unsigned long)m_card;
     u32 r570 = (u32)(unsigned long)((void *(__thiscall *)(void *))FUN_00810570)(layout);
-    visible = ((bool (__thiscall *)(void *))FUN_00810070)(layout) ? 1 : 0;
+    visible = layout->IsVisible() ? 1 : 0;
     if (visible) {
         ((void (__thiscall *)(void *))self->m_vtbl00[0x20 / 4])(self);
     }
@@ -913,7 +907,7 @@ void cUIMissionCardPanel::OnNotify(u32 a, u32 b, u32 c, u32 d)
     (void)c;
     (void)d;
     ((void (__thiscall *)(void *))m_vtbl00[0x14 / 4])(this);
-    u32 r = ((u32 (__thiscall *)(void *, u32))m_vtbl00[0x30 / 4])(this, a);
+    EA::UTFWin::IWindow *r = ((EA::UTFWin::IWindow *(__thiscall *)(void *, u32))m_vtbl00[0x30 / 4])(this, a);
     u32 key0 = a;
     u32 key1 = 0x510a95b;
     u32 key2 = 0x40464100;
@@ -921,13 +915,13 @@ void cUIMissionCardPanel::OnNotify(u32 a, u32 b, u32 c, u32 d)
     (void)key1;
     (void)key2;
     void *raw = operator_new(0x18, 0x13f6b3c, 0, 0, 0, 0);
-    void *obj = 0;
+    cSPUILayout *obj = 0;
     if (raw != 0) {
-        obj = ((void *(__thiscall *)(void *))FUN_00810000)(raw);
+        obj = new (raw) cSPUILayout();
     }
     m_field10 = a;
     m_field14 = (void *)(unsigned long)b;
-    void *old = m_layout;
+    cSPUILayout *old = m_layout;
     if (obj != old) {
         if (obj != 0) {
             ((void (__thiscall *)(void *))(*(void ***)obj)[1])(obj);
@@ -937,21 +931,20 @@ void cUIMissionCardPanel::OnNotify(u32 a, u32 b, u32 c, u32 d)
             ((void (__thiscall *)(void *))(*(void ***)old)[2])(old);
         }
     }
-    u32 k[3];
-    k[0] = a;
-    k[1] = 0x510a95b;
-    k[2] = 0x40464100;
-    if (!((bool (__thiscall *)(void *, u32 *, bool, u32))FUN_008120d0)(m_layout, k, false, 0x5b598fa)) {
-        ((void (__thiscall *)(void *, u32))FUN_00811ad0)(m_layout, 1);
+    EA::ResourceMan::Key k;
+    k.mInstance = a;
+    k.mType = 0x510a95b;
+    k.mGroup = 0x40464100;
+    if (!m_layout->Init(k, false, 0x5b598fa)) {
+        m_layout->Shutdown(true);
         if (m_layout != 0) {
             m_layout = 0;
             ((void (__thiscall *)(void *))(*(void ***)obj)[2])(obj);
         }
     }
-    ((bool (__thiscall *)(void *, void *, bool, u32))FUN_008121b0)(m_layout, (void *)r, true, 0x5b598fa);
-    ((void (__thiscall *)(void *, int))FUN_00810590)(m_layout, 0);
-    void *w = ((void *(__thiscall *)(void *, int, bool))FUN_008105b0)(
-        m_layout, (int)((u32 (__thiscall *)(void *, u32))m_vtbl00[0x34 / 4])(this, a), true);
+    m_layout->SetParentWin(r, true, 0x5b598fa);
+    m_layout->SetVisibility(false);
+    void *w = m_layout->FindWindowByID(((u32 (__thiscall *)(void *, u32))m_vtbl00[0x34 / 4])(this, a), true);
     if (w != 0) {
         ((void (__thiscall *)(void *, void *))(*(void ***)w)[0x104 / 4])(w, (u8 *)this + 8);
     }
@@ -975,9 +968,9 @@ void cUIMissionCardPanel::ShutdownCard()
         m_card = 0;
         ((void (__thiscall *)(void *))(*(void ***)card)[1])(card);
     }
-    void *lay = m_layout;
+    cSPUILayout *lay = m_layout;
     if (lay != 0) {
-        ((void (__thiscall *)(void *, int))FUN_00811ad0)(lay, 1);
+        lay->Shutdown(true);
         lay = m_layout;
         if (lay != 0) {
             m_layout = 0;
@@ -991,7 +984,7 @@ void cUIMissionCardPanel::ShutdownCard()
 void cUIMissionCardPanel::SetVisibleSlot(int v)
 {
     if (m_layout != 0) {
-        return ((void (__thiscall *)(void *, int))FUN_00810590)(m_layout, 1);
+        m_layout->SetVisibility(true);
     }
 }
 
@@ -1020,14 +1013,14 @@ void cToolWindow::FUN_0107ac90(int a1, int a2, int a3, int a4)
     mFlag40 = false;
     uint32_t key[3] = { 0, 0, 0 };
     ((bool (__thiscall *)(void *, void *, uint32_t *))FUN_00e0a4c0)(Sub(),
-        ((void *(__thiscall *)(void *, int, bool))FUN_008105b0)(Layout(), 0x5f00928, true), key);
+        Layout()->FindWindowByID(0x5f00928, true), key);
     void* tooltip = Tooltip();
     ((void (__thiscall *)(void *, Vec3_s0107, uint32_t, int, int))FUN_00e36b30)(
         tooltip, g_15b9768, 0x5fd4ce0, 200, 0xfa);
     void* obj = ((void *(__thiscall *)(void *, uint32_t, bool))FUN_00e36650)(tooltip, 0x51a37b8, true);
     float* r = (float*)((void*(__thiscall*)(void*)) (*(void***)obj)[0x38 / 4])(obj);
     SetLineY(r[2] - r[0]);
-    ((void (__thiscall *)(void *, uint32_t, uint32_t, int))FUN_006b54b0)(CStr(), 0x2db6dad3, 0x65672cb, 0);
+    mString.Load(0x2db6dad3, 0x65672cb, 0);
     void* mem = FUN_00f473a0(0x6c, "UI/cSPUIFeedList", 0, 0, 0, 0);
     FeedList* created;
     if (mem != 0)
@@ -1044,7 +1037,7 @@ void cToolWindow::FUN_0107ac90(int a1, int a2, int a3, int a4)
     }
     FeedList* feed = mpFeedList;
     ((void (__thiscall *)(void *, void *, uint32_t, uint32_t, uint32_t))FUN_00663860)(
-        feed, ((void *(__thiscall *)(void *, int, bool))FUN_008105b0)(Layout(), 0x5f00660, true),
+        feed, Layout()->FindWindowByID(0x5f00660, true),
         0x1caa6cd5, 0, 0);
     ((void (__thiscall *)(void *, int))FUN_00662920)(mpFeedList, 0);
 }
@@ -1085,7 +1078,7 @@ cToolWindow* cToolWindow::FUN_0107ae70()
     mFlag40 = false;
     FUN_00e0a390(Sub());
     FUN_00e36480(Tooltip());
-    FUN_006b5060(CStr());
+    FUN_006b5060(&mString);
     *((void**)this + 0x4c) = 0;
     *((void**)this + 0x4d) = 0;
     *((void**)this + 0x4e) = 0;
@@ -1116,7 +1109,7 @@ void cToolWindow::FUN_0107af00()
         FUN_00571db0(h, state->mHandlerArg1, state->mHandlerArg2,
                     state->mHandlerArg3, state->mHandlerArg4);
     }
-    FUN_006b5240(CStr());
+    mString.~cString();
     FUN_00e364d0(Tooltip());
     FUN_00e0a400(Sub());
     FUN_00e18980(this);

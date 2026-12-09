@@ -6,6 +6,7 @@
 #include "SP/cSPTimer.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/EditorBaseHelpers.h"
 
 // ---- items of slice s01016540 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1471064;
@@ -31,9 +32,8 @@ void* __cdecl   FUN_010666a0();                         // 0x010666a0
 void* __cdecl   FUN_010408b0();                         // 0x010408b0
 void* __cdecl   FUN_0067cac0(int a, int b);             // 0x0067cac0 (ret 8)
 void* __cdecl   FUN_00fd9c60();                         // 0x00fd9c60
-void   __cdecl  FUN_00572020(void* p, int a);           // 0x00572020 (ret 8)
 void   __cdecl  copy_impl(void* first, void* last, void* dst); // 0x006782c0 (ret 0xc)
-void   __cdecl  AudioSetListener3(void* a, float x, float y, float z); // 0x009fbc50 (ret 0x10)
+void   __cdecl  AudioSetListener3(uint32_t a, float x, float y, float z); // 0x009fbc50 (ret 0x10)
 void*  __cdecl  FUN_00c0ee60_dummy();
 void*  __cdecl  SP_SpaceGameGet(int a);                 // 0x01002bd0 (ret 4)
 void   __cdecl  FUN_00b76d20(void* a, float f, int b, int c, int d); // 0x00b76d20 (ret 0x14)
@@ -84,7 +84,7 @@ struct cSPSimulatorWalkAround {
     SimTimer mBeamingTimer;                  // +0x20
     u8    pad_24[0x1c];                      // 0x24..0x3f
     float mRescueDelay;                      // +0x40
-    void* mpX_44;                            // +0x44
+    uint32_t mpX_44;                          // +0x44
     // eastl::vector<AutoRefCount<...>> at +0x48 (0x14 bytes)
     void** mHighLODPlantsBegin;              // +0x48
     void** mHighLODPlantsEnd;                // +0x4c
@@ -331,9 +331,9 @@ void cSPSimulatorWalkAround::ShutdownForGame()
     (**(void(__thiscall**)(void*, void*))(*(void***)ticker + 0x15))(ticker, this);
     while (ClearOldestPlant())
         ;
-    void* p = mpX_44;
+    uint32_t p = mpX_44;
     if (p != 0) {
-        FUN_00572020(p, 1);
+        PostSoundMessage(p, 1);
         mpX_44 = 0;
     }
     void* a = mpAvatar;
@@ -360,9 +360,9 @@ void cSPSimulatorWalkAround::ShutdownForGame()
 // @ 0x01016950
 void cSPSimulatorWalkAround::FUN_01016950()
 {
-    void* p0 = mpX_44;
+    uint32_t p0 = mpX_44;
     if (p0 != 0)
-        FUN_00572020(p0, 1);
+        PostSoundMessage(p0, 1);
     if (mpAvatar != 0) {
         if (FUN_00b3d3c0() != 0) {
             void* a = ((void*(__stdcall*)(int))FUN_00b3d3c0)(0x1654c05);

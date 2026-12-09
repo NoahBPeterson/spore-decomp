@@ -9,6 +9,7 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wcha
 #include <intrin.h>
 #include "SP/cSPUIFeedListCategory.h"
 #include "cSPUILayout.h"
+#include "SP/cString.h"
 #include "EA/UTFWin/IWinProc.h"
 
 // ---- items of slice s00662d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -230,12 +231,6 @@ extern int gVtA, gVtB, gVtC, gVtD, gVtE, gVtF, gVtG, gVtH;
 extern "C" void  FUN_00665000(void*, void*, void*);
 extern "C" void  FUN_00665050(void*, void*, void*);
 extern "C" void  FUN_00664ad0(void*, int, int, int);
-struct cStringLocal_s0066_4c90 {         // SP::cString (0x14 bytes), used as a stack buffer
-    void* p00; void* p04; void* p08; void* p0c; unsigned int p10;
-    void        FUN_006b5060();         // @ 0x006b5060  ctor
-    void        FUN_006b5240();         // @ 0x006b5240  dtor
-    const char* FUN_006b55c0();         // @ 0x006b55c0  c_str
-};
 extern "C" char  FUN_006a1360(void* obj, int k, void* out);
 extern "C" char  FUN_006a0ae0(void* obj, int k, void** ptr, int* count);
 typedef void(__thiscall* FnP)(void*);
@@ -1027,13 +1022,12 @@ void cSPUIFeedListCategory_s0066_4c90::Populate()
 {
     char* p = (char*)this;
     if (!*(void**)(p + 0x7c) || !*(void**)(p + 0xb8)) return;
-    cStringLocal_s0066_4c90 str;
-    str.FUN_006b5060();
+    SP::cString str;
     if (*(void**)(p + 0x78)) {
         if (FUN_006a1360(*(void**)(p + 0xb8), 0x744717c2, &str)) {
             void* obj = *(void**)(p + 0x78);
-            const char* s = str.FUN_006b55c0();
-            ((void(__thiscall*)(void*, const char*))Vslot(obj, 0x80))(obj, s);
+            const wchar_t* s = str.c_str();
+            ((void(__thiscall*)(void*, const wchar_t*))Vslot(obj, 0x80))(obj, s);
         }
     }
     void* ptr = 0;
@@ -1043,7 +1037,6 @@ void cSPUIFeedListCategory_s0066_4c90::Populate()
             Refresh(*(int*)((char*)ptr + i * 0xc), 0);
     }
     FUN_006657f0(*(void**)(p + 0x88), *(void**)(p + 0x8c), ptr);
-    str.FUN_006b5240();
 }
 
 // @ 0x00665d30

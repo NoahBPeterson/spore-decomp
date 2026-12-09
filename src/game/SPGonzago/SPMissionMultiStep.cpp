@@ -7,6 +7,7 @@
 #include "SP/cEmpire.h"
 #include "SP/cGameData.h"
 #include "SP/cSPMission.h"
+#include "SP/NoOp.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
 #pragma warning(disable: 4100)
@@ -39,22 +40,18 @@ struct CMissionOps {
     void  FUN_00c58360(void* a);               // 0xc58360
     void* FUN_00bb59b0(void* a);               // 0xbb59b0 GetOrActivatePlanet
     void* FUN_00c58600(void* a);               // 0xc58600
-    void* FUN_00c45f80();                      // 0xc45f80
     void* FUN_01046fc0(int a);                 // 0x1046fc0
     void* FUN_01045a60(u32 a, int b);          // 0x1045a60
     void  FUN_00c58b70(void* a, void* b, u32 c); // 0xc58b70
-    u8    FUN_00c4ad50();                      // 0xc4ad50 SP::cSPMission::Init
     void* FUN_0041e990();                      // 0x41e990 Property::GetInt
     u32   FUN_00c58030();                      // 0xc58030 GetMaxNumItems
     u32   FUN_00c57ff0();                      // 0xc57ff0 GetMinNumItems
     u8    FUN_00c59240(u32 a, u32 b);          // 0xc59240
     u8    FUN_00c56fe0();                      // 0xc56fe0
-    void  FUN_00c4a0c0();                      // 0xc4a0c0
     void  FUN_00c485e0();                      // 0xc485e0
     void  FUN_00c46b80();                      // 0xc46b80
     void  FUN_00c485d0();                      // 0xc485d0
     void  FUN_00c46ab0();                      // 0xc46ab0
-    void  FUN_00c2e4e0();                      // 0xc2e4e0
     void  FUN_00c47cc0(int a);                 // 0xc47cc0 SetState
     void  FUN_00c487d0(u32 a, void* b);        // 0xc487d0 GetText
     void  FUN_00c485b0();                      // 0xc485b0 SP::cSPMission::Accept
@@ -371,7 +368,7 @@ f32 cMissionMultiStep::FUN_00c5a050()
 // @ 0x00c5a0b0
 void cMissionMultiStep::FUN_00c5a0b0()
 {
-    MOPS(this)->FUN_00c2e4e0();
+    NoOp();
     i32 n = SubCount();
     for (i32 i = mCurrSub; i < n; i++) {
         void* m = SubAt(i);

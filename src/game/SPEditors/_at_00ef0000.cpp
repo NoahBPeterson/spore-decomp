@@ -44,6 +44,8 @@ extern int g_15acc34;                                  // 0x015ACC34
 #include "SP/cField.h"
 #include "cSPUILayout.h"
 #include "SP/cString.h"
+#include "SP/NoOp.h"
+#include "SPEditors/EditorHelpers.h"
 #include <string.h>
 #include "EA/AutoRefCount.h"
 #include "EA/ResourceMan/Manager.h"
@@ -335,7 +337,6 @@ extern float       DAT_0169e384;      // 0x169e384
 void FreeButtonTable();  // 0xd48ae0
 extern "C" void    FUN_00f24390();                                       // 0xf24390
 extern "C" void    FUN_00f096c0();                                       // 0xf096c0
-extern "C" void    FUN_00c2e4e0();                                       // 0xc2e4e0 (bare call form)
 extern "C" void    FUN_00ef0cd0_f();                                     // 0xef0cd0 (free form)
 typedef unsigned char u8;
 typedef unsigned int  u32;
@@ -579,7 +580,6 @@ static __forceinline void FUN_00ef0bkey()
 
 // ---- items of slice s00ef16a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl op_delete(void* p);                                          // 0xf47380
-extern "C" int*  __cdecl FUN_00eec0d0(int);                                           // 0xeec0d0
 extern "C" int   __fastcall FUN_00f3be30(void*);                                      // 0xf3be30 (thiscall)
 extern "C" int   __cdecl FUN_00efc520(void);                                          // 0xefc520
 extern "C" void  __cdecl FUN_00efc8c0(int);                                           // 0xefc8c0
@@ -3816,8 +3816,8 @@ void __thiscall Strategy::FUN_00ef0a70(u32 a)
     gm->mEnterCount += 1;
 
     FUN_00eff790(a);
-    FUN_00c2e4e0();
-    FUN_00c2e4e0();
+    NoOp();
+    NoOp();
     mp10->Eda130();
     mp14->Ed6a10();
 
@@ -3960,7 +3960,7 @@ void __thiscall Strategy::FUN_00ef0ee0()
     FUN_00ef0cd0_f();
 
     mTagHolder.B2F7E0(0x5e51bb6);
-    FUN_00c2e4e0();
+    NoOp();
     InitButtonTable();
     FUN_00f084a0();
     mp78->ResetProgress();
@@ -4589,7 +4589,7 @@ void cSim::FUN_00ef1ca0(void)
     ht.mAlloc = 0;
     int* v = (int*)FUN_00ff3f00_f(*(void**)((char*)this + 0x14));
     if (v) {
-        void* k = FUN_00eec0d0((int)v);
+        void* k = f_00eec0d0(v);
         FUN_00ef1b70((u32)k);
     }
     u32 cnt2 = *(u32*)(b + 0x2c24);
@@ -4601,7 +4601,7 @@ void cSim::FUN_00ef1ca0(void)
         cur = end2;
     u32* e2 = (u32*)*(u32*)(b + 0x2c14);
     while (e2 != cur) {
-        FUN_00ef1b70((u32)FUN_00eec0d0((int)(cur + 1)));
+        FUN_00ef1b70((u32)f_00eec0d0(cur + 1));
         u32* q;
         do {
             q = cur;

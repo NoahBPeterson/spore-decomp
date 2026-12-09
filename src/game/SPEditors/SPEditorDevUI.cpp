@@ -14,10 +14,7 @@ extern float   g_16c7d74;         // 0x016c7d74  audio cue toggle float
 extern float   g_0148cfe8;        // 0x0148cfe8  +3.0f constant
 extern uint8_t g_016c7b98[];      // 0x016c7b98  sphere description for ray_sphere
 extern "C" void* __cdecl FUN_00b18e00(void*);          // 0x00b18e00
-extern "C" void* __cdecl FUN_00eebf80(void*);          // 0x00eebf80 GetRefCounted18
 extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall in real code)
-extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
-extern "C" void* __cdecl FUN_00eec0d0(void*);          // 0x00eec0d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
 extern "C" void* __cdecl FUN_0067dcc0();               // 0x0067dcc0 MessageServer
@@ -34,8 +31,6 @@ extern "C" void  __cdecl FUN_007c4900(void*, void*);   // 0x007c4900
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
 extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
-extern "C" void  __cdecl FUN_00eed720(void*, void*, void*); // 0x00eed720
-extern "C" float __cdecl FUN_00eec370(void*, uint32_t, void*); // 0x00eec370
 extern "C" void  __cdecl FUN_00eec8e0(void*, void*, void*); // 0x00eec8e0 ResourceFlagPair
 extern "C" void* __cdecl FUN_00b3d350(void*, void*);   // 0x00b3d350 SP::PlanetModel
 extern "C" void* __cdecl FUN_00b82df0(void*, void*, uint32_t, int, int, int); // 0x00b82df0 ProjectToSurface
@@ -54,10 +49,7 @@ extern float   g_16c7d74;         // 0x016c7d74  audio cue toggle float
 extern float   g_0148cfe8;        // 0x0148cfe8  +3.0f constant
 extern uint8_t g_016c7b98[];      // 0x016c7b98  sphere description for ray_sphere
 extern "C" void* __cdecl FUN_00b18e00(void*);          // 0x00b18e00
-extern "C" void* __cdecl FUN_00eebf80(void*);          // 0x00eebf80 GetRefCounted18
 extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall in real code)
-extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
-extern "C" void* __cdecl FUN_00eec0d0(void*);          // 0x00eec0d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
 extern "C" void* __cdecl FUN_0067dcc0();               // 0x0067dcc0 MessageServer
@@ -74,8 +66,6 @@ extern "C" void  __cdecl FUN_007c4900(void*, void*);   // 0x007c4900
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
 extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
-extern "C" void  __cdecl FUN_00eed720(void*, void*, void*); // 0x00eed720
-extern "C" float __cdecl FUN_00eec370(void*, uint32_t, void*); // 0x00eec370
 extern "C" void  __cdecl FUN_00eec8e0(void*, void*, void*); // 0x00eec8e0 ResourceFlagPair
 extern "C" void* __cdecl FUN_00b3d350(void*, void*);   // 0x00b3d350 SP::PlanetModel
 extern "C" void* __cdecl FUN_00b82df0(void*, void*, uint32_t, int, int, int); // 0x00b82df0 ProjectToSurface

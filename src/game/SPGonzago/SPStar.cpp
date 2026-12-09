@@ -9,6 +9,7 @@
 #include "SP/cStar.h"
 #include "SP/cString.h"
 #include "SP/cTribe.h"
+#include "SP/NoOp.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern void* vtStarMain[];       // 0x01473990
@@ -83,7 +84,6 @@ struct cDistrict {
   void FUN_00ff2e30();           // 0x00ff2e30
 };
 struct cFieldObject {            // elements of the +0x170 vector
-  void FUN_00c2e4e0();           // 0x00c2e4e0
 };
 struct cNoun {
   void**        mpVtbl_00;       // 0x00
@@ -375,7 +375,6 @@ extern void WriteTextKey();             // 0x00694f00
 extern void ToXmlKey();                 // 0x00675ca0
 extern void ReadSolarSystem();          // 0x00c8bfa0
 extern void WriteSolarSystem();         // 0x01006600
-extern void ReadTextSolarSystem();      // 0x00c2e4e0
 extern void WriteTextSolarSystem();     // 0x00692fb0
 extern void ValidSolarSystem();         // 0x00fd9e80
 extern void ToXmlSolarSystem();         // 0x00ac8050
@@ -904,7 +903,7 @@ void InitAttributeTable()
     d.mpDefaultOffset = &DefaultOffset;
     d.mpRead = &ReadSolarSystem;
     d.mpWrite = &WriteSolarSystem;
-    d.mpParse = &ReadTextSolarSystem;
+    d.mpParse = &NoOp;
     d.mpTextWrite = &WriteTextSolarSystem;
     d.mpValid = &ValidSolarSystem;
     d.mpToXml = &ToXmlSolarSystem;

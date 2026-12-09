@@ -27,11 +27,14 @@ struct cAppModeEditorValidityView {
     eastl::bitset<128> GetModelValidity() const;                // 0x00572190
 };
 
-// A wide string (begin, end) with the library's RangeInitialize (eastl::basic_string<wchar_t>); adding it to eastl::string
+// A wide string (begin, end, capacity) with the library's RangeInitialize (eastl::basic_string<wchar_t>); adding it to eastl::string
 // changes c2force rows elsewhere.
 struct cWString {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    cWString& assign(const wchar_t* pFirst, const wchar_t* pLast);   // 0x00423650
+    const wchar_t* c_str() const { return mpBegin; }
     void AllocateSelf(uint32_t n);                // 0x00429760
     void RangeInitialize(const wchar_t* s);       // 0x00579a90
 };

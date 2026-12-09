@@ -160,8 +160,6 @@ public:
     void GetUITitle(wstring* pOut);                     // 0x00c48d40
     bool GetTagString(uint32_t tag, wstring* pOut);     // 0x00c491c0
     float FUN_00c44d00(cPlanet* pPlanet, void* arg);    // 0x00c44d00
-    void FUN_00c44b80();                                // 0x00c44b80
-    void FUN_00c44bd0();                                // 0x00c44bd0
     cMissionVtbl* Vtbl() { return (cMissionVtbl*)this; }
 };
 class cSPMissionTerraform : public cSPMission {
@@ -236,18 +234,12 @@ struct Mission {
     void* FUN_00bbc950(void* out, int score, int id, int zero);
     void* FUN_00bbca30(void* out, int score, int id);
     int   FUN_00c478b0(int arg);
-    void  FUN_00c4a6b0(int msg, int arg);
     void  FUN_00c47d80();
-    void  FUN_00c46160();
     void  FUN_00c461d0();
     void  FUN_00c46250();
     void  FUN_00c471c0();
     void  FUN_00c472e0();
-    void  FUN_00c46590();
-    char  FUN_00c4ad50();
-    void  FUN_00c4a0c0();
     void  FUN_00c4b760();
-    char  FUN_00c491c0(int msg, int out);
     void* FUN_00bfc5f0();
     int   FUN_00fe6770(int id);
     int   FUN_00fe66f0(int id);
@@ -257,7 +249,6 @@ struct Mission {
     int   FUN_00ff0870();
     void  FUN_00ff0760();
     char  FUN_00c308e0(int arg);
-    void  FUN_00c48e90();
     int   FUN_00c70fb0();
     int   FUN_00c60ab0();
     char  FUN_00c60af0();

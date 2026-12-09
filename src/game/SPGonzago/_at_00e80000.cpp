@@ -3,7 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_16c45b4[];
+#include "SP/cObjectPool.h"
+extern "C" cObjectPool g_16c45b4;
 
 #include "game/types.h"
 #include <math.h>
@@ -136,12 +137,6 @@ struct SimEntry {
   int field0c;                // +0x0c
 };
 struct SimulatorGlobal {
-  int FUN_00b72160();
-  SphereTree* FUN_00b72210(int);
-  void FUN_00b72080(int a, int b);
-  SimEntry* FUN_00b72230(int* key);
-  void FUN_00b72260(int key);
-  void FUN_00b720e0();
   int FUN_00e31100();
 };
 static __forceinline void FreeSphereNode(SphereTree* tree, Node* node)
@@ -520,31 +515,31 @@ void FUN_00e86980(SphereTree* tree, Node* node)
 // @ 0x00e86ad0
 void FUN_00e86ad0()
 {
-  ((SimulatorGlobal*)g_16c45b4)->FUN_00b72080(0x10, 2);
+  g_16c45b4.Init(0x10, 2);
 }
 
 // @ 0x00e86ae0
 void FUN_00e86ae0()
 {
-  int priority = ((SimulatorGlobal*)g_16c45b4)->FUN_00e31100();
-  SimEntry* e = ((SimulatorGlobal*)g_16c45b4)->FUN_00b72230(&priority);
+  int priority = ((SimulatorGlobal*)&g_16c45b4)->FUN_00e31100();
+  SimEntry* e = (SimEntry*)g_16c45b4.Next(&priority);
   while (e != 0) {
     SpherePool* pool = (SpherePool*)e->value;
     if (pool != 0) {
       free(pool->base);
       FUN_00f47380(pool);
     }
-    ((SimulatorGlobal*)g_16c45b4)->FUN_00b72260(e->key);
-    e = ((SimulatorGlobal*)g_16c45b4)->FUN_00b72230(&priority);
+    g_16c45b4.Free(e->key);
+    e = (SimEntry*)g_16c45b4.Next(&priority);
   }
-  ((SimulatorGlobal*)g_16c45b4)->FUN_00b720e0();
+  g_16c45b4.Destroy();
 }
 
 // @ 0x00e86b60
 void FUN_00e86b60()
 {
-  int priority = ((SimulatorGlobal*)g_16c45b4)->FUN_00e31100();
-  SimEntry* e = ((SimulatorGlobal*)g_16c45b4)->FUN_00b72230(&priority);
+  int priority = ((SimulatorGlobal*)&g_16c45b4)->FUN_00e31100();
+  SimEntry* e = (SimEntry*)g_16c45b4.Next(&priority);
   while (e != 0) {
     Node* node = (Node*)e->value;
     node->pos.x = 0;
@@ -552,7 +547,7 @@ void FUN_00e86b60()
     node->pos.z = 0;
     e->field08 = 0;
     e->field0c = 0;
-    e = ((SimulatorGlobal*)g_16c45b4)->FUN_00b72230(&priority);
+    e = (SimEntry*)g_16c45b4.Next(&priority);
   }
 }
 

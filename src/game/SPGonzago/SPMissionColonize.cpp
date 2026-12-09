@@ -3,13 +3,13 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/cSPMission.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int   __cdecl FUN_0041e920();
 extern "C" int   __cdecl FUN_0041ea00();
 extern "C" void  __cdecl FUN_00ba7bd0(void* p);
 extern "C" void  __cdecl FUN_00ba8220(void* p);
-extern "C" void  __cdecl FUN_00c4a0c0(void* self);
 extern "C" int   __cdecl FUN_00c45b40x(void* self);
 extern "C" void* __cdecl FUN_00c474b0x(void* self, int a);
 extern "C" void* __cdecl FUN_00970b30x(void* self);
@@ -60,7 +60,7 @@ void Mission_c4e390::FUN_00c4e390(u8* pb, u32* pu, u8* pflag)
 }
 
 // @ 0x00c4e440
-char __fastcall FUN_00c4e440(void* ecx_this, void* edx)
+char __fastcall FUN_00c4e440(SP::cSPMission* ecx_this, void* edx)
 {
     char ok = (char)((int(__fastcall*)(void*, void*))FUN_00c4ad50)(ecx_this, 0);
     if (!ok)
@@ -101,7 +101,7 @@ char __fastcall FUN_00c4e440(void* ecx_this, void* edx)
     char c = (*(char(__thiscall**)(void*))(*(char**)ecx_this + 0x128))(ecx_this);
     if (!c)
         return 0;
-    FUN_00c4a0c0(ecx_this);
+    ecx_this->PickRewards();
     (*(void(__thiscall**)(void*))(*(char**)ecx_this + 0x170))(ecx_this);
     return 1;
 }

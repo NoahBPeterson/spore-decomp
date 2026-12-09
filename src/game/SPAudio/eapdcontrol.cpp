@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/NoOp.h"
 
 // ---- items of slice s00a52080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct t_symbol { const char* s_name; int s_thing; };   // 8 bytes
@@ -37,7 +38,6 @@ t_symbol* __cdecl gensym(t_symbol* out, const char* name);         // 0xa675f0
 }
 }
 void __cdecl FUN_00a52840(char* obj, int a, int b, int argc, int* argv);
-void __cdecl FUN_00c2e4e0();  // 0x00c2e4e0
 // ---- items of slice s00a52080 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -58,7 +58,7 @@ bool a_control_setup()
   t_symbol sym;
   t_symbol* sp = EA::Audio::Eapd::gensym(&sym, "control");
   spControlClass = EA::Audio::Eapd::class_new(*sp, (void*)&FUN_00a527f0,
-                                              (void*)&FUN_00c2e4e0, 0x38, 0, 6, 0);
+                                              (void*)&NoOp, 0x38, 0, 6, 0);
   bool r = true;
   r &= (spControlClass != 0);
   r &= EA::Audio::Eapd::class_addanything(spControlClass, (void*)&FUN_00a52840);

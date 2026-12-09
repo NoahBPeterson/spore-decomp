@@ -7,6 +7,7 @@ extern "C" char g_1695294[];
 extern "C" char g_16952a0[];
 
 #include "game/types.h"
+#include "SP/NoOp.h"
 #include "SP/cViewer.h"
 #include "SP/cCommunity.h"
 #include "SP/cGameData.h"
@@ -566,7 +567,6 @@ struct cDistrict {
   void FUN_00ff2e30();           // 0x00ff2e30
 };
 struct cFieldObject {            // elements of the +0x170 vector
-  void FUN_00c2e4e0();           // 0x00c2e4e0
 };
 struct cNoun {
   void**        mpVtbl_00;       // 0x00
@@ -1278,7 +1278,7 @@ void FUN_00c8c2a0(cSim* sim)
       for (s32 f = 0; f < fieldCount; ++f) {
         cFieldObject* field = noun->mpFields_170[f];
         if (field) {
-          field->FUN_00c2e4e0();
+          NoOp();
           operator_delete_array(field);
         }
       }

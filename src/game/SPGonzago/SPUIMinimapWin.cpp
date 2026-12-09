@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "cSPUILayout.h"
+#include "SP/GameMode.h"
 #include <wchar.h>
 #include <string.h>
 #include <math.h>
@@ -209,7 +210,6 @@ float* __cdecl FUN_00e0b580b(void* out, void* in);          // 0x00e0b580 (2-arg
 static inline float Call_E0AA80(void* p, float a, float b) {
     return ((float (__thiscall*)(void*, float, float))0x00e0aa80)(p, a, b);
 }
-void* __cdecl FUN_00b5b800();                              // 0x00b5b800
 void* __cdecl FUN_00b3d350();                              // 0x00b3d350
 void* __cdecl FUN_0067dd10();                              // 0x0067dd10  SP::App
 static inline void RefAddRef(void* p) {
@@ -1600,9 +1600,6 @@ void GameDataFn_d3d420();
 void GameDataFn_e10060();
 void GameDataFn_b1e500();
 namespace SP {
-uint32_t GetCurrentGameMode();          // 0x00b5b800
-}
-namespace SP {
 cPlanetModel_s00e1_0e30* PlanetModel_s00e1_0e30();            // 0x00b3d350
 }
 namespace SP {
@@ -2190,8 +2187,8 @@ float* FUN_00e0b350(float* out, void* a2, float* a3, float* a4, float f5, float*
 float* FUN_00e0b580(float* out, void* a2, float* a3, float* a4, float* a5, float f6, void* a7)
 {
     (void)a2;
-    void* gm = FUN_00b5b800();
-    if (gm != (void*)0x1654c05 && gm != (void*)0x1654c04)
+    SP::eGameMode gm = SP::GetCurrentGameMode();
+    if (gm != SP::kSpaceMode && gm != SP::kCivMode)
         return FUN_00e0b350(out, a2, a3, a4, f6, (float*)a7);
 
     float v6 = a3[0];

@@ -14,6 +14,7 @@ extern "C" char g_147bdb0[];
 #include "SP/cSPCreatureBase.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cTribe.h"
+#include "SP/EditorBaseHelpers.h"
 #include <math.h>
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -127,7 +128,6 @@ extern "C" void* FUN_00F473A0(U32 size, const char* pName, int flags,
 extern "C" void  FUN_009216A0(void* pNode, void* pParent, void* pHeader, U32 side);
 extern "C" void  FUN_00921580(void* pNode);
 extern "C" void  FUN_00921880(void* pNode, void* pHeader);
-extern "C" void  FUN_00572020(void* pObj, U32 arg);
 extern "C" void  FUN_00DA6270(void* pObj, int arg);
 extern const char  gSimulatorName[];   // 0x13f09b4  ("Simulator")
 extern const char  gAllocFileName;     // 0x13ebb38
@@ -186,7 +186,7 @@ struct cTribeGameBehaviorParty : VT {
     U32     mFreeChain;              // +0x24  target-list free-chain index
     U8      mPad28[0x74 - 0x28];
     RBTree  mAgentTree;              // +0x74
-    void*   mpField90;               // +0x90
+    U32     mSoundHandle;            // +0x90
     U32     mField94;                // +0x94
     float   mField98;                // +0x98
     ActionCircle mCircle9C;          // +0x9c
@@ -216,7 +216,6 @@ struct Comparator {
 extern "C" void* FUN_00F473A0(U32 size, const char* pName, int flags,
                               int debugFlags, const char* pFile, int line);
 extern "C" void  FUN_009216A0(void* pNode, void* pParent, void* pHeader, U32 side);
-extern "C" void  FUN_00572020(void* pObj, U32 arg);
 
 // ---- items of slice s00d79470 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void operator delete[](void* p);   // 0x00f47380
@@ -812,9 +811,9 @@ void cTribeGameBehaviorParty::PostAction()
         }
     }
     ((FnC2E4E0*)this)->f();
-    if (mpField90 != 0) {
-        FUN_00572020(mpField90, 0);
-        mpField90 = 0;
+    if (mSoundHandle != 0) {
+        PostSoundMessage(mSoundHandle, 0);
+        mSoundHandle = 0;
     }
 }
 
@@ -858,7 +857,7 @@ void* cTribeGameBehaviorParty::Init()
     pAnchor->mpLeft             = pAnchor;        // +0x78
     mAgentTree.mAnchor.mpRight  = pAnchor;        // +0x7c
     _ReadWriteBarrier();
-    mpField90                   = 0;              // +0x90
+    mSoundHandle                = 0;              // +0x90
     ((FnAFBA10*)&mCircle9C)->f();                 // construct the action circle
     return this;
 }
