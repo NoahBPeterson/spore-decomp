@@ -8,7 +8,7 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SetNodeStateChecked@SceneObject_s0043_7400@@QAEXH_N@Z  00437a60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??0Pair16_12@@QAE@XZ  00453400  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??1Pair16_12@@QAE@XZ  00453460  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Release@DefaultRefCounted_s0045_3250@@QAEHXZ  00453540  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Release@?$RefCountTemplate@H@EA@@QAEHXZ  00453540  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?RecordHandlePosition@cSPEditorHandleDeform_s0048_0e90@SP@@QAE_N_N@Z  00480e90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?IsNAN@@YA_NPBM@Z  00481f00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Dot3@SP@@YAMABV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  004885d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include

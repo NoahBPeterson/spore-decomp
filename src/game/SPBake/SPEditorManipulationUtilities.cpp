@@ -58,6 +58,7 @@ extern "C" double __cdecl fabs(double);
 #include "SP/cModelVertexData.h"
 #include "SP/cSPEditorTrianglePinningInfo.h"
 #include "EA/AutoRefCount.h"
+#include "EA/RefCountTemplate.h"
 #include "EA/COM/IRefCount.h"
 using EA::COM::IRefCount;
 using EA::ResourceMan::Key;
@@ -123,11 +124,6 @@ class hkRotation_s0045_3250 { public:
 };
 struct HavokTransform { float a, b; uint32_t pad[2]; hkVector4_s0045_3250 m_translation; hkRotation_s0045_3250 m_rotation; };
 struct Pair16_12 { hkArray<hkVector4_s0045_3250> mA; hkArray<float[3]> mB; Pair16_12(); ~Pair16_12(); };
-struct DefaultRefCounted_s0045_3250 {
-    virtual ~DefaultRefCounted_s0045_3250();
-    int mnRefCount;
-    int Release();
-};
 struct Vector3_s0045_3250 {
     float x, y, z;
     Vector3_s0045_3250() {}
@@ -6645,12 +6641,12 @@ Pair16_12::~Pair16_12()
 {}
 
 // @ 0x00453540
-int DefaultRefCounted_s0045_3250::Release()
+template<> int EA::RefCountTemplate<int>::Release()
 {
-    int rc = mnRefCount - 1;
-    mnRefCount = mnRefCount - 1;
+    int rc = mRefCount - 1;
+    mRefCount = mRefCount - 1;
     if (rc != 0) return rc;
-    mnRefCount = 1;
+    mRefCount = 1;
     delete this;
     return 0;
 }
