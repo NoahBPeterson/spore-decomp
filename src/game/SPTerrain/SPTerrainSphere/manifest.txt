@@ -53,6 +53,6 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9aff0@@YAPAURefPair@@PAU1@00@Z  00f9aff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?GetPropertyTransforms@@YA_NPAUcProperty_s00fa_86c0@@PAXGAAUTransformVec@@@Z  00fa9040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?InitRTTSphere@@YAXXZ  00fa0400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9a760@cTerrainSphere141@@QAEXHM@Z  00f9a760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00fa42e0@cTerrainSphere_s00fa_3860@@QAEXPAX@Z  00fa42e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00fa4360@cTerrainSphere_s00fa_3860@@QAEXPAX@Z  00fa4360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9a760@cTerrainSphere141@@QAEXHM@Z  00f9a760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00fa42e0@cTerrainSphere_s00fa_3860@@QAEXPAX@Z  00fa42e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00fa4360@cTerrainSphere_s00fa_3860@@QAEXPAX@Z  00fa4360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
