@@ -1016,7 +1016,7 @@ AttrRec g_t15b8360[3];
 
 // ---- items of slice s0103a480 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_rand;              // 0x01601760
-int gOrigin[3];                                  // 0x016df53c a zero position passed to FUN_00c731a0
+int gTradeOrigin[3];                                  // 0x016df53c a zero position passed to FUN_00c731a0
 typedef unsigned int uint;
 struct V14 { virtual void z0(); virtual void z1(); virtual void z2(); virtual void z3();
              virtual void z4(); virtual void v14(void*); };
@@ -2701,7 +2701,7 @@ void Trading34::addRareCommodity(void* p2)
                     GetFloatProperty(local, 0x34f1a49, &amt);
                     int n = (int)(amt + (amt >= 0.0f ? 0.5f : -0.5f));
                     FUN_00c731a0((int)p2, 4, *(int*)((char*)mBegin + idx), n, 0,
-                                  gOrigin[0], gOrigin[1], gOrigin[2], 1);
+                                  gTradeOrigin[0], gTradeOrigin[1], gTradeOrigin[2], 1);
                     found = true;
                 }
             }
