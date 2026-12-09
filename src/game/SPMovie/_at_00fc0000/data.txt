@@ -1,0 +1,5 @@
+014921f0 kDctTokenBaseValue
+01492220 kCoeffContextBand
+014923a8 kRefFrameForMode
+01492cc8 kModeHasMotionVector
+014931f0 kPlaneForBlock

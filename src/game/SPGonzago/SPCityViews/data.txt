@@ -1,0 +1,3 @@
+014861d0 kTargetAxisEpsilon
+01486344 kEffectOffsetScale
+016c45d8 gZeroPosition
