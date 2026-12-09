@@ -566,6 +566,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
         }
     }
 
+    enum { TailNone, TailUse, TailAttack } tail = TailNone;
     switch (type) {
     // ---- 0x28 : interact / use ------------------------------------------
     case 0x28: {
@@ -628,10 +629,8 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             self->FUN_00c18370();
             return;
         }
-        if (self->mB137 != 0 || (self->mFlags110 & 0x1000) != 0) {
-            self->FUN_00c1b020((int)entry->mF104);
-            return;
-        }
+        if (self->mB137 != 0 || (self->mFlags110 & 0x1000) != 0)
+            tail = TailUse;
         break;
     }
 
@@ -645,8 +644,8 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             self->FUN_00c13650();
             return;
         }
-        self->FUN_00c1b020((int)entry->mF104);
-        return;
+        tail = TailUse;
+        break;
     }
 
     // ---- 0x12, 0x51 ------------------------------------------------------
@@ -668,8 +667,8 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     // ---- 0x1d : attack ---------------------------------------------------
     case 0x1d: {
         if (((self->mB58 >> 9) & 1) == 0) {
-            self->Attack(index, 0);
-            return;
+            tail = TailAttack;
+            break;
         }
         ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))->FUN_00c03c20(index);
         return;
@@ -722,8 +721,8 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
                         ->FUN_00c03c20(index);
                     return;
                 }
-                self->Attack(index, 0);
-                return;
+                tail = TailAttack;
+                break;
             }
         }
         bool inRange = g_1582df5 == 0
@@ -769,6 +768,10 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
         break;
     }
 
+    if (tail == TailUse)
+        self->FUN_00c1b020((int)entry->mF104);
+    else if (tail == TailAttack)
+        self->Attack(index, 0);
 }
 
 // @ 0x00d1f650
