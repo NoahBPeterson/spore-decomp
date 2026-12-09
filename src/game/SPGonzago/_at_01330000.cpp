@@ -5,8 +5,6 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern char g_168dc10[];   // 0x0168dc10  attribute holder #1
-extern char g_168dc54[];   // 0x0168dc54  attribute holder #2
 #include <stdlib.h>
 #include <float.h>
 
@@ -16,8 +14,8 @@ void  __cdecl FUN_013c35b0(void);                       // 0x013c35b0  atexit ca
 struct MCFill {
     void f_00bc9e30(float maxValue, int a, int b, void* fn, const char* name);  // 0x00bc9e30
 };
-extern char g_168dc10[];   // 0x0168dc10  attribute holder #1
-extern char g_168dc54[];   // 0x0168dc54  attribute holder #2
+char gGiftImmunityAttribute[0x44];
+char gMildGiftImmunityAttribute[0x44];
 // ---- items of slice s01335f70 end
 
 // ---- items of slice s01339640 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -77,8 +75,8 @@ Attribute s_creatureStateAttrs[5];    // 0x01575468
 // @ 0x01335f70
 void FUN_01335f70(void)
 {
-    ((MCFill*)&g_168dc10)->f_00bc9e30(FLT_MAX, 0, 0, (void*)&FUN_00c22e30, "GiftImmunity");
-    ((MCFill*)&g_168dc54)->f_00bc9e30(FLT_MAX, 0, 0, (void*)&FUN_00c22e30, "MildGiftImmunity");
+    ((MCFill*)&gGiftImmunityAttribute)->f_00bc9e30(FLT_MAX, 0, 0, (void*)&FUN_00c22e30, "GiftImmunity");
+    ((MCFill*)&gMildGiftImmunityAttribute)->f_00bc9e30(FLT_MAX, 0, 0, (void*)&FUN_00c22e30, "MildGiftImmunity");
     atexit(&FUN_013c35b0);
 }
 
