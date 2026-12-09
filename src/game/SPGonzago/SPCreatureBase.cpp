@@ -1432,7 +1432,7 @@ class RandomLinearCongruential_s00c0_acd0 {
 }
 
 // Data this file owns (retail .data / .rdata); initial values are retail's.
-extern const float kModifierWeightMax;  // 0x0146a32c
+extern float gModifierWeightMax;  // 0x0146a32c
 float gSprintSpeedBonus = 10.0f;  // 0x0150c900
 float gBrainLevelScale[7] = { 1.0f, 1.1f, 1.2f, 1.3f, 1.4f, 1.5f, 1.5f };  // 0x0150c8e4
 unsigned int* gGameModePropertyIds;  // 0x0168d900
@@ -7383,7 +7383,7 @@ float __cdecl FUN_00c0b440(unsigned int which)
 void __cdecl SP_AddSetAnimationTargetModifierA(CB* self, void* target, void* owner, void* extra)
 {
   if (target == 0) return;
-  float weight = kModifierWeightMax;
+  float weight = gModifierWeightMax;
   int local[8];
   local[0] = (int)target;
   local[1] = 0;
@@ -7396,7 +7396,7 @@ void __cdecl SP_AddSetAnimationTargetModifierA(CB* self, void* target, void* own
 void __cdecl SP_AddSetAnimationTargetModifierB(CB* self, void* target, float* position)
 {
   if (target == 0) return;
-  float weight = kModifierWeightMax;
+  float weight = gModifierWeightMax;
   int local[8];
   local[0] = (int)target;
   local[1] = 0;
@@ -7695,7 +7695,7 @@ void __thiscall C_s00c0_bd70::C0bf10(int a,int b,int c,int d,float e,int f,int g
     changed = !(rr->m2c == j && rr->m10 == i);
   }
   if ((f != 0 || g != 0) && changed) {
-    bs->Set((void*)f, (uint32_t)g, kModifierWeightMax, 0);
+    bs->Set((void*)f, (uint32_t)g, gModifierWeightMax, 0);
     if ((mGeneralFlags >> 9) & 1) {
       void* p = FUN_00b3d320();
       if (((DatabasePackedFile*)p)->GetLocation() == (void*)0x1654c01) {
@@ -11600,10 +11600,10 @@ float cSPCreatureBase_s00c1_5310::FUN_00c15920()
   s32 saved = (s32)(u32)(this->mpRefA_4cc);
   s32 cur = FUN_00c06000_tc(FUN_00b3d310());
   if (saved != cur)
-    return kModifierWeightMax;
+    return gModifierWeightMax;
   bool bBit = ((this->mFlags_ee4 >> 5) & 1) != 0;
   if (bBit)
-    return kModifierWeightMax;
+    return gModifierWeightMax;
   return this->mF_1e4 * gF_1582e6c + gF_169e280;
 }
 
@@ -11613,10 +11613,10 @@ float cSPCreatureBase_s00c1_5310::FUN_00c15970()
   s32 saved = (s32)(u32)(this->mpRefA_4cc);
   s32 cur = FUN_00c06000_tc(FUN_00b3d310());
   if (saved != cur)
-    return kModifierWeightMax;
+    return gModifierWeightMax;
   bool bBit = ((this->mFlags_ee4 >> 5) & 1) != 0;
   if (bBit)
-    return kModifierWeightMax;
+    return gModifierWeightMax;
   return this->mF_1e4 * gF_1582e70 + gF_169e284;
 }
 
@@ -13379,7 +13379,7 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1c080(u32 a, Vec3f* pPos, Vec3f* pDir, f
     goal.mf54    = 0.0f;
     goal.mf58    = 0.0f;
     goal.mf60    = f2;                     // +0x60
-    goal.mf64    = kModifierWeightMax;              // +0x64
+    goal.mf64    = gModifierWeightMax;              // +0x64
     goal.mf68    = 4.0f;                   // +0x68 literal (waypointFlags)
     goal.mf6c    = _DivOneFifty;           // +0x6c (waypointDist)
     goal.mb5c    = 0;
@@ -15449,5 +15449,4 @@ void InitCreatureBaseAttributes()
 }
 }  // namespace Simulator
 
-// Defined last so that the functions above read it from memory, as retail does.
-extern const float kModifierWeightMax = FLT_MAX;  // 0x0146a32c
+float gModifierWeightMax = FLT_MAX;  // 0x0146a32c
