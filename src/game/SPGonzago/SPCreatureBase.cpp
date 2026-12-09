@@ -1432,7 +1432,7 @@ class RandomLinearCongruential_s00c0_acd0 {
 }
 
 // Data this file owns (retail .data / .rdata); initial values are retail's.
-extern float gModifierWeightMax;  // 0x0146a32c
+float gModifierWeightMax = FLT_MAX;  // 0x0146a32c
 float gSprintSpeedBonus = 10.0f;  // 0x0150c900
 float gBrainLevelScale[7] = { 1.0f, 1.1f, 1.2f, 1.3f, 1.4f, 1.5f, 1.5f };  // 0x0150c8e4
 unsigned int* gGameModePropertyIds;  // 0x0168d900
@@ -15448,5 +15448,3 @@ void InitCreatureBaseAttributes()
     }
 }
 }  // namespace Simulator
-
-float gModifierWeightMax = FLT_MAX;  // 0x0146a32c
