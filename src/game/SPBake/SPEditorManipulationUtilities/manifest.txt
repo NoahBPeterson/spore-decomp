@@ -100,7 +100,7 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?KeyMatches@SP@@YA_NABUResourceKey_s004a_9920@1@0@Z  004a9a90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??1?$AutoRefCountR@UcRefCountedResource@SP@@@SP@@QAE@XZ  004a9ae0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??1?$AutoRefCountV@UcVirtualRefCounted@SP@@@SP@@QAE@XZ  004a9b10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?QuaternionToMatrix@SP@@YAAAUMatrix33T_s004a_9920@@AAU2@ABUQuaternion@1@@Z  004a9b40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?QuaternionToMatrix@SP@@YAAAV?$Matrix33Template@M$0A@@fpu@math@rw@@AAV2345@ABV?$QuaternionTemplate@M$0A@@345@@Z  004a9b40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?push_back@?$evector@UWeightedPoint@SP@@@SP@@QAEXABUWeightedPoint@2@@Z  004a9e40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?push_back@?$evector@UOrientedPoint@SP@@@SP@@QAEXABUOrientedPoint@2@@Z  004a9f30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?push_back@?$evector@UKeyedPair@SP@@@SP@@QAEXABUKeyedPair@2@@Z  004a9fa0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include

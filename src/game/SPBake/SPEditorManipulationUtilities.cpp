@@ -2557,6 +2557,7 @@ struct Quaternion { float x, y, z, w; };
 }
 namespace SP {
 inline void Set(Vector3T_s004a_9920& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+inline void Set(rw::math::fpu::Vector3Template<float, 0>& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
 }
 namespace SP {
 void* EASTLAlloc(void* allocator, unsigned int n, unsigned int align, unsigned int flags);   // @ 0x42dee0
@@ -12334,7 +12335,7 @@ template<> AutoRefCountV<cVirtualRefCounted>::~AutoRefCountV()
 
 // @ 0x004a9b40
 namespace SP {
-Matrix33T_s004a_9920& QuaternionToMatrix(Matrix33T_s004a_9920& mat, const Quaternion& q)
+rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>& mat, const rw::math::fpu::QuaternionTemplate<float, 0>& q)
 {
     // locals named to reproduce the /Od stack-slot order (see tools/matching/od_names.py fit 11)
     float v22 = q.x * q.x;      // xx
