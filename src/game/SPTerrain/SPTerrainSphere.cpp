@@ -6,6 +6,7 @@
 extern "C" char g_16ca0d8[];
 extern "C" char g_16ca404[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
 #include "SP/cDirectPropertyList.h"
@@ -3546,9 +3547,6 @@ extern float g_Float016c9e8c[3];        // 0x016c9e8c .. 0x016c9e94
 extern float g_Float015b117c[4];        // 0x015b117c .. 0x015b1188
 extern int   g_TerrainSphereCount;      // 0x016c9e88
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned size);  // 0x011e0744 memcpy
-extern "C" void  __cdecl FUN_00f47380(void* p);                                     // 0x00f47380 operator delete
-extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b,
-                                      const char* file, int line);                   // 0x00f473a0 allocator new
 extern "C" void* __cdecl FUN_00f9f8f0(const void* a, const void* b, const void* c,
                                       const void* d, const void* e);                 // 0x00f9f8f0
 extern "C" void* __cdecl FUN_00951bf0(const void* first, const void* last, void* dst); // 0x00951bf0 copy_Rec20
@@ -7896,7 +7894,7 @@ void DecalPtrVec::Insert(DecalPtr* pos, DecalPtr* value)
     if (cap == 0)
         n = 0;
     else
-        n = (int)FUN_00f473a0((unsigned)(cap * 8), "Simulator", 0, 0,
+        n = (int)operator new[]((unsigned)(cap * 8), "Simulator", 0, 0,
                               (const char*)0x013ebb38, 0xd1);
     {
         DecalPtr* oldBegin = mBegin;
@@ -7913,7 +7911,7 @@ void DecalPtrVec::Insert(DecalPtr* pos, DecalPtr* value)
         DecalPtr* q = (DecalPtr*)DecalVecCopyRange_00f9adf0(pos, oldEnd, p + 1);
         DecalVecDestroyRange_00f9ae40(pos, oldEnd, p + 1);
         if (mBegin && ((int*)mBegin)[-1] != 0)
-            FUN_00f47380(mBegin);
+            operator delete[](mBegin);
         mBegin = (DecalPtr*)n;
         mEnd = q;
         mCapacity = (DecalPtr*)n + cap;
@@ -7939,7 +7937,7 @@ void __stdcall FUN_00fa2620(DecalArrayElem* first, DecalArrayElem* last)
     for (; first < last; ++first) {
         void* p = first->mPtr;
         if (p != 0 && p != first->mAlt)
-            FUN_00f47380(p);
+            operator delete[](p);
     }
 }
 
@@ -7950,7 +7948,7 @@ void Rec20Vector_s00fa_1bc0::assign(const Rec20_s00fa_1bc0* first, const Rec20_s
     if ((uint32_t)(mCapacity - mBegin) < n) {
         Rec20_s00fa_1bc0* buf = Realloc(n, first, last);
         if (mBegin && mBegin != mInline)
-            FUN_00f47380(mBegin);
+            operator delete[](mBegin);
         mBegin = buf;
         mEnd = buf + n;
         mCapacity = buf + n;
@@ -8010,7 +8008,7 @@ void cTerrainSphere_s00fa_1bc0::FreeDecalIndex(uint32_t packed)
 cTerrainSphereDecal_s00fa_1bc0* cTerrainSphere_s00fa_1bc0::NewDecal(uint32_t a, const cSPTransform_s00fa_1bc0* xform, float f)
 {
     uint32_t idx = AllocDecalIndex(0);
-    cTerrainSphereDecal_s00fa_1bc0* p = (cTerrainSphereDecal_s00fa_1bc0*)FUN_00f473a0(
+    cTerrainSphereDecal_s00fa_1bc0* p = (cTerrainSphereDecal_s00fa_1bc0*)operator new[](
         300, "Terrain/Sphere/cTerrainSphereDecal", 0, 0, 0, 0);
     cTerrainSphereDecal_s00fa_1bc0* d;
     if (p != 0)
@@ -8028,7 +8026,7 @@ cTerrainSphereDecal_s00fa_1bc0* cTerrainSphere_s00fa_1bc0::NewDecalLayer(uint32_
 {
     uint32_t idx = AllocDecalIndex(layer);
     uint32_t packed = (layer << 24) | idx;
-    cTerrainSphereDecal_s00fa_1bc0* p = (cTerrainSphereDecal_s00fa_1bc0*)FUN_00f473a0(
+    cTerrainSphereDecal_s00fa_1bc0* p = (cTerrainSphereDecal_s00fa_1bc0*)operator new[](
         300, "Terrain/Sphere/cTerrainSphereDecal", 0, 0, 0, 0);
     cTerrainSphereDecal_s00fa_1bc0* d;
     if (p != 0)
