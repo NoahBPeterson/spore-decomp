@@ -153,7 +153,8 @@ class cGameNounManager : public EA::Messaging::IHandlerRC /* +0x0 */, public SP:
   eastl::map<unsigned int,EA::AutoRefCount<SP::cGameData>,eastl::less<unsigned int>,eastl::allocator> mPoliticalMap; // 0x0cc (dev 0x0c4) relaid
   eastl::map<unsigned int,EA::AutoRefCount<SP::cGameData>,eastl::less<unsigned int>,eastl::allocator> mPlanetaryContextPoliticalMap; // 0x0e8 (dev 0x0e0) relaid
   unsigned int mLastPoliticalID;                               // 0x104 (dev 0x0fc) relaid
-  eastl::list<EA::AutoRefCount<SP::cGameData>,eastl::allocator> mPendingData; // 0x108 (dev 0x100) relaid
+  unsigned int mPendingDataAllocator;                          // 0x108 retail: the list's first word (0x00b20c60 links its node at +0x10c)
+  eastl::ListNodeBase mPendingDataNode;                        // 0x10c retail: pending list sentinel {next, prev} of eastl::list<EA::AutoRefCount<SP::cGameData>>
   SP::cDamageDisplay* mDamageDisplay;                          // 0x114 (dev 0x10c) relaid
 };
 #pragma pack(pop)

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
+extern "C" char g_167c988[];
 extern "C" char g_145ea00[];
 extern "C" char g_145ea48[];
 extern "C" char g_145ea80[];
@@ -2657,30 +2658,37 @@ StringAlloc::StringAlloc(const StringAlloc& source)
     InitializeRange(source.mpBegin, source.mpEnd);
 }
 
+struct NounFactory {                  // the object 0x00920090 returns; slot 8 builds a noun of a class
+    virtual void slot0(); virtual void slot1(); virtual void slot2(); virtual void slot3();
+    virtual void slot4(); virtual void slot5(); virtual void slot6(); virtual void slot7();
+    virtual SP::cGameData* Create(unsigned classId, unsigned iid, unsigned a, unsigned b);   // +0x20
+};
+
 // @ 0x00b20c60
-void* __thiscall cGameNounManager_s00b1_fd50::CreateNoun(unsigned id)
+SP::cGameData* SP::cGameNounManager::CreateNoun(EA::COM::ClassId id)
 {
-    ((SerObj*)0x167c988)->Set();
-    void* mgr = FUN_00920090();
-    IRefObject* obj = (IRefObject*)(*(void*(**)(void*, unsigned, unsigned, unsigned, unsigned))
-                                     (*(void***)mgr + 0x20/4))(mgr, id, 0x17f243b, 0, 0);
+    ((SysGui*)g_167c988)->SetSerializer();
+    SP::cGameData* obj = ((NounFactory*)FUN_00920090())->Create(id, 0x17f243b, 0, 0);
     if (obj) obj->AddRef();
-    char* n = (char*)SPORE_NEW(0xc);
-    char* at8 = n + 8;
-    if (at8) { *(IRefObject**)at8 = obj; if (obj) obj->AddRef(); }
-    *(char**)(n + 0) = (char*)this + 0x10c;
-    *(void**)(n + 4) = *(void**)((char*)this + 0x110);
-    *(void**)this->mListHead = n;
+    eastl::ListNodeBase* pAnchor = &mPendingDataNode;
+    eastl::ListNode<EA::AutoRefCount<SP::cGameData> >* n =
+        (eastl::ListNode<EA::AutoRefCount<SP::cGameData> >*)SPORE_NEW(0xc);
+    EA::AutoRefCount<SP::cGameData>* pValue = &n->mValue;
+    if (pValue) { pValue->mpObject = obj; if (obj) obj->AddRef(); }
+    n->mpNext = pAnchor;
+    n->mpPrev = pAnchor->mpPrev;
+    pAnchor->mpPrev->mpNext = n;
+    pAnchor->mpPrev = n;
     if (obj) obj->Release();
-    unsigned v = ++g_InstanceIDGen;
-    *(unsigned*)((char*)obj + 0x24) = v;
-    *(void**)((char*)obj + 0x10) = *(void**)((char*)this + 0x7c);
-    void* node = (char*)obj + 0xc;
-    *(void**)node = (char*)this + 0x78;
-    *(void**)((char*)this + 0x7c) = node;
-    *(void**)(*(void**)((char*)obj + 0x10)) = node;
+    obj->mID = ++g_InstanceIDGen;
+    eastl::intrusive_list_node* pHead = &mNouns.mAnchor;
+    obj->mpPrev = pHead->mpPrev;
+    eastl::intrusive_list_node* pNode = obj;
+    pNode->mpNext = pHead;
+    pHead->mpPrev = pNode;
+    obj->mpPrev->mpNext = pNode;
     obj->AddRef();
-    ((MgrHook*)this)->Mark(obj);
+    DirtyGameDataVectorMap(obj);
     return obj;
 }
 

@@ -49,7 +49,7 @@ class cGameData : public SP::cISerializableObject /* +0x0 */, public EA::RefCoun
   virtual bool PostDataLoad(unsigned int);                               // slot 14, 0x00c9cf60
   virtual bool CheckAndReplaceData();                                    // slot 15, (no retail slot)
   virtual void Shutdown();                                               // slot 16, (no retail slot)
-  virtual void RemoveOwner();                                            // slot 17, 0x00c7c220 (retail only, no dev slot)
+  virtual void slot_17();                                                // slot 17, 0x00c7c220 (retail only, no dev slot; symbols/vtable_names.txt: RemoveOwner)
   virtual void SetPoliticalID(unsigned int);                             // slot 18, 0x00804820
   virtual unsigned int GetPoliticalID() const;                           // slot 19, 0x005aacf0
   virtual int GetFieldValues(eastl::vector<SP::cField, eastl::sp_vector_allocator> &); // slot 20, 0x00b18420

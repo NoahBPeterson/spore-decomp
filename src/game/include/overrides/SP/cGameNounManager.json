@@ -18,6 +18,23 @@
     "evidence": "retail tGameDataVector has no vptr: MarkFeedback 0x00b201a0 stores 1 / tests the byte at +0 of each value of the map at this+0x94, and GetCivilizationById 0x00b25f40 reads the element vector's begin/end at +0x4/+0x8 (count = (end - begin) / 4). The dev PDB's vptr and `dirty` are re-laid accordingly."
   },
   "SP::cGameNounManager": {
-    "evidence": "SP::cGameNounManager::GetCivilizationById is 0x00b25f40 and GetPlayerCivilization 0x00b25fb0 (the retail names pdb_names.json places there); both are defined in SPGonzago/SPGameNounManager.cpp and callable through this header. RemoveNoun 0x00b225d0 calls 0x00b20d30 (dev RemoveFromNounList, private) and 0x00b201a0 (dev DirtyGameDataVectorMap, private): the header places both so callers and the unmatched check bind them."
+    "evidence": "SP::cGameNounManager::GetCivilizationById is 0x00b25f40 and GetPlayerCivilization 0x00b25fb0 (the retail names pdb_names.json places there); both are defined in SPGonzago/SPGameNounManager.cpp and callable through this header. RemoveNoun 0x00b225d0 calls 0x00b20d30 (dev RemoveFromNounList, private) and 0x00b201a0 (dev DirtyGameDataVectorMap, private): the header places both so callers and the unmatched check bind them. The pending list (dev mPendingData, an eastl::list<EA::AutoRefCount<SP::cGameData>>) has its sentinel at +0x10c, not +0x108: CreateNoun 0x00b20c60 links a new 0xc-byte node as next=[this+0x10c], prev=[this+0x110] and ProcessPending 0x00b22960 walks from [this+0x10c] to &this+0x10c; the word at +0x108 is the list's allocator.",
+    "remove": [
+      "mPendingData"
+    ],
+    "insert": [
+      {
+        "after": "mLastPoliticalID",
+        "name": "mPendingDataAllocator",
+        "desc": "prim:uint",
+        "size": 4
+      },
+      {
+        "after": "mPendingDataAllocator",
+        "name": "mPendingDataNode",
+        "desc": "struct:eastl::ListNodeBase",
+        "size": 8
+      }
+    ]
   }
 }
