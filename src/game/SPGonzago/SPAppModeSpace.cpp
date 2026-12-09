@@ -3810,16 +3810,14 @@ bool __thiscall cAppModeSpace::FUN_00fda1f0(float x, float y, int button)
     ((MouseInputState*)((char*)this + 0xc8))->OnMouseDown(x, y, button);
     bool result = ((V5cMouse*)FUN_00b3d250())->OnMouseMove(x, y, button);
 
+    bool pan;
     int context = FUN_01021080();
-    if (context != 0) {
-        if ((unsigned int)(context - 1) <= 1) {
-            if (*(bool*)((char*)this + 0xed) || *(bool*)((char*)this + 0xee))
-                ((cSelf*)mpSpaceState)->FUN_01003c60(oldX - x, oldY - y);
-        }
-    } else {
-        if (((V18b*)FUN_00b3d250())->Probe(0xcdcdcdcd))
-            ((cSelf*)mpSpaceState)->FUN_01003c60(oldX - x, oldY - y);
-    }
+    if (context != 0)
+        pan = (unsigned int)(context - 1) <= 1 && (*(bool*)((char*)this + 0xed) || *(bool*)((char*)this + 0xee));
+    else
+        pan = ((V18b*)FUN_00b3d250())->Probe(0xcdcdcdcd);
+    if (pan)
+        ((cSelf*)mpSpaceState)->FUN_01003c60(oldX - x, oldY - y);
 
     *(bool*)((char*)this + 0x130) = true;
     return result;
