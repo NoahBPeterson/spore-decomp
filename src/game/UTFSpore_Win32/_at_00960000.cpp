@@ -97,7 +97,7 @@ extern "C" void FUN_00967820(void);
 extern "C" void FUN_00992590(void);
 extern "C" void FUN_00991f20(void);
 extern "C" void FUN_00969aa0(void);
-extern "C" void FUN_0098f330(void);
+namespace EA { namespace UTFWinControls { void RegisterWinTextEditTypes(); } }  // TreeView.cpp
 extern "C" void FUN_009878e0(void);
 extern "C" void FUN_00963ea0(void);
 extern "C" void FUN_00963ef0(void);
@@ -474,7 +474,7 @@ void FUN_0096ef80(void)
     FUN_00992590();
     FUN_00991f20();
     FUN_00969aa0();
-    FUN_0098f330();
+    EA::UTFWinControls::RegisterWinTextEditTypes();
     FUN_009878e0();
     FUN_00963ea0();
     FUN_00963ef0();
