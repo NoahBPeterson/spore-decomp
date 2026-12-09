@@ -1,0 +1,17 @@
+0157a07c gPropCargoSlot
+0157a130 gPropIsActive
+0157a040 gPropIsUnique
+0157a004 gPropItemCost
+01579f8c gPropItemCount
+01579f50 gPropItemID
+0157a0f4 gPropItemPosition
+01579fc8 gPropItemType
+0157a0b8 gPropPoliticalId
+014736f8 mCargoSlot
+014736cc mIsActive
+01473704 mIsUnique
+01473710 mItemCost
+01473734 mItemID
+014736d8 mItemPosition
+0147371c mItemType
+014736e8 mPoliticalId

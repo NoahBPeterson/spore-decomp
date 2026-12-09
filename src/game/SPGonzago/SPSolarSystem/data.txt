@@ -1,2 +1,0 @@
-0147346c kHitSphereMaxRange
-01579d78 gSolarSystemProps

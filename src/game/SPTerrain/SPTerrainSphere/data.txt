@@ -11,3 +11,5 @@
 016ca5a0 gWaterRectGuard
 016ca5a5 gScatterTrackingEnabled
 016f6ee0 gpLayerRenderedFlags
+016ca404 g_rttNames
+01490418 kCubeFaceAxes

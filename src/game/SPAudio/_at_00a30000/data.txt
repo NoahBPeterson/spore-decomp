@@ -2,3 +2,5 @@
 0167589c gEmptySymbol
 016758ac Eapd
 016758c4 Audio
+016758c4 gFloatSymbol
+016758ac gListSymbol

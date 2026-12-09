@@ -84,7 +84,7 @@ struct CubeOwner
 // ---- items of slice s00f708d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_01485720;    // 1.0f
 extern float DAT_013ec4b8;    // 1e-08f
-float gCubeQueryMatrix[9];
+extern const float DAT_016c9a20;
 struct V4 {
     float x, y, z, w;
 };
@@ -424,13 +424,21 @@ struct PoolAllocator {
     PoolNode* mpFreeHead;                                   // +0x10 (0x016c9b68)
     bool AddCore(int a, int b);                             // 0x00926650
 };
-PoolAllocator sPool;
+extern PoolAllocator sPool;                                 // 0x016c9b58
 // ---- items of slice s00f75c10 end
 
 // ---- items of slice s00f76000 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void __fastcall FUN_00a7d6b0(void* self, int, float* v);
 static inline float InlineSqrt(float x) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(x))); }
-float gDrawAxes[9];  // [0..2] reference axis, [3..5] fallback tangent, [6..8] fallback bitangent
+static float g_a0;   // DAT_016c9ba0
+static float g_a4;   // DAT_016c9ba4
+static float g_a8;   // DAT_016c9ba8
+static float g_ac;   // DAT_016c9bac
+static float g_b0;   // DAT_016c9bb0
+static float g_b4;   // DAT_016c9bb4
+static float g_b8;   // DAT_016c9bb8
+static float g_bc;   // DAT_016c9bbc
+static float g_c0;   // DAT_016c9bc0
 struct DrawParams {
     float v0, v1, v2;
     float v3, v4, v5;
@@ -1631,8 +1639,11 @@ struct cParticlesEffect_s00f7_a710 {       // size 0x238
 // ---- items of slice s00f7a710 end
 
 // ---- items of slice s00f7b520 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int gSwarmCommandTemplate[5];
-int gSwarmCommandTable[8];
+extern "C" int   g_1675edc;                  // 0x01675edc
+extern "C" int   g_1675ee0;                  // 0x01675ee0
+extern "C" int   g_1675ee8;                  // 0x01675ee8
+extern "C" int   g_1675eec;                  // 0x01675eec
+extern "C" int   g_1676430[8];               // 0x01676430  command table
 extern "C" int*  g_16c9b68;                  // 0x016c9b68  free node list head
 extern "C" char  g_16c9b58;                  // 0x016c9b58  FixedAllocatorBase
 extern "C" int   g_15b0ebc[];               // 0x015b0ebc  per-type step callback table
@@ -2829,7 +2840,7 @@ float CCubeQuery::QueryD(const V4* dir)
     V4 camLoc;
     V4 camDir;
 
-    Matrix33Assign(m, gCubeQueryMatrix);
+    Matrix33Assign(m, &DAT_016c9a20);
     GetCameraLocationInfo(mpViewer, &camLoc, 0, 0, 0);
     GetCameraDirInfo(mpViewer, &camDir);
 
@@ -3241,14 +3252,14 @@ extern "C" void BuildDrawParams2(int param_1, EffectObject* p, DrawParams* out)
             FUN_00a7d6b0((char*)param_1 + 0xb0, 0, &cx);
             FUN_00a7d6b0((char*)param_1 + 0xe8, 0, &cx);
         }
-        float d = cy * gDrawAxes[2] - cz * gDrawAxes[1];
-        float e = cz * gDrawAxes[0] - cx * gDrawAxes[2];
-        float f = cx * gDrawAxes[1] - cy * gDrawAxes[0];
+        float d = cy * g_a8 - cz * g_a4;
+        float e = cz * g_a0 - cx * g_a8;
+        float f = cx * g_a4 - cy * g_a0;
         float len = InlineSqrt(f * f + e * e + d * d);
         if (len <= 0.0001f) {
-            out->v0 = gDrawAxes[3]; out->v1 = gDrawAxes[4]; out->v2 = gDrawAxes[5];
-            out->v3 = gDrawAxes[6]; out->v4 = gDrawAxes[7];
-            len = gDrawAxes[8];
+            out->v0 = g_ac; out->v1 = g_b0; out->v2 = g_b4;
+            out->v3 = g_b8; out->v4 = g_bc;
+            len = g_c0;
         } else {
             float inv = 1.0f / len;
             float nx = inv * d;
@@ -3257,9 +3268,9 @@ extern "C" void BuildDrawParams2(int param_1, EffectObject* p, DrawParams* out)
             float nz = f * inv;
             o[1] = ny;
             o[2] = nz;
-            float bx = o[2] * gDrawAxes[1] - o[1] * gDrawAxes[2];
-            float by = o[0] * gDrawAxes[2] - o[2] * gDrawAxes[0];
-            float bz = o[1] * gDrawAxes[0] - o[0] * gDrawAxes[1];
+            float bx = o[2] * g_a4 - o[1] * g_a8;
+            float by = o[0] * g_a8 - o[2] * g_a0;
+            float bz = o[1] * g_a0 - o[0] * g_a4;
             o[3] = bx;
             o[4] = by;
             len = bz;
@@ -3275,7 +3286,7 @@ extern "C" void BuildDrawParams2(int param_1, EffectObject* p, DrawParams* out)
     }
     case 6: {
         float* b = o + 3;
-        b[0] = gDrawAxes[0]; b[1] = gDrawAxes[1]; b[2] = gDrawAxes[2];
+        b[0] = g_a0; b[1] = g_a4; b[2] = g_a8;
         FUN_00a7d6b0((char*)param_1 + 0xb0, 0, b);
         FUN_00a7d6b0((char*)param_1 + 0xe8, 0, b);
         float* pa = *(float**)((char*)param_1 + 0x30);
@@ -4211,8 +4222,8 @@ void Swarm_s00f7_b520::FUN_00f7bd70()
         if (*(int*)(s + 0x218) == 0 ||
             (*(float*)(n + 8) < *(float*)(n + 0xc) &&
              ((*(u32*)(*(int*)(s + 0x24) + 8) >> 0x1b & 1) == 0))) {
-            *(PoolNode**)n = sPool.mpFreeHead;
-            sPool.mpFreeHead = (PoolNode*)n;
+            *(int**)n = g_16c9b68;
+            g_16c9b68 = (int*)n;
         } else {
             FUN_00f7a5d0(n);
             if (*(int*)(s + 0x218) != 0 && *(int*)(s + 0x20) == 0 &&
@@ -4253,13 +4264,13 @@ void FUN_00f7be60(void)
     local[0] = 0;
     local[1] = (int)&FUN_00f74480;
     local[2] = (int)&FUN_00f7be20;
-    local[3] = gSwarmCommandTemplate[0];
-    local[4] = gSwarmCommandTemplate[1];
+    local[3] = g_1675edc;
+    local[4] = g_1675ee0;
     local[5] = 0;
-    local[6] = gSwarmCommandTemplate[3];
-    local[7] = gSwarmCommandTemplate[4];
-    memcpy((void*)gSwarmCommandTable, local, sizeof(local));
-    gSwarmCommandTable[0] = (int)(void (*)(char))&FUN_00f79bb0;
+    local[6] = g_1675ee8;
+    local[7] = g_1675eec;
+    memcpy((void*)g_1676430, local, sizeof(local));
+    g_1676430[0] = (int)(void (*)(char))&FUN_00f79bb0;
 }
 
 // @ 0x00f7bef0

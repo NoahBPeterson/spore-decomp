@@ -16,6 +16,13 @@ extern "C" void FUN_00c6c390();
 extern "C" void FUN_00c843f0();
 extern "C" void FUN_00c85460();
 extern "C" void FUN_00c86560();
+extern "C" char g_14734f8[];
+extern "C" char g_1473500[];
+extern "C" char g_1473508[];
+extern "C" char g_147351c[];
+extern "C" char g_1579db4[];
+extern "C" char g_1579df0[];
+extern "C" char g_1579e2c[];
 
 #include "EA/ResourceMan/Key.h"
 #include "game/types.h"
@@ -172,12 +179,11 @@ struct PropDesc {
     void* mFn34;   // +0x34
     void* mFn38;   // +0x38
 };
-// The four property descriptors of cSolarSystem, laid out as one table.
-PropDesc gSolarSystemProps[4];
-extern const float kHitSphereMaxRange = 3.402823466e+38f;
 // ---- items of slice s01351ae0 end
 
 // ---- items of slice s00c830f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" uint8_t g_1579d78;                             // 0x01579d78
+extern float g_147346c;                                   // 0x0147346c
 void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags,
                    const char* file, int line);                                   // 0x00f473a0
 void operator delete[](void* p);                                                 // 0x00f47380
@@ -1448,7 +1454,7 @@ bool cISerializableObject::Write(void* stream)
     StreamSub* sub = ((StreamObj*)stream)->GetSub();
     WriteUint32_00c83b90(sub->GetIO(), 0x38cf949);
     cVarListSerializer ser;
-    ser.Ctor((char*)this - 8, gSolarSystemProps, 0x1a80d26);
+    ser.Ctor((char*)this - 8, &g_1579d78, 0x1a80d26);
     return ser.Serialize(stream);
 }
 
@@ -1520,7 +1526,7 @@ void cSolarSystem_s00c8_30f0::ActivateHitSpheres(bool activate)
                 cHitSphere* sphere = noun ? (cHitSphere*)noun->v0c(0x32f9777) : 0;
                 body->mHitSphere = sphere;
                 body->mHitSphere->SetTransform(&body->mPosition, body->mHitSphereSize);
-                body->mHitSphere->SetRange(0.0f, kHitSphereMaxRange);
+                body->mHitSphere->SetRange(0.0f, g_147346c);
                 body->mHitSphere->SetOwner(body);
             }
         }
@@ -2328,7 +2334,7 @@ void cSolarSystem_s00c8_6aa0::Destroy()
 void FUN_013526b0(void)
 {
     PropDesc d;
-    d.mName = "mPlanets";
+    d.mName = (const char*)g_147351c;
     d.mHash = 0x38cfa88;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -2340,9 +2346,9 @@ void FUN_013526b0(void)
     d.mFn34 = (void*)FUN_00b6f860;
     d.mFn38 = (void*)FUN_00c6c390;
     d.mType = 0x10;
-    gSolarSystemProps[0] = d;
+    *(PropDesc*)&g_1579d78 = d;
 
-    d.mName = "mCelestialBodies";
+    d.mName = (const char*)g_1473508;
     d.mHash = 0x38cfad9;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -2354,9 +2360,9 @@ void FUN_013526b0(void)
     d.mFn34 = (void*)FUN_00b6f860;
     d.mFn38 = (void*)FUN_00c6c390;
     d.mType = 0x24;
-    gSolarSystemProps[1] = d;
+    *(PropDesc*)g_1579db4 = d;
 
-    d.mName = "mStar1";
+    d.mName = (const char*)g_1473500;
     d.mHash = 0x38cfae4;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -2368,9 +2374,9 @@ void FUN_013526b0(void)
     d.mFn34 = (void*)FUN_00b6f550;
     d.mFn38 = (void*)FUN_00ac8050;
     d.mType = 0x38;
-    gSolarSystemProps[2] = d;
+    *(PropDesc*)g_1579df0 = d;
 
-    d.mName = "mStar2";
+    d.mName = (const char*)g_14734f8;
     d.mHash = 0x38cfafe;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -2382,5 +2388,5 @@ void FUN_013526b0(void)
     d.mFn34 = (void*)FUN_00b6f550;
     d.mFn38 = (void*)FUN_00ac8050;
     d.mType = 0x3c;
-    gSolarSystemProps[3] = d;
+    *(PropDesc*)g_1579e2c = d;
 }

@@ -1,1 +1,2 @@
 0168a478 gLastEntryId
+0168a488 gEmptyKey

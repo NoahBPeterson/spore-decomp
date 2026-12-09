@@ -1,0 +1,3 @@
+0167af18 gSurfaceAltUp
+0167aef4 gSurfaceDefaultUp
+0167aec4 gSurfaceOrigin

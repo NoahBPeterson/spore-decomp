@@ -7,7 +7,7 @@
 #include "SP/cJob.h"
 
 // unnamed retail callees and globals (address in the comment)
-uint8_t gSaveAreaFlag;  // 0x16046d8
+extern uint8_t g_16046d8;
 #include <intrin.h>
 #include <wchar.h>
 #include "SP/cPropertyList.h"
@@ -232,7 +232,8 @@ extern "C" float __cdecl sinf(float);
 extern "C" float __cdecl cosf(float);
 extern "C" float __cdecl sqrtf(float);
 extern "C" unsigned int __cdecl strlen(const char*);
-extern float DAT_016062c0;
+extern float DAT_016063f8[9];
+extern float DAT_016062b8, DAT_016062bc, DAT_016062c0;
 extern const char DAT_015311fc;
 typedef unsigned int DWORD;
 typedef unsigned int LCID;
@@ -376,10 +377,10 @@ struct cTransform {
     void PreRotateX(float angle);                                   // 0x005a2d90
     void PreRotateY(float angle);                                   // 0x004099b0
 };
+extern const float        DAT_016062b8_s006b_a2f0;                             // 0x16062b8
+extern const float        DAT_016062bc_s006b_a2f0;                             // 0x16062bc
 extern const unsigned int DAT_016062c0_s006b_a2f0;                             // 0x16062c0
-float   gIdentityTransformTy;   // 0x16062b8
-float   gIdentityTransformTz;   // 0x16062bc
-Matrix3 gIdentityRotation;      // 0x16063f8
+extern const Matrix3      DAT_016063f8_s006b_a2f0;                             // 0x16063f8
 void* __cdecl FUN_00453b20(Matrix3*, int, float);                   // builds a Matrix3
 void* __cdecl FUN_0069b1c0(void*, int, int);                        // 0x0069b1c0
 Matrix3* __cdecl FUN_006ba620(Matrix3* dst, const float* other);
@@ -536,7 +537,7 @@ class cString_s006b_b1c0 { public:
 // @ 0x006b1d40
 void SetSaveAreaFlag(uint8_t b)
 {
-  gSaveAreaFlag = b;
+  g_16046d8 = b;
 }
 
 // @ 0x006b42f0
@@ -740,12 +741,12 @@ uint32_t BasisM::Save(void* io)
 // @ 0x006b9230
 uint32_t BasisM::Load(void* io)
 {
-    row0[0] = gIdentityRotation.m[0]; row0[1] = gIdentityRotation.m[1]; row0[2] = gIdentityRotation.m[2];
-    row1[0] = gIdentityRotation.m[3]; row1[1] = gIdentityRotation.m[4]; row1[2] = gIdentityRotation.m[5];
-    row2[0] = gIdentityRotation.m[6]; row2[1] = gIdentityRotation.m[7]; row2[2] = gIdentityRotation.m[8];
+    row0[0] = DAT_016063f8[0]; row0[1] = DAT_016063f8[1]; row0[2] = DAT_016063f8[2];
+    row1[0] = DAT_016063f8[3]; row1[1] = DAT_016063f8[4]; row1[2] = DAT_016063f8[5];
+    row2[0] = DAT_016063f8[6]; row2[1] = DAT_016063f8[7]; row2[2] = DAT_016063f8[8];
     m10 = 1.0f;
-    f4 = gIdentityTransformTy;
-    f8 = gIdentityTransformTz;
+    f4 = DAT_016062b8;
+    f8 = DAT_016062bc;
     mc = DAT_016062c0;
     flags = 0;
     count = 0;
@@ -948,12 +949,12 @@ void XForm2::PreRotateX(float angle)
 {
     cTransform t;
     t.tx = 0.0f;
-    t.ty = gIdentityTransformTy;
-    t.tz = gIdentityTransformTz;
+    t.ty = DAT_016062b8_s006b_a2f0;
+    t.tz = DAT_016062bc_s006b_a2f0;
     t.flags = (uint16_t)DAT_016062c0_s006b_a2f0;
     t.modCount = (uint16_t)(DAT_016062c0_s006b_a2f0 >> 16);
     t.scale = DAT_01485720;
-    t.rot.Assign(&gIdentityRotation);
+    t.rot.Assign(&DAT_016063f8_s006b_a2f0);
     t.PreRotateX(angle);
 
     if ((flags & 2) == 0) {
@@ -975,12 +976,12 @@ void XForm2::PreRotateY(float angle)
 {
     cTransform t;
     t.tx = 0.0f;
-    t.ty = gIdentityTransformTy;
-    t.tz = gIdentityTransformTz;
+    t.ty = DAT_016062b8_s006b_a2f0;
+    t.tz = DAT_016062bc_s006b_a2f0;
     t.flags = (uint16_t)DAT_016062c0_s006b_a2f0;
     t.modCount = (uint16_t)(DAT_016062c0_s006b_a2f0 >> 16);
     t.scale = DAT_01485720;
-    t.rot.Assign(&gIdentityRotation);
+    t.rot.Assign(&DAT_016063f8_s006b_a2f0);
     t.PreRotateY(angle);
 
     if ((flags & 2) == 0) {

@@ -2,3 +2,5 @@
 016f6e38 gpCameraLightParams
 016f6ec8 gpShaderTime
 016f6ed8 gUseDirectionMatrix
+01632c08 gFallbackShaderVec4
+016f85ac g_transform

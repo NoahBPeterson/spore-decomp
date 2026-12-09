@@ -11,3 +11,4 @@
 016b2434 gWeightProps
 016b277c gEncounterScaleFieldDefs
 016b2e0c gStartTileFieldDefs
+016b3998 sLayerDataKey

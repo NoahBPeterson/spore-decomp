@@ -12,3 +12,7 @@
 015827f0 gGroundClearance
 0169df20 gIdentityRotation
 0169df44 gCameraForwardAxis
+0169df50 gCameraRightAxis
+0169deb0 gCameraZeroVec
+0169de9c gLastClearCameraParams
+0169de90 gStartCameraParams

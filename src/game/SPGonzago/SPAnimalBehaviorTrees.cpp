@@ -2368,7 +2368,7 @@ extern float g_kThirty;     // 0x014853bc 30.0f
 extern float g_kZeroV;      // 0x0169f03c
 extern float g_kZeroV2;     // 0x0169f040
 extern float g_kZeroV3;     // 0x0169f044
-uint32_t gAnimEventKey = 0xa221b6e5u;  // animation event key handed to WaitForAnimEventOrEnd
+extern uint32_t g_1590c3c;  // 0x01590c3c animation event key handed to WaitForAnimEventOrEnd
 void* __cdecl FUN_00d51660();                                   // 0x00d51660
 int32_t __fastcall FUN_008e7f80(void* pCombatant);               // 0x008e7f80 damage state
 class behavior_stimuli_s00d8_4c50 {
@@ -2674,7 +2674,7 @@ extern const float kSixty;        // 0x013ebc4c  60.0
 extern const float kFifty;        // 0x013f1cac  50.0
 extern const float kPointNine;    // 0x013ec4b4  0.9
 extern const float kHalf;         // 0x01471064  0.5
-extern float kFloatMax;           // 0x0147c030  FLT_MAX (retail keeps it in .rdata; a const definition lets cl pool the literal FLT_MAX with it)
+extern const float kFloatMax;     // 0x0147c030  FLT_MAX
 extern const float kZero;         // 0x01485378  0.0
 extern const float kPropDefault;  // 0x014853bc  default death time
 extern const float kEffect14;     // 0x0169f03c
@@ -4587,6 +4587,7 @@ bool __fastcall IsEditorActionAvailableFast(cEditorGameObject* p); // 0x00c0bb90
 // ---- items of slice s00d79470 end
 
 // ---- items of slice s00aed700 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern int                   g_015b751c;     // 0x015b751c (mTargetPlanetIndex)
 struct StarRef;                      // opaque star handle (empire +0x84)
 struct cPlanetRecord;
 struct cPlanetRef;
@@ -4783,14 +4784,7 @@ struct cAttackRequestPlanets {
     cPlanetRecord** mpBegin;         // 0x016decac
     cPlanetRecord** mpEnd;           // 0x016decb0
 };
-namespace SP {
-struct cAttackRequestConversationData {
-    static int mTargetPlanetIndex;
-    static cAttackRequestPlanets mAttackRequestPlanets;
-};
-int cAttackRequestConversationData::mTargetPlanetIndex = -1;
-cAttackRequestPlanets cAttackRequestConversationData::mAttackRequestPlanets;
-}
+extern cAttackRequestPlanets g_016decac;     // 0x016decac
 extern cSimulatorUniverse*   g_016dc798;     // 0x016dc798 (cSimulatorUniverse::sInstance)
 cSPSimulatorSpaceGame*  GetUFOSimulator();           // 0x00ffbe50
 cSPMissionManager*      GetMissionManager();         // 0x00feb9f0
@@ -5309,10 +5303,12 @@ struct AltNode {
 // ---- items of slice s00d83230 end
 
 // ---- items of slice s00d89430 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct ZeroVector3 { float x, y, z; };
-ZeroVector3 gZeroVector;
+extern float g_169f03c;
+extern float g_169f040;
+extern float g_169f044;
 extern float g_1470f1c;
 extern float g_13ec4b4;
+extern float g_147c030;
 void operator_delete__(void* p);
 struct cBehaviorTreeObj {
     void FUN_00bcb430();
@@ -5359,13 +5355,13 @@ namespace SP {
 extern const float  g_13eecd8;          // 0x013eecd8  20.0
 }
 namespace SP {
-extern const double kStopDistanceSpread;          // 0x013f5650  4.0 (double)
+extern const double g_13f5650;          // 0x013f5650  4.0 (double)
 }
 namespace SP {
-extern const double kStopDistanceMin;          // 0x013f5628  3.0 (double)
+extern const double g_13f5628;          // 0x013f5628  3.0 (double)
 }
 namespace SP {
-extern const double kStopDistanceMax;          // 0x0147c060  7.0 (double)
+extern const double g_147c060;          // 0x0147c060  7.0 (double)
 }
 namespace SP {
 const uint32_t      g_orderNodeType = 0x018eb45e;
@@ -5686,9 +5682,13 @@ inline void FreeOwnedBuffer_s00d8_9430(void* p)
 // ---- items of slice s00d89430 end
 
 // ---- items of slice s00d8b220 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" float DAT_0169f03c;      // creature colour, red
+extern "C" float DAT_0169f040;      // creature colour, green
+extern "C" float DAT_0169f044;      // creature colour, blue
 extern "C" float DAT_01485720;      // 1.0f
 extern "C" float DAT_01470f1c;      // 2.0f
 extern "C" float DAT_013ec4b4;      // 0.9f
+extern "C" float DAT_0147c030;      // FLT_MAX
 extern "C" float DAT_015d9c6c;      // float of an empty property variant
 extern "C" float DAT_01486110;      // reload default A
 extern "C" float DAT_013f0e84;      // reload default B
@@ -5741,6 +5741,11 @@ struct cModifiers {
         return ((bool(__thiscall*)(void*, u32, const Variant_s00d8_b220**))VFUNC(this, 0x24))(this, hash, ppOut);
     }
 };
+struct cCreatureModeStrategy_s00d8_b220 {                // singleton @ 0x0169e294
+    u8             mPad00[0xb4];
+    cModifiers*    mpModifiers;               // +0xb4
+};
+extern "C" cCreatureModeStrategy_s00d8_b220* DAT_0169e294;
 struct cGameNounManager_s00d8_b220 {                     // SP::NounManager() 0x00b3d300
     void* GetAvatar();                        // 0x00b1fdb0
 };
@@ -6362,7 +6367,7 @@ struct Property {
 };
 struct cCreatureModeStrategy_s00d8_f7a0 {                // singleton @0x0169e294
     u8    m_pad00[0xb4];
-    cModifiers* m_pPropOwner;                 // +0xb4  property-list owner
+    void* m_pPropOwner;                       // +0xb4  property-list owner
 };
 struct cSPCreatureBase_s00d8_f7a0 {
     void*  m_vftable;                          // +0x000
@@ -6624,13 +6629,13 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
     cEmpire* player = GetPlayerEmpire();
     if (a) {
         if (b) {
-            int n = (SP::cAttackRequestConversationData::mAttackRequestPlanets.mpEnd - SP::cAttackRequestConversationData::mAttackRequestPlanets.mpBegin);
+            int n = (g_016decac.mpEnd - g_016decac.mpBegin);
             if (n >= 1) out[4] |= 0x1000;
             if (n >= 2) out[4] |= 0x2000;
             if (n >= 3) out[4] |= 0x4000;
             if (n >= 4) out[4] |= 0x8000;
-            if (SP::cAttackRequestConversationData::mAttackRequestPlanets.mpBegin != SP::cAttackRequestConversationData::mAttackRequestPlanets.mpEnd && SP::cAttackRequestConversationData::mTargetPlanetIndex != -1) {
-                cPlanetRecord* rec = SP::cAttackRequestConversationData::mAttackRequestPlanets.mpBegin[SP::cAttackRequestConversationData::mTargetPlanetIndex];
+            if (g_016decac.mpBegin != g_016decac.mpEnd && g_015b751c != -1) {
+                cPlanetRecord* rec = g_016decac.mpBegin[g_015b751c];
                 int cost = GetSpaceEconomyTuning()->CalcAttackRequestCost(StarManager()->LookupPlanetRecord(rec));
                 if (cost <= player->GetMoney())
                     out[4] |= 0x10000;
@@ -10546,6 +10551,8 @@ bool __cdecl FUN_00d81b60(cSPCreatureBase_s00d8_1940* c, u32, u32, u32 flags, u3
   return true;
 }
 
+extern "C" char g_147c040[];   // 0x0147c040
+extern "C" char g_147c048[];   // 0x0147c048
 
 // @ 0x00d82040
 LOUNGE_Node* __cdecl FindGuardOrLoungeGroup(cSPCreatureBase_s00d8_1940* c, u8 onlyGuard)
@@ -10555,7 +10562,7 @@ LOUNGE_Node* __cdecl FindGuardOrLoungeGroup(cSPCreatureBase_s00d8_1940* c, u8 on
     cNearNoun_s00d8_1940* noun = c->Get();
     if (noun->UnbrokenEggsInNest())
       return FUN_00bc9b00()->Insert(0x4472a59, noun->mWorld_110,
-                                    (const char*)0x18eb45e, "Guard");
+                                    (const char*)0x18eb45e, g_147c048);
 
     if (noun->mCount_10c > 0) {
       result = FUN_00bc9b00()->FindItem(0x4472a59, (bool (__cdecl*)(void*, void*))FUN_00d7b290, c);
@@ -10581,7 +10588,7 @@ LOUNGE_Node* __cdecl FindGuardOrLoungeGroup(cSPCreatureBase_s00d8_1940* c, u8 on
       u32 n = SseRoundToInt(f);
       n = MaxRef(n, 1u);
       return FUN_00bc9b00()->Insert(0x439e33e, n, (const char*)0x18eb45e,
-                                    "Lounge");
+                                    g_147c040);
     }
     return result;
   } else {
@@ -11219,7 +11226,7 @@ bool __cdecl FUN_00d84dc0(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint3
         return bResult;
 
     int32_t nEvent = 0;
-    if (!pCreature->WaitForAnimEventOrEnd(gAnimEventKey, &nEvent, -1, 0, 1))
+    if (!pCreature->WaitForAnimEventOrEnd(g_1590c3c, &nEvent, -1, 0, 1))
         return bResult;
 
     pCtx->mb04 = true;
@@ -13109,13 +13116,13 @@ bool FIND_STUFF_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, uint32_t 
     st->mTimer = g_1473c70_s00d8_9430;
     st->mState = c->mpBehavior->IsSourceAtEnd() ? 0 : 2;
 
-    double spread = g_random_s00d8_9430.RandomDoubleUniform() * kStopDistanceSpread + kStopDistanceMin;
-    st->mStopDistance = min(max(spread, kStopDistanceMin), kStopDistanceMax);
+    double spread = g_random_s00d8_9430.RandomDoubleUniform() * g_13f5650 + g_13f5628;
+    st->mStopDistance = min(max(spread, g_13f5628), g_147c060);
 
     LocoRequest req;
-    req.mDirection.x = gZeroVector.x;
-    req.mDirection.y = gZeroVector.y;
-    req.mDirection.z = gZeroVector.z;
+    req.mDirection.x = g_169f03c;
+    req.mDirection.y = g_169f040;
+    req.mDirection.z = g_169f044;
     req.mf20 = g_1485720;
     req.mf60 = g_1470f1c;
     req.mf64 = g_13ec4b4;
@@ -13128,7 +13135,7 @@ bool FIND_STUFF_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, uint32_t 
     req.mf54 = 0.0f;
     req.mf58 = 0.0f;
     req.m5c = 0;
-    req.mf68 = kFloatMax;
+    req.mf68 = g_147c030;
     req.mf6c = 0.0f;
     req.m70 = 0;
     c->mLoco.NavRequest(&req);
@@ -13754,9 +13761,9 @@ bool FUN_00d8b220(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, void* 
     req.mpBegin    = 0;
     req.mpEnd      = 0;
     req.mpCapacity = 0;
-    req.mfColorR   = gZeroVector.x;
-    req.mfColorG   = gZeroVector.y;
-    req.mfColorB   = gZeroVector.z;
+    req.mfColorR   = DAT_0169f03c;
+    req.mfColorG   = DAT_0169f040;
+    req.mfColorB   = DAT_0169f044;
     req.mfOne      = DAT_01485720;
     req.mZero24    = 0;
     req.mbFlag4c   = 0;
@@ -13766,7 +13773,7 @@ bool FUN_00d8b220(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, void* 
     req.mZero5c    = 0;
     req.mfTime60   = DAT_01470f1c;
     req.mfRate64   = DAT_013ec4b4;
-    req.mfLimit68  = kFloatMax;
+    req.mfLimit68  = DAT_0147c030;
     req.mfZero6c   = 0.0f;
     req.mZero70    = 0;
 
@@ -13782,8 +13789,8 @@ bool FUN_00d8b220(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, void* 
 void ReloadModifierTuning()
 {
     cModifiers* pModifiers = 0;
-    if (_spInstance_cCreatureModeStrategy != 0)
-        pModifiers = _spInstance_cCreatureModeStrategy->m_pPropOwner;
+    if (DAT_0169e294 != 0)
+        pModifiers = DAT_0169e294->mpModifiers;
 
     float valueA = GetPropFloat(pModifiers, 0x4247bf2b, DAT_01486110);
     float valueB = GetPropFloat(pModifiers, 0x703b9a9d, DAT_013f0e84);
@@ -13813,9 +13820,9 @@ bool FUN_00d8b4c0(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, void* 
     req.mpBegin    = 0;
     req.mpEnd      = 0;
     req.mpCapacity = 0;
-    req.mfColorR   = gZeroVector.x;
-    req.mfColorG   = gZeroVector.y;
-    req.mfColorB   = gZeroVector.z;
+    req.mfColorR   = DAT_0169f03c;
+    req.mfColorG   = DAT_0169f040;
+    req.mfColorB   = DAT_0169f044;
     req.mfOne      = DAT_01485720;
     req.mZero24    = 0;
     req.mbFlag4c   = 0;
@@ -13825,7 +13832,7 @@ bool FUN_00d8b4c0(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, void* 
     req.mZero5c    = 0;
     req.mfTime60   = DAT_01470f1c;
     req.mfRate64   = DAT_013ec4b4;
-    req.mfLimit68  = kFloatMax;
+    req.mfLimit68  = DAT_0147c030;
     req.mfZero6c   = 0.0f;
     req.mZero70    = 0;
 
@@ -15791,12 +15798,4 @@ bool __cdecl EAT_BUNDLE_Tick(cSPCreatureBase_s00d9_bee0* c, int, int, int, int, 
         return false;
     }
     return true;
-}
-
-// Read-only constants, defined after every use so cl keeps them as loads from the data section, as retail does.
-extern float kFloatMax = FLT_MAX;
-namespace SP {
-extern const double kStopDistanceSpread = 4.0;
-extern const double kStopDistanceMin = 3.0;
-extern const double kStopDistanceMax = 7.0;
 }

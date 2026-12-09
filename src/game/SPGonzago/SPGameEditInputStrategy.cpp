@@ -328,6 +328,7 @@ struct cCommandGameplayMarkerTemplate : cCommandGameplayMarker_s00d1_4460 {
 // ---- items of slice s00d14460 end
 
 // ---- items of slice s00d15440 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" wchar_t DAT_01479b30[] = L"LevelEditor";// 0x01479b30  tuning set name
 extern "C" void* SP_cPlanetModel_DirectionToSurfacePosition(void* pModel, void* pOut, void* pDir);
 extern "C" void* SP_cPlanetModel_BuildSurfaceOrientation(void* pModel, void* pOut, void* pPos);
 typedef unsigned char  u8;
@@ -347,15 +348,18 @@ typedef Obj* (__thiscall *Fn_p_p)(void*);
 typedef Obj* (__thiscall *Fn_p_pi)(void*, int);
 typedef bool  (__thiscall *Fn_b_p)(void*);
 typedef bool  (__thiscall *Fn_b_pui)(void*, u32, void**);
-extern "C" wchar_t DAT_01479b30[] = L"LevelEditor";// 0x01479b30  tuning set name
-struct cMarkerSet { void* mpOwner; int* mpEntriesBegin; int* mpEntriesEnd; };
-cMarkerSet gMarkerSet;                             // 0x0169dc64  current marker owner and its entry vector
+extern "C" float DAT_0169dc28 = 0.0f;              // 0x0169dc28  selection anchor (x)
+extern "C" float DAT_0169dc2c = 0.0f;              // 0x0169dc2c  selection anchor (y)
+extern "C" float DAT_0169dc30 = 0.0f;              // 0x0169dc30  selection anchor (z)
+extern "C" void* DAT_0169dc64 = 0;                 // 0x0169dc64  current marker owner
+extern "C" int*  DAT_0169dc68 = 0;                 // 0x0169dc68  marker entry vector begin
+extern "C" int*  DAT_0169dc6c = 0;                 // 0x0169dc6c  marker entry vector end
 extern "C" float DAT_013ec4b8 = 1e-08f;            // 0x013ec4b8  normalisation epsilon
 extern "C" float DAT_013ec478 = 0.05f;             // 0x013ec478  spin step (radians)
 extern "C" float DAT_01470f1c = 2.0f;              // 0x01470f1c  squared-scale constant
 extern "C" float DAT_014763b8 = 0.0f;              // 0x014763b8  label area (w)
 extern "C" float DAT_013ebc4c = 0.0f;              // 0x013ebc4c  label area (h)
-extern const float kLabelXAdvance = 160.0f;        // 0x013f08e8
+extern "C" float DAT_013f08e8 = 160.0f;            // 0x013f08e8  label x advance
 extern "C" float DAT_01486ebc = 250.0f;            // 0x01486ebc  combo box width
 extern "C" float DAT_013eecd8 = 20.0f;             // 0x013eecd8  combo box height
 extern "C" float DAT_01479c0c = 270.0f;            // 0x01479c0c  combo box y advance
@@ -477,12 +481,7 @@ struct cGameEditInputStrategy {
 // ---- items of slice s00d160c0 end
 
 // ---- items of slice s00d16f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const uint32_t kHandledMessageIds[0x23] = {   // 0x01479b60
-    0x00f62def, 0x015ccac2, 0x03d0891e, 0x01270f6b, 0x01271936, 0x0127433b, 0x0127e78c, 0x0127ec9d,
-    0x02afab18, 0x03a86a56, 0x03a86a57, 0x04f64c5d, 0x0137c407, 0xb2baae85, 0x92baae9b, 0xb2ba6adb,
-    0x12ba6ae8, 0x02afab07, 0x32b9318d, 0x03a86a8e, 0x04f65079, 0x52ba744d, 0x01380379, 0x00000009,
-    0x0158b25b, 0x0158b25c, 0x0158b25d, 0x0244aaa4, 0x02943a9f, 0x01cbf999, 0x01cbf99a, 0x02a65b79,
-    0x00e39174, 0x00e615bf, 0x00fc6f3b };
+extern uint32_t g_01479b60[];                 // 0x01479b60  handler id table (0x23 entries)
 extern void*    g_01440aec;                   // 0x01440aec  element container base
 extern uint32_t FNV1_String16(const wchar_t* text, uint32_t seed, int mode);  // 0x00932f30
 extern uint32_t FUN_00d15b30(uint32_t markerType);            // 0x00d15b30 GetGameplayMarkerClassId
@@ -689,7 +688,7 @@ public:
     char        mPadE4[0x104 - 0xe4];
     cUiObject*  mpServer;                     // +0x104  handler registration installed on the server
     cUiObject*  mpHandlerTarget;              // +0x108
-    const uint32_t* mpHandlerTable;           // +0x10c  the id table at 0x01479b60
+    void*       mpHandlerTable;               // +0x10c  the id table at 0x01479b60
     int         mHandlerCount;                // +0x110
     uint32_t    mField114;                    // +0x114
 
@@ -1167,9 +1166,10 @@ public:
 
 // ---- items of slice s00d178a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void operator_delete__(void* p);            // 0x00f47380
-float             gTwoPi;                          // 0x0169dc94  two pi (set at startup)
+extern uint8_t    g_169dc20;                       // 0x0169dc20  "herd needs an update" flag
+extern float      g_f169dc94;                      // 0x0169dc94  two pi
 extern float      g_f1470f1c;                      // 0x01470f1c  2.0f
-float             gQuarterTurn = 1.5707964f;       // 0x01582664  pi / 2
+extern float      g_f1582664;                      // 0x01582664  half turn
 namespace eastl {
 class allocator_s00d1_78a0 {
 public:
@@ -1437,7 +1437,7 @@ public:
     void FUN_00d15440(Vector3* target);                               // 0x00d15440
     void FUN_00d16f40(Vector3* target);                               // 0x00d16f40
 };
-Vector3           gZeroVector;                     // 0x0169dc28  reference point offset, also the zero start of position sums
+extern Vector3    g_v169dc28;                      // 0x0169dc28  reference point offset
 extern Vector3    g_v169dc88;                      // 0x0169dc88  world up
 extern Vector3    g_v1582668;                      // 0x01582668  spin axis
 extern Vector3    g_v1582674;                      // 0x01582674  spin axis
@@ -1512,7 +1512,6 @@ struct Vec3c {                       // Vector3 with a user copy ctor (movss mem
     float x, y, z;
     Vec3c() {}
     Vec3c(const Vec3c& o) : x(o.x), y(o.y), z(o.z) {}
-    Vec3c(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
 };
 inline Vec3c Scale(const Vec3c& v, const float& s)
 {
@@ -1592,6 +1591,7 @@ struct cCameraCtl_s00d1_8df0 {
 };
 cCameraCtl_s00d1_8df0* GetCameraCtl_s00d1_8df0();                                   // 0x00b3d280
 bool __cdecl GetGameplayMarkerTypes(uint32_t id, uint32_t* pTypes);   // 0x00d16620
+extern Vec3c gZeroVec3;                                        // 0x0169dc28
 template <class T> struct AutoRefCount_s00d1_8df0 {
     T* mpObject;
     AutoRefCount_s00d1_8df0() : mpObject(0) {}
@@ -1609,7 +1609,7 @@ class cGameEditInputStrategy_s00d1_8df0 { public:
 // ---- items of slice s00d197a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t gIgnoreParam;           // 0x0158265c
 extern uint32_t gMarkerVisibilityMode;  // 0x0169dc1c
-uint8_t gTerraformModePending;       // 0x0169dc20  set when a herd is moved or the editor is reset; cleared by FUN_00d15100 after SetMode(1)
+extern uint8_t gEditorFlag20;           // 0x0169dc20
 extern uint8_t gEditorFlag21;           // 0x0169dc21
 #define VS1(n) virtual void n();
 #define VS4(n) VS1(n##0) VS1(n##1) VS1(n##2) VS1(n##3)
@@ -2405,8 +2405,8 @@ void __stdcall FUN_00d15100(int32_t nA, int32_t nB)
 {
     (void)nA;
     (void)nB;
-    if (gTerraformModePending) {
-        gTerraformModePending = 0;
+    if (*(uint8_t*)&g_169dc20) {
+        *(uint8_t*)&g_169dc20 = 0;
         cTerraformingManager* pManager = (cTerraformingManager*)SP_TerraformingManager();
         if (pManager)
             pManager->SetMode(1);
@@ -2584,7 +2584,7 @@ void SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15630(void* a1, float* pX, fl
     ((Fn_v_pi)VTSLOT(label, 0x14))(label, 1);
     c = ((Fn_p_p)VTSLOT(label, 0x10))(label); ((Fn_v_pff)VTSLOT(c, 0x64))(c, *pX, *pY);
 
-    *pX += kLabelXAdvance;
+    *pX += DAT_013f08e8;
 
     void* owner = mpFieldA8;
     void** pSlot = &(*(void***)owner)[0xd8 / 4];
@@ -2706,7 +2706,7 @@ void SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15980(void* a1, void* pObj)
 // @ 0x00d15a10
 void SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15a10(void* p)
 {
-    void* g = gMarkerSet.mpOwner;
+    void* g = DAT_0169dc64;
     if (g != 0) {
         Obj* q = (Obj*)((Fn_p_pi)VTSLOT(g, 0xc))(g, (int)0x01186577);
         if (q != 0)
@@ -2714,19 +2714,19 @@ void SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15a10(void* p)
             _ReadWriteBarrier();
     }
 
-    int* it = gMarkerSet.mpEntriesBegin;
+    int* it = DAT_0169dc68;
     int i = 0;
-    if (it != gMarkerSet.mpEntriesEnd) {
+    if (it != DAT_0169dc6c) {
         do {
             ((Fn_v_piii)VTSLOT(mpField88, 0x1c0))(mpField88, 0, i, 0);
             it += 3;
             ++i;
-        } while (it != gMarkerSet.mpEntriesEnd);
+        } while (it != DAT_0169dc6c);
     }
 
-    void* g2 = gMarkerSet.mpOwner;
+    void* g2 = DAT_0169dc64;
     if (g2 != 0) {
-        gMarkerSet.mpOwner = 0;
+        DAT_0169dc64 = 0;
         ((Fn_v_p)VTSLOT(g2, 4))(g2);
     }
 }
@@ -2801,9 +2801,9 @@ u32 __cdecl GetGameplayMarkerClassId(u32 classId)
 extern "C" void __cdecl FUN_00d15c00(char bForward)
 {
     Vec3 avg;
-    avg.x = gZeroVector.x;
-    avg.y = gZeroVector.y;
-    avg.z = gZeroVector.z;
+    avg.x = DAT_0169dc28;
+    avg.y = DAT_0169dc2c;
+    avg.z = DAT_0169dc30;
     int count = 0;
 
     void* selRaw = FUN_00d1bf00();
@@ -3141,12 +3141,12 @@ void cGameEditInputStrategy_s00d1_6f40::Activate()
     cUiObject* server = SP::MessageServer();
     mpServer = server;
     mpHandlerTarget = handlerTarget;
-    mpHandlerTable = kHandledMessageIds;
+    mpHandlerTable = g_01479b60;
     mHandlerCount = 0x23;
     mField114 = 0;
     if (server != 0 && handlerTarget != 0) {
         for (uint32_t i = 0; i < 0x23; i++)
-            server->v24(handlerTarget, kHandledMessageIds[i]);
+            server->v24(handlerTarget, g_01479b60[i]);
     }
 }
 
@@ -3241,7 +3241,7 @@ void cGameEditInputStrategy_s00d1_78a0::DoObjectManipulation(uint32_t action, cU
         if (mpSelectedObject.mpObject == 0)
             return;
 
-        Vector3 refPos = FUN_00b3d240()->GetPos(0, gZeroVector);
+        Vector3 refPos = FUN_00b3d240()->GetPos(0, g_v169dc28);
         cUiObject_s00d1_78a0* marker = RotateObject(&mpSelectedObject);
         if (marker == 0)
             return;
@@ -3291,15 +3291,15 @@ void cGameEditInputStrategy_s00d1_78a0::DoObjectManipulation(uint32_t action, cU
                     continue;
 
                 if (herd->mField160 != 0)
-                    gTerraformModePending = 1;
+                    g_169dc20 = 1;
                 herd->SetPosition(&placed);
 
                 Vector3 normal;
                 Vector3_Normalize(&normal, &placed);
                 Quaternion spinA;
                 Quaternion spinB;
-                FUN_0059b060(&spinA, &g_v1582668, gQuarterTurn);
-                FUN_0059b060(&spinB, &g_v1582674, gQuarterTurn);
+                FUN_0059b060(&spinA, &g_v1582668, g_f1582664);
+                FUN_0059b060(&spinB, &g_v1582674, g_f1582664);
                 Quaternion matrix;
                 FUN_007dcb00(&matrix, &spinA, &spinB);
                 Vector3 facing;
@@ -3323,7 +3323,7 @@ void cGameEditInputStrategy_s00d1_78a0::DoObjectManipulation(uint32_t action, cU
                         index = 0;
                     }
                     float radius = (float)ring * g_f1470f1c;
-                    float angle = ((float)index * gTwoPi) / (float)step;
+                    float angle = ((float)index * g_f169dc94) / (float)step;
                     Quaternion swing;
                     FUN_0059b060(&swing, &upDir, angle);
                     Vector3 offset;
@@ -3376,13 +3376,13 @@ void cGameEditInputStrategy_s00d1_78a0::DoObjectManipulation(uint32_t action, cU
     }
 
     case 0x127e78c: {
-        Vector3 pos = FUN_00b3d240()->GetPos(0, gZeroVector);
+        Vector3 pos = FUN_00b3d240()->GetPos(0, g_v169dc28);
         FUN_00d16f40(&pos);
         return;
     }
 
     case 0x127ec9d: {
-        Vector3 pos = FUN_00b3d240()->GetPos(0, gZeroVector);
+        Vector3 pos = FUN_00b3d240()->GetPos(0, g_v169dc28);
         FUN_00d15440(&pos);
         return;
     }
@@ -3430,7 +3430,7 @@ void SP::cGameEditInputStrategy_s00d1_8df0::DoSaveSelectedFile(eastl::string16_s
     if (pBegin == pEnd)
         return;
 
-    Vec3c sum(gZeroVector);
+    Vec3c sum(gZeroVec3);
     int count = 0;
     for (ISelectable** it = pBegin; it != pEnd; ++it) {
         if (*it) {
@@ -3669,7 +3669,7 @@ bool cGameEditInputStrategy_s00d1_97a0::HandleUIMessage(IWindow* pWindow, const 
             mpSelectedObjectManipulator = 0;
         }
         PrepareDialog();
-        gTerraformModePending = 1;
+        gEditorFlag20 = 1;
         mGameplayMarkerRoot->SetFlag(1, 0);
         return true;
     }

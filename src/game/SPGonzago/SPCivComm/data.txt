@@ -1,0 +1,4 @@
+01581d40 gCommAttributes
+01581db8 mCommFileID
+01581df4 mCommGroupID
+01581e30 mPosition

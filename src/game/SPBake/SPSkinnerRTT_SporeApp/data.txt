@@ -1,1 +1,2 @@
 015ded98 gShaderConsts
+015dea58 gRTTRenderStateDefaults

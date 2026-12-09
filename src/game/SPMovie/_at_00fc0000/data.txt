@@ -3,3 +3,7 @@
 014923a8 kRefFrameForMode
 01492cc8 kModeHasMotionVector
 014931f0 kPlaneForBlock
+016d941c gCopyPredictionBlock
+016d958c gIdctDcOnly
+016d9684 gIdctFull
+016d95ac gIdctSparse

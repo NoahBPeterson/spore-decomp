@@ -6,6 +6,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_2pi;    // 0x0155145c = 6.28318548f   (2*pi)
+extern float g_eps;    // 0x014479b0 = 1.0e-6f
 extern float g_m1;     // 0x013eb1bc = -1.0f
 extern float g_2;      // 0x01470f1c = 2.0f
 extern float g_half;   // 0x01471064 = 0.5f
@@ -22,6 +23,7 @@ using checkerlib::vector_3;
 // ---- items of slice s009cfd40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
 extern float g_2pi;    // 0x0155145c = 6.28318548f   (2*pi)
+extern float g_eps;    // 0x014479b0 = 1.0e-6f
 extern float g_m1;     // 0x013eb1bc = -1.0f
 extern float g_2;      // 0x01470f1c = 2.0f
 extern float g_half;   // 0x01471064 = 0.5f
@@ -242,20 +244,14 @@ static __inline const float& hkMax2(const float& a, const float& b)
 // ---- items of slice s009d0c90 end
 
 // ---- items of slice s009d1b40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int32_t gLayoutMode = 5;
-uint32_t gAtlasOffsetsEnabled = 1;
-uint8_t gShearCorrectionEnabled = 1;
-float gMinLengthSq = 1e-12f;
-float gExpClampThreshold = 0.0f;
-extern const float g_14479b0;   // 0x014479b0  1e-6f
-extern const float g_1551520;   // 0x01551520  3.0f
-extern float DAT_01551504;   // gait time scale
-float gAngleScaleHalfPi;   // pi/2, computed on first use
-float gAngleScaleLimit;   // 75 or 30 degrees by entry count, computed on first use
-uint32_t gAngleScaleInitFlags;   // bit 0: limit ready, bit 1: half pi ready
-float gSpeedScaleInvSqrt;   // 1/sqrt(domain constant), computed on first use
-uint32_t gSpeedScaleInitFlags;   // set once gSpeedScaleInvSqrt is ready
+extern int32_t  g_1550b6c;   // 0x01550b6c  layout mode (5 -> derive from game data)
+extern uint32_t g_15515dc;   // 0x015515dc  enable per-entry atlas offsets
+extern uint8_t  g_1551256;   // 0x01551256  enable per-entry shear correction
+extern float    g_166c680;   // 0x0166c680  lazily initialised: pi/2
+extern float    g_166c684;   // 0x0166c684  lazily initialised: 75deg / 30deg
+extern uint32_t g_166c688;   // 0x0166c688  lazy-init bit flags
 extern float    g_big;       // 0x014479b4  largest useful 1e6
+extern float    g_tiny;      // 0x01551258  1e-12
 struct Group                                        // 0x38 bytes
 {
     void*       head;                               // +0x00  object whose +0x110 is a float
@@ -473,7 +469,10 @@ struct Locomotion {
 // ---- items of slice s009d29b0 end
 
 // ---- items of slice s009d3950 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern float DAT_01551258;   // distance threshold
 extern float DAT_01551500;   // sqrt domain constant
+extern float DAT_01551504;   // gait time scale
+extern float  DAT_0166c69c;                             // sScale
 typedef unsigned char  uint8;
 typedef unsigned int   uint32;
 struct R30 {
@@ -577,13 +576,16 @@ struct AnimDyn {
     void   FUN_009d42b0(Obj2* p);                   // 0x009d42b0
 };
 template <class T> inline const T& eastl_max(const T& a, const T& b) { return (a < b) ? b : a; }
+extern uint32 DAT_0166c6a0;                             // its guard dword
 // ---- items of slice s009d3950 end
 
 // ---- items of slice s009d5600 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_1485720;   // 0x01485720  1.0f
 extern const float g_1485378;   // 0x01485378  0.0f
+extern const float g_14479b0;   // 0x014479b0  1e-6f
 extern const float g_1471064;   // 0x01471064  0.5f
 extern const float g_13ec488;   // 0x013ec488 -0.5f
+extern const float g_1551520;   // 0x01551520  3.0f
 extern const float g_13f89bc;   // 0x013f89bc  1e-5f
 extern const float g_15514e4;   // 0x015514e4  1.0f
 extern const float g_1551524;   // 0x01551524  0.1f
@@ -669,6 +671,8 @@ struct Ent
 
 // ---- items of slice s009d63e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_15514e0;    // 1.0f
+extern const float g_1447a38;    // 1.6651092f
+extern const float g_166c7d4;    // exp clamp threshold
 extern int         g_15509f0;
 typedef unsigned int u32;
 #define EASTL_FILE                                                            \
@@ -1383,7 +1387,7 @@ void HostR::FUN_009d0280()
     float dz = Y->f358 - X->f358;
     float d = sqrtf((dx * dx + dz * dz) + dy * dy);
     f28 = d;
-    if (d > 1e-6f) {
+    if (d > g_eps) {
         float f = (xlen * xlen - ylen * ylen + d * d) / ((d * xlen) * g_2);
         if (f > g_m1) {
             if (f > 1.0f)
@@ -1758,7 +1762,7 @@ void Layout::Apply(Src* s)
                 if ((int)limit <= (int)idx)
                     break;
                 uint8_t* e = g->items[i];
-                if (gAtlasOffsetsEnabled == 0 || s->WantsOffsets() == false)
+                if (g_15515dc == 0 || s->WantsOffsets() == false)
                 {
                     *(float*)(e + 0x60) = 0.0f;
                     *(void**)(e + 0x64) = 0;
@@ -1793,8 +1797,8 @@ void Layout::AlignLines()
 
     float lineH = ((fn + 2.0f) / fn) * b.ey;
 
-    uint32_t mode = (uint32_t)gLayoutMode;
-    if (gLayoutMode == 5)
+    uint32_t mode = (uint32_t)g_1550b6c;
+    if (g_1550b6c == 5)
     {
         uint8_t* a  = *(uint8_t**)((uint8_t*)f48 + 0x24);
         uint8_t* c8 = *(uint8_t**)(a + 0xc8);
@@ -2056,8 +2060,8 @@ float Layout::MinThickness(Vec3 v)
         {
             uint8_t* e = EntryOf(a, *p);
             float    r;
-            if (lens <= gMinLengthSq)
-                r = 1e-6f;
+            if (lens <= g_tiny)
+                r = g_eps;
             else
             {
                 float ac = *(float*)(e + 0xac);
@@ -2071,7 +2075,7 @@ float Layout::MinThickness(Vec3 v)
             ++p;
         } while (--cnt != 0);
     }
-    return (1e-6f > best) ? 1e-6f : best;
+    return (g_eps > best) ? g_eps : best;
 }
 
 // @ 0x009d2700
@@ -2079,13 +2083,13 @@ float Layout::AngleScale(float angle)
 {
     int n = (int)(ie - ib);
 
-    if ((gAngleScaleInitFlags & 1) == 0)
+    if ((g_166c688 & 1) == 0)
     {
-        gAngleScaleInitFlags |= 1;
-        gAngleScaleLimit = (n < 7) ? 1.30899692f : 0.52359879f;
+        g_166c688 |= 1;
+        g_166c684 = (n < 7) ? 1.30899692f : 0.52359879f;
     }
 
-    float best = gAngleScaleLimit;
+    float best = g_166c684;
     if (n > 0)
     {
         float    base = f84;
@@ -2097,14 +2101,14 @@ float Layout::AngleScale(float angle)
         {
             uint8_t* e     = EntryOf(a, *p);
             float    scale = base;
-            if (gShearCorrectionEnabled != 0)
+            if (g_1551256 != 0)
             {
-                if ((gAngleScaleInitFlags & 2) == 0)
+                if ((g_166c688 & 2) == 0)
                 {
-                    gAngleScaleInitFlags |= 2;
-                    gAngleScaleHalfPi = 1.57079637f;
+                    g_166c688 |= 2;
+                    g_166c680 = 1.57079637f;
                 }
-                float t = fabsf(angle) / gAngleScaleHalfPi;
+                float t = fabsf(angle) / g_166c680;
                 if (t > 1.0f)
                     t = 1.0f;
                 scale = base - ((*(float*)(e + 0xc0) * t) * t) * t;
@@ -2527,7 +2531,7 @@ float Locomotion::GetStepScale2(float f)
 float AnimDyn::FUN_009d3950(Obj2* p, float dt, int x)
 {
     float r = 0.0f;
-    if (f4c * f4c + f50 * f50 + f54 * f54 > gMinLengthSq) {
+    if (f4c * f4c + f50 * f50 + f54 * f54 > DAT_01551258) {
         float a = FUN_009d3790(dt);
         if (1e-06f < a) {
             float b = FUN_009d3840(x);
@@ -2543,8 +2547,8 @@ float AnimDyn::FUN_009d3950(Obj2* p, float dt, int x)
 // @ 0x009d3a20
 float AnimDyn::FUN_009d3a20(Obj2* p, float a, int x, float b)
 {
-    float sScale = (gSpeedScaleInitFlags & 1) ? gSpeedScaleInvSqrt
-                                      : (gSpeedScaleInitFlags |= 1, gSpeedScaleInvSqrt = 1.0f / sqrtf(DAT_01551500));
+    float sScale = (DAT_0166c6a0 & 1) ? DAT_0166c69c
+                                      : (DAT_0166c6a0 |= 1, DAT_0166c69c = 1.0f / sqrtf(DAT_01551500));
 
     // lo = per-axis extent, hi = pose term; the two branches differ only in the lo term
     // (sqrt(f70)*sqrt(|v|^2) vs sqrt(f70)*f08) and the retail keeps both on the x87 stack.
@@ -2759,7 +2763,7 @@ float __thiscall Ent::Fn62a0(float d)
 // @ 0x009d63e0
 void Anim::m63e0(void* param2)
 {
-    if (!(fa4 >= 1e-6f))
+    if (!(fa4 >= g_14479b0))
         return;
     if ((unsigned)(e8 - b4) < 2)
         return;
@@ -2803,16 +2807,16 @@ void Anim::m63e0(void* param2)
 // @ 0x009d65f0
 float Anim::m65f0(float dt, void* e)
 {
-    if (!(dt > 1e-6f))
+    if (!(dt > g_14479b0))
         return *(float*)((char*)e + 0xdc);
     float p = (float)pow(0.1, (double)(dt / f70));
     float a = (float)fabs((double)f64) * g_15514e0;
     float r = (float)sqrt((double)(f4c * f4c + f50 * f50 + f54 * f54));
     float m = (a > r) ? a : r;
     f6c = (1.0f - p) * m + f6c * p;
-    float x = f6c * 1.6651092f;
+    float x = f6c * g_1447a38;
     x = x * x;
-    if (x > -gExpClampThreshold)
+    if (x > -g_166c7d4)
         return g_1485720;
     return 1.0f - (float)exp((double)-x);
 }

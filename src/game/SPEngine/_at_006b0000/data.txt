@@ -1,3 +1,0 @@
-016046d8 gSaveAreaFlag
-016062b8 gIdentityTransformTy
-016062bc gIdentityTransformTz

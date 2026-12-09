@@ -10,3 +10,6 @@
 015ad940 gTargetSearchRange
 015ad948 gAvatarFadeInDuration
 016c826c gOriginPosition
+015ad94c gEndEffectStartDelay
+015ad950 gEndPauseDelay
+015ad954 gEndSequenceDuration

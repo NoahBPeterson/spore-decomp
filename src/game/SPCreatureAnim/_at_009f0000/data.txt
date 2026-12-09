@@ -11,3 +11,5 @@
 0166c974 gAnimTimerPeriod
 0166c980 gVelocityClampThresholdSq
 0166c990 gLayoutMinScale
+0166c074 gFeedbackNameTree
+01551678 gIdentityQuat
