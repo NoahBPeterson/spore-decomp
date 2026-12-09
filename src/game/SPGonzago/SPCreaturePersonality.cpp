@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
+#include "nSPBehaviorTree/Stimuli.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cBehaviorTreeData.h"
 #include "SP/cSPCreatureBase.h"
@@ -24,7 +25,6 @@ void*  FUN_00d99470(void*);                           // 0x00d99470 cdecl
 void*  FUN_00d99420(void*, void*);                    // 0x00d99420 cdecl
 void*  FUN_00d996e0(void*, void*);                    // 0x00d996e0 cdecl
 float  FUN_00d99ac0(void*, void*, int);               // 0x00d99ac0 cdecl
-void   FUN_00d997e0(void*);                           // 0x00d997e0 thiscall
 void   FUN_00d99e20(void*, void*);                    // 0x00d99e20 cdecl
 void*  FUN_00d20610(void*);                           // 0x00d20610 thiscall (GetVelocity)
 void*  FUN_00c0ee60(void*);                           // 0x00c0ee60 thiscall
@@ -42,7 +42,6 @@ char   FUN_00c02600(void*, void*);                    // 0x00c02600 thiscall (Is
 void   FUN_00b3d850(void*);                           // 0x00b3d850 thiscall
 char   FUN_00c03520(void*, void*);                    // 0x00c03520 thiscall (second neighbour filter)
 void   FUN_00b3d870(void*);                           // 0x00b3d870 thiscall (advance with FUN_00c03520)
-void*  FUN_00bc97f0(void*, int, int, float, void*);   // 0x00bc97f0 thiscall
 char   FUN_00d6e1a0(void*, void*);                    // 0x00d6e1a0 cdecl
 int    FUN_00bc96a0(void*, int, int);                 // 0x00bc96a0 thiscall (Play)
 void*  FUN_00c04590(void*);                           // 0x00c04590 thiscall (Get)
@@ -78,10 +77,6 @@ struct Spatial {
     char  _p020[0x5c - 0x20];
     int   mField5c;          // +0x5c
 };
-struct Stimuli {
-    char  _p00[4];
-    void* mpAny;             // +0x04  (object reached through a vtable)
-};
 struct State {
     char   _p000[0x10];
     int    mField10;         // +0x10
@@ -101,7 +96,9 @@ struct PState {
     int    mField2d;         // +0x2d
 };
 struct Holder {
-    char   _p000[0x600];
+    char   _p000[8];
+    Stimuli mStimuli;        // +0x008
+    char   _p1d0[0x600 - 0x1d0];
     State* mpState;          // +0x600
 };
 struct NIter {
@@ -109,8 +106,7 @@ struct NIter {
     void** mpEnd;            // +0x04
     void*  mpFilt;           // +0x08
 };
-struct Creature {
-    void*      vptr;                          // +0x0000
+struct Creature : IRefCounted {
     char       _p004[0x0c0 - 0x004];
     Spatial    mLoco;                         // +0x00c0
     char       _p120[0x5a8 - 0x120];
@@ -221,12 +217,9 @@ public:
 struct cNearNoun {
     const Vec3* GetPosition(); // 0x00c6acc0
 };
-struct behavior_stimuli {
-    void ClearAll(unsigned int lo, unsigned int hi); // 0x00bc98f0
-};
 struct cBehaviorTreeData {
     char mPad00[8];
-    behavior_stimuli mStimuli; // +0x08
+    Stimuli mStimuli; // +0x08
 };
 class cSPCreatureBase {
 public:
@@ -448,7 +441,7 @@ uint8_t __cdecl PLAY_FIGHT_Tick(Creature* self, int a1, int a2, int a3, int a4, 
 }
 
 // @ 0x00d6e680
-float __cdecl FUN_00d6e680(Creature* self, int a1, int a2, int a3, Stimuli* stimuli, char* out)
+float __cdecl FUN_00d6e680(Creature* self, int a1, int a2, int a3, behavior_stimuli* stimuli, char* out)
 {
     (void)a1; (void)a2; (void)a3;
     void* mgr = SP_NounManager();
@@ -459,9 +452,9 @@ float __cdecl FUN_00d6e680(Creature* self, int a1, int a2, int a3, Stimuli* stim
         void* iVar5 = TC0(void*, FUN_00c0ee60)((void*)other);
         if (iVar5 != iVar7) {
             if (stimuli != 0)
-                TC0(void, FUN_00d997e0)((void*)stimuli);
+                stimuli->GetAny();
             *out = 1;
-            stimuli->mpAny = (void*)&other->mSub5a8;
+            stimuli->mField04 = (void*)&other->mSub5a8;
             void* p = self ? (void*)&self->mLoco : 0;
             Spatial* pcVar1 = &other->mLoco;
             float r = FUN_00d99ac0((void*)pcVar1, p, 1);
@@ -488,18 +481,18 @@ float __cdecl FUN_00d6e680(Creature* self, int a1, int a2, int a3, Stimuli* stim
 }
 
 // @ 0x00d6e7c0
-float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, Stimuli* stimuli, char* out, int a6, PState* p7)
+float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, behavior_stimuli* stimuli, char* out, int a6, PState* p7)
 {
     (void)a1; (void)a2; (void)a3; (void)a6;
     if (stimuli != 0)
-        TC0(void, FUN_00d997e0)((void*)stimuli);
+        stimuli->GetAny();
     *out = 1;
 
     void* uVar2 = FUN_00d99420((void*)((char*)self->mpB4C + 0x1d0),
                                (void*)p7->mField2d);
-    FUN_00d996e0(uVar2, (void*)stimuli);
+    FUN_00d996e0(uVar2, stimuli);
 
-    void* piVar1 = stimuli->mpAny;
+    void* piVar1 = stimuli->mField04;
     uint32_t arg = piVar1
         ? ((uint32_t(__thiscall*)(void*, uint32_t)) (*(void***)piVar1)[0x5c / 4])
               (piVar1, 0xce9f6639u)
@@ -509,7 +502,7 @@ float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, Stimuli* stim
     Spatial* pfVar6 = pcVar3 ? &pcVar3->mLoco : 0;
 
     if (pfVar6 == 0) {
-        if (TCS(int, (void*, int, int), FUN_00bc96a0)((void*)((char*)self->mpB4C + 8), 0x4000000, 0)) {
+        if (TCS(int, (void*, int, int), FUN_00bc96a0)(&self->mpB4C->mStimuli, 0x4000000, 0)) {
             void* av = TC0(void*, FUN_00b1fdb0)(SP_NounManager());
             pcVar3 = (Creature*)av;
             if (av == 0)
@@ -518,7 +511,7 @@ float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, Stimuli* stim
                 pfVar6 = &((Creature*)av)->mLoco;
             void* av2 = TC0(void*, FUN_00b1fdb0)(SP_NounManager());
             void* val = av2 ? (void*)&((Creature*)av2)->mSub5a8 : 0;
-            stimuli->mpAny = val;
+            stimuli->mField04 = val;
         }
     }
 
@@ -750,11 +743,9 @@ float __cdecl FUN_00d6ef50(Creature* self)
                     && *(char*)((char*)e + 4) != 0
                     && (owner->mByteB5E == 0 || g_1582df6 != 0))
                 {
-                    void* r = TCS(void*, (void*, int, int, float, void*), FUN_00bc97f0)
-                                  ((void*)((char*)self->mpB4C + 8), 0, 0x40000,
-                                   g_1473c70, (void*)owner);
+                    Stimulus* r = self->mpB4C->mStimuli.Add(0, 0x40000, g_1473c70, owner);
                     if (r != 0) {
-                        *(int*)((char*)r + 0xc) = 3;
+                        r->pad0c[0] = 3;
                         return 1.0f;
                     }
                 }
@@ -791,12 +782,10 @@ float __cdecl FUN_00d6f090(Creature* self)
                 && ((unsigned char)(owner->mFlagsB58 >> 9) & 1) != 0
                 && *(char*)((char*)e + 4) != 0)
             {
-                void* r = TCS(void*, (void*, int, int, float, void*), FUN_00bc97f0)
-                              ((void*)((char*)self->mpB4C + 8), 0, 0x40000,
-                               kMaxSearchDistance, (void*)owner);
+                Stimulus* r = self->mpB4C->mStimuli.Add(0, 0x40000, kMaxSearchDistance, owner);
                 if (r != 0) {
-                    *(int*)((char*)r + 0xc) = 6;
-                    *(int*)((char*)r + 0x10) = TC0(uint32_t, FUN_00c0f780)((void*)self);
+                    r->pad0c[0] = 6;
+                    r->pad0c[1] = TC0(uint32_t, FUN_00c0f780)((void*)self);
                     return 1.0f;
                 }
             }
