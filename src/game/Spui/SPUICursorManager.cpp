@@ -17,6 +17,7 @@
 #include "EA/Variant.h"
 #include "cISPUICursorAttachment.h"
 #include "cSPUILayoutManager.h"
+#include "Spui/cSPUICursorManager.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
 
@@ -263,112 +264,6 @@ struct CursorWindowAlloc {
   void* vptr4;
 };
 
-struct AttachmentRef {
-  cISPUICursorAttachment* mpObject;
-  __declspec(noinline) AttachmentRef& operator=(cISPUICursorAttachment* p);  // 0x00b5f950
-  operator cISPUICursorAttachment*() const { return mpObject; }
-  cISPUICursorAttachment* operator->() const { return mpObject; }
-  void Reset() {
-    if (mpObject) {
-      cISPUICursorAttachment* old = mpObject;
-      mpObject = 0;
-      old->Release();
-    }
-  }
-};
-
-struct CursorNameString : eastl::string16 {
-  void AllocateSelf(int n);  // 0x00429760
-};
-
-struct CursorInfo {
-  CursorNameString mName;          // +0x00
-  int mHotspotX;                   // +0x10
-  int mHotspotY;                   // +0x14
-  void* mhCursor;                  // +0x18
-  EA::COM::IRefCount* mpResource;  // +0x1c
-
-  CursorInfo* CopyFrom(const CursorInfo* src);  // 0x00801c80
-};
-
-typedef eastl::pair<const uint32_t, CursorInfo> CursorMapValue;
-typedef eastl::rbtree_node<CursorMapValue> CursorNode;
-
-struct CursorMapIter {
-  CursorNode* mpNode;
-  CursorMapIter() {}
-  CursorMapIter(CursorNode* node) : mpNode(node) {}
-};
-
-struct CursorMap : eastl::rb_base<eastl::less<uint32_t> > {
-  eastl::rbtree_node_base mAnchor;  // +0x04
-  int mnSize;                       // +0x14
-  eastl::allocator mAllocator;      // +0x18
-
-  void Find(CursorNode** outIter, const uint32_t* key);  // 0x00e5c780
-  CursorMapIter Erase(CursorMapIter position);           // 0x00801e90
-  void NukeSubtree(eastl::rbtree_node_base* node);       // 0x00801ef0
-  CursorNode* EndNode() { return static_cast<CursorNode*>(&mAnchor); }
-};
-
-struct CurMgr;
-
-struct CurMgrVtable {
-  void* slots[13];
-  void (__thiscall* GetCursorPosition)(CurMgr*, int*, int*);  // +0x34 (slot 13)
-  void (__thiscall* OnMouseMove)(CurMgr*, float, float);      // +0x38 (slot 14)
-};
-
-struct CurMgrPrimaryBase {
-  CurMgrVtable* mpVtable;  // +0x00
-  int mRefCount;           // +0x04
-};
-
-struct CurMgrSecondaryBase {
-  void* mpFactoryVtable;           // +0x08
-  bool FindCanvasAdj(uint32_t k);  // 0x00801c70
-};
-
-struct CurMgr : CurMgrPrimaryBase, CurMgrSecondaryBase {
-  CursorMap mCursorMap;                 // +0x0c
-  uint8_t mbInitialized;                // +0x28
-  CursorInfo* mpLocalCursor;            // +0x2c
-  CursorInfo* mpGlobalCursor;           // +0x30
-  CursorInfo* mpCanvasCursor;           // +0x34
-  CursorInfo* mpActiveCursor;           // +0x38
-  CursorInfo* mpOverrideCursor;         // +0x3c
-  uint8_t mbCursorVisible;              // +0x40
-  uint8_t mbField41;                    // +0x41
-  uint8_t mbUseLocalCursor;             // +0x42
-  uint8_t mbField43;                    // +0x43
-  uint8_t mbCustomCursorEnabled;        // +0x44
-  AttachmentRef mpAttachment;           // +0x48
-  ICursorWindow* mpAttachmentParent;    // +0x4c
-  ICursorWindow* mpCustomCursorWindow;  // +0x50
-  ICursorProc* mpCursorProc;            // +0x54
-  int mHideCount;                       // +0x58
-
-  void Show();                                                                    // 0x00801360
-  void Hide();                                                                    // 0x00801380
-  bool SetCursorVisibility(uint8_t visible);                                      // 0x008013d0
-  int Init();                                                                     // 0x008014c0
-  void OnMouseMove(float x, float y);                                             // 0x008016e0
-  bool SetCursorAttachment(cISPUICursorAttachment* attachment);                   // 0x008017f0
-  bool RunCustomCursorProc(int arg);                                              // 0x00801950
-  void SetCustomCursorEnabled(bool enabled);                                      // 0x00801980
-  bool FindGlobal(uint32_t k);                                                    // 0x00801b60
-  bool FindLocal(uint32_t k);                                                     // 0x00801bb0
-  bool FindCanvas(uint32_t k);                                                    // 0x00801c10
-  uint32_t AddCursor(CurMgr* self, uint32_t id, const wchar_t* name, char load, int a, int b);  // 0x00802050
-  int AddStandardCursors();                                                       // 0x00802160
-  bool Remove(uint32_t k);                                                        // 0x008024e0
-  bool Clear();                                                                   // 0x00802580
-  bool Shutdown();                                                                // 0x00802680
-  bool LoadCursorInfo(CursorInfo* info);                                          // 0x008026e0
-  __declspec(noinline) bool DestroyEntry(CursorMapIter it);                      // 0x008027a0
-  void Refresh();                                                                 // 0x008027e0
-  bool CheckEntry(CursorNode* it);                                                // 0x00802850
-};
 
 struct CursorFactory : EA::ResourceMan::Factory {
   bool LoadCursorFile(const wchar_t* path, CursorResource* resource);  // 0x008026b0 (ret 8; ecx unused)
@@ -438,10 +333,10 @@ void __cdecl DoInsertValue(void* dst, const void* src, unsigned n);          // 
 void __cdecl CreateTempFile(wchar_t* path, int a, int b, int c);             // 0x00932580
 bool __cdecl FileRemove(const wchar_t* path);                                // 0x00931fd0
 
-extern CurMgrVtable vtblCursorManager;          // 0x01416fe8
+extern cSPUICursorManagerVtable vtblCursorManager;          // 0x01416fe8
 extern void* vtblCursorManagerFactory;          // 0x01416fd4
 extern void* vtblCursorManagerSecondaryBase;    // 0x013eb938
-extern CurMgrVtable vtblCursorManagerBase;      // 0x013effb8
+extern cSPUICursorManagerVtable vtblCursorManagerBase;      // 0x013effb8
 
 void LoadAttachmentOffsets();                                                // 0x008019f0
 bool __stdcall LoadCursorFromFile(const wchar_t* name, CursorResource* res); // 0x008026b0
@@ -459,7 +354,7 @@ int __stdcall GetSupportedCursorTypes(uint32_t* types, unsigned count)
 }
 
 // @ 0x00801360
-void CurMgr::Show()
+void cSPUICursorManager::Show()
 {
   if (++mHideCount == 1) {
     Refresh();
@@ -468,7 +363,7 @@ void CurMgr::Show()
 }
 
 // @ 0x00801380
-void CurMgr::Hide()
+void cSPUICursorManager::Hide()
 {
   if (mHideCount > 0) {
     if (--mHideCount == 0) {
@@ -479,7 +374,7 @@ void CurMgr::Hide()
 }
 
 // @ 0x008013d0
-bool CurMgr::SetCursorVisibility(uint8_t visible)
+bool cSPUICursorManager::SetCursorVisibility(uint8_t visible)
 {
   if (mbCursorVisible != visible) {
     mbCursorVisible = visible;
@@ -504,7 +399,7 @@ void __stdcall GetCursorPositionInt(int* outX, int* outY)
 }
 
 // @ 0x008014c0
-int CurMgr::Init()
+int cSPUICursorManager::Init()
 {
   if (mbInitialized)
     return 1;
@@ -535,7 +430,7 @@ int CurMgr::Init()
 }
 
 // @ 0x008016e0
-void CurMgr::OnMouseMove(float x, float y)
+void cSPUICursorManager::OnMouseMove(float x, float y)
 {
   if (!mpAttachmentParent)
     return;
@@ -558,7 +453,7 @@ void CurMgr::OnMouseMove(float x, float y)
 }
 
 // @ 0x008017f0
-bool CurMgr::SetCursorAttachment(cISPUICursorAttachment* attachment)
+bool cSPUICursorManager::SetCursorAttachment(cISPUICursorAttachment* attachment)
 {
   AttachmentRef& current = mpAttachment;
   if (attachment != current) {
@@ -595,7 +490,7 @@ bool CurMgr::SetCursorAttachment(cISPUICursorAttachment* attachment)
 }
 
 // @ 0x00801950
-bool CurMgr::RunCustomCursorProc(int arg)
+bool cSPUICursorManager::RunCustomCursorProc(int arg)
 {
   if (mpCustomCursorWindow && mpCursorProc)
     return DispatchCursorProc(mpCustomCursorWindow, mpCursorProc, arg, -1);
@@ -603,7 +498,7 @@ bool CurMgr::RunCustomCursorProc(int arg)
 }
 
 // @ 0x00801980
-void CurMgr::SetCustomCursorEnabled(bool enabled)
+void cSPUICursorManager::SetCustomCursorEnabled(bool enabled)
 {
   int x;
   mbCustomCursorEnabled = enabled;
@@ -655,7 +550,7 @@ bool CursorFactory::CreateResourceImpl(EA::ResourceMan::Record* record,
 }
 
 // @ 0x00801b60
-bool CurMgr::FindGlobal(uint32_t k)
+bool cSPUICursorManager::FindGlobal(uint32_t k)
 {
   uint32_t key = k;
   CursorNode* it;
@@ -669,7 +564,7 @@ bool CurMgr::FindGlobal(uint32_t k)
 }
 
 // @ 0x00801bb0
-bool CurMgr::FindLocal(uint32_t k)
+bool cSPUICursorManager::SetLocalCursor(uint32_t k)
 {
   uint32_t key = k;
   CursorNode* it;
@@ -683,7 +578,7 @@ bool CurMgr::FindLocal(uint32_t k)
 }
 
 // @ 0x00801c10
-bool CurMgr::FindCanvas(uint32_t k)
+bool cSPUICursorManager::FindCanvas(uint32_t k)
 {
   uint32_t key = k;
   CursorNode* it;
@@ -697,10 +592,10 @@ bool CurMgr::FindCanvas(uint32_t k)
 }
 
 // @ 0x00801c70
-bool CurMgrSecondaryBase::FindCanvasAdj(uint32_t k)
+bool cSPUICursorManagerSecondaryBase::FindCanvasAdj(uint32_t k)
 {
   __assume(this != 0);
-  return static_cast<CurMgr*>(this)->FindCanvas(k);
+  return static_cast<cSPUICursorManager*>(this)->FindCanvas(k);
 }
 
 // @ 0x00801c80
@@ -785,7 +680,7 @@ void CursorMap::NukeSubtree(eastl::rbtree_node_base* baseNode)
 }
 
 // @ 0x00801fd0
-void __fastcall DestroyCursorManager(CurMgr* self)
+void __fastcall DestroyCursorManager(cSPUICursorManager* self)
 {
   self->mpVtable = &vtblCursorManager;
   self->mpFactoryVtable = &vtblCursorManagerFactory;
@@ -805,7 +700,7 @@ void __fastcall DestroyCursorManager(CurMgr* self)
 }
 
 // @ 0x00802050
-uint32_t CurMgr::AddCursor(CurMgr* self, uint32_t id, const wchar_t* name, char load, int a, int b)
+uint32_t cSPUICursorManager::AddCursor(cSPUICursorManager* self, uint32_t id, const wchar_t* name, char load, int a, int b)
 {
   CursorNode* it = 0;
   uint32_t key = id;
@@ -817,7 +712,7 @@ uint32_t CurMgr::AddCursor(CurMgr* self, uint32_t id, const wchar_t* name, char 
 }
 
 // @ 0x00802160
-int CurMgr::AddStandardCursors()
+int cSPUICursorManager::AddStandardCursors()
 {
   AddCursor(this, 0x1001, L"STD_None", 1, 0, 0);
   AddCursor(this, 0x1005, L"STD_Center", 0, 0, 0);
@@ -859,7 +754,7 @@ int CurMgr::AddStandardCursors()
 }
 
 // @ 0x008024e0
-bool CurMgr::Remove(uint32_t k)
+bool cSPUICursorManager::Remove(uint32_t k)
 {
   uint32_t key = k;
   CursorNode* it;
@@ -880,7 +775,7 @@ bool CurMgr::Remove(uint32_t k)
 }
 
 // @ 0x00802580
-bool CurMgr::Clear()
+bool cSPUICursorManager::Clear()
 {
   while (mCursorMap.mnSize != 0) {
     CursorNode* node = static_cast<CursorNode*>(mCursorMap.mAnchor.mpNodeLeft);
@@ -897,7 +792,7 @@ bool CurMgr::Clear()
 }
 
 // @ 0x008025e0
-CurMgr* __fastcall ConstructCursorManager(CurMgr* self)
+cSPUICursorManager* __fastcall ConstructCursorManager(cSPUICursorManager* self)
 {
   self->mpVtable = &vtblCursorManagerBase;
   self->mRefCount = 0;
@@ -931,7 +826,7 @@ CurMgr* __fastcall ConstructCursorManager(CurMgr* self)
 }
 
 // @ 0x00802680
-bool CurMgr::Shutdown()
+bool cSPUICursorManager::Shutdown()
 {
   if (mbInitialized) {
     SetCursorAttachment(0);
@@ -974,7 +869,7 @@ bool __stdcall LoadCursorFromResource(CursorInfo* info)
 }
 
 // @ 0x008027a0
-bool CurMgr::DestroyEntry(CursorMapIter it)
+bool cSPUICursorManager::DestroyEntry(CursorMapIter it)
 {
   if (it.mpNode == mCursorMap.EndNode())
     return false;
@@ -987,7 +882,7 @@ bool CurMgr::DestroyEntry(CursorMapIter it)
 }
 
 // @ 0x008027e0
-void CurMgr::Refresh()
+void cSPUICursorManager::Refresh()
 {
   if (!mbCursorVisible)
     return;
@@ -1014,7 +909,7 @@ void CurMgr::Refresh()
 }
 
 // @ 0x00802850
-bool CurMgr::CheckEntry(CursorNode* it)
+bool cSPUICursorManager::CheckEntry(CursorNode* it)
 {
   if (it == mCursorMap.EndNode())
     return false;
