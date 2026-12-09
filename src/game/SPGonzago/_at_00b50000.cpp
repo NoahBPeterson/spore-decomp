@@ -44,6 +44,7 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "hkWorldObject.h"
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Allocator/GlobalOperators.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
@@ -548,7 +549,6 @@ struct Body {
     void FUN_01087840(void*);
     void FUN_0108dde0(void*);
 };
-void __cdecl FUN_00f47380(void*);
 int* __cdecl FUN_00b51e30(int*, unsigned);
 void __cdecl FUN_00b51e80(unsigned, float);
 void __cdecl FUN_00b51040(void*, float);
@@ -2534,7 +2534,7 @@ int PairTimerTable::M_b51c20(int* key)
             *slot = node->mpNext;
             if (node != (PairTimerNode*)mpBucketBuffer) {
                 if (node < mPool.mpBegin || node >= mPool.mpEnd) {
-                    FUN_00f47380(node);
+                    operator delete[](node);
                 } else {
                     *(void**)node = mPool.mpHead;
                     mPool.mpHead = node;
@@ -2574,7 +2574,7 @@ PairTimerIter* PairTimerTable::M_b51cc0(PairTimerIter* out, PairTimerNode* node,
 
     if (node != sentinel) {
         if (node < mPool.mpBegin || node >= mPool.mpEnd) {
-            FUN_00f47380(node);
+            operator delete[](node);
         } else {
             *(void**)node = mPool.mpHead;
             mPool.mpHead = node;
@@ -4585,5 +4585,5 @@ void FUN_00b5b730(void)
               + (v.mpEnd - v.mpBegin);
     v.swap(&tmp);
     if (tmp.mpBegin && eastl_block_owner(tmp.mpBegin))
-        FUN_00f47380(tmp.mpBegin);
+        operator delete[](tmp.mpBegin);
 }
