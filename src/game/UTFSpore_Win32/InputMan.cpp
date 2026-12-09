@@ -728,12 +728,12 @@ void EA::Input::InputMan::UpdateController(unsigned idx)
         if (!dev)
             return;
         DIJOYSTATE_ js = {0};
+        bool bPollFailed = false;
         if (dev->Poll() < 0) {
             if (c->mpDIController->Acquire() < 0 || c->mpDIController->Poll() < 0)
-                goto fail;
+                bPollFailed = true;
         }
-        if (c->mpDIController->GetDeviceState(sizeof(js), &js) < 0) {
-        fail:
+        if (bPollFailed || c->mpDIController->GetDeviceState(sizeof(js), &js) < 0) {
             memset(&js, 0, sizeof(js));
             if (c->mbAvailable) {
                 c->mbAvailable = false;

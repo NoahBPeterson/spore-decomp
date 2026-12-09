@@ -3112,22 +3112,23 @@ bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int
     }
     else
     {
-        int m;
         if (p2 + p1 > r)
-            m = 1;
+        {
+            out->mode = 1;
+            c->mFieldFC0 = 1;
+        }
         else if ((p3 + p2) + p1 > r)
         {
             out->mode = 2;
             c->Method_c0d0c0(2, 1);
             c->mFieldFC0 = 2;
-            goto modeDone;
         }
         else
-            m = 3;
-        out->mode = m;
-        c->mFieldFC0 = m;
+        {
+            out->mode = 3;
+            c->mFieldFC0 = 3;
+        }
     }
-modeDone:
     out->start = S;
     out->end = E;
 

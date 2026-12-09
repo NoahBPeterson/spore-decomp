@@ -5208,12 +5208,10 @@ void EA::UTFWinControls::WinGrid_s0097_1eb0::PlaceCellWindow(int col, int row, v
 
     EA::UTFWinControls::RectF cellArea;
     pGrid->GetCellArea(cellArea);
-    if (col < (int)cellArea.left || row < (int)cellArea.top)
-        goto hide;
-    if (col >= (int)cellArea.right || row >= (int)cellArea.bottom)
-        goto hide;
-
-    {
+    if (col < (int)cellArea.left || row < (int)cellArea.top ||
+        col >= (int)cellArea.right || row >= (int)cellArea.bottom) {
+        pCellWindow->SetVisible(false, 1);
+    } else {
         EA::UTFWinControls::CellFormat_s0097_1eb0 fmt;
         fmt.mUnknown0c = 0;
         fmt.mUnknown10 = 0;
@@ -5275,11 +5273,7 @@ void EA::UTFWinControls::WinGrid_s0097_1eb0::PlaceCellWindow(int col, int row, v
         }
         pCellWindow->SetArea(&out);
         pCellWindow->SetVisible(true, 1);
-        return;
     }
-
-hide:
-    pCellWindow->SetVisible(false, 1);
 }
 
 // @ 0x00972330
@@ -6674,13 +6668,14 @@ void* EA::UTFWinControls::CellRbtree_s0097_4c60::DoInsertValue(void** pOut, cons
     }
 
     EA::UTFWinControls::CellRbtNode* pPrev = pPos;
+    bool bInsert = false;
     if (bLeft) {
         if (pPos == *(EA::UTFWinControls::CellRbtNode**)((char*)this + 8))
-            goto insert;
-        pPrev = RBTreeDecrement(pPos);
+            bInsert = true;
+        else
+            pPrev = RBTreeDecrement(pPos);
     }
-    if (*(const unsigned*)((const char*)pValue + 0xc) > pPrev->mKey) {
-insert:
+    if (bInsert || *(const unsigned*)((const char*)pValue + 0xc) > pPrev->mKey) {
         DoInsertValueImpl(&pValue, pPos, pValue, 0);
         *(void**)pOut = (void*)pValue;
         *(char*)((char*)pOut + 4) = 1;
@@ -9338,16 +9333,17 @@ bool WinGridIface_s0097_bfb0::SetCellTextValue(int col, int row, const wchar_t* 
         ((void(__thiscall*)(void*, int, int))GVT(this, 0x164 / 4))(this, col, row);
 
     if (col == 0x7fffffff) {
+        bool bColResolved = false;
         if (row == 0x7fffffff) {
             col = mCells.GetMaxUsedColAndRow(&local);
             if (col == (int)0x80000000) {
                 col = 0;
-                goto resolveRow;
+                bColResolved = true;
+            } else if (col != 0x7fffffff) {
+                bColResolved = true;
             }
-            if (col != 0x7fffffff)
-                goto resolveRow;
         }
-        {
+        if (!bColResolved) {
             int mn = 0, mx = 0;
             if (mCells.GetMinMaxUsedColForRow(row, &mn, &mx))
                 col = mx + 1;
@@ -9357,7 +9353,6 @@ bool WinGridIface_s0097_bfb0::SetCellTextValue(int col, int row, const wchar_t* 
     }
 
     if (row == 0x7fffffff) {
-    resolveRow:
         int mn = 0, mx = 0;
         if (mCells.GetMinMaxUsedRowForCol(col, &mn, &mx))
             row = mx + 1;
@@ -9418,16 +9413,17 @@ bool WinGridIface_s0097_bfb0::SetCellImage(int col, int row, void* image, int di
 
     int local = 0;
     if (col == 0x7fffffff) {
+        bool bColResolved = false;
         if (row == 0x7fffffff) {
             col = mCells.GetMaxUsedColAndRow(&local);
             if (col == (int)0x80000000) {
                 col = 0;
-                goto resolveRow;
+                bColResolved = true;
+            } else if (col != 0x7fffffff) {
+                bColResolved = true;
             }
-            if (col != 0x7fffffff)
-                goto resolveRow;
         }
-        {
+        if (!bColResolved) {
             int mn = 0, mx = 0;
             if (mCells.GetMinMaxUsedColForRow(row, &mn, &mx))
                 col = mx + 1;
@@ -9437,7 +9433,6 @@ bool WinGridIface_s0097_bfb0::SetCellImage(int col, int row, void* image, int di
     }
 
     if (row == 0x7fffffff) {
-    resolveRow:
         int mn = 0, mx = 0;
         if (mCells.GetMinMaxUsedRowForCol(col, &mn, &mx))
             row = mx + 1;

@@ -55,12 +55,12 @@ void __cdecl CopyWithQualityAdjustment(ShadowDesc* dst, ShadowDesc* src, int qua
     for (int i = 0; i < 10; i++)
         ((unsigned*)dst)[i] = ((unsigned*)src)[i];
     int q = g_sQuality[quality];
+    bool halve = false;
     if (q >= 2) {
         if (q != 2)
             return;
-        goto two;
-    }
-    if (q == 1) {
+        halve = true;
+    } else if (q == 1) {
         dst->f04 += 1;
         if (dst->f04 > 9) dst->f04 = 9;
         dst->SetMode((int)dst->f04);
@@ -73,28 +73,30 @@ void __cdecl CopyWithQualityAdjustment(ShadowDesc* dst, ShadowDesc* src, int qua
             return;
         dst->f10 = 1.0f;
         return;
-    }
-    if (q == (int)0xcfffffff)
-        goto two;
-    if (q != 0)
+    } else if (q == (int)0xcfffffff) {
+        halve = true;
+    } else if (q != 0) {
         return;
-    dst->f00 = 0;
-    dst->f14 = 0.0f;
-    dst->f0c = 0.0f;
-    dst->f10 = 0.0f;
-    dst->f18 = 0.0f;
-    return;
-two:
-    dst->f04 += 2;
-    if (dst->f04 > 9) dst->f04 = 9;
-    dst->SetMode((int)dst->f04);
-    dst->f00 = 0;
-    dst->f14 = (float)floor(src->f14 * 0.5f);   // retail calls the CRT floor
-    dst->f18 = (float)floor(src->f18 * 0.5f);
-    if (0.0f < src->f14 && dst->f14 <= 1.0f && dst->f14 != 1.0f)
-        dst->f14 = 1.0f;
-    if (0.0f < src->f18 && dst->f18 <= 1.0f && dst->f18 != 1.0f)
-        dst->f18 = 1.0f;
+    } else {
+        dst->f00 = 0;
+        dst->f14 = 0.0f;
+        dst->f0c = 0.0f;
+        dst->f10 = 0.0f;
+        dst->f18 = 0.0f;
+        return;
+    }
+    if (halve) {
+        dst->f04 += 2;
+        if (dst->f04 > 9) dst->f04 = 9;
+        dst->SetMode((int)dst->f04);
+        dst->f00 = 0;
+        dst->f14 = (float)floor(src->f14 * 0.5f);   // retail calls the CRT floor
+        dst->f18 = (float)floor(src->f18 * 0.5f);
+        if (0.0f < src->f14 && dst->f14 <= 1.0f && dst->f14 != 1.0f)
+            dst->f14 = 1.0f;
+        if (0.0f < src->f18 && dst->f18 <= 1.0f && dst->f18 != 1.0f)
+            dst->f18 = 1.0f;
+    }
 }
 
 // @ 0x0096e500

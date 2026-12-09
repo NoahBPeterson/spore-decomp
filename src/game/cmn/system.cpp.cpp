@@ -415,38 +415,37 @@ System* System::CreateInstance(ICoreAllocator* alloc, u32 cmdBufBytes)
     s->m_dc = 0;
 
     s->mpVoiceNodes = alloc->Alloc(8, (u32)"rw::audio::core::System::mpVoiceListNodes", 1, 0x10, 0);
-    if (s->mpVoiceNodes == 0)
-        goto cleanup;
-
-    s->m_f0 = 0;
-    s->m_b0 = cmdBufBytes;
-    s->m_f2 = 0;
-    s->m_e0 = 1;
-    s->m_b8 = 0;
-    s->m_b4 = 0;
-
-    s->mpCmdBuffer = alloc->Alloc(cmdBufBytes, (u32)"rw::audio::core::CommandBuffer", 1, 4, 0);
-    if (s->mpCmdBuffer == 0)
-        goto cleanup;
-
-    s->m_a2c = 0;
-    s->m_a30 = 0;
-    s->m_a34 = 0;
-    s->m_a38 = 0;
-    s->mpLockFn = 0;
-    s->mpUnlockFn = 0;
-    s->m_a3c = 0;
-
+    if (s->mpVoiceNodes != 0)
     {
-        u8 si[0x24];
-        GetSystemInfo(si);
-        s->m_ec = 0;
-        s->m_f6 = (u8)(si[0x14] - 1);
-    }
-    s->m_e8 = 0xf;
-    return s;
+        s->m_f0 = 0;
+        s->m_b0 = cmdBufBytes;
+        s->m_f2 = 0;
+        s->m_e0 = 1;
+        s->m_b8 = 0;
+        s->m_b4 = 0;
 
-cleanup:
+        s->mpCmdBuffer = alloc->Alloc(cmdBufBytes, (u32)"rw::audio::core::CommandBuffer", 1, 4, 0);
+        if (s->mpCmdBuffer != 0)
+        {
+            s->m_a2c = 0;
+            s->m_a30 = 0;
+            s->m_a34 = 0;
+            s->m_a38 = 0;
+            s->mpLockFn = 0;
+            s->mpUnlockFn = 0;
+            s->m_a3c = 0;
+
+            {
+                u8 si[0x24];
+                GetSystemInfo(si);
+                s->m_ec = 0;
+                s->m_f6 = (u8)(si[0x14] - 1);
+            }
+            s->m_e8 = 0xf;
+            return s;
+        }
+    }
+
     if (s->mpCmdBuffer != 0)
         alloc->Free(s->mpCmdBuffer, 0);
     if (s->mpVoiceNodes != 0)

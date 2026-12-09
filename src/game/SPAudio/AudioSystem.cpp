@@ -9466,19 +9466,23 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a2_c6c0* cmd)
         UIntVector& v = mUIntVector;
         u32* p = v.mpBegin;
         u32* last = v.mpEnd;
+        bool found = false;
         for (; p != last; ++p) {
             if (*p == id) {
                 if (b == 0) {
                     *p = last[-1];
                     --v.mpEnd;
                 }
-                goto done;
+                found = true;
+                break;
             }
         }
-        if (v.mpEnd < v.mpCapacity)
-            ::new((void*)v.mpEnd++) u32(id);
-        else
-            v.DoInsertValue(v.mpEnd, id);
+        if (!found) {
+            if (v.mpEnd < v.mpCapacity)
+                ::new((void*)v.mpEnd++) u32(id);
+            else
+                v.DoInsertValue(v.mpEnd, id);
+        }
         break;
     }
 
@@ -9604,7 +9608,6 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a2_c6c0* cmd)
         mbHasVec15bbe4 = 0;
         break;
     }
-done:
     return true;
 }
 }}  // namespace EA::Audio

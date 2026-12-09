@@ -1788,15 +1788,14 @@ bool CommandRunner::Run(const char* args, char* flagOut)
             c = 0;
             c = ((int (__cdecl*)(int*))*(void**)((char*)this + 4))(&c);
             switch (c) {
-            case 0: *flagOut = 1; goto flush;
+            case 0: *flagOut = 1; break;
             case 2: ((AutomateRunner*)this)->ListCommands2(); break;
             case 3: ((AutomateRunner*)this)->ListCommands(); break;
             case 4: ((ManifestSource2*)this)->Load(); break;
             }
-            if (*flagOut) goto flush;
+            if (*flagOut) break;
             if (c == 1) break;
         }
-flush:
         if (mModule) {
             FreeLibrary_s007d_b1b0(mModule);
             mModule = 0;

@@ -401,44 +401,35 @@ bool Job6B::Prepare(JobCtx6* c)
   case 0x2f7d0007:
     break;
   default: {
-    SvcBase6* svc;
-    bool ok;
-    char r;
+    SvcBase6* svc = 0;
+    bool ok = false;
     if (m1c.p) {
       SvcA6* a = (SvcA6*)m1c.p->sec.Query(0x226a25b);
-      svc = a;
       if (a) {
-        if (!a->Check(&m10, m50)) goto fail;
-        r = a->Pack(data, m50, &m48, &m4c, &m54);
-        goto common;
+        svc = a;
+        if (a->Check(&m10, m50))
+          ok = a->Pack(data, m50, &m48, &m4c, &m54) != 0;
       }
     }
-    if (m1c.p) {
+    if (!svc && m1c.p) {
       SvcB6* b = (SvcB6*)m1c.p->sec.Query(0x6492c5f);
-      svc = b;
       if (b) {
-        if (!b->Check(&m10, m50)) goto fail;
-        r = b->Pack(data, m50, &m48, &m4c, &m54);
-        goto common;
+        svc = b;
+        if (b->Check(&m10, m50))
+          ok = b->Pack(data, m50, &m48, &m4c, &m54) != 0;
       }
     }
-    goto fallback;
-  common:
-    ok = true;
-    if (r) goto detach;
-  fail:
-    ok = false;
-  detach:
-    uint32_t d = svc->Detach();
-    if (ok) {
-      strm.Attach(0, 0);
-      strm.SetData(m48, m4c, 1, 1, d);
-      c->Done(0);
-      return true;
+    if (svc) {
+      uint32_t d = svc->Detach();
+      if (ok) {
+        strm.Attach(0, 0);
+        strm.SetData(m48, m4c, 1, 1, d);
+        c->Done(0);
+        return true;
+      }
     }
   }
   }
-fallback:
   m48 = (uint32_t)data;
   m4c = m50;
   m54 = 0;
@@ -457,15 +448,11 @@ bool Job6B::Finish(JobCtx6* c)
   } else if (m1c.p) {
     SvcB6* b = (SvcB6*)m1c.p->sec.Query(0x6492c5f);
     if (b) ok = b->Unpack(&m10, m48, m4c, m50, m54);
-    else goto tail;
-  } else {
-    goto tail;
   }
   if (ok && m1c.p) {
     AllocHolder6* h = (AllocHolder6*)m1c.p->sec.Query(0x498d9c1);
     if (h) h->GetAllocator()->Free(&m10, m4c);
   }
-tail:
   m48 = 0;
   strm.Flush();
   if (m0c.p) { IRefC* t = m0c.p; m0c.p = 0; t->Release(); }

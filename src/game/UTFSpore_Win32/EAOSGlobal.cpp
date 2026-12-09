@@ -164,24 +164,29 @@ OSGlobalNode* GetOSGlobal(int id, void* (*ctor)())
     if (!InitOSGlobalSystem())
         return 0;
     EnterCriticalSection((char*)gpOSGlobalManager + 0xc);
-    OSGlobalNode* it;
-    for (it = ((OSGlobalNode*)gpOSGlobalManager)->mpNext; it != (OSGlobalNode*)gpOSGlobalManager; it = it->mpNext) {
+    OSGlobalNode* it = ((OSGlobalNode*)gpOSGlobalManager)->mpNext;
+    for (;;) {
+        if (it == (OSGlobalNode*)gpOSGlobalManager) {
+            it = 0;
+            if (ctor) {
+            it = (OSGlobalNode*)ctor();
+            it->mnId = id;
+            _InterlockedExchange(&it->mnRefCount, 0);
+            it->mpNext = 0;
+            it->mpPrev = 0;
+            OSGlobalNode* anchor = (OSGlobalNode*)gpOSGlobalManager;
+            it->mpNext = anchor->mpNext;
+            it->mpPrev = anchor;
+            anchor->mpNext = it;
+            it->mpNext->mpPrev = it;
+            }
+            break;
+        }
         if (it->mnId == id)
-            goto found;
+            break;
+        it = it->mpNext;
     }
-    it = 0;
-    if (ctor) {
-        it = (OSGlobalNode*)ctor();
-        it->mnId = id;
-        _InterlockedExchange(&it->mnRefCount, 0);
-        it->mpNext = 0;
-        it->mpPrev = 0;
-        OSGlobalNode* anchor = (OSGlobalNode*)gpOSGlobalManager;
-        it->mpNext = anchor->mpNext;
-        it->mpPrev = anchor;
-        anchor->mpNext = it;
-        it->mpNext->mpPrev = it;
-    found:
+    if (it) {
         _InterlockedIncrement(&it->mnRefCount);
         _InterlockedIncrement(&gOSGlobalRefs);
     }

@@ -847,68 +847,67 @@ void cAimController::Update(cAimUpdateArgs* pArgs)
         float fDot = mFacing.x * vForward.x +
                      mFacing.y * vForward.y +
                      mFacing.z * vForward.z;
-        if (mMode != 1 && fDot <= 0.96f)
-            goto build_quaternion;
-
-        ++mCounter;
-        mMode = 0;
-
-        cVec3f vPositionDir;
-        normalized_safe(&vPositionDir, &vPos);
-
-        cVec3f vMuzzleOut;
-        cVec3f* pMuzzle = pObj->mpWeapon->mpVtbl->GetMuzzle(pObj->mpWeapon, 0, &vMuzzleOut);
-        cVec3f vToMuzzle;
-        vToMuzzle.x = vPos.x - pMuzzle->x;
-        vToMuzzle.y = vPos.y - pMuzzle->y;
-        vToMuzzle.z = vPos.z - pMuzzle->z;
-
-        cVec3f vToMuzzleDir;
-        cVec3f* pToMuzzle = normalized_safe(&vToMuzzleDir, &vToMuzzle);
-
-        float fAlong = vPositionDir.x * pToMuzzle->x +
-                       vPositionDir.y * pToMuzzle->y +
-                       vPositionDir.z * pToMuzzle->z;
-        cVec3f vTangent;
-        vTangent.x = pToMuzzle->x - vPositionDir.x * fAlong;
-        vTangent.y = pToMuzzle->y - vPositionDir.y * fAlong;
-        vTangent.z = pToMuzzle->z - vPositionDir.z * fAlong;
-        cVec3f vTangentDir = *normalized_safe(&vTangent, &vTangent);
-
-        float fRoll = 0.0f;
-        if ((mCounter & 1) == 0)
-            fRoll = ((mCounter & 3) == 0) ? gAimTurnStep : -gAimTurnStep;
-
-        cMat33f matRot;
-        Fn_00576b00(&matRot, &vPositionDir, fRoll);
-
-        cVec3f vRotated;
-        vRotated.x = matRot.m[3] * vTangentDir.y + matRot.m[6] * vTangentDir.z + matRot.m[0] * vTangentDir.x;
-        vRotated.y = matRot.m[4] * vTangentDir.y + matRot.m[7] * vTangentDir.z + matRot.m[1] * vTangentDir.x;
-        vRotated.z = matRot.m[5] * vTangentDir.y + matRot.m[8] * vTangentDir.z + matRot.m[2] * vTangentDir.x;
-
-        if ((mCounter % 5) == 0)
+        if (mMode == 1 || fDot > 0.96f)
         {
-            cVec3f vOffset;
-            if ((mCounter & 1) == 0)
-            {
-                vOffset.x = vRotated.x - vPositionDir.x * 0.6666667f;
-                vOffset.y = vRotated.y - vPositionDir.y * 0.6666667f;
-                vOffset.z = vRotated.z - vPositionDir.z * 0.6666667f;
-            }
-            else
-            {
-                vOffset.x = vPositionDir.x * 0.6666667f + vRotated.x;
-                vOffset.y = vPositionDir.y * 0.6666667f + vRotated.y;
-                vOffset.z = vPositionDir.z * 0.6666667f + vRotated.z;
-            }
-            vRotated = *normalized_safe(&vOffset, &vOffset);
-        }
+            ++mCounter;
+            mMode = 0;
 
-        mFacing = vRotated;
+            cVec3f vPositionDir;
+            normalized_safe(&vPositionDir, &vPos);
+
+            cVec3f vMuzzleOut;
+            cVec3f* pMuzzle = pObj->mpWeapon->mpVtbl->GetMuzzle(pObj->mpWeapon, 0, &vMuzzleOut);
+            cVec3f vToMuzzle;
+            vToMuzzle.x = vPos.x - pMuzzle->x;
+            vToMuzzle.y = vPos.y - pMuzzle->y;
+            vToMuzzle.z = vPos.z - pMuzzle->z;
+
+            cVec3f vToMuzzleDir;
+            cVec3f* pToMuzzle = normalized_safe(&vToMuzzleDir, &vToMuzzle);
+
+            float fAlong = vPositionDir.x * pToMuzzle->x +
+                           vPositionDir.y * pToMuzzle->y +
+                           vPositionDir.z * pToMuzzle->z;
+            cVec3f vTangent;
+            vTangent.x = pToMuzzle->x - vPositionDir.x * fAlong;
+            vTangent.y = pToMuzzle->y - vPositionDir.y * fAlong;
+            vTangent.z = pToMuzzle->z - vPositionDir.z * fAlong;
+            cVec3f vTangentDir = *normalized_safe(&vTangent, &vTangent);
+
+            float fRoll = 0.0f;
+            if ((mCounter & 1) == 0)
+                fRoll = ((mCounter & 3) == 0) ? gAimTurnStep : -gAimTurnStep;
+
+            cMat33f matRot;
+            Fn_00576b00(&matRot, &vPositionDir, fRoll);
+
+            cVec3f vRotated;
+            vRotated.x = matRot.m[3] * vTangentDir.y + matRot.m[6] * vTangentDir.z + matRot.m[0] * vTangentDir.x;
+            vRotated.y = matRot.m[4] * vTangentDir.y + matRot.m[7] * vTangentDir.z + matRot.m[1] * vTangentDir.x;
+            vRotated.z = matRot.m[5] * vTangentDir.y + matRot.m[8] * vTangentDir.z + matRot.m[2] * vTangentDir.x;
+
+            if ((mCounter % 5) == 0)
+            {
+                cVec3f vOffset;
+                if ((mCounter & 1) == 0)
+                {
+                    vOffset.x = vRotated.x - vPositionDir.x * 0.6666667f;
+                    vOffset.y = vRotated.y - vPositionDir.y * 0.6666667f;
+                    vOffset.z = vRotated.z - vPositionDir.z * 0.6666667f;
+                }
+                else
+                {
+                    vOffset.x = vPositionDir.x * 0.6666667f + vRotated.x;
+                    vOffset.y = vPositionDir.y * 0.6666667f + vRotated.y;
+                    vOffset.z = vPositionDir.z * 0.6666667f + vRotated.z;
+                }
+                vRotated = *normalized_safe(&vOffset, &vOffset);
+            }
+
+            mFacing = vRotated;
+        }
     }
 
-build_quaternion:
     {
         cVec3f vUp;
         normalized_safe(&vUp, &vPos);

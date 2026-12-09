@@ -2026,21 +2026,23 @@ uint FUN_01192190(int param_1)
             if (iv5 == 0) iv5 = (int)FUN_0117a9d0();
             if (iv5 != 0 &&
                 EC_GROUP_get_order((int*)*(int*)(param_1 + 4), (int*)iv1, (int*)iv2)) {
+                bool bRandOk = true;
                 do {
-                    if (!BN_rand_range((int*)iv5, (int*)iv1)) goto cleanup;
+                    if (!BN_rand_range((int*)iv5, (int*)iv1)) { bRandOk = false; break; }
                 } while (*(int*)(iv5 + 4) == 0);
-                iv4 = *(int*)(param_1 + 8);
-                if (iv4 == 0) iv4 = (int)FUN_011b2140((int*)*(int*)(param_1 + 4));
-                if (iv4 != 0 &&
-                    EC_POINT_mul((int*)*(int*)(param_1 + 4), (int*)iv4, (int*)iv5, 0, 0,
-                                 (int*)iv2)) {
-                    *(int*)(param_1 + 0xc) = iv5;
-                    *(int*)(param_1 + 8) = iv4;
-                    local_4 = 1;
+                if (bRandOk) {
+                    iv4 = *(int*)(param_1 + 8);
+                    if (iv4 == 0) iv4 = (int)FUN_011b2140((int*)*(int*)(param_1 + 4));
+                    if (iv4 != 0 &&
+                        EC_POINT_mul((int*)*(int*)(param_1 + 4), (int*)iv4, (int*)iv5, 0, 0,
+                                     (int*)iv2)) {
+                        *(int*)(param_1 + 0xc) = iv5;
+                        *(int*)(param_1 + 8) = iv4;
+                        local_4 = 1;
+                    }
                 }
             }
         }
-cleanup:
         BN_free((void*)iv1);
         if (iv4 != 0 && *(int*)(param_1 + 8) == 0) EC_POINT_free((void*)iv4);
         if (iv5 != 0 && *(int*)(param_1 + 0xc) == 0) BN_free((void*)iv5);

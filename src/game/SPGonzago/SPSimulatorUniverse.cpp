@@ -1558,11 +1558,14 @@ void cSimulatorUniverse_s0101_37b0::UpdateEmpires(u64 elapsed)
   if (node == end || *(u32*)0x16dcd4c < node->mKey)
     node = end;
 
+  bool budgetSpent = false;
   for (;;) {
     if (node != end) {
       for (;;) {
-        if (processed > 99)
-          goto done;
+        if (processed > 99) {
+          budgetSpent = true;
+          break;
+        }
         cEmpire* empire = node->mpEmpire;
         if (((empire->mFlags_50 >> 6) & 1) == 0) {
           u32 id = empire->mId_84;
@@ -1583,13 +1586,14 @@ void cSimulatorUniverse_s0101_37b0::UpdateEmpires(u64 elapsed)
         if (node == starMap->End())
           break;
       }
+      if (budgetSpent)
+        break;
     }
     node = starMap->Begin();
     *(u32*)0x16dcd4c = node->mpEmpire->mId_84;
     if (processed > 99)
       break;
   }
-done:
   if (empires.mpBegin != 0)
     EAFree(empires.mpBegin);
 }

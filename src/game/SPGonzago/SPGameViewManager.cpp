@@ -491,11 +491,11 @@ void Owner::Setup()
             g_Gonzago->Attach(w2_, 1, 1, 1, 0);
             w2_->Release();
         }
-        if (!g_Gonzago) goto skip;
     }
-    GetViewer()->Add(g_Gonzago, 0xe, 1);
-    GetViewer()->Add(g_Gonzago, 0x15, 2);
-skip:
+    if (g_Gonzago) {
+        GetViewer()->Add(g_Gonzago, 0xe, 1);
+        GetViewer()->Add(g_Gonzago, 0x15, 2);
+    }
     if (!fx) {
         AssignRef(fx, GetNameMgr()->Get(L"CreatureFX"));
         if (w2)

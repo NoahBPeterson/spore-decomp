@@ -139,20 +139,11 @@ void cReqVec::FUN_00fef870(cReqElem* pos, cReqElem* val)
     }
 
     int cnt = (int)(((char*)end - (char*)mpBegin) / 0x38);
-    int cap;
-    cReqElem* buf;
-    if (cnt == 0) {
-        cap = 1;
-    } else {
-        cap = cnt * 2;
-        if (cap == 0) {
-            buf = 0;
-            goto LAB;
-        }
-    }
-    buf = (cReqElem*)operator_new(cap * 0x38, "Simulator", 0, 0,
-                                 (const char*)0x13ebb38, 0xd1);
-LAB:;
+    int cap = (cnt == 0) ? 1 : cnt * 2;
+    cReqElem* buf = 0;
+    if (cap != 0)
+        buf = (cReqElem*)operator_new(cap * 0x38, "Simulator", 0, 0,
+                                     (const char*)0x13ebb38, 0xd1);
     cReqElem* old = mpBegin;
     cReqElem* r1 = (cReqElem*)FUN_00fef7d0(old, pos, buf);
     FUN_00fef6d0(old, pos, buf);

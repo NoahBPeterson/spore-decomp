@@ -2262,10 +2262,11 @@ void MapB::InsertHint(NodeB** out, NodeB* hint, const void* pair, char flag)
     (void)flag;
     NodeB* anchor = (NodeB*)&mpAnchor;
     int* key = (int*)pair;
+    bool unique = false;
     if (hint == mpAnchor || hint == anchor) {
-        if (mnSize == 0 || *key <= mpAnchor->mKey)
-            goto UNIQUE;
-        {
+        if (mnSize == 0 || *key <= mpAnchor->mKey) {
+            unique = true;
+        } else {
             int bIns = (mpAnchor == anchor || *key < mpAnchor->mKey) ? 0 : 1;
             NodeB* n = CreateNode(pair);
             RBTreeInsert(n, mpAnchor, anchor, bIns);
@@ -2275,13 +2276,12 @@ void MapB::InsertHint(NodeB** out, NodeB* hint, const void* pair, char flag)
         }
     } else {
         NodeB* next = (NodeB*)RBTreeIncrement(hint);
-        if (*key <= hint->mKey || next->mKey <= *key)
-            goto UNIQUE;
-        if (hint->mpRight == 0) {
+        if (*key <= hint->mKey || next->mKey <= *key) {
+            unique = true;
+        } else if (hint->mpRight == 0) {
             InsertPair(out, hint, pair, 0);
             return;
-        }
-        {
+        } else {
             NodeB* n = CreateNode(pair);
             RBTreeInsert(n, next, anchor, 0);
             ++mnSize;
@@ -2289,8 +2289,7 @@ void MapB::InsertHint(NodeB** out, NodeB* hint, const void* pair, char flag)
             return;
         }
     }
-UNIQUE:
-    {
+    if (unique) {
         void* p[2];
         p[0] = 0;
         InsertUnique(p, pair, 0);
@@ -2414,10 +2413,11 @@ void MapC::InsertHint(NodeC** out, NodeC* hint, const void* pair, char flag)
     (void)flag;
     NodeC* anchor = (NodeC*)&mpAnchor;
     int* key = (int*)pair;
+    bool unique = false;
     if (hint == mpAnchor || hint == anchor) {
-        if (mnSize == 0 || *key <= mpAnchor->mKey)
-            goto UNIQUE;
-        {
+        if (mnSize == 0 || *key <= mpAnchor->mKey) {
+            unique = true;
+        } else {
             int bIns = (mpAnchor == anchor || *key < mpAnchor->mKey) ? 0 : 1;
             NodeC* n = CreateNode(pair);
             RBTreeInsert(n, mpAnchor, anchor, bIns);
@@ -2427,13 +2427,12 @@ void MapC::InsertHint(NodeC** out, NodeC* hint, const void* pair, char flag)
         }
     } else {
         NodeC* next = (NodeC*)RBTreeIncrement(hint);
-        if (*key <= hint->mKey || next->mKey <= *key)
-            goto UNIQUE;
-        if (hint->mpRight == 0) {
+        if (*key <= hint->mKey || next->mKey <= *key) {
+            unique = true;
+        } else if (hint->mpRight == 0) {
             ((Map844*)this)->insert((void**)out, hint, key, 0);
             return;
-        }
-        {
+        } else {
             NodeC* n = CreateNode(pair);
             RBTreeInsert(n, next, anchor, 0);
             ++mnSize;
@@ -2441,8 +2440,7 @@ void MapC::InsertHint(NodeC** out, NodeC* hint, const void* pair, char flag)
             return;
         }
     }
-UNIQUE:
-    {
+    if (unique) {
         void* p[2];
         p[0] = 0;
         InsertUnique(p, pair, 0);
@@ -3172,20 +3170,19 @@ int Coder::Read(void* dst, u32 n)
             if (p != p + n) {
                 do {
                     if (c == 0)
-                        goto fail;
+                        break;
                     c = DecodeBit(p) ? 1 : 0;
                     p += 1;
                 } while (p != (u8*)dst + n);
-                if (c == 0)
-                    goto fail;
             }
-            f38 += n;
-            void* r = Sub932df0(dst, n, f28, f2c, 0);
-            *(void**)((char*)this + 0x28) = r;
-            return (int)n;
+            if (c != 0) {
+                f38 += n;
+                void* r = Sub932df0(dst, n, f28, f2c, 0);
+                *(void**)((char*)this + 0x28) = r;
+                return (int)n;
+            }
         }
     }
-fail:
     f24 = 1;
     return -1;
 }
@@ -3231,28 +3228,19 @@ char Coder::Verify(char p)
         u32 wantA = f28;
         u32 wantB = f2c;
         f34 = 0xffffffff;
-        if (!ok)
-            goto fail;
-        {
+        if (ok) {
             u32 b;
-            if (Read(&b, 4) == -1)
-                goto fail;
-            u32 c[2];
-            if (Read(c, 8) == -1)
-                goto fail;
-            if (b != 0x2450d16)
-                goto fail;
-            if (c[0] != wantA)
-                goto fail;
-            if (c[1] != wantB)
-                goto fail;
-            f24 = 1;
-            if (p != 0)
-                DecodeFinish();
-            return true;
+            if (Read(&b, 4) != -1) {
+                u32 c[2];
+                if (Read(c, 8) != -1 && b == 0x2450d16 && c[0] == wantA && c[1] == wantB) {
+                    f24 = 1;
+                    if (p != 0)
+                        DecodeFinish();
+                    return true;
+                }
+            }
         }
     }
-fail:
     f24 = 1;
     return false;
 }

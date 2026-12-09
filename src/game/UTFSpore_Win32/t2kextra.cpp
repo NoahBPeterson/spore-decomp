@@ -161,71 +161,73 @@ extern "C" void T2K_CastRaysOfLightAndDarkness(unsigned* buf, int a2, int a3, in
                     int end;            // split point between the two colour spans
                     unsigned mask1 = 0; // colour mask for the first span  (orig [esp+0x20])
                     unsigned mask2 = 0; // colour mask for the second span (orig [esp+0x40])
+                    bool merge = true;  // false: keep scanning without closing a run
                     if (prevIn) {
                         if (v < 0x80000000u) {
                             val = v != 0;
                         } else {
                             lastIdx = idx;
                             if (idx < count - 1)
-                                goto next;
+                                merge = false;
                             val = false;
                         }
                     } else if (v < 0x80000000u) {
                         prevVal = v != 0;
-                        goto next;
+                        merge = false;
                     } else {
                         prevIn = true;
                         base = idxOff;
                         prevN = idx;
                         lastIdx = idx;
                         if (idx < count - 1)
-                            goto next;
+                            merge = false;
                         val = false;
                     }
-                    /* merge the run [prevN, lastIdx] using the two colours */
-                    if ((int)prevVal < (int)val) {
-                        mask1 = colA;
-                    } else if ((int)val < (int)prevVal) {
-                        mask1 = colB;
-                    } else if (prevVal || val) {
-                        mask1 = colB;
-                        mask2 = colA;
-                        end = (lastIdx + prevN) / 2 - subTrue;
-                    } else {
-                        mask1 = colA;
-                        mask2 = colB;
-                        end = (lastIdx + prevN) / 2 - subFalse;
+                    if (merge) {
+                        /* merge the run [prevN, lastIdx] using the two colours */
+                        if ((int)prevVal < (int)val) {
+                            mask1 = colA;
+                        } else if ((int)val < (int)prevVal) {
+                            mask1 = colB;
+                        } else if (prevVal || val) {
+                            mask1 = colB;
+                            mask2 = colA;
+                            end = (lastIdx + prevN) / 2 - subTrue;
+                        } else {
+                            mask1 = colA;
+                            mask2 = colB;
+                            end = (lastIdx + prevN) / 2 - subFalse;
+                        }
+                        if (prevN <= end) {
+                            int p = prevN + off;
+                            int q = col * a4 + base;  // base is the run's start row, not the current one
+                            int k = (end - prevN) + 1;
+                            do {
+                                unsigned* slot = &buf[q + p];
+                                q += a4;
+                                p++;
+                                k--;
+                                *slot = (*slot - 0x80000000u) | mask1;
+                            } while (k != 0);
+                        }
+                        end++;
+                        if (end <= lastIdx) {
+                            int p = end + off;
+                            int q = (col + end) * a4;
+                            int k = (lastIdx - end) + 1;
+                            do {
+                                unsigned* slot = &buf[q + p];
+                                q += a4;
+                                p++;
+                                k--;
+                                *slot = (*slot - 0x80000000u) | mask2;
+                            } while (k != 0);
+                        }
+                        prevIn = false;
+                        base = idxOff;
+                        prevN = idx;
+                        prevVal = val;
                     }
-                    if (prevN <= end) {
-                        int p = prevN + off;
-                        int q = col * a4 + base;  // base is the run's start row, not the current one
-                        int k = (end - prevN) + 1;
-                        do {
-                            unsigned* slot = &buf[q + p];
-                            q += a4;
-                            p++;
-                            k--;
-                            *slot = (*slot - 0x80000000u) | mask1;
-                        } while (k != 0);
-                    }
-                    end++;
-                    if (end <= lastIdx) {
-                        int p = end + off;
-                        int q = (col + end) * a4;
-                        int k = (lastIdx - end) + 1;
-                        do {
-                            unsigned* slot = &buf[q + p];
-                            q += a4;
-                            p++;
-                            k--;
-                            *slot = (*slot - 0x80000000u) | mask2;
-                        } while (k != 0);
-                    }
-                    prevIn = false;
-                    base = idxOff;
-                    prevN = idx;
-                    prevVal = val;
-                next:
                     idxOff += a4;
                     rowOff += a4;
                     idx++;

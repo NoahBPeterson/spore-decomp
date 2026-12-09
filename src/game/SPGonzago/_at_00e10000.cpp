@@ -1814,20 +1814,20 @@ void SearchDlg::setupPalette(void* key, uint32_t a, uint32_t b, uint32_t c, uint
             (*(void (__thiscall**)(void*))((*(void***)old)[2]))(old);
     }
 
+    void* tribe = 0;
     if (mId10 == 0x1654c02 && mId14 == 0x6722bd6) {
         void* nm = NounManager();
-        void* tribe = GetPlayerTribe(nm);
-        if (tribe) {
-            void* m = mpModel;
-            void* nm2 = NounManager();
-            void* tribe2 = GetPlayerTribe(nm2);
-            *(uint16_t*)((char*)m + 0x18) = TribeNameId(tribe2);
-            goto tail;
-        }
+        tribe = GetPlayerTribe(nm);
     }
-    *(uint16_t*)((char*)mpModel + 0x18) = mE4;
+    if (tribe) {
+        void* m = mpModel;
+        void* nm2 = NounManager();
+        void* tribe2 = GetPlayerTribe(nm2);
+        *(uint16_t*)((char*)m + 0x18) = TribeNameId(tribe2);
+    } else {
+        *(uint16_t*)((char*)mpModel + 0x18) = mE4;
+    }
 
-tail:
     {
         uint8_t* m = (uint8_t*)mpModel;
         RefObj* r = *(RefObj**)(m + 8);
@@ -2453,15 +2453,13 @@ void __fastcall FUN_00e1f780(void* self, int, void* pos, void* val)
         newcap = 1;
     } else {
         newcap = count * 2;
-        if (newcap == 0) {
-            mem = 0;
-            goto build;
-        }
     }
-    mem = (char*)FUN_00f473a0(newcap * 0xc, "Simulator", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0xd1);
-build:
+    mem = 0;
+    if (newcap != 0) {
+        mem = (char*)FUN_00f473a0(newcap * 0xc, "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+            0xd1);
+    }
     {
         char* mid = (char*)FUN_00e1e240(begin, pos, mem);
         FUN_00e1e290(begin, pos, mem);
@@ -2527,14 +2525,13 @@ void* __fastcall FUN_00e1fa20(void* self, int, void* other)
         char* p1 = *(char**)s;
         while (p1 != s) {
             if (p2 == o)
-                goto erase;
+                break;
             *(void**)(p1 + 8) = *(void**)(p2 + 8);
             *(void**)(p1 + 0xc) = *(void**)(p2 + 0xc);
             p2 = *(char**)p2;
             p1 = *(char**)p1;
         }
         if (p2 == o) {
-erase:
             FUN_00973d10(&o, p1);
             return self;
         }

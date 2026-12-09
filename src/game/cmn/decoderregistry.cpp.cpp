@@ -64,9 +64,23 @@ void* __cdecl FUN_01133fc0(int* desc, int param_2, int param_3, System* param_4)
 			*(char*)((char*)p + 0x31) = 0;
 			*(char*)((char*)p + 0x33) = (char)bVar;
 			p[9] = uVar8 - (int)p;
-			if ((char)bVar == 0)
+			bool ready = ((char)bVar == 0);
+			if (!ready)
 			{
-			lab:
+				FUN_01143420(param_2, 2, *(int16_t*)((char*)desc + 0x18), &param_3, param_4);
+				uVar8 = (uVar8 + (param_3 - 1) + iStack_4) & ~(param_3 - 1);
+				p[10] = (uVar8 - (int)p) & 0xffff;
+				void* storage = ((System*)g_sys)->Alloc(
+					*(uint16_t*)((char*)desc + 0x18) * param_2 * 4, "Decoder block storage", 0x80, 0);
+				p[4] = (int)storage;
+				if (storage != 0)
+				{
+					FUN_01143430(param_2, 2, *(int16_t*)((char*)desc + 0x18), uVar8, (int)storage, param_4);
+					ready = true;
+				}
+			}
+			if (ready)
+			{
 				int i = 0;
 				int* q = (int*)(p[9] + (int)p);
 				if (*(char*)((char*)p + 0x32) != 0)
@@ -80,17 +94,6 @@ void* __cdecl FUN_01133fc0(int* desc, int param_2, int param_3, System* param_4)
 					} while (i < (int)(unsigned)*(uint8_t*)((char*)p + 0x32));
 				}
 				return p;
-			}
-			FUN_01143420(param_2, 2, *(int16_t*)((char*)desc + 0x18), &param_3, param_4);
-			uVar8 = (uVar8 + (param_3 - 1) + iStack_4) & ~(param_3 - 1);
-			p[10] = (uVar8 - (int)p) & 0xffff;
-			void* storage = ((System*)g_sys)->Alloc(
-				*(uint16_t*)((char*)desc + 0x18) * param_2 * 4, "Decoder block storage", 0x80, 0);
-			p[4] = (int)storage;
-			if (storage != 0)
-			{
-				FUN_01143430(param_2, 2, *(int16_t*)((char*)desc + 0x18), uVar8, (int)storage, param_4);
-				goto lab;
 			}
 		}
 		if (p[3] != 0)

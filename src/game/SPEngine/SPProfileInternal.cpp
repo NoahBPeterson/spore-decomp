@@ -212,25 +212,21 @@ void ProfEnableAffinityMasks()
           int litLen = (int)(le - lit);
           int nMin1 = (n < 9) ? n : 9;
           int nMin2 = (nMin1 < litLen) ? nMin1 : litLen;
-          int cmpResult;
+          int cmpResult = 0;
+          bool differs = false;
           {
             const wchar_t* p1 = sub.mpBegin;
             const wchar_t* p2 = lit;
-            int cnt = nMin2;
-            if (cnt > 0) {
-              do {
-                if (*p1 != *p2) {
-                  cmpResult = (*p1 < *p2) ? -1 : 1;
-                  goto cmpDone;
-                }
-                ++p1;
-                ++p2;
-                --cnt;
-              } while (cnt);
+            for (int cnt = nMin2; cnt > 0; --cnt, ++p1, ++p2) {
+              if (*p1 != *p2) {
+                cmpResult = (*p1 < *p2) ? -1 : 1;
+                differs = true;
+                break;
+              }
             }
-            cmpResult = (nMin1 < litLen) ? -1 : (nMin1 > litLen);
-          cmpDone:;
           }
+          if (!differs)
+            cmpResult = (nMin1 < litLen) ? -1 : (nMin1 > litLen);
           bool bIsBP1 = (cmpResult == 0);
           WStr_Format(&sPath, L"%ls\\%ls", g_regPath, sub.mpBegin);
           unsigned id = bIsBP1;

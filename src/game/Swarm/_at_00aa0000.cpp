@@ -433,102 +433,104 @@ void GObj::on_msg(void* msg)
     int* m = (int*)msg;
     int* comp = (int*)at<int>(this, 0x248);
 
+    bool notified = false;
     if (comp != 0 && at<int>(comp, 0xc) != 0) {
         uint fl = *(uint*)(at<int>(this, 0xc) + 0xc);
         if ((fl >> 6 & 1) != 0 ||
             (uint)(fl >> 7 & 1) != (uint)(at<float>(m, 8) >= at<float>(m, 0xc))) {
             ((MsgSelf*)this)->notify(m);
-            goto done;
+            notified = true;
         }
     }
-    if (at<int>(m, 0x7c) != 0) {
-        void* sp = (void*)at<int>(m, 0x7c);
-        ((VFnI)((void**)*(void**)sp)[0xc / 4])(sp, at<int>(this, 0x128));
-        if (*(int*)(at<int>(this, 0xc) + 0x12c) == 0) {
-            if (at<int>(this, 0x128) == 0 &&
-                ((uchar (__thiscall*)(void*))((void**)*(void**)sp)[0x10 / 4])(sp)) {
-                void* tmp = (void*)((int*)sp - 1);
-                if (tmp != 0)
-                    ((VFn)((void**)*(void**)tmp)[0 / 4])(tmp);
-                ((EffVec*)op(this, 0x250))->push(&tmp);
-                if (tmp != 0)
-                    ((VFn)((void**)*(void**)tmp)[4 / 4])(tmp);
-            }
-        } else {
-            ((VFn)((void**)*(void**)sp)[4 / 4])(sp);
-        }
-        sp = (void*)at<int>(m, 0x7c);
-        if (sp != 0) {
-            at<int>(m, 0x7c) = 0;
-            ((VFn)((void**)*(void**)sp)[0x38 / 4])(sp);
-        }
-    }
-
-    int local = 0;
-    int idx = *(int*)(at<int>(this, 0xc) + 0x130);
-    if (idx >= 0 && at<int>(this, 0x128) == 0 && at<uchar>(this, 0x22) != 0) {
-        void* txt = ((TextSvc*)at<void*>(this, 0x14))->find(idx, at<int>(this, 0x10),
-                                                           at<int>(this, 0x1c));
-        int* arc = ((TextRef*)&local)->assign(txt);
-        if (arc[0] != 0) {
-            XformMsg xf;
-            xf.flags |= 4;
-            xf.seq++;
-            xf.pos[0] = at<float>(m, 0x10);
-            xf.pos[1] = at<float>(m, 0x14);
-            xf.pos[2] = at<float>(m, 0x18);
-            if ((*(uint*)(at<int>(this, 0xc) + 0xc) >> 2 & 1) != 0) {
-                float mt[9];
-                ((Quat*)((char*)m + 0x80))->to_matrix(mt, (char*)m + 0x80);
-                for (int k = 0; k < 9; k++)
-                    xf.mtx[k] = mt[k];
-                xf.flags |= 2;
-                xf.seq++;
-            }
-            void* txtobj = (void*)arc[0];
-            ((VFnVP)((void**)*(void**)txtobj)[0x14 / 4])(txtobj, op(this, 0x68));
-            if ((*(uint*)(at<int>(this, 0xc) + 0xc) >> 5 & 1) == 0 || at<int>(m, 0x7c) == 0) {
-                ((VFnVP)((void**)*(void**)txtobj)[0x18 / 4])(txtobj, &xf);
+    if (!notified) {
+        if (at<int>(m, 0x7c) != 0) {
+            void* sp = (void*)at<int>(m, 0x7c);
+            ((VFnI)((void**)*(void**)sp)[0xc / 4])(sp, at<int>(this, 0x128));
+            if (*(int*)(at<int>(this, 0xc) + 0x12c) == 0) {
+                if (at<int>(this, 0x128) == 0 &&
+                    ((uchar (__thiscall*)(void*))((void**)*(void**)sp)[0x10 / 4])(sp)) {
+                    void* tmp = (void*)((int*)sp - 1);
+                    if (tmp != 0)
+                        ((VFn)((void**)*(void**)tmp)[0 / 4])(tmp);
+                    ((EffVec*)op(this, 0x250))->push(&tmp);
+                    if (tmp != 0)
+                        ((VFn)((void**)*(void**)tmp)[4 / 4])(tmp);
+                }
             } else {
-                XformMsg xf2;
-                void* blk = (void*)((int*)at<int>(m, 0x7c) - 1);
-                ((VFnVP)((void**)*(void**)blk)[0x20 / 4])(blk, &xf2);
-                ((VFnVP)((void**)*(void**)txtobj)[0x18 / 4])(txtobj, &xf2);
+                ((VFn)((void**)*(void**)sp)[4 / 4])(sp);
             }
-            if (at<uchar>(this, 0x22c) != 0)
-                ((void (__thiscall*)(void*, int, int))
-                 ((void**)*(void**)txtobj)[0x4c / 4])(txtobj, 0, at<int>(this, 0x230));
-            ((VFnI)((void**)*(void**)txtobj)[0x30 / 4])(txtobj, at<uchar>(this, 0x22) == 0);
-            ((VFnI)((void**)*(void**)txtobj)[8 / 4])(txtobj, 0);
-            ((EffVec*)op(this, 0x250))->push(&local);
+            sp = (void*)at<int>(m, 0x7c);
+            if (sp != 0) {
+                at<int>(m, 0x7c) = 0;
+                ((VFn)((void**)*(void**)sp)[0x38 / 4])(sp);
+            }
         }
+
+        int local = 0;
+        int idx = *(int*)(at<int>(this, 0xc) + 0x130);
+        if (idx >= 0 && at<int>(this, 0x128) == 0 && at<uchar>(this, 0x22) != 0) {
+            void* txt = ((TextSvc*)at<void*>(this, 0x14))->find(idx, at<int>(this, 0x10),
+                                                               at<int>(this, 0x1c));
+            int* arc = ((TextRef*)&local)->assign(txt);
+            if (arc[0] != 0) {
+                XformMsg xf;
+                xf.flags |= 4;
+                xf.seq++;
+                xf.pos[0] = at<float>(m, 0x10);
+                xf.pos[1] = at<float>(m, 0x14);
+                xf.pos[2] = at<float>(m, 0x18);
+                if ((*(uint*)(at<int>(this, 0xc) + 0xc) >> 2 & 1) != 0) {
+                    float mt[9];
+                    ((Quat*)((char*)m + 0x80))->to_matrix(mt, (char*)m + 0x80);
+                    for (int k = 0; k < 9; k++)
+                        xf.mtx[k] = mt[k];
+                    xf.flags |= 2;
+                    xf.seq++;
+                }
+                void* txtobj = (void*)arc[0];
+                ((VFnVP)((void**)*(void**)txtobj)[0x14 / 4])(txtobj, op(this, 0x68));
+                if ((*(uint*)(at<int>(this, 0xc) + 0xc) >> 5 & 1) == 0 || at<int>(m, 0x7c) == 0) {
+                    ((VFnVP)((void**)*(void**)txtobj)[0x18 / 4])(txtobj, &xf);
+                } else {
+                    XformMsg xf2;
+                    void* blk = (void*)((int*)at<int>(m, 0x7c) - 1);
+                    ((VFnVP)((void**)*(void**)blk)[0x20 / 4])(blk, &xf2);
+                    ((VFnVP)((void**)*(void**)txtobj)[0x18 / 4])(txtobj, &xf2);
+                }
+                if (at<uchar>(this, 0x22c) != 0)
+                    ((void (__thiscall*)(void*, int, int))
+                     ((void**)*(void**)txtobj)[0x4c / 4])(txtobj, 0, at<int>(this, 0x230));
+                ((VFnI)((void**)*(void**)txtobj)[0x30 / 4])(txtobj, at<uchar>(this, 0x22) == 0);
+                ((VFnI)((void**)*(void**)txtobj)[8 / 4])(txtobj, 0);
+                ((EffVec*)op(this, 0x250))->push(&local);
+            }
+        }
+
+        if (at<int>(this, 0x1fc) != 0) {
+            int i = at<int>(m, 0x24);
+            int* p = (int*)at<int>(this, 0x1bc);
+            int base = at<int>(this, 0x1e8);
+            while (p != (int*)at<int>(this, 0x1c0)) {
+                if (p[4] != 0)
+                    ((VFnI)((void**)*(void**)p[0])[0x30 / 4])((void*)p[0],
+                                                               p[5] + i * at<int>(this, 0x1fc) + base);
+                p += 6;
+            }
+            int* dst = (int*)at<int>(this, 0x204);
+            if (dst < (int*)at<int>(this, 0x208)) {
+                at<int>(this, 0x204) = (int)(dst + 1);
+                if (dst != 0)
+                    *dst = at<int>(m, 0x24);
+            } else {
+                ((IntVec*)op(this, 0x200))->insert(dst, (char*)m + 0x90);
+            }
+        }
+        m[0] = *(int*)&g_free_list;
+        g_free_list = m;
+        if (local != 0)
+            ((VFn)((void**)*(void**)local)[4 / 4])((void*)local);
     }
 
-    if (at<int>(this, 0x1fc) != 0) {
-        int i = at<int>(m, 0x24);
-        int* p = (int*)at<int>(this, 0x1bc);
-        int base = at<int>(this, 0x1e8);
-        while (p != (int*)at<int>(this, 0x1c0)) {
-            if (p[4] != 0)
-                ((VFnI)((void**)*(void**)p[0])[0x30 / 4])((void*)p[0],
-                                                           p[5] + i * at<int>(this, 0x1fc) + base);
-            p += 6;
-        }
-        int* dst = (int*)at<int>(this, 0x204);
-        if (dst < (int*)at<int>(this, 0x208)) {
-            at<int>(this, 0x204) = (int)(dst + 1);
-            if (dst != 0)
-                *dst = at<int>(m, 0x24);
-        } else {
-            ((IntVec*)op(this, 0x200))->insert(dst, (char*)m + 0x90);
-        }
-    }
-    m[0] = *(int*)&g_free_list;
-    g_free_list = m;
-    if (local != 0)
-        ((VFn)((void**)*(void**)local)[4 / 4])((void*)local);
-
-done:
     if (at<int>(this, 0x248) != 0 && at<int>(this, 0x2c) == 0 &&
         at<uchar>(this, 0x21) != 0)
         ((VFnI)((void**)*(void**)at<int>(this, 0x248))[0xc / 4])((void*)at<int>(this, 0x248), 0);

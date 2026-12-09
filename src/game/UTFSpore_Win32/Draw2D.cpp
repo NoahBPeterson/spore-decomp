@@ -1473,21 +1473,20 @@ const float* Bounds::UnionBounds(const float* r)
         return r;
     }
     float rx = r[0];
-    if (mMaxX <= rx)
-        goto empty;
-    {
-    float mnx = mMinX;
-    if (r[2] <= mnx || mMaxY <= r[1] || r[3] <= mMinY)
-        goto empty;
-    _ReadWriteBarrier();
-    if (!(mnx > rx)) mnx = rx;
-    mMinX = mnx;
-    float y = mMinY; if (!(y > r[1])) y = r[1]; mMinY = y;
-    float x2 = mMaxX; if (!(r[2] > x2)) x2 = r[2]; mMaxX = x2;
-    float y2 = mMaxY; if (!(r[3] > y2)) y2 = r[3]; mMaxY = y2;
-    return r;
-    }
-empty:
+    do {
+        if (mMaxX <= rx)
+            break;
+        float mnx = mMinX;
+        if (r[2] <= mnx || mMaxY <= r[1] || r[3] <= mMinY)
+            break;
+        _ReadWriteBarrier();
+        if (!(mnx > rx)) mnx = rx;
+        mMinX = mnx;
+        float y = mMinY; if (!(y > r[1])) y = r[1]; mMinY = y;
+        float x2 = mMaxX; if (!(r[2] > x2)) x2 = r[2]; mMaxX = x2;
+        float y2 = mMaxY; if (!(r[3] > y2)) y2 = r[3]; mMaxY = y2;
+        return r;
+    } while (0);
     mMinY = 0; mMaxX = 0; mMinX = 0; mMaxY = 0;
     return r;
 }

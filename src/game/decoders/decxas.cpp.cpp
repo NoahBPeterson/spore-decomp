@@ -237,9 +237,8 @@ int Decoder::GetCurrentRequestDesc(char* param_2, int* param_3, int param_4, uns
         pcVar2 = param_2 + 1;
     } else {
         param_8 = (int)hdr.Parse((const unsigned char*)param_2);
-        if (hdr.headerSize == 0)
-            goto LAB;
-        pcVar2 = param_2 + hdr.headerSize;
+        if (hdr.headerSize != 0)
+            pcVar2 = param_2 + hdr.headerSize;
     }
     if (pcVar2 != 0) {
         if (self->mNewFeed != 0)
@@ -257,7 +256,6 @@ int Decoder::GetCurrentRequestDesc(char* param_2, int* param_3, int param_4, uns
             }
         }
     }
-LAB:
     out[2] = 0;
     if (self->mVersion == 0) {
         *param_5 = 0x240;

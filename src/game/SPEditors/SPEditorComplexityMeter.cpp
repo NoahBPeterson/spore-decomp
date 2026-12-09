@@ -350,16 +350,13 @@ void SP::cSPEditorComplexityMeter_s005a_6e60::Update(int delta)
         }
     }
 
-    if (f3c) {
-        if (f3d)
-            goto tick;
+    if (f3c && !f3d) {
         f38 = 0;
         f3d = true;
     }
     if (!f3d)
         return;
 
-tick:
     {
         int half = g_stepTime / 2;
         int dist = (f38 < half) ? (half - f38) : (f38 - half);

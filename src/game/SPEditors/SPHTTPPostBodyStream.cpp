@@ -677,12 +677,12 @@ namespace EA { namespace Internet {
 bool HTTPMultipartRelatedPostBodyStream_s0060_c780::AddFormData(const char* pName, IO::IStream_s0060_c780* pStream, const char* pContentType, const char* pFileName, const char* pTransferEncoding)
 {
   if (mbFinal) mnState = -1;
+  bool bValid = false;
   if (pName && pStream && pContentType) {
     const int nSize = (int)pStream->GetSize();
-    if (nSize != -1 && nSize != -2) goto lOk;
+    bValid = nSize != -1 && nSize != -2;
   }
-  mnState = -1;
-lOk:
+  if (!bValid) mnState = -1;
   if (mnState == 0) {
     const uint32_t nPosition = mpMemStream->GetPosition(0);
     if (mLastDataType == kStream) {
@@ -735,12 +735,12 @@ namespace EA { namespace Internet {
 bool HTTPMultipartRelatedPostBodyStream_s0060_c780::AddFormDataVideo(const char* pContentType, const char* pTransferEncoding, IO::IStream_s0060_c780* pStream)
 {
   if (mbFinal) mnState = -1;
+  bool bValid = false;
   if (pContentType && pTransferEncoding && pStream) {
     const int nSize = (int)pStream->GetSize();
-    if (nSize != -1 && nSize != -2) goto lOk;
+    bValid = nSize != -1 && nSize != -2;
   }
-  mnState = -1;
-lOk:
+  if (!bValid) mnState = -1;
   if (mnState == 0) {
     const uint32_t nPosition = mpMemStream->GetPosition(0);
     if (mLastDataType == kStream) {

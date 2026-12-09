@@ -374,12 +374,20 @@ uint32 SplitDirectory(const wchar_t* path, wchar_t* out, uint32 maxCount)
             if (maxCount <= local_c)
                 break;
             wchar_t wVar1 = path[sVar5];
+            bool split = true;
             if (wVar1 == L'\\' || wVar1 == L'/' || wVar1 == L':') {
                 _Count_00 = _Count_00 - (size_t)sVar5;
                 _Count = (size_t)sVar5;
                 if (out != 0)
                     wcsncpy(pwVar3, path + sVar5 + 1, _Count_00);
-LAB_00930361:
+            } else if (sVar5 == 0) {
+                if (out != 0)
+                    wcsncpy(pwVar3, path, _Count_00);
+                _Count = 0;
+            } else {
+                split = false;
+            }
+            if (split) {
                 if (_Count_00 - 1 > 0xfe)
                     return 0;
                 if (out != 0) {
@@ -398,11 +406,6 @@ LAB_00930361:
                 local_8 = local_8 + 0x104;
                 local_10 = count;
                 local_4 = pwVar3;
-            } else if (sVar5 == 0) {
-                if (out != 0)
-                    wcsncpy(pwVar3, path, _Count_00);
-                _Count = 0;
-                goto LAB_00930361;
             }
             sVar5 = sVar5 - 1;
             _Count_00 = _Count;
@@ -444,68 +447,67 @@ void FullPath(wchar_t* dest, const wchar_t* src, uint32 unused, int mode)
             buf[n] = L'\\';
             buf[n + 1] = 0;
         }
-        goto LAB_00930645;
-    }
-
-    {
+    } else {
+        bool fromDrive = false;
         wchar_t c0 = src[0];
-        if (c0 == 0 || src[1] == 0)
-            goto LAB_00930537;
-        if (c0 == L'\\' || c0 == L'/' || c0 == L':') {
-            if (IsFilePathSeparator(src[1])) {
-                buf[0] = L'\\';
-                buf[1] = L'\\';
-                buf[2] = 0;
-                src += 2;
-                goto LAB_00930645;
+        if (c0 == 0 || src[1] == 0) {
+            fromDrive = true;
+        } else {
+            bool done = false;
+            if (c0 == L'\\' || c0 == L'/' || c0 == L':') {
+                if (IsFilePathSeparator(src[1])) {
+                    buf[0] = L'\\';
+                    buf[1] = L'\\';
+                    buf[2] = 0;
+                    src += 2;
+                    done = true;
+                }
+            }
+            if (!done) {
+                if (src[1] != L':') {
+                    fromDrive = true;
+                } else {
+                    wchar_t w = (wchar_t)towlower(c0);
+                    if ((unsigned)(w - 0x61) > 0x19) {
+                        fromDrive = true;
+                    } else {
+                        w = (wchar_t)towlower(src[0]);
+                        uint32 drive = (uint32)(w - 0x61);
+                        wchar_t c1 = src[2];
+                        src += 2;
+                        if ((c1 == L'\\' || c1 == L'/' || c1 == L':') && (int)drive >= 0) {
+                            if (drive < 0x1a)
+                                buf[0] = (wchar_t)(drive + L'a');
+                            else
+                                buf[0] = L'c';
+                            buf[1] = L':';
+                            buf[2] = L'\\';
+                            buf[3] = 0;
+                            src += 1;
+                        } else if (c1 == L'\\' || c1 == L'/' || c1 == L':') {
+                            if (drive < 0x1a)
+                                buf[0] = (wchar_t)(drive + L'a');
+                            else
+                                buf[0] = L'c';
+                            buf[1] = L':';
+                            buf[2] = L'\\';
+                            buf[3] = 0;
+                            src += 1;
+                        } else {
+                            // _wgetdcwd(drive+1, buf, 0x209)
+                            if (_wgetdcwd((int)drive + 1, buf, 0x209) == 0)
+                                GetCurrentWorkingDirectory(buf);
+                            n = wcslen(buf);
+                            if (!IsFilePathSeparator(buf[n - 1])) {
+                                buf[n] = L'\\';
+                                buf[n + 1] = 0;
+                            }
+                        }
+                    }
+                }
             }
         }
-        if (src[1] != L':')
-            goto LAB_00930537;
-        {
-            wchar_t w = (wchar_t)towlower(c0);
-            if ((unsigned)(w - 0x61) > 0x19)
-                goto LAB_00930537;
-            w = (wchar_t)towlower(src[0]);
-            {
-                uint32 drive = (uint32)(w - 0x61);
-                wchar_t c1 = src[2];
-                src += 2;
-                if ((c1 == L'\\' || c1 == L'/' || c1 == L':') && (int)drive >= 0) {
-                    if (drive < 0x1a)
-                        buf[0] = (wchar_t)(drive + L'a');
-                    else
-                        buf[0] = L'c';
-                    buf[1] = L':';
-                    buf[2] = L'\\';
-                    buf[3] = 0;
-                    src += 1;
-                    goto LAB_00930645;
-                }
-                if (c1 == L'\\' || c1 == L'/' || c1 == L':') {
-                    if (drive < 0x1a)
-                        buf[0] = (wchar_t)(drive + L'a');
-                    else
-                        buf[0] = L'c';
-                    buf[1] = L':';
-                    buf[2] = L'\\';
-                    buf[3] = 0;
-                    src += 1;
-                    goto LAB_00930645;
-                }
-                // _wgetdcwd(drive+1, buf, 0x209)
-                if (_wgetdcwd((int)drive + 1, buf, 0x209) == 0)
-                    GetCurrentWorkingDirectory(buf);
-                n = wcslen(buf);
-                if (!IsFilePathSeparator(buf[n - 1])) {
-                    buf[n] = L'\\';
-                    buf[n + 1] = 0;
-                }
-                goto LAB_00930645;
-            }
-        }
-LAB_00930537:
-        {
+        if (fromDrive) {
             int drive = _getdrive() - 1;
             wchar_t c1 = src[0];
             if ((c1 == L'\\' || c1 == L'/' || c1 == L':') && drive >= 0) {
@@ -517,19 +519,18 @@ LAB_00930537:
                 buf[2] = L'\\';
                 buf[3] = 0;
                 src += 1;
-                goto LAB_00930645;
-            }
-            if (_wgetdcwd(drive + 1, buf, 0x209) == 0)
-                GetCurrentWorkingDirectory(buf);
-            n = wcslen(buf);
-            if (!IsFilePathSeparator(buf[n - 1])) {
-                buf[n] = L'\\';
-                buf[n + 1] = 0;
+            } else {
+                if (_wgetdcwd(drive + 1, buf, 0x209) == 0)
+                    GetCurrentWorkingDirectory(buf);
+                n = wcslen(buf);
+                if (!IsFilePathSeparator(buf[n - 1])) {
+                    buf[n] = L'\\';
+                    buf[n + 1] = 0;
+                }
             }
         }
     }
 
-LAB_00930645:
     FullPath(dest, src, buf, mode);
 }
 }}  // namespace EA::IO
@@ -550,42 +551,42 @@ wchar_t* FullPath(wchar_t* dest, const wchar_t* src, const wchar_t* base, int mo
     const wchar_t* b0 = base;
     const wchar_t* b1 = base;
     const wchar_t* b2 = base;
+    bool copyBase = true;
     if (pSeek == pEnd) {
         SplitPathPtrs((const wchar_t*)base, &b0, &b1, &b2);
         const wchar_t* q = b0;
         if (*b0 == L'\\' || *b0 == L'/' || *b0 == L':')
             q = b0 + 1;
         pSeek = q;
-        if (base == q) {
-            goto LAB_0093076c;
+        if (base == q)
+            copyBase = false;
+    }
+
+    if (copyBase) {
+        do {
+            wchar_t* prev = out;
+            wchar_t c = *b2++;
+            if (c == L'/')
+                c = L'\\';
+            if (prev == dest + 0x104) {
+                dest[0x103] = 0;
+                return 0;
+            }
+            *prev = c;
+            out = prev + 1;
+        } while (b2 != pSeek);
+
+        if (!IsFilePathSeparator(out[-1])) {
+            if (out == dest + 0x104) {
+                dest[0x103] = 0;
+                return 0;
+            }
+            *out = L'\\';
+            out = out + 1;
         }
     }
 
-    do {
-        wchar_t* prev = out;
-        wchar_t c = *b2++;
-        if (c == L'/')
-            c = L'\\';
-        if (prev == dest + 0x104) {
-            dest[0x103] = 0;
-            return 0;
-        }
-        *prev = c;
-        out = prev + 1;
-    } while (b2 != pSeek);
-
-    if (!IsFilePathSeparator(out[-1])) {
-        if (out == dest + 0x104) {
-            dest[0x103] = 0;
-            return 0;
-        }
-        *out = L'\\';
-        out = out + 1;
-    }
-
-LAB_0093076c:
     if (out == dest + 0x104) {
-LAB_00930937:
         dest[0x103] = 0;
         return 0;
     }
@@ -611,8 +612,10 @@ LAB_00930937:
                     atStart = 1;
                     if (c == L'/')
                         c = L'\\';
-                    if (out == dest + 0x104)
-                        goto LAB_00930937;
+                    if (out == dest + 0x104) {
+                        dest[0x103] = 0;
+                        return 0;
+                    }
                     *out++ = c;
                 }
                 continue;
@@ -648,8 +651,10 @@ LAB_00930937:
                 skip = false;
             }
             atStart = 0;
-            if (out == dest + 0x104)
-                goto LAB_00930937;
+            if (out == dest + 0x104) {
+                dest[0x103] = 0;
+                return 0;
+            }
             *out++ = c;
             if (c == 0)
                 return dest;
@@ -695,6 +700,7 @@ wchar_t* FUN_00930a30(const wchar_t* src, wchar_t* dst, wchar_t sep)
 {
     wchar_t* ret = dst;
     const wchar_t* p = src;
+    bool needSep = true;
     if (*p != 0) {
         do {
             wchar_t c = *p;
@@ -708,12 +714,13 @@ wchar_t* FUN_00930a30(const wchar_t* src, wchar_t* dst, wchar_t sep)
         if (p != src) {
             wchar_t last = p[-1];
             if (last == L'\\' || last == L'/' || last == L':')
-                goto LAB_00930a9d;
+                needSep = false;
         }
     }
-    *dst = sep;
-    dst++;
-LAB_00930a9d:
+    if (needSep) {
+        *dst = sep;
+        dst++;
+    }
     *dst = 0;
     return ret;
 }

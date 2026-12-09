@@ -144,40 +144,43 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
   }
 
   u8 c1 = FUN_00bdb200(veh, empire);
-  bool go274 = false;
+  bool tryGive = true;
+  bool setColor = true;
   if (c1 == 0 || *(s32*)(veh + 0x75c) != empire) {
     u8 c2 = FUN_00bd7fc0(veh, empire);
-    if (c2 != 0) {
-      go274 = true;
-    } else {
+    if (c2 == 0) {
+      tryGive = false;
       u8 c3 = FUN_00bdb200(veh, empire);
-      if (c3 != 0) goto done;
-      void* nm3 = SP_NounManager();
-      void* civ2 = FUN_00b25fb0(nm3);
-      s32 n = FUN_00bf01f0(civ2, 2, 0);
-      if (n < 1) goto done;
-      const void* t3 = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(
-          s1, 0x37e95bb, 0);
-      FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t3);
-      goto color;
+      if (c3 != 0) {
+        setColor = false;
+      } else {
+        void* nm3 = SP_NounManager();
+        void* civ2 = FUN_00b25fb0(nm3);
+        s32 n = FUN_00bf01f0(civ2, 2, 0);
+        if (n < 1) {
+          setColor = false;
+        } else {
+          const void* t3 = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(
+              s1, 0x37e95bb, 0);
+          FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t3);
+        }
+      }
     }
-  } else {
-    go274 = true;
   }
-  if (go274) {
+  if (tryGive) {
     u8 c4 = FUN_00bd7fc0(veh, empire);
     if (c4 != 0) {
       const void* t4 = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(
           s3, 0x37e95bb, 0);
       FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t4);
-      goto done;
+      setColor = false;
+    } else {
+      const void* t5 = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(
+          s2, 0x37e95bb, 0);
+      FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t5);
     }
-    const void* t5 = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(
-        s2, 0x37e95bb, 0);
-    FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t5);
   }
-color:
-  {
+  if (setColor) {
     u32 rgb[3];
     rgb[0] = *(u32*)0x01485720;
     rgb[1] = 0;
@@ -185,7 +188,6 @@ color:
     u32 col = (u32)FUN_00458a40(rgb);
     FUN_00b7c890(0x37e95bb, col);
   }
-done:
   ((void(__thiscall*)(void*))FUN_006b5240)(s4);
   ((void(__thiscall*)(void*))FUN_006b5240)(s3);
   ((void(__thiscall*)(void*))FUN_006b5240)(s2);
@@ -231,6 +233,7 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
     s32 pid = ((s32(__thiscall*)(void*))(*(void***)v)[0x84 / 4])(v);
     u8 ok = FUN_00ca8340(noun, (void*)pid);
     if (ok != 0) {
+      bool counted = true;
       if (*(s32*)(noun + 0xb1c) == 1) {
         char* v2 = *(char**)(p + 0x10c);
         s32 cid = ((s32(__thiscall*)(void*))(*(void***)v2)[0x84 / 4])(v2);
@@ -238,12 +241,12 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
         if (pos[0] == *(float*)0x0169b490 &&
             pos[1] == *(float*)0x0169b494 &&
             pos[2] == *(float*)0x0169b498) {
-          goto next;
+          counted = false;
         }
       }
-      counts[idx + 5]++;
+      if (counted)
+        counts[idx + 5]++;
     }
-  next:
     s32 last = ((s32(__thiscall*)(void*))(*(void***)noun)[0x4c / 4])(noun);
     best = last;
   }

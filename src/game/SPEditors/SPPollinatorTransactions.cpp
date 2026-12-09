@@ -3412,9 +3412,10 @@ cModelUploadTransaction_s0061_4f20::cModelUploadTransaction_s0061_4f20(cAssetMet
 bool cModelUploadTransaction_s0061_4f20::HandleResult(int err, cHttpResult* r, cTransactionQueue_s0061_4f20* q)
 {
     bool result = false;
-    RefPtr<IFactory>* pRef;
-    if (err != 0) {
-        if (!r) goto fail;
+    RefPtr<IFactory>* pRef = 0;
+    if (err != 0 && !r) {
+        // no response object: go straight to the failure path
+    } else if (err != 0) {
         pRef = (RefPtr<IFactory>*)((char*)r + 0xf3c);
         if (pRef->p) ((void (__thiscall*)(void*))(*(void***)pRef->p)[6])(pRef->p);
     } else {
@@ -3455,15 +3456,14 @@ bool cModelUploadTransaction_s0061_4f20::HandleResult(int err, cHttpResult* r, c
             }
         }
     }
-    {
+    if (pRef) {
         IFactory* ref = pRef->p;
         if (ref) {
             pRef->p = 0;
             ref->Release();
         }
+        if (result) return result;
     }
-    if (result) return result;
-fail:
     mpAssetMetadata->SetServerID((uint32_t)-1, (uint32_t)-1);
     {
         cAssetMetadata_s0061_4f20* x = mpAssetMetadata ? (cAssetMetadata_s0061_4f20*)mpAssetMetadata->Cast(0x2269ed1) : 0;
@@ -3878,9 +3878,10 @@ void* cTxUp1::Destroy(unsigned flags)
 bool cTxUpload::HandleResult(int err, cHttpResult_s0061_6360* r, cTransactionQueue* q)
 {
     bool result = false;
-    IRel2** pRef;
-    if (err != 0) {
-        if (!r) goto retry;
+    IRel2** pRef = 0;
+    if (err != 0 && !r) {
+        // no response object: go straight to the retry path
+    } else if (err != 0) {
         pRef = &r->mpResponse;
         if (*pRef) ((IResp*)*pRef)->Close();
     } else {
@@ -3900,7 +3901,7 @@ bool cTxUpload::HandleResult(int err, cHttpResult_s0061_6360* r, cTransactionQue
             result = true;
         }
     }
-    {
+    if (pRef) {
         IRel2* ref = *pRef;
         if (ref) {
             *pRef = 0;
@@ -3908,7 +3909,6 @@ bool cTxUpload::HandleResult(int err, cHttpResult_s0061_6360* r, cTransactionQue
         }
     }
     if (!result) {
-retry:
         if (err != 8) {
             mnNextLo = 0xffffffffu;
             mnNextHi = 0xffffffffu;

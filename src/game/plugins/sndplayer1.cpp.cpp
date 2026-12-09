@@ -1682,6 +1682,7 @@ unsigned int __cdecl FUN_01137de0(void* recv)
     if (n < ri->samplesFed) {
         self->FUN_011377f0(self->mNextFreeRequest, rec->f28, n);
 
+        bool ok = true;
         unsigned char pt = re->playType;
         if (pt == 1 || pt == 2) {
             StreamPool_s0113_7aa0* pool = FUN_0112df80(rec->f20);
@@ -1689,48 +1690,54 @@ unsigned int __cdecl FUN_01137de0(void* recv)
             void* h = pool->CreateStream(self->mpVoice->mPriority,
                                          (void*)&FreeAllRequests, self);
             re->streamHandle = h;
-            if (!h)
-                goto fail;
-            re->pRwCoreStream = *(Stream**)((char*)h + 0x14);
-            if (ri->f18 >= 0) {
-                char* nm = rec->name;
-                char* e = nm;
-                while (*e)
-                    e++;
-                unsigned int len = (unsigned int)(e - nm) + 1;
-                void* dst = sys->Alloc((int)len, "SndPlayer1 StreamLoopFileName", 0x10, 0);
-                re->pStreamLoopFileName = (char*)dst;
-                if (!dst)
-                    goto fail;
-                FUN_011e0744(dst, nm, len);
-            }
-            if (!(re->playType == 2 && ri->f18 >= 0 && re->gigaSamplesInRam > ri->f18)) {
-                __int64 off = (__int64)((double)re->seekChunkOffset + re->streamFileOffset);
-                int id = re->pRwCoreStream->QueueFile(
-                    (int)rec->name, (int)(unsigned int)off,
-                    (int)((unsigned __int64)off >> 32), (void*)&FUN_01137d60, (int)self);
-                re->streamerRequestId = id;
-            }
-            if (ri->f18 >= 0 &&
-                !(re->playType == 2 && re->gigaSamplesInRam < ri->samplesFed)) {
-                for (int k = 0; k < 2; k++) {
-                    __int64 off = (__int64)((double)re->loopStartStreamOffset + re->streamFileOffset);
-                    int id = re->pRwCoreStream->QueueFile(
-                        (int)rec->name, (int)(unsigned int)off,
-                        (int)((unsigned __int64)off >> 32), (void*)&FUN_01137d60, (int)self);
-                    if (re->streamerRequestId == 0)
+            if (!h) {
+                ok = false;
+            } else {
+                re->pRwCoreStream = *(Stream**)((char*)h + 0x14);
+                if (ri->f18 >= 0) {
+                    char* nm = rec->name;
+                    char* e = nm;
+                    while (*e)
+                        e++;
+                    unsigned int len = (unsigned int)(e - nm) + 1;
+                    void* dst = sys->Alloc((int)len, "SndPlayer1 StreamLoopFileName", 0x10, 0);
+                    re->pStreamLoopFileName = (char*)dst;
+                    if (!dst)
+                        ok = false;
+                    else
+                        FUN_011e0744(dst, nm, len);
+                }
+                if (ok) {
+                    if (!(re->playType == 2 && ri->f18 >= 0 && re->gigaSamplesInRam > ri->f18)) {
+                        __int64 off = (__int64)((double)re->seekChunkOffset + re->streamFileOffset);
+                        int id = re->pRwCoreStream->QueueFile(
+                            (int)rec->name, (int)(unsigned int)off,
+                            (int)((unsigned __int64)off >> 32), (void*)&FUN_01137d60, (int)self);
                         re->streamerRequestId = id;
+                    }
+                    if (ri->f18 >= 0 &&
+                        !(re->playType == 2 && re->gigaSamplesInRam < ri->samplesFed)) {
+                        for (int k = 0; k < 2; k++) {
+                            __int64 off = (__int64)((double)re->loopStartStreamOffset + re->streamFileOffset);
+                            int id = re->pRwCoreStream->QueueFile(
+                                (int)rec->name, (int)(unsigned int)off,
+                                (int)((unsigned __int64)off >> 32), (void*)&FUN_01137d60, (int)self);
+                            if (re->streamerRequestId == 0)
+                                re->streamerRequestId = id;
+                        }
+                    }
                 }
             }
         }
-        ri->state = 1;
-        unsigned char b = (unsigned char)(self->mNextFreeRequest + 1);
-        b = (b == self->mMaxRequests) ? 0 : b;
-        self->mNextFreeRequest = b;
-        self->mLastRequestHandleSuccessfullyProcessed = rec->f30;
-        return (unsigned int)(int)(float)rec->recSize;
+        if (ok) {
+            ri->state = 1;
+            unsigned char b = (unsigned char)(self->mNextFreeRequest + 1);
+            b = (b == self->mMaxRequests) ? 0 : b;
+            self->mNextFreeRequest = b;
+            self->mLastRequestHandleSuccessfullyProcessed = rec->f30;
+            return (unsigned int)(int)(float)rec->recSize;
+        }
     }
-fail:
     ri->samplesFed = 0;
     ri->state = 0;
     return (unsigned int)(int)(float)rec->recSize;
@@ -1781,8 +1788,8 @@ void SndPlayer1::SendCommand(int cmd, void* param)
     System_s0113_7aa0* sys = mpSystem;
     CmdParam* pp = (CmdParam*)param;
     CmdPayload payload;
-    CmdPayload* pl;
-    int edx;
+    CmdPayload* pl = 0;
+    int edx = cmd;
 
     if (cmd == 0) {
         payload.f00 = pp->f00;
@@ -1795,13 +1802,54 @@ void SndPlayer1::SendCommand(int cmd, void* param)
         payload.f28 = pp->f1c;
         payload.f2c = pp->f20;
         pl = &payload;
-        edx = 0;
-        goto shared;
-    }
-    if (cmd == 5) {
+    } else if (cmd == 5) {
         pl = (CmdPayload*)param;
-        edx = 5;
-        goto shared;
+    }
+    if (pl) {
+        float* rh = mpRequestHandle;
+        *rh = *rh + g_one;
+        rh = mpRequestHandle;
+        if (*rh > g_reqHandleMax)
+            *rh = g_one;
+        rh = mpRequestHandle;
+        float cur = *rh;
+        pl->f2c = cur;
+        if (edx == 0)
+            *(float*)((char*)param + 0x20) = cur;
+
+        char* name = (char*)pl->i18;
+        unsigned int size;
+        if (name == 0) {
+            size = 1;
+        } else {
+            char* e = name;
+            while (*e)
+                e++;
+            size = (unsigned int)(e - name) + 1;
+        }
+        char* ring = sys->mpCommandBuffer + sys->mCommandIndex;
+        unsigned int recSize = (size + 0x3b) & ~3u;
+        sys->mCommandIndex += recSize;
+        PlayRec* rec = (PlayRec*)ring;
+        rec->self = this;
+        rec->code = (void*)&FUN_01137de0;
+        rec->f30 = *mpRequestHandle;
+        rec->f08 = pl->f00;
+        rec->f10 = pl->f08;
+        rec->f18 = pl->f10;
+        rec->f24 = pl->i1c;
+        rec->f28 = pl->i20;
+        rec->f20 = pl->i24;
+        rec->f2e = (unsigned char)_mm_cvtss_si32(_mm_load_ss(&pl->f28));
+        rec->recSize = (unsigned short)recSize;
+        if (size != 1) {
+            char* dst = rec->name;
+            for (unsigned int k = 0; k < size; k++)
+                dst[k] = name[k];
+        } else {
+            rec->name[0] = 0;
+        }
+        return;
     }
     if (cmd == 1) {
         int* rec = (int*)(sys->mpCommandBuffer + sys->mCommandIndex);
@@ -1889,53 +1937,6 @@ void SndPlayer1::SendCommand(int cmd, void* param)
         *(float*)(rec + 0x10) = *(float*)((char*)param + 8);
     }
     return;
-
-shared:
-    {
-        float* rh = mpRequestHandle;
-        *rh = *rh + g_one;
-        rh = mpRequestHandle;
-        if (*rh > g_reqHandleMax)
-            *rh = g_one;
-        rh = mpRequestHandle;
-        float cur = *rh;
-        pl->f2c = cur;
-        if (edx == 0)
-            *(float*)((char*)param + 0x20) = cur;
-
-        char* name = (char*)pl->i18;
-        unsigned int size;
-        if (name == 0) {
-            size = 1;
-        } else {
-            char* e = name;
-            while (*e)
-                e++;
-            size = (unsigned int)(e - name) + 1;
-        }
-        char* ring = sys->mpCommandBuffer + sys->mCommandIndex;
-        unsigned int recSize = (size + 0x3b) & ~3u;
-        sys->mCommandIndex += recSize;
-        PlayRec* rec = (PlayRec*)ring;
-        rec->self = this;
-        rec->code = (void*)&FUN_01137de0;
-        rec->f30 = *mpRequestHandle;
-        rec->f08 = pl->f00;
-        rec->f10 = pl->f08;
-        rec->f18 = pl->f10;
-        rec->f24 = pl->i1c;
-        rec->f28 = pl->i20;
-        rec->f20 = pl->i24;
-        rec->f2e = (unsigned char)_mm_cvtss_si32(_mm_load_ss(&pl->f28));
-        rec->recSize = (unsigned short)recSize;
-        if (size != 1) {
-            char* dst = rec->name;
-            for (unsigned int k = 0; k < size; k++)
-                dst[k] = name[k];
-        } else {
-            rec->name[0] = 0;
-        }
-    }
 }
 }}}  // namespace rw::audio::core
 

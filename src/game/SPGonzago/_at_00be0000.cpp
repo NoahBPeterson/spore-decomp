@@ -1138,14 +1138,15 @@ Vector3* cCityWalls::RequestGatePosition(Vector3* out, int idx, int kind)
     p.x = c->x + ux * s;
     p.y = c->y + uy * s;
     p.z = c->z + uz * s;
+    bool gateAllowed = true;
     if (field_254 == 2 || field_254 == 3) {
         if (kind == 0) {
-            if (idx == 3) goto invalid;
+            if (idx == 3) gateAllowed = false;
         } else if (kind == 1) {
-            if (idx != 3) goto invalid;
+            if (idx != 3) gateAllowed = false;
         }
     }
-    {
+    if (gateAllowed) {
         int i = 0;
         for (;;) {
             if (FUN_00c9e8e0(kind, &p)) {
@@ -1159,7 +1160,6 @@ Vector3* cCityWalls::RequestGatePosition(Vector3* out, int idx, int kind)
             if (i >= 8) break;
         }
     }
-invalid:
     out->x = g168c420;
     out->y = g168c424;
     out->z = g168c428;
@@ -1399,13 +1399,12 @@ void S::FUN_00becd70(char param_2)
   if (iVar5 == 0 || (cVar3 = FUN_00c308b0(), cVar3 == 0)) cVar3 = 0;
   else cVar3 = 1;
   bool bVar2 = (iVar5 != 0 && cVar3);
+  cVar3 = 0;
   if (iVar5 != 0 && !bVar2) {
     unsigned uVar7 = 0;
     FUN_00b3d430(0);
-    if (FUN_00bbe5c0(uVar7) == 0) { cVar3 = 1; goto L_done; }
+    if (FUN_00bbe5c0(uVar7) == 0) cVar3 = 1;
   }
-  cVar3 = 0;
-L_done:
   {
     int** piVar1 = (int**)(self + 0x354);
     int l64 = 0;
@@ -2151,53 +2150,40 @@ void CStub::FUN_00befd80(float f, u8 flag)
     int civ;
     int mode;
 
-    // early-out: no update requested, or already tracking
-    if (flag == 0 || f <= g_1485378 || m89 != 0)
-        goto add;
-
-    nm = (NounMgrStub*)SP_NounManager();
-    civ = (int)nm->FUN_00b25fb0();
-    if (civ == 0) goto add;
-
-    if (*(u8*)(civ + 0x8d) != 0) {
-        if (m8a == 0) goto arm_28;
-        goto arm_d8;
-    } else {
-        if (m8a != 0) goto arm_67;
-        goto arm_d8;
+    // scale the amount by the terrain mode unless no update is requested or already tracking
+    if (flag != 0 && f > g_1485378 && m89 == 0) {
+        nm = (NounMgrStub*)SP_NounManager();
+        civ = (int)nm->FUN_00b25fb0();
+        if (civ != 0) {
+            bool civFlag = *(u8*)(civ + 0x8d) != 0;
+            bool selfFlag = m8a != 0;
+            nm = (NounMgrStub*)SP_NounManager();
+            mode = GetTerrainSphere()->FUN_00c75420();
+            if (civFlag && !selfFlag) {
+                switch (mode) {
+                case 0:  f = f * g_13ec434; break;   // 0.4
+                case 1:  f = f * g_1486374; break;   // 0.8
+                case 2:  f = f * g_13eb1c0; break;   // 1.2
+                default: break;
+                }
+            } else if (!civFlag && selfFlag) {
+                switch (mode) {
+                case 0:  f = f * g_1488874; break;
+                case 1:  f = f * g_13ec480; break;   // 0.2
+                case 2:  f = f * g_13ec434; break;   // 0.4
+                default: break;
+                }
+            } else {
+                switch (mode) {
+                case 0:  f = f * g_13ec480; break;   // 0.2
+                case 1:  f = f * g_13ec434; break;   // 0.4
+                case 2:  f = f * g_1486374; break;   // 0.8
+                default: break;
+                }
+            }
+        }
     }
 
-arm_d8:
-    nm = (NounMgrStub*)SP_NounManager();
-    mode = GetTerrainSphere()->FUN_00c75420();
-    switch (mode) {
-    case 0:  f = f * g_13ec480; goto add;   // 0.2
-    case 1:  f = f * g_13ec434; goto add;   // 0.4
-    case 2:  f = f * g_1486374; goto add;   // 0.8
-    default: goto add;
-    }
-
-arm_28:
-    nm = (NounMgrStub*)SP_NounManager();
-    mode = GetTerrainSphere()->FUN_00c75420();
-    switch (mode) {
-    case 0:  f = f * g_13ec434; goto add;   // 0.4
-    case 1:  f = f * g_1486374; goto add;   // 0.8
-    case 2:  f = f * g_13eb1c0; goto add;   // 1.2
-    default: goto add;
-    }
-
-arm_67:
-    nm = (NounMgrStub*)SP_NounManager();
-    mode = GetTerrainSphere()->FUN_00c75420();
-    switch (mode) {
-    case 0:  f = f * g_1488874; goto add;
-    case 1:  f = f * g_13ec480; goto add;   // 0.2
-    case 2:  f = f * g_13ec434; goto add;   // 0.4
-    default: goto add;
-    }
-
-add:
     f = f + m98;
     m98 = f;
     if (f > g_1469358) m98 = g_1469358;

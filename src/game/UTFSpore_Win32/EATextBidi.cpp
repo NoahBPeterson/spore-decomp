@@ -165,11 +165,13 @@ void BidiResolveWeak(uint32_t level, BidiRecord* pRecords, uint32_t count)
         {
             uint32_t w         = *pLevel;
             uint32_t prevLevel = uLevel;
+            bool     runState  = true;
 
             if ((w & 0xf80) == 0x500)
             {
                 w = (uint32_t)(uLevel << 12 ^ w) & 0xf000 ^ w;
                 *pLevel = w;
+                runState = false;
 
                 if (runLen + 1 == (int)count && uLevel != level)
                 {
@@ -178,32 +180,37 @@ void BidiResolveWeak(uint32_t level, BidiRecord* pRecords, uint32_t count)
                         t = (t - 1 | 0xfffffffe) + 1;
                     *pLevel = (uint32_t)(((t + 1) * 0x80) ^ w) & 0xf80 ^ w;
                     state   = (((int)(*pLevel << 20)) >> 27) + state * 10;
-                    goto doState;
+                    runState = true;
                 }
-                if (runLen + 1 < (int)count)
+                else
                 {
-                    prevLevel = (uint32_t)((int)(pLevel[3] << 0x10) >> 0x1c);
-                    if (uLevel != prevLevel && (pLevel[3] & 0xf80) != 0x500)
+                    bool resolved = false;
+                    if (runLen + 1 < (int)count)
                     {
-                        uint32_t hi = prevLevel;
-                        if ((int)prevLevel < (int)uLevel)
-                            hi = uLevel;
-                        uint32_t t = hi & 0x80000001;
-                        if ((int)t < 0)
-                            t = (t - 1 | 0xfffffffe) + 1;
-                        *pLevel = (uint32_t)(((t + 1) & 0x1f) << 7)
-                                | (uint32_t)((hi & 0xf) << 12) | (w & 0xffff007f);
-                        goto afterState;
+                        prevLevel = (uint32_t)((int)(pLevel[3] << 0x10) >> 0x1c);
+                        if (uLevel != prevLevel && (pLevel[3] & 0xf80) != 0x500)
+                        {
+                            uint32_t hi = prevLevel;
+                            if ((int)prevLevel < (int)uLevel)
+                                hi = uLevel;
+                            uint32_t t = hi & 0x80000001;
+                            if ((int)t < 0)
+                                t = (t - 1 | 0xfffffffe) + 1;
+                            *pLevel = (uint32_t)(((t + 1) & 0x1f) << 7)
+                                    | (uint32_t)((hi & 0xf) << 12) | (w & 0xffff007f);
+                            resolved = true;
+                        }
                     }
+                    if (!resolved && curLevel != 0)
+                        ++curLevel;
                 }
-                if (curLevel != 0)
-                    ++curLevel;
-                goto afterState;
+            }
+            else
+            {
+                state = (int)((*pLevel << 0x14) >> 0x1b) + state * 10;
             }
 
-            state = (int)((*pLevel << 0x14) >> 0x1b) + state * 10;
-
-        doState:
+            if (runState)
             {
                 uint32_t action = gWeakStateActionTable[state];
                 uint32_t act    = (uint32_t)((int)action >> 4) & 0xf;
@@ -229,7 +236,6 @@ void BidiResolveWeak(uint32_t level, BidiRecord* pRecords, uint32_t count)
                 uLevel = prevLevel;
             }
 
-        afterState:
             ++i;
             pLevel += 3;
         } while (i < count);

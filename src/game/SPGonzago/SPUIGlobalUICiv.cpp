@@ -2565,6 +2565,7 @@ void cSPUIGlobalUICiv_s00e0_43c0::SetButtonProgress(int index)
     void* w2 = FindWindowByID(0x55d626f);
     void* child2 = WSetCallback(w2, entry->mIconIndex, 0);
 
+    bool flashing = false;
     if (context != 0 && *(int*)((char*)context + 0x2a0) != -1) {
         bool visible = ((bool (__thiscall*)(void*))0x00ae9f10)(
             ((void* (__thiscall*)(void*))0x00b3d4a0)(context));
@@ -2572,11 +2573,11 @@ void cSPUIGlobalUICiv_s00e0_43c0::SetButtonProgress(int index)
             entry->mbVisible = 1;
             FlashCivCommButton(0, child1, 0);
             FlashCivCommButton(0, child2, 0);
-            goto clamp;
+            flashing = true;
         }
     }
 
-    if (entry->mbVisible != 0) {
+    if (!flashing && entry->mbVisible != 0) {
         int c1 = (int)WGetInt(child1, 0x8ed27e7a);
         int c2 = (int)WGetInt(child2, 0x8ed27e7a);
         WSetProp((void*)c1, 8, 0);
@@ -2586,7 +2587,6 @@ void cSPUIGlobalUICiv_s00e0_43c0::SetButtonProgress(int index)
         entry->mbVisible = 0;
     }
 
-clamp:
     void* label1 = WSetCallback(child1, 0x46adf86, (void*)1);
     void* label2 = WSetCallback(child2, 0x46adf86, (void*)1);
 

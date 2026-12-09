@@ -569,15 +569,15 @@ int FindGlyph_blocClass(blocClass* self, void* subtable, int yppem, u16 code, vo
     u16 imageFormat = 0;
     u8  bitDepth = 0;
 
-    if (t == 0)
-        goto done;
-    if (code < t->startGlyphIndex || code > t->endGlyphIndex)
-        goto done;
+    do {
+        if (t == 0)
+            break;
+        if (code < t->startGlyphIndex || code > t->endGlyphIndex)
+            break;
 
-    {
         int nSub = (int)t->numberOfIndexSubTables;
         if (nSub <= 0)
-            goto done;
+            break;
 
         indexSubTableArray* arr = t->table;
         int i = 0;
@@ -587,7 +587,7 @@ int FindGlyph_blocClass(blocClass* self, void* subtable, int yppem, u16 code, vo
             ++i;
         }
         if (i >= nSub)
-            goto done;
+            break;
 
         {
             indexSubTableArray* sub = &arr[i];
@@ -601,7 +601,7 @@ int FindGlyph_blocClass(blocClass* self, void* subtable, int yppem, u16 code, vo
 
             int fmt = (int)hdr->indexFormat - 1;
             if ((u32)fmt > 4)
-                goto done;
+                break;
 
             switch (fmt) {
             case 0:   // index format 1
@@ -651,9 +651,8 @@ int FindGlyph_blocClass(blocClass* self, void* subtable, int yppem, u16 code, vo
             }
             }
         }
-    }
+    } while (0);
 
-done:
     info->dataPtr = data;
     info->glyphIndex = code;
     info->imageFormat = imageFormat;

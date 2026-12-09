@@ -2585,11 +2585,11 @@ bool SP::Thumbnail::cImportExport_s005f_9920::WriteAssetDataToImage(cAssetMetada
   IWriter* w = new ("Thumbnail_cImportExport", 0, 0, 0, 0) IWriter(0, -1);
   if (w)
     w->AddRef();
-  bool result;
   bool ok = w->Attach(req, -1);
   if (!ok) {
-    result = false;
-    goto done;
+    w->Release();
+    req->Release();
+    return false;
   }
   ok = w->Write("spore", 5);
   StrSprintf(&s, "%04d", 6);
@@ -2671,18 +2671,14 @@ bool SP::Thumbnail::cImportExport_s005f_9920::WriteAssetDataToImage(cAssetMetada
       ok = false;
     }
   }
+  bool result = false;
   if (w->IsOk() && ok) {
     result = true;
-    if (!mLock.H3(b))
-      goto done;
-    int sz = req->GetSize();
-    if (mLock.H(req->Describe(sz)) && mLock.H2(1)) {
-      result = true;
-      goto done;
+    if (mLock.H3(b)) {
+      int sz = req->GetSize();
+      result = mLock.H(req->Describe(sz)) && mLock.H2(1);
     }
   }
-  result = false;
-done:
   w->Release();
   req->Release();
   return result;
@@ -2968,16 +2964,28 @@ unsigned char cImportExportView::UpdateExportThumb(void* param_2)
     unsigned char embed = 0;      // +0x34 low byte, mEmbed55 copied once the coder is open
     UpdateThumb::WideString name;              // +0x44 the folder path returned by GetFolderForType
 
-    if (!UpdateThumb::GetManager_s005f_b430()->Find(*key, (void**)&refCell, 0, 0, 0, 0))
-        goto FAIL_CELL;
+    bool failed = false;   // a step after the name buffer was set up did not work: report 0
 
+    if (!UpdateThumb::GetManager_s005f_b430()->Find(*key, (void**)&refCell, 0, 0, 0, 0))
     {
+        if (refCell)
+            refCell->Release();
+        return 0;
+    }
+
+    do {
         Key_s005f_b430 keyMeta;
         keyMeta.instanceID = key->instanceID;
         keyMeta.typeID = 0x30bdee3;
         keyMeta.groupID = key->groupID;
         if (!UpdateThumb::GetManager_s005f_b430()->Find(keyMeta, (void**)&refSub, 0, 0, 0, 0))
-            goto FAIL_SUB;
+        {
+            if (refSub)
+                refSub->Release();
+            if (refCell)
+                refCell->Release();
+            return 0;
+        }
 
         if (refSub) {
             refAsset = (UpdateThumb::RefObject*)refSub->GetSub(0x30bdee3);
@@ -2990,8 +2998,10 @@ unsigned char cImportExportView::UpdateExportThumb(void* param_2)
 
         eastl::pair_s005f_b430<eastl::KeyNameMap_s005f_b430::iterator, eastl::KeyNameMap_s005f_b430::iterator> range;
         self->mKeyToNameMap.equal_range(&range, *key);
-        if (range.first.mpNode == range.second.mpNode)
-            goto FAIL_ASSET_SUB_CELL;
+        if (range.first.mpNode == range.second.mpNode) {
+            failed = true;
+            break;
+        }
 
         self->mCurImage.instanceID = (uint32_t)-1;
         self->mCurImage.typeID = (uint32_t)-1;
@@ -3003,8 +3013,10 @@ unsigned char cImportExportView::UpdateExportThumb(void* param_2)
             keyImage.typeID = 0x2f7d0004;
             keyImage.groupID = key->groupID;
             UpdateThumb::ResourceObject* resource = UpdateThumb::GetManager_s005f_b430()->GetResource(keyImage);
-            if (!resource)
-                goto FAIL_ASSET_SUB_CELL;
+            if (!resource) {
+                failed = true;
+                break;
+            }
 
             void* cellInfo = 0;
             refImage = 0;
@@ -3021,15 +3033,18 @@ unsigned char cImportExportView::UpdateExportThumb(void* param_2)
             if (!result) {
                 if (refImage)
                     refImage->Release();
-                goto FAIL_ASSET_SUB_CELL;
+                failed = true;
+                break;
             }
         }
 
         if (refImage)
             refImage->Release();
 
-        if (!self->WriteAssetDataToImage(refAsset, refCell, embed))
-            goto FAIL_ASSET;
+        if (!self->WriteAssetDataToImage(refAsset, refCell, embed)) {
+            failed = true;
+            break;
+        }
 
         {
             eastl::KeyNameMap_s005f_b430::iterator it = range.first;
@@ -3075,7 +3090,7 @@ unsigned char cImportExportView::UpdateExportThumb(void* param_2)
                     ((UpdateThumb::ImageObject*)slot.mp)->Release();
             }
         }
-    }
+    } while (0);
 
     name.DeallocateSelf();
     if (refAsset)
@@ -3084,24 +3099,7 @@ unsigned char cImportExportView::UpdateExportThumb(void* param_2)
         refSub->Release();
     if (refCell)
         refCell->Release();
-    return result;
-
-FAIL_ASSET:
-    name.DeallocateSelf();
-    if (refAsset)
-        refAsset->Release();
-    goto FAIL_SUB;
-FAIL_ASSET_SUB_CELL:
-    name.DeallocateSelf();
-    if (refAsset)
-        refAsset->Release();
-FAIL_SUB:
-    if (refSub)
-        refSub->Release();
-FAIL_CELL:
-    if (refCell)
-        refCell->Release();
-    return 0;
+    return failed ? 0 : result;
 }
 
 // @ 0x005fb900

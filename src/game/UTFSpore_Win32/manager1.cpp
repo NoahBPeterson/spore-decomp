@@ -262,13 +262,14 @@ bool EA::Sockets::Manager::SetAutoDialEnabled(bool on)
             0, 0xf003f, &hKey) == 0) {
         unsigned int v = 0;
         unsigned long sz = 4;
+        bool ok = true;
         if (RegQueryValueExA(hKey, "EnableAutodial", 0, 0, (unsigned char*)&v, &sz) != 0 || v != on) {
             v = (on != 0);
             if (RegSetValueExA(hKey, "EnableAutodial", 0, 3, (unsigned char*)&v, 4) != 0)
-                goto done;
+                ok = false;
         }
-        result = true;
-    done:
+        if (ok)
+            result = true;
         RegCloseKey(hKey);
     }
     return result;

@@ -689,8 +689,7 @@ bool URL::ParseURLHTTP(Str& param)
     if (param.mpBegin == param.mpEnd) {
         if (mURLType != kURLTypeRelative)
             c5->assign(1, '/');
-        goto done;
-    }
+    } else {
     {
         unsigned int sz = (unsigned int)(param.mpEnd - param.mpBegin);
         unsigned int semi = FindChar(&param, ';');
@@ -729,7 +728,7 @@ bool URL::ParseURLHTTP(Str& param)
     }
     if (c5->mpEnd == c5->mpBegin && &param != c5)
         c5->assign(param.mpBegin, param.mpEnd);
-done:
+    }
     if (param.mpBegin != param.mpEnd) { *param.mpBegin = 0; param.mpEnd = param.mpBegin; }
     return true;
 }
@@ -746,8 +745,7 @@ bool URL::ParseURLFTP(Str& param)
 
     if (param.mpBegin == param.mpEnd) {
         param.assign(1, '/');
-        goto done;
-    }
+    } else {
     {
         unsigned int sz = (unsigned int)(param.mpEnd - param.mpBegin);
         unsigned int semi = FindChar(&param, ';');
@@ -758,7 +756,7 @@ bool URL::ParseURLFTP(Str& param)
             c5->assign(param.mpBegin, param.mpEnd);
         }
     }
-done:
+    }
     if (param.mpBegin != param.mpEnd) { *param.mpBegin = 0; param.mpEnd = param.mpBegin; }
     return true;
 }

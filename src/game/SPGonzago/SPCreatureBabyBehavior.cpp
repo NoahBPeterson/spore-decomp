@@ -961,7 +961,8 @@ bool FUN_00d63560(cSPCreatureBase_s00d6_3560* self, int, int, int, int, FollowSt
     Vec3_s00d6_3560* leaderPos = leader->GetPosition();
     const Vec3_s00d6_3560& lv = leader->GetVelocity();
 
-    if (lv.x * lv.x + lv.y * lv.y + lv.z * lv.z > 0.1f && leader->FUN_00c0ee90() != self) {
+    bool following = lv.x * lv.x + lv.y * lv.y + lv.z * lv.z > 0.1f && leader->FUN_00c0ee90() != self;
+    if (following) {
         if (st->mActive == 0) {
             float dx = leaderPos->x - st->mAnchor.x;
             float dy = leaderPos->y - st->mAnchor.y;
@@ -969,8 +970,10 @@ bool FUN_00d63560(cSPCreatureBase_s00d6_3560* self, int, int, int, int, FollowSt
             float distSq = dx * dx + dy * dy + dz * dz;
             float r = leader->GetRadius();
             if (!(distSq > r * r) && dist < DAT_01582e04)
-                goto stopped;
+                following = false;
         }
+    }
+    if (following) {
         {
             st->mActive = 1;
             if (!self->PrepareMove())
@@ -1020,12 +1023,8 @@ bool FUN_00d63560(cSPCreatureBase_s00d6_3560* self, int, int, int, int, FollowSt
             Vec3_s00d6_3560 buf;
             Vec3_s00d6_3560 dest = *PlanetModel_s00d6_3560()->DirectionToSurfacePosition(&buf, &res);
             self->MoveToPointAtSpeed(mode, &dest, 1.0f, 2.0f);
-            goto done;
         }
-    }
-
-stopped:
-    if (st->mActive == 0 && dist < DAT_01582e04) {
+    } else if (st->mActive == 0 && dist < DAT_01582e04) {
         if (self->GetState()->mHasPath != 0 && (self->mFlags330 & 1) == 0)
             return true;
         Vec3_s00d6_3560* lp = leader->GetPosition();
@@ -1055,11 +1054,8 @@ stopped:
         PlanetModel_s00d6_3560()->DirectionToSurfacePosition(&surf, &t0);
         Vec3_s00d6_3560 fb3;
         self->MoveToPointAndFacingAtSpeed(2, &surf, leader->GetFacing(&fb3), 1.0f, 2.0f);
-        goto done;
-    }
-
-    st->mActive = 0;
-    {
+    } else {
+        st->mActive = 0;
         st->mAnchor = *leader->GetPosition();
         if (!self->PrepareMove())
             self->FUN_00c14750(1);
@@ -1087,7 +1083,6 @@ stopped:
         }
         self->MoveToPointAtSpeed(mode, &surf, 1.0f, 2.0f);
     }
-done:
     self->GetState()->mMoveFlags |= 1;
     return true;
 }

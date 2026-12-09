@@ -1178,18 +1178,15 @@ void cRoundVector::DoInsertValue(cRound* position, const cRound& value)
         int nSize = (int)(mpEnd - mpBegin);
         int nNewCapacity;
         cRound* pNewData;
-        if (nSize == 0) {
+        if (nSize == 0)
             nNewCapacity = 1;
-        } else {
+        else
             nNewCapacity = nSize * 2;
-            if (nNewCapacity == 0) {
-                pNewData = 0;
-                goto copy;
-            }
-        }
-        pNewData = (cRound*)operator new(nNewCapacity * sizeof(cRound), gSimulatorName, 0, 0,
-                                         gEastlAllocatorName, 0xd1);
-    copy:
+        if (nNewCapacity == 0)
+            pNewData = 0;
+        else
+            pNewData = (cRound*)operator new(nNewCapacity * sizeof(cRound), gSimulatorName, 0, 0,
+                                             gEastlAllocatorName, 0xd1);
         {
             cRound* pSlot = FUN_00951bb0(mpBegin, position, pNewData);
             if (pSlot) {

@@ -203,66 +203,54 @@ void cGamePlantView::HandleSimulationUpdate(void* pParam2, uint32_t nParam3)
         return;
 
     void* pPlant = GetPlantStage();
-    if (pPlant == 0)
-        goto Done;
-
-    if (mpAnimated == nullptr)
-        goto CreateEffect;
-
-    if (*(void**)((uint8_t*)pPlant + 0x53c) != (void*)mpAnimated) {
-        void* pSystem = GetEffectSystem();
-        if (pSystem != nullptr) {
-            void* pManager = GetEffectManager();
-            ((cDispatchObject*)pManager)->Call(0x3c, (void*)mpAnimated);
+    if (pPlant != 0) {
+        if (mpAnimated != nullptr && *(void**)((uint8_t*)pPlant + 0x53c) != (void*)mpAnimated) {
+            void* pSystem = GetEffectSystem();
+            if (pSystem != nullptr) {
+                void* pManager = GetEffectManager();
+                ((cDispatchObject*)pManager)->Call(0x3c, (void*)mpAnimated);
+            }
+            SetCreatureAttachments((cAnimatingCreature*)0, nullptr);
+            if (mpAnimated != nullptr) {
+                mpAnimated = nullptr;
+                ReleaseEffect(mpAnimated);
+            }
         }
-        SetCreatureAttachments((cAnimatingCreature*)0, nullptr);
-        if (mpAnimated != nullptr) {
-            mpAnimated = nullptr;
-            ReleaseEffect(mpAnimated);
-        }
-    }
-    if (mpAnimated == nullptr)
-        goto CreateEffect;
-    goto BindEffect;
 
-CreateEffect:
-    {
-        uint32_t aKey[4];
-        aKey[0] = 0;
-        aKey[1] = 0;
-        aKey[2] = 0;
-        aKey[3] = 0;
-        void* pInstance = nullptr;
-        if (*(int*)((uint8_t*)pPlant + 0x504) == 0) {
-            pInstance = (void*)(*(uint8_t**)((uint8_t*)pPlant + 0x51c));
-            void* pManager = GetEffectManager();
-            pInstance = ((cDispatchObject*)pManager)->Call(0x38, pInstance, 0);
-        } else {
-            aKey[0] = *(uint32_t*)((uint8_t*)pPlant + 0x508);
-            aKey[3] = *(uint32_t*)((uint8_t*)pPlant + 0x504);
-            aKey[2] = *(uint32_t*)((uint8_t*)pPlant + 0x50c);
-            if (aKey[3] == 0) {
+        if (mpAnimated == nullptr) {
+            uint32_t aKey[4];
+            aKey[0] = 0;
+            aKey[1] = 0;
+            aKey[2] = 0;
+            aKey[3] = 0;
+            void* pInstance = nullptr;
+            if (*(int*)((uint8_t*)pPlant + 0x504) == 0) {
                 pInstance = (void*)(*(uint8_t**)((uint8_t*)pPlant + 0x51c));
                 void* pManager = GetEffectManager();
                 pInstance = ((cDispatchObject*)pManager)->Call(0x38, pInstance, 0);
             } else {
-                void* pManager = GetEffectManager();
-                pInstance = ((cDispatchObject*)pManager)->Call(0x30, (void*)aKey);
+                aKey[0] = *(uint32_t*)((uint8_t*)pPlant + 0x508);
+                aKey[3] = *(uint32_t*)((uint8_t*)pPlant + 0x504);
+                aKey[2] = *(uint32_t*)((uint8_t*)pPlant + 0x50c);
+                if (aKey[3] == 0) {
+                    pInstance = (void*)(*(uint8_t**)((uint8_t*)pPlant + 0x51c));
+                    void* pManager = GetEffectManager();
+                    pInstance = ((cDispatchObject*)pManager)->Call(0x38, pInstance, 0);
+                } else {
+                    void* pManager = GetEffectManager();
+                    pInstance = ((cDispatchObject*)pManager)->Call(0x30, (void*)aKey);
+                }
             }
+            LoadModelFile(pInstance);
+            if (mpAnimated == nullptr)
+                return;
+            CreateModelInstance(0, 0, 0);
+            mpAnimated->mfEffectValue = GetPlantGrowth();
+            SetCreatureAttachments(mpAnimated, pModel);
+            SetModelEffect(mpAnimated, mpAnimated);
+            void* pWorld = GonzagoModelWorld();
+            ((cDispatchObject*)pWorld)->Call(0xb4, (void*)mpAnimated, (uint32_t)0);
         }
-        LoadModelFile(pInstance);
-        if (mpAnimated == nullptr)
-            return;
-        CreateModelInstance(0, 0, 0);
-        mpAnimated->mfEffectValue = GetPlantGrowth();
-        SetCreatureAttachments(mpAnimated, pModel);
-        SetModelEffect(mpAnimated, mpAnimated);
-        void* pWorld = GonzagoModelWorld();
-        ((cDispatchObject*)pWorld)->Call(0xb4, (void*)mpAnimated, (uint32_t)0);
-    }
-
-BindEffect:
-    {
         uint32_t* pParams = (uint32_t*)((cDispatchObject*)pModel)->Call(0x2c);
         mpAnimated->mPad000[0] = (uint8_t)pParams[0];
         mpAnimated->mPad000[1] = (uint8_t)pParams[1];
@@ -278,7 +266,6 @@ BindEffect:
         mpAnimated->mPad000[8] = (uint8_t)pScale[3];
     }
 
-Done:
     UpdateEffectScale((cPlant_e8d1e0*)pParam2);
 }
 

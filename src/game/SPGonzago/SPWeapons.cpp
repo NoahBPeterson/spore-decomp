@@ -4621,6 +4621,7 @@ bool ProjSub::Update()
                        SP_CombatLineTest)(&mPos, &delta, dist, &hit, &out,
                                           (CtxObj*)mpCtx, (void*)4);
 
+        bool sameOwner = false;
         if (hit == 0 || ((IHit*)hit)->AsInterface((const void*)0x0ed7fc07) == 0) {
             if (code != 3) {
                 IHit* other = (IHit*)0;
@@ -4630,25 +4631,26 @@ bool ProjSub::Update()
                         uint32_t a = obj->v4C();
                         uint32_t b = other->v10();
                         if (b == a)
-                            goto release;
+                            sameOwner = true;
                     }
                 }
-                loco->SetPosition(&out);
-                obj->v54();
-                if (mpTool != 0) {
-                    IToolStrategy* strategy =
-                        (IToolStrategy*)((IToolData*)mpTool)->GetStrategy();
-                    if (strategy != 0)
-                        strategy->Use(mpTool, &out, (uint32_t)code, 0);
+                if (!sameOwner) {
+                    loco->SetPosition(&out);
+                    obj->v54();
+                    if (mpTool != 0) {
+                        IToolStrategy* strategy =
+                            (IToolStrategy*)((IToolData*)mpTool)->GetStrategy();
+                        if (strategy != 0)
+                            strategy->Use(mpTool, &out, (uint32_t)code, 0);
+                    }
+                    ((IHit*)hit)->h04();
+                    return false;
                 }
-                ((IHit*)hit)->h04();
-                return false;
             }
         }
-        if (hit != 0)
+        if (!sameOwner && hit != 0)
             ((IHit*)hit)->h04();
     }
-release:
     Float3* v2 = loco->GetPosition();
     mPos = *v2;
     return true;
@@ -6075,6 +6077,7 @@ int __fastcall FUN_00cbbdc0(int s)
 	int ctx = *(int*)(s + 0x518);
 	int* tgt = 0;
 	int tid = -1;
+	bool haveTarget = false;
 	if (*(int*)(ctx + 0x114) != 0)
 	{
 		typedef void* (__fastcall *FindFn)(void*, int, const void*);
@@ -6086,11 +6089,11 @@ int __fastcall FUN_00cbbdc0(int s)
 			typedef char (__fastcall *DeadFn)(void*, int);
 			tid = ((IdFn)(*(int*)*tgt + 0x10))((void*)tgt, 0);
 			if (!((DeadFn)(*(int*)*tgt + 0x3c))((void*)tgt, 0))
-				goto have_target;
+				haveTarget = true;
 		}
 	}
-	tid = -1;
-have_target:
+	if (!haveTarget)
+		tid = -1;
 	*(long long*)(s + 0x568) = cSPTimer_GetElapsedTime((void*)timer);
 
 	if (*(float*)(s + 0x540) > 0.0f)
@@ -6840,211 +6843,209 @@ void __cdecl FindProjectilePath(IObj* param_1, IObj* param_2, VecList* param_3, 
                      (fStack_328 - fStack_394) * f20;
     }
 
-    if (param_7 == 2 || param_7 == 5) {
-        goto LAB_00cc0229;
-    }
+    if (param_7 != 2 && param_7 != 5) {
+        // ---- collect candidate objects around the launch point ----
+        {
+            Vec3 P, Q;
+            Vec3* pf;
+            Vec3 sV, tV;
+            sV.x = f384; sV.y = f380; sV.z = f37c;          // launch position
+            tV.x = fStack_330; tV.y = fStack_32c; tV.z = fStack_328; // target
+            P.x = f384; P.y = f380; P.z = f37c;
+            Q.x = fStack_330; Q.y = fStack_32c; Q.z = fStack_328;
+            piStack_304 = 0;
+            piStack_300 = 0;
+            uStack_2fc = 0;
+            PlanetModelCtor2(&P, &sV)->DirectionToSurfacePosition(&P, &sV);
+            PlanetModelCtor2(&Q, &tV)->DirectionToSurfacePosition(&Q, &tV);
+            Vec3 dvec; dvec.x = f390; dvec.y = f38c; dvec.z = f388;
+            pf = normalized_safe(&dvec, &P);
+            P.x = pf->x * 2.0f + P.x;
+            P.y = P.y + pf->y * 2.0f;
+            P.z = P.z + pf->z * 2.0f;
+            pf = normalized_safe(&dvec, &Q);
+            Q.x = pf->x * 2.0f + Q.x;
+            Q.y = Q.y + pf->y * 2.0f;
+            Q.z = Q.z + pf->z * 2.0f;
 
-    // ---- collect candidate objects around the launch point ----
-    {
-        Vec3 P, Q;
-        Vec3* pf;
-        Vec3 sV, tV;
-        sV.x = f384; sV.y = f380; sV.z = f37c;          // launch position
-        tV.x = fStack_330; tV.y = fStack_32c; tV.z = fStack_328; // target
-        P.x = f384; P.y = f380; P.z = f37c;
-        Q.x = fStack_330; Q.y = fStack_32c; Q.z = fStack_328;
-        piStack_304 = 0;
-        piStack_300 = 0;
-        uStack_2fc = 0;
-        PlanetModelCtor2(&P, &sV)->DirectionToSurfacePosition(&P, &sV);
-        PlanetModelCtor2(&Q, &tV)->DirectionToSurfacePosition(&Q, &tV);
-        Vec3 dvec; dvec.x = f390; dvec.y = f38c; dvec.z = f388;
-        pf = normalized_safe(&dvec, &P);
-        P.x = pf->x * 2.0f + P.x;
-        P.y = P.y + pf->y * 2.0f;
-        P.z = P.z + pf->z * 2.0f;
-        pf = normalized_safe(&dvec, &Q);
-        Q.x = pf->x * 2.0f + Q.x;
-        Q.y = Q.y + pf->y * 2.0f;
-        Q.z = Q.z + pf->z * 2.0f;
+            piVar4 = (int*)FUN_00b3d240();
+            ((IObj*)piVar4)->Query(&P, &Q, (void**)&piStack_304, 1);
 
-        piVar4 = (int*)FUN_00b3d240();
-        ((IObj*)piVar4)->Query(&P, &Q, (void**)&piStack_304, 1);
-
-        puStack_27c = auStack_6c;
-        puStack_274 = auStack_26c;
-        puStack_280 = auStack_26c;
-        puStack_284 = auStack_26c;
-        piStack_308 = piStack_300;
-        piVar4 = piStack_304;
-        if (piStack_304 != piStack_300) {
-            do {
-                piVar1 = (int*)*piVar4;
-                piVar2 = 0;
-                if (piVar1 != (int*)param_2 && piVar1 != (int*)param_1 &&
-                    ((IObj*)piVar1)->IsType((int)0xce9f6639) == 0 &&
-                    ((IObj*)piVar1)->IsType((int)0x2e71a5a) == 0 &&
-                    ((IObj*)piVar1)->IsType((int)g_desc_type) == 0) {
-                    float* pf2 = (float*)((IObj*)piVar1)->GetOrient();
-                    if (pf2[0] < pf2[3] || pf2[0] == pf2[3]) {
-                        float* pos = (float*)((IObj*)piVar1)->GetPosition();
-                        f390 = pos[0]; f38c = pos[1]; f388 = pos[2];
-                        ((IObj*)piVar1)->Notify();
-                        puVar12 = auStack_6c;
-                        ((IObj*)piVar1)->GetOrient(puVar12);
-                        FUN_00466320(puVar12);
-                        float* q = (float*)((IObj*)piVar1)->GetOrientedPosition();
-                        u2f0 = q[0]; u2ec = q[1]; u2e8 = q[2]; f2e4 = q[3];
-                        FUN_00409930();
-                        Matrix3FromQuaternion(a2a8, (Vec3*)&u2f0);
-                        for (int i = 0; i < 9; ++i) a2cc[i] = a2a8[i];
-                        f2dc = f390; u2e0 = (unsigned short)(u2e0 | 6);
-                        f2d8 = f38c; s2de = (short)(s2de + 2);
-                        f2d4 = f388;
-                        float* ap = &afbuf[2];
-                        for (int k = 4; k != 0; --k) {
-                            fStack_34c = ap[-2];
-                            fStack_348 = ap[-1];
-                            fStack_344 = ap[0];
-                            FUN_0044d4f0((Vec3*)&fStack_34c);
-                            f19 = (local_36c * (fStack_34c - fStack_358) +
-                                   f18 * (fStack_348 - fStack_338)) +
-                                  f17 * (fStack_344 - fStack_394);
-                            fStack_34c = fStack_358 + ((fStack_34c - fStack_358) - local_36c * f19);
-                            fStack_348 = fStack_338 + ((fStack_348 - fStack_338) - f18 * f19);
-                            fStack_344 = fStack_394 + ((fStack_344 - fStack_394) - f17 * f19);
-                            fStack_39c = (fStack_334 * (fStack_34c - fStack_358) +
-                                          fStack_354 * (fStack_348 - fStack_338)) +
-                                         fStack_350 * (fStack_344 - fStack_394);
-                            fStack_398 = (fStack_318 * (fStack_34c - fStack_358) +
-                                          fStack_368 * (fStack_348 - fStack_338)) +
-                                         f20 * (fStack_344 - fStack_394);
-                            if (fStack_314 < fStack_39c && fStack_39c < fStack_340) {
-                                FUN_00722c60(&fStack_39c);
+            puStack_27c = auStack_6c;
+            puStack_274 = auStack_26c;
+            puStack_280 = auStack_26c;
+            puStack_284 = auStack_26c;
+            piStack_308 = piStack_300;
+            piVar4 = piStack_304;
+            if (piStack_304 != piStack_300) {
+                do {
+                    piVar1 = (int*)*piVar4;
+                    piVar2 = 0;
+                    if (piVar1 != (int*)param_2 && piVar1 != (int*)param_1 &&
+                        ((IObj*)piVar1)->IsType((int)0xce9f6639) == 0 &&
+                        ((IObj*)piVar1)->IsType((int)0x2e71a5a) == 0 &&
+                        ((IObj*)piVar1)->IsType((int)g_desc_type) == 0) {
+                        float* pf2 = (float*)((IObj*)piVar1)->GetOrient();
+                        if (pf2[0] < pf2[3] || pf2[0] == pf2[3]) {
+                            float* pos = (float*)((IObj*)piVar1)->GetPosition();
+                            f390 = pos[0]; f38c = pos[1]; f388 = pos[2];
+                            ((IObj*)piVar1)->Notify();
+                            puVar12 = auStack_6c;
+                            ((IObj*)piVar1)->GetOrient(puVar12);
+                            FUN_00466320(puVar12);
+                            float* q = (float*)((IObj*)piVar1)->GetOrientedPosition();
+                            u2f0 = q[0]; u2ec = q[1]; u2e8 = q[2]; f2e4 = q[3];
+                            FUN_00409930();
+                            Matrix3FromQuaternion(a2a8, (Vec3*)&u2f0);
+                            for (int i = 0; i < 9; ++i) a2cc[i] = a2a8[i];
+                            f2dc = f390; u2e0 = (unsigned short)(u2e0 | 6);
+                            f2d8 = f38c; s2de = (short)(s2de + 2);
+                            f2d4 = f388;
+                            float* ap = &afbuf[2];
+                            for (int k = 4; k != 0; --k) {
+                                fStack_34c = ap[-2];
+                                fStack_348 = ap[-1];
+                                fStack_344 = ap[0];
+                                FUN_0044d4f0((Vec3*)&fStack_34c);
+                                f19 = (local_36c * (fStack_34c - fStack_358) +
+                                       f18 * (fStack_348 - fStack_338)) +
+                                      f17 * (fStack_344 - fStack_394);
+                                fStack_34c = fStack_358 + ((fStack_34c - fStack_358) - local_36c * f19);
+                                fStack_348 = fStack_338 + ((fStack_348 - fStack_338) - f18 * f19);
+                                fStack_344 = fStack_394 + ((fStack_344 - fStack_394) - f17 * f19);
+                                fStack_39c = (fStack_334 * (fStack_34c - fStack_358) +
+                                              fStack_354 * (fStack_348 - fStack_338)) +
+                                             fStack_350 * (fStack_344 - fStack_394);
+                                fStack_398 = (fStack_318 * (fStack_34c - fStack_358) +
+                                              fStack_368 * (fStack_348 - fStack_338)) +
+                                             f20 * (fStack_344 - fStack_394);
+                                if (fStack_314 < fStack_39c && fStack_39c < fStack_340) {
+                                    FUN_00722c60(&fStack_39c);
+                                }
+                                ap += 3;
                             }
-                            ap += 3;
                         }
                     }
-                }
-                piVar4 += 1;
-            } while (piVar4 != piStack_308);
-        }
-
-        if (param_7 == 1) {
-            void* gm = GetCurrentGameMode();
-            local_36c = fStack_33c * 1.1f;
-            float* psel = &fStack_378;
-            if (gm == (void*)g_game_mode) {
-                fStack_378 = fStack_3a0 * 0.1f;
-                if (fStack_3a0 * 0.1f <= local_36c) psel = &local_36c;
-                fStack_374 = *psel;
-                fStack_378 = fStack_340 * 0.5f;
-            } else {
-                if (fStack_378 <= local_36c) psel = &local_36c;
-                fStack_374 = *psel;
-                fStack_378 = fStack_340 * 0.5f;
+                    piVar4 += 1;
+                } while (piVar4 != piStack_308);
             }
-LAB_00cbfd19:
-            FUN_00722c60(&fStack_378);
-        } else if (param_7 == 4) {
-            fStack_374 = fStack_310 * 0.3f;
-            fStack_378 = fStack_314 * 0.0f;
-            goto LAB_00cbfd19;
-        }
-    }
 
-    // ---- fit the arc and emit points ----
-    puVar12 = puStack_284;
-    if (puStack_284 != puStack_280) {
-        int n = (int)(puStack_280 - puStack_284) >> 3;
-        int i = 0;
-        fStack_3a8 = 3.4028234e38f;
-        if (0 < n) {
-            do {
-                fStack_30c = *(float*)(puVar12 + i * 8);
-                FUN_00cb3f80(&fStack_314, &fStack_340, &fStack_30c, &fStack_378, &local_36c, dummy);
-                if (fStack_378 < 0.0f) {
-                    f17 = -(local_36c / (fStack_378 * 2.0f));
-                    f17 = (f17 * fStack_378 + local_36c) * f17 + f18;
-                    if (f17 < fStack_3a8) {
-                        int j = 0;
-                        do {
-                            if ((*(float*)(puVar12 + j * 8) * fStack_378 + local_36c) *
-                                *(float*)(puVar12 + j * 8) + f18 <
-                                *(float*)(puVar12 + j * 8 + 4)) {
-                                if (j < n) goto LAB_00cbfe57;
-                                break;
-                            }
-                            j = j + 1;
-                        } while (j < n);
-                        fStack_3a4 = fStack_378;
-                        fStack_39c = local_36c;
-                        fStack_3a8 = f17;
-                        fStack_3a0 = f18;
-                    }
-                }
-LAB_00cbfe57:
-                i = i + 1;
-            } while (i < n);
-
-            if (fStack_3a8 != 3.4028234e38f) {
-                fStack_378 = 64.0f;
+            if (param_7 == 1) {
+                void* gm = GetCurrentGameMode();
                 local_36c = fStack_33c * 1.1f;
                 float* psel = &fStack_378;
-                if (64.0f <= fStack_33c * 1.1f) psel = &local_36c;
-                if (*psel < fStack_3a8) {
-                    fStack_30c = -(fStack_39c / (fStack_3a4 * 2.0f));
-                    FUN_00cb3f80(&fStack_314, &fStack_340, &fStack_30c, &fStack_3a4, &fStack_39c,
-                                 &fStack_3a0);
+                if (gm == (void*)g_game_mode) {
+                    fStack_378 = fStack_3a0 * 0.1f;
+                    if (fStack_3a0 * 0.1f <= local_36c) psel = &local_36c;
+                    fStack_374 = *psel;
+                    fStack_378 = fStack_340 * 0.5f;
+                } else {
+                    if (fStack_378 <= local_36c) psel = &local_36c;
+                    fStack_374 = *psel;
+                    fStack_378 = fStack_340 * 0.5f;
                 }
-                fStack_378 = (fStack_340 - fStack_314) * 0.03125f;
-                fStack_3a8 = fStack_378 + fStack_314;
-                {
-                    Vec3 p;
-                    p.x = (fStack_358 + fStack_334 * fStack_314) + fStack_318 * fStack_310;
-                    p.y = (fStack_338 + fStack_354 * fStack_314) + fStack_368 * fStack_310;
-                    p.z = (fStack_394 + fStack_350 * fStack_314) + f20 * fStack_310;
-                    AppendPoint(param_3, p);
-                }
-                for (int k = 0x1f; k != 0; --k) {
-                    f18 = (fStack_3a8 * fStack_3a4 + fStack_39c) * fStack_3a8 + fStack_3a0;
-                    Vec3 p;
-                    p.x = (fStack_358 + fStack_334 * fStack_3a8) + fStack_318 * f18;
-                    p.y = (fStack_338 + fStack_354 * fStack_3a8) + fStack_368 * f18;
-                    p.z = (fStack_394 + fStack_350 * fStack_3a8) + f20 * f18;
-                    AppendPoint(param_3, p);
-                    fStack_3a8 = fStack_3a8 + fStack_378;
-                }
-                {
-                    Vec3 p;
-                    p.x = (fStack_358 + fStack_334 * fStack_340) + fStack_318 * fStack_33c;
-                    p.y = (fStack_338 + fStack_354 * fStack_340) + fStack_368 * fStack_33c;
-                    p.z = (fStack_394 + fStack_350 * fStack_340) + f20 * fStack_33c;
-                    AppendPoint(param_3, p);
+            } else if (param_7 == 4) {
+                fStack_374 = fStack_310 * 0.3f;
+                fStack_378 = fStack_314 * 0.0f;
+            }
+            if (param_7 == 1 || param_7 == 4)
+                FUN_00722c60(&fStack_378);
+        }
+
+        // ---- fit the arc and emit points ----
+        puVar12 = puStack_284;
+        if (puStack_284 != puStack_280) {
+            int n = (int)(puStack_280 - puStack_284) >> 3;
+            int i = 0;
+            fStack_3a8 = 3.4028234e38f;
+            if (0 < n) {
+                do {
+                    fStack_30c = *(float*)(puVar12 + i * 8);
+                    FUN_00cb3f80(&fStack_314, &fStack_340, &fStack_30c, &fStack_378, &local_36c, dummy);
+                    if (fStack_378 < 0.0f) {
+                        f17 = -(local_36c / (fStack_378 * 2.0f));
+                        f17 = (f17 * fStack_378 + local_36c) * f17 + f18;
+                        if (f17 < fStack_3a8) {
+                            int j = 0;
+                            bool blocked = false;
+                            do {
+                                if ((*(float*)(puVar12 + j * 8) * fStack_378 + local_36c) *
+                                    *(float*)(puVar12 + j * 8) + f18 <
+                                    *(float*)(puVar12 + j * 8 + 4)) {
+                                    blocked = true;
+                                    break;
+                                }
+                                j = j + 1;
+                            } while (j < n);
+                            if (!blocked) {
+                                fStack_3a4 = fStack_378;
+                                fStack_39c = local_36c;
+                                fStack_3a8 = f17;
+                                fStack_3a0 = f18;
+                            }
+                        }
+                    }
+                    i = i + 1;
+                } while (i < n);
+
+                if (fStack_3a8 != 3.4028234e38f) {
+                    fStack_378 = 64.0f;
+                    local_36c = fStack_33c * 1.1f;
+                    float* psel = &fStack_378;
+                    if (64.0f <= fStack_33c * 1.1f) psel = &local_36c;
+                    if (*psel < fStack_3a8) {
+                        fStack_30c = -(fStack_39c / (fStack_3a4 * 2.0f));
+                        FUN_00cb3f80(&fStack_314, &fStack_340, &fStack_30c, &fStack_3a4, &fStack_39c,
+                                     &fStack_3a0);
+                    }
+                    fStack_378 = (fStack_340 - fStack_314) * 0.03125f;
+                    fStack_3a8 = fStack_378 + fStack_314;
+                    {
+                        Vec3 p;
+                        p.x = (fStack_358 + fStack_334 * fStack_314) + fStack_318 * fStack_310;
+                        p.y = (fStack_338 + fStack_354 * fStack_314) + fStack_368 * fStack_310;
+                        p.z = (fStack_394 + fStack_350 * fStack_314) + f20 * fStack_310;
+                        AppendPoint(param_3, p);
+                    }
+                    for (int k = 0x1f; k != 0; --k) {
+                        f18 = (fStack_3a8 * fStack_3a4 + fStack_39c) * fStack_3a8 + fStack_3a0;
+                        Vec3 p;
+                        p.x = (fStack_358 + fStack_334 * fStack_3a8) + fStack_318 * f18;
+                        p.y = (fStack_338 + fStack_354 * fStack_3a8) + fStack_368 * f18;
+                        p.z = (fStack_394 + fStack_350 * fStack_3a8) + f20 * f18;
+                        AppendPoint(param_3, p);
+                        fStack_3a8 = fStack_3a8 + fStack_378;
+                    }
+                    {
+                        Vec3 p;
+                        p.x = (fStack_358 + fStack_334 * fStack_340) + fStack_318 * fStack_33c;
+                        p.y = (fStack_338 + fStack_354 * fStack_340) + fStack_368 * fStack_33c;
+                        p.z = (fStack_394 + fStack_350 * fStack_340) + f20 * fStack_33c;
+                        AppendPoint(param_3, p);
+                    }
                 }
             }
         }
-    }
 
-    // ---- release the candidate list ----
-    piVar4 = piStack_304;
-    piVar1 = piStack_300;
-    if (puVar12 != 0 && puVar12 != puStack_274) {
-        operator_delete__(puVar12);
+        // ---- release the candidate list ----
         piVar4 = piStack_304;
         piVar1 = piStack_300;
-    }
-    for (; piVar4 < piStack_300; piVar4 += 1) {
-        (void)piVar1;
-        if (*piVar4 != 0) {
-            ((IObj*)*piVar4)->Release();
+        if (puVar12 != 0 && puVar12 != puStack_274) {
+            operator_delete__(puVar12);
+            piVar4 = piStack_304;
+            piVar1 = piStack_300;
+        }
+        for (; piVar4 < piStack_300; piVar4 += 1) {
+            (void)piVar1;
+            if (*piVar4 != 0) {
+                ((IObj*)*piVar4)->Release();
+            }
+        }
+        if (piStack_304 != 0 && piStack_304[-1] != 0) {
+            operator_delete__(piStack_304);
         }
     }
-    if (piStack_304 != 0 && piStack_304[-1] != 0) {
-        operator_delete__(piStack_304);
-    }
 
-LAB_00cc0229:
     if (param_3->begin == param_3->end) {
         eastl_copy_range(param_3->begin, param_3->end);
         Vec3 a, b, c;
@@ -7116,14 +7117,13 @@ LAB_00cc0229:
                     fStack_3ac = fVar15;
                     if (fVar15 < 0.0f) {
                         fStack_3ac = fStack_3ac + g_0169aa28;
-                        goto LAB_00cc06b1;
+                        fVar15 = fStack_3ac;
                     }
                 } else {
                     fVar15 = fVar15 + fStack_3ac;
                     fStack_3ac = fVar15;
                     if (g_0169aa28 < fVar15) {
                         fStack_3ac = fStack_3ac - g_0169aa28;
-LAB_00cc06b1:
                         fVar15 = fStack_3ac;
                     }
                 }

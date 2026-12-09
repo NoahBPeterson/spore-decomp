@@ -398,17 +398,13 @@ void cModelEffect::ApplyEffect(float dt, float lerp, cEffectParams* params)
         }
         mRenderer->SetColor(mModelID, &mModelColor,
                             ((mLODAlphaScale.y - mLODAlphaScale.x) * lerp + mLODAlphaScale.x) * mModelAlpha);
-    } else {
-        if (mModelDirty) {
-            mRenderer->SetTransform(mModelID, &mComponentXform);
-            mRenderer->SetColor(mModelID, &mModelColor, mModelAlpha);
-        } else {
-            goto anims;
-        }
+        mModelDirty = 0;
+    } else if (mModelDirty) {
+        mRenderer->SetTransform(mModelID, &mComponentXform);
+        mRenderer->SetColor(mModelID, &mModelColor, mModelAlpha);
+        mModelDirty = 0;
     }
-    mModelDirty = 0;
 
-anims:
     if (mAnimationInfo.mpBegin != mAnimationInfo.mpEnd) {
         float dx = mLastLocation.x - mComponentXform.mTranslation.x;
         float dy = mLastLocation.y - mComponentXform.mTranslation.y;

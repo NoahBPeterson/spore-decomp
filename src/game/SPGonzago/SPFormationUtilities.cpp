@@ -1521,11 +1521,9 @@ void cSlotVec::InsertOne(tSlot* pPos, tSlot* pValue)
         nNew = 1;
     } else {
         nNew = nCount * 2;
-        if (nNew == 0)
-            goto alloc_done;
     }
-    pNew = (tSlot*)operator_new((uint32_t)(nNew * 0x18), g_szSimulator, 0, 0, g_szAllocFile, 0xd1);
-alloc_done:
+    if (nNew != 0)
+        pNew = (tSlot*)operator_new((uint32_t)(nNew * 0x18), g_szSimulator, 0, 0, g_szAllocFile, 0xd1);
     tSlot* pB = mpBegin;
     tSlot* pMid = (tSlot*)FUN_00afa380(pB, pPos, pNew);
     FUN_00afa3f0(pB, pPos, pNew);
@@ -1622,17 +1620,20 @@ bool __cdecl FUN_00afc4b0(void** pVec, void** ppKey)
 {
     void** p = (void**)pVec[0];
     void** pEnd = (void**)pVec[1];
+    bool found = false;
     if (p != pEnd) {
         void* pKey = *ppKey;
         do {
-            if (*p == pKey)
-                goto found;
+            if (*p == pKey) {
+                found = true;
+                break;
+            }
             p = p + 1;
         } while (p != pEnd);
     }
-    return false;
+    if (!found)
+        return false;
 
-found:
     if (p + 1 < pEnd)
         FUN_00c83c90(p + 1, pEnd, p);
 
