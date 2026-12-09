@@ -5663,7 +5663,6 @@ void cEffectsRendererMain::AddActive(unsigned int id)
 
 // ---- 0x006ee6f0 (migrated from slice s006ee1f0); callees with no module declaration yet live in a local namespace
 namespace s006ee6f0 {
-    void  FUN_006ee140(void* model);                                // model Update
     char  FUN_00700120(void* self, const void* sphere, void* planes, unsigned flags);
     void  FUN_006e95a0(const void* sphere, void* out);              // cSphere from +0x50
     void  FUN_00538000(void* dst, const void* src);                 // cSPTransform ctor
@@ -5692,9 +5691,9 @@ void cEffectsRendererMain::DispatchWithAdditionalMaterial(void* ctx, int mat, in
     int off = 0;
     do {
         uint8_t* rec = (uint8_t*)f1b8 + off;
-        void* model = *(void**)rec;
+        cEffectsModel* model = *(cEffectsModel**)rec;
         if (model != 0) {
-            FUN_006ee140(model);
+            model->Update();
             if (*(uint8_t*)(rec + 0x50) != 0 &&
                 *(float*)(*(uint32_t*)((char*)g_15fd918 + 0x3c) + 0xe0) <
                     *(float*)(rec + 0x10)) {
