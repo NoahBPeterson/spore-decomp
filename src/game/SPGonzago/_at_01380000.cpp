@@ -4,8 +4,8 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_148ad9c[];
-extern "C" char g_16c8b40[];
-extern "C" char g_16c8b48[];
+char* gpSharedData;               // shared allocator block, null until a module creates it
+bool gOwnsSharedAllocator;        // set when this module created the shared allocator
 
 #include "game/types.h"
 #include "EA/LimitStopwatch.h"
@@ -1442,13 +1442,13 @@ void init_15afd38()
 // @ 0x0138e640
 void init_16c8b40()
 {
-    if (*(int*)g_16c8b40 == 0) {
+    if (gpSharedData == 0) {
         char ok = InitSharedAllocator();
-        *(char*)g_16c8b48 = 1;
+        gOwnsSharedAllocator = true;
         if (!ok)
-            *(char*)g_16c8b48 = 0;
+            gOwnsSharedAllocator = false;
     } else {
-        *(char*)g_16c8b48 = 0;
+        gOwnsSharedAllocator = false;
     }
     atexit(&FUN_013c9950);
 }

@@ -1336,7 +1336,6 @@ void vector_s0047_2b80<T,A>::resize(uint32_t n)
 // ---- items of slice s00472b80 end
 
 // ---- items of slice s00b7ea80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_016881f0, DAT_016881f4, DAT_016881f8;
 #define VTC(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
 struct Quat { float x, y, z, w; };
 struct S18V { float x, y, z; S18V(const S18V& o) : x(o.x), y(o.y), z(o.z) {} };
@@ -2006,7 +2005,7 @@ struct cPlanetModel_s00b8_4270__g8 {
     void  FindSurfacePosition(Vector3_s00b8_4270__g8* out);                // 0x00b84730
 };
 void RandomDirection3(Vector3_s00b8_4270__g8* out);                       // 0x00b7e560
-extern Vector3_s00b8_4270__g8 gNoSurfacePosition;                          // 0x016881f0
+Vector3_s00b8_4270__g8 gNoSurfacePosition;                                 // position returned when there is no surface hit
 // ---- items of slice s00b84270_g8 end
 
 // ---- items of slice s00b815a0_match begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2161,9 +2160,9 @@ void cPlanetModel_s00b7_ea80::FUN_f060(Vec3* out, const Vec3* v, float* frac)
         out->z = -(inv * n.z);
         return;
     }
-    out->x = DAT_016881f0;
-    out->y = DAT_016881f4;
-    out->z = DAT_016881f8;
+    out->x = gNoSurfacePosition.x;
+    out->y = gNoSurfacePosition.y;
+    out->z = gNoSurfacePosition.z;
 }
 
 // @ 0x00b7f510
