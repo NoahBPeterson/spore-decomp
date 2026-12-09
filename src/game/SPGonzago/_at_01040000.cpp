@@ -728,7 +728,7 @@ bool __cdecl FUN_01044640()
 }
 }  // namespace SP
 
-extern "C" char g_16dfb34[];   // k_interplanetarydrive
+char gInterplanetaryDriveItemId[0x90];   // inventory key for the interplanetary drive
 extern "C" char g_142db2a[];
 struct IInventory_1044920 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -760,7 +760,7 @@ bool __cdecl FUN_01044920()
             void* game = SpaceGameGet();
             IInventory_1044920* inventory =
                 (IInventory_1044920*)((cSPSimulatorSpaceGame*)game)->GetPlayerInventory();
-            if (inventory->HasItem(g_16dfb34) && !((char*)GetUFOSimulator())[0x20]) {
+            if (inventory->HasItem(gInterplanetaryDriveItemId) && !((char*)GetUFOSimulator())[0x20]) {
                 SubsystemVec* vec = NounManager()->GetSubsystemVec(g_142db2a);
                 ISubsystem_1044920** it = (ISubsystem_1044920**)vec->mpBegin;
                 ISubsystem_1044920** last = (ISubsystem_1044920**)vec->mpEnd;
