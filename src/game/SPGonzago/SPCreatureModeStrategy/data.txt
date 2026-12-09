@@ -19,4 +19,6 @@
 01582f7c kChanceFar
 01582f84 kTimerLimit
 0169e13c gLastAvatarPosition
+0169e140 gLastAvatarPosition.y
+0169e144 gLastAvatarPosition.z
 0169e370 gCreatureModeState
