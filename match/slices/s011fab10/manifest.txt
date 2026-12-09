@@ -5,3 +5,5 @@ slices/s011fab10/s011fab10.cpp  ?NoOp@@YAXXZ  011fb220
 slices/s011fab10/s011fab10.cpp  ?SetMaterialColor@@YAXIIH@Z  011faf00  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011fab10/s011fab10.cpp  ?SetAmbientColor@@YAXIIH@Z  011faf30  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011fab10/s011fab10.cpp  ?SetTime@@YAXIIH@Z  011faf60  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011fab10/s011fab10.cpp  ?SetWorldViewProjT@@YAXIIH@Z  011fab10  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011fab10/s011fab10.cpp  ?SetWorldViewProj@@YAXIIH@Z  011fab60  /vc71 /O2 /MD /Gy /EHsc /TP

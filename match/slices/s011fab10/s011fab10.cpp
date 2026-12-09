@@ -15,7 +15,7 @@ typedef uint32_t u32;
 typedef int32_t  i32;
 
 // ---- engine entry points (cdecl unless noted) ----
-void __cdecl D3DXMatrixTranspose(void* out, const void* m);      // 0x11e1fec
+void __stdcall D3DXMatrixTranspose(void* out, const void* m);      // 0x11e1fec
 void __cdecl D3DXMatrixMultiply(void* out, const void* a, const void* b); // 0x11e1ff2
 int  __cdecl Arena_ObjectToId(void* arena, u32 obj);          // 0x11e3c30
 int  __cdecl Arena_IdToObject(void* arena, u32 id);           // 0x11e2300
@@ -197,13 +197,19 @@ void __cdecl SetWorldViewProjT(u32 a, u32 b, int c)
 {
     Mat4 local;
     D3DXMatrixTranspose(&local, &g_projMatrix);
-    DEV_SET(a, &local, b);
+    if (c != 0)
+        g_d3dDeviceP->SetVertexShaderConstantF(a, &local, b);
+    else
+        g_d3dDeviceP->SetPixelShaderConstantF(a, &local, b);
 }
 
 // @ 0x011fab60
 void __cdecl SetWorldViewProj(u32 a, u32 b, int c)
 {
-    DEV_SET(a, &g_projMatrix, b);
+    if (c != 0)
+        g_d3dDeviceP->SetVertexShaderConstantF(a, &g_projMatrix, b);
+    else
+        g_d3dDeviceP->SetPixelShaderConstantF(a, &g_projMatrix, b);
 }
 
 // @ 0x011fab90

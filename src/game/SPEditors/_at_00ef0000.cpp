@@ -9197,8 +9197,8 @@ void Scene::FUN_00efec90(void* arg)
 // @ 0x00efee60
 void UI_s00ef_ee60::f_efee60(void* p)
 {
-    void* q = *(void**)((char*)g_mgr + 0xc);
     bool none = true;
+    void* q = *(void**)((char*)g_mgr + 0xc);
     void* e = q;
     if (q != 0)
         none = false;

@@ -3857,21 +3857,26 @@ bool __cdecl Read_00c78020(ISerializerStream_s00c7_7380* pStream, cHashtableHead
 // @ 0x00c78130
 bool __cdecl Read_00c78130(ISerializerStream_s00c7_7380* pStream, cHashtableHeader* pData)
 {
+    struct cBoolTag { volatile uint8_t b; };
+    typedef void** (cHashtableHeader::*Insert3Fn)(void**, const uint32_t*, cBoolTag);
+    Insert3Fn fn = reinterpret_cast<Insert3Fn>(&cHashtableHeader::Insert3);
+    struct VTail { virtual void a(){} virtual void b(){} virtual void c(){} virtual void d(){} virtual void e(){} virtual void f(){} virtual void g(){} virtual bool v1c(){ return false; } };
     pData->DoFreeNodes3(pData->mpBuckets, pData->mnBucketCount);
     pData->mnElementCount = 0;
 
     uint32_t nCount = 0;
-    ReadInt32(GetIOStream(pStream), &nCount, 1, 0);
+    void* io = GetIOStream(pStream);
+    ReadInt32(io, &nCount, 1, 0);
     for (uint32_t i = 0; i < nCount; ++i) {
         uint32_t nKey[3] = { 0, 0, 0 };
         ReadKey3(pStream, nKey);
         pStream->v1c();
+        cBoolTag bFlag;
+        bFlag.b = 0;
         cInsertResult res;
-        bool bFlag = false;
-        pData->Insert3((void**)&res, nKey, bFlag);
+        (pData->*fn)((void**)&res, nKey, bFlag);
     }
-    pStream->v1c();
-    return false;
+    return reinterpret_cast<VTail*>(pStream)->v1c();
 }
 
 // 0x00c781e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c781e0/s00c781e0.cpp

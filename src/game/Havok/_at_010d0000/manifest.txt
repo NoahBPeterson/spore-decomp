@@ -51,3 +51,4 @@
 ../src/game/Havok/_at_010d0000.cpp  ??0hkPhantomAgent@@QAE@ABVhkCdBody_s010d_f100@@0PAVhkContactMgr@@@Z  010df3d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010d0000.cpp  ?createPhantomAgent@hkPhantomAgent@@SAPAVhkCollisionAgent_s010d_f100@@ABVhkCdBody_s010d_f100@@0ABUhkCollisionInput_s010d_f100@@PAVhkContactMgr@@@Z  010df440  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010d0000.cpp  ?cleanup@hkTransformAgent@@UAEXXZ  010df560  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010d0000.cpp  ?registerAgent@hkPhantomAgent@@SAXPAVhkCollisionDispatcher_s010d_f100@@@Z  010df500  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -2423,7 +2423,8 @@ cGameData* __thiscall GameDataBig::FindList(unsigned key)
 {
     char* head = *(char**)((char*)this + 0x78);
     char* it = head ? head - 0xc : 0;
-    char* last = (char*)this + 0x6c;
+    char* endPtr = (char*)this + 0x78;
+    char* last = endPtr ? endPtr - 0xc : 0;
     while (it != last) {
         if (*(unsigned*)(it + 0x24) == key) return (cGameData*)it;
         char* nx = *(char**)(it + 0xc);

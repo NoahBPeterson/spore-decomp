@@ -46,3 +46,4 @@
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?ctor@String4@@QAEPAXPAX0@Z  00b209f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ??0StringAlloc@@QAE@ABU0@@Z  00b20c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?CountList@GameDataBig@@QAEHPAUcGameData@@@Z  00b20470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  ?FindList@GameDataBig@@QAEPAUcGameData@@I@Z  00b204d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

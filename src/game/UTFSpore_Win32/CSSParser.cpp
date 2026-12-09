@@ -1029,7 +1029,7 @@ void CSSParser::Error(void* code)
     buf[0] = 0;
     mReader.CopyWideLine(text, buf, 0x100);
     mpErrorListener->OnError(code, mpSourceURI, mTokenLine,
-                             static_cast<unsigned int>(mTokenPos - text),
+                             static_cast<unsigned int>(reinterpret_cast<const char*>(mTokenPos) - reinterpret_cast<const char*>(text)) >> 1,
                              text != 0 ? buf : 0);
 }
 

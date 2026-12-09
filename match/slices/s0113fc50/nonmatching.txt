@@ -21,4 +21,3 @@
 01140a20  50  F_01140a20 (find voice in a 6-slot group) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS (207 valid, 100% coverage)
 01140a70  46  F_01140a70 (set one channel gain) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS (211 valid, 100% coverage)
 01140ab0  84  SNDPLATFORM_stop complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK (134 valid, 44.7% coverage)
-01140b20  42  SNDPLATFORM_filteradd complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK (191 valid, 41.4% coverage)

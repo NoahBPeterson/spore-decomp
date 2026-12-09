@@ -5528,12 +5528,11 @@ void cTerrainSphere141::FUN_00f9a6f0(int key, const float3* v)
 // @ 0x00f9a760
 void cTerrainSphere141::FUN_00f9a760(int key, float v)
 {
+    int n = (int)(mpArr2f8 - mpArr2f4) >> 2;
     int i = 0;
-    int n = (int)((uint8_t*)mpArr2f8 - (uint8_t*)mpArr2f4) >> 2;
     if (n <= 0)
         return;
-    _ReadWriteBarrier();
-    uint8_t** p = (uint8_t**)mpArr2f4;
+    uint8_t** p = *(uint8_t** volatile*)&mpArr2f4;
     do {
         if (*(int*)*p == key) {
             ElemC* e = (ElemC*)((uint8_t**)mpArr2f4)[i];

@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_14cafa0[];
 extern "C" char g_16e7bfc[];
+extern "C" void* g_16e7c78;   // 0x016e7c78, g_voiceSlots in cmn/sst.cpp.cpp; retail loads this pointer (add reg, [g]) and then indexes it
 extern "C" char g_16f16f4[];
 
 #include "game/types.h"
@@ -898,9 +899,9 @@ int F_01140780(void)
 // @ 0x01140b20
 int F_01140b20(int a, int val)
 {
-    int o = a * 0x84 + D;
+    int o = a * 0x84 + (int)g_16e7c78;
     int i = 0;
-    if (*(char*)(o + 0x23) != 0) {
+    if (*(unsigned char*)(o + 0x23) > 0) {
         short* ps = (short*)(o + 4);
         do {
             Sub_1156b40(*ps, i, val);
