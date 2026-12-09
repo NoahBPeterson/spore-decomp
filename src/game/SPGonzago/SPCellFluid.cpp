@@ -7,8 +7,9 @@
 // unnamed retail callees and globals (address in the comment)
 extern float g_cellX;          // 0x016b3c88
 extern float g_cellY;          // 0x016b3c8c
-extern float g_15a7b90, g_15a7b94, g_15a7b8c, g_15a7b9c, g_15a7ba0;
-extern float g_1483ba4, g_1483ba8, g_1483bac, g_1483bb4, g_1483bb8, g_1483bbc;
+float gInvCellSizeX = 1.0f;
+float gInvCellSizeY = 1.0f;
+float SMOOTHING_RADIUS_INV = 1.0f;
 #include "sse_helpers.h"
 #include "SP/cSPFluidParticles.h"
 
@@ -64,8 +65,8 @@ int __cdecl FUN_00e4dbc0(void* selfv, int* pa, int* pb, int a4, int a5)
 // @ 0x00e4dc90
 static __declspec(noinline) int __cdecl SP_sPositionToCellIndex(float* p)
 {
-    int x = SseFloorToInt((p[0] - g_cellX) * g_15a7b9c);
-    int y = SseFloorToInt((p[1] - g_cellY) * g_15a7ba0);
+    int x = SseFloorToInt((p[0] - g_cellX) * gInvCellSizeX);
+    int y = SseFloorToInt((p[1] - g_cellY) * gInvCellSizeY);
     if ((unsigned)x <= 0x13 && (unsigned)y <= 0xe)
         return y * 0x14 + x;
     return -1;
@@ -76,8 +77,8 @@ int KeepSP_sPositionToCellIndex(float* p) { return SP_sPositionToCellIndex(p); }
 // @ 0x00e4dd20
 static __declspec(noinline) void __cdecl FUN_00e4dd20(float* out, float* in)
 {
-    out[0] = (in[0] - g_cellX) * g_15a7b9c;
-    out[1] = (in[1] - g_cellY) * g_15a7ba0;
+    out[0] = (in[0] - g_cellX) * gInvCellSizeX;
+    out[1] = (in[1] - g_cellY) * gInvCellSizeY;
     out[0] = SseClamp(out[0], 0.0f, 19.999985f);
     out[1] = SseClamp(out[1], 0.0f, 14.999985f);
 }
@@ -179,9 +180,9 @@ static __declspec(noinline) void FUN_00e4dde0(  // 0x00e4dde0
 {
     operator_new__(pGrid->mnCount, 0, sizeof(pGrid->mnCount));
     for (int i = 0; i < nCount; ++i) {
-        float fx = (pA[i].x - g_cellX) * g_15a7b9c;
+        float fx = (pA[i].x - g_cellX) * gInvCellSizeX;
         int nX = SseFloorToInt(fx);
-        float fy = (pA[i].y - g_cellY) * g_15a7ba0;
+        float fy = (pA[i].y - g_cellY) * gInvCellSizeY;
         int nY = SseFloorToInt(fy);
         if ((unsigned)nX > 19u || (unsigned)nY > 14u)
             continue;

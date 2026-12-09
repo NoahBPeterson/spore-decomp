@@ -1,0 +1,3 @@
+0157507c gHerbivoreTimeThreshold
+0168f5e4 gHerbivoreTimeAccumulated
+0168f8f8 gPlaceBiostabilizerKey

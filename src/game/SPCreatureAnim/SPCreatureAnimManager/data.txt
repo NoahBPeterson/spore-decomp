@@ -1,0 +1,5 @@
+01550b74 gQueryBlendTime
+01550b78 gBlendFadeTime
+015517d0 gMinBlendWeight
+015d115d gDefaultBoolValue
+0166c084 gBakedAnimManager

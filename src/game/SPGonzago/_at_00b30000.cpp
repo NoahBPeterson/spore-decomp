@@ -834,10 +834,6 @@ struct S16 { unsigned short lo, hi; };
 
 // ---- items of slice s00b3ef30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*    DAT_0167eb70;
-extern float    DAT_015696d8;
-extern float    DAT_015696dc;
-extern float    DAT_015696e0;
-extern float    DAT_015696e4;
 extern uint8_t  DAT_0167ec08;
 extern float    DAT_0167ec2c;
 extern float    DAT_0167ec30;
@@ -1058,6 +1054,7 @@ struct ContactManifold {
     float mf190;                // +0x190
     Vector3_s00b3_fe40 mPenetration;       // +0x194
 };
+float gIdentityQuaternion[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
 extern const Vector3_s00b3_fe40 kBoxAxes[3];   // @ 0x167ec2c: X, Y, Z axes (runtime-initialized)
 template <class T> __forceinline T Clamp(T v, T lo, T hi) { return (v < lo) ? lo : ((v > hi) ? hi : v); }
 __forceinline unsigned int EaxBits(float v) { union { float f; unsigned int u; } t; t.f = v; return t.u; }
@@ -2659,10 +2656,10 @@ Quaternion* cSpatialProxy::GetQuaternion(Quaternion* out)
         break;
     }
     default:
-        out->x = DAT_015696d8;
-        out->y = DAT_015696dc;
-        out->z = DAT_015696e0;
-        out->w = DAT_015696e4;
+        out->x = gIdentityQuaternion[0];
+        out->y = gIdentityQuaternion[1];
+        out->z = gIdentityQuaternion[2];
+        out->w = gIdentityQuaternion[3];
         return out;
     }
     out->x = q->x;

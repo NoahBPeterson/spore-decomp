@@ -4,22 +4,29 @@
 
 #include "game/types.h"
 
+// data this file defines (initial values are retail's)
+float gLayoutScaleDivisor = 0.16f;
+float gLayoutMinScale;
+float gLayoutMaxScale = 3.0f;
+float gLayoutBoostFactor = 3.0f;
+float gQuatTargetW = 0.92387950f;
+int   gNormalizeQuatEnabled = 1;
+float gIdentityQuat[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+float gSpringStiffness = 0.11f;
+float gVelocityClampLength = 30.0f;
+float gVelocityClampThresholdSq;
+float gAnimTimerPeriod;
+void* gFeedbackNameTree;
+void* gBehaviorKeyTree;
+void* gDefaultBehavior;
+void* gBehaviorGroupTree;
+
 // unnamed retail callees and globals (address in the comment)
 extern "C" const float g_014853e0;          // 0x014853e0
-extern "C" const float g_01551638;          // 0x01551638
-extern "C" const float g_0166c990;          // 0x0166c990
-extern "C" const float g_0155163c;          // 0x0155163c
-extern "C" const float g_01550b08;          // 0x01550b08
-extern "C" const float g_01551678;          // 0x01551678
-extern "C" const float g_0155167c;          // 0x0155167c
-extern "C" const float g_01551680;          // 0x01551680
-extern "C" const float g_01551684;          // 0x01551684
 extern "C" float* fn_0099c1a0(float* out, const float* quat, const float* vec); // 0x0099C1A0
 extern "C" float* fn_009ac7a0(float* a, float* b, float* c, int d);  // 0x009AC7A0
-extern "C" const float g_01550b00;          // 0x01550b00
 extern "C" const float g_013f11c8;          // 0x013f11c8
 extern "C" const float g_01485378;          // 0x01485378
-extern "C" const int g_01550afc;            // 0x01550afc
 #ifndef S009F9B40_H
 #endif
 #include <string.h>
@@ -90,23 +97,13 @@ struct AnimLayout
     unsigned char m_flag371;    // +0x371
 };
 extern "C" const float g_014853e0;          // 0x014853e0
-extern "C" const float g_01551638;          // 0x01551638
-extern "C" const float g_0166c990;          // 0x0166c990
-extern "C" const float g_0155163c;          // 0x0155163c
-extern "C" const float g_01550b08;          // 0x01550b08
-extern "C" const float g_01551678;          // 0x01551678
-extern "C" const float g_0155167c;          // 0x0155167c
-extern "C" const float g_01551680;          // 0x01551680
-extern "C" const float g_01551684;          // 0x01551684
 extern "C" void fn_009fa310(AnimLayout* owner, AnimLayout* self);   // 0x009FA310
 extern "C" void fn_009f9e20(AnimLayout* owner, AnimLayout* self);   // 0x009F9E20
 extern "C" void fn_009fa170(AnimLayout* self);                      // 0x009FA170
 extern "C" float* fn_0099c1a0(float* out, const float* quat, const float* vec); // 0x0099C1A0
 extern "C" float* fn_009ac7a0(float* a, float* b, float* c, int d);  // 0x009AC7A0
-extern "C" const float g_01550b00;          // 0x01550b00
 extern "C" const float g_013f11c8;          // 0x013f11c8
 extern "C" const float g_01485378;          // 0x01485378
-extern "C" const int g_01550afc;            // 0x01550afc
 // ---- items of slice s009f9b40 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -119,11 +116,8 @@ extern int   g_01550ad8;                                      // +0x1550ad8
 extern float g_01550adc;                                      // +0x1550adc
 extern float g_01550ae0;                                      // +0x1550ae0
 extern float g_01550ae4;                                      // +0x1550ae4
-extern float g_01550ae8;                                      // +0x1550ae8
 extern float g_01550aec;                                      // +0x1550aec
 extern float g_01550af0;                                      // +0x1550af0
-extern float g_01551648;                                      // +0x1551648
-extern float g_0166c980;                                      // +0x166c980
 struct Vec3_s009fa9a0 { float x, y, z; };
 struct Quat_s009fa9a0 { float x, y, z, w; };
 struct Jnt_s009fa9a0 { Vec3_s009fa9a0 pos; Quat_s009fa9a0 rot; float _pad; };
@@ -172,11 +166,6 @@ void F_009f9dc0(Cr_s009fa9a0* cr, B_s009fa9a0* b);         // 0x009f9dc0
 void F_009f9e20(Cr_s009fa9a0* cr, B_s009fa9a0* b);         // 0x009f9e20
 void F_009fa770(Cr_s009fa9a0* cr, B_s009fa9a0* b);         // 0x009fa770
 void F_009fa870(Cr_s009fa9a0* cr, B_s009fa9a0* b);         // 0x009fa870
-extern int   g_01550afc_s009f_a9a0;                                      // +0x1550afc
-extern float g_01551678_s009f_a9a0;                                      // +0x1551678
-extern float g_0155167c_s009f_a9a0;                                      // +0x155167c
-extern float g_01551680_s009f_a9a0;                                      // +0x1551680
-extern float g_01551684_s009f_a9a0;                                      // +0x1551684
 void f_009fa9a0(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt);
 void f_009fae30(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt);
 void f_009fb090(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body);
@@ -192,12 +181,7 @@ extern void*  SP_AudioSystem();                       // 0x0067cb00
 extern void*  SP_EffectsManager();                    // 0x0067ddd0
 extern void   FUN_009fb830(void* self, float v);      // 0x009fb830
 extern float  g_166c978;   // 0x0166c978  timer max
-extern float  g_166c974;   // 0x0166c974  timer period
 extern float  g_13ec4b8;   // 0x013ec4b8  epsilon
-extern void*  g_166c074;   // 0x0166c074
-extern void*  g_166c078;   // 0x0166c078
-extern void*  g_166c07c;   // 0x0166c07c
-extern void*  g_166c080;   // 0x0166c080
 extern float  g_166ca38;   // 0x0166ca38
 extern float  g_166ca3c;   // 0x0166ca3c
 extern float  g_166ca40;   // 0x0166ca40
@@ -380,18 +364,18 @@ float animLayoutScale(AnimLayout* self)
 {
     float d = self->m_f140 * self->m_f138;
     d = d * g_014853e0;
-    d = d / g_01551638;
+    d = d / gLayoutScaleDivisor;
     float inv = 1.0f / sqrtf(d);
     float r;
-    if (inv > g_0166c990)
+    if (inv > gLayoutMinScale)
         r = inv;
     else
-        r = g_0166c990;
-    if (r > g_0155163c)
-        r = g_0155163c;
+        r = gLayoutMinScale;
+    if (r > gLayoutMaxScale)
+        r = gLayoutMaxScale;
     float out = r;
     if (self->m_flag371 != 0)
-        out = g_01550b08 * r;
+        out = gLayoutBoostFactor * r;
     return out;
 }
 
@@ -479,7 +463,7 @@ void fn_009f9e20(AnimLayout* owner, AnimLayout* self)
 void fn_009fa170(AnimLayout* self)
 {
     float w = fabsf(self->m_quat[3]);
-    float d = w - g_01550b00;
+    float d = w - gQuatTargetW;
     // The shipped guard compares the epsilon slot (0x13F11C8) against K - |w| (x87 FCOMIP st(2)),
     // i.e. it proceeds only while the real part sits at the target magnitude.
     if (!(d < g_013f11c8))
@@ -490,12 +474,12 @@ void fn_009fa170(AnimLayout* self)
     float z = self->m_quat[2];
     // the original sums x*x, then z*z, then y*y (fld [esp+4] = x, fld [esp+0x14] = z, fld [esp] = y);
     // the numerator is the constant 1 - K*K (K stays on the x87 stack across the guard)
-    float s = sqrtf((1.0f - g_01550b00 * g_01550b00) / (x * x + z * z + y * y));
+    float s = sqrtf((1.0f - gQuatTargetW * gQuatTargetW) / (x * x + z * z + y * y));
 
     self->m_quat[0] = x * s;
     self->m_quat[1] = y * s;
     self->m_quat[2] = z * s;
-    self->m_quat[3] = g_01550b00;
+    self->m_quat[3] = gQuatTargetW;
 
     // it accumulates (v1*y + v2*z) + v0*x; keep that order against /fp:fast reassociation
     float dot = (self->m_v158[1] * y + self->m_v158[2] * z) + self->m_v158[0] * x;
@@ -613,15 +597,15 @@ void fn_009fa310(AnimLayout* owner, AnimLayout* self)
         self->m_quat[2] = D[2];
         self->m_quat[3] = D[3];
 
-        if (g_01550afc != 0)
+        if (gNormalizeQuatEnabled != 0)
             fn_009fa170(self);
     }
     else
     {
-        self->m_quat[0] = g_01551678;
-        self->m_quat[1] = g_0155167c;
-        self->m_quat[2] = g_01551680;
-        self->m_quat[3] = g_01551684;
+        self->m_quat[0] = gIdentityQuat[0];
+        self->m_quat[1] = gIdentityQuat[1];
+        self->m_quat[2] = gIdentityQuat[2];
+        self->m_quat[3] = gIdentityQuat[3];
     }
 
     self->m_v158[0] = 0.0f;
@@ -652,10 +636,10 @@ void animLayoutEvaluateAll(AnimLayout* owner, AnimLayout* self)
 // @ 0x009fa7d0
 void animLayoutResetOne(AnimLayout* owner, AnimLayout* self)
 {
-    self->m_quat[0] = g_01551678;
-    self->m_quat[1] = g_0155167c;
-    self->m_quat[2] = g_01551680;
-    self->m_quat[3] = g_01551684;
+    self->m_quat[0] = gIdentityQuat[0];
+    self->m_quat[1] = gIdentityQuat[1];
+    self->m_quat[2] = gIdentityQuat[2];
+    self->m_quat[3] = gIdentityQuat[3];
 
     self->m_v158[0] = 0.0f;
     self->m_v158[1] = 0.0f;
@@ -680,10 +664,10 @@ void animLayoutResetAll(AnimLayout* owner, AnimLayout* self)
     for (unsigned i = 0; i < n; i++)
     {
         AnimLayout* e = (AnimLayout*)((char*)owner->m_poolBegin + off);
-        e->m_quat[0] = g_01551678;
-        e->m_quat[1] = g_0155167c;
-        e->m_quat[2] = g_01551680;
-        e->m_quat[3] = g_01551684;
+        e->m_quat[0] = gIdentityQuat[0];
+        e->m_quat[1] = gIdentityQuat[1];
+        e->m_quat[2] = gIdentityQuat[2];
+        e->m_quat[3] = gIdentityQuat[3];
         e->m_v158[0] = 0.0f;
         e->m_v158[1] = 0.0f;
         e->m_v158[2] = 0.0f;
@@ -761,9 +745,9 @@ void f_009fae30(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt)
 	float dy = p->jnt[1].pos.y - p->jnt[0].pos.y;
 	float dz = p->jnt[1].pos.z - p->jnt[0].pos.z;
 
-	float ax = cr->mA4.x * g_01550ae4 + (cr->mBC.x * g_01550ae0 + dx * g_01550ae8 * inv);
-	float ay = cr->mA4.y * g_01550ae4 + (cr->mBC.y * g_01550ae0 + dy * g_01550ae8 * inv);
-	float az = cr->mA4.z * g_01550ae4 + (cr->mBC.z * g_01550ae0 + dz * g_01550ae8 * inv);
+	float ax = cr->mA4.x * g_01550ae4 + (cr->mBC.x * g_01550ae0 + dx * gSpringStiffness * inv);
+	float ay = cr->mA4.y * g_01550ae4 + (cr->mBC.y * g_01550ae0 + dy * gSpringStiffness * inv);
+	float az = cr->mA4.z * g_01550ae4 + (cr->mBC.z * g_01550ae0 + dz * gSpringStiffness * inv);
 
 	if ((az * az + ay * ay) + ax * ax > 1e-6f)
 	{
@@ -822,9 +806,9 @@ void f_009fb130(B_s009fa9a0* body, float dt)
 
 	float n2 = (body->m158.x * body->m158.x + body->m158.y * body->m158.y) +
 	           body->m158.z * body->m158.z;
-	if (g_0166c980 < n2)
+	if (gVelocityClampThresholdSq < n2)
 	{
-		float f = g_01551648 / sqrtf(n2);
+		float f = gVelocityClampLength / sqrtf(n2);
 		body->m158.x = f * body->m158.x;
 		body->m158.y = f * body->m158.y;
 		body->m158.z = f * body->m158.z;
@@ -857,17 +841,17 @@ void f_009fb130(B_s009fa9a0* body, float dt)
 		body->m148.w = body->m148.w * inv;
 	}
 
-	if (g_01550afc_s009f_a9a0 != 0)
+	if (gNormalizeQuatEnabled != 0)
 		F_009fa170(body);
 
 	if ((1.0f - fabsf(body->m148.w) < 1e-6f) &&
 	    ((body->m158.x * body->m158.x + body->m158.y * body->m158.y) +
 	     body->m158.z * body->m158.z < 1e-6f))
 	{
-		body->m148.x = g_01551678_s009f_a9a0;
-		body->m148.y = g_0155167c_s009f_a9a0;
-		body->m148.z = g_01551680_s009f_a9a0;
-		body->m148.w = g_01551684_s009f_a9a0;
+		body->m148.x = gIdentityQuat[0];
+		body->m148.y = gIdentityQuat[1];
+		body->m148.z = gIdentityQuat[2];
+		body->m148.w = gIdentityQuat[3];
 		body->m158.x = 0.0f;
 		body->m158.y = 0.0f;
 		body->m158.z = 0.0f;
@@ -1016,12 +1000,12 @@ void AdvanceTimer(void* self, float dt)
 
     int n;
     float step;
-    if (g_166c974 > v) {
+    if (gAnimTimerPeriod > v) {
         n = 1;
         step = v;
         *pf = 0.0f;
     } else {
-        step = g_166c974;
+        step = gAnimTimerPeriod;
         float f = fmod(v, step);
         n = (int)(v / (step + g_13ec4b8));
         *pf = f;
@@ -1205,7 +1189,7 @@ int FeedbackLookupName(const char* name)
         return 0;
     uint32 out;
     uint32 h = EA_Hash_FNV1_String8(name, 0x811c9dc5, 1);
-    RBFind* tree = (RBFind*)g_166c074;
+    RBFind* tree = (RBFind*)gFeedbackNameTree;
     tree->find(&out, &h);
     if ((void*)out != (char*)tree + 4)
         return *(int*)(out + 0x14);
@@ -1228,7 +1212,7 @@ void BehaviorTableExpand(int self)
         uint32 key = *(uint32*)(p + 8 + j * 4);
         if (key == 0)
             break;
-        char* tree = (char*)g_166c080;
+        char* tree = (char*)gBehaviorGroupTree;
         char* head = tree + 4;
         char* node = *(char**)(tree + 0xc);
         char* parent = head;
@@ -1303,20 +1287,20 @@ int BehaviorLookup(uint32* p)
         key = p[1];
         break;
     default:
-        return (int)(size_t)g_166c07c;
+        return (int)(size_t)gDefaultBehavior;
     }
     uint32 sel = p[0] & 0x801c00;
     if (sel == 0x1800 || sel == 0x1c00 || sel == 0x800400)
         key = p[2];
     if (key) {
-        RBFind* tree = (RBFind*)g_166c078;
+        RBFind* tree = (RBFind*)gBehaviorKeyTree;
         uint32 k = key;
         uint32 out;
         tree->find(&out, &k);
         if ((void*)out != (char*)tree + 4)
             return *(int*)(out + 0x14);
     }
-    return (int)(size_t)g_166c07c;
+    return (int)(size_t)gDefaultBehavior;
 }
 
 // @ 0x009fe560

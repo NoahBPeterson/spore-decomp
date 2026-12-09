@@ -3,10 +3,9 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
+void (__cdecl* gpFree)(void*);   // 0x016f16f4, the allocator's free function
 extern "C" char g_14cafa0[];
-extern "C" char g_16e7bfc[];
 extern "C" void* g_16e7c78;   // 0x016e7c78, g_voiceSlots in cmn/sst.cpp.cpp; retail loads this pointer (add reg, [g]) and then indexes it
-extern "C" char g_16f16f4[];
 
 #include "game/types.h"
 #include <string.h>
@@ -69,8 +68,8 @@ struct MixState {
     };
     unsigned int d;          // +12 0x16e7c00
 };
-extern MixState      g_16e7bf4;   // 0x16e7bf4
-extern MixState      g_16e7c0c;   // 0x16e7c0c
+MixState gMixState;        // 0x16e7bf4
+MixState gSavedMixState;   // 0x16e7c0c
 extern unsigned char g_16e7c23;   // 0x16e7c23
 // ---- items of slice s0113fc50 end
 
@@ -769,7 +768,7 @@ void* SndDecoder::Dtor(unsigned char flags)
 {
     *(void**)this = (void*)g_14cafa0;
     if ((flags & 1) != 0) {
-        (*(void(__cdecl**)(void*))g_16f16f4)(this);
+        gpFree(this);
     }
     return this;
 }
@@ -867,7 +866,7 @@ void FUN_011406e0(int a)
 // @ 0x01140760
 int F_01140760(void)
 {
-    A8((int)g_16e7bfc) = 1;
+    gMixState.flag = 1;
     A8((int)&g_16e7c23) = (unsigned char)Sub_1156800();
     return 0;
 }
@@ -875,24 +874,24 @@ int F_01140760(void)
 // @ 0x01140780
 int F_01140780(void)
 {
-    Sub_1142730(g_16e7bf4.chans);
+    Sub_1142730(gMixState.chans);
     if (g_16e7c1c != 0) {
-        int v = g_16e7bf4.chans;
-        g_16e7bf4.a = g_16e7c0c.a;
-        g_16e7bf4.b = g_16e7c0c.b;
-        g_16e7bf4.c = g_16e7c0c.c;
-        g_16e7bf4.chans = (unsigned char)v;
-        g_16e7bf4.d = g_16e7c0c.d;
+        int v = gMixState.chans;
+        gMixState.a = gSavedMixState.a;
+        gMixState.b = gSavedMixState.b;
+        gMixState.c = gSavedMixState.c;
+        gMixState.chans = (unsigned char)v;
+        gMixState.d = gSavedMixState.d;
         return 0;
     }
-    if (g_16e7bf4.flag != 0) {
+    if (gMixState.flag != 0) {
         if ((Sub_1156800() & 2) != 0) {
             g_16e7c23 |= 2;
             return 0;
         }
     }
     g_16e7c23 &= 0xfd;
-    g_16e7bf4.flag = 0;
+    gMixState.flag = 0;
     return 0;
 }
 
