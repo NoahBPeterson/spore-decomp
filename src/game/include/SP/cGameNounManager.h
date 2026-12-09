@@ -94,7 +94,7 @@ class cGameNounManager : public EA::Messaging::IHandlerRC /* +0x0 */, public SP:
   void ErasePosseMember(SP::cSPCreatureAnimal *);                        // dev only
   int GetObjectCount(EA::COM::ClassId);                                  // dev only
   SP::cGameData * GetNounByID(unsigned int);                             // dev only
-  void ClearDeletedGameDataVectorMap();                                  // dev only, private
+  void ClearDeletedGameDataVectorMap();                                  // 0x00b206d0, private
   SP::cGameData * GetPrimaryPoliticalEntity(unsigned int) const;         // dev only
   SP::eTechLevel GetTechLevel(unsigned int) const;                       // dev only
   void RemoveFromNounList(SP::cGameData *);                              // 0x00b20d30, private
@@ -102,7 +102,7 @@ class cGameNounManager : public EA::Messaging::IHandlerRC /* +0x0 */, public SP:
   eastl::basic_string<char, eastl::allocator> GetDebugString(SP::eTechLevel) const; // dev only
   void AssertPrimaryPoliticalEnities(bool) const;                        // dev only
   void CreatePlayer();                                                   // dev only
-  void OnIdle();                                                         // dev only
+  void OnIdle();                                                         // 0x00b22960
   SP::cGameData * CreateClassNameNoun(char const *);                     // dev only
   SP::cNounDefinition * FindDefinition(EA::COM::ClassId, unsigned int);  // dev only
   void FillObjectCountMaps(eastl::map<unsigned int, int, eastl::less<unsigned int>, eastl::allocator> &, eastl::map<unsigned int, int, eastl::less<unsigned int>, eastl::allocator> &) const; // dev only

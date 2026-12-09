@@ -2970,13 +2970,14 @@ void SP::cGameNounManager::RemoveHerd(SP::cHerd* herd)
 }
 
 // @ 0x00b22960
-void __thiscall cGNM2::ProcessPending()
+void SP::cGameNounManager::OnIdle()
 {
-    ((SysGui*)0x0167c988)->SetSerializer();
+    ((SysGui*)g_167c988)->SetSerializer();
     IRefCount* ctx = GetModelManager()->Lookup(0xeb9968);
     if (ctx) ctx->AddRef();
-    PNode* node = mPending.next;
-    while (node != &mPending) {
+    PNode* const pEnd = (PNode*)&mPendingDataNode;
+    PNode* node = (PNode*)mPendingDataNode.mpNext;
+    while (node != pEnd) {
         IRefCount* obj = node->value;
         bool keep = false;
         IPending* d = 0;
@@ -3037,8 +3038,8 @@ void __thiscall cGNM2::ProcessPending()
         msg.Destruct();
         node = next;
     }
-    FlushTemp();
-    mTempNouns.erase(mTempNouns.begin, mTempNouns.end);
+    ClearDeletedGameDataVectorMap();
+    mTempNouns.erase(mTempNouns.mpBegin, mTempNouns.mpEnd);
     if (ctx) ctx->Release();
 }
 
