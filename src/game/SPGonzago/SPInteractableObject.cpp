@@ -480,7 +480,6 @@ extern void* g_vtbl_0146ca90[];
 extern void* g_vtbl_0146ca7c[];
 extern void* g_vtbl_0146c9b8[];
 struct InteractableDtorHelper_00c3fa70 {
-    void FUN_006b5240();
     void FUN_00c8a420();
     void FUN_00b184c0();
 };
@@ -508,13 +507,13 @@ void cInteractableObject::Destroy()
         IRefCounted* p108;
         VObj10c* p10c;
         uint8_t pad110[0x08];
-        InteractableDtorHelper_00c3fa70 sub118;
+        SP::cString sub118;
     };
     SelfLayout* self = (SelfLayout*)this;
     self->vtbl0 = g_vtbl_0146ca90;
     self->vtbl4 = g_vtbl_0146ca7c;
     self->spatialVtbl = g_vtbl_0146c9b8;
-    self->sub118.FUN_006b5240();
+    self->sub118.~cString();
     if (self->p10c != nullptr)
         self->p10c->v64();
     if (self->p108 != nullptr)

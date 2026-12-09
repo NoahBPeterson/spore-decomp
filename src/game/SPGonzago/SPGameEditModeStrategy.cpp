@@ -12,6 +12,7 @@ extern "C" char g_13ebc58[];
 #include "SP/cPlanetModel.h"
 #include "SP/cGameData.h"
 #include "SP/cRotationRing.h"
+#include "SP/cObstacleManager.h"
 #include "cSPUILayout.h"
 #include "SP/cSpatialObject.h"
 #include <stdlib.h>
@@ -194,7 +195,7 @@ extern void* FUN_00b3d240(void);
 extern void* FUN_00b3d320(void);
 extern void  FUN_00b3d3b0(void);
 extern void  FUN_00b3d3b0v(void*);
-extern void  FUN_00b3d3c0(void);
+extern cObstacleManager* FUN_00b3d3c0(void);
 extern void  FUN_00b3d440(void*);
 extern void  FUN_00b3d440x(void);
 extern void  FUN_00b2ed10(void);
@@ -204,7 +205,6 @@ extern void  FUN_00b2ec80(void*);
 extern void  FUN_00b2f350(void*);
 extern void  FUN_00b01db0(void*);
 extern void  FUN_00b0b150(void);
-extern void  FUN_00b79aa0(void);
 extern void* FUN_00b5b820(void);
 extern void* FUN_00bc30b0(void);
 extern char  FUN_00b7ec40(void);
@@ -892,8 +892,7 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dt)
         FUN_00b01db0(gm);
         FUN_00b3d440x();
         FUN_00b0b150();
-        FUN_00b3d3c0();
-        FUN_00b79aa0();
+        FUN_00b3d3c0()->Destroy();
         gEditState_169dca4 = 0;
         FUN_00ba0770v(FUN_00b5b820());
     }
