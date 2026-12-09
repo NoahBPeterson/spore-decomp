@@ -4,7 +4,6 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13ef094[];
-extern "C" char g_1476a7c[];   // "UI/PosseItem"
 
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
@@ -1227,13 +1226,13 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc8ed0(EntityRef* ref)
     PosseItem* item = 0;
     PosseItem* created;
     if (ref->FUN_00c0b770() != 0) {
-        created = (PosseItem*)FUN_009512d0(0x150, 4, g_1476a7c, FUN_009512c0());
+        created = (PosseItem*)FUN_009512d0(0x150, 4, "UI/PosseItem", FUN_009512c0());
         if (created != 0) {
             created = ((cSPUIPosseItemTribe*)created)->ctor(
                 ref != 0 ? ref->pv3(G_TAG_ITEM_OWNER) : 0);
         }
     } else {
-        created = (PosseItem*)FUN_009512d0(0x150, 4, g_1476a7c, FUN_009512c0());
+        created = (PosseItem*)FUN_009512d0(0x150, 4, "UI/PosseItem", FUN_009512c0());
         if (created != 0) {
             created = ((cSPUIPosseItemTribeBaby*)created)->ctor(
                 ref != 0 ? ref->pv3(G_TAG_ITEM_OWNER) : 0);
