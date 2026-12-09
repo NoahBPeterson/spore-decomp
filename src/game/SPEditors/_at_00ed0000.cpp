@@ -11,7 +11,7 @@
 #include "cSPUILayout.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
-extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
+EA::ResourceMan::Key gScriptActsBarLayoutKey(0x7250e3a1ULL, 0x0510a95b, 0x40464100);
 #include "SP/cString.h"
 #include "EA/Text/Typesetter.h"
 typedef EA::Text::Typesetter::RunInfo RunInfo;
@@ -640,7 +640,7 @@ struct Obj4730 { char pad[0x38]; void f(Vec_ed4730* list); };
 extern const wchar_t g_13ec468[];    // L"" 0x013ec468
 extern const float g_1488874;        // 0x01488874: 0.1f
 extern const float g_1485378;        // 0x01485378: 0.0f
-extern const float g_148a228;        // 0x0148a228: FLT_MAX
+extern const float kMaxFloat = 3.402823466e+38F;
 extern char     g_1489fe8;           // 0x01489fe8: terrain hint blocks, 0x30 bytes apart
 extern char     g_148a018;           // 0x0148a018
 extern char     g_148a048;           // 0x0148a048
@@ -2406,7 +2406,7 @@ void FUN_00ed82e0(cPropStore* store, void* key, void* extra, char remove, float 
     if (found)
         return;
     store->Set3(key, extra, key);
-    store->SetMax(key, g_148a228);
+    store->SetMax(key, kMaxFloat);
     store->SetA(key, a);
     store->SetB(key, b);
 }
@@ -2435,7 +2435,7 @@ void FUN_00ed8350(cPropStore* store, void* key, unsigned idLo, unsigned idHi, ch
         return;
 
     store->Set3((void*)idLo, (void*)idHi, key);
-    store->SetMax(key, g_148a228);
+    store->SetMax(key, kMaxFloat);
     store->SetA(key, a);
     store->SetB(key, b);
 }
@@ -3719,7 +3719,7 @@ bool cScenarioEditModeScriptActsBarUI::FUN_00edbac0(void* parent)
         if (old)
             (*(FnV)(*(void**)(*(char**)old + 8)))(old);
     }
-    if (!((cSPUILayout*)*(void**)(s + 0xc))->Init(g_15ac580, false, 0x5b598fa))
+    if (!((cSPUILayout*)*(void**)(s + 0xc))->Init(gScriptActsBarLayoutKey, false, 0x5b598fa))
         return false;
     char* old2 = *(char**)(s + 0x10);
     if (parent != old2) {
