@@ -265,30 +265,31 @@ void cArguments::SplitIntoArguments(const char* text)
         if (*p == 0) return;
         bool isOption = (*p == '-');
         int depth = 0;
+        bool tokenEnded = false;
         const char* q = p;
         do {
             unsigned char ch = *q;
             if (ch == '"') {
-                if (depth == 0 && p != q) goto done;
+                if (depth == 0 && p != q) { tokenEnded = true; break; }
                 do {
                     ++q;
                     if (*q == 0) throw cError("missing end quote");
                 } while (*q != '"');
-                if (depth == 0) goto done;
+                if (depth == 0) { tokenEnded = true; break; }
             } else if (ch == '(') {
-                if (depth == 0 && p != q) goto done;
+                if (depth == 0 && p != q) { tokenEnded = true; break; }
                 ++depth;
             } else if (ch == ')') {
                 if (depth == 0) throw cError("unexpected ')'");
                 --depth;
-                if (depth == 0) goto done;
+                if (depth == 0) { tokenEnded = true; break; }
             } else if (depth == 0 && isspace(ch)) {
-                goto done;
+                tokenEnded = true;
+                break;
             }
             ++q;
         } while (*q != 0);
-        if (depth != 0) throw cError("missing ')'");
-    done:
+        if (!tokenEnded && depth != 0) throw cError("missing ')'");
         unsigned n = q - p;
         if (*p == '"' || *p == '(') {
             ++p;
