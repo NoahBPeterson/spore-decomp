@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <intrin.h>
+#include "EA/Allocator/GlobalOperators.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern void*   g_mgr;             // 0x016c7b88 (singleton pointer variable)
@@ -260,7 +261,6 @@ extern STut     g_015ad328obj;    // 0x015ad328
 // ---- items of slice s00f015b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double sqrt(double);
 extern "C" double fabs(double);
-extern "C" void __cdecl FUN_00f47380(void* pMemory);      // 0x00f47380 operator delete
 extern char g_ChecklistTutorialUI;                         // 0x016c7c08
 static inline float fabsf_(float v) { return (float)fabs((double)v); }
 struct V3 { float x, y, z; };
@@ -375,7 +375,7 @@ struct SpVectorPtr {
   void* mpBegin;                                          // +0x00
   ~SpVectorPtr() {
     if (mpBegin != 0 && ((int32_t*)mpBegin)[-1] != 0)
-      FUN_00f47380(mpBegin);
+      operator delete[](mpBegin);
   }
 };
 extern "C" void  __cdecl operator_delete_(void*);          // 0x00f47380

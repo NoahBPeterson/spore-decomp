@@ -21,6 +21,7 @@
 #include "SP/cSPPaletteItemUISelectable.h"
 #include "SP/cSPUIAssetBrowserCallback.h"
 #include "cSPUILayout.h"
+#include "Spui/SPUIHelpers.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
 #include <new>
@@ -699,15 +700,12 @@ class cSPPaletteSubCategoryUI {
   float mBottomHidden;          // +0x2c
   eastl::sp_trivial_vector<void*> mVec30;    // +0x30  item UI objects
   eastl::sp_trivial_vector<void*> mVec44;    // +0x44  icon handles
-  eastl::sp_trivial_vector<void*> mVec58;    // +0x58  window objects
+  eastl::sp_trivial_vector<IWin*> mVec58;    // +0x58  window objects
   eastl::sp_trivial_vector<void*> mVec6c;    // +0x6c
   eastl::sp_trivial_vector<float> mVec80;    // +0x80  fade weights
 
   void Update(unsigned int deltaMs);
 };
-void FUN_00806c60(float* out, void* frame);                            // 0x00806c60
-void FUN_00806ca0(void* window, float x, float y);                     // 0x00806ca0
-void FUN_00808190(void* window, float a, float b);                     // 0x00808190
 float __cdecl GetAlpha(void* window);                                  // 0x00805040
 void __cdecl SetWindowAlpha(void* window, float alpha);                // 0x00804fc0
 void __cdecl SetWindowImage(void* window, void* image, int flags);     // 0x00807bb0
@@ -833,13 +831,12 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
         target = (float)i * mStep;
 
       void* const item = mVec30.mpBegin[i];
-      typedef void* (__thiscall *GetObjFn)(void*);
-      void* const obj = vslot<GetObjFn>(item, 0x10)(item);
+      typedef IWin* (__thiscall *GetObjFn)(void*);
+      IWin* const obj = vslot<GetObjFn>(item, 0x10)(item);
 
-      float point[2];
-      FUN_00806c60(point, obj);
-      const float x = point[0] - point[0] * delta;
-      const float y = point[1] + (target - point[1]) * delta;
+      const cVec2 point = GetWindowLocation(obj);
+      const float x = point.x - point.x * delta;
+      const float y = point.y + (target - point.y) * delta;
 
       void* const obj2 = vslot<GetObjFn>(item, 0x10)(item);
       typedef void (__thiscall *SetPosFn)(void*, float, float);
@@ -865,13 +862,13 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
         bottom = *(float*)((char*)vslot<GetBoxFn>(nobj, 0x38)(nobj) + 4);
       }
 
-      void* const window = mVec58.mpBegin[i];
-      FUN_00806ca0(window, mid * kHalf, (bottom + top) * kHalf);
+      IWin* const window = mVec58.mpBegin[i];
+      CenterWindowAtPoint(window, mid * kHalf, (bottom + top) * kHalf);
 
       float ratio = (bottom - top) / mClipHeight;
       if (ratio == 0.0f)
         ratio = kMinRatio;
-      FUN_00808190(window, kRealOne, ratio);
+      SetWindowScaleXY(window, kRealOne, ratio);
 
       float alpha = GetAlpha(window);
       float weight = mVec80.mpBegin[i];
