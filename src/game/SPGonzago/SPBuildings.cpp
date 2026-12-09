@@ -1462,6 +1462,7 @@ void FUN_00bd40a0(void* p);   // 0x00bd40a0
 // ---- items of slice s00bce740 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef signed int     i32;
 typedef float          f32;
+extern "C" u8  g_1466ee4;    // 0x01466ee4  allocation tag
 u8  gTurretVarDescs[0x2d0];   // 0x0156dc20  serializer descriptor
 extern "C" u8  g_13ec458;    // 0x013ec458  base vtable stored by the ctor
 extern "C" u8  g_1466c50;    // 0x01466c50  primary vtable of the new object
@@ -2641,7 +2642,7 @@ bool cTurret_s00bc_e740::Read(void* stream)
             (*(void***)&mLoco)[0x94 / 4])(&mLoco, mC4);
 
     m224 = 5;
-    NewLoco* loco = (NewLoco*)EAAllocate(0x24, "Simulator/cTurretRotatorLocomotion",
+    NewLoco* loco = (NewLoco*)EAAllocate(0x24, (const char*)&g_1466ee4,
                                          0, 0, 0, 0);
     if (loco) {
         *(void* volatile*)&loco->m08 = &g_13ec458;
