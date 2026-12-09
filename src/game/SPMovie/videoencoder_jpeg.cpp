@@ -224,8 +224,6 @@ void VideoEncoder_Jpeg::SetQuality(unsigned int v)
     mQuality = v;
 }
 
-extern "C" const char g_149212c[];
-extern "C" const char g_14920e0[];
 
 struct JpegEncoderFrame {
     int format;
@@ -273,7 +271,7 @@ void VideoEncoder_Jpeg::Encode(void* frame)
         state.destinationState = 0;
         mEncodeBufferPos = 0;
         jpeg_start_compress(&state, 1);
-        u8* line = reinterpret_cast<JpegBufferAllocator*>(mAllocator)->Allocate(state.width * components, g_149212c, 0);
+        u8* line = reinterpret_cast<JpegBufferAllocator*>(mAllocator)->Allocate(state.width * components, "JPEG Line Buffer", 0);
         if (line) {
             int bytesPerPixel = 1;
             switch (input->format) {
@@ -297,7 +295,7 @@ void VideoEncoder_Jpeg::Encode(void* frame)
             mEncodedDataCallback(mEncodeBuffer, mEncodeBufferPos, mFrameNumber, mEncodedDataCallbackData);
         ++mFrameNumber;
     } else if (mEncodingErrorCallback) {
-        mEncodingErrorCallback(g_14920e0, mEncodingErrorCallbackData);
+        mEncodingErrorCallback("VideoEncoder_Jpeg: the supplied VideoFrame object has the wrong dimensions.", mEncodingErrorCallbackData);
     }
 }
 
