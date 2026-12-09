@@ -1,7 +1,7 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPMission.cpp  ?Read_c44a20@GameObj@@QAEHPAX@Z  00c44a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPMission.cpp  ?Write_c44ad0@GameObj@@QAE_NPAX@Z  00c44ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPMission.cpp  ?Serialize_c44b40@GameObj@@QAEXPAX@Z  00c44b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?Read_c44a20@GameObj@@QAEHPAVcIObjectDatabaseOStream@SP@@@Z  00c44a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?Write_c44ad0@GameObj@@QAE_NPAVcIObjectDatabaseIStream@SP@@@Z  00c44ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?Serialize_c44b40@GameObj@@QAEXPAV?$vector@UcField@SP@@Usp_vector_allocator@eastl@@@eastl@@@Z  00c44b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?RegisterIds_c44b80@GameObj@@QAEXXZ  00c44b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?UnregisterIds_c44bd0@GameObj@@QAEXXZ  00c44bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?Get@Obj00c44c30@@QAEHXZ  00c44c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
