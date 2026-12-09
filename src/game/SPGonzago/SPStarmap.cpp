@@ -299,7 +299,7 @@ void FUN_01045370(Deque64<cStarRecord*>* d, cStarRecord** value);  // 0x01045370
 // ---- items of slice s01046160 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_13eb1bc;      // 0x013eb1bc
 extern float g_1488874;      // 0x01488874
-extern float g_1499dac;      // 0x01499dac
+extern const float kFloatMax = 3.4028235e38f;
 extern float g_1465544;      // 0x01465544
 void*  __cdecl FUN_01002bd0();                                        // 0x01002bd0
 void*  __cdecl FUN_00a1ad60(void* a);                                 // 0x00a1ad60
@@ -2290,7 +2290,7 @@ void cPropView::Pump_010468f0(uint32_t key)
                     && ((bool(__thiscall*)(void*, void*, void*))FUN_00c75d70)(e1, o, 0)) {
                     void*        tag = FUN_00feb9f0();
                     cContainer*  cnt = (cContainer*)FUN_00c308d0(o);
-                    float        best = g_1499dac;
+                    float        best = kFloatMax;
                     void*        bestObj = 0;
 
                     for (void** p = cnt->mFirst; p != cnt->mLast; ++p) {
