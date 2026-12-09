@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "cSPUILayout.h"
+#include "EA/UTFWin/IWindow.h"
 #include <math.h>
 #include <intrin.h>
 
@@ -179,7 +181,6 @@ void  __cdecl FUN_00e0a640(void* self);                // 0x00e0a640
 void  __cdecl FUN_00e0a4c0(void* self, void* a);       // 0x00e0a4c0
 void  __cdecl FUN_00e18a30(void* self);                // 0x00e18a30
 void  __cdecl FUN_00e186d0(void* self, void* a, void* b, void* c, void* d);  // 0x00e186d0
-void* __cdecl FUN_008105b0(void);                     // 0x008105b0 cSPUILayout::FindWindowByID (2-arg thiscall)
 void  __cdecl FUN_00662920(void* self, int b);         // 0x00662920
 void  __cdecl FUN_00663350(void* self, void* a);       // 0x00663350
 void  __cdecl FUN_00663860(void* a, void* b, void* c, int d, void* e);  // 0x00663860
@@ -223,8 +224,7 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
   u32 local_8 = 0;
   (void)local_c; (void)local_8;
 
-  void* w = ((void* (__thiscall*)(void*, u32, int, void*))FUN_008105b0)(
-      *(void**)(p + 0x18), 0x5f00928, 1, &local_10);
+  void* w = (*(cSPUILayout**)(p + 0x18))->FindWindowByID(0x5f00928, true);
   ((void(__thiscall*)(void*, void*))FUN_00e0a4c0)(p + 0x48, w);
 
   char* sfv = (char*)FUN_00f473a0(0x48, "UI/cSPUIScrollFrameVertical", 0, 0, 0, 0);
@@ -238,8 +238,7 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
 
   ((u8 (__thiscall*)(void*, u32, int, int))FUN_0082a140)(
       *(void**)(p + 0xb8), 0xaef7d6ba, 1, 0);
-  void* win = ((void* (__thiscall*)(void*, u32, int, void*))FUN_008105b0)(
-      *(void**)(p + 0x18), 0x51a37b9, 1, &local_10);
+  void* win = (*(cSPUILayout**)(p + 0x18))->FindWindowByID(0x51a37b9, true);
   char* wc = (char*)win;
   if (wc != 0) {
     (*(void(__thiscall**)(char*))(*(void***)wc + 0))(wc);
@@ -271,8 +270,7 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
   }
 
   char* fl2 = *(char**)(p + 0xd0);
-  void* ww = ((void* (__thiscall*)(void*, u32, int, void*))FUN_008105b0)(
-      *(void**)(p + 0x18), 0x5f00660, 1, &local_10);
+  void* ww = (*(cSPUILayout**)(p + 0x18))->FindWindowByID(0x5f00660, true);
   ((void(__thiscall*)(void*, u32, int, int))FUN_00663860)(fl2, 0xee896903, 1, 0);
   (void)ww;
   ((void(__thiscall*)(void*, int))FUN_00663350)(fl2, 0);

@@ -22,6 +22,7 @@ extern "C" char g_147ffc8[];
 #include "SP/cString.h"
 #include "SP/cRelationshipManager.h"
 #include "cSPUILayout.h"
+#include "SP/cSPCreatureSpeciesMission.h"
 #include "SP/cViewer.h"
 #include <math.h>
 #include "cSPUIAnimator.h"
@@ -328,7 +329,6 @@ bool IsJournalOpen();
 
 // ---- items of slice s00e17c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  *SP_GetCurrentGameMode();                  // 0x00b5b800
-extern "C" void   FUN_00811ad0(void *layout, int f);        // 0x00811ad0 cSPUILayout::Shutdown
 extern "C" void  *FUN_00921580(void *node);                 // 0x00921580 RBTreeIncrement
 extern "C" float  SPUI_GetElapsedSeconds();                 // 0x00805080
 extern "C" bool   FUN_007f6340(void *animator);             // 0x007f6340 cSPUIAnimator::Empty
@@ -770,7 +770,6 @@ extern float  g_kTenPercent;            // 0x01488874 0.1f
 extern float  g_kTwenty;                // 0x013eecd8 20.0f
 void*    __cdecl App();                                                // 0x0067dd10
 void*    __stdcall TerraformingManager(void* pNoun);                   // 0x00b3d430
-void*    __cdecl FUN_00810000(void* pThis);                            // 0x00810000
 class tIWindow;
 class tIWindowEx;
 class tIWindow {
@@ -872,7 +871,6 @@ public:
     virtual void* v04();                        // +0x04
     virtual void* v08();                        // +0x08
 
-    cSPUILayout_s00e2_e6e0* FUN_00810000();                                            // 0x00810000
     tIWindow* FindWindowByID(uint32_t nID, int32_t nFlag);                  // 0x008105b0
     bool      Init(const wchar_t* pName, uint32_t nColor, int32_t nA, int32_t nB); // 0x00812160
     bool      SetParentWin(tIWindow* pParent, int32_t nA, int32_t nB);      // 0x008121b0
@@ -2170,11 +2168,6 @@ virtual void mb0();
     int  FUN_00c2ec80();   // 0x00c2ec80 progress-icons window id
     bool GetProgressIconLayout(ResourceKey* out);   // 0x00c2e4f0
 };
-class IMissionImage {
-public:
-    bool FUN_00c2f320(void** pTexture);   // 0x00c2f320
-    int  FUN_00c2e820();                  // 0x00c2e820
-};
 class IMissionValue {
 public:
     float FUN_00c2f650();                 // 0x00c2f650
@@ -2206,7 +2199,7 @@ class cTextureInstanceWrapper {
 public:
     virtual void AddRef();
     uint32_t d[4];
-    cTextureInstanceWrapper(void* tex);                             // 0x008333b0
+    cTextureInstanceWrapper(int tex);                              // 0x008333b0
     uint32_t GetWidth();                                            // 0x008332a0
     uint32_t GetHeight();                                           // 0x008332d0
 };
@@ -4069,11 +4062,11 @@ void cMissionTracker::FUN_00e16090(IMission* m)
     if (w6)
         w6->SetCaption(text9c.mpBegin);
 
-    IMissionImage* img = (IMissionImage*)m->Cast(0x7406a570);
+    SP::cSPCreatureSpeciesMission* img = (SP::cSPCreatureSpeciesMission*)m->Cast(0x7406a570);
     if (img) {
         IWindow_s00e1_5c00* wImage = mpRoot->FindWindowByID(0x5235098, true);
-        void* tex = 0;
-        if (wImage && img->FUN_00c2f320(&tex)) {
+        int tex = 0;
+        if (wImage && img->GetLoadedIcon(&tex)) {
             cTextureInstanceWrapper* wrap = new(gNameUI, 0, 0, 0, 0) cTextureInstanceWrapper(tex);
             UIImage* im = new("UI/Image", 0, 0, 0, 0)
                 UIImage(wrap, wrap->GetWidth(), wrap->GetHeight(), 0.0f, 0.0f, 1.0f, 1.0f, 0);
@@ -4083,7 +4076,7 @@ void cMissionTracker::FUN_00e16090(IMission* m)
             if (im)
                 im->Release();
         }
-        int stripVal = img->FUN_00c2e820();
+        int stripVal = img->GetRelationship();
         IWindow_s00e1_5c00* wStrip = mpRoot->FindWindowByID(0x94a4a6ea, true);
         if (wStrip) {
             if (!mpStrip.p) {
