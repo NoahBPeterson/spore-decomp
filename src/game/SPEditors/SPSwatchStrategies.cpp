@@ -3456,7 +3456,6 @@ struct ThisCallExterns {
   void FUN_005f5930();                       // 0x005f5930
   int  FUN_005f2740();                       // 0x005f2740
   void FUN_005f58f0(const void* key);        // 0x005f58f0
-  void FUN_005f4eb0(void* model);            // 0x005f4eb0
   void FUN_005f3680(void* a, void* b);       // 0x005f3680
   void FUN_00423c40(void* pos, void* value); // 0x00423c40
   void FUN_00423960(void* a, void* b);       // 0x00423960
