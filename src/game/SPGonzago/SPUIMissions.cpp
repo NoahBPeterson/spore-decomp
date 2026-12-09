@@ -3080,11 +3080,10 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
   card->SetLayoutLocation(cardArea.left, y2);
   card->SetFlag(1, true);
   float y3 = (cardArea.bottom - cardArea.top) + y2;
-  IWindow_s00e1_2f80* w;
+  IWindow_s00e1_2f80* w = 0;
   switch (kind) {
   case 1: w = DoVcallF0(0x574efda); break;
   case 2: w = DoVcallF0(0xf5a74bec); break;
-  default: goto skip;
   }
   if (w) {
     const Rect& r = w->GetArea();
@@ -3093,7 +3092,6 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
     if (hh > yy) y3 = (hh - yy) + y3;
     w->SetLayoutLocation(r.left, (((y3 - top0) * 0.5f) + top0) - hh * 0.5f);
   }
-skip:
   Rect ra, rb, rc;
   ra.left = f68;
   ra.top = f6c;
