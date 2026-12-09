@@ -21,6 +21,7 @@
 #include "EA/Trace/Server.h"
 #include "EA/Trace/TraceHelper.h"
 #include "eastl/allocator.h"
+#include "eastl/copy_impl.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
@@ -391,39 +392,13 @@ class LogManager : public ServerBase {
 }  // namespace Trace
 }  // namespace EA
 
-struct CopyImpl {
-    static EA::AutoRefCount<IUnknown32>* do_copy(
-        const EA::AutoRefCount<IUnknown32>* first,
-        const EA::AutoRefCount<IUnknown32>* last,
-        EA::AutoRefCount<IUnknown32>* dest);
-};
 
 // @ 0x006782c0
-EA::AutoRefCount<IUnknown32>* CopyImpl::do_copy(
-    const EA::AutoRefCount<IUnknown32>* first,
-    const EA::AutoRefCount<IUnknown32>* last,
-    EA::AutoRefCount<IUnknown32>* dest)
-{
-    if (first != last)
-    {
-        do
-        {
-            IUnknown32* src = first->mpObject;
-            IUnknown32* old = dest->mpObject;
-            if (src != old)
-            {
-                if (src)
-                    src->AddRef();
-                dest->mpObject = src;
-                if (old)
-                    old->Release();
-            }
-            ++first;
-            ++dest;
-        } while (first != last);
-    }
-    return dest;
-}
+template EA::AutoRefCount<EA::Trace::ILogReporter>*
+eastl::copy_impl<false, eastl::random_access_iterator_tag>::do_copy(
+    EA::AutoRefCount<EA::Trace::ILogReporter>* first,
+    EA::AutoRefCount<EA::Trace::ILogReporter>* last,
+    EA::AutoRefCount<EA::Trace::ILogReporter>* result);
 
 // @ 0x00697b80
 namespace EA { namespace Trace {
