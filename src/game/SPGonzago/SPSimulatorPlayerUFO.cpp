@@ -381,7 +381,6 @@ public:
     void   __thiscall FUN_00ffc6d0();                              // 0x00ffc6d0
     float  __thiscall FUN_00ffc7f0(void* pCities);                 // 0x00ffc7f0
     void   __thiscall FUN_00434040();                              // 0x00434040 XformMsg::XformMsg
-    void   __thiscall FUN_0041cb40(const void* pSrc);              // 0x0041cb40 Matrix3::Assign
 };
 #define VFN(obj, off) (*(void**)((char*)(*(void**)obj) + (off)))
 class cSPGameDataUFO {
@@ -420,7 +419,7 @@ struct tXformMsg {
         tXformVec mOffset;
     };
     float    mf10;     // +0x10
-    float    mMat[9];  // +0x14 Matrix3 (9 floats)
+    rw::math::fpu::Matrix33Template<float, 0> mMat;  // +0x14
 };
 class cSPSimulatorPlayerUFO_s00ff_d220 {
 public:
@@ -645,7 +644,7 @@ extern float gCameraDistanceScale;
 extern unsigned char gForceStarUpdate;
 extern void* gStarRecordUnderMouse;
 extern int gLastHudInfoB, gLastHudInfoA;
-struct UFOEffectTransform { float mRotation[9]; float mX, mY, mZ; };
+struct UFOEffectTransform { rw::math::fpu::Matrix33Template<float, 0> mRotation; float mX, mY, mZ; };
 extern UFOEffectTransform gUFOEffectTransform;
 #define VFN_s00ff_f8e0(p, slot) (((void**)*(void**)p)[(slot)/4])
 void* GetUniverseContext();                       // 0x01021080
@@ -2223,7 +2222,7 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FlyToPlanet(SP::cPlanet* pPlan
             msg.mf08 = gUFOEffectTransform.mY;
             msg.mf0c = gUFOEffectTransform.mZ;
             msg.mf10 = kRealOne;
-            ((tHost*)msg.mMat)->FUN_0041cb40(gUFOEffectTransform.mRotation);
+            msg.mMat.Assign(gUFOEffectTransform.mRotation);
 
             void* pPos = ((void*(__thiscall*)(void*))VFN(pPlanet, 0x2c))(pPlanet);
             msg.mOffset = *(tXformVec*)pPos;
@@ -2298,7 +2297,7 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FUN_00ffdde0(int nKind, float 
     msgA.mf0c = gUFOEffectTransform.mZ;
     msgA.mCount = 0;
     msgA.mf10 = kRealOne;
-    ((tHost*)msgA.mMat)->FUN_0041cb40(gUFOEffectTransform.mRotation);
+    msgA.mMat.Assign(gUFOEffectTransform.mRotation);
     msgA.mFlags = 0;
     msgA.mf08 = fX;
     msgA.mFlags |= 4;
@@ -2648,7 +2647,7 @@ void FUN_00fffdd0(void* self, int p1, int p2)
         m[5] = gUFOEffectTransform.mY;
         m[6] = gUFOEffectTransform.mZ;
         m[7] = 1.0f;
-        Matrix3_Assign(&m[7], gUFOEffectTransform.mRotation);
+        Matrix3_Assign(&m[7], &gUFOEffectTransform.mRotation);
         void* e = *(void**)(t + 0x40);
         void* q = ((void*(__thiscall*)(void*))VFN_s00ff_f8e0((char*)e + 0x34, 0x2c))((char*)e + 0x34);
         m[4] = ((float*)q)[0];
