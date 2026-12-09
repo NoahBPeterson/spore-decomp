@@ -1001,7 +1001,8 @@ struct RandomLinearCongruential_s00c5_8920 {
     u32 RandomUint32Uniform(u32 range);             // 0x00a68fb0
 };
 RandomLinearCongruential_s00c5_8920 gRandom;                   // 0x01601760
-extern Vec3 gDefaultPosition;                       // 0x016919b8
+extern Vec3 gDefaultPosition;                       // 0x016919b8 (old spelling, still used by 0x00c59240)
+extern Vec3 gDeliveryItemDefaultPosition;                       // 0x016919b8
 extern f32  gNegTen;                                // 0x013f561c
 struct tStarSearchCriteria {
     u32   mAcceptableStarTypes;         // +0x00  0x1ff1
@@ -1085,8 +1086,6 @@ struct CMissionOps {
     void* FUN_00c58600(void* a);               // 0xc58600
     void* FUN_00c45f80();                      // 0xc45f80
     void* FUN_01046fc0(int a);                 // 0x1046fc0
-    void* FUN_01045a60(u32 a, int b);          // 0x1045a60
-    void  FUN_00c58b70(void* a, void* b, u32 c); // 0xc58b70
     u8    FUN_00c4ad50();                      // 0xc4ad50 SP::cSPMission::Init
     void* FUN_0041e990();                      // 0x41e990 Property::GetInt
     u32   FUN_00c58030();                      // 0xc58030 GetMaxNumItems
@@ -1098,9 +1097,6 @@ struct CMissionOps {
     void  FUN_00c46b80();                      // 0xc46b80
     void  FUN_00c485d0();                      // 0xc485d0
     void  FUN_00c46ab0();                      // 0xc46ab0
-    void  FUN_00c2e4e0();                      // 0xc2e4e0
-    void  FUN_00c47cc0(int a);                 // 0xc47cc0 SetState
-    void  FUN_00c487d0(u32 a, void* b);        // 0xc487d0 GetText
     void  FUN_00c485b0();                      // 0xc485b0 SP::cSPMission::Accept
     u8    FUN_00c45d80(u32 a);                 // 0xc45d80
 };
@@ -2216,9 +2212,9 @@ IArchiver_s00c5_8920& ReadItemSequence(IArchiver_s00c5_8920& ar, cItemVector& ve
     for (u32 i = 0; i < count; ++i) {
         tItemInfo_s00c5_8920 item;
         item.mpObject = 0;
-        item.mPosition.x = gDefaultPosition.x;
-        item.mPosition.y = gDefaultPosition.y;
-        item.mPosition.z = gDefaultPosition.z;
+        item.mPosition.x = gDeliveryItemDefaultPosition.x;
+        item.mPosition.y = gDeliveryItemDefaultPosition.y;
+        item.mPosition.z = gDeliveryItemDefaultPosition.z;
         item.mFlag = false;
 
         IArchiveWriter_s00c5_8920* flagWriter = ar.GetWriter();
