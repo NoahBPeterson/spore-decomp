@@ -27,6 +27,7 @@ extern "C" char g_149c230[];      // CmdObj vtable
 #include "SP/cSPMission.h"
 #include "EA/Stopwatch.h"
 #include "cSPUILayout.h"
+#include "SP/EditorBaseHelpers.h"
 #include "EA/UTFWin/Window.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cPropertyList.h"
@@ -259,9 +260,6 @@ void*     FUN_0067caa0();                             // 0x0067caa0  WindowManag
 void*     FUN_0067cab0();                             // 0x0067cab0
 char      FUN_00801bb0(void* p, uint32_t id);         // 0x00801bb0  CurMgr::FindLocal
 void*     FUN_01002bd0();                             // 0x01002bd0  SpaceGameGet
-void*     FUN_008105b0(void* layout, uint32_t id, int b); // 0x008105b0 FindWindowByID
-void      FUN_00810590(void* layout, int v);          // 0x00810590  SetVisibility
-char      FUN_00810070(void* layout);                 // 0x00810070  IsVisible
 void*     FUN_008414c0();                             // 0x008414c0
 void*     FUN_00b187f0(void* p);                      // 0x00b187f0
 void*     FUN_00b18810(void* p);                      // 0x00b18810
@@ -353,7 +351,7 @@ class cSPUISpace_s0106_6a40 {
 public:
     char          pad_00[0x08];
     uint32_t      mTimer8;             // +0x08
-    void*         mpLayout;            // +0x0c  (cSPUILayout*)
+    cSPUILayout*  mpLayout;            // +0x0c
     char          pad_10[0x224 - 0x10];
     SPUIGlobalUI* mpGlobal;            // +0x224
     char          pad_228[0x52c - 0x228];
@@ -409,7 +407,6 @@ void  SP_DeleteArray(void* p);             // 0x00f47380 operator delete[]
 float FUN_00c72030(void* civ);             // 0x00c72030
 void  SetTooltipText(void* win, void* text, int a, int b);  // 0x00806de0
 void  SetImageFromKey(void* win, void* key);                // 0x00e2f5c0
-void  FUN_00572020(u32 handle, u32 on);    // 0x00572020
 void  FUN_01066180(void* p, float f);      // 0x01066180
 void* FUN_005994b0(void* win);             // 0x005994b0
 struct Key {
@@ -6983,12 +6980,12 @@ char SP::cSPUISpace_s0106_6a40::FUN_01066a40(int param)
     (void)m;
     enum { kMain, kHideLayout, kSendOnly } next = kMain;
     if (c != 0) {
-        if (mpLayout == 0 || FUN_00810070(mpLayout) == 0) {
+        if (mpLayout == 0 || mpLayout->IsVisible() == 0) {
             next = kSendOnly;
         } else {
             void* wm = FUN_0067caa0();
             int   wi = ((VFI)(*(void***)wm)[0x48 / 4])(wm, 1);
-            void* w  = FUN_008105b0(mpLayout, 0x37ab944, 1);
+            void* w  = mpLayout->FindWindowByID(0x37ab944, true);
             if (w != (void*)(size_t)wi) {
                 next = kHideLayout;
             } else {
@@ -7001,7 +6998,7 @@ char SP::cSPUISpace_s0106_6a40::FUN_01066a40(int param)
         int tm = (int)(size_t)FUN_00b3d4d0();
         if (*(int*)((char*)(size_t)tm + 0x2c) == 1 || *(int*)((char*)(size_t)tm + 0x2c) == 2 ||
             FUN_01021080() != 0)
-            next = (mpLayout == 0 || FUN_00810070(mpLayout) == 0) ? kSendOnly : kHideLayout;
+            next = (mpLayout == 0 || mpLayout->IsVisible() == 0) ? kSendOnly : kHideLayout;
     }
     if (next == kMain) {
         void* pi = FUN_00b3d240();
@@ -7019,12 +7016,12 @@ char SP::cSPUISpace_s0106_6a40::FUN_01066a40(int param)
             iVar4 = (int)(size_t)((VFP1)(*(void***)piVar3)[0x0c / 4])(piVar3, 0x1007ae63);
             if (iVar4 != 0 && mpLayout != 0) {
                 char cv = ((VFC0)(*(void***)(size_t)(iVar4 + 0x34))[0x58 / 4])((void*)(size_t)(iVar4 + 0x34));
-                byte vis = 0;
+                bool vis = false;
                 if (cv != 0) {
                     void* plt = FUN_01021260();
                     if (FUN_0102adf0(plt) == 0) {
-                        vis = 1;
-                        if (FUN_00810070(mpLayout) == 0) {
+                        vis = true;
+                        if (mpLayout->IsVisible() == 0) {
                             RecordEvent2(0xa47319c2, GetRecorderState());
                         }
                         void* sg = FUN_01002bd0();
@@ -7032,10 +7029,10 @@ char SP::cSPUISpace_s0106_6a40::FUN_01066a40(int param)
                         mTimer8 = 0;
                     }
                 }
-                FUN_00810590(mpLayout, vis);
+                mpLayout->SetVisibility(vis);
             }
         }
-        piVar3 = FUN_008105b0(mpLayout, 0x68afc98, 1);
+        piVar3 = mpLayout->FindWindowByID(0x68afc98, true);
         {
             void* sg    = FUN_01002bd0();
             void* inner = *(void**)((char*)sg + 0x28);
@@ -7048,12 +7045,12 @@ char SP::cSPUISpace_s0106_6a40::FUN_01066a40(int param)
             float out[2];
             char  cv = ((VFCVP)(*(void***)(size_t)(iVar5 + 0x34))[0x7c / 4])((void*)(size_t)(iVar5 + 0x34), out);
             if (cv == 0)
-                FUN_00810590(mpLayout, 0);
+                mpLayout->SetVisibility(false);
             else
                 ((VFMP2)(*(void***)piVar3)[0x64 / 4])(piVar3, out[0], out[1]);
         }
-        if (iVar4 == 0 && mpLayout != 0 && FUN_00810070(mpLayout) != 0 && mTimer8 > 0xbb8)
-            FUN_00810590(mpLayout, 0);
+        if (iVar4 == 0 && mpLayout != 0 && mpLayout->IsVisible() != 0 && mTimer8 > 0xbb8)
+            mpLayout->SetVisibility(false);
         {
             char bl;
             if (FUN_01021080() == 0) {
@@ -7078,7 +7075,7 @@ char SP::cSPUISpace_s0106_6a40::FUN_01066a40(int param)
         }
     }
     if (next == kHideLayout)
-        FUN_00810590(mpLayout, 0);
+        mpLayout->SetVisibility(false);
     {
         int x = (int)(size_t)FUN_0067cab0();
         if (x != 0)
@@ -7657,7 +7654,7 @@ void cSPUISpace_s0106_78e0::FUN_01068230()
     cAudioSys* at = (cAudioSys*)SP_GetSystemAT();
     if (at != 0) {
         if (at->a28(h)) {
-            FUN_00572020(mAudioHandle, 1);
+            PostSoundMessage(mAudioHandle, 1);
         }
     }
     if (mpCurrentTool != 0) {
