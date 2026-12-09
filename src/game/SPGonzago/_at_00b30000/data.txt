@@ -1,1 +1,2 @@
+01461150 kEmptyBoundsMin
 015696d8 gIdentityQuaternion
