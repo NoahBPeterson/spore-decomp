@@ -11,7 +11,7 @@ extern "C" long _InterlockedExchange(volatile long*, long);
 #pragma intrinsic(_InterlockedExchange)
 
 // unnamed retail callees and globals (address in the comment)
-extern uint32_t  g_1604b80;
+int gSaveJobReady;   // 1 while the global job holder is constructed (0x01604b80)
 
 // ---- items of slice s006b37d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct SecBase6 {
@@ -32,7 +32,6 @@ struct JobHolder6 {
   ~JobHolder6();
 };
 extern JobHolder6 g_jobHolder6;   // 0x01604b48
-extern uint32_t  g_1604b80;
 inline void* operator new(uint32_t, void* p) { return p; }
 inline void operator delete(void*, void*) {}
 #define V6(n) virtual void v##n();
@@ -138,7 +137,6 @@ extern JobHolder6 g_jobHolder6;   // 0x01604b48
 
 // ---- items of slice s006b47a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned          g_lockTimeout;    // 0x014099b8
-extern int               g_saveJobReady;   // 0x01604b80
 namespace EA {
 namespace Thread {
 class Mutex_s006b_47a0 {
@@ -464,7 +462,7 @@ bool Job6B::Finish(JobCtx6* c)
 // @ 0x006b4730
 void FUN_006b4730()
 {
-  g_1604b80 = 1;
+  gSaveJobReady = 1;
   JobHolder6* p = &g_jobHolder6;
   JobHolder6* q = new (p) JobHolder6();
   (void)q;
@@ -474,13 +472,13 @@ void FUN_006b4730()
 void FUN_006b4780()
 {
   g_jobHolder6.~JobHolder6();
-  g_1604b80 = 0;
+  gSaveJobReady = 0;
 }
 
 // @ 0x006b47a0
 void __cdecl FUN_006b47a0(cJob* p)
 {
-    if (g_saveJobReady == 1) {
+    if (gSaveJobReady == 1) {
         MutexScopedLock lock(&g_saveMutex);
         p->AddWeakDependency(g_saveJob);
         if (p != g_saveJob) {
@@ -497,7 +495,7 @@ void __cdecl FUN_006b47a0(cJob* p)
 // @ 0x006b4840
 void __cdecl FUN_006b4840()
 {
-    if (g_saveJobReady == 1) {
+    if (gSaveJobReady == 1) {
         g_saveMutex.Lock(&g_lockTimeout);
         AutoRef ref(g_saveJob);
         g_saveMutex.Unlock();

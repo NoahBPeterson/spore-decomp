@@ -235,6 +235,11 @@ pure regenerate after a generator fix gets a maintainer's `header-regenerated` l
   as unrelated objects): declare the global with its type and use its members, `g_Foo.mBar` or `&g_Table[n]`. That
   compiles to the same relocation as a byte offset from the global (`(char*)&g_1483f74 + 0x126c`), which the check
   counts like any other byte offset.
+- A global the source names for what it is (`gSwayEnabled` for what was `g_1582784`) gets a row
+  `01582784 gSwayEnabled` in `data.txt` beside the file's `manifest.txt` (a scoped name as written:
+  `SP::cFoo::sInstance`). The row tells the checks where the name points: `targets.py` fails any use whose retail
+  address differs, and the unmatched check compares the functions that read it with retail. Without the row, every
+  unmatched function that uses the new name is flagged as moving away from retail.
 - Only `src/game/`, `match/slices/` and `match/include/` can change in a contribution. Changes to `tools/`, `.github/`
   or the fingerprints need a maintainer; put them in a separate pull request.
 - Never commit game files, the analysis image, disassembly or dumps of game code.

@@ -28,14 +28,14 @@ extern "C" char g_1475ff8[];
 #include "SP/cVarListSerializer.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern char g_157d398;   // [0x0157d398]
-extern char g_157d7d8;   // [0x0157d7d8]
+char gArtilleryProjectileSerializerList[0x440];   // zero-initialized serializer table
+char gFlakProjectileSerializerList[0x5a4];   // zero-initialized serializer table
 extern char g_157dd7c;   // [0x0157dd7c]
-extern char g_157ddb8;   // [0x0157ddb8]
-extern char g_157e358;   // [0x0157e358]
-extern char g_157e578;   // [0x0157e578]
-extern char g_157e758;   // [0x0157e758]
-extern char g_157e888;   // [0x0157e888]
+char gResourceProjectileSerializerList[0x5a0];   // zero-initialized serializer table
+char gDefaultAoEAreaSerializerList[0x220];   // zero-initialized serializer table
+char gCulturalProjectileWSerializerList[0x1e0];   // zero-initialized serializer table
+char gResourceProjectileW2SerializerList[0x130];   // zero-initialized serializer table
+char gICBMProjectileSerializerList[0x78];   // zero-initialized serializer table
 #include <math.h>
 #include "SP/cCommunity.h"
 #include "SP/cDefaultAoEArea.h"
@@ -544,8 +544,8 @@ struct BallisticLocomotion {
     void* m0c;                // +0x0c
 };
 struct Float3 { float x, y, z; };
-Float3 g_waterPoint;                // 0x0169a414  world water-sphere centre
-float  g_169a9e8[3];                // 0x0169a9e8  reference up vector
+Float3 gWorldWaterPoint;                // 0x0169a414  world water-sphere centre
+float  gReferenceUpVector[3];                // 0x0169a9e8  reference up vector
 void* g_vft_1475470[2];             // 0x01475470
 void* g_vft_147545c[2];             // 0x0147545c
 void* g_vft_1475360[2];             // 0x01475360
@@ -1746,9 +1746,9 @@ public:
 // ---- items of slice s00cba050 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_01470f1c;                     // 0x01470f1c  2.0f   guide arrival radius
 extern float DAT_01486110;                     // 0x01486110  5.0f   ICBM ground clearance
+extern float DAT_0147515c;                     // 0x0147515c  FLT_MAX
 extern float DAT_01471064;                     // 0x01471064  0.5f   radius half
 extern float DAT_013eeda0;                     // 0x013eeda0  8.0f   radius scale
-extern float DAT_0147515c;                     // 0x0147515c  FLT_MAX
 struct Matrix3Rows { float m[3][3]; };
 typedef void  (__thiscall *Fn_v_pp)(void*, void*);
 typedef void  (__thiscall *Fn_v_pf)(void*, float);
@@ -1946,9 +1946,6 @@ extern "C" int vtbl_01476350[];   // 0x01476350
 extern "C" int vtbl_01476240[];   // 0x01476240
 extern "C" int vtbl_01476214[];   // 0x01476214
 extern "C" float DAT_01485720;    // 0x01485720  (1.0f)
-extern "C" float DAT_0169a414;    // 0x0169a414
-extern "C" float DAT_0169a418;    // 0x0169a418
-extern "C" float DAT_0169a41c;    // 0x0169a41c
 extern "C" int PTR_FUN_013f94d4[];                                   // 0x013f94d4
 void __fastcall SP_cGameData_ctor(void* self);            // 0x00b18660
 void __fastcall FUN_00c43860(void* self);                 // 0x00c43860
@@ -2950,7 +2947,7 @@ bool CArtilleryProjectile::Write(IStream* s)
     mGameData.Write(s);
     mLoco.Write(s);
     SP::cVarListSerializer serializer(this,
-        reinterpret_cast<SP::cDataSerializerGeneric*>(&g_157d398),
+        reinterpret_cast<SP::cDataSerializerGeneric*>(gArtilleryProjectileSerializerList),
         SP::cVarListSerializer::kSignature);
     serializer.Serialize(*reinterpret_cast<SP::cIObjectDatabaseOStream*>(s));
     return true;
@@ -2965,7 +2962,7 @@ bool CArtilleryProjectileR::Read(IStream* s)
     EA_IO_ReadInt32(v, &id, 1, 0);
     mGameData.Read(s);
     mLoco.Read(s);
-    cVarListSerializer ser(this, &g_157d398, 0x1a80d26);
+    cVarListSerializer ser(this, gArtilleryProjectileSerializerList, 0x1a80d26);
     ser.SerializeRead(s);
     return true;
 }
@@ -2978,7 +2975,7 @@ void CFlakProjectile::Write(IStream* s)
     WriteSigId(((FnVp0)it[0x18 / 4])(w), 0x240e3b7);
     mGameData.Write(s);
     mLoco.Write(s);
-    cVarListSerializer ser(this, &g_157d7d8, 0x1a80d26);
+    cVarListSerializer ser(this, gFlakProjectileSerializerList, 0x1a80d26);
     ser.Serialize(s);
 }
 
@@ -3041,7 +3038,7 @@ void CResourceProjectile::Write(IStream* s)
     WriteSigId(((FnVp0)it[0x18 / 4])(w), 0x24630ce);
     mGameData.Write(s);
     mSpatial.Write(s);
-    cVarListSerializer ser(this, &g_157ddb8, 0x1a80d26);
+    cVarListSerializer ser(this, gResourceProjectileSerializerList, 0x1a80d26);
     ser.Serialize(s);
 }
 
@@ -3068,7 +3065,7 @@ void CDefaultAoEArea::Write(IStream* s)
     WriteSigId(((FnVp0)it[0x18 / 4])(w), 0x4167194);
     mGameData.Write(s);
     mSpatial.Write(s);
-    cVarListSerializer ser(this, &g_157e358, 0x1a80d26);
+    cVarListSerializer ser(this, gDefaultAoEAreaSerializerList, 0x1a80d26);
     ser.Serialize(s);
 }
 
@@ -3099,7 +3096,7 @@ void CCulturalProjectileW::Write(IStream* s)
     WriteSigId(((FnVp0)it[0x18 / 4])(w), 0x4f76f08);
     mGameData.Write(s);
     mLoco.Write(s);
-    cVarListSerializer ser(this, &g_157e578, 0x1a80d26);
+    cVarListSerializer ser(this, gCulturalProjectileWSerializerList, 0x1a80d26);
     ser.Serialize(s);
 }
 
@@ -3111,7 +3108,7 @@ void CResourceProjectileW2::Write(IStream* s)
     WriteSigId(((FnVp0)it[0x18 / 4])(w), 0x5776a28);
     mGameData.Write(s);
     mLoco.Write(s);
-    cVarListSerializer ser(this, &g_157e758, 0x1a80d26);
+    cVarListSerializer ser(this, gResourceProjectileW2SerializerList, 0x1a80d26);
     ser.Serialize(s);
 }
 
@@ -3129,7 +3126,7 @@ void CICBMProjectile::Write(IStream* s)
     WriteSigId(((FnVp0)it[0x18 / 4])(w), 0x49cec5c);   // cICBM class id
     mGameData.Write(s);
     mLoco.Write(s);
-    cVarListSerializer ser(this, &g_157e888, 0x1a80d26);
+    cVarListSerializer ser(this, gICBMProjectileSerializerList, 0x1a80d26);
     ser.Serialize(s);
 }
 
@@ -3155,7 +3152,7 @@ void __stdcall f00cb4670_ballistic_execute(BallisticLocoState* self)
     }
     Quaternion q;
     self->mpLoco->SetOrientation(
-        QuaternionFromDirections(&q, (const Vector3*)&g_169a9e8, &self->mDir));
+        QuaternionFromDirections(&q, (const Vector3*)&gReferenceUpVector, &self->mDir));
 }
 
 // @ 0x00cb46f0
@@ -4234,9 +4231,9 @@ int __cdecl FUN_00cb6570(void* p1v, void* p2v, float fDist, void* pHitSlot, void
         fProbeDist = (float)sqrt((dx * dx + dy * dy) + dz * dz);
     }
 
-    end.x = g_waterPoint.x;
-    end.y = g_waterPoint.y;
-    end.z = g_waterPoint.z;
+    end.x = gWorldWaterPoint.x;
+    end.y = gWorldWaterPoint.y;
+    end.z = gWorldWaterPoint.z;
     fWaterT = fLenPlus;
 
     {
@@ -4244,7 +4241,7 @@ int __cdecl FUN_00cb6570(void* p1v, void* p2v, float fDist, void* pHitSlot, void
         float water = planet->GetWaterHeight();
         float len2  = (p1[1] * p1[1] + p1[2] * p1[2]) + p1[0] * p1[0];
         if (len2 >= water * water
-            && FUN_005a9c40(p1, &n.x, &g_waterPoint.x, water, &fWaterT) != 0) {
+            && FUN_005a9c40(p1, &n.x, &gWorldWaterPoint.x, water, &fWaterT) != 0) {
             if (fWaterT > fDist) {
                 fWaterT = fLenPlus;
             } else {
@@ -4261,8 +4258,8 @@ int __cdecl FUN_00cb6570(void* p1v, void* p2v, float fDist, void* pHitSlot, void
     }
 
     fTerrainDist = fLenPlus;
-    if (terrain.x != g_waterPoint.x || terrain.y != g_waterPoint.y ||
-        terrain.z != g_waterPoint.z) {
+    if (terrain.x != gWorldWaterPoint.x || terrain.y != gWorldWaterPoint.y ||
+        terrain.z != gWorldWaterPoint.z) {
         double dx = (double)terrain.x - p1[0];
         double dy = (double)terrain.y - p1[1];
         double dz = (double)terrain.z - p1[2];
@@ -4371,9 +4368,9 @@ void __cdecl SP_CombatLineTest(void* a0, void* a1, float a2, void* a3, void* a4,
 // @ 0x00cb6a50
 uint32_t __cdecl FUN_00cb6a50(float* p1, float* p2, float dist, float* out)
 {
-    float px = g_waterPoint.x;
-    float py = g_waterPoint.y;
-    float pz = g_waterPoint.z;
+    float px = gWorldWaterPoint.x;
+    float py = gWorldWaterPoint.y;
+    float pz = gWorldWaterPoint.z;
     float t  = dist + 1.0f;
     float t0 = t;
 
@@ -4382,7 +4379,7 @@ uint32_t __cdecl FUN_00cb6a50(float* p1, float* p2, float dist, float* out)
     float x      = p1[0];
 
     if (water * water <= (x * x + p1[1] * p1[1]) + p1[2] * p1[2]
-        && FUN_005a9c40(p1, p2, &g_waterPoint.x, water, &t) != 0) {
+        && FUN_005a9c40(p1, p2, &gWorldWaterPoint.x, water, &t) != 0) {
         if (t <= dist) {
             px = x + p2[0] * t;
             py = p1[1] + p2[1] * t;
@@ -4396,7 +4393,7 @@ uint32_t __cdecl FUN_00cb6a50(float* p1, float* p2, float dist, float* out)
     cPlanetModel_s00cb_6570* planet2 = (cPlanetModel_s00cb_6570*)FUN_00b3d350();
     planet2->SampleTerrain(&s, p1, p2);
 
-    if (s.x != g_waterPoint.x || s.y != g_waterPoint.y || s.z != g_waterPoint.z)
+    if (s.x != gWorldWaterPoint.x || s.y != gWorldWaterPoint.y || s.z != gWorldWaterPoint.z)
         t0 = (float)sqrt((((double)s.z - p1[2]) * ((double)s.z - p1[2]) +
                           ((double)s.y - p1[1]) * ((double)s.y - p1[1])) +
                          ((double)s.x - x) * ((double)s.x - x));
@@ -4503,7 +4500,7 @@ void GameObject::SetForwardDir(void* arg)
     n[2] = v[2] * inv;
 
     char q[16];
-    SP_QuaternionFromDirections(q, g_169a9e8, n);
+    SP_QuaternionFromDirections(q, gReferenceUpVector, n);
     ((void(__thiscall*)(void*, void*)) (*(void***)loco)[0x3c / 4])(loco, q);
 
     void* old = mp520;
@@ -6308,13 +6305,13 @@ int __fastcall FUN_00cbc930(int s)
 	*(int*)(s + 0x584) = 0;
 	*(int*)(anchor) = anchor;
 
-	*(float*)(s + 0x58c) = DAT_0169a414;
-	*(float*)(s + 0x590) = DAT_0169a418;
-	*(float*)(s + 0x594) = DAT_0169a41c;
+	*(float*)(s + 0x58c) = gWorldWaterPoint.x;
+	*(float*)(s + 0x590) = gWorldWaterPoint.y;
+	*(float*)(s + 0x594) = gWorldWaterPoint.z;
 	*(int*)(s + 0x598) = -1;
-	*(float*)(s + 0x59c) = DAT_0169a414;
-	*(float*)(s + 0x5a0) = DAT_0169a418;
-	*(float*)(s + 0x5a4) = DAT_0169a41c;
+	*(float*)(s + 0x59c) = gWorldWaterPoint.x;
+	*(float*)(s + 0x5a0) = gWorldWaterPoint.y;
+	*(float*)(s + 0x5a4) = gWorldWaterPoint.z;
 	*(int*)(s + 0x5cc) = 0;
 	*(int*)(s + 0x5d4) = 0;
 	*(int*)(s + 0x5d8) = 0;

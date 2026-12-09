@@ -739,7 +739,7 @@ struct cCreatureBase_s00c2_3f80
 // ---- items of slice s00c23f80 end
 
 // ---- items of slice s00c25a50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* DAT_01572068;                  // 0x01572068
+u32 gToolEffectEventId = 0x7d7502fc;       // anim event the tool-effect swap waits for
 extern "C" void _ReadWriteBarrier(void);
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -3505,7 +3505,7 @@ void cSPCreatureCitizen_s00c2_5a50::SetToolOnAnimEvent(i32_s00c2_5a50 nTool)
     if (mnCurTool_ffc != eff) {
         if ((i32_s00c2_5a50)(intptr_t)GetCurrentAnimationGUID() == 0x2c39200) {
             nTool = -1;
-            if (WaitForAnimEventOrEnd((u32)(intptr_t)DAT_01572068, &nTool, 0xffffffff, 0, 1))
+            if (WaitForAnimEventOrEnd(gToolEffectEventId, &nTool, 0xffffffff, 0, 1))
                 SetCurrentToolEffect(eff, (u32)nTool);
         }
     }

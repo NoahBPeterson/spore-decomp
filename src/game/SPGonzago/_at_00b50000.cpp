@@ -629,6 +629,7 @@ extern "C" void   FUN_010c2570(void* collector);        // 0x010c2570 hkAllCdPoi
 extern "C" void   FUN_01083400(void* world, void* phantom);  // 0x01083400 hkWorld::removePhantom
 extern "C" char   DAT_01569aba;                         // 0x01569aba  symmetry enabled flag
 extern "C" float  DAT_015ba104;                         // 0x015ba104  box hull thickness
+extern float g_convexRadius;                                             // 0x015ba104
 extern "C" float  DAT_01471064;                         // 0x01471064  one half
 extern "C" float  DAT_01461294;                         // 0x01461294
 extern "C" void*  HKMEM_S_INSTANCE;                     // 0x016e4178  hkMemory::s_instance
@@ -833,8 +834,6 @@ struct C54640 {
 extern "C" void FUN_00b537f0(CObj* p, int a2, char a3, char a4);  // 0x00b537f0 (stays in the slice: not this object's)
 
 // ---- items of slice s00b547b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" uint8_t* DAT_0167ed44;   // list begin (0x0167ed44)
-extern "C" uint8_t* DAT_0167ed48;   // list end   (0x0167ed48)
 extern "C" void* __cdecl FUN_00b3d310(...);                    // 0x00b3d310 (variadic)
 extern "C" void* __cdecl FUN_00b51780(void* a, void* b);       // 0x00b51780
 extern "C" char  __cdecl SP_GetPropertyAsKey(void* info, uint32_t key, void* out); // 0x006a1250
@@ -846,7 +845,6 @@ extern "C" void  __cdecl FUN_00b4d5d0(void* dst, int shape, float s, int kind, i
 extern "C" void  __cdecl FUN_01127680(int shape, float s, void* out);   // hkInertiaTensorComputer
 extern "C" int   __cdecl FUN_00b64a00(int id, float s);        // 0x00b64a00
 extern "C" void  __cdecl FUN_01081bb0(float s);                // 0x01081bb0 (hkMatrix3::mul)
-extern "C" float DAT_0167ecf4, DAT_0167ecf8, DAT_0167ecfc;     // default caps axis extents
 extern "C" float DAT_01481064;                                 // 0.5f
 struct EastlFixedPool {
     void*    mpHead;        // +0x00
@@ -975,7 +973,7 @@ struct ListObject {
     virtual int  GetType();             // slot 2 (+0x08)  returns 0xe for the wrapper kind
     uint16_t mField04;                  // +0x04
     uint16_t mField06;                  // +0x06
-    void*    mValue;                    // +0x08
+    SPListObj* mValue;                  // +0x08
     uint32_t mField0C;                  // +0x0c
     ListObject* mChild;                 // +0x10
 };
@@ -985,7 +983,7 @@ struct CellUpdateArg {
 };
 struct SPListEntry_s00b5_5680 {
     int32_t mnType;                     // +0x00
-    void*   mpObj;                      // +0x04
+    SPListObj* mpObj;                   // +0x04
 };
 struct SPListVec {
     SPListEntry_s00b5_5680* mpBegin;               // +0x00
@@ -1003,7 +1001,7 @@ struct SPListVec {
         }
     }
 };
-extern "C" SPListVec g_167ed44;         // 0x0167ed44
+SPListVec gPendingObjectList;
 // ---- items of slice s00b55680 end
 
 // ---- items of slice s00b56fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1221,12 +1219,12 @@ void  FUN_00b54970(void*, void*, void*);     // 0x00b54970
 void  FUN_010834f0(void*, void*);            // 0x010834f0
 #define DAT_0167ecd0 (*(void**)g_167ecd0)      // hkWorld*
 #define DAT_0167ecdc (*(void**)0x0167ecdc)      // editor callback object
+#define DAT_0156b6ec (*(float*)0x0156b6ec)
 #define DAT_016e4178 (*(void**)0x016e4178)      // hkMemory::s_instance
 #define DAT_01569a94 (*(uint8_t*)0x01569a94)
 #define DAT_01569a98 (*(float*)0x01569a98)
 #define DAT_01569a9c (*(float*)0x01569a9c)
 #define DAT_01569aa0 (*(float*)0x01569aa0)
-#define DAT_0156b6ec (*(float*)0x0156b6ec)
 #define DAT_013eb95c (*(float*)0x013eb95c)
 struct Map14c8 {
     void*   head;       // +0x00
@@ -1588,7 +1586,7 @@ struct PhantomVector {
     void push_back(hkSimpleShapePhantom* const& value);                      // 0x00c072f0
 };
 extern hkWorld_s00b5_a750* sWorld;                  // 0x0167ecd0
-extern Vector3 sZeroVector;              // 0x0167ecf4
+Vector3 sZeroVector;
 extern BodyMap sBuildingBodies;          // 0x01683e98
 extern BodyVector sPlanetBodies;         // 0x01569b68
 extern PhantomVector sPlanetPhantoms;    // 0x01569c00
@@ -1625,7 +1623,6 @@ static inline int eastl_block_owner(void* p)
 
 // ---- items of slice s00b52690 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_167ed58[];
-extern float g_convexRadius;                                             // 0x015ba104
 #pragma intrinsic(_ReadWriteBarrier)
 typedef float hkReal;
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
@@ -3831,19 +3828,19 @@ void cPairMap::Insert(uint32_t a, uint32_t b, float c)
 
 // @ 0x00b54b80
 void FUN_00b54b80(void)
-{    if ((((int)(DAT_0167ed48 - DAT_0167ed44)) >> 3) > 0) {
-        int n = ((int)(DAT_0167ed48 - DAT_0167ed44)) >> 3;
-        SPListEntry* base = (SPListEntry*)DAT_0167ed44;
+{    if (gPendingObjectList.mpEnd - gPendingObjectList.mpBegin > 0) {
+        int n = gPendingObjectList.mpEnd - gPendingObjectList.mpBegin;
+        SPListEntry_s00b5_5680* base = gPendingObjectList.mpBegin;
         for (int i = 0; i < n; i++) {
             switch (base[i].mnType) {
             case 1:
                 base[i].mpObj->Destroy();
-                base = (SPListEntry*)DAT_0167ed44;
+                base = gPendingObjectList.mpBegin;
                 break;
             }
         }
-        int m = ((int)(DAT_0167ed48 - (uint8_t*)base)) >> 3;
-        DAT_0167ed48 = DAT_0167ed48 + (-m) * 8;
+        int m = gPendingObjectList.mpEnd - base;
+        gPendingObjectList.mpEnd = gPendingObjectList.mpEnd + (-m);
     }}
 
 extern "C" char g_1569c98[];
@@ -3904,7 +3901,7 @@ void* __cdecl FUN_00b54c40(ShapeObj* param_1, float param_2, ShapeReq* param_3)
         if (r == 0) {
             if (param_3 == 0)
                 return (void*)(uint32_t)r;
-            ext.x = DAT_0167ecf4; ext.y = DAT_0167ecf8; ext.z = DAT_0167ecfc;
+            ext.x = sZeroVector.x; ext.y = sZeroVector.y; ext.z = sZeroVector.z;
             if (param_3->mnFlags == 1) {
                 ext.x = (param_1->f70 + param_1->f7c) * DAT_01481064;
                 ext.y = (param_1->f80 + param_1->f74) * DAT_01481064;
@@ -3952,7 +3949,7 @@ void __stdcall FUN_00b56010(CellUpdateArg* arg)
     if (obj->GetType() == 0xe)
         obj = obj->mChild;
 
-    void* value = obj->mValue;
+    SPListObj* value = obj->mValue;
     if (value) {
         if (obj->mField04 != 0)
             obj->mField06++;
@@ -3960,12 +3957,12 @@ void __stdcall FUN_00b56010(CellUpdateArg* arg)
         SPListEntry_s00b5_5680 entry;
         entry.mnType = 1;
         entry.mpObj = value;
-        if (g_167ed44.mpEnd < g_167ed44.mpCap) {
-            SPListEntry_s00b5_5680* __restrict p = g_167ed44.mpEnd++;
+        if (gPendingObjectList.mpEnd < gPendingObjectList.mpCap) {
+            SPListEntry_s00b5_5680* __restrict p = gPendingObjectList.mpEnd++;
             if (p)
                 *p = entry;
         } else {
-            g_167ed44.Realloc(g_167ed44.mpEnd, &entry);
+            gPendingObjectList.Realloc(gPendingObjectList.mpEnd, &entry);
         }
     }
 }
