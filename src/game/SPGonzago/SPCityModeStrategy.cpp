@@ -13,6 +13,7 @@ extern "C" void FUN_00d3d420();
 #include "Simulator/cCityDisplayStrategy.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cLocalInputState.h"
+#include "SP/cDirectPropertyList.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/cCameraManager.h"
 #include "SP/cCivilization.h"
@@ -37,7 +38,6 @@ extern const float kDefaultTerrainC;   // 0x169ca84
 extern "C" void FUN_00bd91e0(void *city);      // 0x00bd91e0
 extern "C" bool FUN_00c78420();                                 // 0x00c78420 (thiscall)
 extern "C" bool FUN_00c77c50();                                 // 0x00c77c50 (thiscall)
-extern "C" bool FUN_006a25a0();                                // 0x006a25a0 cDirectPropertyList::GetDescription (thiscall)
 extern "C" void  *GameTimeManager();                            // 0x00b3d380
 extern "C" void  *FUN_00b3d4f0();                               // 0x00b3d4f0
 extern "C" void FUN_00b32250();          // 0x00b32250 DecPauseGate (thiscall)
@@ -108,7 +108,7 @@ struct CivEventReq {
     u32 m_hash;     // +0x08 (0xaa9a8ed7)
 };
 extern "C" u32 FNVHash(const char *s, u32 seed, int flag);      // 0x00932e80
-extern u32 g_propList15fd918;                                   // 0x015fd918
+namespace SP { extern cDirectPropertyList* sAppProperties; }     // 0x015fd918
 struct Vec3f { u32 x, y, z; };
 extern u8   g_serTable[];               // 0x168caf0 .. 0x168cb44 (stride 0x1c)
 extern u32  g_serVersion;               // 0x145f8dc
@@ -1591,10 +1591,8 @@ void __fastcall FUN_00cf7ad0(void *self, void * /*edx*/)
     MarkCivEventId(0x64e6676);
     MarkCivEventId(0x64e6678);
     MarkCivEventId(0x64e6679);
-    void *list = (void *)g_propList15fd918;
-    typedef bool (__thiscall *GetDescFn)(void *self, u32 hash);
     u32 h;
-    if (((GetDescFn)FUN_006a25a0)(list, 0x61b67b6)) {
+    if (SP::sAppProperties->BoolProp(0x61b67b6)) {
         h = FNVHash("CVG-CamRotate-MAC", 0x811c9dc5, 1);
     } else {
         h = FNVHash("CVG-CamRotate", 0x811c9dc5, 1);
