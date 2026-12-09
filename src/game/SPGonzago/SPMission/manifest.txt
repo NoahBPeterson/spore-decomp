@@ -5,7 +5,7 @@
 ../src/game/SPGonzago/SPMission.cpp  ?RegisterIds_c44b80@GameObj@@QAEXXZ  00c44b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?UnregisterIds_c44bd0@GameObj@@QAEXXZ  00c44bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?Get@Obj00c44c30@@QAEHXZ  00c44c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPMission.cpp  ?ForwardToResource_c44c40@GameObj@@QAEXPAX@Z  00c44c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?ForwardToResource_c44c40@GameObj@@QAEXAAV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  00c44c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?CallV48_c44c60@GameObj@@QAEHH@Z  00c44c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?CallV42_c44c90@GameObj@@QAE_NXZ  00c44c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?GetTypeId_c44cb0@GameObj@@QAEIXZ  00c44cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

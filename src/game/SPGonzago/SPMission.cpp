@@ -120,9 +120,9 @@ void Clue::Read(GenParams* src, int count, float value)
 int GameObj::Read_c44a20(SP::cIObjectDatabaseOStream* stream)
 {
   if (mpResource)
-    mKey = mpResource->key;
+    mKey = mpResource->animatedCreatureKey;
   else
-    mKey = ResourceKey();
+    mKey = EA::ResourceMan::Key();
   bool ok = FUN_00b18590(stream);
   SP::cVarListSerializer s(this, DAT_015745f0, 0x1a80d26);
   if (s.Serialize(*stream) && ok)
@@ -136,8 +136,8 @@ bool GameObj::Write_c44ad0(SP::cIObjectDatabaseIStream* stream)
   bool ok = FUN_00b18600(stream);
   SP::cVarListSerializer s(this, DAT_015745f0, 0x1a80d26);
   ok &= s.Serialize(*stream);
-  if (mKey.instance != 0)
-    mpResource = FUN_00401090()->FUN_004df550(&mKey);
+  if (mKey.mInstance != 0)
+    mpResource = FUN_00401090()->GetProfile(mKey);
   return ok;
 }
 
@@ -171,10 +171,10 @@ int Obj00c44c30::Get()
 { return value; }
 
 // @ 0x00c44c40
-void GameObj::ForwardToResource_c44c40(void* p)
+void GameObj::ForwardToResource_c44c40(eastl::basic_string<wchar_t, eastl::allocator>& name)
 {
   if (mpResource)
-    mpResource->FUN_004da330(p);
+    mpResource->GetUiName(name);
 }
 
 // @ 0x00c44c60
