@@ -15,9 +15,6 @@ extern const float g_f169f394;                      // 0x0169f394
 extern const float g_f169f398;                      // 0x0169f398
 extern const float g_f169f39c;                      // 0x0169f39c
 extern const float g_f169f3a0;                      // 0x0169f3a0
-extern const float g_f169f3a4;                      // 0x0169f3a4
-extern const float g_f169f3a8;                      // 0x0169f3a8
-extern const float g_f169f3ac;                      // 0x0169f3ac
 extern const float _HK_REAL_ONE;                    // 0x01485720 = 1.0f
 #include <new>
 #include <math.h>
@@ -50,9 +47,7 @@ extern const float g_f169f394;                      // 0x0169f394
 extern const float g_f169f398;                      // 0x0169f398
 extern const float g_f169f39c;                      // 0x0169f39c
 extern const float g_f169f3a0;                      // 0x0169f3a0
-extern const float g_f169f3a4;                      // 0x0169f3a4
-extern const float g_f169f3a8;                      // 0x0169f3a8
-extern const float g_f169f3ac;                      // 0x0169f3ac
+float gRotationAxis[3];   // 0x0169f3a4, the axis FUN_00da5d60 builds its turn quaternion around
 extern const float _HK_REAL_ONE;                    // 0x01485720 = 1.0f
 struct cTribe;
 struct cSPCreatureCitizen;
@@ -799,9 +794,9 @@ bool __cdecl FUN_00da5d60(cSPCreatureCitizen* c, void* a2, void* a3, void* a4, v
     float cq = (float)cos(ha);
 
     Quat q;
-    q.x = s * g_f169f3a4;
-    q.y = s * g_f169f3a8;
-    q.z = s * g_f169f3ac;
+    q.x = s * gRotationAxis[0];
+    q.y = s * gRotationAxis[1];
+    q.z = s * gRotationAxis[2];
     q.w = cq;
 
     Vec3 v;
