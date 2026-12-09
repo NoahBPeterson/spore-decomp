@@ -35,8 +35,6 @@ using rw::math::vpu::Vector2;
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_16b39b4, g_16b39b8;  // 0x016b39b4 / 0x016b39b8
-extern float g_16b3c88, g_16b3c8c;  // 0x016b3c88 / 0x016b3c8c
-extern float g_16b3c94, g_16b3c98;  // 0x016b3c94 / 0x016b3c98
 extern int   g_1483c34[];           // 0x01483c34 level threshold table (stride 7 dwords)
 extern int   g_1483c14[];           // 0x01483c14 level value table
 extern int   g_1483e60;             // 0x01483e60 special (level 1000)
@@ -62,8 +60,6 @@ void  FUN_00a04d00(int a);                              // 0x00a04d00
 void* FUN_00b3d4d0();                                   // 0x00b3d4d0
 void  FUN_00ad7e40(void* p);                            // 0x00ad7e40
 extern float g_16b39b4, g_16b39b8;  // 0x016b39b4 / 0x016b39b8
-extern float g_16b3c88, g_16b3c8c;  // 0x016b3c88 / 0x016b3c8c
-extern float g_16b3c94, g_16b3c98;  // 0x016b3c94 / 0x016b3c98
 extern int   g_1483c34[];           // 0x01483c34 level threshold table (stride 7 dwords)
 extern int   g_1483c14[];           // 0x01483c14 level value table
 extern int   g_1483e60;             // 0x01483e60 special (level 1000)
@@ -1259,7 +1255,7 @@ struct cSPTransform_s00e6_7890 {
 // ---- items of slice s00e695f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float g_14007f4;                 // 15.0f
 extern "C" float g_16b3c28_s00e6_95f0, g_16b3c2c, g_16b3c30;
-extern "C" int   g_16b4494, g_16b4490, g_16b448c, g_16b4488;
+int sHashInitFlags, sMoveStateId, sCarnivoreStateId, sHerbivoreStateId;
 extern "C" void  __cdecl FUN_00e82be0(int, int);
 extern "C" void* __cdecl FUN_0067cac0();
 extern "C" void  __cdecl FUN_00e41cb40(void*, const void*);                  // Matrix3 assign
@@ -2929,7 +2925,7 @@ char FUN_00e81120(int msg, uint8_s00e8_0ba0 flags);  // 0x00e81120 (stays in the
 extern float gFMax;            // 0x014851e8  ( 3.4028235e38)
 extern float gFMin;            // 0x013f51ac  (-3.4028235e38)
 struct cSPBoundingBox_s0137_d820 { Vector3 min; Vector3 max; };
-extern cSPBoundingBox_s0137_d820 gCellGameExtents;            // 0x016b3c88
+cSPBoundingBox_s0137_d820 gCellGameExtents;                   // 0x016b3c88
 extern cSPBoundingBox_s0137_d820 gCellGameBackgroundExtents;  // 0x016b3ca0
 // ---- items of slice s0137d820 end
 
@@ -2945,8 +2941,8 @@ int FUN_00e4ecc0()
     int n = 0x5dc;
     do {
         FUN_00a7c350();
-        *(float*)p = (g_16b3c94 - g_16b3c88) * l10 + g_16b3c88;
-        *(float*)(p + 4) = (g_16b3c98 - g_16b3c8c) * lc + g_16b3c8c;
+        *(float*)p = (gCellGameExtents.max.x - gCellGameExtents.min.x) * l10 + gCellGameExtents.min.x;
+        *(float*)(p + 4) = (gCellGameExtents.max.y - gCellGameExtents.min.y) * lc + gCellGameExtents.min.y;
         *(float*)(p + 8) = 0.0f;
         char local[12];
         int* w = (int*)FUN_00e56d40(local, p);
@@ -6662,29 +6658,29 @@ use:
 // @ 0x00e697e0
 void FUN_00e697e0(float dt)
 {
-    if ((g_16b4494 & 1) == 0) {
-        g_16b4494 |= 1;
-        g_16b4490 = EA_Hash_FNV1_String8("clg-move", 0x811c9dc5, 1);
+    if ((sHashInitFlags & 1) == 0) {
+        sHashInitFlags |= 1;
+        sMoveStateId = EA_Hash_FNV1_String8("clg-move", 0x811c9dc5, 1);
     }
-    if ((g_16b4494 & 2) == 0) {
-        g_16b4494 |= 2;
-        g_16b448c = EA_Hash_FNV1_String8("clg-carnivore", 0x811c9dc5, 1);
+    if ((sHashInitFlags & 2) == 0) {
+        sHashInitFlags |= 2;
+        sCarnivoreStateId = EA_Hash_FNV1_String8("clg-carnivore", 0x811c9dc5, 1);
     }
-    if ((g_16b4494 & 4) == 0) {
-        g_16b4494 |= 4;
-        g_16b4488 = EA_Hash_FNV1_String8("clg-herbivore", 0x811c9dc5, 1);
+    if ((sHashInitFlags & 4) == 0) {
+        sHashInitFlags |= 4;
+        sHerbivoreStateId = EA_Hash_FNV1_String8("clg-herbivore", 0x811c9dc5, 1);
     }
     if (*(char*)(*(int*)(g_CellGame + 0x5190) + 0xe0) == 0) {
         float f = dt + *(float*)(g_CellGame + 0x51c4);
         if (f > g_14007f4) {
             *(float*)(g_CellGame + 0x51c4) = f;
-            FUN_00e82be0(g_16b4490, 1);
+            FUN_00e82be0(sMoveStateId, 1);
         } else {
             *(float*)(g_CellGame + 0x51c4) = f;
-            FUN_00e82be0(g_16b4490, 0);
+            FUN_00e82be0(sMoveStateId, 0);
         }
     } else {
-        FUN_00e82be0(g_16b4490, 0);
+        FUN_00e82be0(sMoveStateId, 0);
     }
     if (*(char*)(*(int*)(g_CellGame + 0x5190) + 0xe1) == 0 &&
         *(char*)(*(int*)(g_CellGame + 0x5190) + 0xe0) == 1) {
@@ -6692,21 +6688,21 @@ void FUN_00e697e0(float dt)
         if (f2 > g_14007f4) {
             *(float*)(g_CellGame + 0x51c8) = f2;
             char c1 = FUN_00e67aa0();
-            int a = c1 ? g_16b448c : g_16b4488;
+            int a = c1 ? sCarnivoreStateId : sHerbivoreStateId;
             char c2 = FUN_00e67aa0();
-            int b = c2 ? g_16b4488 : g_16b448c;
+            int b = c2 ? sHerbivoreStateId : sCarnivoreStateId;
             FUN_00e82be0(a, 1);
             FUN_00e82be0(b, 0);
         } else {
             *(float*)(g_CellGame + 0x51c8) = f2;
-            FUN_00e82be0(g_16b448c, 0);
-            FUN_00e82be0(g_16b4488, 0);
+            FUN_00e82be0(sCarnivoreStateId, 0);
+            FUN_00e82be0(sHerbivoreStateId, 0);
         }
         ((UIHints*)FUN_0067cac0())->Update();
         return;
     }
-    FUN_00e82be0(g_16b448c, 0);
-    FUN_00e82be0(g_16b4488, 0);
+    FUN_00e82be0(sCarnivoreStateId, 0);
+    FUN_00e82be0(sHerbivoreStateId, 0);
     ((UIHints*)FUN_0067cac0())->Update();
 }
 
