@@ -26,7 +26,6 @@ extern "C" void* __fastcall GetCurrentTerrainSphere(void*); // 0x00f67d90 ecx=ob
 struct ThiscallStub {
     void FUN_00c2ed20(int*, int*);      // 0x00c2ed20 load two AutoRefCount slots
     void FUN_00c2fd20(int);             // 0x00c2fd20 tutorial mission Init
-    void FUN_00d00a10(int, int);
     int  FUN_00d00780();
     void FUN_00c8f3a0();
     char FUN_00c905a0();
@@ -40,9 +39,7 @@ struct ThiscallStub {
 };
 extern "C" void* SP_NounManager_s00c2_f830();
 struct Mission {
-    char FUN_00c2fc00(int param);
     void FUN_00c2fc10();
-    void FUN_00c2fc80();
     int* FUN_00c2fcc0(unsigned int flags);
     void FUN_00c2fd20(int id);
     char FUN_00c2fdd0(int param);
@@ -54,7 +51,6 @@ struct Mission {
     int* FUN_00c300a0(unsigned int flags);
     void FUN_00c30100(int id);
     char FUN_00c30150(int param);
-    void FUN_00c301c0(int src);
     void FUN_00c30270(int obj);
     void FUN_00c302b0(char* out);
     void FUN_00c30350(char* out);
@@ -616,7 +612,6 @@ struct Sub48
 {
     void  Init_00e0a390();
     void  FUN_00e0a5c0();
-    void  FUN_00e0a400();
     bool  FUN_00e0a780(int a, void* b);
     void* FUN_00e09c90(int a, int b, int c);
     char  mBody[0x70];

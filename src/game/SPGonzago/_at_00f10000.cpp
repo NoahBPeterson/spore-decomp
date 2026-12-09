@@ -158,7 +158,6 @@ struct cCreatureModeInputStrategy {
     void   FUN_00f11ac0(int arg);
     bool   FUN_00f11b10(u32 msg, u32 arg);
     bool   HandleMessage(u32 msg, u32 arg);       // 0x00d35190
-    void   FUN_00d32fb0(int arg);                 // 0x00d32fb0
     void   FUN_00d342d0();                        // 0x00d342d0
     void   SetInputPriorityStrategy(int s);       // 0x00d33ec0
 };
