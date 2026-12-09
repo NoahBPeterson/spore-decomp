@@ -22,7 +22,6 @@
 void*  SP_NounManager();                              // 0x00b3d300 cdecl
 void*  FUN_00b1fdb0(void*);                           // 0x00b1fdb0 thiscall (GetAvatar)
 void*  FUN_00d99500(void*);                           // 0x00d99500 cdecl
-void*  FUN_00d99470(void*);                           // 0x00d99470 cdecl
 void*  FUN_00d99420(void*, void*);                    // 0x00d99420 cdecl
 void*  FUN_00d996e0(void*, void*);                    // 0x00d996e0 cdecl
 void*  FUN_00d20610(void*);                           // 0x00d20610 thiscall (GetVelocity)
@@ -466,22 +465,22 @@ float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, behavior_stim
     FUN_00d996e0(uVar2, stimuli);
 
     void* piVar1 = stimuli->mField04;
-    uint32_t arg = piVar1
-        ? ((uint32_t(__thiscall*)(void*, uint32_t)) (*(void***)piVar1)[0x5c / 4])
+    cSPCreatureBase* arg = piVar1
+        ? ((cSPCreatureBase*(__thiscall*)(void*, uint32_t)) (*(void***)piVar1)[0x5c / 4])
               (piVar1, 0xce9f6639u)
         : 0;
-    Creature* pcVar3 = (Creature*)FUN_00d99470((void*)arg);
+    cSPCreatureBase* pcVar3 = ExtinguishTarget(arg);
 
-    cSpatialObject* pfVar6 = pcVar3 ? &pcVar3->mLoco : 0;
+    cSpatialObject* pfVar6 = pcVar3 ? &pcVar3->mLocomotive : 0;
 
     if (pfVar6 == 0) {
         if (TCS(int, (void*, int, int), FUN_00bc96a0)(&self->mpB4C->mStimuli, 0x4000000, 0)) {
             void* av = TC0(void*, FUN_00b1fdb0)(SP_NounManager());
-            pcVar3 = (Creature*)av;
+            pcVar3 = (cSPCreatureBase*)av;
             if (av == 0)
                 pfVar6 = 0;
             else
-                pfVar6 = &((Creature*)av)->mLoco;
+                pfVar6 = &((cSPCreatureBase*)av)->mLocomotive;
             void* av2 = TC0(void*, FUN_00b1fdb0)(SP_NounManager());
             void* val = av2 ? (void*)&((Creature*)av2)->mSub5a8 : 0;
             stimuli->mField04 = val;
@@ -512,15 +511,15 @@ float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, behavior_stim
 uint8_t __cdecl PERSONAL_SPACE_Tick(Creature* self, int a1, int a2, int a3, PState* other, PState* st, float dt)
 {
     (void)a1; (void)a2; (void)a3;
-    void* t = TC0(void*, FUN_00c0ee70)((void*)self);
-    Creature* pcVar3 = (Creature*)FUN_00d99470(t);
+    cSPCreatureBase* t = TC0(cSPCreatureBase*, FUN_00c0ee70)((void*)self);
+    cSPCreatureBase* pcVar3 = ExtinguishTarget(t);
     if (pcVar3 == 0)
         return 0;
     void* t2 = TC0(void*, FUN_00c0ee70)((void*)pcVar3);
     if (t2 == (void*)self)
         return 0;
 
-    cSpatialObject* pfVar7  = &pcVar3->mLoco;
+    cSpatialObject* pfVar7  = &pcVar3->mLocomotive;
     cSpatialObject* pfVar11 = self ? &self->mLoco : 0;
 
     if (st->mMode == 0) {
@@ -656,7 +655,7 @@ uint8_t __cdecl PERSONAL_SPACE_Tick(Creature* self, int a1, int a2, int a3, PSta
     }
     if (FUN_00c0e0c0(0x26f1f86))
         return 1;
-    TCS(void, (void*, int, void*, int, int), FUN_00c14940)((void*)self, 0x26f1f86, (void*)&pcVar3->mLoco, -1, -1);
+    TCS(void, (void*, int, void*, int, int), FUN_00c14940)((void*)self, 0x26f1f86, &pcVar3->mLocomotive, -1, -1);
     return 1;
 }
 

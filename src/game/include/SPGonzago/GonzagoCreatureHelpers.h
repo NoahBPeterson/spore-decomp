@@ -32,10 +32,26 @@ public:
     VSLOT(10)
     virtual bool IsUnavailable();                                     // +0x2c
 };
-class cLocomotiveObject {
+class cSpatialObject {
+public:
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9)
+    VSLOT(10)
+    virtual Vector3* GetPosition(float fT);                           // +0x2c
+    VSLOT(12) VSLOT(13) VSLOT(14) VSLOT(15) VSLOT(16) VSLOT(17) VSLOT(18) VSLOT(19) VSLOT(20)
+    VSLOT(21) VSLOT(22) VSLOT(23) VSLOT(24) VSLOT(25) VSLOT(26) VSLOT(27) VSLOT(28)
+    virtual float GetRadius(const Vector3* pToward);                  // +0x74
+
+    uint8_t mPad04[0x10];                                             // +0x04 .. +0x13
+    Vector3 mPos;                                                     // +0x14
+    uint8_t mPad20[0x30];                                             // +0x20 .. +0x4f
+    uint32_t mFlags50;                                                // +0x50
+    uint8_t mPad54[8];                                                // +0x54 .. +0x5b
+    int32_t mField5c;                                                 // +0x5c (size 0x60)
+};
+// The locomotion part of a creature (+0xc0) is a spatial object.
+class cLocomotiveObject : public cSpatialObject {
 public:
     bool IsNearGoal();                                                // 0x00c42e20
-    uint8_t mOpaque[0x60];
 };
 class cCombatant {
 public:
@@ -202,22 +218,6 @@ struct cTreeRing {
     cTreeNode* mpNodes[1];                                            // +0x00
     uint8_t mPad04[0x10];                                             // +0x04 .. +0x13
     uint32_t mnIndex;                                                 // +0x14
-};
-class cSpatialObject {
-public:
-    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9)
-    VSLOT(10)
-    virtual Vector3* GetPosition(float fT);                           // +0x2c
-    VSLOT(12) VSLOT(13) VSLOT(14) VSLOT(15) VSLOT(16) VSLOT(17) VSLOT(18) VSLOT(19) VSLOT(20)
-    VSLOT(21) VSLOT(22) VSLOT(23) VSLOT(24) VSLOT(25) VSLOT(26) VSLOT(27) VSLOT(28)
-    virtual float GetRadius(const Vector3* pToward);                  // +0x74
-
-    uint8_t mPad04[0x10];                                             // +0x04 .. +0x13
-    Vector3 mPos;                                                     // +0x14
-    uint8_t mPad20[0x30];                                             // +0x20 .. +0x4f
-    uint32_t mFlags50;                                                // +0x50
-    uint8_t mPad54[8];                                                // +0x54 .. +0x5b
-    int32_t mField5c;                                                 // +0x5c (size 0x60)
 };
 float DistanceBetweenBodies(const Vector3* pA, float fRadiusA, const Vector3* pB,
                             float fRadiusB, bool bClamp);              // 0x00d99a60
