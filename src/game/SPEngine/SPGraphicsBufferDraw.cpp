@@ -75,7 +75,7 @@ extern ID3D9Shader* g_shader;                                                 //
 extern int g_softStateUpdated;                                                // _m_softStateUpdated
 extern rw::graphics::VertexDescriptor* g_activeVertexDesc;                    // _m_vertexDescriptor_ActiveState
 extern int DAT_016f9138, DAT_016f913c, DAT_016f9140, DAT_016f8afc;
-extern StreamSourceCache DAT_016f9144[];                                      // table up to 0x016f9168
+StreamSourceCache gStreamSourceCache[3];                                      // retail 0x016f9144, streams 1..3
 extern void* DAT_016079a0;
 extern rw::graphics::IndexBuffer* DAT_016079a4;
 extern int DAT_016f9200;
@@ -177,7 +177,7 @@ void CBufferDraw::IssueDraw(DrawStats* stats)
     DAT_016f9140 = (int)stride;
   }
 
-  StreamSourceCache* cache = DAT_016f9144;
+  StreamSourceCache* cache = gStreamSourceCache;
   for (int stream = 1; (size_t)cache < 0x016f9168; ++stream, ++cache) {
     if (cache->mpVertexBuffer != 0) {
       dev->SetStreamSource(stream, 0, 0, 0);
