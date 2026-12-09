@@ -23,7 +23,6 @@ extern "C" char g_15661a8[];
 #include <xmmintrin.h>
 #include "SP/cInteractionAgent.h"
 #include "SP/GameMode.h"
-#include "SP/EditorBaseHelpers.h"
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"
 using SP::cInteractionAgent;
@@ -720,14 +719,14 @@ struct ElemC {
     uchar  pad5[3];
     void*  ref;       // +8
 };
-cWString __cdecl FUN_0093c5a0(const char* s, int len);   // EA::ConvertToString16
-static cWString EmptyString16() {
-    cWString s;
-    s.mpBegin = 0; s.mpEnd = 0; s.mpCapacity = 0;
-    s.RangeInitialize(0);
-    return s;
-}
-static void destroy16(cWString& s) {
+struct String16 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+};
+String16 __cdecl FUN_0093c5a0(const char* s, int len);   // EA::ConvertToString16
+String16 __cdecl FUN_00579a90(const wchar_t* s);         // RangeInitialize(empty)
+static void destroy16(String16& s) {
     if (s.mpBegin && (((char*)s.mpEnd - (char*)s.mpBegin) & ~1) > 2)
         operator_delete(s.mpBegin);
     s.mpBegin = 0; s.mpEnd = 0; s.mpCapacity = 0;
@@ -2574,7 +2573,7 @@ char FUN_00acb1b0(int* obj, int p2, int p3)
     int* ht = (int*)p3;
     if (ht[3] == 0) return 1;
     char ok = 1;
-    cWString s = p2 ? FUN_0093c5a0((const char*)p2, -1) : EmptyString16();
+    String16 s = p2 ? FUN_0093c5a0((const char*)p2, -1) : FUN_00579a90(0);
     const wchar_t* nm = s.mpBegin == s.mpEnd ? DAT_013f6254 : s.mpBegin;
     ar->v0(nm);
     int* buckets = (int*)ht[1];
@@ -2611,7 +2610,7 @@ char FUN_00acb340(int* obj, int p2, int* p3)
     Archive* ar = (Archive*)obj;
     if (p3[0] == p3[1]) return 1;
     char ok = 1;
-    cWString s = p2 ? FUN_0093c5a0((const char*)p2, -1) : EmptyString16();
+    String16 s = p2 ? FUN_0093c5a0((const char*)p2, -1) : FUN_00579a90(0);
     const wchar_t* nm = s.mpBegin == s.mpEnd ? DAT_013f6254 : s.mpBegin;
     ar->v0(nm);
     uchar* end = (uchar*)p3[1];
@@ -2814,7 +2813,7 @@ char FUN_00acbc10(int* obj, int p2, int p3)
     int* ht = (int*)p3;
     if (ht[3] == 0) return 1;
     char ok = 1;
-    cWString s = p2 ? FUN_0093c5a0((const char*)p2, -1) : EmptyString16();
+    String16 s = p2 ? FUN_0093c5a0((const char*)p2, -1) : FUN_00579a90(0);
     const wchar_t* nm = s.mpBegin == s.mpEnd ? DAT_013f6254 : s.mpBegin;
     ar->v0(nm);
     int* buckets = (int*)ht[1];
