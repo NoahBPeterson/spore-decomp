@@ -3803,8 +3803,8 @@ extern "C" GObj_s00df_6700*   FUN_00b3d360_s00df_6700();                        
 // ---- items of slice s00df6700 end
 
 // ---- items of slice s00df9650 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned DAT_016a0FB8;                      // swarm spawn min
-extern unsigned DAT_016a0FC8;                      // swarm spawn max
+unsigned gSwarmSpawnMin;
+unsigned gSwarmSpawnMax;
 extern int  DAT_015da7c4, DAT_015da7c8, DAT_015da7cc, DAT_015da7d0;
 extern int  kIDs[4][3];                            // 0x0147ebc8
 extern char LAB_00ad0e52;                          // 0x00ad0e52 a code label stored as a value
@@ -6080,7 +6080,7 @@ public:
 // window argument, it tears the old screen down, builds the new one and hands the argument
 // to the four panels that own a per-layout window.
 // =====================================================================================
-extern unsigned char g_16a0f88;                        // 0x016a0f88  "layout already built" flag
+unsigned char gLayoutAlreadyBuilt;
 
 // 0x0067CAD0 returns the bounding-box singleton, whose 0x0080F730 member yields the
 // object stored in cGameUIData::mpMgr (refcounted, vtable +0x04 AddRef / +0x08 Release).
@@ -6181,10 +6181,10 @@ virtual void v22();
   void SetDisplayedEntry(cGalaxyGameEntry* pEntry);    // 0x00df7c20
 };
 extern cSpaceGame* g_16a1344;                          // 0x016a1344
-extern cGalaxyGameEntryImpl_s00df_6db0* g_16a1484;                // 0x016a1484
+cGalaxyGameEntryImpl_s00df_6db0* gpGameEntryInstance;
 extern cFont* g_16a1570;                               // 0x016a1570
 extern cGalaxyGameEntryImpl_s00df_6db0* g_16a15fc;                // 0x016a15fc
-extern cUISingleton48* g_16a11b4;                      // 0x016a11b4
+cUISingleton48* gpUISingleton;
 class cHintOwner {
 public:
   void ResetHints();                                   // 0x00dda0d0
@@ -8850,9 +8850,9 @@ extern "C" char  __cdecl FUN_006237d0();
 extern const char kSimulatorAllocName[];    // 0x013f09b4 "Simulator"
 extern "C" void* __cdecl SP_App_s00dd_dd20();                               // 0x67dd10
 struct ArgSub { void Parse(void* arg, void* x); };   // 0x0083b9d0 thiscall
-void* g_16a10c8;
+void* gpCamCtlObserver;
 int   g_15a30bc, g_15a30c4;
-uint8_t g_15a3068;
+uint8_t gCamCtlFlag;
 void* g_16a1344_s00dd_dd20;
 int   g_15a2df8_s00dd_dd20;
 float g_cc0, g_cc4, g_cc8;            // 0x15a3048/4c/50
@@ -9254,7 +9254,7 @@ void CamCtl::Update(int dt, int unused)
         ((void(__thiscall*)(void*, uint32_t, void*, void*))(
             (*(void***)ms)[0x14 / 4]))(ms, 0x4360e14, 0, 0);
         self->f08 = 0;
-        g_16a10c8 = (void*)g_15a30b4;
+        gpCamCtlObserver = (void*)g_15a30b4;
     }
     self->f10 = (self->f0c - self->f14) * (1.0f - q) + self->f14;
 }
@@ -9269,7 +9269,7 @@ void CamCtl_ResetGlobals()
 // @ 0x00dde590
 void __stdcall CamCtl_Release(void* arg)
 {
-    CamCtlObserver* listener = (CamCtlObserver*)g_16a10c8;
+    CamCtlObserver* listener = (CamCtlObserver*)gpCamCtlObserver;
     if (listener != 0)
         listener->vt1(arg);
 }
@@ -9277,7 +9277,7 @@ void __stdcall CamCtl_Release(void* arg)
 // @ 0x00dde5b0
 void __stdcall CamCtl_SetFlag(uint8_t v)
 {
-    g_15a3068 = v;
+    gCamCtlFlag = v;
 }
 
 // @ 0x00dde9e0
@@ -9289,7 +9289,7 @@ void CamCtl_PresetReset()
     v.z = *(float*)g_147da94;
     *(Vec3*)&g_cct0 = v;
     *(Vec3*)&g_cc0 = v;
-    g_16a10c8 = (void*)g_15a30b4;
+    gpCamCtlObserver = (void*)g_15a30b4;
 }
 
 // @ 0x00de0670
@@ -10425,7 +10425,7 @@ GameEntry* GameEntry::Ctor_de3370()
     _ReadWriteBarrier();
     mp48 = 0;
     mStopwatch.SetUnits(4);
-    g_16a11b4 = (cUISingleton48*)this;
+    gpUISingleton = (cUISingleton48*)this;
     return this;
 }
 
@@ -10490,7 +10490,7 @@ void GameEntry::OnModalWindowEnd(u32 a2, u32 a3)
 void GameEntry::Dtor_de35d0()
 {
     mpVtbl = (void*)g_147dd00;
-    *(u32*)&g_16a11b4 = 0;
+    *(u32*)&gpUISingleton = 0;
     u32 p = mStr30.mpBegin;
     if ((s32)((mStr30.mpCap - p) & 0xfffffffe) > 2 && p != 0)
         op_del_array((void*)p);
@@ -12768,14 +12768,14 @@ void* __fastcall FUN_00deb670(void* self)
 {
     FUN_00e00630_s00de_a870();
     *(uint32_t*)self = (int)g_147e3b0;
-    *(void**)&g_16a1484 = self;
+    *(void**)&gpGameEntryInstance = self;
     return self;
 }
 
 // @ 0x00deb6a0
 void* cGalaxyGameEntryDeb::DestroyDeb(unsigned int flags)
 {
-    *(void**)&g_16a1484 = 0;
+    *(void**)&gpGameEntryInstance = 0;
     *(int**)this = &g_vtbl_GalaxyGameEntryDeb;
     if (flags & 1)
         FUN_00f47380(this);
@@ -16583,7 +16583,7 @@ bool cGameUIData::SetLayout(const wchar_t* pName, void* pArg)
       FindWindowByID(0x4656452, 1)->SetWindowArg(pArg);
       FindWindowByID(0x46a9ca7, 1)->SetWindowArg(pArg);
       FindWindowByID(0x638491d, 1)->SetWindowArg(pArg);
-      if (mpInfo && mpInfo->mA8 == 5 && !g_16a0f88) {
+      if (mpInfo && mpInfo->mA8 == 5 && !gLayoutAlreadyBuilt) {
         cWin* c = FindWindowByID(0x3c4925e, 1);
         if (c)
           c->SetVisible(2, 0);
@@ -16638,7 +16638,7 @@ bool cGalaxyGameEntryImpl_s00df_6db0::DoMessage(u32 msg, cMessage* pMsg)
         cAudioSystemAT* pAudio = (cAudioSystemAT*)FUN_00a206f0();
         u32 handle = pAudio ? pAudio->GetHandle() : 0;
         KillSetiEffects(0x4e53ef11, (void*)handle);
-        g_16a11b4->mp48 = g_16a1344->mpPending;
+        gpUISingleton->mp48 = g_16a1344->mpPending;
         g_16a1344->FUN_00de86d0(0xb, 0);
         return true;
       }
@@ -16647,7 +16647,7 @@ bool cGalaxyGameEntryImpl_s00df_6db0::DoMessage(u32 msg, cMessage* pMsg)
       u32 handle = pAudio ? pAudio->GetHandle() : 0;
       KillSetiEffects(0x4e53ef11, (void*)handle);
       g_16a1344->mpPending->mpLayout->SetUIState(1);
-      g_16a1484->v5c((int)g_16a1344->mpPending);
+      gpGameEntryInstance->v5c((int)g_16a1344->mpPending);
       g_16a1344->FUN_00de86d0(0xc, 0);
       return true;
     } else if (id == 0x3754098 || id == 0x3743e9c) {
@@ -17445,9 +17445,9 @@ void FUN_00dfa370()
 {
     AGSwarm* o = (AGSwarm*)FUN_00dd9190_s00df_9650();
     o->FnB760();
-    if (DAT_016a0FC8 > DAT_016a0FB8) {
-        int n = _sMathRandom.RandomUint32Uniform(DAT_016a0FC8 - DAT_016a0FB8);
-        n = n + DAT_016a0FB8;
+    if (gSwarmSpawnMax > gSwarmSpawnMin) {
+        int n = _sMathRandom.RandomUint32Uniform(gSwarmSpawnMax - gSwarmSpawnMin);
+        n = n + gSwarmSpawnMin;
         for (; n != 0; --n)
             ((AGSwarm*)FUN_00dd9190_s00df_9650())->SpawnOne();
     }
