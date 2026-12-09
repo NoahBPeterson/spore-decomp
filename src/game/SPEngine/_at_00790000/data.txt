@@ -1,0 +1,5 @@
+016342f0 gPoseTransform
+01634330 gExtraPoseTransform
+0163437c gBoneCallbackUserData
+01634380 gBoneCallbackFilter
+01634384 gHasExtraPoseTransform

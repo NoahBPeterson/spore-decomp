@@ -148,13 +148,8 @@ extern u16     gEmptyString16[];      // (0x1667bac) eastl empty 16-bit string s
 extern u16     gEmptyString16Cap[];   // (0x1667bad)
 
 // ---- items of slice s00a987c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_156522c;                      // 0x0156522c  light parser data slot
-extern void* g_1565230;                      // 0x01565230  LightType slot
-extern void* g_1565234;                      // 0x01565234  LightLife slot
-extern void* g_1565238;                      // 0x01565238  LightColor slot
-extern void* g_156523c;                      // 0x0156523c  LightStrength slot
-extern void* g_1565240;                      // 0x01565240  LightSize slot
-extern void* g_1565244;                      // 0x01565244  LightSpotWidth slot
+// Script keywords the light parser registers its commands under (one table in retail).
+const char* gLightScriptKeywords[7] = { "light", "type", "life", "color", "strength", "size", "spotWidth" };
 extern const char g_str_LightType[];         // 0x01458974
 extern const char g_str_LightLife[];         // 0x01458960
 extern const char g_str_LightColor[];        // 0x01458948
@@ -299,7 +294,7 @@ struct IVtParser {
     virtual void v0c();
     virtual void v10();
     virtual void v14();
-    virtual void AddCommand(void* slot, void* cmd);   // +0x18
+    virtual void AddCommand(const char* slot, void* cmd);   // +0x18
 };
 static void* MakeCommand(unsigned int sz, const char* name, void* vtbl)
 {
@@ -327,8 +322,8 @@ struct IVtScript {    virtual void v00();
     virtual void v04();
     virtual void v08();
     virtual void v0c();
-    virtual void AddCommand(void* slot, void* cmd, void* state);   // +0x14
-    virtual void AddCommand18(void* slot, void* cmd);              // +0x18
+    virtual void AddCommand(const char* slot, void* cmd, void* state);   // +0x14
+    virtual void AddCommand18(const char* slot, void* cmd);              // +0x18
 };
 struct CtorHost { void ctor(); };
 struct IVtParser2 {
@@ -504,12 +499,12 @@ void ArgCommand::OnRegister(void* parser, void* state)
     ArgScript_Text_SetUserData(this, (char*)this + 0x34);
 
     IVtParser* vt = (IVtParser*)this;
-    vt->AddCommand(g_1565230, MakeCommand(0x10, g_str_LightType,     g_vtbl_LightType));
-    vt->AddCommand(g_1565234, MakeCommand(0x10, g_str_LightLife,     g_vtbl_LightLife));
-    vt->AddCommand(g_1565238, MakeCommand(0x10, g_str_LightColor,    g_vtbl_LightColor));
-    vt->AddCommand(g_156523c, MakeCommand(0x10, g_str_LightStrength, g_vtbl_LightStrength));
-    vt->AddCommand(g_1565240, MakeCommand(0x10, g_str_LightSize,     g_vtbl_LightSize));
-    vt->AddCommand(g_1565244, MakeCommand(0x10, g_str_LightSpotWidth,g_vtbl_LightSpotWidth));
+    vt->AddCommand(gLightScriptKeywords[1], MakeCommand(0x10, g_str_LightType,     g_vtbl_LightType));
+    vt->AddCommand(gLightScriptKeywords[2], MakeCommand(0x10, g_str_LightLife,     g_vtbl_LightLife));
+    vt->AddCommand(gLightScriptKeywords[3], MakeCommand(0x10, g_str_LightColor,    g_vtbl_LightColor));
+    vt->AddCommand(gLightScriptKeywords[4], MakeCommand(0x10, g_str_LightStrength, g_vtbl_LightStrength));
+    vt->AddCommand(gLightScriptKeywords[5], MakeCommand(0x10, g_str_LightSize,     g_vtbl_LightSize));
+    vt->AddCommand(gLightScriptKeywords[6], MakeCommand(0x10, g_str_LightSpotWidth,g_vtbl_LightSpotWidth));
 }
 
 // @ 0x00a98990
@@ -518,7 +513,7 @@ void AddToScript(void* state, void* parser)
     unsigned char* le = (unsigned char*)EAAllocate(0xa0, g_str_LightEffect, 0, 0, 0, 0);
     if (le) ((CtorHost*)le)->ctor();          // ArgScript::LightEffect::LightEffect (0xa98670)
     else    le = 0;
-    ((IVtScript*)parser)->AddCommand(g_156522c, le, state);
+    ((IVtScript*)parser)->AddCommand(gLightScriptKeywords[0], le, state);
 
     unsigned char* cmd = (unsigned char*)EAAllocate(0x10, g_str_GroupLight, 0, 0, 0, 0);
     if (cmd) {
@@ -527,7 +522,7 @@ void AddToScript(void* state, void* parser)
     } else {
         cmd = 0;
     }
-    ((IVtScript*)parser)->AddCommand18(g_156522c, cmd);
+    ((IVtScript*)parser)->AddCommand18(gLightScriptKeywords[0], cmd);
 }
 
 // @ 0x00a98a80

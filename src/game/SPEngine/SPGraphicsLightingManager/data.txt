@@ -1,0 +1,6 @@
+01535b38 gLightingConfigGroupId
+016299f4 gSkyShBand0Weight
+0162991c gSkyShBand1Weight
+01629ad8 gSkyShBand2Weight
+01629928 gSkyShBand3Weight
+0140c6e4 kDefaultRiseSetScale

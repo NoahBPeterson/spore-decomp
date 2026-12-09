@@ -8,7 +8,6 @@ extern "C" void FUN_00b1e500();
 extern "C" void FUN_00cd7d10();
 extern "C" void FUN_00d3d420();
 extern "C" char g_13ec458[];
-extern "C" char g_1478b8c[];
 extern "C" char g_1478bac[];
 extern "C" char g_1478bbc[];
 
@@ -315,7 +314,7 @@ struct T {
         off = o;
     }
 };
-extern T g_01581d40, g_01581d7c, g_01581db8, g_01581df4, g_01581e30;
+T gCommAttributes[5];  // mpSource, mpTarget, mCommFileID, mCommGroupID, mPosition
 // ---- items of slice s0135d100 end
 
 // @ 0x00cfe780
@@ -479,7 +478,7 @@ void __cdecl FUN_00cfea20()
 {
     if (g_169d3c8 != 0)
         return;
-    CommSingleton* obj = new ((const char*)g_1478b8c, 0, 0, 0, 0) CommSingleton;
+    CommSingleton* obj = new ("Simulator/cCivTokenTranslator", 0, 0, 0, 0) CommSingleton;
     CommSingleton* old = (CommSingleton*)g_169d3c8;
     if (obj != old) {
         if (obj != 0)
@@ -532,7 +531,7 @@ bool __fastcall FUN_00cfeb40(void* this_, int unused, void* p)
     void* b = ((void* (__thiscall*)(void*))vt[6])(a);
     uint8_t prop[0xa14];
     CommWriteUint32(b, &tag, 1, 0);
-    ((CommSerializer*)prop)->call(this_, (void*)&g_01581d40, (void*)0x1a80d26);
+    ((CommSerializer*)prop)->call(this_, (void*)&gCommAttributes[0], (void*)0x1a80d26);
     return ((CommSerializeCall*)prop)->call(p);
 }
 
@@ -892,9 +891,9 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
 // @ 0x01361ef0
 void FUN_01361ef0()
 {
-    g_01581d40 = T("mpSource", 0x4473680u, 0xc, fn_00692ca0, fn_00aca060, fn_00bca960, fn_00c2e4e0, fn_00692fb0, fn_00b6f550, (fp)0xac8050);
-    g_01581d7c = T("mpTarget", 0x4473681u, 0x10, fn_00692ca0, fn_00ae9e00, fn_00bca960, fn_00c2e4e0, fn_00692fb0, fn_00b6f550, fn_00ac8050);
-    g_01581db8 = T("mCommFileID", 0x4473682u, 0x14, fn_00692ca0, fn_00572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, fn_0057cde0);
-    g_01581df4 = T("mCommGroupID", 0x4473683u, 0x18, fn_00692ca0, fn_00572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, fn_0057cde0);
-    g_01581e30 = T("mPosition", 0x44dd929u, 0x1c, fn_00692ca0, fn_00b6e3a0, fn_00ac88c0, fn_006930f0, fn_00695010, fn_00b1fbf0, fn_00acbba0);
+    gCommAttributes[0] = T("mpSource", 0x4473680u, 0xc, fn_00692ca0, fn_00aca060, fn_00bca960, fn_00c2e4e0, fn_00692fb0, fn_00b6f550, (fp)0xac8050);
+    gCommAttributes[1] = T("mpTarget", 0x4473681u, 0x10, fn_00692ca0, fn_00ae9e00, fn_00bca960, fn_00c2e4e0, fn_00692fb0, fn_00b6f550, fn_00ac8050);
+    gCommAttributes[2] = T("mCommFileID", 0x4473682u, 0x14, fn_00692ca0, fn_00572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, fn_0057cde0);
+    gCommAttributes[3] = T("mCommGroupID", 0x4473683u, 0x18, fn_00692ca0, fn_00572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, fn_0057cde0);
+    gCommAttributes[4] = T("mPosition", 0x44dd929u, 0x1c, fn_00692ca0, fn_00b6e3a0, fn_00ac88c0, fn_006930f0, fn_00695010, fn_00b1fbf0, fn_00acbba0);
 }

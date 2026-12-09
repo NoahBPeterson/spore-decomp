@@ -1,0 +1,3 @@
+015a5b54 gWindowRotationAngle
+015a5b58 gWindowRotationOffset
+015a5a88 gDefaultTimelineItemColor

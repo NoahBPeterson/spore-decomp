@@ -9,9 +9,6 @@ extern "C" char g_13f09b4[];
 extern "C" char g_146f174[];
 extern "C" char g_146f184[];
 extern "C" char g_146f198[];
-extern "C" char g_16919c4[];
-extern "C" char g_16919c8[];
-extern "C" char g_16919cc[];
 
 #include "game/types.h"
 #include "SP/cGameData.h"
@@ -1907,6 +1904,10 @@ bool __cdecl FUN_00c580b0(void* pContext, cItemRange* pRange)
 }
 }  // namespace SP
 
+// default item definition, count and delivered count a new multi-delivery mission copies in
+struct sDefaultDelivery { void* mpItemDefinition; int32_t mItemCount; int32_t mItemsDelivered; };
+sDefaultDelivery gDefaultDelivery;
+
 // @ 0x00c58170
 namespace SP {
 void __fastcall cString_ctor(void* self);   // 0x006b5060
@@ -1928,9 +1929,9 @@ cSPMissionMultiDelivery_s00c5_62b0* __fastcall cMissionMultiDeliveryCtor(cSPMiss
     *(void**)((char*)this_ + 0x21c) = 0;
     *(void**)((char*)this_ + 0x220) = 0;
     *(void**)((char*)this_ + 0x224) = 0;
-    this_->mpItemDefinition = *(void**)g_16919c4;
-    this_->mItemCount = *(int32_t*)g_16919c8;
-    this_->mItemsDelivered = *(int32_t*)g_16919cc;
+    this_->mpItemDefinition = gDefaultDelivery.mpItemDefinition;
+    this_->mItemCount = gDefaultDelivery.mItemCount;
+    this_->mItemsDelivered = gDefaultDelivery.mItemsDelivered;
     cString_ctor((char*)this_ + 0x23c);
     (void)unused;
     return this_;

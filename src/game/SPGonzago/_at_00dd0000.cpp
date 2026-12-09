@@ -421,7 +421,7 @@ extern "C" void _ReadWriteBarrier(void);
 extern "C" double __cdecl acos(double);                          // 0x011e08c8
 extern "C" void __cdecl Start3dSoundByName(unsigned int soundId, unsigned int objectId,
                                            float x, float y, float z);
-extern char  g_16a0b04;                                          // 0x016a0b04
+char  gbTimerElapsed;                                           // set once the stopwatch has run past its coefficient
 extern float g_16a1078;                                          // 0x016a1078
 extern float g_15a2cec;                                          // 0x015a2cec
 extern float g_16a0ba4, g_16a0ba8, g_16a0bac;                    // 0x016a0ba4 (Vec3 axis)
@@ -1814,7 +1814,7 @@ bool Swarm::FUN_00dd97a0(Boid* p, int unused)
     p->mM48[2] = g_m48;
     EA::Stopwatch_s00dd_9510* w = (EA::Stopwatch_s00dd_9510*)&p->mTimer;
     if ((double)w->GetElapsedTimeFloat() * w->mfCoefficient > 1.0) {
-        g_16a0b04 = r;
+        gbTimerElapsed = r;
     }
     return r;
 }

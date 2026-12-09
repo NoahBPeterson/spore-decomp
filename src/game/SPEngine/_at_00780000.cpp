@@ -248,8 +248,8 @@ void cShadowWorld::Init(int)
 extern cPropertyList* g_AppProperties;
 
 // ---- items of slice s007819d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_153a130, g_153a134, g_153a138;
-extern float g_1633bd0, g_1633bd4, g_1633bd8;
+float gDefaultDirection[3] = {0.0f, 0.0f, 1.0f};
+float gZeroVector[3];
 extern float g_1470f1c, g_1485720, g_1486110;
 extern float g_13ef61c, g_13ec4d0, g_13eb1bc, g_1488874;
 struct IRefObj {
@@ -400,13 +400,14 @@ struct cShadowWorld_s0078_19d0 {
 // ---- items of slice s007819d0 end
 
 // ---- items of slice s00782860 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int   g_153a2fc[16];
-extern int   g_153a32c;
+int gFactorials[13] = {1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800, 39916800, 479001600};
 extern float g_13f4fd0;
 extern float g_14853e0;
-extern float g_153ae10;
-extern float g_1633e44, g_1633e50, g_1633e58, g_1633e60;
-extern int   g_1633e48, g_1633e68;
+float g_153ae10 = 3.14159274f;
+float gSqrt2;
+int gSqrt2Initialized;
+extern float g_1633e50, g_1633e58, g_1633e60;
+extern int g_1633e68;
 void  FUN_00782800(int a, int b);
 void  FUN_007806a0(void* self);
 float FUN_00782bb0(int n);
@@ -651,13 +652,13 @@ cShadowWorld_s0078_19d0* cShadowWorld_ctor(cShadowWorld_s0078_19d0* p)
     for (int i = 0; i < 16; ++i)
         p->ib12c[i] = -1;
 
-    p->f16c = g_153a130;  p->f170 = g_153a134;  p->f174 = g_153a138;
-    p->f178 = g_153a130;  p->f17c = g_153a134;  p->f180 = g_153a138;
-    p->f184 = g_1633bd0;  p->f188 = g_1633bd4;  p->f18c = g_1633bd8;
-    p->f190 = g_153a130;  p->f194 = g_153a134;  p->f198 = g_153a138;
-    p->f19c = g_1633bd0;  p->f1a0 = g_1633bd4;  p->f1a4 = g_1633bd8;
+    p->f16c = gDefaultDirection[0];  p->f170 = gDefaultDirection[1];  p->f174 = gDefaultDirection[2];
+    p->f178 = gDefaultDirection[0];  p->f17c = gDefaultDirection[1];  p->f180 = gDefaultDirection[2];
+    p->f184 = gZeroVector[0];  p->f188 = gZeroVector[1];  p->f18c = gZeroVector[2];
+    p->f190 = gDefaultDirection[0];  p->f194 = gDefaultDirection[1];  p->f198 = gDefaultDirection[2];
+    p->f19c = gZeroVector[0];  p->f1a0 = gZeroVector[1];  p->f1a4 = gZeroVector[2];
     p->f1a8 = g_1470f1c;  p->f1ac = g_1485720;
-    p->f1b0 = g_1633bd0;  p->f1b4 = g_1633bd4;  p->f1b8 = g_1633bd8;
+    p->f1b0 = gZeroVector[0];  p->f1b4 = gZeroVector[1];  p->f1b8 = gZeroVector[2];
     p->i1bc = 0;
     p->i1c0 = 0;
     p->b1c4 = false;
@@ -809,14 +810,14 @@ float FUN_00782bb0(int n)
 {
     float f;
     if (n < 0xd) {
-        int v = g_153a2fc[n];
+        int v = gFactorials[n];
         double d = (double)v;                 // x87 fild keeps the extended result the original returns
         if (v < 0)
             d += (double)g_13f4fd0;
         return (float)d;
     }
-    f = (float)g_153a32c;
-    if (g_153a32c < 0)
+    f = (float)gFactorials[12];
+    if (gFactorials[12] < 0)
         f = f + g_13f4fd0;
     if (7 < n - 0xc) {
         int i = n - 2;
@@ -885,10 +886,10 @@ Vector4_782ce0 FUN_00782ce0(int n, const __m128* m, const float* w)
 float FUN_00782d40(int l, int m)
 {
     if (m == 0)
-        return (float)sqrt((double)((float)(l * 2 + 1) / (g_153ae10 * g_14853e0)));
+        return (float)sqrt((double)((float)(l * 2 + 1) / (g_14853e0 * g_153ae10)));
     float a = FUN_00782bb0(l - m);
     float b = FUN_00782bb0(l + m);
-    return (float)sqrt((double)((a * (float)(l * 2 + 1)) / ((g_153ae10 * g_14853e0) * b)));
+    return (float)sqrt((double)((a * (float)(l * 2 + 1)) / ((g_14853e0 * g_153ae10) * b)));
 }
 
 // @ 0x00782db0
@@ -970,9 +971,9 @@ float FUN_00782db0(float lf, int m, float x)
 // @ 0x00783130
 float FUN_00783130(float theta, unsigned m, float phi, float extra)
 {
-    if ((g_1633e48 & 1) == 0) {
-        g_1633e48 |= 1;
-        g_1633e44 = (float)sqrt(2.0);
+    if ((gSqrt2Initialized & 1) == 0) {
+        gSqrt2Initialized |= 1;
+        gSqrt2 = (float)sqrt(2.0);
     }
     int l = *(int*)&theta;
     int mi = (int)m;
@@ -982,8 +983,8 @@ float FUN_00783130(float theta, unsigned m, float phi, float extra)
     extra = g_153ae10 + extra;
     if (mi != 0) {
         if (mi > 0)
-            return (float)(cos((double)mm * (double)extra) * g_1633e44 * b);
-        return (float)(sin((double)mm * (double)extra) * g_1633e44 * b);
+            return (float)(cos((double)mm * (double)extra) * gSqrt2 * b);
+        return (float)(sin((double)mm * (double)extra) * gSqrt2 * b);
     }
     return b;
 }

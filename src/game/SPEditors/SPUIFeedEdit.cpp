@@ -28,7 +28,7 @@ extern "C" char g_13eb90c[];
 #include "cSPUILayout.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern int g_15fa6e4;
+int gAssetViewDetachCount;                     // counts window detach messages seen by the asset view
 extern void* g_vt_13fff3c;
 extern void* g_vt_13fff2c;
 extern void* g_vt_13ec458;
@@ -205,7 +205,7 @@ virtual void fb26();
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* operator_new_ea(unsigned int size, const char* tag, int, int, int, int);
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t* s, wchar_t** end, int base);
-extern uint32_t g_1526cb0;
+uint32_t kFeedLayoutGroupID = 0x41464100;     // group of the feed layout resource keys
 extern wchar_t g_01667bac;
 extern wchar_t g_01667bae;
 extern void* g_0154df28;
@@ -2549,7 +2549,7 @@ bool SP::cSPUIFeedEditAssetView::DoMessage(EA::UTFWin::IWindow* win,
   if (message.mType == EA::UTFWin::Message::kTypeTick)
     return OnTick(win);
   if (message.mType == EA::UTFWin::Message::kTypeDetach)
-    ++g_15fa6e4;
+    ++gAssetViewDetachCount;
   return false;
 }
 
@@ -2852,7 +2852,7 @@ bool cSPUIFeedEditAssetView_s0065_d050::Init(void* parent, unsigned int index)
   ResourceKey key;
   key.a = 0xce45d388;
   key.b = 0x510a95b;
-  key.c = g_1526cb0;
+  key.c = kFeedLayoutGroupID;
   if (!((cSPUILayout_s0065_d050*)lay)->Init(&key, 1, 0x5b598fa))
     return false;
   ((cSPUILayout_s0065_d050*)lay)->SetParentWin(*(void**)(p + 0x10), 1, 0x5b598fa);
@@ -3521,7 +3521,7 @@ void cSPUIFeedEdit_s0065_ea00::InitLayout()
         mpLayout = (cSPUILayout_s0065_ea00*)nw;
         if (old) (*(FnP)Vslot(old, 8))(old);
     }
-    mpLayout->Init(LayoutKey_s0065_f4d0(0xa153f7a1, 0x510a95b, g_1526cb0).ptr(), 1, 0x5b598fa);
+    mpLayout->Init(LayoutKey_s0065_f4d0(0xa153f7a1, 0x510a95b, kFeedLayoutGroupID).ptr(), 1, 0x5b598fa);
     mpLayout->SetParentWin(*(void**)(s + 0x7c), 1, 0x5b598fa);
     mpLayout->SetReloadCallback((void*)FUN_0065e9e0, this);
     LoadLayout();

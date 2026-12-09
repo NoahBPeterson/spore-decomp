@@ -583,7 +583,12 @@ virtual void l10();
                    virtual void Set(uint id, int v); };                   // 0x2c
 MsgServer* SP_MessageServer();                    // 0x0067dcc0
 LayerMgr*  SP_LayerManager();                     // 0x0067cb20
-extern uint DAT_015a3b90[0x25];
+uint gPanelMessageIds[0x25] = {
+    0x04fd2bce, 0x04fd2bd3, 0x04530082, 0x0625d27c, 0x05120263, 0x05b9ba6c, 0x05120264, 0x0574f0a6, 0x064a5044,
+    0x064a504a, 0x05bd6378, 0x05dd52c7, 0x030c11c7, 0x05d3c4e1, 0x0625e26a, 0x06579712, 0x0238de9c, 0x99eda4cd,
+    0x05d6404b, 0x05d663cd, 0x05d66be3, 0x05d6714b, 0x05d676ed, 0x06382db7, 0x3b60b3ad, 0x0680c633, 0x049731ad,
+    0x061d72de, 0x044f1189, 0x066f6b6f, 0xcc0bf723, 0x07be7df5, 0x07c3cd3d, 0x07ca274b, 0x04249453, 0xcc0bf725,
+    0xcc0bf724 };
 struct Ctl {
     char   pad0[0x10];
     MsgServer* mServer;      // +0x10
@@ -1764,13 +1769,13 @@ void Ctl::Ctor()
     MsgServer* ms = SP_MessageServer();
     mServer = ms;
     mTarget = panel;
-    mTable  = DAT_015a3b90;
+    mTable  = gPanelMessageIds;
     mCount  = 0x25;
     mZero   = 0;
     if (ms && panel) {
         uint off = 0;
         do {
-            ms->AddListener(panel, *(uint*)((char*)DAT_015a3b90 + off));
+            ms->AddListener(panel, *(uint*)((char*)gPanelMessageIds + off));
             off += 4;
         } while (off < 0x94);
     }

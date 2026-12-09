@@ -3,8 +3,9 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1570f10[];
-extern "C" char g_1571000[];
+extern "C" char g_1469ca8[];  // 0x01469ca8  (s00c011c0's constructor installs g_1469cc0/g_1469cd8 next to it)
+char gEmptyBubbleVarList[0xf0];
+char gLanePayloadVarList[0xb8];
 
 #include "game/types.h"
 #include "SP/cLaneInfo.h"
@@ -28,9 +29,8 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 // unnamed retail callees and globals (address in the comment)
-extern uint32_t g_168d228[8];           // 0x0168d228  cached four-byte ids, seven entries used
+uint32_t gTierThresholds[8];            // lazily loaded from the property file; seven entries used
 extern "C" void EA_IO_WriteUint32(void* stream, const uint32_t& value, int count, int flags); // 0x0093aa70
-extern char DAT_015710b8;               // 0x015710b8  cVarList descriptor passed to the serializer
 
 // ---- items of slice s00bffad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VT(obj, off) ((*(void***)(obj))[(off) / 4])
@@ -353,7 +353,6 @@ extern const float g_Sixty;   // 0x013ebc4c  60.0f
 extern const float g_One;     // 0x01485720  1.0f
 extern "C" char g_13eb90c[];  // 0x013eb90c  vtbl_UI::BehaviorMessage (symbols/vtable_names.txt)
 extern "C" char g_13eb844[];  // 0x013eb844
-extern "C" char g_1469ca8[];  // 0x01469ca8  (s00c011c0's constructor installs g_1469cc0/g_1469cd8 next to it)
 typedef unsigned int u32;
 typedef unsigned __int64 u64;
 u32  SP_GetCurrentGameMode();                        // 0x00b5b800
@@ -713,7 +712,7 @@ namespace Simulator {
 struct AttrSlot { uint32_t d[15]; };
 }
 namespace Simulator {
-extern AttrSlot cCommunity_sAttributes[6];        // 0x015710b8
+AttrSlot cCommunity_sAttributes[6];
 }
 namespace Simulator {
 #define ADD_TO(TABLE, IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&TABLE[IDX] = a; }
@@ -746,7 +745,7 @@ void __fastcall FUN_00c005b0(void* ecx_this, void* edx, void* stream)
     }
 
     SP::cVarListSerializer ser(ecx_this,
-        reinterpret_cast<SP::cDataSerializerGeneric*>(&DAT_015710b8),
+        reinterpret_cast<SP::cDataSerializerGeneric*>(Simulator::cCommunity_sAttributes),
         SP::cVarListSerializer::kSignature);
     ser.Serialize(*static_cast<SP::cIObjectDatabaseOStream*>(stream));
 }
@@ -836,9 +835,9 @@ void FUN_00c008c0(uint32_t* out)
 // @ 0x00c00aa0
 int FUN_00c00aa0(int value)
 {
-    FUN_00c008c0(g_168d228);
+    FUN_00c008c0(gTierThresholds);
     for (int i = 0; i < 7; ++i) {
-        if (value <= (int)g_168d228[i]) {
+        if (value <= (int)gTierThresholds[i]) {
             return i;
         }
     }
@@ -849,8 +848,8 @@ int FUN_00c00aa0(int value)
 uint32_t FUN_00c00ad0(int index)
 {
     if (index < 8) {
-        FUN_00c008c0(g_168d228);
-        return g_168d228[index];
+        FUN_00c008c0(gTierThresholds);
+        return gTierThresholds[index];
     }
     return 0;
 }
@@ -1138,7 +1137,7 @@ void FUN_00c01ce0(ISerializableObject* object, EmptyBubbleVec* vec)
         value.mW = 0.0f;
         value.mFlags = 0;
         cVarListSerializer_s00c0_15e0 serializer;
-        serializer.Construct(&value, (int)g_1570f10, 0x1a80d26);
+        serializer.Construct(&value, (int)gEmptyBubbleVarList, 0x1a80d26);
         serializer.Serialize(object);
 
         if (vec->mpEnd < vec->mpCap) {
@@ -1368,7 +1367,7 @@ void FUN_00c024f0(ISerializableObject* object, LaneRecVec* vec)
         value.mPad10[0] = 0;
         value.mPad10[1] = 0;
         cVarListSerializer_s00c0_15e0 serializer;
-        serializer.Construct(&value, (int)g_1571000, 0x1a80d26);
+        serializer.Construct(&value, (int)gLanePayloadVarList, 0x1a80d26);
         serializer.Serialize(object);
 
         if (vec->mpEnd < vec->mpCap) {

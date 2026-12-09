@@ -1,0 +1,12 @@
+0169c2a8 gRecruitFromTribe
+0169c340 gTribeChanceToRecruit
+0169c3d8 gChancePlayerRecruitSuccessful
+0169c470 gTribeChanceToRaid
+0169c508 gChancePlayerRaidSuccessful
+0169c5a0 gTribeFoodFormula
+0169c638 gAttackChanceToDieFormula
+0169c6d0 gTribeAttackWhenApproached
+0169c768 gLurkFormula
+0169c800 gRaidFarmFormula
+0169c898 gWanderFormula
+0169c930 gVehicleStatsFormula

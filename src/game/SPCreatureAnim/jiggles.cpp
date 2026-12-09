@@ -4,12 +4,6 @@
 
 #include "game/types.h"
 
-// unnamed retail callees and globals (address in the comment)
-extern "C" const int g_0166c01c;            // 0x0166c01c
-extern "C" const int g_01550b0c;            // 0x01550b0c
-extern "C" const int g_01550b10;            // 0x01550b10
-extern "C" const int g_01550b14;            // 0x01550b14
-extern "C" const int g_0166c020;            // 0x0166c020
 #ifndef S009F9B40_H
 #endif
 #include <string.h>
@@ -29,23 +23,21 @@ struct AnimNameHolder
     char pad158[0x208 - 0x158];
     int m_208;                  // +0x208
 };
-extern "C" const int g_0166c01c;            // 0x0166c01c
-extern "C" const int g_01550b0c;            // 0x01550b0c
-extern "C" const int g_01550b10;            // 0x01550b10
-extern "C" const int g_01550b14;            // 0x01550b14
-extern "C" const int g_0166c020;            // 0x0166c020
+
+int gEyeJiggleBlocked;                          // bss; nonzero blocks jiggles on "eye" parts
+int gJigglePartBlocked[3] = { 1, 1, 1 };        // "mout", "crge", "wing": retail starts with all three blocked
 // ---- items of slice s009f9b40 end
 
 // 0x009f9ce0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009f9ce0/s009f9ce0.cpp
 int animNameAllowed(AnimNameHolder* obj)
 {
-    if (g_0166c01c != 0 && obj->m_name.HasTag(0x00657965))    // "eye"
+    if (gEyeJiggleBlocked != 0 && obj->m_name.HasTag(0x00657965))    // "eye"
         return 0;
-    if (g_01550b0c != 0 && obj->m_name.HasTag(0x74756f6d))    // "mout"
+    if (gJigglePartBlocked[0] != 0 && obj->m_name.HasTag(0x74756f6d))    // "mout"
         return 0;
-    if (g_01550b10 != 0 && obj->m_name.HasTag(0x65677263))    // "crge"
+    if (gJigglePartBlocked[1] != 0 && obj->m_name.HasTag(0x65677263))    // "crge"
         return 0;
-    if (g_01550b14 != 0 && obj->m_name.HasTag(0x676e6977))    // "wing"
+    if (gJigglePartBlocked[2] != 0 && obj->m_name.HasTag(0x676e6977))    // "wing"
         return 0;
     if (obj->m_name.HasTag(0x6c637077))                       // "wpcl"
         return 0;

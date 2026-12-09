@@ -1,0 +1,1 @@
+0166c064 gAnimObjectFreeList

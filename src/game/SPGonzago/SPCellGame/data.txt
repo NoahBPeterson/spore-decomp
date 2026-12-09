@@ -1,0 +1,9 @@
+01483bd0 kLevelSize
+016b3dd0 gTwoPi
+016b3de0 gCellXformSink
+016b42b8 gEditorViewer
+016b3c88 gCellGameExtents
+016b448c sCarnivoreStateId
+016b4494 sHashInitFlags
+016b4488 sHerbivoreStateId
+016b4490 sMoveStateId

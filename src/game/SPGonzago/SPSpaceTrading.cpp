@@ -912,8 +912,8 @@ extern "C" void  __cdecl FUN_00cd7d10(void);                       // 0x00cd7d10
 extern "C" void  __cdecl FUN_00d3d420(void);                       // 0x00d3d420
 extern "C" void  __cdecl FUN_00acdff0(void);                       // 0x00acdff0
 extern "C" void  __cdecl FUN_00b1e500(void);                       // 0x00b1e500
-extern uint32_t  DAT_016df524;               // 0x016df524 static cRegNode object
-extern uint32_t  DAT_016df538;               // 0x016df538 static guard
+uint32_t         sRegNode[5];                // 0x016df524 static cRegNode object
+uint32_t         sRegNodeInitFlags;          // 0x016df538 static guard
 extern uint32_t  DAT_018c43e8;               // 0x018c43e8
 extern uint32_t  vtbl_01499b0c[];            // 0x01499b0c static vtable
 #pragma intrinsic(_ReadWriteBarrier)
@@ -1016,8 +1016,7 @@ AttrRec g_t15b8360[3];
 
 // ---- items of slice s0103a480 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_rand;              // 0x01601760
-extern int g_16df56c, g_16df570, g_16df574;   // key sentinel ints
-extern float g_16df53c, g_16df540, g_16df544;
+int gOrigin[3];                                  // 0x016df53c a zero position passed to FUN_00c731a0
 typedef unsigned int uint;
 struct V14 { virtual void z0(); virtual void z1(); virtual void z2(); virtual void z3();
              virtual void z4(); virtual void v14(void*); };
@@ -1352,7 +1351,7 @@ inline bool operator==(const ResourceKey_s0103_c3a0& a, const ResourceKey_s0103_
     return a.instance == b.instance && a.type == b.type && a.group == b.group;
 }
 inline bool operator!=(const ResourceKey_s0103_c3a0& a, const ResourceKey_s0103_c3a0& b) { return !(a == b); }
-extern const ResourceKey_s0103_c3a0 kNoKey;      // 0x016df56c: the empty EA::ResourceMan::Key
+ResourceKey_s0103_c3a0 kNoKey;      // 0x016df56c: the empty EA::ResourceMan::Key
 struct Property_s0103_c3a0 {
     union Value {
         void* mpData;       // +0x00 pointer form (used when mFlags has 0x30)
@@ -2559,7 +2558,7 @@ bool A630::f_0103a630(void* item, int x, int y, int z)
     key.y = r->y;
     key.z = r->z;
     IUnk* local = 0;
-    if (key.x != g_16df56c || key.y != g_16df570 || key.z != g_16df574) {
+    if (key.x != kNoKey.instance || key.y != kNoKey.type || key.z != kNoKey.group) {
         if (((TToolMgr*)FUN_00b3d390())->createTool(&key, (void**)&local)) {
             bool r2 = f_0103a630(item, x, y, z);
             if (local) local->Release();
@@ -2702,7 +2701,7 @@ void Trading34::addRareCommodity(void* p2)
                     GetFloatProperty(local, 0x34f1a49, &amt);
                     int n = (int)(amt + (amt >= 0.0f ? 0.5f : -0.5f));
                     FUN_00c731a0((int)p2, 4, *(int*)((char*)mBegin + idx), n, 0,
-                                  *(int*)&g_16df53c, *(int*)&g_16df540, *(int*)&g_16df544, 1);
+                                  gOrigin[0], gOrigin[1], gOrigin[2], 1);
                     found = true;
                 }
             }
@@ -4709,14 +4708,14 @@ void __thiscall cSPSpaceTrading_s0103_fe90::FUN_01040610()
 void __thiscall cSPSpaceTrading_s0103_fe90::FUN_010406d0()
 {
     FUN_01040610();
-    if ((DAT_016df538 & 1) == 0) {
-        DAT_016df538 |= 1;
-        ((tHost*)&DAT_016df524)->FUN_00692f60(0);
-        DAT_016df524 = (uint32_t)vtbl_01499b0c;
+    if ((sRegNodeInitFlags & 1) == 0) {
+        sRegNodeInitFlags |= 1;
+        ((tHost*)&sRegNode)->FUN_00692f60(0);
+        sRegNode[0] = (uint32_t)vtbl_01499b0c;
         FUN_0011e07ef((void*)FUN_013caa00);
     }
-    if (((tHost*)&DAT_016df524)->FUN_00ab30c0() == 0) {
-        ((tHost*)&DAT_016df524)->FUN_00692850();
+    if (((tHost*)&sRegNode)->FUN_00ab30c0() == 0) {
+        ((tHost*)&sRegNode)->FUN_00692850();
     }
 }
 

@@ -281,7 +281,7 @@ Vector3* QuaternionRotate(Vector3* out, const Vector3* v, const Quaternion* q); 
 // ---- items of slice s01018810 end
 
 // ---- items of slice s01019090 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gPlanetCamSnapDistance;       // 0x016dd410 (added to the planet radius)
+float gPlanetCamSnapDistance = 0.0f;       // 0x016dd410 (added to the planet radius)
 inline Vector3 operator-(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
 inline const float& Min(const float& a, const float& b) { return (b < a) ? b : a; }
 inline float MaxSS(float a, float b) { return (a > b) ? a : b; }
@@ -460,7 +460,6 @@ extern float g_016dd400;
 extern float g_016dd404;
 extern float g_016dd408;
 extern float g_016dd40c;
-extern float g_016dd410;
 extern float g_016dd414;
 extern float g_016dd418;
 extern float g_016dd41c;
@@ -3312,7 +3311,7 @@ void SP::cDefaultCameraController::ReadProperties()
     READ_F(g_016dd41c, 0.0299999993f, 0x4e53ffa9);
     READ_F(g_016dd418, 50.0f, 0x4658312);
     READ_F(g_016dd414, 2000.0f, 0x46c082b);
-    READ_F(g_016dd410, 200.0f, 0x46d60ad);
+    READ_F(gPlanetCamSnapDistance, 200.0f, 0x46d60ad);
     READ_DEG(g_016dd40c, 60.0f, 0x195a064);
     READ_F(g_016dd408, 1.0f, 0x48775d9);
     READ_F(g_016dd404, 1.0f, 0x48775e6);

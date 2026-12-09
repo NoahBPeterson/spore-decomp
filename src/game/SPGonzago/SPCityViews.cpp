@@ -309,8 +309,8 @@ extern Vec3  g_cityColor_15a87b4;                         // 0x015a87b4 (RGB vec
 // ---- items of slice s00e899b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float   g_1485720;        // 0x01485720  1.0f
 extern float   g_1470f1c;        // 0x01470f1c  0.4f
-extern float   g_1486344;        // 0x01486344  -12.0f (effect offset scale)
-extern float   g_14861d0;        // 0x014861d0   1.5258789e-05f (axis epsilon)
+extern float kEffectOffsetScale = -12.0f;   // 0x01486344 (effect offset scale)
+extern float kTargetAxisEpsilon = 1.5258789e-05f;   // 0x014861d0 (axis epsilon)
 extern float   g_f_16c4bbc;      // 0x016c4bbc  unit vector x
 extern float   g_f_16c4bc0;      // 0x016c4bc0  unit vector y
 extern float   g_f_16c4bc4;      // 0x016c4bc4  unit vector z
@@ -1302,7 +1302,7 @@ struct cEffectView_00e893a0 {
 struct Float3_s00e8_97a0 {
     float x, y, z;
 };
-extern Float3_s00e8_97a0 g_16c45d8;              // 0x016c45d8
+Float3_s00e8_97a0 gZeroPosition;              // 0x016c45d8
 bool __cdecl Vector3Equal(const Float3_s00e8_97a0* a, const Float3_s00e8_97a0* b);     // 0x004232c0
 bool __cdecl Vector3_NotEqual(const Float3_s00e8_97a0* a, const Float3_s00e8_97a0* b);  // 0x0041dd30
 u32  __cdecl GetUniverseContext();                                // 0x01021080
@@ -2359,7 +2359,7 @@ void cCityTerritoryView_s00e8_97a0::HandleSimulationUpdate(int a, int b)
     if (!city->mbFlag72)
         territory->SetSelected(true);
 
-    if (!city->IsActive() || Vector3Equal(&pos, &g_16c45d8)) {
+    if (!city->IsActive() || Vector3Equal(&pos, &gZeroPosition)) {
         mpObject->StopEffect(0x243a1dc, true);
         mpObject->StopEffect(0x243a1dd, true);
         return;
@@ -2585,7 +2585,7 @@ void SP::cCulturalTargetView::HandleSimulationUpdate(u32 a, u32 b)
     cSimTargetData* td = (cSimTargetData*)target;
     int flag = 2;
     if (td->m1d8 == 2) {
-        if (fabs((double)td->m20c) < (double)g_14861d0) {
+        if (fabs((double)td->m20c) < (double)kTargetAxisEpsilon) {
             flag = !(fabs((double)td->m20c) > fabs((double)td->m210));
             target->a4C();
         }
@@ -2662,9 +2662,9 @@ void SP::cCulturalTargetView::HandleSimulationUpdate(u32 a, u32 b)
     Float3* pa = p70->p2C();
     Float3 dir;
     td->mEmb.e5C(&dir);
-    float ox = dir.x * g_1486344;
-    float oy = dir.y * g_1486344;
-    float oz = dir.z * g_1486344;
+    float ox = dir.x * kEffectOffsetScale;
+    float oy = dir.y * kEffectOffsetScale;
+    float oz = dir.z * kEffectOffsetScale;
     Float3* pb = td->mEmb.e2C();
     Float3 pos(pb->x + ox, pb->y + oy, pb->z + oz);
 

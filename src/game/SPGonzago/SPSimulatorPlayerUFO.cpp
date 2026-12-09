@@ -329,10 +329,6 @@ extern const float kNormEps;         // 0x013ec4b8
 extern const float kFive;            // 0x01486110
 extern const float kThousand;        // 0x013ec5b4
 extern const float kHundred;         // 0x013ec4d0
-extern const float kRefMatrix[9];    // 0x016dc018 Matrix3 source
-extern const float kMsgX;            // 0x016dc03c
-extern const float kMsgY;            // 0x016dc040
-extern const float kMsgZ;            // 0x016dc044
 extern const float kFwdX;            // 0x016dc0c8
 extern const float kFwdY;            // 0x016dc0cc
 extern const float kFwdZ;            // 0x016dc0d0
@@ -640,12 +636,21 @@ extern f32 g14950d4;
 
 // ---- items of slice s00fff8e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_15b6244;      // float bits
-extern int g_15b6248;
-extern int g_15b624c;
-extern unsigned char g_15b7434;
-extern void* g_16dc0f8;    // current cSpaceInventoryItem*
-extern float g_16dc03c, g_16dc040, g_16dc044;
-extern float g_16dc018;    // Matrix3 seed
+// Camera-follow and star-visibility tuning read by the UFO's per-frame updates (retail 0x015b6220).
+struct UFOTuning {
+    float mMaxFollowTime;        // caps the follow step when the camera chases a target
+    float mFollowRateScale;      // per-frame follow fraction in the planet view
+    float mMaxFollowTimeAlt;     // same cap in the galaxy view
+    float mStarFarScale[3];      // scale applied to a star's distance when it has the special property
+    float mStarNearScale[3];     // same, for an ordinary star
+};
+extern UFOTuning gUFOTuning;
+extern float gCameraDistanceScale;
+extern unsigned char gForceStarUpdate;
+extern void* gStarRecordUnderMouse;
+extern int gLastHudInfoB, gLastHudInfoA;
+struct UFOEffectTransform { float mRotation[9]; float mX, mY, mZ; };
+extern UFOEffectTransform gUFOEffectTransform;
 #define VFN_s00ff_f8e0(p, slot) (((void**)*(void**)p)[(slot)/4])
 void* GetUniverseContext();                       // 0x01021080
 void* FUN_00b3d4d0();                             // 0x00b3d4d0
@@ -701,16 +706,6 @@ extern float          g_epsf;        // 0x014950e4  1.5258789e-05f
 extern float          g_vecA[3];     // 0x016dba18  reference point
 extern float          g_vecPrev[3];  // 0x016dc0e8  last camera point
 extern unsigned       g_vecInit;     // 0x016dc0f4  camera-point initialised flag
-extern unsigned char  g_flag15b7434; // 0x015b7434  force star update
-extern float          g_c15b6220;    // 0x015b6220
-extern float          g_c15b6224;    // 0x015b6224
-extern float          g_c15b6228;    // 0x015b6228
-extern float          g_c15b622c;    // 0x015b622c
-extern float          g_c15b6230;    // 0x015b6230
-extern float          g_c15b6234;    // 0x015b6234
-extern float          g_c15b6238;    // 0x015b6238
-extern float          g_c15b623c;    // 0x015b623c
-extern float          g_c15b6240;    // 0x015b6240
 extern void*          g_player16dba14; // 0x016dba14  current player
 extern int            g_id16dba9c;   // 0x016dba9c
 extern int            g_id16dbaa8;   // 0x016dbaa8
@@ -993,7 +988,6 @@ extern "C" void* operator_new(uint32_t size, const char* file, uint32_t line, ui
 extern float DAT_013fec70;                          // 1460.0f
 extern float DAT_01477fc0;                          // 300.0f
 extern float DAT_013ef54c;                          // 1.1f
-extern float DAT_015b6254;                          // camera-distance scale
 extern "C" void PositionPosseMembers();             // 0x0102be20
 extern "C" void KillSetiEffects(uint32_t sound, void* at);   // 0x00435ed0
 struct Vector3_s0100_21a0 {
@@ -1807,7 +1801,7 @@ void SP::cSPSimulatorPlayerUFO_s00ff_c230::Update(float param)
             g->MoveTo(&p.x);
             void* info = FUN_00b3d4d0();
             if (*(int*)((char*)info + 0x2c) != 1 && *(int*)((char*)info + 0x2c) != 2) {
-                float k = t < g_c15b6220 ? t : g_c15b6220;
+                float k = t < gUFOTuning.mMaxFollowTime ? t : gUFOTuning.mMaxFollowTime;
                 FUN_0105f760(mpGame, k, param);
                 SpaceGame* gg = mpGame;
                 Vec3 out;
@@ -1831,7 +1825,7 @@ void SP::cSPSimulatorPlayerUFO_s00ff_c230::Update(float param)
         FUN_0105c5d0(&p.x, *(void**)((char*)x + 0x48), t);
         SpaceGame* g = mpGame;
         if (g->mode74c == 0) {
-            float r = (float)(int)param * g_c15b6224;
+            float r = (float)(int)param * gUFOTuning.mFollowRateScale;
             float k = r >= g_onef ? g_onef : r;
             Vec3 out;
             out.x = (p.x - g->offX) * k + g->offX;
@@ -1843,7 +1837,7 @@ void SP::cSPSimulatorPlayerUFO_s00ff_c230::Update(float param)
         g->MoveTo(&p.x);
         void* info = FUN_00b3d4d0();
         if (!FUN_00ac80f0(info)) {
-            float k = t < g_c15b6228 ? t : g_c15b6228;
+            float k = t < gUFOTuning.mMaxFollowTimeAlt ? t : gUFOTuning.mMaxFollowTimeAlt;
             FUN_0105f760(mpGame, k, param);
             SpaceGame* gg = mpGame;
             Vec3 out;
@@ -1873,7 +1867,7 @@ void SP::cSPSimulatorPlayerUFO_s00ff_c230::GetStarRecordUnderMouse()
     float dx = g_vecPrev[0] - cam[0];
     float dy = g_vecPrev[1] - cam[1];
     float dz = g_vecPrev[2] - cam[2];
-    if (0.001f <= dx * dx + dy * dy + dz * dz || g_flag15b7434 != 0) {
+    if (0.001f <= dx * dx + dy * dy + dz * dz || gForceStarUpdate != 0) {
         g_vecPrev[0] = cam[0];
         g_vecPrev[1] = cam[1];
         g_vecPrev[2] = cam[2];
@@ -1891,16 +1885,16 @@ void SP::cSPSimulatorPlayerUFO_s00ff_c230::GetStarRecordUnderMouse()
             if (sr->p64 != 0)
                 found = sr->p64->Get(0x3e4353b);
             if (sr->p64 == 0 || found == 0 || FUN_00801920(found) != 1) {
-                float hi = g_c15b6238 * dist;
-                float mid = g_c15b623c * dist;
-                float lo = g_c15b6240;
+                float hi = gUFOTuning.mStarNearScale[0] * dist;
+                float mid = gUFOTuning.mStarNearScale[1] * dist;
+                float lo = gUFOTuning.mStarNearScale[2];
                 if (mid > lo)
                     lo = mid;
                 val = hi < lo ? hi : lo;
             } else {
-                float hi = g_c15b622c * dist;
-                float mid = g_c15b6230 * dist;
-                float lo = g_c15b6234;
+                float hi = gUFOTuning.mStarFarScale[0] * dist;
+                float mid = gUFOTuning.mStarFarScale[1] * dist;
+                float lo = gUFOTuning.mStarFarScale[2];
                 if (mid > lo)
                     lo = mid;
                 val = hi < lo ? hi : lo;
@@ -2229,11 +2223,11 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FlyToPlanet(void* pPlanet)
         if (((bool(__thiscall*)(void*, uint32_t, int, void**))VFN(pEm, 0x2c))(pEm, nKey, 0, &loc.pHandle)) {
             msg.mFlags = 0;
             msg.mCount = 0;
-            msg.mf04 = kMsgX;
-            msg.mf08 = kMsgY;
-            msg.mf0c = kMsgZ;
+            msg.mf04 = gUFOEffectTransform.mX;
+            msg.mf08 = gUFOEffectTransform.mY;
+            msg.mf0c = gUFOEffectTransform.mZ;
             msg.mf10 = kRealOne;
-            ((tHost*)msg.mMat)->FUN_0041cb40(kRefMatrix);
+            ((tHost*)msg.mMat)->FUN_0041cb40(gUFOEffectTransform.mRotation);
 
             void* pPos = ((void*(__thiscall*)(void*))VFN(pPlanet, 0x2c))(pPlanet);
             msg.mOffset = *(tXformVec*)pPos;
@@ -2303,12 +2297,12 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FUN_00ffdde0(int nKind, float 
     }
 
     tXformMsg msgA;
-    msgA.mf04 = kMsgX;
-    msgA.mf08 = kMsgY;
-    msgA.mf0c = kMsgZ;
+    msgA.mf04 = gUFOEffectTransform.mX;
+    msgA.mf08 = gUFOEffectTransform.mY;
+    msgA.mf0c = gUFOEffectTransform.mZ;
     msgA.mCount = 0;
     msgA.mf10 = kRealOne;
-    ((tHost*)msgA.mMat)->FUN_0041cb40(kRefMatrix);
+    ((tHost*)msgA.mMat)->FUN_0041cb40(gUFOEffectTransform.mRotation);
     msgA.mFlags = 0;
     msgA.mf08 = fX;
     msgA.mFlags |= 4;
@@ -2575,30 +2569,30 @@ void* cSPSimulatorPlayerUFO_GetStarRecordUnderMouse(void* self)
                     int info = ((int(__thiscall*)(void*))VFN_s00ff_f8e0(hud, 0x1c))(hud);
                     void* rec = *(void**)(t + 0x40);
                     if (*(unsigned char*)((char*)rec + 0x74c) == 0
-                        || *(int*)((char*)info + 8) != g_15b624c
-                        || *(int*)((char*)info + 0xc) != g_15b6248
+                        || *(int*)((char*)info + 8) != gLastHudInfoA
+                        || *(int*)((char*)info + 0xc) != gLastHudInfoB
                         || *(float*)((char*)m + 0) != 0.0f) {
-                        g_15b624c = *(int*)((char*)info + 8);
-                        g_15b6248 = *(int*)((char*)info + 0xc);
+                        gLastHudInfoA = *(int*)((char*)info + 8);
+                        gLastHudInfoB = *(int*)((char*)info + 0xc);
                         float fv = ((float(__thiscall*)(void*))VFN_s00ff_f8e0(m, 0x5c))(m);
                         *(float*)&g_15b6244 = fv;
                     } else {
                         bVar4 = false;
-                        if (g_15b7434 == 0)
-                            return g_16dc0f8;
+                        if (gForceStarUpdate == 0)
+                            return gStarRecordUnderMouse;
                     }
                 }
             }
         } else {
-            g_15b6248 = -1;
-            g_15b624c = -1;
+            gLastHudInfoB = -1;
+            gLastHudInfoA = -1;
         }
     } else {
-        g_15b6248 = -1;
-        g_15b624c = -1;
+        gLastHudInfoB = -1;
+        gLastHudInfoA = -1;
     }
     if (bVar4) {
-        g_16dc0f8 = 0;
+        gStarRecordUnderMouse = 0;
         void* app = SP_App();
         void* q = ((void*(__thiscall*)(void*))VFN_s00ff_f8e0(app, 0x50))(app);
         void* v = ((void*(__thiscall*)(void*))VFN_s00ff_f8e0(q, 0x1c))(q);
@@ -2609,7 +2603,7 @@ void* cSPSimulatorPlayerUFO_GetStarRecordUnderMouse(void* self)
         (void)dist;
         (void)0;
     }
-    return g_16dc0f8;
+    return gStarRecordUnderMouse;
 }
 
 // @ 0x00fffc90
@@ -2654,11 +2648,11 @@ void FUN_00fffdd0(void* self, int p1, int p2)
     if (ok) {
         ((void(__thiscall*)(void*, int))VFN_s00ff_f8e0(out, 8))(out, 0);
         float m[12];
-        m[4] = g_16dc03c;
-        m[5] = g_16dc040;
-        m[6] = g_16dc044;
+        m[4] = gUFOEffectTransform.mX;
+        m[5] = gUFOEffectTransform.mY;
+        m[6] = gUFOEffectTransform.mZ;
         m[7] = 1.0f;
-        Matrix3_Assign(&m[7], &g_16dc018);
+        Matrix3_Assign(&m[7], gUFOEffectTransform.mRotation);
         void* e = *(void**)(t + 0x40);
         void* q = ((void*(__thiscall*)(void*))VFN_s00ff_f8e0((char*)e + 0x34, 0x2c))((char*)e + 0x34);
         m[4] = ((float*)q)[0];
@@ -2928,9 +2922,9 @@ void* PlayerUFO::AddPosseMember(int param_2, char param_3)
             viewer->GetCameraLocationInfo(0, &cam, 0, 0);
             PlanetObj* act = FUN_01021260_s0100_21a0();
             Vector3_s0100_21a0 scr;
-            scr.x = cam.x * DAT_015b6254;
-            scr.y = cam.y * DAT_015b6254;
-            scr.z = cam.z * DAT_015b6254;
+            scr.x = cam.x * gCameraDistanceScale;
+            scr.y = cam.y * gCameraDistanceScale;
+            scr.z = cam.z * gCameraDistanceScale;
             Vector3_s0100_21a0* base = act->GetPos();
             Vector3_s0100_21a0 dst;
             dst.x = base->x + scr.x;
@@ -2968,3 +2962,11 @@ void* PlayerUFO::AddPosseMember(int param_2, char param_3)
     }
     return ufo;
 }
+
+// Retail initial values (0x015b6220, 0x015b6254, 0x015b7434, 0x015b6248, 0x016dc018, 0x016dc0f8).
+UFOTuning gUFOTuning = { 3.0f, 0.01f, 3.0f, { 0.03f, 0.015f, 0.1f }, { 0.3f, 0.02f, 0.3f } };
+float gCameraDistanceScale = 5.0f;
+unsigned char gForceStarUpdate = 0;
+void* gStarRecordUnderMouse = 0;
+int gLastHudInfoB = -1, gLastHudInfoA = -1;
+UFOEffectTransform gUFOEffectTransform;

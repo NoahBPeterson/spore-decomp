@@ -13,7 +13,7 @@ extern "C" char sCoreAlloc[];  // 0x0154df80
 // ---- items of slice s00925770 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
 namespace Trace {
-extern void* g_01668eac;
+void* gpCoreAllocator;
 }
 }
 namespace EA {
@@ -47,15 +47,15 @@ extern void* g_016c8b44;
 namespace EA { namespace Trace {
 void* GetDefaultAllocatorX()
 {
-    if (!g_01668eac) {
+    if (!gpCoreAllocator) {
         if (!g_0154df84) {
             g_0154df84 = g_016c8b44;
             g_0154df88 = 0;
             g_0154df8c = 0;
             g_0154df90 = 0;
         }
-        g_01668eac = (void*)sCoreAlloc;
+        gpCoreAllocator = (void*)sCoreAlloc;
     }
-    return g_01668eac;
+    return gpCoreAllocator;
 }
 }}  // namespace EA::Trace

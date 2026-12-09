@@ -1,0 +1,2 @@
+0164bbd8 gNoMessageServer
+0164bbd9 gMessagesRegistered

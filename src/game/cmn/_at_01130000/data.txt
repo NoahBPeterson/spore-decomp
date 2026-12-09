@@ -1,0 +1,3 @@
+016e80c4 gEaLayer3InitFunc
+016e80c8 gEaLayer3LInitFunc
+016e80cc gEaLayer3PInitFunc

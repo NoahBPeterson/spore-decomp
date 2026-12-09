@@ -1,0 +1,6 @@
+013ef74c kNodeRatioThreshold
+01477f70 kModeVisualEffectIds
+0169ba4c gActiveCityDisplayStrategy
+01477fb0 gHandledMessageIds
+01477f10 kModeErrorReticleFlags
+01477f40 kModeReticleEffectIds

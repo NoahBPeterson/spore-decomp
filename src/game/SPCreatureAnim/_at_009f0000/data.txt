@@ -1,0 +1,15 @@
+01550ae8 gSpringStiffness
+01550afc gNormalizeQuatEnabled
+01550b00 gQuatTargetW
+01550b08 gLayoutBoostFactor
+01551638 gLayoutScaleDivisor
+0155163c gLayoutMaxScale
+01551648 gVelocityClampLength
+0166c078 gBehaviorKeyTree
+0166c07c gDefaultBehavior
+0166c080 gBehaviorGroupTree
+0166c974 gAnimTimerPeriod
+0166c980 gVelocityClampThresholdSq
+0166c990 gLayoutMinScale
+0166c074 gFeedbackNameTree
+01551678 gIdentityQuat

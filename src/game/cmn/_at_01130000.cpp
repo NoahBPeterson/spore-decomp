@@ -2,13 +2,12 @@
 // Object file: cmn/_at_01130000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+void *gEaLayer3InitFunc, *gEaLayer3LInitFunc, *gEaLayer3PInitFunc;
+
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_01141990();
 extern "C" void FUN_01141c30();
 extern "C" void FUN_01141f90();
-extern "C" char g_16e80c4[];
-extern "C" char g_16e80c8[];
-extern "C" char g_16e80cc[];
 extern "C" char g_16e810c[];
 extern "C" char g_16e8110[];
 extern "C" char g_16e8114[];
@@ -676,9 +675,9 @@ bool __cdecl FUN_011330e0(void)
 // @ 0x01133250
 void __cdecl FUN_01133250(void)
 {
-	*(void**)g_16e80c4 = (void*)FUN_01141f90;   // SFILTER_unpackealayer3init
-	*(void**)g_16e80c8 = (void*)FUN_01141c30;   // SFILTER_unpackealayer3linit
-	*(void**)g_16e80cc = (void*)FUN_01141990;   // SFILTER_unpackealayer3pinit
+	gEaLayer3InitFunc = (void*)FUN_01141f90;   // SFILTER_unpackealayer3init
+	gEaLayer3LInitFunc = (void*)FUN_01141c30;   // SFILTER_unpackealayer3linit
+	gEaLayer3PInitFunc = (void*)FUN_01141990;   // SFILTER_unpackealayer3pinit
 	*(int*)g_16e810c = 0x20;
 	*(int*)g_16e8110 = 0x34;
 	*(int*)g_16e8114 = 0x38;

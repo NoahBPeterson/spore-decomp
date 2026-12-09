@@ -1,0 +1,10 @@
+0157eaec gBabyGrowthTimersProperty
+0157eb28 gNPCTribeSpeciesKeysProperty
+0157ea74 gPostTutorialDelayTimerFoodProperty
+0157ea38 gPostTutorialDelayTimerMatingProperty
+01581378 gRelationshipResetValue
+0158135c gRelationshipThresholdClass1
+01581360 gRelationshipThresholdClass2
+01581364 gRelationshipThresholdClass3
+0157eab0 gTribeAppearanceProperty
+013ebc5c kDefaultFeedbackTimerLimit

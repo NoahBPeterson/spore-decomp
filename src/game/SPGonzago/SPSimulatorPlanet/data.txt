@@ -1,0 +1,2 @@
+016db418 gUnsetArtifactPosition
+01494fb8 kUFOTransitionDistanceOffset

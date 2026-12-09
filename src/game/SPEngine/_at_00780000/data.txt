@@ -1,0 +1,5 @@
+0153a2fc gFactorials
+01633e44 gSqrt2
+01633e48 gSqrt2Initialized
+0153a130 gDefaultDirection
+01633bd0 gZeroVector

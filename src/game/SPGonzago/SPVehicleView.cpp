@@ -297,9 +297,7 @@ extern       void* __cdecl FUN_00f47380(void* p);                       // 0x00f
 extern       void  __cdecl FUN_0059c190(float* out, void* quat);        // 0x0059c190 Matrix3FromQuaternion
 extern       const char aSimulatorCVehicleView[];                       // 0x01460cdc "Simulator/cVehicleView"
 extern float  DAT_014853e0;                    // 0x014853e0 tether angle bias
-extern float  DAT_016c5ca0;                    // 0x016c5ca0 mAnimator default
-extern float  DAT_016c5ca4;                    // 0x016c5ca4 towed position x default
-extern float  DAT_016c5ca8;                    // 0x016c5ca8 towed position y default
+float gZeroVector3[3];                         // default position for mb4/mb8/mbc
 extern float  DAT_016c62ac;                    // 0x016c62ac
 extern float  DAT_016c62b0;                    // 0x016c62b0
 extern float  DAT_016c62b4;                    // 0x016c62b4
@@ -1081,9 +1079,9 @@ cVehicleView_s00e9_4b60::cVehicleView_s00e9_4b60()
     , ma8(1.0f)
     , mac(2.5f)
     , mb0(0)
-    , mb4(DAT_016c5ca0)
-    , mb8(DAT_016c5ca4)
-    , mbc(DAT_016c5ca8)
+    , mb4(gZeroVector3[0])
+    , mb8(gZeroVector3[1])
+    , mbc(gZeroVector3[2])
     , mc0(0.0f)
     , mc4(5.0f)
     , mc8(0)

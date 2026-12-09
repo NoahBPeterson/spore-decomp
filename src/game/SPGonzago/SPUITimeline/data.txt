@@ -1,0 +1,12 @@
+015a5890 gHalfPi
+015a5984 type
+016acf2c gTimelineMaxTime
+016acc84 gInitGuardMask
+015a5984 gModeHintKeys
+016acd90 gState3Duration
+016acda0 gState4Duration
+016acdb0 gState5Duration
+016acdc0 gState6Duration
+016acdd0 gState7Duration
+015a5a54 gTimelineWindowIds
+016acc64 gTransformedPoint

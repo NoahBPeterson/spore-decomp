@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
 
+extern const float kFlagellaTurnSpeed = 10.0f;
+extern const float kSpawnOffsetMin = -25.0f;
+
 // unnamed retail callees and globals (address in the comment)
 extern "C" float __cdecl sqrtf(float);
 extern float g_one;      // 0x01485720  (1.0f)
@@ -19,10 +22,10 @@ extern float g_9d630;    // 0x0159d630
 extern float g_9d634;    // 0x0159d634
 extern float g_9d638;    // 0x0159d638
 extern float g_9d63c;    // 0x0159d63c
-extern float g_473c70;   // 0x01473c70
-extern float g_47c308;   // 0x0147c308
-extern float g_3ec4d0;   // 0x013ec4d0
+extern const float kFlagellaTurnSpeed;   // 0x01473c70
+extern const float kSpawnOffsetMin;   // 0x0147c308
 extern float g_3eb1bc;   // 0x013eb1bc
+extern float g_3ec4d0;   // 0x013ec4d0
 extern float g_3eecd8;   // 0x013eecd8
 extern float g_fA18;     // 0x0169fa18
 extern float g_fA1c;     // 0x0169fa1c
@@ -520,7 +523,6 @@ struct GameDataVector {
 // ---- items of slice s00dc2720 end
 
 // ---- items of slice s00dc3940 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float k3940_10;                      // 0x013eb1bc
 extern const float k4890_3;                       // 0x013eb95c
 extern const float k3940_6b4;                     // 0x0159d5b4
 extern const float k3940_6b8;                     // 0x0159d5b8
@@ -632,8 +634,8 @@ StarManager* SP_StarManager();                                     // 0x00b3d2a0
 extern uint8_t DAT_015a2560;   // 0x015a2560
 extern uint8_t DAT_015a25e8;   // 0x015a25e8
 extern uint8_t DAT_01654c10;   // 0x01654c10
-extern uint8_t DAT_0169fa30;   // 0x0169fa30
-extern uint8_t DAT_0169fa31;   // 0x0169fa31
+uint8_t gSpecialModeInitDone;
+uint8_t gDefaultModeInitDone;
 extern float   DAT_01470f1c;   // 0x01470f1c
 extern void* SP_GetCivModeStrategy();            // 0xcf74c0
 extern void* GetTriggerMgr();                    // 0xb3d4d0
@@ -850,10 +852,10 @@ bool FUN_00dc0410(char* self)
     if (f > 50.0) f = 50.0;
     else if (f < 0.0) f = 0.0;
     float v = (float)f - 25.0f;
-    *(float*)(self + 0x694) = g_fA24 * v + g_fA18 * g_47c308;
-    *(float*)(self + 0x698) = g_fA28 * v + g_fA1c * g_47c308;
-    *(float*)(self + 0x69c) = g_fA2c * v + g_fA20 * g_47c308;
-    *(float*)(self + 0x6ac) = RandomSigned(g_473c70);
+    *(float*)(self + 0x694) = g_fA24 * v + g_fA18 * kSpawnOffsetMin;
+    *(float*)(self + 0x698) = g_fA28 * v + g_fA1c * kSpawnOffsetMin;
+    *(float*)(self + 0x69c) = g_fA2c * v + g_fA20 * kSpawnOffsetMin;
+    *(float*)(self + 0x6ac) = RandomSigned(kFlagellaTurnSpeed);
     return true;
 }
 
@@ -876,10 +878,10 @@ bool FUN_00dc0550(char* self)
     if (f > 50.0) f = 50.0;
     else if (f < 0.0) f = 0.0;
     float v = (float)f - 25.0f;
-    *(float*)(self + 0x694) = g_fA24 * v + g_fA18 * g_47c308;
-    *(float*)(self + 0x698) = g_fA28 * v + g_fA1c * g_47c308;
-    *(float*)(self + 0x69c) = g_fA2c * v + g_fA20 * g_47c308;
-    *(float*)(self + 0x6ac) = RandomSigned(g_473c70);
+    *(float*)(self + 0x694) = g_fA24 * v + g_fA18 * kSpawnOffsetMin;
+    *(float*)(self + 0x698) = g_fA28 * v + g_fA1c * kSpawnOffsetMin;
+    *(float*)(self + 0x69c) = g_fA2c * v + g_fA20 * kSpawnOffsetMin;
+    *(float*)(self + 0x6ac) = RandomSigned(kFlagellaTurnSpeed);
     return true;
 }
 
@@ -953,9 +955,9 @@ bool FUN_00dc07d0(char* self, void* a2, void* a3, void* a4, void* a5, Vec3* out)
     char* a = self + 0x34;
     float* pa = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)a + 0x2c))(a);
     Vec3 neg;
-    neg.x = pa[0] * g_3eb1bc;
-    neg.y = pa[1] * g_3eb1bc;
-    neg.z = pa[2] * g_3eb1bc;
+    neg.x = pa[0] * kRingWeightA;
+    neg.y = pa[1] * kRingWeightA;
+    neg.z = pa[2] * kRingWeightA;
     Vec3 loc;
     char* m = (char*)PlanetModel(&loc, &neg, g_3eecd8, g_3ec4d0);
     float* r = ((Planet*)m)->MakeRandomWorldPosition();
@@ -1014,7 +1016,7 @@ bool FUN_00dc0980(char* self, void* a2, void* a3, void* a4, void* a5, void* a6, 
         float dx = ph[0] - pos->x;
         float dy = ph[1] - pos->y;
         float dz = ph[2] - pos->z;
-        if (sqrtf(dx*dx + dy*dy + dz*dz) >= g_473c70) {
+        if (sqrtf(dx*dx + dy*dy + dz*dz) >= kFlagellaTurnSpeed) {
             pos->x = ph[0];
             pos->y = ph[1];
             pos->z = ph[2];
@@ -1470,7 +1472,7 @@ bool FUN_00dc32d0(cSpatialObject_s00dc_2720* self, void* a2, void* a3, void* a4,
 // @ 0x00dc3940
 char __cdecl FUN_00dc3940(void* owner, int, int, int, void* self, float* out)
 {
-    F(self, 0x10) = k3940_10;
+    F(self, 0x10) = kRingWeightA;
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
                                                    (void*)&F_00ad48b0, (void*)&F_00b1e500, 0x18ebadc);
@@ -2056,15 +2058,15 @@ void FUN_00dc4b70(Obj* self)
 {
     void* mode = SP_GetCurrentGameMode();
     if (mode != &DAT_01654c10) {
-        if (DAT_0169fa31 == 0) {
+        if (gDefaultModeInitDone == 0) {
             SP_GridHasValidIndex(&DAT_015a2560);
-            DAT_0169fa31 = 1;
+            gDefaultModeInitDone = 1;
         }
         ((BehaviorTree*)self->mpBehaviorTree)->Cb660(&DAT_015a2560);
     } else {
-        if (DAT_0169fa30 == 0) {
+        if (gSpecialModeInitDone == 0) {
             SP_GridHasValidIndex(&DAT_015a25e8);
-            DAT_0169fa30 = 1;
+            gSpecialModeInitDone = 1;
         }
         ((BehaviorTree*)self->mpBehaviorTree)->Cb660(&DAT_015a25e8);
     }

@@ -19,7 +19,6 @@ extern "C" char g_1448cf8[];
 extern "C" char g_1448d34[];
 extern "C" char g_1448d58[];
 extern "C" char g_1448d70[];
-extern "C" char g_15d115d[];
 
 #include "game/types.h"
 #include "SP/cViewer.h"
@@ -54,9 +53,9 @@ extern "C" extern const float g_1485720;
 extern "C" extern const float g_13eb1bc;
 extern "C" extern const float g_13f6a3c;
 extern "C" extern const float g_13ec480;
-extern "C" extern const float g_1550b78;
-extern "C" extern const float g_1550b74;
-extern "C" extern const float g_15517d0;
+float gBlendFadeTime = 0.2f;
+float gQueryBlendTime = 0.4f;
+float gMinBlendWeight = 1e-06f;
 extern "C" void  __stdcall  vci(void* dst, int size, int count, void* ctor);
 extern "C" void  __cdecl    animref_ctor();
 extern "C" float __cdecl    f_9b01e0(float a, float b, float c);
@@ -541,7 +540,6 @@ typedef unsigned char  uint8;
 typedef unsigned int   uint32;
 #define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define EASTL_TAG "EASTL"
-extern uint32 g_166c084;                               // DAT_0166c084
 extern uint32 g_164dc58;                               // DAT_0164dc58
 static inline void* vfn(void* o, int off) { return *(void**)(*(char**)o + off); }
 typedef void     (__thiscall *vt_v)(void*);
@@ -803,8 +801,9 @@ struct creature_instance_data {
 };
 struct BakedAnimManager {
     void* PostFeedback(creature_static_data* csd, int arg);   // 0x009abd10 (ret 8)
+    void Fn(void*, int);                               // 0x9ab540
 };
-extern BakedAnimManager* g_pBakedAnimManager;                // 0x0166c084
+BakedAnimManager* gBakedAnimManager;
 struct queued_blender_s00a0_aca0 {
     queued_blender_s00a0_aca0* Construct();                                         // 0x00a01c10
     void Init(creature_instance_data* cid, BakedAnimManager* mgr);      // 0x00a00910 (ret 8)
@@ -1101,7 +1100,7 @@ struct saWorldCtor {                    // the world constructor (ecx = the new 
 
 // ---- items of slice s00a0c690 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
-extern const bool     kDefaultBoolValue;        // 015d115d
+bool gDefaultBoolValue;
 extern const int      kDefaultInt32Value;       // 015d1160
 extern const uint32_t kDefaultUInt32Value;      // 015d1164
 extern const float    kDefaultFloatValue;       // 015d1168
@@ -1732,11 +1731,7 @@ extern AnimMgr* g_animMgr;             // 0x166cc08
 struct SomeObj {
     bool Prep();                                       // 0x9a9920
 };
-struct SomeObj2 {
-    void Fn(void*, int);                               // 0x9ab540
-};
 extern SomeObj g_obj_166c058;
-extern SomeObj2* g_obj_166c084;
 IMaterialMgr* GetMaterialManager();       // 0x67dd70
 IResMgr*      GetResMgr();                // 0x67dd60
 IPropMgr*     GetPropertyManager();       // 0x67de30
@@ -4198,18 +4193,18 @@ void anim_qb::Update(float dt, bool b, int a, int c)
         field_FC4 = w;
     } else {
         w = w + dt;
-        if (w > g_1550b78)
-            w = g_1550b78;
+        if (w > gBlendFadeTime)
+            w = gBlendFadeTime;
         field_FC4 = w;
     }
-    if (g_1550b78 > 0.0f && dt > 0.0f) {
-        float t = f_9b01e0(0.0f, g_1550b78, w);
+    if (gBlendFadeTime > 0.0f && dt > 0.0f) {
+        float t = f_9b01e0(0.0f, gBlendFadeTime, w);
         notW = 1.0f - t;
         field_FAC = (w > 0.0f);
     } else {
         if (!b) {
             notW = 0.0f;
-            field_FC4 = g_1550b78;
+            field_FC4 = gBlendFadeTime;
             field_FAC = true;
         } else {
             notW = 1.0f;
@@ -4220,13 +4215,13 @@ void anim_qb::Update(float dt, bool b, int a, int c)
 
     if (*(char*)((char*)p_anim_cid + 0x261) == 0) {
         float x = field_FC8 + dt;
-        if (x > g_1550b74)
-            x = g_1550b74;
+        if (x > gQueryBlendTime)
+            x = gQueryBlendTime;
         field_FC8 = x;
     } else {
         field_FC8 = 0.0f;
     }
-    field_FB0 = f_9b01e0(0.0f, g_1550b74, field_FC8);
+    field_FB0 = f_9b01e0(0.0f, gQueryBlendTime, field_FC8);
 
     field_F8C = 0;
     field_F90 = 0;
@@ -4257,7 +4252,7 @@ void anim_qb::Update(float dt, bool b, int a, int c)
                             f = (x > 0.0f) ? f_9b01e0(0.0f, x, qq.field_C4) : 0.0f;
                         }
                         f = qq.field_90 * qq.field_8C * f;
-                        if (f < g_15517d0)
+                        if (f < gMinBlendWeight)
                             f = 0.0f;
                         qq.field_94 = f;
                         qq.field_98 = f * notW;
@@ -5428,7 +5423,7 @@ char WrappedAnim::SetFlagFromProperty(bool value)
         if ((var->flags & 0x30) != 0) p = *(char**)var;
         else p = (ty != 0) ? (char*)var : 0;
     } else {
-        p = (char*)g_15d115d;
+        p = (char*)&gDefaultBoolValue;
     }
     char old = mFlag3038;
     if (*p != 0) {
@@ -7735,7 +7730,7 @@ void SL71::v0a930()
 {
     char* self = (char*)this;
     ((vt_v)vfn(self, 0x38))((void*)self);
-    if (g_166c084 != 0)
+    if (gBakedAnimManager != 0)
         FUN_009ac130(*(int*)(self + 0x10));
     void* sobj = *(void**)(self + 0x50);
     unsigned* node = (unsigned*)((vt_p_i)vfn(sobj, 0x28))(sobj, 0xce55aeb1);
@@ -8061,7 +8056,7 @@ anim_creature* AnimWorld::CreateCreatureController(const ResourceKey* key, Resou
     }
 
     if (flag3039 && !found && useCache)
-        g_pBakedAnimManager->PostFeedback(csd, 1);
+        gBakedAnimManager->PostFeedback(csd, 1);
 
     anim_creature* ac = 0;
     void* acMem = operator_new(0x19c, "Anim/World/new_ac", 0, 0, 0, 0);
@@ -8077,7 +8072,7 @@ anim_creature* AnimWorld::CreateCreatureController(const ResourceKey* key, Resou
     void* qbMem = operator_new(0xfd0, "Anim/World/new_qb", 0, 0, 0, 0);
     queued_blender_s00a0_aca0* qb = qbMem ? ((queued_blender_s00a0_aca0*)qbMem)->Construct() : 0;
     ac->blender = qb;
-    qb->Init(cid, g_pBakedAnimManager);
+    qb->Init(cid, gBakedAnimManager);
     ac->f18c = 0;
     ac->f188 = 0;
     ac->creatureCount = (uint32_t)(creatures.mpEnd - creatures.mpBegin);
@@ -8473,7 +8468,7 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
         return;
 
     dt *= *mpManager->mpProperties->GetProperty(0xf29f5604)->GetValueFloat(&kDefaultFloatValue);
-    gAnimFlagB04 = *mpManager->mpProperties->GetProperty(0xf113323d)->GetValueBool(&kDefaultBoolValue);
+    gAnimFlagB04 = *mpManager->mpProperties->GetProperty(0xf113323d)->GetValueBool(&gDefaultBoolValue);
     gAnimIntB6C = *mpManager->mpProperties->GetProperty(0xcbb76b7a)->GetValueInt32();
     float lod2Size = *mpManager->mpProperties->GetProperty(0xa22260b1)->GetValueFloat(&kAnimDefaultFloatValue);
     CreatureSizeCompare sizeCompare(*mpManager->mpProperties->GetProperty(0x18c01e40)->GetValueFloat(&kAnimDefaultFloatValue));
@@ -9486,7 +9481,7 @@ bool AnimHandler::HandleMessage(u32 id, Msg* m)
             void* p = FUN_009a37a0(data);
             if (p) {
                 FUN_009a4020(p, -1);
-                g_obj_166c084->Fn(p, -1);
+                gBakedAnimManager->Fn(p, -1);
             }
             return true;
         }
