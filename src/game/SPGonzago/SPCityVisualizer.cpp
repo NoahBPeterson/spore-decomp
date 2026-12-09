@@ -4767,7 +4767,6 @@ template <class T> struct SpVec {
 IRef** CopyRefs(IRef** first, IRef** last, IRef** dst);      // 0x006782c0
 Rec18* CopyRec18(Rec18* first, Rec18* last, Rec18* dst);     // 0x00afa430
 struct Rec18Dtor { void FUN_007455d0(); };                   // 0x007455d0 (thiscall on the element)
-struct Timer2 { void FUN_00bc3170(); }; // 0x00bc3170
 struct SimA { void FUN_00accf80(void* creature); };   // ret 4
 SimA* FUN_00b3d480_s00d6_0ce0();                                   // 0x00b3d480 (no args)
 struct SimB_s00d6_0ce0 { void FUN_00bc5040(u32 id); };            // ret 4
@@ -4819,15 +4818,17 @@ struct Circle {
     SpVec<IRef*> mAgents;       // +0x3c
     SpVec<Rec18> mSlots;        // +0x50
 };
+#pragma pack(push, 4)
 struct Stage {
     u32 mActive, mReserved, mRequested, mElapsed, m10;
-    char mTimer[0x20];          // +0x14
+    cSPTimer mTimer;            // +0x14
     Circle mGate;               // +0x34
     Circle mGroup[2];           // +0x98
     SpVec<IRef*> mParticipants[2];   // +0x160
     int mDeltaIn[2];
     int mDeltaOut[2];
 };
+#pragma pack(pop)
 struct VigInfo { u32 id; char pad4; char flag5; char pad6[2]; u32 rest[5]; };
 struct Viz_s00d6_0ce0 {
     void FUN_00d57940(void* x);                 // ret 4
@@ -8564,7 +8565,7 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
             stages[g].mRequested = 0;
             stages[g].mElapsed = 0;
             stages[g].m10 = 0;
-            ((Timer2*)stages[g].mTimer)->FUN_00bc3170();
+            stages[g].mTimer.Reset();
             ClearRec18(&stages[g].mGate.mSlots);
         }
     }
