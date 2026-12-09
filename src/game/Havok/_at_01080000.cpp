@@ -1511,19 +1511,23 @@ void hkEntity_s0108_8960::deallocateInternalArrays()
     // listener arrays: only released when every slot is empty
     int i = 0;
     for (; i < m_collisionListeners.m_size; ++i)
-        if (m_collisionListeners.m_data[i] != 0) goto L_act;
-    m_collisionListeners.clearAndDeallocate(4);
-L_act:
+        if (m_collisionListeners.m_data[i] != 0)
+            break;
+    if (i == m_collisionListeners.m_size)
+        m_collisionListeners.clearAndDeallocate(4);
     for (i = 0; i < m_activationListeners.m_size; ++i)
-        if (m_activationListeners.m_data[i] != 0) goto L_ent;
-    m_activationListeners.clearAndDeallocate(4);
-L_ent:
+        if (m_activationListeners.m_data[i] != 0)
+            break;
+    if (i == m_activationListeners.m_size)
+        m_activationListeners.clearAndDeallocate(4);
     for (i = 0; i < m_entityListeners.m_size; ++i)
-        if (m_entityListeners.m_data[i] != 0) goto L_act2;
-    m_entityListeners.clearAndDeallocate(4);
-L_act2:
+        if (m_entityListeners.m_data[i] != 0)
+            break;
+    if (i == m_entityListeners.m_size)
+        m_entityListeners.clearAndDeallocate(4);
     for (i = 0; i < m_actions.m_size; ++i)
-        if (m_actions.m_data[i] != 0) return;
+        if (m_actions.m_data[i] != 0)
+            return;
     m_actions.clearAndDeallocate(4);
 }
 
@@ -2222,6 +2226,7 @@ void hkLimitedHingeConstraintData::setInBodySpace( const hkVector4_s0108_a3f0& p
 // @ 0x0108b150
 hkBool_s0108_a3f0 hkLimitedHingeConstraintData::isValid() const
 {
+    const hkBool_s0108_a3f0 invalid( (char)0 );
     const float eps  = 1.0e-5f;
     const float fmax = 6.2831855f;
 
@@ -2229,35 +2234,35 @@ hkBool_s0108_a3f0 hkLimitedHingeConstraintData::isValid() const
                + m_basisA.m_perpToAxle2.y * m_basisA.m_perpToAxle1.y
                + m_basisA.m_perpToAxle2.z * m_basisA.m_perpToAxle1.z;
     if ( fabsf( dotA ) >= eps )
-        goto fail;
+        return invalid;
 
     float dotB = m_basisB.m_perp2FreeAxis.x * m_basisB.m_axle.x
                + m_basisB.m_perp2FreeAxis.y * m_basisB.m_axle.y
                + m_basisB.m_perp2FreeAxis.z * m_basisB.m_axle.z;
     if ( fabsf( dotB ) >= eps )
-        goto fail;
+        return invalid;
 
     if ( fabsf( m_basisA.m_perpToAxle1.x * m_basisA.m_perpToAxle1.x
               + m_basisA.m_perpToAxle1.y * m_basisA.m_perpToAxle1.y
               + m_basisA.m_perpToAxle1.z * m_basisA.m_perpToAxle1.z - 1.0f ) >= eps )
-        goto fail;
+        return invalid;
 
     if ( fabsf( m_basisA.m_perpToAxle2.x * m_basisA.m_perpToAxle2.x
               + m_basisA.m_perpToAxle2.y * m_basisA.m_perpToAxle2.y
               + m_basisA.m_perpToAxle2.z * m_basisA.m_perpToAxle2.z - 1.0f ) >= eps )
-        goto fail;
+        return invalid;
 
     if ( fabsf( m_basisB.m_axle.x * m_basisB.m_axle.x
               + m_basisB.m_axle.y * m_basisB.m_axle.y
               + m_basisB.m_axle.z * m_basisB.m_axle.z - 1.0f ) >= eps )
-        goto fail;
+        return invalid;
 
     {
         float len2 = m_basisA.m_axle.x * m_basisA.m_axle.x
                    + m_basisA.m_axle.y * m_basisA.m_axle.y
                    + m_basisA.m_axle.z * m_basisA.m_axle.z;
         if ( hkMath_equal( len2, 1.0f, 1.0e-5f ).m_bool == 0 )
-            goto fail;
+            return invalid;
     }
 
     {
@@ -2271,8 +2276,7 @@ hkBool_s0108_a3f0 hkLimitedHingeConstraintData::isValid() const
             return hkBool_s0108_a3f0( (char)1 );
     }
 
-fail:
-    return hkBool_s0108_a3f0( (char)0 );
+    return invalid;
 }
 
 // @ 0x0108b9f0
@@ -2585,18 +2589,13 @@ void hkPhantom_s0108_e080::firePhantomShapeSet()
 // @ 0x0108e450
 void hkPhantom_s0108_e080::overlapRemoveAtValue(void* value)
 {
-    int idx = 0;
-    if (m_overlapListeners.m_size > 0) {
-        void** q = m_overlapListeners.m_data;
-        do {
-            if (*q == value)
-                goto found;
-            ++idx;
-            ++q;
-        } while (idx < m_overlapListeners.m_size);
+    int idx = -1;
+    for (int k = 0; k < m_overlapListeners.m_size; ++k) {
+        if (m_overlapListeners.m_data[k] == value) {
+            idx = k;
+            break;
+        }
     }
-    idx = -1;
-found:
     {
         int n = --m_overlapListeners.m_size;
         if (idx < n) {
