@@ -57,6 +57,7 @@ extern int g_15acc34;                                  // 0x015ACC34
 #include "EA/Stopwatch.h"
 #include "EA/Variant.h"
 #include "SP/cViewer.h"
+#include "cSPVector3.h"
 using SP::cString;
 #include "EA/UTFWin/IWinProc.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -3270,19 +3271,17 @@ struct PluginObj {
     void  FUN_00b5f950(void*);                          // 0x00b5f950
     void  FUN_00c8ad30(int, int);                       // 0x00c8ad30
     void  FUN_00efd020();                               // 0x00efd020
-    void  FUN_00efbbe0(int, int);                       // 0x00efbbe0
     void  FUN_0093a480(int, int);                       // 0x0093a480
     void  FUN_0093a2e0();                               // 0x0093a2e0
     int   FUN_005ff1c0();                               // 0x005ff1c0
     void  FUN_006ffe00(void*);                          // 0x006ffe00
     void  FUN_007c40c0(void*, void*);                   // 0x007c40c0
     void* FUN_007c4010(void*);                          // 0x007c4010
-    void  FUN_007c3d30(void*, void*, void*, void*);     // 0x007c3d30
     int   FUN_006ffbd0(void*, float);                   // 0x006ffbd0
     void* FUN_0041e920();                               // 0x0041e920
     int   FUN_00efc570(void*, float);                   // 0x00efc570 (sub-object in EAX)
 };
-struct ObjRef : PluginObj { void* mpObj; };                 // handle: pointer in the first word
+struct ObjRef : PluginObj { Obj* mpObj; };                 // handle: pointer in the first word
 struct ObjRef2 : PluginObj { int mLo; int mHi; };           // 8-byte handle
 struct ListItem32 { int mId; int mRest[7]; };
 struct SceneState {                                         // the checklist singleton at 0x016c7b88
@@ -3332,7 +3331,7 @@ void* __cdecl FUN_00b104c0(float);
 void* __cdecl FUN_00b148c0(int, int, int, int);
 void* __cdecl SP_App_s00ef_dee0();
 void* __cdecl FUN_00b18e00_s00ef_dee0(void*);
-int   __cdecl FUN_00efd970(void*);
+char  PickUpdate(Obj* obj);                                  // 0x00efd970
 int   __cdecl FUN_00efd020();
 int   __cdecl FUN_00ebf5b0();
 void* __cdecl FUN_00ed54b0(void*);
@@ -8882,14 +8881,14 @@ int __cdecl FUN_00efe6a0(int param)
         return 2;
 
     void* app = SP::App();
-    void* viewer = (void*)((FN0_i)((*(void***)app)[22]))(app);
-    float vecA[3];
-    float vecB[3];
-    ((PluginObj*)viewer)->FUN_007c3d30(vecA, vecB, 0, 0);
+    SP::cViewer* viewer = (SP::cViewer*)((FN0_i)((*(void***)app)[22]))(app);
+    cSPVector3 vecA;
+    cSPVector3 vecB;
+    viewer->GetCameraLocationInfo(&vecA, &vecB, 0, 0);
 
     float* pos = (float*)((FN0_i)((*(void***)o)[11]))(o);
-    float dot = (vecB[2] * (pos[2] - vecA[2]) + vecB[1] * (pos[1] - vecA[1]))
-              + vecB[0] * (pos[0] - vecA[0]);
+    float dot = (vecB.z * (pos[2] - vecA.z) + vecB.y * (pos[1] - vecA.y))
+              + vecB.x * (pos[0] - vecA.x);
     float* pos2 = (float*)((FN0_i)((*(void***)o)[11]))(o);
     if (((PluginObj*)&g_16c7c28)->FUN_006ffbd0(pos2, scale) == 0x40)
         return 2;
@@ -8914,7 +8913,7 @@ int __cdecl FUN_00efe6a0(int param)
         if (g_16c7b8d == 0 && !FUN_00efe630(id, o))
             return 0;
         float* pf = (float*)param;
-        float dot2 = (pf[2] * vecB[1] + pf[3] * vecB[2]) + pf[1] * vecB[0];
+        float dot2 = (pf[2] * vecB.y + pf[3] * vecB.z) + pf[1] * vecB.x;
         if (-dot2 < 0.0f)
             result = 2;
     }
@@ -8956,9 +8955,9 @@ void Scene::FUN_00efe8d0(int a, int b)
     if (b != 2)
         ((FN1_i)((*(void***)this)[8]))(this, b ? a : 0);
     if (first) {
-        void* p = g_016c7b88_s00ef_dee0->mTarget.mpObj;
+        Obj* p = g_016c7b88_s00ef_dee0->mTarget.mpObj;
         if (p != 0)
-            FUN_00efd970(p);
+            PickUpdate(p);
     }
 }
 
@@ -9090,29 +9089,29 @@ void Scene::FUN_00efebb0(void* arg)
     void* ebx = ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f3e8a0(*(void**)arg);
 
     if (arg == ((PluginObj*)*(void**)((char*)this + 8))->FUN_00ff3f00()) {
-        ((PluginObj*)g_16c7aa4->mpFieldD4)->FUN_00efbbe0(4, 5);
+        ((CUI*)g_16c7aa4->mpFieldD4)->f_efbbe0(4, 5);
         return;
     }
 
     char local[12];
     void* r = FUN_00eec3d0(local, arg);
     if (*(int*)((char*)r + 4) == 0x2b978c46) {
-        ((PluginObj*)g_16c7aa4->mpFieldD4)->FUN_00efbbe0(0x1f, 0x20);
-        ((PluginObj*)g_16c7aa4->mpFieldD4)->FUN_00efbbe0(0x43, 0x44);
+        ((CUI*)g_16c7aa4->mpFieldD4)->f_efbbe0(0x1f, 0x20);
+        ((CUI*)g_16c7aa4->mpFieldD4)->f_efbbe0(0x43, 0x44);
         return;
     }
 
     int id = (int)FUN_00eece20(ebx);
     if (id == 0xb10e526f) {
-        ((PluginObj*)g_16c7aa4->mpFieldD4)->FUN_00efbbe0(0x2f, 0x30);
+        ((CUI*)g_16c7aa4->mpFieldD4)->f_efbbe0(0x2f, 0x30);
         return;
     }
     if (id == 0xe137ff08) {
-        ((PluginObj*)g_16c7aa4->mpFieldD4)->FUN_00efbbe0(0x35, 0x36);
+        ((CUI*)g_16c7aa4->mpFieldD4)->f_efbbe0(0x35, 0x36);
         return;
     }
     if (id == 0x5b3d1d0d || id == 0xd37c1045)
-        ((PluginObj*)g_16c7aa4->mpFieldD4)->FUN_00efbbe0(0x59, 0x5a);
+        ((CUI*)g_16c7aa4->mpFieldD4)->f_efbbe0(0x59, 0x5a);
 }
 
 // @ 0x00efec90
@@ -9171,9 +9170,9 @@ void Scene::FUN_00efec90(void* arg)
         if (id == 0xe137ff08) {
             g = g_016c7b88_s00ef_dee0;
             if (g->mFocus.mpObj == g->mpField20)
-                ((PluginObj*)g_16c7aa4->mpFieldD4)->FUN_00efbbe0(0x3b, 0x3c);
+                ((CUI*)g_16c7aa4->mpFieldD4)->f_efbbe0(0x3b, 0x3c);
             else if (g->mFocus.mpObj == g->mpField54)
-                ((PluginObj*)g_16c7aa4->mpFieldD4)->FUN_00efbbe0(0x39, 0x3a);
+                ((CUI*)g_16c7aa4->mpFieldD4)->f_efbbe0(0x39, 0x3a);
         }
     }
 
