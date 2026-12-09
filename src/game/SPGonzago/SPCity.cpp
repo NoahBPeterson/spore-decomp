@@ -92,8 +92,7 @@ extern "C" void  __cdecl FUN_00ac8d60(void* a);                       // 0x00ac8
 extern float g_13f1cac;         // 0x013f1cac  (50.0f)
 extern float g_13ec4b8;         // 0x013ec4b8  (1e-08f)
 extern float g_13ec4d0;         // 0x013ec4d0  (100.0f)
-extern float g_1468454;         // 0x01468454
-extern float g_146847c;         // 0x0146847c  (FLT_MAX)
+extern const float kPlanetProbeRange = 70.0f;
 extern void* g_1601760;         // 0x01601760  (math random state)
 #pragma warning(disable : 4100)
 
@@ -158,8 +157,6 @@ extern u32   g_169c088;         // 0x0169c088
 extern float g_13f1cac;         // 0x013f1cac  (50.0f)
 extern float g_13ec4b8;         // 0x013ec4b8  (1e-08f)
 extern float g_13ec4d0;         // 0x013ec4d0  (100.0f)
-extern float g_1468454;         // 0x01468454
-extern float g_146847c;         // 0x0146847c  (FLT_MAX)
 extern void* g_1601760;         // 0x01601760  (math random state)
 struct cSPTimer
 {
@@ -478,9 +475,9 @@ extern u32   g_168d248;         // 0x0168d248
 extern u32   g_169c088;         // 0x0169c088
 
 // ---- items of slice s00bd91e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float   kFloatMax;                             // 0x0146847c
+extern const float   kFloatMax = 3.402823466e38f;
 extern const float   kTenFold;                              // 0x01473c70
-extern const float   kEmitScale;                            // 0x01468468
+extern const float   kEmitScale = 4.0f;
 extern const float   kSqrtEpsilon;                          // 0x013ec4b8
 extern const float   kGrowStep;                             // 0x013eeda0
 extern const char    kDefaultCivilizationData;              // 0x0156e14c
@@ -857,17 +854,12 @@ extern const ResourceKey kTransitionWarningMilitary;        // 0x0156e290
 
 // ---- items of slice s00bdb3b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_16dc798;                                // 0x016dc798 gSimUniverse
-extern float g_168bd70;                                // 0x0168bd70
-extern float g_168bd74;                                // 0x0168bd74
-extern float g_168bd78;                                // 0x0168bd78
 extern float g_1485720;                                // 0x01485720 1.0f
-extern float g_1468468;                                // 0x01468468 4.0f
 extern float g_13ef580;                                // 0x013ef580 0.02f
-extern float g_146869c[4];                             // 0x0146869c
-extern rw::math::fpu::Matrix33Template<float, 0> g_168c330; // 0x0168c330 matrix source
-extern float g_168c354;                                // 0x0168c354
-extern float g_168c358;                                // 0x0168c358
-extern float g_168c35c;                                // 0x0168c35c
+extern const float kUseToolDistanceByKind[4] = { 10.0f, 10.0f, 10.0f, 5.0f };
+rw::math::fpu::Matrix33Template<float, 0> gEffectBaseOrientation;
+rw::math::fpu::Vector3Template<float, 0> gOriginPosition;
+rw::math::fpu::Vector3Template<float, 0> gEffectBasePosition;
 extern void* g_168bda0;                                // 0x0168bda0
 extern void* g_156e16c;                                // 0x0156e16c resource key
 typedef unsigned short u16;
@@ -2082,52 +2074,52 @@ struct PropDesc {
     uint32_t    mnZero1;
     PropFn      mpFn[7];
 };
-extern PropDesc g_156ea28;
-extern PropDesc g_156ea64;
-extern PropDesc g_156eaa0;
-extern PropDesc g_156eadc;
-extern PropDesc g_156eb18;
-extern PropDesc g_156eb54;
-extern PropDesc g_156eb90;
-extern PropDesc g_156ebcc;
-extern PropDesc g_156ec08;
-extern PropDesc g_156ec44;
-extern PropDesc g_156ec80;
-extern PropDesc g_156ecbc;
-extern PropDesc g_156ecf8;
-extern PropDesc g_156ed34;
-extern PropDesc g_156ed70;
-extern PropDesc g_156edac;
-extern PropDesc g_156ede8;
-extern PropDesc g_156ee24;
-extern PropDesc g_156ee60;
-extern PropDesc g_156ee9c;
-extern PropDesc g_156eed8;
-extern PropDesc g_156ef14;
-extern PropDesc g_156ef50;
-extern PropDesc g_156ef8c;
-extern PropDesc g_156efc8;
-extern PropDesc g_156f004;
-extern PropDesc g_156f040;
-extern PropDesc g_156f07c;
-extern PropDesc g_156f0b8;
-extern PropDesc g_156f0f4;
-extern PropDesc g_156f130;
-extern PropDesc g_156f16c;
-extern PropDesc g_156f1a8;
-extern PropDesc g_156f1e4;
-extern PropDesc g_156f220;
-extern PropDesc g_156f25c;
-extern PropDesc g_156f298;
-extern PropDesc g_156f2d4;
-extern PropDesc g_156f310;
-extern PropDesc g_156f34c;
-extern PropDesc g_156f388;
-extern PropDesc g_156f3c4;
-extern PropDesc g_156f400;
-extern PropDesc g_156f43c;
-extern PropDesc g_156f478;
-extern PropDesc g_156f4b4;
+PropDesc gPropDesc_miHousingAmount;
+PropDesc gPropDesc_mFrameRate;
+PropDesc gPropDesc_mbIsPlayerCity;
+PropDesc gPropDesc_mBuildingPlacementAngleDelta;
+PropDesc gPropDesc_mBuildingPlacementRadius;
+PropDesc gPropDesc_mAngle;
+PropDesc gPropDesc_mpCityHall;
+PropDesc gPropDesc_mpCityWalls;
+PropDesc gPropDesc_mBuildings;
+PropDesc gPropDesc_mTradePartners;
+PropDesc gPropDesc_mAllegianceBucket;
+PropDesc gPropDesc_mAllegianceConversionDeltas;
+PropDesc gPropDesc_mAllegianceUnconversionDeltas;
+PropDesc gPropDesc_mRoboPopulation;
+PropDesc gPropDesc_mSpeciesKey;
+PropDesc gPropDesc_mpCityTerritory;
+PropDesc gPropDesc_mVehicleSpecialty;
+PropDesc gPropDesc_mWaterFraction;
+PropDesc gPropDesc_mCulturalTargets;
+PropDesc gPropDesc_mbSmallCity;
+PropDesc gPropDesc_mTurrets;
+PropDesc gPropDesc_mCultureTargetInfo;
+PropDesc gPropDesc_mCivicObjects;
+PropDesc gPropDesc_mMoneyCount;
+PropDesc gPropDesc_mHappyCount;
+PropDesc gPropDesc_mUnhappyCount;
+PropDesc gPropDesc_mNewBuildings;
+PropDesc gPropDesc_mUnused2;
+PropDesc gPropDesc_mFinalIncome;
+PropDesc gPropDesc_mUnused3;
+PropDesc gPropDesc_mUnused4;
+PropDesc gPropDesc_mPartyOn;
+PropDesc gPropDesc_mRiotOn;
+PropDesc gPropDesc_mCapturePercent;
+PropDesc gPropDesc_mCaptureID;
+PropDesc gPropDesc_mConvertPercent;
+PropDesc gPropDesc_mConvertID;
+PropDesc gPropDesc_mBuyPercent;
+PropDesc gPropDesc_mBuyID;
+PropDesc gPropDesc_mFirstHarvester;
+PropDesc gPropDesc_mDeferredEvents;
+PropDesc gPropDesc_mNpcBuildingAlignment;
+PropDesc gPropDesc_mModificationHandleLevel;
+PropDesc gPropDesc_mModificationHandleTexture;
+PropDesc gPropDesc_mbSkipCaptureCinematic;
+PropDesc gPropDesc_mMessiahTimer;
 // ---- items of slice s0132d6d0 end
 
 // ---- items of slice s00bd5ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3863,25 +3855,10 @@ struct S {
 // ---- items of slice s00be4000 end
 
 // ---- items of slice s00be6310 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float        DAT_0168c330;                      // +0x0168c330
-extern const float        DAT_0168c334;                      // +0x0168c334
-extern const float        DAT_0168c338;                      // +0x0168c338
-extern const float        DAT_0168c33c;                      // +0x0168c33c
-extern const float        DAT_0168c340;                      // +0x0168c340
-extern const float        DAT_0168c344;                      // +0x0168c344
-extern const float        DAT_0168c348;                      // +0x0168c348
-extern const float        DAT_0168c34c;                      // +0x0168c34c
-extern const float        DAT_0168c350;                      // +0x0168c350
-extern const float        DAT_0168c354;                      // +0x0168c354
-extern const float        DAT_0168c358;                      // +0x0168c358
-extern const float        DAT_0168c35c;                      // +0x0168c35c
-extern const float        DAT_0168bd70;                      // +0x0168bd70
-extern const float        DAT_0168bd74;                      // +0x0168bd74
-extern const float        DAT_0168bd78;                      // +0x0168bd78
 extern const float        DAT_013f1cac;                      // +0x013f1cac  50.0f
 extern const float        DAT_01473c70;                      // +0x01473c70  10.0f
 extern const float        DAT_013eecd8;                      // +0x013eecd8  20.0f
-extern const float DAT_0169c1e0;                              // +0x0169c1e0  per-building scale
+float gPerBuildingScale;
 extern const float DAT_01471064;                              // +0x01471064  0.5f
 extern const float DAT_013eb1c0;                              // +0x013eb1c0  1.2f
 extern const float DAT_01465544;                              // +0x01465544  500.0f
@@ -5409,7 +5386,7 @@ void __fastcall FUN_00bd8500(cCity* ecx_this, void* edx, char flag, void* owner)
             old->v04();
         }
     }
-    ecx_this->mp208->SetEffectId((int)&g_168bd70, 5.0f);
+    ecx_this->mp208->SetEffectId((int)&gOriginPosition, 5.0f);
     ecx_this->mp208->DoF3d2(ecx_this);
     ecx_this->mRegion38.AsSlot38()->DoC470(1);
 }
@@ -5458,7 +5435,7 @@ IObj* __fastcall FUN_00bd8660(cCity* ecx_this, void* edx)
     int pass = 0;
     do {
         if (ecx_this->mBeg1f4 != ecx_this->mEnd1f8) {
-            float bestD = g_146847c;
+            float bestD = kFloatMax;
             for (cElem1f4** it = ecx_this->mBeg1f4; it != ecx_this->mEnd1f8; ++it) {
                 cElem1f4* e = *it;
                 IX508* io = &e->mObj508;
@@ -5490,7 +5467,7 @@ void __cdecl FUN_00bd8750(Float3* out, Float3* target)
     cPlanetModel* pm = (cPlanetModel*)FUN_00b3d350();
     Float3 a;
     Float3 b;
-    if (pm->Probe(target, g_1468454, &a) == 0) {
+    if (pm->Probe(target, kPlanetProbeRange, &a) == 0) {
         Float3* p = pm->Sample(&b);
         a.x = p->x - target->x;
         a.y = p->y - target->y;
@@ -5747,7 +5724,7 @@ void* __fastcall FUN_00bd8d70(cCity* ecx_this, void* edx, cCombatCarrier* carrie
         start = 3;
         stop = 4;
     }
-    float best = g_146847c;
+    float best = kFloatMax;
     Float3* pf = carrier->mObj34.GetPosition();
     float fx = pf->x, fy = pf->y, fz = pf->z;
     void* target = carrier->mObj508.Slot10();
@@ -6885,7 +6862,7 @@ u8 CStub::FUN_00bdb880(int spec)
         return b;
     }
     case 1:
-        if ((m32c != g_168bd70 || m330 != g_168bd74 || m334 != g_168bd78) &&
+        if ((m32c != gOriginPosition.x || m330 != gOriginPosition.y || m334 != gOriginPosition.z) &&
             m590->m298 >= 2)
             return 1;
         return 0;
@@ -6990,7 +6967,7 @@ void CStub::FUN_00bdbc20(int* flag)
     if (*flag == 0)
         flag = (int*)(m590->FUN_00bef950() + 0x504);
     void* cr = (**(void*(__thiscall**)(void*, int*, int, void*, void*, int))(vpt(a) + 0x30))
-        (a, flag, 2, &g_168bd70, &g_156e16c, 1);
+        (a, flag, 2, &gOriginPosition, &g_156e16c, 1);
     void* old = m764;
     if (cr != old) {
         if (cr)
@@ -7025,7 +7002,7 @@ void CStub::FUN_00bdbc20(int* flag)
         (**(void(__thiscall**)(void*, int, int))(vpt(m764) + 0xc))(m764, e1, 1);
         (**(void(__thiscall**)(void*, int))(vpt(m764) + 0x18))(m764, e1);
         int e2 = (**(int(__thiscall**)(void*, int, int))(vpt(m764) + 4))(m764, 0x8ff6177c, 0);
-        (**(void(__thiscall**)(void*, int, int))(vpt(m764) + 0x24))(m764, e2, *(int*)&g_1468468);
+        (**(void(__thiscall**)(void*, int, int))(vpt(m764) + 0x24))(m764, e2, *(int*)&kEmitScale);
         int e3 = (**(int(__thiscall**)(void*, int, int))(vpt(m764) + 4))(m764, 0x64be2be, 0);
         m7b4 = e3;
         FUN_00a047d0(m764, 1);
@@ -7078,12 +7055,12 @@ void CStub::FUN_00bdc050()
     if (!found)
         return;
     char buf[0x50];
-    *(float*)(buf + 0x0c) = g_168c354;
-    *(float*)(buf + 0x10) = g_168c358;
-    *(float*)(buf + 0x14) = g_168c35c;
+    *(float*)(buf + 0x0c) = gEffectBasePosition.x;
+    *(float*)(buf + 0x10) = gEffectBasePosition.y;
+    *(float*)(buf + 0x14) = gEffectBasePosition.z;
     *(u16*)(buf + 0x00) = 0;
     *(float*)(buf + 0x18) = 1.0f;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)(buf + 0x1c))->Assign(g_168c330);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)(buf + 0x1c))->Assign(gEffectBaseOrientation);
     void* tr = (**(void*(__thiscall**)(void*))(vpt(m120) + 0x2c))((char*)this + 0x120);
     *(float*)(buf + 0x10) = ((float*)tr)[0];
     *(float*)(buf + 0x14) = ((float*)tr)[1];
@@ -7114,7 +7091,7 @@ void CStub::FUN_00bdc1a0(int kind, int param)
     float v[6];
     FUN_00bda200(v, kind, param);
     float len = 1.0f / sqrtf(v[0] * v[0] + (v[1] * v[1] + v[2] * v[2]) + g_13ec4b8);
-    float scale = g_146869c[kind];
+    float scale = kUseToolDistanceByKind[kind];
     float dx = scale * (len * v[0]);
     float dy = scale * (v[1] * len);
     float dz = scale * (v[2] * len);
@@ -9891,9 +9868,9 @@ cCity_s00be_6310::cCity_s00be_6310()
     mI320 = 0;                                                // +0x320  mpCityHall
     mI324 = 0;                                                // +0x324  mpCityWalls
     mI328 = 0;                                                // +0x328  mpCityTerritory
-    mF32c = DAT_0168bd70;                                     // +0x32c
-    mF330 = DAT_0168bd74;                                     // +0x330
-    mF334 = DAT_0168bd78;                                     // +0x334
+    mF32c = gOriginPosition.x;                                     // +0x32c
+    mF330 = gOriginPosition.y;                                     // +0x330
+    mF334 = gOriginPosition.z;                                     // +0x334
     mF338 = DAT_01473c70;                                     // +0x338  10.0f
     mVec340.mpBegin = 0; mVec340.mpEnd = 0; mVec340.mpCapacity = 0;   // +0x340
 
@@ -10109,21 +10086,21 @@ void cCity_s00be_6310::FUN_00be6900(char bSpawnEffect)
                 }
                 if (effects->SpawnEffect(0xaec03934, 0, &effect)) {
                     cEffectDesc desc;
-                    desc.mF04 = DAT_0168c354;
-                    desc.mF08 = DAT_0168c358;
-                    desc.mF0c = DAT_0168c35c;
+                    desc.mF04 = gEffectBasePosition.x;
+                    desc.mF08 = gEffectBasePosition.y;
+                    desc.mF0c = gEffectBasePosition.z;
                     desc.mF10 = 1.0f;
 
                     Mat3 base;
-                    base.m[0] = DAT_0168c330;
-                    base.m[1] = DAT_0168c334;
-                    base.m[2] = DAT_0168c338;
-                    base.m[3] = DAT_0168c33c;
-                    base.m[4] = DAT_0168c340;
-                    base.m[5] = DAT_0168c344;
-                    base.m[6] = DAT_0168c348;
-                    base.m[7] = DAT_0168c34c;
-                    base.m[8] = DAT_0168c350;
+                    base.m[0] = gEffectBaseOrientation.xAxis.x;
+                    base.m[1] = gEffectBaseOrientation.xAxis.y;
+                    base.m[2] = gEffectBaseOrientation.xAxis.z;
+                    base.m[3] = gEffectBaseOrientation.yAxis.x;
+                    base.m[4] = gEffectBaseOrientation.yAxis.y;
+                    base.m[5] = gEffectBaseOrientation.yAxis.z;
+                    base.m[6] = gEffectBaseOrientation.zAxis.x;
+                    base.m[7] = gEffectBaseOrientation.zAxis.y;
+                    base.m[8] = gEffectBaseOrientation.zAxis.z;
                     desc.mFlags = 0;
                     desc.mCount = 0;
                     desc.mMatrix = base;
@@ -10169,7 +10146,7 @@ void cCity_s00be_6310::FUN_00be6900(char bSpawnEffect)
 // @ 0x00be6d90
 float cCity_s00be_6310::FUN_00be6d90()
 {
-    float scale = (float)mVec308.Size() * DAT_0169c1e0;
+    float scale = (float)mVec308.Size() * gPerBuildingScale;
 
     void* buf[32];
     cInlinePtrVector buildings;
@@ -11209,7 +11186,7 @@ void _E445()
     d.mnOffset = 0x31c;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057cde0;
-    g_156ea28 = d;
+    gPropDesc_miHousingAmount = d;
     d.mpName = "mFrameRate";
     d.mnId = 0x3067d14;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11221,7 +11198,7 @@ void _E445()
     d.mnOffset = 0x338;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_00acbb80;
-    g_156ea64 = d;
+    gPropDesc_mFrameRate = d;
     d.mpName = "mbIsPlayerCity";
     d.mnId = 0x3067d18;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11233,7 +11210,7 @@ void _E445()
     d.mnOffset = 0x33c;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057ce00;
-    g_156eaa0 = d;
+    gPropDesc_mbIsPlayerCity = d;
     d.mpName = "mBuildingPlacementAngleDelta";
     d.mnId = 0x3067d19;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11245,7 +11222,7 @@ void _E445()
     d.mnOffset = 0x594;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057cde0;
-    g_156eadc = d;
+    gPropDesc_mBuildingPlacementAngleDelta = d;
     d.mpName = "mBuildingPlacementRadius";
     d.mnId = 0x3067d1a;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11257,7 +11234,7 @@ void _E445()
     d.mnOffset = 0x598;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_00acbb80;
-    g_156eb18 = d;
+    gPropDesc_mBuildingPlacementRadius = d;
     d.mpName = "mAngle";
     d.mnId = 0x3067d1b;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11269,7 +11246,7 @@ void _E445()
     d.mnOffset = 0x59c;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057cde0;
-    g_156eb54 = d;
+    gPropDesc_mAngle = d;
     d.mpName = "mpCityHall";
     d.mnId = 0x3067d1c;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11281,7 +11258,7 @@ void _E445()
     d.mnOffset = 0x320;
     d.mpFn[5] = fn_00b6f550;
     d.mpFn[6] = fn_00ac8050;
-    g_156eb90 = d;
+    gPropDesc_mpCityHall = d;
     d.mpName = "mpCityWalls";
     d.mnId = 0x3067d1d;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11293,7 +11270,7 @@ void _E445()
     d.mnOffset = 0x324;
     d.mpFn[5] = fn_00b6f550;
     d.mpFn[6] = fn_00ac8050;
-    g_156ebcc = d;
+    gPropDesc_mpCityWalls = d;
     d.mpName = "mBuildings";
     d.mnId = 0x3067d1f;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11305,7 +11282,7 @@ void _E445()
     d.mnOffset = 0x340;
     d.mpFn[5] = fn_00b6f860;
     d.mpFn[6] = fn_00c6c390;
-    g_156ec08 = d;
+    gPropDesc_mBuildings = d;
     d.mpName = "mTradePartners";
     d.mnId = 0x455e96b;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11317,7 +11294,7 @@ void _E445()
     d.mnOffset = 0x55c;
     d.mpFn[5] = fn_00bdc6f0;
     d.mpFn[6] = fn_00aeacc0;
-    g_156ec44 = d;
+    gPropDesc_mTradePartners = d;
     d.mpName = "mAllegianceBucket";
     d.mnId = 0x3067d23;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11329,7 +11306,7 @@ void _E445()
     d.mnOffset = 0x5a0;
     d.mpFn[5] = fn_00d011e0;
     d.mpFn[6] = fn_00fe4be0;
-    g_156ec80 = d;
+    gPropDesc_mAllegianceBucket = d;
     d.mpName = "mAllegianceConversionDeltas";
     d.mnId = 0x4f67a4d;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11341,7 +11318,7 @@ void _E445()
     d.mnOffset = 0x5bc;
     d.mpFn[5] = fn_00d011e0;
     d.mpFn[6] = fn_00fe4be0;
-    g_156ecbc = d;
+    gPropDesc_mAllegianceConversionDeltas = d;
     d.mpName = "mAllegianceUnconversionDeltas";
     d.mnId = 0x3f19daa;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11353,7 +11330,7 @@ void _E445()
     d.mnOffset = 0x5d8;
     d.mpFn[5] = fn_00d011e0;
     d.mpFn[6] = fn_00fe4be0;
-    g_156ecf8 = d;
+    gPropDesc_mAllegianceUnconversionDeltas = d;
     d.mpName = "mRoboPopulation";
     d.mnId = 0x3067d25;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11365,7 +11342,7 @@ void _E445()
     d.mnOffset = 0x64c;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057cde0;
-    g_156ed34 = d;
+    gPropDesc_mRoboPopulation = d;
     d.mpName = "mSpeciesKey";
     d.mnId = 0x3f65134;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11377,7 +11354,7 @@ void _E445()
     d.mnOffset = 0x658;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_00ae5720;
-    g_156ed70 = d;
+    gPropDesc_mSpeciesKey = d;
     d.mpName = "mpCityTerritory";
     d.mnId = 0x3067d27;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11389,7 +11366,7 @@ void _E445()
     d.mnOffset = 0x328;
     d.mpFn[5] = fn_00b6f550;
     d.mpFn[6] = fn_00ac8050;
-    g_156edac = d;
+    gPropDesc_mpCityTerritory = d;
     d.mpName = "mVehicleSpecialty";
     d.mnId = 0x3067d29;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11401,7 +11378,7 @@ void _E445()
     d.mnOffset = 0x540;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057cde0;
-    g_156ede8 = d;
+    gPropDesc_mVehicleSpecialty = d;
     d.mpName = "mWaterFraction";
     d.mnId = 0x3d06556;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11413,7 +11390,7 @@ void _E445()
     d.mnOffset = 0x53c;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_00acbb80;
-    g_156ee24 = d;
+    gPropDesc_mWaterFraction = d;
     d.mpName = "mCulturalTargets";
     d.mnId = 0x3d5d0d0;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11425,7 +11402,7 @@ void _E445()
     d.mnOffset = 0x62c;
     d.mpFn[5] = fn_00b6f860;
     d.mpFn[6] = fn_00c6c390;
-    g_156ee60 = d;
+    gPropDesc_mCulturalTargets = d;
     d.mpName = "mbSmallCity";
     d.mnId = 0x43f1165;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11437,7 +11414,7 @@ void _E445()
     d.mnOffset = 0x519;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057ce00;
-    g_156ee9c = d;
+    gPropDesc_mbSmallCity = d;
     d.mpName = "mTurrets";
     d.mnId = 0x45040f1;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11449,7 +11426,7 @@ void _E445()
     d.mnOffset = 0x354;
     d.mpFn[5] = fn_00b6f860;
     d.mpFn[6] = fn_00c6c390;
-    g_156eed8 = d;
+    gPropDesc_mTurrets = d;
     d.mpName = "mCultureTargetInfo";
     d.mnId = 0x47fac1e;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11461,7 +11438,7 @@ void _E445()
     d.mnOffset = 0x618;
     d.mpFn[5] = fn_00bda590;
     d.mpFn[6] = fn_00b03fd0;
-    g_156ef14 = d;
+    gPropDesc_mCultureTargetInfo = d;
     d.mpName = "mCivicObjects";
     d.mnId = 0x4ac8b00;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11473,7 +11450,7 @@ void _E445()
     d.mnOffset = 0x308;
     d.mpFn[5] = fn_00b6f860;
     d.mpFn[6] = fn_00c6c390;
-    g_156ef50 = d;
+    gPropDesc_mCivicObjects = d;
     d.mpName = "mMoneyCount";
     d.mnId = 0x4ee8234;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11485,7 +11462,7 @@ void _E445()
     d.mnOffset = 0x664;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057cde0;
-    g_156ef8c = d;
+    gPropDesc_mMoneyCount = d;
     d.mpName = "mHappyCount";
     d.mnId = 0x4ee8232;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11497,7 +11474,7 @@ void _E445()
     d.mnOffset = 0x668;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057cde0;
-    g_156efc8 = d;
+    gPropDesc_mHappyCount = d;
     d.mpName = "mUnhappyCount";
     d.mnId = 0x4ee8233;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11509,7 +11486,7 @@ void _E445()
     d.mnOffset = 0x66c;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057cde0;
-    g_156f004 = d;
+    gPropDesc_mUnhappyCount = d;
     d.mpName = "mNewBuildings";
     d.mnId = 0x4b6fccb;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11521,7 +11498,7 @@ void _E445()
     d.mnOffset = 0x670;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057cde0;
-    g_156f040 = d;
+    gPropDesc_mNewBuildings = d;
     d.mpName = "mUnused2";
     d.mnId = 0x4d95950;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11533,7 +11510,7 @@ void _E445()
     d.mnOffset = 0x674;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057cde0;
-    g_156f07c = d;
+    gPropDesc_mUnused2 = d;
     d.mpName = "mFinalIncome";
     d.mnId = 0x4b6fccc;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11545,7 +11522,7 @@ void _E445()
     d.mnOffset = 0x678;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057cde0;
-    g_156f0b8 = d;
+    gPropDesc_mFinalIncome = d;
     d.mpName = "mUnused3";
     d.mnId = 0x4b6fccd;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11557,7 +11534,7 @@ void _E445()
     d.mnOffset = 0x67c;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057cde0;
-    g_156f0f4 = d;
+    gPropDesc_mUnused3 = d;
     d.mpName = "mUnused4";
     d.mnId = 0x4b6fcce;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11569,7 +11546,7 @@ void _E445()
     d.mnOffset = 0x680;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057cde0;
-    g_156f130 = d;
+    gPropDesc_mUnused4 = d;
     d.mpName = "mPartyOn";
     d.mnId = 0x4c82b62;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11581,7 +11558,7 @@ void _E445()
     d.mnOffset = 0x698;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057ce00;
-    g_156f16c = d;
+    gPropDesc_mPartyOn = d;
     d.mpName = "mRiotOn";
     d.mnId = 0x4c82b63;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11593,7 +11570,7 @@ void _E445()
     d.mnOffset = 0x6c0;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057ce00;
-    g_156f1a8 = d;
+    gPropDesc_mRiotOn = d;
     d.mpName = "mCapturePercent";
     d.mnId = 0x4c82b64;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11605,7 +11582,7 @@ void _E445()
     d.mnOffset = 0x748;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_00acbb80;
-    g_156f1e4 = d;
+    gPropDesc_mCapturePercent = d;
     d.mpName = "mCaptureID";
     d.mnId = 0x4c82b65;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11617,7 +11594,7 @@ void _E445()
     d.mnOffset = 0x74c;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_00675ca0;
-    g_156f220 = d;
+    gPropDesc_mCaptureID = d;
     d.mpName = "mConvertPercent";
     d.mnId = 0x4c82b66;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11629,7 +11606,7 @@ void _E445()
     d.mnOffset = 0x750;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_00acbb80;
-    g_156f25c = d;
+    gPropDesc_mConvertPercent = d;
     d.mpName = "mConvertID";
     d.mnId = 0x4c82b67;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11641,7 +11618,7 @@ void _E445()
     d.mnOffset = 0x754;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_00675ca0;
-    g_156f298 = d;
+    gPropDesc_mConvertID = d;
     d.mpName = "mBuyPercent";
     d.mnId = 0x4c82b68;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11653,7 +11630,7 @@ void _E445()
     d.mnOffset = 0x758;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_00acbb80;
-    g_156f2d4 = d;
+    gPropDesc_mBuyPercent = d;
     d.mpName = "mBuyID";
     d.mnId = 0x4c82b69;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11665,7 +11642,7 @@ void _E445()
     d.mnOffset = 0x75c;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_00675ca0;
-    g_156f310 = d;
+    gPropDesc_mBuyID = d;
     d.mpName = "mFirstHarvester";
     d.mnId = 0x51de1d1;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11677,7 +11654,7 @@ void _E445()
     d.mnOffset = 0x760;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057ce00;
-    g_156f34c = d;
+    gPropDesc_mFirstHarvester = d;
     d.mpName = "mDeferredEvents";
     d.mnId = 0x664d7a7;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11689,7 +11666,7 @@ void _E445()
     d.mnOffset = 0x7f8;
     d.mpFn[5] = fn_00bda660;
     d.mpFn[6] = fn_00f29650;
-    g_156f388 = d;
+    gPropDesc_mDeferredEvents = d;
     d.mpName = "mNpcBuildingAlignment";
     d.mnId = 0x670adc1;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11701,7 +11678,7 @@ void _E445()
     d.mnOffset = 0x7f4;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057cde0;
-    g_156f3c4 = d;
+    gPropDesc_mNpcBuildingAlignment = d;
     d.mpName = "mModificationHandleLevel";
     d.mnId = 0x689d1c0;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11713,7 +11690,7 @@ void _E445()
     d.mnOffset = 0x2e8;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_00675ca0;
-    g_156f400 = d;
+    gPropDesc_mModificationHandleLevel = d;
     d.mpName = "mModificationHandleTexture";
     d.mnId = 0x689d1c1;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11725,7 +11702,7 @@ void _E445()
     d.mnOffset = 0x2ec;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_00675ca0;
-    g_156f43c = d;
+    gPropDesc_mModificationHandleTexture = d;
     d.mpName = "mbSkipCaptureCinematic";
     d.mnId = 0x68dd9cc;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11737,7 +11714,7 @@ void _E445()
     d.mnOffset = 0x762;
     d.mpFn[5] = fn_00b1fbf0;
     d.mpFn[6] = fn_0057ce00;
-    g_156f478 = d;
+    gPropDesc_mbSkipCaptureCinematic = d;
     d.mpName = "mMessiahTimer";
     d.mnId = 0x68dda9f;
     d.mnZero0 = 0; d.mnZero1 = 0;
@@ -11749,7 +11726,7 @@ void _E445()
     d.mnOffset = 0x770;
     d.mpFn[5] = fn_00ae3310;
     d.mpFn[6] = fn_00ac8050;
-    g_156f4b4 = d;
+    gPropDesc_mMessiahTimer = d;
 }
 
 struct Be4kVec { void** begin; void** cur; void** cap; };
