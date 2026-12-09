@@ -24,6 +24,7 @@ extern "C" char g_1601760[];
 #include "SP/cPropertyList.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/cGameData.h"
+#include "SP/cPlayerViews.h"
 using SP::cSPTimer;
 using EA::Random::RandomLinearCongruential;
 
@@ -65,11 +66,6 @@ struct cStreamObj {
 struct cOutStream {
     PV8
     virtual cStreamObj* GetStreamObj();     // +0x20
-};
-class cGonzagoTimer {
-public:
-    uint8_t pad00[8];
-    void Destroy();                         // 0x00b638b0
 };
 struct cSpaceEvent {
     void* mv00;                 // +0x00
@@ -447,9 +443,8 @@ struct cStarRefVec {                     // vector<EA::AutoRefCount<cStarRecord>
   void* mpCap;                           // 0x08
   void* FUN_01011cc0(StarVec* stars);    // 0x01011cc0
 };
-struct cTerrainSphere_s0101_37b0 {
+struct cTerrainSphere_s0101_37b0 : SP::cPlayer_s00c7_7380 {   // the object at the noun manager +0x74 is the player
   float GetTerrainRadius();              // 0x00c75c30
-  u8    FUN_00c77410();                  // 0x00c77410
 };
 struct cTerrainEditor_s0101_37b0 {
   cTerrainSphere_s0101_37b0* GetCurrentTerrainSphere(u32 key);  // 0x00f67d90
@@ -904,7 +899,7 @@ bool sCompareGrobShockData(void* a, void* b)
 void* DestroyTimerRange(void* first, void* last, void* dest)
 {
     while (first != last) {
-        ((cGonzagoTimer*)((char*)first + 8))->Destroy();
+        ((cGonzagoTimer*)((char*)first + 8))->~cGonzagoTimer();
         first = (char*)first + 0x28;
         dest = (char*)dest + 0x28;
     }
@@ -1651,7 +1646,7 @@ void cSimulatorUniverse_s0101_37b0::UpdateAwareness(u32 elapsedLo, u32 elapsedHi
     mAwareness_158 = 0;
 
   cTerrainSphere_s0101_37b0* sphere = NounManager()->GetCurrentTerrainSphere(0x24446c70);
-  u8 allow = sphere->FUN_00c77410();
+  u8 allow = sphere->IsSpace();
 
   FloatMap* map = &mFloatMap_17c;
   for (MapNode* node = map->Begin(); node != map->End(); node = RBTreeIncrement(node)) {

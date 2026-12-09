@@ -22,6 +22,7 @@ extern "C" char g_169451c[];
 #pragma intrinsic(_ReadWriteBarrier)
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "SP/cCombatant.h"
 #include "SP/cGameData.h"
 #include "SP/cGameNounManager.h"
@@ -50,7 +51,6 @@ extern "C" void __cdecl FUN_013c4150();
 // ---- items of slice s00c73cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_13eb1bc;   // 0x013eb1bc
 void* NounManager();                                                       // 0x00b3d300
-void* FUN_00f47380(void* p);                                               // 0x00f47380 operator delete[]
 void* FUN_01021260();                                                      // 0x01021260
 void  GetPropertyAsKey(void* obj, int key, void* out);                     // 0x006a1250
 void  RemoveArtifact(void* a, void* b, void* c);                           // 0x00c71160
@@ -59,7 +59,6 @@ struct SpaceCombatTuning { float GetColonyObjectHealth(); };               // 0x
 struct cCombatant { void TakeHit(float d, int a, int b, int c, int e); };  // 0x00bfcdd0
 struct NounMgr {                   // SP::NounManager() result
     void* GetCurrentTerrainSphere();   // 0x00f67d90  returns this->+0x74
-    void* FUN_00b25f40(int id);        // 0x00b25f40
     void  RemoveNoun(void* noun);      // 0x00b225d0
 };
 struct MovableOrn { void cMovOrnCtor(); void cMovOrnDtor(); void FUN_00c69030(); };
@@ -284,7 +283,7 @@ void* cToolObject::FUN_00c749e0(unsigned char flag)
     mVtbl5d0 = (void*)g_14727c8;
     ((MovableOrn*)this)->cMovOrnDtor();
     if (flag & 1)
-        FUN_00f47380(this);
+        operator delete[](this);
     return this;
 }
 
