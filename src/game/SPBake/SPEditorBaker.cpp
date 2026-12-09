@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/SlotMessage.h"
+#include "EA/RefCountTemplate.h"
 #include "SP/cJob.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -2325,7 +2327,6 @@ extern void* EASTL_allocator_allocate(uint32_t size, const char* name, uint32_t,
 // that with __fastcall plus an unused EDX filler.
 extern bool  FUN_00401d90(const ResourceKey_s0040_a170* k);                              // cdecl, 1 arg
 extern void* __fastcall FUN_00423110(void* self, int, uint32_t);                          // ctor (ret 4)
-extern void* __fastcall FUN_00421c80(void* self, int, uint32_t);                          // ctor (ret 4)
 extern bool  __fastcall FUN_006a25a0(void* self, int, uint32_t);                          // ret 4
 extern void  FUN_0068c700(ResourceKey_s0040_a170* k, int);
 extern void  FUN_0068c6d0(ResourceKey_s0040_a170* k, uint32_t, int);
@@ -2335,7 +2336,6 @@ extern void  __fastcall FUN_00401ef0(void* self, int, const ResourceKey_s0040_a1
 extern void  __fastcall FUN_00401f20(void* self);                                          // KeyedRecord dtor
 extern void* __fastcall FUN_005658b0(void* self);                                          // *(void**)self
 extern void  __fastcall FUN_004063d0(void* self, int, const KeyedRecord_s0040_a170* src);   // copy ctor (ret 4)
-extern void  __fastcall FUN_00453540(void* self);                                          // release
 struct Notifier {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5();
@@ -5174,7 +5174,6 @@ virtual void v7();
 virtual void v8();
     virtual bool GetProperty(uint32_t propertyID, Property_s0040_aeb0*& result);  // +0x24
 };
-void* __cdecl FUN_00f473a0(int size, const char* tag, int a, int b, int c, int d);
 struct EditorRefSlot {               // { object pointer, released via its vtable or 0x453540 }
     void* mpObject;                  // +0x00
     void* GetRaw();                  // 0x0041d900
@@ -6729,7 +6728,6 @@ struct ThreadedHolder {
 // ---- items of slice s0042f160 end
 
 // ---- items of slice s004157d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void*   __cdecl FUN_00f473a0(uint32_t size, const char* name, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // 0x00f473a0
 extern char    __cdecl FUN_006a25a0();                  // 0x006a25a0
 extern void    __cdecl FUN_00471830(void* a, void* b);  // 0x00471830
 extern char    __cdecl FUN_004204f0();                  // 0x004204f0
@@ -6818,7 +6816,7 @@ extern char    __cdecl FUN_004bafc0(void* msg, Target_s0041_57d0** out);        
 extern void*   __cdecl FUN_004186c0(void* a, void* b, Target_s0041_57d0** out);            // 0x004186c0
 inline void* Msg_s0041_57d0::operator new(unsigned size, const char* name)
 {
-    return FUN_00f473a0((uint32_t)size, name, 0u, 0u, 0u, 0u);
+    return operator new[](size, name, 0, 0u, 0, 0);
 }
 #define ASSIGN_REF(dst, src) \
     do { \
@@ -6842,7 +6840,7 @@ inline void* Msg_s0041_57d0::operator new(unsigned size, const char* name)
 #define RELEASE_JOB(t) do { if (t) ((int(__thiscall*)(void*))FUN_00690120)(t); } while (0)
 #define NEW_HMSG_s0041_57d0(var, idv) \
     Msg_s0041_57d0* tmp##var; \
-    void* raw##var = FUN_00f473a0(0x40u, kEditorAllocName, 0u, 0u, 0u, 0u); \
+    void* raw##var = operator new[](0x40u, kEditorAllocName, 0, 0u, 0, 0); \
     if (raw##var) { \
         ((Msg_s0041_57d0*)raw##var)->s.id30 = (idv); \
         ((Msg_s0041_57d0*)raw##var)->Base2Init(); \
@@ -7826,9 +7824,9 @@ void EditorList::ApplyEntry(const ResourceKey_s0040_a170* key, const KeyFlags* i
         void* mod = mem ? FUN_00401e40(mem) : 0;
         if (mod != (void*)rec.v[5]) {               // intrusive-ptr assign into rec.v[5]
             if (mod) ++*(uint32_t*)((char*)mod + 4);
-            void* old = (void*)rec.v[5];
+            EA::RefCountTemplate<int>* old = (EA::RefCountTemplate<int>*)rec.v[5];
             rec.v[5] = (uint32_t)mod;
-            if (old) FUN_00453540(old);
+            if (old) old->Release();
         }
         FUN_00401ef0(mod, 0, key);                  // modifier takes a copy of the key
         rec.v[0] = key->instance;
@@ -7904,13 +7902,13 @@ bool EditorList::HandleKey(const ResourceKey_s0040_a170* key, const KeyFlags* in
         handled = Accept(&k, (info->flags & 0x100) != 0);
 
     if (handled) {
-        uint32_t* msg = (uint32_t*)EASTL_allocator_allocate(0x40, "Editor", 0, 0, 0, 0);
-        if (msg) msg = (uint32_t*)FUN_00421c80(msg, 0, 0x695e243);
-        msg[2]  = key->instance;
-        msg[4]  = key->group;
-        msg[6]  = key->type;
-        msg[8]  = info->id;
-        msg[10] = 0;
+        SlotMessage* msg = (SlotMessage*)EASTL_allocator_allocate(0x40, "Editor", 0, 0, 0, 0);
+        if (msg) msg = msg->Construct(0x695e243);
+        msg->body[0] = key->instance;
+        msg->body[2] = key->group;
+        msg->body[4] = key->type;
+        msg->body[6] = info->id;
+        msg->body[8] = 0;
         GetNotifier()->Post(0x695e243, msg, 0, 0);
         return true;
     }
@@ -8101,8 +8099,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
     // fresh ListAbility, a non-empty one is truncated to its first entry
     // ------------------------------------------------------------------
     if (keys.empty()) {
-        ListAbility* listAbility = (ListAbility*)FUN_00f473a0(
-            0x58, kEditorAllocName, 0, 0, 0, 0);
+        ListAbility* listAbility = (ListAbility*)operator new[](0x58, kEditorAllocName, 0, 0u, 0, 0);
         if (listAbility != 0) {
             listAbility->Ctor();                 // 0x0040d160 ListAbility ctor
             _InterlockedIncrement((volatile long*)&listAbility->mRefCount);
@@ -8224,8 +8221,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
                     tagObj = (TagObject*)node[1];
                 }
 
-                PartAbilitySlot* slot = (PartAbilitySlot*)FUN_00f473a0(
-                    0x1c, kEditorAllocName, 0, 0, 0, 0);
+                PartAbilitySlot* slot = (PartAbilitySlot*)operator new[](0x1c, kEditorAllocName, 0, 0u, 0, 0);
                 if (slot != 0) {
                     slot->Ctor();                  // 0x0077d1d0
                     _InterlockedIncrement((volatile long*)&slot->mPad04);
@@ -8245,8 +8241,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
                     if (data213 != 0) {
                         ColorKey color;
                         color.Ctor();                // 0x0040cf60
-                        Ability20* a = (Ability20*)FUN_00f473a0(
-                            0x20, kEditorAllocName, 0, 0, 0, 0);
+                        Ability20* a = (Ability20*)operator new[](0x20, kEditorAllocName, 0, 0u, 0, 0);
                         if (a != 0) {
                             a->Ctor(0x210, 0x14, 0);
                             a->mField0c = 2;
@@ -8261,8 +8256,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
                         for (int k = 0; k < 8; k++) {
                             twoEntries[k] = *(uint32_t*)((char*)data213 + k * 4);
                         }
-                        AbilityData* data = (AbilityData*)FUN_00f473a0(
-                            0x2c, kEditorAllocName, 0, 0, 0, 0);
+                        AbilityData* data = (AbilityData*)operator new[](0x2c, kEditorAllocName, 0, 0u, 0, 0);
                         if (data != 0) {
                             data->Ctor(twoEntries);  // 0x0041d490
                             slot->Push((int)data);
@@ -8272,8 +8266,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
                 else {
                     ColorKey color;
                     color.Ctor();                    // 0x0040cf60
-                    Ability20* a = (Ability20*)FUN_00f473a0(
-                        0x20, kEditorAllocName, 0, 0, 0, 0);
+                    Ability20* a = (Ability20*)operator new[](0x20, kEditorAllocName, 0, 0u, 0, 0);
                     if (a != 0) {
                         a->Ctor(0x210, 0x14, 0);
                         a->mField0c = 2;
@@ -8293,8 +8286,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
                     twoEntries[5] = *(uint32_t*)((char*)data212 + 0x14);
                     twoEntries[6] = *(uint32_t*)((char*)data212 + 0x18);
                     twoEntries[7] = 0x3f800000;
-                    AbilityData* data = (AbilityData*)FUN_00f473a0(
-                        0x2c, kEditorAllocName, 0, 0, 0, 0);
+                    AbilityData* data = (AbilityData*)operator new[](0x2c, kEditorAllocName, 0, 0u, 0, 0);
                     if (data != 0) {
                         data->Ctor(twoEntries);      // 0x0041d490
                         slot->Push((int)data);
@@ -8343,8 +8335,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
                             }
                         }
                         if (res != 0) {
-                            SlotAbility* sa = (SlotAbility*)FUN_00f473a0(
-                                0x70, kEditorAllocName, 0, 0, 0, 0);
+                            SlotAbility* sa = (SlotAbility*)operator new[](0x70, kEditorAllocName, 0, 0u, 0, 0);
                             if (sa != 0) {
                                 sa->Ctor();               // 0x0040d010
                                 sa->SetResource(0, res);  // 0x0077cb10
