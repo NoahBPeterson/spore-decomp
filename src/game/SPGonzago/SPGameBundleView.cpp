@@ -20,7 +20,6 @@ typedef unsigned short     u16;
 typedef unsigned int       u32;
 void* operator new(u32 size, u32 tag, int a, int b, int c, int d);
 void* operator new(u32 size, const char* tag, int a, int b, int c, int d);
-extern const char g_1460d64[];
 struct Vec3 {
     float x, y, z;
     Vec3() {}
@@ -327,7 +326,7 @@ Vec3* SP::cEffectView::ComputeFade(Vec3* out, int& ok, void* c)
 // @ 0x00e8cec0
 SP::cEffectView* SP::cEffectView::CreateFor(cAnimatingCreature_s00e8_c120* c)
 {
-    void* memory = operator new(sizeof(cEffectView), g_1460d64, 0, 0, 0, 0);
+    void* memory = operator new(sizeof(cEffectView), "Simulator/cBundleView", 0, 0, 0, 0);
     cEffectView* view;
     if (memory)
         view = ((cEffectView*)memory)->Initialize();
