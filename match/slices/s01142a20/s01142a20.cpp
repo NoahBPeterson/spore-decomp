@@ -32,7 +32,7 @@ extern "C" int   g_16e817c;       // 0x16e817c
 extern "C" int   g_16f1700;       // 0x16f1700
 extern "C" bool  g_16e7c1c;       // 0x16e7c1c  callbacks-enabled flag
 extern "C" uint8_t g_16e7c23;     // 0x16e7c23
-extern "C" void* g_sndvoices;     // 0x16e7c78  voice record array (0x84)
+extern "C" void* g_sndvoices;     // 0x16e7c78  voice record array (0x84); retail 0x011433b0 adds it at its use (a cl 15.00 row)
 extern "C" uint8_t g_15bffe0[];   // 0x15bffe0
 extern "C" uint8_t g_15bfee0[];   // 0x15bfee0
 extern "C" float g_tab300[];      // 0x14cb300  packed (E0,E1) float pairs, 16 entries
@@ -361,8 +361,7 @@ extern "C" void FUN_011433b0(int index)
         }
         *(int16_t*)(v + 0x7e) = (int16_t)iSNDdetunetolinear((uint32_t)pitch);
     }
-    *(int16_t*)(v + 0x82) = (int16_t)(((uint32_t)*(uint16_t*)(v + 0x80)
-                                       * (uint32_t)*(uint16_t*)(v + 0x7e)) >> 0xc);
+    *(int16_t*)(v + 0x82) = (int16_t)((*(uint16_t*)(v + 0x80) * *(uint16_t*)(v + 0x7e)) >> 0xc);
 }
 
 // ===========================================================================
