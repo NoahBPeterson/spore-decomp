@@ -372,10 +372,6 @@ struct Small7 { uint32_t d[7]; uint8_t b; void* Init(); };
 
 // ---- hand-kept items of s00745ac0 begin (functions of this slice that mig7 skips stay in the TU and need them; rewrite.py drops items only they use)
     extern float g_f1485720; // 0x01485720
-    extern float g_f140d674; // 0x0140d674
-    extern float g_f162eb0c; // 0x0162eb0c
-    extern float g_f162eb10; // 0x0162eb10
-    extern float g_f162eb14; // 0x0162eb14
     extern float g_f162ec38; // 0x0162ec38
 struct cSPTransform_s0074_5ac0;
 struct cSPBoundingBox_s0074_5ac0 {
@@ -422,9 +418,13 @@ struct FloatKeyLess { bool operator()(const FloatKeyPair& a, const FloatKeyPair&
 struct FloatKeyGreater { bool operator()(const FloatKeyPair& a, const FloatKeyPair& b) const { return a[1] > b[1]; } };
 void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int flags, int align,
                                        const char* file, int line);   // 0x00f473a0
-extern float g_f162eb0c, g_f162eb10, g_f162eb14, g_f162ec38, g_f1485720; // 0x0162eb0c
-extern float g_f1537ab0, g_f1537ab4, g_f1537ab8, g_f13eb1bc, g_f140d674;
-extern float g_m162ec4c;                                             // 0x0162ec4c
+struct Vec3f { float x, y, z; };
+struct Mat3f { float m[9]; };
+Vec3f gZeroVec3;     // zero vector: default translation of every transform
+Mat3f gIdentity3;    // identity rotation: default rotation of every transform
+extern const float kFloatMax = 3.402823466e+38f;   // "no distance found yet" start value
+extern float g_f162ec38, g_f1485720;
+extern float g_f1537ab0, g_f1537ab4, g_f1537ab8, g_f13eb1bc;
 void Matrix3_Assign(void* dst, const void* src);                      // 0x0041cb40
 void cSPTransform_Assign(cSPTransform_s0074_5ac0* dst, const cSPTransform_s0074_5ac0* src); // 0x00537dc0
 void BoundingBox_TransformBy(cSPBoundingBox_s0074_5ac0* box, const cSPTransform_s0074_5ac0* xf); // 0x00409dd0
@@ -671,7 +671,6 @@ static inline void CopyElem3C74(RCElem3C74* d, const RCElem3C74* s)
 
 // ---- hand-kept items of s00748800 begin (functions of this slice that mig7 skips stay in the TU and need them; rewrite.py drops items only they use)
 extern int g_appProps;     // 0x015fd918
-extern float g_f162ec4c[9];   // 0x0162ec4c
 #pragma pack(push, 4)
 #pragma pack(pop)
 struct cSPTransform_s0074_8800 {
@@ -728,13 +727,12 @@ struct QXform {
     QXform();
     QXform& operator=(const QXform&);     // 0x00537dc0
 };
-extern const float g_f140d674_s0074_8800;   // 0x0140d674
 QXform::QXform()
 {
     mFlags = 0; mCount = 0;
-    mTranslation.x = g_f162eb0c; mTranslation.y = g_f162eb10; mTranslation.z = g_f162eb14;
+    mTranslation.x = gZeroVec3.x; mTranslation.y = gZeroVec3.y; mTranslation.z = gZeroVec3.z;
     mScale = g_f1485720;
-    for (int i = 0; i < 9; ++i) mRot[i] = g_f162ec4c[i];
+    for (int i = 0; i < 9; ++i) mRot[i] = gIdentity3.m[i];
 }
 struct QNode {
     QNode* mNext;                        // 0x00
@@ -934,8 +932,6 @@ struct cLoadQueue {
     ~cLoadQueue();
 };
 }
-struct Vec3f { float x, y, z; };
-struct Mat3f { float m[9]; };
 struct FloatField {                              // float member assigned through a user operator=
     float v;
     FloatField& operator=(const float& o) { v = o; return *this; }
@@ -1035,8 +1031,6 @@ struct ModelRec {                               // model record passed to Update
     char pad11c[0x129 - 0x11c];
     uint8_t mCount129;                          // +0x129
 };
-extern const Mat3f gIdentity3;      // 0x0162ec4c
-extern const Vec3f gZeroVec3;       // 0x0162eb0c
 static __forceinline float Len3(const Vec3f& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
 static __forceinline const float& MaxF(const float& a, const float& b) { return (a < b) ? b : a; }
 __forceinline const float* ValFloat(Property* p);  // 0x0074b760 (defined below; used by a stub's inline body)
@@ -2637,8 +2631,7 @@ struct PickSrc { unsigned short f0, f1; float a, b, c; int d; float rot[9]; };
 // ---- items of slice s00748800 end
 
 // ---- items of slice s0074a290 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_162eb0c, g_162eb10, g_162eb14, g_1485720;
-extern char g_162ec4c[];
+extern float g_1485720;
 extern void __cdecl PropGetTransforms(void* list, unsigned key, int* count, void* out);  // 0x6a0c30
 extern "C" void* __cdecl GfxAlloc(unsigned size, const char* name, int, int, int, int);  // 0xf473a0
 extern bool __cdecl CreateModelInstance(unsigned id, unsigned idx, void** out, unsigned flags); // 0x754ba0
@@ -2897,8 +2890,7 @@ struct QueueSlot_lq {
 };
 struct Matrix3_41cb40 { float m[9]; void Assign(const void* src); };   // 0x0041cb40
 struct ArrayHolder_7535d0 { void* mArray; void Init(int count); };     // 0x007535d0
-extern float g_f162eb0c, g_f162eb10, g_f162eb14, g_f1485720;
-extern char  g_m162ec4c_s0075_3270[];
+extern float g_f1485720;
 struct CspElem_753770 {
   void*        mpObject;    // +0x00
   uint32_t     mFlags;      // +0x04
@@ -4354,9 +4346,9 @@ DrawRecord* DrawRecord_Ctor(DrawRecord* self, void* owner)
     self->mFlags = 0;
     self->mA = 0;
     self->mB = 0;
-    self->mPos.x = g_f162eb0c;
-    self->mPos.y = g_f162eb10;
-    self->mPos.z = g_f162eb14;
+    self->mPos.x = gZeroVec3.x;
+    self->mPos.y = gZeroVec3.y;
+    self->mPos.z = gZeroVec3.z;
     self->mScale = g_f1485720;
     Matrix3_Assign(self->mRotation, &g_f162ec38);
     self->mR0 = 0;
@@ -4377,8 +4369,8 @@ DrawRecord* DrawRecord_Ctor(DrawRecord* self, void* owner)
     self->mF4 = g_f1485720;
     self->mF5 = g_f1485720;
     self->mF6 = g_f1485720;
-    self->mF7 = g_f140d674;
-    self->mF8 = g_f140d674;
+    self->mF7 = kFloatMax;
+    self->mF8 = kFloatMax;
     self->mLast = 0;
     return self;
 }
@@ -4387,13 +4379,13 @@ DrawRecord* DrawRecord_Ctor(DrawRecord* self, void* owner)
 bool FilterModelFrustum(CullModel* model, void* culler, FrustumFilterArg* arg)
 {
     cSPTransform_s0074_5ac0 local;
-    local.mTranslation.x = g_f162eb0c;
-    local.mTranslation.y = g_f162eb10;
+    local.mTranslation.x = gZeroVec3.x;
+    local.mTranslation.y = gZeroVec3.y;
     local.mModificationCount = 0;
-    local.mTranslation.z = g_f162eb14;
+    local.mTranslation.z = gZeroVec3.z;
     local.mFlags = 0;
     local.mScale = g_f1485720;
-    ((Matrix33*)local.mRotation)->Assign(&g_m162ec4c);
+    ((Matrix33*)local.mRotation)->Assign(&gIdentity3);
 
     if (!(model->mFlags & 1))
         return 1;
@@ -4805,9 +4797,9 @@ Rec48::Rec48()
     c = 0;
     d = 0;
     e = 0;
-    pos.x = g_f162eb0c;
-    pos.y = g_f162eb10;
-    pos.z = g_f162eb14;
+    pos.x = gZeroVec3.x;
+    pos.y = gZeroVec3.y;
+    pos.z = gZeroVec3.z;
     scale = g_f1485720;
     rot.Assign(&g_f162ec38);
     f = 1;
@@ -4827,9 +4819,9 @@ void FUN_00746e50(void* self, void* owner)
     *(void**)(b + 0xe0) = 0;
     *(short*)(b + 0xe6) = 0;
     *(short*)(b + 0xe4) = 0;
-    *(float*)(b + 0xe8) = g_f162eb0c;
-    *(float*)(b + 0xec) = g_f162eb10;
-    *(float*)(b + 0xf0) = g_f162eb14;
+    *(float*)(b + 0xe8) = gZeroVec3.x;
+    *(float*)(b + 0xec) = gZeroVec3.y;
+    *(float*)(b + 0xf0) = gZeroVec3.z;
     *(float*)(b + 0xf4) = g_f1485720;
     Matrix3_Assign(b + 0xf8, &g_f162ec38);
     *(float*)(b + 0x11c) = g_f1485720;
@@ -5532,9 +5524,9 @@ int FilterModelSphere(CullModel_s0074_7920* model, float* pos, SphereArg* arg)
     unsigned char b = ((arg->f & 1) && ((model->mFlags >> 8) & 1)) ? model->mC0 : arg->e;
     cSPTransform_s0074_7920 local;
     memset(&local, 0, sizeof(local));
-    local.mTranslation.x = g_f162eb0c;
-    local.mTranslation.y = g_f162eb10;
-    local.mTranslation.z = g_f162eb14;
+    local.mTranslation.x = gZeroVec3.x;
+    local.mTranslation.y = gZeroVec3.y;
+    local.mTranslation.z = gZeroVec3.z;
     local.mScale = g_f1485720;
     Matrix3_Assign(local.mRotation, &g_f162ec38);
     cSPTransform_Assign(&local, model->mTransform);
@@ -5568,9 +5560,9 @@ int FilterModelSphere2(CullModel_s0074_8800* model, float* pos, SphereArg* arg)
 
     cSPTransform_s0074_8800 local;
     memset(&local, 0, sizeof(local));
-    local.mTranslation.x = g_f162eb0c;
-    local.mTranslation.y = g_f162eb10;
-    local.mTranslation.z = g_f162eb14;
+    local.mTranslation.x = gZeroVec3.x;
+    local.mTranslation.y = gZeroVec3.y;
+    local.mTranslation.z = gZeroVec3.z;
     local.mScale = g_f1485720;
     Matrix3_Assign(local.mRotation, &g_f162ec38);
     cSPTransform_Assign(&local, model->mTransform);
@@ -5650,7 +5642,7 @@ int FUN_00748ad0(float* a, int b, unsigned short* src, int param_4, int param_5,
 void* cModelWorld_s0074_8800::FindClosest(int a, int b, float* outDist, QueryArg* q)
 {
     QNode* bestM = 0;
-    float best = g_f140d674_s0074_8800;
+    float best = kFloatMax;
     if (mCountA == mCountB ||
         *(int*)(*(int*)(g_appProps + 0x3c) + 0x2c) < 2) {
         QNode* anchor = &mList;
@@ -5691,9 +5683,9 @@ int FindModelsInFrustum(const void* frustumA, const void* frustumB, CMWModel* mo
 
     cSPTransform_s0074_9370 local;
     memset(&local, 0, sizeof(local));
-    local.mTranslation.x = g_f162eb0c;
-    local.mTranslation.y = g_f162eb10;
-    local.mTranslation.z = g_f162eb14;
+    local.mTranslation.x = gZeroVec3.x;
+    local.mTranslation.y = gZeroVec3.y;
+    local.mTranslation.z = gZeroVec3.z;
     local.mScale = g_f1485720;
     Matrix3_Assign(local.mRotation, &g_f162ec38);
     cSPTransform_Assign(&local, model->mTransform);
@@ -5744,9 +5736,9 @@ int PickAgainstModel(float* pos, float radius, CMWModel* model, FilterArg* arg)
 
     cSPTransform_s0074_9370 local;
     memset(&local, 0, sizeof(local));
-    local.mTranslation.x = g_f162eb0c;
-    local.mTranslation.y = g_f162eb10;
-    local.mTranslation.z = g_f162eb14;
+    local.mTranslation.x = gZeroVec3.x;
+    local.mTranslation.y = gZeroVec3.y;
+    local.mTranslation.z = gZeroVec3.z;
     local.mScale = g_f1485720;
     Matrix3_Assign(local.mRotation, &g_f162ec38);
     cSPTransform_Assign(&local, model->mTransform);
@@ -5789,9 +5781,9 @@ int FUN_0074a070(float* pos, CMWModel* model, FilterArg* arg)
 
     cSPTransform_s0074_9370 local;
     memset(&local, 0, sizeof(local));
-    local.mTranslation.x = g_f162eb0c;
-    local.mTranslation.y = g_f162eb10;
-    local.mTranslation.z = g_f162eb14;
+    local.mTranslation.x = gZeroVec3.x;
+    local.mTranslation.y = gZeroVec3.y;
+    local.mTranslation.z = gZeroVec3.z;
     local.mScale = g_f1485720;
     Matrix3_Assign(local.mRotation, &g_f162ec38);
     cSPTransform_Assign(&local, model->mTransform);
@@ -5876,11 +5868,11 @@ void SP::cModelWorld_s0074_a290_s0074_a290::SetExternalEffectsTransform(void* a,
             } else {
                 rec->xf.f0 = 0;
                 rec->xf.f2 = 0;
-                rec->xf.f4 = g_162eb0c;
-                rec->xf.f8 = g_162eb10;
-                rec->xf.fc = g_162eb14;
+                rec->xf.f4 = gZeroVec3.x;
+                rec->xf.f8 = gZeroVec3.y;
+                rec->xf.fc = gZeroVec3.z;
                 rec->xf.f10 = g_1485720;
-                *(Matrix3_s0074_a290*)&rec->xf.m[0] = *(Matrix3_s0074_a290*)g_162ec4c;
+                *(Matrix3_s0074_a290*)&rec->xf.m[0] = *(Matrix3_s0074_a290*)&gIdentity3;
                 arg = (char*)a + 8;
             }
             ((void(__thiscall*)(void*, void*))VT(obj)[0x18 / 4])(obj, arg);
@@ -5994,11 +5986,11 @@ bool SP::cModelWorld_s0074_a290_s0074_a290::GetBakedMeshes2(void* model, void* a
         *out = r;
         r.f0 = 0;
         r.f2 = 0;
-        r.f4 = g_162eb0c;
-        r.f8 = g_162eb10;
-        r.fc = g_162eb14;
+        r.f4 = gZeroVec3.x;
+        r.f8 = gZeroVec3.y;
+        r.fc = gZeroVec3.z;
         r.f10 = g_1485720;
-        ((Matrix3_s0074_a290*)&r.m[0])->Assign((const void*)g_162ec4c);
+        ((Matrix3_s0074_a290*)&r.m[0])->Assign(&gIdentity3);
         cModelInstance_s0074_a290_s0074_a290* inst = *(cModelInstance_s0074_a290_s0074_a290**)(base + 0x9c);
         return inst->BuildBaked(&r, arg2);
     }
@@ -8026,11 +8018,11 @@ void* CspElem_753770::Init(void* p0, void* p1)
   mFlags = 0;
   m8 = 0;
   ma = 0;
-  m0c = g_f162eb0c;
-  m10 = g_f162eb10;
-  m14 = g_f162eb14;
+  m0c = gZeroVec3.x;
+  m10 = gZeroVec3.y;
+  m14 = gZeroVec3.z;
   m18 = g_f1485720;
-  m1c.Assign(&g_m162ec4c_s0075_3270);
+  m1c.Assign(&gIdentity3);
   m40 = 0;
   m44.Init((int)p1);
   mFlags |= 0x80000000u;
