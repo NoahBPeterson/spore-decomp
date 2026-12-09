@@ -40,6 +40,8 @@ extern char sz_file_13ebb38[]; // 0x013ebb38 "...allocator.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cCityTerritory.h"
 #include "SP/cSPCreatureBase.h"
+#include "nSPCreatureAnim/RetailCreatureEffects.h"
+#include "EA/Variant.h"
 #include "SP/cLocomotiveObject.h"
 #include "cSPQuaternion.h"
 using SP::cDirectPropertyList;
@@ -101,7 +103,6 @@ extern "C" void* SP_GetCurrentGameMode();                            // 0xb5b800
 extern "C" void* FUN_00b33f40();                                     // 0xb33f40
 extern "C" void  FUN_00a02c30(void* p);                              // 0xa02c30
 extern "C" void  SP_cAnimatingCreature_Release(void* p);            // 0xa05270
-extern "C" void  FUN_009cb4f0(void* p);                              // 0x9cb4f0
 extern "C" void  FUN_00acc9b0(int n);                                // 0xacc9b0
 extern "C" void  SP_cVarListSerializer_ctor(void* s, void* a, void* b, int c); // 0x692f90
 extern "C" char  SP_cVarListSerializer_Serialize(void* s, void* p);   // 0x693e10
@@ -187,7 +188,7 @@ struct CreatureRecord {
     char  mReserved65[0x88 - 0x65];
     uint32 mFlags;                   // +0x88
     char  mReserved8c[0x17c - 0x8c];
-    void* mpAttachment;              // +0x17c
+    nSPCreatureAnim::RetailCreatureInstanceData* mpAttachment;   // +0x17c
 };
 struct CreatureSlot {
     CreatureRecord* mpCreature;      // +0x00
@@ -512,7 +513,6 @@ void* __cdecl FUN_00b3d350();                          // 0x00b3d350 SP::PlanetM
 void  __cdecl FUN_00b7f250(void* pm, void* out, void* pos, void* dir); // 0x00b7f250 BuildSurfaceOrientation2
 char  __cdecl FUN_00ac0730(void* a, void* b);          // 0x00ac0730
 void* __cdecl FUN_0067de30();                          // 0x0067de30 PropertyManager
-float* __cdecl FUN_0041ea70(void* p);                  // 0x0041ea70 Property::GetFloat (thiscall)
 // ---- items of slice s00d57b50 end
 
 // ---- items of slice s00d58a80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2526,7 +2526,7 @@ void CCreature::FUN_00acd790()
         CreatureRecord* rec = mpSlots[i].mpCreature;
         rec->mFlags &= ~1;
         rec->mbActive = 0;
-        if (rec->mpAttachment) FUN_009cb4f0(rec->mpAttachment);
+        if (rec->mpAttachment) rec->mpAttachment->ClearAllEffects();
     }
 }
 
@@ -5838,31 +5838,31 @@ void SetUpCitizenBodyScaleRanges(cSpeciesProfile const * obj, float & out, float
   }
   if ((*(u8(__thiscall**)(int*, u32, void**))(*(int**)pm + 0x30 / 4))(pm, 0xb6a5c63d, &holder) != 0 &&
       holder != 0) {
-    int* p1 = 0;
-    if ((*(u8(__thiscall**)(void*, u32, int**))(*(int**)holder + 0x24 / 4))(holder, 0x4dbf457, &p1) != 0 &&
-        *(short*)((char*)p1 + 0x12) == 0xd) {
-      float* f = FUN_0041ea70(p1);
+    EA::Variant* p1 = 0;
+    if ((*(u8(__thiscall**)(void*, u32, EA::Variant**))(*(int**)holder + 0x24 / 4))(holder, 0x4dbf457, &p1) != 0 &&
+        p1->mTypeId == 0xd) {
+      float* f = p1->GetFloat();
       out = *f;
     }
     if (holder != 0) {
-      int* p2 = 0;
-      if ((*(u8(__thiscall**)(void*, u32, int**))(*(int**)holder + 0x24 / 4))(holder, 0x4dbf458, &p2) != 0 &&
-          *(short*)((char*)p2 + 0x12) == 0xd) {
-        float* f = FUN_0041ea70(p2);
+      EA::Variant* p2 = 0;
+      if ((*(u8(__thiscall**)(void*, u32, EA::Variant**))(*(int**)holder + 0x24 / 4))(holder, 0x4dbf458, &p2) != 0 &&
+          p2->mTypeId == 0xd) {
+        float* f = p2->GetFloat();
         val = *f;
       }
       if (holder != 0) {
-        int* p3 = 0;
-        if ((*(u8(__thiscall**)(void*, u32, int**))(*(int**)holder + 0x24 / 4))(holder, 0x4dbf459, &p3) != 0 &&
-            *(short*)((char*)p3 + 0x12) == 0xd) {
-          float* f = FUN_0041ea70(p3);
+        EA::Variant* p3 = 0;
+        if ((*(u8(__thiscall**)(void*, u32, EA::Variant**))(*(int**)holder + 0x24 / 4))(holder, 0x4dbf459, &p3) != 0 &&
+            p3->mTypeId == 0xd) {
+          float* f = p3->GetFloat();
           e = *f;
         }
         if (holder != 0) {
-          int* p4 = 0;
-          if ((*(u8(__thiscall**)(void*, u32, int**))(*(int**)holder + 0x24 / 4))(holder, 0x4dbf45a, &p4) != 0 &&
-              *(short*)((char*)p4 + 0x12) == 0xd) {
-            float* f = FUN_0041ea70(p4);
+          EA::Variant* p4 = 0;
+          if ((*(u8(__thiscall**)(void*, u32, EA::Variant**))(*(int**)holder + 0x24 / 4))(holder, 0x4dbf45a, &p4) != 0 &&
+              p4->mTypeId == 0xd) {
+            float* f = p4->GetFloat();
             val = *f;
           }
         }

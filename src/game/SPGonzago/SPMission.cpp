@@ -938,10 +938,9 @@ void cSPMission_s00c4_5860::OnReject()
         cSPUILayoutCtor();
         cSPUILayoutAdd();
     }
-    SpaceGameGet(4);
-    void* v = FUN_01005180(4);
-    IntVectorResize(v, 8);
-    *(f32*)((char*)*(void**)((char*)v + 0xc) + 0x1c) = mRewardMoney;
+    SP::cTelemetryItem* v = static_cast<SP::cTelemetryItem*>(SP::SpaceGameGet()->f5180(4));
+    v->SetDataSize(8);
+    v->mData.mpBegin[7].mFloat = mRewardMoney;
 
     cProperty_s00c4_5860* prop = ((MissionPropList*)mpMissionPropList)->GetPropertyByKey(0x1625a62e);
     u16 flags = prop->mFlags & 0x30;
@@ -979,9 +978,9 @@ void cSPMission_s00c4_5860::OnFail()
         RelationshipManager()->RelGetRelation(oid2, GetPlayerEmpireID(), 0);
         cSPUILayoutGet_c469f0()->FUN_00dd27c0();
     }
-    IntVector_c469f0* v = SpaceGameGet_c469f0()->FUN_01005180(7);
-    v->FUN_007eb820(8);
-    ((u32*)v->mpData)[7] = *(u32*)&mRewardMoney;
+    SP::cTelemetryItem* v = static_cast<SP::cTelemetryItem*>(SP::SpaceGameGet()->f5180(7));
+    v->SetDataSize(8);
+    v->mData.mpBegin[7].mUint = *(u32*)&mRewardMoney;
     if ((mFlags130 & 1) != 0)
         UpdateHints(0);
     (*(void(__thiscall**)(void*))((char*)*(void**)this + 0x84))(this);
@@ -1948,7 +1947,7 @@ int SPObject::GetTagString(u32 tag, WStr* out)
                         if (tag == 0xd1ce9de3) {
                             u32 ms = VT_AC(this);
                             u32 total = ms / 1000;
-                            FUN_00881730(0, (int)(total / 60), (int)(total % 60), buf, 0x40,
+                            EA::Locale::SetTimeString(0, (int)(total / 60), (int)(total % 60), buf, 0x40,
                                          (const wchar_t*)0x146d3c4);
                             out->append(buf);
                             return 1;

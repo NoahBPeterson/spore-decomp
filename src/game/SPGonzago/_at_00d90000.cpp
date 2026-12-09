@@ -23,6 +23,8 @@
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cObstacleManager.h"
+#include "SP/MathUtilities.h"
+#include "SP/MathHelpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cActionCircle;
 #pragma intrinsic(_ReadWriteBarrier)
@@ -37,6 +39,7 @@ extern "C" void FUN_00b1e500();
 // ---- items of slice s00d90640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PVN(n) virtual void pv##n();
 typedef V3 Vec3;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3f;
 namespace nSPBehaviorTree {
 struct behavior_stimuli_s00d9_0640 {
     int   Play(int a, int b);                           // 0x00bc96a0
@@ -265,7 +268,6 @@ struct Query     { bool Run(); };                      // 0x00b35bf0
 void* FUN_00b815a0(...);                               // 0x00b815a0 (transform point)
 float FUN_00b7e390(...);                               // 0x00b7e390 (distance/radius)
 void  FUN_0059c190(...);                               // 0x0059c190
-bool  FUN_006989d0(...);                               // 0x006989d0 (ray/segment test)
 void* __fastcall FUN_00af9ff0(void* self, void* dummy, int i);  // 0x00af9ff0 (ret 4)
 void  __fastcall FUN_00afa070(void* self, void* dummy, int kind); // 0x00afa070 (ret 4)
 void* __fastcall FUN_00b81630(void* self, void* dummy, void* dst, void* src); // 0x00b81630 (ret 8)
@@ -297,6 +299,7 @@ struct NounMgr {
 struct AppObj {};
 struct Viewer { void __stdcall GetCameraLocationInfo(int, int, int, Vec3* out); }; // 0x007c3d30
 typedef void* (__thiscall *PFN_NoArg)(void*);
+typedef cSPBoundingBox* (__thiscall *PFN_BoundingBox)(void*);
 NounMgr*  SP_NounManager();                       // 0x00b3d300
 AppObj*   SP_App();                               // 0x0067dd10
 Vec3*     FUN_0059aed0(Vec3* dst, const float* src, void* a);                  // 0x0059aed0
@@ -304,15 +307,14 @@ typedef void* (__thiscall *PFN_Bounds)(void*, void*);   // vtable +0x6c: float* 
 typedef bool  (__thiscall *PFN_Test)(void*);            // vtable +0x48/+0x58
 typedef float (__thiscall *PFN_Float)(void*);           // vtable +0x74
 struct TransformObj { void FUN_00c897e0(void* xf); };  // 0x00c897e0 LocalToWorld
-struct Xf { void FUN_004ff6d0(Vec3* p); };             // 0x004ff6d0 BackTransform
-void* FUN_00449c20(...);                                // 0x00449c20 normalized_safe
+struct Xf { void FUN_004ff6d0(Vector3f* p); };             // 0x004ff6d0 BackTransform
 bool FUN_00d99ff0(void* obj, uint flags);
 static bool scanVisitor(void* p, uint flags);
-static Vec3 boundsCentre(void* obj)
+static Vector3f boundsCentre(void* obj)
 {
-    Vec3  scratch;
+    Vector3f  scratch;
     float* b = (float*)((PFN_Bounds)(*(void***)obj)[0x6c / 4])(obj, &scratch);
-    Vec3  c;
+    Vector3f  c;
     c.x = (b[0] + b[3]) * DAT_01471064;
     c.y = (b[1] + b[4]) * DAT_01471064;
     c.z = (b[2] + b[5]) * DAT_01471064;
@@ -716,7 +718,6 @@ extern "C" void* __cdecl FUN_00af9ff0(void* circle, int idx);      // SlotAt
 extern "C" void  __cdecl FUN_00afa030(void* slot, void* creature); // tSlot::Reserve
 extern "C" void  __cdecl FUN_00c1c5c0(void* creature, int style, void* dst, void* face, float a, float b); // MoveToPoint
 extern "C" void* __cdecl FUN_00c41ec0(void* x);                    // 0x00c41ec0
-extern "C" void* __cdecl FUN_00449c20(void* out, float* v, float a, float b); // normalized_safe
 extern "C" char  __cdecl FUN_00c42e20(void* x);                    // IsNearGoal
 extern "C" void  __cdecl FUN_00c12310(void* creature, int a, int b, int c);   // InterruptAnimation
 extern "C" char  __cdecl FUN_00c123f0(void* creature, int x);      // AnimationFinished
@@ -1688,11 +1689,11 @@ bool FUN_00d9a360(Vec3* io, Vec3* out)
 }
 
 // @ 0x00d9a4a0
-Vec3* FUN_00d9a4a0(Vec3* out, void* a2, void* obj)
+Vector3f* FUN_00d9a4a0(Vector3f* out, void* a2, void* obj)
 {
     // Reference point = half-extent centre of the object's bounds (slot 0x6c).
     char* o = (char*)obj;
-    Vec3  c = boundsCentre(o);
+    Vector3f  c = boundsCentre(o);
     *out = c;
 
     // Selection/action-circle pass: when the object is not already selected, ask the
@@ -1704,8 +1705,8 @@ Vec3* FUN_00d9a4a0(Vec3* out, void* a2, void* obj)
         if (!ok) ok = ((PFN_Test)(*(void***)o)[0x48 / 4])(o);
         if (!ok) ok = ((PFN_Test)(*(void***)circle)[0x48 / 4])(circle);
         if (ok) {
-            Vec3  ref;
-            Vec3* rb = (Vec3*)((PFN_Bounds)(*(void***)circle)[0x6c / 4])(circle, &ref);
+            Vector3f  ref;
+            Vector3f* rb = (Vector3f*)((PFN_Bounds)(*(void***)circle)[0x6c / 4])(circle, &ref);
             ref.x = out->x;
             ref.y = out->y;
             ref.z = (rb->z + *(float*)((char*)rb + 8)) * DAT_01471064;
@@ -1730,13 +1731,13 @@ Vec3* FUN_00d9a4a0(Vec3* out, void* a2, void* obj)
         ((Matrix33*)&xf[0x18])->Assign(DAT_0169f300);
         ((TransformObj*)o)->FUN_00c897e0(xf);
 
-        void* u = ((PFN_NoArg)(*(void***)o)[0x68 / 4])(o);
-        Vec3  p1 = boundsCentre((char*)a2 + 0xc0);
+        cSPBoundingBox* u = ((PFN_BoundingBox)(*(void***)o)[0x68 / 4])(o);
+        Vector3f  p1 = boundsCentre((char*)a2 + 0xc0);
         ((Xf*)xf)->FUN_004ff6d0(&p1);
         ((Xf*)xf)->FUN_004ff6d0(out);
 
         float t = 0.0f;
-        if (FUN_006989d0(&p1, out, u, &t)) {
+        if (SP::LineIntersectsBox(p1, *out, *u, &t)) {
             out->x = (out->x - p1.x) * t + p1.x;
             out->y = (out->y - p1.y) * t + p1.y;
             out->z = (out->z - p1.z) * t + p1.z;
@@ -1756,16 +1757,16 @@ Vec3* FUN_00d9a4a0(Vec3* out, void* a2, void* obj)
         // No clipping result: push the point out to the object radius along the
         // normalized direction from the circle centre.
         float r = ((PFN_Float)(*(void***)o)[0x74 / 4])(o);
-        Vec3  centre = boundsCentre((char*)a2 + 0xc0);
-        Vec3  d;
+        Vector3f  centre = boundsCentre((char*)a2 + 0xc0);
+        Vector3f  d;
         d.x = centre.x - out->x;
         d.y = centre.y - out->y;
         d.z = centre.z - out->z;
-        Vec3  tmp;
-        float* n = (float*)FUN_00449c20(&tmp, &d);
-        out->x = out->x + n[0] * r;
-        out->y = out->y + n[1] * r;
-        out->z = out->z + n[2] * r;
+        Vector3f  tmp;
+        Vector3f* n = SP::normalized_safe(&tmp, &d);
+        out->x = out->x + n->x * r;
+        out->y = out->y + n->y * r;
+        out->z = out->z + n->z * r;
     }
     return out;
 }
@@ -2268,12 +2269,12 @@ char S::FUN_00d9d1e0(void* creature)
           *(float*)(self + 0x10) != *(float*)0x0169f334) {
         char* cb = (char*)creature + 0xc0;
         float* p = (float*)VCall0(cb, 0x2c);
-        float d[3];
-        d[0] = *(float*)(self + 8) - p[0];
-        d[1] = *(float*)(self + 0xc) - p[1];
-        d[2] = *(float*)(self + 0x10) - p[2];
-        char nbuf[12];
-        float* n = (float*)FUN_00449c20(nbuf, d, 1.0f, 2.0f);
+        Vector3f d;
+        d.x = *(float*)(self + 8) - p[0];
+        d.y = *(float*)(self + 0xc) - p[1];
+        d.z = *(float*)(self + 0x10) - p[2];
+        Vector3f nbuf;
+        Vector3f* n = SP::normalized_safe(&nbuf, &d);
         float* q = (float*)VCall0(cb, 0x2c);
         FUN_00c1c5c0(creature, 2, q, n, 1.0f, 2.0f);
         st[5] = 1;

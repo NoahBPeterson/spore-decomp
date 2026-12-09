@@ -15,6 +15,7 @@
 #include "EA/ArgScript/cIParser.h"
 #include "EA/Messaging/MessageBasicRC.h"
 #include "EA/Variant.h"
+#include "EA/IO/FileUtil.h"
 #include "eastl/allocator.h"
 #include "eastl/hash_map.h"
 #include "eastl/string.h"
@@ -200,7 +201,6 @@ struct String8Local {
     }
 };
 
-bool FUN_00931fa0(const wchar_t* path);
 String8Local FUN_0093c440(const wchar_t* s, int len);
 String8Local FUN_0093c570(const String16Local& s);
 
@@ -682,7 +682,7 @@ AutoRef* FUN_007e1b00(AutoRef* first, AutoRef* last, AutoRef* dst)
 bool cModeManager::LoadConfigFile(const wchar_t* path, ICommandLine* cmd, bool flag)
 {
     mFlag81 = flag;
-    if (!path || !FUN_00931fa0(path))
+    if (!path || !EA::IO::File::Exists(path))
         return false;
     if (!mProps.p) {
         mProps.Assign(FUN_00840940());

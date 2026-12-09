@@ -136,6 +136,8 @@ using SP::cLocalInputState;
 using EA::Messaging::IHandlerRC;
 #include "eastl/map.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/EditorAccessors.h"
+#include "nSPCreatureAnim/RetailCreatureEffects.h"
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using eastl::rbtree_node_base;
 using EA::Stopwatch;
@@ -3147,7 +3149,6 @@ struct cVector4 {
     cVector4(const cVector4& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
 };
 extern cVector4 gTorsoColor;   // 0x0150ce40 (x,y,z,w)
-void* FUN_00401060();
 extern const Vector3 kVector3Zero;     // 0x015e4f18
 extern const Vector3 kPlaneAxis;       // 0x015e504c
 extern const Vector3 kUpAxis;          // 0x015e50a4
@@ -4394,9 +4395,6 @@ struct cCreatureExtra {                                          // creature +0x
     uint32_t pad00[0x6c / 4];
     float mSize;                                                 // +0x6c
 };
-struct cCreatureEffects {
-    void FUN_009cb4f0();                                         // 0x009cb4f0
-};
 struct cEditorCreature {
     virtual void SetModelResource(void* pResource);              // +0x00
     uint32_t pad04[(0x3c - 0x04) / 4];
@@ -4404,7 +4402,7 @@ struct cEditorCreature {
     uint32_t pad40[(0x154 - 0x40) / 4];
     int m154;                                                    // +0x154
     uint32_t pad158[(0x17c - 0x158) / 4];
-    cCreatureEffects* mp17c;                                                 // +0x17c
+    nSPCreatureAnim::RetailCreatureInstanceData* mp17c;                                                 // +0x17c
     cCreatureExtra* mpExtra;                                     // +0x180
     void FUN_00a04a90(int a);                                    // 0x00a04a90
     void FUN_00a04ab0(int a);                                    // 0x00a04ab0
@@ -6163,14 +6161,12 @@ void ComputeVehicleAbilities(AbilityValueList* values, VerbIconList* icons, void
 }
 }
 namespace SP {
-class cEditorTactilityManager {
+class cISPEditorTactilityManager {
 public:
     PADV(0) PADV(1)
     virtual void Update(int deltaMS);                                 // 0x08
 };
-}
-namespace SP {
-cEditorTactilityManager* EditorTactilityManager();                    // @ 0x401060
+typedef cISPEditorTactilityManager cEditorTactilityManager;
 }
 namespace SP {
 class cEditorCameraController {
@@ -10850,7 +10846,7 @@ void cAppModeEditorBase_s0057_d710::FUN_0057e220(float a, float b, void* block, 
     m48c = (int)block;
     m490 = extra;
     m472 = true;
-    void* p = FUN_00401060();
+    SP::cISPEditorTactilityManager* p = SP::EditorTactilityManager();
     if (p) {
         typedef void (__thiscall *Fn)(void*, int, float, float, int);
         Fn fn = *(Fn*)(*(char**)p + 0x1c);
@@ -11854,7 +11850,7 @@ bool cAppModeEditorBase_s0058_2fe0::RunSkinPaintOnEditorModel(int kind, void* pE
                         pCreature->SetModelResource(
                             pModels->GetModelResource(kind == 2 ? 0x509991e7 : 0x509991e6, 0, 1));
                         if (pCreature->mp17c)
-                            pCreature->mp17c->FUN_009cb4f0();
+                            pCreature->mp17c->ClearAllEffects();
                         if (!FUN_004a0ac0(mpEditorSaveModel) && mb2b5) {
                             pCreature->FUN_00a04a90(0);
                             if (mpEditorSaveModel->mModelType == 0xdfad9f51)
