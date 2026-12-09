@@ -5,7 +5,6 @@
 #define GAME_EASTL_VECTOR_H
 #include "game/types.h"
 #include "eastl/allocator.h"
-#include <new>
 
 namespace eastl {
 
@@ -34,16 +33,8 @@ class vector : public VectorBase<T, A> {
   ~vector();
   iterator erase(iterator first, iterator last);
   // Out of line when the vector is full: one folded copy per element kind, 0x00aea5d0 for vectors of AutoRefCount<T>
-  // (RemoveNoun 0x00b225d0 and Cleanup 0x00b22bc0 call it; 0x00b05b40 inlines the fast path of the same shape).
+  // (RemoveNoun 0x00b225d0 and Cleanup 0x00b22bc0 call it after their inlined fast path; 0x00b05b40 inlines the fast path of the same shape).
   void DoInsertValue(iterator pos, const T& value);                      // 0x00aea5d0
-  void push_back(const T& value) {
-    if (this->mpEnd < this->mpCapacity) {
-      T* p = this->mpEnd++;
-      if (p) new (p) T(value);
-    } else {
-      DoInsertValue(this->mpEnd, value);
-    }
-  }
   iterator begin() { return this->mpBegin; }
   iterator end() { return this->mpEnd; }
   uint32_t size() const { return (uint32_t)(this->mpEnd - this->mpBegin); }

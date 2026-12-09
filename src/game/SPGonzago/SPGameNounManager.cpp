@@ -2162,7 +2162,7 @@ unsigned int SP::cGameNounManager::GetPlayerPoliticalID()
         id = GetPlayerEmpireID();
         break;
     }
-    return (unsigned int)id;
+    return id;
 }
 
 // @ 0x00b1fbb0
@@ -2916,7 +2916,12 @@ void SP::cGameNounManager::RemoveNoun(SP::cGameData* n)
 {
     n->mRetailBool20 = true;
     EA::AutoRefCount<SP::cGameData> a(n);
-    mTempNouns.push_back(a);
+    if (mTempNouns.mpEnd < mTempNouns.mpCapacity) {
+        EA::AutoRefCount<SP::cGameData>* p = mTempNouns.mpEnd++;
+        if (p) { p->mpObject = a.mpObject; if (a.mpObject) a.mpObject->AddRef(); }
+    } else {
+        mTempNouns.DoInsertValue(mTempNouns.mpEnd, a);
+    }
     RemoveFromNounList(n);
     DirtyGameDataVectorMap(n);
 }
