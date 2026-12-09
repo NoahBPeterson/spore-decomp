@@ -11,24 +11,6 @@ extern "C" void FUN_00bd1780();
 extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00c87090();
 extern "C" void FUN_00c87630();
-extern "C" char g_14736cc[];
-extern "C" char g_14736d8[];
-extern "C" char g_14736e8[];
-extern "C" char g_14736f8[];
-extern "C" char g_1473704[];
-extern "C" char g_1473710[];
-extern "C" char g_147371c[];
-extern "C" char g_1473728[];
-extern "C" char g_1473734[];
-extern "C" char g_1579f50[];
-extern "C" char g_1579f8c[];
-extern "C" char g_1579fc8[];
-extern "C" char g_157a004[];
-extern "C" char g_157a040[];
-extern "C" char g_157a07c[];
-extern "C" char g_157a0b8[];
-extern "C" char g_157a0f4[];
-extern "C" char g_157a130[];
 
 #include <intrin.h>
 // src/game/SPGonzago/SPSpaceInventory.cpp -- migrated from slice(s) s0104bcc0, s00c87be0, s00c86aa0, s01351ae0 by tools/migrate/rewrite.py
@@ -119,6 +101,15 @@ struct PropDesc {
     void* mFn34;   // +0x34
     void* mFn38;   // +0x38
 };
+PropDesc gPropItemID;   // descriptor of the "mItemID" property
+PropDesc gPropItemCount;   // descriptor of the "mItemCount" property
+PropDesc gPropItemType;   // descriptor of the "mItemType" property
+PropDesc gPropItemCost;   // descriptor of the "mItemCost" property
+PropDesc gPropIsUnique;   // descriptor of the "mIsUnique" property
+PropDesc gPropCargoSlot;   // descriptor of the "mCargoSlot" property
+PropDesc gPropPoliticalId;   // descriptor of the "mPoliticalId" property
+PropDesc gPropItemPosition;   // descriptor of the "mItemPosition" property
+PropDesc gPropIsActive;   // descriptor of the "mIsActive" property
 extern void S3800_F34A();   // 0x00b1fbf0
 extern void S3800_F34B();   // 0x00b1fbf0
 extern void S3800_F38A();   // 0x0057cde0
@@ -1399,7 +1390,7 @@ void SP::cSPSpaceInventoryItem_s0104_bcc0::UpdateTuning(u32 propId, u32* out)
 void FUN_01353800(void)
 {
     PropDesc d;
-    d.mName = (const char*)g_1473734;
+    d.mName = "mItemID";
     d.mHash = 0x223eb9d;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -1411,9 +1402,9 @@ void FUN_01353800(void)
     d.mFn34 = (void*)U_01353800_0_34;
     d.mFn38 = (void*)FUN_00ae5720;
     d.mType = 0x5c;
-    *(PropDesc*)g_1579f50 = d;
+    gPropItemID = d;
 
-    d.mName = (const char*)g_1473728;
+    d.mName = "mItemCount";
     d.mHash = 0x223eb9e;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -1425,9 +1416,9 @@ void FUN_01353800(void)
     d.mFn34 = (void*)S3800_F34A;
     d.mFn38 = (void*)S3800_F38A;
     d.mType = 0x10;
-    *(PropDesc*)g_1579f8c = d;
+    gPropItemCount = d;
 
-    d.mName = (const char*)g_147371c;
+    d.mName = "mItemType";
     d.mHash = 0x362aeb9;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -1439,9 +1430,9 @@ void FUN_01353800(void)
     d.mFn34 = (void*)S3800_F34A;
     d.mFn38 = (void*)S3800_F38A;
     d.mType = 0x14;
-    *(PropDesc*)g_1579fc8 = d;
+    gPropItemType = d;
 
-    d.mName = (const char*)g_1473710;
+    d.mName = "mItemCost";
     d.mHash = 0x362aeba;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -1453,9 +1444,9 @@ void FUN_01353800(void)
     d.mFn34 = (void*)S3800_F34B;
     d.mFn38 = (void*)S3800_F38B;
     d.mType = 0x18;
-    *(PropDesc*)g_157a004 = d;
+    gPropItemCost = d;
 
-    d.mName = (const char*)g_1473704;
+    d.mName = "mIsUnique";
     d.mHash = 0x362aebb;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -1467,9 +1458,9 @@ void FUN_01353800(void)
     d.mFn34 = (void*)U_01353800_4_34;
     d.mFn38 = (void*)U_01353800_4_38;
     d.mType = 0x1c;
-    *(PropDesc*)g_157a040 = d;
+    gPropIsUnique = d;
 
-    d.mName = (const char*)g_14736f8;
+    d.mName = "mCargoSlot";
     d.mHash = 0x223eba1;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -1481,9 +1472,9 @@ void FUN_01353800(void)
     d.mFn34 = (void*)FUN_00c87090;
     d.mFn38 = (void*)FUN_00ac8050;
     d.mType = 0x2c;
-    *(PropDesc*)g_157a07c = d;
+    gPropCargoSlot = d;
 
-    d.mName = (const char*)g_14736e8;
+    d.mName = "mPoliticalId";
     d.mHash = 0x5d28f83;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -1495,9 +1486,9 @@ void FUN_01353800(void)
     d.mFn34 = (void*)S3800_F34B;
     d.mFn38 = (void*)S3800_F38B;
     d.mType = 0x20;
-    *(PropDesc*)g_157a0b8 = d;
+    gPropPoliticalId = d;
 
-    d.mName = (const char*)g_14736d8;
+    d.mName = "mItemPosition";
     d.mHash = 0x61d7ac0;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -1509,9 +1500,9 @@ void FUN_01353800(void)
     d.mFn34 = (void*)S3800_F34B;
     d.mFn38 = (void*)S3800_F38B;
     d.mType = 0x24;
-    *(PropDesc*)g_157a0f4 = d;
+    gPropItemPosition = d;
 
-    d.mName = (const char*)g_14736cc;
+    d.mName = "mIsActive";
     d.mHash = 0x61d7ac9;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -1523,5 +1514,5 @@ void FUN_01353800(void)
     d.mFn34 = (void*)U_01353800_8_34;
     d.mFn38 = (void*)U_01353800_8_38;
     d.mType = 0x28;
-    *(PropDesc*)g_157a130 = d;
+    gPropIsActive = d;
 }

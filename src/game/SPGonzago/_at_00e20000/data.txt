@@ -1,0 +1,2 @@
+0148054c kTwoPi
+016a0d80 gFramesPerRevolution

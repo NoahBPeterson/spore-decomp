@@ -825,7 +825,7 @@ extern int g_softStateUpdated;                  // 0x016f9110
 extern int* g_pData6dec;                        // 0x016f6dec
 extern void* g_pData6df0;                       // 0x016f6df0
 extern void* g_pData6e28;                       // 0x016f6e28
-extern float* g_pFloat6ec8;                     // 0x016f6ec8
+float* gpShaderTime;                            // 0x016f6ec8  seconds counter the shaders animate with
 extern char g_emptyString16[];                  // 0x01667bac
 extern void* g_graphicsAllocator;               // 0x013ebb38
 extern "C" void* memset(void* dst, int value, unsigned int count);
@@ -935,7 +935,7 @@ struct cShaderBase_s0077_76f0 {
 
 // ---- items of slice s00778fd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_pDevice;  // 0x16f89d0
-extern float g_1539ef8;   // 0x1539ef8: degrees-per-radian constant used by the projector angle
+float gPi = 3.14159274f;   // 0x1539ef8: pi, 360 / pi converts the projector angle
 extern float g_1470f1c;   // 0x1470f1c = 2.0f
 extern int*   g_178fd0;   // 0x16f6e68
 extern float* g_179030;   // 0x16f6e6c
@@ -943,16 +943,14 @@ extern char*  g_1790a0;   // 0x16f6de8
 extern float* g_179130;   // 0x16f6e94
 extern float* g_179560;   // 0x16f6e0c
 extern float* g_179670;   // 0x16f6dbc
-extern float* g_16f6ec8;  // 0x16f6ec8
 extern float* g_179b60;   // 0x16f6e34
 extern int    g_flag_1632f44;          // 0x1632f44
 extern unsigned char g_buf_1632ea0[];  // 0x1632ea0
 extern int     g_lightsCount;   // 0x16f8910
-extern void*   g_17a5b8;        // 0x16fa5b8
+void*          gpActiveCamera;   // 0x16fa5b8  the camera whose transform the shader constants read
 extern float*  g_16f6e40;       // 0x16f6e40
-extern char*   g_16f85ac;       // 0x16f85ac
-extern float*  g_16f6e38;       // 0x16f6e38
-extern float   g_1632c08, g_1632c0c, g_1632c10, g_1632c14;  // 0x1632c08
+float*         gpCameraLightParams; // 0x16f6e38  LightParams of the camera light
+float          gFallbackShaderVec4[4];  // 0x1632c08  vec4 used when no source is set
 extern void*   FUN_011fca60(void* out, const void* in);
 extern void*   FUN_011f1120();
 extern void*   FUN_0067dd50();
@@ -992,12 +990,12 @@ void RWShader_SetShConst_cameraLight(unsigned reg, unsigned p2, int isVS);   // 
 // ---- items of slice s00778fd0 end
 
 // ---- items of slice s00779f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int    g_16f6ed8;    // 0x16f6ed8
+int            gUseDirectionMatrix;     // 0x16f6ed8
 void __cdecl SP_MatrixFromDirection(const float* dir, float* out);
 // ---- items of slice s00779f20 end
 
 // ---- items of slice s0077a160 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float*       g_transform;           // 0x16f85ac  ActiveState::m_transform (Matrix44Affine*)
+float*              g_transform;           // 0x16f85ac  ActiveState::m_transform (Matrix44Affine*)
 extern int          g_transformType;       // 0x16f8b50  ActiveState::m_transformType (MatrixType)
 extern const float* g_inverseTransform;    // 0x16f9120  ActiveState::m_inverseTransform (lazily built)
 extern float        g_invScratch[16];      // 0x1632c90  storage for the cached inverse transform
@@ -1152,7 +1150,6 @@ extern int*   g_16f6f00;   // 0x16f6f00
 extern float* g_16f6e60;   // 0x16f6e60
 extern void*  g_16f6ebc;   // 0x16f6ebc
 extern void*  g_16f6e64;   // 0x16f6e64
-extern float* g_16f6ec8;   // 0x16f6ec8
 extern void*  g_16f6dd0;   // 0x16f6dd0
 extern float* g_lights0;   // 0x16f8914
 extern float  g_1632e28, g_1632e2c, g_1632e30, g_1632e34;  // 0x1632e28
@@ -1185,7 +1182,6 @@ struct GfxConst {
 };
 struct ImgElt { void GetImageResource(unsigned arg); };  // 0x00576650
 struct CtorObj { void* vtbl; volatile long refcount; int field2; int field3; int field4; };
-extern void* g_16f85ac_s0077_c8b0; // 0x16f85ac
 static __forceinline int FloorToInt(float x) {
     int i = _mm_cvtss_si32(_mm_set_ss(x));
     if (x < (float)i)
@@ -2498,7 +2494,7 @@ void FUN_00777ed0(int a, int b, int hard)
 void FUN_00777f80(int a, int b, int hard)
 {
     (void)b;
-    float* p = g_pFloat6ec8;
+    float* p = gpShaderTime;
     if (!p)
         return;
     float t = *p;
@@ -2662,16 +2658,16 @@ void FUN_00779560(unsigned reg, unsigned count, int isVS)
 #pragma intrinsic(sqrt)
 void FUN_007795a0(unsigned reg, unsigned count, int isVS)
 {
-    __m128 a = *(const __m128*)((const char*)g_17a5b8 + 0x30);
+    __m128 a = *(const __m128*)((const char*)gpActiveCamera + 0x30);
     float b0, b1, b2;
     if (g_16f6e40) {
         b0 = g_16f6e40[0];
         b1 = g_16f6e40[1];
         b2 = g_16f6e40[2];
     } else {
-        b0 = *(float*)(g_16f85ac + 0x30);
-        b1 = *(float*)(g_16f85ac + 0x34);
-        b2 = *(float*)(g_16f85ac + 0x38);
+        b0 = g_transform[12];
+        b1 = g_transform[13];
+        b2 = g_transform[14];
     }
     Vec4f v;
     v.x = (float)sqrt((double)((a.m128_f32[2] - b2) * (a.m128_f32[2] - b2) + (a.m128_f32[1] - b1) * (a.m128_f32[1] - b1) + (a.m128_f32[0] - b0) * (a.m128_f32[0] - b0)));
@@ -2689,7 +2685,7 @@ void FUN_00779670(unsigned reg, unsigned p2, int isVS)
 {
     float* p = g_179670;
     if (p) {
-        float v[4] = { p[4] * g_16f6ec8[0], 0.0f, 0.0f, 0.0f };
+        float v[4] = { p[4] * gpShaderTime[0], 0.0f, 0.0f, 0.0f };
         if (isVS) {
             SETVS(g_pDevice, reg, p, 1);
             SETVS(g_pDevice, reg + 1, v, 1);
@@ -2736,15 +2732,15 @@ void rw::graphics::RWShader_SetShConst_projector(unsigned reg, unsigned count, i
             v[7] = 1.0f / ph;
             v[8] = *(float*)(obj + 0x70);
             v[9] = *(float*)(obj + 0x74);
-            v[10] = (360.0f / g_1539ef8) * angle;
+            v[10] = (360.0f / gPi) * angle;
         }
         v[11] = 1.0f;
     } else {
-        v[1] = g_1632c08;  v[2] = g_1632c0c;  v[3] = g_1632c10;
-        v[4] = g_1632c14;
-        v[5] = g_1632c08;  v[6] = g_1632c0c;  v[7] = g_1632c10;
-        v[8] = g_1632c14;
-        v[9] = g_1632c08;  v[10] = g_1632c0c; v[11] = g_1632c10;
+        v[1] = gFallbackShaderVec4[0];  v[2] = gFallbackShaderVec4[1];  v[3] = gFallbackShaderVec4[2];
+        v[4] = gFallbackShaderVec4[3];
+        v[5] = gFallbackShaderVec4[0];  v[6] = gFallbackShaderVec4[1];  v[7] = gFallbackShaderVec4[2];
+        v[8] = gFallbackShaderVec4[3];
+        v[9] = gFallbackShaderVec4[0];  v[10] = gFallbackShaderVec4[1]; v[11] = gFallbackShaderVec4[2];
     }
     if (isVS)
         SETVS(g_pDevice, reg, v, count);
@@ -2777,17 +2773,17 @@ void FUN_00779b60(unsigned reg, unsigned count, int isVS)
 // @ 0x00779c10
 void rw::graphics::RWShader_SetShConst_cameraLight(unsigned reg, unsigned p2, int isVS)
 {
-    if (g_17a5b8 == 0)
+    if (gpActiveCamera == 0)
         return;
 
     __declspec(align(16)) float out[4];
-    if (g_16f6e38 == 0) {
-        out[0] = g_1632c08;
-        out[1] = g_1632c0c;
-        out[2] = g_1632c10;
-        out[3] = g_1632c14;
+    if (gpCameraLightParams == 0) {
+        out[0] = gFallbackShaderVec4[0];
+        out[1] = gFallbackShaderVec4[1];
+        out[2] = gFallbackShaderVec4[2];
+        out[3] = gFallbackShaderVec4[3];
     } else {
-        const Transform3030* xform = (const Transform3030*)((const char*)g_17a5b8 + 0x30);
+        const Transform3030* xform = (const Transform3030*)((const char*)gpActiveCamera + 0x30);
         const float a0 = xform->mOrigin[0];
         const float a1 = xform->mOrigin[1];
         const float a2 = xform->mOrigin[2];
@@ -2796,9 +2792,9 @@ void rw::graphics::RWShader_SetShConst_cameraLight(unsigned reg, unsigned p2, in
         if (g_16f6e40) {
             b0 = g_16f6e40[0]; b1 = g_16f6e40[1]; b2 = g_16f6e40[2];
         } else {
-            b0 = *(float*)(g_16f85ac + 0x30);
-            b1 = *(float*)(g_16f85ac + 0x34);
-            b2 = *(float*)(g_16f85ac + 0x38);
+            b0 = g_transform[12];
+            b1 = g_transform[13];
+            b2 = g_transform[14];
         }
 
         const float d0 = a0 - b0;
@@ -2807,7 +2803,7 @@ void rw::graphics::RWShader_SetShConst_cameraLight(unsigned reg, unsigned p2, in
         const float len = (float)sqrt((double)(d2 * d2 + (d1 * d1 + d0 * d0)));
         const float inv = 1.0f / len;
 
-        LightParams* lp = (LightParams*)g_16f6e38;
+        LightParams* lp = (LightParams*)gpCameraLightParams;
 
         // Distance along the light direction to the sphere's near intersection, clamped to
         // [0, len]; falls back to len when the parameters are disabled.
@@ -2866,7 +2862,7 @@ void FUN_00779f20(unsigned reg, unsigned count, int isVS)
     dir[2] = g_16f6e40[2];
     float r[9];
     float m[12];
-    if (g_16f6ed8 != 0) {
+    if (gUseDirectionMatrix != 0) {
         SP_MatrixFromDirection(dir, r);
         m[0] = r[0]; m[1] = r[1]; m[2] = r[2];
         m[3] = -((r[2] * dir[2] + r[1] * dir[1]) + r[0] * dir[0]);
@@ -3067,7 +3063,7 @@ void __cdecl FUN_0077cd50(unsigned reg, unsigned count, int isVS)
     if (base == 0)
         return;
     int n = base[0];
-    float t = (float)base[1] * *g_16f6ec8;
+    float t = (float)base[1] * *gpShaderTime;
     int i0 = FloorToInt(t);
     float* cur = (float*)((char*)base + 0xc + (i0 % n) * 0x110);
     const float* data = cur;
@@ -3137,7 +3133,7 @@ void __cdecl FUN_0077d200(unsigned reg, unsigned p2, int isVS)
 {
     if (g_16f6dd0 == 0)
         return;
-    const float* src = (const float*)g_16f85ac_s0077_c8b0;
+    const float* src = (const float*)g_transform;
     float in[16];
     in[0] = src[0];
     in[1] = src[1];

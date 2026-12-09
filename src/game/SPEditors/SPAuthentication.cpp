@@ -3,7 +3,13 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_151e5c8[];
+struct DialogResourceKey { unsigned mInstance, mType, mGroup; };
+// Resource keys of the error dialogs the login flow shows (offline notice, then the two login-result errors).
+extern const DialogResourceKey kAuthErrorDialogKeys[3] = {
+  { 0xe55ea15au, 0x00b1b104u, 0x490f6945u },
+  { 0x663716ceu, 0x00b1b104u, 0x490f6945u },
+  { 0x04b8cfd5u, 0x00b1b104u, 0x490f6945u },
+};
 
 #include "game/types.h"
 #include "SP/Pollen/cAuthManager.h"
@@ -480,7 +486,7 @@ extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);   // s00607800 range copy
 extern "C" unsigned int __cdecl strlen(const char*);
 extern char gEmptyString[];  // 0x01667bac (shared "" for char and wchar_t strings)
-extern const char DAT_0151e5f0[], DAT_0151e5e0[], DAT_0151e5ec[], DAT_0151e5d4[];
+extern const char DAT_0151e5f0[], DAT_0151e5ec[];
 extern const wchar_t* kLoginPrefsName;            // 0x0151e23c (L"login")
 #pragma intrinsic(strlen)
 namespace eastl {
@@ -1951,7 +1957,7 @@ void cAuthManager_s0060_68c0::InitialLogin()
   if (!mbPrompt && (mbPlayOffline || (mUser.size() && mPassword.size()))) {
     if (mbPlayOffline) {
       MessageServer()->PostMSG(0x5b85ff5, 0, 0);
-      if (!sAppProperties->mpValues->mbGalacticAdventures) SPUIHelpers::ShowErrorDialog(0, (const void*)g_151e5c8);
+      if (!sAppProperties->mpValues->mbGalacticAdventures) SPUIHelpers::ShowErrorDialog(0, &kAuthErrorDialogKeys[0]);
       Pollinator()->SetEnabledState(0x4c4d2cd);
       MessageServer()->PostMSG(0x44db12e, 0, 0);
       SetOfflineUserID();
@@ -2076,7 +2082,7 @@ void cAuthManager_s0060_7800::ProcessLoginResults(short result)
   const short kResultNoPrivileges = 7;
   if (kResultNoPrivileges == result && !mbSavedPrefsFlag) {
     mbRetryLogin = true;
-    FUN_00809db0(DAT_0151e5f0, DAT_0151e5e0);
+    FUN_00809db0(DAT_0151e5f0, &kAuthErrorDialogKeys[2]);
     return;
   }
   if (gpConnectingDialog) {
@@ -2120,7 +2126,7 @@ void cAuthManager_s0060_7800::ProcessLoginResults(short result)
       return;
     }
     UIManager_s0060_7800()->GetMessageBox()->Show(text.GetText(false));
-    FUN_00809db0(DAT_0151e5ec, DAT_0151e5d4);
+    FUN_00809db0(DAT_0151e5ec, &kAuthErrorDialogKeys[1]);
     mDialogInProgress = 1;
     if (mpLoginLayout) FinishLogin(false);
   } else {

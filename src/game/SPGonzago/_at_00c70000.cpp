@@ -114,10 +114,8 @@ struct ArtifactResObj { void* GetKey(int mode); };
 // ---- items of slice s00c73cb0 end
 
 // ---- items of slice s00c7c0c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_01694b24;                    // 0x01694b24
-extern float g_01694b28;                    // 0x01694b28
-extern float g_01694b2c;                    // 0x01694b2c
 struct Vec3 { float x, y, z; };
+Vec3 gDefaultRockPosition;
 class  cRock;
 class  cSpatialObject;
 class  cSpatialObjectF;
@@ -627,9 +625,9 @@ cRock::cRock()
     mpVtbl00 = (void*)0x14732a8;
     mpVtbl04 = (void*)0x1473294;
     mSpatial.mpVtbl = (void*)0x14731d0;
-    mOriginalPosition.x = g_01694b24;
-    mOriginalPosition.y = g_01694b28;
-    mOriginalPosition.z = g_01694b2c;
+    mOriginalPosition.x = gDefaultRockPosition.x;
+    mOriginalPosition.y = gDefaultRockPosition.y;
+    mOriginalPosition.z = gDefaultRockPosition.z;
     mp13C = 0;
     mField140 = 0xffffffff;
     FUN_00c3f9a0(5);
