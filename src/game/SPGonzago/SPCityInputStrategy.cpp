@@ -995,7 +995,7 @@ void cCityInputStrategy::FUN_00cf0e20(u32 param_1, u32 param_2)
     mField136 = 0;
 }
 
-// @ 0x00cf0f80
+// 0x00cf0f80 (byte-exact lifted version: match/slices/s00cf0f80/s00cf0f80.cpp)
 u32 __stdcall FUN_00cf0f80(void* param_1, void* param_2)
 {
     (void)param_1;

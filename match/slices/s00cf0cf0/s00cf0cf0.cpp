@@ -313,7 +313,7 @@ void __stdcall FUN_00cf0f40(void* param_1, u32 param_2)
 // ---------------------------------------------------------------------------
 // 0x00cf0f80
 // ---------------------------------------------------------------------------
-// @ 0x00cf0f80
+// 0x00cf0f80 (byte-exact lifted version: match/slices/s00cf0f80/s00cf0f80.cpp)
 u32 __stdcall FUN_00cf0f80(void* param_1, void* param_2)
 {
     (void)param_1;

@@ -9533,7 +9533,7 @@ void FUN_4a02b0(cSPEditorBlock_s0049_fbd0* block, cSPVector3_s0049_fbd0 p, cSPVe
     }
 }
 
-// @ 0x004a06c0
+// 0x004a06c0 (byte-exact lifted version: match/slices/s004a06c0/s004a06c0.cpp)
 Vector3T_s0049_fbd0* FUN_4a06c0(Vector3T_s0049_fbd0* ret, cSPEditorBlock_s0049_fbd0* block)
 {
     if (block == 0) {
@@ -9695,7 +9695,7 @@ void FUN_4a1020(cSPEditorModel_s004a_0b70* model)
     }
 }
 
-// @ 0x004a1070
+// 0x004a1070 (byte-exact lifted version: match/slices/s004a1070/s004a1070.cpp)
 namespace SP { namespace EditorUtils {
 void MoveBlockOrientToSurfaces(cSPEditorBlock_s004a_0b70* block)
 {

@@ -8463,7 +8463,7 @@ void CreatureHost::RemoveByPointer(void* target)
     }
 }
 
-// @ 0x00bdf9e0
+// 0x00bdf9e0 (byte-exact lifted version: match/slices/s00bdf9e0/s00bdf9e0.cpp)
 void* CreatureHost::RemoveById(uint32_t id)
 {
     RefElemVec* vec = (RefElemVec*)((char*)this + 0x55c);

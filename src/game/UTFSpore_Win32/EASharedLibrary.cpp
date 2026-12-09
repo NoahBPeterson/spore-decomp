@@ -466,7 +466,7 @@ bool EA::SharedLibrary::CanUnload() const
     return !IsLoaded() || (ExecuteCommand("CanSharedLibraryUnload", &p, 0, 0, 0) && p != 0);
 }
 
-// @ 0x00936380
+// 0x00936380 (byte-exact lifted version: match/slices/s00936380/s00936380.cpp)
 bool EA::SharedLibrary::Reload(bool flag)
 {
     if (!Unload(flag))

@@ -681,7 +681,7 @@ RenderingContext::RenderingContext(void* scroll, const float* screenRect,
     mCount560 = -1;
 }
 
-// @ 0x008ee8c0
+// 0x008ee8c0 (byte-exact lifted version: match/slices/s008ee8c0/s008ee8c0.cpp)
 RenderingContext::RenderingContext(const RenderingContext& src)
 {
     mpScroll00 = src.mpScroll00;

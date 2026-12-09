@@ -54,10 +54,8 @@
 0049fbd0 485 COMPLETE RepinBlockToTorso; /Od frame slot layout and by-value arg temps differ; difftest PASS (mapped ctor annotations; touched vector now uses the AutoRefCount vector dtor 0x453eb0 that releases elements)
 004a0020 456 COMPLETE GetAllLimbs; /Od slot order (vector locals, inline operator[] temps) differs; difftest WEAK (44.3% coverage; LimbVec annotations fixed)
 004a02b0 756 COMPLETE limb scale/repin; /Od slots and by-value vec/mat temps differ; difftest WEAK (35.4% coverage; by-value matrix now built with the 0x449cc0 ctor directly)
-004a06c0 184 COMPLETE block offset getter; extra per-test bool slots missing
 004a0900 285 COMPLETE socket snap helper; /Od slots differ; difftest PASS
 004a0bf0 507 complete; /Od stack-slot order (name hash) and operator-> temp layout differ
-004a1070 1685 complete; /Od slot layout and accessor temporaries differ (size 1945 vs 2112); difftest WEAK (35% coverage at 2000 inputs; fixed: FUN_4adc40 is a cSPEditorModel thiscall getter (byte +0x4f), was called as a free cdecl with garbage ecx)
 004a18b0 6 complete; inline Dot param slots -0x28/-0x2c evaluation order swapped
 004a1a70 596 symmetry pin-block update: complete; /Od frame holes from inlined ARC/operator[] helpers not reproduced (frame 0x6c vs 0xb4)
 004a1e10 468 unsnap-replace block: complete; same /Od inline-hole frame layout difference; difftest WEAK (16.9% coverage: generated blocks rarely have flag 0x2a set) after fixing the stray "@ 0x4a1e10" marker on the forward declaration that made the checker test FUN_4a1d60 in its place

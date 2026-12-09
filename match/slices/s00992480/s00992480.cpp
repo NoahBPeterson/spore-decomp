@@ -503,7 +503,7 @@ u8 __fastcall WinXHTML_OnCtrlValueChanged(char* self, int, u32 id, char* ctrl)
 // ==================================================================================================
 // 0x009932c0  WinXHTML control-click handler (0x344a710/0x344a711 -> scroll notification)
 // ==================================================================================================
-// @ 0x009932c0
+// 0x009932c0 (byte-exact lifted version: match/slices/s009932c0/s009932c0.cpp)
 u8 __fastcall FUN_009932c0(char* self, int, char* ctrl, u32 id)
 {
     char* o = (char*)(*(void*(__fastcall**)(char*, u32, int))(*(u32*)ctrl + 0xb4))(ctrl, 0x344a0b7u, 0);

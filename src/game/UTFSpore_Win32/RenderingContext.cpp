@@ -478,6 +478,7 @@ EA::XHTML::Layout::RenderingContext_s008e_dc30::RenderingContext_s008e_dc30(void
     mCount560 = -1;
 }
 
+// Byte-exact lifted version: match/slices/s008ee8c0/s008ee8c0.cpp
 // @ 0x008ee8c0
 EA::XHTML::Layout::RenderingContext_s008e_dc30::RenderingContext_s008e_dc30(const EA::XHTML::Layout::RenderingContext_s008e_dc30& src)
 {

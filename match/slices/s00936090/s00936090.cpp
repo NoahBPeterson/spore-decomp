@@ -285,7 +285,7 @@ bool SharedLibrary::CanUnload() {
     return true;
 }
 
-// @ 0x00936380
+// 0x00936380 (byte-exact lifted version: match/slices/s00936380/s00936380.cpp)
 bool SharedLibrary::Reload(int flag) {
     if (!v18(flag))
         return false;
