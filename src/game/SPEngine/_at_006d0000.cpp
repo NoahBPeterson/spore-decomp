@@ -569,7 +569,7 @@ static void StoreIndex(const Handle_s006d_bed0& h, uint32_t row, uint32_t value)
 // ---- items of slice s006dbed0 end
 
 // ---- items of slice s006dd250 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int*  DAT_01607728;           // cBufferDrawImpl singleton
+int* gBufferDrawImpl = 0;           // cBufferDrawImpl singleton
 void __fastcall CompiledState_Dispatch(void* cs);
 void __cdecl GlobalState_D3D9Sync();
 void __fastcall FUN_006dd8b0(void* self);
@@ -581,7 +581,7 @@ void __cdecl DestroyIndexBufferEntry(void* p);  // 0x00762a30
 void __cdecl FUN_00f47410(void* p);
 void* DAT_016079a0 = 0;
 void* DAT_016079a4 = 0;
-int DAT_016079a8 = 0;
+int gSharedBufferRefCount = 0;
 struct Rec13
 {
     int a, b;               // +0, +4
@@ -1128,48 +1128,48 @@ void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage)
 // @ 0x006ddcc0
 bool FUN_006ddcc0(int param_1, int param_2, int param_3, int param_4) // @ 0x006ddcc0
 {
-    *(uint32_t*)((char*)DAT_01607728 + 0x1a0) = param_1;
-    int iVar1 = ((CBufferDraw*)DAT_01607728)->Lock(param_2, (void*)param_3, (uint32_t*)param_4, 0);
+    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a0) = param_1;
+    int iVar1 = ((CBufferDraw*)gBufferDrawImpl)->Lock(param_2, (void*)param_3, (uint32_t*)param_4, 0);
     if (param_2 == iVar1)
         return true;
-    FUN_006dd8b0(DAT_01607728);
+    FUN_006dd8b0(gBufferDrawImpl);
     return false;
 }
 
 // @ 0x006ddde0
 void FUN_006ddde0(int param_1, int param_2) // @ 0x006ddde0
 {
-    *(uint32_t*)((char*)DAT_01607728 + 0x1a4) = param_1;
-    *(uint32_t*)((char*)DAT_01607728 + 0x1a0) = param_2;
-    *(uint32_t*)((char*)DAT_01607728 + 0x1a8) = 0;
-    *(uint32_t*)((char*)DAT_01607728 + 0x1ac) = 0;
+    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a4) = param_1;
+    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a0) = param_2;
+    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a8) = 0;
+    *(uint32_t*)((char*)gBufferDrawImpl + 0x1ac) = 0;
     GlobalState_D3D9Sync();
-    *(uint8_t*)((char*)DAT_01607728 + 0x1b0) = 1;
+    *(uint8_t*)((char*)gBufferDrawImpl + 0x1b0) = 1;
 }
 
 // @ 0x006dde30
 void FUN_006dde30(int param_1, int param_2, int param_3) // @ 0x006dde30
 {
-    *(uint32_t*)((char*)DAT_01607728 + 0x1a4) = param_1;
-    *(uint32_t*)((char*)DAT_01607728 + 0x1a0) = param_2;
-    *(uint32_t*)((char*)DAT_01607728 + 0x1a8) = param_3;
-    *(uint32_t*)((char*)DAT_01607728 + 0x1ac) = 0;
+    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a4) = param_1;
+    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a0) = param_2;
+    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a8) = param_3;
+    *(uint32_t*)((char*)gBufferDrawImpl + 0x1ac) = 0;
     CompiledState_Dispatch(*(void**)(param_3 + 4));
     GlobalState_D3D9Sync();
-    *(uint8_t*)((char*)DAT_01607728 + 0x1b0) = 1;
+    *(uint8_t*)((char*)gBufferDrawImpl + 0x1b0) = 1;
 }
 
 // @ 0x006dde90
 void FUN_006dde90(int param_1, int param_2, int param_3, int param_4) // @ 0x006dde90
 {
-    ((CBufferDraw*)DAT_01607728)->Lock(param_1, (void*)param_2, (uint32_t*)param_3, param_4);
+    ((CBufferDraw*)gBufferDrawImpl)->Lock(param_1, (void*)param_2, (uint32_t*)param_3, param_4);
 }
 
 // @ 0x006de350
 void FUN_006de350(void) // @ 0x006de350
 {
-    DAT_016079a8 = DAT_016079a8 - 1;
-    if (DAT_016079a8 == 0)
+    gSharedBufferRefCount = gSharedBufferRefCount - 1;
+    if (gSharedBufferRefCount == 0)
     {
         if (DAT_016079a4 != 0)
         {
