@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_15b4148[];
 
 #include "game/types.h"
 #include "SP/cGonzagoSubsystem.h"
@@ -18,6 +17,7 @@ extern "C" char g_15b4148[];
 #include "SP/cEmpire.h"
 #include "SP/cPlanet.h"
 #include "SP/cPlanetRecord.h"
+#include "SP/cDataSerializerGeneric.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/cTerrainSphere.h"
 #include <string.h>
@@ -1845,7 +1845,8 @@ public:
 
 // ---- items of slice s00fddba0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern bool gViewFlagA;             // 0x016dd441
-extern uint32_t g_cheatFlag;                                               // 0x015b732c
+// cheat keyword the space game adds and removes with the cheat manager
+const char* gRaidCheatName = "raid";
 void operator delete[](void* p);                                                                                       // 0x00f47380
 #define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define VIRT4(n) virtual void n##0(); virtual void n##1(); virtual void n##2(); virtual void n##3();
@@ -2172,7 +2173,7 @@ public:
 VIRT4(a) virtual void v10();
 virtual void v14();
 virtual void v18();
-    virtual void SetFlag(uint32_t flag);                                   // +0x1c (ret 4)
+    virtual void RemoveCheat(const char* keyword);                         // +0x1c (ret 4)
 };
 cCheatManager* CheatManager();                                             // 0x0067de20
 inline cModeBase* GetModeBase(cAppModeSpace_s00fd_dba0* mode)
@@ -3859,17 +3860,17 @@ void* __cdecl FUN_00b3d470();                       // 0x00b3d470 (entry manager
 void  __fastcall FUN_00b6c280(void* pObject);       // 0x00b6c280
 void  __fastcall FUN_00c2e4e0(void* pObject);       // 0x00c2e4e0
 void  __fastcall FUN_00bc3110(void* pTimer);        // 0x00bc3110 (stopwatch stop)
-extern void* DAT_015b7328;                          // 0x015b7328
-extern void* DAT_015b732c;                          // 0x015b732c
-extern void* DAT_015b7334;                          // 0x015b7334
-extern void* DAT_015b7338;                          // 0x015b7338
-extern void* DAT_015b733c;                          // 0x015b733c
-extern void* DAT_015b7340;                          // 0x015b7340
-extern void* DAT_015b7344;                          // 0x015b7344
-extern void* DAT_015b7348;                          // 0x015b7348
+// cheat keywords the space game registers; Deactivate removes them
+const char* gSpaceCheatName = "space";
+const char* gAriCheatName = "ari";
+const char* gEgsCheatName = "egs";
+const char* gBadgeCheatName = "badge";
+const char* gMissionCheatName = "mission";
+const char* gForcePlanetCheatName = "forceplanet";
+const char* gCommUICheatName = "commui";
 extern void* DAT_015b734c;                          // 0x015b734c
 void* __cdecl FUN_0067de20();                       // 0x0067de20  cheat manager
-struct V1cArg : B06 { virtual void Push(void* p) = 0; };   // +0x1c (1 arg)
+struct V1cArg : B06 { virtual void RemoveCheat(const void* keyword) = 0; };   // +0x1c (1 arg)
 namespace SP {
 void __thiscall cAppModeSpace::Deactivate()
 {
@@ -3884,14 +3885,14 @@ void __thiscall cAppModeSpace::Deactivate()
     ((V50x*)FUN_0067dd50())->X50(0x17);
 
     void* pCheat = FUN_0067de20();
-    ((V1cArg*)pCheat)->Push(DAT_015b7328);
-    ((V1cArg*)pCheat)->Push(DAT_015b733c);
-    ((V1cArg*)pCheat)->Push(DAT_015b7340);
-    ((V1cArg*)pCheat)->Push(DAT_015b7344);
-    ((V1cArg*)pCheat)->Push(DAT_015b7334);
-    ((V1cArg*)pCheat)->Push(DAT_015b7338);
-    ((V1cArg*)pCheat)->Push(DAT_015b7348);
-    ((V1cArg*)pCheat)->Push(DAT_015b734c);
+    ((V1cArg*)pCheat)->RemoveCheat(gSpaceCheatName);
+    ((V1cArg*)pCheat)->RemoveCheat(gBadgeCheatName);
+    ((V1cArg*)pCheat)->RemoveCheat(gMissionCheatName);
+    ((V1cArg*)pCheat)->RemoveCheat(gForcePlanetCheatName);
+    ((V1cArg*)pCheat)->RemoveCheat(gAriCheatName);
+    ((V1cArg*)pCheat)->RemoveCheat(gEgsCheatName);
+    ((V1cArg*)pCheat)->RemoveCheat(gCommUICheatName);
+    ((V1cArg*)pCheat)->RemoveCheat(DAT_015b734c);
 
     FUN_00bc3110((char*)this + 0xa8);
 }
@@ -4106,6 +4107,8 @@ struct S800_s00fd_ab40 { S400_s00fd_ab40 a, b; };
 struct Sa00_s00fd_ab40 { S800_s00fd_ab40 a; S200_s00fd_ab40 b; };
 struct Sa14_s00fd_ab40 { Sa00_s00fd_ab40 a; S10_s00fd_ab40 b; S4_s00fd_ab40 c; };
 struct V40q_s00fd_ab40 : B15 { virtual void* Get40(void* a); };  // +0x40 (1 arg -> ptr)
+// the field table cAppModeSpace's variable list serializer reads (three entries, filled at startup)
+SP::cDataSerializerGeneric gAppModeSpaceSerializerList[3];
 class cBigFrame_s00fd_ab40
 {
 public:
@@ -4126,7 +4129,7 @@ bool __thiscall cAppModeSpace::FUN_00fdab40(void* arg)
             b = b & ((cSelf*)r)->FUN_01017300(arg);
     }
 
-    cBigFrame_s00fd_ab40 frame((char*)this - 8, (void*)g_15b4148, (void*)0x1a80d26);
+    cBigFrame_s00fd_ab40 frame((char*)this - 8, gAppModeSpaceSerializerList, (void*)0x1a80d26);
     bool ok = frame.Test(arg);
     if (ok && b)
         return true;
@@ -5512,7 +5515,7 @@ bool cAppModeSpace_s00fd_dba0::Shutdown()
         server->Notify(GetModeBase(this), 0x1a0219e, 0xffffd8f1);
         server->Notify(GetModeBase(this), 0x3795725, 0xffffd8f1);
     }
-    CheatManager()->SetFlag(g_cheatFlag);
+    CheatManager()->RemoveCheat(gRaidCheatName);
     ShutdownSPG();
     return true;
 }
