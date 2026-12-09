@@ -477,7 +477,7 @@ extern u32   g_169c088;         // 0x0169c088
 // ---- items of slice s00bd91e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float   kFloatMax = 3.402823466e38f;
 extern const float   kTenFold;                              // 0x01473c70
-extern const float   kEmitScale = 4.0f;
+extern const float   kEmitScale;                            // 0x01468468 4.0f; no initializer: cl would fold it into an immediate
 extern const float   kSqrtEpsilon;                          // 0x013ec4b8
 extern const float   kGrowStep;                             // 0x013eeda0
 extern const char    kDefaultCivilizationData;              // 0x0156e14c
@@ -11859,4 +11859,3 @@ void FUN_00be45b0(SP::cCivilization* civFilter, int ownerFilter)
   if (vec.begin && ((int*)vec.begin)[-1] != 0)
     operator delete[](vec.begin);
 }
-
