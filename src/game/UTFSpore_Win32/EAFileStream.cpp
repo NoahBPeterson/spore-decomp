@@ -11,93 +11,39 @@
 #include <direct.h>
 #include <sys/stat.h>
 
-// ---- items of slice s00931460 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace File { unsigned GetSize(const wchar_t* path); }  // 0x00932060 (defined below; used by a stub's inline body)
-struct EAIStream {
-    virtual ~EAIStream() {}
-    virtual int      AddRef() = 0;
-    virtual int      Release() = 0;
-    virtual int      GetReferenceCount() = 0;
-    virtual int      slot4() = 0;
-    virtual unsigned GetState() = 0;
-    virtual bool     Close() = 0;
-    virtual int      GetSize() = 0;
-    virtual bool     SetSize(int size) = 0;
-    virtual int      GetPosition(int type) = 0;
-    virtual bool     SetPosition(int pos, int type) = 0;
-    virtual int      GetAvailable() = 0;
-    virtual unsigned Read(void* dst, unsigned size) = 0;
-    virtual bool     Flush() = 0;
-    virtual bool     Write(const void* src, unsigned size) = 0;
-    virtual void     SetPath16(const wchar_t* path) = 0;
-    virtual void     SetPath8(const char* path) = 0;
-    virtual unsigned GetPath16(wchar_t* dst, unsigned size) = 0;
-    virtual unsigned GetPath8(char* dst, unsigned size) = 0;
-    virtual bool     Open(unsigned access, int cd, unsigned sharing, unsigned hints) = 0;
-};
-struct FileStream : public EAIStream {
-    HANDLE   mhFile;             // +0x004
-    wchar_t  mpPath16[260];      // +0x008
-    int      mnRefCount;         // +0x210
-    int      mnAccessFlags;      // +0x214
-    int      mnCD;               // +0x218
-    int      mnSharing;          // +0x21c
-    int      mnUsageHints;       // +0x220
-    int      mnLastError;        // +0x224
-    int      mnSize;             // +0x228  cached size (-1 unknown, -2 'compute lazily')
+// EA::IO::IStream is an interface: its constructor and destructor are inline in retail (no out-of-line copies exist).
+inline EA::IO::IStream::IStream() {}
+inline EA::IO::IStream::~IStream() {}
 
-    FileStream(const char* path);
-    FileStream(const wchar_t* path);
-    virtual ~FileStream();
-    virtual int      AddRef();
-    virtual int      Release();
-    virtual int      GetReferenceCount();
-    virtual int      slot4();
-    virtual unsigned GetState();
-    virtual bool     Close();
-    virtual int      GetSize();
-    virtual bool     SetSize(int size);
-    virtual int      GetPosition(int type);
-    virtual bool     SetPosition(int pos, int type);
-    virtual int      GetAvailable();
-    virtual unsigned Read(void* dst, unsigned size);
-    virtual bool     Flush();
-    virtual bool     Write(const void* src, unsigned size);
-    virtual void     SetPath16(const wchar_t* path);
-    virtual void     SetPath8(const char* path);
-    virtual unsigned GetPath16(wchar_t* dst, unsigned size);
-    virtual unsigned GetPath8(char* dst, unsigned size);
-    virtual bool     Open(unsigned access, int cd, unsigned sharing, unsigned hints);
-};
-// ---- items of slice s00931460 end
+using EA::IO::FileStream;
 
 // @ 0x009317e0
-void FileStream::SetPath8(const char* path)
+void FileStream::SetPath(const char* path)
 {
     if (mhFile == INVALID_HANDLE_VALUE && path)
         MultiByteToWideChar(65001, 0, path, -1, mpPath16, 260);
 }
 
 // @ 0x00931810
-void FileStream::SetPath16(const wchar_t* path)
+void FileStream::SetPath(const wchar_t* path)
 {
     if (mhFile == INVALID_HANDLE_VALUE && path)
         wcsncpy(mpPath16, path, 260);
 }
 
 // @ 0x00931840
-unsigned FileStream::GetPath8(char* dst, unsigned size)
+unsigned int FileStream::GetPath(char* dst, unsigned int size)
 {
     if (dst && size) {
         int n = WideCharToMultiByte(65001, 0, mpPath16, -1, dst, size, 0, 0);
         return n - 1;
     }
     char tmp[260];
-    return GetPath8(tmp, 260);
+    return GetPath(tmp, 260);
 }
 
 // @ 0x009318a0
-unsigned FileStream::GetPath16(wchar_t* dst, unsigned size)
+unsigned int FileStream::GetPath(wchar_t* dst, unsigned int size)
 {
     if (dst && size) {
         wcsncpy(dst, mpPath16, size);
@@ -107,7 +53,7 @@ unsigned FileStream::GetPath16(wchar_t* dst, unsigned size)
 }
 
 // @ 0x009318f0
-bool FileStream::Open(unsigned access, int cd, unsigned sharing, unsigned hints)
+bool FileStream::Open(int access, int cd, int sharing, int hints)
 {
     if (mhFile == INVALID_HANDLE_VALUE) {
         if (access) {
@@ -176,7 +122,7 @@ bool FileStream::Close()
 }
 
 // @ 0x00931ad0
-unsigned FileStream::GetState()
+int FileStream::GetState() const
 {
     switch (mnLastError) {
     case 0:
@@ -205,7 +151,7 @@ unsigned FileStream::GetState()
 }
 
 // @ 0x00931b70
-int FileStream::GetSize()
+unsigned int FileStream::GetSize() const
 {
     if (mhFile != INVALID_HANDLE_VALUE) {
         int cached = mnSize;
@@ -224,7 +170,7 @@ int FileStream::GetSize()
 }
 
 // @ 0x00931bc0
-bool FileStream::SetSize(int size)
+bool FileStream::SetSize(unsigned int size)
 {
     if (mhFile != INVALID_HANDLE_VALUE) {
         if (SetFilePointer(mhFile, size, 0, 0) != 0xffffffff && SetEndOfFile(mhFile))
@@ -235,11 +181,11 @@ bool FileStream::SetSize(int size)
 }
 
 // @ 0x00931c10
-int FileStream::GetPosition(int type)
+long FileStream::GetPosition(EA::IO::PositionType type) const
 {
-    if (type == 0)
+    if (type == EA::IO::kPositionTypeBegin)
         return SetFilePointer(mhFile, 0, 0, 1);
-    if (type == 2) {
+    if (type == EA::IO::kPositionTypeEnd) {
         DWORD pos = SetFilePointer(mhFile, 0, 0, 1);
         if (pos != 0xffffffff) {
             int size = GetSize();
@@ -252,13 +198,13 @@ int FileStream::GetPosition(int type)
 }
 
 // @ 0x00931c70
-bool FileStream::SetPosition(int pos, int type)
+bool FileStream::SetPosition(long pos, EA::IO::PositionType type)
 {
     if (mhFile != INVALID_HANDLE_VALUE) {
         DWORD method;
         switch (type) {
-        case 1: method = 1; break;
-        case 2: method = 2; break;
+        case EA::IO::kPositionTypeCurrent: method = 1; break;
+        case EA::IO::kPositionTypeEnd: method = 2; break;
         default: method = 0; break;
         }
         if (SetFilePointer(mhFile, pos, 0, method) != 0xffffffff)
@@ -269,13 +215,13 @@ bool FileStream::SetPosition(int pos, int type)
 }
 
 // @ 0x00931cd0
-unsigned int EA::IO::FileStream::GetAvailable() const
+unsigned int FileStream::GetAvailable() const
 {
-    return -GetPosition((EA::IO::PositionType)2);
+    return -GetPosition(EA::IO::kPositionTypeEnd);
 }
 
 // @ 0x00931ce0
-unsigned FileStream::Read(void* dst, unsigned size)
+unsigned int FileStream::Read(void* dst, unsigned int size)
 {
     if (mhFile != INVALID_HANDLE_VALUE) {
         if (ReadFile(mhFile, dst, size, (LPDWORD)&size, 0))
@@ -286,7 +232,7 @@ unsigned FileStream::Read(void* dst, unsigned size)
 }
 
 // @ 0x00931d30
-bool FileStream::Write(const void* src, unsigned size)
+bool FileStream::Write(const void* src, unsigned int size)
 {
     if (mhFile != INVALID_HANDLE_VALUE) {
         if (WriteFile(mhFile, src, size, (LPDWORD)&size, 0))
