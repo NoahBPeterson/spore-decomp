@@ -104,7 +104,6 @@ void* PropertyManager();                 // 0x0067de30
 namespace eastl {
  class sp_vector_allocator; 
 }
-extern int g_15daa00;
 struct FlagWord {
     unsigned int a : 8;
     unsigned int b : 8;
@@ -245,7 +244,6 @@ static inline uint32_t MakeFlags(unsigned a, unsigned b, unsigned c)
 // ---- items of slice s004ea310 end
 
 // ---- items of slice s004eb270 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_150ca00[];
 void FUN_004ea920(int, int, int);
 struct Elem16 { DeclareParam k; int extra; };
 bool FUN_004eb930(const DeclareParam& a, const DeclareParam& b);  // 0x004eb930 (defined below; used by a stub's inline body)
@@ -313,7 +311,18 @@ struct cPropManager {
 struct WString16 {                         // eastl::basic_string<wchar_t>
     uint32_t mData[4];
     void push_back(wchar_t c);             // 0x004f6510
+    unsigned find(wchar_t c, unsigned pos) const;   // 0x004f6ab0
 };
+// characters a name may not contain (the validity list's extra characters plus '"' and '#')
+WString16 sInvalidNameChars;
+// property group the editor model configs live in
+uint32_t gEditorConfigGroup;
+// model type ids of the editor models
+extern const uint32_t kEditorModelTypes[27] = {
+    0xdfad9f51, 0x9ea3031a, 0x372e2c04, 0xccc35c46, 0x65672ade, 0x4178b8e8, 0x99e92f05, 0x4e3f7777,
+    0x47c10953, 0x72c49181, 0x7d433fad, 0x8f963dcb, 0x441cd3e6, 0xf670aa43, 0x2a5147a9, 0x1a4e0708,
+    0x9ad7d4aa, 0x1f2a25b6, 0x449c040f, 0xc0b74287, 0xbc1041e6, 0xc15695da, 0x2090a11b, 0x98e03c0d,
+    0xbcd73e89, 0xb8669ec9, 0x37148141};
 struct ValidityBits {                      // eastl::bitset<128>
     uint32_t mWord[4];
     uint32_t& DoGetWord(uint32_t i) { return mWord[i >> 5]; }
@@ -387,11 +396,6 @@ extern uint32_t sValidityVersion;          // 0x015da6e0
 }
 namespace SP {
 namespace EditorValidity {
-extern WString16 sValidityChars;           // 0x015da7d4
-}
-}
-namespace SP {
-namespace EditorValidity {
 extern ValidityBits sBits784;              // 0x015da784
 }
 }
@@ -455,16 +459,6 @@ namespace EditorValidity {
 extern KeyMap sLegalPaints;                // 0x015da884
 }
 }
-namespace SP {
-namespace EditorValidity {
-extern uint32_t kGroupEditorConfigs;       // 0x015daa00
-}
-}
-namespace SP {
-namespace EditorValidity {
-extern uint32_t kEditorModelTypes[];       // 0x0150ca00 (27 entries)
-}
-}
 // ---- items of slice s004ebe20 end
 
 // ---- items of slice s004eda30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -508,14 +502,11 @@ struct PropVal {
     char pad[0x12]; unsigned short type;
     float* GetFloat();   // 0x41ea70
 };
-struct WString { unsigned find(unsigned short c, unsigned pos) const; };   // 0x4f6ab0
-extern WString gBadChars;                         // 0x15da7d4
 struct PVSlot { int pad; PropVal* p; };
 // ---- items of slice s004eda30 end
 
 // ---- items of slice s004ee9b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float __cdecl sqrtf(float);
-extern uint32_t g_ModelGroup;                                        // 0x015daa00
 struct Property {
     char pad[0x12];
     uint16_t mType;                 // +0x12 (1 = bool, 0xd = float)
@@ -638,7 +629,6 @@ virtual void v8();
     virtual bool GetProperty(uint32_t id, Property_s004e_f880*& out);   // +0x24
 };
 uint32_t GetConfigFromModelType(uint32_t modelType); // @ 0x00432f10 (RemapTypeId)
-extern uint32_t kEditorConfigGroup;                  // 0x015daa00
 struct ProfileScope {
     void* mTick;
     ProfileScope(void* t) : mTick(t) {}
@@ -1109,7 +1099,6 @@ struct wstring {
     void reserve(unsigned int n);        // 0x0042e610 (WString_reserve)
     void push_back(wchar_t c);           // 0x004f6510
 };
-extern wstring g_15da7d4;
 struct Key { int a; int pad; int c; };
 struct Obj {
     int f0;
@@ -1152,7 +1141,7 @@ struct PropertyManager_s004f_56f0 {
 };
 inline bool PropertyManager_s004f_56f0::GetPropertyList(uint32_t modelType, PropListRef_s004f_56f0* out)
 {
-    return GetPropertyListV(RemapTypeId(modelType), g_ModelGroup, out);
+    return GetPropertyListV(RemapTypeId(modelType), gEditorConfigGroup, out);
 }
 struct LimbEntry_s004f_56f0 {                         // 0x1d8 bytes
     uint32_t group;                        // +0x00
@@ -1756,7 +1745,7 @@ void FUN_004ea780(int id, int tag, VSet* out, int param4)
     n32 = PropertyManager_s004e_a310();
     if (v14)
         ((Iface_s004e_a310*)v14)->Release();
-    ((PaletteMgr*)n32)->GetConfig(v22, g_15daa00, &v14);
+    ((PaletteMgr*)n32)->GetConfig(v22, gEditorConfigGroup, &v14);
     if (v14) {
         p20 = 0;
         v1 = 0;
@@ -1808,7 +1797,7 @@ void FUN_004ea920(int modelType, int instance, int param3)
     int other = GetConfigFromModelType(modelType);
     if (param3 != 0)
         other = param3;
-    ((PaletteMgr*)PropertyManager_s004e_a310())->GetConfig(other, g_15daa00, (int*)&src);
+    ((PaletteMgr*)PropertyManager_s004e_a310())->GetConfig(other, gEditorConfigGroup, (int*)&src);
     ResourceKey t15;
     if (src.mpObject)
         GetPropertyAsKey(src.mpObject, 0xf5cbe065, &t15);
@@ -1851,7 +1840,7 @@ void FUN_004eb980(void)
     int n40 = 0;
     int len = 0x1b;
     for (; n40 < len; n40++)
-        FUN_004ea920(g_150ca00[n40], 1, 0);
+        FUN_004ea920(kEditorModelTypes[n40], 1, 0);
     FUN_004ea920(0x9ea3031a, 1, 0x5bf8f774);
     FUN_004ea920(0x9ea3031a, 1, 0xe46c381e);
 }
@@ -1898,10 +1887,10 @@ void InitializeValidityData()
             const uint32_t kI = 0x6786653;      // -> sBitsb18
             const uint32_t kH = 0x67b80bc;      // -> sBits80c
             GetPropertyAsUInt(pValidityList.mpObject, kL, &sValidityVersion);
-            const uint32_t kJ = 0x5304e04;      // extra characters string -> sValidityChars
-            GetPropertyAsString16(pValidityList.mpObject, kJ, &sValidityChars);
-            sValidityChars.push_back(L'"');
-            sValidityChars.push_back(L'#');
+            const uint32_t kJ = 0x5304e04;      // extra characters string -> sInvalidNameChars
+            GetPropertyAsString16(pValidityList.mpObject, kJ, &sInvalidNameChars);
+            sInvalidNameChars.push_back(L'"');
+            sInvalidNameChars.push_back(L'#');
 
             uint32_t numTypes;
             int* pTypes;
@@ -2005,7 +1994,7 @@ void InitializeValidityData()
         for (int typeIdx = 0, numModelTypes = 27; typeIdx < numModelTypes; typeIdx++) {
             uint32_t configID = GetConfigFromModelType(kEditorModelTypes[typeIdx]);
             PropertyListPtr pEditorConfig;
-            if (PropertyManager()->GetPropertyList(configID, kGroupEditorConfigs, pEditorConfig.ResetInline())) {
+            if (PropertyManager()->GetPropertyList(configID, gEditorConfigGroup, pEditorConfig.ResetInline())) {
                 EA::ResourceMan::Key legalPartsKey;
                 if (::SP::GetPropertyAsKey(pEditorConfig.get(), 0xf5cbe065, &legalPartsKey))
                     ReadKeysFromFile(legalPartsKey.mInstance, sLegalParts[legalPartsKey.mInstance]);
@@ -2020,7 +2009,7 @@ void InitializeValidityData()
 
         uint32_t cfgID = 0xe46c381e;
         PropertyListPtr pList;
-        if (PropertyManager()->GetPropertyList(cfgID, kGroupEditorConfigs, pList.ResetInline())) {
+        if (PropertyManager()->GetPropertyList(cfgID, gEditorConfigGroup, pList.ResetInline())) {
             EA::ResourceMan::Key legalPartsKey;
             if (::SP::GetPropertyAsKey(pList.get(), 0xf5cbe065, &legalPartsKey))
                 ReadKeysFromFile(legalPartsKey.mInstance, sLegalParts[legalPartsKey.mInstance]);
@@ -2031,7 +2020,7 @@ void InitializeValidityData()
             ScratchSlots_s004e_be20<17>();
         }
         cfgID = 0xef18a560;
-        if (PropertyManager()->GetPropertyList(cfgID, kGroupEditorConfigs, pList.ResetInline())) {
+        if (PropertyManager()->GetPropertyList(cfgID, gEditorConfigGroup, pList.ResetInline())) {
             EA::ResourceMan::Key legalPartsKey;
             if (::SP::GetPropertyAsKey(pList.get(), 0xf5cbe065, &legalPartsKey))
                 ReadKeysFromFile(legalPartsKey.mInstance, sLegalParts[legalPartsKey.mInstance]);
@@ -2131,7 +2120,7 @@ bool FUN_004edf40(const wchar_t* name, Flags128* flags)
     }
     for (int i = 0; i < 0x100 && ch != 0 && ch != 0; i++) {
         ch = name[i];
-        if (gBadChars.find(ch, 0) != 0xffffffff) {
+        if (sInvalidNameChars.find(ch, 0) != 0xffffffff) {
             if (flags) {
                 flags->set(21, true);
                 flags->set(4, true);
@@ -2313,7 +2302,7 @@ bool TestBounds(Model* model, ValidityBits_s004e_e9b0* flags)
     uint32_t type = model->modelType;
     PropListRef_s004e_e9b0 cfg;
     PropertyManager_s004e_e9b0* pm = PropertyManager_Get();
-    pm->GetPropertyList(RemapTypeId(type), g_ModelGroup, &cfg);
+    pm->GetPropertyList(RemapTypeId(type), gEditorConfigGroup, &cfg);
     if (!cfg.mp) {
         if (flags) flags->set(8, true);
         return false;
@@ -2416,7 +2405,7 @@ bool CheckRequiredParts(cEditorModel* model, uint32_t key, ValidityBits_s004e_f8
     BlockVec* n22;
     cEditorBlock* p11;
     int p14;
-    ((PMgr_s004ef880*)SP::PropertyManager())->GetPropertyList(GetConfigFromModelType(t10), kEditorConfigGroup,
+    ((PMgr_s004ef880*)SP::PropertyManager())->GetPropertyList(GetConfigFromModelType(t10), gEditorConfigGroup,
                                        n23.AsPPointer());
     if (!n23) {
         if (validity)
@@ -2491,7 +2480,7 @@ bool TestSize(cEditorModel_s004f_01f0* model, ValidityBits_s004f_01f0* validity)
 
     uint32_t src = model->mModelType;
     AutoRefCount<cPropertyList_s004f_01f0> obj;
-    ((cPropertyManager*)SP::PropertyManager())->GetPropertyList(GetConfigFromModelType(src), kEditorConfigGroup,
+    ((cPropertyManager*)SP::PropertyManager())->GetPropertyList(GetConfigFromModelType(src), gEditorConfigGroup,
                                        obj.AsPPointer());
     if (!obj) {
         if (validity)
@@ -2589,7 +2578,7 @@ bool TestComplexity(cEditorModel_s004f_1350* model, ValidityBits_s004f_1350* val
 
     uint32_t r = model->mModelType;   // model type
     AutoRefCount<cPropertyList_s004f_1350> p28;   // editor config property list
-    ((PMgr_s004f1350*)SP::PropertyManager())->GetPropertyList(GetConfigFromModelType(r), kEditorConfigGroup,
+    ((PMgr_s004f1350*)SP::PropertyManager())->GetPropertyList(GetConfigFromModelType(r), gEditorConfigGroup,
                                        p28.AsPPointer());
     if (!p28) {
         if (validity)
@@ -2851,7 +2840,7 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
     if (tests.test(kValidityInvalidParts)) {
         uint32_t modelConfig = Editor::GetConfigFromModelType(model->GetModelType());
         AutoRefCount_s004f_3de0<cPropertyList_s004f_3de0> propList;
-        if (((SP::cPropertyManager_s004f_3de0*)SP::PropertyManager())->GetPropertyList(modelConfig, kEditorConfigGroup, propList.AsPPointer())) {
+        if (((SP::cPropertyManager_s004f_3de0*)SP::PropertyManager())->GetPropertyList(modelConfig, gEditorConfigGroup, propList.AsPPointer())) {
             EA::ResourceMan::Key partsKey;
             if (GetPropertyAsKey(propList.get(), 0xf5cbe065, &partsKey))
                 TestParts(model, partsKey.mInstance, validity);
@@ -2866,7 +2855,7 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
     if (tests.test(kValidityInvalidPaint)) {
         uint32_t modelConfig = Editor::GetConfigFromModelType(model->GetModelType());
         AutoRefCount_s004f_3de0<cPropertyList_s004f_3de0> propList;
-        if (((SP::cPropertyManager_s004f_3de0*)SP::PropertyManager())->GetPropertyList(modelConfig, kEditorConfigGroup, propList.AsPPointer())) {
+        if (((SP::cPropertyManager_s004f_3de0*)SP::PropertyManager())->GetPropertyList(modelConfig, gEditorConfigGroup, propList.AsPPointer())) {
             EA::ResourceMan::Key paintKey;
             if (::SP::GetPropertyAsKey(propList.get(), 0x7a926123, &paintKey))
                 TestPaint(model, paintKey.mInstance, validity);
@@ -2942,7 +2931,7 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
 // @ 0x004f56f0
 bool FUN_004f56f0(wchar_t c)
 {
-    if (g_15da7d4.find(c, 0) != (unsigned int)-1)
+    if (sInvalidNameChars.find(c, 0) != (unsigned int)-1)
         return false;
     return true;
 }
