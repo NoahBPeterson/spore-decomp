@@ -1861,6 +1861,7 @@ void cSPNameGenerator_s005e_c030::Init()
 void* cSPNameGenerator_s005e_cf80::GetName(void* out, unsigned int key)
 {
   char* const o = (char*)out;
+  do {
   if ((int)key < 0x7e1310b) {
     if (key == 0x7e1310a) {
       if (!mFlag244) {
@@ -1904,7 +1905,7 @@ void* cSPNameGenerator_s005e_cf80::GetName(void* out, unsigned int key)
         PickName(o, &mVec298, &mVec388, &mVec3a4, &mVec28, false);
         return out;
       }
-      goto empty_string;
+      break;
     }
     if (key == 0x55ea490) {
       if (!mFlag244) {
@@ -1917,7 +1918,7 @@ void* cSPNameGenerator_s005e_cf80::GetName(void* out, unsigned int key)
         CreateRandomCompoundName(o, &mVec2e8, &mVec118, &mVec388, &mVec3a4, &mVec50, false);
       return out;
     }
-    goto empty_string;
+    break;
   }
   if (key == 0x51aa76bb) {
     if (!mFlag244) {
@@ -1953,7 +1954,7 @@ void* cSPNameGenerator_s005e_cf80::GetName(void* out, unsigned int key)
     return out;
   }
 
-empty_string:
+  } while (0);
   {
     eastl::basic_string_s005e_cf80<wchar_t>* s = (eastl::basic_string_s005e_cf80<wchar_t>*)o;
     s->mpBegin = 0;
