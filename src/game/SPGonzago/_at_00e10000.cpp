@@ -15,27 +15,22 @@ extern "C" char g_14803ac[];
 #include "SP/cSPMission.h"
 #include "SP/cIGonzagoSubsystem.h"
 #include "SP/cString.h"
+#include "cSPUILayout.h"
+#include "EA/ResourceMan/Key.h"
 #include <string.h>
 #include <stddef.h>
 #include <math.h>
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void   FUN_00810590(void *layout, int v, int f); // 0x00810590 cSPUILayout::SetVisibility
-extern "C" bool   FUN_00810070(void *layout);               // 0x00810070 cSPUILayout::IsVisible
 extern "C" void   FUN_00e5c780(void *tree, void *out, void *key); // 0x00e5c780 eastl::rbtree find
 extern "C" void  *FUN_00921580(void *node);                 // 0x00921580 RBTreeIncrement
 extern "C" void  *operator_delete_array(void *p);           // 0x00f47380
 extern "C" void  *FUN_00b3d3f0();                           // 0x00b3d3f0
 extern "C" void  *MessageServer();                           // 0x0067dcc0
-extern "C" bool   FUN_008120d0(void *layout, void *key, bool b, int c); // 0x008120d0 cSPUILayout::Init
-extern "C" void  *FUN_008105b0(void *layout, int id, bool b); // 0x008105b0 FindWindowByID
-extern "C" void  *FUN_00810000(void *o);                     // 0x00810000 cConnectionDialog ctor
 
 // ---- items of slice s00e17c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
-extern "C" void   FUN_00810590(void *layout, int v, int f); // 0x00810590 cSPUILayout::SetVisibility
-extern "C" bool   FUN_00810070(void *layout);               // 0x00810070 cSPUILayout::IsVisible
 extern "C" void   FUN_00e5c780(void *tree, void *out, void *key); // 0x00e5c780 eastl::rbtree find
 extern "C" void  *FUN_00921580(void *node);                 // 0x00921580 RBTreeIncrement
 extern "C" void  *operator_delete_array(void *p);           // 0x00f47380
@@ -45,9 +40,6 @@ extern "C" void   FUN_00e30ae0(void *o, u32 v);             // 0x00e30ae0
 extern "C" void   FUN_00571db0(u32 a, u32 b, u32 c, u32 d, u32 e); // 0x00571db0 RemoveHandler
 extern "C" void  *operator_new(u32 size, u32 file, u32 line, u32 a, u32 b, u32 c); // 0x00f473a0
 extern "C" void  *MessageServer();                           // 0x0067dcc0
-extern "C" bool   FUN_008120d0(void *layout, void *key, bool b, int c); // 0x008120d0 cSPUILayout::Init
-extern "C" void  *FUN_008105b0(void *layout, int id, bool b); // 0x008105b0 FindWindowByID
-extern "C" void  *FUN_00810000(void *o);                     // 0x00810000 cConnectionDialog ctor
 extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
 extern char vtbl_14800bc[], vtbl_14800a0[], vtbl_1480098[];   // 0x014800bc, 0x014800a0, 0x01480098
 extern char vtbl_13eb394[], vtbl_13eb938[], vtbl_13ec458[];   // 0x013eb394, 0x013eb938, 0x013ec458
@@ -60,7 +52,7 @@ struct cPanelMsg0c {                // +0x0c  (OnMessage's this)
     void  *m_slotVtbl0c;            // +0x0c
     u32    m_field10;               // +0x10
     void  *m_field14;               // +0x14
-    void  *m_layout;                // +0x18
+    cSPUILayout *m_layout;          // +0x18
     void  *m_card;                  // +0x1c
 
     char   OnMessage(u32 msg, void *arg); // 0x00e18600
@@ -85,7 +77,7 @@ struct cUIMissionCardPanel : cPanelHead0c, cPanelMsg0c, cPanelMsg24, cPanelHandl
             void **m_vec2c;      // +0x2c vector end
             union {              // +0x30: vector capacity / layout object
                 void **m_vec30;
-                void  *m_visObj;
+                cSPUILayout *m_visObj;
             };
         };
     };
@@ -665,7 +657,7 @@ class PanelBase
     void* mMsg0c;                  // 0x0c message target
     unsigned char pad010[0x04];
     u32   mKey14;                  // 0x14 player tribe type key
-    void* mLayout18;               // 0x18 UI layout
+    cSPUILayout* mLayout18;        // 0x18 UI layout
     unsigned char pad01c[0x40 - 0x1c];
     RefObj_s00e1_eab0* mpRef40;               // 0x40
     RefObj_s00e1_eab0* mpRef44;               // 0x44
@@ -722,38 +714,38 @@ extern const char g_allocName_13f6b3c[];   // 0x013f6b3c allocation name
 void cUIMissionCardPanel::InitHints(void *param)
 {
     void *raw = operator_new(0x18, (u32)g_allocName_13f6b3c, 0, 0, 0, 0);
-    void *obj;
+    cSPUILayout *obj;
     if (raw != 0) {
-        obj = ((void *(__thiscall *)(void *))FUN_00810000)(raw);
+        obj = new (raw) cSPUILayout();
     } else {
         obj = 0;
     }
-    void *old = m_visObj;
+    cSPUILayout *old = m_visObj;
     if (obj != old) {
         if (obj != 0) {
-            ((void (__thiscall *)(void *))(*(void ***)obj)[1])(obj);
+            obj->AddRef();
         }
         m_visObj = obj;
         if (old != 0) {
-            ((void (__thiscall *)(void *))(*(void ***)old)[2])(old);
+            old->Release();
         }
     }
-    u32 key[3];
-    key[0] = (u32)(unsigned long)param;
-    key[1] = 0x510a95b;
-    key[2] = 0x40464100;
-    void *layout = m_visObj;
-    bool shown = ((bool (__thiscall *)(void *, u32 *, bool, u32))FUN_008120d0)(layout, key, true, 0x8b96f855);
+    EA::ResourceMan::Key key;
+    key.mInstance = (u32)(unsigned long)param;
+    key.mType = 0x510a95b;
+    key.mGroup = 0x40464100;
+    cSPUILayout *layout = m_visObj;
+    bool shown = layout->Init(key, true, 0x8b96f855);
     layout = m_visObj;
     if (shown) {
-        ((void (__thiscall *)(void *, int))FUN_00810590)(layout, 0);
-        void *w = ((void *(__thiscall *)(void *, int, bool))FUN_008105b0)(m_visObj, -1, true);
+        layout->SetVisibility(false);
+        EA::UTFWin::IWindow *w = m_visObj->FindWindowByID(-1, true);
         ((void *(__thiscall *)(void *, void *))(*(void ***)w)[0x104 / 4])(w, this);
         return;
     }
     if (m_visObj != 0) {
         m_visObj = 0;
-        ((void *(__thiscall *)(void *))(*(void ***)layout)[2])(layout);
+        layout->Release();
     }
 }
 
@@ -779,7 +771,7 @@ void cUIMissionCardPanel::DestroyMembers()
         ((void (__thiscall *)(void *))(*(void ***)m_card)[1])(m_card);
     }
     if (m_layout != 0) {
-        ((void (__thiscall *)(void *))(*(void ***)m_layout)[2])(m_layout);
+        m_layout->Release();
     }
     m_slotVtbl0c = (void *)vtbl_13eb394;
     m_slotVtbl08 = (void *)vtbl_13eb938;
@@ -807,7 +799,7 @@ void cUIMissionCardPanel::ShutdownA()
     *(void **)base = base;
     *(void **)((u8 *)base + 4) = base;
     if (m_layout != 0) {
-        ((void (__thiscall *)(void *, int))FUN_00810590)(m_layout, 0);
+        m_layout->SetVisibility(false);
     }
 }
 
@@ -911,7 +903,7 @@ void *cUIMissionCardPanel::Construct()
 bool cUIMissionCardPanel::ShouldShow(u32 id)
 {
     if (m_visObj == 0
-        || !((bool (__thiscall *)(void *))FUN_00810070)(m_visObj)) {
+        || !m_visObj->IsVisible()) {
         return false;
     }
     return id == 0 || FindMission(id) == m_curMission;
@@ -932,7 +924,7 @@ void cUIMissionCardPanel::SetSlotAndMission(u32 slot)
     if (m == 0) {
         return;
     }
-    void *w = ((void *(__thiscall *)(void *, int, bool))FUN_008105b0)(m_visObj, (int)slot, true);
+    EA::UTFWin::IWindow *w = m_visObj->FindWindowByID(slot, true);
     if (w != 0) {
         void *sub = ((void *(__thiscall *)(void *, u32))(*(void ***)w)[0x0c / 4])(w, 0x8ed27e7a);
         if (sub != 0) {
@@ -2062,7 +2054,7 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
             if (old)
                 (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)old + 4))(old);
         }
-        void* w = FUN_008105b0(self->mLayout18, 0x5e95451, 1);
+        EA::UTFWin::IWindow* w = self->mLayout18->FindWindowByID(0x5e95451, 1);
         FUN_00663860(self->mpRef48, 0, w, self->mPropDC, 0, 0);
 
         int ncat = FUN_00662a10(self->mpRef48);
@@ -2091,7 +2083,7 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
         (*(void (__thiscall**)(void*, void*, u32))(*(char**)ms + 0x24))(ms, self->mMsg0c, 0x5bf34455);
     }
 
-    void* w2 = FUN_008105b0(self->mLayout18, 0x5e9545c, 1);
+    EA::UTFWin::IWindow* w2 = self->mLayout18->FindWindowByID(0x5e9545c, 1);
     FUN_00e0a4c0((char*)self + 0x4c, 0, w2);
 
     if (prop)
