@@ -19,6 +19,7 @@ template<class HsT> __forceinline HsT hs_cp(HsT x) { HsT r = x; return r; }
 #include "eastl/string.h"
 #include "rw/audio/core/PlugIn.h"
 #include "rw/audio/core/PlugInConfig.h"
+#include "rw/audio/core/CopyPlugInConfigs.h"
 #include "rw/audio/core/System.h"
 #include "rw/audio/core/Voice.h"
 #include <math.h>
@@ -341,12 +342,6 @@ struct BitGetter {
     uint32_t mBitPosition;  // 0x04
     uint32_t GetBits(uint32_t n);
 };
-
-// Copy helper for 12-byte rw::audio::core::PlugInConfig arrays.
-__declspec(noinline) rw::audio::core::PlugInConfig* CopyPlugInConfigs(
-    const rw::audio::core::PlugInConfig* first,
-    const rw::audio::core::PlugInConfig* last,
-    rw::audio::core::PlugInConfig* dest); // 0x00a11310
 
 struct PlugInConfigVector {
     rw::audio::core::PlugInConfig* mpBegin;
