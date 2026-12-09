@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "nSPBehaviorTree/Stimuli.h"
+#include "SPGonzago/GonzagoCreatureHelpers.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cBehaviorTreeData.h"
 #include "SP/cSPCreatureBase.h"
@@ -24,8 +25,6 @@ void*  FUN_00d99500(void*);                           // 0x00d99500 cdecl
 void*  FUN_00d99470(void*);                           // 0x00d99470 cdecl
 void*  FUN_00d99420(void*, void*);                    // 0x00d99420 cdecl
 void*  FUN_00d996e0(void*, void*);                    // 0x00d996e0 cdecl
-float  FUN_00d99ac0(void*, void*, int);               // 0x00d99ac0 cdecl
-void   FUN_00d99e20(void*, void*);                    // 0x00d99e20 cdecl
 void*  FUN_00d20610(void*);                           // 0x00d20610 thiscall (GetVelocity)
 void*  FUN_00c0ee60(void*);                           // 0x00c0ee60 thiscall
 void*  FUN_00c0ee70(void*);                           // 0x00c0ee70 thiscall
@@ -69,14 +68,6 @@ float            g_1470f1c;    // 0x01470f1c
 float            g_1473c70;    // 0x01473c70
 extern const float kMaxSearchDistance = 3.402823466e+38f;  // FLT_MAX
 unsigned char    g_1582df6;    // 0x01582df6
-struct Vec3 { float x, y, z; };
-struct Spatial {
-    void* vptr;              // +0x00
-    char  _p004[0x14 - 0x04];
-    Vec3  mPos;              // +0x14
-    char  _p020[0x5c - 0x20];
-    int   mField5c;          // +0x5c
-};
 struct State {
     char   _p000[0x10];
     int    mField10;         // +0x10
@@ -108,7 +99,7 @@ struct NIter {
 };
 struct Creature : IRefCounted {
     char       _p004[0x0c0 - 0x004];
-    Spatial    mLoco;                         // +0x00c0
+    cSpatialObject    mLoco;                         // +0x00c0
     char       _p120[0x5a8 - 0x120];
     char       mSub5a8[0xb20 - 0x5a8];        // +0x05a8
     void*      mpB20;                         // +0x0b20
@@ -214,30 +205,14 @@ public:
 // ---- items of slice s00d6ddd0 end
 
 // ---- items of slice s00d6de00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cNearNoun {
-    const Vec3* GetPosition(); // 0x00c6acc0
-};
-struct cBehaviorTreeData {
-    char mPad00[8];
-    Stimuli mStimuli; // +0x08
-};
-class cSPCreatureBase {
+class cNearNoun {
 public:
-    cNearNoun* Get(); // 0x00c04590
-    void MoveToPointAtSpeed(int speed, const Vec3* pPos, float radius, float arrival); // 0x00c1c1d0
-
-    char mPad00[0xb4c];
-    cBehaviorTreeData* mpBTree; // +0xb4c
+    const Vector3* GetPosition(); // 0x00c6acc0
 };
 extern const float g_1470f1c_s00d6_de00; // 0x01470f1c, 2.0f
 // ---- items of slice s00d6de00 end
 
 // ---- items of slice s00d6de50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class cLocomotiveObject {
-public:
-    bool IsNearGoal() const; // 0x00c42e20
-};
-struct cStimulusContext;
 struct behavior_stimuli_s00d6_de50 {
     cStimulusContext* Play(unsigned int lo, unsigned int hi); // 0x00bc96a0
 };
@@ -245,14 +220,12 @@ struct cBehaviorTreeData_s00d6_de50 {
     char mPad00[8];
     behavior_stimuli_s00d6_de50 mStimuli; // +0x08
 };
-class cSPCreatureBase;
 struct Creature_s00d6_de50 {
     char mPad00[0xc0];
     cLocomotiveObject mLoco;              // +0xc0
-    char mPadC1[0xb4c - 0xc1];
+    char mPad120[0xb4c - 0x120];
     cBehaviorTreeData_s00d6_de50* mpBTree;           // +0xb4c
 };
-cSPCreatureBase* GetStimulusCreature(cStimulusContext* context); // 0x00d99a10
 // ---- items of slice s00d6de50 end
 
 // ---- items of slice s00d6dea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -312,7 +285,7 @@ void __cdecl FUN_00d6ddd0(ICombatant* creature)
 bool __cdecl FUN_00d6de00(cSPCreatureBase* creature)
 {
     creature->MoveToPointAtSpeed(2, creature->Get()->GetPosition(), 1.0f, g_1470f1c_s00d6_de00);
-    creature->mpBTree->mStimuli.ClearAll(0x400, 0);
+    creature->mB4c->mPlayer.ClearAll(0x400, 0);
     return true;
 }
 
@@ -376,7 +349,7 @@ uint8_t __cdecl PLAY_FIGHT_Tick(Creature* self, int a1, int a2, int a3, int a4, 
     if (self == partner)
         return 1;
 
-    Spatial* goal = (Spatial*)TC0(void*, FUN_00c04590)((void*)self);
+    cSpatialObject* goal = (cSpatialObject*)TC0(void*, FUN_00c04590)((void*)self);
 
     int mode = st->mMode;
     if (mode == 0) {
@@ -389,25 +362,25 @@ uint8_t __cdecl PLAY_FIGHT_Tick(Creature* self, int a1, int a2, int a3, int a4, 
         st->mMode = 1;
         void* p1 = TCS(void*, (void*, float, float), FUN_00c6acc0)((void*)goal, 5.0f, 10.0f);
         void* pm1 = FUN_00b3d350(p1, (void*)0);
-        Vec3 vA; Vec3 vB;
+        Vector3 vA; Vector3 vB;
         TC2(void, FUN_00b81780)(pm1, &vA, p1);
         void* p2 = TCS(void*, (void*, float, float), FUN_00c6acc0)((void*)goal, 5.0f, 10.0f);
         void* pm2 = FUN_00b3d350(p2, &vA);
         TC2(void, FUN_00b81780)(pm2, &vB, p2);
 
-        Vec3 d1;
+        Vector3 d1;
         d1.x = vB.x - vA.x;
         d1.y = vB.y - vA.y;
         d1.z = vB.z - vA.z;
-        Vec3 n1;
+        Vector3 n1;
         FUN_00449c20(&n1, &d1);
         TCS(void, (void*, int, void*, void*, int), FUN_00c1c5c0)((void*)self, 2, &vA, &n1, 1);
 
-        Vec3 d2;
+        Vector3 d2;
         d2.x = vA.x - vB.x;
         d2.y = vA.y - vB.y;
         d2.z = vA.z - vB.z;
-        Vec3 n2;
+        Vector3 n2;
         FUN_00449c20(&n2, &d2);
         TCS(void, (void*, int, void*, void*, int), FUN_00c1c5c0)((void*)partner, 2, &vB, &n2, 1);
         return 1;
@@ -455,16 +428,16 @@ float __cdecl FUN_00d6e680(Creature* self, int a1, int a2, int a3, behavior_stim
                 stimuli->GetAny();
             *out = 1;
             stimuli->mField04 = (void*)&other->mSub5a8;
-            void* p = self ? (void*)&self->mLoco : 0;
-            Spatial* pcVar1 = &other->mLoco;
-            float r = FUN_00d99ac0((void*)pcVar1, p, 1);
+            cSpatialObject* p = self ? &self->mLoco : 0;
+            cSpatialObject* pcVar1 = &other->mLoco;
+            float r = ComputeBodyDistance(pcVar1, p, 1);
             if (r < g_1471064) {
                 float* vel = (float*)TC0(void*, FUN_00d20610)((void*)pcVar1);
                 float v2 = vel[1] * vel[1] + vel[2] * vel[2] + vel[0] * vel[0];
                 if (v2 > g_147bc9c) {
-                    Spatial* q = (Spatial*)TC0(void*, FUN_00c41ec0)((void*)&self->mLoco);
+                    cSpatialObject* q = (cSpatialObject*)TC0(void*, FUN_00c41ec0)((void*)&self->mLoco);
                     if (q->mField5c != 0) {
-                        Vec3* pos = ((Vec3*(__thiscall*)(void*))
+                        Vector3* pos = ((Vector3*(__thiscall*)(void*))
                                      (*(void***)pcVar1)[0x2c / 4])((void*)pcVar1);
                         float f9  = q->mPos.x - pos->x;
                         float f10 = q->mPos.y - pos->y;
@@ -499,7 +472,7 @@ float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, behavior_stim
         : 0;
     Creature* pcVar3 = (Creature*)FUN_00d99470((void*)arg);
 
-    Spatial* pfVar6 = pcVar3 ? &pcVar3->mLoco : 0;
+    cSpatialObject* pfVar6 = pcVar3 ? &pcVar3->mLoco : 0;
 
     if (pfVar6 == 0) {
         if (TCS(int, (void*, int, int), FUN_00bc96a0)(&self->mpB4C->mStimuli, 0x4000000, 0)) {
@@ -527,7 +500,7 @@ float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, behavior_stim
                 if (r == 4 || r == 6)
                     thr = g_1470f1c;
             }
-            float res = FUN_00d99ac0((void*)pfVar6, (void*)&self->mLoco, 1);
+            float res = ComputeBodyDistance(pfVar6, &self->mLoco, 1);
             if (res < thr)
                 return 1.0f;
         }
@@ -547,11 +520,11 @@ uint8_t __cdecl PERSONAL_SPACE_Tick(Creature* self, int a1, int a2, int a3, PSta
     if (t2 == (void*)self)
         return 0;
 
-    Spatial* pfVar7  = &pcVar3->mLoco;
-    Spatial* pfVar11 = self ? &self->mLoco : 0;
+    cSpatialObject* pfVar7  = &pcVar3->mLoco;
+    cSpatialObject* pfVar11 = self ? &self->mLoco : 0;
 
     if (st->mMode == 0) {
-        float r = FUN_00d99ac0((void*)pfVar7, (void*)pfVar11, 1);
+        float r = ComputeBodyDistance(pfVar7, pfVar11, 1);
         if (1.0f <= r) {
             if (st->mAnim == 0 || TCS(char, (void*, int), FUN_00c123f0)((void*)self, st->mAnim)) {
                 st->mAnim = 0x4212960;
@@ -575,33 +548,33 @@ uint8_t __cdecl PERSONAL_SPACE_Tick(Creature* self, int a1, int a2, int a3, PSta
         float dist = (c == 0) ? 7.5f : 1.0f;
         dist = dist + (f13 + f12);
 
-        Vec3* pfa = ((Vec3*(__thiscall*)(void*))
+        Vector3* pfa = ((Vector3*(__thiscall*)(void*))
                      (*(void***)pfVar7)[0x2c / 4])((void*)pfVar7);
-        Vec3* pfb = ((Vec3*(__thiscall*)(void*))
+        Vector3* pfb = ((Vector3*(__thiscall*)(void*))
                      (*(void***)pfVar11)[0x2c / 4])((void*)pfVar11);
-        Vec3 d;
+        Vector3 d;
         d.x = pfb->x - pfa->x;
         d.y = pfb->y - pfa->y;
         d.z = pfb->z - pfa->z;
-        Vec3 n;
+        Vector3 n;
         FUN_00449c20(&n, &d);
-        Vec3 step;
+        Vector3 step;
         step.x = n.x * dist;
         step.y = n.y * dist;
         step.z = n.z * dist;
-        Vec3* pfa2 = ((Vec3*(__thiscall*)(void*))
+        Vector3* pfa2 = ((Vector3*(__thiscall*)(void*))
                       (*(void***)pfVar7)[0x2c / 4])((void*)pfVar7);
-        Vec3 tgt;
+        Vector3 tgt;
         tgt.x = pfa2->x + step.x;
         tgt.y = pfa2->y + step.y;
         tgt.z = pfa2->z + step.z;
 
-        float rr = FUN_00d99ac0((void*)pfVar11, (void*)pfVar7, 1);
+        float rr = ComputeBodyDistance(pfVar11, pfVar7, 1);
         if (rr < 1.0f) {
             float d2 = dist + 1.0f;
-            Vec3* fwd = ((Vec3*(__thiscall*)(void*, void*))
+            Vector3* fwd = ((Vector3*(__thiscall*)(void*, void*))
                          (*(void***)pfVar7)[0x5c / 4])((void*)pfVar7, (void*)0);
-            Vec3 neg;
+            Vector3 neg;
             neg.x = -fwd->x;
             neg.y = -fwd->y;
             neg.z = -fwd->z;
@@ -612,57 +585,57 @@ uint8_t __cdecl PERSONAL_SPACE_Tick(Creature* self, int a1, int a2, int a3, PSta
             void* ub = ((void*(__thiscall*)(void*))
                         (*(void***)pfVar7)[0x2c / 4])((void*)pfVar7);
             void* sp = FUN_00699800(ub, (void*)(uint32_t)fa);
-            Vec3 p2;
+            Vector3 p2;
             p2.x = ((float*)sp)[0];
             p2.y = ((float*)sp)[1];
             p2.z = ((float*)sp)[2];
-            Vec3* pa = ((Vec3*(__thiscall*)(void*))
+            Vector3* pa = ((Vector3*(__thiscall*)(void*))
                         (*(void***)pfVar7)[0x2c / 4])((void*)pfVar7);
-            Vec3 dd;
+            Vector3 dd;
             dd.x = p2.x - pa->x;
             dd.y = p2.y - pa->y;
             dd.z = p2.z - pa->z;
-            Vec3 nn;
+            Vector3 nn;
             FUN_00449c20(&nn, &dd);
-            Vec3 stp;
+            Vector3 stp;
             stp.x = nn.x * d2;
             stp.y = nn.y * d2;
             stp.z = nn.z * d2;
-            Vec3* pa3 = ((Vec3*(__thiscall*)(void*))
+            Vector3* pa3 = ((Vector3*(__thiscall*)(void*))
                          (*(void***)pfVar7)[0x2c / 4])((void*)pfVar7);
             tgt.x = pa3->x + stp.x;
             tgt.y = pa3->y + stp.y;
             tgt.z = pa3->z + step.z;
         }
 
-        Vec3* pp = ((Vec3*(__thiscall*)(void*))
+        Vector3* pp = ((Vector3*(__thiscall*)(void*))
                     (*(void***)pfVar11)[0x2c / 4])((void*)pfVar11);
-        FUN_00d99e20(pp, &tgt);
+        ProjectToSurface(pp, &tgt);
         float dx = pp->x - tgt.x, dy = pp->y - tgt.y, dz = pp->z - tgt.z;
         if (dx * dx + dy * dy + dz * dz < g_147bc8c) {
-            Vec3* pf2 = ((Vec3*(__thiscall*)(void*))
+            Vector3* pf2 = ((Vector3*(__thiscall*)(void*))
                          (*(void***)pfVar7)[0x2c / 4])((void*)pfVar7);
-            Vec3 dd;
+            Vector3 dd;
             dd.x = pf2->x - pp->x;
             dd.y = pf2->y - pp->y;
             dd.z = pf2->z - pp->z;
-            Vec3 nn;
+            Vector3 nn;
             FUN_00449c20(&nn, &dd);
-            Vec3 stp;
+            Vector3 stp;
             stp.x = nn.x * dist;
             stp.y = nn.y * dist;
             stp.z = nn.z * dist;
-            Vec3* pf3 = ((Vec3*(__thiscall*)(void*))
+            Vector3* pf3 = ((Vector3*(__thiscall*)(void*))
                          (*(void***)pfVar7)[0x2c / 4])((void*)pfVar7);
             tgt.x = stp.x + pf3->x;
             tgt.y = stp.y + pf3->y;
             tgt.z = stp.z + pf3->z;
-            FUN_00d99e20(pp, &tgt);
+            ProjectToSurface(pp, &tgt);
         }
 
         ((void*(__thiscall*)(void*, void*, int, int))
          (*(void***)pfVar11)[0x5c / 4])((void*)pfVar11, (void*)0, 1, 2);
-        Vec3 outv;
+        Vector3 outv;
         void* pm = FUN_00b3d350(&outv, &tgt);
         TC2(void, FUN_00b815a0)(pm, &outv, &tgt);
         TCS(void, (void*, int, void*, void*, int), FUN_00c1c5c0)((void*)self, 2, &tgt, &outv, 1);
