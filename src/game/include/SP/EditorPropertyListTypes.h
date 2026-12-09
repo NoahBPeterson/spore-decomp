@@ -132,7 +132,7 @@ class PropertyList_s005b_eaf0 {
 };
 }
 namespace App {
-class IPropertyManager {
+class PropertyListSource {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
   virtual bool HasPropertyList(uint32_t instanceID, uint32_t groupID);                         // +0x28
@@ -148,7 +148,7 @@ class cPropertyList : public App::PropertyList_s005b_eaf0 {
 };
 }
 namespace SP {
-App::IPropertyManager* PropertyManager_s005b_eaf0();
+App::PropertyListSource* PropertyManager_s005b_eaf0();
 }
 namespace SP {
 bool GetPropertyAsKey(App::PropertyList_s005b_eaf0* list, uint32_t id, EA::ResourceMan::Key* key);
