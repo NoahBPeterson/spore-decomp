@@ -21,6 +21,7 @@ extern "C" char g_1675ff0[];
 using EA::Swarm::cEffectParams;
 #include "cSPUIAnimator.h"
 #include "EA/IO/IStream.h"
+#include "EA/Swarm/SerializeHelpers.h"
 using EA::IO::IStream;
 typedef cSPUIAnimator::cAnimationInfo cAnimationInfo;
 typedef EA::Swarm::cEffectParams::cParamRec cParamRec;
@@ -941,27 +942,28 @@ struct cDescCtx {
 // ---- items of slice s007df780 end
 
 // @ 0x007d01f0
-void* Ser1F0(IStream* s, char* p)
+void* Ser1F0(IStream* s, const EA::Swarm::cTransform* xform)
 {
     {
-        uint16_t v16 = *(uint16_t*)p;
-        WriteUint16(s, v16, 1, 0);
+        uint16_t flags = xform->mFlags;
+        WriteUint16(s, flags, 1, 0);
     }
     {
-        float vf = *(float*)(p + 0x10);
-        WriteFloat32(s, vf, 1, 0);
+        float scale = xform->mScale;
+        WriteFloat32(s, scale, 1, 0);
     }
-    s->Write(p + 0x14, 0x24);
-    s->Write(p + 4, 0xc);
+    s->Write(&xform->mRotation, sizeof(xform->mRotation));
+    s->Write(&xform->mTranslation, sizeof(xform->mTranslation));
     return s;
 }
 
 // @ 0x007d0250
-void* Ser250(IStream* s, int* vec)
-{    int n = (vec[1] - vec[0]) >> 2;
+void* Ser250(IStream* s, const eastl::vector<float>* vec)
+{
+    int n = vec->mpEnd - vec->mpBegin;
     WriteUint32(s, (uint32_t)n, 1, 0);
     for (uint32_t i = 0; i < (uint32_t)n; i++) {
-        float v = *(float*)(vec[0] + i * 4);
+        float v = (*vec)[i];
         WriteFloat32(s, v, 1, 0);
     }
     return s;
@@ -989,7 +991,7 @@ void* Ser2B0(IStream* s, int* vec)
 void Ser360(IStream* s, char* p)
 {
     s->Write(p, 8);
-    Ser250(s, (int*)(p + 8));
+    Ser250(s, (const eastl::vector<float>*)(p + 8));
     PutFloatValue(s, *(float*)(p + 0x1c));
     PutFloatValue(s, *(float*)(p + 0x20));
     PutU32Value(s, *(uint32_t*)(p + 0x24));
