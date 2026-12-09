@@ -54,7 +54,7 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 typedef unsigned int u32;
 typedef unsigned char u8;
 extern const float DAT_013ec4b8;      // 1e-08f guard added to the normal-length sum
-float gPi = 3.14159274f;               // pi, the density scale of emitters 1 and 2 (0x1567354)
+float g_1567354 = 3.14159274f;               // pi, the density scale of emitters 1 and 2 (0x1567354)
 extern const float DAT_01471064;      // 0.5f
 extern const float DAT_01470f1c;      // emitter 3 spacing scale
 float gSurfaceOrigin[3];               // surface origin x/y/z (0x167aec4)
@@ -208,8 +208,8 @@ void __fastcall FUN_00afdfe0(void* selfv, float root)
 
 	// sample count: (rad*rad * K) / (K*root*root) * 0.5
 	float num = rad * rad;
-	num *= gPi;
-	float den = gPi * root;
+	num *= g_1567354;
+	float den = g_1567354 * root;
 	den *= root;
 	float ratio = num / den;
 	ratio *= DAT_01471064;
