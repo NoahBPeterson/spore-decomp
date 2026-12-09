@@ -10,6 +10,8 @@ extern "C" char g_1486c00[];
 #include "game/types.h"
 #include "SP/cRotationRing.h"
 #include "SP/cSpatialObject.h"
+#include "Simulator/cSpatialObject.h"
+#include "Simulator/cSpatialObjectView.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_defaultColorR;   // 0x15a89c0
@@ -50,67 +52,7 @@ void* FUN_00efe5a0();                                                    // 0x00
 extern float g_defaultColorR;   // 0x15a89c0
 extern float g_defaultColorG;   // 0x15a89c4
 extern float g_defaultColorB;   // 0x15a89c8
-class cSpatialObjectView {
-public:
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-    virtual void* v28(void*);                // +0x28
-    virtual void* GetModel();                // +0x2c
-    virtual void* GetTransform();            // +0x30
-    virtual float GetScale();                // +0x34
-    virtual void  SetRotation(void*);        // +0x38
-    virtual void  SetModelMatrix(void*);     // +0x3c
-virtual void  v40();
-virtual void  v44(void*);
-    virtual void  v48(int, int, int);
-virtual void  v4c();
-virtual void  v50();
-virtual void  v54();
-virtual void  v58();
-virtual void  v5c();
-virtual void  v60();
-    virtual void  v64(void*, float);
-virtual void  v68();
-virtual void  v6c();
-virtual void  v70();
-    virtual void  v74();
-    virtual void* v78(void*);                // +0x78
-
-    cSpatialObjectView();                    // 0x00e92af0
-    ~cSpatialObjectView();                   // 0x00e92660
-
-    uint32_t mField04;                       // +0x04
-    uint32_t mField08;                       // +0x08
-    cSpatialObject* mpObject;                // +0x0c
-    void*    mpObjectCombatant;              // +0x10
-    uint8_t  mField14;                       // +0x14
-    char     pad_15[3];
-    V3       mColor;                         // +0x18
-    uint32_t mField24;                       // +0x24
-    uint32_t mField28;                       // +0x28
-    uint32_t mField2c;                       // +0x2c
-    uint8_t  mbField30;                      // +0x30
-    uint8_t  mbField31;                      // +0x31
-    uint8_t  mbField32;                      // +0x32
-
-    void  SetIsInWorld(bool b);              // 0x00e92620
-    uint8_t GetIsInWorld();                  // 0x00e92c60
-    uint8_t GetIsVisible();                  // 0x00e92c80
-    void  SetModel_926d0(void* model);       // 0x00e926d0
-    void  MakeView_740(void* a, void* b, void* c, void* d);  // 0x00e92740
-    void  Init(void* gamedata);              // 0x00e92910
-    void* SetModel();                        // 0x00e929b0
-    void* GetData();                         // 0x00e929f0
-    void  UpdateFadeState();                 // 0x00e92a10
-};
+using Simulator::cSpatialObjectView;
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
 #define VC0(R, o, off)               ((R (__thiscall*)(void*))VF(o, off))((void*)(o))
 #define VC1(R, o, off, T1, a1)       ((R (__thiscall*)(void*, T1))VF(o, off))((void*)(o), (a1))
@@ -251,7 +193,6 @@ virtual void v24();
     char    pad_33[1];
 
     void HandleSimulationUpdate(int deltaTimeMS, int deltaTime);  // 0x00e92ca0
-    void OnDamageStateChanged(int state, Key_s00e9_2ca0* key);               // 0x00e93160
     void v926d0(void* model);                                     // 0x00e926d0
 };
 class cTribeToolView : public cSpatialObjectView_s00e9_2ca0 {
@@ -310,15 +251,11 @@ struct GameData {
     void RemoveOwner(bool b);
     float GetValue();
     int  HasFlag();
-    int  FindEntry(int id);
-    bool HasEffect(int id);
 };
 struct Effects {
     char  pad00[0xc0];
     char* mpBegin;   // 0xc0
     char* mpEnd;     // 0xc4
-    int   F40(int id);
-    void  StartEffect(int id, int b);
     void  StopEffect(int id, int a);
     void  F00(int id, float v);
     void  F30(int id, int* v);
@@ -429,72 +366,19 @@ struct CamInfo {
 };
 // ---- items of slice s00c87be0 end
 
-// ---- items of slice s00c8aa60 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// ---- items of slice s00c8aa60 begin
 extern "C" char g_1695244[];
 extern "C" void __cdecl sub_c88d10(void* first, void* last, void* dst);
 extern "C" void __cdecl sub_c8a890(void* self);
 extern "C" float __cdecl EffectTime(void* self);            // 0x00c88d90
 extern "C" void* __cdecl EffectsManager();                  // 0x0067ddd0
 extern "C" float* __cdecl Matrix3FromQuaternion(float* dst, const float* q); // 0x0059c190
-#pragma optimize("", off)
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
-struct Effect;
-struct EffectInfo_s00c8_aa60 {
-    int   mId;                   // +0x00
-    int   mOwner;                // +0x04
-    u8    mFlag8;                // +0x08
-    u8    mFlag9;                // +0x09
-    u8    mFlagA;                // +0x0a
-    u8    mPad0b;                // +0x0b
-    float mF0c;                  // +0x0c
-    u8    mFlag10;               // +0x10
-    u8    mPad11;                // +0x11
-    u8    mPad12;                // +0x12
-    u8    mPad13;                // +0x13
-    float mF14;                  // +0x14
-    float mF18;                  // +0x18
-    int   mI1c, mI20, mI24;      // +0x1c
-    u8    mFlag28;               // +0x28
-    u8    mPad29;                // +0x29
-    u8    mPad2a;                // +0x2a
-    u8    mPad2b;                // +0x2b
-    int   mPad2c;                // +0x2c
-    int   mPad30;                // +0x30
-    int   mPad34;                // +0x34
-    Effect* mpEffect;            // +0x38
-
-    EffectInfo_s00c8_aa60& operator=(const EffectInfo_s00c8_aa60& other);  // 0x00c88c30 (retail copy-assign: field copies + mpEffect refcount swap)
-};
-inline void EffectVecMove(EffectInfo_s00c8_aa60* first, EffectInfo_s00c8_aa60* last, EffectInfo_s00c8_aa60* dest) {
-    while (first != last) {
-        *dest = *first;
-        ++first;
-        ++dest;
-    }
-}
-struct XformMsg_s00c8_aa60;
-struct Effect {
-    virtual void e00();
-    virtual void e04();             // +0x04  release
-    virtual void e08(int);          // +0x08
-    virtual void e0c(int);          // +0x0c
-    virtual char e10();             // +0x10  is active
-    virtual void e14();
-    virtual void e18(XformMsg_s00c8_aa60*);    // +0x18
-    virtual void e1c();
-    virtual void e20();
-    virtual void e24();
-    virtual void e28();
-    virtual void e2c();
-    virtual void e30();
-    virtual void e34();
-    virtual void e38();
-    virtual void e3c();
-    virtual void e40();
-    virtual void e44(int, void*, int);  // +0x44
-};
+using Simulator::Effect;
+using Simulator::tEffectInfo;
+using Simulator::EffectVec;
 struct Matrix33_s00c8_aa60 {
     float m0, m1, m2, m3, m4, m5, m6, m7, m8;
     void Assign(const float* src);   // 0x0041cb40
@@ -504,27 +388,8 @@ struct Matrix33_s00c8_aa60 {
         m6 = o.m6; m7 = o.m7; m8 = o.m8;
     }
 };
-struct EffectVec {
-    EffectInfo_s00c8_aa60* pBegin;      // +0x00
-    EffectInfo_s00c8_aa60* pEnd;        // +0x04
-    EffectInfo_s00c8_aa60* pCap;        // +0x08
-    void DoInsertValue(EffectInfo_s00c8_aa60* pPos, const EffectInfo_s00c8_aa60& value);  // 0x00c8a910
-    void push_back_default();                                       // 0x00c8add0
-
-    // eastl::vector::erase(position): shift the tail down one element, drop the
-    // end, and destroy the stale last element (releases its mpEffect). Inlined
-    // into 0x00c8ad30; the move loop comes from EffectVecMove above.
-    EffectInfo_s00c8_aa60* erase(EffectInfo_s00c8_aa60* position) {
-        EffectInfo_s00c8_aa60* destPosition = position;
-        if ((position + 1) < pEnd)
-            EffectVecMove(destPosition + 1, pEnd, destPosition);
-        --pEnd;
-        Effect* de = pEnd->mpEffect;
-        if (de) de->e04();
-        return destPosition;
-    }
-};
-struct XformMsg_s00c8_aa60 {
+namespace Simulator {
+struct XformMsg {
     u16      mFlags;      // +0x00
     u16      mCount;      // +0x02
     float    mPosX;       // +0x04
@@ -534,6 +399,7 @@ struct XformMsg_s00c8_aa60 {
     Matrix33_s00c8_aa60 mMatrix;     // +0x14
     void Init();          // 0x00434040
 };
+}
 struct EffectsMgr {
 virtual void m00();
 virtual void m04();
@@ -563,177 +429,75 @@ virtual void v28();
     virtual float* Transform();      // +0x2c  position
     virtual float* Rotation();       // +0x30  quaternion
 };
-struct cSpatialObjectView_s00c8_aa60 {
-    void**  mpVtbl;              // +0x000
-    char    pad_04[0xbc];        // +0x004
-    EffectVec mEffects;          // +0x0c0
-
-    __declspec(noinline) Effect* CreateEffectInternal(void* p2, int p3, void* p4, int p5);  // 0x00c8ae20 (cSpatialObjectView::CreateEffectInternal)
-    void  UpdateEffects();                                     // 0x00c8aa60
-    void  CreateEffect4(void* a, void* b, void* c, void* d);   // 0x00c8b040
-    void  CreateEffect3(void* a, void* b, void* c);            // 0x00c8b060
-    void  CreateEffect1(void* a);                              // 0x00c8b080
-    Effect* sub_b130(void* p2, int p3, void* p4);                // 0x00c8b130
-    void  sub_b1a0(void* p);                                   // 0x00c8b1a0
-    Effect* sub_b1b0(void* p2, int p3, void* p4);                // 0x00c8b1b0
-    void  sub_b210(void* p);                                   // 0x00c8b210
-    bool  sub_b220(int param2, int id, char create, void** out);// 0x00c8b220
-    void  sub_ad30(int param2, int id);                        // 0x00c8ad30
-    void  DestroyAllEffects(int param);                        // 0x00c8b0a0
-    void  sub_b2e0();                                          // 0x00c8b2e0
-};
 // ---- items of slice s00c8aa60 end
 
-// ---- items of slice s00c8aa60_bex begin (TODO(rewrite): local stubs, replace by canonical classes)
-#pragma optimize("", on)          // the slice's TU compiles this function with /Od (see its nonmatching note)
-struct XformMsg;
-struct Effect_s00c8_aa60__bex {
-    virtual void e00();
-    virtual void e04();             // +0x04  release
-    virtual void e08(int);          // +0x08
-    virtual void e0c(int);          // +0x0c
-    virtual char e10();             // +0x10  is active
-    virtual void e14();
-    virtual void e18(XformMsg*);    // +0x18
-    virtual void e1c();
-    virtual void e20();
-    virtual void e24();
-    virtual void e28();
-    virtual void e2c();
-    virtual void e30();
-    virtual void e34();
-    virtual void e38();
-    virtual void e3c();
-    virtual void e40();
-    virtual void e44(int, void*, int);  // +0x44
-};
-struct EffectInfo_s00c8_aa60__bex {
-    int   mId;                   // +0x00
-    int   mOwner;                // +0x04
-    u8    mFlag8;                // +0x08
-    u8    mFlag9;                // +0x09
-    u8    mFlagA;                // +0x0a
-    u8    mPad0b;                // +0x0b
-    float mF0c;                  // +0x0c
-    u8    mFlag10;               // +0x10
-    u8    mPad11;                // +0x11
-    u8    mPad12;                // +0x12
-    u8    mPad13;                // +0x13
-    float mF14;                  // +0x14
-    float mF18;                  // +0x18
-    int   mI1c, mI20, mI24;      // +0x1c
-    u8    mFlag28;               // +0x28
-    u8    mPad29;                // +0x29
-    u8    mPad2a;                // +0x2a
-    u8    mPad2b;                // +0x2b
-    int   mPad2c;                // +0x2c
-    int   mPad30;                // +0x30
-    int   mPad34;                // +0x34
-    Effect_s00c8_aa60__bex* mpEffect;            // +0x38
-
-    EffectInfo_s00c8_aa60__bex& operator=(const EffectInfo_s00c8_aa60__bex& other);  // 0x00c88c30
-};
-inline void EffectVecMove_s00c8_aa60__bex(EffectInfo_s00c8_aa60__bex* first, EffectInfo_s00c8_aa60__bex* last, EffectInfo_s00c8_aa60__bex* dest) {
-    while (first != last) {
-        *dest = *first;
-        ++first;
-        ++dest;
-    }
-}
-struct EffectVec_s00c8_aa60__bex {
-    EffectInfo_s00c8_aa60__bex* pBegin;      // +0x00
-    EffectInfo_s00c8_aa60__bex* pEnd;        // +0x04
-    EffectInfo_s00c8_aa60__bex* pCap;        // +0x08
-    void DoInsertValue(EffectInfo_s00c8_aa60__bex* pPos, const EffectInfo_s00c8_aa60__bex& value);  // 0x00c8a910
-    void push_back_default();                                       // 0x00c8add0
-
-    // eastl::vector::erase(position): shift the tail down one element, drop the
-    // end, and destroy the stale last element (releases its mpEffect).
-    EffectInfo_s00c8_aa60__bex* erase(EffectInfo_s00c8_aa60__bex* position) {
-        EffectInfo_s00c8_aa60__bex* destPosition = position;
-        if ((position + 1) < pEnd)
-            EffectVecMove_s00c8_aa60__bex(destPosition + 1, pEnd, destPosition);
-        --pEnd;
-        Effect_s00c8_aa60__bex* de = pEnd->mpEffect;
-        if (de) de->e04();
-        return destPosition;
-    }
-};
-struct cSpatialObjectView_s00c8_aa60__bex {
-    void**  mpVtbl;              // +0x000
-    char    pad_04[0xbc];        // +0x004
-    EffectVec_s00c8_aa60__bex mEffects;          // +0x0c0
-
-    void sub_ad30(int param2, int id);                         // 0x00c8ad30
-};
-// ---- items of slice s00c8aa60_bex end
 
 // @ 0x00c88550
 void SpatialA::Sync(int v)
 { (void)v; if (f64 != f7c) f64 = f7c; }
 
 // @ 0x00c888e0
-int GameData::FindEntry(int id)
+Effect* Simulator::cSpatialObject::FindEntry(int id)
 {
-    for (char* p = mpBegin; p != mpEnd; p += 0x3c) {
-        if (*(int*)p == id)
-            return *(int*)(p + 0x38);
+    for (tEffectInfo* p = mEffects.pBegin; p != mEffects.pEnd; ++p) {
+        if (p->mId == id)
+            return p->mpEffect;
     }
     return 0;
 }
 
 // @ 0x00c88910
-bool GameData::HasEffect(int id)
+bool Simulator::cSpatialObject::HasEffect(int id)
 {
-    char* p = mpBegin;
-    char* end = mpEnd;
+    tEffectInfo* p = mEffects.pBegin;
+    tEffectInfo* end = mEffects.pEnd;
     do {
         if (p == end) {
             p = 0;
             break;
         }
-        if (*(int*)p == id)
+        if (p->mId == id)
             break;
-        p += 0x3c;
+        ++p;
     } while (true);
     return p != 0;
 }
 
 // @ 0x00c88940
-int Effects::F40(int id)
+int Simulator::cSpatialObject::EffectIsRunning(int id)
 {
-    char* p = mpBegin;
-    char* end = mpEnd;
+    tEffectInfo* p = mEffects.pBegin;
+    tEffectInfo* end = mEffects.pEnd;
     if (p == end)
         return 0;
     do {
-        if (*(int*)p == id) {
-            if (p[8] == 0)
+        if (p->mId == id) {
+            if (p->mFlag8 == 0)
                 break;
             return 1;
         }
-        p += 0x3c;
+        ++p;
     } while (p != end);
     return 0;
 }
 
 // @ 0x00c88980
-void Effects::StartEffect(int id, int b)
+void Simulator::cSpatialObject::StartEffect(int id, int b)
 {
     (void)b;
-    char* p = mpBegin;
-    char* end = mpEnd;
+    tEffectInfo* p = mEffects.pBegin;
+    tEffectInfo* end = mEffects.pEnd;
     if (p == end)
         return;
     do {
-        if (*(int*)p == id) {
-            if (p[8] == 0) {
-                p[8] = 1;
-                p[0xa] = 1;
+        if (p->mId == id) {
+            if (p->mFlag8 == 0) {
+                p->mFlag8 = 1;
+                p->mFlagA = 1;
             }
             return;
         }
-        p += 0x3c;
+        ++p;
     } while (p != end);
 }
 
@@ -805,7 +569,7 @@ float FUN_00c88d90(VObj174* pObj)
 }
 
 // @ 0x00c8aa60
-void cSpatialObjectView_s00c8_aa60::UpdateEffects()
+void Simulator::cSpatialObject::UpdateEffects()
 {
     if (mEffects.pBegin == mEffects.pEnd)
         return;
@@ -813,10 +577,10 @@ void cSpatialObjectView_s00c8_aa60::UpdateEffects()
     float t = EffectTime(this);
 
     if (*(u8*)0x1695244 == 0) {
-        for (EffectInfo_s00c8_aa60* it = mEffects.pBegin; it != mEffects.pEnd; ) {
+        for (tEffectInfo* it = mEffects.pBegin; it != mEffects.pEnd; ) {
             Effect* e = (Effect*)it->mpEffect;
             if (!e) {
-                it = (EffectInfo_s00c8_aa60*)((char*)it + 0x3c);
+                it = (tEffectInfo*)((char*)it + 0x3c);
                 continue;
             }
             char active = e->e10();
@@ -829,11 +593,11 @@ void cSpatialObjectView_s00c8_aa60::UpdateEffects()
                     ((Effect*)it->mpEffect)->e08(0);
                     it->mFlagA = 0;
                 }
-                it = (EffectInfo_s00c8_aa60*)((char*)it + 0x3c);
+                it = (tEffectInfo*)((char*)it + 0x3c);
             } else {
-                if ((EffectInfo_s00c8_aa60*)((char*)it + 0x3c) < mEffects.pEnd)
+                if ((tEffectInfo*)((char*)it + 0x3c) < mEffects.pEnd)
                     sub_c88d10((char*)it + 0x3c, mEffects.pEnd, it);
-                mEffects.pEnd = (EffectInfo_s00c8_aa60*)((char*)mEffects.pEnd - 0x3c);
+                mEffects.pEnd = (tEffectInfo*)((char*)mEffects.pEnd - 0x3c);
                 if (mEffects.pEnd->mpEffect)
                     ((Effect*)mEffects.pEnd->mpEffect)->e04();
             }
@@ -841,10 +605,10 @@ void cSpatialObjectView_s00c8_aa60::UpdateEffects()
         return;
     }
 
-    for (EffectInfo_s00c8_aa60* it = mEffects.pBegin; it != mEffects.pEnd; ) {
+    for (tEffectInfo* it = mEffects.pBegin; it != mEffects.pEnd; ) {
         char local = 0;
         if (!it->mFlag8) {
-            it = (EffectInfo_s00c8_aa60*)((char*)it + 0x3c);
+            it = (tEffectInfo*)((char*)it + 0x3c);
             continue;
         }
 
@@ -855,7 +619,7 @@ void cSpatialObjectView_s00c8_aa60::UpdateEffects()
             } else {
                 EffectsMgr* mgr = (EffectsMgr*)EffectsManager();
                 if (mgr->Resolve((void*)it->mOwner, 0, (Effect**)&it->mpEffect)) {
-                    XformMsg_s00c8_aa60 msg;
+                    Simulator::XformMsg msg;
                     msg.Init();
                     float* pos = ((ViewVirtuals*)this)->Transform();
                     msg.mPosX = pos[0];
@@ -895,27 +659,27 @@ void cSpatialObjectView_s00c8_aa60::UpdateEffects()
                 it->mpEffect = 0;
                 dead->e04();
             }
-            if ((EffectInfo_s00c8_aa60*)((char*)it + 0x3c) < mEffects.pEnd)
+            if ((tEffectInfo*)((char*)it + 0x3c) < mEffects.pEnd)
                 sub_c88d10((char*)it + 0x3c, mEffects.pEnd, it);
-            mEffects.pEnd = (EffectInfo_s00c8_aa60*)((char*)mEffects.pEnd - 0x3c);
+            mEffects.pEnd = (tEffectInfo*)((char*)mEffects.pEnd - 0x3c);
             if (mEffects.pEnd->mpEffect)
                 ((Effect*)mEffects.pEnd->mpEffect)->e04();
         } else {
-            it = (EffectInfo_s00c8_aa60*)((char*)it + 0x3c);
+            it = (tEffectInfo*)((char*)it + 0x3c);
         }
     }
 }
 
 // @ 0x00c8ad30
-void cSpatialObjectView_s00c8_aa60__bex::sub_ad30(int param2, int id)
+void Simulator::cSpatialObject::DestroyEffect(int id, int transition)
 {
-    EffectInfo_s00c8_aa60__bex* end = mEffects.pEnd;
-    for (EffectInfo_s00c8_aa60__bex* it = mEffects.pBegin; it != end; it = (EffectInfo_s00c8_aa60__bex*)((char*)it + 0x3c)) {
-        if (it->mId != param2) continue;
-        Effect_s00c8_aa60__bex* pe = it->mpEffect;
+    tEffectInfo* end = mEffects.pEnd;
+    for (tEffectInfo* it = mEffects.pBegin; it != end; it = (tEffectInfo*)((char*)it + 0x3c)) {
+        if (it->mId != id) continue;
+        Effect* pe = it->mpEffect;
         if (pe) {
             if (pe->e10() || it->mFlag8) {
-                it->mpEffect->e0c(id);
+                it->mpEffect->e0c(transition);
             }
         }
         mEffects.erase(it);
@@ -924,9 +688,9 @@ void cSpatialObjectView_s00c8_aa60__bex::sub_ad30(int param2, int id)
 }
 
 // @ 0x00c8add0
-void EffectVec::push_back_default()
+void Simulator::EffectVec::push_back_default()
 {    if (pEnd < pCap) {
-        EffectInfo_s00c8_aa60* slot = pEnd;
+        tEffectInfo* slot = pEnd;
         pEnd = slot + 1;
         if (slot)
             slot->mpEffect = 0;
@@ -934,7 +698,7 @@ void EffectVec::push_back_default()
     }
     Effect* __restrict e;
     {
-        EffectInfo_s00c8_aa60 tmp;
+        tEffectInfo tmp;
         tmp.mpEffect = 0;
         DoInsertValue(pEnd, tmp);
         e = tmp.mpEffect;
@@ -944,7 +708,7 @@ void EffectVec::push_back_default()
 }
 
 // @ 0x00c8ae20
-Effect* cSpatialObjectView_s00c8_aa60::CreateEffectInternal(void* p2, int p3, void* p4, int p5)
+Effect* Simulator::cSpatialObject::CreateEffectInternal(void* p2, int p3, void* p4, int p5)
 {
     Effect* local = 0;
     bool resolved = true;
@@ -959,14 +723,14 @@ Effect* cSpatialObjectView_s00c8_aa60::CreateEffectInternal(void* p2, int p3, vo
     }
 
     if (resolved) {
-        EffectInfo_s00c8_aa60* it = mEffects.pBegin;
-        EffectInfo_s00c8_aa60* end = mEffects.pEnd;
+        tEffectInfo* it = mEffects.pBegin;
+        tEffectInfo* end = mEffects.pEnd;
         while (it != end && it->mId != (int)p4)
-            it = (EffectInfo_s00c8_aa60*)((char*)it + 0x3c);
+            it = (tEffectInfo*)((char*)it + 0x3c);
 
         if (it == end) {
             mEffects.push_back_default();
-            it = (EffectInfo_s00c8_aa60*)((char*)mEffects.pEnd - 0x3c);
+            it = (tEffectInfo*)((char*)mEffects.pEnd - 0x3c);
         } else {
             Effect* cur = (Effect*)it->mpEffect;
             if (cur) {
@@ -1001,7 +765,7 @@ Effect* cSpatialObjectView_s00c8_aa60::CreateEffectInternal(void* p2, int p3, vo
         it->mFlag28 = 0;
 
         if (local) {
-            XformMsg_s00c8_aa60 msg;
+            Simulator::XformMsg msg;
             msg.mFlags = 0;
             msg.mCount = 0;
             msg.mPosX  = *(float*)0x16952f4;
@@ -1038,28 +802,27 @@ Effect* cSpatialObjectView_s00c8_aa60::CreateEffectInternal(void* p2, int p3, vo
 }
 
 // @ 0x00c8b040
-void cSpatialObjectView_s00c8_aa60::CreateEffect4(void* a, void* b, void* c, void* d)
+void Simulator::cSpatialObject::CreateEffect4(void* a, void* b, void* c, void* d)
 {    CreateEffectInternal(a, (int)b, c, (int)d);
     _ReadWriteBarrier();}
-#pragma optimize("", on)
 
 // @ 0x00c8b060
-void cSpatialObjectView_s00c8_aa60::CreateEffect3(void* a, void* b, void* c)
+void Simulator::cSpatialObject::CreateEffect3(void* a, void* b, void* c)
 {
     CreateEffectInternal(a, (int)b, c, 1);
 }
 
 // @ 0x00c8b080
-void cSpatialObjectView_s00c8_aa60::CreateEffect1(void* a)
+void Simulator::cSpatialObject::CreateEffect1(void* a)
 {
     CreateEffectInternal(a, 0, a, 1);
 }
 
 // @ 0x00c8b0a0
-void cSpatialObjectView_s00c8_aa60::DestroyAllEffects(int param)
+void Simulator::cSpatialObject::DestroyAllEffects(int param)
 {
     int force = param;
-    for (EffectInfo_s00c8_aa60* it = mEffects.pBegin; it != mEffects.pEnd; it = (EffectInfo_s00c8_aa60*)((char*)it + 0x3c)) {
+    for (tEffectInfo* it = mEffects.pBegin; it != mEffects.pEnd; it = (tEffectInfo*)((char*)it + 0x3c)) {
         if (!it->mpEffect) continue;
         char c = ((char(__thiscall*)(void*))(*(void***)it->mpEffect)[0x10 / 4])(it->mpEffect);
         if (!c && !it->mFlag8) continue;
@@ -1072,15 +835,15 @@ void cSpatialObjectView_s00c8_aa60::DestroyAllEffects(int param)
         }
         ((void(__thiscall*)(void*, int))(*(void***)it->mpEffect)[0xc / 4])(it->mpEffect, force);
     }
-    ((void(__thiscall*)(void*, EffectInfo_s00c8_aa60*, EffectInfo_s00c8_aa60*))sub_c8a890)(&mEffects.pBegin, mEffects.pBegin, mEffects.pEnd);
+    ((void(__thiscall*)(void*, tEffectInfo*, tEffectInfo*))sub_c8a890)(&mEffects.pBegin, mEffects.pBegin, mEffects.pEnd);
 }
 
 // @ 0x00c8b130
-Effect* cSpatialObjectView_s00c8_aa60::sub_b130(void* p2, int p3, void* p4)
+Effect* Simulator::cSpatialObject::CreateAndStartEffect(void* p2, int p3, void* p4)
 {
     Effect* e = CreateEffectInternal(p2, p3, p4, 1);
     if (g_1695244[0] || e) {
-        for (EffectInfo_s00c8_aa60* it = mEffects.pBegin; it != mEffects.pEnd; ++it) {
+        for (tEffectInfo* it = mEffects.pBegin; it != mEffects.pEnd; ++it) {
             if (it->mId == (int)p4) {
                 if (!it->mFlag8) { it->mFlag8 = 1; it->mFlagA = 1; }
                 return e;
@@ -1091,11 +854,11 @@ Effect* cSpatialObjectView_s00c8_aa60::sub_b130(void* p2, int p3, void* p4)
 }
 
 // @ 0x00c8b1b0
-Effect* cSpatialObjectView_s00c8_aa60::sub_b1b0(void* p2, int p3, void* p4)
+Effect* Simulator::cSpatialObject::sub_b1b0(void* p2, int p3, void* p4)
 {
     Effect* e = CreateEffectInternal(p2, p3, p4, 0);
     if (e) {
-        for (EffectInfo_s00c8_aa60* it = mEffects.pBegin; it != mEffects.pEnd; ++it) {
+        for (tEffectInfo* it = mEffects.pBegin; it != mEffects.pEnd; ++it) {
             if (it->mId == (int)p4) {
                 if (!it->mFlag8) { it->mFlag8 = 1; it->mFlagA = 1; }
                 return e;
@@ -1106,11 +869,11 @@ Effect* cSpatialObjectView_s00c8_aa60::sub_b1b0(void* p2, int p3, void* p4)
 }
 
 // @ 0x00c8b220
-bool cSpatialObjectView_s00c8_aa60::sub_b220(int param2, int id, char create, void** out)
+bool Simulator::cSpatialObject::sub_b220(int param2, int id, char create, void** out)
 {
-    EffectInfo_s00c8_aa60* it = mEffects.pBegin;
-    EffectInfo_s00c8_aa60* end = mEffects.pEnd;
-    while (it != end && it->mId != id) it = (EffectInfo_s00c8_aa60*)((char*)it + 0x3c);
+    tEffectInfo* it = mEffects.pBegin;
+    tEffectInfo* end = mEffects.pEnd;
+    while (it != end && it->mId != id) it = (tEffectInfo*)((char*)it + 0x3c);
 
     bool created = false;
     void* found = 0;
@@ -1128,10 +891,10 @@ bool cSpatialObjectView_s00c8_aa60::sub_b220(int param2, int id, char create, vo
                 ((void(__thiscall*)(void*, int))(*(void***)it->mpEffect)[0xc / 4])(it->mpEffect, 0);
             }
         }
-        if ((EffectInfo_s00c8_aa60*)((char*)it + 0x3c) < mEffects.pEnd) {
+        if ((tEffectInfo*)((char*)it + 0x3c) < mEffects.pEnd) {
             sub_c88d10((char*)it + 0x3c, mEffects.pEnd, it);
         }
-        mEffects.pEnd = (EffectInfo_s00c8_aa60*)((char*)mEffects.pEnd - 0x3c);
+        mEffects.pEnd = (tEffectInfo*)((char*)mEffects.pEnd - 0x3c);
         if (mEffects.pEnd->mpEffect) {
             ((void(__thiscall*)(void*))(*(void***)mEffects.pEnd->mpEffect)[4 / 4])(mEffects.pEnd->mpEffect);
         }
@@ -1141,7 +904,7 @@ bool cSpatialObjectView_s00c8_aa60::sub_b220(int param2, int id, char create, vo
 }
 
 // @ 0x00c8b2e0
-void cSpatialObjectView_s00c8_aa60::sub_b2e0()
+void Simulator::cSpatialObject::sub_b2e0()
 {
     char* self = (char*)this;
     // [self+0x9c] holds a pointer to a handle whose first field is the real object;
@@ -1248,7 +1011,7 @@ void cSpatialObjectView::MakeView_740(void* a, void* b, void* c, void* d)
         if (newObj != 0)
             VC0(void, newObj, 0xbc);
         cSpatialObject* old = mpObject;
-        mpObject = (cSpatialObject*)newObj;
+        mpObject = (Simulator::cSpatialObject*)newObj;
         if (old != 0)
             VC0(void, old, 0xc0);
     }
@@ -1324,7 +1087,7 @@ void cSpatialObjectView::Init(void* gamedata)
         if (newObj != 0)
             VC0(void, newObj, 0xbc);
         cSpatialObject* old = mpObject;
-        mpObject = (cSpatialObject*)newObj;
+        mpObject = (Simulator::cSpatialObject*)newObj;
         if (old != 0)
             VC0(void, old, 0xc0);
     }
@@ -1407,7 +1170,6 @@ void cSpatialObjectView::UpdateFadeState()
         *(uint8_t*)((char*)self + 0x5c) = 2;
         return;
     }
-LAB_off:
     *(uint32_t*)((char*)self + 4) &= 0xfffffff7u;
 }
 
@@ -1498,7 +1260,7 @@ unsigned char cSpatialObjectView::GetIsVisible()
 }
 
 // @ 0x00e93160
-void cSpatialObjectView_s00e9_2ca0::OnDamageStateChanged(int state, Key_s00e9_2ca0* key)
+void cSpatialObjectView::SetAnimationsRunning(int state, Key* key)
 {
     void* model = (void*)VC0_s00e9_2ca0(void*, mpObject, 0xac);
     void* model2 = (void*)VC0_s00e9_2ca0(void*, mpObject, 0xb0);
@@ -1506,9 +1268,9 @@ void cSpatialObjectView_s00e9_2ca0::OnDamageStateChanged(int state, Key_s00e9_2c
         return;
     if (((FU32(model, 4) >> 0xe) & 1) == 0)
         return;
-    if (mbDamageState == (uint8_t)state)
+    if (mbField31 == (uint8_t)state)
         return;
-    mbDamageState = (uint8_t)state;
+    mbField31 = (uint8_t)state;
 
     int n = VC1_s00e9_2ca0(int, model2, 0x64, void*, model);
     for (int i = 0; i < n; ++i) {
