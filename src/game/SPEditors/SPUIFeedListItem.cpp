@@ -7,6 +7,7 @@
 #include "EA/UTFWin/IWindow.h"
 #include "EA/COM/IUnknown32.h"
 #include "cSPUILayout.h"
+#include "EA/Messaging/HandlerHelpers.h"
 #include <intrin.h>
 #include "cSPColorRGBA.h"
 #include "SP/cString.h"
@@ -170,7 +171,6 @@ typedef void  (__thiscall *FnVoidIIP)(void*, int, void*, int);
 void* __cdecl SP_AssetBrowser();                              // 0x00401030
 cSPColorRGBA* __cdecl FUN_00666b20(cSPColorRGBA* out, void* a, unsigned key); // 0x00666b20 (the property colour getter)
 void  __cdecl EASTL_allocator_deallocate(void* p);            // 0x00f47380
-void  __cdecl FUN_00571db0(void* server, void* handler, const unsigned* ids, int count, int priority); // RemoveHandler
 void* __cdecl EA_Audio_GetSystemAT();                         // 0x00a206f0
 void* __cdecl SP_MessageServer();                             // 0x0067dcc0
 struct WString {
@@ -246,8 +246,8 @@ struct FillBuf {
 struct Vec;
 // A message-server subscription: the server, the handler it was registered with, the ids and their count.
 struct MessageSubscription {
-    void*           mpServer;      // +0x00  cleared before the removal call
-    void*           mpHandler;     // +0x04  the object's own +4 sub-object
+    EA::Messaging::Server* mpServer;   // +0x00  cleared before the removal call
+    EA::Messaging::IHandler* mpHandler;// +0x04  the object's own +4 sub-object
     const unsigned* mpIds;         // +0x08
     int             mIdCount;      // +0x0c
     int             mPriority;     // +0x10
@@ -1080,14 +1080,14 @@ void FeedItem::FUN_006678f0()
 
     if (mpFeedHelper) mpFeedHelper->Release();
     if (mConfig.mpObject) mConfig.mpObject->Release();
-    void* h = mSubscription.mpServer;
+    EA::Messaging::Server* h = mSubscription.mpServer;
     if (h) {
-        void* a = mSubscription.mpHandler;
+        EA::Messaging::IHandler* a = mSubscription.mpHandler;
         const unsigned* b = mSubscription.mpIds;
         int c = mSubscription.mIdCount;
         int d = mSubscription.mPriority;
         mSubscription.mpServer = 0;
-        FUN_00571db0(h, a, b, c, d);
+        EA::Messaging::RemoveHandler(h, a, b, c, d);
     }
     if (mTxtAuthor) mTxtAuthor->Release();
     if (mTxtSubscribers) mTxtSubscribers->Release();
