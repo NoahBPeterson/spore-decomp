@@ -1697,7 +1697,6 @@ struct ComCtxRef {                 // the planet data reached through cPlanet::+
 };
 struct NounMgr {                   // SP::NounManager() result
     void* GetCurrentTerrainSphere();   // 0x00f67d90  returns this->+0x74
-    void* FUN_00b25f40(int id);        // 0x00b25f40
     void  RemoveNoun(void* noun);      // 0x00b225d0
 };
 struct ScanEntry {                 // value node of an EaMap<Key12, char>
@@ -9710,7 +9709,7 @@ char PlanetCls::FUN_00c74550(unsigned* key)
 {
     char r = FUN_00c744e0(key);
     if (r == 0) {
-        void* y = ((NounMgr*)NounManager())->FUN_00b25f40(*key);
+        SP::cCivilization* y = ((SP::cGameNounManager*)NounManager())->GetCivilizationById(*key);
         void* x = FUN_00ba5a60(y, 1);
         ((Notifier*)FUN_00b3d4f0(x))->Notify();
     }
