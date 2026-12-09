@@ -42,13 +42,11 @@ using SP::cPropertyList;
 using SP::cSPEditorHandle;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
-typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using eastl::sp_vector_allocator;
 #include "SP/PropertyHelpers.h"
 #include "SP/MathHelpers.h"
 #include "SP/StrWriter.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3f;
-typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 
 // ---- items of slice s0040ccb0 begin
 // EA::Variant::GetFloat (0x0041ea70, thiscall): EA/Variant.h is included too widely to add the member, and __fastcall
