@@ -29,7 +29,7 @@ extern "C" char g_13f09b4[];
 using SP::cCityData;
 
 // unnamed retail callees and globals (address in the comment)
-extern char DAT_015aeb58;
+char gScenarioClassVarList[8];   // class descriptor registered under "cScenarioClass"
 
 // ---- items of slice s00f25a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Mgr695b40 { void Add(void* p, const void* a, const wchar_t* s); };
@@ -101,7 +101,7 @@ struct Vec38 {
 // ---- items of slice s00f28680 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char A_01667bac;   // eastl::gEmptyString16  (empty wide buffer)
 extern "C" char B_01667bae;   // gEmptyString16 + 2 bytes
-extern "C" char g_015aff90;
+char gTextObjVarList[8];   // variable list read by TextObj::fn28c50
 extern "C" char g_015aefd0;
 int   FUN_00ef1990(void* a, void* b);
 int   FUN_00f26770(void* ser, const wchar_t* name, int flag, const wchar_t* type);
@@ -668,11 +668,8 @@ struct TileEntity;
 extern u32  g_16dad08;   // 0x016dad08  (float bits)
 extern u32  g_16dad0c;   // 0x016dad0c
 extern u32  g_16dad10;   // 0x016dad10
-extern u32  g_15b4e38;   // 0x015b4e38
-extern u32  g_15b4e3c;   // 0x015b4e3c
-extern u32  g_15b4e40;   // 0x015b4e40
-extern u32  g_15b4e44;   // 0x015b4e44
-extern "C" char g_15b52b0[];   // 0x015b52b0  cOrnamentData variable list
+float gDefaultOrnamentRotation[4] = { 0.0f, 0.0f, 0.0f, 1.0f };   // identity quaternion
+char gOrnamentDataVarList[8];   // cOrnamentData variable list
 extern u16  g_emptyString16_begin[1];   // 0x01667bac
 extern u16  g_emptyString16_end[1];     // 0x01667bae
 struct cVarListSerializer
@@ -1711,7 +1708,7 @@ bool fn26fd0(Mgr695b40* self, int* range)
   int* p = (int*)range[0];
   int* e = (int*)range[1];
   while (p != e) {
-    if (p != (int*)-8) self->Add((char*)p + 8, &DAT_015aeb58, L"cScenarioClass");
+    if (p != (int*)-8) self->Add((char*)p + 8, gScenarioClassVarList, L"cScenarioClass");
     p = (int*)((char*)p + 0x27e8);
   }
   return true;
@@ -2030,7 +2027,7 @@ ObjC* ObjC::fn28c10(short* p)
 int TextObj::fn28c50(void* stream)
 {
   ListSer ser;
-  ser.ctor(this, &g_015aff90, 0x1a80d26);
+  ser.ctor(this, gTextObjVarList, 0x1a80d26);
   if (!ser.Read(stream)) return 0;
   if (id24 != 0 && id28 != 0) {
     CS_s00f2_8680 tmp;
@@ -2646,10 +2643,10 @@ void __cdecl FUN_00ff21d0(SerHost* host, VecOrn* vec)
         buf.f00 = *(float*)&g_16dad08;
         buf.f04 = *(float*)&g_16dad0c;
         buf.f08 = *(float*)&g_16dad10;
-        buf.f0c = *(float*)&g_15b4e38;
-        buf.f10 = *(float*)&g_15b4e3c;
-        buf.f14 = *(float*)&g_15b4e40;
-        buf.f18 = *(float*)&g_15b4e44;
+        buf.f0c = gDefaultOrnamentRotation[0];
+        buf.f10 = gDefaultOrnamentRotation[1];
+        buf.f14 = gDefaultOrnamentRotation[2];
+        buf.f18 = gDefaultOrnamentRotation[3];
         buf.f1c = 0.0f;
         buf.u20 = 0;
         buf.u24 = 0;
@@ -2658,7 +2655,7 @@ void __cdecl FUN_00ff21d0(SerHost* host, VecOrn* vec)
         buf.u30 = 0;
 
         cVarListSerializer ser;
-        ser.Ctor(&buf, (void*)g_15b52b0, 0x1a80d26);
+        ser.Ctor(&buf, (void*)gOrnamentDataVarList, 0x1a80d26);
         ser.Serialize(host);
 
         cOrnamentData* pos = (cOrnamentData*)vec->mEnd;
