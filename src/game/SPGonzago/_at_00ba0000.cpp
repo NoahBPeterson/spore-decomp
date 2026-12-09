@@ -26,6 +26,10 @@ extern "C" char g_1465dc8[];
 #include "eastl/map.h"
 using eastl::rbtree_node_base;
 #include "EA/IO/IStream.h"
+#include "EA/IO/StreamAdapter.h"
+#include "EA/ResourceMan/Record.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "SP/cIObjectDatabaseOStream.h"
 using SP::cVarListSerializer;
 using EA::IO::IStream;
 
@@ -700,8 +704,6 @@ extern int g_156c194;   // 0x156c194
 void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int); // 0xf473a0
 void  __cdecl operator_delete__(void*);                    // 0xf47380
 void* __cdecl EA_Messaging_GetServer();                    // 0x883860
-void  __cdecl EA_IO_WriteUint32(void*, void*, int, int);   // 0x93aa70
-void  __cdecl EA_IO_ReadInt32(void*, void*, int, int);     // 0x93a780
 struct RelCmp {
   int __thiscall Cmp(void* b);                             // 0xc0b8e0
 };
@@ -723,17 +725,7 @@ struct PosseReload {
 void* __cdecl FUN_00bc3e60(unsigned, int, int);            // 0xbc3e60
 void  __cdecl FUN_00ac4440(void*, void*, void*);           // 0xac4440
 extern "C" SP::cDataSerializerGeneric g_156c370[];   // 0x156c370 cDataSerializerGeneric table
-struct SaveIO_ba2670 {
-  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-  virtual void v10(); virtual void v14();
-  virtual void* GetWriter();                                   // +0x18
-};
-struct SaveSrc_ba2670 {
-  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-  virtual SaveIO_ba2670* GetIO();                              // +0x20
-};
-static inline void WriteU32_ba2670(void* s, uint32_t v) { EA_IO_WriteUint32(s, &v, 1, 0); }
+static inline void WriteU32_ba2670(EA::IO::IStream* s, uint32_t v) { EA::IO::WriteUint32(s, &v, 1, 0); }
 struct CGZSub { void __thiscall Dtor(); };
 struct CGZTimer { void __thiscall Dtor(); };
 static inline void Release(void* p) { if (p) (*(void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
@@ -992,7 +984,6 @@ void*    __cdecl FUN_005c65e0(void*);                  // 0x5c65e0 cCivData::Get
 void*    __cdecl FUN_00b5b800();                       // 0xb5b800 GetCurrentGameMode
 void*    __cdecl FUN_01021300();                       // 0x1021300 GetPlayerEmpire
 void*    __cdecl FUN_00921580(void*);                  // 0x921580 RBTreeIncrement
-bool     __cdecl FUN_0093aa70(void*, const void*, int, int); // 0x93aa70 WriteUint32
 unsigned char __cdecl FUN_00692e00(void* w, void* range); // 0x692e00 WriteBlob32
 unsigned char __cdecl FUN_00692e50(void* w, void* range); // 0x692e50 WriteBlob16
 struct GameObj {
@@ -1283,7 +1274,6 @@ struct StarBody {
     int      mn194;                           // +0x194
 };
 typedef WStr* (__cdecl* GetWStrFn)(void*);
-extern "C" int   __cdecl EA_IO_WriteUint32_s00ba_8830(void* w, void* p, int n, int x); // EA::IO::WriteUint32 (reloc)
 namespace EA {
 namespace Random {
 class RandomLinearCongruential_s00ba_8830 {
@@ -2163,7 +2153,7 @@ void __thiscall W::Run_00ba2590(void* obj)
 // @ 0x00ba2670
 void __thiscall W::Run_00ba2670(SP::cIObjectDatabaseOStream* p)
 {
-  WriteU32_ba2670(((SaveSrc_ba2670*)p)->GetIO()->GetWriter(), 0xf2dcc8bc);
+  WriteU32_ba2670(p->GetRecord()->GetStream(), 0xf2dcc8bc);
   SP::cVarListSerializer ser((char*)this - 4, g_156c370, 0x1a80d26);
   ser.Serialize(*p);
 }
@@ -2303,14 +2293,14 @@ void __thiscall W::Run_00ba3350()
 { }
 
 // @ 0x00ba33e0
-void __cdecl FUN_00ba33e0(void* p1, void* p2)
+void __cdecl FUN_00ba33e0(SP::cIObjectDatabaseIStream* p1, void* p2)
 {
   FUN_00ba2980(*(int*)((char*)p2 + 4), *(int*)((char*)p2 + 8));
   *(int*)((char*)p2 + 0xc) = 0;
-  uint32_t count = 0;
-  void* io = (*(void*(__thiscall*)(void*))((*(void***)p1)[0x20 / 4]))(p1);
-  void* rd = (*(void*(__thiscall*)(void*))((*(void***)io)[0x18 / 4]))(io);
-  EA_IO_ReadInt32(rd, &count, 1, 0);
+  int32_t count = 0;
+  EA::ResourceMan::Record* io = p1->GetRecord();
+  EA::IO::IStream* rd = io->GetStream();
+  EA::IO::ReadInt32(rd, &count, 1, 0);
 }
 
 // @ 0x00ba3550
@@ -3457,29 +3447,24 @@ void FUN_00ba7220(StarManagerCore* self, int* key)
   } while (grp != end);
 }
 
-struct IStreamSource_72c0 {
-  virtual void s0(); virtual void s1(); virtual void s2();
-  virtual void s3(); virtual void s4(); virtual void s5();
-  virtual void* GetWriter();                    // +0x18
-};
 struct ISerializer_72c0 {
   virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
   virtual void s4(); virtual void s5(); virtual void s6();
   virtual void EndBlock();                      // +0x1c
-  virtual IStreamSource_72c0* GetStream();      // +0x20
+  virtual EA::ResourceMan::Record* GetStream();   // +0x20
   virtual void s9(); virtual void s10();
   virtual void WriteInt(int v);                 // +0x2c
 };
-static inline void WriteCount_72c0(void* w, int count)
+static inline void WriteCount_72c0(EA::IO::IStream* w, uint32_t count)
 {
-  FUN_0093aa70(w, &count, 1, 0);
+  EA::IO::WriteUint32(w, &count, 1, 0);
 }
 // @ 0x00ba72c0
 void* FUN_00ba72c0(void* writer, int* vec)
 {
   ISerializer_72c0* ser = (ISerializer_72c0*)writer;
   int n = (vec[1] - vec[0]) >> 2;
-  WriteCount_72c0(ser->GetStream()->GetWriter(), n);
+  WriteCount_72c0(ser->GetStream()->GetStream(), n);
   for (int i = 0; i < n; ++i)
     ser->WriteInt(((int*)vec[0])[i]);
   return writer;
@@ -3511,7 +3496,7 @@ void FUN_00ba73b0(void* writer, int* vec)
 {
   ISerializer_72c0* ser = (ISerializer_72c0*)writer;
   int n = (vec[1] - vec[0]) / 0x14;
-  WriteCount_72c0(ser->GetStream()->GetWriter(), n);
+  WriteCount_72c0(ser->GetStream()->GetStream(), n);
   char* p = (char*)vec[0];
   char* e = (char*)vec[1];
   for (; p != e; p += 0x14) FUN_00ba72c0(writer, (int*)p);
@@ -3534,11 +3519,11 @@ void FUN_00ba7490(void* writer, int* vec)
 {
   ISerializer_72c0* ser = (ISerializer_72c0*)writer;
   int n = (vec[1] - vec[0]) >> 4;
-  WriteCount_72c0(ser->GetStream()->GetWriter(), n);
+  WriteCount_72c0(ser->GetStream()->GetStream(), n);
   char* p = (char*)vec[0];
   char* e = (char*)vec[1];
   for (; p != e; p += 0x10)
-    FUN_00692e00(ser->GetStream()->GetWriter(), p);
+    FUN_00692e00(ser->GetStream()->GetStream(), p);
   ser->EndBlock();
 }
 
@@ -3547,35 +3532,35 @@ void FUN_00ba7510(void* writer, int* vec)
 {
   ISerializer_72c0* ser = (ISerializer_72c0*)writer;
   int n = (vec[1] - vec[0]) >> 4;
-  WriteCount_72c0(ser->GetStream()->GetWriter(), n);
+  WriteCount_72c0(ser->GetStream()->GetStream(), n);
   char* p = (char*)vec[0];
   char* e = (char*)vec[1];
   for (; p != e; p += 0x10)
-    FUN_00692e50(ser->GetStream()->GetWriter(), p);
+    FUN_00692e50(ser->GetStream()->GetStream(), p);
   ser->EndBlock();
 }
 
 // @ 0x00ba7590
-void FUN_00ba7590(void* writer, char* node)
+void FUN_00ba7590(SP::cIObjectDatabaseOStream* writer, char* node)
 {
-  int first = *(int*)(node + 0x14);
-  IStream* s = (IStream*)((void*(__thiscall*)(void*))(*(int**)writer)[8])(writer);
-  IWriter* w = (IWriter*)((void*(__thiscall*)(void*))(*(int**)s)[6])(s);
-  FUN_0093aa70(w, &first, 1, 0);
+  uint32_t first = *(uint32_t*)(node + 0x14);
+  EA::ResourceMan::Record* s = writer->GetRecord();
+  EA::IO::IStream* w = s->GetStream();
+  EA::IO::WriteUint32(w, &first, 1, 0);
   char* e = node + 4;
   for (char* n = *(char**)(node + 8); n != e; n = (char*)FUN_00921580(n)) {
-    IStream* s2 = (IStream*)((void*(__thiscall*)(void*))(*(int**)writer)[8])(writer);
-    IWriter* w2 = (IWriter*)((void*(__thiscall*)(void*))(*(int**)s2)[6])(s2);
-    int v = *(int*)(n + 0x10);
-    FUN_0093aa70(w2, &v, 1, 0);
-    ((void(__thiscall*)(void*))(*(int**)writer)[7])(writer);
-    IStream* s3 = (IStream*)((void*(__thiscall*)(void*))(*(int**)writer)[8])(writer);
-    IWriter* w3 = (IWriter*)((void*(__thiscall*)(void*))(*(int**)s3)[6])(s3);
-    int v2 = *(int*)(n + 0x14);
-    FUN_0093aa70(w3, &v2, 1, 0);
-    ((void(__thiscall*)(void*))(*(int**)writer)[7])(writer);
+    EA::ResourceMan::Record* s2 = writer->GetRecord();
+    EA::IO::IStream* w2 = s2->GetStream();
+    uint32_t v = *(uint32_t*)(n + 0x10);
+    EA::IO::WriteUint32(w2, &v, 1, 0);
+    writer->IsGood();
+    EA::ResourceMan::Record* s3 = writer->GetRecord();
+    EA::IO::IStream* w3 = s3->GetStream();
+    uint32_t v2 = *(uint32_t*)(n + 0x14);
+    EA::IO::WriteUint32(w3, &v2, 1, 0);
+    writer->IsGood();
   }
-  ((void(__thiscall*)(void*))(*(int**)writer)[7])(writer);
+  writer->IsGood();
 }
 
 // @ 0x00ba7720
@@ -4279,29 +4264,29 @@ void FUN_00ba9470(void* p)
 }
 
 // @ 0x00ba94e0
-void FUN_00ba94e0(int* writer, int* data)
+void FUN_00ba94e0(SP::cIObjectDatabaseOStream* writer, int* data)
 {
     uint32_t v = *(uint32_t*)((char*)data + 0x14);
-    void* s0 = (*(void* (__cdecl**)(int*))((char*)*(void**)writer + 0x20))(writer);
-    void* w0 = (*(void* (__cdecl**)(void*))((char*)*(void**)s0 + 0x18))(s0);
-    EA_IO_WriteUint32_s00ba_8830(w0, &v, 1, 0);
+    EA::ResourceMan::Record* s0 = writer->GetRecord();
+    EA::IO::IStream* w0 = s0->GetStream();
+    EA::IO::WriteUint32(w0, &v, 1, 0);
 
     int* it = *(int**)((char*)data + 8);
     for (int* end = (int*)((char*)data + 4); it != end;
          it = (int*)RBTreeIncrement_s00ba_8830(it)) {
         v = *(uint32_t*)((char*)it + 0x10);
-        void* s1 = (*(void* (__cdecl**)(int*))((char*)*(void**)writer + 0x20))(writer);
-        void* w1 = (*(void* (__cdecl**)(void*))((char*)*(void**)s1 + 0x18))(s1);
-        EA_IO_WriteUint32_s00ba_8830(w1, &v, 1, 0);
-        (*(void (__cdecl**)(int*))((char*)*(void**)writer + 0x1c))(writer);
+        EA::ResourceMan::Record* s1 = writer->GetRecord();
+        EA::IO::IStream* w1 = s1->GetStream();
+        EA::IO::WriteUint32(w1, &v, 1, 0);
+        writer->IsGood();
         uint32_t tag = 0;
         void* val = *(void**)((char*)it + 0x14);
         if (val)
             tag = (*(uint32_t (__cdecl**)(int))((char*)*(void**)val + 0xc))(0x179c807);
-        (*(void (__cdecl**)(int*))((char*)*(void**)writer + 0x2c))(writer);
+        (*(void (__cdecl**)(SP::cIObjectDatabaseOStream*))((char*)*(void**)writer + 0x2c))(writer);
         (void)tag;
     }
-    (*(void (__cdecl**)(int*))((char*)*(void**)writer + 0x1c))(writer);
+    writer->IsGood();
 }
 
 // @ 0x00ba95f0
