@@ -247,38 +247,54 @@ unsigned int ConvertEncoding(const void* pSource, unsigned int nSourceLength, un
         if (nLength != 0) {
             do {
                 if (((const unsigned char*)pSource)[i] > 0x7f)
-                    goto NotAscii;
+                    break;
                 ++i;
             } while (i < nLength);
         }
-        srcCP = 4;
+        if (nLength == 0 || i >= nLength)
+            srcCP = 4;
     }
-NotAscii:
 
+    bool bCopy;
     if (srcCP == dstCP)
-        goto Copy;
-    if (srcCP == 4) {
-        if (dstCP != 0x10)
-            goto Copy;
-    } else if (srcCP == 0x10) {
-        if (dstCP == 4) {
-            // UTF-16 -> ASCII (truncating)
+        bCopy = true;
+    else if (srcCP == 4)
+        bCopy = (dstCP != 0x10);
+    else if (srcCP == 0x10)
+        bCopy = false;
+    else
+        bCopy = (dstCP == 4);
+
+    if (bCopy) {
+        if (pSource != pDest) {
             if (*pDestLength <= nLength)
                 nLength = *pDestLength;
             if (pDest) {
-                const wchar_t* pSrc = (const wchar_t*)pSource;
-                const wchar_t* pSrcEnd = pSrc + nLength;
-                char* pDst = (char*)pDest;
-                for (; pSrc < pSrcEnd; ++pSrc) {
-                    *pDst = (char)*pSrc;
-                    ++pDst;
-                }
+                unsigned int nBytes = nLength;
+                if (dstCP == 0x10)
+                    nBytes = nLength * 2;
+                memcpy(pDest, pSource, nBytes);
             }
-            *pDestLength = nLength;
-            return nLength;
         }
-    } else if (dstCP == 4) {
-        goto Copy;
+        *pDestLength = nLength;
+        return nLength;
+    }
+
+    if (srcCP == 0x10 && dstCP == 4) {
+        // UTF-16 -> ASCII (truncating)
+        if (*pDestLength <= nLength)
+            nLength = *pDestLength;
+        if (pDest) {
+            const wchar_t* pSrc = (const wchar_t*)pSource;
+            const wchar_t* pSrcEnd = pSrc + nLength;
+            char* pDst = (char*)pDest;
+            for (; pSrc < pSrcEnd; ++pSrc) {
+                *pDst = (char)*pSrc;
+                ++pDst;
+            }
+        }
+        *pDestLength = nLength;
+        return nLength;
     }
 
     if (pSource == pDest)
@@ -339,7 +355,6 @@ NotAscii:
             *pDestLength = (unsigned int)(pDst - (wchar_t*)pDest);
             return (unsigned int)(p - (const unsigned char*)pSource);
         }
-        goto Convert;
     } else if (srcCP != 0x10) {
         if (srcCP == 4 && dstCP == 0x10) {
             // ASCII -> UTF-16 (zero extend)
@@ -359,11 +374,8 @@ NotAscii:
             *pDestLength = nLength;
             return nLength;
         }
-        goto Convert;
-    }
-
-    // srcCP == 0x10
-    if (dstCP == 8) {
+    } else if (dstCP == 8) {
+        // srcCP == 0x10
         // UTF-16 -> UTF-8
         unsigned int nCapacity = *pDestLength;
         char* pDst = (char*)pDest;
@@ -416,60 +428,33 @@ NotAscii:
         *pDestLength = (unsigned int)(pDst - (char*)pDest);
         return (unsigned int)(p - (const wchar_t*)pSource);
     }
-    goto WideToMulti;
 
-Convert:
     if (dstCP == 8)
         return ConvertEncoding_via_UTF16(pSource, nLength, srcCP, pDest, pDestLength, 8);
-    if (srcCP == 8) {
-        if (dstCP != 0x10)
-            return ConvertEncoding_via_UTF16(pSource, nLength, 8, pDest, pDestLength, dstCP);
-    } else {
-        if (srcCP == 0x10)
-            goto WideToMulti;
-        if (dstCP != 0x10)
-            goto Invalid;
+    if (srcCP == 8 && dstCP != 0x10)
+        return ConvertEncoding_via_UTF16(pSource, nLength, 8, pDest, pDestLength, dstCP);
+    n = 0;
+    if (srcCP == 0x10) {
+        if (dstCP != 0x10) {
+            cDefault = ' ';
+            bUsedDefault = 0;
+            if (!pDest)
+                return 0;
+            n = WideCharToMultiByte(dstCP, 0, (const wchar_t*)pSource, nLength, (char*)pDest,
+                                    *pDestLength, &cDefault, &bUsedDefault);
+        }
+    } else if (dstCP == 0x10) {
+        // multi-byte code page -> UTF-16
+        if (!pDest)
+            return 0;
+        n = MultiByteToWideChar(srcCP, 0, (const char*)pSource, nLength, (wchar_t*)pDest, *pDestLength);
     }
-    // multi-byte code page -> UTF-16
-    if (!pDest)
-        return 0;
-    n = MultiByteToWideChar(srcCP, 0, (const char*)pSource, nLength, (wchar_t*)pDest, *pDestLength);
-    goto Finish;
-
-WideToMulti:
-    if (dstCP == 0x10)
-        goto Invalid;
-    cDefault = ' ';
-    bUsedDefault = 0;
-    if (!pDest)
-        return 0;
-    n = WideCharToMultiByte(dstCP, 0, (const wchar_t*)pSource, nLength, (char*)pDest, *pDestLength,
-                            &cDefault, &bUsedDefault);
-Finish:
     if (n != 0) {
         *pDestLength = n;
         return nLength;
     }
     *pDestLength = 0;
     return 0;
-
-Invalid:
-    *pDestLength = 0;
-    return 0;
-
-Copy:
-    if (pSource != pDest) {
-        if (*pDestLength <= nLength)
-            nLength = *pDestLength;
-        if (pDest) {
-            unsigned int nBytes = nLength;
-            if (dstCP == 0x10)
-                nBytes = nLength * 2;
-            memcpy(pDest, pSource, nBytes);
-        }
-    }
-    *pDestLength = nLength;
-    return nLength;
 }
 }}  // namespace EA::Text
 
