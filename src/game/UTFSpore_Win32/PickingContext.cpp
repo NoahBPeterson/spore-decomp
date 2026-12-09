@@ -456,52 +456,51 @@ char EA::XHTML::Layout::PickingContext::FlushAll(void* arg)
 {
     EA::XHTML::Layout::ScrollGlobalList(this);
     EA::XHTML::Layout::Scroll_SetViewport(this, 0, mExtra55c, mW54c, mMarginY558 - mMarginX554);
-    if (EA::XHTML::Layout::Scroll_GetState2(this, 0) == 2)
-        goto done;
-    for (;;) {
-        EA::XHTML::Layout::Scroll_Begin(this, 0);
-        float a = EA::XHTML::Layout::DblToFlt(*(double*)((char*)arg + 0xa0));
-        float b = EA::XHTML::Layout::RoundF(*(double*)((char*)arg + 0xa4));
-        float newExtra = mExtra55c + (a - b);
-        if (mY53c < 0.0f || newExtra > mY53c) {
-            mExtra55c = newExtra;
-            mCount560 += (*(int*)((char*)arg + 8) - *(int*)((char*)arg + 4)) >> 1;
-            EA::XHTML::Layout::FloatEntry** head = &mpFloatHeadB7c;
-            char changed = 0;
-            while (*head) {
-                EA::XHTML::Layout::FloatEntry* e = *head;
-                if (mY548 + mExtra55c >= e->mMaxY) {
-                    *head = e->mpNext;
-                    changed = 1;
-                } else {
-                    head = &e->mpNext;
+    if (EA::XHTML::Layout::Scroll_GetState2(this, 0) != 2) {
+        for (;;) {
+            EA::XHTML::Layout::Scroll_Begin(this, 0);
+            float a = EA::XHTML::Layout::DblToFlt(*(double*)((char*)arg + 0xa0));
+            float b = EA::XHTML::Layout::RoundF(*(double*)((char*)arg + 0xa4));
+            float newExtra = mExtra55c + (a - b);
+            if (mY53c < 0.0f || newExtra > mY53c) {
+                mExtra55c = newExtra;
+                mCount560 += (*(int*)((char*)arg + 8) - *(int*)((char*)arg + 4)) >> 1;
+                EA::XHTML::Layout::FloatEntry** head = &mpFloatHeadB7c;
+                char changed = 0;
+                while (*head) {
+                    EA::XHTML::Layout::FloatEntry* e = *head;
+                    if (mY548 + mExtra55c >= e->mMaxY) {
+                        *head = e->mpNext;
+                        changed = 1;
+                    } else {
+                        head = &e->mpNext;
+                    }
                 }
+                if (changed)
+                    RefreshMargins();
+                EA::XHTML::Layout::Scroll_SetViewport(this, 0, mExtra55c, mW54c, mMarginY558 - mMarginX554);
+                EA::XHTML::Layout::Scroll_Stop(this, 0, 0);
+                if (EA::XHTML::Layout::Scroll_GetState2(this, 0) != 2)
+                    continue;
+                break;
             }
-            if (changed)
-                RefreshMargins();
-            EA::XHTML::Layout::Scroll_SetViewport(this, 0, mExtra55c, mW54c, mMarginY558 - mMarginX554);
-            EA::XHTML::Layout::Scroll_Stop(this, 0, 0);
-            if (EA::XHTML::Layout::Scroll_GetState2(this, 0) != 2)
-                continue;
-            break;
+            float local = mExtra55c;
+            int r = *(int*)EA::XHTML::Layout::Page_Rect(arg, 0, mX530, mY53c, 0, 1, 0, 0, &local);
+            if ((unsigned)r >= *(unsigned*)((char*)arg + 0x90))
+                break;
+            int n = (mVecEnd568 - mVecBegin564) / 3;
+            if (n == 0)
+                break;
+            int key = mCount560 + r + 1;
+            EA::XHTML::Layout::TranslationEntry* it = lower_bound(mVecBegin564, mVecEnd568, &key);
+            if (it == mVecBegin564)
+                break;
+            int base = mCount560;
+            int v = it[-1].mIndex - it[-1].mExtra;
+            EA::XHTML::Layout::RectHitTest(*(void**)((char*)arg), 0, (float)(base + v + r), 0.0f, 0, 0, 0);
+            return 1;
         }
-        float local = mExtra55c;
-        int r = *(int*)EA::XHTML::Layout::Page_Rect(arg, 0, mX530, mY53c, 0, 1, 0, 0, &local);
-        if ((unsigned)r >= *(unsigned*)((char*)arg + 0x90))
-            break;
-        int n = (mVecEnd568 - mVecBegin564) / 3;
-        if (n == 0)
-            break;
-        int key = mCount560 + r + 1;
-        EA::XHTML::Layout::TranslationEntry* it = lower_bound(mVecBegin564, mVecEnd568, &key);
-        if (it == mVecBegin564)
-            break;
-        int base = mCount560;
-        int v = it[-1].mIndex - it[-1].mExtra;
-        EA::XHTML::Layout::RectHitTest(*(void**)((char*)arg), 0, (float)(base + v + r), 0.0f, 0, 0, 0);
-        return 1;
     }
-done:
     EA::XHTML::Layout::Scroll_End(this, 0, 1);
     EA::XHTML::Layout::ScrollVectorClear(mVecBegin564, mVecEnd568);
     mCount560 = 0;

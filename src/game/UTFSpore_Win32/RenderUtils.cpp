@@ -638,53 +638,36 @@ void __cdecl DrawStdButton(Canvas* c, const float* rect, uint32_t color, uint32_
     uint32_t g[4];             // four gradient colours (g[0]..g[3] = original local_30..local_24)
     uint32_t hi;               // the "highlight" endpoint colour
 
-    if ((state & 8) == 0) {
-        switch (state & 7) {
-        case 0: break;
-        case 1: goto LAB_866;
-        case 2:
-            col = Color::Lerp(col, col | 0xffffff, 0.4f);
-            break;
-        case 3: goto CASE_8_0_3;
-        default: goto DEFAULT_;
-        }
-        g[0] = Color::Lerp(col, col | 0xffffff, 0.6f);
-        g[1] = Color::Lerp(col, col | 0xffffff, 0.9f);
+    const uint32_t kind = state & 7;
+    const bool pressedBit = (state & 8) != 0;
+
+    if (kind > 3) {
+        // The original's default case (state&7 > 3) jumps straight to the draw with the four
+        // gradient colours left uninitialised; keep that shape (no writes here).
+    } else if (kind == 1) {
+        col = Color::Lerp(col, 0xff7f7f7f, 0.2f);
+        g[0] = Color::Lerp(col, col | 0xffffff, 0.2f);
+        g[1] = Color::Lerp(col, col | 0xffffff, 0.3f);
         hi = col & 0xff000000;
-    } else {
-        switch (state & 7) {
-        case 0:
-        case 3:
-        CASE_8_0_3:
+        g[2] = Color::Lerp(col, hi, 0.2f);
+        g[3] = Color::Lerp(col, hi, 0.3f);
+    } else if (pressedBit || kind == 3) {
+        if (kind != 2)
             col = Color::Lerp(col, col & 0xff000000, 0.1f);
-            break;
-        case 1:
-        LAB_866:
-            col = Color::Lerp(col, 0xff7f7f7f, 0.2f);
-            g[0] = Color::Lerp(col, col | 0xffffff, 0.2f);
-            g[1] = Color::Lerp(col, col | 0xffffff, 0.3f);
-            hi = col & 0xff000000;
-            g[2] = Color::Lerp(col, hi, 0.2f);
-            goto FINISH_HI03;
-        case 2: break;
-        default: goto DEFAULT_;
-        }
         g[0] = Color::Lerp(col, col & 0xff000000, 0.4f);
         g[1] = Color::Lerp(col, col & 0xff000000, 0.7f);
         hi = col | 0xffffff;
+        g[2] = Color::Lerp(col, hi, 0.4f);
+        g[3] = Color::Lerp(col, hi, 0.7f);
+    } else {
+        if (kind == 2)
+            col = Color::Lerp(col, col | 0xffffff, 0.4f);
+        g[0] = Color::Lerp(col, col | 0xffffff, 0.6f);
+        g[1] = Color::Lerp(col, col | 0xffffff, 0.9f);
+        hi = col & 0xff000000;
+        g[2] = Color::Lerp(col, hi, 0.4f);
+        g[3] = Color::Lerp(col, hi, 0.7f);
     }
-    g[2] = Color::Lerp(col, hi, 0.4f);
-    g[3] = Color::Lerp(col, hi, 0.7f);
-    goto DRAW;
-
-FINISH_HI03:
-    g[3] = Color::Lerp(col, hi, 0.3f);
-    goto DRAW;
-
-DEFAULT_:
-    // The original's default case (state&7 > 3) jumps straight to the draw with the four
-    // gradient colours left uninitialised; keep that shape (no writes here).
-DRAW:
     {
         uint32_t fill[4] = { col, col, col, col };
         GradientBox(c, rect, inner, (const float*)g, (const float*)fill);

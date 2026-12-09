@@ -561,31 +561,32 @@ bool EA::UTFWinControls::WinScrollbar_s0098_0760::OnTick()
         float arrow = (float)sb.arrowDelta;
         float v = arrow * f * 0.001f;
         if (1.0f > v) return true;
-        if (sb.selComp != sb.hlComp) goto notify;
-        if (sb.selComp == 1)
-            VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current - (int)v, 1);
-        else
-            VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, (int)v + sb.current, 1);
+        if (sb.selComp == sb.hlComp) {
+            if (sb.selComp == 1)
+                VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current - (int)v, 1);
+            else
+                VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, (int)v + sb.current, 1);
+        }
     } else {
         int64_t e = ((XStopwatch*)((char*)this + 0x248))->GetElapsed();
         if ((uint32_t)((uint64_t)e >> 32) == 0 && (uint32_t)e <= 0x96) return true;
-        if (sb.selComp != sb.hlComp) goto notify;
-        switch (sb.selComp) {
-        case 1:
-            VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current - sb.arrowDelta, 1);
-            break;
-        case 2:
-            VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current - sb.pageDelta, 1);
-            break;
-        case 5:
-            VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current + sb.pageDelta, 1);
-            break;
-        case 6:
-            VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current + sb.arrowDelta, 1);
-            break;
+        if (sb.selComp == sb.hlComp) {
+            switch (sb.selComp) {
+            case 1:
+                VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current - sb.arrowDelta, 1);
+                break;
+            case 2:
+                VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current - sb.pageDelta, 1);
+                break;
+            case 5:
+                VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current + sb.pageDelta, 1);
+                break;
+            case 6:
+                VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.current + sb.arrowDelta, 1);
+                break;
+            }
         }
     }
-notify:
     VSLOT(void(__thiscall*)(void*, int), this, 0x90)(this, 1);
     return true;
 }
