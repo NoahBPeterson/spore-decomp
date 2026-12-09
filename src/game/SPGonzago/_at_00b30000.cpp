@@ -847,7 +847,7 @@ extern float    DAT_0167ec4c;
 extern float    DAT_0167eb8c;
 extern float    DAT_0167eb90;
 extern float    DAT_0167eb94;
-extern float    DAT_01461150;   // FLT_MAX
+float kEmptyBoundsMin = 3.402823466e+38f;   // FLT_MAX: start value of an empty bounding box
 extern float    DAT_01461154;   // 1.5258789e-05f
 extern float    DAT_013f51ac;   // -FLT_MAX
 extern float    DAT_01485720;   // 1.0f
@@ -2777,9 +2777,9 @@ void cSpatialProxy::GetTransform(cSPTransform_s00b3_ef30* out)
 // @ 0x00b3f730
 cSPBoundingBox_s00b3_ef30* cSpatialProxy::GetScaledBoundingBox(cSPBoundingBox_s00b3_ef30* out)
 {
-    out->mMin.x = DAT_01461150;
-    out->mMin.y = DAT_01461150;
-    out->mMin.z = DAT_01461150;
+    out->mMin.x = kEmptyBoundsMin;
+    out->mMin.y = kEmptyBoundsMin;
+    out->mMin.z = kEmptyBoundsMin;
     out->mMax.x = DAT_013f51ac;
     out->mMax.y = DAT_013f51ac;
     out->mMax.z = DAT_013f51ac;

@@ -1,6 +1,9 @@
+0166ef04 s_shuffler
+0166ef34 s_rythm
+0167545c gOutletRecursionDepth
 01675894 gSymbolSymbol
 0167589c gEmptySymbol
 016758ac Eapd
+016758ac gListSymbol
 016758c4 Audio
 016758c4 gFloatSymbol
-016758ac gListSymbol

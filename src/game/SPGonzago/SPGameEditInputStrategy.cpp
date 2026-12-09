@@ -328,7 +328,7 @@ struct cCommandGameplayMarkerTemplate : cCommandGameplayMarker_s00d1_4460 {
 // ---- items of slice s00d14460 end
 
 // ---- items of slice s00d15440 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" wchar_t DAT_01479b30[] = L"LevelEditor";// 0x01479b30  tuning set name
+extern "C" wchar_t kLevelEditorTuningSetName[] = L"LevelEditor"; // 0x01479b30  tuning set name
 extern "C" void* SP_cPlanetModel_DirectionToSurfacePosition(void* pModel, void* pOut, void* pDir);
 extern "C" void* SP_cPlanetModel_BuildSurfaceOrientation(void* pModel, void* pOut, void* pPos);
 typedef unsigned char  u8;
@@ -355,14 +355,14 @@ extern "C" void* DAT_0169dc64 = 0;                 // 0x0169dc64  current marker
 extern "C" int*  DAT_0169dc68 = 0;                 // 0x0169dc68  marker entry vector begin
 extern "C" int*  DAT_0169dc6c = 0;                 // 0x0169dc6c  marker entry vector end
 extern "C" float DAT_013ec4b8 = 1e-08f;            // 0x013ec4b8  normalisation epsilon
-extern "C" float DAT_013ec478 = 0.05f;             // 0x013ec478  spin step (radians)
+extern "C" float kRotateStepAngle = 0.05f;             // 0x013ec478  spin step (radians)
 extern "C" float DAT_01470f1c = 2.0f;              // 0x01470f1c  squared-scale constant
 extern "C" float DAT_014763b8 = 0.0f;              // 0x014763b8  label area (w)
-extern "C" float DAT_013ebc4c = 0.0f;              // 0x013ebc4c  label area (h)
-extern "C" float DAT_013f08e8 = 160.0f;            // 0x013f08e8  label x advance
-extern "C" float DAT_01486ebc = 250.0f;            // 0x01486ebc  combo box width
+extern "C" float kLabelAreaHeight = 60.0f;             // 0x013ebc4c  label area (h)
+extern "C" float kLabelAdvanceX = 160.0f;            // 0x013f08e8  label x advance
+extern "C" float kComboBoxWidth = 250.0f;            // 0x01486ebc  combo box width
 extern "C" float DAT_013eecd8 = 20.0f;             // 0x013eecd8  combo box height
-extern "C" float DAT_01479c0c = 270.0f;            // 0x01479c0c  combo box y advance
+extern "C" float kComboBoxAdvanceY = 270.0f;            // 0x01479c0c  combo box y advance
 struct Obj {
     void* m_slot30();                       // vftable slot 0x30
     Vec3* m_position();                     // vftable slot 0x2c
@@ -2572,7 +2572,7 @@ void SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15630(void* a1, float* pX, fl
     area[0] = 0.0f;
     area[1] = 0.0f;
     area[2] = DAT_014763b8;
-    area[3] = DAT_013ebc4c;
+    area[3] = kLabelAreaHeight;
 
     Obj* c;
     c = ((Fn_p_p)VTSLOT(label, 0x10))(label); ((Fn_v_pi)VTSLOT(c, 0x84))(c, 1);
@@ -2584,7 +2584,7 @@ void SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15630(void* a1, float* pX, fl
     ((Fn_v_pi)VTSLOT(label, 0x14))(label, 1);
     c = ((Fn_p_p)VTSLOT(label, 0x10))(label); ((Fn_v_pff)VTSLOT(c, 0x64))(c, *pX, *pY);
 
-    *pX += DAT_013f08e8;
+    *pX += kLabelAdvanceX;
 
     void* owner = mpFieldA8;
     void** pSlot = &(*(void***)owner)[0xd8 / 4];
@@ -2649,12 +2649,12 @@ float SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15780(void* a1, float* pX, f
     float rect[4];
     rect[0] = *pX;
     rect[1] = *pY;
-    rect[2] = *pX + DAT_01486ebc;
+    rect[2] = *pX + kComboBoxWidth;
     rect[3] = *pY + DAT_013eecd8;
 
     c = ((Fn_p_p)VTSLOT(combo, 0x10))(combo); ((Fn_v_pp)VTSLOT(c, 0x60))(c, rect);
 
-    *pX += DAT_01479c0c;
+    *pX += kComboBoxAdvanceY;
 
     Obj* t = ((Fn_p_p)VTSLOT(combo, 0x10))(combo);
     ((Fn_v_pp)VTSLOT(mpFieldA8, 0xd8))(mpFieldA8, t);
@@ -2766,7 +2766,7 @@ u32 __cdecl GetGameplayMarkerClassId(u32 classId)
     Obj* pm = SP_PropertyManager();
     (void)pm;
 
-    u32 h = EA_Hash_FNV1_String16(DAT_01479b30, 0x811c9dc5, 1);
+    u32 h = EA_Hash_FNV1_String16(kLevelEditorTuningSetName, 0x811c9dc5, 1);
 
     if (((Fn_b_pui)VTSLOT(pm, 0x30))(pm, h, &prop)) {
         Obj* table = (Obj*)((Fn_p_pi)VTSLOT(prop, 0x28))(prop, 0x69623444);
@@ -2828,8 +2828,8 @@ extern "C" void __cdecl FUN_00d15c00(char bForward)
 
     float inv = 1.0f / (float)count;
     float spin = bForward ? 1.0f : -1.0f;
-    float s = sinf(spin * DAT_013ec478);
-    float c = cosf(spin * DAT_013ec478);
+    float s = sinf(spin * kRotateStepAngle);
+    float c = cosf(spin * kRotateStepAngle);
 
     Vec3 dir;
     dir.x = inv * avg.x;
@@ -2885,7 +2885,7 @@ u32 SP::cGameEditInputStrategy_s00d1_5440::GetGameplayMarkerTypeFromUI()
     Obj* pm = SP_PropertyManager();
     (void)pm;
 
-    u32 h = EA_Hash_FNV1_String16(DAT_01479b30, 0x811c9dc5, 1);
+    u32 h = EA_Hash_FNV1_String16(kLevelEditorTuningSetName, 0x811c9dc5, 1);
 
     if (((Fn_b_pui)VTSLOT(pm, 0x30))(pm, h, &prop)) {
         Obj* win = mLayout.FindWindowByID((int)0xabc0fff8, 1);

@@ -6,9 +6,9 @@
 #include <intrin.h>
 #include <string.h>
 
-// unnamed retail callees and globals (address in the comment)
-extern float DAT_016077c4;
-extern float DAT_016077c8;
+// half-texel offsets added to screen-space quad corners (Direct3D 9 pixel centers)
+float g_halfTexelOffsetX;
+float g_halfTexelOffsetY;
 
 // ---- items of slice s00fd90c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -16,8 +16,6 @@ typedef unsigned int   u32;
 extern u32   DAT_01493d20;
 extern u32   DAT_01493d80;
 extern u32   DAT_01485720;    // 1.0f
-extern float DAT_016077c4;
-extern float DAT_016077c8;
 void* __cdecl  FUN_0067dd70();                       // SP::MaterialManager
 void* __cdecl  FUN_0067dd60();                       // 0x0067dd60
 void* __cdecl  FUN_011e58c0();                       // 0x011e58c0
@@ -318,39 +316,39 @@ void Vid::f97c0(void* param_2)
     if ((int)p[0xb] < 0) fStack_28 = fStack_28 + 4294967296.0f;
     fStack_28 = fStack_28 / (float)*(int*)(s + 0x38);
 
-    float fVar6 = fVar5 + DAT_016077c8;
+    float fVar6 = fVar5 + g_halfTexelOffsetY;
     if (c == 0) {
-        p[0] = fVar4 + DAT_016077c4;
+        p[0] = fVar4 + g_halfTexelOffsetX;
         p[1] = fVar6;
         p[2] = 0.0f; p[3] = 0.0f; p[4] = 0.0f;
-        fVar6 = fStack_10 + DAT_016077c8;
-        p[5] = fVar4 + DAT_016077c4;
+        fVar6 = fStack_10 + g_halfTexelOffsetY;
+        p[5] = fVar4 + g_halfTexelOffsetX;
         p[6] = fVar6;
         p[7] = 0.0f; p[8] = 0.0f; p[9] = fStack_28;
-        fVar5 = fVar5 + DAT_016077c8;
-        p[10] = fStack_c + DAT_016077c4;
+        fVar5 = fVar5 + g_halfTexelOffsetY;
+        p[10] = fStack_c + g_halfTexelOffsetX;
         p[0xb] = fVar5;
         p[0xc] = 0.0f; p[0xd] = fStack_24; p[0xe] = 0.0f;
-        fStack_c = fStack_c + DAT_016077c4;
-        float fStack_8 = fStack_10 + DAT_016077c8;
+        fStack_c = fStack_c + g_halfTexelOffsetX;
+        float fStack_8 = fStack_10 + g_halfTexelOffsetY;
         p[0xf] = fStack_c;
         p[0x10] = fStack_8;
         p[0x11] = 0.0f;
         fVar4 = fStack_28;
     } else {
-        p[0] = fVar4 + DAT_016077c4;
+        p[0] = fVar4 + g_halfTexelOffsetX;
         p[1] = fVar6;
         p[2] = 0.0f; p[3] = 0.0f; p[4] = fStack_28;
-        fVar6 = fStack_10 + DAT_016077c8;
-        p[5] = fVar4 + DAT_016077c4;
+        fVar6 = fStack_10 + g_halfTexelOffsetY;
+        p[5] = fVar4 + g_halfTexelOffsetX;
         p[6] = fVar6;
         p[7] = 0.0f; p[8] = 0.0f; p[9] = 0.0f;
-        fVar5 = fVar5 + DAT_016077c8;
-        p[10] = fStack_c + DAT_016077c4;
+        fVar5 = fVar5 + g_halfTexelOffsetY;
+        p[10] = fStack_c + g_halfTexelOffsetX;
         p[0xb] = fVar5;
         p[0xc] = 0.0f; p[0xd] = fStack_24; p[0xe] = fStack_28;
-        fStack_c = fStack_c + DAT_016077c4;
-        float fStack_8 = fStack_10 + DAT_016077c8;
+        fStack_c = fStack_c + g_halfTexelOffsetX;
+        float fStack_8 = fStack_10 + g_halfTexelOffsetY;
         p[0xf] = fStack_c;
         p[0x10] = fStack_8;
         p[0x11] = 0.0f;
