@@ -1807,6 +1807,7 @@ float    __cdecl GetElapsedSeconds();    // 0x00805080
 void     __cdecl AudioGuiUpdate();       // 0x00c2e4e0 (empty in retail)
 void     __cdecl operator_delete_arr(void* p);   // 0x00f47380
 void SoundCb();                  // 0x010701e0
+struct Posse;
 namespace SP {
 class cSPUISpace_s0107_43a0 { public:
     char pad000[0x224];
@@ -1815,7 +1816,9 @@ class cSPUISpace_s0107_43a0 { public:
     Animator* mpAnimator;                // +0x568
     char pad56c[0x5a8 - 0x56c];
     Obj5a8* mp5a8;                       // +0x5a8
-    char pad5ac[0x5d3 - 0x5ac];
+    char pad5ac[0x5c4 - 0x5ac];
+    ::Posse* mpPosse;                    // +0x5c4
+    char pad5c8[0x5d3 - 0x5c8];
     uint8_t mFlag5d3;                    // +0x5d3
     uint8_t mFlag5d4;                    // +0x5d4
     char pad5d5[0x5f4 - 0x5d5];
@@ -1844,7 +1847,7 @@ class cSPUISpace_s0107_43a0 { public:
     void FUN_010679f0();                     // 0x010679f0
     void FUN_0106a970();                     // 0x0106a970
     void FUN_0106cab0();                     // 0x0106cab0
-    void FUN_01072680();                     // 0x01072680
+    void RefreshPosseItems();                // 0x01072680
     void FUN_01069aa0();                     // 0x01069aa0
     void FUN_010691e0();                  // 0x010691e0
     void FUN_0106b630();                     // 0x0106b630
@@ -4578,7 +4581,6 @@ public:
     void UpdateTerraformingSlots();  // 0x01071d70 (SP::cSPUISpace::UpdateTerraformingSlots)
     void InitFoodwebInfo();                            // 0x01071a00
     void SetupFoodwebWindows(int arg);                 // 0x01071c20 (ret 4)
-    void RefreshPosseItems();                          // 0x01072680
     void SetSlot(uint32_t id, bool locked, const Key_s0107_1a00* key, bool scanned, bool flagA, bool same);   // 0x01068d30 (ret 0x18)
     void SetSlotValue(int index, uint32_t value);         // 0x0106dd10 (ret 8)
     char pad[0x224];
@@ -10104,7 +10106,7 @@ bool cSPUISpace_s0106_f5b0::DoFocusChange(IFocusTarget* pOld, const cFocusChange
 
 // @ 0x010701e0
 namespace SP {
-uint32_t FUN_010701e0(const void* pList)
+uint32_t SelectToolFromProperties(const void* pList)
 {
     uint32_t keyInstance = 0;
     Key_s0106_f5b0 toolId;
@@ -10883,7 +10885,7 @@ void SP::cSPUISpace_s0107_1a00::UpdateTerraformingSlots()
 }
 
 // @ 0x01072680
-void SP::cSPUISpace_s0107_1a00::RefreshPosseItems()
+void SP::cSPUISpace_s0107_43a0::RefreshPosseItems()
 {
     if (mpPosse == 0)
         return;
@@ -11475,7 +11477,7 @@ void SP::cSPUISpace_s0107_43a0::Update(uint dt)
     }
 
     mp61c->UpdateTimer(dt);
-    FUN_01072680();
+    RefreshPosseItems();
     mpAnimator->UpdateAnim();
     mp5a8->UpdateObj();
 
