@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "EA/IO/IStream.h"
+#include "EA/IO/StreamAdapter.h"
 #include <intrin.h>
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cCity.h"
@@ -28,64 +29,6 @@ extern "C" uint64_t ByteSwap64(uint32_t lo, uint32_t hi);   // 0x008de020
 extern "C" unsigned __int64 __rdtsc(void);
 #pragma intrinsic(_byteswap_ushort, _byteswap_ulong)
 #pragma intrinsic(__rdtsc)
-
-// ---- items of slice s00939a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class IOStream {
-public:
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual int  v14();
-    virtual void v18();
-    virtual unsigned v1c();
-    virtual void v20();
-    virtual void* v24(int);
-    virtual void v28(int, int);
-    virtual unsigned v2c();
-    virtual int  v30(void* buf, int n);
-    virtual void v34();
-    virtual bool v38(void* buf, int n);
-};
-// ---- items of slice s00939a60 end
-
-// ---- items of slice s0093a9d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-typedef unsigned int uint32;
-typedef unsigned int size_type;
-namespace EA {
-namespace IO {
-class IStream_s0093_a9d0 {
-public:
-    virtual             ~IStream_s0093_a9d0() {}                 // +00 dtor
-    virtual int         AddRef();                    // +04
-    virtual int         Release();                   // +08
-    virtual uint32      GetType() const;             // +0c
-    virtual int         GetAccessFlags() const;      // +10
-    virtual int         GetState() const;            // +14
-    virtual bool        Close();                     // +18
-    virtual size_type   GetSize() const;             // +1c
-    virtual bool        SetSize(size_type size);      // +20
-    virtual int         GetPosition(int type) const; // +24
-    virtual bool        SetPosition(int distance, int type); // +28
-    virtual int         GetAvailable() const;        // +2c
-    virtual int         Read(void* pData, size_t nSize);     // +30
-    virtual bool        Flush();                     // +34
-    virtual bool        Write(const void* pData, size_t nSize); // +38
-};
-}
-}
-namespace EA {
-namespace IO {
-bool ReadInt32(IStream_s0093_a9d0* pStream, int* pOut, int count, int endian);  // 0x0093a780
-}
-}
-namespace EA {
-namespace IO {
-bool ReadBytes(IStream_s0093_a9d0* pStream, void* pOut, int count);             // 0x0093a6c0
-}
-}
-// ---- items of slice s0093a9d0 end
 
 // ---- items of slice s00c562b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma warning(disable : 4100)
@@ -192,12 +135,12 @@ public:
 }
 namespace SP {
 struct IArchiveWriter : VPad<6, IEmpty> {
-    virtual void* GetStream();                                     // +0x18
+    virtual EA::IO::IStream* GetStream();                          // +0x18
 };
 }
 namespace SP {
 struct IArchiver0 : VPad<6, IEmpty> {
-    virtual void* GetStream();                                     // +0x18
+    virtual EA::IO::IStream* GetStream();                          // +0x18
     virtual void* EndRead();                                       // +0x1c
 };
 }
@@ -210,10 +153,6 @@ struct IArchiver : IArchiver0 {
 };
 }
 namespace SP {
-bool __cdecl EA_WriteUint32(void* pStream, const uint32_t* pValue, int32_t count,
-                            int32_t flag);                 // 0x0093aa70
-}
-namespace SP {
 struct tItemInfo {                                     // 0xc-byte "requested"/"delivered" record
     AutoRefCount<cPlanet_s00c5_62b0> mpPlanet;                    // +0x00
     int32_t               mRequested;                  // +0x04
@@ -223,112 +162,121 @@ struct tItemInfo {                                     // 0xc-byte "requested"/"
 // ---- items of slice s00c562b0 end
 
 // @ 0x0093a6c0
-bool WriteExact(IOStream* s, void* buf, int n)
+typedef unsigned int uint32;
+namespace EA { namespace IO {
+bool ReadBytes(IStream* pStream, void* pData, uint32_t nSize)
 {
-    if (s->v14())
+    if (pStream->GetState())
         return false;
-    bool b = s->v30(buf, n) == n;
+    bool b = pStream->Read(pData, nSize) == nSize;
     return b;
 }
+}}  // namespace EA::IO
 
 // @ 0x0093a780
-bool ReadInt32(IOStream* s, uint32_t* buf, int count, int bigEndian)
+namespace EA { namespace IO {
+bool ReadInt32(IStream* pStream, int32_t* pData, uint32_t count, int endianSource)
 {
-    if (bigEndian != 1)
-        s->v10();
-    if (s->v14())
+    if (endianSource != 1)
+        pStream->GetAccessFlags();
+    if (pStream->GetState())
         return false;
     bool ok = false;
-    if (s->v30(buf, count * 4) == count * 4) {
-        if (bigEndian != 1) {
+    if (pStream->Read(pData, count * 4) == count * 4) {
+        if (endianSource != 1) {
             while (count--) {
-                *buf = _byteswap_ulong(*buf);
-                ++buf;
+                *pData = _byteswap_ulong(*pData);
+                ++pData;
             }
         }
         ok = true;
     }
     return ok;
 }
+}}  // namespace EA::IO
 
 // @ 0x0093a800
-bool ReadUInt64(IOStream* s, uint64_t* buf, int count, int bigEndian)
+namespace EA { namespace IO {
+bool ReadUint64(IStream* pStream, uint64_t* pData, uint32_t count, int endianSource)
 {
-    if (bigEndian != 1)
-        s->v10();
-    if (s->v14())
+    if (endianSource != 1)
+        pStream->GetAccessFlags();
+    if (pStream->GetState())
         return false;
     bool ok = false;
-    if (s->v30(buf, count * 8) == count * 8) {
-        if (bigEndian != 1) {
+    if (pStream->Read(pData, count * 8) == count * 8) {
+        if (endianSource != 1) {
             while (count--) {
-                uint32_t* p = (uint32_t*)buf;
-                *(uint64_t*)buf = ByteSwap64(p[0], p[1]);
-                ++buf;
+                uint32_t* p = (uint32_t*)pData;
+                *pData = ByteSwap64(p[0], p[1]);
+                ++pData;
             }
         }
         ok = true;
     }
     return ok;
 }
+}}  // namespace EA::IO
 
 // @ 0x0093a890
-bool HasRoom(IOStream* s, int a, int b)
+namespace EA { namespace IO {
+bool HasRoom(IStream* pStream, int nElements, int nElementSize)
 {
-    return (unsigned)(a * b) <= s->v2c();
+    return (unsigned)(nElements * nElementSize) <= pStream->GetAvailable();
 }
+}}  // namespace EA::IO
 
 // @ 0x0093a8b0
-unsigned ReadLine(IOStream* s, char* buf)
+namespace EA { namespace IO {
+uint32_t ReadLine(IStream* pStream, char* pLine)
 {
-    if (s->v14())
+    if (pStream->GetState())
         return 0;
-    int n = 0;
-    unsigned len = 0;
-    void* alloc = 0;
-    if (buf == 0)
-        alloc = s->v24(0);
+    uint32_t len = 0;
+    long startPos = 0;
+    if (pLine == 0)
+        startPos = pStream->GetPosition(kPositionTypeBegin);
     char ch = 0;
-    if (s->v30(&ch, 1) == 1) {
+    if (pStream->Read(&ch, 1) == 1) {
         do {
-            ++n;
             if (ch == '\r' || ch == '\n') {
                 char ch2 = ch;
-                int r = 1;
+                unsigned r = 1;
                 if (ch == '\r')
-                    r = s->v30(&ch2, 1);
+                    r = pStream->Read(&ch2, 1);
                 if (r == 1 && ch2 != '\n')
-                    s->v28(-1, 1);
-                goto done;
+                    pStream->SetPosition(-1, kPositionTypeCurrent);
+                break;
             }
-            if (buf != 0 && len < 0xffffffffu)
-                *buf++ = ch;
+            if (pLine != 0 && len < 0xffffffffu)
+                *pLine++ = ch;
             ++len;
-        } while (s->v30(&ch, 1) == 1);
-        if (n != 0)
-            goto done;
+        } while (pStream->Read(&ch, 1) == 1);
+    } else {
+        len = 0xfffffffe;
     }
-    len = 0xfffffffe;
-done:
-    if (buf == 0) {
-        s->v28((int)alloc, 0);
+    if (pLine == 0) {
+        pStream->SetPosition(startPos, kPositionTypeBegin);
         return len;
     }
-    *buf = 0;
+    *pLine = 0;
     return len;
 }
+}}  // namespace EA::IO
 
 // @ 0x0093a9a0
-bool StreamWrite(IOStream* s, int a, int b)
+namespace EA { namespace IO {
+bool StreamWrite(IStream* pStream, const void* pData, uint32_t nSize)
 {
-    if (s->v14())
+    if (pStream->GetState())
         return false;
-    return s->v38((void*)a, b);
+    return pStream->Write(pData, nSize);
 }
+}}  // namespace EA::IO
 
 // @ 0x0093a9d0
 namespace EA { namespace IO {
-bool WriteUint16(IStream_s0093_a9d0* pStream, const uint16_t* pData, uint32 count, int endian)
+bool WriteUint16(IStream* pStream, const uint16_t* pData, uint32_t count, int endian)
 {
     if (endian != 1)
         pStream->GetAccessFlags();
@@ -343,7 +291,7 @@ bool WriteUint16(IStream_s0093_a9d0* pStream, const uint16_t* pData, uint32 coun
             uint16_t v = *pData;
             count--;
             pData++;
-            uint32 tmp = _byteswap_ushort(v);
+            uint32_t tmp = _byteswap_ushort(v);
             if (!pStream->Write(&tmp, 2)) {
                 ok = false;
                 break;
@@ -356,7 +304,7 @@ bool WriteUint16(IStream_s0093_a9d0* pStream, const uint16_t* pData, uint32 coun
 
 // @ 0x0093aa70
 namespace EA { namespace IO {
-bool WriteUint32(IStream_s0093_a9d0* pStream, const uint32* pData, uint32 count, int endian)
+bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian)
 {
     if (endian != 1)
         pStream->GetAccessFlags();
@@ -367,10 +315,10 @@ bool WriteUint32(IStream_s0093_a9d0* pStream, const uint32* pData, uint32 count,
     bool ok = true;
     if (count != 0) {
         for (;;) {
-            uint32 v = *pData;
+            uint32_t v = *pData;
             pData++;
             count--;
-            uint32 tmp = _byteswap_ulong(v);
+            uint32_t tmp = _byteswap_ulong(v);
             if (!pStream->Write(&tmp, 4)) {
                 ok = false;
                 break;
@@ -385,7 +333,7 @@ bool WriteUint32(IStream_s0093_a9d0* pStream, const uint32* pData, uint32 count,
 
 // @ 0x0093ab10
 namespace EA { namespace IO {
-bool WriteUint64(IStream_s0093_a9d0* pStream, const uint64_t* pData, uint32 count, int endian)
+bool WriteUint64(IStream* pStream, const uint64_t* pData, uint32_t count, int endian)
 {
     if (endian != 1)
         pStream->GetAccessFlags();
@@ -413,7 +361,7 @@ bool WriteUint64(IStream_s0093_a9d0* pStream, const uint64_t* pData, uint32 coun
 
 // @ 0x0093abd0
 namespace EA { namespace IO {
-bool WriteString(IStream_s0093_a9d0* pStream, const char* pStr, int count, int mode)
+bool WriteString(IStream* pStream, const char* pStr, int count, int mode)
 {
     if (pStream->GetState() != 0)
         return false;
@@ -449,13 +397,13 @@ bool WriteString(IStream_s0093_a9d0* pStream, const char* pStr, int count, int m
 
 // @ 0x0093ac80
 namespace EA { namespace IO {
-static inline bool ReadUint8_0093ac80(IStream_s0093_a9d0* pStream, uint8_t* p)
+static inline bool ReadUint8_0093ac80(IStream* pStream, uint8_t* p)
 {
     if (pStream->GetState() != 0)
         return false;
     return pStream->Read(p, 1) == 1;
 }
-bool ReadBool(IStream_s0093_a9d0* pStream, bool* pOut)
+bool ReadBool8(IStream* pStream, bool* pOut)
 {
     uint8_t b;
     if (ReadUint8_0093ac80(pStream, &b)) {
@@ -468,7 +416,7 @@ bool ReadBool(IStream_s0093_a9d0* pStream, bool* pOut)
 
 // @ 0x0093acd0
 namespace EA { namespace IO {
-int ReadString(IStream_s0093_a9d0* pStream, char* pOut, int maxCount, int endian)
+int ReadString(IStream* pStream, char* pOut, int maxCount, int endian)
 {
     if (endian != 1)
         pStream->GetAccessFlags();
@@ -478,7 +426,7 @@ int ReadString(IStream_s0093_a9d0* pStream, char* pOut, int maxCount, int endian
     if (EA::IO::ReadInt32(pStream, &len, 1, endian)) {
         bool ok;
         if (pOut == 0) {
-            ok = pStream->SetPosition(pStream->GetPosition(0) - 4, 0);
+            ok = pStream->SetPosition(pStream->GetPosition(kPositionTypeBegin) - 4, kPositionTypeBegin);
         } else if ((uint32)len <= (uint32)(maxCount - 1)) {
             ok = ReadBytes(pStream, pOut, len);
             pOut[len] = 0;
@@ -487,7 +435,7 @@ int ReadString(IStream_s0093_a9d0* pStream, char* pOut, int maxCount, int endian
             pOut[maxCount - 1] = 0;
             if (!ok)
                 return -1;
-            ok = pStream->SetPosition(pStream->GetPosition(0) + (len - maxCount), 0);
+            ok = pStream->SetPosition(pStream->GetPosition(kPositionTypeBegin) + (len - maxCount), kPositionTypeBegin);
         }
         if (ok)
             return len;
@@ -498,7 +446,7 @@ int ReadString(IStream_s0093_a9d0* pStream, char* pOut, int maxCount, int endian
 
 // @ 0x0093adb0
 namespace EA { namespace IO {
-bool WriteCString(IStream_s0093_a9d0* pStream, const char* pStr, int count, int endian)
+bool WriteCString(IStream* pStream, const char* pStr, int count, int endian)
 {
     if (endian != 1)
         pStream->GetAccessFlags();
@@ -512,7 +460,7 @@ bool WriteCString(IStream_s0093_a9d0* pStream, const char* pStr, int count, int 
             count++;
         }
     }
-    uint32 len = count;
+    uint32_t len = count;
     bool ok = WriteUint32(pStream, &len, 1, endian);
     if (ok && count != 0)
         ok = pStream->Write(pStr, count);
@@ -524,12 +472,12 @@ bool WriteCString(IStream_s0093_a9d0* pStream, const char* pStr, int count, int 
 namespace SP {
 IArchiver& operator<<(IArchiver& archiver, const tItemInfo& item)
 {
-    void* pStream = archiver.GetWriter()->GetStream();
+    EA::IO::IStream* pStream = archiver.GetWriter()->GetStream();
     uint32_t value = (uint32_t)item.mRequested;
-    EA_WriteUint32(pStream, &value, 1, 0);
+    EA::IO::WriteUint32(pStream, &value, 1, 0);
     pStream = archiver.GetWriter()->GetStream();
     value = (uint32_t)item.mDelivered;
-    EA_WriteUint32(pStream, &value, 1, 0);
+    EA::IO::WriteUint32(pStream, &value, 1, 0);
     archiver.SerializeObject(item.mpPlanet.mpObject ? &item.mpPlanet.mpObject->mpSerializedState : 0);
     return archiver;
 }
