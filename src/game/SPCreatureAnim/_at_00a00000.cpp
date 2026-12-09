@@ -222,7 +222,8 @@ void  __cdecl FUN_009a7f10(uint, void*, void*, uint, float);
 void  __cdecl FUN_009ff880(void*, void*);
 char  __cdecl FUN_009ffa00(void*, void*);
 void* __cdecl operator_new(size_t, const char*, int, int, int, int);
-extern "C" uint* g_166c064;   // 0x0166c064
+// Recycled "Anim/aid" objects: [0] = begin, [1] = end of the pointer stack (empty: allocate a new one).
+uint* gAnimObjectFreeList;
 extern "C" uint DAT_0166cbe8;
 uint FUN_00a009e0(QueuedBlender_s00a0_0980* b);
 AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint handle, uint a2);
@@ -446,7 +447,7 @@ AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint ha
     if (idx >= 0x10) return 0;
     AnimCommand* c = &b->mCommands[idx];
     ((XC*)c)->FUN_00a00490();
-    if (g_166c064[0] == g_166c064[1]) {
+    if (gAnimObjectFreeList[0] == gAnimObjectFreeList[1]) {
         void* p = operator_new(0xe0, "Anim/aid", 0, 0, 0, 0);
         void* nv = p ? ((XC*)p)->FUN_009a34a0() : 0;
         void* old = c->mAnim;
@@ -456,14 +457,14 @@ AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint ha
             if (old) ((XC*)old)->FUN_009a3630();
         }
     } else {
-        void* nv = (void*)*(uint*)(g_166c064[1] - 4);
+        void* nv = (void*)*(uint*)(gAnimObjectFreeList[1] - 4);
         void* old = c->mAnim;
         if (nv != old) {
             if (nv) ((XC*)nv)->FUN_0099c970();
             c->mAnim = nv;
             if (old) ((XC*)old)->FUN_009a3630();
         }
-        uint* tail = g_166c064;
+        uint* tail = gAnimObjectFreeList;
         tail[1] -= 4;
         void* v = (void*)*(uint*)(tail[1]);
         if (v) ((XC*)v)->FUN_009a3630();
