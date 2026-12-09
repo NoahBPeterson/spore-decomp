@@ -10,6 +10,7 @@
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureBase.h"
 #include <math.h>
+#include "EA/Allocator/GlobalOperators.h"
 #include "SP/cModelWorld.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cSPCreatureCitizen.h"
@@ -164,9 +165,6 @@ cSPCreatureBase_s00d7_0080* FUN_00d99500(void* p);                           // 
 }
 namespace SP {
 void* __stdcall FUN_00af13b0(cSPCreatureBase_s00d7_0080* self, int a, int b); // 0x00af13b0
-}
-namespace SP {
-void  FUN_00f47380_operator_delete_array(void* p);                // 0x00f47380
 }
 namespace SP {
 extern const float kA_13ec4b4;     // 0x13ec4b4
@@ -570,7 +568,7 @@ bool SP::WARN_AVATAR_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, in
             self->mLoco.SlotDC(&arg);
 
             if (arg.m00 && *(int*)((char*)arg.m00 - 4) != 0)
-                SP::FUN_00f47380_operator_delete_array(arg.m00);
+                operator delete[](arg.m00);
 
             int h = self->InterruptAnimation(0x92314082, -1, 0);
             st[1] = h;
