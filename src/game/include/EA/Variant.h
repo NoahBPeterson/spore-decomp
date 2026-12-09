@@ -99,6 +99,7 @@ struct Variant {
   bool * GetBool() const;                                                // 0x0041e920
   int * GetInt() const;                                                  // 0x0041e990
   unsigned int * GetUint32() const;                                      // 0x0041ea00
+  float * GetFloat() const;                                              // 0x0041ea70
   eastl::basic_string<char,eastl::allocator> * GetString8() const;       // 0x0060ebf0
   eastl::basic_string<wchar_t,eastl::allocator> * GetString16() const;   // 0x0068a4f0
   cSPVector2 * GetVector2() const;                                       // 0x006a0f70

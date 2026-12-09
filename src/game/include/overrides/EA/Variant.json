@@ -66,6 +66,11 @@
         "evidence": "typed value accessor for uint32 used in SPEditorExportUtilities (0x0046c000)"
       },
       {
+        "decl": "float * GetFloat() const",
+        "va": "0041ea70",
+        "evidence": "typed value accessor for float (type ids 13 and 16, default 0x015d1168), byte-exact in SPGonzago/SPCommParser; the dev build's SPCommParser.obj holds SP::GetPropertyAsFloat, which calls it"
+      },
+      {
         "decl": "template <typename T> EA::Variant & operator=(T const &)",
         "evidence": "typed value assignment template (0x00428060 float, 0x00478300 cSPBoundingBox) used in SPEditorExportUtilities (0x00471000)"
       },
