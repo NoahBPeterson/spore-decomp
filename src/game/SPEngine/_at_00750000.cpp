@@ -128,7 +128,6 @@ void  FUN_00753fb0();
 struct Ext {
   void   FUN_0041ee90(unsigned int);           // RefVector::resize
   void   FUN_006df280(void*);                  // RefPtr::AssignRefPtr
-  void   FUN_0041d8b0(void*);
   void** FUN_00742f60(void const*);            // Map8::GetOrAdd
   void*  FUN_011edcf0(int);                    // D3D9GetShaderData
   void   FUN_00755570(unsigned int, int);      // V_755570::FUN_00755570

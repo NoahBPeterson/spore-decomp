@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "rw/graphics/Raster.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -64,7 +66,6 @@ extern float g_1538fe8b, g_140de58b;
 extern void* __cdecl FUN_011fa2d0(void* out, int one);   // 0x011fa2d0 MeshCompiledStateLinkCreate
 extern void __cdecl FUN_00921440(void* out, unsigned int bucketCount, unsigned int count, int one); // 0x00921440
 extern void __cdecl FUN_006f1ab0(unsigned int newBucketCount);                   // 0x006f1ab0
-extern void* __cdecl FUN_00f473a0(unsigned int size, const char* name, int f, int df, const char* file, int line);
 struct E8x { int a, b; E8x() {} E8x(int x, int y) : a(x), b(y) {} ~E8x(); };
 struct D3 { E8x v[4]; };
 namespace SP {
@@ -225,21 +226,21 @@ UnionState::~UnionState()
         mType = 0;
     }
 }
-struct VecA {
+struct InlineRefVec {
     IRefB** mpBegin;                    // +0x00
     IRefB** mpEnd;                      // +0x04
     IRefB** mpCapacity;                 // +0x08
     uint32_t mAllocator[2];             // +0x0c
     uint32_t mFlag;                     // +0x14
     void*   mStorage[0x80 / 4];         // +0x18
-    VecA()
+    InlineRefVec()
     {
         mpBegin = (IRefB**)mStorage;
         mpEnd   = mpBegin;
         mFlag = 0;
         mpCapacity = (IRefB**)((char*)mpBegin + 0x80);
     }
-    ~VecA();                            // 0x4b5440
+    ~InlineRefVec();                            // 0x4b5440
 };
 struct VecB {
     void** mpBegin;                     // +0x00
@@ -280,7 +281,7 @@ public:
     AutoRef<IObj_s0076_7ee0> m_p28;                // +0x28
     UnionState m_state;                 // +0x2c
     AutoRef<IRefB> m_100;               // +0x100
-    VecA  m_vecA;                       // +0x104
+    InlineRefVec  m_vecA;                       // +0x104
     VecB  m_vecB;                       // +0x19c
     char  m334;                         // +0x334
 };
@@ -791,7 +792,6 @@ extern "C" void*  EASTL_allocator_allocate(uint32_t n, const char* name, int a, 
 extern float g_01630698;              // 0x01630698
 extern float g_0163069c;              // 0x0163069c
 extern float g_016306a0;              // 0x016306a0
-extern float g_016307d8;              // 0x016307d8
 extern void __cdecl FUN_0075d870();                                                     // 0x0075d870
 extern char g_emptyStr;                                                                 // 0x01667bac
 #pragma intrinsic(_InterlockedExchange)
@@ -831,13 +831,13 @@ struct E28Vec {
 
     void insert(E28_s0076_cc00* position, const E28_s0076_cc00* value);   // @ 0x0076cc00
 };
-struct Matrix33_s0076_cc00 { void FUN_0041cb40(const void* src); };
+extern rw::math::fpu::Matrix33Template<float, 0> g_016307d8;   // 0x016307d8
 struct cSPTransform_s0076_cc00 {
     unsigned short mFlags;              // +0x00
     unsigned short mModificationCount;  // +0x02
     Vec3           mTranslation;        // +0x04
     float          mScale;              // +0x10
-    float          mRotation[9];        // +0x14
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;      // +0x14
 };
 struct AppCtx50 {
     PV4 PV2 PV
@@ -1262,7 +1262,7 @@ void Map262900::insert(void* outIter, const unsigned int* payload, TrueType)
     // No existing node: let the policy grow the table if needed, then allocate.
     MInsertRet rehash;
     FUN_00921440(&rehash, bc, count, 1);
-    unsigned int* node = (unsigned int*)FUN_00f473a0(0x14, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+    unsigned int* node = (unsigned int*)::operator new[](0x14, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
     if (node) {
         node[0] = begin[0];
         node[1] = begin[1];
@@ -2302,7 +2302,7 @@ void SnapshotWrap::push_back(int a0, int a1, float a2, float a3, float a4, float
         xf.mTranslation.y = g_0163069c;
         xf.mTranslation.z = g_016306a0;
         xf.mScale = 1.0f;
-        ((Matrix33_s0076_cc00*)xf.mRotation)->FUN_0041cb40(&g_016307d8);
+        xf.mRotation.Assign(g_016307d8);
         AppCtx50* ctx = FUN_0067dd10()->GetCtx50();
         ((RecordThunk*)ctx->GetTransform())->FUN_007c40f0((unsigned short*)&xf);
     }
