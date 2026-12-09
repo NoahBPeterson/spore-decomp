@@ -10,6 +10,8 @@
 #include "SP/cGameNounManager.h"
 #include "SP/cPropertyList.h"
 #include "SP/cSPGameDataUFO.h"
+#include "SP/SPUISpaceFuncs.h"
+#include "EA/Allocator/GlobalOperators.h"
 using SP::cPropertyList;
 #pragma warning(disable: 4100)
 
@@ -26,7 +28,6 @@ struct RecordKeyLess {
 // ---- items of slice s00bbca30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_01021260();                       // SP::cSPLivingUniverse::GetActivePlanet
 extern "C" void  __cdecl FUN_01043c60(void*, void*);           // cZooMarkerMgr helper
-extern "C" void  __cdecl FUN_00f47380(void*);                  // operator_delete_array
 extern "C" void __cdecl FUN_00d52cb0(void*, int, int, int, void*);   // 0xd52cb0  push_heap-ish
 extern "C" void* __cdecl FUN_00b3d3b0();                       // 0xb3d3b0  PlanetModel (0 args)
 extern "C" void  __cdecl FUN_00cd7d10();
@@ -200,8 +201,6 @@ struct PlanetRecord {
     uint32_t p_13c;                // +0x13c
 };
 extern "C" int  FUN_00bbd180_s00bb_e5f0(void* a, int b, int c, int d, void* e, void* f);
-extern "C" void* FUN_00bbc870(void* out, int a, uint32_t key, PlanetRecord* r);
-extern "C" void FUN_00bbc950(void* out, int a, int b, PlanetRecord* r);
 extern "C" void FUN_00bbca30(void* out, int a, PlanetRecord* r);
 struct ViewTuning {
     int getT1();   // 0x01049e70
@@ -236,7 +235,6 @@ struct ViewSpecies {
     int   FUN_00b8f860();     // 0x00b8f860
 };
 extern "C" int FUN_00bbcda0(int a, PlanetRecord* r);
-extern "C" int FUN_00bbc6a0(int a, PlanetRecord* r);
 struct SimSelf {
     int  FUN_00bbe5f0(PlanetRecord* r);
     int  FUN_00bbe740(PlanetRecord* r);
@@ -541,7 +539,7 @@ int* TObj::FUN_00bbd0e0(int* node, int param_3, int** param_4)
     int c = (int)*param_4;
     if (c == param_3) {
         *param_4 = (int*)*(int*)(c + 0x14);
-        FUN_00f47380((void*)param_3);
+        operator delete[]((void*)param_3);
         *(int*)((char*)this + 0xc) -= 1;
         return node;
     }
@@ -551,7 +549,7 @@ int* TObj::FUN_00bbd0e0(int* node, int param_3, int** param_4)
         t = *(int*)(t + 0x14);
     }
     *(int*)(c + 0x14) = *(int*)(t + 0x14);
-    FUN_00f47380((void*)param_3);
+    operator delete[]((void*)param_3);
     *(int*)((char*)this + 0xc) -= 1;
     return node;
 }
@@ -1407,7 +1405,7 @@ int SimSelf::FUN_00bbee30(int* buildingId, int param_2, uint8_t param_3, PlanetR
         int half = a / 2 + 1;
         uint urem = (uint)a & 0x80000001u;
         if ((int)urem < 0) urem = (urem - 1 | 0xfffffffeu) + 1;
-        if (half < 4 && FUN_00bbc6a0(half, record) != 0) {
+        if (half < 4 && PlanetTerraformAtLeast(half, record)) {
             flag = 1;
             if (FUN_00bbe850(half, (int)urem + 4, record) != 0)
                 return 1;
@@ -1418,7 +1416,7 @@ int SimSelf::FUN_00bbee30(int* buildingId, int param_2, uint8_t param_3, PlanetR
     } else {
         ++b;
         bool bVar1 = false;
-        if (b < 4 && FUN_00bbc6a0(b, record) != 0) {
+        if (b < 4 && PlanetTerraformAtLeast(b, record)) {
             bVar1 = true;
             if (FUN_00bbe850(b, 6, record) != 0)
                 return 1;
@@ -1526,15 +1524,13 @@ void SimSelf::FUN_00bbf2b0(PlanetRecord* record)
                 FUN_00bbcb90(tier, record);
             } else {
                 int tmp[3];
-                void* p = FUN_00bbc870(tmp, tier, 0x6d60a1cc, record);
-                int uVar10 = (p != 0) ? 1 : 1;
-                (void)uVar10;
-                FUN_00bbc870(tmp, tier, 0x29c388a, record);
-                FUN_00bbc870(tmp, tier, 0x3a8be428, record);
+                fn_bbc870(tmp, tier, 0x6d60a1cc, record);
+                fn_bbc870(tmp, tier, 0x29c388a, record);
+                fn_bbc870(tmp, tier, 0x3a8be428, record);
                 if (((uVar2 >> 0xb) & 1) == 0) {
                     int out[3];
-                    FUN_00bbc950(out, tier, 1, record);
-                    FUN_00bbc950(out, tier, 0, record);
+                    fn_bbc950(out, tier, 1, record);
+                    fn_bbc950(out, tier, 0, record);
                     FUN_00bbca30(out, tier, record);
                 }
             }
