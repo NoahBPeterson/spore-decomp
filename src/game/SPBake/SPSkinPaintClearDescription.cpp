@@ -171,7 +171,7 @@ struct cSPSkinPaintClearDescription_s0052_e1f0 : EA::Swarm::cDescription_s0052_e
 // ---- items of slice s0052e1f0 end
 
 // ---- items of slice s0052d460 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint8_t DAT_015dfa30[0x800];
+char gFormatScratch[0x800];
 extern void*   DAT_01667bac;
 int  Vsnprintf8(char* buf, uint32_t n, const char* fmt, ...);          // 0x00938400
 struct EastlString {
@@ -211,8 +211,8 @@ int* ErrorStringCtor(int* out, const char* fmt, ...)
     out[2] = out[0] + 1;
     va_list ap;
     va_start(ap, fmt);
-    Vsnprintf8((char*)DAT_015dfa30, 0x800, fmt, ap);
-    LocalStr::Assign((EastlString*)out, (const char*)DAT_015dfa30);
+    Vsnprintf8(gFormatScratch, 0x800, fmt, ap);
+    LocalStr::Assign((EastlString*)out, gFormatScratch);
     return out;}
 
 // @ 0x0052e030
