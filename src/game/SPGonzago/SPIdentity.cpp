@@ -321,7 +321,7 @@ namespace Simulator {
 extern Attribute sColorAttributes[2];      // 0x0156b0d8  cIDColor records
 }
 namespace Simulator {
-extern int   g_1687980;                    // 0x01687980  cached colour attribute id
+int gColorAttributeId;                     // cached colour attribute id
 }
 // ---- items of slice s01320f20 end
 
@@ -390,6 +390,6 @@ void InitIDColorAttributes()
                     ReadText_00c2e4e0, WriteText_00692fb0, Valid<TRotAxis>, ToXml_00ac8050);
         sColorAttributes[1] = a;
     }
-    g_1687980 = 0x53dbcf2;
+    gColorAttributeId = 0x53dbcf2;
 }
 }  // namespace Simulator
