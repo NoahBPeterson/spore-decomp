@@ -89,9 +89,10 @@ struct group_gait {
   float mMaxPitchAngle;                                        // 0x078 (dev 0x074) relaid
   float mMaxRollAngle;                                         // 0x07c (dev 0x078) relaid
   bool mAtKey;                                                 // 0x080 (dev 0x07c) relaid
+  unsigned char mRetail_084[0x1c];                             // 0x084 retail only (override): retail size 0xa0
 };
 #pragma pack(pop)
-// sizeof(group_gait) expected 0x84 (unverified)
+// sizeof(group_gait) 0xa0 (retail: gait_record::mInterpolationTarget ends the 0x12c0 record)
 
 }  // namespace nSPCreatureAnim
 

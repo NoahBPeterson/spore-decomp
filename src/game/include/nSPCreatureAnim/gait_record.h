@@ -18,8 +18,9 @@ namespace nSPCreatureAnim {
 struct gait_record {
  public:
   bool LoadGaitFile(char const *, nSPCreatureAnim::dynamics_phasegroup *, int); // 0x009e18c0
+  nSPCreatureAnim::gait_record_static_data * Set(nSPCreatureAnim::gait_record_static_data *, int, int); // 0x009dbe10 retail only
   ~gait_record();                                                        // dev only
-  float CalcGaitStepLength();                                            // dev only
+  float CalcGaitStepLength();                                            // 0x009dbd50
   float LimitWalkVel(checkerlib::vector_2 &);                            // dev only
   void SetGaitForSpeed(float, int, bool, unsigned long);                 // dev only
   void Clear(int, int);                                                  // dev only
@@ -32,15 +33,15 @@ struct gait_record {
  public:  // data (retail offsets)
   int mNumGroups;                                              // 0x000 relaid
   int mNumStyles[6];                                           // 0x004 relaid
-  nSPCreatureAnim::gait_record_static_data mGaitStaticData[6][4]; // 0x01c relaid
-  float mStyleWeight[6][4];                                    // 0x1cfc (dev 0x1c3c) relaid
-  float mPrevStyleWeight[6][4];                                // 0x1d5c (dev 0x1c9c) relaid
-  int mStyleTransitionFrames;                                  // 0x1dbc (dev 0x1cfc) relaid
-  nSPCreatureAnim::gait_record_instance_data mGaitData[6][4];  // 0x1dc0 (dev 0x1d00) relaid
-  nSPCreatureAnim::group_gait mInterpolationTarget;            // 0x2ae0 (dev 0x29c0) relaid
+  nSPCreatureAnim::gait_record_static_data* mGaitStaticData[6][4]; // 0x01c retail (override: pointers)
+  float mStyleWeight[6][4];                                    // 0x07c retail
+  float mPrevStyleWeight[6][4];                                // 0x0dc retail
+  int mStyleTransitionFrames;                                  // 0x13c retail
+  nSPCreatureAnim::gait_record_instance_data mGaitData[6][4];  // 0x140 retail
+  nSPCreatureAnim::group_gait mInterpolationTarget;            // 0x1220 retail
 };
 #pragma pack(pop)
-// sizeof(gait_record) expected 0x2b64 (unverified)
+// sizeof(gait_record) 0x12c0 (retail: creature_instance_data::mGaitRecord)
 
 }  // namespace nSPCreatureAnim
 

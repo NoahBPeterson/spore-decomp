@@ -1,0 +1,20 @@
+{
+  "nSPCreatureAnim::dynamics_phasegroup": {
+    "insert": [
+      {
+        "after": "mMaxRollAngle",
+        "name": "mRetail_03c",
+        "size": 12,
+        "type": "unsigned char[0xc]"
+      }
+    ],
+    "append": [
+      {
+        "name": "mRetail_0ec",
+        "size": 24,
+        "type": "unsigned char[0x18]"
+      }
+    ],
+    "evidence": "retail dynamics_walking::mGroups strides 0x104 bytes (0x009d3170, 0x009d32d0, 0x009d34a0 divide the span by 0x104). Byte-exact 0x009d0c90/0x009d0db0 (GetMaxStepLength/GetMinStepLength) read mWalking at +0x48 and mFeetIdcs at +0xbc/+0xc0, 0x009d1050 walks mRoots at +0x4c/+0x50, 0x009d34a0 writes mHarmonic at +0xd0 and 0x009d1090 writes mAvgPosition at +0xe0: retail holds 0xc more bytes before mWalking (their exact place among the dev scalars at +0x0c..+0x3c is not yet known) and 0x18 more after mAvgPosition"
+  }
+}

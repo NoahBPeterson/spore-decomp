@@ -1,0 +1,12 @@
+{
+  "nSPCreatureAnim::group_gait": {
+    "append": [
+      {
+        "name": "mRetail_084",
+        "size": 28,
+        "type": "unsigned char[0x1c]"
+      }
+    ],
+    "evidence": "retail group_gait is 0xa0 bytes: gait_record::mInterpolationTarget sits at +0x1220 and ends the 0x12c0 record (creature_instance_data::mGaitRecord), and gait_record_instance_data (0xb4) holds it at +0x08; SPCreatureAnim/gait_record.cpp's byte-exact retail view (struct GaitKeyData, 0xa0) agrees"
+  }
+}
