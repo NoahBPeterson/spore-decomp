@@ -49,8 +49,9 @@ struct T {
         off = o;
     }
 };
-extern T g_015829b8, g_015829f4, g_01582a30, g_01582a6c, g_01582aa8,
-         g_01582ae4, g_01582b20;
+extern T g_015829b8;
+T gAvatarNormalizingScaleAttribute, gNumFlapsAllowedAttribute, gAbilityModeAttribute,
+  gEvolutionPointsAttribute, gDeprecatedLearnedAbilitiesAttribute, gLearnedAbilitiesAttribute;
 
 extern "C" int      __cdecl atexit(void (__cdecl*)());
 extern "C" void FUN_00572810();
@@ -142,12 +143,12 @@ void FUN_01363fe0()
 void FUN_01364240()
 {
     g_015829b8 = T("mCurrentBrainLevel", 0xb4177e0eu, 0x0, fn_00692ca0, (fp)0x572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, (fp)0x57cde0);
-    g_015829f4 = T("mAvatarNormalizingScale", 0x61afd98u, 0x4, fn_00692ca0, (fp)0x572810, fn_00ac88f0, fn_006930b0, fn_00694fc0, fn_00b1fbf0, fn_00acbb80);
-    g_01582a30 = T("mNumFlapsAllowed", 0x61afd99u, 0x8, fn_00692ca0, (fp)0x572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, (fp)0x57cde0);
-    g_01582a6c = T("mAbilityMode", 0xb4177e0fu, 0x24, fn_00692ca0, (fp)0x572810, fn_00572840, fn_00693090, fn_00694f00, fn_00b1fbf0, fn_00675ca0);
-    g_01582aa8 = T("mEvolutionPoints", 0x7220206fu, 0x28, fn_00692ca0, (fp)0x572810, fn_00ac88f0, fn_006930b0, fn_00694fc0, fn_00b1fbf0, fn_00acbb80);
-    g_01582ae4 = T("DEPRECATED_mLearnedAbilities", 0xb4177e0du, 0x30, fn_00692ca0, fn_00aff840, fn_00aff870, fn_00692fd0, fn_00694ec0, fn_00b1fbf0, fn_00595a70);
-    g_01582b20 = T("mLearnedAbilities", 0x76b6609u, 0x38, fn_00692ca0, fn_00c143c0, fn_00c143e0, fn_00c2e4e0, fn_00692fb0, fn_00b1fbf0, fn_00ac8050);
+    gAvatarNormalizingScaleAttribute = T("mAvatarNormalizingScale", 0x61afd98u, 0x4, fn_00692ca0, (fp)0x572810, fn_00ac88f0, fn_006930b0, fn_00694fc0, fn_00b1fbf0, fn_00acbb80);
+    gNumFlapsAllowedAttribute = T("mNumFlapsAllowed", 0x61afd99u, 0x8, fn_00692ca0, (fp)0x572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, (fp)0x57cde0);
+    gAbilityModeAttribute = T("mAbilityMode", 0xb4177e0fu, 0x24, fn_00692ca0, (fp)0x572810, fn_00572840, fn_00693090, fn_00694f00, fn_00b1fbf0, fn_00675ca0);
+    gEvolutionPointsAttribute = T("mEvolutionPoints", 0x7220206fu, 0x28, fn_00692ca0, (fp)0x572810, fn_00ac88f0, fn_006930b0, fn_00694fc0, fn_00b1fbf0, fn_00acbb80);
+    gDeprecatedLearnedAbilitiesAttribute = T("DEPRECATED_mLearnedAbilities", 0xb4177e0du, 0x30, fn_00692ca0, fn_00aff840, fn_00aff870, fn_00692fd0, fn_00694ec0, fn_00b1fbf0, fn_00595a70);
+    gLearnedAbilitiesAttribute = T("mLearnedAbilities", 0x76b6609u, 0x38, fn_00692ca0, fn_00c143c0, fn_00c143e0, fn_00c2e4e0, fn_00692fb0, fn_00b1fbf0, fn_00ac8050);
 }
 
 // @ 0x013674d0
