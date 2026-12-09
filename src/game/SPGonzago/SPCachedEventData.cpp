@@ -7,6 +7,7 @@ extern "C" char g_1494378[];
 
 #include "game/types.h"
 #include "EA/Messaging/AutoHandler.h"
+#include "EA/Messaging/HandlerHelpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern float    g_14853bc;      // 0x014853bc
@@ -23,7 +24,6 @@ void*  __cdecl FUN_01021230(void);                               // 0x01021230
 void*  __cdecl FUN_00b3d2a0(void);                               // 0x00b3d2a0
 void*  __cdecl FUN_0067dcc0(void);                               // 0x0067dcc0
 void*  __cdecl FUN_00921580(void* node);                         // 0x00921580
-void   __cdecl FUN_00571db0(void*, void*, void*, void*, void*);  // 0x00571db0
 void   __cdecl FUN_00fe3b90(void* a);                            // 0x00fe3b90
 struct MC {
     void* f_00c30f90();                  // 0x00c30f90
@@ -85,11 +85,12 @@ struct RbIter {
 };
 struct cCachedEventData {
     void*    mpVtbl;            // +0x00
-    void*    mHandler;          // +0x04  (EA::Messaging::AutoHandler)
-    void*    mArg08;            // +0x08
-    uint32_t mArg0c;            // +0x0c
-    uint32_t mArg10;            // +0x10
-    uint32_t mArg14;            // +0x14
+    // +0x04: an EA::Messaging::AutoHandler, spelled as its fields (the class declares a destructor this one never calls)
+    EA::Messaging::Server*   mpHandlerServer;     // +0x04
+    EA::Messaging::IHandler* mpHandler;           // +0x08
+    unsigned int*            mpHandlerIds;        // +0x0c
+    unsigned int             mnHandlerIdCount;    // +0x10
+    int                      mnHandlerPriority;   // +0x14
     Vec      mPlayerAllyColonyPlanets;   // +0x18
     Vec      mColonizedPlanetList;       // +0x2c
     Vec      mGrobPlanetList;            // +0x40
@@ -134,11 +135,10 @@ cCachedEventData::~cCachedEventData()
     ((MC*)&mColonizedPlanetList)->f_00ae6970();
     ((MC*)&mPlayerAllyColonyPlanets)->f_00ae6970();
 
-    if (mHandler != 0) {
-        void* h = mHandler;
-        mHandler = 0;
-        FUN_00571db0(h, (void*)(uintptr_t)mArg08, (void*)(uintptr_t)mArg0c,
-                     (void*)(uintptr_t)mArg10, (void*)(uintptr_t)mArg14);
+    if (mpHandlerServer != 0) {
+        EA::Messaging::Server* server = mpHandlerServer;
+        mpHandlerServer = 0;
+        EA::Messaging::RemoveHandler(server, mpHandler, mpHandlerIds, mnHandlerIdCount, mnHandlerPriority);
     }
     mpVtbl = g_13eb394;
 }
@@ -449,7 +449,7 @@ void cCachedEventData::Init()
     void* server = FUN_0067dcc0();
 
     // the embedded message handler at +0x04 registers this object with the server
-    EA::Messaging::AutoHandler* h = (EA::Messaging::AutoHandler*)&mHandler;
+    EA::Messaging::AutoHandler* h = (EA::Messaging::AutoHandler*)&mpHandlerServer;
     h->mpServer = (EA::Messaging::Server*)server;
     h->mpHandler = (EA::Messaging::IHandler*)this;
     h->mpIdArray = (unsigned int*)g_1494378;
@@ -469,10 +469,9 @@ void cCachedEventData::Init()
 void cCachedEventData::Shutdown()
 {
     Flush();
-    if (mHandler != 0) {
-        void* h = mHandler;
-        mHandler = 0;
-        FUN_00571db0(h, (void*)(uintptr_t)mArg08, (void*)(uintptr_t)mArg0c,
-                     (void*)(uintptr_t)mArg10, (void*)(uintptr_t)mArg14);
+    if (mpHandlerServer != 0) {
+        EA::Messaging::Server* server = mpHandlerServer;
+        mpHandlerServer = 0;
+        EA::Messaging::RemoveHandler(server, mpHandler, mpHandlerIds, mnHandlerIdCount, mnHandlerPriority);
     }
 }
