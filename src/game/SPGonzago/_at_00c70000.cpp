@@ -275,7 +275,7 @@ public:
 extern float g_13ec4b8;     // 0x013ec4b8  1e-08f
 extern float g_13ef61c;     // 0x013ef61c  -2.0f
 extern float g_13f7344;     // 0x013f7344  ~0.7f
-void* gQueryExcludedObject;     // object the target query must skip while a trace runs
+extern void* g_1694b70;     // 0x01694b70  current selection / query filter
 extern char g_castIdSpatial;   // 0x013f94d4  type-id object passed to Cast
 typedef unsigned int   u32;
 typedef unsigned char  u8;
@@ -767,7 +767,7 @@ bool __cdecl IsTargetable(void* self)
     void* o = *(void**)((char*)self + 0x64);
     if (o) {
         void* c = RefCast2(o, (void*)0x17f243b);
-        if (c && c != gQueryExcludedObject)
+        if (c && c != g_1694b70)
             if (((u32 (__thiscall*)(void*))(*(void***)c)[0x20 / 4])(c) == 0x70703b3)
                 return true;
     }
@@ -811,7 +811,7 @@ bool cTargetList::UpdateTarget(void* target)
     if (!spatial)
         return true;
 
-    gQueryExcludedObject = ((void* (__thiscall*)(void*))((*(void***)this)[0x10 / 4]))(this);
+    g_1694b70 = ((void* (__thiscall*)(void*))((*(void***)this)[0x10 / 4]))(this);
     p2.x += cr.x * travel; p2.y += cr.y * travel; p2.z += cr.z * travel;
 
     void* hit = 0;
@@ -827,12 +827,12 @@ bool cTargetList::UpdateTarget(void* target)
         mgr = ((void* (__cdecl*)(void))0x00b3d240)();
         ((void (__thiscall*)(void*, void*, void*, void*, void*, void*, int))
          ((*(void***)mgr)[0x50 / 4]))(mgr, &p2, &p1m, (void*)IsTargetable, &hit, &hit, 1);
-        gQueryExcludedObject = 0;
+        g_1694b70 = 0;
         if (hit)
             ((void (__thiscall*)(void*))((*(void***)hit)[0x04 / 4]))(hit);
         return false;
     }
-    gQueryExcludedObject = 0;
+    g_1694b70 = 0;
     if (hit)
         ((void (__thiscall*)(void*))((*(void***)hit)[0x04 / 4]))(hit);
     return true;
