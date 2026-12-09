@@ -90,7 +90,6 @@ void* __cdecl FUN_00b3d4c0();                          // 0xb3d4c0
 SP::cGameNounManager* __cdecl SP_NounManager();         // 0xb3d300
 void* __cdecl SP_PlanetModel();                        // 0xb3d350
 void* __cdecl FUN_00401090();                          // 0x401090
-void* __cdecl FUN_004df420();                          // 0x4df420
 void  __cdecl FUN_00ef1930(void*, float);              // 0xef1930
 struct cSim {
   void FUN_00ef1930(int a, float b);                   // 0xef1930
