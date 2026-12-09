@@ -1,5 +1,5 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPCreatureAnim/gait_dynamics.cpp  ?SortElems@@YAXPAUTElem@@0UCmpObj@@@Z  009d7b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/gait_dynamics.cpp  ?ComputeRootDeltaPos@HostD@@QAEXPAMPAURootMotionInput@@@Z  009d00a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/gait_dynamics.cpp  ?UpdateOrbit@RetailDynamicsFoot@@QAEXPAURetailGaitParams@@@Z  009d46d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/gait_dynamics.cpp  ?UpdateSpin@RetailDynamicsFoot@@QAEXPAURetailGaitParams@@MMMV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  009d52f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?SortElems@@YAXPAUTElem@nSPCreatureAnim@@0UCmpObj@2@@Z  009d7b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?ComputeRootDeltaPos@HostD@nSPCreatureAnim@@QAEXPAMPAURootMotionInput@2@@Z  009d00a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?UpdateOrbit@RetailDynamicsFoot@nSPCreatureAnim@@QAEXPAURetailGaitParams@2@@Z  009d46d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?UpdateSpin@RetailDynamicsFoot@nSPCreatureAnim@@QAEXPAURetailGaitParams@2@MMMV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  009d52f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

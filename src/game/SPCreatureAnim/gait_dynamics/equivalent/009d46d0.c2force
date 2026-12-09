@@ -1,5 +1,5 @@
 # 0x009d46d0: c2's choices that make cl 15.00 build retail's bytes from gait_dynamics.cpp (tools/c2force/c2force.py)
 # c2force-format 1
-reg ?UpdateOrbit@RetailDynamicsFoot@@QAEXPAURetailGaitParams@@@Z local219 xmm1
-reg ?UpdateOrbit@RetailDynamicsFoot@@QAEXPAURetailGaitParams@@@Z t621 xmm2
-order ?UpdateOrbit@RetailDynamicsFoot@@QAEXPAURetailGaitParams@@@Z 1 13 < 9 < 10
+reg ?UpdateOrbit@RetailDynamicsFoot@nSPCreatureAnim@@QAEXPAURetailGaitParams@2@@Z local219 xmm1
+reg ?UpdateOrbit@RetailDynamicsFoot@nSPCreatureAnim@@QAEXPAURetailGaitParams@2@@Z t621 xmm2
+order ?UpdateOrbit@RetailDynamicsFoot@nSPCreatureAnim@@QAEXPAURetailGaitParams@2@@Z 1 13 < 9 < 10
