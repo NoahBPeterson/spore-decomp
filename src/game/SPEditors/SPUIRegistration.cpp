@@ -23,6 +23,7 @@ extern "C" void FUN_00623f40();
 #include <string.h>
 #include "EA/XHTML/DOM/Document.h"
 #include "EA/XHTML/DOM/IFormControlMgr.h"
+#include "Spui/SPUIHelpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
@@ -462,7 +463,7 @@ struct UIRoot {
   UIRootState* mpState;  // +0x3c
 };
 extern UIRoot* gpUIRoot;  // 0x015fd918
-void FUN_00809930(bool b);
+void set896(bool b);
 void FUN_00809950(EA::UTFWin::IWindow_s0061_fbd0* w);
 namespace SP {
 namespace Pollen {
@@ -912,8 +913,8 @@ void cRegistrationDialog_s0061_fbd0::End()
   IWindow_s0061_fbd0* w = mLayout.FindWindowByID(0xffffffff, true);
   if (w) {
     if (gpUIRoot->mpState->mbModalCursor) {
-      FUN_00809950(0);
-      FUN_00809930(false);
+      set8a0(0);
+      set896(false);
     }
     w->RemoveWinProc(this);
     SPUIHelpers::EndModal(w, 0, true);
@@ -978,8 +979,8 @@ void cRegistrationDialog_s0061_fbd0::ConfirmLogin()
   auth->ShowLoginDialog(true);
   auth->SavePrefs();
   if (gpUIRoot->mpState->mbModalCursor) {
-    FUN_00809950(0);
-    FUN_00809930(false);
+    set8a0(0);
+    set896(false);
   }
   MessageServer()->PostMSG(0x5b98f52, 0, 0);
   End();
@@ -1051,7 +1052,7 @@ bool cRegistrationDialog_s0061_fbd0::Show2(bool bEnterPressed)
     SPUIHelpers::BeginModal(w, 0, true);
     if (gpUIRoot->mpState->mbModalCursor) {
       FUN_00809950(w);
-      FUN_00809930(true);
+      set896(true);
       IWindow_s0061_fbd0* w2 = mLayout.FindWindowByID(0x6555818, true);
       if (w2) w2->SetFlag(1, false);
     }
