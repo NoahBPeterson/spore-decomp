@@ -206,10 +206,10 @@ typedef unsigned int u32;
 typedef unsigned char u8;
 typedef unsigned short u16;
 struct NounManagerStub {
+    int  FUN_00b20c60(int type);                                       // 0x00b20c60
     void FUN_00b225d0_RemoveNoun(int noun);                             // 0x00b225d0
     int  FUN_00b21000(int type, int id);                               // 0x00b21000
     int  FUN_00b23650(int type, int id, void* o1, void* o2, void* o3);  // 0x00b23650
-    int  FUN_00b20c60(int type);                                       // 0x00b20c60
 };
 struct StarManagerStub { int FUN_00ba6d80(u32 id); };                    // 0x00ba6d80
 struct BannerStub      { char FUN_00bb9af0(int flag); };                 // 0x00bb9af0
@@ -249,7 +249,7 @@ struct ElemArray {
     int  FUN_00c71030(int index);                                        // 0x00c71030 ret 4
 };
 struct IPos          { float* FUN_00572590(); };                         // 0x00572590
-struct RandStub      { int FUN_00a68fb0(int n); };                       // 0x00a68fb0 ret 4
+extern EA::Random::RandomLinearCongruential sMathRandom;                 // 0x01601760
 struct PropFloatStub { float* FUN_0041ea70(); };                         // 0x0041ea70
 struct CmpStub       { char FUN_00ac0730(void* a, void* b); };           // 0x00ac0730 ret 8
 typedef void (__thiscall *TCV)(void*);                                   // ret 0
@@ -2682,7 +2682,7 @@ void FUN_00b93750(int count, int param_2)
         return;
     do {
         int n = ((ElemArray*)(void*)param_2)->FUN_00c710c0();
-        int r = ((RandStub*)0x1601760)->FUN_00a68fb0(n);
+        int r = sMathRandom.RandomUint32Uniform(n);
         int arr = ((ElemArray*)(void*)param_2)->FUN_00c71030(r);
         if ((*(int*)(arr + 0x40) - *(int*)(arr + 0x3c)) & 0xfffffffc) {
             int local[3];
