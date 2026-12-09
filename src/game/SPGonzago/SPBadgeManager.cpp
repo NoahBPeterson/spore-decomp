@@ -7,6 +7,7 @@
 #include "SP/cIObjectDatabaseOStream.h"
 #include "SP/cPropertyList.h"
 #include "SP/cString.h"
+#include "SP/EditorBaseHelpers.h"
 #include "SP/cVarListSerializer.h"
 #include "EA/Variant.h"
 #include <intrin.h>
@@ -32,7 +33,6 @@ static inline size_t WStrLen(const wchar_t* pszText)
 void        __cdecl FUN_00f47380(void* pBlock);            // 0x00f47380 operator delete[]
 void        __cdecl FUN_01068400(void** ppItems, uint32_t nCount);   // 0x01068400
 void        __cdecl FUN_0093c5a0(void* pOut, const char* pszText, int nLength); // 0x0093c5a0
-void        __cdecl FUN_00579a90(void* pString, uint32_t nCount);    // 0x00579a90
 void        __cdecl FUN_0056e2d0(void* pString, const void* pOther); // 0x0056e2d0
 struct tRBNode;
 tRBNode*    __cdecl RBTreeIncrement(tRBNode* pNode);       // 0x00921580
@@ -113,17 +113,9 @@ public:
         DoNukeBadgeSubtree(mAnchor.mpNodeParent);
     }
 };
-class eastlWString {
-public:
-    wchar_t* mpBegin;                   // +0x00
-    wchar_t* mpEnd;                     // +0x04
-    wchar_t* mpCapacity;                // +0x08
-    eastlWString& assign(const wchar_t* pFirst, const wchar_t* pLast);        // 0x00423650
-    const wchar_t* c_str() const { return mpBegin; }
-};
 struct tHashNode {
     tHashNode*   mpNext;                // +0x00
-    eastlWString mValue;                // +0x04
+    cWString mValue;                // +0x04
 };
 struct tHashIterator { tHashNode* mpNode; tHashNode** mpBucket; };
 struct tHintLookupIterator {
@@ -275,11 +267,11 @@ public:
     bool     FUN_00fe43c0(void* pCard, uint32_t nBadge) const;
     const wchar_t* FUN_00fe45f0(uint32_t nBadge, bool bIgnoreStatus) const;
     bool     FUN_00fe46a0(uint32_t nBadge) const;
-    void     GetBadgeName(uint32_t nBadge, eastlWString& strOut) const;
-    void     GetBadgeDescription(uint32_t nBadge, eastlWString& strOut) const;
-    void     GetBadgeHintActionString(uint32_t nBadge, eastlWString& strOut) const;
-    void     FUN_00fe4900(uint32_t nBadge, eastlWString& strOut) const;
-    void     FUN_00fe49a0(uint32_t nBadge, eastlWString& strOut) const;
+    void     GetBadgeName(uint32_t nBadge, cWString& strOut) const;
+    void     GetBadgeDescription(uint32_t nBadge, cWString& strOut) const;
+    void     GetBadgeHintActionString(uint32_t nBadge, cWString& strOut) const;
+    void     FUN_00fe4900(uint32_t nBadge, cWString& strOut) const;
+    void     FUN_00fe49a0(uint32_t nBadge, cWString& strOut) const;
     int      FUN_00fe3f50(uint32_t nValue) const;
     uint32_t FUN_00fe3f80(uint32_t nValue, uint32_t nIndex) const;
     ~cSPBadgeManager();
@@ -981,7 +973,7 @@ bool cSPBadgeManager::FUN_00fe46a0(uint32_t nBadge) const
 }
 
 // @ 0x00fe4710
-void cSPBadgeManager::GetBadgeName(uint32_t nBadge, eastlWString& strOut) const
+void cSPBadgeManager::GetBadgeName(uint32_t nBadge, cWString& strOut) const
 {
     uint32_t nKey = nBadge;
     tPairNode* pFound;
@@ -998,7 +990,7 @@ void cSPBadgeManager::GetBadgeName(uint32_t nBadge, eastlWString& strOut) const
 }
 
 // @ 0x00fe47a0
-void cSPBadgeManager::GetBadgeDescription(uint32_t nBadge, eastlWString& strOut) const
+void cSPBadgeManager::GetBadgeDescription(uint32_t nBadge, cWString& strOut) const
 {
     uint32_t key = nBadge;
     tPairNode* pFound;
@@ -1015,7 +1007,7 @@ void cSPBadgeManager::GetBadgeDescription(uint32_t nBadge, eastlWString& strOut)
 }
 
 // @ 0x00fe4830
-void cSPBadgeManager::GetBadgeHintActionString(uint32_t nBadge, eastlWString& strOut) const
+void cSPBadgeManager::GetBadgeHintActionString(uint32_t nBadge, cWString& strOut) const
 {
     tPairNode* pBadge;
     tPairNode** ppBadge = mBadgeMap.find(&pBadge, &nBadge);
@@ -1036,7 +1028,7 @@ void cSPBadgeManager::GetBadgeHintActionString(uint32_t nBadge, eastlWString& st
 }
 
 // @ 0x00fe4900
-void cSPBadgeManager::FUN_00fe4900(uint32_t nBadge, eastlWString& strOut) const
+void cSPBadgeManager::FUN_00fe4900(uint32_t nBadge, cWString& strOut) const
 {
     uint32_t key = nBadge;
     tPairNode* pFound;
@@ -1054,7 +1046,7 @@ void cSPBadgeManager::FUN_00fe4900(uint32_t nBadge, eastlWString& strOut) const
 }
 
 // @ 0x00fe49a0
-void cSPBadgeManager::FUN_00fe49a0(uint32_t nBadge, eastlWString& strOut) const
+void cSPBadgeManager::FUN_00fe49a0(uint32_t nBadge, cWString& strOut) const
 {
     *(uint32_t*)((char*)g_pSpaceTokenTranslator + 0x44) = nBadge;
     const wchar_t* pszText = mHintText.c_str();
@@ -1071,13 +1063,13 @@ uint8_t FUN_00fe4aa0(cOutStream* pStream, const char* pszName, tU32Tree* pMap)
 {
     bool bOk = true;
     if (pMap->mnSize != 0) {
-        eastlWString text;
+        cWString text;
         pStream->v00();
         if (pszName != 0)
             FUN_0093c5a0(&text, pszName, -1);
         else
-            FUN_00579a90(&text, 0);
-        eastlWString name;
+            text.RangeInitialize(0);
+        cWString name;
         FUN_0056e2d0(&name, &text);
         FUN_00f47380(text.mpBegin);
         pStream->v01();
