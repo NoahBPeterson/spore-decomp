@@ -24,6 +24,7 @@ extern "C" char g_148b3f8[];
 extern "C" char g_15acd1c[];
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
 #include "SP/FunctionalMatch/Constraint.h"
 #include "SP/cLocalInputState.h"
@@ -359,7 +360,6 @@ extern u32         DAT_014007f4;      // 0x14007f4 (float bits)
 extern u8          DAT_0169e37c;      // 0x169e37c
 extern "C" u8     FUN_00805180();                                       // 0x805180 WinB0
 extern "C" void*  FUN_00b3d350(u32 a);                                  // 0xb3d350 SP::PlanetModel
-extern "C" void*  FUN_00f473a0(u32 size, const char* name, int, int, int, int); // 0xf473a0 EAAllocate
 extern "C" void   FUN_00eff790(u32 a);                                  // 0xeff790
 extern "C" void   FUN_00eeffc0(u32 a, u32 b);                           // 0xeeffc0
 extern "C" void   FUN_00571db0(void* h, u32 a, u32 b, u32 c, u32 d);    // 0x571db0 EA::Messaging::RemoveHandler
@@ -929,7 +929,6 @@ inline void MWVec::erase(AutoRefCount* first, AutoRefCount* last)
     DoDestroyValues(p, mpEnd);
     mpEnd += -(last - first);
 }
-void*   __cdecl FUN_00f47380(void* p);                  // 0xf47380 operator delete
 struct NounVec {
     uint32_t mUnk0;      // +0x00
     void**   mpBegin;    // +0x04
@@ -3977,7 +3976,7 @@ void __thiscall Strategy::FUN_00ef0ee0()
 
     CCitySim* city = DAT_0167a690;
     if (city == 0) {
-        CCitySim* p = (CCitySim*)FUN_00f473a0(0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
+        CCitySim* p = (CCitySim*)operator new[](0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0) {
             p->Ctor();
             city = p;
@@ -3989,7 +3988,7 @@ void __thiscall Strategy::FUN_00ef0ee0()
 
     city = DAT_0167a690;
     if (city == 0) {
-        CCitySim* p = (CCitySim*)FUN_00f473a0(0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
+        CCitySim* p = (CCitySim*)operator new[](0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0) {
             p->Ctor();
             city = p;
@@ -4001,7 +4000,7 @@ void __thiscall Strategy::FUN_00ef0ee0()
 
     CSimSingleton* sim = DAT_0168d824;
     if (sim == 0) {
-        SSimCtor* p = (SSimCtor*)FUN_00f473a0(0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
+        SSimCtor* p = (SSimCtor*)operator new[](0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0)
             sim = p->F30BC0();
         else
@@ -4012,7 +4011,7 @@ void __thiscall Strategy::FUN_00ef0ee0()
 
     sim = DAT_0168d824;
     if (sim == 0) {
-        SSimCtor* p = (SSimCtor*)FUN_00f473a0(0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
+        SSimCtor* p = (SSimCtor*)operator new[](0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0)
             sim = p->F30BC0();
         else
@@ -4052,7 +4051,7 @@ void __thiscall Strategy::FUN_00ef10c0()
 
     CSimSingleton* sim = DAT_0168d824;
     if (sim == 0) {
-        SSimCtor* p = (SSimCtor*)FUN_00f473a0(0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
+        SSimCtor* p = (SSimCtor*)operator new[](0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0)
             sim = p->F30BC0();
         else
@@ -4063,7 +4062,7 @@ void __thiscall Strategy::FUN_00ef10c0()
 
     sim = DAT_0168d824;
     if (sim == 0) {
-        SSimCtor* p = (SSimCtor*)FUN_00f473a0(0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
+        SSimCtor* p = (SSimCtor*)operator new[](0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0)
             sim = p->F30BC0();
         else
@@ -4074,7 +4073,7 @@ void __thiscall Strategy::FUN_00ef10c0()
 
     CCitySim* city = DAT_0167a690;
     if (city == 0) {
-        CCitySim* p = (CCitySim*)FUN_00f473a0(0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
+        CCitySim* p = (CCitySim*)operator new[](0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0) {
             p->Ctor();
             city = p;
@@ -4086,7 +4085,7 @@ void __thiscall Strategy::FUN_00ef10c0()
 
     city = DAT_0167a690;
     if (city == 0) {
-        CCitySim* p = (CCitySim*)FUN_00f473a0(0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
+        CCitySim* p = (CCitySim*)operator new[](0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0) {
             p->Ctor();
             city = p;
@@ -4977,7 +4976,7 @@ void FUN_00ef2b20(float)
             ((INoun*)*p)->v04();
     }
     if (begin != 0 && begin != local)
-        FUN_00f47380(begin);
+        operator delete[](begin);
 }
 
 // @ 0x00ef2e90
@@ -5003,7 +5002,7 @@ void FUN_00ef2e90(int ms)
             ((INoun*)*p)->v04();
     }
     if (local.mpBegin != 0 && *((int*)local.mpBegin - 1) != 0)
-        FUN_00f47380(local.mpBegin);
+        operator delete[](local.mpBegin);
 }
 
 // @ 0x00ef2f70

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "SP/cString.h"
 #include <intrin.h>
 #include "SP/cEmpire.h"
@@ -693,9 +694,6 @@ extern char  g_146b748[];  // 0x0146b748
 void* __cdecl FUN_00b6f0c0(u32 id);                            // 0x00b6f0c0  cSPColorRGB::ColorFromID
 bool  __cdecl FUN_005bf0e0(void* key, void** out);             // 0x005bf0e0  GetEditorPropertyList
 bool  __cdecl FUN_006a1250_s00c3_2980(void* prop, u32 hash, void* out);   // 0x006a1250  SP::GetPropertyAsKey
-void* __cdecl FUN_00f473a0(unsigned size, const char* name,
-                           int a, int b, void* c, int d);      // 0x00f473a0  operator new
-void  __cdecl FUN_00f47380(void* p);                           // 0x00f47380  operator delete
 bool  __cdecl FUN_004232c0(void* a, void* b);                  // 0x004232c0  Vector3Equal
 void  __cdecl FUN_00b2af00(void* a, void* b);                  // 0x00b2af00  swap
 struct P {
@@ -2339,21 +2337,21 @@ void SP::cEmpire_s00c3_2980::Destroy_33410()
     while (n != (void*)anchor) {
         void* cur = n;
         n = *(void**)n;
-        FUN_00f47380(cur);
+        operator delete[](cur);
     }
     ((MC_s00c3_2980*)mDemandForTribute)->f_00b638b0();
     MC_s00c3_2980* culture = (MC_s00c3_2980*)mCultureSet;
     culture->f_009a9600(*(void**)((char*)culture + 0x0c));
     if (mpCityMusic) RELEASE(mpCityMusic);
     void* ufoHealth = mUFOHealth.mBegin;
-    if (ufoHealth && *(int*)((char*)ufoHealth - 4) != 0) FUN_00f47380(ufoHealth);
+    if (ufoHealth && *(int*)((char*)ufoHealth - 4) != 0) operator delete[](ufoHealth);
     ((MC_s00c3_2980*)&mNextStarTowardsHome)->f_00ae6970();
     ((MC_s00c3_2980*)&mStars)->f_00ae6970();
     ((MC_s00c3_2980*)&mAllies)->f_00ae6970();
     ((MC_s00c3_2980*)&mEnemies)->f_00ae6970();
     void* nameBegin = *(void**)(mEmpireName + 0);
     void* nameCap = *(void**)(mEmpireName + 8);
-    if ((int)(((char*)nameCap - (char*)nameBegin) & 0xfffffffe) > 2 && nameBegin) FUN_00f47380(nameBegin);
+    if ((int)(((char*)nameCap - (char*)nameBegin) & 0xfffffffe) > 2 && nameBegin) operator delete[](nameBegin);
     ((MC_s00c3_2980*)&mIdentity)->f_00b6edf0();
     mpVtbl2 = g_13ef094;
     mpVtbl = g_13eb938;
@@ -2388,7 +2386,7 @@ void SP::cEmpire_s00c3_2980::RefreshName_33580()
     ((Fn_v_pw)FUN_005c3d90)(mEmpireName, (const wchar_t*)node->mpValue);
     wchar_t* nb = nameBuf[0];
     wchar_t* ne = nameBuf[2];
-    if ((int)(((char*)ne - (char*)nb) & 0xfffffffe) > 2 && nb) FUN_00f47380(nb);
+    if ((int)(((char*)ne - (char*)nb) & 0xfffffffe) > 2 && nb) operator delete[](nb);
 }
 
 static int wcslen_s00c3_2980(const wchar_t* s)
@@ -2412,7 +2410,7 @@ void SP::cEmpire_s00c3_2980::SetSpecies(void* speciesp)
         ((MC_s00c3_2980*)FUN_00b3d2a0())->f_00bb5b50(nameBuf);
         wchar_t* nb = nameBuf[0];
         wchar_t* ne = nameBuf[2];
-        if ((int)(((char*)ne - (char*)nb) & 0xfffffffe) > 2 && nb) FUN_00f47380(nb);
+        if ((int)(((char*)ne - (char*)nb) & 0xfffffffe) > 2 && nb) operator delete[](nb);
     }
     Key speciesKey = {0, 0, 0};
     if (speciesp) {
@@ -2441,7 +2439,7 @@ void SP::cEmpire_s00c3_2980::SetSpecies(void* speciesp)
         ((Fn_p_ppp)FUN_00423650)(mEmpireName, (void*)s, (void*)e);
         wchar_t* nb = nameBuf[0];
         wchar_t* ne = nameBuf[2];
-        if ((int)(((char*)ne - (char*)nb) & 0xfffffffe) > 2 && nb) FUN_00f47380(nb);
+        if ((int)(((char*)ne - (char*)nb) & 0xfffffffe) > 2 && nb) operator delete[](nb);
     }
 }
 
@@ -2453,7 +2451,7 @@ void __cdecl FUN_00c33820(void* stream, ListAnchor* list)
     while (n != (void*)list) {
         void* cur = n;
         n = *(void**)n;
-        FUN_00f47380(cur);
+        operator delete[](cur);
     }
     list->mpNext = list;
     list->mpPrev = list;
@@ -2465,7 +2463,7 @@ void __cdecl FUN_00c33820(void* stream, ListAnchor* list)
         int v;
         EA::IO::IStream* w2 = ((EmpStream_c33820*)stream)->GetIO()->GetStream();
         EA::IO::ReadInt32(w2, &v, 1, 0);
-        ListNode_s00c3_2980* node = (ListNode_s00c3_2980*)FUN_00f473a0(0xc, "Simulator", 0, 0, g_13ebb38, 0xd1);
+        ListNode_s00c3_2980* node = (ListNode_s00c3_2980*)operator new[](0xc, "Simulator", 0, 0, g_13ebb38, 0xd1);
         if ((char*)node + 8) node->mValue = (u32)v;
         node->mpNext = (ListNode_s00c3_2980*)list;
         node->mpPrev = (ListNode_s00c3_2980*)list->mpPrev;
