@@ -7,6 +7,10 @@ extern "C" char g_13eb394[];
 extern "C" char g_147f604[];
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "EA/Messaging/HandlerHelpers.h"
+#include "EA/Messaging/Server.h"
+#include "EA/Messaging/IHandler.h"
 #include <intrin.h>
 #include <new>
 #pragma intrinsic(_ReadWriteBarrier)
@@ -24,7 +28,6 @@ extern wchar_t gEmptyString16[];                             // 0x01667bac  east
 
 // ---- items of slice s00e094f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
-void  __cdecl FUN_00f47380(void* p);                         // 0x00f47380  operator delete[]
 void  __cdecl FUN_00571db0(void*, void*, void*, void*, void*);  // 0x00571db0 EA::Messaging::RemoveHandler
 char  __cdecl FUN_00807690(void* window, int32_t refresh);    // 0x00807690
 extern const float g_FloatOne;                               // 0x01485720  1.0f
@@ -235,11 +238,11 @@ struct cPaletteGrid {
     u8 pad24[0x0c];
     cU32Vector mSel;        // +0x30
     u8 pad3C[0x20];
-    u32 mHandler;           // +0x5c
-    u32 mHandlerA0;         // +0x60
-    u32 mHandlerA1;         // +0x64
-    u32 mHandlerA2;         // +0x68
-    u32 mHandlerA3;         // +0x6c
+    EA::Messaging::Server* mHandler;          // +0x5c
+    EA::Messaging::IHandler* mHandlerA0;      // +0x60
+    const unsigned int* mHandlerA1;           // +0x64
+    unsigned int mHandlerA2;                  // +0x68
+    int mHandlerA3;                           // +0x6c
     u8 pad70[0x19c];
     IWin* mTarget;          // +0x20c
     u8 pad210[8];
@@ -267,10 +270,8 @@ struct cPaletteGrid {
     bool LayoutCells();     // 0x00e0a270 (declared bool: callers return its eax)
     bool AddPages(u32 count); // 0x00e0a680
 };
-void*  __cdecl FUN_00f473a0(u32 size, const char* name, u32 a, u32 b, u32 c, u32 d);
 void*  __cdecl FUN_00807600(const wchar_t* name, EA::UTFWin::IWindow** out, int flag);
 void   __cdecl FUN_008076f0(void* p);
-void   __cdecl FUN_00571db0(u32 h, u32 a0, u32 a1, u32 a2, u32 a3);
 // ---- items of slice s00e0a4c0 end
 
 // @ 0x00e09b10
@@ -409,7 +410,7 @@ void cGrid::Destroy()
         FUN_00571db0(handler, mHandlerArg0, mHandlerArg1, mHandlerArg2, mHandlerArg3);
     }
     if (mRowBegin != 0 && ((int32_t*)mRowBegin)[-1] != 0) {
-        FUN_00f47380(mRowBegin);
+        operator delete[](mRowBegin);
     }
     ((cVector18*)((char*)this + 0x18))->Destroy();
     if (mField08 != 0) {
@@ -471,13 +472,13 @@ bool __fastcall FUN_00e0a4c0(cPaletteGrid* ecx_this, void* edx, IWin* win, const
 void __fastcall FUN_00e0a5c0(cPaletteGrid* ecx_this, void* edx)
 {
     if (ecx_this->mHandler != 0) {
-        u32 h = ecx_this->mHandler;
-        u32 a0 = ecx_this->mHandlerA0;
-        u32 a1 = ecx_this->mHandlerA1;
-        u32 a2 = ecx_this->mHandlerA2;
-        u32 a3 = ecx_this->mHandlerA3;
+        EA::Messaging::Server* h = ecx_this->mHandler;
+        EA::Messaging::IHandler* a0 = ecx_this->mHandlerA0;
+        const unsigned int* a1 = ecx_this->mHandlerA1;
+        unsigned int a2 = ecx_this->mHandlerA2;
+        int a3 = ecx_this->mHandlerA3;
         ecx_this->mHandler = 0;
-        FUN_00571db0(h, a0, a1, a2, a3);
+        EA::Messaging::RemoveHandler(h, a0, a1, a2, a3);
     }
     ecx_this->mPages.erase(ecx_this->mPages.mBegin, ecx_this->mPages.mEnd);
     FUN_008076f0(ecx_this->mWin4);
@@ -506,7 +507,7 @@ bool cPaletteGrid::AddPages(u32 count)
     cRefVector& pages = mPages;
     pages.Reserve((u32)(pages.mEnd - pages.mBegin) + count);
     for (u32 i = 0; i < count; i++) {
-        u8* mem = (u8*)FUN_00f473a0(0x18, "UI/TiledLayout", 0, 0, 0, 0);
+        u8* mem = (u8*)operator new[](0x18, "UI/TiledLayout", 0, 0, 0, 0);
         cSPUILayout* layout = 0;
         if (mem != 0)
             layout = new (mem) cSPUILayout();

@@ -9,6 +9,7 @@ extern "C" char g_1494d04[];
 extern "C" char g_1494d08[];
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "cSPVector3.h"
 #include "SP/cBuildingData.h"
 #include "SP/cCityData.h"
@@ -129,14 +130,12 @@ public:
 // ---- items of slice s00feff80 end
 
 // ---- items of slice s00ff21d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_00f47380(void* p);                     // ??3 operator delete
 #pragma warning(disable : 4100)
 typedef unsigned int  u32;
 typedef unsigned char u8;
 typedef unsigned short u16;
 struct Float3 { float x, y, z; };
 struct Float4 { float x, y, z, w; };
-extern "C" void* __cdecl FUN_00f473a0(u32 size, const char* file, int a, int b, int c, int d);  // EAAllocate
 extern u32  g_16dad08;   // 0x016dad08  (float bits)
 extern u32  g_16dad0c;   // 0x016dad0c
 extern u32  g_16dad10;   // 0x016dad10
@@ -432,15 +431,15 @@ void __fastcall FUN_00ff2e30(cCitySummary* ecx_this, void* edx)
 
     void* v = ecx_this->mBuildingList.mBegin;
     if (v != 0 && ((HeapNode*)v - 1)->mSizeOrCookie != 0) {
-        FUN_00f47380(v);
+        operator delete[](v);
     }
     void* w = ecx_this->mCityData.mBegin;
     if (w != 0 && ((HeapNode*)w - 1)->mSizeOrCookie != 0) {
-        FUN_00f47380(w);
+        operator delete[](w);
     }
     void* u = ecx_this->mPacked.mBegin;
     if (u != 0 && ((HeapNode*)u - 1)->mSizeOrCookie != 0) {
-        FUN_00f47380(u);
+        operator delete[](u);
     }
 }
 
@@ -456,7 +455,7 @@ void __fastcall FUN_00ff2e80(cCitySummary* ecx_this, void* edx, void* stream)
     EA::IO::ReadInt32(str, &count, 1, 0);
 
     for (int32_t i = 0; i < count; ++i) {
-        cCityData* rec = (cCityData*)FUN_00f473a0(0xc4, "Simulator/cCityData", 0, 0, 0, 0);
+        cCityData* rec = (cCityData*)operator new[](0xc4, "Simulator/cCityData", 0, 0, 0, 0);
         if (rec != 0) {
             rec->Init();
         } else {
@@ -481,7 +480,7 @@ void __fastcall FUN_00ff2e80(cCitySummary* ecx_this, void* edx, void* stream)
     EA::IO::ReadInt32(str2, &count2, 1, 0);
 
     for (int32_t i = 0; i < count2; ++i) {
-        cVehicleData* rec = (cVehicleData*)FUN_00f473a0(0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
+        cVehicleData* rec = (cVehicleData*)operator new[](0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
         void* pv = 0;
         if (rec != 0) {
             rec->m00 = g_16dad08;
@@ -642,7 +641,7 @@ CitySummary* __fastcall FUN_00ff3360(CitySummary* ecx_this, void* edx, cCity* pC
     CityArray* pArr = pCity->GetCityArray();
     int n = pCity->GetCityCount();
     for (int i = 0; i < n; ++i) {
-        cCityData_s00ff_3190* pNew = (cCityData_s00ff_3190*)FUN_00f473a0(0xc4, "Simulator", 0, 0, 0, 0);
+        cCityData_s00ff_3190* pNew = (cCityData_s00ff_3190*)operator new[](0xc4, "Simulator", 0, 0, 0, 0);
         if (pNew != 0) {
             pNew = FUN_00ff23b0(pNew, 0, pArr->mBegin[i]);
         }
@@ -873,7 +872,7 @@ ImageModifier* __fastcall FUN_00ff3ab0(ImageModifier* ecx_this, void* edx, u8 fl
     ecx_this->mpVtbl0 = (void*)g_1494cd4;
     ecx_this->mpVtbl1 = (void*)g_13ef094;
     if ((flags & 1) != 0) {
-        FUN_00f47380(ecx_this);
+        operator delete[](ecx_this);
     }
     return ecx_this;
 }
