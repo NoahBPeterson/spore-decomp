@@ -16,8 +16,8 @@ scratch ?BuildMeshRenderware@@YAXPAX00000000@Z t2697 edx
 scratch ?BuildMeshRenderware@@YAXPAX00000000@Z t796 ecx
 order ?BuildMeshRenderware@@YAXPAX00000000@Z 8 13 < 11
 order ?BuildMeshRenderware@@YAXPAX00000000@Z 41 6 < 1
-corder ?BuildMeshRenderware@@YAXPAX00000000@Z tv2717 < tv1357 < tv2211 < _j$24118 < $T26957 < _b32$24258 < tv518 < _i$24106 < _textureIds$ < _materialIds$
-csplit ?BuildMeshRenderware@@YAXPAX00000000@Z $T26957
-cjoin ?BuildMeshRenderware@@YAXPAX00000000@Z $T26960 tv1357
-cjoin ?BuildMeshRenderware@@YAXPAX00000000@Z $T26961 tv1357
+corder ?BuildMeshRenderware@@YAXPAX00000000@Z tv2717 < tv1357 < tv2211 < _j$24170 < $T27009 < _b32$24310 < tv518 < _i$24158 < _textureIds$ < _materialIds$
+csplit ?BuildMeshRenderware@@YAXPAX00000000@Z $T27009
+cjoin ?BuildMeshRenderware@@YAXPAX00000000@Z $T27012 tv1357
+cjoin ?BuildMeshRenderware@@YAXPAX00000000@Z $T27013 tv1357
 spill ?BuildMeshRenderware@@YAXPAX00000000@Z b32#1
