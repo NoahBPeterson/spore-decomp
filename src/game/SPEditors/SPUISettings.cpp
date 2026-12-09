@@ -31,6 +31,7 @@
 #include "SP/cPropertyManager.h"
 #include "SP/cSPUICredits.h"
 #include "SP/EditorBaseHelpers.h"
+#include "Spui/F4.h"
 #include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
@@ -1644,7 +1645,7 @@ void __cdecl SetRotation(IWin* w, const float* q);              // 0x00808230 UI
 }
 IWin* __stdcall GetLayoutManager(uint32_t id);          // 0x00805070 (SPUIHelpers::GetLayoutManager)
 struct cSPUILayoutManager_s0060_2940 { IWin* GetWorldMainWindow(); };  // 0x00810620
-const float* __cdecl FUN_00805260(IWin* w);             // 0x00805260 -> float[4]
+F4* AttrP1c(IWin* p);                                   // 0x00805260 (Spui/SPUIHelpers.h, whose IWin conflicts with this file's view)
 struct IMsgListener;
 struct IMsgServer {
   PV5 PV1 PV1 PV1 PV1
@@ -2972,8 +2973,8 @@ bool cSPUISettings_s0060_2940::Init(int a)
   IWin* main = ((cSPUILayoutManager_s0060_2940*)GetLayoutManager(0x5b598f7))->GetWorldMainWindow();
   float rot[4];
   rot[0] = 0.0f; rot[1] = gF1485720; rot[2] = 0.0f; rot[3] = gF151d728;
-  const float* cur = FUN_00805260(main);
-  if (cur[0] != 0.0f || cur[1] != 0.0f || cur[2] != gF1485720 || cur[3] != 0.0f) {
+  const F4* cur = AttrP1c(main);
+  if (cur->x != 0.0f || cur->y != 0.0f || cur->z != gF1485720 || cur->w != 0.0f) {
     SPUIHelpers::SetRotation(win, rot);
     rotated = true;
   }
