@@ -22,6 +22,7 @@ extern float kFloat_1486374;
 extern float kFloat_1485720;
 extern void* g_pMutexTag;                            // 0x01493900
 #include <intrin.h>
+#include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cCommandBase.h"
@@ -480,7 +481,6 @@ void* __cdecl  FUN_0067de20();                       // SP::CheatManager
 void* __cdecl  FUN_00925cb0();                       // EA::Allocator::ICoreAllocator::GetDefaultAllocator
 void* __cdecl  FUN_011e58c0();                       // 0x011e58c0
 void  __cdecl  FUN_011e5cd0(void*);                  // 0x011e5cd0
-void* __cdecl  FUN_00f473a0(int, const char*, int, int, int, int); // operator new
 void* __cdecl  FUN_00d06400();                       // 0x00d06400
 struct Ext {
     void* FUN_00fcd940(int);                  // 0x00fcd940 ctor helper
@@ -506,7 +506,6 @@ struct Ext {
     void  FUN_01034b90();                     // 0x01034b90
     void  FUN_00d06400();                     // 0x00d06400
     char  FUN_00d09660();                     // 0x00d09660 -> char
-    void* FUN_01065e20();                     // 0x01065e20 -> char
     void  FUN_01067b60();                     // 0x01067b60
 };
 static inline Ext* E(void* p) { return (Ext*)p; }
@@ -1298,23 +1297,23 @@ bool MovieSys::Init()
         mm, 4, &DAT_01493980, raw + 0x24);
 
     void* p;
-    p = FUN_00f473a0(0x20, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x20, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fcd940(4) : 0;
     *(void**)(raw + 0x0c) = p;
 
-    p = FUN_00f473a0(0x3c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x3c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fd9680() : 0;
     *(void**)(raw + 0x10) = p;
 
-    p = FUN_00f473a0(0x1c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x1c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fc7dd0(FUN_00925cb0()) : 0;
     *(void**)(raw + 0x18) = p;
 
-    p = FUN_00f473a0(0x24, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x24, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fc8080() : 0;
     *(void**)(raw + 0x1c) = p;
 
-    p = FUN_00f473a0(0x0c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x0c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fd95e0() : 0;
     *(void**)(raw + 0x14) = p;
 
@@ -1325,7 +1324,7 @@ bool MovieSys::Init()
         FUN_011e5cd0(&tmp);
     }
 
-    p = FUN_00f473a0(0x3c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x3c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fcde80() : 0;
     *(void**)(raw + 0x64) = p;
     ((void(__thiscall*)(void*, float))VTP(p)[0x34 / 4])(p, DAT_014007f4);
@@ -1339,7 +1338,7 @@ bool MovieSys::Init()
         if (v > 0x5622) *(u32*)(raw + 0x328) = v >> 1;
     }
 
-    p = FUN_00f473a0(0x20, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x20, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
     if (p) {
         E(p)->FUN_00fc7f30();
         *(void**)p = &DAT_01493990;
@@ -1350,7 +1349,7 @@ bool MovieSys::Init()
     ((void(__thiscall*)(void*, u32))VTP(*(void**)(raw + 0x68))[0x24 / 4])(*(void**)(raw + 0x68), *(u32*)(raw + 0x328));
     ((void(__thiscall*)(void*, int))VTP(*(void**)(raw + 0x68))[0x2c / 4])(*(void**)(raw + 0x68), 2);
 
-    p = FUN_00f473a0(0x110, (const char*)DAT_013ebc58, 0, 0, 0, 0);
+    p = operator new[](0x110, (const char*)DAT_013ebc58, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fd8c40(this) : 0;
     void* cheat = FUN_0067de20();
     ((void(__thiscall*)(void*, const char*, void*, int))VTP(cheat)[0x18 / 4])(
