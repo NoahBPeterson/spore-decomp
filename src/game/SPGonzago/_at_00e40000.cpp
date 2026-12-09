@@ -368,10 +368,9 @@ extern "C" void   __cdecl FUN_005e4560(void* a, void* b);                       
 extern "C" void*  __cdecl FUN_005e2cb0(void* a);                                    // 0x005e2cb0
 extern "C" void   __cdecl FUN_005e2ca0(void* a);                                    // 0x005e2ca0
 extern "C" void   __cdecl FUN_00e3b390(void* evt, int a, int b);                    // 0x00e3b390
-extern uint8_t DAT_015a5a85;                                // 0x015a5a85
-extern float   DAT_015a5a88;                                // 0x015a5a88
-extern float   DAT_015a5a8c;                                // 0x015a5a8c
-extern float   DAT_015a5a90;                                // 0x015a5a90
+extern uint8_t DAT_015a5a85;                                // 0x015a5a85 (used in a goto function)
+struct TimelineItemColor { float r, g, b; };
+TimelineItemColor gDefaultTimelineItemColor = { 1.0f, 1.0f, 1.0f };
 extern int     DAT_015a5b30;                                // 0x015a5b30
 typedef unsigned int uintptr_t;
 struct Object_s00e4_5760 {
@@ -1370,8 +1369,8 @@ template <class T> const T& maxref(const T& a, const T& b)
 // ---- items of slice s00e48bb0 end
 
 // ---- items of slice s00e49a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_15a5b54;                // 0x015a5b54: rotation angle
-extern float g_15a5b58;                // 0x015a5b58: extra rotation offset
+float gWindowRotationAngle = 1.5707964f;       // rotation angle
+float gWindowRotationOffset = 3.1415927f;       // extra rotation offset
 extern char g_vtbl_01482478[];      // 0x01482478 primary vtable of the panel
 extern char g_vtbl_01482468[];      // 0x01482468 secondary vtable of the panel
 extern char g_vtbl_013eb394[];      // 0x013eb394 PaintSystem vtable (first base)
@@ -2411,7 +2410,7 @@ char cSPUITimeline_s00e4_5760::FUN_00e46180(void* out)
 // @ 0x00e461c0
 ColorRGB_s00e4_61c0 cSPUITimeline_s00e4_5760::GetItemColor(uint32_t idx)
 {
-    ColorRGB_s00e4_61c0 color(DAT_015a5a88, DAT_015a5a8c, DAT_015a5a90);
+    ColorRGB_s00e4_61c0 color(gDefaultTimelineItemColor.r, gDefaultTimelineItemColor.g, gDefaultTimelineItemColor.b);
     if (idx <= 2)
         color = mpField50[idx];
     return color;
@@ -4266,11 +4265,11 @@ void cMissionPanel::Update(float dt)
             FUN_00e493c0(*mpTarget);
             mSub.FUN_00e49db0();
             mpAnimator->RemoveAnimation(mpWindow, -1);
-            qB.x = 0.0f; qB.y = 1.0f; qB.z = 0.0f; qB.w = g_15a5b54 + g_15a5b58;
+            qB.x = 0.0f; qB.y = 1.0f; qB.z = 0.0f; qB.w = gWindowRotationAngle + gWindowRotationOffset;
             SetWindowRotation(mpWindow, &qB);
             mpWindow->SetFlag(1, true);
             mpAnimator->AddAnimation(
-                SPUICreateWindowAnimationRotation(&animB, mpWindow, Vec4(0.0f, 1.0f, 0.0f, g_15a5b54),
+                SPUICreateWindowAnimationRotation(&animB, mpWindow, Vec4(0.0f, 1.0f, 0.0f, gWindowRotationAngle),
                                                   GetElapsedSeconds(), mDuration, 2),
                 mpWindow, 0);
             animB.Destroy();
@@ -4279,7 +4278,7 @@ void cMissionPanel::Update(float dt)
         } else {
             mpAnimator->RemoveAnimation(panelWin, -1);
             mpAnimator->AddAnimation(
-                SPUICreateWindowAnimationRotation(&animA, panelWin, Vec4(0.0f, 1.0f, 0.0f, g_15a5b54),
+                SPUICreateWindowAnimationRotation(&animA, panelWin, Vec4(0.0f, 1.0f, 0.0f, gWindowRotationAngle),
                                                   GetElapsedSeconds(), mDuration, 1),
                 panelWin, 0);
             animA.Destroy();
@@ -4294,11 +4293,11 @@ void cMissionPanel::Update(float dt)
             FUN_00e493c0(*mpTarget);
             mSub.FUN_00e49db0();
             mpAnimator->RemoveAnimation(mpWindow, -1);
-            qC.x = 0.0f; qC.y = 1.0f; qC.z = 0.0f; qC.w = g_15a5b54 + g_15a5b58;
+            qC.x = 0.0f; qC.y = 1.0f; qC.z = 0.0f; qC.w = gWindowRotationAngle + gWindowRotationOffset;
             SetWindowRotation(mpWindow, &qC);
             mpWindow->SetFlag(1, true);
             mpAnimator->AddAnimation(
-                SPUICreateWindowAnimationRotation(&animC, mpWindow, Vec4(0.0f, 1.0f, 0.0f, g_15a5b54),
+                SPUICreateWindowAnimationRotation(&animC, mpWindow, Vec4(0.0f, 1.0f, 0.0f, gWindowRotationAngle),
                                                   GetElapsedSeconds(), mDuration, 2),
                 mpWindow, 0);
             animC.Destroy();
@@ -4320,7 +4319,7 @@ void cMissionPanel::Update(float dt)
         if (mTimer > mDuration2) {
             mpAnimator->RemoveAnimation(mpWindow, -1);
             mpAnimator->AddAnimation(
-                SPUICreateWindowAnimationRotation(&animD, mpWindow, Vec4(0.0f, 1.0f, 0.0f, -g_15a5b54),
+                SPUICreateWindowAnimationRotation(&animD, mpWindow, Vec4(0.0f, 1.0f, 0.0f, -gWindowRotationAngle),
                                                   GetElapsedSeconds(), mDuration, 1),
                 mpWindow, 0);
             animD.Destroy();
@@ -4336,7 +4335,7 @@ void cMissionPanel::Update(float dt)
                 mpWindow->SetFlag(1, false);
                 mpAnimator->RemoveAnimation(panelWin, -1);
                 mpAnimator->AddAnimation(
-                    SPUICreateWindowAnimationRotation(&animE, panelWin, Vec4(0.0f, 1.0f, 0.0f, -g_15a5b54),
+                    SPUICreateWindowAnimationRotation(&animE, panelWin, Vec4(0.0f, 1.0f, 0.0f, -gWindowRotationAngle),
                                                       GetElapsedSeconds(), mDuration, 2),
                     panelWin, 0);
                 animE.Destroy();
