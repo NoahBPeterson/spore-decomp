@@ -61,7 +61,7 @@ struct Vec8 {
 // ---- items of slice s007fc880 end
 
 // ---- items of slice s007fd840 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_f164b620;   // 0x0164b620 (equiv t3)
+float gAngularFrequencyScale;   // 0x0164b620, set to 2*pi at startup
 inline void* VCallR1(void* o, int off, int a) {
     return ((void*(__thiscall*)(void*, int))(*(void**)((char*)*(void**)o + off)))(o, a);
 }
@@ -451,7 +451,7 @@ float Damped::v25(float t)
 {
     float r = 1.0f;
     if (mPeriodicType - 1 == 0)
-        r = cosf(mParamFrequency * g_f164b620 * t);
+        r = cosf(mParamFrequency * gAngularFrequencyScale * t);
     if (mbCeilingMode)
         r = (r + 1.0f) * 0.5f;
     return r;
