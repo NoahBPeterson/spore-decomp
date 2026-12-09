@@ -3748,33 +3748,39 @@ char f9e80(int a, int* p)
 void AppMode::f9ea0(int key, int param3)
 {
     char* s = (char*)this;
+    bool handled = false;
     if (*(int*)(s + 0x15c) != 0 && *(int*)(*(int*)(s + 0x15c) + 0x20) != 0) {
         char c = (char)(int)E((void*)*(int*)(*(int*)(s + 0x15c) + 0x20))->FUN_00d09660();
-        if (c) goto done;
+        if (c) handled = true;
     }
-    if (key == 0x4c) {
-        if (param3 != 0) goto done;
-        void* cm = FUN_00b3d4a0();
-        char c = (char)(int)E(cm)->FUN_00ae9390();
-        if (c) goto done;
-        void* t = FUN_00b3d3f0(-0xe);
-        E(t)->FUN_00e190c0(-0xe);
-    } else if (key == 0x52) {
-        if (param3 != 0) goto done;
-        void* cm = FUN_00b3d4a0();
-        char c = (char)(int)E(cm)->FUN_00ae9390();
-        if (c) goto done;
-        void* t = FUN_00b3d3f0(-0xd);
-        E(t)->FUN_00e190c0(-0xd);
-    } else if (key == 0x59) {
-        void* x = FUN_010666a0();
-        char c = (char)(int)E(x)->FUN_01065e20();
-        if (!c) {
-            void* y = FUN_010666a0();
-            E(y)->FUN_01067b60();
+    if (!handled) {
+        if (key == 0x4c) {
+            if (param3 == 0) {
+                void* cm = FUN_00b3d4a0();
+                char c = (char)(int)E(cm)->FUN_00ae9390();
+                if (!c) {
+                    void* t = FUN_00b3d3f0(-0xe);
+                    E(t)->FUN_00e190c0(-0xe);
+                }
+            }
+        } else if (key == 0x52) {
+            if (param3 == 0) {
+                void* cm = FUN_00b3d4a0();
+                char c = (char)(int)E(cm)->FUN_00ae9390();
+                if (!c) {
+                    void* t = FUN_00b3d3f0(-0xd);
+                    E(t)->FUN_00e190c0(-0xd);
+                }
+            }
+        } else if (key == 0x59) {
+            void* x = FUN_010666a0();
+            char c = (char)(int)E(x)->FUN_01065e20();
+            if (!c) {
+                void* y = FUN_010666a0();
+                E(y)->FUN_01067b60();
+            }
         }
     }
-done:
     void* t2 = FUN_00b3d3f0(0);
     char c2 = (char)(int)E(t2)->FUN_00e18c70(0);
     if (c2) return;
@@ -3806,17 +3812,15 @@ bool __thiscall cAppModeSpace::FUN_00fda1f0(float x, float y, int button)
 
     int context = FUN_01021080();
     if (context != 0) {
-        if ((unsigned int)(context - 1) > 1)
-            goto done;
-        if (!*(bool*)((char*)this + 0xed) && !*(bool*)((char*)this + 0xee))
-            goto done;
+        if ((unsigned int)(context - 1) <= 1) {
+            if (*(bool*)((char*)this + 0xed) || *(bool*)((char*)this + 0xee))
+                ((cSelf*)mpSpaceState)->FUN_01003c60(oldX - x, oldY - y);
+        }
     } else {
-        if (!((V18b*)FUN_00b3d250())->Probe(0xcdcdcdcd))
-            goto done;
+        if (((V18b*)FUN_00b3d250())->Probe(0xcdcdcdcd))
+            ((cSelf*)mpSpaceState)->FUN_01003c60(oldX - x, oldY - y);
     }
-    ((cSelf*)mpSpaceState)->FUN_01003c60(oldX - x, oldY - y);
 
-done:
     *(bool*)((char*)this + 0x130) = true;
     return result;
 }
@@ -4223,10 +4227,7 @@ void FUN_00fdb0c0(Vector3* out)
 {
     void* planet = FUN_01021260();
     void* eradicator = 0;
-    if (planet == 0)
-        goto L1f8;
-
-    {
+    if (planet != 0) {
         void* other = 0;
         cVector* list = (cVector*)((cSelf*)FUN_00feb9f0())->FUN_00fedd50();
         void** begin = list->begin;
@@ -4252,20 +4253,18 @@ void FUN_00fdb0c0(Vector3* out)
         void* inv = ((cSelf*)FUN_00ffbe50())->FUN_00a1ad60();
         Vector3 v = DAT_016d9944;
         void* targets = &((cPlayerInventory*)inv)->mDiseaseTargets;
-        if (eradicator != 0) {
-            ((cSelf*)eradicator)->FUN_00c50300(targets, &v);
-        } else {
-            if (other == 0)
-                goto L1f8;
-            ((cSelf*)other)->FUN_00c4cb90(targets, &v);
+        if (eradicator != 0 || other != 0) {
+            if (eradicator != 0)
+                ((cSelf*)eradicator)->FUN_00c50300(targets, &v);
+            else
+                ((cSelf*)other)->FUN_00c4cb90(targets, &v);
+            out->x = v.x;
+            out->y = v.y;
+            out->z = v.z;
+            return;
         }
-        out->x = v.x;
-        out->y = v.y;
-        out->z = v.z;
-        return;
     }
 
-L1f8:
     out->x = DAT_016d9944.x;
     out->y = DAT_016d9944.y;
     out->z = DAT_016d9944.z;
@@ -6610,19 +6609,16 @@ void cModeTransition::PostGameModeTransition(int32_t oldMode, int32_t newMode)
 
     if (!(SP::sTestSystem && SP::sTestSystem->IsTestingInProgress())) {
         if (newMode == kModeSpace && oldMode != kModeEditor && oldMode != kModePlanetView) {
-            if (space->mbFlag18e) {
-                if (SP::SpaceModeManager()->IsReady()) {
-                    space->mbFlag18f = true;
-                    space->mbFlag190 = false;
-                    space->mbFlag191 = false;
-                    space->mbFlag192 = false;
-                    goto transitioned;
-                }
+            if (space->mbFlag18e && SP::SpaceModeManager()->IsReady()) {
+                space->mbFlag18f = true;
+                space->mbFlag190 = false;
+                space->mbFlag191 = false;
+                space->mbFlag192 = false;
+            } else {
+                SP::SpaceModeManager()->SetPendingMode(0, kModeSpace);
             }
-            SP::SpaceModeManager()->SetPendingMode(0, kModeSpace);
         }
     }
-transitioned:
     SP::Subsystem1()->PostGameModeTransition(oldMode, newMode);
     SP::Subsystem2()->PostGameModeTransition(oldMode, newMode);
 
