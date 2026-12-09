@@ -1941,32 +1941,35 @@ extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind, const Vec3_s00af_4da
     l3c  = (fVar9 * l64) * DAT_0167ae7c_s00af_4da0 - (l68 * fVar9) * DAT_0167ae78_s00af_4da0;
     l40  = (fVar9 * 0.0f) * DAT_0167ae78_s00af_4da0 - (fVar9 * l64) * DAT_0167ae80_s00af_4da0;
     fVar9 = (p10->y - l4c) * l64 - (p10->x - l50) * l68;
+    bool shiftSegment = true;
     if (fVar9 <= 0.0f) {
-        if (fVar9 >= 0.0f)
-            goto LAB_5895;
-        l38 = -l50;
-        fVar9 = -l4c;
-        l34 = fVar9;
-        fVar6 = fVar9 * l68 + l38 * l64;
-        if (fVar6 > 0.0f) {
-            if (fVar6 < l70) {
-                fVar6 = fVar6 / l70;
-                l30 = -(fVar6 * 0.0f);
-                l34 = -(l68 * fVar6 + l4c);
-                fVar9 = -(l64 * fVar6 + l50);
-                l38 = fVar9;
-                fVar6 = l34 * l34 + l30 * l30;
-            } else {
-                fVar9 = -l58;
-                fVar6 = -l5c * -l5c;
-            }
+        if (fVar9 >= 0.0f) {
+            shiftSegment = false;
         } else {
-            fVar6 = l38 * l38;
+            l38 = -l50;
+            fVar9 = -l4c;
+            l34 = fVar9;
+            fVar6 = fVar9 * l68 + l38 * l64;
+            if (fVar6 > 0.0f) {
+                if (fVar6 < l70) {
+                    fVar6 = fVar6 / l70;
+                    l30 = -(fVar6 * 0.0f);
+                    l34 = -(l68 * fVar6 + l4c);
+                    fVar9 = -(l64 * fVar6 + l50);
+                    l38 = fVar9;
+                    fVar6 = l34 * l34 + l30 * l30;
+                } else {
+                    fVar9 = -l58;
+                    fVar6 = -l5c * -l5c;
+                }
+            } else {
+                fVar6 = l38 * l38;
+            }
+            l70 = (f32)sqrt((double)(fVar9 * fVar9 + fVar6));
+            if (p14 <= l70)
+                l70 = p14;
+            fVar9 = l70;
         }
-        l70 = (f32)sqrt((double)(fVar9 * fVar9 + fVar6));
-        if (p14 <= l70)
-            l70 = p14;
-        fVar9 = l70;
     } else {
         fVar9 = -l50;
         l34 = -l4c;
@@ -1980,13 +1983,13 @@ extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind, const Vec3_s00af_4da
                 fVar9 = -(l68 * fVar6 + l4c);
                 l34 = fVar9;
                 fVar6 = l30 * l30 + l38 * l38;
-                goto LAB_572f;
+                fVar9 = fVar9 * fVar9;
+            } else {
+                fVar9 = -l58 * -l58;
+                fVar6 = -l5c * -l5c;
             }
-            fVar9 = -l58 * -l58;
-            fVar6 = -l5c * -l5c;
         } else {
             fVar6 = l34 * l34;
-LAB_572f:
             fVar9 = fVar9 * fVar9;
         }
         l70 = (f32)sqrt((double)(fVar9 + fVar6));
@@ -1994,16 +1997,16 @@ LAB_572f:
             l70 = p14;
         fVar9 = -l70;
     }
-    l44 = l44 * fVar9;
-    l48 = l3c * fVar9;
-    l40 = l40 * fVar9;
-    l5c = l44 + l5c;
-    l50 = l44 + l50;
-    l58 = l40 + l58;
-    l4c = l40 + l4c;
-    l3c = l48;
-
-LAB_5895:
+    if (shiftSegment) {
+        l44 = l44 * fVar9;
+        l48 = l3c * fVar9;
+        l40 = l40 * fVar9;
+        l5c = l44 + l5c;
+        l50 = l44 + l50;
+        l58 = l40 + l58;
+        l4c = l40 + l4c;
+        l3c = l48;
+    }
     l54 = l48;
     if (FUN_0069a240(&l50, &l5c, &poly->x, npoly, &l38, &outB)) {
         obj->contact.x = l50;
@@ -2367,8 +2370,6 @@ int SweepSide(void* ctx, float margin, CastFn cast, const Vec3* start, const Vec
                 case 3: {
                     float r = cast(ctx, &pos, &remDir, len, &A);
                     ok = (r <= len && A.id == idBefore);
-                    if (ok)
-                        goto next;
                     break;
                 }
                 default:
@@ -2380,14 +2381,12 @@ int SweepSide(void* ctx, float margin, CastFn cast, const Vec3* start, const Vec
                         *outDist = FLT_MAX;
                         return 0;
                     }
-                    goto finish;
+                    break;
                 }
             }
-        next:
             ++ii;
         } while (ii < count);
         if (n != 0) {
-        finish:
             float fx = end->x - pos.x, fy = end->y - pos.y, fz = end->z - pos.z;
             *outDist = sqrtf((fz * fz + fy * fy) + fx * fx) + *outDist;
             return n;
@@ -2433,7 +2432,8 @@ int TracePlanetPath(void* ctx, const float* initDir, float p3, CastFn_s00af_6bf0
             if (len < dist) {
                 cont = false;
                 *state = 0;
-                goto next;
+                ++iter;
+                break;
             }
             hit.pos.x = dir.x * dist + pos.x;
             hit.pos.y = dir.y * dist + pos.y;
@@ -2543,7 +2543,8 @@ int TracePlanetPath(void* ctx, const float* initDir, float p3, CastFn_s00af_6bf0
                             *state = 0;
                         else
                             *state = 1;
-                        goto next;
+                        ++iter;
+                        break;
                     }
                     chosen = bestPos;
                     if (0 < cntPos) {
@@ -2594,7 +2595,6 @@ int TracePlanetPath(void* ctx, const float* initDir, float p3, CastFn_s00af_6bf0
                     n = n + 1;
                 }
             }
-next:
             iter = iter + 1;
             if (maxHits <= n)
                 break;

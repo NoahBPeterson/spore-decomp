@@ -2834,8 +2834,7 @@ void cCreatureBase_s00c2_3f80::FUN_00c24760()
 {
     MOPS(this)->FUN_00c22240();
     void* tribe = mpField1014;
-    if (!tribe)
-        goto END;
+    if (tribe)
     {
         MOPS(tribe)->FUN_00c95cc0(this);
         void* sub = (u8*)this + 0xc0;
@@ -2867,7 +2866,6 @@ void cCreatureBase_s00c2_3f80::FUN_00c24760()
         }
         MOPS((u8*)mpFieldb4c + 8)->FUN_00bc97f0(0, 0x200, gF_01486110, 0);
     }
-END:
     {
         void* sub = (u8*)this + 0x58;
         ((void (__thiscall*)(void*))VT(sub)[0x34 / 4])(sub);
@@ -3269,94 +3267,72 @@ bool __fastcall FUN_00c25530(void* self_, int, u32 param_2)
 
     if (bundles->FUN_00cee330() != 0)
     {
-        if (iVar4 > 2)
-            goto L_558d;
-        if (self->mFoodValue != 0)
-            goto L_567d;
-        if (iVar4 < 2)
-            goto L_55c8;
-    L_558d:
-        if (self->AnimationFinished(0x2c39200) != 0 && self->AnimationFinished(0x66e50fc) != 0)
-            return 1;
-        return 0;
-    L_55c8:
-        if (self->mField1002 != 1)
-            return self->AnimationFinished(0x4ffb325);   // bool: raw eax, not zero-extended
-        if (self->TestFlag(0x4ffb325) == 0)
+        if (iVar4 > 2 || (self->mFoodValue == 0 && iVar4 >= 2))
         {
-            self->PlayAnimation(0x4ffb325, 1, self->mpInteractor);
+            if (self->AnimationFinished(0x2c39200) != 0 && self->AnimationFinished(0x66e50fc) != 0)
+                return 1;
             return 0;
         }
-        param_2 = 0xffffffff;
-        if (self->WaitForAnimEventOrEnd(0xbfa50b5a, &param_2, 0x4ffb325, 0, 1) == 0)
-            return 0;
-        self->SetToolTarget(G168dcc8, G168dccc, G168dcd0);
-        return 0;
-    }
-
-L_567d:
-    if (self->TestFlag(0x66e50fc) != 0 || self->TestFlag(0x2c39200) != 0)
-        goto L_5782;
-    if (bundles->FUN_00cee330() != 0)
-        goto L_574b;
-    if (iVar4 == 2)
-    {
-        if (self->mFoodValue != 0)
+        if (self->mFoodValue == 0)
         {
-            u32 pa = (u32)self->PlayAnimation(0x66e50fc, 1, (void*)0xffffffff);
-            pair.a = self->mpBehaviorTreeData;
-            pair.b = self->mpInteractor;
-            FUN_00c10330_c(self_, pa, &pair, 2, &pair, 2);
+            if (self->mField1002 != 1)
+                return self->AnimationFinished(0x4ffb325);   // bool: raw eax, not zero-extended
+            if (self->TestFlag(0x4ffb325) == 0)
+            {
+                self->PlayAnimation(0x4ffb325, 1, self->mpInteractor);
+                return 0;
+            }
+            param_2 = 0xffffffff;
+            if (self->WaitForAnimEventOrEnd(0xbfa50b5a, &param_2, 0x4ffb325, 0, 1) == 0)
+                return 0;
+            self->SetToolTarget(G168dcc8, G168dccc, G168dcd0);
             return 0;
         }
     }
-    else if (iVar4 == 1)
+
+    if (self->TestFlag(0x66e50fc) == 0 && self->TestFlag(0x2c39200) == 0)
     {
-        self->PlayAnimation(0x2c39200, 1, self->mpBehaviorTreeData);
+        if (bundles->FUN_00cee330() != 0)
+        {
+            if (iVar4 <= 2 && self->mFoodValue != 0)
+                self->PlayAnimation(0x2c39200, 1, self->mpBehaviorTreeData);
+            return 0;
+        }
+        if (iVar4 == 2)
+        {
+            if (self->mFoodValue != 0)
+            {
+                u32 pa = (u32)self->PlayAnimation(0x66e50fc, 1, (void*)0xffffffff);
+                pair.a = self->mpBehaviorTreeData;
+                pair.b = self->mpInteractor;
+                FUN_00c10330_c(self_, pa, &pair, 2, &pair, 2);
+                return 0;
+            }
+        }
+        else if (iVar4 == 1)
+        {
+            self->PlayAnimation(0x2c39200, 1, self->mpBehaviorTreeData);
+            return 0;
+        }
+        self->PlayAnimation(0x2c39200, 1, self->mpInteractor);
         return 0;
     }
-    self->PlayAnimation(0x2c39200, 1, self->mpInteractor);
-    return 0;
 
-L_574b:
-    if (iVar4 > 2)
-        goto L_5a38;
-    if (self->mFoodValue == 0)
-        goto L_5a38;
-    self->PlayAnimation(0x2c39200, 1, self->mpBehaviorTreeData);
-    return 0;
-
-L_5782:
     local44 = 0xffffffff;
-    if (self->mFoodValue == 0)
-        goto L_58e5;
-    if (iVar4 == 2)
-        goto L_57a9;
-    if (self->mField1002 != 0)
-        goto L_58e5;
-L_57a9:
+    if (self->mFoodValue != 0 && (iVar4 == 2 || self->mField1002 == 0))
     {
         u32 sig = (bundles->FUN_00cee330() != 0) ? 0x7d7502fc : 0xe95450e;
-        if (self->WaitForAnimEventOrEnd(sig, &local44, 0xffffffff, 0, 1) == 0)
-            goto L_58e5;
-        SpawnTail48(self, 1);
+        if (self->WaitForAnimEventOrEnd(sig, &local44, 0xffffffff, 0, 1) != 0)
+            SpawnTail48(self, 1);
     }
-L_58e5:
-    if (bundles->FUN_00cee330() != 0)
-        goto L_5a38;
-    if (self->WaitForAnimEventOrEnd(0x7d7502fc, &local44, 0xffffffff, 0, 1) == 0)
-        goto L_5a38;
-    if (iVar4 != 1)
-        goto L_5a20;
-    SpawnTail48(self, iVar4);
-
-L_5a20:
+    if (bundles->FUN_00cee330() == 0 &&
+        self->WaitForAnimEventOrEnd(0x7d7502fc, &local44, 0xffffffff, 0, 1) != 0)
     {
+        if (iVar4 == 1)
+            SpawnTail48(self, iVar4);
         void* obj = FUN_00b3d2b0_c(G1581334, bundles, param_2);
         ((ObjTiny48*)obj)->FUN_00ac7ab0();
     }
-
-L_5a38:
     return 0;
 }
 
@@ -3438,7 +3414,6 @@ i32_s00c2_5a50 cSPCreatureCitizen_s00c2_5a50::FUN_00c26170()
     case 2:
         return IsLeader() ? 0x11 : 0x10;
     case 4:
-    case4_ret:
         return FUN_00c26120();
     case 5:
         if (mnToolEffectIndex == 9)
@@ -3454,7 +3429,7 @@ i32_s00c2_5a50 cSPCreatureCitizen_s00c2_5a50::FUN_00c26170()
         if (IsLeader())
             return 0x11;
         if (FUN_00c22dd0() == 1)
-            goto case4_ret;
+            return FUN_00c26120();
         if (mnToolEffectIndex == 9)
             return 0x12;
         break;
@@ -3464,7 +3439,7 @@ i32_s00c2_5a50 cSPCreatureCitizen_s00c2_5a50::FUN_00c26170()
         if (IsLeader())
             return 0x11;
         if (FUN_00c22dd0() == 2)
-            goto case4_ret;
+            return FUN_00c26120();
         break;
     case 0x16:
         return 0x11;
