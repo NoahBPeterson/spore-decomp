@@ -69,7 +69,6 @@ extern "C" void FUN_00bf34f0();
 extern "C" void FUN_00bf3d40();
 extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00d011e0();
-extern "C" char g_14694a0[];
 typedef unsigned char      u8;
 struct cSerializerInit {
     void* mField00;                     // 0x00 = "mModelTypeToKeyMap"
@@ -517,7 +516,7 @@ int   FUN_00d00a70(void* self, u32 a);         // 0x00d00a70  relationship level
 // ---- items of slice s00bf78d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char    DAT_01654c04;
 extern char    DAT_01654c05;
-extern int     DAT_0156f898;        // round-robin index into the 0x1c table
+int            gNextRecordIndex = 1;        // round-robin index into the 0x1c table
 extern char    DAT_0168caf0[];      // table of 0x1c-byte records
 extern char    DAT_0168cb0c[];      // &DAT_0168caf0[1]
 extern wchar_t gEmptyString16[];    // 0x01667bac
@@ -1561,20 +1560,20 @@ void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int k
         if (GetCurrentGameMode_s00bf_78d0() != &DAT_01654c05) {
             if (FUN_01021260_s00bf_78d0() == 0
                 || ((PlanetStub*)FUN_01021260_s00bf_78d0())->m13C != (int)FUN_01021370()) {
-                DAT_0156f898 = 1;
+                gNextRecordIndex = 1;
                 m6C.FUN_00bf3460(&DAT_0168cb0c);
             } else {
                 int index;
                 if (flag && ((SomeAE*)FUN_00b26930_s00bf_78d0())->FUN_00ae3600()) {
                     index = 1;
-                    DAT_0156f898 = 1;
+                    gNextRecordIndex = 1;
                 } else {
-                    index = DAT_0156f898++;
+                    index = gNextRecordIndex++;
                 }
                 m6C.FUN_00bf4350(DAT_0168caf0 + index * 0x1c);
             }
-            if (DAT_0156f898 == 3)
-                DAT_0156f898 = 1;
+            if (gNextRecordIndex == 3)
+                gNextRecordIndex = 1;
         }
     } else {
         m6C.FUN_00bf3460(&DAT_0168caf0);
@@ -1678,7 +1677,7 @@ void FUN_00bfb8f0()
 void __cdecl InitSerializerList()
 {
     cSerializerInit local;
-    local.mField00 = (void*)g_14694a0;
+    local.mField00 = (void*)"mModelTypeToKeyMap";
     local.mField04 = (void*)0x03acc32f;
     local.mField18 = 0;
     local.mField1c = 0;
