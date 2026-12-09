@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/Messaging/HandlerHelpers.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "Spui/SPUIHelpers.h"
 #include <math.h>
 #include <intrin.h>
 
@@ -184,12 +187,8 @@ void  __cdecl FUN_00e186d0(void* self, void* a, void* b, void* c, void* d);  // 
 void  __cdecl FUN_00662920(void* self, int b);         // 0x00662920
 void  __cdecl FUN_00663350(void* self, void* a);       // 0x00663350
 void  __cdecl FUN_00663860(void* a, void* b, void* c, int d, void* e);  // 0x00663860
-void* __cdecl FUN_00f473a0(u32 size, const char* name, int, int, int, int);  // operator new
-void* __cdecl FUN_0082a040(void* self);                // 0x0082a040 ScrollFrameVertical ctor
-u8    __cdecl FUN_0082a140(void* self, int a, u32 b, u32 c);  // 0x0082a140 SFV::Create
-float __cdecl FUN_0082a4e0(void* self);                // 0x0082a4e0 SFV::GetScrollOffset
+void* __cdecl FUN_0082a040(void* self);                // 0x0082a040 SFV::SFV (its name has no address the unmatched check resolves)
 void* __cdecl FUN_00663040(void* self);                // 0x00663040 cSPUIFeedList ctor
-void  __cdecl FUN_00571db0(void* a, void* b, void* c, void* d, void* e);  // 0x00571db0 RemoveHandler
 // ---- items of slice s01063a10 end
 
 // @ 0x010646f0
@@ -198,11 +197,11 @@ void __fastcall FUN_010646f0(void* self, void* /*edx*/)
   char* p = (char*)self;
   if (*(u8*)(p + 0x40) == 0) return;
 
-  void* handler = *(void**)(p + 0xbc);
+  EA::Messaging::Server* handler = *(EA::Messaging::Server**)(p + 0xbc);
   if (handler != 0) {
     *(void**)(p + 0xbc) = 0;
-    FUN_00571db0(handler, *(void**)(p + 0xc0), *(void**)(p + 0xc4),
-                 *(void**)(p + 0xc8), *(void**)(p + 0xcc));
+    EA::Messaging::RemoveHandler(handler, *(EA::Messaging::IHandler**)(p + 0xc0), *(unsigned const**)(p + 0xc4),
+                                 *(unsigned*)(p + 0xc8), *(int*)(p + 0xcc));
   }
   ((void(__thiscall*)(void*, int))FUN_00662920)(*(void**)(p + 0xd0), 0);
   ((void(__thiscall*)(void*))FUN_00e0a640)(p + 0x48);
@@ -227,7 +226,7 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
   void* w = (*(cSPUILayout**)(p + 0x18))->FindWindowByID(0x5f00928, true);
   ((void(__thiscall*)(void*, void*))FUN_00e0a4c0)(p + 0x48, w);
 
-  char* sfv = (char*)FUN_00f473a0(0x48, "UI/cSPUIScrollFrameVertical", 0, 0, 0, 0);
+  char* sfv = (char*)operator new[](0x48, "UI/cSPUIScrollFrameVertical", 0, 0, 0, 0);
   sfv = sfv ? (char*)FUN_0082a040(sfv) : 0;
   char* oldS = *(char**)(p + 0xb8);
   if (sfv != oldS) {
@@ -236,8 +235,7 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
     if (oldS != 0) (*(void(__thiscall**)(char*))(*(void***)oldS + 1))(oldS);
   }
 
-  ((u8 (__thiscall*)(void*, u32, int, int))FUN_0082a140)(
-      *(void**)(p + 0xb8), 0xaef7d6ba, 1, 0);
+  (*(SFV**)(p + 0xb8))->Create(0xaef7d6ba, true, 0);
   void* win = (*(cSPUILayout**)(p + 0x18))->FindWindowByID(0x51a37b9, true);
   char* wc = (char*)win;
   if (wc != 0) {
@@ -251,7 +249,7 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
     local_10 = *(u32*)&r[0];
     local_c = r[2];
     local_8 = *(u32*)&r[3];
-    float off = FUN_0082a4e0(*(void**)(p + 0xb8));
+    float off = (*(SFV**)(p + 0xb8))->GetScrollOffset();
     local_c += off;
     (*(void(__thiscall**)(char*, void*))(*(void***)own + 0x6c / 4))(own, &local_10);
     (*(void(__thiscall**)(char*, char*))(*(void***)sub + 0xdc / 4))(sub, wc);
@@ -260,7 +258,7 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
     (void)other;
   }
 
-  char* fl = (char*)FUN_00f473a0(0x6c, "UI/cSPUIFeedList", 0, 0, 0, 0);
+  char* fl = (char*)operator new[](0x6c, "UI/cSPUIFeedList", 0, 0, 0, 0);
   fl = fl ? (char*)FUN_00663040(fl) : 0;
   char* oldF = *(char**)(p + 0xd0);
   if (fl != oldF) {
