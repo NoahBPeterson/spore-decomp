@@ -627,8 +627,8 @@ extern "C" void*  FUN_01083320(void* world, void* phantom);  // 0x01083320 hkWor
 extern "C" void   FUN_0109ae60(void* self);             // 0x0109ae60 removeReference
 extern "C" void   FUN_010c2570(void* collector);        // 0x010c2570 hkAllCdPointCollector::sortPoints
 extern "C" void   FUN_01083400(void* world, void* phantom);  // 0x01083400 hkWorld::removePhantom
-extern "C" char   DAT_01569aba;                         // 0x01569aba  symmetry enabled flag
-extern "C" float  DAT_015ba104;                         // 0x015ba104  box hull thickness
+char gSymmetryEnabled = 1;
+float gConvexRadius = 0.05f;
 extern "C" float  DAT_01471064;                         // 0x01471064  one half
 extern "C" float  DAT_01461294;                         // 0x01461294
 extern "C" void*  HKMEM_S_INSTANCE;                     // 0x016e4178  hkMemory::s_instance
@@ -713,7 +713,7 @@ virtual void* m44();
     void   d8ae0();
 };
 extern HT HT_167ed58, HT_16801a8, HT_1682a48, HT_16852e8, HT_1569cb8;
-extern CObj* g_167ecdc;
+CObj* gEditorCallbackObject;
 struct EIt12 { int a, b, c; };
 struct S12   { uint key; int b, c; };
 struct HT12  { EIt12 find(const uint& k) const; void** add(const S12* k); };
@@ -833,8 +833,6 @@ struct C54640 {
 extern "C" void FUN_00b537f0(CObj* p, int a2, char a3, char a4);  // 0x00b537f0 (stays in the slice: not this object's)
 
 // ---- items of slice s00b547b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" uint8_t* DAT_0167ed44;   // list begin (0x0167ed44)
-extern "C" uint8_t* DAT_0167ed48;   // list end   (0x0167ed48)
 extern "C" void* __cdecl FUN_00b3d310(...);                    // 0x00b3d310 (variadic)
 extern "C" void* __cdecl FUN_00b51780(void* a, void* b);       // 0x00b51780
 extern "C" char  __cdecl SP_GetPropertyAsKey(void* info, uint32_t key, void* out); // 0x006a1250
@@ -846,7 +844,6 @@ extern "C" void  __cdecl FUN_00b4d5d0(void* dst, int shape, float s, int kind, i
 extern "C" void  __cdecl FUN_01127680(int shape, float s, void* out);   // hkInertiaTensorComputer
 extern "C" int   __cdecl FUN_00b64a00(int id, float s);        // 0x00b64a00
 extern "C" void  __cdecl FUN_01081bb0(float s);                // 0x01081bb0 (hkMatrix3::mul)
-extern "C" float DAT_0167ecf4, DAT_0167ecf8, DAT_0167ecfc;     // default caps axis extents
 extern "C" float DAT_01481064;                                 // 0.5f
 struct EastlFixedPool {
     void*    mpHead;        // +0x00
@@ -975,7 +972,7 @@ struct ListObject {
     virtual int  GetType();             // slot 2 (+0x08)  returns 0xe for the wrapper kind
     uint16_t mField04;                  // +0x04
     uint16_t mField06;                  // +0x06
-    void*    mValue;                    // +0x08
+    SPListObj* mValue;                  // +0x08
     uint32_t mField0C;                  // +0x0c
     ListObject* mChild;                 // +0x10
 };
@@ -985,7 +982,7 @@ struct CellUpdateArg {
 };
 struct SPListEntry_s00b5_5680 {
     int32_t mnType;                     // +0x00
-    void*   mpObj;                      // +0x04
+    SPListObj* mpObj;                   // +0x04
 };
 struct SPListVec {
     SPListEntry_s00b5_5680* mpBegin;               // +0x00
@@ -1003,7 +1000,7 @@ struct SPListVec {
         }
     }
 };
-extern "C" SPListVec g_167ed44;         // 0x0167ed44
+SPListVec gPendingObjectList;
 // ---- items of slice s00b55680 end
 
 // ---- items of slice s00b56fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1124,7 +1121,6 @@ struct HkRefOwner {
     HkRefMap m_map;    // +0x04
     void Remove(HkRangeSource* range);
 };
-uint32_t g_167ecdc_s00b5_6fe0;  // 0x0167ecdc
 void* __cdecl FUN_00b53940_s00b5_6fe0(void* obj);  // 0x00b53940
 struct HkWorld {
     void AddPair(void* a, void* b, float t);  // 0x00b54b40
@@ -1220,13 +1216,11 @@ void  FUN_00b54890(void*, void*, void*);     // 0x00b54890
 void  FUN_00b54970(void*, void*, void*);     // 0x00b54970
 void  FUN_010834f0(void*, void*);            // 0x010834f0
 #define DAT_0167ecd0 (*(void**)g_167ecd0)      // hkWorld*
-#define DAT_0167ecdc (*(void**)0x0167ecdc)      // editor callback object
 #define DAT_016e4178 (*(void**)0x016e4178)      // hkMemory::s_instance
 #define DAT_01569a94 (*(uint8_t*)0x01569a94)
 #define DAT_01569a98 (*(float*)0x01569a98)
 #define DAT_01569a9c (*(float*)0x01569a9c)
 #define DAT_01569aa0 (*(float*)0x01569aa0)
-#define DAT_0156b6ec (*(float*)0x0156b6ec)
 #define DAT_013eb95c (*(float*)0x013eb95c)
 struct Map14c8 {
     void*   head;       // +0x00
@@ -1588,7 +1582,8 @@ struct PhantomVector {
     void push_back(hkSimpleShapePhantom* const& value);                      // 0x00c072f0
 };
 extern hkWorld_s00b5_a750* sWorld;                  // 0x0167ecd0
-extern Vector3 sZeroVector;              // 0x0167ecf4
+Vector3 sZeroVector;
+float gBroadPhaseWorldSize = 1000.0f;
 extern BodyMap sBuildingBodies;          // 0x01683e98
 extern BodyVector sPlanetBodies;         // 0x01569b68
 extern PhantomVector sPlanetPhantoms;    // 0x01569c00
@@ -1625,7 +1620,6 @@ static inline int eastl_block_owner(void* p)
 
 // ---- items of slice s00b52690 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_167ed58[];
-extern float g_convexRadius;                                             // 0x015ba104
 #pragma intrinsic(_ReadWriteBarrier)
 typedef float hkReal;
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
@@ -3100,7 +3094,7 @@ void SweepShapeOnSurface(const Vector3* extents, const hkQuaternion_s00b5_2690* 
 
     HkShapeObj* shape = (HkShapeObj*)hkMemory_s00b5_2690::getInstance().allocateChunk(0x20, 0x24);
     shape->m_memSizeAndFlags = 0x20;
-    float convexRadius = g_convexRadius;
+    float convexRadius = gConvexRadius;
     shape->construct(&half, convexRadius);
 
     hkTransform_s00b5_2690 transform;
@@ -3423,7 +3417,7 @@ extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
     origin[0] = a3[0]; origin[1] = a3[1]; origin[2] = a3[2];
 
     void* shape;                                        // local_1e0 result
-    if (DAT_01569aba != 0) {
+    if (gSymmetryEnabled != 0) {
         float* bb = (float*)p->m26();                   // body AABB
         float size[4];                                  // +0x60
         size[0] = bb[3] - bb[0];
@@ -3433,7 +3427,7 @@ extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
 
         void* boxMem = ((HkMemory*)HKMEM_S_INSTANCE)->alloc(0x20, 0x24);
         *(unsigned short*)((char*)boxMem + 4) = 0x20;
-        void* box = FUN_010c05d0(size, DAT_015ba104);   // hkBoxShape
+        void* box = FUN_010c05d0(size, gConvexRadius);   // hkBoxShape
 
         float offset[4];                                // +0x20
         offset[0] = 0.0f; offset[1] = 0.0f; offset[2] = 0.0f; offset[3] = 0.0f;
@@ -3500,7 +3494,7 @@ extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
     }
 
     FUN_01083400(HKWORLD_S_INSTANCE, phantom);
-    if (DAT_01569aba != 0 && *(unsigned short*)((char*)shape + 4) != 0 &&
+    if (gSymmetryEnabled != 0 && *(unsigned short*)((char*)shape + 4) != 0 &&
         (*(unsigned short*)((char*)shape + 6) -= 1) == 0)
         (**(void (***)(int))shape)(1);
 
@@ -3586,12 +3580,12 @@ extern "C" char FUN_00b54200(void* p)
 // @ 0x00b54300
 extern "C" void FUN_00b54300(void* a, void* b)
 {
-    if (g_167ecdc == 0)
+    if (gEditorCallbackObject == 0)
         return;
     int x = FUN_00b53940(a);
     int y = FUN_00b53940(b);
     if (x != 0 && y != 0)
-        g_167ecdc->d1df0((void*)x, (void*)y);
+        gEditorCallbackObject->d1df0((void*)x, (void*)y);
 }
 
 // @ 0x00b54340
@@ -3831,19 +3825,19 @@ void cPairMap::Insert(uint32_t a, uint32_t b, float c)
 
 // @ 0x00b54b80
 void FUN_00b54b80(void)
-{    if ((((int)(DAT_0167ed48 - DAT_0167ed44)) >> 3) > 0) {
-        int n = ((int)(DAT_0167ed48 - DAT_0167ed44)) >> 3;
-        SPListEntry* base = (SPListEntry*)DAT_0167ed44;
+{    if (gPendingObjectList.mpEnd - gPendingObjectList.mpBegin > 0) {
+        int n = gPendingObjectList.mpEnd - gPendingObjectList.mpBegin;
+        SPListEntry_s00b5_5680* base = gPendingObjectList.mpBegin;
         for (int i = 0; i < n; i++) {
             switch (base[i].mnType) {
             case 1:
                 base[i].mpObj->Destroy();
-                base = (SPListEntry*)DAT_0167ed44;
+                base = gPendingObjectList.mpBegin;
                 break;
             }
         }
-        int m = ((int)(DAT_0167ed48 - (uint8_t*)base)) >> 3;
-        DAT_0167ed48 = DAT_0167ed48 + (-m) * 8;
+        int m = gPendingObjectList.mpEnd - base;
+        gPendingObjectList.mpEnd = gPendingObjectList.mpEnd + (-m);
     }}
 
 extern "C" char g_1569c98[];
@@ -3904,7 +3898,7 @@ void* __cdecl FUN_00b54c40(ShapeObj* param_1, float param_2, ShapeReq* param_3)
         if (r == 0) {
             if (param_3 == 0)
                 return (void*)(uint32_t)r;
-            ext.x = DAT_0167ecf4; ext.y = DAT_0167ecf8; ext.z = DAT_0167ecfc;
+            ext.x = sZeroVector.x; ext.y = sZeroVector.y; ext.z = sZeroVector.z;
             if (param_3->mnFlags == 1) {
                 ext.x = (param_1->f70 + param_1->f7c) * DAT_01481064;
                 ext.y = (param_1->f80 + param_1->f74) * DAT_01481064;
@@ -3952,7 +3946,7 @@ void __stdcall FUN_00b56010(CellUpdateArg* arg)
     if (obj->GetType() == 0xe)
         obj = obj->mChild;
 
-    void* value = obj->mValue;
+    SPListObj* value = obj->mValue;
     if (value) {
         if (obj->mField04 != 0)
             obj->mField06++;
@@ -3960,12 +3954,12 @@ void __stdcall FUN_00b56010(CellUpdateArg* arg)
         SPListEntry_s00b5_5680 entry;
         entry.mnType = 1;
         entry.mpObj = value;
-        if (g_167ed44.mpEnd < g_167ed44.mpCap) {
-            SPListEntry_s00b5_5680* __restrict p = g_167ed44.mpEnd++;
+        if (gPendingObjectList.mpEnd < gPendingObjectList.mpCap) {
+            SPListEntry_s00b5_5680* __restrict p = gPendingObjectList.mpEnd++;
             if (p)
                 *p = entry;
         } else {
-            g_167ed44.Realloc(g_167ed44.mpEnd, &entry);
+            gPendingObjectList.Realloc(gPendingObjectList.mpEnd, &entry);
         }
     }
 }
@@ -4115,12 +4109,12 @@ void HkRefOwner::Remove(HkRangeSource* range)
 // @ 0x00b57bf0
 void __cdecl FUN_00b57bf0(void* a, void* b, float t)
 {
-    if (g_167ecdc_s00b5_6fe0 == 0)
+    if (gEditorCallbackObject == 0)
         return;
     void* ra = FUN_00b53940_s00b5_6fe0(a);
     void* rb = FUN_00b53940_s00b5_6fe0(b);
     if (ra != 0 && rb != 0)
-        ((HkWorld*)g_167ecdc_s00b5_6fe0)->AddPair(ra, rb, t);
+        ((HkWorld*)gEditorCallbackObject)->AddPair(ra, rb, t);
 }
 
 // @ 0x00b5a260
@@ -4178,7 +4172,7 @@ void __thiscall HavokSystem::FUN_00b5a410()
     cinfo.f1c = 0.0f;
     cinfo.b94 = 1;
     cinfo.b95 = DAT_01569a94;
-    cinfo.setBroadPhaseWorldSize(DAT_0156b6ec * DAT_013eb95c);
+    cinfo.setBroadPhaseWorldSize(gBroadPhaseWorldSize * DAT_013eb95c);
     cinfo.f70 = DAT_01569aa0;
     cinfo.f68 = DAT_01569a98;
     cinfo.f6c = DAT_01569a9c;
@@ -4242,7 +4236,7 @@ void __thiscall HavokSystem::FUN_00b5a410()
         FUN_00b54890((void*)((uint8_t*)obj + 4), buf, buf);
         FUN_00b54970((void*)((uint8_t*)obj + 0x1858), buf, buf);
     }
-    DAT_0167ecdc = obj;
+    gEditorCallbackObject = (CObj*)obj;
     FUN_010834f0(DAT_0167ecd0, obj);
 }
 
