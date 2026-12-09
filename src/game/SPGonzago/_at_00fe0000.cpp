@@ -39,6 +39,8 @@ char gBrushVarListTable[0xec];
 #include "SP/cTribe.h"
 #include "SP/cTribeData.h"
 #include "SP/cVehicleData.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "SPEditors/EditorHelpers.h"
 
 // ---- items of slice s00fe3b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int32_t     __cdecl GetUniverseContext();                  // 0x01021080
@@ -294,12 +296,10 @@ void* FUN_00b3d320();                                                 // 0xb3d32
 void* FUN_00b3d300(void);                                              // 0xb3d300 SP_NounManager
 void* SP_MessageServer(void);                                          // 0x67dcc0
 void* SP_App(void);                                                    // 0x67dd10
-void* FUN_00f473a0(unsigned sz, const char* f, int l, int a, int b, int c); // 0xf473a0 EAAllocate
 void __cdecl ForwardWindowMessage_7590(uint32_t a1, uint32_t a2);  // 0xfe7590
 void  FUN_00fe72b0();                                                  // 0xfe72b0
 void __cdecl RefreshNumbers_73c0();  // 0xfe73c0
 void __cdecl RefreshPips_74a0();  // 0xfe74a0
-void* FUN_00eec580(int a);                                             // 0xeec580
 int   FUN_005bf0e0(void* owner, void** out);                           // 0x5bf0e0 GetEditorPropertyList
 int   FUN_00410370(void* list, unsigned key, unsigned* out);           // 0x410370 TryGetUIntProperty
 void  FUN_00eb96a0(void* out, const void* src, const wchar_t* in);     // 0xeb96a0
@@ -1128,7 +1128,7 @@ void CBr::f76d0(int p)
     FUN_00410370(prop, 0x5888ef41, &out1);
     unsigned out2 = 0;
     FUN_00410370(prop, 0xcf837237, &out2);
-    int count = (int)FUN_00eec580((int)(out1 + 1));
+    int count = f_00eec580((int)(out1 + 1));
 
     wchar_t buf[0x20];
     IWinL* wB = (IWinL*)lay->FindWindowByID(0x7cd1550, 1);
@@ -1147,7 +1147,7 @@ void CBr::f76d0(int p)
     IWinL* wC = (IWinL*)lay->FindWindowByID(0x7cf8048, 1);
     if (wC != 0) {
         float hi = (float)count - DAT_01485720;
-        float lo = (float)(int)FUN_00eec580((int)out1);
+        float lo = (float)f_00eec580((int)out1);
         float base = (lo < hi) ? lo : hi;
         float frac = ((float)(int)out2 - base) / ((float)count - base);
         float t = (frac > DAT_01485720) ? DAT_01485720 : frac;
@@ -1194,7 +1194,7 @@ void CBr::f76d0(int p)
 // @ 0x00fe7b80
 void* CBr::f7b80()
 {
-    void* mem = FUN_00f473a0(0x9c, DAT_013ebc58, 0, 0, 0, 0);
+    void* mem = operator new[](0x9c, DAT_013ebc58, 0, 0, 0, 0);
     void* obj = 0;
     if (mem != 0) {
         obj = ((Fns*)mem)->g5a9080();

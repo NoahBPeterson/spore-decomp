@@ -49,6 +49,8 @@ using SP::cCommunity;
 using SP::cPropertyList;
 #include "EA/UTFWin/IWinProc.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "EA/Messaging/HandlerHelpers.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::UTFWin::IWinProc;
 
@@ -160,7 +162,6 @@ int           FUN_00700c80(float* a, float* b, float* c, float d, int e); // 0x0
 float*        __fastcall FUN_0041ea70(void* prop);             // 0x0041ea70
 float*        __fastcall FUN_0041e920(void* prop);             // 0x0041e920
 uint32_t      FUN_00458a40(void* p);                          // 0x00458a40
-void*         FUN_00f473a0(int size, const char* tag, int b, int c, int d, int e); // 0x00f473a0  EAAllocate
 struct CWinMgr { void* FindWindowByID(int id); };              // 0x00e012b0
 void*         FUN_00920090();                                 // 0x00920090
 void*         SimTicker();                                    // 0x00b3d330
@@ -307,8 +308,8 @@ struct SimSingleton { void* Init(); };                  // 0x00cc5a70 ctor helpe
 struct C20Obj { void clear(); };                       // 0x007b1950 ?clear@C20
 struct cTribeDisplayStrategy { void Deactivate(); };   // 0x00ccd050
 struct Obj1c8 { void Method(); };                       // 0x00bc21c0
-void* FUN_0067cac0(void);                            // 0x0067cac0  returns the UI hints manager singleton
-void  FUN_0067c830(void* self, uint32_t hash);       // 0x0067c830  thiscall, ret 4
+class cUIHints;
+cUIHints* FUN_0067cac0(void);                        // 0x0067cac0  returns the UI hints manager singleton
 void* SP_GetCamRotateTrigger();                      // 0x00cd3e60
 void  FUN_00b706a0(void* self, uint32_t hash);       // 0x00b706a0 (thiscall ret 4)
 void* FUN_0067de90(int a);                           // 0x0067de90
@@ -732,7 +733,6 @@ namespace SP {
 void* __cdecl FUN_005ecf80(void* in, uint32_t id);      // 0x005ecf80
 }
 namespace SP {
-void __cdecl FUN_00f47380(void* p);                     // 0x00f47380 operator delete[]
 }
 namespace SP {
 bool __cdecl FUN_0064f350(uint32_t group, uint32_t id, int mode);  // 0x0064f350
@@ -997,8 +997,6 @@ typedef float          f32;
 #define VT(p)   (*(void***)(p))
 #define MOPS(p) ((COps*)(p))
 struct COps {
-    void  FUN_00bc3110();                          // 0x00bc3110 cSPTimer::Stop
-    void  FUN_00bc3130();                          // 0x00bc3130 cSPTimer::Restart
     void* FUN_00bfc5f0();                          // 0x00bfc5f0 GetPlayerTribe
     void* FUN_00c90460();                          // 0x00c90460
     void* FUN_00c8e820();                          // 0x00c8e820 GetSlot0
@@ -1030,8 +1028,6 @@ void* __cdecl FUN_00b6f0c0(u32);                    // 0x00b6f0c0
 void  __cdecl FUN_00e398e0(u32, void*);             // 0x00e398e0
 void* __cdecl FUN_00b3d310(void*, u32);             // 0x00b3d310
 void  __cdecl FUN_00cd9660(void*);                  // 0x00cd9660
-void  __cdecl FUN_00f47380(void*);                  // 0x00f47380 operator_delete_array
-void* __cdecl FUN_00f473a0(u32, const char*, u32, u32, const char*, u32); // 0x00f473a0 operator_new
 void* __cdecl SP_RelationshipManager();  // 0x00b3d2c0 RelationshipManager
 s32   __cdecl FUN_00ac8fa0(u32, u32, u32);          // 0x00ac8fa0
 void  __cdecl FUN_00567e70(u32*, void*);            // 0x00567e70
@@ -1129,7 +1125,7 @@ public:
     Rec16* mpHistBegin;   // 0x40
     Rec16* mpHistEnd;     // 0x44
     u8     mPad048[0x10];
-    u8     mTimer[8];     // 0x58
+    SP::cSPTimer mTimer;  // 0x58  goal timer
 public:
     void FUN_00cdab10();                // 0x00cdab10 IncrementGoalProgress
     void FUN_00cdb3a0(u32, u32);        // 0x00cdb3a0
@@ -1626,7 +1622,8 @@ void* FUN_00b3d410();                                       // 0x00b3d410
 void* FUN_00b3d440();                                       // 0x00b3d440
 void* FUN_00b3d480();                                       // 0x00b3d480
 void* FUN_00b3d4f0(int);                                    // 0x00b3d4f0
-void* FUN_00b3d520();                                       // 0x00b3d520  GetGonzagoModelWorld
+void* FUN_00b3d520();                                       // 0x00b3d520  GetGonzagoModelWorld (the goto function 0x00cde660 still calls it so)
+void* __cdecl SP_GonzagoModelWorld();                       // 0x00b3d520 (defined in SPGonzagoAccessor.cpp)
 void* FUN_0067dcc0();                                       // 0x0067dcc0  MessageServer
 void* FUN_0067ddd0();                                       // 0x0067ddd0  EffectsManager
 void* FUN_0067dd00();                                       // 0x0067dd00  AppSystem
@@ -2200,7 +2197,7 @@ virtual void Update30(int ms);
                     void f_00b5e9a0(int ms); };
 cSubsysB5e* FUN_00b3d230_s00cd_ef00();
 void* GetCurrentGameMode_00b5b800();
-class cUIHints { public: void UpdateHints_0067c350(int a, int b); };
+class cUIHints { public: void UpdateHints_0067c350(int a, int b); void ActivateHint(unsigned int id); };  // ActivateHint 0x0067c830
 cUIHints* FUN_0067cac0_s00cd_ef00();
 struct cMissionLog { void f_00e2f270(int); };
 cMissionLog* FUN_00b3d4f0();
@@ -3826,7 +3823,6 @@ extern char VT_14775e8[];
 extern char VT_13eb938[];
 extern char VT_13eb394[];
 void __cdecl operator_delete_00f47380(void* p);
-void __cdecl FUN_00571db0(void* a, void* b, void* c, void* d, void* e);
 inline void Release1(void* p)
 {
     ((void (__thiscall*)(void*))(*(void***)p)[1])(p);
@@ -5266,7 +5262,7 @@ NOINLINE void cTribeModeStrategy::FUN_00cd53e0()
     if (((!ts || ts->mTests.mpNext == &ts->mTests) ||
          mp_230 != (void*)0x1654c08) &&
         mp_254 == 0) {
-        void* p = FUN_00f473a0(0x34, "Simulator", 0, 0, 0, 0);
+        void* p = operator new[](0x34, "Simulator", 0, 0, 0, 0);
         cRefBase* tp = p ? (cRefBase*)((CTexPreload*)p)->ctor(-1) : 0;
         cRefBase* old = mp_254;
         if (tp != old) {
@@ -5715,19 +5711,19 @@ void cTribeModeStrategy::F_cd6130(uint32_t id)
     if (id == 0x64e70b3) {
         if (esi != 0 && *(uint32_t*)(esi + 8) != 0x2e573ccf)
             return;
-        FUN_0067c830(FUN_0067cac0(), 0xb2a3fe9e);
+        FUN_0067cac0()->ActivateHint(0xb2a3fe9e);
         return;
     }
     if (id == 0x64d44f9) {
         if (esi != 0 && *(uint32_t*)(esi + 8) != 0xb3009745)
             return;
-        FUN_0067c830(FUN_0067cac0(), 0x2e573ccf);
+        FUN_0067cac0()->ActivateHint(0x2e573ccf);
         return;
     }
     if (id == 0x64c010f) {
         if (esi != 0 && *(uint32_t*)(esi + 8) != 0x508fccb5)
             return;
-        FUN_0067c830(FUN_0067cac0(), (uint32_t)SP_GetCamRotateTrigger());
+        FUN_0067cac0()->ActivateHint((uint32_t)SP_GetCamRotateTrigger());
         return;
     }
     if (id == 0x14363974) {
@@ -5754,7 +5750,7 @@ void cTribeModeStrategy::F_cd6130(uint32_t id)
     if (id == 0x83861976) {
         if (esi != 0 && *(uint32_t*)(esi + 8) != 0x255c3c16)
             return;
-        FUN_0067c830(FUN_0067cac0(), 0xb3009745);
+        FUN_0067cac0()->ActivateHint(0xb3009745);
         return;
     }
     if (id == 0x5ac72d7c) {
@@ -5768,25 +5764,25 @@ void cTribeModeStrategy::F_cd6130(uint32_t id)
         if (bl) {
             if (al) {
                 FUN_00b706a0(mp_394, 0x2d99d0b);
-                FUN_0067c830(FUN_0067cac0(), 0xf4ff7b8a);
+                FUN_0067cac0()->ActivateHint(0xf4ff7b8a);
                 return;
             } else {
                 FUN_00b706a0(mp_394, 0x391c432);
-                FUN_0067c830(FUN_0067cac0(), 0xa15bb8dd);
+                FUN_0067cac0()->ActivateHint(0xa15bb8dd);
                 return;
             }
         } else {
             if (!al)
                 return;
             FUN_00b706a0(mp_394, 0x69ba7f0d);
-            FUN_0067c830(FUN_0067cac0(), 0xccb2843a);
+            FUN_0067cac0()->ActivateHint(0xccb2843a);
             return;
         }
     }
     if (id == 0x53203528) {
         if (esi != 0 && *(uint32_t*)(esi + 8) != (uint32_t)SP_GetCamRotateTrigger())
             return;
-        FUN_0067c830(FUN_0067cac0(), 0x255c3c16);
+        FUN_0067cac0()->ActivateHint(0x255c3c16);
     }
 }
 
@@ -6309,11 +6305,11 @@ struct cTribeModeStrategy_s00cd_7d90 {
     uint8_t  m1a5[3];                   // +0x1a5..+0x1a7
     cGonzagoTimer mTimer2;              // +0x1a8..+0x1c7
     void*    mp1c8;                     // +0x1c8
-    void*    mp1cc;                     // +0x1cc
-    void*    mp1d0;                     // +0x1d0
-    void*    mp1d4;                     // +0x1d4
-    void*    mp1d8;                     // +0x1d8
-    void*    mp1dc;                     // +0x1dc
+    EA::Messaging::Server* mpMsgServer;      // +0x1cc  (the RemoveHandler arguments)
+    EA::Messaging::IHandler* mpHandler;      // +0x1d0
+    const unsigned int* mpMessageIds;        // +0x1d4
+    unsigned int mMessageCount;              // +0x1d8
+    int      mPriority;                      // +0x1dc
     uint32_t m1e0[0x48 / 4];            // +0x1e0..+0x227
     uint8_t  mb228;                     // +0x228
     uint8_t  m229[3];                   // +0x229..+0x22b
@@ -6394,10 +6390,10 @@ cTribeModeStrategy_s00cd_7d90::~cTribeModeStrategy_s00cd_7d90()
         Release1(sub);
     }
 
-    if (mp1cc) {
-        void* h = mp1cc;
-        mp1cc = 0;
-        FUN_00571db0(h, mp1d0, mp1d4, mp1d8, mp1dc);
+    if (mpMsgServer) {
+        EA::Messaging::Server* server = mpMsgServer;
+        mpMsgServer = 0;
+        EA::Messaging::RemoveHandler(server, mpHandler, mpMessageIds, mMessageCount, mPriority);
     }
 
     if (mp1c8) Release2(mp1c8);
@@ -6479,7 +6475,7 @@ void __fastcall FUN_00cd8e70(cTribeModeStrategy_s00cd_8e70* self)
             FUN_004010a0(tmp, 0x51aa76bb);
             uint32_t* s = (uint32_t*)FUN_005ecf80(tmp, 0x51aa76bb);
             s[1] = s[0];                       // eastl::wstring::assign(begin, end)
-            if (tmp[0] != 0) FUN_00f47380((void*)tmp[0]);
+            if (tmp[0] != 0) operator delete[]((void*)tmp[0]);
         }
     }
 
@@ -6565,7 +6561,7 @@ uint8_t __fastcall FUN_00cd92f0(void** self, void* range, const uint32_t* str)
             ok = 0;
         }
         ((void (__thiscall*)(void*, void*))(*(void***)self)[1])(self, text);
-        if (tmp[0] != 0) FUN_00f47380((void*)tmp[0]);
+        if (tmp[0] != 0) operator delete[]((void*)tmp[0]);
     }
     return ok;
 }
@@ -6623,7 +6619,7 @@ void Vec16::InsertOne(Elem16_s00cd_8e70* pos, Elem16_s00cd_8e70* v)
     }
     Elem16_s00cd_8e70* q = (Elem16_s00cd_8e70*)FUN_00cd5a40(pos, mpEnd, p + 1);
     FUN_00cd4540(pos, mpEnd, p + 1);
-    if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0) FUN_00f47380(mpBegin);
+    if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0) operator delete[](mpBegin);
     mpBegin = buf;
     mpEnd = q;
     mpCapacity = buf + cap;
@@ -6665,7 +6661,7 @@ void __fastcall FUN_00cd98e0(uint32_t index)
     if (!GetPropertyAsUint32Array(0x01581288, 0x895b917a, &count, &list)) return;
     if (count == 0 || index >= count) return;
     for (uint32_t n = *(uint32_t*)(list + index * 4); n != 0; --n) {
-        FUN_00f47380((void*)n);
+        operator delete[]((void*)n);
     }
 }
 }  // namespace SP
@@ -6830,7 +6826,7 @@ void cTribeModeStrategy_s00cd_9da0::UpgradePlayerTribe()
 // @ 0x00cdab10
 void cTribeModeStrategy_s00cd_ab10::FUN_00cdab10()
 {
-    MOPS((u8*)this + 0x58)->FUN_00bc3110();     // stop the goal timer
+    mTimer.Stop();
 
     void* noun = FUN_00b3d300();
     void* tribe = MOPS(noun)->FUN_00bfc5f0();
@@ -6990,7 +6986,7 @@ void cVec1c::FUN_00cdb1f0(Rec1c* pos, Rec1c* src)
     }
     u32 oldCount = (u32)((u8*)end - (u8*)mpBegin) / 0x1c;
     u32 newCap = oldCount == 0 ? 1 : oldCount * 2;
-    Rec1c* buf = (Rec1c*)FUN_00f473a0(newCap * 0x1c, "Simulator", 0, 0, "allocator.h", 0xd1);
+    Rec1c* buf = (Rec1c*)operator new[](newCap * 0x1c, "Simulator", 0, 0, "allocator.h", 0xd1);
     Rec1c* mid = (Rec1c*)FUN_00cd70c0(mpBegin, pos, buf);
     FUN_00cd6710(mpBegin, pos, buf);
     if (mid != 0)
@@ -6998,7 +6994,7 @@ void cVec1c::FUN_00cdb1f0(Rec1c* pos, Rec1c* src)
     Rec1c* newEnd = (Rec1c*)FUN_00cd70c0(pos, end, mid + 1);
     FUN_00cd6710(pos, end, mid + 1);
     if (mpBegin != 0 && *(u32*)((u8*)mpBegin - 4) != 0)
-        FUN_00f47380(mpBegin);
+        operator delete[](mpBegin);
     mpEnd = newEnd;
     mpBegin = buf;
     mpCap = (Rec1c*)((u8*)buf + newCap * 0x1c);
@@ -7019,7 +7015,7 @@ void cTribeModeStrategy_s00cd_ab10::FUN_00cdb3a0(u32 a1, u32 a2)
         if (obj != 0)
             ((void (__thiscall*)(void*))VT(obj)[1])(obj);
         ts->mF_10f0 += gF_01485720;
-        MOPS((u8*)this + 0x58)->FUN_00bc3130();
+        mTimer.Restart();
     }
 }
 
@@ -7046,7 +7042,7 @@ void cVec1c::FUN_00cdb430()
         FUN_00cdb1f0(end, &tmp);
         s32 rem = (s32)((u32)((u8*)tmp.mpCap - (u8*)tmp.mpBegin) & 0xfffffffe);
         if (rem > 2 && tmp.mpBegin != 0)
-            FUN_00f47380(tmp.mpBegin);
+            operator delete[](tmp.mpBegin);
     }
 }
 
@@ -7123,7 +7119,7 @@ void cVec14::FUN_00cdb6a0(cSPVector3_s00cd_ab10* pos, u32 count, cSPVector3_s00c
             newSize = newCap;
         cSPVector3_s00cd_ab10* buf = 0;
         if (newSize != 0)
-            buf = (cSPVector3_s00cd_ab10*)FUN_00f473a0(newSize * 0x14, "Simulator", 0, 0, "allocator.h", 0xd1);
+            buf = (cSPVector3_s00cd_ab10*)operator new[](newSize * 0x14, "Simulator", 0, 0, "allocator.h", 0xd1);
         u32 pre = (u32)((u8*)pos - (u8*)mpBegin);
         FUN_011e0744(buf, mpBegin, pre);
         cSPVector3_s00cd_ab10* mid = (cSPVector3_s00cd_ab10*)((u8*)buf + pre);
@@ -7131,7 +7127,7 @@ void cVec14::FUN_00cdb6a0(cSPVector3_s00cd_ab10* pos, u32 count, cSPVector3_s00c
         u32 post = (u32)((u8*)mpEnd - (u8*)pos);
         FUN_011e0744((u8*)mid + count * 0x14, pos, post);
         if (mpBegin != 0 && *(u32*)((u8*)mpBegin - 4) != 0)
-            FUN_00f47380(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = buf;
         mpEnd = (cSPVector3_s00cd_ab10*)((u8*)mid + post + count * 0x14);
         mpCap = (cSPVector3_s00cd_ab10*)((u8*)buf + newSize * 0x14);
@@ -8247,8 +8243,8 @@ void cModeSub::FUN_00cdec80(int msg, int kind)
         }
         else
         {
-            if (FUN_00b3d520())
-                ((cVtV18*)FUN_00b3d520())->v18(0, 3);
+            if (SP_GonzagoModelWorld())
+                ((cVtV18*)SP_GonzagoModelWorld())->v18(0, 3);
 
             cMode* mode = (cMode*)((cModeHdr*)this - 1);
             ((cSelf*)mode)->FUN_00cd54c0();
