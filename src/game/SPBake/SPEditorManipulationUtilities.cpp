@@ -6664,8 +6664,7 @@ int DefaultRefCounted_s0045_3250::Release()
 cSPVector3 operator/(const cSPVector3& v, const float& s)
 {
     float inv = 1.0f / s;
-    cSPVector3 r;
-    r.x = v.x * inv; r.y = v.y * inv; r.z = v.z * inv;
+    cSPVector3 r(v.x * inv, v.y * inv, v.z * inv);
     return r;
 }
 
