@@ -148,8 +148,6 @@ class cSPPlayMode : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::Mes
   void ToggleBaby(int);                                                  // dev only
 
  public:  // data (retail offsets)
-  bool mShowAnimInfo;                                          // 0x00c relaid!view:s00637f80 has mSleepB1c at 0x1c
-  bool mShowMomAnimInfo;                                       // 0x00d relaid!view:s00637f80 has mSleepB1d at 0x1d
   EA::AutoRefCount<SP::cSPPlayModeUI> mUI;                     // 0x010 relaid
   EA::AutoRefCount<EA::Swarm::cIVisualEffect> mSleepEffect;    // 0x014 relaid
   float mIdleTime;                                             // 0x018 relaid
@@ -178,14 +176,17 @@ class cSPPlayMode : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::Mes
   eastl::vector<EA::AutoRefCount<SP::cSPPlayMode_Creature>,eastl::sp_vector_allocator> mPlayModeCreatures; // 0x080 (dev 0x07c) relaid
   EA::AutoRefCount<SP::cPropertyList> mPlayModeConfigProperties; // 0x094 (dev 0x08c) relaid
   EA::AutoRefCount<SP::cTexturePreload> mPreloadList;          // 0x098 (dev 0x090) relaid
-  SP::SubModeParams_t mPlayModeParams;                         // 0x09c (dev 0x094) relaid
+  SP::SubModeParams_t mPlayModeParams;                         // 0x098 (dev 0x094) relaid
+  unsigned char mRetailPadA4[0xc];                             // 0x0b4 retail-only (see overrides/SP/cSPPlayMode.json)
   SP::PlayMode_Mode_t mCurrentMode;                            // 0x0b8 (dev 0x0b0) relaid
   bool mEnteringPlayMode;                                      // 0x0bc (dev 0x0b4) relaid
   SP::cSPPlayModeSubModeBase* mSubModes[4];                    // 0x0c0 (dev 0x0b8) relaid
-  SP::cSPPlayModeSubModeAction mActionMode;                    // 0x0d0 (dev 0x0c8) relaid
+  SP::cSPPlayModeSubModeAction mActionMode;                    // 0x0d8 (dev 0x0c8) relaid
+  unsigned char mRetailPadD8[0x10];                            // 0x1d8 retail-only (see overrides/SP/cSPPlayMode.json)
   SP::cSPPlayModeSubModePhoto mPhotoMode;                      // 0x1d0 (dev 0x1c0) relaid
   SP::cSPPlayModeSubModeDance mDanceMode;                      // 0x1180 (dev 0xfd8) relaid
-  SP::cSPPlayModeSubModeMovie mMovieMode;                      // 0x11f0 (dev 0x1048) relaid
+  SP::cSPPlayModeSubModeMovie mMovieMode;                      // 0x1208 (dev 0x1048) relaid
+  unsigned char mRetailPad3568[0x18];                          // retail-only, place not pinned (see overrides/SP/cSPPlayMode.json)
   SP::cSPPlayModeAnimation mAnimation;                         // 0x3550 (dev 0x132c) relaid
   SP::cAppModeEditorBase* mEditorBaseMode;                     // 0x35dc (dev 0x13b4) relaid
   SP::cSPPlayModeBGMgr mBackGroundMgr;                         // 0x35e0 (dev 0x13b8) relaid

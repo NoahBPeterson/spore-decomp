@@ -1,0 +1,32 @@
+{
+  "SP::cSPPlayMode": {
+    "remove": [
+      "mShowAnimInfo",
+      "mShowMomAnimInfo"
+    ],
+    "insert": [
+      {
+        "after": "mPlayModeParams",
+        "name": "mRetailPadA4",
+        "type": "unsigned char[0xc]",
+        "size": 12,
+        "desc": "arr:prim:unsigned char:12"
+      },
+      {
+        "after": "mActionMode",
+        "name": "mRetailPadD8",
+        "type": "unsigned char[0x10]",
+        "size": 16,
+        "desc": "arr:prim:unsigned char:16"
+      },
+      {
+        "after": "mMovieMode",
+        "name": "mRetailPad3568",
+        "type": "unsigned char[0x18]",
+        "size": 24,
+        "desc": "arr:prim:unsigned char:24"
+      }
+    ],
+    "evidence": "retail layout from byte-exact users in SPEditors/SPPlayMode.cpp: ClearMomStates 0x00628810 clears +0x1f/+0x20 (mMomCelebrating, mMomCrouching) and +0x34/+0x38 (their change times); SubModeAction view s00637f80 has mIdleTime at +0x14 and mCrouchingBabyID at +0x24; GetBabyPhotoMode 0x00628750 reads mBabyPhotoModes at +0x4e; cPreloadOwner reads mPreloadList at +0x94; so retail lacks the dev debug flags mShowAnimInfo/mShowMomAnimInfo and mUI is at +0x0c. SPSubModeBase 0x0063b270 reads SubModeParams_t::playMode at +0x24 (header 0x18): retail SubModeParams_t is 0xc larger, so mSubModes is at +0xc8 (HandleButton 0x00628d50 calls mSubModes[] at +0xc8) - mRetailPadA4 stands for those 0xc bytes until SubModeParams_t is fixed. cSPPlayModeUI view s00636560 has mPhotoMode at +0x1e8, 0x10 past mActionMode's header size (mRetailPadD8). ResetExpansionAnimWindow 0x006288f0 / SwitchToNextSetAnims 0x006288d0 call mAnimation's methods at +0x3588, SetAllBabySitState 0x0062ab80 reads mEditorBaseMode at +0x3614, W628940 0x00628940 calls mBackGroundMgr at +0x3618, and OnKeyDown 0x00628af0 reads mCurrentNumberOfBabies at +0x36d0, mLastEnvReactAnimID +0x36d4, mBabyIDs +0x36d8: everything from mAnimation on is 0x38 past the header, 0x18 of it not placed between mPhotoMode (+0x1e8) and mAnimation (mRetailPad3568; with the member alignments this puts mAnimation at +0x3588, checked byte-exact)."
+  }
+}
