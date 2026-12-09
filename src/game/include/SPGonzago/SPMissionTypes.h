@@ -498,7 +498,7 @@ struct SimGame {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7)
     void* f5180(int a);                                 // 0x01005180
 };
-struct GuildRecord {                                    // record behind SP::IntVector::mData
+struct GuildRecord {                                    // record behind SP::MissionIntVector::mData
     uint8_t mPad00[0x1c];
     int32_t mField1C;                                   // +0x1c
     float   mField20;                                   // +0x20

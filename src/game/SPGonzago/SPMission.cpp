@@ -1009,7 +1009,7 @@ void __thiscall cSPMission_s00c4_6ab0::FUN_00c46ab0()
         RelationshipManager()->RelGetRelation(empireId, GetPlayerEmpireID(), 0);
         ((cSPUILayout16*)cSPUILayoutCtor16())->Add();
     }
-    SP::IntVector* vec = (SP::IntVector*)((SimGame*)::SpaceGameGet())->f5180(7);
+    SP::MissionIntVector* vec = (SP::MissionIntVector*)((SimGame*)::SpaceGameGet())->f5180(7);
     vec->resize(8);
     *(u32*)(vec->mData + 0x1c) = mMissionId;
     u32 shifted = mFlags >> 3;
@@ -1353,7 +1353,7 @@ void cSPMission_s00c4_7a10::OnAccept()
     }
     ((MissionManager*)SP::GetMissionManager())->FUN_00feca20(this);
     pv101();
-    SP::IntVector* guild = (SP::IntVector*)((SimGame*)SP::SpaceGameGet())->f5180(5);
+    SP::MissionIntVector* guild = (SP::MissionIntVector*)((SimGame*)SP::SpaceGameGet())->f5180(5);
     guild->resize(0xc);
     float timer = pv60();
     ((GuildRecord*)guild->mData)->mField1C = mField78;

@@ -3112,7 +3112,7 @@ uint32_t Getb20(Model* model)
 }
 
 // @ 0x00743b50
-EngineRefPtr::RefPtr()
+EngineRefPtr::EngineRefPtr()
     : mpObject(0)
 {
 }

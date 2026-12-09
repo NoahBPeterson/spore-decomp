@@ -375,9 +375,9 @@ extern "C" float* __cdecl Matrix3FromQuaternion(float* dst, const float* q); // 
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
-using Simulator::Effect;
+using Simulator::SpatialEffect;
 using Simulator::tEffectInfo;
-using Simulator::EffectVec;
+using Simulator::SpatialEffectVector;
 struct Matrix33_s00c8_aa60 {
     float m0, m1, m2, m3, m4, m5, m6, m7, m8;
     void Assign(const float* src);   // 0x0041cb40
@@ -436,7 +436,7 @@ void SpatialA::Sync(int v)
 { (void)v; if (f64 != f7c) f64 = f7c; }
 
 // @ 0x00c888e0
-SpatialEffect* Simulator::cSpatialObject::FindEntry(int id)
+Simulator::SpatialEffect* Simulator::cSpatialObject::FindEntry(int id)
 {
     for (tEffectInfo* p = mEffects.pBegin; p != mEffects.pEnd; ++p) {
         if (p->mId == id)
@@ -699,7 +699,7 @@ void Simulator::cSpatialObject::DestroyEffect(int id, int transition)
 }
 
 // @ 0x00c8add0
-void Simulator::EffectVec::push_back_default()
+void Simulator::SpatialEffectVector::push_back_default()
 {    if (pEnd < pCap) {
         tEffectInfo* slot = pEnd;
         pEnd = slot + 1;
@@ -719,7 +719,7 @@ void Simulator::EffectVec::push_back_default()
 }
 
 // @ 0x00c8ae20
-SpatialEffect* Simulator::cSpatialObject::CreateEffectInternal(void* p2, int p3, void* p4, int p5)
+Simulator::SpatialEffect* Simulator::cSpatialObject::CreateEffectInternal(void* p2, int p3, void* p4, int p5)
 {
     SpatialEffect* local = 0;
     bool resolved = true;
@@ -850,7 +850,7 @@ void Simulator::cSpatialObject::DestroyAllEffects(int param)
 }
 
 // @ 0x00c8b130
-SpatialEffect* Simulator::cSpatialObject::CreateAndStartEffect(void* p2, int p3, void* p4)
+Simulator::SpatialEffect* Simulator::cSpatialObject::CreateAndStartEffect(void* p2, int p3, void* p4)
 {
     SpatialEffect* e = CreateEffectInternal(p2, p3, p4, 1);
     if (g_1695244[0] || e) {
@@ -865,7 +865,7 @@ SpatialEffect* Simulator::cSpatialObject::CreateAndStartEffect(void* p2, int p3,
 }
 
 // @ 0x00c8b1b0
-SpatialEffect* Simulator::cSpatialObject::sub_b1b0(void* p2, int p3, void* p4)
+Simulator::SpatialEffect* Simulator::cSpatialObject::sub_b1b0(void* p2, int p3, void* p4)
 {
     SpatialEffect* e = CreateEffectInternal(p2, p3, p4, 0);
     if (e) {
