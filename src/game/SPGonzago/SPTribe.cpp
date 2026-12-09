@@ -11,6 +11,7 @@ extern "C" char g_1695460[];
 #include <intrin.h>
 #include "game/types.h"
 #include "sse_helpers.h"
+#include "EA/IO/StreamAdapter.h"
 #include "SP/cTotemPole.h"
 #include <math.h>
 #include "SP/cTribe.h"
@@ -57,16 +58,6 @@ using SP::cReservationGrid;
 // ---- items of slice s00c8db30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3 { float x, y, z; };
 struct Vec6 { uint32_t w[6]; };
-namespace EA {
-namespace IO {
-bool ReadInt32(void* pStream, void* pData, unsigned int uCount, int nFlags);
-}
-}
-namespace EA {
-namespace IO {
-bool WriteUint32(void* pStream, const void* pData, unsigned int uCount, int nFlags);
-}
-}
 struct IOObject {
 virtual void  v00();
 virtual void v01();
@@ -74,7 +65,7 @@ virtual void v02();
 virtual void v03();
 virtual void  v04();
 virtual void v05();
-    virtual void* v06();                 // +0x18 -> EA::IO stream
+    virtual EA::IO::IStream* v06();      // +0x18 -> EA::IO stream
     virtual void  v07();                 // +0x1c -> finish hook
     virtual IOObject* v08();             // +0x20 -> reader/writer
 };
@@ -397,7 +388,7 @@ virtual void z08();
 virtual void z0c();
 virtual void z10();
 virtual void z14();
-    virtual void* GetStream();                              // 0x018
+    virtual EA::IO::IStream* GetStream();                   // 0x018
 };
 class cOutStream {
 public:
@@ -577,7 +568,6 @@ bool FUN_00c24560(cCreature* pCreature);                            // 0x00c2456
 bool FUN_00c005b0(cTribe* pTribe, void* pStream);                   // 0x00c005b0
 bool FUN_00b6e2d0(cTransformNode* pNode, void* pStream);            // 0x00b6e2d0
 bool FUN_00cee3d0(cTransformNode* pNode, void* pStream);            // 0x00cee3d0
-void* EA_WriteUint32(void* pStream, const uint32_t* pValue, int32_t nCount, int32_t nA);   // 0x0093aa70
 float g_fHotSpotValue = 1.0f;
 const char g_szSimulator[] = "Simulator";
 const char g_szAllocatorFile[] =
@@ -1458,7 +1448,6 @@ struct cSpear {
 extern "C" void  __cdecl FUN_00f47380(void* p);                                                              // operator delete[]
 extern "C" const char FUN_00_ALLOC_FILE[];                                                                   // EASTL allocator.h path string
 extern int DAT_0157b7d0;                                              // type descriptor handed to the serializer
-extern "C" void __cdecl FUN_0093aa70(void* stream, void* value, int n, int flag); // EA::IO::WriteUint32
 extern "C" void* __cdecl FUN_00f473a0(uint32_t n, const char* name, int a, int b, const char* file, int line); // operator new
 #define VF(p, off) (*(void**)((char*)(*(void**)p) + (off)))
 struct Vec3_s00c9_2a90 {
@@ -2200,11 +2189,10 @@ virtual void v10();
 virtual void v14();
 virtual void v18();
     virtual void v1c();                    // +0x1c (finish read)
-    virtual void* GetStream();             // +0x20
+    virtual EA::IO::IStream* GetStream();  // +0x20
     virtual void* GetStreamOwner();        // +0x24
     void ReadPositions(SpVector<Vector3_s00c9_47d0>* pOut);      // 0xc95780
 };
-void __cdecl ReadInt32(void* pStream, int* pValue, int count, int async);   // 0x93a780
 void __cdecl Vec3Vec_Reserve(SpVector<Vector3_s00c9_47d0>* pVector, unsigned n);       // 0x41e4d0
 void __cdecl ReadPositionValue(cResourceReader* pReader, Vector3_s00c9_47d0* pOut);    // 0xae2ed0
 struct cBubbleOwner {                 // sub-object at +0 of every bubble node
@@ -4118,7 +4106,7 @@ IOObject* __cdecl F8e310(IOObject* pStream, const uint32_t* pData)
 }
 
 // 0x00c8e3a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c8e3a0/s00c8e3a0.cpp
-IOObject* __cdecl F8e3a0(IOObject* pStream, uint32_t* pData)
+IOObject* __cdecl F8e3a0(IOObject* pStream, int32_t* pData)
 {
     EA::IO::ReadInt32(pStream->v08()->v06(), &pData[0], 1, 0);
     EA::IO::ReadInt32(pStream->v08()->v06(), &pData[1], 1, 0);
@@ -4861,7 +4849,7 @@ bool cTribe::Write(void* pStream)
 {
     cOutStream* pOut = (cOutStream*)pStream;
     uint32_t nMagic = 0x4f396a66;
-    EA_WriteUint32(pOut->GetHolder()->GetStream(), &nMagic, 1, 0);
+    EA::IO::WriteUint32(pOut->GetHolder()->GetStream(), &nMagic, 1, 0);
 
     bool bOk = false;
     if (FUN_00c005b0(this, pStream)) {
@@ -5751,7 +5739,7 @@ bool cSpear::Update()
 struct Raw_s00c92a90 {
     virtual void f00(); virtual void f04(); virtual void f08(); virtual void f0c();
     virtual void f10(); virtual void f14();
-    virtual void* GetRaw();                       // +0x18
+    virtual EA::IO::IStream* GetRaw();            // +0x18
 };
 struct Out_s00c92a90 {
     virtual void f00(); virtual void f04(); virtual void f08(); virtual void f0c();
@@ -5759,9 +5747,9 @@ struct Out_s00c92a90 {
     virtual void Done();                          // +0x1c
     virtual Raw_s00c92a90* GetStream();           // +0x20
 };
-static inline void WriteU32_s00c92a90(void* raw, unsigned int v)
+static inline void WriteU32_s00c92a90(EA::IO::IStream* raw, unsigned int v)
 {
-    FUN_0093aa70(raw, &v, 1, 0);
+    EA::IO::WriteUint32(raw, &v, 1, 0);
 }
 // @ 0x00c92a90
 void __cdecl FUN_00c92a90(void* p1, int** p2)
@@ -6610,7 +6598,7 @@ void __thiscall cResourceReader::ReadPositions(SpVector<Vector3_s00c9_47d0>* pOu
     pOut->erase(pOut->mpBegin, pOut->mpEnd);
 
     int count = 0;
-    ReadInt32(GetStream(), &count, 1, 0);
+    EA::IO::ReadInt32(GetStream(), &count, 1, 0);
     Vec3Vec_Reserve(pOut, count);
 
     const unsigned n = (unsigned)count;
