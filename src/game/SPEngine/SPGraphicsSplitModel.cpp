@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsSplitModel.obj.
 
 #include "game/types.h"
+#include "SP/SPEditorManipulationUtilities.h"
 #include <intrin.h>
 #include <math.h>
 #include <new>
@@ -11,7 +12,6 @@
 typedef unsigned int uint;
 
 // unnamed retail callees and globals (address in the comment)
-extern void __cdecl FUN_00436ce0(float* dst, const float* src);                                  // 0x00436ce0 (Vector3_Normalize)
 extern void FUN_00799320(float* dst, const float* src);                                          // 0x00799320
 extern void __cdecl EASTL_free(void* p);                                                         // 0x00f47380
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);
@@ -30,7 +30,6 @@ void operator delete(void* p);                                                  
 #define MOVE(d, s, n) memmove_thunk_11e0744((d), (s), (n))
 
 struct Vec2 { float x, y; };
-struct Vec3 { float x, y, z; };
 struct Vec4 { float x, y, z, w; };
 
 static inline void DoFree(void* p)
@@ -881,7 +880,7 @@ void FUN_00799090(int mode, float weight, int* srcA, int* srcB, int* dst)
 }
 
 // @ 0x00799110
-void FUN_00799110(int mode, float weight, const Vec3* srcA, const Vec3* srcB, Vec3* dst)
+void FUN_00799110(int mode, float weight, const cSPVector3* srcA, const cSPVector3* srcB, cSPVector3* dst)
 {
     switch (mode) {
     case 1: {
@@ -896,12 +895,12 @@ void FUN_00799110(int mode, float weight, const Vec3* srcA, const Vec3* srcB, Ve
     }
     case 2: {
         float invWeight = 1.0f - weight;
-        Vec3 blended;
+        cSPVector3 blended;
         blended.x = srcB->x * weight + srcA->x * invWeight;
         blended.y = srcB->y * weight + srcA->y * invWeight;
         blended.z = srcB->z * weight + srcA->z * invWeight;
-        Vec3 normalized;
-        FUN_00436ce0(&normalized.x, &blended.x);
+        cSPVector3 normalized;
+        Vector3_Normalize(&normalized, &blended);
         *dst = normalized;
         return;
     }
