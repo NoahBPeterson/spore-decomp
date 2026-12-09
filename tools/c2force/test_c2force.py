@@ -375,5 +375,37 @@ class ReturnReview(unittest.TestCase):
                           ("??$?8D@eastl@@YA_NABU?$basic_string@D@0@0@Z", "int")):
             self.assertEqual(RV.return_kind(sym)[0], kind, sym)
 
+
+class Renumber(unittest.TestCase):
+    G = "?g@@YAPAU?$Loc@$0BA@@@PAU1@@Z"       # a `$` in FUNC is never a name to renumber
+    L = ["corder %s tv27 < _j$24170 < $T27009 < _b32$24310 < _ids$" % G, "csplit %s _j$24170#1" % G]
+
+    def test_names(self):
+        self.assertEqual(C.dollar_names(self.L), ["_j$24170", "$T27009", "_b32$24310"])
+
+    def test_rename_keeps_func_and_swaps(self):
+        out = C.rename_lines(["corder %s _a$1 < _a$2" % self.G], {"_a$1": "_a$2", "_a$2": "_a$1"})
+        self.assertEqual(out, ["corder %s _a$2 < _a$1" % self.G])
+        out = C.rename_lines(self.L, {"_j$24170": "_j$24183"})
+        self.assertEqual(out[1], "csplit %s _j$24183#1" % self.G)
+
+    def test_listing(self):
+        asm = "_a$1 = 8\nf PROC\nf ENDP\n_j$24172 = -4\n_this$ = 8\n$T9 = -8\ng PROC\n"
+        self.assertEqual(C.listing_frame_names(asm, "g"), ["_j$24172", "$T9"])
+        self.assertEqual(C.listing_frame_names(asm, "h"), [])
+
+    def test_candidates(self):
+        old = C.dollar_names(self.L)
+        # _b32 is not in the listing (a register in the stock build): the shift two of three names fit is first
+        c = C.renumber_candidates(old, ["_j$24183", "$T27022", "$T27030", "_i$24171"], 3)
+        self.assertEqual(c[0][1], {"_j$24170": "_j$24183", "$T27009": "$T27022", "_b32$24310": "_b32$24323"})
+        # a piecewise shift (later numbers moved further) follows the uniform ones the listing supports
+        c = C.renumber_candidates(["_a$10", "$T50"], ["_a$12", "$T55"], 2)
+        self.assertIn({"_a$10": "_a$12", "$T50": "$T55"}, [m for _d, m in c])
+        self.assertTrue(all(m != {"_a$10": "_a$10", "$T50": "$T50"} for _d, m in c))
+        # no listing: plain uniform shifts, nearest first
+        self.assertEqual([m["_a$10"] for _d, m in C.renumber_candidates(["_a$10"], [], 2)],
+                         ["_a$11", "_a$9", "_a$12", "_a$8"])
+
 if __name__ == "__main__":
     unittest.main()

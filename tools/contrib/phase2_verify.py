@@ -18,6 +18,7 @@ Usage:
 import argparse
 import collections
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -25,6 +26,54 @@ import sys
 import tempfile
 
 ALLOWED_PREFIXES = ("src/game/", "match/slices/", "match/include/")
+
+
+PROGRESS_RE = re.compile(r"^(compiled \d+ / \d+\b|compiling \d+ objects\b|compile \d+s, compare \d+s|prebuild \S+: )")
+FAIL_CAP = 60
+
+
+def capped(lines, cap=FAIL_CAP, what="line(s)"):
+    """lines, at most cap of them, then how many were left out."""
+    lines = list(lines)
+    return lines[:cap] + ([f"... {len(lines) - cap} more {what} ({len(lines)} in all)"] if len(lines) > cap else [])
+
+
+def gate_failure_report(stdout, stderr, gate_rows):
+    """What a failed gate.py run said, without its progress lines: every failing row (address, file, reason, from the
+    gate's JSON, else from its stdout), compile errors, dropped matches, its summary, and stderr's last lines when it
+    wrote no rows at all (a crash)."""
+    out_lines = [ln for ln in stdout.splitlines() if not PROGRESS_RE.match(ln)]
+    rows = []
+    for r in gate_rows:
+        if r.get("tag") == "FAIL":
+            kind = " (%s)" % r["kind"] if r.get("kind") else ""
+            rows.append(f"FAIL 0x{r['va']}  {r['src']}{kind}  {r.get('result', '')}")
+            rows += [f"      target {t}" for t in r.get("targets") or []]
+    n_fail = sum(1 for r in gate_rows if r.get("tag") == "FAIL")
+    if not gate_rows:                      # no JSON: the rows as stdout printed them
+        rows = [ln for ln in out_lines if ln.startswith("FAIL ")]
+        n_fail = len(rows)
+    rep = [f"{n_fail} failing row(s):"] if n_fail else []
+    rep += capped(rows, what="failing-row line(s)")
+    comp, i = [], 0
+    while i < len(out_lines):              # COMPILE FAILED <src> and its log, up to the next row
+        if out_lines[i].startswith("COMPILE FAILED"):
+            j = i + 1
+            while j < len(out_lines) and not re.match(r"^(PASS|KNOWN|FAIL|EQUIV|COMPILE FAILED|DROPPED|dropped) ", out_lines[j]):
+                j += 1
+            comp += out_lines[i:min(j, i + 12)]
+            i = j
+        else:
+            i += 1
+    rep += capped(comp, what="compile-error line(s)")
+    rep += capped([ln for ln in out_lines if ln.startswith(("DROPPED ", "dropped "))], what="dropped row(s)")
+    tail = [ln for ln in out_lines if ln.strip() and not ln.startswith("      target ")
+            and not re.match(r"^(PASS|KNOWN|FAIL|EQUIV|COMPILE FAILED|DROPPED|dropped) ", ln)]
+    rep += [ln for ln in tail[-6:] if ln not in comp]          # the gate's own summary lines
+    err = [ln for ln in stderr.splitlines() if ln.strip() and not PROGRESS_RE.match(ln)]
+    if err and (not gate_rows or not n_fail):
+        rep += ["stderr:"] + ["  " + ln for ln in err[-20:]]
+    return rep
 
 
 def run(cmd, cwd, env=None, check=False):
@@ -438,8 +487,11 @@ def main():
                 os.unlink(rd_json_path)
         cleanup_ok = bool(rd_data.get("cleanup"))
         print(f"\n[3/8] Readability (tools/ci/readability.py): {'PASS (cleanup=True)' if cleanup_ok else 'FAIL (cleanup=False)'}")
-        for ln in rd.stdout.strip().splitlines()[:35]:
+        for ln in capped(rd.stdout.strip().splitlines(), 35 if cleanup_ok else 120):
             print("  " + ln)
+        if not rd_data and rd.stderr.strip():       # no JSON: readability.py itself failed, say why
+            for ln in rd.stderr.strip().splitlines()[-10:]:
+                print("  stderr: " + ln)
         if not cleanup_ok:
             failures.append("readability.py did not qualify as a cleanup (total did not drop or a function/preamble increased)")
 
@@ -447,8 +499,11 @@ def main():
         gt = run([py, "tools/ci/goto_check.py", base_sha, head_sha], cwd=repo, env=git_env)
         print("\n[4/8] Goto check (tools/ci/goto_check.py):", "PASS" if gt.returncode == 0 else "FAIL")
         if gt.stdout.strip():
-            for ln in gt.stdout.strip().splitlines()[:25]:
+            for ln in capped(gt.stdout.strip().splitlines(), 25 if gt.returncode == 0 else FAIL_CAP):
                 print("  " + ln)
+        if gt.returncode != 0 and not gt.stdout.strip():
+            for ln in gt.stderr.strip().splitlines()[-10:]:
+                print("  stderr: " + ln)
         if gt.returncode != 0:
             failures.append("goto_check.py failed")
 
@@ -480,12 +535,18 @@ def main():
             try:
                 g = run([py, "tools/ci/gate.py"] + manifests + ["--jobs", str(args.jobs), "--json", gate_json], cwd=repo)
                 print("  gate.py:", "PASS" if g.returncode == 0 else "FAIL")
-                for ln in (g.stdout + "\n" + g.stderr).strip().splitlines()[-20:]:
-                    print("    " + ln)
-                if g.returncode != 0:
-                    failures.append("gate.py failed")
                 if os.path.exists(gate_json) and os.path.getsize(gate_json):
-                    gate_rows = json.load(open(gate_json))
+                    try:
+                        gate_rows = json.load(open(gate_json))
+                    except ValueError:
+                        gate_rows = []
+                if g.returncode != 0:
+                    for ln in gate_failure_report(g.stdout, g.stderr, gate_rows):
+                        print("    " + ln)
+                    failures.append("gate.py failed")
+                else:                       # the summary, without the progress lines
+                    for ln in [x for x in g.stdout.strip().splitlines() if not PROGRESS_RE.match(x)][-4:]:
+                        print("    " + ln)
             finally:
                 if os.path.exists(gate_json):
                     os.unlink(gate_json)
@@ -599,10 +660,12 @@ def main():
                 os.unlink(um_json)
             lines = um.stdout.strip().splitlines()
             print("\n[8/8] Unmatched functions (tools/contrib/unmatched_check.py; CI does not check these):")
-            for ln in lines[:-1][:40]:
+            lines = [ln for ln in lines if not PROGRESS_RE.match(ln)]
+            um_cap = 40 if um.returncode == 0 else 120      # a failing run: (nearly) every flagged function
+            for ln in lines[:-1][:um_cap]:
                 print("  " + ln)
-            if len(lines) > 41:
-                print(f"  ... {len(lines) - 41} more lines (run tools/contrib/unmatched_check.py for all)")
+            if len(lines) > um_cap + 1:
+                print(f"  ... {len(lines) - um_cap - 1} more lines (run tools/contrib/unmatched_check.py for all)")
             if lines:
                 print("  " + lines[-1])
             if um_data is None:

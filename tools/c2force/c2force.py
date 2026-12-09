@@ -13,6 +13,9 @@ usage: c2force.py setup                       build work/toolchain/vc9sp1-force-
        c2force.py observe [-j N]              that check again: OBSERVE's sources build the same objects with stock cl
                                               and with the force compiler forcing nothing
        c2force.py check VA [VA..] [-v]        rebuild recorded rows (equivalent.txt, proof kind c2force) and compare
+       c2force.py renumber [VA..] [-n]        a recorded row whose forced build stopped matching because a header
+                                              gained a declaration (every `$N` in its names moved): find the new
+                                              numbers, rewrite the directive file when the whole check passes
        c2force.py try SRC SYM VA FLAGS.. --directives FILE [-v]   one forced build against the fingerprint
        c2force.py record SRC SYM VA FLAGS.. --directives FILE      try, then write the equivalent.txt row, the proof
                                               file and the directive file next to SRC (SRC relative to match/)
@@ -36,7 +39,7 @@ FUNC is c2's name of the function (`@FUN_0060c6d0@12`, `?f@C@@QAEXH@Z`). Derivin
 compiler's analysis tools (c2scope: `tools/c2force.py --asm-vs ORIG.s --write-directives F.c2force`); this file only
 replays them.
 """
-import argparse, hashlib, json, os, re, shutil, struct, subprocess, sys, tempfile
+import argparse, collections, hashlib, json, os, re, shutil, struct, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path[:0] = [os.path.join(ROOT, "tools", "ci"), os.path.join(ROOT, "tools", "matching")]
@@ -768,6 +771,151 @@ def check_row(row_file, src, sym, va, flags, fps, verbose=False, log=print):
     return st
 
 
+# A frame element's name carries the front end's symbol number (`_total$23872`, `$T27009`): it counts every symbol
+# of the translation unit, so a declaration added to a header the source includes moves every number after it and a
+# recorded directive that names one no longer applies. renumber finds the new numbers.
+DOLLAR_RE = re.compile(r"(?<![^\s<,])([^\s<,#]*\$[A-Za-z_]*)(\d+)(?=[#\s<,]|$)")
+
+
+def dollar_names(lines):
+    """the `$N` names of directive lines (FUNC, the mangled function name, is not looked at), in order of first use"""
+    out = []
+    for l in lines:
+        for m in DOLLAR_RE.finditer(l.split(None, 2)[2]):
+            if m.group(0) not in out:
+                out.append(m.group(0))
+    return out
+
+
+def rename_lines(lines, mapping):
+    """lines with every `$N` name replaced as mapping says, all at once (a swap of two names stays a swap)"""
+    out = []
+    for l in lines:
+        p = l.split(None, 2)
+        out.append("%s %s %s" % (p[0], p[1], DOLLAR_RE.sub(lambda m: mapping.get(m.group(0), m.group(0)), p[2])))
+    return out
+
+
+def listing_frame_names(text, sym):
+    """the `$N` names a /FAs listing declares for function sym (`_total$23880 = -4` before its PROC line)"""
+    names, block = [], []
+    for line in text.splitlines():
+        m = re.match(r"^(\S+)\s+(PROC|ENDP)\b", line)
+        if m:
+            if m.group(2) == "PROC" and m.group(1) == sym:
+                names = block
+            block = []
+            continue
+        m = re.match(r"^(\S*\$[A-Za-z_]*\d+) = ", line)
+        if m:
+            block.append(m.group(1))
+    return names
+
+
+def renumber_candidates(old, have, max_shift):
+    """Name mappings to try, likeliest first: (description, {old: new}). old: the directive file's `$N` names; have:
+    the names the stock listing declares in the function now (may be empty: then only uniform shifts are tried)."""
+    split = lambda n: (n[:len(n) - len(re.search(r"\d+$", n).group(0))], int(re.search(r"\d+$", n).group(0)))
+    olds = [split(n) for n in old]
+    by_base = {}
+    for n in have:
+        b, k = split(n)
+        by_base.setdefault(b, []).append(k)
+    out, seen = [], set()
+
+    def add(desc, mp):
+        key = tuple(sorted(mp.items()))
+        if key not in seen and any(a != b for a, b in mp.items()):
+            seen.add(key)
+            out.append((desc, mp))
+    shift = lambda d: {b + str(k): b + str(k + d) for b, k in olds}
+    if have:
+        # a uniform shift under which every name is one the function has now
+        # (a name the stock build keeps in a register is not in the listing, so shifts that fit most names follow)
+        votes = collections.Counter(d for b, k in olds for d in {k2 - k for k2 in by_base.get(b, [])})
+        for d in sorted(votes, key=lambda d: (-votes[d], abs(d))):
+            add("uniform shift %+d (%s in the listing)" % (
+                d, "every name is" if votes[d] == len(olds) else "%d of %d names are" % (votes[d], len(olds))), shift(d))
+        # piecewise: each name goes to a listing name with the same base; shifts never decrease as N rises (a
+        # declaration moves every later number by the same amount), nearest shift first
+        order = sorted(range(len(olds)), key=lambda i: olds[i][1])
+        opts = [sorted(by_base.get(olds[i][0], []), key=lambda k2: abs(k2 - olds[i][1])) for i in order]
+        if all(opts):
+            n = 0
+            stack = [((), None)]
+            while stack and n < 200:
+                picked, last = stack.pop()
+                if len(picked) == len(order):
+                    mp = {olds[i][0] + str(olds[i][1]): olds[i][0] + str(k2) for i, k2 in zip(order, picked)}
+                    if len(set(mp.values())) == len(mp):
+                        ds2 = sorted({k2 - olds[i][1] for i, k2 in zip(order, picked)})
+                        add("piecewise by base name, shifts %s" % ", ".join("%+d" % d for d in ds2), mp)
+                        n += 1
+                    continue
+                i = order[len(picked)]
+                for k2 in reversed(opts[len(picked)]):
+                    d = k2 - olds[i][1]
+                    if last is None or d >= last:
+                        stack.append((picked + (k2,), d))
+    for d in sorted([x for x in range(-max_shift, max_shift + 1) if x], key=lambda x: (abs(x), x < 0)):
+        add("uniform shift %+d" % d, shift(d))
+    return out
+
+
+def renumber(row_file, src, sym, va, flags, fps, max_shift=64, write=True, log=print):
+    """Repair a recorded row whose `$N` names moved. -> 'EQUIV' (nothing to do), 'RENUMBERED', or why not. The
+    directive file is rewritten only when the whole check (verify, as `check` runs it) passes with the new names;
+    only the numbers after `$` change, never a directive."""
+    st = check_row(row_file, src, sym, va, flags, fps, log=lambda *_a: None)
+    if st == "EQUIV":
+        return "EQUIV"
+    if not os.path.isfile(directives_path(row_file, va)) or "forced build does not match" not in st:
+        return "not a renumbering problem: " + st
+    dp = directives_path(row_file, va)
+    lines = [" ".join(p) for p in read_directives(dp)]
+    old = dollar_names(lines)
+    if not old:
+        return "no `$N` name in %s, so nothing to renumber: %s" % (os.path.relpath(dp, ROOT), st)
+    have = []
+    obj, _out = compile_stock(src, flags, listing=True)
+    if obj:
+        asm = os.path.join(os.path.dirname(obj), "stock.asm")
+        if os.path.isfile(asm):
+            have = listing_frame_names(read_text(asm), sym)
+        shutil.rmtree(os.path.dirname(obj), ignore_errors=True)
+    log("  %08x: names %s; the function's listing has %s" % (va, ", ".join(old), ", ".join(have) or "none (no listing)"))
+    cands = renumber_candidates(old, have, max_shift)
+    for n, (desc, mp) in enumerate(cands, 1):
+        if not forced_matches(src, sym, flags, rename_lines(lines, mp), fps[va]):
+            continue
+        log("  %08x: forced build matches with %s (candidate %d of %d): %s" % (
+            va, desc, n, len(cands), ", ".join("%s -> %s" % (a, b) for a, b in mp.items() if a != b)))
+        text = open(dp).read().splitlines(True)
+        new = []
+        for l in text:                              # comments and layout stay; only directive lines' names change
+            body = strip_comment(l)
+            if body and len(body.split(None, 2)) == 3:
+                p = body.split(None, 2)
+                i = l.index(p[2], l.index(p[1]) + len(p[1]))
+                l = l[:i] + DOLLAR_RE.sub(lambda m: mp.get(m.group(0), m.group(0)), p[2]) + l[i + len(p[2]):]
+            new.append(l)
+        fd, tmp = tempfile.mkstemp(suffix=".c2force", dir=os.path.join(ROOT, "work"))
+        with os.fdopen(fd, "w") as f:
+            f.write("".join(new))
+        try:
+            st2, _info = verify(src, sym, va, flags, tmp, fps[va], fps, log=lambda *_a: None)
+            if st2 != "EQUIV":                      # matches, but the full check objects (a refused directive, ..)
+                log("  %08x: not taken, the check says: %s" % (va, st2))
+                continue
+            if write:
+                shutil.copy(tmp, dp)
+        finally:
+            os.remove(tmp)
+        return "RENUMBERED"
+    return "no renumbering of %s makes the forced build match (%d tried, uniform shifts to +-%d): %s" % (
+        ", ".join(old), len(cands), max_shift, st)
+
+
 def all_rows():
     sys.path.insert(0, os.path.join(ROOT, "tools", "ci"))
     import gate
@@ -814,6 +962,11 @@ def main():
     c = sub.add_parser("check")
     c.add_argument("va", nargs="*", help="addresses (default: every c2force-equivalent row)")
     c.add_argument("-v", action="store_true")
+    rn = sub.add_parser("renumber", help="repair recorded rows whose `$N` names moved (a header gained a declaration)")
+    rn.add_argument("va", nargs="*", help="addresses (default: every c2force-equivalent row that names a `$N`)")
+    rn.add_argument("--max-shift", type=int, default=64, help="uniform shifts tried when the listing does not "
+                    "settle it (default 64 either way)")
+    rn.add_argument("-n", "--dry-run", action="store_true", help="report, do not rewrite the directive file")
     for name in ("try", "record"):
         t = sub.add_parser(name)
         t.add_argument("src", help="source, relative to match/ (as manifest rows write it)")
@@ -853,6 +1006,25 @@ def main():
             print("not c2force-equivalent rows: %s" % ", ".join("%08x" % v for v in sorted(want - found)))
         print("%d c2force-equivalent rows, %d failed" % (n, bad))
         return 1 if bad or not n or want - found else 0
+    if a.cmd == "renumber":
+        want, found = {int(v, 16) for v in a.va}, set()
+        bad = n = 0
+        for path, src, sym, va, flags in all_rows():
+            if want and va not in want:
+                continue
+            found.add(va)
+            dp = directives_path(path, va)
+            if not want and not (os.path.isfile(dp) and dollar_names([" ".join(p) for p in read_directives(dp)])):
+                continue
+            n += 1
+            st = renumber(path, src, sym, va, flags, fps, a.max_shift, not a.dry_run)
+            bad += st not in ("EQUIV", "RENUMBERED")
+            print("%-10s %08x  %s%s" % (st if st in ("EQUIV", "RENUMBERED") else "FAIL", va, src,
+                                        "" if st in ("EQUIV", "RENUMBERED") else "  " + st))
+        if want - found:
+            print("not c2force-equivalent rows: %s" % ", ".join("%08x" % v for v in sorted(want - found)))
+        print("%d row(s), %d could not be repaired%s" % (n, bad, " (dry run: nothing written)" if a.dry_run else ""))
+        return 1 if bad or want - found else 0
     va = int(a.va, 16)
     if va not in fps:
         sys.exit("no fingerprint for %08x" % va)
