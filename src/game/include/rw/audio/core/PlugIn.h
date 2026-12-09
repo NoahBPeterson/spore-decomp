@@ -54,11 +54,11 @@ class PlugIn {
   void SetDecay(float);                                                  // dev only, protected
   rw::audio::core::PlugInDescRunTime *const GetPlugInHandle() const;     // dev only
   static rw::audio::core::PlugIn * CreateInstance(void *, rw::audio::core::Voice *, rw::audio::core::PlugInDescRunTime *, rw::audio::core::PlugInConfig *, int); // dev only, private
-  void GetAttribute(int, float *) const;                                 // 0x0112cc80
+  void GetAttribute(int, float *) const;                                 // dev only
   void GetAttribute(int, double *) const;                                // dev only
-  void Event(int, void *);                                               // 0x0112ccc0
+  void Event(int, void *);                                               // dev only
   static int SetAttributeHandler(rw::audio::core::Command *);            // dev only, private
-  void SetAttribute(int, float);                                         // 0x0112ccf0
+  void SetAttribute(int, float);                                         // dev only
   void ExpelAfterDecay();                                                // dev only, protected
   void SetLatency(float);                                                // dev only, protected
   void SetOutputChannels(unsigned char);                                 // dev only, protected

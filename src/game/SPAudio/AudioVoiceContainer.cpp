@@ -20,19 +20,21 @@
 #include "EA/Thread/Thread.h"
 #include <stddef.h>
 
-#include "rw/audio/core/PlugIn.h"
-#include "rw/audio/core/PlugInConfig.h"
-#include "rw/audio/core/PlugInDescRunTime.h"
-#include "rw/audio/core/Voice.h"
-
 // ---- items of slice s00a33ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {
 namespace audio {
 namespace core {
-class System_s00a3_3ee0 { public:
-    void Enter();                                               // 0x0112c600
-    void Leave();                                               // 0x0112c620
-    PlugIn* GetMasteringVoice();                                // 0x00ff35d0
+struct PlugInDescRunTime_s00a3_3ee0 { char pad[0x28]; uint32_t guid; };   // guid at +0x28
+}
+}
+}
+namespace rw {
+namespace audio {
+namespace core {
+struct PlugInConfig_s00a3_3ee0 {
+    void* pConstructorParams;
+    PlugInDescRunTime_s00a3_3ee0* plugInHandle;
+    uint8_t outputChannels;
 };
 }
 }
@@ -40,7 +42,38 @@ class System_s00a3_3ee0 { public:
 namespace rw {
 namespace audio {
 namespace core {
-Voice* __cdecl CreateVoice(int flag, int numPlugins, PlugInConfig* configs, PlugIn*** outPlugins, System_s00a3_3ee0* sys);  // 0x0112e720
+class Voice_s00a3_3ee0 { public: void Release(); };                               // 0x0112e950
+}
+}
+}
+namespace rw {
+namespace audio {
+namespace core {
+struct PlugIn_s00a3_3ee0 {
+    char pad[0x10];
+    PlugInDescRunTime_s00a3_3ee0* mpDesc;                                  // +0x10
+    void Connect(int slot, void* value);                        // 0x0112ccc0
+    bool GetAttribute(int attr, float* out);                    // 0x0112cc80
+    bool SetAttribute(int attr, float value);                   // 0x0112ccf0
+};
+}
+}
+}
+namespace rw {
+namespace audio {
+namespace core {
+class System_s00a3_3ee0 { public:
+    void Enter();                                               // 0x0112c600
+    void Leave();                                               // 0x0112c620
+    PlugIn_s00a3_3ee0* GetMasteringVoice();                                // 0x00ff35d0
+};
+}
+}
+}
+namespace rw {
+namespace audio {
+namespace core {
+Voice_s00a3_3ee0* __cdecl CreateVoice(int flag, int numPlugins, PlugInConfig_s00a3_3ee0* configs, PlugIn_s00a3_3ee0*** outPlugins, System_s00a3_3ee0* sys);  // 0x0112e720
 }
 }
 }
@@ -57,7 +90,7 @@ struct tBinding_s00a3_3ee0 {
     uint32_t mPluginGUID;   // +8
     int      mAttribute;    // +0xc
     float    mDefault;      // +0x10
-    rw::audio::core::PlugIn*  mpPlugin;      // +0x14
+    rw::audio::core::PlugIn_s00a3_3ee0*  mpPlugin;      // +0x14
     bool     mbFirst;       // +0x18
     float    mLast;         // +0x1c
     uint32_t mFlags;        // +0x20
@@ -67,6 +100,16 @@ struct tBinding_s00a3_3ee0 {
 namespace EA {
 namespace Audio {
 class Submix_s00a3_3ee0;
+}
+}
+namespace EA {
+namespace Audio {
+template<class T> struct RawVec {
+    T* mpBegin; T* mpEnd; T* mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    T& operator[](int i) { return mpBegin[i]; }
+};
 }
 }
 namespace EA {
@@ -178,14 +221,62 @@ AudioSystem* __cdecl GetSystemAT();         // 0x00a206f0
 }
 namespace EA {
 namespace Audio {
+struct VoiceContainer_s00a3_3ee0 {
+    rw::audio::core::Voice_s00a3_3ee0*          mpVoice;                // +0
+    rw::audio::core::PlugIn_s00a3_3ee0**        mppPlugins;             // +4
+    RawVec<rw::audio::core::PlugInConfig_s00a3_3ee0> mChain;            // +8 (begin), +0xc (end), +0x10 (capacity)
+    char            pad14[0x184 - 0x14];
+    RawVec<tBinding_s00a3_3ee0> mBindings;             // +0x184 begin, +0x188 end, +0x18c capacity
+    char            pad190[0x8a0 - 0x190];
+    uint32_t*       mpSendBegin;            // +0x8a0
+    uint32_t*       mpSendEnd;              // +0x8a4
+    uint32_t*       mpSendCap;              // +0x8a8
+    uint32_t*       pad8ac;
+    uint32_t*       mpSendBuf;              // +0x8b0
+    char            pad8b4[0x8cc - 0x8b4];
+    uint32_t*       mpIdBegin;              // +0x8cc
+    uint32_t*       mpIdEnd;                // +0x8d0
+    uint32_t*       mpIdCap;                // +0x8d4
+    uint32_t*       pad8d8;
+    uint32_t*       mpIdBuf;                // +0x8dc
+    char            pad8e0[0x95c - 0x8e0];
+    bool            mbCreated;              // +0x95c
+    bool            mbConnected;            // +0x95d
+    char            pad95e[2];
+
+    VoiceContainer_s00a3_3ee0();
+    bool SetProperty(uint32_t prop, float value);  // 0x00a33ee0 (EA::Audio::VoiceContainer::SetProperty)
+    bool GetProperty(uint32_t prop, float* out);  // 0x00a33fd0 (EA::Audio::VoiceContainer::GetProperty)
+    void MaskPluginBindings(const uint32_t* props, int count);  // 0x00a340b0 (EA::Audio::VoiceContainer::MaskPluginBindings)
+    int  FindPluginIndex(uint32_t guid);  // 0x00a341e0 (EA::Audio::VoiceContainer::FindPluginIndex)
+    rw::audio::core::PlugIn_s00a3_3ee0* FindPlugin(uint32_t guid);  // 0x00a34230 (EA::Audio::VoiceContainer::FindPlugin)
+    rw::audio::core::PlugIn_s00a3_3ee0* FindPluginIndexById(uint32_t id);  // 0x00a34260 (EA::Audio::VoiceContainer::FindPluginIndexById)
+    bool Create(uint8_t flag);  // 0x00a342c0 (EA::Audio::VoiceContainer::Create)
+    void Destroy();  // 0x00a343e0 (EA::Audio::VoiceContainer::Destroy)
+    bool ConnectToMasteringVoice(rw::audio::core::PlugIn_s00a3_3ee0* plugin);  // 0x00a34440 (EA::Audio::VoiceContainer::ConnectToMasteringVoice)
+    bool DisconnectFromMasteringVoice(rw::audio::core::PlugIn_s00a3_3ee0* plugin);  // 0x00a34530 (EA::Audio::VoiceContainer::DisconnectFromMasteringVoice)
+    void DtorTail();
+    bool DisconnectFromSubmix(uint32_t submixId, rw::audio::core::PlugIn_s00a3_3ee0* plugin);
+    bool Disconnect();  // 0x00a34890 (EA::Audio::VoiceContainer::Disconnect)
+    bool ConnectToSubmix(uint32_t submixId, rw::audio::core::PlugIn_s00a3_3ee0* plugin);  // 0x00a34b50 (EA::Audio::VoiceContainer::ConnectToSubmix)
+    bool Connect();  // 0x00a21410 (EA::Audio::VoiceContainer::Connect)
+    bool Reconnect();  // 0x00a34c90 (EA::Audio::VoiceContainer::Reconnect)
+    bool AddPropertyBinding(uint32_t prop, uint32_t pluginId, uint32_t guid, int attr, const float* pDefault);
+    void SetSendId(uint32_t id);  // 0x00a34d70 (EA::Audio::VoiceContainer::SetSendId)
+    bool HasPropertyBinding(uint32_t prop);  // 0x00a33e90 (EA::Audio::VoiceContainer::HasPropertyBinding)
+};
+}
+}
+namespace EA {
+namespace Audio {
 struct HashSetRaw {                          // eastl hash set of PlugIn*, reached at Submix+0x160c
     uint32_t pad[1];
     uint32_t* mpBuckets;                     // +4
     uint32_t mnBucketCount;                  // +8
     uint32_t End() { uint32_t* p = mpBuckets + mnBucketCount; return *p; }
-    void* Find(uint32_t* outIter, rw::audio::core::PlugIn** key);                           // FUN_00a23ef0
+    void* Find(uint32_t* outIter, rw::audio::core::PlugIn_s00a3_3ee0** key);                           // FUN_00a23ef0
     void  Erase(uint32_t* outIter, uint32_t node, uint32_t bucket);        // FUN_00a23db0
-    void  Insert(uint32_t* outIter, rw::audio::core::PlugIn** key, uint32_t flag);          // FUN_00a26be0
+    void  Insert(uint32_t* outIter, rw::audio::core::PlugIn_s00a3_3ee0** key, uint32_t flag);          // FUN_00a26be0
 };
 }
 }
@@ -194,7 +285,7 @@ namespace Audio {
 class Submix_s00a3_3ee0 { public:
     void**          vtbl;
     char            pad4[0xc];
-    VoiceContainer  mVoiceContainer;         // +0x10
+    VoiceContainer_s00a3_3ee0  mVoiceContainer;         // +0x10
     char            pad970[4];
     uint32_t        mSendNameBegin;          // +0x974
     char            pad978[0x15fc - 0x978];
@@ -203,14 +294,14 @@ class Submix_s00a3_3ee0 { public:
     char            pad15fe[0x160c - 0x15fe];
     HashSetRaw      mSendPlugins;            // +0x160c
 
-    bool DisconnectSendFromSubmix(rw::audio::core::PlugIn* plugin);  // 0x00a34660 (EA::Audio::Submix::DisconnectSendFromSubmix)
-    bool ConnectSendToSubmix(rw::audio::core::PlugIn* plugin);  // 0x00a34a10 (EA::Audio::Submix::ConnectSendToSubmix)
+    bool DisconnectSendFromSubmix(rw::audio::core::PlugIn_s00a3_3ee0* plugin);  // 0x00a34660 (EA::Audio::Submix::DisconnectSendFromSubmix)
+    bool ConnectSendToSubmix(rw::audio::core::PlugIn_s00a3_3ee0* plugin);  // 0x00a34a10 (EA::Audio::Submix::ConnectSendToSubmix)
 };
 }
 }
 namespace EA {
 namespace Audio {
-static inline int ChainCount(const VoiceContainer* c) { return (int)(c->mPlugInChain.mpEnd - c->mPlugInChain.mpBegin); }
+static inline int ChainCount(const VoiceContainer_s00a3_3ee0* c) { return (int)(c->mChain.mpEnd - c->mChain.mpBegin); }
 }
 }
 namespace EA {
@@ -243,6 +334,24 @@ tBinding_s00a3_3ee0* __cdecl do_move_start(tBinding_s00a3_3ee0* first, tBinding_
 // ---- items of slice s00a32f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
 namespace Audio {
+struct Binding
+{
+    uint32_t mProperty;      // +0x00  property id the binding answers
+    uint32_t mPad04;         // +0x04
+    uint32_t mPad08;         // +0x08
+    uint32_t mCommand;       // +0x0c  audio-object command id
+    float    mValueB;        // +0x10  second candidate value (flag +0x20 bit 1)
+    uint32_t mpVoice;        // +0x14  non-null when the binding is live
+    uint8_t  mbAltPath;      // +0x18  selects the +0x1c value when set
+    uint8_t  mPad19[3];
+    float    mValueA;        // +0x1c  default value
+    uint8_t  mFlags20;       // +0x20  bit 0 = use mValueB, bit 1 = keep mValueA
+    uint8_t  mPad21[3];
+};
+}
+}
+namespace EA {
+namespace Audio {
 struct CoreSystem
 {
     void Lock();             // 0x0112c600
@@ -257,6 +366,27 @@ extern CoreSystem* gpCoreSystem;    // 0x016e61a8
 }
 namespace EA {
 namespace Audio {
+struct Voice
+{
+    void SetCommandComplete(uint32_t command, float value);   // 0x0112ccf0
+};
+}
+}
+namespace EA {
+namespace Audio {
+struct VoiceContainer_s00a3_2f20
+{
+    uint8_t  mPad0000[0x184];
+    Binding* mpBindingsBegin;    // +0x184
+    Binding* mpBindingsEnd;      // +0x188
+
+    void CommitBoundProperties();               // 0x00a33dc0
+    bool HasPropertyBinding(uint32_t property); // 0x00a33e90
+};
+}
+}
+namespace EA {
+namespace Audio {
 struct CoreSystemLock {
     CoreSystemLock() { if (gpCoreSystem) gpCoreSystem->Lock(); }
     ~CoreSystemLock() { if (gpCoreSystem) gpCoreSystem->Unlock(); }
@@ -267,9 +397,9 @@ struct CoreSystemLock {
 
 // @ 0x00a33dc0
 namespace EA { namespace Audio {
-void VoiceContainer::CommitBoundProperties()
+void VoiceContainer_s00a3_2f20::CommitBoundProperties()
 {
-    int count = (int)((char*)mBindings.mpEnd - (char*)mBindings.mpBegin) / 36;
+    int count = (int)((char*)mpBindingsEnd - (char*)mpBindingsBegin) / 36;
     if (count == 0)
         return;
     CoreSystemLock lock;
@@ -277,12 +407,12 @@ void VoiceContainer::CommitBoundProperties()
     int n = count;
     if (n > 0) {
         do {
-            tBinding* pBinding = (tBinding*)((char*)mBindings.mpBegin + offset);
-            if (pBinding->mpPlugin) {
-                if (!pBinding->mbFirst && !(pBinding->mFlags & 2))
-                    pBinding->mpPlugin->SetAttribute(pBinding->mAttribute, pBinding->mLast);
-                else if (pBinding->mFlags & 1)
-                    pBinding->mpPlugin->SetAttribute(pBinding->mAttribute, pBinding->mDefault);
+            Binding* pBinding = (Binding*)((char*)mpBindingsBegin + offset);
+            if (pBinding->mpVoice) {
+                if (!pBinding->mbAltPath && !(pBinding->mFlags20 & 2))
+                    ((Voice*)pBinding->mpVoice)->SetCommandComplete(pBinding->mCommand, pBinding->mValueA);
+                else if (pBinding->mFlags20 & 1)
+                    ((Voice*)pBinding->mpVoice)->SetCommandComplete(pBinding->mCommand, pBinding->mValueB);
             }
             offset += 36;
         } while (--n != 0);
@@ -292,12 +422,12 @@ void VoiceContainer::CommitBoundProperties()
 
 // @ 0x00a33e90
 namespace EA { namespace Audio {
-bool VoiceContainer::HasPropertyBinding(uint32_t property)
+bool VoiceContainer_s00a3_2f20::HasPropertyBinding(uint32_t property)
 {
-    int count = (int)(mBindings.mpEnd - mBindings.mpBegin);
+    int count = (int)(mpBindingsEnd - mpBindingsBegin);
     int i = 0;
     if (count > 0) {
-        tBinding* pBinding = mBindings.mpBegin;
+        Binding* pBinding = mpBindingsBegin;
         do {
             if (pBinding->mProperty == property)
                 return true;
@@ -311,12 +441,12 @@ bool VoiceContainer::HasPropertyBinding(uint32_t property)
 
 // @ 0x00a33ee0
 namespace EA { namespace Audio {
-bool VoiceContainer::SetProperty(uint32_t prop, float value)
+bool VoiceContainer_s00a3_3ee0::SetProperty(uint32_t prop, float value)
 {
     int n = mBindings.size();
     int i = 0;
     if (0 < n) {
-        tBinding* b = mBindings.mpBegin;
+        tBinding_s00a3_3ee0* b = mBindings.mpBegin;
         do {
             if (b->mProperty == prop) {
                 if (b->mpPlugin && !(b->mFlags & 2)) {
@@ -344,21 +474,21 @@ bool VoiceContainer::SetProperty(uint32_t prop, float value)
 
 // @ 0x00a33fd0
 namespace EA { namespace Audio {
-bool VoiceContainer::GetProperty(uint32_t prop, float& out)
+bool VoiceContainer_s00a3_3ee0::GetProperty(uint32_t prop, float* out)
 {
     int n = mBindings.size();
     int i = 0;
     if (0 < n) {
-        tBinding* b = mBindings.mpBegin;
+        tBinding_s00a3_3ee0* b = mBindings.mpBegin;
         do {
             if (b->mProperty == prop) {
                 if (b->mpPlugin) {
                     if (b->mbFirst == false) {
-                        out = b->mLast;
+                        *out = b->mLast;
                         return true;
                     }
                     ScopedLock lock;
-                    b->mpPlugin->GetAttribute(b->mAttribute, &out);
+                    b->mpPlugin->GetAttribute(b->mAttribute, out);
                     return true;
                 }
                 break;
@@ -373,7 +503,7 @@ bool VoiceContainer::GetProperty(uint32_t prop, float& out)
 
 // @ 0x00a340b0
 namespace EA { namespace Audio {
-void VoiceContainer::MaskPluginBindings(uint32_t* props, uint32_t count)
+void VoiceContainer_s00a3_3ee0::MaskPluginBindings(const uint32_t* props, int count)
 {
     int n = mBindings.size();
     if (0 < n) {
@@ -381,7 +511,7 @@ void VoiceContainer::MaskPluginBindings(uint32_t* props, uint32_t count)
         do {
             uint32_t* pf = (uint32_t*)((int)&mBindings.mpBegin->mFlags + off);
             *pf &= 0xfffffffd;
-            off += sizeof(tBinding);
+            off += sizeof(tBinding_s00a3_3ee0);
             --n;
         } while (n != 0);
     }
@@ -392,7 +522,7 @@ void VoiceContainer::MaskPluginBindings(uint32_t* props, uint32_t count)
         ++props;
         int i = 0;
         if (0 < n) {
-            tBinding* b = mBindings.mpBegin;
+            tBinding_s00a3_3ee0* b = mBindings.mpBegin;
             do {
                 if (b->mProperty == prop) {
                     b->mFlags |= 2;
@@ -412,15 +542,15 @@ void VoiceContainer::MaskPluginBindings(uint32_t* props, uint32_t count)
 
 // @ 0x00a341e0
 namespace EA { namespace Audio {
-uint32_t VoiceContainer::FindPluginIndex(uint32_t guid) const
+int VoiceContainer_s00a3_3ee0::FindPluginIndex(uint32_t guid)
 {
-    int n = mPlugInChain.size();
+    int n = mChain.size();
     uint32_t i = 0;
     if (n != 0) {
-        rw::audio::core::PlugInConfig* c = mPlugInChain.mpBegin;
+        rw::audio::core::PlugInConfig_s00a3_3ee0* c = mChain.mpBegin;
         do {
             if (c->plugInHandle->guid == guid)
-                return i;
+                return (int)i;
             ++i;
             ++c;
         } while (i < (uint32_t)n);
@@ -431,7 +561,7 @@ uint32_t VoiceContainer::FindPluginIndex(uint32_t guid) const
 
 // @ 0x00a34230
 namespace EA { namespace Audio {
-rw::audio::core::PlugIn* VoiceContainer::FindPlugin(uint32_t guid) const
+rw::audio::core::PlugIn_s00a3_3ee0* VoiceContainer_s00a3_3ee0::FindPlugin(uint32_t guid)
 {
     int i = FindPluginIndex(guid);
     if (i < 0)
@@ -442,17 +572,17 @@ rw::audio::core::PlugIn* VoiceContainer::FindPlugin(uint32_t guid) const
 
 // @ 0x00a34260
 namespace EA { namespace Audio {
-static inline int FindPluginIdIndex_00a34260(const VoiceContainer* self, uint32_t id)
+static inline int FindPluginIdIndex_00a34260(VoiceContainer_s00a3_3ee0* self, uint32_t id)
 {
-    int n = self->mPlugInChain.size();
+    int n = self->mChain.size();
     for (int i = 0; i < n; ++i) {
-        if (self->mPluginIds.mpBegin[i] == id)
+        if (self->mpIdBegin[i] == id)
             return i;
     }
     return -1;
 }
 
-rw::audio::core::PlugIn* VoiceContainer::FindPluginIndexById(uint32_t id) const
+rw::audio::core::PlugIn_s00a3_3ee0* VoiceContainer_s00a3_3ee0::FindPluginIndexById(uint32_t id)
 {
     int i = FindPluginIdIndex_00a34260(this, id);
     if (i < 0)
@@ -463,16 +593,16 @@ rw::audio::core::PlugIn* VoiceContainer::FindPluginIndexById(uint32_t id) const
 
 // @ 0x00a342c0
 namespace EA { namespace Audio {
-bool VoiceContainer::Create(uint8_t flag)
+bool VoiceContainer_s00a3_3ee0::Create(uint8_t flag)
 {
     mbConnected = false;
     ScopedLock lock;
-    mpVoice = rw::audio::core::CreateVoice(flag, ChainCount(this), mPlugInChain.mpBegin, &mppPlugins, g_pAudioSystem_s00a3_3ee0);
+    mpVoice = rw::audio::core::CreateVoice(flag, ChainCount(this), mChain.mpBegin, &mppPlugins, g_pAudioSystem_s00a3_3ee0);
     if (!mpVoice)
         return false;
     int n = mBindings.size();
     for (int i = 0; i < n; ++i) {
-        tBinding* b = &mBindings.mpBegin[i];
+        tBinding_s00a3_3ee0* b = &mBindings.mpBegin[i];
         b->mpPlugin = FindPluginIndexById(b->mPluginId);
     }
     mbCreated = true;
@@ -482,14 +612,14 @@ bool VoiceContainer::Create(uint8_t flag)
 
 // @ 0x00a343e0
 namespace EA { namespace Audio {
-void VoiceContainer::Destroy()
+void VoiceContainer_s00a3_3ee0::Destroy()
 {
     int n = mBindings.size();
     if (n > 0) {
         int off = 0;
         do {
-            *(rw::audio::core::PlugIn**)((int)&mBindings.mpBegin->mpPlugin + off) = 0;
-            off += sizeof(tBinding);
+            *(rw::audio::core::PlugIn_s00a3_3ee0**)((int)&mBindings.mpBegin->mpPlugin + off) = 0;
+            off += sizeof(tBinding_s00a3_3ee0);
         } while (--n);
     }
     if (mpVoice) {
@@ -502,70 +632,70 @@ void VoiceContainer::Destroy()
 
 // @ 0x00a34440
 namespace EA { namespace Audio {
-bool VoiceContainer::ConnectToMasteringVoice(rw::audio::core::PlugIn* plugin)
+bool VoiceContainer_s00a3_3ee0::ConnectToMasteringVoice(rw::audio::core::PlugIn_s00a3_3ee0* plugin)
 {
     rw::audio::core::System_s00a3_3ee0* sys = g_pAudioSystem_s00a3_3ee0;
     if (!sys)
         return false;
     if (!plugin) {
-        if (mPlugInChain.empty())
+        if (mChain.empty())
             return false;
-        int n = mPlugInChain.size();
-        rw::audio::core::PlugIn* last = mppPlugins[n - 1];
-        if (mPlugInChain.mpBegin[n - 1].plugInHandle->guid != kGuidSend)
+        int n = mChain.size();
+        rw::audio::core::PlugIn_s00a3_3ee0* last = mppPlugins[n - 1];
+        if (mChain[n - 1].plugInHandle->guid != kGuidSend)
             return false;
         plugin = last;
     }
     ScopedLock lock;
-    rw::audio::core::PlugIn* master = sys->GetMasteringVoice();
-    plugin->Event(0, &master);
+    rw::audio::core::PlugIn_s00a3_3ee0* master = sys->GetMasteringVoice();
+    plugin->Connect(0, &master);
     return true;
 }
 }}  // namespace EA::Audio
 
 // @ 0x00a34530
 namespace EA { namespace Audio {
-bool VoiceContainer::DisconnectFromMasteringVoice(rw::audio::core::PlugIn* plugin)
+bool VoiceContainer_s00a3_3ee0::DisconnectFromMasteringVoice(rw::audio::core::PlugIn_s00a3_3ee0* plugin)
 {
     rw::audio::core::System_s00a3_3ee0* sys = g_pAudioSystem_s00a3_3ee0;
     if (!sys)
         return false;
     if (!plugin) {
-        if (mPlugInChain.empty())
+        if (mChain.empty())
             return false;
-        int n = mPlugInChain.size();
-        rw::audio::core::PlugIn* last = mppPlugins[n - 1];
-        if (mPlugInChain.mpBegin[n - 1].plugInHandle->guid != kGuidSend)
+        int n = mChain.size();
+        rw::audio::core::PlugIn_s00a3_3ee0* last = mppPlugins[n - 1];
+        if (mChain[n - 1].plugInHandle->guid != kGuidSend)
             return false;
         plugin = last;
     }
     ScopedLock lock;
-    rw::audio::core::PlugIn* none = 0;
-    plugin->Event(0, &none);
+    rw::audio::core::PlugIn_s00a3_3ee0* none = 0;
+    plugin->Connect(0, &none);
     return true;
 }
 }}  // namespace EA::Audio
 
 // @ 0x00a34620
 namespace EA { namespace Audio {
-VoiceContainer::~VoiceContainer()
+void VoiceContainer_s00a3_3ee0::DtorTail()
 {
-    uint32_t* p = mPluginIds.mpBegin;
-    if (p && p != mPluginIds.mpPoolBegin)
+    uint32_t* p = mpIdBegin;
+    if (p && p != mpIdBuf)
         operator delete(p);
-    p = mSendIds.mpBegin;
-    if (p && p != mSendIds.mpPoolBegin)
+    p = mpSendBegin;
+    if (p && p != mpSendBuf)
         operator delete(p);
 }
 }}  // namespace EA::Audio
 
 // @ 0x00a34660
 namespace EA { namespace Audio {
-bool Submix_s00a3_3ee0::DisconnectSendFromSubmix(rw::audio::core::PlugIn* plugin)
+bool Submix_s00a3_3ee0::DisconnectSendFromSubmix(rw::audio::core::PlugIn_s00a3_3ee0* plugin)
 {
     if (!plugin)
         return false;
-    if (plugin->mpPlugInDescRunTime->guid != kGuidSend)
+    if (plugin->mpDesc->guid != kGuidSend)
         return false;
     uint32_t it[2];
     mSendPlugins.Find(it, &plugin);
@@ -576,8 +706,8 @@ bool Submix_s00a3_3ee0::DisconnectSendFromSubmix(rw::audio::core::PlugIn* plugin
     ((Fn)vtbl[1])(this);
     {
         ScopedLock lock;
-        rw::audio::core::PlugIn* none = 0;
-        plugin->Event(0, &none);
+        rw::audio::core::PlugIn_s00a3_3ee0* none = 0;
+        plugin->Connect(0, &none);
     }
     return true;
 }
@@ -585,24 +715,24 @@ bool Submix_s00a3_3ee0::DisconnectSendFromSubmix(rw::audio::core::PlugIn* plugin
 
 // @ 0x00a34760
 namespace EA { namespace Audio {
-VoiceContainer::VoiceContainer()
+VoiceContainer_s00a3_3ee0::VoiceContainer_s00a3_3ee0()
 {
     mpVoice = 0;
     mppPlugins = 0;
-    mPlugInChain.mpEnd = mPlugInChain.GetBuffer();
-    mPlugInChain.mpBegin = mPlugInChain.mpEnd;
-    mPlugInChain.mpCapacity = mPlugInChain.mpEnd + 30;
-    mBindings.mpBegin = mBindings.GetBuffer();
+    mChain.mpEnd = (rw::audio::core::PlugInConfig_s00a3_3ee0*)((char*)this + 0x1c);
+    mChain.mpBegin = mChain.mpEnd;
+    mChain.mpCapacity = (rw::audio::core::PlugInConfig_s00a3_3ee0*)((char*)mChain.mpEnd + 0x168);
+    mBindings.mpBegin = (tBinding_s00a3_3ee0*)((char*)this + 0x198);
     mBindings.mpEnd = mBindings.mpBegin;
-    mBindings.mpCapacity = mBindings.mpBegin + 50;
-    mSendIds.mpPoolBegin = mSendIds.mBuffer;
-    mSendIds.mpEnd = mSendIds.mBuffer;
-    mSendIds.mpBegin = mSendIds.mBuffer;
-    mSendIds.mpCapacity = mSendIds.mpBegin + 5;
-    mPluginIds.mpPoolBegin = mPluginIds.mBuffer;
-    mPluginIds.mpEnd = mPluginIds.mBuffer;
-    mPluginIds.mpBegin = mPluginIds.mBuffer;
-    mPluginIds.mpCapacity = mPluginIds.mpBegin + 30;
+    mBindings.mpCapacity = (tBinding_s00a3_3ee0*)((char*)mBindings.mpBegin + 0x708);
+    mpSendBuf = (uint32_t*)((char*)this + 0x8b8);
+    mpSendEnd = mpSendBuf;
+    mpSendBegin = mpSendBuf;
+    mpSendCap = (uint32_t*)((char*)mpSendBuf + 0x14);
+    mpIdBuf = (uint32_t*)((char*)this + 0x8e4);
+    mpIdEnd = mpIdBuf;
+    mpIdBegin = mpIdBuf;
+    mpIdCap = (uint32_t*)((char*)mpIdBuf + 0x78);
     mbCreated = false;
     mbConnected = false;
 }
@@ -610,16 +740,16 @@ VoiceContainer::VoiceContainer()
 
 // @ 0x00a347f0
 namespace EA { namespace Audio {
-bool VoiceContainer::DisconnectFromSubmix(uint32_t submixId, rw::audio::core::PlugIn* plugin)
+bool VoiceContainer_s00a3_3ee0::DisconnectFromSubmix(uint32_t submixId, rw::audio::core::PlugIn_s00a3_3ee0* plugin)
 {
     mbConnected = false;
     if (submixId == 0)
         submixId = 0xf1cc1687;
     if (!plugin) {
-        if (mPlugInChain.empty())
+        if (mChain.empty())
             return false;
-        int n = mPlugInChain.size();
-        if (mPlugInChain.mpBegin[n - 1].plugInHandle->guid != kGuidSend)
+        int n = mChain.size();
+        if (mChain.mpBegin[n - 1].plugInHandle->guid != kGuidSend)
             return false;
         plugin = mppPlugins[n - 1];
         if (!plugin)
@@ -635,20 +765,20 @@ bool VoiceContainer::DisconnectFromSubmix(uint32_t submixId, rw::audio::core::Pl
 
 // @ 0x00a34890
 namespace EA { namespace Audio {
-bool VoiceContainer::Disconnect()
+bool VoiceContainer_s00a3_3ee0::Disconnect()
 {
     bool ok = true;
     if (mbConnected) {
-        int n = mPlugInChain.size();
+        int n = mChain.size();
         int i = 0;
         if (0 < n) {
             int k = 0;
             int off = 0;
             do {
-                if (((rw::audio::core::PlugInConfig*)((char*)mPlugInChain.mpBegin + off))->plugInHandle->guid == kGuidSend) {
-                    uint32_t id = *(uint32_t*)(k + (int)mSendIds.mpBegin);
+                if (((rw::audio::core::PlugInConfig_s00a3_3ee0*)((char*)mChain.mpBegin + off))->plugInHandle->guid == kGuidSend) {
+                    uint32_t id = *(uint32_t*)(k + (int)mpSendBegin);
                     k += 4;
-                    rw::audio::core::PlugIn* plug = mppPlugins[i];
+                    rw::audio::core::PlugIn_s00a3_3ee0* plug = mppPlugins[i];
                     ok &= DisconnectFromSubmix(id, plug);
                 }
                 off += 0xc;
@@ -698,11 +828,11 @@ void BindingVector::DoInsertValue(tBinding_s00a3_3ee0* position, const tBinding_
 
 // @ 0x00a34a10
 namespace EA { namespace Audio {
-bool Submix_s00a3_3ee0::ConnectSendToSubmix(rw::audio::core::PlugIn* plugin)
+bool Submix_s00a3_3ee0::ConnectSendToSubmix(rw::audio::core::PlugIn_s00a3_3ee0* plugin)
 {
     if (!plugin)
         return false;
-    if (plugin->mpPlugInDescRunTime->guid != kGuidSend)
+    if (plugin->mpDesc->guid != kGuidSend)
         return false;
     uint32_t it[2];
     mSendPlugins.Find(it, &plugin);
@@ -711,7 +841,7 @@ bool Submix_s00a3_3ee0::ConnectSendToSubmix(rw::audio::core::PlugIn* plugin)
     mSendPlugins.Insert(it, &plugin, 0);
     typedef void (__thiscall *Fn)(Submix_s00a3_3ee0*);
     ((Fn)vtbl[0])(this);
-    rw::audio::core::PlugIn* target = 0;
+    rw::audio::core::PlugIn_s00a3_3ee0* target = 0;
     if (!mbSendsEnabled) {
         target = *mVoiceContainer.mppPlugins;
     } else if (mbDefaultToMasterIfDisabled) {
@@ -721,7 +851,7 @@ bool Submix_s00a3_3ee0::ConnectSendToSubmix(rw::audio::core::PlugIn* plugin)
     }
     {
         ScopedLock lock;
-        plugin->Event(0, &target);
+        plugin->Connect(0, &target);
     }
     return true;
 }
@@ -729,13 +859,13 @@ bool Submix_s00a3_3ee0::ConnectSendToSubmix(rw::audio::core::PlugIn* plugin)
 
 // @ 0x00a34b50
 namespace EA { namespace Audio {
-bool VoiceContainer::ConnectToSubmix(uint32_t submixId, rw::audio::core::PlugIn* plugin)
+bool VoiceContainer_s00a3_3ee0::ConnectToSubmix(uint32_t submixId, rw::audio::core::PlugIn_s00a3_3ee0* plugin)
 {
     if (submixId == 0)
         submixId = 0xf1cc1687;
     if (!plugin) {
-        int n = mPlugInChain.size();
-        if (mPlugInChain.mpBegin[n - 1].plugInHandle->guid != kGuidSend)
+        int n = mChain.size();
+        if (mChain[n - 1].plugInHandle->guid != kGuidSend)
             return false;
         plugin = mppPlugins[n - 1];
         if (!plugin)
@@ -744,7 +874,7 @@ bool VoiceContainer::ConnectToSubmix(uint32_t submixId, rw::audio::core::PlugIn*
     Submix_s00a3_3ee0* sm = GetSystemAT()->GetSubmix(submixId);
     if (!sm)
         return ConnectToMasteringVoice(plugin);
-    if (sm->mVoiceContainer.mPlugInChain.mpBegin->plugInHandle->guid != kGuidSubmix)
+    if (sm->mVoiceContainer.mChain.mpBegin->plugInHandle->guid != kGuidSubmix)
         return false;
     sm->ConnectSendToSubmix(plugin);
     mbConnected = true;
@@ -754,17 +884,17 @@ bool VoiceContainer::ConnectToSubmix(uint32_t submixId, rw::audio::core::PlugIn*
 
 // @ 0x00a34bf0
 namespace EA { namespace Audio {
-bool VoiceContainer::Connect()
+bool VoiceContainer_s00a3_3ee0::Connect()
 {
-    int n = mPlugInChain.size();
+    int n = mChain.size();
     int i = 0;
     bool ok = true;
     if (0 < n) {
         int k = 0;
         int off = 0;
         do {
-            if (((rw::audio::core::PlugInConfig*)((char*)mPlugInChain.mpBegin + off))->plugInHandle->guid == kGuidSend) {
-                uint32_t id = *(uint32_t*)(k + (int)mSendIds.mpBegin);
+            if (((rw::audio::core::PlugInConfig_s00a3_3ee0*)((char*)mChain.mpBegin + off))->plugInHandle->guid == kGuidSend) {
+                uint32_t id = *(uint32_t*)(k + (int)mpSendBegin);
                 k += 4;
                 ok &= ConnectToSubmix(id, mppPlugins[i]);
             }
@@ -779,7 +909,7 @@ bool VoiceContainer::Connect()
 
 // @ 0x00a34c90
 namespace EA { namespace Audio {
-bool VoiceContainer::Reconnect()
+bool VoiceContainer_s00a3_3ee0::Reconnect()
 {
     bool r = true;
     if (mbConnected) {
@@ -792,7 +922,7 @@ bool VoiceContainer::Reconnect()
 
 // @ 0x00a34cb0
 namespace EA { namespace Audio {
-bool VoiceContainer::AddPropertyBinding(uint32_t prop, uint32_t pluginId, uint32_t guid, int attr, float* pDefault)
+bool VoiceContainer_s00a3_3ee0::AddPropertyBinding(uint32_t prop, uint32_t pluginId, uint32_t guid, int attr, const float* pDefault)
 {
     if (HasPropertyBinding(prop))
         return false;
@@ -815,7 +945,7 @@ bool VoiceContainer::AddPropertyBinding(uint32_t prop, uint32_t pluginId, uint32
     } else {
         v->DoInsertValue(v->mpEnd, tmp);
     }
-    tBinding* b = &mBindings.mpEnd[-1];
+    tBinding_s00a3_3ee0* b = &mBindings.mpEnd[-1];
     b->mProperty = prop;
     b->mPluginId = pluginId;
     b->mPluginGUID = guid;
