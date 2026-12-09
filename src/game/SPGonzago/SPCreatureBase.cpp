@@ -60,6 +60,7 @@ extern int    g_15716d8[];
 #include "SP/cHerd.h"
 #include "SP/cPollinator.h"
 #include "SP/cRelationshipManager.h"
+#include "SP/GonzagoAccessor.h"
 #include "SP/cTerrainSphere.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include <float.h>
@@ -357,7 +358,6 @@ struct CCB : SP::cSPCreatureBase {
 // ---- items of slice s00c0ddb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl FUN_009ff6f0(void*, void*);   // 0x009ff6f0
 void* __cdecl FUN_0067cb20();                // 0x0067cb20
-void* __cdecl FUN_00b3d2c0(void*);           // 0x00b3d2c0
 void  __cdecl FUN_011e07ef(void*);           // 0x011e07ef
 struct F_58     { void  __thiscall f(float*); };      // 0x00c886d0 cCommunity::func58h
 struct F_cab60  { void* __thiscall f(int); };         // 0x009cab60
@@ -2256,7 +2256,6 @@ void   __cdecl FUN_00b54200(void*);                   // 0xb54200
 void   __cdecl FUN_00d7d2c0(void*, void*);            // 0xd7d2c0
 void   __cdecl FUN_00c12640(float);                   // 0xc12640
 void*  __cdecl FUN_0099c1a0(Vec3f* out, void* quat, Vec3f* in);  // 0x99c1a0
-float* __cdecl FUN_0041ea70(void* prop);                       // 0x41ea70
 void*  __cdecl FUN_0069b440(void* out, void* facing, void* up); // 0x69b440
 void*  __cdecl FUN_009cab60(u32 a1, s32 a2);                   // 0x9cab60
 void*  __cdecl cSPGetCurrentGameMode(u32);            // 0xb5b800
@@ -2367,10 +2366,6 @@ virtual void  pad18();
 virtual void  pad1c();
   virtual void  pad20();
   virtual u8    GetProperty(u32 id, void* out);   // 0x24
-};
-struct Property {
-  u8    pad00[0x12];
-  u16   mType_12;                                 // 0x12
 };
 struct AbilityObj {
   u8  pad00[0x88];
@@ -8860,7 +8855,7 @@ int __thiscall CCM_s00c0_ddb0::e6a0()
     void* gd = ((F_bfc5f0*)nm)->f();
     void* a = (*(void*(__thiscall**)(void*, int))(*(void**)((char*)gd + 0x4c)))(gd, 1);
     void* b = (*(void*(__thiscall**)(void*, void*))(*(void**)((char*)pi + 0x4c)))(pi, a);
-    void* rm = FUN_00b3d2c0(b);
+    void* rm = SP::RelationshipManager();
     int relationLevel = ((F_d00a70*)rm)->f();
     char c1 = (*(char(__thiscall**)(void*))((*(void***)this)[0xd4 / 4]))(this);
     if (relationLevel == 1) { if (c1 == 0) return 3; }
@@ -11885,15 +11880,15 @@ float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2)
   float f3 = 0.5f;   // third prop
 
   if (pm != 0) {
-    Property* prop = 0;
-    if (pm->GetProperty(0x7422b3b, &prop) && prop->mType_12 == 0xd)
-      f1 = *FUN_0041ea70(prop);
-    Property* prop2 = 0;
-    if (pm->GetProperty(0x7422b41, &prop2) && prop2->mType_12 == 0xd)
-      f2 = *FUN_0041ea70(prop2);
-    Property* prop3 = 0;
-    if (pm->GetProperty(0x7422b47, &prop3) && prop3->mType_12 == 0xd)
-      f3 = *FUN_0041ea70(prop3);
+    EA::Variant* prop = 0;
+    if (pm->GetProperty(0x7422b3b, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
+      f1 = *prop->GetFloat();
+    EA::Variant* prop2 = 0;
+    if (pm->GetProperty(0x7422b41, &prop2) && prop2->mTypeId == EA::Variant::kTypeFloat)
+      f2 = *prop2->GetFloat();
+    EA::Variant* prop3 = 0;
+    if (pm->GetProperty(0x7422b47, &prop3) && prop3->mTypeId == EA::Variant::kTypeFloat)
+      f3 = *prop3->GetFloat();
   }
 
   float unusedDefault = 100.0f;
