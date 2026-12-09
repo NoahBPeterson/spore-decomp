@@ -820,7 +820,7 @@ uint64_t __cdecl GetStopwatchCycle()
 }
 
 // @ 0x0057cb60
-template <> eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::operator=(const basic_string<wchar_t>& x)
+template <> eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(const basic_string<wchar_t>& x)
 {
     if (&x != this)
         assign(x.mpBegin, x.mpEnd);

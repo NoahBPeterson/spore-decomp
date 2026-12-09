@@ -31,9 +31,11 @@ class basic_string {
   // assign(p) (NUL-terminated) is 0x006a4380 for char (pdb_names callee-single; slice s0083c900 declares it there)
   basic_string& assign(const T* p);
   basic_string& sprintf(const T* pFormat, ...);
-  // wchar_t instantiations: operator= 0x0057cb60, resize 0x00429520, erase(first, last) 0x0042e2f0,
+  // wchar_t instantiations: assign(x) 0x0057cb60 (retail's out-of-line copy assignment, `if (&x != this)
+  // assign(x.mpBegin, x.mpEnd)`; declared as assign, not operator=, because a user-declared operator= makes the class
+  // non-POD and `member()` would stop zero-initialising it), resize 0x00429520, erase(first, last) 0x0042e2f0,
   // append_sprintf_va 0x004234b0
-  basic_string& operator=(const basic_string& x);
+  basic_string& assign(const basic_string& x);
   void resize(uint32_t n);
   T* erase(T* pBegin, T* pEnd);
   basic_string& append(uint32_t n, T c);   // wchar_t: fill-append
