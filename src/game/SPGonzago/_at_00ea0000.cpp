@@ -9,6 +9,8 @@
 #include "SP/cGameNounManager.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SPEditors/EditorHelpers.h"
 #include <intrin.h>
 #include "EA/Stopwatch.h"
 #include <math.h>
@@ -149,15 +151,14 @@ extern float gVecB2;                // 0x016c71e4
 extern void* gScenarioState;        // 0x016c7aa4
 extern "C" void* FUN_006c0200();                              // 0x006c0200
 extern "C" void RecordEvent4(uint32_t handle, uint32_t event, float value, uint32_t flag);  // 0x00435f40
-extern "C" void FUN_00572020(void* p, int v);                 // 0x00572020
 extern "C" void SetGlobalProperty(uint32_t id, float v);      // 0x005ca880
 extern "C" bool __stdcall FUN_00c88940(int v);                // 0x00c88940
 extern "C" uint32_t GetRecorderState();                       // 0x00435e90
+extern "C" int* FUN_00eedba0(void* out, void* in);            // 0x00eedba0 (retail returns out in eax; f00eedba0 is void)
 extern "C" void* SP_ModelManager();                           // 0x0067dd80
 extern "C" void* ScenarioTutorials_GetObject0();              // 0x00efc910
 extern "C" void* ScenarioTutorials_GetObject1();              // 0x00efc8f0
 extern "C" void AudioSetListener3(void* s, float x, float y, float z);  // 0x009fbc50
-extern "C" int* FUN_00eedba0(void* out, void* in);            // 0x00eedba0
 extern "C" float __cdecl sqrtf(float);
 struct Vec3 { float x, y, z; };
 struct RefObj {
@@ -746,7 +747,7 @@ cPlaceableSound* cPlaceableSound::Construct()
 void cPlaceableSound::Shutdown()
 {
     if (m114 != 0) {
-        FUN_00572020((void*)m114, 0);
+        PostSoundMessage((uint32_t)m114, 0);
         m114 = 0;
     }
     if (m129 != 0) {
@@ -805,7 +806,7 @@ void cPlaceableSound::Update()
 
     int model = (int)mD0;
     int tmp[3];
-    FUN_00eedba0(tmp, this);
+    f00eedba0((float*)tmp, (int)this);
     *(int*)(model + 0x4c) = tmp[0];
     *(int*)(model + 0x50) = tmp[1];
     *(int*)(model + 0x54) = tmp[2];
@@ -863,7 +864,7 @@ void cPlaceableSound::Update()
                     }
                 } else {
                     if (m122 != 0 && m123 != 0) {
-                        FUN_00572020((void*)m114, 0);
+                        PostSoundMessage((uint32_t)m114, 0);
                         m114 = 0;
                     }
                 }
@@ -891,7 +892,7 @@ void cPlaceableSound::Update()
 
     f00eab860((isScenario || isTutorial) ? 1 : 0);
     if (m114 != 0 && wasSelected == 0) {
-        FUN_00572020((void*)m114, 0);
+        PostSoundMessage((uint32_t)m114, 0);
         m114 = 0;
     }
     m12a = isTutorial;
