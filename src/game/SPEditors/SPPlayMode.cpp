@@ -158,29 +158,15 @@ public:
     float SetMomCrouchAnimation();                             // 0x628830
     float SetBabyCrouchAnimation(unsigned creatureId);         // 0x628860
     void SetAllBabyPhotoModes(bool b);                         // 0x6288a0
-    void ResetExpansionAnimWindow();                           // 0x6288f0
     float GetHeightOffset();                                   // 0x628a40
     int GetMouthPartIdx();                                     // 0x628a80
     unsigned char OnKeyDown(int key, int flag);                // 0x628af0
-    void W6288d0(bool b);                                      // 0x6288d0
     bool W628940();                                            // 0x628940
 };
 }
 namespace SP {
-struct cResetable {
-    char pad[0x1f];
-    bool mFlagA;    // +0x1f
-    bool mFlagB;    // +0x20
-    char pad2[0x34 - 0x21];
-    float mValueA;  // +0x34
-    float mValueB;  // +0x38
-    void Reset();
-};
-}
-namespace SP {
-struct cSPPlayModeAnimation2 : cSPPlayModeAnimation_s0062_7d50 {
-    void FUN_0062ebe0();
-    void FUN_0062ec30();
+struct cSubObj3618 {
+    bool FUN_0062f6c0();
 };
 }
 namespace SP {
@@ -188,11 +174,6 @@ void __cdecl FUN_00809db0(int a, void* b);
 }
 namespace SP {
 extern char gUnknown1522480;
-}
-namespace SP {
-struct cSubObj3618 {
-    bool FUN_0062f6c0();
-};
 }
 namespace SP {
 struct Quat4 {
@@ -780,12 +761,12 @@ unsigned char cSPPlayMode_s0062_7d50::GetBabyPhotoMode(int id)
 
 // @ 0x00628810
 namespace SP {
-void cResetable::Reset()
+void cSPPlayMode::ClearMomStates()
 {
-    mFlagA = false;
-    mFlagB = false;
-    mValueA = 0.0f;
-    mValueB = 0.0f;
+    mMomCelebrating = false;
+    mMomCrouching = false;
+    mMomCelebratingChangeTime = 0.0f;
+    mMomCrouchChangeTime = 0.0f;
 }
 }  // namespace SP
 
@@ -799,19 +780,19 @@ float cSPPlayMode_s0062_7d50::SetBabyCrouchAnimation(unsigned creatureId)
 
 // @ 0x006288d0
 namespace SP {
-void cSPPlayMode_s0062_7d50::W6288d0(bool b)
+void cSPPlayMode::SwitchToNextSetAnims(bool next)
 {
-    if (b) {
-        ((cSPPlayModeAnimation2*)&mAnimation)->FUN_0062ebe0();
+    if (next) {
+        mAnimation.NextAnimWindowSet();
         return;
     }
-    ((cSPPlayModeAnimation2*)&mAnimation)->FUN_0062ec30();
+    mAnimation.PreviousAnimWindowSet();
 }
 }  // namespace SP
 
 // @ 0x006288f0
 namespace SP {
-void cSPPlayMode_s0062_7d50::ResetExpansionAnimWindow()
+void cSPPlayMode::ResetExpansionAnimWindow()
 {
     mAnimation.ResetCurAnimWindow();
     mAnimation.UpdatePageCount();
@@ -1485,10 +1466,17 @@ float __stdcall FUN_0062ace0(void* p, char b)
 }
 
 // @ 0x0062ad70
-void __fastcall cSPPlayMode_ad70(void* self, void*, int, int, float, float, float, float)
+namespace SP {
+void cSPPlayMode::CheckBabySpawnPosition(cSPVector3* pPos, unsigned int babyID, unsigned int index, float radius,
+                                         cSPVector3 offset)
 {
-  (void)self;
+  (void)pPos;
+  (void)babyID;
+  (void)index;
+  (void)radius;
+  (void)offset;
 }
+}  // namespace SP
 
 // @ 0x0062b000
 void __fastcall FUN_0062b000(void* self)
