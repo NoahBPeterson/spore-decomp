@@ -454,7 +454,6 @@ void  KillSetiEffects(uint32_t id, void* recorder);   // 0x00435ed0
 // ---- items of slice s00cc9e20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma warning(disable: 4100)
 void* __cdecl FUN_009512d0(u32 size, u32 align, const char* what);   // 0x009512d0
-void* __cdecl op_new(u32 size, const char* file, int a, int b, const char* what, int line); // 0xf473a0
 struct CCitizenOps {
     char  FUN_00c0b770();                             // 0x00c0b770
     u32   FUN_00c22dc0();                             // 0x00c22dc0
@@ -589,7 +588,6 @@ inline void ReleaseOf(void* o) { if (o) ((IObj*)o)->Release(); }
 void* __cdecl FUN_0067dcc0();                                     // MessageServer
 void* __cdecl FUN_0067ddd0();                                     // EffectsManager
 void* __cdecl FUN_00b30d70();                                     // GetGameTerrainCursor
-void* __cdecl FUN_00f473a0(uint32_t size, uint32_t alloc, int a, int b, int c, int d); // operator_new
 void* __cdecl FUN_00ac8730(void* p);
 void  __cdecl FUN_0075d4b0(const char* name, void* a, int b);
 void* __cdecl FUN_00421c80(void* p, int a);                       // SlotMessage::Construct
@@ -776,7 +774,6 @@ typedef Vec3*    (__thiscall *Fn_v3_v)(void*);
 static inline void* At(void* p, int o)        { return (char*)p + o; }
 static inline u32   Ld32(const void* p, int o) { return *(const u32*)((const char*)p + o); }
 static inline u8    Ld8 (const void* p, int o) { return *(const u8*)((const char*)p + o); }
-void* op_new(u32 size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 void  TimerOwner_Ctor(void* self);                                     // 0x00af14b0
 void  TimerOwner_Dtor(void* self);                                     // 0x00af1430
 void  EaRemoveHandler(void* a, void* b, void* c, void* d, void* e);    // EA::Messaging::RemoveHandler
@@ -1932,7 +1929,7 @@ GenericIter_cca110<Pair_cca110> FUN_00cca110_impl(
 // @ 0x00cca170
 void* CPool::FUN_00cca170(void* payload)
 {
-    u8* mem = (u8*)op_new(0x20, "Simulator", 0, 0,
+    u8* mem = (u8*)operator new[](0x20, "Simulator", 0, 0,
                           "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                           0xd1);
     u8* node = mem + 0x10;
@@ -2368,7 +2365,7 @@ void* CPool::FUN_00ccad10(u8* payload)
     } else {
         u32 sz = *(u32*)(self + 0x2c);
         _ReadWriteBarrier();
-        node = (u8*)op_new(sz, "Simulator", 0, 0,
+        node = (u8*)operator new[](sz, "Simulator", 0, 0,
                            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                            0xd1);
     }
@@ -2444,7 +2441,7 @@ void cTDS::SendSelectMessage(void* key, uint32_t kind)
     ReleaseOf(key);
     if (it.mpNode == (RBNode*)((uint8_t*)this + 0x98))
         return;
-    void* m = FUN_00f473a0(0x40, 0x13f6b3c, 0, 0, 0, 0);
+    void* m = operator new[](0x40, "UI", 0, 0, 0, 0);
     if (m) {
         *(uint32_t*)((uint8_t*)m + 0x30) = 0x3e41916;
         *(void**)m = (void*)0x13eb90c;
@@ -2615,7 +2612,7 @@ bool cTDS::HandleMessage(uint32_t id, void* msg)
         void* tribe = ((S00bfc5f0*)mgr)->FUN_00bfc5f0();
         if (!tribe || tribe != r) break;
         if (!f8) {
-            void* m = FUN_00f473a0(0x40, 0x13ebc58, 0, 0, 0, 0);
+            void* m = operator new[](0x40, "App", 0, 0, 0, 0);
             m = m ? FUN_00421c80(m, 0) : 0;
             FUN_0061df40(m);
             *(uint32_t*)((uint8_t*)m + 0x30) = 0x68b2082;
@@ -2729,7 +2726,9 @@ void Vec3D::InsertAt(Vertex3D* pos, Vertex3D* val)
     }
     b = 0;
     if (cap2 != 0)
-        b = (Vertex3D*)FUN_00f473a0((cap2 + cap2 * 2) * 8, 0x13f09b4, 0, 0, 0x13ebb38, 0xd1);
+        b = (Vertex3D*)operator new[]((cap2 + cap2 * 2) * 8, "Simulator", 0, 0,
+                                       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+                                       0xd1);
     b = FUN_00cca1d0(mpBegin, pos, b);
     if (b) {
         ((uint32_t*)b)[0] = ((uint32_t*)val)[0];
@@ -3182,7 +3181,7 @@ void cTribeDisplayStrategy_s00cc_c190::Update()
                 // Make sure the Simulator singleton exists, then drive it.
                 if (FUN_00c0b760(observer) == 0) {
                     if (g_SimSingleton == 0) {
-                        void* mem = op_new(0x100, g_simName, 0, 0, 0, 0);
+                        void* mem = operator new[](0x100, g_simName, 0, 0, 0, 0);
                         g_SimSingleton = mem ? FUN_00cc5a70(mem) : 0;
                     }
                     if (g_SimSingleton != 0) {
@@ -3470,7 +3469,7 @@ cTribeDisplayStrategy_s00cc_c190::cTribeDisplayStrategy_s00cc_c190(u32 ownerId)
 
     // Global tribe-UI singleton.
     if (g_TribeUIInstance == 0) {
-        void* mem = op_new(0x20, g_simTag, 0, 0, 0, 0);
+        void* mem = operator new[](0x20, g_simTag, 0, 0, 0, 0);
         void* made = mem ? FUN_00ce6610(mem) : 0;
         g_TribeUIInstance = made;
         if (made != 0)
@@ -3488,17 +3487,17 @@ cTribeDisplayStrategy_s00cc_c190::cTribeDisplayStrategy_s00cc_c190(u32 ownerId)
 
     // Two cSelectionEffectStreamer helpers.
     {
-        void* mem = op_new(0x18, g_streamerTag, 0, 0, 0, 0);
+        void* mem = operator new[](0x18, g_streamerTag, 0, 0, 0, 0);
         m_helperA = mem ? FUN_00ce97b0(mem) : 0;
     }
     {
-        void* mem = op_new(0x18, g_streamerTag, 0, 0, 0, 0);
+        void* mem = operator new[](0x18, g_streamerTag, 0, 0, 0, 0);
         m_helperB = mem ? FUN_00ce97b0(mem) : 0;
     }
 
     // Ensure the Simulator singleton exists for later frames.
     if (g_SimSingleton == 0) {
-        void* mem = op_new(0x100, g_simName, 0, 0, 0, 0);
+        void* mem = operator new[](0x100, g_simName, 0, 0, 0, 0);
         g_SimSingleton = mem ? FUN_00cc5a70(mem) : 0;
     }
 }
