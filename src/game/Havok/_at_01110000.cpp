@@ -1517,7 +1517,7 @@ int __cdecl hkPackedSimplex_InsertVertex(hkPackedSimplex* pSimplex, void* a2, vo
             if (pWordValues[i] == v)
                 break;
 
-        if (i == (int)pSimplex->m_numVerticesA)
+        if (i == pSimplex->m_numVerticesA)
         {
             int n = (int)pSimplex->m_numVerticesA + (int)pSimplex->m_numVerticesB;
             for (int j = n; j > i; --j)
