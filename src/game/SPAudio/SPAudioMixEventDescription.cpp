@@ -24,7 +24,7 @@ inline char* VT(int obj) { return *(char**)obj; }
 // ---- items of slice s00a3cbb0 end
 
 void operator delete(void*, const char*, int, int, int, int);
-extern "C" const char* g_1553c4c;           // 0x01553c4c: keyword the inline mix-event command registers under
+const char* gMixEventKeyword = "mixevent";  // keyword the inline mix-event command registers under
 struct CommandBase_a3cce0 {
     const void* mpVTable;                   // +0x00
     void Init();                            // 0x0083c800 cCommandBase::cCommandBase
@@ -45,6 +45,6 @@ struct IParser_a3cce0 {
 // @ 0x00a3cce0
 void MixEventAddCommands(IParser_a3cce0* inlineParser, IParser_a3cce0* blockParser)
 {
-    inlineParser->AddCommand(g_1553c4c, new ("ArgScript/MixEventInline", 0, 0, 0, 0) MixEventInlineCommand);
+    inlineParser->AddCommand(gMixEventKeyword, new ("ArgScript/MixEventInline", 0, 0, 0, 0) MixEventInlineCommand);
     blockParser->AddBlock("mixevent", new ("Swarm", 0, 0, 0, 0) MixEventCommand);
 }
