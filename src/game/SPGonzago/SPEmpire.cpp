@@ -452,7 +452,7 @@ extern "C" float kDefaultCosThreshold = 0.70710678f;       // 0x0146b79c  0x3F34
 extern "C" float kDefaultAngleDegrees = 45.0f;             // 0x0140f330  45.0f
 extern "C" float DAT_01485720 = 1.0f;              // 0x01485720  HK_REAL_ONE
 extern "C" float kDegreesToRadians = 0.017453292f;      // 0x0146b688  0x3C8EFA35  pi/180
-extern const float kFloatMax = 3.402823466e38f;   // 0x0146b68c  FLT_MAX (0x7F7FFFFF)
+extern const float g_146b68c = 3.402823466e38f;   // 0x0146b68c  FLT_MAX (0x7F7FFFFF)
 Obj_s00c3_49e0*    __cdecl SP_StarManager_s00c3_49e0();          // 0x00b3d2a0
 Obj_s00c3_49e0*    __cdecl SP_NounManager_s00c3_49e0();          // 0x00b3d300
 Obj_s00c3_49e0*    __cdecl SP_CommManager_s00c3_49e0();          // 0x00b3d4a0
@@ -2221,7 +2221,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
         }
         float slots[12];
         for (u32 i = 0; i < 12; ++i)
-            slots[i] = FUN_00b6e1e0(i) ? 0.0f : kFloatMax;
+            slots[i] = FUN_00b6e1e0(i) ? 0.0f : g_146b68c;
         {
             Key key = mUFOKey;
             u32 pad34 = 0, pad38 = 0, pad3c = 0;
@@ -3078,7 +3078,7 @@ int cEmpire_s00c3_49e0::RemoveStar(cStarRecord* star, char flag)
 
     if (changed) {
         i32 n = (i32)(this->mStarsEnd - this->mStarsBegin);
-        float bestDist = kFloatMax;
+        float bestDist = g_146b68c;
         cStarRecord* bestStar = 0;
         Vec3* sc = ((Obj_s00c3_49e0*)star)->m_5c65e0();
         for (i32 i = 0; i < n; ++i) {
