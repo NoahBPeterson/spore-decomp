@@ -506,28 +506,22 @@ float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, Stimuli* stim
         : 0;
     Creature* pcVar3 = (Creature*)FUN_00d99470((void*)arg);
 
-    Spatial* pfVar6;
-    if (pcVar3 == 0) {
-        pfVar6 = 0;
-    } else {
-        pfVar6 = &pcVar3->mLoco;
-        if (pfVar6 != 0)
-            goto have_partner;
+    Spatial* pfVar6 = pcVar3 ? &pcVar3->mLoco : 0;
+
+    if (pfVar6 == 0) {
+        if (TCS(int, (void*, int, int), FUN_00bc96a0)((void*)((char*)self->mpB4C + 8), 0x4000000, 0)) {
+            void* av = TC0(void*, FUN_00b1fdb0)(SP_NounManager());
+            pcVar3 = (Creature*)av;
+            if (av == 0)
+                pfVar6 = 0;
+            else
+                pfVar6 = &((Creature*)av)->mLoco;
+            void* av2 = TC0(void*, FUN_00b1fdb0)(SP_NounManager());
+            void* val = av2 ? (void*)&((Creature*)av2)->mSub5a8 : 0;
+            stimuli->mpAny = val;
+        }
     }
 
-    if (TCS(int, (void*, int, int), FUN_00bc96a0)((void*)((char*)self->mpB4C + 8), 0x4000000, 0)) {
-        void* av = TC0(void*, FUN_00b1fdb0)(SP_NounManager());
-        pcVar3 = (Creature*)av;
-        if (av == 0)
-            pfVar6 = 0;
-        else
-            pfVar6 = &((Creature*)av)->mLoco;
-        void* av2 = TC0(void*, FUN_00b1fdb0)(SP_NounManager());
-        void* val = av2 ? (void*)&((Creature*)av2)->mSub5a8 : 0;
-        stimuli->mpAny = val;
-    }
-
-have_partner:
     if (pcVar3 != 0) {
         void* t = TC0(void*, FUN_00c0ee70)((void*)pcVar3);
         if (t != (void*)self) {
