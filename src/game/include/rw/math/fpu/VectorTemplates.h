@@ -10,7 +10,11 @@ namespace rw { namespace math { namespace fpu {
 template <class T, int Aligned> class Vector2Template { public: T x, y; };
 template <class T, int Aligned> class Vector3Template { public: T x, y, z; };
 template <class T, int Aligned> class Vector4Template { public: T x, y, z, w; };
-template <class T, int Aligned> class Matrix33Template { public: Vector3Template<T, Aligned> xAxis, yAxis, zAxis; };
+template <class T, int Aligned> class Matrix33Template {
+public:
+    Vector3Template<T, Aligned> xAxis, yAxis, zAxis;
+    Matrix33Template& Assign(const Matrix33Template& m);   // 0x0041cb40 (out of line, SPGonzago/SPBlobShadow.cpp)
+};
 template <class T, int Aligned> class Matrix44Template { public: Vector4Template<T, Aligned> xAxis, yAxis, zAxis, wAxis; };
 template <class T, int Aligned> class QuaternionTemplate { public: T x, y, z, w; };
 } } }

@@ -32,19 +32,16 @@ namespace SP {
 class cGameNounManager : public EA::Messaging::IHandlerRC /* +0x0 */, public SP::cGonzagoSubsystem /* +0x4 */ {
  public:
   struct tGameDataVector;
-  // dev size 0x8 -> retail size 0x8 (re-laid from the PDB, unverified in retail)
+  // retail: no vptr; the dirty byte is at +0x0 and the element vector at +0x4 (0x00b201a0 writes the byte at +0 of each map value; 0x00b25f40 reads begin/end at +0x4/+0x8)
   struct tGameDataVector {
    public:
-    // vtable retail address unknown ((retail vtable not located)): 2 retail slots, 2 dev slots
-    virtual ~tGameDataVector();                                            // slot 0, (no retail slot), dtor body dev only
-    virtual void slot_1();                                                 // slot 1, (no retail slot), UNNAMED
-
     tGameDataVector();                                                     // dev only
 
    public:  // data (retail offsets)
-    bool dirty;                                                  // 0x004 relaid
+    bool dirty;                                                  // 0x000 retail
+    eastl::vector<SP::cGameData *, eastl::sp_vector_allocator> mObjects;  // 0x004 retail
   };
-  // sizeof(tGameDataVector) expected 0x8 (unverified)
+  // sizeof(tGameDataVector) unverified
 
   // vtable retail address unknown ((retail vtable not located)): 4 retail slots, 4 dev slots
   virtual ~cGameNounManager();                                           // slot 0, (no retail slot), dtor body dev only
@@ -93,19 +90,19 @@ class cGameNounManager : public EA::Messaging::IHandlerRC /* +0x0 */, public SP:
   SP::cHerd * GetAvatarHerd();                                           // dev only
   void SetPlayerTribe(SP::cTribe *);                                     // dev only
   SP::eTechLevel GetTechLevel(SP::cGameData const *) const;              // dev only
-  void DirtyGameDataVectorMap(SP::cGameData *);                          // dev only, private
+  void DirtyGameDataVectorMap(SP::cGameData *);                          // 0x00b201a0, private
   void ErasePosseMember(SP::cSPCreatureAnimal *);                        // dev only
   int GetObjectCount(EA::COM::ClassId);                                  // dev only
   SP::cGameData * GetNounByID(unsigned int);                             // dev only
-  void ClearDeletedGameDataVectorMap();                                  // dev only, private
+  void ClearDeletedGameDataVectorMap();                                  // 0x00b206d0, private
   SP::cGameData * GetPrimaryPoliticalEntity(unsigned int) const;         // dev only
   SP::eTechLevel GetTechLevel(unsigned int) const;                       // dev only
-  void RemoveFromNounList(SP::cGameData *);                              // dev only, private
+  void RemoveFromNounList(SP::cGameData *);                              // 0x00b20d30, private
   SP::cNest * CreateNest(cSPVector3 const &, SP::cHerd *, bool, unsigned int); // dev only
   eastl::basic_string<char, eastl::allocator> GetDebugString(SP::eTechLevel) const; // dev only
   void AssertPrimaryPoliticalEnities(bool) const;                        // dev only
   void CreatePlayer();                                                   // dev only
-  void OnIdle();                                                         // dev only
+  void OnIdle();                                                         // 0x00b22960
   SP::cGameData * CreateClassNameNoun(char const *);                     // dev only
   SP::cNounDefinition * FindDefinition(EA::COM::ClassId, unsigned int);  // dev only
   void FillObjectCountMaps(eastl::map<unsigned int, int, eastl::less<unsigned int>, eastl::allocator> &, eastl::map<unsigned int, int, eastl::less<unsigned int>, eastl::allocator> &) const; // dev only
@@ -156,7 +153,8 @@ class cGameNounManager : public EA::Messaging::IHandlerRC /* +0x0 */, public SP:
   eastl::map<unsigned int,EA::AutoRefCount<SP::cGameData>,eastl::less<unsigned int>,eastl::allocator> mPoliticalMap; // 0x0cc (dev 0x0c4) relaid
   eastl::map<unsigned int,EA::AutoRefCount<SP::cGameData>,eastl::less<unsigned int>,eastl::allocator> mPlanetaryContextPoliticalMap; // 0x0e8 (dev 0x0e0) relaid
   unsigned int mLastPoliticalID;                               // 0x104 (dev 0x0fc) relaid
-  eastl::list<EA::AutoRefCount<SP::cGameData>,eastl::allocator> mPendingData; // 0x108 (dev 0x100) relaid
+  unsigned int mPendingDataAllocator;                          // 0x108 retail: the list's first word (0x00b20c60 links its node at +0x10c)
+  eastl::ListNodeBase mPendingDataNode;                        // 0x10c retail: pending list sentinel {next, prev} of eastl::list<EA::AutoRefCount<SP::cGameData>>
   SP::cDamageDisplay* mDamageDisplay;                          // 0x114 (dev 0x10c) relaid
 };
 #pragma pack(pop)

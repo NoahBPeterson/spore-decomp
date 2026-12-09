@@ -19,6 +19,10 @@
       {"name": "mpGameDataOwner", "desc": "struct:EA::AutoRefCount<SP::cGameData>", "size": 4},
       {"name": "mPoliticalID", "desc": "prim:uint", "size": 4}
     ],
+    "vtable_insert": [
+      {"before_dev_slot": 17, "count": 1, "evidence": "retail cGameData vtable order (symbols/vtable_names.txt): RemoveOwner 0x00c7c220, SetPoliticalID 0x00804820, GetPoliticalID 0x005aacf0, WriteAsText (GetFieldValues) 0x00b18420, so GetPoliticalID is slot 19 (+0x4c) as every caller calls it (0x00b25f40 reads [vtable+0x4c]; SPAnimalBehaviorTrees VFUNC 0x4c); the dev PDB has no slot before SetPoliticalID. The slot stays unnamed (slot_17): a name would clash with the RemoveOwner methods derived classes define as plain functions."}
+    ],
+    "vtable_insert_unlocated": true,
     "evidence": "retail cGameData is 0x34 (dev 0x2c). The constructor 0x00b18660 stores dwords 0, 0, -1 at +0x14/+0x18/+0x1c, bytes 0 at +0x20/+0x21, dwords -1, 0, 0, -1 at +0x24/+0x28/+0x2c/+0x30. The serializer's attribute table (InitGameDataAttributes 0x013194a0) registers mpGameDataOwner +0x2c, mIsDestroyed +0x21 (bool), mPoliticalID +0x30, mDefinitionID +0x28, mID +0x24. The getter 0x00b183d0 is mov al,[ecx+0x21]; WriteSerializableObjectCheck 0x00b183e0 tests +0x21; Init 0x00b18400 stores the definition's id at +0x28; SetOwner 0x00b18550 swaps +0x2c and copies the owner's +0x30. Ribosome (the script extender) read the destroyed flag at +0x21 in the running game. +0x14/+0x18/+0x1c/+0x20 have no dev counterpart (placeholder names); the dev mView has no retail slot."
   }
 }

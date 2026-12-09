@@ -6,6 +6,10 @@
 #include <stdarg.h>
 #include "EA/ArgScript/cArguments.h"
 #include "cSPTransform.h"
+#include "cSPVector3.h"
+#include "cRefObject.h"
+#include "EA/AutoRefCount.h"
+#include "SPGonzago/SPBlobShadow.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern void* vtbl_cCreatureAbility[];
@@ -65,9 +69,6 @@ struct IObject { virtual void v0(); virtual void v1(); virtual void v2(); };
 struct OwnPtrV1 { IObject* p; OwnPtrV1* Reset(); };
 struct OwnPtrV2 { IObject* p; OwnPtrV2* Reset(); };
 extern "C" long _InterlockedIncrement(long volatile*);
-struct ThreadedObject { int vt; long rc; void Release(); };
-struct DefaultRefCounted { int vt; int rc; void Release(); int AddRef() { int pad[3]; return rc++ + 1; } };
-struct ThreadedRef { ThreadedObject* p; ThreadedRef* Assign(ThreadedObject* n); };
 struct RcRef { DefaultRefCounted* p; RcRef* Reset(); };
 void __fastcall ExtDestroy(void* obj);
 struct ExtRef { void* p; ExtRef* Reset(); };
@@ -86,83 +87,20 @@ struct Mat3Target { void Set(const float* m); };                         // FUN_
 // ---- items of slice s0041dd90 end
 
 // ---- items of slice s00536d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cSPTransform_s0053_6d40 {
-    uint16_t mFlags;        // +0x00
-    uint16_t mModCount;     // +0x02
-    float mTranslation[3];  // +0x04
-    float mScale;           // +0x10
-    float mRotation[9];     // +0x14
-    cSPTransform_s0053_6d40();                                                            // 0x00434040
-    cSPTransform_s0053_6d40(const cSPTransform_s0053_6d40& x);                                       // @ 0x00538000
-    cSPTransform_s0053_6d40& operator=(const cSPTransform_s0053_6d40& x);                            // @ 0x00537dc0
-    void Compound(const cSPTransform_s0053_6d40& x);                                      // @ 0x00537f40
-};
 int VectorNotEqual(const float* a, const float* b);   // 0x0041dd30
 int RotationNotEqual(const float* a, const float* b);// 0x0041dd90
-cSPTransform_s0053_6d40& cSPTransform_s0053_6d40::operator=(const cSPTransform_s0053_6d40& x)
-{
-    bool bCopy = false;
-    if (mFlags != x.mFlags)
-        bCopy = true;
-    else if (VectorNotEqual(mTranslation, x.mTranslation))
-        bCopy = true;
-    else if (!(mScale == x.mScale))
-        bCopy = true;
-    else if ((mFlags & 2) != 0 && RotationNotEqual(mRotation, x.mRotation))
-        bCopy = true;
-    if (bCopy) {
-        mModCount = mModCount + 1;
-        mFlags = x.mFlags;
-        mTranslation[0] = x.mTranslation[0];
-        mTranslation[1] = x.mTranslation[1];
-        mTranslation[2] = x.mTranslation[2];
-        mScale = x.mScale;
-        for (int i = 0; i < 9; ++i)
-            mRotation[i] = x.mRotation[i];
-    }
-    return *this;
-}
-struct cSPTransformOps {
-    uint16_t mFlags;        // +0x00
-    uint16_t mModCount;     // +0x02
-    float mTranslation[3];  // +0x04
-    float mScale;           // +0x10
-    float mRotation[9];     // +0x14
-    cSPTransformOps* Assign(const void* x);   // 0x00537dc0
-};
 // ---- items of slice s00536d40 end
 
 // ---- items of slice s0041cb40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s0041_cb40 {
-    float x, y, z;
-    Vector3_s0041_cb40() {}
-    Vector3_s0041_cb40(const Vector3_s0041_cb40& v) { x = v.x; y = v.y; z = v.z; }
-};
-struct Matrix3_s0041_cb40 {
-    Vector3_s0041_cb40 row0, row1, row2;
-    Matrix3_s0041_cb40& Assign(const Matrix3_s0041_cb40& m);  // 0x0041cb40 (Matrix3::Assign)
-};
-struct VirtualRefObject {
-    virtual int AddRef() = 0;
-    virtual int Release() = 0;
-};
 struct VirtualRefPtr {
-    VirtualRefObject* mp;
+    cRefObject* mp;
     VirtualRefPtr() : mp(0) {}
-    VirtualRefPtr(VirtualRefObject* p);
     VirtualRefPtr(const VirtualRefPtr& o) { mp = o.mp; if (mp) mp->AddRef(); }
     ~VirtualRefPtr() { if (mp) mp->Release(); }
 };
-struct DefaultRefCounted_s0041_cb40 {
-    int mVtbl;
-    int mnRefCount;
-    int AddRef() { return mnRefCount++ + 1; }
-    int Release();  // 0x00453540 (DefaultRefCounted::Release)
-};
 struct TargetPtr {
-    DefaultRefCounted_s0041_cb40* mp;
-    TargetPtr& Assign(DefaultRefCounted_s0041_cb40* p);
-    TargetPtr& Init(DefaultRefCounted_s0041_cb40* p);
+    DefaultRefCounted* mp;
+    TargetPtr& Assign(DefaultRefCounted* p);
 };
 struct SharedObject {
     void AddRef();
@@ -301,23 +239,11 @@ struct FlagObject {
 // ---- items of slice s0041cb40 end
 
 // ---- items of slice s00537d90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cSPTransform_s0053_7d90 {
-    uint16_t mFlags;        // +0x00
-    uint16_t mModCount;     // +0x02
-    float mTranslation[3];  // +0x04
-    float mScale;           // +0x10
-    float mRotation[9];     // +0x14
-    cSPTransform_s0053_7d90();                             // 0x00434040
-    cSPTransform_s0053_7d90(const cSPTransform_s0053_7d90& x);        // 0x00538000
-    void Compound(const cSPTransform_s0053_7d90& x);       // 0x00537f40
-
-    cSPTransform_s0053_7d90& Assign(const void* x);        // 0x00537dc0
-};
 struct cSPSkinPaintParticleEffect {
     void* mpVtA;               // +0x00
     void* mpVtB;               // +0x04
     void* mpVtC;               // +0x08
-    cSPTransform_s0053_7d90 mTransform;   // +0x0c
+    cSPTransform mTransform;   // +0x0c
     bool mFlag;                // +0x44
 
     void InitParticles(void* a, void* b, void* c);
@@ -340,27 +266,23 @@ struct Host_00537ea0 {
 // ---- items of slice s00537ea0 end
 
 // @ 0x0041cb40
-Matrix3_s0041_cb40& Matrix3_s0041_cb40::Assign(const Matrix3_s0041_cb40& m)
+template <>
+rw::math::fpu::Matrix33Template<float, 0>& rw::math::fpu::Matrix33Template<float, 0>::Assign(const Matrix33Template<float, 0>& m)
 {
-    row0 = Vector3_s0041_cb40(m.row0);
-    row1 = Vector3_s0041_cb40(m.row1);
-    row2 = Vector3_s0041_cb40(m.row2);
+    xAxis = Vector3Value(m.xAxis);
+    yAxis = Vector3Value(m.yAxis);
+    zAxis = Vector3Value(m.zAxis);
     return *this;
 }
 
 // @ 0x0041cc20
-VirtualRefPtr::VirtualRefPtr(VirtualRefObject* p)
-{
-    mp = p;
-    if (mp)
-        mp->AddRef();
-}
+template EA::AutoRefCount<cRefObject>::AutoRefCount(cRefObject* p);
 
 // @ 0x0041cc60
-TargetPtr& TargetPtr::Assign(DefaultRefCounted_s0041_cb40* p)
+TargetPtr& TargetPtr::Assign(DefaultRefCounted* p)
 {
     if (p != mp) {
-        DefaultRefCounted_s0041_cb40* old = mp;
+        DefaultRefCounted* old = mp;
         uint32_t unused[3];   // dead locals of the original (frame size only)
         if (p)
             p->AddRef();
@@ -372,13 +294,7 @@ TargetPtr& TargetPtr::Assign(DefaultRefCounted_s0041_cb40* p)
 }
 
 // @ 0x0041ccc0
-TargetPtr& TargetPtr::Init(DefaultRefCounted_s0041_cb40* p)
-{
-    mp = p;
-    if (mp)
-        mp->AddRef();
-    return *this;
-}
+template EA::AutoRefCount<DefaultRefCounted>::AutoRefCount(DefaultRefCounted* p);
 
 // @ 0x0041cd10
 SharedPtr& SharedPtr::Assign(SharedObject* p)
@@ -641,6 +557,7 @@ RcHolderRef* RcHolderRef::Assign(RcHolder* n)
         RcHolder* old = p;
         if (n) {
             DefaultRefCounted* next = &n->rc;
+            uint32_t unused[3];   // dead locals of the original (frame size only)
             next->AddRef();
         }
         p = n;
@@ -700,9 +617,9 @@ int __cdecl Unchecked_idl0(int a, int b, int c)
 }
 
 // @ 0x0041db10
-Vector3 operator-(const Vector3& a, const Vector3& b)
+rw::math::fpu::Vector3Value rw::math::fpu::operator-(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b)
 {
-    Vector3 r(a.x - b.x, a.y - b.y, a.z - b.z);
+    Vector3Value r(a.x - b.x, a.y - b.y, a.z - b.z);
     return r;
 }
 
@@ -714,9 +631,9 @@ Vector3* ScaleInPlace(Vector3* v, const float* s)
 }
 
 // @ 0x0041dc10
-Vector3 operator+(const Vector3& a, const Vector3& b)
+rw::math::fpu::Vector3Value rw::math::fpu::operator+(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b)
 {
-    Vector3 r(a.x + b.x, a.y + b.y, a.z + b.z);
+    Vector3Value r(a.x + b.x, a.y + b.y, a.z + b.z);
     return r;
 }
 
@@ -728,7 +645,7 @@ Vector3 operator*(const Vector3& a, const float& s)
 }
 
 // @ 0x0041dd30
-bool operator!=(const Vector3& a, const Vector3& b)
+bool rw::math::fpu::operator!=(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b)
 {
     return !(a.x == b.x && a.y == b.y && a.z == b.z);
 }
@@ -763,35 +680,31 @@ void cSPSkinPaintParticleEffect::InitParticles(void* a, void* b, void* c)
     (void)a;
     (void)b;
     (void)c;
-    cSPTransform_s0053_7d90 t;
-    mTransform.Assign(&t);
+    cSPTransform t;
+    mTransform = t;
     mFlag = false;
 }
 
-// @ 0x00537dc0
-cSPTransformOps* cSPTransformOps::Assign(const void* xv)
+// @ 0x00537dc0 ??4cSPTransform@@QAEAAU0@ABU0@@Z
+cSPTransform& cSPTransform::operator=(const cSPTransform& x)
 {
-    const cSPTransformOps* x = (const cSPTransformOps*)xv;
     bool bCopy = false;
-    if (mFlags != x->mFlags)
+    if (mFlags != x.mFlags)
         bCopy = true;
-    else if (VectorNotEqual(mTranslation, x->mTranslation))
+    else if (VectorNotEqual(&mTranslation.x, &x.mTranslation.x))
         bCopy = true;
-    else if (!(mScale == x->mScale))
+    else if (!(mScale == x.mScale))
         bCopy = true;
-    else if ((mFlags & 2) != 0 && RotationNotEqual(mRotation, x->mRotation))
+    else if ((mFlags & 2) != 0 && RotationNotEqual(&mRotation.xAxis.x, &x.mRotation.xAxis.x))
         bCopy = true;
     if (bCopy) {
-        mModCount = mModCount + 1;
-        mFlags = x->mFlags;
-        mTranslation[0] = x->mTranslation[0];
-        mTranslation[1] = x->mTranslation[1];
-        mTranslation[2] = x->mTranslation[2];
-        mScale = x->mScale;
-        for (int i = 0; i < 9; ++i)
-            mRotation[i] = x->mRotation[i];
+        mModificationCount = mModificationCount + 1;
+        mFlags = x.mFlags;
+        mTranslation = x.mTranslation;
+        mScale = x.mScale;
+        mRotation = x.mRotation;
     }
-    return this;
+    return *this;
 }
 
 // @ 0x00537ea0
