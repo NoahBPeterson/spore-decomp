@@ -17,7 +17,6 @@ namespace SP {
 
 // dev size 0x5c -> retail size 0x64 (all 10 members exact-backed)
 // evidence: view s00af9aa0 is the evidence: 10 of 10 shared members agree with the re-laid offsets, 7 byte-exact users, shifts [0], declared size 0x64
-// evidence: declaration bool IsInited() const -> int IsInited() const: retail 0x00af9ee0 returns a 32-bit value (xor eax,eax / mov eax,1), not a bool in al
 #pragma pack(push, 4)
 class cActionCircle {
  public:
@@ -67,7 +66,7 @@ class cActionCircle {
   void InitRelative(cSPVector3 const &, cSPQuaternion const &, float);   // dev only
   static float RadiusRequiredForHexPacking(float, int);                  // dev only
   static float RadiusRequiredForWedgePacking(float, int);                // dev only
-  int IsInited() const;                                                  // 0x00af9ee0
+  bool IsInited() const;                                                 // dev only
   int SlotCount() const;                                                 // dev only
   SP::cActionCircle::tSlot * GetFirstAvailableSlot();                    // dev only
   int OpenSlotCount() const;                                             // dev only
