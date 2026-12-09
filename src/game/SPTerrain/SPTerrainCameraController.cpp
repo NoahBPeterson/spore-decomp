@@ -105,10 +105,12 @@ struct Spring3f {
 // ---- items of slice s00b0f270 end
 
 // ---- items of slice s00b10200 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned int g_167bd6c;   // +0x167bd6c lazy flag
-extern float g_167bd60, g_167bd64, g_167bd68;
-extern unsigned int g_167bd7c;   // +0x167bd7c lazy flag
-extern float g_167bd70, g_167bd74, g_167bd78;
+struct ScaledDirection {            // result of a direction scaled by a distance, with its lazy-init flag
+    float x, y, z;
+    unsigned int lazyInitFlag;
+};
+ScaledDirection gCurrentOffset;     // current direction (m54..m5c) scaled by m28
+ScaledDirection gTargetOffset;      // target direction (m6c..m74) scaled by m30
 extern float g_kMinInterpTime;   // +0x1488874 = 0.1
 extern "C" void* DebugDrawGrid_00f48aa0(void*);          // SP::cDistGrid::DebugDrawGrid
 extern "C" float FUN_00f987f0(void*);
@@ -347,27 +349,27 @@ bool SP::cTerrainCameraController::HandleMouse(float, float, int)
 // @ 0x00b10200
 float* cTerrainCameraController_s00b1_0200::FUN_00b10200()
 {
-    if ((g_167bd6c & 1) == 0)
-        g_167bd6c |= 1;
+    if ((gCurrentOffset.lazyInitFlag & 1) == 0)
+        gCurrentOffset.lazyInitFlag |= 1;
     float s = m28;
     float x = m54, y = m58, z = m5c;
-    g_167bd60 = x * s;
-    g_167bd64 = y * s;
-    g_167bd68 = z * s;
-    return &g_167bd60;
+    gCurrentOffset.x = x * s;
+    gCurrentOffset.y = y * s;
+    gCurrentOffset.z = z * s;
+    return &gCurrentOffset.x;
 }
 
 // @ 0x00b10260
 float* cTerrainCameraController_s00b1_0200::FUN_00b10260()
 {
-    if ((g_167bd7c & 1) == 0)
-        g_167bd7c |= 1;
+    if ((gTargetOffset.lazyInitFlag & 1) == 0)
+        gTargetOffset.lazyInitFlag |= 1;
     float s = m30;
     float x = m6c, y = m70, z = m74;
-    g_167bd70 = x * s;
-    g_167bd74 = y * s;
-    g_167bd78 = z * s;
-    return &g_167bd70;
+    gTargetOffset.x = x * s;
+    gTargetOffset.y = y * s;
+    gTargetOffset.z = z * s;
+    return &gTargetOffset.x;
 }
 
 // @ 0x00b102c0
