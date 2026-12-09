@@ -37,6 +37,7 @@ extern "C" char g_16ac2c8[];
 #include "EA/Variant.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/Trace/LogReporterVector.h"
+#include "SPGonzago/cSPUIPosseItemBase.h"
 
 // ---- items of slice s00e20860 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_013ec4d0;                               // 1.0f clamp
@@ -634,7 +635,6 @@ struct cSPUIPosse_s00e2_2860 {
     bool  SetVisibility(void* window);     // 0x00e231a0
     void  SetScale(int scale);             // 0x00e23200
     int   GetAudioCount();                 // 0x00e23250
-    void  SetWindowImages(void* image);    // 0x00e235e0
     int   GetWindowImageCount();           // 0x00e23670
     void  GetWindowImageRange(int* out);   // 0x00e23680
     void  ClearToolWindow(int a, int b);   // 0x00e236a0
@@ -1073,18 +1073,9 @@ extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const cha
 extern "C" void  __cdecl operator_delete__(void*);
 extern "C" void  __cdecl FUN_00e255c0_dlg(void*);
 extern "C" void* __cdecl FUN_007f83e0(void*);
-struct cSPUIPosseItemBase {
-  char pad0[0x98];
-  int  mState;            // +0x98
-  char pad9c[0x14c - 0x9c];
-  float f14c;             // +0x14c
-  void ctor(int a, const wchar_t* name, unsigned flags);   // 0x00e255c0
-};
 class cSPUIPosseItemTribe_s00e2_5710 : public cSPUIPosseItemBase { public: void* ctor(int a2); };
 class cSPUIPosseItemTribeBaby_s00e2_5710 : public cSPUIPosseItemBase { public: void* ctor(int a2); };
 class cSPUIPosseItemCiv : public cSPUIPosseItemBase { public: void* ctor(int a2); };
-class cSPUIPosseItemSpace_s00e2_5710 : public cSPUIPosseItemBase { public: void* ctor(int a2); };
-struct cSPUIPosseItemTribeGhostShell : cSPUIPosseItemBase { void* ctor(); };
 struct cScenarioEditPosseItemBase {
   char pad0[0x148];
   void ctor(int a, int b);   // 0x00e25460
@@ -2238,21 +2229,21 @@ void cSPUIPosse_s00e2_2860::SetScale(int scale)
 }
 
 // @ 0x00e235e0
-void cSPUIPosse_s00e2_2860::SetWindowImages(void* image)
+void cSPUIPosseItemBase::SetWindowImages(int nImage)
 {
-    cSPUIWindow* window = mLayout7c.FindWindowByID(0x3d99184, 1);
+    EA::UTFWin::IWindow* window = mLayout7c.FindWindowByID(0x3d99184, true);
     if (window != 0) {
         void* holder = VT_F0_2(window, 0x56bd1b8, 1);
         if (holder != 0) {
             void* obj = VT_0C_1(holder, 0x105a93d);
             if (obj != 0)
-                VT_14_1(obj, (int)image);
+                VT_14_1(obj, nImage);
         }
-        cSPUIWindow* window2 = mLayout7c.FindWindowByID(0x3d99185, 1);
+        EA::UTFWin::IWindow* window2 = mLayout7c.FindWindowByID(0x3d99185, true);
         if (window2 != 0) {
             void* obj = VT_0C_1(window2, 0x105a93d);
             if (obj != 0)
-                VT_14_1(obj, (int)image);
+                VT_14_1(obj, nImage);
         }
     }
 }

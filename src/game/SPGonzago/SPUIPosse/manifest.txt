@@ -32,7 +32,7 @@
 ../src/game/SPGonzago/SPUIPosse.cpp  ?SetScaleF@cSPUIPosse_s00e2_2860@@QAEXM@Z  00e23130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?SetVisibility@cSPUIPosse_s00e2_2860@@QAE_NPAX@Z  00e231a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?SetScale@cSPUIPosse_s00e2_2860@@QAEXH@Z  00e23200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIPosse.cpp  ?SetWindowImages@cSPUIPosse_s00e2_2860@@QAEXPAX@Z  00e235e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  ?SetWindowImages@cSPUIPosseItemBase@@QAEXH@Z  00e235e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?GetWindowImageCount@cSPUIPosse_s00e2_2860@@QAEHXZ  00e23670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?GetWindowImageRange@cSPUIPosse_s00e2_2860@@QAEXPAH@Z  00e23680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?ClearToolWindow@cSPUIPosse_s00e2_2860@@QAEXHH@Z  00e236a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
