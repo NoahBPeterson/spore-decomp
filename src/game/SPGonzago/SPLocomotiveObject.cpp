@@ -870,14 +870,14 @@ void cRoad::RemoveInt(int value)
     unsigned n = (unsigned)(mpIntEnd494 - mpIntBegin490);
     if (n <= 0) return;
     int* p = *(int* volatile*)&mpIntBegin490;
+    bool found = false;
     do {
-        if (value == *p) goto found;
+        if (value == *p) { found = true; break; }
         _ReadWriteBarrier();
         ++i;
         ++p;
     } while (i < (unsigned)(mpIntEnd494 - mpIntBegin490));
-    return;
-found:
+    if (!found) return;
     _ReadWriteBarrier();
     mpIntBegin490[i] = mpIntBegin490[mpIntEnd494 - mpIntBegin490 - 1];
     mpIntEnd494 -= 1;
