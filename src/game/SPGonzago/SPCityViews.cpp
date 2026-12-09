@@ -309,8 +309,8 @@ extern Vec3  g_cityColor_15a87b4;                         // 0x015a87b4 (RGB vec
 // ---- items of slice s00e899b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float   g_1485720;        // 0x01485720  1.0f
 extern float   g_1470f1c;        // 0x01470f1c  0.4f
-extern const float kEffectOffsetScale = -12.0f;   // 0x01486344 (effect offset scale)
-extern const float kTargetAxisEpsilon = 1.5258789e-05f;   // 0x014861d0 (axis epsilon)
+extern float kEffectOffsetScale = -12.0f;   // 0x01486344 (effect offset scale)
+extern float kTargetAxisEpsilon = 1.5258789e-05f;   // 0x014861d0 (axis epsilon)
 extern float   g_f_16c4bbc;      // 0x016c4bbc  unit vector x
 extern float   g_f_16c4bc0;      // 0x016c4bc0  unit vector y
 extern float   g_f_16c4bc4;      // 0x016c4bc4  unit vector z
