@@ -6,5 +6,5 @@
 015acd14 gLastWheelX
 015acd18 gLastWheelValid
 01688270 gGravity
-0168d824 gSimSingleton
+0168d824 gEditorSimSingleton
 016c7d24 gAudioMuteFlag

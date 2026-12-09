@@ -28,7 +28,7 @@ extern float  g_13ec4b8;                               // 0x013ec4b8 (1e-08)
 extern float  g_1485548;                               // 0x01485548 (1.5f)
 extern float  g_1474a84;                               // 0x01474a84 (0.0375f)
 extern float  g_157c70c;                               // 0x0157c70c
-extern const float kStimulusMaxDuration;   // FLT_MAX
+float kStimulusMaxDuration = 3.402823466e+38f;   // not const: cl would fold the value into the code, and retail loads it
 extern void*  g_1699ab8;                               // 0x01699ab8
 extern char   g_1654c10, g_1654c04;                    // 0x01654c10 / 0x01654c04
 extern void*  g_1474a70[];                             // 0x01474a70 table
@@ -719,7 +719,7 @@ float gQuarterSineStep;
 extern float g_0157c908;     // cached vector (init -1.0f)
 extern float g_0157c914;     // cached vector (init -1.0f)
 extern const float g_13eb1bc;   // -1.0f
-extern const float kFloatRoundMagic;   // 1.5 * 2^23
+float kFloatRoundMagic = 12582912.0f;   // not const: cl would fold the value into the code, and retail loads it
 extern const float g_1471064;   // 0.5f
 extern const float g_1470f1c;   // 2.0f
 extern const float g_157d284;   // 8.0f
@@ -7482,7 +7482,3 @@ void FUN_01357eb0(void)
     d.mType = 0x0;
     g_157ca50 = d;
 }
-
-// Defined after their uses: with the value in sight cl folds it into the code, and retail loads it from memory.
-extern const float kStimulusMaxDuration = 3.402823466e+38f;
-extern const float kFloatRoundMagic = 12582912.0f;

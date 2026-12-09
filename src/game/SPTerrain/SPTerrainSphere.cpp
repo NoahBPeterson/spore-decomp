@@ -900,7 +900,7 @@ void  D3D9Sync();                                 // 0x011f21a0
 // ---- items of slice s00fa3860 end
 
 // ---- items of slice s00fa5610 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float gZeroVec[3];  // zero vector (x, y, z)
+float gTerrainZeroVec[3];  // zero vector (x, y, z)
 extern float g_Ident[9];                                // 0x016c9f24 (3x3 block to 0x016c9f44)
 uint32_t* gpLayerRTTFlags;  // bit 2: base layer redrawn, bit 8: reflection layer redrawn
 void* gBaseLayerResource;
@@ -1000,7 +1000,7 @@ struct SPTransform {
     float rot[9];
     SPTransform() : a(0), b(0), scale(1.0f)
     {
-        pos.x = gZeroVec[0]; pos.y = gZeroVec[1]; pos.z = gZeroVec[2];
+        pos.x = gTerrainZeroVec[0]; pos.y = gTerrainZeroVec[1]; pos.z = gTerrainZeroVec[2];
         for (int i = 0; i < 9; ++i) rot[i] = g_Ident[i];
     }
 };
@@ -3152,9 +3152,9 @@ struct cSPTransform_s00f9_df20 {                                               /
     {
         mFlags = 0;
         mFlags2 = 0;
-        mOffset.x = gZeroVec[0];
-        mOffset.y = gZeroVec[1];
-        mOffset.z = gZeroVec[2];
+        mOffset.x = gTerrainZeroVec[0];
+        mOffset.y = gTerrainZeroVec[1];
+        mOffset.z = gTerrainZeroVec[2];
         mScale = g_hkRealOne;
         mRotation.Assign(&g_16c9f24);
     }
@@ -5847,9 +5847,9 @@ cSPTransform2* cSPTransform2::Init(const cSPTransform2* src)
 {
     mModCount = 0;
     mFlags = 0;
-    mTrans[0] = gZeroVec[0];
-    mTrans[1] = gZeroVec[1];
-    mTrans[2] = gZeroVec[2];
+    mTrans[0] = gTerrainZeroVec[0];
+    mTrans[1] = gTerrainZeroVec[1];
+    mTrans[2] = gTerrainZeroVec[2];
     mScale = kOne;
     Matrix3_Assign(&mRot, &g_DAT_16c9f24);
     mF98 = 0.0f;
@@ -6329,7 +6329,7 @@ void __stdcall FUN_00f9c470(int param_1, int param_2)
         float mm[9] = { g_f24, g_f28, g_f2c, g_f30, g_f34, g_f38, g_f3c, g_f40, g_f44 };
         Basis3 s;
         s.flags = 0;
-        s.vec.x = gZeroVec[0]; s.vec.y = gZeroVec[1]; s.vec.z = gZeroVec[2]; s.vec.w = 1.0f;
+        s.vec.x = gTerrainZeroVec[0]; s.vec.y = gTerrainZeroVec[1]; s.vec.z = gTerrainZeroVec[2]; s.vec.w = 1.0f;
         memcpy(&s.mat, mm, sizeof(mm));
         s.Normalize(rec);
         ((cViewerS*)0x16ca260)->SetBasis(&s);
@@ -7782,9 +7782,9 @@ cTerrainSphere_s00fa_1bc0::cTerrainSphere_s00fa_1bc0()
     mF8D8[3] = 0;
     mF8EA = 0;
     mF8E8 = 0;
-    mF8EC[0] = gZeroVec[0];
-    mF8EC[1] = gZeroVec[1];
-    mF8EC[2] = gZeroVec[2];
+    mF8EC[0] = gTerrainZeroVec[0];
+    mF8EC[1] = gTerrainZeroVec[1];
+    mF8EC[2] = gTerrainZeroVec[2];
     mF8F8 = 1.0f;
     mMat8FC.Assign(&g_IdentityMatrix);
     mF920 = -1;
@@ -10462,7 +10462,7 @@ void cTerrainSphere_s00fa_a5c0::UpdatePostCamera(int arg1, int arg2)
         vals[1] = mConfig->m50;
         vals[2] = mConfig->m54;
         float* radius = (vals[0] > vals[1]) ? &vals[0] : &vals[1];
-        ModelManager_s00fa_a5c0()->v1c(0x3fbae24)->v15c(0, gZeroVec, *radius);
+        ModelManager_s00fa_a5c0()->v1c(0x3fbae24)->v15c(0, gTerrainZeroVec, *radius);
     }
 
     cTerrainSphere_s00fa_a5c0* base = (cTerrainSphere_s00fa_a5c0*)((char*)this - mField36c);

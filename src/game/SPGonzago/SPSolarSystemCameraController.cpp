@@ -457,7 +457,7 @@ extern float g_016dd43c;
 extern bool g_016dd440;
 extern bool g_016dd441;
 
-extern const float kCameraEpsilon;   // 2^-16
+float kCameraEpsilon = 1.52587891e-5f;   // not const: cl would fold the value into the code, and retail loads it
 float gSolarMinZoomDistance;
 float gSolarMaxZoomDistance;
 float gGalaxyMinZoomDistance;
@@ -3544,6 +3544,3 @@ void PropTableInit_0c40()
     d.offset = 0x80u;
     g_props_0c40[8] = d;
 }
-
-// Defined after their uses: with the value in sight cl folds it into the code, and retail loads it from memory.
-extern const float kCameraEpsilon = 1.52587891e-5f;

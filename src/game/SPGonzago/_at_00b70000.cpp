@@ -710,7 +710,7 @@ struct Iter2 {
 extern const float kObstacleYawRotation = -0.349066f;
 extern char g_1601760;                                          // +0x1601760 RNG global object
 extern int g_13f6254;
-extern const float kRandomChoiceProbability;   // 0.5f; no initializer: cl would fold it into an immediate
+float kRandomChoiceProbability = 0.5f;   // not const: cl would fold the value into the code, and retail loads it
 struct Vec3_s00b7_5f70 {
     float x, y, z;
     Vec3_s00b7_5f70() {}
@@ -1448,7 +1448,7 @@ struct FVec3 : Vec3_s00b7_a4a0 {
 };
 struct Mat3_s00b7_a4a0 { float m[9]; };
 FVec3 gBoxOrigin;
-Mat3_s00b7_a4a0 gIdentityMatrix;
+Mat3_s00b7_a4a0 gBoxIdentityMatrix;
 FVec3 gDefaultOcclusionObstacleRadiusBlendFactor;
 FVec3 gProjectionAxis;
 #define VPAD10(p) virtual void p##0(); virtual void p##1(); virtual void p##2(); virtual void p##3(); \
@@ -3669,7 +3669,7 @@ void* __fastcall FUN_00b73e70(int self)
         g_desc.f2 = 0;
         g_desc.f0 = 0;
         g_desc.f10 = g_1485720;
-        g_mtx.Assign(&gIdentityMatrix);
+        g_mtx.Assign(&gBoxIdentityMatrix);
     }
     return &g_desc;
 }
@@ -4514,7 +4514,7 @@ TransformRecord* TransformRecord::Init()
     mY = gBoxOrigin.y;
     mZ = gBoxOrigin.z;
     mScale = g_1485720;
-    mMatrix.Assign(&gIdentityMatrix);
+    mMatrix.Assign(&gBoxIdentityMatrix);
 
     char* p = mStorage;
     mpBegin = p;
@@ -6566,7 +6566,7 @@ void cSpawner::ResetLights()
                 }
             }
             cBeamLight* pLight = *pSlot;
-            pLight->mMatrix = gIdentityMatrix;
+            pLight->mMatrix = gBoxIdentityMatrix;
             pLight->mScale = 1.0f;
             pLight->mPosition = gBoxOrigin;
             pLight->mDirty = 0;
@@ -7664,6 +7664,3 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
     }
     }
 }
-
-// Defined after their uses: with the value in sight cl folds it into the code, and retail loads it from memory.
-extern const float kRandomChoiceProbability = 0.5f;

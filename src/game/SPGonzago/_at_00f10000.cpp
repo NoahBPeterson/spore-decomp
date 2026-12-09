@@ -3475,7 +3475,7 @@ static __forceinline DialogVector& CurrentDialogs(cScenarioPlayMode_s00f1_c690* 
 extern void*   DAT_016c7aa4;
 extern int     DAT_016c82bc;
 extern int     DAT_016c82c0;
-extern const float kFloatMax;   // 0x0148c2b8
+float kNearestDistStart = 3.402823466e+38f;   // not const: cl would fold the value into the code, and retail loads it
 extern uint8_t DAT_01601760;                    // EA::Random RNG
 extern const char STR_0148c304[];               // "0 1 1 1"
 using UI::Vector3;
@@ -8936,7 +8936,7 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
     if (mState != 3 ||
         mpGoalsBegin == mpGoalsEnd)
         return;
-    mNearestDist = kFloatMax;
+    mNearestDist = kNearestDistStart;
     mNearestPos.x = gOriginPos.x;
     mNearestPos.y = gOriginPos.y;
     mNearestPos.z = gOriginPos.z;
@@ -9258,6 +9258,3 @@ void Ctl::Update(uint32_t dt)
     }
     }
 }
-
-// Defined after their uses: with the value in sight cl folds it into the code, and retail loads it from memory.
-extern const float kFloatMax = 3.402823466e+38f;

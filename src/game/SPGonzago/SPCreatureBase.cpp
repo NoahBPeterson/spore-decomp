@@ -23,7 +23,7 @@ extern "C" unsigned g_15716d0;
 
 // unnamed retail callees and globals (address in the comment)
 extern float  gF_150c8b8, gF_150c8b4, gF_150c8cc, gF_1485720, gF_146a330;
-extern const float kCreatureFloatMax;
+float kCreatureFloatMax = 3.402823466e+38f;   // not const: cl would fold the value into the code, and retail loads it
 extern void*  g_16c7aa4;
 int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include <math.h>
@@ -4489,7 +4489,7 @@ template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) 
 // ---- items of slice s00c07480 end
 
 // ---- items of slice s00c080b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-cVector3 gDefaultOrientation;                                // 0x0168d844 default orientation x, y, z
+cVector3 gCreatureDefaultOrientation;                                // 0x0168d844 default orientation x, y, z
 #define VTC(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
 SP::cGameNounManager* SP_NounManager();                     // 0x00b3d300
 void* SP_PosseSimulator();                                  // 0x00d539d0
@@ -4626,8 +4626,8 @@ float gRandomScaleMin;   // 0x01687a54
 float gRandomScaleMax;   // 0x01687a58
 extern float g_01471064;   // 0x01471064
 float gCreatureHalfPi = 1.5707964f;           // 0x01571278
-float gAxisX[3] = {1.0f, 0.0f, 0.0f};   // 0x0157127c
-float gAxisY[3] = {0.0f, 1.0f, 0.0f};   // 0x01571288
+float gCreatureAxisX[3] = {1.0f, 0.0f, 0.0f};   // 0x0157127c
+float gCreatureAxisY[3] = {0.0f, 1.0f, 0.0f};   // 0x01571288
 struct M
 {
 	void* FUN_00b1fdb0();                      // 0xb1fdb0 cGameNounManager::GetAvatar
@@ -6708,9 +6708,9 @@ void cCreatureBase_s00c0_80b0::func8Ch()
 
     // build the locomotion parameter block
     AttackParams p;
-    p.qx = gDefaultOrientation.x;
-    p.qy = gDefaultOrientation.y;
-    p.qz = gDefaultOrientation.z;
+    p.qx = gCreatureDefaultOrientation.x;
+    p.qy = gCreatureDefaultOrientation.y;
+    p.qz = gCreatureDefaultOrientation.z;
     p.qw = 1.0f;
     p.f60 = 2.0f;
     p.f64 = 0.9f;
@@ -6740,7 +6740,7 @@ void cCreatureBase_s00c0_80b0::func8Ch()
     }
 
     FUN_00c0cff0(0);
-    agentC0.FUN_00c41d60(&gDefaultOrientation.x);
+    agentC0.FUN_00c41d60(&gCreatureDefaultOrientation.x);
 
     fE8C = -1;
     fE90 = -1;
@@ -7137,16 +7137,16 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 
 	float fAngle = gCreatureHalfPi * g_01471064;
 	float s1 = (float)sin(fAngle);
-	float f38 = gAxisX[0] * s1;
-	float f3c = gAxisX[1] * s1;
-	float f40 = s1 * gAxisX[2];
+	float f38 = gCreatureAxisX[0] * s1;
+	float f3c = gCreatureAxisX[1] * s1;
+	float f40 = s1 * gCreatureAxisX[2];
 	float f44 = (float)cos(fAngle);
 
 	float s2 = (float)sin(fAngle);
 	float co = (float)cos(fAngle);
-	float x0 = s2 * gAxisY[0];
-	float x1 = s2 * gAxisY[1];
-	float x2 = s2 * gAxisY[2];
+	float x0 = s2 * gCreatureAxisY[0];
+	float x1 = s2 * gCreatureAxisY[1];
+	float x2 = s2 * gCreatureAxisY[2];
 	float f20 = x2 * f3c - x1 * f40;
 	float f24 = x0 * f40 - x2 * f38;
 	float f28 = x1 * f38 - x0 * f3c;
@@ -15439,6 +15439,3 @@ void InitCreatureBaseAttributes()
     }
 }
 }  // namespace Simulator
-
-// Defined after their uses: with the value in sight cl folds it into the code, and retail loads it from memory.
-extern const float kCreatureFloatMax = 3.402823466e+38f;

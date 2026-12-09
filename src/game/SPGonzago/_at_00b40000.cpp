@@ -9,7 +9,7 @@
 extern bool  g_defaultBool;    // 0x015d9c70
 extern int   g_defaultInt;     // 0x015d9c68
 extern float g_defaultFloat;   // 0x015d9c6c
-extern const float kFltMax;
+float kBoxLowerCornerStart = 3.402823466e+38f;   // not const: cl would fold the value into the code, and retail loads it
 extern float g_146113c, g_14611c0;   // +-1e20f, read only by the unmatched 0x00b489d0
 extern unsigned int sPhantomKeyGuard, sPhantomKey, sCollisionPhantomKeyGuard, sCollisionPhantomKey;
 extern float gForceScale;
@@ -5660,7 +5660,7 @@ void __cdecl FUN_00b4b320(void* a, void* b, void* nrm, float f)
         return;
     }
 
-    L.box.lo = Vec3_s00b4_a720(kFltMax, kFltMax, kFltMax);
+    L.box.lo = Vec3_s00b4_a720(kBoxLowerCornerStart, kBoxLowerCornerStart, kBoxLowerCornerStart);
     L.box.hi = Vec3_s00b4_a720(g_13f51ac, g_13f51ac, g_13f51ac);
     ((ContactObj*)b)->FUN_00b3f420(&L.box);
 
@@ -7526,7 +7526,6 @@ void* __thiscall ObjFFB0::ctor(RC* param)
 }
 
 // retail constants and state of this file's functions
-extern const float kFltMax = 3.402823466e+38f;    // initial lower corner of a bounding box
 unsigned int sPhantomKeyGuard;                 // once-guard of the cached "useGameplayPhantom" key (0x00b48770)
 unsigned int sPhantomKey;
 unsigned int sCollisionPhantomKeyGuard;        // the same key cached by 0x00b4b590

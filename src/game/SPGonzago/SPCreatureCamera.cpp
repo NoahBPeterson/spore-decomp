@@ -125,7 +125,7 @@ extern float gSwayAmplitudeFar;  // 0x0158279c
 extern float gSwayPitchLimitScale;  // 0x015827a0
 extern float gGroundClearance;  // 0x015827f0
 extern bool  gRayCastCollision;  // 0x0158275d
-extern const float kAvatarHideRatio;  // 0x0147a334
+float kAvatarHideRatio = 0.99607843f;   // not const: cl would fold the value into the code, and retail loads it
 extern Vec3  gCameraZeroVec;  // 0x0169deb0
 extern Vec3  gCameraForwardAxis;  // 0x0169df44
 extern Vec3  gCameraRightAxis;  // 0x0169df50
@@ -3149,6 +3149,3 @@ Vec3  gCameraRightAxis;
 Vec3  gStartCameraParams;
 Vec3  gLastClearCameraParams;
 Matrix3 gIdentityRotation;
-
-// Defined after their uses: with the value in sight cl folds it into the code, and retail loads it from memory.
-extern const float kAvatarHideRatio = 0.99607843f;

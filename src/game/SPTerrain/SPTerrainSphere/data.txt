@@ -4,7 +4,7 @@
 015b14e8 gClearViewerAfterLayerRTT
 016c9e68 gBaseLayerResource
 016c9e78 gMultipleStreamsVertexDesc
-016c9e8c gZeroVec
+016c9e8c gTerrainZeroVec
 016ca0d8 gLayerRTTViewer
 016ca590 gWaterViewRect
 016ca5a0 gWaterViewRectInitGuard

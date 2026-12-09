@@ -299,7 +299,7 @@ extern "C" Vec3* normalized_safe(Vec3* pOut, const Vec3* pIn);   // 0x00449C20
 
 // ---- items of slice s00ef07d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern CCitySim*       DAT_0167a690;      // 0x167a690 cCitySimulator singleton
-CSimSingleton* gSimSingleton;      // lazily created SimSingleton
+CSimSingleton* gEditorSimSingleton;      // lazily created SimSingleton
 extern "C" void*  FUN_0067cab0();                                       // 0x67cab0
 extern "C" SNounMgr*  FUN_00b3d230();                                       // 0xb3d230 (no-arg getter)
 extern "C" SScenario*  FUN_00b3d240();                                       // 0xb3d240 (no-arg getter)
@@ -3996,25 +3996,25 @@ void __thiscall Strategy::FUN_00ef0ee0()
     }
     tick->v50(city);
 
-    CSimSingleton* sim = gSimSingleton;
+    CSimSingleton* sim = gEditorSimSingleton;
     if (sim == 0) {
         SSimCtor* p = (SSimCtor*)operator new[](0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0)
             sim = p->F30BC0();
         else
             sim = 0;
-        gSimSingleton = sim;
+        gEditorSimSingleton = sim;
     }
     sim->C2E4E0();
 
-    sim = gSimSingleton;
+    sim = gEditorSimSingleton;
     if (sim == 0) {
         SSimCtor* p = (SSimCtor*)operator new[](0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0)
             sim = p->F30BC0();
         else
             sim = 0;
-        gSimSingleton = sim;
+        gEditorSimSingleton = sim;
     }
     tick->v50(sim);
 
@@ -4047,25 +4047,25 @@ void __thiscall Strategy::FUN_00ef10c0()
     {
     ITicker* tick = SP::SimTicker();
 
-    CSimSingleton* sim = gSimSingleton;
+    CSimSingleton* sim = gEditorSimSingleton;
     if (sim == 0) {
         SSimCtor* p = (SSimCtor*)operator new[](0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0)
             sim = p->F30BC0();
         else
             sim = 0;
-        gSimSingleton = sim;
+        gEditorSimSingleton = sim;
     }
     sim->F311C0();
 
-    sim = gSimSingleton;
+    sim = gEditorSimSingleton;
     if (sim == 0) {
         SSimCtor* p = (SSimCtor*)operator new[](0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0)
             sim = p->F30BC0();
         else
             sim = 0;
-        gSimSingleton = sim;
+        gEditorSimSingleton = sim;
     }
     tick->v54(sim);
 

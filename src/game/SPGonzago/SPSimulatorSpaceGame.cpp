@@ -411,7 +411,7 @@ bool  f53a0();
 
 // ---- items of slice s01005800 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_01485720;    // _HK_REAL_ONE = 1.0f
-extern const float kDegreesToRadians;    // 0.0174532924f, degrees->radians (a defined const would fold into the code)
+float kDegreesToRadians = 0.0174532924f;   // not const: cl would fold the value into the code, and retail loads it
 
 typedef          int   s32;
 void* __cdecl operator_new(u32 size, const char* file, int, int, int, int); // 0xf473a0
@@ -5224,6 +5224,3 @@ void PropTableInit_d420()
     d.offset = 0xdcu;
     g_props_d420[5] = d;
 }
-
-// Defined after their uses: with the value in sight cl folds it into the code, and retail loads it from memory.
-extern const float kDegreesToRadians = 0.0174532924f;

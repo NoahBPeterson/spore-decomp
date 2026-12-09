@@ -29,7 +29,7 @@ int gApplyBoneGoals = 1;
 int gEnableGoalUpdate = 1;
 int gRootUpdateEnabled = 1;                  // 0x015509e4 gate on the per-bone root update pass
 int gExtraUpdateEnabled = 1;                 // 0x015509e8 gate on the extra (goal) update pass
-extern const double kReciprocalEpsilon;   // 0x014470a0 added to a timestep before inverting it
+double kReciprocalEpsilon = 1e-8;   // not const: cl would fold the value into the code, and retail loads it
 float gBoneGoalRadius = 0.04f;               // 0x015509f8 goal within this distance snaps to the bone
 int gAutoJiggleDisabled = 1;                 // 0x01550b04 nonzero: bones keep their jiggle flag
 float gGoalBlendWeight = 0.5f;               // 0x01550b1c
@@ -8710,6 +8710,3 @@ creature_instance_data::creature_instance_data()
     RefCount = 0;
     Clear(true);
 }
-
-// Defined after their uses: with the value in sight cl folds it into the code, and retail loads it from memory.
-extern const double kReciprocalEpsilon = 1e-8;
