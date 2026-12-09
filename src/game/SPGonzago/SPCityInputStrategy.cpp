@@ -3,9 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_147875c[];
-extern "C" char g_1478774[];
-extern "C" char g_1478788[];
 extern "C" char g_14787bc[];
 extern "C" char g_14787ac[];
 extern "C" char g_147879c[];
@@ -2688,16 +2685,16 @@ void CityInputStrategy::Reset(u32 mode)
 
     ArgCmd local;
     local.Ctor(&mTreeBase04);
-    local.SetName((const char*)g_1478788);
+    local.SetName("UIMachineCityCiv");
     switch (mode) {
     case 0:
-        local.SetName((const char*)g_147875c);
+        local.SetName("UIMachineCivTranslate");
         break;
     case 1:
-        local.SetName((const char*)g_1478774);
+        local.SetName("UIMachineCivRotate");
         break;
     default:
-        local.SetName((const char*)g_147875c);
+        local.SetName("UIMachineCivTranslate");
         break;
     }
     local.Finish();
