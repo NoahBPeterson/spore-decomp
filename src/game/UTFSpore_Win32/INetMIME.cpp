@@ -175,24 +175,17 @@ int MIMEStringToMIMETypes(const char* str, int* pType, int* pSubType, int len)
     const char* end = (len == -1) ? str - 1 : str + len;
     *pSubType = 0;
     *pType = 0;
+    bool slash = false;
     while (p < end) {
         if (*p == 0)
             break;
-        if (*p == '/')
-            goto found;
+        if (*p == '/') {
+            slash = true;
+            break;
+        }
         ++p;
     }
-    {
-        int t = MIMETypeStringToMIMEType(str, true, (int)(p - str));
-        *pType = t;
-        if (t != 0) {
-            if (*pSubType != 0)
-                return 1;
-        }
-        return 0;
-    }
-found:
-    {
+    if (slash) {
         *pType = MIMETypeStringToMIMEType(str, true, (int)(p - str));
         ++p;
         const char* q = p;
@@ -203,10 +196,14 @@ found:
         }
         int sub = MIMETypeStringToMIMEType(p, false, (int)(q - p));
         *pSubType = sub;
-        if (*pType != 0) {
-            if (sub != 0)
-                return 1;
-        }
+        if (*pType == 0 || sub == 0)
+            return 0;
+        return 1;
+    } else {
+        int t = MIMETypeStringToMIMEType(str, true, (int)(p - str));
+        *pType = t;
+        if (t != 0 && *pSubType != 0)
+            return 1;
         return 0;
     }
 }
