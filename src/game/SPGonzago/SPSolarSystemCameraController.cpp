@@ -3544,3 +3544,6 @@ void PropTableInit_0c40()
     d.offset = 0x80u;
     g_props_0c40[8] = d;
 }
+
+// Defined after their uses: with the value in sight cl folds it into the code, and retail loads it from memory.
+extern const float kCameraEpsilon = 1.52587891e-5f;

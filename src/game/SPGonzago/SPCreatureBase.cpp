@@ -23,7 +23,7 @@ extern "C" unsigned g_15716d0;
 
 // unnamed retail callees and globals (address in the comment)
 extern float  gF_150c8b8, gF_150c8b4, gF_150c8cc, gF_1485720, gF_146a330;
-extern const float kFloatMax;
+extern const float kCreatureFloatMax;
 extern void*  g_16c7aa4;
 int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include <math.h>
@@ -2405,7 +2405,7 @@ struct cEffectEntry {
 struct cVector3 {
     float x, y, z;
 };
-cVector3 gZeroVector;                      // 0x0168d910
+cVector3 gCreatureZeroVector;                      // 0x0168d910
 struct cMatrix3 {
     float m[9];
 
@@ -4625,7 +4625,7 @@ extern float g_015d96b8;   // 0x015d96b8
 float gRandomScaleMin;   // 0x01687a54
 float gRandomScaleMax;   // 0x01687a58
 extern float g_01471064;   // 0x01471064
-float gHalfPi = 1.5707964f;           // 0x01571278
+float gCreatureHalfPi = 1.5707964f;           // 0x01571278
 float gAxisX[3] = {1.0f, 0.0f, 0.0f};   // 0x0157127c
 float gAxisY[3] = {0.0f, 1.0f, 0.0f};   // 0x01571288
 struct M
@@ -7135,7 +7135,7 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 
 	vv1((char*)pObject + 0xc0, 0x38, (void*)a1);
 
-	float fAngle = gHalfPi * g_01471064;
+	float fAngle = gCreatureHalfPi * g_01471064;
 	float s1 = (float)sin(fAngle);
 	float f38 = gAxisX[0] * s1;
 	float f3c = gAxisX[1] * s1;
@@ -7370,7 +7370,7 @@ float __cdecl FUN_00c0b440(unsigned int which)
 void __cdecl SP_AddSetAnimationTargetModifierA(CB* self, void* target, void* owner, void* extra)
 {
   if (target == 0) return;
-  float weight = kFloatMax;
+  float weight = kCreatureFloatMax;
   int local[8];
   local[0] = (int)target;
   local[1] = 0;
@@ -7383,7 +7383,7 @@ void __cdecl SP_AddSetAnimationTargetModifierA(CB* self, void* target, void* own
 void __cdecl SP_AddSetAnimationTargetModifierB(CB* self, void* target, float* position)
 {
   if (target == 0) return;
-  float weight = kFloatMax;
+  float weight = kCreatureFloatMax;
   int local[8];
   local[0] = (int)target;
   local[1] = 0;
@@ -7682,7 +7682,7 @@ void __thiscall C_s00c0_bd70::C0bf10(int a,int b,int c,int d,float e,int f,int g
     changed = !(rr->m2c == j && rr->m10 == i);
   }
   if ((f != 0 || g != 0) && changed) {
-    bs->Set((void*)f, (uint32_t)g, kFloatMax, 0);
+    bs->Set((void*)f, (uint32_t)g, kCreatureFloatMax, 0);
     if ((mGeneralFlags >> 9) & 1) {
       void* p = FUN_00b3d320();
       if (((DatabasePackedFile*)p)->GetLocation() == (void*)0x1654c01) {
@@ -7960,7 +7960,7 @@ bool __cdecl FUN_00c0ca00(float* p1, float* p2, float t, float* out, float* vel)
   float dist = sqrtf(dx*dx + dy*dy + dz*dz);
   float a1 = asinf(-((dist * g) / (t * t)));
   float bx = p2[0], by = p2[1], bz = p2[2];
-  if (vel[0] != gZeroVector.x || vel[1] != gZeroVector.y || vel[2] != gZeroVector.z) {
+  if (vel[0] != gCreatureZeroVector.x || vel[1] != gCreatureZeroVector.y || vel[2] != gCreatureZeroVector.z) {
     float s1 = sinf(a1 * 0.5f);
     float f = (s1 * t + s1 * t) / -g;
     bx += vel[0] * f;
@@ -8784,7 +8784,7 @@ void* __thiscall CCM_s00c0_ddb0::e580()
     char* c = (char*)mAnimCreature.get();
     if (c != 0) {
         float* p = ((F_a048a0*)c)->f();
-        if (p[0] != GF((int)&gZeroVector.x) || p[1] != GF((int)&gZeroVector.y) || p[2] != GF((int)&gZeroVector.z)) {
+        if (p[0] != GF((int)&gCreatureZeroVector.x) || p[1] != GF((int)&gCreatureZeroVector.y) || p[2] != GF((int)&gCreatureZeroVector.z)) {
             return ((F_a048a0*)mAnimCreature.get())->f();
         }
     }
@@ -11586,10 +11586,10 @@ float cSPCreatureBase_s00c1_5310::FUN_00c15920()
   s32 saved = (s32)(u32)(this->mpRefA_4cc);
   s32 cur = FUN_00c06000_tc(FUN_00b3d310());
   if (saved != cur)
-    return kFloatMax;
+    return kCreatureFloatMax;
   bool bBit = ((this->mFlags_ee4 >> 5) & 1) != 0;
   if (bBit)
-    return kFloatMax;
+    return kCreatureFloatMax;
   return this->mF_1e4 * gF_1582e6c + gF_169e280;
 }
 
@@ -11599,10 +11599,10 @@ float cSPCreatureBase_s00c1_5310::FUN_00c15970()
   s32 saved = (s32)(u32)(this->mpRefA_4cc);
   s32 cur = FUN_00c06000_tc(FUN_00b3d310());
   if (saved != cur)
-    return kFloatMax;
+    return kCreatureFloatMax;
   bool bBit = ((this->mFlags_ee4 >> 5) & 1) != 0;
   if (bBit)
-    return kFloatMax;
+    return kCreatureFloatMax;
   return this->mF_1e4 * gF_1582e70 + gF_169e284;
 }
 
@@ -12127,7 +12127,7 @@ bool cSPCreatureBase_s00c1_7350::GetBodyPartPosition(float* outPos, uint32_t kin
 
     xf.mFlags = 0;
     xf.mVersion = 0;
-    xf.mOffset = gZeroVector;
+    xf.mOffset = gCreatureZeroVector;
     xf.mScale = kOne;
     xf.mRot.Assign(&gIdentityMatrix);
     xf.PreRotateY(-kPi);
@@ -13704,7 +13704,7 @@ void cSPCreatureBase_s00c1_c9f0::FUN_00c1c9f0(char a)
     mVec_e98.clear();
 
     mb_328 = 1;
-    mSub_0c0.FUN_00c41d60(&gZeroVector);
+    mSub_0c0.FUN_00c41d60(&gCreatureZeroVector);
 
     if (mp_b54 != 0)
         InterruptAnimation(0x02481de5, -1, 0);
@@ -14143,7 +14143,7 @@ bool cSPCreatureBase_s00c1_d640::StartIndependentSound(const char* name, const V
         audio->s40(0x3475385, handle);
         audio->s40(0x39f9e01, (uint)(uintptr_t)part->mpData->mpSound);
 
-        if (pos->x == gZeroVector.x && pos->y == gZeroVector.y && pos->z == gZeroVector.z) {
+        if (pos->x == gCreatureZeroVector.x && pos->y == gCreatureZeroVector.y && pos->z == gCreatureZeroVector.z) {
             audio->s40(0x3475389, 0);
         } else {
             audio->s40(0x3475389, 1);
@@ -15439,3 +15439,6 @@ void InitCreatureBaseAttributes()
     }
 }
 }  // namespace Simulator
+
+// Defined after their uses: with the value in sight cl folds it into the code, and retail loads it from memory.
+extern const float kCreatureFloatMax = 3.402823466e+38f;

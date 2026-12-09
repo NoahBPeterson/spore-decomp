@@ -1447,7 +1447,7 @@ struct FVec3 : Vec3_s00b7_a4a0 {
     FVec3& operator=(const FVec3& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
 struct Mat3_s00b7_a4a0 { float m[9]; };
-FVec3 gZeroVector;
+FVec3 gBoxOrigin;
 Mat3_s00b7_a4a0 gIdentityMatrix;
 FVec3 gDefaultOcclusionObstacleRadiusBlendFactor;
 FVec3 gProjectionAxis;
@@ -3663,9 +3663,9 @@ void* __fastcall FUN_00b73e70(int self)
     }
     if ((g_168814c & 1) == 0) {
         g_168814c |= 1;
-        g_desc.f4 = gZeroVector.x;
-        g_desc.f8 = gZeroVector.y;
-        g_desc.fc = gZeroVector.z;
+        g_desc.f4 = gBoxOrigin.x;
+        g_desc.f8 = gBoxOrigin.y;
+        g_desc.fc = gBoxOrigin.z;
         g_desc.f2 = 0;
         g_desc.f0 = 0;
         g_desc.f10 = g_1485720;
@@ -3745,9 +3745,9 @@ void __fastcall FUN_00b74130(cObstacleManager* self)
     float size = *(float*)((char*)s3 + 0x38) * *(float*)((char*)s3 + 0x54)
                + *(float*)((char*)s3 + 0x34) + 50.0f;
 
-    float x0 = gZeroVector.x - size, x1 = gZeroVector.x + size;
-    float y0 = gZeroVector.y - size, y1 = gZeroVector.y + size;
-    float z0 = gZeroVector.z - size, z1 = gZeroVector.z + size;
+    float x0 = gBoxOrigin.x - size, x1 = gBoxOrigin.x + size;
+    float y0 = gBoxOrigin.y - size, y1 = gBoxOrigin.y + size;
+    float z0 = gBoxOrigin.z - size, z1 = gBoxOrigin.z + size;
 
     float a0 = x1 - x0, a1 = y1 - y0, a2 = z1 - z0;
     float* p = &a1;
@@ -4510,9 +4510,9 @@ TransformRecord* TransformRecord::Init()
 {
     mKind = 0;
     mFlags = 0;
-    mX = gZeroVector.x;
-    mY = gZeroVector.y;
-    mZ = gZeroVector.z;
+    mX = gBoxOrigin.x;
+    mY = gBoxOrigin.y;
+    mZ = gBoxOrigin.z;
     mScale = g_1485720;
     mMatrix.Assign(&gIdentityMatrix);
 
@@ -5135,7 +5135,7 @@ void __cdecl FUN_00b76b80(const Vec3_s00b7_5f70* a, const Vec3_s00b7_5f70* b, vo
     dir.z = inv * d.z;
     C82060* pm = (C82060*)FUN_00b3d350();
     pm->Run(&d, a, &dir);
-    if (d.x != gZeroVector.x || d.y != gZeroVector.y || d.z != gZeroVector.z) {
+    if (d.x != gBoxOrigin.x || d.y != gBoxOrigin.y || d.z != gBoxOrigin.z) {
         ((CXForm*)xf)->BackTransform(&d);
         CVec3v* v = (CVec3v*)vec;
         void** e = v->end;
@@ -5155,7 +5155,7 @@ void __cdecl FUN_00b76b80(const Vec3_s00b7_5f70* a, const Vec3_s00b7_5f70* b, vo
 // @ 0x00b76d20
 void __fastcall FUN_00b76d20(char* self, int, float* p, float a3, int a4, char a5, char a6)
 {
-    if (p[0] == gZeroVector.x && p[1] == gZeroVector.y && p[2] == gZeroVector.z) return;
+    if (p[0] == gBoxOrigin.x && p[1] == gBoxOrigin.y && p[2] == gBoxOrigin.z) return;
     char* vv = self + 0x4908;
     if (FUN_00b749c0(*(void**)(self + 0x4908), *(void**)(self + 0x490c), p[0], p[1], p[2])
             != *(void**)(self + 0x490c))
@@ -6568,7 +6568,7 @@ void cSpawner::ResetLights()
             cBeamLight* pLight = *pSlot;
             pLight->mMatrix = gIdentityMatrix;
             pLight->mScale = 1.0f;
-            pLight->mPosition = gZeroVector;
+            pLight->mPosition = gBoxOrigin;
             pLight->mDirty = 0;
             pLight->mDirtyCount = 0;
             pLight->mFlags &= ~1u;
@@ -6729,10 +6729,10 @@ void Mgr::Update(int a, float b)
         void* host = ((VtApp*)app)->GetHost();
         void* view = ((VtHost*)host)->GetViewer();
         if (view != 0) {
-            float cam[3] = { gZeroVector.x, gZeroVector.y, gZeroVector.z };
-            float v1[3]  = { gZeroVector.x, gZeroVector.y, gZeroVector.z };
-            float v2[3]  = { gZeroVector.x, gZeroVector.y, gZeroVector.z };
-            float v3[3]  = { gZeroVector.x, gZeroVector.y, gZeroVector.z };
+            float cam[3] = { gBoxOrigin.x, gBoxOrigin.y, gBoxOrigin.z };
+            float v1[3]  = { gBoxOrigin.x, gBoxOrigin.y, gBoxOrigin.z };
+            float v2[3]  = { gBoxOrigin.x, gBoxOrigin.y, gBoxOrigin.z };
+            float v3[3]  = { gBoxOrigin.x, gBoxOrigin.y, gBoxOrigin.z };
             Vec18* p;
             Vec18* e;
             ((Ext*)view)->FUN_007c3d30(cam, v1, v2, v3);
@@ -6740,7 +6740,7 @@ void Mgr::Update(int a, float b)
             e = mpPendingEnd;
             if (p != e) {
                 do {
-                    if (((p->v[0] != gZeroVector.x) || (p->v[1] != gZeroVector.y) || (p->v[2] != gZeroVector.z))
+                    if (((p->v[0] != gBoxOrigin.x) || (p->v[1] != gBoxOrigin.y) || (p->v[2] != gBoxOrigin.z))
                         && (p->v[3] != 0.0f)) {
                         Sample(cam, p->v);
                     }
@@ -7664,3 +7664,6 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
     }
     }
 }
+
+// Defined after their uses: with the value in sight cl folds it into the code, and retail loads it from memory.
+extern const float kRandomChoiceProbability = 0.5f;

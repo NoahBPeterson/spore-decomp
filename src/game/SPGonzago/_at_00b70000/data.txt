@@ -9,7 +9,7 @@
 0156b3a4 gDefaultMaxDistToCanopyAlpha
 0156b3a8 gDefaultCameraAlphaRadius
 0156b3ac gObstaclePoolTargetCount
-01687ad4 gZeroVector
+01687ad4 gBoxOrigin
 016880d4 gDefaultOcclusionObstacleRadiusBlendFactor
 016880e0 gProjectionAxis
 016880f0 gIdentityMatrix

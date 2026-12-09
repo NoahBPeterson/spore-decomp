@@ -475,7 +475,7 @@ extern u32   g_168d248;         // 0x0168d248
 extern u32   g_169c088;         // 0x0169c088
 
 // ---- items of slice s00bd91e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float   kFloatMax = 3.402823466e38f;
+extern const float   kCityFloatMax = 3.402823466e38f;
 extern const float   kTenFold;                              // 0x01473c70
 extern const float   kEmitScale;                            // 0x01468468 4.0f; no initializer: cl would fold it into an immediate
 extern const float   kSqrtEpsilon;                          // 0x013ec4b8
@@ -5435,7 +5435,7 @@ IObj* __fastcall FUN_00bd8660(cCity* ecx_this, void* edx)
     int pass = 0;
     do {
         if (ecx_this->mBeg1f4 != ecx_this->mEnd1f8) {
-            float bestD = kFloatMax;
+            float bestD = kCityFloatMax;
             for (cElem1f4** it = ecx_this->mBeg1f4; it != ecx_this->mEnd1f8; ++it) {
                 cElem1f4* e = *it;
                 IX508* io = &e->mObj508;
@@ -5724,7 +5724,7 @@ void* __fastcall FUN_00bd8d70(cCity* ecx_this, void* edx, cCombatCarrier* carrie
         start = 3;
         stop = 4;
     }
-    float best = kFloatMax;
+    float best = kCityFloatMax;
     Float3* pf = carrier->mObj34.GetPosition();
     float fx = pf->x, fy = pf->y, fz = pf->z;
     void* target = carrier->mObj508.Slot10();
@@ -5924,7 +5924,7 @@ bool cCity_s00bd_91e0::HasTradePartner(uint32_t nEmpireID)
 cCity_s00bd_91e0* cCity_s00bd_91e0::FindNearestCity(int32_t nReason)
 {
     cCity_s00bd_91e0* pBest = 0;
-    float fBestDistance = kFloatMax;
+    float fBestDistance = kCityFloatMax;
     for (int32_t nPass = 0; nPass < 2; ++nPass) {
         cVec<cCity_s00bd_91e0*>* pCities = GetCityList(nReason);
         for (uint32_t i = 0; i < pCities->size(); ++i) {
@@ -11859,3 +11859,6 @@ void FUN_00be45b0(SP::cCivilization* civFilter, int ownerFilter)
   if (vec.begin && ((int*)vec.begin)[-1] != 0)
     operator delete[](vec.begin);
 }
+
+// Defined after their uses: with the value in sight cl folds it into the code, and retail loads it from memory.
+extern const float kEmitScale = 4.0f;

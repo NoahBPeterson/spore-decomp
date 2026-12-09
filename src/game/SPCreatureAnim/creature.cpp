@@ -8710,3 +8710,6 @@ creature_instance_data::creature_instance_data()
     RefCount = 0;
     Clear(true);
 }
+
+// Defined after their uses: with the value in sight cl folds it into the code, and retail loads it from memory.
+extern const double kReciprocalEpsilon = 1e-8;

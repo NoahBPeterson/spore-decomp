@@ -3149,3 +3149,6 @@ Vec3  gCameraRightAxis;
 Vec3  gStartCameraParams;
 Vec3  gLastClearCameraParams;
 Matrix3 gIdentityRotation;
+
+// Defined after their uses: with the value in sight cl folds it into the code, and retail loads it from memory.
+extern const float kAvatarHideRatio = 0.99607843f;

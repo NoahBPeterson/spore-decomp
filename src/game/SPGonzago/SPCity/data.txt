@@ -1,6 +1,6 @@
 01468454 kPlanetProbeRange
 01468468 kEmitScale
-0146847c kFloatMax
+0146847c kCityFloatMax
 0146869c kUseToolDistanceByKind
 0156ea28 gPropDesc_miHousingAmount
 0156ea64 gPropDesc_mFrameRate

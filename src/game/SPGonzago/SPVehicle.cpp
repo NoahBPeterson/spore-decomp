@@ -7482,3 +7482,7 @@ void FUN_01357eb0(void)
     d.mType = 0x0;
     g_157ca50 = d;
 }
+
+// Defined after their uses: with the value in sight cl folds it into the code, and retail loads it from memory.
+extern const float kStimulusMaxDuration = 3.402823466e+38f;
+extern const float kFloatRoundMagic = 12582912.0f;

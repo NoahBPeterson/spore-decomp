@@ -9258,3 +9258,6 @@ void Ctl::Update(uint32_t dt)
     }
     }
 }
+
+// Defined after their uses: with the value in sight cl folds it into the code, and retail loads it from memory.
+extern const float kFloatMax = 3.402823466e+38f;

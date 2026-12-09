@@ -319,7 +319,7 @@ cSimulatorUniverse*    g_16dc798;        // 0x016dc798
 
 // ---- items of slice s01004bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* gSimulatorSpaceGameInstance;                    // cSPSimulatorSpaceGame::sInstance
-float gPi = 3.14159274f;
+float gSpaceGamePi = 3.14159274f;
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
@@ -2577,7 +2577,7 @@ void SimGame::f4c80(float* dir)
     if (ctx == 1) timer = game->mf38;
     else if (ctx == 2) timer = game->mf34;
     else return;
-    float f = timer * gPi;
+    float f = timer * gSpaceGamePi;
     x = -x; y = -y; z = -z;
     float out[3];
     FUN_01042480(out, &x);
@@ -5224,3 +5224,6 @@ void PropTableInit_d420()
     d.offset = 0xdcu;
     g_props_d420[5] = d;
 }
+
+// Defined after their uses: with the value in sight cl folds it into the code, and retail loads it from memory.
+extern const float kDegreesToRadians = 0.0174532924f;

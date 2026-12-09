@@ -1,6 +1,6 @@
 0149c1fc gPolarRadiusScale
 0149c608 kUserMessageIds
-015b90e0 gPi
+015b90e0 gSpaceUIPi
 015b92b8 gTfIconKeysA3Set
 015b9300 gTfIconKeysA3Clear
 015b9348 gTfIconKeysNoTarget

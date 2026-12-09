@@ -2399,7 +2399,7 @@ bool __stdcall FUN_00bbce00(int count, PlanetRecord* pRecord);     // 0xbbce00
 extern "C" float sqrtf_s0106_5c30(float);  // the CRT sqrtf; math.h declares sqrtf inline, which compiles differently
 extern "C" double atan2(double, double);
 extern float g_180;                  // 0x013eb17c
-float gPi = 3.14159274f;
+float gSpaceUIPi = 3.14159274f;
 float gPolarRadiusScale = 20.0f;
 float gDegreesPerRadian;
 int gDegreesPerRadianInitFlags;
@@ -6819,13 +6819,13 @@ void T6610::set(int a, int b)
 void FUN_01066630(float* p1, float* p2, float* p3)
 {
     if ((gDegreesPerRadianInitFlags & 1) == 0) {
-        gDegreesPerRadian = g_180 / gPi;
+        gDegreesPerRadian = g_180 / gSpaceUIPi;
         gDegreesPerRadianInitFlags |= 1;
     }
     double x = p1[0];
     double y = p1[1];
     *p2 = (float)(sqrt(y * y + x * x) * gPolarRadiusScale);
-    *p3 = (float)(atan2(y, x) + gPi) * gDegreesPerRadian;
+    *p3 = (float)(atan2(y, x) + gSpaceUIPi) * gDegreesPerRadian;
 }
 
 // @ 0x010666a0
