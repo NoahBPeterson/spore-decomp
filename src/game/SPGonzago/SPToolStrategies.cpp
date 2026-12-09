@@ -4299,32 +4299,26 @@ bool __stdcall PlaceObject_CanUseTool(cSPPlaceObjectToolStrategy* pSelf, bool bA
         }
     }
 
-    if (!pSelf->CanUseCheckB())
-        goto check_planet;
-
-    if ((FUN_01021240()->GetItemInstanceID() & 2) != 0) {
-        if (pContext->GetPlayerItem() != FUN_01021240()) {
+    if (pSelf->CanUseCheckB()) {
+        if ((FUN_01021240()->GetItemInstanceID() & 2) != 0 &&
+            pContext->GetPlayerItem() != FUN_01021240()) {
             SetErrorEvent(pSelf, 0x15589a01, bArg);
             AppendScanResult(5, pOut);
             return false;
         }
-        goto check_empire;
+        if (pContext->GetPlayerObject() == FUN_01021300(0)) {
+            SetErrorEvent(pSelf, 0x15589a01, bArg);
+            if (pOut != nullptr)
+                *pOut = EraseScanItem(5)->GetValue();
+            return false;
+        }
+        if (pContext->GetEmpireState() != 5) {
+            SetErrorEvent(pSelf, 0x15589a01, bArg);
+            AppendScanResult(5, pOut);
+            return false;
+        }
     }
 
-check_empire:
-    if (pContext->GetPlayerObject() == FUN_01021300(0)) {
-        SetErrorEvent(pSelf, 0x15589a01, bArg);
-        if (pOut != nullptr)
-            *pOut = EraseScanItem(5)->GetValue();
-        return false;
-    }
-    if (pContext->GetEmpireState() != 5) {
-        SetErrorEvent(pSelf, 0x15589a01, bArg);
-        AppendScanResult(5, pOut);
-        return false;
-    }
-
-check_planet:
     pContext = (cUniverseContext*)FUN_01021260();
     if (!FUN_00b8e040(*(void**)((uint8_t*)pContext + 0x13c), pSelf->Slot1c()))
         return true;
@@ -4731,135 +4725,130 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
     if (!CanDoToolAction(pTool, position, a3, 0))
         return true;
 
-    if (!pTool->mpOwnerObject)
-        goto LAB_838;
-
-    {
+    bool bHasTarget = false;
+    if (pTool->mpOwnerObject) {
         cSpatialObject* pSpatial = pTool->mpOwnerObject->FUN_006e87e0();
-        if (!pSpatial)
-            goto LAB_838;
-
-        pSpatial = pTool->mpOwnerObject->FUN_006e87e0();
-        if (pSpatial->Flag2c())
-            goto LAB_838;
-    }
-
-    cUFO* pUFO = (cUFO*)FUN_00c9f040(&pTool->mpToolOwner);
-    if (pUFO && pUFO->field714 != 0 && pUFO->field714 != 7) {
-        return FUN_01058950(pTool, position, a3, a4);
-    }
-
-    {
-        cSpatialObject* pSpatial = pTool->mpOwnerObject->FUN_006e87e0();
-        cBuilding* pBuilding = 0;
         if (pSpatial) {
-            pBuilding = (cBuilding*)pSpatial->Cast(0xce9f6639);
+            pSpatial = pTool->mpOwnerObject->FUN_006e87e0();
+            bHasTarget = !pSpatial->Flag2c();
+        }
+    }
+
+    if (bHasTarget) {
+        cUFO* pUFO = (cUFO*)FUN_00c9f040(&pTool->mpToolOwner);
+        if (pUFO && pUFO->field714 != 0 && pUFO->field714 != 7) {
+            return FUN_01058950(pTool, position, a3, a4);
         }
 
-        if (pBuilding) {
-            cInteraction* pInteraction = &pBuilding->mInteraction;
-            cSPMission* pMission = (cSPMission*)FUN_01030e60(pInteraction->v20());
-            int nMission = (int)FUN_01030e60(pInteraction->v20());
-            bool bFlag = pBuilding->Flag388();
-            if (!bFlag
-                && ((pBuilding->flags_b58 >> 9) & 1) == 0
-                && ((pBuilding->flags_b58 >> 8) & 1) == 0
-                && nMission == 0
-                && (!pMission || pMission->GetMissionID() == 2)) {
-                if (!pUFO || pUFO->field714 == 0 || pUFO->field714 == 7) {
-                    FUN_00c0c380(pSpatial);
-                    if (pBuilding->byte_b67) {
-                        FUN_00acd2d0(FUN_00b3d480(), pBuilding);
+        bool bFailed = false;
+        do {
+            cSpatialObject* pSpatial = pTool->mpOwnerObject->FUN_006e87e0();
+            cBuilding* pBuilding = 0;
+            if (pSpatial) {
+                pBuilding = (cBuilding*)pSpatial->Cast(0xce9f6639);
+            }
+
+            if (pBuilding) {
+                cInteraction* pInteraction = &pBuilding->mInteraction;
+                cSPMission* pMission = (cSPMission*)FUN_01030e60(pInteraction->v20());
+                int nMission = (int)FUN_01030e60(pInteraction->v20());
+                bool bFlag = pBuilding->Flag388();
+                if (!bFlag
+                    && ((pBuilding->flags_b58 >> 9) & 1) == 0
+                    && ((pBuilding->flags_b58 >> 8) & 1) == 0
+                    && nMission == 0
+                    && (!pMission || pMission->GetMissionID() == 2)) {
+                    if (!pUFO || pUFO->field714 == 0 || pUFO->field714 == 7) {
+                        FUN_00c0c380(pSpatial);
+                        if (pBuilding->byte_b67) {
+                            FUN_00acd2d0(FUN_00b3d480(), pBuilding);
+                        }
+                        pBuilding->field2b0 = 4;
+
+                        void* pOwnerPart = pTool->mpOwnerObject ? (void*)((uint8_t*)pTool->mpOwnerObject + 0x11c) : 0;
+                        pInteraction->v0c((uint32_t)DAT_016df2f4, pOwnerPart, 0);
+                        ((AutoRefCountIWinText*)((uint8_t*)pTool + 0x128))->operator=(pInteraction->v20());
+
+                        NounManager_s0105_a110();
+                        void* pNoun = FUN_00ace2c0();
+                        void* pFound = FUN_00ac9dd0(pNoun, position);
+                        if (pFound) {
+                            *(float*)((uint8_t*)pFound + 0x2d4) = position.x;
+                            *(float*)((uint8_t*)pFound + 0x2d8) = position.y;
+                            *(float*)((uint8_t*)pFound + 0x2dc) = position.z;
+                        }
+
+                        void* pTribeList = FUN_00acd9d0();
+                        void* pTribe = FUN_00c52f80(pTribeList, position);
+                        if (pTribe) {
+                            void* pTarget = FUN_00c8e7e0(pTribe);
+                            FUN_01062e70(pTarget, 6, pTool, 200.0f);
+                        }
                     }
-                    pBuilding->field2b0 = 4;
+                    else {
+                        cSPSimulatorSpaceGame_s0105_a110* pGame = SpaceGameGet_s0105_a110();
+                        pGame->GetPlayerInventory();
 
-                    void* pOwnerPart = pTool->mpOwnerObject ? (void*)((uint8_t*)pTool->mpOwnerObject + 0x11c) : 0;
-                    pInteraction->v0c((uint32_t)DAT_016df2f4, pOwnerPart, 0);
-                    ((AutoRefCountIWinText*)((uint8_t*)pTool + 0x128))->operator=(pInteraction->v20());
-
-                    NounManager_s0105_a110();
-                    void* pNoun = FUN_00ace2c0();
-                    void* pFound = FUN_00ac9dd0(pNoun, position);
-                    if (pFound) {
-                        *(float*)((uint8_t*)pFound + 0x2d4) = position.x;
-                        *(float*)((uint8_t*)pFound + 0x2d8) = position.y;
-                        *(float*)((uint8_t*)pFound + 0x2dc) = position.z;
-                    }
-
-                    void* pTribeList = FUN_00acd9d0();
-                    void* pTribe = FUN_00c52f80(pTribeList, position);
-                    if (pTribe) {
-                        void* pTarget = FUN_00c8e7e0(pTribe);
-                        FUN_01062e70(pTarget, 6, pTool, 200.0f);
+                        int bHas = FUN_00c0c380(pSpatial) != 0;
+                        void* pSpecies = pBuilding->FUN_00c0bc00(1, bHas);
+                        void* pList = FUN_00c463d0(0);
+                        void* pMgr = FUN_00b3d450();
+                        FUN_00ac0cb0(pList, pSpecies, 1, bHas);
+                        if (pUFO->field714 == 0)
+                            bFailed = true;
                     }
                 }
                 else {
-                    cSPSimulatorSpaceGame_s0105_a110* pGame = SpaceGameGet_s0105_a110();
-                    pGame->GetPlayerInventory();
-
-                    int bHas = FUN_00c0c380(pSpatial) != 0;
-                    void* pSpecies = pBuilding->FUN_00c0bc00(1, bHas);
-                    void* pList = FUN_00c463d0(0);
-                    void* pMgr = FUN_00b3d450();
-                    FUN_00ac0cb0(pList, pSpecies, 1, bHas);
-                    if (pUFO->field714 == 0)
-                        goto LAB_3f5;
+                    bFailed = true;
                 }
-                goto LAB_825;
+                break;
             }
-        }
-        else {
+
             cCreature* pCreature = (cCreature*)FUN_00b2a390(pSpatial);
             cPlanet_s0105_a110* pPlanet = (cPlanet_s0105_a110*)FUN_010536c0(pSpatial);
             if (!(pCreature == 0 && (pPlanet == 0 || (pPlanet->field88 != 0 && pPlanet->field88 != 1 && pPlanet->field88 != 2)))) {
                 // human / plant path
                 uint8_t bResult = 1;
-                if (pUFO == 0 || pUFO->field714 != 0)
-                    goto LAB_756;
+                if (pUFO != 0 && pUFO->field714 == 0) {
+                    cSPSimulatorSpaceGame_s0105_a110* pGame = SpaceGameGet_s0105_a110();
+                    cSPSpaceInventory_s0105_a110* pInventory = pGame->GetPlayerInventory();
 
-                cSPSimulatorSpaceGame_s0105_a110* pGame = SpaceGameGet_s0105_a110();
-                cSPSpaceInventory_s0105_a110* pInventory = pGame->GetPlayerInventory();
+                    void* pSpecies;
+                    if (pCreature)
+                        pSpecies = pCreature->FUN_00c3e1e0(0);
+                    else
+                        pSpecies = (uint8_t*)pPlanet + 0x7c;
 
-                void* pSpecies;
-                if (pCreature)
-                    pSpecies = pCreature->FUN_00c3e1e0(0);
-                else
-                    pSpecies = (uint8_t*)pPlanet + 0x7c;
-
-                void* pSpeciesMgr = FUN_00b3d420();
-                void* pSpeciesObj = FUN_00b90410(pSpeciesMgr, pSpecies);
-                AutoRefCountIWinText ref;
-                ref.mpText = 0;
-                void* pProp = FUN_00c463d0(&ref);
-                ((cSPSpaceInventoryItem_s0105_a110*)pSpeciesObj)->v14(pProp);
-                uint8_t bOk = pInventory->v80((cSPSpaceInventoryItem_s0105_a110*)pSpeciesObj, 0, 0);
-                if (!bOk) {
-                    SetErrorEvent(pTool, 0xb24b77da, true);
-                    pCreature = 0;
-                    bResult = 0;
+                    void* pSpeciesMgr = FUN_00b3d420();
+                    void* pSpeciesObj = FUN_00b90410(pSpeciesMgr, pSpecies);
+                    AutoRefCountIWinText ref;
+                    ref.mpText = 0;
+                    void* pProp = FUN_00c463d0(&ref);
+                    ((cSPSpaceInventoryItem_s0105_a110*)pSpeciesObj)->v14(pProp);
+                    uint8_t bOk = pInventory->v80((cSPSpaceInventoryItem_s0105_a110*)pSpeciesObj, 0, 0);
+                    if (!bOk) {
+                        SetErrorEvent(pTool, 0xb24b77da, true);
+                        pCreature = 0;
+                        bResult = 0;
+                    }
+                    else {
+                        bResult = 1;
+                    }
+                    FUN_00c463d0(&ref);
                 }
-                else {
-                    bResult = 1;
-                }
-                FUN_00c463d0(&ref);
-                if (bResult)
-                    goto LAB_756;
-                goto LAB_796;
 
-LAB_756:
-                if (!pCreature) {
+                if (bResult && !pCreature) {
                     cWalkAround* pWalk = (cWalkAround*)FUN_01015df0();
                     if (!pWalk)
-                        goto LAB_825;
+                        break;
                     pWalk = (cWalkAround*)FUN_01015df0();
                     if (!FUN_01016470(pPlanet) && pPlanet->field54 != 0)
                         pWalk->SetHighLODPlant(pPlanet);
                     pCreature = (cCreature*)FUN_01015fa0(pPlanet);
                 }
 
-LAB_796:
                 if (!pCreature)
-                    goto LAB_825;
+                    break;
 
                 if (pUFO && pUFO->field714 == 0) {
                     cArtifactSub* pSub = &pCreature->mSub5e8;
@@ -4871,19 +4860,20 @@ LAB_796:
                         ((cGlobalManager*)FUN_00b3d3b0())->FUN_00b2c980(pCreature, 1);
                     }
                 }
-                goto LAB_825;
+                break;
             }
 
             // artifact path
             cArtifact* pArtifact = (cArtifact*)FUN_01030e40(pSpatial);
             if (!pUFO || pUFO->field714 != 0 || !pArtifact)
-                goto LAB_825;
+                break;
             if (pArtifact->mSub5d0.GetID() == 0x114242e6)
-                goto LAB_825;
+                break;
             if (!pArtifact->byte65e)
-                goto LAB_825;
+                break;
 
             uint8_t bResult = 0;
+            bool bPickUp = false;
             cSPSimulatorSpaceGame_s0105_a110* pGame = SpaceGameGet_s0105_a110();
             cSPSpaceInventory_s0105_a110* pInventory = pGame->GetPlayerInventory();
 
@@ -4902,8 +4892,7 @@ LAB_796:
                         bResult = 1;
                     FUN_00c463d0(&ref);
                 }
-                if (bResult)
-                    goto LAB_642;
+                bPickUp = bResult != 0;
                 break;
             }
             case 4: {
@@ -4922,8 +4911,7 @@ LAB_796:
                     pItem->v08();
                     bResult = bOk;
                 }
-                if (bResult)
-                    goto LAB_642;
+                bPickUp = bResult != 0;
                 break;
             }
             case 5: {
@@ -4937,30 +4925,32 @@ LAB_796:
                 break;
             }
             case 7:
-LAB_642: {
+                bPickUp = true;
+                break;
+            default:
+                break;
+            }
+
+            if (bPickUp) {
                 cArtifactSub* pSub = &pArtifact->mSub5d0;
                 BehaviorManager()->v38(pSub);
                 pArtifact->field224 = 4;
                 void* pOwnerPart = pTool->mpOwnerObject ? (void*)((uint8_t*)pTool->mpOwnerObject + 0x11c) : 0;
                 pSub->v0c((uint32_t)DAT_016df2f4, pOwnerPart, 0);
                 ((AutoRefCountIWinText*)((uint8_t*)pTool + 0x128))->operator=(pSub->v20());
-                goto LAB_825;
             }
-            default:
-                break;
+            else {
+                bFailed = true;
             }
-        }
+        } while (0);
+
+        if (bFailed)
+            SetErrorEvent(pTool, 0xb24b77da, true);
+
+        if (pTool->mpOwnerObject)
+            pTool->mpOwnerObject->FUN_00cb5bb0();
     }
 
-LAB_3f5:
-    SetErrorEvent(pTool, 0xb24b77da, true);
-    goto LAB_825;
-
-LAB_825:
-    if (pTool->mpOwnerObject)
-        pTool->mpOwnerObject->FUN_00cb5bb0();
-
-LAB_838:
     {
         cTerrainEditor* pEditor = (cTerrainEditor*)NounManager_s0105_a110();
         if (pEditor->GetCurrentTerrainSphere()) {
@@ -4988,63 +4978,64 @@ bool cSPScanToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const V
 
     uint8_t bResult = 0;
     cSpatialObject* pSpatial = pTool->mpOwnerObject->FUN_006e87e0();
-    if (pSpatial) {
-        void* pBuilding = pSpatial->Cast(0xce9f6639);
-        if (pBuilding) {
-            bResult = ScanBuilding(pBuilding);
-            goto LAB_aa0e;
-        }
+    do {
+        if (pSpatial) {
+            void* pBuilding = pSpatial->Cast(0xce9f6639);
+            if (pBuilding) {
+                bResult = ScanBuilding(pBuilding);
+                break;
+            }
 
-        void* pPlanet = pSpatial->Cast(0x3ed590d);
-        if (pPlanet) {
-            uint32_t nType = *(uint32_t*)((uint8_t*)pPlanet + 0x88);
-            if (nType == 0 || nType == 1 || nType == 2) {
-                bResult = ScanAllSpecies((uint8_t*)pPlanet + 0x7c);
-                goto LAB_aa0e;
+            void* pPlanet = pSpatial->Cast(0x3ed590d);
+            if (pPlanet) {
+                uint32_t nType = *(uint32_t*)((uint8_t*)pPlanet + 0x88);
+                if (nType == 0 || nType == 1 || nType == 2) {
+                    bResult = ScanAllSpecies((uint8_t*)pPlanet + 0x7c);
+                    break;
+                }
             }
         }
-    }
 
-    void* pTribe = FUN_00ae6760(pSpatial);
-    if (pTribe) {
-        bResult = ScanTribe(pTribe);
-        goto LAB_aa0e;
-    }
+        void* pTribe = FUN_00ae6760(pSpatial);
+        if (pTribe) {
+            bResult = ScanTribe(pTribe);
+            break;
+        }
 
-    void* pBuilding2 = FUN_00b67720(pSpatial);
-    if (pBuilding2) {
-        bResult = ScanSpecies(pBuilding2);
-        goto LAB_aa0e;
-    }
+        void* pBuilding2 = FUN_00b67720(pSpatial);
+        if (pBuilding2) {
+            bResult = ScanSpecies(pBuilding2);
+            break;
+        }
 
-    void* pColony = FUN_00b67740(pSpatial);
-    if (pColony) {
-        bResult = ScanColony(pColony);
-        goto LAB_aa0e;
-    }
+        void* pColony = FUN_00b67740(pSpatial);
+        if (pColony) {
+            bResult = ScanColony(pColony);
+            break;
+        }
 
-    void* pArtifact = FUN_01030e40(pSpatial);
-    if (pArtifact) {
-        ToolHitMessage msg;
-        msg.Construct(0);
-        msg.mData[0].mpData = pArtifact;
-        cMessageServer* pServer = (cMessageServer*)MessageServer();
-        pServer->MessageSend(0xf46092d3, &msg, 0);
-        msg.Destruct();
-    }
-    else {
-        void* pOther = FUN_00bd8460(pSpatial);
-        if (pOther) {
+        void* pArtifact = FUN_01030e40(pSpatial);
+        if (pArtifact) {
             ToolHitMessage msg;
             msg.Construct(0);
-            msg.mData[0].mpData = pOther;
+            msg.mData[0].mpData = pArtifact;
             cMessageServer* pServer = (cMessageServer*)MessageServer();
-            pServer->MessageSend(0xf46093da, &msg, 0);
+            pServer->MessageSend(0xf46092d3, &msg, 0);
             msg.Destruct();
         }
-    }
+        else {
+            void* pOther = FUN_00bd8460(pSpatial);
+            if (pOther) {
+                ToolHitMessage msg;
+                msg.Construct(0);
+                msg.mData[0].mpData = pOther;
+                cMessageServer* pServer = (cMessageServer*)MessageServer();
+                pServer->MessageSend(0xf46093da, &msg, 0);
+                msg.Destruct();
+            }
+        }
+    } while (0);
 
-LAB_aa0e:
     if (pTool->mpOwnerObject)
         pTool->mpOwnerObject->FUN_00cb5bb0();
 
