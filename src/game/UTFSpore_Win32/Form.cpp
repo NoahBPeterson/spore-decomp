@@ -4,11 +4,9 @@
 
 #include "game/types.h"
 #include "EA/Text/TextStyle.h"
+#include "EA/Allocator/GlobalOperators.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl FUN_00f473a0(unsigned int nSize, const char* pName, int nFlags,
-                                      int nDebugFlags, const char* pFile, int nLine);
-extern "C" void  __cdecl FUN_00f47380(void* p);
 extern "C" void* __cdecl FUN_011e073e(void* p, int nVal, unsigned int nSize);
 #include <new>
 #include "EA/XHTML/DOM/Document.h"
@@ -720,7 +718,7 @@ namespace Style {
 void CounterMap::DoRehash(unsigned int nNewBucketCount)
 {
     unsigned int nSize = nNewBucketCount * 4;
-    node** pBucketArray = (node**)FUN_00f473a0(nSize + 4, "EASTL", 0, 0,
+    node** pBucketArray = (node**)operator new[](nSize + 4, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
     FUN_011e073e(pBucketArray, 0, nSize);
@@ -744,7 +742,7 @@ void CounterMap::DoRehash(unsigned int nNewBucketCount)
         } while (i < mnBucketCount);
     }
     if (mnBucketCount >= 2)
-        FUN_00f47380(mpBucketArray);
+        operator delete[](mpBucketArray);
     mpBucketArray = pBucketArray;
     mnBucketCount = nNewBucketCount;
 }
@@ -795,7 +793,7 @@ CounterMap::InsertResult CounterMap::insert(const value_type& value, const wchar
     if (pNode == 0) {
         RehashPolicy::Result rr;
         ((RehashPolicy*)((char*)this + 0x10))->FUN_00921440(&rr, cnt, mnElementCount, 1);
-        node* pNew = (node*)FUN_00f473a0(0xc, "EASTL", 0, 0,
+        node* pNew = (node*)operator new[](0xc, "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
         if (pNew != 0) {
