@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include "SP/cDirectPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
@@ -77,7 +78,6 @@ struct VT7C { G30 virtual void f7C(bool, int); };
 struct VTCC { G50 virtual void fCC(int); };
 void* __cdecl SP_MessageServer();                     // 0x0067dcc0
 void* __cdecl FUN_00b3d300(void* key);                // 0x00b3d300  SP::NounManager
-void* __cdecl FUN_00f473a0(unsigned sz, const char* name, int a, int b, int c, int d); // operator new
 extern void* g_167e898;        // 0x0167e898  cCursorMessageHandler singleton
 extern void* g_167e7a4;        // 0x0167e7a4  cursor object singleton
 struct PtrVec { void* mpBegin; void* mpEnd; void* mpCapacity; };
@@ -318,7 +318,7 @@ namespace Simulator {
 void* __cdecl SP_GetGameTerrainCursor()
 {
     if (g_167e898 == 0) {
-        void* p = FUN_00f473a0(0xc, "Simulator/cCursorMessageHandler", 0, 0, 0, 0);
+        void* p = operator new[](0xc, "Simulator/cCursorMessageHandler", 0, 0, 0, 0);
         if (p) {
             *(void**)((char*)p + 4) = (void*)0x013ef094;
             *(void**)((char*)p + 8) = 0;
