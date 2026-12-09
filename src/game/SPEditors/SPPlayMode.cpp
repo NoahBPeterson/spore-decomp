@@ -1599,10 +1599,14 @@ void SPPlayMode_Lib::FUN_0062b980(int id)
 }
 
 // @ 0x0062ba10
-void __fastcall cSPPlayMode_IsEventForBaby(void* self, int)
+// SubtractBaby (dev cSPPlayMode::SubtractBaby(int)): the draft in match/slices/s0062abd0 decrements
+// mCurrentNumberOfBabies (+0x36d0) and clears mBabyIDs[index] (+0x36d8), -1 meaning the latest baby.
+namespace SP {
+void cSPPlayMode::SubtractBaby(int index)
 {
-  (void)self;
+  (void)index;
 }
+}  // namespace SP
 
 // @ 0x0062bb40
 __declspec(noinline) void PM::FUN_0062bb40(int, int)
