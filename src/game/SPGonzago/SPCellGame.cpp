@@ -417,8 +417,7 @@ struct CbRec {
 // ---- items of slice s00e59640 end
 
 // ---- items of slice s00e5a430 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kLevelSize[17] = { 10.0f, 30.0f, 100.0f, 300.0f, 1000.0f, 3000.0f, 10000.0f, 30000.0f, 100000.0f,
-    300000.0f, 1000000.0f, 3000000.0f, 10000000.0f, 30000000.0f, 100000000.0f, 300000000.0f, 1000000000.0f };  // 0x01483bd0, one float per level
+extern float kLevelSize[];                                      // 0x01483bd0, one float per level
 struct cCellGameTC { char pad[0x514c]; float mLevelScale; };   // only the field this function reads
 extern cCellGameTC* gspCellGame_s00e5_a430;                               // 0x016b3c04
 namespace SP {
@@ -1890,7 +1889,7 @@ cTriggerMgr_s00e7_94f0* GetTriggerMgr();                 // 0x00b3d4d0
 extern "C" int   __cdecl FUN_00e4ff50(int);
 extern uint8_t* gspCellState;   // 0x16b3c0c
 extern "C" int   g_15a7c4c_s00e7_2430, g_15a7c50, g_15a7c54, g_15a7c58;  // default orientation/scale
-extern const float kOneEighth = 0.125f;
+extern "C" float g_1486d94;     // 0.125f
 extern "C" void  __cdecl FUN_00e59710(int, int, int, float, float, int);
 extern "C" float __fastcall FUN_00e4eef0(void* self, int v);          // CellLevel_GetRatio
 extern "C" void  __cdecl FUN_00e57170(float);
@@ -2796,7 +2795,7 @@ void  FUN_00e7b7c0(void* list, void* x, void* pos, float t);       // forward
 extern int    g_keyDefaultFood;        // 0x016b3c14  (default-food resource handle)
 extern int    g_levelMaxTime;          // 0x01483c2c  (clamp target for level[0x1c])
 extern float  g_147b9f0;               // 0x0147b9f0
-extern const float kOneSixth = 0.16666667f;     // 0x01440f84
+extern float  g_1440f84;               // 0x01440f84  (1/6)
 extern float  g_1470f1c;               // 0x01470f1c  (2.0f)
 extern float  g_half_1471064;          // 0x01471064  (0.5f)
 extern "C" int   FUN_00e4fca0(void);                                // 0x00e4fca0
@@ -8097,7 +8096,7 @@ int FUN_00e725c0(int* self, int* edi_obj, int kind)
     void* r2 = gspCellGame_s00e7_2430->mEffects.Get(h);
     *(float*)((char*)r2 + 0x10) = f;
     void* r3 = gspCellGame_s00e7_2430->mEffects.Get(h);
-    *(float*)((char*)r3 + 0xc) = f * kOneEighth;
+    *(float*)((char*)r3 + 0xc) = f * g_1486d94;
 
     cSPTransform_s00e7_2430 local;
     local.copyFrom(*(cSPTransform_s00e7_2430*)((char*)self + 0x48));
@@ -8105,7 +8104,7 @@ int FUN_00e725c0(int* self, int* edi_obj, int kind)
     local.compose(*(cSPTransform_s00e7_2430*)((char*)edi_obj + 0x48));
     int att = SP_sAttach(*self, -1, *edi_obj, &local, 0);
     *(int*)((char*)self + 0x168) = att;
-    FUN_00e59710(*edi_obj, *self, kind, f * kOneEighth, f, 0);
+    FUN_00e59710(*edi_obj, *self, kind, f * g_1486d94, f, 0);
     return 1;
 }
 
@@ -8125,7 +8124,7 @@ int FUN_00e727e0(int* self, int* edi_obj, int kind)
     FUN_00e6d200((cCell*)e2, 0, 0x20, *(int*)((char*)e2 + 0x1b0));
     FUN_00e51ee0(0x13, f, *edi_obj, *self, kind, 0, 4, self[0x42],
                  0, 0, 0, 0, 0, 0, 0, 0);
-    float q = f * kOneEighth;
+    float q = f * g_1486d94;
     FUN_00e528f0(0, q);
     FUN_00e69c10(*edi_obj, *self, kind, q, 0.0f);
     return 1;
@@ -8166,8 +8165,8 @@ int FUN_00e72910(int* self, int* other, int kind)
     r->f08 = 0;
 
     void* r2 = gspCellGame_s00e7_2430->mEffects.Get(h);
-    *(float*)((char*)r2 + 0xc) = f * kOneEighth;
-    FUN_00e69e00(*other, *self, kind, f * kOneEighth, 0.0f);
+    *(float*)((char*)r2 + 0xc) = f * g_1486d94;
+    FUN_00e69e00(*other, *self, kind, f * g_1486d94, 0.0f);
     return 1;
 }
 
@@ -8400,7 +8399,7 @@ bool FUN_00e73140(int* cell, int* other, int kind)
     r->f04 = 0;
     r->f08 = 0;
 
-    float q = f * kOneEighth;
+    float q = f * g_1486d94;
     void* r2 = gspCellGame_s00e7_2430->mEffects.Get(h);
     *(float*)((char*)r2 + 0xc) = q;
     FUN_00e6a090(*cell, *other, kind, q, 0.0f);
@@ -10711,7 +10710,7 @@ void FUN_00e7dbd0(int a1, int a2, int a3, int a4, float dt)
         P(p, 0x168) = 0;
     }
     if ((gspCellGame->mAvatarCellIndex == a1 || gspCellGame->mAvatarCellIndex == a2) && I(q, 0x248) != 0) {
-        float f = (float)I(q, 0x244) * kOneSixth;
+        float f = (float)I(q, 0x244) * g_1440f84;
         void* r = FUN_00e62200(I(q, 0), f);
         if (r != 0)
             F(r, 0x24) = g_half_1471064;
