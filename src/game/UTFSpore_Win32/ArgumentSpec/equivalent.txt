@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ  0083bcd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

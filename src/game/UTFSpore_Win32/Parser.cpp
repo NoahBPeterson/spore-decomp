@@ -205,12 +205,29 @@ struct cString8 : public basic_string<char, allocator> {
         *mpEnd = 0;
     }
 
+    __forceinline void RangeInitializeLen(const char* pBegin, const char* pEnd)
+    {
+        pEnd += reinterpret_cast<unsigned>(pBegin);
+        unsigned n = static_cast<unsigned>(pEnd - pBegin);
+        AllocateSelfInline(n + 1);
+        mpEnd = CharStringUninitializedCopyInline(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+
     __forceinline cString8(const char* p, int)
     {
         mpBegin = 0;
         mpEnd = 0;
         mpCapacity = 0;
         RangeInitializeInline(p, p + strlen(p));
+    }
+
+    __forceinline cString8(const char* p, int, int)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitializeLen(p, reinterpret_cast<const char*>(strlen(p)));
     }
 
     __forceinline cString8(const cString8& x)
@@ -282,6 +299,8 @@ struct cString8 : public basic_string<char, allocator> {
 // Out-of-line copy constructor wrapper for ParseFile (0x0057cb10)
 struct cCopyString8 : public basic_string<char, allocator> {
     cCopyString8(const cString8& x);                                 // 0x0057cb10
+    cCopyString8& append(const char* first, const char* last);       // 0x00455d60
+    cCopyString8& assign(const char* first, const char* last);       // 0x00454cb0
     ~cCopyString8()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
@@ -804,10 +823,43 @@ struct StringMap {
     StrIter find(const cString8& key) const;                                         // 0x007e2ea0
     __declspec(noalias) StrIter findStr(const cString8& key) const;                  // 0x00842790
     StrIterPod findStrPod(const cString8& key) const;                                // 0x00842790
+    __declspec(noalias) StrIterPod findStrPodNoalias(const eastl::basic_string<char, eastl::allocator>& key) const throw(); // 0x00842790
+    __declspec(noalias) __declspec(noinline) StrIterPod findStrPodReadOnly(const eastl::basic_string<char, eastl::allocator>& __restrict key) const throw() // 0x00842790
+    {
+        unsigned h = 0x811c9dc5u;
+        for (const char* p = key.mpBegin; p != key.mpEnd; ++p)
+            h = (h * 0x01000193u) ^ static_cast<unsigned char>(*p);
+        StringNode* n = mpBucketArray[h % mnBucketCount];
+        unsigned len = static_cast<unsigned>(key.mpEnd - key.mpBegin);
+        while (n) {
+            if (static_cast<unsigned>(n->mKey.mpEnd - n->mKey.mpBegin) == len) {
+                bool eq = true;
+                for (unsigned k = 0; k < len; ++k) {
+                    if (n->mKey.mpBegin[k] != key.mpBegin[k]) { eq = false; break; }
+                }
+                if (eq) {
+                    StrIterPod it;
+                    it.mpNode = n;
+                    it.mpBucketPtr = mpBucketArray + (h % mnBucketCount);
+                    return it;
+                }
+            }
+            n = n->mpNext;
+        }
+        return endPod();
+    }
     StrIter erase(StrIter pos);                                                      // 0x008455c0
     int erase(const string8_s0084_5370& key);                                        // 0x008454e0
     __declspec(noalias) StringInsertResult DoInsertValue(const PairSS* value, HashBoolTag tag); // 0x008439b0
     StringInsertResult insert(const PairSS& value) { return DoInsertValue(&value, HashBoolTag()); }
+
+    __forceinline StrIterPod endPod() const
+    {
+        StrIterPod it;
+        it.mpBucketPtr = mpBucketArray + mnBucketCount;
+        it.mpNode = *it.mpBucketPtr;
+        return it;
+    }
 
     StrIter end()
     {
@@ -1925,51 +1977,53 @@ bool cParser::DefinitionExists(const char* pName) const
 // @ 0x00843320
 const char* cParser::Variable(const char* pName) const
 {
-    const char* pResult = 0;
-    bool bFound = false;
-
+    StrIterPod r;
+    const StringMap* pVars;
     if (*pName == ':') {
-        cString8 name;
-        eastl::MakeRangeString(&name, pName + 1, pName + 1 + CharStrlenBase(pName + 1));
-        StrIter r = mVariables.findStr(name);
-        if (r.mpNode != mVariables.mpBucketArray[mVariables.mnBucketCount]) {
-            pResult = r.mpNode->mValue.mpBegin;
-            bFound = true;
+        ++pName;
+        cString8 name(pName, 0, 0);
+        pVars = &mVariables;
+        {
+            r = pVars->findStrPodReadOnly(name);
         }
     } else {
-        const unsigned len = CharStrlenBase(pName);
-        cString8 name(mScope);
+        const unsigned len = strlen(pName);
+        eastl::cCopyString8 name(mScope);
         name.append(pName, pName + len);
-        StrIter r = mVariables.findStr(name);
         int i = static_cast<int>(mScopeOffsets.mpEnd - mScopeOffsets.mpBegin) - 1;
-        while (r.mpNode == mVariables.mpBucketArray[mVariables.mnBucketCount] && i >= 0) {
+        pVars = &mVariables;
+        {
+            r = pVars->findStrPodNoalias(name);
+        }
+        while (r.mpNode == pVars->endPod().mpNode && i >= 0) {
             unsigned off = static_cast<unsigned>(mScopeOffsets.mpBegin[i]);
-            unsigned sz  = static_cast<unsigned>(mScope.mpEnd - mScope.mpBegin);
+            const cString8& scope = mScope;
+            unsigned sz  = static_cast<unsigned>(scope.mpEnd - scope.mpBegin);
             unsigned n   = eastl_min(off, sz);
-            name.assign(mScope.mpBegin, mScope.mpBegin + n);
+            const char* pScope = scope.mpBegin;
+            name.assign(pScope, pScope + n);
             name.append(pName, pName + len);
-            r = mVariables.findStr(name);
             i--;
-        }
-        if (r.mpNode != mVariables.mpBucketArray[mVariables.mnBucketCount]) {
-            pResult = r.mpNode->mValue.mpBegin;
-            bFound = true;
+            {
+                r = pVars->findStrPodNoalias(name);
+            }
         }
     }
+    if (r.mpNode != pVars->mpBucketArray[pVars->mnBucketCount])
+        return r.mpNode->mValue.mpBegin;
 
-    if (!bFound) {
-        cString8 bare;
-        eastl::MakeRangeString(&bare, pName, pName + CharStrlenBase(pName));
-        StrIter r = mGlobalVariables.findStr(bare);
-        if (r.mpNode != mGlobalVariables.mpBucketArray[mGlobalVariables.mnBucketCount]) {
+    {
+        const StringMap& globals = mGlobalVariables;
+        {
+            cString8 bare(pName, 0, 0);
+            r = globals.findStrPodReadOnly(bare);
+        }
+        if (r.mpNode != globals.mpBucketArray[globals.mnBucketCount])
             return r.mpNode->mValue.mpBegin;
-        }
-    } else {
-        return pResult;
     }
 
-    if (mGlobalVariableSet.mpObject) {
-        const char* pVal = mGlobalVariableSet.mpObject->Variable(pName);
+    if (cIGlobalVariableSet* pSet = mGlobalVariableSet.mpObject) {
+        const char* pVal = pSet->Variable(pName);
         if (pVal)
             return pVal;
     }
