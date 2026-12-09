@@ -1721,18 +1721,14 @@ void PL::f02b00()
         if (blocked)
             return;
         MgrQ_s00f0_2b00* m = (MgrQ_s00f0_2b00*)g_mgr;
-        if (m->m10 == 0) {
-            if (m->mc != 0) {
-                f02700();
-                Tail_eff0c0();
-                return;
-            }
-            if (!b5)
-                goto tail;
+        if (m->m10 == 0 && m->mc != 0) {
+            f02700();
+            Tail_eff0c0();
+            return;
         }
-        Dispatch_f00f80();
+        if (m->m10 != 0 || b5)
+            Dispatch_f00f80();
     }
-tail:
     Tail_eff0c0();
 }
 
@@ -2134,6 +2130,7 @@ bool PL_s00f0_31a0::f036f0()
 
     bool bb = (b6 != 0) || (b7 != 0);
     bool result = false;
+    bool finished = false;   // the paths that skip the main load below
     if (b6e) {
         if (bb) {
             pGame->f42a00(o);
@@ -2142,47 +2139,45 @@ bool PL_s00f0_31a0::f036f0()
             (*(void (__thiscall**)(PL_s00f0_31a0*, int))((char*)vtable + 0x20))(this, 0);
             ((GObj_s00f0_31a0*)*(void**)((char*)g_Simulator + 0x14))->f_ed4e90();
             result = true;
-            goto done_reg;
-        }
-        if (!MGR_s00f0_31a0->fA4) {
+            finished = true;
+        } else if (!MGR_s00f0_31a0->fA4) {
             f031d0();
-            goto done;
+            finished = true;
         }
     }
 
-    if (b6)
-        FUN_00eef7d0(o);
-    if (!pGame->ScenarioNode_Load(o))
-        *(uint32_t*)((char*)o + 0x224) |= 2;
-    else
-        *(uint32_t*)((char*)o + 0x224) &= ~2;
+    if (!finished) {
+        if (b6)
+            FUN_00eef7d0(o);
+        if (!pGame->ScenarioNode_Load(o))
+            *(uint32_t*)((char*)o + 0x224) |= 2;
+        else
+            *(uint32_t*)((char*)o + 0x224) &= ~2;
 
-    if (b6e && MGR_s00f0_31a0->fA4)
-        pGame->f40370();
-    else
-        pGame->f414b0();
+        if (b6e && MGR_s00f0_31a0->fA4)
+            pGame->f40370();
+        else
+            pGame->f414b0();
 
-    pGame->f401a0();
-    pGame->f45a80();
-    pGame->f427c0();
-    f_efebb0(o);
-    {
-        IW* q = (IW*)((IW*)g)->vb8(0x074e0069);
-        if (q) {
-            *(uint8_t*)((char*)q + 0x12b) = 1;
-            *(uint8_t*)((char*)q + 0x128) = 0;
-            (*(void (__thiscall**)(char*, void*))((char*)*(void**)((char*)q + 0x34) + 0x3c))((char*)q + 0x34, (char*)q + 0x44);
+        pGame->f401a0();
+        pGame->f45a80();
+        pGame->f427c0();
+        f_efebb0(o);
+        {
+            IW* q = (IW*)((IW*)g)->vb8(0x074e0069);
+            if (q) {
+                *(uint8_t*)((char*)q + 0x12b) = 1;
+                *(uint8_t*)((char*)q + 0x128) = 0;
+                (*(void (__thiscall**)(char*, void*))((char*)*(void**)((char*)q + 0x34) + 0x3c))((char*)q + 0x34, (char*)q + 0x44);
+            }
+        }
+        {
+            GObj_s00f0_31a0* q = (GObj_s00f0_31a0*)*(void**)((char*)g_Simulator + 0x18);
+            q->f32880(o);
+            q->f347e0();
         }
     }
-    {
-        GObj_s00f0_31a0* q = (GObj_s00f0_31a0*)*(void**)((char*)g_Simulator + 0x18);
-        q->f32880(o);
-        q->f347e0();
-    }
 
-done:
-    result = false;
-done_reg:
     if (MGR_s00f0_31a0->fC) {
         void* y = MGR_s00f0_31a0->fC;
         MGR_s00f0_31a0->fC = 0;
