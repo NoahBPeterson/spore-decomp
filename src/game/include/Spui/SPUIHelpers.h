@@ -16,7 +16,7 @@ struct SFV;
 
 #include "Spui/F4.h"
 
-struct Vec4 {
+struct WindowAreaVec4 {
     float x, y, z, w;
 };
 
@@ -80,8 +80,8 @@ struct IWin {
     virtual uint32_t GetFlags();                                    // +0x28 (slot 10)
     virtual void  s11();                                            // +0x2c (slot 11)
     virtual uint32_t GetShadeColor();                               // +0x30 (slot 12)
-    virtual Vec4* GetRealArea();                                    // +0x34 (slot 13)
-    virtual Vec4* GetArea();                                        // +0x38 (slot 14)
+    virtual WindowAreaVec4* GetRealArea();                                    // +0x34 (slot 13)
+    virtual WindowAreaVec4* GetArea();                                        // +0x38 (slot 14)
     virtual void  s15();                                            // +0x3c (slot 15)
     virtual int   GetStyleId();                                     // +0x40 (slot 16)
     virtual void  s17();                                            // +0x44 (slot 17)
@@ -91,7 +91,7 @@ struct IWin {
     virtual void  SetCommandID(int);                                // +0x54 (slot 21)
     virtual void  s22();                                            // +0x58 (slot 22)
     virtual void  SetShadeColor(int);                               // +0x5c (slot 23)
-    virtual void  SetArea(const Vec4*);                             // +0x60 (slot 24)
+    virtual void  SetArea(const WindowAreaVec4*);                             // +0x60 (slot 24)
     virtual void  SetLocation(float, float);                        // +0x64 (slot 25)
     virtual void  SetSize(float, float);                            // +0x68 (slot 26)
     virtual void  SetAreaRect(const float*);                        // +0x6c (slot 27)
@@ -188,7 +188,7 @@ struct ScrollHost {
     virtual float m0(float value);
 };
 
-struct Msg {
+struct SpuiWindowMessage {
     ObjT1* mSrc;        // +0x00
     ObjT1* mDst;        // +0x04
     unsigned mType;     // +0x08
@@ -247,7 +247,7 @@ struct SFV {
     bool CreateFromName(const unsigned short* name, bool a, bool b);
     void Shutdown();
     void Update(bool force);
-    bool OnMessage(ObjT1* pSender, Msg* pMsg);
+    bool OnMessage(ObjT1* pSender, SpuiWindowMessage* pMsg);
 };
 
 struct IRectCb {
@@ -263,17 +263,17 @@ struct AutoRefWin {
     AutoRefWin& operator=(IWin* n);
 };
 
-class RefVec {
+class WindowRefVector {
  public:
     IWin** mpBegin;
     IWin** mpEnd;
     IWin** mpCap;
     void*  mpAllocData[2];
-    RefVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    ~RefVec();                                                      // 0x004b5440
+    WindowRefVector() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    ~WindowRefVector();                                                      // 0x004b5440
     IWin** DoAllocateAndCopy(unsigned n, IWin** f, IWin** l);       // 0x00829a10
     void DoDestroy(IWin** f, IWin** l);                             // 0x00b007f0
-    RefVec& operator=(const RefVec& x);
+    WindowRefVector& operator=(const WindowRefVector& x);
 };
 
 class cLayoutBase {
@@ -290,7 +290,7 @@ class cPropLayout : public cLayoutBase {
     bool mPending;          // +0x0a
     float mOffset;          // +0x0c
     IRectCb* m10;           // +0x10
-    RefVec mKids;           // +0x14..+0x28
+    WindowRefVector mKids;           // +0x14..+0x28
     Ref<IWin> m28;          // +0x28
     Ref<IWin> m2c;          // +0x2c
     AutoRefWin m30;         // +0x30
@@ -323,9 +323,9 @@ void   WinB0();                                                                 
 F4*    AttrP1c(IWin* p);                                                            // 0x00805260
 void   DrawRadialWedge(ICanvas2D* canvas, float cx, float cy, float rad, int colorOuter, int colorCenter,
                        float a0, float a1, TextureInfo* tex, float step);           // 0x00805940
-Vec4*  SPUIHelpers_GetMainWindowArea(Vec4* out);                                    // 0x00805ea0
-Vec4*  ComputeWindowArea(Vec4* out, IWin* w);                                       // 0x00805ef0
-Vec4*  ComputeWindowScreenRect(Vec4* out, IWin* w);                                 // 0x00805fe0
+WindowAreaVec4*  SPUIHelpers_GetMainWindowArea(WindowAreaVec4* out);                                    // 0x00805ea0
+WindowAreaVec4*  ComputeWindowArea(WindowAreaVec4* out, IWin* w);                                       // 0x00805ef0
+WindowAreaVec4*  ComputeWindowScreenRect(WindowAreaVec4* out, IWin* w);                                 // 0x00805fe0
 void*  GetImageFromLayout(cSPUILayout* layout, int id);                             // 0x008061c0
 IWin*  CreateDefaultWindow(IWin* parent);                                           // 0x00806370
 char   SetWindowImageFromLayout(IWin* w, cSPUILayout* layout, int id, int stateIndex); // 0x00806a60

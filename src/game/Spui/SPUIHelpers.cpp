@@ -278,7 +278,7 @@ struct ILayoutProcView {
     virtual void s2();
     virtual void s3();
     virtual void s4();
-    virtual void AdjustArea(Vec4* parentArea, Vec4* out);           // +0x14
+    virtual void AdjustArea(WindowAreaVec4* parentArea, WindowAreaVec4* out);           // +0x14
 };
 
 struct IParentContainer {
@@ -422,7 +422,7 @@ struct cButtonWin {
     virtual void* Cast(uint32_t iid);                               // +0x0c
     virtual IWin* ToWindow();                                       // +0x10
     virtual void  s05();                                            // +0x14
-    virtual void  GetIdealSize(Vec4* out, int a, int b);            // +0x18
+    virtual void  GetIdealSize(WindowAreaVec4* out, int a, int b);            // +0x18
     virtual void  SetButtonFlags(int flags);                        // +0x1c
     virtual void  s08();  virtual void s09(); virtual void s10(); virtual void s11();
     virtual void  s12();  virtual void s13(); virtual void s14(); virtual void s15();
@@ -1168,14 +1168,14 @@ void DrawSquareWedge(ICanvas2D* canvas, float cx, float cy, float w, float h, in
 }
 
 // @ 0x00805ea0
-Vec4* SPUIHelpers_GetMainWindowArea(Vec4* out)
+WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4* out)
 {
     WMgr* wm = SP_WindowManager();
     // Window's IWindow interface follows its primary serialization interface.
     struct MainWindowView : EA::COM::IUnknown32, IWin {};
     IWin* windowInterface = wm->GetMainWindow();
     MainWindowView* window = static_cast<MainWindowView*>(windowInterface);
-    Vec4* a = window->GetRealArea();
+    WindowAreaVec4* a = window->GetRealArea();
     out->x = a->x;
     out->y = a->y;
     out->z = a->z;
@@ -1184,14 +1184,14 @@ Vec4* SPUIHelpers_GetMainWindowArea(Vec4* out)
 }
 
 // @ 0x00805ef0
-Vec4* ComputeWindowArea(Vec4* out, IWin* w)
+WindowAreaVec4* ComputeWindowArea(WindowAreaVec4* out, IWin* w)
 {
-    Vec4* a = w->GetRealArea();
+    WindowAreaVec4* a = w->GetRealArea();
     out->x = a->x; out->y = a->y; out->z = a->z; out->w = a->w;
     IWin* parent = w->GetParent();
     if (parent == 0) return out;
-    Vec4* b = parent->GetArea();
-    Vec4 tmp;
+    WindowAreaVec4* b = parent->GetArea();
+    WindowAreaVec4 tmp;
     tmp.x = b->x; tmp.y = b->y; tmp.z = b->z; tmp.w = b->w;
     IWin* it = w->GetNextWinProc(0);
     if (it != 0) {
@@ -1209,11 +1209,11 @@ Vec4* ComputeWindowArea(Vec4* out, IWin* w)
 }
 
 // @ 0x00805fe0
-Vec4* ComputeWindowScreenRect(Vec4* out, IWin* w)
+WindowAreaVec4* ComputeWindowScreenRect(WindowAreaVec4* out, IWin* w)
 {
     out->x = 0; out->y = 0; out->z = 0; out->w = 0;
     if (w == 0) return out;
-    Vec4* r = w->GetArea();
+    WindowAreaVec4* r = w->GetArea();
     (void)r;
     Pt origin(0.0f, 0.0f);
     Pt p1;
@@ -1313,7 +1313,7 @@ IWin* CreateDefaultWindow(IWin* parent)
     if (esi == 0) return esi;
     esi->SetCommandID(0);
     esi->SetControlID(0);
-    Vec4 r;
+    WindowAreaVec4 r;
     r.x = 0; r.y = 0;
     r.z = kDefaultWindowSize; r.w = kDefaultWindowSize;
     esi->SetArea(&r);
@@ -1323,7 +1323,7 @@ IWin* CreateDefaultWindow(IWin* parent)
     esi->SetFlag(0x10, 0);
     esi->SetFlag(2, 1);
     if (parent != 0) {
-        Vec4* a = parent->GetRealArea();
+        WindowAreaVec4* a = parent->GetRealArea();
         r.x = 0; r.y = 0;
         r.z = a->z - a->x;
         r.w = a->w - a->y;
@@ -1345,7 +1345,7 @@ IWin* CreateDefaultTextWindow(IWin* parent)
     if (esi != 0) {
         esi->SetCommandID(0);
         esi->SetControlID(0);
-        Vec4 r;
+        WindowAreaVec4 r;
         r.x = 0; r.y = 0;
         r.z = kDefaultWindowSize; r.w = kDefaultWindowSize;
         esi->SetArea(&r);
@@ -1355,7 +1355,7 @@ IWin* CreateDefaultTextWindow(IWin* parent)
         esi->SetFlag(0x10, 0);
         esi->SetFlag(2, 1);
         if (parent != 0) {
-            Vec4* a = parent->GetRealArea();
+            WindowAreaVec4* a = parent->GetRealArea();
             float x0 = a->x;
             float y0 = a->y;
             float x1 = a->z;
@@ -1383,7 +1383,7 @@ void InitButtonWindow(cButtonWin* win, int a, int b, Pt* pos, IWin* parent)
     dw->SetFillColor(0);
     dw->SetShadeColor(-1);
     cButtonWin* d = reinterpret_cast<cButtonWin*>(dw->GetDrawable());
-    Vec4 area;
+    WindowAreaVec4 area;
     d->GetIdealSize(&area, 0, 0);
     dw->SetLocation(pos->x, pos->y);
     dw->SetSize(area.x, area.y);
@@ -1541,7 +1541,7 @@ void SetWindowAreaToParent(IWin* w)
     if (w == 0) return;
     IWin* p = w->GetParent();
     if (p == 0) return;
-    Vec4* a = p->GetArea();
+    WindowAreaVec4* a = p->GetArea();
     float r[4] = { 0.0f, 0.0f, a->z - a->x, a->w - a->y };
     w->SetAreaRect(r);
 }
@@ -1560,7 +1560,7 @@ cVec2 GetWindowLocation(IWin* w)
 void CenterWindowAtPoint(IWin* w, float x, float y)
 {
     if (w == 0) return;
-    Vec4* a = w->GetRealArea();
+    WindowAreaVec4* a = w->GetRealArea();
     w->SetLocation(x - (a->z - a->x) * kHalf, y - (a->w - a->y) * kHalf);
 }
 
@@ -1568,7 +1568,7 @@ void CenterWindowAtPoint(IWin* w, float x, float y)
 void Pollinator(IWin* w, float* r)
 {
     if (w == 0) return;
-    Vec4* p = w->GetArea();
+    WindowAreaVec4* p = w->GetArea();
     float a[4];
     a[0] = p->x; a[1] = p->y; a[2] = p->z; a[3] = p->w;
     float a0 = a[0], a1 = a[1], a2 = a[2], a3 = a[3];
@@ -1605,13 +1605,13 @@ void SetTooltipText(IWin* w, void* text)
 void AutoSizeWindowForText(IWin* w, int param2)
 {
     if (w == 0) return;
-    Vec4* a = w->GetArea();
+    WindowAreaVec4* a = w->GetArea();
     float wd = a->z - a->x;
     ITextMeasure* p = static_cast<ITextMeasure*>(w->Cast(0x8ed27e7a));
     if (p == 0) p = static_cast<ITextMeasure*>(w->Cast(0x0f15f4bd));
     if (p != 0) p->SetTextParam(param2);
     if (static_cast<char>(wd) != 0) {
-        Vec4* b = w->GetArea();
+        WindowAreaVec4* b = w->GetArea();
         w->SetLocation2((b->x + 0.0f) - (b->z - b->x), b->y);
     }
 }
@@ -1696,7 +1696,7 @@ void AnchorWindowToScreen(float* rect, IWin* win, int flags, IWin* other)
     }
     (void)lw;
     IWin* tgt = other ? other : win;
-    Vec4* ta = tgt->GetArea();
+    WindowAreaVec4* ta = tgt->GetArea();
     float r2[4] = { ta->x + fx, ta->y + fy, ta->z + fx, ta->w + fy };
     tgt->SetAreaRect(r2);
 }
@@ -1886,7 +1886,7 @@ IWin* CreateImageWindow(const Key* key, float x, float y, IWin* parent)
                     ImageMetrics* metrics = static_cast<ImageMetrics*>(imgRaw);
                     int b = metrics->mHeight;
                     int a = metrics->mWidth;
-                    Vec4 area;
+                    WindowAreaVec4 area;
                     area.x = 0.0f;
                     area.y = 0.0f;
                     area.z = static_cast<float>(a);
@@ -1966,7 +1966,7 @@ unsigned char SetWindowImage(IWin* w, const Key* res, int flag)
 {
     if (w == 0) return 0;
     RefOutPtr<Image> img;
-    Vec4* a = w->GetRealArea();
+    WindowAreaVec4* a = w->GetRealArea();
     int height = SseRoundToInt(a->w - a->y);
     int width = SseRoundToInt(a->z - a->x);
     char c1 = CreateImageFromResource(res, reinterpret_cast<void**>(img.AsOutParam()), 0, width, height);
@@ -2189,7 +2189,7 @@ float* ComputeWindowBounds(float* out, IWin* w, char onlyVisible)
                 }
             } while (cur != *w->GetChildrenEnd(&end));
         }
-        Vec4* p = w->GetArea();
+        WindowAreaVec4* p = w->GetArea();
         float x0 = out[0] + p->x;
         float x1 = out[1] + p->y;
         float x2 = out[2] + p->x;
@@ -2294,7 +2294,7 @@ __declspec(noinline) void ComputeBoundingScreenRect(float* out, IWin* w, char us
         out[2] = r[2];
         out[3] = r[3];
     } else {
-        Vec4* p = w->GetArea();
+        WindowAreaVec4* p = w->GetArea();
         float a[4];
         a[0] = p->x;
         a[1] = p->y;
@@ -2374,8 +2374,8 @@ void PositionPopupWindow(IWin* anchor, IWin* w, char useChildren)
         float R[4];
         ComputeBoundingScreenRect(R, anchor, useChildren);
 
-        Vec4 childRect;
-        Vec4* p;
+        WindowAreaVec4 childRect;
+        WindowAreaVec4* p;
         if (useChildren != 0) {
             float r[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
             VisitWindowTreeDepthFirst(w, reinterpret_cast<bool (*)(IWin*, void*)>(&ExpandRect), r);
@@ -2433,9 +2433,9 @@ bool SPUIHelpers_UpdateRolloverFrame(IWin* w, float p2, float p3, float p4, floa
     Ref<IWin> win2(LayoutFindWin(lay, 0x4a61af0, true));
     Ref<IWin> win3(LayoutFindWin(lay, 0x4a612b0, true));
 
-    Vec4* r2 = win2->GetArea();
+    WindowAreaVec4* r2 = win2->GetArea();
     float A[4] = { r2->x, r2->y, r2->z, r2->w };
-    Vec4* r3 = win3->GetArea();
+    WindowAreaVec4* r3 = win3->GetArea();
     float B[4] = { r3->x, r3->y, r3->z, r3->w };
     float dw;
     if (p4 > 0.0f) {
@@ -2845,7 +2845,7 @@ void cPropLayout::Tick()
         if (cur && par != cur) {
             float ad = delta < 0 ? -delta : delta;
             if (!(ad < 0.1f)) return;
-            Vec4* rawL = m28.p->GetArea();
+            WindowAreaVec4* rawL = m28.p->GetArea();
             RectF L(rawL->x, rawL->y, rawL->z, rawL->w);
             Pt a1;
             par->ToScreen(&a1, L.TopLeft());

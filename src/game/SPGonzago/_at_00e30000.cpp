@@ -56,7 +56,7 @@ public:
     virtual void v24();
     virtual void v28(int a);
     virtual void v2c();
-    virtual Vec4* GetArea();
+    virtual WindowAreaVec4* GetArea();
     virtual void SetPosition(float fX, float fY);
     virtual void SetScale(float fScale);
 };
@@ -171,8 +171,8 @@ void* CreateScaleAnimationFloat(void* pBuffer, void* pTarget, uint32_t fScale, v
 void SetWindowScale(void* pWindow, int a);
 void SetWindowPosition(void* pWindow, float fX, float fY);
 void UpdateWindowState(void* pWindow);
-void* GetTutorialArea(Vec4* pOut);
-void GetTribeArea(Vec4* pOut);
+void* GetTutorialArea(WindowAreaVec4* pOut);
+void GetTribeArea(WindowAreaVec4* pOut);
 void ResetCardState();
 void FlushCardAnimations();
 void PushCardInternal();
@@ -1198,7 +1198,7 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
 
                 cSPUIAssetDiscoveryCard* pView = *(cSPUIAssetDiscoveryCard**)(mpSelectedCard + 1);
                 if (pView != nullptr) {
-                    Vec4 bounds;
+                    WindowAreaVec4 bounds;
                     bounds.x = 0.0f;
                     bounds.y = 0.0f;
                     bounds.z = 0.0f;
@@ -1209,7 +1209,7 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
                     else if (nMode == (uint32_t)(intptr_t)&gGameModeTribe)
                         GetTribeArea(&bounds);
 
-                    Vec4* pArea = ((IWindow*)pView)->GetArea();
+                    WindowAreaVec4* pArea = ((IWindow*)pView)->GetArea();
                     float fOffset = pArea->z < bounds.y ? 0.0f : bounds.z - bounds.x;
                     SetWindowPosition(pTarget, pArea->x - fOffset, pArea->y);
                 }
@@ -1272,7 +1272,7 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
             if (mnElapsed != (uint64_t)mnZoomHigh || (uint64_t)mnZoomLow < mnElapsed) {
                 void* pTarget = GetCardTarget(mpSelectedCard);
                 mpAnimator->RemoveAnimation(pTarget, -1);
-                Vec4 area;
+                WindowAreaVec4 area;
                 SPUIHelpers_GetMainWindowArea(&area);
                 float fDuration = GetElapsedSeconds(mnZoomStart, 1, pTarget, 0);
                 void* pTimer = CreateTimerInterpolation(nullptr, fDuration);

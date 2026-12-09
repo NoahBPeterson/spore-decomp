@@ -18,7 +18,7 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?ChooseAlloc@@YAPAXD@Z  00805510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?Bounds@F4@@QAEXPAU1@0@Z  00805530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?Feq@@YAHPAUF4@@0@Z  008055c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIHelpers.cpp  ?SPUIHelpers_GetMainWindowArea@@YAPAUVec4@@PAU1@@Z  00805ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?SPUIHelpers_GetMainWindowArea@@YAPAUWindowAreaVec4@@PAU1@@Z  00805ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?GetImageFromLayout@@YAPAXPAVcSPUILayout@@H@Z  008061c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?CreateImageFromResourceA@@YAXHHHPAPAXDHH@Z  00806320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?CreateButtonWithDrawable@@YAPAUcButtonWin@@PAXHHUPt@@PAUIWin@@@Z  00806780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
