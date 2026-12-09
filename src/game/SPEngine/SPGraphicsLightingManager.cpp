@@ -125,11 +125,12 @@ struct Big5b50 {
 // ---- items of slice s00706170 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char s_013eb8a4[];                   // 0x013eb8a4 "Graphics"
 extern const char s_013ebb38[];                   // 0x013ebb38 EA allocator tag
-extern float g_0162991c, g_016299f4, g_01629ad8, g_01629928;     // 0x0162991c, 0x016299f4, 0x01629ad8, 0x01629928
+// Weights of spherical-harmonic bands 1, 0, 2 and 3 for the sky light (read only here, filled at startup).
+float gSkyShBand1Weight, gSkyShBand0Weight, gSkyShBand2Weight, gSkyShBand3Weight;
 extern const float  kOne;                 // 0x01485720  1.0f
 extern const float  g_negOne;             // 0x013eb1bc -1.0f
 extern const float  g_f13ec480;           // 0x013ec480
-extern const float  g_f140c6e4;           // 0x0140c6e4
+extern const float kDefaultRiseSetScale = 10.0f;
 extern const float  g_f13ec5b4;           // 0x013ec5b4
 extern const float  g_f1471064;           // 0x01471064
 extern const float  g_f13f08c0;           // 0x013f08c0
@@ -1576,7 +1577,7 @@ virtual void v10();
 virtual void v11();
     virtual void EnumKeys(unsigned id, void* span);                             // +0x48
 };
-extern unsigned g_1535b38;   // 0x01535b38
+unsigned gLightingConfigGroupId = 0x40200100;
 void __cdecl EFree2(void* p);   // 0x00f47380
 struct PropSpan {
     void* mpBegin; void* mpEnd; void* mpCap; uint32_t mAllocator[2];
@@ -2145,10 +2146,10 @@ void EnvLW::UpdateEnvLightSample(EnvSample* out)
     float c = (dir->z * (d.z * inv) + dir->y * (d.y * inv)) + dir->x * (inv * d.x);
     float c2 = c * c;
     __m128 cc = _mm_set1_ps(c);
-    R = _mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_mul_ps(_mm_set1_ps(g_0162991c), tmp[1]), cc),
-                              _mm_mul_ps(_mm_set1_ps(g_016299f4), tmp[0])),
-                   _mm_mul_ps(_mm_mul_ps(_mm_set1_ps(g_01629ad8), tmp[2]), _mm_set1_ps(c2 * 3.0f - 1.0f)));
-    R = _mm_add_ps(R, _mm_mul_ps(_mm_mul_ps(_mm_mul_ps(_mm_set1_ps(g_01629928), tmp[3]), cc),
+    R = _mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_mul_ps(_mm_set1_ps(gSkyShBand1Weight), tmp[1]), cc),
+                              _mm_mul_ps(_mm_set1_ps(gSkyShBand0Weight), tmp[0])),
+                   _mm_mul_ps(_mm_mul_ps(_mm_set1_ps(gSkyShBand2Weight), tmp[2]), _mm_set1_ps(c2 * 3.0f - 1.0f)));
+    R = _mm_add_ps(R, _mm_mul_ps(_mm_mul_ps(_mm_mul_ps(_mm_set1_ps(gSkyShBand3Weight), tmp[3]), cc),
                                  _mm_set1_ps(c2 * 5.0f - 3.0f)));
 
     if (blend < 1.0f) {
@@ -2463,7 +2464,7 @@ LightCfg::LightCfg()
     m7c = g_litTriple.y;
     m80 = g_litTriple.z;
     m84 = one;
-    m88 = g_f140c6e4;
+    m88 = kDefaultRiseSetScale;
     m8c = 0.0f;
     m90 = 0.0f;
     m94 = 0.0f;
@@ -2483,9 +2484,9 @@ LightCfg::LightCfg()
     groundScaleB = 0.0f;
     groundScaleA = 0.0f;
     riseBias = g_f13ec480;
-    riseScale = g_f140c6e4;
+    riseScale = kDefaultRiseSetScale;
     setBias = g_f13ec480;
-    setScale = g_f140c6e4;
+    setScale = kDefaultRiseSetScale;
     baseA = 0.0f;
     baseB = 0.0f;
     m12c = g_f13ec5b4;
@@ -4265,7 +4266,7 @@ char __fastcall cLightingManager_HandleMessage(LightingMsgTarget* self, int, int
     if (msg != 0xf62def)
         return 0;
     int key = *(int*)((char*)data + 0x10);
-    if (key == (int)g_1535b38)
+    if (key == (int)gLightingConfigGroupId)
     {
         int state = *(int*)((char*)data + 0x18);
         LightingMgr* mgr = (LightingMgr*)((char*)self - 4);
@@ -4357,14 +4358,14 @@ void LightingMgr::Reload()
 {
     PropSpan span;
     void* pm = PropertyManager();
-    ((PropertyList_s0070_de90*)pm)->EnumKeys(g_1535b38, (void*)&span);
+    ((PropertyList_s0070_de90*)pm)->EnumKeys(gLightingConfigGroupId, (void*)&span);
     ReloadPropHold prop;
     mConfigs.Resize((unsigned)(((char*)span.mpEnd - (char*)span.mpBegin) >> 2));
     int n = (int)(((char*)span.mpEnd - (char*)span.mpBegin) >> 2);
     for (int i = 0; i < n; i++)
     {
         prop.Release();
-        if (((PropertyList_s0070_de90*)pm)->GetPropertyByKey(((unsigned*)span.mpBegin)[i], g_1535b38, (PropValue**)&prop.mpProp))
+        if (((PropertyList_s0070_de90*)pm)->GetPropertyByKey(((unsigned*)span.mpBegin)[i], gLightingConfigGroupId, (PropValue**)&prop.mpProp))
             FillLightingStateFromConfig(prop.mpProp, mConfigs.mpBegin + i);
     }
 }
