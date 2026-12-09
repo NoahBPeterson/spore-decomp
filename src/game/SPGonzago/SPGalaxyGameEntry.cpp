@@ -9619,32 +9619,31 @@ extern "C" void __fastcall FUN_00de1710(int param_1)
         ((void(__thiscall*)(void*, int))((void**)(*(int**)*piVar4))[8 / 4])((void*)*piVar4, 0);
     }
     char cVar3 = FUN_00685520(2);
-    if (cVar3 == 0) goto LAB_00de1982;
-    piVar4 = ((GlobalUI_s00de_1710*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))->FindWindowByID(0x7a7ec60);
-    if (piVar4 != 0) {
-        if (*(int*)((char*)kGUI_PanelIDs_s00de_1710 + 0x1f8) == 0) {
-            piVar6 = SP_AppSystem();
-            uVar5 = ((unsigned(__thiscall*)(void*))((void**)(*(int**)piVar6))[0x54 / 4])(piVar6);
-            if ((char)uVar5 != 0) goto LAB_00de1924;
-        } else {
-LAB_00de1924:
-            uVar5 = 1;
+    if (cVar3 != 0) {
+        piVar4 = ((GlobalUI_s00de_1710*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))->FindWindowByID(0x7a7ec60);
+        if (piVar4 != 0) {
+            if (*(int*)((char*)kGUI_PanelIDs_s00de_1710 + 0x1f8) == 0) {
+                piVar6 = SP_AppSystem();
+                uVar5 = ((unsigned(__thiscall*)(void*))((void**)(*(int**)piVar6))[0x54 / 4])(piVar6);
+                if ((char)uVar5 != 0) uVar5 = 1;
+            } else {
+                uVar5 = 1;
+            }
+            ((void(__thiscall*)(void*, int, int))((void**)(*(int**)piVar4))[0x7c / 4])(piVar4, 2,
+                                                                                        (int)uVar5);
         }
-        ((void(__thiscall*)(void*, int, int))((void**)(*(int**)piVar4))[0x7c / 4])(piVar4, 2,
-                                                                                    (int)uVar5);
+        piVar4 = ((GlobalUI_s00de_1710*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))->FindWindowByID(0x7291fb7);
+        if (piVar4 != 0) {
+            if (*(int*)((char*)kGUI_PanelIDs_s00de_1710 + 0x1f8) == 0) {
+                piVar6 = SP_AppSystem();
+                uVar5 = ((unsigned(__thiscall*)(void*))((void**)(*(int**)piVar6))[0x54 / 4])(piVar6);
+                if ((char)uVar5 != 0) uVar5 = 1;
+            } else {
+                uVar5 = 1;
+            }
+            ((void(__thiscall*)(void*, int, int))((void**)(*(int**)piVar4))[0x7c / 4])(piVar4, 2, (int)uVar5);
+        }
     }
-    piVar4 = ((GlobalUI_s00de_1710*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))->FindWindowByID(0x7291fb7);
-    if (piVar4 == 0) goto LAB_00de1982;
-    if (*(int*)((char*)kGUI_PanelIDs_s00de_1710 + 0x1f8) == 0) {
-        piVar6 = SP_AppSystem();
-        uVar5 = ((unsigned(__thiscall*)(void*))((void**)(*(int**)piVar6))[0x54 / 4])(piVar6);
-        if ((char)uVar5 != 0) goto LAB_00de1971;
-    } else {
-LAB_00de1971:
-        uVar5 = 1;
-    }
-    ((void(__thiscall*)(void*, int, int))((void**)(*(int**)piVar4))[0x7c / 4])(piVar4, 2, (int)uVar5);
-LAB_00de1982:
     ((SG*)param_1)->FUN_00de11a0();
     int* pTmp = FUN_00dd9190(2, 0);
     ((SG*)pTmp)->FUN_00dda090();
@@ -9668,140 +9667,140 @@ void SG::FUN_00de1a90(int nArg)
 bool SG::FUN_00de1ae0(int param_2, void* param_3)
 {
     int self = (int)this;
-    int* piVar1;
-    int* piVar2;
-    unsigned uVar4;
-    unsigned char acStack_7f[3];
-    int uStack_7c;
-    int uStack_78;
-    int uStack_74;
-    unsigned long long VStack_70;
-    unsigned long long VStack_5c;
-    int uStack_48;
-    int iStack_44;
-    int* puStack_18;
-    int iStack_10;
+    int* pPrefs;
+    int* pWindow;
+    unsigned uResult;
+    unsigned char abPrefValue[3];
+    int nStopArg0;
+    int nStopArg1;
+    int nStopArg2;
+    unsigned long long vSeenFlagA;
+    unsigned long long vSeenFlagB;
+    int nBrowserKind;
+    int pBrowserOwner;
+    int* pBrowserCaller;
+    int pPanelIDs;
     int p = 0;
 
-    if (((int*)param_3)[2] != 0x287259f6) goto caseD_4096dd1;
+    if (((int*)param_3)[2] != 0x287259f6) return false;
     p = ((int(__thiscall*)(void*))((void**)(*(int**)*(int**)param_3))[0x1c / 4])(
         *(void**)param_3);
-    piVar1 = sAppPreferences;
-    uStack_7c = 0;
-    uStack_78 = 0;
-    uStack_74 = 0;
-    if (p < 0x62afb0e) {
-        if (p != 0x62afb0d) {
-            if (p < 0x4656453) {
-                if (p != 0x4656452) {
-                    switch (p) {
-                        case 0x4096dd0:
-                        case 0x4096dd3:
-                        case 0x4096dd7:
-                        case 0x4096dda:
-                            break;
-                        default:
-                            goto caseD_4096dd1;
+    pPrefs = sAppPreferences;
+    nStopArg0 = 0;
+    nStopArg1 = 0;
+    nStopArg2 = 0;
+    do {
+        if (p < 0x62afb0e) {
+            if (p != 0x62afb0d) {
+                if (p < 0x4656453) {
+                    if (p != 0x4656452) {
+                        switch (p) {
+                            case 0x4096dd0:
+                            case 0x4096dd3:
+                            case 0x4096dd7:
+                            case 0x4096dda:
+                                break;
+                            default:
+                                return false;
+                        }
                     }
-                }
-            } else if (p < 0x6285661) {
-                if (p < 0x628565e) {
-                    if (p < 0x625cd50) goto caseD_4096dd1;
-                    if (0x625cd54 < p) {
-                        if (p == 0x6260bc8) {
-                            ((SG*)self)->FUN_00de1a90((int)&uStack_7c);
-                            *(int*)((char*)kGUI_PanelIDs_s00de_1710 + 0x108) = 3;
-                            *(int*)((char*)kGUI_PanelIDs_s00de_1710 + 0x10c) = 3;
+                } else if (p < 0x6285661) {
+                    if (p < 0x628565e) {
+                        if (p < 0x625cd50) return false;
+                        if (0x625cd54 < p) {
+                            if (p == 0x6260bc8) {
+                                ((SG*)self)->FUN_00de1a90((int)&nStopArg0);
+                                *(int*)((char*)kGUI_PanelIDs_s00de_1710 + 0x108) = 3;
+                                *(int*)((char*)kGUI_PanelIDs_s00de_1710 + 0x10c) = 3;
+                                return false;
+                            }
                             return false;
                         }
-                        goto caseD_4096dd1;
                     }
-                }
-            } else {
-                if (p < 0x629c446) goto caseD_4096dd1;
-                if (0x629c448 < p) return false;
-            }
-        }
-    caseD_4096dd0:;
-    } else {
-        if (0x7a7ec60 < p) {
-            if (p < 0x7a7f79a) {
-                if (p == 0x7a7f799) {
-                    FUN_00de53d0(0);
-                    FUN_00644b10();
-                    iStack_10 = (int)kGUI_PanelIDs_s00de_1710;
-                    uStack_48 = 0x7edf94a2;
-                    *(int*)(self + 0x38) = 0x7a7f799;
                 } else {
-                    if (p != 0x7a7f798) goto caseD_4096dd1;
-                    FUN_00de53d0(0);
-                    FUN_00644b10();
-                    iStack_10 = (int)kGUI_PanelIDs_s00de_1710;
-                    uStack_48 = 0x8f6443b2;
-                    *(int*)(self + 0x38) = 0x7a7f798;
+                    if (p < 0x629c446) return false;
+                    if (0x629c448 < p) return false;
                 }
-                puStack_18 = (int*)0x00ad0e52;
-                iStack_44 = self;
-                SP_cSPUIAssetBrowser_AdvancedLaunch(&uStack_48);
-                uVar4 = (unsigned)FUN_00644b60();
-                return (uVar4 & 0xffffff00) != 0;
             }
-            if (p < 0x1628565e || 0x16285660 < p) goto caseD_4096dd1;
-            goto caseD_4096dd0;
-        }
-        if (p == 0x7a7ec60) {
-            acStack_7f[0] = 0;
-            FUN_00407190(sAppPreferences, 0x80d8470, acStack_7f);
-            if (acStack_7f[0] == 0) {
-                piVar2 = ((GlobalUI_s00de_1710*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))
-                             ->FindWindowByID(0x809b111);
-                if (piVar2 != 0) {
-                    ((void(__thiscall*)(void*, int, int))((void**)(*(int**)piVar2))[0x7c / 4])(
-                        piVar2, 1, 0);
-                }
-                acStack_7f[2] = 1;
-                FUN_005dd750(acStack_7f + 2);
-                ((void(__thiscall*)(void*, int, unsigned long long*))(
-                    (void**)(*(int**)piVar1))[0x14 / 4])(piVar1, 0x80d8470, &VStack_70);
-                if (((unsigned char)VStack_70 & 4) != 0) {
-                    EA_Variant_Destruct(&VStack_70, 0);
-                }
-                int* uVar3 = SP_GetSaveArea(0x11ac192, 0);
-                SP_SaveResource(piVar1, uVar3);
-            }
-            p = 0x7a7ec60;
         } else {
-            if (p < 0x6526b7e) {
-                if (p != 0x6526b7d && p != 0x62afb1c && p != 0x62afb2b) {
-                    return false;
+            if (0x7a7ec60 < p) {
+                if (p < 0x7a7f79a) {
+                    if (p == 0x7a7f799) {
+                        FUN_00de53d0(0);
+                        FUN_00644b10();
+                        pPanelIDs = (int)kGUI_PanelIDs_s00de_1710;
+                        nBrowserKind = 0x7edf94a2;
+                        *(int*)(self + 0x38) = 0x7a7f799;
+                    } else {
+                        if (p != 0x7a7f798) return false;
+                        FUN_00de53d0(0);
+                        FUN_00644b10();
+                        pPanelIDs = (int)kGUI_PanelIDs_s00de_1710;
+                        nBrowserKind = 0x8f6443b2;
+                        *(int*)(self + 0x38) = 0x7a7f798;
+                    }
+                    pBrowserCaller = (int*)0x00ad0e52;
+                    pBrowserOwner = self;
+                    SP_cSPUIAssetBrowser_AdvancedLaunch(&nBrowserKind);
+                    uResult = (unsigned)FUN_00644b60();
+                    return (uResult & 0xffffff00) != 0;
                 }
-                goto caseD_4096dd0;
+                if (p < 0x1628565e || 0x16285660 < p) return false;
+                break;
             }
-            if (p != 0x7291fb7) goto caseD_4096dd1;
-            acStack_7f[0] = 0;
-            FUN_00407190(sAppPreferences, 0x80d8460, acStack_7f);
-            if (acStack_7f[0] == 0) {
-                piVar2 = ((GlobalUI_s00de_1710*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))
-                             ->FindWindowByID(0x7a7ee50);
-                if (piVar2 != 0) {
-                    ((void(__thiscall*)(void*, int, int))((void**)(*(int**)piVar2))[0x7c / 4])(
-                        piVar2, 1, 0);
+            if (p == 0x7a7ec60) {
+                abPrefValue[0] = 0;
+                FUN_00407190(sAppPreferences, 0x80d8470, abPrefValue);
+                if (abPrefValue[0] == 0) {
+                    pWindow = ((GlobalUI_s00de_1710*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))
+                                 ->FindWindowByID(0x809b111);
+                    if (pWindow != 0) {
+                        ((void(__thiscall*)(void*, int, int))((void**)(*(int**)pWindow))[0x7c / 4])(
+                            pWindow, 1, 0);
+                    }
+                    abPrefValue[2] = 1;
+                    FUN_005dd750(abPrefValue + 2);
+                    ((void(__thiscall*)(void*, int, unsigned long long*))(
+                        (void**)(*(int**)pPrefs))[0x14 / 4])(pPrefs, 0x80d8470, &vSeenFlagA);
+                    if (((unsigned char)vSeenFlagA & 4) != 0) {
+                        EA_Variant_Destruct(&vSeenFlagA, 0);
+                    }
+                    int* pSaveArea = SP_GetSaveArea(0x11ac192, 0);
+                    SP_SaveResource(pPrefs, pSaveArea);
                 }
-                acStack_7f[1] = 1;
-                FUN_005dd750(acStack_7f + 1);
-                ((void(__thiscall*)(void*, int, unsigned long long*))(
-                    (void**)(*(int**)piVar1))[0x14 / 4])(piVar1, 0x80d8460, &VStack_5c);
-                if (((unsigned char)VStack_5c & 4) != 0) {
-                    EA_Variant_Destruct(&VStack_5c, 0);
+                p = 0x7a7ec60;
+            } else {
+                if (p < 0x6526b7e) {
+                    if (p != 0x6526b7d && p != 0x62afb1c && p != 0x62afb2b) {
+                        return false;
+                    }
+                    break;
                 }
-                int* uVar3 = SP_GetSaveArea(0x11ac192, 0);
-                SP_SaveResource(piVar1, uVar3);
+                if (p != 0x7291fb7) return false;
+                abPrefValue[0] = 0;
+                FUN_00407190(sAppPreferences, 0x80d8460, abPrefValue);
+                if (abPrefValue[0] == 0) {
+                    pWindow = ((GlobalUI_s00de_1710*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))
+                                 ->FindWindowByID(0x7a7ee50);
+                    if (pWindow != 0) {
+                        ((void(__thiscall*)(void*, int, int))((void**)(*(int**)pWindow))[0x7c / 4])(
+                            pWindow, 1, 0);
+                    }
+                    abPrefValue[1] = 1;
+                    FUN_005dd750(abPrefValue + 1);
+                    ((void(__thiscall*)(void*, int, unsigned long long*))(
+                        (void**)(*(int**)pPrefs))[0x14 / 4])(pPrefs, 0x80d8460, &vSeenFlagB);
+                    if (((unsigned char)vSeenFlagB & 4) != 0) {
+                        EA_Variant_Destruct(&vSeenFlagB, 0);
+                    }
+                    int* pSaveArea = SP_GetSaveArea(0x11ac192, 0);
+                    SP_SaveResource(pPrefs, pSaveArea);
+                }
+                p = 0x7291fb7;
             }
-            p = 0x7291fb7;
         }
-    }
+    } while (0);
     ((SG*)self)->FUN_00de0ae0(p);
-caseD_4096dd1:
     return false;
 }
 
@@ -12345,9 +12344,9 @@ bool AppMode_OnMessage(uint8_t* self, uint32_t msgID, uint32_t msgType, int para
         return true;
     case 0x44f1189:
         if (FUN_00b3d4d0() == 0)
-            goto ret_true;
+            return true;
         if ((uint32_t)FUN_00ad7db0() != *(uint32_t*)((char*)param + 8))
-            goto ret_true;
+            return true;
         ((ModalShim*)FUN_00b3d4d0())->SetModal(1);
         PI(0x1ec) = 6;
         ((cMessageServer_s00de_a870*)FUN_0067dcc0())->SendMessage(0x66f8f25, 0, 0, 0);
@@ -12359,13 +12358,13 @@ bool AppMode_OnMessage(uint8_t* self, uint32_t msgID, uint32_t msgType, int para
                 e->Release();
             }
         }
-        goto ret_true;
+        return true;
     case 0x49731ad:
         if (FUN_00b3d4d0() == 0)
-            goto ret_true;
+            return true;
         if (PI(0x1ec) == 3) {
             PI(0x1ec) = 4;
-            goto ret_true;
+            return true;
         }
         PI(0x1ec) = 5;
         if (PIP(0x15c) != 0) {
@@ -12376,13 +12375,13 @@ bool AppMode_OnMessage(uint8_t* self, uint32_t msgID, uint32_t msgType, int para
             }
         }
         FUN_00ae0930();
-        goto ret_true;
+        return true;
     case 0x66f6b6f:
         PIB(0x1f4) = 0;
         ((ModalShim*)FUN_00b3d4d0())->SetModal(1);
         PI(0x1ec) = 6;
         ((cMessageServer_s00de_a870*)FUN_0067dcc0())->SendMessage(0x66f8f25, 0, 0, 0);
-        goto ret_true;
+        return true;
     case 0x67c75bd6:
         *(bool*)(self + 0xe) = (*(uint32_t*)((char*)param + 8) == 1);
         return true;
@@ -12401,8 +12400,6 @@ bool AppMode_OnMessage(uint8_t* self, uint32_t msgID, uint32_t msgType, int para
     default:
         return false;
     }
-ret_true:
-    return true;
 }
 
 // @ 0x00deaad0
@@ -12418,9 +12415,7 @@ void cGalaxyGameEntryImpl_PlayOpeningMovie(cGalaxyGameEntryImpl_s00de_a870* self
         pFx = 0;
         dead->Release();
     }
-    if (!pMgr->Register(0, 0xeadc458c, (void**)&pFx))
-        goto release;
-    {
+    if (pMgr->Register(0, 0xeadc458c, (void**)&pFx)) {
         float fVal;
         cFxObj* pObj = pFx;
         fVal = 0.0f;
@@ -12445,7 +12440,6 @@ void cGalaxyGameEntryImpl_PlayOpeningMovie(cGalaxyGameEntryImpl_s00de_a870* self
         *(uint32_t*)((char*)pFx + r * 12 + 4) = 0x376840d7;
         ((cMovieSystem*)FUN_0067cb10())->PlayMovie((void*)((char*)pFx + r * 12), &desc);
     }
-release:
     if (pFx != 0)
         pFx->Release();
 }
@@ -13431,15 +13425,14 @@ void SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0::FUN_00decd10(int32_t nLevel)
         int32_t nOtherID = rPanel.mnHighlightWindowID;
         if (nOtherID != 0) {
             cUIWindow* pOther = mLayout.FindWindowByID(nOtherID, 1);
-            if (pOther == 0)
-                goto done;
-            pOther->Show(1, 1);
-            pHighlight->Show(1, 1);
-            goto done;
+            if (pOther != 0) {
+                pOther->Show(1, 1);
+                pHighlight->Show(1, 1);
+            }
+        } else {
+            pHighlight->Show(1, 0);
         }
-        pHighlight->Show(1, 0);
     }
-done:
     cUIWindow* pWindow;
     if (nLevel == 0)
         pWindow = mLayout.FindWindowByID(0x6775ebb, 1);
@@ -20180,14 +20173,7 @@ VBase::VBase()
 void KeyObj::Dispatch(int param2, int param3)
 {
     KeyObj* self = this;
-    if (param3 == 0) {
-        if (param2 == 0x48) goto joined;
-    } else {
-        if (param3 != 1) goto after;
-    }
-joined:
-    if (param2 != 0xbf) goto after;
-    {
+    if ((param3 == 0 || param3 == 1) && param2 == 0xbf) {
         void* sg = SP_SporeGuide();
         int* ms;
         int msg;
@@ -20195,7 +20181,6 @@ joined:
         else                                  { ms = (int*)SP_MessageServer(); msg = 0x5b9ba6c; }
         ((void(__thiscall*)(void*, int, int, int))(*(void***)ms)[0x14 / 4])(ms, msg, 0, 0);
     }
-after:
     if (param2 != 0x42 || param3 != 0) return;
     if (*(char*)(*(int**)0x16a1344 + 0xef) != 0) return;
     {
@@ -20232,8 +20217,7 @@ void CtxObj::ShowContextSporepedia(void* info)
             ((VFnV)VSLOT_s00e0_0760(obj, 0))(obj);
         }
     }
-    if (!bMatch && ((uint8_t*)info)[0x44] != 0) goto done1;
-    if (((uint8_t*)g_16a1344_s00e0_0760)[0x24d] != 0) goto done1;
+    if ((bMatch || ((uint8_t*)info)[0x44] == 0) && ((uint8_t*)g_16a1344_s00e0_0760)[0x24d] == 0)
     {
         LaunchCtx launch;
         uint8_t flag = 0;
@@ -20255,7 +20239,6 @@ void CtxObj::ShowContextSporepedia(void* info)
         FUN_00e02040(&launch);
         launch.Dtor();
     }
-done1:
     if (obj != 0) {
         ((VFnV)VSLOT_s00e0_0760(obj, 4))(obj);
     }
