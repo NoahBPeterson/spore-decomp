@@ -122,7 +122,7 @@ float Dot(const cSPVector3& a, const cSPVector3& b);                        // 0
 void OrthonormalBasis(const cSPVector3& n, cSPVector3& right, cSPVector3& up); // 0x00520220
 cSPVector2 BarycentricCoords(cSPVector3 a, cSPVector3 b, cSPVector3 c, cSPVector3 normal, cSPVector3 point); // 0x00532fe0
 
-inline float DotInline(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+__forceinline float DotInline(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
 template <class T> void uninitialized_fill_n_ptr(T* p, uint32_t n, const T& value);  // 0x004fc960 / 0x005334d0
 
@@ -846,16 +846,28 @@ float LengthSquared(const rw::math::fpu::Vector3Template<float, 0>& v)
          + VecComponent(v, 2) * VecComponent(v, 2);
 }
 
+struct V3Copy : cSPVector3 {
+    __forceinline V3Copy(const cSPVector3& v) { x = v.x; y = v.y; z = v.z; }
+};
+
+struct V3Conv {
+    float x, y, z;
+    V3Conv(const cSPVector3& v);                                            // 0x004098a0
+};
+cSPVector3 CrossConv(const V3Conv& a, const V3Copy& b);                 // 0x0044e460
+
+#pragma inline_depth(0)
 // @ 0x00532fe0
 cSPVector2 BarycentricCoords(cSPVector3 a, cSPVector3 b, cSPVector3 c, cSPVector3 normal, cSPVector3 point)
 {
-    float areaC, areaA, areaB, sum;
-    areaA = DotInline(normal, Cross(b - point, c - point));
-    areaB = DotInline(normal, Cross(c - point, a - point));
-    areaC = Dot(normal, Cross(a - point, b - point));
-    sum = areaA + areaB + areaC;
-    return (sum != 0.0f) ? cSPVector2(areaB / sum, areaC / sum) : kZeroVector2;
+    float tS, j, tA, t;
+    j = DotInline(normal, Cross(V3Copy(b - point), V3Copy(c - point)));
+    tA = DotInline(normal, Cross(V3Copy(c - point), V3Copy(a - point)));
+    tS = Dot(normal, CrossConv(a - point, b - point));
+    t = j + tA + tS;
+    return (t != 0.0f) ? cSPVector2(tA / t, tS / t) : kZeroVector2;
 }
+#pragma inline_depth()
 
 // @ 0x005332f0
 cRetailCreatureBlock* GetElement(cRetailSkinObject* owner, uint32_t index)

@@ -9,3 +9,4 @@
 ../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ??$insertion_sort_simple@PAU?$pair@IM@eastl@@U?$greater_second@U?$pair@IM@eastl@@@2@@eastl@@YAXPAU?$pair@IM@0@0U?$greater_second@U?$pair@IM@eastl@@@0@@Z  005338b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?IsRunning@cSPSkinPaintDistributeEffect@@QAE_NXZ  00531470  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?ApplyEffect@cSPSkinPaintDistributeEffect@@UAEXMMPAUcComponentStats@Swarm@EA@@@Z  00531510  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?BarycentricCoords@@YA?AUcSPVector2@@UcSPVector3@@0000@Z  00532fe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
