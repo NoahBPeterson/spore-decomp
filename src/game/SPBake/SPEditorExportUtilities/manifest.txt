@@ -57,5 +57,5 @@
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?AddInitialBoundInfoFromCreature@@YAXPAUcRetailRuntimeCreature@@PAVcPropertyList@SP@@@Z  00471830  /Od /Ob1 /Oy /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?AddInitialBoundInfo@EditorUtils@SP@@YAXPAVcEditorResource@2@PAVcPropertyList@2@@Z  00471b50  /Od /Ob1 /Oy /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?ComputeEditorResourceBounds@@YAPAUcSPBoundingBox@@PAU1@PAVcEditorResource@SP@@PAM@Z  00471ec0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorExportUtilities.cpp  ?BuildEditorCreature@@YAXPAUcRetailSkinPart@@PAVKey@ResourceMan@EA@@HIIPAVcJob@SP@@@Z  00469bb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorExportUtilities.cpp  ?BuildRuntimeCreature@@YAXPAUcRetailSkinPart@@PAX_NPAPAUcThreadedRefObj@@@Z  0046aac0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?BuildEditorCreature@@YAXPAUcRetailSkinPart@@PAVKey@ResourceMan@EA@@HIIPAVcJob@SP@@@Z  00469bb0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?BuildRuntimeCreature@@YAXPAUcRetailSkinPart@@PAX_NPAPAUcThreadedRefObj@@@Z  0046aac0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

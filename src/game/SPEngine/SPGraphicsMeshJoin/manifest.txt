@@ -18,7 +18,7 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?HeapifyUp@cHeap@SP@@QAEXH@Z  007206b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ??0IntVector@@QAE@HH@Z  00722ca0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?AllocateAndCopy@Vec56@@QAEPAUXform56@@IPBU2@0@Z  00722990  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?AddVertex@@YAHPAUVertexMesh@@IIIII@Z  0071f0f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?UpdateDualEdge@cMeshClusterer@SP@@QAEXABUcFaceCluster@2@0PAUcDualEdge@2@@Z  00720700  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?Resize@ClusterVec@@QAEXI@Z  00728330  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?AsRef@?$cEltArrayT@UcSPVector3@@@SP@@QAE?AU?$cEltArrayRefT@UcSPVector3@@@2@XZ  007217c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?AddVertex@@YAHPAUVertexMesh@@IIIII@Z  0071f0f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?UpdateDualEdge@cMeshClusterer@SP@@QAEXABUcFaceCluster@2@0PAUcDualEdge@2@@Z  00720700  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?Resize@ClusterVec@@QAEXI@Z  00728330  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?AsRef@?$cEltArrayT@UcSPVector3@@@SP@@QAE?AU?$cEltArrayRefT@UcSPVector3@@@2@XZ  007217c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -59,5 +59,5 @@
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?GetCursorPoint@WinTextEdit@UTFWinControls@EA@@QAE?AUPoint2@23@H@Z  0098e3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?SelectWordAt@WinTextEdit@UTFWinControls@EA@@QAEXI@Z  0098ab40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?OnKeyDown@WinTextEdit@UTFWinControls@EA@@QAE_NHHI@Z  0098ad40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/TextEdit.cpp  ?NotifyTextChanged@WinTextEdit@UTFWinControls@EA@@QAEXXZ  009899b0  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
-../src/game/UTFSpore_Win32/TextEdit.cpp  ?CopyTextRange@TextEditIface@UTFWinControls@EA@@QAEHPAXII@Z  00989a30  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?NotifyTextChanged@WinTextEdit@UTFWinControls@EA@@QAEXXZ  009899b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?CopyTextRange@TextEditIface@UTFWinControls@EA@@QAEHPAXII@Z  00989a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
