@@ -201,7 +201,7 @@ struct ArchetypeNode { uint32_t mKey; SP::cSpeciesArchetype_s004d_f2d0 mValue; }
 }
 namespace SP {
 namespace FunctionalMatch {
- struct Constraint_s004d_f2d0; 
+ struct Constraint_s004d_f2d0;
 }
 }
 namespace SP {
