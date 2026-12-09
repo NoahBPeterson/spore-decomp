@@ -41,6 +41,8 @@ extern "C" char g_149c230[];      // CmdObj vtable
 #include "SP/cStar.h"
 #include "SP/cStarManager.h"
 #include "SP/SPUISpaceFuncs.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "rw/math/fpu/VectorTemplates.h"
 using SP::cGameNounManager;
 #include "EA/UTFWinControls/IWinText.h"
 using EA::UTFWinControls::IWinText;
@@ -242,9 +244,7 @@ float     FUN_00c8c7f0(void* p, int* out);            // 0x00c8c7f0
 float     FUN_00c8c5d0(void* p, int* out);            // 0x00c8c5d0
 void*     FUN_00e2f5c0(void* w, void* key);           // 0x00e2f5c0  SetImageFromKey
 void*     FUN_01065ba0(int i);                        // (see cSPUISpace::FUN_01065ba0)
-float     FUN_00805080();                             // 0x00805080  GetElapsedSeconds
-void*     FUN_00f473a0(unsigned n, const char* file, unsigned a, unsigned b,
-                        unsigned c, unsigned d);       // 0x00f473a0  operator new
+namespace SPUIHelpers { float GetElapsedSeconds(); }   // 0x00805080
 void*     FUN_007f81d0(void* out, void* win, float a, float b, float c, int d); // 0x007f81d0
 void*     FUN_005ca960(void* w);                      // 0x005ca960  interface_cast
 uint32_t  FUN_00436ce0(float* a, float* b, float* out); // 0x00436ce0  Vector3_Normalize
@@ -256,14 +256,11 @@ void*     FUN_00b1fdb0(void* mgr);                    // 0x00b1fdb0  cGameNounMa
 void*     FUN_0067caa0();                             // 0x0067caa0  WindowManager
 void*     FUN_0067cab0();                             // 0x0067cab0
 char      FUN_00801bb0(void* p, uint32_t id);         // 0x00801bb0  CurMgr::FindLocal
-void*     FUN_00435e90();                             // 0x00435e90  GetRecorderState
-void*     FUN_00435ed0(uint32_t a, void* b);          // 0x00435ed0  KillSetiEffects
 void*     FUN_01002bd0();                             // 0x01002bd0  SpaceGameGet
 void*     FUN_008105b0(void* layout, uint32_t id, int b); // 0x008105b0 FindWindowByID
 void      FUN_00810590(void* layout, int v);          // 0x00810590  SetVisibility
 char      FUN_00810070(void* layout);                 // 0x00810070  IsVisible
 void*     FUN_008414c0();                             // 0x008414c0
-void*     FUN_00b188b0(void* p);                      // 0x00b188b0
 void*     FUN_00b187f0(void* p);                      // 0x00b187f0
 void*     FUN_00b18810(void* p);                      // 0x00b18810
 void*     FUN_00b187d0(void* p);                      // 0x00b187d0
@@ -753,7 +750,7 @@ extern const float kF10000;                 // 0x013f0620  10000.0f
 extern const float kFOne;                   // 0x01485720  1.0f
 extern const float kFNeg10000;              // 0x013f4fd0 -10000.0f
 extern float       gEfxVec[3];              // 0x016e2824
-extern u8          gEfxMatrixSrc[];         // 0x016e2800
+extern rw::math::fpu::Matrix33Template<float, 0> gEfxMatrixSrc;  // 0x016e2800
 void* SP_GetNounManager();                  // 0x00b3d230
 void* SP_GetMissionManager();               // 0x00feb9f0
 int   SP_IsPlanetArchived();                // 0x01021240
@@ -770,7 +767,6 @@ u32   FUN_00c8b540();                       // 0x00c8b540
 u32   FUN_00c70e00();                       // 0x00c70e00
 u8    FUN_00c70b50();                       // 0x00c70b50
 void  FUN_01066630(void* p);                // 0x01066630
-void  FUN_0041cb40(void* dst, void* src);   // 0x0041cb40  Matrix3::Assign
 class cUIWin_s0106_a0a0 {
 public:
     virtual void  w00();
@@ -939,20 +935,16 @@ static __forceinline void VCallV2u(void* o, u32 off, u32 a, u32 b) {
 extern uint32_t DAT_015b9108;   // 0x015b9108
 extern void*    DAT_01667bac;   // 0x01667bac  eastl::gEmptyString16
 extern uint32_t DAT_01667bae;   // 0x01667bae
-extern void* FUN_00805ea0(void* out);                                   // 0x805ea0 SPUIHelpers::GetMainWindowArea
 extern void* FUN_00b3d3d0();                                            // 0xb3d3d0
 extern void* FUN_00b3d3f0(int a, int b);                                // 0xb3d3f0
 extern void* FUN_00b3d3e0(int,int,int,int,int,int);                     // 0xb3d3e0 SP::EventLog
 extern void* FUN_00a206f0();                                            // 0xa206f0 EA::Audio::GetSystemAT
-extern void  FUN_00435ed0(int a, void* b);                              // 0x435ed0 SP::cSPUISpace::KillSetiEffects
 extern void  FUN_00807cb0(void* a, void* b);                            // 0x807cb0
 extern void* FUN_008099a0(void* a, int b, int c);                       // 0x8099a0 SPUIHelpers::BeginModal
 extern void* FUN_0067cac0(int a, int b);                                // 0x67cac0
 extern void* FUN_0067de30();                                            // 0x67de30 SP::PropertyManager
 extern void  FUN_006a1360(void* prop, int key, void* out);              // 0x6a1360 SP::GetPropertyAsText
 extern void  FUN_006a12a0(void* prop, int key, void* out);              // 0x6a12a0 SP::GetPropertyAsKeyInstance
-extern void  FUN_00f47380(void* p);                                     // 0xf47380 operator_delete_array
-extern void* FUN_00f473a0(int size, const char* name, int a, int b, void* alloc, int line);  // 0xf473a0 operator_new
 extern void  FUN_00806230(void* res, void** out, int a, int b, int c);  // 0x806230 CreateImageFromResource2
 extern void* FUN_0067dcd0();                                            // 0x67dcd0 EA::ResourceMan::GetManager
 extern void* FUN_009512c0();                                            // 0x9512c0
@@ -963,12 +955,12 @@ extern void* FUN_00b3d380();                                            // 0xb3d
 extern void* FUN_01021240(void* a);                                     // 0x1021240
 extern float FUN_010434e0(void* a);                                     // 0x10434e0
 extern void  FUN_00572020(void* a, int b);                              // 0x572020
-extern void  FUN_00434040(void* msg);                                   // 0x434040 XformMsg::XformMsg
 extern void  FUN_00571d40(void* msg, void* cities);                     // 0x571d40
 extern void* FUN_0067ddd0();                                            // 0x67ddd0 SP::EffectsManager
 struct Vtbl { void* mSlots[0x120 / 4]; };
 typedef void  (__thiscall *VFn_v)(void*);
 typedef void* (__thiscall *VFn_p)(void*);
+typedef uint32_t (__thiscall *VFn_u)(void*);
 typedef char  (__thiscall *VFn_c)(void*);
 typedef int   (__thiscall *VFn_i)(void*);
 typedef void  (__thiscall *VFn_vi)(void*, int);
@@ -1029,8 +1021,8 @@ struct BadgeNameBuf {
     uint32_t mTag;      // +0x10
 };
 struct Vec4 { float mX; float mY; float mZ; float mW; };
+Vec4* SPUIHelpers_GetMainWindowArea(Vec4* out);   // 0x00805ea0
 struct MsgHeader { int mType; int mId; };
-struct XformMsg_s0106_ada0 { uint8_t mBytes[0x40]; };
 struct SpaceGame       { uint8_t mPad00[0x20]; void*    mOwner; };        // +0x20
 struct GameTimeManager_s0106_ada0 { uint8_t mPad00[0x48]; uint32_t mState; };        // +0x48
 struct TriggerManager  { uint8_t mPad00[0x2c]; int      mMode; };         // +0x2c
@@ -7016,8 +7008,8 @@ char SP::cSPUISpace_s0106_6a40::FUN_01066a40(int param)
             param  = 0;
             iVar4  = 0;
         } else {
-            iVar4 = (int)(size_t)((VFP1)(*(void***)piVar3)[0x0c / 4])(piVar3, 0x17f243b);
-            if (iVar4 != 0 && FUN_00b188b0((void*)(size_t)iVar4) != 0)
+            IObj* kindObj = ((IObj* (__thiscall*)(void*, int))(*(void***)piVar3)[0x0c / 4])(piVar3, 0x17f243b);
+            if (kindObj != 0 && KindIsActive(kindObj) != 0)
                 return 0;
             iVar4 = (int)(size_t)((VFP1)(*(void***)piVar3)[0x0c / 4])(piVar3, 0xb033b403);
             if (iVar4 != 0 && *(int*)((char*)(size_t)iVar4 + 0x714) == 0)
@@ -7031,8 +7023,7 @@ char SP::cSPUISpace_s0106_6a40::FUN_01066a40(int param)
                     if (FUN_0102adf0(plt) == 0) {
                         vis = 1;
                         if (FUN_00810070(mpLayout) == 0) {
-                            void* rs = FUN_00435e90();
-                            FUN_00435ed0(0xa47319c2, rs);
+                            RecordEvent2(0xa47319c2, GetRecorderState());
                         }
                         void* sg = FUN_01002bd0();
                         FUN_00b5f950_Assign((void*)((char*)sg + 0x28), (void*)(size_t)iVar4);
@@ -7153,7 +7144,7 @@ void SP::cSPUISpace_s0106_6a40::ShowForTutorial(int param)
 // @ 0x01066f20
 void SP::cSPUISpace_s0106_6a40::UpdateTerraformingBullseye()
 {
-    float t = FUN_00805080();
+    float t = ::SPUIHelpers::GetElapsedSeconds();
     if (!(gF_016e2230 <= t))
         return;
 
@@ -7180,7 +7171,7 @@ void SP::cSPUISpace_s0106_6a40::UpdateTerraformingBullseye()
 
     float tgt = (state < 1) ? gF_13ec4b0 : gF_1485720;
     if (tgt != mF52c) {
-        float secs = FUN_00805080();
+        float secs = ::SPUIHelpers::GetElapsedSeconds();
         AnimRaw anim;
         FUN_007f81d0(&anim, wA, a1, secs, gF_1485720, 0);
         mpAnimator->AddAnimation(&anim, wA, 0x5243cd6);
@@ -7258,7 +7249,7 @@ uint32_t SP::cSPUISpace_s0106_6a40::UpdateCaptureBarsVisibility(int param)
                 FUN_00c8b820(FUN_00b8de30((void*)(size_t)param, v), 0);
         } else if (v > gF_1485378) {
             if (m5b4.mpMeter == 0) {
-                CivBar* obj  = (CivBar*)FUN_00f473a0(0x50, gS_13f6b3c, 0, 0, 0, 0);
+                CivBar* obj  = (CivBar*)operator new[](0x50, gS_13f6b3c, 0, 0, 0, 0);
                 void*   made = obj ? obj->Ctor(0, 0x3ffb28c, 0x4d428c1, gW_CivConversionBar, 0x6722122) : 0;
                 m5b4 = made;
                 m5b4.mpMeter->Init1((void*)(size_t)param);
@@ -7290,7 +7281,7 @@ int SP::cSPUISpace_s0106_6a40::UpdateCaptureBarsVisibility(CGameNounManager* mgr
         void* avatar = mgr->GetAvatar();
         if (((SpaceTradeRouteManager*)sysMgr)->SystemHasTradeRouteWithPlayer(player, avatar) != 0) {
             if (m5ac.mpMeter == 0) {
-                CivBar* obj  = (CivBar*)FUN_00f473a0(0x50, gS_13f6b3c, 0, 0, 0, 0);
+                CivBar* obj  = (CivBar*)operator new[](0x50, gS_13f6b3c, 0, 0, 0, 0);
                 void*   made = obj ? obj->Ctor(2, 0x3ffb28c, 0x4d428c1, gW_CivConversionBar, 0x6722122) : 0;
                 m5ac = made;
                 m5ac.mpMeter->Init0(mgr);
@@ -7305,7 +7296,7 @@ int SP::cSPUISpace_s0106_6a40::UpdateCaptureBarsVisibility(CGameNounManager* mgr
                 FUN_00c8b820(mgr, (void*)(size_t)local);
         } else if (v > gF_1485378) {
             if (m5b0.mpMeter == 0) {
-                CivBar* obj  = (CivBar*)FUN_00f473a0(0x50, gS_13f6b3c, 0, 0, 0, 0);
+                CivBar* obj  = (CivBar*)operator new[](0x50, gS_13f6b3c, 0, 0, 0, 0);
                 void*   made = obj ? obj->Ctor(0, 0x3ffb28c, 0x4d428c1, gW_CivConversionBar, 0x6722122) : 0;
                 m5b0 = made;
                 m5b0.mpMeter->Init0(mgr);
@@ -8827,8 +8818,8 @@ void cSPUISpace_s0106_a0a0::FUN_0106ac90(void* civ)
         struct { u16 f0; u16 f2; u16 f4; float x, y, z; } args;
         args.f0 = 0; args.f2 = 0; args.f4 = 0;
         args.x = gEfxVec[0]; args.y = gEfxVec[1]; args.z = gEfxVec[2];
-        u8 mat[0x30];
-        FUN_0041cb40(mat, gEfxMatrixSrc);
+        rw::math::fpu::Matrix33Template<float, 0> mat;
+        mat.Assign(gEfxMatrixSrc);
         if (SP_GetUniverseContext() == 2) {
             void** p = ((cCivData*)civ)->GetCities(0, 0);
             *(u32*)&args.x = (u32)p[0];
@@ -8861,11 +8852,11 @@ void cSPUISpace_s0106_ada0::FUN_0106ada0()
         return;
 
     void* audio = FUN_00a206f0();
-    void* audiofx = audio != 0 ? ((VFn_p)VSLOT(audio, 0x20))(audio) : 0;
-    FUN_00435ed0((int)0xed858785, audiofx);
+    uint32_t audiofx = audio != 0 ? ((VFn_u)VSLOT(audio, 0x20))(audio) : 0;
+    RecordEvent2(0xed858785, audiofx);
 
     Vec4 area;
-    FUN_00805ea0(&area);
+    SPUIHelpers_GetMainWindowArea(&area);
     float f = (area.mZ - area.mX) * 0.5f;
     Vec4* rect = (Vec4*)((VFn_p)VSLOT(win, 0x34))(win);
     f -= (rect->mZ - rect->mX) * 0.5f;
@@ -8940,7 +8931,7 @@ void cSPUISpace_s0106_ada0::FUN_0106ada0()
     void* evt = FUN_00b3d3e0(0x2e7b3501, 0x131a9f54, 0, 0, 1, 0);
     ((Engine*)evt)->FUN_00fe49a0(0, 0);   // PostFeedbackEvent
     if (((name.mEnd - name.mBegin) & 0xfffffffeu) > 2 && name.mBegin != 0)
-        FUN_00f47380((void*)(int)name.mBegin);
+        operator delete[]((void*)(int)name.mBegin);
 }
 
 // @ 0x0106b220
@@ -9008,7 +8999,7 @@ void cSPUISpace_s0106_ada0::ManageSeti(void* civ, int unusedArg)
                 void* p = audio != 0 ? ((VFn_p)VSLOT(audio, 0x20))(audio) : 0;
                 int msg = ok != 0 ? 0x40ffb740 : 0x61fcea3d;
                 this->mSetiHandle = p;
-                FUN_00435ed0(msg, p);
+                RecordEvent2(msg, (uint32_t)(size_t)p);
             }
             if (ok != 0 && this->mSetiFX == 0) {
                 void* emgr = FUN_0067ddd0();
@@ -9018,8 +9009,7 @@ void cSPUISpace_s0106_ada0::ManageSeti(void* civ, int unusedArg)
                 }
                 ((VFn_vpp4)VSLOT(emgr, 0x2c))(emgr, (void*)0x28115ab8, (void*)0, (int)&this->mSetiFX, 0, 0);
                 if (this->mSetiFX != 0) {
-                    XformMsg_s0106_ada0 msg;
-                    FUN_00434040(&msg);
+                    XformMsg msg;
                     FUN_00571d40(&msg, ((Engine*)civ)->FUN_005c65e0());
                     ((VFn_vp)VSLOT(this->mSetiFX, 0x14))(this->mSetiFX, &msg);
                     ((VFn_vi)VSLOT(this->mSetiFX, 8))(this->mSetiFX, 0);
@@ -9035,8 +9025,8 @@ void cSPUISpace_s0106_ada0::ManageSeti(void* civ, int unusedArg)
     if (audio != 0 && ((VFn_ci)VSLOT(audio, 0x28))(audio, (int)h) != 0) {
         FUN_00572020(h, 1);
         void* sys = FUN_00a206f0();
-        void* v = sys != 0 ? ((VFn_p)VSLOT(sys, 0x20))(sys) : 0;
-        FUN_00435ed0(0x17b6fd56, v);
+        uint32_t v = sys != 0 ? ((VFn_u)VSLOT(sys, 0x20))(sys) : 0;
+        RecordEvent2(0x17b6fd56, v);
     }
     this->FUN_01068230();
 }
@@ -9214,7 +9204,7 @@ void __stdcall FUN_0106b950(Node* head, NodeIterator begin, NodeIterator end, in
     (void)unused;
     for (; begin != end; ++begin) {
         void*& value = *begin;
-        Node* n = (Node*)FUN_00f473a0(0xc, "Simulator", 0, 0, (void*)&g_alloc_13ebb38, 0xd1);
+        Node* n = (Node*)operator new[](0xc, "Simulator", 0, 0, (const char*)g_alloc_13ebb38, 0xd1);
         if (&n->mData != 0)
             n->mData = value;
         n->mNext = head;
