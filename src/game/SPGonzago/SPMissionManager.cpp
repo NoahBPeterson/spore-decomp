@@ -8,7 +8,6 @@ extern "C" char g_13eb90c[];
 extern "C" char g_13fb19c[];
 extern "C" char g_14948dc[];
 extern "C" char g_15b49b0[];
-extern "C" char g_1601760[];
 
 #include "game/types.h"
 #include <math.h>
@@ -18,6 +17,8 @@ extern "C" char g_1601760[];
 #include "SP/cIPropertyManager.h"
 #include "SP/cSPMission.h"
 #include "SP/cSPTimer.h"
+#include "EA/Random/RandomLinearCongruential.h"
+extern EA::Random::RandomLinearCongruential sMathRandom;   // 0x01601760
 #include "SP/cVarListSerializer.h"
 #include "SP/cIObjectDatabaseOStream.h"
 #include "SP/cIObjectDatabaseIStream.h"
@@ -61,7 +62,6 @@ struct COps
     void* FUN_00c8b360();                  // 0x00c8b360
     float* FUN_005c65e0();                 // 0x005c65e0
     float FUN_00ffbfd0();                  // 0x00ffbfd0
-    double FUN_009360d0();                 // 0x009360d0
 };
 struct cMissionRequisite
 {
@@ -1573,7 +1573,7 @@ i32 FUN_00fec010(int* v)
 
         if (0.0 < sum)
         {
-            double r = MOPS((void*)g_1601760)->FUN_009360d0() * sum;
+            double r = sMathRandom.RandomDoubleUniform() * sum;
             if (r < sum)
             {
                 double acc = 0.0;
