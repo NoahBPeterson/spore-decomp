@@ -441,83 +441,51 @@ bool __stdcall FUN_00663b80(int a, int b)
 bool cSPUIFeedListCategory::FUN_00663be0(void* msg)
 {
     int type = *(int*)((char*)msg + 8);
-    if (type > 0x1c) goto case287259f6;
-    if (type == 0x1c) goto case1c;
-    if (type == 9) goto case9;
-    if (type != 0x1b) goto def;
-    {
-        if (*(int*)((char*)msg + 0xc) != 1) goto def;
-        if (mcc) goto def;
+    if (type == 0x1b) {
+        if (*(int*)((char*)msg + 0xc) != 1) return false;
+        if (mcc) return false;
         void* q = *(void**)((char*)msg + 0x18);
-        if (!FUN_00805150(m70, q)) goto def;
+        if (!FUN_00805150(m70, q)) return false;
         bool b1 = StartBanMode(0x3e8);
         bool b2 = StartBanMode(0x3ea);
         bool b3 = StartBanMode(0x3e9);
-        if (b1 || b2 || b3) goto def;
+        if (b1 || b2 || b3) return false;
         mcc = 1;
         return false;
     }
-case9:
-    {
+    if (type == 9) {
         uint32_t v = *(uint32_t*)((char*)msg + 4);
-        if (v != (uint32_t)m78 && v != (uint32_t)m7c && v != (uint32_t)m80) goto def;
+        if (v != (uint32_t)m78 && v != (uint32_t)m7c && v != (uint32_t)m80) return false;
         WindowManager* wm = (WindowManager*)SP_WindowManager();
         wm->w04((int)m6c, m64, msg, 0);
         return false;
     }
-case1c:
-    {
-        if (*(int*)((char*)msg + 0xc) != 1) goto def;
-        if (!mcc) goto def;
+    if (type == 0x1c) {
+        if (*(int*)((char*)msg + 0xc) != 1) return false;
+        if (!mcc) return false;
         WindowManager* wm = (WindowManager*)SP_WindowManager();
         void* r = wm->w18(1);
         void* q = *(void**)((char*)msg + 0x18);
-        if (!FUN_00805150(m70, q)) goto def;
-        if (FUN_00805150(m70, r)) goto def;
+        if (!FUN_00805150(m70, q)) return false;
+        if (FUN_00805150(m70, r)) return false;
         mcc = 0;
         return false;
     }
-case287259f6:
-    if (type != 0x287259f6) goto def;
-    {
-        int sub = *(int*)((char*)msg + 0xc);
-        if (sub == (int)0xb3c6efc2) goto sub_b3;
-        if (sub == (int)0xb48e2560) goto sub_b4;
-        goto def;
+    if (type != 0x287259f6) return false;
+    int sub = *(int*)((char*)msg + 0xc);
+    if (sub != (int)0xb3c6efc2 && sub != (int)0xb48e2560) return false;
+    bool nv = (m98 == 0);
+    m98 = nv;
+    void* at = SP_GetSystemAT();
+    void* r = at ? ((AudioAT*)at)->Slot20() : 0;
+    uint32_t id = nv ? 0xea0588f8u : 0x2dd00402u + 0xea0588f8u;
+    SP_KillSetiEffects(id, r);
+    if (m7c) {
+        IWindow* b = (IWindow*)FUN_005c2570(&m7c);
+        b->SetStateFlag(4, nv);
     }
-sub_b3:
-    {
-        bool nv = (m98 == 0);
-        m98 = nv;
-        void* at = SP_GetSystemAT();
-        void* r = at ? ((AudioAT*)at)->Slot20() : 0;
-        uint32_t id = nv ? 0xea0588f8u : 0x2dd00402u + 0xea0588f8u;
-        SP_KillSetiEffects(id, r);
-        if (m7c) {
-            IWindow* b = (IWindow*)FUN_005c2570(&m7c);
-            b->SetStateFlag(4, nv);
-        }
-        goto tail;
-    }
-sub_b4:
-    {
-        bool nv = (m98 == 0);
-        m98 = nv;
-        void* at = SP_GetSystemAT();
-        void* r = at ? ((AudioAT*)at)->Slot20() : 0;
-        uint32_t id = nv ? 0xea0588f8u : 0x2dd00402u + 0xea0588f8u;
-        SP_KillSetiEffects(id, r);
-        if (m7c) {
-            IWindow* b = (IWindow*)FUN_005c2570(&m7c);
-            b->SetStateFlag(4, nv);
-        }
-        goto tail;
-    }
-tail:
     if (m5c) FUN_00662b00((char*)this - 4);
     return true;
-def:
-    return false;
 }
 
 
