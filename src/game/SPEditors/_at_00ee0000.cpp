@@ -1853,13 +1853,13 @@ struct OBJ174 : EA::RefCountVTemplate_s00ee_8860<int>, IMsgHandler_s00ee_8860 {
     void AddEntry(LayoutRecord* e);                          // 0xee95a0
     void SetEntry(LayoutRecord* e, EA::ResourceMan::Key* arg);  // 0xee9690
     void Fn8460(IWindow_s00ee_8860* w);                                 // 0xee8460
-    void Fn7910(LayoutRecord* e, int* pIdx, uint8_t* pFlag); // 0xee7910
+    void Fn7910(u32 e, int* pIdx, uint8_t* pFlag); // 0xee7910
 };
 struct Space {
     uint8_t pad00[0x10];
     RefCountInt* m10;                                        // +0x10
     uint8_t pad14[0x160 - 0x14];
-    LayoutRecord* m160;                                      // +0x160
+    u32 m160;                                      // +0x160
     uint8_t pad164[0x168 - 0x164];
     cSPUILayout_s00ee_8860* m168;                                       // +0x168
     uint8_t pad16c[0x1b0 - 0x16c];
@@ -2401,7 +2401,6 @@ int gDefaultColor = 0xffaabeff;
 extern char  DAT_015acb40;
 extern float g_1485720;     // 1.0f
 float gTierSmallMin, gTierSmallMax, gTierMediumMin, gTierMediumMax, gTierLargeMin, gTierLargeMax;
-extern float g_16c7994, g_16c79c4;
 float gClampMinGroupA, gClampMaxGroupA, gClampMinGroupB, gClampMaxGroupB;
 float gPickRadiusMargin = 0.5f;
 extern void* g_167ecd0;     // hkWorld
@@ -5690,7 +5689,7 @@ void OBJ174::Update()
     if (!mLayout) return;
     void* space = GetSpacePtr();
     if (!space) return;
-    LayoutRecord* e = ((Space*)space)->m160;
+    u32 e = ((Space*)space)->m160;
     int idx = -1;
     uint8_t flag = 0;
     Fn7910(e, &idx, &flag);
@@ -5707,8 +5706,8 @@ void OBJ174::Update()
     if (last) {
         int i1 = -1;
         int i2 = i1 - 1;
-        for (int i = 0; i < 0xf; i++) { if (kCategoryIdsB[i] == (u32)e) { i1 = i; break; } }
-        for (int i = 0; i < 0xf; i++) { if (kCategoryIdsA[i] == (u32)e) { i2 = i; break; } }
+        for (int i = 0; i < 0xf; i++) { if (kCategoryIdsB[i] == e) { i1 = i; break; } }
+        for (int i = 0; i < 0xf; i++) { if (kCategoryIdsA[i] == e) { i2 = i; break; } }
         bool diff = (i2 != i1);
         bool on = flag ? diff : false;
         IWindow_s00ee_8860* q = (IWindow_s00ee_8860*)last->AsInterface(0x8ed27e7a);
