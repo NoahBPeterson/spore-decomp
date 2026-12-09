@@ -154,7 +154,7 @@ bool EmitterSub::Start(int, int)
         AudioSystem* s = GetSystemAT();
         if (s) {
             cEmitterEAPD* o = Outer();
-            ((void (__thiscall*)(void*, u32))((*(void***)s)[0x70 / 4]))(s, o);
+            ((void (__thiscall*)(void*, void*))((*(void***)s)[0x70 / 4]))(s, o);
             o->mFlags |= 2;
         }
         cEmitterEAPD* o2 = Outer();
@@ -188,7 +188,7 @@ void cEmitterEAPD::Tick(int, int)
             mFlags = f & 0xfffffffd;
             AudioSystem* s = GetSystemAT();
             if (s)
-                ((void (__thiscall*)(void*, u32))((*(void***)s)[0x74 / 4]))(s, this);
+                ((void (__thiscall*)(void*, void*))((*(void***)s)[0x74 / 4]))(s, this);
         }
         ((void (__thiscall*)(void*))((*(void***)this)[4 / 4]))(this);
         return;
