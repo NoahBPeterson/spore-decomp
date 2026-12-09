@@ -4915,9 +4915,7 @@ bool cTerrainSphere_s00f9_77c0::QuadDetailTest(const ViewFrame* frame, const flo
     float dz = verts[2] - fz * scale * C_1471064;
     *outDist = sqrtf(dz * dz + dy * dy + dx * dx);
 
-    if (f30 < C_1485720 / resf + C_13f9428)
-        goto tail;
-
+    if (!(f30 < C_1485720 / resf + C_13f9428))
     {
         float lim = (float)(sqrt(2.0) * C_15b118c * f30);
         float len = sqrtf(verts[0] * verts[0] + verts[1] * verts[1] + verts[2] * verts[2]) + C_13ec4b8;
@@ -4939,7 +4937,6 @@ bool cTerrainSphere_s00f9_77c0::QuadDetailTest(const ViewFrame* frame, const flo
         if (lod < t84)
             return false;
     }
-tail:
     {
         ViewFrame* vf = const_cast<ViewFrame*>(frame);
         float f64 = C_1485720;
@@ -5927,6 +5924,7 @@ void cLightingSet::FUN_00f9b350()
 void cLightSet400::FUN_00f9b400(float sel, unsigned int a, unsigned int b)
 {
     float f = 0.0f;
+    bool setLight = true;
     if ((unsigned int)((int)sel - 1) < 0x40) {
         float v[4];
         v[0] = kOne;
@@ -5949,19 +5947,20 @@ void cLightSet400::FUN_00f9b400(float sel, unsigned int a, unsigned int b)
         }
     } else {
         if (sel != 0.0f) {
-            goto after;
+            setLight = false;
+        } else {
+            float v[4];
+            v[0] = kOne;
+            v[1] = kOne;
+            v[2] = kBig;
+            SP_GetPropertyAsVector3(mpProps, 0x3a23f99, v);
+            mpProps->Del(0x3a23f9a);
+            f = (v[0] - 0.5f) * 0.015625f;
+            mCount814++;
         }
-        float v[4];
-        v[0] = kOne;
-        v[1] = kOne;
-        v[2] = kBig;
-        SP_GetPropertyAsVector3(mpProps, 0x3a23f99, v);
-        mpProps->Del(0x3a23f9a);
-        f = (v[0] - 0.5f) * 0.015625f;
-        mCount814++;
     }
-    FUN_00fbd880(f, f);
-after:
+    if (setLight)
+        FUN_00fbd880(f, f);
     if (a < 0x10) {
         Variant var;
         var.mTypeId = 0;
@@ -6059,8 +6058,6 @@ void cTS142::FUN_00f9b8c0(int a, int b, int flag, uint8_t f5, float f6)
         if ((uint8_t)flag != 0) {
             mByte108 = f5;
             mF10c = f6;
-            mpFC = mSub74;
-            goto call;
         }
         mpFC = mSub74;
     } else {
@@ -6081,7 +6078,6 @@ void cTS142::FUN_00f9b8c0(int a, int b, int flag, uint8_t f5, float f6)
         mF10c = (float)iv;
         mpFC = mSubB8;
     }
-call:
     ((Tv0)VTO(mpFC, 8))(mpFC);
     if (mpFC != mSub74)
         mF818 = mF814;
@@ -6371,10 +6367,10 @@ Quat cTS143::BuildSurfaceOrientation(const Vec3& a, const Vec3& b)
 {
     float ax = a.x;
     Quat out;
-    if ((a.y * a.y + a.z * a.z) + ax * ax < kEps) goto degenerate;
-    {
+    do {
+        if ((a.y * a.y + a.z * a.z) + ax * ax < kEps) break;
         float bx = b.x;
-        if ((bx * bx + b.y * b.y) + b.z * b.z < kEps) goto degenerate;
+        if ((bx * bx + b.y * b.y) + b.z * b.z < kEps) break;
         float inv = 1.0f / sqrtf((a.y * a.y + a.z * a.z) + ax * ax);
         float x1 = ax * inv;
         float z1 = inv * a.z;
@@ -6397,7 +6393,7 @@ Quat cTS143::BuildSurfaceOrientation(const Vec3& a, const Vec3& b)
         float d1 = z1 * c0 - c2 * x1;
         float d2 = c1 * x1 - y1 * c0;
         float dl = sqrtf(d2 * d2 + (d1 * d1 + d0 * d0));
-        if (dl < kEps) goto degenerate;
+        if (dl < kEps) break;
         float f = 1.0f / dl;
         Mat33 M;
         M.m0 = c0;    M.m1 = c1;    M.m2 = c2;
@@ -6405,8 +6401,7 @@ Quat cTS143::BuildSurfaceOrientation(const Vec3& a, const Vec3& b)
         M.m6 = x1;    M.m7 = y1;    M.m8 = z1;
         FUN_0046d660((float*)&out, (const float*)&M);
         return out;
-    }
-degenerate:
+    } while (0);
     out.x = g_1c8; out.y = g_1cc; out.z = g_1d0; out.w = g_1d4;
     return out;
 }
@@ -7897,19 +7892,12 @@ void DecalPtrVec::Insert(DecalPtr* pos, DecalPtr* value)
     }
 
     int n = (int)(e - mBegin);
-    int cap;
-    if (n == 0)
-        cap = 1;
-    else {
-        cap = n * 2;
-        if (cap == 0) {
-            n = 0;
-            goto alloc_done;
-        }
-    }
-    n = (int)FUN_00f473a0((unsigned)(cap * 8), "Simulator", 0, 0,
-                          (const char*)0x013ebb38, 0xd1);
-alloc_done:
+    int cap = (n == 0) ? 1 : n * 2;
+    if (cap == 0)
+        n = 0;
+    else
+        n = (int)FUN_00f473a0((unsigned)(cap * 8), "Simulator", 0, 0,
+                              (const char*)0x013ebb38, 0xd1);
     {
         DecalPtr* oldBegin = mBegin;
         DecalPtr* p = (DecalPtr*)DecalVecCopyRange_00f9adf0(oldBegin, pos, (DecalPtr*)n);
