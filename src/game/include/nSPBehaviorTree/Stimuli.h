@@ -7,7 +7,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 
 #pragma pack(push, 1)
-struct IRefCounted
+struct StimulusTarget
 {
 	virtual void AddRef();       // +0x00
 	virtual void Release();      // +0x04
@@ -28,15 +28,15 @@ struct Stimulus
 	uint32_t     mask;        // +0x04
 	float        duration;    // +0x08
 	uint32_t     pad0c[8];    // +0x0c
-	IRefCounted* volatile object;      // +0x2c
+	StimulusTarget* volatile object;      // +0x2c
 	uint32_t     pad30[2];    // +0x30
 };
 struct Stimuli
 {
-	void SetStimulus(Stimulus* s, uint32_t a, uint32_t b, float c, IRefCounted* obj);   // 0x00bc9700
+	void SetStimulus(Stimulus* s, uint32_t a, uint32_t b, float c, StimulusTarget* obj);   // 0x00bc9700
 	void ClearStimulus(Stimulus* s);                                                    // 0x00bc9770
 	void ResetStimuli();                                                                // 0x00bc97b0
-	Stimulus* Add(uint32_t a, uint32_t b, float c, IRefCounted* obj);                   // 0x00bc97f0
+	Stimulus* Add(uint32_t a, uint32_t b, float c, StimulusTarget* obj);                   // 0x00bc97f0
 	void ClearAll(uint32_t a, uint32_t b);                                              // 0x00bc98f0
 	uint32_t* UpdateStimuli(float dt);
 
