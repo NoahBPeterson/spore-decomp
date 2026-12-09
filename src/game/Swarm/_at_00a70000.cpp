@@ -7,6 +7,8 @@
 #include <xmmintrin.h>
 #include <intrin.h>
 #include "EA/IO/IStream.h"
+#include "EA/Swarm/cTransform.h"
+#include "EA/Swarm/SwarmMath.h"
 using EA::IO::IStream;
 
 // ---- items of slice s00a75000 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -444,43 +446,11 @@ typedef EA::Random::RandomLinearCongruential_s00a7_8ce0 ExtRandom;
 extern ExtRandom g_Random;                                       // 0x016778dc shared math RNG
 struct Vec3 { float x, y, z; };
 struct Rec7 { float f[7]; };                                      // 0x1c
-struct Xform {                                                    // 0x38
-    unsigned flags;              // +0x00
-    Vec3     translation;        // +0x04
-    float    scale;              // +0x10
-    float    m[9];               // +0x14
-    void InverseTransformDir(Vec3* v) const;
-    void TransformDir(Vec3* v) const;
-};
-struct ImpulseTable {                                             // impulse falloff description
-    float* begin;                // +0x00 keyed speed table
-    float* end;                  // +0x04
-    int    pad0[3];              // +0x08
-    float  speed;                // +0x14 distance the table spans
-    float  threshold;            // +0x18 below this the impulse is dropped
-};
-struct KeyDesc {                                                  // per-state steering description
-    float  aLo, aHi;             // +0x00
-    float  bLo, bHi;             // +0x08
-    float  jitter;               // +0x10
-    float  spread;               // +0x14
-    float  weight;               // +0x18
-    float* keysBegin;            // +0x1c
-    float* keysEnd;              // +0x20
-    int    pad[3];               // +0x24
-    unsigned char mode;          // +0x30
-};
-struct cRWState {                                                 // 0x18
-    float f0;                    // +0x00
-    float a;                     // +0x04
-    float b;                     // +0x08
-    float phase;                 // +0x0c
-    float pitch;                 // +0x10
-    int   frame;                 // +0x14
-    void Update(const KeyDesc* d);
-    void AccumulateForce(Vec3* force);
-    void Init(const KeyDesc* d, const Vec3* dir, bool instant);
-};
+using EA::Swarm::cRandomWalk;
+using EA::Swarm::cAttractor;
+using EA::Swarm::cRWState;
+using EA::Swarm::cTransform;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct KeyList { Rec7* begin; Rec7* end; };
 struct State {                                                    // key state record
     int   unk0;                   // +0x00
@@ -680,14 +650,6 @@ struct Registry {
     HashMap2 mMap2;      // +0x24
     void Set1(HKey key, IRefT1* val);   // 0x00a7c200
     void Set2(HKey key, IRefT2* val);   // 0x00a7c240
-};
-struct Halton2 {
-    float mX;       // +0  base 2
-    float mY;       // +4  base 3
-    int   mIndex;   // +8
-    volatile int mDigits3; // +0xc
-    int   Next();            // 0x00a7c350
-    void  Seed(int index);   // 0x00a7c3d0
 };
 struct Halton3 {
     float mX;       // +0  base 2
@@ -1843,7 +1805,8 @@ float FastSine(float x)
 }
 
 // @ 0x00a78ce0
-__declspec(noinline) void FastSinCos(float angle, float* outSin, float* outCos)
+namespace EA { namespace Swarm {
+__declspec(noinline) void sincosf_fast(float angle, float* outSin, float* outCos)
 {
     float scaled = g_SinFreq * angle + 12582912.0f;
     unsigned idx = *(unsigned*)&scaled & 0xf;
@@ -1855,6 +1818,7 @@ __declspec(noinline) void FastSinCos(float angle, float* outSin, float* outCos)
     *outSin = (b - (a * frac) * 0.5f) * frac + a;
     *outCos = b - ((b * frac) * 0.5f + a) * frac;
 }
+} }
 
 // @ 0x00a78d90
 __declspec(noinline) long double FastAtan2(float y, float x)
@@ -1896,24 +1860,25 @@ __declspec(noinline) Rec7* CopyRec7(Rec7* first, Rec7* last, Rec7* dst)
 }
 
 // @ 0x00a78e90
-void Xform::InverseTransformDir(Vec3* v) const
-{    if (scale != 1.0f) {
-        float inv = 1.0f / scale;
-        v->x = v->x * inv;
-        v->y = inv * v->y;
-        v->z = inv * v->z;
+void cTransform::BackTransformDirection(Vector3& v) const
+{    if (mScale != 1.0f) {
+        float inv = 1.0f / mScale;
+        v.x = v.x * inv;
+        v.y = inv * v.y;
+        v.z = inv * v.z;
     }
-    if (flags & 2) {
-        Vec3 t;
-        t.x = (m[2] * v->z + m[1] * v->y) + m[0] * v->x;
-        t.y = (m[5] * v->z + m[4] * v->y) + m[3] * v->x;
-        t.z = (m[8] * v->z + m[7] * v->y) + m[6] * v->x;
-        *v = t;
+    if (mFlags & kHasRotation) {
+        Vector3 t;
+        t.x = (mRotation.xAxis.z * v.z + mRotation.xAxis.y * v.y) + mRotation.xAxis.x * v.x;
+        t.y = (mRotation.yAxis.z * v.z + mRotation.yAxis.y * v.y) + mRotation.yAxis.x * v.x;
+        t.z = (mRotation.zAxis.z * v.z + mRotation.zAxis.y * v.y) + mRotation.zAxis.x * v.x;
+        v = t;
     }
 }
 
 // @ 0x00a78f80
-__declspec(noinline) double RandomSymmetric(float range)
+namespace EA { namespace Swarm {
+__declspec(noinline) double RandomRangeAboutZero(float range)
 {
     const double lo = -range;
     const double hi = range;
@@ -1924,174 +1889,182 @@ __declspec(noinline) double RandomSymmetric(float range)
         return lo;
     return v;
 }
+} }
 
 // @ 0x00a78fd0
-__declspec(noinline) void SphericalDir(const Vec3* v, float* outYaw, float* outPitch)
+namespace EA { namespace Swarm {
+__declspec(noinline) void PolarAnglesFromVector(const Vector3& v, float* outTheta, float* outGamma)
 {
-    const float x = v->x;
-    const float y = v->y;
+    const float x = v.x;
+    const float y = v.y;
     float d = x * x + y * y;
     if (d < 1e-6f) {
         float half = 1.5707964f;
-        *outYaw = 0.0f;
-        if (v->z >= 0.0f)
-            *outPitch = half;
+        *outTheta = 0.0f;
+        if (v.z >= 0.0f)
+            *outGamma = half;
         else
-            *outPitch = -half;
+            *outGamma = -half;
         return;
     }
-    *outYaw = (float)FastAtan2(y, x);
-    float z = v->z;
-    *outPitch = (float)asin(z / sqrt(z * z + d));
+    *outTheta = (float)FastAtan2(y, x);
+    float z = v.z;
+    *outGamma = (float)asin(z / sqrt(z * z + d));
 }
+} }
 
 // @ 0x00a790a0
-void cRWState::Update(const KeyDesc* d)
+void cRWState::Update(cRandomWalk& walk)
 {
     {
-        double lo = d->aLo;
-        double hi = d->aHi;
+        double lo = walk.mTime.x;
+        double hi = walk.mTime.y;
         float v = (float)Clamp(g_Random.RandomDoubleUniform() * (hi - lo) + lo, lo, hi);
-        f0 = f0 + v;
+        mNextTime = mNextTime + v;
     }
     {
-        double lo = d->bLo;
-        double hi = d->bHi;
+        double lo = walk.mStrength.x;
+        double hi = walk.mStrength.y;
         float v = (float)Clamp(g_Random.RandomDoubleUniform() * (hi - lo) + lo, lo, hi);
-        if (d->weight < 0.5f) {
-            b = v;
-            a = d->weight * v * 2.0f;
+        if (walk.mMix < 0.5f) {
+            mStrengthH = v;
+            mStrengthV = walk.mMix * v * 2.0f;
         } else {
-            b = (1.0f - d->weight) * v * 2.0f;
-            a = v;
+            mStrengthH = (1.0f - walk.mMix) * v * 2.0f;
+            mStrengthV = v;
         }
     }
-    if (d->weight < 1.0f) {
-        float r = (float)RandomSymmetric(d->jitter + 1e-5f);
+    if (walk.mMix < 1.0f) {
+        float r = (float)EA::Swarm::RandomRangeAboutZero(walk.mTurnRange + 1e-5f);
         float w = g_TwoPi;
-        phase = w * r + phase;
-        float sp = d->spread * w;
+        mTheta = w * r + mTheta;
+        float sp = walk.mTurnOffset * w;
         if (r >= 0.0f)
-            phase = sp + phase;
+            mTheta = sp + mTheta;
         else
-            phase = phase - sp;
+            mTheta = mTheta - sp;
     }
-    if (d->weight > 0.0f) {
-        float r = (float)RandomSymmetric(d->jitter + 1e-5f);
+    if (walk.mMix > 0.0f) {
+        float r = (float)EA::Swarm::RandomRangeAboutZero(walk.mTurnRange + 1e-5f);
         float w = g_TwoPi;
-        pitch = w * r + pitch;
-        float sp = d->spread * w;
+        mGamma = w * r + mGamma;
+        float sp = walk.mTurnOffset * w;
         if (r >= 0.0f)
-            pitch = sp + pitch;
+            mGamma = sp + mGamma;
         else
-            pitch = pitch - sp;
+            mGamma = mGamma - sp;
     }
-    if (d->keysBegin != d->keysEnd) {
-        int n = (int)(d->keysEnd - d->keysBegin);
-        unsigned i = frame;
+    float* turnsBegin = walk.mTurnOffsets.mpBegin;
+    float* turnsEnd = walk.mTurnOffsets.mpEnd;
+    if (turnsBegin != turnsEnd) {
+        int n = (int)(turnsEnd - turnsBegin);
+        unsigned i = mTurnCounter;
         float w = g_TwoPi;
         if (i < (unsigned)n) {
-            phase = d->keysBegin[i] * w + phase;
-            if (phase > w)
-                phase = phase - w;
-            if (phase < -w)
-                phase = phase + w;
-            frame = ++i;
+            mTheta = turnsBegin[i] * w + mTheta;
+            if (mTheta > w)
+                mTheta = mTheta - w;
+            if (mTheta < -w)
+                mTheta = mTheta + w;
+            mTurnCounter = ++i;
             if (i >= (unsigned)n) {
-                if (d->mode == 0) {
-                    frame = 0;
+                if (walk.mWalkLoopType == 0) {
+                    mTurnCounter = 0;
                     return;
                 }
-                if (d->mode == 1)
+                if (walk.mWalkLoopType == 1)
                     n--;
-                frame = n;
+                mTurnCounter = n;
             }
         }
     }
 }
 
 // @ 0x00a79300
-void cRWState::AccumulateForce(Vec3* force)
+void cRWState::AccumulateForce(Vector3* force)
 {
-    if (a == 0.0f) {
-        if (b == 0.0f)
+    if (mStrengthV == 0.0f) {
+        if (mStrengthH == 0.0f)
             return;
         float sn, cs;
-        FastSinCos(phase, &sn, &cs);
-        force->x = cs * b + force->x;
-        force->y = sn * b + force->y;
+        EA::Swarm::sincosf_fast(mTheta, &sn, &cs);
+        force->x = cs * mStrengthH + force->x;
+        force->y = sn * mStrengthH + force->y;
         return;
     }
-    if (b == 0.0f) {
-        force->z = FUN_00a78c80(pitch) * a + force->z;
+    if (mStrengthH == 0.0f) {
+        force->z = FUN_00a78c80(mGamma) * mStrengthV + force->z;
         return;
     }
     float s1, c1, s2, c2;
-    FastSinCos(pitch, &s1, &c1);
-    FastSinCos(phase, &s2, &c2);
-    force->x = (s2 * c1) * b + force->x;
-    force->y = (c2 * c1) * b + force->y;
-    force->z = s1 * a + force->z;
+    EA::Swarm::sincosf_fast(mGamma, &s1, &c1);
+    EA::Swarm::sincosf_fast(mTheta, &s2, &c2);
+    force->x = (s2 * c1) * mStrengthH + force->x;
+    force->y = (c2 * c1) * mStrengthH + force->y;
+    force->z = s1 * mStrengthV + force->z;
 }
 
 // @ 0x00a79430
-void cRWState::Init(const KeyDesc* d, const Vec3* dir, bool instant)
+void cRWState::Init(cRandomWalk& walk, const Vector3& dir, bool instant)
 {
-    SphericalDir(dir, &phase, &pitch);
-    frame = 0;
+    EA::Swarm::PolarAnglesFromVector(dir, &mTheta, &mGamma);
+    mTurnCounter = 0;
     if (instant) {
-        f0 = (float)cConfigManagerUnnamedB90((float*)d);
-        float v = (float)cConfigManagerUnnamedB90((float*)((const char*)d + 8));
-        if (d->weight < 0.5f) {
-            b = v;
-            a = d->weight * v * 2.0f;
+        mNextTime = (float)cConfigManagerUnnamedB90(&walk.mTime.x);
+        float v = (float)cConfigManagerUnnamedB90(&walk.mStrength.x);
+        if (walk.mMix < 0.5f) {
+            mStrengthH = v;
+            mStrengthV = walk.mMix * v * 2.0f;
         } else {
-            b = (1.0f - d->weight) * v * 2.0f;
-            a = v;
+            mStrengthH = (1.0f - walk.mMix) * v * 2.0f;
+            mStrengthV = v;
         }
     } else {
-        f0 = 0.0f;
-        Update(d);
+        mNextTime = 0.0f;
+        Update(walk);
     }
 }
 
 // @ 0x00a79500
-bool ApplyDirectedImpulse(const ImpulseTable* tbl, const Vec3* dir, float magnitude, Vec3* force)
+namespace EA { namespace Swarm {
+bool ApplyAttractor(const cAttractor& attractor, const Vector3& offset, float strength, Vector3* force)
 {
-    float x = dir->x;
-    float y = dir->y;
-    float z = dir->z;
+    float x = offset.x;
+    float y = offset.y;
+    float z = offset.z;
     float len2 = (z * z + y * y) + x * x;
     if (0.0f < len2) {
         float len = (float)sqrt((double)len2);
-        if (len < tbl->threshold)
+        if (len < attractor.mKillRange)
             return false;
         float inv = 1.0f / len;
-        float t = len / tbl->speed;
+        float t = len / attractor.mRange;
         float u = t > 1.0f ? 1.0f : t;
-        int n = (int)(tbl->end - tbl->begin) - 1;
+        const float* curve = attractor.mStrengthCurve.mpBegin;
+        int n = (int)(attractor.mStrengthCurve.mpEnd - curve) - 1;
         float s;
         if (n == 0) {
-            s = tbl->begin[0];
+            s = curve[0];
         } else {
             float f = (float)(unsigned)n * u;
             int i = (int)f;
             float fr = f - (float)i;
             if (fr <= 0.0f)
-                s = tbl->begin[i];
+                s = curve[i];
             else
-                s = (tbl->begin[i + 1] - tbl->begin[i]) * fr + tbl->begin[i];
+                s = (curve[i + 1] - curve[i]) * fr + curve[i];
         }
         float nx = inv * x;
         float ny = y * inv;
         float nz = z * inv;
-        float m = s * magnitude;
+        float m = s * strength;
         force->x = nx * m + force->x;
         force->y = ny * m + force->y;
         force->z = nz * m + force->z;
     }
     return true;
 }
+} }
 
 // @ 0x00a79660
 bool ReadState(State* dst, const KeyList* src)
@@ -2140,23 +2113,23 @@ void WriteRecB(IStream_s00a7_8ce0* s, KeyRecB* r)
 }
 
 // @ 0x00a7b9a0
-void ReadRecordA(IStream* s, uint8_t* o)
+void ReadRecordA(IStream* s, cRandomWalk* walk)
 {
-    s->Read(o, 8);
-    s->Read(o + 8, 8);
-    ReadInt32(s, o + 0x10, 1, 0);
-    ReadInt32(s, o + 0x14, 1, 0);
-    ReadInt32(s, o + 0x18, 1, 0);
-    ReadIntVector(s, o + 0x1c);
-    ReadBytes(s, o + 0x30, 1);
+    s->Read(&walk->mTime, 8);
+    s->Read(&walk->mStrength, 8);
+    ReadInt32(s, &walk->mTurnRange, 1, 0);
+    ReadInt32(s, &walk->mTurnOffset, 1, 0);
+    ReadInt32(s, &walk->mMix, 1, 0);
+    ReadIntVector(s, &walk->mTurnOffsets);
+    ReadBytes(s, &walk->mWalkLoopType, 1);
 }
 
 // @ 0x00a7ba10
-void ReadRecordB(IStream* s, uint8_t* o)
+void ReadRecordB(IStream* s, cAttractor* attractor)
 {
-    ReadIntVector(s, o);
-    ReadInt32(s, o + 0x14, 1, 0);
-    ReadInt32(s, o + 0x18, 1, 0);
+    ReadIntVector(s, &attractor->mStrengthCurve);
+    ReadInt32(s, &attractor->mRange, 1, 0);
+    ReadInt32(s, &attractor->mKillRange, 1, 0);
 }
 
 // @ 0x00a7ba60
@@ -2410,43 +2383,43 @@ __declspec(noinline) float RadicalInverse2(int n)
 }
 
 // @ 0x00a7c350
-int Halton2::Next()
+int EA::Swarm::cHaltonSequence2::inc()
 {
-    ++mIndex;
-    mX = VanDerCorput(mIndex);
-    ++mDigits3;
+    ++mBase2;
+    mPoint.x = VanDerCorput(mBase2);
+    ++mBase3;
     uint32_t mask = 3;
     int step = 1;
     float f = 1.0f / 3.0f;
-    while (((uint32_t)mDigits3 & mask) == mask) {
-        mDigits3 += step;
-        mY -= f * 2.0f;
+    while (((uint32_t)mBase3 & mask) == mask) {
+        mBase3 += step;
+        mPoint.y -= f * 2.0f;
         mask <<= 2;
         step <<= 2;
         f *= (1.0f / 3.0f);
     }
-    float y = mY;
+    float y = mPoint.y;
     _ReadWriteBarrier();
-    mY = y + f;
+    mPoint.y = y + f;
     _ReadWriteBarrier();
-    return mIndex;
+    return mBase2;
 }
 
 // @ 0x00a7c3d0
-void Halton2::Seed(int index)
+void EA::Swarm::cHaltonSequence2::set(int index)
 {
-    mX = RadicalInverse2(index);
-    mY = 0.0f;
-    mIndex = index;
-    const_cast<int&>(mDigits3) = 0;
+    mPoint.x = RadicalInverse2(index);
+    mPoint.y = 0.0f;
+    mBase2 = index;
+    const_cast<uint32_t&>(mBase3) = 0;
     float f = 1.0f / 3.0f;
     int shift = 0;
     for (; index != 0; index /= 3) {
         int digit = index % 3;
-        int& digits3 = const_cast<int&>(mDigits3);
+        uint32_t& digits3 = const_cast<uint32_t&>(mBase3);
         digits3 |= digit << shift;
         shift += 2;
-        mY = (float)digit * f + mY;
+        mPoint.y = (float)digit * f + mPoint.y;
         f = f * (1.0f / 3.0f);
     }
 }
