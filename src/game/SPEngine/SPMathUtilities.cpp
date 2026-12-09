@@ -91,40 +91,42 @@ struct HermiteTrack_s0069_a9a0 {
   void Evaluate(V* out, float t);  // 0x0069a5f0 (HermiteTrack::Evaluate)
   void BuildTangents();
 };
-#define FIND_SEGMENT(times, n, t, idx) \
-  int idx = 0; \
-  { \
-    int j = 1; \
-    if (j < (n)) { \
-      if ((n) - 1 >= 4) { \
-        const float* p = (times) + 3; \
-        do { \
-          if (!((t) > p[-2])) goto seg_done; \
-          idx = j; \
-          if (!((t) > p[-1])) goto seg_done; \
-          idx = j + 1; \
-          if (!((t) > p[0])) goto seg_done; \
-          idx = j + 2; \
-          if (!((t) > p[1])) goto seg_done; \
-          idx = j + 3; \
-          j += 4; \
-          p += 4; \
-        } while (j < (n) - 3); \
-      } \
-      if (j < (n)) { \
-        const float* p = (times) + j; \
-        int k; \
-        do { \
-          k = j; \
-          if (!((t) > *p)) break; \
-          ++p; \
-          j = k + 1; \
-          idx = k; \
-        } while (k + 1 < (n)); \
-      } \
-    } \
-  } \
-  seg_done:
+// Index of the segment of times[0..n) that contains t (n >= 2, times[0] < t < times[n - 1]); the search runs four
+// times at a time, as the compiler unrolled it in the original.
+static __forceinline int FindSegment(const float* times, int n, float t)
+{
+  int idx = 0;
+  int j = 1;
+  if (j < n) {
+    if (n - 1 >= 4) {
+      const float* p = times + 3;
+      do {
+        if (!(t > p[-2])) return idx;
+        idx = j;
+        if (!(t > p[-1])) return idx;
+        idx = j + 1;
+        if (!(t > p[0])) return idx;
+        idx = j + 2;
+        if (!(t > p[1])) return idx;
+        idx = j + 3;
+        j += 4;
+        p += 4;
+      } while (j < n - 3);
+    }
+    if (j < n) {
+      const float* p = times + j;
+      int k;
+      do {
+        k = j;
+        if (!(t > *p)) break;
+        ++p;
+        j = k + 1;
+        idx = k;
+      } while (k + 1 < n);
+    }
+  }
+  return idx;
+}
 template void HermiteTrack_s0069_a9a0<Vec3k>::Evaluate(Vec3k*, float);
 static inline RwVector3 Normalized(const RwVector3& v)
 {
@@ -396,7 +398,7 @@ bool LineIntersectsBox(const RwVector3& start, const RwVector3& end, const cSPBo
 }
 }  // namespace SP
 
-// @ 0x00698b30
+// @ 0x00698b30 ?DistanceToLine@SP@@YAMABV?$Vector3Template@M$0A@@fpu@math@rw@@00@Z
 namespace SP {
 float DistanceToLine(const RwVector3& point, const RwVector3& lineStart, const RwVector3& lineEnd)
 {
@@ -407,7 +409,7 @@ float DistanceToLine(const RwVector3& point, const RwVector3& lineStart, const R
 }
 }  // namespace SP
 
-// @ 0x00698ca0
+// @ 0x00698ca0 ?DistanceToLine@SP@@YAMABV?$Vector3Template@M$0A@@fpu@math@rw@@00AAH@Z
 namespace SP {
 float DistanceToLine(const RwVector3& point, const RwVector3& lineStart, const RwVector3& lineEnd, int& outKind)
 {
@@ -667,7 +669,7 @@ template <class V> void HermiteTrack_s0069_a9a0<V>::Evaluate(V* out, float t)
   if (times[0] < t) {
     if (t < mTimes.mpEnd[-1]) {
       int n = (int)(mTimes.mpEnd - times);
-      FIND_SEGMENT(times, n, t, idx)
+      int idx = FindSegment(times, n, t);
       V* values = mValues.mpBegin;
       V* tangents = mTangents.mpBegin;
       float dt = times[idx + 1] - times[idx];
@@ -722,7 +724,7 @@ template <> void HermiteTrack_s0069_a9a0<Vec4k>::Evaluate(Vec4k* out, float t)
   if (times[0] < t) {
     if (t < mTimes.mpEnd[-1]) {
       int n = (int)(mTimes.mpEnd - times);
-      FIND_SEGMENT(times, n, t, idx)
+      int idx = FindSegment(times, n, t);
       Vec4k* values = mValues.mpBegin;
       Vec4k* tangents = mTangents.mpBegin;
       float dt = times[idx + 1] - times[idx];
