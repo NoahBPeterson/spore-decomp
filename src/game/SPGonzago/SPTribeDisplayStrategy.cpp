@@ -1614,9 +1614,6 @@ Ornament* __stdcall FUN_00cc98e0(TribeObj* obj)
             int value = ornament->mField240;
             if (value <= 0) {
                 found = arr[i];
-                if (found != 0) {
-                    goto use_found;
-                }
                 break;
             } else if (value < bestValue) {
                 bestValue = value;
@@ -1624,17 +1621,15 @@ Ornament* __stdcall FUN_00cc98e0(TribeObj* obj)
             }
         }
     }
-    if (bestIndex >= 0) {
+    if (found == 0 && bestIndex >= 0)
         found = arr[bestIndex];
-        if (found != 0) {
-use_found:
-            if (found->mSub34.pv43() != 0) {
-                IconTarget* target = (IconTarget*)found->mSub34.pv43();
-                if (target != 0) {
-                    target->mFlags |= 4;
-                    Vector3* pos = FUN_00b6f0c0(obj->m234);
-                    target->mPos = *pos;
-                }
+    if (found != 0) {
+        if (found->mSub34.pv43() != 0) {
+            IconTarget* target = (IconTarget*)found->mSub34.pv43();
+            if (target != 0) {
+                target->mFlags |= 4;
+                Vector3* pos = FUN_00b6f0c0(obj->m234);
+                target->mPos = *pos;
             }
         }
     }
