@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include "SP/EditorBaseHelpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __cdecl rt_del_array(void*);                                       // 0xf47380
@@ -16,11 +15,7 @@ void   FUN_00b11870(void*, uint32_t);          // 0x00b11870
 extern "C" void  __cdecl rt_del_array(void*);                                       // 0xf47380
 void*  FUN_00bfc5f0(void*);                                 // 0x00bfc5f0 (thiscall)
 void   FUN_00af1450(void*);                                 // 0x00af1450 (thiscall, 0 args)
-// the editor string as the caller lays it out: cWString (begin, end) then capacity and allocator
-struct EditorWString : cWString {
-    wchar_t* mpCapacity;
-    void*    mpAllocator;
-};
+void   FUN_00579a90(void*, const wchar_t*);                 // 0x00579a90 (thiscall, 1 arg)
 struct CInput {
     void F_ccfc20(void* arg);                            // 0x00ccfc20
     void F_ccfcf0(void* vec, int key, void* a, void* b); // 0x00ccfcf0
@@ -152,7 +147,7 @@ void CInput::F_cd0950()
         virtual void* GetDisplayStrategy() { return 0; }
     };
 
-    EditorWString str;
+    const wchar_t* str[4];
     if (*(int*)((char*)this + 0xc8) == 1) {
         *(int*)((char*)this + 0xc8) = 0;
         ((void*(__thiscall*)(void*)) FUN_00bfc5f0)(FUN_00b3d300());
@@ -160,25 +155,25 @@ void CInput::F_cd0950()
         if (cam != 0)
             ((void(__thiscall*)(void*, uint32_t)) FUN_00b11870)(cam, 0xcf0a771b);
         LocalVtbl* inst = (LocalVtbl*)FUN_00cd40b0();
-        str.mpBegin = 0;
-        str.mpEnd = 0;
-        str.mpCapacity = 0;
-        str.RangeInitialize(L"Free Camera OFF");
-        ((void(__thiscall*)(void*, void*)) FUN_00af1450)(inst->GetDisplayStrategy(), &str);
-        if ((((char*)str.mpCapacity - (char*)str.mpBegin) & ~1) > 2 && str.mpBegin != 0)
-            rt_del_array((void*)str.mpBegin);
+        str[0] = 0;
+        str[1] = 0;
+        str[2] = 0;
+        ((void(__thiscall*)(void*, const wchar_t*)) FUN_00579a90)((void*)str, L"Free Camera OFF");
+        ((void(__thiscall*)(void*, void*)) FUN_00af1450)(inst->GetDisplayStrategy(), (void*)str);
+        if ((((char*)str[2] - (char*)str[0]) & ~1) > 2 && str[0] != 0)
+            rt_del_array((void*)str[0]);
         return;
     }
 
     *(int*)((char*)this + 0xc8) = 1;
     LocalVtbl* inst = (LocalVtbl*)FUN_00cd40b0();
-    str.mpBegin = 0;
-    str.mpEnd = 0;
-    str.mpCapacity = 0;
-    str.RangeInitialize(L"Free Camera ON");
-    ((void(__thiscall*)(void*, void*)) FUN_00af1450)(inst->GetDisplayStrategy(), &str);
-    if ((((char*)str.mpCapacity - (char*)str.mpBegin) & ~1) > 2 && str.mpBegin != 0)
-        rt_del_array((void*)str.mpBegin);
+    str[0] = 0;
+    str[1] = 0;
+    str[2] = 0;
+    ((void(__thiscall*)(void*, const wchar_t*)) FUN_00579a90)((void*)str, L"Free Camera ON");
+    ((void(__thiscall*)(void*, void*)) FUN_00af1450)(inst->GetDisplayStrategy(), (void*)str);
+    if ((((char*)str[2] - (char*)str[0]) & ~1) > 2 && str[0] != 0)
+        rt_del_array((void*)str[0]);
     if (FUN_00b3d280() != 0)
         ((void(__thiscall*)(void*, uint32_t)) FUN_00b11870)(FUN_00b3d280(), 0xcf14603b);}
 
