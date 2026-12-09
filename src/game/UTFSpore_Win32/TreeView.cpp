@@ -11,6 +11,7 @@
 #include "EA/RectT.h"
 #include "EA/Stopwatch.h"
 #include "EA/Text/TextStyle.h"
+#include "EA/UTFWin/AllocAligned.h"
 #include "EA/UTFWin/CustomDrawable.h"
 #include "EA/UTFWin/Draw2D.h"
 #include "EA/UTFWin/IDrawable.h"
@@ -25,6 +26,7 @@
 #include "EA/UTFWin/WindowNode.h"
 #include "EA/UTFWinControls/IScrollbarDrawable.h"
 #include "EA/UTFWinControls/IWinScrollbar.h"
+#include "EA/UTFWinControls/TypeRegistration.h"
 #include "eastl/hash_map.h"
 #include "eastl/list.h"
 #include "eastl/string.h"
@@ -47,7 +49,6 @@ struct AllocHeader {
 
 extern DefaultMemPool* gDefaultMemPool;  // 0x016c8b44
 EA::Allocator::ICoreAllocator* __cdecl GetDefaultUTFWinAllocator();  // 0x009512c0
-void* __cdecl AllocAligned(int size, int align, const char* name, EA::Allocator::ICoreAllocator* allocator);  // 0x009512d0
 void __cdecl FreeCaptionBuffer(void* p);  // 0x00f47380  operator delete[]
 void __cdecl ResetVisibleNodes(void* dst, void* src, unsigned int n);  // 0x011e0744
 void SetWindowCursor(int cursor);  // 0x00960020  EA::UTFWin::Window::SetCursor
@@ -764,7 +765,7 @@ void* CustomDrawable::AsInterface(EA::COM::InterfaceId typeId)
 }}  // namespace EA::UTFWin
 
 // @ 0x009512d0
-void* AllocAligned(int size, int align, const char* name, EA::Allocator::ICoreAllocator* allocator)
+void* AllocAligned(uint32_t size, uint32_t align, const char* name, EA::Allocator::ICoreAllocator* allocator)
 {
     unsigned n = (align - 1U | 7) + 1;
     AllocHeader* hdr;
