@@ -9,9 +9,8 @@
 using EA::ArgScript::cICommand;
 
 // Retail globals whose names are not known yet (address in the comment).
-extern int   DAT_0170a6b4;   // 0x0170a6b4: head of the vertex buffer list
-extern int   DAT_0170a798;   // 0x0170a798: head of the index buffer list
-extern int   DAT_0140a944;   // 0x0140a944: flag name for the dump commands
+int gVertexBufferListHead;   // head of the vertex buffer list
+int gIndexBufferListHead;    // head of the index buffer list
 extern void* PTR_DAT_01532db0;   // 0x01532db0: command object registered by RegisterBufferCheats
 extern void* PTR_DAT_01532dac;   // 0x01532dac: command object registered by RegisterBufferCheats
 extern void* PTR_FUN_0140a92c;   // 0x0140a92c: vtable for the vertex buffer cheat object
@@ -39,7 +38,7 @@ void operator delete(void* p, const char* name, int a, int b, const char* file, 
 void VisitCharts()
 {
     unsigned int buf[6];
-    for (int p = DAT_0170a6b4; p != 0; p = *(int*)(p + 0xc)) {
+    for (int p = gVertexBufferListHead; p != 0; p = *(int*)(p + 0xc)) {
         for (int* q = *(int**)(p + 8); q != 0; q = (int*)q[1]) {
             int* obj = (int*)*q;
             (*(void(__stdcall**)(int*, void*))(*obj + 0x34))(obj, buf);
@@ -51,7 +50,7 @@ void VisitCharts()
 void VisitIndexBuffers()
 {
     unsigned int buf[5];
-    for (int p = DAT_0170a798; p != 0; p = *(int*)(p + 0xc)) {
+    for (int p = gIndexBufferListHead; p != 0; p = *(int*)(p + 0xc)) {
         for (int* q = *(int**)(p + 8); q != 0; q = (int*)q[1]) {
             int* obj = (int*)*q;
             (*(void(__stdcall**)(int*, void*))(*obj + 0x34))(obj, buf);
@@ -71,14 +70,14 @@ void RegisterBufferCheats()
 // @ 0x006e1040
 void __stdcall CommandDumpVertex(EA::ArgScript::cArguments* args)
 {
-    if (args->HasFlag((char const*)&DAT_0140a944))
+    if (args->HasFlag("used"))
         VisitCharts();
 }
 
 // @ 0x006e1070
 void __stdcall CommandDumpIndex(EA::ArgScript::cArguments* args)
 {
-    if (args->HasFlag((char const*)&DAT_0140a944))
+    if (args->HasFlag("used"))
         VisitIndexBuffers();
 }
 
