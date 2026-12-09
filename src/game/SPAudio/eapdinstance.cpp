@@ -1350,6 +1350,7 @@ Instance* Instance::InstanceCtor(const StlAllocator* sys, void* canvas, uint32_t
 namespace EA { namespace Audio { namespace Eapd {
 bool FixedHashtableAllocator::InitBucketsEx(uint32_t size, uint32_t a1, uint32_t a2)
 {
+    bool ok = false;
     if (mpBucketBuffer)
     {
         mInitAllocator.mpVtbl->Free(&mInitAllocator, mpBucketBuffer);
@@ -1363,15 +1364,14 @@ bool FixedHashtableAllocator::InitBucketsEx(uint32_t size, uint32_t a1, uint32_t
         mnBucketCount = GetPrevBucketCount(n) + 1;
     uint32_t want = mnBucketCount * 4;
     if (want == 0x14)
-        return Init(0x14, size + 1, a1, a2);
-    if (Init(0x14, size, a1, a2))
+        ok = Init(0x14, size + 1, a1, a2);
+    else if (Init(0x14, size, a1, a2))
     {
         void* buf = mInitAllocator.mpVtbl->Alloc(&mInitAllocator, mnBucketCount * 4);
         mpBucketBuffer = buf;
-        bool res = (buf != 0);
-        return res;
+        ok = (buf != 0);
     }
-    return false;
+    return ok;
 }
 }}}  // namespace EA::Audio::Eapd
 
