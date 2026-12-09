@@ -639,32 +639,47 @@ void __cdecl DrawStdButton(Canvas* c, const float* rect, uint32_t color, uint32_
     uint32_t hi;               // the "highlight" endpoint colour
 
     const uint32_t kind = state & 7;
-    const bool pressedBit = (state & 8) != 0;
+    uint32_t dark = state & 8;
 
-    if (kind > 3) {
-        // The original's default case (state&7 > 3) jumps straight to the draw with the four
-        // gradient colours left uninitialised; keep that shape (no writes here).
-    } else if (kind == 1) {
+    bool gradient = true;
+    switch (kind) {
+    case 0:
+        if (dark)
+            col = Color::Lerp(col, col & 0xff000000, 0.1f);
+        break;
+    case 1:
         col = Color::Lerp(col, 0xff7f7f7f, 0.2f);
         g[0] = Color::Lerp(col, col | 0xffffff, 0.2f);
         g[1] = Color::Lerp(col, col | 0xffffff, 0.3f);
         hi = col & 0xff000000;
         g[2] = Color::Lerp(col, hi, 0.2f);
         g[3] = Color::Lerp(col, hi, 0.3f);
-    } else if (pressedBit || kind == 3) {
-        if (kind != 2)
-            col = Color::Lerp(col, col & 0xff000000, 0.1f);
-        g[0] = Color::Lerp(col, col & 0xff000000, 0.4f);
-        g[1] = Color::Lerp(col, col & 0xff000000, 0.7f);
-        hi = col | 0xffffff;
-        g[2] = Color::Lerp(col, hi, 0.4f);
-        g[3] = Color::Lerp(col, hi, 0.7f);
-    } else {
-        if (kind == 2)
+        gradient = false;
+        break;
+    case 2:
+        if (!dark)
             col = Color::Lerp(col, col | 0xffffff, 0.4f);
-        g[0] = Color::Lerp(col, col | 0xffffff, 0.6f);
-        g[1] = Color::Lerp(col, col | 0xffffff, 0.9f);
-        hi = col & 0xff000000;
+        break;
+    case 3:
+        col = Color::Lerp(col, col & 0xff000000, 0.1f);
+        dark = 8;
+        break;
+    default:
+        // The original's default case (state&7 > 3) jumps straight to the draw with the four
+        // gradient colours left uninitialised; keep that shape (no writes here).
+        gradient = false;
+        break;
+    }
+    if (gradient) {
+        if (dark) {
+            g[0] = Color::Lerp(col, col & 0xff000000, 0.4f);
+            g[1] = Color::Lerp(col, col & 0xff000000, 0.7f);
+            hi = col | 0xffffff;
+        } else {
+            g[0] = Color::Lerp(col, col | 0xffffff, 0.6f);
+            g[1] = Color::Lerp(col, col | 0xffffff, 0.9f);
+            hi = col & 0xff000000;
+        }
         g[2] = Color::Lerp(col, hi, 0.4f);
         g[3] = Color::Lerp(col, hi, 0.7f);
     }
