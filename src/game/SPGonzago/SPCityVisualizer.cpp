@@ -5147,7 +5147,7 @@ void cCastingManager::f_25e0(void* a, void* b)
 }
 
 // @ 0x00af9f60
-int SP::cActionCircle::OpenSlotCount() const
+__declspec(noinline) int SP::cActionCircle::OpenSlotCount() const
 {
   int count = 0;
   int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
@@ -5799,7 +5799,7 @@ void __fastcall FUN_00d587e0(void* self, void* /*edx*/, void** base, s32 lo, s32
 
 // @ 0x00d588a0
 namespace SP {
-void SetUpCitizenBodyScaleRanges(cSpeciesProfile const * obj, float & out, float & a3, float & a4)
+__declspec(noinline) void SetUpCitizenBodyScaleRanges(cSpeciesProfile const * obj, float & out, float & a3, float & a4)
 {
   float sizeA = *(float*)((char*)obj + 0x554);
   float sizeB = *(float*)((char*)obj + 0x558);
