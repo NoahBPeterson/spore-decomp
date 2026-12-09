@@ -8,7 +8,7 @@ extern "C" char g_13eb938[];
 extern "C" char g_14943c0[];
 extern "C" char g_14943d0[];
 extern "C" char g_14948a4[];
-extern "C" char g_15b4568[];
+char gBrushVarListTable[0xec];
 
 #include "game/types.h"
 #include "SP/cISerializableObject.h"
@@ -280,11 +280,11 @@ extern "C" float        DAT_013ef56c;   // 0x13ef56c  -0.001f
 extern "C" float        DAT_013f89bc;   // 0x13f89bc   1e-05f
 extern "C" float        DAT_01477fbc;   // 0x1477fbc   200.0f
 extern "C" unsigned int DAT_015b444c;   // 0x15b444c
+extern "C" unsigned int DAT_01488848;   // 0x1488848
 extern "C" unsigned int DAT_015da7c4;   // 0x15da7c4
 extern "C" unsigned int DAT_015da7c8;   // 0x15da7c8
 extern "C" unsigned int DAT_015da7cc;   // 0x15da7cc
 extern "C" unsigned int DAT_015da7d0;   // 0x15da7d0
-extern "C" unsigned int DAT_01488848;   // 0x1488848
 extern "C" char         DAT_013ebc58[]; // 0x13ebc58  "App"
 extern "C" unsigned int DAT_016c7aa4;   // 0x16c7aa4  Simulator singleton
 void* FUN_00b3d490(void);                                              // 0xb3d490
@@ -1558,7 +1558,7 @@ float* Brush_f8780(float* out, const float* src, const float* add, Brush_s00fe_8
 char Brush_s00fe_8630::ReadBrush(void* stream)
 {
     VarListSerializer ser;
-    ser.ctor(this, (int)g_15b4568, 0x01a80d26);
+    ser.ctor(this, (int)gBrushVarListTable, 0x01a80d26);
     char ok = ser.Read(stream);
     if (ok != 0)
         DeriveFields();
