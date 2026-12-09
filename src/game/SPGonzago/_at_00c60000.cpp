@@ -59,6 +59,7 @@ extern "C" char g_1578618[];
 #include <string.h>
 using SP::cPropertyList;
 #include "rw/math/vpu/Vector4.h"
+#include "EA/Allocator/GlobalOperators.h"
 using rw::math::vpu::Vector4;
 using SP::cGameData;
 
@@ -333,7 +334,6 @@ char  FUN_006a1250(void* obj, int key, void* out);
 char  FUN_006a12a0(void* obj, int key, void* out);
 int   FUN_0041e050(void* out, const void* fmt, int v);
 int   FUN_01041c50(const char* name, int id, int b);
-void  FUN_00f47380(void* p);
 typedef char (__thiscall* VTCFn)(void*);
 typedef void (__thiscall* VTVFn)(void*);
 #define VTC(o,off) (((VTCFn)(*(void***)(o))[(off)/4])((void*)(o)))
@@ -1380,7 +1380,6 @@ struct cGameNounManager_s00c6_8280 {
     int* CreateNoun(int tag);                     // 0x00b20c60
     void RemoveNoun(int* noun);                   // 0x00b225d0
 };
-void* __cdecl FUN_00f473a0(unsigned int size, const char* name, int a, int b, int c, int d); // 0xf473a0
 struct CTexRun {
     char  pad00[0x30];
     Vec16 mVec;                       // +0x30
@@ -1787,7 +1786,7 @@ void Mission::FUN_00c61390(int arg)
         if (*it)
             VTV((void*)*it, 4);
     if (begin != 0 && begin[-1] != 0)
-        FUN_00f47380(begin);
+        operator delete[](begin);
 }
 
 // @ 0x00c61450
@@ -3910,7 +3909,7 @@ void COrn::Update()
     }
     ((TFv_ipii)VTSLOT(mVec134, 0x40))(mVec134, 0xd, seg.mpBegin, seg.size());
     if (seg.mpHeapBase != 0 && seg.mpHeapBase != seg.mpEnd)
-        FUN_00f47380(seg.mpHeapBase);
+        operator delete[](seg.mpHeapBase);
 }
 
 // @ 0x00c686d0
@@ -4189,7 +4188,7 @@ void COrn::F030()
 
 // @ 0x00c69090
 void COrn::F090()
-{    cGroundLoco* mem = (cGroundLoco*)FUN_00f473a0(0x10, "Simulator/cGroundLocomotion", 0, 0, 0, 0);
+{    cGroundLoco* mem = (cGroundLoco*)operator new[](0x10, "Simulator/cGroundLocomotion", 0, 0, 0, 0);
     cGroundLoco* o;
     if (mem != 0) {
         *(void* volatile*)&mem->mVt8 = (void*)g_13ec458;
@@ -4248,7 +4247,7 @@ cNanoDrone::~cNanoDrone()
     mCombatant.mVt = (void*)g_14716b0;
     if (p != 0) {
         ((cAgentOrderManager*)p)->F_00bcae90();
-        FUN_00f47380(p);
+        operator delete[](p);
         mp1d0 = 0;
     }
 }
