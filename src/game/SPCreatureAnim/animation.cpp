@@ -79,7 +79,7 @@ struct BodyState {                  // 0x2bc bytes
     Quaternion mRotAccum2;          // +0x8c
     float mRotWeight2;              // +0x9c
     nSPCreatureAnim::ChannelAccum mChannels;   // +0xa0
-    char pada4[0x2bc - 0xa4];
+    char pad144[0x2bc - 0x144];
 };
 struct AnimChannel {                // 0x20 bytes
     uint32_t mFlags;                // +0x00 (bits 0-3 type, 0x40 phase, 0x80 ..)
@@ -756,19 +756,17 @@ bool nSPCreatureAnim::ChannelAccum::Add(uint32_t key, uint32_t flags, float valu
     }
   }
   if (i < count) {
-    Entry& e = mEntries[i];
-    e.mValue = value + e.mValue;
-    e.mFlags = flags;
-    e.mWeight = weight + e.mWeight;
+    mEntries[i].mValue = value + mEntries[i].mValue;
+    mEntries[i].mFlags = flags;
+    mEntries[i].mWeight = weight + mEntries[i].mWeight;
     return true;
   }
   if (count < 8) {
     mCount = count + 1;
-    Entry& e = mEntries[count];
-    e.mKey = key;
-    e.mValue = value;
-    e.mFlags = flags;
-    e.mWeight = weight;
+    mEntries[count].mKey = key;
+    mEntries[count].mValue = value;
+    mEntries[count].mFlags = flags;
+    mEntries[count].mWeight = weight;
     return true;
   }
   return false;
@@ -786,21 +784,19 @@ bool nSPCreatureAnim::ChannelAccum::Add(uint32_t key, uint32_t flags, float valu
     }
   }
   if (i < count) {
-    Entry& e = mEntries[i];
-    e.mValue = value + e.mValue;
-    e.mValue2 = value2 + e.mValue2;
-    e.mFlags = flags;
-    e.mWeight = weight + e.mWeight;
+    mEntries[i].mValue = value + mEntries[i].mValue;
+    mEntries[i].mValue2 = value2 + mEntries[i].mValue2;
+    mEntries[i].mFlags = flags;
+    mEntries[i].mWeight = weight + mEntries[i].mWeight;
     return true;
   }
   if (count < 8) {
     mCount = count + 1;
-    Entry& e = mEntries[count];
-    e.mValue = value;
-    e.mKey = key;
-    e.mValue2 = value2;
-    e.mFlags = flags;
-    e.mWeight = weight;
+    mEntries[count].mValue = value;
+    mEntries[count].mKey = key;
+    mEntries[count].mValue2 = value2;
+    mEntries[count].mFlags = flags;
+    mEntries[count].mWeight = weight;
     return true;
   }
   return false;
