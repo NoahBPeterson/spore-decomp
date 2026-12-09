@@ -14,6 +14,8 @@ extern "C" char g_1694bb0[];
 extern "C" char g_1694bb4[];
 
 #include "game/types.h"
+#include "EA/Random/RandomLinearCongruential.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
 #include "SP/cPlanet.h"
 #include "SP/cSimPlanetLowLOD.h"
@@ -63,7 +65,6 @@ void*  __cdecl FUN_00b1fdb0(void* self); // 0x00b1fdb0 cGameNounManager::GetAvat
 void*  __cdecl FUN_00b3d2a0(void);   // 0x00b3d2a0 SP::StarManager
 void*  __cdecl FUN_00885c90(void* self); // 0x00885c90
 void   __cdecl FUN_00705250(void* dst, void* src, void* out); // 0x00705250 copy
-void   __cdecl FUN_00f47380(void* p); // 0x00f47380 operator_delete_array
 struct HtC { void DoFreeNodes(void* a, void* b); }; // FUN_007611f0 _ht_DoFreeNodes (thiscall)
 struct FindC { void* Find(void* key); };            // FUN_00c7eaf0 (thiscall, ecx=container)
 struct MMC { void* GetMissionList(); };             // FUN_00fedd50 (thiscall, ecx=mission manager)
@@ -193,8 +194,8 @@ void  __cdecl FUN_00c7ff60(void* p);                   // 0x00c7ff60 (thiscall, 
 void  __cdecl FUN_00c805b0(void* self, void* pos, void* vec, u32 a); // 0x00c805b0 (thiscall)
 u8    __cdecl FUN_00c772c0(void* self, void* id);      // 0x00c772c0 (thiscall, bool)
 void* __cdecl FUN_00b3d300();                          // 0x00b3d300 SP::NounManager
-u32   __cdecl FUN_00936090();                          // 0x00936090 SetSeed (thiscall)
-u32   __cdecl FUN_00a68fb0(void* self, u32 n);         // 0x00a68fb0 RandomUint32Uniform
+extern EA::Random::RandomLinearCongruential gLowLODRandom[2];  // 0x01694c00: reseeded from the planet seed
+extern EA::Random::RandomLinearCongruential sMathRandom;       // 0x01601760
 double __cdecl FUN_a68fd0(void* self);                 // 0x00a68fd0 RandomDoubleUniform
 void __fastcall FUN_00c81f40(void* self, void* /*edx*/, void* arg);
 void __fastcall FUN_00c821b0(void* self, void* /*edx*/, void* a, void* b, int c, void* d);
@@ -296,8 +297,6 @@ struct cTargetList {
     void ClearOne();                        // 0x00c7dc20
     bool UpdateTarget(void* target);        // 0x00c7d240
     void Update();                          // 0x00c7dcb0
-    bool Write(SP::cIObjectDatabaseOStream* stream);               // 0x00c7dfe0
-    bool Read(SP::cIObjectDatabaseIStream* stream);                // 0x00c7e0a0
     void* Get(int* idx);                    // 0x00c7e1a0
 };
 // ---- items of slice s00c7d120 end
@@ -341,8 +340,8 @@ struct CubeCell {                       // 0x54 bytes
     uint32_t pad00[8];                  // 0x00
     uint8_t  m1F9C;                     // 0x20  (absolute 0x1f9c in cell #0x5f)
     uint8_t  pad21[0x33];               // 0x21..0x53
-    void FUN_00c7dfe0(void* s);         // 0xc7dfe0
-    void FUN_00c7e0a0(void* s);         // 0xc7e0a0
+    bool Write(SP::cIObjectDatabaseOStream* stream);   // 0x00c7dfe0
+    bool Read(SP::cIObjectDatabaseIStream* stream);    // 0x00c7e0a0
 };
 struct CubeElem {                       // 0x54 bytes (face grid element, ctor)
     uint32_t m00;                       // 0x00
@@ -385,8 +384,8 @@ struct CS {
     void      FUN_00c7e2f0(char b);
     void      FUN_00c7e5d0(int a2, int a3, int a4, int a5, void* cb, int a7, int a8);
     void      FUN_00c7e780(int a2, void* cb, int a4, int a5);
-    bool      FUN_00c7e8f0(void* s);
-    bool      FUN_00c7e950(void* s);
+    bool      FUN_00c7e8f0(SP::cIObjectDatabaseOStream* s);
+    bool      FUN_00c7e950(SP::cIObjectDatabaseIStream* s);
     bool      FUN_00c7e9b0(int msg, int unk);
     CubeElem* FUN_00c7eaf0(float* p);
     void      FUN_00c7ecb0();
@@ -781,7 +780,7 @@ struct ResourceKey {
 // ---- items of slice s00c830f0 end
 
 // @ 0x00c7dfe0
-bool cTargetList::Write(SP::cIObjectDatabaseOStream* stream)
+bool CubeCell::Write(SP::cIObjectDatabaseOStream* stream)
 {
     SP::cVarListSerializer ser1(this, g_1579c58, 0x1a80d26u);
     bool ok = ser1.Serialize(*stream);
@@ -803,7 +802,7 @@ bool cTargetList::Write(SP::cIObjectDatabaseOStream* stream)
 }
 
 // @ 0x00c7e0a0
-bool cTargetList::Read(SP::cIObjectDatabaseIStream* stream)
+bool CubeCell::Read(SP::cIObjectDatabaseIStream* stream)
 {
     SP::cVarListSerializer ser1(this, g_1579c58, 0x1a80d26u);
     bool ok = ser1.Serialize(*stream);
@@ -945,32 +944,32 @@ void CS::FUN_00c7e780(int a2, void* cb, int a4, int a5)
 extern SP::cDataSerializerGeneric gSimPlanetLowLODSerializer; // 0x01579cd0
 
 // @ 0x00c7e8f0
-bool CS::FUN_00c7e8f0(void* s)
+bool CS::FUN_00c7e8f0(SP::cIObjectDatabaseOStream* s)
 {
     CubeCell* cell = h.mCells;
     int count = 0x60;
     do {
-        cell->FUN_00c7dfe0(s);
+        cell->Write(s);
         ++cell;
     } while (--count != 0);
     SP::cVarListSerializer ser(this, &gSimPlanetLowLODSerializer,
         SP::cVarListSerializer::kSignature);
-    bool result = ser.Serialize(*static_cast<SP::cIObjectDatabaseOStream*>(s)) ? true : false;
+    bool result = ser.Serialize(*s) ? true : false;
     return result;
 }
 
 // @ 0x00c7e950
-bool CS::FUN_00c7e950(void* s)
+bool CS::FUN_00c7e950(SP::cIObjectDatabaseIStream* s)
 {
     CubeCell* cell = h.mCells;
     int count = 0x60;
     do {
-        cell->FUN_00c7e0a0(s);
+        cell->Read(s);
         ++cell;
     } while (--count != 0);
     SP::cVarListSerializer ser(this, &gSimPlanetLowLODSerializer,
         SP::cVarListSerializer::kSignature);
-    bool result = ser.Serialize(*static_cast<SP::cIObjectDatabaseIStream*>(s)) ? true : false;
+    bool result = ser.Serialize(*s) ? true : false;
     return result;
 }
 
@@ -1629,13 +1628,13 @@ void __fastcall FUN_00c7fdd0(void* self, void* dummy)
     char* ht = (char*)self + 0x2080;
     ((HtC*)ht)->DoFreeNodes(*(void**)(ht + 4), *(void**)(ht + 8));
     *(void**)(ht + 0xc) = 0;
-    if (*(u32*)(ht + 8) > 1) FUN_00f47380(*(void**)(ht + 4));
+    if (*(u32*)(ht + 8) > 1) operator delete[](*(void**)(ht + 4));
   }
   {
     char* ht = (char*)self + 0x2060;
     ((HtC*)ht)->DoFreeNodes(*(void**)(ht + 4), *(void**)(ht + 8));
     *(void**)(ht + 0xc) = 0;
-    if (*(u32*)(ht + 8) > 1) FUN_00f47380(*(void**)(ht + 4));
+    if (*(u32*)(ht + 8) > 1) operator delete[](*(void**)(ht + 4));
   }
   ((GonzagoC*)((char*)self + 0x2038))->Dtor();
   ((GonzagoC*)((char*)self + 0x2010))->Dtor();
@@ -1663,13 +1662,13 @@ void __fastcall FUN_00c7ff00(void* self, void* dummy)
     char* ht = (char*)self + 0x28;
     ((HtC*)ht)->DoFreeNodes(*(void**)(ht + 4), *(void**)(ht + 8));
     *(void**)(ht + 0xc) = 0;
-    if (*(u32*)(ht + 8) > 1) FUN_00f47380(*(void**)(ht + 4));
+    if (*(u32*)(ht + 8) > 1) operator delete[](*(void**)(ht + 4));
   }
   {
     char* ht = (char*)self + 8;
     ((HtC*)ht)->DoFreeNodes(*(void**)(ht + 4), *(void**)(ht + 8));
     *(void**)(ht + 0xc) = 0;
-    if (*(u32*)(ht + 8) > 1) FUN_00f47380(*(void**)(ht + 4));
+    if (*(u32*)(ht + 8) > 1) operator delete[](*(void**)(ht + 4));
   }
 }
 
@@ -1862,7 +1861,7 @@ u32 __fastcall FUN_00c81ab0(void* self, void* /*edx*/, void* arg1, float* pos, c
     }
   }
   if (first != 0 && first[-1] != 0) {
-    FUN_00f47380(first);
+    operator delete[](first);
   }
   return ret;
 }
@@ -1879,9 +1878,9 @@ void __fastcall FUN_00c81f40(void* self, void* /*edx*/, void* arg)
   if (n == 0) return;
 
   FUN_00b3d420(0);
-  u32 r6 = FUN_00a68fb0((void*)0x01694c00, 3);
-  u32 r7 = FUN_00a68fb0((void*)0x01694c00, 3);
-  u32 r8 = FUN_00a68fb0((void*)0x01694c00, 3);
+  u32 r6 = gLowLODRandom[0].RandomUint32Uniform(3);
+  u32 r7 = gLowLODRandom[0].RandomUint32Uniform(3);
+  u32 r8 = gLowLODRandom[0].RandomUint32Uniform(3);
 
   int vecA = *(int*)((char*)arr + 0x114) - *(int*)((char*)arr + 0x110);
   int vecB = *(int*)((char*)arr + 0xfc) - *(int*)((char*)arr + 0xf8);
@@ -2014,13 +2013,13 @@ void __fastcall FUN_00c82870(void* self, void* /*edx*/)
   char* p = (char*)self;
   int* pm = *(int**)((char*)SP_PlanetModel() + 0x24);
   if (pm == 0) {
-    ((u32(__thiscall*)(void*, u32))FUN_00936090)((void*)0x01694c00, 0);
-    ((u32(__thiscall*)(void*, u32))FUN_00936090)((void*)0x01694c04, 0);
+    gLowLODRandom[0].SetSeed(0);
+    gLowLODRandom[1].SetSeed(0);
   } else {
     u32 s = (*(u32(__thiscall**)(int*))(*(int**)pm + 0x18 / 4))(pm);
-    ((u32(__thiscall*)(void*, u32))FUN_00936090)((void*)0x01694c00, s);
+    gLowLODRandom[0].SetSeed(s);
     s = (*(u32(__thiscall**)(int*))(*(int**)pm + 0x18 / 4))(pm);
-    ((u32(__thiscall*)(void*, u32))FUN_00936090)((void*)0x01694c04, s);
+    gLowLODRandom[1].SetSeed(s);
   }
 
   char* cell = p + 0x50;
@@ -2055,8 +2054,8 @@ void __fastcall FUN_00c82900(void* self, void* /*edx*/, void* arg)
   u32 r3;
 
   FUN_00b3d450();
-  r6 = ((u32(__thiscall*)(void*, u32))FUN_00a68fb0)((void*)0x01601760, 6);
-  r3 = ((u32(__thiscall*)(void*, u32))FUN_00a68fb0)((void*)0x01601760, 3);
+  r6 = sMathRandom.RandomUint32Uniform(6);
+  r3 = sMathRandom.RandomUint32Uniform(3);
 
   arr = *(int**)(*(int*)(p + 0x4c) + 0x13c);
   begin = *(int**)((char*)arr + 0xd0);
