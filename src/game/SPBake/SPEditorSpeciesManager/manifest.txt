@@ -50,7 +50,7 @@
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetVariantB@SpeciesProfile@@QAEPAXPAX@Z  004d8f10  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetVariantC@SpeciesProfile@@QAEPAXPAX@Z  004d8f90  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?ReadAbilityData@SP@@YA_NPAUcCreatureAbility_s004d_92b0@@PAUPropertyList_s004d_92b0@@@Z  004d92b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetUiName@cSpeciesProfile_s004d_a330@@QAEXPAUWideString@@@Z  004da330  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetUiName@cSpeciesProfile@SP@@QBEXAAV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  004da330  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetValidatedSpeciesKey@@YAPAUResourceKey@@PAU1@I_N@Z  004da3d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ??0cSpeciesArchetype_s004d_a440@SP@@QAE@XZ  004da440  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?Destroy@PaintSystem@@QAEXXZ  004db3e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
@@ -60,7 +60,7 @@
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetResType@cPlantSummarizer@SP@@UBEII@Z  004dc740  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetVersion@cSpeciesSummarizer@SP@@UBEIXZ  004dc920  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetResType@cSpeciesSummarizer@SP@@UBEII@Z  004dc930  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorSpeciesManager.cpp  ?RandomInRange@SP@@YAMABUVector2_s004d_f2d0@@@Z  004df2d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?RandomInRange@SP@@YAMABUTuningRange@@@Z  004df2d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?SetAvatarSpecies@cSPEditorSpeciesManager_s004d_f2d0@SP@@QAEXABVKey@ResourceMan@EA@@@Z  004df310  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?SetAvatarProfile@cSPEditorSpeciesManager_s004d_f2d0@SP@@QAEXPAUcSpeciesProfile_s004d_f2d0@2@@Z  004df3e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetAvatarProfile@cSPEditorSpeciesManager_s004d_f2d0@SP@@QAEPAUcSpeciesProfile_s004d_f2d0@2@XZ  004df420  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
