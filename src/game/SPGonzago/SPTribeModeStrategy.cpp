@@ -997,8 +997,6 @@ typedef float          f32;
 #define VT(p)   (*(void***)(p))
 #define MOPS(p) ((COps*)(p))
 struct COps {
-    void  FUN_00bc3110();                          // 0x00bc3110 cSPTimer::Stop
-    void  FUN_00bc3130();                          // 0x00bc3130 cSPTimer::Restart
     void* FUN_00bfc5f0();                          // 0x00bfc5f0 GetPlayerTribe
     void* FUN_00c90460();                          // 0x00c90460
     void* FUN_00c8e820();                          // 0x00c8e820 GetSlot0
@@ -1127,7 +1125,7 @@ public:
     Rec16* mpHistBegin;   // 0x40
     Rec16* mpHistEnd;     // 0x44
     u8     mPad048[0x10];
-    u8     mTimer[8];     // 0x58
+    SP::cSPTimer mTimer;  // 0x58  goal timer
 public:
     void FUN_00cdab10();                // 0x00cdab10 IncrementGoalProgress
     void FUN_00cdb3a0(u32, u32);        // 0x00cdb3a0
@@ -6828,7 +6826,7 @@ void cTribeModeStrategy_s00cd_9da0::UpgradePlayerTribe()
 // @ 0x00cdab10
 void cTribeModeStrategy_s00cd_ab10::FUN_00cdab10()
 {
-    MOPS((u8*)this + 0x58)->FUN_00bc3110();     // stop the goal timer
+    mTimer.Stop();
 
     void* noun = FUN_00b3d300();
     void* tribe = MOPS(noun)->FUN_00bfc5f0();
@@ -7017,7 +7015,7 @@ void cTribeModeStrategy_s00cd_ab10::FUN_00cdb3a0(u32 a1, u32 a2)
         if (obj != 0)
             ((void (__thiscall*)(void*))VT(obj)[1])(obj);
         ts->mF_10f0 += gF_01485720;
-        MOPS((u8*)this + 0x58)->FUN_00bc3130();
+        mTimer.Restart();
     }
 }
 
