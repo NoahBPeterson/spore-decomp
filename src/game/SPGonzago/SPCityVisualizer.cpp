@@ -223,7 +223,7 @@ virtual void g0c();
 // ---- items of slice s00acd4a0 end
 
 // ---- items of slice s00acf4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_ViewStamp;        // 0x167a378
+uint32_t g_ViewStamp;        // 0x167a378
 extern uint32_t g_CurStamp;         // 0x16881e4
 extern float g_ElapsedSec;          // 0x167a494
 extern char g_ForceRefresh;         // 0x1565cfc
@@ -434,14 +434,8 @@ extern "C" void*   __cdecl FUN_00b3d320();              // 0x00b3d320
 extern "C" void*   __stdcall FUN_00ad11f0(void*);      // 0x00ad11f0
 extern "C" void*   __cdecl GetUniverseContext();        // 0x1021080
 extern "C" void    __cdecl FUN_00951bf0(void*, void*, void*); // 0x00951bf0
-extern int   g_167a4b8;   // 0x0167a4b8  (lazy-init bitfield)
-extern int   g_167a4b4;   // 0x0167a4b4
-extern int   g_167a4b0;   // 0x0167a4b0
 extern int   g_1565d08;   // 0x01565d08
 extern int   g_1565d00;   // 0x01565d00
-extern int   g_167a37c;   // 0x0167a37c
-extern int   g_167a380;   // 0x0167a380
-extern int   g_167a384;   // 0x0167a384
 extern float kf_1565d5c;  // 0x01565d5c
 extern float kf_1565d60;  // 0x01565d60
 typedef unsigned char uchar;
@@ -1255,7 +1249,7 @@ extern "C" void SP_cSPCreatureCitizen_GiveOrder(void* self, int order, int a, in
 extern "C" void FUN_00c0ba10(void* p);                       // 0xc0ba10
 extern "C" void* SP_cSPCreatureCitizen_GetTribe(void* p);    // 0xc22f50
 extern "C" float FUN_00c91c80(void* tribe);                  // 0xc91c80
-extern float  DAT_0167a364, DAT_0167a368, DAT_0167a36c, DAT_0167a370, DAT_0167a374;
+float gChanceOrder10, gChanceOrder0, gChanceOrder6, gChanceOrder1, gChanceOrder11;   // citizen order odds, in the order FUN_00ac8b60 tests them
 extern "C" void FUN_00d5bfa0(int v);                          // 0xd5bfa0
 #pragma intrinsic(_ReadWriteBarrier)
 struct IObj_s00ac_7ab0 {                                  // +0x00 arg char, +0x18 ret ptr, +0x20 ret int
@@ -1275,8 +1269,8 @@ struct CDirectPropertyList {
     void GetIntProperty(int id);          // 0x6a2660
 };
 extern CDirectPropertyList* g_15fd918;
-extern uint32 DAT_0167a38c;
-extern uint32 DAT_0167a388;
+uint32 gCitizenOrdersGiven;
+uint32 gMaxCitizenOrders;
 // ---- items of slice s00ac7ab0 end
 
 // ---- items of slice s00acc140 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1677,7 +1671,6 @@ extern "C" void*  __cdecl FUN_00copy_Rec20(void*, void*, void*);            // 0
 extern "C" bool   __cdecl FUN_00b98c00(void*);                              // 0x00b98c00
 extern "C" void*  __cdecl FUN_00acc2d0(void*, void*, void*);                // clear helper (tribe)
 extern "C" void*  __cdecl FUN_00ac9740(void*, void*, void*);                // destroy range
-extern int  g_167a378;        // 0x0167a378
 extern char g_167a390;        // 0x0167a390
 typedef void  (__thiscall *TC_v0)(void*);
 typedef void  (__thiscall *TC_v3)(void*, void*, void*, void*);
@@ -2051,30 +2044,30 @@ void __stdcall FUN_00ac8b60(void* self)
 {
     if (!self) return;
     if (!FUN_00c24560(self)) return;
-    if ((int)DAT_0167a38c >= (int)DAT_0167a388) return;
+    if ((int)gCitizenOrdersGiven >= (int)gMaxCitizenOrders) return;
     float f = RandomRange(0.0f, 1.0f);
-    if (f < DAT_0167a364) {
+    if (f < gChanceOrder10) {
         SP_cSPCreatureCitizen_GiveOrder(self, 10, 0, 0);
-        DAT_0167a38c++;
+        gCitizenOrdersGiven++;
         return;
     }
-    if (f < DAT_0167a368 + DAT_0167a364) {
+    if (f < gChanceOrder0 + gChanceOrder10) {
         FUN_00c0ba10(self);
         SP_cSPCreatureCitizen_GiveOrder(self, 0, 0, 0);
-        DAT_0167a38c++;
+        gCitizenOrdersGiven++;
         return;
     }
-    if (f < (DAT_0167a36c + DAT_0167a368) + DAT_0167a364) {
+    if (f < (gChanceOrder6 + gChanceOrder0) + gChanceOrder10) {
         FUN_00c0ba10(self);
         SP_cSPCreatureCitizen_GiveOrder(self, 6, 0, 0);
-        DAT_0167a38c++;
+        gCitizenOrdersGiven++;
         return;
     }
-    if (((DAT_0167a370 + DAT_0167a36c) + DAT_0167a368) + DAT_0167a364 <= f) {
-        if (f < (((DAT_0167a374 + DAT_0167a370) + DAT_0167a36c) + DAT_0167a368) + DAT_0167a364) {
+    if (((gChanceOrder1 + gChanceOrder6) + gChanceOrder0) + gChanceOrder10 <= f) {
+        if (f < (((gChanceOrder11 + gChanceOrder1) + gChanceOrder6) + gChanceOrder0) + gChanceOrder10) {
             FUN_00c0ba10(self);
             SP_cSPCreatureCitizen_GiveOrder(self, 0xb, 0, 0);
-            DAT_0167a38c++;
+            gCitizenOrdersGiven++;
             return;
         }
     } else {
@@ -2082,7 +2075,7 @@ void __stdcall FUN_00ac8b60(void* self)
         if (FUN_00c91c80(tribe) < 100.0f) {
             FUN_00c0ba10(self);
             SP_cSPCreatureCitizen_GiveOrder(self, 1, 0, 0);
-            DAT_0167a38c++;
+            gCitizenOrdersGiven++;
             return;
         }
     }
@@ -3508,7 +3501,7 @@ void __fastcall FUN_00ad08f0(cCastingManager* self, int)
 {
     void* nouns = NounManager_s00ad_0510();
     g_1565cfc = 0;
-    g_167a378 = 0;
+    g_ViewStamp = 0;
     FUN_00acd4a0(self, 0);
     FUN_00accd70_s00ad_0510(&self->mCells, 0, self->mCells.mpBucketArray, self->mCells.mnBucketCount);
     self->mCells.mUnused0c = 0;
@@ -4760,9 +4753,9 @@ struct TribeTrailOwner
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   // thunk 0x011e0744
 extern char g_Init169ec25;     // 0x0169ec25
 extern float g_eps_13ec4b8;   // 0x013ec4b8
-extern float g_c1470f1c;      // 0x01470f1c
-extern float g_c1471064;      // 0x01471064
-extern float g_c147b9a4;      // 0x0147b9a4
+extern const float kFloatTwo;        // 0x01470f1c
+extern const float kFloatHalf;       // 0x01471064
+extern const float kNearZeroDistance; // 0x0147b9a4
 struct IRef {
     virtual void AddRef();
     virtual void Release();
@@ -5032,17 +5025,10 @@ void __fastcall FUN_00ad2200(cCastingManager* self)
     if (self->mField100 != 0)
         return;
     if (GetCurrentGameMode() != (void*)0x1654c01) {
-        if ((g_167a4b8 & 1) == 0) {
-            g_167a4b8 |= 1;
-            g_167a4b4 = g_1565d08 * 20;
-        }
-        if ((g_167a4b8 & 2) == 0) {
-            g_167a4b8 |= 2;
-            int v = ((CDPL*)g_15fd918_s00ad_20e0)->GetIntProperty((void*)0x625bf68);
-            g_167a4b0 = v + 0x8c;
-        }
-        int cap = g_167a4b4;
-        int other = g_167a4b0;
+        static int sCapFromLimit = g_1565d08 * 20;
+        static int sCapFromProperty = ((CDPL*)g_15fd918_s00ad_20e0)->GetIntProperty((void*)0x625bf68) + 0x8c;
+        int cap = sCapFromLimit;
+        int other = sCapFromProperty;
         self->setup((void*)0x18eb4b7, (cap <= other) ? other : cap);
     }
     self->setup((void*)0x18eb45e, g_1565d00);
@@ -5055,9 +5041,9 @@ void __fastcall FUN_00ad2200(cCastingManager* self)
         int c2 = ((int)m2 == 0x1654c01 || (int)m2 == 0x1654c02) ? 1 : 0;
         self->mField101 = (char)c2;
     }
-    g_167a37c = 0;
-    g_167a380 = 0;
-    g_167a384 = 0;
+    gStat0 = 0;
+    gStat1 = 0;
+    gStat2 = 0;
 }
 
 // @ 0x00ad2320
@@ -8394,7 +8380,7 @@ void Viz_s00d6_0ce0::UpdateSlotCircles()
 
         ACircle* last = circles->mpEnd - 1;
         last->SetAtCenter(&pos, radius, &dir, 0.0f);
-        last->FUN_00afd6d0(g_c1470f1c, 1.0f, 12);
+        last->FUN_00afd6d0(kFloatTwo, 1.0f, 12);
     }
 }
 
@@ -8675,7 +8661,7 @@ void Viz_s00d6_0ce0::LayoutChanged()
         Vec3f* ctr = VC1<Vec3f*, float>(obj, 11, r);
         ACircle* circ = (ACircle*)((char*)this + 0x1bc);
         circ->SetAtCenter(ctr, r, &neg, 0.0f);
-        circ->FUN_00afd6d0(g_c1470f1c, g_c1471064, flag);
+        circ->FUN_00afd6d0(kFloatTwo, kFloatHalf, flag);
     }
 
     ((PtrVec_s00d6_0ce0*)((char*)this + 0x364))->Assign(members);
@@ -8687,9 +8673,14 @@ void Viz_s00d6_0ce0::LayoutChanged()
     float dx = F<float>(this, 0x20) - a.x;
     float dy = F<float>(this, 0x24) - b.z;
     float dz = F<float>(this, 0x28) - b.x;
-    if (sqrtf(dz * dz + dy * dy + dx * dx) <= g_c147b9a4)
+    if (sqrtf(dz * dz + dy * dy + dx * dx) <= kNearZeroDistance)
         FUN_00d5b9f0();
     else
         FUN_00d5c8c0();
     UpdateSlotCircles();
 }
+
+// Read-only constants, defined after every use so cl keeps them as loads from the data section, as retail does.
+extern const float kFloatTwo = 2.0f;
+extern const float kFloatHalf = 0.5f;
+extern const float kNearZeroDistance = 1.52587890625e-05f;
