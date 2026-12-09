@@ -21,6 +21,7 @@ extern "C" char g_14767d0[];
 #include "SP/cModelInstance.h"
 #include "SP/cSPSpaceToolData.h"
 #include "SP/cSpatialObject.h"
+#include "Simulator/cSpatialObject.h"
 #include <wchar.h>
 #include <string.h>
 using SP::cDefaultAoEArea;
@@ -223,7 +224,6 @@ struct cSpatialObject {
     void* GetEffectObject(int key);                  // 0x00c888e0
     u64   FUN_00cb41b0();                            // 0x00cb41b0
     u64   FUN_00cb4340();                            // 0x00cb4340
-    void* FUN_00c888e0(int a);                       // 0x00c888e0
 };
 struct cSubObject {
     char  pad000[0x034];
@@ -914,7 +914,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3490(u32 fbits, u32 p)
     u64 v1 = ((cSpatialObject*)r)->FUN_00cb4340();
     if (!(v1 > 0))
         return;
-    Obj44* __restrict h = (Obj44*)((cSpatialObject*)mpObject)->FUN_00c888e0(0);
+    Obj44* __restrict h = (Obj44*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0);
     if (!h)
         return;
     float fr = 1.0f - (float)((cSpatialObject*)r)->FUN_00cb4340() * g_013f999c;
