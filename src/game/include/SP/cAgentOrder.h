@@ -15,7 +15,9 @@ namespace SP { class cIObjectDatabaseIStream; class cIObjectDatabaseOStream; }
 namespace SP {
 
 // dev size 0x90 -> retail size 0x90 (re-laid from the PDB, unverified in retail)
-#pragma pack(push, 8)
+// The EA::Variant members sit at odd offsets (+0x39, dev +0x3d): packed to 1, with the
+// dev alignment gap before the timer written out (a stack copy is only 4-aligned in retail).
+#pragma pack(push, 1)
 struct cAgentOrder {
  public:
   bool Read(SP::cIObjectDatabaseIStream &);                              // dev only
@@ -28,15 +30,16 @@ struct cAgentOrder {
 
  public:  // data (retail offsets)
   unsigned int mType;                                          // 0x000 relaid
+  unsigned char mAlign04[4];                                   // 0x004 (dev alignment padding, explicit under pack 1)
   SP::cGonzagoTimer mTimeStamp;                                // 0x008 relaid
-  char* mpDescription;                                         // 0x028 relaid
-  EA::AutoRefCount<EA::COM::IUnknown32> mpTarget;              // 0x02c relaid
-  cSPVector3 mOriginalTargetPos;                               // 0x030 relaid
-  bool mbHasTarget;                                            // 0x03c relaid
-  EA::Variant mUserData1;                                      // 0x03d relaid
-  EA::Variant mUserData2;                                      // 0x051 relaid
-  EA::Variant mUserData3;                                      // 0x065 relaid
-  EA::Variant mUserData4;                                      // 0x079 relaid
+  EA::AutoRefCount<EA::COM::IUnknown32> mpTarget;              // 0x028 relaid
+  cSPVector3 mOriginalTargetPos;                               // 0x02c relaid
+  bool mbHasTarget;                                            // 0x038 relaid
+  EA::Variant mUserData1;                                      // 0x039 relaid
+  EA::Variant mUserData2;                                      // 0x04d relaid
+  EA::Variant mUserData3;                                      // 0x061 relaid
+  EA::Variant mUserData4;                                      // 0x075 relaid
+  unsigned char mAlign89[7];                                   // 0x089 (dev tail padding to 0x90, explicit under pack 1)
 };
 #pragma pack(pop)
 // sizeof(cAgentOrder) expected 0x90 (unverified)

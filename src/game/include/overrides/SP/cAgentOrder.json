@@ -1,0 +1,8 @@
+{
+  "SP::cAgentOrder": {
+    "remove": [
+      "mpDescription"
+    ],
+    "evidence": "the retail agent-order attribute table (0x01329420) lists mpTarget at +0x28, mOriginalTargetPos at +0x2c, mbHasTarget at +0x38 and mUserData1..4 at +0x39/+0x4d/+0x61/+0x75; SP::cSPCreatureCitizen::GiveOrder (0x00c275b0) assigns mUserData1 at +0x39, mbHasTarget at +0x38 and mOriginalTargetPos at +0x2c..+0x34: the dev-only debug string mpDescription is not in the retail layout"
+  }
+}

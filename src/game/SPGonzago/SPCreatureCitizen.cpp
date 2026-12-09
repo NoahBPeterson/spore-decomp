@@ -37,6 +37,9 @@ extern "C" char g_146ad60[];
 #include "SP/cActionCircle.h"
 #include "SP/cTribe.h"
 #include "SP/cCity.h"
+#include "SP/cBehaviorTreeData.h"
+#include "SP/cAgentOrder.h"
+#include "EA/Variant.h"
 #include "nSPCreatureAnim/creature_body_static_data.h"
 #include "nSPCreatureAnim/creature_effect.h"
 #include <math.h>
@@ -3883,41 +3886,48 @@ void cCreatureCitizen::UpdateFrame(void* pTransform, int32_t nMode, int32_t nFla
     (void)pContext;
 }
 
+// The two interfaces GiveOrder asks an order target for: one reports its position through a virtual (slot 11),
+// the other keeps it in a member at +0x10.
+class IOrderTargetPosition {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3* GetPosition();     // slot 11 (+0x2c)
+};
+class cOrderTargetPlacement {
+public:
+    uint8_t mPad00[0x10];
+    cSPVector3 mPosition;                       // +0x10
+};
+
 // @ 0x00c275b0
-void* cCreatureCitizen::GiveOrder(void* pOrderInfo, void* pTarget, void* pParams)
+SP::cAgentOrder* SP::cSPCreatureCitizen::GiveOrder(unsigned int nType, EA::COM::IUnknown32* pTarget, EA::Variant const* pUserData)
 {
-    void* pExisting = FUN_00bca2c0();
-    FUN_00bca470();
-    if (pExisting != nullptr)
-        FUN_00c26730(pExisting);
+    SP::cAgentOrder* pCurrent = mpBehaviorTreeData->GetCurrentOrder();
+    SP::cAgentOrder previous;
+    if (pCurrent != nullptr)
+        previous = *pCurrent;
 
-    void* pOrder = FUN_00bcaf70(pTarget, pParams, 1);
-    if (pOrder == nullptr)
-        return nullptr;
-
-    ((cDispatchObject_s00c2_67e0*)pOrder)->CallVoid(0x38);
-    if (pOrderInfo != nullptr)
-        ((cDispatchObject_s00c2_67e0*)pOrder)->CallVoidArg(0x39, pOrderInfo);
+    SP::cAgentOrder& order = mpBehaviorTreeData->CreateNewOrder(nType, pTarget, true);
+    if (pUserData != nullptr)
+        order.mUserData1 = *pUserData;
+    order.mbHasTarget = pTarget != nullptr;
+    order.mTimeStamp.Restart();
 
     if (pTarget != nullptr) {
-        void* pFirst = ((cDispatchObject_s00c2_67e0*)pTarget)->Call(0x0c);
-        void* pSecond = ((cDispatchObject_s00c2_67e0*)pTarget)->Call(0x0c);
-        if (pFirst == nullptr) {
-            float* pPosition = (float*)((uint8_t*)pSecond + 0x10);
-            OnCitizenFlagChanged((int32_t)pPosition[0], (int32_t)pPosition[1]);
-        }
-        else {
-            ((cDispatchObject_s00c2_67e0*)pFirst)->Call(0x2c);
-        }
+        IOrderTargetPosition* pPositioned = (IOrderTargetPosition*)pTarget->AsInterface((EA::COM::InterfaceId)0x1186577);
+        cOrderTargetPlacement* pPlaced = (cOrderTargetPlacement*)pTarget->AsInterface((EA::COM::InterfaceId)0x581147f);
+        if (pPositioned != nullptr)
+            order.mOriginalTargetPos = *pPositioned->GetPosition();
+        else
+            order.mOriginalTargetPos = pPlaced->mPosition;
     }
 
-    ForceOrdersUpdate(this);
-    if (pExisting != nullptr) {
-        if (FUN_00bca180(pOrder) == 0)
-            PlayCitizenEffect(0x4000, 0, g_fMaxFloat, nullptr);
-    }
-    FUN_00bca120();
-    return pOrder;
+    ForceOrdersUpdate();
+    if (pCurrent != nullptr && !(previous == order))
+        mpBehaviorTreeData->mStimuli.Set(0x4000, g_146AA40, nullptr);
+    return &order;
 }
 
 // @ 0x00c276d0
