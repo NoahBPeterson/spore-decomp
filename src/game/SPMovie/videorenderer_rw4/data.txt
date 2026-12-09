@@ -1,0 +1,2 @@
+016077c4 g_halfTexelOffsetX
+016077c8 g_halfTexelOffsetY
