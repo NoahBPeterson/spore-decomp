@@ -571,40 +571,33 @@ extern "C" int OpenRecordAsStream(int arg)
 __declspec(noinline) unsigned char DecodeRecord(void* rd, uint32_t key, uint32_t size, uint8_t flag)
 {
     uint32_t b0, b1, ver, zero, n0, n1;
-    if (!ReadInt32_s0068_60e0(rd, &ver, 1, 0))
-        goto done;
-    if (!ReadInt32_s0068_60e0(rd, &zero, 1, 0))
-        goto done;
-    if (zero != 0)
-        goto done;
-    flag = 0;
-    {
+    if (ReadInt32_s0068_60e0(rd, &ver, 1, 0) && ReadInt32_s0068_60e0(rd, &zero, 1, 0) && zero == 0) {
+        flag = 0;
         ReadByte2(rd, &b0, 1, 0);
         ReadByte2(rd, &b1, 1, 0);
         ReadInt32_s0068_60e0(rd, &n0, 1, 0);
         ReadInt32_s0068_60e0(rd, &n1, 1, 0);
         uint32_t sz = n0 * n1;
-        if (sz != size)
-            goto done;
-        VecBuf data;
-        data.Init(sz, &flag);
-        if (((int (__thiscall*)(void*, void*, int))VT(rd)[0x30 / 4])(rd, data.b, (int)sz) == (int)sz) {
-            int m = -((int (__thiscall*)(void*, int))VT(rd)[0x24 / 4])(rd, 2);
-            {
-                VecBuf sig;
-                sig.Init((uint32_t)m, &flag);
-                ((int (__thiscall*)(void*, void*, int))VT(rd)[0x30 / 4])(rd, sig.b, m);
-                unsigned char digest[20];
-                SHA1(sig.b, m, digest);
-                RSAKey* rsa = (RSAKey*)FUN_01179f50();
-                rsa->n = FUN_0117ac80((const void*)key, (int)size, 0);
-                BN_dec2bn(&rsa->e, "65537");
-                if (FUN_0117a150(0x40, digest, 0x14, data.b, sz, rsa) != 0)
-                    flag = 1;
+        if (sz == size) {
+            VecBuf data;
+            data.Init(sz, &flag);
+            if (((int (__thiscall*)(void*, void*, int))VT(rd)[0x30 / 4])(rd, data.b, (int)sz) == (int)sz) {
+                int m = -((int (__thiscall*)(void*, int))VT(rd)[0x24 / 4])(rd, 2);
+                {
+                    VecBuf sig;
+                    sig.Init((uint32_t)m, &flag);
+                    ((int (__thiscall*)(void*, void*, int))VT(rd)[0x30 / 4])(rd, sig.b, m);
+                    unsigned char digest[20];
+                    SHA1(sig.b, m, digest);
+                    RSAKey* rsa = (RSAKey*)FUN_01179f50();
+                    rsa->n = FUN_0117ac80((const void*)key, (int)size, 0);
+                    BN_dec2bn(&rsa->e, "65537");
+                    if (FUN_0117a150(0x40, digest, 0x14, data.b, sz, rsa) != 0)
+                        flag = 1;
+                }
             }
         }
     }
-done:
     ((void (__thiscall*)(void*, int, int))VT(rd)[0x28 / 4])(rd, 0, 0);
     return flag;
 }
