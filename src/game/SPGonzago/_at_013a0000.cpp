@@ -4,13 +4,13 @@
 
 #include "game/types.h"
 #include <intrin.h>
+#include "EA/Allocator/GlobalOperators.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int atexit(void (__cdecl*)(void));              // 0x011e07ef CRT atexit
 extern "C" void* memset(void*, int, unsigned int);         // CRT memset (inlined)
 
 // ---- items of slice s013a55c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* FUN_00f473a0(unsigned int, const char*, int, int, const char*, int); // 0x00f473a0 operator_new
 void  FUN_013ca8f0(void);                                  // 0x013ca8f0
 void  FUN_013ca920(void);                                  // 0x013ca920
 extern "C" int atexit(void (__cdecl*)(void));              // 0x011e07ef CRT atexit
@@ -79,7 +79,7 @@ extern cViewer g_15b7b2c;
 // @ 0x013a55c0
 void FUN_013a55c0(void)
 {
-    cSpaceGameBehavior* p = (cSpaceGameBehavior*)FUN_00f473a0(
+    cSpaceGameBehavior* p = (cSpaceGameBehavior*)operator new[](
         0xa0, "Simulator/cSpaceGameBehaviorAbducted", 0, 0, 0, 0);
 
     if (p != 0) {
@@ -107,7 +107,7 @@ void FUN_013a55c0(void)
 // @ 0x013a56b0
 void FUN_013a56b0(void)
 {
-    cSpaceGameBehavior* p = (cSpaceGameBehavior*)FUN_00f473a0(
+    cSpaceGameBehavior* p = (cSpaceGameBehavior*)operator new[](
         0xa0, "Simulator", 0, 0, 0, 0);
 
     if (p != 0) {

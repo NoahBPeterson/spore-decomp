@@ -9,6 +9,7 @@
 #include "SP/cStarManager.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cStar.h"
+#include "SP/SPUISpaceFuncs.h"
 #include <math.h>
 #include <stddef.h>
 #include "rw/math/vpu/Vector3.h"
@@ -76,7 +77,6 @@ cEffectsManager* EffectsManagerPtr();                                 // 0x0067d
 class cUFOViewer* GetUFOSimulator();                                  // 0x00ffbe50
 class cStarManager* StarManager();                                    // 0x00b3d2a0
 cGameObject* GetPlayerEmpire();                                       // 0x01021300
-void FUN_00435ed0(uint32_t soundID, void* context);                   // 0x00435ed0 (KillSetiEffects)
 cAudioSystem* GetAudioSystem();                                       // 0x00a206f0
 class cLocatable {                                // transform sub-object (embedded at +0x34 / +0x120)
 public:
@@ -704,7 +704,7 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
             break;
         }
         cAudioSystem* audio = GetAudioSystem();
-        FUN_00435ed0(soundID, audio ? audio->GetState() : 0);
+        RecordEvent2(soundID, audio ? audio->GetState() : 0);
     }
 
     cGameDataVector* markers = (cGameDataVector*)NounManager()->GetGameDataVector(
