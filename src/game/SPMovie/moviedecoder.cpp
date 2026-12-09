@@ -30,7 +30,7 @@ struct ThreadFactory { static Thread* ConstructThread(void* mem); }; // 0x00922c
 Semaphore* MakeSemaphore(void* mem);                               // 0x009228c0
 } }
 
-extern "C" const unsigned int g_1491ad8;   // the infinite wait timeout
+extern const unsigned int kInfiniteWaitTimeout = 0xffffffff;   // the infinite wait timeout
 
 // a decoded-frame slot handed between the decoder thread and the renderer
 struct VideoRenderable {
@@ -161,7 +161,7 @@ int MovieDecoder::VideoDecodeThreadFcn(void* context)
 {
     MovieDecoder* self = (MovieDecoder*)context;
     while (self->mCurFrameNumber < self->mTotalFrames) {
-        self->mEmptyVideoRenderablesSemaphore->Wait(g_1491ad8);
+        self->mEmptyVideoRenderablesSemaphore->Wait(kInfiniteWaitTimeout);
         if (self->mState >= 3) {
             self->mEmptyVideoRenderablesSemaphore->Post(1);
             break;

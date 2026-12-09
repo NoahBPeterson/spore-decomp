@@ -166,7 +166,6 @@ extern "C" void __cdecl RBTreeInsert(void* node, void* pos, void* root, char b);
 extern short gEmpty16[];          // 0x01667bac eastl::gEmptyString16 (1 wchar + sentinel)
 extern void* gVt13eb394;          // 0x013eb394 base-vtable after teardown
 extern void* g_015f7cf4;          // 0x015f7cf4 photo-browser UI stats singleton
-extern int   g_01523310;          // 0x01523310 raster group id
 #define EA_Free FUN_00f47380
 struct RefObj { virtual void s0(); virtual void s1(); virtual void s2(); };
 struct WStr {
@@ -297,7 +296,7 @@ struct cPlayModePhoto_s0063_2780 : RefCountVBase {
     uint8_t bIsLoaded;        // +0x39
     cPlayModePhoto_s0063_2780() : raster10(0), raster14(0), raster18(0) {}
 };
-extern uint32_t gPhotoTypeKeyInstance;   // 0x01523310
+uint32_t kCSAPhotoGroup = 0x41602b00;   // 0x01523310 photo resource group id
 struct SaveArea {
     virtual int s00(); virtual int s01(); virtual int s02(); virtual int s03(); virtual int s04();
     virtual int s05(); virtual int s06(); virtual int s07(); virtual int s08(); virtual int s09();
@@ -1107,7 +1106,7 @@ void __fastcall FUN_00630f20(void* self)
     if (photo != 0) {
       void* const mgr = FUN_0067dd60_s0063_0750();
       void* const image = ((void* (__thiscall*)(void*, int, int, int))VTw(mgr)[0x20 / 4])
-                            (mgr, *(int*)((char*)photo + 0xc), g_01523310, 0);
+                            (mgr, *(int*)((char*)photo + 0xc), kCSAPhotoGroup, 0);
       if (image == 0)
         return;
       void* const mgr2 = FUN_0067dd60_s0063_0750();
@@ -1436,7 +1435,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::AddPhoto(uint32_t guid, int kind)
     p->writeJob.Reset();
     p->bIsLoaded = 1;
     if (kind == 0x417b3bc) {
-        uint32_t k = gPhotoTypeKeyInstance;
+        uint32_t k = kCSAPhotoGroup;
         p->keyC = guid;
         p->key8 = k;
     }

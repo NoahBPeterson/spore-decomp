@@ -1440,14 +1440,13 @@ extern "C" int*  __cdecl FUN_00bc79f0(void* last, void* first, void* dst);
 extern "C" int*  __cdecl FUN_00bc7a30(void* first, void* last, void* dst);
 extern "C" void    __cdecl FUN_00f47380(void* p);   // 0x00f47380 operator delete
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);   // 0x011e0744
-extern float DAT_0168ab70;
-extern float DAT_0168ab74;
-extern float DAT_0168ab78;
 struct RefObj {
     virtual void Add();       // vtbl + 0
     virtual void Release();   // vtbl + 4
 };
 struct Vec3f { float x, y, z; };
+Vec3f gGridCenter;
+extern const float g_146697c = 3.402823466e+38f;
 struct cHierGrid {
     char b[0x84];
 
@@ -1677,8 +1676,6 @@ void* __cdecl Grid_NewArray(void* owner, unsigned tag, unsigned size);
 // ---- items of slice s00bc8400 end
 
 // ---- items of slice s00bc8ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_0168B548;                // 0x0168B548 its init guard (bit 0)
-extern const float g_0146697C;   // 0x0146697c (FLT_MAX)
 #pragma pack(pop)
 #pragma pack(push, 1)
 struct Node_s00bc_8ff0;
@@ -1758,7 +1755,6 @@ struct RandomMersenneTwister
 	RandomMersenneTwister(uint32_t seed);   // 0x00936300 (seeds the generator, ret 4)
 };
 inline void* operator new(unsigned int, void* p) { return p; }
-extern RandomMersenneTwister g_0168AB80;   // 0x0168AB80 shared generator
 int   __cdecl AssignOrder(Node_s00bc_8ff0* node, int* counter, uint32_t* maxChildren);                                  // 0x00bc8810
 void  __cdecl ResetFrames(int p4, double t, int p7, Node_s00bc_8ff0* node, Frame* frame);                                 // 0x00bc85b0
 float __cdecl EvalNode(Node_s00bc_8ff0* node, int a, int idx, int p4, double t, Ctx* ctx, FlagWord* flagOut);            // 0x00bc8970
@@ -1899,7 +1895,6 @@ static void InitRec44(Rec44* r, uint32_t none)
 // ---- items of slice s00bc8ff0 end
 
 // ---- items of slice s00bca040 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gFloatMax;      // 0x0146697c  3.4028235e38
 extern float gZeroFloat;     // 0x01485378  0.0f
 extern short gAgentOrderId;  // 0x0156d290
 extern float gOrderDef0;     // 0x0168b580
@@ -4894,12 +4889,12 @@ void __fastcall FUN_00bc8200(WE** ppEvents)
     Vec3f mn;
     Vec3f mx;
     Vec3f size;
-    mn.x = DAT_0168ab70 - 650.0f;
-    mn.y = DAT_0168ab74 - 650.0f;
-    mn.z = DAT_0168ab78 - 650.0f;
-    mx.x = DAT_0168ab70 + 650.0f;
-    mx.y = DAT_0168ab74 + 650.0f;
-    mx.z = DAT_0168ab78 + 650.0f;
+    mn.x = gGridCenter.x - 650.0f;
+    mn.y = gGridCenter.y - 650.0f;
+    mn.z = gGridCenter.z - 650.0f;
+    mx.x = gGridCenter.x + 650.0f;
+    mx.y = gGridCenter.y + 650.0f;
+    mx.z = gGridCenter.z + 650.0f;
     size.x = mx.x - mn.x;
     size.y = mx.y - mn.y;
     size.z = mx.z - mn.z;
@@ -5419,12 +5414,7 @@ bool __cdecl WalkTree(float f1, double t, Node_s00bc_8ff0* node, int p4, Cursor*
 		uint32_t maxChildren = 0;
 		AssignOrder(node, &counter, &maxChildren);
 	}
-	// function-local static RandomMersenneTwister (-1), spelled out with its storage and guard word
-	if (!(g_0168B548 & 1))
-	{
-		g_0168B548 |= 1;
-		new (&g_0168AB80) RandomMersenneTwister(0xFFFFFFFF);
-	}
+	static RandomMersenneTwister sSharedRng(0xFFFFFFFF);
 
 	Node_s00bc_8ff0* path[7] = { 0, 0, 0, 0, 0, 0, 0 };
 	__declspec(align(64)) uint32_t bufA[32];
@@ -5440,7 +5430,7 @@ bool __cdecl WalkTree(float f1, double t, Node_s00bc_8ff0* node, int p4, Cursor*
 	ctx.p8 = p8;
 	ctx.bufB = bufB;
 	ctx.p4 = p4;
-	ctx.rng = &g_0168AB80;
+	ctx.rng = &sSharedRng;
 
 	Frame* fr = &cur->frames[0];
 	bool first = (fr->id != node->id);
@@ -5829,7 +5819,7 @@ void State1c::Update(float dt)
 Rec1c* State1c::Add(uint32_t id, float duration, IRefCounted* obj, uint32_t field8)
 {
 	Rec1c* chosen = 0;
-	float best = g_0146697C;
+	float best = g_146697c;
 	uint32_t i = 0;
 	Rec1c* r = rec;
 	do
@@ -6291,7 +6281,7 @@ bool FUN_00bca7e0(void* a1, void** slot)
 // @ 0x00bca810
 u32 cAgentOrderManager::Activate(int tmplIdx, int type, IRefCount_s00bc_a040* p1, float timeLeft, void* header, IRefCount_s00bc_a040* p2)
 {
-    float best = gFloatMax;
+    float best = g_146697c;
     u32 idx = 0;
     u32 chosen = 0;
     AgentSlot* f = mSlots;

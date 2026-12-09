@@ -8,7 +8,7 @@ extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
 extern "C" char g_147b7ec[];
 extern "C" char g_147b810[];
-extern "C" char g_169e5b8[];
+void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator, null until created
 
 #include "game/types.h"
 #include <math.h>
@@ -407,7 +407,7 @@ void* PosseSim::Dtor(unsigned int flags)
     PosseSim* self = this;
     *(void**)self = (void*)g_147b810;
     *(void**)((char*)self + 8) = (void*)g_147b7ec;
-    *(void**)g_169e5b8 = 0;
+    gPosseSimulatorInstance = 0;
     Slot** e = *(Slot***)((char*)self + 0x20);
     if (e != 0 && e[-1] != 0) {
         EA_Free(e);
@@ -548,7 +548,7 @@ PosseSim* PosseSim::Init()
     self->mpBegin = base;
     self->mpEnd = base;
     self->mpCapacity = base + 8;
-    *(void**)g_169e5b8 = self;
+    gPosseSimulatorInstance = self;
     return self;
 }
 
@@ -569,7 +569,7 @@ void introsort(void** first, void** last, int depth, char (__cdecl* pred)(int, i
 
 // @ 0x00d539d0
 void* PosseSim_Instance()
-{    void* inst = *(void**)g_169e5b8;
+{    void* inst = gPosseSimulatorInstance;
     if (inst != 0) {
         return inst;
     }
@@ -585,9 +585,9 @@ void* PosseSim_Instance()
     };
     PosseSim* raw = new ("Simulator/cPosseSimulator") PosseSim;
     PosseSim* inited = raw ? raw->Init() : 0;
-    *(PosseSim**)g_169e5b8 = inited;
+    gPosseSimulatorInstance = inited;
     ((LocalInst*)inited)->slot();
-    return *(void**)g_169e5b8;
+    return gPosseSimulatorInstance;
 }
 
 // @ 0x00d53a80

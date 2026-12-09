@@ -3,9 +3,14 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ff4d4[];
 extern "C" char g_1524c18[];
 extern "C" char g_1524c60[];
+
+// message ids the photo mode registers its handler for (retail .rdata table)
+extern const unsigned int kPhotoModeMessageIds[13] = {
+    0x041a218d, 0x04755bcf, 0x04479848, 0x04479851, 0x0447a54c, 0x0447a553, 0x05514294,
+    0x044db12e, 0x05b96086, 0x05b98f52, 0x05bd6378, 0x05dd52c7, 0x07159222
+};
 
 #include "game/types.h"
 #include "SP/cSPPlayModeSubModePhoto.h"
@@ -722,12 +727,12 @@ bool cSPPlayModeSubModePhoto::Activate()
         void* handler = (void*)((char*)this + 0x14);
         mAutoMsgHandler.a = (uint32_t)ms;
         mAutoMsgHandler.b = (uint32_t)handler;
-        mAutoMsgHandler.c = (int)g_13ff4d4;
+        mAutoMsgHandler.c = (int)kPhotoModeMessageIds;
         mAutoMsgHandler.d = 0xd;
         mAutoMsgHandler.e = 0;
         if (handler) {
             for (uint32_t i = 0; i < 0x34; i += 4)
-                ms->AddHandler(handler, *(uint32_t*)((int)g_13ff4d4 + i));
+                ms->AddHandler(handler, *(uint32_t*)((int)kPhotoModeMessageIds + i));
         }
     }
     return true;

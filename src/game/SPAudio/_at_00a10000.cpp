@@ -89,7 +89,7 @@ struct CmdQueue {
 // ---- items of slice s00a0f350 end
 
 // ---- items of slice s00a102e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_166d868;
+extern void* gFreeNodeList;
 struct TreeBase {
     void Nuke(void*);
 };
@@ -200,7 +200,7 @@ struct Ability {
     bool  q4c(int, int, int);             // 0xa10e00
     void  q0c(void*, char);                // 0xa10e90
 };
-void* g_166d868;
+void* gFreeNodeList;
 // ---- items of slice s00a102e0 end
 
 // ---- items of slice s00a13fc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -478,8 +478,8 @@ void Serializer::WriteArr9(int id, const uint32_t* p)
 // @ 0x00a10780
 void f_00a10780(void** node)
 {
-    *node = g_166d868;
-    g_166d868 = node;
+    *node = gFreeNodeList;
+    gFreeNodeList = node;
 }
 
 // @ 0x00a107a0

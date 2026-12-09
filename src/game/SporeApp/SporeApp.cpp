@@ -963,7 +963,6 @@ bool cSporeApp::HandleMessage(uint32_t messageID, void* pMessage)
     return false;
 }
 
-extern "C" const unsigned short g_148d824[];   // L" Demo"
 extern "C" const unsigned short g_13ec468[];   // L""
 static inline unsigned int WStrLen(const unsigned short* s)
 {
@@ -979,7 +978,7 @@ char cSporeApp::UpdateCheck(void* s, void* out)
     if (FNV1_String16(s, 0x811c9dc5, 1) != 0x81041658) {
         result = 0;
     } else if (*(char*)((char*)this + 8)) {
-        const unsigned short* p = g_148d824;
+        const unsigned short* p = (const unsigned short*)L" Demo";
         ((WString*)out)->assign((unsigned int)p, (unsigned int)(p + WStrLen(p)));
     } else {
         ((WString*)out)->assign((unsigned int)g_13ec468, (unsigned int)g_13ec468);

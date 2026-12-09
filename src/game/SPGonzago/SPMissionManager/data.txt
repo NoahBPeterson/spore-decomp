@@ -1,0 +1,2 @@
+016dac64 gMissionManagerInstance
+016dacb8 sHttpRequest

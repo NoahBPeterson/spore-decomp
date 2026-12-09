@@ -17,7 +17,7 @@
 extern char g_eastlTag[];
 
 // ---- items of slice s00836910 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const wchar_t* g_dataPrefix;      // 0x01548788  L"data:"
+const wchar_t* gDataUriPrefix = L"data:";   // 0x01548788
 void* __cdecl operator_new6(uint32_t, const void*, int, int, const char*, int);
 void  __cdecl operator_delete__(void*);                                    // 0x00f47380
 void  __cdecl VectorBool_DoInsertValue(void*, const void*, uint32_t);
@@ -187,7 +187,6 @@ struct ResFinder {
 // ---- items of slice s00837820 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned int __cdecl strlen(const char*);
 extern "C" char gEmptyString8[];               // 0x01667bac
-extern "C" const wchar_t* g_01548788;          // 0x01548788
 #pragma intrinsic(strlen)
 struct MemoryStream {
     virtual void v00();
@@ -537,7 +536,7 @@ void cDataURI::init(const wchar_t* p)
     int colonIdx = (int)(colon - begin);
     if (colonIdx == -1) return;
     unsigned prefixLen = (unsigned)(colonIdx + 1);
-    if (wcsncmp(begin, g_dataPrefix, prefixLen) != 0) return;
+    if (wcsncmp(begin, gDataUriPrefix, prefixLen) != 0) return;
 
     int comma = local.RFindCh(L',', -1);
     if (comma == -1) return;
@@ -858,7 +857,7 @@ bool cSPUInHandler::ProcessRequest(ResourceRequest* req, int unused)
 
     EStr uri;
     uri.Construct(req->mPath);
-    if (uri.find(g_01548788, 0) == 0xffffffffu) {
+    if (uri.find(gDataUriPrefix, 0) == 0xffffffffu) {
         mProvider->FinishRequest(req, 3);
         return false;
     }

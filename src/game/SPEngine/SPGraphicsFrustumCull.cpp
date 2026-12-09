@@ -12,7 +12,7 @@
 #include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
-extern unsigned char g_1628c38;    // 0x1628c38 clip-disable flag
+unsigned char gFrustumCullDisabled;    // 0x1628c38 clip-disable flag
 extern int  g_planeIndices[6];     // 0x1534e4c
 
 // ---- items of slice s006ff170 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -25,7 +25,6 @@ struct VertexCtx {
 
 // ---- items of slice s006ffe00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int            g_planeOrder[6]; // 0x1534e4c, frustum plane evaluation order
-extern unsigned char  g_frustumOff;    // 0x1628c38, frustum cull disabled
 void* __cdecl FUN_006ffdc0(void* dst, const void* src);          // 0x006ffdc0 4x4 transpose
 void  __stdcall FUN_006ffc60(void* plane);                        // 0x006ffc60 plane bisector indices (ret 4)
 namespace SP {
@@ -53,7 +52,7 @@ struct cFrustumCull_s006f_fe00 {
 int VertexCtx::TestClip1(const float* a, const float* b)
 {
     char* self = (char*)this;
-    if (g_1628c38 != 0)
+    if (gFrustumCullDisabled != 0)
         return 0x180;
     float local[6];
     local[0] = a[0];
@@ -82,7 +81,7 @@ int VertexCtx::TestClip1(const float* a, const float* b)
 int VertexCtx::TestClip2(const float* p, float t)
 {
     char* self = (char*)this;
-    if (g_1628c38 != 0)
+    if (gFrustumCullDisabled != 0)
         return 0x180;
     float x = p[0];
     float y = p[1];
@@ -190,7 +189,7 @@ unsigned int SP::cFrustumCull_s006f_fe00::FrustumTestSphere(int* a, int* b, unsi
 {
     if (flags & 0x200)
         return AltTest(a, b);
-    if (g_frustumOff != 0)
+    if (gFrustumCullDisabled != 0)
         return 0x13f;
 
     int bits[6];

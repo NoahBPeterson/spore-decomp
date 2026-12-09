@@ -12,7 +12,6 @@
 #include "SP/cDataSerializerGeneric.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" wchar_t g_146cd68[];      // 0x0146cd68  L"IntercityRoadMesh"
 extern "C" unsigned int wcslen(const wchar_t* p);
 #include <new>
 #include <intrin.h>
@@ -31,7 +30,6 @@ typedef unsigned char    u8;
 typedef float            f32;
 extern "C" f32 g_1485720;            // 0x01485720  (_HK_REAL_ONE)
 extern "C" SP::cDataSerializerGeneric g_15740d8[];            // 0x015740d8
-extern "C" wchar_t g_146cd68[];      // 0x0146cd68  L"IntercityRoadMesh"
 extern "C" u8  g_1667bac;            // 0x01667bac  eastl gEmptyString16
 // 0x00b18460: the base object's Cast (thiscall, ret 4).
 struct cObjectCastBase { void* FUN_00b18460(i32 typeID); };
@@ -473,8 +471,8 @@ cInterCityRoad::cInterCityRoad()
     *(u32*)(vec + 4) = 0;
     *(u32*)(vec + 8) = 0;
     mFloat_13c = one;
-    const wchar_t* p = g_146cd68;
-    s->Assign(g_146cd68, p + EA::Text::Strlen(p));
+    const wchar_t* p = L"IntercityRoadMesh";
+    s->Assign(L"IntercityRoadMesh", p + EA::Text::Strlen(p));
 }
 
 // @ 0x00c412f0

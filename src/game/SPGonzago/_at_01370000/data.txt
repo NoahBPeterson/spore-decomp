@@ -1,0 +1,4 @@
+0140f32c kPoly6Numerator
+0140f334 kPoly6Denominator
+015a7b88 kPi
+016b39cc gSmoothingRadiusCubed

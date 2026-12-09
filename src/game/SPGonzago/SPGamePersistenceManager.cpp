@@ -376,7 +376,7 @@ namespace Simulator {
 #define ADD_SNAP(IDX, ...)     { Attribute a(__VA_ARGS__); *(Attribute*)&GameSnapshot_sAttributes[IDX] = a; }
 }
 namespace Simulator {
-extern const char* g_0167e064;    // 0x0167e064
+const char* gGameModeDefault;    // default value written by the mGameMode attribute
 }
 namespace Simulator {
 extern uint8_t     g_0167e068;    // 0x0167e068
@@ -407,7 +407,7 @@ void InitGameSnapshotAttributes()
         a.writeTextFunction = WriteText_00694ee0;
         a.validateFunction = AlwaysValidi<4>;
         a.toXmlFunction = ToXml_0057cde0;
-        g_0167e064 = (const char*)&g_01654c01;
+        gGameModeDefault = (const char*)&g_01654c01;
         a.offset = 0x54;
         *(Attribute*)&GameSnapshot_sAttributes[4] = a;
     }
