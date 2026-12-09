@@ -1014,10 +1014,6 @@ bool __cdecl WriteUint32Value(ISerializer* s, const uint32_t* v);  // 0x00572840
 extern "C" void FUN_0057cde0();
 extern "C" void FUN_0057ce00();
 extern "C" void FUN_00675ca0();
-extern "C" void FUN_00693150();
-extern "C" void FUN_00694f00();
-extern "C" void FUN_00694fc0();
-extern "C" void FUN_00695080();
 extern "C" void FUN_00ac8050();
 extern "C" void FUN_00ac8750();
 extern "C" void FUN_00ac8780();
@@ -3930,7 +3926,7 @@ void init_15836c8()
     a.mpFn24   = (void*)&FUN_00572810;
     a.mpFn28   = (void*)&WriteUint32Value;
     a.mpFn2c   = (void*)&ParseULong;
-    a.mpFn30   = (void*)&FUN_00694f00;
+    a.mpFn30   = (void*)&FormatInt32;
     a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00675ca0;
     a.mLocation = 0x14;
@@ -3944,7 +3940,7 @@ void init_15836c8()
     a.mpFn24   = (void*)&FUN_00572810;
     a.mpFn28   = (void*)&WriteUint32Value;
     a.mpFn2c   = (void*)&ParseULong;
-    a.mpFn30   = (void*)&FUN_00694f00;
+    a.mpFn30   = (void*)&FormatInt32;
     a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00675ca0;
     a.mLocation = 0x18;
@@ -3958,7 +3954,7 @@ void init_15836c8()
     a.mpFn24   = (void*)&FUN_00572810;
     a.mpFn28   = (void*)&FUN_00ac88f0;
     a.mpFn2c   = (void*)&ParseFloat;
-    a.mpFn30   = (void*)&FUN_00694fc0;
+    a.mpFn30   = (void*)&FormatFloat;
     a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00acbb80;
     a.mLocation = 0x28;
@@ -3972,7 +3968,7 @@ void init_15836c8()
     a.mpFn24   = (void*)&FUN_00572810;
     a.mpFn28   = (void*)&FUN_00ac88f0;
     a.mpFn2c   = (void*)&ParseFloat;
-    a.mpFn30   = (void*)&FUN_00694fc0;
+    a.mpFn30   = (void*)&FormatFloat;
     a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00acbb80;
     a.mLocation = 0x2c;
@@ -3985,8 +3981,8 @@ void init_15836c8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00ae3430;
     a.mpFn28   = (void*)&FUN_00ae3450;
-    a.mpFn2c   = (void*)&FUN_00693150;
-    a.mpFn30   = (void*)&FUN_00695080;
+    a.mpFn2c   = (void*)&ParseColorRGB;
+    a.mpFn30   = (void*)&FormatColorRGB;
     a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00ae5720;
     a.mLocation = 0x34;
@@ -4076,7 +4072,7 @@ void init_1583b00()
     a.mpFn24   = (void*)&FUN_00572810;
     a.mpFn28   = (void*)&FUN_00ac88f0;
     a.mpFn2c   = (void*)&ParseFloat;
-    a.mpFn30   = (void*)&FUN_00694fc0;
+    a.mpFn30   = (void*)&FormatFloat;
     a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00acbb80;
     a.mLocation = 0x3c;
@@ -4090,7 +4086,7 @@ void init_1583b00()
     a.mpFn24   = (void*)&FUN_00572810;
     a.mpFn28   = (void*)&WriteUint32Value;
     a.mpFn2c   = (void*)&ParseULong;
-    a.mpFn30   = (void*)&FUN_00694f00;
+    a.mpFn30   = (void*)&FormatInt32;
     a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00675ca0;
     a.mLocation = 0x40;
@@ -4132,7 +4128,7 @@ void init_1583b00()
     a.mpFn24   = (void*)&FUN_00572810;
     a.mpFn28   = (void*)&WriteUint32Value;
     a.mpFn2c   = (void*)&ParseULong;
-    a.mpFn30   = (void*)&FUN_00694f00;
+    a.mpFn30   = (void*)&FormatInt32;
     a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00675ca0;
     a.mLocation = 0x6c;
