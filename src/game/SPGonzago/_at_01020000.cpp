@@ -16,7 +16,8 @@ extern char g_014996a8[];                       // 0x14996a8 vtable
 extern char g_014996a4[];                       // 0x14996a4 vtable
 extern char g_013eb394[];                       // 0x13eb394 vtable
 extern char g_013ef094[];                       // 0x13ef094 vtable
-extern char g_0149969c[];                       // 0x149969c message-listener id
+// Message IDs the slot pool listens for (passed with count 1 when it registers as a message handler).
+extern const uint32_t kSlotPoolMessageIds[1] = { 0x0695e243 };
 
 // ---- items of slice s01021e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -626,7 +627,7 @@ cSlotPool_s0102_f0d0::cSlotPool_s0102_f0d0()
     void* server = MessageServer();
     mHandler = (int)server;
     mHandlerArgs[0] = (int)this;
-    mHandlerArgs[1] = (int)g_0149969c;
+    mHandlerArgs[1] = (int)kSlotPoolMessageIds;
     mHandlerArgs[2] = 1;
     mHandlerArgs[3] = 0;
     if (server != 0)
