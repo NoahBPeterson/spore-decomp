@@ -1,15 +1,9 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_00c7e9f0();
 extern "C" void FUN_00cd44e0();
-extern "C" const char g_13ec47c[];
-extern "C" const char g_14669f8[];
-extern "C" const char g_147342c[];
-extern "C" const char g_1474f08[];
-extern "C" const char g_1474f14[];
-extern "C" const char g_1474f20[];
-extern "C" const char g_1474f28[];
 
 #include <string.h>
+#include <float.h>
 #pragma intrinsic(strlen)
 // src/game/SPGonzago/SPVehicle.cpp -- migrated from slice(s) s01355f90, s01354df0, s01351ae0, s00cb2f70, s00cb1110, s00cb02f0, s00caded0, s00cacf40, s00ca9820, s00ca8710, s00ca75e0, s00ca6630, s00ca5b10, s00ca4f90, s00ca46c0, s00ca3f20, s00ca3030, s00ca2210, s00ca1310, s00c9ffd0, s00c9de50, s00c9ef20 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPVehicle.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -34,7 +28,7 @@ extern float  g_13ec4b8;                               // 0x013ec4b8 (1e-08)
 extern float  g_1485548;                               // 0x01485548 (1.5f)
 extern float  g_1474a84;                               // 0x01474a84 (0.0375f)
 extern float  g_157c70c;                               // 0x0157c70c
-extern float  g_14749a8;                               // 0x014749a8 (FLT_MAX)
+extern const float kStimulusMaxDuration = FLT_MAX;
 extern void*  g_1699ab8;                               // 0x01699ab8
 extern char   g_1654c10, g_1654c04;                    // 0x01654c10 / 0x01654c04
 extern void*  g_1474a70[];                             // 0x01474a70 table
@@ -720,13 +714,12 @@ extern "C" void  __cdecl FUN_00b452f0(void*);                       // 0x00b452f
 extern "C" void  __cdecl FUN_00b4c600(void*, void*, float);         // 0x00b4c600
 extern "C" char  __fastcall FUN_00feba90(void*);                    // 0x00feba90 IsRunning
 extern "C" void* __cdecl FUN_00b3d310(void*, const void*, void*);   // 0x00b3d310
-extern float g_0169a280;     // 2pi (runtime init)
-extern float g_0169a288;     // quarter-sine scale
-extern float g_0169a284;     // quarter step
+float gQuarterSineScale;
+float gQuarterSineStep;
 extern float g_0157c908;     // cached vector (init -1.0f)
 extern float g_0157c914;     // cached vector (init -1.0f)
 extern const float g_13eb1bc;   // -1.0f
-extern const float g_14749b0;   // 12582912.0f
+extern const float kFloatRoundMagic = 12582912.0f;
 extern const float g_1471064;   // 0.5f
 extern const float g_1470f1c;   // 2.0f
 extern const float g_157d284;   // 8.0f
@@ -814,7 +807,7 @@ struct E16 { void* p; unsigned u0, u1; unsigned char b0; };
 // ---- items of slice s00c9ffd0 end
 
 // ---- items of slice s00ca1310 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gTwoPi;     // 0x0169a280
+float gVehicleTwoPi;     // runtime init
 extern const float kHalfPi;   // 0x0157c724
 extern const float kPi;       // 0x0157c728
 struct Vec3_s00ca_1310 {
@@ -849,8 +842,8 @@ struct PathRequest {
 float SignedAngle(const Vec3_s00ca_1310* a, const Vec3_s00ca_1310* b, const Vec3_s00ca_1310* axis);   // 0x006994a0 (cdecl)
 static inline void WrapInline(float& x)
 {
-    while (gTwoPi < x) x -= gTwoPi;
-    while (x < 0.0f) x += gTwoPi;
+    while (gVehicleTwoPi < x) x -= gVehicleTwoPi;
+    while (x < 0.0f) x += gVehicleTwoPi;
 }
 struct cPlanetModel_s00ca_1310 {
     void  FUN_00c9ff40(const void* pos, float* height, float* offset);
@@ -1118,7 +1111,7 @@ cGameData_s00ca_3030& cGameDataSub::Owner() {
 }
 extern const float g_1485720_s00ca_3030;   // 0x01485720  _HK_REAL_ONE
 extern const float g_13ec4b8_s00ca_3030;   // 0x013ec4b8
-extern const float g_14749a8_s00ca_3030;   // 0x014749a8
+extern const float kStimulusMaxDuration_s00ca_3030;   // 0x014749a8
 struct cWorldDesc { uint8_t mFlagAt20; };
 cWorldDesc* FUN_00b3d370();                                     // 0x00b3d370
 struct cCivModeStrategy_s00ca_3030 {
@@ -1384,11 +1377,11 @@ struct cPathLocomotion {
 };
 static inline float WrapAngleMod(float a)
 {
-    float x = (float)fmod((double)a, (double)gTwoPi);
+    float x = (float)fmod((double)a, (double)gVehicleTwoPi);
     if (x > kPi)
-        x -= gTwoPi;
+        x -= gVehicleTwoPi;
     else if (x < -kPi)
-        x += gTwoPi;
+        x += gVehicleTwoPi;
     return x;
 }
 static inline float WrapAngle(float x)
@@ -1484,11 +1477,11 @@ struct cPathLocomotion_s00ca_5b10 {
 };
 static inline float WrapAngleMod_s00ca_5b10(float a)
 {
-    float x = (float)fmod((double)a, (double)gTwoPi);
+    float x = (float)fmod((double)a, (double)gVehicleTwoPi);
     if (x > kPi)
-        return x - gTwoPi;
+        return x - gVehicleTwoPi;
     if (x < -kPi)
-        return x + gTwoPi;
+        return x + gVehicleTwoPi;
     return x;
 }
 static inline float WrapAngle_s00ca_5b10(float x)
@@ -1507,9 +1500,7 @@ static inline Vector3_s00ca_5b10 RejectFrom_s00ca_5b10(const Vector3_s00ca_5b10&
 
 // ---- items of slice s00ca6630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int __cdecl atexit(void (__cdecl*)(void));
-extern float g_01699b08;        // 0x01699b08
-extern float g_01699b0c;        // 0x01699b0c
-extern float g_01699b10;        // 0x01699b10
+Vector3 gVehicleInvalidPosition;
 extern float g_1400a58;         // 0x01400a58
 extern unsigned int g_list_a_flags;     // 0x01699adc
 extern int g_list_a_data[3];            // 0x01699ac8
@@ -2846,9 +2837,7 @@ void __cdecl FUN_00cadb50(TraceCache* cache);
 
 // ---- items of slice s00cb2f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_157d340;
-extern float g_169a37c;
-extern float g_169a380;
-extern float g_169a384;
+Vector3 gVehiclePathInvalidPosition;
 extern float g_147510c;
 struct VObj { void** vt; };
 typedef void*  (__thiscall *FnVp1i)(void*, int);
@@ -2963,10 +2952,10 @@ struct PropDesc {
     void (*mFn38)();   // +0x38
 };
 extern "C" PropDesc g_1579c58;
-extern "C" PropDesc g_157c920;
-extern "C" PropDesc g_157c95c;
-extern "C" PropDesc g_157c998;
-extern "C" PropDesc g_157c9d4;
+PropDesc gTargetPropDesc;
+PropDesc gActionPropDesc;
+PropDesc gMovePointPropDesc;
+PropDesc gPlayerIDPropDesc;
 extern "C" PropDesc g_157ca50;
 // ---- items of slice s01351ae0 end
 
@@ -3767,33 +3756,33 @@ void CStub::FUN_00c9f7c0()
         return;
     int kind = *(int*)(p + 0x10);
     Stimuli* eff = (Stimuli*)((char*)*(void**)((char*)this + 0xaf0) + 8);
-    eff->Add(1, 0, g_14749a8, 0);
+    eff->Add(1, 0, kStimulusMaxDuration, 0);
     switch (kind) {
-    case 1: eff->Add(2, 0, g_14749a8, 0); return;
-    case 2: eff->Add(4, 0, g_14749a8, 0); return;
-    case 3: eff->Add(0x10, 0, g_14749a8, 0); return;
-    case 4: eff->Add(0x20, 0, g_14749a8, 0); return;
-    case 5: eff->Add(0x40, 0, g_14749a8, 0); return;
-    case 6: eff->Add(0x80, 0, g_14749a8, 0); return;
-    case 7: eff->Add(0x100, 0, g_14749a8, 0); return;
-    case 8: eff->Add(0x200, 0, g_14749a8, 0); return;
-    case 9: eff->Add(0x400, 0, g_14749a8, 0); return;
+    case 1: eff->Add(2, 0, kStimulusMaxDuration, 0); return;
+    case 2: eff->Add(4, 0, kStimulusMaxDuration, 0); return;
+    case 3: eff->Add(0x10, 0, kStimulusMaxDuration, 0); return;
+    case 4: eff->Add(0x20, 0, kStimulusMaxDuration, 0); return;
+    case 5: eff->Add(0x40, 0, kStimulusMaxDuration, 0); return;
+    case 6: eff->Add(0x80, 0, kStimulusMaxDuration, 0); return;
+    case 7: eff->Add(0x100, 0, kStimulusMaxDuration, 0); return;
+    case 8: eff->Add(0x200, 0, kStimulusMaxDuration, 0); return;
+    case 9: eff->Add(0x400, 0, kStimulusMaxDuration, 0); return;
     case 10: {
-        eff->Add(0x800, 0, g_14749a8, 0);
-        Stimulus* r = eff->Add(0x800, 0, g_14749a8, 0);
+        eff->Add(0x800, 0, kStimulusMaxDuration, 0);
+        Stimulus* r = eff->Add(0x800, 0, kStimulusMaxDuration, 0);
         if (r != 0)
             r->pad0c[0] = 0;
         return;
     }
     case 11: {
-        eff->Add(0x800, 0, g_14749a8, 0);
-        Stimulus* r = eff->Add(0x800, 0, g_14749a8, 0);
+        eff->Add(0x800, 0, kStimulusMaxDuration, 0);
+        Stimulus* r = eff->Add(0x800, 0, kStimulusMaxDuration, 0);
         if (r != 0)
             r->pad0c[0] = 1;
         return;
     }
     case 12:
-        eff->Add(0x4000, 0, g_14749a8, 0);
+        eff->Add(0x4000, 0, kStimulusMaxDuration, 0);
         return;
     }
 }
@@ -4522,20 +4511,20 @@ float* __cdecl FUN_00ca1130()
 // @ 0x00ca11c0
 __declspec(noinline) float PathSolver::WrapAngle(float a)
 {
-    while (gTwoPi < a) a -= gTwoPi;
-    while (a < 0.0f) a += gTwoPi;
+    while (gVehicleTwoPi < a) a -= gVehicleTwoPi;
+    while (a < 0.0f) a += gVehicleTwoPi;
     return a;
 }
 
 // @ 0x00ca1210
 void __stdcall FUN_00ca1210(float* out, void* obj, float t)
 {
-    float f = g_0169a288 * t + g_14749b0;
+    float f = gQuarterSineScale * t + kFloatRoundMagic;
     unsigned ecx = (unsigned&)f;
     unsigned j = (ecx & 0xf) * 2;
     float t0 = g_01677840[j];
     float t1 = g_01677840[j + 1];
-    float tt = t - (float)(int)(ecx + 0xb4c00000) * g_0169a284;
+    float tt = t - (float)(int)(ecx + 0xb4c00000) * gQuarterSineStep;
     float* o = (float*)obj;
     float c0 = (t1 - (t0 * tt) * g_1471064) * tt + t0;
     float c1 = t1 - ((t1 * tt) * g_1471064 + t0) * tt;
@@ -4772,10 +4761,10 @@ void PathSolver::FUN_00ca1dc0(PathSegment* seg, float t, Vec3_s00ca_1310* pos, V
         bool cw = seg->mStartCW;
         float sign = cw ? -1.0f : 1.0f;
         float ang = (sign / seg->mRadius) * tt + seg->mPrePhase;
-        while (gTwoPi < ang)
-            ang -= gTwoPi;
+        while (gVehicleTwoPi < ang)
+            ang -= gVehicleTwoPi;
         while (ang < 0.0f)
-            ang += gTwoPi;
+            ang += gVehicleTwoPi;
         EA::Swarm::sincosf_fast(ang, &sinv, &cosv);
         float x = seg->mRadius * cosv + seg->mCenter40x;
         float y = seg->mRadius * sinv + seg->mCenter40y;
@@ -4785,10 +4774,10 @@ void PathSolver::FUN_00ca1dc0(PathSegment* seg, float t, Vec3_s00ca_1310* pos, V
             ang = kHalfPi + ang;
         else
             ang = ang - kHalfPi;
-        while (gTwoPi < ang)
-            ang -= gTwoPi;
+        while (gVehicleTwoPi < ang)
+            ang -= gVehicleTwoPi;
         while (ang < 0.0f)
-            ang += gTwoPi;
+            ang += gVehicleTwoPi;
         t = ang;
     }
 
@@ -5067,7 +5056,7 @@ void cSpatialObject_s00ca_3030::FUN_00ca3410(const Vector3* p, float a, float b,
         block.mWord5c = 1;
         block.mWord60 = (uint32_t&)a;
         block.mWord64 = (uint32_t&)g_13ec4b4;
-        block.mWord68 = (uint32_t&)g_14749a8_s00ca_3030;
+        block.mWord68 = (uint32_t&)kStimulusMaxDuration_s00ca_3030;
         block.mWord6c = 0;
         block.mWord70 = 0;
         flags |= 1;
@@ -5327,7 +5316,7 @@ void cPathLocomotion::Steer(Vector3_s00ca_4f90 dir, float dt, float speed, int a
 // @ 0x00ca5b10
 void cPathLocomotion_s00ca_5b10::Turn(Vector3_s00ca_5b10 dir, float dt)
 {
-    static float sTurnRate = gTwoPi * 2.0f;   // 0x01699ac0 (guard 0x01699ac4)
+    static float sTurnRate = gVehicleTwoPi * 2.0f;   // 0x01699ac0 (guard 0x01699ac4)
 
     Vector3_s00ca_5b10 facing = mpOwner->mLocomotion.GetFacing();
     const Vector3_s00ca_5b10& pos = mpOwner->mLocomotion.GetPosition();
@@ -5541,8 +5530,8 @@ void StringOwner::FUN_00ca7250(char* text)
         char* end = text + strlen(text);
         ((EastlString*)&mString)->Assign(text, end);
     } else {
-        ((EastlString*)&mString)->Assign(g_13ec47c,
-                                         g_13ec47c);
+        ((EastlString*)&mString)->Assign("",
+                                         "");
     }
 }
 
@@ -5603,9 +5592,9 @@ void __fastcall FUN_00ca72a0(Self72a0* self)
             NounContainer* slots = noun->GetContainer();
             cCity* city = (cCity*)FUN_00ac9310(slots, &here, flag);
             here = *city->GetVehicleSpawnPoint(&scratch, self->mB1c);
-            if (here.x != g_01699b08 ||
-                here.y != g_01699b0c ||
-                here.z != g_01699b10)
+            if (here.x != gVehicleInvalidPosition.x ||
+                here.y != gVehicleInvalidPosition.y ||
+                here.z != gVehicleInvalidPosition.z)
                 ((void (__thiscall*)(ObjectAt508*, Vec3_s00ca_6630*))
                  sub->mpVtbl[0x38 / 4])(sub, &here);
         }
@@ -5787,9 +5776,9 @@ Simulator::cVehicle_s00ca_75e0::cVehicle_s00ca_75e0()
     mContainerB68.m[1] = 0;
     mContainerB68.m[2] = 0;
     mPb7c = 0;
-    mFb80 = g_01699b08;
-    mFb84 = g_01699b0c;
-    mFb88 = g_01699b10;
+    mFb80 = gVehicleInvalidPosition.x;
+    mFb84 = gVehicleInvalidPosition.y;
+    mFb88 = gVehicleInvalidPosition.z;
     mB8C.m[0] = 0;
     mB8C.m[1] = 0;
     mB8C.m[2] = 0;
@@ -5844,10 +5833,10 @@ Simulator::cVehicle_s00ca_75e0::cVehicle_s00ca_75e0()
     mUd24 = 0;
     mFd2c = 0.0f;
     mId30 = 3;
-    mVecD34.x = g_01699b08; mVecD34.y = g_01699b0c; mVecD34.z = g_01699b10;
-    mVecD40.x = g_01699b08; mVecD40.y = g_01699b0c; mVecD40.z = g_01699b10;
-    mVecD4C.x = g_01699b08; mVecD4C.y = g_01699b0c; mVecD4C.z = g_01699b10;
-    mVecD58.x = g_01699b08; mVecD58.y = g_01699b0c; mVecD58.z = g_01699b10;
+    mVecD34.x = gVehicleInvalidPosition.x; mVecD34.y = gVehicleInvalidPosition.y; mVecD34.z = gVehicleInvalidPosition.z;
+    mVecD40.x = gVehicleInvalidPosition.x; mVecD40.y = gVehicleInvalidPosition.y; mVecD40.z = gVehicleInvalidPosition.z;
+    mVecD4C.x = gVehicleInvalidPosition.x; mVecD4C.y = gVehicleInvalidPosition.y; mVecD4C.z = gVehicleInvalidPosition.z;
+    mVecD58.x = gVehicleInvalidPosition.x; mVecD58.y = gVehicleInvalidPosition.y; mVecD58.z = gVehicleInvalidPosition.z;
     mUd64 = 0;
     mFd8c = 0.0f;
     mFd90 = 0.0f;
@@ -6048,7 +6037,7 @@ bool Simulator::cVehicle_s00ca_75e0::FUN_00ca8340(cCity_s00ca_75e0* city)
             cont = (uint8_t*)pm->FUN_00b88590(pos);
         }
         cSPVector3_s00ca_75e0* cp = city->FUN_00fa0e00();
-        if (cp->x == g_01699b08 && cp->y == g_01699b0c && cp->z == g_01699b10)
+        if (cp->x == gVehicleInvalidPosition.x && cp->y == gVehicleInvalidPosition.y && cp->z == gVehicleInvalidPosition.z)
             return false;
         if (SP::GetCurrentGameMode() != SP::kCivMode)
             return cont == pm->FUN_00b88590(city->FUN_00fa0e00());
@@ -6966,7 +6955,7 @@ void __cdecl FUN_00cb2f70(NavObj* obj)
     bool noPath = (raw->mf1a0 == 0.0f);
     bool flag = (raw->mf1a0 > g_157d340) || noPath;
     if (world->mbcd != 0
-        || ((pos[0] == g_169a37c && pos[1] == g_169a380 && pos[2] == g_169a384)
+        || ((pos[0] == gVehiclePathInvalidPosition.x && pos[1] == gVehiclePathInvalidPosition.y && pos[2] == gVehiclePathInvalidPosition.z)
             || (hasRoute == 0 || nearGoal))) {
         flag = false;
     }
@@ -7123,7 +7112,7 @@ void Sim34d0::FUN_00cb34d0(NavObj* obj)
 void FUN_01352460(void)
 {
     PropDesc d;
-    d.mName = g_147342c;
+    d.mName = "mWaterStatus";
     d.mHash = 0x603498b;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -7417,7 +7406,7 @@ void FUN_01357d00(void)
 {
     PropDesc d;
 
-    d.mName = g_14669f8;
+    d.mName = "mpTarget";
     d.mHash = 0x3b0990b;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -7429,9 +7418,9 @@ void FUN_01357d00(void)
     d.mFn34 = E607_1_34;
     d.mFn38 = E607_1_38;
     d.mType = 0x0;
-    g_157c920 = d;
+    gTargetPropDesc = d;
 
-    d.mName = g_1474f20;
+    d.mName = "mAction";
     d.mHash = 0x3b0990c;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -7443,9 +7432,9 @@ void FUN_01357d00(void)
     d.mFn34 = E607_2_34;
     d.mFn38 = E607_2_38;
     d.mType = 0x10;
-    g_157c95c = d;
+    gActionPropDesc = d;
 
-    d.mName = g_1474f14;
+    d.mName = "mMovePoint";
     d.mHash = 0x5135515;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -7457,9 +7446,9 @@ void FUN_01357d00(void)
     d.mFn34 = E607_3_34;
     d.mFn38 = E607_3_38;
     d.mType = 0x4;
-    g_157c998 = d;
+    gMovePointPropDesc = d;
 
-    d.mName = g_1474f08;
+    d.mName = "mPlayerID";
     d.mHash = 0x3b0990e;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -7471,7 +7460,7 @@ void FUN_01357d00(void)
     d.mFn34 = E607_4_34;
     d.mFn38 = E607_4_38;
     d.mType = 0x14;
-    g_157c9d4 = d;
+    gPlayerIDPropDesc = d;
 }
 
 // @ 0x01357eb0
@@ -7479,7 +7468,7 @@ void FUN_01357eb0(void)
 {
     PropDesc d;
 
-    d.mName = g_1474f28;
+    d.mName = "mTool";
     d.mHash = 0x4179882;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
