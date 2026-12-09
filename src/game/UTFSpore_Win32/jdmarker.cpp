@@ -159,7 +159,8 @@ struct Surf                                // 0x54-byte surface record
     uint32_t  y;                        // +0x0c
     uint32_t  w;                        // +0x10
     uint32_t  h;                        // +0x14
-    uint32_t  pad18[3];                 // +0x18
+    uint32_t  v;                        // +0x18
+    uint32_t  pad1c[2];                 // +0x1c
     int32_t   row;                      // +0x24
     uint32_t  span;                     // +0x28
     uint32_t  pad2c[2];                 // +0x2c
@@ -174,13 +175,22 @@ struct Reader
     uint8_t   pad18[8];
     int32_t   count;                    // +0x20
     int32_t   counter;                  // +0x24
-    uint8_t   pad28[0xac];
+    uint8_t   pad28[0x68];
+    int32_t   scanCount;                // +0x90
+    uint8_t   pad94[0x40];              // +0x94
     uint8_t   pad_d4[4];                // +0xd4
     Surf*     surfs;                    // +0xd8
     uint8_t   padext[0x460];            // +0xdc
     int32_t   size;                     // +0x53c
     int32_t   limit;                    // +0x540
-    uint8_t   pad544[0x5c];             // +0x544
+    uint8_t   pad544[4];                // +0x544
+    int32_t   compsInScan;              // +0x548
+    Surf*     curComps[4];              // +0x54c
+    uint8_t   pad55c[0x34];             // +0x55c
+    int32_t   ss;                       // +0x590
+    int32_t   se;                       // +0x594
+    int32_t   ah;                       // +0x598
+    int32_t   al;                       // +0x59c
     int32_t   stateCode;                // +0x5a0
     uint8_t   pad5a4[4];
     State*    state;                    // +0x5a8
@@ -216,6 +226,8 @@ struct Header
 {
     uint8_t   pad00[0x50];
     int32_t   state;                    // +0x50
+    int32_t   sawSOF;                   // +0x54
+    int32_t   unreadMarker;             // +0x58
 };
 // ---- items of slice s0085ad60 end
 
@@ -421,7 +433,7 @@ int32_t FUN_0085b460(Reader* o)
     uint8_t* p = st->p;
     int32_t  n = st->n;
 
-    if (*(int32_t*)((uint8_t*)o->header + 0x54) == 0)
+    if (o->header->sawSOF == 0)
     {
         o->ctx->code = 0x3d;
         o->ctx->error(o);
@@ -461,9 +473,9 @@ int32_t FUN_0085b460(Reader* o)
     o->ctx->code = 0x66;
     o->ctx->a18  = (int32_t)cnt;
     o->ctx->report(o, 1);
-    *(int32_t*)((uint8_t*)o + 0x548) = (int32_t)cnt;
+    o->compsInScan = (int32_t)cnt;
 
-    uint8_t** slots = (uint8_t**)((uint8_t*)o + 0x54c);
+    Surf** slots = o->curComps;
     for (uint32_t i = 0; i < cnt; ++i)
     {
         if (n == 0)
@@ -484,29 +496,35 @@ int32_t FUN_0085b460(Reader* o)
         }
         uint8_t v = *p++;
         --n;
-        uint8_t* rec = (uint8_t*)o->surfs;
+        Surf*    rec = o->surfs;
         int32_t  j   = 0;
+        bool     hit = false;
         if (o->count > 0)
         {
             do
             {
-                if (id == *(uint32_t*)rec)
-                    goto found;
+                if (id == rec->id)
+                {
+                    hit = true;
+                    break;
+                }
                 ++j;
-                rec += 0x54;
+                ++rec;
             } while (j < o->count);
         }
-        o->ctx->code = 5;
-        o->ctx->a18  = (int32_t)id;
-        o->ctx->error(o);
-    found:
+        if (!hit)
+        {
+            o->ctx->code = 5;
+            o->ctx->a18  = (int32_t)id;
+            o->ctx->error(o);
+        }
         *slots = rec;
-        *(uint32_t*)(rec + 0x14) = (uint32_t)(v >> 4);
-        *(uint32_t*)(rec + 0x18) = (uint32_t)(v & 0xf);
+        rec->h = (uint32_t)(v >> 4);
+        rec->v = (uint32_t)(v & 0xf);
         Ctx* c = o->ctx;
         c->a18 = (int32_t)id;
-        c->a1c = *(uint32_t*)(rec + 0x14);
-        c->a20 = *(uint32_t*)(rec + 0x18);
+        c->a1c = rec->h;
+        c->a20 = rec->v;
         c->code = 0x67;
         c->report(o, 1);
         ++slots;
@@ -521,7 +539,7 @@ int32_t FUN_0085b460(Reader* o)
     }
     int32_t v1 = (int32_t)*p++;
     --n;
-    *(int32_t*)((uint8_t*)o + 0x590) = v1;
+    o->ss = v1;
     if (n == 0)
     {
         if (st->refill(o) == 0)
@@ -531,7 +549,7 @@ int32_t FUN_0085b460(Reader* o)
     }
     int32_t v2 = (int32_t)*p++;
     --n;
-    *(int32_t*)((uint8_t*)o + 0x594) = v2;
+    o->se = v2;
     if (n == 0)
     {
         if (st->refill(o) == 0)
@@ -540,17 +558,17 @@ int32_t FUN_0085b460(Reader* o)
         p = st->p;
     }
     uint8_t v3 = *p++;
-    *(int32_t*)((uint8_t*)o + 0x598) = (int32_t)(v3 >> 4);
-    *(int32_t*)((uint8_t*)o + 0x59c) = (int32_t)(v3 & 0xf);
+    o->ah = (int32_t)(v3 >> 4);
+    o->al = (int32_t)(v3 & 0xf);
     Ctx* c = o->ctx;
-    c->a18 = *(int32_t*)((uint8_t*)o + 0x590);
-    c->a1c = *(int32_t*)((uint8_t*)o + 0x594);
-    c->a20 = *(int32_t*)((uint8_t*)o + 0x598);
-    c->a24 = *(int32_t*)((uint8_t*)o + 0x59c);
+    c->a18 = o->ss;
+    c->a1c = o->se;
+    c->a20 = o->ah;
+    c->a24 = o->al;
     c->code = 0x68;
     c->report(o, 1);
-    *(int32_t*)((uint8_t*)o->header + 0x58) = 0;
-    ++*(int32_t*)((uint8_t*)o + 0x90);
+    o->header->unreadMarker = 0;
+    ++o->scanCount;
     st->n = n - 1;
     st->p = p + 1;
     return 1;
