@@ -7,6 +7,10 @@ extern "C" char g_1464450[];
 extern "C" char g_1465d54[];
 
 #include "game/types.h"
+#include "EA/IO/StreamAdapter.h"
+#include "EA/ResourceMan/Record.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "SP/cIObjectDatabaseOStream.h"
 #include "SP/cCity.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -314,8 +318,6 @@ void* __cdecl EAAllocate(uint size, const char* file, int a, int b, const char* 
 void  __cdecl operator_delete(void* p);                     // 0x00f47380
 void* __cdecl RBTreeIncrement(void* node);                  // 0x00921580
 void  __cdecl RBTreeInsert(void* node, void* anchor, void* header, int side); // 0x009216a0
-int   __cdecl WriteUint32(void* stream, const void* data, int count, int a);  // 0x0093aa70
-int   __cdecl ReadInt32(void* stream, void* data, int count, int a);          // 0x0093a780
 int   __cdecl FUN_00555e80(int begin, IntVec* vec);          // 0x00555e80
 struct StarNode
 {
@@ -478,7 +480,7 @@ public:
     int   mFieldC8;                        // +0xc8
     int   mFieldCC;                        // +0xcc
 
-    byte  ReadSerialized(void* stream);    // 0x00bf2270
+    byte  ReadSerialized(SP::cIObjectDatabaseIStream* stream);    // 0x00bf2270
 };
 struct StarRecord
 {
@@ -1133,7 +1135,6 @@ struct ThTimer {                            // SP::cGonzagoTimer (0x20 bytes)
   void  FUN_00b638b0();                     // 0x00b638b0  dtor
   void  FUN_00b63930(void* other);          // 0x00b63930  assign/copy
 };
-void  FUN_0093a780(void* stream, int a, int b, int c);  // 0x0093a780  EA::IO::ReadInt32
 int   FUN_00b88590(void* self, u32 a);      // 0x00b88590  cPlanetModel::GetContinent
 int   FUN_00b7e3e0(void* self, u32 a);      // 0x00b7e3e0  cPlanetModel continent-owner test
 void  FUN_00caa610(void* self, int a);      // 0x00caa610  cVehicle::DisbandUnit
@@ -1204,7 +1205,7 @@ struct AI {
   u32   FUN_00bf74a0();
   int   FUN_00bf7730(int type);
   void  FUN_00bf7760(u32 n);
-  void  FUN_00bf77d0(void* stream);
+  void  FUN_00bf77d0(SP::cIObjectDatabaseIStream* stream);
   void  FUN_00befd80(float r, u8 flag);
 };
 struct Community {
@@ -1603,7 +1604,6 @@ extern char g_169c253;                                           // 0x169c253
 extern void* g_1570a60;                                          // 0x1570a60
 void* __cdecl Alloc(unsigned size, void* allocator, int a, int b, const char* tag, unsigned n); // 0xf473a0 EAAllocate
 void  __cdecl Free(void* p);                                    // 0xf47380 operator delete
-void* __cdecl WriteUint32(void* s, void* v, int a, int b);      // 0x93aa70 EA::IO::WriteUint32
 void* __cdecl GetFloatProp(unsigned* prop);                     // 0x41ea70
 void* __cdecl RandomUint32Uniform(void* rng, int n);            // 0xa68fb0
 void* __cdecl FUN_00bfd610();                                    // 0xbfd610
@@ -1706,7 +1706,7 @@ struct cCommunity_s00bf_d9f0 : public RCObject {
   void  SetState(int v);                                // 0x00bfdfb0
   float GetProgress();                                  // 0x00bfdff0
   int   HasNoun();                                      // 0x00bfe0c0
-  unsigned char Write(void* stream);                    // 0x00bfe0f0
+  unsigned char Write(SP::cIObjectDatabaseOStream* stream);  // 0x00bfe0f0
   void* FillPair(char* obj);                            // 0x00bfe260
   void  Activate(int a, RefObj* b);                     // 0x00bfe450
   void  Deactivate();                                   // 0x00bfe4d0
@@ -2337,23 +2337,23 @@ float cCivilization_s00bf_1ba0::FUN_00bf2170(int a, int b)
 }
 
 // @ 0x00bf2270
-byte ISimulatorSerializable::ReadSerialized(void* stream)
+byte ISimulatorSerializable::ReadSerialized(SP::cIObjectDatabaseIStream* stream)
 {
     int ok1 = cGameData_Read((void*)this, 0, stream);
     int ok2 = FUN_00b6e340((char*)this + 0x3c, 0, stream);
     bool ok = ok1 != 0 && ok2 != 0;
 
-    void* w = (*(void*(__fastcall**)(void*))((char*)*(int*)stream + 0x20))(stream);
-    void* dst = (*(void*(__fastcall**)(void*))((char*)*(int*)w + 0x18))(w);
-    ReadInt32(dst, &mFieldC4, 1, 0);
+    EA::ResourceMan::Record* w = stream->GetRecord();
+    EA::IO::IStream* dst = w->GetStream();
+    EA::IO::ReadInt32(dst, &mFieldC4, 1, 0);
 
-    w = (*(void*(__fastcall**)(void*))((char*)*(int*)stream + 0x20))(stream);
-    dst = (*(void*(__fastcall**)(void*))((char*)*(int*)w + 0x18))(w);
-    ReadInt32(dst, &mFieldC8, 1, 0);
+    w = stream->GetRecord();
+    dst = w->GetStream();
+    EA::IO::ReadInt32(dst, &mFieldC8, 1, 0);
 
-    w = (*(void*(__fastcall**)(void*))((char*)*(int*)stream + 0x20))(stream);
-    dst = (*(void*(__fastcall**)(void*))((char*)*(int*)w + 0x18))(w);
-    ReadInt32(dst, &mFieldCC, 1, 0);
+    w = stream->GetRecord();
+    dst = w->GetStream();
+    EA::IO::ReadInt32(dst, &mFieldCC, 1, 0);
 
     char serializer[0xa18];
     cVarListSerializer_ctor(serializer, 0, (void*)this, (void*)&g_civAttributes_s00bf_1ba0, 0x1a80d26);
@@ -2713,12 +2713,12 @@ bool cGameData::StarMapContainsMap2(int value)
 }
 
 // @ 0x00bf2ce0
-void __cdecl FUN_00bf2ce0(int* stream, int* set)
+void __cdecl FUN_00bf2ce0(SP::cIObjectDatabaseOStream* stream, int* set)
 {
-	int key = set[5];
-	int* obj = (int*)((T0)(*(int*)(*stream + 0x20)))((void*)stream);
-	int writer = ((T0)(*(int*)(*obj + 0x18)))((void*)obj);
-	WriteUint32((void*)writer, &key, 1, 0);
+	uint32_t key = set[5];
+	EA::ResourceMan::Record* obj = stream->GetRecord();
+	EA::IO::IStream* writer = obj->GetStream();
+	EA::IO::WriteUint32(writer, &key, 1, 0);
 
 	for (int node = set[2]; node != (int)set + 4; node = (int)RBTreeIncrement((void*)node))
 	{
@@ -2727,16 +2727,16 @@ void __cdecl FUN_00bf2ce0(int* stream, int* set)
 		if (p != 0)
 			id = ((T1)(*(int*)(*p + 0xc)))((void*)p, 0x179c807);
 
-		((T1)(*(int*)(*stream + 0x2c)))((void*)stream, id);
-		((T0)(*(int*)(*stream + 0x1c)))((void*)stream);
+		((T1)(*(int*)(*(int*)stream + 0x2c)))((void*)stream, id);
+		stream->IsGood();
 
-		int* o2 = (int*)((T0)(*(int*)(*stream + 0x20)))((void*)stream);
-		float star = *(float*)(node + 0x14);
-		int w2 = ((T0)(*(int*)(*o2 + 0x18)))((void*)o2);
-		WriteUint32((void*)w2, &star, 1, 0);
-		((T0)(*(int*)(*stream + 0x1c)))((void*)stream);
+		EA::ResourceMan::Record* o2 = stream->GetRecord();
+		uint32_t star = *(uint32_t*)(node + 0x14);
+		EA::IO::IStream* w2 = o2->GetStream();
+		EA::IO::WriteUint32(w2, &star, 1, 0);
+		stream->IsGood();
 	}
-	((T0)(*(int*)(*stream + 0x1c)))((void*)stream);
+	stream->IsGood();
 }
 
 // @ 0x00bf2f00
@@ -2939,7 +2939,7 @@ RefObj** __fastcall FUN_00bf3420(RefVec* v, int dummy, RefObj** pos)
 }
 
 // @ 0x00bf34f0
-void __fastcall FUN_00bf34f0(int* self, int dummy, int* map)
+void __fastcall FUN_00bf34f0(SP::cIObjectDatabaseIStream* self, int dummy, int* map)
 {
 	((Eng*)map)->NukeSubtree((void*)map[3]);
 
@@ -2951,21 +2951,21 @@ void __fastcall FUN_00bf34f0(int* self, int dummy, int* map)
 	map[5] = 0;
 
 	int count = 0;
-	int* w = (int*)((T0)(*(int*)(*self + 0x20)))((void*)self);
-	int stream = ((T0)(*(int*)(*w + 0x18)))((void*)w);
-	ReadInt32((void*)stream, &count, 1, 0);
+	EA::ResourceMan::Record* w = self->GetRecord();
+	EA::IO::IStream* stream = w->GetStream();
+	EA::IO::ReadInt32(stream, &count, 1, 0);
 
 	for (uint i = 0; i < (uint)count; i++)
 	{
 		int key = 0;
 		int world[3] = { 0, 0, 0 };
 
-		int* w2 = (int*)((T0)(*(int*)(*self + 0x20)))((void*)self);
-		int s2 = ((T0)(*(int*)(*w2 + 0x18)))((void*)w2);
-		ReadInt32((void*)s2, &key, 1, 0);
-		((T0)(*(int*)(*self + 0x1c)))((void*)self);
+		EA::ResourceMan::Record* w2 = self->GetRecord();
+		EA::IO::IStream* s2 = w2->GetStream();
+		EA::IO::ReadInt32(s2, &key, 1, 0);
+		self->IsGood();
 		((Eng*)self)->E2ed0(world);
-		((T0)(*(int*)(*self + 0x1c)))((void*)self);
+		self->IsGood();
 
 		int slot = 0;
 		int inserted = ((Eng*)map)->Bf2710(&key, world, 0);
@@ -2977,7 +2977,7 @@ void __fastcall FUN_00bf34f0(int* self, int dummy, int* map)
 		}
 	}
 
-	((T0)(*(int*)(*self + 0x1c)))((void*)self);
+	self->IsGood();
 }
 
 // @ 0x00bf36f0
@@ -3237,7 +3237,7 @@ byte __cdecl FUN_00bf3d40(int* stream, int id, int* map)
 }
 
 // @ 0x00bf3f80
-void __cdecl FUN_00bf3f80(int* stream, int* map)
+void __cdecl FUN_00bf3f80(SP::cIObjectDatabaseIStream* stream, int* map)
 {
 	((Eng*)map)->Eb6280((void*)map[3]);
 
@@ -3249,24 +3249,24 @@ void __cdecl FUN_00bf3f80(int* stream, int* map)
 	map[5] = 0;
 
 	int count = 0;
-	int* w = (int*)((T0)(*(int*)(*stream + 0x20)))((void*)stream);
-	int s = ((T0)(*(int*)(*w + 0x18)))((void*)w);
-	ReadInt32((void*)s, &count, 1, 0);
+	EA::ResourceMan::Record* w = stream->GetRecord();
+	EA::IO::IStream* s = w->GetStream();
+	EA::IO::ReadInt32(s, &count, 1, 0);
 
 	for (uint i = 0; i < (uint)count; i++)
 	{
 		int key = 0;
-		float value = 0.0f;
+		int32_t value = 0;
 		int obj = 0;
 
-		(*(void (__thiscall*)(void*, int, int*, int))(*(int*)(*stream + 0x28)))(
+		(*(void (__thiscall*)(void*, int, int*, int))(*(int*)(*(int*)stream + 0x28)))(
 		    (void*)stream, (int)0xee9b2232, &key, 0);
-		((T0)(*(int*)(*stream + 0x1c)))((void*)stream);
+		stream->IsGood();
 
-		int* w2 = (int*)((T0)(*(int*)(*stream + 0x20)))((void*)stream);
-		int s2 = ((T0)(*(int*)(*w2 + 0x18)))((void*)w2);
-		ReadInt32((void*)s2, &value, 1, 0);
-		((T0)(*(int*)(*stream + 0x1c)))((void*)stream);
+		EA::ResourceMan::Record* w2 = stream->GetRecord();
+		EA::IO::IStream* s2 = w2->GetStream();
+		EA::IO::ReadInt32(s2, &value, 1, 0);
+		stream->IsGood();
 
 		if (obj != 0)
 			(*(T0*)(*(int*)obj))((void*)obj);
@@ -3281,7 +3281,7 @@ void __cdecl FUN_00bf3f80(int* stream, int* map)
 			(*(T0*)(*(int*)obj + 4))((void*)obj);
 	}
 
-	((T0)(*(int*)(*stream + 0x1c)))((void*)stream);
+	stream->IsGood();
 }
 
 // @ 0x00bf4170
@@ -4852,13 +4852,13 @@ void AI::FUN_00bf7760(u32 param_2)
 }
 
 // @ 0x00bf77d0
-void AI::FUN_00bf77d0(void* param_2)
+void AI::FUN_00bf77d0(SP::cIObjectDatabaseIStream* param_2)
 {
   ((ThVec2*)this)->FUN_00bf51d0(*(void**)param_2, *((void**)param_2 + 1));
-  u32 count = 0;
-  void* p0 = (void*)((int(__thiscall*)(void*))(*(void***)param_2)[0x20 / 4])(param_2);
-  void* out = (void*)((int(__thiscall*)(void*))(*(void***)p0)[0x18 / 4])(p0);
-  FUN_0093a780(out, (int)&count, 1, 0);
+  int32_t count = 0;
+  EA::ResourceMan::Record* p0 = param_2->GetRecord();
+  EA::IO::IStream* out = p0->GetStream();
+  EA::IO::ReadInt32(out, &count, 1, 0);
   ((ThVec2*)this)->FUN_00bf40d0((int)count);
   u32 i = 0;
   if (count != 0) {
@@ -5687,12 +5687,12 @@ int cCommunity_s00bf_d9f0::HasNoun()
 }
 
 // @ 0x00bfe0f0
-unsigned char cCommunity_s00bf_d9f0::Write(void* stream)
+unsigned char cCommunity_s00bf_d9f0::Write(SP::cIObjectDatabaseOStream* stream)
 {
-  void* o = ((void*(__thiscall*)(void*))(((void**)*(void**)stream)[0x20 / 4]))(stream);
-  int id = ((int(__thiscall*)(void*))(((void**)*(void**)o)[0x18 / 4]))(o);
+  EA::ResourceMan::Record* o = stream->GetRecord();
+  EA::IO::IStream* id = o->GetStream();
   unsigned t = 0x403df5f;
-  WriteUint32((void*)id, &t, 1, 0);
+  EA::IO::WriteUint32(id, &t, 1, 0);
   unsigned char ok = 0;
   if (((C_THISCALL*)this)->FUN_00b18590(stream)) {
     if (((C_THISCALL*)((char*)this + 0x34))->FUN_00c88a90(stream)) ok = 1;
