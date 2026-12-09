@@ -50,6 +50,7 @@ using SP::cPropertyList;
 #include "EA/UTFWin/IWinProc.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Messaging/HandlerHelpers.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::UTFWin::IWinProc;
 
@@ -3824,7 +3825,6 @@ extern char VT_14775e8[];
 extern char VT_13eb938[];
 extern char VT_13eb394[];
 void __cdecl operator_delete_00f47380(void* p);
-void __cdecl FUN_00571db0(void* a, void* b, void* c, void* d, void* e);
 inline void Release1(void* p)
 {
     ((void (__thiscall*)(void*))(*(void***)p)[1])(p);
@@ -6307,11 +6307,11 @@ struct cTribeModeStrategy_s00cd_7d90 {
     uint8_t  m1a5[3];                   // +0x1a5..+0x1a7
     cGonzagoTimer mTimer2;              // +0x1a8..+0x1c7
     void*    mp1c8;                     // +0x1c8
-    void*    mp1cc;                     // +0x1cc
-    void*    mp1d0;                     // +0x1d0
-    void*    mp1d4;                     // +0x1d4
-    void*    mp1d8;                     // +0x1d8
-    void*    mp1dc;                     // +0x1dc
+    EA::Messaging::Server* mpMsgServer;      // +0x1cc  (the RemoveHandler arguments)
+    EA::Messaging::IHandler* mpHandler;      // +0x1d0
+    const unsigned int* mpMessageIds;        // +0x1d4
+    unsigned int mMessageCount;              // +0x1d8
+    int      mPriority;                      // +0x1dc
     uint32_t m1e0[0x48 / 4];            // +0x1e0..+0x227
     uint8_t  mb228;                     // +0x228
     uint8_t  m229[3];                   // +0x229..+0x22b
@@ -6392,10 +6392,10 @@ cTribeModeStrategy_s00cd_7d90::~cTribeModeStrategy_s00cd_7d90()
         Release1(sub);
     }
 
-    if (mp1cc) {
-        void* h = mp1cc;
-        mp1cc = 0;
-        FUN_00571db0(h, mp1d0, mp1d4, mp1d8, mp1dc);
+    if (mpMsgServer) {
+        EA::Messaging::Server* server = mpMsgServer;
+        mpMsgServer = 0;
+        EA::Messaging::RemoveHandler(server, mpHandler, mpMessageIds, mMessageCount, mPriority);
     }
 
     if (mp1c8) Release2(mp1c8);
