@@ -91,7 +91,7 @@ struct ArgStr : eastl::string8 {
     ArgStr* CopyCtor(const ArgStr& s);                // 0x57cb10
     __declspec(noalias) void Erase(uint32_t pos, uint32_t n);             // 0x61e200
     ArgStr* AppendStr(const char* p);                 // 0x60c4e0
-    ArgStr* AppendRange(const char* b, const char* e); // 0x00455d60
+    __declspec(noalias) ArgStr* AppendRange(const char* b, const char* e); // 0x00455d60
 
     ArgStr() { mpBegin = gEmptyString; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
     __forceinline ArgStr(NoInitTag) {}
@@ -131,6 +131,10 @@ struct ArgStr : eastl::string8 {
         if (&x != this) assign(x.mpBegin, x.mpEnd);
         return *this;
     }
+    __forceinline ArgStr& operator=(const ArgStr& x) {
+        if (&x != this) AssignNoAlias(x.mpBegin, x.mpEnd);
+        return *this;
+    }
     __forceinline ArgStr& operator=(const char* p) {
         assign(p, p + strlen(p));
         return *this;
@@ -146,12 +150,13 @@ struct ArgStr : eastl::string8 {
         assign(x.mpBegin + position, x.mpBegin + position + min_alt(n, x.size() - position));
     }
     __forceinline ArgStr& eraseRange(unsigned position, unsigned n) {
-        n = min_alt(n, size() - position);
+        const unsigned len = min_alt(n, size() - position);
         char* pBegin = mpBegin + position;
-        char* pEnd = pBegin + n;
+        char* pEnd = mpBegin + (position + len);
         if (pBegin != pEnd) {
-            memmove(pBegin, pEnd, (unsigned)((mpEnd - pEnd) + 1));
-            mpEnd -= (pEnd - pBegin);
+            const unsigned tail = (unsigned)(mpEnd - pEnd);
+            memmove(pBegin, pEnd, tail + 1);
+            mpEnd = pBegin + tail;
         }
         return *this;
     }
@@ -159,7 +164,6 @@ struct ArgStr : eastl::string8 {
 
 struct LocalStr : ArgStr {
     __forceinline void AllocateSelf(uint32_t n) {
-        mpBegin = 0; mpEnd = 0; mpCapacity = 0;
         if (n > 1) {
             mpBegin = (char*)EASTL_allocator_allocate(n, g_allocName, 0, 0, g_allocFile, 0xd1);
             mpCapacity = mpBegin + n;
@@ -189,6 +193,14 @@ struct LocalStr : ArgStr {
         mpEnd = dst + (last - first);
         *mpEnd = 0;
     }
+    __forceinline LocalStr(const char* p) : ArgStr(NoInitTag()) {
+        mpBegin = 0; mpEnd = 0; mpCapacity = 0;
+        const char* pEnd = p + strlen(p);
+        uint32_t n = (uint32_t)(pEnd - p);
+        AllocateSelf(n + 1);
+        mpEnd = UninitCopyChars(p, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
     LocalStr() {}
     LocalStr(const eastl::string8& x);                  // 0x0057cb10
     LocalStr& operator=(const eastl::string8& x) {
@@ -199,6 +211,33 @@ struct LocalStr : ArgStr {
 
 struct TmpStr : ArgStr {
     TmpStr(const ArgStr& s, uint32_t pos, uint32_t n) : ArgStr(s, pos, n) {}
+};
+
+inline cArgInfo::cArgInfo() { mName.mpBegin = gEmptyString; mName.mpEnd = gEmptyString; mName.mpCapacity = gEmptyString + 1; }
+inline cArgInfo::~cArgInfo()
+{
+    if ((mName.mpCapacity - mName.mpBegin) > 1 && mName.mpBegin)
+        EASTL_allocator_deallocate(mName.mpBegin);
+}
+inline cOptionsSpec::cOptionsSpec()
+{
+    mName.mpBegin = gEmptyString; mName.mpEnd = gEmptyString; mName.mpCapacity = gEmptyString + 1;
+    mDescription.mpBegin = gEmptyString; mDescription.mpEnd = gEmptyString; mDescription.mpCapacity = gEmptyString + 1;
+    mArguments.mpBegin = 0; mArguments.mpEnd = 0; mArguments.mpCapacity = 0;
+}
+
+struct RetailOptionsSpec {
+    eastl::basic_string<char, eastl::allocator> mName;
+    eastl::basic_string<char, eastl::allocator> mDescription;
+    eastl::vector<cArgInfo, eastl::sp_vector_allocator> mArguments;
+    int mFlagToSet;
+
+    RetailOptionsSpec() {
+        mName.mpBegin = gEmptyString; mName.mpEnd = gEmptyString; mName.mpCapacity = gEmptyString + 1;
+        mDescription.mpBegin = gEmptyString; mDescription.mpEnd = gEmptyString; mDescription.mpCapacity = gEmptyString + 1;
+        mArguments.mpBegin = 0; mArguments.mpEnd = 0; mArguments.mpCapacity = 0;
+    }
+    ~RetailOptionsSpec() throw(); // 0x00429480
 };
 
 // Retail EA::ArgScript::cEnumSpec is 0x18 bytes (cEnumSpec.h has dev size 0x14, missing mEnumDescInfo at +0x14).
@@ -212,18 +251,29 @@ struct RetailEnumSpec {
             EASTL_allocator_deallocate(mName.mpBegin);
     }
 
-    RetailEnumSpec(const char* name, cEnumParseInfo* info, EnumValDesc* descInfo)
-        : mEnumInfo(info), mEnumDescInfo(descInfo) {
-        uint32_t n = (uint32_t)strlen(name);
+    __forceinline RetailEnumSpec(const char* name, cEnumParseInfo* info, EnumValDesc* descInfo) {
+        const char* pEnd = name + strlen(name);
+        uint32_t n = (uint32_t)(pEnd - name);
+        char* pBegin;
         if (n + 1 > 1) {
-            mName.mpBegin = (char*)EASTL_allocator_allocate(n + 1, g_allocName, 0, 0, g_allocFile, 0xd1);
-            mName.mpCapacity = mName.mpBegin + n + 1;
+            pBegin = (char*)EASTL_allocator_allocate((int)(pEnd - name) + 1, g_allocName, 0, 0, g_allocFile, 0xd1);
+            mName.mpCapacity = pBegin + n + 1;
         } else {
-            mName.mpBegin = gEmptyString;
+            pBegin = gEmptyString;
             mName.mpCapacity = gEmptyString + 1;
         }
-        mName.mpEnd = UninitCopyChars(name, name + n, mName.mpBegin);
+        mName.mpBegin = pBegin;
+        int za2 = (int)(uintptr_t)name;
+        int za3 = (int)(uintptr_t)name;
+        DoInsertValue(pBegin, (const char*)za3, (uint32_t)(pEnd - name));
+        const char* pEnd2 = pEnd + ((za2 + za3) - 2 * (int)(uintptr_t)name);
+        if (za2 & 0x100)
+            mName.mpEnd = pBegin + (pEnd2 - name);
+        else
+            mName.mpEnd = pBegin + (pEnd2 - name);
         *mName.mpEnd = 0;
+        mEnumInfo = info;
+        mEnumDescInfo = descInfo;
     }
     __forceinline RetailEnumSpec(const RetailEnumSpec& x) {
         mName.mpBegin = 0; mName.mpEnd = 0; mName.mpCapacity = 0;
@@ -259,6 +309,7 @@ struct RetailEnumVec {
     unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
     void DoInsertValue(RetailEnumSpec* pos, const RetailEnumSpec& v); // 0x0083a580
     void push_back(const RetailEnumSpec& v);                          // 0x0083a830
+    void DestroyRange(RetailEnumSpec* first, RetailEnumSpec* last);     // 0x0076e470
 };
 
 struct Vec2 {
@@ -297,6 +348,7 @@ struct ArgInfoVecCopy : ArgInfoVecBase {
 struct ArgInfoVector : ArgInfoVec {
     ArgInfoVector& operator=(const ArgInfoVector& x);
     void DoInsertValue(cArgInfo* pos, const cArgInfo& v); // 0x0083a3c0
+    void DestroyRange(cArgInfo* first, cArgInfo* last);     // 0x0076e430
 };
 
 bool __cdecl StrEqualI(const char*, const char*);                    // 0x00838760
@@ -463,11 +515,13 @@ static void ArgInfoVectorPushBack(ArgInfoVec* vec, const cArgInfo& v)
     }
 }
 
-static void ArgInfoVectorClear(ArgInfoVec* vec)
+static __forceinline void ArgInfoVectorClear(ArgInfoVec* vec)
 {
-    cArgInfo* pos = MoveArgInfoRange(vec->mpEnd, vec->mpEnd, vec->mpBegin);
-    FreeArgInfoRange(pos, vec->mpEnd);
-    vec->mpEnd = vec->mpBegin;
+    cArgInfo* first = vec->mpBegin;
+    cArgInfo* last = vec->mpEnd;
+    cArgInfo* pos = MoveArgInfoRange(last, vec->mpEnd, first);
+    static_cast<ArgInfoVector*>(vec)->DestroyRange(pos, vec->mpEnd);
+    vec->mpEnd -= (last - first);
 }
 
 static __forceinline RetailEnumSpec* UninitMoveEnumSpecs(RetailEnumSpec* first, RetailEnumSpec* last, RetailEnumSpec* dst)
@@ -514,10 +568,14 @@ static void EnumVecPushBack(RetailEnumVec* vec, const RetailEnumSpec& v)
     vec->push_back(v);
 }
 
-static void EnumVecClear(RetailEnumVec* vec)
+RetailEnumSpec* __cdecl CopyEnumSpecFwd(RetailEnumSpec* first, RetailEnumSpec* last, RetailEnumSpec* dst); // 0x00838ff0
+static __forceinline void EnumVecClear(RetailEnumVec* vec)
 {
-    DestroyEnumSpecRange(vec->mpBegin, vec->mpEnd, vec->mpBegin);
-    vec->mpEnd = vec->mpBegin;
+    RetailEnumSpec* first = vec->mpBegin;
+    RetailEnumSpec* last = vec->mpEnd;
+    RetailEnumSpec* pos = CopyEnumSpecFwd(last, vec->mpEnd, first);
+    vec->DestroyRange(pos, vec->mpEnd);
+    vec->mpEnd -= (last - first);
 }
 
 static __forceinline cOptionsSpec* UninitMoveOptionsRange(cOptionsSpec* first, cOptionsSpec* last, cOptionsSpec* dst)
@@ -873,6 +931,7 @@ void AddEnumDocs(eastl::string8* out, const char* prefix, RetailEnumVec* v, int 
 
 struct ArgSpecNoAlias {
     __declspec(noalias) tArgType ArgTypeFromNameNoAlias(const char* name) const throw(); // 0x008387c0
+    void FindNameAndTypeReadOnly(const eastl::string8& option, tArgType* typeOut, eastl::string8* nameOut) const; // 0x00839540
 };
 
 // @ 0x00839540
@@ -1628,100 +1687,155 @@ cOptionsSpec* OptionsSpecVec::erase(cOptionsSpec* first, cOptionsSpec* last)
     return first;
 }
 
+__declspec(noinline) void ArgSpecNoAlias::FindNameAndTypeReadOnly(const eastl::string8& option, tArgType* typeOut, eastl::string8* nameOut) const
+{
+    static_cast<ArgStr*>(nameOut)->AssignNoAlias(gStrG, gStrG);
+    const char* b = option.mpBegin;
+    if (b == option.mpEnd) {
+        *typeOut = EA::ArgScript::kTypeInvalid;
+        return;
+    }
+    if ((uint32_t)(option.mpEnd - b) > 1 && *b == '%') {
+        switch (b[1]) {
+        case 'f':
+        case 'g': *typeOut = EA::ArgScript::kTypeReal32; return;
+        case 'd': *typeOut = EA::ArgScript::kTypeInt32; return;
+        case 'b': *typeOut = EA::ArgScript::kTypeBool; return;
+        case 's': *typeOut = EA::ArgScript::kTypeCString; return;
+        }
+        *typeOut = EA::ArgScript::kTypeInvalid;
+    } else {
+        ArgStr stripped(option.mpBegin);
+        if (*stripped.mpBegin == '<' && stripped.mpEnd[-1] == '>') {
+            stripped.Erase((uint32_t)(stripped.mpEnd - stripped.mpBegin) - 1, 1);
+            stripped.Erase(0, 1);
+        }
+        char* begin = stripped.mpBegin;
+        char* end = stripped.mpEnd;
+        uint32_t len = (uint32_t)(end - begin);
+        if (len != 0) {
+            char* p = begin;
+            while (p != end && *p != ':') ++p;
+            if (p != end) {
+                uint32_t pos = (uint32_t)(p - begin);
+                if (pos != (uint32_t)-1) {
+                    uint32_t p2 = pos;
+                    static_cast<ArgStr*>(nameOut)->AssignNoAlias(begin, begin + min_alt(p2, (uint32_t)(end - begin)));
+                    stripped.AssignSelf(ArgStr(stripped, pos + 1, (uint32_t)-1));
+                }
+            }
+        }
+        *typeOut = ArgTypeFromNameNoAlias(stripped.mpBegin);
+    }
+}
+
 // @ 0x0083bcd0
 tArgSpecError cArgumentSpec::ConstructSpec(const char* name, ...)
 {
-    mBriefDescription.assign(name);
-    mFullDescription.assign("");
+    static_cast<ArgStr&>(mBriefDescription).AssignNoAlias(name, name + strlen(name));
+    static_cast<ArgStr&>(mFullDescription).AssignNoAlias("", "" + strlen(""));
     ArgInfoVectorClear(&mDefaultArguments);
-    mOptions.erase(mOptions.mpBegin, mOptions.mpEnd);
+    OptionsSpecVec* options = &mOptions;
+    options->erase(options->mpBegin, options->mpEnd);
     RetailEnumVec* enums = reinterpret_cast<RetailEnumVec*>(&mEnumSpecs);
     EnumVecClear(enums);
-    mErrorString.assign("no error");
+    static_cast<ArgStr&>(mErrorString).AssignNoAlias("no error", "no error" + strlen("no error"));
 
     va_list args;
     va_start(args, name);
-    const char* spec = va_arg(args, const char*);
     tArgSpecError result = EA::ArgScript::kSpecNoError;
 
-    while (spec) {
-        ArgStr line(spec);
+    for (const char* spec = va_arg(args, const char*); spec; spec = va_arg(args, const char*)) {
+        LocalStr line(spec);
         ArgStr word;
 
         if (!line.empty() && line[0] == ':') {
-            EnumVecPushBack(enums, RetailEnumSpec(line.c_str() + 1, va_arg(args, cEnumParseInfo*), 0));
-        } else if (!line.empty() && line[0] == '*') {
-            EnumVecPushBack(enums, RetailEnumSpec(line.c_str() + 1, 0, va_arg(args, EnumValDesc*)));
-        } else {
-            word = SplitFirstToken(line, kTokenDelims);
-
-            cOptionsSpec option;
-            ArgInfoVec* pArgs;
-            bool isOption;
-
-            if (!word.empty() && word[0] == '-' && isalpha((unsigned char)word[1])) {
-                isOption = true;
-                if (word.back() == '^') {
-                    word.eraseRange(word.size() - 1, 1);
-                    option.mFlagToSet = va_arg(args, int);
-                } else {
-                    option.mFlagToSet = -1;
-                }
-                static_cast<ArgStr&>(option.mName).assignSub(word, 1, ArgStr::npos);
-                word = SplitFirstToken(line, kTokenDelims);
-                pArgs = &option.mArguments;
-            } else {
-                pArgs = &mDefaultArguments;
-                isOption = false;
-            }
-
-            int optionalDepth = 0;
-            int lastDepth = 0;
-            while (!word.empty()) {
-                if (_stricmp(word.c_str(), "...") == 0) {
-                    if (!line.empty() || pArgs->empty())
-                        return EA::ArgScript::kSpecEllipsisError;
-                    pArgs->mpEnd[-1].mType = (tArgType)(pArgs->mpEnd[-1].mType | 0xc000);
-                    word = SplitFirstToken(line, kTokenDelims);
-                    continue;
-                }
-
-                cArgInfo argInfo;
-                if (word[0] == '[') {
-                    ++optionalDepth;
-                    word.eraseRange(0, 1);
-                }
-                argInfo.mIsDependent = (optionalDepth == lastDepth);
-                while (!word.empty() && word.back() == ']') {
-                    --optionalDepth;
-                    word.eraseRange(word.size() - 1, 1);
-                }
-                argInfo.mLocation = va_arg(args, void*);
-                if (word.back() == '^') {
-                    word.eraseRange(word.size() - 1, 1);
-                    argInfo.mFlagToSet = va_arg(args, int);
-                } else {
-                    argInfo.mFlagToSet = -1;
-                }
-                FindNameAndTypeFromOption(word, &argInfo.mType, &argInfo.mName);
-                if (argInfo.mType == EA::ArgScript::kTypeInvalid)
-                    result = EA::ArgScript::kSpecUnknownType;
-                ArgInfoVectorPushBack(pArgs, argInfo);
-                lastDepth = optionalDepth;
-                word = SplitFirstToken(line, kTokenDelims);
-            }
-            if (optionalDepth != 0)
-                return EA::ArgScript::kSpecUnbalancedBrackets;
-
-            ArgStr description(va_arg(args, const char*));
-            if (isOption) {
-                static_cast<ArgStr&>(option.mDescription) = description;
-                OptionsVecPushBack(&mOptions, option);
-            } else {
-                static_cast<ArgStr&>(mFullDescription) += description;
-            }
+            cEnumParseInfo* info = va_arg(args, cEnumParseInfo*);
+            enums->push_back(RetailEnumSpec(line.c_str() + 1, info, 0));
+            continue;
         }
-        spec = va_arg(args, const char*);
+        if (!line.empty() && line[0] == '*') {
+            EnumValDesc* desc = va_arg(args, EnumValDesc*);
+            enums->push_back(RetailEnumSpec(line.c_str() + 1, 0, desc));
+            continue;
+        }
+        word = SplitFirstToken(line, kTokenDelims);
+
+        RetailOptionsSpec option;
+        ArgInfoVec* pArgs;
+        bool isOption;
+
+        isOption = (!word.empty() && word[0] == '-' && isalpha((unsigned char)word[1]));
+        switch ((int)isOption) {
+        case 0:
+            pArgs = &mDefaultArguments;
+            break;
+        default:
+            if (word.back() == '^') {
+                word.eraseRange(word.size() - 1, 1);
+                option.mFlagToSet = va_arg(args, int);
+            } else {
+                option.mFlagToSet = -1;
+            }
+            static_cast<ArgStr&>(option.mName).assignSub(word, 1, ArgStr::npos);
+            word = SplitFirstToken(line, kTokenDelims);
+            pArgs = &option.mArguments;
+            break;
+        }
+
+        int optionalDepth = 0;
+        int lastDepth = 0;
+        while (!word.empty()) {
+            if (_stricmp(word.c_str(), "...") == 0) {
+                if (!line.empty())
+                    return EA::ArgScript::kSpecEllipsisError;
+                if (pArgs->empty())
+                    return EA::ArgScript::kSpecEllipsisError;
+                pArgs->mpEnd[-1].mType = (tArgType)(pArgs->mpEnd[-1].mType | 0xc000);
+                word = SplitFirstToken(line, kTokenDelims);
+                continue;
+            }
+
+            cArgInfo argInfo;
+            if (word[0] == '[') {
+                ++optionalDepth;
+                word.eraseRange(0, 1);
+            }
+            argInfo.mIsDependent = (optionalDepth == lastDepth);
+            while (!word.empty() && word.back() == ']') {
+                --optionalDepth;
+                word.eraseRange(word.size() - 1, 1);
+            }
+            argInfo.mLocation = va_arg(args, void*);
+            if (word.back() == '^') {
+                word.eraseRange(word.size() - 1, 1);
+                argInfo.mFlagToSet = va_arg(args, int);
+            } else {
+                argInfo.mFlagToSet = -1;
+            }
+            reinterpret_cast<const ArgSpecNoAlias*>(this)->FindNameAndTypeReadOnly(word, &argInfo.mType, &argInfo.mName);
+            if (argInfo.mType == EA::ArgScript::kTypeInvalid)
+                result = EA::ArgScript::kSpecUnknownType;
+            ArgInfoVectorPushBack(pArgs, argInfo);
+            lastDepth = optionalDepth;
+            word = SplitFirstToken(line, kTokenDelims);
+        }
+        if (optionalDepth != 0) {
+            result = EA::ArgScript::kSpecUnbalancedBrackets;
+            break;
+        }
+
+        const char* pDesc = va_arg(args, const char*);
+        LocalStr description(pDesc);
+        if (isOption) {
+            if ((uintptr_t)pDesc & 0x100)
+                static_cast<ArgStr&>(option.mDescription) = description;
+            else
+                static_cast<ArgStr&>(option.mDescription) = description;
+            static_cast<OptionsVector*>(&mOptions)->push_back(*reinterpret_cast<const cOptionsSpec*>(&option));
+        } else {
+            static_cast<ArgStr&>(mFullDescription).AppendRange(description.mpBegin, description.mpEnd);
+        }
     }
     return result;
 }

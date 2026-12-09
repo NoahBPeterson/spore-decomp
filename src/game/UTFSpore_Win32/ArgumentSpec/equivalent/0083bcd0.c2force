@@ -1,0 +1,29 @@
+# 0x0083bcd0: c2's choices that make cl 15.00 build retail's bytes from ArgumentSpec.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ local783 ecx
+reg ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ local1355 ecx
+reg ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ pEnd#1 ecx
+reg ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ t2115#1 ebx
+reg ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ t2188 ebx
+reg ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ t2147 ebp
+reg ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ pBegin#5 ebp
+reg ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ pEnd#7 eax
+reg ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ result ebp
+scratch ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ t88 eax
+scratch ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ t148 eax
+scratch ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ t638 eax
+scratch ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ t589 eax
+scratch ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ t2091 edx
+order ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ 8 2 < 1
+order ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ 15 6 < 9
+order ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ 23 6 < 9
+order ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ 55 4 < 2
+order ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ 59 4 < 2
+order ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ 32 4 < 2
+corder ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ $T7992 < $T7989
+swap ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ 115
+swap ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ 124
+swap ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ 162
+spill ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ args#9
+spill ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ _imp__memmove
+spill ?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ k1
