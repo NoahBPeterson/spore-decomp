@@ -32,6 +32,7 @@ extern "C" char g_145c748[];
 #include "SP/cCityData.h"
 #include "cRefObject.h"
 #include "EA/IO/IStream.h"
+#include "EA/IO/StreamAdapter.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/Server.h"
 
@@ -77,18 +78,6 @@ public:
 namespace EA {
 namespace Messaging {
 Server* GetServer(); // 0x00883860
-}
-}
-namespace EA {
-namespace IO {
-bool WriteUint32(EA::IO::IStream* pStream, const uint32_t* pValue, int32_t nCount,
-                 int32_t nFlags); // 0x0093aa70
-}
-}
-namespace EA {
-namespace IO {
-bool WriteUint64(EA::IO::IStream* pStream, const uint64_t* pValue, int32_t nCount,
-                 int32_t nFlags); // 0x0093ab10
 }
 }
 template <class T>
@@ -739,8 +728,6 @@ void* __cdecl FUN_00f473a0(uint32 size, const char* name, int, int, const char* 
 void __cdecl FUN_011e07ef(void (*fn)());
 uint32 __cdecl FUN_011e08d0(uint32 hi, uint32 lo, int sh);
 void  __cdecl FUN_011e06e0(uint32* out, int sh);   // returns edx:eax
-char __cdecl FUN_0093aa70(void* stream, const void* p, int n, int e);
-char __cdecl FUN_0093ab10(void* stream, const void* p, int n, int e);
 extern uint32 g_regNodeGuard;   // 0x0167bbdc
 typedef void (__cdecl* VtFn)(void*, uint8);
 
@@ -920,8 +907,7 @@ struct RegNodeThunk {
 };
 struct cSaveNode {
     uint32 pad00[4];     // +0x00
-    uint32 key0;         // +0x10
-    uint32 key1;         // +0x14
+    uint64_t key;        // +0x10
     void*  mpObj;        // +0x18
 };
 struct cSaveTreeHdr {
@@ -2347,8 +2333,6 @@ void __cdecl FUN_00b02830(void** first, int, int, int, void* v, const float* pos
 
 // ---- items of slice s00b05980 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void*  FUN_00b3d300(void* obj);                               // SP::NounManager(obj)
-extern "C" void   FUN_0093a780(void* dst, void* count, int n, int c);    // ReadInt32
-extern "C" void   FUN_0093a800(void* dst, void* val, int n, int c);      // ReadXXX
 extern "C" void   FUN_00537dc0(void* self, void* other);                 // cSPTransform::operator=
 extern "C" void*  FUN_00b027f0(void* first, void* last, void* dst);      // move-back 0x20 elems
 extern "C" void*  FUN_00b027b0(void* first, void* last, void* dst);      // construct-copy range
@@ -2438,7 +2422,12 @@ struct NounMgr_s00b0_5980 {
 struct CTreeData {
     void* ctor();   // 0xb01770
 };
-struct Pair { void* a; void* b; };
+struct Pair {
+    union {
+        uint64_t q;
+        struct { void* a; void* b; };
+    };
+};
 struct Rec3 { void* a; void* b; void* c; };
 struct EffectOwner {
     bool F06810(uint32_t key);
@@ -5806,20 +5795,19 @@ void RegNodeThunk::M3550()
 }
 
 // @ 0x00b035b0
-void __cdecl FUN_00b035b0(void* ar, cSaveTreeHdr* hdr)
+void __cdecl FUN_00b035b0(cOutStream* ar, cSaveTreeHdr* hdr)
 {
     uint32 key = hdr->firstKey;
-    void* r = ((void*(__thiscall*)(void*))*(void**)(*(int*)ar + 0x20))(ar);
-    void* st = ((void*(__thiscall*)(void*))*(void**)(*(int*)r + 0x18))(r);
-    FUN_0093aa70(st, &key, 1, 0);
+    IAVIStream* r = ar->GetIO();
+    EA::IO::IStream* st = r->GetStream();
+    EA::IO::WriteUint32(st, &key, 1, 0);
     cSaveNode* it  = (cSaveNode*)hdr->mpFirst;
     cSaveNode* end = (cSaveNode*)((char*)hdr + 4);
     for (; it != end; it = (cSaveNode*)FUN_00921580(it)) {
-        r = ((void*(__thiscall*)(void*))*(void**)(*(int*)ar + 0x20))(ar);
-        uint32 v0 = it->key0;
-        uint32 v1 = it->key1;
-        st = ((void*(__thiscall*)(void*))*(void**)(*(int*)r + 0x18))(r);
-        FUN_0093ab10(st, &v0, 1, 0);
+        r = ar->GetIO();
+        uint64_t v0 = it->key;
+        st = r->GetStream();
+        EA::IO::WriteUint64(st, &v0, 1, 0);
         ((void(__thiscall*)(void*))*(void**)(*(int*)ar + 0x1c))(ar);
         void* p = it->mpObj;
         uint32 res = 0;
@@ -7098,7 +7086,7 @@ void* RefVec::F05d80(void* pos)
 }
 
 // @ 0x00b05fa0
-void FUN_00b05fa0(int* src, int* tree)
+void FUN_00b05fa0(cOutStream* src, int* tree)
 {
     Tree* t = (Tree*)tree;
     t->reset((void*)tree[3]);
@@ -7109,16 +7097,14 @@ void FUN_00b05fa0(int* src, int* tree)
     *((uint8_t*)tree + 0x10) = 0;
     tree[5] = 0;
 
-    uint32_t count = 0;
-    void* q = vc_p(vc_p(src, 0x20), 0x18);
-    FUN_0093a780(q, &count, 1, 0);
+    int32_t count = 0;
+    EA::IO::ReadInt32(src->GetIO()->GetStream(), &count, 1, 0);
 
-    uint32_t i = 0;
+    int32_t i = 0;
     while (i < count) {
         void* obj = 0;
-        void* s = vc_p(vc_p(src, 0x20), 0x18);
         Pair val;
-        FUN_0093a800(s, &val, 1, 0);
+        EA::IO::ReadUint64(src->GetIO()->GetStream(), &val.q, 1, 0);
         vc_v(src, 0x1c);
         if (obj != 0) { void* h = obj; obj = 0; vc_v(h, 4); }
         vc_vp(src, 0x28, (void*)0x02e9688e);
