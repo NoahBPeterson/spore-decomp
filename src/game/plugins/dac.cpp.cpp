@@ -49,13 +49,13 @@ struct Ctx {
 // ---- items of slice s0113baf0 end
 
 // ---- items of slice s0113cea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint8_t  g_16e6306;                  // 0x16e6306  index into g_16e6320
-extern void*    g_16e6308[];                // 0x16e6308  [device]
-extern float    g_16e6320[];                // 0x16e6320  [rate]
-extern uint8_t  g_16e633c;                  // 0x16e633c  number of devices
-extern float    g_14c2f6c[];                // 0x14c2f6c  allowed sample rates (22050...)
-extern int      g_14c2f88[];                // 0x14c2f88  device ordinal table
-extern uint8_t  g_14c2fa0[];                // 0x14c2fa0  [ordinal] -> max channels
+uint8_t gSampleRateCount;                   // how many entries of gSupportedSampleRates are valid
+void*   gSupportedDeviceOrdinals[6];        // device ordinals that opened, in probe order
+float   gSupportedSampleRates[7];           // sample rates the device accepted
+uint8_t gSupportedDeviceCount;              // how many entries of gSupportedDeviceOrdinals are valid
+extern const float   kCandidateSampleRates[7] = { 22050.0f, 24000.0f, 32000.0f, 44100.0f, 48000.0f, 0.0f, 0.0f };
+extern const int     kCandidateDeviceOrdinals[6] = { 0, 1, 2, 3, 0, 0 };
+extern const uint8_t kMaxChannelsByOrdinal[6] = { 1, 2, 4, 6, 8, 2 };
 extern uint8_t  g_14f8eb4[];                // 0x14f8eb4  DirectSound GUID
 extern "C" void* __stdcall GetForegroundWindow();
 extern "C" void* __stdcall GetDesktopWindow();
@@ -131,20 +131,20 @@ void Ctx_s0113_cea0::FUN_0113d7b0()
     ((uint32_t*)desc)[0] = 0x60;
     uint8_t* buf = (uint8_t*)P(this, 0x48);
     int r = ((int(__stdcall*)(void*, void*))((void**)buf)[4])(buf, desc);
-    g_16e633c = 0;
+    gSupportedDeviceCount = 0;
     if (r < 0) {
-        g_16e6306 = 0;
+        gSampleRateCount = 0;
         B(this, 0x44) = 0;
         return;
     }
     uint8_t maxCh = 0;
     for (int i = 0; i < 6; i++) {
-        int ord = g_14c2f88[i];
-        uint8_t mc = g_14c2fa0[ord];
+        int ord = kCandidateDeviceOrdinals[i];
+        uint8_t mc = kMaxChannelsByOrdinal[ord];
         if (((Ctx_s0113_cea0*)this)->FUN_0113d3a0(mc, 0xac44, 0)) {
             if (maxCh < mc) maxCh = mc;
-            uint32_t idx = g_16e633c++;
-            g_16e6308[idx] = (void*)ord;
+            uint32_t idx = gSupportedDeviceCount++;
+            gSupportedDeviceOrdinals[idx] = (void*)ord;
             void* p = P(this, 0x50);
             if (p) { Release(p); W(this, 0x50) = 0; }
             p = P(this, 0x4c);
@@ -153,13 +153,13 @@ void Ctx_s0113_cea0::FUN_0113d7b0()
     }
     float lo = (float)(int)((uint32_t*)desc)[1];
     float hi = (float)(int)((uint32_t*)desc)[2];
-    g_16e6306 = 0;
+    gSampleRateCount = 0;
     for (int i = 0; i < 7; i++) {
-        float rate = g_14c2f6c[i];
+        float rate = kCandidateSampleRates[i];
         if (!(rate < lo) && !(hi < rate)) {
             if (((Ctx_s0113_cea0*)this)->FUN_0113d3a0(maxCh, (int)rate, 0)) {
-                uint32_t idx = g_16e6306++;
-                g_16e6320[idx] = rate;
+                uint32_t idx = gSampleRateCount++;
+                gSupportedSampleRates[idx] = rate;
                 void* p = P(this, 0x50);
                 if (p) { Release(p); W(this, 0x50) = 0; }
                 p = P(this, 0x4c);
