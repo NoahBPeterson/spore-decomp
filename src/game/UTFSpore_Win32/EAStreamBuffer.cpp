@@ -337,7 +337,7 @@ int StreamBuffer::Read(void* pData, size_t nSize)
                 mnPositionExternal += read;
                 remaining -= read;
             }
-            goto done;
+            break;
         }
         read = mpStream->Read(mpReadBuffer, mnReadBufferSize);
         if (read == -1) {
@@ -362,7 +362,6 @@ int StreamBuffer::Read(void* pData, size_t nSize)
         if (remaining == 0)
             return (int)nSize;
     }
-done:
     return (int)(nSize - remaining);
 }
 }}  // namespace EA::IO
