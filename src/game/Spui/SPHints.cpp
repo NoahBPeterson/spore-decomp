@@ -9,6 +9,7 @@
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cString.h"
 #include "cSPUILayout.h"
+#include "Spui/cUIHints.h"
 
 using EA::ResourceMan::Key;
 using SP::cString;
@@ -158,10 +159,6 @@ struct ImageRef {
   ~ImageRef() { if (p) p->Release(); }
 };
 
-struct IWinProcBase {
-  unsigned int mVtbl;
-};
-
 struct IWindowOps {
   virtual void s0();
   virtual void s1();
@@ -228,7 +225,7 @@ struct IWindowOps {
   virtual void s62();
   virtual void s63();
   virtual void s64();
-  virtual void AddWinProc(IWinProcBase* proc);        // 65 (+0x104)
+  virtual void AddWinProc(EA::UTFWin::IWinProc* proc);        // 65 (+0x104)
 };
 
 struct Rect4 {
@@ -360,16 +357,6 @@ struct HintRef {
   }
 };
 
-struct HintVec {
-  cHint** mpBegin;
-  cHint** mpEnd;
-  cHint** mpCapacity;
-
-  void Reserve(unsigned n);                                      // 0x00646c00
-  void DoInsertValue(cHint** pos, HintRef<cHint>* v);            // 0x0067b370
-  void DestroyRange(cHint** a, cHint** b);                       // 0x00a693f0
-  cHint** erase(cHint** first, cHint** last);
-};
 
 cHint** __cdecl MoveHintRefs(
     cHint** last, cHint** end, cHint** first); // 0x00d3b3c0
@@ -428,56 +415,18 @@ struct PtrVec {
   void DoInsertValue(void** pPos, void** pValue);
 };
 
-struct cUIHintsBase0 {
-  unsigned int mBase[2];
-};
+// Copies a rectangle side by side (EA::RectT has no assignment operator of its own).
+inline EA::RectT<float>& AssignRect(EA::RectT<float>& dst, const EA::RectT<float>& src) {
+  dst.mLeft = src.mLeft;
+  dst.mTop = src.mTop;
+  dst.mRight = src.mRight;
+  dst.mBottom = src.mBottom;
+  return dst;
+}
 
-class cUIHints : public cUIHintsBase0, public IWinProcBase {
- public:
-  IHintConditionProc** mCondBegin; // +0x0c
-  IHintConditionProc** mCondEnd;   // +0x10
-  unsigned int mCondCap;           // +0x14
-  unsigned int mCondAlloc[2];      // +0x18
-  HintVec mHintList;               // +0x20
-  unsigned int mHintAlloc[2];      // +0x2c
-  float mLastUpdateTime;           // +0x34
-  float mLastHintTime;             // +0x38
-  cSPUILayout* mpLayout;           // +0x3c
-  float mFlashTime;                // +0x40
-  float mOriginalFlash;            // +0x44
-  unsigned int mState;             // +0x48
-  cHint* mCur;                     // +0x4c
-  float mF50;                      // +0x50
-  unsigned int mV54;               // +0x54
-  Rect4 mIconArea;                 // +0x58
-
-  cHint* FindHint(int id);                            // 0x0067aee0
-  bool All(HintConditionVector* v);                   // 0x0067af10
-  bool Any(HintConditionVector* v);
-  bool Check(cHint* h);
-  bool CheckConditions(cHint* pHint);                 // 0x0067afd0
-  bool TestAllConditions(const HintConditionVector& conditions);
-  bool TestNoConditions(const HintConditionVector& conditions);
-  bool CheckCancelList(HintConditionVector* pVec);    // 0x0067af10
-  IWindowOps* FindHintWin(int id) {
-    return reinterpret_cast<IWindowOps*>(mpLayout->FindWindowByID(static_cast<unsigned int>(id), true));
-  }
-  __declspec(noinline) char ParseHints();             // 0x0067b4c0
-  void InitHints();                                   // 0x0067ba10
-  void Destroy2();                                    // 0x0067bb80
-  IWindowOps* GetFlashParent();                       // 0x0067acc0
-  void SetVisibility(bool show, cHint* h);            // 0x0067bc30
-  __declspec(noinline) void UpdateHints(char b, char c); // 0x0067c350
-  void Next(int a, char b);                           // 0x0067c3b0
-  int SetFlag(char a, int b);                         // 0x0067c420
-  void UpdateHintTimers(float dt);                    // 0x0067c450
-  void UpdateVisibleHint(cHint* pHint, float dt);     // 0x0067ad00
-  void ActivateHint(unsigned int id);                 // 0x0067c830
-  void SetHintState(unsigned int id, bool active);    // 0x0067c8c0
-  void Update();                                      // 0x0067c960
-  void Refresh();                                     // 0x0067c9b0
-  void AddCondition(void* pCondition);                // 0x0067ca50
-};
+IWindowOps* cUIHints::FindHintWin(int id) {
+  return reinterpret_cast<IWindowOps*>(mpLayout->FindWindowByID(static_cast<unsigned int>(id), true));
+}
 
 struct cUIHintsUpdateRet {
   int UpdateHints(char b, char c); // 0x0067c350
@@ -776,7 +725,7 @@ void cUIHints::InitHints() {
   if (w) w->AddWinProc(this);
   mpLayout->SetVisibility(false);
   w = FindHintWin(0x5244c08);
-  mIconArea = *reinterpret_cast<Rect4*>(w->GetArea());
+  AssignRect(mIconArea, *reinterpret_cast<EA::RectT<float>*>(w->GetArea()));
   w = FindHintWin(0x5246048);
   if (w) {
     float* r = w->GetArea();
@@ -904,7 +853,7 @@ void cUIHints::SetVisibility(bool show, cHint* h) {
         y->SetImage(img.p);
       }
       w5->InvalidateLayout();
-      w5->SetArea(&mIconArea.l);
+      w5->SetArea(&mIconArea.mLeft);
       f10 += 3.0f;
       float* rr = w1->GetArea();
       float mid = (rr[3] + rr[1]) * 0.5f;
@@ -912,12 +861,12 @@ void cUIHints::SetVisibility(bool show, cHint* h) {
       w5->SetPhysicalPosition(f10, mid - (r5[3] - r5[1]) * 0.5f);
       if (fp) {
         float* fr = fp->GetArea();
-        float t = ((fr[3] - fr[1]) * (mIconArea.r - mIconArea.l) * 0.5f) / (fr[2] - fr[0]);
-        float cy = (mIconArea.b + mIconArea.t) * 0.5f;
+        float t = ((fr[3] - fr[1]) * (mIconArea.mRight - mIconArea.mLeft) * 0.5f) / (fr[2] - fr[0]);
+        float cy = (mIconArea.mBottom + mIconArea.mTop) * 0.5f;
         Rect4 rc;
         rc.t = cy - t;
         rc.l = f10;
-        rc.r = (mIconArea.r - mIconArea.l) + f10;
+        rc.r = (mIconArea.mRight - mIconArea.mLeft) + f10;
         rc.b = cy + t;
         w5->SetArea(&rc.l);
       }
@@ -982,7 +931,7 @@ void cUIHints::Next(int a, char b) {
 }
 
 // @ 0x0067c420
-int cUIHints::SetFlag(char a, int b) {
+int cUIHints::SetEnabled(char a, int b) {
   unsigned old = mState;
   if (old > 2) return static_cast<int>(old);
   if (a != 0) {
@@ -1127,7 +1076,7 @@ void DisableAllHints() {
 }
 
 // @ 0x0067c830
-void cUIHints::ActivateHint(unsigned int id) {
+void cUIHints::TriggerHint(unsigned int id) {
   cHint** pCurrent = mHintList.mpBegin;
   cHint** pRangeEnd = mHintList.mpEnd;
   cHint* pHint = 0;
@@ -1161,7 +1110,7 @@ static __forceinline void ClearCurrentHint_0067c8c0(cUIHints* self, bool reset) 
 }
 
 // @ 0x0067c8c0
-void cUIHints::SetHintState(unsigned int id, bool active) {
+void cUIHints::UnTriggerHint(unsigned int id, bool active) {
   cHint** pCurrent = mHintList.mpBegin;
   cHint** pRangeEnd = mHintList.mpEnd;
   while (pCurrent != pRangeEnd) {
