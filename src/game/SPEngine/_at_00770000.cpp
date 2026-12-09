@@ -20,6 +20,7 @@ extern "C" char g_140e698[];
 #include "SP/cShaderBase.h"
 #include "SP/cTextureInstance.h"
 #include "SP/cViewer.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "SP/cILayer.h"
 #include "EA/RefCountTemplate.h"
 #include <math.h>
@@ -1155,11 +1156,6 @@ extern float* g_lights0;   // 0x16f8914
 extern float  g_1632e28, g_1632e2c, g_1632e30, g_1632e34;  // 0x1632e28
 extern void* g_vtbl_13ef094;  // 0x13ef094
 extern void* g_vtbl_140e878;  // 0x140e878
-extern "C" void* __cdecl FUN_00f473d0(unsigned size, unsigned align, unsigned a, const char* name,
-                                      unsigned b, unsigned c, const char* file, unsigned line); // 0x00f473d0
-extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b,
-                                      const char* file, int line); // 0x00f473a0
-extern "C" void  __cdecl FUN_00f47380(void* p); // 0x00f47380
 extern const char kAllocName[]; // 0x013eb8a4  "Graphics"
 extern const char kAllocFile[]; // 0x013ebb38  ".../EASTL/allocator.h"
 extern "C" void* __cdecl FUN_00706ab0(const void* first, const void* last, void* dst);      // 0x00706ab0
@@ -3209,12 +3205,12 @@ void Vec4Vector::DoInsertValues(Vec4* pos, unsigned n, const Vec4* value)
             newCap = 1;
         if (newCap <= oldCount + n)
             newCap = oldCount + n;
-        Vec4* buf = newCap ? (Vec4*)FUN_00f473a0(newCap * 16, kAllocName, 0, 0, kAllocFile, 0xd1) : 0;
+        Vec4* buf = newCap ? (Vec4*)operator new[](newCap * 16, kAllocName, 0, 0, kAllocFile, 0xd1) : 0;
         Vec4* mid = (Vec4*)FUN_0047c1c0(begin, pos, buf);
         FUN_0047cae0(mid, n, value, pos);
         Vec4* newEnd = (Vec4*)FUN_0047c1c0(pos, end, mid + n);
         if (begin && begin != this->fixedBuf)
-            FUN_00f47380(begin);
+            operator delete[](begin);
         this->begin = buf;
         this->end = newEnd;
         this->cap = buf + newCap;
@@ -3246,7 +3242,7 @@ void Vec4Vector::DoInsertValues(Vec4* pos, unsigned n, const Vec4* value)
 // @ 0x0077d6c0
 void* __stdcall FUN_0077d6c0(unsigned n, const void* first, const void* last)
 {
-    void* p = n ? FUN_00f473d0(n << 4, 0x10, 0, kAllocName, 0, 0, kAllocFile, 0xe5) : 0;
+    void* p = n ? operator new[](n << 4, 0x10, 0, kAllocName, 0, 0, kAllocFile, 0xe5) : 0;
     FUN_00706ab0(first, last, p);
     return p;
 }
@@ -3258,7 +3254,7 @@ void* __cdecl FUN_0077d710(DescObj* desc)
     if (kind == 0x200)
         return 0;
     if (kind != 0x20d) {
-        KindObj* obj = (KindObj*)FUN_00f473a0((unsigned)desc->size + 0xc, kAllocName, 0, 0, 0, 0);
+        KindObj* obj = (KindObj*)operator new[]((unsigned)desc->size + 0xc, kAllocName, 0, 0, 0, 0);
         if (obj) {
             obj->payload = 0;
             obj->vtbl = &g_vtbl_13ef094;
@@ -3270,7 +3266,7 @@ void* __cdecl FUN_0077d710(DescObj* desc)
         return obj;
     }
     void* src = desc->data;
-    KindObj* obj = (KindObj*)FUN_00f473a0(0x70, kAllocName, 0, 0, 0, 0);
+    KindObj* obj = (KindObj*)operator new[](0x70, kAllocName, 0, 0, 0, 0);
     if (obj)
         obj = (KindObj*)FUN_0040d010(obj, 0);
     ((WireObj*)((char*)obj + 0xc))->CopyWire((const WireObj*)src);
