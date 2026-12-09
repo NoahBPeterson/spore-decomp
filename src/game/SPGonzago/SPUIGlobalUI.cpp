@@ -10,6 +10,8 @@ extern "C" char g_147f17c[];
 extern "C" char g_147f198[];
 
 #include "EA/Messaging/HandlerHelpers.h"
+#include "EA/Stopwatch.h"
+#include <new>
 #include "SP/GameMode.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -719,8 +721,6 @@ extern "C" void* __cdecl FUN_00810620();
 extern "C" float __cdecl FUN_00805080();
 extern "C" void  __cdecl FUN_006b5770();
 extern "C" void  __cdecl FUN_006b5240();
-extern "C" void  __cdecl FUN_0093a560();
-extern "C" void  __cdecl FUN_0093a1a0();
 extern "C" void  __cdecl FUN_00808230(void* obj, void* p);   // 0x808230 (cdecl, 2 args)
 extern "C" double __cdecl cos(double);
 extern "C" void* __stdcall FUN_00805070(uint32_t tag);     // 0x00805070 curator lookup
@@ -773,6 +773,9 @@ struct WinObj {
     const unsigned int*       mpHandlerIds;     // +0x18
     unsigned int              mHandlerIdCount;  // +0x1c
     int                       mHandlerPriority; // +0x20
+    void*                     mpArg24;          // +0x24
+    EA::Stopwatch             mStopwatch28;     // +0x28
+    EA::Stopwatch             mStopwatch40;     // +0x40
 };
 struct PodObj { void* Copy(void* o); };
 struct NetObj {
@@ -797,14 +800,6 @@ struct SPUILayout {
     void* FindWindowByID(void* id, int a);
     void  SetVisibility(void* v);
     char  IsVisible();
-};
-struct StopwatchObj {
-    void  FUN_0093a560(int units, int start);   // EA::Stopwatch::Stopwatch
-    void  FUN_0093a1a0(int units);              // EA::Stopwatch::SetUnits
-    uint64_t mnStartTime;                       // +0x00
-    uint64_t mnTotalElapsedTime;                // +0x08
-    int      mnUnits;                           // +0x10
-    float    mfCyclesToUnitsCoefficient;        // +0x14
 };
 struct RefObj1 { virtual void v0(); virtual void Release(); };                 // Release = vtable+4
 struct RefObj2 { virtual void v0(); virtual void v1(); virtual void Release(); }; // Release = vtable+8
@@ -1112,13 +1107,13 @@ void* WinObj::Ctor(void* arg)
     *(void**)((char*)self + 0x1c) = 0;
     *(void**)((char*)self + 0x20) = 0;
     *(void**)((char*)self + 0x24) = 0;
-    ((StopwatchObj*)((char*)self + 0x28))->FUN_0093a560(0, 0);
-    ((StopwatchObj*)((char*)self + 0x40))->FUN_0093a560(0, 0);
+    new (&mStopwatch28) EA::Stopwatch(0, false);
+    new (&mStopwatch40) EA::Stopwatch(0, false);
     *(void**)((char*)self + 0x58) = 0;
     *(void**)((char*)self + 0x5c) = arg;
     sWinProcInstance = self;
-    ((StopwatchObj*)((char*)self + 0x28))->FUN_0093a1a0(4);
-    ((StopwatchObj*)((char*)self + 0x40))->FUN_0093a1a0(4);
+    mStopwatch28.SetUnits(4);
+    mStopwatch40.SetUnits(4);
     void* ms = SP_MessageServer();
     *(void**)((char*)self + 0x10) = ms;
     *(void**)((char*)self + 0x14) = (char*)self + 4;
