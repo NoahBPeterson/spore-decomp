@@ -3,23 +3,21 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Variant.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long __cdecl _InterlockedIncrement(volatile long*);
-extern float g_defaultFloat;     // 0x015d1168
+extern float g_defaultFloat;     // 0x015d1168: the value GetFloat returns for a Variant that holds no float
 #pragma intrinsic(_InterlockedIncrement)
 
-// ---- items of slice s0041e730 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_defaultFloat;     // 0x015d1168
-struct Property {
-    char* data; unsigned pad[3]; unsigned short flags; unsigned short type;   // flags 0x10, type 0x12
-    void* GetStorage() { if (flags & 0x30) { return data; } else if (type) return this; return 0; }
-    bool* GetBool();
-    int* GetInt();
-    unsigned* GetUInt();
-    float* GetFloat();
-};
-// ---- items of slice s0041e730 end
+// The Variant's value storage: the pointed-to array for C-array and raw-pointer variants, else the inline value
+// (null for an undefined variant). Inlined into each typed accessor.
+static inline const void* VariantStorage(const EA::Variant* v)
+{
+    if (v->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) { return v->mPointer.mpData; }
+    else if (v->mTypeId) return v;
+    return 0;
+}
 
 // ---- items of slice s00432830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedExchange(long volatile* target, long value);
@@ -38,9 +36,9 @@ public:
 // ---- items of slice s00432830 end
 
 // @ 0x0041ea70
-float* Property::GetFloat()
+float* EA::Variant::GetFloat() const
 {
-    if (type == 13 || type == 0x10) { return (float*)GetStorage(); }
+    if (mTypeId == kTypeFloat || mTypeId == kTypeVoid) { return (float*)VariantStorage(this); }
     return &g_defaultFloat;
 }
 
