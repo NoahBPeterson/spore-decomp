@@ -5162,57 +5162,57 @@ void cUIMissionButton::SetTracked()
 
     // ---- window 0x519cac8: title text ----
     t = FIND_WIN(SPTR(self, 0x18), 0x519cac8);
-    if (t == 0) goto L_wnd_f3ec;
-    VC2(void, t, 0x7c, int, 2, int, 1);
-    FR(0x2c) = 0;   // wstring at 0x2c (begin), 0x30 (end), 0x34 (cap)
-    FR(0x30) = 0;
-    FR(0x34) = 0;
-    ((void(__thiscall*)(void*, const wchar_t*))(0x579a90))(&FR(0x2c), (const wchar_t*)0x13ec468);
-    if (FP(0x20) != 0) {
-        VC1(void, FP(0x20), 0xc4, void*, &FR(0x2c));
-    } else if (FP(0x10) != 0) {
-        VC1(void, FP(0x10), 0x9c, void*, &FR(0x2c));
-    } else if (FR(0x1c) != 0) {
-        VC1(void, (void*)FR(0x1c), 0x9c, void*, &FR(0x2c));
-    } else {
-        ((void(__thiscall*)(void*, unsigned, unsigned, int))(0x6b5770))(&FR(0x3c), 0x8b96f855, 0x667c672, 0);
-        obj = ((void*(__thiscall*)(void*))(0x6b55c0))(&FR(0x3c));
-        ((void(__thiscall*)(void*, void*))(0x5c3d90))(&FR(0x2c), obj);
-        ((void(__thiscall*)(void*))(0x6b5240))(&FR(0x3c));
+    if (t != 0) {
+        VC2(void, t, 0x7c, int, 2, int, 1);
+        FR(0x2c) = 0;   // wstring at 0x2c (begin), 0x30 (end), 0x34 (cap)
+        FR(0x30) = 0;
+        FR(0x34) = 0;
+        ((void(__thiscall*)(void*, const wchar_t*))(0x579a90))(&FR(0x2c), (const wchar_t*)0x13ec468);
+        if (FP(0x20) != 0) {
+            VC1(void, FP(0x20), 0xc4, void*, &FR(0x2c));
+        } else if (FP(0x10) != 0) {
+            VC1(void, FP(0x10), 0x9c, void*, &FR(0x2c));
+        } else if (FR(0x1c) != 0) {
+            VC1(void, (void*)FR(0x1c), 0x9c, void*, &FR(0x2c));
+        } else {
+            ((void(__thiscall*)(void*, unsigned, unsigned, int))(0x6b5770))(&FR(0x3c), 0x8b96f855, 0x667c672, 0);
+            obj = ((void*(__thiscall*)(void*))(0x6b55c0))(&FR(0x3c));
+            ((void(__thiscall*)(void*, void*))(0x5c3d90))(&FR(0x2c), obj);
+            ((void(__thiscall*)(void*))(0x6b5240))(&FR(0x3c));
+        }
+        VC1(void, t, 0x80, int, FR(0x2c));
+        r = VC1(void*, t, 0xc, unsigned, 0xf15f4bd);
+        if (r) VC1(void, r, 0x1c, int, 1);
+        if (SPTR(self, 0x58)) ((void(__stdcall*)(int))(0x82a500))(1);
+        if (((FR(0x34) - FR(0x2c)) & ~1) > 2 && FR(0x2c) != 0)
+            ((void(__cdecl*)(void*))(0xf47380))((void*)FR(0x2c));
     }
-    VC1(void, t, 0x80, int, FR(0x2c));
-    r = VC1(void*, t, 0xc, unsigned, 0xf15f4bd);
-    if (r) VC1(void, r, 0x1c, int, 1);
-    if (SPTR(self, 0x58)) ((void(__stdcall*)(int))(0x82a500))(1);
-    if (((FR(0x34) - FR(0x2c)) & ~1) > 2 && FR(0x2c) != 0)
-        ((void(__cdecl*)(void*))(0xf47380))((void*)FR(0x2c));
 
-L_wnd_f3ec:
     // ---- window 0xf3ec5429: rewards text ----
     t2 = FIND_WIN(SPTR(self, 0x18), 0xf3ec5429);
-    if (t2 == 0) goto L_release68;
-    VC2(void, t2, 0x7c, int, 2, int, 1);
-    FR(0x2c) = 0;
-    FR(0x30) = 0;
-    FR(0x34) = 0;
-    ((void(__thiscall*)(void*, const wchar_t*))(0x579a90))(&FR(0x2c), (const wchar_t*)0x13ec468);
-    if (FP(0x20) != 0) {
-        ((void(__thiscall*)(void*, void*))(0xc48c20))(FP(0x20), &FR(0x2c));
-    } else {
-        m = FP(0x10);
-        if (m != 0 && VC0(int, m, 0xa4)) {
-            VC1(void, m, 0xa8, void*, &FR(0x2c));
+    if (t2 != 0) {
+        VC2(void, t2, 0x7c, int, 2, int, 1);
+        FR(0x2c) = 0;
+        FR(0x30) = 0;
+        FR(0x34) = 0;
+        ((void(__thiscall*)(void*, const wchar_t*))(0x579a90))(&FR(0x2c), (const wchar_t*)0x13ec468);
+        if (FP(0x20) != 0) {
+            ((void(__thiscall*)(void*, void*))(0xc48c20))(FP(0x20), &FR(0x2c));
         } else {
-            m = (void*)FR(0x1c);
-            if (m != 0 && VC0(int, m, 0xa4))
+            m = FP(0x10);
+            if (m != 0 && VC0(int, m, 0xa4)) {
                 VC1(void, m, 0xa8, void*, &FR(0x2c));
+            } else {
+                m = (void*)FR(0x1c);
+                if (m != 0 && VC0(int, m, 0xa4))
+                    VC1(void, m, 0xa8, void*, &FR(0x2c));
+            }
         }
+        VC1(void, t2, 0x80, int, FR(0x2c));
+        if (((FR(0x34) - FR(0x2c)) & ~1) > 2 && FR(0x2c) != 0)
+            ((void(__cdecl*)(void*))(0xf47380))((void*)FR(0x2c));
     }
-    VC1(void, t2, 0x80, int, FR(0x2c));
-    if (((FR(0x34) - FR(0x2c)) & ~1) > 2 && FR(0x2c) != 0)
-        ((void(__cdecl*)(void*))(0xf47380))((void*)FR(0x2c));
 
-L_release68:
     // ---- release this+0x68 and this+0x64 ----
     if (SPTR(self, 0x68)) VC0(void, SPTR(self, 0x68), 0x20);
     if (SPTR(self, 0x64)) VC0(void, SPTR(self, 0x64), 0x8);
@@ -5225,192 +5225,205 @@ L_release68:
     FR(0x60) = 0;
     FR(0x64) = 0;
     FR(0x18) = 0;
-    if (ebx_ == 0) goto L_236;
-    VC2(void, ebx_, 0x7c, int, 1, int, 0);
-    if (FP(0x20) == 0) goto L_07f;
-    empire = ((void*(__thiscall*)(void*))(0xc451e0))(FP(0x20));
-    if (empire == 0) goto L_236;
-    esi = ((void*(__thiscall*)(void*))(0xc30c80))(empire);
-    if (esi == 0) goto L_236;
-    ((void(__thiscall*)(void*, int))(0x7eb820))(&FR(0x50), 0xc);
-    SI((void*)FR(0x5c), 4) = SI(esi, 0x508);
-    SI((void*)FR(0x5c), 8) = SI(esi, 0x504);
-    SI((void*)FR(0x5c), 0xc) = SI(esi, 0x50c);
-    home = ((void*(__thiscall*)(void*))(0xc31730))(empire);
-    if (home) SI((void*)FR(0x5c), 0x14) = (int)((void*(__thiscall*)(void*))(0xce6950))(home);
-    SI((void*)FR(0x5c), 0x18) = 5;
-    SI((void*)FR(0x5c), 0x1c) = SI(empire, 0x10);
-    SI((void*)FR(0x5c), 0x24) = SI(empire, 0x84);
-    SI((void*)FR(0x5c), 0x28) = 0;
-    FR(0x18) = (int)&FR(0x50);
-    goto L_159;
-
-L_07f:
-    if (FP(0x10) == 0) goto L_236;
-    if (((void*(__cdecl*)())(0x67de90))() == 0) goto L_236;
-    ownA = FP(0x24);
-    if (ownA != 0 && ((void*(__thiscall*)(void*))(0xc2e780))(ownA) != 0) {
-        r = ((void*(__thiscall*)(void*))(0xc2e780))(ownA);
-        a = SI(r, 0x504);
-        b = SI(r, 0x508);
-        c = SI(r, 0x50c);
-        obj = ((void*(__stdcall*)(int, int, int, int))(0x67de90))(8, a, b, c);
-        goto L_ba54;
+    bool haveInfo = false;   // the info object in FR(0x18) was produced
+    if (ebx_ != 0) {
+        VC2(void, ebx_, 0x7c, int, 1, int, 0);
+        if (FP(0x20) != 0) {
+            empire = ((void*(__thiscall*)(void*))(0xc451e0))(FP(0x20));
+            if (empire != 0) {
+                esi = ((void*(__thiscall*)(void*))(0xc30c80))(empire);
+                if (esi != 0) {
+                    ((void(__thiscall*)(void*, int))(0x7eb820))(&FR(0x50), 0xc);
+                    SI((void*)FR(0x5c), 4) = SI(esi, 0x508);
+                    SI((void*)FR(0x5c), 8) = SI(esi, 0x504);
+                    SI((void*)FR(0x5c), 0xc) = SI(esi, 0x50c);
+                    home = ((void*(__thiscall*)(void*))(0xc31730))(empire);
+                    if (home) SI((void*)FR(0x5c), 0x14) = (int)((void*(__thiscall*)(void*))(0xce6950))(home);
+                    SI((void*)FR(0x5c), 0x18) = 5;
+                    SI((void*)FR(0x5c), 0x1c) = SI(empire, 0x10);
+                    SI((void*)FR(0x5c), 0x24) = SI(empire, 0x84);
+                    SI((void*)FR(0x5c), 0x28) = 0;
+                    FR(0x18) = (int)&FR(0x50);
+                    haveInfo = true;
+                }
+            }
+        } else if (FP(0x10) != 0 && ((void*(__cdecl*)())(0x67de90))() != 0) {
+            bool built = false;
+            ownA = FP(0x24);
+            if (ownA != 0 && ((void*(__thiscall*)(void*))(0xc2e780))(ownA) != 0) {
+                r = ((void*(__thiscall*)(void*))(0xc2e780))(ownA);
+                a = SI(r, 0x504);
+                b = SI(r, 0x508);
+                c = SI(r, 0x50c);
+                obj = ((void*(__stdcall*)(int, int, int, int))(0x67de90))(8, a, b, c);
+                built = true;
+            } else {
+                ownB = (void*)FR(0x1c);
+                if (ownB != 0 && ((void*(__thiscall*)(void*))(0xc2f680))(ownB) != 0) {
+                    FR(0x2c) = 0;
+                    FR(0x30) = 0;
+                    FR(0x34) = 0;
+                    r2 = ((void*(__thiscall*)(void*, int*))(0xc2f680))(ownB, &FR(0x2c));
+                    al = ((unsigned char(__thiscall*)(void*))(0xc8eb50))(r2);
+                    if (al != 0) {
+                        a = FR(0x2c);
+                        b = FR(0x30);
+                        c = FR(0x34);
+                        kind = (UI(self, 0x10) != 0x1654c02) ? 10 : 9;
+                        obj = ((void*(__stdcall*)(int, int, int, int))(0x67de90))(kind, a, b, c);
+                        built = true;
+                    }
+                }
+            }
+            if (built) {
+                FR(0x18) = (int)((void*(__thiscall*)(void*))(0xba54f0))(obj);
+                haveInfo = FR(0x18) != 0;
+            }
+        }
+        if (haveInfo) {
+            // ---- stash the 0x18 object's sub-fields, then the this+0x64 / +0x68 objects ----
+            esi = self + 0x64;
+            FR(0x48) = FR(0x18);
+            ecx5c = SPTR((void*)FR(0x18), 0xc);
+            FR(0x3c) = SI(ecx5c, 8);
+            FR(0x44) = SI(ecx5c, 0xc);
+            FR(0x40) = SI(ecx5c, 4);
+            if (SPTR(esi, 0) == 0) {
+                newp = ((void*(__cdecl*)(unsigned, const char*, int, int, int, int))(0xf473a0))(0x9c, (const char*)0x1480298, 0, 0, 0, 0);
+                if (newp) newp = ((void*(__thiscall*)(void*))(0xdd0da0))(newp);
+                ((void(__thiscall*)(void*, void*))(0x6428c0))(esi, newp);
+            }
+            obj64 = SPTR(esi, 0);
+            VC1(void, obj64, 0x4, void*, &FR(0x3c));
+            ebp = self + 0x68;
+            if (SPTR(ebp, 0) == 0) {
+                newp = ((void*(__cdecl*)(unsigned, const char*, int, int, int, int))(0xf473a0))(0x108, (const char*)0x1480280, 0, 0, 0, 0);
+                if (newp) newp = ((void*(__thiscall*)(void*))(0x657f70))(newp);
+                ((void*(__thiscall*)(void*, void*))(0xb5f950))(ebp, newp);
+            }
+            o68 = SPTR(ebp, 0);
+            ((void(__thiscall*)(void*, void*, void*, int, int))((*(void***)(o68))[0x1c / 4]))(o68, ebx_, SPTR(esi, 0), 0, 0);
+            VC2(void, o68, 0x30, int, 0, int, 0);
+            VC1(void, o68, 0x28, int, 1);
+            VC2(void, ebx_, 0x7c, int, 1, int, 1);
+            esi = 0;
+        }
     }
-    ownB = (void*)FR(0x1c);
-    if (ownB == 0) goto L_236;
-    if (((void*(__thiscall*)(void*))(0xc2f680))(ownB) == 0) goto L_236;
-    FR(0x2c) = 0;
-    FR(0x30) = 0;
-    FR(0x34) = 0;
-    r2 = ((void*(__thiscall*)(void*, int*))(0xc2f680))(ownB, &FR(0x2c));
-    al = ((unsigned char(__thiscall*)(void*))(0xc8eb50))(r2);
-    if (al == 0) goto L_236;
-    a = FR(0x2c);
-    b = FR(0x30);
-    c = FR(0x34);
-    kind = (UI(self, 0x10) != 0x1654c02) ? 10 : 9;
-    obj = ((void*(__stdcall*)(int, int, int, int))(0x67de90))(kind, a, b, c);
 
-L_ba54:
-    FR(0x18) = (int)((void*(__thiscall*)(void*))(0xba54f0))(obj);
-    if (FR(0x18) == 0) goto L_236;
-
-L_159:
-    // ---- stash the 0x18 object's sub-fields, then the this+0x64 / +0x68 objects ----
-    esi = self + 0x64;
-    FR(0x48) = FR(0x18);
-    ecx5c = SPTR((void*)FR(0x18), 0xc);
-    FR(0x3c) = SI(ecx5c, 8);
-    FR(0x44) = SI(ecx5c, 0xc);
-    FR(0x40) = SI(ecx5c, 4);
-    if (SPTR(esi, 0) == 0) {
-        newp = ((void*(__cdecl*)(unsigned, const char*, int, int, int, int))(0xf473a0))(0x9c, (const char*)0x1480298, 0, 0, 0, 0);
-        if (newp) newp = ((void*(__thiscall*)(void*))(0xdd0da0))(newp);
-        ((void(__thiscall*)(void*, void*))(0x6428c0))(esi, newp);
-    }
-    obj64 = SPTR(esi, 0);
-    VC1(void, obj64, 0x4, void*, &FR(0x3c));
-    ebp = self + 0x68;
-    if (SPTR(ebp, 0) == 0) {
-        newp = ((void*(__cdecl*)(unsigned, const char*, int, int, int, int))(0xf473a0))(0x108, (const char*)0x1480280, 0, 0, 0, 0);
-        if (newp) newp = ((void*(__thiscall*)(void*))(0x657f70))(newp);
-        ((void*(__thiscall*)(void*, void*))(0xb5f950))(ebp, newp);
-    }
-    o68 = SPTR(ebp, 0);
-    ((void(__thiscall*)(void*, void*, void*, int, int))((*(void***)(o68))[0x1c / 4]))(o68, ebx_, SPTR(esi, 0), 0, 0);
-    VC2(void, o68, 0x30, int, 0, int, 0);
-    VC1(void, o68, 0x28, int, 1);
-    VC2(void, ebx_, 0x7c, int, 1, int, 1);
-    esi = 0;
-
-L_236:
     // ---- window 0x94095992 ----
     wnd2 = FIND_WIN(SPTR(self, 0x18), 0x94095992);
     if (wnd2) VC2(void, wnd2, 0x7c, int, 1, int, 0);
 
     // ---- window 0xaaa0012: relationship strip ----
     wnd3 = FIND_WIN(SPTR(self, 0x18), 0xaaa0012);
-    if (wnd3 == 0) goto L_370;
-    VC2(void, wnd3, 0x7c, int, 1, int, 0);
-    if (FR(0x18) != 0) goto L_370;
-    FR(0x18) = 0;
-    if (FP(0x20) != 0) {
-        ((void(__thiscall*)(void*, int*))(0xc45ca0))(FP(0x20), &FR(0x2c));
-        if (FR(0x18) != 0) {
-            ecx5c = (void*)FR(0x18);
+    if (wnd3 != 0) {
+        VC2(void, wnd3, 0x7c, int, 1, int, 0);
+        if (FR(0x18) == 0) {
             FR(0x18) = 0;
-            VC0(void, ecx5c, 0x4);
+            bool haveStrip = true;
+            if (FP(0x20) != 0) {
+                ((void(__thiscall*)(void*, int*))(0xc45ca0))(FP(0x20), &FR(0x2c));
+                if (FR(0x18) != 0) {
+                    ecx5c = (void*)FR(0x18);
+                    FR(0x18) = 0;
+                    VC0(void, ecx5c, 0x4);
+                }
+                ((void(__cdecl*)(void*, void*, int, int, int))(0x806230))(&FR(0x2c), &FR(0x18), 0, -1, -1);
+            } else {
+                sel = FP(0x10);
+                if (sel == 0) {
+                    haveStrip = false;
+                } else {
+                    esiA = ((void*(__thiscall*)(void*))(0xa16f40))(&FR(0x18));
+                    VC1(void, sel, 0xb0, void*, esiA);
+                }
+            }
+            if (haveStrip && FR(0x18) != 0) {
+                if (wnd2) VC2(void, wnd2, 0x7c, int, 1, int, 1);
+                VC2(void, wnd3, 0x7c, int, 1, int, 1);
+                r = VC0(void*, wnd3, 0xa8);
+                if (r) {
+                    r2 = VC1(void*, r, 0xc, unsigned, 0xef3c47cf);
+                    if (r2) VC1(void, r2, 0x14, int, FR(0x18));
+                }
+                VC0(void, wnd3, 0x90);
+                if (FR(0x18)) VC0(void, (void*)FR(0x18), 0x4);
+            }
         }
-        ((void(__cdecl*)(void*, void*, int, int, int))(0x806230))(&FR(0x2c), &FR(0x18), 0, -1, -1);
-    } else {
-        sel = FP(0x10);
-        if (sel == 0) goto L_370;
-        esiA = ((void*(__thiscall*)(void*))(0xa16f40))(&FR(0x18));
-        VC1(void, sel, 0xb0, void*, esiA);
     }
-    if (FR(0x18) == 0) goto L_370;
-    if (wnd2) VC2(void, wnd2, 0x7c, int, 1, int, 1);
-    VC2(void, wnd3, 0x7c, int, 1, int, 1);
-    r = VC0(void*, wnd3, 0xa8);
-    if (r) {
-        r2 = VC1(void*, r, 0xc, unsigned, 0xef3c47cf);
-        if (r2) VC1(void, r2, 0x14, int, FR(0x18));
-    }
-    VC0(void, wnd3, 0x90);
-    if (FR(0x18)) VC0(void, (void*)FR(0x18), 0x4);
 
-L_370:
     // ---- window 0x94a4a6ea: sub-widget ----
     wnd4 = FIND_WIN(SPTR(self, 0x18), 0x94a4a6ea);
-    if (wnd4 == 0) goto L_424;
-    VC2(void, wnd4, 0x7c, int, 1, int, 0);
-    ebx_ = (void*)FR(0x24);
-    ebp = (void*)FR(0x1c);
-    if (ebx_ == 0 && ebp == 0) goto L_424;
-    edi = self + 0x60;
-    if (SPTR(edi, 0) == 0) {
-        newS = ((void*(__cdecl*)(unsigned, const char*, int, int, int, int))(0xf473a0))(0xc, (const char*)0x13f6b3c, 0, 0, 0, 0);
-        if (newS) newS = ((void*(__thiscall*)(void*))(0xe2ec40))(newS);
-        ((void(__thiscall*)(void*, void*))(0x572620))(edi, newS);
-        ((void(__thiscall*)(void*, void*))(0xe2ec60))(SPTR(edi, 0), wnd4);
-    }
-    if (ebx_ != 0) {
-        r = ((void*(__thiscall*)(void*))(0xc2e820))(ebx_);
-        ((void(__thiscall*)(void*, void*))(0xe2ed70))(SPTR(edi, 0), r);
-    } else if (ebp != 0) {
-        fv = ((float(__thiscall*)(void*))(0xc2f650))(ebp);
-        ((void(__thiscall*)(void*, float))(0xe2ef80))(SPTR(edi, 0), fv);
-    }
-    VC2(void, wnd4, 0x7c, int, 1, int, 1);
-
-L_424:
-    if (FP(0x10) == 0) goto L_54f;
-    sel = FP(0x10);
-    x = ((void*(__thiscall*)(void*))(0xc2ec80))(sel);
-    esi = self;
-    if (x == 0) goto L_523;
-    wnd5 = FIND_WIN(SPTR(self, 0x18), (unsigned)x);
-    if (wnd5 == 0) goto L_542;
-    FR(0x2c) = 0;
-    FR(0x30) = 0;
-    FR(0x34) = 0;
-    al = ((unsigned char(__thiscall*)(void*, int*))(0xc2e4f0))(sel, &FR(0x2c));
-    if (al == 0) goto L_542;
-    esiA = self + 0x5c;
-    ecx5c = SPTR(esiA, 0);
-    if (ecx5c != 0) {
-        ((void(__thiscall*)(void*, int, int, int))(0x8121b0))(ecx5c, 0, 1, 0x5b598fa);
-        ((void(__thiscall*)(void*, int))(0x811ad0))(SPTR(esiA, 0), 1);
-        ecx5c = SPTR(esiA, 0);
-        if (ecx5c != 0) {
-            SPTR(esiA, 0) = 0;
-            VC0(void, ecx5c, 0x8);
+    if (wnd4 != 0) {
+        VC2(void, wnd4, 0x7c, int, 1, int, 0);
+        ebx_ = (void*)FR(0x24);
+        ebp = (void*)FR(0x1c);
+        if (ebx_ != 0 || ebp != 0) {
+            edi = self + 0x60;
+            if (SPTR(edi, 0) == 0) {
+                newS = ((void*(__cdecl*)(unsigned, const char*, int, int, int, int))(0xf473a0))(0xc, (const char*)0x13f6b3c, 0, 0, 0, 0);
+                if (newS) newS = ((void*(__thiscall*)(void*))(0xe2ec40))(newS);
+                ((void(__thiscall*)(void*, void*))(0x572620))(edi, newS);
+                ((void(__thiscall*)(void*, void*))(0xe2ec60))(SPTR(edi, 0), wnd4);
+            }
+            if (ebx_ != 0) {
+                r = ((void*(__thiscall*)(void*))(0xc2e820))(ebx_);
+                ((void(__thiscall*)(void*, void*))(0xe2ed70))(SPTR(edi, 0), r);
+            } else if (ebp != 0) {
+                fv = ((float(__thiscall*)(void*))(0xc2f650))(ebp);
+                ((void(__thiscall*)(void*, float))(0xe2ef80))(SPTR(edi, 0), fv);
+            }
+            VC2(void, wnd4, 0x7c, int, 1, int, 1);
         }
     }
-    newS = ((void*(__cdecl*)(unsigned, const char*, int, int, int, int))(0xf473a0))(0x18, (const char*)0x13f6b3c, 0, 0, 0, 0);
-    if (newS) newS = ((void*(__thiscall*)(void*))(0x810000))(newS);
-    ((void(__thiscall*)(void*, void*))(0x572620))(esiA, newS);
-    ((void(__thiscall*)(void*, int*, int, int))(0x8120d0))(SPTR(esiA, 0), &FR(0x2c), 1, 0x5b598fa);
-    ((void(__thiscall*)(void*, void*, int, int))(0x8121b0))(SPTR(esiA, 0), wnd5, 1, 0x5b598fa);
-    VC0(void, wnd5, 0x94);
-    VC2(void, wnd5, 0x7c, int, 1, int, 1);
-    ((void(__cdecl*)(void*, void*))(0xe2e790))(SPTR(esiA, 0), item);
-    goto L_542;
 
-L_523:
-    esiA = self + 0x5c;
-    if (SPTR(esiA, 0) == 0) goto L_542;
-    ((void(__thiscall*)(void*, int))(0x811ad0))(SPTR(esiA, 0), 1);
-    ecx5c = SPTR(esiA, 0);
-    if (ecx5c == 0) goto L_542;
-    SPTR(esiA, 0) = 0;
-    VC0(void, ecx5c, 0x8);
+    if (FP(0x10) != 0) {
+        sel = FP(0x10);
+        x = ((void*(__thiscall*)(void*))(0xc2ec80))(sel);
+        esi = self;
+        if (x != 0) {
+            wnd5 = FIND_WIN(SPTR(self, 0x18), (unsigned)x);
+            if (wnd5 != 0) {
+                FR(0x2c) = 0;
+                FR(0x30) = 0;
+                FR(0x34) = 0;
+                al = ((unsigned char(__thiscall*)(void*, int*))(0xc2e4f0))(sel, &FR(0x2c));
+                if (al != 0) {
+                    esiA = self + 0x5c;
+                    ecx5c = SPTR(esiA, 0);
+                    if (ecx5c != 0) {
+                        ((void(__thiscall*)(void*, int, int, int))(0x8121b0))(ecx5c, 0, 1, 0x5b598fa);
+                        ((void(__thiscall*)(void*, int))(0x811ad0))(SPTR(esiA, 0), 1);
+                        ecx5c = SPTR(esiA, 0);
+                        if (ecx5c != 0) {
+                            SPTR(esiA, 0) = 0;
+                            VC0(void, ecx5c, 0x8);
+                        }
+                    }
+                    newS = ((void*(__cdecl*)(unsigned, const char*, int, int, int, int))(0xf473a0))(0x18, (const char*)0x13f6b3c, 0, 0, 0, 0);
+                    if (newS) newS = ((void*(__thiscall*)(void*))(0x810000))(newS);
+                    ((void(__thiscall*)(void*, void*))(0x572620))(esiA, newS);
+                    ((void(__thiscall*)(void*, int*, int, int))(0x8120d0))(SPTR(esiA, 0), &FR(0x2c), 1, 0x5b598fa);
+                    ((void(__thiscall*)(void*, void*, int, int))(0x8121b0))(SPTR(esiA, 0), wnd5, 1, 0x5b598fa);
+                    VC0(void, wnd5, 0x94);
+                    VC2(void, wnd5, 0x7c, int, 1, int, 1);
+                    ((void(__cdecl*)(void*, void*))(0xe2e790))(SPTR(esiA, 0), item);
+                }
+            }
+        } else {
+            esiA = self + 0x5c;
+            if (SPTR(esiA, 0) != 0) {
+                ((void(__thiscall*)(void*, int))(0x811ad0))(SPTR(esiA, 0), 1);
+                ecx5c = SPTR(esiA, 0);
+                if (ecx5c != 0) {
+                    SPTR(esiA, 0) = 0;
+                    VC0(void, ecx5c, 0x8);
+                }
+            }
+        }
+        VC0(void, sel, 0x88);
+    }
 
-L_542:
-    VC0(void, sel, 0x88);
-
-L_54f:
     if (FR(0x5c) != 0 && *(int*)(FR(0x5c) - 4) != 0)
         ((void(__cdecl*)(void*))(0xf47380))((void*)FR(0x5c));
 }
