@@ -31,7 +31,7 @@ struct NaturalSizeHolder {
     NaturalSizeImage* mpImage;      // +0x24
     bool GetNaturalSize(int* outW, int* outH, int unused);
 };
-extern "C" void FUN_00c2e4e0(void);   // 0x00c2e4e0  empty retail stub (ILayoutElement::SetSerializer)
+#include "SP/NoOp.h"
 extern "C" void FUN_00830280(void);   // 0x00830280  cDropShadowDescriptor::SetSize
 extern "C" void FUN_00830150(void);   // 0x00830150  cDropShadowDescriptor::SetStrength
 typedef void (__thiscall* EmptyThunkFn)(void* self);
@@ -145,7 +145,7 @@ bool NaturalSizeHolder::GetNaturalSize(int* outW, int* outH, int unused)
 int ImageDrawable_GetWidth(void* self)
 {
     EA::UTFWinControls::ImageDrawable* d = (EA::UTFWinControls::ImageDrawable*)self;
-    ((EmptyThunkFn)FUN_00c2e4e0)(self);
+    ((EmptyThunkFn)NoOp)(self);
     ((ShadowSetSizeFn)FUN_00830280)(&d->mDropShadow, d->mDropShadow.mSize);
     return ((ShadowSetStrengthFn)FUN_00830150)(&d->mDropShadow, d->mDropShadow.mStrength);
 }
