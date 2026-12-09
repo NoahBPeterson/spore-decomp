@@ -10,13 +10,15 @@ struct cSPVector3;
 
 
 // dev size 0x10 -> retail size 0x10 (re-laid from the PDB, unverified in retail)
+// evidence: override applied: declaration overrides only; layout is the PDB layout
+// evidence: declaration cSPQuaternion() -> cSPQuaternion() {}: retail inlines it as nothing: 0x00afba10 (SP::cActionCircle::cActionCircle) constructs mOrientation with no call and stores the identity quaternion into it
 #pragma pack(push, 8)
 struct cSPQuaternion : public rw::math::fpu::QuaternionTemplate<float,0> /* +0x0 */ {
  public:
   cSPQuaternion(rw::math::fpu::QuaternionTemplate<float, 0> const &);    // dev only
   cSPQuaternion(cSPQuaternion const &);                                  // dev only
   cSPQuaternion & operator=(rw::math::fpu::QuaternionTemplate<float, 0> const &); // dev only
-  cSPQuaternion();                                                       // dev only
+  cSPQuaternion() {}                                                     // dev only
   cSPQuaternion(float, float, float, float);                             // dev only
   cSPQuaternion(cSPVector3 const &, float);                              // dev only
 
