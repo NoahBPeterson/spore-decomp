@@ -1,12 +1,12 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?SetMusic@cCityMusicNoteEditor@Audio@SP@@QAEXPAUcPlayerCityMusic@@@Z  00ea2d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?SetMusic@cCityMusicNoteEditor@Audio@SP@@QAEXPAUcPlayerCityMusic@123@@Z  00ea2d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?SetTempo@cCityMusicNoteEditor@Audio@SP@@QAEXI@Z  00ea2f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?SetActiveNoteId@cCityMusicNoteEditor@Audio@SP@@QAEXI@Z  00ea3390  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?Update@cCityMusicNoteEditor@Audio@SP@@QAEXXZ  00ea3b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?Shutdown@cCityMusicNoteEditor@Audio@SP@@QAEXXZ  00ea3ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?Init@cCityMusicNoteEditor@Audio@SP@@QAE_NPAUcUILayout@@_N@Z  00ea4250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?Init@cCityMusicNoteEditor@Audio@SP@@QAE_NPAUcUILayout@123@_N@Z  00ea4250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?Destroy@cCityMusicNoteEditor@Audio@SP@@QAEXXZ  00ea3ab0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?RedrawNoteDuration@@YAXPAUcUILayout@@H@Z  00ea30b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?RedrawNoteDuration@@YAXPAUcUILayout@cCityMusicNoteEditor@Audio@SP@@H@Z  00ea30b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?RedrawMelody@cCityMusicNoteEditor@Audio@SP@@QAEXH@Z  00ea3420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?FastRoundToInt23@cCityMusicNoteEditor@Audio@SP@@QAEXIM@Z  00ea2da0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?LoopMelody@cCityMusicNoteEditor@Audio@SP@@QAEXXZ  00ea3120  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
