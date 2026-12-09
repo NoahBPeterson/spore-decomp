@@ -17,7 +17,6 @@ extern "C" char g_1457fd8[];
 extern const float DAT_01485720;                       // 1.0f
 extern const float DAT_0167790c;
 extern const float DAT_0167776c, DAT_01677770, DAT_01677774;
-extern char  DAT_01677818[];                           // source Matrix3 for Matrix3::Assign
 extern "C" void  FUN_007cdbe0(float* out, float* box);                                 // 0x007cdbe0
 #include <math.h>
 #include <xmmintrin.h>
@@ -34,8 +33,8 @@ typedef unsigned int   u32;
 extern const float DAT_01485720;                       // 1.0f
 extern const float DAT_0167790c;
 extern const float DAT_0167776c, DAT_01677770, DAT_01677774;
-extern char  DAT_01677818[];                           // source Matrix3 for Matrix3::Assign
 struct Matrix3 { float m[9]; };                        // 0x24
+Matrix3 gDefaultTransformMatrix;
 struct ExtCallees {
     void* __thiscall ctorCell();                       // 0x00a80920
     void* __thiscall ctorSurfaceDecals();              // 0x00a80ac0
@@ -399,11 +398,7 @@ extern "C" char g_145812c[];
 extern "C" char g_1458130[];
 extern const float DAT_01485378;          // 0.0f
 extern const float DAT_013ebca0;          // 0.0001f
-extern const float DAT_01564f38;
-extern const float DAT_01677fbc;
-extern const float DAT_01677fc0;
-extern const float DAT_01677fc4;
-extern const float DAT_01678068[];        // 3x3 identity
+extern float gUnboundedExtent;
 extern "C" void FUN_007ed920(void* s, void* dst);                          // embed-reader
 double RandomSymmetric(float range);  // exp/curve helper
 extern const float DAT_01486110;
@@ -412,9 +407,13 @@ typedef uint16_t uint16;
 typedef uint8_t  uint8;
 struct Matrix3_s00a8_5c00 {
     float m[9];
+    Matrix3_s00a8_5c00() {}
     Matrix3_s00a8_5c00(const Matrix3_s00a8_5c00& o);            // 0x0041cb40
     Matrix3_s00a8_5c00& operator=(const Matrix3_s00a8_5c00& o);
 };
+float gDefaultCenter[3];
+Matrix3_s00a8_5c00 gIdentityOrientation;
+float gUnboundedExtent = 3.402823466e38f;
 struct FloatCurve {
     float* mpBegin;
     float* mpEnd;
@@ -637,14 +636,14 @@ void EA::Swarm::cSurfaceDecalManager::SetSurface(void* surface, void* transform)
         Matrix3 m1, m2;
         float v[3];
         v[0] = DAT_0167776c; v[1] = DAT_01677770; v[2] = DAT_01677774;
-        m1 = *(Matrix3*)DAT_01677818;
-        m2 = *(Matrix3*)DAT_01677818;
+        m1 = gDefaultTransformMatrix;
+        m2 = gDefaultTransformMatrix;
         ((void(__thiscall*)(void*, void*, Matrix3*, Matrix3*, float*))vt[8])(
             s, transform, &m1, &m2, data);
     } else {
         Matrix3 m1, m2;
-        m1 = *(Matrix3*)DAT_01677818;
-        m2 = *(Matrix3*)DAT_01677818;
+        m1 = gDefaultTransformMatrix;
+        m2 = gDefaultTransformMatrix;
         ((void(__thiscall*)(void*, void*, Matrix3*, Matrix3*, float*))vt[8])(
             s, self + 0x18, &m1, &m2, data);
     }
@@ -1552,11 +1551,11 @@ cDistributeSimulator::cDistributeSimulator(uint32 desc)
     mActive = 0;
     mFlags14 = 0;
     mModCount16 = 0;
-    mCenterX = DAT_01677fbc;
-    mCenterY = DAT_01677fc0;
-    mCenterZ = DAT_01677fc4;
+    mCenterX = gDefaultCenter[0];
+    mCenterY = gDefaultCenter[1];
+    mCenterZ = gDefaultCenter[2];
     mRadius = DAT_01485720;
-    *(Matrix3_s00a8_5c00*)((char*)this + 0x28) = *(const Matrix3_s00a8_5c00*)&DAT_01678068;
+    *(Matrix3_s00a8_5c00*)((char*)this + 0x28) = gIdentityOrientation;
     float one = DAT_01485720;
     mParam54 = one;
     mParam58 = one;
@@ -1652,7 +1651,7 @@ void cDistributeSimulator::Initialize(int a, cSimulatorWorld* world, int c)
         mParam7c = 1;
         cIRefObj* m = world->GetObjById(d->mParamB0, d->mParamB4);
         if (m != 0) {
-            float v = DAT_01564f38;
+            float v = gUnboundedExtent;
             float pt[6];
             pt[0] = v;
             pt[1] = -v;
