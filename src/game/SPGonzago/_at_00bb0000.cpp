@@ -36,10 +36,6 @@ extern "C" void  __cdecl FUN_00b1e500();
 extern "C" void  __cdecl FUN_00bbd2a0(void*, float, void*);     // 0xbbd2a0
 #define VF(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
 uint32_t gEmptyKey[3];   // 0x0168a488, the key a failed lookup returns
-// 0x014665e0: for each pair of cube faces, the three axes (x, y, z slots) a face's direction is built on, 4 bytes each
-extern const unsigned char kCubeFaceAxes[24] = {
-    0, 1, 2, 0,  1, 2, 0, 0,  2, 0, 1, 0,  0, 1, 2, 0,  2, 0, 1, 0,  1, 2, 0, 0
-};
 class TObj {
 public:
     // ---- reused __thiscall callees (addresses in comments) -------------------
@@ -90,6 +86,9 @@ static inline int CountFaces(int p) {
 // ---- items of slice s00bbd730 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_010212a0();   // GetActivePlanetRecord
 extern "C" int   TerraDistClass(float x, float y);        // 0xfc2080
+extern "C" extern unsigned char DAT_014665e0[];
+extern "C" extern unsigned char DAT_014665e1[];
+extern "C" extern unsigned char DAT_014665e2[];
 #pragma intrinsic(sqrt)
 #pragma intrinsic(fabs)
 typedef unsigned char byte;
@@ -844,9 +843,9 @@ void __stdcall FUN_00bbdbf0(float* param_1, float param_2)
         if ((st[2] & 1) != 0)
             s = -inv;
 
-        unsigned char b0 = kCubeFaceAxes[idx + 0];
-        unsigned char b1 = kCubeFaceAxes[idx + 1];
-        unsigned char b2 = kCubeFaceAxes[idx + 2];
+        unsigned char b0 = DAT_014665e0[idx];
+        unsigned char b1 = DAT_014665e1[idx];
+        unsigned char b2 = DAT_014665e2[idx];
         float dir[4];
         dir[b0] = s * gx;
         dir[b1] = inv * gy;
@@ -949,9 +948,9 @@ void __stdcall FUN_00bbdff0(float* param_1, float param_2)
         if ((st[2] & 1) != 0)
             s = -inv;
 
-        unsigned char b0 = kCubeFaceAxes[idx + 0];
-        unsigned char b1 = kCubeFaceAxes[idx + 1];
-        unsigned char b2 = kCubeFaceAxes[idx + 2];
+        unsigned char b0 = DAT_014665e0[idx];
+        unsigned char b1 = DAT_014665e1[idx];
+        unsigned char b2 = DAT_014665e2[idx];
         float dir[4];
         dir[b0] = s * gx;
         dir[b1] = inv * gy;
