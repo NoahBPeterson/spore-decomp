@@ -10,37 +10,42 @@ typedef unsigned int   u32;
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" char  FUN_007f2240();  // 0x007f2240  LoadArithmeticaFile(hash,0,dst)
-extern "C" char  g_169c340;  // 0x0169c340  tribe chance to recruit formula
-extern "C" char  g_169c3d8;  // 0x0169c3d8  player recruit success formula
-extern "C" char  g_169c470;  // 0x0169c470  tribe chance to raid formula
-extern "C" char  g_169c508;  // 0x0169c508  player raid success formula
-extern "C" char  g_169c5a0;  // 0x0169c5a0  tribe food formula
-extern "C" char  g_169c2a8;  // 0x0169c2a8  recruit from tribe formula
-extern "C" char  g_169c638;  // 0x0169c638  attack chance to die formula
-extern "C" char  g_169c6d0;  // 0x0169c6d0  tribe attack when approached
-extern "C" char  g_169c768;  // 0x0169c768  lurk formula
-extern "C" char  g_169c800;  // 0x0169c800  raid farm formula
-extern "C" char  g_169c930;  // 0x0169c930  vehicle stats formula
-extern "C" char  g_169c898;  // 0x0169c898  wander formula
 extern "C" char  g_169c9c8;  // 0x0169c9c8  (anonymous formula)
+
+namespace SP {
+namespace nCityGameFormulas {
+char gTribeChanceToRecruit[0x98];
+char gChancePlayerRecruitSuccessful[0x98];
+char gTribeChanceToRaid[0x98];
+char gChancePlayerRaidSuccessful[0x98];
+char gTribeFoodFormula[0x98];
+char gRecruitFromTribe[0x98];
+char gAttackChanceToDieFormula[0x98];
+char gTribeAttackWhenApproached[0x98];
+char gLurkFormula[0x98];
+char gRaidFarmFormula[0x98];
+char gVehicleStatsFormula[0x98];
+char gWanderFormula[0x98];
+}
+}
 
 // @ 0x00ceec60
 namespace SP {
 namespace nCityGameFormulas {
 void LoadFormulas()
 {
-    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0x76a22983, 0, &g_169c340);
-    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0xacb97b49, 0, &g_169c3d8);
-    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0x58eee579, 0, &g_169c470);
-    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0xe0fc6df9, 0, &g_169c508);
-    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0x12a50d5f, 0, &g_169c5a0);
-    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0x3d7b29fa, 0, &g_169c2a8);
-    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0xdbe48be7, 0, &g_169c638);
-    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0x027b0c3c, 0, &g_169c6d0);
-    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0xdb334a60, 0, &g_169c768);
-    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0x2278cc41, 0, &g_169c800);
-    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0xe86722a6, 0, &g_169c930);
-    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0xfe791351, 0, &g_169c898);
+    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0x76a22983, 0, gTribeChanceToRecruit);
+    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0xacb97b49, 0, gChancePlayerRecruitSuccessful);
+    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0x58eee579, 0, gTribeChanceToRaid);
+    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0xe0fc6df9, 0, gChancePlayerRaidSuccessful);
+    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0x12a50d5f, 0, gTribeFoodFormula);
+    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0x3d7b29fa, 0, gRecruitFromTribe);
+    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0xdbe48be7, 0, gAttackChanceToDieFormula);
+    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0x027b0c3c, 0, gTribeAttackWhenApproached);
+    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0xdb334a60, 0, gLurkFormula);
+    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0x2278cc41, 0, gRaidFarmFormula);
+    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0xe86722a6, 0, gVehicleStatsFormula);
+    ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0xfe791351, 0, gWanderFormula);
     ((char(__cdecl *)(u32, u32, void *))FUN_007f2240)(0xb3a05c62, 0, &g_169c9c8);
 }
 }
