@@ -44,27 +44,16 @@ using SP::cSPEditorHandle;
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using eastl::sp_vector_allocator;
+#include "SP/PropertyHelpers.h"
+#include "SP/MathHelpers.h"
+#include "SP/StrWriter.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3f;
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 
-// ---- items of slice s0040ccb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class Property {
-public:
-    float* GetValueFloat();          // 0x0041ea70
-    uint16_t pad[9];
-    uint16_t mnType;                 // +0x12  (0xd = float)
-};
-class PropertyList {
-public:
-    virtual int AddRef();
-    virtual int Release();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-    virtual bool GetProperty(uint32_t propertyID, Property*& result);  // +0x24
-};
+// ---- items of slice s0040ccb0 begin
+// EA::Variant::GetFloat (0x0041ea70, thiscall): EA/Variant.h is included too widely to add the member, and __fastcall
+// passes the variant in ecx the same way.
+float* __fastcall VariantGetFloat(const EA::Variant* pVariant);
 // ---- items of slice s0040ccb0 end
 
 // ---- items of slice s00432830 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -90,7 +79,6 @@ struct PropertyList_s0043_2830 : BakeSprites {
     Triple        mList;
     PropertyList_s0043_2830();            // 0x004329E0
     int GetRefCount();         // 0x00432940
-    int AddRef();              // 0x00432BE0
     virtual void v0();
     virtual void v1();
     virtual ~PropertyList_s0043_2830() {}   // 0x00432B10 (scalar deleting form)
@@ -119,7 +107,7 @@ struct SpriteGrid : ResourceList, RefIface {
 
 // ---- items of slice s00448fa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kZero;                                          // 0x01485378
-float* sub_453880(float* tmp, const float* v, float* s);
+Vector3f* sub_453880(Vector3f* tmp, const Vector3f* v, float* s);
 struct Vector3 {
     float x, y, z;
     Vector3() {}
@@ -256,19 +244,8 @@ struct WideFixedStr {
 // ---- items of slice s004c2100 end
 
 // ---- items of slice s004e12c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct PropertyHolder {
-    virtual void v00();
-    virtual void v01();
-    virtual void v02();
-    virtual void v03();
-    virtual void v04();
-    virtual void v05();
-    virtual void v06();
-    virtual void v07();
-    virtual void v08();
-    virtual bool GetProperty(int key, void* out); // +0x24
-};
-void* __fastcall ResolveFloatValue(int v);  // 0x004e4230
+// 0x004e4230: a float getter of EA::Variant (thiscall; __fastcall passes the variant in ecx the same way)
+float* __fastcall ResolveFloatValue(const EA::Variant* pVariant);
 // ---- items of slice s004e12c0 end
 
 // ---- items of slice s0056df80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -395,20 +372,10 @@ void vector_s0047_2b80<T,A>::resize(uint32_t n)
     } else
         erase(mpBegin + n, mpEnd);
 }
-struct Matrix33 { float m[12]; };
 // ---- items of slice s00472b80 end
 
 // ---- items of slice s004c0410 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString16;                                      // 0x01667bac
-struct StrWriter {
-    int* mBegin;     // +0
-    int* mEnd;       // +4
-    int* mCapacity;  // +8
-    int pad0c;       // +0xc
-    int* mInline;    // +0x10
-    int* Init(uint32_t a, uint32_t b);   // 004c0570
-    void Free();                         // 004c0b80
-};
 int Vsnprintf16(int16_t* pDest, uint32_t n, const wchar_t* fmt, char* args);  // @ 0x939950
 struct BasicString16 {
     uint16_t* mpBegin;     // +0
@@ -674,16 +641,18 @@ extern AttrSlot s_TribeAttributes[2];    // 0x015660f0  ($E257)
 // ---- items of slice s01313370_g7 end
 
 // @ 0x0040cf10
-bool GetFloatProperty(PropertyList* list, uint32_t propertyID, float& result)
+namespace SP {
+bool GetFloatProperty(const cPropertyList* list, uint32_t propertyID, float& result)
 {
-    Property* pProp;
+    const EA::Variant* pProp;
     float* pValue;   // unused; keeps the original frame layout
-    if (list && list->GetProperty(propertyID, pProp) && pProp->mnType == 0xd) {
-        result = *pProp->GetValueFloat();
+    if (list && list->GetProperty(propertyID, &pProp) && pProp->mTypeId == EA::Variant::kTypeFloat) {
+        result = *VariantGetFloat(pProp);
         return true;
     }
     return false;
 }
+}  // namespace SP
 
 // @ 0x00432b50
 int ResourceList::Release()
@@ -699,9 +668,9 @@ int ResourceList::Release()
 }
 
 // @ 0x00432be0
-int PropertyList_s0043_2830::AddRef()
+int SP::cResourceBase::AddRef()
 {
-    return (_InterlockedExchangeAdd(&mRefCount.v, 2) + 2) >> 1;
+    return (_InterlockedExchangeAdd((volatile long*)&mRefCount.mValue, 2) + 2) >> 1;
 }
 
 // @ 0x00432c00
@@ -762,53 +731,61 @@ cSPMatrix3_s0044_8fa0 cSPEditorBlock::A494b0(Vector3 dir)
 }
 
 // @ 0x00449c20
-float* normalized_safe(float* out, const float* v)
+namespace SP {
+Vector3f* normalized_safe(Vector3f* out, const Vector3f* v)
 {
-    float v1 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-8f;
+    float v1 = v->x * v->x + v->y * v->y + v->z * v->z + 1e-8f;
     float p15 = sqrtf(v1);
-    float n20[3];
-    float* owner = sub_453880(n20, v, &p15);
-    out[0] = owner[0];
-    out[1] = owner[1];
-    out[2] = owner[2];
+    Vector3f n20;
+    Vector3f* owner = sub_453880(&n20, v, &p15);
+    out->x = owner->x;
+    out->y = owner->y;
+    out->z = owner->z;
     return out;
 }
+}  // namespace SP
 
 // @ 0x00472b80
-Quaternion* QuaternionFromMatrix33(Quaternion* out, const Matrix33* mat, float epsilon)
+namespace rw { namespace math { namespace fpu {
+template <class T, int Aligned>
+QuaternionTemplate<T, Aligned>* QuaternionFromMatrix33(QuaternionTemplate<T, Aligned>* out,
+                                                       const Matrix33Template<T, Aligned>* mat, T epsilon)
 {
-    const float trace = mat->m[0] + mat->m[4] + mat->m[8];
+    const T trace = mat->xAxis.x + mat->yAxis.y + mat->zAxis.z;
     if (trace > epsilon) {
-        const float s = sqrt(trace + 1.0f);
-        const float inv = 0.5f / s;
-        out->x = (mat->m[5] - mat->m[7]) * inv;
-        out->y = (mat->m[6] - mat->m[2]) * inv;
-        out->z = (mat->m[1] - mat->m[3]) * inv;
+        const T s = sqrt(trace + 1.0f);
+        const T inv = 0.5f / s;
+        out->x = (mat->yAxis.z - mat->zAxis.y) * inv;
+        out->y = (mat->zAxis.x - mat->xAxis.z) * inv;
+        out->z = (mat->xAxis.y - mat->yAxis.x) * inv;
         out->w = 0.5f * s;
-    } else if (mat->m[0] > mat->m[4] && mat->m[0] > mat->m[8]) {
-        const float s = sqrt((mat->m[0] - (mat->m[4] + mat->m[8])) + 1.0f);
-        const float inv = 0.5f / s;
+    } else if (mat->xAxis.x > mat->yAxis.y && mat->xAxis.x > mat->zAxis.z) {
+        const T s = sqrt((mat->xAxis.x - (mat->yAxis.y + mat->zAxis.z)) + 1.0f);
+        const T inv = 0.5f / s;
         out->x = 0.5f * s;
-        out->y = (mat->m[1] + mat->m[3]) * inv;
-        out->z = (mat->m[2] + mat->m[6]) * inv;
-        out->w = (mat->m[5] - mat->m[7]) * inv;
-    } else if (mat->m[4] > mat->m[8]) {
-        const float s = sqrt((mat->m[4] - (mat->m[8] + mat->m[0])) + 1.0f);
-        const float inv = 0.5f / s;
-        out->x = (mat->m[1] + mat->m[3]) * inv;
+        out->y = (mat->xAxis.y + mat->yAxis.x) * inv;
+        out->z = (mat->xAxis.z + mat->zAxis.x) * inv;
+        out->w = (mat->yAxis.z - mat->zAxis.y) * inv;
+    } else if (mat->yAxis.y > mat->zAxis.z) {
+        const T s = sqrt((mat->yAxis.y - (mat->zAxis.z + mat->xAxis.x)) + 1.0f);
+        const T inv = 0.5f / s;
+        out->x = (mat->xAxis.y + mat->yAxis.x) * inv;
         out->y = 0.5f * s;
-        out->z = (mat->m[5] + mat->m[7]) * inv;
-        out->w = (mat->m[6] - mat->m[2]) * inv;
+        out->z = (mat->yAxis.z + mat->zAxis.y) * inv;
+        out->w = (mat->zAxis.x - mat->xAxis.z) * inv;
     } else {
-        const float s = sqrt((mat->m[8] - (mat->m[0] + mat->m[4])) + 1.0f);
-        const float inv = 0.5f / s;
-        out->x = (mat->m[2] + mat->m[6]) * inv;
-        out->y = (mat->m[5] + mat->m[7]) * inv;
+        const T s = sqrt((mat->zAxis.z - (mat->xAxis.x + mat->yAxis.y)) + 1.0f);
+        const T inv = 0.5f / s;
+        out->x = (mat->xAxis.z + mat->zAxis.x) * inv;
+        out->y = (mat->yAxis.z + mat->zAxis.y) * inv;
         out->z = 0.5f * s;
-        out->w = (mat->m[1] - mat->m[3]) * inv;
+        out->w = (mat->xAxis.y - mat->yAxis.x) * inv;
     }
     return out;
 }
+template QuaternionTemplate<float, 0>* QuaternionFromMatrix33<float, 0>(QuaternionTemplate<float, 0>*,
+                                                                          const Matrix33Template<float, 0>*, float);
+} } }  // namespace rw::math::fpu
 
 // 0x004c09e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004c09e0/s004c09e0.cpp
 BasicString16* BasicString16::sprintf_va_list(const wchar_t* fmt, char* args)
@@ -925,14 +902,16 @@ void WideFixedStr_SwapHeap(eastl::WideFixedStr* self, eastl::WideFixedStr* other
 }
 
 // @ 0x004e1c70
-float GetPropertyFloat(PropertyHolder* pHolder, int key, float defaultValue)
+namespace SP {
+float GetPropertyFloat(const cPropertyList* list, uint32_t key, float defaultValue)
 {
-    float value;
+    const EA::Variant* pValue;
     int dummy;
-    if (pHolder != 0 && pHolder->GetProperty(key, &value))
-        return *(float*)ResolveFloatValue(*(int*)&value);
+    if (list != 0 && list->GetProperty(key, &pValue))
+        return *ResolveFloatValue(pValue);
     return defaultValue;
 }
+}  // namespace SP
 
 // @ 0x0056e2d0
 template eastl::basic_string_s0056_df80<wchar_t, eastl::allocator_s0056_df80>::basic_string_s0056_df80(const eastl::basic_string_s0056_df80<wchar_t, eastl::allocator_s0056_df80>&)
