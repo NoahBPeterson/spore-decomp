@@ -5275,10 +5275,11 @@ void SP::cSPSwatch::SetEditorCameraController(bool enable)
 {
   char* const s = (char*)this;
   void* propList = 0;
-  if (!((bool(__thiscall*)(void*, void**))((*(void***)s)[0x78 / 4]))(s, &propList))
-    goto release;
+  bool configured = false;
+  do {
+    if (!((bool(__thiscall*)(void*, void**))((*(void***)s)[0x78 / 4]))(s, &propList))
+      break;
 
-  {
     uint32_t* cam = (uint32_t*)(s + 0x174);
     *cam = 0;
     GetPropertyAsKeyInstance(propList, 0xb4a08d14, cam);
@@ -5289,20 +5290,20 @@ void SP::cSPSwatch::SetEditorCameraController(bool enable)
     else {
       void* tex = *(void**)(s + 0x3c);
       if (tex == 0)
-        goto release;
+        break;
       ctrl = ((void*(__thiscall*)(void*))FUN_0080d5f0)(tex);
     }
     if (ctrl == 0)
-      goto release;
+      break;
     if (*cam == 0)
-      goto release;
+      break;
     if (SwatchManager() == 0)
-      goto release;
+      break;
 
     {
       void* camMgr = SwatchManager()->GetCameraManager();
       if (camMgr == 0)
-        goto release;
+        break;
 
       int buf = ((ThisCallExterns*)(s + 0x10))->FUN_005f2740();
       void* sm = SwatchManager();
@@ -5313,10 +5314,7 @@ void SP::cSPSwatch::SetEditorCameraController(bool enable)
       sm = SwatchManager();
       cmgr = FUN_01137690(sm);
       void* camera = ((void*(__thiscall*)(void*))((*(void***)cmgr)[0x38 / 4]))(cmgr);
-      if (camera == 0)
-        goto success;
-
-      {
+      if (camera != 0) {
         float f = *(float*)0x13f9dd4;
         GetPropertyT_int(propList, 0x700db77d, &f);
         void* sm2 = SwatchManager();
@@ -5371,14 +5369,14 @@ void SP::cSPSwatch::SetEditorCameraController(bool enable)
             ((void(__thiscall*)(void*, int))((*(void***)nv)[2]))(nv, 0);
         }
       }
-    }
+      }
+    configured = true;
+  } while (0);
+  if (configured) {
+    *(uint32_t*)(s + 0x16d) = 0;
+    *(uint8_t*)(s + 0x171) = 0;
+    *(uint8_t*)(s + 0x16c) = enable ? 1 : 0;
   }
-success:
-  *(uint32_t*)(s + 0x16d) = 0;
-  *(uint8_t*)(s + 0x171) = 0;
-  *(uint8_t*)(s + 0x16c) = enable ? 1 : 0;
-
-release:
   if (propList)
     ((void(__thiscall*)(void*))((*(void***)propList)[4 / 4]))(propList);
 }
@@ -5453,10 +5451,7 @@ void SP::cSPSwatch::OnModelLoad()
   bool ok = ((bool(__thiscall*)(void*, uint32_t, uint32_t, void**))
                  ((*(void***)pm)[0x2c / 4]))(pm, *(uint32_t*)(s + 0x4c),
                                              *(uint32_t*)(s + 0x54), &list);
-  if (!ok)
-    goto release;
-
-  {
+  if (ok) {
     float vec[3];
     if (GetPropertyAsVector3(list, 0x72a87cc2, vec)) {
       SwatchMatrix3 tmp;
@@ -5470,17 +5465,15 @@ void SP::cSPSwatch::OnModelLoad()
       for (int i = 0; i < 9; i++)
         ((float*)(s + 0x98))[i] = tmp.m[i];
     }
+    if (*(uint8_t*)(s + 0x163)) {
+      if (*(uint8_t*)(s + 0x16c))
+        ((ThisCallExterns*)s)->FUN_005f40b0();
+      InitStaticEffects();
+      ((ThisCallExterns*)s)->FUN_005f2ee0();
+    }
+    if (*(uint8_t*)(s + 0x160) == 0)
+      ((ThisCallExterns*)s)->FUN_005f3cf0();
   }
-  if (*(uint8_t*)(s + 0x163)) {
-    if (*(uint8_t*)(s + 0x16c))
-      ((ThisCallExterns*)s)->FUN_005f40b0();
-    InitStaticEffects();
-    ((ThisCallExterns*)s)->FUN_005f2ee0();
-  }
-  if (*(uint8_t*)(s + 0x160) == 0)
-    ((ThisCallExterns*)s)->FUN_005f3cf0();
-
-release:
   if (list)
     ((void(__thiscall*)(void*))((*(void***)list)[4 / 4]))(list);
 }

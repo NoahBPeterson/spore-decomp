@@ -1227,12 +1227,10 @@ bool cEventDisplay::Show(IEventSink* pOut)
   uint32_t count;
   if (mVariant.mFlags & 0x30) {
     count = mVariant.mCount;
-    if (count == 0) goto done;
   } else {
-    if (mVariant.mType == 0) goto done;
-    count = 1;
+    count = (mVariant.mType != 0) ? 1 : 0;
   }
-  {
+  if (count != 0) {
     char* data = mVariant.Data();
     String8_s0061_ecf0* strs = (String8_s0061_ecf0*)data;
     for (uint32_t i = 0; i < count; ++i) {
@@ -1307,7 +1305,6 @@ bool cEventDisplay::Show(IEventSink* pOut)
       }
     }
   }
-done:
   return pOut->Write(g_pEventClose, g_nEventClose);
 }
 
@@ -1433,11 +1430,10 @@ bool cFeedManager::Load(void* arg)
   char name[0x1c];
   FUN_0061e430(name, path);
   bool ok = (*(bool(__thiscall*)(void*, void*))Vt(mpOut)[15])(mpOut, name);  // +0x3c
-  if (!ok) goto fail;
-  ok = ((FBool_VIIII)Vt(mpStream)[19])(mpStream, 3, 3, 1, 0);                // +0x4c
-  if (!ok) goto fail;
+  if (ok)
+    ok = ((FBool_VIIII)Vt(mpStream)[19])(mpStream, 3, 3, 1, 0);              // +0x4c
 
-  {
+  if (ok) {
     // Build the "</event>" marker string as an eastl string (global, else heap).
     const char* pat = g_pEventClose;   // "<event>" pattern (masked global 0x152070c)
     uint32_t patLen = 0;
@@ -1465,6 +1461,7 @@ bool cFeedManager::Load(void* arg)
     int found = 0;
     uint32_t match = 0;
     int consumed = 0;
+    bool failed = false;
     uint32_t got = ((FUInt_VPV)Vt(mpOut)[12])(mpOut, readbuf, 0x400);   // +0x30
     if (got != 0) {
       do {
@@ -1502,17 +1499,18 @@ bool cFeedManager::Load(void* arg)
         ((FInt_V)Vt(mpOut)[6])(mpOut);                          // +0x18
         File_Remove(name);
         if (strCap - strBeg > 1 && strBeg != 0) EA_Free(strBeg);
-        goto fail;
+        failed = true;
       }
     }
-    ((FInt_V)Vt(mpOut)[6])(mpOut);                              // +0x18
-    File_Remove(name);
-    if (mpStream) { void* p = mpStream; mpStream = 0; RefRelease(p); }
-    if (mpOut)    { void* p = mpOut;    mpOut = 0;    RefRelease(p); }
-    if (strCap - strBeg > 1 && strBeg != 0) EA_Free(strBeg);
-    return true;
+    if (!failed) {
+      ((FInt_V)Vt(mpOut)[6])(mpOut);                            // +0x18
+      File_Remove(name);
+      if (mpStream) { void* p = mpStream; mpStream = 0; RefRelease(p); }
+      if (mpOut)    { void* p = mpOut;    mpOut = 0;    RefRelease(p); }
+      if (strCap - strBeg > 1 && strBeg != 0) EA_Free(strBeg);
+      return true;
+    }
   }
-fail:
   if (mpStream) { void* p = mpStream; mpStream = 0; RefRelease(p); }
   if (mpOut)    { void* p = mpOut;    mpOut = 0;    RefRelease(p); }
   return false;
