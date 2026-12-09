@@ -1889,6 +1889,7 @@ void* RowMap::insert_hint(void* out, RowNode* pos, const RowValue* v, void* x)
     (void)x;
     RowNode* const header = (RowNode*)&mAnchor;
     RowNode* const first = mAnchor.mpNodeRight;
+    bool useFallback = false;
     if (pos != first && pos != header) {
         RowNode* nb = RBTreeIncrement(pos);
         if (KeyLess(pos->mValue.first, v->first) && KeyLess(v->first, nb->mValue.first)) {
@@ -1898,9 +1899,9 @@ void* RowMap::insert_hint(void* out, RowNode* pos, const RowValue* v, void* x)
                 DoInsertValueImpl(out, pos, v, 0);
             return out;
         }
-        goto fallback;
+        useFallback = true;
     }
-    if (mnSize != 0 && KeyLess(first->mValue.first, v->first)) {
+    if (!useFallback && mnSize != 0 && KeyLess(first->mValue.first, v->first)) {
         int side = (first == header || KeyLess(v->first, first->mValue.first)) ? 0 : 1;
         RowNode* const n = DoCreateNode(v);
         RBTreeInsert(n, first, &mAnchor, side);
@@ -1908,7 +1909,6 @@ void* RowMap::insert_hint(void* out, RowNode* pos, const RowValue* v, void* x)
         *(RowNode**)out = n;
         return out;
     }
-fallback:
     {
         InsertResult r;
         DoInsertUnique(&r, v);
