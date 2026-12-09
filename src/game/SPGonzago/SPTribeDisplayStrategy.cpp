@@ -22,6 +22,8 @@ extern "C" char g_13ef094[];
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "EA/COM/IRefCount.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "SP/cPlayerViews.h"
 using EA::COM::IRefCount;
 using SP::cString;
 
@@ -406,11 +408,8 @@ struct TribeMode {                              // SP::cTribeModeStrategy single
     char TerrainHasKey(uint32_t key);           // 0x00cd4460
     void SignalTribeEvent(uint32_t key);        // 0x00cd6980
 };
-struct TerrainSphere {
-    char FUN_00c772c0(uint32_t key);            // 0x00c772c0
-};
 struct TerrainEditor {                          // object returned by SP::NounManager()
-    TerrainSphere* GetCurrentTerrainSphere();   // 0x00f67d90
+    cHashTableD* GetCurrentTerrainSphere();     // 0x00f67d90
 };
 struct EntitySub {                              // sub-object embedded at entity+0xc0
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
@@ -581,7 +580,7 @@ extern float g1471064;
 extern float g13ef53c;
 extern float g13ebc5c;
 extern float g1485720;
-extern uint8_t g169b160[0x24];   // a Matrix3
+extern rw::math::fpu::Matrix33Template<float, 0> g169b160;
 struct Vertex3D { float f[6]; };
 struct IObj { virtual void AddRef(); virtual void Release(); };
 inline void AddRefOf(void* o) { if (o) ((IObj*)o)->AddRef(); }
@@ -591,7 +590,6 @@ void* __cdecl FUN_0067dcc0();                                     // MessageServ
 void* __cdecl FUN_0067ddd0();                                     // EffectsManager
 void* __cdecl FUN_00b30d70();                                     // GetGameTerrainCursor
 void* __cdecl FUN_00f473a0(uint32_t size, uint32_t alloc, int a, int b, int c, int d); // operator_new
-void  __cdecl FUN_00f47380(void* p);                              // operator_delete_array
 void* __cdecl FUN_00ac8730(void* p);
 void  __cdecl FUN_0075d4b0(const char* name, void* a, int b);
 void* __cdecl FUN_00421c80(void* p, int a);                       // SlotMessage::Construct
@@ -614,7 +612,6 @@ struct S00cd6980 { void __thiscall FUN_00cd6980(uint32_t e); };       // SignalT
 struct S00bfc5e0 { void __thiscall FUN_00bfc5e0(bool b); };           // on key+0x5a8
 void* __cdecl FUN_006985b0(Vector3* out, const Vector3* in);     // OrthogonalVector
 void* __cdecl FUN_0069b440(void* out, const Vector3* f, const Vector3* u); // Matrix3FromFacingAndUp
-void* __cdecl FUN_0041cb40(void* dst, void* src);                 // Matrix3::Assign
 void* __cdecl FUN_00b3d350();                                     // PlanetModel
 void  __cdecl FUN_00b7e3b0(void* pm, Vector3* out, const Vector3* p); // GetNormalAt
 float __cdecl FUN_00d99a60(void* a);                              // DistanceBetweenBodies
@@ -1682,8 +1679,8 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc99b0(uint32_t param_2)
     if (m85 != 0) {
         TribeMode* mode = (TribeMode*)SP::cTribeModeStrategy::Instance();
         TerrainEditor* editor = (TerrainEditor*)SP::NounManager();
-        TerrainSphere* sphere = editor->GetCurrentTerrainSphere();
-        if (!sphere->FUN_00c772c0(0x56d1871)) {
+        cHashTableD* sphere = editor->GetCurrentTerrainSphere();
+        if (!sphere->Contains(0x56d1871)) {
             if (mode->TerrainHasKey(0x64be5ff)) {
                 if (!mode->TerrainHasKey(0x53203528) && camera->FUN_00cc8810()) {
                     mode->SignalTribeEvent(0x53203528);
@@ -2676,7 +2673,7 @@ Vec3D* Vec3D::Assign(Vec3D* other)
     if (n > (uint32_t)((char*)mpCapacity - (char*)tb) / 0x18u) {
         Vertex3D* nb = Grow(n, ob, other->mpEnd);
         if (mpBegin)
-            FUN_00f47380(mpBegin);
+            operator delete[](mpBegin);
         mpCapacity = (Vertex3D*)((char*)nb + (n + n * 2) * 8);
         mpBegin = nb;
         mpEnd = (Vertex3D*)((char*)nb + (n + n * 2) * 8);
@@ -2742,7 +2739,7 @@ void Vec3D::InsertAt(Vertex3D* pos, Vertex3D* val)
     }
     Vertex3D* ne = FUN_00cca1d0(pos, mpEnd, b + 1);
     if (mpBegin)
-        FUN_00f47380(mpBegin);
+        operator delete[](mpBegin);
     mpBegin = b;
     mpEnd = ne;
     mpCapacity = (Vertex3D*)((char*)b + (cap2 + cap2 * 2) * 8);
@@ -2887,7 +2884,7 @@ void cTDS::FUN_00ccbd10(void* a, Vector3* p, float f, int kind, bool b)
     pos = *p;
     n4 = n4 & ~4u;
     (void)n8;
-    FUN_0041cb40(g169b160, g169b160);
+    g169b160.Assign(g169b160);
     Vector3 src = *p;
     Vector3 normal;
     void* pm = FUN_00b3d350();
