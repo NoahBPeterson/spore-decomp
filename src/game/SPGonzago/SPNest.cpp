@@ -397,7 +397,7 @@ void* __cdecl FUN_004e0050(void* self, u32 a);    // 0x004e0050 SpeciesManager::
 void* __cdecl FUN_00c6e200(void* self, void*, int); // 0x00c6e200 cHerd::UpdateFromArchetype
 void  __cdecl FUN_004e3e10(void* self, void* value); // 0x004e3e10 vector<Key>::DoInsertValue
 float __cdecl FUN_00b7ef70(void* self, void* pos);  // 0x00b7ef70 cPlanetModel::GetRadiusAt
-extern u8    DAT_014718b8[4]; // axis-permutation table (bytes)
+extern const u8 kAxisPermutations[24] = {0,1,2,0, 1,2,0,0, 2,0,1,0, 0,1,2,0, 2,0,1,0, 1,2,0,0};   // 0x014718b8 component order per dominant axis
 // ---- items of slice s00c6e710 end
 
 // ---- items of slice s00c6b660 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2275,7 +2275,7 @@ u8 __fastcall FUN_00c6e8f0(void* self, void* /*edx*/, void* def, void* keys, cha
 
   // Turn the quantised pair back into a unit direction on the chosen axis.
   u32 off = (axis >> 1) * 4;
-  const u8* perm = DAT_014718b8 + off;
+  const u8* perm = kAxisPermutations + off;
   float c0 = (float)q0;
   float c1 = (float)q1;
   float v = (c0 + 0.5f) * 0.015625f - 1.0f;
