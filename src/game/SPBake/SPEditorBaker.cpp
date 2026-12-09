@@ -116,11 +116,6 @@ struct AtomicRefCounted {
     void AddRef() { _InterlockedIncrement(&mnRefCount); }
     int Release();
 };
-struct PackedIdHolder {
-    uint32_t mField0;
-    uint32_t mField4;
-    uint32_t mPackedId;
-};
 struct ResourceKey {
     uint32_t instanceID;
     uint32_t typeID;
@@ -2325,7 +2320,7 @@ struct KeyedRecord_s0040_a170 { uint32_t v[12]; };
 extern void* EASTL_allocator_allocate(uint32_t size, const char* name, uint32_t, uint32_t, uint32_t, uint32_t);
 // The container helpers take `this` in ECX and pop their stack arguments themselves (ret N); model
 // that with __fastcall plus an unused EDX filler.
-extern bool  FUN_00401d90(const ResourceKey_s0040_a170* k);                              // cdecl, 1 arg
+bool IsOutsideReservedRange(const ResourceKey_s0040_a170* key);                         // @ 0x00401d90
 extern void* __fastcall FUN_00423110(void* self, int, uint32_t);                          // ctor (ret 4)
 extern bool  __fastcall FUN_006a25a0(void* self, int, uint32_t);                          // ret 4
 extern void  FUN_0068c700(ResourceKey_s0040_a170* k, int);
@@ -6878,9 +6873,9 @@ void ConvertObjectIdsToIndices(BlockContainer* container)
 }
 
 // @ 0x00401d90
-bool IsOutsideReservedRange(const PackedIdHolder* holder)
+bool IsOutsideReservedRange(const ResourceKey_s0040_a170* key)
 {
-    uint32_t c = holder->mPackedId;
+    uint32_t c = key->group;
     uint32_t b = c;
     uint32_t a = b;
     return !((a & 0xff) == 0 && (((a >> 24) & 0x1f) == 0 || ((a >> 16) & 0xff) == 0x62) &&
@@ -7867,7 +7862,7 @@ bool EditorList::HandleKey(const ResourceKey_s0040_a170* key, const KeyFlags* in
     if (((key->group >> 30) & 3) != 1)
         needNotify = true;
     else
-        needNotify = FUN_00401d90(key);
+        needNotify = IsOutsideReservedRange(key);
 
     if (needNotify) {
         uint32_t* msg = (uint32_t*)EASTL_allocator_allocate(0x40, "Editor", 0, 0, 0, 0);
