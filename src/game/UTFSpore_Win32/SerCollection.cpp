@@ -4,6 +4,7 @@
 #include "EA/UTFWinTools/SerCollection.h"
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
+#include "SP/EditorBaseHelpers.h"
 using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
@@ -13,9 +14,8 @@ extern void* g_SerCollection_vftable[];       // 0x1446abc
 extern void* g_hashEmptyBucketArray[];        // 0x154df28 (eastl gpEmptyBucketArray)
 extern const wchar_t g_emptyWString[];        // 0x13fe144
 
-struct WString16b {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
-    void FUN_00579a90(const wchar_t* s);      // basic_string<wchar_t>::RangeInitialize, thiscall
+struct WString16b : cWString {
+    wchar_t* mpCapacity;
 };
 struct SerRehashPolicy {                       // eastl::prime_rehash_policy
     float    mfMaxLoadFactor;
@@ -43,7 +43,7 @@ struct SerPtrVector {                         // eastl::vector<T*> (0x10 bytes)
     SerPtrVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
 };
 struct SerWString : WString16b {
-    SerWString() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; FUN_00579a90(g_emptyWString); }
+    SerWString() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(g_emptyWString); }
 };
 struct SerKey {
     unsigned mInstance, mType, mGroup;

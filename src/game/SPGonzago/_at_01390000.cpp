@@ -14,6 +14,7 @@ extern "C" char g_16ca400[];
 
 #include "game/types.h"
 #include <math.h>
+#include "SP/EditorBaseHelpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int atexit(void (__cdecl*)());
@@ -68,7 +69,6 @@ extern PropDesc g_props_e870[2];    // 0x15b6a80  (stride 0x3c)
 void FUN_00692ca0();
 void FUN_00693090();
 void FUN_00572810();
-void FUN_00572840();
 void FUN_00694f00();
 void FUN_00675ca0();
 void FUN_00b1fbf0();
@@ -320,7 +320,7 @@ void PropTableInit_e870()
     d.name = "mKillerPoliticalID"; d.hash = 0xb3f2c2a7u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00572810;
-    d.f28 = (void*)&FUN_00572840; d.f2c = (void*)&FUN_00693090;
+    d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&FUN_00693090;
     d.f30 = (void*)&FUN_00694f00; d.f34 = (void*)&FUN_00b1fbf0;
     d.f38 = (void*)&FUN_00675ca0;
     d.offset = 0u;
@@ -329,7 +329,7 @@ void PropTableInit_e870()
     d.name = "mRemainingTime"; d.hash = 0xa3f2c2a8u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00572810;
-    d.f28 = (void*)&FUN_00572840; d.f2c = (void*)&FUN_00693090;
+    d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&FUN_00693090;
     d.f30 = (void*)&FUN_00694f00; d.f34 = (void*)&FUN_00b1fbf0;
     d.f38 = (void*)&FUN_00675ca0;
     d.offset = 4u;
